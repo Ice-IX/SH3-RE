@@ -620,7 +620,15 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   inline Clone / CreateInstance __LINE__s stay); GameInfoSensor.cpp includes the decls first. NavMap reads the
   torpedo's target as sController::target. V1: no change. sh3: 109 classes in more than one file.
 
-Next in step 3: the rest by count (CTorpedo, CMapGrid, SAirStrikeOdds, CMessageFinder, STerrainRay, SGunCtl 4 each).
+- **MisFight views**: ContactSettings.cpp and CrewAI.cpp (split from MisFight.cpp) each carried a copy of MisFight.cpp's
+  44 views (SCrewObj, SHelm, SDamageUnit, SAirStrikeOdds, STerrainRay, SGunCtl, ...; all three copies identical).
+  They are in the new Mission/MisFight_views.h (MisFight.cpp's text and order, each with its comment), included where
+  each file's first copy was (after every __LINE__ user). The file-scope helper functions (StopGun, CrewUnit,
+  ContactTarget, ...) are still repeated in the three files. SGunCtl's copy in MisUnits_views.h stays for now.
+  V1: no change. sh3: 68 classes in more than one file.
+
+Next in step 3: the rest by count (CTorpedo, CMapGrid, CMessageFinder 4 each; MenuCmd, CpHullView, CPageMessage,
+CSensorParams, CSensorsObj, ... 3 each).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

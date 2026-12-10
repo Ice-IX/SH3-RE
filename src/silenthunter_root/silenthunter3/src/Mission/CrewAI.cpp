@@ -187,11 +187,7 @@ CCrewAI::CCrewAI(CGameSim* sim)
 // (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 //   CCrewAI::~CCrewAI (inline, emitted for the deleting destructor)
 
-// The unit's object as seen by the crew AI (CCrewAI::m_pHandler+0x84).
-struct SCrewObjNode { char _a[0x20]; sRuntimeInstance* m_pSubObjects; char _b[0xa0 - 0x24]; sRuntimeInstance* m_pParts; };
-struct SCrewObj { char _a[0x2c]; SCrewObjNode* m_pNode; };
-struct SSideInfo { char _a[0x5c]; int m_nSide; };
-struct SSensorRoot { char _a[0x28]; SSideInfo* m_pSide; };
+#include "MisFight_views.h"   // the views shared with MisFight.cpp / CrewAI.cpp / ContactSettings.cpp
 int OppositeSide(int side);         // 0x4bc460 (MissionGenerator.cpp)
 
 // Entry point of a crew order: on first use it finds the unit's weapon system (0x3b180ecd) and
@@ -228,27 +224,10 @@ int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, CCrewMsgHandler* ha
     return 0;
 }
 
-// Steering interface of the unit (crew unit +0x84 -> +0x118 handler's +0x84).
-struct SHelm {
-    virtual void _v00(); virtual void _v04(); virtual void _v08();
-    virtual void SetRudder(int mode, float rate, int flags);     // +0c
-};
 float __cdecl GetSpeedKnots(struct SUnitSim* unit);       // 0x4b7f90 (Logging.cpp)
 inline bool __cdecl IsAngleBetween(float a, float from, float to) { float x = a; float hi = to; if (to < from) { hi = to + 360.0f; if (a <= to) x = a + 360.0f; } return x >= from && x <= hi; }   // 0x490890: a header inline (COMDAT; RadioReports.obj's copy is the one the linker keeps). With the body in the TU c2 knows the call writes no memory: address-taken locals survive it (EvaluateTarget's from / to)
 float __cdecl GetUnitHeading(struct SUnitSim* unit);     // 0x4b7f20 (Logging.cpp: heading of the unit's data, 0 if none)
 
-// Damage model of the player's boat (crew unit object), as read by the attack task.
-struct SCompDamageNode { char _a[0xa4]; float* m_pDamage; };        // +a4 (a compartment's damage node; not gameinfo_decls.h's SDamageNode)
-struct SCompartment { char _a[0x10]; SCompDamageNode* m_pNode; char _b[0x20 - 0x14]; };
-struct SDamageUnit {
-    char _a[0x2d4];
-    SCompDamageNode* m_pEngines[2];     // +2d4, +2d8
-    char _b[0x320 - 0x2dc];
-    SCompartment* m_pCompartments;  // +320
-    int m_nCompartments;            // +324
-    char _c[0x37c - 0x328];
-    float** m_ppFlooding;           // +37c
-};
 
 float __cdecl GetUnitDepth(struct SUnitSim* unit);  // 0x4b8010 (Logging.cpp)
 float __cdecl GetValue388(struct SUnitSim* unit);    // 0x4b7fe0 (UnitUtils.cpp; the maximum speed in knots)
@@ -409,21 +388,6 @@ int CAttackTask::OnMessage(unsigned int msg, int a, int b, int c)
 }
 
 int __cdecl RandomInt(int n);       // 0x417f30
-struct SRouteWaypoint : public CEarthCoords {
-    char _a[0x28 - 0x20];
-    int m_nBranch;                  // +28 alternative next waypoint, -1 = none
-    int m_nBranchChance;            // +2c percent
-};
-struct SRouteUnit : public CEarthCoords {   // the player's CUnit (CWaypointList at +0x20)
-    char _a[0x28 - 0x20];
-    SRouteWaypoint** m_ppWaypoints; // +28
-    int m_nWaypoints;               // +2c
-    char _b[0x34 - 0x30];
-    int m_nNextWaypoint;            // +34
-    char _c[0x78 - 0x38];
-    float m_fHeading;               // +78
-};
-struct SRouteOwner { char _a[0x28]; SRouteUnit* m_pUnit; };
 
 // Navigation along the plotted course while the alert task is in mode 1: advances the
 // waypoint and orders the turn towards it.
@@ -468,160 +432,20 @@ void CAlertTask::FollowCourse()
 class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
 
-struct SAircraftView {              // an aircraft controller (class 0x3880b761)
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60();
-    virtual float GetVisibility();  // +64
-};
-struct SAirWatch {
-    char _a[0x10];
-    SAircraftView* m_pCtl;          // +10
-};
-
-
-struct SAirBaseInfo {
-    char _a[0x5c];
-    int m_nSide;                    // +5c
-};
-struct SAirBaseList {
-    char _a[0x88];
-    SAirBaseInfo* m_pDefault;       // +88
-    char _b[0x1b8 - 0x8c];
-    SAirBaseInfo* m_pBases[32];     // +1b8
-};
-
-
-// Probability bookkeeping of the air-strike logic (fields of CMisUnitsConfig).
-struct SAirStrikeOdds {
-    char _a[0x5c];
-    float m_fEnemyOdds;             // +5c
-    float m_fFriendlyOdds;          // +60
-    char _b[0x2c2c - 0x64];
-    bool m_bServer;                 // +2c2c
-
-    void OnRadioMessageSent();
-    void OnContactReported();
-    // 0x4bee10 is CMisUnitsConfig::UpdateAirStrikeOdds (MisFight.h)
-};
 
 
 
-struct SDetectorView {
-    char _a[0x1a4];
-    unsigned int m_nDetectFlags;    // +1a4
-};
 
 
-//////////////////////////////////////////////////////////////////////////////
-// Weapon stations: per-frame update
-//////////////////////////////////////////////////////////////////////////////
-struct SUnitDataView { char _a[0x78]; int m_nSpeed; };
-struct SRefNode : public sAutoList { sController* m_pCtl; };     // +0c
-struct SCtlList : public sController {                           // the unit's sensor controller
-    virtual void _v38(); virtual void _v3c(); virtual void _v40();
-    virtual sAutoList* GetTargets();                             // +44
-};
+
+
+
+
 float GetObjectHeading(sController* unit);                // 0x4b7f40 (Logging.cpp)
 
 bool __cdecl IsOrdnanceType(int cls);      // 0x467360
 bool IsStaticClass(int cls);            // 0x4b5800 (MisEvTrigObj.cpp)
 
-// Views used by EvaluateTarget (weapon controller and the controllers of the units around).
-struct SWeaponArc { float m_fFrom, m_fTo; };
-struct SWeaponMount {               // CWeaponCtl as seen by EvaluateTarget
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40();
-    virtual void GetTraverse(float* from, float* to, bool* full);   // +44
-    virtual void _v48(); virtual void _v4c();
-    virtual bool CanFireAt(float bearing);                          // +50
-    char _a[0x48 - 0x04];
-    unsigned char m_nTargetMask;    // +48 target classes the weapon may engage
-    char _b[0x54 - 0x49];
-    float m_fMaxRange;              // +54
-    float m_fMinElevation;          // +58
-    float m_fMaxElevation;          // +5c
-    char _c[0x68 - 0x60];
-    float m_fBallistic;             // +68
-    char _d[0x74 - 0x6c];
-    float m_fMuzzleSpeed;           // +74 0 = not ready
-    char _e[0x80 - 0x78];
-    float m_fElevation;             // +80
-    char _f[0x9c - 0x84];
-    SWeaponArc* m_pElevArcs;        // +9c
-    int m_nElevArcs;                // +a0
-    SWeaponArc* m_pBearingArcs;     // +a4
-    int m_nBearingArcs;             // +a8
-};
-struct SShipShape {                 // +2c->+28 of a ship controller: hull extents
-    char _a[0x74];
-    float m_fTop;                   // +74
-    char _b[0x80 - 0x78];
-    float m_fBottom;                // +80
-};
-struct SShipData {                  // +2c of a ship controller
-    char _a[0x28];
-    SShipShape* m_pShape;           // +28
-    char _b[0x60 - 0x2c];
-    float m_fDraught;               // +60
-    char _c[0x90 - 0x64];
-    float m_vPos[3];                // +90
-};
-struct SDeckObject {                // one of the 6 superstructure parts (+0x4a0)
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual float GetHeight(int part);                              // +70
-};
-struct SShipCtl {                   // sController of a ship as seen by EvaluateTarget
-    virtual void _v00(); virtual void _v04();
-    virtual bool IsKindOf(unsigned int id);                         // +08
-    char _a[0x2c - 0x04];
-    SShipData* m_pData;             // +2c
-    char _b[0x94 - 0x30];
-    float m_fBeam;                  // +94
-    char _c[0xac - 0x98];
-    float m_fLength;                // +ac
-    float m_vPos[3];                // +b0
-    char _d[0x124 - 0xbc];
-    float m_fMinCover;              // +124  (lower bound of the cover width: 0x4c08f8)
-    char _e[0x12c - 0x128];
-    float m_fCoverScale;            // +12c
-    CEarthCoords* m_pUnit;          // +130 the ship's CUnit (its position first)
-    char _f[0x188 - 0x134];
-    float m_fCoverScale2;           // +188
-    float m_fMinCover2;             // +18c  (lower bound, 0x4c0d38)
-    char _g[0x4a0 - 0x190];
-    SDeckObject* m_pDeck[6];        // +4a0
-};
-struct SRefNodeEx { char _a[0x04]; SRefNodeEx* m_pNext; char _b[0x0c - 0x08]; SShipCtl* m_pCtl; };
-struct STerrainProbe {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38();
-    virtual int Intersect(float* from, float len, struct STerrainRay* ray);   // +3c
-};
-struct STerrainRay {                // Kernel sRayTracingParams (0x28 bytes)
-    void* m_pFilter;                // +00
-    float m_org[3];                 // +04
-    float m_dir[3];                 // +10
-    float m_tmin;                   // +1c
-    float m_tmax;                   // +20
-    void* m_pHit;                   // +24
-};
-struct SSimTerrain { char _a[0x818]; STerrainProbe* m_pTerrain; };
 int __cdecl GetTargetClassGroup(int type);                          // 0x4a5080
 bool __cdecl IsAngleOutside(float a, float from, float to);         // 0x490860
 bool __cdecl IsLandType(int cls);                          // 0x467340 (types 300-306)
@@ -1054,13 +878,6 @@ bool IsInRange(sController* ctl, sUnitContact* c, float range)
     return false;
 }
 
-struct SAimTargetInfo { char _a[8]; int m_nType; };
-struct SAimTarget {
-    virtual void Refresh();
-    char _a[0x10 - 4];
-    SAimTargetInfo* m_pInfo;        // +10
-    float m_fIntegrity;             // +14
-};
 
 // Data/Cfg/CrewAI.cfg, section [CrewAI] (metres): the three engagement ranges of the deck gun
 // (defaults 1000/3000/5000) and the AA guns (300/700/1000) chosen by the range orders, the
@@ -1439,8 +1256,6 @@ int CTargetTask::OnMessage(unsigned int msg, int a, int b, int c)
     return 0;
 }
 
-struct SDiveAlarm { char _a[0x2c]; int m_bSurfaced; char _b[0x34 - 0x30]; int m_nState; };
-struct SAlarmSource { char _a[0x28]; SDiveAlarm* m_pAlarm; };
 // CRadioReports::PlayCrewSound 0x492800: Menu/RadioReports.h (through MisFight.h)
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
 bool SendCommand(int cmd, int a, int b, int c);             // 0x50fa20
@@ -1466,61 +1281,6 @@ void CAlertTask::Update(float dt)
         FollowCourse();
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// Gun crews: the gun controllers of the unit (sObject+0x2bc list)
-//////////////////////////////////////////////////////////////////////////////
-struct SGunCtl {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64();
-    virtual bool CanAim(float bearing, float tolerance);   // +68
-    virtual void _v6c(); virtual void _v70();
-    virtual void SetTarget(float* pos, float* velocity);    // +74
-    virtual void SetAimParams(float* params);               // +78
-    virtual void SetElevation(float e);                     // +7c
-    virtual void SetBearing(float b);                       // +80
-    virtual void _v84(); virtual void _v88();
-    virtual void SelectAmmo(int type);                      // +8c 0 armour piercing, 1 high explosive
-    virtual void SetFuze(float t);                          // +90 AA shell fuze distance
-    virtual void Fire(int n, int a, int b, int c);          // +94
-    char _a[0xcc - 4];
-    float m_fRestElevation;         // +cc
-    char _a2[0xd4 - 0xd0];
-    float m_fBearingError;          // +d4 radians
-    char _b[0xe8 - 0xd8];
-    float m_fRestBearing;           // +e8
-    char _b2[0xf0 - 0xec];
-    float m_fElevationError;        // +f0 radians
-    char _c[0x130 - 0xf4];
-    unsigned int m_nFlags;          // +130 bit 1: manual
-    int m_nType;                    // +134 0 deck gun, 1 AA gun
-    char _c2[0x13c - 0x138];
-    int m_nAmmoAP;                  // +13c
-    char _c3[0x144 - 0x140];
-    int m_nAmmoHE;                  // +144
-    char _c4[0x16c - 0x148];
-    float m_fReload;                // +16c
-    char _c5[0x17c - 0x170];
-    int m_bReady;                   // +17c
-    char _c6[0x184 - 0x180];
-    float m_fTraverse;              // +184
-    char _d[0x19c - 0x188];
-    int m_n19c;                     // +19c
-    char _e[0x1cc - 0x1a0];
-    float m_aim[6];                 // +1cc
-    float m_lead[3];                // +1e4
-};
-struct SGunNode { char _a[4]; SGunNode* m_pNext; char _b[4]; SGunCtl* m_pGun; };
-struct SCrewUnitView {
-    char _a[0x130];
-    CEarthCoords* m_pPos;           // +130
-    char _b[0x2bc - 0x134];
-    SGunNode* m_pGuns;              // +2bc
-};
 inline SCrewUnitView* CrewUnit(CCrewAI* ai) { return (SCrewUnitView*)((void**)ai->m_pHandler)[0x84 / 4]; }
 
 // FUNCTION: SH3 0x004c2310
@@ -1611,12 +1371,6 @@ void CGunCrewTask::AAGunStop()
     }
 }
 
-struct SWeaponState {               // SWeaponSystem tail
-    char _a[0x204];
-    float m_fCrew[10];              // +204
-    float m_fReady[10];             // +22c
-};
-struct SWeaponCtlView { char _a[0x48]; int m_nKind; char _b[0x70 - 0x4c]; float m_fManTime; };
 
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
 
@@ -1703,9 +1457,6 @@ static bool CanDeckGunsAimEnemy(sUnitContact* c, void* t)
     return IsCrewEnemy(c, (CGunCrewTask*)t) && CanDeckGunsAim((sUnitContact*)c, (CGunCrewTask*)t);
 }
 
-// The tracked unit's controller (sUnitContact::m_pUnit's CTypeID::m_lTypeID) as the gun crews' sAutoPointer
-// sees it: +f8 the target they aim at.
-struct SContactUnitObj { char _a[0xf8]; sRefTarget* m_pTarget; };
 #include "GunTargets.h"   // g_pDeckTarget 0x5547f4 / g_pAAGunTarget 0x5547f8 (MisSelection.cpp: the contacts selected for the guns)
 inline sRefTarget* ContactTarget(sUnitContact* c)
 {
@@ -1962,28 +1713,6 @@ void CGunCrewTask::DeckGunFire()
     }
 }
 
-// Aim point of the target sub-object and its speed (vtable of SAimTarget::m_pInfo).
-struct SAimInfoV {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18();
-    virtual float* GetAimPoint();               // +1c
-    virtual float GetSpeed(int mode);           // +20
-};
-struct SAimSweeper { virtual void _v00(); virtual void Sweep(void* list, void* cb, void* ctx); };
-struct SDeckGunObj {
-    char _a[0x2c];
-    void* m_pTargets;               // +2c
-    char _b[0x8c - 0x30];
-    Transform3D m_xform;            // +8c
-    char _c[0x180 - 0x8c - sizeof(Transform3D)];
-    float m_fElevBase;              // +180
-    char _d[0x188 - 0x184];
-    float m_fSpread;                // +188
-    char _e[0x198 - 0x18c];
-    float m_fElevNear;              // +198
-    char _f[0x1ac - 0x19c];
-    float m_fElevFar;               // +1ac
-};
 void __cdecl TransformPoint(float* out, struct Transform3D* xform, float* in);    // 0x44c080 (PageGame.cpp)
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
@@ -2238,18 +1967,6 @@ void CGunCrewTask::AAGunFire()
 
 // The torpedo-room/gun target the crew is working on (CSubTargeting+0x20 -> +0x1c).
 bool IsRecentContact(sUnitContact* c, CCrewTask* t);
-struct SStationCtl {             // weapon controller seen by the torpedo-room orders
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48();
-    virtual void SetAngle(float a);   // +4c
-    char _a[0x48 - 4];
-    int m_nKind;                      // +48 8: torpedo tube
-    char _b[0x74 - 0x4c];
-    float m_fOffset;                  // +74
-};
 
 // Keep the boat's kind-8 stations trained on a target: without one, take the nearest contact
 // with sensor flag 8 reported in the last 30 s within 25 km (crew sound 6; none: sound 5);
