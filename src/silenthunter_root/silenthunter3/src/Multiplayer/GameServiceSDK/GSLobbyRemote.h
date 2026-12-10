@@ -9,15 +9,17 @@
 class IGSRemoteCallbacks
 {
 public:
-    virtual void vf00() = 0;
-    virtual void vf01() = 0;
-    virtual void vf02() = 0;
-    virtual void vf03() = 0;
+    // 0-3 and 5-8: the SDK's own handlers of the router's messages (they decode one and call the callbacks
+    // below); not pure in the original.  The arguments: their stack sizes there.  GSLobbyStub.cpp: empty.
+    virtual void vf00(int a, int b, int c, int d, int e, int f, int g, int h, int i);   // 0x10012820
+    virtual void vf01(int a, int b, int c, int d);                                  // 0x10012880
+    virtual void vf02(int a, int b);                                                // 0x100128e0
+    virtual void vf03(int a, int b);                                                // 0x10012910
     virtual void vf04(int a, int b) {}
-    virtual void vf05() = 0;
-    virtual void vf06() = 0;
-    virtual void vf07() = 0;
-    virtual void vf08() = 0;
+    virtual void vf05();                            // 0x10012940 (jumps to OnDisconnect)
+    virtual void vf06(int a, int b);                                                // 0x10012950
+    virtual void vf07(int a, int b);                // 0x10012970 (jumps to OnCreated)
+    virtual void vf08(int a, int b, int c, int d);  // 0x10012980 (jumps to vf22)
     virtual ~IGSRemoteCallbacks() {}                                        // 9
     virtual void OnSession(int lobby, int id, short type, char *name, int e, char *host,
                            int g, int h, char *version, char *info, void *data, unsigned int size,

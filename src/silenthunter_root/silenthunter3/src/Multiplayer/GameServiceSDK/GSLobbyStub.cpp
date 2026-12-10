@@ -62,6 +62,39 @@ CGSLobbyRemote::~CGSLobbyRemote()
 {
 }
 
+// The SDK's message handlers (IGSRemoteCallbacks slots 0-3, 5-8): no router ever sends a message.
+void IGSRemoteCallbacks::vf00(int a, int b, int c, int d, int e, int f, int g, int h, int i)
+{
+}
+
+void IGSRemoteCallbacks::vf01(int a, int b, int c, int d)
+{
+}
+
+void IGSRemoteCallbacks::vf02(int a, int b)
+{
+}
+
+void IGSRemoteCallbacks::vf03(int a, int b)
+{
+}
+
+void IGSRemoteCallbacks::vf05()
+{
+}
+
+void IGSRemoteCallbacks::vf06(int a, int b)
+{
+}
+
+void IGSRemoteCallbacks::vf07(int a, int b)
+{
+}
+
+void IGSRemoteCallbacks::vf08(int a, int b, int c, int d)
+{
+}
+
 bool CGSLobbyRemote::Login(SRouter *routers, unsigned short port, char *user, char *password, char *version)
 {
     return false;

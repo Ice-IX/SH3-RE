@@ -780,11 +780,10 @@ Views that stay in the DLLs:
       c686f1c0), CClient::Disconnect clears m_nStabWaitStart[3] at +0x3A4, 12 bytes past the old block.
   - Kept, with reasons:
     - Master.cpp's CPageBase / page-class views: Pages.h inlines GetPage; the original calls it out of line.
-    - Master.cpp's CLobbyRemote view: Master news one, and the real class is abstract here.
-      GameServiceSDK/GSLobbyRemote.h declares IGSRemoteCallbacks slots 0-3 and 5-8 pure, so our vtable has
-      _purecall where the original has CGSLobbyRemote's functions (0x10012820...). A pre-existing gap.
-      Fixing it means declaring those slots non-pure, with stubs in GSLobbyStub.cpp (a vtable change);
-      the user decides.
+    - (Was kept: Master.cpp's CLobbyRemote view. Resolved: GSLobbyRemote.h's IGSRemoteCallbacks slots 0-3
+      and 5-8 were pure, so CLobbyRemote was abstract and our vtable had _purecall where the original has
+      the SDK's message handlers (0x10012820...). They are now declared with the original's argument sizes
+      and stubbed empty in GSLobbyStub.cpp. Master.cpp uses Lobbies.h.)
     - Master.cpp's CGameServer view (GameService/Source/GameServer.h): not looked at.
     - The ID-manager views (Pages.h IIDManagerFlag / IIDManagerNet, PageModes.cpp IIDManagerWalk,
       MultiplayerShared.h IIDManagerServer). IMessageNet.h's client IIDManager has int placeholder types

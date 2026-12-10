@@ -62,21 +62,7 @@ public:
 #include "Client.h"            // CClient
 
 // The ubi.com (remote) lobby (0x5fc bytes, vftable 0x1004ee58; LobbyRemote.cpp).
-class CLobbyRemote
-{
-public:
-    CLobbyRemote(char *ini);
-    virtual ~CLobbyRemote();
-    virtual void vf01(); virtual void vf02(); virtual void vf03(); virtual void vf04(); virtual void vf05();
-    virtual void Disconnect();                               // 6
-    virtual void vf07(); virtual void vf08(); virtual void vf09(); virtual void vf10();
-    virtual void vf11(); virtual void vf12(); virtual void vf13(); virtual void vf14(); virtual void vf15();
-    virtual int GetState();                                  // 16
-    virtual void vf17(); virtual void vf18();
-    virtual void Action(float dt);                           // 19
-    bool LoadServers();                                      // 0x100053a0
-    char m_Data[0x5fc - 4];
-};
+#include "Lobbies.h"           // CLobbyRemote
 
 // Replay recorder, reader and writer (vftables 0x1004f7ac, 0x1004f870, 0x1004f8b8; Replay.cpp).  The master's
 // member and slot names are ours and stay (P12): "m_pWriter" (CreateWriter) holds the replay READER,
