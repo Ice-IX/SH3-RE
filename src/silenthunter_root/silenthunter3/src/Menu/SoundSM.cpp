@@ -35,15 +35,8 @@ public:
 
 inline CGameInfo *GameInfo() { return g_pGame->m_sim->m_gameInfo; }
 
-// The log book's view used here (CGameSim::m_units, a CMisUnitsConfig; gameinfo_decls.h pads these fields).
-struct CLogbookView {
-    char _pad_00[0x14];
-    int m_date;                 // +0x14
-    int m_time;                 // +0x18
-    char _pad_1c[0x88 - 0x1c];
-    CEarthCoords *m_player;     // +0x88
-};
-#define LOGBOOK(sim) ((CLogbookView *)(sim)->m_units)
+#include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the date, time and player unit
+#line 55
 
 // SH3/Pages/CareerUtils.cpp
 struct CBaseUnitD;
@@ -309,10 +302,10 @@ bool CPlayNumberAction::Execute(void *owner, char *args)
 bool CUboatStateAction::IsBaseFar(double range)
 {
     CGameSim *sim; void **pl;
-    if (!g_pGame || !(sim = g_pGame->m_sim) || !*(pl = (void **)&sim->m_units) || !sim->m_mission || !((CLogbookView *)*pl)->m_player)
+    if (!g_pGame || !(sim = g_pGame->m_sim) || !*(pl = (void **)&sim->m_units) || !sim->m_mission || !((CMisUnitsConfig *)*pl)->m_pPlayerUnit)
         return false;
-    if (m_player != LOGBOOK(sim)->m_player) {
-        m_player = LOGBOOK(sim)->m_player;
+    if (m_player != sim->m_units->m_pPlayerUnit) {
+        m_player = sim->m_units->m_pPlayerUnit;
         m_dist = FLT_MAX;
     } else {
         double d = m_pos.DistanceTo(*m_player);
@@ -322,7 +315,7 @@ bool CUboatStateAction::IsBaseFar(double range)
     {
         m_pos = *m_player;
         CBaseUnitD *base = FindNearbyBase((int)m_player, (CMissionObjectives *)sim->m_mission,
-                                          LOGBOOK(sim)->m_date, LOGBOOK(sim)->m_time, 20000.0f);
+                                          sim->m_units->m_nDate, sim->m_units->m_nTime, 20000.0f);
         m_dist = base ? m_pos.DistanceTo(*(CEarthCoords *)base) : FLT_MAX;
 
     }

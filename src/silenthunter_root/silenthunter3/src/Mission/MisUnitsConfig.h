@@ -157,7 +157,16 @@ public:
     bool m_b30;                     // +30 objectives complete (the orders log entry is written once)
     bool m_bGridReached;            // +31 the career patrol order's grid square reached (UpdatePatrolOrders)
     bool m_bGridDone;               // +32 24 hours spent in it
-    int m_n34[10];                  // +34
+    long m_nReportTime;             // +34 last contact report hhmm (Menu/RadioReports.cpp)
+    long m_nReportDate;             // +38 yyyymmdd
+    int m_nReports;                 // +3c contact reports sent
+    int m_nReportsAcked;            // +40 contact reports acknowledged by radio
+    int m_nPatrolReports;           // +44 patrol reports sent
+    int m_nPatrolReportsAcked;      // +48 patrol reports acknowledged by radio
+    long m_nPatrolTime;             // +4c last patrol report hhmm
+    long m_nPatrolDate;             // +50 yyyymmdd
+    int m_nPatrolAnswer;            // +54 answer to the last patrol report (string 0x1065 + n)
+    int m_n58;                      // +58
     float m_fEnemyOdds;             // +5c air-strike odds (UpdateAirStrikeOdds)
     float m_fFriendlyOdds;          // +60
     char* m_pszPatrolArea;          // +64
@@ -165,7 +174,7 @@ public:
     long m_nCampaignDay;            // +6c
     long m_nCampaignMonth;          // +70
     long m_nCampaignYear;           // +74
-    int m_n78[3];                   // +78
+    int m_n78[3];                   // +78 crew counts per grade: officers, petty officers, seamen (CountCrewGrades)
     bool m_b84;                     // +84 console "showall": report every unit as a contact (ReportContacts)
     CUnit* m_pPlayerUnit;           // +88
     CIniFile m_settings;            // +8c PlayerSettings.cfg
