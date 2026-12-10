@@ -23,34 +23,7 @@ STAB_SWITCH(FixCollisionCrewReaction, 0)
 #define GAMEROOT_CLASSID        0x775ABC28
 #define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp (COL-13)
 
-// The hit notifications of an explosive object (Explossive.cpp).
-class IExplosive
-{
-public:
-    virtual ~IExplosive() {}
-    virtual bool OnHit(char *hit) { return false; }
-    virtual bool OnCollision(char *hit) { return false; }
-    virtual bool OnImpact(char *hit) { return false; }
-};
-
-// The registry of the hit listeners (ColisionableObject.h; vftable 0x10019ee4: [0] the deleting destructor,
-// [1] Register 0x100046d0, [2] Unregister 0x10004620).   // our names
-class IHitListeners
-{
-public:
-    virtual ~IHitListeners() {}
-    virtual bool Register(IExplosive *l) = 0;
-    virtual bool Unregister(IExplosive *l) = 0;
-};
-bool ColHitListenersAlive(void *reg);           // COL-12 (ColisionableObject.cpp)
-
-// The ColisionableObject controller (ColisionableObject.cpp), as far as it is used here.  // our names
-struct CColObjectView : public sController
-{
-    char  _pad40[0xB4 - 0x40];
-    float m_fHitPoints;             // +0xB4  "Hit_Points"
-    float m_fDamage;                // +0xB8
-};
+#include "ColisionableObject.h"   // IExplosive, IHitListeners (vftable 0x10019ee4), ColisionableObject, ColHitListenersAlive
 
 // The properties of a zone (SH3ZonesCtrl.cpp).   // our names
 struct CZoneProps
@@ -109,7 +82,7 @@ public:
     typedef TRuntime<CShipDamageState, SHIPDAMAGESTATE_CLASSID, sController, CRuntimeProps> Base;
     typedef std::multimap<int, int> ZoneMap;
 
-    CColObjectView *m_pColObject;   // +0x4C
+    ColisionableObject *m_pColObject;   // +0x4C
     CZonesData     *m_pZones;       // +0x50
     int             m_nHitPoints;   // +0x54  hit-point threshold last reported (SetHitPoints)
     float           m_fCollision;   // +0x58  strongest collision of the current frame
@@ -146,7 +119,7 @@ public:
 // FUNCTION: SH3COLLISIONS 0x10011e90
 bool CShipDamageState::SetHitPoints(int hp)
 {
-    if (m_pColObject && hp < m_nHitPoints && hp >= m_pColObject->m_fDamage) {
+    if (m_pColObject && hp < m_nHitPoints && hp >= m_pColObject->m_fMaxHitPoints) {
         m_nHitPoints = hp;
         return true;
     }
@@ -200,7 +173,7 @@ void CShipDamageState::Action(float dt)
             m_pOwner = 0;
         sObject *obj = (sObject *)target;
         if (obj) {
-            m_pColObject = (CColObjectView *)utl::FindCtl(obj, COLOBJECT_CLASSID, false);
+            m_pColObject = (ColisionableObject *)utl::FindCtl(obj, COLOBJECT_CLASSID, false);
             if (m_pColObject)
                 m_nHitPoints = (int)m_pColObject->m_fHitPoints;
             else

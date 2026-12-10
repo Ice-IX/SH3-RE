@@ -8,7 +8,7 @@
 #include "../Utils/Utils.h"
 #include <math.h>
 #include "../Stability/Stability.h"
-struct TListNodeV : public sAutoList { void *owner; };      // our view (Debris.cpp's list node)
+#include "ColisionableObject.h"   // TListNode (Debris.cpp's list node: its owner the debris controller)
 extern sAutoList *g_DebrisList;                             // Debris.cpp (0x1002047c)
 float RandomRange(float min, float max);                    // AmmoDamageInfo.cpp
 void TransformPoint(float *r, float *tr, float *v);         // ColisionableObject.cpp
@@ -161,7 +161,7 @@ void CSinkingEffects::Action(float dt)
                     do {
                         if (o->IsKindOf(9)) {
                             VectorInverseTransform(p, o->world, p);
-                            utl::CloneObject((sObject *)((sController *)((TListNodeV *)d)->owner)->target, o, &p);
+                            utl::CloneObject((sObject *)((TListNode<sController> *)d)->owner->target, o, &p);
                             break;
                         }
                         o = o->parent;
