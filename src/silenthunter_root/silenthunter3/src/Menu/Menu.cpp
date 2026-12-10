@@ -28,13 +28,7 @@ extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSele
 #include "../game/GameSim.h"                              // CGameSim
 int GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)
 #include "RadioReports.h"
-struct CMenuGameV {                                         // CGame (SH3/Game.h)
-    char _pad_000[0xd8];
-    CGameSim *m_sim;                                        // +0xd8
-    char _pad_0dc[0xec - 0xdc];
-    CRadioReports *m_ec;                                    // +0xec
-};
-#define GAME ((CMenuGameV *)g_pGame)
+#include "../SH3/Game.h"                                  // CGame (m_sim, m_ec)
 #include "../Mission/WeaponStations.h"
 #include "../Mission/GunTargeting.h"
 #include "../Mission/SubTargeting.h"
@@ -204,7 +198,7 @@ void CMenu::SetCommandsColor(int *cmds, int n, int color, int active, int active
 // FUNCTION: SH3 0x004ad920
 void CMenu::Update()
 {
-    CGameSim *sim = GAME->m_sim;
+    CGameSim *sim = g_pGame->m_sim;
     if (g_gameMode == 3)
         return;
     if (!m_bound) {
@@ -309,7 +303,7 @@ void CMenu::Update()
     SetCommandColor(0xe9, (!GetGameplaySettings()->m_bSwitch[16] && g_pSourceContact) ? 1 : 0);
     SetCommandColor(0xea, (!GetGameplaySettings()->m_bSwitch[16] && g_pSourceContact) ? 1 : 0);
 
-    int report = GAME->m_ec->HasPendingReport() ? 1 : 0;
+    int report = g_pGame->m_ec->HasPendingReport() ? 1 : 0;
     SetCommandColor(0x115, report);                             // Send_contact_report
     SetCommandColor(0x116, report);                             // Send_patrol_report
 

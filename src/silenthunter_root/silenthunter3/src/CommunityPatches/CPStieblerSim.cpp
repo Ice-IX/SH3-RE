@@ -34,7 +34,7 @@ int IsSunUp();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): th
 
 namespace
 {
-struct CpGameView { char _pad[0xd8]; CGameSim* m_sim; };   // CGame +0xd8 (SH3/Game.h)
+#include "../SH3/Game.h"                // CGame::m_sim
 struct CpContact                            // sUnitContact (Mission/MisContacts.h)
 {
     char _pad000[0x04];
@@ -92,9 +92,9 @@ namespace hooks
 void StieblerSilentRunning()
 {
     float keep = 0.0f;
-    if (g_cp.stiebler.silentRunningSink && g_pGame && ((CpGameView*)g_pGame)->m_sim
-        && ((CpGameView*)g_pGame)->m_sim->m_gameInfo
-        && *(unsigned char*)&((CpGameView*)g_pGame)->m_sim->m_gameInfo->m_bSilentRunning == 1
+    if (g_cp.stiebler.silentRunningSink && g_pGame && g_pGame->m_sim
+        && g_pGame->m_sim->m_gameInfo
+        && *(unsigned char*)&g_pGame->m_sim->m_gameInfo->m_bSilentRunning == 1
         && core::Depth() > 100.0f && g_pOwnContact) {
         float* ordered = OrderedDepth();
         if (ordered) {
