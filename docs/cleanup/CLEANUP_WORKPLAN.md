@@ -777,6 +777,9 @@ listed here and in the commit):
   m_n0 / 8 / C / 14 / 18). The float puns in Ship, Submarine, Airplane, AIShip and SimNet go; Submarine.cpp's
   REC_F (12) reads members. SimNet keeps a bit copy (the pun is on its int buffer) and serialises with
   SimSerInt((int *)&...). V1: no change.
+- sh3commands: CC_FIELD and GPS_FIELD go. GPS_NO_EXTERNAL_CAMS reads GameplaySettings::m_bSwitch[13]
+  (NoExternalView); CONTACT_HEADING reads sUnitContact::m_samples[0].m_fHeading (CameraCmd_decls.h includes
+  Mission/MisContacts.h). V1: no change.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp

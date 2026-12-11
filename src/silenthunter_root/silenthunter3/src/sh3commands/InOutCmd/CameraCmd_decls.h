@@ -25,10 +25,10 @@ sObject *GetSelectedTargetObject();                               // 0x4b8620
 #include "../../SH3/Game.h"                                          // CGame (m_multiplayer), g_pGame 0x5449b0
 
 // Fields read by offset (layouts not shared yet).
-#define CC_FIELD(p, type, off) (*(type *)((char *)(p) + (off)))
+#include "../../Mission/MisContacts.h"                              // sUnitContact
 #include "../../game/gameinfo.h"   // CGameSim (SH3Commands' target): m_player, the interior parts, the loader's root; CGameInfo
-#define GPS_NO_EXTERNAL_CAMS(gs) CC_FIELD(gs, int, 0x34)    // GameplaySettings +0x34 (as in MenuCmd_decls.h)
-#define CONTACT_HEADING(c)  CC_FIELD(c, float, 0x64)        // sUnitContact +0x64 (Menu/NavMap.cpp m_heading)
+#define GPS_NO_EXTERNAL_CAMS(gs) ((gs)->m_bSwitch[13])      // GameplaySettings NoExternalView (+0x34, as in MenuCmd_decls.h)
+#define CONTACT_HEADING(c)  ((c)->m_samples[0].m_fHeading)  // sUnitContact +0x64: the newest sample's heading
 
 // The CAMMSG_SET_TARGET record (CameraCmd::SelectTarget builds the same one).
 struct CamTargetMsg {

@@ -47,10 +47,7 @@ int GetPrevCameraCommand(int cmd);                               // 0x4ad830
 void BroadcastMenuCommand(unsigned int msg, int cmd);            // 0x4a38c0
 
 // GameplaySettings / GetGameplaySettings (Utils.dll jmp thunk,
-// ?GetGameplaySettings@@YAPAUGameplaySettings@@XZ) come from Utils.h, whose
-// layout is not recovered yet (+0x00..+0x8F is padding).  Field accessors for
-// the members MenuCmd reads:
-#define GPS_FIELD(gs, type, off) (*(type *)((char *)(gs) + (off)))
-#define GPS_NO_EXTERNAL_CAMS(gs) GPS_FIELD(gs, int, 0x34)     // +0x34 "no external cameras" realism switch
+// ?GetGameplaySettings@@YAPAUGameplaySettings@@XZ) come from Utils.h (Utils/GameplaySettings.h).
+#define GPS_NO_EXTERNAL_CAMS(gs) ((gs)->m_bSwitch[13])         // +0x34 NoExternalView, the "no external cameras" realism switch
 
 #endif
