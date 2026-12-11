@@ -765,6 +765,9 @@ listed here and in the commit):
   layout entry's dword save / restore loop, its offsets are offsetof(sCamera, ...). V1: no change.
 - ParticleGenerator.cpp's CAMERA_LIGHTS / CAMERA_NUMLIGHTS / LIGHT_COLOR read sCamera::lights / nLights and
   sLight::lit; SubTorpedoSys.cpp's GEO_F reads are geometry->bboxMin / bboxMax. V1: no change.
+- SH3Sim: Hydro.cpp's HYD_GEO (13) and Submarine.cpp's SUB_GEO (8) read sObject::geometry->bboxMin / bboxMax
+  (Submarine through TargetGeo(void *target), the part controllers' untyped target). V1, accepted (codegen
+  only): obj_Hydro::Init, two commutative addss with their operands in swapped registers (same loads, stores).
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp

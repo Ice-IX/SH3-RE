@@ -135,7 +135,7 @@ int obj_Hydro::Message(int msg, unsigned int p1, unsigned int p2)
 #define HYD_PT(i) ((float *)m_n1CC + (i) * 5)
 #define HYD_LEN (*(float *)&m_n188)             // length (z size)
 #define HYD_BEAM (*(float *)&m_n18C)            // beam (x size)
-#define HYD_GEO(obj, o) (*(float *)(*(char **)((char *)(obj) + 0x28) + (o)))
+// (the targets' bounding boxes: sObject::geometry->bboxMin / bboxMax)
 
 // The bound value providers (as Submarine.cpp).   // FITTED
 class CSimValueSrc : public sRefTarget
@@ -218,7 +218,7 @@ int obj_Hydro::Init()
     sObject *t = (sObject *)target;
     Find(t);
     if (m_f180 == 0)
-        m_f180 = (HYD_GEO(t, 0x80) - HYD_GEO(t, 0x74)) * 5.0f;
+        m_f180 = (t->geometry->bboxMax[1] - t->geometry->bboxMin[1]) * 5.0f;
     char *g = *(char **)((char *)t + 0x28);
     float z0 = *(float *)(g + 0x78);                // FITTED local (the original loads it once)
     HydroSet3(m_vCenter, (*(float *)(g + 0x7C) + *(float *)(g + 0x70)) * 0.5f, m_f180 * 0.1f + *(float *)(g + 0x74),
@@ -227,11 +227,11 @@ int obj_Hydro::Init()
     HydroToWorld(p, *(SSimFrame *)&t->local, m_vCenter);                  // FITTED cast (Transform3D's layout)
     SimScale(p, p, 10.0f);
     CSimUnitBase::SetState(p, *(SSimMat3 *)t->local.m, true, true);
-    HYD_LEN = (HYD_GEO(t, 0x84) - HYD_GEO(t, 0x78)) * 10.0f;
-    HYD_BEAM = (HYD_GEO(t, 0x7C) - HYD_GEO(t, 0x70)) * 10.0f;
+    HYD_LEN = (t->geometry->bboxMax[2] - t->geometry->bboxMin[2]) * 10.0f;
+    HYD_BEAM = (t->geometry->bboxMax[0] - t->geometry->bboxMin[0]) * 10.0f;
     if (HYD_LEN <= 0 || HYD_BEAM <= 0)
         return 1;
-    if (m_Coef[0].m_f4 <= 0 && (m_Coef[0].m_f4 = (HYD_GEO(t, 0x74) + t->local.t[1]) * -10.0f) <= 0)
+    if (m_Coef[0].m_f4 <= 0 && (m_Coef[0].m_f4 = (t->geometry->bboxMin[1] + t->local.t[1]) * -10.0f) <= 0)
         m_Coef[0].m_f4 = m_f180;
     if (m_Coef[0].m_f0 <= 0)
         m_Coef[0].m_f0 = m_f17C;
@@ -240,7 +240,7 @@ int obj_Hydro::Init()
     if (disp < 0)
         return 1;
     if (m_Coef[1].m_f4 <= 0)
-        m_Coef[1].m_f4 = (HYD_GEO(t, 0x80) - HYD_GEO(t, 0x74)) * 10.0f;
+        m_Coef[1].m_f4 = (t->geometry->bboxMax[1] - t->geometry->bboxMin[1]) * 10.0f;
     if (m_Coef[0].m_f4 >= m_Coef[1].m_f4)
         m_Coef[0].m_f4 = m_Coef[1].m_f4 * 0.5f;
     m_Coef[1].m_f0 = m_Coef[1].m_f0 <= 0 ? disp / m_Coef[0].m_f4 * m_Coef[1].m_f4 : m_Coef[1].m_f0 * 1016.047f;   // FITTED operand order (cl reorders the product)
@@ -479,7 +479,7 @@ void obj_Hydro::vf32(int a, int n)
             if (m_pNet)
                 m_pNet->Send(part, 0, 0x2DD7AA04);
             SimSetVisibleIf(part, 0, false);
-            float r = (HYD_GEO(part, 0x84) - HYD_GEO(part, 0x78)) / (HYD_GEO(t, 0x84) - HYD_GEO(t, 0x78));
+            float r = (part->geometry->bboxMax[2] - part->geometry->bboxMin[2]) / (t->geometry->bboxMax[2] - t->geometry->bboxMin[2]);
             sRuntimeInstance **list = GetRuntimeClass()->category == 1001 ? (sRuntimeInstance **)&part->_unk_0xa0
                                                                            : (sRuntimeInstance **)&part->controllers;
             obj_Hydro *h = new obj_Hydro(list, (sObject *)m_pGame);

@@ -510,7 +510,7 @@ int unit_Submarine::Init()
 }
 
 // A sub-object's geometry box (the target's geometry at +0x28: min +0x70, max +0x7C).   // FITTED
-#define SUB_GEO(obj, o) (*(float *)(*(char **)((char *)(obj) + 0x28) + (o)))
+static inline sGeometry *TargetGeo(void *target) { return ((sObject *)target)->geometry; }   // a part's object geometry
 
 // The submarine's parts at +0x4A0 (six; slot 28 gives the part's top over the hull, slot 29 is
 // Message 3's impulse) and the controller at +0x49C: views with the target at +0x2C.   // FITTED
@@ -541,12 +541,12 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
     float fz = 1.0f - (float)fabs(dir[2]);
     CSimSubPart *hull = (CSimSubPart *)m_n49C;                             // FITTED cast
     if (hull && hull->target) {
-        float top = (SUB_GEO(hull->target, 0x80) - SUB_GEO(hull->target, 0x74)) * 10.0f;
+        float top = (TargetGeo(hull->target)->bboxMax[1] - TargetGeo(hull->target)->bboxMin[1]) * 10.0f;
         if (top > 0) {
             float y1 = top + y;
             float h = (y1 < lo ? lo : (y1 > hi ? hi : y1)) - (y < lo ? lo : (y > hi ? hi : y));
             if (h > 0)
-                area = (((fz * 2 + fx) * fy) * ((SUB_GEO(hull->target, 0x7C) - SUB_GEO(hull->target, 0x70)) * 10.0f)) * h;   // (P8: the original's product order)
+                area = (((fz * 2 + fx) * fy) * ((TargetGeo(hull->target)->bboxMax[0] - TargetGeo(hull->target)->bboxMin[0]) * 10.0f)) * h;   // (P8: the original's product order)
             y = y1;
         }
     }
@@ -557,8 +557,8 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
             float t = p->Top(1) + (m_Frame.t[1] - m_f180);
             float h = (t < lo ? lo : (t > hi ? hi : t)) - y;
             if (h > 0)
-                area += ((((SUB_GEO(p->target, 0x84) - SUB_GEO(p->target, 0x78)) * 10.0f) * fz +
-                          ((SUB_GEO(p->target, 0x7C) - SUB_GEO(p->target, 0x70)) * 10.0f) * fx) * fy) * h;   // (P8: no factoring)
+                area += ((((TargetGeo(p->target)->bboxMax[2] - TargetGeo(p->target)->bboxMin[2]) * 10.0f) * fz +
+                          ((TargetGeo(p->target)->bboxMax[0] - TargetGeo(p->target)->bboxMin[0]) * 10.0f) * fx) * fy) * h;   // (P8: no factoring)
         }
     }
     return CSimUnit::GetWetArea(dir, lo, hi) + area;
