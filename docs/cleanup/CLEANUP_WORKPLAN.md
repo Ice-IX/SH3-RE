@@ -813,6 +813,13 @@ listed here and in the commit):
   waveName .. volumeVar; m_b290, m_fFinalVolume, m_b298..m_b29A; m_szIdent is 0x20 as in SSource.h). 19 FLD
   reads on sound sources are members (is3D, play, minRadius, maxRadius, m_b290, m_fFinalVolume, m_b299,
   m_b29A); SdShipCtl's geometry radius, SHSound's sCamera viewportBottom. V1: no change.
+  Left in SH3Sound (~45 FLD), identified: the SH3Sim propulsion unit (unit_Ship: +0x40 CSimController::
+  m_bStarted, +0x314 m_300.m_f14, +0x320 m_pRecs->m_fRate) and SonarTarget (+0x88 / +0x90): Sim/Sim.h's own
+  CGameSim view clashes with game/GameSim.h and its GameplaySettings.h / SimMessages.h resolve only from SH3Sim/
+  (the SUnitPos blocker: shared SH3Sim headers first). Sound.act's receiver (g_pListener +0x40 position) and
+  SoundPlaylist2 (the gramophone, +0x340..+0x3B0): Sound/*.h views not shared yet. CGameInfo (2), the sky's
+  weather object (+0x404), the sonar sensor (+0xAC), SdDetect's contact records, SdSplashWave's sub-objects
+  and sObject +0xA0 (an int slot read as the controller list).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 
