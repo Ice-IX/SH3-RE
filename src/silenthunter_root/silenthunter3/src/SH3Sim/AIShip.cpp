@@ -1270,19 +1270,10 @@ __forceinline float SimAIShipThrottle(CSimUnit *u, float v)
     return (v - s) * 0.970875f + s / AIShipOf(u)->m_300.m_f18;
 }
 
-// A weapon of the ship's racks and throwers (unit_Ship +0x330/+0x334/+0x338).   // our view
-class CSimAIWpn
-{
-public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
-    virtual void v25();
-    virtual void Fire(int n, int burst, float depth);                       // 26
-    virtual void Launch(int n, int a, int b);                               // 27
-};  class CSimAIKGun { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void Fire(int rec, int n, float depth, float dist); };   // P10: the +0x334 K-guns' slot 26 is wpn_KGun::Fire(rec, n, depth, dist) (KGun.cpp), 4 arguments
+// The ship's racks, K-guns and hedgehogs (unit_Ship::m_pRacks / m_pKGuns / m_pHedgehogs).
+#include "../Sim/DCRack.h"
+#include "../Sim/KGun.h"
+#include "../Sim/Hedgehog.h"
 
 // Keep station on the leader: the offset off (in the leader's heading frame) plus up to 300 m
 // ahead of it; turn back when it is far behind; returns the distance to the station.
@@ -1475,11 +1466,11 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             int n = 4;
             if (!(p->m_f10 < 60.0f))
                 n = 2;
-            float rate = SimMax(200.0f / (n * *(float *)(s + 0x2A8)) - 0.5f, 2.0f);
+            float rate = SimMax(200.0f / (n * AIHydro(s)->m_v2A0.v[2]) - 0.5f, 2.0f);
             for (SSimAutoList *e = AIShipOf(s)->m_pRacks; e; e = (SSimAutoList *)e->next) {
-                CSimAIWpn *w = (CSimAIWpn *)e->m_nC;
-                if (!*(int *)((char *)w + 0xDC) && SimRandExp() * rate < dt)
-                    w->Fire(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_f78, 0, me->m_f168));
+                wpn_DCRack *w = (wpn_DCRack *)e->m_nC;
+                if (!*(int *)&w->m_fDC && SimRandExp() * rate < dt)
+                    w->Drop(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_f78, 0, me->m_f168));
             }
             *rudder = 0;
         }
@@ -1489,24 +1480,23 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             if (!(k < 2.0f))
                 k = 2.0f;
             for (SSimAutoList *e = AIShipOf(me->m_nF8)->m_pKGuns; e; e = (SSimAutoList *)e->next) {
-                CSimAIWpn *w = (CSimAIWpn *)e->m_nC;
-                if (!*(int *)((char *)w + 0xDC) && *(float *)((char *)w + 0xE8) == 0 && SimRandExp() < k * dt)
-                    ((CSimAIKGun *)w)->Fire(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_f78, 0, me->m_f168), lat);   // P10: the throw distance, as the original
+                wpn_KGun *w = (wpn_KGun *)e->m_nC;
+                if (!*(int *)&w->m_fDC && *(float *)&w->m_nE8 == 0 && SimRandExp() < k * dt)
+                    w->Fire(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_f78, 0, me->m_f168), lat);   // P10: the throw distance, as the original
             }
             *rudder = 0;
         }
         SSimAutoList *h = AIShipOf(me->m_nF8)->m_pHedgehogs;
         if (h && lat < 30.0f) {
-            CSimAIWpn *w = (CSimAIWpn *)h->m_nC;
-            char *wc = (char *)w;
-            if (!*(int *)(wc + 0x14C)) {
-                if (*(int *)(wc + 0xB4) && *(float *)(wc + 0xB8) - 30.0f < along && along < *(float *)(wc + 0xB8) + 30.0f) {
-                    w->Launch(1, 0, 0);
+            wpn_Hedgehog *w = (wpn_Hedgehog *)h->m_nC;
+            if (!*(int *)&w->m_f14C) {
+                if (w->m_nB4 && w->m_fB8 - 30.0f < along && along < w->m_fB8 + 30.0f) {
+                    w->Fire(1, 0, 0);
                     sVirtual *net = (sVirtual *)AIShipOf(me->m_nF8)->m_n344;
                     if (net)
                         net->Message(0x11, (unsigned int)me->target, (unsigned int)me->target);
                 }
-                if (!*(int *)(wc + 0x14C))
+                if (!*(int *)&w->m_f14C)
                     goto done;
             }
             *rudder = 0;

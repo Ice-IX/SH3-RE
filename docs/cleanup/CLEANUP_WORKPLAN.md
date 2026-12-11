@@ -916,6 +916,12 @@ listed here and in the commit):
   SimNet's SIM_UNIT_LIST). Left: sGeometry +0xA8 (written as a float 1.0, declared int _unk_0xa8), the AI weapon
   view, CAIPoint / cmdr_AIShip m_p164 fields, Cannon / Turret shells, Hydro's gauges, SimNet's +0x370.
   V1, accepted (codegen only): cmdr_AIShip::vf38 (a two-product sum's operand registers swapped).
+- New Sim/DCRack.h, Sim/KGun.h, Sim/Hedgehog.h: wpn_DCRack (+ SDCRackRec), wpn_KGun (+ SKGunRec; needs
+  SimInline.h first), wpn_Hedgehog and their class ids, moved out of their .cpp files. AIShip's CSimAIWpn /
+  CSimAIKGun views are gone: SimAIShipAttack drives the real classes (wpn_DCRack::Drop, wpn_KGun::Fire,
+  wpn_Hedgehog::Fire; m_fDC / m_nE8 / m_f14C read as the ints / float they hold, m_nB4, m_fB8).
+  V1, accepted (codegen only): SimAIShipAttack (the hedgehog's two 0 arguments are floats now: sub esp + two
+  mov 0 instead of two push 0, the same stack bits).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
