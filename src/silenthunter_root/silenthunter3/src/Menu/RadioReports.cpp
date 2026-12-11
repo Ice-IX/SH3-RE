@@ -59,9 +59,9 @@ bool IsSeaUnitClass(int cls)
 #include "MenuStub.h"
 
 // ---- other TUs
-class CGame;
-extern CGame* g_pGame;                                          // 0x5449b0 (Game.cpp)
-#define GameSim() (*(CGameSim**)((char*)g_pGame + 0xd8))        // CGame::m_sim
+#include "../SH3/Game.h"                                        // CGame, g_pGame (0x5449b0, Game.cpp)
+// The simulation (CGame::m_sim; was an offset read of g_pGame + 0xd8).  Three lines, as the old block (#line below).
+inline CGameSim *GameSim() { return g_pGame->m_sim; }
 extern float g_gaugeRecord2[];                                  // 0x5fd860 (gameinfo.cpp) boat equipment damage
 float __cdecl GetUnitDepth(struct SUnitSim* unit);              // 0x4b8010 (Mission/Logging.cpp)
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
