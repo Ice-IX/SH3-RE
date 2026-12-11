@@ -741,6 +741,10 @@ listed here and in the commit):
   ENV_AT(EnvMissionInfo *, ...) reads go through m_mission; EnvMissionInfo goes. V1, accepted (codegen only):
   SEnvMgr::Animate, the two squared differences of a distance computed in other registers and added in the
   other order (IEEE addition is commutative: the same bits), and one alignment nop.
+- The player and world positions: root +0x7F8 read as float[0x17 / 0x19] is m_player->local.t[0 / 2], and
+  root +0xC4 +0x2240 is m_loader->root (cEngAnswer's root sector), its local.t: the locals named 'cam' are the
+  player's position. The sun and moon tests read geometry->bboxMax[1] (+0x80), the moon quad geometry->texCoords
+  (+0x60). V1, accepted (codegen only): SEnvMgr::UpdateTime, the two operands of one addss in swapped registers.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp

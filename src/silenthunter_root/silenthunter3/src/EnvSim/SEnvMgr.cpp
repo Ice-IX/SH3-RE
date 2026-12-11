@@ -1370,11 +1370,11 @@ bool SEnvMgr::UpdateTime(float dt)
     if (m_pCamera && m_pRoot) {
         float lon = m_fLongitude;
         float lat = m_fLatitude;
-        float *cam = ENV_AT(float *, m_pRoot, 0x7F8);
-        float *pos = ENV_AT(float *, ENV_AT(char *, m_pRoot, 0xC4), 0x2240);
+        float *player = EnvGameRoot(m_pRoot)->m_player->local.t;          // the player's position in its sector
+        float *pos = EnvGameRoot(m_pRoot)->m_loader->root->local.t;       // the world root's offset
         m_localDate = m_date;
-        m_fLongitude = 0.017453292f * (0.0083333f * ((cam[0x17] + pos[0x17]) * 0.01f));
-        m_fLatitude = 0.017453292f * (0.0083333f * ((cam[0x19] + pos[0x19]) * 0.01f));
+        m_fLongitude = 0.017453292f * (0.0083333f * ((player[0] + pos[0]) * 0.01f));
+        m_fLatitude = 0.017453292f * (0.0083333f * ((player[2] + pos[2]) * 0.01f));
         m_localDate.MoveToLongitude(m_fLongitude);
         if (fabs(lon - m_fLongitude) > 0.0001745329f || fabs(lat - m_fLatitude) > 0.0001745329f)
             update = true;
@@ -1408,7 +1408,7 @@ bool SEnvMgr::UpdateSun()
     sObject *sun = m_pSunObj;
     if (!sun)
         return false;
-    STAB_RETV(!sun->geometry, false) sun->visible = ENV_AT(float, sun->geometry, 0x80) + sun->world.t[1] > 0.0f;   // GC-07: a "Sun" object without geometry
+    STAB_RETV(!sun->geometry, false) sun->visible = sun->geometry->bboxMax[1] + sun->world.t[1] > 0.0f;   // GC-07: a "Sun" object without geometry
     m_fSunLight = 1.0f;
     if (m_fSunAltitude < m_fUnderHorizon)
         m_fSunLight = 0;
@@ -1478,7 +1478,7 @@ void SEnvMgr::UpdateMoonPhase()
         f -= 1.0f;
     float r = f * 16.0f + 0.5f; r += 8388608.0f;   // P4 fix: two adds (cl folded 0.5f + 2^23 into 2^23, losing the rounding)
     int phase = (*(int *)&r & 0x7FFFFF) - 1;
-    STAB_RET(!geom || geom->numTexCoords < 4 || !geom->texCoords) EnvVec2 *uv = ENV_AT(EnvVec2 *, geom, 0x60);   // GC-07: the moon quad needs 4 UVs
+    STAB_RET(!geom || geom->numTexCoords < 4 || !geom->texCoords) EnvVec2 *uv = (EnvVec2 *)geom->texCoords;   // GC-07: the moon quad needs 4 UVs
     float base[2];
     base[0] = (float)(phase & 3) * 0.25f;
     base[1] = (float)(phase >> 2) * 0.25f;
@@ -1910,7 +1910,7 @@ bool SEnvMgr::UpdateMoon()
     }
     m_pMoonObj->local.flag = true;
     m_pMoonObj->UpdateMatrix(1);
-    m_pMoonObj->visible = ENV_AT(float, m_pMoonObj->geometry, 0x80) + m_pMoonObj->world.t[1] > 0.0f;
+    m_pMoonObj->visible = m_pMoonObj->geometry->bboxMax[1] + m_pMoonObj->world.t[1] > 0.0f;
     if (!m_pMoonObj->visible || fabs(s_fLastMoonAzimuth - m_fMoonAzimuth) > PI) {
         UpdateMoonPhase();
         s_fLastMoonAzimuth = m_fMoonAzimuth;
@@ -2310,8 +2310,8 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     sRuntimeInstance *root = m_pRoot;
     m_fZ = lat;
     if (root) {
-        float *pos = ENV_AT(float *, ENV_AT(char *, root, 0xC4), 0x2240) + 0x17, *cam = ENV_AT(float *, root, 0x7F8) + 0x17;
-        float x = pos[0] + cam[0], z = cam[2] + pos[2];
+        float *pos = EnvGameRoot(root)->m_loader->root->local.t, *player = EnvGameRoot(root)->m_player->local.t;
+        float x = pos[0] + player[0], z = player[2] + pos[2];
         x *= 0.01f; x *= 0.0083333f; m_fLongitude = x * 0.017453292f;
         z *= 0.01f; z *= 0.0083333f; m_fLatitude = z * 0.017453292f;
     } else {
@@ -2503,10 +2503,10 @@ void SEnvMgr::Animate(float dt)
         m_dShipsX = 1e+38;
         m_nShips = 0;
         m_dShipsZ = 1e+38;
-        float *pos = ENV_AT(float *, ENV_AT(char *, root, 0xC4), 0x2240) + 0x17;
-        float *cam = ENV_AT(float *, root, 0x7F8) + 0x17;
-        x = cam[0] + pos[0];
-        z = cam[2] + pos[2];
+        float *pos = EnvGameRoot(root)->m_loader->root->local.t;
+        float *player = EnvGameRoot(root)->m_player->local.t;
+        x = player[0] + pos[0];
+        z = player[2] + pos[2];
         double dist = sqrt((x - m_dShipsX) * (x - m_dShipsX) + (z - m_dShipsZ) * (z - m_dShipsZ));
         double sx = 0.0;
         double sz = 0.0;
