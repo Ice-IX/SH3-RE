@@ -730,8 +730,8 @@ void CGameSim::LoadScene()
     strcpy(m_814->name, "LastAction");
 
     CSeaEnv env;
-    LoadLoggedQuiet(m_loader, env.GetEnvColors(m_mission->m_bWeather2784));
-    LoadLoggedQuiet(m_loader, env.GetSkyColors(m_mission->m_bWeather2784));
+    LoadLoggedQuiet(m_loader, env.GetEnvColors(m_mission->m_bSeaType));
+    LoadLoggedQuiet(m_loader, env.GetSkyColors(m_mission->m_bSeaType));
     sObject *skyColor = (sObject *)((sRefTarget *)sObject::globallist)->FindByName("SkyColor");
     if (skyColor)
         skyColor->ChangeParent(m_lights, true);
@@ -863,8 +863,8 @@ void CGameSim::LoadMuseumScene()
     strcpy(m_814->name, "LastAction");
 
     CSeaEnv env;
-    LoadLoggedQuiet(m_loader, env.GetEnvColors(m_mission->m_bWeather2784));
-    LoadLoggedQuiet(m_loader, env.GetSkyColors(m_mission->m_bWeather2784));
+    LoadLoggedQuiet(m_loader, env.GetEnvColors(m_mission->m_bSeaType));
+    LoadLoggedQuiet(m_loader, env.GetSkyColors(m_mission->m_bSeaType));
     sObject *skyColor = (sObject *)((sRefTarget *)sObject::globallist)->FindByName("SkyColor");
     if (skyColor)
         skyColor->ChangeParent(m_lights, true);
@@ -1483,7 +1483,7 @@ bool CGameSim::IsInRange(sObject *obj, bool career)
 {
     if (!obj)
         return false;
-    float range = career ? m_mission->m_fWeather2778 : m_water.m_sea.m_windSpeed;
+    float range = career ? m_mission->m_fWindSpeed : m_water.m_sea.m_windSpeed;
     return CP_SCENE_ISINRANGE(range > ((float *)obj)[0xb0 / 4] || m_820 > ((float *)obj)[0xb4 / 4], obj, career, range, m_820, m_water.m_sea.m_windSpeed);
 }
 

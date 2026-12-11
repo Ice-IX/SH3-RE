@@ -729,27 +729,27 @@ bool CMissionGenerator::Generate(const char* file)
     mission->m_nStartYear = m_nYear;
     mission->m_nStartDay = 1;
 
-    mission->m_nWeather276c = m_nWeather;
-    if (mission->m_nWeather276c == 0) {
-        mission->m_nWeather275c = RandomScaled(4.0);
-        mission->m_nWeather2764 = RandomScaled(3.0);
+    mission->m_nPrecipitation = m_nWeather;
+    if (mission->m_nPrecipitation == 0) {
+        mission->m_nFog = RandomScaled(4.0);
+        mission->m_nClouds = RandomScaled(3.0);
     } else {
-        mission->m_nWeather275c = 3;
-        mission->m_nWeather2764 = 2;
+        mission->m_nFog = 3;
+        mission->m_nClouds = 2;
     }
-    mission->m_nWeather2768 = RandomScaled(3.0);
-    mission->m_nWeather2770 = RandomScaled(3.0);
-    mission->m_nWeather2760 = RandomScaled(3.0);
-    mission->m_nWeather2774 = RandomScaled(360.0);
+    mission->m_nCloudsRand = RandomScaled(3.0);
+    mission->m_nPrecipitationRand = RandomScaled(3.0);
+    mission->m_nFogRand = RandomScaled(3.0);
+    mission->m_nWindHeading = RandomScaled(360.0);
     if (m_nSeaState == 0)
-        mission->m_fWeather2778 = RandomScaled(6.0);
+        mission->m_fWindSpeed = RandomScaled(6.0);
     else if (m_nSeaState == 1)
-        mission->m_fWeather2778 = 6 - RandomScaled(-5.0);
+        mission->m_fWindSpeed = 6 - RandomScaled(-5.0);
     else
-        mission->m_fWeather2778 = 10 - RandomScaled(-5.0);
-    mission->m_nWeather277c = RandomScaled(3.0);
-    mission->m_nWeather2780 = 2 - RandomScaled(-94.0);
-    mission->m_bWeather2784 = false;
+        mission->m_fWindSpeed = 10 - RandomScaled(-5.0);
+    mission->m_nWindRand = RandomScaled(3.0);
+    mission->m_nWeatherInterval = 2 - RandomScaled(-94.0);
+    mission->m_bSeaType = false;
     ApplyDates(mission);
 
 

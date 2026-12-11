@@ -169,7 +169,7 @@ const char* SmokeOnHorizonFormat(const char* fmt, int stringId)
     bool byId = g_cp.stiebler.fixLanguageIndependentText;
     if (byId ? stringId != 0x32a : !fmt || fmt[0] != 'S')
         return fmt;
-    g_cps.stiebler.smokeFog = (unsigned short)Sim()->m_mission->m_nWeather275c;
+    g_cps.stiebler.smokeFog = (unsigned short)Sim()->m_mission->m_nFog;
     if ((signed char)g_cps.stiebler.smokeFog >= 2)
         return fmt;
     if (!IsSunUp())

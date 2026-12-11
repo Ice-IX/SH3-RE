@@ -708,17 +708,17 @@ public:
     long m_n08;                                 // +0x0008 MissionDataType
     char m_szTitle[0x40];                       // +0x000C Title
     char m_szBriefing[10000];                   // +0x004C Briefing
-    long m_nWeather275c;                        // +0x275C Fog (randomised by the mission generator)
-    long m_nWeather2760;                        // +0x2760 FogRand
-    long m_nWeather2764;                        // +0x2764 Clouds
-    long m_nWeather2768;                        // +0x2768 CloudsRand
-    long m_nWeather276c;                        // +0x276C Precip
-    long m_nWeather2770;                        // +0x2770 PrecipRand
-    long m_nWeather2774;                        // +0x2774 WindHeading
-    float m_fWeather2778;                       // +0x2778 WindSpeed (default 5.0)
-    long m_nWeather277c;                        // +0x277C WindRand
-    long m_nWeather2780;                        // +0x2780 WeatherRndInterval (default 5)
-    unsigned char m_bWeather2784;               // +0x2784 SeaType (stored/saved as a byte: movzx)
+    long m_nFog;                        // +0x275C Fog (randomised by the mission generator)
+    long m_nFogRand;                        // +0x2760 FogRand
+    long m_nClouds;                        // +0x2764 Clouds
+    long m_nCloudsRand;                        // +0x2768 CloudsRand
+    long m_nPrecipitation;                        // +0x276C Precip
+    long m_nPrecipitationRand;                        // +0x2770 PrecipRand
+    long m_nWindHeading;                        // +0x2774 WindHeading
+    float m_fWindSpeed;                       // +0x2778 WindSpeed (default 5.0)
+    long m_nWindRand;                        // +0x277C WindRand
+    long m_nWeatherInterval;                        // +0x2780 WeatherRndInterval (default 5)
+    unsigned char m_bSeaType;               // +0x2784 SeaType (stored/saved as a byte: movzx)
     long m_nStartHour;                          // +0x2788 Hour
     long m_nStartMinute;                        // +0x278C Minute
     long m_nStartYear;                          // +0x2790 Year
@@ -799,7 +799,7 @@ public:
     CUnitGroup * CreateGroupFromRndGroupInst(CRandomUnitGroup *,CRandomUnitGroupInst *);  // *
     void SaveDestroyedNames(CIniFile *);
 };
-ENG_ASSERT_OFFSET(CMission, m_nWeather275c, 0x275C);
+ENG_ASSERT_OFFSET(CMission, m_nFog, 0x275C);
 ENG_ASSERT_OFFSET(CMission, m_nStartHour, 0x2788);
 ENG_ASSERT_OFFSET(CMission, m_groups, 0x279C);
 ENG_ASSERT_OFFSET(CMission, m_objectives, 0x27EC);

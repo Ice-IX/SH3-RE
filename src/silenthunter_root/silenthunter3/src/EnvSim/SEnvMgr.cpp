@@ -1591,23 +1591,23 @@ void SEnvMgr::UpdateWaves(float dt)
 // FUNCTION: ENVSIM 0x100095a0
 void SEnvMgr::FillWeatherMsg(double x, double z, unsigned int seed)
 {
-    ENV_MISSION(m_nWindVar) = 2;
-    ENV_MISSION(m_nCloudsVar) = 2;
-    ENV_MISSION(m_nPrecipitationVar) = 2;
-    ENV_MISSION(m_nFogVar) = 2;
+    ENV_MISSION(m_nWindRand) = 2;
+    ENV_MISSION(m_nCloudsRand) = 2;
+    ENV_MISSION(m_nPrecipitationRand) = 2;
+    ENV_MISSION(m_nFogRand) = 2;
     m_pMsg->m_f3d8 = m_f3d8;
     m_pMsg->m_fMinWindSpeed = m_fMinWindSpeed;
     m_pMsg->m_fMaxWindSpeed = m_fMaxWindSpeed;
     m_pMsg->m_nFog = (char)ENV_MISSION(m_nFog);
-    m_pMsg->m_nFogVar = (char)ENV_MISSION(m_nFogVar);
+    m_pMsg->m_nFogVar = (char)ENV_MISSION(m_nFogRand);
     m_pMsg->m_nClouds = (char)ENV_MISSION(m_nClouds);
-    m_pMsg->m_nCloudsVar = (char)ENV_MISSION(m_nCloudsVar);
+    m_pMsg->m_nCloudsVar = (char)ENV_MISSION(m_nCloudsRand);
     m_pMsg->m_nPrecipitation = (char)ENV_MISSION(m_nPrecipitation);
-    m_pMsg->m_nPrecipitationVar = (char)ENV_MISSION(m_nPrecipitationVar);
+    m_pMsg->m_nPrecipitationVar = (char)ENV_MISSION(m_nPrecipitationRand);
     m_pMsg->m_nWindHeading = ENV_MISSION(m_nWindHeading);
     m_pMsg->m_fWindSpeed = ENV_MISSION(m_fWindSpeed);
-    m_pMsg->m_nWindVar = (char)ENV_MISSION(m_nWindVar);
-    m_pMsg->m_nWeatherHours = ENV_MISSION(m_nWeatherHours);
+    m_pMsg->m_nWindVar = (char)ENV_MISSION(m_nWindRand);
+    m_pMsg->m_nWeatherHours = ENV_MISSION(m_nWeatherInterval);
     m_pMsg->m_fWindSpeedTarget = m_fEndWindSpeed;
     m_pMsg->m_fWindHeadingTarget = m_fEndWindHeading;
     m_pMsg->m_fWindSpeedNow = m_fStartWindSpeed;
@@ -1690,10 +1690,10 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
         clouds = (half != level) + 1;
     else
         clouds = 2;
-    ENV_AT(EnvMissionInfo *, root, 0x7E4)->m_nWindVar = 2;
-    ENV_MISSION(m_nCloudsVar) = 2;
-    ENV_MISSION(m_nPrecipitationVar) = 2;
-    ENV_MISSION(m_nFogVar) = 2;
+    EnvGameRoot(root)->m_mission->m_nWindRand = 2;
+    ENV_MISSION(m_nCloudsRand) = 2;
+    ENV_MISSION(m_nPrecipitationRand) = 2;
+    ENV_MISSION(m_nFogRand) = 2;
     ENV_MISSION(m_nClouds) = clouds;
     ENV_MISSION(m_nPrecipitation) = level;
     double h = 1.0f - w;        // P4b fix: the latitude-weighted w (was year), as the original
@@ -1702,7 +1702,7 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     h *= 96.0;
     if (h < 5.0)
         h = 5.0;
-    ENV_MISSION(m_nWeatherHours) = (int)h;
+    ENV_MISSION(m_nWeatherInterval) = (int)h;
     m_fMinWindSpeed = 0.45f;
     if (lat > 60.0 || lat < -60.0)
 #ifdef ENVSIM_CP
@@ -2271,12 +2271,12 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     }
     int hour, minute, year, month, day;
     if (!m_bUseControllersWeatherData && m_pRoot) {
-        EnvMissionInfo *m = ENV_AT(EnvMissionInfo *, m_pRoot, 0x7E4);
-        hour = m->m_nHour;
-        minute = m->m_nMinute;
-        year = m->m_nYear;
-        month = m->m_nMonth;
-        day = m->m_nDay;
+        CMission *m = EnvGameRoot(m_pRoot)->m_mission;
+        hour = m->m_nStartHour;
+        minute = m->m_nStartMinute;
+        year = m->m_nStartYear;
+        month = m->m_nStartMonth;
+        day = m->m_nStartDay;
     } else {
         hour = time / 100;
         minute = time - hour * 100;
@@ -2368,7 +2368,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     Update();
     root = m_pRoot;
     m_fWeatherTimer = 0;
-    if (!root || !ENV_AT(EnvMissionInfo *, root, 0x7E4)) {
+    if (!root || !EnvGameRoot(root)->m_mission) {
         m_nFogType = 0;
         m_nCloudsType = 0;
         m_nPrecipitation = 0;
@@ -2377,12 +2377,12 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
             m_fStartWindSpeed = 5.0f;
         }
     } else {
-        m_nCloudsType = ENV_AT(EnvMissionInfo *, root, 0x7E4)->m_nClouds;
+        m_nCloudsType = EnvGameRoot(root)->m_mission->m_nClouds;
         if (m_nCloudsType == 2)
-            m_nPrecipitation = ENV_AT(EnvMissionInfo *, root, 0x7E4)->m_nPrecipitation;
+            m_nPrecipitation = EnvGameRoot(root)->m_mission->m_nPrecipitation;
         else
             m_nPrecipitation = 0;
-        int fog = ENV_AT(EnvMissionInfo *, root, 0x7E4)->m_nFog;
+        int fog = EnvGameRoot(root)->m_mission->m_nFog;
         int fmin, fmax;
         GetFogRange(m_nCloudsType, &fmin, &fmax);
         if (fog <= fmin)
@@ -2393,10 +2393,10 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
             fog = 3;
         m_nFogType = fog;
         if (!m_bUseControllersWeatherData) {
-            float h = (float)ENV_AT(EnvMissionInfo *, root, 0x7E4)->m_nWindHeading;
+            float h = (float)EnvGameRoot(root)->m_mission->m_nWindHeading;
             m_fStartWindHeading = h;
             m_fEndWindHeading = h;
-            float s = ENV_AT(EnvMissionInfo *, root, 0x7E4)->m_fWindSpeed;
+            float s = EnvGameRoot(root)->m_mission->m_fWindSpeed;
             m_fStartWindSpeed = s;
             m_fEndWindSpeed = s;
         }
@@ -2539,7 +2539,7 @@ void SEnvMgr::Animate(float dt)
     bool changed = false;
     bool net = false;
     if (!m_bUseControllersWeatherData && m_pRoot) {
-        int period = ENV_MISSION(m_nWeatherHours) * 3600;
+        int period = ENV_MISSION(m_nWeatherInterval) * 3600;
         if (m_bMaster) {
             int scale = m_pOwner->m_nTimeScale;
             if (g_n10020048 != scale) {
@@ -2583,7 +2583,7 @@ void SEnvMgr::Animate(float dt)
                 if (g_cpEnvSim.foggyStormsVariant)  // [Stiebler] FoggyStormsVariant=1 (OneAlex: cave 0x10014a36)
                     CPEnvSim_OneAlexRainFog(this);
 #endif
-                float var = (float)ENV_MISSION(m_nWindVar) * 0.5f;
+                float var = (float)ENV_MISSION(m_nWindRand) * 0.5f;
 #ifdef ENVSIM_CP
                 float hi = 1.0f;
                 if (g_cpEnvSim.badWeather)          // community patch hsie.bad_weather (H.sie: +0x48d)
@@ -2617,7 +2617,7 @@ void SEnvMgr::Animate(float dt)
                     m_fEndWindHeading -= 360.0f;
                 Clouds *clouds = 0;
                 if (m_pClouds) {
-                    float cv = (float)ENV_MISSION(m_nCloudsVar) * 0.5f;
+                    float cv = (float)ENV_MISSION(m_nCloudsRand) * 0.5f;
                     m_pClouds->m_nChangeToWeather += (int)(RandomRange(-4.0f, 4.0f) * cv);
                     if (m_pClouds->m_nChangeToWeather < 0)
                         m_pClouds->m_nChangeToWeather = 0;
@@ -2632,7 +2632,7 @@ void SEnvMgr::Animate(float dt)
                 }
                 if (m_pRain) {
                     if (clouds->m_nChangeToWeather == 2) {
-                        float pv = (float)ENV_MISSION(m_nPrecipitationVar) * 0.5f;
+                        float pv = (float)ENV_MISSION(m_nPrecipitationRand) * 0.5f;
                         int r = (int)(RandomRange(-4.0f, 4.0f) * pv);
                         r += (int)floor(m_pRain->m_fTargetIntensity + m_pRain->m_fTargetIntensity);
                         if (r < 0)
@@ -2649,7 +2649,7 @@ void SEnvMgr::Animate(float dt)
                         m_pRain->m_fTargetIntensity = 0;
                     }
                 }
-                float fv = (float)ENV_MISSION(m_nFogVar) * 0.5f;
+                float fv = (float)ENV_MISSION(m_nFogRand) * 0.5f;
                 m_fog.m_nTarget += (int)(RandomRange(-4.0f, 4.0f) * fv);
                 if (m_fog.m_nTarget < 0)
                     m_fog.m_nTarget = 0;
@@ -2670,15 +2670,15 @@ void SEnvMgr::Animate(float dt)
                 m_fMaxWindSpeed = m_net.m_fMaxWindSpeed;
                 m_fMinWindSpeed = m_net.m_fMinWindSpeed;
                 ENV_MISSION(m_nFog) = m_net.m_nFog;
-                ENV_MISSION(m_nFogVar) = m_net.m_nFogVar;
+                ENV_MISSION(m_nFogRand) = m_net.m_nFogVar;
                 ENV_MISSION(m_nClouds) = m_net.m_nClouds;
-                ENV_MISSION(m_nCloudsVar) = m_net.m_nCloudsVar;
+                ENV_MISSION(m_nCloudsRand) = m_net.m_nCloudsVar;
                 ENV_MISSION(m_nPrecipitation) = m_net.m_nPrecipitation;
-                ENV_MISSION(m_nPrecipitationVar) = m_net.m_nPrecipitationVar;
+                ENV_MISSION(m_nPrecipitationRand) = m_net.m_nPrecipitationVar;
                 ENV_MISSION(m_nWindHeading) = m_net.m_nWindHeading;
                 ENV_MISSION(m_fWindSpeed) = m_net.m_fWindSpeed;
-                ENV_MISSION(m_nWindVar) = m_net.m_nWindVar;
-                ENV_MISSION(m_nWeatherHours) = m_net.m_nWeatherHours;
+                ENV_MISSION(m_nWindRand) = m_net.m_nWindVar;
+                ENV_MISSION(m_nWeatherInterval) = m_net.m_nWeatherHours;
                 m_fEndWindHeading = m_net.m_fWindHeadingTarget;
                 m_fEndWindSpeed = m_net.m_fWindSpeedTarget;
                 m_fStartWindSpeed = m_net.m_fWindSpeedNow;

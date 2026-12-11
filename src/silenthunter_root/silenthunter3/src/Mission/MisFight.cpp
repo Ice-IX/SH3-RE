@@ -99,7 +99,7 @@ static inline bool IsEnemySide(int a, int b) { return a == 2 && b == 1 || a == 1
 void CMisUnitsConfig::UpdateAirStrikes()
 {
     SAirStrikeState* s = (SAirStrikeState*)this;
-    if (!s->m_bServer || g_pSim->m_mission->m_nWeather275c > 1 || --s->m_nAirTimer > 0)
+    if (!s->m_bServer || g_pSim->m_mission->m_nFog > 1 || --s->m_nAirTimer > 0)
         return;
     s->m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions; AirStrikeFoldPin(s, false);
     char dark = (char)IsAirWatchDark((SAirWatch*)this);

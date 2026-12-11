@@ -57,24 +57,6 @@ public:
 };
 
 // The game's weather of the mission (the scene root's +0x7E4 object, sh3.exe), as EnvSim reads it.
-struct EnvMissionInfo
-{
-    char _pad[0x275C];
-    int   m_nFog;                   // +0x275C 0..3
-    int   m_nFogVar;                // +0x2760
-    int   m_nClouds;                // +0x2764 0..2
-    int   m_nCloudsVar;             // +0x2768
-    int   m_nPrecipitation;         // +0x276C
-    int   m_nPrecipitationVar;      // +0x2770
-    int   m_nWindHeading;           // +0x2774 degrees
-    float m_fWindSpeed;             // +0x2778
-    int   m_nWindVar;               // +0x277C
-    int   m_nWeatherHours;          // +0x2780 the weather changes every n hours
-    int   _unk_0x2784;
-    int   m_nHour, m_nMinute;       // +0x2788 the mission's start time
-    int   m_nYear, m_nMonth, m_nDay;    // +0x2790
-};
-
 // The game root: sh3.exe's CGameSim (game/GameSim.h).  EnvSim holds it as an sRuntimeInstance; the cast keeps
 // the plain pointer (no base adjustment), as the offset reads did.
 #ifndef WIN32_LEAN_AND_MEAN
@@ -85,13 +67,14 @@ struct EnvMissionInfo
 #endif
 #include <windows.h>          // SYSTEMTIME (CGameSim::m_time)
 #include "../game/GameSim.h"
+#include "../SimData/SimData.h"   // CMission (CGameSim::m_mission)
 inline CGameSim *EnvGameRoot(void *root) { return (CGameSim *)root; }
 
 // Offsets into objects of other images still read by offset (its camera and ships; FITTED device)
 typedef float EnvVec2[2];
 typedef float EnvVec3[3];
 #define ENV_AT(type, p, off)    (*(type *)((char *)(p) + (off)))
-#define ENV_MISSION(f)          (ENV_AT(EnvMissionInfo *, m_pRoot, 0x7E4)->f)
+#define ENV_MISSION(f)          (EnvGameRoot(m_pRoot)->m_mission->f)   // SimData's CMission
 #define ENV_FOAM(type, off)     ENV_AT(type, ENV_AT(char *, m_pRoot, 0x5F8), off)    // the sea foam parameters
 #define ENV_OBJROOT(o)          ENV_AT(sObject *, o, 0xA0 + 4)      // sObject::_unk_0xa4: its hierarchy root
 #define ENV_OBJCTLS(o)          ENV_AT(sRuntimeInstance *, o, 0xA0) // sObject::_unk_0xa0: its render controllers

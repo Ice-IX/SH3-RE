@@ -734,6 +734,13 @@ listed here and in the commit):
   (float intensity, int slot, bool dirty; was unsigned int _unk_0xd8 ...). SEnvMgr's m_pAmbientLight /
   m_pSunLight / m_pSunReflection are sLight*; its 11 light ENV_AT reads and EffectManagers' LightEffect.cpp
   (*(float *)&light->_unk_0xd8) use the members. V1: no change.
+- The mission (EnvSim's EnvMissionInfo view of CGameSim::m_mission): SimData's CMission weather members take
+  their ini keys' names (m_nFog / m_nFogRand / m_nClouds / m_nCloudsRand / m_nPrecipitation / m_nPrecipitationRand
+  / m_nWindHeading / m_fWindSpeed / m_nWindRand / m_nWeatherInterval / m_bSeaType; were m_nWeather275c ...; 102
+  uses in SimData, Mission, CommunityPatches, game). SEnvMgrNet.h includes SimData/SimData.h; ENV_MISSION and the
+  ENV_AT(EnvMissionInfo *, ...) reads go through m_mission; EnvMissionInfo goes. V1, accepted (codegen only):
+  SEnvMgr::Animate, the two squared differences of a distance computed in other registers and added in the
+  other order (IEEE addition is commutative: the same bits), and one alignment nop.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp
