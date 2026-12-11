@@ -850,7 +850,11 @@ listed here and in the commit):
   0x2e7a6593 = SUBMARINE_CLASSID): GetEntries / GetUnitEntries are slots 17 / 20 (Get44980 / Get45988), m_dir
   is m_vV (+0xF4, the velocity), m_pOwnUnit is SSimFound::m_p, m_pTubes is m_pWeapons. SSceneEntry stays.
   V1, accepted (data placement only): OrdersQueue::Execute, SetSoundVariant (two TUs order their globals
-  differently with the Sim headers; same variables). CMisSelection's ctor renamed (sh3.order updated).
+  differently with the Sim headers; same variables). CMisSelection's ctor renamed (not in sh3.order).
+- Submarine view merge, 3 of 3: Mission's SCrewUnitView (MisFight_views.h) is unit_Ship (the crews' unit, any
+  ship): m_pPos is SSimFound::m_p, m_pGuns is m_2B8.m_pGuns (Sim/Hydro.h: SShip3's b / c named m_pGuns /
+  m_pLights in unions, the armament's lists, as AICmdr.h's SSimArmament). The unit's target reads
+  ((void **)u)[0x2c / 4] are sController::target (CrewAI). V1: no change.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

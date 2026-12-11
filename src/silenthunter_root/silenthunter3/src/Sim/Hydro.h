@@ -84,7 +84,7 @@ public:
 };
 
 // unit_Ship's members.   // FITTED
-struct SShip3 { int a, b, c; SShip3() { a = 0; b = c = 0; } };
+struct SShip3 { int a; union { int b; SSimAutoList *m_pGuns; }; union { int c; SSimAutoList *m_pLights; }; SShip3() { a = 0; b = c = 0; } };   // b, c: the armament's guns and searchlights (SShipBase2)
 struct SShipZ16 { int v[4]; SShipZ16() { memset(v, 0, sizeof(v)); } };
 struct SShip2D4
 {

@@ -1112,7 +1112,7 @@ void CTargetTask::SelectNearestEnemy(bool (*filter)(int))
     sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
     if (c && c->m_kind != 0 && c->m_kind != 3) {
         CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return)   // MIS-66
-        if (((void**)((void**)m_pOwner->m_pHandler)[0x84 / 4])[0x2c / 4] == v->m_player)
+        if (((unit_Ship*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->target == v->m_player)
             Selection_Set(c, 2, 0);
     }
 }
@@ -1123,7 +1123,7 @@ void CGunCrewTask::SelectNearestEnemyForGuns(bool (*filter)(int))
     sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
     if (c && c->m_kind != 0 && c->m_kind != 3) {
         CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return)   // MIS-66
-        if (((void**)((void**)m_pOwner->m_pHandler)[0x84 / 4])[0x2c / 4] == v->m_player)
+        if (((unit_Ship*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->target == v->m_player)
             Selection_Set(c, 3, 0);
     }
 }
@@ -1294,9 +1294,9 @@ bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
         if (c) {
             if (result)
                 *result = 3;
-            float bearing = BearingTo(((SCrewUnitView*)ctl)->m_pPos, GetUnitHeading((SUnitSim*)ctl),
+            float bearing = BearingTo((CEarthCoords*)((unit_Ship*)ctl)->m_p, GetUnitHeading((SUnitSim*)ctl),
                                       (CEarthCoords*)((char*)c + 0x38)); bearing *= 0.017453292f;
-            for (SGunNode* n = ((SCrewUnitView*)ctl)->m_pGuns; n; n = n->m_pNext) {
+            for (SGunNode* n = (SGunNode*)((unit_Ship*)ctl)->m_2B8.m_pGuns; n; n = n->m_pNext) {
                 SGunCtl* g = n->m_pGun; if (g->m_nType == gun) {
                     if (g->CanAim(bearing, 0.17453292f)) {
                         if (result)
@@ -1331,7 +1331,7 @@ void CGunCrewTask::DeckGunStop()
     m_target.Assign(0, 0, 0, 0);
     m_pTargetObj = 0;
     m_target2.Assign(0, 0, 0, 0);
-    for (SGunNode* n = CrewUnit(m_pOwner)->m_pGuns; n; n = n->m_pNext) {
+    for (SGunNode* n = (SGunNode*)CrewUnit(m_pOwner)->m_2B8.m_pGuns; n; n = n->m_pNext) {
         if (n->m_pGun->m_nType == 0)
             StopGun(n->m_pGun);
     }
@@ -1341,7 +1341,7 @@ void CGunCrewTask::DeckGunStop()
 void CGunCrewTask::AAGunStop()
 {
     m_n0c = 0;
-    for (SGunNode* n = CrewUnit(m_pOwner)->m_pGuns; n; n = n->m_pNext) {
+    for (SGunNode* n = (SGunNode*)CrewUnit(m_pOwner)->m_2B8.m_pGuns; n; n = n->m_pNext) {
         if (n->m_pGun->m_nType == 1)
             StopGun(n->m_pGun);
     }
@@ -1358,7 +1358,7 @@ void CGunCrewTask::AAGunStop()
 #line 1426
 // FUNCTION: SH3 0x004c2ab0 -- the CEarthCoords copy is made in the inlined SelectInSights (tenth sweep)
 void CGunCrewTask::SelectTargetInSights()
-{   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return) SCrewUnitView* unit = CrewUnit(m_pOwner); if (((void**)unit)[0x2c / 4] != v->m_player) return;   // MIS-66
+{   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return) unit_Ship* unit = CrewUnit(m_pOwner); if (unit->target != v->m_player) return;   // MIS-66
     SelectInSights(this, m_pOwner, unit); }
 
 // FUNCTION: SH3 0x004c2f20
@@ -1366,11 +1366,11 @@ bool CanDeckGunsAim(sUnitContact* c, CGunCrewTask* t)
 {
     if (t->m_pOwner->m_time - c->m_samples[0].m_time > 10)
         return false;
-    SCrewUnitView* u = CrewUnit(t->m_pOwner);
+    unit_Ship* u = CrewUnit(t->m_pOwner);
     if (u) {
-        float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
+        float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
         b *= 0.017453292f;
-        if (AnyGunCanAim(u->m_pGuns, 0, b))
+        if (AnyGunCanAim((SGunNode*)u->m_2B8.m_pGuns, 0, b))
             return true;
     }
     return false;
@@ -1407,12 +1407,12 @@ void CGunCrewTask::DeckGunAim()
     }
     c = (sUnitContact*)m_n08;
     if (c) {
-        SCrewUnitView* u = CrewUnit(m_pOwner);
+        unit_Ship* u = CrewUnit(m_pOwner);
         bool ok = false;
         if (IsInRange((sController*)u, c, CCrewAIConfig::ms_cannonSelectionRange) && u) {
-            float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
+            float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
-            if (AnyGunCanAim(u->m_pGuns, 0, b))
+            if (AnyGunCanAim((SGunNode*)u->m_2B8.m_pGuns, 0, b))
                 ok = true;
         }
         if (!ok) {
@@ -1456,11 +1456,11 @@ bool CanAAGunsAim(sUnitContact* c, CGunCrewTask* t)
 {
     if (t->m_pOwner->m_time - c->m_samples[0].m_time > 5)
         return false;
-    SCrewUnitView* u = CrewUnit(t->m_pOwner);
+    unit_Ship* u = CrewUnit(t->m_pOwner);
     if (u) {
-        float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
+        float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
         b *= 0.017453292f;
-        if (AnyGunCanAim(u->m_pGuns, 1, b))
+        if (AnyGunCanAim((SGunNode*)u->m_2B8.m_pGuns, 1, b))
             return true;
     }
     return false;
@@ -1471,11 +1471,11 @@ bool IsAircraftApproaching(sUnitContact* c, CGunCrewTask* t)
 {
     CCrewAI* ai = t->m_pOwner;
     if (IsAngleBetween(BearingTo(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &ai->m_pos), 315.0f, 45.0f)) {
-        SCrewUnitView* u = CrewUnit(ai);
+        unit_Ship* u = CrewUnit(ai);
         if (u) {
-            float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
+            float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
-            if (AnyGunCanAim(u->m_pGuns, 1, b))
+            if (AnyGunCanAim((SGunNode*)u->m_2B8.m_pGuns, 1, b))
                 return true;
         }
     }
@@ -1508,12 +1508,12 @@ void CGunCrewTask::AAGunAim()
     c = (sUnitContact*)m_n0c;
     if (!g_nSelFlakParam) {
         if (c) {
-            SCrewUnitView* u = CrewUnit(m_pOwner);
+            unit_Ship* u = CrewUnit(m_pOwner);
             bool ok = false;
             if (IsInRange((sController*)u, c, CCrewAIConfig::ms_aaGunsSelectionRange) && u) {
-                float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
+                float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
                 b *= 0.017453292f;
-                if (AnyGunCanAim(u->m_pGuns, 1, b))
+                if (AnyGunCanAim((SGunNode*)u->m_2B8.m_pGuns, 1, b))
                     ok = true;
             }
             if (!ok) {
@@ -1522,12 +1522,12 @@ void CGunCrewTask::AAGunAim()
             }
         }
     } else if (c) {
-        SCrewUnitView* u = CrewUnit(m_pOwner);
+        unit_Ship* u = CrewUnit(m_pOwner);
         bool ok = false;
         if (IsInRange((sController*)u, c, CCrewAIConfig::ms_aaGunsSelectionRange) && u) {
-            float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
+            float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
-            if (AnyGunCanAim(u->m_pGuns, 1, b)) {
+            if (AnyGunCanAim((SGunNode*)u->m_2B8.m_pGuns, 1, b)) {
                 if (m_aa.m_n10 || IsBowAspect(&((sUnitContact*)m_n0c)->m_samples[0].m_pos, &((sUnitContact*)m_n0c)->m_samples[0].m_fHeading,
                                          &m_pOwner->m_pos, 90.0f))
                     ok = true;
@@ -1589,13 +1589,13 @@ void CGunCrewTask::DeckGunFire()
     float maxRange = CCrewAIConfig::ms_cannonRange[m_deck.m_nRange];
     if (!g_nFireParam)
         maxRange = CCrewAIConfig::ms_cannonRange[2];
-    SCrewUnitView* u = CrewUnit(m_pOwner);
-    CEarthCoords* p = u->m_pPos;
+    unit_Ship* u = CrewUnit(m_pOwner);
+    CEarthCoords* p = (CEarthCoords*)u->m_p;
     double dx = p->m_dX - c->m_samples[0].m_pos.m_dX;
     double dz = p->m_dZ - c->m_samples[0].m_pos.m_dZ;
     float dy = p->m_fY - c->m_samples[0].m_pos.m_fY;
     float dist = (float)sqrt(dy * dy + dz * dz + dx * dx);
-    for (SGunNode* n = u->m_pGuns; n; n = n->m_pNext) {
+    for (SGunNode* n = (SGunNode*)u->m_2B8.m_pGuns; n; n = n->m_pNext) {
         SGunCtl* g = n->m_pGun;
         if (g->m_nType != 0 || (g->m_nFlags & 2))
             continue;
@@ -1826,8 +1826,8 @@ void CGunCrewTask::AAGunFire()
     sUnitContact* c = (sUnitContact*)m_n0c;
     if (!c)
         return;
-    SCrewUnitView* u = CrewUnit(m_pOwner);
-    CEarthCoords* up = u->m_pPos;
+    unit_Ship* u = CrewUnit(m_pOwner);
+    CEarthCoords* up = (CEarthCoords*)u->m_p;
     double dx = up->m_dX - c->m_samples[0].m_pos.m_dX;
     double dz = up->m_dZ - c->m_samples[0].m_pos.m_dZ;
     float dy = up->m_fY - c->m_samples[0].m_pos.m_fY;
@@ -1836,7 +1836,7 @@ void CGunCrewTask::AAGunFire()
     if (!g_nSelFlakParam)
         maxRange = CCrewAIConfig::ms_aaGunsRange[2];
     float fuze = 0.0f;   // fuze distance of the first AA gun, reused for the others
-    for (SGunNode* n = u->m_pGuns; n; n = n->m_pNext) {
+    for (SGunNode* n = (SGunNode*)u->m_2B8.m_pGuns; n; n = n->m_pNext) {
         SGunCtl* g = n->m_pGun;
         if (g->m_nType != 1 || (g->m_nFlags & 2))
             continue;
@@ -1863,10 +1863,10 @@ void CGunCrewTask::AAGunFire()
         }
         if (*(int*)((char*)g + 0x1a0) == 2) {
             if (fuze == 0.0f) {
-                sUnitContact* tc = (sUnitContact*)m_n0c; SCrewUnitView* v = CrewUnit(m_pOwner);
+                sUnitContact* tc = (sUnitContact*)m_n0c; unit_Ship* v = CrewUnit(m_pOwner);
                 float lead[3];
                 LerpVector(lead, pos, tc->m_samples[0].m_dir,
-                            (float)v->m_pPos->DistanceTo(tc->m_samples[0].m_pos) * 0.0018181818f);
+                            (float)((CEarthCoords*)v->m_p)->DistanceTo(tc->m_samples[0].m_pos) * 0.0018181818f);
                 VecSub(lead, (float*)((char*)v + 0xb0), lead);
                 float d2 = lead[0] * lead[0] + lead[1] * lead[1] + lead[2] * lead[2];
                 fuze = MaxOf(FastSqrt(d2), 200.0f);
@@ -2016,7 +2016,7 @@ static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, s
 // FUNCTION: SH3 0x004c4490 -- FITTED (sonnet-4c4490c): the in-TU callee stand-ins above give the unit load no order edge against the pos copy's stores (sh3.exe 0x4c4535 sinks the vptr/m_fY stores behind push esi/push eax)
 void CTargetTask::SelectAttackTarget()
 {   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0;
-    STAB_DO(if (!v || !g_pSubWeapon || !g_pSubWeapon->m_pTDC) return) if (((void**)CrewUnit(m_pOwner))[0x2c / 4] != v->m_player) return;   // MIS-66, MIS-65
+    STAB_DO(if (!v || !g_pSubWeapon || !g_pSubWeapon->m_pTDC) return) if (CrewUnit(m_pOwner)->target != v->m_player) return;   // MIS-66, MIS-65
     sUnitContact* best = 0; float bestGyro = 3.4028235e38f;
     CTDC* tdc = g_pSubWeapon->m_pTDC;
     int side = g_pSubWeapon->m_pTDC->IsSternTube(tdc->GetNextTube(-1));

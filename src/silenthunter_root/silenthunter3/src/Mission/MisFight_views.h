@@ -219,12 +219,8 @@ struct SGunCtl {
 
 struct SGunNode { char _a[4]; SGunNode* m_pNext; char _b[4]; SGunCtl* m_pGun; };
 
-struct SCrewUnitView {
-    char _a[0x130];
-    CEarthCoords* m_pPos;           // +130
-    char _b[0x2bc - 0x134];
-    SGunNode* m_pGuns;              // +2bc
-};
+// The crew's unit is SH3Sim's unit_Ship (Sim/Hydro.h): SSimFound::m_p (+0x130) its position (the game's
+// unit record, a CEarthCoords first), m_2B8.m_pGuns (+0x2BC, the armament's gun list) the SGunNodes.
 
 struct SWeaponState {               // SWeaponSystem tail
     char _a[0x204];
@@ -260,5 +256,7 @@ struct SDeckGunObj {
     char _f[0x1ac - 0x19c];
     float m_fElevFar;               // +1ac
 };
+
+#include "../Sim/Hydro.h"   // unit_Ship: the crews' units (ours, cleanup C5)
 
 #endif

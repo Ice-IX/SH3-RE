@@ -5,7 +5,7 @@
 #ifndef MISSION_GUNCREWHELPERS_H
 #define MISSION_GUNCREWHELPERS_H
 
-inline SCrewUnitView* CrewUnit(CCrewAI* ai) { return (SCrewUnitView*)((void**)ai->m_pHandler)[0x84 / 4]; }
+inline unit_Ship* CrewUnit(CCrewAI* ai) { return (unit_Ship*)((void**)ai->m_pHandler)[0x84 / 4]; }
 __forceinline void StopGun(SGunCtl* g)
 {
     float* aim = g->m_aim;
@@ -47,7 +47,7 @@ bool __cdecl IsSeaUnitClass(int cls);                       // 0x490920: warship
 float RelativeBearing(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x4b6f10 (MisEvTrigObj.cpp)
 // The deck gun crew picks the enemy ship that the gun can bear on, closest to beam-on.
 // FITTED helper (tenth sweep): SelectTargetInSights' body after the player test, with the owner as a parameter (see 0x4c2ab0 below)
-static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, SCrewUnitView* unit)
+static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Ship* unit)
 {
     sUnitContact* best = 0;
     float bestAngle = 3.4028235e38f;
@@ -62,12 +62,12 @@ static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, SCrewUni
                 continue;
             if ((float)pos.DistanceTo(c->m_samples[0].m_pos) >= CCrewAIConfig::ms_deckGunsRange)   // FITTED cast: sh3.exe 0x4c2bc6 fcomp [range] on the call result
                 continue;
-            SCrewUnitView* u = CrewUnit(ai);
+            unit_Ship* u = CrewUnit(ai);
             if (!u)
                 continue;
-            float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
+            float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
-            if (AnyGunCanAim(u->m_pGuns, 0, b)) {
+            if (AnyGunCanAim((SGunNode*)u->m_2B8.m_pGuns, 0, b)) {
                 float off = (float)fabs(90.0f - (float)fabs(RelativeBearing(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &pos)));
                 if (off < bestAngle) {
                     bestAngle = off;
