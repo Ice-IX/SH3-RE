@@ -179,7 +179,7 @@ void cmdr_AIAirplane::vf37(float dt)
         if (m_bLevelBomber) {
             CUnit *g = AP(m_nF8)->m_pRecord;
             if (g->m_nCurWaypoint < g->m_waypoints.m_size)
-                pos[1] = ((SSimPos *)AP(m_nF8)->m_pRecord->m_waypoints.m_data[AP(m_nF8)->m_pRecord->m_nCurWaypoint])->y;
+                pos[1] = AP(m_nF8)->m_pRecord->m_waypoints.m_data[AP(m_nF8)->m_pRecord->m_nCurWaypoint]->m_fY;
             else
                 pos[1] = u->m_Frame.t[1];
         }
@@ -226,12 +226,12 @@ void cmdr_AIAirplane::vf37(float dt)
         if (g->m_nCurWaypoint < g->m_waypoints.m_size) {
             AP(u)->m_fMinHeight = m_fMinHeight;
             g = AP(m_nF8)->m_pRecord;
-            SSimPos *w = (SSimPos *)g->m_waypoints.m_data[g->m_nCurWaypoint];
+            CWaypoint *w = g->m_waypoints.m_data[g->m_nCurWaypoint];
             float *o = (m_pGame->m_loader->World())->local.t;
             float p[3];
-            p[0] = (float)(w->x - o[0] * 10.0f);
-            p[1] = w->y - o[1] * 10.0f;
-            p[2] = (float)(w->z - o[2] * 10.0f);
+            p[0] = (float)(w->m_dX - o[0] * 10.0f);
+            p[1] = w->m_fY - o[1] * 10.0f;
+            p[2] = (float)(w->m_dZ - o[2] * 10.0f);
             float dx = p[0] - u->m_Frame.t[0];
             float dz = p[2] - u->m_Frame.t[2];
             if (dx * dx + dz * dz < 90000.0f) {

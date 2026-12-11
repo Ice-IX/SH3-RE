@@ -116,14 +116,14 @@ __forceinline void SimSerDoubleI(CMsgStream *s, double *v)
 // SimSerPos written out with the doubles inline (the airplane's and the cannon's state).   // FITTED
 __forceinline void SimSerPosI(CMsgStream *s, CSimController *ctl, float *v)
 {
-    CSimNetPos p;
+    CEarthCoords p;
     if (s->writing)
-        ctl->FromScene((SSimPos *)&p, v);
-    SimSerDoubleI(s, &p.m_d10);
-    SimSerDoubleI(s, &p.m_d8);
-    SimSerIntI(s, &p.m_n18);
+        ctl->FromScene(&p, v);
+    SimSerDoubleI(s, &p.m_dZ);
+    SimSerDoubleI(s, &p.m_dX);
+    SimSerIntI(s, &p.m_fY);
     if (!s->writing)
-        ctl->ToScene(v, (SSimPos *)&p);
+        ctl->ToScene(v, &p);
 }
 
 // The writer of SimSerInt with the value by reference (as SimNetEx.cpp: the original re-reads the

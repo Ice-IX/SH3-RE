@@ -903,7 +903,7 @@ bool cmdr_AIShip::vf32(int pp)
         if (g->m_nCurWaypoint < g->m_waypoints.m_size) {
             float v[3];
             g = AIHydro((void *)m_nF8)->m_p;
-            ToScene(v, (SSimPos *)g->m_waypoints.m_data[g->m_nCurWaypoint]);
+            ToScene(v, g->m_waypoints.m_data[g->m_nCurWaypoint]);
             SimSub3(v, v, ((CSimUnit *)m_nF8)->m_Frame.t);
             v[1] = 0;
             float d = Normalize(*(float (*)[3])v, *(float (*)[3])v);
@@ -1530,11 +1530,11 @@ void cmdr_AIShip::vf37(float dt)
         CSimUnit *u = (CSimUnit *)m_nF8;
         CUnit *g = AIHydro(u)->m_p;
         if (g->m_nCurWaypoint < g->m_waypoints.m_size) {
-            SSimPos *w = (SSimPos *)g->m_waypoints.m_data[g->m_nCurWaypoint];
+            CWaypoint *w = g->m_waypoints.m_data[g->m_nCurWaypoint];
             sObject *o0 = m_pGame->m_loader->World();
             float d[3];
-            volatile float *vd = d; vd[0] = (float)(w->x - o0->local.t[0] * 10.0f); vd[1] = w->y - o0->local.t[1] * 10.0f;   // P10: the original's
-            vd[2] = (float)(w->z - o0->local.t[2] * 10.0f); vd[0] = vd[0] - u->m_Frame.t[0]; vd[1] = vd[1] - u->m_Frame.t[1]; vd[2] = vd[2] - u->m_Frame.t[2];   // steps, each stored:
+            volatile float *vd = d; vd[0] = (float)(w->m_dX - o0->local.t[0] * 10.0f); vd[1] = w->m_fY - o0->local.t[1] * 10.0f;   // P10: the original's
+            vd[2] = (float)(w->m_dZ - o0->local.t[2] * 10.0f); vd[0] = vd[0] - u->m_Frame.t[0]; vd[1] = vd[1] - u->m_Frame.t[1]; vd[2] = vd[2] - u->m_Frame.t[2];   // steps, each stored:
             vd[1] = 0;                              // the double minus the origin, then the ship
             float dist = Normalize(*(float (*)[3])d, *(float (*)[3])d);
             CUnitGroup *f = m_pRecord->m_pGroup;

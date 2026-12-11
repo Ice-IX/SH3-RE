@@ -129,46 +129,46 @@ void CSimController::Destroy(bool detach)
         RemoveTarget(detach, m_pNet == 0);
 }
 
-// Coordinate conversions.  The simulation works in world metres (SSimPos: doubles for x/z); the
+// Coordinate conversions.  The simulation works in world metres (CEarthCoords: doubles for x/z); the
 // render scene is scaled 1:10 and its world root is moved with the camera (floating origin), so
 // the root's translation x 10 is the world position of the scene origin.  ToScene/FromScene
 // convert offsets in metres relative to that origin; the Scaled variants give true scene units
 // (metres / 10).  FromScene* wrap the result around the world (SimWrapPos).
 // FUNCTION: SH3SIM 0x10001230
-void CSimController::ToScene(float *out, SSimPos *pos)
+void CSimController::ToScene(float *out, CEarthCoords *pos)
 {
     float *o = m_pGame->m_loader->World()->local.t;
-    out[0] = (float)(pos->x - o[0] * 10.0f);
-    out[1] = pos->y - o[1] * 10.0f;
-    out[2] = (float)(pos->z - o[2] * 10.0f);
+    out[0] = (float)(pos->m_dX - o[0] * 10.0f);
+    out[1] = pos->m_fY - o[1] * 10.0f;
+    out[2] = (float)(pos->m_dZ - o[2] * 10.0f);
 }
 
 // FUNCTION: SH3SIM 0x10001270
-void CSimController::FromScene(SSimPos *pos, float *v)
+void CSimController::FromScene(CEarthCoords *pos, float *v)
 {
     float *o = m_pGame->m_loader->World()->local.t;
-    pos->x = o[0] * 10.0f + v[0];
-    pos->y = o[1] * 10.0f + v[1];
-    pos->z = o[2] * 10.0f + v[2];
+    pos->m_dX = o[0] * 10.0f + v[0];
+    pos->m_fY = o[1] * 10.0f + v[1];
+    pos->m_dZ = o[2] * 10.0f + v[2];
     SimWrapPos(pos);
 }
 
 // FUNCTION: SH3SIM 0x100012c0
-void CSimController::ToSceneScaled(float *out, SSimPos *pos)
+void CSimController::ToSceneScaled(float *out, CEarthCoords *pos)
 {
     float *o = m_pGame->m_loader->World()->local.t;
-    out[0] = (float)(pos->x * 0.1f - o[0]);
-    out[1] = pos->y * 0.1f - o[1];
-    out[2] = (float)(pos->z * 0.1f - o[2]);
+    out[0] = (float)(pos->m_dX * 0.1f - o[0]);
+    out[1] = pos->m_fY * 0.1f - o[1];
+    out[2] = (float)(pos->m_dZ * 0.1f - o[2]);
 }
 
 // FUNCTION: SH3SIM 0x10001300
-void CSimController::FromSceneScaled(SSimPos *pos, float *v)
+void CSimController::FromSceneScaled(CEarthCoords *pos, float *v)
 {
     float *o = m_pGame->m_loader->World()->local.t;
-    pos->x = (o[0] + v[0]) * 10.0;
-    pos->y = (o[1] + v[1]) * 10.0f;
-    pos->z = (o[2] + v[2]) * 10.0;
+    pos->m_dX = (o[0] + v[0]) * 10.0;
+    pos->m_fY = (o[1] + v[1]) * 10.0f;
+    pos->m_dZ = (o[2] + v[2]) * 10.0;
     SimWrapPos(pos);
 }
 
@@ -495,16 +495,16 @@ void CSimLinked::SetLink(sRefTarget *target)
 // (43,200 km = 21,600 arc minutes x 2,000 m, i.e. a 360 x 180 degree map; the 2 km per minute
 // is just arithmetic on these constants, not a documented game unit.)
 // FUNCTION: SH3SIM 0x10002060
-void CSimController::SimWrapPos(SSimPos *pos)
+void CSimController::SimWrapPos(CEarthCoords *pos)
 {
-    if (pos->x > 21600000.0)
-        pos->x -= 43200000.0;
-    if (pos->x < -21600000.0)
-        pos->x += 43200000.0;
-    if (pos->z > 10800000.0)
-        pos->z -= 21600000.0;
-    if (pos->z < -10800000.0)
-        pos->z += 21600000.0;
+    if (pos->m_dX > 21600000.0)
+        pos->m_dX -= 43200000.0;
+    if (pos->m_dX < -21600000.0)
+        pos->m_dX += 43200000.0;
+    if (pos->m_dZ > 10800000.0)
+        pos->m_dZ -= 21600000.0;
+    if (pos->m_dZ < -10800000.0)
+        pos->m_dZ += 21600000.0;
 }
 
 // Re-points the link: it unhooks from the old target and hooks into the new target's

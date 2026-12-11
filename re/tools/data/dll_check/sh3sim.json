@@ -244,26 +244,26 @@
 "??_GCGroupProp@@UAEPAXI@Z"
 ],
 "10004380": [
-"?GetClassID@CSimNetPos@@UAEIXZ"
+"?GetTypeID@CEarthCoords@@UAEJXZ"
 ],
 "10004390": [
-"?IsKindOf@CSimNetPos@@UAE_NI@Z"
+"?IsType@CEarthCoords@@UAE_NJ@Z"
 ],
 "100043b0": [
-"?IsKindOf@CSimNetVal@@UAE_NI@Z"
+"?IsType@CTypeID@@UAE_NJ@Z"
 ],
 "100043d0": [
-"?vf2@CSimNetVal@@UAEXHH@Z",
-"?vf3@CSimNetVal@@UAEXHH@Z"
+"?Load@CTypeID@@UAEXPAXPAD@Z",
+"?Save@CTypeID@@UAEXPAXPAD@Z"
 ],
 "100043e0": [
-"??_ECSimNetPos@@UAEPAXI@Z",
-"??_ECSimNetVal@@UAEPAXI@Z",
-"??_GCSimNetPos@@UAEPAXI@Z",
-"??_GCSimNetVal@@UAEPAXI@Z"
+"??_ECEarthCoords@@UAEPAXI@Z",
+"??_ECTypeID@@UAEPAXI@Z",
+"??_GCEarthCoords@@UAEPAXI@Z",
+"??_GCTypeID@@UAEPAXI@Z"
 ],
 "10004400": [
-"?GetClassID@CSimNetVal@@UAEIXZ"
+"?GetTypeID@CTypeID@@UAEJXZ"
 ],
 "10004410": [
 "??_EsAirplaneCmdMsg@@W3AEPAXI@Z"
@@ -2463,10 +2463,10 @@
 "??_C@_0BD@FNCKFCNK@?4?1Data?1Cfg?1Sim?4cfg?$AA@"
 ],
 "100336ec": [
-"??_7CSimNetPos@@6B@"
+"??_7CEarthCoords@@6B@"
 ],
 "10033700": [
-"??_7CSimNetVal@@6B@"
+"??_7CTypeID@@6B@"
 ],
 "10033738": [
 "??_7CSimMsg@@6BIMessage@MsgNet@@@"

@@ -44,15 +44,6 @@ class CGameSim;
 //
 //
 
-// A geodetic position: x and z in metres (doubles, wrapped to the world), y as float.   // FITTED
-struct SSimPos
-{
-    int     _0, _4;
-    double  x;                              // +0x08
-    double  z;                              // +0x10
-    float   y;                              // +0x18
-};
-
 // A link to another sRefTarget: the link sits in the target's subObjects list, so the target
 // deletes it (DeleteMe) when it dies; the link then clears *m_ppNotify and tells its owner.
 class CSimLink : public sRefTarget
@@ -189,13 +180,13 @@ public:
             obj->DeleteMe();
     }
     // World <-> scene coordinates (the scene is the world / 10, shifted by the world root).
-    void ToScene(float *out, SSimPos *pos);
-    void FromScene(SSimPos *pos, float *v);
-    void ToSceneScaled(float *out, SSimPos *pos);
-    void FromSceneScaled(SSimPos *pos, float *v);
+    void ToScene(float *out, CEarthCoords *pos);
+    void FromScene(CEarthCoords *pos, float *v);
+    void ToSceneScaled(float *out, CEarthCoords *pos);
+    void FromSceneScaled(CEarthCoords *pos, float *v);
 
     static void SimDetach(sObject *obj, sObject *parent);
-    static void SimWrapPos(SSimPos *pos);
+    static void SimWrapPos(CEarthCoords *pos);
 };
 
 // A sim controller holding a link to another controller (FindController).  // FITTED

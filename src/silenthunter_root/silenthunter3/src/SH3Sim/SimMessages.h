@@ -7,6 +7,7 @@
 #include <string.h>
 #include "../Kernel/Kernel.h"
 #include "../MessageNet/IMessageNet.h"
+#include "../SimData/SimData.h"     // CEarthCoords: the messages' geodetic positions
 
 using namespace MsgNet;
 
@@ -128,39 +129,14 @@ class sObjDestroyMsg : public CSimMsg
     sObjDestroyMsg(bool) { m_Flags |= 0x100; m_b34 = false; m_b38 = false; }
 };
 
-// A small polymorphic value held by the position messages (class ids 0x10000000 / 0x20000000;
-// vftables 0x10033700 / 0x100336ec; its inline members are emitted with the Airplane object,
-// 0x10004380-0x10004400).   // our names and members
-class CSimNetVal
-{
-public:
-    int    m_n4;                    // +0x04
-
-    CSimNetVal() { m_n4 = 0; }
-    virtual unsigned int GetClassID() { return 0x10000000; }
-    virtual bool IsKindOf(unsigned int id) { return id == 0x10000000; }
-    virtual void vf2(int, int) {}
-    virtual void vf3(int, int) {}
-    virtual ~CSimNetVal() {}
-    static void operator delete(void *p) { EngFree(p); }
-};
-
-class CSimNetPos : public CSimNetVal
-{
-public:
-    double m_d8;                    // +0x08
-    double m_d10;                   // +0x10
-    int    m_n18;                   // +0x18
-
-    CSimNetPos() { m_d8 = 0.0; m_d10 = 0.0; m_n18 = 0; }
-    virtual unsigned int GetClassID() { return 0x20000000; }
-    virtual bool IsKindOf(unsigned int id) { return id == 0x20000000 || CSimNetVal::IsKindOf(id); }
-};
+// The position messages hold SimData's CEarthCoords (x / z doubles in metres, wrapped to the world, y a
+// float; class ids 0x20000000 / 0x10000000: CEarthCoords / CTypeID, vftables 0x100336ec / 0x10033700; their
+// inline members are emitted with the Airplane object, 0x10004380-0x10004400).
 
 class sObjPosMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sObjPosMsg, 0x96D, 5)
-    CSimNetPos m_Pos;               // +0x40
+    CEarthCoords m_Pos;             // +0x40
     float m_v60[3];                 // +0x60
     float m_v6C[3];                 // +0x6C
     float m_v78[3];                 // +0x78
@@ -188,7 +164,7 @@ class sAirplaneCmdMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sAirplaneCmdMsg, 0x970, 5)
     int  m_n40, m_n44;              // +0x40
-    CSimNetPos m_Pos;               // +0x48
+    CEarthCoords m_Pos;             // +0x48
     float m_v68[3];                 // +0x68
     sAirplaneCmdMsg(bool) { m_n40 = m_n44 = 0; m_v68[0] = m_v68[1] = m_v68[2] = 0; }   // 0x10025a70
 };
@@ -278,7 +254,7 @@ class sBoldFireMsg : public CSimMsg
 class sBombFireMsg : public CSimMsg
 {
     SIMMSG_COMMON(sBombFireMsg, 0x97C, 7)   // P10: GetPhysicalDest 7 (the original's slot: 0x10026430, `mov eax, 7`)
-    CSimNetPos m_Pos;               // +0x38  (an SSimPos: the release position)
+    CEarthCoords m_Pos;             // +0x38  the release position
     float m_v58[3];                 // +0x58  the angles
     float m_v64[3];                 // +0x64  the velocity
     __declspec(noinline) sBombFireMsg(bool);   // 0x10025fc0 (this esi; FITTED noinline)
@@ -287,7 +263,7 @@ class sBombFireMsg : public CSimMsg
 class sTorpedoPosMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sTorpedoPosMsg, 0x97D, 5)
-    CSimNetPos m_Pos;               // +0x40
+    CEarthCoords m_Pos;             // +0x40
     float m_v60[2];                 // +0x60
     float m_f68;                    // +0x68
     float m_v6C[2];                 // +0x6C
@@ -298,7 +274,7 @@ class sTorpedoPosMsg : public CSimTargetMsg
 class sTorpedoExplMsg : public CSimMsg
 {
     SIMMSG_COMMON(sTorpedoExplMsg, 0x97F, 5)
-    CSimNetPos m_Pos;               // +0x38  (an SSimPos: where it exploded)
+    CEarthCoords m_Pos;             // +0x38  where it exploded
     __declspec(noinline) sTorpedoExplMsg(bool);   // 0x10026200 (this esi; FITTED noinline)
 };
 

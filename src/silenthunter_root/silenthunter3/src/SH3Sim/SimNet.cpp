@@ -74,25 +74,25 @@ struct CSimIDFind
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 #include "../Sim/SimScene.h"   // CGameSim (ours)
 
-// A scene position as a geodetic CSimNetPos (stream eax, net on the stack, v edi, scaled bl).   // our name
+// A scene position as a geodetic CEarthCoords (stream eax, net on the stack, v edi, scaled bl).   // our name
 // FUNCTION: SH3SIM 0x1002ce60
 void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled)
 {
-    CSimNetPos p;
+    CEarthCoords p;
     if (s->writing) {
         if (scaled)
-            net->m_pCtl->FromSceneScaled((SSimPos *)&p, v);
+            net->m_pCtl->FromSceneScaled(&p, v);
         else
-            net->m_pCtl->FromScene((SSimPos *)&p, v);
+            net->m_pCtl->FromScene(&p, v);
     }
-    SimSerDouble(s, &p.m_d10);
-    SimSerDouble(s, &p.m_d8);
-    SimSerInt(s, &p.m_n18);
+    SimSerDouble(s, &p.m_dZ);
+    SimSerDouble(s, &p.m_dX);
+    SimSerInt(s, &p.m_fY);
     if (!s->writing) {
         if (scaled)
-            net->m_pCtl->ToSceneScaled(v, (SSimPos *)&p);
+            net->m_pCtl->ToSceneScaled(v, &p);
         else
-            net->m_pCtl->ToScene(v, (SSimPos *)&p);
+            net->m_pCtl->ToScene(v, &p);
     }
 }
 
@@ -586,7 +586,7 @@ void CSimUnitNet::Action(float dt)
     CSimUnitBase *u = (CSimUnitBase *)m_pCtl;
     if (u->m_bMaster) {
         if (SimNetDue(&m_Pos, dt)) {
-            u->FromScene((SSimPos *)&m_Pos.m_Pos, u->m_Frame.t);
+            u->FromScene(&m_Pos.m_Pos, u->m_Frame.t);
             u->m_Frame.T().ToRadAngles(m_Pos.m_v60, (AxisMode)0);
             m_Pos.m_v6C[0] = u->m_vP[0];
             m_Pos.m_v6C[1] = u->m_vP[1];
@@ -636,7 +636,7 @@ int CSimUnitNet::OnNetMessage(CSimMsg *msg)
             m_Pos.m_f28 = m_Pos.m_TimePosted;
             CSimUnitBase *u = (CSimUnitBase *)m_pCtl;
             SSimFrame old = u->m_Frame;
-            u->ToScene(u->m_Frame.t, (SSimPos *)&m_Pos.m_Pos);
+            u->ToScene(u->m_Frame.t, &m_Pos.m_Pos);
             u->m_Frame.T().SetRotation(m_Pos.m_v60[0], m_Pos.m_v60[1], m_Pos.m_v60[2], (AxisMode)0);
             u->m_vP[0] = m_Pos.m_v6C[0];
             u->m_vP[1] = m_Pos.m_v6C[1];
@@ -865,7 +865,7 @@ void CSimAirplaneNet::Action(float dt)
             v[0] = a->m_v3E0[0];
             v[1] = a->m_v3E0[1];
             v[2] = a->m_v3E0[2];
-            m_pCtl->FromScene((SSimPos *)&m_Cmd.m_Pos, v);
+            m_pCtl->FromScene(&m_Cmd.m_Pos, v);
             SSimID id = m_ID;
             m->m_To.id = id.id;
             m->m_To.machine = id.machine;
@@ -884,7 +884,7 @@ int CSimAirplaneNet::OnNetMessage(CSimMsg *msg)
             SSimAirplaneView *a = (SSimAirplaneView *)c;
             a->m_f3D8 = *(float *)&m_Cmd.m_n40;
             a->m_f3DC = *(float *)&m_Cmd.m_n44;
-            c->ToScene(a->m_v3E0, (SSimPos *)&m_Cmd.m_Pos);
+            c->ToScene(a->m_v3E0, &m_Cmd.m_Pos);
         }
         return 1;
     }

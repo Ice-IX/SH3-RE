@@ -21,7 +21,7 @@ bool SimNetMaster(CSimController *c);                                       // C
 // CSimAttached's inline ctor), SetLink and SimFindCtl (SimLabel.cpp's attaching ctor and Bind).
 // Added: unit_Ship's two rotating parts (SimParts.h; Ship's creating code is not written), which
 // keep CSimAttached's attaching ctor and their Action members.
-__declspec(dllexport) void SimRefs_Keep(CSimController *ctl, CSimLinked *lnk, sObject *obj, SSimPos *pos, float *v,
+__declspec(dllexport) void SimRefs_Keep(CSimController *ctl, CSimLinked *lnk, sObject *obj, CEarthCoords *pos, float *v,
                                         unsigned int id, unsigned int p, sRuntimeInstance **list)
 {
     ctl->ToScene(v, pos);

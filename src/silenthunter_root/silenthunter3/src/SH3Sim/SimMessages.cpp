@@ -54,9 +54,9 @@ sObjPosMsg::sObjPosMsg(bool)
 void sObjPosMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
-    SimSerDouble(s, &m_Pos.m_d10);
-    SimSerDouble(s, &m_Pos.m_d8);
-    SimSerInt(s, &m_Pos.m_n18);
+    SimSerDouble(s, &m_Pos.m_dZ);
+    SimSerDouble(s, &m_Pos.m_dX);
+    SimSerInt(s, &m_Pos.m_fY);
     if (s->writing)
         SimWriteFloats(s, m_v60, 3);
     else
@@ -140,9 +140,9 @@ void sAirplaneCmdMsg::Serialize(CMsgStream *s)
     SimSerInt(s, &m_TimePosted);
     SimSerInt(s, &m_n40);
     SimSerInt(s, &m_n44);
-    SimSerDouble(s, &m_Pos.m_d10);
-    SimSerDouble(s, &m_Pos.m_d8);
-    SimSerInt(s, &m_Pos.m_n18);
+    SimSerDouble(s, &m_Pos.m_dZ);
+    SimSerDouble(s, &m_Pos.m_dX);
+    SimSerInt(s, &m_Pos.m_fY);
 }
 
 // FUNCTION: SH3SIM 0x10025b50
@@ -292,9 +292,9 @@ void sBombFireMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
     SimSerInt(s, &m_TimePosted);
-    SimSerDouble(s, &m_Pos.m_d10);
-    SimSerDouble(s, &m_Pos.m_d8);
-    SimSerInt(s, &m_Pos.m_n18);
+    SimSerDouble(s, &m_Pos.m_dZ);
+    SimSerDouble(s, &m_Pos.m_dX);
+    SimSerInt(s, &m_Pos.m_fY);
     if (s->writing)
         SimWriteFloats(s, m_v58, 3);
     else
@@ -317,9 +317,9 @@ sBombFireMsg::sBombFireMsg(bool)
 void sTorpedoPosMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
-    SimSerDouble(s, &m_Pos.m_d10);
-    SimSerDouble(s, &m_Pos.m_d8);
-    SimSerInt(s, &m_Pos.m_n18);
+    SimSerDouble(s, &m_Pos.m_dZ);
+    SimSerDouble(s, &m_Pos.m_dX);
+    SimSerInt(s, &m_Pos.m_fY);
     SimSerInt(s, &m_v60[0]);
     SimSerInt(s, &m_v60[1]);
     SimSerInt(s, &m_f68);
@@ -345,9 +345,9 @@ sTorpedoPosMsg::sTorpedoPosMsg(bool)
 void sTorpedoExplMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
-    SimSerDouble(s, &m_Pos.m_d10);
-    SimSerDouble(s, &m_Pos.m_d8);
-    SimSerInt(s, &m_Pos.m_n18);
+    SimSerDouble(s, &m_Pos.m_dZ);
+    SimSerDouble(s, &m_Pos.m_dX);
+    SimSerInt(s, &m_Pos.m_fY);
 }
 
 // FUNCTION: SH3SIM 0x10026200
@@ -530,7 +530,7 @@ TSimCreator<sContactMsg, 0x981> sContactMsg::s_creator;
 //   sObjPosMsg vector deleting destructor (gap2)
 // P10: compiler-generated members of the messages that no annotation bound (re/experiments/p10sim/unbound.py):
 // FUNCTION: SH3SIM 0x10026250 ??_EsBombFireMsg@@UAEPAXI@Z
-//   the deleting destructor of sBombFireMsg / sTorpedoExplMsg (ICF; CSimNetVal at +0x38)
+//   the deleting destructor of sBombFireMsg / sTorpedoExplMsg (ICF; CEarthCoords at +0x38)
 // FUNCTION: SH3SIM 0x10026b50 ?CreateObject@?$TSimCreator@VsContactMsg@@
 //   two creators fold into it in the original
 // FUNCTION: SH3SIM 0x10027120 ??_EsObjPosMsg@@W3AEPAXI@Z

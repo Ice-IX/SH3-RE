@@ -40,7 +40,7 @@ int CSimBombNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
         amun_Bomb *bomb = (amun_Bomb *)m_pCtl;
         sObject *obj = (sObject *)bomb->target;
         sBombFireMsg *m = new sBombFireMsg(false);
-        bomb->FromSceneScaled((SSimPos *)&m->m_Pos, obj->local.t);
+        bomb->FromSceneScaled(&m->m_Pos, obj->local.t);
         obj->local.ToRadAngles(*(float (*)[3])m->m_v58, (AxisMode)0);
         m->m_v64[0] = bomb->m_vVel[0];
         m->m_v64[1] = bomb->m_vVel[1];
@@ -64,7 +64,7 @@ int CSimBombNet::OnNetMessage(CSimMsg *msg)
         sObject *obj = (sObject *)bomb->target;
         bomb->Release(-1.0f);
         STAB_DO(if (bomb->m_Link.m_pTarget) obj->ChangeParent(((sObject *)((CSimController *)bomb->m_Link.m_pTarget)->target)->parent, true)) STAB_ORIG(obj->ChangeParent(((sObject *)((CSimController *)bomb->m_Link.m_pTarget)->target)->parent, true))   // SIM-109
-        bomb->ToSceneScaled(obj->local.t, (SSimPos *)&m->m_Pos);
+        bomb->ToSceneScaled(obj->local.t, &m->m_Pos);
         obj->local.SetRotation(m->m_v58[0], m->m_v58[1], m->m_v58[2], (AxisMode)0);
         obj->local.flag = true;
         obj->UpdateMatrix(1);
@@ -261,14 +261,14 @@ void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled);  // 0x100
 // SimSerPos written out with the doubles out of line and the int inline (the fight net's points).   // FITTED
 __forceinline void SimSerPosD(CMsgStream *s, CSimController *ctl, float *v)
 {
-    CSimNetPos p;
+    CEarthCoords p;
     if (s->writing)
-        ctl->FromScene((SSimPos *)&p, v);
-    SimSerDouble(s, &p.m_d10);
-    SimSerDouble(s, &p.m_d8);
-    SimSerIntI(s, &p.m_n18);
+        ctl->FromScene(&p, v);
+    SimSerDouble(s, &p.m_dZ);
+    SimSerDouble(s, &p.m_dX);
+    SimSerIntI(s, &p.m_fY);
     if (!s->writing)
-        ctl->ToScene(v, (SSimPos *)&p);
+        ctl->ToScene(v, &p);
 }
 
 // The fight commander's state: its flags and counters, then its point list as one length-prefixed
@@ -570,7 +570,7 @@ int CSimTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     if (msg == SIMMSG_TORPEDOEXPL) {
         CSimController *t = m_pCtl;
         sTorpedoExplMsg *m = new sTorpedoExplMsg(false);
-        t->FromSceneScaled((SSimPos *)&m->m_Pos, (float *)p1);
+        t->FromSceneScaled(&m->m_Pos, (float *)p1);
         SSimID id = m_ID;
         SIDNet &to = m->m_To;
         to.id = id.id;
@@ -599,7 +599,7 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
             old[2] = p[2];
             old[3] = t->m_f10C;
             old[4] = t->m_f108;
-            t->ToSceneScaled(p, (SSimPos *)&m_Pos.m_Pos);
+            t->ToSceneScaled(p, &m_Pos.m_Pos);
             t->m_f10C = m_Pos.m_v60[0];
             t->m_f108 = m_Pos.m_v60[1];
             t->m_vFC[2] = m_Pos.m_f68;
@@ -631,7 +631,7 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
         return 1;
     case SIMMSG_TORPEDOEXPL: {
         float p[3];
-        t->ToSceneScaled(p, (SSimPos *)&((sTorpedoExplMsg *)msg)->m_Pos);
+        t->ToSceneScaled(p, &((sTorpedoExplMsg *)msg)->m_Pos);
         t->Explode(p);
         return 1;
     }
@@ -657,7 +657,7 @@ void CSimTorpedoNet::Action(float dt)
         if (m_Pos.m_v6C[1] != t->m_fF4 || m_Pos.m_v6C[0] != t->m_f110)
             m_Pos.m_n24 = 3;
         if (SimNetDue(&m_Pos, dt)) {
-            t->FromSceneScaled((SSimPos *)&m_Pos.m_Pos, obj->local.t);
+            t->FromSceneScaled(&m_Pos.m_Pos, obj->local.t);
             m_Pos.m_v60[0] = t->m_f10C;
             m_Pos.m_v60[1] = t->m_f108;
             m_Pos.m_f68 = t->m_vFC[2];

@@ -885,8 +885,21 @@ listed here and in the commit):
   V1, accepted (codegen only): cmdr_AIUnit / cmdr_AIAirplane::LeaveFormation (registers), cmdr_AIShip::vf32,
   vf37, vf38 and cmdr_AIAirplane::vf37 (the operands of commutative mulss / addss in another order, same
   values), sh3.exe OrdersQueue::Execute and SetSoundVariant (globals placed differently).
-  Open: the SSimPos casts of CUnit / CWaypoint (SSimPos is a view of CEarthCoords) and AIAirplane.cpp's
-  SSimAirplaneView of unit_Airplane.
+  Open: AIAirplane.cpp's SSimAirplaneView of unit_Airplane.
+- SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
+  CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
+  the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
+  SimWrapPos and SimRefs_Keep take CEarthCoords*; the messages' and SimSerPos's positions are CEarthCoords
+  (m_d8 / m_d10 / m_n18 = m_dX / m_dZ / m_fY); CUnit, CWaypoint and the leader's record pass without a cast.
+  re/tools/data/dll_check/sh3sim.json names updated (0x10004380-0x10004400, the two vftables).
+  V1: 20 functions differ only in the vftable's name; accepted by the user (2026-12-11), the one call
+  difference: ??_GCTypeID / ??_GCEarthCoords (and ??_E) call MSVCRT's sized operator delete (then our
+  global delete -> EngFree), where CSimNetVal's class operator delete called EngFree directly, as the
+  original does (only vftable entries: the positions are always embedded). sh3.exe SetSoundVariant:
+  globals placed differently.
+  Open (later): a sized global operator delete (void *, size_t) -> EngFree in Kernel/EngOperators.h; the
+  VS2022 build's C++14 sized deallocation sends every module's deletes through MSVCRT's sized delete (426
+  calls in SH3Sim alone), where the original calls EngFree directly.
 - SubCmd_decls.h's GameObject view goes; it stood for three classes:
   - the tube's torpedo (AimGun) is amun_Torpedo: slot 28 SetBC (the running depth, "depth" attested), +0xFC m_vFC[0]
     (set speed), +0xF4 m_fF4 (gyro angle), +0xF8 m_fF8. AimGun takes the floats its callers always passed as bits

@@ -277,9 +277,9 @@ void cmdr_AIUnit::Update(float dt)
     if (world) {
         CSimTerrain *t = *(CSimTerrain **)((char *)world + 8);
         if (t) {
-            CSimNetPos pos;
-            FromScene((SSimPos *)&pos, ((CSimUnitBase *)m_Link.m_pTarget)->m_Frame.t);
-            m_fC0 = t->Height(pos.m_d8, pos.m_d10);
+            CEarthCoords pos;
+            FromScene(&pos, ((CSimUnitBase *)m_Link.m_pTarget)->m_Frame.t);
+            m_fC0 = t->Height(pos.m_dX, pos.m_dZ);
         }
     }
     cmdr_AIUnit *lead = Leader();

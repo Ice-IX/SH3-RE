@@ -2,7 +2,7 @@
 // "unit_Airplane", its description and the property names are attested).  TU 2 of the map in
 // re/docs/sh3sim.md: 0x10002c70-0x1000441f.  It is the first object that uses the units' net
 // classes and the unit IsKindOf chains, so their inline members are emitted here
-// (0x10002cf0-0x100030ff), as are the property classes' ??_G and CSimNetVal's members.
+// (0x10002cf0-0x100030ff), as are the property classes' ??_G and CTypeID's / CEarthCoords' members.
 // Member names are ours.
 #include <stdio.h>
 #include <math.h>
@@ -136,13 +136,13 @@ static unit_AirplaneClass s_AirplaneClass;
 // FUNCTION: SH3SIM 0x100042a0 ??_GCCopyProp@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x100042c0 ??_GCArrayProp@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x100042e0 ??_GCGroupProp@@UAEPAXI@Z
-// CSimNetVal / CSimNetPos (SimMessages.h) and the unit bases' empty slots (SimUnit.h).
-// FUNCTION: SH3SIM 0x10004380 CSimNetPos::GetClassID
-// FUNCTION: SH3SIM 0x10004390 CSimNetPos::IsKindOf
-// FUNCTION: SH3SIM 0x100043b0 CSimNetVal::IsKindOf
-// FUNCTION: SH3SIM 0x100043d0 CSimNetVal::vf2
-// FUNCTION: SH3SIM 0x100043e0 ??_GCSimNetVal@@UAEPAXI@Z
-// FUNCTION: SH3SIM 0x10004400 CSimNetVal::GetClassID
+// CTypeID / CEarthCoords (SimData.h, the messages' positions) and the unit bases' empty slots (SimUnit.h).
+// FUNCTION: SH3SIM 0x10004380 CEarthCoords::GetTypeID
+// FUNCTION: SH3SIM 0x10004390 CEarthCoords::IsType
+// FUNCTION: SH3SIM 0x100043b0 CTypeID::IsType
+// FUNCTION: SH3SIM 0x100043d0 CTypeID::Load
+// FUNCTION: SH3SIM 0x100043e0 ??_GCTypeID@@UAEPAXI@Z
+// FUNCTION: SH3SIM 0x10004400 CTypeID::GetTypeID
 // CSimUnit::vf39 (0x10004410, in this object's range) is emitted in CostalDefense.obj by our link: annotated there
 
 // FUNCTION: SH3SIM 0x100035c0
