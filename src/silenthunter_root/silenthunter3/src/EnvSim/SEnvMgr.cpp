@@ -2457,7 +2457,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_bNetWeather = false;
     m_bNetTime = false;
     m_bNetDateTime = false;
-    m_bMaster = MsgNet::GetDefaultIDManager()->vf18() || STAB_SEL(!GetMultiplayerMaster() || !GetMultiplayerMaster()->GetMode(), !GetMultiplayerMaster()->GetMode());     // vf18 is CIDManager::IsServer (bool: only al is defined; P4b found the old int view tested eax); SH3A-15: no Multiplayer.Master (act not loaded): master, as single player / SH3A-15
+    m_bMaster = MsgNet::GetDefaultIDManager()->IsServer() || STAB_SEL(!GetMultiplayerMaster() || !GetMultiplayerMaster()->GetMode(), !GetMultiplayerMaster()->GetMode());     // vf18 is CIDManager::IsServer (bool: only al is defined; P4b found the old int view tested eax); SH3A-15: no Multiplayer.Master (act not loaded): master, as single player / SH3A-15
     m_dShipsX = 1e+38;
     m_dShipsZ = 1e+38;
     m_bMPMode3 = false;

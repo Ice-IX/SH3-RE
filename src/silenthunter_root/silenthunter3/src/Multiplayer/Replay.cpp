@@ -106,15 +106,15 @@ void CReplayMux::ClearSourceC()
 }
 
 // FUNCTION: MULTIPLAYER 0x1000ad70
-void CReplayMux::SetFlag(bool flag)
+void CReplayMux::SetMachine(unsigned char machine)
 {
-    m_bFlag = flag;
+    m_nMachine = machine;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000ad80
-bool CReplayMux::GetFlag()
+unsigned char CReplayMux::GetMachine()
 {
-    return m_bFlag;
+    return m_nMachine;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000ad90

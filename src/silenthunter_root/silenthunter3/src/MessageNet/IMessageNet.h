@@ -303,11 +303,10 @@ public:
 #endif
 ENG_ASSERT_SIZE(IMessenger, 4);
 
-// Object-ID manager.  24 pure virtuals + protected destructor (placeholders,
-// see IMessenger).  vtable: [0..23] [24] ~IIDManager
-#ifdef MESSAGENET_EXPORTS
-// The DLL's view: names chosen from the implementation (IDManager.cpp), types exact
-// (they decide the implementation's code).  Same slots as the client view below.
+// Object-ID manager.  24 pure virtuals + protected destructor.  vtable: [0..23] [24] ~IIDManager.
+// Names chosen from the implementation (IDManager.cpp), types exact (MessageNet.dll: e.g. ResetWorld
+// ret 4, GetLocalMachine defines only al); one slot list for the DLL and its clients (the client view
+// had int placeholders until the cleanup).
 class MSGNET_API IIDManager
 {
 public:
@@ -339,61 +338,26 @@ protected:
     virtual ~IIDManager();
 public:
     IIDManager();
+#ifdef MESSAGENET_EXPORTS
     // inline in the DLL's header: emitted by StdAfx.obj (0x10005ae0-0x10005b20)
     unsigned char SetCrtWorldAsLocalMachine() { return SetCrtWorld(GetLocalMachine()); }
     bool IsObjectServer() { return GetLocalMachine() == GetCrtWorld(); }
     bool IsWorldServer(unsigned char world) { return GetLocalMachine() == world; }
     friend class ::CSimData;
     friend struct CDefaultIDManager;    // MessageNetImpl.h
-protected:
-    static IIDManager *__cdecl I_CreateIDManager(unsigned int, unsigned char, unsigned int);
-    static void __cdecl I_ReleaseIDManager(IIDManager *m);
-};
-ENG_ASSERT_SIZE(IIDManager, 4);
 #else
-class MSGNET_API IIDManager
-{
-public:
-    // slot 0: sh3.exe message destructors call it with the object's SIDNet (by value)
-    // when the ID is not nil, i.e. it releases/unregisters the ID.
-    virtual void ReleaseID(SIDNet id) = 0;                  // ret 4
-    virtual int  vf01(int a, int b, int c) = 0;             // ret 12
-    virtual int  vf02(int a) = 0;                           // ret 4
-    virtual int  vf03() = 0;                                // ret 0
-    virtual int  vf04(int a, int b) = 0;                    // ret 8
-    virtual unsigned char SetCrtWorld(unsigned char world) = 0;  // ret 4; used by SetCrtWorldAsLocalMachine; unsigned char per sh3.exe 0x4b2e80 (byte save/restore)
-    virtual int  vf06(int a, int b, int c) = 0;             // ret 12
-    virtual int  vf07() = 0;                                // ret 0
-    virtual int  vf08() = 0;                                // ret 0
-    virtual int  vf09(int a) = 0;                           // ret 4
-    virtual int  vf10(int a) = 0;                           // ret 4
-    virtual int  vf11(int a, int b) = 0;                    // ret 8
-    virtual int  vf12(int a) = 0;                           // ret 4
-    virtual int  vf13(int a, int b) = 0;                    // ret 8
-    virtual int  vf14() = 0;                                // ret 0
-    virtual int  vf15(int a) = 0;                           // ret 4
-    virtual unsigned int GetLocalMachine() = 0;             // ret 0; used by SetCrtWorldAsLocalMachine
-    virtual int  vf17(int a) = 0;                           // ret 4
-    virtual bool vf18() = 0;                                // ret 0; CIDManager::IsServer (bool: only al defined)
-    virtual SIDNet RegisterObject(IBaseObject *obj) = 0;    // ret 8 (hidden SIDNet return + obj); sh3.exe 0x4b2f1e
-    virtual int  vf20(int a, int b, int c, int d) = 0;      // ret 16
-    virtual IBaseObject *FindObject(SIDNet id) = 0;         // ret 4; sh3.exe MisNet OnSend/OnReceive
-    virtual int  vf22(int a, int b) = 0;                    // ret 8
-    virtual int  vf23(int a, int b, int c, int d) = 0;      // ret 16
-protected:
-    virtual ~IIDManager();
-public:
-    IIDManager();
     unsigned char SetCrtWorldAsLocalMachine();
     bool IsObjectServer();
     bool IsWorldServer(unsigned char world);
     friend class ::CSimData;    // SimData.dll 0x10014350 / 0x10014490 call the two statics below
+#endif
 protected:
     static IIDManager *__cdecl I_CreateIDManager(unsigned int, unsigned char, unsigned int);
     static void __cdecl I_ReleaseIDManager(IIDManager *m);
 };
 ENG_ASSERT_SIZE(IIDManager, 4);
 
+#ifndef MESSAGENET_EXPORTS
 // Typed ID manager (the default one is a TIDManager<IBaseObject>, 0x15C bytes,
 // created inside MessageNet.dll).  No members of it are exported.  The DLL defines
 // it in IDManager.h (it derives from the implementation CIDManager there).

@@ -94,7 +94,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     ID[1] = 1;
     m_gameInfo = new CGameInfo(this, true);
     m_idManager = MsgNet::GetDefaultIDManager();
-    m_idManager->vf02(8);
+    m_idManager->SetNumWorlds(8);
     char trace[0x400];
     DWORD size;
     char user[0x400];
@@ -104,7 +104,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     strcpy(trace, "app_id_");
     strcat(trace, user);
     strcat(trace, ".trace");
-    m_idManager->vf12((int)trace);
+    m_idManager->SetTraceFile(trace);
     m_messenger = MsgNet::GetDefaultMessenger();
     m_messenger->vf08((int)m_idManager);
     m_84c = 0.0f;

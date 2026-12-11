@@ -45,19 +45,6 @@ public:
     virtual SNetStats GetRecvStats(bool keep) = 0;          // 16
 };
 
-// IIDManager's slot 18 as MessageNet's own view types it (IsServer, bool); the client view in
-// IMessageNet.h returns int there.  FITTED (the cast): cast from MsgNet::GetDefaultIDManager().
-class IIDManagerServer
-{
-public:
-    virtual void s00() = 0; virtual void s01() = 0; virtual void s02() = 0; virtual void s03() = 0;
-    virtual void s04() = 0; virtual void s05() = 0; virtual void s06() = 0; virtual void s07() = 0;
-    virtual void s08() = 0; virtual void s09() = 0; virtual void s10() = 0; virtual void s11() = 0;
-    virtual void s12() = 0; virtual void s13() = 0; virtual void s14() = 0; virtual void s15() = 0;
-    virtual void s16() = 0; virtual void s17() = 0;
-    virtual bool IsServer() = 0;                            // 18
-};
-
 // --- stage 2 (docs/stability/STABILITY_FIXES.md), Master.cpp ---
 // A diagnostic line, appended to <user path>/MPStability.log with the fixes on (nothing with
 // [Stability] Enabled=0); at most 200 lines per run.  Only abnormal cases write (MP-13, MP-20, MP-106,

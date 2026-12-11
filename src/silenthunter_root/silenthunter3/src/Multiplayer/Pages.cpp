@@ -55,10 +55,10 @@ bool CPageBase::InitNet(unsigned char world, unsigned char machine, bool server)
     // the client views' placeholder slots: messenger 6, ID manager 8 (Reset), 5 (SetCrtWorld),
     // 15 (SetLocalMachine), 17 (SetServer)
     m->vf06();
-    idm->vf08();
+    idm->Reset();
     idm->SetCrtWorld(world);
-    ((IIDManagerNet *)idm)->SetLocalMachine(machine);
-    ((IIDManagerNet *)idm)->SetServer(server);
+    idm->SetLocalMachine(machine);
+    idm->SetServer(server);
     return true;
 }
 

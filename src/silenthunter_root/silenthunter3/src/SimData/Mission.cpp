@@ -57,7 +57,7 @@ void CMission::Clear()
     ClearTypeIDVector((TVector<void *> *)&m_ordnance);
     m_usedNames.Clear();
     m_destroyedNames.Clear();
-    CSimData::ms_pstSimData->m_pIDManager->vf08();   // slot 8: reset the IDs
+    CSimData::ms_pstSimData->m_pIDManager->Reset();
 }
 
 // FUNCTION: SIMDATA 0x100063e0

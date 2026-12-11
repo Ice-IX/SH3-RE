@@ -790,10 +790,16 @@ Views that stay in the DLLs:
       int arg to the real Init(bool, bool) as arg != 0, where the original pushed the raw int. The only
       callers pass 0 or 1. Master's slot 3 'Action' is CGameServer::Close, which is the per-frame poll
       despite its name: a rename candidate.)
-    - The ID-manager views (Pages.h IIDManagerFlag / IIDManagerNet, PageModes.cpp IIDManagerWalk,
-      MultiplayerShared.h IIDManagerServer). IMessageNet.h's client IIDManager has int placeholder types
-      for sh3.exe's codegen. Unifying would change that declaration for every module: a separate,
-      cross-module task.
+    - (Was kept: the ID-manager views, Pages.h IIDManagerFlag / IIDManagerNet, PageModes.cpp IIDManagerWalk,
+      MultiplayerShared.h IIDManagerServer. Resolved: IMessageNet.h has one IIDManager slot list, the DLL
+      view's names and types, for MessageNet and its clients; the client view's int placeholders are gone.
+      The views go; callers use the real slots: Reset, SetNumWorlds, SetTraceFile, CloseTrace,
+      SetLocalMachine, SetServer, IsServer, GetNumWorlds, GetNextID (Multiplayer, SimData, EnvSim
+      SEnvMgr.cpp, game/scene.cpp). IIDManagerFlag's "GetFlag" was GetLocalMachine, so CReplayMux::SetFlag /
+      GetFlag / m_bFlag are SetMachine / GetMachine / m_nMachine (unsigned char). The vc71 byte checks
+      (263 TUs) are unchanged. Accepted V1 difference: GetLocalMachine returns unsigned char, as in
+      MessageNet.dll (only al), not unsigned int. Its two callers (CReplayWriter::SendNetChunk,
+      sh3.exe CPageNetSync::SendText) now load the slot into eax and call eax.)
   - Renames (done at the user's request; V1: the renamed functions are instruction-identical, the other
     changes are names only):
     - IMaster's crossed replay names: CreateWriter / CreateReaderA/B -> CreateReader / CreateWriterA/B,

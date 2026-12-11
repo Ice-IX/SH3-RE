@@ -390,7 +390,7 @@ NetworkTester::NetworkTester(sRuntimeInstance **list) : sRenderController(list)
         SIDNet id = mgr->RegisterObject(this);
         m_ID = id;
         m_bObjectServer = mgr->IsObjectServer();
-        m_bServer = ((IIDManagerServer *)mgr)->IsServer();
+        m_bServer = mgr->IsServer();
     } else {
         m_ID.SetNil();
         m_bObjectServer = true;

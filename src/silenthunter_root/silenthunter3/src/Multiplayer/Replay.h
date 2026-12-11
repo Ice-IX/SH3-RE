@@ -81,7 +81,7 @@ public:
     IReplaySource  *m_pSourceA;             // +0x4094
     IReplaySource  *m_pSourceB;             // +0x4098
     IReplaySource  *m_pSourceC;             // +0x409C
-    bool            m_bFlag;                // +0x40A0
+    unsigned char   m_nMachine;             // +0x40A0 the local machine number (the ID manager's)
 
     CReplayMux();
     virtual float GetTime();                                // 0
@@ -94,8 +94,8 @@ public:
     virtual void ClearSourceA();                            // 7
     virtual void ClearSourceB();                            // 8
     virtual void ClearSourceC();                            // 9
-    virtual void SetFlag(bool flag);                        // 10
-    virtual bool GetFlag();                                 // 11
+    virtual void SetMachine(unsigned char machine);                        // 10
+    virtual unsigned char GetMachine();                      // 11
     virtual int Write(int data, int size, int a, unsigned char machine, bool b, bool c, bool d);  // 12
 };
 

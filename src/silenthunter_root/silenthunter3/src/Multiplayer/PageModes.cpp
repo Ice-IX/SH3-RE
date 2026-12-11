@@ -43,21 +43,6 @@ struct SLoadPaths
     SLoadInfo *m_pInfo;
 };
 
-// The ID manager's walk over every world's objects (our view; MessageNet's slot names).
-class IIDManagerWalk
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02();
-    virtual unsigned int GetNumWorlds();                    // 3
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10();
-    virtual unsigned short GetNextID(unsigned short id, unsigned char world);   // 11
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20();
-    virtual MsgNet::IBaseObject *FindObject(MsgNet::SIDNet id);                 // 21
-};
-
 // --- page A (vftable 0x1004fb68, ctor 0x1000ee40) ---
 
 // FUNCTION: MULTIPLAYER 0x1000ee40
@@ -77,7 +62,7 @@ bool CPageModeA::Load(int arg)
     IMaster *m = QueryMaster();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
-    idm->vf08();
+    idm->Reset();
     msg->vf06();
     CReplayReader *w = m->CreateReader();
     SLoadPaths *p = (SLoadPaths *)arg;
@@ -122,11 +107,11 @@ bool CPageModeA::Load(int arg)
     rec->SetSourceA(w);
     rec->SetSourceB(0);
     rec->SetSourceC(0);
-    rec->SetFlag(false);
+    rec->SetMachine(0);
     msg->vf10((int)rec);
     idm->SetCrtWorld(0);
-    ((IIDManagerNet *)idm)->SetLocalMachine(0);
-    ((IIDManagerNet *)idm)->SetServer(false);
+    idm->SetLocalMachine(0);
+    idm->SetServer(false);
     SetC(1);
     RandomSeed(w->GetSeed());
     return true;
@@ -202,7 +187,7 @@ bool CPageModeB::Start(int arg)
     IMaster *m = QueryMaster();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
-    idm->vf08();
+    idm->Reset();
     msg->vf06();
     CReplayReader *r = m->CreateReader();
     SSavePaths *p = (SSavePaths *)arg;
@@ -231,11 +216,11 @@ bool CPageModeB::Start(int arg)
     rec->SetSourceA(r);
     rec->SetSourceB(0);
     rec->SetSourceC(0);
-    rec->SetFlag(false);
+    rec->SetMachine(0);
     msg->vf10((int)rec);
     idm->SetCrtWorld(0);
-    ((IIDManagerNet *)idm)->SetLocalMachine(0);
-    ((IIDManagerNet *)idm)->SetServer(false);
+    idm->SetLocalMachine(0);
+    idm->SetServer(false);
     SetC(1);
     RandomSeed(seed);
     return true;
@@ -277,7 +262,7 @@ bool CPageModeB::Run(int arg)
     rec->ClearSourceA();
     m->ReleaseReader();
     page->OnMessage(0x12e, 0);
-    IIDManagerWalk *idm = (IIDManagerWalk *)MsgNet::GetDefaultIDManager();
+    MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     MsgNet::SIDNet id;
     for (id.machine = 0; id.machine < idm->GetNumWorlds(); id.machine++) {
         for (id.id = idm->GetNextID(0xffff, id.machine); !id.IsNil(); id.id = idm->GetNextID(id.id, id.machine)) {
@@ -359,7 +344,7 @@ bool CPageModeC::Save(int arg)
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     msg->vf06();
-    idm->vf08();
+    idm->Reset();
     unsigned int seed = Random32();
     char name[0x400];
     sprintf(name, "%s/replay.tmp", GetDataPath());
@@ -373,8 +358,8 @@ bool CPageModeC::Save(int arg)
     rec->SetSourceC(w);
     msg->vf10((int)rec);
     idm->SetCrtWorld(0);
-    ((IIDManagerNet *)idm)->SetLocalMachine(0);
-    ((IIDManagerNet *)idm)->SetServer(true);
+    idm->SetLocalMachine(0);
+    idm->SetServer(true);
     RandomSeed(seed);
     SetC(1);
     return STAB_SEL(stabOpened, true);   // A2-MP-07: false when save.tmp could not be opened (the mission still starts; every save then refuses, A2-MP-02)
@@ -392,7 +377,7 @@ bool CPageModeC::Load(int arg)
     IMaster *m;
     CReplayWriter *w;
     CReplayWriter *wb;
-    IIDManagerWalk *idm;
+    MsgNet::IIDManager *idm;
     MsgNet::IMessenger *msg;
     float t;
     char name[0x800];
@@ -415,7 +400,7 @@ bool CPageModeC::Load(int arg)
     // A2-MP-02: refuse while the running log has stopped (IsClosed) or lost data (a failed write or flush): its copy
     // would be a save with a hole.  A2-MP-07: from here a failure that leaves the writer without its file reopens it.
     STAB_DO(if (w->IsClosed() || w->StabState() != 0) goto fail; strcpy(cur, w->GetName()); t = w->GetTime(); stabRetry = true)
-    idm = (IIDManagerWalk *)MsgNet::GetDefaultIDManager();
+    idm = MsgNet::GetDefaultIDManager();
     msg = MsgNet::GetDefaultMessenger();
     if (!idm || !msg)
         goto fail;
@@ -519,7 +504,7 @@ bool CPageModeC::OnMessage(int msg, int arg)
     case 0x12e:
         if (GetC() != 0)
             return false;
-        MsgNet::GetDefaultIDManager()->vf17(1);
+        MsgNet::GetDefaultIDManager()->SetServer(true);
         SetC(1);
         return true;
     case 0x12f:

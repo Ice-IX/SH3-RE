@@ -527,7 +527,7 @@ void CPageNetSession::StartRecording(int arg)
 {
     IMaster *m = QueryMaster();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
-    IIDManagerFlag *idm = (IIDManagerFlag *)MsgNet::GetDefaultIDManager();
+    MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     CReplayMux *rec = m->CreateRecorder();
     rec->SetSourceA((IReplaySource *)m->GetClientCallback());    // the client's net callback (Master.cpp)
     CReplayWriter *rd = m->CreateWriterA();
@@ -536,7 +536,7 @@ void CPageNetSession::StartRecording(int arg)
     rd->Open(name, arg, false);
     rec->SetSourceB(0);
     rec->SetSourceC(0);
-    rec->SetFlag(idm->GetFlag());
+    rec->SetMachine(idm->GetLocalMachine());
     msg->vf10((int)rec);
 }
 

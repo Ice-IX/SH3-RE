@@ -94,31 +94,6 @@ public:
 // The client's interfaces: players (ID 0xAB0550BA), connection (0xAB0440BA), barriers (0xBAC27C49).
 #include "Client.h"            // IClientPlayers, IClientConnection, IClientBarriers, CClient
 
-// IIDManager's slot 16 typed bool (our view, as MultiplayerShared.h's IIDManagerServer).
-class IIDManagerFlag
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual bool GetFlag();                                 // 16
-};
-
-// IIDManager's slots 15 and 17 with MessageNet's own parameter types (our view; the client view in
-// IMessageNet.h takes int there).
-class IIDManagerNet
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void SetLocalMachine(unsigned char machine);    // 15
-    virtual void s16();
-    virtual void SetServer(bool server);                    // 17
-};
-
 #include "ServerInfo.h"    // SServerInfo (the server description of IMaster::CreateServer)
 
 // Master.cpp's out-of-line master queries.

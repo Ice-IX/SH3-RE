@@ -344,8 +344,8 @@ CSimData::CSimData()
     strcpy(file, "SimData_ID_");
     strcat(file, user);
     strcat(file, ".trace");
-    m_pIDManager->vf12((int)file);      // trace file of the ID manager
-    m_pIDManager->vf14();
+    m_pIDManager->SetTraceFile(file);
+    m_pIDManager->CloseTrace();
 }
 
 // FUNCTION: SIMDATA 0x10014490
