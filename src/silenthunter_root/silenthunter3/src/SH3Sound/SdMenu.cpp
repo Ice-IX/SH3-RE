@@ -63,8 +63,8 @@ void SdMenu::Action(float dt)
             if (g_aszMenuSounds[i][0]) {
                 SoundSource *s = CreateSoundSource(0, 0, 0, g_aszMenuSounds[i], 0, i <= 0 ? 0 : 4, true, false);
                 STAB_DO(if (!s) continue) if (i == 0) {     // GE-11: no "SoundSource" class (Sound.act not loaded): the slot stays NULL
-                    FLD(bool, s, 0x29A) = false;
-                    FLD(bool, s, 0x299) = false;
+                    s->m_b29A = false;
+                    s->m_b299 = false;
                 }
                 s->Action(-1.0f);
                 m_Sounds.m_pSound[i] = s;

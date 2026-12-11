@@ -809,6 +809,10 @@ listed here and in the commit):
   through its BirdUnitGrid view of CTerrain), m_libObjects, m_loader->World(), m_water.m_sea.m_windDir /
   m_windSpeed (Flag) and m_gameInfo (ShellCounter; CGameInfo's fields stay offsets). V1, accepted (codegen
   only): BirdCtrl::FindBirdGroup, the m_terrain load now before the three dir[i] = 0 stores (source order).
+- SH3Sound: SdCommon.h's SoundSource view fills its padding with Sound/SSource.h's names (SoundInfo's
+  waveName .. volumeVar; m_b290, m_fFinalVolume, m_b298..m_b29A; m_szIdent is 0x20 as in SSource.h). 19 FLD
+  reads on sound sources are members (is3D, play, minRadius, maxRadius, m_b290, m_fFinalVolume, m_b299,
+  m_b29A); SdShipCtl's geometry radius, SHSound's sCamera viewportBottom. V1: no change.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

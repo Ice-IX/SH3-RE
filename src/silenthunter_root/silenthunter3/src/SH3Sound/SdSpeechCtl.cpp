@@ -29,7 +29,7 @@ void SdSpeechCtl::Action(float dt)
     for (int i = 2; i; i--, v++) {
         if (*v) {
             (*v)->Action(dt);
-            if (!FLD(bool, *v, 0x290)) {
+            if (!(*v)->m_b290) {
                 if (*v)
                     delete *v;
                 *v = 0;
@@ -60,7 +60,7 @@ void SdSpeechCtl::Speak(char *file)
     if (*v) {
         bool underwater = g_nAmbientEnv == 3;   // evaluated before the priority store (sete cl)
         (*v)->m_nPriority = 3;
-        FLD(bool, *v, 0x241) = target && underwater ? 1 : 0;
+        (*v)->is3D = target && underwater ? 1 : 0;
         char path[0x200];
         strcpy(path, m_szBaseFolder);
         strcat(strcat(path, CPSND_NAME(file)), ".ogg")[0xFF] = 0;   // the second strcat writes to the first one's result

@@ -61,7 +61,7 @@ void SonarTarget::Action(float)
 {
     if (!m_bFlag) {
         m_pSound = FindSound((sObject *)target, m_szIdent);
-        if (m_pSound && !m_pSound->m_b242) { m_pSound->Play(0, 0); FLD(bool, m_pSound, 0x243) = true; }
+        if (m_pSound && !m_pSound->m_b242) { m_pSound->Play(0, 0); m_pSound->play = true; }
         m_pLink = new(__FILE__, __LINE__) CListLink(&g_pSonarList, this);
         m_bFlag = true;
         return;
@@ -77,8 +77,8 @@ void SonarTarget::Action(float)
                 return;
             }
         } else {
-            if (m_bHeard && FLD(bool, s, 0x243)) s->Play(1, 0);
-            FLD(bool, m_pSound, 0x243) = false;
+            if (m_bHeard && s->play) s->Play(1, 0);
+            m_pSound->play = false;
         }
     }
     m_bHeard = false;
@@ -184,8 +184,8 @@ void SonarCtl::Action(float)
         if (d2 < 10000.0f) {
             if (m_fDist < 0.0f)
                 m_fDist = (float)sqrt(d2);
-            float r = FLD(float, t->m_pSound, 0x254) * 0.1f;
-            limit = (m_fCos * m_fDist - m_fSin * FLD(float, t->m_pSound, 0x254) * 0.1f) / (float)sqrt(r * r + d2);
+            float r = t->m_pSound->minRadius * 0.1f;
+            limit = (m_fCos * m_fDist - m_fSin * t->m_pSound->minRadius * 0.1f) / (float)sqrt(r * r + d2);
         }
         // A3-DLL-01 restored (docs/stability/FLOAT_RESTORE.md): the original stores the dot product to m_fDot and
         // compares its unrounded x87 value with 0 and the beam limit (a contact at the beam's edge); the volume

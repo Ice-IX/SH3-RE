@@ -21,13 +21,25 @@
 // Sound.act's sound source (an sController; only the members used here)
 struct SoundSource : public sController     // (Sound.act's SoundSourceCtl, src/Sound/SSource.h; declared again here by its slots)
 {
-    char  m_szName[0x202];          // +0x40  file name
-    unsigned char m_b242;           // +0x242
-    char  _pad243[0x264 - 0x243];
+    // +0x40: Sound.act's SoundInfo (names as in Sound/SSource.h)
+    char  m_szName[0x100];          // +0x40  SoundInfo::name, the library key
+    char  waveName[0x100];          // +0x140 file, relative to the library folder
+    bool  isFolder;                 // +0x240
+    bool  is3D;                     // +0x241 positioned sound
+    unsigned char m_b242;           // +0x242 SoundInfo::loop
+    bool  play;                     // +0x243 start on the first update
+    float delay, volume, pitch, doppler;   // +0x244
+    float minRadius;                // +0x254 DirectSound min distance (world units x10)
+    float maxRadius;                // +0x258 the sound stops beyond maxRadius / 10 world units
+    float pitchVar, volumeVar;      // +0x25C
     int   m_nPriority;              // +0x264  in Sound.act's layout this is SoundInfo::category (volume category: 0 MUSIC, 3 SPEECH, 4 FXMAIN, ...)
     int   _unk268;                  // +0x268  SoundInfo::priority
+    // +0x26C: SoundSourceCtl's own members (Sound/SSource.h)
     int   m_nFlags;                 // +0x26C  library copy mask (CreateSoundSource clears 0x1000: keep the category)
-    char  m_szIdent[0x80];          // +0x270 identifier ("Ambient.Wind", ...)
+    char  m_szIdent[0x20];          // +0x270 identifier ("Ambient.Wind", ...)
+    bool  m_b290, m_b291;           // +0x290 m_b290: playing (as of the last update)
+    float m_fFinalVolume;           // +0x294 the volume (percent) sent to the sound
+    bool  m_b298, m_b299, m_b29A;   // +0x298 stopped for distance; one-shot time-compression check; joins the global pause list
 
     virtual void vf14(void *a, int b, int c);          // [14]
     virtual void Play(bool play, unsigned char loop);  // [15]

@@ -89,11 +89,11 @@ void SdShipCtl::Init()
         strcpy(s->m_szIdent, "Sink");
         s->Action(-1.0f);
         if (obj->geometry) {
-            float r = FLD(float, obj->geometry, 0x94);
+            float r = obj->geometry->radius;
             s->m_nFlags = 0xFFFFFCFF;
             r = r * 4.0f;
-            FLD(float, s, 0x254) = r;
-            FLD(float, s, 0x258) = r * 10.0f;
+            s->minRadius = r;
+            s->maxRadius = r * 10.0f;
         }
     }
     s = (SoundSource *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&obj->controllers, 0, 0);

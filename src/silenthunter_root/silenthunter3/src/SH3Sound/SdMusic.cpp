@@ -162,8 +162,8 @@ void SdMusic::Action(float dt)
             strcpy(n->m_szName, "Music.GramophoneNoise");
             m_pNoise->m_nPriority = 0;
             m_pNoise->m_nFlags = -1;
-            FLD(bool, m_pNoise, 0x299) = false;
-            FLD(bool, m_pNoise, 0x29A) = false;
+            m_pNoise->m_b299 = false;
+            m_pNoise->m_b29A = false;
         } else
             Trace("Cannot create the gramophone noise.\n");
         m_bFlag = true;
@@ -239,12 +239,12 @@ bool SdMusic::BeforeRender(sCamera *cam, Transform3D *, bool)
         cam->WriteText(0x20, 0x150, -1, text, -1, -1);
         if (m_pOldTrack) {
             sprintf(text, "OldSoundtrack: %s (p=%.2f/%.2f, v=%.2f)", (char *)m_pOldTrack + 0x140, (double)m_pOldTrack->GetPosition(),
-                    (double)m_pOldTrack->GetLength(), (double)FLD(float, m_pOldTrack, 0x294));
+                    (double)m_pOldTrack->GetLength(), (double)m_pOldTrack->m_fFinalVolume);
             cam->WriteText(200, 0x48, -1, text, -1, -1);
         }
         sprintf(text, "Soundtrack: %s->%s/%s, %s (p=%.2f/%.2f, v=%.2f, t=%.1f)", m_pStates[m_nOldState].m_szName,
                 m_pStates[m_nState].m_szName, m_pStates[m_nNewState].m_szName, (char *)m_pTrack + 0x140,
-                (double)m_pTrack->GetPosition(), (double)m_pTrack->GetLength(), (double)FLD(float, m_pTrack, 0x294), (double)m_fDuration);
+                (double)m_pTrack->GetPosition(), (double)m_pTrack->GetLength(), (double)m_pTrack->m_fFinalVolume, (double)m_fDuration);
         cam->WriteText(200, 0x38, -1, text, -1, -1);
         cam->WriteText(200, 0x28, -1, text, -1, -1);
     }
@@ -413,10 +413,10 @@ void SdMusic::Switch(bool newTrack)
             strcpy(m_pTrack->m_szName, "Music.AudioTrack01");
             m_pTrack->m_nPriority = 0;
             m_pTrack->m_nFlags = 0x20;
-            FLD(bool, m_pTrack, 0x241) = false;
-            FLD(bool, m_pTrack, 0x299) = false;
-            FLD(bool, m_pTrack, 0x29A) = false;
-            FLD(bool, m_pTrack, 0x243) = false;
+            m_pTrack->is3D = false;
+            m_pTrack->m_b299 = false;
+            m_pTrack->m_b29A = false;
+            m_pTrack->play = false;
         }
         if (m_nState == 0) {
             m_nState = 1;

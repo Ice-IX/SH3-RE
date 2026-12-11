@@ -119,7 +119,7 @@ void SHSound::RenderStats()
         char text[0x400];
         m_pMgr->GetStats(st);
         sprintf(text, "Sound Stats\n2D(PAI): %d/%d:%d\n3D(PAI): %d/%d:%d\nMem=%dKb", st[2], st[1], st[0] - st[1], st[5], st[4], st[3] - st[4], st[7] / 1024);
-        sCamera::camlist->WriteText(0x78, FLD(int, sCamera::camlist, 0xD0) - 0xC, -1, text, -1, -1);
+        sCamera::camlist->WriteText(0x78, sCamera::camlist->viewportBottom - 0xC, -1, text, -1, -1);
     }
 }
 
