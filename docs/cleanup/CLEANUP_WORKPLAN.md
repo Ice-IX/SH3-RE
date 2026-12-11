@@ -784,7 +784,12 @@ Views that stay in the DLLs:
       and 5-8 were pure, so CLobbyRemote was abstract and our vtable had _purecall where the original has
       the SDK's message handlers (0x10012820...). They are now declared with the original's argument sizes
       and stubbed empty in GSLobbyStub.cpp. Master.cpp uses Lobbies.h.)
-    - Master.cpp's CGameServer view (GameService/Source/GameServer.h): not looked at.
+    - (Was not looked at: Master.cpp's CGameServer view. Resolved: CGameServer, with its list template and
+      items, moved from GameServer.cpp into GameService/Source/GameServer.h; GameServer.cpp keeps its line
+      numbers with #line 194. Master.cpp includes it. Accepted V1 difference: Master::CreateServer passes its
+      int arg to the real Init(bool, bool) as arg != 0, where the original pushed the raw int. The only
+      callers pass 0 or 1. Master's slot 3 'Action' is CGameServer::Close, which is the per-frame poll
+      despite its name: a rename candidate.)
     - The ID-manager views (Pages.h IIDManagerFlag / IIDManagerNet, PageModes.cpp IIDManagerWalk,
       MultiplayerShared.h IIDManagerServer). IMessageNet.h's client IIDManager has int placeholder types
       for sh3.exe's codegen. Unifying would change that declaration for every module: a separate,

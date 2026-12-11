@@ -43,20 +43,9 @@ using namespace MsgNet;
 
 #include "ServerInfo.h"    // SServerInfo (SessionInfo.cpp)
 
-// The ubi.com game server (game-service library, 0x5c70 bytes, ctor 0x1003c9b0).
-class CGameServer
-{
-public:
-    CGameServer();
-    virtual ~CGameServer();
-    virtual bool Init(int mode, int arg);                    // 1
-    virtual void vf02();
-    virtual void Action();                                   // 3
-    bool SetPort(unsigned short port);                       // 0x10039e50
-    bool Create(char *version, int a, char *game, bool b, int maxPlayers, int flags, char *info,
-                char *name, char *password, bool c, unsigned short d);   // 0x1003b060
-    char m_Data[0x5c70 - 4];
-};
+// The game server (game-service library, 0x5c70 bytes, ctor 0x1003c9b0; GameServer.cpp).
+#include "GameService/Source/GameService.h"
+#include "GameService/Source/GameServer.h"     // CGameServer
 
 // The game client (CClient, 0x3a4 bytes): the network interface at +0x1c.
 #include "Client.h"            // CClient
@@ -304,7 +293,7 @@ void Master::Action(float dt)
     if (m_pLobby)
         m_pLobby->Poll(dt);
     if (m_pServer)
-        m_pServer->Action();
+        m_pServer->Close();                 // (slot 3: despite its name, the server's poll)
     if (m_pClient)
         m_pClient->Action(dt);
     if (m_pReaderA)
