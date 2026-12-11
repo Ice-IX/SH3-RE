@@ -49,6 +49,9 @@ struct SSub398
 };
 
 class unit_Submarine;
+class wpn_SubTorpedoSys;
+class wpn_BoldsLauncher;
+class obj_Extensible;
 
 // A tank (20 bytes): volume, flood rate, level, ordered level, a blowing flag (m_f10's first
 // byte).  Volume in kg of water (displacement difference share), level and order 0..1.
@@ -124,11 +127,12 @@ public:
     SSubRef  m_46C;                         // +0x46C
     SSub478  m_478;                         // +0x478
     SSubRef  m_488;                         // +0x488
-    CSimController *m_pWeapons;             // +0x494  the torpedo system (sh3.exe SubCmd: slot 32 the gun/tube update)
-    CSimController *m_pDecoys;              // +0x498  the decoy launcher (sh3.exe SubCmd: slot 26 Deploy)
-    int      m_n49C;                        // +0x49C  the hull part
-    CSimUnitBase *m_pParts[6];              // +0x4A0  the masts (our type): Message 3, sh3.exe's periscope order (index, height),
-                                            //         calls their slot 29; [0] attack periscope, [1] observation periscope, [5] snorkel
+    // The attached systems register themselves here (their Init sets CSimAttached::m_ppSelf).
+    wpn_SubTorpedoSys *m_pWeapons;          // +0x494  the torpedo system (Sim/SubTorpedoSys.h)
+    wpn_BoldsLauncher *m_pDecoys;           // +0x498  the decoy launcher (Sim/BoldsLauncher.h)
+    CSimAttached   *m_pHull;                // +0x49C  the conning tower (obj_ConningTower, Extensible.cpp): its box is the hull's wet area
+    obj_Extensible *m_pParts[6];            // +0x4A0  the masts by type (Sim/Extensible.h): [0] attack periscope, [1] observation
+                                            //         periscope, [5] snorkel; Message 3 (index, height) is SetHeight
     float    m_f4B8;                        // +0x4B8
     bool     m_b4BC;                        // +0x4BC
 
@@ -184,7 +188,7 @@ public:
         m_488.m_f4 = 205.0f;
         m_pWeapons = 0;
         m_pDecoys = 0;
-        m_n49C = 0;
+        m_pHull = 0;
         memset(m_pParts, 0, sizeof(m_pParts));
         m_b4BC = false;
         m_f4B8 = 0;
@@ -210,7 +214,7 @@ public:
         m_488 = other.m_488;
         m_pWeapons = 0;
         m_pDecoys = 0;
-        m_n49C = 0;
+        m_pHull = 0;
         memset(m_pParts, 0, sizeof(m_pParts));
         m_b4BC = other.m_b4BC;
         m_f4B8 = other.m_f4B8;

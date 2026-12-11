@@ -855,6 +855,14 @@ listed here and in the commit):
   ship): m_pPos is SSimFound::m_p, m_pGuns is m_2B8.m_pGuns (Sim/Hydro.h: SShip3's b / c named m_pGuns /
   m_pLights in unions, the armament's lists, as AICmdr.h's SSimArmament). The unit's target reads
   ((void **)u)[0x2c / 4] are sController::target (CrewAI). V1: no change.
+- Sub-system views, 1 of 2 (SH3Sim): wpn_SubTorpedoSys (with STorpTube / STorpBank / STorpPair) and
+  wpn_BoldsLauncher move to Sim/SubTorpedoSys.h and Sim/BoldsLauncher.h. unit_Submarine's slots are typed:
+  m_pWeapons wpn_SubTorpedoSys *, m_pDecoys wpn_BoldsLauncher *, m_pHull (was m_n49C; the conning tower),
+  m_pParts obj_Extensible *[6]. The systems' Init registrations (+0x494, +0x498, +0x49C, +0x4A0 + type x 4)
+  take the members' addresses; AIHumanSub's +0x494 +0xC4 / +0xE4 are m_pWeapons->m_Banks[0 / 1].m_p10.
+  Submarine.cpp's CSimSubPart view goes: the masts' slot 28 is obj_Extensible::GetHeight, Message 3 calls
+  SetHeight (the periscope order), the propellers' parts are read as sController.
+  V1, accepted (codegen only): unit_Submarine::Message (the height pushed through movss, same bits).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

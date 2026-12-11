@@ -11,7 +11,8 @@
 #include "../CommunityPatches/CPInterface.h"
 #include "CPSim.h"
 #include "../Stability/Stability.h"
-#include "../Sim/Submarine.h"   // unit_Submarine and its records (moved there, cleanup C5)
+#include "../Sim/Submarine.h"
+#include "../Sim/Extensible.h"   // unit_Submarine and its records (moved there, cleanup C5)
 
 class unit_SubmarineClass : public unit_ShipClass
 {
@@ -287,23 +288,6 @@ int unit_Submarine::Init()
 // A sub-object's geometry box (the target's geometry at +0x28: min +0x70, max +0x7C).   // FITTED
 static inline sGeometry *TargetGeo(void *target) { return ((sObject *)target)->geometry; }   // a part's object geometry
 
-// The submarine's parts at +0x4A0 (six; slot 28 gives the part's top over the hull, slot 29 is
-// Message 3's impulse) and the controller at +0x49C: views with the target at +0x2C.   // FITTED
-class CSimSubPart
-{
-public:
-    virtual void S00() = 0; virtual void S01() = 0; virtual void S02() = 0; virtual void S03() = 0;
-    virtual void S04() = 0; virtual void S05() = 0; virtual void S06() = 0; virtual void S07() = 0;
-    virtual void S08() = 0; virtual void S09() = 0; virtual void S10() = 0; virtual void S11() = 0;
-    virtual void S12() = 0; virtual void S13() = 0; virtual void S14() = 0; virtual void S15() = 0;
-    virtual void S16() = 0; virtual void S17() = 0; virtual void S18() = 0; virtual void S19() = 0;
-    virtual void S20() = 0; virtual void S21() = 0; virtual void S22() = 0; virtual void S23() = 0;
-    virtual void S24() = 0; virtual void S25() = 0; virtual void S26() = 0; virtual void S27() = 0;
-    virtual float Top(int) = 0;                                            // 28
-    char  _04[0x28];
-    void *target;                                                          // +0x2C
-};
-
 // The wetted area: the hull from its keel to its top (the box of the controller at +0x49C), then
 // the parts above it, each from the level reached so far to its top; plus CSimUnit's.
 // FUNCTION: SH3SIM 0x10009b20
@@ -314,7 +298,7 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
     float fx = 1.0f - (float)fabs(dir[0]);
     float fy = 1.0f - (float)fabs(dir[1]);
     float fz = 1.0f - (float)fabs(dir[2]);
-    CSimSubPart *hull = (CSimSubPart *)m_n49C;                             // FITTED cast
+    CSimAttached *hull = m_pHull;
     if (hull && hull->target) {
         float top = (TargetGeo(hull->target)->bboxMax[1] - TargetGeo(hull->target)->bboxMin[1]) * 10.0f;
         if (top > 0) {
@@ -327,9 +311,9 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
     }
     y = y < lo ? lo : (y > hi ? hi : y);
     for (int k = 0; k < 6; k++) {
-        CSimSubPart *p = (CSimSubPart *)m_pParts[k];                         // FITTED cast
+        obj_Extensible *p = m_pParts[k];
         if (p && p->target) {
-            float t = p->Top(1) + (m_Frame.t[1] - m_f180);
+            float t = p->GetHeight(true) + (m_Frame.t[1] - m_f180);
             float h = (t < lo ? lo : (t > hi ? hi : t)) - y;
             if (h > 0)
                 area += ((((TargetGeo(p->target)->bboxMax[2] - TargetGeo(p->target)->bboxMin[2]) * 10.0f) * fz +
@@ -471,7 +455,7 @@ void unit_Submarine::vf42(float dt)
                     }
                 } else
                     need = (avail - rel) * pw * rel;
-                if (!r->m_b1C && ((CSimSubPart *)r->m_p10)->target) {
+                if (!r->m_b1C && ((sController *)r->m_p10)->target) {
                     float rpm = r->m_fRate;
                     r->m_fEffRate = rpm;
                     if (rpm != 0) {
@@ -496,7 +480,7 @@ void unit_Submarine::vf42(float dt)
                         need = s / v * use;
                         if (*(float *)&m_n32C != 0 && fabs(need) > *(float *)&m_n32C)
                             need = (need < 0 ? -1.0f : (need > 0 ? 1.0f : 0.0f)) * *(float *)&m_n32C;
-                        float *w = ((sObject *)((CSimSubPart *)r->m_p10)->target)->world.t;
+                        float *w = ((sObject *)((sController *)r->m_p10)->target)->world.t;
                         *(float *)&m_n328 += ((CSimSea *)((char *)m_pGame + 0x2A8))->Height(w[0], w[2]) < w[1] ? 0.0f : need;
                     }
                 } else
@@ -808,7 +792,7 @@ int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
         return 1;
     case 3:
         if (p1 < 6 && m_pParts[p1])
-            m_pParts[p1]->ApplyImpulse((float *)p2, 0);   // FITTED: slot 29 of an unknown class
+            m_pParts[p1]->SetHeight(*(float *)&p2, false);   // the periscope order: the mast's height
         return 1;
     case 0x900FDE93:
         m_b4BC = p1 != 0;

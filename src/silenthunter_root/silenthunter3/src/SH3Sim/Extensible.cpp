@@ -11,6 +11,7 @@
 #include "SimUnit.h"
 #include <math.h>
 #include "../Stability/Stability.h"
+#include "../Sim/Submarine.h"   // unit_Submarine: the masts' and the tower's slots (ours)
 // vftable 0x10038fe8 (30 slots), 0xd4 bytes.
 class obj_Snorkel : public obj_Extensible
 {
@@ -184,7 +185,7 @@ int obj_Extensible::Init()
     if (!FindController(0, SUBMARINE_CLASSID, 0))
         return 1;
     CSimUnit *sub = (CSimUnit *)m_Link.m_pTarget;
-    STAB_RETV((unsigned)m_nType > 5, 1) m_ppSelf = (CSimAttached **)((char *)sub + 0x4A0 + m_nType * 4);   // SIM-09: mast type outside 0..5
+    STAB_RETV((unsigned)m_nType > 5, 1) m_ppSelf = (CSimAttached **)&((unit_Submarine *)sub)->m_pParts[m_nType];   // SIM-09: mast type outside 0..5
     if (m_ppSelf)
         *m_ppSelf = this;
     m_fExtTime = 1.0f / (m_fExtTime > 0.001f ? m_fExtTime : 0.001f);
@@ -265,7 +266,7 @@ int obj_Snorkel::Init()
     if (!FindController(0, SUBMARINE_CLASSID, 0))
         return 1;
     CSimUnit *sub = (CSimUnit *)m_Link.m_pTarget;
-    STAB_RETV((unsigned)m_nType > 5, 1) m_ppSelf = (CSimAttached **)((char *)sub + 0x4A0 + m_nType * 4);   // SIM-09: mast type outside 0..5
+    STAB_RETV((unsigned)m_nType > 5, 1) m_ppSelf = (CSimAttached **)&((unit_Submarine *)sub)->m_pParts[m_nType];   // SIM-09: mast type outside 0..5
     if (m_ppSelf)
         *m_ppSelf = this;
     float p[3];
@@ -363,7 +364,7 @@ int obj_ConningTower::Init()
         return 1;
     if (!FindController(0, SUBMARINE_CLASSID, 0))
         return 1;
-    m_ppSelf = (CSimAttached **)((char *)m_Link.m_pTarget + 0x49C);
+    m_ppSelf = &((unit_Submarine *)m_Link.m_pTarget)->m_pHull;
     if (m_ppSelf)
         *m_ppSelf = this;
     running = false;

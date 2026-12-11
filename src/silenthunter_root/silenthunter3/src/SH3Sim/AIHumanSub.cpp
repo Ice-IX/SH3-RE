@@ -12,6 +12,8 @@
 // from the hydrophone sensitivity of Sim.cfg (+0x33C, +0x4B8; their use is in Submarine.cpp).
 #include "AICmdr.h"
 #include "../Stability/Stability.h"
+#include "../Sim/Submarine.h"       // unit_Submarine::m_pWeapons (ours)
+#include "../Sim/SubTorpedoSys.h"   // its torpedo rooms
 #define AIHUMANSUB_CLASSID      0x3924FC6B
 #define SUBMARINE_CLASSID       0x2E7A6593
 
@@ -77,9 +79,9 @@ int cmdr_AIHumanSub::Init()
     if (x) {
         *(float **)(sub + 0x370) = (float *)(x + 0x40);
         *(float **)(sub + 0x300) = (float *)(x + 0x3c);
-        if (*(char **)(sub + 0x494)) {
-            *(float **)(*(char **)(sub + 0x494) + 0xc4) = (float *)(x + 0x44);
-            *(float **)(*(char **)(sub + 0x494) + 0xe4) = (float *)(x + 0x50);
+        if (((unit_Submarine *)sub)->m_pWeapons) {
+            ((unit_Submarine *)sub)->m_pWeapons->m_Banks[0].m_p10 = (float *)(x + 0x44);
+            ((unit_Submarine *)sub)->m_pWeapons->m_Banks[1].m_p10 = (float *)(x + 0x50);
         }
     }
     m_Point.Reset();
