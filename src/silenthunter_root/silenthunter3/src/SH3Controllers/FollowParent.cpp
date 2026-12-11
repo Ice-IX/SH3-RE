@@ -57,7 +57,7 @@ void FollowParent::Action(float dt)
     sObject *obj = (sObject *)target;
     if (!m_bInit) {
         if (obj->parent) {
-            FLD(unsigned char, obj, 0xB1) |= 4;
+            obj->_unk_0xb1 |= 4;
             int i;
             float *t = m_Default.t;     // FITTED (keeps the load/store order)
             for (i = 0; i < 3; i++)

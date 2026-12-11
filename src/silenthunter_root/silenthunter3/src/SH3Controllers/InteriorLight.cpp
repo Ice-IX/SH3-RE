@@ -38,7 +38,7 @@ void InteriorLight::Action(float dt)
             m_cNight = e->sun->world.t[1] < 0.0f;
             sObject *light = (sObject *)target;
             ColorToVector(m_nColor[m_cNight], *(float (*)[3])((char *)light + 0xB4), true);   // sLight color
-            FLD(bool, light, 0xE0) = true;                                     // sLight dirty
+            ((sLight *)light)->dirty = true;
         }
     }
 }

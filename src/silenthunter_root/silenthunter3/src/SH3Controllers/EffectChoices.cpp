@@ -36,8 +36,8 @@ void EffectChoices::Action(float dt)
     sObject *obj = (sObject *)target;
     if (obj)
     {
-        if (FLD(void *, obj, 8))
-            Trace("Warning: On object %s EffectChoices controller must be first!", FLD(char *, obj, 0x1C));
+        if (obj->pprev)
+            Trace("Warning: On object %s EffectChoices controller must be first!", obj->name);
         obj->UpdateMatrix(0);
         sObject *choice = Choose(obj, (float *)((char *)obj + 0x90));
         if (choice != obj)
@@ -47,21 +47,21 @@ void EffectChoices::Action(float dt)
                 c->Stop();
             for (c = FLD(sController *, obj, 0xA0); c; c = (sController *)c->next)
                 c->Stop();
-            STAB_DO(if (FLD(sObject *, obj, 0x2C)) FLD(sObject *, obj, 0x2C)->RemoveChild(obj, true, true); else obj->_unk_0xae |= 0x18) STAB_ORIG(FLD(sObject *, obj, 0x2C)->RemoveChild(obj, true, true))   // COL-79: parentless: the deferred delete flags
-            if (STAB_SEL(choice && FLD(sObject *, obj, 0x2C), choice))   // COL-79: no alternative clone without a parent (its transform is read below)
+            STAB_DO(if (obj->parent) obj->parent->RemoveChild(obj, true, true); else obj->_unk_0xae |= 0x18) STAB_ORIG(obj->parent->RemoveChild(obj, true, true))   // COL-79: parentless: the deferred delete flags
+            if (STAB_SEL(choice && obj->parent, choice))   // COL-79: no alternative clone without a parent (its transform is read below)
             {
                 sObject *clone = (sObject *)choice->Clone();
                 if (clone)
                 {
                     clone->RecCloneSubHierarchy(choice);
-                    clone->ChangeParent(FLD(sObject *, obj, 0x2C), false);
+                    clone->ChangeParent(obj->parent, false);
                     float *lp = (float *)((char *)clone + 0x5C);
                     float *op = (float *)((char *)obj + 0x5C);
                     lp[0] = op[0];
                     lp[1] = op[1];
                     lp[2] = op[2];
-                    FLD(bool, clone, 0x68) = true;
-                    float *m = (float *)((char *)FLD(sObject *, obj, 0x2C) + 0x6C);
+                    clone->local.flag = true;
+                    float *m = &obj->parent->world.m[0][0];
                     float *wp = (float *)((char *)clone + 0x90);
                     float x = m[1] * lp[1] + m[2] * lp[2]; x = x + m[0] * lp[0] + m[9];
                     float y = m[4] * lp[1] + m[3] * lp[0]; y = y + m[5] * lp[2] + m[10];

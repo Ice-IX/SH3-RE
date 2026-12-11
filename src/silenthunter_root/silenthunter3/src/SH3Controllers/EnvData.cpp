@@ -171,8 +171,8 @@ bool Environment::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
     sObject *obj = (sObject *)target;
     if (cam != sCamera::camlist) {
         sGeometry *geo = obj->geometry;
-        if (FLD(float, geo, 0x94) > FLD(float, cam, 0xD4)) {
-            float s = FLD(float, cam, 0xD4) / FLD(float, geo, 0x94);
+        if (geo->radius > cam->zFar) {
+            float s = cam->zFar / geo->radius;
             tr->m[0][0] *= s; tr->m[0][1] *= s; tr->m[0][2] *= s;
             tr->m[1][0] *= s; tr->m[1][1] *= s; tr->m[1][2] *= s;
             tr->m[2][0] *= s; tr->m[2][1] *= s; tr->m[2][2] *= s;

@@ -27,7 +27,7 @@ void SpecularMask::Action(float dt)
 {
     sMaterial *mat = (sMaterial *)target;
     if (mat->textures[0]) {
-        FLD(unsigned int, mat->textures[0], 0x38) &= ~1;
+        mat->textures[0]->_unk_0x38 &= ~1;
         mat->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)2, (RGBAOp)2, (RGBAOp)0,
                                (RGBAScale)0, (RGBAFunc)6, (RGBASource)3, (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         sPixelShader *ps = (sPixelShader *)sPixelShader::PixelShadersList->FindByName("SpecularPixelShader");

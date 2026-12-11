@@ -96,7 +96,7 @@ void MoveCannon::Action(float dt)
             if (gun) {
                 m_Gun.Assign((sRefTarget *)gun, 0, 0, 0);
                 ((sController *)gun)->running = false;
-                FLD(unsigned char, obj->parent, 0xB1) |= 4;
+                obj->parent->_unk_0xb1 |= 4;
                 m_bFound = true;
                 m_pSight = utl::FindCtl(FLD(sObject *, gun, 0x2C), 0xC0253AB7, true);
                 break;

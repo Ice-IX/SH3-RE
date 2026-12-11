@@ -92,7 +92,7 @@ void BumpMap::AfterRender(sCamera *cam, Transform3D *tr, bool b)
         sVertexProgram::Disable();
     } else {
         sGeometry *geo = ((sObject *)target)->geometry;
-        FLD(unsigned char, geo, 0xA5) |= 4;
+        geo->_unk_0xa5 |= 4;
         FLD(int, ((sObject *)target)->geometry, 0x64) = m_Params.m_n28;
         sCamera::AutoNormalizeNormals(false);
     }
@@ -201,7 +201,7 @@ void BumpMap::Action(float dt)
         } else
             obj->geometry->UpdateDrawList(0, 0xFFFFFFFF, true);
         for (int i = 0; i < g->numMaterials; i++) {
-            FLD(unsigned char, g->materials[i], 0xA4) = 0;
+            g->materials[i]->_unk_0xa4 = 0;
             g->materials[i]->SetTexEnvFunction(1, (RGBAFunc)6, (RGBASource)3, (RGBASource)3, (RGBASource)1, (RGBAOp)2, (RGBAOp)2,
                 (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         }
@@ -239,8 +239,8 @@ bool BumpMap::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         pc[0][0] *= m_Params.m_fAmbientScale; pc[0][1] *= m_Params.m_fAmbientScale; pc[0][2] *= m_Params.m_fAmbientScale;
         pc[1][0] *= m_Params.m_fParallelScale; pc[1][1] *= m_Params.m_fParallelScale; pc[1][2] *= m_Params.m_fParallelScale;
         int i;
-        for (i = 0; i < FLD(int, cam, 0x15C); i++) {
-            sRuntimeInstance *l = FLD(sRuntimeInstance *, cam, 0x10C + i * 4);
+        for (i = 0; i < cam->nLights; i++) {
+            sRuntimeInstance *l = cam->lights[i];
             if (l->GetClassID() == 0xE) {
                 if (!amb)
                     amb = l;
@@ -272,11 +272,11 @@ bool BumpMap::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         sPixelShader::LoadVParameters((VParamClass)1, (VParamType)0, 0, 3, pc);
         sMaterial::SetGlobalPixelShader((PixelShaderMode)0, &g_BumpMapPixelShader);
         float vc[8][4];
-        float s0 = FLD(float, cam, 0xF0), s1 = FLD(float, cam, 0xF4), s2 = FLD(float, cam, 0xF8);
+        float s0 = cam->projX, s1 = cam->projY, s2 = cam->projZ;
         vc[0][0] = s0 * tr->m[0][0]; vc[0][1] = s0 * tr->m[0][1]; vc[0][2] = s0 * tr->m[0][2]; vc[0][3] = tr->t[0] * s0;
         vc[1][0] = s1 * tr->m[1][0]; vc[1][1] = s1 * tr->m[1][1]; vc[1][2] = s1 * tr->m[1][2]; vc[1][3] = tr->t[1] * s1;
         vc[2][0] = s2 * tr->m[2][0]; vc[2][1] = s2 * tr->m[2][1]; vc[2][2] = s2 * tr->m[2][2];
-        vc[2][3] = s2 * tr->t[2] + FLD(float, cam, 0xFC);
+        vc[2][3] = s2 * tr->t[2] + cam->projZOffset;
         vc[3][0] = tr->m[2][0]; vc[3][1] = tr->m[2][1]; vc[3][2] = tr->m[2][2]; vc[3][3] = tr->t[2];
         vc[4][0] = ld[0]; vc[4][1] = ld[1]; vc[4][2] = ld[2]; vc[4][3] = (float)m_Params.m_bUTangent;
         float e[3];

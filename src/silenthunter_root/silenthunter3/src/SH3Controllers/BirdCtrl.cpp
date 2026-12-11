@@ -171,7 +171,7 @@ void BirdCtrl::UpdateFlock(float dt)
                 if (u) {
                     float p[3];
                     VecCopy(p, u->local.t);
-                    float r = FLD(float, u->geometry, 0x94);
+                    float r = u->geometry->radius;
                     // FITTED (function, P5): `volatile` marks the values the original keeps as float32 stack
                     // slots (rounded) - x, z, the distance, the scaled y / z, k for y / z and the push; y, the
                     // scaled x and k for x stay on the x87 stack.  Without it the push differed (BirdCtrl in P5.md).
@@ -375,11 +375,11 @@ void BirdCtrl::Action(float dt)
     if (!m_bInit) {
         if (!obj->geometry) {
             obj->geometry = new LocalGeometry(0);
-            FLD(int, obj->geometry, 0x34) = 1;
+            obj->geometry->numMaterials = 1;
             obj->geometry->materials = (sMaterial **)operator new(sizeof(sMaterial *));
             obj->geometry->materials[0] = new LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
         }
-        FLD(unsigned char, target, 0xB1) |= 1;
+        ((sObject *)target)->_unk_0xb1 |= 1;
         sRefTarget *bird = FLD(sRefTarget *, g_pBirdRoot, 0xB8)->FindByName("Pescarus");
         if (!bird) {
             for (i = 0; i < BIRD_COUNT; i++)

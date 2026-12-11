@@ -46,7 +46,7 @@ void RayTracedHalo::Action(float dt)
         if (m_bHalo) {
             sRuntimeInstance *c = FLD(sRuntimeInstance *, target, 0xA0);
             while (c && !c->IsKindOf(HALOLIGHT_CLASSID))
-                c = FLD(sRuntimeInstance *, c, 4);
+                c = (sRuntimeInstance *)c->next;
             m_pLight = c;
         }
         m_bInit = true;
@@ -129,11 +129,11 @@ bool RayTracedHalo::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
             ((sObject *)cam->_unk_0xa4)->RayIntersect(1);
             if (sObject::rtp.hit == obj) {
                 if (m_pLight) {
-                    FLD(bool, m_pLight, 0x3C) = true;
+                    ((sController *)m_pLight)->running = true;
                     ((sController *)m_pLight)->Reset();
                 }
             } else if (m_pLight) {
-                FLD(bool, m_pLight, 0x3C) = false;
+                ((sController *)m_pLight)->running = false;
                 ((sController *)m_pLight)->Stop();
             }
         }

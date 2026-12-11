@@ -794,6 +794,15 @@ listed here and in the commit):
   +0x7F8 m_player, +0x7FC m_controlRoom, +0xC4 +0x2240 m_loader->World(); +0x83C is m_gameInfo. V1: no change.
   Left: CGameInfo's m_1da484 / m_1fea58 (SdSubCtl, SdMusic) as FLD on m_gameInfo: game/gameinfo.h needs the
   Mission headers' include paths (TVector.h). The other SH3Sound FLD reads (SH3Sim units, sounds) next.
+- SH3Controllers, the Kernel types: ~55 FLD reads in 16 files are sObject (parent, child, geometry, name, pprev,
+  local.flag, world, _unk_0xb1), sGeometry (numMaterials, materials, center, radius, bboxMin, _unk_0xa5),
+  sMaterial (_unk_0xa4 / _unk_0xa6), sTexture (_unk_0x38), sCamera (zFar ... projZOffset, worldObject, lights,
+  nLights, world), sLight (dirty), sController (running) and sAutoList (next) members. V1, accepted (codegen
+  only): Lod::BeforeRender, one commutative addss with its operands in swapped registers. Kept as FLD:
+  BumpMap::BeforeRender's sLight::lit reads (typed, as casts or as sLight * locals, VS2022 changes the stack
+  layout after VectorInverseRotate; not taken), sMaterial +0x40 / 0x4C / 0x80 / 0xA0 and sGeometry +0x64 / 0xA8
+  (not in the client views, or int slots holding other types), sObject +0xA0 / 0xA8 / 0xB0 and sCamera +0x08
+  (int / byte slots read as pointers or bool).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

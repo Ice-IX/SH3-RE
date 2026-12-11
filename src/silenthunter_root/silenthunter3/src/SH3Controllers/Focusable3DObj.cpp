@@ -169,8 +169,8 @@ float Focusable3DObj::HitTest(sCamera *cam, float *pt, bool draw)
     float lp[3];
     VectorInverseTransform(lp, *w, cam->world.t);
     float d[3];
-    d[0] = (pt[0] + pt[0] - cam->viewportRight - cam->viewportLeft) * FLD(float, cam, 0xE4) / (cam->viewportRight - cam->viewportLeft);
-    d[1] = (pt[1] + pt[1] - cam->viewportBottom - cam->viewportTop) * FLD(float, cam, 0xE8) / (cam->viewportBottom - cam->viewportTop);
+    d[0] = (pt[0] + pt[0] - cam->viewportRight - cam->viewportLeft) * cam->scaleX / (cam->viewportRight - cam->viewportLeft);
+    d[1] = (pt[1] + pt[1] - cam->viewportBottom - cam->viewportTop) * cam->aspect / (cam->viewportBottom - cam->viewportTop);
     d[2] = 1.0f;
     RotatePoint(d, &cam->world, d);
     VectorInverseRotate(d, w->m, d);

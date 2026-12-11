@@ -29,14 +29,14 @@ sRuntimeClass *CityLights::GetRuntimeClass() { return &g_CityLightsClass; }
 void CityLights::Action(float dt)
 {
     sMaterial *mat = (sMaterial *)target;
-    if (!FLD(bool, mat, 0xA6))
+    if (!mat->_unk_0xa6)
         return;
     if (!m_Light.Get())
     {
         mat->SetTexEnvFunction(1, (RGBAFunc)13, (RGBASource)0, (RGBASource)1, (RGBASource)3, (RGBAOp)2, (RGBAOp)0,
             (RGBAOp)2, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0,
             (RGBAScale)0);
-        STAB_RET(!m_pOwner || !FLD(sObject *, m_pOwner, 0x30)) sObject *obj = (sObject *)FLD(sObject *, m_pOwner, 0x30)->HFindByID(2, 1, 0, 2);
+        STAB_RET(!m_pOwner || !m_pOwner->child) sObject *obj = (sObject *)m_pOwner->child->HFindByID(2, 1, 0, 2);
         if (!obj)
             obj = m_pOwner;
         m_Light.Assign((sRefTarget *)obj->HFindByID(0, 13, 2, 1), 0, 0, 0);

@@ -66,7 +66,7 @@ inline void LodSetVec /* FITTED (sw2 pass): the corners are set through an inlin
 {
     if (m_bInit)
         return;
-    float *bb = (float *)((char *)FLD(void *, target, 0x28) + 0x70);   // min[3], max[3]
+    float *bb = ((sObject *)target)->geometry->bboxMin;   // min[3], then max[3] (bboxMax follows)
     LodSetVec(m_Corners[0], bb[0], bb[1], bb[2]);
     LodSetVec(m_Corners[1], bb[3], bb[1], bb[2]);
     LodSetVec(m_Corners[2], bb[0], bb[4], bb[2]);
@@ -84,11 +84,11 @@ inline void LodSetVec /* FITTED (sw2 pass): the corners are set through an inlin
 bool Lod::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     sObject *obj = (sObject *)target;
-    float *g = (float *)FLD(void *, obj, 0x28);
+    sGeometry *g = obj->geometry;
     if (!b)
         return false;
     float *m = (float *)tr;
-    if (m[6] * g[0x88 / 4] + m[7] * g[0x8C / 4] + m[8] * g[0x90 / 4] + m[11] > 2 * g[0x94 / 4])
+    if (m[6] * g->center[0] + m[7] * g->center[1] + m[8] * g->center[2] + m[11] > 2 * g->radius)
     {
         float p[8][3];
         float mn[2], mx[2];
@@ -120,10 +120,10 @@ bool Lod::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         {
             m_LastDir[0] = dir[0]; m_LastDir[1] = dir[1]; m_LastDir[2] = dir[2];
             // the impostor camera is re-read from the class object for every call (as the original)
-            *(Transform3D *)((char *)g_LodClass.m_pCamera + 0x6C) = *(Transform3D *)((char *)cam + 0x6C);
-            g_LodClass.m_pCamera->SetWorld(FLD(sObject *, cam, 0x108));
-            g_LodClass.m_pCamera->SetParameters(0, 0, 1.0f, 1.0f, FLD(float, cam, 0xD4), FLD(float, cam, 0xE0),
-                                                FLD(float, cam, 0xE4), FLD(float, cam, 0xEC), 0, 0);
+            g_LodClass.m_pCamera->world = cam->world;
+            g_LodClass.m_pCamera->SetWorld(cam->worldObject);
+            g_LodClass.m_pCamera->SetParameters(0, 0, 1.0f, 1.0f, cam->zFar, cam->zNear,
+                                                cam->scaleX, cam->scaleY, 0, 0);
             g_LodClass.m_pCamera->SetRenderTarget(m_Mat.textures[0], 0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
             g_LodClass.m_pCamera->ClearViewport(1, 0, 0);
             Stop();

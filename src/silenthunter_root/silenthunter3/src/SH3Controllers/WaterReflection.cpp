@@ -162,7 +162,7 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
     unsigned int pass = FLD(unsigned int, cam, 8);
     float l2 = tr->t[2] * tr->t[2] + tr->t[1] * tr->t[1]; l2 = l2 + tr->t[0] * tr->t[0] + 1e-05f;
     int bits = 0x5F3485BD - (*(int *)&l2 >> 1);
-    float size = obj->geometry->radius * FLD(float, cam, 0xF0) * *(float *)&bits;
+    float size = obj->geometry->radius * cam->projX * *(float *)&bits;
     if (!pass) {
         if (!m_bVisible)    // the first pass draws nothing while the object is out of sight
             return false;

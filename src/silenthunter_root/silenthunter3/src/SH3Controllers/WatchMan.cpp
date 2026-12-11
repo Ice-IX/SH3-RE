@@ -360,7 +360,7 @@ void WatchMan::Action(float dt)
             m_fIniAngle *= 0.017453292f;
         m_nRadMask = 7;
         o->UpdateMatrix(2);
-        FLD(unsigned char, o, 0xB1) |= 4;
+        o->_unk_0xb1 |= 4;
         Transform3D l = o->local;
         for (;;) {
             o = o->parent; STAB_DO(if (!o) break)   // COL-79: no kind-9 ancestor

@@ -60,19 +60,19 @@ sRuntimeClass *Caustics::GetRuntimeClass() { return &g_CausticsClass; }
 // FUNCTION: SH3CONTROLLERS 0x100042f0
 bool Caustics::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
-    void *g = FLD(void *, target, 0x28);
+    sGeometry *g = ((sObject *)target)->geometry;
     g_CausticsClass.m_bDirty |= m_pOwner->Message(10, 0, 0) != 0;
     if (m_pOwner->Message(10, 0, 0) && m_pTex && g)
     {
-        for (int i = 0; i < FLD(int, g, 0x34); i++)
+        for (int i = 0; i < g->numMaterials; i++)
         {
-            if (!FLD(sMaterial **, g, 0x5C)[i]->textures[2])
+            if (!g->materials[i]->textures[2])
             {
-                FLD(sMaterial **, g, 0x5C)[i]->textures[2] = m_pTex;
-                FLD(sMaterial **, g, 0x5C)[i]->SetTexEnvFunction(2, (RGBAFunc)8, (RGBASource)0, (RGBASource)3,
+                g->materials[i]->textures[2] = m_pTex;
+                g->materials[i]->SetTexEnvFunction(2, (RGBAFunc)8, (RGBASource)0, (RGBASource)3,
                     (RGBASource)1, (RGBAOp)2, (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,
                     (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-                FLD(sMaterial **, g, 0x5C)[i]->Update();
+                g->materials[i]->Update();
             }
         }
         sCamera::EnableTexGen(2, 3, 0, (TexGenMode)4, 0, &m_Tr, 0);
@@ -84,15 +84,15 @@ bool Caustics::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 // FUNCTION: SH3CONTROLLERS 0x100043f0
 void Caustics::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 {
-    void *g = FLD(void *, target, 0x28);
+    sGeometry *g = ((sObject *)target)->geometry;
     if (m_pOwner->Message(10, 0, 0) && m_pTex && g)
     {
-        for (int i = 0; i < FLD(int, g, 0x34); i++)
+        for (int i = 0; i < g->numMaterials; i++)
         {
-            if (FLD(sMaterial **, g, 0x5C)[i]->textures[2] == m_pTex)
+            if (g->materials[i]->textures[2] == m_pTex)
             {
-                FLD(sMaterial **, g, 0x5C)[i]->textures[2] = 0;
-                FLD(sMaterial **, g, 0x5C)[i]->Update();
+                g->materials[i]->textures[2] = 0;
+                g->materials[i]->Update();
             }
         }
         sCamera::EnableTexGen(2, 0, 3, (TexGenMode)4, 0, 0, 0);
