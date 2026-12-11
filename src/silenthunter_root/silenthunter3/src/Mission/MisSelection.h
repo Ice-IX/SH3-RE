@@ -75,8 +75,8 @@ struct SelEntry : public sRuntimeInstance {
 class CMisSelection {
 public:
     int m_00;
-    SPlayerBoatCtl* m_pView;    // +04 the player boat's controller (target: the boat's 3d object)
-    CMisSelection(SPlayerBoatCtl* view, int a); void Destroy();   // 0x4b8770, 0x4b87a0
+    unit_Submarine* m_pView;    // +04 the player boat's controller (target: the boat's 3d object)
+    CMisSelection(unit_Submarine* view, int a); void Destroy();   // 0x4b8770, 0x4b87a0
     void Update(float a, float b);
     void SelectPart(int part, float a, float b);
     int GetPart();              // 0x4b8880 (was Selection_GetPart; callers pass this in ecx)

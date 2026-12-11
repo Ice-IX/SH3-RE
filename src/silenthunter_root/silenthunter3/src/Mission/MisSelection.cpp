@@ -90,7 +90,7 @@ void Selection_OnTargetDeleted(SelTarget* t)
 }
 
 // FUNCTION: SH3 0x004b8770
-CMisSelection::CMisSelection(SPlayerBoatCtl* view, int a)
+CMisSelection::CMisSelection(unit_Submarine* view, int a)
 {
     m_pView = view;
     m_00 = a;

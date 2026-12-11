@@ -248,10 +248,10 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
 {
     if (!scene)
         return;
-    SPlayerBoatCtl* sub = (SPlayerBoatCtl*)scene->FindSubObjectByID(0, 0x2e7a6593, 0);
+    unit_Submarine* sub = (unit_Submarine*)scene->FindSubObjectByID(0, 0x2e7a6593, 0);
     if (!sub)
         return;
-    m_pTDC = new CTDC(sub->m_pTubes);
+    m_pTDC = new CTDC((CTubeSystem*)sub->m_pWeapons);
     g_bRealismRecognition = *(int*)((char*)GetGameplaySettings() + 0x1c) != 0;   // GameplaySettings +1c (layout not recovered)
     int view = 0;
     for (sAutoList* p = player->subObjects; p; p = p->next) {   // logic fix (hA13): sh3.exe 0x4b4269 `mov eax,[esp+0x1c]` = player (depth 0x18), not scene
@@ -268,7 +268,7 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
             h->m_pTarget = new SelTarget;
         h->m_pTarget->m_pObject = (sObject*)sub->target;
     }
-    for (SSceneEntry* e = m_pSelection->m_pView->GetEntries(); e; e = e->m_pNext) {
+    for (SSceneEntry* e = (SSceneEntry*)m_pSelection->m_pView->Get44980(); e; e = e->m_pNext) {
         if (e->m_pObject != sub && e->m_pObject->IsKindOf(0x2dd99997)) {   // logic fix (hA13): sh3.exe 0x4b4340 compares with [esp+0x14] = the spilled sub (F+4), not player
             sObject* obj = (sObject*)e->m_pObject->target;
             if (obj) {
@@ -416,7 +416,7 @@ bool TargetWithDeckGun(sUnitContact* c)
         ShowGameMessage(2, 0x2c8, -1);
         return false;
     }
-    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SPlayerBoatCtl* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, c, CCrewAIConfig::GetCannonSelectionRange())) {   // view before the range call; MIS-65
+    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) unit_Submarine* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, c, CCrewAIConfig::GetCannonSelectionRange())) {   // view before the range call; MIS-65
         ShowGameMessage(2, 0x11ad, -1);
         return false;
     }
@@ -448,7 +448,7 @@ bool TargetWithAAGun(sUnitContact* c)
         ShowGameMessage(2, 0x2ca, -1);
         return false;
     }
-    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SPlayerBoatCtl* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, c, CCrewAIConfig::GetAAGunsSelectionRange())) {   // view before the range call; MIS-65
+    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) unit_Submarine* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, c, CCrewAIConfig::GetAAGunsSelectionRange())) {   // view before the range call; MIS-65
         ShowGameMessage(2, 0x11ad, -1);
         return false;
     }
@@ -586,7 +586,7 @@ CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
         dir[1] = 0.0f;
         Normalize(dir, dir);
     }
-    for (SUnitEntry* e = m_pSelection->m_pView->GetUnitEntries(); e; e = e->m_pNext) {
+    for (SUnitEntry* e = (SUnitEntry*)m_pSelection->m_pView->Get45988(); e; e = e->m_pNext) {
         SUnitEntryObj* eo = e->m_pObject;
         if (!eo)
             continue;
@@ -656,12 +656,12 @@ void FireGunsInView(sCamera* cam)
 void CSubTargeting::Update(float dt)
 {
     STAB_DO(if (!m_pTDC || !m_pSelection || !m_pGuns || !m_pStations) return) unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);   // MIS-65: Init found no tube system
-    CUnit* own = m_pSelection->m_pView->m_pOwnUnit;
+    CUnit* own = (CUnit*)m_pSelection->m_pView->m_p;
     float range = GetSpeedKnots((SUnitSim*)m_pSelection->m_pView);
-    g_pContactsMgr->UpdatePlayerContact((CTypeID*)own, now, own, m_pSelection->m_pView->m_dir,
+    g_pContactsMgr->UpdatePlayerContact((CTypeID*)own, now, own, m_pSelection->m_pView->m_vV,
                                         own->m_fHeading, range, own->m_nSide);
     m_n18 = *(int*)((char*)m_pMission + 0x27fc);
-    for (SSceneEntry* e = m_pSelection->m_pView->GetEntries(); e; e = e->m_pNext) {
+    for (SSceneEntry* e = (SSceneEntry*)m_pSelection->m_pView->Get44980(); e; e = e->m_pNext) {
         if (e->m_pObject->IsKindOf(0x2dd99997)) {
             sObject* node = (sObject*)e->m_pObject->target;
             if (node) {

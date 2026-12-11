@@ -846,6 +846,11 @@ listed here and in the commit):
   m_Frame.t[1], +0x180 m_f180, +0x2A8 m_v2A0.v[2], +0x320 m_pRecs, slots 41 / 44 vf41 / vf44. The
   sub-system classes (WeaponSystem, SubPeriscope, SubSnorkel, SubDecoys) stay views, reached by casts.
   V1: no change; AimGun and SelectGunCompartment renamed (sh3.order updated).
+- Submarine view merge, 2 of 3: Mission's SPlayerBoatCtl (PlayerBoatCtl.h) is unit_Submarine too (controller
+  0x2e7a6593 = SUBMARINE_CLASSID): GetEntries / GetUnitEntries are slots 17 / 20 (Get44980 / Get45988), m_dir
+  is m_vV (+0xF4, the velocity), m_pOwnUnit is SSimFound::m_p, m_pTubes is m_pWeapons. SSceneEntry stays.
+  V1, accepted (data placement only): OrdersQueue::Execute, SetSoundVariant (two TUs order their globals
+  differently with the Sim headers; same variables). CMisSelection's ctor renamed (sh3.order updated).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 
