@@ -745,6 +745,15 @@ listed here and in the commit):
   root +0xC4 +0x2240 is m_loader->root (cEngAnswer's root sector), its local.t: the locals named 'cam' are the
   player's position. The sun and moon tests read geometry->bboxMax[1] (+0x80), the moon quad geometry->texCoords
   (+0x60). V1, accepted (codegen only): SEnvMgr::UpdateTime, the two operands of one addss in swapped registers.
+- Left in EnvSim (7 ENV_AT lines), identified and commented, not yet typed:
+  - +0x35C, the embedded wave surface (see above).
+  - +0x7EC slots 0x6E..: CMisUnitsConfig::m_pPlayers[32] (+0x1B8), the multiplayer boats' CUnit positions
+    (+0x08 / +0x10). Typing it brings Mission/MisUnitsConfig.h into EnvSim.
+  - +0x79C, 'EnvShipList': not ships. It is CGameSim::m_terrain (CTerrain): its sectors (CTerrainSector
+    +0xC4 / +0xC8 = m_gridX / m_gridY) and m_locations (CLocation +0x14 = m_file). Members and locals renamed
+    (m_sectors, m_numSectors, m_locations; the type names stay, re/'s tools use them). Typing it brings
+    game/Terrain.h (needs <TVector.h> on EnvSim's include path) and replaces the VC7.1 _Tree mirror.
+  V1: no change.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp

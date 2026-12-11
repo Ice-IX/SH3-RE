@@ -2510,9 +2510,9 @@ void SEnvMgr::Animate(float dt)
         double dist = sqrt((x - m_dShipsX) * (x - m_dShipsX) + (z - m_dShipsZ) * (z - m_dShipsZ));
         double sx = 0.0;
         double sz = 0.0;
-        void **ships = ENV_AT(void **, root, 0x7EC);
+        void **players = ENV_AT(void **, root, 0x7EC);   // CGameSim::m_units: CMisUnitsConfig, m_pPlayers[32] at +0x1B8 (slot 0x6E)
         // (cl unrolls the 32-slot loop 8 times)
-#define ENV_SHIP(k) if (ships[0x6E + i + k]) { void *ship = ENV_AT(void **, m_pRoot, 0x7EC)[0x6E + i + k]; n++;             sx = ENV_AT(double, ship, 8) * 0.1 + sx; sz = ENV_AT(double, ship, 0x10) * 0.1 + sz; }
+#define ENV_SHIP(k) if (players[0x6E + i + k]) { void *unit = ENV_AT(void **, m_pRoot, 0x7EC)[0x6E + i + k]; n++;             sx = ENV_AT(double, unit, 8) * 0.1 + sx; sz = ENV_AT(double, unit, 0x10) * 0.1 + sz; }   // the multiplayer boats' CUnit positions
         for (int i = 0; i < 32; i++) {
             ENV_SHIP(0)
         }
@@ -2741,23 +2741,24 @@ void SEnvMgr::Animate(float dt)
     if (t > 10.0f) {
         m_fGenTimer = 0;
         m_bGenActive = false;
-        for (int i = 0; i < ENV_AT(EnvShipList *, m_pRoot, 0x79C)->m_nCount; i++) {
-            EnvShipList *list = ENV_AT(EnvShipList *, m_pRoot, 0x79C);
-            char *ship = list->m_pItems[i];
-            int key = ENV_AT(int, ship, 0xC8) << 16 | ENV_AT(int, ship, 0xC4);
+        // Is a land location (one with a file) in one of the terrain's sectors?
+        for (int i = 0; i < ENV_AT(EnvShipList *, m_pRoot, 0x79C)->m_numSectors; i++) {
+            EnvShipList *terrain = ENV_AT(EnvShipList *, m_pRoot, 0x79C);
+            char *sector = terrain->m_sectors[i];
+            int key = ENV_AT(int, sector, 0xC8) << 16 | ENV_AT(int, sector, 0xC4);   // CTerrainSector::m_gridY, m_gridX
 #if _MSC_VER >= 1900   // the same walk with msvcp140's multimap (SEnvMgrNet.h EnvShipList)
-            for (std::multimap<int, char *>::iterator it = list->m_map.find(key); it != list->m_map.end(); ++it) {
+            for (std::multimap<int, char *>::iterator it = terrain->m_locations.find(key); it != terrain->m_locations.end(); ++it) {
                 if (it->first != key)
                     break;
-                if (ENV_AT(int, it->second, 0x14))
+                if (ENV_AT(int, it->second, 0x14))          // CLocation::m_file
                     m_bGenActive = true;
             }
 #else
             EnvShipMap::iterator it;
-            for (it = list->m_map.find(key); it.m_pNode != ENV_AT(EnvShipList *, m_pRoot, 0x79C)->m_map.m_pHead; ++it) {
+            for (it = terrain->m_locations.find(key); it.m_pNode != ENV_AT(EnvShipList *, m_pRoot, 0x79C)->m_locations.m_pHead; ++it) {
                 if (it.m_pNode->m_nKey != key)
                     break;
-                if (ENV_AT(int, it.m_pNode->m_pValue, 0x14))
+                if (ENV_AT(int, it.m_pNode->m_pValue, 0x14))   // CLocation::m_file
                     m_bGenActive = true;
             }
 #endif

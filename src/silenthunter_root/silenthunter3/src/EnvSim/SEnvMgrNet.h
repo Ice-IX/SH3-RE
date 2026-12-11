@@ -85,8 +85,10 @@ struct IEnvWaveSurface { virtual void Rebuild(); };
 // Particles.act's "FastParticleGenerator" runtime class: slot 3 sets the particle colour
 struct IEnvFastGenClass { virtual void v0(); virtual void v1(); virtual void v2(); virtual void SetColor(int a, unsigned int color, int b); };
 
-// The game root's ship list (+0x79C): a vector of ships and a multimap (VC7.1 std::multimap
-// layout) from the ship's key to its records
+// The game root's terrain (+0x79C, CGameSim::m_terrain: game/Terrain.h's CTerrain) as EnvSim reads it: its
+// sectors (CTerrainSector*: +0xC4 m_gridX, +0xC8 m_gridY) and its land locations (CTerrain::m_locations, a
+// multimap from (gridY << 16 | gridX) to CLocation*; +0x14 m_file), in VC7.1's std::multimap layout.  A view
+// (FITTED: the type names are the matching tools'); the real classes need game/Terrain.h with <TVector.h>.
 struct EnvShipNode
 {
     EnvShipNode *m_pLeft, *m_pParent, *m_pRight;    // +0x00
@@ -145,13 +147,13 @@ struct EnvShipMap
 };
 struct EnvShipList
 {
-    char **m_pItems;                // +0x00
-    int    m_nCount;                // +0x04
+    char **m_sectors;               // +0x00 CTerrain::m_sectors
+    int    m_numSectors;            // +0x04
     int    _unk_0x08[6];
 #if _MSC_VER >= 1900   // sh3.exe's CLocations (game/Locations.h) is a std::multimap<int, CLocation *> + SH3_STL_PAD
-    std::multimap<int, char *> m_map; SH3_STL_PAD    // +0x20
+    std::multimap<int, char *> m_locations; SH3_STL_PAD    // +0x20
 #else
-    EnvShipMap m_map;               // +0x20
+    EnvShipMap m_locations;         // +0x20
 #endif
 };
 
