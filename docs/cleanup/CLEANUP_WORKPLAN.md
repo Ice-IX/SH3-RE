@@ -868,8 +868,12 @@ listed here and in the commit):
   (m_pTorpedo: the GameObject view stays), obj_Extensible for the periscopes and the snorkel (slot 28 GetHeight,
   slot 29 SetHeight, which sh3.exe called SetTarget; the snorkel's +0xB4 / +0xB8 / +0xC8 are m_fB4 / m_fB8 / m_fC8)
   and wpn_BoldsLauncher::Fire. Sim/SubTorpedoSys.h forward-declares amun_Torpedo: Torpedo.h's Amun.h has a
-  CUnit stand-in that clashes with sh3.exe's CUnit (open: replace it as CGameSim's was).
+  CUnit stand-in that clashes with sh3.exe's CUnit (replaced since: see the next entry).
   V1, accepted (codegen only): SubCmd::ExecuteCmd (the snorkel's heights: movss, and 0.0f stored, same values).
+- Sim/Amun.h's CUnit stand-in goes: Amun.h includes SimData.h, whose CUnit has the same vtable slots (0-3, the
+  destructor in 4), size 0xC8 and m_eType at +0x4C (amun_Bold's sonar contact). V1: no change.
+  Open: Sim/AICmdr.h's SAIGroup is another partial view of CUnit (+0x28 the waypoints' data, AIShip.cpp's
+  +0xC0 m_nFlags read); merging it touches the whole AI.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

@@ -11,6 +11,7 @@
 #define SIM_AMUN_H
 #include "Sim.h"
 #include "../Stability/Stability.h"     // SIM-110 (~CSimAmmo)
+#include "../SimData/SimData.h"         // CUnit: SimData.dll's mission unit record (amun_Bold's sonar contact)
 
 #define SIMAMMO_SLOTS           1024        // CSimController::s_ap44988; m_nSlot == SIMAMMO_SLOTS: no slot (table full)
 #define SIMAMMO_CLASSID        0x3689B344
@@ -18,22 +19,6 @@
 #define DEPTHCHARGE_CLASSID     0x30022BA9
 #define SIMBOMBNET_CLASSID      0x2DD7CC01
 #define AIRPLANE_CLASSID        0x393E3683
-
-// SimData.dll's mission unit record (sh3.exe allocates 200 bytes; SH3Sim calls its imported
-// ctor through a thunk).  Only what SH3Sim touches.   // FITTED stand-in (SimData.h's CUnit)
-class CUnit
-{
-public:
-    CUnit();
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual ~CUnit();                       // slot 4
-    char  _4[0x4c - 4];
-    long  m_eType;                          // +0x4C
-    char  _50[0xc8 - 0x50];
-};
 
 // unit_Airplane's bomb bay (Airplane.cpp: +0x3D0 the count, +0x3D4 the bombs' list).   // our view
 struct SSimBombBay
