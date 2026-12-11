@@ -120,7 +120,8 @@ extern float g_itemTrainTime[];                         // 0x5470e8  per special
 
 // ---- SimData.dll (jump thunk, not dllimport).
 void GetDateTimeFromSystemTime(_SYSTEMTIME* st, long* date, long* time);
-inline _SYSTEMTIME* SimTime() { return (_SYSTEMTIME*)((char*)g_pGame->m_sim + 0x82c); }
+// The game time (CGameSim::m_time).  Not "SimTime": Sensors.cpp has an inline of that name with another body (g_pSim).
+inline _SYSTEMTIME* GameSimTime() { return &g_pGame->m_sim->m_time; }
 // ---- game/gameinfo (CGameInfo = the career object, CGameSim+0x83c).
 inline CGameInfo* CareerInfo() { return g_pGame->m_sim->m_gameInfo; }
 // ---- Mission/Logging (CLogText 0x28 bytes; the patrol log at CGameSim::m_7ec + 0x27e8).

@@ -6393,7 +6393,7 @@ void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
         Decay(s, out);
         if ((*p = m_38[cat]) == 0.0f) {
             long date, time;
-            GetDateTimeFromSystemTime(SimTime(), &date, &time);
+            GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
             char* fmt = MenuStr(0x2c3);
             STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(cat + 0x27c)), MenuStr(cat + 0x27c))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(cat + 0x27c))) long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map); UI-12
             if (CareerInfo()->IsCrewSlotFilled(0))
@@ -6470,7 +6470,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
             g_5fd860[item] = *p;
             if (*p == 0.0f) {
                 long date, time;
-                GetDateTimeFromSystemTime(SimTime(), &date, &time);
+                GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
                 int slot, text;
                 GetItemLogInfo(k, &slot, &text);
                 int id = item + 0x1c3;
@@ -6496,7 +6496,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
             g_5fd860[g_566960[k]] = *p;
         if (*p == 0.0f) {
             long date, time;
-            GetDateTimeFromSystemTime(SimTime(), &date, &time);
+            GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
             int slot, text;
             GetItemLogInfo(k, &slot, &text); int id = g_566960[k] + 0x1c3;
             char* fmt = MenuStr(text);
@@ -10023,7 +10023,7 @@ void CPageBarracks::UpdateCrew(float dt)
     int nTubes = 0;
     int nOther = 0;
     long date, time;
-    GetDateTimeFromSystemTime(SimTime(), &date, &time);
+    GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
     if (!PB_AT(SBkDamageCtl*, 0x288c))
         PB_AT(SBkDamageCtl*, 0x288c) = (SBkDamageCtl*)((sRuntimeInstance*)g_pGame->m_sim->m_player)->FindSubObjectByID(0, 0x2e7a6593, 0);
     STAB_RET(!PB_AT(SBkDamageCtl*, 0x288c)) int item = 0x7a;   // SH3A-60: a boat without the damage controller
@@ -10369,7 +10369,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
                 g_pGame->m_sim->m_gameInfo->m_1fea60 = 1.0f;
                 STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), MenuStr(0x79e), "", 0)) STAB_ORIG(sprintf(m_35dc, MenuStr(0x79e)))   // UI-12
                 long date, time;
-                GetDateTimeFromSystemTime(SimTime(), &date, &time);
+                GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
                 long t = time;
                 long d = date;
                 if (CareerInfo()->IsCrewSlotFilled(0))
@@ -11321,7 +11321,7 @@ void CPageBarracks::Action(float dt)
                     m_2c30->m_state = 0;
                     m_2884->m_state = 0;
                 }
-                GetDateTimeFromSystemTime(SimTime(), &date, &time);
+                GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
                 for (i = 0; i < 44; i++) {
                     if (CareerB()->m_onBoard[i] == -1 || CareerB()->m_flags1da43c[i + 22])
                         continue;

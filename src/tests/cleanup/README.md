@@ -9,6 +9,9 @@ worktree's build folder.
 | `../diff/run_diff.py --ref DIR --exact` | **V2**: the differential harness against a stored VS2022 column, zero tolerance |
 | `v3_compare.py BEFORE AFTER` | **V3**: the dumps and logs of the same new mission played by both builds, zero tolerance |
 | `inventory.py [--by-module]` | the section-2 counts on the current sources (progress of each group) |
+| `comdat_dups.py build\vs2022\Release\obj > dups.txt` | COMDAT functions with different bodies in the objects of one image (relocations compared by symbol) |
+| `comdat_triage.py build\vs2022\Release\obj dups.txt` | per such function, SAME when every copy reaches the same external calls and data (the module's out-of-line functions expanded; vtables and constants ignored), else DIFF with the difference |
+| `comdat_dis.py OBJ NAME` | one COMDAT function of an object, disassembled, relocations by symbol |
 
 ## The baselines (built in C0, at the commit in `build\cleanup_base\BASE_COMMIT.txt`)
 

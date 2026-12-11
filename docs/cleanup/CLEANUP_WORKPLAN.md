@@ -695,6 +695,28 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   Only RandomInt has one signature with two bodies in linkable objects (MissionEngine divides by 2^32, the effect
   managers multiply by 2^-32): the same values, so it stays too.
 
+Duplicate out-of-line bodies (done; V1: no change). `src/tests/cleanup/comdat_dups.py` lists the COMDAT functions
+with different bodies in the objects of one image, and `comdat_triage.py` compares what each copy reaches (the
+module's out-of-line functions expanded, vtables and constants ignored). On the VS2022 objects: 137 names (SimData
+79, DrawLib 16, SH3Collisions 14, MessageNet 12, sh3 6, FileManager / Sound 4, Multiplayer 2), almost all
+deleting destructors (??_G / ??_E / ??_F).
+- Every name but one has a single source definition. Its copies differ only by compile context: a destructor or
+  constructor inlined in one object and called in another, or a TU-level define (NETSTREAM_NOINLINE: CNetStream
+  ::SerializeInt 25 vs 87 bytes; DRAWLIB_INLINE; MENU_NEW: MenuPage::CloneItem 53 vs 163 bytes). 133 are SAME by the
+  triage. The 4 DIFF ones were checked by hand:
+  - CHitListeners' destructors: the expansion strayed into std::vector code folded under the same name; the
+    source is one inline.
+  - ??_FCTrigger: the same.
+- The exception: `SimTime()`, two inlines with different bodies (Sensors.cpp: &g_pSim->m_time; PageBarracks_ext.h:
+  g_pGame->m_sim + 0x82c). They read the same field of the same object and are never called out of line (no
+  copy in sh3.map). PageBarracks' one is GameSimTime() now, typed: &g_pGame->m_sim->m_time.
+- The inventory's "SimData ??_E with a different StdAfx.obj copy" are of this kind: StdAfx.obj sees the destructors
+  out of line; the same operator delete is reached.
+- Left for C5 step 3: SUnitPos is not a Mission struct copy. It, SPlayerBoatCtl (Mission/PlayerBoatCtl.h), CrewAI's
+  SCrewObj, MisFight_views.h's SCrewUnitView and SubCmd_decls.h's Submarine are views of SH3Sim's unit_Submarine
+  (controller 0x2e7a6593, SH3Sim/Submarine.cpp on Sim/Hydro.h). Sim/Sim.h has SH3Sim's own stand-ins of sh3.exe
+  classes (CGameSim, ...), so sharing its headers with sh3.exe is the SH3Sim part of the foreign-object step.
+
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp
 read CMisUnitsConfig, CGameInfo and CUnit; gameinfo.cpp reads CPlatform (the tonnage sums add
