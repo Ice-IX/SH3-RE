@@ -890,6 +890,16 @@ listed here and in the commit):
   V1, accepted (codegen only): AimGun (float copies through movss, the hook's result through st0),
   FireTorpedo (a frame slot moved; the first launch's 0 spread stored earlier), cp::hooks::TorpedoLaunchDepth
   (returns in st0, no memcpy). Same reads, writes, calls and values.
+- CommunityPatches' player-boat views go (unit_Submarine and its systems):
+  - CPHsieCore's CpSubmarine / CpSubTelegraph: m_pRecs->m_fOrder, vf41; cp::core::PlayerSub() returns unit_Submarine*.
+  - CPHsieSensors: SelectedSub() is g_pSubWeapon->m_pSelection->m_pView, TDC() g_pSubWeapon->m_pTDC; TorpedoPistol
+    reads wpn_SubTorpedoSys (cast from the TDC's CTubeSystem view), the tube's amun_Torpedo and its m_pSteer->m_b24;
+    the periscopes are m_pParts[0 / 1]->m_fB4; the diesels' damage m_300.m_pC; the crash-dive fix reads the dive
+    tank m_430: m_bBlowing (+0x440, new union member over m_f10's first byte, which SH3Sim's SUB_TB read) and m_f8.
+  - CPHsieRadio's CpFuelView, CPPatrolGrid's CpBoatFuelView and CPHsieCrew's fuel: m_358.m_dLeft / m_dCapacity;
+    CPHsieCrew's torpedo store: wpn_SubTorpedoSys::m_Banks[0].m_p4.
+  V1, accepted (codegen only): cp::hooks::UTankerContinueMission (register and load order).
+  Open: Mission's CTubeSystem is another view of wpn_SubTorpedoSys; CPHsieCrew's other At<> reads are step 4.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

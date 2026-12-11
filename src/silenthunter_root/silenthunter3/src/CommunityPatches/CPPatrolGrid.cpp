@@ -19,17 +19,9 @@
 
 #include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig: the patrol grid order
 #include "../game/gameinfo.h"             // CGameInfo: the career's flotilla
+#include "../Sim/Submarine.h"             // unit_Submarine (the player boat's fuel)
 namespace
 {
-#line 32
-// The player boat's fuel (Menu/Gui/Dials.cpp SDialsSubV: capacity +0x358, remaining +0x360, doubles).
-struct CpBoatFuelView
-{
-    char _pad[0x358];
-    double m_capacity;                      // +0x358
-    double m_fuel;                          // +0x360
-};
-typedef char CpBoatFuelViewFuel[offsetof(CpBoatFuelView, m_fuel) == 0x360 ? 1 : -1];
 #line 49
 
 inline CMisUnitsConfig* Units() { return (CMisUnitsConfig*)cp::stiebler::MissionUnits(); }
@@ -70,7 +62,7 @@ void RequestNewGrid()
     FormatReply(buf, sizeof(buf), 2925);                // "Request ... acknowledged"
     stiebler::BdURadio(buf);
     CMisUnitsConfig* u = Units();
-    CpBoatFuelView* boat = (CpBoatFuelView*)core::PlayerSub();
+    unit_Submarine* boat = core::PlayerSub();
     if (g_cps.stiebler.gridRequestUsed == 1) {
         Reply(2921);
         return;
@@ -78,7 +70,7 @@ void RequestNewGrid()
     if (!u || !boat)
         return;
     bool denied = false;
-    int id = stiebler::GridRequestOf(false, u->m_bGridDone, boat->m_fuel, boat->m_capacity,
+    int id = stiebler::GridRequestOf(false, u->m_bGridDone, boat->m_358.m_dLeft, boat->m_358.m_dCapacity,
                                      g_cp.stiebler.changePatrolGridMinFuel, false);
     if (id == 2923) {
         g_cps.stiebler.gridRequestUsed = 1;             // a denial below uses the request up too (as the patch)

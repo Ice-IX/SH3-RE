@@ -23,41 +23,46 @@ extern float g_sunDirection[3];             // 0x541cec (game/Terrain.cpp); [1] 
 struct sUnitContact;
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.cpp)
 #include "../Mission/SubTargeting.h"      // g_pSubWeapon 0x5546c4
+#include "../Sim/Submarine.h"             // unit_Submarine (m_pParts: the periscopes)
+#include "../Sim/Extensible.h"
+#include "../Sim/SubTorpedoSys.h"
+#include "../Sim/Torpedo.h"
+#include "../Mission/MisSelection.h"   // CMisSelection::m_pView
 
 namespace
 {
 // Views at the offsets the patch uses (named in INVENTORY "H.sie C" conventions; our headers that declare
 // these objects need include paths of other projects).
-inline char* Sub()                          // the player boat (Submarine, g_pGuiDials->m_4)
+inline unit_Submarine* Sub()                // the player boat (g_pGuiDials->m_4)
 {
-    return (char*)cp::core::PlayerSub();
+    return cp::core::PlayerSub();
 }
 inline float OwnSpeedKnots()                // g_pOwnContact +0x68: the own contact's speed (knots)
 {
     return g_pOwnContact ? *(float*)((char*)g_pOwnContact + 0x68) : 0.0f;
 }
-inline char* TDC()                          // g_pSubWeapon->m_selection (CSubTargeting +0x00: the CTDC)
+inline CTDC* TDC()
 {
-    return g_pSubWeapon ? *(char**)g_pSubWeapon : 0;
+    return g_pSubWeapon ? g_pSubWeapon->m_pTDC : 0;
 }
-inline char* SelectedSub()                  // g_pSubWeapon +4 (CMisSelection*) -> +4: the boat the periscopes belong to
+inline unit_Submarine* SelectedSub()        // the boat the periscopes belong to
 {
     if (!g_pSubWeapon)
         return 0;
-    char* sel = *(char**)((char*)g_pSubWeapon + 4);
-    return sel ? *(char**)(sel + 4) : 0;
+    CMisSelection* sel = g_pSubWeapon->m_pSelection;
+    return sel ? sel->m_pView : 0;
 }
 // the pistol bit of tube `tube`'s torpedo (cave 0x634149): 0 when any object is missing
 int TorpedoPistol(int tube)
 {
-    char* tdc = TDC();
-    char* ts = tdc ? *(char**)(tdc + 0x2c) : 0;             // CTDC::m_pTubes
-    if (!ts || tube < 0 || tube >= *(int*)(ts + 0xb0))      // (AimGun's own `index < count`; the patch reads past it)
+    CTDC* tdc = TDC();
+    wpn_SubTorpedoSys* ts = tdc ? (wpn_SubTorpedoSys*)tdc->m_pTubes : 0;   // (Mission's CTubeSystem view)
+    if (!ts || tube < 0 || tube >= ts->m_nTubes)            // (AimGun's own `index < count`; the patch reads past it)
         return 0;
-    char* tubes = *(char**)(ts + 0xac);                     // CTubeSystem::m_pTubes (STube, 0x38 bytes)
-    char* torp = tubes ? *(char**)(tubes + tube * 0x38) : 0;
-    char* wire = torp ? *(char**)(torp + 0xe8) : 0;         // CTorpedo +0xe8
-    return wire ? (*(unsigned char*)(wire + 0x24) & 1) : 0;
+    STorpTube* tubes = ts->m_pTubes;
+    amun_Torpedo* torp = tubes ? (amun_Torpedo*)tubes[tube].m_pTorpedo : 0;
+    STorpSteer* steer = torp ? torp->m_pSteer : 0;          // the pistol
+    return steer ? (steer->m_b24 & 1) : 0;
 }
 inline unsigned Bits(float f)
 {
@@ -85,8 +90,8 @@ void HsieDieselDamage()
     if (g_547080) {
         if (Bits(s.curTel) == 0x3f800000u && Bits(s.prevTel) != 0x3f800000u)
             core::Report(0, 4894, 0.0f);                    // LI: flank acknowledged
-        char* sub = Sub();
-        float** e = sub ? *(float***)(sub + 0x30c) : 0;     // Submarine +0x30c -> the two diesels' damage
+        unit_Submarine* sub = Sub();
+        float** e = sub ? (float**)sub->m_300.m_pC : 0;     // the engine's per-propeller damage values (the two diesels)
         if (Bits(tc->compr) == Bits(s.lastTC) && !(g_pGuiDials->m_values[2] + g_pGuiDials->m_values[3] < 0.0f)
             && e && e[0] && e[1]) {
             hsie::DieselParams p;
@@ -125,18 +130,18 @@ void HsieHydrophone()
                            &g_cps.hsie.hydDeaf);
 }
 
-// H.sie V16B1: hsie.crashdive_blues (dispatcher 0x6355e5): when Submarine +0x440 (the crash dive) ends,
-// +0x438 is set back to 0.5
+// H.sie V16B1: hsie.crashdive_blues (dispatcher 0x6355e5): when the dive tank's blowing flag (+0x440, H.sie's
+// "crash dive") goes off, the tank's level (+0x438) is set back to 0.5
 void HsieCrashDiveBlues()
 {
     if (!g_cp.hsie.crashDiveBluesFix)
         return;
-    char* sub = Sub();
+    unit_Submarine* sub = Sub();
     if (!sub)
         return;
-    unsigned char now = *(unsigned char*)(sub + 0x440);
+    unsigned char now = sub->m_430.m_bBlowing;
     if (hsie::CrashDiveEndOf(now, g_cps.hsie.crashDivePrev))
-        *(float*)(sub + 0x438) = 0.5f;
+        sub->m_430.m_f8 = 0.5f;
     g_cps.hsie.crashDivePrev = now;
 }
 
@@ -171,15 +176,15 @@ void HsiePeriscopes()
     CP_SHARED.periscopeVibration = vibration ? 1 : 0;
     if (!lower)
         return;
-    char* sub = SelectedSub();
+    unit_Submarine* sub = SelectedSub();
     if (!sub)
         return;
-    char* attack = *(char**)(sub + 0x4a0);                  // SubPeriscope (attack); the patch does not test it
-    char* observation = *(char**)(sub + 0x4a4);
+    obj_Extensible* attack = sub->m_pParts[0];              // the attack periscope; the patch does not test it
+    obj_Extensible* observation = sub->m_pParts[1];
     if (attack)
-        *(float*)(attack + 0xb4) = 0.0f;                    // the periscope's height: lowered
+        attack->m_fB4 = 0.0f;                               // the periscope's wanted height: lowered
     if (observation)
-        *(float*)(observation + 0xb4) = 0.0f;
+        observation->m_fB4 = 0.0f;
 }
 
 // H.sie V16B1: hsie.snorkelling (dispatcher 0x63572c): after the delay the telegraph is capped by the wind

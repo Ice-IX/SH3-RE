@@ -39,28 +39,7 @@ float RandomFloat(float lo, float hi);      // 0x417ee0 (SH3/Pages/PageBarracks.
 #include "../sh3commands/InOutCmd/AI_SM_Actions.h"   // OrdersQueue::Report 0x516b20
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 
-namespace
-{
-// The player boat as sh3commands/InOutCmd/SubCmd_decls.h declares it (Submarine; slot 41 SetThrottle,
-// +0x320 the telegraph), reduced to the members used here.
-struct CpSubTelegraph { float m_fSpeed; };  // SubTelegraph +0x00
-#define CP_VSLOT(n) virtual void _vslot##n()
-class CpSubmarine
-{
-public:
-    CP_VSLOT(0); CP_VSLOT(1); CP_VSLOT(2); CP_VSLOT(3); CP_VSLOT(4); CP_VSLOT(5); CP_VSLOT(6); CP_VSLOT(7);
-    CP_VSLOT(8); CP_VSLOT(9); CP_VSLOT(10); CP_VSLOT(11); CP_VSLOT(12); CP_VSLOT(13); CP_VSLOT(14);
-    CP_VSLOT(15); CP_VSLOT(16); CP_VSLOT(17); CP_VSLOT(18); CP_VSLOT(19); CP_VSLOT(20); CP_VSLOT(21);
-    CP_VSLOT(22); CP_VSLOT(23); CP_VSLOT(24); CP_VSLOT(25); CP_VSLOT(26); CP_VSLOT(27); CP_VSLOT(28);
-    CP_VSLOT(29); CP_VSLOT(30); CP_VSLOT(31); CP_VSLOT(32); CP_VSLOT(33); CP_VSLOT(34); CP_VSLOT(35);
-    CP_VSLOT(36); CP_VSLOT(37); CP_VSLOT(38); CP_VSLOT(39); CP_VSLOT(40);
-    virtual int SetThrottle(float speed, int b);        // slot 41 (vtable +0xa4)
-    char _pad_004[0x320 - 0x004];
-    CpSubTelegraph* m_telegraph;            // +0x320
-};
-#undef CP_VSLOT
-typedef char CpSubmarineTelegraph[offsetof(CpSubmarine, m_telegraph) == 0x320 ? 1 : -1];
-}
+#include "../Sim/Submarine.h"   // unit_Submarine (the player boat; m_pRecs->m_fOrder the telegraph, vf41 its order)
 
 // The state (POD, zero-initialised: no dynamic initializer).
 CommunityPatchState g_cps;
@@ -126,25 +105,25 @@ void Report(int station, int msgId, float value)
     OrdersQueue::Report(station, msgId, -1, value);
 }
 
-void* PlayerSub()
+unit_Submarine* PlayerSub()
 {
-    return g_pGuiDials ? (void*)g_pGuiDials->m_4 : 0;
+    return g_pGuiDials ? (unit_Submarine*)g_pGuiDials->m_4 : 0;
 }
 
 float Telegraph()
 {
-    CpSubmarine* s = (CpSubmarine*)PlayerSub();
-    return s && s->m_telegraph ? s->m_telegraph->m_fSpeed : 0.0f;
+    unit_Submarine* s = PlayerSub();
+    return s && s->m_pRecs ? s->m_pRecs->m_fOrder : 0.0f;
 }
 
 // H.sie V16B1: hsie.helper.telegraph_cap (0x637231).  The patch takes the boat from the second command
 // handler (SubCmd::m_sub); that is the same object as g_pGuiDials->m_4 (INVENTORY "H.sie C" conventions).
 void CapTelegraph(float limit)
 {
-    CpSubmarine* s = (CpSubmarine*)PlayerSub();
+    unit_Submarine* s = PlayerSub();
     float v;
-    if (s && s->m_telegraph && TelegraphCapOf(s->m_telegraph->m_fSpeed, limit, &v))
-        s->SetThrottle(v, -1);
+    if (s && s->m_pRecs && TelegraphCapOf(s->m_pRecs->m_fOrder, limit, &v))
+        s->vf41(v, -1);
 }
 
 float Depth()

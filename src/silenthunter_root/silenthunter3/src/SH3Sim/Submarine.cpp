@@ -339,7 +339,7 @@ float unit_Submarine::vf39()
 // charging only).   // FITTED
 
 #define SUB_MODE(i) ((&m_370.m_n20)[i])
-#define SUB_TB(t) (*(bool *)&(t).m_f10)       // a tank's blowing flag   // FITTED
+#define SUB_TB(t) ((t).m_bBlowing)            // a tank's blowing flag
 
 // Put every propeller on the engine e (the diesels or the electric motors), the battery charge
 // mode, and tell the controller found by Init (6: electric).

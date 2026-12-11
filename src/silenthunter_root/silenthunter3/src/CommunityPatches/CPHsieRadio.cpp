@@ -16,12 +16,10 @@
 #include "../game/gameinfo.h"            // CGameSim; SHullInfo (gameinfo_decls.h)
 
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
+#include "../Sim/Submarine.h"             // unit_Submarine (the fuel)
 
 namespace
 {
-// The player boat (g_pGuiDials->m_4; Menu/Gui/Dials.cpp SDialsSub): fuel = m_360 / m_358 (Dials slot 34).
-struct CpFuelView { char _pad[0x358]; double m_358; double m_360; };
-
 unsigned RawRandom(void*) { return Random32(); }
 unsigned BelowRandom(void*, int n) { return cp::core::Random(n); }
 
@@ -44,8 +42,8 @@ bool FuelLow()
 {
     if (!g_pGuiDials || !g_pGuiDials->m_4)
         return false;
-    CpFuelView* f = (CpFuelView*)g_pGuiDials->m_4;
-    return !(f->m_360 / f->m_358 >= (double)0.333333f);
+    unit_Submarine* f = (unit_Submarine*)g_pGuiDials->m_4;   // the player boat
+    return !(f->m_358.m_dLeft / f->m_358.m_dCapacity >= (double)0.333333f);
 }
 }
 

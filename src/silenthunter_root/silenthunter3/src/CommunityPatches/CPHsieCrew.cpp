@@ -32,6 +32,8 @@ class InOutCmd;
 #include "../sh3commands/SH3Commands.h"   // SH3Commands (s_pCmdList 0x6307bc)
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 #include "../sh3commands/InOutCmd/MenuCmd.h"   // MenuCmd::HandleCommand 0x50fef0
+#include "../Sim/Submarine.h"             // unit_Submarine (the fuel)
+#include "../Sim/SubTorpedoSys.h"         // wpn_SubTorpedoSys (the torpedo store)
 
 namespace
 {
@@ -237,13 +239,13 @@ void UTankerContinueMission()
         // the fog and the rounded wind are the values the weather snapshot writes into CP_SHARED
         int refusal = crew::UTankerRefusalOf(g_CampaignMode, core::DayNumber(), saved->uTankerLastDockDay,
                                              g_cp.hsie.uTankerMinDays, CP_SHARED.missionFog, CP_SHARED.windSpeed);
-        void* sub = core::PlayerSub();
+        unit_Submarine* sub = core::PlayerSub();
         if (refusal)
             core::Report(0, refusal, 0.0f);
         else if (sub) {
-            // fuel (Submarine +0x360 current, +0x358 capacity; the Dials fuel gauge)
-            At<double>(sub, 0x360) = crew::UTankerFuelOf(At<double>(sub, 0x360), At<double>(sub, 0x358),
-                                                         g_cp.hsie.uTankerFuelFraction);
+            // fuel (left, capacity; the Dials fuel gauge)
+            sub->m_358.m_dLeft = crew::UTankerFuelOf(sub->m_358.m_dLeft, sub->m_358.m_dCapacity,
+                                                     g_cp.hsie.uTankerFuelFraction);
             // the second store (g_pSim loader +0xc4 -> +0x2240 -> +0x24 -> +0x4c: max +0xb4, current +0xb8)
             void* o = g_pSim ? At<void*>(g_pSim, 0xc4) : 0;
             o = o ? At<void*>(o, 0x2240) : 0;
@@ -252,11 +254,11 @@ void UTankerContinueMission()
             unsigned r16 = core::Random(16);
             if (o)
                 At<float>(o, 0xb8) = crew::UTankerStoreOf(At<float>(o, 0xb8), At<float>(o, 0xb4), r16);
-            // torpedoes into the empty slots of the 4-slot store (g_pSubWeapon->[0] +0x2c -> +0xb8)
+            // torpedoes into the empty slots of the 4-slot store (the fore torpedo room's m_p4: +0xb8)
             int added = 0;
-            void* w = g_pSubWeapon ? At<void*>(g_pSubWeapon, 0) : 0;
-            w = w ? At<void*>(w, 0x2c) : 0;
-            void** slots = w ? At<void**>(w, 0xb8) : 0;
+            CTDC* tdc = g_pSubWeapon ? g_pSubWeapon->m_pTDC : 0;
+            wpn_SubTorpedoSys* w = tdc ? (wpn_SubTorpedoSys*)tdc->m_pTubes : 0;   // (Mission's CTubeSystem view)
+            void** slots = w ? (void**)w->m_Banks[0].m_p4 : 0;
             // The torpedo object is SH3Sim's g_apSimTorpedoes[0]: our SH3Sim publishes its address in
             // CP_SHARED.sh3simTorpedoes.  None (the Steam SH3Sim) = no torpedoes.
             void** torps = crew::UTankerTorpedoesOf(CP_SHARED.sh3simTorpedoes);

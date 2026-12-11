@@ -53,12 +53,13 @@ class wpn_SubTorpedoSys;
 class wpn_BoldsLauncher;
 class obj_Extensible;
 
-// A tank (20 bytes): volume, flood rate, level, ordered level, a blowing flag (m_f10's first
-// byte).  Volume in kg of water (displacement difference share), level and order 0..1.
+// A tank (20 bytes): volume, flood rate, level, ordered level, a blowing flag (m_bBlowing, the
+// first byte of m_f10).  Volume in kg of water (displacement difference share), level and order 0..1.
 // Vent floods through the vents at (p - 1) / p x rate: nothing at the surface.  The fill steps are out of line in the original (this ecx, the submarine edx).   // FITTED
 struct SSub41C
 {
-    float  m_f0, m_f4, m_f8, m_fC, m_f10;
+    float  m_f0, m_f4, m_f8, m_fC;
+    union { float m_f10; bool m_bBlowing; };   // +0x10
 
     bool Blow(unit_Submarine *s, float p, float dt, float lim);    // 0x1000a690
     __declspec(noinline) bool Pump(unit_Submarine *s, float p, float dt);   // 0x1000a770 (FITTED noinline: out of line in the original)
