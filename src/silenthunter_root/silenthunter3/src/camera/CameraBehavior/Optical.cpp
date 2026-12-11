@@ -81,7 +81,7 @@ void COptical::Action(float dt)
 void COptical::Initialize()
 {
     if (sCamera::camlist) {
-        m_fFov = sCamera::camlist->_unk_0xe4;
+        m_fFov = sCamera::camlist->scaleX;
         m_fNear = sCamera::camlist->zNear;
         m_fFar = sCamera::camlist->zFar;
     } else {
@@ -99,7 +99,7 @@ void COptical::SetZoom(float zoom)
         return;
     float fov = zoom == 1.0f ? m_fFov : m_fFov / zoom;
     float znear = zoom == 1.0f ? m_fNear : zoom * m_fNear * 0.5f;
-    cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0, cam->zFar, znear, fov, 1.0f, 0, 0);
+    cam->SetParameters(cam->viewLeft, cam->viewTop, cam->viewRight, cam->viewBottom, cam->zFar, znear, fov, 1.0f, 0, 0);
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10008160
@@ -114,13 +114,13 @@ void COptical::ApplyParams(bool restore)
     if (!cam)
         return;
     if (!restore) {
-        m_fFov = cam->_unk_0xe4;
+        m_fFov = cam->scaleX;
         m_fNear = cam->zNear;
         m_fFar = cam->zFar;
         SetZoom(m_fZoom);
         return;
     }
-    cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0, m_fFar, m_fNear, m_fFov, 1.0f, 0, 0);
+    cam->SetParameters(cam->viewLeft, cam->viewTop, cam->viewRight, cam->viewBottom, m_fFar, m_fNear, m_fFov, 1.0f, 0, 0);
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x100081f0

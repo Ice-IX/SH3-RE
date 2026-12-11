@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+#include <stddef.h>
 #include "../Kernel/Kernel.h"
 #include "../Kernel/MultiSample.h"      // the MSAA exports of OUR Kernel.dll (resolved at run time)
 #include "../SH3/Window.h"
@@ -28,14 +29,16 @@
 
 using namespace mod;
 
-// sCamera fields by offset (Kernel.h's sh3.exe view hides most of them behind padding)
-#define MODCAM(cam, off)     (*(float*)((char*)(cam) + (off)))
+// The camera (Kernel.h's sCamera; the hooks get it as void* or sCamera*).
+static inline sCamera* Cam(void* c) { return (sCamera*)c; }
+// The fields the layout entry saves and restores as one dword each (kEnterOff below).
 #define MODCAMI(cam, off)    (*(int*)((char*)(cam) + (off)))
 enum {
-    kCamL = 0xb4, kCamT = 0xb8, kCamR = 0xbc, kCamB = 0xc0,                  // viewport fractions
-    kCamVpL = 0xc4, kCamVpT = 0xc8, kCamVpR = 0xcc, kCamVpB = 0xd0,          // viewport pixels
-    kCamOx = 0xd8, kCamOy = 0xdc, kCamSx = 0xe4, kCamAsp = 0xe8, kCamSy = 0xec,
-    kCamInvSx = 0xf0, kCamInvAsp = 0xf4, kCamPixX = 0x100, kCamPixY = 0x104
+    kCamVpL = offsetof(sCamera, viewportLeft), kCamVpT = offsetof(sCamera, viewportTop),
+    kCamVpR = offsetof(sCamera, viewportRight), kCamVpB = offsetof(sCamera, viewportBottom),
+    kCamOx = offsetof(sCamera, centerX), kCamOy = offsetof(sCamera, centerY), kCamAsp = offsetof(sCamera, aspect),
+    kCamInvSx = offsetof(sCamera, projX), kCamInvAsp = offsetof(sCamera, projY),
+    kCamPixX = offsetof(sCamera, pixelX), kCamPixY = offsetof(sCamera, pixelY)
 };
 
 static const char kLogName[] = "SH3Modernization.log";
@@ -643,32 +646,32 @@ static UiMap& MapOf(void* c)
 
 static bool IsUiState(void* c, const UiMap& m)
 {
-    return MODCAM(c, kCamPixX) == m.f100 && MODCAM(c, kCamPixY) == m.f104 && MODCAM(c, kCamOx) == m.d8 &&
-           MODCAM(c, kCamOy) == m.dc;
+    return Cam(c)->pixelX == m.f100 && Cam(c)->pixelY == m.f104 && Cam(c)->centerX == m.d8 &&
+           Cam(c)->centerY == m.dc;
 }
 
 // the camera's viewport is the whole back buffer (not a 3D view, not a render target)
 static bool IsFullScreenCamera(void* c)
 {
     View v;
-    v.l = MODCAM(c, kCamL);
-    v.t = MODCAM(c, kCamT);
-    v.r = MODCAM(c, kCamR);
-    v.b = MODCAM(c, kCamB);
-    return IsFullViewport(v) && MODCAMI(c, kCamVpR) - MODCAMI(c, kCamVpL) == g.sw &&
-           MODCAMI(c, kCamVpB) - MODCAMI(c, kCamVpT) == g.sh;
+    v.l = Cam(c)->viewLeft;
+    v.t = Cam(c)->viewTop;
+    v.r = Cam(c)->viewRight;
+    v.b = Cam(c)->viewBottom;
+    return IsFullViewport(v) && Cam(c)->viewportRight - Cam(c)->viewportLeft == g.sw &&
+           Cam(c)->viewportBottom - Cam(c)->viewportTop == g.sh;
 }
 
 static void ApplyUi(void* c, const UiMap& m)
 {
     if (!m.active || IsUiState(c, m) || !IsFullScreenCamera(c))
         return;
-    if (MODCAM(c, kCamOx) != 0.0f || MODCAM(c, kCamOy) != 0.0f)
+    if (Cam(c)->centerX != 0.0f || Cam(c)->centerY != 0.0f)
         return;                                         // an off-centre projection: not a 2D camera
-    MODCAM(c, kCamPixX) = m.f100;
-    MODCAM(c, kCamPixY) = m.f104;
-    MODCAM(c, kCamOx) = m.d8;
-    MODCAM(c, kCamOy) = m.dc;
+    Cam(c)->pixelX = m.f100;
+    Cam(c)->pixelY = m.f104;
+    Cam(c)->centerX = m.d8;
+    Cam(c)->centerY = m.dc;
 }
 
 void Mod_UiApply(void* cam)
@@ -723,10 +726,10 @@ void Mod_UiNative(void* cam)
     if (!m.active || !IsUiState(cam, m))
         return;
     // what sCamera::SetParameters computes for the camera's viewport (offsets 0)
-    MODCAM(cam, kCamPixX) = 1.0f / (float)(MODCAMI(cam, kCamVpR) - MODCAMI(cam, kCamVpL));
-    MODCAM(cam, kCamPixY) = 1.0f / (float)(MODCAMI(cam, kCamVpB) - MODCAMI(cam, kCamVpT));
-    MODCAM(cam, kCamOx) = 0.0f;
-    MODCAM(cam, kCamOy) = 0.0f;
+    Cam(cam)->pixelX = 1.0f / (float)(Cam(cam)->viewportRight - Cam(cam)->viewportLeft);
+    Cam(cam)->pixelY = 1.0f / (float)(Cam(cam)->viewportBottom - Cam(cam)->viewportTop);
+    Cam(cam)->centerX = 0.0f;
+    Cam(cam)->centerY = 0.0f;
 }
 
 void Mod_UiSuspend(void* cam)
@@ -795,12 +798,12 @@ void Mod_MenuEnd(void* cam)
 // ---------------------------------------------------------------- 3D views
 static void ReadView(void* c, View& v)
 {
-    v.l = MODCAM(c, kCamL);
-    v.t = MODCAM(c, kCamT);
-    v.r = MODCAM(c, kCamR);
-    v.b = MODCAM(c, kCamB);
-    v.sx = MODCAM(c, kCamSx);
-    v.sy = MODCAM(c, kCamSy);
+    v.l = Cam(c)->viewLeft;
+    v.t = Cam(c)->viewTop;
+    v.r = Cam(c)->viewRight;
+    v.b = Cam(c)->viewBottom;
+    v.sx = Cam(c)->scaleX;
+    v.sy = Cam(c)->scaleY;
 }
 
 static void Compute(const View& in, View& out)
@@ -864,8 +867,8 @@ void Mod_SceneEnd(sCamera* cam)
 {
     // the horizontal scale is the plugins' (zoom, CameraParams restore): give them the logical one back
     ModState::ViewEntry* e = cam && g.viewActive ? FindView(cam) : 0;
-    if (e && MODCAM(cam, kCamSx) == e->app.sx)
-        MODCAM(cam, kCamSx) = e->log.sx;
+    if (e && Cam(cam)->scaleX == e->app.sx)
+        Cam(cam)->scaleX = e->log.sx;
 }
 
 void Mod_ViewEnterLayout(void* cam)
@@ -904,17 +907,17 @@ void Mod_ViewEnterLayout(void* cam)
         le->saved[i] = MODCAMI(cam, kEnterOff[i]);
     // what the reticle / marker code reads (ProjectToViewport, ViewportTo3D, the viewport rectangle): the
     // view the scene renders, expressed in layout pixels
-    MODCAMI(cam, kCamVpL) = vl;
-    MODCAMI(cam, kCamVpT) = vt;
-    MODCAMI(cam, kCamVpR) = vr;
-    MODCAMI(cam, kCamVpB) = vb;
-    MODCAM(cam, kCamAsp) = asp;
-    MODCAM(cam, kCamInvSx) = 1.0f / out.sx;
-    MODCAM(cam, kCamInvAsp) = 1.0f / asp;
-    MODCAM(cam, kCamPixX) = 1.0f / (float)(vr - vl);
-    MODCAM(cam, kCamPixY) = 1.0f / (float)(vb - vt);
-    MODCAM(cam, kCamOx) = 0.0f;
-    MODCAM(cam, kCamOy) = 0.0f;
+    Cam(cam)->viewportLeft = vl;
+    Cam(cam)->viewportTop = vt;
+    Cam(cam)->viewportRight = vr;
+    Cam(cam)->viewportBottom = vb;
+    Cam(cam)->aspect = asp;
+    Cam(cam)->projX = 1.0f / out.sx;
+    Cam(cam)->projY = 1.0f / asp;
+    Cam(cam)->pixelX = 1.0f / (float)(vr - vl);
+    Cam(cam)->pixelY = 1.0f / (float)(vb - vt);
+    Cam(cam)->centerX = 0.0f;
+    Cam(cam)->centerY = 0.0f;
     for (int i = 0; i < kEnterFields; i++)
         le->virt[i] = MODCAMI(cam, kEnterOff[i]);
 }
@@ -946,24 +949,24 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
         xs = RoundToInt(fx);
         ys = RoundToInt(fy);
     }
-    float save[6] = { MODCAM(cam, kCamPixX), MODCAM(cam, kCamPixY), MODCAM(cam, kCamOx), MODCAM(cam, kCamOy),
-                      MODCAM(cam, kCamSx), MODCAM(cam, kCamAsp) };
+    float save[6] = { Cam(cam)->pixelX, Cam(cam)->pixelY, Cam(cam)->centerX, Cam(cam)->centerY,
+                      Cam(cam)->scaleX, Cam(cam)->aspect };
     Mod_UiNative(cam);
     View in, out;
     ReadView(cam, in);
     if (IsFullViewport(in) && in.sx != 0.0f) {
         // the ray of the projection the scene renders (Hor+)
         Compute(in, out);
-        MODCAM(cam, kCamSx) = out.sx;
-        MODCAM(cam, kCamAsp) = ViewAspect(out, (float)g.sw, (float)g.sh);
+        Cam(cam)->scaleX = out.sx;
+        Cam(cam)->aspect = ViewAspect(out, (float)g.sw, (float)g.sh);
     }
     sObject* o = cam->Pick(xs, ys, 0, 0, 0, filter);
-    MODCAM(cam, kCamPixX) = save[0];
-    MODCAM(cam, kCamPixY) = save[1];
-    MODCAM(cam, kCamOx) = save[2];
-    MODCAM(cam, kCamOy) = save[3];
-    MODCAM(cam, kCamSx) = save[4];
-    MODCAM(cam, kCamAsp) = save[5];
+    Cam(cam)->pixelX = save[0];
+    Cam(cam)->pixelY = save[1];
+    Cam(cam)->centerX = save[2];
+    Cam(cam)->centerY = save[3];
+    Cam(cam)->scaleX = save[4];
+    Cam(cam)->aspect = save[5];
     return o;
 }
 

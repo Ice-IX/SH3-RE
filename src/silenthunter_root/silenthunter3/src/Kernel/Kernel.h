@@ -1122,10 +1122,10 @@ ENG_ASSERT_SIZE(sOcclusionQuery, 0x30);
 struct KERNEL_API sCamera : public sObject
 {
     // one member per dword (the DLL's implicit copy ctor 0x10002d70 copies them one by one)
-    float _unk_0xb4;                // +0xB4  viewport left/top/right/bottom (screen fractions)
-    float _unk_0xb8;
-    float _unk_0xbc;
-    float _unk_0xc0;
+    float viewLeft;                 // +0xB4  viewport left/top/right/bottom (screen fractions; SetParameters' l, t, r, b)
+    float viewTop;
+    float viewRight;
+    float viewBottom;
     // Viewport rectangle in pixels; ProjectToViewport (0x100142f0) scales by
     // (right - left) and (bottom - top).
     int  viewportLeft;              // +0xC4
@@ -1136,18 +1136,18 @@ struct KERNEL_API sCamera : public sObject
     // +0xD8,+0xDC; SetZRange (0x100141f0) uses +0xD4/+0xE0 as the far/near planes
     // (q = far / (far - near)).
     float zFar;                     // +0xD4
-    float _unk_0xd8;                // +0xD8  (SetParameters argument 9)
-    float _unk_0xdc;                // +0xDC  (SetParameters argument 10)
+    float centerX;                  // +0xD8  projection centre offset (SetParameters' ox, oy)
+    float centerY;                  // +0xDC
     float zNear;                    // +0xE0
-    float _unk_0xe4;                // +0xE4  (SetParameters argument 7; 1/x stored at +0xF0)
-    float _unk_0xe8;                // +0xE8
-    float _unk_0xec;
+    float scaleX;                   // +0xE4  x scale (SetParameters' sx; projX = 1 / scaleX)
+    float aspect;                   // +0xE8  y scale: (b - t) * height * sx / ((r - l) * width * sy)
+    float scaleY;                   // +0xEC  (SetParameters' sy)
     float projX;                    // +0xF0  the projection: x, y and z scales, z offset (1 / x scale,
     float projY;                    // +0xF4  1 / aspect, q = far / (far - near), (1 - q) * far)
     float projZ;                    // +0xF8
     float projZOffset;              // +0xFC
-    float _unk_0x100;
-    float _unk_0x104;
+    float pixelX;                   // +0x100 1 / viewport width in pixels
+    float pixelY;                   // +0x104 1 / viewport height in pixels
 #ifndef KERNEL_EXPORTS
     sObject *worldObject;           // +0x108  SetWorld (0x1000fdd0) stores its argument here
     sLight *lights[20];             // +0x10C  lights affecting the view

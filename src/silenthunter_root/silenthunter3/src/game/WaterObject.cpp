@@ -17,7 +17,7 @@
 // foam textures.  ComputeHorizon decides whether the camera is under water and RenderHorizon
 // masks the view below the near-plane water line.  (Line count fixed: the __LINE__s below.)
 
-// sCamera fields read here, named in Kernel.h: +0xe8 (_unk_0xe8, a SetParameters argument) and
+// sCamera fields read here, named in Kernel.h: +0xe8 (aspect, a SetParameters argument) and
 // +0xf0..+0xfc (projX..projZOffset, the projection).  Four lines, as before: the __LINE__s below
 // keep their values.
 
@@ -288,7 +288,7 @@ void CWaterObject::RenderReflection(sTexture *target, sCamera *cam)
 {
     sCamera *rc = &m_reflCamera;
     rc->zNear = cam->zNear;
-    rc->_unk_0xe4 = cam->_unk_0xe4;
+    rc->scaleX = cam->scaleX;
     rc->zFar = cam->zFar;
     rc->world = cam->world;
     if (!g_bUnderwater) {
@@ -485,8 +485,8 @@ void CWaterObject::ComputeHorizon(sCamera *cam)
     saved[0] = cam->world.t[0];
     saved[1] = cam->world.t[1];
     saved[2] = cam->world.t[2];
-    scale[0] = 1.0f / (cam->_unk_0xe4 * cam->zNear);
-    scale[1] = 1.0f / (cam->_unk_0xe8 * cam->zNear);
+    scale[0] = 1.0f / (cam->scaleX * cam->zNear);
+    scale[1] = 1.0f / (cam->aspect * cam->zNear);
     m_horizonCount = 0;
     scale[2] = 1.0f;
     if (fabs(cam->world.t[1]) > 0.5f) {
@@ -588,8 +588,8 @@ void CWaterObject::RenderHorizon(sCamera *cam)
 // FUNCTION: SH3 0x0051ce80
 // (atexit destructor of the static material below)
     static sMaterial mat((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);     // 0x5ff070
-    float w = cam->_unk_0xe4 * cam->zNear;
-    float h = cam->_unk_0xe8 * cam->zNear;
+    float w = cam->scaleX * cam->zNear;
+    float h = cam->aspect * cam->zNear;
     float z = cam->zNear * 1.0015f;
     sPoint pts[3] = {
         { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f },

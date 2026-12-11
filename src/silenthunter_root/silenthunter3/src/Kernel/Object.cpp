@@ -1093,31 +1093,31 @@ void sCamera::SetParameters(float l, float t, float r, float b, float zfar, floa
     if (!w)
         w = 1;
     float fw = (float)w;
-    _unk_0xb4 = l;
-    _unk_0xbc = r;
+    viewLeft = l;
+    viewRight = r;
     zFar = zfar;
-    _unk_0xd8 = ox;
-    _unk_0xdc = oy;
+    centerX = ox;
+    centerY = oy;
     zNear = znear;
-    _unk_0xb8 = t;
-    _unk_0xe4 = sx;
-    _unk_0xc0 = b;
+    viewTop = t;
+    scaleX = sx;
+    viewBottom = b;
     viewportLeft = FastFtoi(l * fw);
     float fh = (float)h;
     viewportTop = FastFtoi(t * fh);
     viewportRight = FastFtoi(fw * r);
     viewportBottom = FastFtoi(b * fh);
     float asp = ((b - t) * fh * sx) / ((r - l) * fw * sy);
-    _unk_0xe8 = asp;
-    _unk_0xec = sy;
+    aspect = asp;
+    scaleY = sy;
     projX = 1.0f / sx;
     projY = 1.0f / asp;
     float q = (zfar - znear * 0.0f) / (zfar - znear);
     projZ = q;
     projZOffset = (1.0f - q) * zfar;
     Quat pl[2] = { { 0, 0, -1, znear }, { 0, 0, 1, -zfar } };
-    _unk_0x100 = 1.0f / (float)(viewportRight - viewportLeft);
-    _unk_0x104 = 1.0f / (float)(viewportBottom - viewportTop);
+    pixelX = 1.0f / (float)(viewportRight - viewportLeft);
+    pixelY = 1.0f / (float)(viewportBottom - viewportTop);
     float x = -(sx * ox), y = -(asp * oy);
     float c[5][3] = { { 0, 0, 0 }, { x + sx, asp + y, 1 }, { x - sx, asp + y, 1 }, { x - sx, y - asp, 1 }, { x + sx, y - asp, 1 } };
     *(Quat *)&FLD(float, 0x1b0) = pl[0];
@@ -1215,8 +1215,8 @@ void sCamera::WriteText(int x, int y, int z, char *text, unsigned int color, int
 // FUNCTION: KERNEL 0x1000fc60
 void sCamera::ViewportTo3D(float (&out)[3], float (&in)[3])
 {
-    out[0] = ((in[0] + in[0]) * _unk_0x100 - 1.0f) * _unk_0xe4 * in[2];
-    out[1] = ((in[1] + in[1]) * _unk_0x104 - 1.0f) * _unk_0xe8 * in[2];
+    out[0] = ((in[0] + in[0]) * pixelX - 1.0f) * scaleX * in[2];
+    out[1] = ((in[1] + in[1]) * pixelY - 1.0f) * aspect * in[2];
     out[2] = in[2];
 }
 
@@ -1277,8 +1277,8 @@ sObject *sCamera::Pick(int x, int y, int *face, float (*pos)[3], float (*hit)[3]
     sObject::rtp.hit = 0;
     if (worldObject && x >= viewportLeft && x <= viewportRight && y >= viewportTop && y <= viewportBottom) {
         float d[3];
-        d[0] = ((2 * x - viewportRight - viewportLeft) * _unk_0x100 - _unk_0xd8) * _unk_0xe4;
-        d[1] = ((2 * y - viewportBottom - viewportTop) * _unk_0x104 - _unk_0xdc) * _unk_0xe8;
+        d[0] = ((2 * x - viewportRight - viewportLeft) * pixelX - centerX) * scaleX;
+        d[1] = ((2 * y - viewportBottom - viewportTop) * pixelY - centerY) * aspect;
         d[2] = 1.0f;
         float len = Normalize(d, d);
         VectorRotate(sObject::rtp.dir, world.m, d);

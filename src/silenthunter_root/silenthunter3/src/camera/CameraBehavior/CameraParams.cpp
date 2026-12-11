@@ -94,15 +94,15 @@ void CCameraParams::ApplyViewport(bool restore)
     sCamera *cam = sCamera::camlist;
     if (restore) {
         cam->SetParameters(m_SavedViewport[0], m_SavedViewport[3], m_SavedViewport[1], m_SavedViewport[2],
-                           cam->zFar, cam->zNear, cam->_unk_0xe4, 1.0f, 0, 0);
+                           cam->zFar, cam->zNear, cam->scaleX, 1.0f, 0, 0);
         return;
     }
-    m_SavedViewport[0] = cam->_unk_0xb4;
-    m_SavedViewport[1] = cam->_unk_0xbc;
-    m_SavedViewport[2] = cam->_unk_0xc0;
-    m_SavedViewport[3] = cam->_unk_0xb8;
+    m_SavedViewport[0] = cam->viewLeft;
+    m_SavedViewport[1] = cam->viewRight;
+    m_SavedViewport[2] = cam->viewBottom;
+    m_SavedViewport[3] = cam->viewTop;
     cam->SetParameters(m_Viewport[0], m_Viewport[3], m_Viewport[1], m_Viewport[2],
-                       cam->zFar, cam->zNear, cam->_unk_0xe4, 1.0f, 0, 0);
+                       cam->zFar, cam->zNear, cam->scaleX, 1.0f, 0, 0);
 }
 
 // Smooth zoom: a pending change m_fZoom (in units of tan(fov / 2)) is applied at a rate of
@@ -129,12 +129,12 @@ void CCameraParams::Action(float dt)
         }
     }
     sCamera *cam = sCamera::camlist;
-    float fov = cam->_unk_0xe4 + step;
+    float fov = cam->scaleX + step;
     if (STAB_FIX(ClampCameraZoom)) {
         // GD-13 (B, ClampCameraZoom): keep tan(fov / 2) in 0.05..3 (about 5.7 to 143 degrees) so that unpaired
         // zoom steps cannot drive the view angle to 0 or below.  Only in the step's direction: a camera whose data
         // already lies outside the range is not snapped to it.
-        float cur = cam->_unk_0xe4;
+        float cur = cam->scaleX;
         if (step < 0.0f) {
             float lo = cur < 0.05f ? cur : 0.05f;
             if (fov < lo)
@@ -145,7 +145,7 @@ void CCameraParams::Action(float dt)
                 fov = hi;
         }
     }
-    cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0,
+    cam->SetParameters(cam->viewLeft, cam->viewTop, cam->viewRight, cam->viewBottom,
                        cam->zFar, cam->zNear, fov, 1.0f, 0, 0);
 }
 
@@ -199,14 +199,14 @@ void CCameraParams::Apply(bool restore)
     if (!cam)
         return;
     if (!restore) {
-        m_fSavedFov = cam->_unk_0xe4;
+        m_fSavedFov = cam->scaleX;
         m_fSavedNear = cam->zNear;
         m_fSavedFar = cam->zFar;
-        cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0,
+        cam->SetParameters(cam->viewLeft, cam->viewTop, cam->viewRight, cam->viewBottom,
                            m_fFar * 0.1f, m_fClip * 0.1f, (float)tan(0.017453292f * (m_fAngle * 0.5f)), 1.0f, 0, 0);
         return;
     }
-    cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0,
+    cam->SetParameters(cam->viewLeft, cam->viewTop, cam->viewRight, cam->viewBottom,
                        m_fSavedFar, m_fSavedNear, m_fSavedFov, 1.0f, 0, 0);
     cam->SetActive();
 }
@@ -216,7 +216,7 @@ CCameraParams::~CCameraParams()
 {
     sCamera *cam;
     if (m_bActive && (cam = sCamera::camlist) != 0) {
-        cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0,
+        cam->SetParameters(cam->viewLeft, cam->viewTop, cam->viewRight, cam->viewBottom,
                            m_fSavedFar, m_fSavedNear, m_fSavedFov, 1.0f, 0, 0);
         cam->SetActive();
     }

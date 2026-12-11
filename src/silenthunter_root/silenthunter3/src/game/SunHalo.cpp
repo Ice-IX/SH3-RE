@@ -48,7 +48,7 @@ inline void ScaleColor(Quat &q, double s)
     q.z *= s;
 }
 
-#define CAM_ASPECT(cam)     (*(float *)((char *)(cam) + 0xec))
+#define CAM_ASPECT(cam)     ((cam)->scaleY)
 
 // WORKAROUND: sPoint with its colour as one Quat (Kernel.h spells it r, g, b, a; sh3.exe copies
 // the colour into each vertex with four integer moves, i.e. as a struct).
@@ -78,7 +78,7 @@ void CSunHalo::Render(sCamera *cam)
         ScaleColor(color, m_intensity);
         color.w = 1.0f;
         int width = cam->viewportRight - cam->viewportLeft;
-        float r = (float)((float)(width * 0.4f) / cam->_unk_0xe4 * 0.466308f * sqrt(2.0));   // 0.4f kept separate (not folded)
+        float r = (float)((float)(width * 0.4f) / cam->scaleX * 0.466308f * sqrt(2.0));   // 0.4f kept separate (not folded)
         float t = p[0] / width;                 // FITTED: see above
         t = (t - 0.5f) * -0.78539813f;
         float ang = t - 0.88246983f;

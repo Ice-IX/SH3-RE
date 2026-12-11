@@ -564,7 +564,7 @@ void SetViewport(int, int)
 {
     for (sCamera *c = sCamera::camlist; c; c = (sCamera *)c->next)
         c->SetParameters(*(float *)((char *)c + 0xb4), *(float *)((char *)c + 0xb8), *(float *)((char *)c + 0xbc),
-                         *(float *)((char *)c + 0xc0), c->zFar, c->zNear, c->_unk_0xe4,
+                         *(float *)((char *)c + 0xc0), c->zFar, c->zNear, c->scaleX,
                          *(float *)((char *)c + 0xec), 0, 0);
 }
 
@@ -1446,7 +1446,7 @@ void sCamera::LowRender(sObject *obj, int flags)
         if (obj->_unk_0xa0)
             CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, 1);
         if (sortmode || (PointInsideEqPolyhedron(planes, 6, v, g->radius) &&
-                         projX * g->radius > _unk_0x1d8 * _unk_0x100 * GEO_MINRENDERDIM(g) * v[2])) {
+                         projX * g->radius > _unk_0x1d8 * pixelX * GEO_MINRENDERDIM(g) * v[2])) {
             FrameObjects++;
             obj->_unk_0xb0 = 1;
             if (!sortmode)
@@ -1748,8 +1748,8 @@ void sCamera::SetActive()
     proj._22 = projY;
     proj._23 = 0;
     proj._24 = 0;
-    proj._31 = _unk_0xd8;
-    proj._32 = _unk_0xdc;
+    proj._31 = centerX;
+    proj._32 = centerY;
     proj._33 = projZ;
     proj._34 = 1.0f;
     proj._41 = 0;
@@ -1818,8 +1818,8 @@ bool sCamera::ProjectToViewport(float *out, float (&p)[3])
         k = 1.0f / p[2];
     out[0] = k * p[0];
     out[1] = k * p[1];
-    out[0] = (projX * out[0] + _unk_0xd8 + 1.0f) * (float)(viewportRight - viewportLeft) * 0.5f;
-    out[1] = (projY * out[1] + _unk_0xdc + 1.0f) * (float)(viewportBottom - viewportTop) * 0.5f;
+    out[0] = (projX * out[0] + centerX + 1.0f) * (float)(viewportRight - viewportLeft) * 0.5f;
+    out[1] = (projY * out[1] + centerY + 1.0f) * (float)(viewportBottom - viewportTop) * 0.5f;
     return true;
 }
 
@@ -2109,7 +2109,7 @@ void sCamera::DrawBitmap(float x, float y, float w, float h, float z, float r, f
     }
     if (zNear * 1.0015f > z)
         z = zNear * 1.0015f;
-    float sx = z * _unk_0xe4;
+    float sx = z * scaleX;
     float sy = z * CAMF(float, 0xe8);
     Quat c;
     c.x = r;
@@ -2118,10 +2118,10 @@ void sCamera::DrawBitmap(float x, float y, float w, float h, float z, float r, f
     float px = x - 1.0f + x;
     y = y + y + 1.0f;
     float rc[4];          // x0, y0, x1, y1 of the quad
-    rc[0] = (px * CAMF(float, 0x100) - 1.0f - _unk_0xd8) * sx;
-    rc[1] = (y * CAMF(float, 0x104) - 1.0f - _unk_0xdc) * sy;
-    rc[2] = ((w + w + px) * CAMF(float, 0x100) - 1.0f - _unk_0xd8) * sx;
-    rc[3] = ((y - (h + h)) * CAMF(float, 0x104) - 1.0f - _unk_0xdc) * sy;
+    rc[0] = (px * CAMF(float, 0x100) - 1.0f - centerX) * sx;
+    rc[1] = (y * CAMF(float, 0x104) - 1.0f - centerY) * sy;
+    rc[2] = ((w + w + px) * CAMF(float, 0x100) - 1.0f - centerX) * sx;
+    rc[3] = ((y - (h + h)) * CAMF(float, 0x104) - 1.0f - centerY) * sy;
     c.w = a * CAM_MATERIAL->colorQ.w;
     if (!CAM_MATERIAL->textures[0]) {
         c.x = r * CAM_MATERIAL->colorQ.x;
@@ -2192,9 +2192,9 @@ void sCamera::DrawPrimitive(sPoint **pts, bool screen)
             if (!(z > pts[i]->z))
                 z = pts[i]->z;
             float t = (pts[i]->y + 0.5f) * CAMF(float, 0x104);
-            float y = ((t + t - 1.0f) - _unk_0xdc) * CAMF(float, 0xe8) * z;
+            float y = ((t + t - 1.0f) - centerY) * CAMF(float, 0xe8) * z;
             t = (pts[i]->x - 0.5f) * CAMF(float, 0x100);
-            Vtx.pos[0] = ((t + t - 1.0f) - _unk_0xd8) * _unk_0xe4 * z;
+            Vtx.pos[0] = ((t + t - 1.0f) - centerX) * scaleX * z;
             Vtx.pos[1] = y;
             Vtx.pos[2] = z;
         } else {
@@ -2300,8 +2300,8 @@ void sCamera::LineTo2D(float x, float y, unsigned int color)
 {
     float z = zNear * 1.0015f;
     if (!bNoFlush) {
-        float py = (((LineY + 1.0f + LineY + 1.0f) * CAMF(float, 0x104) - 1.0f) - _unk_0xdc) * CAMF(float, 0xe8) * z;
-        Vtx.pos[0] = (((LineX + LineX) * CAMF(float, 0x100) - 1.0f) - _unk_0xd8) * _unk_0xe4 * z;
+        float py = (((LineY + 1.0f + LineY + 1.0f) * CAMF(float, 0x104) - 1.0f) - centerY) * CAMF(float, 0xe8) * z;
+        Vtx.pos[0] = (((LineX + LineX) * CAMF(float, 0x100) - 1.0f) - centerX) * scaleX * z;
         Vtx.pos[1] = py;
         Vtx.pos[2] = z;
         ((sPrimVertex *)PrimLock)[PrimCount++] = Vtx;
@@ -2310,8 +2310,8 @@ void sCamera::LineTo2D(float x, float y, unsigned int color)
     }
     if (color)
         Vtx.diffuse = color << 24 | color >> 8;
-    float py = (((y + 1.0f + y + 1.0f) * CAMF(float, 0x104) - 1.0f) - _unk_0xdc) * CAMF(float, 0xe8) * z;
-    Vtx.pos[0] = (((x + x) * CAMF(float, 0x100) - 1.0f) - _unk_0xd8) * _unk_0xe4 * z;
+    float py = (((y + 1.0f + y + 1.0f) * CAMF(float, 0x104) - 1.0f) - centerY) * CAMF(float, 0xe8) * z;
+    Vtx.pos[0] = (((x + x) * CAMF(float, 0x100) - 1.0f) - centerX) * scaleX * z;
     Vtx.pos[1] = py;
     Vtx.pos[2] = z;
     ((sPrimVertex *)PrimLock)[PrimCount++] = Vtx;
@@ -2389,7 +2389,7 @@ void sCamera::SetRenderTarget(sTexture *t, int level, int face, float x, float y
         SavedParams[2] = CAMF(float, 0xbc);
         SavedParams[3] = CAMF(float, 0xc0);
         SavedParams[4] = CAMF(float, 0xec);
-        SetParameters(x, y, w, h, zFar, zNear, _unk_0xe4, aspect, _unk_0xd8, _unk_0xdc);
+        SetParameters(x, y, w, h, zFar, zNear, scaleX, aspect, centerX, centerY);
         SavedCamera = activeCamera;
         SetActive();
     }
@@ -2406,8 +2406,8 @@ void sCamera::ReleaseRenderTarget()
         SavedDepth->Release();
         PresentParams.BackBufferHeight = SavedHeight;
         PresentParams.BackBufferWidth = SavedWidth;
-        SetParameters(SavedParams[0], SavedParams[1], SavedParams[2], SavedParams[3], zFar, zNear, _unk_0xe4,
-                      SavedParams[4], _unk_0xd8, _unk_0xdc);
+        SetParameters(SavedParams[0], SavedParams[1], SavedParams[2], SavedParams[3], zFar, zNear, scaleX,
+                      SavedParams[4], centerX, centerY);
         if (SavedCamera)
             SavedCamera->SetActive();
         pRenderTargetSurface = 0;
