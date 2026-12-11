@@ -899,6 +899,15 @@ listed here and in the commit):
   that controller's +0x4c and the object's +0xb4 / +0xb8 (the U-tanker's second store; class not recovered).
   CPStieblerSim's CpContact view and CPHsieSensors' +0x68 read are Mission/MisContacts.h's sUnitContact
   (+0x68 = m_samples[0].m_fSpeed, the newest report's speed). V1: no change.
+- SH3Sim's raw reads, 1: the game root through Sim/SimScene.h's CGameSim (m_time.wYear, m_818, m_terrain, m_player,
+  m_b4, m_gameInfo; the sea's Height through (CSimSea *)&m_pGame->m_water: its vftable, not a direct call to
+  sh3.exe's CWaterObject) in AIShip, AIUnit, AIHumanSub, Extensible, Ship, Submarine, Torpedo. Sim/Hydro.h:
+  SShip300's m_n0 / m_n4 are float *m_pOn / m_pDamage (the bound game values), unit_Ship's m_n330[3] the weapon
+  lists m_pRacks / m_pKGuns / m_pHedgehogs (DCRack, KGun, Hedgehog link their m_List there; AIShip reads them).
+  AIShip's unit reads: +0x2A8 m_v2A0.v[2], +0x318 m_300.m_f18, +0x300 m_300.m_pOn, +0x324 m_nRecs, +0x29C m_n29C,
+  +0x344 m_n344. Left: CGameInfo +0x3C.. (AIHumanSub), CTerrain +8, the CSimAIWpn view's +0xDC / +0xE8 / +0x14C.
+  V1, accepted (codegen only): cmdr_AIShip::vf37 (commutative mulss operands, a three-term sum's first two
+  products added in the other order).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

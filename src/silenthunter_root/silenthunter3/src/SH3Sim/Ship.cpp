@@ -100,9 +100,9 @@ unit_Ship::unit_Ship(sRuntimeInstance **list, sObject *owner) : obj_Hydro(list, 
     m_Coef[0].m_f4 = 0;
     m_Coef[1].m_f0 = 0;
     m_Coef[1].m_f4 = 15.0f;
-    m_n330[0] = 0;
-    m_n330[1] = 0;
-    m_n330[2] = 0;
+    m_pRacks = 0;
+    m_pKGuns = 0;
+    m_pHedgehogs = 0;
     m_f33C = 2238000.0f;
     m_n340 = m_n344 = 0;
 }
@@ -122,9 +122,9 @@ unit_Ship::unit_Ship(unit_Ship &other) : obj_Hydro(other), m_2D4(other.m_2D4), m
         m_pRecs[i].m_pOwner = &m_300;
     m_n328 = 0; STAB_DO(m_300.m_p8 = m_300.m_pC = 0)   // SIM-13: the copy must not share the engine's owned arrays
     m_n32C = other.m_n32C;
-    m_n330[0] = 0;
-    m_n330[1] = 0;
-    m_n330[2] = 0;
+    m_pRacks = 0;
+    m_pKGuns = 0;
+    m_pHedgehogs = 0;
     m_f33C = other.m_f33C;
     m_n340 = other.m_n340;
     m_n344 = other.m_n344;
@@ -157,6 +157,7 @@ void unit_Ship::CreateNet()
     new CSimShipNet(this);
 }
 
+#include "../Sim/SimScene.h"   // CGameSim: m_b4, m_water
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // A control surface (rudders, diveplanes, wings): its named visual objects become rotating parts
@@ -209,8 +210,8 @@ void SShip300::Init(unit_Ship *ship)
             ((float **)m_pC)[i] = &g_fSimNullRef;
         }
     }
-    m_n0 = (int)&g_fSim108;
-    m_n4 = (int)&g_fSimNullRef;
+    m_pOn = &g_fSim108;
+    m_pDamage = &g_fSimNullRef;
 }
 
 // FUNCTION: SH3SIM 0x100071b0
@@ -359,7 +360,7 @@ int unit_Ship::Init()
         m_Coef[1].m_f10 = m_Coef[0].m_f10 = *(float *)&m_300.m_n1C;
     sObject *bubbles;
     sObject *fx;
-    if (!IsKindOf(0x393E3683) && (fx = *(sObject **)((char *)m_pGame + 0xB4)) != 0)   // not an airplane; the game's effects   // our view
+    if (!IsKindOf(0x393E3683) && (fx = m_pGame->m_b4) != 0)   // not an airplane; the game's equipment library
         bubbles = SimFindByName(fx, "@helix_bubbles");
     else
         bubbles = 0;
@@ -408,7 +409,7 @@ int unit_Ship::Init()
             case 0x9D:
             case 0xA2:
             case 0xBD: {
-                m_300.m_n4 = (int)(q + 0x1C);
+                m_300.m_pDamage = (float *)(q + 0x1C);
                 unsigned int j = *(*(CSimValueObj **)(q + 0x10))->Value() > 0;
                 if ((int)j >= m_nRecs || ((float **)m_300.m_pC)[j] != &g_fSimNullRef)
                     for (j = 0; (int)j < m_nRecs && ((float **)m_300.m_pC)[j] != &g_fSimNullRef; j++)
@@ -467,7 +468,7 @@ void SAirWing::Act(unit_Ship *unit, float speed, float dt)
     }
 }
 
-// The game's sea at +0x2A8 of CGameSim: slot 17 the water height at (x, z) (as Submarine.cpp).   // FITTED
+// The game's sea, CGameSim::m_water (a CWaterObject; called through its vftable): slot 17 the water height at (x, z) (as Submarine.cpp).   // FITTED
 class CSimSea
 {
 public:
@@ -511,7 +512,7 @@ int unit_Ship::vf41(float order, int prop)
         float sg = v < 0 ? -1.0f : (v > 0 ? 1.0f : 0.0f);
         float a = v < 0 ? -v : v;
         rec->m_fTarget = (float)pow((a + 1.0f) / e->m_f10 * *(float *)&e->m_n1C * v * v, 1.0f / 3) * e->m_f14 * sg;
-        if (*(float *)e->m_n0 != 0)
+        if (*e->m_pOn != 0)
             return 0;
         return 2;
     }
@@ -535,10 +536,10 @@ void unit_Ship::vf42(float dt)
     for (int i = 0; i < m_nRecs; i++) {
         SShipRec *r = &m_pRecs[i];
         SShip300 *e = r->m_pOwner;
-        float order = *(float *)e->m_n0 != 0 ? r->m_fTarget : 0;
+        float order = *e->m_pOn != 0 ? r->m_fTarget : 0;
         float *dmg = ((float **)e->m_pC)[i];
-        if (*dmg != 0 || *(float *)e->m_n4 != 0) {
-            float k = (*(float *)e->m_n4 - 0.2f) * 2;
+        if (*dmg != 0 || *e->m_pDamage != 0) {
+            float k = (*e->m_pDamage - 0.2f) * 2;
             k = k < 0 ? 0 : (k > 1.0f ? 1.0f : k);
             float d = *dmg;
             k = d > k ? d : k;
@@ -561,7 +562,7 @@ void unit_Ship::vf42(float dt)
                     use = (use < 0 ? -1.0f : (use > 0 ? 1.0f : 0.0f)) * *(float *)&m_n32C;
                 if (ship) {
                     float *w = ((sObject *)((CSimAttached *)r->m_p10)->target)->world.t;
-                    if (((CSimSea *)((char *)m_pGame + 0x2A8))->Height(w[0], w[2]) < w[1])
+                    if (((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1])
                         use = 0;
                 }
                 *(float *)&m_n328 += use;

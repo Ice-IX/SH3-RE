@@ -20,6 +20,7 @@
 #include "SimSer.h"
 #include <math.h>
 #include "../Stability/Stability.h"
+#include "Hydro.h"   // unit_Ship::m_pHedgehogs
 #define HEDGEHOG_CLASSID        0x3EBEA788
 
 // The net side (0x84 bytes, vftable 0x10035878).
@@ -31,7 +32,7 @@ class wpn_Hedgehog : public CSimAttached
 public:
     int      m_nAC, m_nB0, m_nB4;           // +0xAC  "bomb" prototype, "fire_effect" prototype, "launches" (salvos left)
     float    m_fB8, m_fBC;                  // +0xB8  172, 61: "max_range", "diameter" (m)
-    SSimAutoList m_List;                    // +0xC0  in the ship's list of hedgehogs (unit + 0x338)
+    SSimAutoList m_List;                    // +0xC0  in the ship's list of hedgehogs (unit_Ship::m_pHedgehogs)
     int      m_nD0[24];                     // +0xD0  the loaded bombs (amun_DepthCharge controllers), two per spigot pair
     float    m_f130;                        // +0x130  180: "reload_time" (s)
     int      m_n134;                        // +0x134  (float) the reload countdown
@@ -145,7 +146,7 @@ int wpn_Hedgehog::Init()
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
     m_List.m_nC = (int)this;
-    m_List.Link((sAutoList **)((char *)m_Link.m_pTarget + 0x338));
+    m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pHedgehogs);
     float v = (float)sqrt((m_fB8 + 1.0f) * 9.8100004f);
     m_f148 = v;
     float inv = 1.0f / v;

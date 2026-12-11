@@ -436,6 +436,7 @@ __forceinline float SimDampStep(float v, float dt)
     return (d < a ? d : a) * s;
 }
 
+#include "../Sim/SimScene.h"   // CGameSim::m_water
 #include "SimClampXform.h"   // SimXform
 
 inline float SimDot(const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }   // FITTED
@@ -470,7 +471,7 @@ void amun_Torpedo::Update(float dt)
         if (m_bMaster)
             vf29(dt);
         if (obj->local.t[1] > -0.1f
-            && obj->local.t[1] - ((CSimSea *)((char *)m_pGame + 0x2a8))->Height(obj->local.t[0], obj->local.t[2]) >= 0) {
+            && obj->local.t[1] - ((CSimSea *)&m_pGame->m_water)->Height(obj->local.t[0], obj->local.t[2]) >= 0) {
             float g = dt * -0.98100007f;
             m_v114[0] += g * obj->local.m[1][0];
             m_v114[1] += g * obj->local.m[1][1];

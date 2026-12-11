@@ -264,7 +264,7 @@ cmdr_AIShip::cmdr_AIShip(cmdr_AIShip &other) : cmdr_AIFight(other)
     m_p14C = 0;
     m_List2.m_nC = (int)this;
     m_p160 = (sVirtual *)(m_p164 = 0);
-    m_f168 = *(unsigned short *)((char *)m_pGame + 0x82c) < 1942 ? 100.0f : 500.0f;
+    m_f168 = m_pGame->m_time.wYear < 1942 ? 100.0f : 500.0f;
     m_f16C = m_f170 = m_f174 = 0;
     m_f178 = m_f17C = m_f180 = 0;
     m_n184 = 0;
@@ -444,7 +444,7 @@ int cmdr_AIShip::Init()
         }
     }
     if (m_pRecord->m_bDockedShip)
-        *(float **)((char *)m_nF8 + 0x300) = &g_fSimNullRef;
+        AIShipOf(m_nF8)->m_300.m_pOn = &g_fSimNullRef;
     while (m_p14C)
         delete m_p14C;
     DropFollowers();
@@ -1263,11 +1263,11 @@ cmdr_AIShip *SimAIShipNearest(SSimAutoList *l, float *pos, float *minD, float ma
 }
 
 // The throttle for a wanted speed v (m/s): the error over 1.03 kn plus the cruise ratio of the
-// ship's forward speed (+0x2A8) to its maximum (+0x318).   // FITTED
+// ship's forward speed to its maximum (max_speed).   // FITTED
 __forceinline float SimAIShipThrottle(CSimUnit *u, float v)
 {
-    float s = *(float *)((char *)u + 0x2A8);
-    return (v - s) * 0.970875f + s / *(float *)((char *)u + 0x318);
+    float s = AIHydro(u)->m_v2A0.v[2];
+    return (v - s) * 0.970875f + s / AIShipOf(u)->m_300.m_f18;
 }
 
 // A weapon of the ship's racks and throwers (unit_Ship +0x330/+0x334/+0x338).   // our view
@@ -1295,7 +1295,7 @@ float __stdcall SimAIShipKeep(cmdr_AIShip *me, cmdr_AIShip *lead, float *off, fl
     d[0] = lu->m_Frame.t[0] - ((CSimUnit *)me->m_nF8)->m_Frame.t[0]; float dz = lu->m_Frame.t[2] - ((CSimUnit *)me->m_nF8)->m_Frame.t[2];
     d[0] = off[2] * lead->m_f178 + lead->m_f180 * off[0] + d[0]; d[2] = (lead->m_f180 * off[2] - off[0] * lead->m_f178) + dz;
     float dist = SimFastSqrt(d[0] * d[0] + d[2] * d[2]);       // P10: before `ahead`, as the original (which
-    float ahead = SimClampI(*(float *)((char *)lu + 0x2A8) * 200.0f, -300.0f, 300.0f);  // then clamps the
+    float ahead = SimClampI(AIHydro(lu)->m_v2A0.v[2] * 200.0f, -300.0f, 300.0f);  // then clamps the
     // unrounded product (53-bit)
 
 
@@ -1311,7 +1311,7 @@ float __stdcall SimAIShipKeep(cmdr_AIShip *me, cmdr_AIShip *lead, float *off, fl
         *speed = 1.0f;
         return dist;
     }
-    if (fabs(*(float *)((char *)mu + 0x2A8)) > 0.10299987f) {
+    if (fabs(AIHydro(mu)->m_v2A0.v[2]) > 0.10299987f) {
         float r = side * -4.0f;
         if (r < -1.0f)
             *rudder = -1.0f;
@@ -1321,7 +1321,7 @@ float __stdcall SimAIShipKeep(cmdr_AIShip *me, cmdr_AIShip *lead, float *off, fl
             *rudder = r;
         }
     }
-    float v = (fwd * len - ahead) * 0.01f + (*(float *)((char *)lu + 0x2A8) - *(float *)((char *)mu + 0x2A8)) * 0.970875f;
+    float v = (fwd * len - ahead) * 0.01f + (AIHydro(lu)->m_v2A0.v[2] - AIHydro(mu)->m_v2A0.v[2]) * 0.970875f;
     if (v < 0) {
         *speed = 0;
         return dist;
@@ -1345,7 +1345,7 @@ void SimAIShipFollow(cmdr_AIShip *me, float *rudder, float *speed)
         }
         if (me->m_nFC) {
             CSimUnit *u = (CSimUnit *)me->m_nF8;
-            *speed = *(float *)((char *)u + 0x2A8) / *(float *)((char *)u + 0x318) + (7.7249904f - *(volatile float *)((char *)u + 0x2A8)) * 0.970875f;   // P10: the speed reloaded, as the original
+            *speed = AIHydro(u)->m_v2A0.v[2] / AIShipOf(u)->m_300.m_f18 + (7.7249904f - *(volatile float *)&AIHydro(u)->m_v2A0.v[2]) * 0.970875f;   // P10: the speed reloaded, as the original
             float d[3];
             d[0] = ((CAIPoint *)me->m_nFC)->m_f74 - ((CSimUnit *)me->m_nF8)->m_Frame.t[0];
             d[1] = 0;
@@ -1476,7 +1476,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             if (!(p->m_f10 < 60.0f))
                 n = 2;
             float rate = SimMax(200.0f / (n * *(float *)(s + 0x2A8)) - 0.5f, 2.0f);
-            for (SSimAutoList *e = *(SSimAutoList **)(s + 0x330); e; e = (SSimAutoList *)e->next) {
+            for (SSimAutoList *e = AIShipOf(s)->m_pRacks; e; e = (SSimAutoList *)e->next) {
                 CSimAIWpn *w = (CSimAIWpn *)e->m_nC;
                 if (!*(int *)((char *)w + 0xDC) && SimRandExp() * rate < dt)
                     w->Fire(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_f78, 0, me->m_f168));
@@ -1485,24 +1485,24 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
         }
         volatile float along = fabs(fwd) * dist;   // P10: stored and reloaded, as the original
         if (along < 50.0f && lat < 150.0f) {
-            float k = *(float *)((char *)me->m_nF8 + 0x2A8) * 0.04f;
+            float k = AIHydro((void *)me->m_nF8)->m_v2A0.v[2] * 0.04f;
             if (!(k < 2.0f))
                 k = 2.0f;
-            for (SSimAutoList *e = *(SSimAutoList **)((char *)me->m_nF8 + 0x334); e; e = (SSimAutoList *)e->next) {
+            for (SSimAutoList *e = AIShipOf(me->m_nF8)->m_pKGuns; e; e = (SSimAutoList *)e->next) {
                 CSimAIWpn *w = (CSimAIWpn *)e->m_nC;
                 if (!*(int *)((char *)w + 0xDC) && *(float *)((char *)w + 0xE8) == 0 && SimRandExp() < k * dt)
                     ((CSimAIKGun *)w)->Fire(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_f78, 0, me->m_f168), lat);   // P10: the throw distance, as the original
             }
             *rudder = 0;
         }
-        SSimAutoList *h = *(SSimAutoList **)((char *)me->m_nF8 + 0x338);
+        SSimAutoList *h = AIShipOf(me->m_nF8)->m_pHedgehogs;
         if (h && lat < 30.0f) {
             CSimAIWpn *w = (CSimAIWpn *)h->m_nC;
             char *wc = (char *)w;
             if (!*(int *)(wc + 0x14C)) {
                 if (*(int *)(wc + 0xB4) && *(float *)(wc + 0xB8) - 30.0f < along && along < *(float *)(wc + 0xB8) + 30.0f) {
                     w->Launch(1, 0, 0);
-                    sVirtual *net = *(sVirtual **)((char *)me->m_nF8 + 0x344);
+                    sVirtual *net = (sVirtual *)AIShipOf(me->m_nF8)->m_n344;
                     if (net)
                         net->Message(0x11, (unsigned int)me->target, (unsigned int)me->target);
                 }
@@ -1510,7 +1510,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
                     goto done;
             }
             *rudder = 0;
-            v = 0.5f - *(float *)((char *)me->m_nF8 + 0x2A8);
+            v = 0.5f - AIHydro((void *)me->m_nF8)->m_v2A0.v[2];
         }
     }
 done:
@@ -1553,7 +1553,7 @@ void cmdr_AIShip::vf37(float dt)
                 *(float *)&m_n184 = k;
                 if (m_nKind == 2 && k < 50.0f && SimRandExp() < dt * 0.00083333335f) {
                     CAIShipGo *go = new CAIShipGo;
-                    go->m_f24 = (float)fabs(*(float *)((char *)l->m_nF8 + 0x2A8)) + 2.5749967f;
+                    go->m_f24 = (float)fabs(AIHydro((void *)l->m_nF8)->m_v2A0.v[2]) + 2.5749967f;
                     float *v = &go->m_f10;
                     SimAIShipDir(this, v);
                     SimMadV(v, ((CSimUnit *)l->m_nF8)->m_vV, v, go->m_f24);
@@ -1766,7 +1766,7 @@ void cmdr_AIShip::vf38()
     }
     CSimUnit *s = (CSimUnit *)m_nF8;
     if (AIShipOf(s)->m_pRecs->m_fOrder != 0 || fabs(AIHydro(s)->m_v2A0.v[2]) > 0.51499933f) {
-        CSimProbeMgr *hm = *(CSimProbeMgr **)((char *)m_pGame + 0x818);
+        CSimProbeMgr *hm = (CSimProbeMgr *)m_pGame->m_818;
         if (hm) {
             SSimProbe p;
             p.m_vD[0] = s->m_Frame.r.m[0][2];
@@ -1790,7 +1790,7 @@ void cmdr_AIShip::vf38()
                     speed = SimAIShipThrottle((CSimUnit *)m_nF8, -0.5f);
             }
         }
-        char *tr = *(char **)((char *)m_pGame + 0x79C);
+        char *tr = (char *)m_pGame->m_terrain;
         CSimHeight *h;
         if (tr && (h = *(CSimHeight **)(tr + 8)) != 0) {
             float side = -1.0f;
@@ -1838,14 +1838,14 @@ void cmdr_AIShip::vf39()
     *dmg = **(float **)(*(char **)(s + 0x2D4) + 0xA4);
     if (*(char **)(s + 0x2D8))
         *dmg = (*dmg + **(float **)(*(char **)(s + 0x2D8) + 0xA4)) * 0.5f;
-    for (int i = 0; i < *(int *)((char *)m_nF8 + 0x324); i++) {
+    for (int i = 0; i < AIShipOf(m_nF8)->m_nRecs; i++) {
         char *r = *(char **)(s + 0x320) + i * 0x20;
         *dmg += 1.0f - (1.0f - *(*(float ***)(*(char **)(r + 4) + 0xC))[i]) * (1.0f - **(float **)(*(char **)(r + 0x10) + 0xA4));
     }
     float w = 0;
     float *flood = (float *)&m_n190;
     *flood = 0;
-    for (int j = 0; j < *(int *)((char *)m_nF8 + 0x29C); j++) {
+    for (int j = 0; j < AIHydro((void *)m_nF8)->m_n29C; j++) {
         char *c = *(char **)(s + 0x298) + j * 0x14;
         if (**(float **)(c + 0x10) != 0) {
             *flood += **(float **)(c + 0x10) * *(float *)(c + 0xC);

@@ -29,6 +29,7 @@ struct SKGunRec
 };
 
 // vftable 0x10035a48 (27 slots), 0xec bytes.
+#include "Hydro.h"   // unit_Ship::m_pKGuns
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 class wpn_KGun : public CSimAttached
@@ -40,7 +41,7 @@ public:
     SKGunRec *m_pRecs;                      // +0xB8  owned
     int       m_nItems;                     // +0xBC  "ranges" count
     int      *m_pItems;                     // +0xC0  owned; the throw ranges (floats, m)
-    SSimAutoList m_List;                    // +0xC4  in the ship's list of K-guns (unit + 0x334)
+    SSimAutoList m_List;                    // +0xC4  in the ship's list of K-guns (unit_Ship::m_pKGuns)
     float     m_fD4;                        // +0xD4  20: the detonation depth set (m, at least 20)
     float     m_fD8, m_fDC, m_fE0;          // +0xD8  throw speed (m/s); (int) charges still to throw; (int) the record thrown
     float     m_fE4;                        // +0xE4  15: "reload_time" (s)
@@ -171,7 +172,7 @@ int wpn_KGun::Init()
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
     m_List.m_nC = (int)this;
-    m_List.Link((sAutoList **)((char *)m_Link.m_pTarget + 0x334));
+    m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pKGuns);
     return 0;
 }
 

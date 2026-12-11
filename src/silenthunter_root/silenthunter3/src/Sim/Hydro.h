@@ -102,7 +102,7 @@ class unit_Ship;
 // The engine (unit_Ship +0x300; properties of the "Propulsion" group).
 struct SShip300
 {
-    int    m_n0, m_n4;                      // +0x00  pointers to bound game values: engine on (non-zero = running), engine damage
+    float *m_pOn, *m_pDamage;               // +0x00  bound game values: engine on (non-zero = running), engine damage
     void  *m_p8, *m_pC;                     // +0x08  owned: per propeller the rpm ratio, a pointer to its damage value
     float  m_f10, m_f14, m_f18;             // +0x10  eng_power (bhp -> W), eng_rpm (rpm -> rad/s), max_speed (kt -> m/s)
     int    m_n1C;                           // +0x1C  (a float) drag coefficient at which full power gives max_speed
@@ -147,7 +147,8 @@ public:
     SShipRec *m_pRecs;                      // +0x320  the propellers
     int       m_nRecs;                      // +0x324
     int       m_n328, m_n32C;               // +0x328  (floats) this step's total thrust (N); "max_force" (documented as tons, but Init computes value x mass x 9.81 / propellers: the thrust cap per propeller, N)
-    int       m_n330[3];                    // +0x330
+    SSimAutoList *m_pRacks, *m_pKGuns, *m_pHedgehogs;   // +0x330  the ship's depth-charge racks, K-guns and hedgehogs
+                                            //         (their m_List; m_nC the weapon)
     float     m_f33C;                       // +0x33C  reference power for vf39 (W; default 2,238,000 = 3000 hp)
     int       m_n340, m_n344;               // +0x340  controllers found in Init (classes 0x2FF3EF98 on the target, 0x37C60C06 of the game; roles unknown)
 

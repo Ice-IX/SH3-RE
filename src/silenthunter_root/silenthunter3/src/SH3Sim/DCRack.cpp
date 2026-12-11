@@ -54,7 +54,7 @@ public:
     float       m_vC0[3];                   // +0xC0  the release velocity from the animation (rack's frame)
     float       m_vCC[3];                   // +0xCC  the release spin from the animation
     float       m_fD8, m_fDC, m_fE0;        // +0xD8  the animation's last key interval; (int) charges still to drop; (int) the record dropped
-    SSimAutoList m_List;                    // +0xE4  in the ship's list of racks (unit + 0x330)
+    SSimAutoList m_List;                    // +0xE4  in the ship's list of racks (unit_Ship::m_pRacks)
 
     __declspec(noinline) wpn_DCRack(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
     {
@@ -154,6 +154,7 @@ void wpn_DCRack::CreateNet()
     new CSimDCRackNet(this);
 }
 
+#include "Hydro.h"   // unit_Ship::m_pRacks
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 void SimMulM3(float *out, SSimMat3 &m, float *v);                          // Hydro.cpp 0x10006520
@@ -179,7 +180,7 @@ int wpn_DCRack::Init()
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
     m_List.m_nC = (int)this;
-    m_List.Link((sAutoList **)((char *)m_Link.m_pTarget + 0x330));
+    m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pRacks);
     float *v = m_vC0;   // FITTED (the original addresses both vectors through registers)
     v[0] = v[1] = v[2] = 0;
     float *w = m_vCC;   // FITTED

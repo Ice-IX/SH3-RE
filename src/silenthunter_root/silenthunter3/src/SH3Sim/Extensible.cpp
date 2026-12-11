@@ -12,6 +12,7 @@
 #include <math.h>
 #include "../Stability/Stability.h"
 #include "../Sim/Submarine.h"   // unit_Submarine: the masts' and the tower's slots (ours)
+#include "../Sim/SimScene.h"    // CGameSim::m_player
 // vftable 0x10038fe8 (30 slots), 0xd4 bytes.
 class obj_Snorkel : public obj_Extensible
 {
@@ -384,7 +385,7 @@ sRuntimeClass *obj_Pendulum::GetRuntimeClass()
 int obj_Pendulum::Init()
 {
     if (!m_Link.m_pTarget && !FindController(0, 0x2DD7AA02, 0)
-        && (!m_pGame || !FindController(*(sObject **)((char *)m_pGame + 0x7F8), 0x2DD7AA02, 0)))
+        && (!m_pGame || !FindController(m_pGame->m_player, 0x2DD7AA02, 0)))
         return 1;
     CSimUnit *h = (CSimUnit *)m_Link.m_pTarget;
     if (!h->m_bStarted) {

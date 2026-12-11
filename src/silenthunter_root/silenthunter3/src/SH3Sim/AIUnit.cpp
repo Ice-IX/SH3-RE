@@ -14,6 +14,7 @@
 #include "AICmdr.h"
 #include "SimUnit.h"
 #include "Hydro.h"       // obj_Hydro: a unit's record (SSimFound::m_p)
+#include "../Sim/SimScene.h"   // CGameSim::m_terrain
 
 cmdr_AIUnitClass::cmdr_AIUnitClass()
 {
@@ -273,7 +274,7 @@ void cmdr_AIUnit::Update(float dt)
     }
     if (m_dHostile != 0.0 && (m_dHostile -= dt) < 0.0)
         m_dHostile = 0;
-    void *world = *(void **)((char *)m_pGame + 0x79c);
+    void *world = m_pGame->m_terrain;
     if (world) {
         CSimTerrain *t = *(CSimTerrain **)((char *)world + 8);
         if (t) {

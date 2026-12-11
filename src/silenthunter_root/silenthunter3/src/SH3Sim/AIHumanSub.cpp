@@ -14,6 +14,7 @@
 #include "../Stability/Stability.h"
 #include "../Sim/Submarine.h"       // unit_Submarine::m_pWeapons (ours)
 #include "../Sim/SubTorpedoSys.h"   // its torpedo rooms
+#include "../Sim/SimScene.h"        // CGameSim::m_gameInfo
 #define AIHUMANSUB_CLASSID      0x3924FC6B
 #define SUBMARINE_CLASSID       0x2E7A6593
 
@@ -74,11 +75,11 @@ int cmdr_AIHumanSub::Init()
         return r;
     if (!((sRefTarget *)m_nF8)->IsKindOf(SUBMARINE_CLASSID))
         { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (*(float **)((char *)w->m_nC + 0xA8) == &m_fSkill) *(float **)((char *)w->m_nC + 0xA8) = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
-    char *x = *(char **)((char *)m_pGame + 0x83c);
+    char *x = (char *)m_pGame->m_gameInfo;
     char *sub = (char *)m_nF8;
     if (x) {
         *(float **)(sub + 0x370) = (float *)(x + 0x40);
-        *(float **)(sub + 0x300) = (float *)(x + 0x3c);
+        ((unit_Submarine *)sub)->m_300.m_pOn = (float *)(x + 0x3c);
         if (((unit_Submarine *)sub)->m_pWeapons) {
             ((unit_Submarine *)sub)->m_pWeapons->m_Banks[0].m_p10 = (float *)(x + 0x44);
             ((unit_Submarine *)sub)->m_pWeapons->m_Banks[1].m_p10 = (float *)(x + 0x50);

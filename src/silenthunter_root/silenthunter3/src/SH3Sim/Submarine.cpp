@@ -105,6 +105,7 @@ public:
 };
 
 
+#include "../Sim/SimScene.h"   // CGameSim::m_water
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // A record's value object: its kind at +8, slot 7 its value (slots 0-6 unknown).   // FITTED
@@ -260,7 +261,7 @@ int unit_Submarine::Init()
                 m_398.m_p14 = (float *)(q + 0x14);
                 break;
             case 0x1D:
-                m_300.m_n4 = (int)(q + 0x1C);
+                m_300.m_pDamage = (float *)(q + 0x1C);
                 break;
             case 0x1E:
                 m_370.m_n4 = (int)(q + 0x1C);
@@ -406,14 +407,14 @@ void unit_Submarine::vf42(float dt)
         SShip300 *e = r->m_pOwner;
         if (e) {
             float order;
-            if (*(float *)e->m_n0 != 0 &&
+            if (*e->m_pOn != 0 &&
                 (e == &m_300 ? SUB_D(0x358) == 0 || SUB_D(0x360) != 0 : SUB_D(0x398) == 0 || SUB_D(0x3A0) != 0))
                 order = r->m_fTarget;
             else
                 order = 0;
             float *dmg = ((float **)e->m_pC)[i];
-            if (*dmg != 0 || *(float *)e->m_n4 != 0) {
-                float k = (*(float *)e->m_n4 - 0.2f) * 2;
+            if (*dmg != 0 || *e->m_pDamage != 0) {
+                float k = (*e->m_pDamage - 0.2f) * 2;
                 k = k < 0 ? 0 : (k > 1.0f ? 1.0f : k);
                 float d = *dmg;
                 k = d > k ? d : k;
@@ -481,7 +482,7 @@ void unit_Submarine::vf42(float dt)
                         if (*(float *)&m_n32C != 0 && fabs(need) > *(float *)&m_n32C)
                             need = (need < 0 ? -1.0f : (need > 0 ? 1.0f : 0.0f)) * *(float *)&m_n32C;
                         float *w = ((sObject *)((sController *)r->m_p10)->target)->world.t;
-                        *(float *)&m_n328 += ((CSimSea *)((char *)m_pGame + 0x2A8))->Height(w[0], w[2]) < w[1] ? 0.0f : need;
+                        *(float *)&m_n328 += ((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1] ? 0.0f : need;
                     }
                 } else
                     r->m_fEffRate -= dt * r->m_fEffRate;
