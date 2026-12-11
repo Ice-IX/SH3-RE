@@ -143,6 +143,7 @@ ENG_ASSERT_OFFSET(amun_Torpedo, m_fC0, 0xc0);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_pSpeeds, 0xcc);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_nSpeeds, 0xc4);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fF0, 0xf0);
+#include "../Sim/SimScene.h"         // CGameSim: m_time, m_water
 #include "Hydro.h"                    // obj_Hydro: the hit unit's record (SSimFound::m_p) and commander
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // SIM-112: not a bug of 1.4b (the switch FixMagneticPistolAxis was removed 2026-11-30; see below)
@@ -171,11 +172,11 @@ amun_Torpedo::amun_Torpedo(sRuntimeInstance **list, sObject *owner) : CSimAmmo(l
 
 // FUNCTION: SH3SIM 0x100216b0 ??_Gamun_Torpedo@@UAEPAXI@Z
 
-// The game date (CGameSim + 0x82C year, + 0x82E month) is before year/month.   // FITTED
+// The game date (CGameSim::m_time) is before year/month.   // FITTED
 inline bool SimDateBefore(CGameSim *g, unsigned short y, unsigned short m)
 {
-    unsigned short gy = *(unsigned short *)((char *)g + 0x82c);
-    return !(gy > y || (gy == y && *(unsigned short *)((char *)g + 0x82e) >= m));
+    unsigned short gy = g->m_time.wYear;
+    return !(gy > y || (gy == y && g->m_time.wMonth >= m));
 }
 
 // The copy made when a torpedo is fired.  It picks the pistol model from the torpedo type and the
@@ -436,7 +437,6 @@ __forceinline float SimDampStep(float v, float dt)
     return (d < a ? d : a) * s;
 }
 
-#include "../Sim/SimScene.h"   // CGameSim::m_water
 #include "SimClampXform.h"   // SimXform
 
 inline float SimDot(const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }   // FITTED
@@ -525,7 +525,7 @@ void amun_Torpedo::Update(float dt)
             SSimHit *hit = 0;
             CSimHitMgr *mgr = SimHitMgr(m_pGame);
             if (mgr) {
-                float r = STAB_SEL(SimRadius(obj), *(float *)((char *)obj->geometry + 0x94));   // SIM-115: a root without geometry (the first child's)
+                float r = STAB_SEL(SimRadius(obj), obj->geometry->radius);   // SIM-115: a root without geometry (the first child's)
                 float from[3], to[3];
                 from[0] = from[1] = 0;
                 from[2] = -r;

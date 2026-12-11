@@ -908,6 +908,14 @@ listed here and in the commit):
   +0x344 m_n344. Left: CGameInfo +0x3C.. (AIHumanSub), CTerrain +8, the CSimAIWpn view's +0xDC / +0xE8 / +0x14C.
   V1, accepted (codegen only): cmdr_AIShip::vf37 (commutative mulss operands, a three-term sum's first two
   products added in the other order).
+- SH3Sim's raw reads, 2: Kernel.h's engine members: sGeometry bboxMin / bboxMax / radius (AIFight, AIShip,
+  Extensible's SimGeomMin / SimGeomMax, SubTorpedoSys, Torpedo); sLight color / intensity, sSphericalLight::range,
+  sConicLight::angle (Sim, SimUnit). CGameSim m_player (AIFight's SimPlayer), m_time.wYear / wMonth (Torpedo's
+  SimDateBefore; SimScene.h moved up to the Hydro.h include). obj_Hydro m_f180 / m_n188 / m_n18C / m_v2A0,
+  unit_Submarine m_f34C, unit_Ship m_n340 / m_n344 / the weapon lists (Extensible, AIFight, SubTorpedoSys,
+  SimNet's SIM_UNIT_LIST). Left: sGeometry +0xA8 (written as a float 1.0, declared int _unk_0xa8), the AI weapon
+  view, CAIPoint / cmdr_AIShip m_p164 fields, Cannon / Turret shells, Hydro's gauges, SimNet's +0x370.
+  V1, accepted (codegen only): cmdr_AIShip::vf38 (a two-product sum's operand registers swapped).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

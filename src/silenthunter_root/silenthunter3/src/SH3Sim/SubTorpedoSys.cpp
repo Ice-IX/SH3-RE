@@ -397,7 +397,7 @@ void wpn_SubTorpedoSys::LoadTube(STorpTube *t, amun_Torpedo *type)
         o->local.m[2][2] = s;
         o->local.m[0][0] = s;
         SimSet3(o->local.t, t->m_vPos[0], t->m_vPos[1],
-            t->m_vPos[2] - (STAB_SEL(o->geometry ? *(float *)((char *)o->geometry + 0x84) : (o->child && o->child->geometry ? *(float *)((char *)o->child->geometry + 0x84) : 0.0f), *(float *)((char *)o->geometry + 0x84)) + 0.1f) * s);   // SIM-115: root without geometry
+            t->m_vPos[2] - (STAB_SEL(o->geometry ? o->geometry->bboxMax[2] : (o->child && o->child->geometry ? o->child->geometry->bboxMax[2] : 0.0f), o->geometry->bboxMax[2]) + 0.1f) * s);   // SIM-115: root without geometry
         o->local.flag = true;
         t->m_n20[1] = (int)type;
         t->m_pTorpedo = (CSimController *)SimFindCtl(o, 0x2F39AE75, 0);
@@ -442,7 +442,7 @@ int wpn_SubTorpedoSys::vf28(int i, bool open)
                     }
                 if (m_bMaster && m_pNet)
                     m_pNet->Message(0x978, i, open);
-                sVirtual *snd = *(sVirtual **)((char *)m_Link.m_pTarget + 0x340);
+                sVirtual *snd = (sVirtual *)((unit_Ship *)m_Link.m_pTarget)->m_n340;
                 if (snd)
                     snd->Message(open ? 1 : 2, 0, 0);
                 if (!open && m_b141)
@@ -574,7 +574,7 @@ int wpn_SubTorpedoSys::vf32(int i, bool aim)
                 }
                 ((amun_Torpedo *)t->m_pTorpedo)->m_fF4 += t->m_fGyro;
                 ((amun_Torpedo *)t->m_pTorpedo)->m_Link.Set(m_Link.m_pTarget);
-                sVirtual *snd = *(sVirtual **)((char *)m_Link.m_pTarget + 0x344);
+                sVirtual *snd = (sVirtual *)((unit_Ship *)m_Link.m_pTarget)->m_n344;
                 char *at;
                 if (snd && STAB_SEL(t->m_p1C && (at = (char *)((sController *)t->m_p1C)->target) != 0, (at = (char *)((sController *)t->m_p1C)->target) != 0))   // SIM-102: no external door
                     snd->Message(1, (unsigned int)(at - 0x38), (unsigned int)(at - 0x38));
@@ -643,7 +643,7 @@ __declspec(noinline) void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, 
     vx *= f[3];                            //  fsin * s rounds, so the order matters)
     float vy = (float)cos(c) * s;
     vy *= f[3];
-    float *u = (float *)((char *)w->m_Link.m_pTarget + 0x2A0);
+    float *u = ((obj_Hydro *)w->m_Link.m_pTarget)->m_v2A0.v;
     float X = ((float)sin(f[0]) * f[1] - p[0]) * s + vx * T - u[0] * w->m_f144 * s;
     float Y = ((float)cos(f[0]) * f[1] - p[2]) * s + vy * T - u[2] * w->m_f144 * s - 10.0f;
     float k = 95.0f / w->m_fTorpSpeed;
@@ -785,7 +785,7 @@ void wpn_SubTorpedoSys::Launch(float dt)
             o->refcount++;
             float s = t->m_vPos[2] < 0 ? -1.0f : 1.0f;
             ((amun_Torpedo *)t->m_pTorpedo)->m_v114[2] =
-                (float)fabs((o->local.t[2] - t->m_vPos[2]) * s + STAB_SEL(o->geometry ? *(float *)((char *)o->geometry + 0x78) : (o->child && o->child->geometry ? *(float *)((char *)o->child->geometry + 0x78) : 0.0f), *(float *)((char *)o->geometry + 0x78))) / m_f144 * 2;   // SIM-115
+                (float)fabs((o->local.t[2] - t->m_vPos[2]) * s + STAB_SEL(o->geometry ? o->geometry->bboxMin[2] : (o->child && o->child->geometry ? o->child->geometry->bboxMin[2] : 0.0f), o->geometry->bboxMin[2])) / m_f144 * 2;   // SIM-115
             sObject *fx = (sObject *)m_n13C;
             if (fx) {
                 float p[3] = { t->m_vPos[0], t->m_vPos[1], t->m_vPos[2] + 0.04f };
@@ -811,7 +811,7 @@ void wpn_SubTorpedoSys::Launch(float dt)
         o->refcount--;
         t->m_pTorpedo->Reset();
         amun_Torpedo *tp = (amun_Torpedo *)t->m_pTorpedo;
-        float *u = (float *)((char *)m_Link.m_pTarget + 0x2A0);
+        float *u = ((obj_Hydro *)m_Link.m_pTarget)->m_v2A0.v;
         tp->m_v114[0] = tp->m_v114[0] * 10.0f + u[0];
         tp->m_v114[1] = tp->m_v114[1] * 10.0f + u[1];
         tp->m_v114[2] = tp->m_v114[2] * 10.0f + u[2];

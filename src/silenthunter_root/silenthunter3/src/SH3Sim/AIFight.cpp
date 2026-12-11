@@ -30,6 +30,8 @@
 #include <math.h>
 #include "CPSim.h"
 #include "../Stability/Stability.h"
+#include "../Sim/SimScene.h"   // CGameSim::m_player
+#include "Hydro.h"            // obj_Hydro: the hull's length and beam
 STAB_SWITCH(FixStarShellFlareCheck, 0)
 class wpn_Searchlight;
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed);   // 0x10011160 (Searchlight.cpp)
@@ -86,7 +88,7 @@ int g_aAIFirePrio[7][3][7] = {
 int g_aAILightPrio[7] = { 0, 3, 3, 1, 3, 5, 0 };
 
 // The game's player object (CGameSim +0x7F8).   // our view
-inline sObject *SimPlayer(CGameSim *g) { return *(sObject **)((char *)g + 0x7F8); }
+inline sObject *SimPlayer(CGameSim *g) { return g->m_player; }
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
@@ -439,16 +441,16 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
         float x = ey * d[1] + ez * d[2] + ex * d[0];
         if (x <= 1.0f || x >= dist)
             continue;
-        float hw = (float)fabs(d[0] * h->m_Frame.r.m[2][2] - d[2] * h->m_Frame.r.m[0][2]) * *(float *)((char *)h + 0x188);
-        if (hw < *(float *)((char *)h + 0x18C))
-            hw = *(float *)((char *)h + 0x18C);
+        float hw = (float)fabs(d[0] * h->m_Frame.r.m[2][2] - d[2] * h->m_Frame.r.m[0][2]) * *(float *)&((obj_Hydro *)h)->m_n188;
+        if (hw < *(float *)&((obj_Hydro *)h)->m_n18C)
+            hw = *(float *)&((obj_Hydro *)h)->m_n18C;
         float hwh = hw * 0.5f;
         float w = (w2h - w1h) * (x * inv) + w1h;
         if (hwh < w || hwh - (float)fabs(ez * d[0] - ex * d[2]) < w)
             continue;
         float y0 = me->m_v118[1] + me->m_Frame.t[1] + 2.0f;
         if ((o->m_v118[1] + o->m_Frame.t[1] - y0) * inv * x + y0
-            < (*(float *)((char *)obj->geometry + 0x80) + obj->local.t[1]) * 10.0f) {
+            < (obj->geometry->bboxMax[1] + obj->local.t[1]) * 10.0f) {
             p->m_afRate[0] = 0;
             p->m_nFlags &= ~1;
             break;

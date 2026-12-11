@@ -429,8 +429,8 @@ void _SimMan::Update(float dt)
             unsigned int id = l->GetClassID();
             if (id == 0xD || id == 0xE) {
                 n++;
-                float *col = (float *)((char *)l + 0xB4);
-                m_fLight += (col[2] * 0.11f + col[1] * 0.59f + col[0] * 0.3f) * *(float *)((char *)l + 0xD8);
+                float *col = ((sLight *)l)->color;
+                m_fLight += (col[2] * 0.11f + col[1] * 0.59f + col[0] * 0.3f) * ((sLight *)l)->intensity;
             }
         }
     }

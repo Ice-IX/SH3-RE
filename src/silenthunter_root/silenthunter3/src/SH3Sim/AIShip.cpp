@@ -1783,7 +1783,7 @@ void cmdr_AIShip::vf38()
             p.m_vP[2] = obj->world.t[2];
             p.m_vP[0] = obj->world.t[0];
             p.m_n0 = 0;
-            p.m_vP[1] = (*(float *)((char *)obj->geometry + 0x74) + obj->world.t[1]) - 0.1f;
+            p.m_vP[1] = (obj->geometry->bboxMin[1] + obj->world.t[1]) - 0.1f;
             p.m_n24 = 0;
             for (SSimAutoList *e = hm->Probes(); e; e = (SSimAutoList *)e->next) {
                 if (((CSimProbeCtl *)e->m_nC)->Probe(&p))

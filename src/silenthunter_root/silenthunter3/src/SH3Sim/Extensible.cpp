@@ -114,8 +114,8 @@ public:
 };
 
 // The target geometry's box (+0x70 min, +0x7C max; SimUnit.cpp's SSimGeomBox).   // our view
-inline float *SimGeomMin(sObject *o) { return (float *)((char *)o->geometry + 0x70); }
-inline float *SimGeomMax(sObject *o) { return (float *)((char *)o->geometry + 0x7C); }
+inline float *SimGeomMin(sObject *o) { return o->geometry->bboxMin; }
+inline float *SimGeomMax(sObject *o) { return o->geometry->bboxMax; }
 
 static obj_ExtensibleClass s_ExtensibleClass;
 static obj_SnorkelClass s_SnorkelClass;
@@ -198,7 +198,7 @@ int obj_Extensible::Init()
     m_fMaxHeight += m_fBC;
     float p[3];
     SimPosIn(p, obj, (sObject *)sub->target, 0);
-    m_fC4 = ((p[1] + SimGeomMax(obj)[1]) - sub->m_vCenter[1]) * 10.0f + *(float *)((char *)sub + 0x180);
+    m_fC4 = ((p[1] + SimGeomMax(obj)[1]) - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_f180;
     m_fC8 = (m_fMaxHeight - m_fBC) * 10.0f + m_fC4;
     return 0;
 }
@@ -281,15 +281,15 @@ int obj_Snorkel::Init()
         else
             m_fMaxHeight = SimGeomMax(obj)[1] - SimGeomMin(obj)[1];
         m_fMaxHeight += m_fBC;
-        m_fC4 = ((p[1] + SimGeomMax(obj)[1]) - sub->m_vCenter[1]) * 10.0f + *(float *)((char *)sub + 0x180);
+        m_fC4 = ((p[1] + SimGeomMax(obj)[1]) - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_f180;
         m_fC8 = (m_fMaxHeight - m_fBC) * 10.0f + m_fC4;
     } else {
         m_fBC = SimAsin(obj->local.m[1][1]);
         m_fMaxHeight = 1.5707963f;
-        m_fC4 = (p[1] - sub->m_vCenter[1]) * 10.0f + *(float *)((char *)sub + 0x180);
+        m_fC4 = (p[1] - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_f180;
         m_fC8 = SimGeomMax(obj)[1] * 10.0f + m_fC4;
     }
-    m_nD0 = *(int *)((char *)sub + 0x34C);
+    m_nD0 = *(int *)&((unit_Submarine *)sub)->m_f34C;
     return 0;
 }
 
@@ -317,7 +317,7 @@ void obj_Snorkel::Update(float dt)
     if (m_bCC) {
         obj->local.t[1] = h;
         if (m_fB8 == 0) {
-            *(float *)((char *)sub + 0x34C) = m_fD0;
+            ((unit_Submarine *)sub)->m_f34C = m_fD0;
             return;
         }
     } else {
@@ -326,12 +326,12 @@ void obj_Snorkel::Update(float dt)
         obj->local.m[2][1] = c;
         obj->local.m[1][2] = -c;
         if (m_fB8 != 1.0f) {
-            *(float *)((char *)sub + 0x34C) = m_fD0;
+            ((unit_Submarine *)sub)->m_f34C = m_fD0;
             return;
         }
     }
     float g = GetHeight(true);
-    *(float *)((char *)sub + 0x34C) = m_fD0 > g ? m_fD0 : g;
+    ((unit_Submarine *)sub)->m_f34C = m_fD0 > g ? m_fD0 : g;
 }
 
 // ---------------------------------------------------------------- CSimRotLink, CSimRotAngle (SimParts.h)

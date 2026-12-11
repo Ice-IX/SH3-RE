@@ -458,8 +458,8 @@ float CSimUnit::GetLight(float *dir)
         sObject *l = (sObject *)s_pSimMan->m_aLights[i].m_pTarget;
         if (!l)
             continue;
-        float *col = (float *)((char *)l + 0xB4);
-        float in = (col[2] * 0.11f + col[1] * 0.59f + col[0] * 0.3f) * *(float *)((char *)l + 0xD8);
+        float *col = ((sLight *)l)->color;
+        float in = (col[2] * 0.11f + col[1] * 0.59f + col[0] * 0.3f) * ((sLight *)l)->intensity;
         unsigned int id = l->GetClassID();
         float v;
         if (id != 0xD) {
@@ -472,7 +472,7 @@ float CSimUnit::GetLight(float *dir)
                 float q = d[2] * d[2] + d[1] * d[1] + d[0] * d[0];
                 float inv;
                 *(int *)&inv = 0x5f3485bd - (*(int *)&q >> 1);  // the engine's fast 1/sqrt (no Newton step)
-                if (inv * *(float *)((char *)l + 0xE4) <= 1.0f)
+                if (inv * ((sSphericalLight *)l)->range <= 1.0f)
                     v = 0;
                 else {
                     v = in / (inv + inv + 1.0f);
@@ -480,7 +480,7 @@ float CSimUnit::GetLight(float *dir)
                         float n[3];
                         SimScale(n, d, inv);
                         float c = n[0] * l->world.m[0][1] + n[1] * l->world.m[1][1] + n[2] * l->world.m[2][1];
-                        if (c > (float)cos(*(float *)((char *)l + 0xE8) * 0.017453292f))
+                        if (c > (float)cos(((sConicLight *)l)->angle * 0.017453292f))
                             v = 0;
                     }
                 }

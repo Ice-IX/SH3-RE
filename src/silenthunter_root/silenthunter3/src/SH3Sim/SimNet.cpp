@@ -384,7 +384,7 @@ struct SSimDCLauncher
     int         m_nSlots;                   // +0xB4
     SSimDCSlot *m_pSlots;                   // +0xB8
 };
-#define SIM_UNIT_LIST(u, k) (*(SSimAutoList **)((char *)(u) + 0x330 + 4 * (k)))     // our view
+#define SIM_UNIT_LIST(u, k) ((&((unit_Ship *)(u))->m_pRacks)[k])     // unit_Ship's racks, K-guns, hedgehogs
 
 
 // A copy of an ammunition prototype in the world, at the world's origin.   // FITTED
