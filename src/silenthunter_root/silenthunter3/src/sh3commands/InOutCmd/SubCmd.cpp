@@ -145,17 +145,17 @@ void SubCmd::Stop()
 // FUNCTION: SH3 0x00510a90
 int SubCmd::AimGun(unit_Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget)
 { CP_SUBCMD_AIMGUN(target, index)
-    WeaponSystem *weapons = (WeaponSystem *)sub->m_pWeapons;
-    if (weapons && index < weapons->count) {
-        WeaponEntry *entry = &weapons->entries[index];
-        if (!entry->object)
+    wpn_SubTorpedoSys *weapons = sub->m_pWeapons;
+    if (weapons && index < weapons->m_nTubes) {
+        STorpTube *entry = &weapons->m_pTubes[index];
+        if (!entry->m_pTorpedo)
             return 3;
-        entry->object->SetFlags(target);
-        entry->object->m_type = mode;
-        entry->object->m_elevation = -elevation;
-        entry->object->m_targetMode = targetMode;
-        entry->target = entryTarget;
-        return ((WeaponSystem *)sub->m_pWeapons)->Update(index, 0);
+        ((GameObject *)entry->m_pTorpedo)->SetFlags(target);
+        ((GameObject *)entry->m_pTorpedo)->m_type = mode;
+        ((GameObject *)entry->m_pTorpedo)->m_elevation = -elevation;
+        ((GameObject *)entry->m_pTorpedo)->m_targetMode = targetMode;
+        entry->m_n20[5] = entryTarget;   // +0x34
+        return sub->m_pWeapons->vf32(index, false);
     }
     return 1;
 }
@@ -1031,7 +1031,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Stop_periscope:
                 if (m_sub->m_pParts[0]) {
-                    float h = ((void)0, ((SubPeriscope *)m_sub->m_pParts[0])->GetHeight(0));   // FITTED: as the engine orders above (the store follows the m_sub reload)
+                    float h = ((void)0, m_sub->m_pParts[0]->GetHeight(false));   // FITTED: as the engine orders above (the store follows the m_sub reload)
                     m_sub->Message(3, 0, *(unsigned int *)&h);
                 }
                 break;
@@ -1053,7 +1053,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Stop_obs_periscope:
                 if (m_sub->m_pParts[1]) {
-                    float h = ((void)0, ((SubPeriscope *)m_sub->m_pParts[1])->GetHeight(0));   // FITTED: as above
+                    float h = ((void)0, m_sub->m_pParts[1]->GetHeight(false));   // FITTED: as above
                     m_sub->Message(3, 1, *(unsigned int *)&h);
                 }
                 break;
@@ -1067,21 +1067,21 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Rise_snorkel:
                 if (m_sub->m_pParts[5]) {
-                    ((SubSnorkel *)m_sub->m_pParts[5])->SetTarget(((SubSnorkel *)m_sub->m_pParts[5])->m_nRaised, 0);
+                    m_sub->m_pParts[5]->SetHeight(m_sub->m_pParts[5]->m_fC8, false);
                     ShowMessage(0, 0x113f, -1, 0, false);
                 } else
                     ShowMessage(0, 0x1141, -1, 0, false);
                 break;
             case CMD_Lower_snorkel:
                 if (m_sub->m_pParts[5]) {
-                    ((SubSnorkel *)m_sub->m_pParts[5])->SetTarget(0, 0);
+                    m_sub->m_pParts[5]->SetHeight(0.0f, false);
                     ShowMessage(0, 0x1140, -1, 0, false);
                 } else
                     ShowMessage(0, 0x1141, -1, 0, false);
                 break;
             case CMD_Toggle_snorkel: {
-                SubSnorkel *snorkel = (SubSnorkel *)m_sub->m_pParts[5];
-                SendCommand((snorkel && snorkel->m_fTarget != 0.0f && !(snorkel->m_fPos < snorkel->m_fTarget)
+                obj_Extensible *snorkel = m_sub->m_pParts[5];
+                SendCommand((snorkel && snorkel->m_fB8 != 0.0f && !(snorkel->m_fB4 < snorkel->m_fB8)
                              ? CMD_Lower_snorkel : CMD_Rise_snorkel) | CMDF_CREW, 0, 0, 0);
                 break;
             }
@@ -1164,7 +1164,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 ShowMessage(1, 0x1272, -1, 0, false);
                 break;
             case CMD_Deploy_decoys:
-                if (m_sub->m_pDecoys && ((SubDecoys *)m_sub->m_pDecoys)->Deploy() == 0)
+                if (m_sub->m_pDecoys && m_sub->m_pDecoys->Fire() == 0)
                     ShowMessage(0, 0x113d, -1, 0, false);
                 else
                     ShowMessage(0, 0x113e, -1, 0, false);

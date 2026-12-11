@@ -4,7 +4,7 @@
 #define SIM_SUBTORPEDOSYS_H
 #include <string.h>
 #include "SimAttached.h"
-#include "Torpedo.h"
+class amun_Torpedo;   // Torpedo.h (not included: its Amun.h has a CUnit stand-in that sh3.exe's CUnit clashes with)
 
 #define SUBTORPEDOSYS_CLASSID   0x372026E5
 

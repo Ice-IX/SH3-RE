@@ -69,63 +69,15 @@ public:
     float m_flooded;        // +0x184
 };
 
-struct WeaponEntry
-{
-    GameObject *object;     // +0x00
-    PAD(4, 0x34);
-    int         target;     // +0x34
-};
-
-class WeaponSystem
-{
-public:
-    VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
-    VSLOT(10); VSLOT(11); VSLOT(12); VSLOT(13); VSLOT(14); VSLOT(15); VSLOT(16); VSLOT(17); VSLOT(18);
-    VSLOT(19); VSLOT(20); VSLOT(21); VSLOT(22); VSLOT(23); VSLOT(24); VSLOT(25); VSLOT(26); VSLOT(27);
-    VSLOT(28); VSLOT(29); VSLOT(30); VSLOT(31);
-    virtual int Update(int index, int flags);           // slot 32
-
-    PAD(4, 0xac);
-    WeaponEntry *entries;   // +0xac
-    int          count;     // +0xb0
-};
-
-// Sub-systems of the player's submarine reached by SubCmd::ExecuteCmd (slot names are ours).
-class SubPeriscope              // unit_Submarine::m_pParts[0] (attack), [1] (observation)
-{
-public:
-    VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
-    VSLOT(10); VSLOT(11); VSLOT(12); VSLOT(13); VSLOT(14); VSLOT(15); VSLOT(16); VSLOT(17); VSLOT(18);
-    VSLOT(19); VSLOT(20); VSLOT(21); VSLOT(22); VSLOT(23); VSLOT(24); VSLOT(25); VSLOT(26); VSLOT(27);
-    virtual float GetHeight(int i);                     // slot 28
-};
-class SubSnorkel                // unit_Submarine::m_pParts[5]
-{
-public:
-    VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
-    VSLOT(10); VSLOT(11); VSLOT(12); VSLOT(13); VSLOT(14); VSLOT(15); VSLOT(16); VSLOT(17); VSLOT(18);
-    VSLOT(19); VSLOT(20); VSLOT(21); VSLOT(22); VSLOT(23); VSLOT(24); VSLOT(25); VSLOT(26); VSLOT(27);
-    VSLOT(28);
-    virtual void SetTarget(int target, int b);          // slot 29
-    PAD(4, 0xb4);
-    float m_fPos;               // +0xb4
-    float m_fTarget;            // +0xb8
-    PAD(0xbc, 0xc8);
-    int   m_nRaised;            // +0xc8 (Rise_snorkel's target)
-};
-class SubDecoys                 // unit_Submarine::m_pDecoys
-{
-public:
-    VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
-    VSLOT(10); VSLOT(11); VSLOT(12); VSLOT(13); VSLOT(14); VSLOT(15); VSLOT(16); VSLOT(17); VSLOT(18);
-    VSLOT(19); VSLOT(20); VSLOT(21); VSLOT(22); VSLOT(23); VSLOT(24); VSLOT(25);
-    virtual int Deploy();                               // slot 26 (0: launched)
-};
 // The player's submarine is SH3Sim's unit_Submarine (Sim/Submarine.h).  Its Message (slot 3) takes
 // orders: 0 rudder (p1 = angle in radians), 2 depth (p1 = depth, p2 = crash flag), 3 periscope
-// (p1 = index, p2 = height); p1/p2 carry float bits.  The sub-systems above are views of its
-// m_pWeapons, m_pDecoys and m_pParts[0] / [1] / [5].
+// (p1 = index, p2 = height); p1/p2 carry float bits.  Its systems are SH3Sim's too: m_pWeapons the
+// torpedo system (its tubes' m_pTorpedo the GameObjects above), m_pDecoys the Bold launcher (Fire),
+// m_pParts[0] / [1] / [5] the periscopes and the snorkel (obj_Extensible: GetHeight, SetHeight).
 #include "../../Sim/Submarine.h"
+#include "../../Sim/SubTorpedoSys.h"
+#include "../../Sim/BoldsLauncher.h"
+#include "../../Sim/Extensible.h"
 
 // The torpedo data computer (Mission's CTDC / CTargetPtr).
 #include "../../Mission/TDC.h"

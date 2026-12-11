@@ -863,6 +863,13 @@ listed here and in the commit):
   Submarine.cpp's CSimSubPart view goes: the masts' slot 28 is obj_Extensible::GetHeight, Message 3 calls
   SetHeight (the periscope order), the propellers' parts are read as sController.
   V1, accepted (codegen only): unit_Submarine::Message (the height pushed through movss, same bits).
+- Sub-system views, 2 of 2 (sh3.exe): SubCmd_decls.h's WeaponSystem / WeaponEntry, SubPeriscope, SubSnorkel and
+  SubDecoys go: wpn_SubTorpedoSys (m_pTubes, m_nTubes, vf32 the fire order; a tube's +0x34 is m_n20[5]), STorpTube
+  (m_pTorpedo: the GameObject view stays), obj_Extensible for the periscopes and the snorkel (slot 28 GetHeight,
+  slot 29 SetHeight, which sh3.exe called SetTarget; the snorkel's +0xB4 / +0xB8 / +0xC8 are m_fB4 / m_fB8 / m_fC8)
+  and wpn_BoldsLauncher::Fire. Sim/SubTorpedoSys.h forward-declares amun_Torpedo: Torpedo.h's Amun.h has a
+  CUnit stand-in that clashes with sh3.exe's CUnit (open: replace it as CGameSim's was).
+  V1, accepted (codegen only): SubCmd::ExecuteCmd (the snorkel's heights: movss, and 0.0f stored, same values).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 
