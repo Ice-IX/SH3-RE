@@ -368,9 +368,9 @@ int wpn_SubTorpedoSys::Init()
                 ((CSimAttached *)t->m_n20[0])->running = false;
             } else {
                 if (o) {
-#define GEO_F(o, k)    (*(float *)((char *)(o)->geometry + (k)))      // our view: the geometry's box
-                    SimSet3(&TUBE_F(t, 0x0C), (GEO_F(o, 0x7C) + GEO_F(o, 0x70)) * 0.5f,
-                        (GEO_F(o, 0x80) + GEO_F(o, 0x74)) * 0.5f, GEO_F(o, 0x78));
+                    // the centre of the geometry's bounding box (x, y) at its minimum z
+                    SimSet3(&TUBE_F(t, 0x0C), (o->geometry->bboxMax[0] + o->geometry->bboxMin[0]) * 0.5f,
+                        (o->geometry->bboxMax[1] + o->geometry->bboxMin[1]) * 0.5f, o->geometry->bboxMin[2]);
                     SimXform(&TUBE_F(t, 0x0C), o->local);
                 }
                 if (t->m_p18)

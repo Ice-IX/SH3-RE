@@ -763,6 +763,8 @@ listed here and in the commit):
   pixelY (+0x100). 97 uses in Kernel, camera, game and PageEventCamera; SunHalo's CAM_ASPECT reads scaleY.
   Modernization.cpp's MODCAM macro goes (59 reads are members through Cam()); MODCAMI stays only for the
   layout entry's dword save / restore loop, its offsets are offsetof(sCamera, ...). V1: no change.
+- ParticleGenerator.cpp's CAMERA_LIGHTS / CAMERA_NUMLIGHTS / LIGHT_COLOR read sCamera::lights / nLights and
+  sLight::lit; SubTorpedoSys.cpp's GEO_F reads are geometry->bboxMin / bboxMax. V1: no change.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp

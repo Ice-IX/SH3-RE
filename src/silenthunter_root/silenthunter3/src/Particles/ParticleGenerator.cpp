@@ -997,10 +997,10 @@ int ParticleGenerator::Message(int msg, unsigned int p1, unsigned int p2)
     return 0;
 }
 
-// the camera's lights (Kernel.h's sCamera/sLight views lack them)
-#define CAMERA_LIGHTS(cam)      ((sLight **)((char *)(cam) + 0x10c))
-#define CAMERA_NUMLIGHTS(cam)   (*(int *)((char *)(cam) + 0x15c))
-#define LIGHT_COLOR(l)          (*(float (*)[3])((char *)(l) + 0xc0))
+// the camera's lights (sCamera::lights / nLights) and their lit colour (sLight::lit)
+#define CAMERA_LIGHTS(cam)      ((cam)->lights)
+#define CAMERA_NUMLIGHTS(cam)   ((cam)->nLights)
+#define LIGHT_COLOR(l)          ((l)->lit)
 
 inline void VecScaleAdd(float (&o)[3], float (&a)[3], float k, float (&b)[3]) { o[0] = a[0] * k + b[0]; o[1] = a[1] * k + b[1]; o[2] = a[2] * k + b[2]; } inline void VecScaleAddD(float (&o)[3], float (&a)[3], double k, float (&b)[3]) { o[0] = (float)(a[0] * k) + b[0]; o[1] = (float)(a[1] * k) + b[1]; o[2] = (float)(a[2] * k) + b[2]; }
 #line 1020
