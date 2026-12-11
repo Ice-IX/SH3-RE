@@ -1,6 +1,6 @@
 // Replay.h - the replay recorder, reader and writer of the multiplayer controllers (reconstruction; the
 // original header is not attested).  FITTED: the names.  Replay.cpp defines the members; the master creates
-// them (Master.cpp: its "m_pWriter" holds the reader and "m_pReaderA/B" the writers, P12) and the pages
+// them (Master.cpp: m_pReader, m_pWriterA/B) and the pages
 // drive them (Pages.cpp, PageNetSession.cpp, PageModes.cpp).
 #ifndef MULTIPLAYER_REPLAY_H
 #define MULTIPLAYER_REPLAY_H
@@ -126,7 +126,7 @@ public:
     bool  m_bDone;              // +0x8045
     char  _pad8046[2];
     unsigned int m_nFill;       // +0x8048
-    int   m_n804C;              // +0x804C
+    int   m_nSeed;              // +0x804C
 
     CReplayReader();
     virtual float GetTime();                                // 0
@@ -142,7 +142,7 @@ public:
     virtual void NextFile();                                // 10
     virtual void Fill();                                    // 11
     virtual bool ReadChunk();                               // 12
-    virtual int GetN804C();                                 // 13
+    virtual int GetSeed();                                 // 13
     virtual bool GetChunkTime(float *a, float *b);          // 14
 };
 

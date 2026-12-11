@@ -273,7 +273,7 @@ public:
     virtual ~CGameServer();
     virtual bool Init(bool retry, bool registered);         // 1: 0x1003c2e0
     virtual bool Stop();                                    // 2: 0x1003d1b0
-    virtual bool Close();                                   // 3
+    virtual bool Poll();                                    // 3: the per-frame poll (registry, Process)
     virtual int Dispatch(char *name, bool spectator);       // 4: the name check (0 accept, 2 delay)
     virtual void vf05(unsigned short id, char *name, bool spectator) {}     // 5..14: empty (ICF)
     virtual void vf06(unsigned short a) {}

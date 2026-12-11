@@ -1,7 +1,7 @@
 // Master.h - the master's interface (ID 0xAB0220BA), IMaster (reconstruction; the original header is not
-// attested).  FITTED: the names (P12: "CreateWriter" makes the replay reader, "CreateReaderA/B" the writers;
-// NewConfig makes the download manager, DeleteObject releases it; DisconnectClient returns the client's
-// network callback).  Master.cpp implements it; the pages reach it through the runtime class
+// attested).  FITTED: the names (renamed in the cleanup by what the slots do; P12 had "CreateReader" for the
+// reader, "CreateWriterA/B" for the writers, CreateDownload / ReleaseDownload for the download manager and
+// GetClientCallback for the client's network callback).  Master.cpp implements it; the pages reach it through the runtime class
 // "Multiplayer.Master" (Pages.h QueryMaster).
 #ifndef MULTIPLAYER_MASTER_H
 #define MULTIPLAYER_MASTER_H
@@ -15,8 +15,8 @@ class CLobbyRemote;
 class CReplayMux;
 class CReplayReader;
 class CReplayWriter;
-class CGSConfig;
-struct sVirtual;
+class IGSDownload;
+class IPage;
 
 class IMaster
 {
@@ -36,22 +36,22 @@ public:
     virtual CLobbyRemote *GetRemoteLobby() = 0;
     virtual void StartThread() = 0;                          // 13
     virtual void StopThread() = 0;
-    virtual void *GetCurrentPage() = 0;                      // 15
-    virtual int DisconnectClient() = 0;
+    virtual IPage *GetCurrentPage() = 0;                      // 15
+    virtual int GetClientCallback() = 0;
     virtual CReplayMux *CreateRecorder() = 0;                       // 17
-    virtual CReplayReader *CreateWriter() = 0;
-    virtual CReplayWriter *CreateReaderA() = 0;
-    virtual CReplayWriter *CreateReaderB() = 0;
+    virtual CReplayReader *CreateReader() = 0;
+    virtual CReplayWriter *CreateWriterA() = 0;
+    virtual CReplayWriter *CreateWriterB() = 0;
     virtual bool HasRecorder() = 0;                          // 21
-    virtual bool HasWriter() = 0;
-    virtual bool HasReaderA() = 0;
-    virtual bool HasReaderB() = 0;
+    virtual bool HasReader() = 0;
+    virtual bool HasWriterA() = 0;
+    virtual bool HasWriterB() = 0;
     virtual bool ReleaseRecorder() = 0;                      // 25
-    virtual bool ReleaseWriter() = 0;
-    virtual bool ReleaseReaderA() = 0;
-    virtual bool ReleaseReaderB() = 0;
-    virtual CGSConfig *NewConfig() = 0;                      // 29
-    virtual void DeleteObject(sVirtual *p) = 0;
+    virtual bool ReleaseReader() = 0;
+    virtual bool ReleaseWriterA() = 0;
+    virtual bool ReleaseWriterB() = 0;
+    virtual IGSDownload *CreateDownload() = 0;                      // 29
+    virtual void ReleaseDownload(IGSDownload *d) = 0;
     virtual int GetMode() = 0;                               // 31
     virtual void SetMode(int mode) = 0;
     virtual SServerInfo *NewSessionInfo() = 0;              // 33

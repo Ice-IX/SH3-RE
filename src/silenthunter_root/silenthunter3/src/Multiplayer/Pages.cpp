@@ -107,9 +107,9 @@ void CPageBase::Reset()
     IMaster *m = QueryMaster();
     if (m) {
         m->ReleaseRecorder();
-        m->ReleaseWriter();
-        m->ReleaseReaderA();
-        m->ReleaseReaderB();
+        m->ReleaseReader();
+        m->ReleaseWriterA();
+        m->ReleaseWriterB();
     }
 }
 
@@ -129,14 +129,14 @@ bool CPageBase::StartGame(int arg)
     char dst[0x800];
     int mode;
     IMaster *m = QueryMaster();
-    if (!m || ((mode = m->GetMode()) != 0 && mode != 1) || !m->CreateReaderB()) {
+    if (!m || ((mode = m->GetMode()) != 0 && mode != 1) || !m->CreateWriterB()) {
         ok = false;
         goto out;
     }
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
     {
-        CReplayWriter *w = m->CreateReaderA();
+        CReplayWriter *w = m->CreateWriterA();
         sprintf(name, "%s/%s.rep", p->m_pPath, p->m_pFile);
         if (!w->SaveAs(name))
             goto fail;

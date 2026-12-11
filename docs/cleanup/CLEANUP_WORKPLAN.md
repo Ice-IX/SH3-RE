@@ -794,14 +794,17 @@ Views that stay in the DLLs:
       MultiplayerShared.h IIDManagerServer). IMessageNet.h's client IIDManager has int placeholder types
       for sh3.exe's codegen. Unifying would change that declaration for every module: a separate,
       cross-module task.
-  - Possible follow-ups (renames; the user decides):
-    - IMaster's crossed names: CreateWriter makes the reader, CreateReaderA/B the writers; HasWriter /
-      HasReaderA/B and ReleaseWriter / ReleaseReaderA/B follow.
-    - NewConfig / DeleteObject typed CGSConfig* / sVirtual* (they are the IGSDownload).
-    - DisconnectClient returns the client's net callback.
-    - GetCurrentPage returns void*.
-    - CReplayReader::GetN804C is the seed.
-    - SSessionDescView's +0x1C0 is read as *(unsigned int *)(GetSession() + 1) (CClient::m_nStartParam).
+  - Renames (done at the user's request; V1: the renamed functions are instruction-identical, the other
+    changes are names only):
+    - IMaster's crossed replay names: CreateWriter / CreateReaderA/B -> CreateReader / CreateWriterA/B,
+      and the same for Has* and Release*; Master's m_pWriter / m_pReaderA/B -> m_pReader / m_pWriterA/B.
+    - NewConfig / DeleteObject -> CreateDownload / ReleaseDownload, typed IGSDownload* (the pages' casts go).
+    - DisconnectClient -> GetClientCallback.
+    - GetCurrentPage returns IPage* (Master's m_pPage too).
+    - CReplayReader::GetN804C / m_n804C -> GetSeed / m_nSeed.
+    - CGameServer's slot 3 Close -> Poll.
+  - Still open: SSessionDescView's +0x1C0 is read as *(unsigned int *)(GetSession() + 1)
+    (CClient::m_nStartParam).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

@@ -130,7 +130,7 @@ void *GetClientInterface(CClient *client);                  // 0x100084e0
 #include "Master.h"             // IMaster
 
 
-// The download manager the session page creates through the master (+0x4064; IMaster::NewConfig).
+// The download manager the session page creates through the master (+0x4064; IMaster::CreateDownload).
 #include "FileTransfer.h"      // IGSDownload
 // The master, through its runtime class (as Master.cpp's MasterInstance).
 __forceinline IMaster *QueryMaster()

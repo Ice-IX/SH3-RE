@@ -21,7 +21,7 @@ public:
     virtual bool IsComplete() = 0;                                  // 5
 };
 
-IGSDownload *CreateGSDownload(IClientPlayers *players);     // 0x10005320 (the master's NewConfig)
-void ReleaseDownload(IGSDownload *d);                       // 0x10002f80 (the master's DeleteObject)
+IGSDownload *CreateGSDownload(IClientPlayers *players);     // 0x10005320 (the master's CreateDownload)
+void ReleaseDownload(IGSDownload *d);                       // 0x10002f80 (the master's ReleaseDownload)
 
 #endif

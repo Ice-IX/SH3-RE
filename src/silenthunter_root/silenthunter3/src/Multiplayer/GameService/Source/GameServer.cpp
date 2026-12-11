@@ -31,7 +31,7 @@ int CGameServer::Dispatch(char *name, bool spectator)
 }
 
 // FUNCTION: MULTIPLAYER 0x10039e20
-bool CGameServer::Close()
+bool CGameServer::Poll()
 {
     if (!m_bOpen)
         return false;

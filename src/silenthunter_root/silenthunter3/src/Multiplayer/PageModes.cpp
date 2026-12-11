@@ -79,7 +79,7 @@ bool CPageModeA::Load(int arg)
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     idm->vf08();
     msg->vf06();
-    CReplayReader *w = m->CreateWriter();
+    CReplayReader *w = m->CreateReader();
     SLoadPaths *p = (SLoadPaths *)arg;
     SLoadInfo *info = p->m_pInfo;
     SetSaveLoadPath(p->m_pPath);
@@ -128,7 +128,7 @@ bool CPageModeA::Load(int arg)
     ((IIDManagerNet *)idm)->SetLocalMachine(0);
     ((IIDManagerNet *)idm)->SetServer(false);
     SetC(1);
-    RandomSeed(w->GetN804C());
+    RandomSeed(w->GetSeed());
     return true;
 }
 
@@ -172,18 +172,18 @@ bool CPageModeB::Sync(IMaster *m, CReplayReader *r)
 {
     float a, b;
     while (r->GetChunkTime(&a, &b)) { STAB_DO(if ((*(unsigned int *)&a & 0x7FFFFFFF) > 0x7F800000) break)    // MP-10: a NaN chunk time is never consumed
-        if (m->HasWriter()) {
-            CReplayReader *x = m->CreateWriter();
+        if (m->HasReader()) {
+            CReplayReader *x = m->CreateReader();
             x->SetOffset(a);
             x->SetTime(b);
         }
-        if (m->HasReaderA()) {
-            CReplayWriter *x = m->CreateReaderA();
+        if (m->HasWriterA()) {
+            CReplayWriter *x = m->CreateWriterA();
             x->SetOffset(a);
             x->SetTime(b);
         }
-        if (m->HasReaderB()) {
-            CReplayWriter *x = m->CreateReaderB();
+        if (m->HasWriterB()) {
+            CReplayWriter *x = m->CreateWriterB();
             x->SetOffset(a);
             x->SetTime(b);
         }
@@ -204,7 +204,7 @@ bool CPageModeB::Start(int arg)
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     idm->vf08();
     msg->vf06();
-    CReplayReader *r = m->CreateWriter();
+    CReplayReader *r = m->CreateReader();
     SSavePaths *p = (SSavePaths *)arg;
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
@@ -226,7 +226,7 @@ bool CPageModeB::Start(int arg)
     sprintf(name, "%s/%s.sav", p->m_pPath, p->m_pFile);
     if (!r->Open(name))
         return false;
-    unsigned int seed = r->GetN804C();
+    unsigned int seed = r->GetSeed();
     CReplayMux *rec = m->CreateRecorder();
     rec->SetSourceA(r);
     rec->SetSourceB(0);
@@ -246,7 +246,7 @@ bool CPageModeB::Seed(int arg)
 {
     if (GetC() != 1)
         return false;
-    RandomSeed(QueryMaster()->CreateWriter()->GetN804C());
+    RandomSeed(QueryMaster()->CreateReader()->GetSeed());
     SetC(2);
     return true;
 }
@@ -259,7 +259,7 @@ bool CPageModeB::Run(int arg)
     if (GetC() != 2)
         return false;
     IMaster *m = QueryMaster();
-    CReplayReader *r = m->CreateWriter();
+    CReplayReader *r = m->CreateReader();
     if (!Sync(m, r))
         return false;
     char name[0x400];
@@ -272,10 +272,10 @@ bool CPageModeB::Run(int arg)
     float t = r->GetTime();
     SetC(0);
     m->SetMode(0);
-    IPage *page = (IPage *)m->GetCurrentPage();
+    IPage *page = m->GetCurrentPage();
     CReplayMux *rec = m->CreateRecorder();
     rec->ClearSourceA();
-    m->ReleaseWriter();
+    m->ReleaseReader();
     page->OnMessage(0x12e, 0);
     IIDManagerWalk *idm = (IIDManagerWalk *)MsgNet::GetDefaultIDManager();
     MsgNet::SIDNet id;
@@ -288,14 +288,14 @@ bool CPageModeB::Run(int arg)
         }
     }
     sprintf(tmp, "%s/replay.tmp", GetDataPath());
-    CReplayWriter *w = m->CreateReaderA();
+    CReplayWriter *w = m->CreateWriterA();
     if (!w->Open(tmp, 0, true))
         return false;
     w->SetOffset(t);
     w->SetTime(t);
     rec->SetSourceB(0);
     sprintf(tmp, "%s/save.tmp", GetDataPath());
-    w = m->CreateReaderB();
+    w = m->CreateWriterB();
     if (!w->Open(tmp, 0, true))
         return false;
     w->SetOffset(t);
@@ -363,9 +363,9 @@ bool CPageModeC::Save(int arg)
     unsigned int seed = Random32();
     char name[0x400];
     sprintf(name, "%s/replay.tmp", GetDataPath());
-    m->CreateReaderA()->Open(name, seed, false);
+    m->CreateWriterA()->Open(name, seed, false);
     sprintf(name, "%s/save.tmp", GetDataPath());
-    CReplayWriter *w = m->CreateReaderB();
+    CReplayWriter *w = m->CreateWriterB();
     bool stabOpened = w->Open(name, seed, false);  // A2-MP-07: the result is returned (the original dropped it)
     CReplayMux *rec = m->CreateRecorder();
     rec->SetSourceA(0);
@@ -409,7 +409,7 @@ bool CPageModeC::Load(int arg)
     m = QueryMaster();
     if (!m || m->GetMode() != 0)
         goto fail;
-    w = m->CreateReaderB();
+    w = m->CreateWriterB();
     if (!w)
         goto fail;
     // A2-MP-02: refuse while the running log has stopped (IsClosed) or lost data (a failed write or flush): its copy
@@ -430,7 +430,7 @@ bool CPageModeC::Load(int arg)
     sprintf(name, (tmpSet ? "%s/%s.sav" STAB_TMP_SUFFIX : "%s/%s.sav"), p->m_pPath, p->m_pFile);     // MP-04
     if (!w->SaveAs(name))
         goto fail;
-    wb = m->CreateReaderA();
+    wb = m->CreateWriterA();
     sprintf(name, (tmpSet ? "%s/%s.rsf" STAB_TMP_SUFFIX : "%s/%s.rsf"), p->m_pPath, p->m_pFile);     // MP-04
     if (!wb->SaveAs(name) && STAB_SEL(wb->StabState() != 1, true))   // A2-MP-06: writer B without a file writes the empty .rsf as the original (nothing reads it)
         goto fail;

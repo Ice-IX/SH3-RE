@@ -321,9 +321,9 @@ int CReplayReader::SendNetChunk(int a, int size, unsigned char reliable, unsigne
 }
 
 // FUNCTION: MULTIPLAYER 0x1000b200
-int CReplayReader::GetN804C()
+int CReplayReader::GetSeed()
 {
-    return m_n804C;
+    return m_nSeed;
 }
 
 // (twenty-fourth pass: defined before Close, the first deleter of a chunk, so ??_GSReplayChunk gets its IL
@@ -434,7 +434,7 @@ CReplayReader::CReplayReader()
     m_nLen = 0;
     m_nFill = 0;
     m_pBuf = 0;
-    m_n804C = 0;
+    m_nSeed = 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000b420
@@ -508,7 +508,7 @@ bool CReplayReader::Open(char *name)
         Close();
         return false;
     }
-    m_n804C = head.m_nValue;
+    m_nSeed = head.m_nValue;
     return true;
 }
 

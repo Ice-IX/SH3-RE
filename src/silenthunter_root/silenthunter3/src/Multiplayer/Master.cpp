@@ -54,8 +54,8 @@ using namespace MsgNet;
 #include "Lobbies.h"           // CLobbyRemote
 
 // Replay recorder, reader and writer (vftables 0x1004f7ac, 0x1004f870, 0x1004f8b8; Replay.cpp).  The master's
-// member and slot names are ours and stay (P12): "m_pWriter" (CreateWriter) holds the replay READER,
-// "m_pReaderA/B" hold WRITERS.
+// member and slot names are ours (P12 had them crossed: "m_pReader" / CreateReader for the reader,
+// "m_pWriterA/B" for the writers; renamed in the cleanup).
 #include "Replay.h"            // CReplayMux, CReplayReader, CReplayWriter
 
 // Session info packing: SServerInfo above (0xf0 bytes, ctor 0x1000a850; nineteenth pass: was the CSessionInfo view).
@@ -125,7 +125,7 @@ public:
     char           m_Text1[0x800];          // +0x848
     char           m_Text2[0x800];          // +0x1048
     char           m_Text3[0x800];          // +0x1848
-    void          *m_pPage;                 // +0x2048  page of the current mode
+    class IPage   *m_pPage;                 // +0x2048  page of the current mode
     int            m_nStop;                 // +0x204C  stops the worker thread
     DWORD          m_ThreadId;              // +0x2050
     HANDLE         m_hThread;               // +0x2054
@@ -135,9 +135,9 @@ public:
     CClient       *m_pClient;               // +0x2064
     CLobbyRemote  *m_pRemote;               // +0x2068
     CReplayMux *m_pRecorder;           // +0x206C
-    CReplayReader *m_pWriter;               // +0x2070
-    CReplayWriter *m_pReaderA;              // +0x2074
-    CReplayWriter *m_pReaderB;              // +0x2078
+    CReplayReader *m_pReader;               // +0x2070
+    CReplayWriter *m_pWriterA;              // +0x2074
+    CReplayWriter *m_pWriterB;              // +0x2078
     // stage 2 (A2-MP-10): the worker generation.  StopThread raises it; a worker runs while the value it was
     // started with is current, so a worker a timed-out StopThread left ends by itself and a new one can start.
     volatile long  m_nStabGen;
@@ -166,22 +166,22 @@ public:
     virtual CLobbyRemote*GetRemoteLobby();
     virtual void StartThread();
     virtual void StopThread();
-    virtual void*GetCurrentPage();
-    virtual int DisconnectClient();
+    virtual IPage *GetCurrentPage();
+    virtual int GetClientCallback();
     virtual CReplayMux *CreateRecorder();
-    virtual CReplayReader *CreateWriter();
-    virtual CReplayWriter *CreateReaderA();
-    virtual CReplayWriter *CreateReaderB();
+    virtual CReplayReader *CreateReader();
+    virtual CReplayWriter *CreateWriterA();
+    virtual CReplayWriter *CreateWriterB();
     virtual bool HasRecorder();
-    virtual bool HasWriter();
-    virtual bool HasReaderA();
-    virtual bool HasReaderB();
+    virtual bool HasReader();
+    virtual bool HasWriterA();
+    virtual bool HasWriterB();
     virtual bool ReleaseRecorder();
-    virtual bool ReleaseWriter();
-    virtual bool ReleaseReaderA();
-    virtual bool ReleaseReaderB();
-    virtual CGSConfig *NewConfig();
-    virtual void DeleteObject(sVirtual *p);
+    virtual bool ReleaseReader();
+    virtual bool ReleaseWriterA();
+    virtual bool ReleaseWriterB();
+    virtual IGSDownload *CreateDownload();
+    virtual void ReleaseDownload(IGSDownload *d);
     virtual int GetMode() { return m_nMode; }
     virtual void SetMode(int mode);
     virtual SServerInfo*NewSessionInfo();
@@ -213,7 +213,7 @@ public:
 MasterClass g_MasterClassData;  // 0x1005f930 (dynamic initializer 0x1004d880)
 
 // The master instance, through its runtime class (the class keeps one object).  An inline helper
-// (inlined into GetClientInterface and NewConfig) with an out-of-line copy for the pages.  FITTED:
+// (inlined into GetClientInterface and CreateDownload) with an out-of-line copy for the pages.  FITTED:
 // how the original got both forms is not known.
 inline sRuntimeInstance *MasterInstance()
 {
@@ -293,19 +293,19 @@ void Master::Action(float dt)
     if (m_pLobby)
         m_pLobby->Poll(dt);
     if (m_pServer)
-        m_pServer->Close();                 // (slot 3: despite its name, the server's poll)
+        m_pServer->Poll();
     if (m_pClient)
         m_pClient->Action(dt);
-    if (m_pReaderA)
-        m_pReaderA->Advance(dt);
-    if (m_pWriter)
-        m_pWriter->Advance(dt);
-    if (m_pReaderB)
-        m_pReaderB->Advance(dt);
-    if (m_pReaderA && m_pClient)
-        m_pReaderA->SetTime(m_pClient->GetTimeMs() * 0.001f);
-    if (m_pReaderB && m_pClient)
-        m_pReaderB->SetTime(m_pClient->GetTimeMs() * 0.001f);
+    if (m_pWriterA)
+        m_pWriterA->Advance(dt);
+    if (m_pReader)
+        m_pReader->Advance(dt);
+    if (m_pWriterB)
+        m_pWriterB->Advance(dt);
+    if (m_pWriterA && m_pClient)
+        m_pWriterA->SetTime(m_pClient->GetTimeMs() * 0.001f);
+    if (m_pWriterB && m_pClient)
+        m_pWriterB->SetTime(m_pClient->GetTimeMs() * 0.001f);
     if (m_pRemote)
         m_pRemote->Action(dt);
     g_PageNetSession.Poll(*(int *)&dt);
@@ -492,14 +492,14 @@ CLobbyRemote *Master::GetRemoteLobby()
 }
 
 // FUNCTION: MULTIPLAYER 0x100082a0
-void *Master::GetCurrentPage()
+IPage *Master::GetCurrentPage()
 {
     return m_pPage;
 }
 
-// Despite the name this returns the client's GetCallback (slot 11 of its connection interface): the pages pass the result to the messenger as its network callback.
+// The client's GetCallback (slot 11 of its connection interface): the pages pass the result to the messenger as its network callback.
 // FUNCTION: MULTIPLAYER 0x100082b0
-int Master::DisconnectClient()
+int Master::GetClientCallback()
 {
     if (m_pClient)
         return (int)m_pClient->GetCallback();
@@ -513,21 +513,21 @@ bool Master::HasRecorder()
 }
 
 // FUNCTION: MULTIPLAYER 0x100082e0
-bool Master::HasWriter()
+bool Master::HasReader()
 {
-    return m_pWriter != 0;
+    return m_pReader != 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x100082f0
-bool Master::HasReaderA()
+bool Master::HasWriterA()
 {
-    return m_pReaderA != 0;
+    return m_pWriterA != 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x10008300
-bool Master::HasReaderB()
+bool Master::HasWriterB()
 {
-    return m_pReaderB != 0;
+    return m_pWriterB != 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x10008310
@@ -541,39 +541,39 @@ inline bool Master::ReleaseRecorder()
 }
 
 // FUNCTION: MULTIPLAYER 0x10008340
-inline bool Master::ReleaseWriter()
+inline bool Master::ReleaseReader()
 {
-    if (!m_pWriter)
+    if (!m_pReader)
         return false;
-    delete m_pWriter;
-    m_pWriter = 0;
+    delete m_pReader;
+    m_pReader = 0;
     return true;
 }
 
 // FUNCTION: MULTIPLAYER 0x10008370
-inline bool Master::ReleaseReaderA()
+inline bool Master::ReleaseWriterA()
 {
-    if (!m_pReaderA)
+    if (!m_pWriterA)
         return false;
-    delete m_pReaderA;
-    m_pReaderA = 0;
+    delete m_pWriterA;
+    m_pWriterA = 0;
     return true;
 }
 
 // FUNCTION: MULTIPLAYER 0x100083a0
-inline bool Master::ReleaseReaderB()
+inline bool Master::ReleaseWriterB()
 {
-    if (!m_pReaderB)
+    if (!m_pWriterB)
         return false;
-    delete m_pReaderB;
-    m_pReaderB = 0;
+    delete m_pWriterB;
+    m_pWriterB = 0;
     return true;
 }
 
 // FUNCTION: MULTIPLAYER 0x100083d0
-void Master::DeleteObject(sVirtual *p)
+void Master::ReleaseDownload(IGSDownload *d)
 {
-    ReleaseDownload((IGSDownload *)p);
+    ::ReleaseDownload(d);
 }
 
 // FUNCTION: MULTIPLAYER 0x100083e0
@@ -633,8 +633,8 @@ Master::Master(sRuntimeInstance **list, unsigned int) : sController(list)
     m_pServer = 0;
     m_pClient = 0;
     m_pRecorder = 0;
-    m_pWriter = 0;
-    m_pReaderA = 0;
+    m_pReader = 0;
+    m_pWriterA = 0;
     m_nMode = 0;
     m_Name[0] = 0;
     m_Password[0] = 0;
@@ -663,9 +663,9 @@ Master::~Master()
     ReleaseServer();
     ReleaseLobby();
     ReleaseRecorder();
-    ReleaseWriter();
-    ReleaseReaderA();
-    ReleaseReaderB();
+    ReleaseReader();
+    ReleaseWriterA();
+    ReleaseWriterB();
     ReleaseRemoteLobby();
     IMessenger *msg = GetDefaultMessenger();
     if (msg)
@@ -747,35 +747,35 @@ CReplayMux *Master::CreateRecorder()
 }
 
 // FUNCTION: MULTIPLAYER 0x10008980
-CReplayReader *Master::CreateWriter()
+CReplayReader *Master::CreateReader()
 {
-    if (m_pWriter)
-        return m_pWriter;
-    return m_pWriter = new CReplayReader;
+    if (m_pReader)
+        return m_pReader;
+    return m_pReader = new CReplayReader;
 }
 
 // FUNCTION: MULTIPLAYER 0x100089c0
-CReplayWriter *Master::CreateReaderA()
+CReplayWriter *Master::CreateWriterA()
 {
-    if (m_pReaderA)
-        return m_pReaderA;
-    return m_pReaderA = new CReplayWriter;
+    if (m_pWriterA)
+        return m_pWriterA;
+    return m_pWriterA = new CReplayWriter;
 }
 
 // FUNCTION: MULTIPLAYER 0x10008a00
-CReplayWriter *Master::CreateReaderB()
+CReplayWriter *Master::CreateWriterB()
 {
-    if (m_pReaderB)
-        return m_pReaderB;
-    return m_pReaderB = new CReplayWriter;
+    if (m_pWriterB)
+        return m_pWriterB;
+    return m_pWriterB = new CReplayWriter;
 }
 
 // The file-transfer manager of FileTransfer.cpp for the current client's players (released with
-// DeleteObject).
+// ReleaseDownload).
 // FUNCTION: MULTIPLAYER 0x10008a40
-CGSConfig *Master::NewConfig()
+IGSDownload *Master::CreateDownload()
 {
-    return (CGSConfig *)CreateGSDownload((IClientPlayers *)QueryClientInterface(0));
+    return CreateGSDownload((IClientPlayers *)QueryClientInterface(0));
 }
 
 // In-class members emitted with the vftables (bound by sh3match):

@@ -196,7 +196,7 @@ void CPageNetSession::PollJoining(int dt)
             SetB(0x138f);
             return;
         }
-        MsgNet::GetDefaultMessenger()->vf10(m2->DisconnectClient());   // the client's net callback, see Master.cpp
+        MsgNet::GetDefaultMessenger()->vf10(m2->GetClientCallback());   // the client's net callback, see Master.cpp
         IClientConnection *c = (IClientConnection *)GetConnection(0);
         short res = c->Connect((int)r->m_Session.m_szAltAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (int)r->m_szUser, (int)r->m_Session.m_szPassword, 0);
         // a connection error (-1100..-1106) on the first address: try the host's other address
@@ -305,7 +305,7 @@ void CPageNetSession::PollLoading(int dt)
                     return;
                 m->ReleaseRemoteLobby();
             }
-            m->DeleteObject((sVirtual *)m_pDownload);
+            m->ReleaseDownload(m_pDownload);
             SetC(9);
             return;
         }
@@ -354,7 +354,7 @@ bool CPageNetSession::Request2(SPageEntry *e)
     IMaster *m = QueryMaster();
     if (m->CreateClient() < 0)
         return false;
-    MsgNet::GetDefaultMessenger()->vf10(m->DisconnectClient());
+    MsgNet::GetDefaultMessenger()->vf10(m->GetClientCallback());
     IClientConnection *cn = QueryConnection();
     if (cn->Connect((int)s->m_szA1, (unsigned short)s->m_n19C, (int)e->m_Name, (int)e->m_Text, 0) < 0) {
         m->ReleaseClient();
@@ -427,7 +427,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
         m->ReleaseServer();
         return false;
     }
-    MsgNet::GetDefaultMessenger()->vf10(m->DisconnectClient());
+    MsgNet::GetDefaultMessenger()->vf10(m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
     if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_sz173, (int)rec->m_szPassword, 0) < 0) {
@@ -529,8 +529,8 @@ void CPageNetSession::StartRecording(int arg)
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     IIDManagerFlag *idm = (IIDManagerFlag *)MsgNet::GetDefaultIDManager();
     CReplayMux *rec = m->CreateRecorder();
-    rec->SetSourceA((IReplaySource *)m->DisconnectClient());    // the client's net callback (Master.cpp)
-    CReplayWriter *rd = m->CreateReaderA();
+    rec->SetSourceA((IReplaySource *)m->GetClientCallback());    // the client's net callback (Master.cpp)
+    CReplayWriter *rd = m->CreateWriterA();
     char name[1024];
     sprintf(name, "%s/replay.tmp", GetDataPath());
     rd->Open(name, arg, false);
@@ -775,7 +775,7 @@ bool CPageNetSession::Leave(int arg)
         Reset();
         if (m) {
             if (m_pDownload) {
-                m->DeleteObject((sVirtual *)m_pDownload);
+                m->ReleaseDownload(m_pDownload);
                 m_pDownload = 0;
             }
             m->ReleaseClient();
@@ -794,7 +794,7 @@ bool CPageNetSession::Leave(int arg)
         Reset();
         if (m) {
             if (m_pDownload) {
-                m->DeleteObject((sVirtual *)m_pDownload);
+                m->ReleaseDownload(m_pDownload);
                 m_pDownload = 0;
             }
             m->ReleaseClient();
@@ -871,7 +871,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
         OnMessage(0, 0);
         return false;
     }
-    MsgNet::GetDefaultMessenger()->vf10(m->DisconnectClient());
+    MsgNet::GetDefaultMessenger()->vf10(m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
     if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_sz173, (int)rec->m_szPassword, 0) < 0) {
@@ -949,7 +949,7 @@ bool CPageNetSession::Request6(SPageEntry *e)
     if (!sp->m_nHumans)
         Trace("PageNetSession: Action: Error! No human players!");
     RandomSeed(*(unsigned int *)(sd + 1));
-    m_pDownload = (IGSDownload *)m->NewConfig();
+    m_pDownload = m->CreateDownload();
     if (!m_pDownload) {
         OnMessage(0, 0);
         return false;
