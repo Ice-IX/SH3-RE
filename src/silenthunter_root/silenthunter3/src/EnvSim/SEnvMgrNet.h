@@ -75,7 +75,19 @@ struct EnvMissionInfo
     int   m_nYear, m_nMonth, m_nDay;    // +0x2790
 };
 
-// Offsets into objects of other images (the game root, its camera and ships; FITTED device)
+// The game root: sh3.exe's CGameSim (game/GameSim.h).  EnvSim holds it as an sRuntimeInstance; the cast keeps
+// the plain pointer (no base adjustment), as the offset reads did.
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>          // SYSTEMTIME (CGameSim::m_time)
+#include "../game/GameSim.h"
+inline CGameSim *EnvGameRoot(void *root) { return (CGameSim *)root; }
+
+// Offsets into objects of other images still read by offset (its camera and ships; FITTED device)
 typedef float EnvVec2[2];
 typedef float EnvVec3[3];
 #define ENV_AT(type, p, off)    (*(type *)((char *)(p) + (off)))

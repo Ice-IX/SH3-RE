@@ -718,6 +718,19 @@ deleting destructors (??_G / ??_E / ??_F).
   (controller 0x2e7a6593, SH3Sim/Submarine.cpp on Sim/Hydro.h). Sim/Sim.h has SH3Sim's own stand-ins of sh3.exe
   classes (CGameSim, ...), so sharing its headers with sh3.exe is the SH3Sim part of the foreign-object step.
 
+The foreign-object macros and raw reads (C5 step 3, in progress; the user's rule of 2026-12-10: codegen-only V1
+differences, i.e. same reads, writes, calls and values with other registers or instructions, are accepted and
+listed here and in the commit):
+- EnvSim's ENV_AT on the game root (48 of 82): SEnvMgrNet.h includes game/GameSim.h (with <windows.h>, lean and
+  NOMINMAX, for CGameSim::m_time's SYSTEMTIME; the first windows.h in SEnvMgr.cpp: V1 shows no other change) and
+  reads CGameSim through EnvGameRoot(m_pRoot) (a plain cast, no base adjustment). The sea parameters are
+  m_water.m_sea's (CSeaWaves; EnvSim's names in the comments of its wave table), the fog and water colours
+  m_fogAbove / m_fogUnder / m_waterColor0/1 / m_waterAlpha0/1, the foam colours m_water.m_foam->m_dayColor /
+  m_nightColor, the date m_time.wMonth / wDay, the rain intensity m_820. Kept by offset: the embedded wave
+  surface +0x35C (called through the member, its virtual Init would bind directly to sh3.exe's CSeaWaves::Init).
+  V1, accepted (codegen only): SEnvMgr::Init, the argument registers of FogTable::GetRange / GetEF and the copy of
+  m_820 into the rain (movss for mov, the same bits).
+
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp
 read CMisUnitsConfig, CGameInfo and CUnit; gameinfo.cpp reads CPlatform (the tonnage sums add

@@ -1544,47 +1544,47 @@ void SEnvMgr::UpdateWaves(float dt)
             t = 1.0f;
     } else
         t = 0.0f;
-    ENV_AT(float, m_pRoot, 0x36C) = WaveLerp(m_waves[lo].m_vScale[0], m_waves[hi].m_vScale[0], t);
-    ENV_AT(float, m_pRoot, 0x370) = WaveLerp(m_waves[lo].m_vScale[1], m_waves[hi].m_vScale[1], t);
-    ENV_AT(float, m_pRoot, 0x374) = WaveLerp(m_waves[lo].m_vScale[2], m_waves[hi].m_vScale[2], t);
-    ENV_AT(float, m_pRoot, 0x388) = WaveLerp(m_waves[lo].m_vScale[3], m_waves[hi].m_vScale[3], t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_heightScale = WaveLerp(m_waves[lo].m_vScale[0], m_waves[hi].m_vScale[0], t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_14 = WaveLerp(m_waves[lo].m_vScale[1], m_waves[hi].m_vScale[1], t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_18 = WaveLerp(m_waves[lo].m_vScale[2], m_waves[hi].m_vScale[2], t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_2c = WaveLerp(m_waves[lo].m_vScale[3], m_waves[hi].m_vScale[3], t);
     float lu = WaveLerp(m_waves[lo].m_vBumpScale[0], m_waves[hi].m_vBumpScale[0], t);
     float lv = WaveLerp(m_waves[lo].m_vBumpScale[1], m_waves[hi].m_vBumpScale[1], t);     // P4b: both before the floors (lv is kept as a float across the call, as the original)
     float bu = (float)floor(lu + 0.5f); float bv = (float)floor(lv + 0.5f);
     sRuntimeInstance *root = m_pRoot;
-    float d = bu - ENV_AT(float, root, 0x37C);
+    float d = bu - EnvGameRoot(root)->m_water.m_sea.m_20;
     if (!(fabs(d) < dt * 0.1f)) {       // P4b: NaN tests as the original
         int s = -1;
         if (!(d < 0.0f))
             s = 1;
-        bu = (float)s * dt * 0.1f + ENV_AT(float, root, 0x37C);
+        bu = (float)s * dt * 0.1f + EnvGameRoot(root)->m_water.m_sea.m_20;
     }
-    d = bv - ENV_AT(float, root, 0x380);
+    d = bv - EnvGameRoot(root)->m_water.m_sea.m_24;
     if (!(fabs(d) < dt * 0.1f)) {
         int s = -1;
         if (!(d < 0.0f))
             s = 1;
-        bv = (float)s * dt * 0.1f + ENV_AT(float, root, 0x380);
+        bv = (float)s * dt * 0.1f + EnvGameRoot(root)->m_water.m_sea.m_24;
     }
-    ENV_AT(float, root, 0x37C) = bu;
-    ENV_AT(float, m_pRoot, 0x380) = bv;
-    ENV_AT(float, m_pRoot, 0x384) = WaveLerp(m_waves[lo].m_vBumpScale[2], m_waves[hi].m_vBumpScale[2], t);
-    STAB_DO(ENV_AT(float, m_pRoot, 0x3AC) = (m_pClouds ? m_pClouds->GetFresnel() : 1.0f) * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t)) STAB_ORIG(ENV_AT(float, m_pRoot, 0x3AC) = m_pClouds->GetFresnel() * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t))   // GC-07: no Clouds child
+    EnvGameRoot(root)->m_water.m_sea.m_20 = bu;
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_24 = bv;
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_normalScale = WaveLerp(m_waves[lo].m_vBumpScale[2], m_waves[hi].m_vBumpScale[2], t);
+    STAB_DO(EnvGameRoot(m_pRoot)->m_water.m_sea.m_50 = (m_pClouds ? m_pClouds->GetFresnel() : 1.0f) * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t)) STAB_ORIG(EnvGameRoot(m_pRoot)->m_water.m_sea.m_50 = m_pClouds->GetFresnel() * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t))   // GC-07: no Clouds child
     float harm = (float)m_waves[hi].m_nLargeWavesArmonics * t + (1.0f - t) * (float)m_waves[lo].m_nLargeWavesArmonics;
-    ENV_AT(float, m_pRoot, 0x3DC) = WaveLerp(m_waves[lo].m_fLargeWavesCoef, m_waves[hi].m_fLargeWavesCoef, t);
-    if (fabs(harm - ENV_AT(float, m_pRoot, 0x3D8)) > 0.1f) {
-        ENV_AT(float, m_pRoot, 0x3D8) = harm;
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_cutoffScale = WaveLerp(m_waves[lo].m_fLargeWavesCoef, m_waves[hi].m_fLargeWavesCoef, t);
+    if (fabs(harm - EnvGameRoot(m_pRoot)->m_water.m_sea.m_cutoff) > 0.1f) {
+        EnvGameRoot(m_pRoot)->m_water.m_sea.m_cutoff = harm;
         ENV_AT(IEnvWaveSurface, m_pRoot, 0x35C).Rebuild();     // P4b fix: the wave surface is EMBEDDED at +0x35C (the original passes &root[0x35C]), not a pointer
     }
-    ENV_AT(float, m_pRoot, 0x3F4) = WaveLerp(m_waves[lo].m_fSeaSpeed, m_waves[hi].m_fSeaSpeed, t);
-    STAB_DO(ENV_AT(float, m_pRoot, 0x3BC) = (m_pClouds ? m_pClouds->GetReflectionIntensity() : 1.0f) * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t)) STAB_ORIG(ENV_AT(float, m_pRoot, 0x3BC) = m_pClouds->GetReflectionIntensity() * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t))   // GC-07: no Clouds child
-    ENV_AT(float, m_pRoot, 0x3C0) = WaveLerp(m_waves[lo].m_fReflBias, m_waves[hi].m_fReflBias, t);
-    ENV_AT(float, m_pRoot, 0x3C8) = WaveLerp(m_waves[lo].m_fWindCoef, m_waves[hi].m_fWindCoef, t);
-    ENV_AT(float, m_pRoot, 0x3E8) = (float)sin((m_fStartWindHeading + 180.0f) * 0.017453292f);
-    ENV_AT(float, m_pRoot, 0x3EC) = 0;
-    ENV_AT(float, m_pRoot, 0x3F0) = (float)cos((m_fStartWindHeading + 180.0f) * 0.017453292f);
-    ENV_AT(float, m_pRoot, 0x3D0) = m_fStartWindSpeed;
-    m_fog.m_fScale = ENV_AT(float, m_pRoot, 0x36C) / m_waves[0].m_vScale[0];
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_timeScale = WaveLerp(m_waves[lo].m_fSeaSpeed, m_waves[hi].m_fSeaSpeed, t);
+    STAB_DO(EnvGameRoot(m_pRoot)->m_water.m_sea.m_60 = (m_pClouds ? m_pClouds->GetReflectionIntensity() : 1.0f) * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t)) STAB_ORIG(EnvGameRoot(m_pRoot)->m_water.m_sea.m_60 = m_pClouds->GetReflectionIntensity() * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t))   // GC-07: no Clouds child
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_64 = WaveLerp(m_waves[lo].m_fReflBias, m_waves[hi].m_fReflBias, t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_6c = WaveLerp(m_waves[lo].m_fWindCoef, m_waves[hi].m_fWindCoef, t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[0] = (float)sin((m_fStartWindHeading + 180.0f) * 0.017453292f);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[1] = 0;
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[2] = (float)cos((m_fStartWindHeading + 180.0f) * 0.017453292f);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_windSpeed = m_fStartWindSpeed;
+    m_fog.m_fScale = EnvGameRoot(m_pRoot)->m_water.m_sea.m_heightScale / m_waves[0].m_vScale[0];
 }
 
 // The weather state into the weather message
@@ -1659,7 +1659,7 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     m_dLat = z;
     RandomSeed(seed);
     sRuntimeInstance *root = m_pRoot;
-    float year = (float)fabs((float)(ENV_AT(unsigned short, root, 0x82E) - 1) * 30.5f + ENV_AT(unsigned short, root, 0x832) - 1.0f) * 0.0054644807f;
+    float year = (float)fabs((float)(EnvGameRoot(root)->m_time.wMonth - 1) * 30.5f + EnvGameRoot(root)->m_time.wDay - 1.0f) * 0.0054644807f;
     if (year > 1.0f)
         year = 2.0f - year;
     // P4b: the flipped year.  The original flips the STORED float (a volatile copy: cl would take the register; restored
@@ -2157,26 +2157,26 @@ void SEnvMgr::Update()
         if (m_pColors) {
             unsigned int c10 = m_pColors->GetColor(w, m_fSunAltitude, 0x10);
             unsigned int c14 = m_pColors->GetColor(w, m_fSunAltitude, 0x14);
-            ColorToRGB(&ENV_AT(float, m_pRoot, 0x38C), c10);
-            ColorToRGB(&ENV_AT(float, m_pRoot, 0x39C), c14);
+            ColorToRGB(&EnvGameRoot(m_pRoot)->m_water.m_sea.m_30, c10);
+            ColorToRGB(&EnvGameRoot(m_pRoot)->m_water.m_sea.m_40, c14);
             unsigned int c18 = m_pColors->GetColor(w, m_fSunAltitude, 0x18);
             float f1c = m_pColors->GetFloat(w, m_fSunAltitude, 0x1C);
             unsigned int c20 = m_pColors->GetColor(w, m_fSunAltitude, 0x20);
             float f24 = m_pColors->GetFloat(w, m_fSunAltitude, 0x24);
-            ColorToVector(c18, ENV_AT(EnvVec3, m_pRoot, 0x7C4), true);
-            ENV_AT(float, m_pRoot, 0x7D0) = f1c;
-            ColorToVector(c20, ENV_AT(EnvVec3, m_pRoot, 0x7D4), true);
-            ENV_AT(float, m_pRoot, 0x7E0) = f24;
+            ColorToVector(c18, EnvGameRoot(m_pRoot)->m_waterColor0, true);
+            EnvGameRoot(m_pRoot)->m_waterAlpha0 = f1c;
+            ColorToVector(c20, EnvGameRoot(m_pRoot)->m_waterColor1, true);
+            EnvGameRoot(m_pRoot)->m_waterAlpha1 = f24;
             unsigned int c8 = m_pColors->GetColor(w, m_fSunAltitude, 8);
             unsigned int cc = m_pColors->GetColor(w, m_fSunAltitude, 0xC);
-            ENV_AT(unsigned int, m_pRoot, 0x7B0) = c8;
-            ENV_AT(unsigned int, m_pRoot, 0x7BC) = cc;
-            ENV_AT(unsigned int, m_pRoot, 0x5E8) = c8;
+            EnvGameRoot(m_pRoot)->m_fogAbove.color = c8;
+            EnvGameRoot(m_pRoot)->m_fogUnder.color = cc;
+            EnvGameRoot(m_pRoot)->m_water.m_reflColor = c8;
         }
-        m_fog.GetRange(&ENV_AT(float, m_pRoot, 0x7A8), &ENV_AT(float, m_pRoot, 0x7AC));
-        m_fog.GetEF(&ENV_AT(float, m_pRoot, 0x5E0), &ENV_AT(float, m_pRoot, 0x5E4));
-        ENV_AT(unsigned int, ENV_AT(char *, m_pRoot, 0x5F8), 0x1C) = g_dwShipWakeColor;
-        ENV_AT(unsigned int, ENV_AT(char *, m_pRoot, 0x5F8), 0x20) = g_dwShipWakeColor2;
+        m_fog.GetRange(&EnvGameRoot(m_pRoot)->m_fogAbove.start, &EnvGameRoot(m_pRoot)->m_fogAbove.end);
+        m_fog.GetEF(&EnvGameRoot(m_pRoot)->m_water.m_338, &EnvGameRoot(m_pRoot)->m_water.m_33c);
+        EnvGameRoot(m_pRoot)->m_water.m_foam->m_dayColor = g_dwShipWakeColor;
+        EnvGameRoot(m_pRoot)->m_water.m_foam->m_nightColor = g_dwShipWakeColor2;
     }
 }
 
@@ -2416,13 +2416,13 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
         m_fog.m_nTarget = m_nFogType;
     }
     if (m_pRoot) {
-        m_fog.GetRange(&ENV_AT(float, m_pRoot, 0x7A8), &ENV_AT(float, m_pRoot, 0x7AC));
-        ENV_AT(float, m_pRoot, 0x820) = (float)m_nPrecipitation * 0.5f;
+        m_fog.GetRange(&EnvGameRoot(m_pRoot)->m_fogAbove.start, &EnvGameRoot(m_pRoot)->m_fogAbove.end);
+        EnvGameRoot(m_pRoot)->m_820 = (float)m_nPrecipitation * 0.5f;
         if (m_pRain) {
-            m_pRain->m_fIntensity = ENV_AT(float, m_pRoot, 0x820);
-            m_pRain->m_fTargetIntensity = ENV_AT(float, m_pRoot, 0x820);
+            m_pRain->m_fIntensity = EnvGameRoot(m_pRoot)->m_820;
+            m_pRain->m_fTargetIntensity = EnvGameRoot(m_pRoot)->m_820;
         }
-        m_fog.GetEF(&ENV_AT(float, m_pRoot, 0x5E0), &ENV_AT(float, m_pRoot, 0x5E4));
+        m_fog.GetEF(&EnvGameRoot(m_pRoot)->m_water.m_338, &EnvGameRoot(m_pRoot)->m_water.m_33c);
     }
     UpdateWaves(0.0f);
     ENV_FOAM(bool, 0x00) = m_bFoamUseSlope;
