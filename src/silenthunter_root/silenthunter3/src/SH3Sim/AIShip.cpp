@@ -1680,7 +1680,7 @@ public:
 // FUNCTION: SH3SIM 0x1001d110
 void cmdr_AIShip::vf38()
 {
-    float rec0 = *(float *)&AIShipOf((void *)m_nF8)->m_pRecs->m_n0;
+    float rec0 = AIShipOf((void *)m_nF8)->m_pRecs->m_fOrder;
     float speed = 3.402823466e+38f;
     float rudder = 3.402823466e+38f;
     float bestD = 3.402823466e+38f;
@@ -1764,7 +1764,7 @@ void cmdr_AIShip::vf38()
         }
     }
     CSimUnit *s = (CSimUnit *)m_nF8;
-    if (*(float *)&AIShipOf(s)->m_pRecs->m_n0 != 0 || fabs(AIHydro(s)->m_v2A0.v[2]) > 0.51499933f) {
+    if (AIShipOf(s)->m_pRecs->m_fOrder != 0 || fabs(AIHydro(s)->m_v2A0.v[2]) > 0.51499933f) {
         CSimProbeMgr *hm = *(CSimProbeMgr **)((char *)m_pGame + 0x818);
         if (hm) {
             SSimProbe p;

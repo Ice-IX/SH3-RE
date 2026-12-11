@@ -248,7 +248,7 @@ float unit_Ship::GetWetArea(float *dir, float lo, float hi)
 // through the loop's strength-reduced pointer; written in the loop, cl hoists m_pRecs and clobbers ecx.
 inline float ShipRpmRatio(unit_Ship *s, int i)
 {
-    return (float)fabs(*(float *)&s->m_pRecs[i].m_n14) / s->m_pRecs[i].m_pOwner->m_f14;
+    return (float)fabs(s->m_pRecs[i].m_fEffRate) / s->m_pRecs[i].m_pOwner->m_f14;
 }
 
 // The propellers' load: sum over the propellers of (|rpm| / max)^3 * power, over n * m_f33C, + 1e-6.
@@ -373,7 +373,7 @@ int unit_Ship::Init()
         float pos[3];
         SimPosIn(pos, obj, (sObject *)target, 0);
         int side = pos[0] > 0;
-        new CSimRotAngle((sObject *)this, (CSimAttached **)&rec->m_p10, obj, side, 1 - side, (float *)&rec->m_n18);
+        new CSimRotAngle((sObject *)this, (CSimAttached **)&rec->m_p10, obj, side, 1 - side, &rec->m_fAngle);
         if (obj && bubbles) {
             sObject *b = (sObject *)bubbles->Clone();
             b->RecCloneSubHierarchy(bubbles);
@@ -385,9 +385,9 @@ int unit_Ship::Init()
             b->UpdateMatrix(1);
             CSimFxCtl *c = (CSimFxCtl *)SimFindCtlHere(b, 0x36BAFC7F);
             if (c)
-                c->Attach(this, &m_pRecs[i].m_n14, -1.0f, 1, -1.0f / m_300.m_f14, 1);
+                c->Attach(this, &m_pRecs[i].m_fEffRate, -1.0f, 1, -1.0f / m_300.m_f14, 1);
         }
-        rec->m_n8 = rec->m_nC = rec->m_n14 = 0;
+        rec->m_fTarget = rec->m_fRate = rec->m_fEffRate = 0;
     }
     int n = m_nRecs;
     if (n)
@@ -501,7 +501,7 @@ int unit_Ship::vf41(float order, int prop)
         }
         SShipRec *rec = &m_pRecs[prop];
         float o = order < -1.0f ? -1.0f : (order > 1.0f ? 1.0f : order);
-        *(float *)&rec->m_n0 = o;
+        rec->m_fOrder = o;
         SShip300 *e = rec->m_pOwner;
 #ifdef SH3SIM_CP     // stiebler.ship_speed_wind: slower in strong wind (CPSim.cpp)
         float v = g_cpSim ? (float)CPSimShipSpeed(o * e->m_f18) : o * e->m_f18;
@@ -510,7 +510,7 @@ int unit_Ship::vf41(float order, int prop)
 #endif
         float sg = v < 0 ? -1.0f : (v > 0 ? 1.0f : 0.0f);
         float a = v < 0 ? -v : v;
-        *(float *)&rec->m_n8 = (float)pow((a + 1.0f) / e->m_f10 * *(float *)&e->m_n1C * v * v, 1.0f / 3) * e->m_f14 * sg;
+        rec->m_fTarget = (float)pow((a + 1.0f) / e->m_f10 * *(float *)&e->m_n1C * v * v, 1.0f / 3) * e->m_f14 * sg;
         if (*(float *)e->m_n0 != 0)
             return 0;
         return 2;
@@ -535,7 +535,7 @@ void unit_Ship::vf42(float dt)
     for (int i = 0; i < m_nRecs; i++) {
         SShipRec *r = &m_pRecs[i];
         SShip300 *e = r->m_pOwner;
-        float order = *(float *)e->m_n0 != 0 ? *(float *)&r->m_n8 : 0;
+        float order = *(float *)e->m_n0 != 0 ? r->m_fTarget : 0;
         float *dmg = ((float **)e->m_pC)[i];
         if (*dmg != 0 || *(float *)e->m_n4 != 0) {
             float k = (*(float *)e->m_n4 - 0.2f) * 2;
@@ -544,13 +544,13 @@ void unit_Ship::vf42(float dt)
             k = d > k ? d : k;
             order = (1.0f - k) * order;
         }
-        *(float *)&r->m_nC += (order - *(float *)&r->m_nC) * dt;
-        ((float *)e->m_p8)[i] = (float)fabs(*(float *)&r->m_nC) / e->m_f14;
+        r->m_fRate += (order - r->m_fRate) * dt;
+        ((float *)e->m_p8)[i] = (float)fabs(r->m_fRate) / e->m_f14;
         double rel = ((float *)r->m_pOwner->m_p8)[i];
         float use = r->m_pOwner->m_f10 / m_nRecs * rel * rel * rel;
         if (!r->m_b1C && ((CSimAttached *)r->m_p10)->target) {
-            float rpm = *(float *)&r->m_nC;
-            *(float *)&r->m_n14 = rpm;
+            float rpm = r->m_fRate;
+            r->m_fEffRate = rpm;
             if (rpm != 0) {
                 float s = rpm >= 0 ? 1.0f : -0.9f;
                 float v = (float)fabs(m_v2A0.v[2]);
@@ -567,12 +567,12 @@ void unit_Ship::vf42(float dt)
                 *(float *)&m_n328 += use;
             }
         } else
-            *(float *)&r->m_n14 -= dt * *(float *)&r->m_n14;
-        float da = dt * *(float *)&r->m_n14;
+            r->m_fEffRate -= dt * r->m_fEffRate;
+        float da = dt * r->m_fEffRate;
         if (!(da < 0.75f))
             da = 0.75f;
-        *(float *)&r->m_n18 += da;
-        SimWrap((float *)&r->m_n18, 0, 6.283185f);
+        r->m_fAngle += da;
+        SimWrap(&r->m_fAngle, 0, 6.283185f);
     }
     m_vF[2] += *(float *)&m_n328;
 }
@@ -632,7 +632,7 @@ void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
     sprintf(buf, "DragZ: %.4f", (m_nRecs ? *(float *)&m_pRecs->m_pOwner->m_n1C : m_Coef[0].m_f10) / m_f17C);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     sprintf(buf, "Speed: %.1f kt (%.2f)", sqrt(m_vV[0] * m_vV[0] + m_vV[2] * m_vV[2]) * 1.94175f,
-            m_nRecs ? *(float *)&m_pRecs->m_n0 : 0.0f);
+            m_nRecs ? m_pRecs->m_fOrder : 0.0f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     obj_Hydro::vf40(cam, x, y, buf);
 }

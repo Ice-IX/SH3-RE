@@ -387,7 +387,7 @@ void unit_Airplane::vf40(sCamera *cam, int x, int y, char *buf)
     sprintf(buf, "Wings: l=%.1f r=%.1f b=%.1f", m_Wings[0].m_f20[0] * 57.295784f, m_Wings[1].m_f20[0] * 57.295784f,
             m_Wings[2].m_f20[0] * 57.295784f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
-    sprintf(buf, "Rpm: %.1f (max: %.1f)", *(float *)&m_pRecs->m_nC * 9.5492973f, m_300.m_f14 * 9.5492973f);
+    sprintf(buf, "Rpm: %.1f (max: %.1f)", m_pRecs->m_fRate * 9.5492973f, m_300.m_f14 * 9.5492973f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     sprintf(buf, "Hp: %.1f", m_300.m_f10 * 0.0013404826f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);

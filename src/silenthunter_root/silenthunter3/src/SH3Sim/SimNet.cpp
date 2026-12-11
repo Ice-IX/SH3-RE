@@ -734,7 +734,7 @@ void CSimShipNet::Action(float dt)
     unit_Ship *u = (unit_Ship *)m_pCtl;
     if (u->m_bMaster && u->m_nRecs) {
         if (fabs(*(float *)&m_Cmd.m_n40 - *(float *)&u->m_2D4.m_n1C[1]) > 0.052359875f
-            || fabs(*(float *)&m_Cmd.m_Data[0] - *(float *)&u->m_pRecs[0].m_nC) > 1.0471975f
+            || fabs(*(float *)&m_Cmd.m_Data[0] - u->m_pRecs[0].m_fRate) > 1.0471975f
             || u->m_pRecs[0].m_b1C != (m_Cmd.m_b45 & 1))
             m_Pos.m_n24 = m_Cmd.m_n24 = 6;
         CSimTargetMsg *m = &m_Cmd;
@@ -742,7 +742,7 @@ void CSimShipNet::Action(float dt)
             m_Cmd.m_n40 = u->m_2D4.m_n1C[0];
             *(char *)&m_Cmd.m_b45 = 0;
             for (int i = 0; i < STAB_SEL(u->m_nRecs < 8 ? u->m_nRecs : 8, u->m_nRecs); i++) {   // SIM-107: the message holds 8 records
-                m_Cmd.m_Data[i] = u->m_pRecs[i].m_nC;
+                *(float *)&m_Cmd.m_Data[i] = u->m_pRecs[i].m_fRate;
                 if (u->m_pRecs[i].m_b1C)
                     *(char *)&m_Cmd.m_b45 |= u->m_pRecs[i].m_b1C << i;
             }
@@ -764,7 +764,7 @@ int CSimShipNet::OnNetMessage(CSimMsg *msg)
             u->m_2D4.m_n1C[0] = m_Cmd.m_n40;
             int bits = *(signed char *)&m_Cmd.m_b45;
             for (int i = 0; i < STAB_SEL(u->m_nRecs < 8 ? u->m_nRecs : 8, u->m_nRecs); i++) {   // SIM-107: the message holds 8 records
-                u->m_pRecs[i].m_n8 = m_Cmd.m_Data[i];
+                u->m_pRecs[i].m_fTarget = *(float *)&m_Cmd.m_Data[i];
                 u->m_pRecs[i].m_b1C = (bits & 1) != 0;
                 bits >>= 1;
             }
@@ -779,11 +779,11 @@ int CSimShipNet::OnNetMessage(CSimMsg *msg)
 void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
 {
     SShipRec *r = &u->m_pRecs[i];
-    SimSerInt(s, &r->m_n0);
-    SimSerInt(s, &r->m_n8);
-    SimSerInt(s, &r->m_nC);
-    SimSerInt(s, &r->m_n14);
-    SimSerInt(s, &r->m_n18);
+    SimSerInt(s, (int *)&r->m_fOrder);
+    SimSerInt(s, (int *)&r->m_fTarget);
+    SimSerInt(s, (int *)&r->m_fRate);
+    SimSerInt(s, (int *)&r->m_fEffRate);
+    SimSerInt(s, (int *)&r->m_fAngle);
     SimSerByte(s, (unsigned char *)&r->m_b1C);
     unsigned char k;
     if (s->writing) {

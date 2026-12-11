@@ -114,14 +114,14 @@ struct SShip300
             EngFree(m_p8);
     }
 };
-// One propeller (the "Propellers" list).  The int members hold floats.
+// One propeller (the "Propellers" list).
 struct SShipRec                             // 0x20 bytes
 {
-    int       m_n0;                         // +0x00  the order (-1..1)
+    float     m_fOrder;                     // +0x00  the order (-1..1)
     SShip300 *m_pOwner;                     // +0x04  its engine
-    int       m_n8, m_nC;                   // +0x08  target shaft rate, current shaft rate (rad/s)
+    float     m_fTarget, m_fRate;           // +0x08  target shaft rate, current shaft rate (rad/s)
     void     *m_p10;                        // +0x10  owned: the visual object's name, after Init its rotating part
-    int       m_n14, m_n18;                 // +0x14  the effective shaft rate, the shaft angle (0..2 pi)
+    float     m_fEffRate, m_fAngle;         // +0x14  the effective shaft rate, the shaft angle (0..2 pi)
     bool      m_b1C;                        // +0x1C  declutched (skipped by "all propellers" orders)
 };
 

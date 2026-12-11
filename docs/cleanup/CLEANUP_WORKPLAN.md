@@ -773,6 +773,10 @@ listed here and in the commit):
   user reads m_pRecs->m_pOwner->m_f18). Cast macros AIHydro / AIShipOf / AIHydroLen / AIHydroBeam: inline
   functions moved blocks and replaced a maxss (not taken). V1, accepted (codegen only): cmdr_AIShip::vf38, the
   two products of dx * vV[0] + dz * vV[2] in swapped registers.
+- Sim/Hydro.h's SShipRec holds floats: m_fOrder / m_fTarget / m_fRate / m_fEffRate / m_fAngle (were int
+  m_n0 / 8 / C / 14 / 18). The float puns in Ship, Submarine, Airplane, AIShip and SimNet go; Submarine.cpp's
+  REC_F (12) reads members. SimNet keeps a bit copy (the pun is on its int buffer) and serialises with
+  SimSerInt((int *)&...). V1: no change.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp
