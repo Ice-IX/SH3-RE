@@ -704,9 +704,10 @@ deleting destructors (??_G / ??_E / ??_F).
   constructor inlined in one object and called in another, or a TU-level define (NETSTREAM_NOINLINE: CNetStream
   ::SerializeInt 25 vs 87 bytes; DRAWLIB_INLINE; MENU_NEW: MenuPage::CloneItem 53 vs 163 bytes). 133 are SAME by the
   triage. The 4 DIFF ones were checked by hand:
-  - CHitListeners' destructors: the expansion strayed into std::vector code folded under the same name; the
-    source is one inline.
-  - ??_FCTrigger: the same.
+  - CHitListeners' destructors: ColisionableObject.obj inlines ColTrackHitListeners (the set erase),
+    SH3ColManager.obj calls it; the triage does not expand an inlined body.
+  - ??_FCTrigger: MissionObjects.obj inlines the CTrigger constructor, Equipment.obj calls it.
+  - (The fourth is SimTime, below.)
 - The exception: `SimTime()`, two inlines with different bodies (Sensors.cpp: &g_pSim->m_time; PageBarracks_ext.h:
   g_pGame->m_sim + 0x82c). They read the same field of the same object and are never called out of line (no
   copy in sh3.map). PageBarracks' one is GameSimTime() now, typed: &g_pGame->m_sim->m_time.
