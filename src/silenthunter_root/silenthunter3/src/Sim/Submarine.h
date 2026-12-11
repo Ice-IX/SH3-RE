@@ -1,0 +1,236 @@
+// Submarine.h - SH3Sim's submarine unit (unit_Submarine) and its records, moved out of SH3Sim/Submarine.cpp
+// (cleanup C5: shared SH3Sim headers) so that sh3.exe and the other modules can use the class instead of
+// their offset views.  The file name is ours.
+#ifndef SIM_SUBMARINE_H
+#define SIM_SUBMARINE_H
+#include "Hydro.h"
+#include "SimParts.h"
+
+#define SUBMARINE_CLASSID       0x2E7A6593
+
+extern float g_fSimNullRef;                 // 0x10045990 (.bss; defined in a TU not written yet)   // our name
+
+// A setting group referring to g_fSimNullRef (24 bytes).   // FITTED
+struct SSub358
+{
+    float  m_f0, m_f4, m_f8, m_fC;
+    int    m_n10;
+    float *m_p14;
+};
+
+// The battery/air group: two owned buffers at +0x08/+0x0C (40 bytes).   // FITTED
+struct SSub370
+{
+    int    m_n0, m_n4;
+    void  *m_p8, *m_pC;                     // freed by the original instance
+    float  m_f10, m_f14, m_f18;
+    int    m_n1C, m_n20, m_n24;
+};
+
+// 32 bytes.   // FITTED
+struct SSub398
+{
+    float  m_f0, m_f4, m_f8, m_fC;
+    int    m_n10;
+    float *m_p14, *m_p18;
+    int    m_n1C;
+};
+
+class unit_Submarine;
+
+// A tank (20 bytes): volume, flood rate, level, ordered level, a blowing flag (m_f10's first
+// byte).  Volume in kg of water (displacement difference share), level and order 0..1.
+// Vent floods through the vents at (p - 1) / p x rate: nothing at the surface.  The fill steps are out of line in the original (this ecx, the submarine edx).   // FITTED
+struct SSub41C
+{
+    float  m_f0, m_f4, m_f8, m_fC, m_f10;
+
+    bool Blow(unit_Submarine *s, float p, float dt, float lim);    // 0x1000a690
+    __declspec(noinline) bool Pump(unit_Submarine *s, float p, float dt);   // 0x1000a770 (FITTED noinline: out of line in the original)
+    __declspec(noinline) bool Flood(unit_Submarine *s, float p, float dt);  // 0x1000a7d0 (FITTED noinline: out of line in the original)
+    // flood through the vents by the pressure p (inline; FITTED helper: the original does not share
+    // the level's address with the tests around it)
+    void Vent(float p, float dt) { SimApproach(&m_f8, m_fC, (p - 1.0f) * m_f4 / (p * m_f0), dt); }
+};
+
+// 40 bytes.   // FITTED
+struct SSub444
+{
+    float  m_f0, m_f4, m_f8, m_fC, m_f10, m_f14, m_f18, m_f1C, m_f20, m_f24;
+};
+
+// A reference with two values (12 bytes).   // FITTED
+struct SSubRef
+{
+    float *m_p0;
+    float  m_f4, m_f8;
+};
+
+// 16 bytes.   // FITTED
+struct SSub478
+{
+    float  m_f0, m_f4, m_f8, m_fC;
+};
+
+// The player's (or an AI) U-boat: a ship with two engines (diesels m_300, electric motors m_370),
+// fuel and battery energy stores, ballast/dive/trim tanks driven by compressed air and a pump,
+// diveplanes and an automatic depth keeper.  Most state is reached by raw offsets (SUB_F etc.
+// below); meanings from the code, names are ours:
+//   +0x348 air intake 0..1 (1 while above the snorkel/air depth +0x34C; diesels need it)
+//   +0x34C air depth (m below the waterline, + submerged draught after Init)
+//   +0x350 exhaust blow rate, +0x354 the pressure (atm) below which the diesels can blow ballast
+//   +0x358 fuel: double capacity and double remaining (J: drag force x range, see Init),
+//          +0x368 the current fuel use (W), +0x36C -> the fuel tank damage value
+//   +0x370 the electric engine (SShip300 layout: power +0x380, rpm +0x384, max speed +0x388),
+//          +0x390.. per propeller the engine mode (0 diesel, 1 diesel charging, 2 charging only)
+//   +0x398 battery: double capacity, double charge, +0x3A8 drain (W, < 0 charging),
+//          +0x3AC/+0x3B0 -> two battery damage values (they also cap the usable charge)
+//   +0x3B8 delay (s) before switching to the motors after the air intake closes (5 s)
+//   +0x414 front planes fold angle (0..81 deg), +0x418 the ordered depth (m; 0 = keeper off)
+//   +0x41C main ballast, +0x430 dive tank, +0x444/+0x458 front/rear trim tanks (SSub41C)
+//   +0x46C pump: -> damage, crush pressure (from the crush depth, 180 m default), rate
+//   +0x478 compressed air: volume, max pressure (205 atm), pressure, bottle flow
+//   +0x488 compressor: -> damage, (205), rate
+//   +0x49C the hull part's controller, +0x4A0 six further hull parts (wet area, impulses)
+//   +0x4B8 extra noise added to vf39 (the noise the enemy's hydrophones hear) unless +0x4BC is
+//          set (message 0x900FDE93); AIHumanSub.cpp sets it from the hydrophone sensitivity
+// Pressure: 1 + depth x 0.09677637 atm (10.33 m of sea water per atmosphere).
+// vftable 0x10034988 (45 slots), 0x4c0 bytes.
+class unit_Submarine : public unit_Ship
+{
+public:
+    float    m_f348, m_f34C, m_f350, m_f354;    // +0x348
+    SSub358  m_358;                         // +0x358
+    SSub370  m_370;                         // +0x370
+    SSub398  m_398;                         // +0x398
+    int      m_n3B8;                        // +0x3B8
+    SAirWing m_Planes[2];                   // +0x3BC  front and back diveplanes
+    int      m_n414, m_n418;                // +0x414
+    SSub41C  m_41C;                         // +0x41C
+    SSub41C  m_430;                         // +0x430
+    SSub444  m_444;                         // +0x444
+    SSubRef  m_46C;                         // +0x46C
+    SSub478  m_478;                         // +0x478
+    SSubRef  m_488;                         // +0x488
+    int      m_n494, m_n498, m_n49C;        // +0x494
+    CSimUnitBase *m_p4A0[6];                // +0x4A0  (our type: slot 29 is called on them)
+    float    m_f4B8;                        // +0x4B8
+    bool     m_b4BC;                        // +0x4BC
+
+    unit_Submarine(sRuntimeInstance **list, sObject *owner) : unit_Ship(list, owner)
+    {
+        m_b178 = true;
+        m_f180 = 3.0f;
+        m_f184 = 0.6f;
+        m_Coef[0].m_f0 = 1144.0f;
+        m_Coef[0].m_f4 = 4.7f;
+        m_Coef[1].m_f0 = 1257.0f;
+        m_Coef[1].m_f4 = 6.4f;
+        m_f350 = 600.0f;
+        m_f354 = 2.0f;
+        m_f34C = 1.5f;
+        m_f348 = 1.0f;
+        m_358.m_f0 = 8500.0f;
+        m_358.m_f8 = 10.0f;
+        m_358.m_p14 = &g_fSimNullRef;
+        m_358.m_n10 = 0;
+        memset(&m_370, 0, sizeof(m_370));
+        m_370.m_f10 = 500.0f;
+        m_370.m_f18 = 7.3f;
+        m_370.m_f14 = 296.0f;
+        m_398.m_f0 = 80.0f;
+        m_398.m_f8 = 4.0f;
+        m_398.m_n10 = 0;
+        m_398.m_p18 = &g_fSimNullRef;
+        m_398.m_p14 = &g_fSimNullRef;
+        m_n3B8 = 0;
+        memset(m_Planes, 0, sizeof(m_Planes));
+        m_Planes[0].m_f08[4] = 0;
+        m_Planes[1].m_f08[4] = 0.05f;
+        m_n414 = 0;
+        m_n418 = 0;
+        m_Planes[1].m_f08[3] = m_Planes[0].m_f08[3] = 0.005f;
+        memset(&m_41C, 0, sizeof(m_41C));
+        m_41C.m_f4 = 10000.0f;
+        memset(&m_430, 0, sizeof(m_430));
+        m_430.m_f4 = 1000.0f;
+        memset(&m_444, 0, sizeof(m_444));
+        m_444.m_f4 = m_444.m_f18 = 20.0f;
+        memset(&m_46C, 0, sizeof(m_46C));
+        m_46C.m_p0 = &g_fSimNullRef;
+        m_46C.m_f8 = 25.0f;
+        m_46C.m_f4 = 180.0f;
+        memset(&m_478, 0, sizeof(m_478));
+        m_478.m_f0 = 80.0f;
+        m_478.m_fC = 100.0f;
+        memset(&m_488, 0, sizeof(m_488));
+        m_488.m_p0 = &g_fSimNullRef;
+        m_488.m_f8 = 1.0f / 6;
+        m_488.m_f4 = 205.0f;
+        m_n494 = 0;
+        m_n498 = 0;
+        m_n49C = 0;
+        memset(m_p4A0, 0, sizeof(m_p4A0));
+        m_b4BC = false;
+        m_f4B8 = 0;
+    }
+    unit_Submarine(unit_Submarine &other) : unit_Ship(other)
+    {
+        m_f350 = other.m_f350;
+        m_f354 = other.m_f354;
+        m_f34C = other.m_f34C;
+        m_f348 = other.m_f348;
+        m_358 = other.m_358;
+        m_370 = other.m_370; STAB_DO(m_370.m_p8 = m_370.m_pC = 0)   // SIM-13: the copy must not share the owned arrays
+        m_398 = other.m_398;
+        m_n3B8 = other.m_n3B8;
+        memcpy(m_Planes, other.m_Planes, sizeof(m_Planes));
+        m_n414 = other.m_n414;
+        m_n418 = other.m_n418;
+        m_41C = other.m_41C;
+        m_430 = other.m_430;
+        m_444 = other.m_444;
+        m_46C = other.m_46C;
+        m_478 = other.m_478;
+        m_488 = other.m_488;
+        m_n494 = 0;
+        m_n498 = 0;
+        m_n49C = 0;
+        memset(m_p4A0, 0, sizeof(m_p4A0));
+        m_b4BC = other.m_b4BC;
+        m_f4B8 = other.m_f4B8;
+    }
+    virtual ~unit_Submarine()
+    {
+        if (m_pRoot == this) {
+            for (int i = 0; i < 2; i++)
+                for (int j = 0; j < 2; j++)
+                    if (m_Planes[i].m_pObjects[j])
+                        EngFree(m_Planes[i].m_pObjects[j]);
+        }
+        if (m_370.m_pC)
+            EngFree(m_370.m_pC);
+        if (m_370.m_p8)
+            EngFree(m_370.m_p8);
+    }
+    virtual unsigned int GetClassID() { return SUBMARINE_CLASSID; }
+    virtual bool IsKindOf(unsigned int id) { return id == SUBMARINE_CLASSID || unit_Ship::IsKindOf(id); }
+    virtual int Message(int msg, unsigned int p1, unsigned int p2);       // 0x1000b370
+    virtual sRuntimeInstance *Clone() { return new unit_Submarine(*this); }
+    virtual sRuntimeClass *GetRuntimeClass();                              // 0x100091f0
+    virtual int Init();                                                    // 0x10009230
+    virtual void CreateNet();                                              // 0x10009200
+    virtual void vf35(float);                                              // 0x1000ad20
+    virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x10009b20
+    virtual float vf39();                                                  // 0x10009d50
+    virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 0x1000b450
+    virtual void vf42(float dt);                                           // 0x10009f20
+    virtual void vf43(float depth, bool on);                               // 43 0x1000abb0 (the ordered depth)
+    virtual void vf44(bool charge);                                        // 44 0x10009e00
+
+    void SetEngines(SShip300 *e);                                          // 0x10009d70 (this eax, e edi)   // our name
+    float Vent(SSub41C *t, float p, float dt);                             // 0x1000a830 (this ecx, t edx)   // our name
+    void DepthCtl(float depth);                                            // 0x1000a8d0   // our name
+};
+
+#endif // SIM_SUBMARINE_H

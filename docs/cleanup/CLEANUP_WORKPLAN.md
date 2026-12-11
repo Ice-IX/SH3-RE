@@ -832,6 +832,8 @@ listed here and in the commit):
   The propulsion object (SHIP_CLASSID) reads are unit_Ship members (m_bStarted, m_300.m_f14,
   m_pRecs->m_fRate; SdShipCtl, SdSubCtl, SdAirplane) and the hydrophone targets' +0x88 / +0x90 are
   SonarTarget::m_pSound / m_fVolume (23 reads). V1: no change.
+- Shared SH3Sim headers, step 3: unit_Submarine and its records (SSub358 .. SSub478, SUBMARINE_CLASSID) move
+  from SH3Sim/Submarine.cpp to the new Sim/Submarine.h; unit_SubmarineClass stays in the TU. V1: no change.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 
