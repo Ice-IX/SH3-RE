@@ -756,6 +756,8 @@ listed here and in the commit):
   V1: no change.
 - RadioReports.cpp's GameSim() macro (g_pGame + 0xd8) is an inline over SH3/Game.h's CGame::m_sim (the block
   keeps its three lines: the file uses #line). V1: no change.
+- RadioReports.cpp's SIMSTR macro (sim + 0x948) is CGameSim::m_getString (66 calls; the #define line became a
+  comment, the line numbers stay). V1: no change.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp
