@@ -637,12 +637,12 @@ void wpn_Cannon::Update(float dt)
         float r = CAN_F(m_n16C) / m_f168;
         CAN_F(m_n174) = -(r * m_f170);
         sObject *b = (sObject *)m_p158;
-        ((float *)((char *)b + 0x5C))[0] = ((float *)((char *)b + 0x40))[0] * CAN_F(m_n174) + m_v15C[0];
+        b->local.t[0] = b->local.m[0][2] * CAN_F(m_n174) + m_v15C[0];
         b = (sObject *)m_p158;
-        ((float *)((char *)b + 0x5C))[1] = ((float *)((char *)b + 0x4C))[0] * CAN_F(m_n174) + m_v15C[1];
+        b->local.t[1] = b->local.m[1][2] * CAN_F(m_n174) + m_v15C[1];
         b = (sObject *)m_p158;
-        ((float *)((char *)b + 0x5C))[2] = ((float *)((char *)b + 0x58))[0] * CAN_F(m_n174) + m_v15C[2];
-        *((char *)m_p158 + 0x68) = 1;
+        b->local.t[2] = b->local.m[2][2] * CAN_F(m_n174) + m_v15C[2];
+        ((sObject *)m_p158)->local.flag = true;
         if (m_pObj10C[0])
             ((CSimTurretPart *)m_pObj10C[0])->SetAngle(m_Pitch.m_f14 * 57.295784f + r * 0.5f, -1);
         if (m_pObj10C[1])

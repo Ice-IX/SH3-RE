@@ -108,7 +108,7 @@ int wpn_Hedgehog::Init()
     float s = (float)sqrt(2.0);
     m_f140 = (hi - lo) / a * s;
     if (m_nAC && m_nB4 > 0) {
-        STAB_DO(if (*(char **)((char *)m_nAC + 0x28)) *(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f) STAB_ORIG(*(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f)   // our view; SIM-115: no geometry
+        STAB_DO(if (((sObject *)m_nAC)->geometry) *(float *)&((sObject *)m_nAC)->geometry->_unk_0xa8 = 1.0f) STAB_ORIG(*(float *)&((sObject *)m_nAC)->geometry->_unk_0xa8 = 1.0f)   // SIM-115: no geometry
         SimForAllCtls((sObject *)m_nAC, SimStopCtls, 0, 0, true);
         vf26();
     }
@@ -143,7 +143,7 @@ bool wpn_Hedgehog::vf26()
         return false;
     if (m_bMaster && *m_pA4 >= 0.6f)
         return false;
-    float h = -*(float *)(*(char **)((char *)m_nAC + 0x28) + 0x78);   // our view
+    float h = -((sObject *)m_nAC)->geometry->bboxMin[2];
     int *slot = m_nD0;
     for (int i = 0; i < 12; i++, slot += 2) {
         if (slot[0] || slot[1])

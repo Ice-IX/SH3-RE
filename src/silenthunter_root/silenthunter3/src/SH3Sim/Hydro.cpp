@@ -219,10 +219,10 @@ int obj_Hydro::Init()
     Find(t);
     if (m_f180 == 0)
         m_f180 = (t->geometry->bboxMax[1] - t->geometry->bboxMin[1]) * 5.0f;
-    char *g = *(char **)((char *)t + 0x28);
-    float z0 = *(float *)(g + 0x78);                // FITTED local (the original loads it once)
-    HydroSet3(m_vCenter, (*(float *)(g + 0x7C) + *(float *)(g + 0x70)) * 0.5f, m_f180 * 0.1f + *(float *)(g + 0x74),
-              (*(float *)(g + 0x84) - z0) * m_f184 + z0);
+    sGeometry *g = t->geometry;
+    float z0 = g->bboxMin[2];                // FITTED local (the original loads it once)
+    HydroSet3(m_vCenter, (g->bboxMax[0] + g->bboxMin[0]) * 0.5f, m_f180 * 0.1f + g->bboxMin[1],
+              (g->bboxMax[2] - z0) * m_f184 + z0);
     float p[3];
     HydroToWorld(p, *(SSimFrame *)&t->local, m_vCenter);                  // FITTED cast (Transform3D's layout)
     SimScale(p, p, 10.0f);
@@ -244,12 +244,12 @@ int obj_Hydro::Init()
     if (m_Coef[0].m_f4 >= m_Coef[1].m_f4)
         m_Coef[0].m_f4 = m_Coef[1].m_f4 * 0.5f;
     m_Coef[1].m_f0 = m_Coef[1].m_f0 <= 0 ? disp / m_Coef[0].m_f4 * m_Coef[1].m_f4 : m_Coef[1].m_f0 * 1016.047f;   // FITTED operand order (cl reorders the product)
-    g = *(char **)((char *)t + 0x28);
+    g = t->geometry;
     float box[6];
-    box[0] = *(float *)(g + 0x70) * 10.0f;
-    box[2] = *(float *)(g + 0x78) * 10.0f;
-    box[3] = *(float *)(g + 0x7C) * 10.0f;
-    box[5] = *(float *)(g + 0x84) * 10.0f;
+    box[0] = g->bboxMin[0] * 10.0f;
+    box[2] = g->bboxMin[2] * 10.0f;
+    box[3] = g->bboxMax[0] * 10.0f;
+    box[5] = g->bboxMax[2] * 10.0f;
     box[1] = -m_f180;
     box[4] = box[1] + m_Coef[1].m_f4;
     SetBox(box);

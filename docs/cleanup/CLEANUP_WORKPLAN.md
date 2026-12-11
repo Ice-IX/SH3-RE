@@ -922,6 +922,12 @@ listed here and in the commit):
   wpn_Hedgehog::Fire; m_fDC / m_nE8 / m_f14C read as the ints / float they hold, m_nB4, m_fB8).
   V1, accepted (codegen only): SimAIShipAttack (the hedgehog's two 0 arguments are floats now: sub esp + two
   mov 0 instead of two push 0, the same stack bits).
+- SH3Sim's raw reads, 3: sObject / sGeometry / sController members. obj_Hydro::Init's and unit_Ship's hull box
+  (sGeometry *g = t->geometry; bboxMin / bboxMax), Cannon's barrel recoil (b->local.t[i] = b->local.m[i][2] * ..,
+  local.flag), Turret's train (local.flag) and target height (world.t[1]), AIFight's star-shell check
+  (world.t[STAB_FIX_SEL(.., 0, 2)]), AIUnit's Detach (sController::target), Hedgehog's mount object
+  (geometry->bboxMin[2]); sGeometry +0xA8 (Hedgehog, KGun) as *(float *)&geometry->_unk_0xa8.
+  V1, accepted (codegen only): obj_Hydro::Init (a sum's operands swapped; a register).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

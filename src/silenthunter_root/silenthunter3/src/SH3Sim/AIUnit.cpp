@@ -177,7 +177,7 @@ void cmdr_AIUnit::Leave(int p)
         LeaveFormation();
         if (m_bMaster)
             AIHost()->Leave(m_pRecord);
-        AIHost()->Detach(m_pRecord, *(int *)((char *)m_Link.m_pTarget + 0x2c), p);
+        AIHost()->Detach(m_pRecord, (int)((sController *)m_Link.m_pTarget)->target, p);
     }
     m_List.Remove();
     SimUnitCmdr(m_pRecord) = 0;

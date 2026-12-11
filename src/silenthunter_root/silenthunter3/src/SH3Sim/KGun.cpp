@@ -96,7 +96,7 @@ int wpn_KGun::Init()
     m_pAC = (char *)o;
     if (!o)
         return 1;
-    STAB_DO(if (o->geometry) *(float *)((char *)o->geometry + 0xA8) = 1.0f) STAB_ORIG(*(float *)((char *)o->geometry + 0xA8) = 1.0f)   // SIM-115: no geometry
+    STAB_DO(if (o->geometry) *(float *)&o->geometry->_unk_0xa8 = 1.0f) STAB_ORIG(*(float *)&o->geometry->_unk_0xa8 = 1.0f)   // SIM-115: no geometry
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
     m_List.m_nC = (int)this;

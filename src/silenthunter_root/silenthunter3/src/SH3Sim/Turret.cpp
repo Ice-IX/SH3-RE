@@ -349,7 +349,7 @@ int obj_Turret::Init()
         m[1][2] = s;
         m[2][1] = -s;
     }
-    *((char *)m_pB4 + 0x68) = 1;
+    ((sObject *)m_pB4)->local.flag = true;
     m_fB0 *= 0.1f;
     return 0;
 }
@@ -408,7 +408,7 @@ bool obj_Turret::vf27()
 // FUNCTION: SH3SIM 0x100152c0
 void obj_Turret::Update(float dt)
 {
-    if (((float *)((char *)target + 0x90))[1] < -0.2f)
+    if (((sObject *)target)->world.t[1] < -0.2f)
         return;
     if (*m_pA4 >= 0.6f)
         return;
@@ -461,7 +461,7 @@ void obj_Turret::Update(float dt)
         ((CSimTurretPart *)m_pObj10C[0])->SetAngle(pa * 57.295784f, -1);
     else if (m_pB8)
         SimRotate(((sObject *)m_pB8)->local.m, 1, 2, fastsin(pa), fastcos(pa));
-    *((char *)m_pB4 + 0x68) = 1;
+    ((sObject *)m_pB4)->local.flag = true;
 }
 
 // Order a traverse angle (relative to the mount's rest direction m_f8), clamped into the arc.
