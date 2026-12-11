@@ -21,6 +21,7 @@
 #include "Amun.h"
 #include "SimMath.h"
 #include "Hydro.h"
+#include "Airplane.h"     // unit_Airplane (its net side)
 #include "Turret.h"
 #include "SimSer.h"
 #include <math.h>
@@ -838,33 +839,24 @@ inline float SimDist2(const float *a, const float *b)
     return x * x + y * y + z * z;
 }
 
-// What the airplane's net side reads of unit_Airplane (Airplane.cpp).   // our view
-struct SSimAirplaneView
-{
-    char  _0[0x3d8];
-    float m_f3D8;                           // +0x3D8
-    float m_f3DC;                           // +0x3DC
-    float m_v3E0[3];                        // +0x3E0
-};
-
 // FUNCTION: SH3SIM 0x10027d30
 void CSimAirplaneNet::Action(float dt)
 {
     CSimHydroNet:: Action(dt);          // (P10: the space keeps ltcgmatch from taking this call for a definition)
-    SSimAirplaneView *a = (SSimAirplaneView *)m_pCtl;
+    unit_Airplane *a = (unit_Airplane *)m_pCtl;
     if (m_pCtl->m_bMaster) {
-        if (fabs(*(float *)&m_Cmd.m_n40 - a->m_f3D8) > 2.5749967f
-            || fabs(*(float *)&m_Cmd.m_n44 - a->m_f3DC) > 5.0f
-            || SimDist2(m_Cmd.m_v68, a->m_v3E0) > 100.0f)
+        if (fabs(*(float *)&m_Cmd.m_n40 - a->m_fOrderSpeed) > 2.5749967f
+            || fabs(*(float *)&m_Cmd.m_n44 - a->m_fMinHeight) > 5.0f
+            || SimDist2(m_Cmd.m_v68, a->m_vTarget) > 100.0f)
             m_Pos.m_n24 = m_Cmd.m_n24 = 3;
         CSimTargetMsg *m = &m_Cmd;
         if (SimNetDue(m, dt)) {
-            *(float *)&m_Cmd.m_n40 = a->m_f3D8;
-            *(float *)&m_Cmd.m_n44 = a->m_f3DC;
+            *(float *)&m_Cmd.m_n40 = a->m_fOrderSpeed;
+            *(float *)&m_Cmd.m_n44 = a->m_fMinHeight;
             float *v = m_Cmd.m_v68;
-            v[0] = a->m_v3E0[0];
-            v[1] = a->m_v3E0[1];
-            v[2] = a->m_v3E0[2];
+            v[0] = a->m_vTarget[0];
+            v[1] = a->m_vTarget[1];
+            v[2] = a->m_vTarget[2];
             m_pCtl->FromScene(&m_Cmd.m_Pos, v);
             SSimID id = m_ID;
             m->m_To.id = id.id;
@@ -881,10 +873,10 @@ int CSimAirplaneNet::OnNetMessage(CSimMsg *msg)
         if (m_Cmd.m_f28 <= m_Cmd.m_TimePosted) {
             m_Cmd.m_f28 = m_Cmd.m_TimePosted;
             CSimController *c = m_pCtl;
-            SSimAirplaneView *a = (SSimAirplaneView *)c;
-            a->m_f3D8 = *(float *)&m_Cmd.m_n40;
-            a->m_f3DC = *(float *)&m_Cmd.m_n44;
-            c->ToScene(a->m_v3E0, &m_Cmd.m_Pos);
+            unit_Airplane *a = (unit_Airplane *)c;
+            a->m_fOrderSpeed = *(float *)&m_Cmd.m_n40;
+            a->m_fMinHeight = *(float *)&m_Cmd.m_n44;
+            c->ToScene(a->m_vTarget, &m_Cmd.m_Pos);
         }
         return 1;
     }
@@ -905,17 +897,17 @@ void CSimAirplaneNet::SerializeState(CMsgStream *s)
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
     SimSerIntI(s, &u->m_2B8.a);
-    SAirWing *w = (SAirWing *)((char *)u + 0x34c);
+    SAirWing *w = ((unit_Airplane *)u)->m_Wings;
     for (int j = 0; j < 3; j++) {
         SimSerIntI(s, &w[j].m_fAngle);
         SimSerIntI(s, &w[j].m_f20[0]);
         SimSerIntI(s, &w[j].m_f20[1]);
         SimSerIntI(s, &w[j].m_f20[2]);
     }
-    SSimAirplaneView *a = (SSimAirplaneView *)u;
-    SimSerIntI(s, &a->m_f3D8);
-    SimSerIntI(s, &a->m_f3DC);
-    SimSerPosI(s, u, a->m_v3E0);
+    unit_Airplane *a = (unit_Airplane *)u;
+    SimSerIntI(s, &a->m_fOrderSpeed);
+    SimSerIntI(s, &a->m_fMinHeight);
+    SimSerPosI(s, u, a->m_vTarget);
 }
 
 // What the submarine's net side reads of unit_Submarine (Submarine.cpp).   // our view

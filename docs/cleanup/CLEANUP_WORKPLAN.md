@@ -885,7 +885,13 @@ listed here and in the commit):
   V1, accepted (codegen only): cmdr_AIUnit / cmdr_AIAirplane::LeaveFormation (registers), cmdr_AIShip::vf32,
   vf37, vf38 and cmdr_AIAirplane::vf37 (the operands of commutative mulss / addss in another order, same
   values), sh3.exe OrdersQueue::Execute and SetSoundVariant (globals placed differently).
-  Open: AIAirplane.cpp's SSimAirplaneView of unit_Airplane.
+- unit_Airplane moves to Sim/Airplane.h (from Airplane.cpp); its views go: AIAirplane.cpp's SSimAirplaneView and
+  CSimBombView, SimNet.cpp's SSimAirplaneView, Amun.h's SSimBombBay. +0x3D0 m_nBombs and +0x3D4 m_pBombs are the
+  bomb bay (amun_Bomb::Init links its m_List there; the destructor clears the first bomb's pprev: the 'unknown
+  owner' was the bay), +0x3D8 m_fOrderSpeed (a union with m_n3D8, Message 2's p2 bits), +0x3DC m_fMinHeight,
+  +0x3E0 m_vTarget. The AI's +0x2A8 = m_v2A0.v[2], +0x318 = m_300.m_f18 (max_speed), +0x340 = m_n340 (the
+  controller found in Init, 0x39D3571B), the bombs amun_Bomb (Release, slot 27).
+  V1, accepted (codegen only): cmdr_AIAirplane::vf37 (the two products of a sum in the other registers).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -19,6 +19,8 @@
 #include "AICmdr.h"
 #include "SimUnit.h"
 #include "SimMath.h"
+#include "Airplane.h"     // unit_Airplane
+#include "Amun.h"         // amun_Bomb
 #include <math.h>
 
 #define AIAIRPLANE_CLASSID      0x393F8A7E
@@ -93,37 +95,8 @@ sRuntimeClass *cmdr_AIAirplane::GetRuntimeClass()
     return &s_AIAirplaneClass;
 }
 
-// The airplane (unit_Airplane, Airplane.cpp) as the commander sees it.   // our view
-struct SSimAirplaneView
-{
-    char          _0[0x130];
-    CUnit        *m_pRecord;                // +0x130  obj_Hydro's SSimFound::m_p: the unit's mission record
-    char          _134[0x2a8 - 0x134];
-    float         m_f2A8;                   // +0x2A8  the speed
-    char          _2ac[0x318 - 0x2ac];
-    float         m_f318;                   // +0x318  the cruise speed
-    char          _31c[0x340 - 0x31c];
-    sVirtual     *m_p340;                   // +0x340  gets 0x177C9549 when diving
-    char          _344[0x3d0 - 0x344];
-    int           m_nBombs;                 // +0x3D0
-    SSimAutoList *m_pBombs;                 // +0x3D4  the bomb bay (m_nC: an amun_Bomb)
-    int           m_n3D8;
-    float         m_fMinHeight;             // +0x3DC
-};
-#define AP(u) ((SSimAirplaneView *)(u))     // our view
+#define AP(u) ((unit_Airplane *)(u))
 
-// A bomb of the bay: slot 27 releases it after a delay (it leaves the bay).   // our view
-class CSimBombView
-{
-public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
-    virtual void v25(); virtual void v26();
-    virtual void Release(float delay);                                     // 27
-};
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 #include "../Sim/SimScene.h"   // CGameSim (ours)
@@ -140,7 +113,7 @@ void cmdr_AIAirplane::vf37(float dt)
     CAIPoint *t = (CAIPoint *)m_nFC;
     CSimUnit *u = (CSimUnit *)m_nF8;
     if (t && t->m_p14 && AP(u)->m_pBombs) {
-        float range = AP(u)->m_f318 * 25.0f;
+        float range = AP(u)->m_300.m_f18 * 25.0f;
         CSimUnit *tu = (CSimUnit *)((CSimLinked *)t->m_Link.m_pTarget)->m_Link.m_pTarget;
         float hmax = (float)tan(0.26179937f) * range;
         float d[3];
@@ -153,8 +126,8 @@ void cmdr_AIAirplane::vf37(float dt)
             pos[1] = u->m_Frame.t[1];
             pos[0] = u->m_Frame.r.m[0][2] * 100.0f + u->m_Frame.t[0];
             pos[2] = u->m_Frame.r.m[2][2] * 100.0f + u->m_Frame.t[2];
-            if (AP(u)->m_p340)
-                AP(u)->m_p340->Message(0x177C9549, 0, 0);
+            if (AP(u)->m_n340)
+                ((sVirtual *)AP(u)->m_n340)->Message(0x177C9549, 0, 0);
         } else if (dot > 0 && dist < range) {
             t = (CAIPoint *)m_nFC;
             pos[0] = d[0] * range * 1.1f + t->m_f74;
@@ -168,8 +141,8 @@ void cmdr_AIAirplane::vf37(float dt)
             pos[0] = k * t->m_f8C + t->m_f74;
             pos[1] = t->m_f78 + tu->m_v118[1] - (float)tan(0.026179938f) * dist;
             pos[2] = k * t->m_f94 + t->m_f7C;
-            if (AP(u)->m_p340)
-                AP(u)->m_p340->Message(0x177C9549, 0, 0);
+            if (AP(u)->m_n340)
+                ((sVirtual *)AP(u)->m_n340)->Message(0x177C9549, 0, 0);
         } else {
             t = (CAIPoint *)m_nFC;
             pos[0] = t->m_f74;
@@ -177,13 +150,13 @@ void cmdr_AIAirplane::vf37(float dt)
             pos[2] = t->m_f7C;
         }
         if (m_bLevelBomber) {
-            CUnit *g = AP(m_nF8)->m_pRecord;
+            CUnit *g = AP(m_nF8)->m_p;
             if (g->m_nCurWaypoint < g->m_waypoints.m_size)
-                pos[1] = AP(m_nF8)->m_pRecord->m_waypoints.m_data[AP(m_nF8)->m_pRecord->m_nCurWaypoint]->m_fY;
+                pos[1] = AP(m_nF8)->m_p->m_waypoints.m_data[AP(m_nF8)->m_p->m_nCurWaypoint]->m_fY;
             else
                 pos[1] = u->m_Frame.t[1];
         }
-        float sp = AP(u)->m_f318 * 1.2f;
+        float sp = AP(u)->m_300.m_f18 * 1.2f;
         u->Message(2, (unsigned int)pos, *(unsigned int *)&sp);
         AP(u)->m_fMinHeight = m_fMinHeight > 50.0f ? m_fMinHeight : 50.0f;
         t = (CAIPoint *)m_nFC;
@@ -195,7 +168,7 @@ void cmdr_AIAirplane::vf37(float dt)
         float fwd = d[0] * u->m_Frame.r.m[0][2] + d[2] * u->m_Frame.r.m[2][2];
         if (fwd > 1.0f && d[1] < -20.0f) {
             bool level = m_bLevelBomber;
-            if ((level || dist < SimMax(AP(u)->m_f2A8 * 3.0f, 250.0f)) && AP(u)->m_pBombs &&   // P10: the distance, as the original (not fwd)
+            if ((level || dist < SimMax(AP(u)->m_v2A0.v[2] * 3.0f, 250.0f)) && AP(u)->m_pBombs &&   // P10: the distance, as the original (not fwd)
                 fabs(d[0] * u->m_Frame.r.m[0][0] + d[2] * u->m_Frame.r.m[2][0]) < 50.0f - (1.0f - m_fSkill) * d[1] * 0.1f) {
                 float v = SimFastSqrt(u->m_vV[0] * u->m_vV[0] + u->m_vV[2] * u->m_vV[2]);
                 float fall = (SimFastSqrt(u->m_vV[1] * u->m_vV[1] + u->m_Frame.t[1] * 19.62f) + u->m_vV[1]) * v * 0.101936795f;
@@ -208,7 +181,7 @@ void cmdr_AIAirplane::vf37(float dt)
                         float step = SimMax(40.0f / v, 0.25f);
                         while (AP(u)->m_pBombs) {
                             dt = SimMax(SimRandExp() * step, 0.25f) + dt;
-                            ((CSimBombView *)AP(u)->m_pBombs->m_nC)->Release(dt);
+                            ((amun_Bomb *)AP(u)->m_pBombs->m_nC)->Release(dt);
                         }
                     }
                 } else {
@@ -216,16 +189,16 @@ void cmdr_AIAirplane::vf37(float dt)
                     if (k > 0.1f && k < tol) {
                         float e = SimRandExp();
                         if (e < SimMin(v / k, 4.0f) * dt)
-                            ((CSimBombView *)AP(u)->m_pBombs->m_nC)->Release(0);
+                            ((amun_Bomb *)AP(u)->m_pBombs->m_nC)->Release(0);
                     }
                 }
             }
         }
     } else {
-        CUnit *g = AP(m_nF8)->m_pRecord;
+        CUnit *g = AP(m_nF8)->m_p;
         if (g->m_nCurWaypoint < g->m_waypoints.m_size) {
             AP(u)->m_fMinHeight = m_fMinHeight;
-            g = AP(m_nF8)->m_pRecord;
+            g = AP(m_nF8)->m_p;
             CWaypoint *w = g->m_waypoints.m_data[g->m_nCurWaypoint];
             float *o = (m_pGame->m_loader->World())->local.t;
             float p[3];
@@ -235,7 +208,7 @@ void cmdr_AIAirplane::vf37(float dt)
             float dx = p[0] - u->m_Frame.t[0];
             float dz = p[2] - u->m_Frame.t[2];
             if (dx * dx + dz * dz < 90000.0f) {
-                g = AP(m_nF8)->m_pRecord;
+                g = AP(m_nF8)->m_p;
                 if (g->m_nCurWaypoint < g->m_waypoints.m_size)
                     NextWaypoint();
                 else {
@@ -243,7 +216,7 @@ void cmdr_AIAirplane::vf37(float dt)
                     u->Message(2, 0, *(unsigned int *)&sp);
                 }
             } else {
-                float sp = AP(m_nF8)->m_pRecord->m_fSpeed * 0.51499933f;
+                float sp = AP(m_nF8)->m_p->m_fSpeed * 0.51499933f;
                 u->Message(2, (unsigned int)p, *(unsigned int *)&sp);
             }
         }

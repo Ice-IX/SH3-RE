@@ -6,70 +6,8 @@
 // Member names are ours.
 #include <stdio.h>
 #include <math.h>
-#include "Hydro.h"
+#include "Airplane.h"
 #include "../Stability/Stability.h"
-#define AIRPLANE_CLASSID        0x393E3683
-
-// An airplane flown by the same rigid-body/hydro model as the ships: the hull's drag terms are
-// reused with air-density coefficients, the wings are control surfaces (SAirWing) giving lift,
-// and a simple autopilot (vf35) steers towards a point.  It floats like a hydro unit when it
-// comes down on the water.
-class unit_Airplane : public unit_Ship
-{
-public:
-    float    m_fDrag;                       // +0x348  "drag": wings' efficiency coefficient
-    SAirWing m_Wings[3];                    // +0x34C  left, right, back
-    int      m_n3D0;                        // +0x3D0
-    int     *m_p3D4;                        // +0x3D4  an outside record whose +8 is cleared when this airplane dies (unknown owner)
-    int      m_n3D8;                        // +0x3D8  (float) ordered speed (m/s); 0 = autopilot off
-    float    m_f3DC;                        // +0x3DC  minimum height to keep (m)
-    float    m_v3E0[3];                     // +0x3E0  the autopilot's target point (world metres)
-
-    unit_Airplane(sRuntimeInstance **list, sObject *owner) : unit_Ship(list, owner)
-    {
-        m_n294 = 4;
-        m_b190 = false;
-        m_fDrag = 1.0f;
-        memset(m_Wings, 0, sizeof(m_Wings));
-        m_n3D0 = 0;
-        m_p3D4 = 0;
-        m_n3D8 = 0;
-        m_f3DC = 10.0f;
-        m_v3E0[0] = m_v3E0[1] = m_v3E0[2] = 0;
-    }
-    unit_Airplane(unit_Airplane &other) : unit_Ship(other)
-    {
-        m_fDrag = other.m_fDrag;
-        memcpy(m_Wings, other.m_Wings, sizeof(m_Wings));
-        m_n3D0 = 0;
-        m_p3D4 = 0;
-        m_n3D8 = other.m_n3D8;
-        m_f3DC = other.m_f3DC;
-        m_v3E0[0] = other.m_v3E0[0];
-        m_v3E0[1] = other.m_v3E0[1];
-        m_v3E0[2] = other.m_v3E0[2];
-    }
-    virtual ~unit_Airplane()
-    {
-        if (m_pRoot == this) {
-            for (int i = 0; i < 3; i++)
-                for (int j = 0; j < 2; j++)
-                    if (m_Wings[i].m_pObjects[j])
-                        EngFree(m_Wings[i].m_pObjects[j]);
-        }
-        if (m_p3D4)
-            m_p3D4[2] = 0;
-    }
-    virtual unsigned int GetClassID() { return AIRPLANE_CLASSID; }
-    virtual bool IsKindOf(unsigned int id) { return id == AIRPLANE_CLASSID || unit_Ship::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual sRuntimeInstance *Clone() { return new unit_Airplane(*this); }
-    virtual sRuntimeClass *GetRuntimeClass();
-    virtual int Init();
-    virtual void CreateNet();
-    virtual void vf35(float);
-    virtual void vf40(sCamera *cam, int x, int y, char *buf);
-};
 
 class unit_AirplaneClass : public unit_ShipClass
 {
@@ -238,14 +176,14 @@ int unit_Airplane::Init()
     for (i = 0; i < m_nRecs; i++)
         ((sController *)m_pRecs[i].m_p10)->running = false;
     m_n3D8 = 0;
-    m_f3DC = 0;
-    m_v3E0[0] = m_v3E0[1] = m_v3E0[2] = 0;
+    m_fMinHeight = 0;
+    m_vTarget[0] = m_vTarget[1] = m_vTarget[2] = 0;
     return 0;
 }
 
 
 // The airplane's step: the ship's step, the wings; with a speed order (Message 2) the autopilot
-// flies towards the point m_v3E0: the height kept above m_f3DC (pulling up within 90% of it and
+// flies towards the point m_vTarget: the height kept above m_fMinHeight (pulling up within 90% of it and
 // when sinking towards it), the range of the turn limited by the height factor and to 100 m
 // when the point is behind; the climb less near the stall; the throttle from the speed order
 // (at least 45% of the maximum); the rudder and roll from the point's side (a full turn when
@@ -257,28 +195,28 @@ void unit_Airplane::vf35(float dt)
     unit_Ship::vf35(dt);
     for (int i = 0; i < 3; i++)
         m_Wings[i].Act(this, 0.17453292f, dt);
-    if (*(float *)&m_n3D8 != 0) {
+    if (m_fOrderSpeed != 0) {
         // FLOAT_RESTORE.md (2026-11-30): the climb dy is a scalar of its own, as the original keeps it: stored once
         // to d[1] (the `lim` test reads that float), else an unrounded x87 value through the clamps and the stall
         // factor until d[1] = dy; h2 then gets a memory home (rounded to float and read back for `h2 != s * s` and
         // the inverse square root).  With d[1] used throughout, the two were the other way round (0.9 % of the
         // outputs, and the s * s tie could take the other branch).
         float d[3];
-        d[0] = m_v3E0[0] - m_Frame.t[0];
-        float dy = d[1] = m_v3E0[1] - m_Frame.t[1];
-        d[2] = m_v3E0[2] - m_Frame.t[2];
+        d[0] = m_vTarget[0] - m_Frame.t[0];
+        float dy = d[1] = m_vTarget[1] - m_Frame.t[1];
+        d[2] = m_vTarget[2] - m_Frame.t[2];
         float h2 = d[2] * d[2] + d[0] * d[0];
         volatile float s = SimFastSqrt(h2);     // (P8: s and lim are float memory variables in the original)
         s = s < 1.0f ? 1.0f : (s > 3000.0f ? 3000.0f : s);
         float g = m_vV[1] < 0 ? m_vV[1] : 0;
-        if (m_f3DC * 1.1f > g + g + m_Frame.t[1]) {
-            volatile float lim = m_f3DC - m_Frame.t[1];
+        if (m_fMinHeight * 1.1f > g + g + m_Frame.t[1]) {
+            volatile float lim = m_fMinHeight - m_Frame.t[1];
             if (!(d[1] > lim))
                 dy = lim;
         }
         float lift = 0;
-        if (m_f3DC > 0) {
-            float a = m_f3DC * 0.9f;
+        if (m_fMinHeight > 0) {
+            float a = m_fMinHeight * 0.9f;
             if (a > m_Frame.t[1]) {
                 float y = m_Frame.t[1];
                 lift = 1.0f - (y < 0 ? 0 : (y > a ? a : y)) / a;
@@ -310,7 +248,7 @@ void unit_Airplane::vf35(float dt)
         float l[3];
         VectorInverseRotate(l, m_Frame.r.m, d);
         float vmin = m_300.m_f18 * 0.45f;
-        float sp = *(float *)&m_n3D8 > vmin ? *(float *)&m_n3D8 : vmin;
+        float sp = m_fOrderSpeed > vmin ? m_fOrderSpeed : vmin;
         float th = (sp - m_v2A0.v[2]) * 0.97087502f;
         th = th < 0.1f ? 0.1f : (th > 1.0f ? 1.0f : th);
         float side = l[2] > 0 ? l[0] : -(m_Frame.r.m[1][0] < 0 ? -1.0f : 1.0f);
@@ -360,17 +298,17 @@ int unit_Airplane::Message(int msg, unsigned int p1, unsigned int p2)
     case 2:
         if (p1) {
             float *v = (float *)p1;
-            m_v3E0[0] = v[0];
-            m_v3E0[1] = v[1];
-            m_v3E0[2] = v[2];
+            m_vTarget[0] = v[0];
+            m_vTarget[1] = v[1];
+            m_vTarget[2] = v[2];
         }
-        m_n3D8 = p2;
+        m_n3D8 = p2;                                // (the ordered speed's bits)
         return 1;
     case SIMMSG_MOVEBY: {
         float *d = (float *)p2;
-        m_v3E0[0] -= d[0] * 10.0f;
-        m_v3E0[1] -= d[1] * 10.0f;
-        m_v3E0[2] -= d[2] * 10.0f;
+        m_vTarget[0] -= d[0] * 10.0f;
+        m_vTarget[1] -= d[1] * 10.0f;
+        m_vTarget[2] -= d[2] * 10.0f;
         break;
     }
     }

@@ -20,14 +20,6 @@
 #define SIMBOMBNET_CLASSID      0x2DD7CC01
 #define AIRPLANE_CLASSID        0x393E3683
 
-// unit_Airplane's bomb bay (Airplane.cpp: +0x3D0 the count, +0x3D4 the bombs' list).   // our view
-struct SSimBombBay
-{
-    char       _0[0x3d0];
-    int        m_nBombs;                    // +0x3D0
-    sAutoList *m_pBombs;                    // +0x3D4
-};
-
 // The game's hit/explosion manager (sh3.exe; CGameSim + 0x818).   // FITTED stand-in
 struct SSimHit                              // what CSimHitMgr::Trace hit   // FITTED
 {
