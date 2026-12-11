@@ -54,7 +54,7 @@ top:
     float up[3] = { 0, 1.0f, 0 };
     m_fMaxRadius = r2;
     float v[3];
-    SetVector(v, 0, FLD(float, o->geometry, 0x80), 0);
+    SetVector(v, 0, o->geometry->bboxMax[1], 0);
     TransformPoint(v, &o->world, v);
     SetVector(obj->local.t, r2, v[1] < 0 ? 0 : m_fMinRadius, 0);
     v[0] = obj->local.t[0] * -1.0f;

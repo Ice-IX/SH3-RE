@@ -105,7 +105,7 @@ void CFreeMove::Initialize()
     sObject *obj = (sObject *)target;
     if (m_pRef) {
         FM_Copy(m_vPos, m_pRef->world.t);
-        m_vPos[1] = FM_MAX(1.0f, STAB_SEL(m_pRef->geometry ? FLD(float, m_pRef->geometry, 0x80) : 0.0f, FLD(float, m_pRef->geometry, 0x80)) + m_vPos[1] + 0.3f);     // GD-16: a reference object without geometry
+        m_vPos[1] = FM_MAX(1.0f, STAB_SEL(m_pRef->geometry ? m_pRef->geometry->bboxMax[1] : 0.0f, m_pRef->geometry->bboxMax[1]) + m_vPos[1] + 0.3f);     // GD-16: a reference object without geometry
         FM_Copy(obj->world.t, m_vPos);
         sObject *parent = obj->parent;
         memcpy(obj->world.m, m_pRef->world.m, sizeof(obj->world.m));
