@@ -1,6 +1,6 @@
 {
  "image": "camerabehavior",
- "comment": "CameraBehavior.act (Steam copy; the GWX copy carries H.sie's hook): 18 TUs with __FILE__ .\\X.cpp in link order AxisRender, AxisRotation, CameraEffects, CameraParams, CameraPositioner, CommandForward, EditObjPos, ElasticPendulum, FollowPath, FollowPathMonitor, FreeMove, HideObj, Optical, ReportCamera, RestrictedRotation, ShocksCollision, Springs, SubFolow, with the class headers camera\\camerabehavior\\X.h (included relative to the TUs: lowercased absolute __FILE__).  TRuntime.h is attested twice: ../../Utils/TRuntime.h (through /I ../../Utils/ below: CameraEffects, EditObjPos, SubFolow) and e:\\ubi_projects\\...\\src\\utils\\TRuntime.H (AxisRotation, CameraParams, HideObj: included by that absolute path, see CBCommon.h).  Spherical.cpp and FollowPathMsgMonitor.cpp have no __FILE__ of their own (20 TUs).  BeforeRender=Render: the export ?Render@CFollowPath attests the name of sRenderController slot 14 (the client Kernel.h calls it BeforeRender); the define renames the Kernel.h declaration for this project only, the sources use Render.  Placeholder1/2.cpp (FITTED): the dead callers of the 6 phantom imports and the two remaining Rich object slots, for the from-source link (re/layouts/camerabehavior_src.py) only.  Whole-file rebuild: re/layouts/camerabehavior.py, re/docs/camerabehavior.md.",
+ "comment": "CameraBehavior.act (Steam copy; the GWX copy carries H.sie's hook): 18 TUs with __FILE__ .\\X.cpp in link order AxisRender, AxisRotation, CameraEffects, CameraParams, CameraPositioner, CommandForward, EditObjPos, ElasticPendulum, FollowPath, FollowPathMonitor, FreeMove, HideObj, Optical, ReportCamera, RestrictedRotation, ShocksCollision, Springs, SubFolow, with the class headers camera\\camerabehavior\\X.h (included relative to the TUs: lowercased absolute __FILE__).  TRuntime.h is attested twice: ../../Utils/TRuntime.h (through /I ../../Utils/ below: CameraEffects, EditObjPos, SubFolow) and e:\\ubi_projects\\...\\src\\utils\\TRuntime.H (AxisRotation, CameraParams, HideObj: included by that absolute path, see CBCommon.h).  Spherical.cpp and FollowPathMsgMonitor.cpp have no __FILE__ of their own (20 TUs).  BeforeRender=Render: the export ?Render@CFollowPath attests the name of sRenderController slot 14 (the client Kernel.h calls it BeforeRender); the define renames the Kernel.h declaration for this project only, the sources use Render.  Placeholder1/2.cpp (FITTED): the dead callers of the 6 phantom imports and the two remaining Rich object slots, for the from-source link (re/layouts/camerabehavior_src.py) only.  Whole-file rebuild: re/layouts/camerabehavior.py, re/docs/camerabehavior.md.  /I ../../MessageNet/ is ours (cleanup C5: CBScene.h includes game/GameSim.h, which needs IMessageNet.h through it), not the original's.",
  "flags": "/nologo /c /O2 /Ob2 /MD /W3",
  "defines": [
   "WIN32",
@@ -10,6 +10,6 @@
   "CAMERABEHAVIOR_EXPORTS",
   "BeforeRender=Render"
  ],
- "includes": ["../../Utils/"],
+ "includes": ["../../Utils/", "../../MessageNet/"],
  "source_prefix": ".\\"
 }

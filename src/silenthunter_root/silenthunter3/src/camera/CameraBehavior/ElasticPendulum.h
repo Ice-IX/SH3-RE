@@ -96,4 +96,6 @@ public:
 // (running ones only if bRunning).  Called by RestrictedRotation and ShocksCollision too.
 sController *FindController(unsigned int id, sObject *obj, bool bRunning);
 
+#include "CBScene.h"   // CamScene (ours, after the __LINE__ users)
+
 #endif // CAMERABEHAVIOR_ELASTICPENDULUM_H

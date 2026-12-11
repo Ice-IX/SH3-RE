@@ -94,13 +94,13 @@ void CCameraEffects::Action(float dt)
         m_nEffect = 0;
     }
     if (m_bEnabled) {
-        FLD(int, cam, 0x900) = m_nEffect;
+        CamScene(cam)->m_900 = m_nEffect;
         switch (m_nEffect) {            // a switch (codegen-recipes item 47): dec/je on the re-read m_nEffect
         case 1:
-            FLD(float, cam, 0x904) = m_fTime / m_fDropsDuration; break;
+            CamScene(cam)->m_postEffect = m_fTime / m_fDropsDuration; break;
         case 2:
-            FLD(float, cam, 0x904) = m_fTime / m_fBlurDuration; break;
-        default: FLD(float, cam, 0x904) = 0; }
+            CamScene(cam)->m_postEffect = m_fTime / m_fBlurDuration; break;
+        default: CamScene(cam)->m_postEffect = 0; }
     }
 }
 #ifndef CAMERABEHAVIOR_CP
@@ -152,18 +152,18 @@ void CCameraGlareEffect::Action(float dt)
                 *(int *)&m_fGlare = 0x80800000;
         }
         if (m_fGlare < 0.0f) {
-            FLD(int, cam, 0x900) = m_nSaved;    // written first: m_nSaved is loaded before the 0x904 store (item 52)
-            FLD(float, cam, 0x904) = 0;
+            CamScene(cam)->m_900 = m_nSaved;    // written first: m_nSaved is loaded before the 0x904 store (item 52)
+            CamScene(cam)->m_postEffect = 0;
             m_fGlare = 0;
             return;
         }
-        if (m_fGlare > 0.0f && FLD(int, cam, 0x900) == 0) {
+        if (m_fGlare > 0.0f && CamScene(cam)->m_900 == 0) {
             m_nSaved = 0;
             float f = m_fGlare * 0.33333334f;
             if (1.0f < f)
                 f = 1.0f;
-            FLD(float, cam, 0x904) = f;
-            FLD(int, cam, 0x900) = 3;
+            CamScene(cam)->m_postEffect = f;
+            CamScene(cam)->m_900 = 3;
         }
     }
 }

@@ -51,4 +51,6 @@ public:
     virtual void Action(float dt);
 };
 
+#include "CBScene.h"   // CamScene (ours, after the __LINE__ users)
+
 #endif // CAMERABEHAVIOR_CAMERAEFFECTS_H

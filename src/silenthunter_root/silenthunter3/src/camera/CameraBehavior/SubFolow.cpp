@@ -36,7 +36,7 @@ void CSubFolow::Action(float dt)
     if (m_pOwner && !m_pOwner->IsKindOf(GAMECAMERA_CLASSID))
         m_pOwner = 0;
     if (m_pOwner)
-        m_Sub.Assign(FLD(sRefTarget *, m_pOwner, 0x7F8), 0, 0, 0);
+        m_Sub.Assign(CamScene(m_pOwner)->m_player, 0, 0, 0);
     m_pObj = (sObject *)target;
     Remove();
     Link((sAutoList **)&m_pObj->subObjects);

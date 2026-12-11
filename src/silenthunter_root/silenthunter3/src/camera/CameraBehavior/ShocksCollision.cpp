@@ -331,7 +331,7 @@ CMechShocksPendulum::~CMechShocksPendulum()
         return;
     }
     // (with the fixes on, m_pMech here is 0 once the mechanical controller is gone: m_MechRef, GD-09)
-    if (m_pMech && m_pOwner && FLD(sObject *, m_pOwner, 0x7F8) && m_pMech->target) {
+    if (m_pMech && m_pOwner && CamScene(m_pOwner)->m_player && m_pMech->target) {
         ICollisionMgr *mgr = (ICollisionMgr *)FindCollisionMgr((sObject *)m_pMech->target, 0x19);
         if (mgr)
             mgr->Unregister(this);
@@ -358,7 +358,7 @@ void CMechShocksPendulum::Action(float dt)
         m_bConvPending = !m_bInit;      // GD-08: m_bInit still false = the conversion was skipped
         if (!m_pOwner->IsKindOf(GAMECAMERA_CLASSID))
             return;
-        m_pMech = utl::FindCtl(FLD(sObject *, m_pOwner, 0x7F8), MECHCONTROLLER_CLASSID, false);
+        m_pMech = utl::FindCtl(CamScene(m_pOwner)->m_player, MECHCONTROLLER_CLASSID, false);
         if (m_pMech) {
             ICollisionMgr *mgr;
             if (StabOn()) {     // GD-09: follow the mechanical controller and the registry's owner

@@ -784,11 +784,11 @@ listed here and in the commit):
   +0x6c Transform3D casts are ->world. V1, accepted (codegen only): SMicrophone::Action, the inlined
   MulTransform's translation rows 1 and 2 add their first two products in swapped order (a + b vs b + a; the
   three stored sums checked symbolically: same products, same order otherwise).
-- camera: FreeMove / Spherical's geometry + 0x80 reads are bboxMax[1]. V1: no change. Left, identified:
-  - the owner as CGameSim: +0x7F8 m_player (ElasticPendulum, ShocksCollision x2, SubFolow), +0x900 m_900 /
-    +0x904 m_postEffect (CameraEffects, 9). Typing them needs game/GameSim.h, which includes IMessageNet.h
-    through /I ../MessageNet/: CameraBehavior has no such path (vcxproj and its build.json, whose /I list is
-    the original's). Undecided: add the path, or leave the reads.
+- camera: FreeMove / Spherical's geometry + 0x80 reads are bboxMax[1]. V1: no change. Then:
+  - (done, user decision 2026-12-10: add the include path) the owner as CGameSim: +0x7F8 m_player
+    (ElasticPendulum, ShocksCollision x2, SubFolow), +0x900 m_900 / +0x904 m_postEffect (CameraEffects, 9)
+    through CBScene.h's CamScene(). CameraBehavior gets /I MessageNet (vcxproj; build.json, marked as ours)
+    for GameSim.h's IMessageNet.h. V1: no change. SH3Sound and SH3Controllers get the same when theirs go.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

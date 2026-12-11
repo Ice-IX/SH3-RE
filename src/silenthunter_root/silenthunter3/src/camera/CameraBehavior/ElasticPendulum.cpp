@@ -197,7 +197,7 @@ void CMechPendulum::Init()
     if (!m_pMech) {
         m_pMech = FindController(MECHCONTROLLER_CLASSID, obj, false);
         if (!m_pMech) {
-            m_pMech = m_pOwner ? FindController(MECHCONTROLLER_CLASSID, FLD(sObject *, m_pOwner, 0x7F8), false) : 0;
+            m_pMech = m_pOwner ? FindController(MECHCONTROLLER_CLASSID, CamScene(m_pOwner)->m_player, false) : 0;
             if (!m_pMech)
                 WriteLog("CMechPendulum: Warning, no mechanical controller found for %s object and parents\n",
                          obj->name ? obj->name : "UNKNOWN");
