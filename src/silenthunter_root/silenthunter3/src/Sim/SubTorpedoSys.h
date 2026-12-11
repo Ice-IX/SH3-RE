@@ -10,14 +10,32 @@ class amun_Torpedo;   // Torpedo.h
 
 
 // A tube (0x38 bytes).   // FITTED
-// Field meanings: see the TUBE_F views below Init's helpers (door state, blocked flag, position,
-// compartment, next torpedo type, load/unload and launch progress, gyro offset).
+// The named members overlay the int arrays the copy, the save and the loader use.
 struct STorpTube
 {
-    CSimController *m_pTorpedo;             // +0x00
-    int    m_n04[5];
+    CSimController *m_pTorpedo;             // +0x00  the torpedo in the tube (an amun_Torpedo)
+    union {
+        int    m_n04[5];
+        struct {
+            bool   m_bOpen;                 // +0x04  the door is open
+            char   _05[3];
+            bool  *m_pBlocked;              // +0x08  -> a "blocked" flag (the door's controller running; s_bSimTubeFree without one)
+            float  m_vPos[3];               // +0x0C  the tube's position (m_vPos[2] < 0: a stern tube)
+        };
+    };
     char  *m_p18, *m_p1C;                   // +0x18  owned by the original instance
-    int    m_n20[6];
+    union {
+        int    m_n20[6];
+        struct {
+            CSimAttached *m_pRoom;          // +0x20  its compartment
+            amun_Torpedo *m_pNext;          // +0x24  the torpedo type it holds or loads
+            float  m_fLoad;                 // +0x28  the load / unload progress (0 = done)
+            bool   m_bLoading;              // +0x2C  loading (else unloading)
+            char   _2d[3];
+            float  m_fLaunch;               // +0x30  the launch progress (1 at the start, 0 = none)
+            float  m_fGyro;                 // +0x34  the gyro offset added at the launch (the spread)
+        };
+    };
 };
 
 // A tube bank (bow, stern; 0x20 bytes).   // FITTED
@@ -26,11 +44,13 @@ struct STorpTube
 struct STorpBank
 {
     int    m_n0;
-    char  *m_p4;                            // owned
-    int    m_n8, m_nC;
-    float *m_p10;                           // g_fSim108
-    float *m_p14;                           // g_fSimNullRef
-    int    m_n18, m_n1C;
+    union { char *m_p4; amun_Torpedo **m_ppSlots; };   // owned
+    union { int m_n8; float m_fLoadTime; };            // +0x08
+    union { int m_nC; float m_fTransferTime; };        // +0x0C
+    float *m_p10;                           // g_fSim108 (the crew factor)
+    float *m_p14;                           // g_fSimNullRef (the room's damage)
+    int    m_n18;                           // +0x18  the tube being loaded
+    union { int m_n1C; float m_fLaunchWait; };         // +0x1C  the launch interval left
 };
 
 // 12 bytes.   // FITTED
@@ -50,9 +70,15 @@ public:
     int        m_nTubes;                    // +0xB0
     STorpBank  m_Banks[2];                  // +0xB4  the fore [0] and aft [1] torpedo rooms
     STorpPair  m_Pairs[2];                  // +0xF4  the fore and aft external reserves (types, transfer progress)
-    int        m_n10C[4];                   // +0x10C  (floats) TDC input: target bearing, range, course, speed
-    float      m_f11C, m_f120;              // +0x11C  15.45, 4: TDC torpedo speed (m/s; 15.45 = 30 kt) and depth setting
-    int        m_n124[6];                   // +0x124  (floats) TDC output per side: gyro angles, run times; then the fore/aft launch points
+    union {
+        int    m_n10C[4];
+        struct { float m_fBearing, m_fRange, m_fCourse, m_fSpeed; };   // +0x10C  TDC input: the target's bearing, range, course, speed
+    };
+    float      m_fTorpSpeed, m_fDepth;      // +0x11C  15.45, 4: TDC torpedo speed (m/s; 15.45 = 30 kt) and depth setting (m)
+    union {
+        int    m_n124[6];
+        struct { float m_fGyro[2], m_fRunTime[2], m_fLimit[2]; };     // +0x124  TDC output per side: gyro angle, run time; the fore/aft launch points
+    };
     int        m_n13C;                      // +0x13C  "eject_effect" prototype
     bool       m_b140, m_b141, m_b142;      // +0x140  "auto_open"; automatic reload; unlimited torpedoes
     float      m_f144;                      // +0x144  1.2: "eject_time" (s)
@@ -71,8 +97,8 @@ public:
         memset(m_n10C, 0, 0x30);
         m_b140 = true;
         m_b141 = true;
-        m_f11C = 15.4499807f;
-        m_f120 = 4.0f;
+        m_fTorpSpeed = 15.4499807f;
+        m_fDepth = 4.0f;
         m_n13C = 0;
         m_b142 = false;
         m_f144 = 1.2f;
@@ -83,7 +109,7 @@ public:
     // The tube's compartment is flooded (its damage value over 0.6; this ecx, i eax).   // our name
     __declspec(noinline) bool TubeFlooded(int i)                           // 0x10011490 (FITTED noinline: out of line in the original, 3 callers)
     {
-        return m_bMaster && *((CSimAttached *)m_pTubes[i].m_n20[0])->m_pA4 > 0.6f;
+        return m_bMaster && *m_pTubes[i].m_pRoom->m_pA4 > 0.6f;
     }
     virtual unsigned int GetClassID() { return SUBTORPEDOSYS_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SUBTORPEDOSYS_CLASSID || CSimAttached::IsKindOf(id); }
