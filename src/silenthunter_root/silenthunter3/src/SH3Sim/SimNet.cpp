@@ -72,6 +72,7 @@ struct CSimIDFind
 };
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
+#include "../Sim/SimScene.h"   // CGameSim (ours)
 
 // A scene position as a geodetic CSimNetPos (stream eax, net on the stack, v edi, scaled bl).   // our name
 // FUNCTION: SH3SIM 0x1002ce60
@@ -345,7 +346,7 @@ void CSimManNet::Refresh()
 // FUNCTION: SH3SIM 0x1002d590
 int CSimManNet::InstantSave(IMessenger *messenger, char const *const file, char const *const name)
 {
-    m_n84 = (int)m_pCtl->m_pGame->World()->child;
+    m_n84 = (int)m_pCtl->m_pGame->m_loader->World()->child;
     return CSimNetCtl::InstantSave(messenger, file, name);
 }
 
@@ -474,7 +475,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                     SimGetIntI(s, &slot);
                     CSimAmmo *a = STAB_SEL(slot < 1024 ? (CSimAmmo *)m_pCtl->Get44988(slot) : 0, (CSimAmmo *)m_pCtl->Get44988(slot));   // SIM-105 / SIM-110
                     if (a && a->GetClassID() == SHELL_CLASSID) {
-                        sObject *world = m_pCtl->m_pGame->World();
+                        sObject *world = m_pCtl->m_pGame->m_loader->World();
                         sObject *proto = (sObject *)a->target;
                         if (proto) {
                             sObject *o = SimSpawnAmmo(proto, world);
@@ -495,7 +496,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                     SimReadInt(s, &slot);
                     CSimAmmo *a = STAB_SEL(slot < 1024 ? (CSimAmmo *)m_pCtl->Get44988(slot) : 0, (CSimAmmo *)m_pCtl->Get44988(slot));   // SIM-105 / SIM-110
                     if (a && a->GetClassID() == DEPTHCHARGE_CLASSID) {
-                        sObject *world = m_pCtl->m_pGame->World();
+                        sObject *world = m_pCtl->m_pGame->m_loader->World();
                         sObject *proto = (sObject *)a->target;
                         if (proto) {
                             sObject *o = SimSpawnAmmo(proto, world);

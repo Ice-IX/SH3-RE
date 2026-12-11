@@ -820,6 +820,14 @@ listed here and in the commit):
   SoundPlaylist2 (the gramophone, +0x340..+0x3B0): Sound/*.h views not shared yet. CGameInfo (2), the sky's
   weather object (+0x404), the sonar sensor (+0xAC), SdDetect's contact records, SdSplashWave's sub-objects
   and sObject +0xA0 (an int slot read as the controller list).
+- Shared SH3Sim headers, step 1: Sim/Sim.h's FITTED CGameSim stand-in (m_pScene +0xC4, m_814) is gone:
+  'class CGameSim;' (the block keeps its 16 lines: the attested __LINE__s 237 / 252). The new Sim/SimScene.h
+  (windows.h, game/GameSim.h) is included by the four TUs that read its members (Sim, SimNet, AIShip,
+  AIAirplane): World() / m_pScene + 0x2240 is m_loader->World(), m_814 the real member. Bold.cpp passes the
+  scene as (sObject *)m_pGame. Sim.h includes ../Utils/GameplaySettings.h and ../SH3Sim/SimMessages.h by
+  path (were found through SH3Sim's /I and TU folder). SH3Sim gets /I MessageNet (vcxproj, build.json).
+  V1, accepted (codegen only): CSimTorpedoNet::OnNetMessage (the two scene loads between stack copies),
+  cmdr_AIAirplane::vf37 (the two products of a sum in swapped registers).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

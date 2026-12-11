@@ -215,7 +215,7 @@ int amun_Bold::Init()
         b->UpdateMatrix(1);
     }
     m_bStarted = true;
-    cmdr_AIUnit *ai = new cmdr_AIUnit((sRuntimeInstance **)&((sObject *)target)->_unk_0xa0, m_pGame);
+    cmdr_AIUnit *ai = new cmdr_AIUnit((sRuntimeInstance **)&((sObject *)target)->_unk_0xa0, (sObject *)m_pGame);   // the scene (CGameSim, an sObject)
     ai->Assign(target, 0, 0);
     ai->Reset();
     ai->Action(0);

@@ -139,6 +139,7 @@ __forceinline float SimRandomI(float lo, float hi)
 }
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
+#include "../Sim/SimScene.h"   // CGameSim (ours)
 
 
 __forceinline float SimClampI(float x, float lo, float hi) { if (x < lo) return lo; if (x > hi) return hi; return x; }   // FITTED (P10: SimAIShipKeep's inline clamp on the register value)
@@ -413,7 +414,7 @@ int cmdr_AIShip::Init()
         SSimFrame t;
         t.T().Init(true, false);
         char *l = (char *)f->m_pLeader;
-        sObject *o = *(sObject **)((char *)m_pGame->m_pScene + 0x2240);
+        sObject *o = m_pGame->m_loader->World();
         t.t[2] = (float)(*(double *)(l + 0x10) * 0.1 - o->local.t[2]);    // P10: the double 0.1, and the
         t.t[1] = *(float *)(l + 0x18) * 0.1f - o->local.t[1];              // original's order (z, y, x)
         t.t[0] = (float)(*(double *)(l + 8) * 0.1 - o->local.t[0]);
@@ -494,7 +495,7 @@ void cmdr_AIShip::ReshiftWaypoints()
     if (!f || !f->m_pLeader || f->m_pLeader == m_pGroup)
         return;
     char *l = (char *)f->m_pLeader;
-    sObject *o = *(sObject **)((char *)m_pGame->m_pScene + 0x2240);
+    sObject *o = m_pGame->m_loader->World();
     float px = (float)(*(double *)(l + 8) * 0.1 - o->local.t[0]) * 10.0f;
     float pz = (float)(*(double *)(l + 0x10) * 0.1 - o->local.t[2]) * 10.0f;
     SAIGroup *g = *(SAIGroup **)((char *)m_nF8 + 0x130);
@@ -554,7 +555,7 @@ int cmdr_AIShip::Message(int msg, unsigned int p1, unsigned int p2)
 {
     switch (msg) {
     case SIMMSG_AI_RESHIFT:                 // AI-01: only sent by a build with the fix, while a save loads (every unit a slave)
-        if (STAB_FIX(FixAIAfterLoad) && m_bStarted && !m_bMaster && m_pGroup && m_nF8 && m_pGame && m_pGame->m_pScene)
+        if (STAB_FIX(FixAIAfterLoad) && m_bStarted && !m_bMaster && m_pGroup && m_nF8 && m_pGame && m_pGame->m_loader)
             ReshiftWaypoints();
         return 0;
     case 0x4A342CBD: {
@@ -1530,7 +1531,7 @@ void cmdr_AIShip::vf37(float dt)
         SAIGroup *g = *(SAIGroup **)((char *)u + 0x130);
         if (g->m_nWaypoint < g->m_nWaypoints) {
             SSimPos *w = (SSimPos *)g->m_ppWaypoints[g->m_nWaypoint];
-            sObject *o0 = *(sObject **)((char *)m_pGame->m_pScene + 0x2240);
+            sObject *o0 = m_pGame->m_loader->World();
             float d[3];
             volatile float *vd = d; vd[0] = (float)(w->x - o0->local.t[0] * 10.0f); vd[1] = w->y - o0->local.t[1] * 10.0f;   // P10: the original's
             vd[2] = (float)(w->z - o0->local.t[2] * 10.0f); vd[0] = vd[0] - u->m_Frame.t[0]; vd[1] = vd[1] - u->m_Frame.t[1]; vd[2] = vd[2] - u->m_Frame.t[2];   // steps, each stored:
@@ -1797,7 +1798,7 @@ void cmdr_AIShip::vf38()
                 CSimUnit *u = (CSimUnit *)m_nF8;
                 float k = side * AIHydroLen(u) * 0.65f;
                 volatile float px = u->m_Frame.r.m[0][2] * k + u->m_Frame.t[0]; px = u->m_vV[0] * 30.0f + px;   // P10: the
-                sObject *o0 = *(sObject **)((char *)m_pGame->m_pScene + 0x2240);   // original rounds the probe point to float,
+                sObject *o0 = m_pGame->m_loader->World();   // original rounds the probe point to float,
                 float pz1 = u->m_Frame.r.m[2][2] * k + u->m_Frame.t[2]; volatile float pz = u->m_vV[2] * 30.0f + pz1;   // then
                 double wx = o0->local.t[0] * 10.0f + px;                           // the world position in the register
                 double wz = o0->local.t[2] * 10.0f + pz;                           // against double bounds

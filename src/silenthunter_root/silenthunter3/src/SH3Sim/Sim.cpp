@@ -7,6 +7,7 @@
 #include "Sim.h"
 #include "../FileManager/FileManager.h"
 #include "../Stability/Stability.h"
+#include "../Sim/SimScene.h"   // CGameSim (ours)
 // ---------------------------------------------------------------- header inlines (COMDATs)
 // FUNCTION: SH3SIM 0x10001000 CSimObjMsg::GetID
 // FUNCTION: SH3SIM 0x10001010 CSimNetCtl::GetObjectType
@@ -136,7 +137,7 @@ void CSimController::Destroy(bool detach)
 // FUNCTION: SH3SIM 0x10001230
 void CSimController::ToScene(float *out, SSimPos *pos)
 {
-    float *o = m_pGame->World()->local.t;
+    float *o = m_pGame->m_loader->World()->local.t;
     out[0] = (float)(pos->x - o[0] * 10.0f);
     out[1] = pos->y - o[1] * 10.0f;
     out[2] = (float)(pos->z - o[2] * 10.0f);
@@ -145,7 +146,7 @@ void CSimController::ToScene(float *out, SSimPos *pos)
 // FUNCTION: SH3SIM 0x10001270
 void CSimController::FromScene(SSimPos *pos, float *v)
 {
-    float *o = m_pGame->World()->local.t;
+    float *o = m_pGame->m_loader->World()->local.t;
     pos->x = o[0] * 10.0f + v[0];
     pos->y = o[1] * 10.0f + v[1];
     pos->z = o[2] * 10.0f + v[2];
@@ -155,7 +156,7 @@ void CSimController::FromScene(SSimPos *pos, float *v)
 // FUNCTION: SH3SIM 0x100012c0
 void CSimController::ToSceneScaled(float *out, SSimPos *pos)
 {
-    float *o = m_pGame->World()->local.t;
+    float *o = m_pGame->m_loader->World()->local.t;
     out[0] = (float)(pos->x * 0.1f - o[0]);
     out[1] = pos->y * 0.1f - o[1];
     out[2] = (float)(pos->z * 0.1f - o[2]);
@@ -164,7 +165,7 @@ void CSimController::ToSceneScaled(float *out, SSimPos *pos)
 // FUNCTION: SH3SIM 0x10001300
 void CSimController::FromSceneScaled(SSimPos *pos, float *v)
 {
-    float *o = m_pGame->World()->local.t;
+    float *o = m_pGame->m_loader->World()->local.t;
     pos->x = (o[0] + v[0]) * 10.0;
     pos->y = (o[1] + v[1]) * 10.0f;
     pos->z = (o[2] + v[2]) * 10.0;
@@ -180,9 +181,9 @@ int CSimController::Init()
     if (!m_pGame || !target)
         return 1;
     sObject *obj = (sObject *)target;
-    if (obj->parent == m_pGame->World() && m_pGame->m_814->sibling != obj) {
-        m_pGame->World()->RemoveChild(obj, false, false);
-        obj->parent = m_pGame->World();
+    if (obj->parent == m_pGame->m_loader->World() && m_pGame->m_814->sibling != obj) {
+        m_pGame->m_loader->World()->RemoveChild(obj, false, false);
+        obj->parent = m_pGame->m_loader->World();
         obj->refcount++;
         sObject **pp = &m_pGame->m_814->sibling;
         for (sObject *c = *pp; c; c = *pp)
@@ -417,7 +418,7 @@ void _SimMan::Update(float dt)
     bool dark = SimDark(m_fLight);
     if (m_nLightState != sCamera::dLightState) {
         m_nLights = 2;
-        m_pGame->World()->HierarchySweep(this, SIMMSG_LIGHT, 1);
+        m_pGame->m_loader->World()->HierarchySweep(this, SIMMSG_LIGHT, 1);
         m_nLightState = sCamera::dLightState;
     }
     m_fLight = 0;

@@ -126,6 +126,7 @@ public:
 };
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
+#include "../Sim/SimScene.h"   // CGameSim (ours)
 
 
 
@@ -226,7 +227,7 @@ void cmdr_AIAirplane::vf37(float dt)
             AP(u)->m_fMinHeight = m_fMinHeight;
             g = AP(m_nF8)->m_pGroup;
             SSimPos *w = (SSimPos *)g->m_ppWaypoints[g->m_nWaypoint];
-            float *o = (*(sObject **)((char *)m_pGame->m_pScene + 0x2240))->local.t;
+            float *o = (m_pGame->m_loader->World())->local.t;
             float p[3];
             p[0] = (float)(w->x - o[0] * 10.0f);
             p[1] = w->y - o[1] * 10.0f;

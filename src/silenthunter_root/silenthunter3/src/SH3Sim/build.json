@@ -12,7 +12,8 @@
  ],
  "includes": [
   "../Utils/",
-  "../Sim/"
+  "../Sim/",
+  "../MessageNet/"
  ],
  "source_prefix": ".\\"
 }

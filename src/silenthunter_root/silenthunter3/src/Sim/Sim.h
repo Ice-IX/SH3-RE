@@ -10,8 +10,8 @@
 #include "../Kernel/Kernel.h"
 #include "../MessageNet/IMessageNet.h"
 #include "../property/property.h"
-#include "GameplaySettings.h"
-#include "SimMessages.h"
+#include "../Utils/GameplaySettings.h"
+#include "../SH3Sim/SimMessages.h"
 
 // Class IDs.  _SimMan's (0x3880b761) is its runtime class's GetClassID too.
 #define SIMCONTROLLER_CLASSID   0x2DD7AA04
@@ -27,22 +27,22 @@
 #define SIMMSG_LINKDELETED      0x3FD9A7C3      // a CSimLink's target was deleted
 #define SIMMSG_LIGHT            0xF235          // _SimMan: (re)collect the lights
 
-// The scene root of sh3.exe (game/scene.h CGameSim), the owner of the sim controllers.  Only the
-// members SH3Sim reads.   // FITTED stand-in
-struct CSimScene
-{
-    char     _0[0x2240];
-    sObject *m_pWorld;                      // +0x2240  the world root; its local.t is the origin / 10
-};
-struct CGameSim : public sObject
-{
-    char        _b4[0xc4 - 0xb4];
-    CSimScene  *m_pScene;                   // +0xC4
-    char        _c8[0x814 - 0xc8];
-    sObject    *m_814;                      // +0x814  its siblings are updated every sub step
-
-    sObject *World() { return m_pScene->m_pWorld; }
-};
+// The scene root of sh3.exe, the owner of the sim controllers: game/GameSim.h's CGameSim.  The TUs
+// that read its members include Sim/SimScene.h (game/GameSim.h; windows.h for its SYSTEMTIME); the
+// others only hold the pointer.  (Was a FITTED stand-in with m_pScene +0xC4 and m_814: the real
+// class's m_loader, whose World() is the world root at +0x2240, and m_814.)
+class CGameSim;
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
 
 // A geodetic position: x and z in metres (doubles, wrapped to the world), y as float.   // FITTED
 struct SSimPos
