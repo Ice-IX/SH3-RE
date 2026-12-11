@@ -933,6 +933,7 @@ listed here and in the commit):
   sUnitContact::m_pSubObj is a CUnitInstance* (m_pUnit -> m_unit, m_pTarget -> m_selTarget in MisContacts,
   MisSelection, MisTargeting, MapTools, PageBinocular, gameinfo, SubCmd). SH3Sim's CostalDefense / Hydro read
   CUnitInstance::m_unit (was +0x28). V1: PASS.
+- AIFight's star-shell z (world.t[2]); AIShip / AIHumanSub SIM-116 weapon loops: CSimAttached::m_pA8. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

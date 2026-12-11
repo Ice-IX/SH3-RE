@@ -74,7 +74,7 @@ int cmdr_AIHumanSub::Init()
     if (r)
         return r;
     if (!((sRefTarget *)m_nF8)->IsKindOf(SUBMARINE_CLASSID))
-        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (*(float **)((char *)w->m_nC + 0xA8) == &m_fSkill) *(float **)((char *)w->m_nC + 0xA8) = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
+        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nC)->m_pA8 == &m_fSkill) ((CSimAttached *)w->m_nC)->m_pA8 = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
     char *x = (char *)m_pGame->m_gameInfo;
     char *sub = (char *)m_nF8;
     if (x) {

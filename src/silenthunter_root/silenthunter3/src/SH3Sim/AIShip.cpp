@@ -27,6 +27,7 @@
 #include "AICmdr.h"
 #include "SimUnit.h"
 #include "Hydro.h"     // obj_Hydro, unit_Ship (the ships' fields)
+#include "SimAttached.h"   // CSimAttached::m_pA8 (the weapons' skill)
 #include "SimMath.h"
 #include <math.h>
 #include "../Stability/Stability.h"
@@ -404,7 +405,7 @@ int cmdr_AIShip::Init()
     if (r)
         return r;
     if (!m_Link.m_pTarget->IsKindOf(0x2DD99997))
-        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (*(float **)((char *)w->m_nC + 0xA8) == &m_fSkill) *(float **)((char *)w->m_nC + 0xA8) = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
+        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nC)->m_pA8 == &m_fSkill) ((CSimAttached *)w->m_nC)->m_pA8 = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
     m_nF8 = (int)m_Link.m_pTarget;
     m_n184 = 0;
     m_f16C = m_f170 = m_f174 = 0;

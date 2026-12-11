@@ -864,7 +864,7 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
             // point's x as well; the fix uses its world x (sObject::world.t[0], +0x90), so the 100-unit radius
             // (about 1 km) around a burning flare really holds back the next star shell.
             float x = l[0] - ((sObject *)t)->world.t[STAB_FIX_SEL(FixStarShellFlareCheck, 0, 2)];
-            float z = l[2] - *(float *)((char *)t + 0x98);
+            float z = l[2] - ((sObject *)t)->world.t[2];
             if (x * x + z * z < 10000.0f)
                 return false;
         }
