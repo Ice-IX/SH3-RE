@@ -872,8 +872,21 @@ listed here and in the commit):
   V1, accepted (codegen only): SubCmd::ExecuteCmd (the snorkel's heights: movss, and 0.0f stored, same values).
 - Sim/Amun.h's CUnit stand-in goes: Amun.h includes SimData.h, whose CUnit has the same vtable slots (0-3, the
   destructor in 4), size 0xC8 and m_eType at +0x4C (amun_Bold's sonar contact). V1: no change.
-  Open: Sim/AICmdr.h's SAIGroup is another partial view of CUnit (+0x28 the waypoints' data, AIShip.cpp's
-  +0xC0 m_nFlags read); merging it touches the whole AI.
+- Sim/AICmdr.h's SAIGroup / SAIFormation go: the AI's unit record is SimData's CUnit, its formation the
+  CUnitGroup. SAIGroup +0x28 / +0x2C / +0x34 = m_waypoints.m_data / m_size / m_nCurWaypoint, +0x4C m_eType,
+  +0x5C m_nSide, +0x74 m_pFormation = m_pGroup, +0x7C m_n7C = m_fSpeed, +0x98 m_nSkill = m_nCrewRating,
+  +0xB5 m_bDockedShip, +0xC0 m_nFlags; SAIFormation +0x28 / +0x2C = m_units.m_data / m_size, +0x34 m_pLeader.
+  The commander (+0x04) is CTypeID::m_lTypeID, read and set through SimUnitCmdr (AICmdr.h).
+  SSimFound::m_p (every obj_Hydro's +0x130) is typed CUnit*: the AI's, Hydro's, Submarine's, Bold's,
+  BoldsLauncher's and Torpedo's `unit + 0x130` reads and `((float *)m_p)[n]` go (m_fY, m_fHeading,
+  m_fSpeed); the waypoints are CWaypoint (m_nJumpTo, m_nJumpChance, m_fSpeed, the CMapPos doubles), the
+  leader's record CUnit. cmdr_AIUnit::m_pGroup is renamed m_pRecord (a CUnit; CUnit::m_pGroup is the
+  formation). LeaveFormation promotes `o` (the value it has just tested; the re-index read it again).
+  V1, accepted (codegen only): cmdr_AIUnit / cmdr_AIAirplane::LeaveFormation (registers), cmdr_AIShip::vf32,
+  vf37, vf38 and cmdr_AIAirplane::vf37 (the operands of commutative mulss / addss in another order, same
+  values), sh3.exe OrdersQueue::Execute and SetSoundVariant (globals placed differently).
+  Open: the SSimPos casts of CUnit / CWaypoint (SSimPos is a view of CEarthCoords) and AIAirplane.cpp's
+  SSimAirplaneView of unit_Airplane.
 - SubCmd_decls.h's GameObject view goes; it stood for three classes:
   - the tube's torpedo (AimGun) is amun_Torpedo: slot 28 SetBC (the running depth, "depth" attested), +0xFC m_vFC[0]
     (set speed), +0xF4 m_fF4 (gyro angle), +0xF8 m_fF8. AimGun takes the floats its callers always passed as bits

@@ -58,7 +58,7 @@ void SSimFound::Find(sRefTarget *obj)
     m_Link.Set(0);
     if (obj) {
         sRuntimeInstance *f = obj->subObjects->FindByID(0xA667529F, 0x7C5C6CFF, 0);
-        if (f && (m_p = *(void **)((char *)f + 0x28)) != 0)
+        if (f && (m_p = *(CUnit **)((char *)f + 0x28)) != 0)
             m_Link.Set((sRefTarget *)f);
     }
 }

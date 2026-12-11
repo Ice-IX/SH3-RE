@@ -475,7 +475,7 @@ AICostalDefense 7/10, AIFight 13/22, AIHumanSub 5/8, AIShip 11/28, AIUnit 8/13; 
   0x198, 40 slots) <- `cmdr_AIAirplane` (0x393f8a7e, 0x1a0: `min_height` 50, `level_bomber`) and
   `cmdr_AIHumanSub` (0x3924fc6b, 0x240: an embedded `CAIPoint` at +0x198); `cmdr_AICostalDefense`
   (0x9dcc6793, 0xf8) : `cmdr_AIFight`. AIUnit's fields: +0xa4 the sh3.exe AI group record
-  (`SAIGroup`: +4 its commander, +0x5c side, +0x74 formation), +0xac an `SSimAutoList` owned by the
+  (SimData's `CUnit`: +4 its commander, +0x5c side, +0x74 formation; cleanup C5), +0xac an `SSimAutoList` owned by the
   commander, +0xbc skill 1.0, +0xc0 -500, +0xc8 a double hostility timer (86400 s). The AI host is
   `*(CGameSim + 0x7ec)` (`CSimAIHost`, slots +0x14..+0x24). AIFight holds two lists of `CAIPoint`
   (0xa8 bytes: an sAutoList with a `CSimLink` at +0x20; ctor 0x10016950 this esi/list eax; `Reset`
@@ -1495,7 +1495,7 @@ Every /GL object now has a source file. The hybrid can therefore move to kernel.
   (distinct on purpose, see "Eighth pass"); Hydro's and Ship's formerly empty STUB bodies.
 * Ninth pass: the file names `AIAirplane.cpp`, `AICostalDefense.cpp`, `AIFight.cpp`, `AIHumanSub.cpp`,
   `AIShip.cpp`, `AIUnit.cpp`, `Sim/AICmdr.h`; the names `SAIGroup`, `SAIFormation`, `CSimAIHost` (stand-ins
-  for sh3.exe's AI records), `SimUnlink`, `CSimAIUnitNet`, `CSimAIFightNet`, `CSimAIShipNet`, `CAIPoint`,
+  for sh3.exe's AI records; the first two are CUnit / CUnitGroup since cleanup C5), `SimUnlink`, `CSimAIUnitNet`, `CSimAIFightNet`, `CSimAIShipNet`, `CAIPoint`,
   `CSimCountLink`, every member and slot name (the runtime class names, descriptions and property names
   are attested); `__declspec(noinline)` on CSimAIFightNet's ctor, CAIPoint's ctor and Reset,
   `cmdr_AIShipClass()`, and on the STUBs `cmdr_AIFight::ReleaseUnits`, `~cmdr_AIShip`, `cmdr_AIShip::Init`

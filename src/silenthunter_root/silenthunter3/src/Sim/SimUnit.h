@@ -139,14 +139,16 @@ public:
     void SetBox(float *box);
 };
 
+class CUnit;
+
 // A pointer to an object found below the target, cleared when that object dies (m_Link
-// notifies m_p).   // FITTED
+// notifies m_p): the game's record of the unit (SimData's CUnit).   // FITTED
 struct SSimFound
 {
-    void     *m_p;                          // +0x00
+    CUnit    *m_p;                          // +0x00
     CSimLink  m_Link;                       // +0x04
 
-    SSimFound() { m_p = 0; m_Link.m_ppNotify = &m_p; }
+    SSimFound() { m_p = 0; m_Link.m_ppNotify = (void **)&m_p; }
     void Find(sRefTarget *obj);
 };
 

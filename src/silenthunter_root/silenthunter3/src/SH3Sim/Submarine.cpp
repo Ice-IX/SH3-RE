@@ -209,17 +209,17 @@ int unit_Submarine::Init()
         cd = 0;
     m_46C.m_f4 = cd * 0.09677637f + 1;
     // a submerged start: the depth and speed of the game's record
-    float *rec = (float *)m_p;
-    if (rec && rec[6] < -1.0f) {
-        float depth = -rec[6];
+    CUnit *rec = m_p;
+    if (rec && rec->m_fY < -1.0f) {
+        float depth = -rec->m_fY;
         Message(2, *(unsigned int *)&depth, 0);
         m_41C.m_f8 = m_41C.m_fC;
         m_fMass = 1.0f / (m_41C.m_f8 * m_41C.m_f0 + m_f17C);
         m_vP[0] = m_vP[1] = 0;
-        m_vP[2] = ((float *)m_p)[31] * m_f17C * 0.51499933f;
+        m_vP[2] = m_p->m_fSpeed * m_f17C * 0.51499933f;
         SimMul(m_vP, m_Frame.r, m_vP);
         SimScale(m_vV, m_vP, m_fMass);
-        m_Frame.t[1] = ((float *)m_p)[6] + m_f180;
+        m_Frame.t[1] = m_p->m_fY + m_f180;
         ToTarget(false);
     }
     // the front diveplanes fold while surfaced with the planes at zero

@@ -337,12 +337,12 @@ int g_aAIShipPrio[7][7] = {
 void SimAIShipCenter(cmdr_AIShip *s, float *c)
 {
     CSimUnit *u = (CSimUnit *)s->m_nF8;
-    SAIFormation *f = (*(SAIGroup **)((char *)u + 0x130))->m_pFormation;
+    CUnitGroup *f = AIHydro(u)->m_p->m_pGroup;
     if (f) {
         c[0] = c[1] = c[2] = 0;
         int n = 0;
-        for (int i = 0; i < f->m_nGroups; i++) {
-            cmdr_AIShip *m = (cmdr_AIShip *)f->m_ppGroups[i]->m_pCmdr;
+        for (int i = 0; i < f->m_units.m_size; i++) {
+            cmdr_AIShip *m = (cmdr_AIShip *)SimUnitCmdr(f->m_units.m_data[i]);
             if (m && *(float *)&m->m_n18C == 0 && m->m_nKind != 2) {
                 CSimUnit *mu = (CSimUnit *)m->m_nF8;
                 n++;
@@ -369,7 +369,7 @@ void SimAIShipCenter(cmdr_AIShip *s, float *c)
 void SimAIShipDir(cmdr_AIShip *s, float *d)
 {
     CSimUnit *u = (CSimUnit *)s->m_nF8;
-    if ((*(SAIGroup **)((char *)u + 0x130))->m_pFormation) {
+    if (AIHydro(u)->m_p->m_pGroup) {
         SimAIShipCenter(s, d);
         u = (CSimUnit *)s->m_nF8;
         d[0] = u->m_Frame.t[0] - d[0];
@@ -409,41 +409,41 @@ int cmdr_AIShip::Init()
     m_n184 = 0;
     m_f16C = m_f170 = m_f174 = 0;
     m_f178 = m_f17C = m_f180 = 0;
-    SAIFormation *f = m_pGroup->m_pFormation;
-    if (f && f->m_pLeader && f->m_pLeader != m_pGroup) {
+    CUnitGroup *f = m_pRecord->m_pGroup;
+    if (f && f->m_pLeader && f->m_pLeader != m_pRecord) {
         SSimFrame t;
         t.T().Init(true, false);
-        char *l = (char *)f->m_pLeader;
+        CUnit *l = f->m_pLeader;
         sObject *o = m_pGame->m_loader->World();
-        t.t[2] = (float)(*(double *)(l + 0x10) * 0.1 - o->local.t[2]);    // P10: the double 0.1, and the
-        t.t[1] = *(float *)(l + 0x18) * 0.1f - o->local.t[1];              // original's order (z, y, x)
-        t.t[0] = (float)(*(double *)(l + 8) * 0.1 - o->local.t[0]);
-        t.T().Rotate(1, -(*(float *)(l + 0x78) * 0.017453292f), 1);
+        t.t[2] = (float)(l->m_dZ * 0.1 - o->local.t[2]);    // P10: the double 0.1, and the
+        t.t[1] = l->m_fY * 0.1f - o->local.t[1];              // original's order (z, y, x)
+        t.t[0] = (float)(l->m_dX * 0.1 - o->local.t[0]);
+        t.T().Rotate(1, -(l->m_fHeading * 0.017453292f), 1);
         VectorInverseTransform(*(float (*)[3])&m_f16C, t.T(), ((sObject *)target)->local.t);
         m_f16C *= 10.0f;
         m_f170 *= 10.0f;
         m_f174 *= 10.0f;
         float px = t.t[0] * 10.0f;
         float pz = t.t[2] * 10.0f;
-        SAIGroup *g = *(SAIGroup **)((char *)m_nF8 + 0x130);
-        for (int i = 0; i < g->m_nWaypoints; i++) {
-            char *w = (char *)g->m_ppWaypoints[i];
-            double x = *(double *)(w + 8);
-            double z = *(double *)(w + 0x10);
+        CUnit *g = AIHydro((void *)m_nF8)->m_p;
+        for (int i = 0; i < g->m_waypoints.m_size; i++) {
+            CWaypoint *w = g->m_waypoints.m_data[i];
+            double x = w->m_dX;
+            double z = w->m_dZ;
             float dx = (float)x - px;
             float dz = (float)z - pz;
             float l2 = dx * dx + dz * dz;
             float y;
             *(int *)&y = 0x5F3485BD - (*(int *)&l2 >> 1);
             float k = (1.5f - y * y * l2 * 0.5f) * m_f16C * y;
-            *(double *)(w + 8) = k * dz + (float)*(double *)(w + 8);
-            *(double *)(w + 0x10) = (float)*(double *)(w + 0x10) - k * dx;
-            g = *(SAIGroup **)((char *)m_nF8 + 0x130);
+            w->m_dX = k * dz + (float)w->m_dX;
+            w->m_dZ = (float)w->m_dZ - k * dx;
+            g = AIHydro((void *)m_nF8)->m_p;
             px = (float)x;
             pz = (float)z;
         }
     }
-    if (*((char *)m_pGroup + 0xB5))
+    if (m_pRecord->m_bDockedShip)
         *(float **)((char *)m_nF8 + 0x300) = &g_fSimNullRef;
     while (m_p14C)
         delete m_p14C;
@@ -459,7 +459,7 @@ int cmdr_AIShip::Init()
 // cmdr_AIUnit::Update has cleared it if the commander was updated while its unit was still a slave.  The
 // shore battery's unit (unit_CostalDefense) has no network side, so it is never made master and its
 // commander stops on the next frame.  Here, for a started commander that is master:
-// - it must still drive its unit (Leave clears the record's m_pCmdr and `running`: a commander that has
+// - it must still drive its unit (Leave clears the record's commander and `running`: a commander that has
 //   left its unit stays stopped, and a battery whose commander has left stays a slave as before);
 // - a unit controller without a network side becomes master with its commander;
 // - the commander runs again.
@@ -471,13 +471,13 @@ void SimAIAfterLoadRefresh(CSimController *c)
         return;
     cmdr_AIUnit *cmdr = (cmdr_AIUnit *)c;
     CSimController *unit = (CSimController *)cmdr->m_Link.m_pTarget;
-    SAIGroup *g = cmdr->m_pGroup;
+    CUnit *g = cmdr->m_pRecord;
     if (!unit || !g)
         return;
-    SAIGroup **rec = (SAIGroup **)unit->Message(SIMMSG_QUERYKIND, SIMMSG_IID_TARGET, 0);   // the unit's live record (cleared with it)
-    if (!rec || *rec != g || g->m_pCmdr != cmdr)
+    SSimFound *rec = (SSimFound *)unit->Message(SIMMSG_QUERYKIND, SIMMSG_IID_TARGET, 0);   // the unit's live record (cleared with it)
+    if (!rec || rec->m_p != g || SimUnitCmdr(g) != cmdr)
         return;
-    if (*(unsigned long *)((char *)g + 0xC0) & 1)   // AI-01: the unit is booked as sunk (CUnit::m_nFlags, RegisterKill): its commander stays stopped, as in v1.3, also with FixSunkShipsReturn off
+    if (g->m_nFlags & 1)   // AI-01: the unit is booked as sunk (CUnit::m_nFlags, RegisterKill): its commander stays stopped, as in v1.3, also with FixSunkShipsReturn off
         return;
     if (!unit->m_pNet)
         unit->m_bMaster = true;
@@ -491,27 +491,27 @@ void SimAIAfterLoadRefresh(CSimController *c)
 // Init's (m_f16C).
 void cmdr_AIShip::ReshiftWaypoints()
 {
-    SAIFormation *f = m_pGroup->m_pFormation;
-    if (!f || !f->m_pLeader || f->m_pLeader == m_pGroup)
+    CUnitGroup *f = m_pRecord->m_pGroup;
+    if (!f || !f->m_pLeader || f->m_pLeader == m_pRecord)
         return;
-    char *l = (char *)f->m_pLeader;
+    CUnit *l = f->m_pLeader;
     sObject *o = m_pGame->m_loader->World();
-    float px = (float)(*(double *)(l + 8) * 0.1 - o->local.t[0]) * 10.0f;
-    float pz = (float)(*(double *)(l + 0x10) * 0.1 - o->local.t[2]) * 10.0f;
-    SAIGroup *g = *(SAIGroup **)((char *)m_nF8 + 0x130);
-    for (int i = 0; g && i < g->m_nWaypoints; i++) {
-        char *w = (char *)g->m_ppWaypoints[i];
-        double x = *(double *)(w + 8);
-        double z = *(double *)(w + 0x10);
+    float px = (float)(l->m_dX * 0.1 - o->local.t[0]) * 10.0f;
+    float pz = (float)(l->m_dZ * 0.1 - o->local.t[2]) * 10.0f;
+    CUnit *g = AIHydro((void *)m_nF8)->m_p;
+    for (int i = 0; g && i < g->m_waypoints.m_size; i++) {
+        CWaypoint *w = g->m_waypoints.m_data[i];
+        double x = w->m_dX;
+        double z = w->m_dZ;
         float dx = (float)x - px;
         float dz = (float)z - pz;
         float l2 = dx * dx + dz * dz;
         float y;
         *(int *)&y = 0x5F3485BD - (*(int *)&l2 >> 1);
         float k = (1.5f - y * y * l2 * 0.5f) * m_f16C * y;
-        *(double *)(w + 8) = k * dz + (float)*(double *)(w + 8);
-        *(double *)(w + 0x10) = (float)*(double *)(w + 0x10) - k * dx;
-        g = *(SAIGroup **)((char *)m_nF8 + 0x130);
+        w->m_dX = k * dz + (float)w->m_dX;
+        w->m_dZ = (float)w->m_dZ - k * dx;
+        g = AIHydro((void *)m_nF8)->m_p;
         px = (float)x;
         pz = (float)z;
     }
@@ -555,7 +555,7 @@ int cmdr_AIShip::Message(int msg, unsigned int p1, unsigned int p2)
 {
     switch (msg) {
     case SIMMSG_AI_RESHIFT:                 // AI-01: only sent by a build with the fix, while a save loads (every unit a slave)
-        if (STAB_FIX(FixAIAfterLoad) && m_bStarted && !m_bMaster && m_pGroup && m_nF8 && m_pGame && m_pGame->m_loader)
+        if (STAB_FIX(FixAIAfterLoad) && m_bStarted && !m_bMaster && m_pRecord && m_nF8 && m_pGame && m_pGame->m_loader)
             ReshiftWaypoints();
         return 0;
     case 0x4A342CBD: {
@@ -580,9 +580,9 @@ int cmdr_AIShip::Message(int msg, unsigned int p1, unsigned int p2)
     }
     case 0x2DD7AA03: {
         CSimUnit *u = *(CSimUnit **)(p1 + 0x84);
-        SAIGroup *g;
+        CUnit *g;
         cmdr_AIUnit *c;
-        if (u && (g = *(SAIGroup **)((char *)u + 0x130)) != 0 && (c = g->m_pCmdr) != 0) {
+        if (u && (g = AIHydro(u)->m_p) != 0 && (c = SimUnitCmdr(g)) != 0) {
             CAIPoint *p;
             for (p = m_pE8; p; p = (CAIPoint *)p->next)
                 if (p->m_Link.m_pTarget == c)
@@ -638,14 +638,14 @@ void cmdr_AIShip::LeaveFormation()
 {
     if (Leader() != this)
         return;
-    SAIFormation *f = m_pGroup->m_pFormation;
+    CUnitGroup *f = m_pRecord->m_pGroup;
     if (!f)
         return;
     cmdr_AIShip *best = 0;
     float bestD = 3.402823466e+38f;
     int i;
-    for (i = 0; i < f->m_nGroups; i++) {
-        cmdr_AIShip *c = (cmdr_AIShip *)f->m_ppGroups[i]->m_pCmdr;
+    for (i = 0; i < f->m_units.m_size; i++) {
+        cmdr_AIShip *c = (cmdr_AIShip *)SimUnitCmdr(f->m_units.m_data[i]);
         if (c && c != this && *(float *)&c->m_n18C == 0 && c->m_nKind != 2) {
             float y = *(float *)&c->m_n184;
             float z = c->m_f174 * 0.1f;
@@ -658,9 +658,9 @@ void cmdr_AIShip::LeaveFormation()
         }
     }
     if (best) {
-        AIHost()->Promote(best->m_pGroup);
-        for (i = 0; i < f->m_nGroups; i++) {
-            cmdr_AIShip *c = (cmdr_AIShip *)f->m_ppGroups[i]->m_pCmdr;
+        AIHost()->Promote(best->m_pRecord);
+        for (i = 0; i < f->m_units.m_size; i++) {
+            cmdr_AIShip *c = (cmdr_AIShip *)SimUnitCmdr(f->m_units.m_data[i]);
             if (c && c != best) {
                 c->m_f16C -= best->m_f16C;
                 c->m_f170 -= best->m_f170;
@@ -778,10 +778,10 @@ void cmdr_AIShip::vf30(float dt)
                     tm *= 0.01f;
                 if (SimRandExp() * tm < t) {
                     m_n148 = (int)n;
-                    SAIGroup *g;
+                    CUnit *g;
                     cmdr_AIUnit *c;
-                    if (!m_pE8 && n->m_pUnit && (g = *(SAIGroup **)((char *)n->m_pUnit + 0x130)) != 0 &&
-                        (c = g->m_pCmdr) != 0) {
+                    if (!m_pE8 && n->m_pUnit && (g = AIHydro(n->m_pUnit)->m_p) != 0 &&
+                        (c = SimUnitCmdr(g)) != 0) {
                         CAIPoint *p = NewPoint();
                         p->m_nC = 1;
                         p->m_nFlags = p->m_n18 = p->m_n10 = 0;
@@ -833,11 +833,11 @@ void SimAIShipBox(cmdr_AIShip *s, float *b)
 {
     b[0] = b[1] = b[2] = 0;
     b[3] = b[4] = b[5] = 0;
-    SAIFormation *f = (*(SAIGroup **)((char *)s->m_nF8 + 0x130))->m_pFormation;
+    CUnitGroup *f = AIHydro((void *)s->m_nF8)->m_p->m_pGroup;
     if (!f)
         return;
-    for (int i = 0; i < f->m_nGroups; i++) {
-        cmdr_AIShip *m = (cmdr_AIShip *)f->m_ppGroups[i]->m_pCmdr;
+    for (int i = 0; i < f->m_units.m_size; i++) {
+        cmdr_AIShip *m = (cmdr_AIShip *)SimUnitCmdr(f->m_units.m_data[i]);
         if (m && *(float *)&m->m_n18C == 0 && m->m_nKind != 2) {
             if (m->m_f16C < b[0])
                 b[0] = m->m_f16C;
@@ -893,22 +893,22 @@ __forceinline void SimAIShipTurnAway(cmdr_AIShip *me, cmdr_AIShip *c)
 bool cmdr_AIShip::vf32(int pp)
 {
     CAIPoint *p = (CAIPoint *)pp;
-    SAIFormation *f = m_pGroup->m_pFormation;
-    if (f && f->m_pLeader && f->m_pLeader != m_pGroup && STAB_SEL(f->m_pLeader->m_pCmdr && f->m_pLeader->m_pCmdr != this && f->m_pLeader->m_pCmdr->IsKindOf(AIFIGHT_CLASSID), f->m_pLeader->m_pCmdr != this))   // SIM-04 / SIM-16: no or a non-fight leader commander
+    CUnitGroup *f = m_pRecord->m_pGroup;
+    if (f && f->m_pLeader && f->m_pLeader != m_pRecord && STAB_SEL(SimUnitCmdr(f->m_pLeader) && SimUnitCmdr(f->m_pLeader) != this && SimUnitCmdr(f->m_pLeader)->IsKindOf(AIFIGHT_CLASSID), SimUnitCmdr(f->m_pLeader) != this))   // SIM-04 / SIM-16: no or a non-fight leader commander
         return ((cmdr_AIFight *)Leader())->vf32(pp);
     if (p->m_n1C != 1)
         return false;
     if (!m_p14C) {
-        SAIGroup *g = *(SAIGroup **)((char *)m_nF8 + 0x130);
-        if (g->m_nWaypoint < g->m_nWaypoints) {
+        CUnit *g = AIHydro((void *)m_nF8)->m_p;
+        if (g->m_nCurWaypoint < g->m_waypoints.m_size) {
             float v[3];
-            g = *(SAIGroup **)((char *)m_nF8 + 0x130);
-            ToScene(v, (SSimPos *)g->m_ppWaypoints[g->m_nWaypoint]);
+            g = AIHydro((void *)m_nF8)->m_p;
+            ToScene(v, (SSimPos *)g->m_waypoints.m_data[g->m_nCurWaypoint]);
             SimSub3(v, v, ((CSimUnit *)m_nF8)->m_Frame.t);
             v[1] = 0;
             float d = Normalize(*(float (*)[3])v, *(float (*)[3])v);
             CSimUnit *u = (CSimUnit *)m_nF8;
-            float k = *(float *)((char *)*(SAIGroup **)((char *)u + 0x130) + 0x7C) * 1853.9976f;
+            float k = AIHydro(u)->m_p->m_fSpeed * 1853.9976f;
             if (!(d < k))
                 d = k;
             v[0] *= d;
@@ -923,7 +923,7 @@ bool cmdr_AIShip::vf32(int pp)
             o->m_f18 = v[2];
             o->m_f20 = 1000.0f;
             o->m_f28 = 0.5f;
-            o->m_f24 = *(float *)((char *)*(SAIGroup **)((char *)m_nF8 + 0x130) + 0x7C) * 0.51499933f;
+            o->m_f24 = AIHydro((void *)m_nF8)->m_p->m_fSpeed * 0.51499933f;
             SimAIShipAppend(this, o);
         }
     }
@@ -942,10 +942,10 @@ bool cmdr_AIShip::vf32(int pp)
     }
     sAutoList *list = 0;
     int n = 0;
-    f = (*(SAIGroup **)((char *)m_nF8 + 0x130))->m_pFormation;
+    f = AIHydro((void *)m_nF8)->m_p->m_pGroup;
     if (f) {
-        for (int i = 0; i < f->m_nGroups; i++) {
-            cmdr_AIShip *c = (cmdr_AIShip *)f->m_ppGroups[i]->m_pCmdr;
+        for (int i = 0; i < f->m_units.m_size; i++) {
+            cmdr_AIShip *c = (cmdr_AIShip *)SimUnitCmdr(f->m_units.m_data[i]);
             if (c && c->m_nKind == 2 && !c->m_p164) {
                 c->m_List2.Link(&list);
                 n++;
@@ -1528,23 +1528,23 @@ void cmdr_AIShip::vf37(float dt)
     float speed = 0;
     if (!o) {
         CSimUnit *u = (CSimUnit *)m_nF8;
-        SAIGroup *g = *(SAIGroup **)((char *)u + 0x130);
-        if (g->m_nWaypoint < g->m_nWaypoints) {
-            SSimPos *w = (SSimPos *)g->m_ppWaypoints[g->m_nWaypoint];
+        CUnit *g = AIHydro(u)->m_p;
+        if (g->m_nCurWaypoint < g->m_waypoints.m_size) {
+            SSimPos *w = (SSimPos *)g->m_waypoints.m_data[g->m_nCurWaypoint];
             sObject *o0 = m_pGame->m_loader->World();
             float d[3];
             volatile float *vd = d; vd[0] = (float)(w->x - o0->local.t[0] * 10.0f); vd[1] = w->y - o0->local.t[1] * 10.0f;   // P10: the original's
             vd[2] = (float)(w->z - o0->local.t[2] * 10.0f); vd[0] = vd[0] - u->m_Frame.t[0]; vd[1] = vd[1] - u->m_Frame.t[1]; vd[2] = vd[2] - u->m_Frame.t[2];   // steps, each stored:
             vd[1] = 0;                              // the double minus the origin, then the ship
             float dist = Normalize(*(float (*)[3])d, *(float (*)[3])d);
-            SAIFormation *f = m_pGroup->m_pFormation;
+            CUnitGroup *f = m_pRecord->m_pGroup;
             cmdr_AIShip *l;
-            if (!f || !f->m_pLeader || f->m_pLeader == m_pGroup || STAB_SEL((l = (cmdr_AIShip *)f->m_pLeader->m_pCmdr) == this || !l, (l = (cmdr_AIShip *)f->m_pLeader->m_pCmdr) == this)) {   // SIM-04: no leader commander: own steering
+            if (!f || !f->m_pLeader || f->m_pLeader == m_pRecord || STAB_SEL((l = (cmdr_AIShip *)SimUnitCmdr(f->m_pLeader)) == this || !l, (l = (cmdr_AIShip *)SimUnitCmdr(f->m_pLeader)) == this)) {   // SIM-04: no leader commander: own steering
                 u = (CSimUnit *)m_nF8;
-                speed = (float)(*(float *)((char *)*(SAIGroup **)((char *)u + 0x130) + 0x7C) * 0.51499933f) /   // P10: the product
+                speed = (float)(AIHydro(u)->m_p->m_fSpeed * 0.51499933f) /   // P10: the product
                         AIShipOf(u)->m_pRecs->m_pOwner->m_f18;   // first, as the original
                 rudder = (d[2] * u->m_Frame.r.m[0][2] - d[0] * u->m_Frame.r.m[2][2]) * 4.0f;
-                if (!(*(SAIGroup **)((char *)u + 0x130))->m_pFormation)
+                if (!AIHydro(u)->m_p->m_pGroup)
                     rudder = SimClamp(rudder, -1.0f, 1.0f);
                 else
                     rudder = SimClamp(rudder, -0.5f, 0.5f);
@@ -1695,11 +1695,11 @@ void cmdr_AIShip::vf38()
         float rr = AIHydroLen(s) + AIHydroLen(o);
         if (!(rr > 400.0f))     // P10: the original's NaN-aware forms in this function (NaN: as the original)
             rr = 400.0f;
-        SAIGroup *g;
+        CUnit *g;
         cmdr_AIUnit *c;
         if (!(d2 > rr * rr) && !(d2 < 0.1f) && (AIHydro(o)->m_p || !(AIHydro(o)->m_f17C < 2000.0f)) &&
             !o->IsKindOf(0x393E3683) &&
-            (!o->IsKindOf(0x2E7A6593) || (g = *(SAIGroup **)((char *)o + 0x130)) == 0 || (c = g->m_pCmdr) == 0 ||
+            (!o->IsKindOf(0x2E7A6593) || (g = AIHydro(o)->m_p) == 0 || (c = SimUnitCmdr(g)) == 0 ||
              !SimAIHostile(this, c) || !(AIHydro((void *)m_nF8)->m_f17C > 812837.6f)) &&
             !(((CSimUnit *)m_nF8)->m_Frame.t[1] - AIHydro((void *)m_nF8)->m_f180 > o->m_Frame.t[1] - AIHydro(o)->m_f180 + AIHydro(o)->m_Coef[1].m_f4 + 20.0f)) {
             float d = SimFastSqrt(d2);
@@ -1854,7 +1854,7 @@ void cmdr_AIShip::vf39()
     }
     float d = (*dmg += w);
     if (d != 0) {
-        if (m_pGroup->m_pFormation && old == 0) {
+        if (m_pRecord->m_pGroup && old == 0) {
             LeaveFormation();
             while (m_p14C)
                 delete m_p14C;

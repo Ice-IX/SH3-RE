@@ -14,6 +14,7 @@
 #ifndef SIM_AICMDR_H
 #define SIM_AICMDR_H
 #include "Sim.h"
+#include "../SimData/SimData.h"     // CUnit / CUnitGroup: the unit's mission record and its formation
 
 #define AIUNIT_CLASSID          0x4F5E4AE3
 #define AIFIGHT_CLASSID         0xE3515253
@@ -26,7 +27,6 @@
 #define SIMMSG_IID_178          0xBEFC9973      // SIMMSG_QUERYKIND: the +0x178 interface
 
 class cmdr_AIUnit;
-struct SAIGroup;
 class obj_Sensor;
 class CSimAIGun;
 
@@ -39,37 +39,12 @@ struct SSimArmament
     obj_Sensor   *m_apSensors[4];           // +0x0C
 };
 
-// A formation of AI groups (sh3.exe's AI).   // FITTED stand-in
-struct SAIFormation
-{
-    char        _0[0x28];
-    SAIGroup  **m_ppGroups;                 // +0x28
-    int         m_nGroups;                  // +0x2C
-    int         _30;
-    SAIGroup   *m_pLeader;                  // +0x34
-};
-
-// An AI group record of sh3.exe (one per unit): the commander's side, type and waypoints.   // FITTED stand-in
-struct SAIGroup
-{
-    int           _0;
-    cmdr_AIUnit  *m_pCmdr;                  // +0x04  the commander driving the group
-    char          _8[0x28 - 0x08];
-    void        **m_ppWaypoints;            // +0x28
-    int           m_nWaypoints;             // +0x2C
-    int           _30;
-    int           m_nWaypoint;              // +0x34
-    char          _38[0x4c - 0x38];
-    int           m_nType;                  // +0x4C
-    char          _50[0x5c - 0x50];
-    int           m_nSide;                  // +0x5C
-    char          _60[0x74 - 0x60];
-    SAIFormation *m_pFormation;             // +0x74
-    int           _78;
-    int           m_n7C;                    // +0x7C
-    char          _80[0x98 - 0x80];
-    unsigned int  m_nSkill;                 // +0x98
-};
+// The unit's mission record is SimData's CUnit (every obj_Hydro's SSimFound::m_p, the commander's
+// m_pRecord); its CUnitGroup (CUnit::m_pGroup) is the formation, m_pLeader the leading unit.  sh3.exe
+// keeps the commander that drives a unit in the record's CTypeID::m_lTypeID (+0x04; the record's own
+// type comes from the virtual GetTypeID): cmdr_AIUnit::Init sets it, Leave and the commander's
+// destructor clear it (MisUnits.cpp's ReleaseSunkCommander reads it).
+inline cmdr_AIUnit *&SimUnitCmdr(CUnit *u) { return *(cmdr_AIUnit **)&u->m_lTypeID; }
 
 // sh3.exe's AI manager (CGameSim +0x7ec).   // FITTED stand-in
 struct CSimAIHost
@@ -79,11 +54,11 @@ struct CSimAIHost
     virtual void vf2() = 0;
     virtual void vf3() = 0;
     virtual void vf4() = 0;
-    virtual void SetWaypoint(SAIGroup *g, int i) = 0;                         // +0x14
-    virtual void Detach(SAIGroup *g, int unit, int p) = 0;                    // +0x18
-    virtual void Disband(SAIFormation *f) = 0;                                // +0x1C
-    virtual void Leave(SAIGroup *g) = 0;                                      // +0x20
-    virtual void Promote(SAIGroup *g) = 0;                                    // +0x24
+    virtual void SetWaypoint(CUnit *g, int i) = 0;                            // +0x14
+    virtual void Detach(CUnit *g, int unit, int p) = 0;                       // +0x18
+    virtual void Disband(CUnitGroup *f) = 0;                                  // +0x1C
+    virtual void Leave(CUnit *g) = 0;                                         // +0x20
+    virtual void Promote(CUnit *g) = 0;                                       // +0x24
 };
 
 // Clear a link: detach from the target and notify the owner (CSimLink's inline pattern).   // FITTED
@@ -201,7 +176,7 @@ class cmdr_AIUnit : public CSimLinked
 public:
     bool          m_b9C;                    // +0x9C
     int           m_nA0;                    // +0xA0  scan marker: the fight commander that already holds this unit as a contact
-    SAIGroup     *m_pGroup;                 // +0xA4
+    CUnit        *m_pRecord;                // +0xA4  the unit's mission record (its SSimFound::m_p)
     int           m_nKind;                  // +0xA8  from the group type (SimAIKind, AIUnit.cpp: 0..6)
     SSimAutoList  m_List;                   // +0xAC  m_nC: this; in the list of all commanders (s_p45988)
     float         m_fSkill;                 // +0xBC  1; the crew skill factor 0.2..1.0
@@ -229,9 +204,9 @@ public:
     CSimAIHost *AIHost() { return *(CSimAIHost **)((char *)m_pGame + 0x7ec); }
     cmdr_AIUnit *Leader()                                                  // 0x1001e360 (this eax)
     {
-        SAIFormation *f = m_pGroup->m_pFormation;
-        if (f && f->m_pLeader && f->m_pLeader != m_pGroup)
-            return f->m_pLeader->m_pCmdr;
+        CUnitGroup *f = m_pRecord->m_pGroup;
+        if (f && f->m_pLeader && f->m_pLeader != m_pRecord)
+            return SimUnitCmdr(f->m_pLeader);
         return this;
     }
 };

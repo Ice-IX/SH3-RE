@@ -224,23 +224,23 @@ bool SimReadFloats(CMsgStream *s, float *v, unsigned int n)
 }
 
 // ---------------------------------------------------------------- the AI commanders' nets (AICmdr.h)
-// The commander's group record (sh3.exe's SAIGroup: its position doubles, +0x18, +0x78, +0x7c, +0x34)
+// The unit's mission record (CUnit: its position, altitude, heading, speed and current waypoint)
 // and the hostility timer.
 // FUNCTION: SH3SIM 0x100246d0
 void CSimAIUnitNet::SerializeState(CMsgStream *s)
 {
     cmdr_AIUnit *u = (cmdr_AIUnit *)m_pCtl;
-    char *g = (char *)u->m_pGroup;
+    CUnit *g = u->m_pRecord;
     if (g) {
-        SimSerDouble(s, (double *)(g + 0x10));
-        SimSerDouble(s, (double *)(g + 8));
-        SimSerInt(s, g + 0x18);
-        SimSerInt(s, g + 0x78);
-        SimSerInt(s, g + 0x7c);
+        SimSerDouble(s, &g->m_dZ);
+        SimSerDouble(s, &g->m_dX);
+        SimSerInt(s, &g->m_fY);
+        SimSerInt(s, &g->m_fHeading);
+        SimSerInt(s, &g->m_fSpeed);
         if (s->writing)
-            SimWriteInt(s, *(unsigned int *)(g + 0x34));
+            SimWriteInt(s, (unsigned int)g->m_nCurWaypoint);
         else
-            SimReadInt(s, g + 0x34);
+            SimReadInt(s, &g->m_nCurWaypoint);
         SimSerDouble(s, &u->m_dHostile);
     }
 }

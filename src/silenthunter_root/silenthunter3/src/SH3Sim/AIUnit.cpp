@@ -13,6 +13,7 @@
 // runs on the master copy of the unit.
 #include "AICmdr.h"
 #include "SimUnit.h"
+#include "Hydro.h"       // obj_Hydro: a unit's record (SSimFound::m_p)
 
 cmdr_AIUnitClass::cmdr_AIUnitClass()
 {
@@ -34,7 +35,7 @@ cmdr_AIUnit::cmdr_AIUnit(sRuntimeInstance **list, sObject *owner) : CSimLinked(l
     m_dHostile = 0;
     m_b9C = false;
     m_nA0 = 0;
-    m_pGroup = 0;
+    m_pRecord = 0;
     m_nKind = 0;
     m_nD0 = 0;
     m_List.m_nC = (int)this;
@@ -46,7 +47,7 @@ cmdr_AIUnit::cmdr_AIUnit(cmdr_AIUnit &other) : CSimLinked(other)
 {
     m_b9C = other.m_b9C;
     m_nA0 = 0;
-    m_pGroup = 0;
+    m_pRecord = 0;
     m_nKind = other.m_nKind;
     m_List.m_nC = (int)this;
     m_fSkill = other.m_fSkill;
@@ -57,8 +58,8 @@ cmdr_AIUnit::cmdr_AIUnit(cmdr_AIUnit &other) : CSimLinked(other)
 
 cmdr_AIUnit::~cmdr_AIUnit()
 {
-    if (m_pGroup)
-        m_pGroup->m_pCmdr = 0;
+    if (m_pRecord)
+        SimUnitCmdr(m_pRecord) = 0;
 }
 
 // FUNCTION: SH3SIM 0x1001dfd0
@@ -103,8 +104,8 @@ int cmdr_AIUnit::Init()
             if (!unit->m_bStarted)
                 return 1;
         }
-        m_pGroup = *(SAIGroup **)unit->Message(SIMMSG_QUERYKIND, 0x4B911073, 0);
-        if (!m_pGroup)
+        m_pRecord = ((SSimFound *)unit->Message(SIMMSG_QUERYKIND, SIMMSG_IID_TARGET, 0))->m_p;
+        if (!m_pRecord)
             return 1;
     }
     sObject *obj = (sObject *)unit->target;
@@ -118,12 +119,12 @@ int cmdr_AIUnit::Init()
     obj->UpdateMatrix(0);
     for (sObject *ch = obj->child; ch; ch = ch->sibling)
         ch->Action(0);
-    m_pGroup->m_pCmdr = this;
+    SimUnitCmdr(m_pRecord) = this;
     m_List.Link((sAutoList **)&s_p45988);
     m_dHostile = 0;
-    m_nKind = SimAIKind(m_pGroup->m_nType);
+    m_nKind = SimAIKind(m_pRecord->m_eType);
     float skill[5] = { 0.2f, 0.4f, 0.6f, 0.8f, 1.0f };
-    unsigned int s = m_pGroup->m_nSkill;
+    unsigned int s = m_pRecord->m_nCrewRating;
     if (s >= 4)
         s = 4;
     m_fSkill = skill[s];
@@ -142,12 +143,12 @@ int cmdr_AIUnit::Message(int msg, unsigned int p1, unsigned int p2)
         Leave(p1);
         break;
     case 0x2DD7AA03: {
-        SAIGroup *g = m_pGroup;
+        CUnit *g = m_pRecord;
         if (g && g->m_nSide == 0) {
             sRefTarget *u = ((cmdr_AIUnit *)p1)->m_Link.m_pTarget;
-            SAIGroup *o;
+            CUnit *o;
             cmdr_AIUnit *c;
-            if (u && (o = *(SAIGroup **)((char *)u + 0x130)) != 0 && g != o && (c = o->m_pCmdr) != 0) {
+            if (u && (o = ((obj_Hydro *)u)->m_p) != 0 && g != o && (c = SimUnitCmdr(o)) != 0) {
                 if (c->Leader() != Leader())
                     c->m_dHostile = 86400.0;
             }
@@ -174,11 +175,11 @@ void cmdr_AIUnit::Leave(int p)
     if (m_bMaster) {
         LeaveFormation();
         if (m_bMaster)
-            AIHost()->Leave(m_pGroup);
-        AIHost()->Detach(m_pGroup, *(int *)((char *)m_Link.m_pTarget + 0x2c), p);
+            AIHost()->Leave(m_pRecord);
+        AIHost()->Detach(m_pRecord, *(int *)((char *)m_Link.m_pTarget + 0x2c), p);
     }
     m_List.Remove();
-    m_pGroup->m_pCmdr = 0;
+    SimUnitCmdr(m_pRecord) = 0;
     running = false;
 }
 
@@ -187,18 +188,18 @@ void cmdr_AIUnit::LeaveFormation()
 {
     if (!m_bMaster)
         return;
-    SAIGroup *g = m_pGroup;
-    SAIFormation *f = g->m_pFormation;
+    CUnit *g = m_pRecord;
+    CUnitGroup *f = g->m_pGroup;
     if (!f)
         return;
-    if (f->m_pLeader && f->m_pLeader != g && f->m_pLeader->m_pCmdr != this)
+    if (f->m_pLeader && f->m_pLeader != g && SimUnitCmdr(f->m_pLeader) != this)
         return;
     if (!f)
         return;
-    for (int i = 0; i < f->m_nGroups; i++) {
-        SAIGroup *o = f->m_ppGroups[i];
-        if (o != g && o->m_pCmdr) {
-            AIHost()->Promote(f->m_ppGroups[i]);
+    for (int i = 0; i < f->m_units.m_size; i++) {
+        CUnit *o = f->m_units.m_data[i];
+        if (o != g && SimUnitCmdr(o)) {
+            AIHost()->Promote(o);
             return;
         }
     }
@@ -216,7 +217,7 @@ struct CSimTerrain
 void cmdr_AIUnit::LeaveGroup()
 {
     if (m_bMaster)
-        AIHost()->Leave(m_pGroup);
+        AIHost()->Leave(m_pRecord);
 }
 
 // Advance the group to its next waypoint (or the waypoint's random branch: +0x28 the target,
@@ -228,34 +229,34 @@ bool SimAIHostile(cmdr_AIUnit *me, cmdr_AIUnit *u)
 {
     if (!u)
         return false;
-    SAIGroup *g = u->m_pGroup;
-    if (!g || g->m_pCmdr != u)
+    CUnit *g = u->m_pRecord;
+    if (!g || SimUnitCmdr(g) != u)
         return false;
-    int side = me->m_pGroup->m_nSide;
+    int side = me->m_pRecord->m_nSide;
     return (g->m_nSide ^ side) == 3 || (side == 0 && u->m_dHostile != 0);
 }
 
 // FUNCTION: SH3SIM 0x1001e4a0
 void cmdr_AIUnit::NextWaypoint()
 {
-    int i = m_pGroup->m_nWaypoint;
-    char *w = (char *)m_pGroup->m_ppWaypoints[i];
+    int i = m_pRecord->m_nCurWaypoint;
+    CWaypoint *w = m_pRecord->m_waypoints.m_data[i];
     int n;
-    if (*(int *)(w + 0x28) >= 0 && (int)(100.0 * (Random32() * (1.0 / 4294967296.0))) < *(int *)(w + 0x2C))
-        n = *(int *)(w + 0x28);
+    if (w->m_nJumpTo >= 0 && (int)(100.0 * (Random32() * (1.0 / 4294967296.0))) < w->m_nJumpChance)
+        n = w->m_nJumpTo;
     else
         n = i + 1;
-    m_pGroup->m_nWaypoint = n;
-    m_pGroup->m_n7C = *(int *)(w + 0x20);
-    AIHost()->SetWaypoint(m_pGroup, i);
-    SAIFormation *f = m_pGroup->m_pFormation;
+    m_pRecord->m_nCurWaypoint = n;
+    m_pRecord->m_fSpeed = w->m_fSpeed;
+    AIHost()->SetWaypoint(m_pRecord, i);
+    CUnitGroup *f = m_pRecord->m_pGroup;
     if (f) {
-        for (int k = 0; k < f->m_nGroups; k++) {
-            cmdr_AIUnit *c = f->m_ppGroups[k]->m_pCmdr;
+        for (int k = 0; k < f->m_units.m_size; k++) {
+            cmdr_AIUnit *c = SimUnitCmdr(f->m_units.m_data[k]);
             if (c && c != this) {
-                AIHost()->SetWaypoint(c->m_pGroup, i);
-                c->m_pGroup->m_nWaypoint = m_pGroup->m_nWaypoint;
-                c->m_pGroup->m_n7C = m_pGroup->m_n7C;
+                AIHost()->SetWaypoint(c->m_pRecord, i);
+                c->m_pRecord->m_nCurWaypoint = m_pRecord->m_nCurWaypoint;
+                c->m_pRecord->m_fSpeed = m_pRecord->m_fSpeed;
             }
         }
     }

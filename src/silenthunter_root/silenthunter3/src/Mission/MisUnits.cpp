@@ -663,7 +663,7 @@ bool CMisUnitsConfig::DetachSunkMembers(CUnitGroup* group)
 
 // AI-02 (FixSunkShipsReturn): the leave message (the one obj_Hydro::Destroy sends: 0x2DD7AA02, p1 0) to the
 // commander of a spawned unit that is booked as sunk.  The commander is the unit record's +0x04 (SH3Sim's
-// SAIGroup::m_pCmdr; set by cmdr_AIUnit::Init, cleared by Leave and by the commander's destructor).
+// SimUnitCmdr, Sim/AICmdr.h; set by cmdr_AIUnit::Init, cleared by Leave and by the commander's destructor).
 static void ReleaseSunkCommander(CUnit* unit, CUnit* player)
 {
     if (unit == player || !unit->m_pObject || !MisUnitIsSunk(unit))

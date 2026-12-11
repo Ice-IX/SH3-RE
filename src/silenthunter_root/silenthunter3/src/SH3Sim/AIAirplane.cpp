@@ -97,7 +97,7 @@ sRuntimeClass *cmdr_AIAirplane::GetRuntimeClass()
 struct SSimAirplaneView
 {
     char          _0[0x130];
-    SAIGroup     *m_pGroup;                 // +0x130
+    CUnit        *m_pRecord;                // +0x130  obj_Hydro's SSimFound::m_p: the unit's mission record
     char          _134[0x2a8 - 0x134];
     float         m_f2A8;                   // +0x2A8  the speed
     char          _2ac[0x318 - 0x2ac];
@@ -177,9 +177,9 @@ void cmdr_AIAirplane::vf37(float dt)
             pos[2] = t->m_f7C;
         }
         if (m_bLevelBomber) {
-            SAIGroup *g = AP(m_nF8)->m_pGroup;
-            if (g->m_nWaypoint < g->m_nWaypoints)
-                pos[1] = ((SSimPos *)AP(m_nF8)->m_pGroup->m_ppWaypoints[AP(m_nF8)->m_pGroup->m_nWaypoint])->y;
+            CUnit *g = AP(m_nF8)->m_pRecord;
+            if (g->m_nCurWaypoint < g->m_waypoints.m_size)
+                pos[1] = ((SSimPos *)AP(m_nF8)->m_pRecord->m_waypoints.m_data[AP(m_nF8)->m_pRecord->m_nCurWaypoint])->y;
             else
                 pos[1] = u->m_Frame.t[1];
         }
@@ -222,11 +222,11 @@ void cmdr_AIAirplane::vf37(float dt)
             }
         }
     } else {
-        SAIGroup *g = AP(m_nF8)->m_pGroup;
-        if (g->m_nWaypoint < g->m_nWaypoints) {
+        CUnit *g = AP(m_nF8)->m_pRecord;
+        if (g->m_nCurWaypoint < g->m_waypoints.m_size) {
             AP(u)->m_fMinHeight = m_fMinHeight;
-            g = AP(m_nF8)->m_pGroup;
-            SSimPos *w = (SSimPos *)g->m_ppWaypoints[g->m_nWaypoint];
+            g = AP(m_nF8)->m_pRecord;
+            SSimPos *w = (SSimPos *)g->m_waypoints.m_data[g->m_nCurWaypoint];
             float *o = (m_pGame->m_loader->World())->local.t;
             float p[3];
             p[0] = (float)(w->x - o[0] * 10.0f);
@@ -235,15 +235,15 @@ void cmdr_AIAirplane::vf37(float dt)
             float dx = p[0] - u->m_Frame.t[0];
             float dz = p[2] - u->m_Frame.t[2];
             if (dx * dx + dz * dz < 90000.0f) {
-                g = AP(m_nF8)->m_pGroup;
-                if (g->m_nWaypoint < g->m_nWaypoints)
+                g = AP(m_nF8)->m_pRecord;
+                if (g->m_nCurWaypoint < g->m_waypoints.m_size)
                     NextWaypoint();
                 else {
                     float sp = 0;
                     u->Message(2, 0, *(unsigned int *)&sp);
                 }
             } else {
-                float sp = *(float *)((char *)AP(m_nF8)->m_pGroup + 0x7c) * 0.51499933f;
+                float sp = AP(m_nF8)->m_pRecord->m_fSpeed * 0.51499933f;
                 u->Message(2, (unsigned int)p, *(unsigned int *)&sp);
             }
         }

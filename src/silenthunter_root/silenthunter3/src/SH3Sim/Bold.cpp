@@ -66,9 +66,9 @@ void CSimAmmo::Hit(CSimController *by)
 {
     CSimController *unit = *(CSimController **)((char *)by + 0x58);
     if (unit && unit->m_bMaster) {
-        sRuntimeInstance *f = *(sRuntimeInstance **)((char *)unit + 0x130);
-        if (f && f->next)
-            ((sVirtual *)f->next)->Message(SIMMSG_AMMOHIT, (unsigned int)this, 0);
+        CUnit *f = ((obj_Hydro *)unit)->m_p;
+        if (f && SimUnitCmdr(f))
+            SimUnitCmdr(f)->Message(SIMMSG_AMMOHIT, (unsigned int)this, 0);
     }
 }
 
@@ -93,7 +93,7 @@ public:
     __forceinline virtual ~amun_Bold()   // FITTED forceinline (inlined in its ??_G in the original)
     {
         if (m_p)
-            delete (CUnit *)m_p;
+            delete m_p;
     }
     virtual unsigned int GetClassID() { return BOLD_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == BOLD_CLASSID || obj_Hydro::IsKindOf(id); }

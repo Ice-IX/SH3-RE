@@ -12,6 +12,7 @@
 #include "SimAttached.h"
 #include "SimUnit.h"
 #include "Amun.h"
+#include "Hydro.h"       // obj_Hydro: the units' mass and records
 #include "../property/property.h"
 
 #define SIMBOLDSNET_CLASSID     0xADA53BE3
@@ -119,12 +120,12 @@ int wpn_BoldsLauncher::Fire()
         v[0] += ax[0] * s;
         v[1] += ax[1] * s;
         v[2] += ax[2] * s;
-        double m = *(float *)((char *)bold + 0x17C);          // obj_Hydro's mass
+        double m = ((obj_Hydro *)bold)->m_f17C;
         bold->m_vP[0] = m * v[0];
         bold->m_vP[1] = m * v[1];
         bold->m_vP[2] = m * v[2];
-        *(int *)(*(char **)((char *)bold + 0x130) + 0x4C) = *(int *)(*(char **)((char *)u + 0x130) + 0x4C);
-        *(int *)(*(char **)((char *)bold + 0x130) + 0x5C) = *(int *)(*(char **)((char *)u + 0x130) + 0x5C);
+        ((obj_Hydro *)bold)->m_p->m_eType = ((obj_Hydro *)u)->m_p->m_eType;
+        ((obj_Hydro *)bold)->m_p->m_nSide = ((obj_Hydro *)u)->m_p->m_nSide;
     }
     return 0;
 }

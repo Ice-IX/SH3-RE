@@ -6,6 +6,7 @@
 #define SIM_HYDRO_H
 #include "SimUnit.h"
 #include "SimUnitNet.h"
+#include "AICmdr.h"      // CUnit (SSimFound::m_p), SimUnitCmdr
 
 #define HYDRO_CLASSID           0x2DD7AA02
 #define SHIP_CLASSID            0x2DD99997

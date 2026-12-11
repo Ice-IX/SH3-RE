@@ -314,10 +314,10 @@ int obj_Hydro::Init()
         }
     }
     sRuntimeInstance *f = ((sObject *)target)->subObjects->FindByID(0xA667529F, 0x7C5C6CFF, 0);
-    if (f && (m_p = *(void **)((char *)f + 0x28)) != 0) {
+    if (f && (m_p = *(CUnit **)((char *)f + 0x28)) != 0) {
         m_Link.Set((sRefTarget *)f);
         m_vP[1] = m_vP[0] = 0;
-        m_vP[2] = ((float *)m_p)[31] * m_f17C * 0.51499933f;
+        m_vP[2] = m_p->m_fSpeed * m_f17C * 0.51499933f;
         SimMul(m_vP, m_Frame.r, m_vP);
         SimScale(m_vV, m_vP, m_fMass);
     }
@@ -336,7 +336,7 @@ void obj_Hydro::Update(float dt)
     CSimUnit::Update(dt);
     if (m_p) {
         FromScene((SSimPos *)m_p, m_Frame.t);
-        ((float *)m_p)[30] = (3.1415925f - (float)atan2(m_Frame.r.m[0][2], -m_Frame.r.m[2][2])) * 57.295784f;
+        m_p->m_fHeading = (3.1415925f - (float)atan2(m_Frame.r.m[0][2], -m_Frame.r.m[2][2])) * 57.295784f;
     }
     if (m_bMaster && m_Frame.t[1] < -500.0f)
         Destroy(true);
@@ -457,8 +457,8 @@ void obj_Hydro::vf35(float dt)
 // FUNCTION: SH3SIM 0x10006160
 void obj_Hydro::Destroy(bool detach)
 {
-    if (m_p && ((sRefTarget **)m_p)[1])
-        ((sRefTarget **)m_p)[1]->Message(HYDRO_CLASSID, 0, 0);
+    if (m_p && SimUnitCmdr(m_p))
+        SimUnitCmdr(m_p)->Message(HYDRO_CLASSID, 0, 0);
     CSimUnit::Destroy(detach);
 }
 
@@ -504,8 +504,8 @@ void obj_Hydro::vf32(int a, int n)
             h->m_vP[1] = r * m_vP[1];
             h->m_vP[2] = r * m_vP[2];
         }
-        if (m_p && ((sRefTarget **)m_p)[1])
-            ((sRefTarget **)m_p)[1]->Message(HYDRO_CLASSID, 1, 0);
+        if (m_p && SimUnitCmdr(m_p))
+            SimUnitCmdr(m_p)->Message(HYDRO_CLASSID, 1, 0);
     }
 }
 

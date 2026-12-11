@@ -99,10 +99,10 @@ __forceinline int SimAIState(unsigned int f) { return (f & 9) ? 3 : (f & 6) ? 2 
 // u is an enemy: the other side, or a neutral turned hostile.   // FITTED
 __forceinline bool SimAIEnemy(cmdr_AIUnit *me, cmdr_AIUnit *u)
 {
-    SAIGroup *g = u->m_pGroup;
-    if (!g || g->m_pCmdr != u)
+    CUnit *g = u->m_pRecord;
+    if (!g || SimUnitCmdr(g) != u)
         return false;
-    int side = me->m_pGroup->m_nSide;
+    int side = me->m_pRecord->m_nSide;
     return (g->m_nSide ^ side) == 3 || (side == 0 && u->m_dHostile != 0);
 }
 
@@ -593,7 +593,7 @@ void cmdr_AIFight::vf31()
     cmdr_AIUnit *lead = Leader();
     for (SSimAutoList *it = (SSimAutoList *)s_p45988; it; it = (SSimAutoList *)it->next) {
         cmdr_AIFight *o = (cmdr_AIFight *)it->m_nC;
-        if (o == this || !o->m_pGroup || o->m_pGroup->m_nSide != m_pGroup->m_nSide
+        if (o == this || !o->m_pRecord || o->m_pRecord->m_nSide != m_pRecord->m_nSide
             || !o->IsKindOf(AIFIGHT_CLASSID))
             continue;
         cmdr_AIFight *t = o;                // FITTED: the target set before the m_pE8 test

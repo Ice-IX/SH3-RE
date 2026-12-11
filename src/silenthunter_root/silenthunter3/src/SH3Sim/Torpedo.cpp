@@ -143,6 +143,7 @@ ENG_ASSERT_OFFSET(amun_Torpedo, m_fC0, 0xc0);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_pSpeeds, 0xcc);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_nSpeeds, 0xc4);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fF0, 0xf0);
+#include "Hydro.h"                    // obj_Hydro: the hit unit's record (SSimFound::m_p) and commander
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // SIM-112: not a bug of 1.4b (the switch FixMagneticPistolAxis was removed 2026-11-30; see below)
 STAB_SWITCH(FixDudEffectRepeat, 1)
@@ -667,8 +668,8 @@ void amun_Torpedo::Hit(CSimController *by)
     j[1] *= -5.0f;
     unit->AddDelayedImpulse(j, r, 0.3f);
     if (unit->m_bMaster) {
-        sRuntimeInstance *f = *(sRuntimeInstance **)((char *)unit + 0x130);
-        if (f && f->next)
-            ((sVirtual *)f->next)->Message(SIMCONTROLLER_CLASSID, 0, 0);
+        CUnit *f = ((obj_Hydro *)unit)->m_p;
+        if (f && SimUnitCmdr(f))
+            SimUnitCmdr(f)->Message(SIMCONTROLLER_CLASSID, 0, 0);
     }
 }
