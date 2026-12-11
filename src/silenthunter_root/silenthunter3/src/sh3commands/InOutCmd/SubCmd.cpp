@@ -437,14 +437,14 @@ bool SubCmd::FireGun()
 // FUNCTION: SH3 0x005115c0
 bool SubCmd::GetRouteInfo(sUnitContact *unit, double *time, double *distance)
 {     // FITTED (emission order)
-    SContactHolder *holder;
-    if (!unit || !(holder = unit->m_pSubObj) || !holder->m_pUnit || holder->m_pUnit->m_waypoints.m_size <= 0)
+    CUnitInstance *holder;
+    if (!unit || !(holder = unit->m_pSubObj) || !holder->m_unit || holder->m_unit->m_waypoints.m_size <= 0)
         return false;
     *distance = 0.0;
     *time = -1.0;
     CEarthCoords *prev = &unit->m_samples[0].m_pos;
-    for (int i = 0; i < holder->m_pUnit->m_waypoints.m_size; i++) {
-        CWaypoint *wp = holder->m_pUnit->m_waypoints.m_data[i];
+    for (int i = 0; i < holder->m_unit->m_waypoints.m_size; i++) {
+        CWaypoint *wp = holder->m_unit->m_waypoints.m_data[i];
         double dx = wp->m_dX - prev->m_dX;
         double dy = wp->m_dZ - prev->m_dZ;
         float dz = wp->m_fY - prev->m_fY;
@@ -597,8 +597,8 @@ bool SubCmd::FireTorpedo()
     target.tube = 0;
     if (g_pSourceContact) {
         target.part = g_pSubWeapon->LockTDC() ? g_nSelPart : -1;
-        target.id[0] = g_pSourceContact && g_pSourceContact->m_pSubObj ? g_pSourceContact->m_pSubObj->m_pTarget->m_pObject->ID[0] : 0;
-        target.id[1] = g_pSourceContact && g_pSourceContact->m_pSubObj ? g_pSourceContact->m_pSubObj->m_pTarget->m_pObject->ID[1] : 0;
+        target.id[0] = g_pSourceContact && g_pSourceContact->m_pSubObj ? g_pSourceContact->m_pSubObj->m_selTarget->m_pObject->ID[0] : 0;
+        target.id[1] = g_pSourceContact && g_pSourceContact->m_pSubObj ? g_pSourceContact->m_pSubObj->m_selTarget->m_pObject->ID[1] : 0;
     } else {
         bool wrongSide = false;
         for (int t = tdc->GetNextTube(-1); t != -1; t = tdc->GetNextTube(t)) {

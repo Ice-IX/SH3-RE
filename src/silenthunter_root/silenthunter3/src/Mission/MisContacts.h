@@ -14,17 +14,8 @@ struct SPlatformInfo;
 // CRandomUnitGroupInst (0x20001102), held as their common base CTypeID.  On a unit, CTypeID::m_lTypeID
 // holds the unit's controller (sController*, MisUnits.cpp); its target is the unit's 3d object.
 
-// Controller of a 3d object linking it to its selection target (defined in MisSelection.cpp).
-struct SelTarget : public sRefTarget {
-    sObject* m_pObject;             // +28 the unit's 3d object
-    SelTarget();               // 0x4b8600
-    virtual ~SelTarget();
-};
-// The unit's instance node under its 3d object (class 0x7c5c6cff): game/scene.h's CUnitInstance, seen from here.
-struct SContactHolder : public sRefTarget {
-    CUnit* m_pUnit;            // +28 the unit (CUnitInstance::m_object)
-    SelTarget* m_pTarget;      // +2c the selection target (CUnitInstance::m_extra)
-};
+#include "SelTarget.h"
+#include "../game/UnitInstance.h"   // CUnitInstance: the unit's instance node under its 3d object
 const float kContactUnknown = -1000.0f;     // speed / range of a report that did not measure it (0x529c78)
 // One position report of a contact (a contact keeps the last three).
 struct ContactSample {
@@ -70,7 +61,7 @@ struct sUnitContact : public sAutoList, public MsgNet::CMessage {
     ContactSample m_samples[3];     // +030 newest first
     int m_nSamples;                 // +0f0
     CTypeID* m_pUnit;               // +0f4 the contacted unit, group or group instance (0 when lost)
-    struct SContactHolder* m_pSubObj;   // +0f8 selection holder of the unit's 3d object
+    CUnitInstance* m_pSubObj;   // +0f8 the unit's instance node (its selection target)
     int m_type;                     // +0fc
     unsigned int m_flags;           // +100 sensor flags of the last report
     unsigned int m_prevFlags;       // +104

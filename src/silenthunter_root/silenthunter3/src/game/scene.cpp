@@ -24,7 +24,7 @@ CUnitInstance::CUnitInstance(sRuntimeInstance **list, CUnit *unit, CGameSim *sce
     m_scene = scene;
     ID[0] = 0xa667529f;
     ID[1] = 0x7c5c6cff;
-    m_extra = 0;
+    m_selTarget = 0;
 }
 // The constructors of the two classes whose vftables this TU emits (WaterObject.h, ConfigureMan.h) are inlines defined here: sh3.exe's .rdata has the vftables in the order CSceneLoader 0x52d5f8, CUnitModel, CUnitInstance, CSkyController, CCrewFigure, and the classes' GetClassID / IsKindOf (0x4d69b0 .. 0x4d6a23) follow CUnitInstance's in that order: the constructors were compiled here (standalone, dropped by the linker), behind CUnitInstance's (fableL6; every function byte-identical).
 inline CSkyController::CSkyController(sRuntimeInstance **list, CGameSim *scene) : sRenderController(list) { sController::Reset(); m_scene = scene; }
@@ -293,7 +293,7 @@ int g_loadProgressMsg = 0;          // 0x566640
 bool g_bSceneDirty = false;         // 0x566644
 
 // Out-of-line copies emitted with the vtables of this TU:
-__forceinline CUnitInstance::~CUnitInstance() { if (m_unit) m_scene->m_units->OnUnitRemoved(m_unit); delete m_extra; }   // WORKAROUND: __forceinline (the original ??_G inlines it; no other use of the dtor is known). Defined here (was at the end of scene.h): sh3.exe has ??_GCUnitInstance 0x4d7810 right in front of ~CGameSim (fableL6)
+__forceinline CUnitInstance::~CUnitInstance() { if (m_unit) m_scene->m_units->OnUnitRemoved(m_unit); delete m_selTarget; }   // WORKAROUND: __forceinline (the original ??_G inlines it; no other use of the dtor is known). Defined here (was at the end of scene.h): sh3.exe has ??_GCUnitInstance 0x4d7810 right in front of ~CGameSim (fableL6)
 // Saves the HideParticlesNearView setting if it was toggled in game (Ctrl+P), then tears down
 // the loader, libraries, terrain, mission and game info.
 // FUNCTION: SH3 0x004d78a0

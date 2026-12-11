@@ -1514,7 +1514,7 @@ __forceinline float FastDistance(const float *a, const float *b)
 bool CGameInfo::CheckContactDistance(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB)
 {
     SelTarget *target;
-    if (g_pSourceContact && g_pSourceContact->m_pSubObj && (target = g_pSourceContact->m_pSubObj->m_pTarget) != 0) {
+    if (g_pSourceContact && g_pSourceContact->m_pSubObj && (target = g_pSourceContact->m_pSubObj->m_selTarget) != 0) {
         bool fix = STAB_FIX(FixDangerStateTest);   // SIM-209 (B, FixDangerStateTest): the values, not the pointers
         if (!compartments[0] && !compartments[1] && (fix ? !*dmgA && *dmgB : !dmgA && dmgB))
             return false;

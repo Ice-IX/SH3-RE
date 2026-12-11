@@ -35,19 +35,7 @@ public:
     __declspec(noinline) virtual ~CUnitModel() { if (m_model) m_model->DeleteMe(); }   // 0x4d6910: in class and not inlined: sh3.exe has ??_GCUnitModel 0x4d68f0 in front of it at the head of the object (the in-class constructor is compiled there, ??_G on demand behind it, the destructor behind ??_G; cl-emission-order.md "An in-class __declspec(noinline) dtor"); fableL6
 };
 
-// A unit instance placed in the world (vtable 0x52d634, 0x34 bytes).
-class CUnitInstance : public sRefTarget
-{
-public:
-    CUnit      *m_unit;                         // +0x28  the mission unit (CMisUnitsConfig::OnUnitRemoved when it goes)
-    sVirtual   *m_extra;                        // +0x2c
-    CGameSim   *m_scene;                        // +0x30
-
-    CUnitInstance(sRuntimeInstance **list, CUnit *unit, CGameSim *scene);  // 0x4d6930
-    virtual ~CUnitInstance();                   // inline, below CGameSim
-    virtual unsigned int GetClassID() { return 0x7c5c6cff; }
-    virtual bool IsKindOf(unsigned int id) { return id == 0x7c5c6cff || sRefTarget::IsKindOf(id); }
-};
+#include "UnitInstance.h"   // CUnitInstance (its own header, cleanup C5)
 
 // Scene node that hides its sibling chain while m_hideSiblings is set (vtable 0x52d700).
 class CSiblingSwitch : public sObject

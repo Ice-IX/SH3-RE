@@ -131,11 +131,11 @@ void CPageBinocular::Action(float dt)
 void CPageBinocular::DrawTargetMark(sCamera* cam, sUnitContact* target, float size, unsigned int color,
                                     int width, MenuItem* label)
 {
-    if (!target || !target->m_pSubObj || !target->m_pSubObj->m_pTarget)
+    if (!target || !target->m_pSubObj || !target->m_pSubObj->m_selTarget)
         return;
     ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(cam)   // (modernization build: the view in UI layout pixels)
     float pos[3];
-    float* src = target->m_pSubObj->m_pTarget->m_pObject->world.t;
+    float* src = target->m_pSubObj->m_selTarget->m_pObject->world.t;
     CopyVec3(pos, src);
 
 

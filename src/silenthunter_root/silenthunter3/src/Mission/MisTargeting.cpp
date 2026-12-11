@@ -262,20 +262,20 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
     }
     m_pSelection = new CMisSelection(sub, view);
     Selection_AddObjectTree(&g_FullSelNodes, scene, false);
-    SContactHolder* h = (SContactHolder*)((sObject*)sub->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+    CUnitInstance* h = (CUnitInstance*)((sObject*)sub->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     if (h) {
-        if (!h->m_pTarget)
-            h->m_pTarget = new SelTarget;
-        h->m_pTarget->m_pObject = (sObject*)sub->target;
+        if (!h->m_selTarget)
+            h->m_selTarget = new SelTarget;
+        h->m_selTarget->m_pObject = (sObject*)sub->target;
     }
     for (SSceneEntry* e = (SSceneEntry*)m_pSelection->m_pView->Get44980(); e; e = e->m_pNext) {
         if (e->m_pObject != sub && e->m_pObject->IsKindOf(0x2dd99997)) {   // logic fix (hA13): sh3.exe 0x4b4340 compares with [esp+0x14] = the spilled sub (F+4), not player
             sObject* obj = (sObject*)e->m_pObject->target;
             if (obj) {
-                SContactHolder* oh = STAB_SEL(obj->subObjects ? (SContactHolder*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (SContactHolder*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!oh) continue)   // MIS-64: unit object without a selection holder
-                if (!oh->m_pTarget)
-                    oh->m_pTarget = new SelTarget;
-                oh->m_pTarget->m_pObject = obj;
+                CUnitInstance* oh = STAB_SEL(obj->subObjects ? (CUnitInstance*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (CUnitInstance*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!oh) continue)   // MIS-64: unit object without a selection holder
+                if (!oh->m_selTarget)
+                    oh->m_selTarget = new SelTarget;
+                oh->m_selTarget->m_pObject = obj;
             }
         }
     }
@@ -292,9 +292,9 @@ void* CSubTargeting::CycleTarget(void* current, bool backwards)
 {
     sUnitContact* c = g_pOwnContact;
     if (current) {
-        if (!c || !c->m_pSubObj || !c->m_pSubObj->m_pTarget || c->m_pSubObj->m_pTarget->m_pObject != current) {
+        if (!c || !c->m_pSubObj || !c->m_pSubObj->m_selTarget || c->m_pSubObj->m_selTarget->m_pObject != current) {
             for (c = g_pContactList; c; c = (sUnitContact*)c->next) {
-                if (c->m_pSubObj && c->m_pSubObj->m_pTarget && c->m_pSubObj->m_pTarget->m_pObject == current)
+                if (c->m_pSubObj && c->m_pSubObj->m_selTarget && c->m_pSubObj->m_selTarget->m_pObject == current)
                     break;
             }
         }
@@ -314,8 +314,8 @@ void* CSubTargeting::CycleTarget(void* current, bool backwards)
             return current;
     }
     STAB_RETV(!c, 0)   // MIS-63 (category A part): no current object and no own-boat contact: the original reads through 0
-    if (c->m_pSubObj && c->m_pSubObj->m_pTarget)
-        return c->m_pSubObj->m_pTarget->m_pObject;
+    if (c->m_pSubObj && c->m_pSubObj->m_selTarget)
+        return c->m_pSubObj->m_selTarget->m_pObject;
     return 0;
 }
 
@@ -362,14 +362,14 @@ sUnitContact* CSubTargeting::FindContactInView(sCamera* cam, bool normalize)
             continue;
         if (!c->m_pSubObj || (c->m_type >= 400 && c->m_type <= 408))
             continue;
-        if (!c->m_pSubObj->m_pTarget && c->m_pUnit) {
-            c->m_pSubObj->m_pTarget = new SelTarget;
+        if (!c->m_pSubObj->m_selTarget && c->m_pUnit) {
+            c->m_pSubObj->m_selTarget = new SelTarget;
             sController* ctl = (sController*)c->m_pUnit->m_lTypeID;
-            c->m_pSubObj->m_pTarget->m_pObject = ctl ? (sObject*)ctl->target : 0;
+            c->m_pSubObj->m_selTarget->m_pObject = ctl ? (sObject*)ctl->target : 0;
         }
         if (!c->m_pSubObj)
             continue;
-        sObject* obj = c->m_pSubObj->m_pTarget->m_pObject;
+        sObject* obj = c->m_pSubObj->m_selTarget->m_pObject;
         if (!obj || obj == (sObject*)m_pSelection->m_pView->target)
             continue;
         VectorInverseTransform(lpos, obj->world, pos);
@@ -665,10 +665,10 @@ void CSubTargeting::Update(float dt)
         if (e->m_pObject->IsKindOf(0x2dd99997)) {
             sObject* node = (sObject*)e->m_pObject->target;
             if (node) {
-                SContactHolder* h = STAB_SEL(node->subObjects ? (SContactHolder*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (SContactHolder*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!h) continue)   // MIS-64
-                if (!h->m_pTarget) {
-                    h->m_pTarget = new SelTarget;
-                    h->m_pTarget->m_pObject = node;
+                CUnitInstance* h = STAB_SEL(node->subObjects ? (CUnitInstance*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (CUnitInstance*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!h) continue)   // MIS-64
+                if (!h->m_selTarget) {
+                    h->m_selTarget = new SelTarget;
+                    h->m_selTarget->m_pObject = node;
                 }
             }
         }

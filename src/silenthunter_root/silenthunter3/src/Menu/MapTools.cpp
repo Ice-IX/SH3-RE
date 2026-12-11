@@ -1425,7 +1425,7 @@ bool CMapWaypoint::ReadUnit(sUnitContact* c)
 {
     CUnit* unit = 0;
     if (c && c->m_pSubObj)
-        unit = c->m_pSubObj->m_pUnit;
+        unit = c->m_pSubObj->m_unit;
     if (!unit)
         return false;
     while (m_points)
@@ -1477,7 +1477,7 @@ bool CMapWaypoint::WriteUnit(sUnitContact* c)
 {
     CUnit* unit = 0;
     if (m_points && c && c->m_pSubObj)
-        unit = (*m_40)->m_pSubObj->m_pUnit;
+        unit = (*m_40)->m_pSubObj->m_unit;
     if (!unit)
         return false;
     TVector<CWaypoint*>& v = unit->m_waypoints;
@@ -1500,7 +1500,7 @@ void CMapWaypoint::CopyToUnit(sUnitContact* c)
 {
     if (!m_points || !c || !c->m_pSubObj)
         return;
-    CUnit* unit = (*m_40)->m_pSubObj->m_pUnit;
+    CUnit* unit = (*m_40)->m_pSubObj->m_unit;
     if (!unit)
         return;
     for (int i = 0; i < unit->m_waypoints.m_size; i++)
@@ -1668,9 +1668,9 @@ void CMapWaypoint::Save(CIniFile* ini)
 {
     if (STAB_FIX(FixSaveKeepsCourse))
         Attach(*m_40);
-    if (*m_40 && (*m_40)->m_pSubObj && (*m_40)->m_pSubObj->m_pUnit)
+    if (*m_40 && (*m_40)->m_pSubObj && (*m_40)->m_pSubObj->m_unit)
         if (m_points || !StabOn())
-            DropReached((*m_40)->m_pSubObj->m_pUnit);
+            DropReached((*m_40)->m_pSubObj->m_unit);
     CMapTool::Save(ini);
 }
 
@@ -1716,7 +1716,7 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
 {
     Attach(*m_40);
     CUnit* unit;
-    if (!m_points || !*m_40 || !(*m_40)->m_pSubObj || !(unit = (*m_40)->m_pSubObj->m_pUnit))
+    if (!m_points || !*m_40 || !(*m_40)->m_pSubObj || !(unit = (*m_40)->m_pSubObj->m_unit))
         return;
     DropReached(unit);
     if (m_30)

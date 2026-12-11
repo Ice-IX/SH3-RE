@@ -161,7 +161,7 @@ sUnitContact* CContactsManager::UpdateContact(CTypeID* unit, unsigned long time,
     if (c->m_bRemoved)
         return 0;
     if (!c->m_pSubObj && unit && unit->GetTypeID() == 0x20001000 && unit->m_lTypeID)
-        c->m_pSubObj = (SContactHolder*)((sObject*)((sController*)unit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+        c->m_pSubObj = (CUnitInstance*)((sObject*)((sController*)unit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     unsigned int visual = flags & 0x40;     // (misnamed, MIS-74: 0x40 is the radio-message flag)
     if (visual && (c->m_flags & 0xf) && time - c->m_samples[0].m_time < 90)
         return 0;
@@ -274,7 +274,7 @@ sUnitContact* CContactsManager::UpdatePlayerContact(CTypeID* unit, unsigned long
         sUnitContact* own = new(__FILE__, __LINE__) sUnitContact(&g_pOwnContact);
         g_pOwnContact = own;
         if (unit->GetTypeID() == 0x20001000 && unit->m_lTypeID)
-            g_pOwnContact->m_pSubObj = (SContactHolder*)((sObject*)((sController*)unit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+            g_pOwnContact->m_pSubObj = (CUnitInstance*)((sObject*)((sController*)unit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     }
     if (g_pOwnContact->m_nSamples < 3)
         g_pOwnContact->m_nSamples++;
@@ -810,7 +810,7 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
             m_pUnit = (CTypeID*)CSimData::ms_pstSimData->m_pIDManager->FindObject(id);
         m_pSubObj = 0;
         if (m_pUnit && m_pUnit->GetTypeID() == 0x20001000 && m_pUnit->m_lTypeID)
-            m_pSubObj = (SContactHolder*)((sObject*)((sController*)m_pUnit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+            m_pSubObj = (CUnitInstance*)((sObject*)((sController*)m_pUnit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     }
     ar->SerializeBlock(&m_type, 4);
     ar->SerializeInt(&m_flags);

@@ -5,6 +5,7 @@
 #include <math.h>
 #include "Hydro.h"
 #include "../Stability/Stability.h"
+#include "../game/UnitInstance.h"   // CUnitInstance::m_unit
 STAB_SWITCH(FixSinglePointBuoyancy, 1)
 
 #define SIMMSG_IID_TARGET       0x4B911073      // SIMMSG_QUERYKIND: the SSimFound interface
@@ -314,7 +315,7 @@ int obj_Hydro::Init()
         }
     }
     sRuntimeInstance *f = ((sObject *)target)->subObjects->FindByID(0xA667529F, 0x7C5C6CFF, 0);
-    if (f && (m_p = *(CUnit **)((char *)f + 0x28)) != 0) {
+    if (f && (m_p = ((CUnitInstance *)f)->m_unit) != 0) {
         m_Link.Set((sRefTarget *)f);
         m_vP[1] = m_vP[0] = 0;
         m_vP[2] = m_p->m_fSpeed * m_f17C * 0.51499933f;

@@ -3,6 +3,7 @@
 // controller").  TU 3 of the map in re/docs/sh3sim.md: 0x10004420-0x1000474f (the functions at
 // 0x10004750- belong to the next object).  The member names are ours.
 #include "SimUnit.h"
+#include "../game/UnitInstance.h"   // CUnitInstance::m_unit
 
 #define COSTALDEFENSE_CLASSID   0x332272B3
 #define SIMMSG_IID_TARGET       0x4B911073      // SIMMSG_QUERYKIND: the SSimFound interface
@@ -58,7 +59,7 @@ void SSimFound::Find(sRefTarget *obj)
     m_Link.Set(0);
     if (obj) {
         sRuntimeInstance *f = obj->subObjects->FindByID(0xA667529F, 0x7C5C6CFF, 0);
-        if (f && (m_p = *(CUnit **)((char *)f + 0x28)) != 0)
+        if (f && (m_p = ((CUnitInstance *)f)->m_unit) != 0)
             m_Link.Set((sRefTarget *)f);
     }
 }

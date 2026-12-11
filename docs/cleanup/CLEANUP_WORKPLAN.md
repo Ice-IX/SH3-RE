@@ -928,6 +928,11 @@ listed here and in the commit):
   (world.t[STAB_FIX_SEL(.., 0, 2)]), AIUnit's Detach (sController::target), Hedgehog's mount object
   (geometry->bboxMin[2]); sGeometry +0xA8 (Hedgehog, KGun) as *(float *)&geometry->_unk_0xa8.
   V1, accepted (codegen only): obj_Hydro::Init (a sum's operands swapped; a register).
+- New game/UnitInstance.h (CUnitInstance, out of scene.h; +0x2c is SelTarget *m_selTarget, was sVirtual *m_extra)
+  and Mission/SelTarget.h (SelTarget, out of MisContacts.h). Mission/MisContacts.h's SContactHolder view is gone:
+  sUnitContact::m_pSubObj is a CUnitInstance* (m_pUnit -> m_unit, m_pTarget -> m_selTarget in MisContacts,
+  MisSelection, MisTargeting, MapTools, PageBinocular, gameinfo, SubCmd). SH3Sim's CostalDefense / Hydro read
+  CUnitInstance::m_unit (was +0x28). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
