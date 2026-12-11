@@ -26,6 +26,7 @@
 // The detailed rules and constants are at each function below.
 #include "AICmdr.h"
 #include "SimUnit.h"
+#include "Hydro.h"     // obj_Hydro, unit_Ship (the ships' fields)
 #include "SimMath.h"
 #include <math.h>
 #include "../Stability/Stability.h"
@@ -33,8 +34,11 @@ STAB_SWITCH(FixAswWaitAndListen, 0)
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 extern float g_fSimNullRef;               // 0x10045990 (Torpedo.cpp)
 
-// unit_Ship's engine record (+0x320): +0x04 the owner (+0x18 its maximum speed).   // our view
-struct SShipRecView { int m_n0; char *m_pOwner; };
+// The ships as obj_Hydro / unit_Ship (Sim/Hydro.h).  The length and beam are floats held in ints.
+#define AIHydro(u)      ((obj_Hydro *)(u))
+#define AIShipOf(u)     ((unit_Ship *)(u))
+#define AIHydroLen(u)   (*(float *)&AIHydro(u)->m_n188)
+#define AIHydroBeam(u)  (*(float *)&AIHydro(u)->m_n18C)
 
 // unit_Ship's slot 41 (stop: speed and course order).   // our view
 class CSimShipView : public CSimUnit
@@ -1537,7 +1541,7 @@ void cmdr_AIShip::vf37(float dt)
             if (!f || !f->m_pLeader || f->m_pLeader == m_pGroup || STAB_SEL((l = (cmdr_AIShip *)f->m_pLeader->m_pCmdr) == this || !l, (l = (cmdr_AIShip *)f->m_pLeader->m_pCmdr) == this)) {   // SIM-04: no leader commander: own steering
                 u = (CSimUnit *)m_nF8;
                 speed = (float)(*(float *)((char *)*(SAIGroup **)((char *)u + 0x130) + 0x7C) * 0.51499933f) /   // P10: the product
-                        *(float *)((char *)(*(SShipRecView **)((char *)u + 0x320))->m_pOwner + 0x18);   // first, as the original
+                        AIShipOf(u)->m_pRecs->m_pOwner->m_f18;   // first, as the original
                 rudder = (d[2] * u->m_Frame.r.m[0][2] - d[0] * u->m_Frame.r.m[2][2]) * 4.0f;
                 if (!(*(SAIGroup **)((char *)u + 0x130))->m_pFormation)
                     rudder = SimClamp(rudder, -1.0f, 1.0f);
@@ -1668,16 +1672,15 @@ public:
     virtual float Height(double x, double z);                               // 1
 };
 
-// Collision avoidance (unit_Ship's raw offsets: +0x188 length, +0x18C beam, +0x17C mass,
-// +0x180 draught, +0x1AC): against every unit of CSimController::s_p44980 within reach that is
+// Collision avoidance (obj_Hydro's length and beam, m_f17C mass, m_f180 centre of gravity height,
+// m_Coef[1].m_f4 the submerged draught, m_v2A0.v[2] the forward speed; unit_Ship's engines): against every unit of CSimController::s_p44980 within reach that is
 // not an airplane or a hostile submarine, steer off the nearest crossing (SimAsin of the miss
 // distance) and slow down or back off before the earliest collision; back off before a collider
 // ahead (hit manager probe) and from shallow water on either side.
 // FUNCTION: SH3SIM 0x1001d110
 void cmdr_AIShip::vf38()
 {
-#define SHIP_F(u, o) (*(float *)((char *)(u) + (o)))
-    float rec0 = **(float **)((char *)m_nF8 + 0x320);
+    float rec0 = *(float *)&AIShipOf((void *)m_nF8)->m_pRecs->m_n0;
     float speed = 3.402823466e+38f;
     float rudder = 3.402823466e+38f;
     float bestD = 3.402823466e+38f;
@@ -1688,16 +1691,16 @@ void cmdr_AIShip::vf38()
         float dx = o->m_Frame.t[0] - s->m_Frame.t[0];
         float dz = o->m_Frame.t[2] - s->m_Frame.t[2];
         float d2 = dx * dx + dz * dz;
-        float rr = SHIP_F(s, 0x188) + SHIP_F(o, 0x188);
+        float rr = AIHydroLen(s) + AIHydroLen(o);
         if (!(rr > 400.0f))     // P10: the original's NaN-aware forms in this function (NaN: as the original)
             rr = 400.0f;
         SAIGroup *g;
         cmdr_AIUnit *c;
-        if (!(d2 > rr * rr) && !(d2 < 0.1f) && (*(int *)((char *)o + 0x130) || !(SHIP_F(o, 0x17C) < 2000.0f)) &&
+        if (!(d2 > rr * rr) && !(d2 < 0.1f) && (AIHydro(o)->m_p || !(AIHydro(o)->m_f17C < 2000.0f)) &&
             !o->IsKindOf(0x393E3683) &&
             (!o->IsKindOf(0x2E7A6593) || (g = *(SAIGroup **)((char *)o + 0x130)) == 0 || (c = g->m_pCmdr) == 0 ||
-             !SimAIHostile(this, c) || !(SHIP_F(m_nF8, 0x17C) > 812837.6f)) &&
-            !(((CSimUnit *)m_nF8)->m_Frame.t[1] - SHIP_F(m_nF8, 0x180) > o->m_Frame.t[1] - SHIP_F(o, 0x180) + SHIP_F(o, 0x1AC) + 20.0f)) {
+             !SimAIHostile(this, c) || !(AIHydro((void *)m_nF8)->m_f17C > 812837.6f)) &&
+            !(((CSimUnit *)m_nF8)->m_Frame.t[1] - AIHydro((void *)m_nF8)->m_f180 > o->m_Frame.t[1] - AIHydro(o)->m_f180 + AIHydro(o)->m_Coef[1].m_f4 + 20.0f)) {
             float d = SimFastSqrt(d2);
             float inv = 1.0f / d;
             dx *= inv;
@@ -1713,11 +1716,11 @@ void cmdr_AIShip::vf38()
             else
                 t = 1.7014117e+38f;
             s = (CSimUnit *)m_nF8;
-            if (d <= bestD && (SHIP_F(s, 0x2A8) < 0.51499933f || dx * s->m_vV[0] + dz * s->m_vV[2] > 0)) {
+            if (d <= bestD && (AIHydro(s)->m_v2A0.v[2] < 0.51499933f || dx * s->m_vV[0] + dz * s->m_vV[2] > 0)) {
                 Normalize(*(float (*)[3])rv, *(float (*)[3])rv);
                 float cr = rv[0] * dz - rv[2] * dx;
-                float a = SHIP_F(m_nF8, 0x188) > SHIP_F(m_nF8, 0x18C) ? SHIP_F(m_nF8, 0x188) : SHIP_F(m_nF8, 0x18C);
-                float b = SHIP_F(o, 0x188) > SHIP_F(o, 0x18C) ? SHIP_F(o, 0x188) : SHIP_F(o, 0x18C);
+                float a = AIHydroLen((void *)m_nF8) > AIHydroBeam((void *)m_nF8) ? AIHydroLen((void *)m_nF8) : AIHydroBeam((void *)m_nF8);
+                float b = AIHydroLen(o) > AIHydroBeam(o) ? AIHydroLen(o) : AIHydroBeam(o);
                 float m = (fabs(cr) * d - (b + a) * 0.5f) - 200.0f;
                 if (m < 0) {
                     float sg = -1.0f;
@@ -1730,25 +1733,25 @@ void cmdr_AIShip::vf38()
             }
             if (t <= bestT) {
                 s = (CSimUnit *)m_nF8;
-                float hs = fabs(dx * s->m_Frame.r.m[0][2] + dz * s->m_Frame.r.m[2][2]) * SHIP_F(s, 0x188) * 0.5f;
-                if (hs < SHIP_F(s, 0x18C))
-                    hs = SHIP_F(s, 0x18C) * 0.5f;
-                float ho = fabs(dx * o->m_Frame.r.m[0][2] + dz * o->m_Frame.r.m[2][2]) * SHIP_F(o, 0x188) * 0.5f;
-                if (ho < SHIP_F(o, 0x18C))
-                    ho = SHIP_F(o, 0x18C) * 0.5f;
+                float hs = fabs(dx * s->m_Frame.r.m[0][2] + dz * s->m_Frame.r.m[2][2]) * AIHydroLen(s) * 0.5f;
+                if (hs < AIHydroBeam(s))
+                    hs = AIHydroBeam(s) * 0.5f;
+                float ho = fabs(dx * o->m_Frame.r.m[0][2] + dz * o->m_Frame.r.m[2][2]) * AIHydroLen(o) * 0.5f;
+                if (ho < AIHydroBeam(o))
+                    ho = AIHydroBeam(o) * 0.5f;
                 if (!(close > 0))
                     close = 0;
                 float m = close * 15.0f + 100.0f;
                 float lim = m + ho + hs;
-                if (!(d < lim) || ((s = (CSimUnit *)m_nF8, !(SHIP_F(s, 0x2A8) < 0.5f)) && !(dx * s->m_vV[0] + dz * s->m_vV[2] > 0))) {
-                    if (rec0 != 0 && SHIP_F(o, 0x2A8) < 0.5f && SHIP_F(m_nF8, 0x2A8) < 0.5f && fabs(rudder) > 0.08726646f) {
-                        speed = -2.0599973f / SHIP_F(*(char **)(*(char **)((char *)m_nF8 + 0x320) + 4), 0x18);
+                if (!(d < lim) || ((s = (CSimUnit *)m_nF8, !(AIHydro(s)->m_v2A0.v[2] < 0.5f)) && !(dx * s->m_vV[0] + dz * s->m_vV[2] > 0))) {
+                    if (rec0 != 0 && AIHydro(o)->m_v2A0.v[2] < 0.5f && AIHydro((void *)m_nF8)->m_v2A0.v[2] < 0.5f && fabs(rudder) > 0.08726646f) {
+                        speed = -2.0599973f / AIShipOf((void *)m_nF8)->m_pRecs->m_pOwner->m_f18;
                         bestT = t;
                     }
                 } else {
                     float f = dx * ((CSimUnit *)m_nF8)->m_Frame.r.m[0][2] + dz * ((CSimUnit *)m_nF8)->m_Frame.r.m[2][2];
                     if (!(f <= 0)) {
-                        if (d < m * 0.5f + ho + hs || SHIP_F(s, 0x2A8) < 0.51499933f || SHIP_F(s, 0x17C) <= SHIP_F(o, 0x17C)) {
+                        if (d < m * 0.5f + ho + hs || AIHydro(s)->m_v2A0.v[2] < 0.51499933f || AIHydro(s)->m_f17C <= AIHydro(o)->m_f17C) {
                             bestT = t;
                             speed = (lim - d) / m * -2.0f;
                         }
@@ -1761,7 +1764,7 @@ void cmdr_AIShip::vf38()
         }
     }
     CSimUnit *s = (CSimUnit *)m_nF8;
-    if (**(float **)((char *)s + 0x320) != 0 || fabs(SHIP_F(s, 0x2A8)) > 0.51499933f) {
+    if (*(float *)&AIShipOf(s)->m_pRecs->m_n0 != 0 || fabs(AIHydro(s)->m_v2A0.v[2]) > 0.51499933f) {
         CSimProbeMgr *hm = *(CSimProbeMgr **)((char *)m_pGame + 0x818);
         if (hm) {
             SSimProbe p;
@@ -1769,13 +1772,13 @@ void cmdr_AIShip::vf38()
             sObject *obj = (sObject *)((CSimController *)m_Link.m_pTarget)->target;
             p.m_vD[1] = s->m_Frame.r.m[1][2];
             p.m_vD[2] = s->m_Frame.r.m[2][2];
-            if (SHIP_F(s, 0x2A8) < 0) {
+            if (AIHydro(s)->m_v2A0.v[2] < 0) {
                 p.m_vD[0] *= -1.0f;
                 p.m_vD[1] *= -1.0f;
                 p.m_vD[2] *= -1.0f;
             }
             p.m_n1C = 0;
-            p.m_fLen = (SHIP_F(s, 0x188) * 0.6f + fabs(SHIP_F(s, 0x2A8)) * 30.0f) * 0.1f;
+            p.m_fLen = (AIHydroLen(s) * 0.6f + fabs(AIHydro(s)->m_v2A0.v[2]) * 30.0f) * 0.1f;
             p.m_vP[2] = obj->world.t[2];
             p.m_vP[0] = obj->world.t[0];
             p.m_n0 = 0;
@@ -1792,7 +1795,7 @@ void cmdr_AIShip::vf38()
             float side = -1.0f;
             do {
                 CSimUnit *u = (CSimUnit *)m_nF8;
-                float k = side * SHIP_F(u, 0x188) * 0.65f;
+                float k = side * AIHydroLen(u) * 0.65f;
                 volatile float px = u->m_Frame.r.m[0][2] * k + u->m_Frame.t[0]; px = u->m_vV[0] * 30.0f + px;   // P10: the
                 sObject *o0 = *(sObject **)((char *)m_pGame->m_pScene + 0x2240);   // original rounds the probe point to float,
                 float pz1 = u->m_Frame.r.m[2][2] * k + u->m_Frame.t[2]; volatile float pz = u->m_vV[2] * 30.0f + pz1;   // then
@@ -1807,9 +1810,9 @@ void cmdr_AIShip::vf38()
                 if (wz < -1.08e7)
                     wz += 2.16e7;
                 float ht = h->Height(wx, wz);
-                if (((CSimUnit *)m_nF8)->m_Frame.t[1] - SHIP_F(m_nF8, 0x180) - 1.0f < ht) {
+                if (((CSimUnit *)m_nF8)->m_Frame.t[1] - AIHydro((void *)m_nF8)->m_f180 - 1.0f < ht) {
                     u = (CSimUnit *)m_nF8;
-                    speed = (-0.5f - SHIP_F(u, 0x2A8)) * side * 0.970875f + SHIP_F(u, 0x2A8) / SHIP_F(u, 0x318);
+                    speed = (-0.5f - AIHydro(u)->m_v2A0.v[2]) * side * 0.970875f + AIHydro(u)->m_v2A0.v[2] / AIShipOf(u)->m_300.m_f18;
                 }
                 side += 2.0f;
             } while (side < 2.0f);
@@ -1819,7 +1822,6 @@ void cmdr_AIShip::vf38()
         ((CSimUnit *)m_nF8)->Message(0, *(unsigned int *)&rudder, 0);
     if (speed != 3.402823466e+38f)
         ((CSimShipView *)m_nF8)->Stop(speed, -1);
-#undef SHIP_F
 }
 
 // The ship's damage (+0x18C, unit_Ship's raw offsets: the two hull parts +0x2D4/+0x2D8, the

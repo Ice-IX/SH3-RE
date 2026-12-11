@@ -768,6 +768,11 @@ listed here and in the commit):
 - SH3Sim: Hydro.cpp's HYD_GEO (13) and Submarine.cpp's SUB_GEO (8) read sObject::geometry->bboxMin / bboxMax
   (Submarine through TargetGeo(void *target), the part controllers' untyped target). V1, accepted (codegen
   only): obj_Hydro::Init, two commutative addss with their operands in swapped registers (same loads, stores).
+- AIShip.cpp's SHIP_F (37 reads) and cmdr_AIShip::vf38's other raw reads (+0x320 propeller records, +0x130
+  SSimFound::m_p) are obj_Hydro / unit_Ship members (includes Sim/Hydro.h; SShipRecView removed, its one other
+  user reads m_pRecs->m_pOwner->m_f18). Cast macros AIHydro / AIShipOf / AIHydroLen / AIHydroBeam: inline
+  functions moved blocks and replaced a maxss (not taken). V1, accepted (codegen only): cmdr_AIShip::vf38, the
+  two products of dx * vV[0] + dz * vV[2] in swapped registers.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp
