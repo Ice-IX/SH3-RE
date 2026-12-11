@@ -4480,7 +4480,7 @@ WinMain@16
 ?SpeedIndexToCommand@@YAHH@Z
 ?GetOrderSpeed@@YAMH_N@Z
 ?Stop@SubCmd@@UAEXXZ
-?AimGun@SubCmd@@QAEHPAVSubmarine@@HHHMHH@Z
+?AimGun@SubCmd@@QAEHPAVunit_Submarine@@HHHMHH@Z
 ?ReleaseSelection@SubCmd@@QAEXXZ
 ?ComputeSeaFloorDepth@SubCmd@@QAEMXZ
 ?ReportDepthUnderKeel@SubCmd@@QAEMXZ
@@ -4503,7 +4503,7 @@ WinMain@16
 ?ShowMessageText@SubCmd@@QAEXHHHH_N@Z
 ?ShowMessage2f@SubCmd@@QAEXHHHMM@Z
 ?ShowMessageValue@SubCmd@@QAEXHHHH@Z
-?SelectGunCompartment@SubCmd@@QAEPAVGameObject@@PAVSubmarine@@H@Z
+?SelectGunCompartment@SubCmd@@QAEPAVGameObject@@PAVunit_Submarine@@H@Z
 ?CheckTorpedoReload@SubCmd@@QAE_NXZ
 ?GetRouteInfo@SubCmd@@QAE_NPAUSimUnit@@PAN1@Z
 ?ReportTimeToCourseEnd@SubCmd@@QAEXXZ

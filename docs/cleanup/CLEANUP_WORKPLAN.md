@@ -838,6 +838,14 @@ listed here and in the commit):
   returns *(CEarthCoords *)u->m_p (SSimFound::m_p, the game's record of the unit); Mission/UnitUtils.cpp
   includes Sim/Hydro.h; CrewAI's two callers cast to obj_Hydro **. V1: no change, the symbol renamed
   (?GetUnitPosition@@..PAVobj_Hydro@@..; re/tools/data/sh3exe_build/sh3.order updated).
+- Submarine view merge, 1 of 3: sh3commands' Submarine view (SubCmd_decls.h) is gone; SubCmd uses SH3Sim's
+  unit_Submarine. Sim/Submarine.h names what sh3.exe showed: SSub358 / SSub398 hold the loaded properties
+  and, after Init, the doubles m_dCapacity / m_dLeft (fuel, battery; SSub358's +0x10 also m_fUse), +0x494
+  m_pWeapons, +0x498 m_pDecoys, +0x4A0 m_pParts[6] (the masts: [0] / [1] periscopes, [5] snorkel; was m_p4A0).
+  sh3.exe's names were wrong at +0x358..+0x368 (the 'turn' members are the fuel and its use); +0xB4 is
+  m_Frame.t[1], +0x180 m_f180, +0x2A8 m_v2A0.v[2], +0x320 m_pRecs, slots 41 / 44 vf41 / vf44. The
+  sub-system classes (WeaponSystem, SubPeriscope, SubSnorkel, SubDecoys) stay views, reached by casts.
+  V1: no change; AimGun and SelectGunCompartment renamed (sh3.order updated).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

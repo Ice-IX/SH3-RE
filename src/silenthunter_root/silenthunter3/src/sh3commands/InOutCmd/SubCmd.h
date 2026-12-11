@@ -45,19 +45,19 @@ public:
     void CheckCrewChanges();
     void UpdateSub()
     {
-        Submarine *sub = g_pSubWeapon ? (Submarine *)g_pSubWeapon->GetSelectionB() : 0;
+        unit_Submarine *sub = g_pSubWeapon ? (unit_Submarine *)g_pSubWeapon->GetSelectionB() : 0;
         if (sub != m_sub) {
             m_sub = sub;
             m_crewMask = GetCrewMask();
         }
     }
 
-    int  AimGun(Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget);
+    int  AimGun(unit_Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget);
     void ReleaseSelection();
     float ComputeSeaFloorDepth();
     float ReportDepthUnderKeel();
     void ManGun(GameObject *gun);
-    GameObject *SelectGunCompartment(Submarine *sub, int index);
+    GameObject *SelectGunCompartment(unit_Submarine *sub, int index);
     bool CheckTorpedoReload();
     bool GetRouteInfo(sUnitContact *unit, double *time, double *distance);
     void ReportTimeToCourseEnd();
@@ -74,7 +74,7 @@ public:
     float m_repeatTimer;    // +0x78
     float m_crewTimer;      // +0x7c
     int   m_gunCamera;      // +0x80
-    Submarine *m_sub;       // +0x84
+    unit_Submarine *m_sub;       // +0x84
     bool  m_bSilentRunning; // +0x88 rigged for silent running (CGameInfo::m_bSilentRunning on Reset)
     int   m_crewMask;       // +0x8c
     MsgNet::SIDNet m_id;    // +0x90

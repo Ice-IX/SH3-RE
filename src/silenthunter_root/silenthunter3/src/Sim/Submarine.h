@@ -5,16 +5,24 @@
 #define SIM_SUBMARINE_H
 #include "Hydro.h"
 #include "SimParts.h"
+#include "SimMath.h"
+#include "../Stability/Stability.h"
 
 #define SUBMARINE_CLASSID       0x2E7A6593
 
 extern float g_fSimNullRef;                 // 0x10045990 (.bss; defined in a TU not written yet)   // our name
 
 // A setting group referring to g_fSimNullRef (24 bytes).   // FITTED
+// The first 16 bytes hold the properties as loaded (m_f0 the range in miles, m_f8 the speed for it in
+// knots) until Init turns them into two doubles: the capacity and what is left (J).  +0x10 the
+// current use (W; the int view is the constructor's), +0x14 -> the store's damage value.
 struct SSub358
 {
-    float  m_f0, m_f4, m_f8, m_fC;
-    int    m_n10;
+    union {
+        struct { float m_f0, m_f4, m_f8, m_fC; };
+        struct { double m_dCapacity, m_dLeft; };
+    };
+    union { int m_n10; float m_fUse; };
     float *m_p14;
 };
 
@@ -28,9 +36,13 @@ struct SSub370
 };
 
 // 32 bytes.   // FITTED
+// The battery, as SSub358: the loaded properties, after Init the capacity and the charge (J).
 struct SSub398
 {
-    float  m_f0, m_f4, m_f8, m_fC;
+    union {
+        struct { float m_f0, m_f4, m_f8, m_fC; };
+        struct { double m_dCapacity, m_dLeft; };
+    };
     int    m_n10;
     float *m_p14, *m_p18;
     int    m_n1C;
@@ -112,8 +124,11 @@ public:
     SSubRef  m_46C;                         // +0x46C
     SSub478  m_478;                         // +0x478
     SSubRef  m_488;                         // +0x488
-    int      m_n494, m_n498, m_n49C;        // +0x494
-    CSimUnitBase *m_p4A0[6];                // +0x4A0  (our type: slot 29 is called on them)
+    CSimController *m_pWeapons;             // +0x494  the torpedo system (sh3.exe SubCmd: slot 32 the gun/tube update)
+    CSimController *m_pDecoys;              // +0x498  the decoy launcher (sh3.exe SubCmd: slot 26 Deploy)
+    int      m_n49C;                        // +0x49C  the hull part
+    CSimUnitBase *m_pParts[6];              // +0x4A0  the masts (our type): Message 3, sh3.exe's periscope order (index, height),
+                                            //         calls their slot 29; [0] attack periscope, [1] observation periscope, [5] snorkel
     float    m_f4B8;                        // +0x4B8
     bool     m_b4BC;                        // +0x4BC
 
@@ -167,10 +182,10 @@ public:
         m_488.m_p0 = &g_fSimNullRef;
         m_488.m_f8 = 1.0f / 6;
         m_488.m_f4 = 205.0f;
-        m_n494 = 0;
-        m_n498 = 0;
+        m_pWeapons = 0;
+        m_pDecoys = 0;
         m_n49C = 0;
-        memset(m_p4A0, 0, sizeof(m_p4A0));
+        memset(m_pParts, 0, sizeof(m_pParts));
         m_b4BC = false;
         m_f4B8 = 0;
     }
@@ -193,10 +208,10 @@ public:
         m_46C = other.m_46C;
         m_478 = other.m_478;
         m_488 = other.m_488;
-        m_n494 = 0;
-        m_n498 = 0;
+        m_pWeapons = 0;
+        m_pDecoys = 0;
         m_n49C = 0;
-        memset(m_p4A0, 0, sizeof(m_p4A0));
+        memset(m_pParts, 0, sizeof(m_pParts));
         m_b4BC = other.m_b4BC;
         m_f4B8 = other.m_f4B8;
     }

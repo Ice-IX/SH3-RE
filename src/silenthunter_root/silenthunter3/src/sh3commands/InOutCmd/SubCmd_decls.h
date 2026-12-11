@@ -91,7 +91,7 @@ public:
 };
 
 // Sub-systems of the player's submarine reached by SubCmd::ExecuteCmd (slot names are ours).
-class SubPeriscope              // Submarine +0x4a0 (attack), +0x4a4 (observation)
+class SubPeriscope              // unit_Submarine::m_pParts[0] (attack), [1] (observation)
 {
 public:
     VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
@@ -99,7 +99,7 @@ public:
     VSLOT(19); VSLOT(20); VSLOT(21); VSLOT(22); VSLOT(23); VSLOT(24); VSLOT(25); VSLOT(26); VSLOT(27);
     virtual float GetHeight(int i);                     // slot 28
 };
-class SubSnorkel                // Submarine +0x4b4
+class SubSnorkel                // unit_Submarine::m_pParts[5]
 {
 public:
     VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
@@ -113,7 +113,7 @@ public:
     PAD(0xbc, 0xc8);
     int   m_nRaised;            // +0xc8 (Rise_snorkel's target)
 };
-class SubDecoys                 // Submarine +0x498
+class SubDecoys                 // unit_Submarine::m_pDecoys
 {
 public:
     VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
@@ -121,53 +121,11 @@ public:
     VSLOT(19); VSLOT(20); VSLOT(21); VSLOT(22); VSLOT(23); VSLOT(24); VSLOT(25);
     virtual int Deploy();                               // slot 26 (0: launched)
 };
-struct SubEngineInfo { PAD(0, 0x18); float m_fMaxSpeed; };      // +0x18
-struct SubTelegraph                                             // Submarine +0x320
-{
-    float m_fSpeed;             // +0x00 ordered speed (sign: ahead / back)
-    SubEngineInfo *m_pEngine;   // +0x04
-};
-
-// The player's submarine.  Its Message (slot 3) takes orders: 0 rudder (p1 = angle in radians),
-// 2 depth (p1 = depth, p2 = crash flag), 3 periscope (p1 = index, p2 = height); p1/p2 carry float bits.
-class Submarine : public sVirtual
-{
-public:
-    VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
-    VSLOT(10); VSLOT(11); VSLOT(12); VSLOT(13); VSLOT(14); VSLOT(15); VSLOT(16); VSLOT(17); VSLOT(18);
-    VSLOT(19); VSLOT(20); VSLOT(21); VSLOT(22); VSLOT(23); VSLOT(24); VSLOT(25); VSLOT(26); VSLOT(27);
-    VSLOT(28); VSLOT(29); VSLOT(30); VSLOT(31); VSLOT(32); VSLOT(33); VSLOT(34); VSLOT(35); VSLOT(36);
-    VSLOT(37); VSLOT(38); VSLOT(39); VSLOT(40);
-    virtual int SetThrottle(float speed, int b);        // slot 41 (nonzero: accepted)
-    VSLOT(42); VSLOT(43);
-    virtual void SetPropulsion(int recharge);           // slot 44
-
-    PAD(4, 0x2c);
-    int     m_id;               // +0x2c
-    PAD(0x30, 0xb4);
-    float   m_depth;            // +0xb4
-    PAD(0xb8, 0x180);
-    float   m_keelDepth;        // +0x180
-    PAD(0x184, 0x2a8);
-    float   m_speed;            // +0x2a8
-    PAD(0x2ac, 0x320);
-    SubTelegraph *m_telegraph;  // +0x320
-    PAD(0x324, 0x358);
-    double  m_358;              // +0x358
-    double  m_turnRemaining;             // +0x360
-    float   m_turnRate;         // +0x368
-    PAD(0x36c, 0x398);
-    double  m_batteryMax;       // +0x398
-    double  m_battery;          // +0x3a0
-    PAD(0x3a8, 0x494);
-    WeaponSystem *m_weapons;    // +0x494
-    SubDecoys    *m_decoys;     // +0x498
-    PAD(0x49c, 0x4a0);
-    SubPeriscope *m_periscope;  // +0x4a0
-    SubPeriscope *m_obsPeriscope;   // +0x4a4
-    PAD(0x4a8, 0x4b4);
-    SubSnorkel   *m_snorkel;    // +0x4b4
-};
+// The player's submarine is SH3Sim's unit_Submarine (Sim/Submarine.h).  Its Message (slot 3) takes
+// orders: 0 rudder (p1 = angle in radians), 2 depth (p1 = depth, p2 = crash flag), 3 periscope
+// (p1 = index, p2 = height); p1/p2 carry float bits.  The sub-systems above are views of its
+// m_pWeapons, m_pDecoys and m_pParts[0] / [1] / [5].
+#include "../../Sim/Submarine.h"
 
 // The torpedo data computer (Mission's CTDC / CTargetPtr).
 #include "../../Mission/TDC.h"

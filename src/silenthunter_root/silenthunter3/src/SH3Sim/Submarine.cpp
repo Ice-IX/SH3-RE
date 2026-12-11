@@ -327,7 +327,7 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
     }
     y = y < lo ? lo : (y > hi ? hi : y);
     for (int k = 0; k < 6; k++) {
-        CSimSubPart *p = (CSimSubPart *)m_p4A0[k];                         // FITTED cast
+        CSimSubPart *p = (CSimSubPart *)m_pParts[k];                         // FITTED cast
         if (p && p->target) {
             float t = p->Top(1) + (m_Frame.t[1] - m_f180);
             float h = (t < lo ? lo : (t > hi ? hi : t)) - y;
@@ -807,8 +807,8 @@ int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
         vf43(*(float *)&p1, p2 != 0);
         return 1;
     case 3:
-        if (p1 < 6 && m_p4A0[p1])
-            m_p4A0[p1]->ApplyImpulse((float *)p2, 0);   // FITTED: slot 29 of an unknown class
+        if (p1 < 6 && m_pParts[p1])
+            m_pParts[p1]->ApplyImpulse((float *)p2, 0);   // FITTED: slot 29 of an unknown class
         return 1;
     case 0x900FDE93:
         m_b4BC = p1 != 0;

@@ -143,9 +143,9 @@ void SubCmd::Stop()
 #include "../StabFmt.h"
 #line 141
 // FUNCTION: SH3 0x00510a90
-int SubCmd::AimGun(Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget)
+int SubCmd::AimGun(unit_Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget)
 { CP_SUBCMD_AIMGUN(target, index)
-    WeaponSystem *weapons = sub->m_weapons;
+    WeaponSystem *weapons = (WeaponSystem *)sub->m_pWeapons;
     if (weapons && index < weapons->count) {
         WeaponEntry *entry = &weapons->entries[index];
         if (!entry->object)
@@ -155,7 +155,7 @@ int SubCmd::AimGun(Submarine *sub, int index, int mode, int target, float elevat
         entry->object->m_elevation = -elevation;
         entry->object->m_targetMode = targetMode;
         entry->target = entryTarget;
-        return sub->m_weapons->Update(index, 0);
+        return ((WeaponSystem *)sub->m_pWeapons)->Update(index, 0);
     }
     return 1;
 }
@@ -376,9 +376,9 @@ void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
 }
 
 // FUNCTION: SH3 0x00511380
-GameObject *SubCmd::SelectGunCompartment(Submarine *sub, int index)
+GameObject *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
 {     // FITTED (emission order)
-    GameObject *obj = (GameObject *)g_pSubWeapon->m_pTDC->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->m_id, index));
+    GameObject *obj = (GameObject *)g_pSubWeapon->m_pTDC->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->target, index));
     if (obj) {
         obj->SetFlags(obj->m_flags | 2);
         obj->m_d4 = 0;
@@ -479,10 +479,10 @@ void SubCmd::ReportRangeToCourseEnd()
 // FUNCTION: SH3 0x005117b0 (range defaults to 0, one `range <= 0` test: a NaN range reports 0x126c, as in sh3.exe)
 void SubCmd::ReportTimeToTurn()
 {
-    Submarine *sub = m_sub;
+    unit_Submarine *sub = m_sub;
     float range = 0;
-    if (sub && sub->m_358 != 0.0 && sub->m_turnRate > 0.1f)
-        range = fabsf(m_sub->m_speed) * (m_sub->m_turnRemaining / m_sub->m_turnRate) * 0.001;
+    if (sub && sub->m_358.m_dCapacity != 0.0 && sub->m_358.m_fUse > 0.1f)
+        range = fabsf(m_sub->m_v2A0.v[2]) * (m_sub->m_358.m_dLeft / m_sub->m_358.m_fUse) * 0.001;
     if (range <= 0.0f)
         ShowMessage2f(1, 0x126d, -1, 0, 0);
     else
@@ -522,7 +522,7 @@ void SubCmd::ReportTargetRange(bool precise, bool useSelectedOnly)
 // FUNCTION: SH3 0x00511990
 void SubCmd::SelectTubes(bool on, int tube)
 {
-    float clearance = m_sub->m_keelDepth - m_sub->m_depth;
+    float clearance = m_sub->m_f180 - m_sub->m_Frame.t[1];
     if (clearance >= GetOwnSubmarine()->m_fTorpLaunchMaxDepth) {
         ShowMessage(2, 0x11af, -1, 0, false);
         return;
@@ -611,7 +611,7 @@ bool SubCmd::FireTorpedo()
         if (wrongSide)
             return false;
     }
-    float clearance = m_sub->m_keelDepth - m_sub->m_depth;
+    float clearance = m_sub->m_f180 - m_sub->m_Frame.t[1];
     if (clearance >= GetOwnSubmarine()->m_fTorpLaunchMaxDepth) {
         ShowMessage(2, 0x11af, -1, 0, false);
         return false;
@@ -767,7 +767,7 @@ void SubCmd::NextGunCamera()
     if (m_gunCamera == -1 || m_gunCamera == 7)
         m_gunCamera = gun;
     do {
-        if (FindTubeSystem((sRuntimeInstance *)FindTaggedObject((sObject *)m_sub->m_id, gun)))
+        if (FindTubeSystem((sRuntimeInstance *)FindTaggedObject((sObject *)m_sub->target, gun)))
             break;
         switch (gun) {
         case 9:  gun = 10; break;
@@ -807,21 +807,21 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
             CSubmarine *settings = GetOwnSubmarine();
             switch (CMD_ID(cmd)) {
             case CMD_Propulsion_standard:
-                m_sub->SetPropulsion(0);
+                m_sub->vf44(false);
                 break;
             case CMD_Propulsion_recharge:
-                if (m_sub->m_battery / m_sub->m_batteryMax < 0.99) {
+                if (m_sub->m_398.m_dLeft / m_sub->m_398.m_dCapacity < 0.99) {
                     ShowMessageValue(0, 0x1150, -1, 0);
-                    m_sub->SetPropulsion(1);
+                    m_sub->vf44(true);
                 } else
                     ShowMessageValue(0, 0x114d, -1, 100);
                 break;
             case CMD_Set_speed:
-                if (CP_SUBCMD_SPEED_ORDER(m_sub->SetThrottle(*(float *)&p1 / m_sub->m_telegraph->m_pEngine->m_fMaxSpeed, -1)))
+                if (CP_SUBCMD_SPEED_ORDER(m_sub->vf41(*(float *)&p1 / m_sub->m_pRecs->m_pOwner->m_f18, -1)))
                     ShowMessage(0, 0x10ff, -1, 0, false);
                 break;
             case CMD_Set_throttle:
-                if (CP_SUBCMD_SPEED_ORDER(m_sub->SetThrottle(*(float *)&p1, -1)))
+                if (CP_SUBCMD_SPEED_ORDER(m_sub->vf41(*(float *)&p1, -1)))
                     ShowMessage(0, 0x10ff, -1, 0, false);
                 break;
             case CMD_Ahead_slow:
@@ -865,7 +865,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 SendCommand(CMD_Depth_changing, p1, 0, 0);
                 break;
             case CMD_Order_maintain_depth: {
-                float depth = m_sub->m_keelDepth - m_sub->m_depth;
+                float depth = m_sub->m_f180 - m_sub->m_Frame.t[1];
                 SendCommand(CMD_Maintain_current_depth | CMDF_CREW, *(int *)&depth, 0, 0);
                 break;
             }
@@ -886,7 +886,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Crash_dive:
                 *(float *)&p1 = settings ? settings->m_fCrashDepth : 70.0f;
-                if (*(float *)&p1 > m_sub->m_keelDepth - m_sub->m_depth) {
+                if (*(float *)&p1 > m_sub->m_f180 - m_sub->m_Frame.t[1]) {
                     ExecuteCmd(CMD_Set_depth, p1, 1, p3);
                     ExecuteCmd(CMD_Ahead_flank, 0, 0, p3);
                 }
@@ -1022,16 +1022,16 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 tdc->SetTorpedoParam94(*(float *)&p1);
                 break;
             case CMD_Rise_whole_periscope:
-                if (m_sub->m_periscope)
+                if (m_sub->m_pParts[0])
                     m_sub->Message(3, 0, 0x41a00000);   // 20.0f (FITTED: the bits as a literal; a float local is stored, not folded)
                 break;
             case CMD_Lower_whole_periscope:
-                if (m_sub->m_periscope)
+                if (m_sub->m_pParts[0])
                     m_sub->Message(3, 0, 0);
                 break;
             case CMD_Stop_periscope:
-                if (m_sub->m_periscope) {
-                    float h = ((void)0, m_sub->m_periscope->GetHeight(0));   // FITTED: as the engine orders above (the store follows the m_sub reload)
+                if (m_sub->m_pParts[0]) {
+                    float h = ((void)0, ((SubPeriscope *)m_sub->m_pParts[0])->GetHeight(0));   // FITTED: as the engine orders above (the store follows the m_sub reload)
                     m_sub->Message(3, 0, *(unsigned int *)&h);
                 }
                 break;
@@ -1044,16 +1044,16 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 SendCommand(CMD_Stop_periscope, 0, 0, 0);
                 break;
             case CMD_Rise_whole_obs_periscope:
-                if (m_sub->m_obsPeriscope)
+                if (m_sub->m_pParts[1])
                     m_sub->Message(3, 1, 0x41a00000);   // 20.0f
                 break;
             case CMD_Lower_whole_obs_periscope:
-                if (m_sub->m_obsPeriscope)
+                if (m_sub->m_pParts[1])
                     m_sub->Message(3, 1, 0);
                 break;
             case CMD_Stop_obs_periscope:
-                if (m_sub->m_obsPeriscope) {
-                    float h = ((void)0, m_sub->m_obsPeriscope->GetHeight(0));   // FITTED: as above
+                if (m_sub->m_pParts[1]) {
+                    float h = ((void)0, ((SubPeriscope *)m_sub->m_pParts[1])->GetHeight(0));   // FITTED: as above
                     m_sub->Message(3, 1, *(unsigned int *)&h);
                 }
                 break;
@@ -1066,21 +1066,21 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 SendCommand(CMD_Stop_obs_periscope, 0, 0, 0);
                 break;
             case CMD_Rise_snorkel:
-                if (m_sub->m_snorkel) {
-                    m_sub->m_snorkel->SetTarget(m_sub->m_snorkel->m_nRaised, 0);
+                if (m_sub->m_pParts[5]) {
+                    ((SubSnorkel *)m_sub->m_pParts[5])->SetTarget(((SubSnorkel *)m_sub->m_pParts[5])->m_nRaised, 0);
                     ShowMessage(0, 0x113f, -1, 0, false);
                 } else
                     ShowMessage(0, 0x1141, -1, 0, false);
                 break;
             case CMD_Lower_snorkel:
-                if (m_sub->m_snorkel) {
-                    m_sub->m_snorkel->SetTarget(0, 0);
+                if (m_sub->m_pParts[5]) {
+                    ((SubSnorkel *)m_sub->m_pParts[5])->SetTarget(0, 0);
                     ShowMessage(0, 0x1140, -1, 0, false);
                 } else
                     ShowMessage(0, 0x1141, -1, 0, false);
                 break;
             case CMD_Toggle_snorkel: {
-                SubSnorkel *snorkel = m_sub->m_snorkel;
+                SubSnorkel *snorkel = (SubSnorkel *)m_sub->m_pParts[5];
                 SendCommand((snorkel && snorkel->m_fTarget != 0.0f && !(snorkel->m_fPos < snorkel->m_fTarget)
                              ? CMD_Lower_snorkel : CMD_Rise_snorkel) | CMDF_CREW, 0, 0, 0);
                 break;
@@ -1118,18 +1118,18 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Rig_for_silent_running: {
                 m_bSilentRunning = true;
-                if (m_sub->m_telegraph->m_fSpeed > 0.0f)
+                if (m_sub->m_pRecs->m_fOrder > 0.0f)
                     ExecuteCmd(CMD_Ahead_slow, 0, 0, 0);
-                if (m_sub->m_telegraph->m_fSpeed < 0.0f)
+                if (m_sub->m_pRecs->m_fOrder < 0.0f)
                     ExecuteCmd(CMD_Back_slow, 0, 0, 0);
                 CMessageFinder finder(0x900fde93, 1, 0);
-                utl::FullHSweep::Sweep((sObject *)m_sub->m_id, &finder, 0, 0x1d);
+                utl::FullHSweep::Sweep((sObject *)m_sub->target, &finder, 0, 0x1d);
                 break;
             }
             case CMD_Secure_from_silent_running: {
                 m_bSilentRunning = false;
                 CMessageFinder finder(0x900fde93, 0, 0);
-                utl::FullHSweep::Sweep((sObject *)m_sub->m_id, &finder, 0, 0x1d);
+                utl::FullHSweep::Sweep((sObject *)m_sub->target, &finder, 0, 0x1d);
                 break;
             }
             case CMD_Toggle_silent_running:
@@ -1159,12 +1159,12 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             }
             case CMD_Return_to_course:
-                if (m_sub->m_telegraph->m_fSpeed == 0.0f)
+                if (m_sub->m_pRecs->m_fOrder == 0.0f)
                     ExecuteCmd(CMD_Ahead_standard, 0, 0, 0);
                 ShowMessage(1, 0x1272, -1, 0, false);
                 break;
             case CMD_Deploy_decoys:
-                if (m_sub->m_decoys && m_sub->m_decoys->Deploy() == 0)
+                if (m_sub->m_pDecoys && ((SubDecoys *)m_sub->m_pDecoys)->Deploy() == 0)
                     ShowMessage(0, 0x113d, -1, 0, false);
                 else
                     ShowMessage(0, 0x113e, -1, 0, false);
@@ -1224,10 +1224,10 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
 // the crash depth is not below the boat (the same sub, settings and test as there).  No boat: false (the original).
 bool StabCrashDiveRefused()
 {
-    Submarine *sub = g_pSubWeapon ? (Submarine *)g_pSubWeapon->GetSelectionB() : 0;
+    unit_Submarine *sub = g_pSubWeapon ? (unit_Submarine *)g_pSubWeapon->GetSelectionB() : 0;
     if (!sub)
         return false;
     CSubmarine *settings = GetOwnSubmarine();
     float depth = settings ? settings->m_fCrashDepth : 70.0f;
-    return !(depth > sub->m_keelDepth - sub->m_depth);
+    return !(depth > sub->m_f180 - sub->m_Frame.t[1]);
 }
