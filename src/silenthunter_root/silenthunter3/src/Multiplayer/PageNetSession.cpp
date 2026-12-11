@@ -945,10 +945,10 @@ bool CPageNetSession::Request6(SPageEntry *e)
     CopyPlayers();
     if (!InitNet(sp->m_nMySlot, sp->m_nMySlot, sp->m_nMasterSlot == sp->m_nMySlot))
         return false;
-    StartRecording(*(unsigned int *)(sd + 1));
+    StartRecording(CClient::FromSession(sd)->m_nStartParam);
     if (!sp->m_nHumans)
         Trace("PageNetSession: Action: Error! No human players!");
-    RandomSeed(*(unsigned int *)(sd + 1));
+    RandomSeed(CClient::FromSession(sd)->m_nStartParam);
     m_pDownload = m->CreateDownload();
     if (!m_pDownload) {
         OnMessage(0, 0);

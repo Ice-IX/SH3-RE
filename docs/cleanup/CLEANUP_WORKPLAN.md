@@ -803,8 +803,8 @@ Views that stay in the DLLs:
     - GetCurrentPage returns IPage* (Master's m_pPage too).
     - CReplayReader::GetN804C / m_n804C -> GetSeed / m_nSeed.
     - CGameServer's slot 3 Close -> Poll.
-  - Still open: SSessionDescView's +0x1C0 is read as *(unsigned int *)(GetSession() + 1)
-    (CClient::m_nStartParam).
+  - The session seed (was read as *(unsigned int *)(GetSession() + 1)): PageNetSession.cpp reads
+    CClient::FromSession(sd)->m_nStartParam (Client.h; GetSession returns &m_Session). V1: no change.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

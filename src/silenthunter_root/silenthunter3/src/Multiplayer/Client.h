@@ -5,6 +5,7 @@
 #ifndef MULTIPLAYER_CLIENT_H
 #define MULTIPLAYER_CLIENT_H
 
+#include <stddef.h>             // offsetof (CClient::FromSession)
 #include "../Kernel/Kernel.h"
 #include "PlayerId.h"          // SPlayerId
 #include "SessionDesc.h"       // CSessionDesc
@@ -189,6 +190,9 @@ public:
     virtual SPlayerId *GetMaster();
     virtual SPlayerId *GetMe();
     virtual CSessionDesc *GetSession();
+    // The client a GetSession() result belongs to (it is &m_Session): the pages read m_nStartParam,
+    // the game's random seed, through it (the original reads the session pointer + 0x1C0).
+    static CClient *FromSession(CSessionDesc *sd) { return (CClient *)((char *)sd - offsetof(CClient, m_Session)); }
     virtual void UpdateSession();
     virtual unsigned short GetIdBySlot(unsigned char slot);
     virtual unsigned char GetSlotById(unsigned short id);
