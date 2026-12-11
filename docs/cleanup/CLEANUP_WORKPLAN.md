@@ -892,6 +892,13 @@ listed here and in the commit):
   +0x3E0 m_vTarget. The AI's +0x2A8 = m_v2A0.v[2], +0x318 = m_300.m_f18 (max_speed), +0x340 = m_n340 (the
   controller found in Init, 0x39D3571B), the bombs amun_Bomb (Release, slot 27).
   V1, accepted (codegen only): cmdr_AIAirplane::vf37 (the two products of a sum in the other registers).
+- CommunityPatches' raw reads: CPHsieCrew.cpp's At<> reads use the game's headers (game/gameinfo.h,
+  SH3/Pages/PageBarracks.h): g_crew[i].id (SCrewRec), CGame::m_sim -> CGameSim::m_gameInfo (Career() returns
+  CGameInfo*) -> m_bSilentRunning, CGame::m_barracks -> m_1d38[0] (MenuItem) -> m_state's low byte, SZoneNode ->
+  next / m_zone -> SDamageZone::m_damage, MenuCmd::m_curCmd, g_pSim->m_loader->root->controllers. Left by offset:
+  that controller's +0x4c and the object's +0xb4 / +0xb8 (the U-tanker's second store; class not recovered).
+  CPStieblerSim's CpContact view and CPHsieSensors' +0x68 read are Mission/MisContacts.h's sUnitContact
+  (+0x68 = m_samples[0].m_fSpeed, the newest report's speed). V1: no change.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

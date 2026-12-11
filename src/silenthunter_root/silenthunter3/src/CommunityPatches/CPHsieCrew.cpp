@@ -16,18 +16,12 @@
 #include "CPHsieCrew.h"
 #include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
-// ---- game objects read here (declared as in the game's own headers; members through views at the
-// offsets those headers give, since game/scene.h and the page headers are not used in this project)
-class CGame;
-extern CGame* g_pGame;                      // 0x5449b0 (SH3/Game.h)
-class CGameSim;
+// ---- game objects read here
+#include "../game/gameinfo.h"              // CGame (g_pGame), CGameSim, CGameInfo, SCrewRec (g_crew), g_CampaignMode,
+                                            // SZoneNode / SDamageZone (g_FullSelNodes)
+#include "../SH3/Pages/PageBarracks.h"     // CPageBarracks (the bridge officer button)
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
-struct SCrewRec;
-extern SCrewRec g_crew[];                   // 0x5f6238 (SH3/GameShared.h; 0xe4 bytes each)
-extern int g_CampaignMode;                  // 0x5f603c (game/gameinfo_decls.h)
 #include "../Mission/SubTargeting.h"      // g_pSubWeapon 0x5546c4
-struct sAutoList;
-extern sAutoList* g_FullSelNodes;           // 0x5547d4 (Mission/MisSelection.cpp; read as SZoneNode)
 class InOutCmd;
 #include "../sh3commands/SH3Commands.h"   // SH3Commands (s_pCmdList 0x6307bc)
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
@@ -39,17 +33,15 @@ namespace
 {
 template <class T> inline T& At(const void* p, unsigned off) { return *(T*)((char*)p + off); }
 
-const unsigned kCrewRec = 0xe4;             // sizeof(SCrewRec)
-inline char* CrewRec(int i) { return (char*)g_crew + i * kCrewRec; }
-inline int& CrewId(int i) { return At<int>(CrewRec(i), 0x38); }      // SCrewRec::id (-1 empty)
+inline int& CrewId(int i) { return g_crew[i].id; }                 // -1 empty
 
-// CGame::m_sim (+0xd8) -> CGameSim::m_career (+0x83c), as the patch reads them
-void* Career()
+// CGame::m_sim -> CGameSim::m_gameInfo (the career), as the patch reads them
+CGameInfo* Career()
 {
     if (!g_pGame)
         return 0;
-    void* sim = At<void*>(g_pGame, 0xd8);
-    return sim ? At<void*>(sim, 0x83c) : 0;
+    CGameSim* sim = g_pGame->m_sim;
+    return sim ? sim->m_gameInfo : 0;
 }
 
 // WP4's own state (POD, static initialisation): the repair item whose Decay call runs now (H.sie told it
@@ -155,8 +147,8 @@ void HsieOxygenFeed()
 {
     if (!g_cp.hsie.oxygenSupply)
         return;
-    void* career = Career();
-    bool silent = career && At<unsigned char>(career, 0x1fea5c) == 1;   // CGameInfo::m_1fea5c silent running
+    CGameInfo* career = Career();
+    bool silent = career && career->m_bSilentRunning == 1;
     g_cps.hsie.o2Activity = crew::O2ActivityFeedOf(g_cps.hsie.o2Activity, g_cps.hsie.intReloadNow == 1, silent);
 }
 
@@ -169,32 +161,32 @@ void HsieMove1WOToBridge()
 {
     if (!g_cp.hsie.move1WOToBridge || !g_pGame)
         return;
-    void* barracks = At<void*>(g_pGame, 0x100);                     // CGame::m_100, page 0x67000000
-    void* button = barracks ? At<void*>(barracks, 0x1d38) : 0;     // CPageBarracks::m_1d38[0]
+    CPageBarracks* barracks = g_pGame->m_barracks;                  // page 0x67000000
+    MenuItem* button = barracks ? barracks->m_1d38[0] : 0;
     if (!button)
         return;
-    unsigned char cur = At<unsigned char>(button, 0x8c);           // MenuItem::m_state, low byte
+    unsigned char cur = (unsigned char)button->m_state;            // its low byte, as the patch reads it
     unsigned char prev = g_cps.hsie.bridgePrev;
     g_cps.hsie.bridgePrev = cur;
     bool transition = cur == 1 && prev == 0;
     if (!transition || CrewId(0) != -1)
         return;
-    void* n1 = g_FullSelNodes;                                      // SZoneNode: +4 next, +0x14 zone
-    void* n2 = n1 ? At<void*>(n1, 4) : 0;
+    SZoneNode* n1 = (SZoneNode*)g_FullSelNodes;
+    SZoneNode* n2 = n1 ? n1->next : 0;
     if (!n2)
         return;
-    const void* zone = crew::Move1WOZoneOf(At<void*>(n1, 0x14), At<void*>(n2, 0x14));
+    const void* zone = crew::Move1WOZoneOf(n1->m_zone, n2->m_zone);
     if (!zone)
         return;
-    int src = crew::Move1WOSourceOf(transition, CrewId(0), CrewId(8), CrewId(9), At<float>(zone, 0x14), 0.9f);
+    int src = crew::Move1WOSourceOf(transition, CrewId(0), CrewId(8), CrewId(9), ((const SDamageZone*)zone)->m_damage, 0.9f);
     if (src < 0)
         return;
-    memcpy(CrewRec(0), CrewRec(src), kCrewRec);
+    memcpy(&g_crew[0], &g_crew[src], sizeof(SCrewRec));
     CrewId(src) = -1;
     CrewId(0) = 0;                          // id = category: 0 the bridge
     // the patch takes the first command handler as the MenuCmd; refresh the crew page when it is shown
     MenuCmd* mc = (MenuCmd*)SH3Commands::s_pCmdList;
-    if (mc && At<int>(mc, 0x50) == 0x30) {  // m_curCmd == CMD_Crew_control
+    if (mc && mc->m_curCmd == 0x30) {      // CMD_Crew_control
         mc->HandleCommand(0x40024, 0, 0);   // CMDF_VOICE | CMD_Navigation_2D_map
         mc->HandleCommand(0x40030, 0, 0);   // CMDF_VOICE | CMD_Crew_control
     }
@@ -246,11 +238,12 @@ void UTankerContinueMission()
             // fuel (left, capacity; the Dials fuel gauge)
             sub->m_358.m_dLeft = crew::UTankerFuelOf(sub->m_358.m_dLeft, sub->m_358.m_dCapacity,
                                                      g_cp.hsie.uTankerFuelFraction);
-            // the second store (g_pSim loader +0xc4 -> +0x2240 -> +0x24 -> +0x4c: max +0xb4, current +0xb8)
-            void* o = g_pSim ? At<void*>(g_pSim, 0xc4) : 0;
-            o = o ? At<void*>(o, 0x2240) : 0;
-            o = o ? At<void*>(o, 0x24) : 0;
-            o = o ? At<void*>(o, 0x4c) : 0;
+            // the second store: the world root sector's first controller, its +0x4c (max +0xb4, current
+            // +0xb8; that object's class is not recovered)
+            CSceneLoader* l = g_pSim ? g_pSim->m_loader : 0;
+            sSector* root = l ? l->root : 0;
+            sController* c = root ? root->controllers : 0;
+            void* o = c ? At<void*>(c, 0x4c) : 0;
             unsigned r16 = core::Random(16);
             if (o)
                 At<float>(o, 0xb8) = crew::UTankerStoreOf(At<float>(o, 0xb8), At<float>(o, 0xb4), r16);

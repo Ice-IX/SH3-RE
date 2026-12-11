@@ -20,7 +20,7 @@
 // ---- game data the features read (declared as the game's own headers do) ----
 extern bool g_547080;                       // 0x547080 (SH3/Pages/PageBarracks.cpp): the diesel-room watch layout (surface, diesels in use)
 extern float g_sunDirection[3];             // 0x541cec (game/Terrain.cpp); [1] = the sun's height
-struct sUnitContact;
+#include "../Mission/MisContacts.h"        // sUnitContact
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.cpp)
 #include "../Mission/SubTargeting.h"      // g_pSubWeapon 0x5546c4
 #include "../Sim/Submarine.h"             // unit_Submarine (m_pParts: the periscopes)
@@ -37,9 +37,9 @@ inline unit_Submarine* Sub()                // the player boat (g_pGuiDials->m_4
 {
     return cp::core::PlayerSub();
 }
-inline float OwnSpeedKnots()                // g_pOwnContact +0x68: the own contact's speed (knots)
+inline float OwnSpeedKnots()                // the own contact's last reported speed (knots)
 {
-    return g_pOwnContact ? *(float*)((char*)g_pOwnContact + 0x68) : 0.0f;
+    return g_pOwnContact ? g_pOwnContact->m_samples[0].m_fSpeed : 0.0f;
 }
 inline CTDC* TDC()
 {

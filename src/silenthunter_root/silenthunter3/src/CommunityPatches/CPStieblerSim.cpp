@@ -27,7 +27,7 @@ class CGameSim;
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
 class CGame;
 extern CGame* g_pGame;                      // 0x5449b0 (SH3/Game.h)
-struct sUnitContact;
+#include "../Mission/MisContacts.h"        // sUnitContact
 extern sUnitContact* g_pContactList;        // 0x554694 (Mission/MisContacts.h)
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.h)
 int IsSunUp();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): the sun is above the horizon
@@ -35,26 +35,9 @@ int IsSunUp();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): th
 namespace
 {
 #include "../SH3/Game.h"                // CGame::m_sim
-struct CpContact                            // sUnitContact (Mission/MisContacts.h)
-{
-    char _pad000[0x04];
-    CpContact* next;                        // +0x04 (sAutoList)
-    char _pad008[0x68 - 0x08];
-    float speed;                            // +0x68 knots (SubCmd_decls.h)
-    char _pad06c[0xfc - 0x6c];
-    int  m_type;                            // +0xfc
-    unsigned m_flags;                       // +0x100
-    unsigned m_prevFlags;                   // +0x104
-    int  m_side;                            // +0x108
-    int  m_nSizeClass;                      // +0x10c
-    bool m_bRemoved;                        // +0x110
-    char _pad111[0x11c - 0x111];
-    int  m_kind;                            // +0x11c EContactKind
-};
-typedef char CpContactA[offsetof(CpContact, m_kind) == 0x11c ? 1 : -1];
 
 #include "CPSimAccess.h"   // Sim
-inline CpContact* Own() { return (CpContact*)g_pOwnContact; }
+inline sUnitContact* Own() { return g_pOwnContact; }
 
 // The player's hull, reached as the Fido cave does: sim +0xc4 (loader) +0x2240, +0x24, +0x4c.
 SHullInfo* PlayerHull()
@@ -98,7 +81,7 @@ void StieblerSilentRunning()
         && core::Depth() > 100.0f && g_pOwnContact) {
         float* ordered = OrderedDepth();
         if (ordered) {
-            *ordered = stiebler::SilentRunningStepOf(*ordered, g_cps.stiebler.silentRunningDepth, Own()->speed,
+            *ordered = stiebler::SilentRunningStepOf(*ordered, g_cps.stiebler.silentRunningDepth, Own()->m_samples[0].m_fSpeed,
                                                      GetTimeCompr((E_TimeCompr)0x12));
             keep = *ordered;
         }
@@ -184,7 +167,7 @@ const char* SmokeOnHorizonFormat(const char* fmt, int stringId)
     CP_SHARED.smokeSpeechPending = 0;
     g_cps.stiebler.smokeScanCount = 0xffff;
     int ownSide = g_pOwnContact ? Own()->m_side : 0;
-    for (CpContact* c = (CpContact*)g_pContactList; c; c = c->next) {
+    for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
         if (stiebler::SmokeConvoyContactOf(c->m_kind, c->m_bRemoved, c->m_type, c->m_side, c->m_nSizeClass, ownSide))
             CP_SHARED.smokeSpeechPending = 1;
         g_cps.stiebler.smokeScanCount++;
@@ -248,7 +231,7 @@ void FidoAfterContactsInRange()
     g_cps.stiebler.fidoStartMinute = 0;
     Random32();
     unsigned r = Random32() & 0xf;
-    if (!g_pOwnContact || !stiebler::FidoHitOf(r, Own()->speed))
+    if (!g_pOwnContact || !stiebler::FidoHitOf(r, Own()->m_samples[0].m_fSpeed))
         return;
     core::Report(0, 0x1383, 0.0f);              // 4995 "Torpedo has hit us! We have severe damage!!"
     SHullInfo* hull = PlayerHull();
