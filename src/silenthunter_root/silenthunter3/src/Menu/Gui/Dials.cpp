@@ -243,7 +243,7 @@ void CGuiDials::Action(float dt)
     m_values[15] = tdc->m_bManualSpeed ? 1.0f : 0.0f;
     float spread = tdc->GetF5c();
     m_values[33] = spread * 57.295784f;
-    m_values[16] = tdc->m_fTorpSpeed;
+    m_values[16] = tdc->m_fTorpDepth;
     m_values[17] = torp ? torp->m_pSpeeds[torp->m_nC8].m_fSpeed : 0.0f;
     m_values[18] = torp ? (float)torp->m_nC8 : 0.0f;
     m_values[19] = torp && torp->m_pSteer && torp->m_pSteer->m_b24 ? 1.0f : 0.0f;

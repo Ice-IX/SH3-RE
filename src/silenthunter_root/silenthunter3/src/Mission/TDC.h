@@ -51,7 +51,7 @@ public:
             float m_fRange;         // +78 500 m at start
             float m_fAoB;           // +7c -180..180
             float m_fSpeed;         // +80
-            float m_fTorpSpeed;     // +84
+            float m_fTorpDepth;     // +84 the torpedo depth setting (m; CMD_Set_torpedo_depth)
             float m_fTorpRunSpeed;  // +88 speed of the selected torpedo's speed setting
             float m_fRunTime[2];    // +8c bow / stern: the torpedo run time [s], copied from the tube system
                                     //     after a solution
@@ -92,12 +92,12 @@ public:
     bool SetSpeed(float v, bool solve, bool force);     // 0x4b6640
     bool SetObsBearing(float v);                // 0x4b4520 (MisContacts: m_pTDC->SetObsBearing)
     bool SetF70(float v);                       // 0x4b6700
-    bool SetTorpSpeed(float v, bool solve);     // 0x4b6730
+    bool SetTorpDepth(float v, bool solve);     // 0x4b6730
     bool SetTorpedoFlag(int v);                 // 0x4b67d0
     float GetSpeedTableEntry(int i);            // 0x4b6820
     int FindSpeedIndex(float speed);
     bool IsWireGuided(int t);                   // 0x4b6940
-    void SetTorpedoDepth(float v);              // 0x4b6990
+    void SetStraightRun(float v);               // 0x4b6990
     void SetTorpedoSpread(float v);             // 0x4b6a10
     void SetTorpedoParam8c(float v);            // 0x4b6a90
     void SetTorpedoParam94(float v);            // 0x4b6b10
@@ -105,7 +105,7 @@ public:
     void SetObservedBearing(float v);           // 0x4b4510 (MisContacts: m_pTDC->SetObservedBearing)
     void ApplyObservation(bool partial, bool relative); // 0x4b6c50
     bool SetLock(int mode);                     // 0x4b6d30
-    void SetTubesSpeed(bool v, int tube);       // 0x4b6d90
+    void SetTubeDoors(bool v, int tube);        // 0x4b6d90 opens / closes
     bool IsInFiringEnvelope(bool wide);         // 0x4b6df0
     int SetTubeMask(unsigned int mask, bool sound);
     void SelectTubeKey(int n);                  // 0x4b72c0

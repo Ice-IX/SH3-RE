@@ -57,7 +57,7 @@ int TorpedoPistol(int tube)
 {
     CTDC* tdc = TDC();
     wpn_SubTorpedoSys* ts = tdc ? tdc->m_pTubes : 0;
-    if (!ts || tube < 0 || tube >= ts->m_nTubes)            // (AimGun's own `index < count`; the patch reads past it)
+    if (!ts || tube < 0 || tube >= ts->m_nTubes)            // (AimTorpedo's own `index < count`; the patch reads past it)
         return 0;
     STorpTube* tubes = ts->m_pTubes;
     amun_Torpedo* torp = tubes ? (amun_Torpedo*)tubes[tube].m_pTorpedo : 0;
@@ -307,7 +307,7 @@ bool DiveCommandBlocked(const int* cmds, int i)
     return blocked;
 }
 
-// H.sie V16B1: hsie.torpedo_failure (SubCmd::AimGun, cave 0x63404a): a dud runs at 25 m
+// H.sie V16B1: hsie.torpedo_failure (SubCmd::AimTorpedo, cave 0x63404a): a dud runs at 25 m
 float TorpedoLaunchDepth(float depth, int tube)
 {
     const CommunityPatchOptions::Hsie& o = g_cp.hsie;

@@ -215,16 +215,16 @@ bool CTDC::SetF70(float v)
 }
 
 // FUNCTION: SH3 0x004b6730
-bool CTDC::SetTorpSpeed(float v, bool solve)
+bool CTDC::SetTorpDepth(float v, bool solve)
 {
-    if (m_fTorpSpeed == v)
+    if (m_fTorpDepth == v)
         return false;
     int t = -1;
     while ((t = GetNextTube(t)) != -1) {
         amun_Torpedo* torp = (amun_Torpedo*)m_pTubes->m_pTubes[t].m_pTorpedo;
         if (torp) {
             torp->SetBC(v);
-            m_fTorpSpeed = torp->m_fBC;
+            m_fTorpDepth = torp->m_fBC;
         }
     }
     if (solve)
@@ -262,7 +262,7 @@ bool CTDC::IsWireGuided(int t)
 }
 
 // FUNCTION: SH3 0x004b6990
-void CTDC::SetTorpedoDepth(float v)
+void CTDC::SetStraightRun(float v)
 {
     amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
     if (torp && torp->IsKindOf(LUTORPEDO_CLASSID))
@@ -298,11 +298,11 @@ void CTDC::UpdateTorpedoSpeed()
 {
     amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
     if (!torp) {
-        m_fTorpSpeed = 3.0f;
+        m_fTorpDepth = 3.0f;
         m_fTorpRunSpeed = 30.0f;
         return;
     }
-    m_fTorpSpeed = torp->m_fBC;
+    m_fTorpDepth = torp->m_fBC;
     m_fTorpRunSpeed = torp->m_pSpeeds[torp->m_nC8].m_fSpeed;
 }
 
@@ -370,7 +370,7 @@ bool CTDC::SetLock(int mode)
 }
 
 // FUNCTION: SH3 0x004b6d90
-void CTDC::SetTubesSpeed(bool v, int tube)
+void CTDC::SetTubeDoors(bool v, int tube)
 {
     if (tube >= 0) {
         m_pTubes->vf28(tube, v);
@@ -409,7 +409,7 @@ bool CTDC::Solve(bool force)
         return false;
     m_nSolution = ComputeFiringSolution(m_pTubes, m_fBearing * 0.017453292f, m_fRange,
         m_fAoB * 0.017453292f, m_fSpeed * 0.51499933f, m_fTorpRunSpeed * 0.51499933f,
-        m_fTorpSpeed, &m_fGyro, &m_fGyro2);
+        m_fTorpDepth, &m_fGyro, &m_fGyro2);
     if (!m_nSolution)
         return false;
     float gyro = ((m_fGyro <= 0.0f ? 0.0f : 6.283185f) - m_fGyro) * 57.295784f;
@@ -546,7 +546,7 @@ bool CTDC::SelectTube(int tube, bool exclusive)
     m_fFireAngle = (t == -1 || m_pTubes->m_pTubes[t].m_vPos[2] >= 0.0f) ? m_fGyro : m_fGyro2;
     // MIS-72 (B, FixTdcEmptyTubeSpeed): an empty / reloading tube keeps UpdateTorpedoSpeed's defaults (3 / 30)
     // instead of 0, which made the next solution divide by zero (SH3Sim SimTdcSolve: 10 / speed) and store a NaN gyro
-    m_fTorpSpeed = torp ? torp->m_fBC : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 3.0f, 0.0f);
+    m_fTorpDepth = torp ? torp->m_fBC : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 3.0f, 0.0f);
     m_fTorpRunSpeed = torp ? torp->m_pSpeeds[torp->m_nC8].m_fSpeed : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 30.0f, 0.0f);
     STAB_RETV(t == -1, false) return m_pTubes->m_pTubes[t].m_pTorpedo && m_pTubes->m_pTubes[t].m_fLoad == 0.0f && m_pTubes->m_pTubes[t].m_fLaunch == 0.0f;   // MIS-76: no selected tube inside the count
 }
@@ -685,7 +685,7 @@ void CTDC::Observe(STdcContact* own, STdcContact* target, bool bearing, bool ful
 
 
     if (Selection_GetWorldPos(&pos))
-        m_fTorpSpeed = (float)fabs(pos.m_fY);
+        m_fTorpDepth = (float)fabs(pos.m_fY);
     else
         pos = target->m_pos;
     if (bearing)

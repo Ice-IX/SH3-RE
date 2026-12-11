@@ -9,7 +9,7 @@
 class CTubeSystem;
 void SetTdcSpreadAngle(float v);                                    // UnitUtils.cpp
 int ComputeFiringSolution(CTubeSystem* tubes, float bearing, float range, float aob, float speed,
-                          float torpSpeed, float minRange, float* gyro, float* gyro2);
+                          float torpSpeed, float depth, float* gyro, float* gyro2);
 float AddAngles(float a, float b);                                  // crewai_extra.cpp (MissionGenerator.cpp's)
 
 // the globals and engine calls the tested functions reach (bound by x_crewai.py with /ALTERNATENAME)

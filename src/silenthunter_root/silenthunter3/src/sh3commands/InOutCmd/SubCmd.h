@@ -52,13 +52,13 @@ public:
         }
     }
 
-    int  AimGun(unit_Submarine *sub, int index, float speed, float depth, float gyro, float runTime, float spread);
+    int  AimTorpedo(unit_Submarine *sub, int index, float speed, float depth, float gyro, float runTime, float spread);
     void ReleaseSelection();
     float ComputeSeaFloorDepth();
     float ReportDepthUnderKeel();
     void ManGun(sUnitContact *contact);
     wpn_Cannon *SelectGunCompartment(unit_Submarine *sub, int index);
-    bool CheckTorpedoReload();
+    bool FireGun();
     bool GetRouteInfo(sUnitContact *unit, double *time, double *distance);
     void ReportTimeToCourseEnd();
     void ReportRangeToCourseEnd();

@@ -56,8 +56,8 @@
 // executes queued command i (none while a dive command is locked out)
 #define CP_RELOAD_LOCKOUT(list, cmds, i)        (cp::hooks::DiveCommandBlocked(cmds, i) ? 0 : list)
 // sh3commands/InOutCmd/SubCmd.cpp
-//   AimGun (hsie.torpedo_failure): the torpedo's depth setting at the launch
-#define CP_SUBCMD_AIMGUN(depth, tube)           depth = cp::hooks::TorpedoLaunchDepth(depth, tube);
+//   AimTorpedo (hsie.torpedo_failure): the torpedo's depth setting at the launch
+#define CP_SUBCMD_AIMTORPEDO(depth, tube)           depth = cp::hooks::TorpedoLaunchDepth(depth, tube);
 //   ExecuteCmd, case CMD_Set_torpedo_pistol (hsie.pistol_switch_all_tubes)
 #define CP_SUBCMD_SET_PISTOL(tdc, v)            tdc->SetTorpedoFlag(cp::hooks::PistolAllSelectedTubes(tdc, v))
 //   ExecuteCmd, CMD_Set_speed / CMD_Set_throttle (stiebler.ship_speed guard, WP8): around SetThrottle
@@ -85,7 +85,7 @@ float SensorNightFog(float fogEnd);
 bool  WarNewsKeepTC();
 // hsie.external_torpedo_reload: cmds = the executing command queue, i = the command about to run
 bool  DiveCommandBlocked(const int* cmds, int i);
-// hsie.torpedo_failure: depth = the depth setting (m), tube = AimGun's index
+// hsie.torpedo_failure: depth = the depth setting (m), tube = AimTorpedo's index
 float TorpedoLaunchDepth(float depth, int tube);
 // hsie.pistol_switch_all_tubes: sets the pistol of every selected tube's torpedo (tdc = the CTDC);
 // returns v for vanilla's SetTorpedoFlag call that follows (the first selected tube again)
@@ -132,7 +132,7 @@ void  PeriscopesOf(float depth, int boatClass, float speedKn, float blurKn, floa
 // hsie.snorkelling (dispatcher 0x63572c): one second; true = cap the telegraph to SnorkelCapOf now
 bool  SnorkelStepOf(bool diesels, float depth, unsigned* count, unsigned delaySeconds);
 float SnorkelCapOf(float wind, float slowWind, float stopWind);   // 0.45 / 0.25 / 0.0
-// hsie.torpedo_failure (SubCmd::AimGun, cave 0x63404a): the dud probability by the depth setting, the
+// hsie.torpedo_failure (SubCmd::AimTorpedo, cave 0x63404a): the dud probability by the depth setting, the
 // sea wind (m/s), the pistol (1 magnetic), the day number and the rates (pre-6/40, pre-6/42, later)
 float DudProbabilityOf(float depth, float wind, int magnetic, int day, const float* impact, const float* magneticRates);
 // hsie.internal_torpedo_reload (dispatcher 0x6353ad): the message of a state change (4827 paused, 4826

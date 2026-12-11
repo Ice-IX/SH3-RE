@@ -94,7 +94,7 @@ void RunTdc(int n, void* vft)
             c->m_fRange = 500.0f;
             dr_fpu_game();
             SetTdcSpreadAngle(sp);
-            bool torpset = c->SetTorpSpeed(tsset, false);
+            bool torpset = c->SetTorpDepth(tsset, false);
             c->UpdateTorpedoSpeed();
             int spdidx = c->FindSpeedIndex(findspd);
             bool setr = c->SetRange(range, false, false);
@@ -120,7 +120,7 @@ void RunTdc(int n, void* vft)
             dr_b(tb, locked); dr_f(tb, c->m_fAoB); dr_f(tb, c->m_fFireAngle); dr_i(tb, c->m_nSolution);
             dr_fpu_game();
             bool env = c->IsInFiringEnvelope(wide != 0);
-            dr_b(tb, env); dr_f(tb, c->m_fTorpSpeed); dr_f(tb, c->m_fTorpRunSpeed);
+            dr_b(tb, env); dr_f(tb, c->m_fTorpDepth); dr_f(tb, c->m_fTorpRunSpeed);
             free(c);
         }
         dr_close(tb);

@@ -2815,12 +2815,12 @@ WinMain@16
 ?SetSpeed@CTDC@@QAE_NM_N0@Z
 ?SetObsBearing@CTDC@@QAE_NM@Z
 ?SetF70@CTDC@@QAE_NM@Z
-?SetTorpSpeed@CTDC@@QAE_NM_N@Z
+?SetTorpDepth@CTDC@@QAE_NM_N@Z
 ?SetTorpedoFlag@CTDC@@QAE_NH@Z
 ?GetSpeedTableEntry@CTDC@@QAEMH@Z
 ?FindSpeedIndex@CTDC@@QAEHM@Z
 ?IsWireGuided@CTDC@@QAE_NH@Z
-?SetTorpedoDepth@CTDC@@QAEXM@Z
+?SetStraightRun@CTDC@@QAEXM@Z
 ?SetTorpedoSpread@CTDC@@QAEXM@Z
 ?SetTorpedoParam8c@CTDC@@QAEXM@Z
 ?SetTorpedoParam94@CTDC@@QAEXM@Z
@@ -2828,7 +2828,7 @@ WinMain@16
 ?SetObservedBearing@CTDC@@QAEXM@Z
 ?ApplyObservation@CTDC@@QAEX_N0@Z
 ?SetLock@CTDC@@QAE_NH@Z
-?SetTubesSpeed@CTDC@@QAEX_NH@Z
+?SetTubeDoors@CTDC@@QAEX_NH@Z
 ?IsInFiringEnvelope@CTDC@@QAE_N_N@Z
 ?RelativeBearing@@YAMPAVCEarthCoords@@M0@Z
 ??1CTargetPtr@@QAE@XZ
@@ -4480,7 +4480,7 @@ WinMain@16
 ?SpeedIndexToCommand@@YAHH@Z
 ?GetOrderSpeed@@YAMH_N@Z
 ?Stop@SubCmd@@UAEXXZ
-?AimGun@SubCmd@@QAEHPAVunit_Submarine@@HMMMMM@Z
+?AimTorpedo@SubCmd@@QAEHPAVunit_Submarine@@HMMMMM@Z
 ?ReleaseSelection@SubCmd@@QAEXXZ
 ?ComputeSeaFloorDepth@SubCmd@@QAEMXZ
 ?ReportDepthUnderKeel@SubCmd@@QAEMXZ
@@ -4504,7 +4504,7 @@ WinMain@16
 ?ShowMessage2f@SubCmd@@QAEXHHHMM@Z
 ?ShowMessageValue@SubCmd@@QAEXHHHH@Z
 ?SelectGunCompartment@SubCmd@@QAEPAVwpn_Cannon@@PAVunit_Submarine@@H@Z
-?CheckTorpedoReload@SubCmd@@QAE_NXZ
+?FireGun@SubCmd@@QAE_NXZ
 ?GetRouteInfo@SubCmd@@QAE_NPAUSimUnit@@PAN1@Z
 ?ReportTimeToCourseEnd@SubCmd@@QAEXXZ
 ?ReportRangeToCourseEnd@SubCmd@@QAEXXZ

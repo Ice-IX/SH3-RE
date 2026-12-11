@@ -922,9 +922,13 @@ listed here and in the commit):
   sh3.order updated (CTDC ctor, GetTube, GetTorpedo, ComputeFiringSolution).
   V1, accepted (codegen only): AimGun (the spread stored through movss, same bits), DestroyMapViews (NavMap's
   globals placed in another order; the same arrays and lengths).
-  Open (names, not changed; the user decides): Mission's names that the merge shows wrong: CTDC::m_fTorpSpeed /
-  SetTorpSpeed (the depth), SetTorpedoDepth (the straight run), SetTubesSpeed (the tube doors), m_fParams[11 / 12]
-  (the run times), SubCmd::AimGun (aims a torpedo), CheckTorpedoReload (checks the gun).
+  Mission's names that the merge showed wrong, renamed (the user's decision; V1: no change, the callers' call
+  targets only; sh3.order updated): CTDC::m_fTorpSpeed / SetTorpSpeed = m_fTorpDepth / SetTorpDepth
+  (CMD_Set_torpedo_depth), SetTorpedoDepth = SetStraightRun (CMD_Set_torpedo_straight_run), SetTubesSpeed =
+  SetTubeDoors, SubCmd::AimGun = AimTorpedo (CP_SUBCMD_AIMGUN = CP_SUBCMD_AIMTORPEDO), CheckTorpedoReload =
+  FireGun (CMD_Fire_gun); ComputeFiringSolution's minRange parameter = depth in its declarations.
+  m_fParams[stern ? 12 : 11] stays in index form (FITTED: sh3.exe's dead `add r,0Bh`); TDC.h names it the
+  run time, m_fRunTime[2] in the union.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

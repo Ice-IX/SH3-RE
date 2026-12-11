@@ -135,7 +135,7 @@ void SubCmd::Stop()
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
-#define CP_SUBCMD_AIMGUN(depth, tube)
+#define CP_SUBCMD_AIMTORPEDO(depth, tube)
 #define CP_SUBCMD_SET_PISTOL(tdc, v)            tdc->SetTorpedoFlag(v)
 #define CP_SUBCMD_SPEED_ORDER(call)             call
 #endif
@@ -143,8 +143,8 @@ void SubCmd::Stop()
 #include "../StabFmt.h"
 #line 141
 // FUNCTION: SH3 0x00510a90
-int SubCmd::AimGun(unit_Submarine *sub, int index, float speed, float depth, float gyro, float runTime, float spread)
-{ CP_SUBCMD_AIMGUN(depth, index)
+int SubCmd::AimTorpedo(unit_Submarine *sub, int index, float speed, float depth, float gyro, float runTime, float spread)
+{ CP_SUBCMD_AIMTORPEDO(depth, index)
     wpn_SubTorpedoSys *weapons = sub->m_pWeapons;
     if (weapons && index < weapons->m_nTubes) {
         STorpTube *entry = &weapons->m_pTubes[index];
@@ -388,11 +388,11 @@ wpn_Cannon *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
     return obj;
 }
 
-// Before a launch: asks the selected tube whether it can fire (CanFire) and either raises the
-// interface's launch request or shows the reason it cannot (crew message strings 0x285..0x295:
-// tube empty, reloading, closed, not flooded, ...; the exact mapping is in the text table).
+// CMD_Fire_gun: asks the TDC's selected gun whether it can fire (vf37) and either raises the
+// interface's launch request or shows the reason it cannot (crew message strings 0x285..0x295,
+// deck gun or AA gun by m_n134; the exact mapping is in the text table).
 // FUNCTION: SH3 0x005113f0
-bool SubCmd::CheckTorpedoReload()
+bool SubCmd::FireGun()
 {
     wpn_Cannon *tube = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Get();
     if (tube && *(float *)&tube->m_n16C == 0.0f) {   // the recoil countdown (a float in an int slot, as in SH3Sim)
@@ -528,7 +528,7 @@ void SubCmd::SelectTubes(bool on, int tube)
         return;
     }
     CTDC *sel = g_pSubWeapon->m_pTDC;
-    sel->SetTubesSpeed(on, tube);
+    sel->SetTubeDoors(on, tube);
     if (on) {
         if (tube != -1) {
             ShowMessage(2, 0x11b0, -1, tube + 1, false);
@@ -581,8 +581,8 @@ void SubCmd::CheckCrewChanges()
 /* SubCmdClass::CreateInstance() (DECLARE_INOUTCMD_CLASS in SubCmd.h) */
 
 // FUNCTION: SH3 0x00511ba0 (reconstructed, 2248 bytes + int3 pad = 2256; FITTED: the redundant `(float)(...)` around the angle product places the dead `add r,0Bh` of the m_fParams index before the `fcom`, 0x511ed1/0x51224d)
-// AimGun's float arguments (the TDC's torpedo speeds and tube value, the spread) are passed as their bits:
-// AimGun's declared int parameters are ours, sh3.exe copies the floats unconverted (a float param gives the same code).
+// AimTorpedo's float arguments: the TDC's run speed and depth setting, the gyro angle, the run time, the spread
+// (sh3.exe copies them as raw dwords).
 bool SubCmd::FireTorpedo()
 {
     UpdateSub();
@@ -647,7 +647,7 @@ bool SubCmd::FireTorpedo()
         *(STorpedoTarget *)torp->m_pA0 = target;
         float runTime = tdc->m_fParams[stern ? 12 : 11];
         float angle = (float)(tdc->m_fFireAngle * 0.017453292f);
-        switch (AimGun(m_sub, first, tdc->m_fTorpRunSpeed, tdc->m_fTorpSpeed,
+        switch (AimTorpedo(m_sub, first, tdc->m_fTorpRunSpeed, tdc->m_fTorpDepth,
                        angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), runTime, 0.0f)) {
         case 0:
             sRuntimeClass::Create("GameInfoTorpedo", (sRuntimeInstance **)&torp->controllers,
@@ -711,7 +711,7 @@ bool SubCmd::FireTorpedo()
             ((STorpedoTarget *)torp->m_pA0)->tube = i;
             float runTime = tdc->m_fParams[stern ? 12 : 11];
             float angle = (float)(tdc->m_fFireAngle * 0.017453292f);
-            switch (AimGun(m_sub, i, tdc->m_fTorpRunSpeed, tdc->m_fTorpSpeed,
+            switch (AimTorpedo(m_sub, i, tdc->m_fTorpRunSpeed, tdc->m_fTorpDepth,
                            angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), runTime, spread)) {
             case 0:
                 sRuntimeClass::Create("GameInfoTorpedo", (sRuntimeInstance **)&torp->controllers,
@@ -941,7 +941,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 ReleaseSelection();
                 break;
             case CMD_Fire_gun:
-                CheckTorpedoReload();
+                FireGun();
                 break;
             case CMD_Select_torpedo_tube:
                 tdc->SelectTube(p1, true);
@@ -1001,7 +1001,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 tdc->SelectSalvo(FloatToIndex(*(float *)&p1));
                 break;
             case CMD_Set_torpedo_depth:
-                tdc->SetTorpSpeed(*(float *)&p1, true);
+                tdc->SetTorpDepth(*(float *)&p1, true);
                 break;
             case CMD_Set_torpedo_speed:
                 tdc->SetTorpRunSpeed(tdc->GetSpeedTableEntry(FloatToIndex(*(float *)&p1)), true);
@@ -1010,7 +1010,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 CP_SUBCMD_SET_PISTOL(tdc, FloatToIndex(*(float *)&p1));
                 break;
             case CMD_Set_torpedo_straight_run:
-                tdc->SetTorpedoDepth(*(float *)&p1);
+                tdc->SetStraightRun(*(float *)&p1);
                 break;
             case CMD_Set_torpedo_2nd_gyroangle:
                 tdc->SetTorpedoSpread(*(float *)&p1);

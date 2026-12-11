@@ -111,8 +111,8 @@ blank / comment line). Without CP_ENABLED all eight objects are identical to bui
   in the same order. Key `DieselDamageFix` and the model keys.
 - Checked: tests (p(1.0) = 2e-4, 0.9^200 below the threshold, TC 8, every engine-choice rule, the clamp).
 
-### hsie.torpedo_failure (SubCmd::AimGun)
-- `CP_SUBCMD_AIMGUN` at AimGun's entry: the depth setting (the `depth` parameter; `target` before cleanup C5) becomes 25 m
+### hsie.torpedo_failure (SubCmd::AimTorpedo, AimGun before cleanup C5)
+- `CP_SUBCMD_AIMTORPEDO` at AimTorpedo's entry: the depth setting (the `depth` parameter; `target` before cleanup C5) becomes 25 m
   for a dud; probability by pistol (the selected torpedo's +0xe8 -> +0x24 bit), date (day 525 / 1245) and
   depth vs wind/4 .. 0.4 wind; `RandomChance`. `DudShowMessage` posts 2320. Key `TorpedoFailure` + rates.
 - Checked: tests with INVENTORY's numbers (wind 10: 2 m -> 0.98, 3 m -> blend, 5 m -> the rate).

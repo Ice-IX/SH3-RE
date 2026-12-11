@@ -78,7 +78,7 @@ file / function at the main hook (MATCH unless marked **DIFF**); section = where
 | hsie.radar_fix | Radar Bugfix | on | exe | Mission/CrewAI.cpp CWeaponStations::Aim: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A |
 | hsie.wolfpack (+ hsie.wolfpack_sensor) | Wolfpack Mod | on | exe + SH3Sim.act (+ Campaign_SCR.mis units, AI_Sensors_WP.dat) | RadioReports.cpp Update / SendContactReport; MisUnits.cpp DistanceToPlayer; SH3Sim cmdr_AIFight::Detect (**DIFF**); exe part **implemented** (WP6, CPWolfpack.cpp; WP6.md; markers WP3) | H.sie B, A, DLL |
 | hsie.wolfpack_less_reports | Wolfpk less contact reports | on | exe | (wolfpack state machine): **implemented** (WP6, CPWolfpackCalc.cpp; WP6.md) | H.sie B |
-| hsie.torpedo_failure | Torpedo Failure Fix | off (ini rates) | exe | sh3commands/InOutCmd/SubCmd.cpp SubCmd::AimGun: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A |
+| hsie.torpedo_failure | Torpedo Failure Fix | off (ini rates) | exe | sh3commands/InOutCmd/SubCmd.cpp SubCmd::AimTorpedo (AimGun before cleanup C5): **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A |
 | hsie.diesel_damage | Diesel Damage Fix | off | exe | dispatcher: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie C |
 | hsie.night_vision | Night Vision Fix | off (0.5) | EnvSim.act (movable to exe) | EnvSim FogTable / exe fog consumers: exe form **implemented** behind `NightVisionInExe` (WP5, CPHsieSensors.cpp: scene fog via WP3, Sensors.cpp; WP5.md) | DLL |
 | hsie.bad_weather | Bad Weather Fix | switch on, **no effect** (hooks removed by Stiebler's EnvSim) | EnvSim.act | EnvSim SEnvMgr::Animate (**DIFF**) | DLL |
@@ -826,7 +826,7 @@ Shared helpers come first, then the features.
   - Commands carrying high flag bits whose low byte matches are blocked too.
 
 #### hsie.torpedo_failure
-- status: **implemented** (WP5): SubCmd.cpp AimGun `CP_SUBCMD_AIMGUN` -> `cp::hooks::TorpedoLaunchDepth` (pure
+- status: **implemented** (WP5): SubCmd.cpp AimTorpedo `CP_SUBCMD_AIMTORPEDO` -> `cp::hooks::TorpedoLaunchDepth` (pure
   `DudProbabilityOf`, tested). WP5.md
 - patch / author name: H.sie "Torpedo Failure Fix"
 - player effect: each fired torpedo may fail (a dud running deep at 25 m).
