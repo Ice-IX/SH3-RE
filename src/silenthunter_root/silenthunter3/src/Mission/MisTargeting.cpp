@@ -251,7 +251,7 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
     unit_Submarine* sub = (unit_Submarine*)scene->FindSubObjectByID(0, 0x2e7a6593, 0);
     if (!sub)
         return;
-    m_pTDC = new CTDC((CTubeSystem*)sub->m_pWeapons);
+    m_pTDC = new CTDC(sub->m_pWeapons);
     g_bRealismRecognition = *(int*)((char*)GetGameplaySettings() + 0x1c) != 0;   // GameplaySettings +1c (layout not recovered)
     int view = 0;
     for (sAutoList* p = player->subObjects; p; p = p->next) {   // logic fix (hA13): sh3.exe 0x4b4269 `mov eax,[esp+0x1c]` = player (depth 0x18), not scene

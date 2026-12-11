@@ -289,19 +289,19 @@ void PistolAllSelectedTubesOf(void* tdc, int v)
 {
     if (!tdc)
         return;
-    char* ts = *(char**)((char*)tdc + 0x2c);            // CTDC::m_pTubes (CTubeSystem*)
+    char* ts = *(char**)((char*)tdc + 0x2c);            // CTDC::m_pTubes (wpn_SubTorpedoSys*)
     unsigned mask = *(unsigned*)((char*)tdc + 0x30);    // CTDC::m_nSelected
     if (!ts)
         return;
-    char* tubes = *(char**)(ts + 0xac);                 // CTubeSystem::m_pTubes (STube[], 0x38 bytes)
+    char* tubes = *(char**)(ts + 0xac);                 // wpn_SubTorpedoSys::m_pTubes (STorpTube[], 0x38 bytes)
     int n = *(int*)(ts + 0xb0);                         // m_nTubes (the patch assumes 6)
     for (int t = 0; t <= 5 && t < n; t++) {
         if (!(mask & (1u << t)) || !tubes)
             continue;
-        char* torp = *(char**)(tubes + t * 0x38);       // STube::m_pTorpedo
+        char* torp = *(char**)(tubes + t * 0x38);       // STorpTube::m_pTorpedo
         if (!torp)
             continue;
-        char* wire = *(char**)(torp + 0xe8);            // CTorpedo +0xe8 (the pistol / wire object)
+        char* wire = *(char**)(torp + 0xe8);            // amun_Torpedo::m_pSteer (the pistol)
         if (wire)
             *(bool*)(wire + 0x24) = v == 1;             // impact 0 / magnetic 1
     }

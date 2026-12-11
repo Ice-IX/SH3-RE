@@ -6,7 +6,6 @@
 
 #include "MissionBase.h"
 
-class CTubeSystem;
 class CUnit;
 struct SUnitEntry;
 

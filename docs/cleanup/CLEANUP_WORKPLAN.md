@@ -899,7 +899,32 @@ listed here and in the commit):
   - CPHsieRadio's CpFuelView, CPPatrolGrid's CpBoatFuelView and CPHsieCrew's fuel: m_358.m_dLeft / m_dCapacity;
     CPHsieCrew's torpedo store: wpn_SubTorpedoSys::m_Banks[0].m_p4.
   V1, accepted (codegen only): cp::hooks::UTankerContinueMission (register and load order).
-  Open: Mission's CTubeSystem is another view of wpn_SubTorpedoSys; CPHsieCrew's other At<> reads are step 4.
+  Open: Mission's CTubeSystem is another view of wpn_SubTorpedoSys (merged since: see the next entry);
+  CPHsieCrew's other At<> reads are step 4.
+- Tube system merge, 1 of 2 (SH3Sim): Sim/SubTorpedoSys.h names the tube, room and TDC fields (unions over the int
+  arrays): STorpTube m_bOpen / m_pBlocked / m_vPos / m_pRoom / m_pNext / m_fLoad / m_bLoading / m_fLaunch / m_fGyro,
+  STorpBank m_ppSlots / m_fLoadTime / m_fTransferTime / m_fLaunchWait, wpn_SubTorpedoSys m_fBearing .. m_fSpeed,
+  m_fTorpSpeed / m_fDepth (were m_f11C / m_f120), m_fGyro / m_fRunTime / m_fLimit. SubTorpedoSys.cpp's TUBE_F /
+  TUBE_B / BANK_F macro sites (70) use them. V1: no change.
+- Tube system merge, 2 of 2 (sh3.exe): Mission/Torpedo.h (CTorpedo, STorpWire, STube) is deleted and TubeSystem.h's
+  CTubeSystem / STorpedoStorage go; TubeSystem.h now includes Sim/SubTorpedoSys.h and Sim/Torpedo.h and declares
+  ComputeFiringSolution(wpn_SubTorpedoSys*). CTDC::m_pTubes is wpn_SubTorpedoSys*, GetTube returns STorpTube*,
+  GetTorpedo amun_Torpedo*; the pattern getters / setters are amun_LuTorpedo's (after IsKindOf(LUTORPEDO_CLASSID)).
+  Mapping: CTorpedo slot 28 SetSpeedSetting = SetBC (the depth), 30/31 GetRunLength/SetDepth = Get/SetStraightRun,
+  32/33 = Get/Set128, 34/35 = Get/Set12C, 36/37 = Get/Set130; m_pTarget = CSimAmmo::m_pA0 (the STorpedoTarget),
+  m_type = m_nType, m_fSpeed = m_fBC (the depth), m_nSpeedSetting = m_nC8, m_pSpeeds[i * 2] = m_pSpeeds[i].m_fSpeed,
+  m_pWire->m_bActive = m_pSteer->m_b24, m_fSpreadAngle = m_fF0, m_fLegSpacing = m_f120; STube m_fAngle = m_vPos[2],
+  m_fReload = m_fLoad, m_b2c = m_bLoading, m_fFlooding = m_fLaunch; CTubeSystem SetTubeSpeed = vf28 (the door),
+  Solve = vf33, m_fAoB = m_fCourse, m_fMinRange = m_fDepth (ComputeFiringSolution's argument renamed depth, its
+  1.5 floor s_minTorpDepth), m_fGyro / m_fGyro2 / m_fF12c / m_fF130 = m_fGyro[0 / 1] / m_fRunTime[0 / 1],
+  m_storage = m_Banks. SubCmd's local "depth" (tdc->m_fParams[11 / 12]) and AimGun's f8 are the run time (runTime).
+  CPHsieSensorsCalc keeps its raw reads (the test links it alone); its comments name the real members.
+  sh3.order updated (CTDC ctor, GetTube, GetTorpedo, ComputeFiringSolution).
+  V1, accepted (codegen only): AimGun (the spread stored through movss, same bits), DestroyMapViews (NavMap's
+  globals placed in another order; the same arrays and lengths).
+  Open (names, not changed; the user decides): Mission's names that the merge shows wrong: CTDC::m_fTorpSpeed /
+  SetTorpSpeed (the depth), SetTorpedoDepth (the straight run), SetTubesSpeed (the tube doors), m_fParams[11 / 12]
+  (the run times), SubCmd::AimGun (aims a torpedo), CheckTorpedoReload (checks the gun).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

@@ -257,7 +257,7 @@ void UTankerContinueMission()
             // torpedoes into the empty slots of the 4-slot store (the fore torpedo room's m_p4: +0xb8)
             int added = 0;
             CTDC* tdc = g_pSubWeapon ? g_pSubWeapon->m_pTDC : 0;
-            wpn_SubTorpedoSys* w = tdc ? (wpn_SubTorpedoSys*)tdc->m_pTubes : 0;   // (Mission's CTubeSystem view)
+            wpn_SubTorpedoSys* w = tdc ? tdc->m_pTubes : 0;
             void** slots = w ? (void**)w->m_Banks[0].m_p4 : 0;
             // The torpedo object is SH3Sim's g_apSimTorpedoes[0]: our SH3Sim publishes its address in
             // CP_SHARED.sh3simTorpedoes.  None (the Steam SH3Sim) = no torpedoes.

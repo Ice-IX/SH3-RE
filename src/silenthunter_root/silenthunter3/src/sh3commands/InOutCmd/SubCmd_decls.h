@@ -66,7 +66,6 @@ struct STorpedoTarget
     unsigned int id[2];         // +0x04 sRuntimeInstance::ID of the target object
     int tube;                   // +0x0c
 };
-#include "../../Mission/Torpedo.h"   // CTorpedo (an sRefTarget: its controller list receives the GameInfoTorpedo), STube
 // Player-side helper driving the boat's weapon stations (Mission MisFight.h; CSubTargeting +0x24).
 #include "../../Mission/WeaponStations.h"
 #include "../../Mission/GunTargeting.h"

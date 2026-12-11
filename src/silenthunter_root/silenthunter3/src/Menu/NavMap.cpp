@@ -134,7 +134,7 @@ extern float g_prevCursorX, g_prevCursorY;  // 0x554484
 
 // Mission (MisEvTrigObj.h): the torpedo and the torpedo data computer, as the attack map uses
 // them (DrawAttackView 0x4a7190).
-#include "../Mission/Torpedo.h"     // CTorpedo
+#include "../Sim/Torpedo.h"         // amun_Torpedo, amun_LuTorpedo
 #include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 #include "../Mission/SubTargeting.h"
@@ -1690,8 +1690,8 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
         int tube = tdc->GetNextTube(-1);
         int stern = tdc->IsSternTube(tube);
         bool spread = tdc->m_bManualSpeed && n > 1;
-        CTorpedo* t = tdc->GetTorpedo(tube);
-        CTorpedo* torp = t && t->IsKindOf(0xb383d103) ? t : 0;     // stored per arm (0x4a724a / 0x4a7250)
+        amun_Torpedo* t = tdc->GetTorpedo(tube);
+        amun_LuTorpedo* torp = t && t->IsKindOf(LUTORPEDO_CLASSID) ? (amun_LuTorpedo*)t : 0;     // stored per arm (0x4a724a / 0x4a7250)
         // an early return, not a block: `tracks' is then declared in the scope that assigns `torp', and c2 lets its stores
         if (!(tdc->m_nSolution & (stern ? 2 : 1))) return;     // alias torp's vtable loads (fableS8, codegen-recipes item 193)
             STorpTrack tracks[7]; STorpTrack* t0 = tracks;   // the first leg through a pointer: its fields get their numbers
@@ -1710,7 +1710,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
             t0->a1 = t0->a0 + t0->angle;
             float len;   // the straight run: a pattern torpedo's first leg minus the turn (95 m per radian), else run time * speed (knots) * 0.515 (m/s per knot) - 7 m
             if (!spread && torp) {
-                len = (float)(torp->GetRunLength() - (float)fabs(t0->angle) * 95.0f);   // the casts: a narrowing node per arm
+                len = (float)(torp->GetStraightRun() - (float)fabs(t0->angle) * 95.0f);   // the casts: a narrowing node per arm
             } else                                                                              // (the next load is issued in front of `fmul 0.1', 0x4a73d1)
                 len = (float)(tdc->m_fRunTime[stern] * tdc->m_fTorpRunSpeed * 0.51499933f - 7.0f);
             len *= 0.1f;
@@ -1760,12 +1760,12 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                     a += step;
                 }
             } else if (torp) {   // a pattern-running torpedo (class 0xb383d103): turn onto the pattern course, then 5 more legs zig-zagging by the turn angle, leg spacing apart
-                float course = torp->GetPatternCourse(); course = -(course * 0.017453292f);   // two steps: the next vtable load is issued in front of the fmul
-                float turn = torp->GetTurnAngle(); turn = -(turn * 0.017453292f);
+                float course = torp->Get128(); course = -(course * 0.017453292f);   // two steps: the next vtable load is issued in front of the fmul
+                float turn = torp->Get130(); turn = -(turn * 0.017453292f);
                 float d = AngleDiff(tracks[0].angle, course - turn);
                 if (d > AngleDiff(tracks[0].angle, turn + course))   // d first, then the second call (fcomp [d] / test ah, 5)
                     turn = -turn;
-                tracks[1].radius = torp->m_fLegSpacing * 0.1f;
+                tracks[1].radius = torp->m_f120 * 0.1f;
                 float c = course - turn;
                 tracks[1].angle = side * 1.5707963f + c;
                 tracks[1].sign = (float)SignOf(fastsin(t0->angle - c)) * side;
@@ -1784,7 +1784,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                 // stores 0, 1, 2; sh3.exe 0x4a77c4 .. 0x4a7882), fableS4
                 SetVec3(tracks[1].pos, k * t0->dir[0] * side + t0->end[0], t0->end[1], t0->dir[2] * k * side + t0->end[2]);
                 SetVec3(tracks[1].mid, tracks[1].pos[0] - tracks[1].dir[2] * k * side, t0->end[1], k * tracks[1].dir[0] * side + tracks[1].pos[2]);
-                LerpVector(tracks[1].end, tracks[1].mid, tracks[1].dir, torp->GetLegLength() * 0.05f);
+                LerpVector(tracks[1].end, tracks[1].mid, tracks[1].dir, torp->Get12C() * 0.05f);
                 course = (1.0f - side * 0.5f) * 3.1415925f + course;
                 float sv = fastsin(course);             // the sine first, scaled behind the cosine call (0x4a7883)
                 v[0] = fastcos(course) * 100.0f;
@@ -1797,7 +1797,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                 STorpTrack* cur = &tracks[2];
                 for (int i = 0; i < 5; i++, cur++) {
                     STorpTrack* prev = cur - 1;
-                    cur->radius = torp->m_fLegSpacing * 0.1f;
+                    cur->radius = torp->m_f120 * 0.1f;
                     cur->angle = dt + prev->angle;
                     cur->sign = dt <= 0.0f ? 1.0f : -1.0f;
                     cur->a0 = off + prev->a1;
@@ -1807,7 +1807,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                     float k2 = cur->sign * cur->radius;
                     SetVec3(cur->pos, k2 * prev->dir[2] + cur->start[0], tracks[1].start[1], cur->start[2] - k2 * prev->dir[0]);
                     SetVec3(cur->mid, cur->pos[0] - k2 * cur->dir[2], cur->pos[1], k2 * cur->dir[0] + cur->pos[2]);
-                    LerpVector(cur->end, cur->mid, cur->dir, torp->GetLegLength() * 0.1f);
+                    LerpVector(cur->end, cur->mid, cur->dir, torp->Get12C() * 0.1f);
                     dt = -dt;
                     off = 3.1415925f;
                 }

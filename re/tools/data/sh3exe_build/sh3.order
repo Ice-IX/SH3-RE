@@ -2804,8 +2804,8 @@ WinMain@16
 ?IsTubeBusy@CTDC@@QAE_NH@Z
 ?IsTubeOpen@CTDC@@QAE_NH@Z
 ?IsSternTube@CTDC@@QAEHH@Z
-?GetTube@CTDC@@QAEPAUSTube@@H@Z
-?GetTorpedo@CTDC@@QAEPAVCTorpedo@@H@Z
+?GetTube@CTDC@@QAEPAUSTorpTube@@H@Z
+?GetTorpedo@CTDC@@QAEPAVamun_Torpedo@@H@Z
 ?GetTubeCount@CTDC@@QAEHXZ
 ?CountTorpedoes@CTDC@@QAEHPAH@Z
 ?Solve@CTDC@@QAE_N_N@Z
@@ -2842,7 +2842,7 @@ WinMain@16
 ?SetManualMode@CTDC@@QAEX_N@Z
 ?Observe@CTDC@@QAEXPAUSTdcContact@@0_N1@Z
 ?SetTorpRunSpeed@CTDC@@QAE_NM_N@Z
-??0CTDC@@QAE@PAVCTubeSystem@@@Z
+??0CTDC@@QAE@PAVwpn_SubTorpedoSys@@@Z
 ?GetClassID@CLogEntry@@UAEIXZ
 ?GetClassID@CCareerEntry@@UAEIXZ
 ?GetClassID@CMsgRecord@@UAEIXZ
@@ -2881,7 +2881,7 @@ WinMain@16
 ?ClearComponentsFlag1@@YAXPAUSUnitSim@@@Z
 ?HasAAGun@@YA_NPAUSUnitSim@@@Z
 ?FindDamageController@@YAPAUsRuntimeInstance@@PAUSObjRef@@@Z
-?ComputeFiringSolution@@YAHPAVCTubeSystem@@MMMMMMPAM1@Z
+?ComputeFiringSolution@@YAHPAVwpn_SubTorpedoSys@@MMMMMMPAM1@Z
 ?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z
 ?FindStep@@YAHMPAUSStepTable@@@Z
 ?GetGameMessageBox@@YAPAUSMessageBox@@XZ

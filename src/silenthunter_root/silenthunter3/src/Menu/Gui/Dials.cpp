@@ -132,7 +132,7 @@ void CDial::HandleMouse()
 }
 
 // Mission views (MisEvTrigObj.h, MisFight.h, MisUnitsConfig.h, MisContacts.cpp, Logging.cpp)
-#include "../../Mission/Torpedo.h"                              // CTorpedo
+#include "../../Sim/Torpedo.h"                                  // amun_Torpedo, amun_LuTorpedo
 #include "../../Mission/TDC.h"
 #include "../../Mission/GunTargeting.h"
 #include "../../Mission/WeaponStations.h"
@@ -215,8 +215,8 @@ void CGuiDials::Action(float dt)
     dir[1] = 0;
     FastNormalize(dir, dir);
     CTDC* tdc = g_pSubWeapon->m_pTDC;
-    CTorpedo* torp = tdc->GetTorpedo(-1);
-    CTorpedo* wire = torp && torp->IsKindOf(0xb383d103) ? torp : 0;
+    amun_Torpedo* torp = tdc->GetTorpedo(-1);
+    amun_LuTorpedo* wire = torp && torp->IsKindOf(LUTORPEDO_CLASSID) ? (amun_LuTorpedo*)torp : 0;
     m_140 += m_144 ? dt : 0.0f;
     float step = FindStep(DIALS_SUB->m_props->m_rpm0, g_pOwnContact && ((SOwnContactV*)g_pOwnContact)->m_steps ? *((SOwnContactV*)g_pOwnContact)->m_steps : 0) + 0.5f;
     FindStep(DIALS_SUB->m_props->m_rpm1, g_pOwnContact && ((SOwnContactV*)g_pOwnContact)->m_steps ? *((SOwnContactV*)g_pOwnContact)->m_steps : 0);
@@ -244,13 +244,13 @@ void CGuiDials::Action(float dt)
     float spread = tdc->GetF5c();
     m_values[33] = spread * 57.295784f;
     m_values[16] = tdc->m_fTorpSpeed;
-    m_values[17] = torp ? torp->m_pSpeeds[torp->m_nSpeedSetting * 2] : 0.0f;
-    m_values[18] = torp ? (float)torp->m_nSpeedSetting : 0.0f;
-    m_values[19] = torp && torp->m_pWire && torp->m_pWire->m_bActive ? 1.0f : 0.0f;
-    m_values[20] = wire ? wire->GetRunLength() : 0.0f;
-    m_values[21] = wire ? wire->GetPatternCourse() : -90.0f;
-    m_values[22] = wire ? wire->GetLegLength() : 0.0f;
-    m_values[23] = wire ? wire->GetTurnAngle() : 0.0f;
+    m_values[17] = torp ? torp->m_pSpeeds[torp->m_nC8].m_fSpeed : 0.0f;
+    m_values[18] = torp ? (float)torp->m_nC8 : 0.0f;
+    m_values[19] = torp && torp->m_pSteer && torp->m_pSteer->m_b24 ? 1.0f : 0.0f;
+    m_values[20] = wire ? wire->GetStraightRun() : 0.0f;
+    m_values[21] = wire ? wire->Get128() : -90.0f;
+    m_values[22] = wire ? wire->Get12C() : 0.0f;
+    m_values[23] = wire ? wire->Get130() : 0.0f;
     m_values[24] = tdc->m_fBearing;
     m_values[25] = fabsf(tdc->m_fBearing) - (int)fabsf(tdc->m_fBearing * 0.1f) * 10.0f;
     m_values[26] = tdc->m_fRange;

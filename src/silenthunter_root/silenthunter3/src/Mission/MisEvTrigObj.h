@@ -125,7 +125,7 @@ void RemoveUnitContact(void* unit);         // MisContacts.cpp (0x4b2ad0)
 //------------------------------------------------------------------------------
 // Torpedo data computer of the player's submarine (0x4b6050-0x4b77d0).
 //------------------------------------------------------------------------------
-#include "TubeSystem.h"        // CTubeSystem, STorpedoStorage, ComputeFiringSolution (Torpedo.h: CTorpedo, STube)
+#include "TubeSystem.h"        // wpn_SubTorpedoSys, amun_Torpedo, ComputeFiringSolution
 
 // The torpedo data computer (CTDC) and its target holder (CTargetPtr).
 #include "TDC.h"

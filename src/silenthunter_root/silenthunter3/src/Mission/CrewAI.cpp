@@ -1947,9 +1947,9 @@ lost:
 }
 
 // Torpedo targeting view of g_pSubTargeting (MisContacts.cpp CSubTargeting / MisEvTrigObj.h CTDC).
-class CTubeSystem;   // MisEvTrigObj.h (0x4b82c0 takes the TDC's tube system)
+class wpn_SubTorpedoSys;   // Sim/SubTorpedoSys.h (0x4b82c0 takes the TDC's tube system)
 #include "TDC.h"
-int ComputeFiringSolution(CTubeSystem* tubes, float bearing, float range, float aob, float speed,
+int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, float aob, float speed,
                           float torpSpeed, float minRange, float* gyro, float* gyro2);   // 0x4b82c0
 
 // FITTED: in-TU copies (REAL bodies, byte-identical to the originals: AngleTo 0x4909c0, BearingTo 0x490a10, RelativeBearing 0x4b6f10,

@@ -22,7 +22,6 @@ bool IsTimeStopped();                                                           
 bool SendCommand(int cmd, int p1, int p2, int p3);                              // 0x50fa20
 
 // ---- Mission (MisEvTrigObj.h): the torpedo data computer; only what the TDC page calls.
-class CTorpedo;
 #include "../../Mission/TDC.h"
 
 // ---- Mission (MisTargeting.cpp): the player's weapon/targeting object (0x28 bytes; CGame::m_e0, g_pSubWeapon).

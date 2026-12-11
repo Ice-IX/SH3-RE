@@ -5,9 +5,9 @@
 
 #include "../Kernel/Kernel.h"
 
-class CTubeSystem;
-class CTorpedo;
-struct STube;
+class wpn_SubTorpedoSys;   // Sim/SubTorpedoSys.h
+class amun_Torpedo;        // Sim/Torpedo.h
+struct STorpTube;
 struct STdcContact;
 
 // Holder of an auto pointer to a unit's tube system (no vtable of its own).
@@ -29,7 +29,7 @@ public:
 class CTDC {
 public:
     CTargetPtr m_target;        // +00 tube system of the targeted unit (sAutoPointer, 0x2c)
-    CTubeSystem* m_pTubes;      // +2c
+    wpn_SubTorpedoSys* m_pTubes;   // +2c the boat's torpedo system
     unsigned int m_nSelected;   // +30 bit mask of selected tubes
     bool m_bManualSpeed;        // +34 manual mode: bow-tube salvos (SetManualMode); also blocks the auto-lock;
                                 //     FireTorpedo fires every selected tube, fanned
@@ -64,7 +64,7 @@ public:
     bool m_bLocked;             // +a4 solution inputs locked (setters need `force`)
     bool m_bAuto;               // +a5 re-solve on every input change
 
-    CTDC(CTubeSystem* tubes);   // 0x4b77d0
+    CTDC(wpn_SubTorpedoSys* tubes);   // 0x4b77d0
     void Destroy();             // 0x4b6f80, the destructor: a plain member (no ??_G anywhere); the TDC's only member
                                 // with a destructor is m_target (MisTargeting.cpp)
     int GetNextTube(int t);     // 0x4b60c0, out of line in MisEvTrigObj.cpp (a header inline was never
@@ -81,8 +81,8 @@ public:
     bool IsTubeBusy(int t);                     // 0x4b6230
     bool IsTubeOpen(int t);                     // 0x4b6280
     int IsSternTube(int t);                     // 0x4b62a0
-    STube* GetTube(int t);                      // 0x4b62e0
-    CTorpedo* GetTorpedo(int t);                // 0x4b6310
+    STorpTube* GetTube(int t);                  // 0x4b62e0
+    amun_Torpedo* GetTorpedo(int t);            // 0x4b6310
     int GetTubeCount();                         // 0x4b6350
     int CountTorpedoes(int* counts);            // 0x4b6370
     bool Solve(bool force);

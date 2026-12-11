@@ -143,7 +143,7 @@ void SubCmd::Stop()
 #include "../StabFmt.h"
 #line 141
 // FUNCTION: SH3 0x00510a90
-int SubCmd::AimGun(unit_Submarine *sub, int index, float speed, float depth, float gyro, float f8, float spread)
+int SubCmd::AimGun(unit_Submarine *sub, int index, float speed, float depth, float gyro, float runTime, float spread)
 { CP_SUBCMD_AIMGUN(depth, index)
     wpn_SubTorpedoSys *weapons = sub->m_pWeapons;
     if (weapons && index < weapons->m_nTubes) {
@@ -153,8 +153,8 @@ int SubCmd::AimGun(unit_Submarine *sub, int index, float speed, float depth, flo
         ((amun_Torpedo *)entry->m_pTorpedo)->SetBC(depth);
         ((amun_Torpedo *)entry->m_pTorpedo)->m_vFC[0] = speed;
         ((amun_Torpedo *)entry->m_pTorpedo)->m_fF4 = -gyro;
-        ((amun_Torpedo *)entry->m_pTorpedo)->m_fF8 = f8;
-        entry->m_n20[5] = *(int *)&spread;   // +0x34 (float bits)
+        ((amun_Torpedo *)entry->m_pTorpedo)->m_fF8 = runTime;
+        entry->m_fGyro = spread;
         return sub->m_pWeapons->vf32(index, false);
     }
     return 1;
@@ -623,15 +623,15 @@ bool SubCmd::FireTorpedo()
     tdc->CountTorpedoes(counts);
     if (!tdc->m_bManualSpeed) {
         // single shot: the first selected tube
-        STube *tube = tdc->GetTube(first);
+        STorpTube *tube = tdc->GetTube(first);
         int stern = tdc->IsSternTube(first);
         if (!tube)
             return false;
         if (!tdc->IsTubeReady(first)) {
-            if (tube->m_fFlooding != 0.0f)
+            if (tube->m_fLaunch != 0.0f)
                 ShowMessage(2, 0x299, -1, first + 1, false);
-            else if (tube->m_fReload != 0.0f)
-                ShowMessage(2, tube->m_b2c ? 0x289 : 0x298, 2, first + 1, false);
+            else if (tube->m_fLoad != 0.0f)
+                ShowMessage(2, tube->m_bLoading ? 0x289 : 0x298, 2, first + 1, false);
             else if (counts[0] + counts[1] == 0)
                 ShowMessage(2, 0x296, -1, 0, false);
             else if (counts[stern] == 0)
@@ -640,15 +640,15 @@ bool SubCmd::FireTorpedo()
                 ShowMessage(2, 0x288, 4, first + 1, false);
             return false;
         }
-        CTorpedo *torp = tube->m_pTorpedo;
-        delete torp->m_pTarget;
-        torp->m_pTarget = new STorpedoTarget;
+        amun_Torpedo *torp = (amun_Torpedo *)tube->m_pTorpedo;
+        delete (STorpedoTarget *)torp->m_pA0;
+        torp->m_pA0 = new STorpedoTarget;
         target.tube = first;
-        *torp->m_pTarget = target;
-        float depth = tdc->m_fParams[stern ? 12 : 11];
+        *(STorpedoTarget *)torp->m_pA0 = target;
+        float runTime = tdc->m_fParams[stern ? 12 : 11];
         float angle = (float)(tdc->m_fFireAngle * 0.017453292f);
         switch (AimGun(m_sub, first, tdc->m_fTorpRunSpeed, tdc->m_fTorpSpeed,
-                       angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), depth, 0.0f)) {
+                       angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), runTime, 0.0f)) {
         case 0:
             sRuntimeClass::Create("GameInfoTorpedo", (sRuntimeInstance **)&torp->controllers,
                                   (unsigned int)SH3Commands::s_pSH3Commands->target, 0);
@@ -688,14 +688,14 @@ bool SubCmd::FireTorpedo()
         int fired = 0;
         int stern = tdc->IsSternTube(tdc->GetNextTube(-1));
         for (int i = 0; i < tdc->GetTubeCount(); i++) {
-            STube *tube;
+            STorpTube *tube;
             if (tdc->IsSternTube(i) != stern || !(tube = tdc->GetTube(i)) || !tdc->IsTubeSelected(i))
                 continue;
             if (!tdc->IsTubeReady(i)) {
-                if (tube->m_fFlooding != 0.0f)
+                if (tube->m_fLaunch != 0.0f)
                     ShowMessage(2, 0x299, -1, i + 1, false);
-                else if (tube->m_fReload != 0.0f)
-                    ShowMessage(2, tube->m_b2c ? 0x289 : 0x298, 2, i + 1, false);
+                else if (tube->m_fLoad != 0.0f)
+                    ShowMessage(2, tube->m_bLoading ? 0x289 : 0x298, 2, i + 1, false);
                 else if (counts[0] + counts[1] == 0)
                     ShowMessage(2, 0x296, -1, 0, false);
                 else if (counts[stern] == 0)
@@ -704,15 +704,15 @@ bool SubCmd::FireTorpedo()
                     ShowMessage(2, 0x288, 4, i + 1, false);
                 continue;
             }
-            CTorpedo *torp = tube->m_pTorpedo;
-            delete torp->m_pTarget;
-            torp->m_pTarget = new STorpedoTarget;
-            *torp->m_pTarget = target;
-            torp->m_pTarget->tube = i;
-            float depth = tdc->m_fParams[stern ? 12 : 11];
+            amun_Torpedo *torp = (amun_Torpedo *)tube->m_pTorpedo;
+            delete (STorpedoTarget *)torp->m_pA0;
+            torp->m_pA0 = new STorpedoTarget;
+            *(STorpedoTarget *)torp->m_pA0 = target;
+            ((STorpedoTarget *)torp->m_pA0)->tube = i;
+            float runTime = tdc->m_fParams[stern ? 12 : 11];
             float angle = (float)(tdc->m_fFireAngle * 0.017453292f);
             switch (AimGun(m_sub, i, tdc->m_fTorpRunSpeed, tdc->m_fTorpSpeed,
-                           angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), depth, spread)) {
+                           angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), runTime, spread)) {
             case 0:
                 sRuntimeClass::Create("GameInfoTorpedo", (sRuntimeInstance **)&torp->controllers,
                                       (unsigned int)SH3Commands::s_pSH3Commands->target, 0);

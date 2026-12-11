@@ -52,7 +52,7 @@ public:
         }
     }
 
-    int  AimGun(unit_Submarine *sub, int index, float speed, float depth, float gyro, float f8, float spread);
+    int  AimGun(unit_Submarine *sub, int index, float speed, float depth, float gyro, float runTime, float spread);
     void ReleaseSelection();
     float ComputeSeaFloorDepth();
     float ReportDepthUnderKeel();

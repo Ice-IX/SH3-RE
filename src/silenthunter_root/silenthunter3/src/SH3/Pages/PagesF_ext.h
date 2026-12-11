@@ -43,7 +43,7 @@ bool SendCommand(int cmd, int p1, int p2, int p3);                              
 #include "../../Menu/UnitPicker.h"
 
 // ---- Mission (MisContacts.cpp): the player's weapon/targeting object.
-#include "../../Mission/Torpedo.h"  // CTorpedo (m_type)
+#include "../../Sim/Torpedo.h"  // amun_Torpedo (m_nType)
 #include "../../Mission/SubTargeting.h"
 
 // Something reached through g_pSubWeapon->GetSelectionB() (slot 16 gives its data).

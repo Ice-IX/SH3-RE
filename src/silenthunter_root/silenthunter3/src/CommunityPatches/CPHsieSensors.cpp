@@ -56,7 +56,7 @@ inline unit_Submarine* SelectedSub()        // the boat the periscopes belong to
 int TorpedoPistol(int tube)
 {
     CTDC* tdc = TDC();
-    wpn_SubTorpedoSys* ts = tdc ? (wpn_SubTorpedoSys*)tdc->m_pTubes : 0;   // (Mission's CTubeSystem view)
+    wpn_SubTorpedoSys* ts = tdc ? tdc->m_pTubes : 0;
     if (!ts || tube < 0 || tube >= ts->m_nTubes)            // (AimGun's own `index < count`; the patch reads past it)
         return 0;
     STorpTube* tubes = ts->m_pTubes;

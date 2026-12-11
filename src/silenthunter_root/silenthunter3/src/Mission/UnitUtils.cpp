@@ -2,7 +2,7 @@
 // TU: 0x4b7ef0-0x4b851f, its own object after Logging (sh3.exe: rdata 0x529fb0-0x529fbb, .data 0x53d0c4, .bss 0x5546d0-0x5547cf;
 // split from Logging.cpp: Logging's ??_G pair heads its end phase, so these in-place helpers are a second object).
 #include "MissionBase.h"
-static const float s_minTorpRange = 1.5f; extern const float g_unitUtils529fb4 = 2.3561945f; extern const float g_unitUtils529fb8 = -1000.0f;   // our names (tc2 pass): plain .rdata 0x529fb0/b4/b8 (only the 1.5f is read, 0x4b82e3/0x4b8315)
+static const float s_minTorpDepth = 1.5f; extern const float g_unitUtils529fb4 = 2.3561945f; extern const float g_unitUtils529fb8 = -1000.0f;   // our names (tc2 pass): plain .rdata 0x529fb0/b4/b8 (only the 1.5f is read, 0x4b82e3/0x4b8315)
 //------------------------------------------------------------------------------ Unit/sim helpers (callers all over sh3.exe).
 #include "../Stability/Stability.h"
 //------------------------------------------------------------------------------
@@ -218,27 +218,27 @@ sRuntimeInstance* FindDamageController(sObject* r)
     return r->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
 }
 
-#include "TubeSystem.h"        // CTubeSystem: the player's tube system (the firing-solution fields)
+#include "TubeSystem.h"        // wpn_SubTorpedoSys: the player's tube system (the firing-solution fields)
 
 // Computes the gyro angles of the bow/stern solutions; bit 0/1 set when the bow/stern gyro
 // is within the spread angle.
 // FUNCTION: SH3 0x004b82c0
-int ComputeFiringSolution(CTubeSystem* s, float bearing, float range, float aob, float speed,
-                          float torpSpeed, float minRange, float* gyro, float* gyro2)
+int ComputeFiringSolution(wpn_SubTorpedoSys* s, float bearing, float range, float aob, float speed,
+                          float torpSpeed, float depth, float* gyro, float* gyro2)
 {
     s->m_fBearing = bearing;
     s->m_fRange = range;
-    s->m_fAoB = aob;
+    s->m_fCourse = aob;
     s->m_fSpeed = speed;
     s->m_fTorpSpeed = torpSpeed;
-    s->m_fMinRange = minRange;
-    s->m_fMinRange = s_minTorpRange > minRange ? s_minTorpRange : minRange;
-    s->Solve();
+    s->m_fDepth = depth;
+    s->m_fDepth = s_minTorpDepth > depth ? s_minTorpDepth : depth;
+    s->vf33();
     int result = 0;
     *gyro2 = 0.0f;
     *gyro = 0.0f;
-    *gyro = s->m_fGyro;
-    *gyro2 = s->m_fGyro2;
+    *gyro = s->m_fGyro[0];
+    *gyro2 = s->m_fGyro[1];
     if (fabs(*gyro) <= 0.001f)
         *gyro = 0.0f;
     if (fabs(*gyro2) <= 0.001f)

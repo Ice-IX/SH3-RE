@@ -87,15 +87,15 @@ float CTDC::GetF5c()
 // FUNCTION: SH3 0x004b61e0
 bool CTDC::IsTubeReady(int t)
 {
-    STube* tube = &m_pTubes->m_pTubes[t];
-    return tube->m_pTorpedo && tube->m_fReload == 0.0f && tube->m_fFlooding == 0.0f;
+    STorpTube* tube = &m_pTubes->m_pTubes[t];
+    return tube->m_pTorpedo && tube->m_fLoad == 0.0f && tube->m_fLaunch == 0.0f;
 }
 
 // FUNCTION: SH3 0x004b6230
 bool CTDC::IsTubeBusy(int t)
 {
-    STube* tube = &m_pTubes->m_pTubes[t];
-    return tube->m_fReload != 0.0f || tube->m_fFlooding != 0.0f;
+    STorpTube* tube = &m_pTubes->m_pTubes[t];
+    return tube->m_fLoad != 0.0f || tube->m_fLaunch != 0.0f;
 
 
 }
@@ -111,13 +111,13 @@ int CTDC::IsSternTube(int t)
 {
     if (t == -1)
         return -1;
-    if (m_pTubes->m_pTubes[t].m_fAngle >= 0.0f)
+    if (m_pTubes->m_pTubes[t].m_vPos[2] >= 0.0f)
         return 0;
     return 1;
 }
 
 // FUNCTION: SH3 0x004b62e0
-STube* CTDC::GetTube(int t)
+STorpTube* CTDC::GetTube(int t)
 {
     if (t == -1)
         t = GetNextTube(-1);
@@ -125,12 +125,12 @@ STube* CTDC::GetTube(int t)
 }
 
 // FUNCTION: SH3 0x004b6310
-CTorpedo* CTDC::GetTorpedo(int t)
+amun_Torpedo* CTDC::GetTorpedo(int t)
 {
     if (t == -1)
         t = GetNextTube(-1);
     if (m_pTubes && t != -1)
-        return m_pTubes->m_pTubes[t].m_pTorpedo;
+        return (amun_Torpedo*)m_pTubes->m_pTubes[t].m_pTorpedo;
     return 0;
 }
 
@@ -148,8 +148,8 @@ int CTDC::CountTorpedoes(int* counts)
     if (!m_pTubes)
         return 0;
     for (int k = 0; k < 2; k++)
-        for (int i = 0; i < m_pTubes->m_storage[k].m_nSlots; i++)
-            if (m_pTubes->m_storage[k].m_ppSlots[i])
+        for (int i = 0; i < m_pTubes->m_Banks[k].m_n0; i++)
+            if (m_pTubes->m_Banks[k].m_ppSlots[i])
                 counts[k]++;
     return counts[1] + counts[0];
 }
@@ -221,10 +221,10 @@ bool CTDC::SetTorpSpeed(float v, bool solve)
         return false;
     int t = -1;
     while ((t = GetNextTube(t)) != -1) {
-        CTorpedo* torp = m_pTubes->m_pTubes[t].m_pTorpedo;
+        amun_Torpedo* torp = (amun_Torpedo*)m_pTubes->m_pTubes[t].m_pTorpedo;
         if (torp) {
-            torp->SetSpeedSetting(v);
-            m_fTorpSpeed = torp->m_fSpeed;
+            torp->SetBC(v);
+            m_fTorpSpeed = torp->m_fBC;
         }
     }
     if (solve)
@@ -235,9 +235,9 @@ bool CTDC::SetTorpSpeed(float v, bool solve)
 // FUNCTION: SH3 0x004b67d0
 bool CTDC::SetTorpedoFlag(int v)
 {
-    CTorpedo* torp = GetTorpedo(-1);
-    if (torp && torp->m_pWire) {
-        torp->m_pWire->m_bActive = v == 1;
+    amun_Torpedo* torp = GetTorpedo(-1);
+    if (torp && torp->m_pSteer) {
+        torp->m_pSteer->m_b24 = v == 1;
         return true;
     }
     return false;
@@ -246,17 +246,17 @@ bool CTDC::SetTorpedoFlag(int v)
 // FUNCTION: SH3 0x004b6820
 float CTDC::GetSpeedTableEntry(int i)
 {
-    CTorpedo* torp = GetTorpedo(GetNextTube(-1));
+    amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
     if (torp && i >= 0 && i < torp->m_nSpeeds)
-        return torp->m_pSpeeds[i * 2];
+        return torp->m_pSpeeds[i].m_fSpeed;
     return 0.0f;
 }
 
 // FUNCTION: SH3 0x004b6940
 bool CTDC::IsWireGuided(int t)
 {
-    CTorpedo* torp = GetTorpedo(t);
-    return torp && torp->IsKindOf(0xb383d103);
+    amun_Torpedo* torp = GetTorpedo(t);
+    return torp && torp->IsKindOf(LUTORPEDO_CLASSID);
 
 
 }
@@ -264,46 +264,46 @@ bool CTDC::IsWireGuided(int t)
 // FUNCTION: SH3 0x004b6990
 void CTDC::SetTorpedoDepth(float v)
 {
-    CTorpedo* torp = GetTorpedo(GetNextTube(-1));
-    if (torp && torp->IsKindOf(0xb383d103))
-        torp->SetDepth(v);
+    amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
+    if (torp && torp->IsKindOf(LUTORPEDO_CLASSID))
+        ((amun_LuTorpedo*)torp)->SetStraightRun(v);
 }
 
 // FUNCTION: SH3 0x004b6a10
 void CTDC::SetTorpedoSpread(float v)
 {
-    CTorpedo* torp = GetTorpedo(GetNextTube(-1));
-    if (torp && torp->IsKindOf(0xb383d103))
-        torp->SetSpread(v);
+    amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
+    if (torp && torp->IsKindOf(LUTORPEDO_CLASSID))
+        ((amun_LuTorpedo*)torp)->Set128(v);
 }
 
 // FUNCTION: SH3 0x004b6a90
 void CTDC::SetTorpedoParam8c(float v)
 {
-    CTorpedo* torp = GetTorpedo(GetNextTube(-1));
-    if (torp && torp->IsKindOf(0xb383d103))
-        torp->SetParam8c(v);
+    amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
+    if (torp && torp->IsKindOf(LUTORPEDO_CLASSID))
+        ((amun_LuTorpedo*)torp)->Set12C(v);
 }
 
 // FUNCTION: SH3 0x004b6b10
 void CTDC::SetTorpedoParam94(float v)
 {
-    CTorpedo* torp = GetTorpedo(GetNextTube(-1));
-    if (torp && torp->IsKindOf(0xb383d103))
-        torp->SetParam94(v);
+    amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
+    if (torp && torp->IsKindOf(LUTORPEDO_CLASSID))
+        ((amun_LuTorpedo*)torp)->Set130(v);
 }
 
 // FUNCTION: SH3 0x004b6b90
 void CTDC::UpdateTorpedoSpeed()
 {
-    CTorpedo* torp = GetTorpedo(GetNextTube(-1));
+    amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
     if (!torp) {
         m_fTorpSpeed = 3.0f;
         m_fTorpRunSpeed = 30.0f;
         return;
     }
-    m_fTorpSpeed = torp->m_fSpeed;
-    m_fTorpRunSpeed = torp->m_pSpeeds[torp->m_nSpeedSetting * 2];
+    m_fTorpSpeed = torp->m_fBC;
+    m_fTorpRunSpeed = torp->m_pSpeeds[torp->m_nC8].m_fSpeed;
 }
 
 // FUNCTION: SH3 0x004b6c30
@@ -373,12 +373,12 @@ bool CTDC::SetLock(int mode)
 void CTDC::SetTubesSpeed(bool v, int tube)
 {
     if (tube >= 0) {
-        m_pTubes->SetTubeSpeed(tube, v);
+        m_pTubes->vf28(tube, v);
         return;
     }
     for (int t = 0; t < GetTubeCount(); t++)
         if (IsTubeSelected(t))
-            m_pTubes->SetTubeSpeed(t, v);
+            m_pTubes->vf28(t, v);
 }
 
 // FUNCTION: SH3 0x004b60c0
@@ -387,11 +387,11 @@ int CTDC::GetNextTube(int t) { for (++t; m_pTubes && t < m_pTubes->m_nTubes; ++t
 // FUNCTION: SH3 0x004b68b0 (top-tested search loop: goto to a label before the while, codegen-recipes item 6)
 int CTDC::FindSpeedIndex(float speed)
 {
-    CTorpedo* torp = GetTorpedo(GetNextTube(-1));
+    amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
     int i = 0;
     if (torp) {
 top:    while (i < torp->m_nSpeeds) {
-            if (torp->m_pSpeeds[i * 2] >= speed)
+            if (torp->m_pSpeeds[i].m_fSpeed >= speed)
                 return i;
             i++; goto top;
         }
@@ -417,11 +417,11 @@ bool CTDC::Solve(bool force)
     float gyro2 = ((m_fGyro2 <= 0.0f ? 0.0f : 6.283185f) - m_fGyro2) * 57.295784f;
     m_fGyro2 = gyro2;
     int t = GetNextTube(-1);
-    if (t != -1 && !(m_pTubes->m_pTubes[t].m_fAngle >= 0.0f))
+    if (t != -1 && !(m_pTubes->m_pTubes[t].m_vPos[2] >= 0.0f))
         gyro = gyro2;
     m_fFireAngle = gyro;
-    m_fRunTime[0] = m_pTubes->m_fF12c;
-    m_fRunTime[1] = m_pTubes->m_fF130;
+    m_fRunTime[0] = m_pTubes->m_fRunTime[0];
+    m_fRunTime[1] = m_pTubes->m_fRunTime[1];
     return true;
 }
 
@@ -531,7 +531,7 @@ bool CTDC::SelectTube(int tube, bool exclusive)
     }
     if (!m_bManualSpeed) {
         m_nSelected = 1 << tube;
-    } else if (tube != -1 && m_pTubes->m_pTubes[tube].m_fAngle >= 0.0f) {
+    } else if (tube != -1 && m_pTubes->m_pTubes[tube].m_vPos[2] >= 0.0f) {
         unsigned int old = m_nSelected;
         unsigned int bit = 1 << tube;
         if (bit & m_nSelected)
@@ -542,17 +542,17 @@ bool CTDC::SelectTube(int tube, bool exclusive)
             m_nSelected = old;
     }
     int t = GetNextTube(-1);
-    CTorpedo* torp = GetTorpedo(t);
-    m_fFireAngle = (t == -1 || m_pTubes->m_pTubes[t].m_fAngle >= 0.0f) ? m_fGyro : m_fGyro2;
+    amun_Torpedo* torp = GetTorpedo(t);
+    m_fFireAngle = (t == -1 || m_pTubes->m_pTubes[t].m_vPos[2] >= 0.0f) ? m_fGyro : m_fGyro2;
     // MIS-72 (B, FixTdcEmptyTubeSpeed): an empty / reloading tube keeps UpdateTorpedoSpeed's defaults (3 / 30)
     // instead of 0, which made the next solution divide by zero (SH3Sim SimTdcSolve: 10 / speed) and store a NaN gyro
-    m_fTorpSpeed = torp ? torp->m_fSpeed : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 3.0f, 0.0f);
-    m_fTorpRunSpeed = torp ? torp->m_pSpeeds[torp->m_nSpeedSetting * 2] : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 30.0f, 0.0f);
-    STAB_RETV(t == -1, false) return m_pTubes->m_pTubes[t].m_pTorpedo && m_pTubes->m_pTubes[t].m_fReload == 0.0f && m_pTubes->m_pTubes[t].m_fFlooding == 0.0f;   // MIS-76: no selected tube inside the count
+    m_fTorpSpeed = torp ? torp->m_fBC : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 3.0f, 0.0f);
+    m_fTorpRunSpeed = torp ? torp->m_pSpeeds[torp->m_nC8].m_fSpeed : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 30.0f, 0.0f);
+    STAB_RETV(t == -1, false) return m_pTubes->m_pTubes[t].m_pTorpedo && m_pTubes->m_pTubes[t].m_fLoad == 0.0f && m_pTubes->m_pTubes[t].m_fLaunch == 0.0f;   // MIS-76: no selected tube inside the count
 }
 
 // Selects the tubes of a bit mask; returns how many were selected.
-// FUNCTION: SH3 0x004b71e0 (tube fields read in index form at every use, no STube* local: FITTED)
+// FUNCTION: SH3 0x004b71e0 (tube fields read in index form at every use, no STorpTube* local: FITTED)
 int CTDC::SetTubeMask(unsigned int mask, bool sound)
 {
     if (!mask)
@@ -562,7 +562,7 @@ int CTDC::SetTubeMask(unsigned int mask, bool sound)
         unsigned int bit = 1 << t;
         if (sound) {
 
-            if (m_pTubes->m_pTubes[t].m_pTorpedo && m_pTubes->m_pTubes[t].m_fReload == 0.0f && m_pTubes->m_pTubes[t].m_fFlooding == 0.0f
+            if (m_pTubes->m_pTubes[t].m_pTorpedo && m_pTubes->m_pTubes[t].m_fLoad == 0.0f && m_pTubes->m_pTubes[t].m_fLaunch == 0.0f
                 && !(mask & (m_nSelected & bit)))
                 SendCommand(0xc7, t, 0, 0);
         }
@@ -709,7 +709,7 @@ bool CTDC::SetTorpRunSpeed(float v, bool solve)
     int t = -1;
     int idx = FindSpeedIndex(v);
     while ((t = GetNextTube(t)) != -1) {
-        CTorpedo* torp = m_pTubes->m_pTubes[t].m_pTorpedo;
+        amun_Torpedo* torp = (amun_Torpedo*)m_pTubes->m_pTubes[t].m_pTorpedo;
         if (!torp)
             continue;
         if (idx >= torp->m_nSpeeds) {
@@ -717,8 +717,8 @@ bool CTDC::SetTorpRunSpeed(float v, bool solve)
             t = -1;
             continue;
         }
-        torp->m_nSpeedSetting = idx;
-        m_fTorpRunSpeed = torp->m_pSpeeds[idx * 2];
+        torp->m_nC8 = idx;
+        m_fTorpRunSpeed = torp->m_pSpeeds[idx].m_fSpeed;
     }
     if (solve)
         Solve(true);
@@ -730,7 +730,7 @@ void SetTdcSpreadAngle(float v);            // 0x4b7ef0 (Logging.cpp)
 // Start state: tube 1 selected, nothing observed, range 500 m, locked, automatic; the spread
 // angle of the first tube's torpedo goes to the TDC display helper (SetTdcSpreadAngle).
 // FUNCTION: SH3 0x004b77d0
-CTDC::CTDC(CTubeSystem* tubes)
+CTDC::CTDC(wpn_SubTorpedoSys* tubes)
 {
     m_target.Clear();
     if (!tubes && WriteMessage)
@@ -765,9 +765,9 @@ CTDC::CTDC(CTubeSystem* tubes)
     m_bLocked = true;
     m_bAuto = true;
     float spread;
-    CTorpedo* torp;
-    if (m_pTubes && (torp = m_pTubes->m_pTubes[0].m_pTorpedo) != 0)
-        spread = torp->m_fSpreadAngle * 0.017453292f;
+    amun_Torpedo* torp;
+    if (m_pTubes && (torp = (amun_Torpedo*)m_pTubes->m_pTubes[0].m_pTorpedo) != 0)
+        spread = torp->m_fF0 * 0.017453292f;
     else
         spread = 0.0f;
     SetTdcSpreadAngle(spread);

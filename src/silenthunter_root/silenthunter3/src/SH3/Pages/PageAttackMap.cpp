@@ -195,8 +195,8 @@ void CPageAttackMap::UpdateTubeNames()
     if (!tdc)
         return;
     for (int i = 0; i < STAB_SEL(StabClamp(tdc->GetTubeCount(), 0, 6), tdc->GetTubeCount()); i++) {   // SH3A-27: m_tubeNames has 6 rows (a 7th overwrote m_marker)
-        CTorpedo* torpedo = tdc->GetTorpedo(i);
-        sprintf(m_tubeNames[i], "%s", !torpedo ? "-" : MenuStr(torpedo->m_type + 0x3d4));
+        amun_Torpedo* torpedo = tdc->GetTorpedo(i);
+        sprintf(m_tubeNames[i], "%s", !torpedo ? "-" : MenuStr(torpedo->m_nType + 0x3d4));
     }
 }
 
