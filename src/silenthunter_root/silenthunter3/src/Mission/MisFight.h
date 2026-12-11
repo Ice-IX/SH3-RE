@@ -318,7 +318,7 @@ public:
 extern struct _SYSTEMTIME g_StartDate;                            // 0x554a8c
 #include "MisContacts.h"   // sUnitContact, CContactsManager, g_pContactsMgr, g_pContactList
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to); // 0x4b83b0
-struct SUnitPos; void __cdecl GetUnitPosition(void* sim, SUnitPos* unit, CEarthCoords* out);   // 0x4b84f0 (Logging.cpp)
+class obj_Hydro; void __cdecl GetUnitPosition(void* sim, obj_Hydro* unit, CEarthCoords* out);   // 0x4b84f0 (Logging.cpp)
 
 bool IsAAGunType(int type);
 bool IsCannonType(int type);

@@ -834,6 +834,10 @@ listed here and in the commit):
   SonarTarget::m_pSound / m_fVolume (23 reads). V1: no change.
 - Shared SH3Sim headers, step 3: unit_Submarine and its records (SSub358 .. SSub478, SUBMARINE_CLASSID) move
   from SH3Sim/Submarine.cpp to the new Sim/Submarine.h; unit_SubmarineClass stays in the TU. V1: no change.
+- SUnitPos goes (first sh3.exe user of the shared headers): GetUnitPosition takes SH3Sim's obj_Hydro and
+  returns *(CEarthCoords *)u->m_p (SSimFound::m_p, the game's record of the unit); Mission/UnitUtils.cpp
+  includes Sim/Hydro.h; CrewAI's two callers cast to obj_Hydro **. V1: no change, the symbol renamed
+  (?GetUnitPosition@@..PAVobj_Hydro@@..; re/tools/data/sh3exe_build/sh3.order updated).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

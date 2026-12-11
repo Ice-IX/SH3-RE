@@ -2886,7 +2886,7 @@ WinMain@16
 ?FindStep@@YAHMPAUSStepTable@@@Z
 ?GetGameMessageBox@@YAPAUSMessageBox@@XZ
 ?ShowGameMessage@@YAXHHH@Z
-?GetUnitPosition@@YAXPAXPAUSUnitPos@@PAVCEarthCoords@@@Z
+?GetUnitPosition@@YAXPAXPAVobj_Hydro@@PAVCEarthCoords@@@Z
 ??0SelEntry@@QAE@PAUSelObject@@PAPAUsAutoList@@@Z
 ??1SelEntry@@UAE@XZ
 ??0SelTarget@@QAE@XZ

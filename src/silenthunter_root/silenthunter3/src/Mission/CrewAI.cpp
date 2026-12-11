@@ -212,7 +212,7 @@ int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, CCrewMsgHandler* ha
         }
         m_time = SecondsBetween((SYSTEMTIME*)&g_StartDate, &m_pSim->m_time);
         if (m_pHandler)
-            GetUnitPosition(m_pSim, ((SUnitPos**)m_pHandler)[0x84 / 4], &m_pos);
+            GetUnitPosition(m_pSim, ((obj_Hydro**)m_pHandler)[0x84 / 4], &m_pos);
         m_attack.OnMessage(msg, a, b, c);
         m_alert.OnMessage(msg, a, b, c);
         m_target.OnMessage(msg, a, b, c);
@@ -1805,7 +1805,7 @@ void CCrewAI::Update(float dt)
 {
     if (g_pContactsMgr && g_pSubWeapon && m_pHandler) {
         m_time = SecondsBetween((SYSTEMTIME*)&g_StartDate, &m_pSim->m_time);
-        GetUnitPosition(m_pSim, ((SUnitPos**)m_pHandler)[0x84 / 4], &m_pos);
+        GetUnitPosition(m_pSim, ((obj_Hydro**)m_pHandler)[0x84 / 4], &m_pos);
         m_attack.Update(dt);
         m_alert.Update(dt);
         m_gunCrew.Update(dt);

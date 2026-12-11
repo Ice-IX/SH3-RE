@@ -324,13 +324,12 @@ void ShowGameMessage(int kind, int id, int arg)
     CommandsSim()->m_gameInfo->PostLogMessage(text, kind, CommandsSim(), arg, false, 0);
 }
 
-struct SUnitPos {
-    char _a[0x130];
-    CEarthCoords* m_pPos;       // +130
-};
+// The unit is SH3Sim's floating body (Sim/Hydro.h obj_Hydro); its SSimFound::m_p (+0x130) is the game's
+// record of the unit, whose position this returns.
+#include "../Sim/Hydro.h"
 
 // FUNCTION: SH3 0x004b84f0
-void GetUnitPosition(void* /*unused*/, SUnitPos* u, CEarthCoords* out)
+void GetUnitPosition(void* /*unused*/, obj_Hydro* u, CEarthCoords* out)
 {
-    *out = *u->m_pPos;
+    *out = *(CEarthCoords*)u->m_p;
 }
