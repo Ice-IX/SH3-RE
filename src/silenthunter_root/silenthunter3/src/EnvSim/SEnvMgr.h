@@ -250,9 +250,9 @@ public:
     sRuntimeInstance *m_pRoot;      // +0x394 the game root (class GAMEROOT_CLASSID)
     sRuntimeInstance *m_p398;       // +0x398 class 0x2C913C15
     EnvColors *m_pColors;           // +0x39C
-    sObject *m_pAmbientLight;       // +0x3A0
-    sObject *m_pSunLight;           // +0x3A4 "SunLight"
-    sObject *m_pSunReflection;      // +0x3A8 "SunReflection"
+    sLight  *m_pAmbientLight;       // +0x3A0
+    sLight  *m_pSunLight;           // +0x3A4 "SunLight"
+    sLight  *m_pSunReflection;      // +0x3A8 "SunReflection"
     sRuntimeClass *m_pFastGenClass; // +0x3AC "FastParticleGenerator"
     float    m_fWindHeadingChangeSpeed; // +0x3B0
     float    m_fWindSpeedChangeSpeed;   // +0x3B4

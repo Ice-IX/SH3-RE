@@ -33,7 +33,7 @@ void CLightEffect::Action(float dt)
         if (m_nStep < 0) {
             m_nStep = 0;
             m_fTime = 0;
-            m_fSaved = *(float *)&light->_unk_0xd8;
+            m_fSaved = light->intensity;
         }
         m_fTime += dt;
         while (m_nStep < set.m_nSteps && m_fTime > set.m_pSteps[m_nStep].m_fTime) {
@@ -43,12 +43,12 @@ void CLightEffect::Action(float dt)
         if (m_nStep == set.m_nSteps) {
             m_nStep = -1;
             m_nSetToPlay = 0;
-            *(float *)&light->_unk_0xd8 = m_fSaved;
-            light->_unk_0xe0 = true;
+            light->intensity = m_fSaved;
+            light->dirty = true;
             return;
         }
-        *(float *)&light->_unk_0xd8 = set.m_pSteps[m_nStep].m_fValue;
-        light->_unk_0xe0 = true;
+        light->intensity = set.m_pSteps[m_nStep].m_fValue;
+        light->dirty = true;
     }
 }
 

@@ -1308,9 +1308,9 @@ struct KERNEL_API sLight : public sObject
     float        color[3];         // +0xB4  ColorToVector(color)
     float        lit[3];           // +0xC0  color * intensity (UpdateColor)
     float        diffuse[3];       // +0xCC  color
-    unsigned int _unk_0xd8;        // +0xD8
-    int          _unk_0xdc;        // +0xDC  -1
-    bool         _unk_0xe0;        // +0xE0
+    float        intensity;        // +0xD8  (the DLL view's names: lit = color * intensity)
+    int          slot;             // +0xDC  index in the device light table, -1
+    bool         dirty;            // +0xE0  UpdateColor() pending (set after changing color / intensity)
     char         _pad_0xe1[3];
 
     virtual ~sLight();

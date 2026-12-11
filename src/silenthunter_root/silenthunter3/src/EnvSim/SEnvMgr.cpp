@@ -2129,23 +2129,23 @@ void SEnvMgr::Update()
             flash->m_bActive = false;
     }
     if (m_pAmbientLight && m_pColors) {
-        ColorToRGB(&ENV_AT(float, m_pAmbientLight, 0xB4), m_pColors->GetColor(w, m_fSunAltitude, 0x30));
-        ENV_AT(bool, m_pAmbientLight, 0xE0) = true;
+        ColorToRGB(m_pAmbientLight->color, m_pColors->GetColor(w, m_fSunAltitude, 0x30));
+        m_pAmbientLight->dirty = true;
     }
     if (m_pSunLight && m_pColors) {
         unsigned int c = m_pColors->GetColor(w, m_fSunAltitude, 0x28);
-        ColorToRGB(&ENV_AT(float, m_pSunLight, 0xB4), c);
-        ColorToRGB(&ENV_AT(float, m_pSunLight, 0xCC), c);
-        ENV_AT(float, m_pSunLight, 0xD8) = m_pColors->GetFloat(w, m_fSunAltitude, 0x44);
+        ColorToRGB(m_pSunLight->color, c);
+        ColorToRGB(m_pSunLight->diffuse, c);
+        m_pSunLight->intensity = m_pColors->GetFloat(w, m_fSunAltitude, 0x44);
         if (m_pClouds) {
             m_pClouds->m_dwColor44 = c;
             m_pSunLight->world.GetColumn(m_pClouds->m_vDir48, 1);
         }
-        ENV_AT(bool, m_pSunLight, 0xE0) = true;
+        m_pSunLight->dirty = true;
     }
     if (m_pSunReflection && m_pColors) {
-        ColorToRGB(&ENV_AT(float, m_pSunReflection, 0xB4), m_pColors->GetColor(w, m_fSunAltitude, 0x2C));
-        ENV_AT(bool, m_pSunReflection, 0xE0) = true;
+        ColorToRGB(m_pSunReflection->color, m_pColors->GetColor(w, m_fSunAltitude, 0x2C));
+        m_pSunReflection->dirty = true;
     }
     if (m_pColors) {
         g_dwShipWakeColor = m_pColors->GetColor(w, m_fSunAltitude, 0x3C);
@@ -2352,13 +2352,13 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
         else if (!strcmp(name, "Rain"))
             m_pRain = (Rain *)ENV_OBJCTLS(c)->FindByID(0, RAIN_CLASSID, 0);
         else if (c->GetClassID() == 0xD)
-            m_pAmbientLight = c;
+            m_pAmbientLight = (sLight *)c;
         else if (c->GetClassID() == 0xE) {
             if (!strcmp(c->name, "SunLight"))
-                m_pSunLight = c;
+                m_pSunLight = (sLight *)c;
             if (!strcmp(c->name, "SunReflection")) {
-                m_pSunReflection = c;
-                ColorToRGB(&ENV_AT(float, c, 0xCC), 0);
+                m_pSunReflection = (sLight *)c;
+                ColorToRGB(m_pSunReflection->diffuse, 0);
             }
         }
     }

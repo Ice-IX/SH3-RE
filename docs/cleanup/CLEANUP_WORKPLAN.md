@@ -730,6 +730,10 @@ listed here and in the commit):
   surface +0x35C (called through the member, its virtual Init would bind directly to sh3.exe's CSeaWaves::Init).
   V1, accepted (codegen only): SEnvMgr::Init, the argument registers of FogTable::GetRange / GetEF and the copy of
   m_820 into the rain (movss for mov, the same bits).
+- The lights: Kernel.h's client sLight takes the DLL view's names and types for +0xD8 / +0xDC / +0xE0
+  (float intensity, int slot, bool dirty; was unsigned int _unk_0xd8 ...). SEnvMgr's m_pAmbientLight /
+  m_pSunLight / m_pSunReflection are sLight*; its 11 light ENV_AT reads and EffectManagers' LightEffect.cpp
+  (*(float *)&light->_unk_0xd8) use the members. V1: no change.
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp
