@@ -780,6 +780,10 @@ listed here and in the commit):
 - sh3commands: CC_FIELD and GPS_FIELD go. GPS_NO_EXTERNAL_CAMS reads GameplaySettings::m_bSwitch[13]
   (NoExternalView); CONTACT_HEADING reads sUnitContact::m_samples[0].m_fHeading (CameraCmd_decls.h includes
   Mission/MisContacts.h). V1: no change.
+- Sound: SMicrophone::Action's 12 FLD reads are obj->world.m / .t (obj is the sObject target), and the two
+  +0x6c Transform3D casts are ->world. V1, accepted (codegen only): SMicrophone::Action, the inlined
+  MulTransform's translation rows 1 and 2 add their first two products in swapped order (a + b vs b + a; the
+  three stored sums checked symbolically: same products, same order otherwise).
 
 Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
 CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp

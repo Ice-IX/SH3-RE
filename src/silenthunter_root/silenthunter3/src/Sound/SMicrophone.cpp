@@ -92,13 +92,13 @@ void SMicrophone::Action(float dt)
     if (dt == 0.0f)
         return;
     if (m_bSecondary || m_pListener) {
-        float *obj = (float *)target;
+        sObject *obj = (sObject *)target;
         if (obj) {
             if (m_bHasPos) {
                 float v[3];
-                v[0] = FLD(float, obj, 0x90) - m_vPos[0];
-                v[1] = FLD(float, obj, 0x94) - m_vPos[1];
-                v[2] = FLD(float, obj, 0x98) - m_vPos[2];
+                v[0] = obj->world.t[0] - m_vPos[0];
+                v[1] = obj->world.t[1] - m_vPos[1];
+                v[2] = obj->world.t[2] - m_vPos[2];
                 double k = 10.0f / dt;          // double: k is kept on the x87 stack and popped (codegen-recipes item 32)
                 for (int i = 0; i < 3; i++)
                     v[i] *= k;
@@ -106,17 +106,17 @@ void SMicrophone::Action(float dt)
                 if (!m_bSecondary)
                     m_pListener->SetVelocity(v);
             }
-            m_vPos[0] = FLD(float, obj, 0x90);
-            m_vPos[1] = FLD(float, obj, 0x94);
-            m_vPos[2] = FLD(float, obj, 0x98);
+            m_vPos[0] = obj->world.t[0];
+            m_vPos[1] = obj->world.t[1];
+            m_vPos[2] = obj->world.t[2];
             m_bHasPos = true;
             if (!m_bSecondary) {
-                m_pListener->SetOrientation(FLD(float, obj, 0x74), FLD(float, obj, 0x80), FLD(float, obj, 0x8c),
-                                            FLD(float, obj, 0x70), FLD(float, obj, 0x7c), FLD(float, obj, 0x88));
+                m_pListener->SetOrientation(obj->world.m[0][2], obj->world.m[1][2], obj->world.m[2][2],
+                                            obj->world.m[0][1], obj->world.m[1][1], obj->world.m[2][1]);
                 m_pListener->SetPosition(m_vPos[0] * 10.0f, m_vPos[1] * 10.0f, m_vPos[2] * 10.0f);
             } else if (primary && primary->target) {
-                ((Transform3D *)((char *)target + 0x6c))->Inverse(m_xform);
-                MulTransform(&m_xform, &m_xform, (Transform3D *)((char *)primary->target + 0x6c));
+                ((sObject *)target)->world.Inverse(m_xform);
+                MulTransform(&m_xform, &m_xform, &((sObject *)primary->target)->world);
             }
         }
         if (!m_bSecondary)
