@@ -168,12 +168,12 @@ void SdShipCtl::Action(float dt)
         if (m_pSound[4]) m_pSound[4]->Message(1, 0, 0);
         m_pSound[4] = 0;
         if (m_pHydro) {
-            sVirtual *h = FLD(sVirtual *, m_pHydro, 0x88);
+            sVirtual *h = SdSonar(m_pHydro)->m_pSound;
             if (h) {
                 if (STAB_FIX(FixSinkingShipHydrophone))
                     h->Message(1, 0, 0);    // GE-07 (B, FixSinkingShipHydrophone): stop the loop before deleting it
                 delete h;
-                FLD(sVirtual *, m_pHydro, 0x88) = 0;
+                SdSonar(m_pHydro)->m_pSound = 0;
             }
             if (m_pHydro)
                 delete m_pHydro;
@@ -186,14 +186,14 @@ void SdShipCtl::Action(float dt)
             // for "Sink_hyd" (0 until its first Action), so the "hyd_propeller" sound is never deleted and, if it
             // was playing, loops on at its last volume until the wreck is removed.  The fix tests the propeller
             // target's own sound and stops it before deleting it.
-            if (STAB_FIX(FixSinkingShipHydrophone) ? FLD(sVirtual *, m_pHydroProp, 0x88) != 0
-                                                   : FLD(sVirtual *, m_pHydro, 0x88) != 0) {
-                sVirtual *h = FLD(sVirtual *, m_pHydroProp, 0x88);
+            if (STAB_FIX(FixSinkingShipHydrophone) ? SdSonar(m_pHydroProp)->m_pSound != 0
+                                                   : SdSonar(m_pHydro)->m_pSound != 0) {
+                sVirtual *h = SdSonar(m_pHydroProp)->m_pSound;
                 if (h && STAB_FIX(FixSinkingShipHydrophone))
                     h->Message(1, 0, 0);
                 if (h)
                     delete h;
-                FLD(sVirtual *, m_pHydroProp, 0x88) = 0;
+                SdSonar(m_pHydroProp)->m_pSound = 0;
             }
             if (m_pHydroProp)
                 delete m_pHydroProp;
@@ -207,10 +207,10 @@ void SdShipCtl::Action(float dt)
     m_fPropPitch = 1.0f;
     *vol = 100.0f;
     if (engine) {
-        if (FLD(bool, engine, 0x40)) {
+        if (SdShip(engine)->m_bStarted) {
             if (m_fMaxRpm == 0.0f)
-                m_fMaxRpm = FLD(float, engine, 0x314) * m_fStdByMaxRpm * 9.549297f;
-            m_fRpm = FLD(float, FLD(char *, engine, 0x320), 0xC) * 9.549297f;
+                m_fMaxRpm = SdShip(engine)->m_300.m_f14 * m_fStdByMaxRpm * 9.549297f;
+            m_fRpm = SdShip(engine)->m_pRecs->m_fRate * 9.549297f;
             if (m_fRpm < 0.0f)
                 m_fRpm = -m_fRpm;
             float top = m_fMaxRpm + m_fMaxRpm;
@@ -223,20 +223,20 @@ void SdShipCtl::Action(float dt)
             *vol = 0.0f;
     }
     sController *h = m_pHydro;
-    if (h && FLD(void *, h, 0x88)) {
+    if (h && SdSonar(h)->m_pSound) {
         if (!m_bSinking) {
-            FLD(float, h, 0x90) = *vol;
-            FLD(SoundSource *, m_pHydro, 0x88)->vf21(m_fPitch);
+            SdSonar(h)->m_fVolume = *vol;
+            SdSonar(m_pHydro)->m_pSound->vf21(m_fPitch);
         } else
         {
             float t = (obj->world.t[1] - -20.0f) * (1.0f / 18.0f);
-            FLD(float, h, 0x90) = Clamp(60.0f, 100.0f, t * 40.0f + 60.0f);
+            SdSonar(h)->m_fVolume = Clamp(60.0f, 100.0f, t * 40.0f + 60.0f);
         }
     }
     h = m_pHydroProp;
-    if (h && FLD(void *, h, 0x88)) {
-        FLD(float, h, 0x90) = *vol;
-        FLD(SoundSource *, m_pHydroProp, 0x88)->vf21(m_fPropPitch);
+    if (h && SdSonar(h)->m_pSound) {
+        SdSonar(h)->m_fVolume = *vol;
+        SdSonar(m_pHydroProp)->m_pSound->vf21(m_fPropPitch);
     }
     if (env == 3)
         *vol = *vol * 0.99f;

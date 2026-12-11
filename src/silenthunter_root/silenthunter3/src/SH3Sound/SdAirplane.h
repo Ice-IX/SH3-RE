@@ -35,4 +35,6 @@ public:
     void Init();
 };
 
+#include "SdSim.h"   // unit_Ship, SonarTarget (ours)
+
 #endif // SH3SOUND_SDAIRPLANE_H

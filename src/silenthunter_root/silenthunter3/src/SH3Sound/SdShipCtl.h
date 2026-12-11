@@ -28,4 +28,6 @@ public:
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool);
     void Init();
 };
+#include "SdSim.h"   // unit_Ship, SonarTarget (ours)
+
 #endif // SH3SOUND_SDSHIPCTL_H

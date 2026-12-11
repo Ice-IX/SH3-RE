@@ -3,6 +3,7 @@
 // SdSplashWave.obj and SHSound.obj by code, .bss and .CRT$XCU).
 #include "SdCommon.h"
 #include "../Utils/Utils.h"
+#include "SdSim.h"   // unit_Ship, SonarTarget (ours)
 
 extern int g_anSubDistances[4];     // SdMenu.cpp
 sController *g_pSubCtl;
@@ -214,7 +215,7 @@ void SdSubCtl::Action(float dt)
     int mode = m_nEngine == 1 ? 7 : (env == 2) + 5;
     float rpm = 0.0f;
     if (m_pEngine) {
-        rpm = FLD(float, FLD(char *, m_pEngine, 0x320), 0xC) * 9.549297f;
+        rpm = SdShip(m_pEngine)->m_pRecs->m_fRate * 9.549297f;
         if (rpm < 0.0f)
             rpm = -rpm;
         float max = m_nEngine == 1 ? m_fMaxRpmElectric : m_fMaxRpm;
@@ -227,9 +228,9 @@ void SdSubCtl::Action(float dt)
     }
     float *vol = &m_fVolume;
     sController *h = m_pHydro;
-    if (h && FLD(void *, h, 0x88)) {
-        FLD(float, h, 0x90) = *vol;
-        FLD(SoundSource *, m_pHydro, 0x88)->vf21(m_fPitch);
+    if (h && SdSonar(h)->m_pSound) {
+        SdSonar(h)->m_fVolume = *vol;
+        SdSonar(m_pHydro)->m_pSound->vf21(m_fPitch);
     }
     float k;
     if (env == 3)

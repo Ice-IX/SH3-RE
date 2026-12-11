@@ -828,6 +828,10 @@ listed here and in the commit):
   path (were found through SH3Sim's /I and TU folder). SH3Sim gets /I MessageNet (vcxproj, build.json).
   V1, accepted (codegen only): CSimTorpedoNet::OnNetMessage (the two scene loads between stack copies),
   cmdr_AIAirplane::vf37 (the two products of a sum in swapped registers).
+- Shared SH3Sim headers, step 2 (first outside user): SH3Sound's SdSim.h includes Sim/Hydro.h and SonarCtl.h.
+  The propulsion object (SHIP_CLASSID) reads are unit_Ship members (m_bStarted, m_300.m_f14,
+  m_pRecs->m_fRate; SdShipCtl, SdSubCtl, SdAirplane) and the hydrophone targets' +0x88 / +0x90 are
+  SonarTarget::m_pSound / m_fVolume (23 reads). V1: no change.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

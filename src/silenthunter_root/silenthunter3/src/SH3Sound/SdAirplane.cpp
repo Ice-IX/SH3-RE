@@ -109,10 +109,10 @@ void SdAirplane::Action(float dt)
         m_fPitch = 1.0f;
         m_fVolume = 100.0f;
         if (m_pEngine && m_nState < 2) {
-            if (FLD(bool, m_pEngine, 0x40)) {
+            if (SdShip(m_pEngine)->m_bStarted) {
                 if (m_fMaxRpm == 0.0f)
-                    m_fMaxRpm = FLD(float, m_pEngine, 0x314) * m_fRpmScale * 9.549297f;
-                m_fRpm = FLD(float, FLD(char *, m_pEngine, 0x320), 0xC) * 9.549297f;
+                    m_fMaxRpm = SdShip(m_pEngine)->m_300.m_f14 * m_fRpmScale * 9.549297f;
+                m_fRpm = SdShip(m_pEngine)->m_pRecs->m_fRate * 9.549297f;
                 if (m_fRpm < 0.0f)
                     m_fRpm = -m_fRpm;
                 float top = m_fMaxRpm + m_fMaxRpm;
