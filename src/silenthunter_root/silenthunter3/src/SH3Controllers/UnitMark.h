@@ -30,4 +30,6 @@ public:
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
 };
 
+#include "CtlScene.h"   // CtlScene (ours, after the __LINE__ users)
+
 #endif // SH3CONTROLLERS_UNITMARK_H

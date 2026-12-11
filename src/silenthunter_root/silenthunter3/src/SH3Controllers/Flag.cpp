@@ -128,7 +128,7 @@ void Flag::Action(float dt)
         }
         }   // COL-75 (FixAllFlagModels off)
         if (m_pSea && dt != 0.0f) {
-            float *vp = FLD(sObject *, FLD(char *, m_pSea, 0xC4), 0x2240)->world.t;
+            float *vp = CtlScene(m_pSea)->m_loader->World()->world.t;
             float d[3];
             d[0] = obj->world.t[0] - vp[0];
             d[1] = obj->world.t[1] - vp[1];
@@ -153,7 +153,7 @@ void Flag::Action(float dt)
             float k = 1.0f < dt ? 1.0f : dt;    // FITTED: a new variable in dt's slot (the else arm stores dt back)
             float *p = &m_f50;
             VecLerp(p, p, v, k);
-            VecMulAdd(v, p, (float *)((char *)m_pSea + 0x3E8), FLD(float, m_pSea, 0x3D0) * 0.1f);
+            VecMulAdd(v, p, CtlScene(m_pSea)->m_water.m_sea.m_windDir, CtlScene(m_pSea)->m_water.m_sea.m_windSpeed * 0.1f);
             if (v[2] * v[2] + v[1] * v[1] + v[0] * v[0] > 1e-15f) {
                 VectorInverseRotate(v, obj->parent->world.m, v);
                 obj->local.GetColumn(d, 1);

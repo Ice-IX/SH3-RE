@@ -803,6 +803,12 @@ listed here and in the commit):
   layout after VectorInverseRotate; not taken), sMaterial +0x40 / 0x4C / 0x80 / 0xA0 and sGeometry +0x64 / 0xA8
   (not in the client views, or int slots holding other types), sObject +0xA0 / 0xA8 / 0xB0 and sCamera +0x08
   (int / byte slots read as pointers or bool).
+- SH3Controllers, the scene: /I MessageNet (vcxproj; build.json, marked as ours); CtlScene.h (GameSim.h),
+  included only by BirdCtrl, ShellCounter and, at their ends, Flag.h / UnitMark.h (from SH3CtlCommon.h it
+  broke Label.cpp's itoa). m_player (BirdCtrl, ShellCounter, UnitMark), m_terrain (BirdCtrl, still read
+  through its BirdUnitGrid view of CTerrain), m_libObjects, m_loader->World(), m_water.m_sea.m_windDir /
+  m_windSpeed (Flag) and m_gameInfo (ShellCounter; CGameInfo's fields stay offsets). V1, accepted (codegen
+  only): BirdCtrl::FindBirdGroup, the m_terrain load now before the three dir[i] = 0 stores (source order).
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

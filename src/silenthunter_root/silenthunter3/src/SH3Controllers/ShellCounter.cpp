@@ -3,9 +3,10 @@
 // CreateInstance allocations).  Its runtime class object is 0x1001f6c0 (.text$yc initializer).
 #include "ShellCounter.h"
 #include "../Stability/Stability.h"
+#include "CtlScene.h"          // CtlScene (ours)
 // the game root's statistics block (+0x83C) and the player's unit id (+0x7F8); FITTED offset names
-#define SC_STATS(root)      FLD(char *, root, 0x83C)
-#define SC_PLAYERID(root)   FLD(int, root, 0x7F8)
+#define SC_STATS(root)      ((char *)CtlScene(root)->m_gameInfo)   // CGameInfo (game/gameinfo.h: not included here)
+#define SC_PLAYERID(root)   ((int)CtlScene(root)->m_player)
 
 // FUNCTION: SH3CONTROLLERS 0x100102a0
 inline bool IsHostileSide(int side, int other)     // FITTED inline (not inlined): Action keeps m_pRoot in ebx across the call (codegen-recipes item 39)

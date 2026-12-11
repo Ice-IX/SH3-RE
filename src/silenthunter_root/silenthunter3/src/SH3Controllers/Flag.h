@@ -80,4 +80,6 @@ public:
     { return new(__FILE__, __LINE__) SynchroMesh(list); }
 };
 
+#include "CtlScene.h"   // CtlScene (ours, after the __LINE__ users)
+
 #endif // SH3CONTROLLERS_FLAG_H

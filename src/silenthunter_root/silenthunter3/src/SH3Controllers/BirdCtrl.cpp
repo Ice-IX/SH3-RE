@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include "../Stability/Stability.h"
 #include "../game/GameMath.h"   // VecCopy
+#include "CtlScene.h"          // CtlScene (ours)
 inline void VecAdd(float *d, float *s) { d[0] = s[0] + d[0]; d[1] = s[1] + d[1]; d[2] = s[2] + d[2]; }
 inline void VecSubFrom(float *d, float *s) { d[0] -= s[0]; d[1] -= s[1]; d[2] -= s[2]; }
 inline void VecSub(float *out, float *a, float *b) { out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; }
@@ -43,7 +44,7 @@ float g_fBirdDist2 = Sqr(1.0f);                 // 0x1001f1a4  neighbour distanc
 float g_fBirdRepel = Inv(1.0f - BIRD_REPEL);    // 0x1001f1a8  (dynamic initializer: 0x40a00001)
 
 // the player's unit and the unit grid of the game root (our views)
-#define BIRD_PLAYER()       FLD(sObject *, g_pBirdRoot, 0x7F8)
+#define BIRD_PLAYER()       (CtlScene(g_pBirdRoot)->m_player)
 #define BIRD_NOPLAYER()     (!g_pBirdRoot || !BIRD_PLAYER())     // COL-53
 struct BirdUnitGrid { sObject **items; int count; char _pad[0x58]; int cx, cz; };
 struct BirdUnitList
@@ -259,7 +260,7 @@ climb:
 void BirdCtrl::FindBirdGroup(bool *found, float *dir)
 {
     *found = false;
-    BirdUnitGrid *g = FLD(BirdUnitGrid *, g_pBirdRoot, 0x79C);
+    BirdUnitGrid *g = (BirdUnitGrid *)CtlScene(g_pBirdRoot)->m_terrain;
     dir[0] = 0.0f;
     dir[1] = 0.0f;
     dir[2] = 0.0f;
@@ -380,7 +381,7 @@ void BirdCtrl::Action(float dt)
             obj->geometry->materials[0] = new LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
         }
         ((sObject *)target)->_unk_0xb1 |= 1;
-        sRefTarget *bird = FLD(sRefTarget *, g_pBirdRoot, 0xB8)->FindByName("Pescarus");
+        sRefTarget *bird = CtlScene(g_pBirdRoot)->m_libObjects->FindByName("Pescarus");
         if (!bird) {
             for (i = 0; i < BIRD_COUNT; i++)
                 m_pBirdObj[i] = 0;

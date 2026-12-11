@@ -87,7 +87,7 @@ void CUnitMark::Action(float dt)
         m_fWaterY -= 0.05f * dt;
     sInput *in = sInput::Input;
     if (FLD(float, in, 0x5BC) > FLD(float, in, 0x1BC) &&FLD(float, in, 0x448) != 0.0f && m_pOwner
-        && FLD(void *, m_pOwner, 0x7F8) == target)
+        && CtlScene(m_pOwner)->m_player == target)
         m_b160 = !m_b160;
 }
 
