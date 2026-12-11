@@ -135,7 +135,7 @@ void SubCmd::Stop()
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
-#define CP_SUBCMD_AIMGUN(depthBits, tube)
+#define CP_SUBCMD_AIMGUN(depth, tube)
 #define CP_SUBCMD_SET_PISTOL(tdc, v)            tdc->SetTorpedoFlag(v)
 #define CP_SUBCMD_SPEED_ORDER(call)             call
 #endif
@@ -143,18 +143,18 @@ void SubCmd::Stop()
 #include "../StabFmt.h"
 #line 141
 // FUNCTION: SH3 0x00510a90
-int SubCmd::AimGun(unit_Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget)
-{ CP_SUBCMD_AIMGUN(target, index)
+int SubCmd::AimGun(unit_Submarine *sub, int index, float speed, float depth, float gyro, float f8, float spread)
+{ CP_SUBCMD_AIMGUN(depth, index)
     wpn_SubTorpedoSys *weapons = sub->m_pWeapons;
     if (weapons && index < weapons->m_nTubes) {
         STorpTube *entry = &weapons->m_pTubes[index];
         if (!entry->m_pTorpedo)
             return 3;
-        ((GameObject *)entry->m_pTorpedo)->SetFlags(target);
-        ((GameObject *)entry->m_pTorpedo)->m_type = mode;
-        ((GameObject *)entry->m_pTorpedo)->m_elevation = -elevation;
-        ((GameObject *)entry->m_pTorpedo)->m_targetMode = targetMode;
-        entry->m_n20[5] = entryTarget;   // +0x34
+        ((amun_Torpedo *)entry->m_pTorpedo)->SetBC(depth);
+        ((amun_Torpedo *)entry->m_pTorpedo)->m_vFC[0] = speed;
+        ((amun_Torpedo *)entry->m_pTorpedo)->m_fF4 = -gyro;
+        ((amun_Torpedo *)entry->m_pTorpedo)->m_fF8 = f8;
+        entry->m_n20[5] = *(int *)&spread;   // +0x34 (float bits)
         return sub->m_pWeapons->vf32(index, false);
     }
     return 1;
@@ -163,9 +163,9 @@ int SubCmd::AimGun(unit_Submarine *sub, int index, int mode, int target, float e
 // FUNCTION: SH3 0x00510b30
 void SubCmd::ReleaseSelection()
 {
-    GameObject *obj = (GameObject *)g_pSubWeapon->m_pTDC->m_target.Get();
+    wpn_Cannon *obj = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Get();
     if (obj)
-        obj->SetFlags(obj->m_flags & ~2);
+        obj->vf28(obj->m_n130 & ~2);
     g_pSubWeapon->m_pTDC->m_target.Clear();
     m_gunCamera = -1;
 }
@@ -202,19 +202,19 @@ float SubCmd::ReportDepthUnderKeel()
 // crew, anything else to the deck gun crew, followed by the matching standing orders (man the
 // gun, fire at will, long range, aim, any target) as posted commands.
 // FUNCTION: SH3 0x00510ca0
-void SubCmd::ManGun(GameObject *gun)
+void SubCmd::ManGun(sUnitContact *contact)
 {
-    if (!gun)
+    if (!contact)
         return;
-    if (gun->m_type >= 300 && gun->m_type <= 306) {
-        TargetWithAAGun((sUnitContact *)gun);
+    if (contact->m_type >= 300 && contact->m_type <= 306) {
+        TargetWithAAGun(contact);
         SendCommand(CMD_Man_the_flak_gun, 0, 0, 0);
         SendCommand(CMD_AAGuns_Fire_at_will, 0, 0, 0);
         SendCommand(CMD_AAGuns_Long_range, 0, 0, 0);
         SendCommand(CMD_AAGuns_Aim_any, 0, 0, 0);
         SendCommand(CMD_AAGuns_Any_targets, 0, 0, 0);
     } else {
-        TargetWithDeckGun((sUnitContact *)gun);
+        TargetWithDeckGun(contact);
         SendCommand(CMD_Man_the_deck_gun, 0, 0, 0);
         SendCommand(CMD_DGuns_Fire_at_will, 0, 0, 0);
         SendCommand(CMD_DGuns_Long_range, 0, 0, 0);
@@ -376,13 +376,13 @@ void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
 }
 
 // FUNCTION: SH3 0x00511380
-GameObject *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
+wpn_Cannon *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
 {     // FITTED (emission order)
-    GameObject *obj = (GameObject *)g_pSubWeapon->m_pTDC->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->target, index));
+    wpn_Cannon *obj = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->target, index));
     if (obj) {
-        obj->SetFlags(obj->m_flags | 2);
-        obj->m_d4 = 0;
-        obj->m_f0 = 0;
+        obj->vf28(obj->m_n130 | 2);
+        obj->m_Yaw.m_f8 = 0;     // +0xD4
+        obj->m_Pitch.m_f8 = 0;   // +0xF0
         m_gunCamera = index;
     }
     return obj;
@@ -394,27 +394,27 @@ GameObject *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
 // FUNCTION: SH3 0x005113f0
 bool SubCmd::CheckTorpedoReload()
 {
-    GameObject *tube = (GameObject *)g_pSubWeapon->m_pTDC->m_target.Get();
-    if (tube && tube->m_reloadTime == 0.0f) {
-        switch (tube->CanFire(-1, 1, 0, 0)) {
+    wpn_Cannon *tube = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Get();
+    if (tube && *(float *)&tube->m_n16C == 0.0f) {   // the recoil countdown (a float in an int slot, as in SH3Sim)
+        switch (tube->vf37(-1, 1, 0, 0)) {
         case 0:
-            if (tube->m_flooded == 0.0f) {
+            if (tube->m_f184 == 0.0f) {
                 GetCommandsSim()->m_gameInfo->m_bLaunchRequest = true;
                 return true;
             }
             ShowMessage(2, 0x292, -1, 0, true);
             return false;
         case 1:
-            ShowMessageText(2, 0x28f, -1, tube->m_variant == 1 ? 0x286 : 0x285, true);
+            ShowMessageText(2, 0x28f, -1, tube->m_n134 == 1 ? 0x286 : 0x285, true);
             return false;
         case 2:
-            ShowMessageText(2, 0x290, -1, tube->m_variant == 1 ? 0x286 : 0x285, true);
+            ShowMessageText(2, 0x290, -1, tube->m_n134 == 1 ? 0x286 : 0x285, true);
             return false;
         case 3:
-            ShowMessageText(2, 0x291, -1, tube->m_variant == 1 ? 0x286 : 0x285, true);
+            ShowMessageText(2, 0x291, -1, tube->m_n134 == 1 ? 0x286 : 0x285, true);
             return false;
         case 4:
-            ShowMessageText(2, tube->m_variant == 1 ? 0x295 : 0x287, -1, tube->m_variant == 1 ? 0 : 0x285, true);
+            ShowMessageText(2, tube->m_n134 == 1 ? 0x295 : 0x287, -1, tube->m_n134 == 1 ? 0 : 0x285, true);
             return false;
         case 5:
             ShowMessage(2, 0x28d, -1, 0, true);
@@ -423,7 +423,7 @@ bool SubCmd::CheckTorpedoReload()
             ShowMessage(2, 0x28e, -1, 0, true);
             return false;
         case 7:
-            ShowMessageText(2, 0x28c, -1, tube->m_variant == 1 ? 0x286 : 0x285, true);
+            ShowMessageText(2, 0x28c, -1, tube->m_n134 == 1 ? 0x286 : 0x285, true);
             return false;
         }
     }
@@ -647,8 +647,8 @@ bool SubCmd::FireTorpedo()
         *torp->m_pTarget = target;
         float depth = tdc->m_fParams[stern ? 12 : 11];
         float angle = (float)(tdc->m_fFireAngle * 0.017453292f);
-        switch (AimGun(m_sub, first, *(int *)&tdc->m_fTorpRunSpeed, *(int *)&tdc->m_fTorpSpeed,
-                       angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), *(int *)&depth, 0)) {
+        switch (AimGun(m_sub, first, tdc->m_fTorpRunSpeed, tdc->m_fTorpSpeed,
+                       angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), depth, 0.0f)) {
         case 0:
             sRuntimeClass::Create("GameInfoTorpedo", (sRuntimeInstance **)&torp->controllers,
                                   (unsigned int)SH3Commands::s_pSH3Commands->target, 0);
@@ -711,8 +711,8 @@ bool SubCmd::FireTorpedo()
             torp->m_pTarget->tube = i;
             float depth = tdc->m_fParams[stern ? 12 : 11];
             float angle = (float)(tdc->m_fFireAngle * 0.017453292f);
-            switch (AimGun(m_sub, i, *(int *)&tdc->m_fTorpRunSpeed, *(int *)&tdc->m_fTorpSpeed,
-                           angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), *(int *)&depth, *(int *)&spread)) {
+            switch (AimGun(m_sub, i, tdc->m_fTorpRunSpeed, tdc->m_fTorpSpeed,
+                           angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), depth, spread)) {
             case 0:
                 sRuntimeClass::Create("GameInfoTorpedo", (sRuntimeInstance **)&torp->controllers,
                                       (unsigned int)SH3Commands::s_pSH3Commands->target, 0);
@@ -1170,7 +1170,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                     ShowMessage(0, 0x113e, -1, 0, false);
                 break;
             case CMD_WA_Engage_target:
-                ManGun((GameObject *)p1);
+                ManGun((sUnitContact *)p1);
                 break;
             case CMD_Radar_one_sweep:
             case CMD_Radar_continuous_sweep:

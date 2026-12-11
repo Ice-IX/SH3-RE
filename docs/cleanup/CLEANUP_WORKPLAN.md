@@ -874,6 +874,22 @@ listed here and in the commit):
   destructor in 4), size 0xC8 and m_eType at +0x4C (amun_Bold's sonar contact). V1: no change.
   Open: Sim/AICmdr.h's SAIGroup is another partial view of CUnit (+0x28 the waypoints' data, AIShip.cpp's
   +0xC0 m_nFlags read); merging it touches the whole AI.
+- SubCmd_decls.h's GameObject view goes; it stood for three classes:
+  - the tube's torpedo (AimGun) is amun_Torpedo: slot 28 SetBC (the running depth, "depth" attested), +0xFC m_vFC[0]
+    (set speed), +0xF4 m_fF4 (gyro angle), +0xF8 m_fF8. AimGun takes the floats its callers always passed as bits
+    (speed, depth, gyro, f8, spread; the spread's bits still go to the tube's int m_n20[5]); the H.sie hook
+    cp::hooks::TorpedoLaunchDepth takes and returns the float.
+    Open: Mission/TDC.h calls the value given as the depth m_fTorpSpeed (+0x84) and the one given as m_fF8
+    m_fParams[11/12] "depth"; SH3Sim's attested "depth" property says the first is the depth. Not renamed yet.
+  - the weapon the TDC selects (SelectGunCompartment, ReleaseSelection, CheckTorpedoReload) is wpn_Cannon, moved to
+    the new Sim/Cannon.h: vf28 / m_n130 the mode flags, m_Yaw.m_f8 / m_Pitch.m_f8 (+0xD4 / +0xF0), the recoil
+    countdown m_n16C (read as a float, as SH3Sim's CAN_F), vf37 the can-fire check, m_f184 the reload countdown,
+    m_n134 the type (0 deck gun, 1 AA). CheckTorpedoReload checks the gun, not a tube (name kept).
+  - ManGun's argument is the contact (sUnitContact, m_type +0xFC).
+  sh3.order updated (AimGun, ManGun, SelectGunCompartment).
+  V1, accepted (codegen only): AimGun (float copies through movss, the hook's result through st0),
+  FireTorpedo (a frame slot moved; the first launch's 0 spread stored earlier), cp::hooks::TorpedoLaunchDepth
+  (returns in st0, no memcpy). Same reads, writes, calls and values.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

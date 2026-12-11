@@ -303,23 +303,20 @@ bool DiveCommandBlocked(const int* cmds, int i)
 }
 
 // H.sie V16B1: hsie.torpedo_failure (SubCmd::AimGun, cave 0x63404a): a dud runs at 25 m
-int TorpedoLaunchDepth(int depthBits, int tube)
+float TorpedoLaunchDepth(float depth, int tube)
 {
     const CommunityPatchOptions::Hsie& o = g_cp.hsie;
     if (!o.torpedoFailure)
-        return depthBits;
+        return depth;
     int day = core::DayNumber();
     int magnetic = TorpedoPistol(tube);
-    float depth;
-    memcpy(&depth, &depthBits, sizeof(depth));
     float p = hsie::DudProbabilityOf(depth, g_cps.hsie.windSpeed, magnetic, day, o.dudImpact, o.dudMagnetic);
     if (core::RandomChance(p)) {
-        float dud = 25.0f;
-        memcpy(&depthBits, &dud, sizeof(depthBits));
+        depth = 25.0f;
         if (o.dudShowMessage)
             core::Report(1, 2320, 0.0f);                    // "Dud torpedoes"
     }
-    return depthBits;
+    return depth;
 }
 
 // H.sie V16B1: hsie.pistol_switch_all_tubes (SubCmd::ExecuteCmd's SetTorpedoFlag call, cave 0x633fcc)

@@ -56,8 +56,8 @@
 // executes queued command i (none while a dive command is locked out)
 #define CP_RELOAD_LOCKOUT(list, cmds, i)        (cp::hooks::DiveCommandBlocked(cmds, i) ? 0 : list)
 // sh3commands/InOutCmd/SubCmd.cpp
-//   AimGun (hsie.torpedo_failure): the torpedo's depth setting (float bits) at the launch
-#define CP_SUBCMD_AIMGUN(depthBits, tube)       depthBits = cp::hooks::TorpedoLaunchDepth(depthBits, tube);
+//   AimGun (hsie.torpedo_failure): the torpedo's depth setting at the launch
+#define CP_SUBCMD_AIMGUN(depth, tube)           depth = cp::hooks::TorpedoLaunchDepth(depth, tube);
 //   ExecuteCmd, case CMD_Set_torpedo_pistol (hsie.pistol_switch_all_tubes)
 #define CP_SUBCMD_SET_PISTOL(tdc, v)            tdc->SetTorpedoFlag(cp::hooks::PistolAllSelectedTubes(tdc, v))
 //   ExecuteCmd, CMD_Set_speed / CMD_Set_throttle (stiebler.ship_speed guard, WP8): around SetThrottle
@@ -85,8 +85,8 @@ float SensorNightFog(float fogEnd);
 bool  WarNewsKeepTC();
 // hsie.external_torpedo_reload: cmds = the executing command queue, i = the command about to run
 bool  DiveCommandBlocked(const int* cmds, int i);
-// hsie.torpedo_failure: depthBits = the depth setting's float bits, tube = AimGun's index
-int   TorpedoLaunchDepth(int depthBits, int tube);
+// hsie.torpedo_failure: depth = the depth setting (m), tube = AimGun's index
+float TorpedoLaunchDepth(float depth, int tube);
 // hsie.pistol_switch_all_tubes: sets the pistol of every selected tube's torpedo (tdc = the CTDC);
 // returns v for vanilla's SetTorpedoFlag call that follows (the first selected tube again)
 int   PistolAllSelectedTubes(void* tdc, int v);

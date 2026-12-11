@@ -42,42 +42,18 @@ struct MsgParams
 #include "../../Mission/MisSelection.h"
 #include "../../Mission/PlatformsInfo.h"
 
-// Game object (gun, torpedo tube, crew member...): reached through sAutoPointer / weapon entries.
-class GameObject
-{
-public:
-    VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8); VSLOT(9);
-    VSLOT(10); VSLOT(11); VSLOT(12); VSLOT(13); VSLOT(14); VSLOT(15); VSLOT(16); VSLOT(17); VSLOT(18);
-    VSLOT(19); VSLOT(20); VSLOT(21); VSLOT(22); VSLOT(23); VSLOT(24); VSLOT(25); VSLOT(26); VSLOT(27);
-    virtual void SetFlags(int flags);                   // slot 28
-    VSLOT(29); VSLOT(30); VSLOT(31); VSLOT(32); VSLOT(33); VSLOT(34); VSLOT(35); VSLOT(36);
-    virtual int CanFire(int a, int b, int c, int d);    // slot 37
-
-    PAD(4, 0xd4);
-    int   m_d4;             // +0xd4
-    PAD(0xd8, 0xf0);
-    int   m_f0;             // +0xf0
-    float m_elevation;      // +0xf4
-    int   m_targetMode;     // +0xf8
-    int   m_type;           // +0xfc
-    PAD(0x100, 0x130);
-    int   m_flags;          // +0x130
-    int   m_variant;        // +0x134
-    PAD(0x138, 0x16c);
-    float m_reloadTime;     // +0x16c
-    PAD(0x170, 0x184);
-    float m_flooded;        // +0x184
-};
-
 // The player's submarine is SH3Sim's unit_Submarine (Sim/Submarine.h).  Its Message (slot 3) takes
 // orders: 0 rudder (p1 = angle in radians), 2 depth (p1 = depth, p2 = crash flag), 3 periscope
 // (p1 = index, p2 = height); p1/p2 carry float bits.  Its systems are SH3Sim's too: m_pWeapons the
-// torpedo system (its tubes' m_pTorpedo the GameObjects above), m_pDecoys the Bold launcher (Fire),
-// m_pParts[0] / [1] / [5] the periscopes and the snorkel (obj_Extensible: GetHeight, SetHeight).
+// torpedo system (its tubes' m_pTorpedo an amun_Torpedo), m_pDecoys the Bold launcher (Fire),
+// m_pParts[0] / [1] / [5] the periscopes and the snorkel (obj_Extensible: GetHeight, SetHeight).  The
+// weapon the TDC selects through the boat's tags (SelectGunCompartment) is a wpn_Cannon.
 #include "../../Sim/Submarine.h"
 #include "../../Sim/SubTorpedoSys.h"
 #include "../../Sim/BoldsLauncher.h"
 #include "../../Sim/Extensible.h"
+#include "../../Sim/Torpedo.h"
+#include "../../Sim/Cannon.h"
 
 // The torpedo data computer (Mission's CTDC / CTargetPtr).
 #include "../../Mission/TDC.h"
