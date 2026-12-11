@@ -191,30 +191,30 @@ void SHSound::Action(float dt)
             m_pReceiver->Message(0, (unsigned int)&v, 0);
     }
     m_Listener.world = sCamera::camlist->world;
-    if (FLD(sObject *, owner, 0x7FC))
+    if (SdScene(owner)->m_controlRoom)
         m_Listener2.world = sCamera::camlist->world;
     if (m_pReceiver2)
         m_pReceiver2->Message(1000, g_nAmbientEnv == 3, 0);
-    if (g_nAmbientEnv == 3 && FLD(sObject *, owner, 0x7F8) && FLD(sObject *, owner, 0x7FC)) {
-        Transform3D t = FLD(sObject *, owner, 0x7F8)->world;
+    if (g_nAmbientEnv == 3 && SdScene(owner)->m_player && SdScene(owner)->m_controlRoom) {
+        Transform3D t = SdScene(owner)->m_player->world;
         float ang[3];
         if (g_bCameraAboveWater) {
             SetLocal(m_Listener.world, m_Listener.world, t);
             m_Listener.world.ToRadAngles(ang, (AxisMode)4);
             m_Listener.world = t;
             m_Listener.world.Rotate(1, ang[0], 1);
-            if (FLD(sObject *, owner, 0x7FC)) {
-                SetLocal(m_Listener2.world, m_Listener.world, FLD(sObject *, owner, 0x7FC)->world);
+            if (SdScene(owner)->m_controlRoom) {
+                SetLocal(m_Listener2.world, m_Listener.world, SdScene(owner)->m_controlRoom->world);
                 m_Listener2.world.ToRadAngles(ang, (AxisMode)4);
-                m_Listener2.world = FLD(sObject *, owner, 0x7FC)->world;
+                m_Listener2.world = SdScene(owner)->m_controlRoom->world;
                 m_Listener2.world.Rotate(1, ang[0], 1);
             }
         } else if (g_bCameraBelow) {
             m_Listener.world = t;
-            m_Listener2.world = FLD(sObject *, owner, 0x7FC)->world;
+            m_Listener2.world = SdScene(owner)->m_controlRoom->world;
         } else {
             Transform3D r(false);
-            SetLocal(r, sCamera::camlist->world, FLD(sObject *, owner, 0x7FC)->world);
+            SetLocal(r, sCamera::camlist->world, SdScene(owner)->m_controlRoom->world);
             SetWorld(m_Listener.world, r, t);
         }
     }
@@ -238,7 +238,7 @@ void SHSound::Action(float dt)
     if (dt == 0.0f) {
         m_fFadeIn = 2.0f;
         g_nShipCount = 0;
-        sObject *player = FLD(sObject *, owner, 0x7F8);
+        sObject *player = SdScene(owner)->m_player;
         if (player) {
             sController *s = (sController *)sRuntimeClass::Create("SonarCtl", (sRuntimeInstance **)&player->controllers, (unsigned int)m_pOwner, 0);
             if (s) {

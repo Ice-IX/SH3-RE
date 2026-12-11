@@ -165,4 +165,6 @@ SoundSource *CreateSoundSource(sRuntimeInstance **list, void *target, unsigned i
 // SonarCtl.cpp
 SoundSource *FindSound(sObject *obj, char *ident);
 
+#include "SdScene.h"   // SdScene (ours)
+
 #endif // SH3SOUND_SDCOMMON_H

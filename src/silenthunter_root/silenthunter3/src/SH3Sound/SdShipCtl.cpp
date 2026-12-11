@@ -252,7 +252,7 @@ void SdShipCtl::Action(float dt)
     bool changed = false;
     int again = 0;
     do {
-        sObject *l = FLD(sObject *, FLD(char *, m_pOwner, 0xC4), 0x2240);
+        sObject *l = SdScene(m_pOwner)->m_loader->World();
         float d[3];
         float *p = l->world.t;
         d[0] = obj->world.t[0] - p[0];

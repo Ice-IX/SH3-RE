@@ -122,7 +122,7 @@ int SdSubCtl::Message(int msg, unsigned int p1, unsigned int)
         m_nEngine = p1 != 0;
         return 0;
     case 7:                         // dive sequence (if the game state flag at +0x1DA484 allows it), p1: with the siren for 10 s
-        if (FLD(bool, FLD(char *, m_pOwner, 0x83C), 0x1DA484)) {
+        if (FLD(bool, SdScene(m_pOwner)->m_gameInfo, 0x1DA484)) {
             SoundPlay(m_pDiveSequence, true, false);
             if (p1) {
                 SoundPlay(m_pDiveSiren, true, true);
@@ -161,8 +161,8 @@ void SdSubCtl::Init()
             if (!*p) Trace("SND: ERROR: Submarine sound not found (%s)", n->name);
         }
     }
-    if (m_pOwner->IsKindOf(0x775ABC28) && FLD(sObject *, m_pOwner, 0x7F8) == obj)
-        m_pInside = FLD(sObject *, m_pOwner, 0x7FC);
+    if (m_pOwner->IsKindOf(0x775ABC28) && SdScene(m_pOwner)->m_player == obj)
+        m_pInside = SdScene(m_pOwner)->m_controlRoom;
     if (m_pInside) {
         g_pSubCtl = this; n = interior;
         SoundSource **p = &m_pInteriorSnd[n->index];

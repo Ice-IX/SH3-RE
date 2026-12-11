@@ -789,6 +789,11 @@ listed here and in the commit):
     (ElasticPendulum, ShocksCollision x2, SubFolow), +0x900 m_900 / +0x904 m_postEffect (CameraEffects, 9)
     through CBScene.h's CamScene(). CameraBehavior gets /I MessageNet (vcxproj; build.json, marked as ours)
     for GameSim.h's IMessageNet.h. V1: no change. SH3Sound and SH3Controllers get the same when theirs go.
+- SH3Sound: /I MessageNet (vcxproj; build.json, marked as ours); SdScene.h (via SdCommon.h's end) includes
+  game/GameSim.h and gives SdScene(owner). 18 scene reads are members: +0x3D0 m_water.m_sea.m_windSpeed,
+  +0x7F8 m_player, +0x7FC m_controlRoom, +0xC4 +0x2240 m_loader->World(); +0x83C is m_gameInfo. V1: no change.
+  Left: CGameInfo's m_1da484 / m_1fea58 (SdSubCtl, SdMusic) as FLD on m_gameInfo: game/gameinfo.h needs the
+  Mission headers' include paths (TVector.h). The other SH3Sound FLD reads (SH3Sim units, sounds) next.
   - RestrictedRotation's controller 0x3657B05F (+0x158 an object), ShocksCollision's collision / explosion
     event (data +0x30 / +0x3C / +0x44) and a runtime instance's +0x28: no class recovered yet.
 

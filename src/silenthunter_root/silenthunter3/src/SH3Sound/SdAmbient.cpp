@@ -179,7 +179,7 @@ SdAmbient::SdAmbient(SdAmbient &other) : TRuntime<SdAmbient, 812080808, sRenderC
 void SdAmbient::SetVolume(int env, float volume)
 {
     if (env == 1) {
-        float v = FLD(float, m_pOwner, 0x3D0);
+        float v = SdScene(m_pOwner)->m_water.m_sea.m_windSpeed;
         if (v < 4.0f) v = 4.0f; else if (v > 15.0f) v = 15.0f;
         float t = (v - 4.0f) / 11.0f;
         volume = (t * 0.18f + 0.82f) * volume;
@@ -237,7 +237,7 @@ void SdAmbient::Action(float dt)
             g_nAmbientEnvOld = g_nAmbientEnv;
         }
     }
-    float wind = Clamp(0.0f, 15.0f, FLD(float, owner, 0x3D0));
+    float wind = Clamp(0.0f, 15.0f, SdScene(owner)->m_water.m_sea.m_windSpeed);
     if (m_Gust.m_nKeys == 0) m_Gust.Init(wind);
     float g = m_Gust.Update(dt)->Get();
     if (g != 0.0f) {
@@ -260,7 +260,7 @@ void SdAmbient::Action(float dt)
         m_Gust.m_bActive = false;
     }
     bool rain = false;
-    if (STAB_SEL(m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404) && FLD(sObject *, owner, 0x7F8), m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404))) /* GE-13: no player unit */ rain =InRainArea(sCamera::camlist->world.t, FLD(sObject *, owner, 0x7F8));
+    if (STAB_SEL(m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404) && SdScene(owner)->m_player, m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404))) /* GE-13: no player unit */ rain =InRainArea(sCamera::camlist->world.t, SdScene(owner)->m_player);
     if (m_Snd.m_pSound[7]) m_Snd.m_pSound[7]->Message(1, rain, rain);
     sRefTarget::Action(dt);
 }
@@ -271,7 +271,7 @@ bool SdAmbient::BeforeRender(sCamera *cam, Transform3D *, bool)
     sObject *owner = m_pOwner;
     if (owner && owner->IsKindOf(0x775ABC28)) {
         char text[0x100];
-        sprintf(text, "Wind : %.2f, p=%.2f", FLD(float, owner, 0x3D0), m_Gust.m_fPitch);
+        sprintf(text, "Wind : %.2f, p=%.2f", SdScene(owner)->m_water.m_sea.m_windSpeed, m_Gust.m_fPitch);
         cam->WriteText(0x20, 0x1F4, -1, text, -1, -1);
         Gust g = m_Gust;
         g.m_nKey = 0;

@@ -311,9 +311,9 @@ SdMusic::~SdMusic()
 int SdMusic::GetState()
 {
     if (m_pOwner && m_pOwner->IsKindOf(0x775ABC28)) {
-        char *game = FLD(char *, m_pOwner, 0x83C);
+        char *game = (char *)SdScene(m_pOwner)->m_gameInfo;
         if (game) {
-            sObject *player = FLD(sObject *, m_pOwner, 0x7F8);
+            sObject *player = SdScene(m_pOwner)->m_player;
             int s = FLD(int, game, 0x1FEA58);
             bool deep = player && player->world.t[1] < -15.0f;
             if (s >= 1 && s <= 3) { m_nNewState = 1; return 1; }
