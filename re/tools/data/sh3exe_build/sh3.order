@@ -1500,11 +1500,11 @@ WinMain@16
 ?ResetAlpha@CPageRecognitionManual@@UAEXXZ
 ?Action@CPageRecognitionManual@@UAEXM@Z
 ?DrawScale@CPageRecognitionManual@@QAEXPAUsCamera@@MMMMHH@Z
-?ShowClass@CPageRecognitionManual@@QAE_NPAUSUnitDesc@@@Z
-?FirstUnit@@YAHHPAUSRecSide@@PAPAUSUnitDesc@@@Z
-?LastUnit@@YAHHPAUSRecSide@@PAPAUSUnitDesc@@@Z
-?NextUnit@@YAHHPAUSRecSide@@HPAPAUSUnitDesc@@@Z
-?PrevUnit@@YAHHPAUSRecSide@@HPAPAUSUnitDesc@@@Z
+?ShowClass@CPageRecognitionManual@@QAE_NPAVCPlatform@@@Z
+?FirstUnit@@YAHHPAVCCountry@@PAPAVCPlatform@@@Z
+?LastUnit@@YAHHPAVCCountry@@PAPAVCPlatform@@@Z
+?NextUnit@@YAHHPAVCCountry@@HPAPAVCPlatform@@@Z
+?PrevUnit@@YAHHPAVCCountry@@HPAPAVCPlatform@@@Z
 ??_GCPageRecognitionManual@@UAEPAXI@Z
 ??_ECPageRecognitionManual@@UAEPAXI@Z
 ?Draw@CPageRecognitionManual@@UAEXPAX@Z

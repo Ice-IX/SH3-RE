@@ -1399,6 +1399,13 @@ listed here and in the commit):
   SH3Collisions, SH3Sim, sh3.exe): Post's delay is a float, so its 0 is pushed as push ecx / mov [esp], 0 (the
   same bits) and some functions schedule, tail-merge or align around it differently. No caller reads Post's or
   CancelMessage's result (now bool).
+- SH3 Pages (PageRecognitionManual): its views are SimData's CSimData (the merchants m_platforms.m_sea, the
+  nations m_roster.m_countries: CCountry m_szName / m_rosters, CClassRoster m_eType / m_pPlatform), Mission's
+  sUnitContact (m_pDisplayInfo->m_pPlatform, m_kind, m_pUnit's CUnit::m_pszCountry), CSubTargeting::m_pSelection
+  and SH3Collisions' CZonesProps (m_148: FindCompartment / GetCompartmentName); the raw reads are menubase's
+  MenuStatBmpArray m_current / m_focusable, MenuCheckBox m_checked, sRefTarget name and CGameSim's subObjects.
+  V1: PASS (renames). sh3.order: this block's five lines still had an older SUnitDesc signature; now the
+  current names (3,347 order lines in all name no symbol of this build: inlined, folded or never emitted).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

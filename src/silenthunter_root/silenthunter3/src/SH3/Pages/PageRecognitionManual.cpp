@@ -20,67 +20,14 @@ bool IsSubmarineType(int type);                             // 0x4672e0 (PageMus
 extern CMenuFontList* g_pMenuFonts;                         // 0x544998 (Game.cpp)
 char* GetDisplayName(char* name, EUnitType type);
   // FITTED (emission order), defined on the last line
-// ---- the unit database under CGameSim::m_7e8 (views; see PagesI_ext.h's museum views)
-// a unit class: SimData.h CPlatform (m_szClassName, m_eType, m_szFile, m_fLength)
-struct SRecUnit {                   // an entry of a side's unit lists
-    char _pad_0[0xc];
-    int m_type;                     // +0x0c
-    char _pad_10[0x1c - 0x10];
-    CPlatform* m_desc;              // +0x1c
-};
-struct SRecList {
-    int _0;
-    SRecUnit** m_items;             // +0x04
-    int m_count;                    // +0x08
-    int _c;
-};
-struct SRecSide {                   // a nation ("side"; the museum's SMuseumSide)
-    char _pad_0[8];
-    char* m_name;                   // +0x08
-    int _c;
-    SRecList m_lists[4];            // +0x10
-};
-struct SRecDescList {
-    int _0;
-    CPlatform** m_items;            // +0x04
-    int m_count;                    // +0x08
-};
-struct CRecSides {                  // CGameSim::m_7e8
-    char _pad_0[0x44];
-    SRecDescList m_44;              // +0x44  the unit classes (merchants: types 100..104)
-    char _pad_50[0x9c - 0x50];
-    SRecSide** m_items;             // +0x9c
-    int m_count;                    // +0xa0
-};
-inline CRecSides* RecSides() { return (CRecSides*)g_pGame->m_sim->m_simData; }
-
-// The contact's view (Mission sUnitContact).
-struct SRecContactUnit { CPlatform* m_desc; };
-struct SRecContactSide { char _pad_0[0x50]; char* m_name; };    // +0x50
-struct SRecContact {
-    char _pad_0[0xf4];
-    SRecContactSide* m_f4;          // +0xf4
-    char _pad_f8[0x118 - 0xf8];
-    SRecContactUnit* m_118;         // +0x118
-    int m_11c;                      // +0x11c
-};
-
-// g_pSubWeapon's member 0x4b4750 (Mission, MisContacts.cpp; name invented).
-// The selection: Mission/MisSelection.h CMisSelection (GetPart 0x4b8880 returns the selected part).
-
-struct CSubTargetingR {
-    void* m_0;
-    CMisSelection* m_4;             // +0x04
-    // (0x4b4750: CSubTargeting::LockTDC, PagesF_ext.h)
-};
-// m_148's interface (the object answering 0x1b58; slot 13 names a target).
-struct IRecogNamesR {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual int FindName(char* name);   // slot 12 (+0x30)  index of a compartment name, -1
-    virtual char* GetName(int target);  // slot 13 (+0x34)
-};
+// The unit database is SimData's CSimData (CGameSim::m_simData): the merchants are the types 100..104 of
+// m_platforms.m_sea (CPlatform), the nations its m_roster.m_countries (CCountry, their class lists m_rosters:
+// CClassRoster m_eType / m_pPlatform).  The contact is Mission's sUnitContact (m_pDisplayInfo's m_pPlatform,
+// m_pUnit's country), the target selection CSubTargeting::m_pSelection, m_148 SH3Collisions' CZonesProps
+// (FindCompartment / GetCompartmentName).
+#include "../../SH3Collisions/SH3ZonesProps.h"
+#include "../../Mission/PlatformsInfo.h"
+inline CSimData* RecSimData() { return g_pGame->m_sim->m_simData; }
 
 #include "PageRecognitionManual.h"
 #line 125
@@ -150,8 +97,8 @@ void CPageRecognitionManual::Refresh()
 // FUNCTION: SH3 0x004795c0
 bool CPageRecognitionManual::IsTargetShown()
 {
-    return m_shown && g_pSourceContact && *(void***)((char*)g_pSourceContact + 0x118) &&
-           **(void***)((char*)g_pSourceContact + 0x118) == m_shown;
+    return m_shown && g_pSourceContact && g_pSourceContact->m_pDisplayInfo &&
+           g_pSourceContact->m_pDisplayInfo->m_pPlatform == m_shown;
 }
 
 // Places the silhouette (UnitPos) and the compartment buttons (Name%d / Area%d) of the
@@ -171,10 +118,10 @@ void CPageRecognitionManual::LayoutCompartments(CIniFile* ini)
             c->m_state = 0;
         for (int i = 1; i <= 14; i++) {
             sprintf(key, "Name%d", i);
-            int idx = ((IRecogNamesR*)m_148)->FindName(ini->GetPrivateProfileStringPtr(section, key, ""));
+            int idx = m_148->FindCompartment(ini->GetPrivateProfileStringPtr(section, key, ""));
             if (idx != -1) {
                 for (MenuItem* c = m_13c->m_children; c; c = (MenuItem*)c->next) {
-                    if (((IRecogNamesR*)m_148)->FindName(c->name) == idx) {
+                    if (m_148->FindCompartment(c->name) == idx) {
                         float x, y, w, h;
                         sprintf(key, "Area%d", i);
                         sscanf(ini->GetPrivateProfileStringPtr(section, key, ""), "%f,%f,%f,%f", &x, &y, &w, &h);
@@ -191,19 +138,19 @@ void CPageRecognitionManual::LayoutCompartments(CIniFile* ini)
 // The game's object tree under the simulation (CGameSim+0x20).
 inline sRuntimeInstance* SimRootR()
 {
-    return *(sRuntimeInstance**)((char*)g_pGame->m_sim + 0x20);
+    return g_pGame->m_sim->subObjects;
 }
 
 // Checks the class button of the locked target.
 // FUNCTION: SH3 0x00479820
 void CPageRecognitionManual::UpdateSelection()
 {
-    CMisSelection* lock = ((CSubTargetingR*)g_pSubWeapon)->m_4;
+    CMisSelection* lock = g_pSubWeapon->m_pSelection;
     if (m_148 && m_13c && m_13c->m_state) {
-        char* name = ((IRecogNamesR*)m_148)->GetName(lock->GetPart());
+        char* name = m_148->GetCompartmentName(lock->GetPart());
         for (MenuItem* c = m_13c->m_children; c; c = (MenuItem*)c->next) {
             if (c->m_state && c->IsKindOf(0x407))
-                *(int*)((char*)c + 0x100) = name && !strcmpi(*(char**)((char*)c + 0x1c), name) ? 1 : 0;
+                ((MenuStatBmpArray*)c)->m_current = name && !strcmpi(c->name, name) ? 1 : 0;
         }
     }
 }
@@ -214,21 +161,21 @@ bool CPageRecognitionManual::LoadClasses()
 {
     if (m_108)
         return false;
-    CRecSides* sides = RecSides();
-    int n = sides->m_count; m_classes = (SRecSide**)EngAlloc(n * sizeof(SRecSide*), 0, 0);
-    for (int i = 0; i < sides->m_count; i++) {
-        SRecSide* side = sides->m_items[i];
-        if (strcmpi(side->m_name, "Environmental")) {
+    TVector<void*>* sides = &RecSimData()->m_roster.m_countries;
+    int n = sides->m_size; m_classes = (CCountry**)EngAlloc(n * sizeof(CCountry*), 0, 0);
+    for (int i = 0; i < sides->m_size; i++) {
+        CCountry* side = (CCountry*)sides->m_data[i];
+        if (strcmpi(side->m_szName, "Environmental")) {
             m_classes[m_108] = side;
             m_108++;
         }
     }
-    MenuItem* list = FindByID(0x25050002, 0, false);
+    MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, 0, false);
     if (list) {
-        *(int*)((char*)list + 0xd8) = 0;
+        list->m_focusable = 0;
         for (int j = 0; j <= m_108; j++) {
             char file[64];
-            sprintf(file, "data/menu/gui/RecManual/Cov%s.tga", j < m_108 ? m_classes[j]->m_name : "Merchants");
+            sprintf(file, "data/menu/gui/RecManual/Cov%s.tga", j < m_108 ? m_classes[j]->m_szName : "Merchants");
             list->SetBitmap(j, file, 1, 8, 0xfffffffe, 0, 0, 1.0f, 1.0f);
         }
     }
@@ -241,10 +188,10 @@ bool CPageRecognitionManual::LoadClasses()
 void CPageRecognitionManual::ResetAlpha()
 {
     LoadClasses();
-    MenuItem* list = FindByID(0x25050002, m_134, true);
+    MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_134, true);
     if (list) {
         m_10c = 0;
-        *(int*)((char*)list + 0x100) = 0;
+        list->m_current = 0;
     }
     m_shown = 0;
     MenuPage::ResetAlpha();
@@ -252,7 +199,7 @@ void CPageRecognitionManual::ResetAlpha()
     Show(true, 0, true);
     m_1ac = false;
     m_148 = SimRootR()->FindByID(0, 0x346f3cd1, 0)
-                ? (int)SimRootR()->FindByID(0, 0x346f3cd1, 0)->Message(0x1b58, 0, 0)
+                ? (CZonesProps*)SimRootR()->FindByID(0, 0x346f3cd1, 0)->Message(0x1b58, 0, 0)
                 : 0;
     if (m_140)
         m_140->m_state = 0;
@@ -273,11 +220,11 @@ void CPageRecognitionManual::Action(float dt)
     m_1ac = true;
     MenuPage::Action(dt);
     if (m_138)
-        *((bool*)m_138 + 0x100) = m_shown && g_pSourceContact && *(void***)((char*)g_pSourceContact + 0x118) &&
-                                   **(void***)((char*)g_pSourceContact + 0x118) == m_shown;
-    bool sel = m_shown && g_pSourceContact && *(void***)((char*)g_pSourceContact + 0x118) &&
-               **(void***)((char*)g_pSourceContact + 0x118) == m_shown &&
-               g_pSubWeapon->LockTDC() && m_144 && !*(int*)((char*)m_144 + 0x100);
+        ((MenuCheckBox*)m_138)->m_checked = m_shown && g_pSourceContact && g_pSourceContact->m_pDisplayInfo &&
+                                   g_pSourceContact->m_pDisplayInfo->m_pPlatform == m_shown;
+    bool sel = m_shown && g_pSourceContact && g_pSourceContact->m_pDisplayInfo &&
+               g_pSourceContact->m_pDisplayInfo->m_pPlatform == m_shown &&
+               g_pSubWeapon->LockTDC() && m_144 && !((MenuStatBmpArray*)m_144)->m_current;
     if (m_140)
         m_140->m_state = 0;
     if (m_13c)
@@ -326,7 +273,7 @@ bool CPageRecognitionManual::ShowClass(CPlatform* desc)
     MenuItem* title = FindByID(0x25060002, 0, false);
     if (title)
         title->MenuText::SetText(GetDisplayName(desc->m_szClassName, (EUnitType)desc->m_eType));
-    MenuItem* sil = FindByID(0x25060003, 0, false);
+    MenuStatBmpArray* sil = (MenuStatBmpArray*)FindByID(0x25060003, 0, false);
     if (sil) {
         if (ExistFile(file)) {
             sil->SetBitmap(0, file, 1, 8, 0xfffffffe, 0, 0, 1.0f, 1.0f);
@@ -335,8 +282,8 @@ bool CPageRecognitionManual::ShowClass(CPlatform* desc)
             sil->SetUV(1, 0, 0.5f, 1.0f, 0.5f);
         } else
             sil->MenuMaterials::Free();
-        *(int*)((char*)sil + 0x100) = 0;
-        *(int*)((char*)sil + 0xd8) = 0;
+        sil->m_current = 0;
+        sil->m_focusable = 0;
     }
     m_pageSize = (int)(desc->m_fLength / m_120) + 1;    // scale segments: length / 50 m, + 1
     sprintf(file, "%s.cfg", desc->m_szFile);
@@ -355,14 +302,14 @@ bool CPageRecognitionManual::ShowClass(CPlatform* desc)
 // list) or over the merchants (mode 1: types 100..104 of the class list).  Each returns the
 // index and sets *desc, or returns -1.
 // FUNCTION: SH3 0x0047a1f0
-int FirstUnit(int mode, SRecSide* side, CPlatform** desc)
+int FirstUnit(int mode, CCountry* side, CPlatform** desc)
 {
     *desc = 0;
     switch (mode) {
     case 1: {
-        SRecDescList* list = &RecSides()->m_44;
-        for (int i = 0; i < list->m_count; i++) {
-            CPlatform* d = list->m_items[i];
+        TVector<void*>* list = &RecSimData()->m_platforms.m_sea;
+        for (int i = 0; i < list->m_size; i++) {
+            CPlatform* d = (CPlatform*)list->m_data[i];
             *desc = d;
             if (d->m_eType >= 100 && d->m_eType <= 104)
                 return i;
@@ -371,29 +318,29 @@ int FirstUnit(int mode, SRecSide* side, CPlatform** desc)
         break;
     }
     case 0:
-        if (side->m_lists[0].m_count) {
-            SRecUnit* u = side->m_lists[0].m_items[0];
-            if (u->m_type >= 0 && u->m_type <= 13) {
-                *desc = u->m_desc;
+        if (side->m_rosters[0].m_size) {
+            CClassRoster* u = ((CClassRoster*)side->m_rosters[0].m_data[0]);
+            if (u->m_eType >= 0 && u->m_eType <= 13) {
+                *desc = u->m_pPlatform;
                 return 0;
             }
         }
         break;
     case 2:
-        if (side->m_lists[1].m_count) {
-            *desc = side->m_lists[1].m_items[0]->m_desc;
+        if (side->m_rosters[1].m_size) {
+            *desc = ((CClassRoster*)side->m_rosters[1].m_data[0])->m_pPlatform;
             return 0;
         }
         break;
     case 3:
-        if (side->m_lists[2].m_count) {
-            *desc = side->m_lists[2].m_items[0]->m_desc;
+        if (side->m_rosters[2].m_size) {
+            *desc = ((CClassRoster*)side->m_rosters[2].m_data[0])->m_pPlatform;
             return 0;
         }
         break;
     case 4:
-        if (side->m_lists[3].m_count) {
-            *desc = side->m_lists[3].m_items[0]->m_desc;
+        if (side->m_rosters[3].m_size) {
+            *desc = ((CClassRoster*)side->m_rosters[3].m_data[0])->m_pPlatform;
             return 0;
         }
         break;
@@ -402,54 +349,54 @@ int FirstUnit(int mode, SRecSide* side, CPlatform** desc)
 }
 
 // FUNCTION: SH3 0x0047a2e0
-int LastUnit(int mode, SRecSide* side, CPlatform** desc)
+int LastUnit(int mode, CCountry* side, CPlatform** desc)
 {
     *desc = 0;
     switch (mode) {
     case 1: {
-        SRecDescList* list = &RecSides()->m_44;
+        TVector<void*>* list = &RecSimData()->m_platforms.m_sea;
         int i = FirstUnit(1, side, desc);
         if (i != -1) {
-            for (; i < list->m_count; i++) {
-                CPlatform* d = list->m_items[i];
+            for (; i < list->m_size; i++) {
+                CPlatform* d = (CPlatform*)list->m_data[i];
                 *desc = d;
                 if (d->m_eType < 100 || d->m_eType > 104)
                     break;
             }
-            *desc = list->m_items[i - 1];
+            *desc = ((CPlatform*)list->m_data[i - 1]);
             return i - 1;
         }
         break;
     }
     case 0: {
-        int n = side->m_lists[0].m_count;
+        int n = side->m_rosters[0].m_size;
         if (!n)
             return -1;
         int i;
         for (i = 0; i < n; i++) {
-            int t = side->m_lists[0].m_items[i]->m_type;
+            int t = ((CClassRoster*)side->m_rosters[0].m_data[i])->m_eType;
             if (t < 0 || t > 13)
                 break;
         }
-        STAB_RETV(i == 0, -1) *desc = side->m_lists[0].m_items[i - 1]->m_desc;   // GA-08: no warship first: m_items[-1]
+        STAB_RETV(i == 0, -1) *desc = ((CClassRoster*)side->m_rosters[0].m_data[i - 1])->m_pPlatform;   // GA-08: no warship first: m_items[-1]
         return i - 1;
     }
     case 2:
-        if (side->m_lists[1].m_count) {
-            *desc = side->m_lists[1].m_items[side->m_lists[1].m_count - 1]->m_desc;
-            return side->m_lists[1].m_count - 1;
+        if (side->m_rosters[1].m_size) {
+            *desc = ((CClassRoster*)side->m_rosters[1].m_data[side->m_rosters[1].m_size - 1])->m_pPlatform;
+            return side->m_rosters[1].m_size - 1;
         }
         break;
     case 3:
-        if (side->m_lists[2].m_count) {
-            *desc = side->m_lists[2].m_items[side->m_lists[2].m_count - 1]->m_desc;
-            return side->m_lists[2].m_count - 1;
+        if (side->m_rosters[2].m_size) {
+            *desc = ((CClassRoster*)side->m_rosters[2].m_data[side->m_rosters[2].m_size - 1])->m_pPlatform;
+            return side->m_rosters[2].m_size - 1;
         }
         break;
     case 4:
-        if (side->m_lists[3].m_count) {
-            *desc = side->m_lists[3].m_items[side->m_lists[3].m_count - 1]->m_desc;
-            return side->m_lists[3].m_count - 1;
+        if (side->m_rosters[3].m_size) {
+            *desc = ((CClassRoster*)side->m_rosters[3].m_data[side->m_rosters[3].m_size - 1])->m_pPlatform;
+            return side->m_rosters[3].m_size - 1;
         }
         break;
     }
@@ -457,15 +404,15 @@ int LastUnit(int mode, SRecSide* side, CPlatform** desc)
 }
 
 // FUNCTION: SH3 0x0047a420
-int NextUnit(int mode, SRecSide* side, int i, CPlatform** desc)
+int NextUnit(int mode, CCountry* side, int i, CPlatform** desc)
 {
     *desc = 0;
     switch (mode) {
     case 1: {
-        SRecDescList* list = &RecSides()->m_44;
+        TVector<void*>* list = &RecSimData()->m_platforms.m_sea;
         i++;
-        if (i < list->m_count) {
-            CPlatform* d = list->m_items[i];
+        if (i < list->m_size) {
+            CPlatform* d = (CPlatform*)list->m_data[i];
             if (d->m_eType >= 100 && d->m_eType <= 104) {
                 *desc = d;
                 return i;
@@ -475,36 +422,36 @@ int NextUnit(int mode, SRecSide* side, int i, CPlatform** desc)
     }
     case 0:
         i++;
-        if (i < side->m_lists[0].m_count) {
-            SRecUnit* u = side->m_lists[0].m_items[i];
-            if (u->m_type >= 0 && u->m_type <= 13) {
-                *desc = u->m_desc;
+        if (i < side->m_rosters[0].m_size) {
+            CClassRoster* u = ((CClassRoster*)side->m_rosters[0].m_data[i]);
+            if (u->m_eType >= 0 && u->m_eType <= 13) {
+                *desc = u->m_pPlatform;
                 return i;
             }
         }
         return FirstUnit(0, side, desc);
     case 2: {
-        SRecList* l = &side->m_lists[1];
+        TVector<void*>* l = &side->m_rosters[1];
         i++;
-        if (i >= l->m_count)
+        if (i >= l->m_size)
             return FirstUnit(2, side, desc);
-        *desc = l->m_items[i]->m_desc;
+        *desc = ((CClassRoster*)l->m_data[i])->m_pPlatform;
         return i;
     }
     case 3: {
-        SRecList* l = &side->m_lists[2];
+        TVector<void*>* l = &side->m_rosters[2];
         i++;
-        if (i >= l->m_count)
+        if (i >= l->m_size)
             return FirstUnit(3, side, desc);
-        *desc = l->m_items[i]->m_desc;
+        *desc = ((CClassRoster*)l->m_data[i])->m_pPlatform;
         return i;
     }
     case 4: {
-        SRecList* l = &side->m_lists[3];
+        TVector<void*>* l = &side->m_rosters[3];
         i++;
-        if (i >= l->m_count)
+        if (i >= l->m_size)
             return FirstUnit(4, side, desc);
-        *desc = l->m_items[i]->m_desc;
+        *desc = ((CClassRoster*)l->m_data[i])->m_pPlatform;
         return i;
     }
     }
@@ -512,14 +459,14 @@ int NextUnit(int mode, SRecSide* side, int i, CPlatform** desc)
 }
 
 // FUNCTION: SH3 0x0047a560
-int PrevUnit(int mode, SRecSide* side, int i, CPlatform** desc)
+int PrevUnit(int mode, CCountry* side, int i, CPlatform** desc)
 {
     *desc = 0;
     switch (mode) {
     case 1: {
-        SRecDescList* list = &RecSides()->m_44;
-        if (--i >= 0 && list->m_items[i]->m_eType >= 100 && list->m_items[i]->m_eType <= 104) {
-            *desc = list->m_items[i];
+        TVector<void*>* list = &RecSimData()->m_platforms.m_sea;
+        if (--i >= 0 && ((CPlatform*)list->m_data[i])->m_eType >= 100 && ((CPlatform*)list->m_data[i])->m_eType <= 104) {
+            *desc = ((CPlatform*)list->m_data[i]);
             return i;
         }
         return LastUnit(1, side, desc);
@@ -527,35 +474,35 @@ int PrevUnit(int mode, SRecSide* side, int i, CPlatform** desc)
     case 0:
         i--;
         if (i >= 0) {
-            SRecUnit* u = side->m_lists[0].m_items[i];
-            if (u->m_type >= 0 && u->m_type <= 13) {
-                *desc = u->m_desc;
+            CClassRoster* u = ((CClassRoster*)side->m_rosters[0].m_data[i]);
+            if (u->m_eType >= 0 && u->m_eType <= 13) {
+                *desc = u->m_pPlatform;
                 return i;
             }
         }
         return LastUnit(0, side, desc);
     case 2: {
-        SRecList* l = &side->m_lists[1];
+        TVector<void*>* l = &side->m_rosters[1];
         i--;
         if (i < 0)
             return LastUnit(2, side, desc);
-        *desc = l->m_items[i]->m_desc;
+        *desc = ((CClassRoster*)l->m_data[i])->m_pPlatform;
         return i;
     }
     case 3: {
-        SRecList* l = &side->m_lists[2];
+        TVector<void*>* l = &side->m_rosters[2];
         i--;
         if (i < 0)
             return LastUnit(3, side, desc);
-        *desc = l->m_items[i]->m_desc;
+        *desc = ((CClassRoster*)l->m_data[i])->m_pPlatform;
         return i;
     }
     case 4: {
-        SRecList* l = &side->m_lists[3];
+        TVector<void*>* l = &side->m_rosters[3];
         i--;
         if (i < 0)
             return LastUnit(4, side, desc);
-        *desc = l->m_items[i]->m_desc;
+        *desc = ((CClassRoster*)l->m_data[i])->m_pPlatform;
         return i;
     }
     }
@@ -590,7 +537,7 @@ bool CPageRecognitionManual::StepClass(int dir)
 {   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
     m_shown = 0;
     int mode = 1;
-    SRecSide* side = NULL;
+    CCountry* side = NULL;
     if (m_10c < m_108) {
         mode = 0;
         side = m_classes[m_10c];
@@ -627,23 +574,23 @@ bool CPageRecognitionManual::StepClass(int dir)
 // FUNCTION: SH3 0x0047a880
 void CPageRecognitionManual::ShowContact(sUnitContact* contact)
 {   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
-    SRecContact* c = (SRecContact*)contact;
-    if (c && c->m_118 && c->m_11c && c->m_11c != 3) {
-        SRecContactSide* cside = c->m_f4;
+    sUnitContact* c = contact;
+    if (c && c->m_pDisplayInfo && c->m_kind && c->m_kind != 3) {
+        CUnit* cside = (CUnit*)c->m_pUnit;
         if (!cside)
             return;
-        if (IsSubmarineType(c->m_118->m_desc->m_eType))
+        if (IsSubmarineType(c->m_pDisplayInfo->m_pPlatform->m_eType))
             m_10c = m_108;
         else {
-            char* name = cside->m_name;
+            char* name = cside->m_pszCountry;
             for (m_10c = 0; m_10c < m_108; m_10c++)
-                if (!strcmp(name, m_classes[m_10c]->m_name))
+                if (!strcmp(name, m_classes[m_10c]->m_szName))
                     break;
             if (m_10c == m_108)
                 m_10c = 0;
         }
         int mode = 1;
-        SRecSide* side = NULL;
+        CCountry* side = NULL;
         if (m_10c < m_108) {
             mode = 0;
             side = m_classes[m_10c];
@@ -651,7 +598,7 @@ void CPageRecognitionManual::ShowContact(sUnitContact* contact)
         bool found = false;
         int first = m_118 = FirstUnit(mode, side, &m_shown);
         do {
-            if (c->m_118->m_desc == m_shown) {
+            if (c->m_pDisplayInfo->m_pPlatform == m_shown) {
                 found = true;
                 break;
             }
@@ -661,12 +608,12 @@ void CPageRecognitionManual::ShowContact(sUnitContact* contact)
             m_state = 1;
             if (m_134) {
                 m_134->m_state = !found;
-                MenuItem* list = FindByID(0x25050002, m_134, true);
+                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_134, true);
                 if (list)
-                    *(int*)((char*)list + 0x100) = m_10c;
+                    list->m_current = m_10c;
             }
             if (m_144)
-                *(int*)((char*)m_144 + 0x100) = 0;
+                ((MenuStatBmpArray*)m_144)->m_current = 0;
             if (found)
                 ShowClass(m_shown);
         }
@@ -685,16 +632,16 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
     switch (msg) {
     case 0xaaaa0003:
         if (g_MenuFocus_p3 && m_148) {
-            int idx = ((IRecogNamesR*)m_148)->FindName(g_MenuFocus_p3->name);
+            int idx = m_148->FindCompartment(g_MenuFocus_p3->name);
             if (idx != -1) {
-                if (((CSubTargetingR*)g_pSubWeapon)->m_4->GetPart() == idx)
-                    ((CMisSelection*)((CSubTargetingR*)g_pSubWeapon)->m_4)->SelectPart(-1, 0, 0);
+                if (g_pSubWeapon->m_pSelection->GetPart() == idx)
+                    g_pSubWeapon->m_pSelection->SelectPart(-1, 0, 0);
                 else {
                     MenuItem* focus = g_MenuFocus_p3; STAB_DO(if (!m_140) break)   // GA-15
                     float dx = (focus->m_w * 0.5f + focus->m_x) - (m_140->m_w * 0.5f + m_140->m_x);
                     float dy = (focus->m_h * 0.5f + focus->m_y) - (m_140->m_h + m_140->m_y);
                     float scale = m_shown && m_140->m_w != 0.0f ? m_shown->m_fLength / m_140->m_w : 0.0f;
-                    ((CMisSelection*)((CSubTargetingR*)g_pSubWeapon)->m_4)->SelectPart(idx, scale * dx, dy * scale);
+                    g_pSubWeapon->m_pSelection->SelectPart(idx, scale * dx, dy * scale);
                 }
             }
         }
@@ -707,15 +654,15 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
                     m_134->m_state = 1;
                 break;
             case 0x25040002: {
-                MenuItem* sil = FindByID(0x25060003, 0, false);
-                if (sil && ++*(int*)((char*)sil + 0x100) >= sil->m_count)
-                    *(int*)((char*)sil + 0x100) = 0;
+                MenuStatBmpArray* sil = (MenuStatBmpArray*)FindByID(0x25060003, 0, false);
+                if (sil && ++sil->m_current >= sil->m_count)
+                    sil->m_current = 0;
                 break;
             }
             case 0x25040003: {
                 m_shown = 0;
                 int mode = 1;
-                SRecSide* side = NULL;
+                CCountry* side = NULL;
                 if (m_10c < m_108) {
                     mode = 0;
                     side = m_classes[m_10c];
@@ -735,7 +682,7 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
                     if (m_134)
                         m_134->m_state = 0;
                     if (m_144)
-                        *(int*)((char*)m_144 + 0x100) = 0;
+                        ((MenuStatBmpArray*)m_144)->m_current = 0;
                 }
                 break;
             case 0x25040001:
@@ -746,16 +693,16 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
                 break;
             case 0x25050004: {
                 m_10c = m_10c == m_108 ? 0 : m_10c + 1;
-                MenuItem* list = FindByID(0x25050002, m_134, true);
+                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_134, true);
                 if (list)
-                    *(int*)((char*)list + 0x100) = m_10c;
+                    list->m_current = m_10c;
                 break;
             }
             case 0x25050003: {
                 m_10c = m_10c == 0 ? m_108 : m_10c - 1;
-                MenuItem* list = FindByID(0x25050002, m_134, true);
+                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_134, true);
                 if (list)
-                    *(int*)((char*)list + 0x100) = m_10c;
+                    list->m_current = m_10c;
                 break;
             }
             }
@@ -764,7 +711,7 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa0005:
         if (g_MenuFocus_p3 && a == 0x25040006) {
             g_pContactsMgr->SetDisplayInfo(g_pSourceContact, IsTargetShown() ? NULL : m_shown);
-            ((CMisSelection*)((CSubTargetingR*)g_pSubWeapon)->m_4)->SelectPart(-1, 0, 0);
+            g_pSubWeapon->m_pSelection->SelectPart(-1, 0, 0);
         }
         break;
     }

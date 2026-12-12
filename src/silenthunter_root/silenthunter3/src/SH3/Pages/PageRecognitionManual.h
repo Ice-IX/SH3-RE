@@ -7,7 +7,8 @@ class CIniFile;
 struct sCamera;
 class CPlatform;
 struct sUnitContact;
-struct SRecSide;
+class CCountry;
+class CZonesProps;
 
 class CPageRecognitionManual : public MenuPage {
 public:
@@ -30,7 +31,7 @@ public:
 
     int m_108;                      // +0x108  number of sides
     int m_10c;                      // +0x10c  current side (m_108: merchants)
-    SRecSide** m_classes;           // +0x110  (EngAlloc'ed)
+    CCountry** m_classes;           // +0x110  (EngAlloc'ed)
     CPlatform* m_shown;             // +0x114  class shown
     int m_118;                      // +0x118  its index in the current list
     int m_pageSize;                 // +0x11c  6  (despite the name: segments of the length scale)
@@ -41,7 +42,7 @@ public:
     MenuItem* m_13c;                // +0x13c  0x25020000
     MenuItem* m_140;                // +0x140  0x25020001
     MenuItem* m_144;                // +0x144  0x25060003
-    int m_148; char m_data[6][16];  // +0x148; +0x14c "0"
+    CZonesProps* m_148; char m_data[6][16];  // +0x148 the compartment names; +0x14c "0"
     bool m_1ac;                     // +0x1ac
 };
 
