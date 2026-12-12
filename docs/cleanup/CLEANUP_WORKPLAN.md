@@ -1163,6 +1163,21 @@ listed here and in the commit):
   the single point's two zero stores scheduled earlier).
 - Hydro.cpp's two remaining casts go: HydroToWorld takes the target's Transform3D (was a SSimFrame cast), and
   slot 32 is vf32(sObject **parts, int n) in CSimUnitBase and obj_Hydro (was (int, int)). V1: PASS (renames only).
+- **SH3Sim (and Sim/) done, 2026-12-12.** No our-view / stand-in classes and no raw offset reads are left. What
+  stays, and why:
+  - SSimFrame (Sim/SimUnit.h): Transform3D's layout with an inline ctor. Transform3D's own ctor is a Kernel
+    import that the original inlines (flag = false); using Transform3D would add the import calls.
+  - CSimIDFind (SimNet.cpp, SimNetEx.cpp): IIDManager::FindObject takes SIDNet by value, and SIDNet's copy ctor
+    is an import SH3Sim does not use; the view passes the ID as one dword, as the original does.
+  - The (SShip300 *)&m_370 casts (Submarine.cpp): typing m_370 as SShip300 adds its destructor (a double free).
+  - The two IMessenger declarations: unifying them changes Post's argument types.
+  - CPCollisions' +0x4C read: the member is not identified.
+  - Float members kept in int fields with a cast (wpn_Cannon's CAN_F / AIFight's AIG_F, cmdr_AIShip's m_n18C):
+    the original's types are unknown and the int stores in the ctors must stay; unions are used where a float
+    name is known (obj_Hydro, cmdr_AIShip::m_f188).
+  - unit_Ship::m_n340's controller (class 0x2FF3EF98) is reached through sVirtual::Message: its class is not
+    declared in this tree.
+  Next: Menu, EnvSim, Mission.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

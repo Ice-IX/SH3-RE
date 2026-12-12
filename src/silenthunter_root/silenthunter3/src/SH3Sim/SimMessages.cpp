@@ -14,8 +14,7 @@
 // Each Serialize writes (or reads back) the message's payload in the big-endian format of
 // Sim/SimSer.h; most begin with the 16-bit id of the destination object (m_To.id) and, for the
 // periodic state messages, the post time (m_TimePosted, used to drop out-of-order updates and to
-// simulate the state forward on receipt).  The roles of the messages: SimMessages.h.  The
-// one-line bodies marked "placeholder" are FITTED stand-ins, not the original wire format.
+// simulate the state forward on receipt).  The roles of the messages: SimMessages.h.
 
 // Every object message registers itself with MessageNet's ID manager, which gives it the
 // network-wide (id, machine) pair the other machines address it by.
