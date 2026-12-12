@@ -18,52 +18,13 @@ STAB_SWITCH(FixAnyCompartmentFlooding, 1)
 STAB_SWITCH(FixCollisionCrewReaction, 0)
 #define SHIPDAMAGESTATE_CLASSID 0x91CCD685
 #define COLOBJECT_CLASSID       0x3420F55B      // the "ColisionableObject" controller
-#define ZONESCTRL_ID            0x1D477B17      // the SH3ZonesCtrl user data
 #define GAMEROOT_CLASSID        0x775ABC28
 #include "SH3ColManager.h"   // COLMANAGER_CLASSID, MSG_GET_COLMGR (COL-13)
 
 #include "ColisionableObject.h"   // IExplosive, IHitListeners (vftable 0x10019ee4), ColisionableObject, ColHitListenersAlive
 
-// The properties of a zone (SH3ZonesCtrl.cpp).   // our names
-struct CZoneProps
-{
-    char  _pad00[0x2C];
-    int   m_nCompartment;           // +0x2C
-};
-
-// A zone of SH3ZonesCtrl (0x68 bytes).   // our names
-class CZoneInfo
-{
-public:
-    virtual CZoneProps *GetProps() = 0;
-    char  _pad04[0x14 - 4];
-    float m_fDamage;                // +0x14
-    char  _pad18[0x1C - 0x18];
-    float m_fFlooding;              // +0x1C
-    char  _pad20[0x68 - 0x20];
-};
-
-// The SH3ZonesCtrl user data (SH3ZonesCtrl.cpp).
-class CZonesData : public sRuntimeInstance
-{
-public:
-    virtual void _v9() = 0;
-    virtual void _v10() = 0;
-    virtual int GetZoneCount() = 0;              // slot 11
-    char       _pad18[0x38 - 0x18];
-    CZoneInfo *m_pZones;                         // +0x38
-};
-
-// The global zones properties (SH3ZonesProps.cpp).
-class CZonesProps
-{
-public:
-    virtual void _v0() = 0; virtual void _v1() = 0; virtual void _v2() = 0; virtual void _v3() = 0;
-    virtual void _v4() = 0; virtual void _v5() = 0; virtual void _v6() = 0; virtual void _v7() = 0;
-    virtual void _v8() = 0; virtual void _v9() = 0; virtual void _v10() = 0; virtual void _v11() = 0;
-    virtual int GetCompartment(char *name) = 0;  // slot 12
-};
-extern CZonesProps *g_pZonesProps;              // SH3ZonesProps.cpp (.bss 0x10020680)
+#include "SH3ZonesCtrl.h"    // CZonesCtrl, CZoneState (were the CZonesData / CZoneInfo views), ZONES_CLASSID
+#include "SH3ZonesProps.h"   // CZoneType (was CZoneProps: m_nCategory is the compartment), CZonesProps, g_pZonesProps
 
 class CShipDamageState : public TRuntime<CShipDamageState, SHIPDAMAGESTATE_CLASSID, sController, CRuntimeProps>,
                          public IExplosive
@@ -73,7 +34,7 @@ public:
     typedef std::multimap<int, int> ZoneMap;
 
     ColisionableObject *m_pColObject;   // +0x4C
-    CZonesData     *m_pZones;       // +0x50
+    CZonesCtrl     *m_pZones;       // +0x50
     int             m_nHitPoints;   // +0x54  hit-point threshold last reported (SetHitPoints)
     float           m_fCollision;   // +0x58  strongest collision of the current frame
     float           m_fHit;         // +0x5C  strongest hit level of the current frame
@@ -124,10 +85,10 @@ bool CShipDamageState::HasFlooding()
     // COL-14 (B, FixAnyCompartmentFlooding): the null test the right way round; the original returns false
     // whenever there are zones (and dereferences null without them)
     if (STAB_FIX(FixAnyCompartmentFlooding)) {
-        if (!m_pZones || !m_pZones->m_pZones)
+        if (!m_pZones || !m_pZones->m_pStates)
             return false;
         for (int i = 0; i < m_pZones->GetZoneCount(); i++)
-            if (m_pZones->m_pZones[i].m_fFlooding > 0.0f)
+            if (m_pZones->m_pStates[i].m_fFlood > 0.0f)
                 return true;
         return false;
     }
@@ -135,7 +96,7 @@ bool CShipDamageState::HasFlooding()
         return false;
     STAB_RETV(true, false)  // COL-14 (A part): no zones, the loop would dereference null
     for (int i = 0; i < m_pZones->GetZoneCount(); i++)
-        if (m_pZones->m_pZones[i].m_fFlooding > 0.0f)
+        if (m_pZones->m_pStates[i].m_fFlood > 0.0f)
             return true;
     return false;
 }
@@ -168,7 +129,7 @@ void CShipDamageState::Action(float dt)
                 m_nHitPoints = (int)m_pColObject->m_fHitPoints;
             else
                 Trace("ERROR: No collision controller on %s. The damage state won't work!", obj->name);
-            m_pZones = (CZonesData *)obj->subObjects->FindByID(0, ZONESCTRL_ID, 0);
+            m_pZones = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
             if (!m_pZones)
                 Trace("ERROR: No zones information on %s. The damage state won't work!", obj->name);
             if (m_pColObject) {
@@ -209,7 +170,7 @@ CShipDamageState::ZoneMap::iterator CShipDamageState::FindCompartment(int compar
     if (it == m_Zones.end()) {
         bool found = false;
         for (int i = 0; i < m_pZones->GetZoneCount(); i++) {
-            if (m_pZones->m_pZones[i].GetProps()->m_nCompartment == compartment) {
+            if (m_pZones->m_pStates[i].GetType()->m_nCategory == compartment) {
                 m_Zones.insert(ZoneMap::value_type(compartment, i));
                 found = true;
             }
@@ -228,7 +189,7 @@ bool CShipDamageState::HasFloodIn(char *compartment)
 {
     if (!g_pZonesProps || !compartment || !m_pZones)
         return false;
-    int id = g_pZonesProps->GetCompartment(compartment);
+    int id = g_pZonesProps->FindCompartment(compartment);
     STAB_DO(if (id == -1) { Trace("ERORR: Invalid compartiment name %s specified in HasFloodIn", compartment); return false; }) ZoneMap::iterator it = FindCompartment(id);   // COL-15: an unknown name, not the uncategorised zones
     if (it == m_Zones.end()) {
         Trace("ERORR: Invalid compartiment name %s specified in HasFloodIn", compartment);
@@ -237,7 +198,7 @@ bool CShipDamageState::HasFloodIn(char *compartment)
     if (it->second < 0)
         return false;
     do {
-        if (m_pZones->m_pZones[it->second].m_fFlooding > 0.0f)
+        if (m_pZones->m_pStates[it->second].m_fFlood > 0.0f)
             return true;
         ++it;
         if (it == m_Zones.end())
@@ -251,7 +212,7 @@ bool CShipDamageState::HasDamageOn(char *compartment)
 {
     if (!g_pZonesProps || !compartment || !m_pZones)
         return false;
-    int id = g_pZonesProps->GetCompartment(compartment);
+    int id = g_pZonesProps->FindCompartment(compartment);
     STAB_DO(if (id == -1) { Trace("ERORR: Invalid compartiment name %s specified in HasDamageOn", compartment); return false; }) ZoneMap::iterator it = FindCompartment(id);   // COL-15
     if (it == m_Zones.end()) {
         Trace("ERORR: Invalid compartiment name %s specified in HasDamageOn", compartment);
@@ -260,7 +221,7 @@ bool CShipDamageState::HasDamageOn(char *compartment)
     if (it->second < 0)
         return false;
     do {
-        if (m_pZones->m_pZones[it->second].m_fDamage > 0.0f)
+        if (m_pZones->m_pStates[it->second].m_fLevel > 0.0f)
             return true;
         ++it;
         if (it == m_Zones.end())

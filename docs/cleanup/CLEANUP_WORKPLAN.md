@@ -1048,6 +1048,9 @@ listed here and in the commit):
   commutative add) and SphereObjectHit (xmm allocation, a temporary at [esp + 0x38] instead of + 0x24).
 - DamageEffects::Flood indexes m_pStates[i] (was a byte offset stepped by 0x68). V1 codegen-only: the loop's
   i++ is scheduled one instruction earlier.
+- ShipDamageState.cpp's views go: CZonesData (CZonesCtrl: m_pStates), CZoneInfo (CZoneState: GetType, + 0x14
+  m_fLevel, + 0x1C m_fFlood), CZoneProps (CZoneType: + 0x2C m_nCategory, the compartment), its CZonesProps (the
+  real one: slot 12 FindCompartment); ZONESCTRL_ID is ZONES_CLASSID. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
