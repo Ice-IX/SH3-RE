@@ -784,7 +784,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
 }
 
 // FUNCTION: SH3COLLISIONS 0x100039f0
-void CHitListeners::OnHit(char *hit)
+void CHitListeners::OnHit(SRayHit *hit)
 { STAB_DO(std::vector<IExplosive *> list(m_List); for (std::vector<IExplosive *>::iterator it = list.begin(); it != list.end(); ++it) (*it)->OnHit(hit); return)   // COL-16: a copy, as NotifyImpact (a listener may (un)register in its OnHit)
     for (std::vector<IExplosive *>::iterator it = m_List.begin(); it != m_List.end(); ++it)
         (*it)->OnHit(hit);
@@ -970,7 +970,7 @@ done:
     if (expl)
         expl->OnHitTarget(hit);
     if (hit->m_pSource)
-        m_pListeners->OnHit((char *)hit);
+        m_pListeners->OnHit(hit);
     return 1;
     }
 }
@@ -1204,7 +1204,7 @@ ColisionableObject::ColisionableObject(ColisionableObject &other) : sRenderContr
 
 // FUNCTION: SH3COLLISIONS 0x10004fa0
 // Tells the listeners of an impact (on a copy of the listener list).
-void ColisionableObject::NotifyImpact(char *hit)
+void ColisionableObject::NotifyImpact(STerrainHit *hit)
 {
     m_nSinkFrames = 3;
     std::vector<IExplosive *> list(m_pListeners->m_List);

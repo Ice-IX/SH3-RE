@@ -280,7 +280,7 @@
 "??_GDebris@@UAEPAXI@Z"
 ],
 "10007fd0": [
-"?OnHit@IExplosive@@UAE_NPAD@Z"
+"?OnHit@IExplosive@@UAE_NPAUSRayHit@@@Z"
 ],
 "10007fe0": [
 "?Message@CExplossive@@UAEHHII@Z"
@@ -317,10 +317,10 @@
 "?CreateInstance@RuntimeClass@?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
 ],
 "100085a0": [
-"?OnHit@CExplossive@@UAE_NPAD@Z"
+"?OnHit@CExplossive@@UAE_NPAUSRayHit@@@Z"
 ],
 "100085d0": [
-"?OnImpact@CExplossive@@UAE_NPAD@Z"
+"?OnImpact@CExplossive@@UAE_NPAUSTerrainHit@@@Z"
 ],
 "10008600": [
 "?Action@CObjectRemains@@UAEXM@Z"
@@ -413,7 +413,7 @@
 "?GetRuntimeClass@SH3CollisionEffects@@UAEPAUsRuntimeClass@@XZ"
 ],
 "10009a90": [
-"?OnHit@SH3CollisionEffects@@UAE_NPAD@Z"
+"?OnHit@SH3CollisionEffects@@UAE_NPAUSRayHit@@@Z"
 ],
 "10009aa0": [
 "??_ESH3CollisionEffects@@WBI@AEPAXI@Z"
@@ -422,10 +422,10 @@
 "?Clone@SH3CollisionEffects@@UAEPAUsRuntimeInstance@@XZ"
 ],
 "10009c60": [
-"?OnCollision@SH3CollisionEffects@@UAE_NPAD@Z"
+"?OnCollision@SH3CollisionEffects@@UAE_NPAUSColPair@@@Z"
 ],
 "10009eb0": [
-"?OnImpact@SH3CollisionEffects@@UAE_NPAD@Z"
+"?OnImpact@SH3CollisionEffects@@UAE_NPAUSTerrainHit@@@Z"
 ],
 "1000a080": [
 "?CreateInstance@SH3CollisionEffectsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
@@ -721,10 +721,10 @@
 "?HasDamageOn@CShipDamageState@@UAE_NPAD@Z"
 ],
 "10012d10": [
-"?OnHit@CShipDamageState@@UAE_NPAD@Z"
+"?OnHit@CShipDamageState@@UAE_NPAUSRayHit@@@Z"
 ],
 "10012d40": [
-"?OnCollision@CShipDamageState@@UAE_NPAD@Z"
+"?OnCollision@CShipDamageState@@UAE_NPAUSColPair@@@Z"
 ],
 "10012d70": [
 "??_ECShipDamageState@@WEI@AEPAXI@Z"

@@ -60,9 +60,9 @@ public:
     virtual bool IsKindOf(unsigned int classID);
     virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass();
-    virtual bool OnHit(char *hit);
-    virtual bool OnCollision(char *hit);
-    virtual bool OnImpact(char *hit);
+    virtual bool OnHit(SRayHit *hit);
+    virtual bool OnCollision(SColPair *pair);
+    virtual bool OnImpact(STerrainHit *hit);
 };
 
 class SH3CollisionEffectsClass : public sRuntimeClass
@@ -130,7 +130,7 @@ sRuntimeClass *SH3CollisionEffects::GetRuntimeClass() { return &g_SH3CollisionEf
 
 // Projectile hits are not handled here: claims (returns true for) only hits without a source.
 // FUNCTION: SH3COLLISIONS 0x10009a90
-bool SH3CollisionEffects::OnHit(char *hit) { return *(int *)(hit + 0x44) ? false : true; }
+bool SH3CollisionEffects::OnHit(SRayHit *hit) { return hit->m_pSource ? false : true; }
 
 // FUNCTION: SH3COLLISIONS 0x10009ab0
 sRuntimeInstance *SH3CollisionEffects::Clone() { return new SH3CollisionEffects(*this); }
@@ -187,10 +187,9 @@ SH3CollisionEffects::~SH3CollisionEffects()
 // SH3ZonesProps (+0x44); each ship's damage (EF) is that energy times its body's mass value
 // (+0x58 of the rigid body), applied as damage type 3 (collision) with a 0.1-0.5 splash radius
 // and AP 0.  Hits below 0.1 hit points are ignored.
-bool SH3CollisionEffects::OnCollision(char *hit_)
+bool SH3CollisionEffects::OnCollision(SColPair *pair)
 {
     sAmmoDamageInfo info(0);
-    SColPair *pair = (SColPair *)hit_;
     ColisionableObject *a = pair->m_pA;
     ColisionableObject *b = pair->m_pB;
     STAB_RETV(!g_pZonesProps, false) float e = (pair->m_fEnergyB + pair->m_fEnergyA) * g_pZonesProps->m_fCollisionFactor;   // COL-08: no Zones.cfg: no collision factor
@@ -252,10 +251,9 @@ bool SH3CollisionEffects::OnCollision(char *hit_)
 // dust effect (the second one under the player's own ship).
 // Damage = 10 * impact energy * the body's mass value, with an AP one above the object's own
 // armor (+0xB0), so grounding always penetrates.  Dust is raised only for energies above 1e5.
-bool SH3CollisionEffects::OnImpact(char *hit_)
+bool SH3CollisionEffects::OnImpact(STerrainHit *hit)
 {
     sAmmoDamageInfo info(0);
-    STerrainHit *hit = (STerrainHit *)hit_;
     ColisionableObject *col = hit->m_pObject;
     float e = hit->m_fEnergy * 10.0f;
     if (e < 0.0f)
@@ -281,7 +279,7 @@ bool SH3CollisionEffects::OnImpact(char *hit_)
     info.m_fEF = e * COL_MASS(col);
     if (COL_BODY(col) && info.m_fEF > 0.1f) {
         col->HitDamage(&info, 0, &h, 3);
-        col->NotifyImpact(hit_);
+        col->NotifyImpact(hit);
     }
     if (e > 100000.0) {
         float p[3];

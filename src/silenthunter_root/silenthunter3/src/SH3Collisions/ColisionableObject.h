@@ -12,13 +12,16 @@
 #define COLOBJECT_CLASSID   0x3420F55B
 
 // The hit notifications of an explosive object (as in Explossive.cpp).
+struct SRayHit;                     // RayHit.h: a projectile hit
+struct SColPair;                    // below: a ship-ship collision
+struct STerrainHit;                 // below: an impact on the terrain or a static object
 class IExplosive
 {
 public:
     virtual ~IExplosive() {}
-    virtual bool OnHit(char *hit) { return false; }
-    virtual bool OnCollision(char *hit) { return false; }
-    virtual bool OnImpact(char *hit) { return false; }
+    virtual bool OnHit(SRayHit *hit) { return false; }
+    virtual bool OnCollision(SColPair *pair) { return false; }
+    virtual bool OnImpact(STerrainHit *hit) { return false; }
 };
 
 // The registry of the hit listeners (SH3ColManager's MSG_GET_COLMGR; vftable 0x10019630).
@@ -72,7 +75,7 @@ public:
         m_List.push_back(l);
         return true;
     }
-    void OnHit(char *hit);
+    void OnHit(SRayHit *hit);
 };
 
 // The sweep that asks every swept instance a message (SH3ColManager.cpp; vftable 0x1001af10).
@@ -356,7 +359,7 @@ public:
     float CrashDamage(sObject *obj, float dt);
     void AddBreak(float *v);
     float HitDamage(sRuntimeInstance *ammo, sRuntimeInstance *zones, SRayHit *hit, int type);   // zones: not read
-    void NotifyImpact(char *hit);
+    void NotifyImpact(STerrainHit *hit);
     void ComputeCenter();
     void UpdateCenter()
     {

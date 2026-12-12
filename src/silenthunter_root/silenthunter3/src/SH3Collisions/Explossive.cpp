@@ -42,8 +42,8 @@ public:
     }
     CExplossive(CExplossive &other);
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual bool OnHit(char *hit);
-    virtual bool OnImpact(char *hit);
+    virtual bool OnHit(SRayHit *hit);
+    virtual bool OnImpact(STerrainHit *hit);
 
     bool Explode(sObject *by);
 };
@@ -165,23 +165,23 @@ bool CExplossive::Explode(sObject *obj)
     return true;
 }
 
-// The hit callbacks (hit records of the collision code): the struck object is at +0x40 of a
-// projectile hit record and at +0x38 of an impact record; it is cleared once it has exploded.
+// The hit callbacks: the struck object of a projectile hit (SRayHit::m_pHit) or of an impact
+// (STerrainHit::m_pHit) explodes; it is cleared once it has exploded.
 // FUNCTION: SH3COLLISIONS 0x100085a0
-bool CExplossive::OnHit(char *hit)
+bool CExplossive::OnHit(SRayHit *hit)
 {
-    if (Explode(*(sObject **)(hit + 0x40))) {
-        *(sObject **)(hit + 0x40) = 0;
+    if (Explode(hit->m_pHit)) {
+        hit->m_pHit = 0;
         return true;
     }
     return false;
 }
 
 // FUNCTION: SH3COLLISIONS 0x100085d0
-bool CExplossive::OnImpact(char *hit)
+bool CExplossive::OnImpact(STerrainHit *hit)
 {
-    if (Explode(*(sObject **)(hit + 0x38))) {
-        *(sObject **)(hit + 0x38) = 0;
+    if (Explode(hit->m_pHit)) {
+        hit->m_pHit = 0;
         return true;
     }
     return false;

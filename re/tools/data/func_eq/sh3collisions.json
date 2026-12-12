@@ -344,7 +344,7 @@
    "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 2 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)",
    "N4 2026-11-26 (SH3COLLISIONS_CP build): P7 runcases.py OnCollision re-run 32 runs pass; cases.py sh3collisions.oncollision.off1 16 runs / 640 equal to Steam; oncollision.on 16 runs / 640 equal to GWX with HitDamage's unread second argument masked only when it is this-0x18 (ours) / 0 (GWX); docs/community-patches/N4.md"
   ],
-  "symbol": "?OnCollision@SH3CollisionEffects@@UAE_NPAD@Z"
+  "symbol": "?OnCollision@SH3CollisionEffects@@UAE_NPAUSColPair@@@Z"
  },
  "10009eb0": {
   "evidence": [
@@ -352,7 +352,7 @@
    "eosB coverage 2026-11-25: 1 of the original's 6 conditional jumps taken both ways, 3 one way only, 2 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 1/6",
    "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 7 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
-  "symbol": "?OnImpact@SH3CollisionEffects@@UAE_NPAD@Z"
+  "symbol": "?OnImpact@SH3CollisionEffects@@UAE_NPAUSTerrainHit@@@Z"
  },
  "1000a260": {
   "evidence": [

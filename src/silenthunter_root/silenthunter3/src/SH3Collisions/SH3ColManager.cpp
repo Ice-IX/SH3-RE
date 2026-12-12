@@ -1134,10 +1134,10 @@ noinfo:
     }
     if (hit) {
         if (hit->m_pSource && target)
-            m_pListeners->OnHit((char *)hit);
+            m_pListeners->OnHit(hit);
         sRuntimeInstance *e;
         if (hit->m_pHit && (e = FindExplosive(hit->m_pHit, 0x1C)) != 0)
-            ((IExplosive *)e)->OnHit((char *)hit);
+            ((IExplosive *)e)->OnHit(hit);
     }
 }
 
@@ -1244,10 +1244,10 @@ void SH3ColManager::Action(float dt)
             best.m_fEnergy -= col->m_pBody->GetEnergy();
             sRuntimeInstance *e;
             if (best.m_pHit && (e = FindExplosive(best.m_pHit, 0x1C)) != 0)
-                ((IExplosive *)e)->OnImpact((char *)&best);
+                ((IExplosive *)e)->OnImpact(&best);
             std::vector<IExplosive *> list(m_pListeners->m_List);
             for (std::vector<IExplosive *>::iterator it = list.begin(); it != list.end(); ++it)
-                (*it)->OnImpact((char *)&best);
+                (*it)->OnImpact(&best);
             if (!col->m_bCenterValid)
                 col->UpdateCenter();
         }
@@ -1322,7 +1322,7 @@ void SH3ColManager::Action(float dt)
             }
             std::vector<IExplosive *> list(m_pListeners->m_List);
             for (std::vector<IExplosive *>::iterator it = list.begin(); it != list.end(); ++it)
-                (*it)->OnCollision((char *)&pair);
+                (*it)->OnCollision(&pair);
         }
     }
     for (n = g_ColisionableObjects; n; n = n->next)

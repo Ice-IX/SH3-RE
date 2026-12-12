@@ -1002,6 +1002,13 @@ listed here and in the commit):
   0x5AAF21C3, its TRuntime export), now SIMAMMO_CLASSID; ammo + 0x50 is CSimController::m_bMaster (includes
   ../Sim/Sim.h), info + 0x28 sAmmoDamageInfo::m_fMaxRadius (AMMOINFO_CLASSID is AmmoDamageInfo.h's
   AMMODAMAGEINFO_CLASSID). The comment is corrected. V1: PASS.
+- SH3Collisions' IExplosive (the hit listeners) is typed: OnHit(SRayHit *), OnCollision(SColPair *),
+  OnImpact(STerrainHit *) (were char *); CHitListeners::OnHit and ColisionableObject::NotifyImpact follow. The
+  implementations' raw reads go: CExplossive hit + 0x40 / + 0x38 (SRayHit / STerrainHit m_pHit),
+  SH3CollisionEffects hit + 0x44 (SRayHit::m_pSource), ShipDamageState's sHitInfo view (+0x4C SRayHit::m_fDamage,
+  +0x40 / +0x44 SColPair m_fEnergyA / B) and its COL-13 + 0x34 / + 0x2C (STerrainHit m_pObject / m_fEnergy).
+  dll_check / func_eq names updated. Left: camera's ICollisionListener (ShocksCollision.h) is another view of
+  IExplosive (slot names differ: its OnCollision(float *) is slot 1, OnHit). V1: PASS (13 renames only).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

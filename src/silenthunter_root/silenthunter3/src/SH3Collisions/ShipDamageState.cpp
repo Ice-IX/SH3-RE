@@ -66,15 +66,6 @@ public:
 };
 extern CZonesProps *g_pZonesProps;              // SH3ZonesProps.cpp (.bss 0x10020680)
 
-struct sHitInfo                                 // FITTED
-{
-    char  _pad00[0x40];
-    float m_fDamage;                // +0x40
-    float m_fExtra;                 // +0x44
-    char  _pad48[0x4C - 0x48];
-    float m_fLevel;                 // +0x4C
-};
-
 class CShipDamageState : public TRuntime<CShipDamageState, SHIPDAMAGESTATE_CLASSID, sController, CRuntimeProps>,
                          public IExplosive
 {
@@ -106,9 +97,9 @@ public:
     virtual int  HasCollision();
     virtual int  HitAbove(float level);
 
-    virtual bool OnHit(char *hit);
-    virtual bool OnCollision(char *hit);
-    virtual bool OnImpact(char *hit);   // COL-13 (stage 2): the original has no override (IExplosive's: false)
+    virtual bool OnHit(SRayHit *hit);
+    virtual bool OnCollision(SColPair *pair);
+    virtual bool OnImpact(STerrainHit *hit);   // COL-13 (stage 2): the original has no override (IExplosive's: false)
     void ReportCollision(float energy); // COL-13
 
     ZoneMap::iterator FindCompartment(int compartment);
@@ -300,37 +291,37 @@ CShipDamageState::~CShipDamageState()
 }
 
 // FUNCTION: SH3COLLISIONS 0x10012d10
-bool CShipDamageState::OnHit(char *hit)
+bool CShipDamageState::OnHit(SRayHit *hit)
 {
-    m_fHit = m_fHit > ((sHitInfo *)hit)->m_fLevel ? m_fHit : ((sHitInfo *)hit)->m_fLevel;
+    m_fHit = m_fHit > hit->m_fDamage ? m_fHit : hit->m_fDamage;
     return false;
 }
 
 // FUNCTION: SH3COLLISIONS 0x10012d40
-bool CShipDamageState::OnCollision(char *hit)
+bool CShipDamageState::OnCollision(SColPair *pair)
 {
     if (STAB_FIX(FixCollisionCrewReaction)) {
-        // COL-13: SH3ColManager reports every ship pair of the scene (SColPair: A +0x00, B +0x04, the energies
-        // lost at +0x40 / +0x44): only the pairs with our own boat count
-        void *a = *(void **)hit, *b = *(void **)(hit + 4);
+        // COL-13: SH3ColManager reports every ship pair of the scene (with the energies both lost): only the
+        // pairs with our own boat count
+        void *a = pair->m_pA, *b = pair->m_pB;
         if (m_pColObject && (a == (void *)m_pColObject || b == (void *)m_pColObject))
-            ReportCollision(((sHitInfo *)hit)->m_fExtra + ((sHitInfo *)hit)->m_fDamage);
+            ReportCollision(pair->m_fEnergyB + pair->m_fEnergyA);
         return false;
     }
-    float v = ((sHitInfo *)hit)->m_fExtra + ((sHitInfo *)hit)->m_fDamage;
+    float v = pair->m_fEnergyB + pair->m_fEnergyA;
     m_fCollision = !(v < m_fCollision) ? v : m_fCollision;
     return false;
 }
 
 // COL-13 (B, FixCollisionCrewReaction): a grounding (or a static object) of our own boat.  The STerrainHit of
-// SH3ColManager (energy lost at +0x2C, the ColisionableObject at +0x34) arrives twice: from the manager's list
+// SH3ColManager (m_fEnergy lost, m_pObject the ColisionableObject) arrives twice: from the manager's list
 // (every ship) and from our ColisionableObject's NotifyImpact (only damaging impacts); both are filtered.
-bool CShipDamageState::OnImpact(char *hit)
+bool CShipDamageState::OnImpact(STerrainHit *hit)
 {
     if (!STAB_FIX(FixCollisionCrewReaction))
         return false;
-    if (m_pColObject && *(void **)(hit + 0x34) == (void *)m_pColObject)
-        ReportCollision(*(float *)(hit + 0x2C));
+    if (m_pColObject && (void *)hit->m_pObject == (void *)m_pColObject)
+        ReportCollision(hit->m_fEnergy);
     return false;
 }
 
