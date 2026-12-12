@@ -9,7 +9,7 @@
 #include "../Utils/Utils.h"
 
 #define SCALABLEPARTICLEEFFECT_CLASSID 0x36BAFC7F
-#define PARTICLEGENERATOR_CLASSID      0x2D4176A5
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase, PARTICLEGENERATOR_CLASSID (the generator scaled here)
 #define FASTPARTICLEGENERATOR_CLASSID  0x39EEEBA5
 #define MSG_SPE_UNBIND                 0x73CEA0F3
 
@@ -42,7 +42,7 @@ public:
     float       *m_pSource;         // +0x94  Bind: Scale = max(0, |*src| * factor - offset)
     sAutoPointer m_Bound;           // +0x98  the bound object (MSG_SPE_UNBIND when it goes)
     float        m_fInit;           // +0xC4  0 until the generator was found
-    char        *m_pGen;            // +0xC8  the particle generator controller
+    ParticleGeneratorBase *m_pGen;  // +0xC8  the particle generator controller
 
     ScalableParticleEffect(sRuntimeInstance **list, sObject *owner);
     ScalableParticleEffect(ScalableParticleEffect &other);
@@ -145,14 +145,14 @@ void ScalableParticleEffect::Bind(sRefTarget *bound, float *source, float offset
     }
 }
 
-// The source went away: the generator gets its full scale (+0x80 = 1) and is switched off.
+// The source went away: the generator's age is set to its end (m_fAge = 1) and it is stopped (RUN_STOP).
 // FUNCTION: SH3COLLISIONS 0x10009260
 int ScalableParticleEffect::Message(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == MSG_SPE_UNBIND) {
         if (m_pGen) {
-            *(float *)(m_pGen + 0x80) = 1.0f;
-            *(int *)(m_pGen + 0x40) = 0;
+            m_pGen->m_fAge = 1.0f;
+            m_pGen->m_RunMode = RUN_STOP;
         }
         m_pSource = 0;
     }
@@ -200,9 +200,9 @@ void ScalableParticleEffect::Action(float dt)
 {
     sObject *obj = (sObject *)target;
     if (m_fInit == 0.0f) {
-        m_pGen = obj ? (char *)((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, PARTICLEGENERATOR_CLASSID, 0) : 0;
+        m_pGen = obj ? (ParticleGeneratorBase *)((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, PARTICLEGENERATOR_CLASSID, 0) : 0;
         if (!m_pGen)
-            m_pGen = obj ? (char *)((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, FASTPARTICLEGENERATOR_CLASSID, 0) : 0;
+            m_pGen = obj ? (ParticleGeneratorBase *)((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, FASTPARTICLEGENERATOR_CLASSID, 0) : 0;
         if (!m_pGen) {
             Trace("The ScalableParticleEffect controller on %s is useless:There is no particle generator assigned on this object!",
                   obj && obj->name ? obj->name : "NO_NAME");
@@ -210,28 +210,28 @@ void ScalableParticleEffect::Action(float dt)
             DeleteMe();
             return;
         }
-        m_fGenRadius = *(float *)(m_pGen + 0x84);
-        m_fGenSolidAngle = *(float *)(m_pGen + 0x88);
-        m_fGenLife = *(float *)(m_pGen + 0x44);
-        m_fGenDensity = *(float *)(m_pGen + 0x48);
-        m_fGenVelocity = *(float *)(m_pGen + 0x4C);
-        m_fGenWeight = *(float *)(m_pGen + 0x50);
-        m_fGenSize = *(float *)(m_pGen + 0x54);
-        m_fGenSpin = *(float *)(m_pGen + 0x58);
+        m_fGenRadius = m_pGen->m_EmissionArea[0];
+        m_fGenSolidAngle = m_pGen->m_EmissionArea[1];
+        m_fGenLife = m_pGen->m_LifeScale;
+        m_fGenDensity = m_pGen->m_DensityScale;
+        m_fGenVelocity = m_pGen->m_VelocityScale;
+        m_fGenWeight = m_pGen->m_WeightScale;
+        m_fGenSize = m_pGen->m_SizeScale;
+        m_fGenSpin = m_pGen->m_SpinScale;
         m_fInit = 1.0f;
     }
     if (m_pSource)
         m_fScale = SPE_MAX(0.0f, (m_bAbs ? (float)fabs(*m_pSource) : *m_pSource) * m_fFactor - m_fOffset);
     float inv = 1.0f - m_fScale;
     if (m_pGen) {
-        *(float *)(m_pGen + 0x84) = m_fRadius * m_fScale + inv * m_fGenRadius;
-        *(float *)(m_pGen + 0x88) = m_fSolidAngle * m_fScale + inv * m_fGenSolidAngle;
-        *(float *)(m_pGen + 0x44) = m_fLifeScale * m_fScale + inv * m_fGenLife;
-        *(float *)(m_pGen + 0x48) = m_fDensityScale * m_fScale + inv * m_fGenDensity;
-        *(float *)(m_pGen + 0x4C) = m_fVelocityScale * m_fScale + inv * m_fGenVelocity;
-        *(float *)(m_pGen + 0x50) = m_fWeightScale * m_fScale + inv * m_fGenWeight;
-        *(float *)(m_pGen + 0x54) = m_fSizeScale * m_fScale + inv * m_fGenSize;
-        *(float *)(m_pGen + 0x58) = m_fSpinScale * m_fScale + inv * m_fGenSpin;
+        m_pGen->m_EmissionArea[0] = m_fRadius * m_fScale + inv * m_fGenRadius;
+        m_pGen->m_EmissionArea[1] = m_fSolidAngle * m_fScale + inv * m_fGenSolidAngle;
+        m_pGen->m_LifeScale = m_fLifeScale * m_fScale + inv * m_fGenLife;
+        m_pGen->m_DensityScale = m_fDensityScale * m_fScale + inv * m_fGenDensity;
+        m_pGen->m_VelocityScale = m_fVelocityScale * m_fScale + inv * m_fGenVelocity;
+        m_pGen->m_WeightScale = m_fWeightScale * m_fScale + inv * m_fGenWeight;
+        m_pGen->m_SizeScale = m_fSizeScale * m_fScale + inv * m_fGenSize;
+        m_pGen->m_SpinScale = m_fSpinScale * m_fScale + inv * m_fGenSpin;
     }
     sObject *to = m_pMoveTo;
     if (to) {
