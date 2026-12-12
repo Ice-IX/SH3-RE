@@ -26,45 +26,16 @@
 #define SHOOTER_CLASSID         0x2F39AE75      // our name
 #define NOSINK_CLASSID          0x2E7A6593      // our name
 
-// A zone type of the zone properties (a view of SH3ZonesProps.cpp's CZoneType).   // FITTED
-struct CZoneTypeV
-{
-    void *_vfptr;
-    float m_fMultiplier;            // +0x04
-    float m_fFlotation;             // +0x08
-    float m_f0C;                    // +0x0C
-    float m_fArmor;                 // +0x10
-    float m_f14;                    // +0x14
-    float m_fFlood;                 // +0x18
-    float m_fMaxDamage;             // +0x1C
-    bool  m_b20;                    // +0x20
-    float m_fChance;                // +0x24
-    bool  m_bCritical;              // +0x28
-    int   m_nOwner;                 // +0x2C
-    int   m_nHitPoints;             // +0x30
-    int   m_n34;                    // +0x34
-    void *m_p38;                    // +0x38
-    int   m_nValue;                 // +0x3C
-    float m_fDamageFactor;          // +0x40
-};
+#include "SH3ZonesProps.h"   // CZoneType, CZonesProps, CZonesPropsData (were views here)
 
 // The zone properties' user data (SH3ZonesProps.cpp's CZonesPropsData +0x1C).   // our view
-struct SZonesPropsData
-{
-    char  _pad[0x28];
-    char  (*m_szNames)[0x40];       // +0x28
-    int   m_n2C;                    // +0x2C
-    CZoneTypeV *m_pTypes;           // +0x30
-    unsigned short m_nDefault;      // +0x34
-};
-
 // A2-SIM-01: a zone type by index; with the fixes on, a type < 0 (-1: no type) gives SH3ZonesProps.cpp's
 // default record instead of &types[-1] (a read of the heap in front of the array).
 void *StabNoZoneType();             // SH3ZonesProps.cpp
 // A2-SIM-01: a zone type by index; with the fixes on, type -1 (no type) gives the neutral record of
 // SH3ZonesProps.cpp StabNoZoneType (damage factor 0: the original's effect) instead of reading the heap in front of
 // the array. Loaded data never gets here with type -1 (CZonesCtrl::Load removes those zones); see StabNoZoneType.
-#define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneTypeV *)StabNoZoneType() : &(types)[type], &(types)[type])
+#define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneType *)StabNoZoneType() : &(types)[type], &(types)[type])
 
 // The controller that fired an ammunition (another DLL).   // our view
 struct CShooter : public sController
@@ -99,7 +70,7 @@ struct CSinkSweep : public sVirtual
 };
 
 #include "../Kernel/FastMath.h"   // FastSqrt
-inline SZonesPropsData *ZonesProps(sRuntimeInstance *p) { return *(SZonesPropsData **)((char *)p + 0x1C); }
+inline CZonesProps *ZonesProps(sRuntimeInstance *p) { return ((CZonesPropsData *)p)->m_pProps; }
 
 typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);
 sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx);            // SH3ZonesCtrl.cpp
@@ -174,13 +145,13 @@ static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
         return 0;
     STAB_RETV(!col->m_pZonesProps || !ZonesProps(col->m_pZonesProps), (int)zone_) CZoneState *zone = zone_;   // COL-08: no zone properties (Zones.cfg missing): no check
     sObject *self = (sObject *)col->target;
-    SZonesPropsData *props = ZonesProps(col->m_pZonesProps);
+    CZonesProps *props = ZonesProps(col->m_pZonesProps);
     if (obj == self) {
         int type = zone->m_pZone->m_nType;
-        if (STAB_ZONETYPE(props->m_pTypes, type)->m_bCritical && zone->m_fLevel < 1.0f)   // A2-SIM-01: type -1
+        if (STAB_ZONETYPE(props->m_pTypes, type)->m_bDestructible && zone->m_fLevel < 1.0f)   // A2-SIM-01: type -1
             WriteLog("The Ship %s has a zone of type %s which destroys the ship. This might cause application to crash!\n",
-                self->name ? self->name : "NO NAME", props->m_szNames[type]);
-    } else if (STAB_ZONETYPE(props->m_pTypes, zone->m_pZone->m_nType)->m_fFlotation > 0.0f) {   // A2-SIM-01: type -1
+                self->name ? self->name : "NO NAME", props->m_pTypeNames[type]);
+    } else if (STAB_ZONETYPE(props->m_pTypes, zone->m_pZone->m_nType)->m_fFlotability > 0.0f) {   // A2-SIM-01: type -1
         if (!(*(sRuntimeInstance **)&obj->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0))
             WriteLog("The object %s on ship %s has a zone which affect flotability. This might be useles!\n",
                 obj->name ? obj->name : "NO NAME", self->name ? self->name : "NO NAME");
@@ -193,7 +164,7 @@ static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
 float CArmorInfo::GetArmor(int zone_, int type_)
 {
     CZone *zone = (CZone *)zone_;
-    CZoneTypeV *type = (CZoneTypeV *)type_;
+    CZoneType *type = (CZoneType *)type_;
     if (zone->m_fArmor >= 0.0f)
         return zone->m_fArmor;
     if (type->m_fArmor >= 0.0f)
@@ -276,7 +247,7 @@ int CSinkSweep::Message(int msg, unsigned int p1, unsigned int p2)
             float d = z->m_pZone->Distance2(p, 0);
             z->GetType();
             float level;
-            if (z->GetType()->m_fFlotation <= 0.0f)
+            if (z->GetType()->m_fFlotability <= 0.0f)
                 level = (float)(Random32() * 2.3283064365386963e-10);
             else
                 level = 1.0f;
@@ -599,7 +570,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
     if (m_bInvulnerable)
         return 0.0f;
-    SZonesPropsData *props = STAB_SEL(m_pZonesProps ? ZonesProps(m_pZonesProps) : 0, ZonesProps(m_pZonesProps));   // COL-08: no zone properties
+    CZonesProps *props = STAB_SEL(m_pZonesProps ? ZonesProps(m_pZonesProps) : 0, ZonesProps(m_pZonesProps));   // COL-08: no zone properties
     float total = 0.0f;
     CZonesCtrl *zones;
     if (obj == (sObject *)target)
@@ -613,7 +584,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
         int pen = ammo->Penetrates((int)obj, (CHitTarget *)hit);   // GetDamage's mode (0 / 1 / 2)
         for (int i = 0; i < n; i++) {
             CZoneState *z = &zones->m_pStates[i];
-            CZoneTypeV *t = STAB_ZONETYPE(props->m_pTypes, z->m_pZone->m_nType);   // A2-SIM-01: type -1
+            CZoneType *t = STAB_ZONETYPE(props->m_pTypes, z->m_pZone->m_nType);   // A2-SIM-01: type -1
             if (!t)
                 continue;
             float closest[3];
@@ -623,10 +594,10 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
             float dmg = ammo->GetDamage(dist, armor, pen);
             if (dmg > 0.0f) { float zd = dmg * t->m_fDamageFactor;
                 float extra = (dist * 40.0f + 5.0f) * 0.04f;
-                if (t->m_nHitPoints && extra < t->m_fMaxDamage)
-                    extra = t->m_fMaxDamage;    // (the delay; the excess damage SetDamage returns is summed)
+                if (t->m_nCargo && extra < t->m_fExplodingTime)
+                    extra = t->m_fExplodingTime;    // (the delay; the excess damage SetDamage returns is summed)
                 extra = z->SetDamage(zd, closest[1] + obj->world.t[1] < 0.0f, type, extra);
-                total = (float)z->GetType()->m_nValue * extra + total;
+                total = (float)z->GetType()->m_nHitPoints * extra + total;
                 float s = ammo->m_fEF * 100.0f;
                 float dir[3];
                 dir[0] = s * hit->m_vDir[0];
@@ -662,8 +633,8 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
         int n = zones->GetZoneCount();
         for (int i = 0; i < n; i++) {
             CZoneState *z = &zones->m_pStates[i];
-            if (z->GetType()->m_fFlood > 0.0f) {
-                float lim = ratio * z->GetType()->m_fFlood;
+            if (z->GetType()->m_fCrashDepth > 0.0f) {
+                float lim = ratio * z->GetType()->m_fCrashDepth;
                 float lim8 = lim * 0.8f;
                 float *c = z->m_pZone->GetCenter();
                 float depth = -(c[0] * ux + c[1] * uy + c[2] * uz + ty);
@@ -784,8 +755,8 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
         if (z) {
             if (hit->m_fDamage < FLT_MIN)
                 return 0.0f;
-            float r = z->SetDamage(hit->m_fDamage * ((CZoneTypeV *)hit->m_pZoneType)->m_fDamageFactor, false, type, 0);
-            total = (float)z->GetType()->m_nValue * r + total;
+            float r = z->SetDamage(hit->m_fDamage * ((CZoneType *)hit->m_pZoneType)->m_fDamageFactor, false, type, 0);
+            total = (float)z->GetType()->m_nHitPoints * r + total;
             sObject *o = hit->m_pHit;
             if (!o)
                 o = hit->m_pObject;
@@ -919,10 +890,10 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
     if (ammo->m_n34 == 1)
         net = false;
     sObject *obj = (sObject *)target;
-    SZonesPropsData *props = m_pZonesProps ? ZonesProps(m_pZonesProps) : 0;
+    CZonesProps *props = m_pZonesProps ? ZonesProps(m_pZonesProps) : 0;
     CZonesCtrl *zones = 0;          // also HitDamage's (unread) second argument, as in the original.  A3-COL-08: zeroed before the branches as the original (0x10003d6a xor ebp,ebp / mov [esp+0x68],ebp); it was uninitialised when hit->m_pZone is preset
     if (!hit->m_pZone) {
-        hit->m_pZoneType = props ? &props->m_pTypes[props->m_nDefault] : 0;
+        hit->m_pZoneType = props ? &props->m_pTypes[(unsigned short)props->m_nDefault] : 0;
         float lp[3];
         if (!hit->m_pHit || !(zones = (CZonesCtrl *)hit->m_pHit->subObjects->FindByID(0, ZONES_CLASSID, 0))) {
             zones = (CZonesCtrl *)m_pZones;
@@ -958,14 +929,14 @@ nozone:
     CZoneState *zone = hit->m_pZone;
     if (STAB_SEL(zone && expl && expl->IsKindOf(SHOOTER_CLASSID) && zone->GetType(), zone && expl && expl->IsKindOf(SHOOTER_CLASSID))) {   // COL-08: GetType() is 0 without zone properties
         int *own = expl->m_pOwner;
-        if (!own || own[0] == -1 || own[0] != zone->GetType()->m_nOwner || own[1] != (int)obj->ID[0] || own[2] != (int)obj->ID[1]) {
-            if (zone->GetType()->m_fChance <= FLT_MIN)
+        if (!own || own[0] == -1 || own[0] != zone->GetType()->m_nCategory || own[1] != (int)obj->ID[0] || own[2] != (int)obj->ID[1]) {
+            if (zone->GetType()->m_fCriticalChance <= FLT_MIN)
                 goto done;
             float r = RandomRange(0.0f, 1.0f);
-            if (zone->GetType()->m_fChance <= r || ammo->Penetrates((int)obj, (CHitTarget *)hit) != 2)
+            if (zone->GetType()->m_fCriticalChance <= r || ammo->Penetrates((int)obj, (CHitTarget *)hit) != 2)
                 goto done;
         }
-        CZoneTypeV *t = (CZoneTypeV *)hit->m_pZoneType;
+        CZoneType *t = (CZoneType *)hit->m_pZoneType;
         local.m_fEF *= t->m_fMultiplier;
         ammo = &local;
         local.m_fMinRadius = local.m_fMinRadius * t->m_fMultiplier * 10.0f;

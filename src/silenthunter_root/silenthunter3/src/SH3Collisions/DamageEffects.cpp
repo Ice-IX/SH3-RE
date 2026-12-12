@@ -28,40 +28,8 @@ struct IExplosiveSink { virtual void Release(int) = 0; };    // FITTED
 extern CZonesProps *g_pZonesProps;              // SH3ZonesProps.cpp
 
 // Views of other TUs' classes (only the members used here).   // FITTED
-class CZoneType { public: int GetCargo(int custom); };      // SH3ZonesProps.cpp (0x10010730)
 class CObjectRemains { public: sObject *CreateRemains(); }; // ObjectRemains.cpp (0x100088f0)
-struct SZoneEffectV { float m_fLevel; int m_nChance; sObject *m_pEffect; };
-struct CZoneTypeV
-{
-    void *_vfptr;
-    float m_fMultiplier;            // +0x04
-    float m_fFlotation;             // +0x08
-    float m_fFloodRate;             // +0x0C
-    float m_f10;                    // +0x10
-    float m_fWaterLimit;            // +0x14
-    float m_f18;                    // +0x18
-    float m_f1C;                    // +0x1C
-    bool  m_b20;                    // +0x20
-    float m_f24;                    // +0x24
-    bool  m_bCritical;              // +0x28
-    int   m_n2C;                    // +0x2C
-    int   m_nCargo;                 // +0x30
-    int   m_nLinkType;              // +0x34
-    std::vector<SZoneEffectV> *m_pEffects;  // +0x38
-    int   m_n3C;                    // +0x3C
-    float m_f40;                    // +0x40
-};
-struct SCargoV { char _pad[0x10]; sObject *m_pEffect; float m_fFactor; };
-struct SZonesPropsV
-{
-    char  _pad[0x30];
-    CZoneTypeV *m_pTypes;           // +0x30
-    int   m_n34;                    // +0x34
-    SCargoV *m_pCargo;              // +0x38
-    int   m_n3C;                    // +0x3C
-    float m_fExplosion;             // +0x40
-};
-#define ZPROPS ((SZonesPropsV *)g_pZonesProps)
+#include "SH3ZonesProps.h"   // CZoneType, SZoneEffect, SCargoType, CZonesProps (were views here)
 
 // A2-SIM-01: a zone type by index; with the fixes on, a type < 0 (-1: no type, the CZone default) gives
 // SH3ZonesProps.cpp's default record instead of &m_pTypes[-1] (a read of the heap in front of the array).
@@ -69,7 +37,7 @@ void *StabNoZoneType();             // SH3ZonesProps.cpp
 // A2-SIM-01: a zone type by index; with the fixes on, type -1 (no type) gives the neutral record of
 // SH3ZonesProps.cpp StabNoZoneType (damage factor 0: the original's effect) instead of reading the heap in front of
 // the array. Loaded data never gets here with type -1 (CZonesCtrl::Load removes those zones); see StabNoZoneType.
-#define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneTypeV *)StabNoZoneType() : &(types)[type], &(types)[type])
+#define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneType *)StabNoZoneType() : &(types)[type], &(types)[type])
 
 #include "SH3ZonesCtrl.h"   // CZone, CZonesMesh, CZonesCtrl, CZoneState
 
@@ -271,7 +239,7 @@ void DamageEffects::Explode(CZone *zone)
     CColMgrV *mgr = (CColMgrV *)((CGameSim *)m_pRoot)->m_818;    // the collision manager the explosion goes to
     if (!mgr)
         return;
-    SCargoV *cargo = &ZPROPS->m_pCargo[((CZoneType *)STAB_ZONETYPE(ZPROPS->m_pTypes, zone->m_nType))->GetCargo(m_pZones->m_nCargo)];   // A2-SIM-01: type -1
+    SCargoType *cargo = &g_pZonesProps->m_pCargo[(STAB_ZONETYPE(g_pZonesProps->m_pTypes, zone->m_nType))->GetCargo(m_pZones->m_nCargo)];   // A2-SIM-01: type -1
     float size[3];
     zone->GetSize(size);
     s_Info.m_n34 = 1;
@@ -297,14 +265,14 @@ void DamageEffects::Explode(CZone *zone)
     //
     float e = s_Info.m_fEF * 0.01f;
     *(unsigned int *)&e = (*(unsigned int *)&e >> 1) + 0x1FBC4B00;
-    s_Info.m_fMaxRadius = ZPROPS->m_fExplosion * cargo->m_fFactor * e;
+    s_Info.m_fMaxRadius = g_pZonesProps->m_fExplosionRange * cargo->m_fFactor * e;
     float p[3];
-    if (cargo->m_pEffect) {
+    if (cargo->m_pExplosion) {
         float *c = zone->GetCenter();
         p[0] = c[0];
         p[1] = c[1];
         p[2] = c[2]; p[1] += zone->GetHalfSize(1);
-        utl::CloneObject(cargo->m_pEffect, (sObject *)target, &p);
+        utl::CloneObject(cargo->m_pExplosion, (sObject *)target, &p);
     }
     float *c = zone->GetCenter();
     p[0] = c[0];
@@ -573,7 +541,7 @@ void DamageEffects::StartEffect(CZoneState *zone, float *pos)
     if (level < 0.0f)
         return;
     sRefTarget *cur = zone->m_Effect.Get();
-    std::vector<SZoneEffectV> *fx = zone->GetType()->m_pEffects;
+    std::vector<SZoneEffect> *fx = zone->GetType()->m_pEffects;
     if (!fx->size())
         return;
     float best = 0;
@@ -699,7 +667,7 @@ int DamageEffects::Flood(float dt)
             plane[1] = -obj->world.m[1][1];
             plane[2] = -obj->world.m[1][2];
             plane[3] = -obj->world.t[1];
-            CZoneTypeV *t = STAB_ZONETYPE(ZPROPS->m_pTypes, z->m_pZone->m_nType);   // A2-SIM-01: type -1
+            CZoneType *t = STAB_ZONETYPE(g_pZonesProps->m_pTypes, z->m_pZone->m_nType);   // A2-SIM-01: type -1
             z->Update(dt, plane);
             if (m_pLevels[i] != z->m_fLevel) {
                 if (z->m_fLevel < 1.0f || ((CZoneType *)t)->GetCargo(m_pZones->m_nCargo) < 1)
@@ -730,7 +698,7 @@ int DamageEffects::Flood(float dt)
                 s[2] = (unsigned char)(int)(z->m_fFlood * 255.0f);
             }
             if (m_bMaster && z->m_fLevel >= 1.0f) {
-                if (t->m_bCritical || m_pRemains)
+                if (t->m_bDestructible || m_pRemains)
                     m_nState = 1;
                 if (z->m_pLinkObj && z->m_pLinkObj->Get() && ((sObject *)z->m_pLinkObj->Get())->parent != obj) {
                     sRefTarget *next = obj->sibling;
@@ -970,9 +938,9 @@ float CZoneState::SetDamage(float damage, bool below, int type, float delay)
 // FUNCTION: SH3COLLISIONS 0x100072d0
 float CZoneState::GetTimeToSink()
 {
-    CZoneTypeV *t = STAB_ZONETYPE(ZPROPS->m_pTypes, m_pZone->m_nType);   // A2-SIM-01: type -1
+    CZoneType *t = STAB_ZONETYPE(g_pZonesProps->m_pTypes, m_pZone->m_nType);   // A2-SIM-01: type -1
     float f = GetFlood();
-    if (t->m_fFlotation > 0.0f && f > 0.0f && t->m_fFloodRate > 0.0f) {
+    if (t->m_fFlotability > 0.0f && f > 0.0f && t->m_fFloodRate > 0.0f) {
         float fl = m_fFlood < 1.0f ? m_fFlood : 1.0f;
         return (1.0f - fl) / (f * t->m_fFloodRate);
         //
@@ -990,10 +958,10 @@ void BoxCorner(float *dir, float *box, float *out)
 }
 
 // FUNCTION: SH3COLLISIONS 0x100073d0
-CZoneTypeV *CZoneState::GetType()
+CZoneType *CZoneState::GetType()
 {
     if (g_pZonesProps)
-        return STAB_ZONETYPE(ZPROPS->m_pTypes, m_pZone->m_nType);   // A2-SIM-01: type -1
+        return STAB_ZONETYPE(g_pZonesProps->m_pTypes, m_pZone->m_nType);   // A2-SIM-01: type -1
     return 0;
 }
 
@@ -1003,7 +971,7 @@ float CZoneState::GetFlood()
 {
     if (m_fLevel == 1.0f)
         return 1.0f;
-    if (m_fWater < STAB_ZONETYPE(ZPROPS->m_pTypes, m_pZone->m_nType)->m_fWaterLimit)   // A2-SIM-01: type -1
+    if (m_fWater < STAB_ZONETYPE(g_pZonesProps->m_pTypes, m_pZone->m_nType)->m_fCriticFlotation)   // A2-SIM-01: type -1
         return 0.0f;
     return m_fWater;
 }
@@ -1076,7 +1044,7 @@ void CZoneState::LinkTo(CZoneState *z)
     if (type < 0)
         return;
     if (m_pParent) {
-        if (z->m_pZone->m_nType != ZPROPS->m_pTypes[m_pZone->m_nType].m_nLinkType)
+        if (z->m_pZone->m_nType != g_pZonesProps->m_pTypes[m_pZone->m_nType].m_nFather)
             return;
     }
     if (p)
@@ -1125,8 +1093,8 @@ void CZoneState::Update(float dt, float *plane)
     if (m_fLevel >= 1.0f)
         m_fWater = 1.0f;
     CZone *zone = m_pZone;
-    CZoneTypeV *t = STAB_ZONETYPE(ZPROPS->m_pTypes, zone->m_nType);   // A2-SIM-01: type -1
-    if (t->m_fFlotation > 0.0f && t->m_fWaterLimit <= m_fWater) {
+    CZoneType *t = STAB_ZONETYPE(g_pZonesProps->m_pTypes, zone->m_nType);   // A2-SIM-01: type -1
+    if (t->m_fFlotability > 0.0f && t->m_fCriticFlotation <= m_fWater) {
         float p[3];
         if (zone->m_nShape == 1)
             BoxCorner(plane, ((CBoxZone *)zone)->m_vMin, p);   // min, max: the box
@@ -1160,7 +1128,7 @@ void CZoneState::LinkZones(sObject *obj, Transform3D *tr)
             CZoneState *states = zones->m_pStates;
             int n = zones->GetZoneCount();
             for (CZoneState *z = states; n > 0; n--, z++) {
-                if (STAB_SEL(m_pZone->m_nType >= 0 && z->m_pZone->m_nType == ZPROPS->m_pTypes[m_pZone->m_nType].m_nLinkType, z->m_pZone->m_nType == ZPROPS->m_pTypes[m_pZone->m_nType].m_nLinkType)) {   // COL-08: no m_pTypes[-1] read for a type -1 zone
+                if (STAB_SEL(m_pZone->m_nType >= 0 && z->m_pZone->m_nType == g_pZonesProps->m_pTypes[m_pZone->m_nType].m_nFather, z->m_pZone->m_nType == g_pZonesProps->m_pTypes[m_pZone->m_nType].m_nFather)) {   // COL-08: no m_pTypes[-1] read for a type -1 zone
                     LinkTo(z);
                     continue;
                 }
@@ -1223,7 +1191,7 @@ CZoneState::~CZoneState()
 // FUNCTION: SH3COLLISIONS 0x10006460
 // ??_GDamageEffects
 // FUNCTION: SH3COLLISIONS 0x100052e0
-// vector<SZoneEffectV>::size
+// vector<SZoneEffect>::size
 // FUNCTION: SH3COLLISIONS 0x100053f0
 // ??_G TColMessage<0x4A>
 // FUNCTION: SH3COLLISIONS 0x10005440

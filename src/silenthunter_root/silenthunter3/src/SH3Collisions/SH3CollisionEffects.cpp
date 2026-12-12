@@ -45,7 +45,7 @@ struct CEffectCtl : public sController
 #define COL_BODY(c)     (((ColisionableObject *)(c))->m_pBody)
 #define COL_MASS(c)     (COL_BODY(c)->m_fMass)
 class CZonesProps;
-extern CZonesProps *g_pZonesProps;                  // SH3ZonesProps.cpp
+#include "SH3ZonesProps.h"   // g_pZonesProps (CZonesProps)
 void TransformPoint(float *r, float *tr, float *v); // ColisionableObject.cpp
 
 class SH3CollisionEffects : public sRuntimeInstance, public IExplosive
@@ -193,7 +193,7 @@ bool SH3CollisionEffects::OnCollision(char *hit_)
     SColPair *pair = (SColPair *)hit_;
     ColisionableObject *a = pair->m_pA;
     ColisionableObject *b = pair->m_pB;
-    STAB_RETV(!g_pZonesProps, false) float e = (pair->m_fEnergyB + pair->m_fEnergyA) * *(float *)((char *)g_pZonesProps + 0x44);   // COL-08: no Zones.cfg: no collision factor
+    STAB_RETV(!g_pZonesProps, false) float e = (pair->m_fEnergyB + pair->m_fEnergyA) * g_pZonesProps->m_fCollisionFactor;   // COL-08: no Zones.cfg: no collision factor
     if (e < 0.0f)
         return false;
     SRayHit h;

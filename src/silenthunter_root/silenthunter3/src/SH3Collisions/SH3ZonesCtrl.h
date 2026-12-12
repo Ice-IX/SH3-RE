@@ -164,7 +164,7 @@ public:
 
 // The damage state of a zone (0x68 bytes, vftable 0x1001a520; DamageEffects.cpp, dtor 0x10007970): CZonesCtrl
 // keeps one per zone (m_pStates).   // our names
-struct CZoneTypeV;                  // a zone type of SH3ZonesProps.cpp (CZoneType), as each TU views it
+class CZoneType;                    // a zone type (SH3ZonesProps.h)
 struct CZoneState
 {
     CZoneState *m_pParent;          // +0x04  the zone it is linked to
@@ -184,7 +184,7 @@ struct CZoneState
     int   m_nNextType;              // +0x64
 
     CZoneState();
-    virtual CZoneTypeV *GetType();                  // 0
+    virtual CZoneType *GetType();                  // 0
     virtual float GetFlood();                       // 1
     virtual float GetTimeToSink();                  // 2
     virtual float SetDamage(float damage, bool below, int type, float delay);  // 3

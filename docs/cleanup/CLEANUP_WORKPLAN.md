@@ -963,6 +963,17 @@ listed here and in the commit):
   null test (col ? col + 0x74 : 0) the original does not have. V1: PASS. Left in SH3Collisions: AmmoDamageInfo.h's
   CArmorInfo / CHitTarget views, ColisionableObject.cpp's SZonesPropsData view (SH3ZonesProps' data), the
   g_pZonesProps / CZone / zone-state reads, DamageEffects' m_vDir from ColisionableObject.cpp, CPCollisions, Explossive.
+- New SH3Collisions/SH3ZonesProps.h: CZoneType, SZoneEffect, SCargoType, CZonesProps, CZonesPropsData (class
+  0x346F3CD1), IZonesSweep, the MSG_ZP ids, out of SH3ZonesProps.cpp. Its views are gone: ColisionableObject.cpp's
+  CZoneTypeV / SZonesPropsData, DamageEffects.cpp's CZoneType stub, SZoneEffectV, CZoneTypeV, SCargoV, SZonesPropsV
+  (ZPROPS), SH3ZonesCtrl.h's CZoneTypeV (CZoneState::GetType returns CZoneType *; dll_check name updated). The
+  views' member names give way to the loader's (by offset): +0x08 m_fFlotability, +0x14 m_fCriticFlotation
+  (was m_f14 / m_fWaterLimit), +0x18 m_fCrashDepth (m_fFlood), +0x1C m_fExplodingTime (m_fMaxDamage), +0x24
+  m_fCriticalChance (m_fChance), +0x28 m_bDestructible (m_bCritical), +0x2C m_nCategory (m_nOwner), +0x30 m_nCargo
+  (m_nHitPoints), +0x34 m_nFather (m_nLinkType), +0x3C m_nHitPoints (m_nValue); CZonesProps m_pTypeNames,
+  m_fExplosionRange, SCargoType::m_pExplosion; ColisionableObject's m_nDefault index keeps the view's unsigned
+  short ((unsigned short) cast). g_pZonesProps + 0x44 / + 0x2C are m_fCollisionFactor / m_nTypes; SH3ZonesCtrl's
+  zone-state + 0x10 is m_pZone. V1: PASS (GetType renamed only).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

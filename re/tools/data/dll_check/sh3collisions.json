@@ -250,7 +250,7 @@
 "?GetTimeToSink@CZoneState@@UAEMXZ"
 ],
 "100073d0": [
-"?GetType@CZoneState@@UAEPAUCZoneTypeV@@XZ"
+"?GetType@CZoneState@@UAEPAVCZoneType@@XZ"
 ],
 "100073f0": [
 "?GetFlood@CZoneState@@UAEMXZ"

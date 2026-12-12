@@ -49,8 +49,7 @@ struct CMsgFinder : public sVirtual         // ColisionableObject.h (SH3ColManag
     CMsgFinder(int msg) { m_nMsg = msg; }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
 };
-class CZonesProps;
-extern CZonesProps *g_pZonesProps;          // SH3ZonesProps.cpp
+#include "SH3ZonesProps.h"   // g_pZonesProps (CZonesProps)
 
 // FUNCTION: SH3COLLISIONS 0x1000e100
 // Halves a sphere and adds the other half (the shift uses the sphere index, as in the binary).
@@ -699,7 +698,7 @@ void UpdateZones(sObject *obj)
         if (s_pObjList && z->m_pMesh->m_pAll)
             s_pObjList->Add(&z->m_node);
         for (int i = 0; i < z->GetZoneCount(); i++) {
-            if (g_pZonesProps && *(unsigned short *)((char *)g_pZonesProps + 0x2C) <= z->m_pStates[i].m_pZone->m_nType) {
+            if (g_pZonesProps && g_pZonesProps->m_nTypes <= z->m_pStates[i].m_pZone->m_nType) {
                 WriteLog("On object %s there is a zone with type ID greater than maximum allowed\n", obj->name ? obj->name : "???");
                 z->m_pStates[i].m_pZone->m_nType = 0;
             }
@@ -735,7 +734,7 @@ CZonesCtrl *CZonesCtrl::FindNearest(float *p, float r, float *dist, int *index, 
         VectorInverseTransform(lp, obj->world, *(float (*)[3])p);
         for (int i = 0; i < zc->GetZoneCount(); i++) {
             float d = *dist;
-            CZone *z = *(CZone **)((char *)&zc->m_pStates[i] + 0x10);
+            CZone *z = zc->m_pStates[i].m_pZone;
             if (z->m_nShape == 0) {
                 CSphereZone *s = (CSphereZone *)z;
                 d = r - SphereOverlap(lp, &r, s->m_vCenter, &s->m_fRadius, cp, 0);
