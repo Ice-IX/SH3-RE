@@ -449,7 +449,7 @@ public:
     MenuItem* m_278c;                           // +0x278c
     char m_2790[100];                           // +0x2790  text of m_278c
     MenuStatBmpArray* m_27f4;                   // +0x27f4
-    char m_27f8;                                // +0x27f8
+    bool m_27f8;                                // +0x27f8  the event camera's m_127, kept while the barracks are shown
     char _pad_27f9[0x3];
     MenuItem* m_27fc[2];                        // +0x27fc
     MenuItem* m_2804[3];                        // +0x2804

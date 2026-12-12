@@ -39,6 +39,9 @@ bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x54
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 26: no line moves)
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
+#include "../../Sim/Submarine.h"        // unit_Ship / unit_Submarine (the player boat: CareerUnitB, GetSelectionB)
+#include "../../Mission/MisUnitsConfig.h"  // CMisUnitsConfig (CGameSim::m_units)
+#include "PageEventCamera.h"             // CPageEventCamera (m_127)
 // Category B switches of this page (docs/stability/GAMEPLAY_FIXES.md)
 STAB_SWITCH(FixPromotionMarks, 1)            // SH3A-25
 STAB_SWITCH(FixDamageControlCasualties, 0)   // SH3A-39
@@ -68,7 +71,7 @@ void StabDoubleClickConsumed();              // A3-G1-10 (SH3/input.cpp)
 // Members of the not yet laid out parts of the page (offset access, same code as a member).
 #define PB_AT(T, off) (*(T*)((char*)this + (off)))
 // Career fields not in the shared CCareer layout (offset access).
-#define PB_CAREER(T, off) (*(T*)((char*)CareerB() + (off)))
+
 
 // SH3A-48 (B, FixBarracksDisplay): the portrait control m_1160 (77 frames) holds pool candidates at
 // frame = face and officers at face + 32, so pool faces 32..51 and officer faces 0..19 shared frames
@@ -118,24 +121,11 @@ inline int OfficerSlot(int cat)
     return -1;
 }
 
-// Crew name tables of the career (0x7fb4 bytes, by value): n first names, the surname count
-// per first name, and the face count at +0x77dc.  Layout between them unknown.  (names invented)
-struct SCrewNameTable {
-    int n;                      // +0x00
-    int nLast[64];              // +0x04  per first name (size unknown)
-    char _pad_104[0x77dc - 0x104];
-    int nFaces;                 // +0x77dc
-    char _pad_77e0[0x7fb4 - 0x77e0];
-};
-// A pool of unused (first, last) name pairs (0x3cc bytes; career +0x1cc294 / +0x1cc660).
-struct SCrewNamePool {
-    int first[121];             // +0x000
-    int last[121];              // +0x1e4
-    int n;                      // +0x3c8
-};
-
+// (the head tables are CGameInfo's SHeadSets m_headSets[0] officers / [1] crew, the pools of used (nation,
+// head) pairs its SHeadPools m_usedHeads[0] crew / [1] recruits: game/gameinfo.h)
+#line 140
 // An animated crew figure of the barracks scene (0x5c bytes; the ctor's tables).  Names unknown.
-// +0x3c..+0x58 are the crew member's name/face attributes (PickCrewName's outputs).
+// +0x3c..+0x58 are the crew member's name/face attributes (PickCrewHead's outputs).
 struct SBarracksFigure {
     int m_0;                    // +0x00  surname (g_CrewSurnames*)
     int m_4;                    // +0x04  first name (g_CrewFirstNames)
@@ -162,16 +152,16 @@ struct SBarracksFigure {
     int m_58;                   // +0x58
 };
 
-// Appends a (first, last) pair to a name list.  (name invented)
-inline void AddUsedName(SCrewNamePool* p, int first, int last)
+// Appends a (nation, head) pair to a pool.  (name invented)
+inline void AddUsedHead(SHeadPool* p, int nation, int head)
 {
-    p->first[p->n] = first;
-    p->last[p->n] = last;
-    p->n++;
+    p->m_nation[p->m_n] = nation;
+    p->m_head[p->m_n] = head;
+    p->m_n++;
 }
 
-// The crew name table of the career (+0x1bc32c).
-inline SCrewNameTable* CrewNameTable() { return (SCrewNameTable*)((char*)CareerB() + 0x1bc32c); }
+// The officers' head set of the career.
+inline SHeadSet* OfficerHeads() { return &CareerB()->m_headSets[0]; }
 
 // Fills recruit pool records start..start+n-1 from the figures: name, the face index (type 2)
 // and the attributes; registers the name pair as used (crew list for type 2, recruits else).
@@ -188,11 +178,11 @@ void GenerateCrew(int n, int start, int type, SBarracksFigure* f, char (*first)[
         if (type == 2) {
             r->m_index = 0;
             for (int k = 0; k < g->m_3c; k++)
-                r->m_index += CrewNameTable()->nLast[k] * CrewNameTable()->nFaces * 2;
-            r->m_index += (g->m_4c != 0) + (CrewNameTable()->nFaces * g->m_40 + g->m_48) * 2;
-            AddUsedName((SCrewNamePool*)((char*)c + 0x1cc294), g->m_3c, g->m_40);
+                r->m_index += OfficerHeads()->m_nHeadTga[k] * OfficerHeads()->m_nTga[0] * 2;
+            r->m_index += (g->m_4c != 0) + (OfficerHeads()->m_nTga[0] * g->m_40 + g->m_48) * 2;
+            AddUsedHead(&c->m_usedHeads[0], g->m_3c, g->m_40);
         } else {
-            AddUsedName((SCrewNamePool*)((char*)c + 0x1cc660), g->m_3c, g->m_40);
+            AddUsedHead(&c->m_usedHeads[1], g->m_3c, g->m_40);
         }
         r->m_type = type;
         r->m_grade = g->m_8;
@@ -230,79 +220,79 @@ void GenerateCrew(int n, int start, int type, SBarracksFigure* f, char (*first)[
 }
 #undef r
 
-// Fills the pool with every (first, last) pair of the table.  (name invented)
+// Fills the pool with every (nation, head) pair of the head set.  (name invented)
 // FUNCTION: SH3 0x00412ae0
-void FillNamePool(SCrewNameTable t, SCrewNamePool* pool)
+void FillHeadPool(SHeadSet t, SHeadPool* pool)
 {
-    memset(pool, 0xff, sizeof(SCrewNamePool));
-    pool->n = 0;
-    for (int i = 0; i < t.n; i++) {
-        for (int j = 0; j < t.nLast[i]; j++) {
-            STAB_RET(pool->n >= 121)   // A3-G1-18 (A): the pool has 121 pairs, the head tables allow 200
-            pool->first[pool->n] = i;
-            pool->last[pool->n] = j;
-            pool->n++;
+    memset(pool, 0xff, sizeof(SHeadPool));
+    pool->m_n = 0;
+    for (int i = 0; i < t.m_nNations; i++) {
+        for (int j = 0; j < t.m_nHeadTga[i]; j++) {
+            STAB_RET(pool->m_n >= 121)   // A3-G1-18 (A): the pool has 121 pairs, the head tables allow 200
+            pool->m_nation[pool->m_n] = i;
+            pool->m_head[pool->m_n] = j;
+            pool->m_n++;
         }
     }
 }
 
 // Removes the pairs of `used` from the pool (marks them -1).  (name invented)
 // FUNCTION: SH3 0x00412b60
-void RemoveUsedNames(SCrewNamePool used, SCrewNamePool* pool)
+void RemoveUsedHeads(SHeadPool used, SHeadPool* pool)
 {
-    for (int i = 0; i < used.n; i++) {
-        for (int j = 0; j < pool->n; j++) {
-            if (pool->first[j] == used.first[i] && pool->last[j] == used.last[i]) {
-                pool->first[j] = -1;
-                pool->last[j] = -1;
+    for (int i = 0; i < used.m_n; i++) {
+        for (int j = 0; j < pool->m_n; j++) {
+            if (pool->m_nation[j] == used.m_nation[i] && pool->m_head[j] == used.m_head[i]) {
+                pool->m_nation[j] = -1;
+                pool->m_head[j] = -1;
             }
         }
     }
 }
 
-// Builds the pool of free names for the crew (mode 0) or the recruits (mode 1, 2): all pairs
-// minus the ones in use on board and in the career's used-name lists.  (name invented)
-// FUNCTION: SH3 0x00412bd0 (pb20, helper hP: FillNamePool called per mode arm, the career read in each RemoveUsedNames arm (cl hoists their shared call prefix as sh3.exe), `n = 0` before the memset)
-void BuildNamePool(SCrewNamePool* out, int mode)
+// Builds the pool of free heads for the crew (mode 0) or the recruits (mode 1, 2): all pairs
+// minus the ones in use on board and in the career's used-head pools.  (name invented)
+// FUNCTION: SH3 0x00412bd0 (pb20, helper hP: FillHeadPool called per mode arm, the career read in each RemoveUsedHeads arm (cl hoists their shared call prefix as sh3.exe), `n = 0` before the memset)
+void BuildHeadPool(SHeadPool* out, int mode)
 {
-    SCrewNamePool pool;
-    if (mode == 0) FillNamePool(PB_CAREER(SCrewNameTable, 0x1bc32c), &pool);   // pb20 (helper hP): a call per arm, the career read per arm below
-    else FillNamePool(PB_CAREER(SCrewNameTable, 0x1c42e0), &pool);
+    SHeadPool pool;
+    if (mode == 0) FillHeadPool(CareerB()->m_headSets[0], &pool);   // pb20 (helper hP): a call per arm, the career read per arm below
+    else FillHeadPool(CareerB()->m_headSets[1], &pool);
     for (int i = mode != 0 ? 13 : 0; i < (mode != 0 ? 121 : 13); i++) {
         SCrewRec* r = &g_Crew[i];
         if (r->id != -1 || r->m_healthStatus == 2) {
-            for (int k = 0; k < pool.n; k++) {
-                if (pool.first[k] == r->m_head && pool.last[k] == r->m_headTga) {
-                    pool.first[k] = -1;
-                    pool.last[k] = -1;
+            for (int k = 0; k < pool.m_n; k++) {
+                if (pool.m_nation[k] == r->m_head && pool.m_head[k] == r->m_headTga) {
+                    pool.m_nation[k] = -1;
+                    pool.m_head[k] = -1;
                 }
             }
         }
     }
 
     if (mode == 0) { CCareer* c = CareerB();
-        RemoveUsedNames(*(SCrewNamePool*)((char*)c + 0x1cc294), &pool);
-        ((SCrewNamePool*)((char*)c + 0x1cc294))->n = 0;
+        RemoveUsedHeads(c->m_usedHeads[0], &pool);
+        c->m_usedHeads[0].m_n = 0;
     } else { CCareer* c = CareerB();
-        RemoveUsedNames(*(SCrewNamePool*)((char*)c + 0x1cc660), &pool);
+        RemoveUsedHeads(c->m_usedHeads[1], &pool);
         if (mode == 2)
-            ((SCrewNamePool*)((char*)c + 0x1cc660))->n = 0;
+            c->m_usedHeads[1].m_n = 0;
     }
     int n = 0;
-    memset(out, 0xff, sizeof(SCrewNamePool));
-    for (int k = 0; k < pool.n; k++) {
-        if (pool.first[k] != -1 && pool.last[k] != -1) {
-            out->first[n] = pool.first[k];
-            out->last[n] = pool.last[k];
+    memset(out, 0xff, sizeof(SHeadPool));
+    for (int k = 0; k < pool.m_n; k++) {
+        if (pool.m_nation[k] != -1 && pool.m_head[k] != -1) {
+            out->m_nation[n] = pool.m_nation[k];
+            out->m_head[n] = pool.m_head[k];
             n++;
         }
     }
-    out->n = n;
+    out->m_n = n;
 }
 // Where a crew member (career crew record idx + 13) would be listed in the recruit pool: the
 // first pool entry (list A for petty officers when `pool`, else list B for seamen) ranked below
 // it (lower grade, or same grade and no more renown); -1 when it goes to the end.
-inline CPageNetObject::CPageNetObject() : MsgNet::CMessage(true) {}   CPageBarracks::~CPageBarracks() {}   // FITTED (TU map, eighteenth pass): defined here, sh3.exe compiles the CPageNetObject vftable (and its in-class virtuals 0x412d80-0x412dc0) after BuildNamePool; pb20: the destructor (0x412e00) out of class here, after InstantSave as in sh3.exe (PAGEBARRACKS_DTOR, line 4)
+inline CPageNetObject::CPageNetObject() : MsgNet::CMessage(true) {}   CPageBarracks::~CPageBarracks() {}   // FITTED (TU map, eighteenth pass): defined here, sh3.exe compiles the CPageNetObject vftable (and its in-class virtuals 0x412d80-0x412dc0) after BuildHeadPool; pb20: the destructor (0x412e00) out of class here, after InstantSave as in sh3.exe (PAGEBARRACKS_DTOR, line 4)
 // FUNCTION: SH3 0x00412e60
 int CPageBarracks::FindCareerCrew(int idx, bool pool)
 {
@@ -2817,7 +2807,7 @@ void CPageBarracks::Refresh()
         g_pGame->LoadAllSlotModels();
         sRuntimeInstance* cam = g_pGame->m_children->sRuntimeInstance::FindByID(0x23000000, 0, 0);
         if (cam)
-            *((char*)cam + 0x127) = m_27f8;
+            ((CPageEventCamera*)cam)->m_127 = m_27f8;
     } else if (g_pGame->m_sim->m_gameInfo->m_1fea64) {
         m_13e8[0]->Check();
         m_1354 = 0;
@@ -3185,7 +3175,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
         if (sum < g_56f064[j]) {
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                 if (CareerUnitB()
-                    && *(char**)(*(char**)((char*)CareerUnitB() + 0x320) + 4) == (char*)CareerUnitB() + 0x300
+                    && CareerUnitB()->m_pRecs[0].m_pOwner == &CareerUnitB()->m_300
                     && cat == 3 && m_370b) {
                     m_370b = false;
                     char* fmt = MenuStr(0x2cc);
@@ -3193,7 +3183,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
                     CareerB()->PostLogMessage(m_35dc, 0, g_pGame->m_sim, 1, false, 0);
                 }
                 if (CareerUnitB()
-                    && *(char**)(*(char**)((char*)CareerUnitB() + 0x320) + 4) != (char*)CareerUnitB() + 0x300
+                    && CareerUnitB()->m_pRecs[0].m_pOwner != &CareerUnitB()->m_300
                     && cat == 4 && m_370a) {
                     m_370a = false;
                     char* fmt = MenuStr(0x2cc);
@@ -3913,11 +3903,11 @@ void CPageBarracks::SetItemColor(int t, bool on, float v)
             m_2664[3]->m_state = 1;
         // (one copy per arm, as sh3.exe 0x41e480)
         if (v < 0.6f)
-            *(Quat*)m_2664[t]->m_tint = PB_CAREER(Quat, 0x1feb0c);
+            *(Quat*)m_2664[t]->m_tint = *(Quat*)CareerB()->m_colors[0];
         else if (v < 0.99f)
-            *(Quat*)m_2664[t]->m_tint = PB_CAREER(Quat, 0x1feb1c);
+            *(Quat*)m_2664[t]->m_tint = *(Quat*)CareerB()->m_colors[1];
         else
-            *(Quat*)m_2664[t]->m_tint = PB_CAREER(Quat, 0x1feb2c);
+            *(Quat*)m_2664[t]->m_tint = *(Quat*)CareerB()->m_colors[2];
 
         if (t != 0x12 && t != 0x14 && g_CampaignMode == 3)
             m_2664[t]->m_state = 1;
@@ -4089,48 +4079,48 @@ done:
     MatchFigureName(f, *last, frame, n, unique);
 }
 
-// Picks a free name (first, last) from the pool (refilled from the table when empty), a face
-// and the random attributes of a new crew member.  (name invented)
+// Picks a free head (nation, head) from the pool (refilled from the head set when empty), a
+// helmet / face variant and the random attributes of a new crew member.  (name invented)
 // FUNCTION: SH3 0x0041eb40 (pb20, helper hP: cnt read back through *first, which makes cl store it into the dead argument slot before the second Random32 as sh3.exe)
-void PickCrewName(bool officer, SCrewNameTable t, SCrewNamePool* pool, int* first, int* last,
+void PickCrewHead(bool officer, SHeadSet t, SHeadPool* pool, int* first, int* last,
                   int* a, int* face, bool* b, int* c, int* d)
 {
     int n = 0;
     int i;
-    for (i = 0; i < pool->n; i++)
-        if (pool->first[i] == -1 && pool->last[i] == -1)
+    for (i = 0; i < pool->m_n; i++)
+        if (pool->m_nation[i] == -1 && pool->m_head[i] == -1)
             n++;
-    if (pool->n == n) {
+    if (pool->m_n == n) {
         if (officer)
-            FillNamePool(*(SCrewNameTable*)((char*)CareerB() + 0x1bc32c), pool);
+            FillHeadPool(CareerB()->m_headSets[0], pool);
         else
-            FillNamePool(*(SCrewNameTable*)((char*)CareerB() + 0x1c42e0), pool);
+            FillHeadPool(CareerB()->m_headSets[1], pool);
     }
-    int f = (int)(t.n * (Random32() * 2.3283064365386963e-10));
+    int f = (int)(t.m_nNations * (Random32() * 2.3283064365386963e-10));
     *first = f;
-    int cnt = t.nLast[*first];   // pb20 (helper hP): read back through *first (sh3.exe stores cnt before the second Random32)
+    int cnt = t.m_nHeadTga[*first];   // pb20 (helper hP): read back through *first (sh3.exe stores cnt before the second Random32)
     int l = (int)(cnt * (Random32() * 2.3283064365386963e-10));
     *last = l;
-    for (i = 0; i < pool->n; i++) {
-        if (*first == pool->first[i] && l == pool->last[i]) {
-            pool->first[i] = -1;
-            pool->last[i] = -1;
+    for (i = 0; i < pool->m_n; i++) {
+        if (*first == pool->m_nation[i] && l == pool->m_head[i]) {
+            pool->m_nation[i] = -1;
+            pool->m_head[i] = -1;
             break;
         }
     }
-    if (i == pool->n) {
-        for (i = 0; i < pool->n; i++) {
-            if (pool->first[i] != -1 && pool->last[i] != -1) {
-                *first = pool->first[i];
-                *last = pool->last[i];
-                pool->first[i] = -1;
-                pool->last[i] = -1;
+    if (i == pool->m_n) {
+        for (i = 0; i < pool->m_n; i++) {
+            if (pool->m_nation[i] != -1 && pool->m_head[i] != -1) {
+                *first = pool->m_nation[i];
+                *last = pool->m_head[i];
+                pool->m_nation[i] = -1;
+                pool->m_head[i] = -1;
                 break;
             }
         }
     }
     *a = 0;
-    *face = (int)(t.nFaces * (Random32() * 2.3283064365386963e-10));
+    *face = (int)(t.m_nTga[0] * (Random32() * 2.3283064365386963e-10));
     *b = (int)(3.0 * (Random32() * 2.3283064365386963e-10)) != 0;
     *c = 0;
     *d = 0;
@@ -4163,7 +4153,7 @@ inline void ResetFigureInl(SBarracksFigure* f, int i)
 void CPageBarracks::ShowCrewPage()
 {
     SBarracksFigure f[32];
-    SCrewNamePool pool;
+    SHeadPool pool;
     int k = 0;
     int i; float fj;
     int n = (int)RandomFloatInl(4.0f, 7.3f);
@@ -4173,8 +4163,8 @@ void CPageBarracks::ShowCrewPage()
     int frame = (int)(80.0 * BK_RND());
     f[0].m_4 = frame;
     MatchFigureName(f, last, &frame, 0, 0);
-    BuildNamePool(&pool, 0);
-    PickCrewName(true, *CrewNameTable(), &pool, &f[0].m_3c, &f[0].m_40, &f[0].m_44, &f[0].m_48,
+    BuildHeadPool(&pool, 0);
+    PickCrewHead(true, *OfficerHeads(), &pool, &f[0].m_3c, &f[0].m_40, &f[0].m_44, &f[0].m_48,
                  &f[0].m_4c, &f[0].m_50, &f[0].m_54);
     int g = (int)RandomFloatInl(7.0f, 8.9f);
     f[0].m_8 = g;
@@ -4219,7 +4209,7 @@ void CPageBarracks::ShowCrewPage()
         PickFigureName(f, &last, &frame, i, 0);
         f[i].m_0 = last;
         f[i].m_4 = frame;
-        PickCrewName(true, *CrewNameTable(), &pool, &f[i].m_3c, &f[i].m_40, &f[i].m_44, &f[i].m_48,
+        PickCrewHead(true, *OfficerHeads(), &pool, &f[i].m_3c, &f[i].m_40, &f[i].m_44, &f[i].m_48,
                      &f[i].m_4c, &f[i].m_50, &f[i].m_54);
         // (full ? n - 1 : n in the test)
         if ((float)(full ? n - 1 : n) * 0.1f + 1.0f > fk) {
@@ -4261,8 +4251,8 @@ void CPageBarracks::ShowCrewPage()
     frame = (int)(80.0 * BK_RND());
     f[0].m_4 = frame;
     MatchFigureName(f, last, &frame, 0, 1);
-    BuildNamePool(&pool, 1);
-    PickCrewName(false, *(SCrewNameTable*)((char*)CareerB() + 0x1c42e0), &pool, &f[0].m_3c, &f[0].m_40,
+    BuildHeadPool(&pool, 1);
+    PickCrewHead(false, CareerB()->m_headSets[1], &pool, &f[0].m_3c, &f[0].m_40,
                  &f[0].m_44, &f[0].m_48, &f[0].m_4c, &f[0].m_50, &f[0].m_54);
     f[0].m_8 = 5;
     float fa = RandomFloatInl(1.0f, 9.2f);
@@ -4298,7 +4288,7 @@ void CPageBarracks::ShowCrewPage()
         PickFigureName(f, &last, &frame, i, 1);
         f[i].m_0 = last;
         f[i].m_4 = frame;
-        PickCrewName(false, *(SCrewNameTable*)((char*)CareerB() + 0x1c42e0), &pool, &f[i].m_3c, &f[i].m_40,
+        PickCrewHead(false, CareerB()->m_headSets[1], &pool, &f[i].m_3c, &f[i].m_40,
                      &f[i].m_44, &f[i].m_48, &f[i].m_4c, &f[i].m_50, &f[i].m_54);
         if (fj < (float)nA * 0.05f) {
             f[i].m_8 = 5;
@@ -4356,8 +4346,8 @@ void CPageBarracks::ShowCrewPage()
     frame = (int)RandomFloat(0.0f, 80.0f);
     f[0].m_4 = frame;
     MatchFigureName(f, last, &frame, 0, 2);
-    BuildNamePool(&pool, 2);
-    PickCrewName(false, *(SCrewNameTable*)((char*)CareerB() + 0x1c42e0), &pool, &f[0].m_3c, &f[0].m_40,
+    BuildHeadPool(&pool, 2);
+    PickCrewHead(false, CareerB()->m_headSets[1], &pool, &f[0].m_3c, &f[0].m_40,
                  &f[0].m_44, &f[0].m_48, &f[0].m_4c, &f[0].m_50, &f[0].m_54);
     f[0].m_8 = 1;
     InitFigure(f, 0, 0, 0, 0, 50.0f, 50, 1.0f, 0.6f, 0.0f, (int)RandomFloat(1.0f, 9.2f));
@@ -4373,7 +4363,7 @@ void CPageBarracks::ShowCrewPage()
         PickFigureName(f, &last, &frame, i, 2);
         f[i].m_0 = last;
         f[i].m_4 = frame;
-        PickCrewName(false, *(SCrewNameTable*)((char*)CareerB() + 0x1c42e0), &pool, &f[i].m_3c, &f[i].m_40,
+        PickCrewHead(false, CareerB()->m_headSets[1], &pool, &f[i].m_3c, &f[i].m_40,
                      &f[i].m_44, &f[i].m_48, &f[i].m_4c, &f[i].m_50, &f[i].m_54);
         f[i].m_24 = 0;
         if (fj < (float)nB * 0.25f) {
@@ -10228,7 +10218,7 @@ void CPageBarracks::UpdateCrew(float dt)
         if (nShown == 0 && z->m_zone->m_damage == 0.0f && z->m_zone->m_1c == 0.0f && g_566898[type] != 10 && g_566898[type] != 9
             || nTubes == 0 && z->m_zone->m_damage == 0.0f && g_566898[type] == 10
             || nOther == 0 && z->m_zone->m_damage == 0.0f && g_566898[type] == 9) {
-            PB_CAREER(bool, 0x1da43c + g_566898[type]) = false;
+            CareerB()->m_flags1da43c[g_566898[type]] = false;
             int* p = &m_2714[g_566898[type]]->m_current;
             if (*p == 4)
                 *p = 1;
@@ -10240,7 +10230,7 @@ void CPageBarracks::UpdateCrew(float dt)
             else if (*p == 2)
                 *p = -1;
         } else
-            PB_CAREER(bool, 0x1da43c + g_566898[type]) = true;
+            CareerB()->m_flags1da43c[g_566898[type]] = true;
         if (z->m_zone->m_damage != 0.0f) {
             if (z->m_zone->m_damage < 0.99f && !PB_AT(bool, 0x329c + g_566898[type])) {
                 BkFmt(m_35dc, 0x279, g_566898[type] + 0x27c);
@@ -10347,11 +10337,11 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
             UpdateCategoryIcon(i);
         float level = 1.0f;
         if (g_pSubWeapon && g_pSubWeapon->GetSelectionB())
-            level = *(float*)((char*)g_pSubWeapon->GetSelectionB() + 0x348);
+            level = ((unit_Submarine*)g_pSubWeapon->GetSelectionB())->m_f348;
         else if (!g_pGame->m_sim->m_gameInfo->m_1da484)
             level = 0.0f;
         if (((int*)GetGameplaySettings())[2] != 0 && level < 1.0f) {
-            CP_BARRACKS_O2_TICK(&g_pGame->m_sim->m_gameInfo->m_1fea60, g_CampaignMode, *(int*)((char*)g_pGame->m_sim->m_units + 0x6c)) switch (g_CampaignMode) {
+            CP_BARRACKS_O2_TICK(&g_pGame->m_sim->m_gameInfo->m_1fea60, g_CampaignMode, g_pGame->m_sim->m_units->m_nCampaignDay) switch (g_CampaignMode) {
             case 0:
                 g_pGame->m_sim->m_gameInfo->m_1fea60 += 0.0055555557f;
                 break;
@@ -10503,7 +10493,7 @@ void CPageBarracks::SetCampaignMode(int mode)
     for (c = 0; c < 11; c++) {
         m_32d8[c][15] = 0;
         for (k = 0; k < 15; k++) {
-            tmp[c][k] = PB_CAREER(int, 0x1da0c8 + (c * 15 + k) * 4);
+            tmp[c][k] = CareerB()->m_compCrew[c][k];
             if (tmp[c][k] >= 0)
                 m_32d8[c][15]++;
         }
@@ -10727,7 +10717,7 @@ void CPageBarracks::RefreshPage()
     g_5fd91c = g_5fcdfc + g_5fce00 + g_5fce04;
     SavePlayerSettings();
     sRuntimeInstance* inst = g_pGame->m_sim->m_player->HFindByID(0, 0x2e7a6593, 3, 0);
-    STAB_DO(if (inst) *(int*)((char*)CareerB() + 0x1feab8) = *(int*)(*(char**)((char*)inst + 0x130) + 0x5c)) STAB_ORIG(*(int*)((char*)CareerB() + 0x1feab8) = *(int*)(*(char**)((char*)inst + 0x130) + 0x5c))   // SH3A-60
+    STAB_DO(if (inst) CareerB()->m_side = ((unit_Ship*)inst)->m_p->m_nSide) STAB_ORIG(CareerB()->m_side = ((unit_Ship*)inst)->m_p->m_nSide)   // SH3A-60
     m_378 = g_pGame->m_sim->m_hours;
     m_37c = g_pGame->m_sim->m_seconds;
     m_2104 = 10.0f;
@@ -11003,8 +10993,8 @@ void CPageBarracks::ResetAlpha()
         m_1400->m_state = 1;
         sRuntimeInstance* cam = g_pGame->m_children->sRuntimeInstance::FindByID(0x23000000, 0, 0);
         if (cam) {
-            m_27f8 = *((char*)cam + 0x127);
-            *((char*)cam + 0x127) = 0;
+            m_27f8 = ((CPageEventCamera*)cam)->m_127;
+            ((CPageEventCamera*)cam)->m_127 = 0;
         }
         SendGameMessage(0x3f000000, 0xaaaa1001, 0xef, 0xff, 0);
         goto done;
@@ -11396,10 +11386,10 @@ void CPageBarracks::Action(float dt)
                 int n;
                 switch (CareerB()->m_side) {
                 case 1:
-                    n = *(int*)((char*)g_pGame->m_sim->m_units + 0x2814);
+                    n = g_pGame->m_sim->m_units->m_destroyed.m_nUnits[2];
                     break;
                 case 2:
-                    n = *(int*)((char*)g_pGame->m_sim->m_units + 0x2810);
+                    n = g_pGame->m_sim->m_units->m_destroyed.m_nUnits[1];
                     break;
                 default:
                     n = 0;
@@ -11429,7 +11419,7 @@ void CPageBarracks::Action(float dt)
                     BarracksCrewMessage(&m_3709, 7, date, time, MenuStr(0x24e));
                 if (CareerUnitB()) {
                     // CareerUnitB() at each use, no pointer local: sh3.exe reloads the unit after the test (TU map, eighteenth pass)
-                    SwapWatch(*(char**)(*(char**)((char*)CareerUnitB() + 0x320) + 4) == (char*)CareerUnitB() + 0x300);
+                    SwapWatch(CareerUnitB()->m_pRecs[0].m_pOwner == &CareerUnitB()->m_300);
                 }
             }
             for (i = 0; i < 11; i++) {

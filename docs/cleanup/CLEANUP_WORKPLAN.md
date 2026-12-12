@@ -1406,6 +1406,15 @@ listed here and in the commit):
   MenuStatBmpArray m_current / m_focusable, MenuCheckBox m_checked, sRefTarget name and CGameSim's subObjects.
   V1: PASS (renames). sh3.order: this block's five lines still had an older SUnitDesc signature; now the
   current names (3,347 order lines in all name no symbol of this build: inlined, folded or never emitted).
+- SH3 Pages (PageBarracks, the career): the 'crew name tables' are CGameInfo's head sets m_headSets[0] officers /
+  [1] crew (SHeadSet: m_nNations, m_nHeadTga, m_nTga[0]); the 'name pools' (+0x1cc294 / +0x1cc660, PAD there
+  until now) are its new SHeadPool m_usedHeads[2] (m_nation / m_head / m_n; [0] the crew, [1] the recruits; the
+  ctor's m_1cc65c / m_1cca28 are their m_n). The functions are FillHeadPool / RemoveUsedHeads / BuildHeadPool /
+  PickCrewHead / AddUsedHead (names invented, were ...Name...). PB_CAREER is gone: m_colors, m_flags1da43c,
+  m_compCrew; also m_side = the player unit's CUnit::m_nSide, CareerUnitB = (unit_Ship*)m_281830 (its first
+  propeller's engine m_pRecs[0].m_pOwner against m_300), GetSelectionB's unit_Submarine::m_f348,
+  CMisUnitsConfig::m_nCampaignDay / m_destroyed.m_nUnits[1/2], CPageEventCamera::m_127 (CPageBarracks::m_27f8
+  keeps it: bool now, a char made the copy normalise). V1: PASS (the four renamed functions paired; sh3.order).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

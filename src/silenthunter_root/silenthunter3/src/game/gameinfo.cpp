@@ -608,8 +608,8 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
         m_flags1da43c[i] = false;
         m_flags1da43c[i + 11] = false;
     }
-    m_1cc65c = 0;
-    m_1cca28 = 0;
+    m_usedHeads[0].m_n = 0;
+    m_usedHeads[1].m_n = 0;
     m_flotillaIdx = -1;
     m_yearIdx = -1;
     m_startLocation = -1;

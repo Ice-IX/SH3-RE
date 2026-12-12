@@ -457,9 +457,9 @@ WinMain@16
 ?ShowInfo@CPageShell@@QAEXPAVMenuStatBmpArray@@H_NHHH@Z
 ?Message@CPageShell@@UAEHHII@Z
 ?GenerateCrew@@YAXHHHPAUSBarracksFigure@@PAY0BE@DPAY0BO@D@Z
-?FillNamePool@@YAXUSCrewNameTable@@PAUSCrewNamePool@@@Z
-?RemoveUsedNames@@YAXUSCrewNamePool@@PAU1@@Z
-?BuildNamePool@@YAXPAUSCrewNamePool@@H@Z
+?FillHeadPool@@YAXUSHeadSet@@PAUSHeadPool@@@Z
+?RemoveUsedHeads@@YAXUSHeadPool@@PAU1@@Z
+?BuildHeadPool@@YAXPAUSHeadPool@@H@Z
 ?OnReceive@CPageNetObject@@UAE_NPAVIMessenger@MsgNet@@@Z
 ?OnReceive@CGameInfo@@UAE_NPAVIMessenger@MsgNet@@@Z
 ?OnReceive@CTorpedoNet@@UAE_NPAVIMessenger@MsgNet@@@Z
@@ -600,7 +600,7 @@ WinMain@16
 ?RandomFigureFrame@@YAXPAUSBarracksFigure@@PAHH1@Z
 ?MatchFigureName@@YAXPAUSBarracksFigure@@HPAHHH@Z
 ?PickFigureName@@YAXPAUSBarracksFigure@@PAH1HH@Z
-?PickCrewName@@YAX_NUSCrewNameTable@@PAUSCrewNamePool@@PAH333PA_N33@Z
+?PickCrewHead@@YAX_NUSHeadSet@@PAUSHeadPool@@PAH333PA_N33@Z
 ?ShowCrewPage@CPageBarracks@@SAXXZ
 ?Register@CPageNetObject@@QAEXXZ
 ??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z

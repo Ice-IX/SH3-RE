@@ -311,6 +311,16 @@ struct SHeadSet
 };
 ENG_ASSERT_SIZE(SHeadSet, 0x7fb4);
 
+// The (nation, head) pairs of a head set in use (0x3cc bytes; CPageBarracks picks the heads of new crew
+// members outside them).
+struct SHeadPool
+{
+    int  m_nation[121];             // +0x000
+    int  m_head[121];               // +0x1e4
+    int  m_n;                       // +0x3c8
+};
+ENG_ASSERT_SIZE(SHeadPool, 0x3cc);
+
 // One compartment of a boat type: a "Comp%d" record of a [SUBMARINE%d] section of basic.cfg
 // (0x370 bytes).  m_slots are the crew slot ids of the compartment (the value of the key named
 // by m_subs[j]); FindMedal/LoadCareer/Serialize/CheckDamageStatus use m_slots, m_count and
@@ -443,10 +453,7 @@ public:
     CMsgList   m_msgLists[6];       // +0xa4
     CMsgRecord m_msgTemplates[6][100];  // +0xec
     SHeadSet   m_headSets[2];       // +0x1bc32c  [0] officers (grade 6..8), [1] crew (0..5)
-    PAD(0x1cc294, 0x1cc65c);
-    int        m_1cc65c;            // +0x1cc65c  0 in the constructor
-    PAD(0x1cc660, 0x1cca28);
-    int        m_1cca28;            // +0x1cca28  0 in the constructor
+    SHeadPool  m_usedHeads[2];      // +0x1cc294  the heads in use: [0] the crew, [1] the recruits (m_n 0 in the constructor)
     int        m_subType;           // +0x1cca2c  boat type of the new career (SubType)
     int        m_subVersion;        // +0x1cca30  boat version (SubVersion)
     PAD(0x1cca34, 0x1cca84);
@@ -770,5 +777,6 @@ ENG_ASSERT_OFFSET(CGameInfo, m_flotillas, 0x236358);
 ENG_ASSERT_OFFSET(CGameInfo, m_flotillasByYear, 0x281358);
 ENG_ASSERT_OFFSET(CGameInfo, m_subCrewSlots, 0x281510);
 ENG_ASSERT_OFFSET(CGameInfo, m_281830, 0x281830);
+ENG_ASSERT_OFFSET(CGameInfo, m_usedHeads, 0x1cc294);
 
 #endif
