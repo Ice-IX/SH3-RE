@@ -974,6 +974,10 @@ listed here and in the commit):
   m_fExplosionRange, SCargoType::m_pExplosion; ColisionableObject's m_nDefault index keeps the view's unsigned
   short ((unsigned short) cast). g_pZonesProps + 0x44 / + 0x2C are m_fCollisionFactor / m_nTypes; SH3ZonesCtrl's
   zone-state + 0x10 is m_pZone. V1: PASS (GetType renamed only).
+- SH3Sim's Hydro: the game's 'gauges' (class 0x346F3CD1) are SH3Collisions' CZonesPropsData; their reads are
+  m_pProps->m_pTypes[kind].m_fFlotability (Hydro.cpp includes SH3ZonesProps.h). SH3Sim has no raw offset reads
+  left. Next item: SH3Sim's CSimValueSrc (class 0x1D477B17, 0x68-byte entries at +0x38) / CSimValueObj look like
+  SH3Collisions' CZonesCtrl / CZoneState / CZone (also Mission's SelPointSet, Sensors' SRangeInst). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

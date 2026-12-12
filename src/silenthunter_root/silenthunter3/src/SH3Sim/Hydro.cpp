@@ -6,6 +6,7 @@
 #include "Hydro.h"
 #include "../Stability/Stability.h"
 #include "../game/UnitInstance.h"   // CUnitInstance::m_unit
+#include "../SH3Collisions/SH3ZonesProps.h"   // CZonesPropsData: the game's zone types (Zones.cfg)
 STAB_SWITCH(FixSinglePointBuoyancy, 1)
 
 #define SIMMSG_IID_TARGET       0x4B911073      // SIMMSG_QUERYKIND: the SSimFound interface
@@ -284,22 +285,21 @@ int obj_Hydro::Init()
             q[4] = f > 0 ? w * m_f184 * 2 : (f < 0 ? (1.0f - m_f184) * w * 2 : w);
         }
     }
-    sRuntimeInstance *gauges = HydroFind((sObject *)m_pGame, 0x346F3CD1);
+    CZonesPropsData *gauges = (CZonesPropsData *)HydroFind((sObject *)m_pGame, ZONESPROPS_CLASSID);
     CSimValueSrc *src = (CSimValueSrc *)HydroFind((sObject *)target, 0x1D477B17);
     if (gauges && src) {
         m_n29C = 0;
         int k;
         for (k = 0; k < src->IsValid(); k++)
-            if (*(float *)(*(char **)(*(char **)((char *)gauges + 0x1C) + 0x30) +
-                           (*(CSimValueObj **)(src->m_p38 + k * 0x68 + 0x10))->m_nKind * 0x44 + 8) != 0)
+            if (gauges->m_pProps->m_pTypes[(*(CSimValueObj **)(src->m_p38 + k * 0x68 + 0x10))->m_nKind].m_fFlotability != 0)
                 m_n29C++;
         if (m_n29C)
             m_p298 = (char *)EngAlloc(m_n29C * 20, 0, 0);
         int j = 0;
         for (k = 0; k < src->IsValid(); k++) {
             char *q = src->m_p38 + k * 0x68;
-            char *gg = *(char **)(*(char **)((char *)gauges + 0x1C) + 0x30) + (*(CSimValueObj **)(q + 0x10))->m_nKind * 0x44;
-            if (*(float *)(gg + 8) != 0) {
+            CZoneType *gg = &gauges->m_pProps->m_pTypes[(*(CSimValueObj **)(q + 0x10))->m_nKind];
+            if (gg->m_fFlotability != 0) {
                 float *e = (float *)(m_p298 + j);
                 j += 20;
                 float *v = (*(CSimValueObj **)(q + 0x10))->Value();
@@ -310,7 +310,7 @@ int obj_Hydro::Init()
                 e[1] *= 10.0f;
                 e[2] *= 10.0f;
                 *(char **)(e + 4) = q + 0x1C;
-                e[3] = *(float *)(gg + 8) * 0.01f;
+                e[3] = gg->m_fFlotability * 0.01f;
             }
         }
     }
