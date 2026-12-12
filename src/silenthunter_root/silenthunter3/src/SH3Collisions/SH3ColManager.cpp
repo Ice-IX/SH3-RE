@@ -11,6 +11,7 @@
 #include "ColisionableObject.h"
 #include "SH3ZonesCtrl.h"
 #include "../Stability/Stability.h"
+#include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
 #define COLMANAGER_CLASSID  0x36261551
 #define MSG_GET_COLMGR      0x095BC8D4      // our name (ShipDamageState.cpp)
 #define MSG_GET_EXPLOSIVE   0x24AF823C      // Explossive.cpp
@@ -18,10 +19,10 @@
 #define AMMOINFO_CLASSID    0x368B14FE      // AmmoDamageInfo.h
 
 // The fields of sh3.exe's scene object (SH3ColManager's owner) used here.   // our names
-#define SCENE_COMMANDS(o)   (*(sObject **)((char *)(o) + 0x7F8))
-#define SCENE_TERRAIN(o)    (*(CTerrain **)((char *)(o) + 0x79C))
-#define SCENE_VIEW(o)       (*(char **)((char *)(o) + 0xC4))
-#define VIEW_ORIGIN(v)      ((float *)(*(char **)((v) + 0x2240) + 0x5C))
+#define SCENE_COMMANDS(o)   (((CGameSim *)(o))->m_player)
+#define SCENE_TERRAIN(o)    ((CTerrain *)((CGameSim *)(o))->m_terrain)
+#define SCENE_VIEW(o)       (((CGameSim *)(o))->m_loader)
+#define VIEW_ORIGIN(v)      ((v)->root->local.t)
 
 // sObject::rtp (Kernel's ray; the type is not exported).
 struct KERNEL_API sRayTracingParams
@@ -176,7 +177,7 @@ sObject *SphereHit(ColisionableObject *col, CStaticCollider *so, float *p, float
 // FUNCTION: SH3COLLISIONS 0x1000a3e0
 bool HasGeometry(sObject *obj)
 {
-    if (obj && obj->geometry && *(int *)((char *)obj->geometry + 0x2C))
+    if (obj && obj->geometry && obj->geometry->numFaces)
         return true;
     return false;
 }

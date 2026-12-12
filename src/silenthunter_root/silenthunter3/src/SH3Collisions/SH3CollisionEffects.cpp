@@ -9,6 +9,7 @@
 #include "../Utils/Utils.h"
 #include "AmmoDamageInfo.h"
 #include "../Stability/Stability.h"
+#include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
 #define SH3COLLISIONEFFECTS_CLASSID 0x3881EB39
 #define EVENTSOURCE_CLASSID         0x36261551
 #define MSG_GET_EVENTSOURCE         0x095BC8D4
@@ -153,7 +154,7 @@ SH3CollisionEffects::SH3CollisionEffects(sRuntimeInstance **list, sObject *obj) 
                 src->AddListener(this);
             }
         }
-        sObject *root = *(sObject **)((char *)obj + 0xB4);
+        sObject *root = ((CGameSim *)obj)->m_b4;
         if (root) {
             for (int i = 0; i < 3; i++) {
                 CCollisionFx::s_pEffects[i] = utl::FindSubObjectByName(root, s_szEffectNames[i]);
@@ -286,7 +287,7 @@ bool SH3CollisionEffects::OnImpact(char *hit_)
         float p[3];
         VectorInverseTransform(p, h.m_pObject->world, *(float (*)[3])hit->m_vPoint);
         int effect = 1;
-        if (m_pObject.Get() && *(sObject **)((char *)m_pObject.Get() + 0x7F8) == COL_OBJECT(col))
+        if (m_pObject.Get() && ((CGameSim *)m_pObject.Get())->m_player == COL_OBJECT(col))
             effect = 2;
         COL_FX(col)->Launch(effect, &p);
     }

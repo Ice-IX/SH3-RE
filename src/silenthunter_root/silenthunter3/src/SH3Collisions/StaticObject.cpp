@@ -564,9 +564,9 @@ bool CStaticObject::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     if (p[0] >= g->m_vMin.x && p[0] <= g->m_vMax.x && p[1] >= g->m_vMin.y && p[1] <= g->m_vMax.y
         && p[2] >= g->m_vMin.z && p[2] <= g->m_vMax.z) {
         int w = cam->viewportRight;
-        float sx = *(float *)((char *)cam + 0xBC);
+        float sx = cam->viewRight;
         int h = cam->viewportBottom;
-        float sy = *(float *)((char *)cam + 0xC0);
+        float sy = cam->viewBottom;
         static sMaterial s_Back(0x10101040, 0, 0, 0, 0, 0, 0, 0);
         cam->BeginDrawPrimitive(&s_Back, 4, false);
         cam->DrawBitmap(w * sx - 300.0f - 10.0f, h * sy - 40.0f, 300.0f, 120.0f, -1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0, 0, 1.0f, 1.0f);

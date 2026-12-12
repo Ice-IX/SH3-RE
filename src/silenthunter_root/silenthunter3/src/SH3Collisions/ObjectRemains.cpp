@@ -9,6 +9,7 @@
 #include "../Utils/TRuntime.h"
 #include "../Utils/Utils.h"
 #include "ColisionableObject.h"
+#include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
 
 #define OBJECTREMAINS_CLASSID 0x3205B553
 #define MSG_PLACE_REMAINS     0x6B1F3B60
@@ -54,7 +55,7 @@ void CObjectRemains::Action(float dt)
         DeleteMe();
         return;
     }
-    sObject *search = *(sObject **)((char *)m_pOwner + 0xB4);
+    sObject *search = ((CGameSim *)m_pOwner)->m_b4;
     for (sObject *p = obj->parent; p; p = p->parent) {
         for (sRuntimeInstance *sub = p->subObjects; sub; sub = (sRuntimeInstance *)sub->next) {
             if (sub->GetClassID() == OBJECTREMAINS_CLASSID) {

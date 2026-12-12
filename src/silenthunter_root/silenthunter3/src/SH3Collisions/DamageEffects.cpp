@@ -13,6 +13,7 @@
 #include "SH3ColMessages.h"
 #include "AmmoDamageInfo.h"
 #include "../Stability/Stability.h"
+#include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
 
 STAB_SWITCH(FixZoneLinkRelink, 0)
 #define DAMAGEEFFECTS_CLASSID   0x3697E86F
@@ -267,7 +268,7 @@ void DamageEffects::Explode(CZone *zone)
     void *ct;
     if (!col || !m_pRoot || !(ct = col->target))
         return;
-    CColMgrV *mgr = *(CColMgrV **)((char *)m_pRoot + 0x818);    // the collision manager the explosion goes to
+    CColMgrV *mgr = (CColMgrV *)((CGameSim *)m_pRoot)->m_818;    // the collision manager the explosion goes to
     if (!mgr)
         return;
     SCargoV *cargo = &ZPROPS->m_pCargo[((CZoneType *)STAB_ZONETYPE(ZPROPS->m_pTypes, zone->m_nType))->GetCargo(m_pZones->m_nCargo)];   // A2-SIM-01: type -1
@@ -780,7 +781,7 @@ void DamageEffects::Action(float dt)
         }
         m_pRemains = (CObjectRemains *)obj->subObjects->FindByID(0, REMAINS_CLASSID, 0);
         if (!g_DamagePointer.Get() && m_pRoot->IsKindOf(0x775ABC28))
-            g_DamagePointer.Assign(((sRefTarget *)*(sRefTarget **)(*(char **)((char *)m_pRoot + 0xB4) + 0x30))->FindByName("&debris_water_explosion"), 0, 0, 0);
+            g_DamagePointer.Assign(((sRefTarget *)((CGameSim *)m_pRoot)->m_b4->child)->FindByName("&debris_water_explosion"), 0, 0, 0);
         SetStates(STAB_SEL((unsigned char)(n >= 256 && (n & 0xFF) < 128 ? 128 : n), (unsigned char)n)); STAB_DO(m_nStates = (unsigned char)n)   // COL-05: Flood writes up to state 127 (byte 383); the wire count stays n & 0xFF
         m_bStarted = true;
     }

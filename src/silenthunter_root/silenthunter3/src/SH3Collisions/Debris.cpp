@@ -192,7 +192,7 @@ void Debris::Start()
     if (m_pZones) {
         CZonesMesh *mesh = (CZonesMesh *)m_pZones->Message(MSG_ZONES_GETMESH, 0, 0);
         if (mesh && !mesh->m_n10) {
-            mesh->GetMaterial((char *)obj->geometry + 0x70)[2] = 0x56;
+            mesh->GetMaterial((char *)obj->geometry->bboxMin)[2] = 0x56;
             mesh->SetMode(0, 0);
             mesh->SetMode(1, 2);
             mesh->SetMode(0, 2);

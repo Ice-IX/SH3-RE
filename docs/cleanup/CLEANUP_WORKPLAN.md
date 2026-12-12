@@ -953,6 +953,11 @@ listed here and in the commit):
 - Kernel.h's client sTransform3DController: the padding is the DLL view's members (tr, pivot, post, length; one
   line, the DLL view's __LINE__ unchanged). DCRack::Init: the barrel's animation is that controller (its 0x19 / 0x16
   tracks sKeyController keyCount / keyTimes / keyValues; +0x90 / +0xC4 its pivot / post). V1: PASS.
+- SH3Collisions' raw reads, 1: the game's scene root through Sim/SimScene.h's CGameSim (SH3Collisions gets
+  ../MessageNet/ in its include path, vcxproj and build.json, as SH3Sim): m_818 (the collision manager), m_b4
+  (the equipment library; DamageEffects, ObjectRemains, SH3CollisionEffects), m_player (SH3CollisionEffects,
+  SH3ColManager's SCENE_COMMANDS), m_terrain, m_loader->root->local.t (SCENE_VIEW / VIEW_ORIGIN); sGeometry
+  numFaces / bboxMin (SH3ColManager, Debris); sCamera viewRight / viewBottom (StaticObject). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
