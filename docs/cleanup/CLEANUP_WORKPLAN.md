@@ -1218,6 +1218,11 @@ listed here and in the commit):
 - EnvSim's Kernel reads: sCamera::scaleX / projX / projY / projZ / projZOffset (SEnvMgr, ShipWakeRender); sMaterial's
   +0x80 colour per stage (Moon, Sky, Sun, ShipWakeRender) through _unk_0x80, now also in Kernel.h's client view (it
   had padding there; one line, the numbering kept). SEnvMgr sets Clouds::m_n54 / Rain::m_n80. V1: PASS.
+- EnvSim's GameEvents.h goes: its views were SH3Collisions' own types. VisualDamageManager is an IExplosive (was
+  CGameEventListener; same 4 slots) registered with SH3ColManager's IHitListeners (MSG_GET_COLMGR, Register /
+  Unregister); the hit is SRayHit (m_vDir, m_pObject, m_pSource); the emitter is sAmmoDamageInfo (m_fEF).
+  envsim.json (dll_check, func_eq) renamed. V1: renames only (vftable symbols in the ctor / dtor / Clone; same
+  bodies); the VS2022 image orders the COMDATs by name, so IExplosive::OnImpact now follows OnHit (placement only).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

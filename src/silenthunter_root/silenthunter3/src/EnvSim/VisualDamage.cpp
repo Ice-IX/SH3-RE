@@ -127,7 +127,7 @@ void VisualDamage::AfterRender(sCamera *cam, Transform3D *tr, bool render)
 
 // Adds a decal around the impact point (VisualDamage.h): the mesh faces within the damage range
 // FUNCTION: ENVSIM 0x10012a20
-bool VisualDamage::OnHit(SHitEvent *ev, float level)
+bool VisualDamage::OnHit(SRayHit *ev, float level)
 {
     STAB_RETV(!m_bLoaded || !m_pDecal || !m_pDecal->geometry || !target || !((sObject *)target)->geometry, false) if (level < m_fMinDamage)   // COL-25: before the first Action (no decal); the mesh's planes, face indices and normals are tested where they are first read (below)
         return false;

@@ -581,7 +581,7 @@
 "?Action@VisualDamage@@UAEXM@Z"
 ],
 "10013c10": [
-"?OnEvent@CGameEventListener@@UAE_NPAX@Z"
+"?OnHit@IExplosive@@UAE_NPAUSRayHit@@@Z"
 ],
 "10013c20": [
 "?GetClassID@VisualDamageManagerClass@@UAEIXZ"
@@ -593,13 +593,13 @@
 "?GetRuntimeClass@VisualDamageManager@@UAEPAUsRuntimeClass@@XZ"
 ],
 "10013c70": [
-"?OnEvent@VisualDamageManager@@UAE_NPAX@Z"
+"?OnHit@VisualDamageManager@@UAE_NPAUSRayHit@@@Z"
 ],
 "10013d00": [
 "??_EVisualDamageManager@@WEA@AEPAXI@Z"
 ],
 "10013d10": [
-"??_GCGameEventListener@@UAEPAXI@Z"
+"??_GIExplosive@@UAEPAXI@Z"
 ],
 "10013d30": [
 "?Clone@VisualDamageManager@@UAEPAUsRuntimeInstance@@XZ"

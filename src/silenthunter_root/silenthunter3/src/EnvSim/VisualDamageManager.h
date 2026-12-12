@@ -7,11 +7,11 @@
 #include "VisualDamage.h"
 
 #define VISUALDAMAGEMANAGER_CLASSID 0x3F16A70A
-#define GAMEEVENTSOURCE_CLASSID     0x36261551   // the controller answering message 0x95BC8D4
-#define MSG_GETEVENTSOURCE          0x95BC8D4
-#define EFFECTEMITTER_CLASSID       0x368B14FE
+#include "../SH3Collisions/AmmoDamageInfo.h"   // sAmmoDamageInfo, AMMODAMAGEINFO_CLASSID
+// The collision manager (SH3ColManager, COLMANAGER_CLASSID) answers MSG_GET_COLMGR with its hit
+// listener registry (IHitListeners); the manager is an IExplosive listener there.
 
-class VisualDamageManager : public sController, public CGameEventListener
+class VisualDamageManager : public sController, public IExplosive
 {
 public:
     VisualDamageManager(sRuntimeInstance **list, sRefTarget *owner);
@@ -20,7 +20,7 @@ public:
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual sRuntimeClass *GetRuntimeClass();
-    virtual bool OnEvent(void *ev);
+    virtual bool OnHit(SRayHit *ev);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) VisualDamageManager(*this); }
     virtual void Action(float dt) {}
 

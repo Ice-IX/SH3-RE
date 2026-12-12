@@ -359,7 +359,7 @@
    "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 145 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseTransform:0:3 VectorInverseRotate:0:3 GetMatrix:0:9, harness experiments/p4/h_vdhit.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
    "eosB coverage 2026-11-25: 31 of the original's 37 conditional jumps taken both ways, 6 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 31/37"
   ],
-  "symbol": "?OnHit@VisualDamage@@QAE_NPAUSHitEvent@@M@Z"
+  "symbol": "?OnHit@VisualDamage@@QAE_NPAUSRayHit@@M@Z"
  },
  "10013820": {
   "evidence": [
@@ -373,6 +373,6 @@
    "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_vdm.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
    "eosB coverage 2026-11-25: 6 of the original's 6 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
-  "symbol": "?OnEvent@VisualDamageManager@@UAE_NPAX@Z"
+  "symbol": "?OnHit@VisualDamageManager@@UAE_NPAUSRayHit@@@Z"
  }
 }

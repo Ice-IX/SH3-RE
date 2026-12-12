@@ -1,6 +1,6 @@
 // GameEventListener.h -- the game's event listener interface (vtable 0x523490): the second base of CGameInfo
-// (gameinfo.h) and the base of the effects page (SH3/Pages/PageEffects.h).  EnvSim has its own copy for its DLL
-// (EnvSim/GameEvents.h).
+// (gameinfo.h) and the base of the effects page (SH3/Pages/PageEffects.h).  It is SH3Collisions' IExplosive
+// (SH3Collisions/ColisionableObject.h), which EnvSim uses.
 #ifndef GAME_GAMEEVENTLISTENER_H
 #define GAME_GAMEEVENTLISTENER_H
 

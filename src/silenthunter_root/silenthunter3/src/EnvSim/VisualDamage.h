@@ -4,7 +4,7 @@
 #ifndef ENVSIM_VISUALDAMAGE_H
 #define ENVSIM_VISUALDAMAGE_H
 #include "EnvSim.h"
-#include "GameEvents.h"
+#include "../SH3Collisions/SH3ColManager.h"   // IExplosive, IHitListeners, SRayHit, COLMANAGER_CLASSID
 
 #define VISUALDAMAGE_CLASSID 0x3E66FF3F
 
@@ -28,7 +28,7 @@ public:
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render);
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool render);
 
-    bool OnHit(SHitEvent *ev, float level);
+    bool OnHit(SRayHit *ev, float level);
 
     float   m_fMaxDamage;           // +0x40  "MaxDamage"
     float   m_fMinDamage;           // +0x44  "MinDamage"
