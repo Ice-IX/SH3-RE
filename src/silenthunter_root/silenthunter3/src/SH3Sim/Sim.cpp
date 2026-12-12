@@ -366,25 +366,24 @@ __declspec(noinline) float SimRound(float x)   // FITTED noinline (out of line i
     return r;
 }
 
-// The sea surface at (x, z) (metres): the height of the scene's sea grid (65x65 vertices, tiled
-// with the period m_pGame+0x36C/+0x374 x 30 m) scaled by +0x370 and Sim.cfg's amplitude, and
-// through v (in: a vertical speed) the grid's vertical speed there, damped by the attenuation.
-// Raw CGameSim offsets (+0x2D0: the sea object, its +0x38 the vertices; +0x36C..+0x374 the
-// sea's scale): our views.
+// The sea surface at (x, z) (metres): the height of the scene's sea grid (65x65 vertices of the water
+// object's geometry, tiled with the period m_sea.m_heightScale / m_18 x 30 m) scaled by m_sea.m_14 and
+// Sim.cfg's amplitude, and through v (in: a vertical speed) the grid's vertical speed there, damped by
+// the attenuation.
 // FUNCTION: SH3SIM 0x100018c0
 __declspec(noinline) float _SimMan::WaveHeight(float x, float z, float *v)   // FITTED noinline (out of line in the original)
 {
-    char *g = (char *)m_pGame;
-    x = x / (*(float *)(g + 0x36C) * 3.0f) * 0.1f;
-    z = z / (*(float *)(g + 0x374) * 3.0f) * 0.1f;
+    CWaterObject *w = &m_pGame->m_water;
+    x = x / (w->m_sea.m_heightScale * 3.0f) * 0.1f;
+    z = z / (w->m_sea.m_18 * 3.0f) * 0.1f;
     float fx = (x - SimRound(x) + 0.5f) * 64.0f + 8388608.0f;
     float fz = (z - SimRound(z) + 0.5f) * 64.0f + 8388608.0f;
     int i = STAB_SEL(StabClamp(*(int *)&fz & 0x7fffff, 0, 64) * 65 + StabClamp(*(int *)&fx & 0x7fffff, 0, 64), (*(int *)&fz & 0x7fffff) * 65 + (*(int *)&fx & 0x7fffff));   // SIM-02: NaN / inf positions
-    float h = (*(float **)(*(char **)(g + 0x2D0) + 0x38))[i * 3 + 1] * *(float *)(g + 0x370);
+    float h = w->geometry->vertices[i][1] * w->m_sea.m_14;
     h = h * g_fWavesAmplitude * 10.0f;
     if (v) {
         float a = g_fWavesAttenuation * *v;
-        *v = s_aWaves[i] * *(float *)(g + 0x370) * 10.0f / (a * a * 1.85f + 1.0f);
+        *v = s_aWaves[i] * w->m_sea.m_14 * 10.0f / (a * a * 1.85f + 1.0f);
     }
     return h;
 }
@@ -440,13 +439,13 @@ void _SimMan::Update(float dt)
     if (n > 1)
         m_fLight /= n;
     m_bDBC = dark != SimDark(m_fLight);
-    char *g = (char *)m_pGame;
-    m_fDB0 = *(float *)(g + 0x7A8) * *(float *)(g + 0x7C0) * 10.0f;
-    m_fDB4 = *(float *)(g + 0x7AC) * *(float *)(g + 0x7C0) * 10.0f;
-    float *v = *(float **)(*(char **)(g + 0x368) + 0x38);
+    CGameSim *g = m_pGame;
+    m_fDB0 = g->m_fogAbove.start * g->m_fogDistance * 10.0f;
+    m_fDB4 = g->m_fogAbove.end * g->m_fogDistance * 10.0f;
+    float *v = (float *)g->m_water.m_sea.m_mesh->verts;
     float *p = s_aWavesPrev;
     m_fWaves = 0;
-    if (dt != 0 && s_fWavesTime == *(float *)(g + 0x3D8)) {
+    if (dt != 0 && s_fWavesTime == g->m_water.m_sea.m_cutoff) {   // (m_cutoff: set from the environment, scene.cpp)
         *(volatile float *)&dt = 1.0f / dt;     // (P8: the original keeps 1/dt as a float in dt's slot)
         for (; p < s_aWavesPrev + 65 * 65; p++, v += 3) {
             s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * *(volatile float *)&dt;
@@ -454,13 +453,13 @@ void _SimMan::Update(float dt)
             m_fWaves += fabs(*p);
         }
     } else {
-        s_fWavesTime = *(float *)(g + 0x3D8);
+        s_fWavesTime = g->m_water.m_sea.m_cutoff;
         for (; p < s_aWavesPrev + 65 * 65; p++, v += 3) {
             *p = v[1];
             m_fWaves += fabs(*p);
         }
     }
-    m_fWaves = *(float *)(g + 0x370) * m_fWaves * 0.0023668639f;
+    m_fWaves = g->m_water.m_sea.m_14 * m_fWaves * 0.0023668639f;
 }
 
 // SIMMSG_LIGHT, sent by Update's hierarchy sweep to every light of the world: class 0xD (an
