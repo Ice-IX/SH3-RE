@@ -74,14 +74,6 @@ struct SDetectorView {
 //////////////////////////////////////////////////////////////////////////////
 
 
-struct SAimTargetInfo { char _a[8]; int m_nType; };
-
-struct SAimTarget {
-    virtual void Refresh();
-    char _a[0x10 - 4];
-    SAimTargetInfo* m_pInfo;        // +10
-    float m_fIntegrity;             // +14
-};
 
 struct SDiveAlarm { char _a[0x2c]; int m_bSurfaced; char _b[0x34 - 0x30]; int m_nState; };
 
@@ -92,15 +84,6 @@ struct SAlarmSource { char _a[0x28]; SDiveAlarm* m_pAlarm; };
 
 
 
-// Aim point of the target sub-object and its speed (vtable of SAimTarget::m_pInfo).
-struct SAimInfoV {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18();
-    virtual float* GetAimPoint();               // +1c
-    virtual float GetSpeed(int mode);           // +20
-};
-
-struct SAimSweeper { virtual void _v00(); virtual void Sweep(void* list, void* cb, void* ctx); };
 
 
 #include "../Sim/Hydro.h"   // unit_Ship: the crews' units (ours, cleanup C5)
@@ -108,6 +91,8 @@ struct SAimSweeper { virtual void _v00(); virtual void Sweep(void* list, void* c
 #include "../Sim/Extensible.h"  // obj_Extensible::GetHeight
 #include "../Sim/AICmdr.h"   // cmdr_AIShip: a contact's commander (CUnit::m_lTypeID), m_nF8 its ship
 #include "../SH3Collisions/SH3ColManager.h"   // CGameSim::m_818: the terrain ray test (TerrainCollide)
+#include "../SH3Collisions/SH3ZonesProps.h"   // IZonesSweep: the rangefinder's zone sweep (CGunCrewTask::m_nac)
+#include "../SH3Collisions/SH3ZonesCtrl.h"    // CZoneState / CZone: the zones the sweep reports
 #include "../Sim/Cannon.h"  // wpn_Cannon: their guns (SSimArmament::m_pWeapons, an SSimAutoList of them)
 
 #endif

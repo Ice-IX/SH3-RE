@@ -187,7 +187,7 @@ public:
     float m_f4c;               // +4c
     sAutoPointer m_target;     // +50 (sizeof == 0x2c)
     sAutoPointer m_target2;    // +7c
-    void* m_pTargetObj;        // +a8
+    struct CZoneState* m_pTargetObj;   // +a8  the zone the rangefinder's sweep found
     int m_nac;                 // +ac
     float m_fb0;               // +b0
     float m_fb4;               // +b4

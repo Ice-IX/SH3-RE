@@ -3073,8 +3073,8 @@ WinMain@16
 ?Reset@CAlertTask@@UAEXXZ
 ?OnMessage@CAlertTask@@UAEHIHHH@Z
 ?Start@CGunCrewTask@@UAEXXZ
-?FindSurfaceTarget@@YAPAUSAimTarget@@PAUsRefTarget@@PAU1@PAVCGunCrewTask@@@Z
-?FindAirTarget@@YAPAUSAimTarget@@PAUsRefTarget@@PAU1@PAVCGunCrewTask@@@Z
+?FindSurfaceTarget@@YAPAUCZoneState@@PAUsRefTarget@@PAU1@PAVCGunCrewTask@@@Z
+?FindAirTarget@@YAPAUCZoneState@@PAUsRefTarget@@PAU1@PAVCGunCrewTask@@@Z
 ?DeckGunStop@CGunCrewTask@@QAEXXZ
 ?AAGunStop@CGunCrewTask@@QAEXXZ
 ?ComputeDeckGunAim@CGunCrewTask@@QAEXM@Z

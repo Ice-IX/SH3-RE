@@ -1026,12 +1026,12 @@ void CGunCrewTask::Start()
 
 // Sweep callbacks used by the gun crews to find a target (return 0 to stop the sweep).
 // FUNCTION: SH3 0x004c1780
-SAimTarget* FindSurfaceTarget(sRefTarget* ref, SAimTarget* t, CGunCrewTask* task)
+CZoneState* FindSurfaceTarget(sRefTarget* ref, CZoneState* t, CGunCrewTask* task)
 {
-    if (t->m_fIntegrity >= 1.0f)
+    if (t->m_fLevel >= 1.0f)
         return t;
-    t->Refresh();
-    switch (t->m_pInfo->m_nType) {
+    t->GetType();
+    switch (t->m_pZone->m_nType) {
     case 13:
     case 16:
     case 41:
@@ -1043,11 +1043,11 @@ SAimTarget* FindSurfaceTarget(sRefTarget* ref, SAimTarget* t, CGunCrewTask* task
 }
 
 // FUNCTION: SH3 0x004c17e0
-SAimTarget* FindAirTarget(sRefTarget* ref, SAimTarget* t, CGunCrewTask* task)
+CZoneState* FindAirTarget(sRefTarget* ref, CZoneState* t, CGunCrewTask* task)
 {
-    if (!(t->m_fIntegrity >= 1.0f)) {
-        t->Refresh();
-        if (t->m_pInfo->m_nType == 11) {
+    if (!(t->m_fLevel >= 1.0f)) {
+        t->GetType();
+        if (t->m_pZone->m_nType == 11) {
             task->m_pTargetObj = t;
             task->m_target.Assign(ref, 0, 0, 0);
             return 0;
@@ -1640,7 +1640,7 @@ void CGunCrewTask::DeckGunFire()
 void __cdecl TransformPoint(float* out, struct Transform3D* xform, float* in);    // 0x44c080 (PageGame.cpp)
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
-static __forceinline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, &((sObject*)t)->world, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static __forceinline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(), t, task); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetSpeed(1) * range * 10.0f; return true; } static __forceinline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(), t, task); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetSpeed(1) * range * 10.0f); return true; }
+static __forceinline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, &((sObject*)t)->world, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static __forceinline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetHalfSize(1) * range * 10.0f; return true; } static __forceinline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetHalfSize(1) * range * 10.0f); return true; }
 // FUNCTION: SH3 0x004c1990 -- logic = sh3.exe (verified, eleventh sweep); the aim-point copy p = ap lives in DeckGunAimVector (p its own local, ap its parameter), so cl loads all three floats before the stores (sh3.exe 0x4c1a59, both target copies)
 void CGunCrewTask::ComputeDeckGunAim(float range)
 {
