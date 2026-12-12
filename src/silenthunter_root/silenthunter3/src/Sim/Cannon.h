@@ -26,7 +26,7 @@ public:
     char    *m_p158;                        // +0x158  owned; the "barrel" object (name, then the sObject)
     float    m_v15C[3];                     // +0x15C  the barrel's rest position
     float    m_f168;                        // +0x168  0.5: "recoil_time" (s)
-    int      m_n16C;                        // +0x16C  (float) the recoil countdown
+    union { int m_n16C; float m_fRecoil; }; // +0x16C  (float) the recoil countdown
     float    m_f170;                        // +0x170  0.3: "recoil_dist" (m; scene units after Init)
     int      m_n174;                        // +0x174  (float) the current recoil offset
     int      m_n178;                        // +0x178  1: "clip_size"
@@ -42,7 +42,7 @@ public:
     float    m_f1B0, m_f1B4;                // +0x1B0  1, 1: "trav_tolerance", "elev_tolerance" (deg; rad after Init)
     int      m_n1B8;                        // +0x1B8  (float) the tracer throttle: +0.5 s per traced shot
     float    m_f1BC, m_f1C0;                // +0x1BC  700, 45: "shell_speed" (m/s), "Range/angle" (deg); after Init the speed in units/s and the drag coefficient
-    int      m_n1C4;                        // +0x1C4  (float) the fuse distance given to the shells (SetTarget; 0 = none)
+    int      m_n1C4;                        // +0x1C4  (float) the fuse distance given to the shells (SetFuze; 0 = none)
     float    m_f1C8;                        // +0x1C8  "Range/range" (m)
     float    m_v1CC[3], m_v1D8[3], m_v1E4[3];   // +0x1CC  the target point (m, world), its velocity, an aim offset
 
@@ -100,15 +100,15 @@ public:
     virtual void Update(float dt);                                         // 0x1000df30
     virtual void CreateNet();                                              // 0x1000d0d0
     virtual int vf28(int flags);                                           // 28 0x1000db40
-    virtual int vf29(float *a, float *b);                                  // 0x1000d4f0
-    virtual void vf30(float *v);                                           // 0x1000d5c0
-    virtual int vf31(float d);                                             // 0x1000d600
-    virtual int vf32(float d);                                             // 0x1000d660
+    virtual int SetTargetPoint(float *a, float *b);                              // 0x1000d4f0
+    virtual void SetAimOffset(float *v);                                   // 0x1000d5c0
+    virtual int OrderYaw(float d);                                        // 0x1000d600
+    virtual int OrderPitch(float d);                                     // 0x1000d660
     virtual float vf33(float dist, float height);                          // 0x1000d6c0 (elevation for a target)
     virtual float vf34(float elev);                                        // 0x1000d9b0 (range at an elevation)
-    virtual int vf35(int type);                                            // 0x1000dc10
-    virtual void SetTarget(float t) { *(float *)&m_n1C4 = t; }            // 36 0x1000c370 (the AA rounds' fuse distance)
-    virtual int vf37(int type, int n, float delay, float interval);        // 37 0x1000dca0
+    virtual int SelectAmmo(int type);                                     // 0x1000dc10
+    virtual void SetFuze(float t) { *(float *)&m_n1C4 = t; }              // 36 0x1000c370 (the AA rounds' fuse distance)
+    virtual int Fire(int type, int n, float delay, float interval);        // 37 0x1000dca0
 };
 
 #endif

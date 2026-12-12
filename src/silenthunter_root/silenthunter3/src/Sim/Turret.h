@@ -75,7 +75,7 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x100144a0
     __declspec(noinline) virtual int Init();                               // 0x100144b0 (FITTED noinline: a STUB)
     virtual void Update(float dt);                                         // 0x100152c0
-    virtual bool vf26(float yaw, float pitch);                             // 26 0x10015070 (can bear on yaw/pitch; the AI calls it)
+    virtual bool CanBear(float yaw, float pitch);                             // 26 0x10015070 (can bear on yaw/pitch; the AI calls it)
     virtual bool vf27();                                                   // 27 0x100151e0 (the current aim is in a sector)
 
     void TurnYaw(float d);                                                 // 0x10014fa0 (this esi)

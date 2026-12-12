@@ -58,7 +58,7 @@ bool CGunSight::Select(void* p, int ammo)
         return false;
     for (int i = 0; i < m_count; i++)
         ((MenuStatBmpArray*)m_items[i])->m_current = gun->m_n138[i * 2 + 1] != 0;
-    gun->vf35(ammo);
+    gun->SelectAmmo(ammo);
     int cur = gun->m_n1A0;
     if (STAB_SEL(cur >= 0 && cur < m_count && m_items[cur], m_items[cur]))   // UI-41: a gun with more ammo types than buttons (m_items holds m_count)
         ((MenuStatBmpArray*)m_items[cur])->m_current = 2;

@@ -8,7 +8,7 @@
 // path, leaves a trace effect, splashes into the sea, and either hits something on its path (the
 // hit manager's trace -> explosion on the object hit) or detonates in the air after travelling
 // "Detonation/range" metres (default 50 km, i.e. effectively never; the gun overrides it with the
-// fuse distance it was given, wpn_Cannon::SetTarget).
+// fuse distance it was given, wpn_Cannon::SetFuze).
 #include "Amun.h"
 #include "SimMath.h"
 #include "../Sim/Shell.h"   // amun_Shell (its own header, cleanup C5)

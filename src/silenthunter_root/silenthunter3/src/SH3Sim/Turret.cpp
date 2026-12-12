@@ -350,7 +350,7 @@ int obj_Turret::Init()
 // Can the mount bear on this direction (yaw/pitch in its own frame, radians)?  Not when disabled,
 // not outside the traverse/elevation limits, and, if "Fire" sectors exist, only inside one.
 // FUNCTION: SH3SIM 0x10015070
-bool obj_Turret::vf26(float yaw, float pitch)
+bool obj_Turret::CanBear(float yaw, float pitch)
 {
     if (*m_pA4 >= 0.6f)
         return false;

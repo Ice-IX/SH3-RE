@@ -759,7 +759,7 @@
    "eosB fpx 2026-11-25 (P9's cases9.py re-run on build b2 with EMUCHECK_FPX=1, traced with eosB/fptrace.py, stores compared at their store width): the only one-sided entry is an extra stack temporary of the original (fstp [esp+0x1c]); with --fpx off and EMUCHECK_READS=0 (P9's documented eager read) every case equal at both precisions (EOS1_eosB.md)",
    "eosB coverage 2026-11-25: 11 of the original's 12 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 11/12"
   ],
-  "symbol": "?vf26@obj_Turret@@UAE_NMM@Z"
+  "symbol": "?CanBear@obj_Turret@@UAE_NMM@Z"
  },
  "100151e0": {
   "evidence": [

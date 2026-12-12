@@ -396,7 +396,7 @@ bool SubCmd::FireGun()
 {
     wpn_Cannon *tube = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Get();
     if (tube && *(float *)&tube->m_n16C == 0.0f) {   // the recoil countdown (a float in an int slot, as in SH3Sim)
-        switch (tube->vf37(-1, 1, 0, 0)) {
+        switch (tube->Fire(-1, 1, 0, 0)) {
         case 0:
             if (tube->m_f184 == 0.0f) {
                 GetCommandsSim()->m_gameInfo->m_bLaunchRequest = true;

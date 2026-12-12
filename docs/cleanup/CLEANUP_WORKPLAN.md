@@ -1257,6 +1257,13 @@ listed here and in the commit):
   CUnitInstance::m_unit, CUnit (CWaypointList::m_waypoints, m_nCurWaypoint) and CWaypoint (m_nJumpTo / m_nJumpChance).
   The ship controller's +0x130 reads are unit_Ship's SSimFound::m_p; SUnitDataView goes (+0x78 is CUnit::m_fHeading).
   CWeaponStations' m_n10 / m_n14 / m_n18 are m_pOwnUnit (CUnit *) / m_fUnitHeading / m_fObjHeading. V1: PASS.
+- Mission (MisFight_views.h, 2): SGunCtl / SGunNode / SWeaponState go. The crews' guns are wpn_Cannon in
+  SSimArmament::m_pWeapons (SSimAutoList, m_nC); SWeaponState is SWeaponSystem's m_fBusy / m_fAngle. wpn_Cannon's
+  slots are named from that use: obj_Turret::CanBear (vf26), SetTargetPoint (vf29), SetAimOffset (vf30), OrderYaw /
+  OrderPitch (vf31 / vf32: the view had these two names swapped, its calls were right), SelectAmmo (vf35), SetFuze (was
+  SetTarget(float)), Fire (vf37); m_n16C also reads as float m_fRecoil (union). SH3Sim's callers, Menu's GunSight,
+  SubCmd and sh3sim.json follow. V1: renames (same bodies) and codegen only (CGunCrewTask::DeckGunFire / AAGunFire:
+  Fire's two float zeros stored by mov [esp] instead of push 0).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

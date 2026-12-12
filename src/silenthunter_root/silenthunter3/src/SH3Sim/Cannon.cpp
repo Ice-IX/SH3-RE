@@ -75,7 +75,7 @@ static wpn_CannonClass s_CannonClass;
 // FUNCTION: SH3SIM 0x1000c280 CSimCannonNet::IsKindOf
 // FUNCTION: SH3SIM 0x1000c2c0 ??_GCSimCannonNet@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x1000c330 obj_Turret::IsKindOf
-// FUNCTION: SH3SIM 0x1000c370 wpn_Cannon::SetTarget
+// FUNCTION: SH3SIM 0x1000c370 wpn_Cannon::SetFuze
 // FUNCTION: SH3SIM 0x1000c380 wpn_Cannon::IsKindOf
 // FUNCTION: SH3SIM 0x1000c3d0 wpn_Cannon::Clone
 // FUNCTION: SH3SIM 0x1000c400 wpn_Cannon::GetClassID
@@ -313,7 +313,7 @@ int wpn_Cannon::Init()
 
 // Sets the target point a (world, metres) and its velocity b (0 = clear) for the automatic aim.
 // FUNCTION: SH3SIM 0x1000d4f0
-int wpn_Cannon::vf29(float *a, float *b)
+int wpn_Cannon::SetTargetPoint(float *a, float *b)
 {
     if (m_n130 & 2)
         return 2;
@@ -338,7 +338,7 @@ int wpn_Cannon::vf29(float *a, float *b)
 
 // Sets an offset added to the target point (metres; its callers are not identified).
 // FUNCTION: SH3SIM 0x1000d5c0
-void wpn_Cannon::vf30(float *v)
+void wpn_Cannon::SetAimOffset(float *v)
 {
     if (v) {
         m_v1E4[0] = v[0];
@@ -348,9 +348,9 @@ void wpn_Cannon::vf30(float *v)
         m_v1E4[0] = m_v1E4[1] = m_v1E4[2] = 0;
 }
 
-// vf31 / vf32: order a traverse / elevation angle directly (radians).
+// OrderYaw / OrderPitch: order a traverse / elevation angle directly (radians).
 // FUNCTION: SH3SIM 0x1000d600
-int wpn_Cannon::vf31(float d)
+int wpn_Cannon::OrderYaw(float d)
 {
     if (!(m_n130 & 1))
         return 1;
@@ -363,7 +363,7 @@ int wpn_Cannon::vf31(float d)
 }
 
 // FUNCTION: SH3SIM 0x1000d660
-int wpn_Cannon::vf32(float d)
+int wpn_Cannon::OrderPitch(float d)
 {
     if (!(m_n130 & 1))
         return 1;
@@ -495,7 +495,7 @@ int wpn_Cannon::vf28(int flags)
 // Selects the ammunition type (0 AP, 1 HE, 2 AA, 3 star shell); a change empties the clip and
 // starts a reload.
 // FUNCTION: SH3SIM 0x1000dc10
-int wpn_Cannon::vf35(int type)
+int wpn_Cannon::SelectAmmo(int type)
 {
     if (!(m_n130 & 1))
         return 1;
@@ -517,11 +517,11 @@ int wpn_Cannon::vf35(int type)
 // Orders a salvo: ammo type (-1 = the current one), n rounds (at most those left), the delay
 // before the first shot and the interval between shots.
 // FUNCTION: SH3SIM 0x1000dca0
-int wpn_Cannon::vf37(int type, int n, float delay, float interval)
+int wpn_Cannon::Fire(int type, int n, float delay, float interval)
 {
     if (type == -1)
         type = m_n1A0;
-    int r = vf35(type);
+    int r = SelectAmmo(type);
     if (r)
         return r;
     int amount = m_n138[m_n1A0 * 2 + 1];
@@ -643,7 +643,7 @@ void wpn_Cannon::Update(float dt)
         if (CAN_F(m_n1AC) == 0) {
             if (!m_n19C)
                 return;
-            bool ok = (m_n130 & 2) ? vf26(m_Yaw.m_f10, m_Pitch.m_f10) : vf26(m_Yaw.m_fC, m_Pitch.m_fC);
+            bool ok = (m_n130 & 2) ? CanBear(m_Yaw.m_f10, m_Pitch.m_f10) : CanBear(m_Yaw.m_fC, m_Pitch.m_fC);
             if (!ok) {
                 if (m_b199)
                     m_n19C = 0;

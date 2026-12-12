@@ -1296,9 +1296,9 @@ bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
                 *result = 3;
             float bearing = BearingTo((CEarthCoords*)((unit_Ship*)ctl)->m_p, GetUnitHeading((SUnitSim*)ctl),
                                       (CEarthCoords*)((char*)c + 0x38)); bearing *= 0.017453292f;
-            for (SGunNode* n = (SGunNode*)((unit_Ship*)ctl)->m_pWeapons; n; n = n->m_pNext) {
-                SGunCtl* g = n->m_pGun; if (g->m_nType == gun) {
-                    if (g->CanAim(bearing, 0.17453292f)) {
+            for (SSimAutoList* n = ((unit_Ship*)ctl)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+                wpn_Cannon* g = (wpn_Cannon*)n->m_nC; if (g->m_n134 == gun) {
+                    if (g->CanBear(bearing, 0.17453292f)) {
                         if (result)
                             *result = 0;
                         return true;
@@ -1331,9 +1331,9 @@ void CGunCrewTask::DeckGunStop()
     m_target.Assign(0, 0, 0, 0);
     m_pTargetObj = 0;
     m_target2.Assign(0, 0, 0, 0);
-    for (SGunNode* n = (SGunNode*)CrewUnit(m_pOwner)->m_pWeapons; n; n = n->m_pNext) {
-        if (n->m_pGun->m_nType == 0)
-            StopGun(n->m_pGun);
+    for (SSimAutoList* n = CrewUnit(m_pOwner)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        if (((wpn_Cannon*)n->m_nC)->m_n134 == 0)
+            StopGun((wpn_Cannon*)n->m_nC);
     }
 }
 
@@ -1341,9 +1341,9 @@ void CGunCrewTask::DeckGunStop()
 void CGunCrewTask::AAGunStop()
 {
     m_n0c = 0;
-    for (SGunNode* n = (SGunNode*)CrewUnit(m_pOwner)->m_pWeapons; n; n = n->m_pNext) {
-        if (n->m_pGun->m_nType == 1)
-            StopGun(n->m_pGun);
+    for (SSimAutoList* n = CrewUnit(m_pOwner)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        if (((wpn_Cannon*)n->m_nC)->m_n134 == 1)
+            StopGun((wpn_Cannon*)n->m_nC);
     }
 }
 
@@ -1370,7 +1370,7 @@ bool CanDeckGunsAim(sUnitContact* c, CGunCrewTask* t)
     if (u) {
         float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
         b *= 0.017453292f;
-        if (AnyGunCanAim((SGunNode*)u->m_pWeapons, 0, b))
+        if (AnyGunCanAim(u->m_pWeapons, 0, b))
             return true;
     }
     return false;
@@ -1412,7 +1412,7 @@ void CGunCrewTask::DeckGunAim()
         if (IsInRange((sController*)u, c, CCrewAIConfig::ms_cannonSelectionRange) && u) {
             float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
-            if (AnyGunCanAim((SGunNode*)u->m_pWeapons, 0, b))
+            if (AnyGunCanAim(u->m_pWeapons, 0, b))
                 ok = true;
         }
         if (!ok) {
@@ -1460,7 +1460,7 @@ bool CanAAGunsAim(sUnitContact* c, CGunCrewTask* t)
     if (u) {
         float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
         b *= 0.017453292f;
-        if (AnyGunCanAim((SGunNode*)u->m_pWeapons, 1, b))
+        if (AnyGunCanAim(u->m_pWeapons, 1, b))
             return true;
     }
     return false;
@@ -1475,7 +1475,7 @@ bool IsAircraftApproaching(sUnitContact* c, CGunCrewTask* t)
         if (u) {
             float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
-            if (AnyGunCanAim((SGunNode*)u->m_pWeapons, 1, b))
+            if (AnyGunCanAim(u->m_pWeapons, 1, b))
                 return true;
         }
     }
@@ -1513,7 +1513,7 @@ void CGunCrewTask::AAGunAim()
             if (IsInRange((sController*)u, c, CCrewAIConfig::ms_aaGunsSelectionRange) && u) {
                 float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
                 b *= 0.017453292f;
-                if (AnyGunCanAim((SGunNode*)u->m_pWeapons, 1, b))
+                if (AnyGunCanAim(u->m_pWeapons, 1, b))
                     ok = true;
             }
             if (!ok) {
@@ -1527,7 +1527,7 @@ void CGunCrewTask::AAGunAim()
         if (IsInRange((sController*)u, c, CCrewAIConfig::ms_aaGunsSelectionRange) && u) {
             float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
-            if (AnyGunCanAim((SGunNode*)u->m_pWeapons, 1, b)) {
+            if (AnyGunCanAim(u->m_pWeapons, 1, b)) {
                 if (m_aa.m_n10 || IsBowAspect(&((sUnitContact*)m_n0c)->m_samples[0].m_pos, &((sUnitContact*)m_n0c)->m_samples[0].m_fHeading,
                                          &m_pOwner->m_pos, 90.0f))
                     ok = true;
@@ -1595,43 +1595,43 @@ void CGunCrewTask::DeckGunFire()
     double dz = p->m_dZ - c->m_samples[0].m_pos.m_dZ;
     float dy = p->m_fY - c->m_samples[0].m_pos.m_fY;
     float dist = (float)sqrt(dy * dy + dz * dz + dx * dx);
-    for (SGunNode* n = (SGunNode*)u->m_pWeapons; n; n = n->m_pNext) {
-        SGunCtl* g = n->m_pGun;
-        if (g->m_nType != 0 || (g->m_nFlags & 2))
+    for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
+        if (g->m_n134 != 0 || (g->m_n130 & 2))
             continue;
         if (((sUnitContact*)m_n08)->m_type >= 0 && ((sUnitContact*)m_n08)->m_type <= 13) {
-            if (g->m_nAmmoAP)
+            if (g->m_n138[1])
                 g->SelectAmmo(0);
-            else if (g->m_nAmmoHE)
+            else if (g->m_n138[3])
                 g->SelectAmmo(1);
         } else {
-            if (g->m_nAmmoHE)
+            if (g->m_n138[3])
                 g->SelectAmmo(1);
-            else if (g->m_nAmmoAP)
+            else if (g->m_n138[1])
                 g->SelectAmmo(0);
         }
-        if (g->m_fReload != 0.0f || g->m_fTraverse != 0.0f || !g->m_bReady)
+        if (g->m_fRecoil != 0.0f || g->m_f184 != 0.0f || !g->m_n17C)
             continue;
         float pos[3];
         ((sUnitContact*)m_n08)->m_samples[0].GetRenderPos(pos);
         pos[0] *= 10.0f;
         pos[1] *= 10.0f;
         pos[2] *= 10.0f;
-        g->SetTarget(pos, ((sUnitContact*)m_n08)->m_samples[0].m_dir);
-        g->SetAimParams(&m_f38);
+        g->SetTargetPoint(pos, ((sUnitContact*)m_n08)->m_samples[0].m_dir);
+        g->SetAimOffset(&m_f38);
         if (m_deck.m_nMode == 1)
             continue;
         if (dist > maxRange) {
-            g->m_n19c = 0;
+            g->m_n19C = 0;
             continue;
         }
-        if (g->m_n19c)
+        if (g->m_n19C)
             continue;
         ComputeDeckGunAim(dist);
-        g->SetAimParams(&m_f38);
+        g->SetAimOffset(&m_f38);
         if (CCrewAIConfig::ms_cannonRange[0] * 0.5f <= dist) {
-            g->m_fBearingError = RandomFloat(-1.0f, 1.0f) * 0.017453292f;
-            g->m_fElevationError = RandomFloat(-0.1f, 0.2f) * 0.017453292f;
+            g->m_Yaw.m_f8 = RandomFloat(-1.0f, 1.0f) * 0.017453292f;
+            g->m_Pitch.m_f8 = RandomFloat(-0.1f, 0.2f) * 0.017453292f;
         }
         g->Fire(-1, 1, 0, 0);
     }
@@ -1732,8 +1732,8 @@ void CManGunsTask::ManGuns()
     for (int i = 0; i < 10; i++) {
         if (!m_pOwner->m_pWeapons->m_slots[i].m_ptr.Get() || !m_pOwner->m_pWeapons->m_bEnabled[i])
             continue;
-        SWeaponState* st = (SWeaponState*)m_pOwner->m_pWeapons;
-        if (st->m_fCrew[i] == 0.0f || st->m_fReady[i] >= 0.6f)
+        SWeaponSystem* st = m_pOwner->m_pWeapons;
+        if (st->m_fBusy[i] == 0.0f || st->m_fAngle[i] >= 0.6f)
             continue;
         CWeaponCtl* w = m_pOwner->m_pWeapons->GetWeapon(i);
         if (w->m_nKind == 2 && (w->m_status & 2)) {
@@ -1752,8 +1752,8 @@ void CManGunsTask::UnmanGuns()
     for (int i = 0; i < 10; i++) {
         if (!m_pOwner->m_pWeapons->m_slots[i].m_ptr.Get() || !m_pOwner->m_pWeapons->m_bEnabled[i])
             continue;
-        SWeaponState* st = (SWeaponState*)m_pOwner->m_pWeapons;
-        if (st->m_fCrew[i] == 0.0f || st->m_fReady[i] >= 0.6f)
+        SWeaponSystem* st = m_pOwner->m_pWeapons;
+        if (st->m_fBusy[i] == 0.0f || st->m_fAngle[i] >= 0.6f)
             continue;
         CWeaponCtl* w = m_pOwner->m_pWeapons->GetWeapon(i);
         if (w->m_nKind == 2 && (w->m_status & 2))
@@ -1836,29 +1836,29 @@ void CGunCrewTask::AAGunFire()
     if (!g_nSelFlakParam)
         maxRange = CCrewAIConfig::ms_aaGunsRange[2];
     float fuze = 0.0f;   // fuze distance of the first AA gun, reused for the others
-    for (SGunNode* n = (SGunNode*)u->m_pWeapons; n; n = n->m_pNext) {
-        SGunCtl* g = n->m_pGun;
-        if (g->m_nType != 1 || (g->m_nFlags & 2))
+    for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
+        if (g->m_n134 != 1 || (g->m_n130 & 2))
             continue;
         if (*(int*)((char*)g + 0x14c))
             g->SelectAmmo(2);
-        else if (g->m_nAmmoHE)
+        else if (g->m_n138[3])
             g->SelectAmmo(1);
         else
             g->SelectAmmo(0);
-        if (g->m_fReload != 0.0f || g->m_fTraverse != 0.0f || !g->m_bReady)
+        if (g->m_fRecoil != 0.0f || g->m_f184 != 0.0f || !g->m_n17C)
             continue;
         float pos[3];
         ((sUnitContact*)m_n0c)->m_samples[0].GetRenderPos(pos);
         pos[0] *= 10.0f;
         pos[1] *= 10.0f;
         pos[2] *= 10.0f;
-        g->SetTarget(pos, ((sUnitContact*)m_n0c)->m_samples[0].m_dir);
-        g->SetAimParams(&m_f44);
+        g->SetTargetPoint(pos, ((sUnitContact*)m_n0c)->m_samples[0].m_dir);
+        g->SetAimOffset(&m_f44);
         if (m_aa.m_nMode == 1)
             continue;
         if (dist > maxRange) {
-            g->m_n19c = 0;
+            g->m_n19C = 0;
             continue;
         }
         if (*(int*)((char*)g + 0x1a0) == 2) {
@@ -1877,7 +1877,7 @@ void CGunCrewTask::AAGunFire()
             g->SetFuze(0.0f);
         }
         RandomizeAimError(dist);
-        g->SetAimParams(&m_f44);
+        g->SetAimOffset(&m_f44);
         int burst = *(int*)((char*)g + 0x178);
         if (burst >= 10)
             burst = 10;

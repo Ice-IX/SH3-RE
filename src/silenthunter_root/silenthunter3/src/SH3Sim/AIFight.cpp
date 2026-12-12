@@ -618,14 +618,14 @@ void cmdr_AIFight::Assign(wpn_Cannon *g, float yaw, float pitch, float range, fl
 {
     g->m_b199 = false;
     g->vf28(1);
-    g->vf31(yaw);
-    g->vf32(pitch);
-    g->vf29(0, 0);
-    g->vf30(0);
+    g->OrderYaw(yaw);
+    g->OrderPitch(pitch);
+    g->SetTargetPoint(0, 0);
+    g->SetAimOffset(0);
     g->m_Pitch.m_f8 = 0;
     g->m_Yaw.m_f8 = 0;
-    g->SetTarget(range);
-    g->vf37(3, 1, delay, 0);
+    g->SetFuze(range);
+    g->Fire(3, 1, delay, 0);
     g->m_List.Remove();
     g->m_List.Link((sAutoList **)&m_pUnits);
 }
@@ -675,7 +675,7 @@ void cmdr_AIFight::vf33()
                 if (bestTurn == 0 && bestPrio > prio[p->m_n1C])
                     continue;
                 float a;
-                if (g->vf26(p->m_fAngle, g->m_Pitch.m_f0))
+                if (g->CanBear(p->m_fAngle, g->m_Pitch.m_f0))
                     a = 0;
                 else {
                     a = g->m_Yaw.m_f0 - p->m_fAngle;
@@ -701,7 +701,7 @@ void cmdr_AIFight::vf33()
         g->vf28(1);
         float v[3];                             // FITTED: one vector for the lead, the depth and the offset
         SimScale(v, &best->m_f8C, best->m_fSpeed);
-        g->vf29(&best->m_f74, v);
+        g->SetTargetPoint(&best->m_f74, v);
         bool sub = best->m_n1C == 5;
         int kind;
         if (!sub)
@@ -715,7 +715,7 @@ void cmdr_AIFight::vf33()
         if (!g->m_n138[kind * 2 + 1])
             continue;
         if (g->m_n1A0 != kind)
-            g->vf35(kind);
+            g->SelectAmmo(kind);
         SSimAIWeapon *w = &g_SimAIWeapons[g->m_n134];
         if (best->m_fDist > w->fMaxFireRange) {
             g->m_n19C = 0;
@@ -728,9 +728,9 @@ void cmdr_AIFight::vf33()
               vv[0] = vv[0] - me->m_Frame.t[0]; vv[1] = vv[1] - me->m_Frame.t[1]; vv[2] = vv[2] - me->m_Frame.t[2]; }   // P10: each step stored, as the original
             float r = SimFastSqrt(v[1] * v[1] + v[0] * v[0] + v[2] * v[2]);   // P10: written so, compiled as the original's (v2 v2 + v0 v0) + v1 v1
             float depth = r > 200.0f ? r : 200.0f;
-            g->SetTarget(SimRandom(1.0f - e, 1.0f + e) * depth);
+            g->SetFuze(SimRandom(1.0f - e, 1.0f + e) * depth);
         } else
-            g->SetTarget(0);
+            g->SetFuze(0);
         if (g->m_n19C && kind == g->m_n1A0)
             continue;
         CSimUnit *tu = (CSimUnit *)((cmdr_AIUnit *)best->m_Link.m_pTarget)->m_Link.m_pTarget;
@@ -745,12 +745,12 @@ void cmdr_AIFight::vf33()
         float lo = !(nl > tu->m_v10C[1]) ? tu->m_v10C[1] : nl;
 
         v[1] = SimRandom(lo, tu->m_v118[1]);
-        g->vf30(v);
+        g->SetAimOffset(v);
         g->m_Yaw.m_f8 = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
         g->m_Pitch.m_f8 = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
         int n = g->m_n178 < 10 ? g->m_n178 : 10;
         float delay = g->m_n17C ? 0.0f : g->m_f180;
-        g->vf37(-1, n, ((1.0f - m_fSkill) + 0.2f) * SimRandom(0.0f, w->fMaxFireWait) + delay, 0);
+        g->Fire(-1, n, ((1.0f - m_fSkill) + 0.2f) * SimRandom(0.0f, w->fMaxFireWait) + delay, 0);
     }
     if (!m_pD8->m_pLights)
         return;
@@ -772,7 +772,7 @@ void cmdr_AIFight::vf33()
                 if (bestTurn == 0 && bestPrio > g_aAILightPrio[p->m_n1C])
                     continue;
                 float a;
-                if (l->vf26(p->m_fAngle, l->m_Pitch.m_f0))
+                if (l->CanBear(p->m_fAngle, l->m_Pitch.m_f0))
                     a = 0;
                 else {
                     a = l->m_Yaw.m_f0 - p->m_fAngle;
@@ -847,7 +847,7 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
         wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
         if (!(g->m_n130 & 2) && g->m_n138[7]) {
             float pitch = g->vf33(dist, range);
-            if (g->vf26(yaw, pitch)) {
+            if (g->CanBear(yaw, pitch)) {
                 Assign(g, yaw, pitch, SimFastSqrt(dist * dist + range * range), delay);
                 return true;
             }

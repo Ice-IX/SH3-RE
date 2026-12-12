@@ -150,65 +150,9 @@ struct SDiveAlarm { char _a[0x2c]; int m_bSurfaced; char _b[0x34 - 0x30]; int m_
 
 struct SAlarmSource { char _a[0x28]; SDiveAlarm* m_pAlarm; };
 
-//////////////////////////////////////////////////////////////////////////////
-// Gun crews: the gun controllers of the unit (sObject+0x2bc list)
-//////////////////////////////////////////////////////////////////////////////
-struct SGunCtl {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64();
-    virtual bool CanAim(float bearing, float tolerance);   // +68
-    virtual void _v6c(); virtual void _v70();
-    virtual void SetTarget(float* pos, float* velocity);    // +74
-    virtual void SetAimParams(float* params);               // +78
-    virtual void SetElevation(float e);                     // +7c
-    virtual void SetBearing(float b);                       // +80
-    virtual void _v84(); virtual void _v88();
-    virtual void SelectAmmo(int type);                      // +8c 0 armour piercing, 1 high explosive
-    virtual void SetFuze(float t);                          // +90 AA shell fuze distance
-    virtual void Fire(int n, int a, int b, int c);          // +94
-    char _a[0xcc - 4];
-    float m_fRestElevation;         // +cc
-    char _a2[0xd4 - 0xd0];
-    float m_fBearingError;          // +d4 radians
-    char _b[0xe8 - 0xd8];
-    float m_fRestBearing;           // +e8
-    char _b2[0xf0 - 0xec];
-    float m_fElevationError;        // +f0 radians
-    char _c[0x130 - 0xf4];
-    unsigned int m_nFlags;          // +130 bit 1: manual
-    int m_nType;                    // +134 0 deck gun, 1 AA gun
-    char _c2[0x13c - 0x138];
-    int m_nAmmoAP;                  // +13c
-    char _c3[0x144 - 0x140];
-    int m_nAmmoHE;                  // +144
-    char _c4[0x16c - 0x148];
-    float m_fReload;                // +16c
-    char _c5[0x17c - 0x170];
-    int m_bReady;                   // +17c
-    char _c6[0x184 - 0x180];
-    float m_fTraverse;              // +184
-    char _d[0x19c - 0x188];
-    int m_n19c;                     // +19c
-    char _e[0x1cc - 0x1a0];
-    float m_aim[6];                 // +1cc
-    float m_lead[3];                // +1e4
-};
-
-struct SGunNode { char _a[4]; SGunNode* m_pNext; char _b[4]; SGunCtl* m_pGun; };
-
 // The crew's unit is SH3Sim's unit_Ship (Sim/Hydro.h): SSimFound::m_p (+0x130) its position (the game's
-// unit record, a CEarthCoords first), SSimArmament::m_pWeapons (+0x2BC, the armament's gun list) the SGunNodes.
+// unit record, a CEarthCoords first), SSimArmament::m_pWeapons (+0x2BC) its guns (an SSimAutoList of wpn_Cannon).
 
-struct SWeaponState {               // SWeaponSystem tail
-    char _a[0x204];
-    float m_fCrew[10];              // +204
-    float m_fReady[10];             // +22c
-};
 
 // The tracked unit's controller (sUnitContact::m_pUnit's CTypeID::m_lTypeID) as the gun crews' sAutoPointer
 // sees it: +f8 the target they aim at.
@@ -240,5 +184,6 @@ struct SDeckGunObj {
 };
 
 #include "../Sim/Hydro.h"   // unit_Ship: the crews' units (ours, cleanup C5)
+#include "../Sim/Cannon.h"  // wpn_Cannon: their guns (SSimArmament::m_pWeapons, an SSimAutoList of them)
 
 #endif
