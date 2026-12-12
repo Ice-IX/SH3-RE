@@ -1190,6 +1190,7 @@ listed here and in the commit):
   sGeometry::_unk_0xa5 / faces; GetUnitPendingOrder reads CViewUnit::m_cmd / m_64. FindOrderCtl and
   CUnitPicker::PickAt take / return sObject / sController (sh3.order updated). Open: Kernel's sObject +0xA0 (a
   controller list), +0xB1 (bit 0: hidden) and sGeometry +0xA5 are still unnamed. V1: PASS (rename only).
+- Menu, RadioReports.cpp and Gui/Dials.cpp: CGameInfo::m_281830, CGameSim::m_time and m_player by name. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

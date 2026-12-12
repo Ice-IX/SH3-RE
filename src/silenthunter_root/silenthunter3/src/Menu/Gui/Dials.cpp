@@ -431,7 +431,7 @@ CGuiDials::CGuiDials(sObject* root)
     for (i = 0; i < 12; i++)
         m_extra[i] = 0;
     m_root = root;
-    sRuntimeInstance* o = *(sRuntimeInstance**)((char*)root + 0x7f8);
+    sRuntimeInstance* o = (sRuntimeInstance*)((CGameSim*)root)->m_player;
     m_4 = !o ? 0 : o->FindSubObjectByID(0, 0x2e7a6593, 0);
     m_dials = 0;
     m_count = 0;

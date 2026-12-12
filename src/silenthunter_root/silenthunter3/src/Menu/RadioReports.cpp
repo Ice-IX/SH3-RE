@@ -460,7 +460,7 @@ bool CRadioReports::AreRadioReportsOn()
     CGameSim* sim = GameSim();
     bool bad = true;
     if (sim->m_gameInfo->IsCrewSlotFilled(3) && !(g_gaugeRecord2[2] >= 0.6f) && !(g_gaugeRecord2[5] >= 0.6f)) {
-        int ctl = *(int*)((char*)sim->m_gameInfo + 0x281830);
+        int ctl = sim->m_gameInfo->m_281830;
         if (ctl)
             bad = GetUnitDepth((SUnitSim*)ctl) < -20.0f;
     }
@@ -632,7 +632,7 @@ void CRadioReports::AddContact(sUnitContact* c)
     int v[7];
     STAB_RET(!g_pOwnContact) buf[0] = 0;   // MIS-67: a contact before the first targeting update (the own position is read below)
     CGameSim* sim = GameSim();
-    SUnitSim* unit = *(SUnitSim**)((char*)sim->m_gameInfo + 0x281830);
+    SUnitSim* unit = (SUnitSim*)sim->m_gameInfo->m_281830;
     if (!unit) {
         unit = (SUnitSim*)((sRuntimeInstance*)sim->m_player)->FindSubObjectByID(0, 0x2dd99997, 0);
         if (!unit)
@@ -858,7 +858,7 @@ void CRadioReports::SendContactReport(CGameSim* sim)
         return;
     if (STAB_SEL(!g_pContactsMgr || !g_pOwnContact, !g_pContactsMgr))   // MIS-67: the side filter reads the own contact
         return;
-    unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)((char*)g_pSim + 0x82c));
+    unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);
     TVector<sUnitContact*> contacts;
     for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
         if (c->m_kind == 0 && !c->m_bRemoved && IsWarshipOrSubClass(c->m_type)
