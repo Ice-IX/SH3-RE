@@ -143,7 +143,7 @@ void ShipWakeRender::Action(float dt)
     m_vOffset[3][1] = o;
 }
 
-#define SWR_MAT_COLOR(m) (*(unsigned int *)((char *)(m) + 0x8c))    // sMaterial +0x8C (client view: padding)
+#define SWR_MAT_COLOR(m) ((m)->_unk_0x80[3])    // sMaterial +0x8C
 
 // FUNCTION: ENVSIM 0x10011370
 bool ShipWakeRender::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
@@ -193,21 +193,21 @@ bool ShipWakeRender::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         return false;
     }
     float c[10][4];
-    float sx = *(float *)((char *)cam + 0xf0);
+    float sx = cam->projX;
     c[0][0] = sx * tr->m[0][0];
     c[0][1] = sx * tr->m[0][1];
     c[0][2] = sx * tr->m[0][2];
-    c[0][3] = tr->t[0] * *(float *)((char *)cam + 0xf0);
-    float sy = *(float *)((char *)cam + 0xf4);
+    c[0][3] = tr->t[0] * cam->projX;
+    float sy = cam->projY;
     c[1][0] = sy * tr->m[1][0];
     c[1][1] = sy * tr->m[1][1];
     c[1][2] = sy * tr->m[1][2];
-    c[1][3] = tr->t[1] * *(float *)((char *)cam + 0xf4);
-    float sz = *(float *)((char *)cam + 0xf8);
+    c[1][3] = tr->t[1] * cam->projY;
+    float sz = cam->projZ;
     c[2][0] = sz * tr->m[2][0];
     c[2][1] = sz * tr->m[2][1];
     c[2][2] = sz * tr->m[2][2];
-    c[2][3] = *(float *)((char *)cam + 0xf8) * tr->t[2] + *(float *)((char *)cam + 0xfc);
+    c[2][3] = cam->projZ * tr->t[2] + cam->projZOffset;
     c[3][0] = tr->m[2][0];
     c[3][1] = tr->m[2][1];
     c[3][2] = tr->m[2][2];

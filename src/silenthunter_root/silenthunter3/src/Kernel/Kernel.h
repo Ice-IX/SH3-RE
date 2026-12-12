@@ -909,7 +909,7 @@ struct KERNEL_API sMaterial : public sRefTarget
     float      alpha;          // +0x38
     char       _pad_0x3c[0x50 - 0x3C];
     sTexture  *textures[4];    // +0x50 (refcounted at +0x18)
-    char       _pad_0x60[0xA0 - 0x60];
+    unsigned int _unk_0x60[4][2]; int _unk_0x80[4]; int _unk_0x90[4];   // +0x60 per stage (as the DLL view); +0x80 per stage a colour (EnvSim sets it)
 #else
     // DLL view: one dword per member, as the exported implicit operator= (0x10002130) copies them.
     Quat       colorQ;         // +0x2C  r, g, b, a (the implicit operator= copies it as one Quat)

@@ -855,7 +855,7 @@ bool DrawStars(sCamera *cam, float scale, float daylight)
         return false;
     sPoint p0, p1, p2, p3;
     InitStarPoint(p0);
-    float k = (1.0f - daylight) * *(float *)((char *)cam + 0xe4) * scale * 3.0f / (float)(cam->viewportRight - cam->viewportLeft);
+    float k = (1.0f - daylight) * cam->scaleX * scale * 3.0f / (float)(cam->viewportRight - cam->viewportLeft);
     InitStarPoint(p1);
     InitStarPoint(p2);
     InitStarPoint(p3);
@@ -2829,9 +2829,9 @@ void EnvSim::Action(float dt)
         m_mgr.Update();
     m_mgr.Animate(m_nTimeScale * dt);
     if (m_mgr.m_pClouds)
-        *(int *)((char *)m_mgr.m_pClouds + 0x54) = m_nTimeScale;
+        m_mgr.m_pClouds->m_n54 = m_nTimeScale;
     if (m_mgr.m_pRain)
-        *(int *)((char *)m_mgr.m_pRain + 0x80) = m_nTimeScale;
+        m_mgr.m_pRain->m_n80 = m_nTimeScale;
 }
 
 // Emitted with the vftables and templates (bound by sh3match):

@@ -50,7 +50,7 @@ void Moon::Action(float dt)
         mat->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2,
                                (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,
                                (RGBASource)1, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-        *(unsigned int *)((char *)mat + 0x80) = m_dwColor | 0xFF;
+        mat->_unk_0x80[0] = m_dwColor | 0xFF;
         m_bInit = true;
     }
 }
@@ -59,7 +59,7 @@ void Moon::Action(float dt)
 bool Moon::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 {
     sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
-    *(unsigned int *)((char *)((sObject *)target)->geometry->materials[0] + 0x80) = m_dwColor | 0xFFFFFF00;
+    ((sObject *)target)->geometry->materials[0]->_unk_0x80[0] = m_dwColor | 0xFFFFFF00;
     return true;
 }
 

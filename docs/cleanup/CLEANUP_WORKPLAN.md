@@ -1215,6 +1215,9 @@ listed here and in the commit):
   and FloatGetHeight reads it. Headers with __LINE__ users keep their numbering with #line. V1: codegen only
   (Rain::Action: a just-stored float reused from its register instead of reloaded; ShipWake::Action: base / index
   registers swapped in addressing).
+- EnvSim's Kernel reads: sCamera::scaleX / projX / projY / projZ / projZOffset (SEnvMgr, ShipWakeRender); sMaterial's
+  +0x80 colour per stage (Moon, Sky, Sun, ShipWakeRender) through _unk_0x80, now also in Kernel.h's client view (it
+  had padding there; one line, the numbering kept). SEnvMgr sets Clouds::m_n54 / Rain::m_n80. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -163,7 +163,7 @@ bool Sky::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         Quat q;
         q.w = a * m_fBlend;
         q.x = q.y = q.z = (a - q.w) / (1.0f - q.w);
-        *(unsigned int *)((char *)mat + 0x80) = QuatToColor(q) | 1;
+        mat->_unk_0x80[0] = QuatToColor(q) | 1;
         mat->Update();
         sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
         return true;

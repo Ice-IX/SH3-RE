@@ -43,7 +43,7 @@ void Sun::Action(float dt)
         mat->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2,
                                (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,
                                (RGBASource)1, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-        *(unsigned int *)((char *)mat + 0x80) = m_dwColor | 0xFF;
+        mat->_unk_0x80[0] = m_dwColor | 0xFF;
         m_pHalo = obj->child;
         if (m_pHalo) {
             m_pHalo->geometry->materials[0]->_unk_0xa4 = false;
@@ -51,7 +51,7 @@ void Sun::Action(float dt)
             m_pHalo->geometry->materials[0]->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1,
                 (RGBASource)1, (RGBAOp)2, (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,
                 (RGBASource)1, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-            *(unsigned int *)((char *)m_pHalo->geometry->materials[0] + 0x80) = m_dwColor;
+            m_pHalo->geometry->materials[0]->_unk_0x80[0] = m_dwColor;
         }
         m_bInit = true;
     }
@@ -69,7 +69,7 @@ bool Sun::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         tr->m[i][1] *= s;
         tr->m[i][2] *= s;
     }
-    *(unsigned int *)((char *)((sObject *)target)->geometry->materials[0] + 0x80) = m_dwColor | 0xFF;
+    ((sObject *)target)->geometry->materials[0]->_unk_0x80[0] = m_dwColor | 0xFF;
     if (sCamera::camlist == cam)
         return true;
     return false;
