@@ -20,18 +20,11 @@
 #define SIMBOMBNET_CLASSID      0x2DD7CC01
 #define AIRPLANE_CLASSID        0x393E3683
 
-// The game's hit/explosion manager (sh3.exe; CGameSim + 0x818).   // FITTED stand-in
-#include "../SH3Collisions/RayHit.h"   // SRayHit: what CSimHitMgr::Trace hit (+0x58 m_pBody: the unit's controller)
-struct CSimHitMgr
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual SRayHit *Trace(float *from, float *to, float radius, CSimController *who);     // 14
-    virtual void v15();
-    virtual void Explode(float *at, float range, CSimController *who, SRayHit *hit);      // 16
-};
-inline CSimHitMgr *SimHitMgr(CGameSim *g) { return *(CSimHitMgr **)((char *)g + 0x818); }   // FITTED
+// The game's hit/explosion manager (CGameSim::m_818): SH3Collisions' SH3ColManager (was the CSimHitMgr
+// stand-in: slot 14 RayCollide, 16 Explode).
+#include "../SH3Collisions/SH3ColManager.h"
+#include "SimScene.h"   // CGameSim::m_818
+inline SH3ColManager *SimHitMgr(CGameSim *g) { return (SH3ColManager *)g->m_818; }
 
 // The radius of an object's geometry, or of its first child's.   // FITTED
 inline float SimRadius(sObject *o)

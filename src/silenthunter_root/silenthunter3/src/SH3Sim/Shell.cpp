@@ -149,15 +149,15 @@ void amun_Shell::Update(float dt)
             if (m_pEffect) {
                 SimSpawn(m_pEffect, obj->parent, obj->local.t);
                 m_pEffect = 0;
-                CSimHitMgr *mgr = SimHitMgr(m_pGame);
+                SH3ColManager *mgr = SimHitMgr(m_pGame);
                 if (mgr)
                     mgr->Explode(pos, 0, this, 0);
             }
             break;
         }
-        CSimHitMgr *mgr = SimHitMgr(m_pGame);
+        SH3ColManager *mgr = SimHitMgr(m_pGame);
         if (mgr) {
-            SRayHit *hit = mgr->Trace(obj->world.t, pos, 0, this);
+            SRayHit *hit = mgr->RayCollide(obj->world.t, pos, 0, this);
             if (hit) {
                 if (m_pExplosion) {
                     if (hit->m_pObject)

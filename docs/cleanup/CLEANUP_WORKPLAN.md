@@ -1130,6 +1130,11 @@ listed here and in the commit):
   SimHitMgr. AIShip's SSimNoise view is amun_Torpedo (s_p44984, the running torpedoes: target, m_nType, m_v114,
   m_Link); SIMMSG_AMMOHIT's p1 is the round (CSimAmmo; AIShip, AIUnit: its m_Link.m_pTarget the shooter);
   SimRadius reads sGeometry::radius. V1: PASS.
+- Sim/Amun.h's CSimHitMgr stand-in and AIShip's CSimProbeMgr / CSimProbeCtl / SSimProbe views go: CGameSim::m_818
+  is SH3Collisions' SH3ColManager (slot 14 RayCollide, was Trace; 16 Explode; 17 GetStaticObjects, no argument),
+  its list's TListNode<CStaticObject> owners are probed with CStaticObject::Collide2, the probe is a
+  sRayTracingParams. Amun.h includes SH3ColManager.h and SimScene.h. V1: data placement only (sh3.exe's
+  DestroyMapViews: the map globals' addresses).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

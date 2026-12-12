@@ -212,9 +212,9 @@ void amun_DepthCharge::Update(float dt)
             }
         }
         SRayHit *hit = 0;
-        CSimHitMgr *mgr;
+        SH3ColManager *mgr;
         if (-obj->local.t[1] > m_fDetonateDepth
-            || ((mgr = SimHitMgr(m_pGame)) != 0 && (hit = mgr->Trace(obj->world.t, pos, m_fAC, this)) != 0)) {
+            || ((mgr = SimHitMgr(m_pGame)) != 0 && (hit = mgr->RayCollide(obj->world.t, pos, m_fAC, this)) != 0)) {
             if (obj->local.t[1] > 0) {
                 if (m_pAboveExpl) {
                     SimSpawn(m_pAboveExpl, obj->parent, pos);

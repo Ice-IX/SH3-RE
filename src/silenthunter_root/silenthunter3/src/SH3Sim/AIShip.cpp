@@ -1621,25 +1621,9 @@ void cmdr_AIShip::vf37(float dt)
 
 bool SimAIHostile(cmdr_AIUnit *me, cmdr_AIUnit *u);   // 0x1001e310 (AIUnit.cpp)
 
-// The sim's hit manager (CGameSim +0x818: slot 17 its colliders, each with slot 17 a probe).   // our views
-struct SSimProbe
-{
-    int   m_n0;
-    float m_vP[3];                          // +0x04 from
-    float m_vD[3];                          // +0x10 direction
-    int   m_n1C;
-    float m_fLen;                           // +0x20
-    int   m_n24;
-};
-class CSimProbeCtl
-{
-public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16();
-    virtual SSimAutoList *Probe(SSimProbe *p);                              // 17
-}; class CSimProbeMgr { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual SSimAutoList *Probes(); };  // m_pGame+0x818: slot 17 takes NO argument (the original pushes none; passing one unbalanced vf38's stack: crash 2026-11-26)
+// The sim's hit manager (CGameSim::m_818, SH3Collisions' SH3ColManager): GetStaticObjects (slot 17, no
+// argument) lists the static objects, each probed with a ray (CStaticObject::Collide2).
+#include "../SH3Collisions/StaticObject.h"
 
 // Collision avoidance (obj_Hydro's length and beam, m_f17C mass, m_f180 centre of gravity height,
 // m_Coef[1].m_f4 the submerged draught, m_v2A0.v[2] the forward speed; unit_Ship's engines): against every unit of CSimController::s_p44980 within reach that is
@@ -1734,27 +1718,27 @@ void cmdr_AIShip::vf38()
     }
     CSimUnit *s = (CSimUnit *)m_nF8;
     if (AIShipOf(s)->m_pRecs->m_fOrder != 0 || fabs(AIHydro(s)->m_v2A0.v[2]) > 0.51499933f) {
-        CSimProbeMgr *hm = (CSimProbeMgr *)m_pGame->m_818;
+        SH3ColManager *hm = SimHitMgr(m_pGame);
         if (hm) {
-            SSimProbe p;
-            p.m_vD[0] = s->m_Frame.r.m[0][2];
+            sRayTracingParams p;
+            p.dir[0] = s->m_Frame.r.m[0][2];
             sObject *obj = (sObject *)((CSimController *)m_Link.m_pTarget)->target;
-            p.m_vD[1] = s->m_Frame.r.m[1][2];
-            p.m_vD[2] = s->m_Frame.r.m[2][2];
+            p.dir[1] = s->m_Frame.r.m[1][2];
+            p.dir[2] = s->m_Frame.r.m[2][2];
             if (AIHydro(s)->m_v2A0.v[2] < 0) {
-                p.m_vD[0] *= -1.0f;
-                p.m_vD[1] *= -1.0f;
-                p.m_vD[2] *= -1.0f;
+                p.dir[0] *= -1.0f;
+                p.dir[1] *= -1.0f;
+                p.dir[2] *= -1.0f;
             }
-            p.m_n1C = 0;
-            p.m_fLen = (AIHydroLen(s) * 0.6f + fabs(AIHydro(s)->m_v2A0.v[2]) * 30.0f) * 0.1f;
-            p.m_vP[2] = obj->world.t[2];
-            p.m_vP[0] = obj->world.t[0];
-            p.m_n0 = 0;
-            p.m_vP[1] = (obj->geometry->bboxMin[1] + obj->world.t[1]) - 0.1f;
-            p.m_n24 = 0;
-            for (SSimAutoList *e = hm->Probes(); e; e = (SSimAutoList *)e->next) {
-                if (((CSimProbeCtl *)e->m_nC)->Probe(&p))
+            p.tmin = 0;
+            p.tmax = (AIHydroLen(s) * 0.6f + fabs(AIHydro(s)->m_v2A0.v[2]) * 30.0f) * 0.1f;
+            p.org[2] = obj->world.t[2];
+            p.org[0] = obj->world.t[0];
+            p.filter = 0;
+            p.org[1] = (obj->geometry->bboxMin[1] + obj->world.t[1]) - 0.1f;
+            p.hit = 0;
+            for (TListNode<CStaticObject> *e = (TListNode<CStaticObject> *)hm->GetStaticObjects(); e; e = (TListNode<CStaticObject> *)e->next) {
+                if (e->owner->Collide2(&p))
                     speed = SimAIShipThrottle((CSimUnit *)m_nF8, -0.5f);
             }
         }

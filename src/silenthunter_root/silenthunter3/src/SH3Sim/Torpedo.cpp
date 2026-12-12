@@ -513,7 +513,7 @@ void amun_Torpedo::Update(float dt)
                                      > 22.18071f - (float)log((float)Random32() + 1.1754944e-38f));
             }
             SRayHit *hit = 0;
-            CSimHitMgr *mgr = SimHitMgr(m_pGame);
+            SH3ColManager *mgr = SimHitMgr(m_pGame);
             if (mgr) {
                 float r = STAB_SEL(SimRadius(obj), obj->geometry->radius);   // SIM-115: a root without geometry (the first child's)
                 float from[3], to[3];
@@ -523,7 +523,7 @@ void amun_Torpedo::Update(float dt)
                 to[2] = r;
                 SimXform(from, old, from);
                 SimXform(to, *T, to);
-                hit = mgr->Trace(from, to, 0, this);
+                hit = mgr->RayCollide(from, to, 0, this);
                 if (hit && ((CSimController *)hit->m_pBody != (CSimController *)m_Link.m_pTarget || m_vFC[2] > 1.0f)) {
                     CSimUnitBase *u = (CSimUnitBase *)hit->m_pBody;
                     volatile float uv[3];   // (volatile: stored as floats in the original)
@@ -594,7 +594,7 @@ void amun_Torpedo::Update(float dt)
                         goto next;
                     if (s->m_b24) {
                         float *pos = obj->local.t;
-                        hit = mgr->Trace(0, pos, 0.2f, this);
+                        hit = mgr->RayCollide(0, pos, 0.2f, this);
                         if (hit) {
                             float d[3];
                             d[0] = hit->m_vPoint[0] - pos[0];
