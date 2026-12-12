@@ -5,7 +5,7 @@
 
 #include "../Kernel/Kernel.h"
 
-#include "../game/gameinfo.h"   // CGameInfo and its types; SCrewRec, SSubAmmoCfg, CDummySlot (gameinfo_decls.h); CGameSim
+#include "../game/gameinfo_decls.h"   // CGameInfo and its types; SCrewRec, SSubAmmoCfg, CDummySlot (gameinfo_decls.h); CGameSim
 typedef CGameInfo CCareer;
 int GetPlayerContactPlatform();                                                    // 0x4b27e0
 

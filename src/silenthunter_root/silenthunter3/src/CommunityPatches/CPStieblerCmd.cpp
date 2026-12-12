@@ -18,7 +18,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPStieblerCmd.h"
-#include "../game/gameinfo.h"             // CGameSim (g_pSim), CGameInfo
+#include "../game/gameinfo_decls.h"             // CGameSim (g_pSim), CGameInfo
 #include "../SimData/SimData.h"           // CMission
 
 // ---- game objects (declared as in the game's own headers, reduced to the members used here)

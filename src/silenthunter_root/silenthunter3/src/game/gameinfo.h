@@ -5,7 +5,7 @@
 #ifndef GAME_GAMEINFO_H
 #define GAME_GAMEINFO_H
 
-#include "gameinfo_decls.h"   // (sh3.exe; note: ENG_ASSERT_* typedef names carry __LINE__, so comment edits here keep the line count)
+#include "gameinfo_types.h"   // (sh3.exe; note: ENG_ASSERT_* typedef names carry __LINE__, so comment edits here keep the line count)
 
 using MsgNet::SIDNet;
 using MsgNet::IBaseObject;

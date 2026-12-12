@@ -15,6 +15,7 @@
 #include "../Sim/Submarine.h"       // unit_Submarine::m_pWeapons (ours)
 #include "../Sim/SubTorpedoSys.h"   // its torpedo rooms
 #include "../Sim/SimScene.h"        // CGameSim::m_gameInfo
+#include "../game/gameinfo.h"       // CGameInfo::m_compState
 #define SUBMARINE_CLASSID       0x2E7A6593
 
 #include "../Sim/AIHumanSub.h"   // cmdr_AIHumanSub (its own header, cleanup C5)
@@ -56,16 +57,14 @@ int cmdr_AIHumanSub::Init()
         return r;
     if (!((sRefTarget *)m_nF8)->IsKindOf(SUBMARINE_CLASSID))
         { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nC)->m_pA8 == &m_fSkill) ((CSimAttached *)w->m_nC)->m_pA8 = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
-    // x: CGameInfo::m_compState (+ 0x30), the compartments' efficiencies: [4] the motors, [3] the diesels,
-    // [5] / [8] the torpedo rooms.  Raw: game/gameinfo.h needs sh3's include paths (lib/include, Menubase).
-    char *x = (char *)m_pGame->m_gameInfo;
+    CGameInfo *x = m_pGame->m_gameInfo;
     unit_Submarine *sub = (unit_Submarine *)m_nF8;
-    if (x) {
-        sub->m_370.m_pOn = (float *)(x + 0x40);
-        sub->m_300.m_pOn = (float *)(x + 0x3c);
+    if (x) {     // the compartments' efficiencies: [4] the motors, [3] the diesels, [5] / [8] the torpedo rooms
+        sub->m_370.m_pOn = &x->m_compState[4];
+        sub->m_300.m_pOn = &x->m_compState[3];
         if (sub->m_pWeapons) {
-            sub->m_pWeapons->m_Banks[0].m_p10 = (float *)(x + 0x44);
-            sub->m_pWeapons->m_Banks[1].m_p10 = (float *)(x + 0x50);
+            sub->m_pWeapons->m_Banks[0].m_p10 = &x->m_compState[5];
+            sub->m_pWeapons->m_Banks[1].m_p10 = &x->m_compState[8];
         }
     }
     m_Point.Reset();

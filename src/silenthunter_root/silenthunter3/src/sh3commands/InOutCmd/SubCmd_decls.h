@@ -35,7 +35,7 @@ struct MsgParams
 };
 
 // The game's user interface (Game+0x83c).
-#include "../../game/gameinfo.h"   // CGameInfo (CGameSim::m_gameInfo), CGameSim
+#include "../../game/gameinfo_decls.h"   // CGameInfo (CGameSim::m_gameInfo), CGameSim
 
 // The contacts (Mission): the own boat's (g_pOwnContact, its platform is the boat's CSubmarine), the
 // highlighted and the source contact (g_pHighlighted, g_pSourceContact, g_nSelPart: MisSelection.cpp).

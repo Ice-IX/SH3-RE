@@ -18,7 +18,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPStieblerSim.h"
-#include "../game/gameinfo.h"             // CGameSim (g_pSim), CGameInfo
+#include "../game/gameinfo_decls.h"             // CGameSim (g_pSim), CGameInfo
 #include "../SimData/SimData.h"           // CMission
 #include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 

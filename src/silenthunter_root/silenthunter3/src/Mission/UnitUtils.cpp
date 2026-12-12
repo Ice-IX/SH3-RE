@@ -286,7 +286,7 @@ found:
     return i;
 }
 
-#include "../game/gameinfo.h"      // CGameInfo::PostLogMessage 0x4efb40; CGameSim
+#include "../game/gameinfo_decls.h"      // CGameInfo::PostLogMessage 0x4efb40; CGameSim
 #include "../sh3commands/SH3Commands.h"   // SH3Commands::s_pSH3Commands 0x6307b8
 char* __cdecl GetMenuString(int id);   // 0x403ed0 (SH3 Game.cpp; windows.h makes it GetMenuStringA)
 

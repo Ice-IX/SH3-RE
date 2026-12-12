@@ -1,51 +1,12 @@
-// gameinfo_decls.h -- declarations gameinfo.cpp needs from other parts of sh3.exe
-// (piece E = the exe's own objects, other game-library TUs).  Layouts only as far as
-// gameinfo.cpp observes them; names are descriptive guesses (sh3match infers the
+// gameinfo_decls.h -- gameinfo.cpp's own declarations from other parts of sh3.exe (piece E = the exe's own
+// objects, other game-library TUs); then CGameInfo itself (gameinfo.h, last: the declaration order is that of
+// gameinfo.cpp's ordinal pin).  CGameInfo's declaration needs only gameinfo_types.h (split out, cleanup C5).
+// Layouts only as far as gameinfo.cpp observes them; names are descriptive guesses (sh3match infers the
 // addresses from the relocations).
 #ifndef GAME_GAMEINFO_DECLS_H
 #define GAME_GAMEINFO_DECLS_H
 
-#include "../Kernel/Kernel.h"
-#include "../FileManager/FileManager.h"
-
-#include "../MessageNet/IMessageNet.h"
-#include "../SimData/SimData.h"
-#include "../Utils/Utils.h"
-
-// PAD(from, to): unknown bytes between two known member offsets (keeps the layouts exact).
-#define PAD(from, to) char _pad_##from[(to) - (from)]
-
-class CGameInfo;
-
-// The player's submarine unit (CGameSim::m_pPlayer); an sRuntimeInstance.
-// SDepthInfo: m_depth + the unit's m_94 is the boat's vertical position (negative below the
-// surface: > 0.1 counts as surfaced, < -15 / -17 trigger the depth reports); m_74 + m_94 >
-// -1.2 is the periscope-depth test.  Units: scene units, presumably 10 m each as the scene
-// coordinates elsewhere (then -1.2 = 12 m periscope depth, -15 / -17 = 150 / 170 m).
-struct SDepthInfo { PAD(0, 0x74); float m_74; PAD(0x78, 0x80); float m_depth; };   // +0x80
-struct SFloodArray { PAD(0, 0xb4); };
-struct SFlood { int m_count; int *m_flags; PAD(8, 0x20); };
-struct SFloodHolder { PAD(0, 0xb4); SFlood m_comp[2]; };   // +0xb4, stride 0x20
-struct SDamageRec { PAD(0, 0x2c); sObject *m_parent; PAD(0x30, 0xa4); float *m_pDamage; PAD(0xa8, 0x134); int m_134; PAD(0x138, 0x13c); int m_13c; int _140; int m_144; int _148; int m_14c; int _150; int m_154; };
-struct SDamageNode { PAD(0, 4); SDamageNode *next; PAD(8, 0xc); SDamageRec *m_rec; };
-struct SHullInfo { PAD(0, 0xb4); float m_maxHull; float m_hull; PAD(0xbc, 0x170); int m_170; };
-struct CPlayerUnit
-{
-    PAD(0, 0x28);
-    SDepthInfo *m_pDepth;           // +0x28
-    PAD(0x2c, 0x90);
-    union {
-        float m_pos[3];             // +0x90  world position (sObject::world.t)
-        struct { float m_90; float m_94; float m_98; };
-    };
-    PAD(0x9c, 0xa0);
-    sRuntimeInstance *m_pModel;     // +0xa0
-    PAD(0xa4, 0x2bc);
-    SDamageNode *m_damage;          // +0x2bc
-    PAD(0x2c0, 0x494);
-    SFloodHolder *m_flood;          // +0x494
-    sRuntimeInstance *Inst() { return (sRuntimeInstance *)this; }
-};
+#include "gameinfo_types.h"   // the base headers, PAD, the player unit's layout
 
 // The unit contacts (Mission/MisContacts.h: g_pContactList, g_pOwnContact) and the selection's source contact
 // (Mission/MisSelection.cpp: g_pSourceContact).
@@ -266,5 +227,7 @@ struct SEquipItem { int m_idx, m_idxVersion, m_cantity; };
 extern SEquipItem g_equipment[20];          // 0x5f6058 submarine.cfg [EQUIPMENT_%d]
 extern SEquipItem g_weapons[20];            // 0x5f6148 submarine.cfg [WEAPON_%d]
 extern bool  g_gameInfoInit;                // 0x5fd910 (set at the end of CGameInfo::Init)
+
+#include "gameinfo.h"
 
 #endif

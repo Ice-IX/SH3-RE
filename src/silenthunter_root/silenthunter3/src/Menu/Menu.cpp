@@ -23,7 +23,7 @@ extern CGame* g_pGame;                                      // 0x5449b0 (Game.cp
 extern int g_gameMode;                                      // 0x5fd914 (gameinfo.cpp)
 struct sUnitContact;
 extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSelection.cpp)
-#include "../game/gameinfo.h"                            // CGameInfo (CGameSim::m_gameInfo)
+#include "../game/gameinfo_decls.h"                            // CGameInfo (CGameSim::m_gameInfo)
 #include "../Mission/MisFight.h"                        // CCrewAI (CGameSim::m_crewAI): the gun crews' settings, the orders
 #include "../game/GameSim.h"                              // CGameSim
 int GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)

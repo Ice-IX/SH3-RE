@@ -18,7 +18,7 @@
 #include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
 #include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig: the patrol grid order
-#include "../game/gameinfo.h"             // CGameInfo: the career's flotilla
+#include "../game/gameinfo_decls.h"             // CGameInfo: the career's flotilla
 #include "../Sim/Submarine.h"             // unit_Submarine (the player boat's fuel)
 namespace
 {

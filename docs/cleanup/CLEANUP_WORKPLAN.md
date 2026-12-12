@@ -1099,6 +1099,13 @@ listed here and in the commit):
 - AIShip's depth-charge attack test: + 0x114 is CSimUnit::m_v10C[2], + 0x2A8 obj_Hydro::m_v2A0.v[2]. SH3Sim's only
   raw offsets left are AIHumanSub's four CGameInfo::m_compState addresses (gameinfo.h needs sh3's include paths).
   V1: PASS.
+- game/gameinfo.h is includable outside sh3: new game/gameinfo_types.h (the base headers, PAD, the player unit's
+  layout, CGameSim forward, Mission/Logging.h for CLogbook) is all CGameInfo's declaration needs. gameinfo_decls.h
+  is gameinfo.cpp's own header: gameinfo_types.h, its declarations, then gameinfo.h (the same declaration order as
+  before: gameinfo.cpp's ordinal pin). gameinfo.cpp and the other 18 includers (CP, Menu, Mission, sh3commands,
+  scene.h, GameShared.h) include gameinfo_decls.h in place of gameinfo.h (line for line); they could be narrowed
+  later. Mission/MissionBase.h includes TVector.h by relative path (the images' __FILE__ strings are unchanged).
+  AIHumanSub reads &CGameInfo::m_compState[3/4/5/8]: SH3Sim has no raw offset reads left. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -18,7 +18,7 @@
 #include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
-#include "../game/gameinfo.h"             // CGameSim (g_pSim), CGameInfo
+#include "../game/gameinfo_decls.h"             // CGameSim (g_pSim), CGameInfo
 #include "../SimData/SimData.h"           // CMission
 
 // ---- game objects the helpers read (their declarations as in the game's own headers) ----

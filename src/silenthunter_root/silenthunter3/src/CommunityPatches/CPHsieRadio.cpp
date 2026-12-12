@@ -13,7 +13,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
-#include "../game/gameinfo.h"            // CGameSim; SHullInfo (gameinfo_decls.h)
+#include "../game/gameinfo_decls.h"            // CGameSim; SHullInfo (gameinfo_decls.h)
 
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
 #include "../Sim/Submarine.h"             // unit_Submarine (the fuel)

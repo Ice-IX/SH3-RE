@@ -7,7 +7,7 @@
 #include "MisFight.h"
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
-#include "../game/gameinfo.h"     // CGameInfo (the sim's m_gameInfo: the gun crews' skills)
+#include "../game/gameinfo_decls.h"     // CGameInfo (the sim's m_gameInfo: the gun crews' skills)
 extern const float g_ca52a948 = -1000.0f; extern const float g_ca52a94c = 3.0f; extern const float g_ca52a950 = 30.0f; extern const float g_ca52a954 = -1000.0f; class SubCmd { public: int ExecuteCmd(int cmd, int p1, int p2, int p3); };   // (SubCmd: the crew's message receiver is the sub's command object, 0x512570 is SubCmd::ExecuteCmd, sh3commands/InOutCmd/SubCmd.h; MisFight.h's CCrewMsgHandler is the pointer's view: alias-decisions.md, fableL8.)  FITTED (fableL7): the object's plain .rdata 0x52a948-0x52a958, four constants no code reads (the first as MisContacts.h's kContactUnknown, then the run 3 / 30 / -1000 that MisTDC.obj has at 0x529e90: named constants of shared headers whose uses fold; names and headers unknown)
 // Dynamic initializers (placed in the .CRT$XCU block) and the atexit destructor:
 // FUNCTION: SH3 0x0051b3f0

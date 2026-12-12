@@ -146,7 +146,7 @@ struct SOwnContactV { char _00[0x114]; SStepTable** m_steps; };
 
 // The game sim object (CGuiDials::m_root) is the CGameSim; the player submarine (m_4) is seen through this TU's views.
 #include "../../game/GameSim.h"                               // CGameSim (m_loader, m_water, m_player, m_time, m_gameInfo)
-#include "../../game/gameinfo.h"                              // CGameInfo::m_1fea60
+#include "../../game/gameinfo_decls.h"                              // CGameInfo::m_1fea60
 #line 179
 struct SDialsPropV { float m_rpm0; char _04[0x0c - 4]; float m_0c; char _10[0x20 - 0x10]; float m_rpm1; char _24[0x2c - 0x24]; float m_2c; };
 struct SDialsSubV {

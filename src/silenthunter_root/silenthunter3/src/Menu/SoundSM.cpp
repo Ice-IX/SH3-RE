@@ -9,7 +9,7 @@
 #define SME_ACTION_PLAIN    // SME::CAction without a DeleteMe of its own (StateMachine.h); the action classes declare it
 #include <windows.h>
 #include <float.h>
-#include "../game/gameinfo.h"
+#include "../game/gameinfo_decls.h"
 #include "../StateMachine/StateMachine.h"
 #include "MenuStub.h"
     // FITTED (emission order), defined on the last line; see operator delete

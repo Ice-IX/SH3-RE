@@ -14,7 +14,7 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #include <string.h>
 #include <io.h>
 #include <direct.h>
-#include "gameinfo.h"
+#include "gameinfo_decls.h"   // (its own declarations, then gameinfo.h)
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
 #include "../CommunityPatches/CPStieblerCmd.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)

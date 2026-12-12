@@ -26,7 +26,7 @@ sObject *GetSelectedTargetObject();                               // 0x4b8620
 
 // Fields read by offset (layouts not shared yet).
 #include "../../Mission/MisContacts.h"                              // sUnitContact
-#include "../../game/gameinfo.h"   // CGameSim (SH3Commands' target): m_player, the interior parts, the loader's root; CGameInfo
+#include "../../game/gameinfo_decls.h"   // CGameSim (SH3Commands' target): m_player, the interior parts, the loader's root; CGameInfo
 #define GPS_NO_EXTERNAL_CAMS(gs) ((gs)->m_bSwitch[13])      // GameplaySettings NoExternalView (+0x34, as in MenuCmd_decls.h)
 #define CONTACT_HEADING(c)  ((c)->m_samples[0].m_fHeading)  // sUnitContact +0x64: the newest sample's heading
 

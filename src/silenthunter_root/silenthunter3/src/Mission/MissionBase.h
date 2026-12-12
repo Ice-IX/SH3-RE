@@ -12,7 +12,7 @@
 // First, through /I ../../../lib/include, so that the template bodies' __FILE__ is
 // "../../../lib/include\TVector.h" as in sh3.exe (SimData.h includes it again by path;
 // the include guard keeps this first instance).
-#include "TVector.h"
+#include "../../../lib/include/TVector.h"   // (relative: gameinfo_types.h brings it into SH3Sim, which has no lib/include path)
 #include "../Kernel/Kernel.h"
 #include "IMessageNet.h"          // via /I ../MessageNet/: __FILE__ = "../MessageNet/IMessageNet.h"
 #include "../SimData/SimData.h"

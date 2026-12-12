@@ -10,7 +10,7 @@
 // CMenuInput g_MenuInput), the event camera page (page id 0x23000000), the simulation and the barracks page.
 #include "../../SH3/Game.h"                     // CGame, g_pGame 0x5449b0; menubase (MenuPage, CMenuInput)
 #include "../../SH3/Pages/PageEventCamera.h"    // CPageEventCamera
-#include "../../game/gameinfo.h"                // CGameInfo (m_bSilentRunning), CGameSim
+#include "../../game/gameinfo_decls.h"                // CGameInfo (m_bSilentRunning), CGameSim
 #include "../../SH3/Pages/PageBarracks.h"       // CPageBarracks::m_3f8
 
 // Recognition manual object (page id 0x25000000; SH3/Pages/PageRecognitionManual.cpp CPageRecognitionManual, no header).

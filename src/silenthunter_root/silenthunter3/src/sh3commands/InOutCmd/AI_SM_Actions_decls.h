@@ -28,7 +28,7 @@
 
 class CGameInterface;
 struct sMessageData;
-#include "../../game/gameinfo.h"   // CGameInfo (CGameInterface +0x83c)
+#include "../../game/gameinfo_decls.h"   // CGameInfo (CGameInterface +0x83c)
 
 class CGameInterface
 {

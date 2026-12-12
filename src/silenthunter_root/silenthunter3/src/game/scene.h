@@ -5,7 +5,7 @@
 #define GAME_SCENE_H
 
 #include "scene_decls.h"         // first: IMessageNet.h through /I ../MessageNet/
-#include "gameinfo.h"
+#include "gameinfo_decls.h"
 #include "ConfigureMan.h"
 #include "WaterObject.h"
 #include "Terrain.h"

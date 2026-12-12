@@ -17,7 +17,7 @@
 #include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
 // ---- game objects read here
-#include "../game/gameinfo.h"              // CGame (g_pGame), CGameSim, CGameInfo, SCrewRec (g_crew), g_CampaignMode,
+#include "../game/gameinfo_decls.h"              // CGame (g_pGame), CGameSim, CGameInfo, SCrewRec (g_crew), g_CampaignMode,
                                             // SZoneNode / SDamageZone (g_FullSelNodes)
 #include "../SH3/Pages/PageBarracks.h"     // CPageBarracks (the bridge officer button)
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
