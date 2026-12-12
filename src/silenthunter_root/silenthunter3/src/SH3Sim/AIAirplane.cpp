@@ -223,43 +223,12 @@ void cmdr_AIAirplane::vf37(float dt)
     }
 }
 
-// The airplane's damage state for vf39: the wings' parts (+0x34C, 0x2C bytes each; the part's
-// damage at *m_pA4) and the hull records (unit_Ship's +0x320, 0x20 bytes: the record's damage
-// slot in its owner's table and its part).   // our views
-struct SSimWingPart
-{
-    char   _0[0xa4];
-    float *m_pDamage;                       // +0xA4  (CSimAttached::m_pA4)
-};
-struct SSimPlaneWing
-{
-    SSimWingPart *m_pPart;                  // +0x00
-    char          _4[0x10 - 0x4];
-    float         m_f10;                    // +0x10
-    char          _14[0x2c - 0x14];
-};
-struct SSimRecOwner
-{
-    char     _0[0xc];
-    float  **m_ppDamage;                    // +0x0C
-};
-struct SSimPlaneRec
-{
-    int           m_n0;
-    SSimRecOwner *m_pOwner;                 // +0x04
-    int           m_n8, m_nC;
-    SSimWingPart *m_pPart;                  // +0x10
-    char          _14[0x20 - 0x14];
-};
-struct SSimPlaneState
-{
-    char           _0[0x320];
-    SSimPlaneRec  *m_pRecs;                 // +0x320
-    int            m_nRecs;                 // +0x324
-    char           _328[0x34c - 0x328];
-    SSimPlaneWing  m_Wings[3];              // +0x34C
-};
-#define PS(u) ((SSimPlaneState *)(u))       // our view
+// The airplane's damage state for vf39: the wings' parts (unit_Airplane::m_Wings, after Init each wing's
+// m_pObjects[0] is its CSimAttached part, the damage at *m_pA4) and the propeller records (unit_Ship::m_pRecs:
+// the engine's per-propeller damage table m_pC, the record's part m_p10).
+#include "SimAttached.h"   // CSimAttached::m_pA4
+#define PS(u) ((unit_Airplane *)(u))
+__forceinline float SimPartDamage(void *part) { return *((CSimAttached *)part)->m_pA4; }   // FITTED helper
 
 // The airplane is lost (too low, a wing part broken, or the hull half destroyed): engines and
 // controls off, the commander leaves.
@@ -267,13 +236,13 @@ struct SSimPlaneState
 void cmdr_AIAirplane::vf39()
 {
     CSimUnit *u = (CSimUnit *)m_nF8;
-    if (u->m_Frame.t[1] < 2.0f || *PS(u)->m_Wings[0].m_pPart->m_pDamage > 0.5f ||
-        *PS(u)->m_Wings[1].m_pPart->m_pDamage > 0.5f || *PS(u)->m_Wings[2].m_pPart->m_pDamage > 0.5f) {
+    if (u->m_Frame.t[1] < 2.0f || SimPartDamage(PS(u)->m_Wings[0].m_pObjects[0]) > 0.5f ||
+        SimPartDamage(PS(u)->m_Wings[1].m_pObjects[0]) > 0.5f || SimPartDamage(PS(u)->m_Wings[2].m_pObjects[0]) > 0.5f) {
     } else {
         int n = PS(u)->m_nRecs;
         float sum = 0;
         for (int i = 0; i < PS(u)->m_nRecs; i++)
-            sum += 1.0f - (1.0f - *PS(u)->m_pRecs[i].m_pOwner->m_ppDamage[i]) * (1.0f - *PS(u)->m_pRecs[i].m_pPart->m_pDamage);
+            sum += 1.0f - (1.0f - *((float **)PS(u)->m_pRecs[i].m_pOwner->m_pC)[i]) * (1.0f - SimPartDamage(PS(u)->m_pRecs[i].m_p10));
         if (!(sum >= n * 0.5f))
             return;
     }
@@ -288,7 +257,7 @@ void cmdr_AIAirplane::vf39()
     u->Message(1, 1, *(unsigned int *)&f);
     f = 0;
     u->Message(2, 0, *(unsigned int *)&f);
-    if (*PS(u)->m_Wings[2].m_pPart->m_pDamage > 0.9f)
-        PS(u)->m_Wings[0].m_f10 = PS(u)->m_Wings[1].m_f10 = -0.5f;
+    if (SimPartDamage(PS(u)->m_Wings[2].m_pObjects[0]) > 0.9f)
+        PS(u)->m_Wings[0].m_f08[2] = PS(u)->m_Wings[1].m_f08[2] = -0.5f;
     Leave(0);
 }
