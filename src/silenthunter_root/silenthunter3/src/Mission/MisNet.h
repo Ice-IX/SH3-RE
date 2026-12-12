@@ -200,39 +200,31 @@ class CCreateAirStrikeMsg : public TNetMessage<TMisNetMsg<0x79>, 7> {
               CEarthCoords from, CEarthCoords dest);
 };
 
-// The mission-logic object CMissLogicSaveMsg mirrors (found through the net id manager).
+// CMissLogicSaveMsg mirrors the mission logic CMisUnitsConfig (MisUnitsConfig.h; found through the net id manager).
 #include "Logging.h"
 typedef CLogbook CNetLogFile;                    // the four logs of the mission state are CLogbook (Logging.cpp; Clear 0x4b7a50, vftable 0x5237a4)
 
-struct SMissionLogicState {
-    char _a[0x1c];
-    int m_nDate;                                 // +1c
-    int m_nTime;                                 // +20
-    char _b[0x28 - 0x24];
-    double m_dElapsed;                           // +28
-    unsigned char m_state[3];                    // +30
-    char _c[0x34 - 0x33];
-    int m_counters[12];                          // +34
-    int _r64;
-    int m_nScore;                                // +68
-    char _d[0x27b8 - 0x6c];
-    CNetLogFile m_clg;                           // +27b8 .clg
-    CNetLogFile m_rms;                           // +27c8 .rms
-    CNetLogFile m_rmr;                           // +27d8 .rmr
-    CNetLogFile m_crp;                           // +27e8 .crp
-};
 
 class CMissLogicSaveMsg : public TNetMessage<TMisNetMsg<0x7a>, 2> {
     MISNET_MSG(CMissLogicSaveMsg, 0x7a, 2)
     // In-class default constructor: inlined into CMisUnitsConfig::InstantSave (0x4c78e0),
     // while the creators call the out-of-line NAME(bool) one.
     CMissLogicSaveMsg() : Base(false) { m_Flags = 0; }
-    unsigned char m_state[3];                    // +28
-    int m_nScore;                                // +2c
-    int m_nDate;                                 // +30
-    int m_nTime;                                 // +34
-    double m_dElapsed;                           // +38
-    int m_counters[12];                          // +40
+    // (CMisUnitsConfig's members of the same names; the ints are what Serialize writes)
+    bool m_b30, m_bGridReached, m_bGridDone;     // +28
+    union { int m_n2c; float m_fTimeInGrid; };   // +2c
+    union { int m_n30; float m_fLogicTimer; };   // +30
+    int m_n20;                                   // +34
+    double m_d28;                                // +38
+    union {
+        int m_n40[12];                           // +40
+        struct {
+            long m_nReportTime, m_nReportDate, m_nReports, m_nReportsAcked, m_nPatrolReports, m_nPatrolReportsAcked;
+            long m_nPatrolTime, m_nPatrolDate;
+            int m_nPatrolAnswer, m_n58;
+            float m_fEnemyOdds, m_fFriendlyOdds;
+        };
+    };
     virtual bool OnSend(IMessenger* m);
     void Init(SIDNet to) { m_To = to; }
     virtual bool OnReceive(IMessenger* m);

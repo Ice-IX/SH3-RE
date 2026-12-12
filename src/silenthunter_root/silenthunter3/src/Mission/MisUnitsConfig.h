@@ -180,10 +180,10 @@ public:
     CIniFile m_settings;            // +8c PlayerSettings.cfg
     CUnit* m_pPlayers[32];          // +1b8 multiplayer: one unit per slot
     CIniFile m_playerSettings[32];  // +238 PlayerSettings%d.cfg
-    CMisLog m_log0;                 // +27b8 (four separate members: sh3.exe unrolls them)
-    CMisLog m_log1;                 // +27c8
-    CMisLog m_log2;                 // +27d8
-    CMisLog m_log3;                 // +27e8
+    CMisLog m_log0;                 // +27b8 saved as .clg (four separate members: sh3.exe unrolls them)
+    CMisLog m_log1;                 // +27c8 saved as .rms
+    CMisLog m_log2;                 // +27d8 the radio messages, saved as .rmr
+    CMisLog m_log3;                 // +27e8 saved as .crp
     CDestroyedUnits m_destroyed;    // +27f8
     CDestroyedUnits m_playerDestroyed[32];     // +2818
     struct SNetSlots {              // +2c18: one subobject; its inline ctor gives sh3.exe's store order (0x4ba94b-0x4ba961)

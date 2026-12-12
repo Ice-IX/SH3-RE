@@ -1344,6 +1344,11 @@ listed here and in the commit):
   m_fHeading / m_fSpeed (unions over m_n50 / m_n54, serialized as ints as before) and its 'type' is m_nWaypoint; the
   event times are the m_dReportTimer of the CUnit / CRandomUnitGroupInst; CEventsStateISMsg's flags are bool
   m_bFired / m_bDone as CEvent's (serialized through (unsigned char*)). V1: PASS.
+- Mission: SMissionLogicState (MisNet.h) is CMisUnitsConfig. CMissLogicSaveMsg's 'state', 'score', 'date', 'time',
+  'elapsed' and 'counters' are its m_b30 / m_bGridReached / m_bGridDone, m_fTimeInGrid, m_fLogicTimer, m_n20, m_d28 and
+  m_nReportTime .. m_fFriendlyOdds (+0x34..+0x60); the message keeps the ints Serialize writes in unions (m_n2c, m_n30,
+  m_n40[12]); the four logs are m_log0..3 (.clg, .rms, .rmr, .crp, now noted in MisUnitsConfig.h). V1 codegen only:
+  OnSend / OnReceive copy the twelve fields one by one where VS2022 had made the array copy a loop (same moves).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
