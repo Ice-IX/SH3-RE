@@ -52,16 +52,7 @@ struct SCellEntry
     SCellEntry() { m_pObj = 0; m_nNext = -1; }
 };
 
-// sObject::rtp (Kernel's ray; the type is not exported; as in SH3ColManager.cpp).
-struct KERNEL_API sRayTracingParams
-{
-    bool (__cdecl *filter)(sObject *);     // +0x00
-    float   org[3];                        // +0x04
-    float   dir[3];                        // +0x10
-    float   tmin;                          // +0x1C
-    float   tmax;                          // +0x20
-    sObject *hit;                          // +0x24
-};
+#include "../Kernel/RayTracing.h"   // sRayTracingParams (sObject::rtp)
 
 struct CZoneState;
 int RayHit(sObject *obj, unsigned int flags, CZoneState **zone, float *normal);     // SH3ColManager.cpp

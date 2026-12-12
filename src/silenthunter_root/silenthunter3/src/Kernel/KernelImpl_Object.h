@@ -33,17 +33,7 @@ struct sBox
     float bmax[3];
 };
 
-// sObject::rtp: the ray of sObject::RayIntersect / sCamera::Pick (0x100771d0).  Not exported:
-// the DLL has no sRayTracingParams::operator= (a dllexport struct would emit one in Object).
-struct sRayTracingParams
-{
-    bool (__cdecl *filter)(sObject *);     // +0x00
-    float   org[3];                        // +0x04
-    float   dir[3];                        // +0x10
-    float   tmin;                          // +0x1C
-    float   tmax;                          // +0x20
-    sObject *hit;                          // +0x24
-};
+#include "RayTracing.h"   // sRayTracingParams (sObject::rtp)
 
 // r = m * v (math TU, 0x1000a250; global, not exported)
 void VectorRotate(float (&r)[3], float (&m)[3][3], float (&v)[3]);

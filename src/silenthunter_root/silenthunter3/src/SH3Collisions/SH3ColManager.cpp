@@ -24,16 +24,7 @@
 #define SCENE_VIEW(o)       (((CGameSim *)(o))->m_loader)
 #define VIEW_ORIGIN(v)      ((v)->root->local.t)
 
-// sObject::rtp (Kernel's ray; the type is not exported).
-struct KERNEL_API sRayTracingParams
-{
-    bool (__cdecl *filter)(sObject *);     // +0x00
-    float   org[3];                        // +0x04
-    float   dir[3];                        // +0x10
-    float   tmin;                          // +0x1C
-    float   tmax;                          // +0x20
-    sObject *hit;                          // +0x24
-};
+#include "../Kernel/RayTracing.h"   // sRayTracingParams (sObject::rtp)
 
 // The terrain height field (sh3.exe).   // our names
 struct CTerrainHeights

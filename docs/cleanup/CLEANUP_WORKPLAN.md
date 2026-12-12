@@ -989,6 +989,10 @@ listed here and in the commit):
   +0x10 m_nBoxes) and its TListNode copy; it includes SH3ZonesCtrl.h. Debris' new DamageEffects is ::new (the
   original's global delete on the unwind path, not TColMessage's fitted one). V1 codegen-only: Debris::Action passes
   SetDamage's float 0 delay with mov [esp], 0 instead of push 0 (branch offsets follow).
+- New Kernel/RayTracing.h: sRayTracingParams (sObject::rtp's type; KERNEL_API for the clients, plain in the DLL).
+  KernelImpl_Object.h and SH3Collisions' SH3ColManager, StaticObject, TerrainCollider include it instead of their
+  copies. Left: SH3Controllers/RayTracedHalo.cpp's copy (the file uses __LINE__) and Mission/TerrainRay.h's
+  STerrainRay view (with the Mission views). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

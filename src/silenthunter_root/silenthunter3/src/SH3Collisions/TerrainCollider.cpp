@@ -40,7 +40,7 @@ struct CCellGridV                           // StaticObject.cpp's CCellGrid
     int    m_nFaces;
 };
 struct CCellGrid { void Locate(float *p, int *x, int *z); };    // StaticObject.cpp (0x10013540)
-struct KERNEL_API sRayTracingParams;
+#include "../Kernel/RayTracing.h"   // sRayTracingParams (sObject::rtp)
 struct CStaticObjectV : public sRenderController
 {   char        _pad40[0x48 - 0x40];    // TRuntime's members (StaticObject.cpp)
     float       m_fSquareLength;    // +0x48
@@ -52,16 +52,6 @@ struct CColMgrV : public sController
 {
     virtual void v14() = 0;
     virtual STerrainHit *TerrainCollide(float *p, float radius, sRayTracingParams *ray) = 0;   // 15
-};
-// sObject::rtp (Kernel's ray; the type is not exported; as in SH3ColManager.cpp).
-struct KERNEL_API sRayTracingParams
-{
-    bool (__cdecl *filter)(sObject *);     // +0x00
-    float   org[3];                        // +0x04
-    float   dir[3];                        // +0x10
-    float   tmin;                          // +0x1C
-    float   tmax;                          // +0x20
-    sObject *hit;                          // +0x24
 };
 extern sAutoList *g_StaticObjects;          // StaticObject.cpp
 extern sAutoList *g_ColisionableObjects;             // ColisionableObject.cpp
