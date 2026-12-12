@@ -13,7 +13,6 @@
 #include "../Utils/Utils.h"
 
 #define TERRAINCOLLIDER_CLASSID 0xCA406B0B
-#define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp
 #define MSG_SET_MASK            0xFACB8AF1      // p2 ? mask |= p1 : mask &= ~p1
 #define MSG_RM_RESET            0xCE48E005      // re-reads the object's position (as RestrictMovement)
 #define MSG_GET_CONSTRAINT      0x1651784D      // returns the CMoveConstraint base
@@ -23,11 +22,7 @@
 
 // Views of other TUs' classes (only the members used here).   // FITTED
 #include "StaticObject.h"   // CStaticObject, CCellGrid, Vec3, g_StaticObjects (were views here)
-struct CColMgrV : public sController
-{
-    virtual void v14() = 0;
-    virtual STerrainHit *TerrainCollide(float *p, float radius, sRayTracingParams *ray) = 0;   // 15
-};
+#include "SH3ColManager.h"   // SH3ColManager (was the CColMgrV view), COLMANAGER_CLASSID
 extern sAutoList *g_ColisionableObjects;             // ColisionableObject.cpp
 sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, float *normal, float *depth, unsigned int flags);
 
@@ -40,7 +35,7 @@ public:
     float    m_fRadius;             // +0x5C  "Radius" (0.2)
     int      m_n60;                 // +0x60  an instance notified after a collision (never set in this TU)
     int      m_n64;                 // +0x64  the message it is sent
-    int      m_n68;                 // +0x68  the SH3ColManager (CColMgrV *), found on the first tick
+    SH3ColManager *m_pColMgr;       // +0x68  found on the first tick
     sObject *m_pReference;          // +0x6C  the object the offset is relative to
     Vec3     m_vOffset;             // +0x70  last good position (relative to m_pReference while Action runs)
     unsigned int m_nMask;           // +0x7C  (-1) what to collide with: bit 0 terrain, bit 2 collisionable objects
@@ -79,7 +74,7 @@ CTerrainCollider::CTerrainCollider(sRuntimeInstance **list, sObject *owner) : Ba
 {
     m_n60 = 0;
     m_n64 = 0;
-    m_n68 = 0;
+    m_pColMgr = 0;
     m_pReference = 0;
     m_fRadius = 0.2f;
     m_nMask = 0xFFFFFFFF;
@@ -92,7 +87,7 @@ CTerrainCollider::CTerrainCollider(CTerrainCollider &other) : Base(other), CMove
     m_n64 = 0;
     m_fRadius = other.m_fRadius;
     m_nMask = other.m_nMask;
-    m_n68 = 0;
+    m_pColMgr = 0;
     m_pReference = 0;
 }
 
@@ -199,7 +194,7 @@ bool CTerrainCollider::Collide()
         }
         if (m_nMask & 1) {
             float *pos = obj->world.t;
-            STerrainHit *h = ((CColMgrV *)m_n68)->TerrainCollide(pos, m_fRadius, 0);
+            STerrainHit *h = m_pColMgr->TerrainCollide(pos, m_fRadius, 0);
             if (h) {
                 float k = h->m_fDepth;
                 float *lt = obj->local.t;
@@ -289,8 +284,8 @@ void CTerrainCollider::Action(float dt)
     if (obj->local.flag)
         obj->UpdateMatrix(0);
     if (!m_bFlag) {
-        m_n68 = (int)(m_pOwner ? m_pOwner->subObjects->FindByID(0, COLMANAGER_CLASSID, 0) : 0);
-        if (!m_n68) {
+        m_pColMgr = (SH3ColManager *)(m_pOwner ? m_pOwner->subObjects->FindByID(0, COLMANAGER_CLASSID, 0) : 0);
+        if (!m_pColMgr) {
             WriteLog("No collision manager, the terrain collider on object %s is useless\n", obj->name ? obj->name : "UNKNOWN");
             Remove();
             DeleteMe();

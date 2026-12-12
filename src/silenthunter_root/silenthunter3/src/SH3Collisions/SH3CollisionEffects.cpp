@@ -11,8 +11,6 @@
 #include "../Stability/Stability.h"
 #include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
 #define SH3COLLISIONEFFECTS_CLASSID 0x3881EB39
-#define EVENTSOURCE_CLASSID         0x36261551
-#define MSG_GET_EVENTSOURCE         0x095BC8D4
 #define EFFECTCTL_CLASSID           0xB056FA34      // the effect controller of an effect object
 // HitDamage's second argument from OnCollision (HitDamage never reads it): the original passes 0; with the
 // community-patch collision damage factor on, this SH3CollisionEffects (CPCollisions.cpp).
@@ -24,13 +22,7 @@
 
 #include "ColisionableObject.h"   // IExplosive, CCollisionFx, SRayHit, SColPair, STerrainHit, ColisionableObject
 
-// What the controller of class 0x36261551 answers to message 0x95BC8D4.  // our names
-struct IEventSource
-{
-    virtual void vf0();
-    virtual void AddListener(IExplosive *l);
-    virtual void RemoveListener(IExplosive *l);
-};
+#include "SH3ColManager.h"   // COLMANAGER_CLASSID, MSG_GET_COLMGR (the IHitListeners registry; was the IEventSource view)
 
 // The effect controller of an effect object (only the member used here).  // FITTED
 struct CEffectCtl : public sController
@@ -146,12 +138,12 @@ SH3CollisionEffects::SH3CollisionEffects(sRuntimeInstance **list, sObject *obj) 
     if (!obj)
         goto done;
     {
-        sRuntimeInstance *ctl = obj->subObjects->FindByID(0, EVENTSOURCE_CLASSID, 0);
+        sRuntimeInstance *ctl = obj->subObjects->FindByID(0, COLMANAGER_CLASSID, 0);
         if (ctl) {
-            IEventSource *src = (IEventSource *)ctl->Message(MSG_GET_EVENTSOURCE, 0, 0);
+            IHitListeners *src = (IHitListeners *)ctl->Message(MSG_GET_COLMGR, 0, 0);
             if (src) {
                 m_pObject.Assign(obj, 0, 0, 0);
-                src->AddListener(this);
+                src->Register(this);
             }
         }
         sObject *root = ((CGameSim *)obj)->m_b4;
@@ -171,11 +163,11 @@ done:
 SH3CollisionEffects::~SH3CollisionEffects()
 {
     if (m_pObject.Get()) {
-        sRuntimeInstance *ctl = ((sObject *)m_pObject.Get())->subObjects->FindByID(0, EVENTSOURCE_CLASSID, 0);
+        sRuntimeInstance *ctl = ((sObject *)m_pObject.Get())->subObjects->FindByID(0, COLMANAGER_CLASSID, 0);
         if (ctl) {
-            IEventSource *src = (IEventSource *)ctl->Message(MSG_GET_EVENTSOURCE, 0, 0);
+            IHitListeners *src = (IHitListeners *)ctl->Message(MSG_GET_COLMGR, 0, 0);
             if (src)
-                src->RemoveListener(this);
+                src->Unregister(this);
         }
     }
 }

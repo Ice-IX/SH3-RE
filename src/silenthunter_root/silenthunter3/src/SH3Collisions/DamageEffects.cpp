@@ -48,15 +48,7 @@ struct SZoneNet
 };
 
 #include "ColisionableObject.h"   // ColisionableObject (CreateDamage; its controller found by COLOBJECT_CLASSID)
-struct CColMgrV : public sController
-{
-    virtual void Reset() = 0;
-    virtual void Stop() = 0;
-    virtual void Assign(void *, bool *, bool *) = 0;
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void Explode(float *p, float radius, sRuntimeInstance *ammo, void *hit) = 0;   // 16
-};
+#include "SH3ColManager.h"   // SH3ColManager (was the CColMgrV view)
 #include "../Sim/Hydro.h"   // obj_Hydro (SH3Sim's floating body; was the CHydroV view)
 struct CEffectCtlV : public sController
 {   // (Start is slot 14, the first after sController's: [edx+0x38] in the original)
@@ -181,7 +173,7 @@ void DamageEffects::Explode(CZone *zone)
     void *ct;
     if (!col || !m_pRoot || !(ct = col->target))
         return;
-    CColMgrV *mgr = (CColMgrV *)((CGameSim *)m_pRoot)->m_818;    // the collision manager the explosion goes to
+    SH3ColManager *mgr = (SH3ColManager *)((CGameSim *)m_pRoot)->m_818;    // the collision manager the explosion goes to
     if (!mgr)
         return;
     SCargoType *cargo = &g_pZonesProps->m_pCargo[(STAB_ZONETYPE(g_pZonesProps->m_pTypes, zone->m_nType))->GetCargo(m_pZones->m_nCargo)];   // A2-SIM-01: type -1

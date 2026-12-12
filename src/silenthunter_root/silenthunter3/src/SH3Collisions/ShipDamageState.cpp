@@ -19,9 +19,8 @@ STAB_SWITCH(FixCollisionCrewReaction, 0)
 #define SHIPDAMAGESTATE_CLASSID 0x91CCD685
 #define COLOBJECT_CLASSID       0x3420F55B      // the "ColisionableObject" controller
 #define ZONESCTRL_ID            0x1D477B17      // the SH3ZonesCtrl user data
-#define MSG_GET_COLMGR          0x095BC8D4      // returns the hit listener registry   // our name
 #define GAMEROOT_CLASSID        0x775ABC28
-#define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp (COL-13)
+#include "SH3ColManager.h"   // COLMANAGER_CLASSID, MSG_GET_COLMGR (COL-13)
 
 #include "ColisionableObject.h"   // IExplosive, IHitListeners (vftable 0x10019ee4), ColisionableObject, ColHitListenersAlive
 

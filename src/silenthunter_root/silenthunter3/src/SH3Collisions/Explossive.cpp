@@ -13,12 +13,7 @@
 #include "ColisionableObject.h"   // IExplosive (MSG_GET_EXPLOSIVE returns it), SRayHit, CRigidBody
 
 // Views of other TUs' classes (only the members used here).   // FITTED
-struct CColMgrV : public sController            // SH3ColManager.cpp
-{
-    virtual SRayHit *RayCollide(int, float *p, float radius, int) = 0;          // 14
-    virtual void v15() = 0;
-    virtual void Explode(float *p, float radius, sRuntimeInstance *ammo, void *hit) = 0;   // 16
-};
+#include "SH3ColManager.h"   // SH3ColManager (was the CColMgrV view)
 #include "StaticObject.h"   // CStaticObject, CCellGrid (were views here)
 sController *FindController(unsigned int id, sObject *obj, bool running);    // DamageEffects.cpp
 float RandomRange(float min, float max);                    // AmmoDamageInfo.cpp
@@ -106,7 +101,7 @@ bool CExplossive::Explode(sObject *obj)
 {
     if (!m_pOwner)
         return false;
-    CColMgrV *mgr = (CColMgrV *)utl::FindCtl(m_pOwner, 0x36261551, false);
+    SH3ColManager *mgr = (SH3ColManager *)utl::FindCtl(m_pOwner, COLMANAGER_CLASSID, false);
     if (!mgr || !obj)
         return false;
     SRayHit *hit = mgr->RayCollide(0, obj->world.t, m_fMaxRadius, 0);

@@ -12,8 +12,7 @@
 #include "SH3ZonesCtrl.h"
 #include "../Stability/Stability.h"
 #include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
-#define COLMANAGER_CLASSID  0x36261551
-#define MSG_GET_COLMGR      0x095BC8D4      // our name (ShipDamageState.cpp)
+#include "SH3ColManager.h"   // SH3ColManager (its own header, cleanup C5)
 #define MSG_GET_EXPLOSIVE   0x24AF823C      // Explossive.cpp
 #include "AmmoDamageInfo.h"   // sAmmoDamageInfo (AMMODAMAGEINFO_CLASSID)
 #include "../Sim/Amun.h"       // CSimAmmo, SIMAMMO_CLASSID (0x3689B344; was misnamed EXPLOSSIVE_CLASSID: CExplossive is 0x5AAF21C3)
@@ -45,30 +44,6 @@ float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr);   // D
 void ScaleVector(float *r, float *v, float s);                              // ColisionableObject.cpp (0x10001700)
 
 extern char g_szSH3CollisionsCommands[];        // SH3CollisionsCommands.cpp
-
-// One instance lives on the game's scene root (sh3.exe creates it): each tick it runs the
-// grounding and ship-ship collision pass over all ColisionableObjects, and it offers the queries
-// the weapons code uses (RayCollide for shells/torpedoes, TerrainCollide, Explode).
-class SH3ColManager : public sController
-{
-public:
-    CHitListeners    *m_pListeners;     // +0x40
-    sObject          *m_pOwner;         // +0x44
-
-    SH3ColManager(sRuntimeInstance **list, sObject *owner);
-    SH3ColManager(SH3ColManager &other) : sController(other) { m_pListeners = 0; }
-    __forceinline virtual ~SH3ColManager() { delete m_pListeners; }     // FITTED: __forceinline
-    virtual unsigned int GetClassID() { return COLMANAGER_CLASSID; }
-    virtual bool IsKindOf(unsigned int id);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual sRuntimeInstance *Clone() { return new SH3ColManager(*this); }
-    virtual sRuntimeClass *GetRuntimeClass();
-    virtual void Action(float dt);
-    virtual SRayHit *RayCollide(float *from, float *to, float radius, void *source);      // 14
-    virtual STerrainHit *TerrainCollide(float *p, float radius, sRayTracingParams *ray); // 15
-    virtual void Explode(float *p, float radius, sRuntimeInstance *ammo, SRayHit *hit);  // 16
-    virtual sAutoList *GetStaticObjects();      // 17
-};
 
 char g_szSH3ColManager[] = "SH3ColManager";     // .data 0x1002010c (our name, as g_szSH3CollisionsCommands)
 int g_nNextAxis[5] = { 0, 1, 2, 0, 1 };         // .data 0x1002011c: (i + 1) % 3 and (i + 2) % 3 by lookup (our name)

@@ -1024,6 +1024,11 @@ listed here and in the commit):
   V1 codegen-only: Load computes the owner once (the - 0x20 hoisted) and reads its name at [owner + 0x1C].
 - ScalableParticleEffect's m_pGen is a ParticleGeneratorBase * (Particles/ParticleGenerator.h): + 0x40 m_RunMode
   (RUN_STOP), + 0x44..0x58 the six scales, + 0x80 m_fAge, + 0x84 / + 0x88 m_EmissionArea. V1: PASS.
+- New SH3Collisions/SH3ColManager.h: SH3ColManager, COLMANAGER_CLASSID, MSG_GET_COLMGR. The CColMgrV views of
+  Explossive, DamageEffects and TerrainCollider go (TerrainCollider's int m_n68 is SH3ColManager *m_pColMgr);
+  SH3CollisionEffects' IEventSource view (EVENTSOURCE_CLASSID / MSG_GET_EVENTSOURCE, AddListener / RemoveListener)
+  is IHitListeners (Register / Unregister); the duplicate defines of ColisionableObject / ShipDamageState go.
+  V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
