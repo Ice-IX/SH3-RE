@@ -41,14 +41,6 @@ extern float g_fSimNullRef;               // 0x10045990 (Torpedo.cpp)
 #define AIHydroLen(u)   (*(float *)&AIHydro(u)->m_n188)
 #define AIHydroBeam(u)  (*(float *)&AIHydro(u)->m_n18C)
 
-// unit_Ship's slot 41 (stop: speed and course order).   // our view
-class CSimShipView : public CSimUnit
-{
-public:
-    virtual void vf40();
-    virtual void Stop(float speed, int course);                            // 41 (the throttle)
-};
-
 // A group of ships on one task (cmdr_AIShip +0x160 owns them, +0x164 is the one this ship
 // follows): its kind (2..4), a timer, a link, the group's contact and its members (the followers'
 // +0x150 entries).  0x108 bytes, vftable 0x10036c20.   // our name and member names
@@ -627,7 +619,7 @@ int cmdr_AIShip::Message(int msg, unsigned int p1, unsigned int p2)
 void cmdr_AIShip::Leave(int p)
 {
     cmdr_AIFight::Leave(p);
-    ((CSimShipView *)m_nF8)->Stop(0, -1);
+    AIShipOf(m_nF8)->OrderPropeller(0, -1);
     while (m_p14C)
         delete m_p14C;
     DropFollowers();
@@ -1634,7 +1626,7 @@ void cmdr_AIShip::vf37(float dt)
         speed = -1.0f;
     else if (speed > 1.0f)
         speed = 1.0f;
-    ((CSimShipView *)m_nF8)->Stop((1.0f - (fl + fl)) * speed, -1);
+    AIShipOf(m_nF8)->OrderPropeller((1.0f - (fl + fl)) * speed, -1);
 }
 
 bool SimAIHostile(cmdr_AIUnit *me, cmdr_AIUnit *u);   // 0x1001e310 (AIUnit.cpp)
@@ -1808,7 +1800,7 @@ void cmdr_AIShip::vf38()
     if (rudder != 3.402823466e+38f)
         ((CSimUnit *)m_nF8)->Message(0, *(unsigned int *)&rudder, 0);
     if (speed != 3.402823466e+38f)
-        ((CSimShipView *)m_nF8)->Stop(speed, -1);
+        AIShipOf(m_nF8)->OrderPropeller(speed, -1);
 }
 
 // The ship's damage (+0x18C: the rudders' parts, after Init the CSimAttached in m_Rudders.m_pObjects, the

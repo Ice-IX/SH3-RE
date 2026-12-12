@@ -76,7 +76,7 @@ unsigned MinuteOfDay();                     // of the game time
 void     Report(int station, int msgId, float value);   // hsie.helper.report: OrdersQueue::Report(st, id, -1, v)
 unit_Submarine* PlayerSub();                // the player boat (g_pGuiDials->m_4), 0 outside the 3D game
 float    Telegraph();                       // the player boat's ordered speed (m_pRecs->m_fOrder, -1..1)
-void     CapTelegraph(float limit);         // hsie.helper.telegraph_cap: vf41(+-limit, -1) above the limit
+void     CapTelegraph(float limit);         // hsie.helper.telegraph_cap: OrderPropeller(+-limit, -1) above the limit
 float    Depth();                           // g_pGuiDials->m_values[0]: keel depth (m)
 int      BoatClass();                       // g_CampaignMode: 0 II, 1 VII, 2 IX, 3 XXI
 HsieSaved* Saved();                         // H.sie's persistent fields in g_crew[1]

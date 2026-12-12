@@ -33,7 +33,7 @@ __declspec(noinline) int CPSimExtReloadMode(float *slot);
 __declspec(noinline) float CPSimWolfpack(float pr, const float *maxRange, const void *target, float dist,
                                          const void *fight);
 // (hsie.battery_min_drain, unit_Submarine::vf42: in the caller, Submarine.cpp.)
-// stiebler.ship_speed_wind, unit_Ship::vf41: the ordered speed (m/s) in the wind.
+// stiebler.ship_speed_wind, unit_Ship::OrderPropeller: the ordered speed (m/s) in the wind.
 __declspec(noinline) double CPSimShipSpeed(double v);
 // stiebler.shallow_water_asdic, the obj_Sensor copy constructor: MinSurface for the sea depth.
 __declspec(noinline) void CPSimAsdic(float *minSurface, const float *otherMinSurface);

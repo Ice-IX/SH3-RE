@@ -138,7 +138,7 @@ float CPSimWolfpack(float pr, const float *maxRange, const void *target, float d
 // 22000 W); charging (negative) stays as it is.  A NaN drain stays NaN, as with the cave's fcmovb.  The code is
 // in the caller (Submarine.cpp, unit_Submarine::vf42), on the unrounded sum as in the cave (F-CORE-02).
 
-// stiebler.ship_speed_wind (GWX cave 0x1004d519, vf41+0xc2): not the player's own engine order, ahead at 1.5 ..
+// stiebler.ship_speed_wind (GWX cave 0x1004d519, OrderPropeller+0xc2): not the player's own engine order, ahead at 1.5 ..
 // 40 m/s: x0.85 from 10 m/s wind, x0.70 from 14 m/s (unsigned compares of the exe's rounded wind, as the cave).
 double CPSimShipSpeed(double v)
 {

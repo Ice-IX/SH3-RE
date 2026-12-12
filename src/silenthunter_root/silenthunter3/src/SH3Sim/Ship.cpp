@@ -458,14 +458,14 @@ public:
 // (m/s), C the drag coefficient of SShip300::Init and P the power (W): the rate whose cubic
 // power curve (vf39) delivers the drag power at that speed.
 // FUNCTION: SH3SIM 0x10007c10
-int unit_Ship::vf41(float order, int prop)
+int unit_Ship::OrderPropeller(float order, int prop)
 {
     if (prop >= -1 && prop < m_nRecs) {
         if (prop == -1) {
             int r = 0;
             for (int i = 0; i < m_nRecs; i++)
                 if (!m_pRecs[i].m_b1C) {
-                    int e = vf41(order, i);
+                    int e = OrderPropeller(order, i);
                     if (e)
                         r = e;
                 }

@@ -39,7 +39,7 @@ float RandomFloat(float lo, float hi);      // 0x417ee0 (SH3/Pages/PageBarracks.
 #include "../sh3commands/InOutCmd/AI_SM_Actions.h"   // OrdersQueue::Report 0x516b20
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 
-#include "../Sim/Submarine.h"   // unit_Submarine (the player boat; m_pRecs->m_fOrder the telegraph, vf41 its order)
+#include "../Sim/Submarine.h"   // unit_Submarine (the player boat; m_pRecs->m_fOrder the telegraph, OrderPropeller its order)
 
 // The state (POD, zero-initialised: no dynamic initializer).
 CommunityPatchState g_cps;
@@ -123,7 +123,7 @@ void CapTelegraph(float limit)
     unit_Submarine* s = PlayerSub();
     float v;
     if (s && s->m_pRecs && TelegraphCapOf(s->m_pRecs->m_fOrder, limit, &v))
-        s->vf41(v, -1);
+        s->OrderPropeller(v, -1);
 }
 
 float Depth()

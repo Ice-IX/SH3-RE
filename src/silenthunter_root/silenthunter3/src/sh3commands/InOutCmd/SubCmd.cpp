@@ -817,11 +817,11 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                     ShowMessageValue(0, 0x114d, -1, 100);
                 break;
             case CMD_Set_speed:
-                if (CP_SUBCMD_SPEED_ORDER(m_sub->vf41(*(float *)&p1 / m_sub->m_pRecs->m_pOwner->m_f18, -1)))
+                if (CP_SUBCMD_SPEED_ORDER(m_sub->OrderPropeller(*(float *)&p1 / m_sub->m_pRecs->m_pOwner->m_f18, -1)))
                     ShowMessage(0, 0x10ff, -1, 0, false);
                 break;
             case CMD_Set_throttle:
-                if (CP_SUBCMD_SPEED_ORDER(m_sub->vf41(*(float *)&p1, -1)))
+                if (CP_SUBCMD_SPEED_ORDER(m_sub->OrderPropeller(*(float *)&p1, -1)))
                     ShowMessage(0, 0x10ff, -1, 0, false);
                 break;
             case CMD_Ahead_slow:

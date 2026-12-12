@@ -254,7 +254,7 @@ void unit_Airplane::vf35(float dt)
         float hd = d[2] * d[2] + d[0] * d[0];
         float pitch = (float)fabs(yaw) * 6.0f + (SimFastSqrt(hn) * d[1] - SimFastSqrt(hd) * n[1]) * 20.0f - m_v2AC.v[0] * 15.0f;
         pitch = pitch < -1.0f ? -1.0f : (pitch > 1.0f ? 1.0f : pitch);
-        vf41(th, -1);
+        OrderPropeller(th, -1);
         float a = yaw * -0.52359879f, z = 0;
         Message(0, *(unsigned int *)&a, *(unsigned int *)&z);
         a = -pitch;

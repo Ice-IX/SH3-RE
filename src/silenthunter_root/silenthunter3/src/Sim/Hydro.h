@@ -140,7 +140,7 @@ struct SShipRec                             // 0x20 bytes
     bool      m_b1C;                        // +0x1C  declutched (skipped by "all propellers" orders)
 };
 
-// unit_Ship: a floating unit with propellers, rudders and an engine (vf41/vf42); base of the
+// unit_Ship: a floating unit with propellers, rudders and an engine (OrderPropeller/vf42); base of the
 // submarine and the airplane.  Member meanings are mostly unknown (our names by offset).
 // vftable 0x10034590 (43 slots), 0x348 bytes.
 // unit_Ship's second base (+0x2B8, constructed before unit_Ship's vptr is stored).   // FITTED
@@ -181,7 +181,7 @@ public:
     virtual float GetLight(float *dir);                                    // 38 0x100071b0
     __declspec(noinline) virtual float vf39();                              // 0x100072f0 (FITTED noinline: out of line in the original; unit_Submarine::vf39 calls it and relies on ecx)
     virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 0x100081a0
-    virtual int vf41(float order, int prop);                               // 41 0x10007c10 (a propeller order: 0, 1 bad index, 2 engine stopped; ret 8)
+    virtual int OrderPropeller(float order, int prop);                               // 41 0x10007c10 (a propeller order: 0, 1 bad index, 2 engine stopped; ret 8)
     virtual void vf42(float dt);                                           // 42 0x10007d80 (called by vf35 with dt)
 };
 

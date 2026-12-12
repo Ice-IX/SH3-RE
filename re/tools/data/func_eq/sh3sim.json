@@ -325,7 +325,7 @@
    "N2 OFF 2026-11-26: re/experiments/cpdll/n2 n2on.py vs the Steam original, interface absent 76 runs (38 x 53-bit/24-bit), 1216 cases equal, x87 multiset compared; interface present (every switch off) 76 runs, 1216 cases equal (64 PASS-SPILL: the helper's double argument)",
    "N2 ON 2026-11-26: against GWX's patched SH3Sim (ship-speed cave), n2on.py: 110 runs, 1760 cases equal (NaN speed included); GWX cave 5 of 5 jcc both ways, our helper 6 of 6; negative controls 4 of 4 runs FAIL"
   ],
-  "symbol": "?vf41@unit_Ship@@UAEHMH@Z"
+  "symbol": "?OrderPropeller@unit_Ship@@UAEHMH@Z"
  },
  "10007d80": {
   "evidence": [

@@ -333,7 +333,7 @@ void unit_Submarine::vf44(bool charge)
     for (i = 0; i < m_nRecs; i++) {
         m_pRecs[i].m_b1C = false;
         SUB_MODE(i) = m_pRecs[i].m_pOwner != &m_300;
-        vf41(m_pRecs->m_fOrder, i);
+        OrderPropeller(m_pRecs->m_fOrder, i);
     }
     if (charge)
         for (i = m_nRecs; i-- > 0;)
@@ -341,7 +341,7 @@ void unit_Submarine::vf44(bool charge)
                 SUB_MODE(i) = 2;
                 if (i > 0 && *((float **)m_300.m_pC)[i - 1] < 0.5f) {
                     m_pRecs[i].m_b1C = true;
-                    vf41(1.0f, i);
+                    OrderPropeller(1.0f, i);
                 }
                 break;
             }
