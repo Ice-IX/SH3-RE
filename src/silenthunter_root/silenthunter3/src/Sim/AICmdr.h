@@ -310,6 +310,8 @@ public:
 };
 
 // The ship commander (0x198 bytes, vftable 0x10036b48, 40 slots).
+class CAIShipGroup;   // AIShip.cpp
+
 class cmdr_AIShip : public cmdr_AIFight
 {
 public:
@@ -320,7 +322,7 @@ public:
     sVirtual     *m_p14C;                   // +0x14C  owned; the order list (CAIShipOrder, AIShip.cpp)
     SSimAutoList  m_List2;                  // +0x150  m_nC: this; the entry in the followed group's members
     sVirtual     *m_p160;                   // +0x160  owned; the groups this ship leads (CAIShipGroup)
-    cmdr_AIShip  *m_p164;                   // +0x164  the group this ship follows
+    CAIShipGroup *m_p164;                   // +0x164  the group this ship follows
     float         m_f168;                   // +0x168  100 (500 from 1942 on): the deepest depth charge setting (m)
     float         m_f16C, m_f170, m_f174;   // +0x16C  the station offset to the formation leader (side, -, along the course)
     float         m_f178, m_f17C, m_f180;   // +0x178  the ship's heading vector

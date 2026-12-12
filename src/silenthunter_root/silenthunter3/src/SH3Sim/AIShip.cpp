@@ -307,7 +307,7 @@ void cmdr_AIShip::Unfollow()
             delete m_p14C;
         m_List2.Remove();
         if (m_p164) {
-            SimLinkDrop((CSimLink *)((char *)m_p164 + 0x14), this);
+            SimLinkDrop(&m_p164->m_Link, this);
             m_p164 = 0;
         }
     }
@@ -860,13 +860,13 @@ __forceinline void SimAIShipJoin(cmdr_AIShip *c, CAIShipGroup *g)
             delete c->m_p14C;
         c->m_List2.Remove();
         if (c->m_p164) {
-            CSimLink *l = (CSimLink *)((char *)c->m_p164 + 0x14);
+            CSimLink *l = &c->m_p164->m_Link;
             if (l->m_pTarget == c)
                 SimUnlink(l);
             c->m_p164 = 0;
         }
         c->m_List2.Link((sAutoList **)&g->m_pMembers);
-        c->m_p164 = (cmdr_AIShip *)g;
+        c->m_p164 = g;
     }
 }
 
@@ -1179,7 +1179,7 @@ void cmdr_AIShip::vf35()
         p = m_pE8;
         do {
             STAB_DO(cmdr_AIUnit *ld = Leader(); if (ld && ld->IsKindOf(AIFIGHT_CLASSID)) ((cmdr_AIFight *)ld)->vf32((int)p)) STAB_ORIG(((cmdr_AIFight *)Leader())->vf32((int)p))   // SIM-04 / SIM-16
-            if (m_p164 && p->m_Link.m_pTarget == *(sRefTarget **)((char *)m_p164 + 0xA4))
+            if (m_p164 && p->m_Link.m_pTarget == m_p164->m_Point.m_Link.m_pTarget)
                 m_nFC = (int)p;
             p = (CAIPoint *)p->next;
         } while (p);
@@ -1231,7 +1231,7 @@ void cmdr_AIShip::vf36(float dt)
         delete g;
     }
     if (m_p164 && s_pSimMan->m_fLight < 0.21f && SimRandExp() * 600.0f < dt) {
-        CAIShipGroup *g = (CAIShipGroup *)m_p164;
+        CAIShipGroup *g = m_p164;
         CSimUnit *u = (CSimUnit *)m_nF8;
         float d[3];
         SimSub3(d, &g->m_Point.m_f74, u->m_Frame.t);
@@ -1329,7 +1329,7 @@ float __stdcall SimAIShipKeep(cmdr_AIShip *me, cmdr_AIShip *lead, float *off, fl
 // FUNCTION: SH3SIM 0x1001c930
 void SimAIShipFollow(cmdr_AIShip *me, float *rudder, float *speed)
 {
-    CAIShipPos *o = (CAIShipPos *)*(sVirtual * volatile *)&me->m_p14C; cmdr_AIShip *l = (cmdr_AIShip *)((CAIShipGroup *)me->m_p164)->m_Link.m_pTarget;   // P10: the order read first, as the original
+    CAIShipPos *o = (CAIShipPos *)*(sVirtual * volatile *)&me->m_p14C; cmdr_AIShip *l = (cmdr_AIShip *)me->m_p164->m_Link.m_pTarget;   // P10: the order read first, as the original
     if (l) {
         if (me != l) {
             SimAIShipKeep(me, l, &o->m_f10, speed, rudder);
@@ -1446,7 +1446,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
     }
     float lat = fabs(side) * dist;
     volatile float lon = fwd * dist;        // P10: the original tests the float in memory (rounded): 53-bit
-#define g ((CAIShipGroup *)me->m_p164)      // P10: read in the branches only, as the original
+#define g (me->m_p164)                         // P10: read in the branches only, as the original
     if (lon <= -50.0f || dist > 600.0f) {
         if (STAB_SEL(g && g->m_Link.m_pTarget == me && g->m_Link.m_pTarget, g->m_Link.m_pTarget == me && g->m_Link.m_pTarget))   // SIM-05: no hunt group
             SimUnlink(&g->m_Link);
