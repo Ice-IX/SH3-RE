@@ -1246,6 +1246,11 @@ listed here and in the commit):
   (COLOBJECT_CLASSID, m_nAttacker). m_nAttacker is now unsigned short (a network ID; LastAttacker compares it with
   0xFFFF as the view did). V1: codegen only (ColisionableObject's two ctors and ApplyDamage: the -1 / 0xFFFF before a
   16-bit store by mov eax,0xFFFF instead of or eax,-1; the same bits stored).
+- Mission: MisUnits_views.h's SGunSight / SGunTarget are SH3Sound's SonarCtl / SonarTarget (class 0x387fddf8, the
+  boat's hydrophone): CGunTargeting::m_pSonar (was m_pSight), Turn (was 'SetElevation'), GetTargets, m_pBest->target
+  (was m_pLocked->m_pObject), m_bOn (was m_bManned); the targets list's CListLink::m_pOwner. Mission's build.json gets
+  /I ../Utils/ (ours: SonarCtl.h includes TRuntime.h through it); MisUnits.cpp includes SonarCtl.h itself (the views
+  header is also read by game/ and sh3commands/). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

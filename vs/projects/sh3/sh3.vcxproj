@@ -215,79 +215,79 @@
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisContacts.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisTargeting.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\PlatformsInfo.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisEvTrigObj.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisTDC.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\Logging.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\UnitUtils.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisSelection.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisUnitsConfig.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisUnits.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MissionGenerator.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisFight.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\ContactSettings.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\CrewAI.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisNet.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisUnitsDestroyed.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\CampaignRadioMessages.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\MisConsole.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\SM_Mission.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\menubase\menumanagers.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
@@ -391,11 +391,11 @@
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sensors\Sensors.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sensors\SensorParams.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\CommunityPatches\CPHsieCore.cpp">
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)MessageNet;$(SH3SrcDir)silenthunter_root\lib\include</AdditionalIncludeDirectories>

@@ -5,7 +5,7 @@
 
 #include "../Kernel/Kernel.h"   // sAutoPointer, sRuntimeInstance
 
-struct SGunSight;               // MisUnitsConfig.h: the sub-object answering 0x387fddf8
+class SonarCtl;                 // SH3Sound: the boat's hydrophone controller (0x387fddf8)
 struct CWeaponCtl;              // MisFight.h: a gun's controller
 struct sUnitContact;            // MisContacts.h
 class CUnit;
@@ -21,7 +21,7 @@ struct SWeaponStations {        // the boat's weapon stations controller
 
 class CGunTargeting {
 public:
-    SGunSight* m_pSight;        // +00
+    SonarCtl* m_pSonar;         // +00
     SWeaponStations* m_pStations;   // +04
     int m_nGun;                 // +08 deck gun index or -1
     int m_nAAGun;               // +0c AA gun index or -1

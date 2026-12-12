@@ -7,6 +7,7 @@
 // (The original header text continues in the comment of the #include line below.)
 #include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name is ours: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
 #include "MisUnits_views.h"   // MisUnitsConfig.h and its views
+#include "../SH3Sound/SonarCtl.h"   // SonarCtl (the boat's hydrophone, 0x387fddf8): the gun targeting's targets
 #include "MisNet.h"
 #include "../Stability/Stability.h"
 #include "../SH3/Timer.h"          // CGameSim::m_92c
@@ -1140,7 +1141,7 @@ void CMisUnitsConfig::UpdateLogic(float dt)
 // FUNCTION: SH3 0x004bbd20
 CGunTargeting::CGunTargeting(sRuntimeInstance* boat)
 {
-    m_pSight = (SGunSight*)boat->FindSubObjectByID(0, 0x387fddf8, 0);
+    m_pSonar = (SonarCtl*)boat->FindSubObjectByID(0, 0x387fddf8, 0);
     m_pStations = (SWeaponStations*)((sRuntimeInstance*)((char**)boat)[0xa0 / 4])->FindByID(0, 0x3b180ecd, 3);
     m_nGun = -1;
     m_nAAGun = -1;
@@ -1206,8 +1207,8 @@ void CGunTargeting::SetElevate(float e)
 void CGunTargeting::Aim(float arg)
 {
     CWeaponCtl* g = GetGun(m_nGun);
-    if (g && m_pSight) {
-        m_pSight->SetElevation(g->GetElevation(), 0);
+    if (g && m_pSonar) {
+        m_pSonar->Turn(g->GetElevation(), false);
         if (m_fElevate != 0.0f && !(g->m_status & 1))
             g->Fire(m_fElevate > 0.0f ? 0 : 1, arg);
         m_fElevate = 0.0f;
@@ -1301,19 +1302,19 @@ void CGunTargeting::SelectGuns()
 // FUNCTION: SH3 0x004bc120
 void CGunTargeting::UpdateTarget()
 {
-    m_pSight->m_bManned = IsGunManned();
+    m_pSonar->m_bOn = IsGunManned();
     CUnit* locked = 0;
     m_pContact = 0;
-    if (!m_bActive || !m_pSight || !m_pSight->GetTargets() || !g_pContactsMgr)
+    if (!m_bActive || !m_pSonar || !m_pSonar->GetTargets() || !g_pContactsMgr)
         return;
-    if (m_pSight->m_bManned) {
+    if (m_pSonar->m_bOn) {
         unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
-        for (sAutoList* n = m_pSight->GetTargets(); n; n = n->next) {
-            char* h = *(char**)(*(char**)((char*)n + 0xc) + 0x2c);   // FITTED (hA2): the holder as a local
-            CUnitInstance* obj = (CUnitInstance*)(*(sRuntimeInstance**)(h + 0x20))->FindByID(0xa667529f, 0x7c5c6cff, 0);
+        for (sAutoList* n = m_pSonar->GetTargets(); n; n = n->next) {
+            sObject* h = (sObject*)((SonarTarget*)((CListLink*)n)->m_pOwner)->target;   // FITTED (hA2): the target's object as a local
+            CUnitInstance* obj = (CUnitInstance*)h->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
             sUnitContact* c = obj ? g_pContactsMgr->FindContact((CTypeID*)obj->m_unit) : 0;
-            if (m_pSight->m_pLocked && obj
-                && m_pSight->m_pLocked->m_pObject == obj->m_unit->m_pObject) {
+            if (m_pSonar->m_pBest && obj
+                && m_pSonar->m_pBest->target == obj->m_unit->m_pObject) {
                 locked = obj->m_unit;
                 m_pContact = c;
             }

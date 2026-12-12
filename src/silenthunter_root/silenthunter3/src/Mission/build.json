@@ -1,6 +1,6 @@
 {
  "image": "sh3exe",
- "comment": "Mission subsystem of sh3.exe (piece E, 0x4b26b0-0x4ca480). No /GS: no __security_check_cookie in any frame with local arrays (e.g. 0x4b5200, 0x4b8de0, 0x4bac20). Project directory name 'Mission' is an assumption: .cpp __FILE__ strings are relative (.\\X.cpp); No /EHsc: no function in 0x4ad000-0x4cac00 sets up an fs:[0] EH frame although several have local objects with destructors (e.g. CIniFile in 0x4c0090). Headers seen: ../MessageNet/IMessageNet.h, ../../../lib/include\\TVector.h. Engine headers: MissionBase.h includes ../Kernel, ../MessageNet, ../SimData, ../FileManager, ../Utils, ../StateMachine, ../MissionEngine and TVector.h via /I ../../../lib/include.",
+ "comment": "Mission subsystem of sh3.exe (piece E, 0x4b26b0-0x4ca480). No /GS: no __security_check_cookie in any frame with local arrays (e.g. 0x4b5200, 0x4b8de0, 0x4bac20). Project directory name 'Mission' is an assumption: .cpp __FILE__ strings are relative (.\\X.cpp); No /EHsc: no function in 0x4ad000-0x4cac00 sets up an fs:[0] EH frame although several have local objects with destructors (e.g. CIniFile in 0x4c0090). Headers seen: ../MessageNet/IMessageNet.h, ../../../lib/include\\TVector.h. Engine headers: MissionBase.h includes ../Kernel, ../MessageNet, ../SimData, ../FileManager, ../Utils, ../StateMachine, ../MissionEngine and TVector.h via /I ../../../lib/include.  /I ../Utils/ is ours (cleanup C5: GunTargeting reads SH3Sound's SonarCtl, whose header includes TRuntime.h through it), not the original's.",
  "flags": "/nologo /c /O2 /MD /W3",
  "defines": [
   "WIN32",
@@ -10,7 +10,8 @@
  "includes": [
   "../../../lib/include",
   "../MessageNet/",
-  "../Menubase/"
+  "../Menubase/",
+  "../Utils/"
  ],
  "source_prefix": ".\\"
 }
