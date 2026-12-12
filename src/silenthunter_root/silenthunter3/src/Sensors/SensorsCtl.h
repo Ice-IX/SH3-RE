@@ -22,7 +22,7 @@ struct CSensorsCtl : public sRenderController {
     CUnit* m_pUnit;                 // +258 the own unit's mission record
     float m_fUnitHeading;           // +25c own unit's heading (deg), the reference of target bearings
     float m_fCrewEfficiency;        // +260 misnamed: GetObjectHeading's value, the reference angle of target elevations
-    float m_fFatigue;               // +264 misnamed: GetValue318 of the own unit (>= 0.001), divides the own-speed term
+    float m_fOwnMaxSpeed;               // +264 GetDieselMaxSpeed of the own unit (>= 0.001), divides the own-speed term (was m_fFatigue)
     bool m_bInitialized;            // +268
     bool m_bNoSensors;              // +269 use UpdateOmniscient (always false after init, see TU_MAP.md)
     char _a26a[2];

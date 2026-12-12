@@ -63,7 +63,7 @@ bool IsSeaUnitClass(int cls)
 // The simulation (CGame::m_sim; was an offset read of g_pGame + 0xd8).  Three lines, as the old block (#line below).
 inline CGameSim *GameSim() { return g_pGame->m_sim; }
 extern float g_gaugeRecord2[];                                  // 0x5fd860 (gameinfo.cpp) boat equipment damage
-float __cdecl GetUnitDepth(struct SUnitSim* unit);              // 0x4b8010 (Mission/Logging.cpp)
+float __cdecl GetUnitDepth(class unit_Ship* unit);              // 0x4b8010 (Mission/Logging.cpp)
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 extern CGameSim* g_pSim;                                        // 0x554a88 (Mission/MisUnitsConfig.cpp)
 #include <stdio.h>
@@ -445,7 +445,7 @@ bool CRadioReports::AreRadioReportsOn()
     if (sim->m_gameInfo->IsCrewSlotFilled(3) && !(g_gaugeRecord2[2] >= 0.6f) && !(g_gaugeRecord2[5] >= 0.6f)) {
         int ctl = sim->m_gameInfo->m_281830;
         if (ctl)
-            bad = GetUnitDepth((SUnitSim*)ctl) < -20.0f;
+            bad = GetUnitDepth((unit_Ship*)ctl) < -20.0f;
     }
     if (bad)
         return false;
@@ -593,8 +593,8 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
 //   = ?resize@?$TVector@PAUsUnitContact@@@@QAEXJ@Z (compiler-emitted from code above)
 
 // Mission/MisContacts.cpp and SH3/Pages/PageMuseum.cpp helpers used by AddContact.
-struct SUnitSim;
-float GetUnitHeading(SUnitSim* u);                              // 0x4b7f20 (Mission/Logging.cpp)
+class unit_Ship;
+float GetUnitHeading(unit_Ship* u);                              // 0x4b7f20 (Mission/Logging.cpp)
 inline bool IsSubmarineClass(int cls) { if (cls >= 100 && cls <= 104) return true; return false; }   // folds with 0x4672e0 (PageMuseum's IsSubmarineType).  SimData's unit type predicates with their bodies visible, as in sh3.exe's TU: AddContact's c->m_type loads are optimizer temps (eax), not rotation picks.  Named as MisEvTrigObj.h's copies (PageMuseum.obj alone defines the *Type names: test_type_helper_fold_groups)
 inline bool IsWarshipClass(int cls) { if (cls >= 0 && cls <= 13) return true; return false; }        // folds with 0x467300 (IsSurfaceType)
 inline bool IsMerchantClass(int cls) { if (cls >= 200 && cls <= 203) return true; return false; }    // folds with 0x467320 (IsAirType)
@@ -615,9 +615,9 @@ void CRadioReports::AddContact(sUnitContact* c)
     int v[7];
     STAB_RET(!g_pOwnContact) buf[0] = 0;   // MIS-67: a contact before the first targeting update (the own position is read below)
     CGameSim* sim = GameSim();
-    SUnitSim* unit = (SUnitSim*)sim->m_gameInfo->m_281830;
+    unit_Ship* unit = (unit_Ship*)sim->m_gameInfo->m_281830;
     if (!unit) {
-        unit = (SUnitSim*)((sRuntimeInstance*)sim->m_player)->FindSubObjectByID(0, 0x2dd99997, 0);
+        unit = (unit_Ship*)((sRuntimeInstance*)sim->m_player)->FindSubObjectByID(0, 0x2dd99997, 0);
         if (!unit)
             return;
     }

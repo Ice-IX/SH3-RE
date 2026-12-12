@@ -26,9 +26,9 @@ extern struct _SYSTEMTIME g_StartDate;                                // 0x554a8
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0 (Mission Logging.cpp)
 bool __cdecl IsUntrackedType(long type);                            // 0x4a5050
 float __cdecl GetObjectHeading(sController* u);                  // 0x4b7f40 (Mission Logging.cpp)
-float __cdecl GetValue318(struct SUnitSim* u);                     // 0x4b7fb0 (Mission Logging.cpp)
+float __cdecl GetDieselMaxSpeed(class unit_Ship* u);                     // 0x4b7fb0 (Mission Logging.cpp)
 
-float __cdecl GetSpeedKnots(struct SUnitSim* u);                    // 0x4b7f90 (Mission/UnitUtils.cpp)
+float __cdecl GetSpeedKnots(class unit_Ship* u);                    // 0x4b7f90 (Mission/UnitUtils.cpp)
 int __cdecl GetTargetClassGroup(int type);                          // 0x4a5080 0 ship .. 4 (Menu/NavMap.cpp)
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);  // 0x490a10 (Menu/RadioReports.cpp)
 float __cdecl ElevationTo(CEarthCoords* from, float pitch, CEarthCoords* to);  // 0x4c0730 (Mission/CrewAI.cpp)
@@ -328,7 +328,7 @@ CSensorsCtl::CSensorsCtl(sRuntimeInstance** list, unsigned int id)
     m_bNoSensors = false;
     m_fUnitHeading = 0;
     m_fCrewEfficiency = 0;
-    m_fFatigue = 0;
+    m_fOwnMaxSpeed = 0;
     m_pUnit = 0;
     m_pSub = 0;
 }
@@ -373,16 +373,16 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     if (width < obj->m_fMinWidth)
         width = obj->m_fMinWidth;
 
-    // Target sub-only terms: GetValue318 (meaning unknown; it divides the enemy-speed factor),
+    // Target sub-only terms: GetDieselMaxSpeed (its diesels' top speed; it divides the enemy-speed factor),
     // the sub's own noise level, its speed in knots and the mean |speed| of its propellers.
-    float subFatigue = 0.001f;
+    float subMaxSpeed = 0.001f;
     float subNoise = 0.001f;
     float propNoise = 0.001f;
     float speed = 0.0f;                 // the target's speed (reported as the contact's speed)
     if (targetSub) {
-        subFatigue = SENSORS_MAX(0.001f, GetValue318((SUnitSim*)targetSub));
+        subMaxSpeed = SENSORS_MAX(0.001f, GetDieselMaxSpeed((unit_Ship*)targetSub));
         subNoise = SENSORS_MAX(0.001f, targetSub->m_fNoise);
-        speed = GetSpeedKnots((SUnitSim*)targetSub);
+        speed = GetSpeedKnots((unit_Ship*)targetSub);
         int n = targetSub->m_nProps;
         if (n) {
 
@@ -571,12 +571,12 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
             }
         }
         if (prm->m_fSpeedFactor != 0.0f && RealisticSensors()) {
-            prob *= 1.0f - GetSpeedKnots((SUnitSim*)m_pSub) * (prm->m_fSpeedFactor / m_fFatigue);
+            prob *= 1.0f - GetSpeedKnots((unit_Ship*)m_pSub) * (prm->m_fSpeedFactor / m_fOwnMaxSpeed);
             if (prob <= 0.0f)
                 continue;
         }
         if (prm->m_fEnemySpeed != 0.0f && RealisticSensors()) {
-            prob *= 1.0f - prm->m_fEnemySpeed / subFatigue * speed;
+            prob *= 1.0f - prm->m_fEnemySpeed / subMaxSpeed * speed;
             if (prob <= 0.0f)
                 continue;
         }
@@ -815,7 +815,7 @@ void CSensorsCtl::Action(float dt)
         g_fSensorWaves = 0.0001f;
     m_fUnitHeading = m_pSub->m_pUnit->m_fHeading;
     m_fCrewEfficiency = GetObjectHeading((sController*)m_pSub);
-    m_fFatigue = GetValue318((SUnitSim*)m_pSub) < 0.001f ? 0.001f : GetValue318((SUnitSim*)m_pSub);
+    m_fOwnMaxSpeed = GetDieselMaxSpeed((unit_Ship*)m_pSub) < 0.001f ? 0.001f : GetDieselMaxSpeed((unit_Ship*)m_pSub);
     if (m_bNoSensors)
         UpdateOmniscient();
     else

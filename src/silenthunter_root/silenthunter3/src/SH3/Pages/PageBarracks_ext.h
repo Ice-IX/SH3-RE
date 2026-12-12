@@ -105,14 +105,14 @@ extern float g_56f2d4[9];                               // 0x56f2d4
 
 // The career fields used here are in ../GameShared.h (CGameInfo = CCareer).
 inline CCareer* CareerB() { return g_pGame->m_sim->m_gameInfo; }
-// career +0x281830: the player's unit (SUnitSim*); not in the shared CCareer layout.
-struct SUnitSim;
-inline SUnitSim* CareerUnitB() { return *(SUnitSim**)((char*)CareerB() + 0x281830); }
+// career +0x281830: the player's unit (SH3Sim's unit_Ship / unit_Submarine controller); not in the shared CCareer layout.
+class unit_Ship;
+inline unit_Ship* CareerUnitB() { return *(unit_Ship**)((char*)CareerB() + 0x281830); }
 // Mission (Logging.cpp area), defined there.
-void SetComponentsFlag0(SUnitSim* u);       // 0x4b8120
-void ClearComponentsFlag0(SUnitSim* u);     // 0x4b8160
-void SetComponentsFlag1(SUnitSim* u);       // 0x4b81e0
-void ClearComponentsFlag1(SUnitSim* u);     // 0x4b8220
+void SetComponentsFlag0(unit_Ship* u);       // 0x4b8120
+void ClearComponentsFlag0(unit_Ship* u);     // 0x4b8160
+void SetComponentsFlag1(unit_Ship* u);       // 0x4b81e0
+void ClearComponentsFlag1(unit_Ship* u);     // 0x4b8220
 
 struct CBarracksItem { char _pad_0[0xa4]; float* m_a4; };   // see 0x42a3e0 / 0x435b30
 extern float g_itemTrainTime[];                         // 0x5470e8  per special type (.bss, used only by PageBarracks): repair work accumulators

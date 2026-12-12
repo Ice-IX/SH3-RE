@@ -53,7 +53,7 @@ static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Shi
     sUnitContact* best = 0;
     float bestAngle = 3.4028235e38f;
     CEarthCoords pos(own->m_pos);   // copied from a parameter's member: cl knows it cannot alias pos, so one vptr store after the loads (sh3.exe 0x4c2aea..0x4c2b27)
-    GetUnitHeading((SUnitSim*)unit);
+    GetUnitHeading((unit_Ship*)unit);
     sUnitContact* c = g_pContactList;
     if (c) {
         for (; c; c = (sUnitContact*)c->next) {
@@ -66,7 +66,7 @@ static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Shi
             unit_Ship* u = CrewUnit(ai);
             if (!u)
                 continue;
-            float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
+            float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((unit_Ship*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
             if (AnyGunCanAim(u->m_pWeapons, 0, b)) {
                 float off = (float)fabs(90.0f - (float)fabs(RelativeBearing(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &pos)));

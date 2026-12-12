@@ -59,7 +59,7 @@ extern const double g_dDespawnRange;      // 0x52a330
 extern const double g_dSpawnRange;        // 0x52a338
 // ColisionableObject: SH3Collisions/ColisionableObject.h
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to);   // 0x4b83b0 (Logging.cpp)
-float __cdecl GetSpeedKnots(struct SUnitSim* unit);                       // 0x4b7f90 (Logging.cpp)
+float __cdecl GetSpeedKnots(class unit_Ship* unit);                       // 0x4b7f90 (Logging.cpp)
 
 // .bss of this TU (cl orders it by name hash; 0x554a88/0x554a8c)
 CGameSim* g_pSim;                         // 0x554a88 the game (set by the CMisUnitsConfig ctor)
@@ -1249,7 +1249,7 @@ void CSonarStation::ReportTarget()
     if (sensor) {
         CUnit* t = m_pTarget;
         m_pContact = g_pContactsMgr->UpdateContact((CTypeID*)t, now, t, ((unit_Ship*)sensor)->m_vV, t->m_fHeading,
-                                                   GetSpeedKnots((SUnitSim*)sensor), 8, type, side, 1);
+                                                   GetSpeedKnots((unit_Ship*)sensor), 8, type, side, 1);
     }
 }
 

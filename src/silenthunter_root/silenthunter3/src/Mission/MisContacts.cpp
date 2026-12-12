@@ -1130,7 +1130,7 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
 #line 1163
 #line 1167
 bool __cdecl IsOrdnanceType(int type);                       // 0x467360
-float __cdecl GetSpeedKnots(struct SUnitSim* unit);             // 0x4b7f90 (Logging.cpp)
+float __cdecl GetSpeedKnots(class unit_Ship* unit);             // 0x4b7f90 (Logging.cpp)
 
 // Contact under the view ray of the periscope/UZO camera (fresh, enemy-visible contacts only).
 //

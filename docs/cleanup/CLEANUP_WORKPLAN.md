@@ -1375,6 +1375,13 @@ listed here and in the commit):
   SUnitKilledEvent = CDestroyedUnit (its 'group' is the unit's class name m_pszClass, its 'class' m_eType: the group
   triggers / objectives compare class names). #line kept where a view's lines went. V1: PASS (renames: Observe and
   the five kill-event functions, sh3.order; ResolveKillEvent's order line too, it is inlined in this build).
+- Mission (UnitUtils.cpp) and callers: the SUnitSim view is SH3Sim's unit_Ship: GetUnitHeading reads SSimFound::m_p's
+  m_fHeading, GetSpeedKnots m_v2A0.v[2], GetUnitDepth m_Frame.t[1] - m_f180; the 'components' (SCompNode / CComponent)
+  are SSimArmament::m_pWeapons' wpn_Cannons (m_n134 0 deck / 1 AA, m_n130 bit 0 via vf28). GetValue318 / GetValue388
+  are GetDieselMaxSpeed(unit_Ship*) (m_nRecs x m_300.m_f18) / GetMotorMaxSpeed(unit_Submarine*) (m_nRecs x
+  m_370.m_f18); CSensorsCtl::m_fFatigue = m_fOwnMaxSpeed. The local prototypes take class unit_Ship* (line for line);
+  PageBarracks_ext.h's CareerUnitB returns unit_Ship* (its career +0x281830 read stays for the Pages step). V1: PASS
+  (renames, sh3.order; the two renamed functions paired with --pair).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

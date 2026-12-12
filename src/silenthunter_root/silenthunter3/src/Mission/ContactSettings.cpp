@@ -191,14 +191,14 @@ int CContactSettings::GetSpeedClass(float speed, int category, int unitType)
 int OppositeSide(int side);         // 0x4bc460 (MissionGenerator.cpp)
 
 
-float __cdecl GetSpeedKnots(struct SUnitSim* unit);       // 0x4b7f90 (Logging.cpp)
+float __cdecl GetSpeedKnots(class unit_Ship* unit);       // 0x4b7f90 (Logging.cpp)
 bool __cdecl IsAngleBetween(float a, float from, float to);           // 0x490890
-float __cdecl GetUnitHeading(struct SUnitSim* unit);     // 0x4b7f20 (Logging.cpp: heading of the unit's data, 0 if none)
+float __cdecl GetUnitHeading(class unit_Ship* unit);     // 0x4b7f20 (Logging.cpp: heading of the unit's data, 0 if none)
 
 
 // An attack is only ordered while hull, flooding and engines are all below 20% damage.
 
-float __cdecl GetUnitDepth(struct SUnitSim* unit);  // 0x4b8010 (Logging.cpp)
+float __cdecl GetUnitDepth(class unit_Ship* unit);  // 0x4b8010 (Logging.cpp)
 float __cdecl GetMaxSpeedKnots(void* unit);    // 0x4b7fe0 (Logging.cpp)
 
 // Torpedo attack run (orders 0xa8..0xab): dive to periscope depth, build up speed, then
@@ -261,8 +261,8 @@ float AddAngles(float a, float b);                                  // 0x4bc400
 
 
 
-bool __cdecl HasDeckGun(struct SUnitSim* unit);    // 0x4b81a0
-bool __cdecl HasAAGun(struct SUnitSim* unit);      // 0x4b8260
+bool __cdecl HasDeckGun(class unit_Ship* unit);    // 0x4b81a0
+bool __cdecl HasAAGun(class unit_Ship* unit);      // 0x4b8260
 
 
 void Selection_Set(sUnitContact* c, int kind, int param);   // 0x4b8bf0 (MisSelection.cpp)

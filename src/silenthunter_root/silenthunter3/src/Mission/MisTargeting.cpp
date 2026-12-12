@@ -336,7 +336,7 @@ bool CSubTargeting::SetObsBearing(float v)
 }
 
 bool __cdecl IsOrdnanceType(int type);                       // 0x467360
-float __cdecl GetSpeedKnots(struct SUnitSim* unit);             // 0x4b7f90 (Logging.cpp)
+float __cdecl GetSpeedKnots(class unit_Ship* unit);             // 0x4b7f90 (Logging.cpp)
 
 // Contact under the view ray of the periscope/UZO camera (fresh, enemy-visible contacts only).
 // FUNCTION: SH3 0x004b4530
@@ -660,7 +660,7 @@ void CSubTargeting::Update(float dt)
 {
     STAB_DO(if (!m_pTDC || !m_pSelection || !m_pSonarStation || !m_pRadarStation) return) unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);   // MIS-65: Init found no tube system
     CUnit* own = (CUnit*)m_pSelection->m_pView->m_p;
-    float range = GetSpeedKnots((SUnitSim*)m_pSelection->m_pView);
+    float range = GetSpeedKnots((unit_Ship*)m_pSelection->m_pView);
     g_pContactsMgr->UpdatePlayerContact((CTypeID*)own, now, own, m_pSelection->m_pView->m_vV,
                                         own->m_fHeading, range, own->m_nSide);
     m_nDestroyed = m_pMission->m_destroyed.m_nCount;

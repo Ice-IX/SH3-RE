@@ -17,54 +17,18 @@ void SetTdcSpreadAngle(float v)
         g_fTdcSpreadAngle = v;
 }
 
-struct SUnitSim {
-    char _a[0x78];
-    float m_f78;                // +78
-    char _b[0xb4 - 0x7c];
-    float m_fB4;                // +b4
-    char _c[0x130 - 0xb8];
-    SUnitSim* m_pSub;           // +130
-    char _d[0x180 - 0x134];
-    float m_f180;               // +180
-    char _e[0x2a8 - 0x184];
-    float m_fSpeedMs;           // +2a8
-    char _f[0x2bc - 0x2ac];
-    struct SCompNode* m_pComps; // +2bc
-    char _g[0x318 - 0x2c0];
-    float m_f318;               // +318
-    char _h[0x324 - 0x31c];
-    int m_n324;                 // +324
-    char _i[0x388 - 0x328];
-    float m_f388;               // +388
-};
-
-class CComponent {
-public:
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual void SetState(unsigned int s);      // +70
-    char _a[0x130 - 4];
-    unsigned int m_nState;      // +130
-    int m_nKind;                // +134
-};
-
-struct SCompNode {
-    char _a[4];
-    SCompNode* m_pNext;         // +04
-    char _b[4];
-    CComponent* m_pComp;        // +0c
-};
+// The unit helpers take SH3Sim's ship controller (unit_Ship; unit_Submarine for the motors): its CUnit
+// (SSimFound::m_p), position, body-frame velocity, engine and guns (m_pWeapons: wpn_Cannon, m_n134 0 deck gun /
+// 1 AA gun, m_n130 bit 0 manned, set through vf28).
+#include "../Sim/Submarine.h"
+#include "../Sim/Cannon.h"
+#line 62
 
 // FUNCTION: SH3 0x004b7f20
-float GetUnitHeading(SUnitSim* u)
+float GetUnitHeading(unit_Ship* u)
 {
-    if (u->m_pSub)
-        return u->m_pSub->m_f78;
+    if (u->m_p)
+        return u->m_p->m_fHeading;
     return 0.0f;
 }
 
@@ -81,35 +45,35 @@ float GetObjectHeading(sController* u)
 }
 
 // FUNCTION: SH3 0x004b7f90
-float GetSpeedKnots(SUnitSim* u)
+float GetSpeedKnots(unit_Ship* u)
 {
     if (!u)
         return 0.0f;
-    return u->m_fSpeedMs * 1.94175f;
+    return u->m_v2A0.v[2] * 1.94175f;
 }
 
 // FUNCTION: SH3 0x004b7fb0
-float GetValue318(SUnitSim* u)
+float GetDieselMaxSpeed(unit_Ship* u)
 {
-    if (u && u->m_n324)
-        return u->m_n324 * u->m_f318;
+    if (u && u->m_nRecs)
+        return u->m_nRecs * u->m_300.m_f18;
     return 0.0f;
 }
 
 // FUNCTION: SH3 0x004b7fe0
-float GetValue388(SUnitSim* u)
+float GetMotorMaxSpeed(unit_Submarine* u)
 {
-    if (u && u->m_n324)
-        return u->m_n324 * u->m_f388;
+    if (u && u->m_nRecs)
+        return u->m_nRecs * u->m_370.m_f18;
     return 0.0f;
 }
 
 // FUNCTION: SH3 0x004b8010
-float GetUnitDepth(SUnitSim* u)
+float GetUnitDepth(unit_Ship* u)
 {
     if (!u)
         return 0.0f;
-    return u->m_fB4 - u->m_f180;
+    return u->m_Frame.t[1] - u->m_f180;
 }
 
 // Name of the map grid square of a position ("AN 1234"); spaces removed unless raw.
@@ -139,74 +103,74 @@ char* GetGridName(CEarthCoords* pos, bool raw)
 }
 
 // FUNCTION: SH3 0x004b8120
-void SetComponentsFlag0(SUnitSim* u)
+void SetComponentsFlag0(unit_Ship* u)
 {
     if (!u)
         return;
-    for (SCompNode* n = u->m_pComps; n; n = n->m_pNext) {
-        CComponent* c = n->m_pComp;
-        if (c->m_nKind == 0)
-            c->SetState(c->m_nState | 1);
+    for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        if (c->m_n134 == 0)
+            c->vf28(c->m_n130 | 1);
     }
 }
 
 // FUNCTION: SH3 0x004b8160
-void ClearComponentsFlag0(SUnitSim* u)
+void ClearComponentsFlag0(unit_Ship* u)
 {
     if (!u)
         return;
-    for (SCompNode* n = u->m_pComps; n; n = n->m_pNext) {
-        CComponent* c = n->m_pComp;
-        if (c->m_nKind == 0)
-            c->SetState(c->m_nState & ~1);
+    for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        if (c->m_n134 == 0)
+            c->vf28(c->m_n130 & ~1);
     }
 }
 
 // FUNCTION: SH3 0x004b81a0
-bool HasDeckGun(SUnitSim* u)
+bool HasDeckGun(unit_Ship* u)
 {
     if (!u)
         return false;
-    for (SCompNode* n = u->m_pComps; n; n = n->m_pNext) {
-        CComponent* c = n->m_pComp;
-        if (c->m_nKind == 0 && (c->m_nState & 1))
+    for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        if (c->m_n134 == 0 && (c->m_n130 & 1))
             return true;
     }
     return false;
 }
 
 // FUNCTION: SH3 0x004b81e0
-void SetComponentsFlag1(SUnitSim* u)
+void SetComponentsFlag1(unit_Ship* u)
 {
     if (!u)
         return;
-    for (SCompNode* n = u->m_pComps; n; n = n->m_pNext) {
-        CComponent* c = n->m_pComp;
-        if (c->m_nKind == 1)
-            c->SetState(c->m_nState | 1);
+    for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        if (c->m_n134 == 1)
+            c->vf28(c->m_n130 | 1);
     }
 }
 
 // FUNCTION: SH3 0x004b8220
-void ClearComponentsFlag1(SUnitSim* u)
+void ClearComponentsFlag1(unit_Ship* u)
 {
     if (!u)
         return;
-    for (SCompNode* n = u->m_pComps; n; n = n->m_pNext) {
-        CComponent* c = n->m_pComp;
-        if (c->m_nKind == 1)
-            c->SetState(c->m_nState & ~1);
+    for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        if (c->m_n134 == 1)
+            c->vf28(c->m_n130 & ~1);
     }
 }
 
 // FUNCTION: SH3 0x004b8260
-bool HasAAGun(SUnitSim* u)
+bool HasAAGun(unit_Ship* u)
 {
     if (!u)
         return false;
-    for (SCompNode* n = u->m_pComps; n; n = n->m_pNext) {
-        CComponent* c = n->m_pComp;
-        if (c->m_nKind == 1 && (c->m_nState & 1))
+    for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        if (c->m_n134 == 1 && (c->m_n130 & 1))
             return true;
     }
     return false;
