@@ -1142,7 +1142,7 @@ void CMisUnitsConfig::UpdateLogic(float dt)
 CGunTargeting::CGunTargeting(sRuntimeInstance* boat)
 {
     m_pSonar = (SonarCtl*)boat->FindSubObjectByID(0, 0x387fddf8, 0);
-    m_pStations = (SWeaponStations*)((sRuntimeInstance*)((char**)boat)[0xa0 / 4])->FindByID(0, 0x3b180ecd, 3);
+    m_pStations = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)boat)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
     m_nGun = -1;
     m_nAAGun = -1;
     m_bActive = false;
@@ -1166,15 +1166,15 @@ bool CGunTargeting::IsActive()
 void CGunTargeting::SetActive(bool active)
 {
     m_bActive = active;
-    CWeaponCtl* g = GetGun(m_nGun);
+    CSensorData* g = GetGun(m_nGun);
     if (g) {
         int mode = 0;
-        g->m_fRate = m_fRate * 0.33333334f;
+        g->m_fSweepPeriod = m_fRate * 0.33333334f;
         if (!m_bActive) {
             mode = 3;
-            g->m_fRate = m_fRate;
+            g->m_fSweepPeriod = m_fRate;
         }
-        g->SetFireMode(mode);
+        g->SetFlags(mode);
     }
 }
 
@@ -1182,19 +1182,19 @@ void CGunTargeting::SetActive(bool active)
 float CGunTargeting::GetElevation(bool* busy)
 {
     *busy = false;
-    CWeaponCtl* g = GetGun(m_nGun);
+    CSensorData* g = GetGun(m_nGun);
     if (!g)
         return 0.0f;
-    *busy = g->m_status & 1;
-    return g->GetElevation();
+    *busy = g->m_nFlags & 1;
+    return g->GetAngle();
 }
 
 // FUNCTION: SH3 0x004bbe40
 void CGunTargeting::Order(float cmd)
 {
-    CWeaponCtl* g = GetGun(m_nGun);
+    CSensorData* g = GetGun(m_nGun);
     if (g)
-        g->Order(cmd);
+        g->SetTarget(cmd);
 }
 
 // FUNCTION: SH3 0x004bbe70
@@ -1206,11 +1206,11 @@ void CGunTargeting::SetElevate(float e)
 // FUNCTION: SH3 0x004bbe80
 void CGunTargeting::Aim(float arg)
 {
-    CWeaponCtl* g = GetGun(m_nGun);
+    CSensorData* g = GetGun(m_nGun);
     if (g && m_pSonar) {
-        m_pSonar->Turn(g->GetElevation(), false);
-        if (m_fElevate != 0.0f && !(g->m_status & 1))
-            g->Fire(m_fElevate > 0.0f ? 0 : 1, arg);
+        m_pSonar->Turn(g->GetAngle(), false);
+        if (m_fElevate != 0.0f && !(g->m_nFlags & 1))
+            g->Rotate(m_fElevate > 0.0f ? 0 : 1, arg);
         m_fElevate = 0.0f;
     }
 }
@@ -1254,7 +1254,7 @@ void CGunTargeting::ReportTarget()
 // FUNCTION: SH3 0x004bc000
 int CGunTargeting::IsReloaded()
 {
-    if (m_nGun != -1 && m_pStations->m_fReload[m_nGun] == 0.0f)
+    if (m_nGun != -1 && m_pStations->m_fDamage[m_nGun] == 0.0f)
         return 0;
     return 1;
 }
@@ -1263,7 +1263,7 @@ int CGunTargeting::IsReloaded()
 bool CGunTargeting::IsAAGunManned()
 {
     // bool `a && b && c' (full-eax 0/1; the callers test al)
-    return m_nAAGun >= 0 && m_nAAGun < 10 && m_pStations->m_bManned[m_nAAGun];
+    return m_nAAGun >= 0 && m_nAAGun < 10 && m_pStations->m_bSensorActive[m_nAAGun];
 
 }
 
@@ -1271,7 +1271,7 @@ bool CGunTargeting::IsAAGunManned()
 bool CGunTargeting::IsGunManned()
 { CP_MISUNITS_HYDRO_SENSOR(m_nGun)
     // bool `a && b && c' (full-eax 0/1; the callers test al)
-    return m_nGun >= 0 && m_nGun < 10 && m_pStations->m_bManned[m_nGun];
+    return m_nGun >= 0 && m_nGun < 10 && m_pStations->m_bSensorActive[m_nGun];
 
 }
 
@@ -1281,18 +1281,18 @@ void CGunTargeting::SelectGuns()
     m_fHydrophoneVolume = 0.9f;
     SetActive(false);
     for (int i = 0; i < 10; i++) {
-        CWeaponCtl* g = GetGun(i);
+        CSensorData* g = GetGun(i);
         if (!g)
             continue;
-        if (m_nGun == -1 && (g->m_nKind & 8))
+        if (m_nGun == -1 && (g->m_nSensorType & 8))
             m_nGun = i;
-        if (m_nAAGun == -1 && (g->m_nKind & 4))
+        if (m_nAAGun == -1 && (g->m_nSensorType & 4))
             m_nAAGun = i;
     }
     if (m_nGun != -1) {
-        CWeaponCtl* g = GetGun(m_nGun);
+        CSensorData* g = GetGun(m_nGun);
         if (g)
-            m_fRate = g->m_fRate;
+            m_fRate = g->m_fSweepPeriod;
     }
     m_pReportContact = 0;
 }

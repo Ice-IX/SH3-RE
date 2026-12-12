@@ -1305,6 +1305,17 @@ listed here and in the commit):
   Min/MaxSensorHeight, AspectFactor = Surface, NoiseFactor = RPMDetLevel, Power = SweepArc, SweepArc = ProbInsideArc,
   SweepSpeed = TotalArc, the bearing / aspect arcs = the Bearing / Elevation sectors) and slots (Rotate, GetSweep,
   InBearing, RotateToTarget, UpdateObject). V1: PASS.
+- Mission: the crew's 'weapon' views are the boat's sensors. CWeaponCtl is CSensorData (m_flags / m_nKind = the type
+  mask m_nSensorType: 2 radar, 4 sonar, 8 hydrophone; m_bManned = m_b4C; Min/MaxElevation = Min/MaxHeight; Ballistic =
+  Surface; Rate = SweepPeriod; MuzzleSpeed = SweepArc; Elevation = m_fHeight; status = m_nFlags; the 'elevation' /
+  'bearing' arcs = the Bearing / Elevation sectors; slots Rotate, GetSweep, GetAngle, SetAngle, InBearing, SetTarget,
+  SetFlags). SWeaponSystem / SWeaponStations / SWeaponSlot are Sensors' CSensorsCtl (m_sensors, m_bSensorActive,
+  m_fEfficiency, m_fDamage: its +0x22c, was the misnamed m_fMaxRange); GetWeapon / IsManned are StationSensor /
+  IsStationManned (MisFight.h). CTurretCtl is SH3Controllers' CRadarView (0xb16688c7: NextRange, AddContact, SetMode,
+  SetFont (CWeaponStations::m_n24 holds the font), InRange, m_nRange). So CWeaponStations is the radar station and
+  CGunTargeting the hydrophone / sonar station (class names kept for now). V1: EvaluateTarget renamed (sh3.order,
+  also TrackTargets); codegen only: GetTurretBearing (InRange's int tested as eax, not al; the slot called directly),
+  Aim / CManGunsTask::OnMessage (base / index registers swapped).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

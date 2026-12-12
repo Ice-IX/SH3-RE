@@ -17,7 +17,7 @@ struct CSensorsCtl : public sRenderController {
     bool m_bSensorActive[10];       // +1f8 usable this frame (in/out of the water, height window)
     char _a202[2];
     float m_fEfficiency[10];        // +204 crew efficiency of each sensor's station
-    float m_fMaxRange[10];          // +22c misnamed: the sensor's damage level, >= 0.6 disables it
+    float m_fDamage[10];            // +22c the sensor's damage level, >= 0.6 disables it
     struct SSubController* m_pSub;  // +254 the own unit's controller (class 0x2dd99997)
     CUnit* m_pUnit;                 // +258 the own unit's mission record
     float m_fUnitHeading;           // +25c own unit's heading (deg), the reference of target bearings

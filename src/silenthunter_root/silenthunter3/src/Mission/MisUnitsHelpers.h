@@ -36,7 +36,7 @@ sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Loggi
 
 
 // ---- deck gun / AA targeting of the player's boat (0x30 bytes, created by CSubTargeting)
-#include "MisFight.h"            // CWeaponCtl: the weapon controller the stations hold
+#include "MisFight.h"            // CSensorData / CSensorsCtl: the sensors the stations work
 
 
 

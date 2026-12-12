@@ -6,23 +6,16 @@
 #include "../Kernel/Kernel.h"   // sAutoPointer, sRuntimeInstance
 
 class SonarCtl;                 // SH3Sound: the boat's hydrophone controller (0x387fddf8)
-struct CWeaponCtl;              // MisFight.h: a gun's controller
+class CSensorData;             // SH3Controllers/SensorData.h: a sensor
 struct sUnitContact;            // MisContacts.h
 class CUnit;
 
-// The boat's weapon stations controller (0x3b180ecd; CrewAI.cpp's SWeaponSystem).
-struct SWeaponStations {        // the boat's weapon stations controller
-    char _w00[0x40];
-    sAutoPointer m_guns[10];    // +40
-    bool m_bManned[10];         // +1f8
-    char _w202[0x22c - 0x202];
-    float m_fReload[10];        // +22c
-};
+#include "../Sensors/SensorsCtl.h"   // CSensorsCtl: the boat's sensors controller (0x3b180ecd; was SWeaponStations)
 
 class CGunTargeting {
 public:
     SonarCtl* m_pSonar;         // +00
-    SWeaponStations* m_pStations;   // +04
+    CSensorsCtl* m_pStations;   // +04
     int m_nGun;                 // +08 deck gun index or -1
     int m_nAAGun;               // +0c AA gun index or -1
     bool m_bActive;             // +10
@@ -38,11 +31,11 @@ public:
                                 //     SNDMSG_HYDROPHONE_VOLUME; Dials shows it)
 
     CGunTargeting(sRuntimeInstance* boat);
-    CWeaponCtl* GetGun(int i)
+    CSensorData* GetGun(int i)
     {
         if (i == -1)
             return 0;
-        return (CWeaponCtl*)m_pStations->m_guns[i].Get();
+        return (CSensorData*)m_pStations->m_sensors[i].Get();
     }
     bool IsActive();
     void SetActive(bool active);

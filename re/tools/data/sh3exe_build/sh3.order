@@ -3050,8 +3050,8 @@ WinMain@16
 ?MaxOf@@YAMMM@Z
 ?Clamp@@YAMMMM@Z
 ?ElevationTo@@YAMPAVCEarthCoords@@M0@Z
-?EvaluateTarget@CWeaponStations@@QAE_NPAUCWeaponCtl@@PAUsController@@PAUsUnitContact@@PAVCUnit@@PAM4@Z
-?TrackTargets@CWeaponStations@@QAEXMPAUCWeaponCtl@@@Z
+?EvaluateTarget@CWeaponStations@@QAE_NPAVCSensorData@@PAUsController@@PAUsUnitContact@@PAVCUnit@@PAM4@Z
+?TrackTargets@CWeaponStations@@QAEXMPAVCSensorData@@@Z
 ?Aim@CWeaponStations@@QAEXM@Z
 ?Update@CWeaponStations@@QAEXM@Z
 ?GetClassID@CCrewTask@@UAEIXZ

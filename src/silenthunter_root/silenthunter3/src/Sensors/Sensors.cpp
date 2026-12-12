@@ -237,7 +237,7 @@ int CSensorsCtl::Message(int msg, unsigned int a, unsigned int b)
 //    and any sensor outside its own [min, max] mounting height window is off;
 //  * its crew efficiency: the radio operator's for radar/RWR/DF, the sonar operator's for
 //    sonar/hydrophone, the best watch-crew value for visual; a manned station is at least 0.5;
-//  * its damage level in m_fMaxRange[i] (the member name is historical): the value of a
+//  * its damage level in m_fDamage[i] (the member name is historical): the value of a
 //    controller 0x1d477b17 on the sensor's object, raised to the boat-equipment damage that
 //    gameinfo keeps for the radar / RWR / sonar / hydrophone (the g_f*Range aliases below).
 //    0.6 or more counts as destroyed: the sensor is not activated and Detect skips it;
@@ -290,7 +290,7 @@ void CSensorsCtl::UpdateSensorStates(float dt)
             break;
         }
 
-        float* range = &m_fMaxRange[i];
+        float* range = &m_fDamage[i];
         *range = 0.0f;
         sObject* owner = (sObject*)s->target;
         if (s->m_nSensorType == SENSOR_VISUAL && owner->parent)
@@ -418,7 +418,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     for (int i = 0; i < 10; i++) {
         if (!m_sensors[i].Get() || !m_bSensorActive[i])
             continue;
-        if (m_fEfficiency[i] == 0.0f || m_fMaxRange[i] >= 0.6f)
+        if (m_fEfficiency[i] == 0.0f || m_fDamage[i] >= 0.6f)
             continue;
         CSensorData* s = (CSensorData*)m_sensors[i].Get();
         SSensorParams* prm = GetSensorParams(s->m_nSensorType);
@@ -793,7 +793,7 @@ void CSensorsCtl::Action(float dt)
             m_sensors[i].Assign(0, 0, 0, 0);
             m_bSensorActive[i] = false;
             m_fEfficiency[i] = 1.0f;
-            m_fMaxRange[i] = 0.0f;
+            m_fDamage[i] = 0.0f;
         }
         sObject* root = (sObject*)target;
         while (root->parent)

@@ -5,9 +5,9 @@
 
 #include "../Kernel/Kernel.h"           // sObject, sController
 
-struct SWeaponSystem;           // MisFight.h: the boat's weapon stations controller (0x3b180ecd)
-struct CTurretCtl;               // MisFight.h
-struct CWeaponCtl;               // MisFight.h
+struct CSensorsCtl;             // Sensors/SensorsCtl.h: the boat's sensors controller (0x3b180ecd)
+class CRadarView;               // SH3Controllers/RadarView.h: the radar screen (0xb16688c7)
+class CSensorData;              // SH3Controllers/SensorData.h: a sensor
 struct sUnitContact;            // MisContacts.h
 class CUnit;
 
@@ -15,13 +15,13 @@ class CWeaponStations {
 public:
     bool m_bBusy;                              // +00
     sObject* m_pUnit;                          // +04
-    SWeaponSystem* m_pWeapons;                 // +08
+    CSensorsCtl* m_pWeapons;                   // +08
     sController* m_pCtl;                       // +0c
     CUnit* m_pOwnUnit;                         // +10 the unit's CUnit (its ship controller's SSimFound::m_p)
     float m_fUnitHeading;                      // +14 its CUnit::m_fHeading (Update)
     float m_fObjHeading;                       // +18 the ship controller's heading (Update)
     float m_fBearing;                          // +1c
-    CTurretCtl* m_pTurret;                     // +20
+    CRadarView* m_pTurret;                     // +20 the radar screen
     int m_n24;                                 // +24 the turret's mode (Update: SetMode); 0 from the ctor, but SH3 Game.cpp
                                                //     stores menu font 15 here after creating the object
     float m_fDirection;                        // +28
@@ -44,8 +44,8 @@ public:
     bool IsSelectedWeaponEnabled();
     void Update(float dt);
     void Aim(float dt);
-    void TrackTargets(float dt, CWeaponCtl* w);
-    bool EvaluateTarget(CWeaponCtl* w, sController* ctl, struct sUnitContact* c, CUnit* unit, float* bearing,
+    void TrackTargets(float dt, CSensorData* w);
+    bool EvaluateTarget(CSensorData* w, sController* ctl, struct sUnitContact* c, CUnit* unit, float* bearing,
                         float* range);
 };
 

@@ -149,8 +149,8 @@ int CSpeedTask::OnMessage(unsigned int msg, int a, int b, int c)
 #include "../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_CREWAI_SPEEDTASK(order)
-#define CP_CREWAI_MANNED(w)                     w->m_bManned
-#define CP_CREWAI_UNMAN(w)                      w->m_bManned = false
+#define CP_CREWAI_MANNED(w)                     w->m_b4C
+#define CP_CREWAI_UNMAN(w)                      w->m_b4C = false
 #endif
 #line 155
 // FUNCTION: SH3 0x004c3e80
@@ -199,7 +199,7 @@ int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, SubCmd* handler)
         if (!m_pHandler)
             m_pHandler = handler;
         if (STAB_SEL(!m_pWeapons && m_pHandler && m_pHandler->m_sub && m_pHandler->m_sub->target && ((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->_unk_0xa0), !m_pWeapons && m_pHandler))   // MIS-77: unit without node / parts
-            m_pWeapons = (SWeaponSystem*)((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
+            m_pWeapons = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
         if (STAB_SEL(!m_p128 && m_pHandler && m_pHandler->m_sub && m_pHandler->m_sub->target, !m_p128 && m_pHandler)) {   // MIS-77
             sRuntimeInstance* sub = ((sObject*)m_pHandler->m_sub->target)->subObjects;
             if (sub) {
@@ -463,7 +463,7 @@ CWeaponStations::CWeaponStations(sObject* unit)
 {
     m_bBusy = false;
     m_pUnit = unit;
-    m_pWeapons = (SWeaponSystem*)((sRuntimeInstance*)((char**)unit)[0xa0 / 4])->FindByID(0, 0x3b180ecd, 3);
+    m_pWeapons = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)unit)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
     m_pCtl = utl::FindCtl(m_pUnit, 0x2dd99997, true);
     m_pOwnUnit = STAB_SEL(m_pCtl ? ((unit_Ship*)m_pCtl)->m_p : 0, ((unit_Ship*)m_pCtl)->m_p);   // MIS-77: unit without its controller 0x2dd99997 (0x4c0429; Update then returns)
     m_fUnitHeading = 0;
@@ -482,8 +482,8 @@ CWeaponStations::CWeaponStations(sObject* unit)
 int CWeaponStations::FindSelectedWeapon()
 {
     STAB_RETV(!m_pWeapons, -1) for (int i = 0; i < 10; i++) {   // MIS-77: no weapon system (ctor): no weapon selected, which every caller handles
-        CWeaponCtl* w = (CWeaponCtl*)m_pWeapons->m_slots[i].m_ptr.Get();
-        if (w && (w->m_flags & 2))
+        CSensorData* w = (CSensorData*)m_pWeapons->m_sensors[i].Get();
+        if (w && (w->m_nSensorType & 2))
             return i;
     }
     return -1;
@@ -494,7 +494,7 @@ int CWeaponStations::FindSelectedWeapon()
 bool CWeaponStations::IsSelectedWeaponManned()
 {
     int i = m_nSelected = FindSelectedWeapon();
-    return i != -1 && m_pWeapons->IsManned(i);
+    return i != -1 && IsStationManned(m_pWeapons, i);
 
 
 }
@@ -510,9 +510,9 @@ void CWeaponStations::ToggleSelectedWeaponManned()
 {
     m_nSelected = FindSelectedWeapon();
     if (m_nSelected != -1) {
-        CWeaponCtl* w = (CWeaponCtl*)m_pWeapons->m_slots[m_nSelected].m_ptr.Get();
+        CSensorData* w = (CSensorData*)m_pWeapons->m_sensors[m_nSelected].Get();
         if (w)
-            w->m_bManned = !w->m_bManned;
+            w->m_b4C = !w->m_b4C;
     }
 }
 
@@ -526,14 +526,14 @@ void CWeaponStations::ToggleAuto()
 void CWeaponStations::FireTurret()
 {
     if (m_pTurret)
-        m_pTurret->Fire(1);
+        m_pTurret->NextRange(true);
 }
 
 // FUNCTION: SH3 0x004c0570
 int CWeaponStations::GetTurretAmmo()
 {
     if (m_pTurret)
-        return m_pTurret->m_nAmmo;
+        return m_pTurret->m_nRange;
     return 0;
 }
 
@@ -542,9 +542,9 @@ float CWeaponStations::GetSelectedWeaponElevation()
 {
     m_nSelected = FindSelectedWeapon();
     if (m_nSelected != -1) {
-        CWeaponCtl* w = (CWeaponCtl*)m_pWeapons->m_slots[m_nSelected].m_ptr.Get();
+        CSensorData* w = (CSensorData*)m_pWeapons->m_sensors[m_nSelected].Get();
         if (w)
-            return w->GetElevation();
+            return w->GetAngle();
     }
     return 0.0f;
 }
@@ -552,7 +552,7 @@ float CWeaponStations::GetSelectedWeaponElevation()
 // FUNCTION: SH3 0x004c05c0
 float CWeaponStations::GetTurretBearing()
 {
-    if (m_pTurret && m_pTurret->CanAimAt(m_fBearing))
+    if (m_pTurret && m_pTurret->InRange(m_fBearing))
         return m_fBearing;
     return 0.0f;
 }
@@ -570,13 +570,13 @@ void CWeaponStations::SetDirection(float d)
 void CWeaponStations::SetSelectedWeaponFireMode(bool single)
 {
     m_nSelected = FindSelectedWeapon();
-    if (m_nSelected != -1 && m_pWeapons->m_bEnabled[m_nSelected]) {
-        CWeaponCtl* w = (CWeaponCtl*)m_pWeapons->m_slots[m_nSelected].m_ptr.Get();
+    if (m_nSelected != -1 && m_pWeapons->m_bSensorActive[m_nSelected]) {
+        CSensorData* w = (CSensorData*)m_pWeapons->m_sensors[m_nSelected].Get();
         if (w) {
             int mode = 2;
             if (!single)
                 mode = 3;
-            w->SetFireMode(mode);
+            w->SetFlags(mode);
         }
     }
 }
@@ -585,7 +585,7 @@ void CWeaponStations::SetSelectedWeaponFireMode(bool single)
 bool CWeaponStations::IsSelectedWeaponEnabled()
 {
     // bool `a && b && c': full-eax 0/1 as in sh3.exe; the callers test al (alias-decisions, worker BI)
-    return m_nSelected >= 0 && m_nSelected < 10 && m_pWeapons->m_bEnabled[m_nSelected];
+    return m_nSelected >= 0 && m_nSelected < 10 && m_pWeapons->m_bSensorActive[m_nSelected];
 
 }
 
@@ -634,12 +634,12 @@ float ElevationTo(CEarthCoords* from, float pitch, CEarthCoords* to)
 // against any ship in between, and the terrain on the line of fire.  Returns the bearing
 // to aim at and the elevation.
 // FUNCTION: SH3 0x004c07a0
-bool CWeaponStations::EvaluateTarget(CWeaponCtl* weapon, sController* target, sUnitContact* c, CUnit* unit,
+bool CWeaponStations::EvaluateTarget(CSensorData* weapon, sController* target, sUnitContact* c, CUnit* unit,
                                      float* outBearing, float* outElevation)
 {
-    CWeaponCtl* w = weapon;
+    CSensorData* w = weapon;
     unit_Ship* tgt = (unit_Ship*)target;
-    if (w->m_fMuzzleSpeed <= 0.0f)
+    if (w->m_fSweepArc <= 0.0f)
         return false;
     float dir[3];
     Vec3Diff(dir, tgt->m_Frame.t, ((unit_Ship*)m_pCtl)->m_Frame.t);
@@ -664,31 +664,31 @@ bool CWeaponStations::EvaluateTarget(CWeaponCtl* weapon, sController* target, sU
     if (cover < tgt->m_v124[0])
         cover = tgt->m_v124[0];
     int group = GetTargetClassGroup(unit->m_eType);
-    float elev = w->m_fElevation;
-    if ((group == 0 || group == 1) && !(w->m_flags & 0x3f)) return false;
-    if (group == 3 && !(w->m_flags & 0x33)) return false;
-    if (group == 4 && !(w->m_flags & 0x31)) return false; if (group == 2 && !(w->m_flags & 0x3d)) return false;
+    float elev = w->m_fHeight;
+    if ((group == 0 || group == 1) && !(w->m_nSensorType & 0x3f)) return false;
+    if (group == 3 && !(w->m_nSensorType & 0x33)) return false;
+    if (group == 4 && !(w->m_nSensorType & 0x31)) return false; if (group == 2 && !(w->m_nSensorType & 0x3d)) return false;
     if (range > w->m_fMaxRange)
         return false;
     float from, to; bool full;
-    w->GetTraverse(&from, &to, &full);
-    if (!IsAngleBetween(bearing, from, to) || !w->CanFireAt(bearing))
+    w->GetSweep(&from, &to, &full);
+    if (!IsAngleBetween(bearing, from, to) || !w->InBearing(bearing))
         return false;
-    if (w->m_fElevation < w->m_fMinElevation || w->m_fElevation > w->m_fMaxElevation)
+    if (w->m_fHeight < w->m_fMinHeight || w->m_fHeight > w->m_fMaxHeight)
         return false;
     int i;
     i = 0;
-    if (w->m_nBearingArcs <= 0)
+    if (w->m_nElevation <= 0)
         return false;
-    SWeaponArc* arcs;
-    for (arcs = w->m_pBearingArcs; i < w->m_nBearingArcs; i++, arcs++) {
-        if (IsAngleOutside(elevation, arcs->m_fFrom, arcs->m_fTo))
+    SensorSector* arcs;
+    for (arcs = w->m_pElevation; i < w->m_nElevation; i++, arcs++) {
+        if (IsAngleOutside(elevation, arcs->Min, arcs->Max))
             goto inBearing;
     }
     return false;
 inBearing:
-    for (i = 0; i < w->m_nElevArcs; i++) {
-        if (bearing >= w->m_pElevArcs[i].m_fFrom && bearing <= w->m_pElevArcs[i].m_fTo)
+    for (i = 0; i < w->m_nBearing; i++) {
+        if (bearing >= w->m_pBearing[i].Min && bearing <= w->m_pBearing[i].Max)
             goto inElevation;
     }
     return false;
@@ -696,18 +696,18 @@ inElevation:
     float v = bottom;
     float spread = cover;
     if (deck != 0.0f) {
-        if (bottom <= w->m_fMinElevation) {
+        if (bottom <= w->m_fMinHeight) {
             spread = 0.1f;
             v = deck + bottom;
         } else
             v = deck * 0.2f + bottom;
     }
-    v = ClampET(v, w->m_fMinElevation, w->m_fMaxElevation) - ClampET(top, w->m_fMinElevation, w->m_fMaxElevation);   // the visible span, in the same scratch variable
+    v = ClampET(v, w->m_fMinHeight, w->m_fMaxHeight) - ClampET(top, w->m_fMinHeight, w->m_fMaxHeight);   // the visible span, in the same scratch variable
     if (v <= 0.001f)
         return false;
     float halfWidth = spread * v * 0.5f;
     float t = range / w->m_fMaxRange;
-    float drop = t * w->m_fBallistic * t;
+    float drop = t * w->m_fSurface * t;
     float abs = m_pOwnUnit->AngleTo(*(CEarthCoords*)unit);   // true bearing, not relative to the mount
     float inv = 1.0f / range;
     float slope = (float)(atan(inv * cover * 0.5f) * 57.295784f);
@@ -788,7 +788,7 @@ inElevation:
 }
 
 // FUNCTION: SH3 0x004c0fd0
-void CWeaponStations::TrackTargets(float dt, CWeaponCtl* w)
+void CWeaponStations::TrackTargets(float dt, CSensorData* w)
 {
     m_fBearing = 0.0f;
     for (sAutoList* r = (sAutoList*)((unit_Ship*)m_pCtl)->Get44980(); r; r = r->next) {   // the sim units
@@ -810,7 +810,7 @@ void CWeaponStations::TrackTargets(float dt, CWeaponCtl* w)
             if (m_fBearing == 0.0f || bearing < m_fBearing)
                 m_fBearing = bearing;
             if (m_pTurret)
-                m_pTurret->Track(bearing, range);
+                m_pTurret->AddContact(bearing, range);
         }
     }
 }
@@ -818,15 +818,15 @@ void CWeaponStations::TrackTargets(float dt, CWeaponCtl* w)
 // FUNCTION: SH3 0x004c1100
 __declspec(noinline) void CWeaponStations::Aim(float dt)
 {
-    CWeaponCtl* w;
+    CSensorData* w;
     m_nSelected = FindSelectedWeapon();
     if (m_nSelected != -1)
-        w = (CWeaponCtl*)m_pWeapons->m_slots[m_nSelected].m_ptr.Get();
+        w = (CSensorData*)m_pWeapons->m_sensors[m_nSelected].Get();
     else
         w = 0;
-    if (!w || !CP_CREWAI_MANNED(w) || !(m_nSelected >= 0 && m_nSelected < 10 && m_pWeapons->m_bEnabled[m_nSelected])) {
+    if (!w || !CP_CREWAI_MANNED(w) || !(m_nSelected >= 0 && m_nSelected < 10 && m_pWeapons->m_bSensorActive[m_nSelected])) {
         if (m_pTurret)
-            m_pTurret->SetActive(0);
+            m_pTurret->SetMode(false);
         if (w)
             CP_CREWAI_UNMAN(w);
         m_b2c = false;
@@ -834,13 +834,13 @@ __declspec(noinline) void CWeaponStations::Aim(float dt)
     }
     // (the turn-off path is an early return; written after the firing code it is placed last)
     if (m_pTurret)
-        m_pTurret->SetActive(1);
+        m_pTurret->SetMode(true);
     TrackTargets(dt, w);
-    if (!(w->m_status & 1)) {
+    if (!(w->m_nFlags & 1)) {
         if (m_bAuto)
-            w->Fire(0, dt);
+            w->Rotate(0, dt);
         else if (m_fDirection != 0.0f)
-            w->Fire(m_fDirection > 0.0f ? 0 : 1, dt);
+            w->Rotate(m_fDirection > 0.0f ? 0 : 1, dt);
     }
     m_fDirection = 0.0f;
 }
@@ -850,9 +850,9 @@ void CWeaponStations::Update(float dt)
 {
     if (!m_bBusy) {
         m_bBusy = true;
-        m_pTurret = (CTurretCtl*)utl::FindCtl(g_pSim->m_radioRoom, 0xb16688c7, true);
+        m_pTurret = (CRadarView*)utl::FindCtl(g_pSim->m_radioRoom, 0xb16688c7, true);
         if (m_pTurret)
-            m_pTurret->SetMode(m_n24);
+            m_pTurret->SetFont((IRadarFont*)m_n24);
         return;
     }
     STAB_RET(!m_pCtl) m_fUnitHeading = ((unit_Ship*)m_pCtl)->m_p->m_fHeading;   // MIS-77: no unit controller (ctor)
@@ -1724,22 +1724,22 @@ void CGunCrewTask::RandomizeAimError(float range)
 
 // Man every enabled kind-2 station that has crew, is not ready yet (< 0.6) and can be manned; the
 // order lasts the station's man time, then UnmanGuns (CManGunsTask::Update).
-// FUNCTION: SH3 0x004c1e80 (slot test reads m_slots[i] directly, not through the inline GetWeapon)
+// FUNCTION: SH3 0x004c1e80 (slot test reads m_sensors[i] directly, not through the inline StationSensor)
 void CManGunsTask::ManGuns()
 {
     if (!m_pOwner->m_pWeapons)
         return;
     for (int i = 0; i < 10; i++) {
-        if (!m_pOwner->m_pWeapons->m_slots[i].m_ptr.Get() || !m_pOwner->m_pWeapons->m_bEnabled[i])
+        if (!m_pOwner->m_pWeapons->m_sensors[i].Get() || !m_pOwner->m_pWeapons->m_bSensorActive[i])
             continue;
-        SWeaponSystem* st = m_pOwner->m_pWeapons;
-        if (st->m_fBusy[i] == 0.0f || st->m_fAngle[i] >= 0.6f)
+        CSensorsCtl* st = m_pOwner->m_pWeapons;
+        if (st->m_fEfficiency[i] == 0.0f || st->m_fDamage[i] >= 0.6f)
             continue;
-        CWeaponCtl* w = m_pOwner->m_pWeapons->GetWeapon(i);
-        if (w->m_nKind == 2 && (w->m_status & 2)) {
+        CSensorData* w = StationSensor(m_pOwner->m_pWeapons, i);
+        if (w->m_nSensorType == 2 && (w->m_nFlags & 2)) {
             m_nOrder = 0x117;
-            m_fTimer = w->m_fRate;
-            w->m_bManned = true;
+            m_fTimer = w->m_fSweepPeriod;
+            w->m_b4C = true;
         }
     }
 }
@@ -1750,14 +1750,14 @@ void CManGunsTask::UnmanGuns()
     if (!m_pOwner->m_pWeapons)
         return;
     for (int i = 0; i < 10; i++) {
-        if (!m_pOwner->m_pWeapons->m_slots[i].m_ptr.Get() || !m_pOwner->m_pWeapons->m_bEnabled[i])
+        if (!m_pOwner->m_pWeapons->m_sensors[i].Get() || !m_pOwner->m_pWeapons->m_bSensorActive[i])
             continue;
-        SWeaponSystem* st = m_pOwner->m_pWeapons;
-        if (st->m_fBusy[i] == 0.0f || st->m_fAngle[i] >= 0.6f)
+        CSensorsCtl* st = m_pOwner->m_pWeapons;
+        if (st->m_fEfficiency[i] == 0.0f || st->m_fDamage[i] >= 0.6f)
             continue;
-        CWeaponCtl* w = m_pOwner->m_pWeapons->GetWeapon(i);
-        if (w->m_nKind == 2 && (w->m_status & 2))
-            w->m_bManned = false;
+        CSensorData* w = StationSensor(m_pOwner->m_pWeapons, i);
+        if (w->m_nSensorType == 2 && (w->m_nFlags & 2))
+            w->m_b4C = false;
     }
 }
 
@@ -1927,16 +1927,16 @@ void CSpeedTask::Execute(float dt, bool flank)
     }
     { float bearing = BearingTo(&m_pOwner->m_pos, GetUnitHeading((SUnitSim*)m_pOwner->m_pHandler->m_sub), &c->m_samples[0].m_pos);   // no CrewUnit(): its by-value copy rotates the scratch registers. The block (to the return): the gotos to lost skip no initialization (C2362)
     for (int i = 0; i < 10; i++) {
-        if (!m_pOwner->m_pWeapons->m_slots[i].m_ptr.Get() || !m_pOwner->m_pWeapons->m_bEnabled[i])
+        if (!m_pOwner->m_pWeapons->m_sensors[i].Get() || !m_pOwner->m_pWeapons->m_bSensorActive[i])
             continue;
-        SWeaponSystem* w = m_pOwner->m_pWeapons;   // after the slot test: sh3.exe 0x4c3d40 reads m_pOwner->m_pWeapons fresh there
+        CSensorsCtl* w = m_pOwner->m_pWeapons;   // after the slot test: sh3.exe 0x4c3d40 reads m_pOwner->m_pWeapons fresh there
 
-        if (w->m_fBusy[i] == 0.0f || w->m_fAngle[i] >= 0.6f)
+        if (w->m_fEfficiency[i] == 0.0f || w->m_fDamage[i] >= 0.6f)
             continue;
-        CWeaponCtl* wc = (CWeaponCtl*)w->m_slots[i].m_ptr.Get();
-        if (wc->m_nKind != 8 || !(wc->m_status & 2))
+        CSensorData* wc = (CSensorData*)w->m_sensors[i].Get();
+        if (wc->m_nSensorType != 8 || !(wc->m_nFlags & 2))
             continue;
-        wc->SetAngle(AddAngles(bearing, wc->m_fMuzzleSpeed * -0.5f));
+        wc->SetAngle(AddAngles(bearing, wc->m_fSweepArc * -0.5f));
     }
     return; }
 lost:
