@@ -1574,7 +1574,7 @@ void SEnvMgr::UpdateWaves(float dt)
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_cutoffScale = WaveLerp(m_waves[lo].m_fLargeWavesCoef, m_waves[hi].m_fLargeWavesCoef, t);
     if (fabs(harm - EnvGameRoot(m_pRoot)->m_water.m_sea.m_cutoff) > 0.1f) {
         EnvGameRoot(m_pRoot)->m_water.m_sea.m_cutoff = harm;
-        ENV_AT(IEnvWaveSurface, m_pRoot, 0x35C).Rebuild();     // P4b fix: the wave surface is EMBEDDED at +0x35C (the original passes &root[0x35C]), not a pointer
+        (&EnvGameRoot(m_pRoot)->m_water.m_sea)->Init();     // P4b fix: the waves are EMBEDDED (CWaterObject::m_sea), not a pointer; a virtual call (sh3.exe's)
     }
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_timeScale = WaveLerp(m_waves[lo].m_fSeaSpeed, m_waves[hi].m_fSeaSpeed, t);
     STAB_DO(EnvGameRoot(m_pRoot)->m_water.m_sea.m_60 = (m_pClouds ? m_pClouds->GetReflectionIntensity() : 1.0f) * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t)) STAB_ORIG(EnvGameRoot(m_pRoot)->m_water.m_sea.m_60 = m_pClouds->GetReflectionIntensity() * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t))   // GC-07: no Clouds child
@@ -2151,7 +2151,7 @@ void SEnvMgr::Update()
         g_dwShipWakeColor = m_pColors->GetColor(w, m_fSunAltitude, 0x3C);
         g_dwShipWakeColor2 = m_pColors->GetColor(w, m_fSunAltitude, 0x40);
         if (m_pFastGenClass)
-            ((IEnvFastGenClass *)m_pFastGenClass)->SetColor(0, g_dwShipWakeColor, 0);
+            m_pFastGenClass->Message(0, g_dwShipWakeColor, 0);   // FastParticleGeneratorClass: the ship wake colour
     }
     if (m_pRoot) {
         if (m_pColors) {
@@ -2425,18 +2425,18 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
         m_fog.GetEF(&EnvGameRoot(m_pRoot)->m_water.m_338, &EnvGameRoot(m_pRoot)->m_water.m_33c);
     }
     UpdateWaves(0.0f);
-    ENV_FOAM(bool, 0x00) = m_bFoamUseSlope;
-    ENV_FOAM(float, 0x04) = m_fFoamIncreaseSpeed;
-    ENV_FOAM(float, 0x08) = m_fFoamDecreaseSpeed;
-    ENV_FOAM(float, 0x0C) = m_fFoamIncreaseAngleMin;
-    ENV_FOAM(float, 0x10) = m_fFoamIncreaseAngleMax;
-    ENV_FOAM(int, 0x1C) = -1;
-    ENV_FOAM(int, 0x20) = -1;
-    ENV_FOAM(float, 0x14) = m_fFoamTextureScale;
-    ENV_FOAM(float, 0x18) = m_fFoamMaskTextureScale;
-    ENV_FOAM(float, 0x70) = m_fFoamWindSpeed;
-    ENV_FOAM(float, 0x64) = m_fFoamAnimationSpeed;
-    ENV_FOAM(float, 0x78) = m_fStartWindSpeed;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_enabled = m_bFoamUseSlope;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_04 = m_fFoamIncreaseSpeed;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_08 = m_fFoamDecreaseSpeed;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_minSlope = m_fFoamIncreaseAngleMin;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_maxSlope = m_fFoamIncreaseAngleMax;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_dayColor = -1;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_nightColor = -1;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_14 = m_fFoamTextureScale;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_18 = m_fFoamMaskTextureScale;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_scrollSpeed = m_fFoamWindSpeed;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_fps = m_fFoamAnimationSpeed;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_wind = m_fStartWindSpeed;
     m_pFastGenClass = sRuntimeClass::GetRuntimeClass("FastParticleGenerator");
     m_fGenTimer = 0;
     m_bGenActive = false;
@@ -2510,9 +2510,9 @@ void SEnvMgr::Animate(float dt)
         double dist = sqrt((x - m_dShipsX) * (x - m_dShipsX) + (z - m_dShipsZ) * (z - m_dShipsZ));
         double sx = 0.0;
         double sz = 0.0;
-        void **players = ENV_AT(void **, root, 0x7EC);   // CGameSim::m_units: CMisUnitsConfig, m_pPlayers[32] at +0x1B8 (slot 0x6E)
+        CUnit **players = EnvGameRoot(root)->m_units->m_pPlayers;   // the multiplayer boats
         // (cl unrolls the 32-slot loop 8 times)
-#define ENV_SHIP(k) if (players[0x6E + i + k]) { void *unit = ENV_AT(void **, m_pRoot, 0x7EC)[0x6E + i + k]; n++;             sx = ENV_AT(double, unit, 8) * 0.1 + sx; sz = ENV_AT(double, unit, 0x10) * 0.1 + sz; }   // the multiplayer boats' CUnit positions
+#define ENV_SHIP(k) if (players[i + k]) { CUnit *unit = EnvGameRoot(m_pRoot)->m_units->m_pPlayers[i + k]; n++;             sx = unit->m_dX * 0.1 + sx; sz = unit->m_dZ * 0.1 + sz; }   // the multiplayer boats' positions
         for (int i = 0; i < 32; i++) {
             ENV_SHIP(0)
         }
@@ -2742,26 +2742,16 @@ void SEnvMgr::Animate(float dt)
         m_fGenTimer = 0;
         m_bGenActive = false;
         // Is a land location (one with a file) in one of the terrain's sectors?
-        for (int i = 0; i < ENV_AT(EnvShipList *, m_pRoot, 0x79C)->m_numSectors; i++) {
-            EnvShipList *terrain = ENV_AT(EnvShipList *, m_pRoot, 0x79C);
-            char *sector = terrain->m_sectors[i];
-            int key = ENV_AT(int, sector, 0xC8) << 16 | ENV_AT(int, sector, 0xC4);   // CTerrainSector::m_gridY, m_gridX
-#if _MSC_VER >= 1900   // the same walk with msvcp140's multimap (SEnvMgrNet.h EnvShipList)
-            for (std::multimap<int, char *>::iterator it = terrain->m_locations.find(key); it != terrain->m_locations.end(); ++it) {
+        for (int i = 0; i < EnvGameRoot(m_pRoot)->m_terrain->m_numSectors; i++) {
+            CTerrain *terrain = EnvGameRoot(m_pRoot)->m_terrain;
+            CTerrainSector *sector = terrain->m_sectors[i];
+            int key = sector->m_gridY << 16 | sector->m_gridX;
+            for (LocationMap::iterator it = terrain->m_locations.find(key); it != terrain->m_locations.end(); ++it) {
                 if (it->first != key)
                     break;
-                if (ENV_AT(int, it->second, 0x14))          // CLocation::m_file
+                if (it->second->m_file)
                     m_bGenActive = true;
             }
-#else
-            EnvShipMap::iterator it;
-            for (it = terrain->m_locations.find(key); it.m_pNode != ENV_AT(EnvShipList *, m_pRoot, 0x79C)->m_locations.m_pHead; ++it) {
-                if (it.m_pNode->m_nKey != key)
-                    break;
-                if (ENV_AT(int, it.m_pNode->m_pValue, 0x14))   // CLocation::m_file
-                    m_bGenActive = true;
-            }
-#endif
             if (m_bGenActive)
                 break;
         }
@@ -2793,8 +2783,8 @@ void SEnvMgr::Animate(float dt)
         if (m_pClouds)
             m_pClouds->m_f60 = m_fStartWindSpeed;
         UpdateWaves(dt);
-        ENV_FOAM(float, 0x70) = m_fFoamWindSpeed;
-        ENV_FOAM(float, 0x78) = m_fStartWindSpeed;
+        EnvGameRoot(m_pRoot)->m_water.m_foam->m_scrollSpeed = m_fFoamWindSpeed;
+        EnvGameRoot(m_pRoot)->m_water.m_foam->m_wind = m_fStartWindSpeed;
     }
     if (m_pClouds) {
         m_fog.GetAB(&m_pClouds->m_f74, &m_pClouds->m_f78);
@@ -2910,4 +2900,4 @@ void EnvSim::Action(float dt)
 // FUNCTION: ENVSIM 0x10014900
 // dynamic initializer
 // FUNCTION: ENVSIM 0x1000d850
-// EnvShipMap::find (SEnvMgrNet.h)
+// std::multimap<int, CLocation *>::find (CTerrain::m_locations)

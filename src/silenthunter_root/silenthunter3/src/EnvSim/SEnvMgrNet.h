@@ -67,95 +67,16 @@ public:
 #endif
 #include <windows.h>          // SYSTEMTIME (CGameSim::m_time)
 #include "../game/GameSim.h"
-#include "../SimData/SimData.h"   // CMission (CGameSim::m_mission)
+#include "../SimData/SimData.h"   // CMission (CGameSim::m_mission), CUnit
+#include "../game/Terrain.h"      // CTerrain (CGameSim::m_terrain), CLocation
+#include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units)
 inline CGameSim *EnvGameRoot(void *root) { return (CGameSim *)root; }
 
-// Offsets into objects of other images still read by offset (its camera and ships; FITTED device)
 typedef float EnvVec2[2];
 typedef float EnvVec3[3];
-#define ENV_AT(type, p, off)    (*(type *)((char *)(p) + (off)))
 #define ENV_MISSION(f)          (EnvGameRoot(m_pRoot)->m_mission->f)   // SimData's CMission
-#define ENV_FOAM(type, off)     ENV_AT(type, ENV_AT(char *, m_pRoot, 0x5F8), off)    // the sea foam parameters
-#define ENV_OBJROOT(o)          ENV_AT(sObject *, o, 0xA0 + 4)      // sObject::_unk_0xa4: its hierarchy root
-#define ENV_OBJCTLS(o)          ENV_AT(sRuntimeInstance *, o, 0xA0) // sObject::_unk_0xa0: its render controllers
-
-// The game root's sea surface (+0x35C): slot 0 rebuilds the large waves
-struct IEnvWaveSurface { virtual void Rebuild(); };
-
-// Particles.act's "FastParticleGenerator" runtime class: slot 3 sets the particle colour
-struct IEnvFastGenClass { virtual void v0(); virtual void v1(); virtual void v2(); virtual void SetColor(int a, unsigned int color, int b); };
-
-// The game root's terrain (+0x79C, CGameSim::m_terrain: game/Terrain.h's CTerrain) as EnvSim reads it: its
-// sectors (CTerrainSector*: +0xC4 m_gridX, +0xC8 m_gridY) and its land locations (CTerrain::m_locations, a
-// multimap from (gridY << 16 | gridX) to CLocation*; +0x14 m_file), in VC7.1's std::multimap layout.  A view
-// (FITTED: the type names are the matching tools'); the real classes need game/Terrain.h with <TVector.h>.
-struct EnvShipNode
-{
-    EnvShipNode *m_pLeft, *m_pParent, *m_pRight;    // +0x00
-    int    m_nKey;                  // +0x0C
-    void  *m_pValue;                // +0x10
-    char   m_nColor;                // +0x14
-    bool   m_bIsNil;                // +0x15
-};
-struct EnvShipMap
-{
-    struct iterator
-    {
-        EnvShipNode *m_pNode;
-        iterator &operator++()
-        {
-            if (!m_pNode->m_bIsNil) {
-                EnvShipNode *p = m_pNode->m_pRight;
-                if (!p->m_bIsNil) {
-                    while (!p->m_pLeft->m_bIsNil)
-                        p = p->m_pLeft;
-                    m_pNode = p;
-                } else {
-                    while (!(p = m_pNode->m_pParent)->m_bIsNil && m_pNode == p->m_pRight)
-                        m_pNode = p;
-                    m_pNode = p;
-                }
-            }
-            return *this;
-        }
-    };
-    int          m_nAlloc;          // +0x00
-    EnvShipNode *m_pHead;           // +0x04
-    int          m_nSize;           // +0x08
-    // The VC7.1 _Tree::find shape (lower_bound, then a conditional between two iterators).
-    iterator end() { iterator it; it.m_pNode = m_pHead; return it; }
-    EnvShipNode *Lbound(const int &key)
-    {
-        EnvShipNode *where = m_pHead;
-        EnvShipNode *p = m_pHead->m_pParent;
-        while (!p->m_bIsNil) {
-            if (p->m_nKey < key)
-                p = p->m_pRight;
-            else {
-                where = p;
-                p = p->m_pLeft;
-            }
-        }
-        return where;
-    }
-    iterator lower_bound(const int &key) { iterator it; it.m_pNode = Lbound(key); return it; }
-    iterator find(const int &key)
-    {
-        iterator where = lower_bound(key);
-        return where.m_pNode == end().m_pNode || key < where.m_pNode->m_nKey ? end() : where;
-    }
-};
-struct EnvShipList
-{
-    char **m_sectors;               // +0x00 CTerrain::m_sectors
-    int    m_numSectors;            // +0x04
-    int    _unk_0x08[6];
-#if _MSC_VER >= 1900   // sh3.exe's CLocations (game/Locations.h) is a std::multimap<int, CLocation *> + SH3_STL_PAD
-    std::multimap<int, char *> m_locations; SH3_STL_PAD    // +0x20
-#else
-    EnvShipMap m_locations;         // +0x20
-#endif
-};
+#define ENV_OBJROOT(o)          (*(sObject **)&(o)->_unk_0xa4)         // sObject::_unk_0xa4: its hierarchy root
+#define ENV_OBJCTLS(o)          ((sRuntimeInstance *)(o)->_unk_0xa0)   // sObject::_unk_0xa0: its render controllers
 
 // The weather state the master sends with CNSEnvMgrMsg (received into SEnvMgr::m_net).
 struct EnvNetWeather

@@ -1226,6 +1226,13 @@ listed here and in the commit):
 - EnvSim's FastGenView goes: GeneratorControl reads Particles' FastParticleGenerator (ParticleGeneratorBase's
   m_LifeScale .. m_OpacityScale, m_LocalWind, m_bStopped; m_Velocity); the include takes the duplicate
   FASTPARTICLEGENERATOR_CLASSID line. V1: codegen only (FastGenSpeedControl::Action: base / index swapped in one store).
+- EnvSim's SEnvMgrNet.h views and ENV_AT / ENV_FOAM offset macros go (SEnvMgr.cpp): the waves' virtual Init through
+  &CGameSim::m_water.m_sea (was IEnvWaveSurface); FastParticleGeneratorClass's Message(0, colour) (was IEnvFastGenClass
+  'SetColor', slot 3 = sVirtual::Message); m_water.m_foam's CSeaFoam fields; m_units->m_pPlayers[i] CUnit m_dX / m_dZ;
+  m_terrain's CTerrain sectors and std::multimap locations (CLocation::m_file; was EnvShipList / EnvShipMap, one walk
+  for both compilers now). ENV_OBJROOT / ENV_OBJCTLS cast sObject's _unk_0xa4 / _unk_0xa0. V1: codegen only
+  (SEnvMgr::Init: foam float copies by movss instead of mov; SEnvMgr::Animate: the player loop counts up and reads
+  the slot twice, root (= m_pRoot) instead of a reload of m_pRoot: the same addresses and values).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
