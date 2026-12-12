@@ -39,18 +39,12 @@ struct CTerrain
     CTerrainHeights *m_pHeights;    // +0x08
 };
 
-// StaticObject.cpp's controller, the slots used here.   // our view
-struct CStaticCollider : public sRenderController
-{
-    virtual sObject *Collide(float *sphere, float *point) = 0;  // 16
-    virtual sObject *Collide2(sRayTracingParams *ray) = 0;      // 17
-};
+#include "StaticObject.h"   // CStaticObject (was the CStaticCollider view), g_StaticObjects
 
 float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr);   // DamageMessages.cpp (0x100157b0)
 void ScaleVector(float *r, float *v, float s);                              // ColisionableObject.cpp (0x10001700)
 
 extern char g_szSH3CollisionsCommands[];        // SH3CollisionsCommands.cpp
-extern sAutoList *g_StaticObjects;              // StaticObject.cpp (0x100206dc)
 
 // One instance lives on the game's scene root (sh3.exe creates it): each tick it runs the
 // grounding and ship-ship collision pass over all ColisionableObjects, and it offers the queries
@@ -134,7 +128,7 @@ COL_XFORM(ColXformZ, 0, 2, 1, 4, 3, 5, 7, 8, 6)     // Action: the zone spheres 
 
 // FUNCTION: SH3COLLISIONS 0x1000a260
 // The deepest penetration of a sphere into the collision spheres of a collisionable object.
-sObject *SphereHit(ColisionableObject *col, CStaticCollider *so, float *p, float *normal, float *depth)
+sObject *SphereHit(ColisionableObject *col, CStaticObject *so, float *p, float *normal, float *depth)
 {
     if (!col->m_pZones)
         return 0;
@@ -1042,7 +1036,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
         for (n = g_StaticObjects;; n = n->next) {
             if (!n)
                 return 0;
-            s_RayHit.m_pHit = ((TListNode<CStaticCollider> *)n)->owner->Collide2(&r);
+            s_RayHit.m_pHit = ((TListNode<CStaticObject> *)n)->owner->Collide2(&r);
             if (s_RayHit.m_pHit)
                 break;
             s_RayHit.m_pHit = 0;
@@ -1213,7 +1207,7 @@ void SH3ColManager::Action(float dt)
             sphere[0] = col->m_vCenter[0];
             sphere[1] = col->m_vCenter[1];
             sphere[2] = col->m_vCenter[2];
-            CStaticCollider *so = ((TListNode<CStaticCollider> *)s)->owner;
+            CStaticObject *so = ((TListNode<CStaticObject> *)s)->owner;
             sphere[3] = obj->geometry->radius;
             sObject *hit;
             if (so->Collide(sphere, p) && (hit = SphereHit(col, so, p, normal, &depth)) != 0 && depth > best.m_fDepth) {

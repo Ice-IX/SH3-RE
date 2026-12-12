@@ -19,7 +19,7 @@ struct CColMgrV : public sController            // SH3ColManager.cpp
     virtual void v15() = 0;
     virtual void Explode(float *p, float radius, sRuntimeInstance *ammo, void *hit) = 0;   // 16
 };
-struct CCellGrid { void RemoveObject(sObject *obj); };      // StaticObject.cpp (0x10013880)
+#include "StaticObject.h"   // CStaticObject, CCellGrid (were views here)
 sController *FindController(unsigned int id, sObject *obj, bool running);    // DamageEffects.cpp
 float RandomRange(float min, float max);                    // AmmoDamageInfo.cpp
 
@@ -157,9 +157,9 @@ bool CExplossive::Explode(sObject *obj)
         m_pWaterEffect = 0;
     }
     if (obj->parent) {
-        sController *so = FindController(0xA4AD6896, obj, false);
+        CStaticObject *so = (CStaticObject *)FindController(STATICOBJECT_CLASSID, obj, false);
         if (so)
-            { STAB_DO(if (*(CCellGrid **)((char *)so + 0x4C)) (*(CCellGrid **)((char *)so + 0x4C))->RemoveObject(obj)) STAB_ORIG((*(CCellGrid **)((char *)so + 0x4C))->RemoveObject(obj)) }   // COL-19: no grid before the static object's first Action
+            { STAB_DO(if (so->m_pGrid) so->m_pGrid->RemoveObject(obj)) STAB_ORIG(so->m_pGrid->RemoveObject(obj)) }   // COL-19: no grid before the static object's first Action
         STAB_DO(m_pOwner = 0; obj->parent->RemoveChild(obj, true, true); return true) STAB_ORIG(obj->parent->RemoveChild(obj, false, true))   // COL-03: deferred removal (not inside the traversal); m_pOwner = 0 marks it spent (Explode returns false)
     }
     return true;

@@ -19,41 +19,15 @@
 #define MSG_GET_CONSTRAINT      0x1651784D      // returns the CMoveConstraint base
 #define MSG_MOVE_OFFSET         0x4A342CBD      // offset -= *(float (*)[3])p2
 
-struct Vec3                                 // FITTED
-{
-    float x, y, z;
-    Vec3 &operator-=(const Vec3 &o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
-};
-
 #include "ColisionableObject.h"   // CMoveConstraint, TListNode, ColisionableObject, STerrainHit
 
 // Views of other TUs' classes (only the members used here).   // FITTED
-struct CCellGridV                           // StaticObject.cpp's CCellGrid
-{
-    float  m_vMin[3];
-    float  m_vMax[3];
-    float  m_fCell;
-    short *m_pCells;                // +0x1C
-    int    m_nWidth;                // +0x20
-    int    m_nHeight;               // +0x24
-    sObject **m_pFaces;             // +0x28
-    int    m_nFaces;
-};
-struct CCellGrid { void Locate(float *p, int *x, int *z); };    // StaticObject.cpp (0x10013540)
-#include "../Kernel/RayTracing.h"   // sRayTracingParams (sObject::rtp)
-struct CStaticObjectV : public sRenderController
-{   char        _pad40[0x48 - 0x40];    // TRuntime's members (StaticObject.cpp)
-    float       m_fSquareLength;    // +0x48
-    CCellGridV *m_pGrid;            // +0x4C
-    virtual sObject *Collide(float *sphere, float *point) = 0;     // 16
-    virtual sObject *Collide2(sRayTracingParams *ray) = 0;         // 17
-};
+#include "StaticObject.h"   // CStaticObject, CCellGrid, Vec3, g_StaticObjects (were views here)
 struct CColMgrV : public sController
 {
     virtual void v14() = 0;
     virtual STerrainHit *TerrainCollide(float *p, float radius, sRayTracingParams *ray) = 0;   // 15
 };
-extern sAutoList *g_StaticObjects;          // StaticObject.cpp
 extern sAutoList *g_ColisionableObjects;             // ColisionableObject.cpp
 sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, float *normal, float *depth, unsigned int flags);
 
@@ -146,7 +120,7 @@ bool CTerrainCollider::Collide()
         if (!again) break; again = false;
         sAutoList *n;
         for (n = g_StaticObjects; n; n = n->next) {
-            CStaticObjectV *so = ((TListNode<CStaticObjectV> *)n)->owner;
+            CStaticObject *so = ((TListNode<CStaticObject> *)n)->owner;
             float *pos = obj->world.t;
             float d[3];
             d[0] = pos[0] - m_vOffset.x;
@@ -175,11 +149,11 @@ bool CTerrainCollider::Collide()
             }
             float lp[3], bp[3];
             VectorInverseTransform(lp, ((sObject *)so->target)->world, *(float (*)[3])pos);
-            CCellGridV *g = so->m_pGrid;
+            CCellGrid *g = so->m_pGrid;
             if (!g || !utl::IntersectSphereWithBB(lp, m_fRadius, *(float (*)[2][3])g, bp))
                 continue;
             int x, z;
-            ((CCellGrid *)so->m_pGrid)->Locate(bp, &x, &z);
+            so->m_pGrid->Locate(bp, &x, &z);
             g = so->m_pGrid;
             short s;
             if (x < 0 || z < 0 || x >= g->m_nWidth || z >= g->m_nHeight || (s = g->m_pCells[g->m_nWidth * z + x]) == -1)

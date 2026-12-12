@@ -359,7 +359,7 @@
    "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 12 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
    "eosB coverage 2026-11-25: 6 of the original's 7 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 6/7"
   ],
-  "symbol": "?SphereHit@@YAPAUsObject@@PAVColisionableObject@@PAUCStaticCollider@@PAM22@Z"
+  "symbol": "?SphereHit@@YAPAUsObject@@PAVColisionableObject@@PAVCStaticObject@@PAM22@Z"
  },
  "1000a460": {
   "evidence": [

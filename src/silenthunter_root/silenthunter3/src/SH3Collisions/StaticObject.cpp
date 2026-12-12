@@ -13,36 +13,9 @@
 #include "../Utils/TRuntime.h"
 #include "../Utils/Utils.h"
 #include "../Stability/Stability.h"
-#define STATICOBJECT_CLASSID  0xA4AD6896
 #define GAMEROOT_CLASSID      0x775ABC28     // the game's scene root (game/scene.h)
 
-struct Vec3 { float x, y, z; };             // FITTED
-
-// The cell grid over a static object (0x30 bytes).  // our names
-struct CCellGrid
-{
-    Vec3   m_vMin;                  // +0x00
-    Vec3   m_vMax;                  // +0x0C
-    float  m_fCell;                 // +0x18
-    short *m_pCells;                // +0x1C  m_nWidth * m_nHeight cell indices (-1: empty)
-    int    m_nWidth;                // +0x20
-    int    m_nHeight;               // +0x24
-    sObject **m_pFaces;             // +0x28  the objects of the cells, each list ends with 0
-    int    m_nFaces;                // +0x2C
-
-    CCellGrid(sObject *obj, float cell);
-    ~CCellGrid()
-    {
-        if (m_pCells)
-            EngFree(m_pCells);
-        if (m_pFaces)
-            EngFree(m_pFaces);
-    }
-    short GetCell(int x, int y);
-    void Locate(float *p, int *x, int *z);
-    void GetRange(sObject *obj, int *x0, int *x1, int *z0, int *z1);
-    void RemoveObject(sObject *obj);
-};
+#include "StaticObject.h"   // CStaticObject, CCellGrid, Vec3 (cleanup C5)
 
 // A cell entry while the grid is built (8 bytes).   // FITTED
 struct SCellEntry
@@ -61,13 +34,6 @@ void BoxCorner(float *dir, float *box, float *out);                             
 bool PointInBox(float *box, float *p);                                              // ColisionableObject.cpp
 static sObject *s_pCandidates[48];      // 0x100206e0 (our name)
 
-// The list node by which other TUs find the static objects (vftable 0x100197f4).
-template <class T> struct TListNode : public sAutoList     // our name
-{
-    T *owner;                       // +0x0C
-    TListNode() : sAutoList(0) { owner = 0; }
-};
-
 // The bounding-box geometry given to an object without one (0xAC bytes, vftable 0x1001bca4).
 class CStaticGeometry : public sGeometry    // our name
 {
@@ -75,39 +41,13 @@ public:
     __forceinline CStaticGeometry() : sGeometry(0) {}     // FITTED: __forceinline
 };
 
-sAutoList *g_StaticObjects;         // 0x100206dc (SH3ColManager.cpp reads it)
+sAutoList *g_StaticObjects;         // 0x100206dc (SH3ColManager.cpp and TerrainCollider.cpp read it)
 // The corners of a cell (.data 0x10020208, used by the grid builder CCellGrid::CCellGrid).
 // our name.
 int g_nCubeCorners[8][3] = {
     { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, { 0, 1, 1 }, { 1, 0, 1 }, { 1, 1, 0 }, { 1, 1, 1 },
 };
 
-// Put on a large fixed scene object made of many parts (its children): the child
-// objects are sorted into a horizontal grid once, so a collision query only tests the parts in
-// the cells it touches instead of every part.
-class CStaticObject : public TRuntime<CStaticObject, STATICOBJECT_CLASSID, sRenderController, CRuntimeProps>
-{
-public:
-    typedef TRuntime<CStaticObject, STATICOBJECT_CLASSID, sRenderController, CRuntimeProps> Base;
-
-    float      m_fSquareLength;     // +0x48  "SquareLength" (200)
-    CCellGrid *m_pGrid;             // +0x4C
-    TListNode<CStaticObject> m_node;    // +0x50
-
-    CStaticObject(sRuntimeInstance **list, sObject *owner);
-    CStaticObject(CStaticObject &other);
-    __forceinline virtual ~CStaticObject()      // FITTED: __forceinline (inlined into ??_G)
-    {
-        if (m_pGrid)
-            delete m_pGrid;
-    }
-    virtual void Action(float dt);
-    virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render);
-    virtual sObject *Collide(float *sphere, float *point);     // 16  our name and signature
-    virtual sObject *Collide2(sRayTracingParams *ray);        // 17  our name and signature
-
-    void BuildGrid();
-};
 
 // FUNCTION: SH3COLLISIONS 0x100132b0
 short CCellGrid::GetCell(int x, int y)

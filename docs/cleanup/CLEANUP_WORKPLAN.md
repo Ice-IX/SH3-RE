@@ -993,6 +993,11 @@ listed here and in the commit):
   KernelImpl_Object.h and SH3Collisions' SH3ColManager, StaticObject, TerrainCollider include it instead of their
   copies. Left: SH3Controllers/RayTracedHalo.cpp's copy (the file uses __LINE__) and Mission/TerrainRay.h's
   STerrainRay view (with the Mission views). V1: PASS.
+- New SH3Collisions/StaticObject.h: CStaticObject, CCellGrid, Vec3 (with TerrainCollider's operator-=), the
+  TListNode (guarded, as ColisionableObject.h) and g_StaticObjects, out of StaticObject.cpp. Views gone:
+  TerrainCollider's Vec3 / CCellGridV / CCellGrid / CStaticObjectV, SH3ColManager's CStaticCollider (SphereHit takes
+  a CStaticObject *; func_eq name updated), Explossive's CCellGrid (its so + 0x4C is m_pGrid, found by
+  STATICOBJECT_CLASSID). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
