@@ -338,9 +338,9 @@ void amun_Torpedo::Explode(float *at)
 // A real detonation: effects, the net message to the clients, and the hit manager's explosion
 // (radius 1.5 scene units = 15 m) which damages the unit hit.
 // FUNCTION: SH3SIM 0x10021c70
-void amun_Torpedo::Detonate(SSimHit *hit)
+void amun_Torpedo::Detonate(SRayHit *hit)
 {
-    float *at = hit ? hit->m_vAt : ((sObject *)target)->local.t;
+    float *at = hit ? hit->m_vPoint : ((sObject *)target)->local.t;
     Explode(at);
     if (m_bMaster && m_pNet)
         m_pNet->Message(SIMMSG_TORPEDOEXPL, (unsigned int)at, 0);
@@ -522,7 +522,7 @@ void amun_Torpedo::Update(float dt)
                     chance = (float)(_SimMan::s_pSimMan->m_fWaves * s->m_f2C * dt
                                      > 22.18071f - (float)log((float)Random32() + 1.1754944e-38f));
             }
-            SSimHit *hit = 0;
+            SRayHit *hit = 0;
             CSimHitMgr *mgr = SimHitMgr(m_pGame);
             if (mgr) {
                 float r = STAB_SEL(SimRadius(obj), obj->geometry->radius);   // SIM-115: a root without geometry (the first child's)
@@ -534,14 +534,14 @@ void amun_Torpedo::Update(float dt)
                 SimXform(from, old, from);
                 SimXform(to, *T, to);
                 hit = mgr->Trace(from, to, 0, this);
-                if (hit && (hit->m_pUnit != (CSimController *)m_Link.m_pTarget || m_vFC[2] > 1.0f)) {
-                    CSimUnitBase *u = (CSimUnitBase *)hit->m_pUnit;
+                if (hit && ((CSimController *)hit->m_pBody != (CSimController *)m_Link.m_pTarget || m_vFC[2] > 1.0f)) {
+                    CSimUnitBase *u = (CSimUnitBase *)hit->m_pBody;
                     volatile float uv[3];   // (volatile: stored as floats in the original)
                     if (u)
                         SimScale((float *)uv, u->m_vV, 0.1f);
                     else
                         uv[0] = uv[1] = uv[2] = 0;
-                    float *n = (float *)((char *)hit + 0x18);
+                    float *n = hit->m_vNormal;
                     float d[3];
                     d[0] = SimDot(obj->local.m[0], m_v114) - uv[0];
                     d[1] = SimDot(obj->local.m[1], m_v114) - uv[1];
@@ -565,10 +565,10 @@ void amun_Torpedo::Update(float dt)
                             }
                         }
                     }
-                    if (!hit->m_pUnit)
+                    if (!hit->m_pBody)
                         goto die;
                     if (m_pDud) {
-                        SimSpawn(m_pDud, obj->parent, hit->m_vAt);
+                        SimSpawn(m_pDud, obj->parent, hit->m_vPoint);
                         // SIM-113 (B, FixDudEffectRepeat): the original keeps m_pDud, so every 0.05 s sub-step that
                         // touches the hull spawns the effect again; the fix spawns it once, as the splash and the
                         // explosion effects (cleared after use).
@@ -579,12 +579,12 @@ void amun_Torpedo::Update(float dt)
                         Dud();
                         s = 0;
                     }
-                    float *h = (float *)((char *)hit + 0x24);
+                    float *h = hit->m_vDir;
                     m_fF4 = m_f108 - (h[2] * n[0] - h[0] * n[2]);
                     volatile float e[3];    // (volatile: the original keeps the overshoot in memory, rounded)
-                    e[0] = to[0] - hit->m_vAt[0];
-                    e[1] = to[1] - hit->m_vAt[1];
-                    e[2] = to[2] - hit->m_vAt[2];
+                    e[0] = to[0] - hit->m_vPoint[0];
+                    e[1] = to[1] - hit->m_vPoint[1];
+                    e[2] = to[2] - hit->m_vPoint[2];
                     volatile float *pos = obj->local.t;     // (and the position: re-read after each step)
                     pos[0] -= e[0];
                     pos[1] -= e[1];
@@ -607,9 +607,9 @@ void amun_Torpedo::Update(float dt)
                         hit = mgr->Trace(0, pos, 0.2f, this);
                         if (hit) {
                             float d[3];
-                            d[0] = hit->m_vAt[0] - pos[0];
-                            d[1] = hit->m_vAt[1] - pos[1];
-                            d[2] = hit->m_vAt[2] - pos[2];
+                            d[0] = hit->m_vPoint[0] - pos[0];
+                            d[1] = hit->m_vPoint[1] - pos[1];
+                            d[2] = hit->m_vPoint[2] - pos[2];
                             FastNormalize(d, d);
                             // SIM-112: 1.4b takes the vertical component d[1] (world y: the hull overhead). 0x10022ca9
                             // reads [esp+0x24] while FastNormalize's two arguments are still pushed (= d+4); the DLL
@@ -647,13 +647,13 @@ die:
 // (lever arm shortened lengthwise), repeated after 1 s, and a 5x downward one after 0.3 s, which
 // lifts and drops the hull; then the unit's damage/target interface is notified.
 // FUNCTION: SH3SIM 0x10022d80
-void amun_Torpedo::Hit(CSimController *by)
+void amun_Torpedo::Hit(SRayHit *hit)
 {
-    CSimAmmo::Hit(by);
-    CSimUnitBase *unit = *(CSimUnitBase **)((char *)by + 0x58);
+    CSimAmmo::Hit(hit);
+    CSimUnitBase *unit = (CSimUnitBase *)hit->m_pBody;
     if (!unit)
         return;
-    float *at = (float *)by;
+    float *at = hit->m_vPoint;
     float j[3], r[3];
     j[0] = 0;
     j[1] = m_fImpulse;

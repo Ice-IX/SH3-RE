@@ -649,7 +649,7 @@ SimMessages 92 (89). The minimums and MIN_SPLICED were raised with `sim9_reg.py 
   gyro angle (float); amun_LuTorpedo +0x134 the run state and +0x138 the leg start (float); `vf29` (slot 29) takes a
   float. CSimTorpedoNet = CSimUnitNet's layout with an `sTorpedoPosMsg` (now `CSimTargetMsg` + `CSimNetPos` + 7 floats);
   sBombFireMsg and sTorpedoExplMsg carry a `CSimNetPos`. The hit manager is `CGameSim + 0x818` (slot 14 Trace, 16
-  Explode; FITTED `CSimHitMgr`, `SSimHit` in Amun.h), the terrain `CGameSim + 0x79c` (+8, slot 1 Height).
+  Explode; FITTED `CSimHitMgr` in Amun.h; the hit record is SH3Collisions/RayHit.h's `SRayHit`), the terrain `CGameSim + 0x79c` (+8, slot 1 Height).
 * **Pipeline:** `SimRandom` is inlined by LTCG everywhere in our link: SimRefs.cpp calls it. `SimSetVisible` is
   `__declspec(noinline)` in Sim.h (same line): the original calls it from obj_Extensible::Update; this also made one
   more Sim.cpp function MATCH. amun_Bomb's class moved from Bomb.cpp to Amun.h (its net in SimNetEx.cpp calls Release).
@@ -1542,7 +1542,7 @@ Every /GL object now has a source file. The hybrid can therefore move to kernel.
 
 * Twelfth pass:
   * names: `SimRandom`, `SimAbs`, `SimDrag`, `SimSpawn`, `SimRadius`, `SimHitMgr`, `CSimHitMgr` (and its Trace/Explode),
-    `SSimHit`, `CSimClock`, `CSimTerrain`, `SimAIKind`, `SimSerFloats`, `SimSerLink`, `SimSerPose`, `SimNetDue`,
+    `CSimClock`, `CSimTerrain`, `SimAIKind`, `SimSerFloats`, `SimSerLink`, `SimSerPose`, `SimNetDue`,
     `cmdr_AIUnit::LeaveGroup`, `amun_Torpedo::Explode`, `SIMMSG_TORPEDOPOS`, `SIMMSG_TORPEDOEXPL`, the new member names
     of amun_Torpedo/LuTorpedo, sTorpedoPosMsg, sBombFireMsg, sTorpedoExplMsg and CSimTorpedoNet (property names attested);
   * `__forceinline` on `SimSpawn`; `__declspec(noinline)` (`// FITTED noinline`) on the three message ctors,

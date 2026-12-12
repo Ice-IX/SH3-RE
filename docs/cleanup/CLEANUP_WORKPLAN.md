@@ -936,6 +936,11 @@ listed here and in the commit):
 - AIFight's star-shell z (world.t[2]); AIShip / AIHumanSub SIM-116 weapon loops: CSimAttached::m_pA8. V1: PASS.
 - cmdr_AIShip::m_p164 is a CAIShipGroup * (was cmdr_AIShip *, cast at every use): +0x14 m_Link, +0xA4
   m_Point.m_Link.m_pTarget. V1: PASS.
+- New SH3Collisions/RayHit.h: SRayHit (out of ColisionableObject.h). Sim/Amun.h's SSimHit view is gone: the hit
+  manager's Trace / Explode and amun_Torpedo::Detonate use SRayHit; the ammo's slot 26 Hit(CSimController *by) is
+  Hit(SRayHit *hit) (SH3Collisions calls it as OnHitTarget(SRayHit *)): by + 0x58 -> m_pBody, (float *)by ->
+  m_vPoint, Torpedo's hit + 0x18 / + 0x24 -> m_vNormal / m_vDir (Bold, DepthCharge, Torpedo, Shell). sh3sim.json
+  (dll_check, func_eq) names updated. V1: PASS (the three Hit renamed only).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

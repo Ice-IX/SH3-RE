@@ -62,9 +62,9 @@ CSimAmmo::CSimAmmo(CSimAmmo &other) : CSimController(other)
 // The common hit reaction: tells the hit unit's (master copy's) target interface that this round
 // hit it (SIMMSG_AMMOHIT, p1 = the round); damage itself is computed elsewhere.
 // FUNCTION: SH3SIM 0x1001e8a0
-void CSimAmmo::Hit(CSimController *by)
+void CSimAmmo::Hit(SRayHit *hit)
 {
-    CSimController *unit = *(CSimController **)((char *)by + 0x58);
+    CSimController *unit = (CSimController *)hit->m_pBody;
     if (unit && unit->m_bMaster) {
         CUnit *f = ((obj_Hydro *)unit)->m_p;
         if (f && SimUnitCmdr(f))

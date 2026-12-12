@@ -21,23 +21,15 @@
 #define AIRPLANE_CLASSID        0x393E3683
 
 // The game's hit/explosion manager (sh3.exe; CGameSim + 0x818).   // FITTED stand-in
-struct SSimHit                              // what CSimHitMgr::Trace hit   // FITTED
-{
-    float    m_vAt[3];                      // +0x00  world (scene) point
-    float    m_vLocal[3];                   // +0x0C  the point in m_pObj's frame
-    char     _18[0x3c - 0x18];
-    sObject *m_pObj;                        // +0x3C  the object hit (or 0)
-    char     _40[0x58 - 0x40];
-    CSimController *m_pUnit;                // +0x58  its unit controller
-};
+#include "../SH3Collisions/RayHit.h"   // SRayHit: what CSimHitMgr::Trace hit (+0x58 m_pBody: the unit's controller)
 struct CSimHitMgr
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual SSimHit *Trace(float *from, float *to, float radius, CSimController *who);     // 14
+    virtual SRayHit *Trace(float *from, float *to, float radius, CSimController *who);     // 14
     virtual void v15();
-    virtual void Explode(float *at, float range, CSimController *who, SSimHit *hit);      // 16
+    virtual void Explode(float *at, float range, CSimController *who, SRayHit *hit);      // 16
 };
 inline CSimHitMgr *SimHitMgr(CGameSim *g) { return *(CSimHitMgr **)((char *)g + 0x818); }   // FITTED
 
@@ -92,7 +84,7 @@ public:
     virtual unsigned int GetClassID();                                     // 0x1001e710
     virtual bool IsKindOf(unsigned int id);                                // 0x1001e720
     virtual int GetSlot();                                                 // 25 0x1001e700
-    virtual void Hit(CSimController *by);                                  // 26 0x1001e8a0
+    virtual void Hit(SRayHit *hit);                                  // 26 0x1001e8a0
 };
 
 // The common net side of the ammunition (no instance of its own; its ctor is inline).   // FITTED
@@ -143,7 +135,7 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x1001f7e0
     __declspec(noinline) virtual int Init();                               // 0x1001f7f0 (FITTED noinline: a STUB; amun_Bomb::Init calls it)
     __declspec(noinline) virtual void Update(float dt);                    // 0x1001f970 (FITTED noinline: a STUB; amun_Bomb::Update calls it)
-    virtual void Hit(CSimController *by);                                  // 26 0x10020080
+    virtual void Hit(SRayHit *hit);                                  // 26 0x10020080
 };
 
 // The runtime class of amun_DepthCharge (ctor 0x1001f340, this on the stack); amun_BombClass

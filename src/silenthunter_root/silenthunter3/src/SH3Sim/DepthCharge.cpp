@@ -211,7 +211,7 @@ void amun_DepthCharge::Update(float dt)
                 m_pBubbles = 0;
             }
         }
-        SSimHit *hit = 0;
+        SRayHit *hit = 0;
         CSimHitMgr *mgr;
         if (-obj->local.t[1] > m_fDetonateDepth
             || ((mgr = SimHitMgr(m_pGame)) != 0 && (hit = mgr->Trace(obj->world.t, pos, m_fAC, this)) != 0)) {
@@ -242,19 +242,19 @@ void amun_DepthCharge::Update(float dt)
     }
 }
 
-// Called for a unit inside the explosion range (by: the hit record, its unit at +0x58).  The
+// Called for a unit inside the explosion range (hit: the hit record, its unit m_pBody).  The
 // shock pushes the unit away from the charge with an impulse falling off linearly with distance
 // (full at 0, none at explosion_range), applied at the hit point relative to the unit's centre;
 // two delayed impulses follow (-1.5x after 0.3-0.5 s, then +1.5x after 0.6-0.8 s), which makes the
 // hull shake back and forth.
 // FUNCTION: SH3SIM 0x10020080
-void amun_DepthCharge::Hit(CSimController *by)
+void amun_DepthCharge::Hit(SRayHit *hit)
 {
-    CSimAmmo::Hit(by);
-    CSimUnitBase *unit = *(CSimUnitBase **)((char *)by + 0x58);
+    CSimAmmo::Hit(hit);
+    CSimUnitBase *unit = (CSimUnitBase *)hit->m_pBody;
     if (!unit)
         return;
-    float *at = (float *)by;
+    float *at = hit->m_vPoint;
     float *pos = ((sObject *)target)->local.t;
     float j[3], r[3];
     j[0] = at[0] - pos[0];

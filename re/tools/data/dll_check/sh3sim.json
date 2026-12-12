@@ -1150,7 +1150,7 @@
 "?IsKindOf@CSimAmmo@@UAE_NI@Z"
 ],
 "1001e8a0": [
-"?Hit@CSimAmmo@@UAEXPAVCSimController@@@Z"
+"?Hit@CSimAmmo@@UAEXPAUSRayHit@@@Z"
 ],
 "1001e8e0": [
 "?GetClassID@amun_Bold@@UAEIXZ",
@@ -1253,7 +1253,7 @@
 "?Update@amun_DepthCharge@@UAEXM@Z"
 ],
 "10020080": [
-"?Hit@amun_DepthCharge@@UAEXPAVCSimController@@@Z"
+"?Hit@amun_DepthCharge@@UAEXPAUSRayHit@@@Z"
 ],
 "100202a0": [
 "?GetClassID@amun_Shell@@UAEIXZ",
@@ -1405,7 +1405,7 @@
 "?Update@amun_Torpedo@@UAEXM@Z"
 ],
 "10022d80": [
-"?Hit@amun_Torpedo@@UAEXPAVCSimController@@@Z"
+"?Hit@amun_Torpedo@@UAEXPAUSRayHit@@@Z"
 ],
 "10022f90": [
 "??_Eamun_LuTorpedo@@UAEPAXI@Z",

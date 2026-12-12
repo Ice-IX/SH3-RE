@@ -103,13 +103,13 @@ public:
     __declspec(noinline) virtual int Init();                               // 0x10021d80 (FITTED noinline: a STUB)
     virtual void Update(float dt);                                         // 0x10021fc0
     virtual void CreateNet();                                              // 0x100219c0
-    virtual void Hit(CSimController *by);                                  // 26 0x10022d80
+    virtual void Hit(SRayHit *hit);                                  // 26 0x10022d80
     virtual void SetBC(float v);                                           // 28 0x10021d30
     virtual void vf29(float) {}                                            // 29 (0x1002f190)  the course steering hook (pattern runners)
 
     void Dud();                                                            // 0x10021cd0 (this esi)
     void Explode(float *at);                                               // 0x10021ab0 (this on the stack)
-    void Detonate(SSimHit *hit);                                           // 0x10021c70 (this esi, hit ebx)
+    void Detonate(SRayHit *hit);                                           // 0x10021c70 (this esi, hit ebx)
 };
 
 class amun_TorpedoClass : public CRuntimeProps

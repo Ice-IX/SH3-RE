@@ -1070,7 +1070,7 @@
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
    "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?Hit@CSimAmmo@@UAEXPAVCSimController@@@Z"
+  "symbol": "?Hit@CSimAmmo@@UAEXPAUSRayHit@@@Z"
  },
  "1001e940": {
   "evidence": [
@@ -1144,7 +1144,7 @@
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
    "eosB coverage 2026-11-25: 9 of the original's 9 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?Hit@amun_DepthCharge@@UAEXPAVCSimController@@@Z"
+  "symbol": "?Hit@amun_DepthCharge@@UAEXPAUSRayHit@@@Z"
  },
  "10020350": {
   "evidence": [
@@ -1225,7 +1225,7 @@
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
    "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?Detonate@amun_Torpedo@@QAEXPAUSSimHit@@@Z"
+  "symbol": "?Detonate@amun_Torpedo@@QAEXPAUSRayHit@@@Z"
  },
  "10021fc0": {
   "evidence": [
@@ -1242,7 +1242,7 @@
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
    "eosB coverage 2026-11-25: 8 of the original's 8 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?Hit@amun_Torpedo@@UAEXPAVCSimController@@@Z"
+  "symbol": "?Hit@amun_Torpedo@@UAEXPAUSRayHit@@@Z"
  },
  "10022ec0": {
   "evidence": [
