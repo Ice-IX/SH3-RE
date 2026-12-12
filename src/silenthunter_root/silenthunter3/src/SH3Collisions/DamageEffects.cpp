@@ -18,15 +18,13 @@
 STAB_SWITCH(FixZoneLinkRelink, 0)
 #define COLOBJECT_CLASSID       0x3420F55B
 #define ZONES_CLASSID           0x1D477B17
-#define REMAINS_CLASSID         0x3205B553      // ObjectRemains.cpp
 #define MSG_COL_SETNET          0xF2127783      // ColisionableObject.h
 
 class CZonesProps;
-struct IExplosiveSink { virtual void Release(int) = 0; };    // FITTED
 extern CZonesProps *g_pZonesProps;              // SH3ZonesProps.cpp
 
 // Views of other TUs' classes (only the members used here).   // FITTED
-class CObjectRemains { public: sObject *CreateRemains(); }; // ObjectRemains.cpp (0x100088f0)
+#include "ObjectRemains.h"   // CObjectRemains (was a view here)
 #include "SH3ZonesProps.h"   // CZoneType, SZoneEffect, SCargoType, CZonesProps (were views here)
 
 // A2-SIM-01: a zone type by index; with the fixes on, a type < 0 (-1: no type, the CZone default) gives
@@ -678,7 +676,7 @@ void DamageEffects::Action(float dt)
             while (m_pRoot->parent)
                 m_pRoot = m_pRoot->parent;
         }
-        m_pRemains = (CObjectRemains *)obj->subObjects->FindByID(0, REMAINS_CLASSID, 0);
+        m_pRemains = (CObjectRemains *)obj->subObjects->FindByID(0, OBJECTREMAINS_CLASSID, 0);
         if (!g_DamagePointer.Get() && m_pRoot->IsKindOf(0x775ABC28))
             g_DamagePointer.Assign(((sRefTarget *)((CGameSim *)m_pRoot)->m_b4->child)->FindByName("&debris_water_explosion"), 0, 0, 0);
         SetStates(STAB_SEL((unsigned char)(n >= 256 && (n & 0xFF) < 128 ? 128 : n), (unsigned char)n)); STAB_DO(m_nStates = (unsigned char)n)   // COL-05: Flood writes up to state 127 (byte 383); the wire count stays n & 0xFF

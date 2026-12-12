@@ -1059,6 +1059,9 @@ listed here and in the commit):
   CSimAmmo, ApplyDamage's shot: + 0xA0 m_pA0, + 0x84 m_Link.m_pTarget (the firing unit), slot 25 GetSlot (was
   GetNetID), 26 Hit (was OnHitTarget). Its SHOOTER_CLASSID (0x2F39AE75) is TORPEDO_CLASSID (Sim/Torpedo.h).
   V1: PASS.
+- New SH3Collisions/ObjectRemains.h (CObjectRemains); DamageEffects' one-method view and REMAINS_CLASSID go, and
+  its unused IExplosiveSink. SH3Collisions now has no views left; one raw read stays (CPCollisions' + 0x4C,
+  unidentified). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

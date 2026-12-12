@@ -11,31 +11,9 @@
 #include "ColisionableObject.h"
 #include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
 
-#define OBJECTREMAINS_CLASSID 0x3205B553
-#define MSG_PLACE_REMAINS     0x6B1F3B60
 #define GAMEROOT_CLASSID      0x775ABC28     // the game's scene root (game/scene.h)
 
-class CObjectRemains : public TRuntime<CObjectRemains, OBJECTREMAINS_CLASSID, sController, CRuntimeProps>
-{
-public:
-    typedef TRuntime<CObjectRemains, OBJECTREMAINS_CLASSID, sController, CRuntimeProps> Base;
-
-    char  m_szObject[0x40];         // +0x48  "Object": the remains object's name
-    int   m_n88;                    // +0x88  the remains template object (CloneObject source)
-    int   m_n8C;                    // +0x8C
-    bool  m_bReady;                 // +0x90  the remains template was found
-
-    CObjectRemains(sRuntimeInstance **list, sObject *owner) : Base(list, owner)
-    {
-        m_szObject[0] = 0; m_n8C = 0; m_n88 = 0; m_bReady = false;
-    }
-    CObjectRemains(CObjectRemains &other);
-    virtual ~CObjectRemains() {}
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual void Action(float dt);
-
-    sObject *CreateRemains();
-};
+#include "ObjectRemains.h"   // CObjectRemains (its own header, cleanup C5)
 
 // One-time setup on the first tick (m_bFlag then stays set).  The controller dies with its owner
 // unless that owner is the game's scene root.  If no ancestor of the object already carries an
