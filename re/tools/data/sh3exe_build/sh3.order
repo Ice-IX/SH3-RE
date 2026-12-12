@@ -2883,7 +2883,7 @@ WinMain@16
 ?FindDamageController@@YAPAUsRuntimeInstance@@PAUSObjRef@@@Z
 ?ComputeFiringSolution@@YAHPAVwpn_SubTorpedoSys@@MMMMMMPAM1@Z
 ?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z
-?FindStep@@YAHMPAUSStepTable@@@Z
+?FindStep@@YAHMPAVCSubmarine@@@Z
 ?GetGameMessageBox@@YAPAUSMessageBox@@XZ
 ?ShowGameMessage@@YAXHHH@Z
 ?GetUnitPosition@@YAXPAXPAVobj_Hydro@@PAVCEarthCoords@@@Z

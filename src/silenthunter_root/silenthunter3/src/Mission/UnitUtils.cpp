@@ -227,25 +227,25 @@ unsigned long SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to)
 }
 
 // Index of the step of a 9-entry table that a value falls into (rounded to the nearest).
-struct SStepTable {
-    char _a[0x84];
-    float m_fBase;              // +84
-    float m_fSteps[9];          // +88
-};
+// (the table is the player's SimData CSubmarine: its engine order speeds m_afEngine[0..8], +0x88)
+
+
+
+
 
 // FUNCTION: SH3 0x004b8400
-int FindStep(float v, SStepTable* t)
+int FindStep(float v, CSubmarine* t)
 {
     if (!t)
         return 4;
     int i;
     for (i = 0; i < 9; i++) {
-        if (v <= t->m_fSteps[i])
+        if (v <= t->m_afEngine[i])
             goto found;
     }
     return i;
 found:
-    if (t->m_fSteps[i] > (&t->m_fBase)[i] && (v - (&t->m_fBase)[i]) / (t->m_fSteps[i] - (&t->m_fBase)[i]) < 0.5f)
+    if (t->m_afEngine[i] > (&t->m_fTorpLaunchMaxDepth)[i] && (v - (&t->m_fTorpLaunchMaxDepth)[i]) / (t->m_afEngine[i] - (&t->m_fTorpLaunchMaxDepth)[i]) < 0.5f)   // the step below: m_afEngine[i - 1]; for step 0 the float before the table, m_fTorpLaunchMaxDepth (the original reads it so)
         i--;
     return i;
 }

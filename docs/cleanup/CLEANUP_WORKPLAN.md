@@ -1382,6 +1382,11 @@ listed here and in the commit):
   m_370.m_f18); CSensorsCtl::m_fFatigue = m_fOwnMaxSpeed. The local prototypes take class unit_Ship* (line for line);
   PageBarracks_ext.h's CareerUnitB returns unit_Ship* (its career +0x281830 read stays for the Pages step). V1: PASS
   (renames, sh3.order; the two renamed functions paired with --pair).
+- Mission: UnitUtils.cpp's SStepTable is SimData's CSubmarine (FindStep(float, CSubmarine*); Dials.cpp passes the
+  own platform): the steps are m_afEngine[0..8], the step below m_afEngine[i - 1], for step 0 the float before the
+  table, m_fTorpLaunchMaxDepth, as the original reads it. V1: PASS (rename, sh3.order). Kept: CampaignRadioMessages'
+  SRadioKey, a local message-shaped key (no foreign object; CCampaignRadioMsg itself would add its ctor / dtor), and
+  MisUnitsConfig.h's _p2c2d, the class's own padding.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -137,8 +137,8 @@ void CDial::HandleMouse()
 #include "../../Mission/SonarStation.h"
 #include "../../Mission/RadarStation.h"
 #include "../../Mission/SubTargeting.h"
-struct SStepTable;
-int FindStep(float v, SStepTable* t);                           // 0x4b8400 (Logging.cpp)
+class CSubmarine;
+int FindStep(float v, CSubmarine* t);                           // 0x4b8400 (Logging.cpp)
 struct sUnitContact;
 extern sUnitContact* g_pOwnContact;                             // 0x554698 (MisContacts.cpp)
 #include "../../game/GameInfoSensor.h"                          // CGameInfoTorpedo (s_current, GetTargetRange, GetTime)
@@ -192,8 +192,8 @@ void CGuiDials::Action(float dt)
     amun_Torpedo* torp = tdc->GetTorpedo(-1);
     amun_LuTorpedo* wire = torp && torp->IsKindOf(LUTORPEDO_CLASSID) ? (amun_LuTorpedo*)torp : 0;
     m_140 += m_144 ? dt : 0.0f;
-    float step = FindStep(DIALS_SUB->m_pRecs[0].m_fOrder, g_pOwnContact && g_pOwnContact->m_pInfo ? (SStepTable*)g_pOwnContact->m_pInfo->m_pPlatform : 0) + 0.5f;
-    FindStep(DIALS_SUB->m_pRecs[1].m_fOrder, g_pOwnContact && g_pOwnContact->m_pInfo ? (SStepTable*)g_pOwnContact->m_pInfo->m_pPlatform : 0);
+    float step = FindStep(DIALS_SUB->m_pRecs[0].m_fOrder, g_pOwnContact && g_pOwnContact->m_pInfo ? (CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform : 0) + 0.5f;
+    FindStep(DIALS_SUB->m_pRecs[1].m_fOrder, g_pOwnContact && g_pOwnContact->m_pInfo ? (CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform : 0);
     float k = dt > 0.5f ? 0.5f : dt;
     k += k;
     m_values[62] = 0;
