@@ -8,6 +8,9 @@
 // FixReloadDepthOwnBoat, the boat's own keel depth).  Bit-pattern compares stay integer compares, as in the caves.
 #include "../CommunityPatches/CPInterface.h"
 #include "CPSim.h"
+#include "../Sim/SubTorpedoSys.h"   // wpn_SubTorpedoSys (CPSimIntReloadPaused's sys)
+#include "../Sim/Hydro.h"           // obj_Hydro: the boat's gc_height and position
+#include "../Sim/SimScene.h"        // CGameSim::m_time
 
 class amun_Torpedo;
 extern amun_Torpedo *g_apSimTorpedoes[];    // Torpedo.cpp (the exe's U-tanker check reads it)
@@ -48,8 +51,8 @@ bool CPSimIntReloadPaused(const void *sys)
             if (!cp->options->fixReloadDepthOwnBoat && gd && *gd)
                 depth = *(const float *)((const char *)*gd + 0x10);                  // GWX: the player's gauge
             else {
-                const char *unit = *(const char *const *)((const char *)sys + 0x84);    // m_Link.m_pTarget: the boat
-                depth = *(const float *)(unit + 0x180) - *(const float *)(unit + 0xb4);
+                const obj_Hydro *unit = (const obj_Hydro *)((const wpn_SubTorpedoSys *)sys)->m_Link.m_pTarget;   // the boat
+                depth = unit->m_f180 - unit->m_Frame.t[1];        // the keel: gc_height below the centre
             }
             if (!(depth >= cp->options->internalReloadMinDepth)) {
                 l->intReloadState = 2;          // paused: the new value is not stored
@@ -126,8 +129,8 @@ float CPSimWolfpack(float pr, const float *maxRange, const void *target, float d
     }
     if (!((unsigned)o & 0x100))
         return 0.0f;
-    const char *game = *(const char *const *)((const char *)fight + 0x48);     // m_pGame (CGameSim)
-    unsigned char m = game ? *(const unsigned char *)(game + 0x836) & 0xf : 0;
+    const CGameSim *game = ((const CSimController *)fight)->m_pGame;
+    unsigned char m = game ? (unsigned char)game->m_time.wMinute & 0xf : 0;   // (GWX's cave: the minute's low byte)
     return m == 2 || m == 4 || m == 8 ? 10000.0f : 0.0f;
 }
 

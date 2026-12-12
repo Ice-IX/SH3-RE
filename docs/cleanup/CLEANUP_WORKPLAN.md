@@ -1072,6 +1072,11 @@ listed here and in the commit):
 - SH3Sim's Sim.cpp CGameSim reads (WaveHeight, the light / waves update): + 0x7A8 / + 0x7AC / + 0x7C0 are
   m_fogAbove.start / .end, m_fogDistance; + 0x2A8.. is m_water: + 0x2D0 its geometry (the vertices), + 0x368
   m_sea.m_mesh, + 0x36C / + 0x370 / + 0x374 m_sea.m_heightScale / m_14 / m_18, + 0x3D8 m_sea.m_cutoff. V1: PASS.
+- SH3Sim's AIUnit CSimTerrain view is game/Terrain.h's CTerrain::m_tiles (+ 0x08), a CTerrainTiles (slot 1
+  GetHeight). game/Locations.h includes lib/include/TVector.h by relative path, so Terrain.h builds in SH3Sim.
+- CPSim (ours): CPSimIntReloadPaused's sys + 0x84 is wpn_SubTorpedoSys::m_Link.m_pTarget, the boat's + 0x180 /
+  + 0xB4 obj_Hydro::m_f180 (gc_height) / m_Frame.t[1]; CPSimWolfpack's fight + 0x48 is CSimController::m_pGame,
+  its + 0x836 CGameSim::m_time.wMinute (the low byte, as GWX's cave). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

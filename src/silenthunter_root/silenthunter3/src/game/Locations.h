@@ -9,7 +9,7 @@
 #pragma warning(disable: 4530)  // try/catch in <xtree> without /EHsc (as in the original)
 #include <map>
 #include "../Kernel/Kernel.h"
-#include <TVector.h>
+#include "../../../lib/include/TVector.h"   // (relative: Terrain.h is also included by SH3Sim, which has no lib/include path)
 #ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
 #define SH3_STL_PAD
 #endif

@@ -15,6 +15,8 @@
 #include "SimUnit.h"
 #include "Hydro.h"       // obj_Hydro: a unit's record (SSimFound::m_p)
 #include "../Sim/SimScene.h"   // CGameSim::m_terrain
+#include "../game/Terrain.h"    // CTerrain::m_tiles
+#include "../game/TerUtils.h"   // CTerrainTiles::GetHeight (was the CSimTerrain view)
 
 cmdr_AIUnitClass::cmdr_AIUnitClass()
 {
@@ -207,13 +209,6 @@ void cmdr_AIUnit::LeaveFormation()
     AIHost()->Disband(f);
 }
 
-// The terrain of the game (CGameSim + 0x79c, its +8).   // our view
-struct CSimTerrain
-{
-    virtual void v0();
-    virtual float Height(double x, double z);                              // 1
-};
-
 // FUNCTION: SH3SIM 0x1001e380
 void cmdr_AIUnit::LeaveGroup()
 {
@@ -274,13 +269,13 @@ void cmdr_AIUnit::Update(float dt)
     }
     if (m_dHostile != 0.0 && (m_dHostile -= dt) < 0.0)
         m_dHostile = 0;
-    void *world = m_pGame->m_terrain;
+    CTerrain *world = m_pGame->m_terrain;
     if (world) {
-        CSimTerrain *t = *(CSimTerrain **)((char *)world + 8);
+        CTerrainTiles *t = world->m_tiles;
         if (t) {
             CEarthCoords pos;
             FromScene(&pos, ((CSimUnitBase *)m_Link.m_pTarget)->m_Frame.t);
-            m_fC0 = t->Height(pos.m_dX, pos.m_dZ);
+            m_fC0 = t->GetHeight(pos.m_dX, pos.m_dZ);
         }
     }
     cmdr_AIUnit *lead = Leader();
