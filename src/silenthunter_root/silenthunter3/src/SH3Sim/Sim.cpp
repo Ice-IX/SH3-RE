@@ -337,7 +337,7 @@ void _SimMan::SetInstance(_SimMan *p)
 {
     s_pSimMan = p;
     if (p) {
-        p->m_pCamera = 0;
+        p->m_fDt = 0;
         p->m_nLights = 0;
         p->m_fLight = 0;
         p->m_fDB0 = 0;
@@ -409,14 +409,13 @@ inline bool SimDark(float light) { return light < 0.21f; }
 
 // Per frame: the lights (re-collected when the scene's light state changed; m_fLight the mean
 // luminance x intensity of the ambient and parallel lights, m_bDBC set when it crossed 0.21),
-// two scene ranges (+0xDB0/+0xDB4 from CGameSim +0x7A8/+0x7AC x +0x7C0), the sea grid's
-// vertical speeds (s_aWaves, from the heights of the last frame while the sea's time +0x3D8 is
-// unchanged) and the sea state m_fWaves (the mean absolute height x 10 x +0x370: 1 / 422.5).  +0x58 holds dt as a
-// float (Sim.h's m_pCamera: a our view); raw CGameSim/sLight offsets.
+// two scene ranges (m_fDB0/m_fDB4: the fog's start/end x m_fogDistance), the sea grid's
+// vertical speeds (s_aWaves, from the heights of the last frame while the sea's m_cutoff is
+// unchanged) and the sea state m_fWaves (the mean absolute height x 10 x m_14: 1 / 422.5).  m_fDt keeps dt.
 // FUNCTION: SH3SIM 0x10001a10
 void _SimMan::Update(float dt)
 {
-    *(float *)&m_pCamera = dt;
+    m_fDt = dt;
     bool dark = SimDark(m_fLight);
     if (m_nLightState != sCamera::dLightState) {
         m_nLights = 2;

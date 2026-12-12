@@ -209,7 +209,7 @@ public:
 class _SimMan : public CSimController
 {
 public:
-    sCamera      *m_pCamera;                // +0x58
+    float         m_fDt;                    // +0x58  the last Update's dt
     unsigned int  m_nLightState;            // +0x5C  sCamera::dLightState at the last collect
     int           m_nLights;                // +0x60
     CSimLink      m_aLights[50];            // +0x64  [0] the sun (+0xA8: "SunLight")
