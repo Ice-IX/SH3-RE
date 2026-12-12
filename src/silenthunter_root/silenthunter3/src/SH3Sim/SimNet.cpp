@@ -934,7 +934,6 @@ int CSimSubNet::OnNetMessage(CSimMsg *msg)
 // The submarine's state after the ship's: the battery/air values, the per-record ints, the two
 // diveplanes, the main ballast and dive tank, the trim tanks and the flags; a stream that ends there (an
 // older sender: +0x00 holds the length) skips the later fields.
-struct CSimSubVf { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Set(int, int, int); };   // our view
 // FUNCTION: SH3SIM 0x10028980 CSimSubNet::SerializeState
 void CSimSubNet::SerializeState(CMsgStream *s)
 {
@@ -948,7 +947,7 @@ void CSimSubNet::SerializeState(CMsgStream *s)
         SimSerIntI(s, &(&u->m_370.m_n20)[i]);     // the propellers' engine modes
     unit_Ship *sh = u;
     if (sh->m_pRecs && sh->m_n340)
-        ((CSimSubVf *)sh->m_n340)->Set(6, sh->m_pRecs->m_pOwner != &sh->m_300, 0);
+        ((sVirtual *)sh->m_n340)->Message(6, sh->m_pRecs->m_pOwner != &sh->m_300, 0);   // (message 6, p1: the propellers run on the motors, not the diesels)
     SimSerDouble(s, &u->m_398.m_dLeft);
     SAirWing *w = u->m_Planes;
     for (int j = 0; j < 2; j++) {

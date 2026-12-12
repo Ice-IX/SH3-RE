@@ -1144,6 +1144,8 @@ listed here and in the commit):
   heavy) for AIShip and AIUnit. V1: PASS.
 - SimNet's SSimDCLauncher / SSimDCSlot views are wpn_DCRack (m_nRecs, m_pRecs, m_pB0) and wpn_KGun (m_nRecs,
   m_pRecs, m_pAC); SimNet includes Sim/DCRack.h and Sim/KGun.h. V1: PASS.
+- SimNet's CSimSubVf view (slot 3 Set) of unit_Ship::m_n340 is sVirtual::Message, as AIAirplane already calls it
+  (the controller's class 0x2FF3EF98 is not declared in this tree). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
