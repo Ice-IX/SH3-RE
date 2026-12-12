@@ -1575,7 +1575,7 @@ struct KERNEL_API sQuatController : public sKeyController
 };
 struct KERNEL_API sTransform3DController : public sKeyController
 {
-    char _pad_0x5c[0xFC - 0x5C];
+    Transform3D tr, pivot, post; float length;   // +0x5C the combined value, +0x90 / +0xC4 the pivot transforms, +0xF8 (as the DLL view)
     KERNEL_KEYCTL_DECL(sTransform3DController)
     virtual void Action(float dt);
 };

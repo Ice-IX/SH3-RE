@@ -115,17 +115,17 @@ int wpn_DCRack::Init()
     v[0] = v[1] = v[2] = 0;
     float *w = m_vCC;   // FITTED
     w[0] = w[1] = w[2] = 0;
-    sController *a = self;
+    sTransform3DController *a = (sTransform3DController *)self;   // the barrel's animation (class 0x17)
     if (a) {
-        char *k = (char *)((sRuntimeInstance *)a->controllers)->FindByID(0, 0x19, 0);
+        sKeyController *k = (sKeyController *)((sRuntimeInstance *)a->controllers)->FindByID(0, 0x19, 0);   // its position track
         if (k) {
-#define KN (*(int *)(k + 0x4C))         // our view: the track's key count, re-read at each use
-#define KT (*(float **)(k + 0x50))      // our view: its key times
+#define KN (k->keyCount)                // the track's key count, re-read at each use
+#define KT (k->keyTimes)                // its key times
             float d = STAB_SEL(KN >= 2 ? KT[KN - 1] - KT[KN - 2] : 0.0f, KT[KN - 1] - KT[KN - 2]);   // SIM-115: a track with fewer than 2 keys
             m_fD8 = d;
             if (d != 0) {
-                float *p = *(float **)(k + 0x54) + 3 * (KN - 1);
-                float *q = *(float **)(k + 0x54) + 3 * (KN - 2);
+                float *p = (float *)k->keyValues + 3 * (KN - 1);
+                float *q = (float *)k->keyValues + 3 * (KN - 2);
                 v[0] = p[0] - q[0];
                 v[1] = p[1] - q[1];
                 v[2] = p[2] - q[2];
@@ -133,15 +133,15 @@ int wpn_DCRack::Init()
                 v[0] *= inv;
                 v[1] *= inv;
                 v[2] *= inv;
-                SimMulM3(v, *(SSimMat3 *)((char *)a + 0x90), v);
-                SimMulM3(v, *(SSimMat3 *)((char *)a + 0xC4), v);
+                SimMulM3(v, *(SSimMat3 *)a->pivot.m, v);
+                SimMulM3(v, *(SSimMat3 *)a->post.m, v);
             }
         }
-        k = (char *)((sRuntimeInstance *)a->controllers)->FindByID(0, 0x16, 0);
+        k = (sKeyController *)((sRuntimeInstance *)a->controllers)->FindByID(0, 0x16, 0);   // its rotation track
         if (k) {
             float dt = STAB_SEL(KN >= 2 ? KT[KN - 1] - KT[KN - 2] : 0.0f, KT[KN - 1] - KT[KN - 2]);   // SIM-115
             if (dt != 0) {
-                Quat *r = *(Quat **)(k + 0x54);
+                Quat *r = (Quat *)k->keyValues;
                 Quat c = r[KN - 2];
                 c.x *= -1.0f;
                 c.y *= -1.0f;
@@ -152,8 +152,8 @@ int wpn_DCRack::Init()
                 w[0] = c.x * s;
                 w[1] = c.y * s;
                 w[2] = c.z * s;
-                SimMulM3(w, *(SSimMat3 *)((char *)a + 0x90), w);
-                SimMulM3(w, *(SSimMat3 *)((char *)a + 0xC4), w);
+                SimMulM3(w, *(SSimMat3 *)a->pivot.m, w);
+                SimMulM3(w, *(SSimMat3 *)a->post.m, w);
             }
         }
     }

@@ -950,6 +950,9 @@ listed here and in the commit):
 - New Sim/SimLabel.h: _SimLabel (out of SimLabel.cpp); SimSetVisibleIf reads m_nLabel. Sim.cpp's SimDetach and
   SH3Collisions' ReparentChildren (DamageMessages.cpp) reset the particle generators through Particles/
   ParticleGenerator.h's ParticleGeneratorBase (m_fAge = 1, m_RunMode = RUN_STOP; was +0x80 / +0x40). V1: PASS.
+- Kernel.h's client sTransform3DController: the padding is the DLL view's members (tr, pivot, post, length; one
+  line, the DLL view's __LINE__ unchanged). DCRack::Init: the barrel's animation is that controller (its 0x19 / 0x16
+  tracks sKeyController keyCount / keyTimes / keyValues; +0x90 / +0xC4 its pivot / post). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
