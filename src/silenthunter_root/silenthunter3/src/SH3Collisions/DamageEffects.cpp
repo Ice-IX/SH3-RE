@@ -592,11 +592,10 @@ int DamageEffects::Flood(float dt)
     sObject *obj = (sObject *)target;
     unsigned int i = 0;
     if (m_pZones->GetZoneCount() > 0) {
-        int off = 0;
         do {
             float plane[4];
             plane[0] = -obj->world.m[1][0];
-            CZoneState *z = (CZoneState *)((char *)m_pZones->m_pStates + off);
+            CZoneState *z = &m_pZones->m_pStates[i];
             plane[1] = -obj->world.m[1][1];
             plane[2] = -obj->world.m[1][2];
             plane[3] = -obj->world.t[1];
@@ -642,7 +641,6 @@ int DamageEffects::Flood(float dt)
                         ((sObject *)z->m_pLinkObj->Get())->ChangeParent(obj, true);
                 }
             }
-            off += 0x68;
             i++;
         } while ((int)i < m_pZones->GetZoneCount());
     }

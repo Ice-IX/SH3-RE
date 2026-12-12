@@ -1046,6 +1046,8 @@ listed here and in the commit):
   ZoneShapeData goes: a sphere zone's + 0x28 is ((CSphereZone *)zone)->m_fRadius. V1 codegen-only:
   CZoneState::Update (xmm allocation; its dot product adds the first two products in swapped order, a
   commutative add) and SphereObjectHit (xmm allocation, a temporary at [esp + 0x38] instead of + 0x24).
+- DamageEffects::Flood indexes m_pStates[i] (was a byte offset stepped by 0x68). V1 codegen-only: the loop's
+  i++ is scheduled one instruction earlier.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
