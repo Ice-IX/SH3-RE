@@ -23,7 +23,7 @@
 #define ZONESPROPS_CLASSID      0x346F3CD1      // SH3ZonesProps.cpp
 #define HYDRO_CLASSID           0x2DD7AA02      // the ship's rigid body (another DLL)
 #define HALFBODY_CLASSID        0x2DD74AF8      // the rigid body of a broken half (another DLL)
-#define SHOOTER_CLASSID         0x2F39AE75      // our name
+#define TORPEDO_CLASSID         0x2F39AE75      // SH3Sim's amun_Torpedo (Sim/Torpedo.h; was misnamed SHOOTER_CLASSID)
 #define NOSINK_CLASSID          0x2E7A6593      // our name
 
 #include "SH3ZonesProps.h"   // CZoneType, CZonesProps, CZonesPropsData (were views here)
@@ -37,28 +37,7 @@ void *StabNoZoneType();             // SH3ZonesProps.cpp
 // the array. Loaded data never gets here with type -1 (CZonesCtrl::Load removes those zones); see StabNoZoneType.
 #define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneType *)StabNoZoneType() : &(types)[type], &(types)[type])
 
-// The controller that fired an ammunition (another DLL).   // our view
-struct CShooter : public sController
-{
-    char  _pad40[0x84 - 0x40];
-    sRuntimeInstance *m_pCrew;      // +0x84
-    char  _pad88[0xA0 - 0x88];
-    int  *m_pOwner;                 // +0xA0  zone owner id, object ID pair
-
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual void v22() = 0;
-    virtual void v23() = 0;
-    virtual void v24() = 0;
-    virtual short GetNetID() = 0;                   // 25
-    virtual void OnHitTarget(SRayHit *hit) = 0;     // 26
-};
+#include "../Sim/Amun.h"   // CSimAmmo: ApplyDamage's shot (was the CShooter view)
 
 // The sweep of Sink: damages every zone of the hierarchy from a random point (vftable 0x10019730).  // FITTED
 struct CSinkSweep : public sVirtual
@@ -883,7 +862,7 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
     STAB_RETV(!ammo_, 0) if (!hit)   // COL-01/COL-02: no AmmoDamageInfo: ammo->Randomize() on NULL
         return 0;
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
-    CShooter *expl = (CShooter *)expl_;
+    CSimAmmo *expl = (CSimAmmo *)expl_;
     ammo->Randomize();
     if (ammo->m_n34 == 1)
         net = false;
@@ -925,8 +904,8 @@ nozone:
     {
     sAmmoDamageInfo local(*ammo);
     CZoneState *zone = hit->m_pZone;
-    if (STAB_SEL(zone && expl && expl->IsKindOf(SHOOTER_CLASSID) && zone->GetType(), zone && expl && expl->IsKindOf(SHOOTER_CLASSID))) {   // COL-08: GetType() is 0 without zone properties
-        int *own = expl->m_pOwner;
+    if (STAB_SEL(zone && expl && expl->IsKindOf(TORPEDO_CLASSID) && zone->GetType(), zone && expl && expl->IsKindOf(TORPEDO_CLASSID))) {   // COL-08: GetType() is 0 without zone properties
+        int *own = (int *)expl->m_pA0;
         if (!own || own[0] == -1 || own[0] != zone->GetType()->m_nCategory || own[1] != (int)obj->ID[0] || own[2] != (int)obj->ID[1]) {
             if (zone->GetType()->m_fCriticalChance <= FLT_MIN)
                 goto done;
@@ -943,8 +922,8 @@ nozone:
 done:
     hit->m_pAmmo = ammo;
     if (STAB_SEL(net && expl, net)) {   // COL-02: a plain AmmoDamageInfo with m_n34 != 1 and no shooter
-        if (expl->m_pCrew) {
-            int *r = (int *)expl->m_pCrew->Message(0x9B191BF3, 0x4B911073, 0);
+        if (expl->m_Link.m_pTarget) {
+            int *r = (int *)expl->m_Link.m_pTarget->Message(0x9B191BF3, 0x4B911073, 0);
             if (!r || !*r)
                 m_nAttacker = -1;
             else
@@ -952,7 +931,7 @@ done:
         }
         if (m_pDamageMsg && !m_ID.IsNil()) {
             m_pDamageMsg->m_nSeed = Random32();
-            m_pDamageMsg->m_nShooter = expl->GetNetID();
+            m_pDamageMsg->m_nShooter = expl->GetSlot();
             m_pDamageMsg->m_nFlags = 0;
             m_pDamageMsg->m_nAttacker = m_nAttacker;
             if (hit->m_pHit == (sObject *)target)
@@ -968,7 +947,7 @@ done:
             hit->m_pZoneType), hit->m_pHit == (sObject *)target);
     HitDamage(ammo, (sRuntimeInstance *)zones, hit, 1);
     if (expl)
-        expl->OnHitTarget(hit);
+        expl->Hit(hit);
     if (hit->m_pSource)
         m_pListeners->OnHit(hit);
     return 1;
