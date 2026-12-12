@@ -360,21 +360,8 @@ bool SimWriteByte(CMsgStream *s, unsigned char x);                       // 0x10
 
 #include "../Sim/Shell.h"   // amun_Shell (was the amun_Shell view)
 
-// A launcher of the unit that holds depth charges (wpn_DCRack in the unit's list +0x330: the charge
-// object +0xB0; wpn_KGun in the list +0x334: +0xAC), with its slots (8 bytes, the charge first).   // our view
-struct SSimDCSlot
-{
-    sObject *m_pObj;
-    int      m_n4;
-};
-struct SSimDCLauncher
-{
-    char        _0[0xac];
-    sObject    *m_pAC;                      // +0xAC
-    sObject    *m_pB0;                      // +0xB0
-    int         m_nSlots;                   // +0xB4
-    SSimDCSlot *m_pSlots;                   // +0xB8
-};
+#include "../Sim/DCRack.h"   // wpn_DCRack: the unit's racks (m_pB0 the charge object on the rack)
+#include "../Sim/KGun.h"     // wpn_KGun: its K-guns (m_pAC)
 #define SIM_UNIT_LIST(u, k) ((&((unit_Ship *)(u))->m_pRacks)[k])     // unit_Ship's racks, K-guns, hedgehogs
 
 
@@ -513,22 +500,22 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                 sObject *f = 0;
                                 SSimAutoList *l;
                                 for (l = SIM_UNIT_LIST(u, 0); l && !f; l = (SSimAutoList *)l->next) {
-                                    SSimDCLauncher *r = (SSimDCLauncher *)l->m_nC;
+                                    wpn_DCRack *r = (wpn_DCRack *)l->m_nC;
                                     int i;
-                                    for (i = 0; i < r->m_nSlots; i++)
-                                        if (r->m_pSlots[i].m_pObj == (sObject *)a->target)
+                                    for (i = 0; i < r->m_nRecs; i++)
+                                        if ((sObject *)r->m_pRecs[i].m_n0 == (sObject *)a->target)
                                             break;
-                                    if (i < r->m_nSlots)
-                                        f = r->m_pB0;
+                                    if (i < r->m_nRecs)
+                                        f = (sObject *)r->m_pB0;
                                 }
                                 for (l = SIM_UNIT_LIST(u, 1); l && !f; l = (SSimAutoList *)l->next) {
-                                    SSimDCLauncher *r = (SSimDCLauncher *)l->m_nC;
+                                    wpn_KGun *r = (wpn_KGun *)l->m_nC;
                                     int i;
-                                    for (i = 0; i < r->m_nSlots; i++)
-                                        if (r->m_pSlots[i].m_pObj == (sObject *)a->target)
+                                    for (i = 0; i < r->m_nRecs; i++)
+                                        if ((sObject *)r->m_pRecs[i].m_n0 == (sObject *)a->target)
                                             break;
-                                    if (i < r->m_nSlots)
-                                        f = r->m_pAC;
+                                    if (i < r->m_nRecs)
+                                        f = (sObject *)r->m_pAC;
                                 }
                                 if (f) {
                                     sObject *x = (sObject *)f->Clone();
