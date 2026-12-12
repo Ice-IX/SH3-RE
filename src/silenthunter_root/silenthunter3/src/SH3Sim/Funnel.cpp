@@ -8,15 +8,6 @@
 #include "../Stability/Stability.h"
 #define FUNNEL_CLASSID          0x3F169C61
 
-// The smoke effect's controller as the funnel sees it.   // FITTED stand-in
-struct SSimSmoke
-{
-    char  _0[0x60];
-    float m_f60;                            // +0x60  the emitter's height
-    int   m_n64;
-    bool  m_b68;                            // +0x68  changed
-};
-
 // vftable 0x10038b60 (26 slots), 0xf8 bytes.
 class obj_Funnel : public CSimAttached
 {
@@ -88,9 +79,9 @@ void obj_Funnel::DeleteMe()
 {
     if (target && m_Smoke.m_pTarget) {
         sGeometry *box = ((sObject *)target)->geometry;
-        SSimSmoke *s = (SSimSmoke *)m_Smoke.m_pTarget;
-        s->m_f60 -= box->bboxMax[1] - box->bboxMin[1];
-        s->m_b68 = true;
+        sObject *s = (sObject *)m_Smoke.m_pTarget;
+        s->local.t[1] -= box->bboxMax[1] - box->bboxMin[1];
+        s->local.flag = true;
         SimUnlink(&m_Smoke);
     }
     CSimAttached::DeleteMe();
