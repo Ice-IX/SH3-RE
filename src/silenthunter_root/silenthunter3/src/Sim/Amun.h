@@ -37,9 +37,9 @@ inline CSimHitMgr *SimHitMgr(CGameSim *g) { return *(CSimHitMgr **)((char *)g + 
 inline float SimRadius(sObject *o)
 {
     if (o->geometry)
-        return *(float *)((char *)o->geometry + 0x94);
+        return o->geometry->radius;
     if (o->child && o->child->geometry)
-        return *(float *)((char *)o->child->geometry + 0x94);
+        return o->child->geometry->radius;
     return 0;
 }
 

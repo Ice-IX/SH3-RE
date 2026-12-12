@@ -27,6 +27,7 @@
 #include "AICmdr.h"
 #include "SimUnit.h"
 #include "Hydro.h"     // obj_Hydro, unit_Ship (the ships' fields)
+#include "Amun.h"      // CSimAmmo (SIMMSG_AMMOHIT's round)
 #include "SimAttached.h"   // CSimAttached::m_pA8 (the weapons' skill)
 #include "SimMath.h"
 #include <math.h>
@@ -542,7 +543,7 @@ void cmdr_AIShip::Update(float dt)
 }
 
 // The world origin moved (0x4A342CBD: the shift in p2, scene units): the groups' contacts and the
-// position orders move with it.  An attack by an unknown unit (0x2DD7AA03: p1 +0x84 the attacker)
+// position orders move with it.  An attack by an unknown unit (0x2DD7AA03: p1 the round, its m_Link the attacker)
 // gives a contact of its commander between the own heading and the attacker's bearing, 1.5-2.5 km
 // away; at night the guns engage it at once unless slot 32 takes it.
 // FUNCTION: SH3SIM 0x10019ad0
@@ -574,7 +575,7 @@ int cmdr_AIShip::Message(int msg, unsigned int p1, unsigned int p2)
         break;
     }
     case 0x2DD7AA03: {
-        CSimUnit *u = *(CSimUnit **)(p1 + 0x84);
+        CSimUnit *u = (CSimUnit *)((CSimAmmo *)p1)->m_Link.m_pTarget;   // (the round's shooter)
         CUnit *g;
         cmdr_AIUnit *c;
         if (u && (g = AIHydro(u)->m_p) != 0 && (c = SimUnitCmdr(g)) != 0) {
@@ -705,19 +706,7 @@ void cmdr_AIShip::ClearPoints()
     m_Target.Clear();
 }
 
-// A noise source of the sim (CSimController::s_p44984's entries): kind 0, 1 or 7, the unit it
-// belongs to (+0x84), its object (+0x2C) and its local velocity (+0x114).   // our view
-struct SSimNoise
-{
-    char       _0[0x2C];
-    sObject   *m_pObj;                      // +0x2C
-    char       _30[0x84 - 0x30];
-    CSimUnit  *m_pUnit;                     // +0x84
-    char       _88[0xA8 - 0x88];
-    int        m_nKind;                     // +0xA8
-    char       _AC[0x114 - 0xAC];
-    float      m_vV[3];                     // +0x114
-};
+#include "../Sim/Torpedo.h"   // amun_Torpedo: the running torpedoes (s_p44984)
 
 void SimMadV(float *out, const float *base, const float *dir, float k);   // 0x10004300 (Airplane.cpp)
 
@@ -737,12 +726,13 @@ void cmdr_AIShip::vf30(float dt)
     int old = m_n148;
     m_n148 = 0;
     for (SSimAutoList *e = (SSimAutoList *)s_p44984; e; e = (SSimAutoList *)e->next) {
-        SSimNoise *n = (SSimNoise *)e->m_nC;
-        if (n->m_nKind != 0 && n->m_nKind != 1 && n->m_nKind != 7)
+        amun_Torpedo *n = (amun_Torpedo *)e->m_nC;
+        sObject *o = (sObject *)n->target;
+        if (n->m_nType != 0 && n->m_nType != 1 && n->m_nType != 7)
             continue;
         CSimUnit *me = (CSimUnit *)m_nF8;
-        float dx = n->m_pObj->world.t[0] * 10.0f - me->m_Frame.t[0];
-        float dz = n->m_pObj->world.t[2] * 10.0f - me->m_Frame.t[2];
+        float dx = o->world.t[0] * 10.0f - me->m_Frame.t[0];
+        float dz = o->world.t[2] * 10.0f - me->m_Frame.t[2];
         float d2 = dz * dz + dx * dx;
         float r = s_pSimMan->m_fDB4;
         if (r < 10.0f)
@@ -754,9 +744,9 @@ void cmdr_AIShip::vf30(float dt)
             float inv = 1.0f / d;
             dx *= inv;
             dz = inv * dz;
-            float *m = &n->m_pObj->world.m[0][0];
-            float vz = m[6] * n->m_vV[0] + m[7] * n->m_vV[1] + m[8] * n->m_vV[2];
-            float vx = m[0] * n->m_vV[0] + m[1] * n->m_vV[1] + m[2] * n->m_vV[2];
+            float *m = &o->world.m[0][0];
+            float vz = m[6] * n->m_v114[0] + m[7] * n->m_v114[1] + m[8] * n->m_v114[2];
+            float vx = m[0] * n->m_v114[0] + m[1] * n->m_v114[1] + m[2] * n->m_v114[2];
             float closing = (me->m_vV[0] - vx * 10.0f) * dx + dz * (me->m_vV[2] - vz * 10.0f);
             if (!(closing <= 0.1f)) {
                 float k = d / r * 30.0f;
@@ -775,7 +765,7 @@ void cmdr_AIShip::vf30(float dt)
                     m_n148 = (int)n;
                     CUnit *g;
                     cmdr_AIUnit *c;
-                    if (!m_pE8 && n->m_pUnit && (g = AIHydro(n->m_pUnit)->m_p) != 0 &&
+                    if (!m_pE8 && n->m_Link.m_pTarget && (g = AIHydro(n->m_Link.m_pTarget)->m_p) != 0 &&
                         (c = SimUnitCmdr(g)) != 0) {
                         CAIPoint *p = NewPoint();
                         p->m_nC = 1;

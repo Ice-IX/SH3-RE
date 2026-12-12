@@ -14,6 +14,7 @@
 #include "AICmdr.h"
 #include "SimUnit.h"
 #include "Hydro.h"       // obj_Hydro: a unit's record (SSimFound::m_p)
+#include "Amun.h"        // CSimAmmo (SIMMSG_AMMOHIT's round)
 #include "../Sim/SimScene.h"   // CGameSim::m_terrain
 #include "../game/Terrain.h"    // CTerrain::m_tiles
 #include "../game/TerUtils.h"   // CTerrainTiles::GetHeight (was the CSimTerrain view)
@@ -148,7 +149,7 @@ int cmdr_AIUnit::Message(int msg, unsigned int p1, unsigned int p2)
     case 0x2DD7AA03: {
         CUnit *g = m_pRecord;
         if (g && g->m_nSide == 0) {
-            sRefTarget *u = ((cmdr_AIUnit *)p1)->m_Link.m_pTarget;
+            sRefTarget *u = ((CSimAmmo *)p1)->m_Link.m_pTarget;   // (the round's shooter)
             CUnit *o;
             cmdr_AIUnit *c;
             if (u && (o = ((obj_Hydro *)u)->m_p) != 0 && g != o && (c = SimUnitCmdr(o)) != 0) {

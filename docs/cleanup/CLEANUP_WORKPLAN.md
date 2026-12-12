@@ -1125,6 +1125,11 @@ listed here and in the commit):
 - Cannon / Turret: CSimTurretPart (both files) and CSimAnimView are anim.act's IExtAnim (anim/ExtAnim.h: slot 0
   SetValue, 4 / 5 GetMin / GetMax, 7 Play); Cannon's CSimCannonUnit is CSimUnitBase (m_Frame, m_vV,
   GetPointVelocity). Cannon's sObject reads: + 0x90 world.t, + 0x6C world.m. V1: PASS.
+- Correction: the earlier raw-offset searches skipped pointer names with digits (m_pB4, p1); the corrected pattern
+  found Cannon's (done above), AIShip's p1 + 0x84, Amun.h's geometry + 0x94, AICmdr.h's AIHost and Amun.h's
+  SimHitMgr. AIShip's SSimNoise view is amun_Torpedo (s_p44984, the running torpedoes: target, m_nType, m_v114,
+  m_Link); SIMMSG_AMMOHIT's p1 is the round (CSimAmmo; AIShip, AIUnit: its m_Link.m_pTarget the shooter);
+  SimRadius reads sGeometry::radius. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
