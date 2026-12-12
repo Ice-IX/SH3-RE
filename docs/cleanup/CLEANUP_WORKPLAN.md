@@ -998,6 +998,10 @@ listed here and in the commit):
   TerrainCollider's Vec3 / CCellGridV / CCellGrid / CStaticObjectV, SH3ColManager's CStaticCollider (SphereHit takes
   a CStaticObject *; func_eq name updated), Explossive's CCellGrid (its so + 0x4C is m_pGrid, found by
   STATICOBJECT_CLASSID). V1: PASS.
+- SH3ColManager::Explode: its EXPLOSSIVE_CLASSID (0x3689B344) was SH3Sim's CSimAmmo (Sim/Amun.h; CExplossive is
+  0x5AAF21C3, its TRuntime export), now SIMAMMO_CLASSID; ammo + 0x50 is CSimController::m_bMaster (includes
+  ../Sim/Sim.h), info + 0x28 sAmmoDamageInfo::m_fMaxRadius (AMMOINFO_CLASSID is AmmoDamageInfo.h's
+  AMMODAMAGEINFO_CLASSID). The comment is corrected. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

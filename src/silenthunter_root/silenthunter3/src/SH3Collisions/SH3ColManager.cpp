@@ -15,8 +15,9 @@
 #define COLMANAGER_CLASSID  0x36261551
 #define MSG_GET_COLMGR      0x095BC8D4      // our name (ShipDamageState.cpp)
 #define MSG_GET_EXPLOSIVE   0x24AF823C      // Explossive.cpp
-#define EXPLOSSIVE_CLASSID  0x3689B344      // Explossive.cpp
-#define AMMOINFO_CLASSID    0x368B14FE      // AmmoDamageInfo.h
+#define SIMAMMO_CLASSID     0x3689B344      // SH3Sim's CSimAmmo (Sim/Amun.h; was misnamed EXPLOSSIVE_CLASSID: CExplossive is 0x5AAF21C3)
+#include "AmmoDamageInfo.h"   // sAmmoDamageInfo (AMMODAMAGEINFO_CLASSID)
+#include "../Sim/Sim.h"        // CSimController (the ammunition's m_bMaster)
 
 // The fields of sh3.exe's scene object (SH3ColManager's owner) used here.   // our names
 #define SCENE_COMMANDS(o)   (((CGameSim *)(o))->m_player)
@@ -1068,8 +1069,9 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
 
 // FUNCTION: SH3COLLISIONS 0x1000d2a0
 // An explosion: the damage of the hit object and of every collisionable object in its radius.
-// `ammo` is the projectile's AmmoDamageInfo or an Explossive (which supplies its own damage
-// info); the radius is at least the ammunition's MaxRadius.  The directly hit ship takes the hit
+// `ammo` is the projectile's AmmoDamageInfo or SH3Sim's ammunition controller (CSimAmmo, whose object
+// carries the AmmoDamageInfo; only its master machine explodes it); the radius is at least the
+// ammunition's MaxRadius.  The directly hit ship takes the hit
 // first (ApplyDamage), then every other collisionable object whose bounding box the explosion
 // sphere touches, with the direction from the explosion to the nearest box point.  Finally the
 // hit listeners and an explosive object at the hit point are notified (chain explosions).
@@ -1080,17 +1082,17 @@ void SH3ColManager::Explode(float *p, float radius, sRuntimeInstance *ammo, SRay
     ColisionableObject *target = 0;
     if (hit)
         target = hit->m_pColObj;
-    if (ammo->IsKindOf(EXPLOSSIVE_CLASSID)) {
+    if (ammo->IsKindOf(SIMAMMO_CLASSID)) {
         expl = ammo;
-        if (!*((bool *)ammo + 0x50))
+        if (!((CSimController *)ammo)->m_bMaster)
             return;
-        info = ((sObject *)((sController *)ammo)->target)->subObjects->FindByID(0, AMMOINFO_CLASSID, 0);
-    } else if (ammo->IsKindOf(AMMOINFO_CLASSID))
+        info = ((sObject *)((sController *)ammo)->target)->subObjects->FindByID(0, AMMODAMAGEINFO_CLASSID, 0);
+    } else if (ammo->IsKindOf(AMMODAMAGEINFO_CLASSID))
         info = ammo;
     else
         goto noinfo;
-    if (info && *(float *)((char *)info + 0x28) > radius)
-        radius = *(float *)((char *)info + 0x28);
+    if (info && ((sAmmoDamageInfo *)info)->m_fMaxRadius > radius)
+        radius = ((sAmmoDamageInfo *)info)->m_fMaxRadius;
 noinfo:
     s_RayHit.m_vFrom[0] = p[0];
     s_RayHit.m_vFrom[1] = p[1];
