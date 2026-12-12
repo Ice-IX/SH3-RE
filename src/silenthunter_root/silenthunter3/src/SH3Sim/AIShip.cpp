@@ -1463,7 +1463,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
     if (lat < 200.0f && fabs(lon) < 200.0f && (v = 25.749968f, !(p->m_nFlags & 1) || p->m_f78 < -7.0f)) {
         u = (CSimUnit *)me->m_nF8;
         char *s = (char *)u;
-        if (fabs(lon - *(float *)(s + 0x114)) < 100.0f && *(float *)(s + 0x2A8) > 3.089996f && me->m_fC0 < -15.0f) {
+        if (fabs(lon - u->m_v10C[2]) < 100.0f && AIHydro(s)->m_v2A0.v[2] > 3.089996f && me->m_fC0 < -15.0f) {   // (box min z; the forward speed)
             int n = 4;
             if (!(p->m_f10 < 60.0f))
                 n = 2;

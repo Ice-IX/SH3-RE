@@ -1096,6 +1096,9 @@ listed here and in the commit):
   serializes members. sSubDepthMsg's int slots are m_fDepth / m_fLevel[2] / m_fOrder[2] / m_bBlowing[2].
   V1: codegen-only in unit_Submarine::SetEngines (base / index registers swapped), vf35 (a commutative mulss
   operand order), vf42 (a commutative addss operand order); instruction counts unchanged.
+- AIShip's depth-charge attack test: + 0x114 is CSimUnit::m_v10C[2], + 0x2A8 obj_Hydro::m_v2A0.v[2]. SH3Sim's only
+  raw offsets left are AIHumanSub's four CGameInfo::m_compState addresses (gameinfo.h needs sh3's include paths).
+  V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
