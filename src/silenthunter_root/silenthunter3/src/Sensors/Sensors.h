@@ -54,24 +54,6 @@ public:
     CSensorsConfig();
 };
 
-// A sensor controller found under the unit (class 0xdf28478d); only the members used here.
-struct SSensor : public sController {
-    sObject* m_pOwner;          // +40 (rest unknown)
-    char _a44[0x48 - 0x44];
-    int m_nType;                // +48 ESensorType
-    bool m_bOn;                 // +4c
-    char _a4d[0x60 - 0x4d];
-    float m_fMinHeight;         // +60
-    float m_fMaxHeight;         // +64
-    char _a68[0x74 - 0x68];
-    float m_fState;             // +74
-    char _a78[0x80 - 0x78];
-    float m_fHeight;            // +80 sensor height above the water, m
-    char _a84[0x94 - 0x84];
-    float m_fSubmerged;         // +94 1 when the sensor is under water
-    unsigned int m_nFlags;      // +98
-};
-
 #define SENSORSCTL_CLASS_DELETE
 #include "SensorsCtl.h"   // CSensorsCtl
 

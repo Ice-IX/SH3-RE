@@ -1300,6 +1300,11 @@ listed here and in the commit):
   sensor readers (Sensors' SSensorCtl and Mission's CWeaponCtl are views of it). Its constructors and destructor stay in
   SensorData.cpp as inline out-of-class definitions on their lines (__FILE__ / __LINE__ unchanged; #line). +0x80 / +0x94
   get float names (m_fHeight / m_fAboveWater, written by sh3.exe's controller). V1: PASS.
+- Sensors: SSensorCtl / SAngleRange (Sensors.cpp) and the unused SSensor (Sensors.h) go: the sensors are CSensorData,
+  with its property names (the view's MinRange = PreciseRange, Min/MaxTargetHeight = Min/MaxHeight, Min/MaxHeight =
+  Min/MaxSensorHeight, AspectFactor = Surface, NoiseFactor = RPMDetLevel, Power = SweepArc, SweepArc = ProbInsideArc,
+  SweepSpeed = TotalArc, the bearing / aspect arcs = the Bearing / Elevation sectors) and slots (Rotate, GetSweep,
+  InBearing, RotateToTarget, UpdateObject). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

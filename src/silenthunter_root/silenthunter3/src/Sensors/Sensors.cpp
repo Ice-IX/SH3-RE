@@ -188,46 +188,7 @@ struct SSubController {
     char _j[0x4a0 - 0x328];
     SSmokeSource* m_pSmoke[6];       // +4a0
 };
-struct SAngleRange {
-    float m_fFrom;
-    float m_fTo;
-};
-struct SSensorCtl : public sController {
-    virtual void _v38();
-    virtual void _v3c();
-    virtual void Activate(int a, float dt);                         // +40
-    virtual void GetArc(float* from, float* to, bool* full);        // +44
-    virtual void _v48(); virtual void _v4c();
-    virtual bool CanSee(float bearing);                             // +50
-    virtual void _v54();
-    virtual void Deactivate(float dt);                              // +58
-    virtual void Refresh();                                         // +5c
-    char _a40[0x48 - 0x40];
-    int m_nType;                     // +48 ESensorType
-    bool m_bOn;                      // +4c
-    char _a4d[0x50 - 0x4d];
-    float m_fMinRange;               // +50 detection certain inside this range
-    float m_fMaxRange;               // +54
-    float m_fMinTargetHeight;        // +58
-    float m_fMaxTargetHeight;        // +5c
-    float m_fMinHeight;              // +60
-    float m_fMaxHeight;              // +64
-    float m_fAspectFactor;           // +68
-    float m_fNoiseFactor;            // +6c
-    float m_fSweepPeriod;            // +70
-    float m_fPower;                  // +74
-    float m_fSweepArc;               // +78
-    char _a7c[0x80 - 0x7c];
-    float m_fHeight;                 // +80 height above the sea, m
-    char _a84[0x90 - 0x84];
-    float m_fSweepSpeed;             // +90
-    float m_fAboveWater;             // +94 1 when the sensor is out of the water
-    unsigned int m_nFlags;           // +98 bit 0: wanted on (powered sensors follow it), bit 1: allowed to detect
-    SAngleRange* m_pBearingArcs;     // +9c blind bearing arcs (deg): Detect needs the target outside at least one
-    int m_nBearingArcs;              // +a0
-    SAngleRange* m_pAspectArcs;      // +a4 the same for the target's elevation angle
-    int m_nAspectArcs;               // +a8
-};
+#include "../SH3Controllers/SensorData.h"   // CSensorData: the unit's sensors (CSensorsCtl::m_sensors)
 
 #define SENSORS_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define SENSORS_MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -280,15 +241,15 @@ int CSensorsCtl::Message(int msg, unsigned int a, unsigned int b)
 //    controller 0x1d477b17 on the sensor's object, raised to the boat-equipment damage that
 //    gameinfo keeps for the radar / RWR / sonar / hydrophone (the g_f*Range aliases below).
 //    0.6 or more counts as destroyed: the sensor is not activated and Detect skips it;
-//  * active (powered, m_fPower > 0) sensors are switched on or off following flag bit 0.
+//  * sweeping (m_fSweepArc > 0) sensors are switched on or off following flag bit 0.
 // FUNCTION: SH3 0x005181f0
 void CSensorsCtl::UpdateSensorStates(float dt)
 {
     for (int i = 0; i < 10; i++) {
         if (!m_sensors[i].Get())
             continue;
-        SSensorCtl* s = (SSensorCtl*)m_sensors[i].Get();
-        GetSensorParams(s->m_nType);
+        CSensorData* s = (CSensorData*)m_sensors[i].Get();
+        GetSensorParams(s->m_nSensorType);
         sObject* node = (sObject*)s->target;
         s->m_fHeight = node->world.t[1] * 10.0f;
         if (m_pRootUnit->m_water.GetHeight(node->world.t[0], node->world.t[2]) * 10.0f <= s->m_fHeight)
@@ -296,16 +257,16 @@ void CSensorsCtl::UpdateSensorStates(float dt)
         else
             s->m_fAboveWater = 0.0f;
         m_bSensorActive[i] = CP_SENSORS_ACTIVE(i);
-        if ((s->m_nType == SENSOR_RADIO_DF || s->m_nType == SENSOR_RADAR_WARNING || s->m_nType == SENSOR_VISUAL ||
-             s->m_nType == SENSOR_RADAR) && s->m_fAboveWater == 0.0f)
+        if ((s->m_nSensorType == SENSOR_RADIO_DF || s->m_nSensorType == SENSOR_RADAR_WARNING || s->m_nSensorType == SENSOR_VISUAL ||
+             s->m_nSensorType == SENSOR_RADAR) && s->m_fAboveWater == 0.0f)
             m_bSensorActive[i] = false;
-        if ((s->m_nType == SENSOR_HYDROPHONE || s->m_nType == SENSOR_SONAR) && s->m_fAboveWater != 0.0f)
+        if ((s->m_nSensorType == SENSOR_HYDROPHONE || s->m_nSensorType == SENSOR_SONAR) && s->m_fAboveWater != 0.0f)
             m_bSensorActive[i] = false;
-        if (s->m_fHeight < s->m_fMinHeight || s->m_fHeight > s->m_fMaxHeight)
+        if (s->m_fHeight < s->m_fMinSensorHeight || s->m_fHeight > s->m_fMaxSensorHeight)
             m_bSensorActive[i] = false;
 
         float* eff = &m_fEfficiency[i];
-        switch (STAB_SEL(m_pRootUnit->m_pCrew ? s->m_nType : -1, s->m_nType)) {   // MP-24: no crew data: the efficiency stays
+        switch (STAB_SEL(m_pRootUnit->m_pCrew ? s->m_nSensorType : -1, s->m_nSensorType)) {   // MP-24: no crew data: the efficiency stays
         case SENSOR_RADAR:
         case SENSOR_RADAR_WARNING:
         case SENSOR_RADIO_DF:
@@ -332,14 +293,14 @@ void CSensorsCtl::UpdateSensorStates(float dt)
         float* range = &m_fMaxRange[i];
         *range = 0.0f;
         sObject* owner = (sObject*)s->target;
-        if (s->m_nType == SENSOR_VISUAL && owner->parent)
+        if (s->m_nSensorType == SENSOR_VISUAL && owner->parent)
             owner = owner->parent;
         if (owner && owner->subObjects) {
             SRangeInst* ri = (SRangeInst*)owner->subObjects->FindByID(0, 0x1d477b17, 0);
             if (ri && ri->IsActive())
                 *range = ri->m_pData->m_fRange;
         }
-        switch (s->m_nType) {
+        switch (s->m_nSensorType) {
         case SENSOR_RADAR:
             *range = SENSORS_MAX(*range, g_fRadarRange);
             break;
@@ -354,13 +315,13 @@ void CSensorsCtl::UpdateSensorStates(float dt)
             break;
         }
 
-        if (s->m_fPower > 0.0f && (s->m_nFlags & 1) && s->m_bOn && *eff > 0.0f && *range < 0.6f) {
-            s->Activate(0, dt);
-            s->Refresh();
+        if (s->m_fSweepArc > 0.0f && (s->m_nFlags & 1) && s->m_b4C && *eff > 0.0f && *range < 0.6f) {
+            s->Rotate(0, dt);
+            s->UpdateObject();
         }
-        if (s->m_fPower > 0.0f && !(s->m_nFlags & 1)) {
-            s->Deactivate(dt);
-            s->Refresh();
+        if (s->m_fSweepArc > 0.0f && !(s->m_nFlags & 1)) {
+            s->RotateToTarget(dt);
+            s->UpdateObject();
         }
     }
 }
@@ -459,71 +420,71 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
             continue;
         if (m_fEfficiency[i] == 0.0f || m_fMaxRange[i] >= 0.6f)
             continue;
-        SSensorCtl* s = (SSensorCtl*)m_sensors[i].Get();
-        SSensorParams* prm = GetSensorParams(s->m_nType);
-        if (!s->m_bOn || !(s->m_nFlags & 2))
+        CSensorData* s = (CSensorData*)m_sensors[i].Get();
+        SSensorParams* prm = GetSensorParams(s->m_nSensorType);
+        if (!s->m_b4C || !(s->m_nFlags & 2))
             continue;
         // Which sensor types can see which target class group (GetTargetClassGroup): groups 0/1
         // any; 3 all but sonar/hydrophone (0x33); 4 visual and RWR/DF only (0x31); 2 all but radar
         // (0x3d).  Radio DF never detects here; RWR needs a target whose radar is on.
-        if ((cls == 0 || cls == 1) && !(s->m_nType & 0x3f))
+        if ((cls == 0 || cls == 1) && !(s->m_nSensorType & 0x3f))
             continue;
         if (cls == 3) {
-            if (!(s->m_nType & 0x33))
+            if (!(s->m_nSensorType & 0x33))
                 continue;
         } else if (cls == 4) {
-            if (!(s->m_nType & 0x31))
+            if (!(s->m_nSensorType & 0x31))
                 continue;
         } else if (cls == 2) {
-            if (!(s->m_nType & 0x3d))
+            if (!(s->m_nSensorType & 0x3d))
                 continue;
         }
-        if (s->m_nType == SENSOR_RADIO_DF)
+        if (s->m_nSensorType == SENSOR_RADIO_DF)
             continue;
-        if (s->m_nType == SENSOR_RADAR_WARNING && holder && holder->IsKindOf(0xe3515253)) {
+        if (s->m_nSensorType == SENSOR_RADAR_WARNING && holder && holder->IsKindOf(0xe3515253)) {
             if (!holder->GetSensor(1) || !holder->GetSensor(1)->m_bActive)
                 continue;
         }
         if (dist > s->m_fMaxRange)
             continue;
-        if (s->m_fPower > 0.0f && RealisticSensors()) {
+        if (s->m_fSweepArc > 0.0f && RealisticSensors()) {
             bool full;
             float from, to;
-            s->GetArc(&from, &to, &full);
+            s->GetSweep(&from, &to, &full);
             if (!full && !IsAngleBetween(bearing, from, to))
                 continue;
-            if (!s->CanSee(bearing))
+            if (!s->InBearing(bearing))
                 continue;
         }
-        if (s->m_fHeight < s->m_fMinTargetHeight || s->m_fHeight > s->m_fMaxTargetHeight)
+        if (s->m_fHeight < s->m_fMinHeight || s->m_fHeight > s->m_fMaxHeight)
             continue;
         // sh3.exe 0x518c04: the count is read once, the arc pointer only behind the empty test, and the
         // pointer is walked (`inc ebp / add edi, 8 / cmp ebp, ebx`): one test, so a do-while behind a guard
         int k;
-        int nAspect = s->m_nAspectArcs;
+        int nAspect = s->m_nElevation;
         k = 0;
         if (nAspect <= 0)
             continue;
-        SAngleRange* rAspect = s->m_pAspectArcs;
+        SensorSector* rAspect = s->m_pElevation;
         do {
-            if (STAB_FIX(FixSensorArcWrap) ? IsAngleBetween(aspect, rAspect->m_fFrom, rAspect->m_fTo)   // MP-26
-                                           : IsAngleOutside(aspect, rAspect->m_fFrom, rAspect->m_fTo))
+            if (STAB_FIX(FixSensorArcWrap) ? IsAngleBetween(aspect, rAspect->Min, rAspect->Max)   // MP-26
+                                           : IsAngleOutside(aspect, rAspect->Min, rAspect->Max))
                 goto aspectOk;
             k++;
             rAspect++;
         } while (k < nAspect);
         continue;
     aspectOk:
-        int nBearing = s->m_nBearingArcs;
+        int nBearing = s->m_nBearing;
         k = 0;
         if (nBearing <= 0)
             continue;
-        SAngleRange* rBearing = s->m_pBearingArcs;
+        SensorSector* rBearing = s->m_pBearing;
         do {
             // MP-26 (B, FixSensorArcWrap): an arc written from > to (e.g. 340..20) is read round the dial, as the
             // sweep arc test above does; for from <= to IsAngleBetween is the same test (end points included)
-            if (STAB_FIX(FixSensorArcWrap) ? IsAngleBetween(bearing, rBearing->m_fFrom, rBearing->m_fTo)
-                                           : IsAngleOutside(bearing, rBearing->m_fFrom, rBearing->m_fTo))
+            if (STAB_FIX(FixSensorArcWrap) ? IsAngleBetween(bearing, rBearing->Min, rBearing->Max)
+                                           : IsAngleOutside(bearing, rBearing->Min, rBearing->Max))
                 goto bearingOk;
             k++;
             rBearing++;
@@ -537,15 +498,15 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         float top = targetTop;
         float w = width;
         if (smoke != 0.0f) {
-            if (targetTop <= s->m_fMinTargetHeight) {
+            if (targetTop <= s->m_fMinHeight) {
                 w = 0.1f;
                 top = smoke + targetTop;
             } else
                 top = smoke * 0.2f + targetTop;
 
         }
-        float hi = Clamp(top, s->m_fMinTargetHeight, s->m_fMaxTargetHeight);
-        top = hi - Clamp(targetBottom, s->m_fMinTargetHeight, s->m_fMaxTargetHeight);   // fableX12: the visible height is the same variable (one frame slot for both in sh3.exe, 0x44; frame 0xbc)
+        float hi = Clamp(top, s->m_fMinHeight, s->m_fMaxHeight);
+        top = hi - Clamp(targetBottom, s->m_fMinHeight, s->m_fMaxHeight);   // fableX12: the visible height is the same variable (one frame slot for both in sh3.exe, 0x44; frame 0xbc)
         if (top <= 0.001f)
             continue;
 
@@ -553,14 +514,14 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         // (power * period).  A contact already held keeps a tracking bonus that fades linearly
         // over the type's decay time: f = (decay - age) * trackingModifier / decay.
         float prob = 1.0f / s->m_fSweepPeriod;
-        if (s->m_fPower > 0.0f)
-            prob = s->m_fSweepSpeed * s->m_fSweepArc / (s->m_fPower * s->m_fSweepPeriod);
+        if (s->m_fSweepArc > 0.0f)
+            prob = s->m_fTotalArc * s->m_fProbInsideArc / (s->m_fSweepArc * s->m_fSweepPeriod);
         if (contact && (contact->m_flags & 0x3f)) {
             float f = 1.0f;
             float t = (float)age;
             if (prm->m_fDecayTime > t)
                 f = (prm->m_fDecayTime - t) * prm->m_fTrackingModifier / prm->m_fDecayTime;
-            if (s->m_fPower > 0.0f)
+            if (s->m_fSweepArc > 0.0f)
                 prob *= f;
             else if (f > 1.0f)
                 prob = f;
@@ -601,8 +562,8 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
                     continue;
             }
         }
-        if (prm->m_fRangeFactor != 0.0f && RealisticSensors() && dist > s->m_fMinRange) {
-            prob *= 1.0f - (dist - s->m_fMinRange) * prm->m_fRangeFactor / (s->m_fMaxRange - s->m_fMinRange);
+        if (prm->m_fRangeFactor != 0.0f && RealisticSensors() && dist > s->m_fPreciseRange) {
+            prob *= 1.0f - (dist - s->m_fPreciseRange) * prm->m_fRangeFactor / (s->m_fMaxRange - s->m_fPreciseRange);
             if (prob <= 0.0f)
                 continue;
         }
@@ -611,7 +572,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
             // clamps it to 1 mm, which keeps the result (a very thin target stays unseen) without the infinity.
             float area = (STAB_FIX(FixSensorDivisions) && !(w > 0.001f) ? 0.001f : w) * top * 0.5f;
             float d = dist / s->m_fMaxRange;
-            float need = d * s->m_fAspectFactor * d;
+            float need = d * s->m_fSurface * d;
             if (area < need) {
                 prob *= 1.0f - prm->m_fAspect / area * need;
                 if (prob <= 0.0f)
@@ -629,7 +590,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
                 continue;
         }
         if (prm->m_fNoiseFactor != 0.0f && RealisticSensors()) {
-            prob *= (propNoise / (subNoise * s->m_fNoiseFactor) - 1.0f) * prm->m_fNoiseFactor;
+            prob *= (propNoise / (subNoise * s->m_fRPMDetLevel) - 1.0f) * prm->m_fNoiseFactor;
             if (prob <= 0.0f)
                 continue;
         }
@@ -650,8 +611,8 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         // sonar/hydrophone sensors: the eye point of the occlusion and terrain tests below.
         float chance = prob * dt;
         if (chance >= RandomFloat(0.0f, 1.0f)) {
-            seen |= s->m_nType;
-            if ((s->m_nType & 0xf) && !(bestHeight > s->m_fHeight))
+            seen |= s->m_nSensorType;
+            if ((s->m_nSensorType & 0xf) && !(bestHeight > s->m_fHeight))
                 bestHeight = s->m_fHeight;
         }
     }
