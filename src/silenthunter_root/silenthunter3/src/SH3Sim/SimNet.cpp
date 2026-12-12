@@ -358,17 +358,7 @@ bool SimPutIntV(CMsgStream *s, unsigned int x);                          // 0x10
 bool SimReadByte(CMsgStream *s, unsigned char *v);                       // 0x10024630
 bool SimWriteByte(CMsgStream *s, unsigned char x);                       // 0x10024670
 
-#define SHELL_CLASSID           0x2F9CF7DC          // (Shell.cpp)
-
-// amun_Shell's members (Shell.cpp).   // our view
-class CSimShellView : public CSimAmmo
-{
-public:
-    sObject *m_pA8, *m_pAC, *m_pB0, *m_pB4; // +0xA8
-    float    m_fRange;                      // +0xB8
-    float    m_fBC;                         // +0xBC
-    float    m_vC0[3];                      // +0xC0
-};
+#include "../Sim/Shell.h"   // amun_Shell (was the amun_Shell view)
 
 // A launcher of the unit that holds depth charges (wpn_DCRack in the unit's list +0x330: the charge
 // object +0xB0; wpn_KGun in the list +0x334: +0xAC), with its slots (8 bytes, the charge first).   // our view
@@ -420,7 +410,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                 unsigned int b;
                 switch (c->GetClassID()) {
                 case SHELL_CLASSID: {
-                    CSimShellView *a = (CSimShellView *)c;
+                    amun_Shell *a = (amun_Shell *)c;
                     STAB_DO(if ((unsigned int)a->GetSlot() >= SIMAMMO_SLOTS) continue)   // SIM-110: a round of a prototype without a slot (table full): no block (a reader would resolve slot 1024 past the table)
                     b = SimBlockBegin(s);
                     SimWriteInt(s, SHELL_CLASSID);
@@ -482,7 +472,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                         if (proto) {
                             sObject *o = SimSpawnAmmo(proto, world);
                             o->Action(0);
-                            CSimShellView *c = (CSimShellView *)SimFindCtl(o, SHELL_CLASSID, 0); STAB_DO(if (!c) break)   // SIM-105
+                            amun_Shell *c = (amun_Shell *)SimFindCtl(o, SHELL_CLASSID, 0); STAB_DO(if (!c) break)   // SIM-105
                             SimReadByte(s, (unsigned char *)&c->m_bMaster);
                             SimSerPose(this, c, s);
                             SimSerLink(s, c);

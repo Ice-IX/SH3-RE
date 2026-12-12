@@ -251,13 +251,13 @@ int wpn_Cannon::Init()
         if (!m_p158)
             return 1;
     }
-    m_v15C[0] = ((float *)(m_p158 + 0x5C))[0];
-    m_v15C[1] = ((float *)(m_p158 + 0x5C))[1];
-    m_v15C[2] = ((float *)(m_p158 + 0x5C))[2];
+    m_v15C[0] = ((sObject *)m_p158)->local.t[0];
+    m_v15C[1] = ((sObject *)m_p158)->local.t[1];
+    m_v15C[2] = ((sObject *)m_p158)->local.t[2];
     if (!m_nAmmo)
         return 1;
-    char *geom = *(char **)(m_p158 + 0x28);
-    float y0 = geom ? *(float *)(geom + 0x84) : 0;
+    sGeometry *geom = ((sObject *)m_p158)->geometry;
+    float y0 = geom ? geom->bboxMax[2] : 0;     // (the barrel's front end)
     for (int i = 0; i < m_nAmmo; i++) {
         float *m = (float *)&m_pAmmo[i];
         m[0] *= 0.1f;
@@ -376,6 +376,7 @@ int wpn_Cannon::vf32(float d)
 }
 
 #include "SimClampXform.h"   // SimClamp1
+#include "../Sim/Shell.h"   // amun_Shell (Fire's shell)
 
 // The elevation (radians) to hit a point `dist` metres away horizontally and `height` metres up.
 // Vacuum: the low solution of the parabola.  With drag: bisection on sin(elevation) over the drag
@@ -792,18 +793,17 @@ CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool 
         SimSpawn(flash, (sObject *)m_p158, muzzle);
         *(float *)m_n12C = 1.0f;
     }
-    CSimAmmo *sh = (CSimAmmo *)SimFindCtl(o, 0x2F9CF7DC, 0); STAB_RETV(!sh, 0)   // SIM-115: a shell object without its controller
-    char *f = (char *)sh;
-    ((float *)(f + 0xc0))[0] = dir[0];
-    ((float *)(f + 0xc0))[1] = dir[1];
-    ((float *)(f + 0xc0))[2] = dir[2];
-    *(float *)(f + 0xbc) = m_f1C0;
+    amun_Shell *sh = (amun_Shell *)SimFindCtl(o, SHELL_CLASSID, 0); STAB_RETV(!sh, 0)   // SIM-115: a shell object without its controller
+    sh->m_vC0[0] = dir[0];
+    sh->m_vC0[1] = dir[1];
+    sh->m_vC0[2] = dir[2];
+    sh->m_fBC = m_f1C0;
     if (speed != 0)
-        *(float *)(f + 0xb8) = speed;
+        sh->m_fRange = speed;     // (the fuse distance)
     if (first)
         *(float *)&m_n1B8 += 0.5f;
     else
-        *(int *)(f + 0xa8) = 0;
+        sh->m_pTrace = 0;
     sh->m_Link.Set(m_Link.m_pTarget);
     sh->m_bMaster = m_bMaster;
     if (m_bMaster && m_pNet)

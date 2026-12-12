@@ -1087,6 +1087,9 @@ listed here and in the commit):
   (after Init the rudders' CSimAttached, + 0xA4 m_pA4 the damage), m_pRecs[i].m_pOwner->m_pC / m_p10.
   V1: obj_Hydro::Init codegen-only (a commutative addss operand order, an addss scheduled earlier, base / index
   registers swapped in one address; same instruction count).
+- New Sim/Shell.h (amun_Shell, SHELL_CLASSID, out of Shell.cpp). SimNet's CSimShellView view goes; wpn_Cannon's
+  Fire writes the shell's m_vC0 / m_fBC / m_fRange / m_pTrace (were + 0xC0 / + 0xBC / + 0xB8 / + 0xA8), and its
+  Init reads the barrel's local.t (+ 0x5C) and geometry->bboxMax[2] (+ 0x28, + 0x84). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
