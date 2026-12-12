@@ -1051,6 +1051,10 @@ listed here and in the commit):
 - ShipDamageState.cpp's views go: CZonesData (CZonesCtrl: m_pStates), CZoneInfo (CZoneState: GetType, + 0x14
   m_fLevel, + 0x1C m_fFlood), CZoneProps (CZoneType: + 0x2C m_nCategory, the compartment), its CZonesProps (the
   real one: slot 12 FindCompartment); ZONESCTRL_ID is ZONES_CLASSID. V1: PASS.
+- New SH3Collisions/SH3CollisionEffects.h (the class, out of its .cpp). CPCollisions' player chain reads
+  SH3CollisionEffects::m_pObject, CGameSim::m_loader, CSceneLoader::World(), sObject::controllers; the last
+  + 0x4C stays raw: the world's first controller is not identified from the original (CShipDamageState,
+  m_pColObject at + 0x4C, would fit). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

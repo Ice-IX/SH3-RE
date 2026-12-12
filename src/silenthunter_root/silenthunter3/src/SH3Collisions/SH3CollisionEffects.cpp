@@ -10,7 +10,6 @@
 #include "AmmoDamageInfo.h"
 #include "../Stability/Stability.h"
 #include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
-#define SH3COLLISIONEFFECTS_CLASSID 0x3881EB39
 #include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (an effect object's generator; was the CEffectCtl view)
 // HitDamage's second argument from OnCollision (HitDamage never reads it): the original passes 0; with the
 // community-patch collision damage factor on, this SH3CollisionEffects (CPCollisions.cpp).
@@ -34,22 +33,7 @@ class CZonesProps;
 #include "SH3ZonesProps.h"   // g_pZonesProps (CZonesProps)
 void TransformPoint(float *r, float *tr, float *v); // ColisionableObject.cpp
 
-class SH3CollisionEffects : public sRuntimeInstance, public IExplosive
-{
-public:
-    sAutoPointer m_pObject;         // +0x1C
-
-    SH3CollisionEffects(sRuntimeInstance **list, sObject *obj);
-    SH3CollisionEffects(SH3CollisionEffects &other);
-    virtual ~SH3CollisionEffects();
-    virtual unsigned int GetClassID();
-    virtual bool IsKindOf(unsigned int classID);
-    virtual sRuntimeInstance *Clone();
-    virtual sRuntimeClass *GetRuntimeClass();
-    virtual bool OnHit(SRayHit *hit);
-    virtual bool OnCollision(SColPair *pair);
-    virtual bool OnImpact(STerrainHit *hit);
-};
+#include "SH3CollisionEffects.h"   // SH3CollisionEffects (its own header, cleanup C5)
 
 class SH3CollisionEffectsClass : public sRuntimeClass
 {
