@@ -9,6 +9,7 @@
 #include "SH3ColMessages.h"
 #include "ColisionableObject.h"
 #include "../Stability/Stability.h"
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (the debris' effects)
 // A controller with a play method in slot 14 (class 0x36BAFC7F, another DLL's).   // our view
 struct CPlayCtl : public sController
 {
@@ -24,9 +25,9 @@ void ReparentChildren(sObject *obj, sObject *parent)        // our name
         return;
     bool found = false;
     for (sRuntimeInstance *p = (sRuntimeInstance *)obj->_unk_0xa0; p; p = (sRuntimeInstance *)p->next) {
-        if (p->IsKindOf(0xB056FA34)) {
-            *(float *)((char *)p + 0x80) = 1.0f;
-            *(int *)((char *)p + 0x40) = 0;
+        if (p->IsKindOf(PARTICLEGENERATORBASE_CLASSID)) {
+            ((ParticleGeneratorBase *)p)->m_fAge = 1.0f;
+            ((ParticleGeneratorBase *)p)->m_RunMode = RUN_STOP;
             found = true;
         }
     }

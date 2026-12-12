@@ -4,23 +4,7 @@
 // re/docs/sh3sim.md: 0x1002dda0-0x1002e72f.  Member names are ours.
 #include "SimAttached.h"
 
-#define SIMLABEL_CLASSID        0x35D41AB3
-
-// The label object (0x2c bytes, vftable 0x10038c7c).  Editor user data put on a sub-object: its
-// only value is "Crue" (0; presumably crew).  SimSetVisibleIf (Sim.cpp) hides or shows the
-// sub-tree that carries a label with a given value.
-class _SimLabel : public sRefTarget
-{
-public:
-    int m_nLabel;                           // +0x28  "label"
-
-    _SimLabel(sRuntimeInstance **list) : sRefTarget(list) { m_nLabel = 0; }
-    _SimLabel(_SimLabel &other) : sRefTarget(0) { m_nLabel = other.m_nLabel; }
-    virtual unsigned int GetClassID() { return SIMLABEL_CLASSID; }
-    virtual bool IsKindOf(unsigned int id) { return id == SIMLABEL_CLASSID || sRefTarget::IsKindOf(id); }
-    virtual sRuntimeInstance *Clone() { return new _SimLabel(*this); }
-    virtual sRuntimeClass *GetRuntimeClass();                              // 0x1002e4d0
-};
+#include "../Sim/SimLabel.h"   // _SimLabel (its own header, cleanup C5)
 
 class _SimLabelClass : public CRuntimeProps
 {

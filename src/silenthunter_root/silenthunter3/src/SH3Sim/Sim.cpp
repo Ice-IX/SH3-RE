@@ -8,6 +8,8 @@
 #include "../FileManager/FileManager.h"
 #include "../Stability/Stability.h"
 #include "../Sim/SimScene.h"   // CGameSim (ours)
+#include "../Sim/SimLabel.h"   // _SimLabel (SimSetVisibleIf)
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (SimDetach)
 // ---------------------------------------------------------------- header inlines (COMDATs)
 // FUNCTION: SH3SIM 0x10001000 CSimObjMsg::GetID
 // FUNCTION: SH3SIM 0x10001010 CSimNetCtl::GetObjectType
@@ -726,7 +728,7 @@ void SimSetVisibleIf(sObject *obj, int key, bool visible)
     if (!obj)
         return;
     for (sRuntimeInstance *c = obj->subObjects; c; c = (sRuntimeInstance *)c->next) {
-        if (c->IsKindOf(0x35D41AB3) && *(int *)((char *)c + 0x28) == key) {
+        if (c->IsKindOf(SIMLABEL_CLASSID) && ((_SimLabel *)c)->m_nLabel == key) {
             SimSetVisible(obj, visible);
             return;
         }
@@ -749,7 +751,7 @@ sObject *SimFindByName(sObject *obj, const char *name)
 }
 
 // Detaches the parts of a dying object: for the first object in the sub-tree that carries a
-// controller of class 0xB056FA34 (set to 1.0 at +0x80; engine class, meaning unverified) the
+// particle generator (ParticleGeneratorBase, 0xB056FA34: aged to 1.0 and set to RUN_STOP) the
 // controllers of class 0x36BAFC7F are stopped and the object is re-parented to `parent`.
 // FUNCTION: SH3SIM 0x10002a20
 void CSimController::SimDetach(sObject *obj, sObject *parent)
@@ -759,9 +761,9 @@ void CSimController::SimDetach(sObject *obj, sObject *parent)
     bool found = false;
     sRuntimeInstance *c;
     for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next) {
-        if (c->IsKindOf(0xB056FA34)) {
-            *(float *)((char *)c + 0x80) = 1.0f;
-            *(int *)((char *)c + 0x40) = 0;
+        if (c->IsKindOf(PARTICLEGENERATORBASE_CLASSID)) {
+            ((ParticleGeneratorBase *)c)->m_fAge = 1.0f;
+            ((ParticleGeneratorBase *)c)->m_RunMode = RUN_STOP;
             found = true;
         }
     }
