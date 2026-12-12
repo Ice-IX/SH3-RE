@@ -15,35 +15,7 @@ void Trace(char const *fmt, ...);
 #define MP_VK_CONTROL 0x11
 #define MP_VK_F10     0x79
 
-// Traffic counters returned by the messenger (MessageNet's IMessengerDll.h SNetStats; a member
-// function returns it through a hidden pointer, which comes back in eax).
-struct SNetStats { unsigned int count; unsigned int bytes; };
-
-// A view of MsgNet::IMessenger with the slot types of MessageNet's own view (IMessengerDll.h:
-// GetTime 7, GetSendStats 15, GetRecvStats 16); IMessageNet.h's client view has placeholder
-// signatures there and the shared header is not changed for this.  FITTED (the cast): cast
-// from MsgNet::GetDefaultMessenger().
-class IMessengerStats
-{
-public:
-    virtual int vf00(void *a) = 0;
-    virtual int vf01(void *msg, int a, int b) = 0;
-    virtual int vf02(void *msg) = 0;
-    virtual int vf03(int a, int b) = 0;
-    virtual int vf04(int a, int b) = 0;
-    virtual int vf05() = 0;
-    virtual int vf06() = 0;
-    virtual float GetTime() = 0;                            // 7
-    virtual int vf08(int a) = 0;
-    virtual int vf09() = 0;
-    virtual int vf10(int a) = 0;
-    virtual int vf11() = 0;
-    virtual int vf12(int a) = 0;
-    virtual int vf13(int a) = 0;
-    virtual int vf14(int a) = 0;
-    virtual SNetStats GetSendStats(bool keep) = 0;          // 15
-    virtual SNetStats GetRecvStats(bool keep) = 0;          // 16
-};
+// The messenger's traffic counters: MsgNet::IMessenger::GetSendStats / GetRecvStats (SNetStats, IMessengerDll.h).
 
 // --- stage 2 (docs/stability/STABILITY_FIXES.md), Master.cpp ---
 // A diagnostic line, appended to <user path>/MPStability.log with the fixes on (nothing with

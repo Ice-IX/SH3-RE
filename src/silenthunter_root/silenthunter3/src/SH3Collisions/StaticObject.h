@@ -41,15 +41,8 @@ struct CCellGrid
     void RemoveObject(sObject *obj);
 };
 
-// The list node by which other TUs find the static objects (vftable 0x100197f4).
-#ifndef SH3COL_TLISTNODE
-#define SH3COL_TLISTNODE
-template <class T> struct TListNode : public sAutoList     // our name
-{
-    T *owner;                       // +0x0C
-    TListNode() : sAutoList(0) { owner = 0; }
-};
-#endif
+#include "ListNode.h"   // TListNode (our name)
+#line 53
 
 // Put on a large fixed scene object made of many parts (its children): the child
 // objects are sorted into a horizontal grid once, so a collision query only tests the parts in

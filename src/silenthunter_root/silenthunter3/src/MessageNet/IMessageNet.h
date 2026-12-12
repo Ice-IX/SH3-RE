@@ -271,36 +271,7 @@ public:
 // Message dispatcher.  17 pure virtuals + destructor; none is exported, the
 // names below are placeholders (argument byte counts from the implementation's
 // `ret N`: see ENGINE_HEADERS.md).  vtable: [0..16] [17] ~IMessenger
-#ifdef MESSAGENET_EXPORTS
-#include "IMessengerDll.h"   // the DLL's view (real names/types; same slots)
-#else
-class MSGNET_API IMessenger
-{
-public:
-    virtual int  vf00(void *a) = 0;                         // ret 4
-    virtual int  Post(IMessage *msg, int a, int b) = 0;          // ret 12 (sh3.exe: Post(msg,0,0))
-    virtual int  CancelMessage(IMessage *msg) = 0;          // ret 4; sh3.exe message destructors (MisNet)
-    virtual int  vf03(int a, int b) = 0;                    // ret 8
-    virtual int  vf04(int a, int b) = 0;                    // ret 8
-    virtual int  vf05() = 0;                                // ret 0
-    virtual int  vf06() = 0;                                // ret 0
-    virtual float GetTime() = 0;                            // ret 0: the network time (IMessengerDll.h's name)
-    virtual int  vf08(int a) = 0;                           // ret 4
-    virtual int  vf09() = 0;                                // ret 0
-    virtual int  vf10(int a) = 0;                           // ret 4
-    virtual int  vf11() = 0;                                // ret 0
-    virtual int  vf12(int a) = 0;                           // ret 4
-    virtual int  vf13(int a) = 0;                           // ret 4
-    virtual int  vf14(int a) = 0;                           // ret 4
-    virtual int  vf15(int a, int b) = 0;                    // ret 8
-    virtual int  vf16(int a, int b) = 0;                    // ret 8
-    virtual ~IMessenger();
-
-    IMessenger();
-    static IMessenger *__cdecl CreateMessenger();
-    static void __cdecl ReleaseMessenger(IMessenger *m);
-};
-#endif
+#include "IMessengerDll.h"   // one declaration for the DLL and its clients (the client view had placeholders until the cleanup)
 ENG_ASSERT_SIZE(IMessenger, 4);
 
 // Object-ID manager.  24 pure virtuals + protected destructor.  vtable: [0..23] [24] ~IIDManager.

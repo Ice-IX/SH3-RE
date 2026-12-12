@@ -194,15 +194,8 @@ struct CZoneState
     void LinkZones(sObject *obj, Transform3D *tr);
 };
 
-// The list node by which other TUs find the zones (vftable 0x100197f4, as Debris.cpp's).  // FITTED
-#ifndef SH3COL_TLISTNODE
-#define SH3COL_TLISTNODE
-template <class T> struct TListNode : public sAutoList
-{
-    T *owner;                       // +0x0C
-    TListNode() : sAutoList(0) { owner = 0; }
-};
-#endif
+#include "ListNode.h"   // TListNode
+#line 206
 
 class CZonesCtrlClass;
 

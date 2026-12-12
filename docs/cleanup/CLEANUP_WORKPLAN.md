@@ -1387,6 +1387,18 @@ listed here and in the commit):
   table, m_fTorpLaunchMaxDepth, as the original reads it. V1: PASS (rename, sh3.order). Kept: CampaignRadioMessages'
   SRadioKey, a local message-shaped key (no foreign object; CCampaignRadioMsg itself would add its ctor / dtor), and
   MisUnitsConfig.h's _p2c2d, the class's own padding.
+- Cross-module: class_dups.py now lists 4 classes, of which Hsie / Stiebler are nested structs of two different
+  outer structs (CommunityPatchOptions / CommunityPatchState), not duplicates. IMessenger: the client view with
+  placeholder slots (vf00 .. vf16) is gone; IMessageNet.h includes IMessengerDll.h for the DLL and its clients, and
+  INetTransport moved there from MessageNet's private Messenger.h (SetTransport / GetTransport take it).
+  Multiplayer's IMessengerStats view and its SNetStats copy are dropped. Callers use Update / Reset /
+  SetIDManager / SetTransport / GetTransport / GetStat. The recorder (CReplayMux) and the client callback are passed
+  as INetTransport by a cast: CReplayMux has the transport's slots (GetTime, Post = Send, Read = Receive) but its own
+  types, so deriving it is left for later. TListNode, guarded copies in ColisionableObject.h / SH3ZonesCtrl.h /
+  StaticObject.h, is in SH3Collisions/ListNode.h. V1, accepted (codegen only; 62 functions in EnvSim, Multiplayer,
+  SH3Collisions, SH3Sim, sh3.exe): Post's delay is a float, so its 0 is pushed as push ecx / mov [esp], 0 (the
+  same bits) and some functions schedule, tail-merge or align around it differently. No caller reads Post's or
+  CancelMessage's result (now bool).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -241,15 +241,8 @@ struct CCollisionFx
 };
 #endif
 
-// The list node by which other TUs find the controllers (vftable 0x100197f4).   // FITTED
-#ifndef SH3COL_TLISTNODE
-#define SH3COL_TLISTNODE
-template <class T> struct TListNode : public sAutoList
-{
-    T *owner;                       // +0x0C
-    TListNode() : sAutoList(0) { owner = 0; }
-};
-#endif
+#include "ListNode.h"   // TListNode
+#line 253
 
 // The net object of a controller (message 0x47; vftables 0x10019bb4/0x10019b48).   // our name
 class CColObjNet : public TColMessage<0x47>

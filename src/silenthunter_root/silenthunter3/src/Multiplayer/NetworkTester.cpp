@@ -167,7 +167,7 @@ void NetworkTester::Action(float dt)
         m_n1D64 = 0;
     m_RecvPerFrame[m_nFrame] = 0;
     m_SentPerFrame[m_n1D64] = 0;
-    m_LastVal[4] = ((IMessengerStats *)messenger)->GetTime() * (1.0f / 15.0f);
+    m_LastVal[4] = ((MsgNet::IMessenger *)messenger)->GetTime() * (1.0f / 15.0f);
     int n = (int)m_LastVal[4];
     if (m_LastVal[4] == n)
         n--;

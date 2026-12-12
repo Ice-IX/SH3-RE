@@ -41,18 +41,8 @@
 
 namespace MsgNet {
 
-// Network transport used by the messenger (implemented by the game).  GetTime is the clock the
-// whole queue runs on (message times and 1/dispatch-rate periods are in its units, which the
-// game's transport defines; not established here);
-// Send hands one packet to the network (dest 0xFF from every call site in this DLL); Receive
-// returns the next incoming packet, or a null buffer when there is none.
-class INetTransport
-{
-public:
-    virtual float GetTime() = 0;
-    virtual void Send(void *buf, unsigned int size, bool reliable, unsigned char dest) = 0;
-    virtual void Receive(void **buf, unsigned int *size, bool *reliable) = 0;
-};
+// (INetTransport, the network transport the messenger uses: IMessengerDll.h)
+#line 56
 
 // Byte stream for message bodies (IMessage::Serialize).  Big-endian.  The same object reads or
 // writes (m_writing).  Begin/End bracket one message: if writing it overflowed the buffer, End

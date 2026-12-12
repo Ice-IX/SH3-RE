@@ -106,7 +106,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     strcat(trace, ".trace");
     m_idManager->SetTraceFile(trace);
     m_messenger = MsgNet::GetDefaultMessenger();
-    m_messenger->vf08((int)m_idManager);
+    m_messenger->SetIDManager(m_idManager);
     m_84c = 0.0f;
     m_848 = 0.0f;
     m_854 = 0;
@@ -1422,7 +1422,7 @@ void CGameSim::Action(float dt)
         m_gameInfo->CheckDepthReports(this, step);
         GetTimeComprManager()->vf11();
         if (messenger)
-            messenger->vf05();
+            messenger->Update();
         done += step;
         remaining = GetTimeCompr((E_TimeCompr)0x12) * dt - done;
     } while (remaining > 0.0f);

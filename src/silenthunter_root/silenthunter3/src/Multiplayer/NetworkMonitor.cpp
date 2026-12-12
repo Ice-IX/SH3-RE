@@ -23,7 +23,7 @@ public:
     bool m_bShow;                               // +0x245C
 
     NetworkMonitor(sRuntimeInstance **list);
-    void Sample(unsigned int *msgs, unsigned int *bytes, SNetStats s)
+    void Sample(unsigned int *msgs, unsigned int *bytes, MsgNet::SNetStats s)
     {
         msgs[m_nIndex] = s.count;
         bytes[m_nIndex] = s.bytes;
@@ -83,7 +83,7 @@ void NetworkMonitor::Action(float dt)
     sInput *in = sInput::Input;
     if (in->keys[MP_VK_F10] > in->prevKeys[MP_VK_F10] && in->keys[MP_VK_CONTROL] != 0.0f)
         m_bShow = !m_bShow;
-    IMessengerStats *messenger = (IMessengerStats *)MsgNet::GetDefaultMessenger();
+    MsgNet::IMessenger *messenger = (MsgNet::IMessenger *)MsgNet::GetDefaultMessenger();
     if (!messenger) {
         Trace("CNetworkMonitor: Action(): No messenger!");
         return;

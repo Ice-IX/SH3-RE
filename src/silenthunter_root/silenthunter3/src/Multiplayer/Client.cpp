@@ -963,9 +963,9 @@ CClient::~CClient()
     if (m_bOwnMessenger) {
         MsgNet::IMessenger *m = MsgNet::GetDefaultMessenger();
         if (m) {
-            int cb = m->vf11();
-            if (cb == (int)GetCallback())
-                m->vf10(0);
+            MsgNet::INetTransport *cb = m->GetTransport();
+            if (cb == (MsgNet::INetTransport *)GetCallback())
+                m->SetTransport(0);
         }
     }
 }

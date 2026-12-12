@@ -266,15 +266,15 @@ void *StabMasterMutex()
 void StabMpPoll()
 {
     static unsigned int s_nDropped;
-    IMessengerStats *ms = (IMessengerStats *)MsgNet::GetDefaultMessenger();
+    MsgNet::IMessenger *ms = (MsgNet::IMessenger *)MsgNet::GetDefaultMessenger();
     if (!ms)
         return;
-    unsigned int n = (unsigned int)ms->vf14(STAB_MSGSTAT_DROPPED);
+    unsigned int n = (unsigned int)ms->GetStat(STAB_MSGSTAT_DROPPED);
     if (n == s_nDropped)
         return;
     if (n > s_nDropped)
         StabMpLog("MP-20: MessageNet dropped %u message(s) bigger than a send stream (total %u; last: object type 0x%04x, %u bytes)",
-                  n - s_nDropped, n, (unsigned int)ms->vf14(STAB_MSGSTAT_DROPTYPE), (unsigned int)ms->vf14(STAB_MSGSTAT_DROPSIZE));
+                  n - s_nDropped, n, (unsigned int)ms->GetStat(STAB_MSGSTAT_DROPTYPE), (unsigned int)ms->GetStat(STAB_MSGSTAT_DROPSIZE));
     s_nDropped = n;
 }
 
@@ -669,7 +669,7 @@ Master::~Master()
     ReleaseRemoteLobby();
     IMessenger *msg = GetDefaultMessenger();
     if (msg)
-        msg->vf10(0);
+        msg->SetTransport(0);
 }
 
 // (CLobby::Join is the library lobby's SetName: the name the lobby is

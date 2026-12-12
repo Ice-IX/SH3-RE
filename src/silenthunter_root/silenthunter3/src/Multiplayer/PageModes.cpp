@@ -63,7 +63,7 @@ bool CPageModeA::Load(int arg)
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     idm->Reset();
-    msg->vf06();
+    msg->Reset();
     CReplayReader *w = m->CreateReader();
     SLoadPaths *p = (SLoadPaths *)arg;
     SLoadInfo *info = p->m_pInfo;
@@ -108,7 +108,7 @@ bool CPageModeA::Load(int arg)
     rec->SetSourceB(0);
     rec->SetSourceC(0);
     rec->SetMachine(0);
-    msg->vf10((int)rec);
+    msg->SetTransport((MsgNet::INetTransport *)rec);
     idm->SetCrtWorld(0);
     idm->SetLocalMachine(0);
     idm->SetServer(false);
@@ -172,7 +172,7 @@ bool CPageModeB::Sync(IMaster *m, CReplayReader *r)
             x->SetOffset(a);
             x->SetTime(b);
         }
-        MsgNet::GetDefaultMessenger()->vf05();
+        MsgNet::GetDefaultMessenger()->Update();
     }
     return true;
 }
@@ -188,7 +188,7 @@ bool CPageModeB::Start(int arg)
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     idm->Reset();
-    msg->vf06();
+    msg->Reset();
     CReplayReader *r = m->CreateReader();
     SSavePaths *p = (SSavePaths *)arg;
     SetSaveLoadPath(p->m_pPath);
@@ -217,7 +217,7 @@ bool CPageModeB::Start(int arg)
     rec->SetSourceB(0);
     rec->SetSourceC(0);
     rec->SetMachine(0);
-    msg->vf10((int)rec);
+    msg->SetTransport((MsgNet::INetTransport *)rec);
     idm->SetCrtWorld(0);
     idm->SetLocalMachine(0);
     idm->SetServer(false);
@@ -343,7 +343,7 @@ bool CPageModeC::Save(int arg)
     IMaster *m = QueryMaster();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
-    msg->vf06();
+    msg->Reset();
     idm->Reset();
     unsigned int seed = Random32();
     char name[0x400];
@@ -356,7 +356,7 @@ bool CPageModeC::Save(int arg)
     rec->SetSourceA(0);
     rec->SetSourceB(0);
     rec->SetSourceC(w);
-    msg->vf10((int)rec);
+    msg->SetTransport((MsgNet::INetTransport *)rec);
     idm->SetCrtWorld(0);
     idm->SetLocalMachine(0);
     idm->SetServer(true);
@@ -423,7 +423,7 @@ bool CPageModeC::Load(int arg)
     sprintf(dst, (tmpSet ? "%s/%s.psc" STAB_TMP_SUFFIX : "%s/%s.psc"), p->m_pPath, p->m_pFile);      // MP-04
     if (GetConverter()->ConvertFile(name, dst))
         goto fail;
-    msg->vf05();
+    msg->Update();
     sprintf(name, (tmpSet ? "%s/%s.isf" STAB_TMP_SUFFIX : "%s/%s.isf"), p->m_pPath, p->m_pFile);     // MP-04
     strcpy(cur, w->GetName());
     t = w->GetTime();
@@ -435,7 +435,7 @@ bool CPageModeC::Load(int arg)
     // MP-13 ([Stability] FixSaveWindowMessages): MessageNet holds back what is not the save's own traffic until
     // the window closes below (GetStat 0x1301 / 0x1300; 0 = the switch is off or an original MessageNet)
     if (StabOn())
-        ((IMessengerStats *)msg)->vf14(0x1301);
+        ((MsgNet::IMessenger *)msg)->GetStat(0x1301);
 #if _MSC_VER >= 1900    // a block: the gotos to fail above must not jump into id's scope (C2362); VC7.1 keeps its frame layout
     { MsgNet::SIDNet id;
 #else
@@ -444,21 +444,21 @@ bool CPageModeC::Load(int arg)
     for (id.machine = 0; id.machine < idm->GetNumWorlds(); id.machine++) {
         // MP-13 (a diagnostic): the messages this world's InstantSaves post (queue growth) and the ones the
         // Update below writes to the .isf; more written than posted = other traffic in the .isf (missing from save.tmp)
-        IMessengerStats *ms = (IMessengerStats *)msg;
-        unsigned int q0 = StabOn() ? (unsigned int)ms->vf14(0) : 0;
+        MsgNet::IMessenger *ms = (MsgNet::IMessenger *)msg;
+        unsigned int q0 = StabOn() ? (unsigned int)ms->GetStat(0) : 0;
         for (id.id = idm->GetNextID(0xffff, id.machine); !id.IsNil(); id.id = idm->GetNextID(id.id, id.machine)) {
             MsgNet::IBaseObject *o = idm->FindObject(id);
             MsgNet::ISaveLoad *sl;
             if (o && (sl = (MsgNet::ISaveLoad *)o->GetInterface(0xdc4d7b64, 0)) != 0)
                 sl->InstantSave(msg, p->m_pPath, p->m_pFile);
         }
-        unsigned int q1 = StabOn() ? (unsigned int)ms->vf14(0) : 0;
+        unsigned int q1 = StabOn() ? (unsigned int)ms->GetStat(0) : 0;
         // A2-MP-09: messages, not send passes (a message that splits itself with flag 0x800 is one message);
         // GetStat STAB_MSGSTAT_SENTMSGS, 0 from an original MessageNet (then the line never fires)
-        unsigned int s0 = StabOn() ? (unsigned int)ms->vf14(STAB_MSGSTAT_SENTMSGS) : 0;
-        msg->vf05();
+        unsigned int s0 = StabOn() ? (unsigned int)ms->GetStat(STAB_MSGSTAT_SENTMSGS) : 0;
+        msg->Update();
         if (StabOn()) {
-            unsigned int posted = q1 > q0 ? q1 - q0 : 0, sent = (unsigned int)ms->vf14(STAB_MSGSTAT_SENTMSGS) - s0;
+            unsigned int posted = q1 > q0 ? q1 - q0 : 0, sent = (unsigned int)ms->GetStat(STAB_MSGSTAT_SENTMSGS) - s0;
             if (sent > posted)
                 StabMpLog("MP-13: save, world %d: %u messages written to the .isf, %u posted by InstantSave",
                           (int)id.machine, sent, posted);
@@ -471,8 +471,8 @@ bool CPageModeC::Load(int arg)
     // MP-13: close the window; the held messages join the queue (the number is returned).  A2-MP-04: the original
     // wrote such a follow-up into this save's .isf, so one more Update sends it there now, and the writer keeps a copy
     // of those chunks for save.tmp (below), where every later save finds it.  Without held messages nothing changes.
-    STAB_DO(stabHeld = ((IMessengerStats *)msg)->vf14(0x1300) != 0)
-    STAB_DO(if (stabHeld) { w->StabCapture(1); msg->vf05(); w->StabCapture(3); })
+    STAB_DO(stabHeld = ((MsgNet::IMessenger *)msg)->GetStat(0x1300) != 0)
+    STAB_DO(if (stabHeld) { w->StabCapture(1); msg->Update(); w->StabCapture(3); })
     STAB_DO(StabMpPoll())               // MP-20: messages dropped since the last check (this save's included)
     STAB_DO(stabIsfOk = w->StabState() == 0)   // A2-MP-02: every chunk of the .isf was written and flushed
     ok = w->Open(cur, 0, true);         // closes the .isf(.tmp) writer and reopens the running log

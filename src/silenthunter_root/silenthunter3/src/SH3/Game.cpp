@@ -510,7 +510,7 @@ void CGame::Update(float dt, bool render)
         for (int i = 1; i < 32; i++)
             ((sRefTarget*)m_multiplayer)->Action(t);
     }
-    MsgNet::GetDefaultMessenger()->vf05();
+    MsgNet::GetDefaultMessenger()->Update();
     for (sMaterial* mat = sMaterial::globallist; mat; mat = (sMaterial*)mat->next) {
         mat->Action(dt);
         ((char*)mat)[0xa6] = 0;

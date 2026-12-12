@@ -1,5 +1,5 @@
-// IMessengerDll.h - the DLL's view of MsgNet::IMessenger (included by IMessageNet.h under
-// MESSAGENET_EXPORTS; sh3.exe keeps the placeholder names of the client view).  Same slots;
+// IMessengerDll.h - MsgNet::IMessenger (included by IMessageNet.h, for the DLL and its clients;
+// the clients had a view with placeholder names until the cleanup).  Slots and
 // names chosen from the implementation CMessenger (Messenger.h), types exact (they decide
 // the implementation's code, e.g. Post returns bool and takes a float delay).
 // What each slot does is described at its definition in Message.cpp (CMessenger).
@@ -7,7 +7,18 @@
 #ifndef MESSAGENET_IMESSENGERDLL_H
 #define MESSAGENET_IMESSENGERDLL_H
 
-class INetTransport;
+// Network transport used by the messenger (implemented by the game).  GetTime is the clock the
+// whole queue runs on (message times and 1/dispatch-rate periods are in its units, which the
+// game's transport defines; not established here);
+// Send hands one packet to the network (dest 0xFF from every call site in this DLL); Receive
+// returns the next incoming packet, or a null buffer when there is none.
+class INetTransport
+{
+public:
+    virtual float GetTime() = 0;
+    virtual void Send(void *buf, unsigned int size, bool reliable, unsigned char dest) = 0;
+    virtual void Receive(void **buf, unsigned int *size, bool *reliable) = 0;
+};
 struct SNetStats { unsigned int count; unsigned int bytes; };
 
 class MSGNET_API IMessenger

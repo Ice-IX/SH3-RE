@@ -252,7 +252,7 @@ void CPageGame::Action(float dt)
     }
     MsgNet::IMessenger* messenger = MsgNet::GetDefaultMessenger();
     if (messenger)
-        messenger->vf05();
+        messenger->Update();
     char* report = (char*)m_110;
     if (report && !report[0] && report[1])
         SH3Commands::PostCommand(0xc, 0, 0, 0);
@@ -278,7 +278,7 @@ void CPageGame::Action(float dt)
         }
     }
     if (messenger)
-        messenger->vf05();
+        messenger->Update();
 }
 
 // ---- views for the player-name labels (Mission / the multiplayer plugin)

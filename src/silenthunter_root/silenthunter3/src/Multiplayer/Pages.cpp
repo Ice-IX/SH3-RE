@@ -54,7 +54,7 @@ bool CPageBase::InitNet(unsigned char world, unsigned char machine, bool server)
         return false;
     // the client views' placeholder slots: messenger 6, ID manager 8 (Reset), 5 (SetCrtWorld),
     // 15 (SetLocalMachine), 17 (SetServer)
-    m->vf06();
+    m->Reset();
     idm->Reset();
     idm->SetCrtWorld(world);
     idm->SetLocalMachine(machine);
@@ -103,7 +103,7 @@ SPageEntry::SPageEntry()
 // FUNCTION: MULTIPLAYER 0x1000c230
 void CPageBase::Reset()
 {
-    MsgNet::GetDefaultMessenger()->vf10(0);
+    MsgNet::GetDefaultMessenger()->SetTransport(0);
     IMaster *m = QueryMaster();
     if (m) {
         m->ReleaseRecorder();

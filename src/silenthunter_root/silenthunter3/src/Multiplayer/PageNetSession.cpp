@@ -196,7 +196,7 @@ void CPageNetSession::PollJoining(int dt)
             SetB(0x138f);
             return;
         }
-        MsgNet::GetDefaultMessenger()->vf10(m2->GetClientCallback());   // the client's net callback, see Master.cpp
+        MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m2->GetClientCallback());   // the client's net callback, see Master.cpp
         IClientConnection *c = (IClientConnection *)GetConnection(0);
         short res = c->Connect((int)r->m_Session.m_szAltAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (int)r->m_szUser, (int)r->m_Session.m_szPassword, 0);
         // a connection error (-1100..-1106) on the first address: try the host's other address
@@ -296,7 +296,7 @@ void CPageNetSession::PollLoading(int dt)
     if (cn && cn->IsJoined()) {
         if (m && m_pDownload) {
             m_pDownload->Update(dt);
-            MsgNet::GetDefaultMessenger()->vf05();
+            MsgNet::GetDefaultMessenger()->Update();
             if (!m_pDownload->IsComplete())
                 return;
             CLobbyRemote *r = GetRemoteLobby(0);
@@ -354,7 +354,7 @@ bool CPageNetSession::Request2(SPageEntry *e)
     IMaster *m = QueryMaster();
     if (m->CreateClient() < 0)
         return false;
-    MsgNet::GetDefaultMessenger()->vf10(m->GetClientCallback());
+    MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     IClientConnection *cn = QueryConnection();
     if (cn->Connect((int)s->m_szA1, (unsigned short)s->m_n19C, (int)e->m_Name, (int)e->m_Text, 0) < 0) {
         m->ReleaseClient();
@@ -427,7 +427,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
         m->ReleaseServer();
         return false;
     }
-    MsgNet::GetDefaultMessenger()->vf10(m->GetClientCallback());
+    MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
     if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_sz173, (int)rec->m_szPassword, 0) < 0) {
@@ -537,7 +537,7 @@ void CPageNetSession::StartRecording(int arg)
     rec->SetSourceB(0);
     rec->SetSourceC(0);
     rec->SetMachine(idm->GetLocalMachine());
-    msg->vf10((int)rec);
+    msg->SetTransport((MsgNet::INetTransport *)rec);
 }
 
 // State 1 (our name): rebuild the session list from the LAN lobby when it changed (sessions of
@@ -871,7 +871,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
         OnMessage(0, 0);
         return false;
     }
-    MsgNet::GetDefaultMessenger()->vf10(m->GetClientCallback());
+    MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
     if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_sz173, (int)rec->m_szPassword, 0) < 0) {
