@@ -1223,6 +1223,9 @@ listed here and in the commit):
   Unregister); the hit is SRayHit (m_vDir, m_pObject, m_pSource); the emitter is sAmmoDamageInfo (m_fEF).
   envsim.json (dll_check, func_eq) renamed. V1: renames only (vftable symbols in the ctor / dtor / Clone; same
   bodies); the VS2022 image orders the COMDATs by name, so IExplosive::OnImpact now follows OnHit (placement only).
+- EnvSim's FastGenView goes: GeneratorControl reads Particles' FastParticleGenerator (ParticleGeneratorBase's
+  m_LifeScale .. m_OpacityScale, m_LocalWind, m_bStopped; m_Velocity); the include takes the duplicate
+  FASTPARTICLEGENERATOR_CLASSID line. V1: codegen only (FastGenSpeedControl::Action: base / index swapped in one store).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

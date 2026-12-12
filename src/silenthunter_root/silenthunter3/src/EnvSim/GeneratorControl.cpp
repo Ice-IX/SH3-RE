@@ -198,28 +198,28 @@ void FastGenSpeedControl::Action(float dt)
         // P4b fix: the walk stops once m_nSaved generators are saved (the index i, as the original; ours had a j never incremented)
         for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
             if (gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID)) {
-                FastGenView *g = (FastGenView *)gen;
-                m_pSaved[i].velocity = g->velocity;
-                m_pSaved[i].weight = g->weight;
-                m_pSaved[i].size = g->size;
-                m_pSaved[i].opacity = g->opacity;
-                m_pSaved[i].life = g->life;
-                m_pSaved[i].density = g->density;
-                m_pSaved[i].wind[0] = g->wind[0];
-                m_pSaved[i].wind[1] = g->wind[1];
-                m_pSaved[i].wind[2] = g->wind[2];
-                g->velocity = m_Params.velocity;
-                g->weight = m_Params.weight;
-                g->size = m_Params.size;
-                g->opacity = m_Params.opacity;
+                FastParticleGenerator *g = (FastParticleGenerator *)gen;
+                m_pSaved[i].velocity = g->m_VelocityScale;
+                m_pSaved[i].weight = g->m_WeightScale;
+                m_pSaved[i].size = g->m_SizeScale;
+                m_pSaved[i].opacity = g->m_OpacityScale;
+                m_pSaved[i].life = g->m_LifeScale;
+                m_pSaved[i].density = g->m_DensityScale;
+                m_pSaved[i].wind[0] = g->m_LocalWind[0];
+                m_pSaved[i].wind[1] = g->m_LocalWind[1];
+                m_pSaved[i].wind[2] = g->m_LocalWind[2];
+                g->m_VelocityScale = m_Params.velocity;
+                g->m_WeightScale = m_Params.weight;
+                g->m_SizeScale = m_Params.size;
+                g->m_OpacityScale = m_Params.opacity;
                 if (i != 1) {
-                    g->wind[0] = m_Params.wind[0];
-                    g->wind[1] = m_Params.wind[1];
-                    g->wind[2] = m_Params.wind[2];
+                    g->m_LocalWind[0] = m_Params.wind[0];
+                    g->m_LocalWind[1] = m_Params.wind[1];
+                    g->m_LocalWind[2] = m_Params.wind[2];
                 } else {
-                    g->wind[0] = m_vWind2[0];
-                    g->wind[1] = m_vWind2[1];
-                    g->wind[2] = m_vWind2[2];
+                    g->m_LocalWind[0] = m_vWind2[0];
+                    g->m_LocalWind[1] = m_vWind2[1];
+                    g->m_LocalWind[2] = m_vWind2[2];
                 }
                 i++;
             }
@@ -231,13 +231,13 @@ void FastGenSpeedControl::Action(float dt)
         return;
     bool done = false;
     for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
-        FastGenView *g = (FastGenView *)gen;
-        STAB_DO(if (gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) && g->stopped) { i++; continue; }) if (!gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) || g->stopped)   // GC-05: a stopped generator keeps its m_pSaved slot (i counts every fast generator)
+        FastParticleGenerator *g = (FastParticleGenerator *)gen;
+        STAB_DO(if (gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) && g->m_bStopped) { i++; continue; }) if (!gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) || g->m_bStopped)   // GC-05: a stopped generator keeps its m_pSaved slot (i counts every fast generator)
             continue;
         if (!done) {
             // the forward speed, smoothed
             float v[3];
-            VectorInverseRotate(v, obj->world.m, g->dir);
+            VectorInverseRotate(v, obj->world.m, g->m_Velocity);
             float speed = v[2] > 0 ? v[2] : 0;
             m_f84 += (speed - m_f84) * 0.01f;
             done = true;
@@ -255,23 +255,23 @@ void FastGenSpeedControl::Action(float dt)
         } else
             t = 0;
         m_f88 = t;
-        g->velocity = (m_pSaved[i].velocity - m_Params.velocity) * t + m_Params.velocity;
-        g->weight = (m_pSaved[i].weight - m_Params.weight) * t + m_Params.weight;
-        g->size = (m_pSaved[i].size - m_Params.size) * t + m_Params.size;
+        g->m_VelocityScale = (m_pSaved[i].velocity - m_Params.velocity) * t + m_Params.velocity;
+        g->m_WeightScale = (m_pSaved[i].weight - m_Params.weight) * t + m_Params.weight;
+        g->m_SizeScale = (m_pSaved[i].size - m_Params.size) * t + m_Params.size;
         if (!(m_f84 <= m_fMin))        // P4b: (the same)
-            g->opacity =(m_pSaved[i].opacity - m_Params.opacity) * t + m_Params.opacity;
+            g->m_OpacityScale =(m_pSaved[i].opacity - m_Params.opacity) * t + m_Params.opacity;
         else {
             float k = (m_f84 - 0.05f) / (m_fMin - 0.05f);
             if (k < 0)
                 k = 0;
-            g->opacity = k * m_Params.opacity;
+            g->m_OpacityScale = k * m_Params.opacity;
         }
-        g->life = (m_pSaved[i].life - m_Params.life) * t + m_Params.life;
-        g->density = (m_pSaved[i].density - m_Params.density) * t + m_Params.density;
+        g->m_LifeScale = (m_pSaved[i].life - m_Params.life) * t + m_Params.life;
+        g->m_DensityScale = (m_pSaved[i].density - m_Params.density) * t + m_Params.density;
         if (i != 1)
-            VectorLerp(g->wind, m_Params.wind, m_pSaved[i].wind, t);
+            VectorLerp(g->m_LocalWind, m_Params.wind, m_pSaved[i].wind, t);
         else
-            VectorLerp(g->wind, m_vWind2, m_pSaved[i].wind, t);
+            VectorLerp(g->m_LocalWind, m_vWind2, m_pSaved[i].wind, t);
         i++;
     }
 }

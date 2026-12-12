@@ -7,7 +7,7 @@
 
 #define FASTGENHEIGHTCONTROL_CLASSID 0xF4E9E843
 #define FASTGENSPEEDCONTROL_CLASSID  0xE4B7F4E3
-#define FASTPARTICLEGENERATOR_CLASSID 0x39EEEBA5     // the controllers it drives (Particles.act)
+#include "../Particles/FastParticleGenerator.h"   // the controllers it drives (Particles.act)
 
 // Stops the fast particle generators of its object while the object is below Min or above Max.
 class FastGenHeightControl : public sController
@@ -81,25 +81,6 @@ public:
     FastGenSpeedControlClass();
     virtual unsigned int GetClassID() { return FASTGENSPEEDCONTROL_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) FastGenSpeedControl(list, (sObject *)id0); }
-};
-
-// The fast particle generator (Particles.act) as these controls see it.  FITTED: the names.
-struct FastGenView
-{
-    char  _pad[0x44];
-    float life;                     // +0x44
-    float density;                  // +0x48
-    float velocity;                 // +0x4C
-    float weight;                   // +0x50
-    float size;                     // +0x54
-    float _unk_0x58;
-    float opacity;                  // +0x5C
-    float _unk_0x60;
-    float wind[3];                  // +0x64
-    char  _pad_0x70[0x8D - 0x70];
-    bool  stopped;                  // +0x8D
-    char  _pad_0x8e[0xC0 - 0x8E];
-    float dir[3];                   // +0xC0
 };
 
 #endif
