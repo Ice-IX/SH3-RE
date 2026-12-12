@@ -103,7 +103,7 @@ public:
     virtual void ApplyImpulse(float *j, float *r);                         // 29 0x10030920
     virtual void AddForce(float *f, float *r);                             // 30 0x10030a10
     virtual sController *AddDelayedImpulse(float *j, float *r, float delay); // 31 0x10030aa0
-    virtual void vf32(int, int) {}                                         // 0x100043d0 (emitted with Airplane)
+    virtual void vf32(sObject **, int) {}                                         // 0x100043d0 (emitted with Airplane)
     virtual void MoveTo(float *pos, int);                                  // 33 0x10031060
     virtual void SetState(float *pos, SSimMat3 &rot, bool resetMotion, bool resetForces); // 34 0x100304f0
     virtual void vf35(float) {}                                            // 0x1002f190  called at the start of every integration sub-step (dt): derived units add their forces here

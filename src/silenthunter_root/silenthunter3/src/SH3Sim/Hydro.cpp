@@ -154,13 +154,12 @@ inline void HydroSet3(float *v, float x, float y, float z)
     v[2] = z;
 }
 
-// A body point into the world: out = f.r * p + f.t.   // FITTED helper (the original reaches the frame
-// through one address: the target's local transform, the unit's frame)
-inline void HydroToWorld(float *out, SSimFrame &f, float *p)
+// A body point into the world: out = f.m * p + f.t (the target's local transform).   // FITTED helper
+inline void HydroToWorld(float *out, Transform3D &f, float *p)
 {
-    out[2] = f.r.m[2][0] * p[0] + f.r.m[2][1] * p[1] + f.r.m[2][2] * p[2] + f.t[2];
-    out[0] = f.r.m[0][0] * p[0] + f.r.m[0][1] * p[1] + f.r.m[0][2] * p[2] + f.t[0];
-    out[1] = f.r.m[1][0] * p[0] + f.r.m[1][1] * p[1] + f.r.m[1][2] * p[2] + f.t[1];
+    out[2] = f.m[2][0] * p[0] + f.m[2][1] * p[1] + f.m[2][2] * p[2] + f.t[2];
+    out[0] = f.m[0][0] * p[0] + f.m[0][1] * p[1] + f.m[0][2] * p[2] + f.t[0];
+    out[1] = f.m[1][0] * p[0] + f.m[1][1] * p[1] + f.m[1][2] * p[2] + f.t[1];
 }
 
 // The same for vf35's points with the original's groupings there: (m20 p0 + m22 p2) + m21 p1, (m01 p1 + m00 p0)
@@ -200,7 +199,7 @@ int obj_Hydro::Init()
     HydroSet3(m_vCenter, (g->bboxMax[0] + g->bboxMin[0]) * 0.5f, m_f180 * 0.1f + g->bboxMin[1],
               (g->bboxMax[2] - z0) * m_f184 + z0);
     float p[3];
-    HydroToWorld(p, *(SSimFrame *)&t->local, m_vCenter);                  // FITTED cast (Transform3D's layout)
+    HydroToWorld(p, t->local, m_vCenter);
     SimScale(p, p, 10.0f);
     CSimUnitBase::SetState(p, *(SSimMat3 *)t->local.m, true, true);
     m_fLength = (t->geometry->bboxMax[2] - t->geometry->bboxMin[2]) * 10.0f;
@@ -443,11 +442,10 @@ void obj_Hydro::Destroy(bool detach)
 // replicated to the other machines through m_pNet.  0.0009842064 = 1 / 1016.047, kg back to
 // tons, since the piece's Init converts again.)
 // FUNCTION: SH3SIM 0x100061a0
-void obj_Hydro::vf32(int a, int n)
+void obj_Hydro::vf32(sObject **parts, int n)
 {
     sObject *t = (sObject *)target;
     if (t) {
-        sObject **parts = (sObject **)a;                                    // FITTED cast (the slot is declared (int, int))
         for (int i = 0; i < n; i++) {
             sObject *part = parts[i];
             if (m_pNet)

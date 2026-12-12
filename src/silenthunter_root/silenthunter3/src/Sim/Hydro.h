@@ -84,7 +84,7 @@ public:
     __declspec(noinline) virtual int Init();                               // 0x100051e0 (FITTED noinline: a STUB; amun_Bold::Init calls it)
     __declspec(noinline) virtual void Update(float dt);                    // 0x10005a50 (FITTED noinline: a STUB; amun_Bold::Update calls it)
     virtual void CreateNet();                                              // 0x10005180
-    virtual void vf32(int, int);                                           // 0x100061a0  break up into n floating pieces (sObject *[n])
+    virtual void vf32(sObject **parts, int n);                             // 0x100061a0  break up into n floating pieces (sObject *[n])
     __declspec(noinline) virtual void vf35(float);                         // 0x10005b00 (FITTED noinline: a STUB; unit_Ship::vf35 calls it)  gravity, buoyancy, drag
     virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 40 0x100063c0 (debug text)
 };

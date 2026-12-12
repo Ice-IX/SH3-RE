@@ -237,7 +237,7 @@
    "P8 emucheck 2026-11-25: 24 runs (12 at fpcw 0x027f, 12 at 0x007f), 72 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 7/9; remaining one-way / unreached, eosB untaken.py: 2 of 2 untaken blocks the same normalised code on both sides, 0 differing and 0 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P8.md review classes"
   ],
-  "symbol": "?vf32@obj_Hydro@@UAEXHH@Z"
+  "symbol": "?vf32@obj_Hydro@@UAEXPAPAUsObject@@H@Z"
  },
  "10006710": {
   "evidence": [

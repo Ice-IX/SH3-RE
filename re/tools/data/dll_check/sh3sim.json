@@ -330,7 +330,7 @@
 "?Destroy@obj_Hydro@@UAEX_N@Z"
 ],
 "100061a0": [
-"?vf32@obj_Hydro@@UAEXHH@Z"
+"?vf32@obj_Hydro@@UAEXPAPAUsObject@@H@Z"
 ],
 "100063c0": [
 "?vf40@obj_Hydro@@UAEXPAUsCamera@@HHPAD@Z"

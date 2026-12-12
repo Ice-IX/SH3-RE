@@ -1161,6 +1161,8 @@ listed here and in the commit):
   m_n18C) and m_Points[10] (new SHydroPoint: m_fDraught, m_vPos, m_fShare; a union with m_n1CC, whose memset /
   memcpy stay). AIShip, AIFight, AcousticTorpedo and Airplane read the floats. V1: codegen only (obj_Hydro::Init:
   the single point's two zero stores scheduled earlier).
+- Hydro.cpp's two remaining casts go: HydroToWorld takes the target's Transform3D (was a SSimFrame cast), and
+  slot 32 is vf32(sObject **parts, int n) in CSimUnitBase and obj_Hydro (was (int, int)). V1: PASS (renames only).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
