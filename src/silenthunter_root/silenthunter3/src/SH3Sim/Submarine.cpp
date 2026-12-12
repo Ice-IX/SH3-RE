@@ -241,7 +241,7 @@ int unit_Submarine::Init()
                 m_300.m_pDamage = &q->m_fFlood;
                 break;
             case 0x1E:
-                m_370.m_n4 = (int)&q->m_fFlood;
+                m_370.m_pDamage = &q->m_fFlood;
                 break;
             case 0x35:
             case 0x75:

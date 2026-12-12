@@ -56,18 +56,20 @@ int cmdr_AIHumanSub::Init()
         return r;
     if (!((sRefTarget *)m_nF8)->IsKindOf(SUBMARINE_CLASSID))
         { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nC)->m_pA8 == &m_fSkill) ((CSimAttached *)w->m_nC)->m_pA8 = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
+    // x: CGameInfo::m_compState (+ 0x30), the compartments' efficiencies: [4] the motors, [3] the diesels,
+    // [5] / [8] the torpedo rooms.  Raw: game/gameinfo.h needs sh3's include paths (lib/include, Menubase).
     char *x = (char *)m_pGame->m_gameInfo;
-    char *sub = (char *)m_nF8;
+    unit_Submarine *sub = (unit_Submarine *)m_nF8;
     if (x) {
-        *(float **)(sub + 0x370) = (float *)(x + 0x40);
-        ((unit_Submarine *)sub)->m_300.m_pOn = (float *)(x + 0x3c);
-        if (((unit_Submarine *)sub)->m_pWeapons) {
-            ((unit_Submarine *)sub)->m_pWeapons->m_Banks[0].m_p10 = (float *)(x + 0x44);
-            ((unit_Submarine *)sub)->m_pWeapons->m_Banks[1].m_p10 = (float *)(x + 0x50);
+        sub->m_370.m_pOn = (float *)(x + 0x40);
+        sub->m_300.m_pOn = (float *)(x + 0x3c);
+        if (sub->m_pWeapons) {
+            sub->m_pWeapons->m_Banks[0].m_p10 = (float *)(x + 0x44);
+            sub->m_pWeapons->m_Banks[1].m_p10 = (float *)(x + 0x50);
         }
     }
     m_Point.Reset();
-    *(float *)(sub + 0x33c) = *(float *)(sub + 0x380) / g_SimDetection[2].fSensitivity * 0.074087992f;
-    *(float *)(sub + 0x4b8) = g_SimDetection[2].fSensitivity * 1.3f;
+    sub->m_f33C = sub->m_370.m_f10 / g_SimDetection[2].fSensitivity * 0.074087992f;
+    sub->m_f4B8 = g_SimDetection[2].fSensitivity * 1.3f;
     return 0;
 }

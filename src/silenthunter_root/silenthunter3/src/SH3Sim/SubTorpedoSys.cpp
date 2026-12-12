@@ -808,7 +808,7 @@ void wpn_SubTorpedoSys::Update(float dt)
         (&m_Banks[0])->m_fLaunchWait = 0;
     if ((&m_Banks[1])->m_fLaunchWait != 0 && ((&m_Banks[1])->m_fLaunchWait -= dt) < 0)
         (&m_Banks[1])->m_fLaunchWait = 0;
-    if ((m_n148 & 1) && !*((bool *)m_Link.m_pTarget + 0x4BC))
+    if ((m_n148 & 1) && !((unit_Submarine *)m_Link.m_pTarget)->m_b4BC)
         Reload(dt);
     if (m_n148 & 2)
         Launch(dt);

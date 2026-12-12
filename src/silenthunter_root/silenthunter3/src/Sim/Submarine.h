@@ -29,7 +29,7 @@ struct SSub358
 // The battery/air group: two owned buffers at +0x08/+0x0C (40 bytes).   // FITTED
 struct SSub370
 {
-    int    m_n0, m_n4;
+    float *m_pOn, *m_pDamage;               // +0x00  bound game values (as SShip300): motors on, motor damage
     void  *m_p8, *m_pC;                     // freed by the original instance
     float  m_f10, m_f14, m_f18;
     int    m_n1C, m_n20, m_n24;

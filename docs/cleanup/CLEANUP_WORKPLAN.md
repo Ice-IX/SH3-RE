@@ -1077,6 +1077,11 @@ listed here and in the commit):
 - CPSim (ours): CPSimIntReloadPaused's sys + 0x84 is wpn_SubTorpedoSys::m_Link.m_pTarget, the boat's + 0x180 /
   + 0xB4 obj_Hydro::m_f180 (gc_height) / m_Frame.t[1]; CPSimWolfpack's fight + 0x48 is CSimController::m_pGame,
   its + 0x836 CGameSim::m_time.wMinute (the low byte, as GWX's cave). V1: PASS.
+- unit_Submarine's SSub370 (m_370, the electric motors: SShip300's layout) has m_pOn / m_pDamage (were m_n0 / m_n4).
+  AIHumanSub::Init's submarine reads are typed (+ 0x370 m_370.m_pOn, + 0x380 m_370.m_f10, + 0x33C m_f33C, + 0x4B8
+  m_f4B8); its CGameInfo reads (m_compState[3], [4], [5], [8]) stay raw with a comment: game/gameinfo.h needs sh3's
+  include paths (lib/include, Menubase). Searchlight's net state + 0x3C is sController::running; SubTorpedoSys'
+  + 0x4BC is unit_Submarine::m_b4BC. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

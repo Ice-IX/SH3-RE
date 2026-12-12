@@ -231,5 +231,5 @@ int CSimSearchlightNet::OnNetMessage(CSimMsg *msg)
 void CSimSearchlightNet::SerializeState(CMsgStream *s)
 {
     CSimTurretNet::SerializeState(s);
-    SimSerByte(s, (unsigned char *)m_pCtl + 0x3c);
+    SimSerByte(s, (unsigned char *)&m_pCtl->running);     // the light on
 }
