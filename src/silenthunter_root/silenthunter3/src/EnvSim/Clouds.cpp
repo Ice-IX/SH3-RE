@@ -336,7 +336,7 @@ void Clouds::Action(float dt)
     }
 }
 
-#define CAM_F(cam, off) (*(float *)((char *)(cam) + (off)))    // sCamera +0xF0..+0xFC (client view: padding)
+
 
 // FUNCTION: ENVSIM 0x10001cb0
 bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
@@ -358,21 +358,21 @@ bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     tex.t[1] = m_fScrollV;
     float v[12][4];             // the vertex shader constants c0-c11
     if (m_pProgram) {
-        float sx = CAM_F(cam, 0xf0);
+        float sx = cam->projX;
         v[0][0] = sx * tr->m[0][0];
         v[0][1] = sx * tr->m[0][1];
         v[0][2] = sx * tr->m[0][2];
-        v[0][3] = tr->t[0] * CAM_F(cam, 0xf0);
-        float sy = CAM_F(cam, 0xf4);
+        v[0][3] = tr->t[0] * cam->projX;
+        float sy = cam->projY;
         v[1][0] = sy * tr->m[1][0];
         v[1][1] = sy * tr->m[1][1];
         v[1][2] = sy * tr->m[1][2];
-        v[1][3] = tr->t[1] * CAM_F(cam, 0xf4);
-        float sz = CAM_F(cam, 0xf8);
+        v[1][3] = tr->t[1] * cam->projY;
+        float sz = cam->projZ;
         v[2][0] = sz * tr->m[2][0];
         v[2][1] = sz * tr->m[2][1];
         v[2][2] = sz * tr->m[2][2];
-        v[2][3] = tr->t[2] * CAM_F(cam, 0xf8) + CAM_F(cam, 0xfc);
+        v[2][3] = tr->t[2] * cam->projZ + cam->projZOffset;
         v[3][0] = tr->m[2][0];
         v[3][1] = tr->m[2][1];
         v[3][2] = tr->m[2][2];

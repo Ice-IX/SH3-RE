@@ -1,5 +1,5 @@
 // SEnvMgrNet.h - helper types of SEnvMgr.h (EnvSim.act): the messages' stream helpers, the
-// game's mission weather as EnvSim reads it and the weather state sent to the other machines.
+// game's classes SEnvMgr reads (CGameSim and its members) and the weather state sent to the other machines.
 // FITTED: the file and every name in it (split from SEnvMgr.h to keep its attested __LINE__ 341).
 #ifndef ENVSIM_SENVMGRNET_H
 #define ENVSIM_SENVMGRNET_H
@@ -56,9 +56,8 @@ public:
     void SerializeInt(int &v) { if (writing) WriteInt(v); else ReadInt(&v); }
 };
 
-// The game's weather of the mission (the scene root's +0x7E4 object, sh3.exe), as EnvSim reads it.
 // The game root: sh3.exe's CGameSim (game/GameSim.h).  EnvSim holds it as an sRuntimeInstance; the cast keeps
-// the plain pointer (no base adjustment), as the offset reads did.
+// the plain pointer (no base adjustment).
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif

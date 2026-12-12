@@ -8,7 +8,28 @@
 #define ENVCOLORS_CLASSID 0x3FABB4CE
 
 // One weather type: its colour sets for different sun altitudes (0x48 bytes each).
-struct EnvColorSet { char data[0x48]; };
+struct EnvColorSet
+{
+    float m_fSunAltitude;           // +0x00 "SunAltitudeAngle" (degrees)
+    unsigned int m_dwClouds;        // +0x04 "CloudsColor"
+    unsigned int m_dwFog;           // +0x08 "FogColor"
+    unsigned int m_dwUnderwaterFog; // +0x0C "UnderwaterFogColor"
+    unsigned int m_dwWaterLight;    // +0x10 "WaterLightColor"
+    unsigned int m_dwWaterDark;     // +0x14 "WaterDarkColor"
+    unsigned int m_dwUnderwaterUp;  // +0x18 "UnderwaterUpColor".Color
+    float m_fUnderwaterUp;          // +0x1C "UnderwaterUpColor".intensity
+    unsigned int m_dwUnderwaterDown; // +0x20 "UnderwaterDownColor".Color
+    float m_fUnderwaterDown;        // +0x24 "UnderwaterDownColor".intensity
+    unsigned int m_dwSunLight;      // +0x28 "SunLightColor"
+    unsigned int m_dwSunReflect;    // +0x2C "SunReflectColor"
+    unsigned int m_dwAmbientLight;  // +0x30 "AmbientLightColor"
+    unsigned int m_dwSun;           // +0x34 "SunColor"
+    unsigned int m_dwSunHalo;       // +0x38 "SunHaloColor"
+    unsigned int m_dwShipWakeAbove; // +0x3C "ShipWakeAboveWaterColor"
+    unsigned int m_dwShipWakeUnder; // +0x40 "ShipWakeUnderWaterColor"
+    float m_fSunLightMul;           // +0x44 "SunLightMultiplication"
+};
+#line 12
 struct EnvWeatherType
 {
     EnvColorSet *colors;            // +0x00  "Colors"

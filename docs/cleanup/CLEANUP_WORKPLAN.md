@@ -1233,6 +1233,10 @@ listed here and in the commit):
   for both compilers now). ENV_OBJROOT / ENV_OBJCTLS cast sObject's _unk_0xa4 / _unk_0xa0. V1: codegen only
   (SEnvMgr::Init: foam float copies by movss instead of mov; SEnvMgr::Animate: the player loop counts up and reads
   the slot twice, root (= m_pRoot) instead of a reload of m_pRoot: the same addresses and values).
+- EnvSim's EnvColorSet has its 18 fields (from the property names; was char data[0x48]); the property table and
+  SEnvMgr's GetColor / GetFloat calls give offsetof(EnvColorSet, ...). GetFloatAt / GetColorAt keep the read at a
+  byte offset: that is the original's API (the offset is their argument). Clouds' CAM_F goes (sCamera projX ..
+  projZOffset). EnvSim has no views or raw offset reads left. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -1422,8 +1422,8 @@ bool SEnvMgr::UpdateSun()
         float w = 0.0f;
         if (m_pClouds)
             w = m_pClouds->GetWeather();
-        unsigned int color = m_pColors->GetColor(w, m_fSunAltitude, 0x34);
-        unsigned int halo = m_pColors->GetColor(w, m_fSunAltitude, 0x38);
+        unsigned int color = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwSun));
+        unsigned int halo = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwSunHalo));
         float a = (m_fSunHaloStartFade - m_fSunAltitude) / (m_fSunHaloStartFade - m_fSunHaloEndFade);
         if (a > 1.0f)
             a = 1.0f;
@@ -2119,7 +2119,7 @@ void SEnvMgr::Update()
     float w = 0.0f;
     if (m_pClouds && m_pColors) {
         w = m_pClouds->GetWeather();
-        m_pClouds->m_dwColor40 = m_pColors->GetColor(w, m_fSunAltitude, 4);
+        m_pClouds->m_dwColor40 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwClouds));
     }
     Flash *flash = m_pFlash;
     if (flash && !flash->m_bDebug) {
@@ -2129,14 +2129,14 @@ void SEnvMgr::Update()
             flash->m_bActive = false;
     }
     if (m_pAmbientLight && m_pColors) {
-        ColorToRGB(m_pAmbientLight->color, m_pColors->GetColor(w, m_fSunAltitude, 0x30));
+        ColorToRGB(m_pAmbientLight->color, m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwAmbientLight)));
         m_pAmbientLight->dirty = true;
     }
     if (m_pSunLight && m_pColors) {
-        unsigned int c = m_pColors->GetColor(w, m_fSunAltitude, 0x28);
+        unsigned int c = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwSunLight));
         ColorToRGB(m_pSunLight->color, c);
         ColorToRGB(m_pSunLight->diffuse, c);
-        m_pSunLight->intensity = m_pColors->GetFloat(w, m_fSunAltitude, 0x44);
+        m_pSunLight->intensity = m_pColors->GetFloat(w, m_fSunAltitude, offsetof(EnvColorSet, m_fSunLightMul));
         if (m_pClouds) {
             m_pClouds->m_dwColor44 = c;
             m_pSunLight->world.GetColumn(m_pClouds->m_vDir48, 1);
@@ -2144,31 +2144,31 @@ void SEnvMgr::Update()
         m_pSunLight->dirty = true;
     }
     if (m_pSunReflection && m_pColors) {
-        ColorToRGB(m_pSunReflection->color, m_pColors->GetColor(w, m_fSunAltitude, 0x2C));
+        ColorToRGB(m_pSunReflection->color, m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwSunReflect)));
         m_pSunReflection->dirty = true;
     }
     if (m_pColors) {
-        g_dwShipWakeColor = m_pColors->GetColor(w, m_fSunAltitude, 0x3C);
-        g_dwShipWakeColor2 = m_pColors->GetColor(w, m_fSunAltitude, 0x40);
+        g_dwShipWakeColor = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwShipWakeAbove));
+        g_dwShipWakeColor2 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwShipWakeUnder));
         if (m_pFastGenClass)
             m_pFastGenClass->Message(0, g_dwShipWakeColor, 0);   // FastParticleGeneratorClass: the ship wake colour
     }
     if (m_pRoot) {
         if (m_pColors) {
-            unsigned int c10 = m_pColors->GetColor(w, m_fSunAltitude, 0x10);
-            unsigned int c14 = m_pColors->GetColor(w, m_fSunAltitude, 0x14);
+            unsigned int c10 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwWaterLight));
+            unsigned int c14 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwWaterDark));
             ColorToRGB(&EnvGameRoot(m_pRoot)->m_water.m_sea.m_30, c10);
             ColorToRGB(&EnvGameRoot(m_pRoot)->m_water.m_sea.m_40, c14);
-            unsigned int c18 = m_pColors->GetColor(w, m_fSunAltitude, 0x18);
-            float f1c = m_pColors->GetFloat(w, m_fSunAltitude, 0x1C);
-            unsigned int c20 = m_pColors->GetColor(w, m_fSunAltitude, 0x20);
-            float f24 = m_pColors->GetFloat(w, m_fSunAltitude, 0x24);
+            unsigned int c18 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwUnderwaterUp));
+            float f1c = m_pColors->GetFloat(w, m_fSunAltitude, offsetof(EnvColorSet, m_fUnderwaterUp));
+            unsigned int c20 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwUnderwaterDown));
+            float f24 = m_pColors->GetFloat(w, m_fSunAltitude, offsetof(EnvColorSet, m_fUnderwaterDown));
             ColorToVector(c18, EnvGameRoot(m_pRoot)->m_waterColor0, true);
             EnvGameRoot(m_pRoot)->m_waterAlpha0 = f1c;
             ColorToVector(c20, EnvGameRoot(m_pRoot)->m_waterColor1, true);
             EnvGameRoot(m_pRoot)->m_waterAlpha1 = f24;
-            unsigned int c8 = m_pColors->GetColor(w, m_fSunAltitude, 8);
-            unsigned int cc = m_pColors->GetColor(w, m_fSunAltitude, 0xC);
+            unsigned int c8 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwFog));
+            unsigned int cc = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwUnderwaterFog));
             EnvGameRoot(m_pRoot)->m_fogAbove.color = c8;
             EnvGameRoot(m_pRoot)->m_fogUnder.color = cc;
             EnvGameRoot(m_pRoot)->m_water.m_reflColor = c8;

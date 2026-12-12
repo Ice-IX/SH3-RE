@@ -32,26 +32,26 @@ EnvColorsClass::EnvColorsClass()
     ExportClass("EnvColors", "EnvColors User Data.", (RuntimeCategory)1002,
         new(__FILE__, __LINE__) CListProp("WeatherTypes", "List of different weather types", (void *)offsetof(EnvColors, m_pWeatherTypes), (void *)offsetof(EnvColors, m_nWeatherTypes), 8,
             new(__FILE__, __LINE__) CGroupProp("Colors", "Colors for diferent sun positions", 0,
-                new(__FILE__, __LINE__) CListProp("Colors", "Colors for diferent sun positions", 0, (void *)0x4, 0x48,
+                new(__FILE__, __LINE__) CListProp("Colors", "Colors for diferent sun positions", (void *)offsetof(EnvWeatherType, colors), (void *)offsetof(EnvWeatherType, count), sizeof(EnvColorSet),
                     new(__FILE__, __LINE__) CGroupProp(0, 0, 0,
-                        new(__FILE__, __LINE__) CCopyProp("SunAltitudeAngle", "float", "The sun altitude angle corresponding to following values", 0, 4,
-                        new(__FILE__, __LINE__) CCopyProp("CloudsColor", "color", "The clouds should be white during the day, red at sunset and dark during the night", (void *)0x4, 4,
-                        new(__FILE__, __LINE__) CCopyProp("FogColor", "color", "The fog color should match the sky texture color at horizon", (void *)0x8, 4,
-                        new(__FILE__, __LINE__) CCopyProp("UnderwaterFogColor", "color", "The underwater fog color", (void *)0xC, 4,
+                        new(__FILE__, __LINE__) CCopyProp("SunAltitudeAngle", "float", "The sun altitude angle corresponding to following values", (void *)offsetof(EnvColorSet, m_fSunAltitude), 4,
+                        new(__FILE__, __LINE__) CCopyProp("CloudsColor", "color", "The clouds should be white during the day, red at sunset and dark during the night", (void *)offsetof(EnvColorSet, m_dwClouds), 4,
+                        new(__FILE__, __LINE__) CCopyProp("FogColor", "color", "The fog color should match the sky texture color at horizon", (void *)offsetof(EnvColorSet, m_dwFog), 4,
+                        new(__FILE__, __LINE__) CCopyProp("UnderwaterFogColor", "color", "The underwater fog color", (void *)offsetof(EnvColorSet, m_dwUnderwaterFog), 4,
 
-                        new(__FILE__, __LINE__) CCopyProp("SunColor", "color", "Sun turns to red at sunrise/sunset", (void *)0x34, 4,
-                        new(__FILE__, __LINE__) CCopyProp("SunHaloColor", "color", "Sun halo color", (void *)0x38, 4,
-                        new(__FILE__, __LINE__) CCopyProp("SunLightColor", "color", "Color of the sun directional light", (void *)0x28, 4,
-                        new(__FILE__, __LINE__) CCopyProp("SunReflectColor", "color", "Color of the light reflected by sea water", (void *)0x2C, 4,
-                        new(__FILE__, __LINE__) CCopyProp("AmbientLightColor", "color", "Ambient light color", (void *)0x30, 4,
+                        new(__FILE__, __LINE__) CCopyProp("SunColor", "color", "Sun turns to red at sunrise/sunset", (void *)offsetof(EnvColorSet, m_dwSun), 4,
+                        new(__FILE__, __LINE__) CCopyProp("SunHaloColor", "color", "Sun halo color", (void *)offsetof(EnvColorSet, m_dwSunHalo), 4,
+                        new(__FILE__, __LINE__) CCopyProp("SunLightColor", "color", "Color of the sun directional light", (void *)offsetof(EnvColorSet, m_dwSunLight), 4,
+                        new(__FILE__, __LINE__) CCopyProp("SunReflectColor", "color", "Color of the light reflected by sea water", (void *)offsetof(EnvColorSet, m_dwSunReflect), 4,
+                        new(__FILE__, __LINE__) CCopyProp("AmbientLightColor", "color", "Ambient light color", (void *)offsetof(EnvColorSet, m_dwAmbientLight), 4,
 
-                        new(__FILE__, __LINE__) CCopyProp("WaterLightColor", "color", "Light water color (67, 128, 139)", (void *)0x10, 4,
-                        new(__FILE__, __LINE__) CCopyProp("WaterDarkColor", "color", "Dark water color (36, 76, 93)", (void *)0x14, 4,
-                        new(__FILE__, __LINE__) CCopyProp("UnderwaterUpColor", "struct {color Color=2;float intensity=0.2f/*0..1*/;}", "Light near water surface", (void *)0x18, 8,
-                        new(__FILE__, __LINE__) CCopyProp("UnderwaterDownColor", "struct {color Color;float intensity=0.7f/*0..1*/;}", "Light at water bottom", (void *)0x20, 8,
-                        new(__FILE__, __LINE__) CCopyProp("ShipWakeAboveWaterColor", "color", "", (void *)0x3C, 4,
-                        new(__FILE__, __LINE__) CCopyProp("ShipWakeUnderWaterColor", "color", "", (void *)0x40, 4,
-                        new(__FILE__, __LINE__) CCopyProp("SunLightMultiplication", "float?=1.0f", "", (void *)0x44, 4, 0)))))))))))))))), 0), 0), 0), 0));
+                        new(__FILE__, __LINE__) CCopyProp("WaterLightColor", "color", "Light water color (67, 128, 139)", (void *)offsetof(EnvColorSet, m_dwWaterLight), 4,
+                        new(__FILE__, __LINE__) CCopyProp("WaterDarkColor", "color", "Dark water color (36, 76, 93)", (void *)offsetof(EnvColorSet, m_dwWaterDark), 4,
+                        new(__FILE__, __LINE__) CCopyProp("UnderwaterUpColor", "struct {color Color=2;float intensity=0.2f/*0..1*/;}", "Light near water surface", (void *)offsetof(EnvColorSet, m_dwUnderwaterUp), 8,
+                        new(__FILE__, __LINE__) CCopyProp("UnderwaterDownColor", "struct {color Color;float intensity=0.7f/*0..1*/;}", "Light at water bottom", (void *)offsetof(EnvColorSet, m_dwUnderwaterDown), 8,
+                        new(__FILE__, __LINE__) CCopyProp("ShipWakeAboveWaterColor", "color", "", (void *)offsetof(EnvColorSet, m_dwShipWakeAbove), 4,
+                        new(__FILE__, __LINE__) CCopyProp("ShipWakeUnderWaterColor", "color", "", (void *)offsetof(EnvColorSet, m_dwShipWakeUnder), 4,
+                        new(__FILE__, __LINE__) CCopyProp("SunLightMultiplication", "float?=1.0f", "", (void *)offsetof(EnvColorSet, m_fSunLightMul), 4, 0)))))))))))))))), 0), 0), 0), 0));
 }
 ENG_ASSERT_OFFSET(EnvColors, m_pWeatherTypes, 0x18);
 ENG_ASSERT_OFFSET(EnvColors, m_nWeatherTypes, 0x1c);
