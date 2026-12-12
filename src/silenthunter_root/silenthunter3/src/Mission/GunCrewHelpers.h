@@ -1,5 +1,5 @@
 // GunCrewHelpers.h -- the gun crews' inline helpers shared by MisFight.cpp, CrewAI.cpp and ContactSettings.cpp,
-// included where the first of them (CrewUnit) stood: each file's callers follow it.  Needs MisFight_views.h,
+// included where the first of them (CrewUnit) stood: each file's callers follow it.  Needs MisFightSim.h,
 // Kernel (Random32), the contact list and selection (g_pContactList, Selection_Set), g_pRadioReports and
 // CCrewAIConfig first.
 #ifndef MISSION_GUNCREWHELPERS_H

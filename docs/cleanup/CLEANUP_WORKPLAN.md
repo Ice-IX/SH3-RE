@@ -1295,6 +1295,7 @@ listed here and in the commit):
   are m_pPlayerUnit / m_pPlayers (CUnit::m_nSide); IsAirWatchDark / GetAirBaseSide take CMisUnitsConfig * (sh3.order
   follows; VS2022 inlines both). SDetectorView is cmdr_AIHumanSub (m_Point.m_nC). MisFight_views.h has no views left
   (only includes). V1: PASS.
+- Mission: MisFight_views.h renamed MisFightSim.h (the engine classes the combat TUs read). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

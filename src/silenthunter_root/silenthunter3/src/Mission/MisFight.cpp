@@ -701,7 +701,7 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
 //
 //
 
-#include "MisFight_views.h"   // the views shared with MisFight.cpp / CrewAI.cpp / ContactSettings.cpp
+#include "MisFightSim.h"   // the engine classes read by MisFight.cpp / CrewAI.cpp / ContactSettings.cpp
 int OppositeSide(int side);         // 0x4bc460 (MissionGenerator.cpp)
 
 //
