@@ -958,6 +958,11 @@ listed here and in the commit):
   (the equipment library; DamageEffects, ObjectRemains, SH3CollisionEffects), m_player (SH3CollisionEffects,
   SH3ColManager's SCENE_COMMANDS), m_terrain, m_loader->root->local.t (SCENE_VIEW / VIEW_ORIGIN); sGeometry
   numFaces / bboxMin (SH3ColManager, Debris); sCamera viewRight / viewBottom (StaticObject). V1: PASS.
+- SH3CollisionEffects' COL_* macros use ColisionableObject's members (target, the CCollisionFx base and its
+  m_pEffect, m_pBody->m_fMass, m_fArmor). COL_FX converts through a reference: a pointer cast to the base adds a
+  null test (col ? col + 0x74 : 0) the original does not have. V1: PASS. Left in SH3Collisions: AmmoDamageInfo.h's
+  CArmorInfo / CHitTarget views, ColisionableObject.cpp's SZonesPropsData view (SH3ZonesProps' data), the
+  g_pZonesProps / CZone / zone-state reads, DamageEffects' m_vDir from ColisionableObject.cpp, CPCollisions, Explossive.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -39,11 +39,11 @@ struct CEffectCtl : public sController
     float m_fDuration;              // +0x60
 };
 
-#define COL_OBJECT(c)   (*(sObject **)((char *)(c) + 0x2C))
-#define COL_FX(c)       ((CCollisionFx *)((char *)(c) + 0x74))
-#define COL_EFFECT(c)   ((sAutoPointer *)((char *)(c) + 0x78))
-#define COL_BODY(c)     (*(char **)((char *)(c) + 0xC8))
-#define COL_MASS(c)     (*(float *)(COL_BODY(c) + 0x58))
+#define COL_OBJECT(c)   ((sObject *)((ColisionableObject *)(c))->target)
+#define COL_FX(c)       (&(CCollisionFx &)*(ColisionableObject *)(c))   // (a reference: no null test, as the original)
+#define COL_EFFECT(c)   (&COL_FX(c)->m_pEffect)
+#define COL_BODY(c)     (((ColisionableObject *)(c))->m_pBody)
+#define COL_MASS(c)     (COL_BODY(c)->m_fMass)
 class CZonesProps;
 extern CZonesProps *g_pZonesProps;                  // SH3ZonesProps.cpp
 void TransformPoint(float *r, float *tr, float *v); // ColisionableObject.cpp
@@ -270,7 +270,7 @@ bool SH3CollisionEffects::OnImpact(char *hit_)
     h.m_pZoneType = 0;
     info.m_fMinRadius = 0.1f;
     info.m_fMaxRadius = 0.5f;
-    info.m_fAP = *(float *)((char *)col + 0xB0) + 1.0f;
+    info.m_fAP = col->m_fArmor + 1.0f;
     h.m_pColObj = col;
     h.m_pHit = h.m_pObject;
     VectorInverseTransform(*(float (*)[3])h.m_vLocal, h.m_pObject->world, *(float (*)[3])hit->m_vPoint);
