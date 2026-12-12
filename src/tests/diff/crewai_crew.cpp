@@ -82,7 +82,7 @@ void RunCrew(int n, void* vft)
         handler[0x84 / 4] = unit;
         CCrewAI* ai = (CCrewAI*)calloc(1, sizeof(CCrewAI));
         ai->m_target.m_pOwner = ai;
-        ai->m_pHandler = (CCrewMsgHandler*)handler;
+        ai->m_pHandler = (SubCmd*)handler;
         ai->m_n124 = 1;
         unsigned char* cs[NC];
         for (int i = 0; i < NC; i++)
