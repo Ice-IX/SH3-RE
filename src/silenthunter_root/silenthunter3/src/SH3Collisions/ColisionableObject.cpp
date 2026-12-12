@@ -18,7 +18,7 @@
 #include "SH3ZonesCtrl.h"
 #include "../Stability/Stability.h"
 #include <set>      // COL-12
-#define DAMAGEEFFECTS_CLASSID   0x3697E86F      // DamageEffects.cpp
+#include "DamageEffects.h"   // DamageEffects (CreateDamage sets its m_vDir)
 #define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp
 #define ZONESPROPS_CLASSID      0x346F3CD1      // SH3ZonesProps.cpp
 #define HYDRO_CLASSID           0x2DD7AA02      // the ship's rigid body (another DLL)
@@ -211,7 +211,7 @@ void ColisionableObject::CreateDamage(sObject *obj, CZoneState *zone_, float *di
         }
         ((sController *)de)->running = true;
         if (dir) {
-            float *d = (float *)((char *)de + 0x9C);
+            float *d = ((DamageEffects *)de)->m_vDir;
             d[0] = dir[0];
             d[1] = dir[1];
             d[2] = dir[2];

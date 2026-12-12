@@ -11,8 +11,6 @@
 #include "../Utils/Utils.h"
 
 #define DEBRIS_CLASSID      0x4D90186A
-#define ZONES_CLASSID       0x1D477B17      // the SH3ZonesCtrl sub-object of a geometry
-#define MSG_ZONES_GETMESH   10000           // our name: returns the zones' mesh (CZonesMesh)
 
 float RandomRange(float min, float max);    // AmmoDamageInfo.cpp
 void UpdateZones(sObject *obj);             // our name: 0x1000fda0 (another TU)
@@ -25,47 +23,8 @@ inline float RandomRangeInline(float min, float max)
     return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min);
 }
 
-// The list node by which other TUs find the debris controllers (vftable 0x100197f4).
-template <class T> struct TListNode : public sAutoList     // our name
-{
-    T *owner;                       // +0x0C
-    TListNode() : sAutoList(0) { owner = 0; }
-};
-
-// The zones' mesh returned by MSG_ZONES_GETMESH (only the members used here).  // FITTED
-struct CZonesMesh
-{
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual int *GetMaterial(void *src);            // 3
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void SetMode(int mode, int value);      // 7
-    int   _pad04[3];
-    int   m_n10;                    // +0x10
-};
-
-// One damage zone of the SH3ZonesCtrl object (stride 0x68).  // FITTED
-struct CZone
-{
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual float SetDamage(float f, int a, int b, int c);   // 3
-    char  _pad04[0x64];
-};
-
-// The SH3ZonesCtrl sub-object (only the members used here).  // FITTED
-struct CZonesCtrl : public sRuntimeInstance
-{
-    char   _pad18[0x38 - 0x18];
-    CZone *m_pZones;                // +0x38
-    virtual void v9();
-    virtual void v10();
-    virtual int GetZoneCount();     // 11
-};
+#include "SH3ZonesCtrl.h"    // CZonesCtrl, CZonesMesh, CZoneState, TListNode (were views here)
+#include "DamageEffects.h"   // DamageEffects (was a view here)
 
 // The "obj_Hydro" splash controller (only the members used here).  // FITTED
 struct CHydro : public sController
@@ -82,13 +41,6 @@ struct CHydro : public sController
     virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
     virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
     virtual void Start();           // 22
-};
-
-// The "DamageEffects" controller (DamageEffects.cpp, ctor 0x10005ff0, 0xB8 bytes; only the members used here).
-struct DamageEffects : public sController
-{
-    char _pad40[0xB8 - 0x40];
-    DamageEffects(sRuntimeInstance **list, unsigned int owner, int);
 };
 
 extern sAutoList *g_DebrisList;     // 0x1002047c
@@ -191,11 +143,11 @@ void Debris::Start()
         m_pZones = (CZonesCtrl *)s_pZonesClass->CreateInstance(&obj->subObjects, 0, 0);
     if (m_pZones) {
         CZonesMesh *mesh = (CZonesMesh *)m_pZones->Message(MSG_ZONES_GETMESH, 0, 0);
-        if (mesh && !mesh->m_n10) {
-            mesh->GetMaterial((char *)obj->geometry->bboxMin)[2] = 0x56;
-            mesh->SetMode(0, 0);
-            mesh->SetMode(1, 2);
-            mesh->SetMode(0, 2);
+        if (mesh && !mesh->m_nBoxes) {
+            mesh->AddBox(obj->geometry->bboxMin)->m_nType = 0x56;
+            mesh->SplitBox(0, 0);
+            mesh->SplitBox(1, 2);
+            mesh->SplitBox(0, 2);
             int size;
             char *data = m_pZones->GetData(0, &size);
             if (data) {
@@ -264,8 +216,8 @@ void Debris::Action(float dt)
             m_fTimer = 0;
             if (m_pZones) {
                 for (int i = 0; i < m_pZones->GetZoneCount(); i++)
-                    m_pZones->m_pZones[i].SetDamage(RandomRange(0.5f, 1.0f), 1, 0, 0);
-                DamageEffects *s = new DamageEffects((sRuntimeInstance **)&obj->controllers, m_nOwner, 0);
+                    m_pZones->m_pStates[i].SetDamage(RandomRange(0.5f, 1.0f), true, 0, 0);
+                DamageEffects *s = ::new DamageEffects((sRuntimeInstance **)&obj->controllers, m_nOwner, 0);   // (global new and delete, as the original: not TColMessage's)
                 s->Assign(obj, 0, 0);
                 s->Reset();
                 return;

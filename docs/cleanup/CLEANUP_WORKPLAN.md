@@ -983,6 +983,12 @@ listed here and in the commit):
   sAmmoDamageInfo::Penetrates(sObject *, SRayHit *); SRayHit::m_pZoneType is a CZoneType *. dll_check / func_eq names
   updated. V1 codegen-only: ApplyDamage keeps the GetDamage pointer in expl's dead slot (+0x0C, expl in esi) instead
   of hit's (+0x10); Penetrates differs only by the renamed call.
+- New SH3Collisions/DamageEffects.h: the DamageEffects controller class (out of DamageEffects.cpp). ColisionableObject's
+  CreateDamage sets its m_vDir (was de + 0x9C). Debris.cpp's views go: DamageEffects, CZonesCtrl (+0x38 m_pStates),
+  CZone (the 0x68-byte CZoneState: SetDamage), CZonesMesh (slot 3 AddBox, whose m_nType is set; slot 7 SplitBox;
+  +0x10 m_nBoxes) and its TListNode copy; it includes SH3ZonesCtrl.h. Debris' new DamageEffects is ::new (the
+  original's global delete on the unwind path, not TColMessage's fitted one). V1 codegen-only: Debris::Action passes
+  SetDamage's float 0 delay with mov [esp], 0 instead of push 0 (branch offsets follow).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

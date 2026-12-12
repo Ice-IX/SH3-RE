@@ -16,7 +16,6 @@
 #include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
 
 STAB_SWITCH(FixZoneLinkRelink, 0)
-#define DAMAGEEFFECTS_CLASSID   0x3697E86F
 #define COLOBJECT_CLASSID       0x3420F55B
 #define ZONES_CLASSID           0x1D477B17
 #define REMAINS_CLASSID         0x3205B553      // ObjectRemains.cpp
@@ -89,43 +88,7 @@ void SetNetHierarchy(sObject *obj, bool set, bool breakable);       // Colisiona
 float RandomRange(float min, float max);                            // AmmoDamageInfo.cpp
 void TransformPoint(float *r, float *tr, float *v);                 // ColisionableObject.cpp
 
-class DamageEffects : public sController, public CDamageMessage, public ISaveLoad
-{
-public:
-    bool          m_bStarted;       // +0x78
-    float         m_fSinkDepth;     // +0x7C
-    float         m_fSinkSpeed;     // +0x80
-    float         m_fFadeTime;      // +0x84
-    float         m_fLastDepth;     // +0x88
-    bool          m_bMaster;        // +0x8C
-    sObject      *m_pRoot;          // +0x90
-    CZonesCtrl  *m_pZones;         // +0x94
-    CObjectRemains *m_pRemains;     // +0x98
-    float         m_vDir[3];        // +0x9C
-    float        *m_pLevels;        // +0xA8
-    int           m_nState;         // +0xAC
-    int           m_nB0;            // +0xB0
-    float         m_fSendTimer;     // +0xB4
-
-    DamageEffects(sRuntimeInstance **list, unsigned int owner, int);
-    DamageEffects(DamageEffects &other);
-    virtual ~DamageEffects();
-    virtual unsigned int GetClassID() { return DAMAGEEFFECTS_CLASSID; }
-    virtual bool IsKindOf(unsigned int id);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual sRuntimeInstance *Clone() { return new DamageEffects(*this); }
-    virtual sRuntimeClass *GetRuntimeClass();
-    virtual void Action(float dt);
-    virtual void *GetInterface(unsigned int iid, unsigned short role);
-    virtual bool HandleMessage(IBaseObject *sender);
-    virtual void ConfigObject(unsigned int cfg);
-    virtual int InstantSave(IMessenger *messenger, char const *const file, char const *const name);
-
-    void Explode(CZone *zone);
-    bool Sink(float *dir, CZonesCtrl *zones);
-    void StartEffect(CZoneState *zone, float *pos);
-    int Flood(float dt);
-};
+#include "DamageEffects.h"   // DamageEffects (its own header, cleanup C5)
 
 class DamageEffectsClass : public CRuntimeProps
 {
