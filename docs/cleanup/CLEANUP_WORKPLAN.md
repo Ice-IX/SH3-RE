@@ -1242,6 +1242,10 @@ listed here and in the commit):
   m_pProps, the player boat's zones, is CMisSelection::m_pZones (was int m_00) and GetSelectionA's result; PageBarracks'
   SPlayerBoat / SBoatComp are CZonesProps / CZoneType (m_pTypes[comp].m_nHitPoints). MisTargeting's GameplaySettings
   +0x1C is m_bSwitch[7] (ManualTargetingSystem). sh3.order renamed (CMisSelection's entry was stale). V1: PASS (renames).
+- Mission: MisUnits_views.h's SLogTarget is CUnitInstance (m_unit) and SKillerCtl is SH3Collisions' ColisionableObject
+  (COLOBJECT_CLASSID, m_nAttacker). m_nAttacker is now unsigned short (a network ID; LastAttacker compares it with
+  0xFFFF as the view did). V1: codegen only (ColisionableObject's two ctors and ApplyDamage: the -1 / 0xFFFF before a
+  16-bit store by mov eax,0xFFFF instead of or eax,-1; the same bits stored).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

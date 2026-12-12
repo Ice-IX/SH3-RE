@@ -27,7 +27,7 @@ inline int GetWaypointCount(CUnit* unit) { return unit->m_waypoints.m_size; }
 struct SRadioContact;
 // StrDup (0x403e00): SimExternalData.h's inline, called out of line (Game.cpp's copy is the one kept)
 #include "MisContacts.h"     // sUnitContact, CContactsManager, g_pContactsMgr
-struct SLogTarget { char _l00[0x28]; void* m_pObject; };
+#include "../game/UnitInstance.h"   // CUnitInstance (FindDamageController's result)
 sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Logging.cpp)
 
 #include "../SH3/MPMaster.h"   // IMultiplayerSession, GetMultiplayerMaster (the "Multiplayer.Master" session; GetMode slot 31: 2 server, 3 client)
@@ -54,7 +54,6 @@ struct SGunTarget { char _t00[0x2c]; void* m_pObject; };   // +2c compared with 
 
 #include "GunTargeting.h"        // CGunTargeting (MisUnits.cpp)
 
-// The killer's controller (0x3420f55b): its network ID.
-struct SKillerCtl { char _k00[0x174]; unsigned short m_nNetID; };   // controller 0x3420f55b
+#include "../SH3Collisions/ColisionableObject.h"   // ColisionableObject (COLOBJECT_CLASSID): the last attacker's network ID
 
 #endif // MISUNITS_VIEWS_H

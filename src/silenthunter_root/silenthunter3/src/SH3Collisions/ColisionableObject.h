@@ -304,7 +304,7 @@ public:
     float       m_vBox[6];          // +0x154
     bool        m_bInvulnerable;    // +0x16C
     int         m_nDamageType;      // +0x170  type of the last damage (1 hit, 3 collision, 4 pressure)
-    short       m_nAttacker;        // +0x174  network id of the last attacker (-1 none)
+    unsigned short m_nAttacker;     // +0x174  network id of the last attacker (0xFFFF, -1: none)
     int         m_nState;           // +0x178  0 afloat, 1 set up, 2 sunk, 3 sinking/broken
     sRuntimeInstance *m_pColMgr;    // +0x17C
     CHitListeners *m_pListeners;    // +0x180

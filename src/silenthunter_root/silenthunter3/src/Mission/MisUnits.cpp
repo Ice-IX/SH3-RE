@@ -54,7 +54,7 @@ void __cdecl AddOrdersLogEntry(CGameSim* sim);   // 0x4769e0 (PageMissionOrder.c
 void __cdecl CountCrewGrades(int* a, int* b, int* c);   // 0x440180 (SH3 CareerUtils.cpp)
 extern const double g_dDespawnRange;      // 0x52a330
 extern const double g_dSpawnRange;        // 0x52a338
-// SKillerCtl: MisUnits_views.h
+// ColisionableObject: SH3Collisions/ColisionableObject.h
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to);   // 0x4b83b0 (Logging.cpp)
 float __cdecl GetSpeedKnots(struct SUnitSim* unit);                       // 0x4b7f90 (Logging.cpp)
 
@@ -437,9 +437,9 @@ void CMisUnitsConfig::ReleaseUnit(CUnit* unit)
             if (c)
                 c->m_pSubObj = 0;
         }
-        SLogTarget* t = (SLogTarget*)FindDamageController(unit->m_pObject);
+        CUnitInstance* t = (CUnitInstance*)FindDamageController(unit->m_pObject);
         if (t)
-            t->m_pObject = 0;
+            t->m_unit = 0;
         ShowUnitObject(unit->m_pObject, false, m_bServer);
         sObject* obj = unit->m_pObject;
         obj->parent->RemoveChild(obj, false, true);
@@ -811,23 +811,23 @@ static CUnit* LastAttackerUnit(unsigned short id)
 }
 
 // The unit's ColisionableObject (SH3Collisions, class 0x3420f55b) seen as OnUnitDestroyed sees it: m_nAttacker.
-static SKillerCtl* LastAttackerCtl(CUnit* unit)
+static ColisionableObject* LastAttackerCtl(CUnit* unit)
 {
-    return unit && unit->m_pObject ? (SKillerCtl*)utl::FindCtl(unit->m_pObject, 0x3420f55b, false) : 0;
+    return unit && unit->m_pObject ? (ColisionableObject*)utl::FindCtl(unit->m_pObject, COLOBJECT_CLASSID, false) : 0;
 }
 
 static void PostLastAttacker(MsgNet::SIDNet to, CUnit* unit, CUnit* player)
 {
     if (!unit || (unit->m_nFlags & 1))      // booked: OnUnitDestroyed never reads its attacker again
         return;
-    SKillerCtl* ctl = LastAttackerCtl(unit);
-    if (!ctl || ctl->m_nNetID == LASTATTACKER_NONE)
+    ColisionableObject* ctl = LastAttackerCtl(unit);
+    if (!ctl || ctl->m_nAttacker == LASTATTACKER_NONE)
         return;
-    CUnit* attacker = LastAttackerUnit(ctl->m_nNetID);
+    CUnit* attacker = LastAttackerUnit(ctl->m_nAttacker);
     SLastAttackerRec rec;
     rec.m_nVictim = ((SNetEntity*)unit)->m_netID.id;
-    rec.m_nAttacker = ctl->m_nNetID;
-    rec.m_nKind = LastAttackerKindOf(ctl->m_nNetID, player ? ((SNetEntity*)player)->m_netID.id : LASTATTACKER_NONE,
+    rec.m_nAttacker = ctl->m_nAttacker;
+    rec.m_nKind = LastAttackerKindOf(ctl->m_nAttacker, player ? ((SNetEntity*)player)->m_netID.id : LASTATTACKER_NONE,
                                      attacker != 0);
     if (!rec.m_nKind || rec.m_nVictim == LASTATTACKER_NONE)
         return;                             // the attacker is gone: nobody, as in a game that was never loaded
@@ -879,15 +879,15 @@ void CMisUnitsConfig::RestoreLastAttackers()
         CUnit* victim = LastAttackerUnit(rec.m_nVictim);
         if (!victim || (victim->m_nFlags & 1))
             continue;
-        SKillerCtl* ctl = LastAttackerCtl(victim);
-        if (!ctl || ctl->m_nNetID != LASTATTACKER_NONE)
+        ColisionableObject* ctl = LastAttackerCtl(victim);
+        if (!ctl || ctl->m_nAttacker != LASTATTACKER_NONE)
             continue;
         CUnit* attacker = LastAttackerUnit(rec.m_nAttacker);
         unsigned short id = LastAttackerResolve(rec, LastAttackerCheck(victim->m_pszClass, victim->m_eType), player,
                                                 attacker != 0,
                                                 attacker ? LastAttackerCheck(attacker->m_pszClass, attacker->m_eType) : 0);
         if (id != LASTATTACKER_NONE)
-            ctl->m_nNetID = id;
+            ctl->m_nAttacker = id;
     }
 }
 
@@ -1004,11 +1004,11 @@ void CMisUnitsConfig::OnUnitDestroyed(CUnit* unit, sObject* killer, int cause)
     if (unit->m_nFlags & 1)
         return;
     int tonnage = (int)CSimData::ms_pstSimData->m_platforms.FindPlatform(unit)->m_fDisplacement;
-    SKillerCtl* ctl = (SKillerCtl*)utl::FindCtl(killer, 0x3420f55b, false);
+    ColisionableObject* ctl = (ColisionableObject*)utl::FindCtl(killer, COLOBJECT_CLASSID, false);
     if (!ctl)
         return;
     MsgNet::SIDNet sid;
-    sid.id = ctl->m_nNetID;
+    sid.id = ctl->m_nAttacker;
     sid.machine = 0;
     CUnitDestroyedMsg* msg = new CUnitDestroyedMsg(false);
     msg->Init(m_id, (SNetEntity*)unit, sid, cause, tonnage);
@@ -1310,15 +1310,15 @@ void CGunTargeting::UpdateTarget()
         unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
         for (sAutoList* n = m_pSight->GetTargets(); n; n = n->next) {
             char* h = *(char**)(*(char**)((char*)n + 0xc) + 0x2c);   // FITTED (hA2): the holder as a local
-            SLogTarget* obj = (SLogTarget*)(*(sRuntimeInstance**)(h + 0x20))->FindByID(0xa667529f, 0x7c5c6cff, 0);
-            sUnitContact* c = obj ? g_pContactsMgr->FindContact((CTypeID*)obj->m_pObject) : 0;
+            CUnitInstance* obj = (CUnitInstance*)(*(sRuntimeInstance**)(h + 0x20))->FindByID(0xa667529f, 0x7c5c6cff, 0);
+            sUnitContact* c = obj ? g_pContactsMgr->FindContact((CTypeID*)obj->m_unit) : 0;
             if (m_pSight->m_pLocked && obj
-                && m_pSight->m_pLocked->m_pObject == ((CUnit*)obj->m_pObject)->m_pObject) {
-                locked = (CUnit*)obj->m_pObject;
+                && m_pSight->m_pLocked->m_pObject == obj->m_unit->m_pObject) {
+                locked = obj->m_unit;
                 m_pContact = c;
             }
             if (c)
-                g_pContactsMgr->UpdateContact((CTypeID*)obj->m_pObject, now, (CEarthCoords*)obj->m_pObject, c->m_samples[0].m_dir, c->m_samples[0].m_fHeading,
+                g_pContactsMgr->UpdateContact((CTypeID*)obj->m_unit, now, obj->m_unit, c->m_samples[0].m_dir, c->m_samples[0].m_fHeading,
                                               c->m_samples[0].m_fSpeed, 8, c->m_type, c->m_side, 1);
         }
     }
