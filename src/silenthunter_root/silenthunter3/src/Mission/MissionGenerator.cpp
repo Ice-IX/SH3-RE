@@ -167,30 +167,30 @@ bool CMissionGenerator::IsGroupAcceptable(CUnitGroup* group, int)
 }
 // A random group may be used if traffic is off, or one of its type-0..4 units exists in the roster that year.
 // FUNCTION: SH3 0x004bc730
-bool CMissionGenerator::IsDefAvailable(SRndGroupDef* def, long year)
+bool CMissionGenerator::IsDefAvailable(CRandomUnitGroup* def, long year)
 {
     if (m_nTraffic == 0)
         return true;
     for (int i = 0; i < def->m_units.m_size; i++) {
-        SRndUnitDef* u = def->m_units.m_data[i];
+        CRandomUnit* u = def->m_units.m_data[i];
         if (!IsSmallShipType(u->m_eType))
             continue;
-        if (u->m_pszClass) {
-            SRosterEntry* r = (SRosterEntry*)CSimData::ms_pstSimData->m_roster.FindUnitRoster(u->m_pszCountry, u->m_pszClass);
+        if (u->m_szClass) {
+            CClassRoster* r = CSimData::ms_pstSimData->m_roster.FindUnitRoster(u->m_szOrigin, u->m_szClass);
             // MIS-38 (B, FixMpGeneratorServiceDates): a class entering or leaving service on the mission date
             // counts as available, as in the type-only branch below (<= / >=)
             if (STAB_FIX(FixMpGeneratorServiceDates)) {
-                if (r && r->m_nFrom <= year && r->m_nTo >= year)
+                if (r && r->m_nAppearanceDate <= year && r->m_nDisappearanceDate >= year)
                     return true;
             } else
-            if (STAB_SEL(r && r->m_nFrom < year && r->m_nTo > year, r->m_nFrom < year && r->m_nTo > year))   // MIS-16: unknown class: not available
+            if (STAB_SEL(r && r->m_nAppearanceDate < year && r->m_nDisappearanceDate > year, r->m_nAppearanceDate < year && r->m_nDisappearanceDate > year))   // MIS-16: unknown class: not available
                 return true;
         } else {
             // the country's first roster (CCountry::m_rosters[0], its sea units)
-            CCountry* c = CSimData::ms_pstSimData->m_roster.FindCountryByName(u->m_pszCountry); STAB_DO(if (!c) continue)   // MIS-16
+            CCountry* c = CSimData::ms_pstSimData->m_roster.FindCountryByName(u->m_szOrigin); STAB_DO(if (!c) continue)   // MIS-16
             for (int k = 0; k < c->m_rosters[0].m_size; k++) {
-                SRosterEntry* r = (SRosterEntry*)c->m_rosters[0].m_data[k];
-                if (r->m_eType == u->m_eType && r->m_nFrom <= year && r->m_nTo >= year)
+                CClassRoster* r = (CClassRoster*)c->m_rosters[0].m_data[k];
+                if (r->m_eType == u->m_eType && r->m_nAppearanceDate <= year && r->m_nDisappearanceDate >= year)
                     return true;
             }
         }
@@ -199,16 +199,16 @@ bool CMissionGenerator::IsDefAvailable(SRndGroupDef* def, long year)
 }
 // Inside the air cover of any air base: distance to the base <= its air group's radius (km).
 // FUNCTION: SH3 0x004bc800
-bool CMissionGenerator::IsInsideZone(CEarthCoords pos, TVector<CEarthCoords*> centers, TVector<SZoneDef*> radii)
+bool CMissionGenerator::IsInsideZone(CEarthCoords pos, TVector<CEarthCoords*> centers, TVector<CAirGroup*> radii)
 {
     for (int i = 0; i < radii.m_size; i++) {
-        SZoneDef* r = radii.m_data[i];
+        CAirGroup* r = radii.m_data[i];
         CEarthCoords* c = centers.m_data[i];
         if (r) {
             double dx = pos.m_dX - c->m_dX;
             double dz = pos.m_dZ - c->m_dZ;
             float dy = pos.m_fY - c->m_fY;
-            if (!(sqrt(dy * dy + dz * dz + dx * dx) > r->m_fRadiusKm * 1000.0f))
+            if (!(sqrt(dy * dy + dz * dz + dx * dx) > r->m_fMaxRadius * 1000.0f))
                 return true;
         }
     }
@@ -803,7 +803,7 @@ bool CMissionGenerator::Generate(const char* file)
 // Air bases (type 406) of the enemy side active at date/time.
 static inline bool IsActiveAirBase(CUnit* u, long date, long time)
 {
-    SUnitRoute* r = (SUnitRoute*)u;
+    CUnit* r = u;
     if (u->m_eType != 406) return false;
     long entry = r->m_nEntryDate, last = r->m_nExitDate;   // both read before the first date test (sh3.exe 0x4bdd64 / 0x4bde4f load +0xac above the jl)
     return date >= entry && date <= last && (date != entry || time >= r->m_nEntryTime) && (date != last || time <= r->m_nExitTime);
@@ -816,10 +816,10 @@ static inline bool IsActiveAirBase(CUnit* u, long date, long time)
 CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, long time)
 {
     TVector<CEarthCoords*> airBases(256);
-    TVector<SZoneDef*> airGroups(256);
+    TVector<CAirGroup*> airGroups(256);
     TVector<CUnitGroup*> groups(256);
-    TVector<SRndGroupInst*> insts(256);
-    TVector<SRndGroupDef*> rndGroups(256);
+    TVector<CRandomUnitGroupInst*> insts(256);
+    TVector<CRandomUnitGroup*> rndGroups(256);
     int enemy = m_n34 == 1 ? 2 : OppositeSide(m_n34);
     int i;
 
@@ -839,11 +839,11 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
         }
     }
     for (i = 0; i < airBases.size(); i++) {
-        CPlatform* platform = SimPlatforms()->FindPlatform((CUnit*)airBases[i]); STAB_DO(if (!platform) { airGroups.push_back((SZoneDef*)0); continue; })   // MIS-15: base of an unknown class: no zone
+        CPlatform* platform = SimPlatforms()->FindPlatform((CUnit*)airBases[i]); STAB_DO(if (!platform) { airGroups.push_back((CAirGroup*)0); continue; })   // MIS-15: base of an unknown class: no zone
         long t = ((CUnit*)airBases[i])->m_eType;
         CAirGroup* air = t >= 400 && t <= 408 ? ((CLand*)platform)->GetAirGroup(date)
                                               : ((CSea*)platform)->GetAirGroup(date);
-        airGroups.push_back((SZoneDef*)air);
+        airGroups.push_back(air);
     }
 
     for (int g2 = 0; g2 < mission->m_groups.size(); g2++) {
@@ -876,10 +876,10 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
             continue;
         if (!m_b28 && inZone)
             continue;
-        SUnitRoute* route = (SUnitRoute*)group->m_pLeader;
-        if (route->m_nCurWaypoint == route->m_nWaypoints - 1) {
+        CUnit* route = group->m_pLeader;
+        if (route->m_nCurWaypoint == route->m_waypoints.m_size - 1) {
             CUnit* l = group->m_pLeader;
-            CEarthCoords* wp = route->m_ppWaypoints[route->m_nWaypoints - 1];
+            CEarthCoords* wp = route->m_waypoints.m_data[route->m_waypoints.m_size - 1];
             double dx = l->m_dX - wp->m_dX;
             double dz = l->m_dZ - wp->m_dZ;
             float dy = l->m_fY - wp->m_fY;
@@ -890,10 +890,10 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
     }
 
     for (int r = 0; r < mission->m_randomGroups.size(); r++) {
-        SRndGroupDef* rg = (SRndGroupDef*)mission->m_randomGroups[r];
-        if (STAB_SEL(!rg->m_insts.size() || (unsigned)rg->m_nLeader >= (unsigned)rg->m_units.size(), !rg->m_insts.size()))   // MIS-03: CommandEntry outside the unit list
+        CRandomUnitGroup* rg = mission->m_randomGroups[r];
+        if (STAB_SEL(!rg->m_instances.size() || (unsigned)rg->m_nCommandEntry >= (unsigned)rg->m_units.size(), !rg->m_instances.size()))   // MIS-03: CommandEntry outside the unit list
             continue;
-        SRndUnitDef* lead = rg->m_units[rg->m_nLeader];
+        CRandomUnit* lead = rg->m_units[rg->m_nCommandEntry];
         if (lead->m_nSide != enemy)
             continue;
         long t = lead->m_eType;
@@ -905,13 +905,13 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
             continue;
         if (!IsDefAvailable(rg, date))
             continue;
-        for (int k = 0; k < rg->m_insts.size(); k++) {
-            SRndGroupInst* inst = rg->m_insts[k];
+        for (int k = 0; k < rg->m_instances.size(); k++) {
+            CRandomUnitGroupInst* inst = rg->m_instances[k];
             bool inZone = IsInsideZone(*inst, airBases, airGroups);
             if (m_b28 && !inZone) continue;   // two tests as in the group loop (sh3.exe 0x4be46f branches, no sete)
             if (!m_b28 && inZone) continue;
-            if (inst->m_nCurWaypoint == inst->m_nWaypoints - 1) {
-                CEarthCoords* wp = inst->m_ppWaypoints[inst->m_nWaypoints - 1];
+            if (inst->m_nCurWaypoint == inst->m_waypoints.m_size - 1) {
+                CEarthCoords* wp = inst->m_waypoints.m_data[inst->m_waypoints.m_size - 1];
                 double dx = inst->m_dX - wp->m_dX;
                 double dz = inst->m_dZ - wp->m_dZ;
                 float dy = inst->m_fY - wp->m_fY;
@@ -934,12 +934,12 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
             return 0;
     } else {
     pick -= groups.size();
-    SRndGroupInst* inst = insts[pick];
-    SRndGroupDef* rg = rndGroups[pick];
+    CRandomUnitGroupInst* inst = insts[pick];
+    CRandomUnitGroup* rg = rndGroups[pick];
     if (IsNearShallows(*inst))
         return 0;
     for (int u = 0; u < rg->m_units.size(); u++)
-        rg->m_units[u]->m_nProbability = 100;
+        rg->m_units[u]->m_nSpawnChance = 100;
     group = mission->CreateGroupFromRndGroupInst((CRandomUnitGroup*)rg, (CRandomUnitGroupInst*)inst);
     if (group) {
         if (m_nTraffic) {

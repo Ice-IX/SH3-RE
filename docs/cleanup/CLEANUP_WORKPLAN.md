@@ -1362,6 +1362,13 @@ listed here and in the commit):
   sh3.order's stale Selection_AddPoints line names the real function. V1: one function's label only:
   SetSoundVariant writes the same s_name address, but two SoundSM.obj globals (g_SoundSMRegister and the
   FixCrewSoundVariant6 switch) swapped places, so the nearest-symbol label differs (slot-only).
+- Mission: MissionGenerator.h's views removed: SRndGroupDef / SRndUnitDef / SRndGroupInst = SimData's
+  CRandomUnitGroup (leader index = m_nCommandEntry, m_insts = m_instances) / CRandomUnit (m_szOrigin, m_szClass,
+  m_nSpawnChance) / CRandomUnitGroupInst; SUnitRoute = CUnit (the waypoints CWaypointList::m_waypoints); SZoneDef =
+  CAirGroup (the zone radius is m_fMaxRadius, km); SRosterEntry = CClassRoster (m_nAppearanceDate /
+  m_nDisappearanceDate); SimSides / SimPlatforms = &CSimData::m_sides / m_platforms. V1: renames only (IsInsideZone,
+  sh3.order; three TVector dtors, paired with --pair). V1 flags IsInsideZone's unwind map because it looks the
+  renamed function up under its new name in the old image; its unwind table and funcinfo bytes are identical.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

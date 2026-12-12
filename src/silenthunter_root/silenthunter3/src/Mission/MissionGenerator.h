@@ -20,56 +20,11 @@ inline bool IsSurfaceShipType(long t) { return t >= 0 && t <= 13; }
 inline bool IsSmallShipType(long t) { return t >= 0 && t <= 4; }
 inline bool IsSubmarineType(long t) { return t >= 100 && t <= 104; }
 
-// Random-group definition used when picking escorts/convoys.
-struct SRndUnitDef {
-    char _r00[8];
-    long m_eType;          // +08
-    char* m_pszCountry;    // +0c
-    char* m_pszClass;      // +10
-    long m_nSide;          // +14
-    char _r18[0x30 - 0x18];
-    long m_nProbability;   // +30 (forced to 100 for the picked group)
-};
-// Instance (start position + waypoints) of a random group.
-struct SRndGroupInst : public CEarthCoords {
-    char _i20[0x28 - 0x20];
-    CEarthCoords** m_ppWaypoints;   // +28
-    int m_nWaypoints;               // +2c
-    char _i30[0x34 - 0x30];
-    int m_nCurWaypoint;             // +34
-};
-struct SRndGroupDef {      // CRandomUnitGroup
-    char _r00[0x54];
-    TVector<SRndUnitDef*> m_units;   // +54
-    TVector<SRndGroupInst*> m_insts; // +64
-    long m_nLeader;                  // +74 index of the leader in m_units
-};
-// Waypoint list part of a CUnit (CWaypointList at +0x20).
-struct SUnitRoute {
-    char _w00[0x28];
-    CEarthCoords** m_ppWaypoints;   // +28
-    int m_nWaypoints;               // +2c
-    char _w30[0x34 - 0x30];
-    int m_nCurWaypoint;             // +34
-    char _w38[0xa4 - 0x38];
-    long m_nEntryDate;              // +a4
-    long m_nEntryTime;              // +a8
-    long m_nExitDate;               // +ac
-    long m_nExitTime;               // +b0
-};
-struct SZoneDef {
-    char _z00[0x40];
-    float m_fRadiusKm;     // +40
-};
-struct SRosterEntry {
-    char _c00[0x0c];
-    long m_eType;          // +0c
-    long m_nFrom;          // +10
-    long m_nTo;            // +14
-};
+// The random groups, their unit templates and instances, the air groups and the class rosters are SimData's
+// CRandomUnitGroup, CRandomUnit, CRandomUnitGroupInst, CAirGroup and CClassRoster (SimData.h).
 
-inline CDefaultSideList* SimSides() { return (CDefaultSideList*)((char*)CSimData::ms_pstSimData + 8); }
-inline CPlatformsLibrary* SimPlatforms() { return (CPlatformsLibrary*)((char*)CSimData::ms_pstSimData + 0x40); }
+inline CDefaultSideList* SimSides() { return &CSimData::ms_pstSimData->m_sides; }
+inline CPlatformsLibrary* SimPlatforms() { return &CSimData::ms_pstSimData->m_platforms; }
 
 // The random (quick) mission generator: the settings of the mission setup page plus the code that
 // turns the campaign layers into a one-target mission file (MissionGenerator.cpp, whose comment
@@ -100,8 +55,8 @@ public:
     double GetSpawnDistance();
     void GetStartTime(int* hour, int* minute);
     bool IsGroupAcceptable(CUnitGroup* group, int);
-    bool IsDefAvailable(SRndGroupDef* def, long year);
-    bool IsInsideZone(CEarthCoords pos, TVector<CEarthCoords*> centers, TVector<SZoneDef*> radii);
+    bool IsDefAvailable(CRandomUnitGroup* def, long year);
+    bool IsInsideZone(CEarthCoords pos, TVector<CEarthCoords*> centers, TVector<CAirGroup*> radii);
     void ClearMission(CMission* mission, CUnitGroup* keep);
     void PlaceNear(CUnit* unit, float bearing, CEarthCoords from, double extra);
     void ApplyDates(CMission* mission);

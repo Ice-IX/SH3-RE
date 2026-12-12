@@ -3011,7 +3011,7 @@ WinMain@16
 ?GetStartTime@CMissionGenerator@@QAEXPAH0@Z
 ?IsGroupAcceptable@CMissionGenerator@@QAE_NPAVCUnitGroup@@H@Z
 ?IsDefAvailable@CMissionGenerator@@QAE_NPAUSRndGroupDef@@J@Z
-?IsInsideZone@CMissionGenerator@@QAE_NVCEarthCoords@@V?$TVector@PAVCEarthCoords@@@@V?$TVector@PAUSZoneDef@@@@@Z
+?IsInsideZone@CMissionGenerator@@QAE_NVCEarthCoords@@V?$TVector@PAVCEarthCoords@@@@V?$TVector@PAVCAirGroup@@@@@Z
 ??0CEarthCoords@@QAE@ABV0@@Z
 ?ClearMission@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@@Z
 ?PlaceNear@CMissionGenerator@@QAEXPAVCUnit@@MVCEarthCoords@@N@Z
