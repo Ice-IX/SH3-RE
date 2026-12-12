@@ -696,7 +696,7 @@ void UpdateZones(sObject *obj)
     if (z) {
         z->m_n30 = (int)obj;     // COL-08: types >= the count are reset per zone below, as in the original; negative ones are left to the type-use guards (STAB_ZONETYPE, LinkZones)
         z->m_node.Remove();
-        if (s_pObjList && z->m_pMesh->m_pAll)
+        if (s_pObjList && z->m_pMesh->m_pColSpheres)
             s_pObjList->Add(&z->m_node);
         for (int i = 0; i < z->GetZoneCount(); i++) {
             if (g_pZonesProps && g_pZonesProps->m_nTypes <= z->m_pStates[i].m_pZone->m_nType) {
@@ -782,21 +782,21 @@ void CZonesMesh::RemoveBox(int i)
 // The collision spheres: a copy of the spheres marked "Collision".
 void CZonesMesh::BuildCollision()
 {
-    if (m_pAll) {
-        delete[] m_pAll;
-        m_pAll = 0;
+    if (m_pColSpheres) {
+        delete[] m_pColSpheres;
+        m_pColSpheres = 0;
     }
-    m_n18 = 0;
+    m_nColSpheres = 0;
     int i;
     for (i = 0; i < m_nSpheres; i++)
         if (m_pSpheres[i].m_bCollision)
-            m_n18++;
-    if (m_n18) {
-        m_pAll = new CSphereZone[m_n18];
-        m_n18 = 0;
+            m_nColSpheres++;
+    if (m_nColSpheres) {
+        m_pColSpheres = new CSphereZone[m_nColSpheres];
+        m_nColSpheres = 0;
         for (i = 0; i < m_nSpheres; i++)
             if (m_pSpheres[i].m_bCollision)
-                ((CSphereZone *)m_pAll)[m_n18++] = m_pSpheres[i];
+                m_pColSpheres[m_nColSpheres++] = m_pSpheres[i];
     }
 }
 

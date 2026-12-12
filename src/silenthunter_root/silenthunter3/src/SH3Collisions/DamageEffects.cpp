@@ -235,7 +235,7 @@ void DamageEffects::Explode(CZone *zone)
 bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
 {
     sObject *obj = (sObject *)target;
-    if (!zones->m_pMesh->m_pAll || !s_pColObjectClass || !s_pHydroClass)
+    if (!zones->m_pMesh->m_pColSpheres || !s_pColObjectClass || !s_pHydroClass)
         return false;
     ReparentChildren(obj, obj->parent);
     sObject *p;
@@ -722,8 +722,8 @@ void DamageEffects::Action(float dt)
                 float ty = obj->world.t[1];
                 float low = 3.4028235e+38f;
                 CZonesMesh *mesh = m_pZones->m_pMesh;
-                for (int i = 0; i < mesh->m_n18; i++) {
-                    float *c = ((CZone *)((char *)mesh->m_pAll + i * 0x2C))->GetCenter();
+                for (int i = 0; i < mesh->m_nColSpheres; i++) {
+                    float *c = static_cast<CZone &>(mesh->m_pColSpheres[i]).GetCenter();
                     float h = uy * c[0] + ux * c[1] + uz * c[2] + ty;
                     if (h < low)
                         low = h;
@@ -1032,7 +1032,7 @@ void CZoneState::Update(float dt, float *plane)
         if (zone->m_nShape == 1)
             BoxCorner(plane, ((CBoxZone *)zone)->m_vMin, p);   // min, max: the box
         else {
-            float r = ZoneShapeData(zone)[3];      // the radius
+            float r = ((CSphereZone *)zone)->m_fRadius;
             float *c = zone->GetCenter();
             p[0] = r * plane[0] + c[0];
             p[1] = r * plane[1] + c[1];

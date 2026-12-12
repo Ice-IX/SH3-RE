@@ -1041,6 +1041,11 @@ listed here and in the commit):
   Hydro.h): + 0x324 m_nRecs, + 0x308 m_300.m_p8 (the rpm ratios). SimUnlink, copied in AICmdr.h and Funnel.cpp,
   is one definition at the end of Sim/Sim.h (after _SimMan's __LINE__ uses). V1 codegen-only: obj_Funnel::Init
   passes Bind's float 0 offset with mov [esp], 0 instead of push 0.
+- CZonesMesh::m_pAll / m_n18 are m_pColSpheres / m_nColSpheres, a CSphereZone * (BuildCollision allocates
+  CSphereZone[]: the collision spheres); the (CSphereZone *) casts and DamageEffects' i * 0x2C stride go.
+  ZoneShapeData goes: a sphere zone's + 0x28 is ((CSphereZone *)zone)->m_fRadius. V1 codegen-only:
+  CZoneState::Update (xmm allocation; its dot product adds the first two products in swapped order, a
+  commutative add) and SphereObjectHit (xmm allocation, a temporary at [esp + 0x38] instead of + 0x24).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

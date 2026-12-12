@@ -113,8 +113,8 @@ sObject *SphereHit(ColisionableObject *col, CStaticObject *so, float *p, float *
         CZonesCtrl *zc = ((TListNode<CZonesCtrl> *)n)->owner;
         CZonesMesh *mesh = zc->m_pMesh;
         sObject *obj = (sObject *)zc->m_n30;
-        for (int i = 0; i < mesh->m_n18; i++) {
-            CSphereZone *s = &((CSphereZone *)mesh->m_pAll)[i];
+        for (int i = 0; i < mesh->m_nColSpheres; i++) {
+            CSphereZone *s = &mesh->m_pColSpheres[i];
             float sphere[4];
             ColXformS(sphere, &obj->world.m[0][0], s->m_vCenter);
             sphere[3] = s->m_fRadius;
@@ -407,9 +407,9 @@ sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, flo
             CZonesMesh *mesh = zc ? zc->m_pMesh : 0;
             int i = 0;
             bool found = false;
-            if (mesh && mesh->m_pAll) {
-                for (int j = 0; j < mesh->m_n18; j++) {
-                    CSphereZone *s = &((CSphereZone *)mesh->m_pAll)[j];
+            if (mesh && mesh->m_pColSpheres) {
+                for (int j = 0; j < mesh->m_nColSpheres; j++) {
+                    CSphereZone *s = &mesh->m_pColSpheres[j];
                     float d = SphereOverlap(s->m_vCenter, &s->m_fRadius, lp, &radius, point, normal);
                     if (*depth < d) {
                         *depth = d;
@@ -625,13 +625,13 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
             MatrixProductWithTranspose(rel.m, ob->world.m, oa->world.m);
             CSphereZone *sa = 0, *sb = 0;
             float t = FLT_MAX;
-            for (int i = 0; i < ma->m_n18; i++) {
-                CSphereZone *s1 = &((CSphereZone *)ma->m_pAll)[i];
+            for (int i = 0; i < ma->m_nColSpheres; i++) {
+                CSphereZone *s1 = &ma->m_pColSpheres[i];
                 float p1[3];
                 ColXformA(p1, &ta.m[0][0], s1->m_vCenter);
                 VectorInverseTransform(p1, oa->world, p1);
-                for (int j = 0; j < mb->m_n18; j++) {
-                    CSphereZone *s2 = &((CSphereZone *)mb->m_pAll)[j];
+                for (int j = 0; j < mb->m_nColSpheres; j++) {
+                    CSphereZone *s2 = &mb->m_pColSpheres[j];
                     float p2[3];
                     ColXformL(p2, &tb.m[0][0], s2->m_vCenter);
                     VectorInverseTransform(p2, oa->world, p2);
@@ -943,8 +943,8 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
                         CZonesMesh *mesh = zc->m_pMesh;
                         sObject *zo = (sObject *)zc->m_n30;
                         RelativeTransform(tr, zo, obj, col->m_Local);
-                        for (int i = 0; i < mesh->m_n18; i++) {
-                            CSphereZone *s = &((CSphereZone *)mesh->m_pAll)[i];
+                        for (int i = 0; i < mesh->m_nColSpheres; i++) {
+                            CSphereZone *s = &mesh->m_pColSpheres[i];
                             float p[3];
                             ColXformL(p, &tr.m[0][0], s->m_vCenter);       // (the original's grouping here)
                             float u = SweptSphere(sphere, from, s->m_vCenter, p, &zo->world.m[0][0]);
@@ -1166,9 +1166,9 @@ void SH3ColManager::Action(float dt)
                 CZonesCtrl *zc = ((TListNode<CZonesCtrl> *)z)->owner;
                 CZonesMesh *mesh = zc->m_pMesh;
                 sObject *zo = (sObject *)zc->m_n30;
-                if (mesh && mesh->m_pAll) {
-                    for (int i = 0; i < mesh->m_n18; i++) {
-                        CSphereZone *s = &((CSphereZone *)mesh->m_pAll)[i];
+                if (mesh && mesh->m_pColSpheres) {
+                    for (int i = 0; i < mesh->m_nColSpheres; i++) {
+                        CSphereZone *s = &mesh->m_pColSpheres[i];
                         float p[3];
                         ColXformZ(p, &zo->world.m[0][0], s->m_vCenter);
                         STerrainHit *h = TerrainCollide(p, s->m_fRadius, 0);

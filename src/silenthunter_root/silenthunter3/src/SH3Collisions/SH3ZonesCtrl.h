@@ -111,9 +111,6 @@ public:
     bool Contains(float *p);        // ColisionableObject.cpp (0x100022f0)
 };
 
-// A zone's shape data as the original reads it in DamageEffects.cpp: the floats at +0x1C (a box's min and max, a
-// sphere's centre and radius).  Read through CSphereZone's second base the code differs.   // our name
-inline float *ZoneShapeData(CZone *z) { return (float *)((char *)z + 0x1C); }
 
 // The receiver of Validate's bad zones.   // our name
 struct IZoneReport
@@ -140,15 +137,15 @@ public:
     CBoxZone    *m_pBoxes;          // +0x08  "Boxes"
     int          m_nSpheres;        // +0x0C
     int          m_nBoxes;          // +0x10
-    CZone       *m_pAll;            // +0x14
-    int          m_n18;             // +0x18
+    CSphereZone *m_pColSpheres;     // +0x14  the collision spheres (BuildCollision: the spheres marked "Collision")
+    int          m_nColSpheres;     // +0x18
 
-    CZonesMesh() { m_pSpheres = 0; m_pBoxes = 0; m_nSpheres = 0; m_nBoxes = 0; m_pAll = 0; m_n18 = 0; }
+    CZonesMesh() { m_pSpheres = 0; m_pBoxes = 0; m_nSpheres = 0; m_nBoxes = 0; m_pColSpheres = 0; m_nColSpheres = 0; }
     virtual ~CZonesMesh()
     {
         delete[] m_pSpheres;
         delete[] m_pBoxes;
-        delete[] m_pAll;
+        delete[] m_pColSpheres;
     }
     virtual void BuildCollision();                      // 1
     virtual CSphereZone *AddSphere(float *sphere);      // 2
