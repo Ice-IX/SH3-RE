@@ -6,7 +6,7 @@
 // Also CGunTargeting, the deck gun / AA gun helper of the player's boat.
 // (The original header text continues in the comment of the #include line below.)
 #include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name is ours: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
-#include "MisUnits_views.h"   // MisUnitsConfig.h and its views
+#include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
 #include "../SH3Sound/SonarCtl.h"   // SonarCtl (the boat's hydrophone, 0x387fddf8): the gun targeting's targets
 #include "MisNet.h"
 #include "../Stability/Stability.h"

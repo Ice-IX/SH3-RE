@@ -28,7 +28,7 @@ struct SWeaponArc { float m_fFrom, m_fTo; };
 
 // A weapon controller (deck gun, AA gun, torpedo tube, ...) of the player's boat: what the stations'
 // sAutoPointers hold (CWeaponStations::m_slots, CGunTargeting::GetGun).  One class for what were the
-// SGunCtl (MisUnits_views.h), SWeaponCtlView / SStationCtl / SWeaponMount (MisFight_views.h) views.
+// SGunCtl (the former MisUnits_views.h), SWeaponCtlView / SStationCtl / SWeaponMount (MisFight_views.h) views.
 struct CWeaponCtl : public sController {
     virtual void _v38();
     virtual void _v3c();

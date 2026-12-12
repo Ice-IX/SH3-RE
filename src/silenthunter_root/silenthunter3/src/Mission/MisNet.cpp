@@ -2,7 +2,7 @@
 // Template-generated members (creator factories, scalar deleting destructors, the
 // TNetMessage destructors and the `this`-adjusting thunks) have no source line of their own: their annotations are collected in the table at the end of this file.
 #include "MisNet.h"
-#include "MisUnits_views.h"   // MisUnitsConfig.h and its views
+#include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
  // FITTED: empty late inlines (emission order, codegen-recipes item 108), defined on the last line
 // FUNCTION: SH3 0x004c4d80  the 1-byte `ret` behind the last GetObjectType 0x4c4d70 (fableL19): sh3.exe's whole `ret` fold group survives there.  The binder takes the creator's vf03 (a referenced twin; the object has 18 such bodies).  (Below: SimData keeps its own id manager for units and groups.)
 

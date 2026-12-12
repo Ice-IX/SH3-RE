@@ -25,7 +25,7 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #endif
 #include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #include "../Stability/StabFile.h"         // StabCleanSaveLeftovers
-#include "../Mission/MisUnits_views.h"   // CMisUnitsConfig (CGameSim::m_units)
+#include "../Mission/MisUnitsHelpers.h"   // CMisUnitsConfig (CGameSim::m_units)
 STAB_SWITCH(FixSavedCrewReports, 1)        // SIM-208 (agent B3)
 STAB_SWITCH(FixDangerStateTest, 0)         // SIM-209 (agent B3)
 STAB_SWITCH(FixMessageQueueOverflow, 1)    // SIM-207 (new switch; default 1, user 2026-11-27)

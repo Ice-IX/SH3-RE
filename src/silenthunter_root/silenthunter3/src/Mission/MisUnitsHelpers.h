@@ -1,12 +1,13 @@
-// MisUnits_views.h -- the views MisUnitsConfig.cpp / MisUnits.cpp (and the TUs that shared them) use beside
-// CMisUnitsConfig: random groups, rosters, the boat's gun controllers and targeting.  Included right after
-// MisUnitsConfig.h by those TUs; kept out of it so the class header does not carry them everywhere.
-#ifndef MISUNITS_VIEWS_H
-#define MISUNITS_VIEWS_H
+// MisUnitsHelpers.h -- what MisUnitsConfig.cpp / MisUnits.cpp (and the TUs split from them) use beside
+// CMisUnitsConfig: its inline time-window tests, the contacts, the multiplayer session, the gun targeting and
+// the units' collision controllers.  Our file (name and contents); kept out of MisUnitsConfig.h so the class
+// header does not carry these includes everywhere.
+#ifndef MISUNITS_HELPERS_H
+#define MISUNITS_HELPERS_H
 
 #include "MisUnitsConfig.h"
 
-// ---- helpers / views used by MisUnitsConfig.cpp
+// ---- helpers used by MisUnitsConfig.cpp
 // The random groups are SimData's CRandomUnitGroup (its unit templates CRandomUnit, its instances
 // CRandomUnitGroupInst).
 inline bool CMisUnitsConfig::IsInTimeWindow(CRandomUnitGroup* group)
@@ -43,4 +44,4 @@ sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Loggi
 
 #include "../SH3Collisions/ColisionableObject.h"   // ColisionableObject (COLOBJECT_CLASSID): the last attacker's network ID
 
-#endif // MISUNITS_VIEWS_H
+#endif // MISUNITS_HELPERS_H

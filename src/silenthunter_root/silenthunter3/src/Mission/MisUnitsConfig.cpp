@@ -1,6 +1,6 @@
 // MisUnitsConfig.cpp -- configuration of the mission units: the player's own submarine
 #include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a034 is that header's kContactUnknown) (PlayerSettings.cfg), multiplayer slots and the registration of the mission's units.
-#include "MisUnits_views.h"   // MisUnitsConfig.h and its views
+#include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
 #include "MisNet.h"
 // Part of sh3.exe (Mission subsystem).  The lone `//` lines of this file are padding left where code moved to MisUnits.cpp.
 // pb27: split at 0x4b9a50 (plain -1000.0f 0x52a0c8 after this object's COMDATs heads the next object): the rest of the class (0x4b9a50-0x4bc2df) is MisUnits.cpp; lines kept (__LINE__ user at line 52).

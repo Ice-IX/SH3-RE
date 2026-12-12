@@ -1251,6 +1251,8 @@ listed here and in the commit):
   (was m_pLocked->m_pObject), m_bOn (was m_bManned); the targets list's CListLink::m_pOwner. Mission's build.json gets
   /I ../Utils/ (ours: SonarCtl.h includes TRuntime.h through it); MisUnits.cpp includes SonarCtl.h itself (the views
   header is also read by game/ and sh3commands/). V1: PASS.
+- Mission: with no views left, MisUnits_views.h is renamed MisUnitsHelpers.h (CMisUnitsConfig's inline time-window
+  tests, GetWaypointCount, FindDamageController and the includes those TUs share); its seven includers follow. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
