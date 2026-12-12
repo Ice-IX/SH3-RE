@@ -14,6 +14,7 @@
 //     game root CGameSim (class GAMEROOT_CLASSID), the object g_pSim points to.
 //   * the 0x63c000 constants (1.9, the sun band 0.0 / -0.2588): literals; Val2 / Val22 / Val23: the options.
 #include "SEnvMgr.h"
+#include "../Sim/SimScene.h"   // CGameSim::m_time
 #include "CPEnvSim.h"
 #include "../CommunityPatches/CPInterface.h"
 #include <stddef.h>
@@ -186,7 +187,7 @@ void CPEnvSim_BadWeatherClouds(Clouds *clouds)
 // as bytes in the high word, day * 24 + hour (16 bits) in the low word
 static int GameHourStamp(SEnvMgr *mgr)
 {
-    const unsigned short *st = (const unsigned short *)((char *)mgr->m_pRoot + 0x82C);   // SYSTEMTIME
+    const unsigned short *st = (const unsigned short *)&((CGameSim *)mgr->m_pRoot)->m_time;
     unsigned high = (unsigned)(unsigned char)(st[0] - 1938) << 24 | (unsigned)(unsigned char)st[1] << 16;
     unsigned low = (unsigned short)((unsigned char)st[3] * 24 + st[4]);
     return (int)(high + low);
@@ -198,7 +199,7 @@ static int GameHourStamp(SEnvMgr *mgr)
 // the first days of the next one.  (Both the test and the stored rain-fog start use the same stamp.)
 static int GameHourCount(SEnvMgr *mgr)
 {
-    const unsigned short *st = (const unsigned short *)((char *)mgr->m_pRoot + 0x82C);   // SYSTEMTIME
+    const unsigned short *st = (const unsigned short *)&((CGameSim *)mgr->m_pRoot)->m_time;
     int y = st[0], m = st[1], d = st[3];
     if (m < 1 || m > 12)
         m = 1;

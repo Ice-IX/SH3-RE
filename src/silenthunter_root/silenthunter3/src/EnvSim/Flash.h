@@ -4,6 +4,8 @@
 #ifndef ENVSIM_FLASH_H
 #define ENVSIM_FLASH_H
 #include "EnvSim.h"
+#include "../Sim/SimScene.h"   // CGameSim: the game root
+#line 7
 
 #define FLASH_CLASSID     0x417EC9C2
 

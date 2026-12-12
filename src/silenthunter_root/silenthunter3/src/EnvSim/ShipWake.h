@@ -4,6 +4,8 @@
 #ifndef ENVSIM_SHIPWAKE_H
 #define ENVSIM_SHIPWAKE_H
 #include "EnvSim.h"
+#include "../Sim/SimScene.h"   // CGameSim: the game root
+#line 7
 
 #define SHIPWAKE_CLASSID        0x38437838
 #define MSG_SHIFTORIGIN         0x4A342CBD  // p1: float[3], the offset subtracted from every position

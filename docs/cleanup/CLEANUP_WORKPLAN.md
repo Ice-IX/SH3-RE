@@ -1209,6 +1209,12 @@ listed here and in the commit):
 - EnvSim/SEnvMgr.h's IEnvMPSession view and its GetMultiplayerMaster copy go: it includes SH3/MPMaster.h
   (IMultiplayerSession, the same GetMultiplayerMaster). With that, Menu/RadioReports' CWeatherCtl / IWeatherReport view
   is EnvSim::m_mgr (SEnvMgr::GetWeather, slot 5; ENVSIM_CLASSID). Menu has no views or raw reads left. V1: PASS.
+- EnvSim: the game root's raw reads are CGameSim's members (Sim/SimScene.h): ShipWake (m_loader->root, m_water,
+  m_water.m_sea m_heightScale / m_14 / m_18, m_water.geometry->vertices), Rain (m_820, m_sea.m_windSpeed / m_windDir),
+  Flash (m_b4), CPEnvSim (m_time). Float.h's FloatWater / FloatWaterMesh views go: Float::m_pWater is a CWaterObject *
+  and FloatGetHeight reads it. Headers with __LINE__ users keep their numbering with #line. V1: codegen only
+  (Rain::Action: a just-stored float reused from its register instead of reloaded; ShipWake::Action: base / index
+  registers swapped in addressing).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -125,7 +125,7 @@ ShipWake::ShipWake(sRuntimeInstance **list, sRuntimeInstance *root) : sRenderCon
     m_start.right.m_vStartPosition[1] = 0;
     if (root && root->GetClassID() == GAMEROOT_CLASSID) {
         m_pRoot = root;
-        m_p78 = *(void **)(*(char **)((char *)root + 0xC4) + 0x2240);
+        m_p78 = ((CGameSim *)root)->m_loader->root;
     } else {
         m_p78 = 0;
         m_pRoot = 0;
@@ -274,7 +274,7 @@ ShipWake::~ShipWake()
     if (m_pVertices)
         EngFree(m_pVertices);
     if (m_pObject)
-        ((sObject *)((char *)m_pRoot + 0x2A8))->RemoveChild(m_pObject, false, true);
+        ((CGameSim *)m_pRoot)->m_water.RemoveChild(m_pObject, false, true);
     if (m_pSpeeds)
         EngFree(m_pSpeeds);
     if (m_pKeys)
@@ -353,7 +353,7 @@ void ShipWake::Action(float dt)
 //
 //
 //
-        m_pObject = new(__FILE__, __LINE__) sObject((sObject *)((char *)m_pRoot + 0x2A8), new(__FILE__, __LINE__) sGeometry(0), 0);
+        m_pObject = new(__FILE__, __LINE__) sObject(&((CGameSim *)m_pRoot)->m_water, new(__FILE__, __LINE__) sGeometry(0), 0);
         ShipWakeRender *render =
             new(__FILE__, __LINE__) ShipWakeRender((sRuntimeInstance **)&m_pObject->_unk_0xa0, m_pRoot);
         render->Assign(m_pObject, 0, 0);
@@ -679,9 +679,9 @@ void ShipWake::Action(float dt)
             }
         }
         // the water height under the vertex (the root's 65x65 wave grid)
-        char *root = (char *)m_pRoot;
-        float sx = 1.0f / (*(float *)(root + 0x36c) * 3.0f);    // P4b: sx first, then sz (the original's order)
-        float sz = 1.0f / (*(float *)(root + 0x374) * 3.0f); float fx = sx * x + 0.5f;
+        CGameSim *root = (CGameSim *)m_pRoot;
+        float sx = 1.0f / (root->m_water.m_sea.m_heightScale * 3.0f);    // P4b: sx first, then sz (the original's order)
+        float sz = 1.0f / (root->m_water.m_sea.m_18 * 3.0f); float fx = sx * x + 0.5f;
         fx = (fx - (float)floor(fx)) * 64.0f;
         float fz = sz * z + 0.5f;
         fz = (fz - (float)floor(fz)) * 64.0f;
@@ -689,11 +689,11 @@ void ShipWake::Action(float dt)
         fx -= ix;
         int iz = (int)fz;
         fz -= iz;
-        float (*grid)[3] = *(float (**)[3])(*(char **)(root + 0x2d0) + 0x38);
+        float (*grid)[3] = root->m_water.geometry->vertices;
         float *h0 = grid[iz * 65 + ix];
         float *h1 = grid[iz * 65 + ix + 65];
         g->vertices[i][1] = (((1.0f - fx) * h1[1] + fx * h1[4]) * fz +
-                             (1.0f - fz) * ((1.0f - fx) * h0[1] + fx * h0[4])) * *(float *)(root + 0x370);
+                             (1.0f - fz) * ((1.0f - fx) * h0[1] + fx * h0[4])) * root->m_water.m_sea.m_14;
         g->vertices[i][0] = x;
         g->vertices[i][2] = z;
         ((unsigned int *)g->_unk_0x64)[i] = (int)(v->alpha * 255.0f) << 24 | 0xFFFFFF;

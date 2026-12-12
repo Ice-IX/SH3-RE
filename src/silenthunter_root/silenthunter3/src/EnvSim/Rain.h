@@ -4,6 +4,8 @@
 #ifndef ENVSIM_RAIN_H
 #define ENVSIM_RAIN_H
 #include "EnvSim.h"
+#include "../Sim/SimScene.h"   // CGameSim: the game root
+#line 7
 
 #define RAIN_CLASSID    0x4081D3D1
 #define RAIN_MAXDROPS   2000

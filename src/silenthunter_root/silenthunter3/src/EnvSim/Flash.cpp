@@ -134,7 +134,7 @@ void Flash::Action(float dt)
         index = (int)(RandomRange(0.0f, 0.99f) * m_nEffectNames);
     if (!m_pRoot || !m_nEffectNames)
         return;
-    sObject *effect = utl::FindSubObjectByName(*(sObject **)((char *)m_pRoot + 0xB4), m_pEffectNames[index].name);
+    sObject *effect = utl::FindSubObjectByName(((CGameSim *)m_pRoot)->m_b4, m_pEffectNames[index].name);
     if (!effect)
         return;
     float distance = RandomRange(m_fMinDistance, m_fMaxDistance);

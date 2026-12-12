@@ -198,7 +198,7 @@ void Rain::Action(float dt)
     else
         m_fIntensity += (float)(d < 0 ? -1 : 1) * step * dt;
     if (m_pRoot)
-        *(float *)((char *)m_pRoot + 0x820) = m_fIntensity;
+        ((CGameSim *)m_pRoot)->m_820 = m_fIntensity;
     if (m_fIntensity <= 0)
         return;
     m_ffa9c += dt;
@@ -206,10 +206,10 @@ void Rain::Action(float dt)
     // the wind: the game's (scaled) plus a random one that changes now and then
     float wind[3];
     if (m_pRoot) {
-        float k = dt * *(float *)((char *)m_pRoot + 0x3d0) * 0.040000003f;   // 0x3d23d70b, one ulp above 0.04f (a folded 0.1f * 0.4f?)
-        wind[0] = k * *(float *)((char *)m_pRoot + 0x3e8);
-        wind[1] = k * *(float *)((char *)m_pRoot + 0x3ec);
-        wind[2] = k * *(float *)((char *)m_pRoot + 0x3f0);
+        float k = dt * ((CGameSim *)m_pRoot)->m_water.m_sea.m_windSpeed * 0.040000003f;   // 0x3d23d70b, one ulp above 0.04f (a folded 0.1f * 0.4f?)
+        wind[0] = k * ((CGameSim *)m_pRoot)->m_water.m_sea.m_windDir[0];
+        wind[1] = k * ((CGameSim *)m_pRoot)->m_water.m_sea.m_windDir[1];
+        wind[2] = k * ((CGameSim *)m_pRoot)->m_water.m_sea.m_windDir[2];
     } else {
         wind[2] = 0;
         wind[1] = 0;

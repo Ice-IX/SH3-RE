@@ -35,7 +35,7 @@ FloatClass g_FloatClass;
 Float::Float(sRuntimeInstance **list, sObject *owner) : sController(list)
 {
     if (owner && owner->GetClassID() == GAMEROOT_CLASSID)
-        m_pWater = (FloatWater *)((char *)owner + 0x2A8);
+        m_pWater = &((CGameSim *)owner)->m_water;
     else
         m_pWater = 0;
     m_fFloatingHeight = 0;
@@ -69,7 +69,7 @@ void Float::Action(float dt)
         MatrixProduct(obj->world.m, obj->local.m, obj->parent->world.m);
     }
     float oldY = obj->world.t[1];
-    obj->world.t[1] = m_pWater->GetHeight(obj->world.t[0], obj->world.t[2]) + m_fFloatingHeight;
+    obj->world.t[1] = FloatGetHeight(m_pWater, obj->world.t[0], obj->world.t[2]) + m_fFloatingHeight;
     float d = (obj->world.t[1] - oldY) * (float)tan((90.0f - m_fShipFrontAngle) * 0.017453292f);
     Transform3D &w = obj->world;
     float ofs[3];
