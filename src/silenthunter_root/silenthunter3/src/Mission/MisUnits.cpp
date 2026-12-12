@@ -3,7 +3,7 @@
 // as 3D objects (spawned within 34 km of a player boat, released beyond 36 km, random groups
 // instantiated within 45 km), books kills, runs the mission logic step every 91 s of game time
 // and, as server of a network game, broadcasts every unit/group change as a MisNet message.
-// Also CGunTargeting, the deck gun / AA gun helper of the player's boat.
+// Also CSonarStation, the deck gun / AA gun helper of the player's boat.
 // (The original header text continues in the comment of the #include line below.)
 #include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name is ours: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
 #include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
@@ -1135,54 +1135,54 @@ void CMisUnitsConfig::UpdateLogic(float dt)
     }
 }
 
-// CGunTargeting: the player's deck gun and AA gun as driven from the gun sight (sub-object
+// CSonarStation: the player's deck gun and AA gun as driven from the gun sight (sub-object
 // 0x387fddf8 of the boat) and the weapon stations controller (0x3b180ecd).  Guns are found by
 // flag (8 deck gun, 4 AA gun) among the ten stations.
 // FUNCTION: SH3 0x004bbd20
-CGunTargeting::CGunTargeting(sRuntimeInstance* boat)
+CSonarStation::CSonarStation(sRuntimeInstance* boat)
 {
     m_pSonar = (SonarCtl*)boat->FindSubObjectByID(0, 0x387fddf8, 0);
-    m_pStations = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)boat)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
-    m_nGun = -1;
-    m_nAAGun = -1;
+    m_pSensors = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)boat)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
+    m_nHydrophone = -1;
+    m_nSonar = -1;
     m_bActive = false;
     m_pTarget = 0;
     m_pContact = 0;
     m_pReportContact = 0;
     m_nClass = 0;
-    m_fElevate = 0.0f;
-    m_fRate = 0.0f;
+    m_fTurn = 0.0f;
+    m_fSweepPeriod = 0.0f;
     m_fHydrophoneVolume = 1.0f;
 }
 
 // FUNCTION: SH3 0x004bbd80
-bool CGunTargeting::IsActive()
+bool CSonarStation::IsActive()
 {
     return m_bActive;
 }
 
 // Active: the deck gun runs in mode 0 at a third of its normal rate value; inactive: mode 3, normal rate.
 // FUNCTION: SH3 0x004bbd90
-void CGunTargeting::SetActive(bool active)
+void CSonarStation::SetActive(bool active)
 {
     m_bActive = active;
-    CSensorData* g = GetGun(m_nGun);
+    CSensorData* g = GetSensor(m_nHydrophone);
     if (g) {
         int mode = 0;
-        g->m_fSweepPeriod = m_fRate * 0.33333334f;
+        g->m_fSweepPeriod = m_fSweepPeriod * 0.33333334f;
         if (!m_bActive) {
             mode = 3;
-            g->m_fSweepPeriod = m_fRate;
+            g->m_fSweepPeriod = m_fSweepPeriod;
         }
         g->SetFlags(mode);
     }
 }
 
 // FUNCTION: SH3 0x004bbdf0
-float CGunTargeting::GetElevation(bool* busy)
+float CSonarStation::GetHydrophoneBearing(bool* busy)
 {
     *busy = false;
-    CSensorData* g = GetGun(m_nGun);
+    CSensorData* g = GetSensor(m_nHydrophone);
     if (!g)
         return 0.0f;
     *busy = g->m_nFlags & 1;
@@ -1190,34 +1190,34 @@ float CGunTargeting::GetElevation(bool* busy)
 }
 
 // FUNCTION: SH3 0x004bbe40
-void CGunTargeting::Order(float cmd)
+void CSonarStation::SetHydrophoneTarget(float cmd)
 {
-    CSensorData* g = GetGun(m_nGun);
+    CSensorData* g = GetSensor(m_nHydrophone);
     if (g)
         g->SetTarget(cmd);
 }
 
 // FUNCTION: SH3 0x004bbe70
-void CGunTargeting::SetElevate(float e)
+void CSonarStation::SetHydrophoneTurn(float e)
 {
-    m_fElevate = e;
+    m_fTurn = e;
 }
 
 // FUNCTION: SH3 0x004bbe80
-void CGunTargeting::Aim(float arg)
+void CSonarStation::TurnHydrophone(float arg)
 {
-    CSensorData* g = GetGun(m_nGun);
+    CSensorData* g = GetSensor(m_nHydrophone);
     if (g && m_pSonar) {
         m_pSonar->Turn(g->GetAngle(), false);
-        if (m_fElevate != 0.0f && !(g->m_nFlags & 1))
-            g->Rotate(m_fElevate > 0.0f ? 0 : 1, arg);
-        m_fElevate = 0.0f;
+        if (m_fTurn != 0.0f && !(g->m_nFlags & 1))
+            g->Rotate(m_fTurn > 0.0f ? 0 : 1, arg);
+        m_fTurn = 0.0f;
     }
 }
 
 // Cycle the assumed target class: 0 unknown, 1 submarine (types 100-104), 2 surface ship (0-13).
 // FUNCTION: SH3 0x004bbf10
-void CGunTargeting::NextClass()
+void CSonarStation::NextClass()
 {
     if (++m_nClass == 3)
         m_nClass = 0;
@@ -1225,7 +1225,7 @@ void CGunTargeting::NextClass()
 
 // Report the target in the sight as a contact (sensor kind 8) to the contacts manager.
 // FUNCTION: SH3 0x004bbf30
-void CGunTargeting::ReportTarget()
+void CSonarStation::ReportTarget()
 {
     if (!m_pTarget)
         return;
@@ -1252,47 +1252,47 @@ void CGunTargeting::ReportTarget()
 }
 
 // FUNCTION: SH3 0x004bc000
-int CGunTargeting::IsReloaded()
+int CSonarStation::IsHydrophoneDamaged()
 {
-    if (m_nGun != -1 && m_pStations->m_fDamage[m_nGun] == 0.0f)
+    if (m_nHydrophone != -1 && m_pSensors->m_fDamage[m_nHydrophone] == 0.0f)
         return 0;
     return 1;
 }
 
 // FUNCTION: SH3 0x004bc030
-bool CGunTargeting::IsAAGunManned()
+bool CSonarStation::IsSonarOn()
 {
     // bool `a && b && c' (full-eax 0/1; the callers test al)
-    return m_nAAGun >= 0 && m_nAAGun < 10 && m_pStations->m_bSensorActive[m_nAAGun];
+    return m_nSonar >= 0 && m_nSonar < 10 && m_pSensors->m_bSensorActive[m_nSonar];
 
 }
 
 // FUNCTION: SH3 0x004bc060
-bool CGunTargeting::IsGunManned()
-{ CP_MISUNITS_HYDRO_SENSOR(m_nGun)
+bool CSonarStation::IsHydrophoneOn()
+{ CP_MISUNITS_HYDRO_SENSOR(m_nHydrophone)
     // bool `a && b && c' (full-eax 0/1; the callers test al)
-    return m_nGun >= 0 && m_nGun < 10 && m_pStations->m_bSensorActive[m_nGun];
+    return m_nHydrophone >= 0 && m_nHydrophone < 10 && m_pSensors->m_bSensorActive[m_nHydrophone];
 
 }
 
 // FUNCTION: SH3 0x004bc090
-void CGunTargeting::SelectGuns()
+void CSonarStation::FindSensors()
 {
     m_fHydrophoneVolume = 0.9f;
     SetActive(false);
     for (int i = 0; i < 10; i++) {
-        CSensorData* g = GetGun(i);
+        CSensorData* g = GetSensor(i);
         if (!g)
             continue;
-        if (m_nGun == -1 && (g->m_nSensorType & 8))
-            m_nGun = i;
-        if (m_nAAGun == -1 && (g->m_nSensorType & 4))
-            m_nAAGun = i;
+        if (m_nHydrophone == -1 && (g->m_nSensorType & 8))
+            m_nHydrophone = i;
+        if (m_nSonar == -1 && (g->m_nSensorType & 4))
+            m_nSonar = i;
     }
-    if (m_nGun != -1) {
-        CSensorData* g = GetGun(m_nGun);
+    if (m_nHydrophone != -1) {
+        CSensorData* g = GetSensor(m_nHydrophone);
         if (g)
-            m_fRate = g->m_fSweepPeriod;
+            m_fSweepPeriod = g->m_fSweepPeriod;
     }
     m_pReportContact = 0;
 }
@@ -1300,9 +1300,9 @@ void CGunTargeting::SelectGuns()
 // While the deck gun is manned, refresh the contacts of everything the sight sees and follow
 // the sight's locked target; a new target resets the class guess from its contact type.
 // FUNCTION: SH3 0x004bc120
-void CGunTargeting::UpdateTarget()
+void CSonarStation::UpdateTarget()
 {
-    m_pSonar->m_bOn = IsGunManned();
+    m_pSonar->m_bOn = IsHydrophoneOn();
     CUnit* locked = 0;
     m_pContact = 0;
     if (!m_bActive || !m_pSonar || !m_pSonar->GetTargets() || !g_pContactsMgr)
@@ -1336,13 +1336,13 @@ void CGunTargeting::UpdateTarget()
 }
 
 // FUNCTION: SH3 0x004bc2b0
-void CGunTargeting::Update(float arg)
+void CSonarStation::Update(float arg)
 {
-    if (m_nGun == -1) {
-        if (m_pStations)
-            SelectGuns();
+    if (m_nHydrophone == -1) {
+        if (m_pSensors)
+            FindSensors();
         return;
     }
     UpdateTarget();
-    Aim(arg);
+    TurnHydrophone(arg);
 }

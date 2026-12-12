@@ -2279,7 +2279,7 @@ int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, 
 
 // All functions of the range are written.
 // Written as first drafts (STUB): 0x4bf4d0 UpdateAirStrikes (EngAlloc line 244 exact;
-// frame 0x10 larger), 0x4c07a0 EvaluateTarget (flow and calls only), 0x4bee70 CreateAirStrike (EngAlloc line 299 exact; the
+// frame 0x10 larger), 0x4c07a0 DetectContact (flow and calls only), 0x4bee70 CreateAirStrike (EngAlloc line 299 exact; the
 // offset/heading math still differs in register use), 0x4c1990 ComputeDeckGunAim (sh3.exe keeps
 // the two identical target-sweep blocks; cl tail-merges them; logic verified, eleventh sweep).
 // (0x4c3880 AAGunFire matches since the eleventh sweep.)

@@ -1,6 +1,6 @@
 // SensorData.h - "SensorData" (CSensorData, class 0xDF28478D): a sensor's parameters and its sweep over the bearing
 // sectors (SH3Controllers.act, SensorData.cpp).  sh3.exe's sensors controller (Sensors/Sensors.cpp, CSensorsCtl::m_sensors)
-// and the crew AI's weapon stations (Mission, CWeaponStations: the same sensors) read it.  Member names other than the
+// and the crew AI's weapon stations (Mission, CRadarStation: the same sensors) read it.  Member names other than the
 // property names are ours.
 #ifndef SH3CONTROLLERS_SENSORDATA_H
 #define SH3CONTROLLERS_SENSORDATA_H

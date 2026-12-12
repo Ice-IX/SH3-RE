@@ -67,8 +67,8 @@ struct STorpedoTarget
     int tube;                   // +0x0c
 };
 // Player-side helper driving the boat's weapon stations (Mission MisFight.h; CSubTargeting +0x24).
-#include "../../Mission/WeaponStations.h"
-#include "../../Mission/GunTargeting.h"
+#include "../../Mission/RadarStation.h"
+#include "../../Mission/SonarStation.h"
 #include "../../Mission/SubTargeting.h"
 extern bool g_bRealismRecognition;
 

@@ -1316,6 +1316,14 @@ listed here and in the commit):
   CGunTargeting the hydrophone / sonar station (class names kept for now). V1: EvaluateTarget renamed (sh3.order,
   also TrackTargets); codegen only: GetTurretBearing (InRange's int tested as eax, not al; the slot called directly),
   Aim / CManGunsTask::OnMessage (base / index registers swapped).
+- Mission: CWeaponStations / CGunTargeting renamed CRadarStation / CSonarStation (RadarStation.h / SonarStation.h),
+  with their methods (FindRadar, IsRadarOn, ToggleRadar, IsAutoSweep, ToggleAutoSweep, NextRadarRange, GetRadarRange,
+  GetRadarBearing, GetNearestContactRange, SetRadarActive, IsRadarUsable, ScanContacts, DetectContact, Operate;
+  IsHydrophoneOn, IsSonarOn, FindSensors, SetHydrophoneTurn, IsHydrophoneDamaged, GetHydrophoneBearing,
+  SetHydrophoneTarget, TurnHydrophone) and members (m_pSensors, m_pScreen, m_pFont (IRadarFont*), m_nRadar, m_fNearest,
+  m_bAutoSweep, m_bStarted; m_nHydrophone, m_nSonar, m_fTurn, m_fSweepPeriod); CSubTargeting::m_pRadarStation /
+  m_pSonarStation; PagesF_ext.h's raw +0x20 read is SonarStation() = g_pSubWeapon->m_pSonarStation. sh3.order
+  follows. V1: renames only (every renamed body and every caller identical but for the names).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -17,6 +17,6 @@
 #include "../SH3Collisions/SH3ZonesProps.h"   // IZonesSweep: the rangefinder's zone sweep (CGunCrewTask::m_nac)
 #include "../SH3Collisions/SH3ZonesCtrl.h"    // CZoneState / CZone: the zones the sweep reports
 #include "../sh3commands/InOutCmd/SubCmd.h"   // SubCmd: the crew's handler (m_sub)
-#include "../SH3Controllers/RadarView.h"   // CRadarView: the radar screen (CWeaponStations::m_pTurret); needs Stability.h first
+#include "../SH3Controllers/RadarView.h"   // CRadarView: the radar screen (CRadarStation::m_pScreen); needs Stability.h first
 
 #endif

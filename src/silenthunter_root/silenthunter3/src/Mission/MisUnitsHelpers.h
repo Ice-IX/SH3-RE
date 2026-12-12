@@ -40,7 +40,7 @@ sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Loggi
 
 
 
-#include "GunTargeting.h"        // CGunTargeting (MisUnits.cpp)
+#include "SonarStation.h"        // CSonarStation (MisUnits.cpp)
 
 #include "../SH3Collisions/ColisionableObject.h"   // ColisionableObject (COLOBJECT_CLASSID): the last attacker's network ID
 

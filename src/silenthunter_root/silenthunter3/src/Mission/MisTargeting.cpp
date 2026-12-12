@@ -32,8 +32,8 @@ struct SUnitEntry;
 
 #include "MisSelection.h"             // CMisSelection (its view: PlayerBoatCtl.h), the selection's globals
 
-#include "GunTargeting.h"
-#include "WeaponStations.h"
+#include "SonarStation.h"
+#include "RadarStation.h"
 
 float __cdecl RandomFloat(float lo, float hi);                          // 0x417ee0
 void __cdecl ShowGameMessage(int channel, int id, int arg);                 // 0x4b8490
@@ -283,10 +283,10 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
         }
     }
     m_fSounding = 0;
-    delete m_pGuns;
-    m_pGuns = new CGunTargeting((sRuntimeInstance*)scene);
-    delete m_pStations;
-    m_pStations = new CWeaponStations((sObject*)scene);
+    delete m_pSonarStation;
+    m_pSonarStation = new CSonarStation((sRuntimeInstance*)scene);
+    delete m_pRadarStation;
+    m_pRadarStation = new CRadarStation((sObject*)scene);
 }
 
 // Next/previous selectable target object after `current` (a scene object).
@@ -528,8 +528,8 @@ CSubTargeting::CSubTargeting(sRefTarget* player, sObject* scene, void* mission, 
     g_pSubWeapon = this;
     m_pMission = mission;           // FITTED: stored here (sh3.exe loads p and mission first, 0x4b4bd0)
     m_pScene = (CTerrain*)p;
-    m_pGuns = 0;
-    m_pStations = 0;
+    m_pSonarStation = 0;
+    m_pRadarStation = 0;
     m_fTDCTimer = 0;
     m_fNoiseTimer = 0;
     m_n18 = 0;
@@ -551,8 +551,8 @@ CSubTargeting::~CSubTargeting()
         sel->Destroy();
         EngFree(sel);
     }
-    delete m_pGuns;
-    delete m_pStations;
+    delete m_pSonarStation;
+    delete m_pRadarStation;
 }
 
 // Feed the TDC with the own boat and the selected target (and fire if asked).
@@ -658,7 +658,7 @@ void FireGunsInView(sCamera* cam)
 // FUNCTION: SH3 0x004b4fc0
 void CSubTargeting::Update(float dt)
 {
-    STAB_DO(if (!m_pTDC || !m_pSelection || !m_pGuns || !m_pStations) return) unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);   // MIS-65: Init found no tube system
+    STAB_DO(if (!m_pTDC || !m_pSelection || !m_pSonarStation || !m_pRadarStation) return) unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);   // MIS-65: Init found no tube system
     CUnit* own = (CUnit*)m_pSelection->m_pView->m_p;
     float range = GetSpeedKnots((SUnitSim*)m_pSelection->m_pView);
     g_pContactsMgr->UpdatePlayerContact((CTypeID*)own, now, own, m_pSelection->m_pView->m_vV,
@@ -693,8 +693,8 @@ void CSubTargeting::Update(float dt)
     UpdateTDC(false);
     if (m_pTDC->m_bLocked)
         m_pTDC->ApplyObservation(g_bRealismRecognition, true);
-    m_pGuns->Update(dt);
-    m_pStations->Update(dt);
+    m_pSonarStation->Update(dt);
+    m_pRadarStation->Update(dt);
 }
 #if _MSC_VER >= 1900   // VS2022: CTDC::Destroy gets its own definition. The VC7.1 build has none: its alias filler (recipe.json "aliases") binds the name to ~CTargetPtr, the same code (sh3.exe 0x4b6f80)
 void CTDC::Destroy() { m_target.~CTargetPtr(); }   // the TDC's only member with a destructor (~CTargetPtr: MisTDC.cpp)

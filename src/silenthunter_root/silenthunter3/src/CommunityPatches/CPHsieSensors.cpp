@@ -240,7 +240,7 @@ float WatchOfficerRange(float hundreds, bool inKm)
     return hsie::WatchOfficerRangeOf(hundreds, inKm, g_cp.hsie.fixWOKmRounding);
 }
 
-// H.sie V16B1: hsie.radar_fix (CWeaponStations::Aim, cave 0x6332aa): the first Aim of a scene finds the
+// H.sie V16B1: hsie.radar_fix (CRadarStation::Aim, cave 0x6332aa): the first Aim of a scene finds the
 // station switched off.  (The patch stores a dword 0 at the flag, which also clears the three bytes behind
 // it; only the flag is cleared here.)
 bool RadarStationManned(bool* manned)
@@ -267,7 +267,7 @@ int HydrophoneFollowOrder(int order)
     return g_cp.hsie.hydrophoneFix && g_cps.hsie.hydDeaf == 1 ? 0 : order;
 }
 
-// H.sie V16B1: hsie.hydrophone_fix (CGunTargeting::IsGunManned, cave 0x633529; recorded on every call)
+// H.sie V16B1: hsie.hydrophone_fix (CSonarStation::IsHydrophoneOn, cave 0x633529; recorded on every call)
 void HydrophoneStation(int sensor)
 {
     g_cps.hsie.hydSensorId = sensor;

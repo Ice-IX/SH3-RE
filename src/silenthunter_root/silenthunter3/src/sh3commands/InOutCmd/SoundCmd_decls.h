@@ -29,7 +29,7 @@ enum
 };
 
 // Hydrophone / sonar station of the player's submarine.
-#include "../../Mission/GunTargeting.h"
+#include "../../Mission/SonarStation.h"
 
 struct sSensorStation
 {

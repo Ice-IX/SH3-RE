@@ -529,7 +529,7 @@ void CRadioReports::Report()
 
 // Mission/MisContacts.cpp: the player's targeting (+0x20 -> +0x1c: the current target).
 #include "../Mission/SubTargeting.h"
-#include "../Mission/GunTargeting.h"
+#include "../Mission/SonarStation.h"
 // Mission/MisFight.h
 #include "../Mission/ContactSettings.h"
 static float s_lastSpeed = 0.0f;                                // 0x554090
@@ -543,7 +543,7 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
 {
     if (!fmt || !out)
         return 0;
-    STAB_RETV(!g_pOwnContact || !g_pSubWeapon, 0) sUnitContact* t = g_pSubWeapon->m_pGuns->m_pReportContact;   // MIS-67: no own contact yet (as the !t path)
+    STAB_RETV(!g_pOwnContact || !g_pSubWeapon, 0) sUnitContact* t = g_pSubWeapon->m_pSonarStation->m_pReportContact;   // MIS-67: no own contact yet (as the !t path)
     if (!t)
         return 0;
     CEarthCoords* pos = &t->m_samples[0].m_pos;

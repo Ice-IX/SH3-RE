@@ -1,7 +1,8 @@
-// GunTargeting.h -- the deck / AA gun targeting of the player's boat (CGunTargeting, 0x30 bytes, created by
-// CSubTargeting; MisUnits.cpp) and the boat's weapon stations controller it aims through.  Part of sh3.exe (Mission).
-#ifndef MISSION_GUNTARGETING_H
-#define MISSION_GUNTARGETING_H
+// SonarStation.h -- the player's hydrophone / sonar station (CSonarStation, 0x30 bytes, created by CSubTargeting;
+// MisUnits.cpp): the boat's hydrophone (CSensorData, type mask 8) and sonar (mask 4) sensors and the hydrophone's
+// sound controller (SonarCtl).  Was CGunTargeting.  Part of sh3.exe (Mission).
+#ifndef MISSION_SONARSTATION_H
+#define MISSION_SONARSTATION_H
 
 #include "../Kernel/Kernel.h"   // sAutoPointer, sRuntimeInstance
 
@@ -12,12 +13,12 @@ class CUnit;
 
 #include "../Sensors/SensorsCtl.h"   // CSensorsCtl: the boat's sensors controller (0x3b180ecd; was SWeaponStations)
 
-class CGunTargeting {
+class CSonarStation {
 public:
     SonarCtl* m_pSonar;         // +00
-    CSensorsCtl* m_pStations;   // +04
-    int m_nGun;                 // +08 deck gun index or -1
-    int m_nAAGun;               // +0c AA gun index or -1
+    CSensorsCtl* m_pSensors;   // +04
+    int m_nHydrophone;          // +08 the hydrophone's index in m_pSensors or -1
+    int m_nSonar;               // +0c the sonar's index or -1
     bool m_bActive;             // +10
     CUnit* m_pTarget;           // +14
     sUnitContact* m_pContact;   // +18 the target's contact
@@ -25,32 +26,32 @@ public:
                                 //     hydrophone target reports 0x1337 / 0x1338): the sonar man's target, set by
                                 //     CrewAI's CSpeedTask::Execute (sh3.exe 0x4c3ceb), cleared when it is lost
     int m_nClass;               // +20 0 unknown, 1 submarine, 2 surface ship
-    float m_fElevate;           // +24
-    float m_fRate;              // +28
+    float m_fTurn;              // +24 the turn ordered (SetHydrophoneTurn; the sign is the direction)
+    float m_fSweepPeriod;       // +28 the hydrophone's own SweepPeriod (a third of it while active)
     float m_fHydrophoneVolume;  // +2c 1.0, 0.9 after the first target (SoundCmd keeps it in 0.8..1.0 and sends it as
                                 //     SNDMSG_HYDROPHONE_VOLUME; Dials shows it)
 
-    CGunTargeting(sRuntimeInstance* boat);
-    CSensorData* GetGun(int i)
+    CSonarStation(sRuntimeInstance* boat);
+    CSensorData* GetSensor(int i)
     {
         if (i == -1)
             return 0;
-        return (CSensorData*)m_pStations->m_sensors[i].Get();
+        return (CSensorData*)m_pSensors->m_sensors[i].Get();
     }
     bool IsActive();
     void SetActive(bool active);
-    float GetElevation(bool* busy);
-    void Order(float cmd);
-    void SetElevate(float e);
-    void Aim(float arg);
+    float GetHydrophoneBearing(bool* busy);
+    void SetHydrophoneTarget(float cmd);
+    void SetHydrophoneTurn(float e);
+    void TurnHydrophone(float arg);
     void NextClass();
     void ReportTarget();
-    int IsReloaded();
-    bool IsAAGunManned();
-    bool IsGunManned();
-    void SelectGuns();
+    int IsHydrophoneDamaged();
+    bool IsSonarOn();
+    bool IsHydrophoneOn();
+    void FindSensors();
     void UpdateTarget();
     void Update(float arg);
 };
 
-#endif // MISSION_GUNTARGETING_H
+#endif // MISSION_SONARSTATION_H

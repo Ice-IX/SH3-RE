@@ -49,7 +49,7 @@ struct CommunityPatchState
         int   intReloadNow;         // 0x63e150 state of the last second (0 idle, 1 running, 2 paused)
         int   intReloadPrev;        // 0x63e154
         // hsie.hydrophone_fix (WP5)
-        int   hydSensorId;          // 0x63e15c id of the hydrophone sensor (recorded in IsGunManned)
+        int   hydSensorId;          // 0x63e15c id of the hydrophone sensor (recorded in IsHydrophoneOn)
         int   hydCount;             // 0x63e160 quiet seconds
         int   hydDeaf;              // 0x63e164 1 = hydrophone deaf
         // hsie.u_tanker (WP4)

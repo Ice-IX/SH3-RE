@@ -7,8 +7,8 @@
 
 class CMisSelection;
 class CZonesProps;
-class CGunTargeting;
-class CWeaponStations;
+class CSonarStation;
+class CRadarStation;
 class CUnit;
 class CTerrain;
 struct sCamera;
@@ -24,8 +24,8 @@ struct CSubTargeting {
     int m_n18;                      // +18 from the mission's +0x27fc
     float m_fSounding;              // +1c depth under the keel reported by SubCmd's ReportDepthUnderKeel (SetDepthOffset;
                                     //     negative until the depth dial (Dials.cpp, value 45) has counted up to it)
-    CGunTargeting* m_pGuns;         // +20 also the hydrophone's targets (SoundCmd)
-    CWeaponStations* m_pStations;   // +24
+    CSonarStation* m_pSonarStation;         // +20 also the hydrophone's targets (SoundCmd)
+    CRadarStation* m_pRadarStation;   // +24
 
     CSubTargeting(sRefTarget* player, sObject* scene, void* mission, void* p);  // 0x4b4bd0: the game sim, its +0x7f8 (the player's boat)
     ~CSubTargeting();                                           // 0x4b4c20

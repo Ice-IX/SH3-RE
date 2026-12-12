@@ -98,9 +98,9 @@ int GetItemCommand(unsigned int itemID);                                        
 struct sUnitContactF { char _pad_00[0x64]; float m_heading; };                // +0x64  degrees
 extern sUnitContact* g_pOwnContact;                                            // 0x554698
 
-// ---- Mission (MisUnitsConfig.cpp): the gun targeting at g_pSubWeapon + 0x20.
-#include "../../Mission/GunTargeting.h"
-inline CGunTargeting* GunTargeting() { return *(CGunTargeting**)((char*)g_pSubWeapon + 0x20); }
+// ---- Mission: the hydrophone / sonar station (CSubTargeting::m_pSonarStation).
+#include "../../Mission/SonarStation.h"
+inline CSonarStation* SonarStation() { return g_pSubWeapon->m_pSonarStation; }
 
 // ---- interior compartments: the map views (Menu library, NavMap.cpp).
 extern int g_nMapViews;                                                         // 0x554474

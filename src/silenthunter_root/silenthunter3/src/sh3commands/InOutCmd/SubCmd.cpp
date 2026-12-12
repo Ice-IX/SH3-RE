@@ -29,9 +29,9 @@ inline CSubmarine *GetOwnSubmarine()      // the own boat's platform data (Data/
     return g_pOwnContact && g_pOwnContact->m_pInfo ? (CSubmarine *)g_pOwnContact->m_pInfo->m_pPlatform : 0;
 }
 
-inline CGunTargeting *GetTargetHolder()
+inline CSonarStation *GetTargetHolder()
 {
-    return g_pSubWeapon ? g_pSubWeapon->m_pGuns : 0;
+    return g_pSubWeapon ? g_pSubWeapon->m_pSonarStation : 0;
 }
 
 inline float RandRange(float lo, float hi)
@@ -1174,32 +1174,32 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Radar_one_sweep:
             case CMD_Radar_continuous_sweep:
-                if (g_pSubWeapon->m_pStations && !g_pSubWeapon->m_pStations->IsSelectedWeaponManned())
-                    (g_pSubWeapon ? g_pSubWeapon->m_pStations : 0)->ToggleSelectedWeaponManned();
+                if (g_pSubWeapon->m_pRadarStation && !g_pSubWeapon->m_pRadarStation->IsRadarOn())
+                    (g_pSubWeapon ? g_pSubWeapon->m_pRadarStation : 0)->ToggleRadar();
                 break;
             case CMD_Radar_turn_off:
-                if (g_pSubWeapon->m_pStations && g_pSubWeapon->m_pStations->IsSelectedWeaponManned())
-                    (g_pSubWeapon ? g_pSubWeapon->m_pStations : 0)->ToggleSelectedWeaponManned();
+                if (g_pSubWeapon->m_pRadarStation && g_pSubWeapon->m_pRadarStation->IsRadarOn())
+                    (g_pSubWeapon ? g_pSubWeapon->m_pRadarStation : 0)->ToggleRadar();
                 break;
             case CMD_Activate_radar:
-                if (g_pSubWeapon->m_pStations)
-                    g_pSubWeapon->m_pStations->SetSelectedWeaponFireMode(true);
+                if (g_pSubWeapon->m_pRadarStation)
+                    g_pSubWeapon->m_pRadarStation->SetRadarActive(true);
                 break;
             case CMD_Deactivate_radar:
-                if (g_pSubWeapon->m_pStations)
-                    g_pSubWeapon->m_pStations->SetSelectedWeaponFireMode(false);
+                if (g_pSubWeapon->m_pRadarStation)
+                    g_pSubWeapon->m_pRadarStation->SetRadarActive(false);
                 break;
             case CMD_Radar_toggle_on_off:
-                STAB_DO(if (!g_pSubWeapon->m_pStations) break) g_pSubWeapon->m_pStations->ToggleSelectedWeaponManned();   // UI-26: as the radar cases above
+                STAB_DO(if (!g_pSubWeapon->m_pRadarStation) break) g_pSubWeapon->m_pRadarStation->ToggleRadar();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_toggle_sweep_focus:
-                STAB_DO(if (!g_pSubWeapon->m_pStations) break) g_pSubWeapon->m_pStations->ToggleAuto();   // UI-26: as the radar cases above
+                STAB_DO(if (!g_pSubWeapon->m_pRadarStation) break) g_pSubWeapon->m_pRadarStation->ToggleAutoSweep();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_toggle_range:
-                STAB_DO(if (!g_pSubWeapon->m_pStations) break) g_pSubWeapon->m_pStations->FireTurret();   // UI-26: as the radar cases above
+                STAB_DO(if (!g_pSubWeapon->m_pRadarStation) break) g_pSubWeapon->m_pRadarStation->NextRadarRange();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_rotate:
-                STAB_DO(if (!g_pSubWeapon->m_pStations) break) g_pSubWeapon->m_pStations->SetDirection(*(float *)&p1);   // UI-26: as the radar cases above
+                STAB_DO(if (!g_pSubWeapon->m_pRadarStation) break) g_pSubWeapon->m_pRadarStation->SetDirection(*(float *)&p1);   // UI-26: as the radar cases above
                 break;
             case CMD_Precise_range_to_contact:
                 ReportTargetRange(true, true);

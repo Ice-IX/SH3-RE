@@ -1066,7 +1066,7 @@ extern const double g_dSpawnRange;        // 0x52a338
 //
 
 // ---------------------------------------------------------------------------
-// CGunTargeting: deck gun / AA gun of the player's boat (created by CSubTargeting)
+// CSonarStation: deck gun / AA gun of the player's boat (created by CSubTargeting)
 // ---------------------------------------------------------------------------
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to);   // 0x4b83b0 (Logging.cpp)
 float __cdecl GetSpeedKnots(struct SUnitSim* unit);                       // 0x4b7f90 (Logging.cpp)

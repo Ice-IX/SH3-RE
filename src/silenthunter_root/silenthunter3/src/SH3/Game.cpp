@@ -440,8 +440,8 @@ void CGame::EnterGame()
     ((CGameInput*)sInput::Input)->ShowMouse(true, 0, 0);
     ShowCursor(FALSE);
     m_e0 = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_player, m_sim->m_units, (void*)m_sim->m_terrain);
-    if (g_pMenuFonts && m_e0->m_pStations)
-        m_e0->m_pStations->m_n24 = (int)g_pMenuFonts->GetFont(15);   // the stations' +0x24 (the turret mode: see WeaponStations.h)
+    if (g_pMenuFonts && m_e0->m_pRadarStation)
+        m_e0->m_pRadarStation->m_pFont = (IRadarFont*)g_pMenuFonts->GetFont(15);   // the radar screen's font (RadarStation.h)
     CreateCameraManager();
     ReturnToGame("Game");
     new CContactsManager((sRuntimeInstance**)&m_sim->controllers, &m_sim->m_time, m_platforms);

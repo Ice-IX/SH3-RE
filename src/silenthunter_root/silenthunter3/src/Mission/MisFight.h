@@ -24,7 +24,7 @@ public:
 };
 
 // The boat's stations work its sensors: Sensors' CSensorsCtl (class 0x3b180ecd, CCrewAI::m_pWeapons,
-// CWeaponStations::m_pWeapons, CGunTargeting::m_pStations) and SH3Controllers' CSensorData (its m_sensors; the
+// CRadarStation::m_pWeapons, CSonarStation::m_pRadarStation) and SH3Controllers' CSensorData (its m_sensors; the
 // type mask: 2 radar, 4 sonar, 8 hydrophone).  These were the CWeaponCtl / SWeaponSystem / SWeaponArc views.
 #include "../SH3Controllers/SensorData.h"   // CSensorData, SensorSector
 #include "../Sensors/SensorsCtl.h"          // CSensorsCtl
@@ -40,7 +40,7 @@ inline bool IsStationManned(CSensorsCtl* s, int i)
 }
 
 #line 111
-#include "WeaponStations.h"      // CWeaponStations
+#include "RadarStation.h"      // CRadarStation
 
 //////////////////////////////////////////////////////////////////////////////
 // Crew AI: one CCrewAI per boat, made of small tasks that react to crew orders.
@@ -243,8 +243,8 @@ public:
     virtual int Dispatch(unsigned int msg, int a, int b, int c, SubCmd* handler);   // slot 9
 };
 
-#include "SubTargeting.h"   // CSubTargeting (m_pGuns: the CGunTargeting)
-#include "GunTargeting.h"
+#include "SubTargeting.h"   // CSubTargeting (m_pSonarStation: the CSonarStation)
+#include "SonarStation.h"
 extern struct _SYSTEMTIME g_StartDate;                            // 0x554a8c
 #include "MisContacts.h"   // sUnitContact, CContactsManager, g_pContactsMgr, g_pContactList
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to); // 0x4b83b0

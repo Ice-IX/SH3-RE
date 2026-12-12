@@ -1,4 +1,4 @@
-// CrewAI.cpp -- the player sub's weapon stations (CWeaponStations) and the crew AI: crew tasks, gun crews, attack / alert / speed / target tasks and their configuration (Data/Cfg/CrewAI.cfg, g_CrewAI 0x554b18). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c03f0-0x4c48cf, rdata 0x52a948-0x52ab7b, .data 0x53d0cc-0x53d0f3, .bss 0x554b18; initializer 0x51b3f0, atexit 0x51ca60.  Name FITTED (no __FILE__ string). Split from MisFight.cpp (pb26): sh3.exe's MisFight .rdata range holds three plain-.rdata runs (cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs): none at the air-strike head (0x52a700: its COMDATs, __FILE__ "MisFight.cpp" 0x52a724), -1000.0f at 0x52a758 (unreferenced) before the Contacts.cfg strings 0x52a75c-0x52a947 read only by CContactSettings::Load 0x4c0090, and -1000, 3, 30, -1000 at 0x52a948-0x52a957 (unreferenced) before the crew-task vftables 0x52a958 and CCrewAIConfig's strings 0x52a9c4. The start of this object inside 0x4c0090-0x4c125f is not fixed by data: CWeaponStations and the angle helpers (0x4c03f0-0x4c125f, no own .rdata) are kept here by caller grouping (the crew tasks call AngleDifference / MaxOf); FITTED.  The declarations below are MisFight.cpp's (shared).
+// CrewAI.cpp -- the player sub's weapon stations (CRadarStation) and the crew AI: crew tasks, gun crews, attack / alert / speed / target tasks and their configuration (Data/Cfg/CrewAI.cfg, g_CrewAI 0x554b18). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c03f0-0x4c48cf, rdata 0x52a948-0x52ab7b, .data 0x53d0cc-0x53d0f3, .bss 0x554b18; initializer 0x51b3f0, atexit 0x51ca60.  Name FITTED (no __FILE__ string). Split from MisFight.cpp (pb26): sh3.exe's MisFight .rdata range holds three plain-.rdata runs (cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs): none at the air-strike head (0x52a700: its COMDATs, __FILE__ "MisFight.cpp" 0x52a724), -1000.0f at 0x52a758 (unreferenced) before the Contacts.cfg strings 0x52a75c-0x52a947 read only by CContactSettings::Load 0x4c0090, and -1000, 3, 30, -1000 at 0x52a948-0x52a957 (unreferenced) before the crew-task vftables 0x52a958 and CCrewAIConfig's strings 0x52a9c4. The start of this object inside 0x4c0090-0x4c125f is not fixed by data: CRadarStation and the angle helpers (0x4c03f0-0x4c125f, no own .rdata) are kept here by caller grouping (the crew tasks call AngleDifference / MaxOf); FITTED.  The declarations below are MisFight.cpp's (shared).
 #include "../Stability/Stability.h"
 
 
@@ -134,7 +134,7 @@ int CSpeedTask::OnMessage(unsigned int msg, int a, int b, int c)
     case 0x126:
         Reset();
         if (m_nOrder != msg) {
-            STAB_DO(if (g_pSubWeapon->m_pGuns) g_pSubWeapon->m_pGuns->m_pReportContact = 0) STAB_ORIG(g_pSubWeapon->m_pGuns->m_pReportContact = 0)   // MIS-65: no gun helper (Init found no tube system)
+            STAB_DO(if (g_pSubWeapon->m_pSonarStation) g_pSubWeapon->m_pSonarStation->m_pReportContact = 0) STAB_ORIG(g_pSubWeapon->m_pSonarStation->m_pReportContact = 0)   // MIS-65: no gun helper (Init found no tube system)
             m_n0c = 0;
         }
         m_nOrder = msg;
@@ -452,37 +452,37 @@ bool __cdecl IsLandType(int cls);                          // 0x467340 (types 30
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
 void __cdecl VecSub(float* out, float* a, float* b);                // 0x449be0
 float AddAngles(float a, float b);                                  // 0x4bc400
-// EvaluateTarget's traverse limits are function-level locals filled through GetTraverse's pointers: sh3.exe keeps them in esi / edi over the two IsAngleBetween calls at 0x4c0bc0 because IsAngleBetween is an inline function whose body c2 has seen (no memory writes), and their frame slots are never shared (address-taken for the whole function), fableC5.
-// Vec3Diff: the inline vector difference of EvaluateTarget's first statement (name unknown; VecSub 0x449be0 itself stays a call here and in ComputeDeckGunAim). Through its pointer parameter &m_pCtl->m_vPos is formed once, and the caller's array elements get their symbol numbers at their first direct uses ([0] and [2] in the cover width, [1] in the loop's dot product): that product's operand order in sh3.exe (codegen-recipes item 167).
+// DetectContact's traverse limits are function-level locals filled through GetTraverse's pointers: sh3.exe keeps them in esi / edi over the two IsAngleBetween calls at 0x4c0bc0 because IsAngleBetween is an inline function whose body c2 has seen (no memory writes), and their frame slots are never shared (address-taken for the whole function), fableC5.
+// Vec3Diff: the inline vector difference of DetectContact's first statement (name unknown; VecSub 0x449be0 itself stays a call here and in ComputeDeckGunAim). Through its pointer parameter &m_pCtl->m_vPos is formed once, and the caller's array elements get their symbol numbers at their first direct uses ([0] and [2] in the cover width, [1] in the loop's dot product): that product's operand order in sh3.exe (codegen-recipes item 167).
 inline void Vec3Diff(float* out, float* a, float* b) { out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; }
 #line 457
 // (Weapon-station helpers; moved here from the top of the file to make room for the
 //  air-strike functions, whose __LINE__s are fixed.)
 // FUNCTION: SH3 0x004c03f0
-CWeaponStations::CWeaponStations(sObject* unit)
+CRadarStation::CRadarStation(sObject* unit)
 {
-    m_bBusy = false;
+    m_bStarted = false;
     m_pUnit = unit;
-    m_pWeapons = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)unit)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
+    m_pSensors = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)unit)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
     m_pCtl = utl::FindCtl(m_pUnit, 0x2dd99997, true);
     m_pOwnUnit = STAB_SEL(m_pCtl ? ((unit_Ship*)m_pCtl)->m_p : 0, ((unit_Ship*)m_pCtl)->m_p);   // MIS-77: unit without its controller 0x2dd99997 (0x4c0429; Update then returns)
     m_fUnitHeading = 0;
     m_fObjHeading = 0;
-    m_fBearing = 0.0f;
-    m_pTurret = 0;
-    m_n24 = 0;
+    m_fNearest = 0.0f;
+    m_pScreen = 0;
+    m_pFont = 0;
     m_fDirection = 0.0f;
     m_b2c = false;
-    m_bAuto = true;
-    m_nSelected = -1;
+    m_bAutoSweep = true;
+    m_nRadar = -1;
 }
 
 // FUNCTION: SH3 0x004c0460
 // (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
-int CWeaponStations::FindSelectedWeapon()
+int CRadarStation::FindRadar()
 {
-    STAB_RETV(!m_pWeapons, -1) for (int i = 0; i < 10; i++) {   // MIS-77: no weapon system (ctor): no weapon selected, which every caller handles
-        CSensorData* w = (CSensorData*)m_pWeapons->m_sensors[i].Get();
+    STAB_RETV(!m_pSensors, -1) for (int i = 0; i < 10; i++) {   // MIS-77: no weapon system (ctor): no weapon selected, which every caller handles
+        CSensorData* w = (CSensorData*)m_pSensors->m_sensors[i].Get();
         if (w && (w->m_nSensorType & 2))
             return i;
     }
@@ -491,58 +491,58 @@ int CWeaponStations::FindSelectedWeapon()
 
 // FUNCTION: SH3 0x004c04a0
 // (bool: every caller tests al; the full-eax 0/1 comes from the && expression)
-bool CWeaponStations::IsSelectedWeaponManned()
+bool CRadarStation::IsRadarOn()
 {
-    int i = m_nSelected = FindSelectedWeapon();
-    return i != -1 && IsStationManned(m_pWeapons, i);
+    int i = m_nRadar = FindRadar();
+    return i != -1 && IsStationManned(m_pSensors, i);
 
 
 }
 
 // FUNCTION: SH3 0x004c04f0
-bool CWeaponStations::IsAuto()
+bool CRadarStation::IsAutoSweep()
 {
-    return m_bAuto;
+    return m_bAutoSweep;
 }
 
 // FUNCTION: SH3 0x004c0500
-void CWeaponStations::ToggleSelectedWeaponManned()
+void CRadarStation::ToggleRadar()
 {
-    m_nSelected = FindSelectedWeapon();
-    if (m_nSelected != -1) {
-        CSensorData* w = (CSensorData*)m_pWeapons->m_sensors[m_nSelected].Get();
+    m_nRadar = FindRadar();
+    if (m_nRadar != -1) {
+        CSensorData* w = (CSensorData*)m_pSensors->m_sensors[m_nRadar].Get();
         if (w)
             w->m_b4C = !w->m_b4C;
     }
 }
 
 // FUNCTION: SH3 0x004c0540
-void CWeaponStations::ToggleAuto()
+void CRadarStation::ToggleAutoSweep()
 {
-    m_bAuto = !m_bAuto;
+    m_bAutoSweep = !m_bAutoSweep;
 }
 
 // FUNCTION: SH3 0x004c0550
-void CWeaponStations::FireTurret()
+void CRadarStation::NextRadarRange()
 {
-    if (m_pTurret)
-        m_pTurret->NextRange(true);
+    if (m_pScreen)
+        m_pScreen->NextRange(true);
 }
 
 // FUNCTION: SH3 0x004c0570
-int CWeaponStations::GetTurretAmmo()
+int CRadarStation::GetRadarRange()
 {
-    if (m_pTurret)
-        return m_pTurret->m_nRange;
+    if (m_pScreen)
+        return m_pScreen->m_nRange;
     return 0;
 }
 
 // FUNCTION: SH3 0x004c0580
-float CWeaponStations::GetSelectedWeaponElevation()
+float CRadarStation::GetRadarBearing()
 {
-    m_nSelected = FindSelectedWeapon();
-    if (m_nSelected != -1) {
-        CSensorData* w = (CSensorData*)m_pWeapons->m_sensors[m_nSelected].Get();
+    m_nRadar = FindRadar();
+    if (m_nRadar != -1) {
+        CSensorData* w = (CSensorData*)m_pSensors->m_sensors[m_nRadar].Get();
         if (w)
             return w->GetAngle();
     }
@@ -550,15 +550,15 @@ float CWeaponStations::GetSelectedWeaponElevation()
 }
 
 // FUNCTION: SH3 0x004c05c0
-float CWeaponStations::GetTurretBearing()
+float CRadarStation::GetNearestContactRange()
 {
-    if (m_pTurret && m_pTurret->InRange(m_fBearing))
-        return m_fBearing;
+    if (m_pScreen && m_pScreen->InRange(m_fNearest))
+        return m_fNearest;
     return 0.0f;
 }
 
 // FUNCTION: SH3 0x004c05f0
-void CWeaponStations::SetDirection(float d)
+void CRadarStation::SetDirection(float d)
 {
     if (d > 0.0f)
         m_fDirection = 1.0f;
@@ -567,11 +567,11 @@ void CWeaponStations::SetDirection(float d)
 }
 
 // FUNCTION: SH3 0x004c0620
-void CWeaponStations::SetSelectedWeaponFireMode(bool single)
+void CRadarStation::SetRadarActive(bool single)
 {
-    m_nSelected = FindSelectedWeapon();
-    if (m_nSelected != -1 && m_pWeapons->m_bSensorActive[m_nSelected]) {
-        CSensorData* w = (CSensorData*)m_pWeapons->m_sensors[m_nSelected].Get();
+    m_nRadar = FindRadar();
+    if (m_nRadar != -1 && m_pSensors->m_bSensorActive[m_nRadar]) {
+        CSensorData* w = (CSensorData*)m_pSensors->m_sensors[m_nRadar].Get();
         if (w) {
             int mode = 2;
             if (!single)
@@ -582,10 +582,10 @@ void CWeaponStations::SetSelectedWeaponFireMode(bool single)
 }
 
 // FUNCTION: SH3 0x004c0680
-bool CWeaponStations::IsSelectedWeaponEnabled()
+bool CRadarStation::IsRadarUsable()
 {
     // bool `a && b && c': full-eax 0/1 as in sh3.exe; the callers test al (alias-decisions, worker BI)
-    return m_nSelected >= 0 && m_nSelected < 10 && m_pWeapons->m_bSensorActive[m_nSelected];
+    return m_nRadar >= 0 && m_nRadar < 10 && m_pSensors->m_bSensorActive[m_nRadar];
 
 }
 
@@ -634,7 +634,7 @@ float ElevationTo(CEarthCoords* from, float pitch, CEarthCoords* to)
 // against any ship in between, and the terrain on the line of fire.  Returns the bearing
 // to aim at and the elevation.
 // FUNCTION: SH3 0x004c07a0
-bool CWeaponStations::EvaluateTarget(CSensorData* weapon, sController* target, sUnitContact* c, CUnit* unit,
+bool CRadarStation::DetectContact(CSensorData* weapon, sController* target, sUnitContact* c, CUnit* unit,
                                      float* outBearing, float* outElevation)
 {
     CSensorData* w = weapon;
@@ -788,9 +788,9 @@ inElevation:
 }
 
 // FUNCTION: SH3 0x004c0fd0
-void CWeaponStations::TrackTargets(float dt, CSensorData* w)
+void CRadarStation::ScanContacts(float dt, CSensorData* w)
 {
-    m_fBearing = 0.0f;
+    m_fNearest = 0.0f;
     for (sAutoList* r = (sAutoList*)((unit_Ship*)m_pCtl)->Get44980(); r; r = r->next) {   // the sim units
         sController* ctl = (sController*)((SSimAutoList*)r)->m_nC;
         if (ctl == m_pCtl)
@@ -806,38 +806,38 @@ void CWeaponStations::TrackTargets(float dt, CSensorData* w)
             continue;
         sUnitContact* c = g_pContactsMgr->FindContact((CTypeID*)unit);
         float bearing, range;
-        if (EvaluateTarget(w, ctl, c, unit, &bearing, &range)) {
-            if (m_fBearing == 0.0f || bearing < m_fBearing)
-                m_fBearing = bearing;
-            if (m_pTurret)
-                m_pTurret->AddContact(bearing, range);
+        if (DetectContact(w, ctl, c, unit, &bearing, &range)) {
+            if (m_fNearest == 0.0f || bearing < m_fNearest)
+                m_fNearest = bearing;
+            if (m_pScreen)
+                m_pScreen->AddContact(bearing, range);
         }
     }
 }
 
 // FUNCTION: SH3 0x004c1100
-__declspec(noinline) void CWeaponStations::Aim(float dt)
+__declspec(noinline) void CRadarStation::Operate(float dt)
 {
     CSensorData* w;
-    m_nSelected = FindSelectedWeapon();
-    if (m_nSelected != -1)
-        w = (CSensorData*)m_pWeapons->m_sensors[m_nSelected].Get();
+    m_nRadar = FindRadar();
+    if (m_nRadar != -1)
+        w = (CSensorData*)m_pSensors->m_sensors[m_nRadar].Get();
     else
         w = 0;
-    if (!w || !CP_CREWAI_MANNED(w) || !(m_nSelected >= 0 && m_nSelected < 10 && m_pWeapons->m_bSensorActive[m_nSelected])) {
-        if (m_pTurret)
-            m_pTurret->SetMode(false);
+    if (!w || !CP_CREWAI_MANNED(w) || !(m_nRadar >= 0 && m_nRadar < 10 && m_pSensors->m_bSensorActive[m_nRadar])) {
+        if (m_pScreen)
+            m_pScreen->SetMode(false);
         if (w)
             CP_CREWAI_UNMAN(w);
         m_b2c = false;
         return;
     }
     // (the turn-off path is an early return; written after the firing code it is placed last)
-    if (m_pTurret)
-        m_pTurret->SetMode(true);
-    TrackTargets(dt, w);
+    if (m_pScreen)
+        m_pScreen->SetMode(true);
+    ScanContacts(dt, w);
     if (!(w->m_nFlags & 1)) {
-        if (m_bAuto)
+        if (m_bAutoSweep)
             w->Rotate(0, dt);
         else if (m_fDirection != 0.0f)
             w->Rotate(m_fDirection > 0.0f ? 0 : 1, dt);
@@ -846,18 +846,18 @@ __declspec(noinline) void CWeaponStations::Aim(float dt)
 }
 
 // FUNCTION: SH3 0x004c11f0
-void CWeaponStations::Update(float dt)
+void CRadarStation::Update(float dt)
 {
-    if (!m_bBusy) {
-        m_bBusy = true;
-        m_pTurret = (CRadarView*)utl::FindCtl(g_pSim->m_radioRoom, 0xb16688c7, true);
-        if (m_pTurret)
-            m_pTurret->SetFont((IRadarFont*)m_n24);
+    if (!m_bStarted) {
+        m_bStarted = true;
+        m_pScreen = (CRadarView*)utl::FindCtl(g_pSim->m_radioRoom, 0xb16688c7, true);
+        if (m_pScreen)
+            m_pScreen->SetFont(m_pFont);
         return;
     }
     STAB_RET(!m_pCtl) m_fUnitHeading = ((unit_Ship*)m_pCtl)->m_p->m_fHeading;   // MIS-77: no unit controller (ctor)
     m_fObjHeading = GetObjectHeading((sController*)m_pCtl);
-    Aim(dt);
+    Operate(dt);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1902,7 +1902,7 @@ void CSpeedTask::Execute(float dt, bool flank)
     if (m_n0c >= 9.98f)
         m_n0c = 0;
     sUnitContact* c;
-    STAB_DO(if (!g_pSubWeapon->m_pGuns) return) sUnitContact* t = g_pSubWeapon->m_pGuns->m_pReportContact;   // MIS-65
+    STAB_DO(if (!g_pSubWeapon->m_pSonarStation) return) sUnitContact* t = g_pSubWeapon->m_pSonarStation->m_pReportContact;   // MIS-65
     if (!t) {
         m_n0c = 0;
         c = (sUnitContact*)g_pContactsMgr->FindNearestEx(&ai->m_pos, ai->m_n124, 8, 25000.0f, this,
@@ -1913,7 +1913,7 @@ void CSpeedTask::Execute(float dt, bool flank)
             Reset();
             return;
         }
-        g_pSubWeapon->m_pGuns->m_pReportContact = c;
+        g_pSubWeapon->m_pSonarStation->m_pReportContact = c;
         g_pRadioReports->PlayCrewSound(6);
     } else {
         c = (sUnitContact*)g_pContactsMgr->FindContact(t->m_pUnit);
@@ -1942,7 +1942,7 @@ void CSpeedTask::Execute(float dt, bool flank)
 lost:
     m_n0c = 0;
     g_pRadioReports->PlayCrewSound(8);
-    g_pSubWeapon->m_pGuns->m_pReportContact = 0;
+    g_pSubWeapon->m_pSonarStation->m_pReportContact = 0;
     Reset();
 }
 
@@ -2026,7 +2026,7 @@ void CTargetTask::SelectAttackTarget()
 
 // All functions of the range are written.
 // Written as first drafts (STUB): 0x4bf4d0 UpdateAirStrikes (EngAlloc line 244 exact;
-// frame 0x10 larger), 0x4c07a0 EvaluateTarget (flow and calls only), 0x4bee70 CreateAirStrike (EngAlloc line 299 exact; the
+// frame 0x10 larger), 0x4c07a0 DetectContact (flow and calls only), 0x4bee70 CreateAirStrike (EngAlloc line 299 exact; the
 // offset/heading math still differs in register use), 0x4c1990 ComputeDeckGunAim (sh3.exe keeps
 // the two identical target-sweep blocks; cl tail-merges them; logic verified, eleventh sweep).
 // (0x4c3880 AAGunFire matches since the eleventh sweep.)

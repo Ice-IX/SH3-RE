@@ -134,8 +134,8 @@ void CDial::HandleMouse()
 // Mission views (MisEvTrigObj.h, MisFight.h, MisUnitsConfig.h, MisContacts.cpp, Logging.cpp)
 #include "../../Sim/Torpedo.h"                                  // amun_Torpedo, amun_LuTorpedo
 #include "../../Mission/TDC.h"
-#include "../../Mission/GunTargeting.h"
-#include "../../Mission/WeaponStations.h"
+#include "../../Mission/SonarStation.h"
+#include "../../Mission/RadarStation.h"
 #include "../../Mission/SubTargeting.h"
 struct SStepTable;
 int FindStep(float v, SStepTable* t);                           // 0x4b8400 (Logging.cpp)
@@ -265,7 +265,7 @@ void CGuiDials::Action(float dt)
     m_values[46] = m_values[45] - (int)(m_values[45] * 0.01f) * 100;
     bool busy = false;
     dt *= 90.0f;
-    float d = g_pSubWeapon->m_pGuns->GetElevation(&busy) - m_values[47];
+    float d = g_pSubWeapon->m_pSonarStation->GetHydrophoneBearing(&busy) - m_values[47];
     if (fabsf(d) > 180.0f)
         d -= (d < 0.0f ? -1 : 1) * 360;
     d = __max(-dt, __min(dt, d));
@@ -275,15 +275,15 @@ void CGuiDials::Action(float dt)
     else if (d < 0.0f)
         d += 360.0f;
     m_values[47] = d;
-    m_values[63] = g_pSubWeapon->m_pGuns->m_fHydrophoneVolume;
+    m_values[63] = g_pSubWeapon->m_pSonarStation->m_fHydrophoneVolume;
     int i;
     for (i = 0; i < tdc->GetTubeCount(); i++)
         m_values[48 + i] = tdc->IsTubeOpen(i) ? 1.0f : 0.0f;
-    m_values[54] = g_pSubWeapon->m_pStations->GetSelectedWeaponElevation();
-    m_values[55] = g_pSubWeapon->m_pStations->IsSelectedWeaponManned() ? 0.0f : 1.0f;
-    m_values[56] = g_pSubWeapon->m_pStations->IsAuto() ? 0.0f : 1.0f;
-    m_values[57] = (float)g_pSubWeapon->m_pStations->GetTurretAmmo();
-    int bearing = (int)g_pSubWeapon->m_pStations->GetTurretBearing();
+    m_values[54] = g_pSubWeapon->m_pRadarStation->GetRadarBearing();
+    m_values[55] = g_pSubWeapon->m_pRadarStation->IsRadarOn() ? 0.0f : 1.0f;
+    m_values[56] = g_pSubWeapon->m_pRadarStation->IsAutoSweep() ? 0.0f : 1.0f;
+    m_values[57] = (float)g_pSubWeapon->m_pRadarStation->GetRadarRange();
+    int bearing = (int)g_pSubWeapon->m_pRadarStation->GetNearestContactRange();
     int n = bearing / 10;
     m_values[58] = (float)(bearing - n * 10);
     m_values[59] = (float)(n - n / 10 * 10);

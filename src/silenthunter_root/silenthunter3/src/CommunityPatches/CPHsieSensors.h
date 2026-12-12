@@ -35,13 +35,13 @@
 //   CheckClosestContacts (stiebler.reduce_ship_sighted, WP8): the mode of SetTimeCompr(mode, 1.0f)
 #define CP_MISCMD_TC_MODE(category)             cp::hooks::ReduceShipSightedMode(category)
 // Mission/CrewAI.cpp
-//   CWeaponStations::Aim (hsie.radar_fix): the station's manned flag as Aim tests it; the off path's value
+//   CRadarStation::Aim (hsie.radar_fix): the station's manned flag as Aim tests it; the off path's value
 #define CP_CREWAI_MANNED(w)                     cp::hooks::RadarStationManned(&w->m_b4C)
 #define CP_CREWAI_UNMAN(w)                      w->m_b4C = cp::hooks::RadarStationOff(w->m_b4C)
 //   CSpeedTask::Update (hsie.hydrophone_fix): follow orders are cancelled while the hydrophone is deaf
 #define CP_CREWAI_SPEEDTASK(order)              order = cp::hooks::HydrophoneFollowOrder(order);
 // Mission/MisUnits.cpp
-//   CGunTargeting::IsGunManned (hsie.hydrophone_fix): the station's sensor index
+//   CSonarStation::IsHydrophoneOn (hsie.hydrophone_fix): the station's sensor index
 #define CP_MISUNITS_HYDRO_SENSOR(sensor)        cp::hooks::HydrophoneStation(sensor);
 //   CMisUnitsConfig::UpdateUnits' unit loop (hsie.helper.marker_units, WP3)
 #define CP_MISUNITS_MARKER(i, unit, player)     if (g_cp.hsie.wolfpackMod && (player)) cp::hooks::MarkerUnitCandidate(i, unit, unit->m_dX, unit->m_dZ);   // (the option tested inline, as the hook does first; only with a player unit: the cave 0x633d9a sits behind DistanceToPlayer's `player != 0` test 0x4b9c2c, N-EXE-11)
@@ -77,7 +77,7 @@ bool  RadarStationManned(bool* manned);
 bool  RadarStationOff(bool manned);
 // hsie.hydrophone_fix
 int   HydrophoneFollowOrder(int order);     // CSpeedTask's order (0 = cancelled)
-void  HydrophoneStation(int sensor);        // the hydrophone station's sensor index (IsGunManned's m_nGun)
+void  HydrophoneStation(int sensor);        // the hydrophone station's sensor index (IsHydrophoneOn's m_nHydrophone)
 bool  HydrophoneSensorActive(int i);        // the initial m_bSensorActive[i] (vanilla true)
 // hsie.night_vision: the visual sensors' fog far value (CGameSim +0x7ac)
 float SensorNightFog(float fogEnd);
@@ -105,7 +105,7 @@ float HydrophoneDepthOf(int boatClass);     // .pconst 0x63c014 {7.7, 9, 9.5, 8.
 // hsie.wo_range_inaccuracy (MisCmd::ReportContact, cave 0x6331a2).  fixKm (FixWOKmRounding): a km value is
 // rounded in metres and converted after; off: H.sie's rounding of the km number with the metre steps.
 float WatchOfficerRangeOf(float hundreds, bool inKm, bool fixKm);
-// hsie.radar_fix (CWeaponStations::Aim, cave 0x63326b): the off path clears the manned flag at or below
+// hsie.radar_fix (CRadarStation::Aim, cave 0x63326b): the off path clears the manned flag at or below
 // the class depth (depth >= table); shallower it is kept.
 bool  RadarClearMannedOf(float depth, int boatClass);
 // hsie.hydrophone_fix, the per-second step (dispatcher 0x635212): count / deaf are g_cps.hsie.hydCount /

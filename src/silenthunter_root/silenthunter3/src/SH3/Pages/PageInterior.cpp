@@ -158,10 +158,10 @@ int CPageInterior::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa0003:                    // BUTTON_PRESSED
         switch (a) {
         case 0x33010003:
-            GunTargeting()->ReportTarget();
+            SonarStation()->ReportTarget();
             return 1;
         case 0x33010022:
-            GunTargeting()->NextClass();
+            SonarStation()->NextClass();
             return 1;
         }
         return 1;
@@ -261,13 +261,13 @@ void CPageInterior::OnRightClick()
         id = SH3Commands::GetCommandID(g_pUnitPicker->m_selected->m_Command);
     SendCommand(8, id, 0, 0);
 }
-inline bool GunActive(CGunTargeting* g); // FITTED (ordering only, sweep 3): defined at the end of the file
+inline bool GunActive(CSonarStation* g); // FITTED (ordering only, sweep 3): defined at the end of the file
 // Shows / hides the gun group with the gun's activity, the elevation in degrees, and the
 // target class text (strings 0x334..0x336 for classes 0 / 2 / 1; "-" without a target).
 // FUNCTION: SH3 0x00474d70
 void CPageInterior::UpdateGunInfo()
 {
-    CGunTargeting* gun = GunTargeting();
+    CSonarStation* gun = SonarStation();
     if (!m_gunGroup || !gun)
         return;
     if (m_gunGroup->m_state == 0 && GunActive(gun))
@@ -275,7 +275,7 @@ void CPageInterior::UpdateGunInfo()
     if (m_gunGroup->m_state == 1 && !GunActive(gun))
         m_gunGroup->Refresh();
     bool busy = false;
-    sprintf(m_elevation, "%03.0f", gun->GetElevation(&busy));
+    sprintf(m_elevation, "%03.0f", gun->GetHydrophoneBearing(&busy));
     MenuItem* text = FindByID(0x33010012, m_gunGroup, true);
     if (!text)
         return;
@@ -366,4 +366,4 @@ void CPageInterior::Draw(void* c)
 // defined after their users, defer PickUnit, SetupScreens, UpdateGunInfo and ResetAlpha the same way (code unchanged).
 inline CMapView* MapViewAt(int i) { return g_mapViews ? g_mapViews[i] : 0; }
 inline bool IsPickable(Focusable3DObj* u) { return g_pUnitPicker->IsSelectable(u); }
-inline bool GunActive(CGunTargeting* g) { return g->IsActive(); }
+inline bool GunActive(CSonarStation* g) { return g->IsActive(); }

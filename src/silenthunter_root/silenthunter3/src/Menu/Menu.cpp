@@ -29,8 +29,8 @@ extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSele
 int GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)
 #include "RadioReports.h"
 #include "../SH3/Game.h"                                  // CGame (m_sim, m_ec)
-#include "../Mission/WeaponStations.h"
-#include "../Mission/GunTargeting.h"
+#include "../Mission/RadarStation.h"
+#include "../Mission/SonarStation.h"
 #include "../Mission/SubTargeting.h"
 #include "../Sim/Submarine.h"                             // unit_Submarine: the player sub (CSubTargeting::GetSelectionB)
 #include "../Sim/BoldsLauncher.h"                         // wpn_BoldsLauncher::m_nBolds
@@ -294,11 +294,11 @@ void CMenu::Update()
 
     // radar: one sweep / continuous sweep / turn off (0x117-0x119); the active mode is highlighted
     int c117, c118, c119;
-    if (sub->m_pStations && sub->m_pStations->IsSelectedWeaponEnabled()) {
+    if (sub->m_pRadarStation && sub->m_pRadarStation->IsRadarUsable()) {
         c117 = 1;
         c118 = 1;
         c119 = 1;
-        if (!sub->m_pStations->IsSelectedWeaponManned())
+        if (!sub->m_pRadarStation->IsRadarOn())
             c119 = 3;
         else if (sim->m_crewAI->m_manGuns.m_nOrder == 0x117)
             c117 = 3;
@@ -319,7 +319,7 @@ void CMenu::Update()
     color = 1;
     hiColor = 3;
     int cmds[] = { 0x124, 0x125, 0x126 };
-    if (sub->m_pGuns && sub->m_pGuns->IsGunManned()) {
+    if (sub->m_pSonarStation && sub->m_pSonarStation->IsHydrophoneOn()) {
         for (unsigned int i = 1; i < 3; i++) {
             if (sim->m_crewAI->m_speed.m_nOrder == cmds[i]) {
                 active = i;
@@ -331,7 +331,7 @@ void CMenu::Update()
         color = 0;
     }
     SetCommandsColor(cmds, 3, color, active, hiColor);
-    int aa = (sub->m_pGuns && sub->m_pGuns->IsAAGunManned()) ? 1 : 0;
+    int aa = (sub->m_pSonarStation && sub->m_pSonarStation->IsSonarOn()) ? 1 : 0;
     SetCommandColor(0x127, aa);
     SetCommandColor(0x128, aa);
     SetCommandColor(0x11, sim->m_gameInfo->m_1da484 != 0);                // Conning_deck_camera
