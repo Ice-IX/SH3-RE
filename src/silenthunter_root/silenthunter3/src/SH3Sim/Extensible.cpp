@@ -113,7 +113,7 @@ public:
     }
 };
 
-// The target geometry's box (+0x70 min, +0x7C max; SimUnit.cpp's SSimGeomBox).   // our view
+// The target geometry's box.
 inline float *SimGeomMin(sObject *o) { return o->geometry->bboxMin; }
 inline float *SimGeomMax(sObject *o) { return o->geometry->bboxMax; }
 

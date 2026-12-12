@@ -95,14 +95,6 @@ void unit_Airplane::CreateNet()
     new CSimAirplaneNet(this);
 }
 
-// A geometry's box (min +0x70, max +0x7C; as Funnel.cpp).   // our view
-struct SSimGeomBox
-{
-    char  _0[0x70];
-    float vMin[3];                          // +0x70
-    float vMax[3];                          // +0x7C
-};
-
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // The airplane's start: the target's box widened (x, z) by its children's boxes, the centre of
@@ -121,19 +113,19 @@ int unit_Airplane::Init()
         if (c->geometry) {
             int k = 0;                                              // FITTED form: a do-while (cl unrolls a for loop of 2)
             do {
-                float *p = ((SSimGeomBox *)c->geometry)->vMin + k * 3;
+                float *p = c->geometry->bboxMin + k * 3;
                 float z = ((c->local.m[2][1] * p[1] + p[2] * c->local.m[2][2]) + c->local.m[2][0] * p[0]) + c->local.t[2];
                 float x = ((c->local.m[0][0] * p[0] + c->local.m[0][1] * p[1]) + c->local.m[0][2] * p[2]) + c->local.t[0];
-                SSimGeomBox *g = (SSimGeomBox *)t->geometry;
-                if (x < g->vMin[0])
-                    g->vMin[0] = x;
-                else if (x > g->vMax[0])
-                    g->vMax[0] = x;
-                g = (SSimGeomBox *)t->geometry;
-                if (z < g->vMin[2])
-                    g->vMin[2] = z;
-                else if (z > g->vMax[2])
-                    g->vMax[2] = z;
+                sGeometry *g = t->geometry;
+                if (x < g->bboxMin[0])
+                    g->bboxMin[0] = x;
+                else if (x > g->bboxMax[0])
+                    g->bboxMax[0] = x;
+                g = t->geometry;
+                if (z < g->bboxMin[2])
+                    g->bboxMin[2] = z;
+                else if (z > g->bboxMax[2])
+                    g->bboxMax[2] = z;
             } while (++k < 2);
         }
     m_f184 = SimClamp(m_f184, 0.17666666f, 0.65666670f);

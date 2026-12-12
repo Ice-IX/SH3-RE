@@ -17,14 +17,6 @@ struct SSimSmoke
     bool  m_b68;                            // +0x68  changed
 };
 
-// The target geometry's bounding box (as SimUnit.cpp's).   // FITTED stand-in
-struct SSimGeomBox
-{
-    char  _0[0x70];
-    float vMin[3];                          // +0x70
-    float vMax[3];                          // +0x7C
-};
-
 // vftable 0x10038b60 (26 slots), 0xf8 bytes.
 class obj_Funnel : public CSimAttached
 {
@@ -95,9 +87,9 @@ sRuntimeClass *obj_Funnel::GetRuntimeClass()
 void obj_Funnel::DeleteMe()
 {
     if (target && m_Smoke.m_pTarget) {
-        SSimGeomBox *box = (SSimGeomBox *)((sObject *)target)->geometry;
+        sGeometry *box = ((sObject *)target)->geometry;
         SSimSmoke *s = (SSimSmoke *)m_Smoke.m_pTarget;
-        s->m_f60 -= box->vMax[1] - box->vMin[1];
+        s->m_f60 -= box->bboxMax[1] - box->bboxMin[1];
         s->m_b68 = true;
         SimUnlink(&m_Smoke);
     }
@@ -143,7 +135,7 @@ int obj_Funnel::Init()
         return 1;
     sObject *obj = (sObject *)target;
     float x = obj->local.t[0];
-    float y = ((SSimGeomBox *)obj->geometry)->vMax[1] + obj->local.t[1];
+    float y = obj->geometry->bboxMax[1] + obj->local.t[1];
     sObject *parent = obj->parent;
     sObject *src = m_pSmoke;
     float z = obj->local.t[2];

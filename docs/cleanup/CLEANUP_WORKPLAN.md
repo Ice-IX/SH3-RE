@@ -1114,6 +1114,10 @@ listed here and in the commit):
   m_fAngle the order, +0x20 m_f20[0] the angle). sShipCmdMsg's m_n40 is float m_fOrder; sAirplaneCmdMsg's
   m_n40 / m_n44 are float m_fOrderSpeed / m_fMinHeight. SimNetEx's CSimIDFind stays: IIDManager::FindObject takes
   SIDNet by value, whose copy ctor is an import the original does not call. V1: PASS.
+- SH3Sim's three SSimGeomBox views (Airplane, Funnel, SimUnit) are sGeometry::bboxMin / bboxMax; Torpedo's CSimSea
+  is CWaterObject::GetHeight (slot 17; the call stays virtual); AIShip's CSimHeight is CTerrain::m_tiles'
+  CTerrainTiles::GetHeight. Stays: unit_Submarine's (SShip300 *)&m_370 casts (typing m_370 as SShip300 adds its
+  destructor to unit_Submarine's explicit frees). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

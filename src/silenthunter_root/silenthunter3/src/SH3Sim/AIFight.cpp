@@ -88,7 +88,7 @@ int g_aAIFirePrio[7][3][7] = {
 };
 int g_aAILightPrio[7] = { 0, 3, 3, 1, 3, 5, 0 };
 
-// The game's player object (CGameSim +0x7F8).   // our view
+// The game's player object.
 inline sObject *SimPlayer(CGameSim *g) { return g->m_player; }
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp

@@ -382,14 +382,6 @@ CSimUnit::CSimUnit(CSimUnit &o) : CSimUnitBase(o)
     SimCopy(m_v124, o.m_v124);
 }
 
-// The target geometry's bounding box.   // FITTED stand-in
-struct SSimGeomBox
-{
-    char  _0[0x70];
-    float vMin[3];                          // +0x70
-    float vMax[3];                          // +0x7C
-};
-
 // The box comes from the target geometry's bounding box (scene units x 10 = metres).
 // FUNCTION: SH3SIM 0x10031270
 int CSimUnit::Init()
@@ -398,8 +390,8 @@ int CSimUnit::Init()
     if (r)
         return r;
     sObject *obj = (sObject *)target;
-    SimScale(m_v10C, ((SSimGeomBox *)obj->geometry)->vMin, 10.0f);
-    SimScale(m_v118, ((SSimGeomBox *)obj->geometry)->vMax, 10.0f);
+    SimScale(m_v10C, obj->geometry->bboxMin, 10.0f);
+    SimScale(m_v118, obj->geometry->bboxMax, 10.0f);
     SetBox(m_v10C);
     return 0;
 }

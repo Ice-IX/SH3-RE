@@ -418,16 +418,6 @@ int amun_Torpedo::Init()
     return 0;
 }
 
-// The sea surface (CGameSim + 0x2A8).   // our view
-struct CSimSea
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16();
-    virtual float Height(float x, float z);                                 // 17
-};
-
 // The drag step of a velocity component: (|v| + 1) * v * dt, never more than v.   // FITTED
 __forceinline float SimDampStep(float v, float dt)
 {
@@ -471,7 +461,7 @@ void amun_Torpedo::Update(float dt)
         if (m_bMaster)
             vf29(dt);
         if (obj->local.t[1] > -0.1f
-            && obj->local.t[1] - ((CSimSea *)&m_pGame->m_water)->Height(obj->local.t[0], obj->local.t[2]) >= 0) {
+            && obj->local.t[1] - m_pGame->m_water.GetHeight(obj->local.t[0], obj->local.t[2]) >= 0) {
             float g = dt * -0.98100007f;
             m_v114[0] += g * obj->local.m[1][0];
             m_v114[1] += g * obj->local.m[1][1];

@@ -141,6 +141,8 @@ __forceinline float SimRandomI(float lo, float hi)
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 #include "../Sim/SimScene.h"   // CGameSim (ours)
+#include "../game/Terrain.h"    // CTerrain::m_tiles
+#include "../game/TerUtils.h"   // CTerrainTiles::GetHeight (was the CSimHeight view)
 
 
 __forceinline float SimClampI(float x, float lo, float hi) { if (x < lo) return lo; if (x > hi) return hi; return x; }   // FITTED (P10: SimAIShipKeep's inline clamp on the register value)
@@ -1637,8 +1639,7 @@ void cmdr_AIShip::vf37(float dt)
 
 bool SimAIHostile(cmdr_AIUnit *me, cmdr_AIUnit *u);   // 0x1001e310 (AIUnit.cpp)
 
-// The sim's hit manager (CGameSim +0x818: slot 17 its colliders, each with slot 17 a probe) and
-// terrain (+0x79C, +8: slot 1 the height).   // our views
+// The sim's hit manager (CGameSim +0x818: slot 17 its colliders, each with slot 17 a probe).   // our views
 struct SSimProbe
 {
     int   m_n0;
@@ -1657,12 +1658,6 @@ public:
     virtual void v15(); virtual void v16();
     virtual SSimAutoList *Probe(SSimProbe *p);                              // 17
 }; class CSimProbeMgr { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual SSimAutoList *Probes(); };  // m_pGame+0x818: slot 17 takes NO argument (the original pushes none; passing one unbalanced vf38's stack: crash 2026-11-26)
-class CSimHeight
-{
-public:
-    virtual void v0();
-    virtual float Height(double x, double z);                               // 1
-};
 
 // Collision avoidance (obj_Hydro's length and beam, m_f17C mass, m_f180 centre of gravity height,
 // m_Coef[1].m_f4 the submerged draught, m_v2A0.v[2] the forward speed; unit_Ship's engines): against every unit of CSimController::s_p44980 within reach that is
@@ -1781,9 +1776,9 @@ void cmdr_AIShip::vf38()
                     speed = SimAIShipThrottle((CSimUnit *)m_nF8, -0.5f);
             }
         }
-        char *tr = (char *)m_pGame->m_terrain;
-        CSimHeight *h;
-        if (tr && (h = *(CSimHeight **)(tr + 8)) != 0) {
+        CTerrain *tr = m_pGame->m_terrain;
+        CTerrainTiles *h;
+        if (tr && (h = tr->m_tiles) != 0) {
             float side = -1.0f;
             do {
                 CSimUnit *u = (CSimUnit *)m_nF8;
@@ -1801,7 +1796,7 @@ void cmdr_AIShip::vf38()
                     wz -= 2.16e7;
                 if (wz < -1.08e7)
                     wz += 2.16e7;
-                float ht = h->Height(wx, wz);
+                float ht = h->GetHeight(wx, wz);
                 if (((CSimUnit *)m_nF8)->m_Frame.t[1] - AIHydro((void *)m_nF8)->m_f180 - 1.0f < ht) {
                     u = (CSimUnit *)m_nF8;
                     speed = (-0.5f - AIHydro(u)->m_v2A0.v[2]) * side * 0.970875f + AIHydro(u)->m_v2A0.v[2] / AIShipOf(u)->m_300.m_f18;
