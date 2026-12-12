@@ -40,6 +40,15 @@ struct SHydroWet
 // the hull against the sea surface of _SimMan::WaveHeight, plus the weight of flooded
 // compartments.  Base of unit_Ship (and through it the submarine), unit_Airplane and amun_Bold.  vftable 0x10033e28 (41 slots), 0x2b8 bytes.  The SSimFound base (+0x130) is the
 // SIMMSG_IID_TARGET interface: m_p is the game's record of the unit (position, heading, speed).
+// A hydro point of obj_Hydro (5 floats): the submerged draught at the point, the point in the body frame,
+// its share of the displacement.
+struct SHydroPoint
+{
+    float m_fDraught;                       // +0x00
+    float m_vPos[3];                        // +0x04
+    float m_fShare;                         // +0x10
+};
+
 class obj_Hydro : public CSimUnit, public SSimFound
 {
 public:
@@ -47,12 +56,12 @@ public:
     float      m_f17C;                      // +0x17C  "mass": tons in the file, kg after Init (0: the surfaced displacement)
     float      m_f180;                      // +0x180  "gc_height": gravity center above the keel (m)
     float      m_f184;                      // +0x184  "fr_ratio": gravity center along the hull (1 front, 0.5 middle, 0 rear)
-    int        m_n188;                      // +0x188  (a float) hull length (m), HYD_LEN in Hydro.cpp
-    int        m_n18C;                      // +0x18C  (a float) beam (m), HYD_BEAM
+    union { int m_n188; float m_fLength; }; // +0x188  hull length (m)
+    union { int m_n18C; float m_fBeam; };   // +0x18C  beam (m)
     bool       m_b190;                      // +0x190  "put_on_water": start at the surfaced draught
     SHydroCoef m_Coef[2];                   // +0x194
     SSimAutoList m_List;                    // +0x1BC  membership in the global list of floating units (s_p44980)
-    int        m_n1CC[0x32];                // +0x1CC  hydro points: 10 records of 5 floats (HYD_PT in Hydro.cpp)
+    union { int m_n1CC[0x32]; SHydroPoint m_Points[10]; };   // +0x1CC  the hydro points (m_n294 used)
     int        m_n294;                      // +0x294  number of hydro points (1, or an even count)
     SHydroWet *m_p298;                      // +0x298  m_n29C flooding parts
     int        m_n29C;                      // +0x29C

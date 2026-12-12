@@ -150,13 +150,13 @@ int unit_Airplane::Init()
         m_Wings[i].Attach(this, 1, 2);
     }
     SAirWing *rudder = &m_Rudders;
-    float w = *(float *)&m_n188 * 0.6f;
+    float w = m_fLength * 0.6f;
     rudder->m_f08[0] = 0;
     m_Wings[2].m_f08[0] = 0;
     m_Wings[1].m_f08[0] = w;
     m_Wings[0].m_f08[0] = -w;
-    m_Wings[0].m_f08[2] = m_Wings[1].m_f08[2] = (0.66666669f - m_f184) * *(float *)&m_n188;
-    m_Wings[2].m_f08[2] = rudder->m_f08[2] = (0.16666667f - m_f184) * *(float *)&m_n188;
+    m_Wings[0].m_f08[2] = m_Wings[1].m_f08[2] = (0.66666669f - m_f184) * m_fLength;
+    m_Wings[2].m_f08[2] = rudder->m_f08[2] = (0.16666667f - m_f184) * m_fLength;
     float f = (m_f184 - 0.16666667f) * 2;
     m_Wings[0].m_f08[3] = f * m_Wings[0].m_f08[3] * 0.5f;
     m_Wings[1].m_f08[3] = f * m_Wings[1].m_f08[3] * 0.5f;

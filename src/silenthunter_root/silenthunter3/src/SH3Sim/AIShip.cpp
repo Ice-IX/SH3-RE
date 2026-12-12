@@ -40,8 +40,8 @@ extern float g_fSimNullRef;               // 0x10045990 (Torpedo.cpp)
 // The ships as obj_Hydro / unit_Ship (Sim/Hydro.h).  The length and beam are floats held in ints.
 #define AIHydro(u)      ((obj_Hydro *)(u))
 #define AIShipOf(u)     ((unit_Ship *)(u))
-#define AIHydroLen(u)   (*(float *)&AIHydro(u)->m_n188)
-#define AIHydroBeam(u)  (*(float *)&AIHydro(u)->m_n18C)
+#define AIHydroLen(u)   (AIHydro(u)->m_fLength)
+#define AIHydroBeam(u)  (AIHydro(u)->m_fBeam)
 
 // A group of ships on one task (cmdr_AIShip +0x160 owns them, +0x164 is the one this ship
 // follows): its kind (2..4), a timer, a link, the group's contact and its members (the followers'

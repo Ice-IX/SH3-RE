@@ -408,9 +408,9 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
         float x = ey * d[1] + ez * d[2] + ex * d[0];
         if (x <= 1.0f || x >= dist)
             continue;
-        float hw = (float)fabs(d[0] * h->m_Frame.r.m[2][2] - d[2] * h->m_Frame.r.m[0][2]) * *(float *)&((obj_Hydro *)h)->m_n188;
-        if (hw < *(float *)&((obj_Hydro *)h)->m_n18C)
-            hw = *(float *)&((obj_Hydro *)h)->m_n18C;
+        float hw = (float)fabs(d[0] * h->m_Frame.r.m[2][2] - d[2] * h->m_Frame.r.m[0][2]) * ((obj_Hydro *)h)->m_fLength;
+        if (hw < ((obj_Hydro *)h)->m_fBeam)
+            hw = ((obj_Hydro *)h)->m_fBeam;
         float hwh = hw * 0.5f;
         float w = (w2h - w1h) * (x * inv) + w1h;
         if (hwh < w || hwh - (float)fabs(ez * d[0] - ex * d[2]) < w)

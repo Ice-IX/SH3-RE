@@ -1157,6 +1157,10 @@ listed here and in the commit):
   CrewAI / GunCrewHelpers read m_pWeapons (was m_2B8.m_pGuns). V1: PASS.
 - _SimMan::m_pCamera (+0x58) is m_fDt, the last Update's dt (was set as a float through a cast). V1: PASS.
 - Funnel's SSimSmoke stand-in is the smoke object's sObject::local (t[1], flag). V1: PASS.
+- Hydro.cpp's HYD_PT / HYD_LEN / HYD_BEAM views go: obj_Hydro has m_fLength / m_fBeam (unions with m_n188 /
+  m_n18C) and m_Points[10] (new SHydroPoint: m_fDraught, m_vPos, m_fShare; a union with m_n1CC, whose memset /
+  memcpy stay). AIShip, AIFight, AcousticTorpedo and Airplane read the floats. V1: codegen only (obj_Hydro::Init:
+  the single point's two zero stores scheduled earlier).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

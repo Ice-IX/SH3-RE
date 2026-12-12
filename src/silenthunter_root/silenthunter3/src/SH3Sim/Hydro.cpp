@@ -131,12 +131,7 @@ int obj_Hydro::Message(int msg, unsigned int p1, unsigned int p2)
     return CSimUnit::Message(msg, p1, p2);
 }
 
-// The hydro points (m_n1CC: m_n294 records of 5 floats: the submerged draught at the point, the
-// point in the body frame, its share of the displacement) and the wetted parts (m_p298: m_n29C
-// records of 20 bytes: the part's point, its share, the bound flood level).   // our views
-#define HYD_PT(i) ((float *)m_n1CC + (i) * 5)
-#define HYD_LEN (*(float *)&m_n188)             // length (z size)
-#define HYD_BEAM (*(float *)&m_n18C)            // beam (x size)
+// The hydro points (m_Points: m_n294 SHydroPoints) and the wetted parts (m_p298: m_n29C SHydroWets).
 // (the targets' bounding boxes: sObject::geometry->bboxMin / bboxMax)
 
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
@@ -208,9 +203,9 @@ int obj_Hydro::Init()
     HydroToWorld(p, *(SSimFrame *)&t->local, m_vCenter);                  // FITTED cast (Transform3D's layout)
     SimScale(p, p, 10.0f);
     CSimUnitBase::SetState(p, *(SSimMat3 *)t->local.m, true, true);
-    HYD_LEN = (t->geometry->bboxMax[2] - t->geometry->bboxMin[2]) * 10.0f;
-    HYD_BEAM = (t->geometry->bboxMax[0] - t->geometry->bboxMin[0]) * 10.0f;
-    if (HYD_LEN <= 0 || HYD_BEAM <= 0)
+    m_fLength = (t->geometry->bboxMax[2] - t->geometry->bboxMin[2]) * 10.0f;
+    m_fBeam = (t->geometry->bboxMax[0] - t->geometry->bboxMin[0]) * 10.0f;
+    if (m_fLength <= 0 || m_fBeam <= 0)
         return 1;
     if (m_Coef[0].m_f4 <= 0 && (m_Coef[0].m_f4 = (t->geometry->bboxMin[1] + t->local.t[1]) * -10.0f) <= 0)
         m_Coef[0].m_f4 = m_f180;
@@ -242,26 +237,26 @@ int obj_Hydro::Init()
     if (m_b190)
         m_Frame.t[1] = m_f180 - m_Coef[0].m_f4;
     if (m_n294 == 1) {
-        // SIM-14 (B, FixSinglePointBuoyancy): the original leaves the point's submerged draught q[0] at 0 (the
+        // SIM-14 (B, FixSinglePointBuoyancy): the original leaves the point's submerged draught m_fDraught at 0 (the
         // memset), so vf35 jumps from the surfaced to the full submerged buoyancy; the fix sets it as the
         // n > 1 branch does, so buoyancy and drag blend between the two draughts.
         if (STAB_FIX(FixSinglePointBuoyancy))
-            HYD_PT(0)[0] = m_Coef[1].m_f4;
-        HYD_PT(0)[1] = 0;
-        HYD_PT(0)[3] = 0;
-        HYD_PT(0)[2] = m_Coef[1].m_f4 * 0.5f - m_f180;
-        HYD_PT(0)[4] = 1.0f;
+            m_Points[0].m_fDraught = m_Coef[1].m_f4;
+        m_Points[0].m_vPos[0] = 0;
+        m_Points[0].m_vPos[2] = 0;
+        m_Points[0].m_vPos[1] = m_Coef[1].m_f4 * 0.5f - m_f180;
+        m_Points[0].m_fShare = 1.0f;
     } else {
         m_n294 &= 0xFE;
         float w = 1.0f / m_n294;
         for (int i = 0; i < m_n294; i++) {
-            float *q = HYD_PT(i);
+            SHydroPoint *q = &m_Points[i];
             float f = 1.0f - (float)((i & 1) + i + 1) / ((m_n294 - 2) / 2 + 2);
-            q[0] = m_Coef[1].m_f4;
-            q[1] = i == 0 || i == m_n294 - 1 ? 0 : ((i & 1) ? -HYD_BEAM : HYD_BEAM) * 0.25f;
-            q[2] = m_Coef[1].m_f4 * 0.5f - m_f180;
-            q[3] = (f < 0 ? m_f184 : 1.0f - m_f184) * f * HYD_LEN;
-            q[4] = f > 0 ? w * m_f184 * 2 : (f < 0 ? (1.0f - m_f184) * w * 2 : w);
+            q->m_fDraught = m_Coef[1].m_f4;
+            q->m_vPos[0] = i == 0 || i == m_n294 - 1 ? 0 : ((i & 1) ? -m_fBeam : m_fBeam) * 0.25f;
+            q->m_vPos[1] = m_Coef[1].m_f4 * 0.5f - m_f180;
+            q->m_vPos[2] = (f < 0 ? m_f184 : 1.0f - m_f184) * f * m_fLength;
+            q->m_fShare = f > 0 ? w * m_f184 * 2 : (f < 0 ? (1.0f - m_f184) * w * 2 : w);
         }
     }
     CZonesPropsData *gauges = (CZonesPropsData *)HydroFind((sObject *)m_pGame, ZONESPROPS_CLASSID);
@@ -325,10 +320,10 @@ void obj_Hydro::Update(float dt)
 // (and the mass with it), then per hydro point the water height over it: in the water the drag
 // (blended from the surfaced to the submerged coefficients by the immersion, limited to what
 // stops the point within dt) and the buoyancy at the immersed half; in the air the air drag.
-// Per point (share s = q[4], immersion h = water height over the point's keel):
+// Per point (share s = m_fShare, immersion h = water height over the point's keel):
 //   h <= surfaced draught: displacement = surfaced disp. x h / draught, drag blended from the
 //                          air value (0.00123 x C, the air/water density ratio) to the surfaced C;
-//   h <  point height q[0]: both blended from surfaced to submerged;
+//   h <  point height m_fDraught: both blended from surfaced to submerged;
 //   else: fully submerged values.
 //   drag  F = -(|v| + 1) C s v per body axis, v the point's velocity relative to the moving
 //         wave surface, clamped so it cannot reverse the motion within dt;
@@ -359,10 +354,10 @@ void obj_Hydro::vf35(float dt)
             mass += w;
         }
     }
-    float *q = HYD_PT(0), *end = q + m_n294 * 5;
+    SHydroPoint *q = m_Points, *end = q + m_n294;
     m_fMass = 1.0f / mass;
-    for (; q != end; q += 5) {
-        HydroToWorldPt(v, m_Frame, q + 1);
+    for (; q != end; q++) {
+        HydroToWorldPt(v, m_Frame, q->m_vPos);
         float d = m_Coef[1].m_f4 * 0.5f - v[1];
         float wv = -d;
         float h = s_pSimMan->WaveHeight(v[0], v[2], &wv) + d;
@@ -378,8 +373,8 @@ void obj_Hydro::vf35(float dt)
                 c3[1] = (m_Coef[0].m_fC - a1) * k + a1;
                 c3[2] = (m_Coef[0].m_f10 - c3[2]) * k + c3[2];
                 disp = k * m_Coef[0].m_f0;
-            } else if (h < q[0]) {
-                float k = (h - m_Coef[0].m_f4) / (q[0] - m_Coef[0].m_f4);
+            } else if (h < q->m_fDraught) {
+                float k = (h - m_Coef[0].m_f4) / (q->m_fDraught - m_Coef[0].m_f4);
                 c3[0] = (m_Coef[1].m_f8 - m_Coef[0].m_f8) * k + m_Coef[0].m_f8;
                 c3[1] = (m_Coef[1].m_fC - m_Coef[0].m_fC) * k + m_Coef[0].m_fC;
                 c3[2] = (m_Coef[1].m_f10 - m_Coef[0].m_f10) * k + m_Coef[0].m_f10;
@@ -388,7 +383,7 @@ void obj_Hydro::vf35(float dt)
                 disp = m_Coef[1].m_f0;
                 c = &m_Coef[1].m_f8;
             }
-            VectorialProduct(v, m_v2AC.v, *(float (*)[3])(q + 1));
+            VectorialProduct(v, m_v2AC.v, q->m_vPos);
             v[0] += m_v2A0.v[0];
             v[1] += m_v2A0.v[1];
             v[2] += m_v2A0.v[2];
@@ -398,36 +393,36 @@ void obj_Hydro::vf35(float dt)
             float m;
             // (P8: the products in the original's order, LTCG reorders unparenthesised chains; F[2]'s m is a
             // float memory variable in the original: volatile)
-            F[0] = -(((((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * q[4]) * c[0]) * v[0]);
+            F[0] = -(((((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * q->m_fShare) * c[0]) * v[0]);
             m = v[0] * m_f17C;
-            if (fabs(m * q[4]) < fabs(F[0] * dt))
-                F[0] = ((-1.0f / dt) * m) * q[4];
-            F[1] = -(((((v[1] < 0 ? -v[1] : v[1]) + 1.0f) * c[1]) * q[4]) * v[1]);
+            if (fabs(m * q->m_fShare) < fabs(F[0] * dt))
+                F[0] = ((-1.0f / dt) * m) * q->m_fShare;
+            F[1] = -(((((v[1] < 0 ? -v[1] : v[1]) + 1.0f) * c[1]) * q->m_fShare) * v[1]);
             m = v[1] * m_f17C;
-            if (fabs(m * q[4]) < fabs(F[1] * dt))
-                F[1] = ((-1.0f / dt) * m) * q[4];
-            F[2] = -(((((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * c[2]) * q[4]) * v[2]);
+            if (fabs(m * q->m_fShare) < fabs(F[1] * dt))
+                F[1] = ((-1.0f / dt) * m) * q->m_fShare;
+            F[2] = -(((((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * c[2]) * q->m_fShare) * v[2]);
             volatile float m2 = v[2] * m_f17C;
-            if (fabs(m2 * q[4]) < fabs(dt * F[2]))
-                F[2] = ((-1.0f / dt) * m2) * q[4];
-            float b = disp * q[4] * 9.81f;
+            if (fabs(m2 * q->m_fShare) < fabs(dt * F[2]))
+                F[2] = ((-1.0f / dt) * m2) * q->m_fShare;
+            float b = disp * q->m_fShare * 9.81f;
             F[0] = b * m_Frame.r.m[1][0] + F[0];
             F[1] = b * m_Frame.r.m[1][1] + F[1];
             F[2] = b * m_Frame.r.m[1][2] + F[2];
-            float s = ((h < q[0] ? h : q[0]) - m_Coef[1].m_f4) * 0.5f;
-            v[0] = s * m_Frame.r.m[1][0] + q[1];
-            v[1] = s * m_Frame.r.m[1][1] + q[2];
-            v[2] = s * m_Frame.r.m[1][2] + q[3];
+            float s = ((h < q->m_fDraught ? h : q->m_fDraught) - m_Coef[1].m_f4) * 0.5f;
+            v[0] = s * m_Frame.r.m[1][0] + q->m_vPos[0];
+            v[1] = s * m_Frame.r.m[1][1] + q->m_vPos[1];
+            v[2] = s * m_Frame.r.m[1][2] + q->m_vPos[2];
             AddForce(F, v);
         } else {
-            VectorialProduct(v, m_v2AC.v, *(float (*)[3])(q + 1));
+            VectorialProduct(v, m_v2AC.v, q->m_vPos);
             v[0] += m_v2A0.v[0];
             v[1] += m_v2A0.v[1];
             v[2] += m_v2A0.v[2];
-            F[0] = (((((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * m_Coef[1].m_f8) * q[4]) * v[0]) * -0.00123f;
-            F[1] = (((((v[1] < 0 ? -v[1] : v[1]) + 1.0f) * m_Coef[1].m_fC) * q[4]) * v[1]) * -0.00123f;
-            F[2] = (((((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * m_Coef[1].m_f10) * q[4]) * v[2]) * -0.00123f;
-            AddForce(F, q + 1);
+            F[0] = (((((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * m_Coef[1].m_f8) * q->m_fShare) * v[0]) * -0.00123f;
+            F[1] = (((((v[1] < 0 ? -v[1] : v[1]) + 1.0f) * m_Coef[1].m_fC) * q->m_fShare) * v[1]) * -0.00123f;
+            F[2] = (((((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * m_Coef[1].m_f10) * q->m_fShare) * v[2]) * -0.00123f;
+            AddForce(F, q->m_vPos);
         }
     }
 }

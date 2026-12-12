@@ -86,7 +86,7 @@ void amun_AcousticTorpedo::vf29(float dt)
                 float noise = (float)fabs(*(float *)&u->m_n328) / (*(float *)&u->m_300.m_n1C * 67.400467f);
                 if (noise < best)
                     continue;
-                float k = *(float *)&u->m_n188 * 0.2f;
+                float k = u->m_fLength * 0.2f;
                 Transform3D &T = ((sObject *)target)->local;
                 float d[3];     // the propellers' point, then the direction to it
                 float p0 = u->m_Frame.t[0] - k * u->m_Frame.r.m[0][2];
