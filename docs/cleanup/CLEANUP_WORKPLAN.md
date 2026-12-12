@@ -1013,6 +1013,10 @@ listed here and in the commit):
   DamageEffects from its CDamageMessage base (+0x40) by a reference conversion (no null test, as the original).
   V1 codegen-only: the function addresses the members from the message pointer (ebp = o, [o + 0x38] = de + 0x78)
   instead of from de (one more register saved).
+- SH3Collisions' obj_Hydro views go: Debris.cpp's CHydro and DamageEffects.cpp's CHydroV (and its int-indexed h)
+  use SH3Sim's Sim/Hydro.h. Slot 22 (Debris' Start, DamageEffects' Settle) is obj_Hydro::Init; +0x40 m_bStarted,
+  +0x5C m_I (its diagonal halved), +0x80 m_vCenter, +0x17C m_f17C (mass), +0x180 / +0x184, +0x194 m_Coef[2],
+  +0x1BC m_List, +0x294 m_n294; slot 29 ApplyImpulse. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -57,25 +57,7 @@ struct CColMgrV : public sController
     virtual void v15() = 0;
     virtual void Explode(float *p, float radius, sRuntimeInstance *ammo, void *hit) = 0;   // 16
 };
-struct CHydroV : public sController
-{
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual void Settle() = 0;                      // 22
-    virtual void v23() = 0;
-    virtual void v24() = 0;
-    virtual void v25() = 0;
-    virtual void v26() = 0;
-    virtual void v27() = 0;
-    virtual void v28() = 0;
-    virtual void ApplyImpulse(float *imp, float *p) = 0;    // 29
-};
+#include "../Sim/Hydro.h"   // obj_Hydro (SH3Sim's floating body; was the CHydroV view)
 struct CEffectCtlV : public sController
 {   // (Start is slot 14, the first after sController's: [edx+0x38] in the original)
     virtual sRuntimeInstance *Start(void *zones, float *level, float threshold, int, float, int) = 0;   // 14
@@ -277,29 +259,29 @@ bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
     obj->ChangeParent(p, true);
     sRuntimeInstance **list = s_pHydroClass->category == 1001 ? (sRuntimeInstance **)&obj->_unk_0xa0 : (sRuntimeInstance **)&obj->controllers;
     if (!(*list)->FindByID(0, ((sRuntimeInstance *)s_pHydroClass)->GetClassID(), 0)) {
-        int *h = (int *)s_pHydroClass->CreateInstance(list, (unsigned int)m_pRoot, 0);
-        ((sAutoList *)(h + 0x6F))->Remove();
-        ((sController *)h)->Assign(obj, 0, 0);
-        ((sController *)h)->Reset();
+        obj_Hydro *h = (obj_Hydro *)s_pHydroClass->CreateInstance(list, (unsigned int)m_pRoot, 0);
+        h->m_List.Remove();
+        h->Assign(obj, 0, 0);
+        h->Reset();
         float mass = RandomRange(300.0f, 500.0f);
-        h[0xA5] = 4;
-        ((float *)h)[0x5F] = mass * 0.0009842064f;
-        ((float *)h)[0x61] = 0.5f;
-        h[0x60] = 0;
+        h->m_n294 = 4;
+        h->m_f17C = mass * 0.0009842064f;
+        h->m_f184 = 0.5f;
+        h->m_f180 = 0;
         for (int i = 0; i < 2; i++) {
-            float *d = (float *)(h + i * 5 + 0x65);
+            float *d = &h->m_Coef[i].m_f0;
             for (int k = 0; k < 3; k++)
                 d[2 + k] = (float)(0.05f * (Random32() * 2.3283064365386963e-10)) + 0.05f;
             if (i == 0)
-                d[0] = ((float *)h)[0x5F] * 0.25f;
+                d[0] = h->m_f17C * 0.25f;
             else
-                d[0] = ((float *)h)[0x5F] * 0.5f;
+                d[0] = h->m_f17C * 0.5f;
         }
-        ((CHydroV *)h)->Settle();
-        float *s = (float *)(h + 0x17);
+        h->Init();
+        float *s = &h->m_I.m[0][0];        // (the inverse inertia's diagonal)
         for (int n = 3; n; n--, s += 4)
             *s *= 0.5f;
-        *(bool *)(h + 0x10) = true;
+        h->m_bStarted = true;
         float r = (float)(Random32() * 2.3283064365386963e-10);
         float imp[3];
         imp[0] = 0;
@@ -318,7 +300,7 @@ bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
             c[1] = 0;
             c[0] = 0;
         }
-        c[0] -= ((float *)h)[0x20]; c[1] -= ((float *)h)[0x21]; c[2] -= ((float *)h)[0x22];
+        c[0] -= h->m_vCenter[0]; c[1] -= h->m_vCenter[1]; c[2] -= h->m_vCenter[2];
         c[0] *= 10.0f; c[1] *= 10.0f;
         c[2] *= 10.0f;
         if (dir) {
@@ -333,7 +315,7 @@ bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
                 imp[2] *= k;
             }
         }
-        ((CHydroV *)h)->ApplyImpulse(imp, c);
+        h->ApplyImpulse(imp, c);
     }
     list = s_pColObjectClass->category == 1001 ? (sRuntimeInstance **)&obj->_unk_0xa0 : (sRuntimeInstance **)&obj->controllers;
     if (!(*list)->FindByID(0, ((sRuntimeInstance *)s_pColObjectClass)->GetClassID(), 0)) {

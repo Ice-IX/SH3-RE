@@ -26,22 +26,7 @@ inline float RandomRangeInline(float min, float max)
 #include "SH3ZonesCtrl.h"    // CZonesCtrl, CZonesMesh, CZoneState, TListNode (were views here)
 #include "DamageEffects.h"   // DamageEffects (was a view here)
 
-// The "obj_Hydro" splash controller (only the members used here).  // FITTED
-struct CHydro : public sController
-{
-    bool  m_bStarted;               // +0x40
-    char  _pad41[0x180 - 0x41];
-    float m_f180;                   // +0x180
-    float m_f184;                   // +0x184
-    char  _pad188[0x194 - 0x188];
-    float m_fParams[2][5];          // +0x194
-    sAutoList m_node;               // +0x1BC
-    char  _pad1c8[0x294 - 0x1C8];
-    int   m_n294;                   // +0x294
-    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
-    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
-    virtual void Start();           // 22
-};
+#include "../Sim/Hydro.h"   // obj_Hydro (SH3Sim's floating body; was the CHydro view)
 
 extern sAutoList *g_DebrisList;     // 0x1002047c
 
@@ -160,24 +145,24 @@ void Debris::Start()
     if (s_pHydroClass) {
         sRuntimeInstance **list = s_pHydroClass->category == 1001 ? (sRuntimeInstance **)&obj->_unk_0xa0
                                                                   : (sRuntimeInstance **)&obj->controllers;
-        CHydro *hydro = (CHydro *)s_pHydroClass->CreateInstance(list, m_nOwner, 0);
+        obj_Hydro *hydro = (obj_Hydro *)s_pHydroClass->CreateInstance(list, m_nOwner, 0);
         hydro->Assign(obj, 0, 0);
         hydro->Reset();
         hydro->m_n294 = 4;
         hydro->m_f184 = 0.5f;
         hydro->m_f180 = 0;
         for (int i = 0; i < 2; i++) {
-            float *p = hydro->m_fParams[i];
+            float *p = &hydro->m_Coef[i].m_f0;
             for (int k = 0; k < 3; k++) {   // lo: a float variable (0.5f - lo is folded in double, as the original 0.3999999985 shows)
                 float lo = 0.1f; p[2 + k] = RandomRangeInline(0.0f, 0.5f - lo) + lo; }
             if (i == 0)
                 p[0] = RandomRangeInline(0.0f, 500.0f) * 0.000984206446f + 0.492103219f;
             else
-                p[0] = hydro->m_fParams[0][0] + hydro->m_fParams[0][0];
+                p[0] = hydro->m_Coef[0].m_f0 + hydro->m_Coef[0].m_f0;
         }
-        hydro->Start();
+        hydro->Init();
         hydro->m_bStarted = true;
-        hydro->m_node.Remove();
+        hydro->m_List.Remove();
     }
 }
 
