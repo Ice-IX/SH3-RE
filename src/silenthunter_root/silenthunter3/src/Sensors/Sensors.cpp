@@ -109,7 +109,7 @@ struct SRangeInst : public sRuntimeInstance {
     char _a[0x38 - 0x18];
     SRangeData* m_pData;             // +38
 };
-#include "../Mission/UnitEntry.h"    // SUnitEntry, SUnitEntryObj (+84 the unit's controller, +a4 its CUnit)
+#include "../Sim/AICmdr.h"          // cmdr_AIUnit: the commanders list (GetUnits; m_Link.m_pTarget the unit's controller, m_pRecord its CUnit)
 struct SGeomBox {
     char _a[0x74];
     float m_fBottom;                 // +74
@@ -154,9 +154,9 @@ struct SSubController {
     virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
     virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
     virtual void _v40();
-    virtual SUnitEntry* GetAllUnits();                              // +44
+    virtual SSimAutoList* GetAllUnits();                            // +44 the floating units (m_nC: their controllers)
     virtual void _v48(); virtual void _v4c();
-    virtual SUnitEntry* GetUnits();                                 // +50
+    virtual SSimAutoList* GetUnits();                               // +50 the commanders (m_nC: cmdr_AIUnit)
     virtual void _v54(); virtual void _v58(); virtual void _v5c();
     virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
     virtual void _v70(); virtual void _v74(); virtual void _v78(); virtual void _v7c();
@@ -638,8 +638,8 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     float right = a;
     if (!(target->m_eType >= 300 && target->m_eType <= 306) && RealisticSensors()) {
         // fableX12: sh3.exe loads m_pSub into a frame slot BEHIND the empty test (0x5192a3) and tests once: a guard and a do-while (item 197 C)
-        SUnitEntry* e = m_pSub->GetAllUnits(); if (e) { SSubController* sub = m_pSub; do {
-            SSubController* o = (SSubController*)e->m_pObject;
+        SSimAutoList* e = m_pSub->GetAllUnits(); if (e) { SSubController* sub = m_pSub; do {
+            SSubController* o = (SSubController*)e->m_nC;
             if (o == sub || obj == o)
                 continue;
             CUnit* ou = o->m_pUnit;
@@ -678,7 +678,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
                 if (coversRight)
                     right = oleft;
             }
-        } while ((e = e->m_pNext) != 0); }
+        } while ((e = (SSimAutoList*)e->next) != 0); }
     }
     if (seen & 0xf) {
         // Line of sight against the terrain.
@@ -723,9 +723,9 @@ void CSensorsCtl::UpdateSensors(float dt)
 {
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
     UpdateSensorStates(dt);
-    for (SUnitEntry* e = m_pSub->GetUnits(); e; e = e->m_pNext) {
-        SUnitEntryObj* h = e->m_pObject;
-        CUnit* u = h->m_pUnit; STAB_DO(if (!u || !(char*)h->m_pMotion) continue)   // MP-23: a unit controller without its CUnit
+    for (SSimAutoList* e = m_pSub->GetUnits(); e; e = (SSimAutoList*)e->next) {
+        cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nC;
+        CUnit* u = h->m_pRecord; STAB_DO(if (!u || !h->m_Link.m_pTarget) continue)   // MP-23: a unit controller without its CUnit
         if (u == m_pUnit)
             continue;
         if (u->m_eType == 105 || u->m_eType == 203 || u->m_eType == 306 || u->m_eType == 408)
@@ -733,7 +733,7 @@ void CSensorsCtl::UpdateSensors(float dt)
         if (!u->m_pszClass || !u->m_pszName || !u->m_pszCountry || *(int*)u->m_pszClass == 'LLUN' ||
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')
             continue;
-        char* data = (char*)h->m_pMotion;
+        char* data = (char*)h->m_Link.m_pTarget;
         sUnitContact* contact = g_pContactsMgr->FindContact((CTypeID*)u);
         Detect((SSubController*)data, contact, u, (CSensorsObj*)h, now, dt);
     }
@@ -748,13 +748,13 @@ void CSensorsCtl::UpdateOmniscient()
     CSensorsCtl* self = this;
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
     float depth = m_pSub->m_pos[1] - m_pSub->m_fKeelDepth;
-    for (SUnitEntry* e = m_pSub->GetUnits(); e; e = e->m_pNext) {
-        SUnitEntryObj* h = e->m_pObject;
-        CUnit* u = h->m_pUnit;
+    for (SSimAutoList* e = m_pSub->GetUnits(); e; e = (SSimAutoList*)e->next) {
+        cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nC;
+        CUnit* u = h->m_pRecord;
         if (!u || !u->m_pszClass || !u->m_pszName || !u->m_pszCountry || *(int*)u->m_pszClass == 'LLUN' ||
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')
             continue;
-        char* data = (char*)h->m_pMotion;
+        char* data = (char*)h->m_Link.m_pTarget;
         if (!((sObject*)u->m_pObject)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0))
             continue;
         long type = u->m_eType;

@@ -9,7 +9,7 @@ STAB_SWITCH(FixShallowWaterLookAhead, 1)    // MIS-73
 
 #include "../game/GameSim.h"          // CGameSim, g_pSim
 #include "MisFight.h"
-#include "UnitEntry.h"
+#include "../Sim/AICmdr.h"   // cmdr_AIUnit: the commanders list (Get45988; was UnitEntry.h's views)
 #include "../SH3Collisions/SH3ZonesProps.h"   // CZonesPropsData (the player's zones)
 #include "../Utils/GameplaySettings.h"
 
@@ -26,7 +26,7 @@ int __cdecl GetUnitCategory(int type);                      // 0x47b6b0
 #include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (Menu/RadioReports.cpp)
 
-struct SUnitEntry;
+
 
 #include "TDC.h"
 
@@ -271,9 +271,9 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
             h->m_selTarget = new SelTarget;
         h->m_selTarget->m_pObject = (sObject*)sub->target;
     }
-    for (SSceneEntry* e = (SSceneEntry*)m_pSelection->m_pView->Get44980(); e; e = e->m_pNext) {
-        if (e->m_pObject != sub && e->m_pObject->IsKindOf(0x2dd99997)) {   // logic fix (hA13): sh3.exe 0x4b4340 compares with [esp+0x14] = the spilled sub (F+4), not player
-            sObject* obj = (sObject*)e->m_pObject->target;
+    for (SSimAutoList* e = (SSimAutoList*)m_pSelection->m_pView->Get44980(); e; e = (SSimAutoList*)e->next) {
+        if (((sController*)e->m_nC) != sub && ((sController*)e->m_nC)->IsKindOf(0x2dd99997)) {   // logic fix (hA13): sh3.exe 0x4b4340 compares with [esp+0x14] = the spilled sub (F+4), not player
+            sObject* obj = (sObject*)((sController*)e->m_nC)->target;
             if (obj) {
                 CUnitInstance* oh = STAB_SEL(obj->subObjects ? (CUnitInstance*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (CUnitInstance*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!oh) continue)   // MIS-64: unit object without a selection holder
                 if (!oh->m_selTarget)
@@ -573,7 +573,7 @@ CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
 {
     float best = FLT_MAX;
     CUnit* picked = 0;
-    SUnitMotion* motion = 0;
+    CSimUnitBase* motion = 0;
     float pos[3];
     float dir[3];
     float lpos[3];
@@ -589,11 +589,11 @@ CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
         dir[1] = 0.0f;
         Normalize(dir, dir);
     }
-    for (SUnitEntry* e = (SUnitEntry*)m_pSelection->m_pView->Get45988(); e; e = e->m_pNext) {
-        SUnitEntryObj* eo = e->m_pObject;
+    for (SSimAutoList* e = (SSimAutoList*)m_pSelection->m_pView->Get45988(); e; e = (SSimAutoList*)e->next) {
+        cmdr_AIUnit* eo = (cmdr_AIUnit*)e->m_nC;
         if (!eo)
             continue;
-        CUnit* unit = eo->m_pUnit;
+        CUnit* unit = eo->m_pRecord;
         if (!unit || !unit->m_pszClass || !unit->m_pszName || !unit->m_pszCountry)
             continue;
         if (*(int*)unit->m_pszClass == 'LLUN' || *(int*)unit->m_pszName == 'LLUN' || *(int*)unit->m_pszCountry == 'LLUN')
@@ -607,7 +607,7 @@ CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
         if (d != 0.0f && d < best) {
             best = d;
             picked = unit;
-            motion = eo->m_pMotion;
+            motion = (CSimUnitBase*)eo->m_Link.m_pTarget;
         }
     }
     if (picked && track && picked->m_eType != 0x69 && picked->m_eType != 0xcb && picked->m_eType != 0x132 &&
@@ -616,7 +616,7 @@ CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
         // MIS-62 (B, FixGunLockKeepsType): flag 1 counts as identified, so the original's type -1 / side -1
         // wiped the contact's type and side (an aircraft then went to the deck gun).  Report the unit's type
         // and side as the visual sensor does (Sensors.cpp: target->m_eType, target->m_nSide, flag 1).
-        g_pHighlighted = g_pContactsMgr->UpdateContact((CTypeID*)picked, now, picked, motion->m_dir,
+        g_pHighlighted = g_pContactsMgr->UpdateContact((CTypeID*)picked, now, picked, motion->m_vV,
                                                        picked->m_fHeading, picked->m_fSpeed, 1,
                                                        STAB_FIX_SEL(FixGunLockKeepsType, (int)picked->m_eType, -1),
                                                        STAB_FIX_SEL(FixGunLockKeepsType, (int)picked->m_nSide, -1), 1);
@@ -664,9 +664,9 @@ void CSubTargeting::Update(float dt)
     g_pContactsMgr->UpdatePlayerContact((CTypeID*)own, now, own, m_pSelection->m_pView->m_vV,
                                         own->m_fHeading, range, own->m_nSide);
     m_nDestroyed = m_pMission->m_destroyed.m_nCount;
-    for (SSceneEntry* e = (SSceneEntry*)m_pSelection->m_pView->Get44980(); e; e = e->m_pNext) {
-        if (e->m_pObject->IsKindOf(0x2dd99997)) {
-            sObject* node = (sObject*)e->m_pObject->target;
+    for (SSimAutoList* e = (SSimAutoList*)m_pSelection->m_pView->Get44980(); e; e = (SSimAutoList*)e->next) {
+        if (((sController*)e->m_nC)->IsKindOf(0x2dd99997)) {
+            sObject* node = (sObject*)((sController*)e->m_nC)->target;
             if (node) {
                 CUnitInstance* h = STAB_SEL(node->subObjects ? (CUnitInstance*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (CUnitInstance*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!h) continue)   // MIS-64
                 if (!h->m_selTarget) {

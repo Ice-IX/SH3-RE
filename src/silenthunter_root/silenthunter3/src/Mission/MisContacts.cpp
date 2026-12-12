@@ -10,7 +10,7 @@ STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
 
 #include "../game/GameSim.h"          // CGameSim, g_pSim
 #include "MisFight.h"
-#include "UnitEntry.h"   // SUnitMotion, SUnitEntryObj, SUnitEntry
+
 #line 21
 
 extern struct _SYSTEMTIME g_StartDate;                        // 0x554a8c
@@ -28,7 +28,7 @@ int __cdecl GetUnitCategory(int type);                      // 0x47b6b0
 extern CRadioReports* g_pRadioReports;          // 0x55408c (Menu/RadioReports.cpp)
 
 #line 44
-struct SUnitEntry;
+
 
 #include "TDC.h"
 

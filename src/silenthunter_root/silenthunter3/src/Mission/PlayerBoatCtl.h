@@ -6,18 +6,8 @@
 
 #include "MissionBase.h"
 
-class CUnit;
-struct SUnitEntry;
-
-struct SSceneEntry {                // entry of the controller's object list
-    void* _vt;
-    SSceneEntry* m_pNext;           // +04
-    char _a[0x0c - 0x08];
-    sController* m_pObject;         // +0c the entry's controller; its target is the 3d object
-};
-
-// The controller itself is SH3Sim's unit_Submarine (Sim/Submarine.h): slot 17 (Get44980) the list of
-// floating units (SSceneEntry), slot 20 (Get45988) the unit entries, +0xF4 m_vV its velocity, +0x130
+// The controller is SH3Sim's unit_Submarine (Sim/Submarine.h): slot 17 (Get44980) the list of floating
+// units, slot 20 (Get45988) the commanders (both SSimAutoList, m_nC the controller / the cmdr_AIUnit), +0xF4 m_vV its velocity, +0x130
 // SSimFound::m_p the game's CUnit, +0x494 m_pWeapons the tube system.
 #include "../Sim/Submarine.h"
 

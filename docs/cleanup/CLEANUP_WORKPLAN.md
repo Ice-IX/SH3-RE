@@ -1349,6 +1349,11 @@ listed here and in the commit):
   m_nReportTime .. m_fFriendlyOdds (+0x34..+0x60); the message keeps the ints Serialize writes in unions (m_n2c, m_n30,
   m_n40[12]); the four logs are m_log0..3 (.clg, .rms, .rmr, .crp, now noted in MisUnitsConfig.h). V1 codegen only:
   OnSend / OnReceive copy the twelve fields one by one where VS2022 had made the array copy a loop (same moves).
+- Mission / Sensors: UnitEntry.h deleted and PlayerBoatCtl.h's SSceneEntry removed. The player boat's lists are
+  SSimAutoList: slot 17 (Get44980) the floating units (m_nC their controller), slot 20 (Get45988) the commanders
+  (m_nC the cmdr_AIUnit); SUnitEntryObj is cmdr_AIUnit (+84 m_pMotion = m_Link.m_pTarget, the unit's controller;
+  +a4 m_pUnit = m_pRecord); SUnitMotion's +f4 heading is the controller's CSimUnitBase::m_vV. MisTargeting and
+  Sensors include AICmdr.h. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
