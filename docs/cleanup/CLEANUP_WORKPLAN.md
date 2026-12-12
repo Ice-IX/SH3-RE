@@ -1009,6 +1009,10 @@ listed here and in the commit):
   +0x40 / +0x44 SColPair m_fEnergyA / B) and its COL-13 + 0x34 / + 0x2C (STerrainHit m_pObject / m_fEnergy).
   dll_check / func_eq names updated. Left: camera's ICollisionListener (ShocksCollision.h) is another view of
   IExplosive (slot names differ: its OnCollision(float *) is slot 1, OnHit). V1: PASS (13 renames only).
+- DamageMessages.cpp's SDamageEffectsV view goes (DamageEffects.h): CSaveDamageMessage::Serialize reaches the
+  DamageEffects from its CDamageMessage base (+0x40) by a reference conversion (no null test, as the original).
+  V1 codegen-only: the function addresses the members from the message pointer (ebp = o, [o + 0x38] = de + 0x78)
+  instead of from de (one more register saved).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

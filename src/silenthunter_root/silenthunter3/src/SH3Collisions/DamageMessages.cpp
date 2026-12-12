@@ -113,16 +113,7 @@ TColCreator<CSaveDamageMessage, 0x53> CSaveDamageMessage::s_creator;
 
 #include "SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState
 
-// DamageEffects.cpp's controller (only the members used here).   // FITTED
-struct SDamageEffectsV : public sController
-{
-    char  _pad40[0x78 - 0x40];
-    bool  m_bStarted;               // +0x78
-    char  _pad79[0x94 - 0x79];
-    CZonesCtrl *m_pZones;           // +0x94
-    char  _pad98[0xAC - 0x98];
-    int   m_nState;                 // +0xAC
-};
+#include "DamageEffects.h"   // DamageEffects (was the SDamageEffectsV view)
 
 // FUNCTION: SH3COLLISIONS 0x10015ea0
 // The zone states (level and flood bytes) of the owner DamageEffects.
@@ -181,7 +172,7 @@ void CSaveDamageMessage::Serialize(CMsgStream *s_)
     IBaseObject *o = MsgNet::GetDefaultIDManager()->FindObject(m_To);
     if (!o)
         return;
-    SDamageEffectsV *de = (SDamageEffectsV *)((char *)o - 0x40);
+    DamageEffects *de = &static_cast<DamageEffects &>(*(CDamageMessage *)o);   // (the message base, +0x40; a reference: no null test, as the original)
     if (!de)
         return;
     STAB_RET(!de->m_bStarted && (!de->target || !((sObject *)de->target)->subObjects || !((sObject *)de->target)->subObjects->FindByID(0, 0x1D477B17, 0) || !g_pZonesProps)) if (!de->m_bStarted) {   // COL-07: Action(0) would delete de (then m_bStarted is read from the freed block)
