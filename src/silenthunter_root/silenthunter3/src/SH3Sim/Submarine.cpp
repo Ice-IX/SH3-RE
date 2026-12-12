@@ -143,35 +143,35 @@ int unit_Submarine::Init()
     for (int i = 0; i < 2; i++)
         m_Planes[i].Attach(this, 1, 2);
     // the tanks
-    char *old = m_p298;
-    m_p298 = (char *)EngAlloc((m_n29C + 4) * 20, 0, 0);
-    memcpy(m_p298, old, m_n29C * 20);
+    SHydroWet *old = m_p298;
+    m_p298 = (SHydroWet *)EngAlloc((m_n29C + 4) * sizeof(SHydroWet), 0, 0);
+    memcpy(m_p298, old, m_n29C * sizeof(SHydroWet));
     EngFree(old);
-    float *e = (float *)(m_p298 + m_n29C++ * 20);
-    e[3] = 0.1f;
-    e[0] = e[1] = e[2] = 0;
-    *(float **)(e + 4) = &m_430.m_f8;
+    SHydroWet *e = &m_p298[m_n29C++];
+    e->m_fShare = 0.1f;
+    e->m_vPos[0] = e->m_vPos[1] = e->m_vPos[2] = 0;
+    e->m_pLevel = &m_430.m_f8;
     float h = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * 0.1f;
     m_430.m_fC = 0.5f;
     m_430.m_f8 = 0.5f;
     m_430.m_f0 = h;
     m_f17C -= h * 0.5f;
     for (int j = 0; j != 2; j++) {                      // FITTED !=: with < cl unrolls the loop, the original keeps it
-        e = (float *)(m_p298 + m_n29C++ * 20);
+        e = &m_p298[m_n29C++];
         float f = (j ? 1.0f - m_f184 : m_f184) * 0.1f;
-        e[3] = f;
-        e[2] = ((float)j - m_f184) * *(float *)&m_n188 * 0.4f;
-        e[1] = e[0] = 0;
-        *(float **)(e + 4) = &SUB_F(0x44C + j * 20);
+        e->m_fShare = f;
+        e->m_vPos[2] = ((float)j - m_f184) * *(float *)&m_n188 * 0.4f;
+        e->m_vPos[1] = e->m_vPos[0] = 0;
+        e->m_pLevel = &SUB_F(0x44C + j * 20);
         SUB_F(0x450 + j * 20) = 0.5f;
         SUB_F(0x44C + j * 20) = 0.5f;
         SUB_F(0x444 + j * 20) = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * f;
         m_f17C -= *(volatile float *)&SUB_F(0x444 + j * 20) * 0.5f;     // (P8: reloaded as a float, as the original)
     }
-    e = (float *)(m_p298 + m_n29C++ * 20);
-    e[3] = 1.0f;
-    e[0] = e[1] = e[2] = 0;
-    *(float **)(e + 4) = &m_41C.m_f8;
+    e = &m_p298[m_n29C++];
+    e->m_fShare = 1.0f;
+    e->m_vPos[0] = e->m_vPos[1] = e->m_vPos[2] = 0;
+    e->m_pLevel = &m_41C.m_f8;
     m_41C.m_f0 = m_Coef[1].m_f0 - m_Coef[0].m_f0;
     m_478.m_f4 = 205.0f;
     m_478.m_f8 = 205.0f;

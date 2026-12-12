@@ -1816,31 +1816,30 @@ void cmdr_AIShip::vf38()
         ((CSimShipView *)m_nF8)->Stop(speed, -1);
 }
 
-// The ship's damage (+0x18C, unit_Ship's raw offsets: the two hull parts +0x2D4/+0x2D8, the
-// engines' records +0x320/+0x324 and the compartments +0x298/+0x29C) and the flooding
-// (+0x190, weighted).  The first damage in a formation makes the ship leave it; 80% damage or a
+// The ship's damage (+0x18C: the rudders' parts, after Init the CSimAttached in m_2D4.m_pNames, the
+// propellers' engine and part damage, the flooded parts' shares) and the flooding (+0x190, weighted).  The first damage in a formation makes the ship leave it; 80% damage or a
 // list past 60 degrees makes the commander leave the ship.
 // FUNCTION: SH3SIM 0x1001da20
 void cmdr_AIShip::vf39()
 {
     float old = *(float *)&m_n18C;
-    char *s = (char *)m_nF8;
+    unit_Ship *s = AIShipOf(m_nF8);
     float *dmg = (float *)&m_n18C;
-    *dmg = **(float **)(*(char **)(s + 0x2D4) + 0xA4);
-    if (*(char **)(s + 0x2D8))
-        *dmg = (*dmg + **(float **)(*(char **)(s + 0x2D8) + 0xA4)) * 0.5f;
+    *dmg = *((CSimAttached *)s->m_2D4.m_pNames[0])->m_pA4;
+    if (s->m_2D4.m_pNames[1])
+        *dmg = (*dmg + *((CSimAttached *)s->m_2D4.m_pNames[1])->m_pA4) * 0.5f;
     for (int i = 0; i < AIShipOf(m_nF8)->m_nRecs; i++) {
-        char *r = *(char **)(s + 0x320) + i * 0x20;
-        *dmg += 1.0f - (1.0f - *(*(float ***)(*(char **)(r + 4) + 0xC))[i]) * (1.0f - **(float **)(*(char **)(r + 0x10) + 0xA4));
+        SShipRec *r = &s->m_pRecs[i];
+        *dmg += 1.0f - (1.0f - *((float **)r->m_pOwner->m_pC)[i]) * (1.0f - *((CSimAttached *)r->m_p10)->m_pA4);
     }
     float w = 0;
     float *flood = (float *)&m_n190;
     *flood = 0;
     for (int j = 0; j < AIHydro((void *)m_nF8)->m_n29C; j++) {
-        char *c = *(char **)(s + 0x298) + j * 0x14;
-        if (**(float **)(c + 0x10) != 0) {
-            *flood += **(float **)(c + 0x10) * *(float *)(c + 0xC);
-            w += *(float *)(c + 0xC);
+        SHydroWet *c = &s->m_p298[j];
+        if (*c->m_pLevel != 0) {
+            *flood += *c->m_pLevel * c->m_fShare;
+            w += c->m_fShare;
         }
     }
     float d = (*dmg += w);

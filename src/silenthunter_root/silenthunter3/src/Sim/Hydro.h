@@ -27,6 +27,15 @@ struct SHydroCoef
     float m_f0, m_f4, m_f8, m_fC, m_f10;
 };
 
+// A flooding part of a floating body (obj_Hydro::m_p298; 20 bytes): built by Init from the zones with a
+// flotability (unit_Submarine::Init adds its tanks).   // our names
+struct SHydroWet
+{
+    float  m_vPos[3];                       // +0x00  the point (body frame, metres)
+    float  m_fShare;                        // +0x0C  its share of the flooded mass (flotability %)
+    float *m_pLevel;                        // +0x10  the flood level (0..1; the zone state's m_fFlood, a tank's level)
+};
+
 // The floating body: gravity, buoyancy and water drag computed at a few "hydro points" along
 // the hull against the sea surface of _SimMan::WaveHeight, plus the weight of flooded
 // compartments.  Base of unit_Ship (and through it the submarine), unit_Airplane and amun_Bold.  vftable 0x10033e28 (41 slots), 0x2b8 bytes.  The SSimFound base (+0x130) is the
@@ -45,7 +54,7 @@ public:
     SSimAutoList m_List;                    // +0x1BC  membership in the global list of floating units (s_p44980)
     int        m_n1CC[0x32];                // +0x1CC  hydro points: 10 records of 5 floats (HYD_PT in Hydro.cpp)
     int        m_n294;                      // +0x294  number of hydro points (1, or an even count)
-    char      *m_p298;                      // +0x298  m_n29C records of 20 bytes: flooding parts (point, share, flood level pointer)
+    SHydroWet *m_p298;                      // +0x298  m_n29C flooding parts
     int        m_n29C;                      // +0x29C
     SHydroV3   m_v2A0;                      // +0x2A0  velocity in the body frame (m/s), set each step
     SHydroV3   m_v2AC;                      // +0x2AC  angular velocity in the body frame (rad/s)

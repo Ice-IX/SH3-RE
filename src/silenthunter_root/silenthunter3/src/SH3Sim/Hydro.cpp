@@ -105,7 +105,7 @@ obj_Hydro::obj_Hydro(obj_Hydro &other) : CSimUnit(other), m_v2A0(other.m_v2A0), 
     m_n29C = other.m_n29C;
     unsigned int size = m_n29C * 20;
     if (other.m_p298 && size) {
-        m_p298 = (char *)EngAlloc(size, 0, 0);
+        m_p298 = (SHydroWet *)EngAlloc(size, 0, 0);
         memcpy(m_p298, other.m_p298, size);
     } else
         m_p298 = 0;
@@ -273,23 +273,22 @@ int obj_Hydro::Init()
             if (gauges->m_pProps->m_pTypes[src->m_pStates[k].m_pZone->m_nType].m_fFlotability != 0)
                 m_n29C++;
         if (m_n29C)
-            m_p298 = (char *)EngAlloc(m_n29C * 20, 0, 0);
+            m_p298 = (SHydroWet *)EngAlloc(m_n29C * sizeof(SHydroWet), 0, 0);
         int j = 0;
         for (k = 0; k < src->GetZoneCount(); k++) {
             CZoneState *q = &src->m_pStates[k];
             CZoneType *gg = &gauges->m_pProps->m_pTypes[q->m_pZone->m_nType];
             if (gg->m_fFlotability != 0) {
-                float *e = (float *)(m_p298 + j);
-                j += 20;
+                SHydroWet *e = &m_p298[j++];
                 float *v = q->m_pZone->GetCenter();
-                e[0] = v[0] - m_vCenter[0];
-                e[1] = v[1] - m_vCenter[1];
-                e[2] = v[2] - m_vCenter[2];
-                e[0] *= 10.0f;
-                e[1] *= 10.0f;
-                e[2] *= 10.0f;
-                *(float **)(e + 4) = &q->m_fFlood;
-                e[3] = gg->m_fFlotability * 0.01f;
+                e->m_vPos[0] = v[0] - m_vCenter[0];
+                e->m_vPos[1] = v[1] - m_vCenter[1];
+                e->m_vPos[2] = v[2] - m_vCenter[2];
+                e->m_vPos[0] *= 10.0f;
+                e->m_vPos[1] *= 10.0f;
+                e->m_vPos[2] *= 10.0f;
+                e->m_pLevel = &q->m_fFlood;
+                e->m_fShare = gg->m_fFlotability * 0.01f;
             }
         }
     }
@@ -348,15 +347,15 @@ void obj_Hydro::vf35(float dt)
     m_vF[2] += g * m_Frame.r.m[1][2];
     float mass = m_f17C;
     for (int i = 0; i < m_n29C; i++) {
-        float *e = (float *)(m_p298 + i * 20);
-        float *lvl = *(float **)(e + 4);
+        SHydroWet *e = &m_p298[i];
+        float *lvl = e->m_pLevel;
         if (*lvl != 0) {
-            float w = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * *lvl * e[3];
+            float w = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * *lvl * e->m_fShare;
             float gw = w * -9.81f;
             F[0] = gw * m_Frame.r.m[1][0];
             F[1] = gw * m_Frame.r.m[1][1];
             F[2] = gw * m_Frame.r.m[1][2];
-            AddForce(F, e);
+            AddForce(F, e->m_vPos);
             mass += w;
         }
     }

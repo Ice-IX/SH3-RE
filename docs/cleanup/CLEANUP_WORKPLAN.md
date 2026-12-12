@@ -1082,6 +1082,11 @@ listed here and in the commit):
   m_f4B8); its CGameInfo reads (m_compState[3], [4], [5], [8]) stay raw with a comment: game/gameinfo.h needs sh3's
   include paths (lib/include, Menubase). Searchlight's net state + 0x3C is sController::running; SubTorpedoSys'
   + 0x4BC is unit_Submarine::m_b4BC. V1: PASS.
+- obj_Hydro::m_p298 is a SHydroWet array (new, Sim/Hydro.h: m_vPos, m_fShare, m_pLevel; was char * with 20-byte
+  float arithmetic in Hydro.cpp, Submarine.cpp, AIShip). cmdr_AIShip::vf39's unit_Ship reads are typed: m_2D4.m_pNames
+  (after Init the rudders' CSimAttached, + 0xA4 m_pA4 the damage), m_pRecs[i].m_pOwner->m_pC / m_p10.
+  V1: obj_Hydro::Init codegen-only (a commutative addss operand order, an addss scheduled earlier, base / index
+  registers swapped in one address; same instruction count).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
