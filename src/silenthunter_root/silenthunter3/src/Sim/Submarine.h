@@ -30,7 +30,7 @@ struct SSub358
 struct SSub370
 {
     float *m_pOn, *m_pDamage;               // +0x00  bound game values (as SShip300): motors on, motor damage
-    void  *m_p8, *m_pC;                     // freed by the original instance
+    void  *m_p8; float **m_pC;              // freed by the original instance; m_pC: per propeller, its bound damage value
     float  m_f10, m_f14, m_f18;
     int    m_n1C, m_n20, m_n24;
 };

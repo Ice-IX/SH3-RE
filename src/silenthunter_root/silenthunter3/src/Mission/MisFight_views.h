@@ -3,21 +3,6 @@
 #ifndef MISSION_MISFIGHT_VIEWS_H
 #define MISSION_MISFIGHT_VIEWS_H
 
-// Damage model of the player's boat (crew unit object), as read by the attack task.
-struct SCompDamageNode { char _a[0xa4]; float* m_pDamage; };        // +a4 (a compartment's damage node; not gameinfo_decls.h's SDamageNode)
-
-struct SCompartment { char _a[0x10]; SCompDamageNode* m_pNode; char _b[0x20 - 0x14]; };
-
-struct SDamageUnit {
-    char _a[0x2d4];
-    SCompDamageNode* m_pEngines[2];     // +2d4, +2d8
-    char _b[0x320 - 0x2dc];
-    SCompartment* m_pCompartments;  // +320
-    int m_nCompartments;            // +324
-    char _c[0x37c - 0x328];
-    float** m_ppFlooding;           // +37c
-};
-
 #include "../game/UnitInstance.h"   // CUnitInstance: CCrewAI::m_p128 (its m_unit, the route's CUnit)
 
 struct SAircraftView {              // an aircraft controller (class 0x3880b761)

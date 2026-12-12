@@ -1286,6 +1286,10 @@ listed here and in the commit):
   m_unit's m_waypoints.m_size ('surfaced') / m_nCurWaypoint ('state'; also CAlertTask's 0xb4 reset). V1: Dispatch
   renamed (sh3.order follows); codegen only in CAttackTask::Turn (the angle pushed from its slot, not stored to
   [esp]; the same Message(0, angle, 0)).
+- Mission (MisFight_views.h, 7): SDamageUnit / SCompartment / SCompDamageNode go. CAttackTask::CanAttack reads
+  unit_Submarine (SubCmd::m_sub): the view's 'compartments' are the propellers (m_pRecs / m_nRecs, m_p10 their
+  CSimRotAngle), its 'engines' the rudders (m_Rudders.m_pObjects, CSimRotLink), its 'flooding' the electric motors'
+  per-propeller damage (m_370.m_pC, now float **), each damage CSimAttached::m_pA4. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

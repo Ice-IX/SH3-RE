@@ -919,51 +919,51 @@ void CCrewTask::ForwardMessage(unsigned int msg, int a, int b, int c)
         m_pOwner->m_pHandler->ExecuteCmd(msg, a, b, c);
 }
 
-// MIS-77, the fixes on: CanAttack skipping a compartment without flooding value or node, and with 0 compartments
+// MIS-77, the fixes on: CanAttack skipping a propeller without motor damage value or part, and with 0 propellers
 // flooding = damage = 0 (attack allowed, as the NaN path), no NaN.  A function of its own, called before any float
 // is computed, so the original loop below keeps its sums in x87 registers (docs/stability/FLOAT_RESTORE.md).  The
 // pointer chain the original re-reads is u at every read (nothing between the reads writes memory).
-static bool CanAttackStab(SDamageUnit* u)
+static bool CanAttackStab(unit_Submarine* u)
 {
     float flooding = 0.0f;
     float damage = 0.0f;
     float engines = 0.0f;
-    for (int i = 0; i < u->m_nCompartments; i++) {
-        if (!u->m_ppFlooding[i] || !u->m_pCompartments[i].m_pNode)
+    for (int i = 0; i < u->m_nRecs; i++) {
+        if (!u->m_370.m_pC[i] || !((CSimAttached*)u->m_pRecs[i].m_p10))
             continue;
-        flooding += *u->m_ppFlooding[i];
-        damage += *u->m_pCompartments[i].m_pNode->m_pDamage;
+        flooding += *u->m_370.m_pC[i];
+        damage += *((CSimAttached*)u->m_pRecs[i].m_p10)->m_pA4;
     }
-    float inv = u->m_nCompartments ? 1.0f / u->m_nCompartments : 0.0f;
+    float inv = u->m_nRecs ? 1.0f / u->m_nRecs : 0.0f;
     flooding = inv * flooding;
     damage = inv * damage;
-    if (u->m_pEngines[0])
-        engines = *u->m_pEngines[0]->m_pDamage;
-    if (u->m_pEngines[1])
-        engines = (engines + *u->m_pEngines[1]->m_pDamage) * 0.5f;
+    if (((CSimAttached*)u->m_Rudders.m_pObjects[0]))
+        engines = *((CSimAttached*)u->m_Rudders.m_pObjects[0])->m_pA4;
+    if (((CSimAttached*)u->m_Rudders.m_pObjects[1]))
+        engines = (engines + *((CSimAttached*)u->m_Rudders.m_pObjects[1])->m_pA4) * 0.5f;
     return !(flooding > 0.2f) && !(engines > 0.2f) && !(damage > 0.2f);
 }
 
-// An attack is only ordered while hull, flooding and engines are all below 20% damage.
+// An attack is only ordered while the electric motors (per propeller: "flooding"), the propellers ("damage") and the rudders ("engines") are all below 20% damage (the bound damage values, CSimAttached::m_pA4).
 // FUNCTION: SH3 0x004c1480
 bool CAttackTask::CanAttack()
 {
-    STAB_RETV(true, CanAttackStab((SDamageUnit*)m_pOwner->m_pHandler->m_sub))   // MIS-77
+    STAB_RETV(true, CanAttackStab(m_pOwner->m_pHandler->m_sub))   // MIS-77
     float flooding = 0.0f;
     float damage = 0.0f;
     float engines = 0.0f;   // FITTED: before u (sh3.exe stores engines = 0 before spilling u)
-    SDamageUnit* u = (SDamageUnit*)m_pOwner->m_pHandler->m_sub;
-    for (int i = 0; i < u->m_nCompartments; i++) {
-        flooding += *((SDamageUnit*)m_pOwner->m_pHandler->m_sub)->m_ppFlooding[i];
-        damage += *((SDamageUnit*)m_pOwner->m_pHandler->m_sub)->m_pCompartments[i].m_pNode->m_pDamage;
+    unit_Submarine* u = m_pOwner->m_pHandler->m_sub;
+    for (int i = 0; i < u->m_nRecs; i++) {
+        flooding += *m_pOwner->m_pHandler->m_sub->m_370.m_pC[i];
+        damage += *((CSimAttached*)m_pOwner->m_pHandler->m_sub->m_pRecs[i].m_p10)->m_pA4;
     }
-    float inv = 1.0f / ((SDamageUnit*)m_pOwner->m_pHandler->m_sub)->m_nCompartments;
+    float inv = 1.0f / m_pOwner->m_pHandler->m_sub->m_nRecs;
     flooding = inv * flooding;
     damage = inv * damage;
-    if (((SDamageUnit*)m_pOwner->m_pHandler->m_sub)->m_pEngines[0])   // sh3.exe 0x4c15b0: tested through the re-read chain
-        engines = *u->m_pEngines[0]->m_pDamage;
-    if (u->m_pEngines[1])
-        engines = (engines + *u->m_pEngines[1]->m_pDamage) * 0.5f;
+    if (((CSimAttached*)m_pOwner->m_pHandler->m_sub->m_Rudders.m_pObjects[0]))   // sh3.exe 0x4c15b0: tested through the re-read chain
+        engines = *((CSimAttached*)u->m_Rudders.m_pObjects[0])->m_pA4;
+    if (((CSimAttached*)u->m_Rudders.m_pObjects[1]))
+        engines = (engines + *((CSimAttached*)u->m_Rudders.m_pObjects[1])->m_pA4) * 0.5f;
     if (!(flooding > 0.2f) && !(engines > 0.2f) && !(damage > 0.2f))
         return true;
     return false;
