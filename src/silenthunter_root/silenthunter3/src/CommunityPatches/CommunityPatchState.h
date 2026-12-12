@@ -127,7 +127,7 @@ struct CommunityPatchState
     // Stiebler's persistent words (0x63ff00..): NOT reset at LoadScene.
     struct StieblerKeep {
         unsigned char camCounter;       // 0x63ff00 CAM strike counter (ClearSlots sets 5)
-        int*  camPlanes;                // 0x63ff04 &squadron->m_nPlanes
+        long* camPlanes;                // 0x63ff04 &squadron->m_nPlanes (SimData CAirSquadron)
         char* surrenderTitle;           // 0x63ff08 patched final-page title text
         char* surrenderHeading;         // 0x63ff0c patched final-page heading text
     } stieblerKeep;

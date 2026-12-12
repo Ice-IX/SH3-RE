@@ -52,7 +52,7 @@ static void TestReduceShipSighted()
 
 static void TestCam()
 {
-    unsigned char counter = 0; int planes = 1;
+    unsigned char counter = 0; long planes = 1;
     CamStrikeStepOf(&counter, &planes, 5);                   // new game: the first strike takes the plane
     CHECK(counter == 5 && planes == 0);
     counter = 5; planes = 1;                                 // after ClearSlots

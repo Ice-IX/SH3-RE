@@ -1324,6 +1324,12 @@ listed here and in the commit):
   m_bAutoSweep, m_bStarted; m_nHydrophone, m_nSonar, m_fTurn, m_fSweepPeriod); CSubTargeting::m_pRadarStation /
   m_pSonarStation; PagesF_ext.h's raw +0x20 read is SonarStation() = g_pSubWeapon->m_pSonarStation. sh3.order
   follows. V1: renames only (every renamed body and every caller identical but for the names).
+- Mission: MisFight.h's air-strike views removed (line for line): SAirStrikeState is CMisUnitsConfig (its +24 named
+  m_nAirTimer, was m_n24; UpdateAirStrikes' s = this; InMissionWindow / AirStrikeFoldPin take it), SStrikeBase /
+  SStrikeTarget are CUnit, SAirSquadron is SimData's CAirSquadron (moved from Equipment.cpp into SimData.h, its dtor
+  inline out of class in Equipment.cpp; m_pDef = m_pPlatform), the unused SCrewUnit dropped. The CP hooks' squadron
+  plane count is long* (CamClamp, CamStrikeStepOf, camPlanes, the test). V1: renames only (the two CP hooks, the
+  TVector<CAirSquadron*> dtor); all images compare OK (SIMDATA unchanged).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

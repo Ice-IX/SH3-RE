@@ -80,7 +80,7 @@ void CMisUnitsConfig::Reset()
     m_pSimMan = 0;
     m_fLogicTimer = 0;
     m_n20 = 20;
-    m_n24 = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
+    m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
     m_pPlayerUnit = 0;
     memset(m_pPlayers, 0, sizeof(m_pPlayers));
     m_d28 = 0.0;
@@ -468,7 +468,7 @@ CMisUnitsConfig::CMisUnitsConfig(CGameSim* sim)
     memset(m_pPlayers, 0, sizeof(m_pPlayers));
     m_fLogicTimer = 0;
     m_n20 = 20;
-    m_n24 = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
+    m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
     m_b30 = false;
     m_b84 = false;
     m_d28 = 0.0;
@@ -536,7 +536,7 @@ void CMisUnitsConfig::Init(unsigned int flags)
     AssignPlayerSlots();
     CountCrewGrades((int*)&m_nCampaignDay, (int*)&m_nCampaignMonth, (int*)&m_nCampaignYear);
     m_n20 = 20;
-    m_n24 = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
+    m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
     g_StartDate.wYear = (WORD)g_pSim->m_mission->m_nStartYear;
     g_StartDate.wMonth = (WORD)g_pSim->m_mission->m_nStartMonth;
     g_StartDate.wDay = (WORD)g_pSim->m_mission->m_nStartDay;

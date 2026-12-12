@@ -10,28 +10,12 @@
 static const char s_szCargoEntry[] = "CargoEntry";
 static const char s_szCargoDefFile[256] = "Data\\Sea\\CargoDef.cfg";
 
-// One squadron of an air group: an aircraft class and the number of planes.
-class CAirSquadron : public CTypeID
+// CAirSquadron (SimData.h): its destructor, inline as it was in the class.
+inline CAirSquadron::~CAirSquadron()
 {
-public:
-    char *m_szClass;             // +0x08 Squadron<n>Class
-    long m_nPlanes;              // +0x0C Squadron<n>No
-    CAir *m_pPlatform;           // +0x10 platform of m_szClass
-
-    CAirSquadron(char *cls, long planes)
-    {
-        m_szClass = StrDup(cls);
-        m_nPlanes = planes;
-        m_pPlatform = 0;
-    }
-    virtual ~CAirSquadron()
-    {
-        if (m_szClass)
-            EngFree(m_szClass);
-    }
-    virtual long GetTypeID() { return 0x10002200; }
-    virtual bool IsType(long id) { return id == 0x10002200 || id == 0x10000000; }
-};
+    if (m_szClass)
+        EngFree(m_szClass);
+}
 
 // FUNCTION: SIMDATA 0x100054b0
 void CEquipment::Save(void *f, char *sec)

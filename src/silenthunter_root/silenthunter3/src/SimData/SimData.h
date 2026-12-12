@@ -218,7 +218,25 @@ public:
     CAir();
 };
 
-class CAirSquadron;              // SimData-internal (Equipment.cpp)
+// One squadron of an air group: an aircraft class and the number of planes (Equipment.cpp; sh3.exe's air strikes
+// read m_nPlanes / m_pPlatform).
+class CAirSquadron : public CTypeID
+{
+public:
+    char *m_szClass;             // +0x08 Squadron<n>Class
+    long m_nPlanes;              // +0x0C Squadron<n>No
+    CAir *m_pPlatform;           // +0x10 platform of m_szClass
+
+    CAirSquadron(char *cls, long planes)
+    {
+        m_szClass = StrDup(cls);
+        m_nPlanes = planes;
+        m_pPlatform = 0;
+    }
+    virtual ~CAirSquadron();
+    virtual long GetTypeID() { return 0x10002200; }
+    virtual bool IsType(long id) { return id == 0x10002200 || id == 0x10000000; }
+};
 class SIMDATA_API CAirGroup : public CTypeID
 {
 public:

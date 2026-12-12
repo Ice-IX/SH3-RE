@@ -215,7 +215,7 @@ public:
     void Execute(float dt, bool flank);
 };
 
-struct SCrewUnit;
+
 class CCrewAI : public CCrewTask {
 public:
     CAttackTask m_attack;          // +08
@@ -270,24 +270,24 @@ float ElevationTo(CEarthCoords* from, float pitch, CEarthCoords* to);
 class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
 
-// Air groups, aircraft and loadouts are SimData's CAirGroup, CAir and CLoadout.  A group's squadrons
-// (CAirGroup::m_squadrons) are SimData's CAirSquadron, which SimData keeps to itself (Equipment.cpp).
-class CAir;
-struct SAirSquadron {              // SimData CAirSquadron
-    char _a[0x0c];
-    int m_nPlanes;                  // +0c
-    CAir* m_pDef;                   // +10 the aircraft platform
-};
-struct SStrikeBase {                // the CUnit the strike starts from (an airfield or carrier)
-    char _a[0x4c];
-    int m_eType;                    // +4c
-    char* m_pszCountry;             // +50
-    char _b[0x5c - 0x54];
-    int m_nSide;                    // +5c
-    char _c[0x98 - 0x60];
-    int m_nCrewRating;              // +98
-};
-struct SStrikeTarget { char _a[0x4c]; int m_eType; };
+// Air groups, aircraft, squadrons and loadouts are SimData's CAirGroup, CAir, CAirSquadron and CLoadout;
+// the strike's base (an airfield or carrier) and its target are CUnits.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #include "MisUnitsConfig.h"
 inline float RandomUnit(double k)
 {
@@ -295,21 +295,21 @@ inline float RandomUnit(double k)
     return (float)r;
 }
 
-// Air-strike planning views (CMisUnitsConfig / SimData data used by UpdateAirStrikes).
-struct SAirStrikeState {            // CMisUnitsConfig
-    char _a[4];
-    MsgNet::SIDNet m_id;            // +04
-    char _b[0x14 - 0x08];
-    long m_nDate;                   // +14
-    long m_nTime;                   // +18
-    char _c[0x24 - 0x1c];
-    int m_nAirTimer;                // +24 logic steps until the next air session
-    char _d[0x5c - 0x28];
-    float m_fEnemyOdds;             // +5c strike odds when the target is on the player's side
-    float m_fFriendlyOdds;          // +60 strike odds against the other side
-    char _e[0x2c2c - 0x64];
-    bool m_bServer;                 // +2c2c
-};
+// (UpdateAirStrikes works on its CMisUnitsConfig: MisUnitsConfig.h, included above)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 class CMisUnitsConfig;
 // (the air logic's helpers: their argument is the CMisUnitsConfig)
 int IsAirWatchDark(CMisUnitsConfig* w);     // 0x4bed20
@@ -320,7 +320,7 @@ inline double RandomDouble()
     return ((double)Random32() * 2.3283064365386963e-10);
 }
 
-inline bool InMissionWindow(SAirStrikeState* s, CUnit* u)
+inline bool InMissionWindow(CMisUnitsConfig* s, CUnit* u)
 {
     int date = s->m_nDate, time = s->m_nTime, exitDate = u->m_nExitDate;
     if (date < u->m_nEntryDate || date > exitDate)

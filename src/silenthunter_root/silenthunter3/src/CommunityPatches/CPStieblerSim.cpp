@@ -253,7 +253,7 @@ void CamSquadron(float rangeKm)
 }
 
 // UpdateAirStrikes, before `if (planes >= sq->m_nPlanes)` (cave 0x63802c): remember the CAM squadron's count.
-void CamClamp(int* planes)
+void CamClamp(long* planes)
 {
     if (!g_cp.stiebler.camShip || g_cps.stiebler.camSquadronSeen != 1)
         return;

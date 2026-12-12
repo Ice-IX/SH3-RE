@@ -152,7 +152,7 @@ public:
     long m_nTime;                   // +18 mission time hhmm
     float m_fLogicTimer;            // +1c seconds since the last 91 s logic step
     int m_n20;                      // +20 logic steps until the next radio report pass (20, UpdateRadioReports)
-    int m_n24;                      // +24 steps until the next air-strike session (g_AirStrike)
+    int m_nAirTimer;                // +24 logic steps until the next air-strike session (g_AirStrike)
     double m_d28;                   // +28 minimum spawn radius in metres (console "minspawnradius")
     bool m_b30;                     // +30 objectives complete (the orders log entry is written once)
     bool m_bGridReached;            // +31 the career patrol order's grid square reached (UpdatePatrolOrders)

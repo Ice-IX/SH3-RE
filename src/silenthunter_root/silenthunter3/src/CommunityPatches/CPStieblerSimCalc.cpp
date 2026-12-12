@@ -64,7 +64,7 @@ int ReduceShipSightedModeOf(bool on, int category, unsigned key, unsigned* last,
 }
 
 // Stiebler 4C: stiebler.cam_ship, CreateAirStrike's epilogue (cave 0x638077)
-void CamStrikeStepOf(unsigned char* counter, int* planes, int freeStrikes)
+void CamStrikeStepOf(unsigned char* counter, long* planes, int freeStrikes)
 {
     if (*counter != 0) {
         (*counter)--;

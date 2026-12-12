@@ -38,7 +38,7 @@ namespace hooks
 {
 // stiebler.cam_ship (CPStieblerSim.cpp)
 void  CamSquadron(float rangeKm);           // the picked squadron's aircraft range (km)
-void  CamClamp(int* planes);                // &squadron->m_nPlanes
+void  CamClamp(long* planes);               // &squadron->m_nPlanes
 void  CamPlaneName(const char* name);       // the name GetNextAvailableName gave a new plane (not 0)
 void  CamStrikeEnd();                       // every exit of CreateAirStrike
 // stiebler.radar_on_turms: r = the configured equipment of node `key` (or 0); returns the one to use
@@ -67,7 +67,7 @@ extern const char kSmokeFormat[];           // "Smoke on horizon, sir! Bearing %
 int   ReduceShipSightedModeOf(bool on, int category, unsigned key, unsigned* last, int hours);
 
 // stiebler.cam_ship: one CAM strike (counter: free strikes left; planes: the squadron's plane count).
-void  CamStrikeStepOf(unsigned char* counter, int* planes, int freeStrikes);
+void  CamStrikeStepOf(unsigned char* counter, long* planes, int freeStrikes);
 
 // stiebler.shallow_water_asdic: the asdic MinSurface for height h (m, negative = sea depth); bands = the
 // three depth limits (m, positive: 150, 100, 50), minSurface = the four values; *band = the band index.
