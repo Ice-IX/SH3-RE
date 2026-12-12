@@ -563,7 +563,7 @@ void CSubTargeting::UpdateTDC(bool fire)
         m_pSelection->SelectPart(-1, 0.0f, 0.0f);
         g_pAimPoint = 0;
     }
-    m_pTDC->Observe((STdcContact*)g_pOwnContact, (STdcContact*)g_pSourceContact, g_pAimedContact != 0, fire);
+    m_pTDC->Observe(g_pOwnContact, g_pSourceContact, g_pAimedContact != 0, fire);
 }
 
 // Unit under the view ray (all scene units, not only contacts); with `track` it is also

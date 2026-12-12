@@ -1369,6 +1369,12 @@ listed here and in the commit):
   m_nDisappearanceDate); SimSides / SimPlatforms = &CSimData::m_sides / m_platforms. V1: renames only (IsInsideZone,
   sh3.order; three TVector dtors, paired with --pair). V1 flags IsInsideZone's unwind map because it looks the
   renamed function up under its new name in the old image; its unwind table and funcinfo bytes are identical.
+- Mission: the last small views: MisTDC's STdcContact = sUnitContact (Observe reads m_samples[0]'s m_pos /
+  m_fHeading / m_fSpeed); MisUnitsConfig.h's unused SFlotilla / SConfigItem dropped; MisUnitsConfig.cpp's SFlotillaSkin =
+  SimData's CEquipment (CCargoList's entries: the emblem texture m_szLinkName, its index m_nCargoType); MisEvTrigObj.h's
+  SUnitKilledEvent = CDestroyedUnit (its 'group' is the unit's class name m_pszClass, its 'class' m_eType: the group
+  triggers / objectives compare class names). #line kept where a view's lines went. V1: PASS (renames: Observe and
+  the five kill-event functions, sh3.order; ResolveKillEvent's order line too, it is inlined in this build).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

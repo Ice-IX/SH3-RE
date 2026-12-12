@@ -225,7 +225,7 @@ void CMisUnitsConfig::CheckLastWaypoint(CUnit* unit, int wp)
 
 // Lets every kill-related objective and trigger look at a unit-destroyed event.
 // FUNCTION: SH3 0x004b9f90
-void CMisUnitsConfig::ResolveKillEvent(SUnitKilledEvent* ev)
+void CMisUnitsConfig::ResolveKillEvent(CDestroyedUnit* ev)
 {
     int i;
     for (i = 0; i < g_pSim->m_mission->m_objectives.m_size; i++) {
@@ -602,7 +602,7 @@ void CMisUnitsConfig::RegisterKill(CUnit* unit, int tonnage, CUnit* killer, int 
     if (killer == m_pPlayerUnit) {
         CDestroyedUnit* d = new CDestroyedUnit(unit->m_pszName, unit->m_pszClass, tonnage, unit->m_eType,
                                                unit->m_nSide, pos, g_pSim->m_time);
-        ResolveKillEvent((SUnitKilledEvent*)d);
+        ResolveKillEvent(d);
         g_pRadioReports->OnUnitKilled(g_pSim, g_pSim->m_mission, d);
         m_destroyed.Add(d);
     }

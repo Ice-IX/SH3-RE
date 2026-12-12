@@ -8,7 +8,7 @@
 class wpn_SubTorpedoSys;   // Sim/SubTorpedoSys.h
 class amun_Torpedo;        // Sim/Torpedo.h
 struct STorpTube;
-struct STdcContact;
+struct sUnitContact;
 
 // Holder of an auto pointer to a unit's tube system (no vtable of its own).
 class CTargetPtr {
@@ -112,7 +112,7 @@ public:
     void SelectSalvo(int i);                    // 0x4b7380
     int CycleTube(int dir);                     // 0x4b73b0
     void SetManualMode(bool manual);            // 0x4b7510
-    void Observe(STdcContact* own, STdcContact* target, bool bearing, bool full);   // 0x4b7600
+    void Observe(sUnitContact* own, sUnitContact* target, bool bearing, bool full);   // 0x4b7600
     bool SetTorpRunSpeed(float v, bool solve);  // 0x4b7710
     bool SelectTube(int tube, bool exclusive);  // 0x4b6ff0
 

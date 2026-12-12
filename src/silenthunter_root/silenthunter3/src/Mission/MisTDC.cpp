@@ -656,14 +656,8 @@ void CTDC::SetManualMode(bool manual)
     }
 }
 
-// Contact as read by the TDC (sUnitContact, MisContacts.h).
-struct STdcContact {
-    char _a[0x38];
-    CEarthCoords m_pos;         // +38 last reported position
-    char _b[0x64 - 0x58];
-    float m_fHeading;           // +64
-    float m_fSpeed;             // +68
-};
+#include "MisContacts.h"   // sUnitContact: the TDC reads the newest sample (m_samples[0])
+#line 667
 extern bool g_bRealismRecognition;          // 0x5546c8 (MisContacts.cpp)
 bool Selection_GetWorldPos(CEarthCoords* out);   // 0x4b8b10 (MisSelection.cpp)
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
@@ -675,7 +669,7 @@ float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   
 #line 668
 // Feeds the observed bearing (and, unless realistic targeting is on, range/AoB/speed).
 // FUNCTION: SH3 0x004b7600 (pos is only default-constructed; own's position read through a pointer)
-void CTDC::Observe(STdcContact* own, STdcContact* target, bool bearing, bool full)
+void CTDC::Observe(sUnitContact* own, sUnitContact* target, bool bearing, bool full)
 {
     if (!own || !target)
         return;
@@ -687,17 +681,17 @@ void CTDC::Observe(STdcContact* own, STdcContact* target, bool bearing, bool ful
     if (Selection_GetWorldPos(&pos))
         m_fTorpDepth = (float)fabs(pos.m_fY);
     else
-        pos = target->m_pos;
+        pos = target->m_samples[0].m_pos;
     if (bearing)
-        m_fObsBearing = BearingTo(&own->m_pos, own->m_fHeading, &pos);
+        m_fObsBearing = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fHeading, &pos);
     if (g_bRealismRecognition && !full)
         return;
-    CEarthCoords* op = &own->m_pos; double dx = op->m_dX - pos.m_dX;   // FITTED: pointer local (register ranks)
+    CEarthCoords* op = &own->m_samples[0].m_pos; double dx = op->m_dX - pos.m_dX;   // FITTED: pointer local (register ranks)
     double dz = op->m_dZ - pos.m_dZ;
     float dy = op->m_fY - pos.m_fY;
     m_fObsRange = CP_TDC_OBS_RANGE((float)sqrt(dy * dy + dz * dz + dx * dx));
-    m_fObsAoB = RelativeBearing(&pos, target->m_fHeading, op);
-    m_fObsSpeed = target->m_fSpeed;
+    m_fObsAoB = RelativeBearing(&pos, target->m_samples[0].m_fHeading, op);
+    m_fObsSpeed = target->m_samples[0].m_fSpeed;
 }
 
 // Sets the run speed setting of the selected tubes' torpedoes.

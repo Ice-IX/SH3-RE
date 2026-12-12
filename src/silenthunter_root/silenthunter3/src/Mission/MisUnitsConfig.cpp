@@ -111,12 +111,8 @@ bool __cdecl IsSurfaceType(int cls);       // 0x467300 (types 0-13)
 bool __cdecl IsSubmarineType(int cls);     // 0x4672e0 (types 100-104)
 bool __cdecl IsLandType(int cls);  // 0x467340 (types 300-306)
 
-struct SFlotillaSkin {          // flotilla emblems (CSimData::m_cargo's entries; no SimData.h class yet)
-    char _f00[0x08];
-    char* m_pszTexture;         // +08
-    char _f0c[0x18 - 0x0c];
-    int m_nIndex;               // +18
-};
+// (the flotilla emblems are CSimData::m_cargo's entries, CEquipment: the texture m_szLinkName, the index m_nCargoType)
+#line 120
 
 // Texture / model name for one equipment slot of a unit ("K" flotilla emblem, "FLG"/"FLS"
 // flags, "TXR" hull texture, "E" emblem, "SNK" snorkel, sensors, other equipment).
@@ -132,9 +128,9 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
             CSimData* sd = g_pSim->m_simData;
             int flotilla = unit->m_n64;
             if (STAB_SEL(flotilla >= 0 && flotilla < sd->m_cargo.m_cargo.m_size, flotilla < sd->m_cargo.m_cargo.m_size)) {   // MIS-13: CargoExt -1
-                SFlotillaSkin* f = (SFlotillaSkin*)sd->m_cargo.m_cargo.m_data[flotilla];
-                *index = f->m_nIndex;
-                return f->m_pszTexture;
+                CEquipment* f = (CEquipment*)sd->m_cargo.m_cargo.m_data[flotilla];
+                *index = f->m_nCargoType;
+                return f->m_szLinkName;
             }
         }
         return 0;

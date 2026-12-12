@@ -18,18 +18,8 @@ extern CRadioReports* g_pRadioReports;                          // 0x55408c
 
 // CSimData as seen from sh3.exe (the game's +0x7e8).
 
-struct SFlotilla {
-    char _f00[0x08];
-    const char* m_pszName;      // +08
-    char _f0c[0x18 - 0x0c];
-    int m_nId;                  // +18
-};
 
 
-struct SConfigItem {            // CSensorCfg / CEquipment
-    char _c00[0x08];
-    char* m_pszValue;           // +08
-};
 
 struct sObject;
 
@@ -114,7 +104,7 @@ public:
     void CheckLastWaypoint(CUnit* unit, int wp);                        // 0x4b9f60
     void ApplyGroupLeader(CUnit* unit);                                 // 0x4b9e20
     void RegisterNationNames();                                         // 0x4b9970
-    void ResolveKillEvent(SUnitKilledEvent* ev);                        // 0x4b9f90
+    void ResolveKillEvent(CDestroyedUnit* ev);                        // 0x4b9f90
     void SpawnRandomGroups();                                           // 0x4ba170
     // MisEvTrigObj.cpp
     void CheckZoneTrigger(CZoneTrigger* trig);                          // 0x4b54d0
@@ -124,11 +114,11 @@ public:
     void CheckTimeTrigger(CTimeTrigger* trig);                          // 0x4b5a30
     void DoUnitEntryEvent(CEvent* ev, CGameSim* sim);                // 0x4b5bb0
     bool UpdateEventTriggers(CEvent* ev);                               // 0x4b5f50
-    void UpdateTonnageObjective(CDestroyObjective* obj, SUnitKilledEvent* ev);  // 0x4b5820
-    void UpdateNamedObjective(CDestroyObjective* obj, SUnitKilledEvent* ev);    // 0x4b5900
-    void CheckGroupTrigger(CCountTrigger* trig, SUnitKilledEvent* ev);   // 0x4b55e0
-    void CheckNameTrigger(CCountTrigger* trig, SUnitKilledEvent* ev);    // 0x4b5580
-    void UpdateTonnageTrigger(CCountTrigger* trig, SUnitKilledEvent* ev);  // 0x4b5af0
+    void UpdateTonnageObjective(CDestroyObjective* obj, CDestroyedUnit* ev);  // 0x4b5820
+    void UpdateNamedObjective(CDestroyObjective* obj, CDestroyedUnit* ev);    // 0x4b5900
+    void CheckGroupTrigger(CCountTrigger* trig, CDestroyedUnit* ev);   // 0x4b55e0
+    void CheckNameTrigger(CCountTrigger* trig, CDestroyedUnit* ev);    // 0x4b5580
+    void UpdateTonnageTrigger(CCountTrigger* trig, CDestroyedUnit* ev);  // 0x4b5af0
     bool IsInTimeWindow(CUnit* unit)    // the unit's [entry, exit] date/time contains now
     {
         long date = m_nDate, time = m_nTime;

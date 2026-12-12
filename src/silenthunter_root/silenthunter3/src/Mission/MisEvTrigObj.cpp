@@ -70,16 +70,16 @@ void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
 }
 
 // FUNCTION: SH3 0x004b5580
-void CMisUnitsConfig::CheckNameTrigger(CCountTrigger* trig, SUnitKilledEvent* ev)
+void CMisUnitsConfig::CheckNameTrigger(CCountTrigger* trig, CDestroyedUnit* ev)
 {
-    if (STAB_SEL(trig->m_nArg && ev->m_pszGroup && strcmp(ev->m_pszGroup, (const char*)trig->m_nArg) == 0, strcmp(ev->m_pszGroup, (const char*)trig->m_nArg) == 0))   // MIS-07: a nameless trigger/unit is no match
+    if (STAB_SEL(trig->m_nArg && ev->m_pszClass && strcmp(ev->m_pszClass, (const char*)trig->m_nArg) == 0, strcmp(ev->m_pszClass, (const char*)trig->m_nArg) == 0))   // MIS-07: a nameless trigger/unit is no match
         trig->m_nCount++;
     if (!trig->m_bTriggered && trig->m_nCount >= trig->m_nArg2)
         trig->m_bTriggered = true;
 }
 
 // FUNCTION: SH3 0x004b55e0
-void CMisUnitsConfig::CheckGroupTrigger(CCountTrigger* trig, SUnitKilledEvent* ev)
+void CMisUnitsConfig::CheckGroupTrigger(CCountTrigger* trig, CDestroyedUnit* ev)
 {
     if (trig->m_bTriggered)
         return;
@@ -343,11 +343,11 @@ bool IsStaticClass(int cls)
 }
 
 // FUNCTION: SH3 0x004b5900
-void CMisUnitsConfig::UpdateNamedObjective(CDestroyObjective* obj, SUnitKilledEvent* ev)
+void CMisUnitsConfig::UpdateNamedObjective(CDestroyObjective* obj, CDestroyedUnit* ev)
 {
     if (obj->m_nType == 2 || obj->m_nType == 3)
         return;
-    if (STAB_SEL(obj->m_nArg && ev->m_pszGroup && strcmp(ev->m_pszGroup, (const char*)obj->m_nArg) == 0, strcmp(ev->m_pszGroup, (const char*)obj->m_nArg) == 0))   // MIS-07
+    if (STAB_SEL(obj->m_nArg && ev->m_pszClass && strcmp(ev->m_pszClass, (const char*)obj->m_nArg) == 0, strcmp(ev->m_pszClass, (const char*)obj->m_nArg) == 0))   // MIS-07
         obj->m_nCount++;
     if (obj->m_nState == 0 && obj->m_nCount >= obj->m_nArg2)
         obj->m_nState = 1;
@@ -740,9 +740,9 @@ void CMisUnitsConfig::UpdateNamedObjective(CDestroyObjective* obj, SUnitKilledEv
 //
 
 // FUNCTION: SH3 0x004b5af0 (side filter reads trig->m_nArg2 at each test: the side==1 re-test after IsSubmarineType() stays)
-void CMisUnitsConfig::UpdateTonnageTrigger(CCountTrigger* trig, SUnitKilledEvent* ev)
+void CMisUnitsConfig::UpdateTonnageTrigger(CCountTrigger* trig, CDestroyedUnit* ev)
 {
-    int cls = ev->m_nClass;
+    int cls = ev->m_eType;
     if (IsAircraftClass(cls) || IsLandClass(cls) || cls == 105 || cls == 203 || cls == 306 ||
         cls == 408 || cls >= 500 && cls <= 501)
         return;
@@ -754,11 +754,11 @@ void CMisUnitsConfig::UpdateTonnageTrigger(CCountTrigger* trig, SUnitKilledEvent
 }
 
 // FUNCTION: SH3 0x004b5820 (side filter reads obj->m_nArg2 at each test, no side local: the re-test stays)
-void CMisUnitsConfig::UpdateTonnageObjective(CDestroyObjective* obj, SUnitKilledEvent* ev)
+void CMisUnitsConfig::UpdateTonnageObjective(CDestroyObjective* obj, CDestroyedUnit* ev)
 {
     if (obj->m_nType == 2 || obj->m_nType == 3)
         return;
-    int cls = ev->m_nClass;
+    int cls = ev->m_eType;
     if (IsAircraftClass(cls) || IsLandClass(cls) || cls == 105 || cls == 203 || cls == 306 ||
         cls == 408 || cls >= 500 && cls <= 501)
         return;

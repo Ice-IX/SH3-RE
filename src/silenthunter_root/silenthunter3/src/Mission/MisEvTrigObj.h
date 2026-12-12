@@ -63,16 +63,7 @@ public:
     int m_nCount;               // +28
 };
 
-//------------------------------------------------------------------------------
-// Game event fed to the destruction triggers/objectives.
-//------------------------------------------------------------------------------
-struct SUnitKilledEvent {
-    char _k0[0x0c];
-    const char* m_pszName;      // +0c
-    const char* m_pszGroup;     // +10
-    int m_nTonnage;             // +14
-    int m_nClass;               // +18
-};
+// (the destruction triggers / objectives are fed the CDestroyedUnit of a kill: MisUnitsDestroyed.h)
 
 // The trigger / objective / event evaluation (CMisUnitsConfig members, Mission/MisUnitsConfig.h) reads the
 // simulation g_pSim (0x554a88): its mission (m_mission) and the units config (m_units).
