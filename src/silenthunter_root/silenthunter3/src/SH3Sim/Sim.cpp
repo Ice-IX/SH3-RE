@@ -10,6 +10,7 @@
 #include "../Sim/SimScene.h"   // CGameSim (ours)
 #include "../Sim/SimLabel.h"   // _SimLabel (SimSetVisibleIf)
 #include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (SimDetach)
+#include "../SH3Collisions/ScalableParticleEffect.h"   // SCALABLEPARTICLEEFFECT_CLASSID (SimDetach)
 // ---------------------------------------------------------------- header inlines (COMDATs)
 // FUNCTION: SH3SIM 0x10001000 CSimObjMsg::GetID
 // FUNCTION: SH3SIM 0x10001010 CSimNetCtl::GetObjectType
@@ -768,7 +769,7 @@ void CSimController::SimDetach(sObject *obj, sObject *parent)
         }
     }
     for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
-        if (c->IsKindOf(0x36BAFC7F))
+        if (c->IsKindOf(SCALABLEPARTICLEEFFECT_CLASSID))
             ((sController *)c)->Stop();
     if (found) {
         if (parent && parent != obj->parent)

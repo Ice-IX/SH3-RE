@@ -1036,6 +1036,11 @@ listed here and in the commit):
   Bind(bound, source, offset, children, factor, absolute). V1 codegen-only: ReparentChildren passes the float 0
   offset with mov [esp], 0 instead of push 0. Next: SH3Sim's views of it (Funnel's CSimSmokeCtl, Ship's
   CSimFxCtl, Sim.cpp's 0x36BAFC7F test).
+- SH3Sim's ScalableParticleEffect views go: Funnel's CSimSmokeCtl and Ship's CSimFxCtl (slot 14 Attach is Bind),
+  Sim.cpp's 0x36BAFC7F test (SCALABLEPARTICLEEFFECT_CLASSID). Funnel reads its ship as unit_Ship (includes
+  Hydro.h): + 0x324 m_nRecs, + 0x308 m_300.m_p8 (the rpm ratios). SimUnlink, copied in AICmdr.h and Funnel.cpp,
+  is one definition at the end of Sim/Sim.h (after _SimMan's __LINE__ uses). V1 codegen-only: obj_Funnel::Init
+  passes Bind's float 0 offset with mov [esp], 0 instead of push 0.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

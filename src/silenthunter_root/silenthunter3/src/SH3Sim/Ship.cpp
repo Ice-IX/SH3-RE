@@ -326,15 +326,7 @@ __forceinline sRuntimeInstance *ShipFindAll(sObject *obj, unsigned int id)
 }
 
 
-// The particle effect's controller (class 0x36BAFC7F, another module's; Funnel.cpp's smoke): slot
-// 14 binds it to a value of the unit (here the propeller's shaft rate, scaled by the last float).   // our view
-struct CSimFxCtl
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual void Attach(void *unit, void *value, float, int, float, int);   // 14
-};
+#include "../SH3Collisions/ScalableParticleEffect.h"   // the propeller wash's ScalableParticleEffect (was the CSimFxCtl view)
 
 // The ship's start: the two controllers it talks to (0x2FF3EF98 on the target, 0x37C60C06 of the
 // game), the rudders, the engine, the propellers (each a part turning by its shaft angle, on the
@@ -384,9 +376,9 @@ int unit_Ship::Init()
             b->local.t[2] = 0;
             b->local.flag = true;
             b->UpdateMatrix(1);
-            CSimFxCtl *c = (CSimFxCtl *)SimFindCtlHere(b, 0x36BAFC7F);
+            ScalableParticleEffect *c = (ScalableParticleEffect *)SimFindCtlHere(b, SCALABLEPARTICLEEFFECT_CLASSID);
             if (c)
-                c->Attach(this, &m_pRecs[i].m_fEffRate, -1.0f, 1, -1.0f / m_300.m_f14, 1);
+                c->Bind(this, &m_pRecs[i].m_fEffRate, -1.0f, true, -1.0f / m_300.m_f14, true);
         }
         rec->m_fTarget = rec->m_fRate = rec->m_fEffRate = 0;
     }

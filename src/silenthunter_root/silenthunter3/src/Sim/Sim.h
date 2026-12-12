@@ -296,4 +296,15 @@ struct SSimAutoList : public sAutoList
     SSimAutoList() : sAutoList(0) { m_nC = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nC = c; }   // FITTED (cmdr_AIShip::vf32's role lists)
 };
 
+// Clear a link: detach from the target and notify the owner (CSimLink's inline pattern; AICmdr.h and
+// Funnel.cpp had their own copies).  At the end of the file: the __LINE__ of _SimMan's news above stays.   // FITTED
+__forceinline void SimUnlink(CSimLink *l)   // FITTED forceinline (LTCG keeps it out of line otherwise)
+{
+    if (l->m_pTarget) {
+        l->Remove();
+        l->m_pTarget = 0;
+        l->Notify();
+    }
+}
+
 #endif // SIM_SIM_H

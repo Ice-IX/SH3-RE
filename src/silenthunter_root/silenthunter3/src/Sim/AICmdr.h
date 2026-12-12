@@ -61,16 +61,6 @@ struct CSimAIHost
     virtual void Promote(CUnit *g) = 0;                                       // +0x24
 };
 
-// Clear a link: detach from the target and notify the owner (CSimLink's inline pattern).   // FITTED
-__forceinline void SimUnlink(CSimLink *l)   // FITTED forceinline (LTCG keeps it out of line otherwise)
-{
-    if (l->m_pTarget) {
-        l->Remove();
-        l->m_pTarget = 0;
-        l->Notify();
-    }
-}
-
 // AI-01 (FixAIAfterLoad; AIShip.cpp): called by the fight and ship commanders' Refresh.  With the fix on
 // and c a started commander that has become master and still drives its unit: a unit controller
 // without a network side (the shore battery) becomes master with it, and the commander runs again.

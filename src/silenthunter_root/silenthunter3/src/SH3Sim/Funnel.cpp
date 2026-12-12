@@ -25,17 +25,6 @@ struct SSimGeomBox
     float vMax[3];                          // +0x7C
 };
 
-// Clear a link: detach from the target and notify the owner (CSimLink's inline pattern; the same
-// helper as AICmdr.h's).   // FITTED
-__forceinline void SimUnlink(CSimLink *l)   // FITTED forceinline (LTCG keeps it out of line otherwise)
-{
-    if (l->m_pTarget) {
-        l->Remove();
-        l->m_pTarget = 0;
-        l->Notify();
-    }
-}
-
 // vftable 0x10038b60 (26 slots), 0xf8 bytes.
 class obj_Funnel : public CSimAttached
 {
@@ -122,14 +111,8 @@ bool obj_Funnel::OnLinkDeleted()
     return true;
 }
 
-// The smoke effect's controller (class 0x36BAFC7F, another module's).   // our view
-struct CSimSmokeCtl
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual void Attach(void *ship, void *emitter, int, int, float, int);   // 14
-};
+#include "../SH3Collisions/ScalableParticleEffect.h"   // the smoke's ScalableParticleEffect (was the CSimSmokeCtl view)
+#include "Hydro.h"   // unit_Ship (the funnel's ship: its propellers)
 
 // A clone of src (with its hierarchy) under parent at (x, y, z); none without src.   // FITTED
 __forceinline sObject *SimCloneAt(sObject *src, sObject *parent, float x, float y, float z)
@@ -166,16 +149,16 @@ int obj_Funnel::Init()
     float z = obj->local.t[2];
     m_Smoke.Set(SimCloneAt(src, parent, x, y, z));
     if (m_Smoke.m_pTarget) {
-        char *ship = (char *)m_Link.m_pTarget;
-        CSimSmokeCtl *c = (CSimSmokeCtl *)SimFindCtl((sObject *)m_Smoke.m_pTarget, 0x36BAFC7F, false);
+        unit_Ship *ship = (unit_Ship *)m_Link.m_pTarget;
+        ScalableParticleEffect *c = (ScalableParticleEffect *)SimFindCtl((sObject *)m_Smoke.m_pTarget, SCALABLEPARTICLEEFFECT_CLASSID, false);
         if (c) {
             int i = m_nShaft;
-            int n = *(int *)(ship + 0x324) - 1;
+            int n = ship->m_nRecs - 1;
             if (i < 0)
                 i = 0;
             else if (i > n)
                 i = n;
-            STAB_RETV(i < 0 || (i > 0 && !*(char **)(ship + 0x308)), 1) c->Attach(ship, *(char **)(ship + 0x308) + i * 4, 0, 1, 1.0f, 0);   // SIM-12: no propellers: m_p8[-1] or a wild pointer (a NULL source, i == 0, is tolerated: SH3Collisions 0x1000971a)
+            STAB_RETV(i < 0 || (i > 0 && !ship->m_300.m_p8), 1) c->Bind(ship, (float *)ship->m_300.m_p8 + i, 0, true, 1.0f, false);   // (the smoke follows the propeller's rpm ratio)  SIM-12: no propellers: m_p8[-1] or a wild pointer (a NULL source, i == 0, is tolerated: SH3Collisions 0x1000971a)
             running = false;
             return 0;
         }
