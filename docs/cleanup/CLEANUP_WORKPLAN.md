@@ -1264,6 +1264,13 @@ listed here and in the commit):
   SetTarget(float)), Fire (vf37); m_n16C also reads as float m_fRecoil (union). SH3Sim's callers, Menu's GunSight,
   SubCmd and sh3sim.json follow. V1: renames (same bodies) and codegen only (CGunCrewTask::DeckGunFire / AAGunFire:
   Fire's two float zeros stored by mov [esp] instead of push 0).
+- Mission (MisFight_views.h, 3): EvaluateTarget / TrackTargets' SShipCtl / SShipData / SShipShape / SDeckObject /
+  SRefNode(Ex) / SCtlList go. The units are unit_Ship: m_Frame.t (position), m_Frame.r.m[2][2] / m[0][2] (the hull's
+  heading terms; the view called them length / beam), m_v124[0] / [2] and m_fLength / m_fBeam (the cover sizes), m_p
+  (CUnit; m_eType was + 0x4C). Their object (target): geometry->bboxMin[1] / bboxMax[1], local.t[1], world.t. A
+  submarine target's masts are unit_Submarine::m_pParts (obj_Extensible::GetHeight). The unit list is
+  CSimController::Get44980 (slot 17; SSimAutoList, m_nC). V1: codegen only (EvaluateTarget: the dot product
+  'along' adds its first two products in the other operand order; the same products and grouping).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

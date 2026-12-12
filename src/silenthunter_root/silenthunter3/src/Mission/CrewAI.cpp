@@ -638,31 +638,31 @@ bool CWeaponStations::EvaluateTarget(CWeaponCtl* weapon, sController* target, sU
                                      float* outBearing, float* outElevation)
 {
     CWeaponCtl* w = weapon;
-    SShipCtl* tgt = (SShipCtl*)target;
+    unit_Ship* tgt = (unit_Ship*)target;
     if (w->m_fMuzzleSpeed <= 0.0f)
         return false;
     float dir[3];
-    Vec3Diff(dir, tgt->m_vPos, ((SShipCtl*)m_pCtl)->m_vPos);
+    Vec3Diff(dir, tgt->m_Frame.t, ((unit_Ship*)m_pCtl)->m_Frame.t);
     float range = Normalize(dir, dir);
-    CEarthCoords* ownPos = (CEarthCoords*)((SShipCtl*)m_pCtl)->m_pUnit;
+    CEarthCoords* ownPos = ((unit_Ship*)m_pCtl)->m_p;
     float bearing = BearingTo(ownPos, m_fUnitHeading, (CEarthCoords*)unit);
     float elevation = ElevationTo(ownPos, m_fObjHeading, (CEarthCoords*)unit);
-    SShipData* data = tgt->m_pData;
-    float top = (data->m_pShape->m_fTop + data->m_fDraught) * 10.0f;
-    float bottom = (data->m_pShape->m_fBottom + data->m_fDraught) * 10.0f;
+    sObject* data = (sObject*)tgt->target;
+    float top = (data->geometry->bboxMin[1] + data->local.t[1]) * 10.0f;
+    float bottom = (data->geometry->bboxMax[1] + data->local.t[1]) * 10.0f;
     float deck = 0.0f;
     if (tgt->IsKindOf(0x2e7a6593)) {
         for (int i = 0; i < 6; i++) {
-            if (tgt->m_pDeck[i]) {
-                float h = tgt->m_pDeck[i]->GetHeight(0);
+            if (((unit_Submarine*)tgt)->m_pParts[i]) {
+                float h = ((unit_Submarine*)tgt)->m_pParts[i]->GetHeight(false);
                 if (h > deck)
                     deck = h;
             }
         }
     }
-    float cover = (float)fabs(dir[0] * tgt->m_fLength - dir[2] * tgt->m_fBeam) * tgt->m_fCoverScale;
-    if (cover < tgt->m_fMinCover)
-        cover = tgt->m_fMinCover;
+    float cover = (float)fabs(dir[0] * tgt->m_Frame.r.m[2][2] - dir[2] * tgt->m_Frame.r.m[0][2]) * tgt->m_v124[2];
+    if (cover < tgt->m_v124[0])
+        cover = tgt->m_v124[0];
     int group = GetTargetClassGroup(unit->m_eType);
     float elev = w->m_fElevation;
     if ((group == 0 || group == 1) && !(w->m_flags & 0x3f)) return false;
@@ -723,32 +723,32 @@ inElevation:
     if ((float)fabs(AngleDifference(right, left) * halfWidth / (slope * 2.0f)) < drop)
         return false;
     if (!IsLandType(unit->m_eType)) {
-        SRefNodeEx* n = (SRefNodeEx*)((SCtlList*)m_pCtl)->GetTargets();
+        SSimAutoList* n = (SSimAutoList*)((unit_Ship*)m_pCtl)->Get44980();   // the sim units
         if (n) {                    // own is read behind the list test (sh3.exe 0x4c0c5f)
-        SShipCtl* own = (SShipCtl*)m_pCtl;
-        for (; n; n = n->m_pNext) {
-            SShipCtl* other = n->m_pCtl;
+        unit_Ship* own = (unit_Ship*)m_pCtl;
+        for (; n; n = (SSimAutoList*)n->next) {
+            unit_Ship* other = (unit_Ship*)n->m_nC;
             if (other == own || tgt == other)
                 continue;
-            CEarthCoords* ou = (CEarthCoords*)other->m_pUnit;
-            if (!ou || IsLandType(*(int*)((char*)ou + 0x4c)))
+            CUnit* ou = other->m_p;
+            if (!ou || IsLandType(ou->m_eType))
                 continue;
             float d[3];
-            VecSub(d, other->m_vPos, own->m_vPos);
+            VecSub(d, other->m_Frame.t, own->m_Frame.t);
             float along = dir[0] * d[0] + dir[1] * d[1] + dir[2] * d[2];
             if (along <= 1.0f || along >= range)
                 continue;
-            float ocover = (float)fabs(dir[0] * other->m_fLength - dir[2] * other->m_fBeam) * other->m_fCoverScale2;
-            if (ocover < other->m_fMinCover2)
-                ocover = other->m_fMinCover2;
+            float ocover = (float)fabs(dir[0] * other->m_Frame.r.m[2][2] - dir[2] * other->m_Frame.r.m[0][2]) * other->m_fLength;
+            if (ocover < other->m_fBeam)
+                ocover = other->m_fBeam;
             float obearing = m_pOwnUnit->AngleTo(*ou);
             t = 1.0f / along;           // t reused (sh3.exe multiplies ocover first: t is the older symbol)
             float oslope = (float)(atan(inv * (ocover * t * range) * 0.5f) * 57.295784f);   // the other hull's width projected to the target's range
             float oleft = AddAngles(obearing, -oslope);
             float oright = AddAngles(obearing, oslope);
             bool hitR = IsAngleBetween(right, oleft, oright);
-            if ((data->m_pShape->m_fBottom + data->m_fDraught) * 10.0f - elev <
-                ((other->m_pData->m_pShape->m_fBottom + other->m_pData->m_fDraught) * 10.0f - elev) * t * range)
+            if ((data->geometry->bboxMax[1] + data->local.t[1]) * 10.0f - elev <
+                ((((sObject*)other->target)->geometry->bboxMax[1] + ((sObject*)other->target)->local.t[1]) * 10.0f - elev) * t * range)
                 return false;
             if (IsAngleBetween(left, oleft, oright))
                 left = oright;
@@ -760,12 +760,12 @@ inElevation:
     if (aim < drop)
         return false;
     float from3[3], to3[3], aimPt[3];
-    from3[0] = ((SShipCtl*)m_pCtl)->m_pData->m_vPos[0];
-    from3[2] = ((SShipCtl*)m_pCtl)->m_pData->m_vPos[2];
+    from3[0] = ((sObject*)((unit_Ship*)m_pCtl)->target)->world.t[0];
+    from3[2] = ((sObject*)((unit_Ship*)m_pCtl)->target)->world.t[2];
     from3[1] = elev * 0.1f;
-    aimPt[0] = tgt->m_pData->m_vPos[0];
-    aimPt[2] = tgt->m_pData->m_vPos[2];
-    aimPt[1] = (tgt->m_pData->m_pShape->m_fBottom - tgt->m_pData->m_pShape->m_fTop) * 0.3f + tgt->m_pData->m_vPos[1];
+    aimPt[0] = ((sObject*)tgt->target)->world.t[0];
+    aimPt[2] = ((sObject*)tgt->target)->world.t[2];
+    aimPt[1] = (((sObject*)tgt->target)->geometry->bboxMax[1] - ((sObject*)tgt->target)->geometry->bboxMin[1]) * 0.3f + ((sObject*)tgt->target)->world.t[1];
     to3[0] = aimPt[0] - from3[0];
     to3[1] = aimPt[1] - from3[1];
     to3[2] = aimPt[2] - from3[2];
@@ -791,8 +791,8 @@ inElevation:
 void CWeaponStations::TrackTargets(float dt, CWeaponCtl* w)
 {
     m_fBearing = 0.0f;
-    for (sAutoList* r = ((SCtlList*)m_pCtl)->GetTargets(); r; r = r->next) {
-        sController* ctl = ((SRefNode*)r)->m_pCtl;
+    for (sAutoList* r = (sAutoList*)((unit_Ship*)m_pCtl)->Get44980(); r; r = r->next) {   // the sim units
+        sController* ctl = (sController*)((SSimAutoList*)r)->m_nC;
         if (ctl == m_pCtl)
             continue;
         CUnit* unit = ((unit_Ship*)ctl)->m_p;

@@ -72,66 +72,6 @@ struct SDetectorView {
 //////////////////////////////////////////////////////////////////////////////
 // Weapon stations: per-frame update
 //////////////////////////////////////////////////////////////////////////////
-struct SRefNode : public sAutoList { sController* m_pCtl; };     // +0c
-
-struct SCtlList : public sController {                           // the unit's sensor controller
-    virtual void _v38(); virtual void _v3c(); virtual void _v40();
-    virtual sAutoList* GetTargets();                             // +44
-};
-
-// Views used by EvaluateTarget (weapon controller and the controllers of the units around).
-
-struct SShipShape {                 // +2c->+28 of a ship controller: hull extents
-    char _a[0x74];
-    float m_fTop;                   // +74
-    char _b[0x80 - 0x78];
-    float m_fBottom;                // +80
-};
-
-struct SShipData {                  // +2c of a ship controller
-    char _a[0x28];
-    SShipShape* m_pShape;           // +28
-    char _b[0x60 - 0x2c];
-    float m_fDraught;               // +60
-    char _c[0x90 - 0x64];
-    float m_vPos[3];                // +90
-};
-
-struct SDeckObject {                // one of the 6 superstructure parts (+0x4a0)
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual float GetHeight(int part);                              // +70
-};
-
-struct SShipCtl {                   // sController of a ship as seen by EvaluateTarget
-    virtual void _v00(); virtual void _v04();
-    virtual bool IsKindOf(unsigned int id);                         // +08
-    char _a[0x2c - 0x04];
-    SShipData* m_pData;             // +2c
-    char _b[0x94 - 0x30];
-    float m_fBeam;                  // +94
-    char _c[0xac - 0x98];
-    float m_fLength;                // +ac
-    float m_vPos[3];                // +b0
-    char _d[0x124 - 0xbc];
-    float m_fMinCover;              // +124  (lower bound of the cover width: 0x4c08f8)
-    char _e[0x12c - 0x128];
-    float m_fCoverScale;            // +12c
-    CEarthCoords* m_pUnit;          // +130 the ship's CUnit (its position first)
-    char _f[0x188 - 0x134];
-    float m_fCoverScale2;           // +188
-    float m_fMinCover2;             // +18c  (lower bound, 0x4c0d38)
-    char _g[0x4a0 - 0x190];
-    SDeckObject* m_pDeck[6];        // +4a0
-};
-
-struct SRefNodeEx { char _a[0x04]; SRefNodeEx* m_pNext; char _b[0x0c - 0x08]; SShipCtl* m_pCtl; };
-
 #include "TerrainRay.h"   // STerrainRay, STerrainProbe
 
 
@@ -184,6 +124,8 @@ struct SDeckGunObj {
 };
 
 #include "../Sim/Hydro.h"   // unit_Ship: the crews' units (ours, cleanup C5)
+#include "../Sim/Submarine.h"   // unit_Submarine: a target's masts (m_pParts)
+#include "../Sim/Extensible.h"  // obj_Extensible::GetHeight
 #include "../Sim/Cannon.h"  // wpn_Cannon: their guns (SSimArmament::m_pWeapons, an SSimAutoList of them)
 
 #endif
