@@ -396,22 +396,22 @@ void CAlertTask::FollowCourse()
 {
     if (m_n0c != 1)
         return;
-    STAB_DO(if (!m_pOwner->m_p128 || !((SRouteOwner*)m_pOwner->m_p128)->m_pUnit) return) SRouteUnit* u = ((SRouteOwner*)m_pOwner->m_p128)->m_pUnit;   // MIS-77
-    int n = u->m_nWaypoints;
+    STAB_DO(if (!m_pOwner->m_p128 || !((CUnitInstance*)m_pOwner->m_p128)->m_unit) return) CUnit* u = ((CUnitInstance*)m_pOwner->m_p128)->m_unit;   // MIS-77
+    int n = u->m_waypoints.m_size;
     if (!n)
         Reset();
-    if (u->m_nNextWaypoint >= n)
+    if (u->m_nCurWaypoint >= n)
         return;
-    SRouteWaypoint* wp = u->m_ppWaypoints[u->m_nNextWaypoint];
+    CWaypoint* wp = u->m_waypoints.m_data[u->m_nCurWaypoint];
     if (u->FastDistanceTo(*wp) < 100.0f) {
-        u->m_nNextWaypoint = (wp->m_nBranch >= 0 && RandomInt(100) < wp->m_nBranchChance) ? wp->m_nBranch
-                                                                                         : u->m_nNextWaypoint + 1;
+        u->m_nCurWaypoint = (wp->m_nJumpTo >= 0 && RandomInt(100) < wp->m_nJumpChance) ? wp->m_nJumpTo
+                                                                                         : u->m_nCurWaypoint + 1;
     }
-    if (u->m_nNextWaypoint >= n) {
+    if (u->m_nCurWaypoint >= n) {
         Reset();
         return;
     }
-    float bearing = u->AngleTo(*u->m_ppWaypoints[u->m_nNextWaypoint]);
+    float bearing = u->AngleTo(*u->m_waypoints.m_data[u->m_nCurWaypoint]);
     float heading = u->m_fHeading;
     if (GetSpeedKnots((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]) < 0.0f)
         bearing = AddAngles(bearing, 180.0f);
@@ -465,9 +465,9 @@ CWeaponStations::CWeaponStations(sObject* unit)
     m_pUnit = unit;
     m_pWeapons = (SWeaponSystem*)((sRuntimeInstance*)((char**)unit)[0xa0 / 4])->FindByID(0, 0x3b180ecd, 3);
     m_pCtl = utl::FindCtl(m_pUnit, 0x2dd99997, true);
-    m_n10 = STAB_SEL(m_pCtl ? *(int*)((char*)m_pCtl + 0x130) : 0, *(int*)((char*)m_pCtl + 0x130));   // MIS-77: unit without its controller 0x2dd99997 (0x4c0429; Update then returns)
-    m_n14 = 0;
-    m_n18 = 0;
+    m_pOwnUnit = STAB_SEL(m_pCtl ? ((unit_Ship*)m_pCtl)->m_p : 0, ((unit_Ship*)m_pCtl)->m_p);   // MIS-77: unit without its controller 0x2dd99997 (0x4c0429; Update then returns)
+    m_fUnitHeading = 0;
+    m_fObjHeading = 0;
     m_fBearing = 0.0f;
     m_pTurret = 0;
     m_n24 = 0;
@@ -645,8 +645,8 @@ bool CWeaponStations::EvaluateTarget(CWeaponCtl* weapon, sController* target, sU
     Vec3Diff(dir, tgt->m_vPos, ((SShipCtl*)m_pCtl)->m_vPos);
     float range = Normalize(dir, dir);
     CEarthCoords* ownPos = (CEarthCoords*)((SShipCtl*)m_pCtl)->m_pUnit;
-    float bearing = BearingTo(ownPos, *(float*)&m_n14, (CEarthCoords*)unit);
-    float elevation = ElevationTo(ownPos, *(float*)&m_n18, (CEarthCoords*)unit);
+    float bearing = BearingTo(ownPos, m_fUnitHeading, (CEarthCoords*)unit);
+    float elevation = ElevationTo(ownPos, m_fObjHeading, (CEarthCoords*)unit);
     SShipData* data = tgt->m_pData;
     float top = (data->m_pShape->m_fTop + data->m_fDraught) * 10.0f;
     float bottom = (data->m_pShape->m_fBottom + data->m_fDraught) * 10.0f;
@@ -708,7 +708,7 @@ inElevation:
     float halfWidth = spread * v * 0.5f;
     float t = range / w->m_fMaxRange;
     float drop = t * w->m_fBallistic * t;
-    float abs = ((CEarthCoords*)m_n10)->AngleTo(*(CEarthCoords*)unit);   // true bearing, not relative to the mount
+    float abs = m_pOwnUnit->AngleTo(*(CEarthCoords*)unit);   // true bearing, not relative to the mount
     float inv = 1.0f / range;
     float slope = (float)(atan(inv * cover * 0.5f) * 57.295784f);
     float left = AddAngles(abs, -slope);
@@ -741,7 +741,7 @@ inElevation:
             float ocover = (float)fabs(dir[0] * other->m_fLength - dir[2] * other->m_fBeam) * other->m_fCoverScale2;
             if (ocover < other->m_fMinCover2)
                 ocover = other->m_fMinCover2;
-            float obearing = ((CEarthCoords*)m_n10)->AngleTo(*ou);
+            float obearing = m_pOwnUnit->AngleTo(*ou);
             t = 1.0f / along;           // t reused (sh3.exe multiplies ocover first: t is the older symbol)
             float oslope = (float)(atan(inv * (ocover * t * range) * 0.5f) * 57.295784f);   // the other hull's width projected to the target's range
             float oleft = AddAngles(obearing, -oslope);
@@ -795,7 +795,7 @@ void CWeaponStations::TrackTargets(float dt, CWeaponCtl* w)
         sController* ctl = ((SRefNode*)r)->m_pCtl;
         if (ctl == m_pCtl)
             continue;
-        CUnit* unit = *(CUnit**)((char*)ctl + 0x130);
+        CUnit* unit = ((unit_Ship*)ctl)->m_p;
         if (!unit || !unit->m_pszClass || !unit->m_pszName || !unit->m_pszCountry)
             continue;
         if (*(unsigned int*)unit->m_pszClass == 'LLUN' || *(unsigned int*)unit->m_pszName == 'LLUN' ||
@@ -855,8 +855,8 @@ void CWeaponStations::Update(float dt)
             m_pTurret->SetMode(m_n24);
         return;
     }
-    STAB_RET(!m_pCtl) m_n14 = ((SUnitDataView*)*(void**)((char*)m_pCtl + 0x130))->m_nSpeed;   // MIS-77: no unit controller (ctor)
-    *(float*)&m_n18 = GetObjectHeading((sController*)m_pCtl);
+    STAB_RET(!m_pCtl) m_fUnitHeading = ((unit_Ship*)m_pCtl)->m_p->m_fHeading;   // MIS-77: no unit controller (ctor)
+    m_fObjHeading = GetObjectHeading((sController*)m_pCtl);
     Aim(dt);
 }
 
@@ -868,7 +868,7 @@ void CWeaponStations::Update(float dt)
 bool IsInRange(sController* ctl, sUnitContact* c, float range)
 {
     if (ctl && c) {
-        CEarthCoords* u = *(CEarthCoords**)((char*)ctl + 0x130);   // the unit's position (the ship controller's +0x130)
+        CEarthCoords* u = ((unit_Ship*)ctl)->m_p;   // the unit's position
         double dx = u->m_dX - c->m_samples[0].m_pos.m_dX;
         double dz = u->m_dZ - c->m_samples[0].m_pos.m_dZ;
         float dy = u->m_fY - c->m_samples[0].m_pos.m_fY;

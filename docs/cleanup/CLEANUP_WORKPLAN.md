@@ -1253,6 +1253,10 @@ listed here and in the commit):
   header is also read by game/ and sh3commands/). V1: PASS.
 - Mission: with no views left, MisUnits_views.h is renamed MisUnitsHelpers.h (CMisUnitsConfig's inline time-window
   tests, GetWaypointCount, FindDamageController and the includes those TUs share); its seven includers follow. V1: PASS.
+- Mission (MisFight_views.h, 1): CAlertTask::FollowCourse's SRouteOwner / SRouteUnit / SRouteWaypoint are
+  CUnitInstance::m_unit, CUnit (CWaypointList::m_waypoints, m_nCurWaypoint) and CWaypoint (m_nJumpTo / m_nJumpChance).
+  The ship controller's +0x130 reads are unit_Ship's SSimFound::m_p; SUnitDataView goes (+0x78 is CUnit::m_fHeading).
+  CWeaponStations' m_n10 / m_n14 / m_n18 are m_pOwnUnit (CUnit *) / m_fUnitHeading / m_fObjHeading. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

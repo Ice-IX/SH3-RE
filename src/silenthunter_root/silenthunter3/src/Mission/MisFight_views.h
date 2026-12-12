@@ -33,23 +33,7 @@ struct SDamageUnit {
     float** m_ppFlooding;           // +37c
 };
 
-struct SRouteWaypoint : public CEarthCoords {
-    char _a[0x28 - 0x20];
-    int m_nBranch;                  // +28 alternative next waypoint, -1 = none
-    int m_nBranchChance;            // +2c percent
-};
-
-struct SRouteUnit : public CEarthCoords {   // the player's CUnit (CWaypointList at +0x20)
-    char _a[0x28 - 0x20];
-    SRouteWaypoint** m_ppWaypoints; // +28
-    int m_nWaypoints;               // +2c
-    char _b[0x34 - 0x30];
-    int m_nNextWaypoint;            // +34
-    char _c[0x78 - 0x38];
-    float m_fHeading;               // +78
-};
-
-struct SRouteOwner { char _a[0x28]; SRouteUnit* m_pUnit; };
+#include "../game/UnitInstance.h"   // CUnitInstance: CCrewAI::m_p128 (its m_unit, the route's CUnit)
 
 struct SAircraftView {              // an aircraft controller (class 0x3880b761)
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
@@ -88,8 +72,6 @@ struct SDetectorView {
 //////////////////////////////////////////////////////////////////////////////
 // Weapon stations: per-frame update
 //////////////////////////////////////////////////////////////////////////////
-struct SUnitDataView { char _a[0x78]; int m_nSpeed; };
-
 struct SRefNode : public sAutoList { sController* m_pCtl; };     // +0c
 
 struct SCtlList : public sController {                           // the unit's sensor controller

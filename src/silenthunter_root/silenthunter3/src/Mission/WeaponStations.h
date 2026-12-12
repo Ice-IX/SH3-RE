@@ -17,9 +17,9 @@ public:
     sObject* m_pUnit;                          // +04
     SWeaponSystem* m_pWeapons;                 // +08
     sController* m_pCtl;                       // +0c
-    int m_n10;                                 // +10
-    int m_n14;                                 // +14
-    int m_n18;                                 // +18
+    CUnit* m_pOwnUnit;                         // +10 the unit's CUnit (its ship controller's SSimFound::m_p)
+    float m_fUnitHeading;                      // +14 its CUnit::m_fHeading (Update)
+    float m_fObjHeading;                       // +18 the ship controller's heading (Update)
     float m_fBearing;                          // +1c
     CTurretCtl* m_pTurret;                     // +20
     int m_n24;                                 // +24 the turret's mode (Update: SetMode); 0 from the ctor, but SH3 Game.cpp
