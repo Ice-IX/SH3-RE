@@ -3022,8 +3022,8 @@ WinMain@16
 ?AddPlayerSubs@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z
 ?PickTargetGroup@CMissionGenerator@@QAEPAVCUnitGroup@@PAVCMission@@JJ@Z
 ?Generate@CMissionGenerator@@QAE_NPBD@Z
-?IsAirWatchDark@@YAHPAUSAirWatch@@@Z
-?GetAirBaseSide@@YAHPAUSAirBaseList@@@Z
+?IsAirWatchDark@@YAHPAVCMisUnitsConfig@@@Z
+?GetAirBaseSide@@YAHPAVCMisUnitsConfig@@@Z
 ?OnRadioMessageSent@SAirStrikeOdds@@QAEXXZ
 ?OnContactReported@SAirStrikeOdds@@QAEXXZ
 ?UpdateAirStrikeOdds@CMisUnitsConfig@@QAEXXZ

@@ -102,8 +102,8 @@ void CMisUnitsConfig::UpdateAirStrikes()
     if (!s->m_bServer || g_pSim->m_mission->m_nFog > 1 || --s->m_nAirTimer > 0)
         return;
     s->m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions; AirStrikeFoldPin(s, false);
-    char dark = (char)IsAirWatchDark((SAirWatch*)this);
-    int playerSide = GetAirBaseSide((SAirBaseList*)this);
+    char dark = (char)IsAirWatchDark(this);
+    int playerSide = GetAirBaseSide(this);
     float v = s->m_fEnemyOdds - g_AirStrike.m_fAttenuation;
     s->m_fEnemyOdds = v > g_AirStrike.m_fDefaultProbability ? v : g_AirStrike.m_fDefaultProbability;
     v = s->m_fFriendlyOdds - g_AirStrike.m_fAttenuation;
@@ -956,13 +956,13 @@ class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
 
 
-// Darkness for the air logic: the camera's aircraft-visibility value (controller 0x3880b761) below 0.21.
+// Darkness for the air logic: the sim manager's scene light (_SimMan, class 0x3880b761) below 0.21.
 // FUNCTION: SH3 0x004bed20
-int IsAirWatchDark(SAirWatch* w)
+int IsAirWatchDark(CMisUnitsConfig* w)
 {
-    if (!w->m_pCtl)
-        w->m_pCtl = (SAircraftView*)utl::FindCtl(g_pSim->m_lights, 0x3880b761, false);
-    if (w->m_pCtl && w->m_pCtl->GetVisibility() < 0.21f)
+    if (!w->m_pSimMan)
+        w->m_pSimMan = (_SimMan*)utl::FindCtl(g_pSim->m_lights, 0x3880b761, false);
+    if (w->m_pSimMan && w->m_pSimMan->GetLight() < 0.21f)
         return 1;
     return 0;
 }
@@ -970,13 +970,13 @@ int IsAirWatchDark(SAirWatch* w)
 
 // The player's side: of the own boat, else of the first multiplayer boat (CMisUnitsConfig +0x88 / +0x1b8).
 // FUNCTION: SH3 0x004bed70
-int GetAirBaseSide(SAirBaseList* l)
+int GetAirBaseSide(CMisUnitsConfig* l)
 {
-    if (l->m_pDefault)
-        return l->m_pDefault->m_nSide;
+    if (l->m_pPlayerUnit)
+        return l->m_pPlayerUnit->m_nSide;
     for (int i = 0; i < 32; i++) {
-        if (l->m_pBases[i])
-            return l->m_pBases[i]->m_nSide;
+        if (l->m_pPlayers[i])
+            return l->m_pPlayers[i]->m_nSide;
     }
     return 0;
 }
@@ -998,13 +998,13 @@ void CMisUnitsConfig::OnContactReported()
 
 
 // Called every logic step: while the player's boat is detected (detection flags & 0xf of its
-// controller 0x3924fc6b) the enemy odds are at least default + the detection increase.
+// commander, cmdr_AIHumanSub: m_Point.m_nC) the enemy odds are at least default + the detection increase.
 // FUNCTION: SH3 0x004bee10
 void CMisUnitsConfig::UpdateAirStrikeOdds()
 {
     if (m_bServer && g_pSim->m_player) {
-        SDetectorView* d = (SDetectorView*)g_pSim->m_player->FindSubObjectByID(0, 0x3924fc6b, 0);
-        if (d && (d->m_nDetectFlags & 0xf)) {
+        cmdr_AIHumanSub* d = (cmdr_AIHumanSub*)g_pSim->m_player->FindSubObjectByID(0, 0x3924fc6b, 0);
+        if (d && (d->m_Point.m_nC & 0xf)) {
             float p = g_AirStrike.m_fDefaultProbability + g_AirStrike.m_fEnemyDetectionIncrease;
             m_fEnemyOdds = p > m_fEnemyOdds ? p : m_fEnemyOdds;
         }

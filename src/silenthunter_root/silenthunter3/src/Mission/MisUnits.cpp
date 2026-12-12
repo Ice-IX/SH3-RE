@@ -77,7 +77,7 @@ void __cdecl OnEngineUnitRemoved(CUnit* unit)
 void CMisUnitsConfig::Reset()
 {
     m_pEngine->Clear();
-    m_n10 = 0;
+    m_pSimMan = 0;
     m_fLogicTimer = 0;
     m_n20 = 20;
     m_n24 = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
@@ -461,7 +461,7 @@ CMisUnitsConfig::CMisUnitsConfig(CGameSim* sim)
     : m_settings(0, false), m_logicMsg(true)
 {
     g_pSim = sim;
-    m_n10 = 0;
+    m_pSimMan = 0;
     m_pEngine = new CMissionEngine;
     m_pEngine->m_pfnUnitRemoved = OnEngineUnitRemoved;
     m_pPlayerUnit = 0;

@@ -147,7 +147,7 @@ public:
     void RegisterKill(CUnit* unit, int tonnage, CUnit* killer, int cause);  // 0x4baf60
 
     CMissionEngine* m_pEngine;      // +0c
-    int m_n10;                      // +10
+    class _SimMan* m_pSimMan;       // +10 the sim manager (class 0x3880b761), found by IsAirWatchDark
     long m_nDate;                   // +14 mission date yyyymmdd (from the engine after each step)
     long m_nTime;                   // +18 mission time hhmm
     float m_fLogicTimer;            // +1c seconds since the last 91 s logic step

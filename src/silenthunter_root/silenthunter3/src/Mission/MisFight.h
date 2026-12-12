@@ -378,10 +378,10 @@ struct SAirStrikeState {            // CMisUnitsConfig
     char _e[0x2c2c - 0x64];
     bool m_bServer;                 // +2c2c
 };
-struct SAirWatch;
-struct SAirBaseList;
-int IsAirWatchDark(SAirWatch* w);       // 0x4bed20
-int GetAirBaseSide(SAirBaseList* l);    // 0x4bed70
+class CMisUnitsConfig;
+// (the air logic's helpers: their argument is the CMisUnitsConfig)
+int IsAirWatchDark(CMisUnitsConfig* w);     // 0x4bed20
+int GetAirBaseSide(CMisUnitsConfig* l);     // 0x4bed70
 
 inline double RandomDouble()
 {

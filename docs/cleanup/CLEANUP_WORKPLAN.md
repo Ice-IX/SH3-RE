@@ -1290,6 +1290,11 @@ listed here and in the commit):
   unit_Submarine (SubCmd::m_sub): the view's 'compartments' are the propellers (m_pRecs / m_nRecs, m_p10 their
   CSimRotAngle), its 'engines' the rudders (m_Rudders.m_pObjects, CSimRotLink), its 'flooding' the electric motors'
   per-propeller damage (m_370.m_pC, now float **), each damage CSimAttached::m_pA4. V1: PASS.
+- Mission (MisFight_views.h, 8): the air logic's views are CMisUnitsConfig itself: SAirWatch's + 0x10 is m_pSimMan
+  (was int m_n10; SAircraftView::GetVisibility is _SimMan::GetLight, slot 25), SAirBaseList's m_pDefault / m_pBases
+  are m_pPlayerUnit / m_pPlayers (CUnit::m_nSide); IsAirWatchDark / GetAirBaseSide take CMisUnitsConfig * (sh3.order
+  follows; VS2022 inlines both). SDetectorView is cmdr_AIHumanSub (m_Point.m_nC). MisFight_views.h has no views left
+  (only includes). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
