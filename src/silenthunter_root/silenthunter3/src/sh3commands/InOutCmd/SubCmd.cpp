@@ -802,7 +802,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
         UpdateSub();
         if (m_sub) {
             if (GetGame()->m_crewAI)
-                GetGame()->m_crewAI->Dispatch(cmd, p1, p2, p3, (CCrewMsgHandler *)this);
+                GetGame()->m_crewAI->Dispatch(cmd, p1, p2, p3, this);
             CTDC *tdc = g_pSubWeapon->m_pTDC;
             CSubmarine *settings = GetOwnSubmarine();
             switch (CMD_ID(cmd)) {

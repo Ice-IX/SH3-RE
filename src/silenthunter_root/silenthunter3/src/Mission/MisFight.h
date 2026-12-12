@@ -126,11 +126,9 @@ struct SWeaponSystem {
 // Ranges come from Data/Cfg/CrewAI.cfg (CCrewAIConfig, CrewAI.cpp).  Code: CrewAI.cpp.
 class CCrewAI;
 
-// Receiver of crew messages forwarded by the tasks (CCrewAI::m_pHandler).
-class CCrewMsgHandler {
-public:
-    void HandleMessage(unsigned int msg, int a, int b, int c);   // 0x512570
-};
+// Receiver of crew messages forwarded by the tasks (CCrewAI::m_pHandler): the boat's command object
+class SubCmd;   // sh3commands/InOutCmd/SubCmd.h: ExecuteCmd (0x512570), m_sub (the unit_Submarine)
+#line 134
 
 class CCrewTask : public sVirtual {
 public:
@@ -294,11 +292,11 @@ public:
     CTargetTask m_target;          // +f0
     CManGunsTask m_manGuns;        // +f8
     CSpeedTask m_speed;            // +108
-    CCrewMsgHandler* m_pHandler;   // +118 (unit)
+    SubCmd* m_pHandler;            // +118 (unit)
     class CGameSim* m_pSim;        // +11c
     int m_n120;                    // +120
     int m_n124;                    // +124
-    void* m_p128;                  // +128
+    class CUnitInstance* m_p128;   // +128  the unit's instance (class 0x7c5c6cff)
     SWeaponSystem* m_pWeapons;     // +12c
     CEarthCoords m_pos;            // +130
     unsigned long m_time;          // +150
@@ -310,7 +308,7 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == CLASS_ID; }
     virtual void Update(float dt);
     virtual void Start();
-    virtual int Dispatch(unsigned int msg, int a, int b, int c, CCrewMsgHandler* handler);   // slot 9
+    virtual int Dispatch(unsigned int msg, int a, int b, int c, SubCmd* handler);   // slot 9
 };
 
 #include "SubTargeting.h"   // CSubTargeting (m_pGuns: the CGunTargeting)

@@ -3,21 +3,6 @@
 #ifndef MISSION_MISFIGHT_VIEWS_H
 #define MISSION_MISFIGHT_VIEWS_H
 
-// The unit's object as seen by the crew AI (CCrewAI::m_pHandler+0x84).
-struct SCrewObjNode { char _a[0x20]; sRuntimeInstance* m_pSubObjects; char _b[0xa0 - 0x24]; sRuntimeInstance* m_pParts; };
-
-struct SCrewObj { char _a[0x2c]; SCrewObjNode* m_pNode; };
-
-struct SSideInfo { char _a[0x5c]; int m_nSide; };
-
-struct SSensorRoot { char _a[0x28]; SSideInfo* m_pSide; };
-
-// Steering interface of the unit (crew unit +0x84 -> +0x118 handler's +0x84).
-struct SHelm {
-    virtual void _v00(); virtual void _v04(); virtual void _v08();
-    virtual void SetRudder(int mode, float rate, int flags);     // +0c
-};
-
 // Damage model of the player's boat (crew unit object), as read by the attack task.
 struct SCompDamageNode { char _a[0xa4]; float* m_pDamage; };        // +a4 (a compartment's damage node; not gameinfo_decls.h's SDamageNode)
 
@@ -75,10 +60,6 @@ struct SDetectorView {
 
 
 
-struct SDiveAlarm { char _a[0x2c]; int m_bSurfaced; char _b[0x34 - 0x30]; int m_nState; };
-
-struct SAlarmSource { char _a[0x28]; SDiveAlarm* m_pAlarm; };
-
 // The crew's unit is SH3Sim's unit_Ship (Sim/Hydro.h): SSimFound::m_p (+0x130) its position (the game's
 // unit record, a CEarthCoords first), SSimArmament::m_pWeapons (+0x2BC) its guns (an SSimAutoList of wpn_Cannon).
 
@@ -93,6 +74,7 @@ struct SAlarmSource { char _a[0x28]; SDiveAlarm* m_pAlarm; };
 #include "../SH3Collisions/SH3ColManager.h"   // CGameSim::m_818: the terrain ray test (TerrainCollide)
 #include "../SH3Collisions/SH3ZonesProps.h"   // IZonesSweep: the rangefinder's zone sweep (CGunCrewTask::m_nac)
 #include "../SH3Collisions/SH3ZonesCtrl.h"    // CZoneState / CZone: the zones the sweep reports
+#include "../sh3commands/InOutCmd/SubCmd.h"   // SubCmd: the crew's handler (m_sub)
 #include "../Sim/Cannon.h"  // wpn_Cannon: their guns (SSimArmament::m_pWeapons, an SSimAutoList of them)
 
 #endif

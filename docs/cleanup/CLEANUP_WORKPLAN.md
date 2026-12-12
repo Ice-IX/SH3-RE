@@ -1279,6 +1279,13 @@ listed here and in the commit):
   ZonesProps instance's MSG_ZP_GETSWEEP), SAimTarget is CZoneState (slot 0 GetType, m_pZone, m_fLevel; CGunCrewTask::
   m_pTargetObj is one), SAimInfoV is CZone (m_nType, slot 7 GetCenter, slot 8 GetHalfSize: the view's 'aim point' and
   'speed'). V1: PASS (FindSurfaceTarget / FindAirTarget renamed: they return CZoneState *; sh3.order follows).
+- Mission (MisFight_views.h, 6): CCrewMsgHandler is SH3's SubCmd (CCrewAI::m_pHandler, Dispatch's handler; CrewAI's
+  local SubCmd stub goes); its + 0x84 is SubCmd::m_sub (unit_Submarine). SCrewObj(Node) are its target (sObject:
+  subObjects, _unk_0xa0). SHelm::SetRudder is unit_Ship's message 0 (Hydro.h: SetRudder(float), our name).
+  CCrewAI::m_p128 is CUnitInstance *: SSensorRoot / SSideInfo are its m_unit's m_nSide, SAlarmSource / SDiveAlarm the
+  m_unit's m_waypoints.m_size ('surfaced') / m_nCurWaypoint ('state'; also CAlertTask's 0xb4 reset). V1: Dispatch
+  renamed (sh3.order follows); codegen only in CAttackTask::Turn (the angle pushed from its slot, not stored to
+  [esp]; the same Message(0, angle, 0)).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

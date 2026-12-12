@@ -172,6 +172,7 @@ public:
     virtual unsigned int GetClassID();                                     // 0x100067c0
     virtual bool IsKindOf(unsigned int id) { return id == SHIP_CLASSID || obj_Hydro::IsKindOf(id); }
     __declspec(noinline) virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x100080e0 (FITTED noinline: its body is a STUB, LTCG would inline it)
+    int SetRudder(float angle) { return Message(0, *(unsigned int *)&angle, 0); }   // message 0: the rudder angle (rad, +-40 deg; our name)
     virtual sRuntimeInstance *Clone();                                     // 0x10006790
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10006f00
     virtual int Init();                                                    // 0x10007450

@@ -8,7 +8,7 @@
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
 #include "../game/gameinfo_decls.h"     // CGameInfo (the sim's m_gameInfo: the gun crews' skills)
-extern const float g_ca52a948 = -1000.0f; extern const float g_ca52a94c = 3.0f; extern const float g_ca52a950 = 30.0f; extern const float g_ca52a954 = -1000.0f; class SubCmd { public: int ExecuteCmd(int cmd, int p1, int p2, int p3); };   // (SubCmd: the crew's message receiver is the sub's command object, 0x512570 is SubCmd::ExecuteCmd, sh3commands/InOutCmd/SubCmd.h; MisFight.h's CCrewMsgHandler is the pointer's view: alias-decisions.md, fableL8.)  FITTED (fableL7): the object's plain .rdata 0x52a948-0x52a958, four constants no code reads (the first as MisContacts.h's kContactUnknown, then the run 3 / 30 / -1000 that MisTDC.obj has at 0x529e90: named constants of shared headers whose uses fold; names and headers unknown)
+extern const float g_ca52a948 = -1000.0f; extern const float g_ca52a94c = 3.0f; extern const float g_ca52a950 = 30.0f; extern const float g_ca52a954 = -1000.0f; // FITTED (fableL7): the object's plain .rdata 0x52a948-0x52a958, four constants no code reads (the first as MisContacts.h's kContactUnknown, then the run 3 / 30 / -1000 that MisTDC.obj has at 0x529e90: named constants of shared headers whose uses fold; names and headers unknown)
 // Dynamic initializers (placed in the .CRT$XCU block) and the atexit destructor:
 // FUNCTION: SH3 0x0051b3f0
 // FUNCTION: SH3 0x0051ca60
@@ -193,26 +193,26 @@ int OppositeSide(int side);         // 0x4bc460 (MissionGenerator.cpp)
 // sensor root (side, enemy side), refreshes the mission time and the unit's position, then
 // hands the order to every task.
 // FUNCTION: SH3 0x004c4100
-int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, CCrewMsgHandler* handler)
+int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, SubCmd* handler)
 {
     if (g_pContactsMgr && g_pSubWeapon) {
         if (!m_pHandler)
             m_pHandler = handler;
-        if (STAB_SEL(!m_pWeapons && m_pHandler && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4]) && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode->m_pParts, !m_pWeapons && m_pHandler))   // MIS-77: unit without node / parts
-            m_pWeapons = (SWeaponSystem*)((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode->m_pParts->FindByID(0, 0x3b180ecd, 3);
-        if (STAB_SEL(!m_p128 && m_pHandler && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4]) && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode, !m_p128 && m_pHandler)) {   // MIS-77
-            sRuntimeInstance* sub = ((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode->m_pSubObjects;
+        if (STAB_SEL(!m_pWeapons && m_pHandler && m_pHandler->m_sub && m_pHandler->m_sub->target && ((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->_unk_0xa0), !m_pWeapons && m_pHandler))   // MIS-77: unit without node / parts
+            m_pWeapons = (SWeaponSystem*)((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
+        if (STAB_SEL(!m_p128 && m_pHandler && m_pHandler->m_sub && m_pHandler->m_sub->target, !m_p128 && m_pHandler)) {   // MIS-77
+            sRuntimeInstance* sub = ((sObject*)m_pHandler->m_sub->target)->subObjects;
             if (sub) {
-                m_p128 = sub->FindByID(0xa667529f, 0x7c5c6cff, 0);
-                if (m_p128 && ((SSensorRoot*)m_p128)->m_pSide) {
-                    m_n120 = ((SSensorRoot*)m_p128)->m_pSide->m_nSide;
+                m_p128 = (CUnitInstance*)sub->FindByID(0xa667529f, 0x7c5c6cff, 0);
+                if (m_p128 && m_p128->m_unit) {
+                    m_n120 = m_p128->m_unit->m_nSide;
                     m_n124 = OppositeSide(m_n120);
                 }
             }
         }
         m_time = SecondsBetween((SYSTEMTIME*)&g_StartDate, &m_pSim->m_time);
         if (m_pHandler)
-            GetUnitPosition(m_pSim, ((obj_Hydro**)m_pHandler)[0x84 / 4], &m_pos);
+            GetUnitPosition(m_pSim, m_pHandler->m_sub, &m_pos);
         m_attack.OnMessage(msg, a, b, c);
         m_alert.OnMessage(msg, a, b, c);
         m_target.OnMessage(msg, a, b, c);
@@ -252,14 +252,14 @@ void CAttackTask::Attack(float dt)
     switch (m_n14) {
     case 2:
         if ((m_n08 == 0xa8 || m_n08 == 0xa9) &&
-            IsAngleBetween(GetUnitHeading((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]), AddAngles(m_n10, -30.0f), m_n10)) {
+            IsAngleBetween(GetUnitHeading((SUnitSim*)m_pOwner->m_pHandler->m_sub), AddAngles(m_n10, -30.0f), m_n10)) {
             ForwardMessage(0x400a1, 0, 0, 1);
             ForwardMessage(0x40093, 0, 0, 1);
             Reset();
             return;
         }
         if ((m_n08 == 0xaa || m_n08 == 0xab) &&
-            IsAngleBetween(GetUnitHeading((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]), m_n10, AddAngles(m_n10, 30.0f))) {
+            IsAngleBetween(GetUnitHeading((SUnitSim*)m_pOwner->m_pHandler->m_sub), m_n10, AddAngles(m_n10, 30.0f))) {
             ForwardMessage(0x400a1, 0, 0, 1);
             ForwardMessage(0x40093, 0, 0, 1);
             Reset();
@@ -269,7 +269,7 @@ void CAttackTask::Attack(float dt)
     case 0: {
         ForwardMessage(0x40097, 0, 0, 1);
         ForwardMessage(0x400a1, 0, 0, 1);
-        m_n1c = GetUnitDepth((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]);
+        m_n1c = GetUnitDepth((SUnitSim*)m_pOwner->m_pHandler->m_sub);
         if (m_n1c >= -25.0f) {
             float depth = 25.0f;
             m_n1c = -25.0f;
@@ -277,15 +277,15 @@ void CAttackTask::Attack(float dt)
         }
         m_n14 = 1; }
     case 1: {
-        float speed = GetSpeedKnots((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]);
-        if (!(GetValue388((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]) * 0.8f < speed))
+        float speed = GetSpeedKnots((SUnitSim*)m_pOwner->m_pHandler->m_sub);
+        if (!(GetValue388((SUnitSim*)m_pOwner->m_pHandler->m_sub) * 0.8f < speed))
             return;
         float hi = m_n1c + 2.0f;
         float lo = m_n1c - 2.0f;
-        float depth = GetUnitDepth((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]);
+        float depth = GetUnitDepth((SUnitSim*)m_pOwner->m_pHandler->m_sub);
         if (!(depth >= lo && depth <= hi))   // NaN depth returns (sh3.exe: test ah,1/jne, test ah,41h/jp)
             return;
-        m_n0c = GetUnitHeading((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]);
+        m_n0c = GetUnitHeading((SUnitSim*)m_pOwner->m_pHandler->m_sub);
         switch (m_n08) {
         case 0xa8:
             ForwardMessage(0x4009f, 0, 0, 1);
@@ -314,7 +314,7 @@ void CAttackTask::Attack(float dt)
 // FUNCTION: SH3 0x004c2740 (two SetRudder calls; FITTED ref and casts)
 void CAttackTask::Turn(int)
 {
-    float d = m_n10 - GetUnitHeading((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]);
+    float d = m_n10 - GetUnitHeading((SUnitSim*)m_pOwner->m_pHandler->m_sub);
     if (d > 180.0f)
         d -= 360.0f;
     if (d < -180.0f)
@@ -325,10 +325,10 @@ void CAttackTask::Turn(int)
         return;
     }
     float rate = (float)(d * 3.0f) * 0.017453292f;
-    if (GetSpeedKnots((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]) > 0.0f) {   // two calls, helm reloaded per arm
-        float& r = rate; r = (float)(-r); ((SHelm*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->SetRudder(0, (float)r, 0);   // FITTED: r keeps the store+reload; FITTED (tc2 pass): the two code-neutral (float) casts put the helm vptr load before the rate fstp (item 97)
+    if (GetSpeedKnots((SUnitSim*)m_pOwner->m_pHandler->m_sub) > 0.0f) {   // two calls, helm reloaded per arm
+        float& r = rate; r = (float)(-r); m_pOwner->m_pHandler->m_sub->SetRudder((float)r);   // FITTED: r keeps the store+reload; FITTED (tc2 pass): the two code-neutral (float) casts put the helm vptr load before the rate fstp (item 97)
     } else
-        ((SHelm*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->SetRudder(0, rate, 0);
+        m_pOwner->m_pHandler->m_sub->SetRudder(rate);
 
 }
 
@@ -366,7 +366,7 @@ int CAttackTask::OnMessage(unsigned int msg, int a, int b, int c)
     case 0x9d:
         Reset();
         m_n08 = 0x9d;
-        m_n10 = AddAngles(GetUnitHeading((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]), *(float*)&a);
+        m_n10 = AddAngles(GetUnitHeading((SUnitSim*)m_pOwner->m_pHandler->m_sub), *(float*)&a);
         Turn(0);
         return 0;
     case 0x9e: case 0x9f: case 0xa0: case 0xa1:
@@ -396,7 +396,7 @@ void CAlertTask::FollowCourse()
 {
     if (m_n0c != 1)
         return;
-    STAB_DO(if (!m_pOwner->m_p128 || !((CUnitInstance*)m_pOwner->m_p128)->m_unit) return) CUnit* u = ((CUnitInstance*)m_pOwner->m_p128)->m_unit;   // MIS-77
+    STAB_DO(if (!m_pOwner->m_p128 || !m_pOwner->m_p128->m_unit) return) CUnit* u = m_pOwner->m_p128->m_unit;   // MIS-77
     int n = u->m_waypoints.m_size;
     if (!n)
         Reset();
@@ -413,7 +413,7 @@ void CAlertTask::FollowCourse()
     }
     float bearing = u->AngleTo(*u->m_waypoints.m_data[u->m_nCurWaypoint]);
     float heading = u->m_fHeading;
-    if (GetSpeedKnots((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]) < 0.0f)
+    if (GetSpeedKnots((SUnitSim*)m_pOwner->m_pHandler->m_sub) < 0.0f)
         bearing = AddAngles(bearing, 180.0f);
     float lo = AddAngles(bearing, -1.0f);
     float hi = AddAngles(bearing, 1.0f);
@@ -916,7 +916,7 @@ float CCrewAIConfig::GetAAGunsSelectionRange()
 void CCrewTask::ForwardMessage(unsigned int msg, int a, int b, int c)
 {
     if (m_pOwner && m_pOwner->m_pHandler)
-        ((SubCmd*)m_pOwner->m_pHandler)->ExecuteCmd(msg, a, b, c);
+        m_pOwner->m_pHandler->ExecuteCmd(msg, a, b, c);
 }
 
 // MIS-77, the fixes on: CanAttack skipping a compartment without flooding value or node, and with 0 compartments
@@ -948,19 +948,19 @@ static bool CanAttackStab(SDamageUnit* u)
 // FUNCTION: SH3 0x004c1480
 bool CAttackTask::CanAttack()
 {
-    STAB_RETV(true, CanAttackStab((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4]))   // MIS-77
+    STAB_RETV(true, CanAttackStab((SDamageUnit*)m_pOwner->m_pHandler->m_sub))   // MIS-77
     float flooding = 0.0f;
     float damage = 0.0f;
     float engines = 0.0f;   // FITTED: before u (sh3.exe stores engines = 0 before spilling u)
-    SDamageUnit* u = (SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4];
+    SDamageUnit* u = (SDamageUnit*)m_pOwner->m_pHandler->m_sub;
     for (int i = 0; i < u->m_nCompartments; i++) {
-        flooding += *((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_ppFlooding[i];
-        damage += *((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_pCompartments[i].m_pNode->m_pDamage;
+        flooding += *((SDamageUnit*)m_pOwner->m_pHandler->m_sub)->m_ppFlooding[i];
+        damage += *((SDamageUnit*)m_pOwner->m_pHandler->m_sub)->m_pCompartments[i].m_pNode->m_pDamage;
     }
-    float inv = 1.0f / ((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_nCompartments;
+    float inv = 1.0f / ((SDamageUnit*)m_pOwner->m_pHandler->m_sub)->m_nCompartments;
     flooding = inv * flooding;
     damage = inv * damage;
-    if (((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_pEngines[0])   // sh3.exe 0x4c15b0: tested through the re-read chain
+    if (((SDamageUnit*)m_pOwner->m_pHandler->m_sub)->m_pEngines[0])   // sh3.exe 0x4c15b0: tested through the re-read chain
         engines = *u->m_pEngines[0]->m_pDamage;
     if (u->m_pEngines[1])
         engines = (engines + *u->m_pEngines[1]->m_pDamage) * 0.5f;
@@ -977,9 +977,9 @@ int CAlertTask::OnMessage(unsigned int msg, int a, int b, int c)
     switch (msg & 0xffff) {
     case 0xb4:
         if (m_pOwner && m_pOwner->m_p128) {
-            char* p = ((char**)m_pOwner->m_p128)[0x28 / 4];
+            CUnit* p = m_pOwner->m_p128->m_unit;
             if (p)
-                *(int*)(p + 0x34) = 0;
+                p->m_nCurWaypoint = 0;
         }
         m_n0c = 1;
         break;
@@ -1086,13 +1086,13 @@ void CGunCrewTask::Update(float dt)
     m_fb4 = 0.5f > aa ? 0.5f : aa;
     if (!m_nac)
         FindRangefinder();
-    if (HasDeckGun((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4])) {
+    if (HasDeckGun((SUnitSim*)m_pOwner->m_pHandler->m_sub)) {
         DeckGunAim();
         DeckGunFire();
     } else if (m_n08) {
         DeckGunStop();
     }
-    if (HasAAGun((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4])) {
+    if (HasAAGun((SUnitSim*)m_pOwner->m_pHandler->m_sub)) {
         AAGunAim();
         AAGunFire();
     } else if (m_n0c) {
@@ -1112,7 +1112,7 @@ void CTargetTask::SelectNearestEnemy(bool (*filter)(int))
     sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
     if (c && c->m_kind != 0 && c->m_kind != 3) {
         CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return)   // MIS-66
-        if (((unit_Ship*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->target == v->m_player)
+        if (m_pOwner->m_pHandler->m_sub->target == v->m_player)
             Selection_Set(c, 2, 0);
     }
 }
@@ -1123,7 +1123,7 @@ void CGunCrewTask::SelectNearestEnemyForGuns(bool (*filter)(int))
     sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
     if (c && c->m_kind != 0 && c->m_kind != 3) {
         CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return)   // MIS-66
-        if (((unit_Ship*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->target == v->m_player)
+        if (m_pOwner->m_pHandler->m_sub->target == v->m_player)
             Selection_Set(c, 3, 0);
     }
 }
@@ -1267,11 +1267,11 @@ void CAlertTask::Update(float dt)
 {
     CCrewAI* ai = (CCrewAI*)m_pOwner;
     if (ai && ai->m_p128) {
-        SDiveAlarm* al = ((SAlarmSource*)ai->m_p128)->m_pAlarm;
-        if (al && !al->m_bSurfaced && al->m_nState != 1000000) {
-            al->m_nState = 1000000;
+        CUnit* al = ai->m_p128->m_unit;
+        if (al && !al->m_waypoints.m_size && al->m_nCurWaypoint != 1000000) {
+            al->m_nCurWaypoint = 1000000;
             SendCommand(0x9c, 0, 0, 0);
-            if (m_b08 && !al->m_bSurfaced)
+            if (m_b08 && !al->m_waypoints.m_size)
                 g_pRadioReports->PlayCrewSound(4);
         }
     }
@@ -1805,7 +1805,7 @@ void CCrewAI::Update(float dt)
 {
     if (g_pContactsMgr && g_pSubWeapon && m_pHandler) {
         m_time = SecondsBetween((SYSTEMTIME*)&g_StartDate, &m_pSim->m_time);
-        GetUnitPosition(m_pSim, ((obj_Hydro**)m_pHandler)[0x84 / 4], &m_pos);
+        GetUnitPosition(m_pSim, m_pHandler->m_sub, &m_pos);
         m_attack.Update(dt);
         m_alert.Update(dt);
         m_gunCrew.Update(dt);
@@ -1925,7 +1925,7 @@ void CSpeedTask::Execute(float dt, bool flank)
             else goto lost;   // sh3.exe 0x4c3e49: ja to lost, PlayCrewSound(7) shares the (6) call
         }
     }
-    { float bearing = BearingTo(&m_pOwner->m_pos, GetUnitHeading((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]), &c->m_samples[0].m_pos);   // no CrewUnit(): its by-value copy rotates the scratch registers. The block (to the return): the gotos to lost skip no initialization (C2362)
+    { float bearing = BearingTo(&m_pOwner->m_pos, GetUnitHeading((SUnitSim*)m_pOwner->m_pHandler->m_sub), &c->m_samples[0].m_pos);   // no CrewUnit(): its by-value copy rotates the scratch registers. The block (to the return): the gotos to lost skip no initialization (C2362)
     for (int i = 0; i < 10; i++) {
         if (!m_pOwner->m_pWeapons->m_slots[i].m_ptr.Get() || !m_pOwner->m_pWeapons->m_bEnabled[i])
             continue;
@@ -1970,7 +1970,7 @@ inline double CEarthCoords::DistanceTo(CEarthCoords& o) { double dx = m_dX - o.m
 static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitContact*& best, float& bestGyro)   // FITTED helper (tenth sweep): the loop with the owner as a parameter
 {
     CEarthCoords pos(own->m_pos);   // copied from a parameter's member: one vptr store after the loads (sh3.exe 0x4c4570..0x4c453d)
-    float heading = GetUnitHeading((SUnitSim*)((void**)own->m_pHandler)[0x84 / 4]);
+    float heading = GetUnitHeading((SUnitSim*)own->m_pHandler->m_sub);
     sUnitContact* c = g_pContactList;
     if (c) {
         for (; c; c = (sUnitContact*)c->next) {

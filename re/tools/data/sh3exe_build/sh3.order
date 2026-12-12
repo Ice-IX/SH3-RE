@@ -3141,7 +3141,7 @@ WinMain@16
 ??_GCCrewAI@@UAEPAXI@Z
 ??_ECCrewAI@@UAEPAXI@Z
 ??1CCrewAI@@UAE@XZ
-?Dispatch@CCrewAI@@UAEHIHHHPAVCCrewMsgHandler@@@Z
+?Dispatch@CCrewAI@@UAEHIHHHPAVSubCmd@@@Z
 ?OnMessage@CAttackTask@@UAEHIHHH@Z
 ?Update@CAttackTask@@UAEXM@Z
 ?Update@CAlertTask@@UAEXM@Z
