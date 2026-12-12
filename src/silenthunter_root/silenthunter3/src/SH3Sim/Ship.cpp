@@ -273,28 +273,7 @@ float unit_Ship::vf39()
     return load + 1e-6f;
 }
 
-// The bound value providers and their records (as Hydro.cpp, Submarine.cpp).   // FITTED
-class CSimValueSrc : public sRefTarget
-{
-public:
-    int   m_n28, m_n2C, m_n30, m_n34;
-    char *m_p38;
-    virtual int IsValid();                                                 // 11
-};
-class CSimValueObj
-{
-public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
-    virtual void Slot2() = 0;
-    virtual void Slot3() = 0;
-    virtual void Slot4() = 0;
-    virtual void Slot5() = 0;
-    virtual void Slot6() = 0;
-    virtual float *Value() = 0;             // 7
-    int m_n04;                              // +0x04
-    int m_nKind;                            // +0x08
-};
+#include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
 // The first sub-object of obj of a class, else SimFindCtl's search (as Hydro.cpp's HydroFind).   // FITTED helper
 __forceinline sRuntimeInstance *ShipFind(sObject *obj, unsigned int id)
@@ -387,11 +366,11 @@ int unit_Ship::Init()
         *(float *)&m_n32C = m_f17C * 9.81f / n * *(float *)&m_n32C;
     m_n328 = 0;
     sRuntimeInstance *gauges = ShipFindAll((sObject *)m_pGame, 0x346F3CD1);
-    CSimValueSrc *src = (CSimValueSrc *)ShipFindAll((sObject *)target, 0x1D477B17);
+    CZonesCtrl *src = (CZonesCtrl *)ShipFindAll((sObject *)target, ZONES_CLASSID);
     if (gauges && src) {
-        for (int k = 0; k < src->IsValid(); k++) {
-            char *q = src->m_p38 + k * 0x68;
-            switch ((*(CSimValueObj **)(q + 0x10))->m_nKind) {
+        for (int k = 0; k < src->GetZoneCount(); k++) {
+            CZoneState *q = &src->m_pStates[k];
+            switch (q->m_pZone->m_nType) {
             case 0x05:
             case 0x45:
             case 0x4D:
@@ -401,13 +380,13 @@ int unit_Ship::Init()
             case 0x9D:
             case 0xA2:
             case 0xBD: {
-                m_300.m_pDamage = (float *)(q + 0x1C);
-                unsigned int j = *(*(CSimValueObj **)(q + 0x10))->Value() > 0;
+                m_300.m_pDamage = &q->m_fFlood;
+                unsigned int j = *q->m_pZone->GetCenter() > 0;
                 if ((int)j >= m_nRecs || ((float **)m_300.m_pC)[j] != &g_fSimNullRef)
                     for (j = 0; (int)j < m_nRecs && ((float **)m_300.m_pC)[j] != &g_fSimNullRef; j++)
                         ;
                 if ((int)j < m_nRecs)
-                    ((float **)m_300.m_pC)[j] = (float *)(q + 0x14);
+                    ((float **)m_300.m_pC)[j] = &q->m_fLevel;
                 break;
             }
             }

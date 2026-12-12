@@ -68,15 +68,7 @@ CSimAttached::CSimAttached(sObject *host, CSimAttached **self, sObject *obj, int
     Bind();
 }
 
-// The provider of the bound value (class id 0x1d477b17): a sub-object or controller of the
-// target whose slot 11 says whether it is valid and whose +0x38 record holds the value at +0x14.   // FITTED
-class CSimValueSrc : public sRefTarget
-{
-public:
-    int   m_n28, m_n2C, m_n30, m_n34;
-    char *m_p38;
-    virtual int IsValid();                                                 // 11
-};
+#include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
 // FUNCTION: SH3SIM 0x1002e650
 void CSimAttached::Bind()
@@ -85,12 +77,12 @@ void CSimAttached::Bind()
     if (obj) {
         sRuntimeInstance *c;
         for (c = obj->subObjects; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(0x1D477B17))
+            if (c->IsKindOf(ZONES_CLASSID))
                 goto found;
-        c = SimFindCtl(obj, 0x1D477B17, false);
+        c = SimFindCtl(obj, ZONES_CLASSID, false);
 found:
-        if (c && ((CSimValueSrc *)c)->IsValid()) {
-            m_pA4 = (float *)(((CSimValueSrc *)c)->m_p38 + 0x14);
+        if (c && ((CZonesCtrl *)c)->GetZoneCount()) {
+            m_pA4 = &((CZonesCtrl *)c)->m_pStates->m_fLevel;    // (the first zone's damage level)
             return;
         }
     }

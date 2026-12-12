@@ -1062,6 +1062,13 @@ listed here and in the commit):
 - New SH3Collisions/ObjectRemains.h (CObjectRemains); DamageEffects' one-method view and REMAINS_CLASSID go, and
   its unused IExplosiveSink. SH3Collisions now has no views left; one raw read stays (CPCollisions' + 0x4C,
   unidentified). V1: PASS.
+- Correction: the SH3Sim claim above ('no raw offset reads left') came from a narrow search ((char *)x + 0x..).
+  The broader pattern (*(T *)(p + 0x..) with char * p) finds 67 in SH3Sim (Submarine's SUB_F / SUBP_F macros,
+  AIHumanSub, AIShip, Cannon, CPSim, Sim.cpp's CGameSim reads, SimNet, ...).
+- SH3Sim's CSimValueSrc / CSimValueObj views (Hydro, Ship, Submarine, SubTorpedoSys, SimLabel) are SH3Collisions'
+  CZonesCtrl (slot 11 IsValid = GetZoneCount, + 0x38 m_pStates), CZoneState (the 0x68-byte records: + 0x10 m_pZone,
+  + 0x14 m_fLevel, + 0x1C m_fFlood) and CZone (+ 0x08 m_nKind = m_nType, slot 7 Value = GetCenter); the files
+  include SH3ZonesCtrl.h. The bindings are by zone type (the Zones.cfg index). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -94,35 +94,12 @@ void unit_Submarine::CreateNet()
 #define SUBP_F(s, o) (*(float *)((char *)(s) + (o)))   // FITTED (the tanks reach the submarine)
 #define SUBP_P(s, o) (*(float **)((char *)(s) + (o)))
 
-// The provider of the bound values (class id 0x1d477b17; as SimLabel.cpp): slot 11 gives the
-// number of its 0x68-byte records at +0x38.   // FITTED
-class CSimValueSrc : public sRefTarget
-{
-public:
-    int   m_n28, m_n2C, m_n30, m_n34;
-    char *m_p38;
-    virtual int IsValid();                                                 // 11
-};
+#include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
 
 #include "../Sim/SimScene.h"   // CGameSim::m_water
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
-// A record's value object: its kind at +8, slot 7 its value (slots 0-6 unknown).   // FITTED
-class CSimValueObj
-{
-public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
-    virtual void Slot2() = 0;
-    virtual void Slot3() = 0;
-    virtual void Slot4() = 0;
-    virtual void Slot5() = 0;
-    virtual void Slot6() = 0;
-    virtual float *Value() = 0;             // 7
-    int m_n04;                              // +0x04
-    int m_nKind;                            // +0x08
-};
 
 // The submarine's start: the fuel and battery ranges into energies (doubles), the electric engine,
 // the diveplanes, the four tanks as hydro elements (main ballast, dive tank, the two trim tanks),
@@ -238,47 +215,47 @@ int unit_Submarine::Init()
     }
     // the bindings
     sRuntimeInstance *gauges = SubFind((sObject *)m_pGame, 0x346F3CD1);
-    CSimValueSrc *src = (CSimValueSrc *)SubFind((sObject *)target, 0x1D477B17);
+    CZonesCtrl *src = (CZonesCtrl *)SubFind((sObject *)target, ZONES_CLASSID);
     if (gauges && src) {
-        for (int k = 0; k < src->IsValid(); k++) {
-            char *q = src->m_p38 + k * 0x68;
+        for (int k = 0; k < src->GetZoneCount(); k++) {
+            CZoneState *q = &src->m_pStates[k];
             SShip300 *g = &m_300;
-            switch ((*(CSimValueObj **)(q + 0x10))->m_nKind) {
+            switch (q->m_pZone->m_nType) {
             case 0x16:
             case 0x38:
                 g = (SShip300 *)&m_370;
             case 0x15:
             case 0x37: {
-                unsigned int n = *(*(CSimValueObj **)(q + 0x10))->Value() > 0;
+                unsigned int n = *q->m_pZone->GetCenter() > 0;
                 if ((int)n >= m_nRecs || ((float **)g->m_pC)[n] != &g_fSimNullRef)
                     for (n = 0; (int)n < m_nRecs && ((float **)g->m_pC)[n] != &g_fSimNullRef; n++)
                         ;
                 if ((int)n < m_nRecs)
-                    ((float **)g->m_pC)[n] = (float *)(q + 0x14);
+                    ((float **)g->m_pC)[n] = &q->m_fLevel;
                 break;
             }
             case 0x17:
-                m_398.m_p14 = (float *)(q + 0x14);
+                m_398.m_p14 = &q->m_fLevel;
                 break;
             case 0x1D:
-                m_300.m_pDamage = (float *)(q + 0x1C);
+                m_300.m_pDamage = &q->m_fFlood;
                 break;
             case 0x1E:
-                m_370.m_n4 = (int)(q + 0x1C);
+                m_370.m_n4 = (int)&q->m_fFlood;
                 break;
             case 0x35:
             case 0x75:
-                m_46C.m_p0 = (float *)(q + 0x14);
+                m_46C.m_p0 = &q->m_fLevel;
                 break;
             case 0x36:
             case 0x7B:
-                m_358.m_p14 = (float *)(q + 0x14);
+                m_358.m_p14 = &q->m_fLevel;
                 break;
             case 0x39:
-                m_488.m_p0 = (float *)(q + 0x14);
+                m_488.m_p0 = &q->m_fLevel;
                 break;
             case 0x3B:
-                m_398.m_p18 = (float *)(q + 0x14);
+                m_398.m_p18 = &q->m_fLevel;
                 break;
             }
         }

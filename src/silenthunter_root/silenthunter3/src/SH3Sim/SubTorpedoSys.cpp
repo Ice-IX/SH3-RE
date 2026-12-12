@@ -202,31 +202,8 @@ __forceinline sController *SimDoorCtl(sObject *o)
     return 0;
 }
 
-// The provider of the bound values (class id 0x1d477b17; as Submarine.cpp): slot 11 gives the
-// number of its 0x68-byte records at +0x38.   // FITTED
-class CSimValueSrc : public sRefTarget
-{
-public:
-    int   m_n28, m_n2C, m_n30, m_n34;
-    char *m_p38;
-    virtual int IsValid();                                                 // 11
-};
+#include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
-// A record's value object: its kind at +8, slot 7 its value (as Submarine.cpp).   // FITTED
-class CSimValueObj
-{
-public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
-    virtual void Slot2() = 0;
-    virtual void Slot3() = 0;
-    virtual void Slot4() = 0;
-    virtual void Slot5() = 0;
-    virtual void Slot6() = 0;
-    virtual float *Value() = 0;             // 7
-    int m_n04;                              // +0x04
-    int m_nKind;                            // +0x08
-};
 
 
 static bool s_bSimTubeFree;                 // 0x10045da0: a tube without a door is never blocked   // our name
@@ -309,13 +286,13 @@ int wpn_SubTorpedoSys::Init()
     aft -= 3.5f;
     m_f144 = m_f144 > 0.5f ? m_f144 : 0.5f;
     sRuntimeInstance *gauges = SubFind((sObject *)m_pGame, 0x346F3CD1);
-    CSimValueSrc *src = (CSimValueSrc *)SubFind(obj, 0x1D477B17);
+    CZonesCtrl *src = (CZonesCtrl *)SubFind(obj, ZONES_CLASSID);
     if (gauges && src) {
-        for (int k = 0; k < src->IsValid(); k++) {
-            char *q = src->m_p38 + k * 0x68;
-            int kind = (*(CSimValueObj **)(q + 0x10))->m_nKind;
+        for (int k = 0; k < src->GetZoneCount(); k++) {
+            CZoneState *q = &src->m_pStates[k];
+            int kind = q->m_pZone->m_nType;
             if (kind >= 0x24 && kind <= 0x25)
-                m_Banks[(*(CSimValueObj **)(q + 0x10))->Value()[2] < 0 ? 1 : 0].m_p14 = (float *)(q + 0x14);
+                m_Banks[q->m_pZone->GetCenter()[2] < 0 ? 1 : 0].m_p14 = &q->m_fLevel;
         }
     }
     m_n148 = 0;

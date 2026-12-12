@@ -139,28 +139,7 @@ int obj_Hydro::Message(int msg, unsigned int p1, unsigned int p2)
 #define HYD_BEAM (*(float *)&m_n18C)            // beam (x size)
 // (the targets' bounding boxes: sObject::geometry->bboxMin / bboxMax)
 
-// The bound value providers (as Submarine.cpp).   // FITTED
-class CSimValueSrc : public sRefTarget
-{
-public:
-    int   m_n28, m_n2C, m_n30, m_n34;
-    char *m_p38;
-    virtual int IsValid();                                                 // 11
-};
-class CSimValueObj
-{
-public:
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
-    virtual void Slot2() = 0;
-    virtual void Slot3() = 0;
-    virtual void Slot4() = 0;
-    virtual void Slot5() = 0;
-    virtual void Slot6() = 0;
-    virtual float *Value() = 0;             // 7
-    int m_n04;                              // +0x04
-    int m_nKind;                            // +0x08
-};
+#include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
 // The first sub-object of obj of a class, else SimFindCtl's search.   // FITTED helper
 __forceinline sRuntimeInstance *HydroFind(sObject *obj, unsigned int id)
@@ -286,30 +265,30 @@ int obj_Hydro::Init()
         }
     }
     CZonesPropsData *gauges = (CZonesPropsData *)HydroFind((sObject *)m_pGame, ZONESPROPS_CLASSID);
-    CSimValueSrc *src = (CSimValueSrc *)HydroFind((sObject *)target, 0x1D477B17);
+    CZonesCtrl *src = (CZonesCtrl *)HydroFind((sObject *)target, ZONES_CLASSID);
     if (gauges && src) {
         m_n29C = 0;
         int k;
-        for (k = 0; k < src->IsValid(); k++)
-            if (gauges->m_pProps->m_pTypes[(*(CSimValueObj **)(src->m_p38 + k * 0x68 + 0x10))->m_nKind].m_fFlotability != 0)
+        for (k = 0; k < src->GetZoneCount(); k++)
+            if (gauges->m_pProps->m_pTypes[src->m_pStates[k].m_pZone->m_nType].m_fFlotability != 0)
                 m_n29C++;
         if (m_n29C)
             m_p298 = (char *)EngAlloc(m_n29C * 20, 0, 0);
         int j = 0;
-        for (k = 0; k < src->IsValid(); k++) {
-            char *q = src->m_p38 + k * 0x68;
-            CZoneType *gg = &gauges->m_pProps->m_pTypes[(*(CSimValueObj **)(q + 0x10))->m_nKind];
+        for (k = 0; k < src->GetZoneCount(); k++) {
+            CZoneState *q = &src->m_pStates[k];
+            CZoneType *gg = &gauges->m_pProps->m_pTypes[q->m_pZone->m_nType];
             if (gg->m_fFlotability != 0) {
                 float *e = (float *)(m_p298 + j);
                 j += 20;
-                float *v = (*(CSimValueObj **)(q + 0x10))->Value();
+                float *v = q->m_pZone->GetCenter();
                 e[0] = v[0] - m_vCenter[0];
                 e[1] = v[1] - m_vCenter[1];
                 e[2] = v[2] - m_vCenter[2];
                 e[0] *= 10.0f;
                 e[1] *= 10.0f;
                 e[2] *= 10.0f;
-                *(char **)(e + 4) = q + 0x1C;
+                *(float **)(e + 4) = &q->m_fFlood;
                 e[3] = gg->m_fFlotability * 0.01f;
             }
         }
