@@ -53,16 +53,16 @@ static const Quat s_colorNight = { 0.4f, 0.7f, 0.4f, 0.5f };    // 0x529bfc
 inline bool IsSunUp()           // PeriscopeState.cpp's 0x473850, inlined
 {
     CGameSim* sim = g_pGame->m_sim;
-    return sim && sim->m_sun && *(float*)((char*)sim->m_sun + 0x94) >= 0.0f;   // the sun's height
+    return sim && sim->m_sun && sim->m_sun->world.t[1] >= 0.0f;   // the sun's height
 }
 
 #line 129
 
 // Mission: the targeting object's weapon state (g_pSubWeapon +4 -> +4 -> tubes).
-struct CTubeState { char _pad_00[0xb8]; float m_reload; };          // +0xb8
-struct CWeaponsView { char _pad_00[4]; CTubeState* m_tubes_unused; char _pad_08[0x4a0 - 8]; CTubeState* m_tubes[8]; };
-struct CSubWeaponView { CTDC* m_pTDC; struct { char _pad_00[4]; CWeaponsView* m_weapons; }* m_4; };
-#define SUBWEAPON ((CSubWeaponView*)g_pSubWeapon)
+#include "../Mission/MisSelection.h"   // CMisSelection::m_pView: the player's unit_Submarine
+#include "../Sim/Submarine.h"          // unit_Submarine::m_pParts: the masts (obj_Extensible)
+#include "../Sim/Extensible.h"
+// (were the CTubeState / CWeaponsView / CSubWeaponView views)
 
 extern sUnitContact* g_pHighlighted;                                           // 0x5547e8 (MisSelection.cpp)
 extern sUnitContact* g_pOwnContact;                                            // 0x554698 (MisContacts.cpp)
@@ -289,7 +289,7 @@ bool CPeriscopeView::ZoomOut()
     g_pGuiDials->m_144 = true;
     g_pGuiDials->m_140 = 0;
     m_80 = -1e10f;
-    m_84 = *(float*)((char*)g_pSubWeapon->m_pTDC + 0x60);
+    m_84 = g_pSubWeapon->m_pTDC->m_fObsBearing;
     CGameInfoTorpedo::s_current = 0;
     g_MenuInput.SetModal(m_raiseHandle);
     m_dialsLocked = true;
@@ -569,14 +569,14 @@ extern const float g_periscopeColorsEnd = -1e10f;   // our name: 0x529c2c, right
 void CPeriscopeView::DrawTargetMarker(void* cam)
 {
     if (g_pSubWeapon && !g_bRealismRecognition && g_pSourceContact
-        && *(char**)((char*)g_pSourceContact + 0xf8)) {
-        char* view = *(char**)((char*)g_pSourceContact + 0xf8);
+        && g_pSourceContact->m_pSubObj) {
+        CUnitInstance* view = g_pSourceContact->m_pSubObj;
         sCamera* c = (sCamera*)cam;
         g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
         float out[2];
         float v[3];
-        VectorInverseTransform(v, *(Transform3D*)((char*)c + 0x6c),
-                               *(float(*)[3])(*(char**)(*(char**)(view + 0x2c) + 0x28) + 0x90));
+        VectorInverseTransform(v, c->world,
+                               view->m_selTarget->m_pObject->world.t);
         // A3-G2-14 (B, FixScopeTargetPointer): the edge pointer for a selected contact outside the view.
         //  - a contact outside the depth range (behind the scope) took its side from the camera-space vertical
         //    component v[1]; ProjectToViewport's horizontal one is v[0];
@@ -600,7 +600,7 @@ void CPeriscopeView::DrawTargetMarker(void* cam)
         if (fixPtr && offView && !(out[0] < 0.0f))
             x = m_cx + m_hw + 1.0f;
         float y = m_cy;
-        float bearing = *(float*)((char*)g_pSubWeapon->m_pTDC + 0x9c);
+        float bearing = g_pSubWeapon->m_pTDC->m_fFireAngle;
         if (bearing > 180.0f)
             bearing = 360.0f - bearing;
         unsigned int color;
@@ -629,7 +629,7 @@ bool CPeriscopeView::ZoomIn()
     g_MenuInput.SetModal(m_zoomHandle);
     m_dragStart = (float)m_ticks[4];
     m_dragY = (float)g_MenuInput.m_mouseY;
-    *(float*)((char*)g_pSubWeapon->m_pTDC + 0x70) = -1e10f;
+    g_pSubWeapon->m_pTDC->m_f70 = -1e10f;
     return true;
 }
 
@@ -676,15 +676,15 @@ bool CPeriscopeView::CanRaise()
         g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
     }
     if (!m_zoomDrag) {
-        *(float*)((char*)g_pSubWeapon->m_pTDC + 0x70) = -1e10f;
+        g_pSubWeapon->m_pTDC->m_f70 = -1e10f;
         if (g_pSourceContact) {
-            char* target = *(char**)((char*)g_pSourceContact + 0x118);
+            SPlatformInfo* target = g_pSourceContact->m_pDisplayInfo;
             if (target) {
                 float t = (float)tan(m_7c * 0.017453292f);
                 t = __max(t, 0.0001f);
-                float range = *(float*)(*(char**)target + 0x20) / t;
+                float range = target->m_pPlatform->m_fMast / t;
                 range = __min(range, 9000.0f);
-                *(float*)((char*)g_pSubWeapon->m_pTDC + 0x70) = range;
+                g_pSubWeapon->m_pTDC->m_f70 = range;
             }
         }
     }
@@ -724,22 +724,22 @@ bool CPeriscopeView::CanZoomOut()
     else
         m_80 = g_pGuiDials->m_140;
     if (!m_raiseDrag && g_pSourceContact) {
-        char* tdc = (char*)g_pSubWeapon->m_pTDC;
-        *(float*)(tdc + 0x70) = -1e10f;
-        if (m_80 >= 5.0f && *(int*)(tdc + 0x64) != 0xd01502f9 && *(int*)(tdc + 0x68) != 0xd01502f9) {
-            float aob = *(float*)(tdc + 0x68) * 0.017453292f;
-            *(float*)(tdc + 0x70) = 0;
-            float b = (*(float*)(tdc + 0x60) - m_84) * 0.017453292f;
+        CTDC* tdc = g_pSubWeapon->m_pTDC;
+        tdc->m_f70 = -1e10f;
+        if (m_80 >= 5.0f && *(int*)&tdc->m_fObsRange != 0xd01502f9 && *(int*)&tdc->m_fObsAoB != 0xd01502f9) {
+            float aob = tdc->m_fObsAoB * 0.017453292f;
+            tdc->m_f70 = 0;
+            float b = (tdc->m_fObsBearing - m_84) * 0.017453292f;
             if (b > 3.1415925f)
                 b -= 6.283185f;
             float c = 3.1415925f - aob;
             float d = c - b;
             if (fabs(d) > 0.0001f) {
-                float r = *(float*)(tdc + 0x64);
+                float r = tdc->m_fObsRange;
                 float e = (float)(sin(c) / sin(d) * r);
                 float dist = (float)sqrt(fabs(e * e + r * r - cos(b) * e * r * 2));
-                float v = (float)-((g_pOwnContact ? *(float*)((char*)g_pOwnContact + 0x68) : 0.0f)
-                    * cos(m_84 * 0.017453292f - aob)); *(float*)(tdc + 0x70) = v + dist / m_80 * 1.94175f;
+                float v = (float)-((g_pOwnContact ? g_pOwnContact->m_samples[0].m_fSpeed : 0.0f)
+                    * cos(m_84 * 0.017453292f - aob)); tdc->m_f70 = v + dist / m_80 * 1.94175f;
             }
         }
     }
@@ -856,10 +856,10 @@ CPeriscopeKeys::CPeriscopeKeys(CPeriscopePage* page)
 void CPeriscopeKeys::Action(float dt)
 {
     CWaterObject* terrain = &g_pGame->m_sim->m_water;
-    char* w = (char*)SUBWEAPON->m_4->m_weapons;
-    CTubeState* tube = ((CWeaponsView*)w)->m_tubes[m_mode];
-    sObject* obj = tube ? *(sObject**)((char*)tube + 0x2c) : 0;   // the tube's torpedo object
-    float depth = *(float*)(w + 0xb4) - *(float*)(w + 0x180);
+    unit_Submarine* w = g_pSubWeapon->m_pSelection->m_pView;
+    obj_Extensible* mast = w->m_pParts[m_mode];
+    sObject* obj = mast ? (sObject*)mast->target : 0;   // the mast's object
+    float depth = w->m_Frame.t[1] - w->m_f180;
     float lim = -(KEYS_F(m_18) / (KEYS_F(m_14) + KEYS_F(m_14)));
     if (m_0c) {
         KEYS_ITEM(m_0c)->m_y -= KEYS_ITEM(m_0c)->m_h;
@@ -876,7 +876,7 @@ void CPeriscopeKeys::Action(float dt)
         p[0] = obj->world.t[0];
         p[1] = obj->world.t[1];
         p[2] = obj->world.t[2];
-        sObject* boat = *(sObject**)(w + 0x2c);   // the boat's object
+        sObject* boat = (sObject*)w->target;   // the boat's object
         p[1] = obj->geometry->bboxMax[1] - boat->geometry->bboxMin[1] + p[1];
         VectorInverseTransform(p, boat->world, p);
         float x = min(p[1] * 10.0f, lim);
@@ -894,10 +894,10 @@ void CPeriscopeKeys::Action(float dt)
 void CPeriscopeKeys::Draw(void* cam)
 {
     float f;
-    CTubeState* tube;
-    if (m_bar && g_pSubWeapon && SUBWEAPON->m_4 && SUBWEAPON->m_4->m_weapons
-        && (tube = SUBWEAPON->m_4->m_weapons->m_tubes[m_mode]) != 0)
-        f = tube->m_reload * 5.0f;
+    obj_Extensible* mast;
+    if (m_bar && g_pSubWeapon && g_pSubWeapon->m_pSelection && g_pSubWeapon->m_pSelection->m_pView
+        && (mast = g_pSubWeapon->m_pSelection->m_pView->m_pParts[m_mode]) != 0)
+        f = mast->m_fB8 * 5.0f;
     else
         f = 0.0f;
     STAB_RET(!m_bar) if (f < 1.0f) {   // UI-33: no gauge bar item
@@ -914,10 +914,10 @@ void CPeriscopeKeys::Draw(void* cam)
 //   (one bool expression: cl returns its 0/1 through eax)
 bool CPeriscopeKeys::IsActive()
 {
-    CTubeState* tube;
-    return m_bar && g_pSubWeapon && SUBWEAPON->m_4 && SUBWEAPON->m_4->m_weapons
-        && (tube = SUBWEAPON->m_4->m_weapons->m_tubes[m_mode]) != 0
-        && tube->m_reload * 5.0f > 0.5f;
+    obj_Extensible* mast;
+    return m_bar && g_pSubWeapon && g_pSubWeapon->m_pSelection && g_pSubWeapon->m_pSelection->m_pView
+        && (mast = g_pSubWeapon->m_pSelection->m_pView->m_pParts[m_mode]) != 0
+        && mast->m_fB8 * 5.0f > 0.5f;
 
 
 }
@@ -944,11 +944,11 @@ void CPeriscopeView::Action(float dt, bool active)
         if (!active)
             g_pGame->m_cameraManager->Query(0xce48e026, 0, 0);
         else if (g_pAimedContact) {
-            char* a = *(char**)((char*)g_pAimedContact + 0xf8);
+            CUnitInstance* a = g_pAimedContact->m_pSubObj;
             if (a) {
-                char* b = *(char**)(a + 0x2c);
+                SelTarget* b = a->m_selTarget;
                 if (b)
-                    g_pGame->m_cameraManager->Query(0xce48e026, *(int*)(b + 0x28), 0);
+                    g_pGame->m_cameraManager->Query(0xce48e026, (int)b->m_pObject, 0);
             }
         }
     }

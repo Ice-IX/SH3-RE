@@ -1178,6 +1178,13 @@ listed here and in the commit):
   - unit_Ship::m_n340's controller (class 0x2FF3EF98) is reached through sVirtual::Message: its class is not
     declared in this tree.
   Next: Menu, EnvSim, Mission.
+- Menu, PeriscopeView.cpp: the raw reads and the CTubeState / CWeaponsView / CSubWeaponView views go. The TDC's
+  fields by name (m_fObsBearing / Range / AoB, m_f70, m_fFireAngle; the 'not set' test keeps its int compare with
+  -1e10f's bits), sUnitContact's m_pSubObj -> m_selTarget -> m_pObject, m_pDisplayInfo -> m_pPlatform -> m_fMast,
+  m_samples[0].m_fSpeed, the sun's world.t[1], the camera's world. The 'weapons' view was the selection's
+  unit_Submarine (CMisSelection::m_pView): its 'tubes' are the masts m_pParts (obj_Extensible, m_fB8 the raised
+  fraction), the depth m_Frame.t[1] - m_f180. Line counts kept (#line). V1: codegen only (DrawTargetMarker:
+  registers).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
