@@ -941,6 +941,8 @@ listed here and in the commit):
   Hit(SRayHit *hit) (SH3Collisions calls it as OnHitTarget(SRayHit *)): by + 0x58 -> m_pBody, (float *)by ->
   m_vPoint, Torpedo's hit + 0x18 / + 0x24 -> m_vNormal / m_vDir (Bold, DepthCharge, Torpedo, Shell). sh3sim.json
   (dll_check, func_eq) names updated. V1: PASS (the three Hit renamed only).
+- New Sim/AIHumanSub.h: cmdr_AIHumanSub (out of AIHumanSub.cpp); AIFight's hp is &((cmdr_AIHumanSub *)u)->m_Point
+  (was u + 0x198). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

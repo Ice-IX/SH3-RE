@@ -32,6 +32,7 @@
 #include "../Stability/Stability.h"
 #include "../Sim/SimScene.h"   // CGameSim::m_player
 #include "Hydro.h"            // obj_Hydro: the hull's length and beam
+#include "AIHumanSub.h"       // cmdr_AIHumanSub::m_Point (the player's warning contact)
 STAB_SWITCH(FixStarShellFlareCheck, 0)
 class wpn_Searchlight;
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed);   // 0x10011160 (Searchlight.cpp)
@@ -314,7 +315,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
 {
     CSimUnit *o = (CSimUnit *)u->m_Link.m_pTarget;
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
-#define hp ((CAIPoint *)((char *)u + 0x198))           // our view of cmdr_AIHumanSub (no local: the original re-derives it)
+#define hp (&((cmdr_AIHumanSub *)u)->m_Point)          // the player's commander (no local: the original re-derives it)
     if (o->target == SimPlayer(m_pGame) && hp->m_Link.m_pTarget == this)
         SimUnlink(&hp->m_Link);
     float d[3];

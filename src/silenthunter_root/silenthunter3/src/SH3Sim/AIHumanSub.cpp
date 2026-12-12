@@ -15,28 +15,9 @@
 #include "../Sim/Submarine.h"       // unit_Submarine::m_pWeapons (ours)
 #include "../Sim/SubTorpedoSys.h"   // its torpedo rooms
 #include "../Sim/SimScene.h"        // CGameSim::m_gameInfo
-#define AIHUMANSUB_CLASSID      0x3924FC6B
 #define SUBMARINE_CLASSID       0x2E7A6593
 
-// vftable 0x10036a48 (40 slots), 0x240 bytes.
-class cmdr_AIHumanSub : public cmdr_AIShip
-{
-public:
-    CAIPoint m_Point;                       // +0x198
-
-    cmdr_AIHumanSub(sRuntimeInstance **list, sObject *owner) : cmdr_AIShip(list, owner), m_Point(0) {}
-    cmdr_AIHumanSub(cmdr_AIHumanSub &other) : cmdr_AIShip(other), m_Point(0) {}
-    virtual ~cmdr_AIHumanSub() {}
-    virtual unsigned int GetClassID() { return AIHUMANSUB_CLASSID; }
-    virtual bool IsKindOf(unsigned int id) { return id == AIHUMANSUB_CLASSID || cmdr_AIShip::IsKindOf(id); }
-    virtual sRuntimeInstance *Clone() { return new cmdr_AIHumanSub(*this); }
-    virtual sRuntimeClass *GetRuntimeClass();                              // 0x10018e90
-    virtual int Init();                                                    // 0x10018ea0
-    virtual void Update(float dt) { cmdr_AIUnit::Update(dt); }
-    // P10: slot 32 is cmdr_AIFight's `return true` (0x10001020) in the original's table, not cmdr_AIShip's
-    // submarine-contact orders (vf32 0x1001aae0).
-    virtual bool vf32(int) { return true; }                                // 32 (0x10001020)
-};
+#include "../Sim/AIHumanSub.h"   // cmdr_AIHumanSub (its own header, cleanup C5)
 
 class cmdr_AIHumanSubClass : public cmdr_AIShipClass
 {
