@@ -1237,6 +1237,11 @@ listed here and in the commit):
   SEnvMgr's GetColor / GetFloat calls give offsetof(EnvColorSet, ...). GetFloatAt / GetColorAt keep the read at a
   byte offset: that is the original's API (the offset is their argument). Clouds' CAM_F goes (sCamera projX ..
   projZOffset). EnvSim has no views or raw offset reads left. V1: PASS.
+- Mission: MisContacts_views.h goes. SOwner is CGameSim::m_time (CContactsManager::m_pTime, a SYSTEMTIME; Game /
+  PageMuseum pass &m_sim->m_time and &m_sim->controllers). SViewCtl is CZonesPropsData (ZONESPROPS_CLASSID): its
+  m_pProps, the player boat's zones, is CMisSelection::m_pZones (was int m_00) and GetSelectionA's result; PageBarracks'
+  SPlayerBoat / SBoatComp are CZonesProps / CZoneType (m_pTypes[comp].m_nHitPoints). MisTargeting's GameplaySettings
+  +0x1C is m_bSwitch[7] (ManualTargetingSystem). sh3.order renamed (CMisSelection's entry was stale). V1: PASS (renames).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

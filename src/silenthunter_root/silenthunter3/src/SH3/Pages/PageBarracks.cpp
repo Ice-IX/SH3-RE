@@ -6633,8 +6633,8 @@ done:
         SelectOfficer(cat);
     }
     if (*open > m_38[cat]) {
-        STAB_RET(!g_pSubWeapon || !g_pSubWeapon->GetSelectionA()) SBoatComp* cp = &((SPlayerBoat*)g_pSubWeapon->GetSelectionA())->m_comps[comp];   // SH3A-60
-        int cap = cp->m_3c;
+        STAB_RET(!g_pSubWeapon || !g_pSubWeapon->GetSelectionA()) CZoneType* cp = &g_pSubWeapon->GetSelectionA()->m_pTypes[comp];   // SH3A-60
+        int cap = cp->m_nHitPoints;
         CGameInfo* c = g_pGame->m_sim->m_gameInfo;
         bool open2 = false;
         for (i = 0; i < 9; i++) {

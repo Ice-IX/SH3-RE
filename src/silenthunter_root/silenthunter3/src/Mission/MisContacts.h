@@ -102,10 +102,10 @@ struct CContactsManager : public sController, public MsgNet::CMessage, public Ms
     unsigned int m_newFlags;        // +6c sensor flags of contacts gained since last poll
     sUnitContact* m_pClosest[5];    // +70 closest new contact per class
     float m_fTimer;                 // +84
-    struct SOwner* m_pOwner;        // +88
+    struct _SYSTEMTIME* m_pTime;    // +88 the game time (CGameSim::m_time)
     MsgNet::SIDNet m_id;            // +8c
 
-    CContactsManager(sRuntimeInstance** list, struct SOwner* owner, CPlatformsInfo* platforms);
+    CContactsManager(sRuntimeInstance** list, struct _SYSTEMTIME* time, CPlatformsInfo* platforms);
     virtual ~CContactsManager();
 
     // sVirtual / sController

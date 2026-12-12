@@ -444,7 +444,7 @@ void CGame::EnterGame()
         m_e0->m_pStations->m_n24 = (int)g_pMenuFonts->GetFont(15);   // the stations' +0x24 (the turret mode: see WeaponStations.h)
     CreateCameraManager();
     ReturnToGame("Game");
-    new CContactsManager((sRuntimeInstance**)((char*)m_sim + 0x24), (SOwner*)((char*)m_sim + 0x82c), m_platforms);
+    new CContactsManager((sRuntimeInstance**)&m_sim->controllers, &m_sim->m_time, m_platforms);
     g_b5449a8_y9 = false;
     for (MenuItem* child = m_children; child; child = (MenuItem*)child->next)
         if (child->IsKindOf(0x402))

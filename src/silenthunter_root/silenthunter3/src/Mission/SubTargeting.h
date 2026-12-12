@@ -6,6 +6,7 @@
 #include "TDC.h"
 
 class CMisSelection;
+class CZonesProps;
 class CGunTargeting;
 class CWeaponStations;
 class CUnit;
@@ -35,7 +36,7 @@ struct CSubTargeting {
     sUnitContact* FindContactInView(sCamera* cam, bool normalize);  // 0x4b4530
     bool IsAreaVisible(sUnitContact* c, float range);
     void Update(float dt);
-    void* GetSelectionA();                                      // 0x4b4100
+    CZonesProps* GetSelectionA();                               // 0x4b4100 the player boat's zones
     void* GetSelectionB();                                      // 0x4b4110
     sUnitContact* GetContact(int which, sUnitContact* from);    // 0x4b4130 (0 own, 1 last, 2 next, 3 previous)
     void* CycleTarget(void* current, bool backwards);           // 0x4b4430 (CameraCmd)

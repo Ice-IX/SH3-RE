@@ -2728,7 +2728,7 @@ WinMain@16
 ??_EsUnitContact@@WBA@AEPAXI@Z
 ??1sUnitContact@@UAE@XZ
 ?DistanceTo@sUnitContact@@QAEMPAVCEarthCoords@@@Z
-??0CContactsManager@@QAE@PAPAUsRuntimeInstance@@PAUSOwner@@PAVCPlatformsInfo@@@Z
+??0CContactsManager@@QAE@PAPAUsRuntimeInstance@@PAU_SYSTEMTIME@@PAVCPlatformsInfo@@@Z
 ??_GCContactsManager@@UAEPAXI@Z
 ??_ECContactsManager@@UAEPAXI@Z
 ?UpdateClosest@CContactsManager@@QAEXXZ
@@ -2745,7 +2745,7 @@ WinMain@16
 ?Serialize@sUnitContact@@UAEXPAUCMsgStream@MsgNet@@@Z
 ?PointInBox@@YA_NPAM0@Z
 ?RayBoxDistance@@YAMPAM00@Z
-?GetSelectionA@CSubTargeting@@QAEPAXXZ
+?GetSelectionA@CSubTargeting@@QAEPAVCZonesProps@@XZ
 ?GetSelectionB@CSubTargeting@@QAEPAXXZ
 ?GetContact@CContactsManager@@QAEPAUsUnitContact@@HPAU2@@Z
 ?Init@CSubTargeting@@QAEXPAUSContactObject@@0@Z
@@ -2893,7 +2893,7 @@ WinMain@16
 ?GetSelectedTargetObject@@YAPAUSelObject@@XZ
 ?Selection_OnContactRemoved@@YAXPAUsUnitContact@@@Z
 ?Selection_OnTargetDeleted@@YAXPAUSelTarget@@@Z
-??0CMisSelection@@QAE@PADH@Z
+??0CMisSelection@@QAE@PAVunit_Submarine@@PAVCZonesProps@@@Z
 ?Destroy@CMisSelection@@QAEXXZ
 ?Selection_AddPoints@@YAHPAPAUsAutoList@@PAUSelPointSet@@PAUSelObject@@_N@Z
 ?GetPart@CMisSelection@@QAEHXZ

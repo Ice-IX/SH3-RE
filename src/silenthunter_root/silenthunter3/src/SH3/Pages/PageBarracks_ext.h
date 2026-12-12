@@ -50,8 +50,7 @@ extern CCrewRange g_CrewLimits[];                      // 0x5fd6b4  [mode * 12 +
 bool IsTimeStopped();                       // 0x4028d0
 char* GetMenuString(int id);                // 0x403ed0
 void SaveCrewTemplate(const char* name);    // 0x4e15f0
-struct SBoatComp { char _pad_0[0x3c]; int m_3c; char _pad_40[4]; };     // +0x3c crew capacity
-struct SPlayerBoat { char _pad_0[0x30]; SBoatComp* m_comps; };
+#include "../../SH3Collisions/SH3ZonesProps.h"   // CZonesProps (the player boat's zones), CZoneType
 #include "../../Mission/SubTargeting.h"
 // Crew slot positions per campaign mode (gameinfo.cpp names; the live table 0x5fd6b0 lies in g_CrewData).
 extern SSlotPos g_crewSlotPosDefault[4][12];                // 0x541ad8 (.data)

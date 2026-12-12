@@ -8,7 +8,10 @@ STAB_SWITCH(FixGunLockKeepsType, 1)         // MIS-62
 STAB_SWITCH(FixShallowWaterLookAhead, 1)    // MIS-73
 
 #include "../game/GameSim.h"          // CGameSim, g_pSim
-#include "MisContacts_views.h"   // the views shared with the TUs split from the same original
+#include "MisFight.h"
+#include "UnitEntry.h"
+#include "../SH3Collisions/SH3ZonesProps.h"   // CZonesPropsData (the player's zones)
+#include "../Utils/GameplaySettings.h"
 
 extern struct _SYSTEMTIME g_StartDate;                        // 0x554a8c
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0
@@ -189,9 +192,9 @@ float RayBoxDistance(float* origin, float* dir, float* box)
 }
 
 // FUNCTION: SH3 0x004b4100
-void* CSubTargeting::GetSelectionA()
+CZonesProps* CSubTargeting::GetSelectionA()
 {
-    return (void*)m_pSelection->m_00;
+    return m_pSelection->m_pZones;
 }
 
 // FUNCTION: SH3 0x004b4110
@@ -252,15 +255,15 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
     if (!sub)
         return;
     m_pTDC = new CTDC(sub->m_pWeapons);
-    g_bRealismRecognition = *(int*)((char*)GetGameplaySettings() + 0x1c) != 0;   // GameplaySettings +1c (layout not recovered)
-    int view = 0;
+    g_bRealismRecognition = GetGameplaySettings()->m_bSwitch[7] != 0;   // ManualTargetingSystem
+    CZonesProps* zones = 0;
     for (sAutoList* p = player->subObjects; p; p = p->next) {   // logic fix (hA13): sh3.exe 0x4b4269 `mov eax,[esp+0x1c]` = player (depth 0x18), not scene
-        if (p->IsKindOf(0x346f3cd1)) {
-            view = ((SViewCtl*)p)->m_nView;
+        if (p->IsKindOf(ZONESPROPS_CLASSID)) {
+            zones = ((CZonesPropsData*)p)->m_pProps;
             break;
         }
     }
-    m_pSelection = new CMisSelection(sub, view);
+    m_pSelection = new CMisSelection(sub, zones);
     Selection_AddObjectTree(&g_FullSelNodes, scene, false);
     CUnitInstance* h = (CUnitInstance*)((sObject*)sub->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     if (h) {

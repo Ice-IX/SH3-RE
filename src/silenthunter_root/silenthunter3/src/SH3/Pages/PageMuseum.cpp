@@ -471,7 +471,7 @@ void CPageMuseum::Setup3DView()
     GameI()->GetObj01000000_411190();
     g_pGame->CreateCameraManager();
     g_pGame->ReturnToGame("Museum");
-    new CContactsManager((sRuntimeInstance**)((char*)g_pGame->m_sim + 0x24), (SOwner*)((char*)g_pGame->m_sim + 0x82c), g_pGame->m_platforms);
+    new CContactsManager((sRuntimeInstance**)&g_pGame->m_sim->controllers, &g_pGame->m_sim->m_time, g_pGame->m_platforms);
     if (loading) {
         loading->Finish();
         delete loading;

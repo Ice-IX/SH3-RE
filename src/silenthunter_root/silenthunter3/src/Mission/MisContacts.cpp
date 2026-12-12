@@ -9,7 +9,8 @@ STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
 #include <float.h>
 
 #include "../game/GameSim.h"          // CGameSim, g_pSim
-#include "MisContacts_views.h"   // the views shared with the TUs split from the same original
+#include "MisFight.h"
+#include "UnitEntry.h"   // SUnitMotion, SUnitEntryObj, SUnitEntry
 #line 21
 
 extern struct _SYSTEMTIME g_StartDate;                        // 0x554a8c
@@ -193,8 +194,8 @@ sUnitContact* CContactsManager::UpdateContact(CTypeID* unit, unsigned long time,
     c->m_samples[0].m_dir[1] = dir[1];
     c->m_samples[0].m_dir[2] = dir[2];
     c->m_samples[0].m_time = time;
-    c->m_samples[0].m_hour = m_pOwner->m_wHour;
-    c->m_samples[0].m_minute = m_pOwner->m_wMinute;
+    c->m_samples[0].m_hour = m_pTime->wHour;
+    c->m_samples[0].m_minute = m_pTime->wMinute;
     c->m_samples[0].m_fHeading = heading;
     c->m_samples[0].m_fSpeed = speed;
 
@@ -285,8 +286,8 @@ sUnitContact* CContactsManager::UpdatePlayerContact(CTypeID* unit, unsigned long
     d[0] = dir[0];
     d[1] = dir[1]; d[2] = dir[2];
     g_pOwnContact->m_samples[0].m_time = time;
-    g_pOwnContact->m_samples[0].m_hour = m_pOwner->m_wHour;
-    g_pOwnContact->m_samples[0].m_minute = m_pOwner->m_wMinute;
+    g_pOwnContact->m_samples[0].m_hour = m_pTime->wHour;
+    g_pOwnContact->m_samples[0].m_minute = m_pTime->wMinute;
     g_pOwnContact->m_samples[0].m_fHeading = heading;
     g_pOwnContact->m_samples[0].m_fSpeed = speed;
     g_pOwnContact->m_side = side;
@@ -570,11 +571,11 @@ float sUnitContact::DistanceTo(CEarthCoords* pos)
 }
 
 // FUNCTION: SH3 0x004b2e80
-CContactsManager::CContactsManager(sRuntimeInstance** list, SOwner* owner, CPlatformsInfo* platforms)
+CContactsManager::CContactsManager(sRuntimeInstance** list, SYSTEMTIME* time, CPlatformsInfo* platforms)
     : sController(list), MsgNet::CMessage(true)
 {
     g_pContactsMgr = this;
-    m_pOwner = owner;
+    m_pTime = time;
     m_pPlatforms = platforms;
     m_fTimer = 0.0f;
     g_pSelectedContact = 0;

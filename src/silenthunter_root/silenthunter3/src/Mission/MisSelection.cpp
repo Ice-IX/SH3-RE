@@ -90,10 +90,10 @@ void Selection_OnTargetDeleted(SelTarget* t)
 }
 
 // FUNCTION: SH3 0x004b8770
-CMisSelection::CMisSelection(unit_Submarine* view, int a)
+CMisSelection::CMisSelection(unit_Submarine* view, CZonesProps* zones)
 {
     m_pView = view;
-    m_00 = a;
+    m_pZones = zones;
     g_pSourceContact = g_pAimedContact = (sUnitContact*)(g_pDeckTarget = g_pAAGunTarget = 0);
 }
 
