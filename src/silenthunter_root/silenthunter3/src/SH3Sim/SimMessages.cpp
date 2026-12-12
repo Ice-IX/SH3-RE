@@ -7,6 +7,7 @@
 // are COMDATs of the first object.  re/docs/sh3sim.md.
 #include <string.h>
 #include "SimMessages.h"
+#include "Sim.h"           // CSimNetCtl (CSimTargetMsg's addressee)
 
 // (The stream helpers 0x100243f0-0x10024580 are in SimNetEx.cpp, the object before this one.)
 //
@@ -75,7 +76,7 @@ void sObjPosMsg::Serialize(CMsgStream *s)
 bool CSimTargetMsg::OnReceive(IMessenger *messenger)
 {
     if (m_pTarget)
-        ((IBaseObject *)((char *)m_pTarget + 0x40))->HandleMessage(this);
+        ((CSimObjMsg *)(CSimNetCtl *)m_pTarget)->HandleMessage(this);   // the net controller's IBaseObject (+0x40)
     return true;
 }
 

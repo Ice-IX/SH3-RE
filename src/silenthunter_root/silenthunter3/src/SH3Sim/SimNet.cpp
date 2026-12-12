@@ -22,6 +22,7 @@
 #include "SimMath.h"
 #include "Hydro.h"
 #include "Airplane.h"     // unit_Airplane (its net side)
+#include "Submarine.h"    // unit_Submarine::m_370 (the electric engine)
 #include "Turret.h"
 #include "SimSer.h"
 #include <math.h>
@@ -800,7 +801,7 @@ void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
             r->m_pOwner = 0;
             return;
         }
-        r->m_pOwner = k == 1 ? &u->m_300 : (SShip300 *)((char *)u + 0x370);
+        r->m_pOwner = k == 1 ? &u->m_300 : (SShip300 *)&((unit_Submarine *)u)->m_370;
     }
 }
 

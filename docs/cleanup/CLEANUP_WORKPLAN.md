@@ -943,6 +943,10 @@ listed here and in the commit):
   (dll_check, func_eq) names updated. V1: PASS (the three Hit renamed only).
 - New Sim/AIHumanSub.h: cmdr_AIHumanSub (out of AIHumanSub.cpp); AIFight's hp is &((cmdr_AIHumanSub *)u)->m_Point
   (was u + 0x198). V1: PASS.
+- CSimTargetMsg::OnReceive: the addressee is a CSimNetCtl, its CSimObjMsg base at +0x40 ((CSimObjMsg *)(CSimNetCtl *)
+  m_pTarget, SimMessages.cpp includes Sim.h). SimSerShipRec: the electric engine record is (SShip300 *)&unit_Submarine::
+  m_370 (SSub370 keeps SShip300's layout plus the two modes; not an SShip300 member: its destructor would free the
+  buffers that ~unit_Submarine frees). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

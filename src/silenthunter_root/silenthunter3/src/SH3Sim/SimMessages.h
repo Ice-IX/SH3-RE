@@ -72,7 +72,7 @@ public:
 class CSimTargetMsg : public CSimObjMsg
 {
 public:
-    void *m_pTarget;                // +0x3C  object with an IBaseObject at +0x40
+    void *m_pTarget;                // +0x3C  the addressed net controller (CSimNetCtl; its CSimObjMsg base at +0x40)
 
     CSimTargetMsg() { m_pTarget = 0; }
     virtual bool OnReceive(IMessenger *messenger);     // 0x100264a0 (SimMessages.cpp: Airplane uses it first, yet it lies here)
