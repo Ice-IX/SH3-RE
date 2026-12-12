@@ -845,14 +845,6 @@ int CSimCannonNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     return CSimNetCtl::SendNetMessage(msg, p1, p2);
 }
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNet.cpp)
-struct CSimClock
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6();
-    virtual float GetTime();                                               // 7
-};
-
 // The slave fires the rounds of the barrels in the message's mask (eight at most), each with its
 // direction, and runs each shell for the message's age.
 // FUNCTION: SH3SIM 0x10029f00
@@ -860,7 +852,7 @@ int CSimCannonNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x973) {
         wpn_Cannon *c = (wpn_Cannon *)m_pCtl;
-        float age = ((CSimClock *)GetDefaultMessenger())->GetTime() - m_Fire.m_TimePosted;
+        float age = GetDefaultMessenger()->GetTime() - m_Fire.m_TimePosted;
         bool first = true;
         if (*(float *)&c->m_n1B8 != 0)
             first = false;

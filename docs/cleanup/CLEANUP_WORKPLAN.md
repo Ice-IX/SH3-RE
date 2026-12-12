@@ -1106,6 +1106,10 @@ listed here and in the commit):
   scene.h, GameShared.h) include gameinfo_decls.h in place of gameinfo.h (line for line); they could be narrowed
   later. Mission/MissionBase.h includes TVector.h by relative path (the images' __FILE__ strings are unchanged).
   AIHumanSub reads &CGameInfo::m_compState[3/4/5/8]: SH3Sim has no raw offset reads left. V1: PASS.
+- MsgNet::IMessenger's client view: slot 7 is float GetTime() (was int vf07(); IMessengerDll.h's name and type).
+  SH3Sim's five CSimClock views of it go (Cannon, KGun, SimNet, SimNetEx, SubTorpedoSys). The two IMessenger
+  declarations (client vfNN view, IMessengerDll.h) remain: unifying them changes Post's argument types at sh3.exe's
+  call sites (int vs float delay). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

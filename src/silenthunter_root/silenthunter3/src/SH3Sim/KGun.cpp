@@ -242,14 +242,6 @@ int CSimKGunNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     return CSimNetCtl::SendNetMessage(msg, p1, p2);
 }
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNet.cpp)
-struct CSimClock
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6();
-    virtual float GetTime();                                               // 7
-};
-
 // SimRandom (Cannon.cpp) and SimMul (SimUnit.h) as the original's LTCG inlined them into CSimKGunNet::OnNetMessage:
 // the spin's v[2] goes into the product unrounded from its x87 register.  The stage-2 guards made LTCG call them
 // instead (v[2] stored to a float first); docs/stability/FLOAT_RESTORE.md.   // FITTED
@@ -321,7 +313,7 @@ int CSimKGunNet::OnNetMessage(CSimMsg *msg)
         dc->m_Link.Set(k->m_Link.m_pTarget);
         dc->m_bMaster = false;
         dc->Action(0);
-        float dt = ((CSimClock *)GetDefaultMessenger())->GetTime() - f->m_TimePosted;
+        float dt = GetDefaultMessenger()->GetTime() - f->m_TimePosted;
         if (dt > 0.0005f)
             dc->Action(dt);
     }

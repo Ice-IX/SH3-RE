@@ -284,7 +284,7 @@ public:
     virtual int  vf04(int a, int b) = 0;                    // ret 8
     virtual int  vf05() = 0;                                // ret 0
     virtual int  vf06() = 0;                                // ret 0
-    virtual int  vf07() = 0;                                // ret 0
+    virtual float GetTime() = 0;                            // ret 0: the network time (IMessengerDll.h's name)
     virtual int  vf08(int a) = 0;                           // ret 4
     virtual int  vf09() = 0;                                // ret 0
     virtual int  vf10(int a) = 0;                           // ret 4

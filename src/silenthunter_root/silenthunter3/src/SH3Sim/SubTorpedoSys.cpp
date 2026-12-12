@@ -837,14 +837,6 @@ int wpn_SubTorpedoSys::Message(int msg, unsigned int p1, unsigned int p2)
 // the side (< 0: stern), +0x24 the torpedo loading next, +0x28..+0x34 the reload state.
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNet.cpp)
-struct CSimClock
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6();
-    virtual float GetTime();                                               // 7
-};
-
 // A torpedo type as an index into g_apSimTorpedoes (-1: none).   // FITTED
 inline amun_Torpedo *SimTorpedoOf(int type)
 {
@@ -928,7 +920,7 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
         *(float *)&t->m_n20[4] = 1.0f;
         w->m_n148 |= 2;
         w->m_Banks[t->m_vPos[2] < 0].m_n1C = 0;
-        float dt = ((CSimClock *)GetDefaultMessenger())->GetTime() - f->m_TimePosted;
+        float dt = GetDefaultMessenger()->GetTime() - f->m_TimePosted;
         if (dt > 0.0005f)
             w->Update(dt);
     } else if (type == 0x97A) {

@@ -561,14 +561,6 @@ void CSimUnitNet::Refresh()
     m_v11C[0] = m_v11C[1] = m_v11C[2] = 0;
 }
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNetEx.cpp)
-struct CSimClock
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6();
-    virtual float GetTime();                                               // 7
-};
-
 // Master: post the position message when due.  Remote copy: feed in the pending correction
 // (m_v110 position, m_v11C rotation angles, from OnNetMessage) at a rate of min(dt, 1) of the
 // remainder per frame - an exponential blend with a time constant of about one second.
@@ -636,7 +628,7 @@ int CSimUnitNet::OnNetMessage(CSimMsg *msg)
             u->m_vL[0] = m_Pos.m_v78[0];
             u->m_vL[1] = m_Pos.m_v78[1];
             u->m_vL[2] = m_Pos.m_v78[2];
-            float dt = ((CSimClock *)GetDefaultMessenger())->GetTime() - m_Pos.m_TimePosted;
+            float dt = GetDefaultMessenger()->GetTime() - m_Pos.m_TimePosted;
             if (dt > 0.0005f)
                 u->Update(dt);
             m_v110[0] = u->m_Frame.t[0] - old.t[0];

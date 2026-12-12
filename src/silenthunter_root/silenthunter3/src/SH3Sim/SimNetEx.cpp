@@ -12,14 +12,6 @@
 // The big-endian dword store of the writers (SimPutInt) and the inline stream helpers: Sim/SimSer.h.
 #include "SimSer.h"
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view
-struct CSimClock
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6();
-    virtual float GetTime();                                               // 7
-};
-
 // FUNCTION: SH3SIM 0x10023950
 void SimNetPost(CSimNetCtl *net, CSimTargetMsg *m)
 {
@@ -71,7 +63,7 @@ int CSimBombNet::OnNetMessage(CSimMsg *msg)
         bomb->m_vVel[0] = m->m_v64[0];
         bomb->m_vVel[1] = m->m_v64[1];
         bomb->m_vVel[2] = m->m_v64[2];
-        float dt = ((CSimClock *)GetDefaultMessenger())->GetTime() - m->m_TimePosted;
+        float dt = GetDefaultMessenger()->GetTime() - m->m_TimePosted;
         obj->Action(dt > 0 ? dt : 0);
         return 1;
     }
@@ -610,7 +602,7 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
             t->m_v114[0] = m_Pos.m_v74[0];
             t->m_v114[1] = m_Pos.m_v74[1];
             t->m_v114[2] = m_Pos.m_v74[2];
-            float dt = ((CSimClock *)GetDefaultMessenger())->GetTime() - m_Pos.m_TimePosted;
+            float dt = GetDefaultMessenger()->GetTime() - m_Pos.m_TimePosted;
             if (dt > 0.0005f)
                 t->Update(dt);
             m_v110[0] = p[0] - old[0];
