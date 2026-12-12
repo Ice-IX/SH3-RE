@@ -1198,6 +1198,11 @@ listed here and in the commit):
 - Menu, PeriscopePage.cpp's SPeriscopeViewP view goes (Periscope.h's CPeriscopeView has the members);
   RadioReports' SWeaponsV / STubeSetV / SRackV / SSlotV views are wpn_SubTorpedoSys (m_Banks, m_Pairs, m_pTubes).
   V1: codegen only (SendPatrolReport: registers / order in the vectorized count).
+- Menu, Gui/Dials.cpp: the SDialsSubV / SDialsPropV views are unit_Submarine (m_pRecs[0/1] m_fOrder / m_fRate, m_v2A0,
+  the rudder / diveplane wings' m_f20[0], m_Frame, m_358 / m_398 stores, m_370's motor modes, m_478.m_f8); SOwnContactV
+  is sUnitContact::m_pInfo (its m_pPlatform read as the step table). A #line keeps the following numbering. V1: PASS.
+  Open: RadioReports' CWeatherCtl view (EnvSim's SEnvMgr::GetWeather): SEnvMgr.h's GetMultiplayerMaster / IEnvMPSession
+  view clashes with Multiplayer's declaration; with the EnvSim pass.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

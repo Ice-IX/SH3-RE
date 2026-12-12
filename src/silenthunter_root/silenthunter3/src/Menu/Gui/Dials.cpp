@@ -141,43 +141,17 @@ struct SStepTable;
 int FindStep(float v, SStepTable* t);                           // 0x4b8400 (Logging.cpp)
 struct sUnitContact;
 extern sUnitContact* g_pOwnContact;                             // 0x554698 (MisContacts.cpp)
-struct SOwnContactV { char _00[0x114]; SStepTable** m_steps; };
 #include "../../game/GameInfoSensor.h"                          // CGameInfoTorpedo (s_current, GetTargetRange, GetTime)
 
-// The game sim object (CGuiDials::m_root) is the CGameSim; the player submarine (m_4) is seen through this TU's views.
+// The game sim object (CGuiDials::m_root) is the CGameSim; the player submarine (m_4) is SH3Sim's unit_Submarine.
 #include "../../game/GameSim.h"                               // CGameSim (m_loader, m_water, m_player, m_time, m_gameInfo)
 #include "../../game/gameinfo_decls.h"                              // CGameInfo::m_1fea60
-#line 179
-struct SDialsPropV { float m_rpm0; char _04[0x0c - 4]; float m_0c; char _10[0x20 - 0x10]; float m_rpm1; char _24[0x2c - 0x24]; float m_2c; };
-struct SDialsSubV {
-    char _00[0xa0];
-    float m_pitch;                  // +a0
-    char _a4[0x2a8 - 0xa4];
-    float m_speed;                  // +2a8
-    char _2ac[0x2f4 - 0x2ac];
-    float m_2f4;                    // +2f4
-    char _2f8[0x320 - 0x2f8];
-    SDialsPropV* m_props;           // +320
-    char _324[0x358 - 0x324];
-    double m_358;                   // +358
-    double m_360;                   // +360
-    char _368[0x390 - 0x368];
-    int m_390;                      // +390
-    int m_394;                      // +394
-    double m_398;                   // +398
-    double m_3a0;                   // +3a0
-    char _3a8[0x3ac - 0x3a8];
-    float* m_3ac;                   // +3ac
-    float* m_3b0;                   // +3b0
-    char _3b4[0x3dc - 0x3b4];
-    float m_3dc;                    // +3dc
-    char _3e0[0x408 - 0x3e0];
-    float m_408;                    // +408
-    char _40c[0x480 - 0x40c];
-    float m_480;                    // +480
-};
+#include "../../Sim/Submarine.h"                             // unit_Submarine: the player's boat (m_4)
+#include "../../Mission/MisContacts.h"                         // sUnitContact::m_pInfo
+#include "../../Mission/PlatformsInfo.h"
+#line 207
 #define DIALS_SIM ((CGameSim*)m_root)
-#define DIALS_SUB ((SDialsSubV*)m_4)
+#define DIALS_SUB ((unit_Submarine*)m_4)
 #define DIALS_EXTRA ((int*)m_extra)
 
 // Per frame: fills the value table the dials (and the game's dials controllers, see Load) read.
@@ -218,25 +192,25 @@ void CGuiDials::Action(float dt)
     amun_Torpedo* torp = tdc->GetTorpedo(-1);
     amun_LuTorpedo* wire = torp && torp->IsKindOf(LUTORPEDO_CLASSID) ? (amun_LuTorpedo*)torp : 0;
     m_140 += m_144 ? dt : 0.0f;
-    float step = FindStep(DIALS_SUB->m_props->m_rpm0, g_pOwnContact && ((SOwnContactV*)g_pOwnContact)->m_steps ? *((SOwnContactV*)g_pOwnContact)->m_steps : 0) + 0.5f;
-    FindStep(DIALS_SUB->m_props->m_rpm1, g_pOwnContact && ((SOwnContactV*)g_pOwnContact)->m_steps ? *((SOwnContactV*)g_pOwnContact)->m_steps : 0);
+    float step = FindStep(DIALS_SUB->m_pRecs[0].m_fOrder, g_pOwnContact && g_pOwnContact->m_pInfo ? (SStepTable*)g_pOwnContact->m_pInfo->m_pPlatform : 0) + 0.5f;
+    FindStep(DIALS_SUB->m_pRecs[1].m_fOrder, g_pOwnContact && g_pOwnContact->m_pInfo ? (SStepTable*)g_pOwnContact->m_pInfo->m_pPlatform : 0);
     float k = dt > 0.5f ? 0.5f : dt;
     k += k;
     m_values[62] = 0;
     m_values[0] = (pos[1] + own->geometry->bboxMin[1]) * -10.0f;
-    m_values[1] = fabsf(DIALS_SUB->m_speed);
-    m_values[2] = DIALS_SUB->m_props->m_0c * 9.549297f;
-    m_values[3] = DIALS_SUB->m_props->m_2c * 9.549297f;
+    m_values[1] = fabsf(DIALS_SUB->m_v2A0.v[2]);
+    m_values[2] = DIALS_SUB->m_pRecs[0].m_fRate * 9.549297f;
+    m_values[3] = DIALS_SUB->m_pRecs[1].m_fRate * 9.549297f;
     m_values[4] = (step - m_values[4]) * k + m_values[4];
     m_values[43] = (step - m_values[43]) * k + m_values[43];
     m_values[44] = (step - m_values[44]) * k + m_values[44];
-    m_values[5] = DIALS_SUB->m_2f4 * 57.295784f;
-    m_values[6] = DIALS_SUB->m_3dc * 57.295784f;
-    m_values[7] = DIALS_SUB->m_408 * 57.295784f;
+    m_values[5] = DIALS_SUB->m_Rudders.m_f20[0] * 57.295784f;
+    m_values[6] = DIALS_SUB->m_Planes[0].m_f20[0] * 57.295784f;
+    m_values[7] = DIALS_SUB->m_Planes[1].m_f20[0] * 57.295784f;
     m_values[9] = DIALS_SIM->m_time.wSecond / 60.0f + DIALS_SIM->m_time.wMinute;
     m_values[8] = m_values[9] / 60.0f + DIALS_SIM->m_time.wHour;
     m_values[10] = (DIALS_SIM->m_water.GetHeight(pos[0], pos[2]) + own->geometry->bboxMin[1] + pos[1]) * -10.0f;
-    m_values[11] = !m_4 ? 0.0f : (float)(asin(DIALS_SUB->m_pitch) * 57.295784f);
+    m_values[11] = !m_4 ? 0.0f : (float)(asin(DIALS_SUB->m_Frame.r.m[1][2]) * 57.295784f);
     m_values[12] = (float)(atan2(dir[0], dir[2]) * -57.295784f);
     m_values[13] = m_140 - (int)(m_140 / 60.0f) * 60;
     m_values[14] = m_140 / 12.0f;
@@ -260,10 +234,10 @@ void CGuiDials::Action(float dt)
     m_values[30] = tdc->m_fFireAngle - (int)(tdc->m_fFireAngle * 0.1f) * 10.0f;
     m_values[31] = (float)tdc->GetFirstTubeNumber();
     m_values[32] = (float)tdc->GetTubeData0();
-    m_values[35] = DIALS_SUB->m_480 * 1.033227f;
-    m_values[34] = (float)(DIALS_SUB->m_360 / DIALS_SUB->m_358);
-    m_values[37] = (float)((1.0f - *DIALS_SUB->m_3ac) * (DIALS_SUB->m_3a0 / DIALS_SUB->m_398));
-    m_values[38] = (float)((1.0f - *DIALS_SUB->m_3b0) * (DIALS_SUB->m_3a0 / DIALS_SUB->m_398));
+    m_values[35] = DIALS_SUB->m_478.m_f8 * 1.033227f;
+    m_values[34] = (float)(DIALS_SUB->m_358.m_dLeft / DIALS_SUB->m_358.m_dCapacity);
+    m_values[37] = (float)((1.0f - *DIALS_SUB->m_398.m_p14) * (DIALS_SUB->m_398.m_dLeft / DIALS_SUB->m_398.m_dCapacity));
+    m_values[38] = (float)((1.0f - *DIALS_SUB->m_398.m_p18) * (DIALS_SUB->m_398.m_dLeft / DIALS_SUB->m_398.m_dCapacity));
     m_values[36] = (m_values[38] + m_values[37]) * 0.5f;
     m_values[39] = DIALS_SIM->m_gameInfo->m_1fea60;
     m_values[42] = tdc->m_f70;
@@ -336,8 +310,8 @@ void CGuiDials::Action(float dt)
             sel = i;
     }
     DIALS_EXTRA[6] = !tdc->m_bManualSpeed && tdc->IsWireGuided(sel) ? 1 : 0;
-    DIALS_EXTRA[7] = DIALS_SUB->m_390 == 2;
-    DIALS_EXTRA[8] = DIALS_SUB->m_394 == 2;
+    DIALS_EXTRA[7] = DIALS_SUB->m_370.m_n20 == 2;
+    DIALS_EXTRA[8] = DIALS_SUB->m_370.m_n24 == 2;
     DIALS_EXTRA[9] = m_values[37] < 0.2f ? 1 : 0;
     DIALS_EXTRA[10] = m_values[38] < 0.2f ? 1 : 0;
     DIALS_EXTRA[11] = !tdc->m_bLocked + 1;
