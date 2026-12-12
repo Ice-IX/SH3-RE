@@ -4,7 +4,7 @@
 #define MENU_UNITPICKER_H
 #include "../Kernel/Kernel.h"
 
-struct sOrderCtl;
+struct sController;
 
 class CUnitList {
 public:
@@ -41,7 +41,7 @@ public:
     float m_timer;                  // +0x08 tooltip countdown [s], counts down from 3
     CUnitPicker();
     ~CUnitPicker();
-    sOrderCtl* PickAt(sCamera* cam, int x, int y);
+    sController* PickAt(sCamera* cam, int x, int y);
     static void SetTarget(int unit);
     void Reset();
     void Update(float dt);

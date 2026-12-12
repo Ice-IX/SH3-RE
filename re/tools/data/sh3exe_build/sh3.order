@@ -2345,13 +2345,13 @@ WinMain@16
 ?IsCameraFollowing@@YA_NPAX@Z
 ?GetUnitPendingOrder@@YA_NPAXPAH1@Z
 ?IsCrewOrderAccepted@@YA_NHH@Z
-?FindOrderCtl@@YAPAUsOrderCtl@@PADIPAPAD@Z
+?FindOrderCtl@@YAPAUsController@@PAUsObject@@IPAPAU2@@Z
 ?PickFilter@@YA_NPAUsObject@@@Z
 ??0CUnitPicker@@QAE@XZ
 ??1CUnitPicker@@QAE@XZ
 ?Reset@CUnitPicker@@QAEXXZ
 ?Update@CUnitPicker@@QAEXM@Z
-?PickAt@CUnitPicker@@QAEPAUsOrderCtl@@PAUsCamera@@HH@Z
+?PickAt@CUnitPicker@@QAEPAUsController@@PAUsCamera@@HH@Z
 ?IsSelectable@CUnitPicker@@QAE_NPAUCViewUnit@@@Z
 ?IsDragging@CUnitPicker@@QAE_NXZ
 ?DrawName@CUnitPicker@@QAEXPAXMMMM@Z

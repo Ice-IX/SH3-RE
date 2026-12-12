@@ -27,25 +27,13 @@ extern CMenuFontList* g_pMenuFonts;                             // 0x544998 (Gam
 sObject* SweepObjects(sObject* root, sVirtual* finder, unsigned int msg, unsigned int flags);   // 0x44cbc0
 int GetCrewMemberOfCommand(unsigned int cmd);                       // 0x50edd0 (sh3commands)
 
-class CGame;
+#include "../SH3/Game.h"           // CGame::m_cameraManager
 extern CGame* g_pGame;                                          // 0x5449b0
 
 #define CREW_ORDER_CTL 0x367c55e0
 
-// A controller in an object's controller list (sObject+0xa0, linked through +4).
-struct sOrderCtl {
-    virtual void _v0();
-    virtual void _v1();
-    virtual bool IsKindOf(unsigned int id);                     // slot 2
-    sOrderCtl* m_next;                                          // +0x04
-};
-
-struct IGameQuery {
-    virtual void _v0();
-    virtual void _v1();
-    virtual void _v2();
-    virtual int Query(unsigned int what, int a, int b);         // slot 3
-};
+// (The crew-order controllers are in an object's controller list sObject::_unk_0xa0, sControllers linked
+// through next; the game queries go to CGame::m_cameraManager.)
 
 #line 46
 CUnitList* g_pUnitList;                                         // 0x5543e0 (this TU's .bss)
@@ -123,8 +111,8 @@ bool GetUnitPendingOrder(void* unit, int* cmd, int* state)
     sRuntimeInstance* o = unit ? ((sRuntimeInstance*)unit)->FindSubObjectByID(0, CREW_ORDER_CTL, 0) : 0;
     if (!o)
         return false;
-    *cmd = SH3Commands::GetCommandID((char*)o + 0x44);
-    *state = *(int*)((char*)o + 0x64);
+    *cmd = SH3Commands::GetCommandID(((CViewUnit*)o)->m_cmd);
+    *state = ((CViewUnit*)o)->m_64;
     return true;
 }
 
@@ -149,9 +137,9 @@ bool IsCrewOrderAccepted(int cmd, int category)
     return false;
 }
 
-inline sOrderCtl* FindCtlIn(char* obj, unsigned int id)
+inline sController* FindCtlIn(sObject* obj, unsigned int id)
 {
-    for (sOrderCtl* p = *(sOrderCtl**)(obj + 0xa0); p; p = p->m_next)
+    for (sController* p = (sController*)obj->_unk_0xa0; p; p = (sController*)p->next)
         if (p->IsKindOf(id))
             return p;
     return 0;
@@ -160,12 +148,12 @@ inline sOrderCtl* FindCtlIn(char* obj, unsigned int id)
 // Walks from obj up its parents (+0x2c) to the first object that has a controller of class `id' and
 // is enabled (+0xaf); *owner = that object.
 // FUNCTION: SH3 0x004a2b60
-sOrderCtl* FindOrderCtl(char* obj, unsigned int id, char** owner)
+sController* FindOrderCtl(sObject* obj, unsigned int id, sObject** owner)
 {
-    sOrderCtl* r = 0;
-    for (; obj; obj = *(char**)(obj + 0x2c)) {
+    sController* r = 0;
+    for (; obj; obj = obj->parent) {
         r = FindCtlIn(obj, id);
-        if (r && *(bool*)(obj + 0xaf)) {
+        if (r && obj->visible) {
             if (owner)
                 *owner = obj;
             break;
@@ -179,14 +167,14 @@ sOrderCtl* FindOrderCtl(char* obj, unsigned int id, char** owner)
 // FUNCTION: SH3 0x004a2bc0
 bool PickFilter(sObject* o)
 {
-    char* p = (char*)o;
-    if (p && *(bool*)(p + 0xaf)) {
-        char* d = *(char**)(p + 0x28);
-        if (d && (*(unsigned char*)(d + 0xa5) & 0x11) != 0x11) {
-            for (char* q = *(char**)(p + 0x2c); q; q = *(char**)(q + 0x2c))
-                if (*(unsigned char*)(q + 0xb1) & 1)
+    sObject* p = o;
+    if (p && p->visible) {
+        sGeometry* d = p->geometry;
+        if (d && (d->_unk_0xa5 & 0x11) != 0x11) {
+            for (sObject* q = p->parent; q; q = q->parent)
+                if (q->_unk_0xb1 & 1)
                     return false;
-            if (*(int*)(d + 0x44) || FindOrderCtl(p, CREW_ORDER_CTL, 0))
+            if (d->faces || FindOrderCtl(p, CREW_ORDER_CTL, 0))
                 return true;
         }
     }
@@ -223,10 +211,10 @@ void CUnitPicker::Update(float dt)
 }
 
 // FUNCTION: SH3 0x004a2ca0
-sOrderCtl* CUnitPicker::PickAt(sCamera* cam, int x, int y)
+sController* CUnitPicker::PickAt(sCamera* cam, int x, int y)
 {
     sObject* o = cam && !g_MenuFocus_p3 ? MOD_CAM_PICK(cam, x, y, PickFilter) : 0;   // cam->Pick(x, y, 0, 0, 0, PickFilter) (modernization build: layout -> screen pixels)
-    return FindOrderCtl((char*)o, CREW_ORDER_CTL, 0);
+    return FindOrderCtl(o, CREW_ORDER_CTL, 0);
 }
 
 // A clickable object may be limited to some views: its list holds the values game query 0xce48e00a
@@ -236,7 +224,7 @@ bool CUnitPicker::IsSelectable(CViewUnit* u)
 {
     if (!u->m_count)
         return true;
-    int cur = (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e00a, 0, 0);
+    int cur = g_pGame->m_cameraManager->Query(0xce48e00a, 0, 0);
     for (int i = 0; i < u->m_count; i++)
         if (cur == u->m_list[i])
             return true;
@@ -273,15 +261,15 @@ void CUnitPicker::DrawName(void* cam, float x, float y, float w, float h)
 // FUNCTION: SH3 0x004a2ec0
 CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
 {
-    char* owner;
+    sObject* owner;
     sObject* o = cam && !g_MenuFocus_p3 ? MOD_CAM_PICK(cam, x, y, PickFilter) : 0;   // cam->Pick(x, y, 0, 0, 0, PickFilter) (modernization build: layout -> screen pixels)
-    CViewUnit* u = (CViewUnit*)FindOrderCtl((char*)o, CREW_ORDER_CTL, &owner);
+    CViewUnit* u = (CViewUnit*)FindOrderCtl(o, CREW_ORDER_CTL, &owner);
     if (u == m_4)
         u = 0;
     // GD-13: a camera switched away from resets its zoom (CameraParams, 0xce48e004), so once the active camera
     // object (0xce48e009) differs from the one that got the zoom-in, no zoom-out is pending any more
     // A2-EXE-19: the camera is queried only while a zoom-out is pending, or below just before a zoom-in
-    void* camNow = STAB_FIX(FixCrewHoverZoom) && s_stabZoomCam ? (void*)(*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e009, 0, 0) : 0;
+    void* camNow = STAB_FIX(FixCrewHoverZoom) && s_stabZoomCam ? (void*)g_pGame->m_cameraManager->Query(0xce48e009, 0, 0) : 0;
     if (s_stabZoomCam && camNow != s_stabZoomCam)
         s_stabZoomCam = 0;
     if (u != m_4) {
@@ -289,14 +277,14 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
         bool is = u && u->m_68 && IsSelectable(u);
         if (was != is) {
             if (!STAB_FIX(FixCrewHoverZoom))
-                (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(is ? 0xce48e023 : 0xce48e024, 0, 0);
+                g_pGame->m_cameraManager->Query(is ? 0xce48e023 : 0xce48e024, 0, 0);
             else if (is) {
                 if (!camNow)    // A2-EXE-19
-                    camNow = (void*)(*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e009, 0, 0);
-                (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e023, 0, 0);
+                    camNow = (void*)g_pGame->m_cameraManager->Query(0xce48e009, 0, 0);
+                g_pGame->m_cameraManager->Query(0xce48e023, 0, 0);
                 s_stabZoomCam = camNow;
             } else if (s_stabZoomCam) {     // GD-13: only to the camera that got the zoom-in
-                (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e024, 0, 0);
+                g_pGame->m_cameraManager->Query(0xce48e024, 0, 0);
                 s_stabZoomCam = 0;
             }
         }
@@ -311,7 +299,7 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
         if (cmd)
             SH3Commands::PostCommand(cmd, m_selected->m_64, 1, 0);
     }
-    (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e007, m_4 ? m_4->m_2c : 0, 0);
+    g_pGame->m_cameraManager->Query(0xce48e007, m_4 ? m_4->m_2c : 0, 0);
     return u;
 }
 
@@ -321,7 +309,7 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
 // FUNCTION: SH3 0x004a3000
 void CUnitPicker::DragTo(void* cam, CViewUnit* unit, int x, int y, bool button)
 {
-    if (unit && unit->m_6c && g_pGame && *(IGameQuery**)((char*)g_pGame + 0xe4)) {
+    if (unit && unit->m_6c && g_pGame && g_pGame->m_cameraManager) {
         float pt[2];
         pt[0] = (float)x;
         pt[1] = (float)y;
