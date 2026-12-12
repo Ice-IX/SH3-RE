@@ -32,24 +32,9 @@ int GetPlayerContactPlatform();                             // 0x4b27e0 (MisCont
 #include "../Mission/WeaponStations.h"
 #include "../Mission/GunTargeting.h"
 #include "../Mission/SubTargeting.h"
-struct SMenuLink { char _pad_00[4]; void *m_04; };
-struct SMenuCount { char _pad_00[0xb0]; int m_b0; };
-struct SMenuRatio { char _pad_00[0xb4]; float m_b4; };
-struct SMenuSubV {                                          // the player sub (CSubTargeting::GetSelectionB)
-    char _pad_000[0x300];
-    char m_300[0x20];                                       // +0x300
-    SMenuLink *m_320;                                       // +0x320
-    char _pad_324[0x390 - 0x324];
-    int m_390;                                              // +0x390
-    int m_394;                                              // +0x394
-    char _pad_398[0x47c - 0x398];
-    float m_47c;                                            // +0x47c
-    float m_480;                                            // +0x480
-    char _pad_484[0x498 - 0x484];
-    SMenuCount *m_498;                                      // +0x498
-    char _pad_49c[0x4b4 - 0x49c];
-    SMenuRatio *m_4b4;                                      // +0x4b4
-};
+#include "../Sim/Submarine.h"                             // unit_Submarine: the player sub (CSubTargeting::GetSelectionB)
+#include "../Sim/BoldsLauncher.h"                         // wpn_BoldsLauncher::m_nBolds
+#include "../Sim/Extensible.h"                            // obj_Extensible: the snorkel (m_pParts[5])
 // GameplaySettings / GetGameplaySettings: Utils/GameplaySettings.h (jmp thunk)
 
 #include "Menu.h"                                       // CMenu, CMenuCmdPage
@@ -216,15 +201,15 @@ void CMenu::Update()
     }
 
     CSubTargeting *sub = g_pSubWeapon;
-    SMenuSubV *own = (SMenuSubV *)sub->GetSelectionB();
-    SetCommandColor(0xae, (sim->m_gameInfo->m_1da484 || own->m_480 / own->m_47c < 0.01f) ? 0 : 1);   // Emergency_surface: off below 1% of +0x47c
-    SetCommandColor(0xac, (own->m_498 && own->m_498->m_b0 > 0) ? 1 : 0);   // Deploy_decoys: while decoys are left
+    unit_Submarine *own = (unit_Submarine *)sub->GetSelectionB();
+    SetCommandColor(0xae, (sim->m_gameInfo->m_1da484 || own->m_478.m_f8 / own->m_478.m_f4 < 0.01f) ? 0 : 1);   // Emergency_surface: off below 1% of the air's max pressure
+    SetCommandColor(0xac, (own->m_pDecoys && own->m_pDecoys->m_nBolds > 0) ? 1 : 0);   // Deploy_decoys: while decoys are left
     // Propulsion_standard / _recharge (0x87 / 0x88), Silent running on / off (0x8c / 0x8d),
-    // Rise / Lower snorkel (0x89 / 0x8a: only with a snorkel, +0x4b4)
+    // Rise / Lower snorkel (0x89 / 0x8a: only with a snorkel, m_pParts[5])
 
-    int active = (own->m_390 == 2 || own->m_394 == 2) ? 1 : 0;
+    int active = (own->m_370.m_n20 == 2 || own->m_370.m_n24 == 2) ? 1 : 0;
     int color = 1;
-    if (own->m_320->m_04 != &own->m_300) {
+    if (own->m_pRecs->m_pOwner != &own->m_300) {
         color = 0;
         active = 0;
     }
@@ -240,10 +225,10 @@ void CMenu::Update()
     active = -1;
     color = 0;
     int hiColor = 0;
-    if (own->m_4b4) {
+    if (own->m_pParts[5]) {
         color = 1;
         hiColor = 3;
-        active = own->m_4b4->m_b4 == 1.0f ? 0 : 1;
+        active = own->m_pParts[5]->m_fB4 == 1.0f ? 0 : 1;
     }
     {
         int cmds[] = { 0x89, 0x8a };
