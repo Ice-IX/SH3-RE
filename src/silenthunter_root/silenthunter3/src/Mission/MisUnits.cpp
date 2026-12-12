@@ -8,6 +8,8 @@
 #include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name is ours: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
 #include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
 #include "../SH3Sound/SonarCtl.h"   // SonarCtl (the boat's hydrophone, 0x387fddf8): the gun targeting's targets
+#include "../Sim/Hydro.h"          // unit_Ship: a target's ship controller (ReportTarget)
+#line 11
 #include "MisNet.h"
 #include "../Stability/Stability.h"
 #include "../SH3/Timer.h"          // CGameSim::m_92c
@@ -1246,7 +1248,7 @@ void CSonarStation::ReportTarget()
     sController* sensor = utl::FindCtl(m_pTarget->m_pObject, 0x2dd99997, true);
     if (sensor) {
         CUnit* t = m_pTarget;
-        m_pContact = g_pContactsMgr->UpdateContact((CTypeID*)t, now, t, (float*)((char*)sensor + 0xf4), t->m_fHeading,
+        m_pContact = g_pContactsMgr->UpdateContact((CTypeID*)t, now, t, ((unit_Ship*)sensor)->m_vV, t->m_fHeading,
                                                    GetSpeedKnots((SUnitSim*)sensor), 8, type, side, 1);
     }
 }

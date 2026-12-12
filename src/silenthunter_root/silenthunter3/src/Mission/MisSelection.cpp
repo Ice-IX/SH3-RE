@@ -17,7 +17,7 @@ int g_nSelPart = -1;            // 0x53d0c8
 
 // FUNCTION: SH3 0x004b8520
 SelEntry::SelEntry(sObject* obj, sAutoList** list)
-    : sRuntimeInstance(obj ? (sRuntimeInstance**)((char*)obj + 0x20) : 0), m_node(list)
+    : sRuntimeInstance(obj ? &obj->subObjects : 0), m_node(list)
 {
     m_node.m_pOwner = this;
 }
@@ -292,7 +292,7 @@ void CMisSelection::Update(float a, float b)
             }
         }
         if (g_pAimPoint && g_pAimPoint->m_pObject && g_pAimPoint->m_pPoint) {
-            TransformPoint(g_LocalAimPoint, (Transform3D*)((char*)g_pAimPoint->m_pObject + 0x6c),
+            TransformPoint(g_LocalAimPoint, &g_pAimPoint->m_pObject->world,
                            g_pAimPoint->m_pPoint->m_pShape->GetOffset());
             VectorInverseTransform(g_LocalAimPoint,
                 *(Transform3D*)SelWorldMatrix(g_pSourceContact->m_pSubObj->m_selTarget->m_pObject),

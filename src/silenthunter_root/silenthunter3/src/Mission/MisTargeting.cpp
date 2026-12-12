@@ -521,18 +521,18 @@ bool CSubTargeting::IsAreaVisible(sUnitContact* c, float range)
 }
 
 // FUNCTION: SH3 0x004b4bd0
-CSubTargeting::CSubTargeting(sRefTarget* player, sObject* scene, void* mission, void* p)
+CSubTargeting::CSubTargeting(sRefTarget* player, sObject* scene, CMisUnitsConfig* mission, CTerrain* terrain)
 {
     m_pTDC = 0;
     m_pSelection = 0;
     g_pSubWeapon = this;
-    m_pMission = mission;           // FITTED: stored here (sh3.exe loads p and mission first, 0x4b4bd0)
-    m_pScene = (CTerrain*)p;
+    m_pMission = mission;           // FITTED: stored here (sh3.exe loads terrain and mission first, 0x4b4bd0)
+    m_pScene = terrain;
     m_pSonarStation = 0;
     m_pRadarStation = 0;
     m_fTDCTimer = 0;
     m_fNoiseTimer = 0;
-    m_n18 = 0;
+    m_nDestroyed = 0;
     m_fSounding = 0;
     Init(player, scene);
 }
@@ -663,7 +663,7 @@ void CSubTargeting::Update(float dt)
     float range = GetSpeedKnots((SUnitSim*)m_pSelection->m_pView);
     g_pContactsMgr->UpdatePlayerContact((CTypeID*)own, now, own, m_pSelection->m_pView->m_vV,
                                         own->m_fHeading, range, own->m_nSide);
-    m_n18 = *(int*)((char*)m_pMission + 0x27fc);
+    m_nDestroyed = m_pMission->m_destroyed.m_nCount;
     for (SSceneEntry* e = (SSceneEntry*)m_pSelection->m_pView->Get44980(); e; e = e->m_pNext) {
         if (e->m_pObject->IsKindOf(0x2dd99997)) {
             sObject* node = (sObject*)e->m_pObject->target;

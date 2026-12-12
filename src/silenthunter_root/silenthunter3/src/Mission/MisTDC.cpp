@@ -13,7 +13,7 @@ STAB_SWITCH(FixTdcEmptyTubeSpeed, 1)   // MIS-72
 // FUNCTION: SH3 0x004b6050
 sRuntimeInstance* FindTubeSystem(sRuntimeInstance* obj)
 {
-    for (; obj; obj = *(sRuntimeInstance**)((char*)obj + 0x2c)) {
+    for (; obj; obj = ((sObject*)obj)->parent) {
         sRuntimeInstance* sys = obj->FindSubObjectByID(0, 0x3657b05f, 0);
         if (sys)
             return sys;

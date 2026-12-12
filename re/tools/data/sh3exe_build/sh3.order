@@ -2759,7 +2759,7 @@ WinMain@16
 ?TargetWithAAGun@@YA_NPAUsUnitContact@@@Z
 ?SetDepthOffset@CSubTargeting@@QAEXM@Z
 ?IsAreaVisible@CSubTargeting@@QAE_NPAUsUnitContact@@M@Z
-??0CSubTargeting@@QAE@PAUSContactObject@@0PAX1@Z
+??0CSubTargeting@@QAE@PAUsRefTarget@@PAUsObject@@PAVCMisUnitsConfig@@PAVCTerrain@@@Z
 ??1CSubTargeting@@QAE@XZ
 ?UpdateTDC@CSubTargeting@@QAEX_N@Z
 ?PickContact@CSubTargeting@@QAEPAVCUnit@@PAUSCamera@@_N1@Z

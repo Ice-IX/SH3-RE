@@ -1330,6 +1330,13 @@ listed here and in the commit):
   inline out of class in Equipment.cpp; m_pDef = m_pPlatform), the unused SCrewUnit dropped. The CP hooks' squadron
   plane count is long* (CamClamp, CamStrikeStepOf, camPlanes, the test). V1: renames only (the two CP hooks, the
   TVector<CAirSquadron*> dtor); all images compare OK (SIMDATA unchanged).
+- Mission raw offset reads (CrewAI, MisSelection, MisTDC, MisTargeting, MisUnits): the contact's +0x38 =
+  m_samples[0].m_pos; the AA gun's +0x14c / +0x1a0 / +0x1c4 / +0x178 = wpn_Cannon m_n138[5] (AA rounds) / m_n1A0 /
+  m_fFuze (new union over m_n1C4) / m_n178; the ship's +0xb0 = m_Frame.t; g_pSim+0x82c = m_time; SelEntry's obj+0x20 =
+  &obj->subObjects; the aim point's +0x6c = world; FindTubeSystem's +0x2c = sObject::parent; the sensor's +0xf4 =
+  unit_Ship::m_vV (MisUnits.cpp includes Hydro.h, #line kept). CSubTargeting's mission / terrain are typed
+  (CMisUnitsConfig*, CTerrain*); its sh3.order line had a stale older signature and now names the real ctor;
+  m_n18 = m_nDestroyed = m_pMission->m_destroyed.m_nCount. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

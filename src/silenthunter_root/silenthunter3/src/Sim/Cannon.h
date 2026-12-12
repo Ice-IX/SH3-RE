@@ -42,7 +42,7 @@ public:
     float    m_f1B0, m_f1B4;                // +0x1B0  1, 1: "trav_tolerance", "elev_tolerance" (deg; rad after Init)
     int      m_n1B8;                        // +0x1B8  (float) the tracer throttle: +0.5 s per traced shot
     float    m_f1BC, m_f1C0;                // +0x1BC  700, 45: "shell_speed" (m/s), "Range/angle" (deg); after Init the speed in units/s and the drag coefficient
-    int      m_n1C4;                        // +0x1C4  (float) the fuse distance given to the shells (SetFuze; 0 = none)
+    union { int m_n1C4; float m_fFuze; };   // +0x1C4  the fuse distance given to the shells (SetFuze; 0 = none)
     float    m_f1C8;                        // +0x1C8  "Range/range" (m)
     float    m_v1CC[3], m_v1D8[3], m_v1E4[3];   // +0x1CC  the target point (m, world), its velocity, an aim offset
 

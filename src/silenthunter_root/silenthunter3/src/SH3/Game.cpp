@@ -439,7 +439,7 @@ void CGame::EnterGame()
     CP_ENTER_GAME() SetupSlots(true);   // (community-patch build: Stiebler's per-mission reset, where ClearSlots runs)
     ((CGameInput*)sInput::Input)->ShowMouse(true, 0, 0);
     ShowCursor(FALSE);
-    m_e0 = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_player, m_sim->m_units, (void*)m_sim->m_terrain);
+    m_e0 = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_player, m_sim->m_units, m_sim->m_terrain);
     if (g_pMenuFonts && m_e0->m_pRadarStation)
         m_e0->m_pRadarStation->m_pFont = (IRadarFont*)g_pMenuFonts->GetFont(15);   // the radar screen's font (RadarStation.h)
     CreateCameraManager();

@@ -1295,7 +1295,7 @@ bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
             if (result)
                 *result = 3;
             float bearing = BearingTo((CEarthCoords*)((unit_Ship*)ctl)->m_p, GetUnitHeading((SUnitSim*)ctl),
-                                      (CEarthCoords*)((char*)c + 0x38)); bearing *= 0.017453292f;
+                                      &c->m_samples[0].m_pos); bearing *= 0.017453292f;
             for (SSimAutoList* n = ((unit_Ship*)ctl)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
                 wpn_Cannon* g = (wpn_Cannon*)n->m_nC; if (g->m_n134 == gun) {
                     if (g->CanBear(bearing, 0.17453292f)) {
@@ -1840,7 +1840,7 @@ void CGunCrewTask::AAGunFire()
         wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
         if (g->m_n134 != 1 || (g->m_n130 & 2))
             continue;
-        if (*(int*)((char*)g + 0x14c))
+        if (g->m_n138[5])
             g->SelectAmmo(2);
         else if (g->m_n138[3])
             g->SelectAmmo(1);
@@ -1861,24 +1861,24 @@ void CGunCrewTask::AAGunFire()
             g->m_n19C = 0;
             continue;
         }
-        if (*(int*)((char*)g + 0x1a0) == 2) {
+        if (g->m_n1A0 == 2) {
             if (fuze == 0.0f) {
                 sUnitContact* tc = (sUnitContact*)m_n0c; unit_Ship* v = CrewUnit(m_pOwner);
                 float lead[3];
                 LerpVector(lead, pos, tc->m_samples[0].m_dir,
                             (float)((CEarthCoords*)v->m_p)->DistanceTo(tc->m_samples[0].m_pos) * 0.0018181818f);
-                VecSub(lead, (float*)((char*)v + 0xb0), lead);
+                VecSub(lead, v->m_Frame.t, lead);
                 float d2 = lead[0] * lead[0] + lead[1] * lead[1] + lead[2] * lead[2];
                 fuze = MaxOf(FastSqrt(d2), 200.0f);
                 g->SetFuze(RandomFloat(0.9f, 1.1f) * fuze);
             }
             g->SetFuze(RandomFloat(0.9f, 1.1f) * fuze);
-        } else if (*(float*)((char*)g + 0x1c4) != 0.0f) {
+        } else if (g->m_fFuze != 0.0f) {
             g->SetFuze(0.0f);
         }
         RandomizeAimError(dist);
         g->SetAimOffset(&m_f44);
-        int burst = *(int*)((char*)g + 0x178);
+        int burst = g->m_n178;
         if (burst >= 10)
             burst = 10;
         g->Fire(-1, burst, 0, 0);
@@ -1920,7 +1920,7 @@ void CSpeedTask::Execute(float dt, bool flank)
         if (!c)
             goto lost;
         if (m_n0c == 0.0f) {
-            if (SecondsBetween((SYSTEMTIME*)&g_StartDate, (SYSTEMTIME*)((char*)g_pSim + 0x82c)) - c->m_samples[0].m_time <= 30)
+            if (SecondsBetween((SYSTEMTIME*)&g_StartDate, &g_pSim->m_time) - c->m_samples[0].m_time <= 30)
                 g_pRadioReports->PlayCrewSound(7);
             else goto lost;   // sh3.exe 0x4c3e49: ja to lost, PlayCrewSound(7) shares the (6) call
         }

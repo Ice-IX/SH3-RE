@@ -13,21 +13,22 @@ class CUnit;
 class CTerrain;
 struct sCamera;
 struct sUnitContact;
+class CMisUnitsConfig;
 
 struct CSubTargeting {
     CTDC* m_pTDC;                   // +00 the torpedo data computer
     CMisSelection* m_pSelection;    // +04
-    void* m_pMission;               // +08
+    CMisUnitsConfig* m_pMission;    // +08 the mission logic (CGameSim::m_units)
     CTerrain* m_pScene;             // +0c the terrain (CGameSim::m_terrain)
     float m_fNoiseTimer;            // +10
     float m_fTDCTimer;              // +14
-    int m_n18;                      // +18 from the mission's +0x27fc
+    int m_nDestroyed;               // +18 the mission's destroyed-unit count (m_destroyed.m_nCount; Update)
     float m_fSounding;              // +1c depth under the keel reported by SubCmd's ReportDepthUnderKeel (SetDepthOffset;
                                     //     negative until the depth dial (Dials.cpp, value 45) has counted up to it)
     CSonarStation* m_pSonarStation;         // +20 also the hydrophone's targets (SoundCmd)
     CRadarStation* m_pRadarStation;   // +24
 
-    CSubTargeting(sRefTarget* player, sObject* scene, void* mission, void* p);  // 0x4b4bd0: the game sim, its +0x7f8 (the player's boat)
+    CSubTargeting(sRefTarget* player, sObject* scene, CMisUnitsConfig* mission, CTerrain* terrain);  // 0x4b4bd0: the game sim, its +0x7f8 (the player's boat)
     ~CSubTargeting();                                           // 0x4b4c20
     void Init(sRefTarget* player, sObject* scene);
     bool LockTDC();                                             // 0x4b4750
