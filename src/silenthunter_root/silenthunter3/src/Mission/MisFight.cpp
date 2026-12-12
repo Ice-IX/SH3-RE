@@ -241,7 +241,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                         }
                         int seed = Random32();
                         CCreateAirStrikeMsg* msg = new(__FILE__, __LINE__) CCreateAirStrikeMsg(false); /*@244*/
-                        msg->Init(s->m_id, (SNetEntity*)base, pick, planes, (SNetEntity*)target, seed, *base, *target);
+                        msg->Init(s->m_id, base, pick, planes, target, seed, *base, *target);
                         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
                         CreateAirStrike((CTypeID*)base, pick, planes, (CTypeID*)target, seed, *base, *target);
                     }

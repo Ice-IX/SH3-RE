@@ -294,7 +294,7 @@ void CMisUnitsConfig::SpawnRandomGroups()
             if (DistanceToPlayer((CUnit*)inst) <= 45000.0) {
                 unsigned int seed = Random32();
                 CCreateRndGrpInstMsg* msg = new CCreateRndGrpInstMsg(false);
-                msg->Init(m_id, (SNetEntity*)group, (SNetEntity*)inst, seed);
+                msg->Init(m_id, group, inst, seed);
                 g_pContactsMgr->ForgetUnit((CTypeID*)inst);
                 g_pSim->m_mission->CreateGroupFromRndGroupInst(group, inst);
                 MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -352,7 +352,7 @@ void CMisUnitsConfig::SetGroupLeader(CUnit* unit)
 {
     if (unit && unit->m_pGroup && m_bServer) {
         CSetGroupLeaderMsg* msg = new CSetGroupLeaderMsg(false);
-        ((CCreate3DInstMsg*)msg)->Init(m_id, (SNetEntity*)unit);     // Init folded with 0x4c4af0
+        ((CCreate3DInstMsg*)msg)->Init(m_id, unit);     // Init folded with 0x4c4af0
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         unit->m_pGroup->SetLeader(unit);
     }
@@ -614,7 +614,7 @@ void CMisUnitsConfig::OnWaypointReached(CUnit* unit, int wp)
 {
     if (m_bServer) {
         CWPReachedMsg* msg = new CWPReachedMsg(false);
-        msg->Init(m_id, (SNetEntity*)unit, wp);
+        msg->Init(m_id, unit, wp);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         CheckLastWaypoint(unit, wp);
     }
@@ -828,9 +828,9 @@ static void PostLastAttacker(MsgNet::SIDNet to, CUnit* unit, CUnit* player)
         return;
     CUnit* attacker = LastAttackerUnit(ctl->m_nAttacker);
     SLastAttackerRec rec;
-    rec.m_nVictim = ((SNetEntity*)unit)->m_netID.id;
+    rec.m_nVictim = unit->m_ID.id;
     rec.m_nAttacker = ctl->m_nAttacker;
-    rec.m_nKind = LastAttackerKindOf(ctl->m_nAttacker, player ? ((SNetEntity*)player)->m_netID.id : LASTATTACKER_NONE,
+    rec.m_nKind = LastAttackerKindOf(ctl->m_nAttacker, player ? player->m_ID.id : LASTATTACKER_NONE,
                                      attacker != 0);
     if (!rec.m_nKind || rec.m_nVictim == LASTATTACKER_NONE)
         return;                             // the attacker is gone: nobody, as in a game that was never loaded
@@ -876,7 +876,7 @@ void CMisUnitsConfig::RestoreLastAttackers()
     s_nLastAttackers = 0;
     if (!StabOn() || !g_pSim || !g_pSim->m_mission || g_pSim->m_mission->m_bMultiplayer != 0)
         return;
-    unsigned short player = m_pPlayerUnit ? ((SNetEntity*)m_pPlayerUnit)->m_netID.id : LASTATTACKER_NONE;
+    unsigned short player = m_pPlayerUnit ? m_pPlayerUnit->m_ID.id : LASTATTACKER_NONE;
     for (int i = 0; i < n; i++) {
         const SLastAttackerRec& rec = s_pLastAttackers[i];
         CUnit* victim = LastAttackerUnit(rec.m_nVictim);
@@ -905,7 +905,7 @@ void CMisUnitsConfig::ReleaseDistantUnits()
         CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
         if (unit->m_bPersistent && DistanceToPlayer(unit) > 36000.0) {
             CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
-            msg->Init(m_id, (S3DInstance*)unit);
+            msg->Init(m_id, unit);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             ReleaseUnit(unit);
         }
@@ -915,7 +915,7 @@ void CMisUnitsConfig::ReleaseDistantUnits()
         CUnit* leader = group->m_pLeader;
         if (leader && leader->m_bPersistent && DistanceToPlayer(leader) > 36000.0) {
             CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
-            msg->Init(m_id, (S3DInstance*)group->m_pLeader);
+            msg->Init(m_id, group->m_pLeader);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             for (int k = 0; k < group->m_units.m_size; k++)
                 ReleaseUnit(group->m_units.m_data[k]);
@@ -947,7 +947,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
         if ((d < 34000.0 && d > m_d28) || human) {
             if (!force) {
                 CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
-                msg->Init(m_id, (SNetEntity*)unit);
+                msg->Init(m_id, unit);
                 MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             }
             SetupUnit(unit);
@@ -966,7 +966,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
             }
             if (!force) {
                 CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
-                msg->Init(m_id, (SNetEntity*)group->m_pLeader);
+                msg->Init(m_id, group->m_pLeader);
                 MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             }
             SetupGroup(group);
@@ -979,7 +979,7 @@ void CMisUnitsConfig::DisbandGroup(CUnitGroup* group)
 {
     if (group && m_bServer) {
         CDisbandGroupMsg* msg = new CDisbandGroupMsg(false);
-        msg->Init(m_id, (SNetGroup*)group);
+        msg->Init(m_id, group);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         RemoveGroup(group);
     }
@@ -990,7 +990,7 @@ void CMisUnitsConfig::DetachFromGroup(CUnit* unit)
 {
     if (unit && unit->m_pGroup && m_bServer) {
         CDetachFromGroupMsg* msg = new CDetachFromGroupMsg(false);
-        ((CCreate3DInstMsg*)msg)->Init(m_id, (SNetEntity*)unit);     // Init folded with 0x4c4af0
+        ((CCreate3DInstMsg*)msg)->Init(m_id, unit);     // Init folded with 0x4c4af0
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         RemoveUnitFromGroup(unit, unit->m_pGroup);
     }
@@ -1014,7 +1014,7 @@ void CMisUnitsConfig::OnUnitDestroyed(CUnit* unit, sObject* killer, int cause)
     sid.id = ctl->m_nAttacker;
     sid.machine = 0;
     CUnitDestroyedMsg* msg = new CUnitDestroyedMsg(false);
-    msg->Init(m_id, (SNetEntity*)unit, sid, cause, tonnage);
+    msg->Init(m_id, unit, sid, cause, tonnage);
     MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
     CUnit* killerUnit = 0;
     if (!sid.IsNil())
@@ -1044,7 +1044,7 @@ void CMisUnitsConfig::UpdateUnits()
         double d = DistanceToPlayer(unit);      // (DistanceToPlayer only reads)
         if ((d < 34000.0 && d > m_d28) || human) {
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
-            msg->Init(m_id, (SNetEntity*)unit);
+            msg->Init(m_id, unit);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             SetupUnit(unit);
         }
@@ -1061,7 +1061,7 @@ void CMisUnitsConfig::UpdateUnits()
                 continue;
             }
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
-            msg->Init(m_id, (SNetEntity*)group->m_pLeader);
+            msg->Init(m_id, group->m_pLeader);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             SetupGroup(group);
         }

@@ -114,27 +114,8 @@ public:
         virtual ~NAME() {} \
         virtual void Serialize(CMsgStream* s);
 
-// Anything replicated by id: the id lives at +3c (units, groups, 3D instances).
-struct SNetEntity {
-    char _a[0x3c];
-    SIDNet m_netID;                              // +3c
-};
-
-// A 3D instance record as seen by CRemove3DInstMsg::Init.
-struct S3DInstance : public CEarthCoords {       // +00 position
-    char _a[0x34 - 0x20];
-    int m_nType;                                 // +34
-    char _b[0x3c - 0x38];
-    SIDNet m_netID;                              // +3c
-    char _c[0x78 - 0x40];
-    int m_nClass;                                // +78
-    int m_nFlags;                                // +7c
-};
-
-struct SNetGroup {
-    char _a[0x0c];
-    SIDNet m_netID;                              // +0c
-};
+// The replicated mission objects are SimData's (SimData.h, through MissionBase.h): CUnit, CUnitGroup, CEvent,
+// CRandomUnitGroup / CRandomUnitGroupInst; their net id is CMissObjID::m_ID.
 // 0x6f: periodic logic update.
 class CUpdateLogicMsg : public TNetMessage<TMisNetMsg<0x6f>, 7> {
     MISNET_MSG(CUpdateLogicMsg, 0x6f, 7)
@@ -147,7 +128,7 @@ class CCreateRndGrpInstMsg : public TNetMessage<TMisNetMsg<0x70>, 7> {
     SIDNet m_group;                              // +28
     SIDNet m_inst;                               // +2c
     int m_count;                                 // +30
-    void Init(SIDNet to, SNetEntity* group, SNetEntity* inst, int count);
+    void Init(SIDNet to, CRandomUnitGroup* group, CRandomUnitGroupInst* inst, int count);
 };
 
 // 0x71: remove a 3D instance.
@@ -155,23 +136,23 @@ class CRemove3DInstMsg : public TNetMessage<TMisNetMsg<0x71>, 7> {
     MISNET_MSG(CRemove3DInstMsg, 0x71, 7)
     SIDNet m_inst;                               // +28
     CEarthCoords m_pos;                          // +30
-    int m_nClass;                                // +50
-    int m_nFlags;                                // +54
-    int m_nType;                                 // +58
-    void Init(SIDNet to, S3DInstance* inst);
+    union { int m_n50; float m_fHeading; };      // +50 the unit's CUnit::m_fHeading
+    union { int m_n54; float m_fSpeed; };        // +54 its m_fSpeed
+    int m_nWaypoint;                             // +58 its m_nCurWaypoint
+    void Init(SIDNet to, CUnit* unit);
 };
 
 // 0x72-0x75, 0x78: messages carrying a single object id.
 class CCreate3DInstMsg : public TNetMessage<TMisNetMsg<0x72>, 7> {
     MISNET_MSG(CCreate3DInstMsg, 0x72, 7)
     SIDNet m_obj;                                // +28
-    void Init(SIDNet to, SNetEntity* obj);
+    void Init(SIDNet to, CUnit* unit);
 };
 
 class CDisbandGroupMsg : public TNetMessage<TMisNetMsg<0x73>, 7> {
     MISNET_MSG(CDisbandGroupMsg, 0x73, 7)
     SIDNet m_group;                              // +28
-    void Init(SIDNet to, SNetGroup* group);
+    void Init(SIDNet to, CUnitGroup* group);
 };
 
 class CDetachFromGroupMsg : public TNetMessage<TMisNetMsg<0x74>, 7> {
@@ -188,7 +169,7 @@ class CWPReachedMsg : public TNetMessage<TMisNetMsg<0x76>, 7> {
     MISNET_MSG(CWPReachedMsg, 0x76, 7)
     SIDNet m_unit;                               // +28
     int m_nWaypoint;                             // +2c
-    void Init(SIDNet to, SNetEntity* unit, int wp);
+    void Init(SIDNet to, CUnit* unit, int wp);
 };
 
 class CUnitDestroyedMsg : public TNetMessage<TMisNetMsg<0x77>, 7> {
@@ -197,7 +178,7 @@ class CUnitDestroyedMsg : public TNetMessage<TMisNetMsg<0x77>, 7> {
     SIDNet m_killer;                             // +2c
     int m_nCause;                                // +30
     int m_nTonnage;                              // +34
-    void Init(SIDNet to, SNetEntity* unit, SIDNet killer, int cause, int tonnage);
+    void Init(SIDNet to, CUnit* unit, SIDNet killer, int cause, int tonnage);
 };
 
 class CLocationReachedMsg : public TNetMessage<TMisNetMsg<0x78>, 7> {
@@ -215,7 +196,7 @@ class CCreateAirStrikeMsg : public TNetMessage<TMisNetMsg<0x79>, 7> {
     int m_nSide;                                 // +38
     CEarthCoords m_from;                         // +40
     CEarthCoords m_to;                           // +60
-    void Init(SIDNet to, SNetEntity* base, int planes, int type, SNetEntity* target, int side,
+    void Init(SIDNet to, CUnit* base, int planes, int type, CUnit* target, int side,
               CEarthCoords from, CEarthCoords dest);
 };
 
@@ -270,10 +251,10 @@ class CEventsStateISMsg : public TNetMessage<TMisNetMsg<0x7c>, 2> {
     MISNET_MSG(CEventsStateISMsg, 0x7c, 2)
     CEventsStateISMsg() : Base(false) { m_Flags = 0; m_event.machine = 0; }
     SIDNet m_event;                              // +28
-    unsigned char m_bActive;                     // +2c
-    unsigned char m_bDone;                       // +2d
+    bool m_bFired;                               // +2c the event's CEvent::m_bFired
+    bool m_bDone;                                // +2d its m_bDone
     virtual bool OnReceive(IMessenger* m);
-    void Init(SIDNet to, struct SNetEvent* ev);   // inline, below SNetEvent
+    void Init(SIDNet to, CEvent* ev);   // inline, below
 };
 
 class C3DUnitsDataMsg : public TNetMessage<TMisNetMsg<0x7d>, 2> {
@@ -285,20 +266,11 @@ class C3DUnitsDataMsg : public TNetMessage<TMisNetMsg<0x7d>, 2> {
     void Init(SIDNet to, SIDNet unit, int data) { m_To = to; m_unit = unit; m_data = data; }
 };
 
-// A mission event as replicated by CEventsStateISMsg (SimData CEvent).
-struct SNetEvent {
-    char _a[0x0c];
-    SIDNet m_netID;                              // +0c
-    char _b[0x2c - 0x10];
-    unsigned char m_bActive;                     // +2c
-    unsigned char m_bDone;                       // +2d
-};
-
-inline void CEventsStateISMsg::Init(SIDNet to, SNetEvent* ev)
+inline void CEventsStateISMsg::Init(SIDNet to, CEvent* ev)
 {
     m_To = to;
-    m_event = ev->m_netID;
-    m_bActive = ev->m_bActive;
+    m_event = ev->m_ID;
+    m_bFired = ev->m_bFired;
     m_bDone = ev->m_bDone;
 }
 

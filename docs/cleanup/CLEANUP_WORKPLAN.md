@@ -1337,6 +1337,13 @@ listed here and in the commit):
   unit_Ship::m_vV (MisUnits.cpp includes Hydro.h, #line kept). CSubTargeting's mission / terrain are typed
   (CMisUnitsConfig*, CTerrain*); its sh3.order line had a stale older signature and now names the real ctor;
   m_n18 = m_nDestroyed = m_pMission->m_destroyed.m_nCount. V1: PASS.
+- Mission: MisNet's id views removed: SNetEntity / S3DInstance / SNetGroup / SNetEvent (MisNet.h) and SSimUnit /
+  SSimEvent (MisNet.cpp) are SimData's CUnit, CUnitGroup, CEvent, CRandomUnitGroup / CRandomUnitGroupInst; the net id
+  is CMissObjID::m_ID. The messages' Init take those classes (sh3.order follows, 7 renames). Findings: the '3D data'
+  C3DUnitsDataMsg replicates is CUnit::m_nCurWaypoint (+0x34); CRemove3DInstMsg's 'class' / 'flags' are the unit's
+  m_fHeading / m_fSpeed (unions over m_n50 / m_n54, serialized as ints as before) and its 'type' is m_nWaypoint; the
+  event times are the m_dReportTimer of the CUnit / CRandomUnitGroupInst; CEventsStateISMsg's flags are bool
+  m_bFired / m_bDone as CEvent's (serialized through (unsigned char*)). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

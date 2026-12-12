@@ -17,20 +17,6 @@ enum {
     SIMTYPE_EVENT = 0x20001102,
 };
 
-struct SSimUnit : public CTypeID {
-    char _a[0x34 - 0x08];
-    SSimUnit* m_pLeader;                         // +34 group: leader unit / unit: 3D data
-    char _b[0x60 - 0x38];
-    double m_dEventTime;                         // +60 (events)
-    char _c[0x90 - 0x68];
-    double m_dReportTime;                        // +90 (units)
-};
-
-struct SSimEvent {
-    char _a[0x2c];
-    unsigned char m_bActive;                     // +2c
-    unsigned char m_bDone;                       // +2d
-};
 template <> unsigned short TMisNetMsg<0x6f>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x70>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x71>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x72>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x73>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x74>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x75>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x76>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x77>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x78>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x79>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x7a>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x7b>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x7c>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x7d>::GetObjectType/**/();  // FITTED: declared before use, defined below (emission order)
 class CUnitGroupRT {
 public:
@@ -77,41 +63,41 @@ void CMisUnitsConfig::ConfigObject(unsigned int cfg)
 }
 
 // FUNCTION: SH3 0x004c4ab0
-void CCreateRndGrpInstMsg::Init(SIDNet to, SNetEntity* group, SNetEntity* inst, int count)
+void CCreateRndGrpInstMsg::Init(SIDNet to, CRandomUnitGroup* group, CRandomUnitGroupInst* inst, int count)
 {
     m_To = to;
-    m_group = group->m_netID;
-    m_inst = inst->m_netID;
+    m_group = group->m_ID;
+    m_inst = inst->m_ID;
     m_count = count;
 }
 
 // FUNCTION: SH3 0x004c4af0
-void CCreate3DInstMsg::Init(SIDNet to, SNetEntity* obj)
+void CCreate3DInstMsg::Init(SIDNet to, CUnit* unit)
 {
     m_To = to;
-    m_obj = obj->m_netID;
+    m_obj = unit->m_ID;
 }
 
 // FUNCTION: SH3 0x004c4b20
-void CDisbandGroupMsg::Init(SIDNet to, SNetGroup* group)
+void CDisbandGroupMsg::Init(SIDNet to, CUnitGroup* group)
 {
     m_To = to;
-    m_group = group->m_netID;
+    m_group = group->m_ID;
 }
 
 // FUNCTION: SH3 0x004c4b50
-void CWPReachedMsg::Init(SIDNet to, SNetEntity* unit, int wp)
+void CWPReachedMsg::Init(SIDNet to, CUnit* unit, int wp)
 {
     m_To = to;
-    m_unit = unit->m_netID;
+    m_unit = unit->m_ID;
     m_nWaypoint = wp;
 }
 
 // FUNCTION: SH3 0x004c4b80
-void CUnitDestroyedMsg::Init(SIDNet to, SNetEntity* unit, SIDNet killer, int cause, int tonnage)
+void CUnitDestroyedMsg::Init(SIDNet to, CUnit* unit, SIDNet killer, int cause, int tonnage)
 {
     m_To = to;
-    m_unit = unit->m_netID;
+    m_unit = unit->m_ID;
     m_killer = killer;
     m_nCause = cause;
     m_nTonnage = tonnage;
@@ -193,14 +179,14 @@ void CLocationReachedMsg::Serialize(CMsgStream* s)
 }
 
 // FUNCTION: SH3 0x004c5750
-void CCreateAirStrikeMsg::Init(SIDNet to, SNetEntity* base, int planes, int type, SNetEntity* target,
+void CCreateAirStrikeMsg::Init(SIDNet to, CUnit* base, int planes, int type, CUnit* target,
                                int side, CEarthCoords from, CEarthCoords dest)
 {
     m_To = to;
-    m_base = base->m_netID;
+    m_base = base->m_ID;
     m_nPlanes = planes;
     m_nType = type;
-    m_target = target->m_netID;
+    m_target = target->m_ID;
     m_nSide = side;
     m_from = from;
     m_to = dest;
@@ -289,16 +275,16 @@ bool CMissLogicSaveMsg::OnSend(IMessenger* m)
 // FUNCTION: SH3 0x004c5ae0
 bool CUnitsReportTimeISMsg::OnReceive(IMessenger* m)
 {
-    SSimUnit* obj = (SSimUnit*)FindSimObject(m_unit); STAB_DO(if (!obj) return true)   // MIS-26: unknown ID: the message is consumed
+    CTypeID* obj = FindSimObject(m_unit); STAB_DO(if (!obj) return true)   // MIS-26: unknown ID: the message is consumed
     switch (obj->GetTypeID()) {
     case SIMTYPE_EVENT:
-        obj->m_dEventTime = m_dReportTime;
+        ((CRandomUnitGroupInst*)obj)->m_dReportTimer = m_dReportTime;
         break;
     case SIMTYPE_GROUP:
         ((CUnitGroup*)obj)->SetSecondsUntilReport(m_dReportTime);   // SimData's own class (fableL19): its members are not dllimport for clients, the call binds the import library's thunk 0x4d6862 by the real name.  The view CUnitGroupRT above is unused now and left in place (a declaration less redraws the heap-tied thunk batch).
         break;
     case SIMTYPE_UNIT:
-        obj->m_dReportTime = m_dReportTime;
+        ((CUnit*)obj)->m_dReportTimer = m_dReportTime;
         break;
     }
     return true;
@@ -307,8 +293,8 @@ bool CUnitsReportTimeISMsg::OnReceive(IMessenger* m)
 // FUNCTION: SH3 0x004c5b50
 bool CEventsStateISMsg::OnReceive(IMessenger* m)
 {
-    SSimEvent* ev = (SSimEvent*)FindSimObject(m_event); STAB_DO(if (!ev) return true)   // MIS-26
-    ev->m_bActive = m_bActive;
+    CEvent* ev = (CEvent*)FindSimObject(m_event); STAB_DO(if (!ev) return true)   // MIS-26
+    ev->m_bFired = m_bFired;
     ev->m_bDone = m_bDone;
     return true;
 }
@@ -316,13 +302,13 @@ bool CEventsStateISMsg::OnReceive(IMessenger* m)
 // FUNCTION: SH3 0x004c5b80
 bool C3DUnitsDataMsg::OnReceive(IMessenger* m)
 {
-    SSimUnit* obj = (SSimUnit*)FindSimObject(m_unit); STAB_DO(if (!obj) return true)   // MIS-26
+    CTypeID* obj = FindSimObject(m_unit); STAB_DO(if (!obj) return true)   // MIS-26
     switch (obj->GetTypeID()) {
     case SIMTYPE_GROUP:
-        STAB_DO(if (!obj->m_pLeader) break) *(int*)((char*)obj->m_pLeader + 0x34) = m_data;   // MIS-26/MIS-08: leaderless group
+        STAB_DO(if (!((CUnitGroup*)obj)->m_pLeader) break) ((CUnitGroup*)obj)->m_pLeader->m_nCurWaypoint = m_data;   // MIS-26/MIS-08: leaderless group
         break;
     case SIMTYPE_UNIT:
-        *(int*)&obj->m_pLeader = m_data;
+        ((CUnit*)obj)->m_nCurWaypoint = m_data;
         break;
     }
     return true;
@@ -370,13 +356,13 @@ CRemove3DInstMsg::CRemove3DInstMsg(bool owned) : Base(owned)
 }
 
 // FUNCTION: SH3 0x004c6820
-void CRemove3DInstMsg::Init(SIDNet to, S3DInstance* inst)
+void CRemove3DInstMsg::Init(SIDNet to, CUnit* inst)
 {
     m_To = to;
-    m_inst = inst->m_netID;
-    m_nClass = inst->m_nClass;
-    m_nFlags = inst->m_nFlags;
-    m_nType = inst->m_nType;
+    m_inst = inst->m_ID;
+    m_fHeading = inst->m_fHeading;
+    m_fSpeed = inst->m_fSpeed;
+    m_nWaypoint = inst->m_nCurWaypoint;
     CEarthCoords pos(*inst);
     m_pos.m_lTypeID = pos.m_lTypeID;
     m_pos.m_dX = pos.m_dX;
@@ -393,9 +379,9 @@ void CRemove3DInstMsg::Serialize(CMsgStream* s)
     ar->SerializeDouble(m_pos.m_dX);
     ar->SerializeDouble(m_pos.m_dZ);
     ar->SerializeFloat(m_pos.m_fY);
-    ar->SerializeInt(m_nClass);
-    ar->SerializeInt(m_nFlags);
-    ar->SerializeInt(m_nType);
+    ar->SerializeInt(m_n50);
+    ar->SerializeInt(m_n54);
+    ar->SerializeInt(m_nWaypoint);
 }
 
 // FUNCTION: SH3 0x004c6960
@@ -546,8 +532,8 @@ void CEventsStateISMsg::Serialize(CMsgStream* s)
     CNetArchive* ar = (CNetArchive*)s;
     ar->Serialize(&m_To);
     ar->Serialize(&m_event);
-    ar->SerializeUChar(&m_bActive);
-    ar->SerializeUChar(&m_bDone);
+    ar->SerializeUChar((unsigned char*)&m_bFired);
+    ar->SerializeUChar((unsigned char*)&m_bDone);
 }
 
 // FUNCTION: SH3 0x004c7450
@@ -613,14 +599,14 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
     for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
         CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
         CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg(); /*@845*/
-        msg->Init(m_id, ((SNetEntity*)unit)->m_netID, ((SSimUnit*)unit)->m_dReportTime);
+        msg->Init(m_id, unit->m_ID, unit->m_dReportTimer);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         if (unit->m_bPersistent) {
 
 
 
             C3DUnitsDataMsg* data = new(__FILE__, __LINE__) C3DUnitsDataMsg(); /*@852*/
-            data->Init(m_id, ((SNetEntity*)unit)->m_netID, ((S3DInstance*)unit)->m_nType);
+            data->Init(m_id, unit->m_ID, unit->m_nCurWaypoint);
             MsgNet::GetDefaultMessenger()->Post(data, 0, 0);
         }
     }
@@ -629,14 +615,14 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
 
 
         CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg(); /*@861*/
-        msg->Init(m_id, ((SNetGroup*)group)->m_netID, ((SSimUnit*)group->m_pLeader)->m_dReportTime);
+        msg->Init(m_id, group->m_ID, group->m_pLeader->m_dReportTimer);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         if (group->m_pLeader->m_bPersistent) {
 
 
 
             C3DUnitsDataMsg* data = new(__FILE__, __LINE__) C3DUnitsDataMsg(); /*@868*/
-            data->Init(m_id, ((SNetGroup*)group)->m_netID, ((S3DInstance*)group->m_pLeader)->m_nType);
+            data->Init(m_id, group->m_ID, group->m_pLeader->m_nCurWaypoint);
             MsgNet::GetDefaultMessenger()->Post(data, 0, 0);
         }
     }
@@ -647,7 +633,7 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
 
 
             CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg(); /*@879*/
-            msg->Init(m_id, ((SNetEntity*)inst)->m_netID, ((SSimUnit*)inst)->m_dEventTime);
+            msg->Init(m_id, inst->m_ID, inst->m_dReportTimer);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         }
     }
@@ -657,7 +643,7 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
 
 
         CEventsStateISMsg* msg = new(__FILE__, __LINE__) CEventsStateISMsg(); /*@889*/
-        msg->Init(m_id, (SNetEvent*)ev);
+        msg->Init(m_id, ev);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
     }
 
@@ -696,12 +682,12 @@ bool CMisUnitsConfig::HandleMessage(MsgNet::IBaseObject* from)
     }
     case 0x71: {
         CRemove3DInstMsg* msg = (CRemove3DInstMsg*)from;
-        S3DInstance* unit = (S3DInstance*)FindSimObject(msg->m_inst);
+        CUnit* unit = (CUnit*)FindSimObject(msg->m_inst);
         if (!unit)
             break;
-        unit->m_nClass = msg->m_nClass;
-        unit->m_nFlags = msg->m_nFlags;
-        unit->m_nType = msg->m_nType;
+        unit->m_fHeading = msg->m_fHeading;
+        unit->m_fSpeed = msg->m_fSpeed;
+        unit->m_nCurWaypoint = msg->m_nWaypoint;
         unit->m_dX = msg->m_pos.m_dX;
         unit->m_dZ = msg->m_pos.m_dZ;
         unit->m_fY = msg->m_pos.m_fY;

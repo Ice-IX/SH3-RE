@@ -3178,11 +3178,11 @@ WinMain@16
 ?GetName@?$TObjectCreator@VCEventsStateISMsg@@$0HM@@MsgNet@@UAEPBDXZ
 ?GetCreator@?$TObjectCreator@VC3DUnitsDataMsg@@$0HN@@MsgNet@@UAEPAVIObjectCreator@2@XZ
 ?GetName@?$TObjectCreator@VC3DUnitsDataMsg@@$0HN@@MsgNet@@UAEPBDXZ
-?Init@CCreateRndGrpInstMsg@@QAEXUSIDNet@MsgNet@@PAUSNetEntity@@1H@Z
-?Init@CCreate3DInstMsg@@QAEXUSIDNet@MsgNet@@PAUSNetEntity@@@Z
-?Init@CDisbandGroupMsg@@QAEXUSIDNet@MsgNet@@PAUSNetGroup@@@Z
-?Init@CWPReachedMsg@@QAEXUSIDNet@MsgNet@@PAUSNetEntity@@H@Z
-?Init@CUnitDestroyedMsg@@QAEXUSIDNet@MsgNet@@PAUSNetEntity@@0HH@Z
+?Init@CCreateRndGrpInstMsg@@QAEXUSIDNet@MsgNet@@PAVCRandomUnitGroup@@PAVCRandomUnitGroupInst@@H@Z
+?Init@CCreate3DInstMsg@@QAEXUSIDNet@MsgNet@@PAVCUnit@@@Z
+?Init@CDisbandGroupMsg@@QAEXUSIDNet@MsgNet@@PAVCUnitGroup@@@Z
+?Init@CWPReachedMsg@@QAEXUSIDNet@MsgNet@@PAVCUnit@@H@Z
+?Init@CUnitDestroyedMsg@@QAEXUSIDNet@MsgNet@@PAVCUnit@@0HH@Z
 ?Init@CLocationReachedMsg@@QAEXUSIDNet@MsgNet@@0@Z
 ?GetInterface@CMisUnitsConfig@@UAEPAXIG@Z
 ?ConfigObject@CMisUnitsConfig@@UAEXI@Z
@@ -3334,7 +3334,7 @@ WinMain@16
 ?Serialize@CDisbandGroupMsg@@UAEXPAUCMsgStream@MsgNet@@@Z
 ?Serialize@CLocationReachedMsg@@UAEXPAUCMsgStream@MsgNet@@@Z
 ?Serialize@CSetGroupLeaderMsg@@UAEXPAUCMsgStream@MsgNet@@@Z
-?Init@CCreateAirStrikeMsg@@QAEXUSIDNet@MsgNet@@PAUSNetEntity@@HH1HVCEarthCoords@@2@Z
+?Init@CCreateAirStrikeMsg@@QAEXUSIDNet@MsgNet@@PAVCUnit@@HH1HVCEarthCoords@@2@Z
 ?OnReceive@CMissLogicSaveMsg@@UAE_NPAVIMessenger@MsgNet@@@Z
 ?OnSend@CMissLogicSaveMsg@@UAE_NPAVIMessenger@MsgNet@@@Z
 ?OnReceive@CUnitsReportTimeISMsg@@UAE_NPAVIMessenger@MsgNet@@@Z
@@ -3440,7 +3440,7 @@ WinMain@16
 ??_ECRemove3DInstMsg@@W3AEPAXI@Z
 ??_GCRemove3DInstMsg@@UAEPAXI@Z
 ??_ECRemove3DInstMsg@@UAEPAXI@Z
-?Init@CRemove3DInstMsg@@QAEXUSIDNet@MsgNet@@PAUS3DInstance@@@Z
+?Init@CRemove3DInstMsg@@QAEXUSIDNet@MsgNet@@PAVCUnit@@@Z
 ?Serialize@CRemove3DInstMsg@@UAEXPAUCMsgStream@MsgNet@@@Z
 ??0CCreate3DInstMsg@@QAE@_N@Z
 ??_ECCreate3DInstMsg@@W3AEPAXI@Z
