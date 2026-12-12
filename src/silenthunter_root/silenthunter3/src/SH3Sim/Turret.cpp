@@ -150,18 +150,9 @@ sRuntimeClass *obj_Turret::GetRuntimeClass()
     return &s_TurretClass;
 }
 
-// The turret's visual parts (+0x104/+0x108 yaw, +0x10C/+0x110 pitch): slot 0 sets the angle,
-// slots 4/5 give the part's own limits.   // our view
-class CSimTurretPart
-{
-public:
-    virtual void SetAngle(float a, int axis);
-    virtual void vf1();
-    virtual void vf2();
-    virtual void vf3();
-    virtual float GetMin();
-    virtual float GetMax();
-};
+// The turret's visual parts (+0x104/+0x108 yaw, +0x10C/+0x110 pitch) are anim.act's IExtAnim: SetValue sets the
+// angle, GetMin / GetMax give the part's own limits (were the CSimTurretPart view).
+#include "../anim/ExtAnim.h"
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
@@ -173,8 +164,8 @@ __forceinline float SimClampTo(float v, float lo, float hi)
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
-#define TURRET_PART(p) ((CSimTurretPart *)(p))      // our view
-#define OBJ_M(o) (((sObject *)(o))->local.m)        // our view
+#define TURRET_PART(p) ((IExtAnim *)(p))            // (the name, then the part: m_pObj104 / m_pObj10C)
+#define OBJ_M(o) (((sObject *)(o))->local.m)
 
 // Bind the turret: find the visual parts' animation controllers and narrow the limits to theirs,
 // find the train and barrel objects, inherit the restrictions of the turrets above, convert the
@@ -322,9 +313,9 @@ int obj_Turret::Init()
     float ya = m_Yaw.m_f14 - m_Yaw.m_f4;
     SimWrap(&ya, 0, 6.2831850f);
     if (m_pObj104[1])
-        TURRET_PART(m_pObj104[1])->SetAngle(ya * 57.295784f, -1);
+        TURRET_PART(m_pObj104[1])->SetValue(ya * 57.295784f, -1);
     if (m_pObj104[0])
-        TURRET_PART(m_pObj104[0])->SetAngle(ya * 57.295784f, -1);
+        TURRET_PART(m_pObj104[0])->SetValue(ya * 57.295784f, -1);
     else if (m_pB4) {
         float (*m)[3] = OBJ_M(m_pB4);
         float s = (float)sin(ya);
@@ -337,9 +328,9 @@ int obj_Turret::Init()
     float pa = m_Pitch.m_f14 - m_Pitch.m_f4;
     SimWrap(&pa, -3.1415925f, 3.1415925f);
     if (m_pObj10C[1])
-        TURRET_PART(m_pObj10C[1])->SetAngle(pa * 57.295784f, -1);
+        TURRET_PART(m_pObj10C[1])->SetValue(pa * 57.295784f, -1);
     if (m_pObj10C[0])
-        TURRET_PART(m_pObj10C[0])->SetAngle(pa * 57.295784f, -1);
+        TURRET_PART(m_pObj10C[0])->SetValue(pa * 57.295784f, -1);
     else if (m_pB8) {
         float c = fastcos(pa);
         float s = fastsin(pa);
@@ -448,17 +439,17 @@ void obj_Turret::Update(float dt)
     float ya = m_Yaw.m_f14 - m_Yaw.m_f4;
     SimWrap(&ya, 0, 6.2831850f);
     if (m_pObj104[1])
-        ((CSimTurretPart *)m_pObj104[1])->SetAngle(ya * 57.295784f, -1);
+        ((IExtAnim *)m_pObj104[1])->SetValue(ya * 57.295784f, -1);
     if (m_pObj104[0])
-        ((CSimTurretPart *)m_pObj104[0])->SetAngle(ya * 57.295784f, -1);
+        ((IExtAnim *)m_pObj104[0])->SetValue(ya * 57.295784f, -1);
     else if (m_pB4)
         SimRotate(((sObject *)m_pB4)->local.m, 0, 2, fastsin(ya), fastcos(ya));
     float pa = m_Pitch.m_f14 - m_Pitch.m_f4;
     SimWrap(&pa, -3.1415925f, 3.1415925f);
     if (m_pObj10C[1])
-        ((CSimTurretPart *)m_pObj10C[1])->SetAngle(pa * 57.295784f, -1);
+        ((IExtAnim *)m_pObj10C[1])->SetValue(pa * 57.295784f, -1);
     if (m_pObj10C[0])
-        ((CSimTurretPart *)m_pObj10C[0])->SetAngle(pa * 57.295784f, -1);
+        ((IExtAnim *)m_pObj10C[0])->SetValue(pa * 57.295784f, -1);
     else if (m_pB8)
         SimRotate(((sObject *)m_pB8)->local.m, 1, 2, fastsin(pa), fastcos(pa));
     ((sObject *)m_pB4)->local.flag = true;

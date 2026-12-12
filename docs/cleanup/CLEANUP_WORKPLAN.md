@@ -1122,6 +1122,9 @@ listed here and in the commit):
   dll_check / func_eq JSONs). AIShip's CSimShipView::Stop and AIAirplane's CSimShip41 views of it go. V1: rename
   only; cmdr_AIAirplane::vf39 codegen-only (the order 0 is a float now: push ecx / mov [esp], 0 for push 0, the
   same bits).
+- Cannon / Turret: CSimTurretPart (both files) and CSimAnimView are anim.act's IExtAnim (anim/ExtAnim.h: slot 0
+  SetValue, 4 / 5 GetMin / GetMax, 7 Play); Cannon's CSimCannonUnit is CSimUnitBase (m_Frame, m_vV,
+  GetPointVelocity). Cannon's sObject reads: + 0x90 world.t, + 0x6C world.m. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

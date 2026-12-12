@@ -533,43 +533,14 @@ int wpn_Cannon::vf37(int type, int n, int p3, int p4)
     return 0;
 }
 
-// The unit carrying the cannon (CSimUnitBase, SimUnit.h) as Update sees it.   // our view
-class CSimCannonUnit : public CSimController
-{
-public:
-    char  m_c58[0x8C - 0x58];
-    char  m_Frame[0x34];                    // +0x8C  Transform3D
-    float m_vC0[13];                        // +0xC0
-    float m_vV[3];                          // +0xF4  velocity
-    virtual float GetEnergy();                                             // 25
-    virtual void GetPointVelocity(float *out, float *r);                   // 26
-};
-
-// The reload animation's controller (anm_reload): slot 7 plays it.   // our view
-class CSimAnimView
-{
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void Play(int mode, float speed);
-};
+#include "SimUnit.h"            // CSimUnitBase: the unit carrying the cannon (was the CSimCannonUnit view)
+#include "../anim/ExtAnim.h"   // IExtAnim: the reload animation and the barrel parts (were the CSimAnimView /
+                               // CSimTurretPart views)
 
 __declspec(noinline) float SimAngDist2(float a, float b);    // 0x1000e8f0 (FITTED noinline and name)
 
 // The float members kept in int fields (the original's types are unknown).   // FITTED
 #define CAN_F(m) (*(float *)&(m))
-
-// The rotating barrel parts of obj_Turret (+0x10C, +0x110): slot 0 sets the angle.   // our view
-class CSimTurretPart
-{
-public:
-    virtual void SetAngle(float a, int axis);
-};
 
 // Per frame: the automatic aim with lead (see the file header), the turret motion, the barrel
 // recoil animation, the clip reload, and the salvo: when the interval has run out and the gun
@@ -584,18 +555,18 @@ void wpn_Cannon::Update(float dt)
         if (CAN_F(m_n1B8) < 0)
             CAN_F(m_n1B8) = 0;
     }
-    if (((float *)(m_pB4 + 0x90))[1] < 0)
+    if (((sObject *)m_pB4)->world.t[1] < 0)
         return;
     if (!(m_n130 & 1) && CAN_F(m_n16C) == 0 && m_Yaw.m_f10 == m_Yaw.m_f14 && m_Pitch.m_f10 == m_Pitch.m_f14)
         return;
-    CSimCannonUnit *u = (CSimCannonUnit *)m_Link.m_pTarget;
+    CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;
     sObject *uo = (sObject *)u->target;
     if (m_n130 == 1 && *m_pA8 != 0 && !(*m_pA4 >= 0.6f) && (m_v1CC[0] != 0 || m_v1CC[1] != 0 || m_v1CC[2] != 0)) {
         float d[3];
         d[0] = m_v1CC[0] + m_v1E4[0];
         d[1] = m_v1CC[1] + m_v1E4[1];
         d[2] = m_v1CC[2] + m_v1E4[2];
-        float *base = (float *)(m_pB4 + 0x90);
+        float *base = ((sObject *)m_pB4)->world.t;
         d[0] -= base[0] * 10.0f;
         d[1] -= base[1] * 10.0f;
         d[2] -= base[2] * 10.0f;
@@ -645,9 +616,9 @@ void wpn_Cannon::Update(float dt)
         b->local.t[2] = b->local.m[2][2] * CAN_F(m_n174) + m_v15C[2];
         ((sObject *)m_p158)->local.flag = true;
         if (m_pObj10C[0])
-            ((CSimTurretPart *)m_pObj10C[0])->SetAngle(m_Pitch.m_f14 * 57.295784f + r * 0.5f, -1);
+            ((IExtAnim *)m_pObj10C[0])->SetValue(m_Pitch.m_f14 * 57.295784f + r * 0.5f, -1);
         if (m_pObj10C[1])
-            ((CSimTurretPart *)m_pObj10C[1])->SetAngle(m_Pitch.m_f14 * 57.295784f + r * 2.5f, -1);
+            ((IExtAnim *)m_pObj10C[1])->SetValue(m_Pitch.m_f14 * 57.295784f + r * 2.5f, -1);
         return;
     }
     if (m_f184 != 0) {
@@ -660,7 +631,7 @@ void wpn_Cannon::Update(float dt)
             return;
         m_f184 = 0;
         if (m_p188)
-            ((CSimAnimView *)m_p188)->Play(2, 1.0f);
+            ((IExtAnim *)m_p188)->Play(2, 1.0f);
         CAN_F(m_n1AC) -= m_f180;
     } else {
         if (!m_n17C) {
@@ -685,11 +656,11 @@ void wpn_Cannon::Update(float dt)
                     return;
             }
             float p[3];
-            float *bp = (float *)(m_p158 + 0x90);
+            float *bp = ((sObject *)m_p158)->world.t;
             p[0] = bp[0] * 10.0f;
             p[1] = bp[1] * 10.0f;
             p[2] = bp[2] * 10.0f;
-            VectorInverseTransform(p, *(Transform3D *)&u->m_Frame, p);
+            VectorInverseTransform(p, u->m_Frame.T(), p);
             u->GetPointVelocity(p, p);
             p[0] *= 0.1f;
             p[1] *= 0.1f;
@@ -702,7 +673,7 @@ void wpn_Cannon::Update(float dt)
             for (; m_n1A4 < n; m_n1A4++) {
                 if (!m_n17C)
                     break;
-                float *ax = (float *)(m_p158 + 0x6C);
+                float *ax = ((sObject *)m_p158)->world.m[0];   // (the rows; [2], [5], [8]: the z column)
                 float v[3];
                 v[0] = ax[2];
                 v[1] = ax[5];
@@ -777,8 +748,7 @@ float SimRandom(float lo, float hi)
 
 // The shell (its prototype for `type`) at the barrel's muzzle (m_pAmmo, a position per barrel),
 // moved into the world; the muzzle flash; the shell's direction, range and speed; the master
-// reports the shot to its net side.  The shell's fields are raw offsets of amun_Shell (Shell.cpp):
-// +0xA8 the trace, +0xB8 the range, +0xBC the speed, +0xC0 the direction.   // our view
+// reports the shot to its net side.
 // FUNCTION: SH3SIM 0x1000dd10
 CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool first)
 {
