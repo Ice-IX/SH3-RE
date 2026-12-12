@@ -9,9 +9,9 @@
 #include "../Utils/TRuntime.h"
 #include <math.h>
 #include "../Stability/Stability.h"
-class CSensorData;
+#include "SensorData.h"           // CSensorData, SensorDataBase, SensorSector
 class CSensorStation;
-typedef TRuntime<CSensorData, (int)0xDF28478D, sRenderController, CRuntimeProps> SensorDataBase;
+// (SensorDataBase: SensorData.h)
 typedef TRuntime<CSensorStation, (int)0xC64AA617, sController, CRuntimeProps> SensorStationBase;
 
 STAB_SWITCH(FixSensorStationCount, 1)
@@ -99,7 +99,7 @@ template <> SensorDataBase::RuntimeClass::RuntimeClass()
 }
 template <> SensorDataBase::RuntimeClass SensorDataBase::rtClass SH3CTL_RTCLASS_INIT;
 
-struct SensorSector { float Min; float Max; };      // "BearingMin/Max", "ElevationMin/Max"
+// (SensorSector, "BearingMin/Max" / "ElevationMin/Max": SensorData.h)
 
 // the signed difference a - b, folded into [-180, 180] (FITTED __forceinline: inlined in the original)
 static __forceinline float AngleDiff(float a, float b)
@@ -112,39 +112,9 @@ static __forceinline float AngleDiff(float a, float b)
     return d;
 }
 
-class CSensorData : public SensorDataBase
-{
-public:
-    int   m_nSensorType;            // +0x48  "SensorType" (Action makes it a mask)
-    bool  m_b4C;                    // +0x4C
-    float m_fPreciseRange;          // +0x50  "PreciseRange"
-    float m_fMaxRange;              // +0x54  "MaxRange"
-    float m_fMinHeight;             // +0x58  "MinHeight"
-    float m_fMaxHeight;             // +0x5C  "MaxHeight"
-    float m_fMinSensorHeight;       // +0x60  "MinSensorHeight"
-    float m_fMaxSensorHeight;       // +0x64  "MaxSensorHeight"
-    float m_fSurface;               // +0x68  "Surface"
-    float m_fRPMDetLevel;           // +0x6C  "RPMDetLevel"
-    float m_fSweepPeriod;           // +0x70  "SweepPeriod"
-    float m_fSweepArc;              // +0x74  "SweepArc"
-    float m_fProbInsideArc;         // +0x78  "ProbInsideArc"
-    bool  m_bRevolving;             // +0x7C  "Revolving"
-    bool  m_bSkipSweep;             // +0x7D  "SkipSweep"
-    int   m_n80;                    // +0x80
-    float m_fAngle;                 // +0x84  the current bearing
-    float m_fPrev;                  // +0x88  the bearing before the last step
-    float m_fStep;                  // +0x8C  the last step
-    float m_fTotalArc;              // +0x90  the sum of the bearing sectors
-    int   m_n94;                    // +0x94
-    int   m_nFlags;                 // +0x98  3
-    SensorSector *m_pBearing;       // +0x9C  "Bearing"
-    int   m_nBearing;               // +0xA0
-    SensorSector *m_pElevation;     // +0xA4  "Elevation"
-    int   m_nElevation;             // +0xA8
-    float m_fTarget;                // +0xAC
-    int   m_nCounted;               // COL-60 (stage 2): the g_nSensors index this instance counted, -1: none
-
-    CSensorData(sRuntimeInstance **list, sObject *owner) : SensorDataBase(list, owner), m_nSensorType(1), m_b4C(true),
+// CSensorData (SensorData.h): its constructors and destructor (in-class inline in the original)
+#line 147
+inline CSensorData::CSensorData(sRuntimeInstance **list, sObject *owner) : SensorDataBase(list, owner), m_nSensorType(1), m_b4C(true),
         m_fPreciseRange(0), m_fMaxRange(0), m_fMinHeight(0), m_fMaxHeight(0), m_fMinSensorHeight(0),
         m_fMaxSensorHeight(0), m_fSurface(0), m_fRPMDetLevel(0), m_fSweepPeriod(0), m_fSweepArc(0),
         m_fProbInsideArc(0), m_bRevolving(false), m_bSkipSweep(true), m_n80(0), m_fAngle(0), m_fPrev(0), m_fStep(0),
@@ -156,7 +126,7 @@ public:
         m_nElevation = 0; m_pElevation = 0;
         m_nCounted = -1;    // COL-60: the templates are not counted
     }
-    CSensorData(CSensorData &o) : SensorDataBase(o)
+inline CSensorData::CSensorData(CSensorData &o) : SensorDataBase(o)
     {
         m_nSensorType = o.m_nSensorType;
         m_b4C = o.m_b4C;
@@ -214,7 +184,7 @@ public:
         } else if (!StabOn() || (unsigned)m_nSensorType < 6)   // A2-SIM-06 (A, under Enabled): a copy of a run sensor carries the mask (8 / 16 / 32 for types 3..5): no write past the 6 counters; in-bounds values count as the original
         g_nSensors[m_nSensorType]++;
     }
-    virtual ~CSensorData()
+inline CSensorData::~CSensorData()
     {
         if (m_pBearing)
             EngFree(m_pBearing);
@@ -231,19 +201,7 @@ public:
                 break;
             }
     }
-    virtual void Action(float dt);
-    virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b) { return true; }
-    virtual void Rotate(int dir, float dt);                                 // 16
-    virtual void GetSweep(float *prev, float *next, bool *full);            // 17
-    virtual float GetAngle() { return m_fAngle; }                           // 18
-    virtual void SetAngle(float a);                                         // 19
-    virtual bool InBearing(float a);                                        // 20
-    virtual void Sweep(int dir, float step);                                // 21
-    virtual void RotateToTarget(float dt);                                  // 22
-    virtual void UpdateObject();                                            // 23
-    virtual void SetTarget(float a);                                        // 24
-    virtual void SetFlags(int f);                                           // 25
-};
+#line 217
 
 // FUNCTION: SH3CONTROLLERS 0x1000f5b0
 void CSensorData::Action(float dt)
