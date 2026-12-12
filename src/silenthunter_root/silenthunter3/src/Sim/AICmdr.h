@@ -46,20 +46,7 @@ struct SSimArmament
 // destructor clear it (MisUnits.cpp's ReleaseSunkCommander reads it).
 inline cmdr_AIUnit *&SimUnitCmdr(CUnit *u) { return *(cmdr_AIUnit **)&u->m_lTypeID; }
 
-// sh3.exe's AI manager (CGameSim +0x7ec).   // FITTED stand-in
-struct CSimAIHost
-{
-    virtual void vf0() = 0;
-    virtual void vf1() = 0;
-    virtual void vf2() = 0;
-    virtual void vf3() = 0;
-    virtual void vf4() = 0;
-    virtual void SetWaypoint(CUnit *g, int i) = 0;                            // +0x14
-    virtual void Detach(CUnit *g, int unit, int p) = 0;                       // +0x18
-    virtual void Disband(CUnitGroup *f) = 0;                                  // +0x1C
-    virtual void Leave(CUnit *g) = 0;                                         // +0x20
-    virtual void Promote(CUnit *g) = 0;                                       // +0x24
-};
+class CMisUnitsConfig;   // sh3.exe's AI manager (CGameSim::m_units; Mission/MisUnitsConfig.h): cmdr_AIUnit::AIHost (SimAIHost.h)
 
 // AI-01 (FixAIAfterLoad; AIShip.cpp): called by the fight and ship commanders' Refresh.  With the fix on
 // and c a started commander that has become master and still drives its unit: a unit controller
@@ -191,7 +178,7 @@ public:
     virtual void LeaveFormation();                                         // 27 0x1001e410
     void NextWaypoint();   /* 0x1001e4a0 (this esi; our name) */   __declspec(noinline) void LeaveGroup();                                // 0x1001e380 (this eax; FITTED noinline: one caller, out of line in the original)
 
-    CSimAIHost *AIHost() { return *(CSimAIHost **)((char *)m_pGame + 0x7ec); }
+    inline CMisUnitsConfig *AIHost();                                     // SimAIHost.h
     cmdr_AIUnit *Leader()                                                  // 0x1001e360 (this eax)
     {
         CUnitGroup *f = m_pRecord->m_pGroup;

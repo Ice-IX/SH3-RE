@@ -28,6 +28,7 @@
 #include "SimUnit.h"
 #include "Hydro.h"     // obj_Hydro, unit_Ship (the ships' fields)
 #include "Amun.h"      // CSimAmmo (SIMMSG_AMMOHIT's round)
+#include "SimAIHost.h"   // cmdr_AIUnit::AIHost: the mission's CMisUnitsConfig
 #include "SimAttached.h"   // CSimAttached::m_pA8 (the weapons' skill)
 #include "SimMath.h"
 #include <math.h>
@@ -654,7 +655,7 @@ void cmdr_AIShip::LeaveFormation()
         }
     }
     if (best) {
-        AIHost()->Promote(best->m_pRecord);
+        AIHost()->SetGroupLeader(best->m_pRecord);
         for (i = 0; i < f->m_units.m_size; i++) {
             cmdr_AIShip *c = (cmdr_AIShip *)SimUnitCmdr(f->m_units.m_data[i]);
             if (c && c != best) {
@@ -678,7 +679,7 @@ void cmdr_AIShip::LeaveFormation()
             a->Link(pp);
         }
     } else
-        AIHost()->Disband(f);
+        AIHost()->DisbandGroup(f);
 }
 
 // A new contact point starts from the current target's flags, age and position.

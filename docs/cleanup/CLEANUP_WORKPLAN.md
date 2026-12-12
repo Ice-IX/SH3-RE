@@ -1138,6 +1138,10 @@ listed here and in the commit):
 - AIAirplane's damage views (SSimWingPart, SSimPlaneWing, SSimRecOwner, SSimPlaneRec, SSimPlaneState) go: PS(u) is
   unit_Airplane; the wings' m_pObjects[0] / the records' m_p10 are CSimAttached parts (m_pA4), the records'
   m_pOwner->m_pC the per-propeller damage table, the wing's + 0x10 m_f08[2]. V1: PASS.
+- Sim/AICmdr.h's CSimAIHost stand-in goes: cmdr_AIUnit::AIHost is CGameSim::m_units, Mission's CMisUnitsConfig
+  (slots 5..9: OnWaypointReached, OnUnitDestroyed, DisbandGroup, DetachFromGroup, SetGroupLeader; were SetWaypoint,
+  Detach, Disband, Leave, Promote). AICmdr.h declares it; new SH3Sim/SimAIHost.h defines it (MisUnitsConfig.h is
+  heavy) for AIShip and AIUnit. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

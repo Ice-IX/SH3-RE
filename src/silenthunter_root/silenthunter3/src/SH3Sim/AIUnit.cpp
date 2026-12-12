@@ -15,6 +15,7 @@
 #include "SimUnit.h"
 #include "Hydro.h"       // obj_Hydro: a unit's record (SSimFound::m_p)
 #include "Amun.h"        // CSimAmmo (SIMMSG_AMMOHIT's round)
+#include "SimAIHost.h"   // cmdr_AIUnit::AIHost: the mission's CMisUnitsConfig
 #include "../Sim/SimScene.h"   // CGameSim::m_terrain
 #include "../game/Terrain.h"    // CTerrain::m_tiles
 #include "../game/TerUtils.h"   // CTerrainTiles::GetHeight (was the CSimTerrain view)
@@ -179,8 +180,8 @@ void cmdr_AIUnit::Leave(int p)
     if (m_bMaster) {
         LeaveFormation();
         if (m_bMaster)
-            AIHost()->Leave(m_pRecord);
-        AIHost()->Detach(m_pRecord, (int)((sController *)m_Link.m_pTarget)->target, p);
+            AIHost()->DetachFromGroup(m_pRecord);
+        AIHost()->OnUnitDestroyed(m_pRecord, (sObject *)((sController *)m_Link.m_pTarget)->target, p);
     }
     m_List.Remove();
     SimUnitCmdr(m_pRecord) = 0;
@@ -203,18 +204,18 @@ void cmdr_AIUnit::LeaveFormation()
     for (int i = 0; i < f->m_units.m_size; i++) {
         CUnit *o = f->m_units.m_data[i];
         if (o != g && SimUnitCmdr(o)) {
-            AIHost()->Promote(o);
+            AIHost()->SetGroupLeader(o);
             return;
         }
     }
-    AIHost()->Disband(f);
+    AIHost()->DisbandGroup(f);
 }
 
 // FUNCTION: SH3SIM 0x1001e380
 void cmdr_AIUnit::LeaveGroup()
 {
     if (m_bMaster)
-        AIHost()->Leave(m_pRecord);
+        AIHost()->DetachFromGroup(m_pRecord);
 }
 
 // Advance the group to its next waypoint (or the waypoint's random branch: +0x28 the target,
@@ -245,13 +246,13 @@ void cmdr_AIUnit::NextWaypoint()
         n = i + 1;
     m_pRecord->m_nCurWaypoint = n;
     m_pRecord->m_fSpeed = w->m_fSpeed;
-    AIHost()->SetWaypoint(m_pRecord, i);
+    AIHost()->OnWaypointReached(m_pRecord, i);
     CUnitGroup *f = m_pRecord->m_pGroup;
     if (f) {
         for (int k = 0; k < f->m_units.m_size; k++) {
             cmdr_AIUnit *c = SimUnitCmdr(f->m_units.m_data[k]);
             if (c && c != this) {
-                AIHost()->SetWaypoint(c->m_pRecord, i);
+                AIHost()->OnWaypointReached(c->m_pRecord, i);
                 c->m_pRecord->m_nCurWaypoint = m_pRecord->m_nCurWaypoint;
                 c->m_pRecord->m_fSpeed = m_pRecord->m_fSpeed;
             }
