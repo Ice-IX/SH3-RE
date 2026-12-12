@@ -28,7 +28,7 @@ SelEntry::~SelEntry()
     if (g_pAimPoint == &m_node) {
         for (g_pAimPoint = (SelNode*)g_SelPoints; g_pAimPoint; g_pAimPoint = (SelNode*)g_pAimPoint->next) {
             if (g_pAimPoint != &m_node && g_pAimPoint->m_pPoint &&
-                g_pAimPoint->m_pPoint->GetInfo()->m_id == g_nSelPart)
+                g_pAimPoint->m_pPoint->GetType()->m_nCategory == g_nSelPart)
                 break;
         }
     }
@@ -152,14 +152,14 @@ void CMisSelection::Destroy()   // the destructor in effect (was the free Select
 
 
 // FUNCTION: SH3 0x004b87d0
-int Selection_AddPoints(sAutoList** list, SelPointSet* set, sObject* obj, bool onlySelectable)
+int Selection_AddPoints(sAutoList** list, CZonesCtrl* set, sObject* obj, bool onlySelectable)
 {
     if (!set || !obj)
         return 0;
     int count = 0;
-    for (int i = 0; i < set->GetPointCount(); i++) {
-        SelPoint* pt = &set->m_points[i];
-        if (onlySelectable && !pt->GetInfo()->m_bSelectable)
+    for (int i = 0; i < set->GetZoneCount(); i++) {
+        CZoneState* pt = &set->m_pStates[i];
+        if (onlySelectable && !pt->GetType()->m_bCritical)
             continue;
         SelEntry* e = new (EngAlloc(sizeof(SelEntry), __FILE__, __LINE__)) SelEntry(obj, list);
         e->m_node.m_pPoint = pt;
@@ -179,7 +179,7 @@ int CMisSelection::GetPart()
 void Selection_AddObjectTree(sAutoList** list, sObject* obj, bool onlySelectable);
 // FITTED (emission order): scene-node accessors defined at the end of the file (later IL), which makes
 // AddObjectTree, Update and GetWorldPos end-phase functions as in sh3.exe.
-inline SelPointSet* SelPointSetOf(sObject* obj);
+inline CZonesCtrl* SelPointSetOf(sObject* obj);
 inline float* SelWorldMatrix(sObject* obj);
 
 // Set one of the selection slots: kind 1 the source contact of the TDC (its selection points
@@ -274,9 +274,9 @@ void CMisSelection::Update(float a, float b)
         float* myPos = ((sObject*)m_pView->target)->world.t;
         float best = 3.4028235e38f;
         for (SelNode* n = (SelNode*)g_SelPoints; n; n = (SelNode*)n->next) {
-            if (n->m_pPoint && n->m_pPoint->GetInfo()->m_id == g_nSelPart) {
+            if (n->m_pPoint && n->m_pPoint->GetType()->m_nCategory == g_nSelPart) {
                 float* pos = n->m_pObject->world.t;
-                float* off = n->m_pPoint->m_pShape->GetOffset();
+                float* off = n->m_pPoint->m_pZone->GetCenter();
                 float p[3];
                 { double t = pos[0]; p[0] = t + off[0]; }   // FITTED (hA2): a double copy of pos[k] is
                 { double t = pos[1]; p[1] = t + off[1]; }   // loaded first (cl commutes the float sum otherwise)
@@ -293,7 +293,7 @@ void CMisSelection::Update(float a, float b)
         }
         if (g_pAimPoint && g_pAimPoint->m_pObject && g_pAimPoint->m_pPoint) {
             TransformPoint(g_LocalAimPoint, &g_pAimPoint->m_pObject->world,
-                           g_pAimPoint->m_pPoint->m_pShape->GetOffset());
+                           g_pAimPoint->m_pPoint->m_pZone->GetCenter());
             VectorInverseTransform(g_LocalAimPoint,
                 *(Transform3D*)SelWorldMatrix(g_pSourceContact->m_pSubObj->m_selTarget->m_pObject),
                 g_LocalAimPoint);
@@ -333,9 +333,9 @@ bool Selection_GetWorldPos(CEarthCoords* out)
 //   SelEntry::`scalar deleting destructor'
 
 // The scene-node accessors used above (FITTED, emission order; see their declarations).
-inline SelPointSet* SelPointSetOf(sObject* obj)
+inline CZonesCtrl* SelPointSetOf(sObject* obj)
 {
-    return (SelPointSet*)obj->subObjects->FindByID(0, 0x1d477b17, 0);
+    return (CZonesCtrl*)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
 }
 
 inline float* SelWorldMatrix(sObject* obj)

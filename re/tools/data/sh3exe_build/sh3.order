@@ -2895,7 +2895,7 @@ WinMain@16
 ?Selection_OnTargetDeleted@@YAXPAUSelTarget@@@Z
 ??0CMisSelection@@QAE@PAVunit_Submarine@@PAVCZonesProps@@@Z
 ?Destroy@CMisSelection@@QAEXXZ
-?Selection_AddPoints@@YAHPAPAUsAutoList@@PAUSelPointSet@@PAUSelObject@@_N@Z
+?Selection_AddPoints@@YAHPAPAUsAutoList@@PAVCZonesCtrl@@PAUsObject@@_N@Z
 ?GetPart@CMisSelection@@QAEHXZ
 ??_GSelNode@@UAEPAXI@Z
 ??_ESelNode@@UAEPAXI@Z

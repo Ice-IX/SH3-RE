@@ -1,44 +1,15 @@
 // MisSelection.h -- declarations for MisSelection.cpp (selection of a contact and of
-// one of its aim points).  Views of foreign objects are minimal and local.
+// one of its aim points).
 #ifndef MISSELECTION_H
 #define MISSELECTION_H
 #include "MissionBase.h"
 #include "MisContacts.h"   // sUnitContact, CContactsManager, SelTarget (defined in MisSelection.cpp)
 #include "GunTargets.h"   // g_pDeckTarget, g_pAAGunTarget (defined in MisSelection.cpp)
 
-// ---------------------------------------------------------------------------
-// Minimal views of objects owned by other TUs / Kernel.
-// ---------------------------------------------------------------------------
-struct SelPointInfo {
-    char _00[0x20];
-    bool m_bSelectable;         // +20
-    char _21[0x2c - 0x21];
-    int m_id;                   // +2c
-};
-
-struct SelShape {
-    virtual void _v00();
-    virtual void _v04();
-    virtual void _v08();
-    virtual void _v0c();
-    virtual void _v10();
-    virtual void _v14();
-    virtual void _v18();
-    virtual float* GetOffset();  // +1c
-};
-
-struct SelPoint {               // 0x68 bytes, array in SelPointSet
-    virtual SelPointInfo* GetInfo();
-    char _04[0x10 - 0x04];
-    SelShape* m_pShape;         // +10
-    char _14[0x68 - 0x14];
-};
-
-struct SelPointSet : public sRefTarget {    // controller 0x1d477b17
-    virtual int GetPointCount();            // +2c
-    char _28[0x38 - 0x28];
-    SelPoint* m_points;                     // +38
-};
+// An object's aim points are its damage zones: SH3Collisions' zones controller CZonesCtrl (0x1d477b17), its
+// CZoneStates (the zone CZone, the type CZoneType: m_bCritical marks the selectable ones, m_nCategory is the part).
+#include "../SH3Collisions/SH3ZonesCtrl.h"
+#include "../SH3Collisions/SH3ZonesProps.h"
 
 
 bool SendCommand(int cmd, int a, int b, int c);                           // 0x50fa20
@@ -62,7 +33,7 @@ struct SelEntry;
 struct SelNode : public sAutoList {
     SelEntry* m_pOwner;         // +0c
     sObject* m_pObject;       // +10
-    SelPoint* m_pPoint;         // +14
+    CZoneState* m_pPoint;       // +14 the aim point's zone
     SelNode(sAutoList** list) : sAutoList(list) { m_pOwner = 0; m_pObject = 0; m_pPoint = 0; }
 };
 

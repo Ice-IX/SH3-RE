@@ -99,16 +99,7 @@ struct SUnitObject {                 // the root object of the unit (class 0x775
     char _e[0x83c - 0x81c];
     SCrewState* m_pCrew;             // +83c
 };
-struct SRangeData {
-    char _a[0x14];
-    float m_fRange;                  // +14
-};
-struct SRangeInst : public sRuntimeInstance {
-    virtual void _v24(); virtual void _v28();
-    virtual void* IsActive();                                       // +2c
-    char _a[0x38 - 0x18];
-    SRangeData* m_pData;             // +38
-};
+#include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState: an object's damage zones
 #include "../Sim/AICmdr.h"          // cmdr_AIUnit: the commanders list (GetUnits; m_Link.m_pTarget the unit's controller, m_pRecord its CUnit)
 struct SGeomBox {
     char _a[0x74];
@@ -296,9 +287,9 @@ void CSensorsCtl::UpdateSensorStates(float dt)
         if (s->m_nSensorType == SENSOR_VISUAL && owner->parent)
             owner = owner->parent;
         if (owner && owner->subObjects) {
-            SRangeInst* ri = (SRangeInst*)owner->subObjects->FindByID(0, 0x1d477b17, 0);
-            if (ri && ri->IsActive())
-                *range = ri->m_pData->m_fRange;
+            CZonesCtrl* ri = (CZonesCtrl*)owner->subObjects->FindByID(0, ZONES_CLASSID, 0);   // the object's damage zones
+            if (ri && ri->GetZoneCount())
+                *range = ri->m_pStates->m_fLevel;   // the first zone's damage
         }
         switch (s->m_nSensorType) {
         case SENSOR_RADAR:

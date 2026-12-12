@@ -1354,6 +1354,14 @@ listed here and in the commit):
   (m_nC the cmdr_AIUnit); SUnitEntryObj is cmdr_AIUnit (+84 m_pMotion = m_Link.m_pTarget, the unit's controller;
   +a4 m_pUnit = m_pRecord); SUnitMotion's +f4 heading is the controller's CSimUnitBase::m_vV. MisTargeting and
   Sensors include AICmdr.h. V1: PASS.
+- Mission / Sensors: MisSelection.h's aim-point views and Sensors' SRangeInst / SRangeData removed: an object's aim
+  points are its damage zones. SelPointSet / SRangeInst = SH3Collisions' CZonesCtrl (ZONES_CLASSID; GetPointCount /
+  IsActive = GetZoneCount, m_points / m_pData = m_pStates), SelPoint = CZoneState (GetInfo = GetType, m_pShape =
+  m_pZone), SelShape::GetOffset = CZone::GetCenter, SelPointInfo = CZoneType (selectable = m_bCritical, the part id =
+  m_nCategory); the sensors' per-object 'range' (CSensorsCtl::m_fDamage) is the first zone's damage m_fLevel.
+  sh3.order's stale Selection_AddPoints line names the real function. V1: one function's label only:
+  SetSoundVariant writes the same s_name address, but two SoundSM.obj globals (g_SoundSMRegister and the
+  FixCrewSoundVariant6 switch) swapped places, so the nearest-symbol label differs (slot-only).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
