@@ -16,7 +16,7 @@
 // GD-13 (category B, [Stability] FixCrewHoverZoom): the hover zoom-out goes to the camera that got the zoom-in
 STAB_SWITCH(FixCrewHoverZoom, 1)
 static void* s_stabZoomCam;     // the camera object that got the hover's zoom-in step (0: none pending)
-#include "UnitPicker.h"                 // CUnitList, CViewUnit, CUnitPicker
+#include "UnitPicker.h"                 // CUnitList, Focusable3DObj, CUnitPicker
 #line 10
 
 #include "../sh3commands/SH3Commands.h"   // SH3Commands
@@ -111,8 +111,8 @@ bool GetUnitPendingOrder(void* unit, int* cmd, int* state)
     sRuntimeInstance* o = unit ? ((sRuntimeInstance*)unit)->FindSubObjectByID(0, CREW_ORDER_CTL, 0) : 0;
     if (!o)
         return false;
-    *cmd = SH3Commands::GetCommandID(((CViewUnit*)o)->m_cmd);
-    *state = ((CViewUnit*)o)->m_64;
+    *cmd = SH3Commands::GetCommandID(((Focusable3DObj*)o)->m_Command);
+    *state = ((Focusable3DObj*)o)->m_nParam;
     return true;
 }
 
@@ -220,13 +220,13 @@ sController* CUnitPicker::PickAt(sCamera* cam, int x, int y)
 // A clickable object may be limited to some views: its list holds the values game query 0xce48e00a
 // (presumably the current view / camera) must have.  An empty list means always.
 // FUNCTION: SH3 0x004a2d00
-bool CUnitPicker::IsSelectable(CViewUnit* u)
+bool CUnitPicker::IsSelectable(Focusable3DObj* u)
 {
-    if (!u->m_count)
+    if (!u->m_nCameras)
         return true;
     int cur = g_pGame->m_cameraManager->Query(0xce48e00a, 0, 0);
-    for (int i = 0; i < u->m_count; i++)
-        if (cur == u->m_list[i])
+    for (int i = 0; i < u->m_nCameras; i++)
+        if (cur == u->m_pCameras[i])
             return true;
     return false;
 }
@@ -234,7 +234,7 @@ bool CUnitPicker::IsSelectable(CViewUnit* u)
 // FUNCTION: SH3 0x004a2d50
 bool CUnitPicker::IsDragging()
 {
-    return m_4 || (m_selected && m_selected->m_6c && IsSelectable(m_selected));
+    return m_4 || (m_selected && m_selected->m_pLink && IsSelectable(m_selected));
 }
 
 // The tooltip under the cursor: the hovered object's name (string id) with a dark shadow, shown only
@@ -243,13 +243,13 @@ bool CUnitPicker::IsDragging()
 void CUnitPicker::DrawName(void* cam, float x, float y, float w, float h)
 {
     if (!g_MenuInput.IsSystemCursorVisible() && !g_MenuFocus_p3 && m_selected) {
-        int id = m_selected->m_nameID;
+        int id = m_selected->m_nTooltip;
         if (id > 0 && m_timer > 1.0f && m_timer < 2.0f) {
             CFont* f = g_pMenuFonts->GetFont(5);
             f->Render((sCamera*)cam, x - 1.0f, y - 1.0f, w, h, g_MenuStrings.GetString(id), 0, 0x111111aa,
                         1.0f, 1.0f, 0, 0, 0, 0);
             f = g_pMenuFonts->GetFont(5);
-            f->Render((sCamera*)cam, x, y, w, h, g_MenuStrings.GetString(m_selected->m_nameID), 0, 0xffffffaa,
+            f->Render((sCamera*)cam, x, y, w, h, g_MenuStrings.GetString(m_selected->m_nTooltip), 0, 0xffffffaa,
                         1.0f, 1.0f, 0, 0, 0, 0);
         }
     }
@@ -259,11 +259,11 @@ void CUnitPicker::DrawName(void* cam, float x, float y, float w, float h)
 // starts / stops, 0xce48e007 with its +0x2c value) and posts the hovered object's command (its
 // command name, parameter +0x64).
 // FUNCTION: SH3 0x004a2ec0
-CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
+Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
 {
     sObject* owner;
     sObject* o = cam && !g_MenuFocus_p3 ? MOD_CAM_PICK(cam, x, y, PickFilter) : 0;   // cam->Pick(x, y, 0, 0, 0, PickFilter) (modernization build: layout -> screen pixels)
-    CViewUnit* u = (CViewUnit*)FindOrderCtl(o, CREW_ORDER_CTL, &owner);
+    Focusable3DObj* u = (Focusable3DObj*)FindOrderCtl(o, CREW_ORDER_CTL, &owner);
     if (u == m_4)
         u = 0;
     // GD-13: a camera switched away from resets its zoom (CameraParams, 0xce48e004), so once the active camera
@@ -273,8 +273,8 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
     if (s_stabZoomCam && camNow != s_stabZoomCam)
         s_stabZoomCam = 0;
     if (u != m_4) {
-        bool was = m_4 && m_4->m_68;
-        bool is = u && u->m_68 && IsSelectable(u);
+        bool was = m_4 && m_4->m_bAllowSelection;
+        bool is = u && u->m_bAllowSelection && IsSelectable(u);
         if (was != is) {
             if (!STAB_FIX(FixCrewHoverZoom))
                 g_pGame->m_cameraManager->Query(is ? 0xce48e023 : 0xce48e024, 0, 0);
@@ -295,11 +295,11 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
         m_selected = 0;
         m_4 = 0;
     } else if (m_selected && IsSelectable(m_selected)) {
-        int cmd = SH3Commands::GetCommandID(m_selected->m_cmd);
+        int cmd = SH3Commands::GetCommandID(m_selected->m_Command);
         if (cmd)
-            SH3Commands::PostCommand(cmd, m_selected->m_64, 1, 0);
+            SH3Commands::PostCommand(cmd, m_selected->m_nParam, 1, 0);
     }
-    g_pGame->m_cameraManager->Query(0xce48e007, m_4 ? m_4->m_2c : 0, 0);
+    g_pGame->m_cameraManager->Query(0xce48e007, m_4 ? (int)m_4->target : 0, 0);
     return u;
 }
 
@@ -307,13 +307,13 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
 // 0xf763dfb7 is swept over the tree with the position; a part that answers fills in a command, which is
 // sent with flag 0x40000 and the part's parameter (e.g. a lever or wheel moved by the mouse; inferred).
 // FUNCTION: SH3 0x004a3000
-void CUnitPicker::DragTo(void* cam, CViewUnit* unit, int x, int y, bool button)
+void CUnitPicker::DragTo(void* cam, Focusable3DObj* unit, int x, int y, bool button)
 {
-    if (unit && unit->m_6c && g_pGame && g_pGame->m_cameraManager) {
+    if (unit && unit->m_pLink && g_pGame && g_pGame->m_cameraManager) {
         float pt[2];
         pt[0] = (float)x;
         pt[1] = (float)y;
-        if (IsSelectable(unit) && unit->Project(cam, pt, 0) != 0.0f) {
+        if (IsSelectable(unit) && unit->HitTest((sCamera*)cam, pt, false) != 0.0f) {
             struct { float x, y; bool button; int cmd, param; } drag;
             drag.x = pt[0];
             drag.y = pt[1];
@@ -321,7 +321,7 @@ void CUnitPicker::DragTo(void* cam, CViewUnit* unit, int x, int y, bool button)
             drag.cmd = 0;
             drag.param = 0;
             CMessageFinder finder(0xf763dfb7, (unsigned int)&drag, 0);
-            SweepObjects(unit->m_6c, &finder, 0, 0x1d);
+            SweepObjects((sObject*)unit->m_pLink, &finder, 0, 0x1d);
             if (drag.cmd)
                 SendCommand(drag.cmd | 0x40000, drag.param, 0, 0);
         }
@@ -338,7 +338,7 @@ void CUnitPicker::Draw(void* cam)
     if (!g_MenuFocus_p3 && m_selected && (g_MenuInput.m_lButton || g_MenuInput.HasEvent(3))
         && !g_MenuInput.IsSystemCursorVisible())
         DragTo(cam, m_selected, x, y, g_MenuInput.m_lButton);
-    CViewUnit* u = (CViewUnit*)PickAt((sCamera*)cam, x, y);
+    Focusable3DObj* u = (Focusable3DObj*)PickAt((sCamera*)cam, x, y);
     if (u) {
         if (u != m_selected)
             m_timer = 3.0f;

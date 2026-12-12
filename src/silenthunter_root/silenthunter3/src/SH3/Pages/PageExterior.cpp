@@ -53,9 +53,9 @@ void CPageExterior::Action(float dt)
 // FUNCTION: SH3 0x00475180
 bool CPageExterior::PickTarget(sCamera* cam, int x, int y)
 {
-    CViewUnit* unit = g_pUnitPicker->Pick(cam, x, y, true);
+    Focusable3DObj* unit = g_pUnitPicker->Pick(cam, x, y, true);
     if (unit) {
-        CUnitPicker::SetTarget(unit->m_2c);
+        CUnitPicker::SetTarget((int)unit->target);
         return true;
     }
     CUnitPicker::SetTarget(0);
@@ -80,9 +80,9 @@ void CPageExterior::OnClick()
 void CPageExterior::OnRightClick()
 {
     if (g_pUnitPicker->m_4) {
-        CViewUnit* unit = g_pUnitPicker->Pick(0, 0, 0, true);
+        Focusable3DObj* unit = g_pUnitPicker->Pick(0, 0, 0, true);
         if (unit)
-            CUnitPicker::SetTarget(unit->m_2c);
+            CUnitPicker::SetTarget((int)unit->target);
         else
             CUnitPicker::SetTarget(0);
         return;
@@ -90,9 +90,9 @@ void CPageExterior::OnRightClick()
     if (g_MenuFocus_p3)
         return;
     int id = 0;
-    CViewUnit* unit = g_pUnitPicker->m_selected;
-    if (unit && unit->m_68 && g_pUnitPicker->IsSelectable(unit))
-        id = SH3Commands::GetCommandID(g_pUnitPicker->m_selected->m_cmd);
+    Focusable3DObj* unit = g_pUnitPicker->m_selected;
+    if (unit && unit->m_bAllowSelection && g_pUnitPicker->IsSelectable(unit))
+        id = SH3Commands::GetCommandID(g_pUnitPicker->m_selected->m_Command);
     SendCommand(8, id, 0, 0);
 }
 
@@ -166,9 +166,9 @@ void CPageExterior::Draw(void* cam)
 // Refresh behind ??_G as in the original (0x475370 after ??_G 0x475330); same code as the spelled-out form.
 inline void CPageExterior::PickCenter()
 {
-    CViewUnit* unit = g_pUnitPicker->Pick(0, 0, 0, true);
+    Focusable3DObj* unit = g_pUnitPicker->Pick(0, 0, 0, true);
     if (unit)
-        CUnitPicker::SetTarget(unit->m_2c);
+        CUnitPicker::SetTarget((int)unit->target);
     else
         CUnitPicker::SetTarget(0);
 }

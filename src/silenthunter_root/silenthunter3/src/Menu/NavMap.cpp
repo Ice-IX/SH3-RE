@@ -1633,7 +1633,7 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
     }
     sUnitContact* own = g_pOwnContact;
     if (own) {
-        float dir[3]; ((Transform3D*)((char*)GameScene()->m_player + 0x6c))->GetColumn(dir, 2);
+        float dir[3]; GameScene()->m_player->world.GetColumn(dir, 2);
         if (!coarse)
             DrawShape(cam, ownX, ownY, 0, own->m_pInfo->m_pIcon, (float*)&kColorDark, dir, false, false);
         else
@@ -2133,7 +2133,7 @@ void CNavMapView::DrawUnits(sCamera* cam, bool click)
     }
     sUnitContact* own = g_pOwnContact;
     if (own) {
-        ((Transform3D*)((char*)GameScene()->m_player + 0x6c))->GetColumn(dir, 2);
+        GameScene()->m_player->world.GetColumn(dir, 2);
         if (!coarse)
             DrawShape(cam, ownX, ownY, 0, own->m_pInfo->m_pIcon, (float*)&kColorDark, dir, false, false);
         else

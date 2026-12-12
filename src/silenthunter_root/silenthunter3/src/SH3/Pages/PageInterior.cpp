@@ -186,15 +186,15 @@ int CPageInterior::Message(int msg, unsigned int a, unsigned int b)
 }
 
 // FUNCTION: SH3 0x00474a90 CPageInterior::`scalar deleting destructor'
-inline bool IsPickable(CViewUnit* u);    // FITTED (ordering only, sweep 3): defined at the end of the file
+inline bool IsPickable(Focusable3DObj* u);    // FITTED (ordering only, sweep 3): defined at the end of the file
 // FUNCTION: SH3 0x00474ad0
 bool CPageInterior::PickUnit(sCamera* cam, int x, int y)
 {
-    CViewUnit* unit = g_pUnitPicker->Pick(cam, x, y, true);
+    Focusable3DObj* unit = g_pUnitPicker->Pick(cam, x, y, true);
     if (unit) {
         ReleaseScreen();
         if (IsPickable(unit))
-            CUnitPicker::SetTarget(unit->m_2c);
+            CUnitPicker::SetTarget((int)unit->target);
         return true;
     }
     CUnitPicker::SetTarget(0);
@@ -256,9 +256,9 @@ void CPageInterior::OnRightClick()
     if (g_MenuFocus_p3)
         return;
     int id = 0;
-    CViewUnit* unit = g_pUnitPicker->m_selected;
-    if (unit && unit->m_68 && IsPickable(unit))
-        id = SH3Commands::GetCommandID(g_pUnitPicker->m_selected->m_cmd);
+    Focusable3DObj* unit = g_pUnitPicker->m_selected;
+    if (unit && unit->m_bAllowSelection && IsPickable(unit))
+        id = SH3Commands::GetCommandID(g_pUnitPicker->m_selected->m_Command);
     SendCommand(8, id, 0, 0);
 }
 inline bool GunActive(CGunTargeting* g); // FITTED (ordering only, sweep 3): defined at the end of the file
@@ -365,5 +365,5 @@ void CPageInterior::Draw(void* c)
 // and every later function in the end phase (cl-emission-order.md "??_G and late callees"); these helpers,
 // defined after their users, defer PickUnit, SetupScreens, UpdateGunInfo and ResetAlpha the same way (code unchanged).
 inline CMapView* MapViewAt(int i) { return g_mapViews ? g_mapViews[i] : 0; }
-inline bool IsPickable(CViewUnit* u) { return g_pUnitPicker->IsSelectable(u); }
+inline bool IsPickable(Focusable3DObj* u) { return g_pUnitPicker->IsSelectable(u); }
 inline bool GunActive(CGunTargeting* g) { return g->IsActive(); }

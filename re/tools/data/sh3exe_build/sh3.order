@@ -2352,11 +2352,11 @@ WinMain@16
 ?Reset@CUnitPicker@@QAEXXZ
 ?Update@CUnitPicker@@QAEXM@Z
 ?PickAt@CUnitPicker@@QAEPAUsController@@PAUsCamera@@HH@Z
-?IsSelectable@CUnitPicker@@QAE_NPAUCViewUnit@@@Z
+?IsSelectable@CUnitPicker@@QAE_NPAVFocusable3DObj@@@Z
 ?IsDragging@CUnitPicker@@QAE_NXZ
 ?DrawName@CUnitPicker@@QAEXPAXMMMM@Z
-?Pick@CUnitPicker@@QAEPAUCViewUnit@@PAUsCamera@@HH_N@Z
-?DragTo@CUnitPicker@@QAEXPAXPAUCViewUnit@@HH_N@Z
+?Pick@CUnitPicker@@QAEPAVFocusable3DObj@@PAUsCamera@@HH_N@Z
+?DragTo@CUnitPicker@@QAEXPAXPAVFocusable3DObj@@HH_N@Z
 ?Draw@CUnitPicker@@QAEXPAX@Z
 ?MakeMapQuad@@YAXAAUSMapQuad@@MMMMMM_N@Z
 ?WrapAngle@@YAMM@Z
