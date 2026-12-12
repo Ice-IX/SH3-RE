@@ -13,33 +13,7 @@ extern CMenuFontList* g_pMenuFonts;             // 0x544998
 // Mission: the player's weapon.
 #include "../Mission/SubTargeting.h"
 
-// The selected gun (Mission's deck/AA gun object).
-struct SGunAmmo {
-    int m_count;
-    int m_4;
-};
-class CGun {
-public:
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
-    virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23();
-    virtual void _v24(); virtual void _v25(); virtual void _v26(); virtual void _v27();
-    virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31();
-    virtual void _v32(); virtual void _v33(); virtual void _v34();
-    virtual void SelectAmmo(int ammo);          // slot 35 (+0x8c)
-    char _pad_004[0x13c - 4];
-    SGunAmmo m_ammo[7];                         // +0x13c
-    int m_174;                                  // +0x174
-    int m_178;                                  // +0x178
-    int m_17c;                                  // +0x17c
-    float m_180;                                // +0x180
-    float m_184;                                // +0x184
-    char _pad_188[0x1a0 - 0x188];
-    int m_curAmmo;                              // +0x1a0
-};
+#include "../Sim/Cannon.h"   // wpn_Cannon: the selected gun (m_n138 ammo pairs, m_n178 / m_n17C clip, m_f180 / m_f184 reload, m_n1A0 the ammo type)
 
 #include "../game/font.h"   // CFont / CFontBase (font.cpp)
 static const float s_fFive = 5.0f;   // our name: GunSight's own .rdata 5.0f (0x529974, before the shell names; 0x51fcec is the pooled copy)
@@ -75,17 +49,17 @@ void CGunSight::Init(unsigned int firstID)
 // FUNCTION: SH3 0x004aee10
 bool CGunSight::Select(void* p, int ammo)
 {
-    CGun* gun = (CGun*)p;
+    wpn_Cannon* gun = (wpn_Cannon*)p;
     if (!gun || ammo >= m_count)
         return false;
     if (ammo < 0)
-        { ammo = gun->m_curAmmo; STAB_RETV(ammo < 0, false) }   // UI-41: no current ammo
-    if (gun->m_ammo[ammo].m_count <= 0)
+        { ammo = gun->m_n1A0; STAB_RETV(ammo < 0, false) }   // UI-41: no current ammo
+    if (gun->m_n138[ammo * 2 + 1] <= 0)
         return false;
     for (int i = 0; i < m_count; i++)
-        ((MenuStatBmpArray*)m_items[i])->m_current = gun->m_ammo[i].m_count != 0;
-    gun->SelectAmmo(ammo);
-    int cur = gun->m_curAmmo;
+        ((MenuStatBmpArray*)m_items[i])->m_current = gun->m_n138[i * 2 + 1] != 0;
+    gun->vf35(ammo);
+    int cur = gun->m_n1A0;
     if (STAB_SEL(cur >= 0 && cur < m_count && m_items[cur], m_items[cur]))   // UI-41: a gun with more ammo types than buttons (m_items holds m_count)
         ((MenuStatBmpArray*)m_items[cur])->m_current = 2;
     return true;
@@ -121,17 +95,17 @@ CGunSight::~CGunSight()
 void CGunSight::Draw(void* c, void* p)
 {
     sCamera* cam = (sCamera*)c;
-    CGun* gun = (CGun*)p;
+    wpn_Cannon* gun = (wpn_Cannon*)p;
     for (int i = 0; i < m_count; i++)
         m_items[i]->m_alpha = g_b5449a8_y9 ? 0.0f : 1.0f;
     if (!gun || g_b5449a8_y9)
         return;
     static sMaterial s_mat(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
     float frac;
-    if (gun->m_184 != 0.0f)
-        frac = 1.0f - gun->m_184 / gun->m_180;
+    if (gun->m_f184 != 0.0f)
+        frac = 1.0f - gun->m_f184 / gun->m_f180;
     else
-        frac = (float)gun->m_17c / gun->m_178;
+        frac = (float)gun->m_n17C / gun->m_n178;
     float x = m_x - m_size;
     float y = m_gap * s_fFive + m_y - 4.0f;
     cam->BeginDrawPrimitive(&s_mat, 4, false);
@@ -141,10 +115,10 @@ void CGunSight::Draw(void* c, void* p)
     cam->EndDrawPrimitive();
     char buf[64];
     y = m_gap * 4.0f + m_y;
-    sprintf(buf, "%d", gun->m_17c);
+    sprintf(buf, "%d", gun->m_n17C);
     g_pMenuFonts->GetFont(11)->Render(cam, x, y, m_size, m_gap * 4.0f, buf, 4, 0xeeeeeeee,
                                                        1.0f, 1.0f, 0, 0, 0, 0);
-    sprintf(buf, "%d", gun->m_ammo[gun->m_curAmmo].m_count);
+    sprintf(buf, "%d", gun->m_n138[gun->m_n1A0 * 2 + 1]);
     g_pMenuFonts->GetFont(11)->Render(cam, x, y, m_size, m_gap * 4.0f, buf, 6, 0x777777ee,
                                                        1.0f, 1.0f, 0, 0, 0, 0);
 }
