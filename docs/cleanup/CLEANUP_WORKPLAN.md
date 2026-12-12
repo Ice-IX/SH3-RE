@@ -1152,6 +1152,9 @@ listed here and in the commit):
   distance) and vf37 (type, n, float delay, float interval): the callers pass floats. V1: codegen only (SetTarget,
   vf37: movss for mov; cmdr_AIFight::Engage / vf33, sh3.exe's SubCmd::FireGun: the zero float args stored with mov
   [esp] instead of push 0).
+- One armament interface: AICmdr.h's SSimArmament (was our view) is unit_Ship's second base (was SShipBase2:
+  SShip3 + SShipZ16) and unit_CostalDefense's (was SCostal178), with a FITTED ctor; m_2B8.a is m_nLight, Mission's
+  CrewAI / GunCrewHelpers read m_pWeapons (was m_2B8.m_pGuns). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

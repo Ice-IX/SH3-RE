@@ -94,8 +94,7 @@ public:
 };
 
 // unit_Ship's members.   // FITTED
-struct SShip3 { int a; union { int b; SSimAutoList *m_pGuns; }; union { int c; SSimAutoList *m_pLights; }; SShip3() { a = 0; b = c = 0; } };   // b, c: the armament's guns and searchlights (SShipBase2)
-struct SShipZ16 { int v[4]; SShipZ16() { memset(v, 0, sizeof(v)); } };
+
 // The water drag of a speed: (|v| + 1) * c * v (Ship.cpp, Submarine.cpp).   // FITTED helper
 // (Quadratic drag with a linear term so that it does not vanish at low speed; sign follows v.)
 inline float SimDrag(float v, float c) { return ((v < 0 ? -v : v) + 1) * c * v; }
@@ -143,17 +142,9 @@ struct SShipRec                             // 0x20 bytes
 // unit_Ship: a floating unit with propellers, rudders and an engine (OrderPropeller/vf42); base of the
 // submarine and the airplane.  Member meanings are mostly unknown (our names by offset).
 // vftable 0x10034590 (43 slots), 0x348 bytes.
-// unit_Ship's second base (+0x2B8, constructed before unit_Ship's vptr is stored).   // FITTED
-// It is the unit's armament interface (query id 0xBEFC9973, AICmdr.h's SSimArmament view:
-// +0x04 the guns, +0x08 the searchlights, +0x0C the four sensors).  m_2B8.a is read as a float
-// by unit_Ship::GetLight/vf35 (an extra light value that fades).
-struct SShipBase2
-{
-    SShip3    m_2B8;                        // +0x00 (+0x2B8)
-    SShipZ16  m_2C4;                        // +0x0C (+0x2C4)
-};
-
-class unit_Ship : public obj_Hydro, public SShipBase2
+// unit_Ship's second base (+0x2B8, constructed before unit_Ship's vptr is stored) is the unit's armament
+// interface (AICmdr.h's SSimArmament).
+class unit_Ship : public obj_Hydro, public SSimArmament
 {
 public:
     SAirWing  m_Rudders;                    // +0x2D4  the rudders, a control surface: objects, "drag" +0x2E8, "prop_fact" +0x2EC, order +0x2F0

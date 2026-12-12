@@ -30,13 +30,15 @@ class cmdr_AIUnit;
 class obj_Sensor;
 class wpn_Cannon;
 
-// The unit's armament (its SIMMSG_IID_178 interface, SCostal178's layout).   // our view
+// The unit's armament interface (query id 0xBEFC9973, SIMMSG_IID_178): unit_Ship's second base (+0x2B8)
+// and unit_CostalDefense's (+0x178).  The attached weapons and sensors register in it.
 struct SSimArmament
 {
-    int           m_n0;
-    SSimAutoList *m_pWeapons;               // +0x04  the guns (m_nC: a wpn_Cannon-like turret)
-    SSimAutoList *m_pLights;                // +0x08  the searchlights
+    int           m_nLight;                 // +0x00  (float) an extra light on the unit, added by unit_Ship::GetLight and fading (vf35)
+    SSimAutoList *m_pWeapons;               // +0x04  the guns (m_nC: a wpn_Cannon)
+    SSimAutoList *m_pLights;                // +0x08  the searchlights (m_nC: a wpn_Searchlight)
     obj_Sensor   *m_apSensors[4];           // +0x0C
+    SSimArmament() { m_nLight = 0; m_pWeapons = m_pLights = 0; memset(m_apSensors, 0, sizeof(m_apSensors)); }   // FITTED
 };
 
 // The unit's mission record is SimData's CUnit (every obj_Hydro's SSimFound::m_p, the commander's

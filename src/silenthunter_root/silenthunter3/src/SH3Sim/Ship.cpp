@@ -217,7 +217,7 @@ void SShip300::Init(unit_Ship *ship)
 // FUNCTION: SH3SIM 0x100071b0
 float unit_Ship::GetLight(float *dir)
 {
-    return CSimUnit::GetLight(dir) + *(float *)&m_2B8.a;
+    return CSimUnit::GetLight(dir) + *(float *)&m_nLight;
 }
 
 // FUNCTION: SH3SIM 0x100071d0
@@ -321,7 +321,7 @@ int unit_Ship::Init()
     int r = obj_Hydro::Init();
     if (r)
         return r;
-    m_2B8.a = 0;
+    m_nLight = 0;
     m_n340 = (int)SimFindCtl((sObject *)target, 0x2FF3EF98, false);
     m_n344 = (int)ShipFind((sObject *)m_pGame, 0x37C60C06);
     m_Rudders.Attach(this, 0, 2);
@@ -550,7 +550,7 @@ void unit_Ship::vf42(float dt)
 }
 
 // The ship's step: the hydro step, the engines (slot 42), the rudders, the light fading.
-// (m_2B8.a: an extra light on the unit added to GetLight, e.g. from a flare or fire - its
+// (m_nLight: an extra light on the unit added to GetLight, e.g. from a flare or fire - its
 // source is not in this file; it fades by 0.1 per second.)
 // FUNCTION: SH3SIM 0x10008070
 void unit_Ship::vf35(float dt)
@@ -558,11 +558,11 @@ void unit_Ship::vf35(float dt)
     obj_Hydro::vf35(dt);
     vf42(dt);
     m_Rudders.Act(this, 0.17453292f, dt);
-    if (*(float *)&m_2B8.a != 0) {
-        float l = *(float *)&m_2B8.a - dt * 0.1f;
+    if (*(float *)&m_nLight != 0) {
+        float l = *(float *)&m_nLight - dt * 0.1f;
         if (!(l > 0))
             l = 0;
-        *(float *)&m_2B8.a = l;
+        *(float *)&m_nLight = l;
     }
 }
 
@@ -574,7 +574,7 @@ int unit_Ship::Message(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == (int)0x9B191BF3) {
         if (p1 == 0xBEFC9973)
-            return (int)(SShipBase2 *)this;
+            return (int)(SSimArmament *)this;
         if (p1 == 0x4B911073)
             return (int)(SSimFound *)this;
     } else if (msg == 0) {

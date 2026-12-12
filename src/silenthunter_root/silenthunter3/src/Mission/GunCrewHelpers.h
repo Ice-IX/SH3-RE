@@ -67,7 +67,7 @@ static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Shi
                 continue;
             float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
-            if (AnyGunCanAim((SGunNode*)u->m_2B8.m_pGuns, 0, b)) {
+            if (AnyGunCanAim((SGunNode*)u->m_pWeapons, 0, b)) {
                 float off = (float)fabs(90.0f - (float)fabs(RelativeBearing(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &pos)));
                 if (off < bestAngle) {
                     bestAngle = off;

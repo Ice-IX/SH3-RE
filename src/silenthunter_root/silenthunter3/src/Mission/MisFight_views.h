@@ -220,7 +220,7 @@ struct SGunCtl {
 struct SGunNode { char _a[4]; SGunNode* m_pNext; char _b[4]; SGunCtl* m_pGun; };
 
 // The crew's unit is SH3Sim's unit_Ship (Sim/Hydro.h): SSimFound::m_p (+0x130) its position (the game's
-// unit record, a CEarthCoords first), m_2B8.m_pGuns (+0x2BC, the armament's gun list) the SGunNodes.
+// unit record, a CEarthCoords first), SSimArmament::m_pWeapons (+0x2BC, the armament's gun list) the SGunNodes.
 
 struct SWeaponState {               // SWeaponSystem tail
     char _a[0x204];

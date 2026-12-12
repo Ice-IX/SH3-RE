@@ -786,7 +786,7 @@ void CSimShipNet::SerializeState(CMsgStream *s)
     SimSerInt(s, &u->m_Rudders.m_f20[2]);
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
-    SimSerIntI(s, &u->m_2B8.a);
+    SimSerIntI(s, &u->m_nLight);
 }
 
 // The base slots are empty (ICF-folded with the other empty `ret 4` functions, 0x1002f190; the
@@ -866,7 +866,7 @@ void CSimAirplaneNet::SerializeState(CMsgStream *s)
     SimSerInt(s, &u->m_Rudders.m_f20[2]);
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
-    SimSerIntI(s, &u->m_2B8.a);
+    SimSerIntI(s, &u->m_nLight);
     SAirWing *w = ((unit_Airplane *)u)->m_Wings;
     for (int j = 0; j < 3; j++) {
         SimSerIntI(s, &w[j].m_fAngle);

@@ -3,26 +3,19 @@
 // controller").  TU 3 of the map in re/docs/sh3sim.md: 0x10004420-0x1000474f (the functions at
 // 0x10004750- belong to the next object).  The member names are ours.
 #include "SimUnit.h"
+#include "AICmdr.h"   // SSimArmament
 #include "../game/UnitInstance.h"   // CUnitInstance::m_unit
 
 #define COSTALDEFENSE_CLASSID   0x332272B3
 #define SIMMSG_IID_TARGET       0x4B911073      // SIMMSG_QUERYKIND: the SSimFound interface
 #define SIMMSG_IID_178          0xBEFC9973      // SIMMSG_QUERYKIND: the +0x178 interface
 
-struct SCostal178                               // FITTED
-{
-    int      m_178, m_17C, m_180;
-    float    m_184[4];
-    SCostal178() { m_178 = 0; m_180 = 0; m_17C = 0; memset(m_184, 0, sizeof(m_184)); }
-};
-
 // A coastal battery is a static unit: a CSimUnit (box, light) that never moves (empty Update,
 // no network side); presumably the unit its guns (attached weapons find their unit by
 // FindController) and its AI commander (cmdr_AICostalDefense) belong to.
-// SSimFound links it to the game's record of the object; SCostal178 is the armament interface
-// (query id 0xBEFC9973; AICmdr.h's SSimArmament view: guns, searchlights, the four sensors)
-// that unit_Ship exposes as its second base SShipBase2.
-class unit_CostalDefense : public CSimUnit, public SSimFound, public SCostal178
+// SSimFound links it to the game's record of the object; SSimArmament (AICmdr.h) is the armament
+// interface (query id 0xBEFC9973: guns, searchlights, the four sensors), unit_Ship's second base too.
+class unit_CostalDefense : public CSimUnit, public SSimFound, public SSimArmament
 {
 public:
     unit_CostalDefense(sRuntimeInstance **list, sObject *owner) : CSimUnit(list, owner) {}
@@ -85,7 +78,7 @@ int unit_CostalDefense::Message(int msg, unsigned int p1, unsigned int p2)
         if (p1 == SIMMSG_IID_TARGET)
             return (int)(SSimFound *)this;
         if (p1 == SIMMSG_IID_178)
-            return (int)(SCostal178 *)this;
+            return (int)(SSimArmament *)this;
     }
     return CSimUnit::Message(msg, p1, p2);
 }
@@ -97,6 +90,6 @@ int unit_CostalDefense::Init()
     if (r)
         return r;
     Find((sRefTarget *)target);
-    m_178 = 0;
+    m_nLight = 0;
     return 0;
 }
