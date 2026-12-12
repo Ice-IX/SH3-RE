@@ -8,53 +8,11 @@
 #include "../property/property.h"
 #include "../Utils/Utils.h"
 
-#define SCALABLEPARTICLEEFFECT_CLASSID 0x36BAFC7F
+#include "ScalableParticleEffect.h"   // ScalableParticleEffect (its own header, cleanup C5)
 #include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase, PARTICLEGENERATOR_CLASSID (the generator scaled here)
 #define FASTPARTICLEGENERATOR_CLASSID  0x39EEEBA5
-#define MSG_SPE_UNBIND                 0x73CEA0F3
 
 #define SPE_MAX(a, b) ((a) > (b) ? (a) : (b))
-
-class ScalableParticleEffect : public sController
-{
-public:
-    float        m_fRadius;         // +0x40  "EmissionArea" {Radius, SolidAngle}
-    float        m_fSolidAngle;     // +0x44
-    float        m_fGenRadius;      // +0x48  the generator's own values (first Action)
-    float        m_fGenSolidAngle;  // +0x4C
-    float        m_fLifeScale;      // +0x50  "GlobalScale" group (1)
-    float        m_fGenLife;        // +0x54
-    float        m_fDensityScale;   // +0x58
-    float        m_fGenDensity;     // +0x5C
-    float        m_fVelocityScale;  // +0x60
-    float        m_fGenVelocity;    // +0x64
-    float        m_fWeightScale;    // +0x68
-    float        m_fGenWeight;      // +0x6C
-    float        m_fSizeScale;      // +0x70
-    float        m_fGenSize;        // +0x74
-    float        m_fSpinScale;      // +0x78
-    float        m_fGenSpin;        // +0x7C
-    sObject     *m_pMoveTo;         // +0x80  "MoveTo"
-    float        m_fScale;          // +0x84  "Scale" (1)
-    float        m_fOffset;         // +0x88  Bind
-    float        m_fFactor;         // +0x8C  Bind (1)
-    bool         m_bAbs;            // +0x90  Bind
-    float       *m_pSource;         // +0x94  Bind: Scale = max(0, |*src| * factor - offset)
-    sAutoPointer m_Bound;           // +0x98  the bound object (MSG_SPE_UNBIND when it goes)
-    float        m_fInit;           // +0xC4  0 until the generator was found
-    ParticleGeneratorBase *m_pGen;  // +0xC8  the particle generator controller
-
-    ScalableParticleEffect(sRuntimeInstance **list, sObject *owner);
-    ScalableParticleEffect(ScalableParticleEffect &other);
-    virtual __forceinline ~ScalableParticleEffect() { Bind(0, 0, 0, true, 1.0f, false); }   // FITTED: __forceinline
-    virtual unsigned int GetClassID();
-    virtual bool IsKindOf(unsigned int classID);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual sRuntimeInstance *Clone();
-    virtual sRuntimeClass *GetRuntimeClass();
-    virtual void Action(float dt);
-    virtual void Bind(sRefTarget *bound, float *source, float offset, bool children, float factor, bool absolute);
-};
 
 class ScalableParticleEffectClass : public CRuntimeProps
 {

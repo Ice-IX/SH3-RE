@@ -19,7 +19,6 @@ STAB_SWITCH(FixZoneLinkRelink, 0)
 #define COLOBJECT_CLASSID       0x3420F55B
 #define ZONES_CLASSID           0x1D477B17
 #define REMAINS_CLASSID         0x3205B553      // ObjectRemains.cpp
-#define EFFECTCTL_CLASSID       0x36BAFC7F      // the particle effect controller (another DLL)
 #define MSG_COL_SETNET          0xF2127783      // ColisionableObject.h
 
 class CZonesProps;
@@ -50,10 +49,7 @@ struct SZoneNet
 #include "ColisionableObject.h"   // ColisionableObject (CreateDamage; its controller found by COLOBJECT_CLASSID)
 #include "SH3ColManager.h"   // SH3ColManager (was the CColMgrV view)
 #include "../Sim/Hydro.h"   // obj_Hydro (SH3Sim's floating body; was the CHydroV view)
-struct CEffectCtlV : public sController
-{   // (Start is slot 14, the first after sController's: [edx+0x38] in the original)
-    virtual sRuntimeInstance *Start(void *zones, float *level, float threshold, int, float, int) = 0;   // 14
-};
+#include "ScalableParticleEffect.h"   // ScalableParticleEffect (was the CEffectCtlV view: its Start is Bind)
 
 typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);
 sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx);            // SH3ZonesCtrl.cpp
@@ -448,9 +444,9 @@ DamageEffects::~DamageEffects()
         for (int i = 0; i < m_pZones->GetZoneCount(); i++) {
             sRefTarget *e = m_pZones->m_pStates[i].m_Effect.Get();
             if (e) {
-                CEffectCtlV *ctl = (CEffectCtlV *)e->controllers->FindByID(0, EFFECTCTL_CLASSID, 0);
+                ScalableParticleEffect *ctl = (ScalableParticleEffect *)e->controllers->FindByID(0, SCALABLEPARTICLEEFFECT_CLASSID, 0);
                 if (ctl)
-                    ctl->Start(0, 0, 0, 1, 1.0f, 0);
+                    ctl->Bind(0, 0, 0, true, 1.0f, false);
             }
         }
     }
@@ -521,10 +517,10 @@ void DamageEffects::StartEffect(CZoneState *zone, float *pos)
         return;
     clone->ID[0] = (unsigned int)(*fx)[found].m_pEffect;
     zone->m_Effect.Assign(clone, 0, 0, 0);
-    CEffectCtlV *ctl = (CEffectCtlV *)clone->controllers->FindByID(0, EFFECTCTL_CLASSID, 0);
+    ScalableParticleEffect *ctl = (ScalableParticleEffect *)clone->controllers->FindByID(0, SCALABLEPARTICLEEFFECT_CLASSID, 0);
     if (!ctl)
         return;
-    ctl->Start(m_pZones, &zone->m_fLevel, best, 1, 1.0f, 0);
+    ctl->Bind(m_pZones, &zone->m_fLevel, best, true, 1.0f, false);
 }
 
 // Network messages for this damaged object: 0x4B the part broke off (sink it with the sender's

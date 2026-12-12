@@ -10,15 +10,12 @@
 #include "ColisionableObject.h"
 #include "../Stability/Stability.h"
 #include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (the debris' effects)
-// A controller with a play method in slot 14 (class 0x36BAFC7F, another DLL's).   // our view
-struct CPlayCtl : public sController
-{
-    virtual void Play(int a, int b, int c, int d, float speed, int e) = 0;     // 14
-}; class CZonesProps; extern CZonesProps *g_pZonesProps;   // (SH3ZonesProps.cpp; COL-07 below)
+#include "ScalableParticleEffect.h"   // ScalableParticleEffect (was the CPlayCtl view: its Play is Bind)
+class CZonesProps; extern CZonesProps *g_pZonesProps;   // (SH3ZonesProps.cpp; COL-07 below)
 
 // FUNCTION: SH3COLLISIONS 0x100156e0
-// Releases the debris parts of a hierarchy: resets the 0xB056FA34 instances, restarts the 0x36BAFC7F
-// controllers and moves the objects under parent.
+// Releases the debris parts of a hierarchy: stops the particle generators, unbinds the scalable particle
+// effects and moves the objects under parent.
 void ReparentChildren(sObject *obj, sObject *parent)        // our name
 {
     if (!obj)
@@ -32,8 +29,8 @@ void ReparentChildren(sObject *obj, sObject *parent)        // our name
         }
     }
     for (sController *c = obj->controllers; c; c = (sController *)c->next)
-        if (c->IsKindOf(0x36BAFC7F))
-            ((CPlayCtl *)c)->Play(0, 0, 0, 1, 1.0f, 0);
+        if (c->IsKindOf(SCALABLEPARTICLEEFFECT_CLASSID))
+            ((ScalableParticleEffect *)c)->Bind(0, 0, 0, true, 1.0f, false);
     if (found && parent && parent != obj->parent)
         obj->ChangeParent(parent, true);
     for (sObject *child = obj->child; child;) {

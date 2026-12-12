@@ -1031,6 +1031,11 @@ listed here and in the commit):
   V1: PASS.
 - SH3CollisionEffects' CEffectCtl view (class 0xB056FA34, + 0x60 m_fDuration) is Particles' ParticleGeneratorBase
   (PARTICLEGENERATORBASE_CLASSID, m_LifeTime). V1: PASS.
+- New SH3Collisions/ScalableParticleEffect.h (class 0x36BAFC7F, MSG_SPE_UNBIND). DamageEffects' CEffectCtlV (its
+  EFFECTCTL_CLASSID, 'another DLL') and DamageMessages' CPlayCtl were views of it: their slot-14 Start / Play is
+  Bind(bound, source, offset, children, factor, absolute). V1 codegen-only: ReparentChildren passes the float 0
+  offset with mov [esp], 0 instead of push 0. Next: SH3Sim's views of it (Funnel's CSimSmokeCtl, Ship's
+  CSimFxCtl, Sim.cpp's 0x36BAFC7F test).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
