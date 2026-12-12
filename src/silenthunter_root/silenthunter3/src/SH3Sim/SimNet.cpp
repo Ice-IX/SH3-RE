@@ -718,13 +718,13 @@ void CSimShipNet::Action(float dt)
     CSimHydroNet:: Action(dt);          // (P10: the space keeps ltcgmatch from taking this call for a definition)
     unit_Ship *u = (unit_Ship *)m_pCtl;
     if (u->m_bMaster && u->m_nRecs) {
-        if (fabs(*(float *)&m_Cmd.m_n40 - *(float *)&u->m_2D4.m_n1C[1]) > 0.052359875f
+        if (fabs(m_Cmd.m_fOrder - u->m_Rudders.m_f20[0]) > 0.052359875f
             || fabs(*(float *)&m_Cmd.m_Data[0] - u->m_pRecs[0].m_fRate) > 1.0471975f
             || u->m_pRecs[0].m_b1C != (m_Cmd.m_b45 & 1))
             m_Pos.m_n24 = m_Cmd.m_n24 = 6;
         CSimTargetMsg *m = &m_Cmd;
         if (SimNetDue(m, dt)) {
-            m_Cmd.m_n40 = u->m_2D4.m_n1C[0];
+            m_Cmd.m_fOrder = u->m_Rudders.m_fAngle;
             *(char *)&m_Cmd.m_b45 = 0;
             for (int i = 0; i < STAB_SEL(u->m_nRecs < 8 ? u->m_nRecs : 8, u->m_nRecs); i++) {   // SIM-107: the message holds 8 records
                 *(float *)&m_Cmd.m_Data[i] = u->m_pRecs[i].m_fRate;
@@ -746,7 +746,7 @@ int CSimShipNet::OnNetMessage(CSimMsg *msg)
         if (m_Cmd.m_f28 <= m_Cmd.m_TimePosted) {
             m_Cmd.m_f28 = m_Cmd.m_TimePosted;
             unit_Ship *u = (unit_Ship *)m_pCtl;
-            u->m_2D4.m_n1C[0] = m_Cmd.m_n40;
+            u->m_Rudders.m_fAngle = m_Cmd.m_fOrder;
             int bits = *(signed char *)&m_Cmd.m_b45;
             for (int i = 0; i < STAB_SEL(u->m_nRecs < 8 ? u->m_nRecs : 8, u->m_nRecs); i++) {   // SIM-107: the message holds 8 records
                 u->m_pRecs[i].m_fTarget = *(float *)&m_Cmd.m_Data[i];
@@ -793,10 +793,10 @@ void CSimShipNet::SerializeState(CMsgStream *s)
     CSimUnitNet:: SerializeState(s);    // (P10: the space keeps ltcgmatch from taking this call for a definition)
     SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_f17C);
     unit_Ship *u = (unit_Ship *)m_pCtl;
-    SimSerInt(s, &u->m_2D4.m_n1C[0]);
-    SimSerInt(s, &u->m_2D4.m_n1C[1]);
-    SimSerInt(s, &u->m_2D4.m_n1C[2]);
-    SimSerInt(s, &u->m_2D4.m_n1C[3]);
+    SimSerInt(s, &u->m_Rudders.m_fAngle);
+    SimSerInt(s, &u->m_Rudders.m_f20[0]);
+    SimSerInt(s, &u->m_Rudders.m_f20[1]);
+    SimSerInt(s, &u->m_Rudders.m_f20[2]);
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
     SimSerIntI(s, &u->m_2B8.a);
@@ -828,14 +828,14 @@ void CSimAirplaneNet::Action(float dt)
     CSimHydroNet:: Action(dt);          // (P10: the space keeps ltcgmatch from taking this call for a definition)
     unit_Airplane *a = (unit_Airplane *)m_pCtl;
     if (m_pCtl->m_bMaster) {
-        if (fabs(*(float *)&m_Cmd.m_n40 - a->m_fOrderSpeed) > 2.5749967f
-            || fabs(*(float *)&m_Cmd.m_n44 - a->m_fMinHeight) > 5.0f
+        if (fabs(m_Cmd.m_fOrderSpeed - a->m_fOrderSpeed) > 2.5749967f
+            || fabs(m_Cmd.m_fMinHeight - a->m_fMinHeight) > 5.0f
             || SimDist2(m_Cmd.m_v68, a->m_vTarget) > 100.0f)
             m_Pos.m_n24 = m_Cmd.m_n24 = 3;
         CSimTargetMsg *m = &m_Cmd;
         if (SimNetDue(m, dt)) {
-            *(float *)&m_Cmd.m_n40 = a->m_fOrderSpeed;
-            *(float *)&m_Cmd.m_n44 = a->m_fMinHeight;
+            m_Cmd.m_fOrderSpeed = a->m_fOrderSpeed;
+            m_Cmd.m_fMinHeight = a->m_fMinHeight;
             float *v = m_Cmd.m_v68;
             v[0] = a->m_vTarget[0];
             v[1] = a->m_vTarget[1];
@@ -857,8 +857,8 @@ int CSimAirplaneNet::OnNetMessage(CSimMsg *msg)
             m_Cmd.m_f28 = m_Cmd.m_TimePosted;
             CSimController *c = m_pCtl;
             unit_Airplane *a = (unit_Airplane *)c;
-            a->m_fOrderSpeed = *(float *)&m_Cmd.m_n40;
-            a->m_fMinHeight = *(float *)&m_Cmd.m_n44;
+            a->m_fOrderSpeed = m_Cmd.m_fOrderSpeed;
+            a->m_fMinHeight = m_Cmd.m_fMinHeight;
             c->ToScene(a->m_vTarget, &m_Cmd.m_Pos);
         }
         return 1;
@@ -873,10 +873,10 @@ void CSimAirplaneNet::SerializeState(CMsgStream *s)
 {
     CSimHydroNet:: SerializeState(s);   // (P10: the space keeps ltcgmatch from taking this call for a definition)
     unit_Ship *u = (unit_Ship *)m_pCtl;
-    SimSerInt(s, &u->m_2D4.m_n1C[0]);
-    SimSerInt(s, &u->m_2D4.m_n1C[1]);
-    SimSerInt(s, &u->m_2D4.m_n1C[2]);
-    SimSerInt(s, &u->m_2D4.m_n1C[3]);
+    SimSerInt(s, &u->m_Rudders.m_fAngle);
+    SimSerInt(s, &u->m_Rudders.m_f20[0]);
+    SimSerInt(s, &u->m_Rudders.m_f20[1]);
+    SimSerInt(s, &u->m_Rudders.m_f20[2]);
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
     SimSerIntI(s, &u->m_2B8.a);

@@ -1816,7 +1816,7 @@ void cmdr_AIShip::vf38()
         ((CSimShipView *)m_nF8)->Stop(speed, -1);
 }
 
-// The ship's damage (+0x18C: the rudders' parts, after Init the CSimAttached in m_2D4.m_pNames, the
+// The ship's damage (+0x18C: the rudders' parts, after Init the CSimAttached in m_Rudders.m_pObjects, the
 // propellers' engine and part damage, the flooded parts' shares) and the flooding (+0x190, weighted).  The first damage in a formation makes the ship leave it; 80% damage or a
 // list past 60 degrees makes the commander leave the ship.
 // FUNCTION: SH3SIM 0x1001da20
@@ -1825,9 +1825,9 @@ void cmdr_AIShip::vf39()
     float old = *(float *)&m_n18C;
     unit_Ship *s = AIShipOf(m_nF8);
     float *dmg = (float *)&m_n18C;
-    *dmg = *((CSimAttached *)s->m_2D4.m_pNames[0])->m_pA4;
-    if (s->m_2D4.m_pNames[1])
-        *dmg = (*dmg + *((CSimAttached *)s->m_2D4.m_pNames[1])->m_pA4) * 0.5f;
+    *dmg = *((CSimAttached *)s->m_Rudders.m_pObjects[0])->m_pA4;
+    if (s->m_Rudders.m_pObjects[1])
+        *dmg = (*dmg + *((CSimAttached *)s->m_Rudders.m_pObjects[1])->m_pA4) * 0.5f;
     for (int i = 0; i < AIShipOf(m_nF8)->m_nRecs; i++) {
         SShipRec *r = &s->m_pRecs[i];
         *dmg += 1.0f - (1.0f - *((float **)r->m_pOwner->m_pC)[i]) * (1.0f - *((CSimAttached *)r->m_p10)->m_pA4);

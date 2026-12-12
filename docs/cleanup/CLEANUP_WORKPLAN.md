@@ -1110,6 +1110,10 @@ listed here and in the commit):
   SH3Sim's five CSimClock views of it go (Cannon, KGun, SimNet, SimNetEx, SubTorpedoSys). The two IMessenger
   declarations (client vfNN view, IMessengerDll.h) remain: unifying them changes Post's argument types at sh3.exe's
   call sites (int vs float delay). V1: PASS.
+- unit_Ship::m_2D4 (SShip2D4, used through (SAirWing *) casts) is SAirWing m_Rudders; SShip2D4 goes (+0x1C
+  m_fAngle the order, +0x20 m_f20[0] the angle). sShipCmdMsg's m_n40 is float m_fOrder; sAirplaneCmdMsg's
+  m_n40 / m_n44 are float m_fOrderSpeed / m_fMinHeight. SimNetEx's CSimIDFind stays: IIDManager::FindObject takes
+  SIDNet by value, whose copy ctor is an import the original does not call. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

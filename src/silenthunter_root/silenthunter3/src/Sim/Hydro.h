@@ -96,18 +96,23 @@ public:
 // unit_Ship's members.   // FITTED
 struct SShip3 { int a; union { int b; SSimAutoList *m_pGuns; }; union { int c; SSimAutoList *m_pLights; }; SShip3() { a = 0; b = c = 0; } };   // b, c: the armament's guns and searchlights (SShipBase2)
 struct SShipZ16 { int v[4]; SShipZ16() { memset(v, 0, sizeof(v)); } };
-struct SShip2D4
-{
-    char  *m_pNames[2];                     // +0x00  freed by the original instance
-    int    m_n08[3];                        // +0x08
-    float  m_f14, m_f18;                    // +0x14
-    int    m_n1C[4];                        // +0x1C
-};
 // The water drag of a speed: (|v| + 1) * c * v (Ship.cpp, Submarine.cpp).   // FITTED helper
 // (Quadratic drag with a linear term so that it does not vanish at low speed; sign follows v.)
 inline float SimDrag(float v, float c) { return ((v < 0 ? -v : v) + 1) * c * v; }
 
 class unit_Ship;
+// A wing or diveplane (0x2c bytes; unit_Airplane, unit_Submarine): two visual objects (names)
+// and the control surface angle.   // FITTED
+struct SAirWing
+{
+    char  *m_pObjects[2];                   // +0x00  CArrayProp of CAllocStrProp
+    float  m_f08[5];                        // +0x08
+    float  m_fAngle;                        // +0x1C  radians
+    float  m_f20[3];                        // +0x20
+
+    void Attach(unit_Ship *unit, int a, int b);                   // 0x10006f40 (Ship.cpp; this edi)   // our name
+    void Act(unit_Ship *unit, float speed, float dt);             // 0x10007a00 (Ship.cpp; this edi, unit esi)   // our name
+};
 // The engine (unit_Ship +0x300; properties of the "Propulsion" group).
 struct SShip300
 {
@@ -151,7 +156,7 @@ struct SShipBase2
 class unit_Ship : public obj_Hydro, public SShipBase2
 {
 public:
-    SShip2D4  m_2D4;                        // +0x2D4  the rudders as a control surface (SAirWing view): objects, "drag" +0x2E8, "prop_fact" +0x2EC, order +0x2F0
+    SAirWing  m_Rudders;                    // +0x2D4  the rudders, a control surface: objects, "drag" +0x2E8, "prop_fact" +0x2EC, order +0x2F0
     SShip300  m_300;                        // +0x300  the engine
     SShipRec *m_pRecs;                      // +0x320  the propellers
     int       m_nRecs;                      // +0x324
@@ -178,19 +183,6 @@ public:
     virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 0x100081a0
     virtual int vf41(float order, int prop);                               // 41 0x10007c10 (a propeller order: 0, 1 bad index, 2 engine stopped; ret 8)
     virtual void vf42(float dt);                                           // 42 0x10007d80 (called by vf35 with dt)
-};
-
-// A wing or diveplane (0x2c bytes; unit_Airplane, unit_Submarine): two visual objects (names)
-// and the control surface angle.   // FITTED
-struct SAirWing
-{
-    char  *m_pObjects[2];                   // +0x00  CArrayProp of CAllocStrProp
-    float  m_f08[5];                        // +0x08
-    float  m_fAngle;                        // +0x1C  radians
-    float  m_f20[3];                        // +0x20
-
-    void Attach(unit_Ship *unit, int a, int b);                   // 0x10006f40 (Ship.cpp; this edi)   // our name
-    void Act(unit_Ship *unit, float speed, float dt);             // 0x10007a00 (Ship.cpp; this edi, unit esi)   // our name
 };
 
 // The runtime class of unit_Ship (ctor 0x10006800, this on the stack); unit_AirplaneClass

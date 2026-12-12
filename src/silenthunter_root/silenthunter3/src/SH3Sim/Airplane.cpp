@@ -157,7 +157,7 @@ int unit_Airplane::Init()
         m_Wings[i].m_f08[3] = m_fDrag;
         m_Wings[i].Attach(this, 1, 2);
     }
-    SAirWing *rudder = (SAirWing *)&m_2D4;                                 // FITTED cast (the rudders are a control surface)
+    SAirWing *rudder = &m_Rudders;
     float w = *(float *)&m_n188 * 0.6f;
     rudder->m_f08[0] = 0;
     m_Wings[2].m_f08[0] = 0;

@@ -153,20 +153,20 @@ class sHydroStatMsg : public CSimTargetMsg
 class sShipCmdMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sShipCmdMsg, 0x96F, 5)
-    int  m_n40;                     // +0x40
+    float m_fOrder;                 // +0x40  the rudder order (SAirWing::m_fAngle)
     bool m_b44;                     // +0x44
     bool m_b45;                     // +0x45
     int  m_Data[8];                 // +0x48
-    sShipCmdMsg(bool) { m_n40 = 0; m_b45 = false; m_b44 = false; memset(m_Data, 0, sizeof(m_Data)); }
+    sShipCmdMsg(bool) { m_fOrder = 0; m_b45 = false; m_b44 = false; memset(m_Data, 0, sizeof(m_Data)); }
 };
 
 class sAirplaneCmdMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sAirplaneCmdMsg, 0x970, 5)
-    int  m_n40, m_n44;              // +0x40
+    float m_fOrderSpeed, m_fMinHeight;  // +0x40  (unit_Airplane's)
     CEarthCoords m_Pos;             // +0x48
     float m_v68[3];                 // +0x68
-    sAirplaneCmdMsg(bool) { m_n40 = m_n44 = 0; m_v68[0] = m_v68[1] = m_v68[2] = 0; }   // 0x10025a70
+    sAirplaneCmdMsg(bool) { m_fOrderSpeed = m_fMinHeight = 0; m_v68[0] = m_v68[1] = m_v68[2] = 0; }   // 0x10025a70
 };
 
 class sSubDepthMsg : public CSimTargetMsg

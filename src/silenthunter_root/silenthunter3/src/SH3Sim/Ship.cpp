@@ -82,9 +82,9 @@ unit_ShipClass::unit_ShipClass()
 
 unit_Ship::unit_Ship(sRuntimeInstance **list, sObject *owner) : obj_Hydro(list, owner)
 {
-    memset(&m_2D4, 0, sizeof(m_2D4));
-    m_2D4.m_f14 = 0.03f;
-    m_2D4.m_f18 = 0.05f;
+    memset(&m_Rudders, 0, sizeof(m_Rudders));
+    m_Rudders.m_f08[3] = 0.03f;
+    m_Rudders.m_f08[4] = 0.05f;
     memset(&m_300, 0, sizeof(m_300));
     m_f17C = m_300.m_f10 = 2000.0f;
     m_300.m_f18 = 10.0f;
@@ -109,7 +109,7 @@ unit_Ship::unit_Ship(sRuntimeInstance **list, sObject *owner) : obj_Hydro(list, 
 
 // FUNCTION: SH3SIM 0x10006ce0 ??_Gunit_Ship@@UAEPAXI@Z
 
-unit_Ship::unit_Ship(unit_Ship &other) : obj_Hydro(other), m_2D4(other.m_2D4), m_300(other.m_300)
+unit_Ship::unit_Ship(unit_Ship &other) : obj_Hydro(other), m_Rudders(other.m_Rudders), m_300(other.m_300)
 {
     m_nRecs = other.m_nRecs;
     unsigned int size = m_nRecs << 5;
@@ -135,8 +135,8 @@ unit_Ship::~unit_Ship()
 {
     if (m_pRoot == this) {
         for (int i = 0; i < 2; i++)
-            if (m_2D4.m_pNames[i])
-                EngFree(m_2D4.m_pNames[i]);
+            if (m_Rudders.m_pObjects[i])
+                EngFree(m_Rudders.m_pObjects[i]);
         for (int j = 0; j < m_nRecs; j++)
             if (m_pRecs[j].m_p10)
                 EngFree(m_pRecs[j].m_p10);
@@ -324,8 +324,8 @@ int unit_Ship::Init()
     m_2B8.a = 0;
     m_n340 = (int)SimFindCtl((sObject *)target, 0x2FF3EF98, false);
     m_n344 = (int)ShipFind((sObject *)m_pGame, 0x37C60C06);
-    ((SAirWing *)&m_2D4)->Attach(this, 0, 2);                               // FITTED cast (the rudders are a control surface)
-    ((SAirWing *)&m_2D4)->m_f08[1] = m_Coef[0].m_f4 * 0.5f - m_f180;
+    m_Rudders.Attach(this, 0, 2);
+    m_Rudders.m_f08[1] = m_Coef[0].m_f4 * 0.5f - m_f180;
     m_300.Init(this);
     if (*(float *)&m_300.m_n1C != 0)
         m_Coef[1].m_f10 = m_Coef[0].m_f10 = *(float *)&m_300.m_n1C;
@@ -557,7 +557,7 @@ void unit_Ship::vf35(float dt)
 {
     obj_Hydro::vf35(dt);
     vf42(dt);
-    ((SAirWing *)&m_2D4)->Act(this, 0.17453292f, dt);                     // FITTED cast (the rudders are a control surface)
+    m_Rudders.Act(this, 0.17453292f, dt);
     if (*(float *)&m_2B8.a != 0) {
         float l = *(float *)&m_2B8.a - dt * 0.1f;
         if (!(l > 0))
@@ -579,7 +579,7 @@ int unit_Ship::Message(int msg, unsigned int p1, unsigned int p2)
             return (int)(SSimFound *)this;
     } else if (msg == 0) {
         float v = *(float *)&p1;
-        *(float *)&m_2D4.m_n1C[0] = v < -0.69813168f ? -0.69813168f : (v > 0.69813168f ? 0.69813168f : v);
+        m_Rudders.m_fAngle = v < -0.69813168f ? -0.69813168f : (v > 0.69813168f ? 0.69813168f : v);
         return 1;
     }
     return obj_Hydro::Message(msg, p1, p2);
@@ -590,15 +590,15 @@ int unit_Ship::Message(int msg, unsigned int p1, unsigned int p2)
 // FUNCTION: SH3SIM 0x100081a0
 void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
 {
-    if (*(float *)&m_2D4.m_n1C[1] != 0 && fabs(m_v2A0.v[2]) > 0.05f && m_v2AC.v[1] != 0 &&
+    if (m_Rudders.m_f20[0] != 0 && fabs(m_v2A0.v[2]) > 0.05f && m_v2AC.v[1] != 0 &&
         fabs(m_v2A0.v[2] / m_v2AC.v[1]) * 2 < 10000.0f) {
         volatile float w = (float)fabs(m_vW[1]);   // (P8: a float in memory, divided twice as the original)
         sprintf(buf, "TCircle: %.1f m, %.1f deg, %.1f s", sqrt((double)(m_vV[0] * m_vV[0] + m_vV[2] * m_vV[2])) / w * 2,
                 atan2(m_v2A0.v[0], m_v2A0.v[2]) * 57.295784f, 6.283185f / w);
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
-    if (*(float *)&m_2D4.m_n1C[1] != 0) {
-        sprintf(buf, "Rudders: %i deg", (int)(*(float *)&m_2D4.m_n1C[1] * 57.295784f));
+    if (m_Rudders.m_f20[0] != 0) {
+        sprintf(buf, "Rudders: %i deg", (int)(m_Rudders.m_f20[0] * 57.295784f));
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
     sprintf(buf, "DragZ: %.4f", (m_nRecs ? *(float *)&m_pRecs->m_pOwner->m_n1C : m_Coef[0].m_f10) / m_f17C);

@@ -98,7 +98,7 @@ void sHydroStatMsg::Serialize(CMsgStream *s)
 void sShipCmdMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
-    SimSerInt(s, &m_n40);
+    SimSerInt(s, &m_fOrder);
     SimSerByte(s, (unsigned char *)&m_b45);
     for (int i = 0; i < *(signed char *)&m_b44; i++) {
         if (s->writing) {
@@ -139,8 +139,8 @@ void sShipCmdMsg::Serialize(CMsgStream *s)
 void sAirplaneCmdMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
-    SimSerInt(s, &m_n40);
-    SimSerInt(s, &m_n44);
+    SimSerInt(s, &m_fOrderSpeed);
+    SimSerInt(s, &m_fMinHeight);
     SimSerDouble(s, &m_Pos.m_dZ);
     SimSerDouble(s, &m_Pos.m_dX);
     SimSerInt(s, &m_Pos.m_fY);
