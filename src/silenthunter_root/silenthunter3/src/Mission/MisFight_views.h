@@ -72,10 +72,7 @@ struct SDetectorView {
 //////////////////////////////////////////////////////////////////////////////
 // Weapon stations: per-frame update
 //////////////////////////////////////////////////////////////////////////////
-#include "TerrainRay.h"   // STerrainRay, STerrainProbe
 
-
-struct SSimTerrain { char _a[0x818]; STerrainProbe* m_pTerrain; };
 
 struct SAimTargetInfo { char _a[8]; int m_nType; };
 
@@ -94,9 +91,6 @@ struct SAlarmSource { char _a[0x28]; SDiveAlarm* m_pAlarm; };
 // unit record, a CEarthCoords first), SSimArmament::m_pWeapons (+0x2BC) its guns (an SSimAutoList of wpn_Cannon).
 
 
-// The tracked unit's controller (sUnitContact::m_pUnit's CTypeID::m_lTypeID) as the gun crews' sAutoPointer
-// sees it: +f8 the target they aim at.
-struct SContactUnitObj { char _a[0xf8]; sRefTarget* m_pTarget; };
 
 // Aim point of the target sub-object and its speed (vtable of SAimTarget::m_pInfo).
 struct SAimInfoV {
@@ -108,24 +102,12 @@ struct SAimInfoV {
 
 struct SAimSweeper { virtual void _v00(); virtual void Sweep(void* list, void* cb, void* ctx); };
 
-struct SDeckGunObj {
-    char _a[0x2c];
-    void* m_pTargets;               // +2c
-    char _b[0x8c - 0x30];
-    Transform3D m_xform;            // +8c
-    char _c[0x180 - 0x8c - sizeof(Transform3D)];
-    float m_fElevBase;              // +180
-    char _d[0x188 - 0x184];
-    float m_fSpread;                // +188
-    char _e[0x198 - 0x18c];
-    float m_fElevNear;              // +198
-    char _f[0x1ac - 0x19c];
-    float m_fElevFar;               // +1ac
-};
 
 #include "../Sim/Hydro.h"   // unit_Ship: the crews' units (ours, cleanup C5)
 #include "../Sim/Submarine.h"   // unit_Submarine: a target's masts (m_pParts)
 #include "../Sim/Extensible.h"  // obj_Extensible::GetHeight
+#include "../Sim/AICmdr.h"   // cmdr_AIShip: a contact's commander (CUnit::m_lTypeID), m_nF8 its ship
+#include "../SH3Collisions/SH3ColManager.h"   // CGameSim::m_818: the terrain ray test (TerrainCollide)
 #include "../Sim/Cannon.h"  // wpn_Cannon: their guns (SSimArmament::m_pWeapons, an SSimAutoList of them)
 
 #endif

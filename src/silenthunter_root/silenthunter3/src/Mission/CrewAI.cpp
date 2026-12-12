@@ -770,17 +770,17 @@ inElevation:
     to3[1] = aimPt[1] - from3[1];
     to3[2] = aimPt[2] - from3[2];
     Normalize(to3, to3);
-    STerrainRay ray;                // filter and hit are left unset, as in sh3.exe
-    ray.m_tmin = 0.0f;
-    ray.m_org[0] = from3[0];
-    ray.m_org[1] = from3[1];
-    ray.m_org[2] = from3[2];
-    ray.m_dir[0] = to3[0];
-    ray.m_dir[1] = to3[1];
-    ray.m_dir[2] = to3[2];
+    sRayTracingParams ray;                // filter and hit are left unset, as in sh3.exe
+    ray.tmin = 0.0f;
+    ray.org[0] = from3[0];
+    ray.org[1] = from3[1];
+    ray.org[2] = from3[2];
+    ray.dir[0] = to3[0];
+    ray.dir[1] = to3[1];
+    ray.dir[2] = to3[2];
     float far3 = (range + 5.0f) * 0.1f;
-    ray.m_tmax = far3;
-    if (((SSimTerrain*)g_pSim)->m_pTerrain->Intersect(from3, far3, &ray))
+    ray.tmax = far3;
+    if (((SH3ColManager*)g_pSim->m_818)->TerrainCollide(from3, far3, &ray))
         return false;
     *outBearing = range;            // sh3.exe stores the range here (the caller's "bearing" slot)
     *outElevation = aim;
@@ -1640,7 +1640,7 @@ void CGunCrewTask::DeckGunFire()
 void __cdecl TransformPoint(float* out, struct Transform3D* xform, float* in);    // 0x44c080 (PageGame.cpp)
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
-static __forceinline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, (Transform3D*)((char*)t + 0x6c), p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static __forceinline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(), t, task); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetSpeed(1) * range * 10.0f; return true; } static __forceinline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(), t, task); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetSpeed(1) * range * 10.0f); return true; }
+static __forceinline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, &((sObject*)t)->world, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static __forceinline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(), t, task); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetSpeed(1) * range * 10.0f; return true; } static __forceinline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(), t, task); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetSpeed(1) * range * 10.0f); return true; }
 // FUNCTION: SH3 0x004c1990 -- logic = sh3.exe (verified, eleventh sweep); the aim-point copy p = ap lives in DeckGunAimVector (p its own local, ap its parameter), so cl loads all three floats before the stores (sh3.exe 0x4c1a59, both target copies)
 void CGunCrewTask::ComputeDeckGunAim(float range)
 {
@@ -1650,13 +1650,13 @@ void CGunCrewTask::ComputeDeckGunAim(float range)
     aim[0] = 0.0f;
     if (!m_n08)
         return;
-    SDeckGunObj* gun = (SDeckGunObj*)m_target2.Get();
+    unit_Ship* gun = (unit_Ship*)m_target2.Get();
     if (!gun) {
         m_f3c = 5.0f;
         return;
     }
     range = range / CCrewAIConfig::ms_cannonRange[2] * 0.5f + (1.0f - m_fb4);
-    void* list = gun->m_pTargets;
+    void* list = gun->target;
     float v;
     // (p/rp: the helper's own arrays; cl tail-merges IL-identical copies, so the two copies must differ in IL: see the helpers' comment below)
     // FITTED helpers DeckGunAimVector (the p copy's loads pass its stores: item 120 rule 1) and AimDeckGunAtTarget/-1 (line above the annotation): logic as sh3.exe 0x4c1a0c-0x4c1afc / 0x4c1b81-0x4c1c71; case 1's copy differs only by a redundant (float) on v, which stops cl tail-merging it into case 3 (sh3.exe keeps both)
@@ -1666,12 +1666,12 @@ void CGunCrewTask::ComputeDeckGunAim(float range)
         DECKGUN_AIM_AT_TARGET(AimDeckGunAtTarget, FindAirTarget)
         break;
     case 2: {
-        gun->m_xform.GetColumn(*(float(*)[3])aim, 2);
-        float k = RandomFloat(-gun->m_fSpread, gun->m_fSpread) * (range * 0.1f + 0.4f);
+        gun->m_Frame.T().GetColumn(*(float(*)[3])aim, 2);
+        float k = RandomFloat(-gun->m_fLength, gun->m_fLength) * (range * 0.1f + 0.4f);
         aim[0] *= k;
         aim[1] *= k;
         aim[2] *= k;
-        float e = gun->m_fElevNear - gun->m_fElevBase;
+        float e = gun->m_Coef[0].m_f4 - gun->m_f180;
         v = e - RandomFloat(-0.5f, range + 1.5f);
         break;
     }
@@ -1680,13 +1680,13 @@ void CGunCrewTask::ComputeDeckGunAim(float range)
         break;
     default:
     deflt: {
-        gun->m_xform.GetColumn(*(float(*)[3])aim, 2);
-        float k = RandomFloat(-gun->m_fSpread, gun->m_fSpread) * (range * 0.1f + 0.4f);
+        gun->m_Frame.T().GetColumn(*(float(*)[3])aim, 2);
+        float k = RandomFloat(-gun->m_fLength, gun->m_fLength) * (range * 0.1f + 0.4f);
         aim[0] *= k;
         aim[1] *= k;
         aim[2] *= k;
         // no named e here (FITTED; either arm): the spill gets its own slot (sh3.exe 0x4c1ccf [0x14], case 2's e 0x4c1b5d [0x10]), so cl keeps both RandomFloat tails
-        v = (gun->m_fElevFar - gun->m_fElevBase) - RandomFloat(0.2f - range, range + 2.0f);
+        v = (gun->m_Coef[1].m_f4 - gun->m_f180) - RandomFloat(0.2f - range, range + 2.0f);
         break;
     }
     }

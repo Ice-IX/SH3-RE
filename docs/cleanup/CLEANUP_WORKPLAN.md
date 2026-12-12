@@ -1271,6 +1271,10 @@ listed here and in the commit):
   submarine target's masts are unit_Submarine::m_pParts (obj_Extensible::GetHeight). The unit list is
   CSimController::Get44980 (slot 17; SSimAutoList, m_nC). V1: codegen only (EvaluateTarget: the dot product
   'along' adds its first two products in the other operand order; the same products and grouping).
+- Mission (MisFight_views.h, 4): SContactUnitObj is cmdr_AIShip (a contact's CUnit::m_lTypeID; +0xF8 m_nF8, the ship it
+  commands); SDeckGunObj is that unit_Ship (target, m_Frame, m_f180, m_fLength, m_Coef[0] / [1].m_f4); the deck gun
+  aim's + 0x6C is sObject::world. SSimTerrain / TerrainRay.h go: CGameSim::m_818 is SH3ColManager, the ray test its
+  slot 15 TerrainCollide with Kernel's sRayTracingParams (CrewAI and Sensors). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

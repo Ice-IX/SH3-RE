@@ -89,7 +89,7 @@ inline sRefTarget* ContactTarget(sUnitContact* c)
     sRefTarget* t = 0;
     CTypeID* r = c->m_pUnit;
     if (r && r->m_lTypeID)
-        t = ((SContactUnitObj*)r->m_lTypeID)->m_pTarget;
+        t = (sRefTarget*)((cmdr_AIShip*)r->m_lTypeID)->m_nF8;   // its ship
     return t;
 }
 inline float FastSqrt(float x)

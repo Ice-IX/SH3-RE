@@ -46,7 +46,7 @@ inline void SensorsArr() { sAutoPointer a[10]; }   // FITTED (emission order, fa
 //
 
 #include "SensorsObj.h"           // CSensorsObj (the target's sensors node), CSensorParams
-#include "../Mission/TerrainRay.h"   // STerrainRay, STerrainProbe (the terrain ray test, CGameSim +0x818)
+#include "../SH3Collisions/SH3ColManager.h"   // the terrain ray test (CGameSim +0x818)
 
 extern float g_gaugeRecord2[0x2c];   // 0x5fd860 (game/gameinfo.cpp, .bss): the boat equipment damage; four of its elements are the sensors'
 // The element values are equipment damage levels 0..1 (Menu/RadioReports.cpp reads the same
@@ -95,7 +95,7 @@ struct SUnitObject {                 // the root object of the unit (class 0x775
     char _c[0x7c0 - 0x7b0];
     float m_fVisibility;             // +7c0
     char _d[0x818 - 0x7c4];
-    STerrainProbe* m_pTerrain;       // +818
+    SH3ColManager* m_pTerrain;       // +818
     char _e[0x83c - 0x81c];
     SCrewState* m_pCrew;             // +83c
 };
@@ -734,13 +734,13 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         ray[1] = aim[1] - from[1];
         ray[2] = aim[2] - from[2];
         Normalize(ray, ray);
-        STerrainRay r;   // filter and hit are left unset, as in sh3.exe
-        r.m_tmin = 0.0f;
-        r.m_org[0] = from[0]; r.m_org[1] = from[1]; r.m_org[2] = from[2];
-        r.m_dir[0] = ray[0]; r.m_dir[1] = ray[1]; r.m_dir[2] = ray[2];
+        sRayTracingParams r;   // filter and hit are left unset, as in sh3.exe
+        r.tmin = 0.0f;
+        r.org[0] = from[0]; r.org[1] = from[1]; r.org[2] = from[2];
+        r.dir[0] = ray[0]; r.dir[1] = ray[1]; r.dir[2] = ray[2];
         float len = (dist + 5.0f) * 0.1f;
-        r.m_tmax = len;
-        if (m_pRootUnit->m_pTerrain->Intersect(from, len, &r))
+        r.tmax = len;
+        if (m_pRootUnit->m_pTerrain->TerrainCollide(from, len, &r))
             return;
     }
     // A contact seen visually in the last 2 s is not downgraded by a non-visual report.
