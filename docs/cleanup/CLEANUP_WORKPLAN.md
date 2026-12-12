@@ -1206,6 +1206,9 @@ listed here and in the commit):
 - Menu: UnitPicker.h's CViewUnit view is SH3Controllers' Focusable3DObj (class 0x367C55E0: m_nTooltip, m_Command,
   m_nParam, m_bAllowSelection, m_pLink, m_nCameras / m_pCameras, slot 16 HitTest, +0x2C target), also in
   SH3/Pages/PageExterior / PageInterior; sh3.order updated. NavMap reads m_player->world. V1: PASS (renames only).
+- EnvSim/SEnvMgr.h's IEnvMPSession view and its GetMultiplayerMaster copy go: it includes SH3/MPMaster.h
+  (IMultiplayerSession, the same GetMultiplayerMaster). With that, Menu/RadioReports' CWeatherCtl / IWeatherReport view
+  is EnvSim::m_mgr (SEnvMgr::GetWeather, slot 5; ENVSIM_CLASSID). Menu has no views or raw reads left. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

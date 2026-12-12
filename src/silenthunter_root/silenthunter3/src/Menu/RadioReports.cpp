@@ -82,14 +82,7 @@ void CountCrewGrades(int* officers, int* petty, int* seamen);  // 0x440180 (SH3/
 int __cdecl RandomInt(int n);                                   // 0x417f30 (SH3/Pages/PageBarracks.cpp)
 
 // The weather controller of the "Sky" object (interface at +0x40 of the runtime instance).
-struct IWeatherReport {
-    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4();
-    virtual void GetReport(int* wind, int* sea, int* clouds, int* windDir, float* temp);   // slot 5
-};
-struct CWeatherCtl {
-    char _pad_00[0x40];
-    IWeatherReport m_report;            // +0x40
-};
+#include "../EnvSim/SEnvMgr.h"   // EnvSim (the sky's controller): its SEnvMgr's GetWeather (slot 5)
 // FUNCTION: SH3 0x00490950
 //   = CTypeID::GetTypeID (SimData.h client view, inline; vtable 0x5264d0)
 // FUNCTION: SH3 0x00490960
@@ -514,12 +507,12 @@ void CRadioReports::Report()
     if (sim->m_units->m_pPlayerUnit) {
         sRefTarget* sky = ((sRefTarget*)sObject::globallist)->FindByName("Sky");
         if (sky) {
-            CWeatherCtl* w = (CWeatherCtl*)sky->FindSubObjectByID(0, 0x31e14cee, 0);
+            EnvSim* w = (EnvSim*)sky->FindSubObjectByID(0, ENVSIM_CLASSID, 0);
             if (w) {
                 int wind, sea, clouds, dir;
                 float temp;
                 char buf[0x800];
-                w->m_report.GetReport(&wind, &sea, &clouds, &dir, &temp);
+                w->m_mgr.GetWeather(&wind, &sea, &clouds, &dir, &temp);
                 int id = wind + 0x1004;
                 char* sWind = g_MenuStrings.GetString(id);
                 id = clouds + 0x1018;
