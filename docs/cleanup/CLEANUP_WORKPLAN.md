@@ -1017,6 +1017,8 @@ listed here and in the commit):
   use SH3Sim's Sim/Hydro.h. Slot 22 (Debris' Start, DamageEffects' Settle) is obj_Hydro::Init; +0x40 m_bStarted,
   +0x5C m_I (its diagonal halved), +0x80 m_vCenter, +0x17C m_f17C (mass), +0x180 / +0x184, +0x194 m_Coef[2],
   +0x1BC m_List, +0x294 m_n294; slot 29 ApplyImpulse. V1: PASS.
+- SH3ColManager::RayCollide's source is the shot (SH3Sim's CSimAmmo, Sim/Amun.h now included for it and
+  SIMAMMO_CLASSID): src[0x9C] is m_b9C, src + 0x84 m_Link.m_pTarget (the unit that fired it, skipped). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -15,9 +15,8 @@
 #define COLMANAGER_CLASSID  0x36261551
 #define MSG_GET_COLMGR      0x095BC8D4      // our name (ShipDamageState.cpp)
 #define MSG_GET_EXPLOSIVE   0x24AF823C      // Explossive.cpp
-#define SIMAMMO_CLASSID     0x3689B344      // SH3Sim's CSimAmmo (Sim/Amun.h; was misnamed EXPLOSSIVE_CLASSID: CExplossive is 0x5AAF21C3)
 #include "AmmoDamageInfo.h"   // sAmmoDamageInfo (AMMODAMAGEINFO_CLASSID)
-#include "../Sim/Sim.h"        // CSimController (the ammunition's m_bMaster)
+#include "../Sim/Amun.h"       // CSimAmmo, SIMAMMO_CLASSID (0x3689B344; was misnamed EXPLOSSIVE_CLASSID: CExplossive is 0x5AAF21C3)
 
 // The fields of sh3.exe's scene object (SH3ColManager's owner) used here.   // our names
 #define SCENE_COMMANDS(o)   (((CGameSim *)(o))->m_player)
@@ -888,8 +887,8 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
     }
     for (sAutoList *n = g_ColisionableObjects; n; n = n->next) {
         ColisionableObject *col = ((TListNode<ColisionableObject> *)n)->owner;
-        char *src = (char *)source;
-        if (!col || (src && !src[0x9C] && *(CRigidBody **)(src + 0x84) && *(CRigidBody **)(src + 0x84) == col->m_pBody))
+        CSimAmmo *src = (CSimAmmo *)source;  // (the shot: its link target is the unit that fired it)
+        if (!col || (src && !src->m_b9C && src->m_Link.m_pTarget && (void *)src->m_Link.m_pTarget == (void *)col->m_pBody))
             continue;
         sObject *obj = (sObject *)col->target;
         float lp[3];
