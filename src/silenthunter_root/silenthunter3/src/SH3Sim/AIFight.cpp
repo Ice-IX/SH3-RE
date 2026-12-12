@@ -34,43 +34,9 @@
 #include "Hydro.h"            // obj_Hydro: the hull's length and beam
 #include "AIHumanSub.h"       // cmdr_AIHumanSub::m_Point (the player's warning contact)
 STAB_SWITCH(FixStarShellFlareCheck, 0)
-class wpn_Searchlight;
-void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed);   // 0x10011160 (Searchlight.cpp)
-
-// A gun of the unit's armament: wpn_Cannon's layout from +0x11C and its slots 28-37 (the
-// searchlights share slot 28).   // our view
-class CSimAIGun : public obj_Turret
-{
-public:
-    SSimAutoList m_List;                    // +0x11C  in SSimArmament::m_pWeapons or cmdr_AIFight::m_pUnits
-    int      m_n12C;
-    unsigned int m_nFlags;                  // +0x130  bit 1: not under AI control
-    int      m_nClass;                      // +0x134  g_SimAIWeapons index
-    int      m_n138;
-    struct { int m_nCount, m_n4; } m_aAmmo[3];  // +0x13C  by ammunition kind
-    int      m_n154;                        // +0x154
-    char     _158[0x16C - 0x158];
-    float    m_f16C;                        // +0x16C  the reload time left
-    char     _170[0x178 - 0x170];
-    int      m_nBurst;                      // +0x178
-    int      m_n17C;                        // +0x17C
-    float    m_f180;                        // +0x180
-    char     _184[0x199 - 0x184];
-    bool     m_bFree;                       // +0x199  not engaged by a commander
-    int      m_n19C;                        // +0x19C  firing
-    int      m_nAmmo;                       // +0x1A0  the loaded kind
-
-    virtual void Enable(bool on);                                          // 28
-    virtual void Aim(float *pos, float *vel);                              // 29
-    virtual void Offset(float *v);                                         // 30
-    virtual void SetYaw(float a);                                          // 31
-    virtual void SetPitch(float a);                                        // 32
-    virtual float Elevation(float dist, float range);                      // 33
-    virtual void vf34();
-    virtual void SetAmmo(int kind);                                        // 35
-    virtual void SetRange(float r);                                        // 36
-    virtual void Fire(int n, int burst, float delay, int p);               // 37
-};
+#include "../Sim/Cannon.h"        // wpn_Cannon: the unit's guns (SSimArmament::m_pWeapons, m_pUnits)
+#include "../Sim/Searchlight.h"   // wpn_Searchlight: its searchlights (SSimArmament::m_pLights)
+#define AIG_F(m) (*(float *)&(m))   // wpn_Cannon's float members kept in int fields
 
 // The fire priorities of the gun classes (AA, main, secondary) per commander kind and target
 // kind (negative: never), and the searchlights' per target kind.   // our names
@@ -631,35 +597,35 @@ void cmdr_AIFight::ReleaseUnits()
 {
     SSimAutoList *it;
     for (it = m_pD8->m_pWeapons; it; it = (SSimAutoList *)it->next)
-        ((CSimAIGun *)it->m_nC)->Enable(false);
+        ((wpn_Cannon *)it->m_nC)->vf28(0);
     while (m_pUnits) {
-        CSimAIGun *g = (CSimAIGun *)m_pUnits->m_nC;
-        g->m_bFree = true;
+        wpn_Cannon *g = (wpn_Cannon *)m_pUnits->m_nC;
+        g->m_b199 = true;
         g->m_List.Remove();
         g->m_List.Link((sAutoList **)&m_pD8->m_pWeapons);
-        g->Enable(false);
+        g->vf28(0);
     }
     for (it = m_pD8->m_pLights; it; it = (SSimAutoList *)it->next) {
-        CSimAIGun *l = (CSimAIGun *)it->m_nC;
-        SimLightSweep((wpn_Searchlight *)l, 0, 0.0f, 0.0523598753f);
-        l->Enable(false);
+        wpn_Searchlight *l = (wpn_Searchlight *)it->m_nC;
+        SimLightSweep(l, 0, 0.0f, 0.0523598753f);
+        l->SetOn(false);
     }
 }
 
 // Engage a gun: aim, range and fire order, then into the engaged list.
 // FUNCTION: SH3SIM 0x100180d0
-void cmdr_AIFight::Assign(CSimAIGun *g, float yaw, float pitch, float range, float delay)
+void cmdr_AIFight::Assign(wpn_Cannon *g, float yaw, float pitch, float range, float delay)
 {
-    g->m_bFree = false;
-    g->Enable(true);
-    g->SetYaw(yaw);
-    g->SetPitch(pitch);
-    g->Aim(0, 0);
-    g->Offset(0);
+    g->m_b199 = false;
+    g->vf28(1);
+    g->vf31(yaw);
+    g->vf32(pitch);
+    g->vf29(0, 0);
+    g->vf30(0);
     g->m_Pitch.m_f8 = 0;
     g->m_Yaw.m_f8 = 0;
-    g->SetRange(range);
-    g->Fire(3, 1, delay, 0);
+    g->SetTarget(range);
+    g->vf37(3, 1, delay, 0);
     g->m_List.Remove();
     g->m_List.Link((sAutoList **)&m_pUnits);
 }
@@ -679,26 +645,26 @@ void cmdr_AIFight::vf33()
 {
     SSimAutoList *it, *next;
     for (it = m_pUnits; it; it = next) {
-        CSimAIGun *g = (CSimAIGun *)it->m_nC;
+        wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
         next = (SSimAutoList *)it->next;
-        if (!g->m_n19C && g->m_f16C == 0) {
-            g->m_bFree = true;
+        if (!g->m_n19C && AIG_F(g->m_n16C) == 0) {
+            g->m_b199 = true;
             g->m_List.Remove();
             g->m_List.Link((sAutoList **)&m_pD8->m_pWeapons);
-            g->Enable(false);
+            g->vf28(0);
         }
     }
     if (!m_bDD)
         return;
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
     for (it = m_pD8->m_pWeapons; it; it = (SSimAutoList *)it->next) {
-        CSimAIGun *g = (CSimAIGun *)it->m_nC;
-        if (g->m_nFlags & 2)
+        wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
+        if (g->m_n130 & 2)
             continue;
         CAIPoint *best = 0;
         CAIPoint *p = m_pE8;
         if (p) {
-            int cls = g->m_nClass == 1 ? 0 : (g->m_aAmmo[2].m_nCount == 0) + 1;
+            int cls = g->m_n134 == 1 ? 0 : (g->m_n138[5] == 0) + 1;
             int *prio = g_aAIFirePrio[m_nKind][cls];
             int bestPrio = -1;
             float bestTurn = 3.402823466e+38f;
@@ -729,28 +695,28 @@ void cmdr_AIFight::vf33()
             }
         }
         if (!best) {
-            g->Enable(false);
+            g->vf28(0);
             continue;
         }
-        g->Enable(true);
+        g->vf28(1);
         float v[3];                             // FITTED: one vector for the lead, the depth and the offset
         SimScale(v, &best->m_f8C, best->m_fSpeed);
-        g->Aim(&best->m_f74, v);
+        g->vf29(&best->m_f74, v);
         bool sub = best->m_n1C == 5;
         int kind;
         if (!sub)
-            kind = g->m_aAmmo[0].m_nCount ? 0 : (g->m_aAmmo[1].m_nCount == 0) + 1;
-        else if (g->m_nClass == 0)
+            kind = g->m_n138[1] ? 0 : (g->m_n138[3] == 0) + 1;
+        else if (g->m_n134 == 0)
             kind = 2;
-        else if (g->m_aAmmo[2].m_nCount)        // FITTED: two kind = 2 tails, as the original
+        else if (g->m_n138[5])        // FITTED: two kind = 2 tails, as the original
             kind = 2;
         else
-            kind = g->m_aAmmo[1].m_nCount != 0;
-        if (!g->m_aAmmo[kind].m_nCount)
+            kind = g->m_n138[3] != 0;
+        if (!g->m_n138[kind * 2 + 1])
             continue;
-        if (g->m_nAmmo != kind)
-            g->SetAmmo(kind);
-        SSimAIWeapon *w = &g_SimAIWeapons[g->m_nClass];
+        if (g->m_n1A0 != kind)
+            g->vf35(kind);
+        SSimAIWeapon *w = &g_SimAIWeapons[g->m_n134];
         if (best->m_fDist > w->fMaxFireRange) {
             g->m_n19C = 0;
             continue;
@@ -762,10 +728,10 @@ void cmdr_AIFight::vf33()
               vv[0] = vv[0] - me->m_Frame.t[0]; vv[1] = vv[1] - me->m_Frame.t[1]; vv[2] = vv[2] - me->m_Frame.t[2]; }   // P10: each step stored, as the original
             float r = SimFastSqrt(v[1] * v[1] + v[0] * v[0] + v[2] * v[2]);   // P10: written so, compiled as the original's (v2 v2 + v0 v0) + v1 v1
             float depth = r > 200.0f ? r : 200.0f;
-            g->SetRange(SimRandom(1.0f - e, 1.0f + e) * depth);
+            g->SetTarget(SimRandom(1.0f - e, 1.0f + e) * depth);
         } else
-            g->SetRange(0);
-        if (g->m_n19C && kind == g->m_nAmmo)
+            g->SetTarget(0);
+        if (g->m_n19C && kind == g->m_n1A0)
             continue;
         CSimUnit *tu = (CSimUnit *)((cmdr_AIUnit *)best->m_Link.m_pTarget)->m_Link.m_pTarget;
         v[0] = tu->m_Frame.r.m[0][2];
@@ -779,22 +745,22 @@ void cmdr_AIFight::vf33()
         float lo = !(nl > tu->m_v10C[1]) ? tu->m_v10C[1] : nl;
 
         v[1] = SimRandom(lo, tu->m_v118[1]);
-        g->Offset(v);
+        g->vf30(v);
         g->m_Yaw.m_f8 = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
         g->m_Pitch.m_f8 = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
-        int n = g->m_nBurst < 10 ? g->m_nBurst : 10;
+        int n = g->m_n178 < 10 ? g->m_n178 : 10;
         float delay = g->m_n17C ? 0.0f : g->m_f180;
-        g->Fire(-1, n, ((1.0f - m_fSkill) + 0.2f) * SimRandom(0.0f, w->fMaxFireWait) + delay, 0);
+        g->vf37(-1, n, ((1.0f - m_fSkill) + 0.2f) * SimRandom(0.0f, w->fMaxFireWait) + delay, 0);
     }
     if (!m_pD8->m_pLights)
         return;
     if (!(s_pSimMan->m_fLight < 0.21f)) {
         for (it = m_pD8->m_pLights; it; it = (SSimAutoList *)it->next)
-            ((CSimAIGun *)it->m_nC)->Enable(false);
+            ((wpn_Searchlight *)it->m_nC)->SetOn(false);
         return;
     }
     for (it = m_pD8->m_pLights; it; it = (SSimAutoList *)it->next) {
-        CSimAIGun *l = (CSimAIGun *)it->m_nC;
+        wpn_Searchlight *l = (wpn_Searchlight *)it->m_nC;
         CAIPoint *best = m_pE8;
         if (best && best->next) {
             int bestPrio = -1;
@@ -826,8 +792,8 @@ void cmdr_AIFight::vf33()
             }
         }
         if (!best) {
-            SimLightSweep((wpn_Searchlight *)l, 0, 0.0f, 0.0523598753f);
-            l->Enable(false);
+            SimLightSweep(l, 0, 0.0f, 0.0523598753f);
+            l->SetOn(false);
             continue;
         }
         float range = 0, speed = 0;
@@ -839,8 +805,8 @@ void cmdr_AIFight::vf33()
                 speed *= 0.5f;
             }
         }
-        SimLightSweep((wpn_Searchlight *)l, &best->m_f74, range, speed);
-        l->Enable(best->m_fDist < 2000.0f);
+        SimLightSweep(l, &best->m_f74, range, speed);
+        l->SetOn(best->m_fDist < 2000.0f);
     }
 }
 
@@ -878,9 +844,9 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
     if (range == 0)
         range = SimRandom(250.0f, 350.0f);
     for (SSimAutoList *it = m_pD8->m_pWeapons; it; it = (SSimAutoList *)it->next) {
-        CSimAIGun *g = (CSimAIGun *)it->m_nC;
-        if (!(g->m_nFlags & 2) && g->m_n154) {
-            float pitch = g->Elevation(dist, range);
+        wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
+        if (!(g->m_n130 & 2) && g->m_n138[7]) {
+            float pitch = g->vf33(dist, range);
             if (g->vf26(yaw, pitch)) {
                 Assign(g, yaw, pitch, SimFastSqrt(dist * dist + range * range), delay);
                 return true;

@@ -107,8 +107,8 @@ public:
     virtual float vf33(float dist, float height);                          // 0x1000d6c0 (elevation for a target)
     virtual float vf34(float elev);                                        // 0x1000d9b0 (range at an elevation)
     virtual int vf35(int type);                                            // 0x1000dc10
-    virtual void SetTarget(int t) { m_n1C4 = t; }                         // 36 0x1000c370
-    virtual int vf37(int type, int n, int p3, int p4);                     // 37 0x1000dca0
+    virtual void SetTarget(float t) { *(float *)&m_n1C4 = t; }            // 36 0x1000c370 (the AA rounds' fuse distance)
+    virtual int vf37(int type, int n, float delay, float interval);        // 37 0x1000dca0
 };
 
 #endif

@@ -514,10 +514,10 @@ int wpn_Cannon::vf35(int type)
     return 0;
 }
 
-// Orders a salvo: ammo type (-1 = the current one), n rounds (at most those left), p3 the delay
-// before the first shot and p4 the interval between shots (both floats passed as int bits).
+// Orders a salvo: ammo type (-1 = the current one), n rounds (at most those left), the delay
+// before the first shot and the interval between shots.
 // FUNCTION: SH3SIM 0x1000dca0
-int wpn_Cannon::vf37(int type, int n, int p3, int p4)
+int wpn_Cannon::vf37(int type, int n, float delay, float interval)
 {
     if (type == -1)
         type = m_n1A0;
@@ -528,8 +528,8 @@ int wpn_Cannon::vf37(int type, int n, int p3, int p4)
     m_n19C = n < 0 ? 0 : (n > amount ? amount : n);
     if (!m_n19C)
         return 6;
-    m_n1A8 = p4;
-    m_n1AC = p3;
+    *(float *)&m_n1A8 = interval;
+    *(float *)&m_n1AC = delay;
     return 0;
 }
 

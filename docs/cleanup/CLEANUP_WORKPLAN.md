@@ -1146,6 +1146,12 @@ listed here and in the commit):
   m_pRecs, m_pAC); SimNet includes Sim/DCRack.h and Sim/KGun.h. V1: PASS.
 - SimNet's CSimSubVf view (slot 3 Set) of unit_Ship::m_n340 is sVirtual::Message, as AIAirplane already calls it
   (the controller's class 0x2FF3EF98 is not declared in this tree). V1: PASS.
+- AIFight's CSimAIGun view goes: the weapons are wpn_Cannon (m_n130 flags, m_n134 class, m_n138 ammo pairs, m_n16C,
+  m_n178, m_n17C, m_f180, m_b199, m_n19C, m_n1A0; slots vf28..vf35, SetTarget, vf37), the lights wpn_Searchlight
+  (SetOn), moved to new Sim/Searchlight.h with SimLightSweep. wpn_Cannon::SetTarget takes a float (the fuse
+  distance) and vf37 (type, n, float delay, float interval): the callers pass floats. V1: codegen only (SetTarget,
+  vf37: movss for mov; cmdr_AIFight::Engage / vf33, sh3.exe's SubCmd::FireGun: the zero float args stored with mov
+  [esp] instead of push 0).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

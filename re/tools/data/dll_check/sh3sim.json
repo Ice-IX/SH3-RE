@@ -543,7 +543,7 @@
 "?IsKindOf@obj_Turret@@UAE_NI@Z"
 ],
 "1000c370": [
-"?SetTarget@wpn_Cannon@@UAEXH@Z"
+"?SetTarget@wpn_Cannon@@UAEXM@Z"
 ],
 "1000c380": [
 "?IsKindOf@wpn_Cannon@@UAE_NI@Z"
@@ -596,7 +596,7 @@
 "?vf35@wpn_Cannon@@UAEHH@Z"
 ],
 "1000dca0": [
-"?vf37@wpn_Cannon@@UAEHHHHH@Z"
+"?vf37@wpn_Cannon@@UAEHHHMM@Z"
 ],
 "1000df30": [
 "?Update@wpn_Cannon@@UAEXM@Z"

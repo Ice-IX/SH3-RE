@@ -28,7 +28,7 @@
 
 class cmdr_AIUnit;
 class obj_Sensor;
-class CSimAIGun;
+class wpn_Cannon;
 
 // The unit's armament (its SIMMSG_IID_178 interface, SCostal178's layout).   // our view
 struct SSimArmament
@@ -252,7 +252,7 @@ public:
     void Detect(CAIPoint *p, cmdr_AIUnit *u, float t);                     // 0x10016d40 (p in eax; our name)
     void Activate(CAIPoint *p);                                            // 0x10016890 (p in esi; our name)
     bool Engage(float *pos, float delay, float range);                       // 0x10018af0 (pos in eax; our name)
-    void Assign(CSimAIGun *g, float yaw, float pitch, float range, float delay); // 0x100180d0 (g in eax; our name)
+    void Assign(wpn_Cannon *g, float yaw, float pitch, float range, float delay); // 0x100180d0 (g in eax; our name)
 };
 
 class cmdr_AIFightClass : public cmdr_AIUnitClass
