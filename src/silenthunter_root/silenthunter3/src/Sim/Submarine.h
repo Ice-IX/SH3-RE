@@ -36,14 +36,15 @@ struct SSub370
 };
 
 // 32 bytes.   // FITTED
-// The battery, as SSub358: the loaded properties, after Init the capacity and the charge (J).
+// The battery, as SSub358: the loaded properties, after Init the capacity and the charge (J); +0x10 the
+// drain (W, < 0 charging).
 struct SSub398
 {
     union {
         struct { float m_f0, m_f4, m_f8, m_fC; };
         struct { double m_dCapacity, m_dLeft; };
     };
-    int    m_n10;
+    union { int m_n10; float m_fUse; };
     float *m_p14, *m_p18;
     int    m_n1C;
 };
@@ -67,12 +68,6 @@ struct SSub41C
     // flood through the vents by the pressure p (inline; FITTED helper: the original does not share
     // the level's address with the tests around it)
     void Vent(float p, float dt) { SimApproach(&m_f8, m_fC, (p - 1.0f) * m_f4 / (p * m_f0), dt); }
-};
-
-// 40 bytes.   // FITTED
-struct SSub444
-{
-    float  m_f0, m_f4, m_f8, m_fC, m_f10, m_f14, m_f18, m_f1C, m_f20, m_f24;
 };
 
 // A reference with two values (12 bytes).   // FITTED
@@ -121,10 +116,10 @@ public:
     SSub398  m_398;                         // +0x398
     int      m_n3B8;                        // +0x3B8
     SAirWing m_Planes[2];                   // +0x3BC  front and back diveplanes
-    int      m_n414, m_n418;                // +0x414
+    float    m_f414, m_f418;                // +0x414  the front planes' fold angle, the ordered depth (m; 0 = keeper off)
     SSub41C  m_41C;                         // +0x41C
     SSub41C  m_430;                         // +0x430
-    SSub444  m_444;                         // +0x444
+    SSub41C  m_Trim[2];                     // +0x444  the front and rear trim tanks
     SSubRef  m_46C;                         // +0x46C
     SSub478  m_478;                         // +0x478
     SSubRef  m_488;                         // +0x488
@@ -167,15 +162,15 @@ public:
         memset(m_Planes, 0, sizeof(m_Planes));
         m_Planes[0].m_f08[4] = 0;
         m_Planes[1].m_f08[4] = 0.05f;
-        m_n414 = 0;
-        m_n418 = 0;
+        m_f414 = 0;
+        m_f418 = 0;
         m_Planes[1].m_f08[3] = m_Planes[0].m_f08[3] = 0.005f;
         memset(&m_41C, 0, sizeof(m_41C));
         m_41C.m_f4 = 10000.0f;
         memset(&m_430, 0, sizeof(m_430));
         m_430.m_f4 = 1000.0f;
-        memset(&m_444, 0, sizeof(m_444));
-        m_444.m_f4 = m_444.m_f18 = 20.0f;
+        memset(m_Trim, 0, sizeof(m_Trim));
+        m_Trim[0].m_f4 = m_Trim[1].m_f4 = 20.0f;
         memset(&m_46C, 0, sizeof(m_46C));
         m_46C.m_p0 = &g_fSimNullRef;
         m_46C.m_f8 = 25.0f;
@@ -205,11 +200,11 @@ public:
         m_398 = other.m_398;
         m_n3B8 = other.m_n3B8;
         memcpy(m_Planes, other.m_Planes, sizeof(m_Planes));
-        m_n414 = other.m_n414;
-        m_n418 = other.m_n418;
+        m_f414 = other.m_f414;
+        m_f418 = other.m_f418;
         m_41C = other.m_41C;
         m_430 = other.m_430;
-        m_444 = other.m_444;
+        memcpy(m_Trim, other.m_Trim, sizeof(m_Trim));
         m_46C = other.m_46C;
         m_478 = other.m_478;
         m_488 = other.m_488;

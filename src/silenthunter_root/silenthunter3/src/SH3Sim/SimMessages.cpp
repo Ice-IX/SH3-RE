@@ -150,13 +150,13 @@ void sAirplaneCmdMsg::Serialize(CMsgStream *s)
 void sSubDepthMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
-    SimSerInt(s, &m_n40);
-    SimSerInt(s, &m_n44);
-    SimSerInt(s, &m_n48);
-    SimSerInt(s, &m_n4C);
-    SimSerInt(s, &m_n50);
-    SimSerByte(s, (unsigned char *)&m_b54);
-    SimSerByte(s, (unsigned char *)&m_b55);
+    SimSerInt(s, &m_fDepth);
+    SimSerInt(s, &m_fLevel[0]);
+    SimSerInt(s, &m_fLevel[1]);
+    SimSerInt(s, &m_fOrder[0]);
+    SimSerInt(s, &m_fOrder[1]);
+    SimSerByte(s, (unsigned char *)&m_bBlowing[0]);
+    SimSerByte(s, (unsigned char *)&m_bBlowing[1]);
 }
 
 // FUNCTION: SH3SIM 0x10025bc0

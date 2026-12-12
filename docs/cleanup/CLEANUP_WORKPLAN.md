@@ -1090,6 +1090,12 @@ listed here and in the commit):
 - New Sim/Shell.h (amun_Shell, SHELL_CLASSID, out of Shell.cpp). SimNet's CSimShellView view goes; wpn_Cannon's
   Fire writes the shell's m_vC0 / m_fBC / m_fRange / m_pTrace (were + 0xC0 / + 0xBC / + 0xB8 / + 0xA8), and its
   Init reads the barrel's local.t (+ 0x5C) and geometry->bboxMax[2] (+ 0x28, + 0x84). V1: PASS.
+- unit_Submarine: SSub444 (m_444) is SSub41C m_Trim[2], the two trim tanks; m_n414 / m_n418 are floats m_f414 /
+  m_f418; SSub398 has m_fUse (as SSub358). Submarine.cpp's SUB_F / SUB_D / SUB_B / SUB_P / SUBP_F / SUBP_P offset
+  macros go (every use is a member now). SimNet's SSimSubView / SSimSubDepth views go; CSimSubNet::SerializeState
+  serializes members. sSubDepthMsg's int slots are m_fDepth / m_fLevel[2] / m_fOrder[2] / m_bBlowing[2].
+  V1: codegen-only in unit_Submarine::SetEngines (base / index registers swapped), vf35 (a commutative mulss
+  operand order), vf42 (a commutative addss operand order); instruction counts unchanged.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

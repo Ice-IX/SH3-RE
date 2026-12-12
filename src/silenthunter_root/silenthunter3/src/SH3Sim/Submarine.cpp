@@ -85,14 +85,6 @@ void unit_Submarine::CreateNet()
     new CSimSubNet(this);
 }
 
-// Raw offsets of the submarine's state (+0x358..+0x4BC: the fuel and battery doubles, the tanks, the
-// compressed air).   // FITTED
-#define SUB_F(o) (*(float *)((char *)this + (o)))
-#define SUB_D(o) (*(double *)((char *)this + (o)))
-#define SUB_B(o) (*(bool *)((char *)this + (o)))
-#define SUB_P(o) (*(float **)((char *)this + (o)))
-#define SUBP_F(s, o) (*(float *)((char *)(s) + (o)))   // FITTED (the tanks reach the submarine)
-#define SUBP_P(s, o) (*(float **)((char *)(s) + (o)))
 
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
@@ -122,10 +114,10 @@ int unit_Submarine::Init()
     m_358.m_p14 = &g_fSimNullRef;
     // the fuel: the range at the given speed as the energy for it
     double v = m_358.m_f8 * 0.51499933f;
-    SUB_D(0x360) = v;
+    m_358.m_dLeft = v;
     double d = m_358.m_f0 * 1853.9948f;
-    SUB_D(0x358) = d;
-    SUB_D(0x360) = SUB_D(0x358) = SimDrag(v, *(float *)&m_300.m_n1C) * d;
+    m_358.m_dCapacity = d;
+    m_358.m_dLeft = m_358.m_dCapacity = SimDrag(v, *(float *)&m_300.m_n1C) * d;
     ((SShip300 *)&m_370)->Init(this);                                       // FITTED cast (the same engine record)
     m_398.m_p18 = &g_fSimNullRef;
     m_398.m_p14 = &g_fSimNullRef;
@@ -135,11 +127,11 @@ int unit_Submarine::Init()
         m_370.m_f14 = (float)pow(m_370.m_f10 / m_300.m_f10, 1.0f / 3) * m_300.m_f14;
     // the battery: the range at the given speed as the energy for it
     double bv = m_398.m_f8 * 0.51499933f;
-    SUB_D(0x3A0) = bv;
+    m_398.m_dLeft = bv;
     double bd = m_398.m_f0 * 1853.9948f;
-    SUB_D(0x398) = bd;
+    m_398.m_dCapacity = bd;
     float p = bv * SimDrag(bv, *(float *)&m_370.m_n1C);
-    SUB_D(0x3A0) = SUB_D(0x398) = ((float)pow(p / m_370.m_f10, 1.0f / 3) + 1) * p / bv * bd;
+    m_398.m_dLeft = m_398.m_dCapacity = ((float)pow(p / m_370.m_f10, 1.0f / 3) + 1) * p / bv * bd;
     for (int i = 0; i < 2; i++)
         m_Planes[i].Attach(this, 1, 2);
     // the tanks
@@ -162,11 +154,11 @@ int unit_Submarine::Init()
         e->m_fShare = f;
         e->m_vPos[2] = ((float)j - m_f184) * *(float *)&m_n188 * 0.4f;
         e->m_vPos[1] = e->m_vPos[0] = 0;
-        e->m_pLevel = &SUB_F(0x44C + j * 20);
-        SUB_F(0x450 + j * 20) = 0.5f;
-        SUB_F(0x44C + j * 20) = 0.5f;
-        SUB_F(0x444 + j * 20) = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * f;
-        m_f17C -= *(volatile float *)&SUB_F(0x444 + j * 20) * 0.5f;     // (P8: reloaded as a float, as the original)
+        e->m_pLevel = &m_Trim[j].m_f8;
+        m_Trim[j].m_fC = 0.5f;
+        m_Trim[j].m_f8 = 0.5f;
+        m_Trim[j].m_f0 = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * f;
+        m_f17C -= *(volatile float *)&m_Trim[j].m_f0 * 0.5f;     // (P8: reloaded as a float, as the original)
     }
     e = &m_p298[m_n29C++];
     e->m_fShare = 1.0f;
@@ -203,15 +195,15 @@ int unit_Submarine::Init()
     // the front diveplanes fold while surfaced with the planes at zero
     if (m_Planes[0].m_pObjects[1]) {
         float a = (float)(m_41C.m_f8 == 0 && m_Planes[0].m_f20[0] == 0) * 1.4137166f;
-        SUB_F(0x414) = a;
+        m_f414 = a;
         sObject *o = (sObject *)((CSimRotLink *)m_Planes[0].m_pObjects[0])->target;
         if (o)
             SimRotate(o->local.m, 2, 0, (float)sin(a), (float)cos(a));
         o = (sObject *)((CSimRotLink *)m_Planes[0].m_pObjects[1])->target;
         if (o)
-            SimRotate(o->local.m, 0, 2, (float)sin(SUB_F(0x414)), (float)cos(SUB_F(0x414)));
+            SimRotate(o->local.m, 0, 2, (float)sin(m_f414), (float)cos(m_f414));
         ((CSimRotLink *)m_Planes[0].m_pObjects[1])->running = ((CSimRotLink *)m_Planes[0].m_pObjects[0])->running =
-            SUB_F(0x414) == 0;
+            m_f414 == 0;
     }
     // the bindings
     sRuntimeInstance *gauges = SubFind((sObject *)m_pGame, 0x346F3CD1);
@@ -327,7 +319,7 @@ void unit_Submarine::SetEngines(SShip300 *e)
     STAB_DO(if (m_nRecs > 1) m_pRecs[1].m_fOrder = m_pRecs[0].m_fOrder) STAB_ORIG(m_pRecs[1].m_fOrder = m_pRecs[0].m_fOrder)   // SIM-11: one-screw boats
     for (int i = 0; i < m_nRecs; i++)
         m_pRecs[i].m_pOwner = e;
-    vf44(SUB_D(0x3A0) < SUB_D(0x398));
+    vf44(m_398.m_dLeft < m_398.m_dCapacity);
     if (m_n340)
         ((sRefTarget *)m_n340)->Message(6, e != &m_300, 0);
 }
@@ -377,15 +369,15 @@ public:
 void unit_Submarine::vf42(float dt)
 {
     *(float *)&m_n328 = 0;
-    SUB_F(0x3A8) = 0;
-    SUB_F(0x368) = 0;
+    m_398.m_fUse = 0;
+    m_358.m_fUse = 0;
     for (int i = 0; i < m_nRecs; i++) {
         SShipRec *r = &m_pRecs[i];
         SShip300 *e = r->m_pOwner;
         if (e) {
             float order;
             if (*e->m_pOn != 0 &&
-                (e == &m_300 ? SUB_D(0x358) == 0 || SUB_D(0x360) != 0 : SUB_D(0x398) == 0 || SUB_D(0x3A0) != 0))
+                (e == &m_300 ? m_358.m_dCapacity == 0 || m_358.m_dLeft != 0 : m_398.m_dCapacity == 0 || m_398.m_dLeft != 0))
                 order = r->m_fTarget;
             else
                 order = 0;
@@ -400,8 +392,8 @@ void unit_Submarine::vf42(float dt)
             ((float *)e->m_p8)[i] = (float)fabs(r->m_fRate) / e->m_f14;
             float rel = ((float *)r->m_pOwner->m_p8)[i];
             if (rel != 0) {
-                float bat = SUB_D(0x398) != 0 ? (float)(SUB_D(0x3A0) / SUB_D(0x398)) : 1.0f;
-                float avail = (2.0f - *SUB_P(0x3AC) - *SUB_P(0x3B0)) * (2.0f - bat) * bat;
+                float bat = m_398.m_dCapacity != 0 ? (float)(m_398.m_dLeft / m_398.m_dCapacity) : 1.0f;
+                float avail = (2.0f - *m_398.m_p14 - *m_398.m_p18) * (2.0f - bat) * bat;
                 float chg = 0;
                 float inv = 1.0f / m_nRecs;
                 float pw = inv * r->m_pOwner->m_f10;
@@ -413,20 +405,20 @@ void unit_Submarine::vf42(float dt)
                     order = f * order;
                     need = (3.0f - rel * 2) * pw * rel * rel;
                     if (SUB_MODE(i)) {
-                        float x = (float)fabs(r->m_fRate) / SUB_F(0x384);
+                        float x = (float)fabs(r->m_fRate) / m_370.m_f14;
                         if (SUB_MODE(i) == 1) {
-                            float pe = inv * SUB_F(0x380);
+                            float pe = inv * m_370.m_f10;
                             float c = (avail - x) * pe * x;
                             if (c > 0) {
                                 need += c;
-                                SUB_F(0x3A8) += (c / (pe * x * x) + 1.0f) * c;
+                                m_398.m_fUse += (c / (pe * x * x) + 1.0f) * c;
                             }
-                        } else if (SUB_D(0x3A0) < SUB_D(0x398)) {
-                            double b = SUB_D(0x3A0) / SUB_D(0x398);
-                            float c = (x - b * b) * (inv * SUB_F(0x380)) * x;
+                        } else if (m_398.m_dLeft < m_398.m_dCapacity) {
+                            double b = m_398.m_dLeft / m_398.m_dCapacity;
+                            float c = (x - b * b) * (inv * m_370.m_f10) * x;
                             if (c > 0) {
                                 chg = c;
-                                SUB_F(0x3A8) -= c;
+                                m_398.m_fUse -= c;
                             }
                         } else
                             SetEngines(&m_300);
@@ -472,7 +464,7 @@ void unit_Submarine::vf42(float dt)
                     float f = m_300.m_f10 * 0.1f / m_nRecs;
                     if (chg > f)
                         f = chg;
-                    SUB_F(0x368) += f;
+                    m_358.m_fUse += f;
                 } else
 #ifdef SH3SIM_CP     // hsie.battery_min_drain: the smallest drain of the electric motors.  GWX's cave 0x1004d20e
                      // (hook 0x1000a508) works on the 64-bit sum in st0 before it is stored: from 1 W on at least
@@ -480,37 +472,37 @@ void unit_Submarine::vf42(float dt)
                      // and a NaN).  The option is tested here so that with it off (or no interface) the original
                      // statement runs (F-CORE-02); the sum is a local so that it stays on the x87 stack.
                 if (g_cpSim && g_cpSim->options->batteryFullDrain) {
-                    double s = SUB_F(0x3A8) + (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
+                    double s = m_398.m_fUse + (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
                     float m = g_cpSim->options->batteryMinDrainW;
-                    SUB_F(0x3A8) = (float)(1.0f > s ? s : m >= s ? m : s);
+                    m_398.m_fUse = (float)(1.0f > s ? s : m >= s ? m : s);
                 } else
-                    SUB_F(0x3A8) += (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
+                    m_398.m_fUse += (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
 #else
-                    SUB_F(0x3A8) += (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
+                    m_398.m_fUse += (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
 #endif
             }
             r->m_fRate += (order - r->m_fRate) * dt;
         }
     }
     m_vF[2] = *(float *)&m_n328 + m_vF[2];
-    float f = (float)(SUB_D(0x360) - (1.0f - *SUB_P(0x36C)) * SUB_D(0x358)) * 0.1f;
+    float f = (float)(m_358.m_dLeft - (1.0f - *m_358.m_p14) * m_358.m_dCapacity) * 0.1f;
     if (!(f > 0))
         f = 0;
-    SUB_F(0x368) += f;
-    double max = SUB_D(0x358);
-    double fuel = SUB_D(0x360) - SUB_F(0x368) * dt;
-    SUB_D(0x360) = fuel < 0.0 ? 0.0 : (fuel > max ? max : fuel);
-    max = (2.0f - *SUB_P(0x3AC) - *SUB_P(0x3B0)) * 0.5f * SUB_D(0x398);
-    double bat = SUB_D(0x3A0) - dt * SUB_F(0x3A8);
-    SUB_D(0x3A0) = bat < 0.0 ? 0.0 : (bat > max ? max : bat);
+    m_358.m_fUse += f;
+    double max = m_358.m_dCapacity;
+    double fuel = m_358.m_dLeft - m_358.m_fUse * dt;
+    m_358.m_dLeft = fuel < 0.0 ? 0.0 : (fuel > max ? max : fuel);
+    max = (2.0f - *m_398.m_p14 - *m_398.m_p18) * 0.5f * m_398.m_dCapacity;
+    double bat = m_398.m_dLeft - dt * m_398.m_fUse;
+    m_398.m_dLeft = bat < 0.0 ? 0.0 : (bat > max ? max : bat);
     if (m_pSettings) {
         if (!m_pSettings->m_bSwitch[0]) {
-            SUB_F(0x3A8) = 0;
-            SUB_D(0x3A0) = SUB_D(0x398);
+            m_398.m_fUse = 0;
+            m_398.m_dLeft = m_398.m_dCapacity;
         }
         if (!m_pSettings->m_bSwitch[3]) {
-            SUB_F(0x368) = 0;
-            SUB_D(0x360) = SUB_D(0x358);
+            m_358.m_fUse = 0;
+            m_358.m_dLeft = m_358.m_dCapacity;
         }
     }
 }
@@ -520,22 +512,22 @@ void unit_Submarine::vf42(float dt)
 // FUNCTION: SH3SIM 0x1000a690
 bool SSub41C::Blow(unit_Submarine *s, float p, float dt, float lim)
 {
-    if (lim <= 0 || lim > SUBP_F(s, 0x480))
-        lim = SUBP_F(s, 0x480);
+    if (lim <= 0 || lim > s->m_478.m_f8)
+        lim = s->m_478.m_f8;
     if (lim < p)
         return false;
     float m = (m_f8 - m_fC) * m_f0;
     float ip = 1.0f / p;
-    float a = (ip * lim - 1.0f) * SUBP_F(s, 0x484) * dt;
+    float a = (ip * lim - 1.0f) * s->m_478.m_fC * dt;
     if (a < m)
         m = a;
-    float c = m / SUBP_F(s, 0x478) * p;
+    float c = m / s->m_478.m_f0 * p;
     float d = lim - p;
     if (c > d) {
         c = d;
-        m = c * SUBP_F(s, 0x478) * ip;
+        m = c * s->m_478.m_f0 * ip;
     }
-    SUBP_F(s, 0x480) -= c;
+    s->m_478.m_f8 -= c;
     m_f8 -= m / m_f0;
     return true;
 }
@@ -545,9 +537,9 @@ bool SSub41C::Blow(unit_Submarine *s, float p, float dt, float lim)
 // FUNCTION: SH3SIM 0x1000a770
 bool SSub41C::Pump(unit_Submarine *s, float p, float dt)
 {
-    if (SUBP_F(s, 0x470) < p)
+    if (s->m_46C.m_f4 < p)
         return false;
-    m_f8 -= (1.0f - p / SUBP_F(s, 0x470)) * (1.0f - *SUBP_P(s, 0x46C)) * (SUBP_F(s, 0x474) / m_f0) * dt;
+    m_f8 -= (1.0f - p / s->m_46C.m_f4) * (1.0f - *s->m_46C.m_p0) * (s->m_46C.m_f8 / m_f0) * dt;
     if (m_f8 <= m_fC)
         m_f8 = m_fC;
     return true;
@@ -557,9 +549,9 @@ bool SSub41C::Pump(unit_Submarine *s, float p, float dt)
 // FUNCTION: SH3SIM 0x1000a7d0
 bool SSub41C::Flood(unit_Submarine *s, float p, float dt)
 {
-    if (SUBP_F(s, 0x470) < p)
+    if (s->m_46C.m_f4 < p)
         return false;
-    m_f8 += (1.0f - p / SUBP_F(s, 0x470)) * (1.0f - *SUBP_P(s, 0x46C)) * (SUBP_F(s, 0x474) / m_f0) * dt;
+    m_f8 += (1.0f - p / s->m_46C.m_f4) * (1.0f - *s->m_46C.m_p0) * (s->m_46C.m_f8 / m_f0) * dt;
     if (m_f8 >= m_fC)
         m_f8 = m_fC;
     return true;
@@ -592,19 +584,19 @@ float unit_Submarine::Vent(SSub41C *t, float p, float dt)
 // FUNCTION: SH3SIM 0x1000a8d0
 void unit_Submarine::DepthCtl(float depth)
 {
-    if (SUB_F(0x418) <= m_Coef[1].m_f4 &&
+    if (m_f418 <= m_Coef[1].m_f4 &&
         depth - (float)fabs(m_Frame.r.m[1][2]) * *(float *)&m_n188 * 0.4f < m_Coef[1].m_f4) {
-        SUB_F(0x418) = 0;
+        m_f418 = 0;
         m_Planes[1].m_fAngle = 0;
         m_Planes[0].m_fAngle = 0;
         m_430.m_fC = 0.5f;
-        m_444.m_f20 = 0.5f;
-        m_444.m_fC = 0.5f;
+        m_Trim[1].m_fC = 0.5f;
+        m_Trim[0].m_fC = 0.5f;
         return;
     }
-    float e = SUB_F(0x418) - depth;
+    float e = m_f418 - depth;
     float k;
-    if (SUB_B(0x440)) {
+    if (m_430.m_bBlowing) {
         k = SimClamp1(e * 0.05f + m_vV[1] * 0.970875f);
         if (fabs(k) < 0.1f)
             k = 0;
@@ -629,21 +621,21 @@ void unit_Submarine::DepthCtl(float depth)
 void unit_Submarine::vf43(float depth, bool on)
 {
     float d = depth > 0.1f ? depth : 0.1f;
-    SUB_F(0x418) = d;
+    m_f418 = d;
     float cur = m_f180 - m_Frame.t[1];
-    SUB_B(0x42C) = SUB_B(0x440) = on;
+    m_41C.m_bBlowing = m_430.m_bBlowing = on;
     if (on && d < m_Coef[1].m_f4) {
         m_41C.m_fC = 0;
         if (m_430.m_fC > 0.5f)
             m_430.m_fC = 0.5f;
-        SUB_B(0x440) = false;
+        m_430.m_bBlowing = false;
         return;
     }
     if (cur == d) {
         m_41C.m_fC = d < m_Coef[1].m_f4 ? m_41C.m_f8 : 1.0f;
         m_430.m_fC = 0.5f;
         if (fabs(0.5f - m_430.m_f8) > 0.2f)
-            SUB_B(0x440) = true;
+            m_430.m_bBlowing = true;
         return;
     }
     float f = (d - m_Coef[0].m_f4) / (m_Coef[1].m_f4 * 1.2f - m_Coef[0].m_f4);
@@ -663,7 +655,7 @@ void unit_Submarine::vf43(float depth, bool on)
 void unit_Submarine::vf35(float dt)
 {
     float depth = m_f180 - m_Frame.t[1];
-    if (*(float *)&m_n418 != 0)
+    if (m_f418 != 0)
         DepthCtl(depth);
     float *air = &m_f348;
     SimApproach(air, (float)(depth < m_f34C), 0.125f, dt);
@@ -705,7 +697,7 @@ void unit_Submarine::vf35(float dt)
     if (m_430.m_f8 == 0.5f)
         SUB_TB(m_430) = false;
     // the trim tanks
-    SSub41C *t = (SSub41C *)&m_444;                                         // FITTED cast (two tanks)
+    SSub41C *t = m_Trim;
     for (int k = 0; k < 2; k++, t++)
         if (t->m_fC != t->m_f8) {
             if (t->m_fC > t->m_f8)
@@ -724,8 +716,8 @@ void unit_Submarine::vf35(float dt)
     if (m_pSettings && !m_pSettings->m_bSwitch[1])
         m_478.m_f8 = m_478.m_f4;
     // the front planes fold at the surface with the planes at zero
-    if (m_Planes[0].m_pObjects[1] && (*(float *)&m_n414 != 0 || (m_41C.m_f8 == 0 && m_Planes[0].m_f20[0] == 0))) {
-        float *a = (float *)&m_n414;
+    if (m_Planes[0].m_pObjects[1] && (m_f414 != 0 || (m_41C.m_f8 == 0 && m_Planes[0].m_f20[0] == 0))) {
+        float *a = &m_f414;
         if (SimApproach(a, (float)(m_41C.m_f8 == 0 && m_Planes[0].m_f20[0] == 0) * 1.4137166f, 0.17453292f, dt)) {
             sObject *o = (sObject *)((CSimRotLink *)m_Planes[0].m_pObjects[0])->target;
             if (o)
@@ -737,7 +729,7 @@ void unit_Submarine::vf35(float dt)
                 *a == 0;
         }
     }
-    if (*(float *)&m_n414 == 0)
+    if (m_f414 == 0)
         m_Planes[0].Act(this, 0.052359875f, dt);
     m_Planes[1].Act(this, 0.052359875f, dt);
     // the depth alarms: the hull's ends under the submerged draught
@@ -745,7 +737,7 @@ void unit_Submarine::vf35(float dt)
         float h = depth - m_Coef[1].m_f4;
         if ((h - m_Frame.r.m[1][2] * *(float *)&m_n188 * m_f184) *                    // FITTED operand order (cl reorders the product)
             ((1.0f - m_f184) * m_Frame.r.m[1][2] * *(float *)&m_n188 + h) <= 0) {
-            if (*(float *)&m_n418 > 1.0f)
+            if (m_f418 > 1.0f)
                 ((sRefTarget *)m_n340)->Message(4, 0, 0);
             else
                 ((sRefTarget *)m_n340)->Message(5, 0, 0);
@@ -787,10 +779,10 @@ int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
 void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
 {
     static float s_fT;
-    if (SUB_F(0x418) == 0)
+    if (m_f418 == 0)
         s_fT = 0;
     else if (m_f180 - m_Frame.t[1] < 15.0f)
-        s_fT += SUB_F(0xF0);
+        s_fT += *(float *)&m_nF0;
     sprintf(buf, "T: %.1f s", s_fT);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     sprintf(buf, "Divespeed: %.1f m/min", m_vV[1] * -60.0f);
@@ -800,9 +792,9 @@ void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
     sprintf(buf, "CA: %.1f atm (%.1f l)", m_478.m_f8, m_478.m_f0);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     sprintf(buf, "MainBT: %.1f (%.1f)", m_41C.m_f8 * m_41C.m_f0 * 0.00098420645f, m_41C.m_fC * m_41C.m_f0 * 0.00098420645f);
-    cam->WriteText(x, y += 10, 0, buf, SUB_B(0x42C) ? 0xFF0000FF : -1, -1);
+    cam->WriteText(x, y += 10, 0, buf, m_41C.m_bBlowing ? 0xFF0000FF : -1, -1);
     sprintf(buf, "DiveBT: %.2f (%.2f)", m_430.m_f8 * m_430.m_f0 * 0.00098420645f, m_430.m_fC * m_430.m_f0 * 0.00098420645f);
-    cam->WriteText(x, y += 10, 0, buf, SUB_B(0x440) ? 0xFF0000FF : -1, -1);
+    cam->WriteText(x, y += 10, 0, buf, m_430.m_bBlowing ? 0xFF0000FF : -1, -1);
     if (m_Planes[0].m_f20[0] != 0 || m_Planes[1].m_f20[0] != 0) {
         sprintf(buf, "Diveplanes: r=%.1f f=%.1f deg", m_Planes[1].m_f20[0] * 57.295784f, m_Planes[0].m_f20[0] * 57.295784f);
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
@@ -814,10 +806,10 @@ void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
         sprintf(buf, "%s: %i rpm", e, (int)(m_pRecs->m_fRate * 9.5492973f));
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
-    if (SUB_D(0x398) != 0.0) {
-        sprintf(buf, "Battery: %.1f%%", SUB_D(0x3A0) / SUB_D(0x398) * 100.0);
-        if (fabs(SUB_F(0x3A8)) > 0.1f) {
-            unsigned int t = (unsigned int)(SUB_F(0x3A8) > 0 ? SUB_D(0x3A0) / SUB_F(0x3A8) : (SUB_D(0x3A0) - SUB_D(0x398)) / SUB_F(0x3A8));
+    if (m_398.m_dCapacity != 0.0) {
+        sprintf(buf, "Battery: %.1f%%", m_398.m_dLeft / m_398.m_dCapacity * 100.0);
+        if (fabs(m_398.m_fUse) > 0.1f) {
+            unsigned int t = (unsigned int)(m_398.m_fUse > 0 ? m_398.m_dLeft / m_398.m_fUse : (m_398.m_dLeft - m_398.m_dCapacity) / m_398.m_fUse);
             if (t < 60)
                 sprintf(buf + strlen(buf), " (%u s)", t);
             else if ((t /= 60) < 1440)
@@ -826,18 +818,18 @@ void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
                 t /= 60;
                 sprintf(buf + strlen(buf), " (%ud:%uh)", t / 24, t % 24);
             }
-            sprintf(buf + strlen(buf), " (%.1f nm)", fabs(m_v2A0.v[2]) / SUB_F(0x3A8) * SUB_D(0x3A0) * 0.0005393758528567925);
+            sprintf(buf + strlen(buf), " (%.1f nm)", fabs(m_v2A0.v[2]) / m_398.m_fUse * m_398.m_dLeft * 0.0005393758528567925);
         }
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
-    if (SUB_D(0x358) != 0.0) {
-        sprintf(buf, "Fuel: %.1f%%", SUB_D(0x360) / SUB_D(0x358) * 100.0);
-        if (SUB_F(0x368) > 0.1f)
-            sprintf(buf + strlen(buf), " (%.1f nm)", fabs(m_v2A0.v[2]) / SUB_F(0x368) * SUB_D(0x360) * 0.0005393758528567925);
+    if (m_358.m_dCapacity != 0.0) {
+        sprintf(buf, "Fuel: %.1f%%", m_358.m_dLeft / m_358.m_dCapacity * 100.0);
+        if (m_358.m_fUse > 0.1f)
+            sprintf(buf + strlen(buf), " (%.1f nm)", fabs(m_v2A0.v[2]) / m_358.m_fUse * m_358.m_dLeft * 0.0005393758528567925);
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
     float a = m_v2A0.v[2];
-    sprintf(buf, "Power: %.1f%, %.1f", SUB_F(0x368) * 0.0013404826f,
+    sprintf(buf, "Power: %.1f%, %.1f", m_358.m_fUse * 0.0013404826f,
             ((a < 0 ? -a : a) + 1.0f) * *(float *)&m_pRecs->m_pOwner->m_n1C * m_v2A0.v[2] * a * 0.0013404826f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     if (m_v2A0.v[2] > 0.1f) {

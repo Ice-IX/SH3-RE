@@ -901,22 +901,6 @@ void CSimAirplaneNet::SerializeState(CMsgStream *s)
     SimSerPosI(s, u, a->m_vTarget);
 }
 
-// What the submarine's net side reads of unit_Submarine (Submarine.cpp).   // our view
-struct SSimSubDepth
-{
-    int  _0, _4;
-    int  m_n8;                              // +0x08
-    int  m_nC;                              // +0x0C
-    bool m_b10;                             // +0x10
-};
-struct SSimSubView
-{
-    char         _0[0x418];
-    float        m_f418;                    // +0x418
-    SSimSubDepth m_41C;                     // +0x41C
-    SSimSubDepth m_430;                     // +0x430
-};
-
 // FUNCTION: SH3SIM 0x100287a0
 void CSimSubNet::Refresh()
 {
@@ -927,19 +911,19 @@ void CSimSubNet::Refresh()
 void CSimSubNet::Action(float dt)
 {
     CSimShipNet:: Action(dt);           // (P10: the space keeps ltcgmatch from taking this call for a definition)
-    SSimSubView *u = (SSimSubView *)m_pCtl;
+    unit_Submarine *u = (unit_Submarine *)m_pCtl;
     if (m_pCtl->m_bMaster) {
-        if (fabs(*(float *)&m_Depth.m_n40 - u->m_f418) > 5.0f)
+        if (fabs(m_Depth.m_fDepth - u->m_f418) > 5.0f)
             m_Depth.m_n24 = 3;
         CSimTargetMsg *m = &m_Depth;
         if (SimNetDue(m, dt)) {
-            *(float *)&m_Depth.m_n40 = u->m_f418;
-            m_Depth.m_n44 = u->m_41C.m_n8;
-            m_Depth.m_n4C = u->m_41C.m_nC;
-            m_Depth.m_b54 = u->m_41C.m_b10;
-            m_Depth.m_n48 = u->m_430.m_n8;
-            m_Depth.m_n50 = u->m_430.m_nC;
-            m_Depth.m_b55 = u->m_430.m_b10;
+            m_Depth.m_fDepth = u->m_f418;
+            m_Depth.m_fLevel[0] = u->m_41C.m_f8;
+            m_Depth.m_fOrder[0] = u->m_41C.m_fC;
+            m_Depth.m_bBlowing[0] = u->m_41C.m_bBlowing;
+            m_Depth.m_fLevel[1] = u->m_430.m_f8;
+            m_Depth.m_fOrder[1] = u->m_430.m_fC;
+            m_Depth.m_bBlowing[1] = u->m_430.m_bBlowing;
             SSimID id = m_ID;
             m->m_To.id = id.id;
             m->m_To.machine = id.machine;
@@ -954,14 +938,14 @@ int CSimSubNet::OnNetMessage(CSimMsg *msg)
     if (msg->GetObjectType() == 0x971) {
         if (m_Depth.m_f28 <= m_Depth.m_TimePosted) {
             m_Depth.m_f28 = m_Depth.m_TimePosted;
-            SSimSubView *u = (SSimSubView *)m_pCtl;
-            u->m_f418 = *(float *)&m_Depth.m_n40;
-            u->m_41C.m_n8 = m_Depth.m_n44;
-            u->m_41C.m_nC = m_Depth.m_n4C;
-            u->m_41C.m_b10 = m_Depth.m_b54;
-            u->m_430.m_n8 = m_Depth.m_n48;
-            u->m_430.m_nC = m_Depth.m_n50;
-            u->m_430.m_b10 = m_Depth.m_b55;
+            unit_Submarine *u = (unit_Submarine *)m_pCtl;
+            u->m_f418 = m_Depth.m_fDepth;
+            u->m_41C.m_f8 = m_Depth.m_fLevel[0];
+            u->m_41C.m_fC = m_Depth.m_fOrder[0];
+            u->m_41C.m_bBlowing = m_Depth.m_bBlowing[0];
+            u->m_430.m_f8 = m_Depth.m_fLevel[1];
+            u->m_430.m_fC = m_Depth.m_fOrder[1];
+            u->m_430.m_bBlowing = m_Depth.m_bBlowing[1];
         }
         return 1;
     }
@@ -969,60 +953,59 @@ int CSimSubNet::OnNetMessage(CSimMsg *msg)
 }
 
 // The submarine's state after the ship's: the battery/air values, the per-record ints, the two
-// diveplanes, the depth records, the 0x444 pair and the flags; a stream that ends there (an older
-// sender: +0x00 holds the length) skips the later fields.   // FITTED raw offsets (unit_Submarine)
+// diveplanes, the main ballast and dive tank, the trim tanks and the flags; a stream that ends there (an
+// older sender: +0x00 holds the length) skips the later fields.
 struct CSimSubVf { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Set(int, int, int); };   // our view
 // FUNCTION: SH3SIM 0x10028980 CSimSubNet::SerializeState
 void CSimSubNet::SerializeState(CMsgStream *s)
 {
     unsigned int end = *(unsigned int *)s + s->pos - 8;
     CSimShipNet:: SerializeState(s);    // (the space: see CSimShipNet::SerializeState)
-    char *u = (char *)m_pCtl;
-    SimSerInt(s, u + 0x348);
-    SimSerInt(s, u + 0x34c);
-    SimSerDouble(s, (double *)(u + 0x360));
-    for (int i = 0; i < ((unit_Ship *)u)->m_nRecs; i++)
-        SimSerIntI(s, u + 0x390 + i * 4);
-    unit_Ship *sh = (unit_Ship *)u;
+    unit_Submarine *u = (unit_Submarine *)m_pCtl;
+    SimSerInt(s, &u->m_f348);
+    SimSerInt(s, &u->m_f34C);
+    SimSerDouble(s, &u->m_358.m_dLeft);
+    for (int i = 0; i < u->m_nRecs; i++)
+        SimSerIntI(s, &(&u->m_370.m_n20)[i]);     // the propellers' engine modes
+    unit_Ship *sh = u;
     if (sh->m_pRecs && sh->m_n340)
         ((CSimSubVf *)sh->m_n340)->Set(6, sh->m_pRecs->m_pOwner != &sh->m_300, 0);
-    SimSerDouble(s, (double *)(u + 0x3a0));
-    SAirWing *w = (SAirWing *)(u + 0x3bc);
+    SimSerDouble(s, &u->m_398.m_dLeft);
+    SAirWing *w = u->m_Planes;
     for (int j = 0; j < 2; j++) {
         SimSerIntI(s, &w[j].m_fAngle);
         SimSerIntI(s, &w[j].m_f20[0]);
         SimSerIntI(s, &w[j].m_f20[1]);
         SimSerIntI(s, &w[j].m_f20[2]);
     }
-    SSimSubView *v = (SSimSubView *)u;
-    SimSerIntI(s, u + 0x414);
-    SimSerIntI(s, &v->m_f418);
-    SimSerIntI(s, &v->m_41C.m_n8);
-    SimSerIntI(s, &v->m_41C.m_nC);
-    SimSerByteI(s, &v->m_41C.m_b10);
-    SimSerIntI(s, &v->m_430.m_n8);
-    SimSerIntI(s, &v->m_430.m_nC);
-    SimSerByteI(s, &v->m_430.m_b10);
-    SSimSubDepth *d = (SSimSubDepth *)(u + 0x444);
+    SimSerIntI(s, &u->m_f414);
+    SimSerIntI(s, &u->m_f418);
+    SimSerIntI(s, &u->m_41C.m_f8);
+    SimSerIntI(s, &u->m_41C.m_fC);
+    SimSerByteI(s, &u->m_41C.m_bBlowing);
+    SimSerIntI(s, &u->m_430.m_f8);
+    SimSerIntI(s, &u->m_430.m_fC);
+    SimSerByteI(s, &u->m_430.m_bBlowing);
+    SSub41C *d = u->m_Trim;
     for (int k = 0; k < 2; k++) {
-        SimSerIntI(s, &d[k].m_n8);
-        SimSerIntI(s, &d[k].m_nC);
-        SimSerByteI(s, &d[k].m_b10);
+        SimSerIntI(s, &d[k].m_f8);
+        SimSerIntI(s, &d[k].m_fC);
+        SimSerByteI(s, &d[k].m_bBlowing);
     }
-    SimSerIntI(s, u + 0x480);
-    SimSerByteI(s, u + 0x4bc);
+    SimSerIntI(s, &u->m_478.m_f8);
+    SimSerByteI(s, &u->m_b4BC);
     if (!s->writing && end == s->pos)
         return;
-    SimSerDoubleI(s, (double *)(u + 0x358));
-    SimSerDoubleI(s, (double *)(u + 0x398));
-    SimSerIntI(s, u + 0x31c);
-    SimSerIntI(s, u + 0x310);
-    SimSerIntI(s, u + 0x314);
-    SimSerIntI(s, u + 0x318);
-    SimSerIntI(s, u + 0x38c);
-    SimSerIntI(s, u + 0x380);
-    SimSerIntI(s, u + 0x384);
-    SimSerIntI(s, u + 0x388);
+    SimSerDoubleI(s, &u->m_358.m_dCapacity);
+    SimSerDoubleI(s, &u->m_398.m_dCapacity);
+    SimSerIntI(s, &u->m_300.m_n1C);
+    SimSerIntI(s, &u->m_300.m_f10);
+    SimSerIntI(s, &u->m_300.m_f14);
+    SimSerIntI(s, &u->m_300.m_f18);
+    SimSerIntI(s, &u->m_370.m_n1C);
+    SimSerIntI(s, &u->m_370.m_f10);
+    SimSerIntI(s, &u->m_370.m_f14);
+    SimSerIntI(s, &u->m_370.m_f18);
 }
 
 // ---------------------------------------------------------------- CSimTurretNet (Turret.h)

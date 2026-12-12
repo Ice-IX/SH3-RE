@@ -172,9 +172,11 @@ class sAirplaneCmdMsg : public CSimTargetMsg
 class sSubDepthMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sSubDepthMsg, 0x971, 5)
-    int  m_n40, m_n44, m_n48, m_n4C, m_n50;  // +0x40
-    bool m_b54, m_b55;              // +0x54
-    sSubDepthMsg(bool) { m_n40 = 0; m_n44 = m_n48 = 0; m_n4C = m_n50 = 0; m_b55 = false; m_b54 = false; }
+    float m_fDepth;                 // +0x40  the ordered depth (unit_Submarine::m_f418)
+    float m_fLevel[2];              // +0x44  the main ballast's and the dive tank's levels (m_41C, m_430)
+    float m_fOrder[2];              // +0x4C  their ordered levels
+    bool  m_bBlowing[2];            // +0x54  their blowing flags
+    sSubDepthMsg(bool) { m_fDepth = 0; m_fLevel[0] = m_fLevel[1] = 0; m_fOrder[0] = m_fOrder[1] = 0; m_bBlowing[1] = false; m_bBlowing[0] = false; }
 };
 
 class sTurretAnglesMsg : public CSimTargetMsg
