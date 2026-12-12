@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include "AmmoDamageInfo.h"
 #include "../Stability/Stability.h"
+#include "../Sim/SimScene.h"   // CGameSim (the owner: the game's scene root)
 STAB_SWITCH(FixZonesForceMultiplier, 0)     // A3-COL-02 (category B): honour Zones.cfg's <cargo>ForceMultiplyer
 STAB_SWITCH(IniParserFix, 1)               // INI-PARSER (GAMEPLAY_FIXES.md): the Category / CargoType names without
 // leading / trailing spaces and tabs ("Category=Engines Room   " finds "Engines Room", Stability.h StabTrimBlanks /
@@ -260,7 +261,7 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
     strcat(path, "\\");
     strcat(path, g_szZonesCfg);
     CIniFile ini(path, false);
-    sObject *objects = owner ? *(sObject **)(owner + 0xB4) : 0;
+    sObject *objects = owner ? ((CGameSim *)owner)->m_b4 : 0;
     char key[8], name[64];
     int n = -1;
     do {

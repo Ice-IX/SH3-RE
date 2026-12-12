@@ -627,7 +627,8 @@ int CZonesCtrl::Load(char *data, int size)
         res = m_pDamage->Load(data, size);
     else
         res = sRuntimeInstance::Load(data, size);
-    sAutoList **list = pprev;
+    sAutoList **list = pprev;               // (the owner object's subObjects)
+    sObject *owner = (sObject *)((char *)list - offsetof(sObject, subObjects));
     if (!CZonesCtrlClass::s_bEnabled) {
         m_pMesh->BuildCollision();
         CZoneCollector rep;
@@ -636,7 +637,7 @@ int CZonesCtrl::Load(char *data, int size)
         rep.m_nSpheres = 0;
         if (!m_pMesh->Validate(&rep, true)) {
             char text[256];
-            sObject *obj = (sObject *)((char *)list - 0x20);
+            sObject *obj = owner;
             STAB_DO(sprintf(text, "On object %.100s were removed", obj ? obj->name : "???")) STAB_ORIG(sprintf(text, "On object %s were removed", obj ? obj->name : "???"))   // COL-09: text[256] bounded (name cut, numbers dropped when full)
             int i;
             if (rep.m_nBoxes) {
@@ -655,11 +656,11 @@ int CZonesCtrl::Load(char *data, int size)
         if (!CZonesCtrlClass::s_bEnabled && !m_pDamage) {
             sRuntimeClass *de = sRuntimeClass::GetRuntimeClass("DamageEffects");
             if (de) {
-                sRuntimeInstance **ctl = (sRuntimeInstance **)((char *)list + 4);
+                sRuntimeInstance **ctl = (sRuntimeInstance **)&owner->controllers;
                 if (!(*ctl)->FindByID(0, de->GetClassID(), 0)) {
                     sController *c = (sController *)de->CreateInstance(ctl, 0, 0);
                     if (c) {
-                        c->Assign((char *)list - 0x20, 0, 0);
+                        c->Assign(owner, 0, 0);
                         c->Stop();
                     }
                 }

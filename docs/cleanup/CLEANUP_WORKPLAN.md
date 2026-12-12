@@ -1019,6 +1019,9 @@ listed here and in the commit):
   +0x1BC m_List, +0x294 m_n294; slot 29 ApplyImpulse. V1: PASS.
 - SH3ColManager::RayCollide's source is the shot (SH3Sim's CSimAmmo, Sim/Amun.h now included for it and
   SIMAMMO_CLASSID): src[0x9C] is m_b9C, src + 0x84 m_Link.m_pTarget (the unit that fired it, skipped). V1: PASS.
+- SH3ZonesProps' owner + 0xB4 is CGameSim::m_b4 (the equipment object library; includes Sim/SimScene.h).
+  CZonesCtrl::Load's list - 0x20 / + 4 are its owner object (offsetof(sObject, subObjects)) and its controllers.
+  V1 codegen-only: Load computes the owner once (the - 0x20 hoisted) and reads its name at [owner + 0x1C].
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
