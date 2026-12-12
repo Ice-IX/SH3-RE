@@ -161,15 +161,13 @@ static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
 
 // FUNCTION: SH3COLLISIONS 0x100018f0
 // The armour of a zone: its own, or its type's (negative: a factor of the object's armour).
-float CArmorInfo::GetArmor(int zone_, int type_)
+float ColisionableObject::GetArmor(CZone *zone, CZoneType *type)
 {
-    CZone *zone = (CZone *)zone_;
-    CZoneType *type = (CZoneType *)type_;
     if (zone->m_fArmor >= 0.0f)
         return zone->m_fArmor;
     if (type->m_fArmor >= 0.0f)
         return -(type->m_fArmor * zone->m_fArmor);
-    return -(-(((ColisionableObject *)this)->m_fArmor * type->m_fArmor) * zone->m_fArmor);
+    return -(-(m_fArmor * type->m_fArmor) * zone->m_fArmor);
 }
 
 // FUNCTION: SH3COLLISIONS 0x10001940
@@ -581,7 +579,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
         int n = zones->GetZoneCount();
         float lp[3];
         VectorInverseTransform(lp, obj->world, hit->m_vFrom);
-        int pen = ammo->Penetrates((int)obj, (CHitTarget *)hit);   // GetDamage's mode (0 / 1 / 2)
+        int pen = ammo->Penetrates(obj, hit);   // GetDamage's mode (0 / 1 / 2)
         for (int i = 0; i < n; i++) {
             CZoneState *z = &zones->m_pStates[i];
             CZoneType *t = STAB_ZONETYPE(props->m_pTypes, z->m_pZone->m_nType);   // A2-SIM-01: type -1
@@ -590,7 +588,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
             float closest[3];
             float d2 = z->m_pZone->Distance2(lp, closest);
             float dist = d2 > FLT_MIN ? FastSqrt(d2) : 0.0f;
-            float armor = ((CArmorInfo *)this)->GetArmor((int)z->m_pZone, (int)t);
+            float armor = GetArmor(z->m_pZone, t);
             float dmg = ammo->GetDamage(dist, armor, pen);
             if (dmg > 0.0f) { float zd = dmg * t->m_fDamageFactor;
                 float extra = (dist * 40.0f + 5.0f) * 0.04f;
@@ -755,7 +753,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
         if (z) {
             if (hit->m_fDamage < FLT_MIN)
                 return 0.0f;
-            float r = z->SetDamage(hit->m_fDamage * ((CZoneType *)hit->m_pZoneType)->m_fDamageFactor, false, type, 0);
+            float r = z->SetDamage(hit->m_fDamage * hit->m_pZoneType->m_fDamageFactor, false, type, 0);
             total = (float)z->GetType()->m_nHitPoints * r + total;
             sObject *o = hit->m_pHit;
             if (!o)
@@ -933,10 +931,10 @@ nozone:
             if (zone->GetType()->m_fCriticalChance <= FLT_MIN)
                 goto done;
             float r = RandomRange(0.0f, 1.0f);
-            if (zone->GetType()->m_fCriticalChance <= r || ammo->Penetrates((int)obj, (CHitTarget *)hit) != 2)
+            if (zone->GetType()->m_fCriticalChance <= r || ammo->Penetrates(obj, hit) != 2)
                 goto done;
         }
-        CZoneType *t = (CZoneType *)hit->m_pZoneType;
+        CZoneType *t = hit->m_pZoneType;
         local.m_fEF *= t->m_fMultiplier;
         ammo = &local;
         local.m_fMinRadius = local.m_fMinRadius * t->m_fMultiplier * 10.0f;
@@ -966,8 +964,8 @@ done:
     if (!hit->m_pZone)
         hit->m_fDamage = ammo->GetDamage(0, m_fArmor, 1);
     else
-        hit->m_fDamage = ammo->GetDamage(0, ((CArmorInfo *)this)->GetArmor((int)hit->m_pZone->m_pZone,
-            (int)hit->m_pZoneType), hit->m_pHit == (sObject *)target);
+        hit->m_fDamage = ammo->GetDamage(0, GetArmor(hit->m_pZone->m_pZone,
+            hit->m_pZoneType), hit->m_pHit == (sObject *)target);
     HitDamage(ammo, (sRuntimeInstance *)zones, hit, 1);
     if (expl)
         expl->OnHitTarget(hit);

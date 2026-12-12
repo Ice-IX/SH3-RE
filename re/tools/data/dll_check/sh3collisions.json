@@ -20,7 +20,7 @@
 "?GetRuntimeClass@sAmmoDamageInfo@@UAEPAUsRuntimeClass@@XZ"
 ],
 "10001060": [
-"?Penetrates@sAmmoDamageInfo@@UAEHHPAUCHitTarget@@@Z"
+"?Penetrates@sAmmoDamageInfo@@UAEHPAUsObject@@PAUSRayHit@@@Z"
 ],
 "100010c0": [
 "?Load@sAmmoDamageInfo@@UAEHPADH@Z"

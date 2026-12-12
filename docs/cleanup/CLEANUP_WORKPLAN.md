@@ -978,6 +978,11 @@ listed here and in the commit):
   m_pProps->m_pTypes[kind].m_fFlotability (Hydro.cpp includes SH3ZonesProps.h). SH3Sim has no raw offset reads
   left. Next item: SH3Sim's CSimValueSrc (class 0x1D477B17, 0x68-byte entries at +0x38) / CSimValueObj look like
   SH3Collisions' CZonesCtrl / CZoneState / CZone (also Mission's SelPointSet, Sensors' SRangeInst). V1: PASS.
+- SH3Collisions' AmmoDamageInfo.h views go: CHitTarget is SRayHit (+0x40 m_pHit, +0x50 m_pZone, +0x54 m_pZoneType,
+  +0x5C m_pColObj), CArmorInfo::GetArmor is ColisionableObject::GetArmor(CZone *, CZoneType *) (+0xB0 m_fArmor).
+  sAmmoDamageInfo::Penetrates(sObject *, SRayHit *); SRayHit::m_pZoneType is a CZoneType *. dll_check / func_eq names
+  updated. V1 codegen-only: ApplyDamage keeps the GetDamage pointer in expl's dead slot (+0x0C, expl in esi) instead
+  of hit's (+0x10); Penetrates differs only by the renamed call.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

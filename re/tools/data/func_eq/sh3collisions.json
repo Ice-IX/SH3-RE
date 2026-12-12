@@ -12,7 +12,7 @@
    "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
    "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
-  "symbol": "?GetArmor@CArmorInfo@@QAEMHH@Z"
+  "symbol": "?GetArmor@ColisionableObject@@QAEMPAVCZone@@PAVCZoneType@@@Z"
  },
  "100019f0": {
   "evidence": [

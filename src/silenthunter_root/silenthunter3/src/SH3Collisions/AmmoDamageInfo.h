@@ -8,23 +8,7 @@
 
 #define AMMODAMAGEINFO_CLASSID 0x368B14FE
 
-// The armor of a hit object (another TU, 0x100018f0).
-struct CArmorInfo
-{
-    float GetArmor(int zone, int part);
-};
-
-// An object hit by an ammunition (another TU's class; only the members used here).
-struct CHitTarget
-{
-    char        _pad[0x40];
-    int         m_nID;              // +0x40
-    char        _pad44[0x50 - 0x44];
-    char       *m_pZone;            // +0x50  (+0x10: its zone index)
-    int         m_nPart;            // +0x54
-    char        _pad58[0x5C - 0x58];
-    CArmorInfo *m_pArmor;           // +0x5C  (+0xB0: its default armor)
-};
+struct SRayHit;                     // RayHit.h: the hit (its m_pColObj, m_pZone, m_pZoneType)
 
 // Switches the user data's runtime class on and off (second base of the runtime class).
 #ifndef SH3COL_IRUNTIMESWITCH
@@ -61,7 +45,7 @@ public:
     virtual char *GetData(int what, int *size);
     virtual float GetDamage(float distance, float armor, int mode);
     virtual void Randomize();
-    virtual int Penetrates(int id, CHitTarget *hit);
+    virtual int Penetrates(sObject *obj, SRayHit *hit);
 
 
     static bool  s_bEnabled;        // the runtime class is visible (sRuntimeAmmoDamageInfo::Enable)

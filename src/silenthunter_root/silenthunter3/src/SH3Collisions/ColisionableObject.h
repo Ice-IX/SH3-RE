@@ -215,6 +215,7 @@ struct STerrainHit
 };
 
 struct CZoneState;
+class CZone;                        // SH3ZonesCtrl.h
 
 #include "RayHit.h"   // SRayHit (its own header, cleanup C5)
 
@@ -347,6 +348,7 @@ public:
     int ApplyDamage(sRuntimeInstance *ammo, sRuntimeInstance *expl, SRayHit *hit, bool net);
     bool Start();
     void CreateDamage(sObject *obj, CZoneState *zone, float *dir);
+    float GetArmor(CZone *zone, CZoneType *type);
     bool CanBreak(sRuntimeInstance *ammo, float *p, float damage);
     bool FindHalves();
     void Break(float *pos);         // pos: the break point (always m_vBreak), the halves' impulse point

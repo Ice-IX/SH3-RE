@@ -6,6 +6,7 @@
 #include "../Kernel/Kernel.h"
 
 struct CZoneState;
+class CZoneType;                    // SH3ZonesProps.h
 struct CRigidBody;                  // ColisionableObject.h: SH3Collisions' view of the unit (SH3Sim's CSimUnit)
 class ColisionableObject;
 
@@ -22,7 +23,7 @@ struct SRayHit
     union { int m_n48; void *m_pAmmo; };        // +0x48  the ammunition
     union { int m_n4C; float m_fDamage; };      // +0x4C  the damage of the hit
     CZoneState *m_pZone;            // +0x50
-    void       *m_pZoneType;        // +0x54
+    CZoneType  *m_pZoneType;        // +0x54
     CRigidBody *m_pBody;            // +0x58
     ColisionableObject *m_pColObj;  // +0x5C
 };

@@ -3,6 +3,8 @@
 // ammunition does: a random effective force between MinEF and MaxEF, falling off between
 // MinRadius and MaxRadius (stored in tenths), against an armor level (AP).
 #include "AmmoDamageInfo.h"
+#include "ColisionableObject.h"   // SRayHit, ColisionableObject::GetArmor
+#include "SH3ZonesCtrl.h"        // CZoneState
 
 bool  sAmmoDamageInfo::s_bEnabled = true;
 float sAmmoDamageInfo::s_fVariation = 0.2f;
@@ -35,15 +37,15 @@ sRuntimeClass *sAmmoDamageInfo::GetRuntimeClass() { return s_bEnabled ? &g_sRunt
 // randomized AP (m_fFactor * AP) reaches the armor of the hit zone (or the object's default
 // armor when no zone was hit), 1 = it does not penetrate.
 // FUNCTION: SH3COLLISIONS 0x10001060
-int sAmmoDamageInfo::Penetrates(int id, CHitTarget *hit)
+int sAmmoDamageInfo::Penetrates(sObject *obj, SRayHit *hit)
 {
-    if (id != hit->m_nID)
+    if (obj != hit->m_pHit)
         return 0;
     float armor;
     if (hit->m_pZone)
-        armor = hit->m_pArmor->GetArmor(*(int *)(hit->m_pZone + 0x10), hit->m_nPart);
+        armor = hit->m_pColObj->GetArmor(hit->m_pZone->m_pZone, hit->m_pZoneType);
     else
-        armor = *(float *)((char *)hit->m_pArmor + 0xB0);
+        armor = hit->m_pColObj->m_fArmor;
     return m_fFactor * m_fAP >= armor ? 2 : 1;
 }
 
