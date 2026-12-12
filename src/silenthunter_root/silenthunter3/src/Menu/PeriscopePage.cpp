@@ -26,18 +26,6 @@ extern sUnitContact* g_pSourceContact;                          // 0x5547ec (Mis
 #include "Gui\GuiDials.h"                                       // g_pGuiDials 0x5543dc
 #include "../game/GameInfoSensor.h"     // CGameInfoTorpedo: the torpedo list (s_head, s_current)
 #include "../SH3/Pages/PageRecognitionManual.h"   // CPageRecognitionManual::ShowContact 0x47a880
-// CPeriscopeView members read here (PeriscopeView.cpp has the full layout; Periscope.h pads it)
-struct SPeriscopeViewP {
-    char _pad_00[0x14];
-    int* m_14;                      // +0x14  &MenuStatBmpArray::m_current
-    int* m_tubeState[6];            // +0x18
-    char _pad_30[0x7c - 0x30];
-    float m_7c;                     // +0x7c
-    float m_80;                     // +0x80
-    char _pad_84[0x1c4 - 0x84];
-    int m_1c4;                      // +0x1c4  observation value being edited (1 range, 2 AoB, 3 speed)
-};
-#define VIEWP(v) ((SPeriscopeViewP*)(v))
 
 #include "../game/MathInline.h"   // SetVector, FtoU, RoundToUInt
 
@@ -121,23 +109,23 @@ void CPeriscopePage::OnButton(unsigned int id)
         if (!g_bRealismRecognition)
             return;
         tdc->m_f70 = tdc->m_fObsRange;
-        VIEWP(m_view)->m_1c4 = 1;
-        VIEWP(m_view)->m_7c = -1e10f;
+        m_view->m_1c4 = 1;
+        m_view->m_7c = -1e10f;
         return;
     case 0x40043:
     case 0x40053:
         if (!g_bRealismRecognition)
             return;
         tdc->m_f70 = *(unsigned int*)&tdc->m_fObsAoB == TDC_UNSET ? 0.0f : tdc->m_fObsAoB;
-        VIEWP(m_view)->m_1c4 = 2;
+        m_view->m_1c4 = 2;
         return;
     case 0x40044:
     case 0x40054:
         if (!g_bRealismRecognition)
             return;
         tdc->m_f70 = tdc->m_fObsSpeed;
-        VIEWP(m_view)->m_1c4 = 3;
-        VIEWP(m_view)->m_80 = -1e10f;
+        m_view->m_1c4 = 3;
+        m_view->m_80 = -1e10f;
         return;
     case 0x80005:
         PostEvent(1000, 8, 1);
@@ -145,10 +133,10 @@ void CPeriscopePage::OnButton(unsigned int id)
         return;
     case 0x80006:
         PostEvent(1000, 2, 1);
-        SH3Commands::PostCommand((VIEWP(m_view)->m_14 && !*VIEWP(m_view)->m_14) ? 0x71 : 0x72, 0, 0, 0);
+        SH3Commands::PostCommand((m_view->m_14 && !*m_view->m_14) ? 0x71 : 0x72, 0, 0, 0);
         return;
     case 0xa0001:
-        switch (VIEWP(m_view)->m_1c4) {
+        switch (m_view->m_1c4) {
         case 1:
             tdc->m_fObsRange = tdc->m_f70;
             break;
@@ -162,13 +150,13 @@ void CPeriscopePage::OnButton(unsigned int id)
             tdc->ApplyObservation(false, false);
             break;
         }
-        VIEWP(m_view)->m_1c4 = 0;
+        m_view->m_1c4 = 0;
         memcpy(g_MenuFocus_p3->m_uv[2], g_MenuFocus_p3->m_uv[3], sizeof(g_MenuFocus_p3->m_uv[3]));
         return;
     case 0xa0002:
         tdc->m_f70 = 0;
-        if (VIEWP(m_view)->m_1c4) {
-            VIEWP(m_view)->m_1c4 = 0;
+        if (m_view->m_1c4) {
+            m_view->m_1c4 = 0;
         } else {
             float bearing;
             if (g_pGame->m_cameraManager) {
@@ -190,7 +178,7 @@ void CPeriscopePage::OnButton(unsigned int id)
     }
     if (id >= m_id + 0x50001 && id < m_id + 0x50007) {
         int tube = id - m_id - 0x50001;
-        if (!VIEWP(m_view)->m_tubeState[tube]) {
+        if (!m_view->m_tubeState[tube]) {
             if (CGameInfoTorpedo::s_current) {
                 g_pGuiDials->m_144 = false;
                 g_pGuiDials->m_140 = 0;
@@ -202,7 +190,7 @@ void CPeriscopePage::OnButton(unsigned int id)
         for (int i = 0; t && i < tube; i++)
             t = t->m_next;
         CGameInfoTorpedo::s_current = t;
-        *VIEWP(m_view)->m_tubeState[tube] = 1;
+        *m_view->m_tubeState[tube] = 1;
     }
 }
 

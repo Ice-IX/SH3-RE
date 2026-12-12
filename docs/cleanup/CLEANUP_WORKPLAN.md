@@ -1195,6 +1195,9 @@ listed here and in the commit):
   air pressure / max, m_pDecoys->m_nBolds, m_370.m_n20 / m_n24 motor modes, m_pRecs->m_pOwner vs m_300, the snorkel
   m_pParts[5]->m_fB4). V1: PASS.
 - Menu, GunSight.cpp: the CGun / SGunAmmo view is wpn_Cannon (m_n138 pairs, vf35, m_n178 / m_n17C, m_f180 / m_f184, m_n1A0). V1: PASS.
+- Menu, PeriscopePage.cpp's SPeriscopeViewP view goes (Periscope.h's CPeriscopeView has the members);
+  RadioReports' SWeaponsV / STubeSetV / SRackV / SSlotV views are wpn_SubTorpedoSys (m_Banks, m_Pairs, m_pTubes).
+  V1: codegen only (SendPatrolReport: registers / order in the vectorized count).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

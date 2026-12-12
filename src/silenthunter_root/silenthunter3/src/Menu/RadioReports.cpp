@@ -272,17 +272,7 @@ void CRadioReports::OnPatrolEnd(CGameSim* sim)
     sim->m_units->m_log0.AddEntry((CLogEntry*)new CLogText(text, 0, 0, date, time, 0));
 }
 
-// The boat's weapons (CGameSim::m_7f8 sub object 0x372026e5): tube sets, reserve racks, deck slots.
-struct STubeSetV { int m_count; int* m_items; char _pad_08[0x20 - 0x08]; };
-struct SRackV { int m_count; int* m_items; int _08; };
-struct SSlotV { int m_torpedo; char _pad_04[0x38 - 0x04]; };
-struct SWeaponsV {
-    char _pad_00[0xac];
-    SSlotV* m_slots;                    // +0xac
-    int m_nSlots;                       // +0xb0
-    STubeSetV m_sets[2];                // +0xb4
-    SRackV m_racks[2];                  // +0xf4
-};
+#include "../Sim/SubTorpedoSys.h"   // wpn_SubTorpedoSys: the boat's torpedoes (CGameSim::m_player sub object 0x372026e5)
 struct SAirStrikeOdds;
 
 // FUNCTION: SH3 0x00491020
@@ -290,7 +280,7 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
 {
     if (!sim->m_units->m_pPlayerUnit || !sim->m_player)
         return;
-    SWeaponsV* w = (SWeaponsV*)((sRuntimeInstance*)sim->m_player)->FindSubObjectByID(0, 0x372026e5, 0);
+    wpn_SubTorpedoSys* w = (wpn_SubTorpedoSys*)((sRuntimeInstance*)sim->m_player)->FindSubObjectByID(0, 0x372026e5, 0);
     if (!w)
         return;
     long date, time;
@@ -315,15 +305,15 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
     int torpedoes = 0;
     for (int i = 0; i < 2; i++) {
         int j;
-        for (j = 0; j < w->m_sets[i].m_count; j++)
-            if (w->m_sets[i].m_items[j])
+        for (j = 0; j < w->m_Banks[i].m_n0; j++)
+            if (w->m_Banks[i].m_ppSlots[j])
                 torpedoes++;
-        for (j = 0; j < w->m_racks[i].m_count; j++)
-            if (w->m_racks[i].m_items[j])
+        for (j = 0; j < w->m_Pairs[i].m_n0; j++)
+            if (((int*)w->m_Pairs[i].m_p4)[j])
                 torpedoes++;
     }
-    for (int k = 0; k < w->m_nSlots; k++)
-        if (w->m_slots[k].m_torpedo)
+    for (int k = 0; k < w->m_nTubes; k++)
+        if (w->m_pTubes[k].m_pTorpedo)
             torpedoes++;
     STAB_DO(StabFmt(line, 0x200, g_MenuStrings.GetString(0x104c), "d", 0, torpedoes)) STAB_ORIG(sprintf(line, g_MenuStrings.GetString(0x104c), torpedoes))   // UI-12 (each line cut to 0x200: text[0x1000] holds the seven)
     CP_RADIO_SURRENDER_LINE(line) strcat(text, "\n");
