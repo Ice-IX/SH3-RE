@@ -11,7 +11,7 @@
 #include "../Stability/Stability.h"
 #include "../Sim/SimScene.h"   // CGameSim, the game's scene root (sh3.exe)
 #define SH3COLLISIONEFFECTS_CLASSID 0x3881EB39
-#define EFFECTCTL_CLASSID           0xB056FA34      // the effect controller of an effect object
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (an effect object's generator; was the CEffectCtl view)
 // HitDamage's second argument from OnCollision (HitDamage never reads it): the original passes 0; with the
 // community-patch collision damage factor on, this SH3CollisionEffects (CPCollisions.cpp).
 #ifdef SH3COLLISIONS_CP
@@ -24,12 +24,6 @@
 
 #include "SH3ColManager.h"   // COLMANAGER_CLASSID, MSG_GET_COLMGR (the IHitListeners registry; was the IEventSource view)
 
-// The effect controller of an effect object (only the member used here).  // FITTED
-struct CEffectCtl : public sController
-{
-    char  _pad40[0x60 - 0x40];
-    float m_fDuration;              // +0x60
-};
 
 #define COL_OBJECT(c)   ((sObject *)((ColisionableObject *)(c))->target)
 #define COL_FX(c)       (&(CCollisionFx &)*(ColisionableObject *)(c))   // (a reference: no null test, as the original)
@@ -96,10 +90,10 @@ sObject *CCollisionFx::Launch(int effect, float (*pos)[3])
     if (effect >= 3 || !s_pEffects[effect])
         return 0;
     sObject *clone = 0;
-    CEffectCtl *ctl = (CEffectCtl *)utl::FindCtl(s_pEffects[effect], EFFECTCTL_CLASSID, false);
-    if (ctl && ctl->m_fDuration * 0.5f > m_fTimer[effect]) {
+    ParticleGeneratorBase *ctl = (ParticleGeneratorBase *)utl::FindCtl(s_pEffects[effect], PARTICLEGENERATORBASE_CLASSID, false);
+    if (ctl && ctl->m_LifeTime * 0.5f > m_fTimer[effect]) {
         clone = utl::CloneObject(s_pEffects[effect], m_pObject, pos);
-        m_fTimer[effect] = ctl->m_fDuration;
+        m_fTimer[effect] = ctl->m_LifeTime;
     }
     return clone;
 }

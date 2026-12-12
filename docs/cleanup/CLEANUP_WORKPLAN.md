@@ -1029,6 +1029,8 @@ listed here and in the commit):
   SH3CollisionEffects' IEventSource view (EVENTSOURCE_CLASSID / MSG_GET_EVENTSOURCE, AddListener / RemoveListener)
   is IHitListeners (Register / Unregister); the duplicate defines of ColisionableObject / ShipDamageState go.
   V1: PASS.
+- SH3CollisionEffects' CEffectCtl view (class 0xB056FA34, + 0x60 m_fDuration) is Particles' ParticleGeneratorBase
+  (PARTICLEGENERATORBASE_CLASSID, m_LifeTime). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
