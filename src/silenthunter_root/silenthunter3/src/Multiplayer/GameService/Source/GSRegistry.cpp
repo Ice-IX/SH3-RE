@@ -22,62 +22,7 @@ unsigned int GSGetInt(char *p);                             // 0x10041840
 extern const int g_nGSSessionHead;                          // 0x10054e00 (0xe1)
 extern const int g_nGSSessionPlayers;                       // 0x10054e08 (0x108)
 
-#define GS_REGISTRY_SESSIONS    64
-#define GS_SEEK_PORT            0x496f
-
-class CGSRegistry
-{
-public:
-    int          m_nRefs;                           // +0x04
-    bool         m_bOpen;                           // +0x08
-    CGSAddress   m_Bind;                            // +0x0C
-    CGSAddress   m_From;                            // +0x38
-    CGSSocket    m_Socket;                          // +0x64
-    int          m_nCount;                          // +0xA0
-    CGSSession   m_Sessions[GS_REGISTRY_SESSIONS];  // +0xA4
-    char         m_Buf[0x800];                      // +0x95A4
-    CGSTimer     m_Timer;                           // +0x9DA4
-
-    CGSRegistry();
-    virtual ~CGSRegistry();
-    bool Open();
-    bool Close();
-    bool Add(CGSSession *s);
-    bool Remove(CGSSession *s);
-    bool Update(CGSSession *s);
-    int AddRef();
-    int Release();
-    bool Receive();
-    bool Poll();
-};
-
-class CGSIdMap
-{
-public:
-    bool m_bUsed[0x100];        // +0x04
-
-    CGSIdMap();
-    virtual ~CGSIdMap();
-    bool IsUsed(unsigned short id);
-};
-
-class CGSPlayerTable
-{
-public:
-    unsigned short m_nNextId;   // +0x04
-    int            m_nCount;    // +0x08
-    ServerPlayer  *m_Players[8];// +0x0C
-
-    CGSPlayerTable();
-    virtual ~CGSPlayerTable();
-    void ResetIds();
-    int Add(ServerPlayer *p);
-    ServerPlayer *Find(unsigned int id);
-    ServerPlayer *Find(const char *name);
-    void Clear();
-    void MakeName(const char *name, char *out);
-    void Purge();
-};
+#include "GSRegistry.h"   // CGSRegistry, CGSIdMap, CGSPlayerTable
 
 CGSRegistry g_GSRegistry;
 

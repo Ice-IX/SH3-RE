@@ -12,30 +12,9 @@
 
 
 
-// A socket set of 255 entries (FITTED: the winsock macros take it as an fd_set).
-struct SGSFdSet
-{
-    u_int  fd_count;
-    SOCKET fd_array[255];
-};
-
 timeval g_GSSelectTimeout;          // 0x1006d060 (.bss after ServerPlayer.cpp's packet; FITTED: defined here)
 
-class CGSSelect
-{
-public:
-    SGSFdSet m_Read;            // +0x004
-    SGSFdSet m_Write;           // +0x404
-    SGSFdSet m_Error;           // +0x804
-    SOCKET   m_nMax;            // +0xC04
-
-    CGSSelect();
-    virtual ~CGSSelect();
-    void Clear();
-    void Add(CGSSocket *s, unsigned char sets);
-    bool Select();
-    bool IsReadable(CGSSocket *s);
-};
+#include "GSSelect.h"     // SGSFdSet, CGSSelect
 
 // FUNCTION: MULTIPLAYER 0x10045aa0
 CGSSelect::CGSSelect()

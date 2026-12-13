@@ -21,21 +21,7 @@ extern "C" __declspec(dllimport) int __cdecl fflush(_iobuf *f);
 
 bool g_bGSConsole = 0;         // 0x1006c045 (.bss after SimpleCrypt.cpp's; FITTED: defined here)
 
-class STraceLog
-{
-public:
-    bool    m_bEcho;            // +0x04
-    bool    m_bFile;            // +0x05
-    bool    m_b6;               // +0x06
-    _iobuf *m_pFile;            // +0x08
-    int     m_n[4];             // +0x0C
-    char    m_Buf[0x400];       // +0x1C
-
-    STraceLog();
-    virtual ~STraceLog();
-    bool Print(const char *fmt, ...);
-    bool Error(const char *fmt, ...);
-};
+#include "GSTrace.h"      // STraceLog
 
 // FUNCTION: MULTIPLAYER 0x100413f0
 STraceLog::STraceLog()

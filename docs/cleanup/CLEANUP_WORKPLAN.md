@@ -1814,6 +1814,9 @@ listed here and in the commit):
   0x100 bytes it lacked (m_Tail; 0x1604 = the stride of m_MsgA / m_MsgB and m_Send / m_Recv), so GameClient.h's
   m_SendPad / m_RecvPad go.  V1: ??_G / ??_ECStaticMessage pass 0x1604 instead of 0x1504 to VS2022's sized
   operator delete (as with CGSTimer) -- accepted, to be confirmed.
+- GameService select / registry / trace: new GSSelect.h (SGSFdSet, CGSSelect), GSRegistry.h (CGSRegistry, CGSIdMap,
+  CGSPlayerTable, g_GSRegistry) and GSTrace.h (STraceLog) take the classes out of their .cpp files; GameServer.h's
+  views of all five go.  V1 PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

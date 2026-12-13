@@ -25,68 +25,14 @@ public:
     void Clear();                                           // 0x10041bc0
 };
 #include "GSResult.h"                          // SResultEntry, SGameResult (GSResult.cpp, 0x114 bytes)
-class CGSSelect                     // GSSelect.cpp (0xc08 bytes)
-{
-public:
-    CGSSelect();                                            // 0x10045aa0
-    virtual ~CGSSelect();                                   // 0x10045ac0
-    void Clear();                                           // 0x10045ad0
-    void Add(CGSSocket *s, unsigned char sets);             // 0x10045af0
-    bool Select();                                          // 0x10045bd0
-    bool IsReadable(CGSSocket *s);                          // 0x10045c00
-    char m_Data[0xc04];
-};
-class CGSPlayerTable                // GSRegistry.cpp (0x2c bytes)
-{
-public:
-    CGSPlayerTable();                                       // 0x10045150
-    virtual ~CGSPlayerTable();                              // 0x10045180
-    int Add(ServerPlayer *p);                               // 0x100451a0
-    ServerPlayer *Find(unsigned int id);                    // 0x10045210
-    ServerPlayer *Find(const char *name);                   // 0x10045250
-    void Clear();                                           // 0x100452a0
-    void ResetIds();                                        // 0x10045190
-    void MakeName(const char *name, char *out);             // 0x100452d0
-    void Purge();                                           // 0x100453f0
-    unsigned short m_nNextId;       // +0x04
-    int            m_nCount;        // +0x08
-    ServerPlayer  *m_Players[8];    // +0x0C
-};
+#include "GSSelect.h"                          // CGSSelect (GSSelect.cpp, 0xc08 bytes)
 #include "GSMessage.h"                         // SGSMsgHeader, CStaticMessage (GSMessage.cpp, 0x1604 bytes)
 #include "GSBitStream.h"
 #include "GSPacker.h"                          // CGSPacker (GSPacker.cpp, 0x918 bytes)
 #include "GSSession.h"                         // CGSSession (GSSession.cpp, 0x254 bytes)
-class CGSIdMap                      // GSRegistry.cpp (0x104 bytes)
-{
-public:
-    CGSIdMap();                                             // 0x10045110
-    virtual ~CGSIdMap();                                    // 0x100450e0
-    bool IsUsed(unsigned short id);                         // 0x100450f0
-    char m_Data[0x100];
-};
-class STraceLog                     // GSTrace.cpp (0x41c bytes)
-{
-public:
-    STraceLog();                                            // 0x100413f0
-    virtual ~STraceLog();                                   // 0x10041420
-    bool Print(const char *fmt, ...);                       // 0x10041490
-    bool Error(const char *fmt, ...);                       // 0x10041510
-    char m_Data[0x418];
-};
+#include "GSRegistry.h"                        // CGSRegistry, CGSIdMap, CGSPlayerTable (GSRegistry.cpp)
+#include "GSTrace.h"                           // STraceLog (GSTrace.cpp, 0x41c bytes)
 #include "SimpleCrypt.h"            // CSimpleCrypt (SimpleCrypt.cpp, 0x24c bytes)
-class CGSRegistry                   // GSRegistry.cpp
-{
-public:
-    bool Open();                                            // 0x10044b10
-    bool Close();                                           // 0x10044bd0
-    bool Add(CGSSession *s);                                // 0x10044c10
-    bool Remove(CGSSession *s);                             // 0x10044ce0
-    bool Update(CGSSession *s);                             // 0x10044d90
-    int AddRef();                                           // 0x10044e20
-    int Release();                                          // 0x10044e40
-    bool Poll();                                            // 0x100450c0
-};
-extern CGSRegistry g_GSRegistry;                            // 0x1005fad0 (.CRT$XCU slot 15)
 class IGSHandler
 {
 public:
