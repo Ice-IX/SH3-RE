@@ -1593,6 +1593,7 @@ listed here and in the commit):
 - ConfigureMan.h's figure-light views are SH3Controllers' classes: SFigureLightSet is ConfigureBumpMap (0x3EA579E4;
   parts[0..3] = m_Body / m_Head / m_Eyes / m_Helm), SFigureLightCtl is BumpMap (0x180FF4A7; light = m_Params),
   SFigureLight is BumpParams (enabled = m_b2E). sh3.order renamed (CCrewFigure::SetLight). V1: PASS.
+- gameinfo.cpp's mission +0x4c is CMission::m_szBriefing (the random patrol's description). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

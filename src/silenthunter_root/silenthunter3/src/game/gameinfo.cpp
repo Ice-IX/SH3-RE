@@ -2160,7 +2160,7 @@ void CGameInfo::LoadMission(CMission *mission)
         SubstractMinutesFromDateAndTime(date, 0, 259200, &dateFrom, &time);
         AddMinutesToDateAndTime(date, 0, 172800, &dateTo, &time);
         m->FilterMissionByDates(dateFrom, dateTo);
-        strncpy((char *)m + 0x4c, m_patrols[m_curCareer][m_curPatrol].m_desc, 10000);
+        strncpy(m->m_szBriefing, m_patrols[m_curCareer][m_curPatrol].m_desc, 10000);
         break;
     case 3:
         m->Deserialize("data/Museum/Museum.mis");
