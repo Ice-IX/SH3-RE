@@ -1655,6 +1655,11 @@ listed here and in the commit):
   BumpMap reads the parallel / ambient lights' sLight::lit and writes geometry->_unk_0x64. Accepted (codegen-only):
   BumpMap::BeforeRender's pixel-shader constant products after VectorInverseRotate use other stack slots and order.
   C9 note: RayTracedHalo.h's HALOLIGHT_CLASSID 0x2D4176A5 is the ParticleGenerator class id.
+- SH3Controllers batch 5: ShellCounter reads CGameInfo by name (m_1fea58 / m_1fea7c / m_bLaunchRequest / m_1fea98 /
+  m_1fea9c / m_side; includes game/gameinfo.h), the launcher as CSimAmmo (running, m_Link.m_pTarget), the units as
+  obj_Hydro (target, SSimFound::m_p -> CUnit::m_nSide), the fight commander's cmdr_AIFight::m_pE8 point (m_Link). V1: PASS.
+  C9 notes: ShellCounter sets CGameInfo::m_bLaunchRequest (+0x1FEA75) for each player shell, which gameinfo.h calls a
+  launch on a flooded tube; m_1fea58 >= 0x4E (patrol over) was read as a shell-count limit.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

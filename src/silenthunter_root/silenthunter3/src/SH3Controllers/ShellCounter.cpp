@@ -4,8 +4,14 @@
 #include "ShellCounter.h"
 #include "../Stability/Stability.h"
 #include "CtlScene.h"          // CtlScene (ours)
-// the game root's statistics block (+0x83C) and the player's unit id (+0x7F8); FITTED offset names
-#define SC_STATS(root)      ((char *)CtlScene(root)->m_gameInfo)   // CGameInfo (game/gameinfo.h: not included here)
+#include "../game/gameinfo.h"  // CGameInfo (the statistics)
+#include "../Sim/Amun.h"        // CSimAmmo (the shell's launcher controller)
+#include "../Sim/Hydro.h"       // obj_Hydro (the units: SSimFound::m_p, their CUnit)
+#include "../Sim/AICmdr.h"      // cmdr_AIFight
+#include "../Sim/Torpedo.h"     // TORPEDO_CLASSID
+#include "../Sim/Shell.h"       // SHELL_CLASSID
+// the game root's CGameInfo and the player's unit object (compared as an id)
+#define SC_STATS(root)      (CtlScene(root)->m_gameInfo)
 #define SC_PLAYERID(root)   ((int)CtlScene(root)->m_player)
 
 // FUNCTION: SH3CONTROLLERS 0x100102a0
@@ -24,47 +30,45 @@ inline bool IsHostileSide(int side, int other)     // FITTED inline (not inlined
 __forceinline ShellCounter::~ShellCounter()      // FITTED __forceinline: the ??_G inlines it
 {
     if (m_pRoot && m_nUnitId && m_nUnitId == SC_PLAYERID(m_pRoot))
-        FLD(int, SC_STATS(m_pRoot), 0x1FEA7C)--;
+        SC_STATS(m_pRoot)->m_1fea7c--;
 }
 
 ShellCounterClass g_ShellCounterClass;      // 0x1001f6c0
 
 sRuntimeClass *ShellCounter::GetRuntimeClass() { return &g_ShellCounterClass; }
 
-// Career/patrol statistics for gunfire (on each shell object; no properties).  While fewer than
-// 0x4E shells are tracked (statistics +0x1FEA58; meaning of the limit not known): the shell's
-// launcher controller (class 0x3689B344) gives the unit that fired it.  A shell of the player
-// (class 0x2F9CF7DC) increments the counter at statistics +0x1FEA7C (decremented again when the
-// shell is destroyed: shells in flight, presumably) and sets the flag +0x1FEA75.  For shells of
-// other units the attacked unit is checked: if it is the player's and the firing unit is
-// hostile (sides 1 / 2), +0x1FEA98 is incremented, and +0x1FEA9C too for depth charges (class
-// 0x30022BA9).  The statistics field names are not known; the comments here only follow the
-// code.
+// Career/patrol statistics for gunfire (on each shell object; no properties).  Unless the crew
+// report state m_1fea58 is >= 0x4E (the boat lost, the patrol over), the shell's launcher
+// controller (CSimAmmo) gives the unit that fired it.  A shell of the player (SHELL_CLASSID)
+// increments CGameInfo::m_1fea7c (decremented again when the shell is destroyed: shells in
+// flight, presumably) and sets m_bLaunchRequest.  For shells of other units the unit's fight
+// commander is checked: if its first point (m_pE8) is the player's unit and the firing unit's
+// side is hostile to m_side, m_1fea98 is incremented, and m_1fea9c too for depth charges.
 // FUNCTION: SH3CONTROLLERS 0x10010320
 void ShellCounter::Action(float dt)
 {
-    if (!m_pRoot || FLD(int, SC_STATS(m_pRoot), 0x1FEA58) >= 0x4E || m_pUnit)
+    if (!m_pRoot || SC_STATS(m_pRoot)->m_1fea58 >= 0x4E || m_pUnit)
         return;
-    sRuntimeInstance *ctl = ((sObject *)target)->HFindByID(0, 0x3689B344, 3, 0);
-    if (!ctl || !FLD(bool, ctl, 0x3C) || !FLD(void *, ctl, 0x84) || ctl->IsKindOf(0x2F39AE75))
+    sRuntimeInstance *ctl = ((sObject *)target)->HFindByID(0, SIMAMMO_CLASSID, 3, 0);
+    if (!ctl || !((CSimAmmo *)ctl)->running || !((CSimAmmo *)ctl)->m_Link.m_pTarget || ctl->IsKindOf(TORPEDO_CLASSID))
         return;
-    m_pUnit = FLD(void *, ctl, 0x84);
-    m_nUnitId = FLD(int, m_pUnit, 0x2C);
-    if (FLD(int, m_pUnit, 0x2C) == SC_PLAYERID(m_pRoot) && ctl->IsKindOf(0x2F9CF7DC)) {
-        FLD(int, SC_STATS(m_pRoot), 0x1FEA7C)++;
-        FLD(bool, SC_STATS(m_pRoot), 0x1FEA75) = true;
+    m_pUnit = ((CSimAmmo *)ctl)->m_Link.m_pTarget;
+    m_nUnitId = (int)((obj_Hydro *)m_pUnit)->target;
+    if ((int)((obj_Hydro *)m_pUnit)->target == SC_PLAYERID(m_pRoot) && ctl->IsKindOf(SHELL_CLASSID)) {
+        SC_STATS(m_pRoot)->m_1fea7c++;
+        SC_STATS(m_pRoot)->m_bLaunchRequest = true;
         return;
     }
-    STAB_DO(m_nUnitId = 0) sRuntimeInstance *gun = FLD(sObject *, m_pUnit, 0x2C)->HFindByID(0, 0xE3515253, 3, 0);   // COL-92: not counted, so the destructor must not decrement (m_nUnitId is read only there)
+    STAB_DO(m_nUnitId = 0) sRuntimeInstance *gun = ((sObject *)((obj_Hydro *)m_pUnit)->target)->HFindByID(0, AIFIGHT_CLASSID, 3, 0);   // COL-92: not counted, so the destructor must not decrement (m_nUnitId is read only there)
     if (gun) {
-        void *a = FLD(void *, gun, 0xE8);
-        void *b;
-        if (a && (b = FLD(void *, a, 0x4C)) != 0 && FLD(int, b, 0x2C) == SC_PLAYERID(m_pRoot)
-            && FLD(void *, m_pUnit, 0x130)
-            && IsHostileSide(FLD(int, SC_STATS(m_pRoot), 0x1FEAB8), FLD(int, FLD(void *, m_pUnit, 0x130), 0x5C))) {
-            FLD(int, SC_STATS(m_pRoot), 0x1FEA98)++;
-            if (ctl->IsKindOf(0x30022BA9))
-                FLD(int, SC_STATS(m_pRoot), 0x1FEA9C)++;
+        CAIPoint *a = ((cmdr_AIFight *)gun)->m_pE8;
+        sRefTarget *b;
+        if (a && (b = a->m_Link.m_pTarget) != 0 && (int)((sController *)b)->target == SC_PLAYERID(m_pRoot)
+            && ((obj_Hydro *)m_pUnit)->m_p
+            && IsHostileSide(SC_STATS(m_pRoot)->m_side, ((obj_Hydro *)m_pUnit)->m_p->m_nSide)) {
+            SC_STATS(m_pRoot)->m_1fea98++;
+            if (ctl->IsKindOf(DEPTHCHARGE_CLASSID))
+                SC_STATS(m_pRoot)->m_1fea9c++;
         }
         m_pUnit = 0;
         DeleteMe();
