@@ -61,17 +61,7 @@ CSimNetCtl::CSimNetCtl(CSimController *ctl) : sController((sRuntimeInstance **)&
     ctl->m_pNet = this;
 }
 
-// The ID manager's lookup with the ID passed as one dword (IIDManager slot 21; SIDNet's copy
-// ctor is an import SH3Sim does not use).   // our view
-struct CSimIDFind
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20();
-    virtual IBaseObject *FindObject(SSimID id);                            // 21
-};
+#include "SimCalls.h"   // CSimSea, CSimIDFind
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 #include "../Sim/SimScene.h"   // CGameSim (ours)

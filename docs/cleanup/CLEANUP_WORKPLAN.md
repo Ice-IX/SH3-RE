@@ -1835,6 +1835,11 @@ listed here and in the commit):
   bool too).  CReplayMux derives from INetTransport (Post / Read = SendNetChunk / GetChunk).  V1: the renamed and
   retyped functions compare equal to their old bodies; CClient's ctor / dtor name the new vftables; SendMessage
   narrows size to the library's short once (movzx; the callee reads the same 16 bits) -- accepted.
+- The plug-ins' last duplicates (class_dups.py per image): SH3Sim's CSimSea / CSimIDFind (two copies each, FITTED
+  slot calls: a member call would bind CWaterObject::GetHeight directly; the dword ID avoids SIDNet's imported copy
+  ctor) move to SH3Sim/SimCalls.h; SH3Collisions' IRuntimeSwitch (three copies) to RuntimeSwitch.h, and
+  SH3ZonesCtrl.cpp includes ColisionableObject.h for IObjList / CMsgFinder.  V1: UpdateZones names s_pObjList's
+  symbol PAVIObjList (was the struct copy's PAUIObjList) -- name only.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

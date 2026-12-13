@@ -439,17 +439,7 @@ void SAirWing::Act(unit_Ship *unit, float speed, float dt)
     }
 }
 
-// The game's sea, CGameSim::m_water (a CWaterObject; called through its vftable): slot 17 the water height at (x, z) (as Submarine.cpp).   // FITTED
-class CSimSea
-{
-public:
-    virtual void S00() = 0; virtual void S01() = 0; virtual void S02() = 0; virtual void S03() = 0;
-    virtual void S04() = 0; virtual void S05() = 0; virtual void S06() = 0; virtual void S07() = 0;
-    virtual void S08() = 0; virtual void S09() = 0; virtual void S10() = 0; virtual void S11() = 0;
-    virtual void S12() = 0; virtual void S13() = 0; virtual void S14() = 0; virtual void S15() = 0;
-    virtual void S16() = 0;
-    virtual float Height(float x, float z) = 0;                            // 17
-};
+#include "SimCalls.h"   // CSimSea, CSimIDFind
 
 // A propeller's order (-1: every propeller not declutched; the last error): the order clamped to
 // [-1, 1], the turn rate at which the engine's power balances the drag at the order's speed;

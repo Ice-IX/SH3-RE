@@ -13,14 +13,7 @@
 #define MSG_ZONES_SETMODE   10003
 #define MSG_ZONES_GETDATA   10004
 
-// Switches a runtime class on and off (as in AmmoDamageInfo.h).
-#ifndef SH3COL_IRUNTIMESWITCH
-#define SH3COL_IRUNTIMESWITCH
-struct IRuntimeSwitch
-{
-    virtual void Enable(bool enable) = 0;
-};
-#endif
+#include "RuntimeSwitch.h"   // IRuntimeSwitch
 
 // A damage zone: a sphere or a box.   // our names
 // Zones are the hit boxes of a ship model (in model space): a hit or collision is assigned to

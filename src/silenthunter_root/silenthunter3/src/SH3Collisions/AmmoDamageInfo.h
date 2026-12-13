@@ -10,14 +10,7 @@
 
 struct SRayHit;                     // RayHit.h: the hit (its m_pColObj, m_pZone, m_pZoneType)
 
-// Switches the user data's runtime class on and off (second base of the runtime class).
-#ifndef SH3COL_IRUNTIMESWITCH
-#define SH3COL_IRUNTIMESWITCH
-struct IRuntimeSwitch
-{
-    virtual void Enable(bool enable) = 0;
-};
-#endif
+#include "RuntimeSwitch.h"   // IRuntimeSwitch
 
 // The "AmmoDamageInfo" user data attached to a shell, torpedo, depth charge or other ammunition
 // object: how many hit points it takes off (EF, the "effective force"), which armor it

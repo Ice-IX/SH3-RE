@@ -347,17 +347,7 @@ void unit_Submarine::vf44(bool charge)
             }
 }
 
-// The game's sea at +0x2A8 of CGameSim: slot 17 the water height at (x, z).   // FITTED
-class CSimSea
-{
-public:
-    virtual void S00() = 0; virtual void S01() = 0; virtual void S02() = 0; virtual void S03() = 0;
-    virtual void S04() = 0; virtual void S05() = 0; virtual void S06() = 0; virtual void S07() = 0;
-    virtual void S08() = 0; virtual void S09() = 0; virtual void S10() = 0; virtual void S11() = 0;
-    virtual void S12() = 0; virtual void S13() = 0; virtual void S14() = 0; virtual void S15() = 0;
-    virtual void S16() = 0;
-    virtual float Height(float x, float z) = 0;                            // 17
-};
+#include "SimCalls.h"   // CSimSea, CSimIDFind
 
 // The engines' step: per propeller the order (none without fuel or charge, less with damage, the
 // diesels only with air), the turn rate, the power needed and the battery charge, the thrust

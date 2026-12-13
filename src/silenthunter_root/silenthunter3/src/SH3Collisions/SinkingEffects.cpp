@@ -16,11 +16,7 @@ void TransformPoint(float *r, float *tr, float *v);         // ColisionableObjec
 #define SINKINGEFFECTS_CLASSID 0xC3F9B5AF
 #define MSG_GET_SWITCH         0x2711          // our name
 
-// Switches a runtime class on and off (as in AmmoDamageInfo.h).
-struct IRuntimeSwitch
-{
-    virtual void Enable(bool enable) = 0;
-};
+#include "RuntimeSwitch.h"   // IRuntimeSwitch
 
 // Attached to a ship model: while the hull goes down bow- or stern-first, wreckage is spawned
 // along the deck line where it meets the water, so a sinking ship leaves a trail of floating
