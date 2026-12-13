@@ -8,29 +8,7 @@
 #include "../../../Kernel/Kernel.h"
 #include "GSItem.h"
 
-#define GS_SETTINGS_BASE    0xc3b4
-#define GS_SETTINGS_LOBBY   0xc3b9
-
-class CGSSettings
-{
-public:
-    virtual int GetType();
-    virtual ~CGSSettings() {}
-};
-
-class CGSLobbySettings : public CGSSettings
-{
-public:
-    int            m_nType;         // +0x04
-    char           m_Addr[0x81];    // +0x08
-    unsigned short m_nPort;         // +0x8A
-
-    CGSLobbySettings();
-    virtual int GetType();
-    virtual ~CGSLobbySettings();
-    void Copy(CGSLobbySettings *from);
-    void Set(int type, const char *addr);
-};
+#include "GSSettings.h"   // CGSSettings, CGSLobbySettings
 
 // FUNCTION: MULTIPLAYER 0x10038550
 int CGSLobbySettings::GetType()

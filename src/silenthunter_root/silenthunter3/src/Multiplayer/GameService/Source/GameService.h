@@ -13,54 +13,6 @@
 #define GSERR_TOOMANY   (-1002)
 #define GSERR_NOMEM     (-1004)
 
-class CGSLobbySettings;
-class ILobbyCallback;
-
-// The lobby's common part (a virtual base: the lobbies reach it through their vbptr at +4).
-class IGSLobbyCore
-{
-public:
-    virtual short Configure(CGSLobbySettings *settings);
-    virtual short Open();
-    virtual short Process();
-    virtual short Shutdown();
-};
-
-class IGSLobby : public virtual IGSLobbyCore
-{
-public:
-    virtual short SetCallback(ILobbyCallback *cb);
-    virtual short Start();
-    virtual short Stop();
-    virtual short Join(void *session, void *password);
-    virtual short Refresh(bool all);
-};
-
-// The LAN lobby (0xa538 bytes, ctor 0x100388b0).
-class GameLobbyLan : public IGSLobby
-{
-public:
-    GameLobbyLan();
-    char m_Data[0xa538 - 8 - 4];
-};
-
-// The ubi.com lobby (0xe880 bytes, ctor 0x10039160).
-class GameLobbyRemote : public IGSLobby
-{
-public:
-    GameLobbyRemote();
-    char m_Data[0xe880 - 8 - 4];
-};
-
-// The game client (0x78e8 bytes, ctor 0x10037980).
-class GameClient
-{
-public:
-    GameClient();
-    char m_Data[0x78e8];
-    static int s_nClients;      // live clients (at most 10)
-};
-
 // A player of the client's list (0xb0 bytes, ctor 0x10041ac0, vftable 0x10054d80).
 class ClientPlayer
 {

@@ -67,7 +67,8 @@ SServerInfo::~SServerInfo()
 {
 }
 
-#include "Session.h"       // SSessionInfo, CSession
+#include "Session.h"       // CSession
+#include "GameService/Source/GSSession.h"   // SGSSessionInfo
 
 // FUNCTION: MULTIPLAYER 0x1000a880
 CSession::CSession()
@@ -89,22 +90,23 @@ CSession::CSession()
 }
 
 // FUNCTION: MULTIPLAYER 0x1000a8d0
-short CSession::Set(SSessionInfo *info)
+// (the plug-in's names, crosswise to the library's: see the class)
+short CSession::Set(SGSSessionInfo *info)
 {
     m_nId = info->m_nId;
     strcpy(m_Name, info->m_Name);
-    strcpy(m_Version, info->m_Version);
-    strcpy(m_Address, info->m_Address);
-    strcpy(m_Game, info->m_Game);
-    strcpy(m_Info, info->m_Info);
+    strcpy(m_Version, info->m_Host);
+    strcpy(m_Address, info->m_Info);
+    strcpy(m_Game, info->m_Addr);
+    strcpy(m_Info, info->m_Game);
     m_nPort = info->m_nPort;
-    m_nPing = info->m_nPing;
-    m_bStarted = info->m_bStarted;
-    m_bLocked = info->m_bLocked;
-    m_nFlags = info->m_nFlags;
+    m_nPing = info->m_n4C;
+    m_bStarted = info->m_b61;
+    m_bLocked = info->m_b60;
+    m_nFlags = info->m_nCountA;
     m_nMaxPlayers = info->m_nMaxPlayers;
-    m_nMode = info->m_nMode;
-    m_nPlayers = info->m_nPlayers;
+    m_nMode = info->m_nCountB;
+    m_nPlayers = info->m_nMaxSpectators;
     return 0;
 }
 

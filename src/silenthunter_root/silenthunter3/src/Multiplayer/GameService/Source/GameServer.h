@@ -126,38 +126,7 @@ public:
     unsigned short m_nId;                                   // +0x04
     char m_Data[0x912];
 };
-class CGSSession                    // GSSession.cpp (0x254 bytes)
-{
-public:
-    CGSSession();                                           // 0x100428c0
-    virtual ~CGSSession();                                  // 0x10042330
-    void Clear();                                           // 0x100427b0
-    bool SetPlayerData(const char *name, void *data);       // 0x10042a40
-    bool AddPlayer(const char *name, void *data, bool flag);    // 0x10042910
-    bool RemovePlayer(const char *name);                    // 0x100429b0
-    int  m_nId;                     // +0x04
-    char m_Name[0x21];              // +0x08 (the session name)
-    char m_Addr[0x10];              // +0x29 (the master's name)
-    char m_Host[0x10];              // +0x39
-    char m_Pad49;
-    unsigned short m_nPort;         // +0x4A
-    int  m_n4C;                     // +0x4C
-    unsigned int m_nMaxPlayers;     // +0x50
-    unsigned int m_nMaxSpectators;  // +0x54
-    unsigned int m_nCountA;         // +0x58 (the player count)
-    unsigned int m_nCountB;         // +0x5C (the spectator count)
-    bool m_b60;                     // +0x60 (a password is set)
-    bool m_b61;                     // +0x61 (locked)
-    char m_Pad62[0xb];
-    char m_Game[0x21];              // +0x6D (the game version)
-    char m_Info[0x80];              // +0x8E (the session information text)
-    char m_Pad10E[0x10a];
-    long m_nStart;                  // +0x218
-    long m_nEnd;                    // +0x21C
-    int  m_n220;                    // +0x220
-    char m_Key[0x11];               // +0x224 (the password)
-    char m_Pad235[0x1f];
-};
+#include "GSSession.h"                         // CGSSession (GSSession.cpp, 0x254 bytes)
 class CGSIdMap                      // GSRegistry.cpp (0x104 bytes)
 {
 public:

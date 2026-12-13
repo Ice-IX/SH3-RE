@@ -57,7 +57,7 @@ short CGSLobby::Stop()
 }
 
 // FUNCTION: MULTIPLAYER 0x10041e50
-short CGSLobby::SetName(char *name, void *unused)
+short CGSLobby::Join(char *name, void *password)
 {
     CopyName(m_Name, name, sizeof(m_Name));
     return 0;

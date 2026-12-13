@@ -4,25 +4,13 @@
 #ifndef MULTIPLAYER_LOBBY_H
 #define MULTIPLAYER_LOBBY_H
 
-#include "Session.h"           // SSessionInfo, CSession
+#include "Session.h"           // CSession
 
 #define LOBBY_MAX_SESSIONS 64
 
-class IGSLobby;                 // the game-service library's lobby (Lobby.cpp's view)
-
-// Notifications the game-service lobby sends back to the controller while it is processed (Poll):
-// the result of a join, sessions appearing, disappearing or changing in the list, a session's
-// measured ping (unit as the library reports it; not checked), and the loss of the lobby connection.
-class ILobbyCallback
-{
-public:
-    virtual void OnJoin(short err, bool host, char *name) = 0;
-    virtual void OnSessionNew(SSessionInfo *info) = 0;
-    virtual void OnSessionDel(SSessionInfo *info) = 0;
-    virtual void OnSessionUpdate(SSessionInfo *info) = 0;
-    virtual void OnSessionPing(int id, int ping) = 0;
-    virtual void OnDisconnect() = 0;
-};
+#include "GameService/Source/GSLobby.h"   // IGSLobby, IGSLobbyCallback (the notifications the library's lobby
+                                        // sends while it is processed: join result, sessions new / gone / updated,
+                                        // a session's m_n4C, the loss of the lobby connection)
 
 // The lobby interface the master creates (IMaster::CreateLobby): open a lobby (Init: an
 // address = the ubi.com lobby server, none = the LAN), poll it every frame, read the session list
@@ -47,7 +35,7 @@ public:
 
 // The implementation: owns the library lobby object and a flat array of the announced sessions
 // (heap CSession records, compacted on removal).
-class CLobby : public ILobby, public ILobbyCallback
+class CLobby : public ILobby, public IGSLobbyCallback
 {
 public:
     IGSLobby *m_pLobby;                                     // +0x08 the library lobby (LAN or remote), 0 when closed
@@ -75,13 +63,13 @@ public:
     virtual int IsChanged();
     virtual void SetChanged(int changed);
 
-    // ILobbyCallback
+    // IGSLobbyCallback
     virtual void OnJoin(short err, bool host, char *name);
-    virtual void OnSessionNew(SSessionInfo *info);
-    virtual void OnSessionDel(SSessionInfo *info);
-    virtual void OnSessionUpdate(SSessionInfo *info);
-    virtual void OnSessionPing(int id, int ping);
-    virtual void OnDisconnect();
+    virtual void OnSessionNew(SGSSessionInfo *info);
+    virtual void OnSessionGone(SGSSessionInfo *info);
+    virtual void OnSessionUpdate(SGSSessionInfo *info);
+    virtual void OnSessionPlayers(int id, int ping);
+    virtual void OnClosed();
 };
 
 #endif

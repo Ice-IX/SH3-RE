@@ -28,22 +28,22 @@ struct SGSSessionPlayer
 struct SGSSessionInfo
 {
     int              m_nId;                 // +0x04
-    char             m_Name[0x21];          // +0x08
-    char             m_Addr[0x10];          // +0x29
+    char             m_Name[0x21];          // +0x08  the session name
+    char             m_Addr[0x10];          // +0x29  the master's name
     char             m_Host[0x10];          // +0x39
     unsigned short   m_nPort;               // +0x4A
-    int              m_n4C;                 // +0x4C
-    int              m_n50;                 // +0x50
-    int              m_n54;                 // +0x54
-    int              m_nCountA;             // +0x58
-    int              m_nCountB;             // +0x5C
-    bool             m_b60;                 // +0x60
-    bool             m_b61;                 // +0x61
+    int              m_n4C;                 // +0x4C  (the LAN lobby's ping; GSLobby passes it as OnSessionPlayers' count)
+    unsigned int     m_nMaxPlayers;         // +0x50
+    unsigned int     m_nMaxSpectators;      // +0x54
+    unsigned int     m_nCountA;             // +0x58  the player count
+    unsigned int     m_nCountB;             // +0x5C  the spectator count
+    bool             m_b60;                 // +0x60  a password is set
+    bool             m_b61;                 // +0x61  locked
     int              m_nAge;                // +0x64
     int              m_nLeft;               // +0x68
     bool             m_bTimed;              // +0x6C
-    char             m_Game[0x21];          // +0x6D
-    char             m_Info[0x80];          // +0x8E
+    char             m_Game[0x21];          // +0x6D  the game version
+    char             m_Info[0x80];          // +0x8E  the session information text
     SGSSessionPlayer m_Players[GS_SESSION_PLAYERS];    // +0x10E
 };
 
@@ -53,7 +53,7 @@ public:
     long          m_nStart;     // +0x218
     long          m_nEnd;       // +0x21C
     int           m_n220;       // +0x220
-    char          m_Key[0x11];  // +0x224
+    char          m_Key[0x11];  // +0x224 the password
     int           m_n238;       // +0x238
     int           m_n23C;       // +0x23C
     bool          m_bValid;     // +0x240

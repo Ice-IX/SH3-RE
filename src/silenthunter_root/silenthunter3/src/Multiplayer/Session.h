@@ -5,25 +5,7 @@
 #ifndef MULTIPLAYER_SESSION_H
 #define MULTIPLAYER_SESSION_H
 
-// A session as the game-service lobby announces it.
-struct SSessionInfo
-{
-    int   m_nId;                // +0x00
-    char  m_Name[0x21];         // +0x04
-    char  m_Game[0x10];         // +0x25
-    char  m_Version[0x11];      // +0x35
-    unsigned short m_nPort;     // +0x46
-    int   m_nPing;              // +0x48
-    int   m_nMaxPlayers;        // +0x4C
-    int   m_nPlayers;           // +0x50
-    int   m_nFlags;             // +0x54
-    int   m_nMode;              // +0x58
-    unsigned char m_bLocked;    // +0x5C
-    unsigned char m_bStarted;   // +0x5D
-    char  _pad5E[0x0B];
-    char  m_Info[0x21];         // +0x69
-    char  m_Address[0x80];      // +0x8A
-};
+struct SGSSessionInfo;          // a session as the game-service lobby announces it (GameService/Source/GSSession.h)
 
 // A session of the lobby list (0x178 bytes).  The session page (PageNetSession.cpp) reads m_Version as the
 // host address, m_Address as the description and m_Info as the version string: the host fills
@@ -48,7 +30,7 @@ public:
 
     CSession();                                             // 0x1000a880
     ~CSession();                                            // empty (0x100085e0)
-    short Set(SSessionInfo *info);                          // 0x1000a8d0
+    short Set(SGSSessionInfo *info);                        // 0x1000a8d0
 };
 
 #endif

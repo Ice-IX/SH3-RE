@@ -1799,6 +1799,15 @@ listed here and in the commit):
   GameServer.h's CGSHiResTimer view was a 4-aligned blob; with the real __int64 members CGameServer is 8-aligned and
   its explicit _pad4 at +0x04 is the compiler's padding after the vptr (removed). V1: ??_G / ??_ECGSTimer pass 0x14
   for 0x18 to VS2022's sized operator delete (the size is ignored; vc71 passes none) -- accepted, to be confirmed.
+- GameService lobby group: new GSSettings.h holds CGSSettings / CGSLobbySettings (the copies in GSLink.h, GSLobby.h,
+  GSLobbySettings.cpp and Lobby.cpp go, with the GS_CLASS_CGSSETTINGS guard); GameServer.h's CGSSession view goes
+  (GSSession.h; m_n50 / m_n54 named m_nMaxPlayers / m_nMaxSpectators, the counts unsigned as the server's view had
+  them); GameService.h's IGSLobbyCore / IGSLobby / GameClient blob views go.  Slot 3 settled as Join(char *name,
+  void *password) (GameLobbyRemote's is the login; the plug-in passes the session name).  The plug-in's lobby uses
+  the library's classes: CLobby derives from IGSLobbyCallback (OnSessionGone, OnSessionPlayers, OnClosed), Lobby.h's
+  ILobbyCallback and Session.h's SSessionInfo go; CSession::Set reads SGSSessionInfo by the library's names (the
+  crosswise fields spelled out).  The lobby factories are declared in GSLobby.h.  V1: CGSSession::RemovePlayer
+  loads m_nCountB before m_nCountA in one sum (operand order only); CLobby's vftable symbol renamed -- accepted.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

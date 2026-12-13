@@ -1,54 +1,20 @@
 // Lobby.cpp - CLobby, the session list of a game-service lobby (Multiplayer.act,
 // 0x10007850-0x10007ea0; no __FILE__ string: the file name is a reconstruction, the class name is
 // attested by its Trace texts).  The master creates it (IMaster::CreateLobby); it opens a LAN or
-// ubi.com lobby of the game-service library, receives its callbacks (ILobbyCallback, +4) and keeps
+// ubi.com lobby of the game-service library, receives its callbacks (IGSLobbyCallback, +4) and keeps
 // the sessions it announces (up to 64).  No /GS (docs/multiplayer.md).
 #include "../Kernel/Kernel.h"
 #include "MultiplayerShared.h"
 
 #define MPERR_FAILED       (-1000)
 
-// --- views of the game-service lobby (FITTED: slot placeholders; the virtual base is attested by
-// the vbptr at +4) ---
-
-// Lobby settings (game-service library, ctor 0x10038620, dtor 0x10038650).
-class CGSLobbySettings
-{
-public:
-    CGSLobbySettings();
-    virtual ~CGSLobbySettings();                            // (GSLobbySettings.cpp: virtual)
-    void Set(int type, const char *address);                // 0x100385a0
-    char m_Data[0x8c - 4];
-};
-
-class IGSLobbyCore
-{
-public:
-    virtual short Configure(CGSLobbySettings *settings);    // 0
-    virtual short Open();                                   // 1
-    virtual short Process();                                // 2
-    virtual short Shutdown();                               // 3
-};
-
-class ILobbyCallback;
-
-class IGSLobby : public virtual IGSLobbyCore
-{
-public:
-    virtual short SetCallback(ILobbyCallback *cb);          // 0
-    virtual short Start();                                  // 1
-    virtual short Stop();                                   // 2
-    virtual short Join(void *session, void *password);      // 3
-    virtual short Refresh(bool all);                        // 4
-};
-
-short CreateGameLobbyRemote(IGSLobby **lobby);              // 0x10039c50 (GameLobbyRemote.cpp)
-short CreateGameLobbyLan(IGSLobby **lobby);                 // 0x10038d20 (GameLobbyLan.cpp)
-short ReleaseGameLobbyLan(void *lobby);                     // 0x10038890
+// The game-service lobby: GSLobby.h (IGSLobby, CGSLobbySettings; the factories are GameLobbyLan.cpp's and
+// GameLobbyRemote.cpp's).
+#include "GameService/Source/GSLobby.h"
 
 // --- the lobby ---
 
-#include "Lobby.h"             // ILobbyCallback, ILobby, CLobby
+#include "Lobby.h"             // ILobby, CLobby
 
 // The members are defined in address order (twenty-first pass): the original emits each one at its
 // place in the file (none of them is an in-class body).
@@ -64,7 +30,7 @@ short CLobby::Join(void *session, void *password)
 {
     if (!m_bConnected)
         return MPERR_FAILED;
-    return m_pLobby->Join(session, password);
+    return m_pLobby->Join((char *)session, password);
 }
 
 // FUNCTION: MULTIPLAYER 0x10007890
@@ -107,7 +73,7 @@ void CLobby::SetChanged(int changed)
 }
 
 // FUNCTION: MULTIPLAYER 0x10007930
-void CLobby::OnSessionUpdate(SSessionInfo *info)
+void CLobby::OnSessionUpdate(SGSSessionInfo *info)
 {
     for (int i = 0; i < m_nSessions; i++) {
         if (m_Sessions[i]->m_nId == info->m_nId) {
@@ -119,7 +85,7 @@ void CLobby::OnSessionUpdate(SSessionInfo *info)
 }
 
 // FUNCTION: MULTIPLAYER 0x10007990
-void CLobby::OnSessionPing(int id, int ping)
+void CLobby::OnSessionPlayers(int id, int ping)   // ping: the session's m_n4C (the library: players; C9)
 {
     for (int i = 0; i < m_nSessions; i++) {
         if (m_Sessions[i]->m_nId == id) {
@@ -131,7 +97,7 @@ void CLobby::OnSessionPing(int id, int ping)
 }
 
 // FUNCTION: MULTIPLAYER 0x100079e0
-void CLobby::OnDisconnect()
+void CLobby::OnClosed()
 {
     m_bConnected = 0;
     m_bChanged = 1;
@@ -205,7 +171,7 @@ short CLobby::Refresh(int mode)
 void CLobby::OnJoin(short err, bool host, char *name)
 {
     if (err < 0) {
-        OnDisconnect();
+        OnClosed();
         return;
     }
     m_bJoined = 1;
@@ -218,7 +184,7 @@ void CLobby::OnJoin(short err, bool host, char *name)
 }
 
 // FUNCTION: MULTIPLAYER 0x10007c80
-void CLobby::OnSessionNew(SSessionInfo *info)
+void CLobby::OnSessionNew(SGSSessionInfo *info)
 {
     if (m_nSessions >= LOBBY_MAX_SESSIONS) {
         Trace("CLobyy::OnReceive_SessionNew(): too many sessions!");
@@ -230,7 +196,7 @@ void CLobby::OnSessionNew(SSessionInfo *info)
 }
 
 // FUNCTION: MULTIPLAYER 0x10007cf0
-void CLobby::OnSessionDel(SSessionInfo *info)
+void CLobby::OnSessionGone(SGSSessionInfo *info)
 {
     for (int i = 0; i < m_nSessions; i++) {
         if (m_Sessions[i]->m_nId == info->m_nId) {

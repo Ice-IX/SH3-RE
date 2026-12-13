@@ -71,7 +71,7 @@ public:
     virtual short DoConfigure(CGSLobbySettings *settings);
     virtual short DoOpen();
     virtual short DoShutdown();
-    virtual short SetName(char *name, void *unused);
+    virtual short Join(char *name, void *password);
     virtual short Refresh(bool notify);
     short Seek();
     short Receive();

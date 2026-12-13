@@ -18,16 +18,7 @@
 void GSClearString(char *s);                                // 0x10041be0
 void CopyName(char *dst, const char *src, int size);        // 0x10041c10
 
-#ifndef GS_CLASS_CGSSETTINGS       // also in GSLobby.h
-#define GS_CLASS_CGSSETTINGS
-class CGSSettings
-{
-public:
-    CGSSettings() {}           // FITTED: in-class (an implicit one has no IL position and defers the derived constructors)
-    virtual int GetType();
-    virtual ~CGSSettings() {}
-};
-#endif
+#include "GSSettings.h"                        // CGSSettings
 
 struct SByteFifo                // GSMessage.cpp
 {

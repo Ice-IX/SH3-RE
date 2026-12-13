@@ -41,7 +41,7 @@ public:
     virtual ~GameLobbyRemote();
     virtual short Start();
     virtual short Stop();
-    virtual short SetName(char *name, void *password);
+    virtual short Join(char *name, void *password);
     virtual short Refresh(bool notify);
     virtual short DoConfigure(CGSLobbySettings *settings);
     virtual short DoOpen();

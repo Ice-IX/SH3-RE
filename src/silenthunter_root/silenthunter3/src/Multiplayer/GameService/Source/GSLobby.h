@@ -8,34 +8,11 @@
 #define GSERR_NOARG     (-1001)
 #define GSERR_STATE     (-1006)
 
-#define GS_SETTINGS_LOBBY   0xc3b9
 
 // The library's helpers and members of other objects (our views; the calls bind by address).
 void GSClearString(char *s);                                // 0x10041be0
 
-#ifndef GS_CLASS_CGSSETTINGS       // also in GSLink.h
-#define GS_CLASS_CGSSETTINGS
-class CGSSettings
-{
-public:
-    CGSSettings() {}           // FITTED: in-class (an implicit one has no IL position and defers the derived constructors)
-    virtual int GetType();
-    virtual ~CGSSettings() {}
-};
-#endif
-
-class CGSLobbySettings : public CGSSettings     // GSLobbySettings.cpp
-{
-public:
-    int            m_nType;
-    char           m_Addr[0x81];
-    unsigned short m_nPort;
-
-    CGSLobbySettings();                         // 0x10038620
-    virtual int GetType();
-    virtual ~CGSLobbySettings();                // 0x10038650
-    void Copy(CGSLobbySettings *from);          // 0x10038560
-};
+#include "GSSettings.h"                        // CGSSettings, CGSLobbySettings
 
 #include "GSTimerBase.h"                       // CGSTimer
 
@@ -65,9 +42,14 @@ public:
     virtual short SetCallback(IGSLobbyCallback *cb) = 0;
     virtual short Start() = 0;
     virtual short Stop() = 0;
-    virtual short SetName(char *name, void *unused) = 0;
+    virtual short Join(char *name, void *password) = 0;    // log in to the lobby (the answer: IGSLobbyCallback::OnJoin)
     virtual short Refresh(bool notify) = 0;
 };
+
+// The lobby factories (GameLobbyLan.cpp, GameLobbyRemote.cpp; the release serves both kinds).
+short CreateGameLobbyLan(IGSLobby **lobby);                 // 0x10038d20
+short CreateGameLobbyRemote(IGSLobby **lobby);              // 0x10039c50
+short ReleaseGameLobbyLan(void *lobby);                     // 0x10038890
 
 class CGSLobby : public IGSLobby
 {
@@ -89,7 +71,7 @@ public:
     virtual short SetCallback(IGSLobbyCallback *cb);
     virtual short Start();
     virtual short Stop();
-    virtual short SetName(char *name, void *unused);
+    virtual short Join(char *name, void *password);
     virtual short Refresh(bool notify);
     virtual short DoConfigure(CGSLobbySettings *settings) = 0;
     virtual short DoOpen() = 0;

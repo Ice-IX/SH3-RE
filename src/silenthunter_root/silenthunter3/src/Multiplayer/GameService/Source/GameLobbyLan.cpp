@@ -84,7 +84,7 @@ short GameLobbyLan::DoShutdown()
 }
 
 // FUNCTION: MULTIPLAYER 0x10038820
-short GameLobbyLan::SetName(char *name, void *unused)
+short GameLobbyLan::Join(char *name, void *password)
 {
     CopyName(m_Name, name, sizeof(m_Name));
     m_bJoined = true;

@@ -138,7 +138,7 @@ short GameLobbyRemote::Start()
 // The lobby's "join": log in to the lobby server with a name and password (LOBBYAUTHREQUEST; the
 // answer arrives in OnAuthReply).
 // FUNCTION: MULTIPLAYER 0x10039380
-short GameLobbyRemote::SetName(char *name, void *password)
+short GameLobbyRemote::Join(char *name, void *password)
 {
     if (!m_bOpen)
         return GSERR_STATE;
@@ -178,8 +178,8 @@ short GameLobbyRemote::OnSessionNew(CGSLinkMsg *msg)
     CopyName(m_Session.m_Addr, m_Info.m_Host, sizeof(m_Session.m_Addr));
     CopyName(m_Session.m_Host, m_Link.GetPeer(), sizeof(m_Session.m_Host));
     m_Session.m_nPort = m_Info.m_n42;
-    m_Session.m_n50 = m_Info.m_n4C;
-    m_Session.m_n54 = m_Info.m_n50;
+    m_Session.m_nMaxPlayers = m_Info.m_n4C;
+    m_Session.m_nMaxSpectators = m_Info.m_n50;
     m_Session.m_nCountA = 0;
     m_Session.m_nCountB = 0;
     m_Session.m_b60 = m_Info.m_b6E;

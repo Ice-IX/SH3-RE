@@ -30,8 +30,8 @@ void CGSSession::Copy(CGSSession *from)
     CopyName(m_Host, from->m_Host, sizeof(m_Host));
     m_nPort = from->m_nPort;
     m_n4C = from->m_n4C;
-    m_n50 = from->m_n50;
-    m_n54 = from->m_n54;
+    m_nMaxPlayers = from->m_nMaxPlayers;
+    m_nMaxSpectators = from->m_nMaxSpectators;
     m_nCountA = from->m_nCountA;
     m_nCountB = from->m_nCountB;
     m_b60 = from->m_b60;
@@ -70,8 +70,8 @@ int CGSSession::Pack(char *buf, int size, bool write)
         m_Stream.WriteShort(m_nPort);
         m_Stream.WriteInt(m_n238);
         m_Stream.WriteString(m_Addr, sizeof(m_Addr));
-        m_Stream.WriteInt(m_n50);
-        m_Stream.WriteInt(m_n54);
+        m_Stream.WriteInt(m_nMaxPlayers);
+        m_Stream.WriteInt(m_nMaxSpectators);
         m_Stream.WriteInt(m_nCountA);
         m_Stream.WriteInt(m_nCountB);
         m_Stream.WriteBool(m_b60);
@@ -95,8 +95,8 @@ int CGSSession::Pack(char *buf, int size, bool write)
         m_Stream.ReadShort(&m_nPort);
         m_Stream.ReadInt((unsigned int *)&m_n238);
         m_Stream.ReadString(m_Addr, sizeof(m_Addr));
-        m_Stream.ReadInt((unsigned int *)&m_n50);
-        m_Stream.ReadInt((unsigned int *)&m_n54);
+        m_Stream.ReadInt((unsigned int *)&m_nMaxPlayers);
+        m_Stream.ReadInt((unsigned int *)&m_nMaxSpectators);
         m_Stream.ReadInt((unsigned int *)&m_nCountA);
         m_Stream.ReadInt((unsigned int *)&m_nCountB);
         m_Stream.ReadBool(&m_b60);
@@ -132,8 +132,8 @@ void CGSSession::Clear()
     GSClearString(m_Host);
     m_nPort = 0;
     m_n4C = 0;
-    m_n50 = 0;
-    m_n54 = 0;
+    m_nMaxPlayers = 0;
+    m_nMaxSpectators = 0;
     m_nCountA = 0;
     m_nCountB = 0;
     m_b60 = false;
