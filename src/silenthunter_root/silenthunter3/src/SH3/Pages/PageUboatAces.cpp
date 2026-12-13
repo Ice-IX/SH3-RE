@@ -84,16 +84,9 @@ void CPageUboatAces::TakeBest(float* values, float* best, int* index)
 // Scalar deleting destructor:
 // FUNCTION: SH3 0x004650f0 CPageUboatAces::`scalar deleting destructor'
 
-// The aces tables of the career (data/cfg/UboatAces.cfg [ITEMn]), career +0x1da48c; layout from 0x465130.
-struct SAcesUA {
-    char m_name[40][0x100];         // +0x1da48c  (entry m_nAces is the player)
-    int m_count[40];                // +0x1dcc8c  entries per ace
-    int m_year[40][100];            // +0x1dcd2c
-    int m_month[40][100];           // +0x1e0bac
-    int m_day[40][100];             // +0x1e4a2c
-    float m_tons[40][100];          // +0x1e88ac
-};
-inline SAcesUA* AcesUA() { return (SAcesUA*)((char*)g_pGame->m_sim->m_gameInfo + 0x1da48c); }
+// The aces tables of the career (data/cfg/UboatAces.cfg [ITEMn]): CGameInfo m_aceName .. m_aceTonnage (entry
+// m_nAces of m_aceName is the player).
+inline CGameInfo* AcesUA() { return g_pGame->m_sim->m_gameInfo; }
 
 struct SAceRowUA {
     float tons;
@@ -112,10 +105,10 @@ void CPageUboatAces::FillList()
     int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
     int a, j;
     for (a = 0; a < STAB_SEL(StabClamp(AcesLastUA(), 0, 40), AcesLastUA()); a++) {   // SH3B-13: the ace tables hold 40
-        for (j = 0; j < AcesUA()->m_count[a]; j++) {
-            if ((AcesUA()->m_year[a][j] * 100 + AcesUA()->m_month[a][j]) * 100 + AcesUA()->m_day[a][j] >= date)
+        for (j = 0; j < AcesUA()->m_aceNbVal[a]; j++) {
+            if ((AcesUA()->m_aceDate[a][j] * 100 + AcesUA()->m_aceMonth[a][j]) * 100 + AcesUA()->m_aceDay[a][j] >= date)
                 break;
-            tons[a] += AcesUA()->m_tons[a][j];
+            tons[a] += AcesUA()->m_aceTonnage[a][j];
         }
     }
     int n = 0;
@@ -134,7 +127,7 @@ void CPageUboatAces::FillList()
     int last = g_pGame->m_sim->m_gameInfo->m_curPatrol - 1;
     for (j = 0; j <= last; j++)
         tons[AcesLastUA()] += g_pGame->m_sim->m_gameInfo->m_patrols[career][j].m_tonnage;
-    STAB_DO(if (AcesLastUA() >= 0 && AcesLastUA() < 40) strcpy(AcesUA()->m_name[AcesLastUA()], g_PlayerName)) STAB_ORIG(strcpy(AcesUA()->m_name[AcesLastUA()], g_PlayerName))   // SH3B-13: with Nb = 40 the player row went over m_count[]
+    STAB_DO(if (AcesLastUA() >= 0 && AcesLastUA() < 40) strcpy(AcesUA()->m_aceName[AcesLastUA()], g_PlayerName)) STAB_ORIG(strcpy(AcesUA()->m_aceName[AcesLastUA()], g_PlayerName))   // SH3B-13: with Nb = 40 the player row went over m_count[]
     m_textBuf[0] = 0;
     m_text2Buf[0] = 0;
     if (n != 0) {
@@ -143,14 +136,14 @@ void CPageUboatAces::FillList()
     }
     int i;
     for (i = 0; i < n; i++) {
-        sprintf(m_textBuf + strlen(m_textBuf), "%s\n", AcesUA()->m_name[rows[i].ace]);
+        sprintf(m_textBuf + strlen(m_textBuf), "%s\n", AcesUA()->m_aceName[rows[i].ace]);
         sprintf(m_text2Buf + strlen(m_text2Buf), "`C0xDC6E00FF`%.3f\n`C0x00000000`", rows[i].tons * 0.001f);
     }
     for (i = n; i < 17; i++) {
         sprintf(m_textBuf + strlen(m_textBuf), "\n`C0x00000000`");
         sprintf(m_text2Buf + strlen(m_text2Buf), "\n`C0x00000000`");
     }
-    sprintf(m_textBuf + strlen(m_textBuf), "%s", STAB_SEL(AcesLastUA() >= 0 && AcesLastUA() < 40 ? AcesUA()->m_name[AcesLastUA()] : g_PlayerName, AcesUA()->m_name[AcesLastUA()]));   // SH3B-13
+    sprintf(m_textBuf + strlen(m_textBuf), "%s", STAB_SEL(AcesLastUA() >= 0 && AcesLastUA() < 40 ? AcesUA()->m_aceName[AcesLastUA()] : g_PlayerName, AcesUA()->m_aceName[AcesLastUA()]));   // SH3B-13
     if (tons[AcesLastUA()] == 0)
         sprintf(m_text2Buf + strlen(m_text2Buf), "`C0xDC6E00FF`0`C0x00000000`");
     else

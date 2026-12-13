@@ -1544,6 +1544,8 @@ listed here and in the commit):
   PageNetSync's submarine +0x180 / +0xb4 are obj_Hydro::m_f180 (gc_height) and m_Frame.t[1]; PageNavalAcademy's
   page +0x32c is CPageAcademy::m_32c and its +0x3c the MenuText base (SetText); CPageNavalAcademy's end pad dropped.
   V1: PASS (no function changed).
+- PageUboatAces' SAcesUA view (CGameInfo +0x1da48c) goes: AcesUA() returns the CGameInfo (m_aceName, m_aceNbVal,
+  m_aceDate, m_aceMonth, m_aceDay, m_aceTonnage). V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
