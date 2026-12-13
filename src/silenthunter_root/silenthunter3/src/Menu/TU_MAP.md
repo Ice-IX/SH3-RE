@@ -147,7 +147,7 @@ the **MapTools** member (it used to be attributed to NavMap).
   (STUB, ~76%: mask-rectangle store order; the original negates with fchs+fadd where cl folds
   `-(a/b)+c` to fsubr) keep their best bodies.  AddBitmap's client CDrawingLines view makes
   ??_GCDrawingLines 0x4a5e40 match.
-* CSensorsObj::GetSensor 0x4a50f0 (game/GameInfoSensor_decls.h name) is defined in NavMap.
+* cmdr_AIFight::GetSensor 0x4a50f0 (sh3.exe-side member of SH3Sim's fight commander; was the CSensorsObj view) is defined in NavMap.
 * MapTools: CMapTools::Draw 0x4aabb0 is GetTool's `if (m_tools)` hoisted out of a goto
   (top-tested) loop with `int i = 0` before the test; CMapTool::Draw has real parameter types
   (sCamera*, float, float, float*, float*, float, bool).  CMapWaypoint now has

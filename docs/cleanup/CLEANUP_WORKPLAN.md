@@ -1706,6 +1706,14 @@ listed here and in the commit):
   sTextureManager::voidTex / active[4], sAssocTable's buckets / pos, cEngAnswer's path / tex[4] / pendingTex / fromFile /
   merging (+0x2238: sh3.exe's scene loader sets it around its loads; scene.cpp's _unk_0x2238 / _unk_0x2234 are merging /
   fromFile). Kernel.h's remaining _pad_* are alignment padding. V1: PASS.
+- Sensors: Sensors/SensorsObj.h goes. Its CSensorsObj (the "sensors node", object {0, 0xe3515253}) is SH3Sim's
+  cmdr_AIFight (AIFIGHT_CLASSID; cmdr_AIShip where the map reads m_nFC), its m_d8 table SSimArmament (m_4 = m_pWeapons),
+  m_detections cmdr_AIFight::m_pE8; CSensorParams is obj_Sensor (m_range = m_fMaxRange, m_cosMax / m_cosMin = m_fMinBearing /
+  m_fMaxBearing after Init, m_bActive = m_bD8); GameInfoSensor_decls.h's CDetection is CAIPoint (m_target = m_Link.m_pTarget,
+  m_flags = the low byte of m_nFlags: Sim/AICmdr.h's +0x14 union gains unsigned char m_cFlags, as sh3.exe reads a byte;
+  m_flags2 = m_n18, m_range = m_fRange, m_70 = m_afRate[3]). GetSensor (0x4a50f0, NavMap.cpp) is an sh3.exe-side member of
+  cmdr_AIFight. Renames (sh3.order): GetSensor, CSensorsCtl::Detect. V1: PASS (with the pairs). C9 notes: obj_Sensor::m_bD8 is
+  the "switched on" flag; GameInfoSensor's "m_d8->m_4 set" is the commander's gun list.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

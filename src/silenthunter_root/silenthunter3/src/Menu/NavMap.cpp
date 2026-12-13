@@ -976,14 +976,14 @@ int GetTargetClassGroup(int cls)   // 0 warships 0-13, 1 submarines 100-104, 2 c
 
 
 
-
-#include "../Sensors/SensorsObj.h"     // CSensorsObj (its GetSensor is here), CSensorParams
+#include "../Sim/AICmdr.h"     // cmdr_AIFight (its GetSensor is here), cmdr_AIShip, CAIPoint
+#include "../Sim/Sensor.h"     // obj_Sensor
 
 // FUNCTION: SH3 0x004a50f0
-CSensorParams* CSensorsObj::GetSensor(int type)
+obj_Sensor* cmdr_AIFight::GetSensor(int type)
 {
-    if (m_d8)
-        return m_d8->m_sensors[type];
+    if (m_pD8)
+        return m_pD8->m_apSensors[type];
     return 0;
 }
 
@@ -1808,18 +1808,18 @@ void CMapView::DrawSensorArcs(sCamera* cam, sUnitContact* c, float x, float y)  
     CTypeID* h = c->m_pUnit;      // its m_lTypeID: the unit's controller
     if (c->m_bShowSensors && c->m_kind != 0 && c->m_kind != 3 && h && h->m_lTypeID
         && ((sVirtual*)h->m_lTypeID)->IsKindOf(0x4dcab593)) {
-        CSensorsObj* obj = (CSensorsObj*)h->m_lTypeID;
+        cmdr_AIShip* obj = (cmdr_AIShip*)h->m_lTypeID;
         float base = 1.5707963f - c->m_samples[0].m_fHeading * 0.017453292f;
         float minRange = 1000000.0f;
         CThickLine line;
         line.Init(256.0f, 2.0f, 0.2f, 0.2f, 0.2f, 0.3f);
         cam->BeginDrawPrimitive(g_pMapBackground[2], 4, false);
         for (int i = 0; i < 4; i++) {
-            CSensorParams* s = obj->GetSensor(i);
-            if (s && s->m_bActive && (c->m_pDisplayInfo == c->m_pInfo || i == 0)) {
-                float r = s->m_range / m_zooms[m_zoom];
-                float a0 = (float)acos(s->m_cosMin);
-                float a1 = (float)acos(s->m_cosMax);
+            obj_Sensor* s = obj->GetSensor(i);
+            if (s && s->m_bD8 && (c->m_pDisplayInfo == c->m_pInfo || i == 0)) {
+                float r = s->m_fMaxRange / m_zooms[m_zoom];
+                float a0 = (float)acos(s->m_fMaxBearing);
+                float a1 = (float)acos(s->m_fMinBearing);
                 if (a1 - a0 >= 3.1384509f)
                     line.DrawCircle(cam, x, y, r, 0.08726646f);
                 else if (a0 <= 0.0031415925f)
@@ -1830,8 +1830,8 @@ void CMapView::DrawSensorArcs(sCamera* cam, sUnitContact* c, float x, float y)  
                     line.DrawArc(cam, x, y, r, a0 + base, a1 + base, 0.08726646f, true);
                     line.DrawArc(cam, x, y, r, (base + 6.283185f) - a1, (base + 6.283185f) - a0, 0.08726646f, true);
                 }
-                if (obj->m_fc && (obj->m_fc->m_mask & (1 << i)) && s->m_range < minRange)
-                    minRange = s->m_range;
+                if (obj->m_nFC && (((CAIPoint*)obj->m_nFC)->m_nFlags & (1 << i)) && s->m_fMaxRange < minRange)
+                    minRange = s->m_fMaxRange;
             }
         }
         cam->EndDrawPrimitive();

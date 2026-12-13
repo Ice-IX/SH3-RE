@@ -18,25 +18,10 @@
 // CGameSim::m_player / m_gameInfo.
 #include "scene.h"
 
-// A detection entry of a sensors object (list at CSensorsObj+0xe8, linked through +4).
-struct CDetection
-{
-    PAD(0, 4);
-    CDetection *m_next;         // +0x04
-    PAD(8, 0x10);
-    float m_10;                 // +0x10
-    unsigned char m_flags;      // +0x14  1: visual, 8: active, 0x10: ..., 0xd: any
-    PAD(0x15, 0x18);
-    unsigned char m_flags2;     // +0x18
-    PAD(0x19, 0x4c);
-    struct { PAD(0, 0x2c); void *m_unit; } *m_target;   // +0x4c  ->m_unit compared with the player
-    PAD(0x50, 0x70);
-    float m_70;                 // +0x70
-    PAD(0x74, 0xa0);
-    float m_range;              // +0xa0
-};
-
-#include "../Sensors/SensorsObj.h"   // CSensorsObj (the sensors node of a unit model), CSensorParams
+// The unit's fight commander (SH3Sim's cmdr_AIFight, found by its class id): its sensors (m_pD8, obj_Sensor) and
+// its contacts (m_pE8, CAIPoint list).
+#include "../Sim/AICmdr.h"
+#include "../Sim/Sensor.h"
 
 // The torpedo a CGameInfoTorpedo is attached to (its target): SH3Sim's amun_Torpedo, whose network side is a
 // CSimNetCtl (m_pNet; m_pCtl the torpedo again on another machine).

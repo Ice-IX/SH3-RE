@@ -138,7 +138,7 @@ void CGameInfoMonitoringSensors::SetDetected()
 }
 
 // Per frame: find the unit's sensors node once, look for its detection of the player, set the
-// flags.  For submarine-type units also: a new sensors node (or m_d8->m_4 set) is recorded in
+// flags.  For submarine-type units also: a new fight commander (or one with guns, m_pD8->m_pWeapons) is recorded in
 // CGameInfo, and the "active" state requires sensor 3 within its maximum range.
 // FUNCTION: SH3 0x00500f00
 void CGameInfoMonitoringSensors::Action(float dt)
@@ -147,24 +147,24 @@ void CGameInfoMonitoringSensors::Action(float dt)
         return;
     if (!m_found)
     {
-        m_sensors = (CSensorsObj *)((sObject *)target)->HFindByID(0, 0xe3515253, 3, 0);
+        m_sensors = (cmdr_AIFight *)((sObject *)target)->HFindByID(0, AIFIGHT_CLASSID, 3, 0);
         if (!m_sensors)
             return;
         m_found = true;
     }
-    CDetection *d;
-    for (d = m_sensors->m_detections; d; d = d->m_next)
-        if (d->m_target && d->m_target->m_unit == m_sim->m_player)
+    CAIPoint *d;
+    for (d = m_sensors->m_pE8; d; d = (CAIPoint *)d->next)
+        if (d->m_Link.m_pTarget && ((sController *)d->m_Link.m_pTarget)->target == m_sim->m_player)
             break;
     if (!d)
         return;
 
     if (m_isSub)
     {
-        if (!m_sensors->m_d8->m_4)
+        if (!m_sensors->m_pD8->m_pWeapons)
         {
             CGameInfo *gi = m_sim->m_gameInfo;
-            if (!gi->m_1feac4 || (sObject *)gi->m_1feac4 != m_sensors)
+            if (!gi->m_1feac4 || (cmdr_AIFight *)gi->m_1feac4 != m_sensors)
             {
                 gi->m_1feab4 = true;
                 m_sim->m_gameInfo->m_1feac4 = (int)m_sensors;
@@ -172,24 +172,24 @@ void CGameInfoMonitoringSensors::Action(float dt)
         }
         else
             m_sim->m_gameInfo->m_1feab5 = true;
-        m_detected = (d->m_flags & 0xd) != 0;
+        m_detected = (d->m_cFlags & 0xd) != 0;
         if (m_detected)
             m_sim->m_gameInfo->m_1fead5 = true;
-        m_active = (d->m_flags & 8) && m_sensors->GetSensor(3);
+        m_active = (d->m_cFlags & 8) && m_sensors->GetSensor(3);
         if (m_active)
         {
-            if (d->m_range > m_sensors->GetSensor(3)->m_range)
+            if (d->m_fRange > m_sensors->GetSensor(3)->m_fMaxRange)
                 m_active = false;
-            if (d->m_70 == 0.0f)
+            if (d->m_afRate[3] == 0.0f)
                 m_active = false;
         }
     }
     else
-        m_detected = d->m_flags & 1;
+        m_detected = d->m_cFlags & 1;
 
-    if (m_detected || ((d->m_flags & 0x10 || d->m_10 != 0.0f) && (d->m_flags2 & 0xd)))
+    if (m_detected || ((d->m_cFlags & 0x10 || d->m_f10 != 0.0f) && (d->m_n18 & 0xd)))
         SetDetected();
-    if (m_active || ((d->m_flags & 0x10 || d->m_10 != 0.0f) && (d->m_flags2 & 8)))
+    if (m_active || ((d->m_cFlags & 0x10 || d->m_f10 != 0.0f) && (d->m_n18 & 8)))
     {
         m_sim->m_gameInfo->m_1fea94 = true;
         m_sim->m_gameInfo->m_1fead0 = true;

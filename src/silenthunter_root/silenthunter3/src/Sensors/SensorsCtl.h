@@ -7,7 +7,7 @@ class CUnit;
 struct SSubController;
 struct SUnitObject;
 struct sUnitContact;
-struct CSensorsObj;
+class cmdr_AIFight;
 
 // The unit's sensors controller: drives every sensor under the unit (class 0x3b180ecd).
 struct CSensorsCtl : public sRenderController {
@@ -43,7 +43,7 @@ struct CSensorsCtl : public sRenderController {
     void UpdateSensorStates(float dt);
     void UpdateSensors(float dt);
     void UpdateOmniscient();
-    void Detect(struct SSubController* obj, struct sUnitContact* contact, CUnit* target, struct CSensorsObj* holder,
+    void Detect(struct SSubController* obj, struct sUnitContact* contact, CUnit* target, cmdr_AIFight* holder,
                 unsigned long now, float dt);
 };
 

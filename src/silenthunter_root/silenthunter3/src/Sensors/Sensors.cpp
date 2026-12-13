@@ -45,7 +45,7 @@ inline void SensorsArr() { sAutoPointer a[10]; }   // FITTED (emission order, fa
 //
 //
 
-#include "SensorsObj.h"           // CSensorsObj (the target's sensors node), CSensorParams
+#include "../Sim/Sensor.h"        // obj_Sensor (the target's sensors: cmdr_AIFight::GetSensor)
 #include "../SH3Collisions/SH3ColManager.h"   // the terrain ray test (CGameSim +0x818)
 
 extern float g_gaugeRecord2[0x2c];   // 0x5fd860 (game/gameinfo.cpp, .bss): the boat equipment damage; four of its elements are the sensors'
@@ -346,7 +346,7 @@ CSensorsCtl::CSensorsCtl(sRuntimeInstance** list, unsigned int id)
 // (3) for the visual/radar/sonar/hydrophone bits (0xf): occlusion by nearer units and a terrain
 // line-of-sight ray; (4) the contact update (and the group leader's group contact).
 // FUNCTION: SH3 0x00518700 -- fableX12: MATCH (4134 bytes) with the statements of its MATCH twin in Mission/CrewAI.cpp (the gun's line-of-sight test): the visible height in `top` again (frame 0xbc), `seen = 0` in front of the class call, the bounds wrapped in a scratch variable `a` that is also 1 / proj, a guard + do-while over the units with `sub` behind the guard, Sub3 + Dot3 for the projection, the terrain ray's statement order (x, z, y; aim array; tmin first), smoke declared behind targetTop, no `h` local in the waves term (hB8: target speed, terrain ray, m_pUnit bearings, NaN-exact compares; fableX11: the two arc loops)
-void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* target, CSensorsObj* holder,
+void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* target, cmdr_AIFight* holder,
                          unsigned long now, float dt)
 {
     SSubController* targetSub = obj->IsKindOf(0x2dd99997) ? obj : 0;
@@ -432,8 +432,8 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         }
         if (s->m_nSensorType == SENSOR_RADIO_DF)
             continue;
-        if (s->m_nSensorType == SENSOR_RADAR_WARNING && holder && holder->IsKindOf(0xe3515253)) {
-            if (!holder->GetSensor(1) || !holder->GetSensor(1)->m_bActive)
+        if (s->m_nSensorType == SENSOR_RADAR_WARNING && holder && holder->IsKindOf(AIFIGHT_CLASSID)) {
+            if (!holder->GetSensor(1) || !holder->GetSensor(1)->m_bD8)
                 continue;
         }
         if (dist > s->m_fMaxRange)
@@ -726,7 +726,7 @@ void CSensorsCtl::UpdateSensors(float dt)
             continue;
         char* data = (char*)h->m_Link.m_pTarget;
         sUnitContact* contact = g_pContactsMgr->FindContact((CTypeID*)u);
-        Detect((SSubController*)data, contact, u, (CSensorsObj*)h, now, dt);
+        Detect((SSubController*)data, contact, u, (cmdr_AIFight*)h, now, dt);
     }
 }
 

@@ -3,7 +3,7 @@
 #ifndef GAME_GAMEINFOSENSOR_H
 #define GAME_GAMEINFOSENSOR_H
 #include "IMessageNet.h"            // via /I ../MessageNet/; GameInfoSensor.cpp includes GameInfoSensor_decls.h (its views) first
-class CGameSim; class CSensorsObj;  // Part of sh3.exe (game library; code in GameInfoSensor.cpp).  Do not change the line count above line 106.
+class CGameSim; class cmdr_AIFight;  // Part of sh3.exe (game library; code in GameInfoSensor.cpp).  Do not change the line count above line 106.
 #define GAMEINFOTORPEDO_CLASSID     0x39eeef7c
 #define GAMEINFOTORPEDO_NETTYPE     0x8ca0
 #define MONITORINGSENSORS_CLASSID   0x3a2e0940
@@ -66,7 +66,7 @@ class CGameInfoMonitoringSensors : public sController
 public:
     CGameSim *m_sim;            // +0x40
     bool      m_found;          // +0x44  m_sensors looked up
-    CSensorsObj *m_sensors;     // +0x48
+    cmdr_AIFight *m_sensors;    // +0x48  the unit's fight commander (its sensors)
     bool      m_detected, m_active; // +0x4c, +0x4d
     bool      m_isSub;          // +0x4e  unit type 0..13 or 100..104
     bool      m_flags[5];       // +0x4f

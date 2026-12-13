@@ -27,7 +27,7 @@ public:
     float m_fMaxElevation;                  // +0xCC  "MaxElevation" 180 (after Init cos(MinElevation))
     float m_fMinSurface;                    // +0xD0  "MinSurface" (m2 of target area)
     float m_fSensitivity;                   // +0xD4  "Sensitivity" (0..1]; 0: Sim.cfg's
-    bool  m_bD8;                            // +0xD8  true by default; meaning unknown
+    bool  m_bD8;                            // +0xD8  true by default: switched on (sh3.exe's map arcs and radar warning test it)
 
     __declspec(noinline) obj_Sensor(sRuntimeInstance **list, sObject *owner);   // 0x1002fdf0 (Sensor.cpp; FITTED noinline: out of line in the original, this in edx)
     __declspec(noinline) obj_Sensor(obj_Sensor &other) : CSimAttached(other)   // FITTED noinline (this esi, other edi)

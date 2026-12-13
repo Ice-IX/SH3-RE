@@ -116,7 +116,7 @@ class CAIPoint : public sAutoList
 public:
     int      m_nC;                          // +0x0C
     union { int m_n10; float m_f10; };      // +0x10  time since the last sighting
-    union { void *m_p14; unsigned int m_nFlags; };  // +0x14  the link's notify slot; bits 0-3: seen by sensor type, 0x10 lost, 0x20 new
+    union { void *m_p14; unsigned int m_nFlags; unsigned char m_cFlags; };  // +0x14  the link's notify slot; bits 0-3: seen by sensor type, 0x10 lost, 0x20 new (sh3.exe reads the low byte)
     int      m_n18;                         // +0x18  the flags of the last pass
     int      m_n1C;                         // +0x1C  the unit's kind
     CSimLink m_Link;                        // +0x20
@@ -215,6 +215,7 @@ public:
     union { int m_nF0; SSimAutoList *m_pUnits; };   // +0xF0  the guns engaged (wpn_Cannon's +0x11C)
     float     m_fF4;                        // +0xF4  a timer
 
+    obj_Sensor *GetSensor(int type);        // sh3.exe's (0x4a50f0, Menu/NavMap.cpp): m_pD8's sensor of a type, or 0
     cmdr_AIFight(sRuntimeInstance **list, sObject *owner);                 // AIFight.cpp (LTCG inlines it)
     cmdr_AIFight(cmdr_AIFight &other);                                     // AIFight.cpp (LTCG inlines it)
     virtual ~cmdr_AIFight();                                               // AIFight.cpp (LTCG inlines it)

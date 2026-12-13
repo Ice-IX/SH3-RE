@@ -2409,7 +2409,7 @@ WinMain@16
 ?LerpVector@@YAXPAM00M@Z
 ?IsUntrackedType@@YA_NJ@Z
 ?GetTargetClassGroup@@YAHH@Z
-?GetSensor@CSensorsObj@@QAEPAUCSensorParams@@H@Z
+?GetSensor@cmdr_AIFight@@QAEPAVobj_Sensor@@H@Z
 ?GetContactClassName@@YAPADPAUsUnitContact@@@Z
 ?GetContactLabels@@YAPADPAUsUnitContact@@_N@Z
 ?InitLayers@CMapView@@QAEXXZ
