@@ -59,7 +59,8 @@ public:
     virtual bool IsAtMargin() = 0;                          // 6 "IsAtMargin"
     virtual bool IsWatchActive() = 0;                       // 7 "IsWatchActive"
 };
-#define WATCHMAN_IFACE(inst) ((IWatchMan *)((char *)(inst) + 0x40))
+// the interface of a WatchMan or WatchOfficer instance (both: sController, then IWatchMan; WatchMan.h)
+#define WATCHMAN_IFACE(inst) static_cast<IWatchMan *>(static_cast<WatchMan *>(inst))
 
 // The TUs' `template <> X::rtClass SH3CTL_RTCLASS_INIT;` lines (EngAlloc __LINE__s follow, so the line stays one
 // line): VS2022 needs the initializer to make the explicit specialization a definition; VC7.1 took it as one.

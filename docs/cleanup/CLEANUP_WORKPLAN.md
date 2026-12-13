@@ -1677,6 +1677,8 @@ listed here and in the commit):
   Accepted (codegen-only): SearchLightEffect::Action's world-matrix product uses other registers and swaps the operands
   of single (commutative) additions; CUnitMark::BeforeRender reads m_fWaterY after the GetHeight call instead of before
   (sh3.exe's CWaterObject::GetHeight 0x502800 does not write the controller), stack slots shift.
+- SH3CtlCommon.h's WATCHMAN_IFACE is a static_cast to IWatchMan through WatchMan (was +0x40 by hand). V1: PASS.
+  SH3Controllers has no FLD / raw offset reads left.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
