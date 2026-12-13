@@ -1434,6 +1434,15 @@ listed here and in the commit):
   new in gameinfo.h: m_savedBoatType (was m_1fea04) and m_typeList[20] (was PAD). The CTorpPage view and the local
   one-method CPageTorpedo are PageTorpedo.h's CPageTorpedo (m_28[39] slot frames: tubes 0.., room 12.., aft 35..;
   m_258 / m_2c4 / m_2f4 / m_350 / m_368 / m_704 / m_708 / m_8f0). V1: PASS (no function changed).
+- SH3 Pages (PageLayout): the crew groups (SCrewNodeL / CUnitsCfgL) are CMisUnitsConfig::m_log3's CLogText entries
+  (m_nC lines, m_pszText, m_nCateg the order id, m_nTime; the view's Next is CrewLogNext); the crew bar's scroll
+  (SCrewScrollL) a MenuSlider (the game's menu_1024_768.ini: 0x3F040003 'MsgSlider', Type 1034 Slider); the crew menu's
+  unit (SLayoutUnit) the sUnitContact MisCmd sends (m_type, m_bRemoved); SLayoutRange::GetMax (0x47b640) is sh3.exe's
+  copy of SH3Sim's CAIPoint::MaxRate, now defined as that member, on cmdr_AIHumanSub::m_Point (+0x1e4 =
+  m_Point.m_Link.m_pTarget); the raw reads CGameSim m_units / m_gameInfo / m_time, the own contact's
+  m_samples[0].m_pos.m_dX and a menu item's name. ITimeComprL is ITimeComprManager: its IsLimited stays int (the
+  original Utils.dll sets eax to 0 / 1: fld / fcomp / mov eax, 1), so the layout tests eax where sh3.exe tested al.
+  V1, accepted (codegen only): that test eax for test al in Update47c380; GetMax paired with MaxRate; renames.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

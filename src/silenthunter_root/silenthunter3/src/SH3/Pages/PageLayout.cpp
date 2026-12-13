@@ -20,13 +20,16 @@ extern float g_gaugeRecord[12];                             // 0x5fd830 (game/ga
 char* FormatTime(long time);                                // SimData.dll (through its thunk)
 __declspec(noinline) inline int GetUnitCategory(int type);
 extern int g_gameMode;                                      // 0x5fd914
-extern struct sUnitContact* g_stabCrewPromptContact;        // GA-09 (Mission/MisContacts.cpp): the prompt's contact, 0 once ~sUnitContact ran
+extern sUnitContact* g_stabCrewPromptContact;        // GA-09 (Mission/MisContacts.cpp): the prompt's contact, 0 once ~sUnitContact ran
 // (0x5fd854 = g_gaugeRecord[9], 0x5fd858 = g_gaugeRecord[10])
 static float g_layoutZoom[5] = { 1000.0f, 30.0f, 15.0f, 5.0f, 3.0f };   // 0x53cbe0
 static float g_layoutZoomTimer = -1.0f;                     // 0x53cbf4
 static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash fade time
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
+#include "../../Mission/Logging.h"      // CLogbook, CLogText (the crew groups)
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units)
+#include "../../Sim/AIHumanSub.h"       // cmdr_AIHumanSub (the player's sensor rates)
 #line 28
 // The gui dials (Menu library; m_values[0] +0x10, [1], [5] +0x24, [8] +0x30, [9] are read).
 #include "../../Menu/Gui/GuiDials.h"
@@ -128,7 +131,7 @@ public:
     unsigned int HitButton(float x, float y);
     bool FitCrewBar(int maxCount);
     void CloseCrewMenu(int cmd);
-    bool OpenCrewMenu(struct SLayoutUnit* unit);
+    bool OpenCrewMenu(sUnitContact* unit);
     bool OnLayoutButton(unsigned int id);
     void ShowHint(int id);
     void UpdateCursor();
@@ -136,7 +139,7 @@ public:
     void Update47c380(float dt);
     void Update47c670();
     void Update47cad0(float dt);
-    void UpdateCrewBar(struct SCrewNodeL* first, int sel, bool delayed, int lines);
+    void UpdateCrewBar(struct CLogText* first, int sel, bool delayed, int lines);
     void Update47ce20(float dt);
 
     MenuItem* m_108;                // +0x108
@@ -151,7 +154,7 @@ public:
     MenuItem* m_174;                // +0x174  the open crew menu
     int m_178, m_17c;               // +0x178  -1
     MenuItem* m_180[2];             // +0x180  0x3f040004/5 (crew group scroll buttons)
-    struct SCrewScrollL* m_188;     // +0x188  the crew bar's scroll state
+    MenuSlider* m_188;     // +0x188  the crew bar's scroll state
     MenuItem* m_18c;                // +0x18c  0x3f040002
     char m_190[0x400];              // +0x190  its text
     float m_590;                    // +0x590  crew bar refresh delay
@@ -174,55 +177,31 @@ public:
 };
 typedef char size_check_CPageLayout[sizeof(CPageLayout) == 0x65c ? 1 : -1];
 
-// The crew groups of the mission's units config (CGameSim::m_7ec; Mission, names invented).
-struct SCrewNodeL {
-    int _0;
-    SCrewNodeL* next;               // +0x04
-    int _8;
-    int m_count;                    // +0x0c  (crew bar lines of the group name)
-    int _10;
-    char* m_name;                   // +0x14
-    int _18;
-    int m_id;                       // +0x1c  order id (string 0x816 + id), -1: none
-    int _20;
-    long m_time;                    // +0x24
-};
-// The order groups are the entries of the units config's log book (Mission/Logging.cpp CLogbook, GameShared.h's
-// declaration): CLogbook::GetEntry 0x4b7e20 returns them (read here as SCrewNodeL), m_nCount is the number of
-// groups and m_nCursor the first shown group.  (Was a local view `CCrewListL::Get' + two ints: an ALIAS of GetEntry.)
-//
-struct CUnitsCfgL {
-    char _pad[0x27e8];
-    CLogbook m_list;                // +0x27e8  vftable, m_nCount +0x27ec, m_nCursor +0x27f0, m_pFirst +0x27f4
-    //                                 +0x27ec  m_list.m_nCount: number of groups
-    //                                 +0x27f0  m_list.m_nCursor: first shown group
-    void Prev()
-    {
-        if (m_list.m_nCursor > 0)
-            m_list.m_nCursor--;
-    }
-    void Next()
-    {
-        if (m_list.m_nCursor < m_list.m_nCount - 1)
-            m_list.m_nCursor++;
-    }
-};
-inline CUnitsCfgL* UnitsCfgL()
+// The crew groups are the entries (CLogText: m_nC crew bar lines, m_pszText the group name, m_nCateg the order
+// id (string 0x816 + id, -1 none), m_nTime) of the mission's fourth log book, CMisUnitsConfig::m_log3 (.crp);
+// its m_nCursor is the first group shown.
+inline void CrewLogNext(CMisLog* l)
 {
-    return *(CUnitsCfgL**)((char*)g_pGame->m_sim + 0x7ec);
+    if (l->m_nCursor < l->m_nCount - 1)
+        l->m_nCursor++;
 }
-inline int SumCrew(SCrewNodeL* n)
+inline CMisUnitsConfig* UnitsCfgL()
+{
+    return g_pGame->m_sim->m_units;
+}
+#line 217
+inline int SumCrew(CLogText* n)
 {
     int sum = 0;
-    for (; n; n = n->next)
-        sum += n->m_count;
+    for (; n; n = (CLogText*)n->next)
+        sum += n->m_nC;
     return sum;
 }
-struct SCrewScrollL {
-    char _pad[0x100];
-    int m_100;                      // +0x100
-    int m_104;                      // +0x104
-};
+// (the crew bar's scroll state m_188 is a MenuSlider: "MsgSlider", 0x3f040003)
+
+
+
+
 
 // FUNCTION: SH3 0x0047b190
 bool CPageLayout::IsCrewBarShown()
@@ -233,8 +212,8 @@ bool CPageLayout::IsCrewBarShown()
 // FITTED (small, codegen-recipes item 160): the game pointer behind an assertion (`__assume` in the release build; its
 // text is not recoverable). Each use then walks m_sim / m_7ec again from the one register that holds g_pGame.
 inline CGame* GameL() { CGame* g = g_pGame; __assume(g); return g; }
-#define UnitsCfgChecked() ((CUnitsCfgL*)GameL()->m_sim->m_units)
-inline SCrewNodeL* FirstCrew(CUnitsCfgL* c) { return (SCrewNodeL*)c->m_list.GetEntry(c->m_list.m_nCursor); }
+#define UnitsCfgChecked() (GameL()->m_sim->m_units)
+inline CLogText* FirstCrew(CMisUnitsConfig* c) { return (CLogText*)c->m_log3.GetEntry(c->m_log3.m_nCursor); }
 inline void DecAbove0(int& v) { if (v > 0) v--; }
 inline int MaxInt(int a, int b) { return a < b ? b : a; }
 
@@ -244,22 +223,22 @@ inline int MaxInt(int a, int b) { return a < b ? b : a; }
 bool CPageLayout::FitCrewBar(int maxCount)
 {
     bool changed = false;
-    int n = SumCrew((SCrewNodeL*)UnitsCfgL()->m_list.GetEntry(UnitsCfgL()->m_list.m_nCursor));
-    while (UnitsCfgChecked()->m_list.m_nCursor > 0 && n < maxCount) {
-        DecAbove0(UnitsCfgChecked()->m_list.m_nCursor);
+    int n = SumCrew((CLogText*)UnitsCfgL()->m_log3.GetEntry(UnitsCfgL()->m_log3.m_nCursor));
+    while (UnitsCfgChecked()->m_log3.m_nCursor > 0 && n < maxCount) {
+        DecAbove0(UnitsCfgChecked()->m_log3.m_nCursor);
         n = SumCrew(FirstCrew(UnitsCfgChecked()));
         if (n >= maxCount) {
-            UnitsCfgChecked()->Next();
+            CrewLogNext(&UnitsCfgChecked()->m_log3);
             break;
         }
         changed = true;
     }
-    m_188->m_100 = MaxInt(m_188->m_104 - UnitsCfgChecked()->m_list.m_nCursor, 0);
-    int i = UnitsCfgL()->m_list.m_nCursor;
-    UnitsCfgL()->m_list.GetEntry(i++);
-    UnitsCfgL()->m_list.GetEntry(i++);
-    UnitsCfgL()->m_list.GetEntry(i++);
-    UnitsCfgL()->m_list.GetEntry(i++);
+    m_188->m_100 = MaxInt(m_188->m_104 - UnitsCfgChecked()->m_log3.m_nCursor, 0);
+    int i = UnitsCfgL()->m_log3.m_nCursor;
+    UnitsCfgL()->m_log3.GetEntry(i++);
+    UnitsCfgL()->m_log3.GetEntry(i++);
+    UnitsCfgL()->m_log3.GetEntry(i++);
+    UnitsCfgL()->m_log3.GetEntry(i++);
     return changed;
 }
 
@@ -337,7 +316,7 @@ unsigned int CPageLayout::HitButton(float x, float y)
 // 0x4e41a0 HasPendingFlags, returning bool; the layout tests al).
 inline CGameInfo* CareerLayout()
 {
-    return *(CGameInfo**)((char*)g_pGame->m_sim + 0x83c);
+    return g_pGame->m_sim->m_gameInfo;
 }
 
 // FUNCTION: SH3 0x0047b600
@@ -353,16 +332,16 @@ bool CGameInfo::IsAbove5fd858()
 }
 
 
-// The larger of the two ranges' ends (an object with min/max pairs at +0x64; owner unknown).
-struct SLayoutRange {
-    char _pad[0x64];
-    float m_64, m_68, m_6c, m_70;
-    float GetMax();
-};
+// The largest of a point's detection rates (SH3Sim's CAIPoint::MaxRate 0x10016710; sh3.exe has its own copy).
+
+
+
+
+
 // FUNCTION: SH3 0x0047b640
-float SLayoutRange::GetMax()
+float CAIPoint::MaxRate()
 {
-    return max(max(m_64, m_68), max(m_6c, m_70));
+    return max(max(m_afRate[0], m_afRate[1]), max(m_afRate[2], m_afRate[3]));
 }
 
 // Category of a unit type: 0 ships 0..13, 1 other, 2 200..203, 3 300..306, 4 400..408.
@@ -459,7 +438,7 @@ void CPageLayout::SaveScrollOrigin()
     m_16c[5] = FindByID(0x3f030006, 0, false);
     m_108 = FindByID(0x3f000002, 0, false);
     m_10c = FindByID(0x3f000003, 0, false);
-    m_188 = (SCrewScrollL*)FindByID(0x3f040003, 0, false);
+    m_188 = (MenuSlider*)FindByID(0x3f040003, 0, false);
     for (i = 0; i < 2; i++)
         m_180[i] = FindByID(i + 0x3f040004, 0, false);
     m_18c = FindByID(0x3f040002, 0, false);
@@ -494,7 +473,7 @@ void CPageLayout::OnClose()
 // The crew bar text (m_190): per group its time, its current order and its name; `sel`
 // highlights the order of the selected button, `delayed` the last group.
 // FUNCTION: SH3 0x0047bb50
-void CPageLayout::UpdateCrewBar(SCrewNodeL* g, int sel, bool delayed, int lines)
+void CPageLayout::UpdateCrewBar(CLogText* g, int sel, bool delayed, int lines)
 {
     char* text = m_190;
     *text = 0;
@@ -505,12 +484,12 @@ void CPageLayout::UpdateCrewBar(SCrewNodeL* g, int sel, bool delayed, int lines)
             return;
         if ((left -= 16) > 0)
             strcat(text, delayed && !g->next ? "`C0xD86C00FF`" : "`C0xCCCCCCFF`");
-        char* t = FormatTime(g->m_time);
+        char* t = FormatTime(g->m_nTime);
         if ((left -= strlen(t)) > 0)
             strcat(text, t);
         if ((left -= 16) > 0)
             strcat(text, " `T40`");
-        int id = g->m_id;
+        int id = g->m_nCateg;
         if (id != -1) {
             if (sel == id && (left -= 16) > 0)
                 strcat(text, "`C0xD2AA00FF`");
@@ -522,12 +501,12 @@ void CPageLayout::UpdateCrewBar(SCrewNodeL* g, int sel, bool delayed, int lines)
                 strcat(text, delayed && !g->next ? "`C0xD86C00FF`" : "`C0xCCCCCCFF`");
             strcat(text, " `T68`");
         }
-        if ((left -= strlen(g->m_name) + 17) > 0) {
-            strcat(text, g->m_name);
+        if ((left -= strlen(g->m_pszText) + 17) > 0) {
+            strcat(text, g->m_pszText);
             strcat(text, "\n");
         }
-        n += g->m_count;
-        g = g->next;
+        n += g->m_nC;
+        g = (CLogText*)g->next;
     }
 }
 
@@ -631,11 +610,11 @@ bool CPageLayout::OnScrollButton(unsigned int id)
         }
         break;
     case 0x3f040005:
-        UnitsCfgL()->Next();
+        CrewLogNext(&UnitsCfgL()->m_log3);
         m_594 = true;
         return true;
     case 0x3f040004: {
-        int* cur = &UnitsCfgL()->m_list.m_nCursor;
+        int* cur = &UnitsCfgL()->m_log3.m_nCursor;
         if (*cur > 0)
             (*cur)--;
         }
@@ -645,12 +624,12 @@ bool CPageLayout::OnScrollButton(unsigned int id)
     return false;
 }
 
-// GetTimeComprManager()'s slot 8 (IsLimited) as the layout tests it (a bool in al).
-struct ITimeComprL {
-    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
-    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
-    virtual bool IsLimited();       // slot 8 (+0x20)
-};
+// (GetTimeComprManager()->IsLimited: Utils/UtilsInterfaces.h)
+
+
+
+
+
 
 // The integer part of a float (the 2^23 trick).
 inline int FloatBitsInt(float f)
@@ -679,7 +658,7 @@ void CPageLayout::Update47c380(float dt)
         g_pGuiDials->Update(dt, 0x3f000000,
                             !IsTimeStopped() && m_148[0][0] && m_148[0][0]->m_parent &&
                             m_148[0][0]->m_parent->m_state && !g_MenuInput.IsSystemCursorVisible());
-        if (((ITimeComprL*)GetTimeComprManager())->IsLimited()) {
+        if (GetTimeComprManager()->IsLimited()) {
             m_5b0->m_state = 1;
             m_5b4->m_state = 0;
         } else {
@@ -728,7 +707,7 @@ inline bool IsUnderItemL(MenuItem* it, MenuItem* ref)
 void CPageLayout::Update47c670()
 {
     for (int i = 0; i < 6; i++) {
-        if ((*(CGameInfo**)((char*)g_pGame->m_sim + 0x83c))->IsCrewSlotFilled(i)) {
+        if (g_pGame->m_sim->m_gameInfo->IsCrewSlotFilled(i)) {
             ((MenuControl*)m_16c[i])->m_focusable = 1;
         } else {
             ((MenuControl*)m_16c[i])->m_focusable = 0;
@@ -785,35 +764,35 @@ void CPageLayout::Update47c670()
 // FUNCTION: SH3 0x0047cad0
 void CPageLayout::Update47cad0(float dt)
 {
-    for (int i = UnitsCfgL()->m_list.m_nCount - 1; i >= 0; i--) {
-        SCrewNodeL* n = (SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_units)->m_list.GetEntry(i);
-        if (!n || n->m_count)
+    for (int i = UnitsCfgL()->m_log3.m_nCount - 1; i >= 0; i--) {
+        CLogText* n = (CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(i);
+        if (!n || n->m_nC)
             break;
         m_594 = true;
         char buf[0x200] = " `T68`";
-        char* name = n->m_name;
+        char* name = n->m_pszText;
         if (strlen(name) + strlen(buf) < 0x1ff)
             strcat(buf, name);
         float x = 0, y = 0;
         m_18c->GetAbsPos(&x, &y);
-        n->m_count = m_18c->m_font->ComputeLines(x, y, m_18c->m_w, m_18c->m_h, buf,
+        n->m_nC = m_18c->m_font->ComputeLines(x, y, m_18c->m_w, m_18c->m_h, buf,
                                                          (unsigned short)m_18c->m_format, 1.0f, 1.0f);
-        UnitsCfgL()->m_list.m_nCursor = UnitsCfgL()->m_list.m_nCount - 1;
+        UnitsCfgL()->m_log3.m_nCursor = UnitsCfgL()->m_log3.m_nCount - 1;
         m_590 = 5.0f;
     }
     if (m_594) {
-        int count = UnitsCfgL()->m_list.m_nCount;
+        int count = UnitsCfgL()->m_log3.m_nCount;
         if (count == 0)
             return;
         if (count < 1)
             count = 1;
         m_188->m_104 = count;
         int sum = 0;
-        for (int k = UnitsCfgL()->m_list.m_nCount - 1; k >= 0; k--) {
-            SCrewNodeL* g = (SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_units)->m_list.GetEntry(k);
+        for (int k = UnitsCfgL()->m_log3.m_nCount - 1; k >= 0; k--) {
+            CLogText* g = (CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(k);
             if (!g)
                 break;
-            sum += g->m_count;
+            sum += g->m_nC;
             if (sum > 4)
                 break;
             m_188->m_104--;
@@ -830,7 +809,7 @@ void CPageLayout::Update47cad0(float dt)
     if (FitCrewBar(4))
         m_594 = true;
     if (m_594 || m_178 != m_17c)
-        UpdateCrewBar((SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_units)->m_list.GetEntry(UnitsCfgL()->m_list.m_nCursor), m_178, m_590 > 0.0f, 4);
+        UpdateCrewBar((CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(UnitsCfgL()->m_log3.m_nCursor), m_178, m_590 > 0.0f, 4);
     m_594 = false;
     m_17c = m_178;
 }
@@ -847,8 +826,8 @@ void CPageLayout::Update47ce20(float dt)
     if (g_layoutZoomTimer < 0.0f) {
         g_layoutZoomTimer = 0;
         for (int i = 0; i < 5; i++) {
-            if (m_598[i] && *(char**)((char*)m_598[i] + 0x1c) && atoi(*(char**)((char*)m_598[i] + 0x1c))) {
-                g_layoutZoom[i] = (float)atoi(*(char**)((char*)m_598[i] + 0x1c));
+            if (m_598[i] && m_598[i]->name && atoi(m_598[i]->name)) {
+                g_layoutZoom[i] = (float)atoi(m_598[i]->name);
                 if (m_598[i])
                     m_598[i]->m_state = 0;
             }
@@ -858,10 +837,10 @@ void CPageLayout::Update47ce20(float dt)
     if (g_layoutZoomTimer >= 0.5 || dt == 0.0f) {
         g_layoutZoomTimer = 0;
         dt = g_layoutZoom[0];
-        sRuntimeInstance* cam = ((sRuntimeInstance*)g_pGame->m_sim->m_player)->FindSubObjectByID(0, 0x3924fc6b, 0);
+        cmdr_AIHumanSub* cam = (cmdr_AIHumanSub*)((sRuntimeInstance*)g_pGame->m_sim->m_player)->FindSubObjectByID(0, 0x3924fc6b, 0);
         float zoom;
-        if (cam && *(int*)((char*)cam + 0x1e4))
-            zoom = (1.0f / 60.0f) / ((SLayoutRange*)((char*)cam + 0x198))->GetMax();
+        if (cam && cam->m_Point.m_Link.m_pTarget)
+            zoom = (1.0f / 60.0f) / cam->m_Point.MaxRate();
         else
             zoom = dt;
         CP_WEATHER_METER(zoom) int sel = -1;
@@ -945,14 +924,14 @@ static int StabDaysInMonth(int month, int year)
 // FUNCTION: SH3 0x0047d160
 void CPageLayout::UpdateClock(bool force)
 {
-    SYSTEMTIME* t = (SYSTEMTIME*)((char*)g_pGame->m_sim + 0x82c);
+    SYSTEMTIME* t = &g_pGame->m_sim->m_time;
     if (force || m_64c != t->wMinute) {
         int hour = t->wHour;
         // A3-G1-46 (B, FixHudClockDate): the day follows the local hour (the hour was shifted to local time and
         // wrapped, the date stayed the game clock's: a day off for |offset| hours a day)
         int day = t->wDay, month = t->wMonth, year = t->wYear;
         if (g_pOwnContact) {
-            hour += (int)ceil((float)(*(double*)((char*)g_pOwnContact + 0x40) * 5.555555555555555e-07) - 0.5f);
+            hour += (int)ceil((float)(g_pOwnContact->m_samples[0].m_pos.m_dX * 5.555555555555555e-07) - 0.5f);
             if (hour >= 24) {
                 hour -= 24;
                 if (STAB_FIX(FixHudClockDate) && ++day > StabDaysInMonth(month, year)) {
@@ -1012,7 +991,7 @@ void CPageLayout::OnOpen()
         t->MenuText::SetText(m_140);
     m_590 = 0;
     m_17c = -1;
-    UnitsCfgL()->m_list.m_nCursor = -1;
+    UnitsCfgL()->m_log3.m_nCursor = -1;
     m_594 = true;
     m_190[0] = 0;
     m_188->m_100 = 1;
@@ -1179,13 +1158,13 @@ bool CPageLayout::OnLayoutButton(unsigned int id)
     OPEN_BUTTON_MENU(id, return true, return handled, top, done);
 }
 
-// The unit the crew order menu is opened for (a contact; fields the layout reads).
-struct SLayoutUnit {
-    char _pad_00[0xfc];
-    int m_type;                     // +0xfc  unit type (GetUnitCategory)
-    char _pad_100[0x110 - 0x100];
-    bool m_110;                     // +0x110
-};
+// (the unit the crew order menu is opened for is a contact: sUnitContact m_type, m_bRemoved; MisCmd)
+
+
+
+
+
+
 
 // Opens the crew order menu for a unit, or gives the "always" order of its category.
 // Only outside the condition CGameSim::IsInRange(player platform), in a career-flagged game
@@ -1195,7 +1174,7 @@ struct SLayoutUnit {
 // gameplay settings (m_nAutoTargeting) and given automatically from then on.
 STAB_SWITCH(AutoEngageDefault, 1)       // GA-01
 // FUNCTION: SH3 0x0047db50 (an IsAbove test per arm, cross-jumped by cl; the explicit return after the menu setup lets cl push edi after the early returns)
-bool CPageLayout::OpenCrewMenu(SLayoutUnit* unit)
+bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
 {   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
     if (!unit) {
         CloseCrewMenu(0);
@@ -1203,7 +1182,7 @@ bool CPageLayout::OpenCrewMenu(SLayoutUnit* unit)
     }
     if (!g_pGame->m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false)) {
         CGameInfo* career = CareerLayout();
-        if (career->m_1da484 && g_gameMode != 2 && !unit->m_110) {
+        if (career->m_1da484 && g_gameMode != 2 && !unit->m_bRemoved) {
             if (m_5bc->m_state == 1 || g_MenuInput.m_modal)
                 return false;
             int cat = GetUnitCategory(unit->m_type);
@@ -1269,9 +1248,9 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
     switch (msg) {
     case SLIDER_UPDATE: {
         int v = m_188->m_104 - m_188->m_100;
-        CUnitsCfgL* cfg = UnitsCfgL();
+        CMisUnitsConfig* cfg = UnitsCfgL();
         v = v > 0 ? v : 0;
-        cfg->m_list.m_nCursor = v < cfg->m_list.m_nCount - 1 ? v : cfg->m_list.m_nCount - 1;
+        cfg->m_log3.m_nCursor = v < cfg->m_log3.m_nCount - 1 ? v : cfg->m_log3.m_nCount - 1;
         m_594 = true;
         return 1;
     }
@@ -1357,7 +1336,7 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa1003:
         switch (a) {
         case 0x200:
-            return OpenCrewMenu((SLayoutUnit*)b);
+            return OpenCrewMenu((sUnitContact*)b);
         case 0x100:
             SetStatus((char*)b);
             return 1;

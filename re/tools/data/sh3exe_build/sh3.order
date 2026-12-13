@@ -1530,12 +1530,12 @@ WinMain@16
 ?HitButton@CPageLayout@@QAEIMM@Z
 ?IsAbove5fd854@CGameInfo@@QAE_NXZ
 ?IsAbove5fd858@CGameInfo@@QAE_NXZ
-?GetMax@SLayoutRange@@QAEMXZ
+?MaxRate@CAIPoint@@QAEMXZ
 ?GetUnitCategory@@YAHH@Z
 ??0CPageLayout@@QAE@PAVMenuItem@@PBD@Z
 ?SaveScrollOrigin@CPageLayout@@UAEXXZ
 ?OnClose@CPageLayout@@UAEXXZ
-?UpdateCrewBar@CPageLayout@@QAEXPAUSCrewNodeL@@H_NH@Z
+?UpdateCrewBar@CPageLayout@@QAEXPAVCLogText@@H_NH@Z
 ?Draw@CPageLayout@@UAEXPAX@Z
 ?UpdateCursor@CPageLayout@@QAEXXZ
 ?OnScrollButton@CPageLayout@@QAE_NI@Z
@@ -1553,7 +1553,7 @@ WinMain@16
 ?Refresh@CPageLayout@@UAEXXZ
 ?Action@CPageLayout@@UAEXM@Z
 ?OnLayoutButton@CPageLayout@@QAE_NI@Z
-?OpenCrewMenu@CPageLayout@@QAE_NPAUSLayoutUnit@@@Z
+?OpenCrewMenu@CPageLayout@@QAE_NPAUsUnitContact@@@Z
 ?Message@CPageLayout@@UAEHHII@Z
 ??0CPageTDC@@QAE@PAVMenuItem@@PBD@Z
 ?SaveScrollOrigin@CPageTDC@@UAEXXZ
