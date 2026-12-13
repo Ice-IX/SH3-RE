@@ -1535,6 +1535,11 @@ listed here and in the commit):
   m_playerSettings (CIniFile: the slot is active when its file name is set; GetString is GetPrivateProfileString),
   m_playerDestroyed); CSunkUnitM is CDestroyedUnit (its m_count is m_nTonnage, m_1c m_nSide); CSideInfoM is CUnit
   (m_nSide). PageNetResults, PageNetClassament, UnitRenown.h. V1: PASS (GetSideText renamed by parameter type).
+- PageNetSession's interface views go: INetGameS and ISavePrompt are Multiplayer's IClientPlayers (GetMasterId,
+  IsMaster, GetSession, Kick; ISavePrompt::IsDirty was IsMaster), INetSyncS is IClientConnection (StartGame,
+  SetChanged, and slot 10 GetTimeMs, called for nothing), CNetGameInfoS is CSessionDesc (m_nState), IMessengerS is
+  MessageNet's IMessenger (Update), IMasterInstS is the Master instance's sRefTarget::Action. Left: the file's
+  CNetChat view (Menu/ListModelCtl_ext.h's CNetChat has another layout) and CMissionEntry. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

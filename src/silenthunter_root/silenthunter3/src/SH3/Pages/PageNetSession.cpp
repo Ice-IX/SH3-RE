@@ -69,12 +69,6 @@ struct IChatInput {
 struct IChatInput2 {
     virtual void Reset(int a);                      // slot 0
 };
-struct IMasterInstS {                               // the "Multiplayer.Master" instance
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08();
-    virtual void Update(float dt);                  // slot 9 (+0x24)
-};
 class CNetChat {                                    // 0x1018c bytes, ctor 0x4afa70 (Menu/ListModelCtl_ext.h)
 public:
     CNetChat(int a);
@@ -89,13 +83,7 @@ public:
     IChatInput2 m_input2;       // +0x6c
     char _70[0x1018c - 0x70];
 };
-struct ISavePrompt {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10();
-    virtual int IsDirty();                          // slot 11 (+0x2c)
-};
-int GetMultiplayerValue(sVirtual* obj);             // 0x44c160 (PageGame.cpp; the session's 0xab0550ba value is its save prompt object)
+int GetMultiplayerValue(sVirtual* obj);             // 0x44c160 (PageGame.cpp; the local client's 0xab0550ba interface, IClientPlayers)
 struct CMissionEntry {                              // CChatLines::Get (PageReplay.h CReplayEntry)
     char _00[0xc];
     int m_campaign;             // +0x0c
@@ -112,36 +100,10 @@ void SetCampaignDate(int a);                                                    
 
 
 
-struct INetGameS {                                  // interface 0xab0550ba
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08();
-    virtual int GetLocalID();                       // slot 9 (+0x24)
-    virtual void _v10();
-    virtual int IsServer();                         // slot 11 (+0x2c)
-    virtual void _v12(); virtual void _v13();
-    virtual struct CNetGameInfoS* GetInfo();        // slot 14 (+0x38)
-    virtual void _v15(); virtual void _v16(); virtual void _v17();
-    virtual void Kick(int id);                      // slot 18 (+0x48)
-};
-struct INetSyncS {                                  // interface 0xab0440ba
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05();
-    virtual void Begin(int a, unsigned int seed);   // slot 6 (+0x18)
-    virtual void _v07();
-    virtual void Stop(int a);                       // slot 8 (+0x20)
-    virtual void _v09();
-    virtual void Start();                           // slot 10 (+0x28)
-};
-struct CNetGameInfoS {
-    char _000[0x1b8];
-    int m_starting;             // +0x1b8
-};
-struct IMessengerS {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04();
-    virtual void Dispatch();                        // slot 5 (+0x14)
-};
+// The master's local client: Multiplayer/Client.h IClientPlayers (0xab0550ba; also GetMultiplayerValue's answer)
+// and IClientConnection (0xab0440ba); its session CSessionDesc (m_nState: a start is under way).
+#include "../../Multiplayer/Client.h"
+#include "../../Multiplayer/SessionDesc.h"
 // The master's local object answering interface iid (a macro: one more inline level
 // changes cl's block layout).
 __forceinline sRuntimeInstance* GetLocalObjectF(unsigned int iid)
@@ -432,8 +394,8 @@ void CPageNetSession::Refresh()
     STAB_DO(if (!state) { if (m_chat) { delete m_chat; m_chat = 0; } if (m_chatList) m_chatList->Clear(); m_lines.Clear(); MenuPage::Refresh(); Show(false, 0.001f, true); return; }) if (state->GetStatus() == 7 || state->GetStatus() == 8 || state->GetStatus() == 6)
         return;
     if (m_open && (state->GetStatus() == 5 || state->GetStatus() == 4)) {
-        ISavePrompt* prompt = (ISavePrompt*)GetMultiplayerValue(0);
-        if (prompt && prompt->IsDirty()
+        IClientPlayers* players = (IClientPlayers*)GetMultiplayerValue(0);
+        if (players && players->IsMaster()
             && g_pExitPrompt_r3->Ask("", g_MenuStrings.GetString(0xbef), 0) == 1)
             return;
         state->Command(0, 0);
@@ -484,7 +446,7 @@ CMissionEntry* CChatLines::Get(int i) { if (i < m_count && m_count) { int j = 0;
 // FUNCTION: SH3 0x00482b10
 void CPageNetSession::StartGame()
 {
-    STAB_RET(!GetLocalObject(0xab0550ba)) if (!((INetGameS*)GetLocalObject(0xab0550ba))->GetInfo())   // GB-14
+    STAB_RET(!GetLocalObject(0xab0550ba)) if (!((IClientPlayers*)GetLocalObject(0xab0550ba))->GetSession())   // GB-14
         return;
     int sel;
     if (m_chatList->m_state != 1 || (sel = m_chatList->m_sel) == -1)
@@ -496,7 +458,7 @@ void CPageNetSession::StartGame()
     SetCampaignDate(0);
     ((CCareer*)g_pGame->m_sim->m_gameInfo)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_side + 1);
     GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)STAB_SEL((unsigned char)g_pGame->m_net.m_40[0] > 3 ? 0 : g_pGame->m_net.m_40[0], g_pGame->m_net.m_40[0]));   // GB-03: the host's byte indexes the 4-entry s_szDifficulty (out of range: Easy)
-    ((INetSyncS*)GetLocalObject(0xab0440ba))->Start();
+    ((IClientConnection*)GetLocalObject(0xab0440ba))->GetTimeMs();   // (the result is not used)
     void* mission = (char*)g_pGame->m_sim->m_units + 0x2c18;
     if (!NetStateS()->Command(6, mission)) {
         char* title = g_MenuStrings.GetString(0xbc2);
@@ -551,7 +513,7 @@ bool CPageNetSession::HandleMessage(IBaseObject* sender)
         UpdateInfo(true);
         return true;
     case 1:
-        if (((ISavePrompt*)GetMultiplayerValue(0))->IsDirty()) {
+        if (((IClientPlayers*)GetMultiplayerValue(0))->IsMaster()) {
             SendSettings(0);
             SendSettings(4);
         }
@@ -588,21 +550,21 @@ bool CPageNetSession::HandleMessage(IBaseObject* sender)
 
 // Page opened.  Back leads to the lobby the player came from.  Without a game object or a
 // local player the session failed: back with its error.  Otherwise: host-only controls follow
-// IsServer, the chat is attached to edit box 0x52000009, the boat list filled, the page
+// IsMaster, the chat is attached to edit box 0x52000009, the boat list filled, the page
 // registered as a MessageNet object (world 0) and a type 1 message posted to get the settings.
 // FUNCTION: SH3 0x004832d0
 void CPageNetSession::ResetAlpha()
 {
     m_escPage = GetSessionGame() ? 0x2c000000 : 0x51000000;
-    IMasterInstS* inst = (IMasterInstS*)sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
+    sRefTarget* inst = (sRefTarget*)sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
     if (inst)
-        inst = (IMasterInstS*)((sRuntimeClass*)inst)->CreateInstance(NULL, 0, 0);
-    STAB_DO(if (!inst || !NetStateS()) { Open(m_escPage, 0); return; }) inst->Update(0);   // GB-14
-    INetGameS* game = (INetGameS*)GetLocalObject(0xab0550ba);
+        inst = (sRefTarget*)((sRuntimeClass*)inst)->CreateInstance(NULL, 0, 0);
+    STAB_DO(if (!inst || !NetStateS()) { Open(m_escPage, 0); return; }) inst->Action(0);   // GB-14
+    IClientPlayers* game = (IClientPlayers*)GetLocalObject(0xab0550ba);
     if (game && NetStateS()->GetLocalPlayer()) {
         MenuPage::ResetAlpha();
         Show(true, 0.001f, true);
-        bool server = game->IsServer() != 0;
+        bool server = game->IsMaster() != 0;
         if (m_ready)
             m_ready->m_state = !server;
         MenuItem* item = FindByID(0x52010000, 0, 0);
@@ -705,7 +667,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
             SendSettings(2);
         }
     case BUTTON_RELEASED: {
-        INetGameS* game = (INetGameS*)GetLocalObject(0xab0550ba);
+        IClientPlayers* game = (IClientPlayers*)GetLocalObject(0xab0550ba);
         switch (a) {
         case 0x5200001c:
             Open(m_escPage, 0);
@@ -713,7 +675,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
         case 0x52000007:
             if (!game)
                 return 0;
-            if (!game->IsServer())
+            if (!game->IsMaster())
                 SendSettings(3);
             break;
         case 0x52010005: {
@@ -721,14 +683,14 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
             if (!game || !p)
                 return 0;
             int id = p->m_id;
-            if (id != game->GetLocalID())
+            if (id != game->GetMasterId())
                 game->Kick(id);
             return 0;
         }
         case 0x52010023:
             if (!game)
                 return 0;
-            if (!game->IsServer())
+            if (!game->IsMaster())
                 break;
             STAB_DO(if (!state) return 0)   // GB-04: no net state (1.4b 0x483bb7 dereferences it at once): no start (A2-EXE-17: the local player is tested in the loop; the sync object behind it, as 1.4b reaches it only there)
             for (int i = 0; i < state->GetPlayerCount(0); i++) {
@@ -739,7 +701,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
                 }
             }
             STAB_DO(if (!GetLocalObject(0xab0440ba)) return 0) m_open = false;   // GB-04: no sync object (1.4b faults at 0x483c89, after the ready loop and its "not ready" box): no start
-            ((INetSyncS*)GetLocalObject(0xab0440ba))->Begin(1, Random32());
+            ((IClientConnection*)GetLocalObject(0xab0440ba))->StartGame(1, Random32());
             STAB_DO(if (m_118) ((MenuControl*)m_118)->m_focusable = 0) STAB_ORIG(((MenuControl*)m_118)->m_focusable = 0)   // GB-15 / A2-EXE-17
             break;
         }
@@ -766,8 +728,8 @@ void CPageNetSession::Action(float dt)
     if (m_chat)
         m_chat->Update(dt);
     sRuntimeClass* cls = sRuntimeClass::GetRuntimeClass("Multiplayer.Master"); STAB_RET(!cls || !NetStateS())   // GB-14
-    ((IMasterInstS*)(!cls ? NULL : cls->CreateInstance(NULL, 0, 0)))->Update(dt);
-    INetSyncS* sync = (INetSyncS*)GetLocalObject(0xab0440ba);
+    ((sRefTarget*)(!cls ? NULL : cls->CreateInstance(NULL, 0, 0)))->Action(dt);
+    IClientConnection* sync = (IClientConnection*)GetLocalObject(0xab0440ba);
     switch (NetStateS()->GetStatus()) {
     case 7:
         STAB_DO(if (m_12c) m_12c->SetTextID(0xcaf)) STAB_ORIG(m_12c->SetTextID(0xcaf))   // GB-15
@@ -796,11 +758,11 @@ void CPageNetSession::Action(float dt)
         Open(m_escPage, 0);
         break;
     }
-    ((IMessengerS*)MsgNet::GetDefaultMessenger())->Dispatch();
-    INetGameS* game = (INetGameS*)GetLocalObject(0xab0550ba);
+    MsgNet::GetDefaultMessenger()->Update();
+    IClientPlayers* game = (IClientPlayers*)GetLocalObject(0xab0550ba);
     if (!game)
         return;
-    STAB_RET(!NetStateS()->GetLocalPlayer() || !m_12c || !m_114 || !m_ready || !m_chatList || !m_128 || (game->IsServer() && (!m_118 || !m_model))) if (!game->IsServer()) {   // GB-04 / GB-15: the original faults below on any of these
+    STAB_RET(!NetStateS()->GetLocalPlayer() || !m_12c || !m_114 || !m_ready || !m_chatList || !m_128 || (game->IsMaster() && (!m_118 || !m_model))) if (!game->IsMaster()) {   // GB-04 / GB-15: the original faults below on any of these
         m_12c->SetTextID(0xcae);
         if (m_114->m_state == 1)
             m_114->Refresh();
@@ -819,7 +781,7 @@ void CPageNetSession::Action(float dt)
         m_ready->m_state = 0;
         CNetPlayerInfo* sel = STAB_SEL(m_model->m_selKey != -1 ? NetStateS()->FindPlayer(m_model->m_selKey, 0) : 0, m_model->GetSelectedItem());   // GB-16
         if (STAB_SEL(sel && m_120, sel))   // GB-15
-            ((MenuControl*)m_120)->m_focusable = sel->m_id != game->GetLocalID();
+            ((MenuControl*)m_120)->m_focusable = sel->m_id != game->GetMasterId();
         bool allReady = true;
         for (int i = 0; i < NetStateS()->GetPlayerCount(0); i++) {
             CNetPlayerInfo* p = NetStateS()->GetPlayer(i, 0);
@@ -840,19 +802,19 @@ void CPageNetSession::Action(float dt)
         NetStateS()->GetLocalPlayer()->m_side = m_gameType;
         SendSettings(2);
     }
-    CNetGameInfoS* info = game->GetInfo();
+    CSessionDesc* info = game->GetSession();
     if (info) {
         // GB-07: the client keeps m_starting (its session state, Multiplayer Client.cpp OnStartGame) set
         // until the host stops the game or the session ends, so a failed StartGame ran again every frame
         // (the error box closed and reopened each frame, the session's start request repeated); with the
         // fixes it runs once per start, the error box stays, and the room can be left as usual.
-        if (info->m_starting && STAB_SEL(!m_startFailed, true)) {
+        if (info->m_nState && STAB_SEL(!m_startFailed, true)) {
             if (g_pExitPrompt_r3 && g_pExitPrompt_r3->m_running)
                 g_pExitPrompt_r3->m_done = true;
             StartGame();
         }
-        STAB_DO(if (!info->m_starting) m_startFailed = false)   // GB-07: the next start is tried again
-        sync->Stop(0);
+        STAB_DO(if (!info->m_nState) m_startFailed = false)   // GB-07: the next start is tried again
+        sync->SetChanged(0);
     }
 }
 
