@@ -1737,6 +1737,12 @@ listed here and in the commit):
   m_fShockMax = m_f168 / m_fRecoil: the camera shakes in the frame the gun fires). GameSim.h includes <windows.h>; the
   CameraManager project gains the MessageNet include path (vcxproj, build.json). Removed structs keep their line count
   (__LINE__). V1: PASS.
+- Particles / SdAmbient / SH3ColManager: FastParticleGenerator's sCameraView goes (sCamera: viewportTop / Bottom,
+  projX..projZOffset, lights / nLights); SdAmbient's geometry +0x88 = sGeometry::center (with radius); SH3ColManager's
+  CTerrain / CTerrainHeights view is game/Terrain.h's CTerrain (m_tiles) and TerUtils.h's CTerrainTiles::GetCorners.
+  V1: FastParticleGenerator::BeforeRender changes register allocation and the order of the independent per-component
+  subss / mulss (the same operations; one movaps register copy fewer) -- codegen-only, accepted. Kept: SH3Collisions'
+  SExplosionHit pad (our own FITTED record, contents unknown); CPCollisions' controller +0x4C (class not identified).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

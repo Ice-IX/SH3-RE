@@ -101,7 +101,7 @@ bool InRainArea(float *pos, sObject *area)
     if (!area->geometry) return false;
     float local[3];
     VectorInverseTransform(local, area->world, *(float (*)[3])pos);
-    return InSphere(local, (float *)((char *)area->geometry + 0x88));
+    return InSphere(local, area->geometry->center);   // center[3] and radius
 }
 // A new gust (wind 0..15): wait (17 - wind) * 0.5..3.5 s (m_fTime < 0), then 5 keys of 2..6 s each, levels about 0.8..1.15; pitch 0.7 + 0.3 * ((wind - 5) * 0.02 + 0..1)
 // FUNCTION: SH3SOUND 0x10001ea0

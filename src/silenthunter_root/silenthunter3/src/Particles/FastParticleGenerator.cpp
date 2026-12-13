@@ -774,20 +774,6 @@ void FastParticleGenerator::Reset()
 
 #line 796
 
-// the camera as the generator reads it (Kernel.h's sCamera: projX..projZOffset, lights, nLights); read through
-// sCamera the function allocates its registers differently, so the view stays
-struct sCameraView
-{
-    char     _pad_0x00[0xC8];
-    int      viewportTop;           // +0xC8
-    int      _pad_0xcc;
-    int      viewportBottom;        // +0xD0
-    char     _pad_0xd4[0xF0 - 0xD4];
-    float    proj[4];               // +0xF0 x, y, z scale, z offset
-    char     _pad_0x100[0x10C - 0x100];
-    sObject *lights[20];            // +0x10C
-    int      nLights;               // +0x15C
-};
 #line 815
 
 inline void VecAdd(float (&a)[3], float (&b)[3])
@@ -835,7 +821,7 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
 {
     Transform3D unused;
     float c[44][4]; STAB_DO(memset(c, 0, sizeof(c)))   // COL-98: the unwritten rows (25, 31, ...) are uploaded too
-    sCameraView *cv;
+    sCamera *cv;
     sObject *obj;
     sMaterial *mat;
     sController *saved;
@@ -848,7 +834,7 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
 
     if (STAB_SEL(!draw || (m_pOwner && m_pOwner->Message(0xc, 0, 0)), !draw || m_pOwner->Message(0xc, 0, 0)))   // COL-68
         return false;
-    cv = (sCameraView *)cam;
+    cv = (sCamera *)cam;
     if (!cv->nLights) {
         amb[0] = 1.0f;
         amb[1] = 1.0f;
@@ -857,7 +843,7 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
         amb[0] = amb[1] = amb[2] = 0;
         for (l = 0; l < cv->nLights; l++)
             if (cv->lights[l]->GetClassID() == 0xd || cv->lights[l]->GetClassID() == 0xe)
-                VecAdd(amb, ((sLight *)cv->lights[l])->lit);
+                VecAdd(amb, cv->lights[l]->lit);
     }
     ParticlesProgram.Enable();
     if (ParticlesProgram.errorText) {
@@ -870,12 +856,12 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
     Transform3D inv;
     obj->_unk_0xa0 = 0;
     cam->world.Inverse(inv);
-    VecScale(V3(c[0]), inv.m[0], cv->proj[0]);
-    c[0][3] = inv.t[0] * cv->proj[0];
-    VecScale(V3(c[1]), inv.m[1], cv->proj[1]);
-    c[1][3] = inv.t[1] * cv->proj[1];
-    VecScale(V3(c[2]), inv.m[2], cv->proj[2]);
-    c[2][3] = inv.t[2] * cv->proj[2] + cv->proj[3];
+    VecScale(V3(c[0]), inv.m[0], cv->projX);
+    c[0][3] = inv.t[0] * cv->projX;
+    VecScale(V3(c[1]), inv.m[1], cv->projY);
+    c[1][3] = inv.t[1] * cv->projY;
+    VecScale(V3(c[2]), inv.m[2], cv->projZ);
+    c[2][3] = inv.t[2] * cv->projZ + cv->projZOffset;
     c[3][0] = inv.m[2][0];
     c[3][1] = inv.m[2][1];
     c[3][2] = inv.m[2][2];
@@ -883,7 +869,7 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
     c[7][0] = 1.0f / (sCamera::fogZmax - sCamera::fogZmin);
     c[7][1] = c[7][0] * sCamera::fogZmax;
     c[7][2] = m_fTime;
-    c[7][3] = (float)(cv->viewportBottom - cv->viewportTop) * cv->proj[0] * 0.35411894f;
+    c[7][3] = (float)(cv->viewportBottom - cv->viewportTop) * cv->projX * 0.35411894f;
     for (i = 0; i < m_nBitmapParticles; i++) {
         b = &m_pBitmapParticles[i];
         if (b->m_nParticles) {

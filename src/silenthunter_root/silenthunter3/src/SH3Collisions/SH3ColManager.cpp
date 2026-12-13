@@ -19,24 +19,15 @@
 
 // The fields of sh3.exe's scene object (SH3ColManager's owner) used here.   // our names
 #define SCENE_COMMANDS(o)   (((CGameSim *)(o))->m_player)
-#define SCENE_TERRAIN(o)    ((CTerrain *)((CGameSim *)(o))->m_terrain)
+#define SCENE_TERRAIN(o)    (((CGameSim *)(o))->m_terrain)
 #define SCENE_VIEW(o)       (((CGameSim *)(o))->m_loader)
 #define VIEW_ORIGIN(v)      ((v)->root->local.t)
 
 #include "../Kernel/RayTracing.h"   // sRayTracingParams (sObject::rtp)
 
-// The terrain height field (sh3.exe).   // our names
-struct CTerrainHeights
-{
-    virtual void v0() = 0;
-    virtual void v1() = 0;
-    virtual void GetHeights(double x, double z, float *h00, float *h10, float *h11, float *h01) = 0;
-};
-struct CTerrain
-{
-    int              _pad[2];
-    CTerrainHeights *m_pHeights;    // +0x08
-};
+// The terrain (sh3.exe): its height tile cache answers the four corner heights of a cell (CTerrainTiles::GetCorners).
+#include "../game/Terrain.h"
+#include "../game/TerUtils.h"
 
 #include "StaticObject.h"   // CStaticObject (was the CStaticCollider view), g_StaticObjects
 
@@ -165,7 +156,7 @@ void GetTerrainQuad(CTerrain *terrain, int x, int z, float (*quad)[3])
 {
     quad[3][0] = quad[2][0] = quad[2][2] = quad[1][2] = 200.0f;
     quad[1][0] = quad[0][0] = quad[3][2] = quad[0][2] = 0;
-    terrain->m_pHeights->GetHeights((double)x, (double)z, &quad[0][1], &quad[3][1], &quad[2][1], &quad[1][1]);
+    terrain->m_tiles->GetCorners((double)x, (double)z, &quad[0][1], &quad[3][1], &quad[2][1], &quad[1][1]);
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000a4c0
@@ -718,7 +709,7 @@ STerrainHit *SH3ColManager::TerrainCollide(float *p, float radius, sRayTracingPa
             s_Quad[2][0] = s_Quad[3][0] = 200.0f;
             s_Quad[0][2] = s_Quad[3][2] = 0;
             s_Quad[1][2] = s_Quad[2][2] = 200.0f;
-            terrain->m_pHeights->GetHeights((double)gx, (double)gz, &s_Quad[0][1], &s_Quad[3][1], &s_Quad[2][1], &s_Quad[1][1]);
+            terrain->m_tiles->GetCorners((double)gx, (double)gz, &s_Quad[0][1], &s_Quad[3][1], &s_Quad[2][1], &s_Quad[1][1]);
             float y = dir[1] > 0.0f ? lp[1] : dir[1] * limit + lp[1];
             if (!(s_Quad[0][1] < y && s_Quad[1][1] < y && s_Quad[2][1] < y && s_Quad[3][1] < y)) {
                 for (int i = 0; i < 2; i++) {
