@@ -1737,7 +1737,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
             char *cls = (char *)data + 0x11;
             if (sRuntimeClass::GetRuntimeClass(cls) && data[2] && data[3])
             {
-                if (GlobalFind((unsigned int *)_unk_0x2010))     // the member itself: a tree temp (ecx by rotation; through Chunk() it is a colourer node in eax)
+                if (GlobalFind((unsigned int *)data))            // the member itself: a tree temp (ecx by rotation; through Chunk() it is a colourer node in eax)
                 {
                     WriteLog("Duplicate: Controller(class \"%s\", ID:%x-%x).\n", Chunk() + 0x11, ((unsigned int *)Chunk())[0], ((unsigned int *)Chunk())[1]);
                     AddLoadError();

@@ -1,6 +1,6 @@
 // cServer.h - the network library's own header: cServer and cAnswer as the DLL builds them.
-// Kernel.h declares the same two classes for engine clients and for the DLL's other objects (its
-// DLL view must stay identical to this one; layout notes are there).
+// Kernel.h includes it: the one declaration of both classes, for the engine's clients and the DLL's other
+// objects too.
 //
 // This object sees nothing else of Kernel.h, and that matters to the link. A native (non-/GL)
 // object that references a function stops LTCG from giving that function a custom convention.
@@ -13,7 +13,9 @@
 
 #include <stdio.h>
 
+#ifndef KERNEL_API              // (Kernel.h's, when it includes this header)
 #define KERNEL_API __declspec(dllexport)
+#endif
 
 KERNEL_API void EngFree(void *p);
 

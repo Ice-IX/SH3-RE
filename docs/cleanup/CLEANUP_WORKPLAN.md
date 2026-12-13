@@ -1840,6 +1840,12 @@ listed here and in the commit):
   ctor) move to SH3Sim/SimCalls.h; SH3Collisions' IRuntimeSwitch (three copies) to RuntimeSwitch.h, and
   SH3ZonesCtrl.cpp includes ColisionableObject.h for IObjList / CMsgFinder.  V1: UpdateZones names s_pObjList's
   symbol PAVIObjList (was the struct copy's PAUIObjList) -- name only.
+- Kernel's cAnswer / cServer: Kernel.h includes cServer/cServer.h (the network library's own header, which still
+  sees nothing else of Kernel.h) instead of its DLL and client views; the client view's pads were the members, so
+  sh3.exe's CSceneLoader reads cAnswer::data (was _unk_0x2010).  V1, accepted (codegen only): CSceneLoader::Answer
+  passes GlobalFind the chunk pointer it has just read through Chunk() from a register (the same member, no store
+  between) instead of reloading it; SH3Controllers' ReleaseSpotMaterial: its loop end (the end of the static
+  s_SpotMats) is named after another neighbour (SearchLightEffect.obj's data moved by 8 bytes) -- same code.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

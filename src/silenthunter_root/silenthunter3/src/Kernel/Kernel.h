@@ -1954,43 +1954,8 @@ struct KERNEL_API gliGenericImage
 #endif
 
 #if !defined(KERNEL_EXPORTS) || !defined(KERNEL_NO_ANSWER)  // seen first by Load.cpp
-// ---------------------------------------------------------------------------
-// Network "answer" server used by the editor connection.
-// vtable: [0] ~cAnswer [1] Answer (pure) [2] CheckVersion [3] AcceptConnexion
-// ---------------------------------------------------------------------------
-class KERNEL_API cAnswer
-{
-public:
-    int  sock;                 // +0x0004  listening socket, then the accepted one (-1: none)
-    int  port;                 // +0x0008  param + 5001
-    char buffer[0x2010 - 0x0C]; // +0x000C request: 3 ints + data; reply: length + data
-#ifdef KERNEL_EXPORTS
-    char *data;                // +0x2010  current chunk (EngAlloc'd; Answer may replace it)
-    int   dataSize;            // +0x2014
-#else
-    int  _unk_0x2010;          // +0x2010
-    int  _unk_0x2014;          // +0x2014
-#endif
-    bool connected;            // +0x2018  a client was accepted
-#ifndef KERNEL_EXPORTS
-    char _pad_0x2019[3];
-#endif                         // (DLL: implicit padding; cAnswer's implicit copy/operator= stop at +0x2018)
-
-    virtual ~cAnswer();
-    virtual int Answer(int, int, int) = 0;
-#ifndef KERNEL_EXPORTS
-    virtual bool CheckVersion(_iobuf *f);
-    virtual bool AcceptConnexion();
-#else
-    // DLL view: header inlines (LTCG COMDATs folded by ICF into 0x10007090 and 0x10012300)
-    virtual bool CheckVersion(_iobuf *f) { return true; }
-    virtual bool AcceptConnexion() { return true; }
-#endif
-
-    cAnswer(int port);
-    bool Poll();
-    bool Load(char *file);
-};
+// The network "answer" server used by the editor connection and its client (cServer/cServer.cpp).
+#include "cServer/cServer.h"     // cAnswer, cServer
 ENG_ASSERT_SIZE(cAnswer, 0x201C);
 
 class KERNEL_API cEngAnswer : public cAnswer
@@ -2049,33 +2014,6 @@ public: ENG_NO_IMPLICIT_MOVE(cEngAnswer)
     static sMaterial stdmat;
 };
 ENG_ASSERT_SIZE(cEngAnswer, 0x2250);
-
-class KERNEL_API cServer
-{
-public:
-#ifdef KERNEL_EXPORTS
-    // DLL view: the members (size 0x2094: the implicit operator=, 0x10007070, copies 0x825
-    // dwords) and the header-inline AccesResponseData (0x10007060, emitted in Load.cpp).
-    // The code is cServer/cServer.cpp, a non-/GL library object.
-    int   sock;                // +0x0000  -1: none
-    int   port;                // +0x0004  param + 5001
-    char  buffer[0x2004];      // +0x0008  request: 3 ints + data; reply: size + first data
-    char  host[0x80];          // +0x200C
-    char *response;            // +0x208C  EngAlloc'd reply (GetResponseData hands it over)
-    bool  connected;           // +0x2090
-#endif
-    cServer(char *host, int port);
-    ~cServer();
-    int Request(int, int, char *, int);
-    char *GetResponseData();
-#ifdef KERNEL_EXPORTS
-    char *AccesResponseData() { return response; }
-#else
-    char *AccesResponseData();
-#endif
-private:
-    bool Connect();
-};
 
 #endif // KERNEL_NO_ANSWER
 

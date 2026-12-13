@@ -43,7 +43,7 @@ public:
     virtual int Answer(int, int, int);          // 0x4da190
     virtual bool CheckVersion(_iobuf *f);       // 0x4d7720
     void LoadFile(char *file);                  // 0x4d76d0
-    char *Chunk() { return (char *)_unk_0x2010; }  // data of the current chunk
+    char *Chunk() { return data; }         // data of the current chunk
     sRuntimeInstance *Clones() { return clones; }
 };
 
