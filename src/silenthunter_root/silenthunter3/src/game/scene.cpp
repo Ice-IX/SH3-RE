@@ -1296,49 +1296,49 @@ void CGameSim::SetupSky()
                 break;
         if (m_sun)
             m_sunHalo = new CSunHalo(m_sun, "data/misc/sunhalo.tga");
-        SSkyEnvironment *env = (SSkyEnvironment *)m_lights->subObjects->FindByID(0, 0x2c913c15, 0);
+        EnvData *env = (EnvData *)m_lights->subObjects->FindByID(0, ENVDATA_CLASSID, 0);
         if (env)
         {
             CSeaWaves &sea = m_water.m_sea;
-            VecCopy(&sea.m_heightScale, &env->waveHeight);   // the grid scale (x, height, z) as one vector: stores through the
+            VecCopy(&sea.m_heightScale, &env->m_fScaleX);   // the grid scale (x, height, z) as one vector: stores through the
                                                              // inline's pointer keep their order edges to the later stores,
                                                              // which holds the ColorToQuat load back behind the second one
-            sea.m_20 = env->sea20;
-            sea.m_24 = env->sea24;
-            sea.m_normalScale = env->seaNormalScale;
-            sea.m_2c = env->sea2c;
-            sea.m_5c = env->sea5c;
-            ColorToQuat(env->seaColor1, *(Quat *)&sea.m_30, true);
-            ColorToQuat(env->seaColor2, *(Quat *)&sea.m_40, true);
-            m_water.geometry->radius = __max(env->waveHeight, env->sea18) * (1.0f / sqrt(2.0f)) * 3.0f;
-            sea.m_amplitude = env->seaAmplitude;
-            sea.m_windSpeed = env->seaWindSpeed;
-            sea.m_smallWaves = env->seaSmallWaves;
-            sea.m_dispersion = env->seaDispersion;
-            sea.m_choppiness = env->seaChoppiness;
-            sea.m_windDir[0] = env->seaWindDirX;
-            sea.m_windDir[2] = env->seaWindDirZ;
-            sea.m_58 = env->sea58;
-            sea.m_50 = env->sea50;
-            sea.m_54 = env->sea54;
-            sea.m_cutoff = (float)env->seaCutoff;
-            sea.m_cutoffScale = env->seaCutoffScale;
-            sea.m_60 = env->sea60;
-            sea.m_64 = env->sea64;
-            sea.m_68 = env->sea68;
-            m_water.m_330 = env->water330;
-            m_fogDistance = env->fogDistance;
-            m_fogAbove.start = env->fog7a8 / m_fogDistance;
-            m_fogAbove.end = env->fog7ac / m_fogDistance;
-            m_fogAbove.color = env->fogColor;
-            m_fogUnder.start = env->fog7b4 / m_fogDistance;
-            m_fogUnder.end = env->fog7b8 / m_fogDistance;
-            m_fogUnder.color = env->fogUnderColor;
-            m_water.m_334 = env->water334;
-            ColorToVector(env->color7c4, m_waterColor0, true);
-            m_waterAlpha0 = env->fog7d0;
-            ColorToVector(env->color7d4, m_waterColor1, true);
-            m_waterAlpha1 = env->fog7e0;
+            sea.m_20 = env->m_fBumpU;
+            sea.m_24 = env->m_fBumpV;
+            sea.m_normalScale = env->m_fBumpAmplitude;
+            sea.m_2c = env->m_fScaleNormal;
+            sea.m_5c = env->m_fEarthRadius;
+            ColorToQuat(env->m_LightColor, *(Quat *)&sea.m_30, true);
+            ColorToQuat(env->m_DarkColor, *(Quat *)&sea.m_40, true);
+            m_water.geometry->radius = __max(env->m_fScaleX, env->m_fScaleZ) * (1.0f / sqrt(2.0f)) * 3.0f;
+            sea.m_amplitude = env->m_fMaxWaveHeight;
+            sea.m_windSpeed = env->m_fWindSpeed;
+            sea.m_smallWaves = env->m_fSmallWaves;
+            sea.m_dispersion = env->m_fSeaSpeed;
+            sea.m_choppiness = env->m_fChoppyWave;
+            sea.m_windDir[0] = env->m_fWindX;
+            sea.m_windDir[2] = env->m_fWindZ;
+            sea.m_58 = env->m_nWaterOpacity;
+            sea.m_50 = env->m_fFresnel;
+            sea.m_54 = env->m_fFresnelUW;
+            sea.m_cutoff = (float)env->m_nLargeWavesArmonics;
+            sea.m_cutoffScale = env->m_fLargeWavesCoef;
+            sea.m_60 = env->m_fReflIntensity;
+            sea.m_64 = env->m_fReflBias;
+            sea.m_68 = env->m_fReflDeformation;
+            m_water.m_330 = env->m_fLodFactor;
+            m_fogDistance = env->m_fCamZMax;
+            m_fogAbove.start = env->m_fFogZMin / m_fogDistance;
+            m_fogAbove.end = env->m_fFogZMax / m_fogDistance;
+            m_fogAbove.color = env->m_FogColor;
+            m_fogUnder.start = env->m_fUWFogZMin / m_fogDistance;
+            m_fogUnder.end = env->m_fUWFogZMax / m_fogDistance;
+            m_fogUnder.color = env->m_UWFogColor;
+            m_water.m_334 = env->m_nPatches;
+            ColorToVector(env->m_UpLightColor, m_waterColor0, true);
+            m_waterAlpha0 = env->m_fUpLight;
+            ColorToVector(env->m_DownLightColor, m_waterColor1, true);
+            m_waterAlpha1 = env->m_fDownLight;
         }
         else
         {

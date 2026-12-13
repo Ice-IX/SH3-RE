@@ -37,60 +37,10 @@ void VecSub(float *out, float *a, float *b);    // 0x449be0 (SH3/Pages/MenuMovie
 
 #include "../Sensors/SensorsCtl.h"   // CSensorsCtl: the sensors controller of a unit (ctor 0x518670)
 
-// Environment parameters attached to the "Sky" object (sub-object id {0, 0x2c913c15}).
-// Field names describe where SetupSky copies them (see Sea.h for the CSeaWaves members).  This
-// is how a scene's sky file sets the sea look, the waves and the fog of an environment.
-struct SSkyEnvironment : public sRuntimeInstance
-{
-    float waveHeight;           // +0x18 -> sea +0x10 (copied with the next two as one vector: the tile x scale)
-    float sea14;                // +0x1c          vertical wave scale
-    float sea18;                // +0x20          tile z scale
-    float sea2c;                // +0x24
-    int   water334;             // +0x28
-    float sea20;                // +0x2c
-    float sea24;                // +0x30
-    float seaNormalScale;       // +0x34
-    float sea5c;                // +0x38
-    unsigned int seaColor1;     // +0x3c
-    unsigned int seaColor2;     // +0x40
-    float seaAmplitude;         // +0x44
-    float seaWindSpeed;         // +0x48
-    float seaSmallWaves;        // +0x4c
-    float seaDispersion;        // +0x50
-    float seaChoppiness;        // +0x54
-    float seaWindDirX;          // +0x58
-    float seaWindDirZ;          // +0x5c
-    float fog7a8;               // +0x60 (divided by fogDistance)
-    float fog7ac;               // +0x64 (divided by fogDistance)
-    unsigned int fogColor;      // +0x68
-    unsigned char sea58;        // +0x6c
-    float sea50;                // +0x70
-    float sea54;                // +0x74
-    float sea60;                // +0x78
-    float sea64;                // +0x7c
-    char  _pad_0x80[4];
-    float fogDistance;          // +0x84
-    char  _pad_0x88[4];
-    float fog7b4;               // +0x8c (divided by fogDistance)
-    float fog7b8;               // +0x90 (divided by fogDistance)
-    unsigned int fogUnderColor; // +0x94
-    float water330;             // +0x98
-    unsigned int color7c4;      // +0x9c
-    float fog7d0;               // +0xa0
-    unsigned int color7d4;      // +0xa4
-    float fog7e0;               // +0xa8
-    int   seaCutoff;            // +0xac
-    float seaCutoffScale;       // +0xb0
-    float sea68;                // +0xb4
-};
-
-// CGameInfo members called by the scene whose gameinfo.h declarations have the wrong
-// argument lists (CheckDepthReports takes 2 arguments, UpdateReports 3 different ones).
-struct CGameInfoCalls
-{
-    void CheckDepthReports(CGameSim *sim, float dt);            // 0x4fb150
-    void UpdateReports(int *state, CGameSim *sim, float dt);    // 0x4fa9f0
-};
+// The environment parameters attached to the "Sky" object (sub-object ENVDATA_CLASSID): SH3Controllers' EnvData;
+// SetupSky copies them into the sea (Sea.h's CSeaWaves) and the fog (above water: m_fFogZMin / Max over the camera
+// far plane m_fCamZMax; under water: m_fUWFog*).
+#include "../SH3Controllers/EnvData.h"
 
 // CGameSim +0x7f0, the crew AI of the player's boat (updated every sub step): Mission/MisFight.h CCrewAI
 // (scene.cpp includes it).

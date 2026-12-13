@@ -1584,6 +1584,9 @@ listed here and in the commit):
   m_858._unk_0x80[0], MAT_LODBIAS / MAT_94 sMaterial::lodBias[0] / [1] (Kernel.h's exe view: +0x90 was int
   _unk_0x90[4]; the DLL view is unchanged). WaterObject's program +0x34 is sVertexProgram::errorText. V1: one accepted
   codegen-only difference: CGameSim::RenderPostEffect schedules a push 0 one store earlier.
+- scene_decls.h's SSkyEnvironment is SH3Controllers' EnvData (ENVDATA_CLASSID 0x2C913C15; same layout: e.g. fogDistance
+  = m_fCamZMax, the two pads m_fCamZMin / m_fCamAngle); CGameInfoCalls (unused, a second declaration of CGameInfo) goes.
+  V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
