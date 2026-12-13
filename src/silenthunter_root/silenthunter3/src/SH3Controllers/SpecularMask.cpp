@@ -46,7 +46,7 @@ void SpecularMask::Action(float dt)
             //
             // (These comment lines keep the EngAlloc below on its original line, 48.)
             ps = new(__FILE__, __LINE__) LocalPixelShader("SpecularPixelShader", (unsigned char *)g_SpecularPS, strlen(g_SpecularPS), 0);
-        FLD(sPixelShader *, mat, 0xA0) = ps;
+        mat->_unk_0xa0 = ps;   // the material's pixel shader
         ps->refcount++;
         mat->Update();
         Remove();

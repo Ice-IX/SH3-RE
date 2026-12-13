@@ -31,7 +31,7 @@ sRuntimeClass *MipMapBias::GetRuntimeClass() { return &g_MipMapBiasClass; }
 // FUNCTION: SH3CONTROLLERS 0x1000b740
 void MipMapBias::Action(float dt)
 {
-    FLD(float, target, 0x90) = m_fBias;
+    ((sMaterial *)target)->lodBias[0] = m_fBias;
     Remove();
     DeleteMe();
 }

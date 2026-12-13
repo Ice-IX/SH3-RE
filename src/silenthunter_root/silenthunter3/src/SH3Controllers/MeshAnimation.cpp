@@ -60,8 +60,8 @@ void MeshAnimation::Action(float dt)
         memcpy(g->faces = EngAlloc(g->numFaces << 4, __FILE__, __LINE__), g->source->faces, g->numFaces << 4); //@L60
         memcpy(g->vertices = (float (*)[3])EngAlloc(g->numVertices * sizeof(float[3]), __FILE__, __LINE__), g->source->vertices, g->numVertices * sizeof(float[3]));
         memcpy(g->normals = (float (*)[3])EngAlloc(g->numVertices * sizeof(float[3]), __FILE__, __LINE__), g->source->normals, g->numVertices * sizeof(float[3]));
-        sRefTarget *c = (sRefTarget *)g->controllers; g->sharedFlags |= 1;
-        if (c && FLD(void *, c, 0x2C) != g->vertices) FLD(void *, c, 0x2C) = g->vertices;
+        sController *c = (sController *)g->controllers; g->sharedFlags |= 1;
+        if (c && c->target != g->vertices) c->target = g->vertices;
     }
     if (!g->_unk_0xa0) {
         bool mod = ((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, 0x180FF4A7, 0) != 0;   // the render controllers (BumpMap)
@@ -77,8 +77,8 @@ void MeshAnimation::Action(float dt)
             Link((sAutoList **)&obj->_unk_0xa0);   // becomes a render controller of the object
         }
     }
-    for (sRefTarget *c = (sRefTarget *)obj->geometry->controllers; c; c = (sRefTarget *)c->next)
-        FLD(int, c, 0x38) = 0;
+    for (sController *c = (sController *)obj->geometry->controllers; c; c = (sController *)c->next)
+        c->_unk_0x38 = 0;
     if (obj->_unk_0xb0 && obj->geometry->_unk_0xa4) {
         ComputeNormals(obj->geometry);
         obj->geometry->UpdateDrawList(0, 0xFFFFFFFF, true);

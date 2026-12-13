@@ -249,7 +249,7 @@ bool CRadarView::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         c.z = 1.0f;
         c.w = 1.0f;
         m_pScreen->SetColor(&c);
-        FLD(float, m_pScreen, 0x4C) = a;
+        m_pScreen->_unk_0x4c = a;
         if (GetTimeCompr((E_TimeCompr)0x12) != 0.0f)
             Update(0.01f, 5.0f);
         cam->SetRenderTarget(m_pScreen->textures[0], 0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);

@@ -1639,6 +1639,11 @@ listed here and in the commit):
 - SH3Controllers, Kernel fields (batch 1): Caustics, EffectChoices, Lod read sObject::world / world.t / local.t and the
   render list _unk_0xa0; Label's category lists are &controllers / &_unk_0xa0 / &subObjects; InteriorLight and
   CityLights read sLight::color / lit; RayTracedHalo the render list. V1: PASS.
+- SH3Controllers batch 2: Kernel.h's client sMaterial pad +0x3C..+0x4B is split (+0x40 selfColor, SelfColor's packed
+  colour); SelfColor / RadarView write selfColor / _unk_0x4c, CityLights _unk_0x80[0], MipMapBias lodBias[0],
+  SpecularMask the pixel shader _unk_0xa0; MeshAnimation reads its geometry controllers as sController (target,
+  _unk_0x38). Left: MinRenderDim (+0x28 / +0xA8: sObject's own +0xA8 is the min render dim, Object.cpp), WaterReflection
+  (camera +8, object +0xB0), Caustics' gliGenericImage (no declaration yet). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -903,7 +903,7 @@ struct KERNEL_API sMaterial : public sRefTarget
 #ifndef KERNEL_EXPORTS
     float      colorVec[3];    // +0x2C
     float      alpha;          // +0x38
-    char       _pad_0x3c[0x4C - 0x3C];
+    int        _unk_0x3c; unsigned int selfColor; int _unk_0x44, _unk_0x48;   // +0x3C; +0x40 the packed self colour (SH3Controllers' SelfColor)
     float      _unk_0x4c;      // +0x4C  (sh3.exe PageInterior sets 0.5 on the screen material)
     sTexture  *textures[4];    // +0x50 (refcounted at +0x18)
     unsigned int _unk_0x60[4][2]; int _unk_0x80[4]; float lodBias[4];   // +0x60 per stage (as the DLL view); +0x80 per stage a colour (EnvSim sets it); +0x90 per stage the mip LOD bias (game/SunHalo.cpp)
