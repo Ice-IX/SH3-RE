@@ -149,10 +149,11 @@ extern sUnitContact* g_pOwnContact;                             // 0x554698 (Mis
 #include "../../Sim/Submarine.h"                             // unit_Submarine: the player's boat (m_4)
 #include "../../Mission/MisContacts.h"                         // sUnitContact::m_pInfo
 #include "../../Mission/PlatformsInfo.h"
+#include "../../SH3Controllers/SelfColor.h"                 // SelfColor::SetVariables
 #line 207
 #define DIALS_SIM ((CGameSim*)m_root)
 #define DIALS_SUB ((unit_Submarine*)m_4)
-#define DIALS_EXTRA ((int*)m_extra)
+//
 
 // Per frame: fills the value table the dials (and the game's dials controllers, see Load) read.
 // Slots as computed here (names of the game quantities are inferred where the source member is unnamed):
@@ -171,7 +172,7 @@ extern sUnitContact* g_pOwnContact;                             // 0x554698 (Mis
 //      last two digits   47 gun elevation, following the guns at up to 90 deg/s   63 guns +0x2c
 //   48..53 torpedo tube doors open   54 selected weapon elevation   55 weapon not manned   56 not on auto
 //   57 turret ammo   58..61 turret bearing digits (units .. thousands)   62 always 0
-// m_extra (as ints): 0..5 tube state (2 ready, 1 loading or reloads left, 0 empty), 6 wire-guided tube
+// m_extra: 0..5 tube state (2 ready, 1 loading or reloads left, 0 empty), 6 wire-guided tube
 // with automatic speed, 7 / 8 sub states +0x390 / +0x394 == 2, 9 / 10 slot 37 / 38 below 0.2,
 // 11 TDC lock (1 locked, 2 not).  The tube selection test never fires (`sel` starts at -1), so slot 6
 // tests tube -1 -- the original code behaves the same way.
@@ -305,16 +306,16 @@ void CGuiDials::Action(float dt)
             st = 1;
         else
             st = 0;
-        DIALS_EXTRA[i] = st;
+        m_extra[i] = st;
         if (sel != -1 && tdc->IsTubeSelected(i))
             sel = i;
     }
-    DIALS_EXTRA[6] = !tdc->m_bManualSpeed && tdc->IsWireGuided(sel) ? 1 : 0;
-    DIALS_EXTRA[7] = DIALS_SUB->m_370.m_n20 == 2;
-    DIALS_EXTRA[8] = DIALS_SUB->m_370.m_n24 == 2;
-    DIALS_EXTRA[9] = m_values[37] < 0.2f ? 1 : 0;
-    DIALS_EXTRA[10] = m_values[38] < 0.2f ? 1 : 0;
-    DIALS_EXTRA[11] = !tdc->m_bLocked + 1;
+    m_extra[6] = !tdc->m_bManualSpeed && tdc->IsWireGuided(sel) ? 1 : 0;
+    m_extra[7] = DIALS_SUB->m_370.m_n20 == 2;
+    m_extra[8] = DIALS_SUB->m_370.m_n24 == 2;
+    m_extra[9] = m_values[37] < 0.2f ? 1 : 0;
+    m_extra[10] = m_values[38] < 0.2f ? 1 : 0;
+    m_extra[11] = !tdc->m_bLocked + 1;
 }
 
 // FUNCTION: SH3 0x004a2670
@@ -351,7 +352,7 @@ void CGuiDials::Load()
     m_values[4] = 4.0f;
     m_140 = 0;
     m_144 = false;
-    IDialsCtl* ctl = (IDialsCtl*)utl::FindCtl(m_root, 0x6479faf4, true);
+    IDialsCtl* ctl = (IDialsCtl*)utl::FindCtl(m_root, 0x6479faf4, true);   // Dial
     if (ctl)
         ctl->SetValues(m_values, SH3Commands::GetCommandID);
     CIniFile ini("data/menu/cfg/Dials.cfg", false);
@@ -394,7 +395,7 @@ void CDial::Update(unsigned int pageID, bool mouse)
 }
 
 // root = the game sim; m_4 = the player sub's sub-object 0x2e7a6593 (found under the sim's +0x7f8).
-// The tube-state table m_extra goes to the controller with class id 0xe1eb5228.
+// The tube-state table m_extra goes to the SelfColor controllers (their LI_* variables).
 // FUNCTION: SH3 0x004a28b0
 CGuiDials::CGuiDials(sObject* root)
 {
@@ -410,9 +411,9 @@ CGuiDials::CGuiDials(sObject* root)
     m_dials = 0;
     m_count = 0;
     Load();
-    IDialsCtl* ctl = (IDialsCtl*)utl::FindCtl(m_root, 0xe1eb5228, true);
+    SelfColor* ctl = (SelfColor*)utl::FindCtl(m_root, SELFCOLOR_CLASSID, true);
     if (ctl)
-        ctl->SetExtra(m_extra);
+        ctl->SetVariables(m_extra);
     m_140 = 0;
     m_144 = false;
 }

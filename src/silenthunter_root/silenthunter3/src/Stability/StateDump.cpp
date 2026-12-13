@@ -582,7 +582,7 @@ void DumpBoat(void *sim)
     for (int i = 0; i < 64; i++)
         PutF(KI("boat", "dial", i), d->m_values[i]);
     for (int i = 0; i < 12; i++)
-        PutF(KI("boat", "dialExtra", i), d->m_extra[i]);
+        PutF(KI("boat", "dialExtra", i), *(float *)&d->m_extra[i]);   // the int bits as before (dumps stay comparable)
     const char *sub = (const char *)d->m_4;
     PutB("boat.sub", sub != 0);
     if (!sub)

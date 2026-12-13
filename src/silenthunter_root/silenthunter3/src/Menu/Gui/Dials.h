@@ -24,16 +24,14 @@
 #define DIAL_RELATIVEDRAG   0x08    // "RelativeDrag": dragging moves relative to the value
 #define DIAL_LOGARITHMIC    0x10    // "Logarithmic"
 
-// The dials controller of the game (slot 14 receives the value table, slot 16 the
-// extra values).
+// SH3Controllers' Dial (DIAL_CLASSID 0x6479FAF4) as sh3.exe calls it: slot 14 receives the value table.  (Dial.h
+// cannot be included here: its DialCore.h has the act's own, smaller CDial.)  The extra values go to SelfColor.
 struct IDialsCtl {
     virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
     virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
     virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
     virtual void _v12(); virtual void _v13();
     virtual void SetValues(float* values, int (*getID)(const char* name));   // 0x38
-    virtual void _v15();
-    virtual void SetExtra(float* values);                                     // 0x40
 };
 
 struct SDialSnd {

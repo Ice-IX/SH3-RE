@@ -1,7 +1,7 @@
 // Periscope.h -- the periscope / UZO page base (PeriscopePage.cpp, 0x4ae050-0x4aed3f) and the
-// view/keys helpers it owns (PeriscopeView.cpp, 0x4b0050..).  Same class layout and member
-// names as SH3/Pages/PeriscopePage.h (worker F's declaration for the derived pages), plus
-// the members this library calls.  View/keys member names are reconstructed.
+// view/keys helpers it owns (PeriscopeView.cpp, 0x4b0050..).  The one declaration of the
+// class (SH3/Pages/PeriscopePage.h includes this file for the derived pages).
+//  View/keys member names are reconstructed.
 #pragma once
 
 #include "menucontrols.h"           // ../Menubase/ via /I

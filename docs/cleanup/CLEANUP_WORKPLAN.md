@@ -1620,6 +1620,11 @@ listed here and in the commit):
   them, the client has in-class noinline bodies) and NavMap includes it. SSelectionViewV / STubeOffsetsV are
   unit_Submarine::m_pWeapons / wpn_SubTorpedoSys::m_fLimit[2] (the fore / aft launch points). V1: one accepted
   order-only difference: NavMap.cpp's .data variables are placed in another order (DestroyMapViews' addresses).
+- Menu/Gui: CGuiDials::m_extra is int[12] (it was float, written through DIALS_EXTRA as ints): the interior-light
+  variables handed to SH3Controllers' SelfColor::SetVariables (was IDialsCtl slot 16 SetExtra). IDialsCtl stays as
+  Dial's view (slot 14 SetValues): SH3Controllers/Dial.h cannot be included in sh3.exe, its DialCore.h has the act's
+  own 0x48-byte CDial (a second class of that name; C9). StateDump prints the same bits (dumps stay comparable).
+  Periscope.h's comment updated. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -13,7 +13,7 @@ struct CGuiDials {
     CDial* m_dials;                 // +0x08
     int m_count;                    // +0x0c
     float m_values[64];             // +0x10
-    float m_extra[12];              // +0x110
+    int m_extra[12];                // +0x110 the interior-light variables (SH3Controllers' SelfColor::SetVariables)
     float m_140;                    // +0x140
     bool m_144;                     // +0x144
 
