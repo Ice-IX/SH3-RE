@@ -644,7 +644,7 @@ public:
     SFlotillaCfg m_flotillas[10];   // +0x236358
     int        m_flotillasByYear[10][11];   // +0x281358  [year - 1939]: year, flotillas starting then (-1)
     unsigned char m_subCrewSlots[4][200];   // +0x281510  basic.cfg [SUBMARINE%d] "%d"
-    int        m_281830;            // +0x281830  the player's damage controller (sub-object 0x2e7a6593), looked up once per patrol
+    unit_Submarine *m_281830;       // +0x281830  the player boat's controller (sub-object 0x2e7a6593), looked up once per patrol
     int        m_281834;            // +0x281834
     bool       m_281838;            // +0x281838  new / deleted career pending (NewCareerSlot, DeleteCurrentCareer; cleared by LoadCareer)
     PAD(0x281839, 0x28183a);

@@ -443,7 +443,7 @@ bool CRadioReports::AreRadioReportsOn()
     CGameSim* sim = GameSim();
     bool bad = true;
     if (sim->m_gameInfo->IsCrewSlotFilled(3) && !(g_gaugeRecord2[2] >= 0.6f) && !(g_gaugeRecord2[5] >= 0.6f)) {
-        int ctl = sim->m_gameInfo->m_281830;
+        unit_Submarine* ctl = sim->m_gameInfo->m_281830;
         if (ctl)
             bad = GetUnitDepth((unit_Ship*)ctl) < -20.0f;
     }

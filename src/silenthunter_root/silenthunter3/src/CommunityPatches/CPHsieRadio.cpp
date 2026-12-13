@@ -13,7 +13,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
-#include "../game/gameinfo_decls.h"            // CGameSim; SHullInfo (gameinfo_decls.h)
+#include "../game/gameinfo_decls.h"            // CGameSim; ColisionableObject (gameinfo_decls.h)
 
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
 #include "../Sim/Submarine.h"             // unit_Submarine (the fuel)
@@ -31,10 +31,10 @@ bool HullLow(void* sim)
     CGameSim* s = (CGameSim*)sim;
     if (!s || !s->m_player)
         return false;
-    SHullInfo* h = (SHullInfo*)s->m_player->FindSubObjectByID(0, 0x3420f55b, 0);
+    ColisionableObject* h = (ColisionableObject*)s->m_player->FindSubObjectByID(0, COLOBJECT_CLASSID, 0);
     if (!h)
         return false;
-    return !(h->m_hull / h->m_maxHull >= 0.5f);
+    return !(h->m_fMaxHitPoints / h->m_fHitPoints >= 0.5f);
 }
 
 // H.sie V16B1: the fuel test (< 1/3 of the tank, NaN counts as low).

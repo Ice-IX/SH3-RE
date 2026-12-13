@@ -42,7 +42,7 @@ namespace
 
 // The player boat's CColisionableObject (SH3Collisions/ColisionableObject.h): +0xb4 the full hit points,
 // +0xb8 the remaining ones (m_fMaxHitPoints), reached as the patches do: loader +0x2240 -> +0x24 -> +0x4c.
-SHullInfo* PlayerHull()
+ColisionableObject* PlayerHull()
 {
     if (!g_pSim || !Sim()->m_loader)
         return 0;
@@ -50,7 +50,7 @@ SHullInfo* PlayerHull()
     if (!a)
         return 0;
     char* b = *(char**)(a + 0x24);
-    return b ? *(SHullInfo**)(b + 0x4c) : 0;
+    return b ? *(ColisionableObject**)(b + 0x4c) : 0;
 }
 
 void* MenuModal()
@@ -238,9 +238,9 @@ void StieblerCmdSceneFrame(float gameSeconds)
     }
     if (!due)
         return;
-    SHullInfo* h = PlayerHull();
+    ColisionableObject* h = PlayerHull();
     if (h)
-        h->m_hull = 2.0f;
+        h->m_fMaxHitPoints = 2.0f;
     g_cps.stiebler.surrenderArmed = 0;
 }
 
@@ -261,8 +261,8 @@ void SurrenderPatrolReport(char* line)
     g_cps.stiebler.surrenderState = 0;
     if (!g_cps.stiebler.surrenderArmed)
         return;
-    SHullInfo* h = PlayerHull();
-    g_cps.stiebler.surrenderHullPercent = h && h->m_maxHull != 0.0f ? h->m_hull / h->m_maxHull * 100.0f : 100.0f;
+    ColisionableObject* h = PlayerHull();
+    g_cps.stiebler.surrenderHullPercent = h && h->m_fHitPoints != 0.0f ? h->m_fMaxHitPoints / h->m_fHitPoints * 100.0f : 100.0f;
     g_cps.stiebler.surrenderState = 1;
     g_cps.stiebler.surrenderFinalPage = 0;
     g_cps.stiebler.surrenderStartMinute = (unsigned short)core::MinuteOfDay();

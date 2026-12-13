@@ -326,7 +326,7 @@ done:
 extern float g_lastHull;            // 0x566a28 (game/gameinfo.cpp)
 
 #define SND_SIM (g_pGame->m_sim)
-#define PLAYER_DEPTH (PlayerUnit(SND_SIM)->m_pDepth->m_depth + PlayerUnit(SND_SIM)->m_94)
+#define PLAYER_DEPTH (PlayerUnit(SND_SIM)->geometry->bboxMax[1] + PlayerUnit(SND_SIM)->world.t[1])
 #define STATE (SND_SIM->m_gameInfo->m_1fea58)
 #define CAREER (SND_SIM->m_gameInfo)
 

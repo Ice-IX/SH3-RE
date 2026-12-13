@@ -9959,7 +9959,7 @@ void CPageBarracks::TrainSkill(float* p, int cat, float* acc)
     *acc = 0;
 }
 
-// ---- UpdateCrew (0x435b30) declarations.  The views below are the ones of game/gameinfo_decls.h (SDamageCtl/SDamageNode/SDamageRec, SZoneNode/SDamageZone), with the members this function needs in addition (zone virtuals, node +0xc).
+// ---- UpdateCrew (0x435b30) declarations.  The objects are the ones CGameInfo::CheckDamageStatus reads (unit_Ship's wpn_Cannons, SelNode / CZoneState), with the members this function needs in addition (zone virtuals, node +0xc).
 extern char g_reportIdx[];                  // 0x566898  zone type -> gauge index (-1: none) (gameinfo.cpp's name)
 #define g_566898 g_reportIdx
 // The torpedo tube objects are the `dummy' pointers of four of Game.cpp's UZO slots (GameShared.h; fableL4: views bound to the defining objects)

@@ -1555,6 +1555,18 @@ listed here and in the commit):
 - Game.h's CGameI (a second declaration of CGame) goes: its three members are CGame::InitTorpedoRoom,
   ResetTorpedoDrag and InitShellGuns (were GetObj40000000_40c4b0 / _40abb0 / GetObj01000000_411190; PagesI_ext.h's
   GameI() goes). sh3.order renamed. V1: PASS with the renames paired.
+- game/'s views of the player boat go (gameinfo_types.h / gameinfo_decls.h; users gameinfo.cpp, SoundSM, RadioReports,
+  CPHsieCrew, CPHsieRadio, CPStieblerCmd, CPStieblerSim): CPlayerUnit is the player's sObject (SDepthInfo m_74 / m_depth
+  = geometry->bboxMin[1] / bboxMax[1], m_94 / m_pos = world.t, m_pModel = the render controller list _unk_0xa0) and,
+  found as sub-object 0x2e7a6593, unit_Submarine (CGameInfo::m_281830 is now unit_Submarine*; SDamageCtl's m_parent /
+  m_unit are target / SSimFound::m_p). Its "damage" list is SSimArmament::m_pWeapons: SDamageRec is wpn_Cannon (m_134
+  m_n134 the gun type, m_13c..m_154 the rounds m_n138[1,3,5,7], m_pDamage m_pA4), and the "flood" holder is the torpedo
+  system (m_comp[k] = m_pWeapons->m_Banks[k]: m_n0 / m_ppSlots). So CGameInfo::CountDamage counts deck-gun rounds and
+  loaded torpedo slots (name kept; C9). SHullInfo is ColisionableObject (m_fHitPoints, m_fMaxHitPoints the remaining
+  points, m_nDamageType); SZoneNode / SDamageZone / SZoneType are SelNode / CZoneState / CZone. V1: PASS except the
+  accepted order-only difference: SoundSM's g_SoundSMRegister and s_stabSw_FixCrewSoundVariant6 trade places in .data
+  (SetSoundVariant's instructions keep their bytes; only the nearest symbol label changes). CP PlayerHull renamed by
+  return type (not in sh3.order).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

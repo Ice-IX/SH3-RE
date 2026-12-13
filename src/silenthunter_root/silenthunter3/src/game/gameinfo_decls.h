@@ -22,22 +22,17 @@ bool IsBowAspect(class CEarthCoords *pos, float *dir, CEarthCoords *target, floa
 #include "../Mission/Logging.h"   // CLogbook, CLogText (vtable 0x5237a4: Load, Save; no destructor slot)
 
 // CMisUnitsConfig's virtuals (CGameSim::m_7ec, Mission/MisUnitsConfig.h), up to slot 6.
-// The player's damage controller (sub-object {0, 0x2e7a6593} of the player unit, CGameInfo::m_281830).
-struct SDamageCtl { PAD(0, 0x2c); sObject *m_parent; PAD(0x30, 0x130); void *m_unit; PAD(0x134, 0x2bc); SDamageNode *m_damage; };
-// Damage zones of the player's boat (list g_FullSelNodes, node +0x14); children are zones too.
-struct SZoneType { PAD(0, 8); int m_id; };
-struct SDamageZone
-{
-    PAD(0, 8);
-    SDamageZone **m_children;       // +0x08
-    int        m_nChildren;         // +0x0c
-    SZoneType *m_type;              // +0x10
-    float      m_damage;            // +0x14
-    int        m_kind;              // +0x18
-    float      m_1c;                // +0x1c
-};
-struct SZoneNode { PAD(0, 4); SZoneNode *next; PAD(8, 0x14); SDamageZone *m_zone; };
-extern sAutoList *g_FullSelNodes;   // 0x5547d4 (Mission/MisSelection.cpp; read as SZoneNode)
+// The player boat (CGameSim::m_player, an sObject): its controller unit_Submarine (sub-object 0x2e7a6593: the guns
+// SSimArmament::m_pWeapons, wpn_Cannon; the torpedo rooms m_pWeapons->m_Banks), its hull ColisionableObject
+// (user data COLOBJECT_CLASSID), the damage zones of its selection points (Mission's SelNode list g_FullSelNodes,
+// SH3Collisions' CZoneState).
+#include "../Sim/Submarine.h"
+#include "../Sim/SubTorpedoSys.h"
+#include "../Sim/Cannon.h"
+#include "../Mission/MisSelection.h"
+#include "../SH3Collisions/SH3ZonesCtrl.h"
+#include "../SH3Collisions/ColisionableObject.h"
+extern sAutoList *g_FullSelNodes;   // 0x5547d4 (Mission/MisSelection.cpp; SelNodes)
 extern char g_reportIdx[200];       // 0x566898  zone type -> g_gaugeRecord index (-1: none); gameinfo.cpp's own name for it
 #define g_566898 g_reportIdx
 extern char g_566960[];             // 0x566960  equipment item -> g_gaugeRecord2 index (-1: none)
@@ -86,7 +81,7 @@ public:
 
 #include "GameSim.h"                // CGameSim (CGame::m_sim, CGame+0xd8)
 // The player's unit object (CGameSim::m_player) as gameinfo reads it.
-inline CPlayerUnit *PlayerUnit(CGameSim *sim) { return (CPlayerUnit *)sim->m_player; }
+inline sObject *PlayerUnit(CGameSim *sim) { return sim->m_player; }
 
 #include "../SH3/Game.h"            // CGame, g_pGame (gameinfo reads m_sim)
 

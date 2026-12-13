@@ -1328,7 +1328,7 @@ int CGameInfo::IsPlayerAtSurface(CGameSim *sim)
 {
     if (sim->m_gameInfo->m_1da484)
         return 0;
-    if (!(PlayerUnit(sim)->m_pDepth->m_depth + PlayerUnit(sim)->m_94 > 0.1f))   // surfaced: depth + m_94 not above 0.1 (scene units)
+    if (!(PlayerUnit(sim)->geometry->bboxMax[1] + PlayerUnit(sim)->world.t[1] > 0.1f))   // surfaced: depth + m_94 not above 0.1 (scene units)
         return 1;
     return 0;
 }
@@ -1382,22 +1382,22 @@ void CGameInfo::UpdateGauge2(float f, int idx, int *cntEq, int *cntLE, int *cntG
 // FUNCTION: SH3 0x004e1c00
 void CGameInfo::UpdateHull(CGameSim *sim, int *cntEq, int *cntGE, int *cntLT, int a, int *out, int)
 {
-    SHullInfo *hull = (SHullInfo *)PlayerUnit(sim)->m_pModel->FindByID(0, 0x3420f55b, 0);
+    ColisionableObject *hull = (ColisionableObject *)((sRuntimeInstance *)PlayerUnit(sim)->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0);
     if (!hull)
         return;
-    m_hull = hull->m_maxHull;
-    if (hull->m_hull == hull->m_maxHull)
+    m_hull = hull->m_fHitPoints;
+    if (hull->m_fMaxHitPoints == hull->m_fHitPoints)
         ++*cntEq;
-    else if (hull->m_hull >= g_lastHull)
+    else if (hull->m_fMaxHitPoints >= g_lastHull)
         ++*cntGE;
     else
         ++*cntLT;
-    if (hull->m_hull <= 0.0f || hull->m_hull > m_hull) {
-        Classify(a, hull->m_170, out);
+    if (hull->m_fMaxHitPoints <= 0.0f || hull->m_fMaxHitPoints > m_hull) {
+        Classify(a, hull->m_nDamageType, out);
         g_lastHull = 0;
         return;
     }
-    g_lastHull = hull->m_hull;
+    g_lastHull = hull->m_fMaxHitPoints;
 }
 // True once per change of the hull report counter m_1fea6c.
 // FUNCTION: SH3 0x004e1cd0
@@ -1451,20 +1451,20 @@ bool CGameInfo::HasUnseenEnemyContacts()
 // FUNCTION: SH3 0x004e1df0
 void CGameInfo::CountDamage(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB)
 {
-    sRuntimeInstance *obj = PlayerUnit(sim)->Inst()->FindSubObjectByID(0, 0x2e7a6593, 0);
-    CPlayerUnit *unit = (CPlayerUnit *)obj;
+    sRuntimeInstance *obj = ((sRuntimeInstance *)PlayerUnit(sim))->FindSubObjectByID(0, 0x2e7a6593, 0);
+    unit_Submarine *unit = (unit_Submarine *)obj;
     if (!flood) {
-        for (SDamageNode *n = unit->m_damage; n; n = n->next) {
-            SDamageRec *r = n->m_rec;
-            if (r->m_13c) { if (!r->m_134) *dmgA += r->m_13c; else *dmgB += r->m_13c; }
-            if (r->m_144) { if (!r->m_134) *dmgA += r->m_144; else *dmgB += r->m_144; }
-            if (r->m_14c) { if (!r->m_134) *dmgA += r->m_14c; else *dmgB += r->m_14c; }
-            if (r->m_154) { if (!r->m_134) *dmgA += r->m_154; else *dmgB += r->m_154; }
+        for (SSimAutoList *n = unit->SSimArmament::m_pWeapons; n; n = (SSimAutoList *)n->next) {
+            wpn_Cannon *r = (wpn_Cannon *)n->m_pCtl;
+            if (r->m_n138[1]) { if (!r->m_n134) *dmgA += r->m_n138[1]; else *dmgB += r->m_n138[1]; }
+            if (r->m_n138[3]) { if (!r->m_n134) *dmgA += r->m_n138[3]; else *dmgB += r->m_n138[3]; }
+            if (r->m_n138[5]) { if (!r->m_n134) *dmgA += r->m_n138[5]; else *dmgB += r->m_n138[5]; }
+            if (r->m_n138[7]) { if (!r->m_n134) *dmgA += r->m_n138[7]; else *dmgB += r->m_n138[7]; }
         }
     }
     for (int k = 0; k < 2; k++) {
-        for (int i = 0; i < unit->m_flood->m_comp[k].m_count; i++)
-            if (unit->m_flood->m_comp[k].m_flags[i])
+        for (int i = 0; i < unit->m_pWeapons->m_Banks[k].m_n0; i++)
+            if (unit->m_pWeapons->m_Banks[k].m_ppSlots[i])
                 compartments[k]++;
     }
 }
@@ -1518,7 +1518,7 @@ bool CGameInfo::CheckContactDistance(CGameSim *sim, int flood, int *compartments
         bool fix = STAB_FIX(FixDangerStateTest);   // SIM-209 (B, FixDangerStateTest): the values, not the pointers
         if (!compartments[0] && !compartments[1] && (fix ? !*dmgA && *dmgB : !dmgA && dmgB))
             return false;
-        float dist = FastDistance(PlayerUnit(sim)->m_pos, target->m_pObject->world.t) * 10.0f;
+        float dist = FastDistance(PlayerUnit(sim)->world.t, target->m_pObject->world.t) * 10.0f;
         if (!flood) {
             if (fix ? *dmgA != 0 : dmgA != 0)
                 return true;
@@ -1549,7 +1549,7 @@ void CGameInfo::GetHullMessage(int *out, int a, int b, int)
 // FUNCTION: SH3 0x004e21d0
 bool CGameInfo::IsPeriscopeDepth(CGameSim *sim)
 {
-    return PlayerUnit(sim)->m_pDepth->m_74 + PlayerUnit(sim)->m_94 > -1.2f;   // bool: CheckContactsInRange
+    return PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f;   // bool: CheckContactsInRange
     // tests the result with `test al,al` (0x4efe40); the comparison form gives the original `mov eax,1` / `xor eax,eax`
     // (an int declaration made the caller test eax).
 }
@@ -5008,10 +5008,10 @@ template <class T> __forceinline void WatchReport(CGameInfo *gi, CGameSim *sim, 
 }
 
 // Non-null if the parent of rec's object is on the parent chain of the object ap points to.
-__forceinline sObject *IsOnParentChain(sAutoPointer &ap, SDamageRec *rec)
+__forceinline sObject *IsOnParentChain(sAutoPointer &ap, wpn_Cannon *rec)
 {
     for (sObject *o = (sObject *)ap.Get(); o; o = o->parent)
-        if (o->parent == rec->m_parent)
+        if (o->parent == rec->target)
             return o->parent;
     return 0;
 }
@@ -5029,11 +5029,11 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
     int item = 0x40;
     int i;
     if (!m_281830)
-        m_281830 = (int)PlayerUnit(sim)->Inst()->FindSubObjectByID(0, 0x2e7a6593, 0);
+        m_281830 = (unit_Submarine *)((sRuntimeInstance *)PlayerUnit(sim))->FindSubObjectByID(0, 0x2e7a6593, 0);
     if (m_281830) {
-        for (SDamageNode *n = ((SDamageCtl *)m_281830)->m_damage; n; n = n->next) {
-            SDamageRec *rec = n->m_rec;
-            if (rec->m_134 == 1) {
+        for (SSimAutoList *n = m_281830->SSimArmament::m_pWeapons; n; n = (SSimAutoList *)n->next) {
+            wpn_Cannon *rec = (wpn_Cannon *)n->m_pCtl;
+            if (rec->m_n134 == 1) {
                 if (m_coningTower == 8) {
                     if (IsOnParentChain(g_546da8, rec))
                         item = g_CampaignMode != 3 ? 0x40 : 0x7a;
@@ -5041,38 +5041,38 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
                         item = g_CampaignMode != 3 ? 0x41 : 0x7b;
                     else if (g_CampaignMode != 3)
                         item = 0x42;
-                    UpdateGauge2(*rec->m_pDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg); } else {
+                    UpdateGauge2(*rec->m_pA4, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg); } else {
                     if (IsOnParentChain(g_5468f8, rec))
                         item = g_CampaignMode != 3 ? 0x40 : 0x7a;
                     else if (IsOnParentChain(g_54695c, rec))
                         item = g_CampaignMode != 3 ? 0x41 : 0x7b;
                     else
                         item = g_CampaignMode != 3 ? 0x42 : 0x7b;
-                    UpdateGauge2(*rec->m_pDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
+                    UpdateGauge2(*rec->m_pA4, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
                 }
-            } else if (rec->m_134 == 0) {
+            } else if (rec->m_n134 == 0) {
                 item = 0x3e;
-                UpdateGauge2(*rec->m_pDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
+                UpdateGauge2(*rec->m_pA4, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
             }
         }
     }
-    for (SZoneNode *z = (SZoneNode *)g_FullSelNodes; z; z = z->next) {
-        int type = z->m_zone->m_type->m_id;
+    for (SelNode *z = (SelNode *)g_FullSelNodes; z; z = (SelNode *)z->next) {
+        int type = z->m_pPoint->m_pZone->m_nType;
         if (g_566898[type] != -1) {
-            if (z->m_zone->m_nChildren) {
-                for (i = 0; i < z->m_zone->m_nChildren; i++) {
+            if (z->m_pPoint->m_nLinks) {
+                for (i = 0; i < z->m_pPoint->m_nLinks; i++) {
                     if (g_566898[type] != 10 && g_566898[type] != 9) {
 
-                        if (z->m_zone->m_children[i] && g_566960[z->m_zone->m_children[i]->m_type->m_id] != -1) {
+                        if (z->m_pPoint->m_pLinks[i] && g_566960[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType] != -1) {
 
-                            UpdateGauge2(z->m_zone->m_children[i]->m_damage, g_566960[z->m_zone->m_children[i]->m_type->m_id], &nIntact, &nDamaged, &nWorse, &nTubes,
-                                         atSurface, z->m_zone->m_children[i]->m_kind, msg);
+                            UpdateGauge2(z->m_pPoint->m_pLinks[i]->m_fLevel, g_566960[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType], &nIntact, &nDamaged, &nWorse, &nTubes,
+                                         atSurface, z->m_pPoint->m_pLinks[i]->m_nType, msg);
                         }
                     }
                 }
             }
-            UpdateGauge(z->m_zone->m_damage, z->m_zone->m_1c, g_566898[type], &nIntact, &nDamaged, &nWorse,
-                        atSurface, z->m_zone->m_kind, msg, (int)unused);
+            UpdateGauge(z->m_pPoint->m_fLevel, z->m_pPoint->m_fFlood, g_566898[type], &nIntact, &nDamaged, &nWorse,
+                        atSurface, z->m_pPoint->m_nType, msg, (int)unused);
         }
     }
     UpdateHull(sim, &hullIntact, &nDamaged, &nWorse, atSurface, msg, (int)unused);
@@ -5135,7 +5135,7 @@ void CGameInfo::CheckDamageReports(int kind, int side, CGameSim *sim, bool flag)
     if (side) {
         if (m_1fead2)
             DatedCrewReport(this, sim, 0x25f, 4, 4, date, time);
-        else if (PlayerUnit(sim)->m_pDepth->m_74 + PlayerUnit(sim)->m_94 > -1.2f) {
+        else if (PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f) {
             if (m_1fead4)
                 DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
             else if (m_1fead3)
@@ -5185,7 +5185,7 @@ void CGameInfo::CheckHullReports(int side, CGameSim *sim, bool flag)
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     if (side) {
-        if (PlayerUnit(sim)->m_pDepth->m_74 + PlayerUnit(sim)->m_94 > -1.2f) {
+        if (PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f) {
             if (m_1fead4) {
                 DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
             } else if (m_1fead3) {
@@ -5358,7 +5358,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
         UpdateCareerDate();
     }
     int atSurface;
-    if (sim->m_gameInfo->m_1da484 || PlayerUnit(sim)->m_pDepth->m_depth + PlayerUnit(sim)->m_94 > 0.1f)
+    if (sim->m_gameInfo->m_1da484 || PlayerUnit(sim)->geometry->bboxMax[1] + PlayerUnit(sim)->world.t[1] > 0.1f)
         atSurface = 0;
     else
         atSurface = 1;
@@ -5367,9 +5367,9 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     bool unused;
     int damage = CheckDamageStatus(state, sim, atSurface, &unused);
     if (*state >= 0x4e) {   // states 0x4e and up: the boat is lost; tell the unit config
-        SDamageCtl *ctl = (SDamageCtl *)m_281830;
+        unit_Submarine *ctl = m_281830;
         if (ctl)
-            sim->m_units->OnUnitDestroyed((CUnit *)ctl->m_unit, ctl->m_parent, 0);
+            sim->m_units->OnUnitDestroyed(ctl->m_p, (sObject *)ctl->target, 0);
         return;
     }
     if (sim->m_units->m_nCampaignDay - g_5fd310 - g_5fd30c
@@ -5878,12 +5878,12 @@ void CGameInfo::ComputeCrewQualification()
 // FUNCTION: SH3 0x004fb150 (gi3: each report as a `?:` statement, FITTED: the `!flag` exit then reaches the first tail copy, as in sh3.exe; CrewReport rebuilt, see there)
 void CGameInfo::CheckDepthReports(CGameSim *sim, float)
 {
-    CPlayerUnit *p = PlayerUnit(sim);
-    m_1feacd = p->m_pDepth->m_depth + p->m_94 < -15.0f;
+    sObject *p = PlayerUnit(sim);
+    m_1feacd = p->geometry->bboxMax[1] + p->world.t[1] < -15.0f;
     m_1feacd && m_1feacd != m_1feacc ? CrewReport(sim, 0x202, 0, m_1feacd, &m_1feacc, 7, true)
         : (void)0;
     m_1feacc = m_1feacd;
-    m_1feacf = p->m_pDepth->m_depth + p->m_94 < -17.0f;
+    m_1feacf = p->geometry->bboxMax[1] + p->world.t[1] < -17.0f;
     m_1feacf && m_1feacf != m_1feace ? CrewReport(sim, 0x203, 0, m_1feacf, &m_1feace, 8, true)
         : (void)0;
     m_1feace = m_1feacf;

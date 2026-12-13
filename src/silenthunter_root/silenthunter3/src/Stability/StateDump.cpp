@@ -86,7 +86,7 @@ const unsigned kGroupCategory = 0x1c, kGroupName = 0x20, kGroupUnits = 0x24, kGr
 // sObject (Kernel/Kernel.h): local +0x38, world +0x6c (Transform3D: m[3][3], t[3] at +0x24)
 const unsigned kObjName = 0x1c, kObjLocalT = 0x38 + 0x24, kObjWorldM = 0x6c, kObjWorldT = 0x6c + 0x24;
 const unsigned kObjVisible = 0xaf;
-// the hull controller of a unit's object (class 0x3420f55b; game/gameinfo_decls.h SHullInfo)
+// the hull controller of a unit's object (class 0x3420f55b: SH3Collisions' ColisionableObject, m_fHitPoints / m_fMaxHitPoints / m_nDamageType)
 const unsigned kHullClass = 0x3420f55b, kHullMax = 0xb4, kHull = 0xb8, kHull170 = 0x170;
 // the player boat (g_pGuiDials->m_4, Submarine; Menu/Gui/Dials.cpp SDialsSubV)
 // EnvSim's render controller (EnvSim/SEnvMgr.h): its SEnvMgr at +0x40

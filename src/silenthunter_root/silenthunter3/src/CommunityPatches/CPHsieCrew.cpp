@@ -18,7 +18,7 @@
 
 // ---- game objects read here
 #include "../game/gameinfo_decls.h"              // CGame (g_pGame), CGameSim, CGameInfo, SCrewRec (g_crew), g_CampaignMode,
-                                            // SZoneNode / SDamageZone (g_FullSelNodes)
+                                            // SelNode / CZoneState (g_FullSelNodes)
 #include "../SH3/Pages/PageBarracks.h"     // CPageBarracks (the bridge officer button)
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
 #include "../Mission/SubTargeting.h"      // g_pSubWeapon 0x5546c4
@@ -171,14 +171,14 @@ void HsieMove1WOToBridge()
     bool transition = cur == 1 && prev == 0;
     if (!transition || CrewId(0) != -1)
         return;
-    SZoneNode* n1 = (SZoneNode*)g_FullSelNodes;
-    SZoneNode* n2 = n1 ? n1->next : 0;
+    SelNode* n1 = (SelNode*)g_FullSelNodes;
+    SelNode* n2 = n1 ? (SelNode*)n1->next : 0;
     if (!n2)
         return;
-    const void* zone = crew::Move1WOZoneOf(n1->m_zone, n2->m_zone);
+    const void* zone = crew::Move1WOZoneOf(n1->m_pPoint, n2->m_pPoint);
     if (!zone)
         return;
-    int src = crew::Move1WOSourceOf(transition, CrewId(0), CrewId(8), CrewId(9), ((const SDamageZone*)zone)->m_damage, 0.9f);
+    int src = crew::Move1WOSourceOf(transition, CrewId(0), CrewId(8), CrewId(9), ((const CZoneState*)zone)->m_fLevel, 0.9f);
     if (src < 0)
         return;
     memcpy(&g_crew[0], &g_crew[src], sizeof(SCrewRec));

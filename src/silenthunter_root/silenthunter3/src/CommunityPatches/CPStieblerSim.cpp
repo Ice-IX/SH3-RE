@@ -40,22 +40,22 @@ namespace
 inline sUnitContact* Own() { return g_pOwnContact; }
 
 // The player's hull, reached as the Fido cave does: sim +0xc4 (loader) +0x2240, +0x24, +0x4c.
-SHullInfo* PlayerHull()
+ColisionableObject* PlayerHull()
 {
     if (!g_pSim || !Sim()->m_loader)
         return 0;
     char* p = (char*)Sim()->m_loader->root;
     if (!p || !(p = *(char**)(p + 0x24)))
         return 0;
-    return *(SHullInfo**)(p + 0x4c);
+    return *(ColisionableObject**)(p + 0x4c);
 }
 
-// The ordered depth the silent-running cave creeps: [sim->m_gameInfo->m_281830] + 0x418.
+// The ordered depth the silent-running cave creeps: unit_Submarine::m_f418 of sim->m_gameInfo->m_281830.
 float* OrderedDepth()
 {
     if (!g_pSim || !Sim()->m_gameInfo || !Sim()->m_gameInfo->m_281830)
         return 0;
-    return (float*)(Sim()->m_gameInfo->m_281830 + 0x418);
+    return &Sim()->m_gameInfo->m_281830->m_f418;
 }
 
 // stiebler.radar_on_turms with FixRadarOnTurmsPointer=0: the saved pointer still holds its image value
@@ -234,9 +234,9 @@ void FidoAfterContactsInRange()
     if (!g_pOwnContact || !stiebler::FidoHitOf(r, Own()->m_samples[0].m_fSpeed))
         return;
     core::Report(0, 0x1383, 0.0f);              // 4995 "Torpedo has hit us! We have severe damage!!"
-    SHullInfo* hull = PlayerHull();
+    ColisionableObject* hull = PlayerHull();
     if (hull)
-        hull->m_hull = stiebler::FidoHullAfterHitOf(hull->m_hull, hull->m_maxHull);
+        hull->m_fMaxHitPoints = stiebler::FidoHullAfterHitOf(hull->m_fMaxHitPoints, hull->m_fHitPoints);
 }
 
 // ------------------------------------------------------------------ Stiebler 4C: stiebler.cam_ship
