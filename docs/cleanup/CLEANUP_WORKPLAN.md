@@ -1467,6 +1467,9 @@ listed here and in the commit):
 - SH3 Pages (PageMissionOrder): SMissionStateMO is CMisUnitsConfig (m_pszPatrolArea, m_bGridReached / m_bGridDone),
   SObjectivesMO / SObjectiveMO CMission::m_objectives / CObjective (m_szName, m_nType, m_nState); the raw reads
   m_units + 0x27e8 (m_log3) and m_mission + 0x27f4 (m_objectives.m_size). V1: PASS (no function changed).
+- SH3 Pages (CareerUtils): CSimUnitU is the player unit's Kernel sObject: IsCampaignOver tests geometry->bboxMax[1] +
+  world.t[1] (the top of its box above 0.1); the radio log raw reads m_units + 0x27d8 are CMisUnitsConfig::m_log2.
+  Line-for-line (#line 18 / 94). V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

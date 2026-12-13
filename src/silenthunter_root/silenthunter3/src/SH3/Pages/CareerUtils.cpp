@@ -23,6 +23,7 @@
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the radio log m_log2
 #line 18
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew data are one object, g_CrewData (../GameShared.h)
@@ -37,20 +38,20 @@ extern CCrewRange g_CrewRanges2[12];            // 0x56e6c0
 extern int g_5fd91c;                            // 0x5fd91c  crew total
 #define g_crew g_CrewData.recs                  // 0x5f6238  (GameShared.h's g_crew, a member of g_CrewData here)
 #define g_crewExperience g_CrewData.f_56f2f8    // 0x56f2f8  [CREW_%d] "Experience"
-struct CSimUnitU {              // CGameSim::m_7f8 as seen here
-    char _pad_00[0x28];
-    struct { char _pad[0x80]; float m_80; }* m_28;      // +0x28
-    char _pad_2c[0x94 - 0x2c];
-    float m_94;                 // +0x94
-};
+// (the player unit: CGameSim::m_player, a Kernel sObject)
 
-// Tests two float fields of the simulation's player unit (sum above 0.1).  The name is a
-// reconstruction; what the two fields measure is not established.
+
+
+
+
+
+// Tests whether the top of the player unit's bounding box (its geometry's bboxMax[1] plus its
+// world height world.t[1]) is above 0.1.  The name is a reconstruction.
 // FUNCTION: SH3 0x0043deb0
 bool IsCampaignOver()
 {
-    CSimUnitU* unit = (CSimUnitU*)g_pGame->m_sim->m_player;
-    return unit->m_28->m_80 + unit->m_94 > 0.1f;  // bool: every caller tests al (0x4045f1)
+    sObject* unit = g_pGame->m_sim->m_player;
+    return unit->geometry->bboxMax[1] + unit->world.t[1] > 0.1f;  // bool: every caller tests al (0x4045f1)
 
 
 }
@@ -1324,7 +1325,7 @@ void UpdateCareerDate()
                     char* fmt = g_MenuStrings.GetString(0x39);
                     STAB_DO(char* s_ = g_MenuStrings.GetString(flot + 0x386); StabFmtCut(msg, sizeof(msg), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(msg, fmt, g_MenuStrings.GetString(flot + 0x386)))   // UI-12
                     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
-                        g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27d8),
+                        g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, &g_pGame->m_sim->m_units->m_log2,
                                                           msg, 0, NULL, NULL);
                     else
                         g_pMessageBox->ShowOK(NULL, msg);
@@ -1343,7 +1344,7 @@ void UpdateCareerDate()
             char* fmt = g_MenuStrings.GetString(0x2d);
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
-                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27d8),
+                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, &g_pGame->m_sim->m_units->m_log2,
                                                   text, 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
@@ -1370,7 +1371,7 @@ void UpdateFlotillaBase()
             char* fmt = g_MenuStrings.GetString(0x2d);
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
-                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27d8),
+                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, &g_pGame->m_sim->m_units->m_log2,
                                                   text, 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
@@ -1397,7 +1398,7 @@ void UpdateFlotillaBase(int career, int patrol)
             char* fmt = g_MenuStrings.GetString(0x2d);
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
-                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27d8),
+                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, &g_pGame->m_sim->m_units->m_log2,
                                                   text, 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
