@@ -13,39 +13,7 @@
 #define GSERR_TOOMANY   (-1002)
 #define GSERR_NOMEM     (-1004)
 
-// A player of the client's list (0xb0 bytes, ctor 0x10041ac0, vftable 0x10054d80).
-class ClientPlayer
-{
-public:
-    ClientPlayer();
-    virtual ~ClientPlayer();                                    // 0x100418c0
-    virtual void OnRemove();                                    // 0x100085e0 (empty)
-    void Copy(ClientPlayer *from);                              // 0x100418f0
-    void Reset();                                               // 0x10041a30
-    bool Begin(int a, int b, int start, int size);              // 0x100419d0
-    // SetName: CGSItemBase's (0x10041b60; GameClient.cpp calls it through GSTask.h's CGSItemBase view)
-    int  m_nId;                 // +0x04
-    int  m_n8;                  // +0x08
-    char m_Name[0x10];          // +0x0C
-    bool m_bReady;              // +0x1C
-    int  m_AddrA[11];           // +0x20: the external UDP address (CGSAddress, GameServer.cpp's address object)
-    int  m_AddrB[11];           // +0x4C: the internal one
-    bool m_bAddrA;              // +0x78
-    bool m_bAddrB;              // +0x79
-    int  m_nUdp;                // +0x7C: 0 checking, 1 external, 2 internal
-    int  m_n80;                 // +0x80
-    int  m_nPing;               // +0x84
-    int  m_nPings;              // +0x88
-    int  m_nPingsSent;          // +0x8C
-    bool m_bTest;               // +0x90: a bandwidth test is running
-    int  m_nTestStart;          // +0x94
-    int  m_nTestEnd;            // +0x98
-    int  m_nTestRate;           // +0x9C
-    unsigned int m_nTestSize;   // +0xA0
-    unsigned int m_nTestRecv;   // +0xA4
-    unsigned int m_nTestSent;   // +0xA8
-    unsigned int m_nTestDelay;  // +0xAC
-};
+#include "GSItem.h"             // CGSItemBase, ClientPlayer (GSItem.cpp, ClientPlayer.cpp)
 
 // Members of the server's player (our views).
 #include "GSSocket.h"           // CGSSocket, CGSAddress (GSSocket.cpp, GSAddress.cpp)

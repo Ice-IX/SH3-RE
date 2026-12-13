@@ -2,7 +2,7 @@
 // string helpers (GSByteOrder.cpp, ClientPlayer.cpp, GSItem.cpp, GSString.cpp; Multiplayer.act
 // 0x100417e0-0x10041d66).  ours: the header and every name in it except ClientPlayer.  The four objects call
 // each other out of line (the .\Source objects are /Ob2 compiles, so a callee in the same object would be
-// inlined).  GameService.h, GSTask.h and GameServer.cpp keep their own views of these classes.
+// inlined).  The library's one declaration of both classes (GameService.h, GSTask.h and GameServer.h include it).
 #ifndef GSITEM_H
 #define GSITEM_H
 
@@ -44,41 +44,41 @@ int GSVsprintf(char *dst, const char *fmt, va_list args);   // 0x10041d60
 class CGSItemBase
 {
 public:
-    int  m_n4;                  // +0x04: the id
+    int  m_nId;                 // +0x04: the id
     int  m_n8;                  // +0x08: the key
     char m_Name[0x10];          // +0x0C
 
     CGSItemBase();
     virtual ~CGSItemBase();
-    virtual void Release() {}   // 0x100085e0 (ICF: an empty member)
+    virtual void Release() {}   // 0x100085e0 (ICF: an empty member); the task (GSTask.h) and the server's item override it
     void Copy(CGSItemBase *from);
     void SetName(const char *name);
     bool Match(const char *name);
     void Clear();
 };
 
-// ClientPlayer.cpp (vftable 0x10054d80, 0xb0 bytes)
+// ClientPlayer.cpp (vftable 0x10054d80, 0xb0 bytes): a player of the client's list.
 class ClientPlayer : public CGSItemBase
 {
 public:
-    bool          m_b1C;        // +0x1C
-    CGSAddress  m_TimerA;     // +0x20
-    CGSAddress  m_TimerB;     // +0x4C
-    bool          m_b78;        // +0x78
-    bool          m_b79;        // +0x79
-    int           m_n7C;        // +0x7C
-    int           m_n80;        // +0x80
-    int           m_n84;        // +0x84
-    int           m_n88;        // +0x88
-    int           m_n8C;        // +0x8C
-    bool          m_b90;        // +0x90: a transfer is running
-    int           m_n94;        // +0x94
-    int           m_n98;        // +0x98
-    int           m_n9C;        // +0x9C
-    int           m_nA0;        // +0xA0
-    int           m_nA4;        // +0xA4
-    int           m_nA8;        // +0xA8
-    int           m_nAC;        // +0xAC
+    bool         m_bReady;      // +0x1C
+    CGSAddress   m_AddrA;       // +0x20: the external UDP address
+    CGSAddress   m_AddrB;       // +0x4C: the internal one
+    bool         m_bAddrA;      // +0x78
+    bool         m_bAddrB;      // +0x79
+    int          m_nUdp;        // +0x7C: 0 checking, 1 external, 2 internal
+    int          m_n80;         // +0x80
+    int          m_nPing;       // +0x84
+    int          m_nPings;      // +0x88
+    int          m_nPingsSent;  // +0x8C
+    bool         m_bTest;       // +0x90: a bandwidth test is running
+    int          m_nTestStart;  // +0x94
+    int          m_nTestEnd;    // +0x98
+    int          m_nTestRate;   // +0x9C
+    unsigned int m_nTestSize;   // +0xA0
+    unsigned int m_nTestRecv;   // +0xA4
+    unsigned int m_nTestSent;   // +0xA8
+    unsigned int m_nTestDelay;  // +0xAC
 
     ClientPlayer();
     virtual ~ClientPlayer();

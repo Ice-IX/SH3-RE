@@ -13,7 +13,7 @@ CGSPlayerList::CGSPlayerList()
 // FUNCTION: MULTIPLAYER 0x100415b0
 CGSPlayerList::~CGSPlayerList()
 {
-    Reset();
+    Release();
 }
 
 // FUNCTION: MULTIPLAYER 0x10041600
@@ -59,7 +59,7 @@ bool CGSPlayerList::Remove(int i)
         return false;
     ClientPlayer *p = Get(i);
     if (p)
-        p->OnRemove();
+        p->Release();
     if (!Clear(i))
         return false;
     m_n20--;
@@ -75,7 +75,7 @@ void CGSPlayerList::Purge()
         for (int i = 0; i < m_n20; i++) {
             ClientPlayer *p = Get(i);
             if (p)
-                p->OnRemove();
+                p->Release();
             Clear(i);
         }
         m_n20 = 0;

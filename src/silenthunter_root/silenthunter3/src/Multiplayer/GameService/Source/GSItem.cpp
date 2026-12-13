@@ -8,7 +8,7 @@
 // FUNCTION: MULTIPLAYER 0x10041af0
 CGSItemBase::CGSItemBase()
 {
-    m_n4 = 0;
+    m_nId = 0;
     m_n8 = 0;
     GSClearString(m_Name);
 }
@@ -21,7 +21,7 @@ CGSItemBase::~CGSItemBase()
 // FUNCTION: MULTIPLAYER 0x10041b30
 void CGSItemBase::Copy(CGSItemBase *from)
 {
-    m_n4 = from->m_n4;
+    m_nId = from->m_nId;
     m_n8 = from->m_n8;
     CopyName(m_Name, from->m_Name, 0x10);
 }
@@ -41,7 +41,7 @@ bool CGSItemBase::Match(const char *name)
 // FUNCTION: MULTIPLAYER 0x10041bc0
 void CGSItemBase::Clear()
 {
-    m_n4 = 0;
+    m_nId = 0;
     m_n8 = 0;
     CopyName(m_Name, "", 0x10);
 }

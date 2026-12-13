@@ -23,7 +23,7 @@ CGSTask::~CGSTask()
 }
 
 // FUNCTION: MULTIPLAYER 0x10045f50
-void CGSTask::Reset()
+void CGSTask::Release()
 {
     Purge();
 }
@@ -87,7 +87,7 @@ short CGSService::Start()
 }
 
 // FUNCTION: MULTIPLAYER 0x10046130
-void CGSService::Reset()
+void CGSService::Release()
 {
     if (m_bStarted)
         Stop();

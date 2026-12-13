@@ -17,7 +17,7 @@ CGSLobbyInfo::~CGSLobbyInfo()
 void CGSLobbyInfo::Clear()
 {
     m_n1C = 0;
-    m_n4 = 0;
+    m_nId = 0;
     SetName("");
     GSClearString(m_Host);
     m_b30 = false;

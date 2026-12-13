@@ -28,7 +28,7 @@ class CGSService : public CGSItemBase, public virtual IGSService
 public:
     CGSService();
     virtual ~CGSService();
-    virtual void Reset();
+    virtual void Release();
     virtual short DoConfigure(void *settings) = 0;
     virtual short DoStart() = 0;
     virtual short DoProcess() = 0;

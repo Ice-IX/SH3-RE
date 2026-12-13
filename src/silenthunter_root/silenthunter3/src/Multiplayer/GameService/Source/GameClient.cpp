@@ -953,7 +953,7 @@ short CGameClient::OnRegister(CStaticMessage *msg)
     if (p) {
         p->Reset();
         p->m_nId = m_nId;
-        ((CGSItemBase *)p)->SetName(name);   // the item base's (ClientPlayer : CGSItemBase, GSItem.h)
+        p->SetName(name);
         p->m_bReady = m_bInternal;
     }
     if (m_pCallback)
@@ -973,7 +973,7 @@ short CGameClient::OnNewPlayer(CStaticMessage *msg)
     if (p) {
         p->Reset();
         p->m_nId = id;
-        ((CGSItemBase *)p)->SetName(name);
+        p->SetName(name);
         p->m_bReady = flag;
     }
     if (m_pCallback)

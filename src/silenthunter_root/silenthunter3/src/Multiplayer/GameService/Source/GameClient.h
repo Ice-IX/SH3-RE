@@ -227,7 +227,7 @@ public:
 };
 
 // A player's two UDP addresses (ClientPlayer's +0x20/+0x4c, GameServer.cpp's address objects).
-inline CGSAddress *AddrA(ClientPlayer *p) { return (CGSAddress *)p->m_AddrA; }
-inline CGSAddress *AddrB(ClientPlayer *p) { return (CGSAddress *)p->m_AddrB; }
+inline CGSAddress *AddrA(ClientPlayer *p) { return &p->m_AddrA; }
+inline CGSAddress *AddrB(ClientPlayer *p) { return &p->m_AddrB; }
 
 #endif

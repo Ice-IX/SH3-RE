@@ -15,66 +15,66 @@ ClientPlayer::~ClientPlayer()
 void ClientPlayer::Copy(ClientPlayer *from)
 {
     CGSItemBase::Copy(from);
-    m_b1C = from->m_b1C;
-    m_TimerA.Copy(&from->m_TimerA);
-    m_TimerB.Copy(&from->m_TimerB);
-    m_b78 = from->m_b78;
-    m_b79 = from->m_b79;
-    m_n7C = from->m_n7C;
+    m_bReady = from->m_bReady;
+    m_AddrA.Copy(&from->m_AddrA);
+    m_AddrB.Copy(&from->m_AddrB);
+    m_bAddrA = from->m_bAddrA;
+    m_bAddrB = from->m_bAddrB;
+    m_nUdp = from->m_nUdp;
     m_n80 = from->m_n80;
-    m_n84 = from->m_n84;
-    m_n88 = from->m_n88;
-    m_n8C = from->m_n8C;
-    m_b90 = from->m_b90;
-    m_n94 = from->m_n94;
-    m_n98 = from->m_n98;
-    m_n9C = from->m_n9C;
-    m_nA0 = from->m_nA0;
-    m_nA4 = from->m_nA4;
-    m_nA8 = from->m_nA8;
-    m_nAC = from->m_nAC;
+    m_nPing = from->m_nPing;
+    m_nPings = from->m_nPings;
+    m_nPingsSent = from->m_nPingsSent;
+    m_bTest = from->m_bTest;
+    m_nTestStart = from->m_nTestStart;
+    m_nTestEnd = from->m_nTestEnd;
+    m_nTestRate = from->m_nTestRate;
+    m_nTestSize = from->m_nTestSize;
+    m_nTestRecv = from->m_nTestRecv;
+    m_nTestSent = from->m_nTestSent;
+    m_nTestDelay = from->m_nTestDelay;
 }
 
 // FUNCTION: MULTIPLAYER 0x100419d0
 bool ClientPlayer::Begin(int a, int b, int start, int size)
 {
-    if (m_b90)
+    if (m_bTest)
         return false;
-    m_b90 = true;
-    m_n94 = size;
-    m_n98 = start + size;
-    m_n9C = a;
-    m_nA0 = b;
-    m_nA4 = 0;
-    m_nA8 = 0;
-    m_nAC = 0;
+    m_bTest = true;
+    m_nTestStart = size;
+    m_nTestEnd = start + size;
+    m_nTestRate = a;
+    m_nTestSize = b;
+    m_nTestRecv = 0;
+    m_nTestSent = 0;
+    m_nTestDelay = 0;
     return true;
 }
 
 // FUNCTION: MULTIPLAYER 0x10041a30
 void ClientPlayer::Reset()
 {
-    m_n4 = 0;
+    m_nId = 0;
     SetName("");
     m_n8 = 0;
-    m_b1C = false;
-    m_TimerA.Reset();
-    m_TimerB.Reset();
-    m_b78 = false;
-    m_b79 = false;
-    m_n7C = 0;
+    m_bReady = false;
+    m_AddrA.Reset();
+    m_AddrB.Reset();
+    m_bAddrA = false;
+    m_bAddrB = false;
+    m_nUdp = 0;
     m_n80 = 0;
-    m_n88 = 0;
-    m_n8C = 0;
-    m_b90 = false;
-    m_n94 = 0;
-    m_n98 = 0;
-    m_n9C = 0;
-    m_nA0 = 0;
-    m_nA4 = 0;
-    m_nA8 = 0;
-    m_nAC = 0;
-    m_n84 = -1;
+    m_nPings = 0;
+    m_nPingsSent = 0;
+    m_bTest = false;
+    m_nTestStart = 0;
+    m_nTestEnd = 0;
+    m_nTestRate = 0;
+    m_nTestSize = 0;
+    m_nTestRecv = 0;
+    m_nTestSent = 0;
+    m_nTestDelay = 0;
+    m_nPing = -1;
 }
 
 // FUNCTION: MULTIPLAYER 0x10041ac0

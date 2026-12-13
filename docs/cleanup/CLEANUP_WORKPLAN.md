@@ -1817,6 +1817,11 @@ listed here and in the commit):
 - GameService select / registry / trace: new GSSelect.h (SGSFdSet, CGSSelect), GSRegistry.h (CGSRegistry, CGSIdMap,
   CGSPlayerTable, g_GSRegistry) and GSTrace.h (STraceLog) take the classes out of their .cpp files; GameServer.h's
   views of all five go.  V1 PASS.
+- GameService item base / ClientPlayer: GSItem.h is the one declaration of CGSItemBase and ClientPlayer (GSTask.h's and
+  GameServer.h's CGSItemBase views and GameService.h's ClientPlayer go; GameService.h includes GSItem.h).  The base's
+  +0x04 is m_nId; ClientPlayer takes GameService.h's names (m_AddrA / m_AddrB are CGSAddress, so GameClient.h's AddrA /
+  AddrB take their addresses).  Slot 1 is Release (the views had Reset / OnRemove): CGSTask::Release, CGSService::Release.
+  V1: the renamed symbols only (CGSPlayerList's destructors call ?Release@CGSTask).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

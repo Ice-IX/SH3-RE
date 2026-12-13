@@ -538,7 +538,7 @@ bool CGameServer::StartGame(bool start)
             if (p && p->m_nB4 >= 3 && !p->m_b80C) {
                 CGSItemBig *it = m_List.Add();
                 if (it) {
-                    it->m_n4 = (unsigned short)p->m_nId;
+                    it->m_nId = (unsigned short)p->m_nId;
                     it->SetName(p->m_Name);
                     it->m_b130 = true;
                     it->m_b131 = false;

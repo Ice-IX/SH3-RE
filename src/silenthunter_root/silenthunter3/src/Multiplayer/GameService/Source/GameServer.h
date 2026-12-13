@@ -11,19 +11,7 @@ class CSimpleCrypt;
 
 // The members' classes, defined in other objects (our views with their own names and sizes; every call is
 // out of line).  CGSSocket/CGSAddress come with GameService.h (GSSocket.h).
-class CGSItemBase                   // GSItem.cpp (GSItem.h; 0x1c bytes, vftable 0x10054d88)
-{
-public:
-    int  m_n4;
-    int  m_n8;
-    char m_Name[0x10];
-    CGSItemBase();                                          // 0x10041af0
-    virtual ~CGSItemBase();                                 // 0x10041b20
-    virtual void Release() {}                               // 0x100085e0 (ICF: an empty member)
-    void SetName(const char *name);                         // 0x10041b60
-    bool Match(const char *name);                           // 0x10041b80
-    void Clear();                                           // 0x10041bc0
-};
+#include "GSItem.h"                             // CGSItemBase (GSItem.cpp, 0x1c bytes)
 #include "GSResult.h"                          // SResultEntry, SGameResult (GSResult.cpp, 0x114 bytes)
 #include "GSSelect.h"                          // CGSSelect (GSSelect.cpp, 0xc08 bytes)
 #include "GSMessage.h"                         // SGSMsgHeader, CStaticMessage (GSMessage.cpp, 0x1604 bytes)
