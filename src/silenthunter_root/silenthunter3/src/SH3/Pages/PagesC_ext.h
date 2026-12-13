@@ -40,11 +40,7 @@ bool SendCommand(int cmd, int p1, int p2, int p3);                              
 // fields these TUs use (Game.cpp declares the same objects with other fields).
 // (the career: ../GameShared.h CCareer)
 inline CCareer* CareerC() { return (CCareer*)g_pGame->m_sim->m_gameInfo; }
-struct CSimUnitC {                      // CGameSim::m_7f8 as the event camera sees it
-    char _pad_0[0x94];
-    float m_94;                         // +0x94
-};
-// The simulation front end: CGameSim (../GameShared.h; m_7f8 is seen as CSimUnitC here).
+// The simulation front end: CGameSim (../GameShared.h).
 inline CGameSim* SimC() { return g_pGame->m_sim; }
 
 // ---- menu item factories (TU at 0x4966d0.., owner unknown; same declarations as worker D's)
@@ -82,13 +78,6 @@ inline sRuntimeInstance* FindGameObjectC(unsigned id)    // not static: no unref
 #include "PageFore.h"   // CPageFore (0x62000000): m_title, m_scroll
 inline MenuItem* ForeTitle(sRuntimeInstance* page) { return ((CPageFore*)page)->m_title; }
 
-// ---- Utils.dll GameplaySettings seen with the fields sh3.exe reads (Utils.h does not name them yet)
-struct GameplaySettingsC {
-    int m_switch[0x11];                 // +0x00  realism switches, one per check box 0x6e020001..
-    char _pad_44[0x88 - 0x44];
-    bool m_locked[0x11];                // +0x88
-};
-inline GameplaySettingsC* GameplayC() { return (GameplaySettingsC*)GetGameplaySettings(); }
 
 // ---- the message box (PageMessage.h), Game.cpp's g_pExitPrompt_r3
 class CPageMessage;

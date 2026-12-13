@@ -69,9 +69,9 @@ void CPageEventCamera::Action(float dt)
         MenuPage::Action(dt);
     int mode = SimC()->m_gameInfo->m_1fea58;
     if (mode >= 0x4d && mode <= 0x55) {
-        CSimUnitC* unit = (CSimUnitC*)SimC()->m_player;
+        sObject* unit = SimC()->m_player;
         if (unit && !m_128) {
-            bool isFar = unit->m_94 > -0.6f;
+            bool isFar = unit->world.t[1] > -0.6f;
             m_camera->Message(isFar ? 16 : 15, (int)unit, (int)unit);
             m_128 = true;
         }

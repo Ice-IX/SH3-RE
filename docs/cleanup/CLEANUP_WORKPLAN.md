@@ -1521,6 +1521,12 @@ listed here and in the commit):
   PageCareerNew; PagesC_ext.h's PageItem108 is ForeTitle); CareerC / PageSettings' 0x83c is m_gameInfo; CGameInfo
   m_1d9e40 (PageLoadCareer) and m_crtPort (PageLogs); CMission::m_bMultiplayer (PageConsole); PatrolLog is
   CMisUnitsConfig::m_log3. V1: PASS (no function changed).
+- Utils GameplaySettings +0x88..0x98 (four ints and a bool as Init clears them) is bool m_bLocked[17], the lock flag
+  of each realism switch: a union in Utils/GameplaySettings.h keeps Init's stores. PagesC_ext.h's GameplaySettingsC
+  view goes (PageGameplaySettings uses GetGameplaySettings()->m_bSwitch / m_bLocked); PageVideosettings' +0x30 / +0x94
+  are m_bSwitch[12] / m_bLocked[12] (NoEventCamera). CSimUnitC (PageEventCamera) is sObject, its +0x94 world.t[1].
+  V1, accepted (codegen only): CPageGameplaySettings::UpdateChecks addresses m_bSwitch[i] with base and index
+  registers swapped.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

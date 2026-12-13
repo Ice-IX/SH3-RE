@@ -172,10 +172,10 @@ int CPageVideosettings::Message(int msg, unsigned int id, unsigned int p)
 void CPageVideosettings::Action(float dt)
 {
     if (!g_EventCamera) {
-        *(int*)((char*)GetGameplaySettings() + 0x30) = 1;
-        *(bool*)((char*)GetGameplaySettings() + 0x94) = true;
+        GetGameplaySettings()->m_bSwitch[12] = 1;     // NoEventCamera
+        GetGameplaySettings()->m_bLocked[12] = true;
     } else
-        *(bool*)((char*)GetGameplaySettings() + 0x94) = false;
+        GetGameplaySettings()->m_bLocked[12] = false;
     if (m_state == 1) {
         int rank = g_PlayerRank + 0xa0;
         sprintf(m_titleText, "%s: %s", MenuStr(rank), g_PlayerName);

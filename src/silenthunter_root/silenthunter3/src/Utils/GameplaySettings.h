@@ -17,11 +17,11 @@ struct UTILS_API GameplaySettings
     // (+0x34), NoStabilizeView (+0x38), NoNoiseMeter, NoWeaponOfficerAssist.
     int   m_bSwitch[17];       // +0x00
     int   m_nPercent[17];      // +0x44 realism percentage of each switch (summed by GetCurrentRealismPercentage)
-    int   _unk_0x88;           // +0x88  (cleared by Init)
-    int   _unk_0x8c;           // +0x8C
-    int   _unk_0x90;           // +0x90
-    int   _unk_0x94;           // +0x94
-    bool  _unk_0x98;           // +0x98
+    union {
+        bool m_bLocked[17];    // +0x88  per switch: the check box is locked (sh3.exe: PageGameplaySettings,
+                               //        PageVideosettings locks NoEventCamera without an event camera)
+        struct { int _unk_0x88, _unk_0x8c, _unk_0x90, _unk_0x94; bool _unk_0x98; };   // as Init clears them
+    };
     float _unk_0x9c;           // +0x9C  6000.0 by the ctor; sh3.exe Terrain.cpp sets 4500, EventCamera compares 10 x distance with it - 2000 (a range; meaning uncertain)
     int   m_nAutoTargeting[5]; // +0xA0 MiscSettings/AlwaysAutotargeting: warships, merchants, uboats, air, land
 

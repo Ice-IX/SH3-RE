@@ -82,7 +82,7 @@ int CPageGameplaySettings::Message(int msg, unsigned int id, unsigned int p)
         break;
     case 0xaaaa0005:
         if (id >= 0x6e020001 && id < 0x6e020012)
-            GameplayC()->m_switch[id - 0x6e020001] = p;
+            GetGameplaySettings()->m_bSwitch[id - 0x6e020001] = p;
         break;
     }
     return MenuGroup::Message(msg, id, p);
@@ -98,7 +98,7 @@ void CPageGameplaySettings::ResetAlpha()
     for (int i = 0; i < 0x11; i++) {
         MenuControl* check = (MenuControl*)FindByID(0x6e020001 + i, 0, 0);
         if (check)
-            check->m_focusable = GameplayC()->m_locked[i] == 0;
+            check->m_focusable = GetGameplaySettings()->m_bLocked[i] == 0;
     }
 }
 
@@ -107,7 +107,7 @@ void CPageGameplaySettings::UpdateChecks()
 {
     for (unsigned int id = 0x6e020001, i = 0; id < 0x6e020012; id++, i++) {
         MenuCheckBox* check = (MenuCheckBox*)FindByID(id, 0, 0);
-        check->m_checked = GameplayC()->m_switch[i] == 1;
+        check->m_checked = GetGameplaySettings()->m_bSwitch[i] == 1;
     }
 }
 
