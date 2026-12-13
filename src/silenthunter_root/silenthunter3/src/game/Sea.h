@@ -13,18 +13,8 @@ struct SeaComplex
     float re, im;
 };
 
-// Mesh the waves are written to (an sObject-derived geometry; only the fields used here).
-struct SeaMesh
-{
-    char _pad_0x00[0x38];
-    float (*verts)[3];          // +0x38 (SEA_N+1)^2 positions
-    float (*norms)[3];          // +0x3c (SEA_N+1)^2 normals
-    char _pad_0x40[0x5c - 0x40];
-    sMaterial **materials;      // +0x5c [0]: normal map material
-    void *_unk_0x60;            // +0x60
-    unsigned int *colors;       // +0x64 (foam alpha per vertex)
-};
-
+// The mesh the waves are written to is the water object's sGeometry: vertices, normals, materials[0] (the normal
+// map in textures[0]'s pixels; the foam in textures[2] / [3]) and _unk_0x64, a colour per vertex (the foam alpha).
 // Wave simulation (vtable 0x530744, emitted by WaterObject.cpp; size 0x9c).
 class CSeaWaves
 {
@@ -39,7 +29,7 @@ public:
 
     float m_time;           // +0x04 seconds into the loop
     float m_period;         // +0x08 loop length, 20 s
-    SeaMesh *m_mesh;        // +0x0c output mesh (set by CWaterObject)
+    sGeometry *m_mesh;        // +0x0c output mesh (set by CWaterObject)
     // Uses below are from WaterObject.cpp (tile = one copy of the periodic wave patch).
     float m_heightScale;    // +0x10 despite the name: x size factor of a tile (tile width = 3 * this, scene units)
     float m_14;             // +0x14 vertical scale of the wave heights (GetHeight, foam, normals' y)
@@ -82,7 +72,7 @@ class CSeaFoam
 public:
     CSeaFoam();             // 0x5050b0
     ~CSeaFoam();            // 0x505200
-    void Update(SeaMesh *mesh, float dt, bool night, float scale);  // 0x505240
+    void Update(sGeometry *mesh, float dt, bool night, float scale);  // 0x505240
 
     bool m_enabled;         // +0x00
     float m_04;             // +0x04 foam build-up rate factor

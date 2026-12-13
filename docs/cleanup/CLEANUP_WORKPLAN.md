@@ -1587,6 +1587,9 @@ listed here and in the commit):
 - scene_decls.h's SSkyEnvironment is SH3Controllers' EnvData (ENVDATA_CLASSID 0x2C913C15; same layout: e.g. fogDistance
   = m_fCamZMax, the two pads m_fCamZMin / m_fCamAngle); CGameInfoCalls (unused, a second declaration of CGameInfo) goes.
   V1: PASS.
+- Sea.h's SeaMesh is the water object's sGeometry (verts / norms = vertices / normals, colors = the per-vertex buffer
+  _unk_0x64, cast where the foam writes it); Sea.cpp's normal-map texture +0x3c is sTexture::pixels. Users Sea.cpp,
+  SeaFoam.cpp, WaterObject.cpp, SH3Sim/Sim.cpp. sh3.order renamed (CSeaFoam::Update). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

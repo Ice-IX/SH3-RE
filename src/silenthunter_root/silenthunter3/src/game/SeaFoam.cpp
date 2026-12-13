@@ -83,7 +83,7 @@ CSeaFoam::~CSeaFoam()
 }
 
 // FUNCTION: SH3 0x00505240 (body checked in pass 11)
-void CSeaFoam::Update(SeaMesh *mesh, float dt, bool night, float scale)
+void CSeaFoam::Update(sGeometry *mesh, float dt, bool night, float scale)
 {
     if (m_active) {
         if (m_wind < m_minWind) {
@@ -91,9 +91,9 @@ void CSeaFoam::Update(SeaMesh *mesh, float dt, bool night, float scale)
             int k = 0;
             for (int a = 0; a < SEA_N + 1; a++)
                 for (int b = 0; b < SEA_N + 1; b++)
-                    mesh->colors[k++] = 0;
-            ((sMaterial **)mesh->materials)[0]->textures[2] = 0;
-            ((sMaterial **)mesh->materials)[0]->textures[3] = 0;
+                    ((unsigned int *)mesh->_unk_0x64)[k++] = 0;
+            mesh->materials[0]->textures[2] = 0;
+            mesh->materials[0]->textures[3] = 0;
             return;
         }
     } else {
@@ -101,7 +101,7 @@ void CSeaFoam::Update(SeaMesh *mesh, float dt, bool night, float scale)
             return;
         m_active = true;
     }
-    float (*verts)[3] = mesh->verts;
+    float (*verts)[3] = mesh->vertices;
     int z, x;
     for (z = 0; z < SEA_N; z++) {
         float (*v)[3] = verts + z * (SEA_N + 1);
@@ -158,7 +158,7 @@ void CSeaFoam::Update(SeaMesh *mesh, float dt, bool night, float scale)
             unsigned int a = (unsigned short)FtoU(g_seaFoam_d9[(z & 63) * 64 + (x & 63)] * 255.0f);
             if (a > 0xff)
                 a = 0xff;
-            mesh->colors[k++] = a << 24 | col;
+            ((unsigned int *)mesh->_unk_0x64)[k++] = a << 24 | col;
         }
     }
     mesh->materials[0]->textures[2] = m_peak;

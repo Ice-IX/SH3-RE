@@ -4239,7 +4239,7 @@ WinMain@16
 ??0CSeaWaves@@QAE@XZ
 ??0CSeaFoam@@QAE@XZ
 ??1CSeaFoam@@QAE@XZ
-?Update@CSeaFoam@@QAEXPAUSeaMesh@@M_NM@Z
+?Update@CSeaFoam@@QAEXPAUsGeometry@@M_NM@Z
 ?SeaFFT@@YAXHPAUSeaComplex@@@Z
 ?SeaFFTInv@@YAXHPAUSeaComplex@@@Z
 ?SeaFFT2D@@YAXHPAUSeaComplex@@P6AXH0@Z@Z

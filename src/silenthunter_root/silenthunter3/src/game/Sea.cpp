@@ -189,8 +189,8 @@ void CSeaWaves::Update(float dt)
     g_seaFFT2D(SEA_N, g_seaSlope_b2[0], g_seaFFTInv);
     g_seaFFT2D(SEA_N, g_seaDisp[0], g_seaFFTInv);
 
-    float (*norms)[3] = m_mesh->norms;
-    float (*verts)[3] = m_mesh->verts;
+    float (*norms)[3] = m_mesh->normals;
+    float (*verts)[3] = m_mesh->vertices;
     float ny = m_heightScale * 3.0f / (m_normalScale * m_14);
     for (z = 0; z <= SEA_N; z++) {
         int rz = g_seaBitRev_x5[z & 63];
@@ -203,7 +203,7 @@ void CSeaWaves::Update(float dt)
             Normalize(norms[k], norms[k]);
         }
     }
-    unsigned char *p = (unsigned char *)*(void **)((char *)m_mesh->materials[0]->textures[0] + 0x3c);
+    unsigned char *p = (unsigned char *)m_mesh->materials[0]->textures[0]->pixels;
     float (*row)[3] = norms;
     for (z = 0; z < SEA_N; z++) {
         for (x = 0; x < SEA_N; x++) {

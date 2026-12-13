@@ -143,7 +143,7 @@ void CWaterObject::AfterRender(sCamera *, Transform3D *, bool)
 CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(parent, new(__FILE__, __LINE__) CWaterGeometry, list),
       m_reflCamera(0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 1000.0f, 0.08f, 1.0f, 1.0f)
 {
-    m_sea.m_mesh = (SeaMesh *)geometry;
+    m_sea.m_mesh = geometry;
     // index-buffer ranges of the 5 LOD levels (quad steps 1, 2, 4, 8, 16)
     m_lodStart[0] = 0;
     m_lodStart[1] = 0x2000;
@@ -242,7 +242,7 @@ void CWaterObject::Action(float dt)
         m_bumpScroll[1] -= 1.0f;
     while (m_bumpScroll[1] < -1.0f)
         m_bumpScroll[1] += 1.0f;
-    m_foam->Update((SeaMesh *)geometry, dt, g_bUnderwater, m_sea.m_14);
+    m_foam->Update(geometry, dt, g_bUnderwater, m_sea.m_14);
     if (m_updateBump) {
         geometry->UpdateDrawList(0, (unsigned int)-1, true);
         geometry->materials[0]->textures[0]->Update(0, 0, 0x40, 0x40, 0, 0, 0x40, 0, 0);

@@ -441,7 +441,7 @@ void _SimMan::Update(float dt)
     CGameSim *g = m_pGame;
     m_fDB0 = g->m_fogAbove.start * g->m_fogDistance * 10.0f;
     m_fDB4 = g->m_fogAbove.end * g->m_fogDistance * 10.0f;
-    float *v = (float *)g->m_water.m_sea.m_mesh->verts;
+    float *v = (float *)g->m_water.m_sea.m_mesh->vertices;
     float *p = s_aWavesPrev;
     m_fWaves = 0;
     if (dt != 0 && s_fWavesTime == g->m_water.m_sea.m_cutoff) {   // (m_cutoff: set from the environment, scene.cpp)
