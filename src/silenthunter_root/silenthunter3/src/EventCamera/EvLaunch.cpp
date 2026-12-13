@@ -8,6 +8,8 @@
 #include "EventCamera.h"
 #include "../Stability/Stability.h"
 #include "../Sim/SimScene.h"         // CGameSim (the owner: m_player)
+#include "../Sim/AICmdr.h"            // cmdr_AIShip, CAIPoint, CSimLinked (EvLaunchBomb: the airplane's AI and its target)
+#include "../Sim/Airplane.h"          // unit_Airplane (its bomb bay and speed)
 void Sub3(float *out, float *a, float *b);
 
 // FUNCTION: EVENTCAMERA 0x10002c20
@@ -108,13 +110,13 @@ class EvLaunchBomb : public TRuntime<EvLaunchBomb, -1774221838, sRenderControlle
 public:
     CEventCamera *m_pEventCamera;   // +0x48
     sAutoPointer  m_CamRef;         // UI-38 (new, fixes on only): the event camera's lifetime (m_pEventCamera is refreshed from it before use)
-    sObject      *m_pWeapons;       // +0x4C
-    sObject      *m_pBomb;          // +0x50
+    unit_Airplane *m_pAirplane;     // +0x4C  the airplane's controller
+    cmdr_AIShip  *m_pAI;            // +0x50  its AI commander
     int           m_bSent;          // +0x54
     EvLaunchBomb(sRuntimeInstance **list, sObject *owner) : TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>(list, owner)
-        { m_pEventCamera = 0; m_pBomb = 0; m_pWeapons = 0; m_bSent = 0; }
+        { m_pEventCamera = 0; m_pAI = 0; m_pAirplane = 0; m_bSent = 0; }
     EvLaunchBomb(EvLaunchBomb &other) : TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>(other)
-        { m_pEventCamera = 0; m_pBomb = 0; m_pWeapons = 0; m_bSent = 0; }
+        { m_pEventCamera = 0; m_pAI = 0; m_pAirplane = 0; m_bSent = 0; }
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool);
 };
@@ -307,33 +309,33 @@ void EvLaunchBomb::Action(float dt)
     if (!m_bFlag) {
         m_pEventCamera = (CEventCamera *)m_pOwner->subObjects->FindByID(0, EVENTCAMERA_CLASSID, 0);
         STAB_DO(if (m_pEventCamera) m_CamRef.Assign(m_pEventCamera, 0, 0, 0))     // UI-38: follow the event camera's lifetime
-        m_pBomb = (sObject *)obj->FindSubObjectByID(0, 0x4DCAB593, 2);
-        m_pWeapons = (sObject *)obj->FindSubObjectByID(0, 0x393E3683, 2);
+        m_pAI = (cmdr_AIShip *)obj->FindSubObjectByID(0, AISHIP_CLASSID, 2);
+        m_pAirplane = (unit_Airplane *)obj->FindSubObjectByID(0, AIRPLANE_CLASSID, 2);
         m_bFlag = true;
         return;
     }
     STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
-    if (!m_pEventCamera || m_bSent || !m_pBomb)
+    if (!m_pEventCamera || m_bSent || !m_pAI)
         return;
-    int a = *(int *)((char *)m_pBomb + 0xFC);
-    if (!a || !m_pWeapons)
+    CAIPoint *contact = (CAIPoint *)m_pAI->m_nFC;      // the chosen target contact
+    if (!contact || !m_pAirplane)
         return;
-    a = *(int *)(a + 0x4C);
-    if (!a)
+    CSimLinked *link = (CSimLinked *)contact->m_Link.m_pTarget;
+    if (!link)
         return;
-    a = *(int *)(a + 0x84);
-    if (!a)
+    CSimController *unit = (CSimController *)link->m_Link.m_pTarget;
+    if (!unit)
         return;
-    sObject *tgt = *(sObject **)(a + 0x2C);
+    sObject *tgt = (sObject *)unit->target;
     if (!tgt)
         return;
-    int w = *(int *)((char *)m_pWeapons + 0x3D4);
-    if (!w || !*(int *)(w + 0xC))
+    SSimAutoList *bomb = m_pAirplane->m_pBombs;      // the next bomb in the bay
+    if (!bomb || !bomb->m_nC)
         return;
     float *p = obj->world.t, *q = tgt->world.t;
     float dx = p[0] - q[0];
     float dy = p[1] - q[1];
-    float dz = p[2] - q[2]; float r = *(float *)((char *)m_pWeapons + 0x2A8) * 1.0f;
+    float dz = p[2] - q[2]; float r = m_pAirplane->m_v2A0.v[2] * 1.0f;
     if (dx * dx + dy * dy + dz * dz < r * r) {
         float dir[3], d[3];
         obj->world.GetColumn(dir, 2);

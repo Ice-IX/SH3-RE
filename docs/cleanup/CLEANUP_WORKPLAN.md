@@ -1610,6 +1610,11 @@ listed here and in the commit):
 - SH3Collisions' CTerrainCollider moves from its TU into the new TerrainCollider.h (with its messages); EventCamera's
   collider writes (+0x5C, +0x60, +0x64; message 0xFACB8AF1) are m_fRadius / m_n60 / m_n64 / MSG_SET_MASK. V1: PASS;
   check_dll: no export change (EventCamera, SH3Collisions).
+- EvLaunchBomb: m_pBomb / m_pWeapons were the airplane's AI commander and the airplane: now cmdr_AIShip *m_pAI
+  (AISHIP_CLASSID) and unit_Airplane *m_pAirplane (AIRPLANE_CLASSID). The chain +0xFC / +0x4C / +0x84 / +0x2C is
+  m_nFC (the target contact, CAIPoint) -> m_Link.m_pTarget (CSimLinked) -> m_Link.m_pTarget (the unit) -> target, as
+  SH3Sim's AIAirplane.cpp walks it; +0x3D4 is m_pBombs (m_nC the next bomb), +0x2A8 m_v2A0.v[2] (the forward speed).
+  EventCamera has no raw reads left. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
