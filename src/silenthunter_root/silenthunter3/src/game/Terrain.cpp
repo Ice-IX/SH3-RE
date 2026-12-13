@@ -110,8 +110,8 @@ void CTerrain::Reset(int unused)
         m_ambient = utl::FindSubObjectByName(m_scene->m_lights, "Ambient");
         m_sun = utl::FindSubObjectByName(m_scene->m_lights, "SunLight");
     }
-    m_mines = new CMineFields((SimUnitList *)m_scene->m_mission);
-    m_nets = new CNets((SimUnitList *)m_scene->m_mission);
+    m_mines = new CMineFields(m_scene->m_mission);
+    m_nets = new CNets(m_scene->m_mission);
 }
 
 // Player position in map units (metres): the world node's offset plus the player's local
@@ -686,9 +686,9 @@ void CTerrainSector::PlaceMines()
     {
         if (it->first != key)
             break;
-        SimUnitDates *unit = (SimUnitDates *)it->second->m_owner;
-        if (unit->m_startDate <= date && (unit->m_startDate != date || unit->m_startTime <= time) &&
-            date <= unit->m_endDate && (unit->m_endDate != date || unit->m_endTime >= time))
+        COrdnanceUnit *unit = it->second->m_owner;
+        if (unit->m_nEntryDate <= date && (unit->m_nEntryDate != date || unit->m_nEntryTime <= time) &&
+            date <= unit->m_nExitDate && (unit->m_nExitDate != date || unit->m_nExitTime >= time))
             it->second->Place((sObject *)mine, dummy, m_originX + SECTOR_SIZE / 2, m_originZ - SECTOR_SIZE / 2);
     }
     if (!dummy->child)
@@ -720,9 +720,9 @@ void CTerrainSector::PlaceNets()
     {
         if (it->first != key)
             break;
-        SimUnitDates *unit = (SimUnitDates *)it->second->m_owner;
-        if (unit->m_startDate <= date && (unit->m_startDate != date || unit->m_startTime <= time) &&
-            date <= unit->m_endDate && (unit->m_endDate != date || unit->m_endTime >= time))
+        COrdnanceUnit *unit = it->second->m_owner;
+        if (unit->m_nEntryDate <= date && (unit->m_nEntryDate != date || unit->m_nEntryTime <= time) &&
+            date <= unit->m_nExitDate && (unit->m_nExitDate != date || unit->m_nExitTime >= time))
             it->second->Place((sObject *)net, dummy, m_originX + SECTOR_SIZE / 2, m_originZ - SECTOR_SIZE / 2);
     }
     if (!dummy->child)
@@ -781,7 +781,7 @@ bool EditLocations(sCamera *cam, CTerrainSector *sector)
     return g_positioning;
 }
 
-// FUNCTION: SH3 0x0050a3f0 (2026-11-10 sweep: proj->z read into a double local, codegen-recipes item 32 family)
+// FUNCTION: SH3 0x0050a3f0 (2026-11-10 sweep: proj->projZ read into a double local, codegen-recipes item 32 family)
 // Sets up the terrain vertex program constants (projection, fog, texture tiling, sun,
 // ambient, shore transparency) and the terrain pixel shader.  Sectors entirely under water
 // are skipped unless the camera is under water.
@@ -804,13 +804,13 @@ bool CTerrainSector::Render(sCamera *cam, Transform3D *tr, bool visible)
         cam->WriteText(10, 300, -1, terrainProgram.errorText, 0xffffffff, -1);
         return false;
     }
-    CCameraProjection *proj = CameraProjection(cam);
-    ScaleVector(c[0], tr->m[0], proj->x);
-    c[0][3] = tr->t[0] * proj->x;
-    ScaleVector(c[1], tr->m[1], proj->y);
-    c[1][3] = tr->t[1] * proj->y;
-    ScaleVector(c[2], tr->m[2], proj->z);
-    double z = proj->z; c[2][3] = z * tr->t[2] + proj->w;
+    sCamera *proj = cam;
+    ScaleVector(c[0], tr->m[0], proj->projX);
+    c[0][3] = tr->t[0] * proj->projX;
+    ScaleVector(c[1], tr->m[1], proj->projY);
+    c[1][3] = tr->t[1] * proj->projY;
+    ScaleVector(c[2], tr->m[2], proj->projZ);
+    double z = proj->projZ; c[2][3] = z * tr->t[2] + proj->projZOffset;
     c[3][0] = tr->m[2][0];
     c[3][1] = tr->m[2][1];
     c[3][2] = tr->m[2][2];
@@ -872,8 +872,8 @@ void CTerrainSector::Build(int x, int y)
     m_forest = m_terrain->GetForest(m_type);
     if (!m_forest)
     {
-        CMissionDate *mission = (CMissionDate *)m_terrain->m_scene->m_mission;
-        int date = mission->m_year * 100 + mission->m_month;
+        CMission *mission = m_terrain->m_scene->m_mission;
+        int date = mission->m_nStartMonth * 100 + mission->m_nStartDay;
         CTerrainType *def = m_terrain->m_types->Find(date, m_type);
         sRefTarget *object = m_terrain->FindForest(def->m_forest);
         CForest *forest = new CForest(def, m_terrain->m_scene, object);

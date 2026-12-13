@@ -2124,10 +2124,10 @@ void LoadCrewHeads(SHeadSet *set, bool officer)
     if (res == 0)
         chdir(cwd);
 }
-// The mission's date as YYYYMMDD (year, month, day ints at +0x2790 of CMission).
+// The mission's date as YYYYMMDD.
 inline long MissionDate(CMission *m)
 {
-    int *d = (int *)((char *)m + 0x2790);      // year, month, day
+    long *d = &m->m_nStartYear;      // year, month, day
     return (d[0] * 100 + d[1]) * 100 + d[2];
 }
 

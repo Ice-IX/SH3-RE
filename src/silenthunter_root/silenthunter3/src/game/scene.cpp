@@ -661,7 +661,7 @@ void CGameSim::LoadScene()
     m_time.wMonth = (WORD)m_mission->m_nStartMonth;
     m_time.wDay = (WORD)m_mission->m_nStartDay;
     m_time.wHour = (WORD)m_mission->m_nStartHour;
-    m_time.wMinute = (WORD)*(long *)((char *)m_mission + 0x278c);
+    m_time.wMinute = (WORD)m_mission->m_nStartMinute;
     m_time.wSecond = 0;
     m_time.wMilliseconds = 0;
     m_time.wDayOfWeek = 0;
@@ -829,7 +829,7 @@ void CGameSim::LoadMuseumScene()
     m_time.wMonth = (WORD)m_mission->m_nStartMonth;
     m_time.wDay = (WORD)m_mission->m_nStartDay;
     m_time.wHour = (WORD)m_mission->m_nStartHour;
-    m_time.wMinute = (WORD)*(long *)((char *)m_mission + 0x278c);
+    m_time.wMinute = (WORD)m_mission->m_nStartMinute;
     m_time.wSecond = 0;
     m_time.wMilliseconds = 0;
     m_time.wDayOfWeek = 0;

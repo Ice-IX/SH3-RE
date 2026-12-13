@@ -1573,6 +1573,13 @@ listed here and in the commit):
   m_pCtl, tested IsKindOf(SIMAMMO_CLASSID)). CDetection / CSensorsObj stay for the Sensors pass. V1: PASS.
 - gameinfo_decls.h's SEventTarget (the hit source in CGameInfo::OnHit) is amun_Torpedo: m_a0 = m_pA0, m_100 / m_104 =
   m_vFC[1] (range) / m_vFC[2] (distance run): a torpedo hit before the end of its run counts. V1: PASS.
+- game/ terrain and mission views go: Locations_decls.h's SimUnit / SimWaypoint / SimUnitList are SimData's
+  COrdnanceUnit / CWaypoint / CMission::m_ordnance (m_type m_eType, m_x/m_z/m_y m_dX/m_dZ/m_fY, m_waypoints /
+  m_numWaypoints the CWaypointList TVector, m_mineDensity / m_minDepth / m_maxDepth m_fDensity / m_fHeightMin /
+  m_fHeightMax, waypoint m_radius m_fRadius); CMineFields / CNets take CMission*. Terrain_decls.h's SimUnitDates is
+  COrdnanceUnit's entry / exit dates, CCameraProjection is sCamera::projX..projZOffset, and CMissionDate's "year /
+  month" are really CMission::m_nStartMonth / m_nStartDay (the forest's season key is MMDD). scene.cpp's start minute
+  and gameinfo.cpp's MissionDate read m_nStartMinute / m_nStartYear. sh3.order renamed (5). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

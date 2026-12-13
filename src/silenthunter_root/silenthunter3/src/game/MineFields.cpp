@@ -62,7 +62,7 @@ inline int GridXNeg(int x) { return (21600000 - x) / LOC_GRID; }
 void CNetItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
 {
     sObject *obj = utl::CloneObject(proto, parent, 0);
-    SetPosition(obj, (float)(m_x - originX) * 0.1f, m_owner->m_y * 0.1f, (float)(m_z - originZ) * 0.1f);
+    SetPosition(obj, (float)(m_x - originX) * 0.1f, m_owner->m_fY * 0.1f, (float)(m_z - originZ) * 0.1f);
     obj->local.SetRotation(0, m_heading, 0, (AxisMode)0);
     obj->local.flag = true;
     obj->UpdateMatrix(1);
@@ -72,23 +72,23 @@ void CNetItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
 // a uniform random value in [-50, 50)
 #define RANDOM_PERCENT() ((float)(RandomUnit() * 100.0) - 50.0f)
 
-// The mines of one circular patch: a square grid with spacing 1 / sqrt(m_mineDensity) km
+// The mines of one circular patch: a square grid with spacing 1 / sqrt(m_fDensity) km
 // (density: mines per square km), each mine jittered by up to +-25% of the spacing and kept when
-// it lies inside the circle; depth = m_minDepth + (-0.5..0.5) * (m_maxDepth - m_minDepth) as
+// it lies inside the circle; depth = m_fHeightMin + (-0.5..0.5) * (m_fHeightMax - m_fHeightMin) as
 // coded.  The random generator is seeded with the grid key, so a field looks the same every time
 // its sector is rebuilt.
 // FUNCTION: SH3 0x0050b740 (fableB7: the mine position is a local CEarthCoords (sh3.exe's frame has its 0x20 bytes: x +8, z +0x10, y +0x18, the vptr store is dead) and the object position goes through SetVector(float *): the flag store stays behind the three float stores, minDepth has a memory home)
 void CMineItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
 {
-    double spacing = m_owner->m_mineDensity;
+    double spacing = m_owner->m_fDensity;
     if (fabs(spacing) < 1e-15)
         return;
     int key = m_key;
     unsigned int seed = Random32();
     RandomSeed(key);
-    double minDepth = m_owner->m_minDepth;
+    double minDepth = m_owner->m_fHeightMin;
     spacing = 1.0 / sqrt(spacing);
-    double depthRange = m_owner->m_maxDepth - minDepth;
+    double depthRange = m_owner->m_fHeightMax - minDepth;
     int n = (int)((m_radius + m_radius) / spacing);
     for (int i = 0; i < n; i++)
     {
@@ -145,7 +145,7 @@ void CNets::Clear()
 // Cover the leg from waypoint 0 (radius r0 km) to waypoint 1 (r1 km) with touching circles whose
 // radii change from r0 to r1 (each at least 15 m); the last circle sits on waypoint 1.
 // FUNCTION: SH3 0x0050c390
-void CMineFields::AddLine(double x0, double z0, double r0, double x1, double z1, double r1, SimUnit *owner)
+void CMineFields::AddLine(double x0, double z0, double r0, double x1, double z1, double r1, COrdnanceUnit *owner)
 {
     double x = x0;
     double z = z0;
@@ -218,20 +218,20 @@ void CMineFields::AddLine(double x0, double z0, double r0, double x1, double z1,
 // Every net unit's path (unit position -> waypoint 1 -> ...) is cut into elements 86.3 m apart;
 // each element is filed under its grid cell with the leg's heading.
 // FUNCTION: SH3 0x0050c6c0
-void CNets::Load(SimUnitList *units)
+void CNets::Load(CMission *units)
 {
-    for (int i = 0; i < units->m_count; i++)
+    for (int i = 0; i < units->m_ordnance.m_size; i++)
     {
-        SimUnit *unit = units->m_units[i];
-        if (unit->m_type != SIM_UNIT_NET || !unit->m_numWaypoints)
+        COrdnanceUnit *unit = units->m_ordnance.m_data[i];
+        if (unit->m_eType != SIM_UNIT_NET || !unit->m_waypoints.m_size)
             continue;
         // first segment: from the unit's own position to its first waypoint
         double ux, uz;   // one pair of direction variables for every segment of the unit (one frame slot each)
-        double x0 = unit->m_x;
-        SimWaypoint *first = unit->m_waypoints[0];
-        double z0 = unit->m_z;
-        double dx = first->m_x - x0;
-        double dz = first->m_z - z0;
+        double x0 = unit->m_dX;
+        CWaypoint *first = unit->m_waypoints.m_data[0];
+        double z0 = unit->m_dZ;
+        double dx = first->m_dX - x0;
+        double dz = first->m_dZ - z0;
         double len = sqrt(dx * dx + dz * dz);
         if (len > 1e-15)
         {
@@ -241,7 +241,7 @@ void CNets::Load(SimUnitList *units)
             int n = (int)(len / NET_SEGMENT_LEN_D);
             if (n * NET_SEGMENT_LEN < len)
                 n++;
-            float heading = (float)atan2(first->m_x - unit->m_x, first->m_z - unit->m_z) * 57.295776f;
+            float heading = (float)atan2(first->m_dX - unit->m_dX, first->m_dZ - unit->m_dZ) * 57.295776f;
             if (heading < 0.0f)
                 heading += 360.0f;
             float rot = (heading - 90.0f) * -0.017453292f;
@@ -261,12 +261,12 @@ void CNets::Load(SimUnitList *units)
             }
         }
         // the segments between the waypoints
-        for (int w = 1; w < unit->m_numWaypoints; w++)
+        for (int w = 1; w < unit->m_waypoints.m_size; w++)
         {
-            SimWaypoint *a = unit->m_waypoints[w - 1];
-            SimWaypoint *b = unit->m_waypoints[w];
-            double dx = b->m_x - a->m_x;
-            double dz = b->m_z - a->m_z;
+            CWaypoint *a = unit->m_waypoints.m_data[w - 1];
+            CWaypoint *b = unit->m_waypoints.m_data[w];
+            double dx = b->m_dX - a->m_dX;
+            double dz = b->m_dZ - a->m_dZ;
             double len = sqrt(dx * dx + dz * dz);
             if (len < 1e-15)
                 continue;
@@ -276,7 +276,7 @@ void CNets::Load(SimUnitList *units)
             int n = (int)(len / NET_SEGMENT_LEN_D);
             if (n * NET_SEGMENT_LEN < len)
                 n++;
-            float heading = (float)atan2(b->m_x - a->m_x, b->m_z - a->m_z) * 57.295776f;
+            float heading = (float)atan2(b->m_dX - a->m_dX, b->m_dZ - a->m_dZ) * 57.295776f;
             if (heading < 0.0f)
                 heading += 360.0f;
             float rot = (heading - 90.0f) * -0.017453292f;
@@ -284,8 +284,8 @@ void CNets::Load(SimUnitList *units)
             {
                 CNetItem *item = new CNetItem;
                 float d = k * NET_SEGMENT_LEN;
-                item->m_x = ux * d + a->m_x;
-                item->m_z = d * uz + a->m_z;
+                item->m_x = ux * d + a->m_dX;
+                item->m_z = d * uz + a->m_dZ;
                 int z = (int)item->m_z;
                 int &gx = item->m_gridX; gx = GridX((int)item->m_x);   // FITTED: as in the first segment
                 int &gy = item->m_gridY;
@@ -307,31 +307,31 @@ CMineFields::~CMineFields()
 
 // Every mine-field unit: one patch on its first waypoint, then AddLine for each leg.
 // FUNCTION: SH3 0x0050cb00
-void CMineFields::Load(SimUnitList *units)
+void CMineFields::Load(CMission *units)
 {
-    for (int i = 0; i < units->m_count; i++)
+    for (int i = 0; i < units->m_ordnance.m_size; i++)
     {
-        SimUnit *unit = units->m_units[i];
-        if (unit->m_type != SIM_UNIT_MINEFIELD || !unit->m_numWaypoints)
+        COrdnanceUnit *unit = units->m_ordnance.m_data[i];
+        if (unit->m_eType != SIM_UNIT_MINEFIELD || !unit->m_waypoints.m_size)
             continue;
         CMineItem *item = new CMineItem;
-        SimWaypoint *wp = unit->m_waypoints[0];
-        int z = (int)wp->m_z;
-        item->m_gridX = GridX((int)wp->m_x);
+        CWaypoint *wp = unit->m_waypoints.m_data[0];
+        int z = (int)wp->m_dZ;
+        item->m_gridX = GridX((int)wp->m_dX);
         int &gy = item->m_gridY;   // (indirect store: gridX is reloaded after it, codegen-recipes 5)
         gy = GridY(z);
         item->m_key = LOC_GRID_KEY(item->m_gridX, item->m_gridY);
-        item->m_x = wp->m_x;
-        item->m_z = wp->m_z;
-        item->m_radius = wp->m_radius;
+        item->m_x = wp->m_dX;
+        item->m_z = wp->m_dZ;
+        item->m_radius = wp->m_fRadius;
         item->m_owner = unit;
         insert(MineMap::value_type(item->m_key, item));
-        for (int w = 1; w < unit->m_numWaypoints; w++)
+        for (int w = 1; w < unit->m_waypoints.m_size; w++)
         {
-            SimWaypoint **p = &unit->m_waypoints[w];
-            SimWaypoint *b = p[0];
-            SimWaypoint *a = p[-1];
-            AddLine(a->m_x, a->m_z, a->m_radius, b->m_x, b->m_z, b->m_radius, unit);
+            CWaypoint **p = &unit->m_waypoints.m_data[w];
+            CWaypoint *b = p[0];
+            CWaypoint *a = p[-1];
+            AddLine(a->m_dX, a->m_dZ, a->m_fRadius, b->m_dX, b->m_dZ, b->m_fRadius, unit);
         }
     }
 }
@@ -343,13 +343,13 @@ CNets::~CNets()
 }
 
 // FUNCTION: SH3 0x0050ccc0
-CMineFields::CMineFields(SimUnitList *units)
+CMineFields::CMineFields(CMission *units)
 {
     Load(units);
 }
 
 // FUNCTION: SH3 0x0050cd00
-CNets::CNets(SimUnitList *units)
+CNets::CNets(CMission *units)
 {
     Load(units);
 }

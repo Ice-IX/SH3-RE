@@ -17,13 +17,13 @@
 #define LOC_GRID        5000        // grid cell size in 1/120000 degree units (map metres)
 #define LOC_GRID_KEY(x, y) ((y) << 16 | (x))     // x: column from 180 W, y: row from 90 N
 
-struct SimUnit;
-struct SimUnitList;
+class COrdnanceUnit;
+class CMission;
 
 // one mine of a mine field (0x30)
 struct CMineItem
 {
-    SimUnit *m_owner;       // +0x00 the mission unit of the field (its dates decide visibility)
+    COrdnanceUnit *m_owner;     // +0x00 the mission unit of the field (its dates decide visibility)
     double   m_x;           // +0x08 map position (metres)
     double   m_z;           // +0x10
     double   m_radius;      // +0x18 kilometres (waypoint radius; AddLine keeps at least 15 m)
@@ -38,7 +38,7 @@ struct CMineItem
 // one segment of an anti-submarine net (0x28)
 struct CNetItem
 {
-    SimUnit *m_owner;       // +0x00 the mission unit of the net
+    COrdnanceUnit *m_owner;     // +0x00 the mission unit of the net
     double   m_x;           // +0x08 map position (metres)
     double   m_z;           // +0x10
     float    m_heading;     // +0x18 radians
@@ -87,20 +87,20 @@ typedef std::multimap<int, CLocation *> LocationMap;
 class CMineFields : public MineMap
 {
 public: SH3_STL_PAD
-    CMineFields(SimUnitList *units);
+    CMineFields(CMission *units);
     ~CMineFields();
-    void Load(SimUnitList *units);
+    void Load(CMission *units);
     void Clear();
-    void AddLine(double x0, double z0, double r0, double x1, double z1, double r1, SimUnit *owner);
+    void AddLine(double x0, double z0, double r0, double x1, double z1, double r1, COrdnanceUnit *owner);
 };
 
 // The anti-submarine net segments of every net unit of the mission.
 class CNets : public NetMap
 {
 public: SH3_STL_PAD
-    CNets(SimUnitList *units);
+    CNets(CMission *units);
     ~CNets();
-    void Load(SimUnitList *units);
+    void Load(CMission *units);
     void Clear();
 };
 
