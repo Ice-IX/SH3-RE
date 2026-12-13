@@ -1482,6 +1482,9 @@ listed here and in the commit):
 - SH3 Pages (PageTorpedo.h): the alignment pads _pad_e9 / _pad_ee (CTorpedoNet) and _pad_6f5 / _pad_701 / _pad_70d
   (CPageTorpedo) dropped (the compiler's own padding: same offsets); CPageTorpedo's unknown +0x84c..+0x8c0 stays.
   V1: PASS (no function changed).
+- SH3 (Game.cpp): the local CCrewFigure is game/ConfigureMan.h's (m_34 = m_index); CMenuMovieFields /
+  CMenuProgressBarFields are Pages/MenuMovie.h's CMenuMovie / CMenuProgressBar (m_rgb[2][3]); the raw reads
+  m_sim->subObjects and GameplaySettings::m_bSwitch[14] (NoStabilizeView). Line-for-line after #line 26. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

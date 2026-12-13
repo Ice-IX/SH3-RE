@@ -38,13 +38,13 @@
 #endif
 #line 26
 extern const char s_szMenuEditor[]; extern const char s_MenuTypeNames_51dca8[20][16];   // defined with the other section names below (the constructor group stands in front of them)
-// The crew figure of a slot's model (id 0x78d85a4c): game/ConfigureMan.h CCrewFigure (local view).
-struct SFigureLightSet; struct CCrewFigure {
-    char _pad[0x34];
-    int m_34;                                   // +0x34
-    void SetLight(SFigureLightSet* lights);     // 0x5003a0
-    void DrawRank(int rank, int crop);          // 0x5004d0
-};
+// The crew figure of a slot's model (id 0x78d85a4c): game/ConfigureMan.h CCrewFigure (SetLight 0x5003a0,
+// DrawRank 0x5004d0, m_index).
+#include "../game/ConfigureMan.h"
+// The menu loader's SH3 controls: CMenuMovie (m_file), CMenuProgressBar (m_rgb, m_horizontal, m_dir, m_charText).
+#include "Pages/MenuMovie.h"
+
+
 
 // Equipment definitions (another TU, 0xe4 bytes each).
 extern SCrewRec g_crew[];   // 0x5f6238
@@ -241,7 +241,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     m_panel = new SH3Commands(0);
     m_panel->Assign(m_sim, 0, 0);
     m_multiplayer = sRuntimeClass::Create("Multiplayer.Master", NULL, (unsigned)m_sim, 0);
-    m_sound = (sRefTarget*)sRuntimeClass::Create("SHSound", (sRuntimeInstance**)((char*)m_sim + 0x20),
+    m_sound = (sRefTarget*)sRuntimeClass::Create("SHSound", &m_sim->subObjects,
                                               (unsigned)m_sim, 0);
     if (m_sound) {
         m_sound->Message(2, (unsigned)&g_MainCfg, 0);
@@ -987,7 +987,7 @@ void CGame::SetupSlot(int index, CDummySlot* slots, int* types, bool active)
     if (!active)
         ctl->DrawRank(-1, -1);
     else
-        ctl->m_34 = g_crew[types[index]].m_voice;
+        ctl->m_index = g_crew[types[index]].m_voice;
     int mode = g_crew[types[index]].m_grade; STAB_DO(if (mode < 0 || mode > 8) mode = 0)  // read before the table (sh3.exe 0x40364c precedes its stores)
     int modes[9][2] = { { 9, 0 }, { 9, 1 }, { 9, 2 }, { 8, 0 }, { 8, 1 }, { 8, 2 }, { 7, 0 }, { 7, 1 }, { 7, 2 } };
     int a = modes[mode][0];
@@ -1215,7 +1215,7 @@ void CGame::CreateCameraManager()
                                                                  (unsigned)m_sim->m_b4);
     if (m_cameraManager) {
         m_cameraManager->Activate();
-        if (*(int*)((char*)GetGameplaySettings() + 0x38) == 0)      // (field not in Utils.h yet)
+        if (GetGameplaySettings()->m_bSwitch[14] == 0)          // NoStabilizeView
             m_cameraManager->SetFreeCamera(1);
     }
 }
@@ -1518,20 +1518,20 @@ void CGame::HandleEscape()
 // "Settings", an int table 0x51dc80, then this table), whose layout is not reproduced yet.
 extern const char s_MenuTypeNames_51dca8[20][16] = { "Menu item", "Menu focus itm", "Menu group", "Menu page", "Menu", "Static text", "Static bmp", "Stat bmp array", "Button", "Check box", "Slider", "Edit box", "Radio", "List box", "Movie", "Progress bar", "Scroll text", "Horiz list box", "Text Img", "Anim Scroll" };   // 0x51dca8: this TU's copy (a const table of a header: MenuMovie.cpp has its own at 0x520af8, menucontrols.cpp at 0x52cb58); fableL4: defined, was extern.  Still literals in LoadMenus / the ctor: "Menu Editor" 0x51dc48, "Main groups and pages" 0x51dc5c, "Settings" 0x51dc74 are named const arrays in sh3.exe (as s_szFontsSection 0x51dc54), and an int table 0x51dc80 { 3061, 3062, 2302, 2303, 2304, 2305, 3243, 3244, 3245, 0 } nothing references stands in front of this one
 
-// Fields of the SH3 controls (MenuMovie.h) that the loader sets.
-struct CMenuMovieFields {
-    char _pad[0xcc];
-    char m_file[0x100];         // +0xcc  MovieName
-};
-struct CMenuProgressBarFields {
-    char _pad[0xd4];
-    float m_rgb0[3];            // +0xd4
-    float m_rgb1[3];            // +0xe0
-    int _ec;
-    bool m_horizontal;          // +0xf0
-    bool m_dir;                 // +0xf1
-    char* m_charText;           // +0xf4
-};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 void LoadMenuKeySettings(CIniFile* ini);       // 0x446480 (menu utilities TU)
 
@@ -1745,20 +1745,20 @@ bool CGame::LoadMenus()
                         check->m_108 = ini->GetPrivateProfileInt(section, "CheckBoxWidth", 0);
                     }
                     if (item->IsKindOf(0x40f)) {
-                        CMenuProgressBarFields* bar = (CMenuProgressBarFields*)item;
+                        CMenuProgressBar* bar = (CMenuProgressBar*)item;
                         unsigned int rgb1;
                         Quat q;
                         sprintf(key, "RGB");
                         char* rgb = ini->GetPrivateProfileStringPtr(section, key, "0x00000000, 0x00000000");
                         sscanf(rgb, "0x%X, 0x%X", &color, &rgb1);
                         ColorToQuat(color, q, true);
-                        bar->m_rgb0[0] = q.x;
-                        bar->m_rgb0[1] = q.y;
-                        bar->m_rgb0[2] = q.z;
+                        bar->m_rgb[0][0] = q.x;
+                        bar->m_rgb[0][1] = q.y;
+                        bar->m_rgb[0][2] = q.z;
                         ColorToQuat(rgb1, q, true);
-                        bar->m_rgb1[0] = q.x;
-                        bar->m_rgb1[1] = q.y;
-                        bar->m_rgb1[2] = q.z;
+                        bar->m_rgb[1][0] = q.x;
+                        bar->m_rgb[1][1] = q.y;
+                        bar->m_rgb[1][2] = q.z;
                         bar->m_horizontal = ini->GetPrivateProfileBool(section, "Horizontal", false);
                         // SH3A-33 (B, FixMenuBarDir): Dir from the bar's own file, like every other key (the original
                         // read the main menu ini, so a page file's Dir=true was ignored)
@@ -1821,7 +1821,7 @@ bool CGame::LoadMenus()
                         }
                     }
                     if (item->IsKindOf(0x40e)) {
-                        char* file = ((CMenuMovieFields*)item)->m_file;
+                        char* file = ((CMenuMovie*)item)->m_file;
                         ini->GetPrivateProfileString(section, "MovieName", "", file, 0x100);
                         ((CMenuMovie*)item)->Load(0, file, 0, 0, -0x40);
                     }
