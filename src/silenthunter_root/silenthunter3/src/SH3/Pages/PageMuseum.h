@@ -4,7 +4,7 @@
 #pragma once
 #include "menucontrols.h"         // ../Menubase/ via /I
 
-struct SMuseumSide;
+class CCountry;
 struct CSubTargeting;
 
 class CPageMuseum : public MenuPage {
@@ -36,7 +36,7 @@ public:
     MenuListBox* m_yearList;        // +0x11c  0xc000003
     MenuListBox* m_sideList;        // +0x120  0xc000006
     MenuItem* m_descText;           // +0x124  0xc000021
-    SMuseumSide** m_sides;          // +0x128
+    CCountry** m_sides;          // +0x128
     int m_curSide;                  // +0x12c
     int m_nSides;                   // +0x130
     int m_category;                 // +0x134  side unit list: 0 types 0..13 / 100..104, 1 types 200..203, 2 types 300..306

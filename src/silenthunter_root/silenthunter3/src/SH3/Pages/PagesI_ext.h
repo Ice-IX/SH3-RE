@@ -51,30 +51,12 @@ extern int g_CampaignMode;              // 0x5f603c
 // SCareer, SFlotilla are in ../GameShared.h.
 inline CCareer* CareerI()
 {
-    return *(CCareer**)((char*)g_pGame->m_sim + 0x83c);
+    return g_pGame->m_sim->m_gameInfo;
 }
 
-// ---- the museum's view of the simulation (CGameSim, GameShared.h, seen with these fields)
-struct SMuseumUnit {
-    char _pad_0[8];
-    char* m_name;                       // +0x08
-    int m_type;                         // +0x0c  EUnitType
-    int m_date;                         // +0x10  yyyymmdd
-    char _pad_14[0x1c - 0x14];
-    struct { char _pad[0x10]; char* m_log; }* m_1c;    // +0x1c  .m_log: base name of the description
-};
-struct SMuseumList {
-    int _0;
-    SMuseumUnit** m_items;              // +0x04
-    int m_count;                        // +0x08
-    int _c;
-};
-struct SMuseumSide {
-    char _pad_0[8];
-    char* m_name;                       // +0x08
-    int _c;
-    SMuseumList m_lists[3];             // +0x10  ships/submarines, aircraft, ...
-};
+// ---- the museum reads the simulation's roster: its countries (SimData CCountry: m_szName, m_rosters[k] the
+// CClassRoster classes by kind: ships / submarines, aircraft, land units) and their classes (m_szClassName,
+// m_eType, m_nAppearanceDate, m_pPlatform->m_szFile the description's base name).
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig; game/GameSim.h CGameSim (CGame::m_sim): the museum reads its
                                             // mission units, the roster's countries (SMuseumSide), the platforms, the player
 
@@ -120,5 +102,5 @@ extern CIniFile g_careers0Ini_0j;       // 0x5fe178  Careers_0.cfg
 // (CGameInfo = CCareer: ../GameShared.h)
 inline CCareer* CareerFiles()
 {
-    return *(CCareer**)((char*)g_pGame->m_sim + 0x83c);
+    return g_pGame->m_sim->m_gameInfo;
 }

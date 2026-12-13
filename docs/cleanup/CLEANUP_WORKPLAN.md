@@ -1474,6 +1474,11 @@ listed here and in the commit):
   sTexture::dataFormat (Kernel.h: the client view names dataFormat / texFormat instead of _pad_0x40), sMaterial +0x4c
   (Kernel.h: _unk_0x4c, the screen material's 0.5), CGameSim::m_conningTower, the finder's Focusable3DObj::m_Command.
   Line-for-line after #line 12. V1, accepted (codegen only): SetupScreen's strcpy store [eax+ebx-1] for [ebx+eax-1].
+- SH3 Pages (PagesI_ext.h / PageMuseum): CareerI / CareerFiles read CGameSim::m_gameInfo; SMuseumSide is SimData's
+  CCountry (m_szName), SMuseumList its m_rosters[k] TVector, SMuseumUnit CClassRoster (m_szClassName, m_eType,
+  m_nAppearanceDate, m_pPlatform->m_szFile); CMuseumCamera's slot 17 is sCamera::SetActive, IMuseumUnitSink
+  CMisUnitsConfig::ResetUnitObject. V1, accepted (codegen only): PageLoadCareer UpdateInfo's two addressing modes
+  [ecx+eax+...] for [eax+ecx+...].
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -78,15 +78,6 @@ void CPageMuseum::Refresh()
     Show(false, 0.0001f, true);
 }
 
-// A camera as the museum's Draw sees it (slot 17).
-struct CMuseumCamera {
-    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
-    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
-    virtual void _v8(); virtual void _v9(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16();
-    virtual void Flush();                               // slot 17 (+0x44)
-};
 
 // Draws the menu, then the museum scene through the camera manager.
 // FUNCTION: SH3 0x00467270
@@ -98,7 +89,7 @@ void CPageMuseum::Draw(void* cam)
             g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0);
             g_pGame->m_sim->DrawMuseum();
             g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0);
-            ((CMuseumCamera*)cam)->Flush();
+            ((sCamera*)cam)->SetActive();
         }
     }
 }
@@ -171,11 +162,11 @@ int CPageMuseum::GetCategory(int index)
 void CPageMuseum::LoadSides()
 {
     TVector<void *>* sides = &g_pGame->m_sim->m_simData->m_roster.m_countries;
-    int n = sides->m_size; STAB_DO(if (m_sides) EngFree(m_sides)) m_sides = (SMuseumSide**)EngAlloc(n * sizeof(SMuseumSide*), 0, 0);   // SH3B-18: the previous visit's table freed
+    int n = sides->m_size; STAB_DO(if (m_sides) EngFree(m_sides)) m_sides = (CCountry**)EngAlloc(n * sizeof(CCountry*), 0, 0);   // SH3B-18: the previous visit's table freed
     for (int i = 0; i < sides->m_size; i++) {
-        SMuseumSide* side = (SMuseumSide*)sides->m_data[i];
-        if (strcmpi(side->m_name, "Environmental")) {
-            m_sideList->AddItem(side->m_name);
+        CCountry* side = (CCountry*)sides->m_data[i];
+        if (strcmpi(side->m_szName, "Environmental")) {
+            m_sideList->AddItem(side->m_szName);
             m_sides[m_nSides] = side;
             m_nSides++;
         }
@@ -191,9 +182,9 @@ void CPageMuseum::FillCategories()
     bool ships = false;
     bool ground = false;
     bool air = false;
-    SMuseumList* list = &m_sides[m_curSide]->m_lists[0];
-    for (int i = 0; i < list->m_count; i++) {
-        int type = list->m_items[i]->m_type;
+    TVector<void *>* list = &m_sides[m_curSide]->m_rosters[0];
+    for (int i = 0; i < list->m_size; i++) {
+        int type = ((CClassRoster*)list->m_data[i])->m_eType;
         if (type >= 0 && type <= 13 && !subs) {
             if (m_categories->m_numItems == 0)
                 m_subs = true;
@@ -206,9 +197,9 @@ void CPageMuseum::FillCategories()
             ships = true;
         }
     }
-    list = &m_sides[m_curSide]->m_lists[1];
-    for (int i = 0; i < list->m_count; i++) {
-        int type = list->m_items[i]->m_type;
+    list = &m_sides[m_curSide]->m_rosters[1];
+    for (int i = 0; i < list->m_size; i++) {
+        int type = ((CClassRoster*)list->m_data[i])->m_eType;
         if (type >= 200 && type <= 203 && !air) {
             if (m_categories->m_numItems == 0)
                 m_subs = false;
@@ -216,9 +207,9 @@ void CPageMuseum::FillCategories()
             air = true;
         }
     }
-    list = &m_sides[m_curSide]->m_lists[2];
-    for (int i = 0; i < list->m_count; i++) {
-        int type = list->m_items[i]->m_type;
+    list = &m_sides[m_curSide]->m_rosters[2];
+    for (int i = 0; i < list->m_size; i++) {
+        int type = ((CClassRoster*)list->m_data[i])->m_eType;
         if (type >= 300 && type <= 306 && !ground) {
             if (m_categories->m_numItems == 0)
                 m_subs = false;
@@ -234,46 +225,46 @@ void CPageMuseum::FillCategories()
 void CPageMuseum::LoadDescription()
 {
     char file[0x100];
-    SMuseumList* list = &m_sides[m_curSide]->m_lists[m_category];
-    for (int i = 0; i < list->m_count; i++) {
+    TVector<void *>* list = &m_sides[m_curSide]->m_rosters[m_category];
+    for (int i = 0; i < list->m_size; i++) {
         switch (m_category) {
         case 0:
-            if (list->m_items[i]->m_type >= 0 && list->m_items[i]->m_type <= 13 && m_subs) {
-                if (!strcmpi(GetDisplayName(list->m_items[i]->m_name, (EUnitType)list->m_items[i]->m_type), ListItem(m_classes, m_classes->m_sel))) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 0 && ((CClassRoster*)list->m_data[i])->m_eType <= 13 && m_subs) {
+                if (!strcmpi(GetDisplayName(((CClassRoster*)list->m_data[i])->m_szClassName, (EUnitType)((CClassRoster*)list->m_data[i])->m_eType), ListItem(m_classes, m_classes->m_sel))) {
                     switch (GetLanguage(0)) {
-                    case 0: sprintf(file, "%s_en.log", list->m_items[i]->m_1c->m_log); break;
-                    case 1: sprintf(file, "%s_ge.log", list->m_items[i]->m_1c->m_log); break;
-                    case 2: sprintf(file, "%s_fr.log", list->m_items[i]->m_1c->m_log); break; }
+                    case 0: sprintf(file, "%s_en.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break;
+                    case 1: sprintf(file, "%s_ge.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break;
+                    case 2: sprintf(file, "%s_fr.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break; }
                     g_MuseumIni.Destroy(); g_MuseumIni.CreateIniData(file);
                 }
-            } else if (list->m_items[i]->m_type >= 100 && list->m_items[i]->m_type <= 104 && !m_subs) {
-                if (!strcmpi(GetDisplayName(list->m_items[i]->m_name, (EUnitType)list->m_items[i]->m_type), ListItem(m_classes, m_classes->m_sel))) {
+            } else if (((CClassRoster*)list->m_data[i])->m_eType >= 100 && ((CClassRoster*)list->m_data[i])->m_eType <= 104 && !m_subs) {
+                if (!strcmpi(GetDisplayName(((CClassRoster*)list->m_data[i])->m_szClassName, (EUnitType)((CClassRoster*)list->m_data[i])->m_eType), ListItem(m_classes, m_classes->m_sel))) {
                     switch (GetLanguage(0)) {
-                    case 0: sprintf(file, "%s_en.log", list->m_items[i]->m_1c->m_log); break;
-                    case 1: sprintf(file, "%s_ge.log", list->m_items[i]->m_1c->m_log); break;
-                    case 2: sprintf(file, "%s_fr.log", list->m_items[i]->m_1c->m_log); break; }
+                    case 0: sprintf(file, "%s_en.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break;
+                    case 1: sprintf(file, "%s_ge.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break;
+                    case 2: sprintf(file, "%s_fr.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break; }
                     g_MuseumIni.Destroy(); g_MuseumIni.CreateIniData(file);
                 }
             }
             break;
         case 1:
-            if (list->m_items[i]->m_type >= 200 && list->m_items[i]->m_type <= 203) {
-                if (!strcmpi(GetDisplayName(list->m_items[i]->m_name, (EUnitType)list->m_items[i]->m_type), ListItem(m_classes, m_classes->m_sel))) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 200 && ((CClassRoster*)list->m_data[i])->m_eType <= 203) {
+                if (!strcmpi(GetDisplayName(((CClassRoster*)list->m_data[i])->m_szClassName, (EUnitType)((CClassRoster*)list->m_data[i])->m_eType), ListItem(m_classes, m_classes->m_sel))) {
                     switch (GetLanguage(0)) {
-                    case 0: sprintf(file, "%s_en.log", list->m_items[i]->m_1c->m_log); break;
-                    case 1: sprintf(file, "%s_ge.log", list->m_items[i]->m_1c->m_log); break;
-                    case 2: sprintf(file, "%s_fr.log", list->m_items[i]->m_1c->m_log); break; }
+                    case 0: sprintf(file, "%s_en.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break;
+                    case 1: sprintf(file, "%s_ge.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break;
+                    case 2: sprintf(file, "%s_fr.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break; }
                     g_MuseumIni.Destroy(); g_MuseumIni.CreateIniData(file);
                 }
             }
             break;
         case 2:
-            if (list->m_items[i]->m_type >= 300 && list->m_items[i]->m_type <= 306) {
-                if (!strcmpi(GetDisplayName(list->m_items[i]->m_name, (EUnitType)list->m_items[i]->m_type), ListItem(m_classes, m_classes->m_sel))) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 300 && ((CClassRoster*)list->m_data[i])->m_eType <= 306) {
+                if (!strcmpi(GetDisplayName(((CClassRoster*)list->m_data[i])->m_szClassName, (EUnitType)((CClassRoster*)list->m_data[i])->m_eType), ListItem(m_classes, m_classes->m_sel))) {
                     switch (GetLanguage(0)) {
-                    case 0: sprintf(file, "%s_en.log", list->m_items[i]->m_1c->m_log); break;
-                    case 1: sprintf(file, "%s_ge.log", list->m_items[i]->m_1c->m_log); break;
-                    case 2: sprintf(file, "%s_fr.log", list->m_items[i]->m_1c->m_log); break; }
+                    case 0: sprintf(file, "%s_en.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break;
+                    case 1: sprintf(file, "%s_ge.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break;
+                    case 2: sprintf(file, "%s_fr.log", ((CClassRoster*)list->m_data[i])->m_pPlatform->m_szFile); break; }
                     g_MuseumIni.Destroy(); g_MuseumIni.CreateIniData(file);
                 }
             } break;
@@ -286,29 +277,29 @@ void CPageMuseum::LoadDescription()
 // FUNCTION: SH3 0x00467900 -- case 0 is an if/else-if with its own copy of the body per arm (cl cross-jumps only the AddItem tail)
 void CPageMuseum::FillClasses()
 {
-    SMuseumList* list = &m_sides[m_curSide]->m_lists[m_category];
-    for (int i = 0; i < list->m_count; i++) {
+    TVector<void *>* list = &m_sides[m_curSide]->m_rosters[m_category];
+    for (int i = 0; i < list->m_size; i++) {
         switch (m_category) {
         case 0:
-            if (list->m_items[i]->m_type >= 0 && list->m_items[i]->m_type <= 13 && m_subs) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 0 && ((CClassRoster*)list->m_data[i])->m_eType <= 13 && m_subs) {
                 if (m_classes->m_numItems == 0) m_unit = i;
-                m_classes->AddItem(GetDisplayName(list->m_items[i]->m_name, (EUnitType)list->m_items[i]->m_type));
-            } else if (list->m_items[i]->m_type >= 100 && list->m_items[i]->m_type <= 104 && !m_subs) {
+                m_classes->AddItem(GetDisplayName(((CClassRoster*)list->m_data[i])->m_szClassName, (EUnitType)((CClassRoster*)list->m_data[i])->m_eType));
+            } else if (((CClassRoster*)list->m_data[i])->m_eType >= 100 && ((CClassRoster*)list->m_data[i])->m_eType <= 104 && !m_subs) {
                 if (m_classes->m_numItems == 0) m_unit = i;
-                m_classes->AddItem(GetDisplayName(list->m_items[i]->m_name, (EUnitType)list->m_items[i]->m_type)); }
+                m_classes->AddItem(GetDisplayName(((CClassRoster*)list->m_data[i])->m_szClassName, (EUnitType)((CClassRoster*)list->m_data[i])->m_eType)); }
             break;
         case 1:
-            if (list->m_items[i]->m_type >= 200 && list->m_items[i]->m_type <= 203) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 200 && ((CClassRoster*)list->m_data[i])->m_eType <= 203) {
                 if (m_classes->m_numItems == 0)
                     m_unit = i;
-                m_classes->AddItem(GetDisplayName(list->m_items[i]->m_name, (EUnitType)list->m_items[i]->m_type));
+                m_classes->AddItem(GetDisplayName(((CClassRoster*)list->m_data[i])->m_szClassName, (EUnitType)((CClassRoster*)list->m_data[i])->m_eType));
             }
             break;
         case 2:
-            if (list->m_items[i]->m_type >= 300 && list->m_items[i]->m_type <= 306) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 300 && ((CClassRoster*)list->m_data[i])->m_eType <= 306) {
                 if (m_classes->m_numItems == 0)
                     m_unit = i;
-                m_classes->AddItem(GetDisplayName(list->m_items[i]->m_name, (EUnitType)list->m_items[i]->m_type));
+                m_classes->AddItem(GetDisplayName(((CClassRoster*)list->m_data[i])->m_szClassName, (EUnitType)((CClassRoster*)list->m_data[i])->m_eType));
             }
             break;
         }
@@ -319,27 +310,27 @@ void CPageMuseum::FillClasses()
 // FUNCTION: SH3 0x00467a70 -- case 0 as an if/else-if with a body per arm, as FillClasses (the list/index registers follow)
 void CPageMuseum::SelectClass()
 {
-    SMuseumList* list = &m_sides[m_curSide]->m_lists[m_category];
+    TVector<void *>* list = &m_sides[m_curSide]->m_rosters[m_category];
     int n = 0;
-    for (int i = 0; i < list->m_count; i++) {
+    for (int i = 0; i < list->m_size; i++) {
         switch (m_category) {
         case 0:
-            if (list->m_items[i]->m_type >= 0 && list->m_items[i]->m_type <= 13 && m_subs) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 0 && ((CClassRoster*)list->m_data[i])->m_eType <= 13 && m_subs) {
                 if (m_classes->m_sel == n) m_unit = i;
                 n++;
-            } else if (list->m_items[i]->m_type >= 100 && list->m_items[i]->m_type <= 104 && !m_subs) {
+            } else if (((CClassRoster*)list->m_data[i])->m_eType >= 100 && ((CClassRoster*)list->m_data[i])->m_eType <= 104 && !m_subs) {
                 if (m_classes->m_sel == n) m_unit = i;
                 n++; }
             break;
         case 1:
-            if (list->m_items[i]->m_type >= 200 && list->m_items[i]->m_type <= 203) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 200 && ((CClassRoster*)list->m_data[i])->m_eType <= 203) {
                 if (m_classes->m_sel == n)
                     m_unit = i;
                 n++;
             }
             break;
         case 2:
-            if (list->m_items[i]->m_type >= 300 && list->m_items[i]->m_type <= 306) {
+            if (((CClassRoster*)list->m_data[i])->m_eType >= 300 && ((CClassRoster*)list->m_data[i])->m_eType <= 306) {
                 if (m_classes->m_sel == n)
                     m_unit = i;
                 n++;
@@ -351,13 +342,6 @@ void CPageMuseum::SelectClass()
 
 // ---- SimData.dll (SimData.h, through PagesI_ext.h): CPlatform, CPlatformsLibrary, CMission, CUnit; called through
 // the 0x4d67xx thunks (SIMDATA_API is empty outside SimData.dll)
-// The mission's unit sink (Mission/MisUnitsConfig.h CMisUnitsConfig virtuals; slot 11).
-struct IMuseumUnitSink {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10();
-    virtual void ResetUnitObject(CUnit* unit);                  // slot 11 (+0x2c) 0x4ba4d0
-};
 bool SendCommand(int cmd, int a, int b, int c);                 // 0x50fa20 (sh3commands)
 
 // simdata\SimExternalData.h's inline StrDup (its EngAlloc __FILE__/__LINE__, line 112).
@@ -381,11 +365,11 @@ inline bool IsOrdMU(int t) { if (t >= 400 && t <= 408) return true; return false
 void CPageMuseum::ShowUnit()
 {
     CSimData* lib = g_pGame->m_sim->m_simData;
-    SMuseumSide* side = m_sides[m_curSide]; STAB_RET(m_unit < 0 || m_unit >= side->m_lists[m_category].m_count)   // SH3B-16: a side without units in the selected list
-    SMuseumUnit* unit = side->m_lists[m_category].m_items[m_unit];
+    CCountry* side = m_sides[m_curSide]; STAB_RET(m_unit < 0 || m_unit >= side->m_rosters[m_category].m_size)   // SH3B-16: a side without units in the selected list
+    CClassRoster* unit = (CClassRoster*)side->m_rosters[m_category].m_data[m_unit];
     int date = atoi(ListItem(m_yearList, m_yearList->m_sel)) * 10000 + 601;
     CPlatformsLibrary* platforms = &lib->m_platforms;
-    CPlatform* plat = platforms->FindPlatform(unit->m_name, (EUnitType)unit->m_type);
+    CPlatform* plat = platforms->FindPlatform(unit->m_szClassName, (EUnitType)unit->m_eType);
     CMisUnitsConfig* cfg = g_pGame->m_sim->m_units;
     int i;
     for (i = 0; i < g_pGame->m_sim->m_mission->m_units.m_size; i++) {
@@ -394,7 +378,7 @@ void CPageMuseum::ShowUnit()
         if (!u->m_nCommander && u->m_bPersistent == true) {
             CUnit* x = g_pGame->m_sim->m_mission->m_units.m_data[i];
             if (x)
-                ((IMuseumUnitSink*)cfg)->ResetUnitObject(x);
+                cfg->ResetUnitObject(x);
             break;
         }
     }
@@ -423,10 +407,10 @@ void CPageMuseum::ShowUnit()
         return;
     g_pGame->m_sim->m_mission->AddUnit(nu);
     EngFree(nu->m_pszClass);
-    nu->m_pszClass = StrDupMU(unit->m_name);
+    nu->m_pszClass = StrDupMU(unit->m_szClassName);
     EngFree(nu->m_pszCountry);
-    nu->m_pszCountry = StrDupMU(side->m_name);
-    nu->m_eType = unit->m_type;
+    nu->m_pszCountry = StrDupMU(side->m_szName);
+    nu->m_eType = unit->m_eType;
     nu->m_fSpeed = plat->m_fMaxSpeed * 0.4f;
     nu->m_nDate = date;
     float alt = 0;
@@ -482,7 +466,7 @@ void CPageMuseum::Setup3DView()
 // FUNCTION: SH3 0x00468060
 void CPageMuseum::FillYears()
 {
-    STAB_RET(m_unit < 0 || m_unit >= m_sides[m_curSide]->m_lists[m_category].m_count) int year = m_sides[m_curSide]->m_lists[m_category].m_items[m_unit]->m_date / 10000;   // SH3B-16
+    STAB_RET(m_unit < 0 || m_unit >= m_sides[m_curSide]->m_rosters[m_category].m_size) int year = ((CClassRoster*)m_sides[m_curSide]->m_rosters[m_category].m_data[m_unit])->m_nAppearanceDate / 10000;   // SH3B-16
     if (year < 1939)
         year = 1939;
     for (int i = 0; year <= 1945; year++, i++) {
