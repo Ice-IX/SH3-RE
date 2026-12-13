@@ -5315,7 +5315,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     if (!m_1da364) {
         void *p = m_1da368->Get(0x226e57a4);
         if (p)
-            p = ((CLibFlagsObject *)p)->GetFlags(0x7dbc4114, 0, 0);
+            p = (void *)((sRefTarget *)p)->Message(0x7dbc4114, 0, 0);   // the report flags (camera/CameraBehavior/ReportCamera.h REPORTFLAGS_ID)
         m_1da360 = (char *)p;
         if (m_1da360 && !m_1da364)
             m_1da364 = true;

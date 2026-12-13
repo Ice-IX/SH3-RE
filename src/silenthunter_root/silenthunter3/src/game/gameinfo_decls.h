@@ -69,15 +69,6 @@ extern CDummySlot g_SlotsUZO14[14];     // 0x546a88
 extern int g_5fd310;                // 0x5fd310  (SH3/Pages/PageBarracks_ext.h)
 extern int g_5fd30c;                // 0x5fd30c
 void UpdateCareerDate();            // 0x442a80 (SH3/Pages/CareerUtils.h)
-// The object of library entry 0x226e57a4 (slot 3 returns its flag bytes).
-class CLibFlagsObject
-{
-public:
-    virtual void vf00();
-    virtual void vf01();
-    virtual void vf02();
-    virtual char *GetFlags(unsigned int id, int a, int b);     // [3]
-};
 
 #include "GameSim.h"                // CGameSim (CGame::m_sim, CGame+0xd8)
 // The player's unit object (CGameSim::m_player) as gameinfo reads it.
