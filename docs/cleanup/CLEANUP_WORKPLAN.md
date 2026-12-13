@@ -1464,6 +1464,9 @@ listed here and in the commit):
   m_fTransferTime, m_p14), CTorpRack STorpPair (Sim/SubTorpedoSys.h: m_p4 / m_p8 gain the aliases m_ppTypes /
   m_pfProgress), m_50 CSimController::m_bMaster; its slots keep the vfNN names (vf26 / 27 / 29 / 30 / 31: renamed in C9,
   with SH3Sim's dll_check data). CTorpSlotInfo is amun_Torpedo (m_nType). V1: PASS (SetSlotText / UpdateSlot renamed).
+- SH3 Pages (PageMissionOrder): SMissionStateMO is CMisUnitsConfig (m_pszPatrolArea, m_bGridReached / m_bGridDone),
+  SObjectivesMO / SObjectiveMO CMission::m_objectives / CObjective (m_szName, m_nType, m_nState); the raw reads
+  m_units + 0x27e8 (m_log3) and m_mission + 0x27f4 (m_objectives.m_size). V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
