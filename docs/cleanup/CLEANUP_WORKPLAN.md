@@ -1546,6 +1546,8 @@ listed here and in the commit):
   V1: PASS (no function changed).
 - PageUboatAces' SAcesUA view (CGameInfo +0x1da48c) goes: AcesUA() returns the CGameInfo (m_aceName, m_aceNbVal,
   m_aceDate, m_aceMonth, m_aceDay, m_aceTonnage). V1: PASS (no function changed).
+- Alignment pads dropped (13; each a 2- or 3-byte pad in front of an aligned member): Game.h, PageAcademy.h,
+  PageBarracks.h (8), PageCareerMain.h, PageSaveInGame.h, PageSetPlayerName.h. V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

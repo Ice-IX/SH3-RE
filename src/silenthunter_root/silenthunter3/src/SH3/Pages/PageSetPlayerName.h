@@ -17,7 +17,6 @@ public:
     MenuButton* m_10c;          // +0x10c   0x65000003
     MenuButton* m_110;          // +0x110   0x65000001
     bool m_nameEdited;          // +0x114  the name edit box was opened (0xaaaa0008)
-    char _pad_115[3];
     MenuButton* m_118[2];       // +0x118   0x65000004, 0x65000005
     MenuListBox* m_list;        // +0x120   0x6500000a
     MenuButton* m_124;          // +0x124   0x6500000c

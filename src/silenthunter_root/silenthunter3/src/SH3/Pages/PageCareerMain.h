@@ -28,7 +28,6 @@ public:
     MenuEditBox* m_nameEdit;    // +0x228  0x64000006
     int m_22c;                  // +0x22c
     bool m_nameEdited;          // +0x230  the name edit box was opened (0xaaaa0008)
-    char _pad_231[3];
     MenuListBox* m_list234;     // +0x234  0x64000012
     MenuListBox* m_list238;     // +0x238  0x64000009
     MenuListBox* m_list23c;     // +0x23c  0x64000013

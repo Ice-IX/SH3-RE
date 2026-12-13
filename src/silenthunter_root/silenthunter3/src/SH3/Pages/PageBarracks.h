@@ -60,7 +60,6 @@ public:
     char m_1c9[12];             // +0x1c9
     char m_1d5[12];             // +0x1d5
     char m_1e1[12];             // +0x1e1
-    char _pad_1ed[3];
     int m_1f0;                  // +0x1f0
     bool m_1f4;                 // +0x1f4
     bool m_1f5;                 // +0x1f5
@@ -285,7 +284,6 @@ public:
     // m_744 / m_748 / m_74c pool entry (officer / petty officer / seaman), -1 for none;
     // m_1350 pool tab, m_1354 qualification tab, m_1330[3] scroll origin per pool list.
     bool m_308;                                 // +0x308  redraw all categories on the next ApplySkills
-    char _pad_309[0x3];
     float m_30c;                                // +0x30c
     float m_310;                                // +0x310
     char m_314[100];                            // +0x314  text of m_10e4[1]
@@ -293,7 +291,6 @@ public:
     float m_37c;                                // +0x37c  game time of the last update
     int m_380;                                  // +0x380  crew slot being dragged modally (-1: none)
     bool m_384[2];                              // +0x384  quarters 6 / 7 have a medic (UpdateCategoryMark)
-    char _pad_386[0x2];
     MenuItem* m_388;                            // +0x388
     MenuStaticBmp* m_38c;                       // +0x38c  selection frame (tsel.tga)
     MenuItem* m_390;                            // +0x390
@@ -334,7 +331,6 @@ public:
     int m_89c[32];                              // +0x89c  face index of each officer candidate in the pool
     int m_91c[13];                              // +0x91c  face index of each officer post
     bool m_950;                                 // +0x950  hit tests accept highlighted targets only (set by RefreshPage, cleared by OnClose)
-    char _pad_951[0x3];
     int m_954;                                  // +0x954
     int m_958;                                  // +0x958
     MenuStatBmpArray* m_95c[32];                // +0x95c
@@ -384,7 +380,6 @@ public:
     MenuControl* m_1248[7];                     // +0x1248
     MenuItem* m_1264[7];                        // +0x1264
     char m_1280[7][10];                         // +0x1280
-    char _pad_12c6[0x2];
     float m_12c8[7];                            // +0x12c8
     float m_12e4[7];                            // +0x12e4
     CMenuProgressBar* m_1300[12];                   // +0x1300  skill bar per category (value = career m_compSkill[cat])
@@ -412,7 +407,6 @@ public:
     float m_1734[12][16];                       // +0x1734  crew slot icon x [cat][slot]
     float m_1a34[12][16];                       // +0x1a34  crew slot icon y
     bool m_1d34;                                // +0x1d34  a drag is in progress
-    char _pad_1d35[0x3];
     MenuItem* m_1d38[13];                       // +0x1d38
     float m_1d6c[52];                           // +0x1d6c  officer post boxes [mode * 13 + post]: x
     float m_1e3c[52];                           // +0x1e3c  y
@@ -435,7 +429,6 @@ public:
     int m_2624;                                 // +0x2624  torpedo hits at the last morale update
     MenuItem* m_2628[12];                       // +0x2628
     bool m_2658;                                // +0x2658
-    char _pad_2659[0x3];
     MenuStatBmpArray* m_265c;                   // +0x265c
     MenuStatBmpArray* m_2660;                   // +0x2660  damage type
     MenuItem* m_2664[44];                       // +0x2664
@@ -445,7 +438,6 @@ public:
     char m_2790[100];                           // +0x2790  text of m_278c
     MenuStatBmpArray* m_27f4;                   // +0x27f4
     bool m_27f8;                                // +0x27f8  the event camera's m_127, kept while the barracks are shown
-    char _pad_27f9[0x3];
     MenuItem* m_27fc[2];                        // +0x27fc
     MenuItem* m_2804[3];                        // +0x2804
     MenuStatBmpArray* m_2810[7];                // +0x2810

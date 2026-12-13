@@ -34,7 +34,6 @@ public:
     char m_saveDir[0x400];          // +0x130
     char m_replayDir[0x400];        // +0x530
     bool m_930;                     // +0x930  editing the name
-    char _pad_931[3];
     int m_934;                      // +0x934  -1
     char m_name[0x100];             // +0x938
     char m_names[50][0x100];        // +0xa38

@@ -22,7 +22,6 @@ public:
     bool m_114;                     // +0x114  false: mission, true: video
     char m_course[0x104];           // +0x115  course folder (data/NavalAcademy/<name>/<course>)
     char m_pageFile[0x104];         // +0x219  page file of the course
-    char _pad_31d[3];
     MenuItem* m_backButton;         // +0x320  0x1900001c
     MenuStatBmpArray* m_324;        // +0x324  0x19000001  page image
     MenuItem* m_backHighlight;      // +0x328  0x1900001d

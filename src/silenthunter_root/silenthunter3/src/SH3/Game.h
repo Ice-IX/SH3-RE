@@ -145,7 +145,6 @@ public:
     unsigned m_width;                   // +0x65c
     unsigned m_height;                  // +0x660
     bool m_664;                         // +0x664  Escape already handled while the key is held
-    char _pad_665[3];
     HWND m_hWnd;                        // +0x668
     int m_66c;                          // +0x66c  id of the background Win32 timer (0: none)
     CIniFile m_menuIni;                 // +0x670  data/menu/menu_%d_%d.ini
