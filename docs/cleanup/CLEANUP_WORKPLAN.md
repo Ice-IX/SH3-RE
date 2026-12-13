@@ -1722,6 +1722,11 @@ listed here and in the commit):
   unit_Submarine::m_pParts (obj_Extensible::GetHeight), GetAllUnits / GetUnits / GetVisibility = Get44980 / Get45988 /
   GetLight; +0xf4 = m_vV, CUnitGroup +0x24 = m_units, GameplaySettings +0x24 = m_bSwitch[9]. SUnitNode / SGeomBox stay
   (Detect's LTCG operand order, see the comment). Rename: Detect. V1: PASS.
+- sh3commands: the four _decls.h views go. CGameInterface (m_msgBox +0x83c) is CGameSim (m_gameInfo); CRecognitionManual
+  (m_open +0x8c) is CPageRecognitionManual's MenuItem::m_state; sSensorStations / sSensorStation are unit_Submarine::m_pParts
+  / obj_Extensible (m_enabled = sController::running, m_bearing / m_targetBearing = m_fB4 / m_fB8); PosObject is sObject
+  (x / z = local.t[0] / [2], m_28->m_74 = geometry->bboxMin[1], m_94 = world.t[1]). V1: PASS. C9 note: SoundCmd::IsStationActive
+  tests whether periscope `station` (0 attack, 1 observation) is still moving, not a sonar station.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

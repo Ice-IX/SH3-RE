@@ -31,20 +31,10 @@ enum
 // Hydrophone / sonar station of the player's submarine.
 #include "../../Mission/SonarStation.h"
 
-struct sSensorStation
-{
-    char  _pad_0x00[0x3C];
-    bool  m_enabled;                    // +0x3C
-    char  _pad_0x3d[0x77];
-    float m_bearing;                    // +0xB4
-    float m_targetBearing;              // +0xB8
-};
-
-struct sSensorStations
-{
-    char            _pad_0x000[0x4A0];
-    sSensorStation *m_stations[2];      // +0x4A0
-};
+// The player boat's controller (CSubTargeting::GetSelectionB) and its masts (unit_Submarine::m_pParts:
+// [0] attack periscope, [1] observation periscope; obj_Extensible).
+#include "../../Sim/Extensible.h"
+#include "../../Sim/Submarine.h"
 
 #include "../../Mission/SubTargeting.h"
 

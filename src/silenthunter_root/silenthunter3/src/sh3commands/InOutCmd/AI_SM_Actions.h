@@ -9,7 +9,7 @@
 #include "../SH3Commands.h"
 #include "AI_SM_Actions_decls.h"
 #define MAX_QUEUED_ORDERS 16
-#define GAME_INTERFACE() (SH3Commands::s_pSH3Commands ? (CGameInterface *)SH3Commands::s_pSH3Commands->target : 0)
+#define GAME_INTERFACE() (SH3Commands::s_pSH3Commands ? (CGameSim *)SH3Commands::s_pSH3Commands->target : 0)
 
 // ---------------------------------------------------------------------------
 // State machine actions (vtables 0x532bfc..0x532c88).  Execute(owner, args)

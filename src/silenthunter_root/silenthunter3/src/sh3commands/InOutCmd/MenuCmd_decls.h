@@ -13,12 +13,8 @@
 #include "../../game/gameinfo_decls.h"                // CGameInfo (m_bSilentRunning), CGameSim
 #include "../../SH3/Pages/PageBarracks.h"       // CPageBarracks::m_3f8
 
-// Recognition manual object (page id 0x25000000; SH3/Pages/PageRecognitionManual.cpp CPageRecognitionManual, no header).
-struct CRecognitionManual
-{
-    char _pad_0x000[0x8c];
-    int  m_open;               // +0x8C
-};
+// The recognition manual page (page id 0x25000000): its MenuItem::m_state is toggled.
+#include "../../SH3/Pages/PageRecognitionManual.h"   // CPageRecognitionManual
 
 // The menu system (one instance, g_pMenu; the ctor sets the global itself; Menu/Menu.h).
 #include "../../Menu/Menu.h"            // CMenu (0x1228 bytes)

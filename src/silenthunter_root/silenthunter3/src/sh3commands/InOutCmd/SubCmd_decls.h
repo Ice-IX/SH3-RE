@@ -87,17 +87,6 @@ void ResetContactDisplayInfo(sUnitContact *c);      // 0x4b2ab0 (Mission MisCont
 // (CCrewAI::Dispatch, slot 9; the SubCmd is its handler, CCrewAI::m_pHandler).
 #include "../../Mission/MisFight.h"
 
-struct PosObject
-{
-    PAD(0, 0x28);
-    struct { PAD(0, 0x74); float m_74; } *m_28;     // +0x28
-    PAD(0x2c, 0x5c);
-    float x;            // +0x5c
-    PAD(0x60, 0x64);
-    float z;            // +0x64
-    PAD(0x68, 0x94);
-    float m_94;         // +0x94
-};
 
 // The simulation (SH3Commands' target): game/GameSim.h CGameSim (through gameinfo.h); its terrain's height
 // cache answers the depth under a point (CTerrainTiles::GetHeight, slot 1).

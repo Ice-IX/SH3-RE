@@ -174,10 +174,10 @@ void SubCmd::ReleaseSelection()
 float SubCmd::ComputeSeaFloorDepth()
 {
     CGameSim *game = GetGame();
-    PosObject *a = (PosObject *)game->m_loader->root;
-    PosObject *b = (PosObject *)game->m_player;
+    sObject *a = (sObject *)game->m_loader->root;
+    sObject *b = (sObject *)game->m_player;
     double x, z;
-    WrapMapPosition(b->x, b->z, a->x, a->z, &x, &z);
+    WrapMapPosition(b->local.t[0], b->local.t[2], a->local.t[0], a->local.t[2], &x, &z);
     return game->m_terrain->m_tiles->GetHeight(x, z);
 }
 
@@ -188,8 +188,8 @@ float SubCmd::ComputeSeaFloorDepth()
 float SubCmd::ReportDepthUnderKeel()
 {
     float depth = ComputeSeaFloorDepth();
-    PosObject *b = (PosObject *)GetGame()->m_player;
-    depth -= (b->m_28->m_74 + b->m_94) * 10.0f;
+    sObject *b = (sObject *)GetGame()->m_player;
+    depth -= (b->geometry->bboxMin[1] + b->world.t[1]) * 10.0f;
     float error = fabsf(depth) * 0.05f;
     depth += RandRange(-error, error);
     if (depth < -1000.0f)

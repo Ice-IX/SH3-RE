@@ -26,16 +26,8 @@
 // ================================================================ sh3.exe
 #include "menuruntime.h"                    // CMenuStrings, g_MenuStrings 0x566058 (../Menubase/ via /I)
 
-class CGameInterface;
 struct sMessageData;
-#include "../../game/gameinfo_decls.h"   // CGameInfo (CGameInterface +0x83c)
-
-class CGameInterface
-{
-public:
-    char         _pad_0x000[0x83C];
-    CGameInfo   *m_msgBox;                  // +0x83C
-};
+#include "../../game/gameinfo_decls.h"   // CGameInfo, CGameSim (SH3Commands' target; its m_gameInfo posts the log messages)
 
 // The player's own contact (g_pOwnContact).
 #include "../../Mission/MisContacts.h"

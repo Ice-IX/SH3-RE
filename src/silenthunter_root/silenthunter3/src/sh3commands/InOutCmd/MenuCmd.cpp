@@ -201,9 +201,9 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
         return 0;
     case CMD_Recognition_manual:
         if (IsPageActive(0x26000000) || IsPageActive(0x2b000000) || IsPageActive(0x28000000)) {
-            CRecognitionManual *manual = (CRecognitionManual *)GetGameObject(0x25000000);
+            CPageRecognitionManual *manual = (CPageRecognitionManual *)GetGameObject(0x25000000);
             if (manual)
-                manual->m_open = manual->m_open != 1;
+                manual->m_state = manual->m_state != 1;
         }
         break;
     case CMD_Weapons_mng:
