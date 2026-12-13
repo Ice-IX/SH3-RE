@@ -114,7 +114,6 @@ void ClearComponentsFlag0(unit_Ship* u);     // 0x4b8160
 void SetComponentsFlag1(unit_Ship* u);       // 0x4b81e0
 void ClearComponentsFlag1(unit_Ship* u);     // 0x4b8220
 
-struct CBarracksItem { char _pad_0[0xa4]; float* m_a4; };   // see 0x42a3e0 / 0x435b30
 extern float g_itemTrainTime[];                         // 0x5470e8  per special type (.bss, used only by PageBarracks): repair work accumulators
 
 // ---- SimData.dll (jump thunk, not dllimport).

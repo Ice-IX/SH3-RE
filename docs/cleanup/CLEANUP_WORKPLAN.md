@@ -1415,6 +1415,14 @@ listed here and in the commit):
   propeller's engine m_pRecs[0].m_pOwner against m_300), GetSelectionB's unit_Submarine::m_f348,
   CMisUnitsConfig::m_nCampaignDay / m_destroyed.m_nUnits[1/2], CPageEventCamera::m_127 (CPageBarracks::m_27f8
   keeps it: bool now, a char made the copy normalise). V1: PASS (the four renamed functions paired; sh3.order).
+- SH3 Pages (PageBarracks, UpdateCrew's views): the damage controller is the player's unit_Ship (m_288c, typed;
+  was SBkDamageCtl), its 'damage records' SSimArmament::m_pWeapons' wpn_Cannons (m_n134, CSimAttached m_pA4 /
+  m_pA8, sController::target), UpdateItem takes CSimAttached* (was CBarracksItem); the zone nodes are Mission's
+  SelNodes (m_pOwner, m_pPoint) and the zones SH3Collisions' CZoneStates (m_pLinks / m_nLinks, m_pZone->m_nType,
+  m_fLevel / m_fFlood / m_fWater, GetType()->m_fCriticFlotation, GetTimeToSink). The crew bars (CBarracksBar,
+  SBarracksCountBar) are CMenuProgressBars (m_value, the full colour m_rgb[1]). V1, accepted (codegen only):
+  UpdateCrew pushes CZoneState::SetDamage's float delay 0 as push ecx / mov [esp], 0; PageBarracks.obj's .bss
+  statics and string literals are emitted in another order (the new includes).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

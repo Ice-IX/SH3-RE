@@ -648,7 +648,7 @@ WinMain@16
 ?TryTrainOfficer@CPageBarracks@@QAEXPAMH00@Z
 ?TrainItem@CPageBarracks@@QAEXPAMHH0@Z
 ?TryTrainItem@CPageBarracks@@QAEXPAMHH0@Z
-?UpdateItem@CPageBarracks@@QAEXPAUCBarracksItem@@HHPAHHHMJJ@Z
+?UpdateItem@CPageBarracks@@QAEXPAVCSimAttached@@HHPAHHHMJJ@Z
 ?UpdateCompartment@CPageBarracks@@QAEXHPAMH0@Z
 ?TransferCrew@CPageBarracks@@QAE_NHHPA_N_N1@Z
 ?TryPromote@CPageBarracks@@QAEXHPA_N_N@Z

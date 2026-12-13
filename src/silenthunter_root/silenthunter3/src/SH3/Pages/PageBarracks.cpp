@@ -42,6 +42,9 @@ bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x54
 #include "../../Sim/Submarine.h"        // unit_Ship / unit_Submarine (the player boat: CareerUnitB, GetSelectionB)
 #include "../../Mission/MisUnitsConfig.h"  // CMisUnitsConfig (CGameSim::m_units)
 #include "PageEventCamera.h"             // CPageEventCamera (m_127)
+#include "../../Sim/Cannon.h"            // wpn_Cannon (the player boat's guns: UpdateCrew)
+#include "../../Mission/MisSelection.h"  // SelNode, g_FullSelNodes (the damage zones: UpdateCrew)
+#include "../../SH3Collisions/SH3ZonesCtrl.h"   // CZoneState
 // Category B switches of this page (docs/stability/GAMEPLAY_FIXES.md)
 STAB_SWITCH(FixPromotionMarks, 1)            // SH3A-25
 STAB_SWITCH(FixDamageControlCasualties, 0)   // SH3A-39
@@ -3326,8 +3329,8 @@ void CPageBarracks::ShowCrewDetails(SCrewRec* r, int frame, bool officer, bool p
     m_3f0->m_value = v;
     m_3f4->m_value = r->m_exp / g_56f2f8[r->m_grade == 8 ? 8 : r->m_grade + 1] > 1.0f
         ? 1.0f : r->m_exp / g_56f2f8[r->m_grade == 8 ? 8 : r->m_grade + 1];
-    PB_AT(CBarracksBar*, 0x1168)->m_value = r->m_morale;
-    PB_AT(CBarracksBar*, 0x116c)->m_value = 1.0f - r->m_fatigue;
+    PB_AT(CMenuProgressBar*, 0x1168)->m_value = r->m_morale;
+    PB_AT(CMenuProgressBar*, 0x116c)->m_value = 1.0f - r->m_fatigue;
     if (!officer) {
         if (!pool) {
             if (m_748 != -1)
@@ -3388,10 +3391,10 @@ void CPageBarracks::ShowCrewDetails(SCrewRec* r, int frame, bool officer, bool p
     float fat = 1.0f - f54;
     if (fat > 0.0f && fat < 0.0125f)
         fat = 0.0125f;
-    PB_AT(CBarracksBar*, 0x116c)->m_value = fat;
+    PB_AT(CMenuProgressBar*, 0x116c)->m_value = fat;
     if (morale > 0.0f && morale < 0.0125f)
         morale = 0.0125f;
-    PB_AT(CBarracksBar*, 0x1168)->m_value = morale;
+    PB_AT(CMenuProgressBar*, 0x1168)->m_value = morale;
     m_115c->m_state = 0;
     for (i = 0; i < 9; i++) {
         m_1120[i]->m_state = 1;
@@ -4996,7 +4999,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
         {
             int icon[12] = {0, 3, 4, 5, 5, 6, 7, 7, 6, 1, 2, 8};
             for (i = 0; i < 12; i++) {
-                m_1300[i] = (CBarracksBar*)new CMenuProgressBar(this, NULL, 0x670000c6 + i,
+                m_1300[i] = new CMenuProgressBar(this, NULL, 0x670000c6 + i,
                     0.21960784f, 0.69411767f, 0.45098040f, 0.13333334f, 0.24313726f, 0.18431373f, 1.0f, true, true,
                     "", 0.21960784f, 0.69411767f, 0.45098040f, 1);
                 m_1300[i]->m_state = 1;
@@ -6524,22 +6527,22 @@ void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
 // g_5fd860, accumulates repair work time, repairs it, updates the gauge and colour, and posts
 // the "damaged" (0x279) / "destroyed" (0x27a, at 0.99) log entries once each (m_3244 / m_3270).
 // FUNCTION: SH3 0x0042a3e0 (the item index is its own local, defined after the g_5fd860 store, which comes first (the original loads *item->m_a4 above the g_itemTrainTime store); the last test reads item->m_a4 again (no jump threading); TU map, eleventh pass)
-void CPageBarracks::UpdateItem(CBarracksItem* item, int k, int cat, int* count, int n, int base, float add, long date, long time)
+void CPageBarracks::UpdateItem(CSimAttached* item, int k, int cat, int* count, int n, int base, float add, long date, long time)
 {
-    g_5fd860[n + k - base] = *item->m_a4;
+    g_5fd860[n + k - base] = *item->m_pA4;
     g_itemTrainTime[g_566960[k]] += add;
     int idx = n + k - base;
-    TryTrainItem(item->m_a4, k, cat, &g_itemTrainTime[g_566960[k]]);
+    TryTrainItem(item->m_pA4, k, cat, &g_itemTrainTime[g_566960[k]]);
     CareerB()->m_flags1da43c[g_566960[k] + 22] = true;
-    SetGauge(cat, *item->m_a4);
+    SetGauge(cat, *item->m_pA4);
     if (cat == 10)
         CareerB()->m_reported[GetSpecialType(k - base) + 3] = false;
     else
         CareerB()->m_flags1da43c[cat * 3 - base + k + 39] = 0;
-    if (*item->m_a4 != 0.0f) {
-        SetItemColor(g_566960[k], true, *item->m_a4);
+    if (*item->m_pA4 != 0.0f) {
+        SetItemColor(g_566960[k], true, *item->m_pA4);
         (*count)++;
-        float* v = item->m_a4;
+        float* v = item->m_pA4;
         if (*v < 0.99f && !m_3244[idx]) {
             char* fmt = MenuStr(0x279);
             STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(idx + 0x1c3)), MenuStr(idx + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(idx + 0x1c3)))   // UI-12
@@ -6558,7 +6561,7 @@ void CPageBarracks::UpdateItem(CBarracksItem* item, int k, int cat, int* count, 
             CareerB()->m_flags1da43c[g_566960[k] + 22] = false;
             return;
         }
-        if (*item->m_a4 >= 0.99f)
+        if (*item->m_pA4 >= 0.99f)
             CareerB()->m_flags1da43c[g_566960[k] + 22] = false;
     } else {
         m_3244[idx] = false;
@@ -9974,33 +9977,15 @@ __forceinline void BkFmt(char* buf, int fmt, int str) { char* f = MenuStr(fmt); 
 __forceinline void BkLog(char* buf, int slot, long date, long time) { if (slot != -1 && g_pGame->m_sim->m_gameInfo->IsCrewSlotFilled(slot)) PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, slot, date, time, 0)); }
 // FITTED (TU map, twelfth pass): the three helpers above are UpdateCrew's log entries; by-value date/time/slot/str give the original's copies and the damage text index read before GetString(fmt)
 
-struct SBkDamageRec { char _pad_0[0x2c]; sObject* m_parent; char _pad_30[0x74]; float* m_a4; float* m_a8; char _pad_ac[0x88]; int m_134; };
-struct SBkDamageNode { char _pad_0[4]; SBkDamageNode* next; char _pad_8[4]; SBkDamageRec* m_rec; };
-struct SBkDamageCtl { char _pad_0[0x2bc]; SBkDamageNode* m_damage; };
-struct SBkZoneType { char _pad_0[8]; int m_id; };
-struct SBkZoneVal { char _pad_0[0x14]; float m_14; };
-struct SBkZone {
-    virtual SBkZoneVal* GetValue();                         // [0]
-    virtual void vf1();
-    virtual float GetTime();                                // [2]
-    virtual float SetDamage(float v, bool on, int a, int b);    // [3]
-    char _pad_4[4];
-    SBkZone** m_children;       // +0x08
-    int m_nChildren;            // +0x0c
-    SBkZoneType* m_type;        // +0x10
-    float m_damage;             // +0x14
-    int m_kind;                 // +0x18
-    float m_1c;                 // +0x1c
-    float m_20;                 // +0x20
-};
-struct SBkZoneObj { virtual ~SBkZoneObj(); };
-struct SBkZoneNode { char _pad_0[4]; SBkZoneNode* next; char _pad_8[4]; SBkZoneObj* m_c; char _pad_10[4]; SBkZone* m_zone; };
+// (UpdateCrew walks the player boat's guns, SSimArmament::m_pWeapons' wpn_Cannons, and the damage zones of
+// the selection points, Mission's SelNodes: SH3Collisions' CZoneStates)
+#line 10001
 // Non-null if the parent of rec's object is on the parent chain of the object ap points to
 // (gameinfo.cpp IsOnParentChain).
-__forceinline sObject* BkOnParentChain(sAutoPointer& ap, SBkDamageRec* rec)
+__forceinline sObject* BkOnParentChain(sAutoPointer& ap, wpn_Cannon* rec)
 {
     for (sObject* o = (sObject*)ap.Get(); o; o = o->parent)
-        if (o->parent == rec->m_parent)
+        if (o->parent == rec->target)
             return o->parent;
     return 0;
 }
@@ -10014,70 +9999,70 @@ void CPageBarracks::UpdateCrew(float dt)
     int nOther = 0;
     long date, time;
     GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
-    if (!PB_AT(SBkDamageCtl*, 0x288c))
-        PB_AT(SBkDamageCtl*, 0x288c) = (SBkDamageCtl*)((sRuntimeInstance*)g_pGame->m_sim->m_player)->FindSubObjectByID(0, 0x2e7a6593, 0);
-    STAB_RET(!PB_AT(SBkDamageCtl*, 0x288c)) int item = 0x7a;   // SH3A-60: a boat without the damage controller
+    if (!m_288c)
+        m_288c = (unit_Ship*)((sRuntimeInstance*)g_pGame->m_sim->m_player)->FindSubObjectByID(0, 0x2e7a6593, 0);
+    STAB_RET(!m_288c) int item = 0x7a;   // SH3A-60: a boat without the damage controller
     float maxOther = 0.0f;
     float maxTube = 0.0f;
     float maxZ = 0.0f;
     CareerInfo()->IsPlayerAtSurface(g_pGame->m_sim);
-    for (SBkDamageNode* n = PB_AT(SBkDamageCtl*, 0x288c)->m_damage; n; n = n->next) {
-        SBkDamageRec* rec = n->m_rec;
-        if (rec->m_134 == 1) {
+    for (SSimAutoList* n = m_288c->m_pWeapons; n; n = (SSimAutoList*)n->next) {
+        wpn_Cannon* rec = (wpn_Cannon*)n->m_nC;
+        if (rec->m_n134 == 1) {
             if (CareerB()->m_coningTower == 8) {
                 if (BkOnParentChain(g_546da8, rec)) {
-                    rec->m_a8 = &CareerB()->m_radioSkill[0];
+                    rec->m_pA8 = &CareerB()->m_radioSkill[0];
                     item = 0x40;
                 } else if (BkOnParentChain(g_546e70, rec)) {
                     item = 0x41;
-                    rec->m_a8 = &CareerB()->m_radioSkill[1];
+                    rec->m_pA8 = &CareerB()->m_radioSkill[1];
                 } else {
                     item = 0x42;
-                    rec->m_a8 = &CareerB()->m_radioSkill[2];
+                    rec->m_pA8 = &CareerB()->m_radioSkill[2];
                 }
-                UpdateItem((CBarracksItem*)rec, item, 10, &nTubes, 0x1a, g_CampaignMode != 3 ? 0x40 : 0x7a, dt, date, time);
-                float* v = rec->m_a4;
+                UpdateItem(rec, item, 10, &nTubes, 0x1a, g_CampaignMode != 3 ? 0x40 : 0x7a, dt, date, time);
+                float* v = rec->m_pA4;
                 if (maxTube < *v && *v < 0.99f)
                     maxTube = *v;
             } else if (CareerB()->m_coningTower == 9 && g_CampaignMode == 2 && g_subVersion == 0) {
                 if (BkOnParentChain(g_5468f8, rec)) {
-                    rec->m_a8 = &CareerB()->m_radioSkill[0];
+                    rec->m_pA8 = &CareerB()->m_radioSkill[0];
                     item = 0x40;
                 } else if (BkOnParentChain(g_54695c, rec)) {
                     item = 0x42;
-                    rec->m_a8 = &CareerB()->m_radioSkill[1];
+                    rec->m_pA8 = &CareerB()->m_radioSkill[1];
                 }
-                UpdateItem((CBarracksItem*)rec, item, 10, &nTubes, 0x1a, g_CampaignMode != 3 ? 0x40 : 0x7a, dt, date, time);
-                float* v = rec->m_a4;
+                UpdateItem(rec, item, 10, &nTubes, 0x1a, g_CampaignMode != 3 ? 0x40 : 0x7a, dt, date, time);
+                float* v = rec->m_pA4;
                 if (maxTube < *v && *v < 0.99f)
                     maxTube = *v;
             } else {
                 if (BkOnParentChain(g_5468f8, rec)) {
                     if (g_CampaignMode != 3) {
-                        rec->m_a8 = &CareerB()->m_radioSkill[0];
+                        rec->m_pA8 = &CareerB()->m_radioSkill[0];
                         item = 0x40;
                     } else
                         item = 0x7a;
                 } else if (BkOnParentChain(g_54695c, rec)) {
                     if (g_CampaignMode != 3) {
-                        rec->m_a8 = &CareerB()->m_radioSkill[1];
+                        rec->m_pA8 = &CareerB()->m_radioSkill[1];
                         item = 0x41;
                     } else
                         item = 0x7b;
                 } else if (g_CampaignMode != 3) {
-                    rec->m_a8 = &CareerB()->m_radioSkill[2];
+                    rec->m_pA8 = &CareerB()->m_radioSkill[2];
                     item = 0x42;
                 } else
                     item = 0x7b;
-                UpdateItem((CBarracksItem*)rec, item, 10, &nTubes, 0x1a, g_CampaignMode != 3 ? 0x40 : 0x7a, dt, date, time);
-                float* v = rec->m_a4;
+                UpdateItem(rec, item, 10, &nTubes, 0x1a, g_CampaignMode != 3 ? 0x40 : 0x7a, dt, date, time);
+                float* v = rec->m_pA4;
                 if (maxTube < *v && *v < 0.99f)
                     maxTube = *v;
             }
-        } else if (rec->m_134 == 0) {
-            rec->m_a8 = &CareerB()->m_compState[9];
-            UpdateItem((CBarracksItem*)rec, 0x3e, 9, &nOther, 0x18, 0x3e, dt, date, time);
-            float* v = rec->m_a4;
+        } else if (rec->m_n134 == 0) {
+            rec->m_pA8 = &CareerB()->m_compState[9];
+            UpdateItem(rec, 0x3e, 9, &nOther, 0x18, 0x3e, dt, date, time);
+            float* v = rec->m_pA4;
             item = 0x3e;
             if (maxOther < *v && *v < 0.99f)
                 maxOther = *v;
@@ -10085,33 +10070,33 @@ void CPageBarracks::UpdateCrew(float dt)
     }
     int n2 = 0;
     int n15 = 0;
-    SBkZoneNode* z = (SBkZoneNode*)g_FullSelNodes;
+    SelNode* z = (SelNode*)g_FullSelNodes;
     while (z) {
-        int type = z->m_zone->m_type->m_id;
+        int type = z->m_pPoint->m_pZone->m_nType;
         if (STAB_SEL(type < 0 || type >= 200 || g_566898[type] == -1, g_566898[type] == -1)) {   // SH3A-58 (1): zone ids >= 200 read past g_reportIdx[200]
-            SBkZoneNode* next = z->next;
-            delete z->m_c;
+            SelNode* next = (SelNode*)z->next;
+            delete z->m_pOwner;
             z = next;
             continue;
         }
         if (type < 200)
-            UpdateCompartment(type, &z->m_zone->m_damage, g_566898[type], &z->m_zone->m_1c);
+            UpdateCompartment(type, &z->m_pPoint->m_fLevel, g_566898[type], &z->m_pPoint->m_fFlood);
         int nShown = 0;
-        SetGauge2(z->m_zone->m_damage, g_566898[type]);
-        if (z->m_zone->m_nChildren) {
+        SetGauge2(z->m_pPoint->m_fLevel, g_566898[type]);
+        if (z->m_pPoint->m_nLinks) {
             maxZ = 0.0f;
             int cnt = 0;
-            for (int i = 0; i < z->m_zone->m_nChildren; i++) {
-                SBkZone* c = z->m_zone->m_children[i];
+            for (int i = 0; i < z->m_pPoint->m_nLinks; i++) {
+                CZoneState* c = z->m_pPoint->m_pLinks[i];
                 if (c) {
-                int k = g_566960[c->m_type->m_id];
+                int k = g_566960[c->m_pZone->m_nType];
                 if (k != -1) {
                 char cat = g_566898[type];
                 if (cat == 10 || cat == 9) {
-                    if (c->m_damage >= 0.999f)
+                    if (c->m_fLevel >= 0.999f)
                         cnt++;
-                    if (cnt == z->m_zone->m_nChildren)
-                        z->m_zone->SetDamage(0.99f, !CareerB()->m_1da484, 1, 0);
+                    if (cnt == z->m_pPoint->m_nLinks)
+                        z->m_pPoint->SetDamage(0.99f, !CareerB()->m_1da484, 1, 0);
                     if ((cat = g_566898[type]) != 9 || k != 0x19)
                         continue;
                 }
@@ -10120,26 +10105,26 @@ void CPageBarracks::UpdateCrew(float dt)
                         k = 0x12;
                 } else if (k == 0xf && ++n15 == 2)
                     k = 0x14;
-                SetGauge(cat, z->m_zone->m_children[i]->m_damage);
+                SetGauge(cat, z->m_pPoint->m_pLinks[i]->m_fLevel);
                 float* acc = &g_itemTrainTime[k];
                 *acc += dt;
-                c = z->m_zone->m_children[i];
+                c = z->m_pPoint->m_pLinks[i];
                 // SH3A-59 (B, FixDuplicateItemRepair): the remapped second unit (k = 0x12 / 0x14) repairs its own
                 // slot; TrainItem wrote g_5fd860[g_566960[id]] (the first unit's) and named the first unit
-                TryTrainItem(&c->m_damage, c->m_type->m_id, g_566898[type], acc,
-                             STAB_FIX(FixDuplicateItemRepair) && k != g_566960[c->m_type->m_id] ? k : -1);
-                g_5fd860[k] = z->m_zone->m_children[i]->m_damage;
+                TryTrainItem(&c->m_fLevel, c->m_pZone->m_nType, g_566898[type], acc,
+                             STAB_FIX(FixDuplicateItemRepair) && k != g_566960[c->m_pZone->m_nType] ? k : -1);
+                g_5fd860[k] = z->m_pPoint->m_pLinks[i]->m_fLevel;
                 CareerB()->m_flags1da43c[k + 22] = true;
-                if (maxZ < z->m_zone->m_children[i]->m_damage && z->m_zone->m_children[i]->m_damage < 0.99f)
-                    maxZ = z->m_zone->m_children[i]->m_damage;
-                c = z->m_zone->m_children[i];
-                if (c->m_damage != 0.0f) {
-                    SetItemColor(k, true, c->m_damage);
+                if (maxZ < z->m_pPoint->m_pLinks[i]->m_fLevel && z->m_pPoint->m_pLinks[i]->m_fLevel < 0.99f)
+                    maxZ = z->m_pPoint->m_pLinks[i]->m_fLevel;
+                c = z->m_pPoint->m_pLinks[i];
+                if (c->m_fLevel != 0.0f) {
+                    SetItemColor(k, true, c->m_fLevel);
                     nShown++;
-                    c = z->m_zone->m_children[i];
+                    c = z->m_pPoint->m_pLinks[i];
                     int slot, text;
-                    GetItemLogInfo(c->m_type->m_id, &slot, &text);
-                    if (c->m_damage < 0.99f && !m_3244[k]) {
+                    GetItemLogInfo(c->m_pZone->m_nType, &slot, &text);
+                    if (c->m_fLevel < 0.99f && !m_3244[k]) {
                         if (g_CampaignMode == 3 && k == 0x12) {
                             char* fmt = MenuStr(0x279);
                             STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(0x1c5)), MenuStr(0x1c5))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(0x1c5)))   // UI-12
@@ -10153,7 +10138,7 @@ void CPageBarracks::UpdateCrew(float dt)
                         BkLog(m_35dc, slot, date, time);
 
                         m_3244[k] = true;
-                    } else if (c->m_damage >= 0.99f && !m_3270[k]) {
+                    } else if (c->m_fLevel >= 0.99f && !m_3270[k]) {
                         char* fmt = MenuStr(0x27a);
                         STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(k + 0x1c3)), MenuStr(k + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(k + 0x1c3)))   // UI-12
                         BkLog(m_35dc, slot, date, time);
@@ -10167,15 +10152,15 @@ void CPageBarracks::UpdateCrew(float dt)
                     ColorToQuat(0xffffffff, *(Quat*)m_2664[k]->m_tint, true);
                 }
                 }
-                } else if ((g_566898[type] == 10 || g_566898[type] == 9) && ++cnt == z->m_zone->m_nChildren)
-                    z->m_zone->SetDamage(0.99f, !CareerB()->m_1da484, 1, 0);
+                } else if ((g_566898[type] == 10 || g_566898[type] == 9) && ++cnt == z->m_pPoint->m_nLinks)
+                    z->m_pPoint->SetDamage(0.99f, !CareerB()->m_1da484, 1, 0);
             }
         }
         int cat = g_566898[type];
         g_officerTrainTime[cat] += dt;
-        TryTrainOfficer(&z->m_zone->m_damage, cat, &g_officerTrainTime[cat], &z->m_zone->m_20);
-        if (maxZ < z->m_zone->m_damage && z->m_zone->m_damage < 0.99f)
-            maxZ = z->m_zone->m_damage;
+        TryTrainOfficer(&z->m_pPoint->m_fLevel, cat, &g_officerTrainTime[cat], &z->m_pPoint->m_fWater);
+        if (maxZ < z->m_pPoint->m_fLevel && z->m_pPoint->m_fLevel < 0.99f)
+            maxZ = z->m_pPoint->m_fLevel;
         char c9 = g_566898[type];
         if (c9 == 9 && maxZ < maxOther)
             maxZ = maxOther;
@@ -10210,14 +10195,14 @@ void CPageBarracks::UpdateCrew(float dt)
             }
         }
         if (g_566898[type] >= 1 && g_566898[type] <= 8) {
-            ShowItemGauge(z->m_zone->m_1c, g_566898[type], z->m_zone->GetValue()->m_14, z->m_zone->m_damage, z->m_zone->GetTime());
+            ShowItemGauge(z->m_pPoint->m_fFlood, g_566898[type], z->m_pPoint->GetType()->m_fCriticFlotation, z->m_pPoint->m_fLevel, z->m_pPoint->GetTimeToSink());
             int ci = g_566898[type];
             g_skillTrainTime[ci] += dt;
-            TrainSkill(&z->m_zone->m_1c, ci, &g_skillTrainTime[ci]);
+            TrainSkill(&z->m_pPoint->m_fFlood, ci, &g_skillTrainTime[ci]);
         }
-        if (nShown == 0 && z->m_zone->m_damage == 0.0f && z->m_zone->m_1c == 0.0f && g_566898[type] != 10 && g_566898[type] != 9
-            || nTubes == 0 && z->m_zone->m_damage == 0.0f && g_566898[type] == 10
-            || nOther == 0 && z->m_zone->m_damage == 0.0f && g_566898[type] == 9) {
+        if (nShown == 0 && z->m_pPoint->m_fLevel == 0.0f && z->m_pPoint->m_fFlood == 0.0f && g_566898[type] != 10 && g_566898[type] != 9
+            || nTubes == 0 && z->m_pPoint->m_fLevel == 0.0f && g_566898[type] == 10
+            || nOther == 0 && z->m_pPoint->m_fLevel == 0.0f && g_566898[type] == 9) {
             CareerB()->m_flags1da43c[g_566898[type]] = false;
             int* p = &m_2714[g_566898[type]]->m_current;
             if (*p == 4)
@@ -10231,14 +10216,14 @@ void CPageBarracks::UpdateCrew(float dt)
                 *p = -1;
         } else
             CareerB()->m_flags1da43c[g_566898[type]] = true;
-        if (z->m_zone->m_damage != 0.0f) {
-            if (z->m_zone->m_damage < 0.99f && !PB_AT(bool, 0x329c + g_566898[type])) {
+        if (z->m_pPoint->m_fLevel != 0.0f) {
+            if (z->m_pPoint->m_fLevel < 0.99f && !PB_AT(bool, 0x329c + g_566898[type])) {
                 BkFmt(m_35dc, 0x279, g_566898[type] + 0x27c);
                 BkLog(m_35dc, 0, date, time);
 
 
                 PB_AT(bool, 0x329c + g_566898[type]) = true;
-            } else if (z->m_zone->m_damage >= 0.99f && !PB_AT(bool, 0x32a8 + g_566898[type])) {
+            } else if (z->m_pPoint->m_fLevel >= 0.99f && !PB_AT(bool, 0x32a8 + g_566898[type])) {
                 BkFmt(m_35dc, 0x27a, g_566898[type] + 0x27c);
                 BkLog(m_35dc, 0, date, time);
 
@@ -10249,8 +10234,8 @@ void CPageBarracks::UpdateCrew(float dt)
             PB_AT(bool, 0x32a8 + g_566898[type]) = false;
             PB_AT(bool, 0x329c + g_566898[type]) = false;
         }
-        if (z->m_zone->m_1c != 0.0f) {
-            if (z->m_zone->m_1c < 0.35f) {
+        if (z->m_pPoint->m_fFlood != 0.0f) {
+            if (z->m_pPoint->m_fFlood < 0.35f) {
                 // (the flag address in the call)
                 BkZoneMsg(&PB_AT(bool, 0x32b4 + g_566898[type]), m_35dc, 0x250, 5, date, time);
 
@@ -10260,7 +10245,7 @@ void CPageBarracks::UpdateCrew(float dt)
 
 
 
-            } else if (z->m_zone->m_1c < 0.6f) {
+            } else if (z->m_pPoint->m_fFlood < 0.6f) {
                 PB_AT(bool, 0x32b4 + g_566898[type]) = false;
                 // (the flag address in the call)
                 BkZoneMsg(&PB_AT(bool, 0x32c0 + g_566898[type]), m_35dc, 0x251, 4, date, time);
@@ -10271,7 +10256,7 @@ void CPageBarracks::UpdateCrew(float dt)
 
 
 
-            } else if (z->m_zone->m_1c >= 0.6f) {
+            } else if (z->m_pPoint->m_fFlood >= 0.6f) {
                 PB_AT(bool, 0x32b4 + g_566898[type]) = false;
                 PB_AT(bool, 0x32c0 + g_566898[type]) = false;
                 // (the flag address in the call)
@@ -10289,7 +10274,7 @@ void CPageBarracks::UpdateCrew(float dt)
             PB_AT(bool, 0x32c0 + g_566898[type]) = false;
             PB_AT(bool, 0x32cc + g_566898[type]) = false;
         }
-        z = z->next;
+        z = (SelNode*)z->next;
     }
 }
 
@@ -11141,9 +11126,9 @@ extern float g_lastHull;                    // 0x566a28 (game/gameinfo.cpp)
 extern "C" double __cdecl fabs(double);    // CRT intrinsic (math.h is not included by this TU)
 #define g_crewSkillsLoaded g_547084         // 0x547084  crew skills initialised (.bss, used only here): the object defined on line 8 (fableL18: the extern of this name was a name no object defines, an undefined of the exact-array link)
 //
-// The colour/value floats of the three crew-count bars m_724[] (+0xe0..+0xec).
-struct SBarracksCountBar { char _pad_0[0xe0]; float r, g, b, value; };
-#define PB_BAR(k) ((SBarracksCountBar*)m_724[k])
+// The three crew-count bars m_724[]: CMenuProgressBars (their full colour m_rgb[1] and m_value).
+//
+#define PB_BAR(k) ((CMenuProgressBar*)m_724[k])
 
 // The crew messages of Action: log entry, flag reset and career message.
 __forceinline void BarracksCrewMessage(bool* flag, int msg, long date, long time, char* s)   // FITTED: __forceinline (the original has the four bodies inline; /Ob1 declined `inline`); the text last, so the caller fetches it before the date/time copies (as in the original)
@@ -11537,18 +11522,18 @@ void CPageBarracks::Action(float dt)
                     MenuStr(0x53), g_5fce00, g_CrewData.modes[mode].m_nrMaxPO,
                     MenuStr(0x54), g_5fce04, g_CrewData.modes[mode].m_nrMaxSeamen);
         // (the original indexes g_CrewData.modes[mode] at each use: no mode pointer)
-        PB_BAR(0)->r = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 1.0f : 0.30588236451148987f;
-        PB_BAR(0)->g = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 0.0f : 0.6901960968971252f;
-        PB_BAR(0)->b = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 0.0f : 0.45098039507865906f;
-        PB_BAR(0)->value = (float)g_5fcdfc / g_CrewData.modes[mode].m_nrMaxOff;
-        PB_BAR(1)->value = (float)g_5fce00 / g_CrewData.modes[mode].m_nrMaxPO;
-        PB_BAR(1)->r = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 1.0f : 0.30588236451148987f;
-        PB_BAR(1)->g = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 0.0f : 0.6901960968971252f;
-        PB_BAR(1)->b = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 0.0f : 0.45098039507865906f;
-        PB_BAR(2)->value = (float)g_5fce04 / g_CrewData.modes[mode].m_nrMaxSeamen;
-        PB_BAR(2)->r = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 1.0f : 0.30588236451148987f;
-        PB_BAR(2)->g = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.6901960968971252f;
-        PB_BAR(2)->b = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.45098039507865906f;
+        PB_BAR(0)->m_rgb[1][0] = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 1.0f : 0.30588236451148987f;
+        PB_BAR(0)->m_rgb[1][1] = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 0.0f : 0.6901960968971252f;
+        PB_BAR(0)->m_rgb[1][2] = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 0.0f : 0.45098039507865906f;
+        PB_BAR(0)->m_value = (float)g_5fcdfc / g_CrewData.modes[mode].m_nrMaxOff;
+        PB_BAR(1)->m_value = (float)g_5fce00 / g_CrewData.modes[mode].m_nrMaxPO;
+        PB_BAR(1)->m_rgb[1][0] = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 1.0f : 0.30588236451148987f;
+        PB_BAR(1)->m_rgb[1][1] = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 0.0f : 0.6901960968971252f;
+        PB_BAR(1)->m_rgb[1][2] = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 0.0f : 0.45098039507865906f;
+        PB_BAR(2)->m_value = (float)g_5fce04 / g_CrewData.modes[mode].m_nrMaxSeamen;
+        PB_BAR(2)->m_rgb[1][0] = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 1.0f : 0.30588236451148987f;
+        PB_BAR(2)->m_rgb[1][1] = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.6901960968971252f;
+        PB_BAR(2)->m_rgb[1][2] = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.45098039507865906f;
         STAB_DO(StabFmtCut(m_314, sizeof(m_314), MenuStr(0x56), "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf(m_314, MenuStr(0x56), g_5f5fac))   // UI-12
     }
     if (m_state != 1)
@@ -11654,8 +11639,8 @@ void CPageBarracks::SaveScrollOrigin()
     m_3e0 = FindByID(0x67000028, NULL, false);
     m_3e4 = FindByID(0x67000029, NULL, false);
     m_3e8 = FindByID(0x67000130, NULL, false);
-    m_3f0 = (CBarracksBar*)FindByID(0x67000131, NULL, false);
-    m_3f4 = (CBarracksBar*)FindByID(0x67000130, NULL, false);
+    m_3f0 = (CMenuProgressBar*)FindByID(0x67000131, NULL, false);
+    m_3f4 = (CMenuProgressBar*)FindByID(0x67000130, NULL, false);
     for (i = 0; i < 3; i++)
         m_724[i] = FindByID(0x67000900 + i, NULL, false);
     m_754[0] = 165.0f;
@@ -11896,7 +11881,7 @@ void CPageBarracks::SaveScrollOrigin()
         m_1d38[i] = FindByID(0x67000046 + i, NULL, false);
         m_20ac[i] = (MenuCheckBox*)FindByID(0x67000056 + i, NULL, false);
         m_20ac[i]->m_134 = true;
-        m_1300[i] = (CBarracksBar*)FindByID(0x670000c6 + i, NULL, false);
+        m_1300[i] = (CMenuProgressBar*)FindByID(0x670000c6 + i, NULL, false);
         m_1300[i]->m_state = 1;
         m_2628[i] = FindByID(0x67000310 + i, NULL, false);
     }

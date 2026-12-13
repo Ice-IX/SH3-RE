@@ -13,7 +13,9 @@
 // are its own; their slots are shared (ICF) with the torpedo page (worker A).  Name unknown.
 // It holds the crew state that is saved with the game (Serialize): the casualty counters and the
 // per-compartment damage / flooding levels.
-struct CBarracksItem;     // a training object (sAutoPointer list entry): +0xa4 float* value (PageBarracks_ext.h)
+class CSimAttached;      // SH3Sim: a part of the player boat (UpdateItem: its damage value m_pA4)
+class unit_Ship;
+class CMenuProgressBar;  // MenuMovie.h: the crew bars
 
 class CPageNetObject : public MsgNet::CMessage, public MsgNet::ISaveLoad {
 public:
@@ -69,12 +71,7 @@ public:
     MsgNet::SIDNet m_id;        // +0x1fa (page +0x302)
 };
 
-// The crew "bar" controls at +0x1300 (their value at +0xec).  Class unknown.
-class CBarracksBar : public MenuItem {
-public:
-    char _pad_c8[0xec - 0xc8];
-    float m_value;              // +0xec
-};
+// (the crew bars m_3f0 / m_3f4 / m_1300 are CMenuProgressBars: MenuMovie.h)
 
 class CPageBarracks : public MenuPage, public CPageNetObject {
 public:
@@ -221,7 +218,7 @@ public:
     void ResetGauges(int k, MenuStatBmpArray** items);              // 0x419d20
     void ShowCategoryInfo(int cat, bool full);                      // 0x42e800
     void UpdateCompartment(int comp, float* open, int cat, float* closed);   // 0x42a770
-    void UpdateItem(CBarracksItem* item, int k, int cat, int* count, int n, int base, float add, long date, long time);    // 0x42a3e0
+    void UpdateItem(CSimAttached* item, int k, int cat, int* count, int n, int base, float add, long date, long time);    // 0x42a3e0
     void SetItemColor(int t, bool on, float v);                     // 0x41e480
     void FillSecondOfficer();
     int HitOfficer(bool officers);                                  // 0x427420
@@ -311,8 +308,8 @@ public:
     MenuItem* m_3e4;                            // +0x3e4
     MenuItem* m_3e8;                            // +0x3e8
     MenuItem* m_3ec;                            // +0x3ec
-    CBarracksBar* m_3f0;                        // +0x3f0
-    CBarracksBar* m_3f4;                        // +0x3f4
+    CMenuProgressBar* m_3f0;                        // +0x3f0
+    CMenuProgressBar* m_3f4;                        // +0x3f4
     int m_3f8;                                  // +0x3f8  pending surface / dive transfer for UpdateWatch (0: none)
     char _pad_3fc[0x1e0];
     MenuItem* m_5dc;                            // +0x5dc
@@ -390,7 +387,7 @@ public:
     char _pad_12c6[0x2];
     float m_12c8[7];                            // +0x12c8
     float m_12e4[7];                            // +0x12e4
-    CBarracksBar* m_1300[12];                   // +0x1300  skill bar per category (value = career m_compSkill[cat])
+    CMenuProgressBar* m_1300[12];                   // +0x1300  skill bar per category (value = career m_compSkill[cat])
     int m_1330[3];                              // +0x1330  scroll origin of the three pool lists
     int m_133c;                                 // +0x133c
     int m_1340;                                 // +0x1340
@@ -459,7 +456,7 @@ public:
     char m_2850[52];                            // +0x2850  page title
     MenuItem* m_2884;                           // +0x2884  title text
     MenuStatBmpArray* m_2888;                   // +0x2888  repair picture
-    struct SBkDamageCtl* m_288c;                // +0x288c  cached damage controller (UpdateCrew)
+    unit_Ship* m_288c;                          // +0x288c  the player boat's controller, cached (UpdateCrew: its guns)
     MenuItem* m_2890[8];                        // +0x2890
     char m_28b0[8][50];                         // +0x28b0
     MenuItem* m_2a40[8];                        // +0x2a40
