@@ -17,7 +17,7 @@ void CGroupComStatus::SaveScrollOrigin()
 void CGroupComStatus::ResetAlpha()
 {
     if (m_spinner)
-        *(float*)((char*)m_spinner + 0x128) = 0;
+        ((MenuStatBmpArray*)m_spinner)->m_angle = 0;
     if (m_cancel)
         m_cancel->m_state = 0;
     MenuGroup::ResetAlpha();
@@ -70,7 +70,7 @@ void CGroupComStatus::Action(float dt)
         return;
     }
     if (game->GetStatus() > 2) {
-        STAB_DO(if (m_spinner) *(float*)((char*)m_spinner + 0x128) += dt * 5.5f) STAB_ORIG(*(float*)((char*)m_spinner + 0x128) += dt * 5.5f)   // GA-15
+        STAB_DO(if (m_spinner) ((MenuStatBmpArray*)m_spinner)->m_angle += dt * 5.5f) STAB_ORIG(((MenuStatBmpArray*)m_spinner)->m_angle += dt * 5.5f)   // GA-15
         if (m_cancel)
             m_cancel->m_state = game->GetStatus() != 5;
     } else if (game->GetStatus() == 0) {

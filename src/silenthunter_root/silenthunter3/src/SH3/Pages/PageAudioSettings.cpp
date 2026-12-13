@@ -29,7 +29,7 @@ void CPageAudioSettings::SaveScrollOrigin()
     m_backHighlight = FindByID(0x6d00001d, NULL, false);
     m_backHighlight->m_state = 0;
     for (int i = 0; i < 4; i++) {
-        m_knobs[i] = (MenuKnob*)FindByID(0x6d010001 + i * 0x10000, NULL, false);
+        m_knobs[i] = (MenuStatBmpArray*)FindByID(0x6d010001 + i * 0x10000, NULL, false);
         MenuItem* text = FindByID(0x6d010004 + i * 0x10000, NULL, false);
         if (text)
             text->SetText(m_volText[i]);

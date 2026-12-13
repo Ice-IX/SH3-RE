@@ -1548,6 +1548,10 @@ listed here and in the commit):
   m_aceDate, m_aceMonth, m_aceDay, m_aceTonnage). V1: PASS (no function changed).
 - Alignment pads dropped (13; each a 2- or 3-byte pad in front of an aligned member): Game.h, PageAcademy.h,
   PageBarracks.h (8), PageCareerMain.h, PageSaveInGame.h, PageSetPlayerName.h. V1: PASS (no function changed).
+- The audio knobs (0x6d010001..) and GroupComStatus' busy spinner (0x3c000001) are "Stat bmp array" items
+  (Type=1031 in the vanilla menu_1024_768.ini): their +0x128 is MenuStatBmpArray::m_angle (PageAudioSettings.h's
+  MenuKnob view goes). PageLoadInMission's SLoadArgsLM is SSavePaths; PageNetSync_ext.h's INetPlayersS /
+  CNetPlayerName are IClientPlayers::FindPlayerBySlot / SPlayerId::m_Name. V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

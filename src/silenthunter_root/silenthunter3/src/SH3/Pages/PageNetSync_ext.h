@@ -17,15 +17,7 @@ typedef CNetStream CNetSyncStream;
 
 // ---- the session's player list and the INetState slots used by the sync page.
 // (the players: NetSettings.h INetState / CNetPlayerInfo)
-struct CNetPlayerName {
-    char _00[3];
-    char m_name[1];             // +0x03
-};
-struct INetPlayersS {           // answer of Message(0xab0550ba)
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05();
-    virtual CNetPlayerName* GetPlayer(int world);           // slot 6 (+0x18)
-};
+#include "../../Multiplayer/Client.h"   // IClientPlayers (answer of Message(0xab0550ba)), SPlayerId
 
 #include "../../game/font.h"   // CFont / CFontBase (font.cpp)
 

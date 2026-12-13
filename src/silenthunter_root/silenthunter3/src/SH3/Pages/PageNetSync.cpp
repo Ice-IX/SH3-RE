@@ -366,13 +366,13 @@ bool CPageNetSync::RemoveLine(int id)
 }
 
 // The session's player list (Message 0xab0550ba of the local player object).
-__forceinline INetPlayersS* GetNetPlayers()
+__forceinline IClientPlayers* GetNetPlayers()
 {
     IMultiplayerSession* master = GetMultiplayerMaster();
     sRuntimeInstance* local = master ? master->GetLocal() : 0;
     if (!local)
         return 0;
-    return (INetPlayersS*)local->Message(0xab0550ba, 0, 0);
+    return (IClientPlayers*)local->Message(0xab0550ba, 0, 0);
 }
 
 // A received chat line: shown as "(sender): text" for its display time, unless the range
@@ -385,10 +385,10 @@ bool CPageNetSync::HandleMessage(IBaseObject* sender)
         return false;
     CPNSTextMessage* msg = (CPNSTextMessage*)sender;
     if (g_pGame->m_net.m_40[1] || !IsOutOfRangeB()) {
-        INetPlayersS* players = GetNetPlayers(); STAB_RETV(!players, true)   // SH3B-45: no master / local object (teardown)
-        CNetPlayerName* p = players->GetPlayer(msg->m_world);
+        IClientPlayers* players = GetNetPlayers(); STAB_RETV(!players, true)   // SH3B-45: no master / local object (teardown)
+        SPlayerId* p = players->FindPlayerBySlot(msg->m_world);
         char noPlayer[] = "NO_PLAYER";
-        char* name = p ? p->m_name : 0;
+        char* name = p ? p->m_Name : 0;
         if (!name)
             name = noPlayer;
         sprintf(buf, "(%s): %s", name, msg->m_text);

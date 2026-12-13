@@ -166,11 +166,8 @@ void CPageLoadInMission::ShowLoadError()
     g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xbd2));
 }
 
-// The arguments of the game state's command 0xc9 (load a saved game): directory and name.
-struct SLoadArgsLM {
-    char* dir;
-    char* name;
-};
+// The arguments of the game state's command 0xc9 (load a saved game): directory and name (Multiplayer/SavePaths.h).
+#include "../../Multiplayer/SavePaths.h"
 
 // Load / delete a saved mission, back to the single mission menu.
 // FUNCTION: SH3 0x00471730
@@ -207,12 +204,12 @@ int CPageLoadInMission::Message(int msg, unsigned int id, unsigned int p)
                 sprintf(crew, "%s\\crew_config_%s.cfg", e->m_dir, e->m_name);
                 g_pGame->m_sim->m_gameInfo->LoadCrewFile(0, crew);
                 IMultiplayerSession* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) { ShowLoadError(); break; })   // SH3A-15: no Multiplayer.Master (act not loaded): the load error, as a failed command 0xc9
-                SLoadArgsLM args;
-                args.dir = e->m_dir;
-                args.name = e->m_name;
+                SSavePaths args;
+                args.m_pPath = e->m_dir;
+                args.m_pFile = e->m_name;
                 mp->SetHost(3);
                 INetState* st = mp->GetState();
-                sprintf(path, "%s/%s.msf", args.dir, args.name);
+                sprintf(path, "%s/%s.msf", args.m_pPath, args.m_pFile);
                 IMissionWriter* w = st->GetWriter();
                 sprintf(g_LastMission, "%s/mission.mis", GetDataPath());
                 if (w->Write(path, g_LastMission)) {

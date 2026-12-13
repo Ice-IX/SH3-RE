@@ -13,6 +13,6 @@ public:
     virtual void Refresh();
     virtual void SaveScrollOrigin();
 
-    MenuItem* m_spinner;    // +0xec  0x3c000001 busy icon (float +0x128: animation time, +5.5 per second)
+    MenuItem* m_spinner;    // +0xec  0x3c000001 busy icon (a "Stat bmp array", class 0x407: its m_angle turns 5.5 rad per second)
     MenuItem* m_cancel;     // +0xf0  0x3c000002 cancel button
 };

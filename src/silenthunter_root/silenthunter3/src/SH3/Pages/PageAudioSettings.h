@@ -5,11 +5,7 @@
 #pragma once
 #include "menucontrols.h"         // ../Menubase/ via /I
 
-// A rotary knob: the angle it shows.
-struct MenuKnob : MenuItem {
-    char _pad_c8[0x128 - sizeof(MenuItem)];
-    float m_angle;                      // +0x128
-};
+// The knobs are "Stat bmp array" items (class 0x407, menu_1024_768.ini): MenuStatBmpArray::m_angle is the angle shown.
 
 class CPageAudioSettings : public MenuPage {
 public:
@@ -28,6 +24,6 @@ public:
     float m_angle[4];               // +0x114
     MenuCheckBox* m_music;          // +0x124  0x6d000022
     bool m_musicOn;                 // +0x128
-    MenuKnob* m_knobs[4];           // +0x12c  0x6d010001, 0x6d020001, ...
+    MenuStatBmpArray* m_knobs[4];           // +0x12c  0x6d010001, 0x6d020001, ...
     char m_volText[4][8];           // +0x13c
 };
