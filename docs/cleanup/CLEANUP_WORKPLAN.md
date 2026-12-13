@@ -1423,6 +1423,11 @@ listed here and in the commit):
   SBarracksCountBar) are CMenuProgressBars (m_value, the full colour m_rgb[1]). V1, accepted (codegen only):
   UpdateCrew pushes CZoneState::SetDamage's float delay 0 as push ecx / mov [esp], 0; PageBarracks.obj's .bss
   statics and string literals are emitted in another order (the new includes).
+- SH3 Pages (PageBarracks, the page's own offsets): PB_AT and the local m_388..m_398 macros are gone; the uses go
+  through the declared members (m_1160 MenuStatBmpArray*, m_1168 / m_116c CMenuProgressBar*, m_265c, m_2810[],
+  m_282c[], m_13dc[] / m_13e8[], the bool arrays m_329c .. m_32cc) and new ones from the pads: m_1208[9] (the
+  qualification icons), m_fHammer / m_n2c34 (a union: the reset stores an int 0), m_36dc[44] (each item's
+  category); m_13f8 / m_13fc / m_1400 are m_13f8[3]. V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

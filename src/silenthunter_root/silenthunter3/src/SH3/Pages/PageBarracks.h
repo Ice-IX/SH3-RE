@@ -372,14 +372,14 @@ public:
     MenuItem* m_1154;                           // +0x1154
     MenuItem* m_1158;                           // +0x1158
     MenuItem* m_115c;                           // +0x115c
-    MenuControl* m_1160;                        // +0x1160
+    MenuStatBmpArray* m_1160;                   // +0x1160
     MenuStatBmpArray* m_1164;                   // +0x1164
-    MenuItem* m_1168;                           // +0x1168  progress bars (CMenuProgressBar)
-    MenuItem* m_116c;                           // +0x116c
+    CMenuProgressBar* m_1168;                   // +0x1168  the selected crewman's morale and (1 - fatigue) bars
+    CMenuProgressBar* m_116c;                   // +0x116c
     char m_1170[0x32];                          // +0x1170  the selected crewman's texts: experience,
     char m_11a2[0x32];                          // +0x11a2  ... r->m_40,
     char m_11d4[0x32];                          // +0x11d4  ... r->m_3c
-    char _pad_1206[0x26];
+    MenuStatBmpArray* m_1208[9];                // +0x1208  (ShowPoolRange hides them)
     MenuStatBmpArray* m_122c[7];                // +0x122c  the seven medal slots 0x67000612 + k (m_1248 buttons, m_1264 labels, m_1280 counts)
     MenuControl* m_1248[7];                     // +0x1248
     MenuItem* m_1264[7];                        // +0x1264
@@ -403,9 +403,7 @@ public:
     MenuRadio* m_13dc[3];                       // +0x13dc  pool tabs
     MenuRadio* m_13e8[3];                       // +0x13e8  qualification tabs
     MenuStatBmpArray* m_13f4;                   // +0x13f4  pool list
-    MenuItem* m_13f8;                           // +0x13f8  m_13f8..m_1400: three frames
-    MenuItem* m_13fc;                           // +0x13fc
-    MenuItem* m_1400;                           // +0x1400
+    MenuItem* m_13f8[3];                        // +0x13f8  three frames
     MenuItem* m_1404[12];                       // +0x1404
     float m_1434[48];                           // +0x1434  category boxes [mode * 12 + cat]: x
     float m_14f4[48];                           // +0x14f4  y
@@ -464,7 +462,7 @@ public:
     char m_2a80[8][50];                         // +0x2a80
     MenuItem* m_2c10[8];                        // +0x2c10
     MenuStatBmpArray* m_2c30;                   // +0x2c30  repair hammer (ciocan.tga)
-    char _pad_2c34[0x4];
+    union { int m_n2c34; float m_fHammer; };    // +0x2c34  the repair hammer's swing (-1..1; 0 = int store on reset)
     MenuScrollText* m_2c38;                     // +0x2c38  text boxes of m_2c44/m_2e44/m_3044
     MenuScrollText* m_2c3c;                     // +0x2c3c
     MenuScrollText* m_2c40;                     // +0x2c40
@@ -481,7 +479,7 @@ public:
     int m_32d8[12][16];                         // +0x32d8  per category: item ids (g_5fd860 index) [0..14], count at [15]
     int m_35d8;                                 // +0x35d8  boat configuration (g_subAmmoCfg index)
     char m_35dc[256];                           // +0x35dc  scratch buffer of the log entries
-    char _pad_36dc[0x2c];
+    char m_36dc[44];                            // +0x36dc  per item (g_5fd860 index): its category (m_32d8)
     bool m_3708;                                // +0x3708
     bool m_3709;                                // +0x3709
     bool m_370a;                                // +0x370a
