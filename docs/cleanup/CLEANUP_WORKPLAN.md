@@ -1846,6 +1846,13 @@ listed here and in the commit):
   passes GlobalFind the chunk pointer it has just read through Chunk() from a register (the same member, no store
   between) instead of reloading it; SH3Controllers' ReleaseSpotMaterial: its loop end (the end of the static
   s_SpotMats) is named after another neighbour (SearchLightEffect.obj's data moved by 8 bytes) -- same code.
+- SH3Sound's SdAmbient: new SdAmbient.h (with AmbientSounds); SdAmbient.cpp keeps its line count with `//` lines,
+  SdAlgo.cpp's one-member host-class stand-in goes.  SimData's TNamesMap: new NamesMap.h (with <map>) for
+  Mission.cpp and UnitNames.cpp.  V1 PASS.  Kept: MessageNet's public TIDManager (IMessageNet.h's opaque
+  IIDManager-derived declaration for the clients; the DLL's class derives from its private CIDManager, and the
+  exported GetDefaultIDManager's name needs the template); FileManager's CIniFile::strEntry / strSection are
+  out-of-class definitions of nested structs, and CommunityPatches' Hsie / Stiebler nested structs of two
+  different classes (class_dups.py counts them by name).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

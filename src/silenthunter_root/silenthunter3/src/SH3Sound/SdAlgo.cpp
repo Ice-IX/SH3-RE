@@ -33,10 +33,8 @@ Gust *Gust::Update(float dt)
     return this;
 }
 
-// FITTED (host class): the original's only caller, SdAmbient::Action, passes ecx = this (mov ecx, esi), so
-// this is a member function; the class that declares it is not known.  SdAmbient's full definition is in
-// SdAmbient.cpp; this TU only needs the member.
-class SdAmbient { public: void NextSoundFrame(); };
+// NextSoundFrame is SdAmbient's member (the original's only caller, SdAmbient::Action, passes ecx = this).
+#include "SdAmbient.h"   // SdAmbient
 
 // FUNCTION: SH3SOUND 0x10001730
 void SdAmbient::NextSoundFrame()

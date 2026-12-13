@@ -9,11 +9,7 @@
 #include "StdAfx.h"
 #include "SimExternalData.h"
 // <map> outside the PCH (UnitNames.cpp, re/docs/simdata.md "Fourth pass")
-#include <map>
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
-class TNamesMap : public std::multimap<long, sNameInfo *> { SH3_STL_PAD };
+#include "NamesMap.h"   // TNamesMap (with <map>)
 #include "../Stability/Stability.h"
 #include "SimDataIni.h"   // Ini
 
