@@ -27,17 +27,13 @@ CSession::~CSession()
 {
 }
 
-#include "Pages.h"         // CPageRecord, SPagePlayer, SPageSession, CPageBase (Replay.cpp / PageNetSession.cpp)
+#include "Pages.h"         // CPageRecord, SPagePlayer, CPageBase (Replay.cpp / PageNetSession.cpp)
 
 CPageRecord::~CPageRecord()
 {
 }
 
 SPagePlayer::~SPagePlayer()
-{
-}
-
-SPageSession::~SPageSession()
 {
 }
 

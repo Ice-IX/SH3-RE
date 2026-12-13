@@ -66,19 +66,19 @@ unsigned int CPageNetSession::GetSessionCount()
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c650
-SPageSession *CPageNetSession::GetSession(int i)
+CPageRecord *CPageNetSession::GetSession(int i)
 {
     return m_Sessions[i];
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c660
-SPageSession *CPageNetSession::GetX()
+CPageRecord *CPageNetSession::GetX()
 {
     return m_pX;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c670
-SPageSession *CPageNetSession::FindSession(int id)
+CPageRecord *CPageNetSession::FindSession(int id)
 {
     for (unsigned int i = 0; i < m_nSessions; i++)
         if (m_Sessions[i] && m_Sessions[i]->m_nId == id)
@@ -589,7 +589,7 @@ void CPageNetSession::PollConnecting(int dt)
     }
     ClearSessions();
     for (int k = 0; k < count; k++)
-        m_Sessions[k] = (SPageSession *)list[k];
+        m_Sessions[k] = (CPageRecord *)list[k];
     m_nSessions = count;
     NextId();
 }

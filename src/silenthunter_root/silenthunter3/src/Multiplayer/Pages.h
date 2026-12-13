@@ -31,15 +31,6 @@ struct SPagePlayer
     ~SPagePlayer();             // empty, out of line (ICF 0x100085e0)
 };
 
-// A session record (0x1a8 bytes; id at +0x1a4).
-struct SPageSession
-{
-    char m_Data[0x1a4];
-    int  m_nId;                 // +0x1A4
-
-    ~SPageSession();            // empty, out of line (ICF 0x100085e0)
-};
-
 // A small record of the pages (0x204 bytes, ctor 0x1000c520).
 struct SPageEntry
 {
@@ -173,9 +164,9 @@ public:
     virtual int GetId() = 0;                                // 5
     virtual void SetCallback(IPageCallback *cb) = 0;        // 6
     virtual unsigned int GetSessionCount() = 0;             // 7
-    virtual SPageSession *GetSession(int i) = 0;            // 8
-    virtual SPageSession *FindSession(int id) = 0;          // 9
-    virtual SPageSession *GetX() = 0;                                 // 10
+    virtual CPageRecord *GetSession(int i) = 0;            // 8
+    virtual CPageRecord *FindSession(int id) = 0;          // 9
+    virtual CPageRecord *GetX() = 0;                                 // 10
     virtual unsigned int GetPlayerCount(bool b) = 0;        // 11
     virtual SPagePlayer *GetPlayer(int i, bool b) = 0;      // 12
     virtual SPagePlayer *FindPlayer(int id, bool b) = 0;    // 13
@@ -240,9 +231,9 @@ public:
 // the class names; the empty session/player slots are the same in-class bodies in each ---
 #define PAGE_LOCAL_SLOTS(PLAYERS) \
     virtual unsigned int GetSessionCount() { return 0; } \
-    virtual SPageSession *GetSession(int i) { return 0; } \
-    virtual SPageSession *FindSession(int id) { return 0; } \
-    virtual SPageSession *GetX() { return 0; } \
+    virtual CPageRecord *GetSession(int i) { return 0; } \
+    virtual CPageRecord *FindSession(int id) { return 0; } \
+    virtual CPageRecord *GetX() { return 0; } \
     virtual unsigned int GetPlayerCount(bool b) { return PLAYERS; } \
     virtual SPagePlayer *GetPlayer(int i, bool b) { return 0; } \
     virtual SPagePlayer *FindPlayer(int id, bool b) { return 0; } \
@@ -335,11 +326,11 @@ public:
 class CPageNetSession : public CPageBase
 {
 public:
-    SPageSession *m_Sessions[PAGE_MAX_SESSIONS];    // +0x0010 LAN session list (CPageRecords)
+    CPageRecord  *m_Sessions[PAGE_MAX_SESSIONS];    // +0x0010 LAN session list (CPageRecords)
     unsigned int  m_nSessions;                      // +0x4010
     SPagePlayer  *m_PlayersA[PAGE_MAX_PLAYERS];     // +0x4014 players of the current session
     unsigned int  m_nPlayersA;                      // +0x4034
-    SPageSession *m_pX;                             // +0x4038
+    CPageRecord  *m_pX;                             // +0x4038
     int           m_nY;                             // +0x403C the local player's entry of m_PlayersA
     SPagePlayer  *m_PlayersB[PAGE_MAX_PLAYERS];     // +0x4040 roster frozen at the game start
     unsigned int  m_nPlayersB;                      // +0x4060
@@ -349,9 +340,9 @@ public:
     CPageNetSession();
     virtual void SetCallback(IPageCallback *cb);
     virtual unsigned int GetSessionCount();
-    virtual SPageSession *GetSession(int i);
-    virtual SPageSession *FindSession(int id);
-    virtual SPageSession *GetX();
+    virtual CPageRecord *GetSession(int i);
+    virtual CPageRecord *FindSession(int id);
+    virtual CPageRecord *GetX();
     virtual unsigned int GetPlayerCount(bool b);
     virtual SPagePlayer *GetPlayer(int i, bool b);
     virtual SPagePlayer *FindPlayer(int id, bool b);
