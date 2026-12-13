@@ -1458,6 +1458,12 @@ listed here and in the commit):
   m_objectives) and CObjective. The view's m_state is m_nType (0 primary, 1 secondary: the two result columns), its
   m_result m_nState (string 0x243 + n). CMissionStateF is CMisUnitsConfig (m_nDate / m_nTime, the campaign day,
   m_n78 crew grades, m_pPlayerUnit, m_log0, m_destroyed tonnage / units). #line after the removed views. V1: PASS.
+- SH3 Pages (PageTorpedo_ext.h): CPage3f is CPageLayout, whose declaration moved from PageLayout.cpp to the new
+  SH3/Pages/PageLayout.h (#line after it; the alignment pad _pad_64e dropped). CTorpRoom is the player's wpn_SubTorpedoSys:
+  CTorpTube STorpTube (m_pTorpedo, m_vPos[2], m_fLoad, m_bLoading), CTorpGroup STorpBank (m_n0, m_ppSlots, m_fLoadTime,
+  m_fTransferTime, m_p14), CTorpRack STorpPair (Sim/SubTorpedoSys.h: m_p4 / m_p8 gain the aliases m_ppTypes /
+  m_pfProgress), m_50 CSimController::m_bMaster; its slots keep the vfNN names (vf26 / 27 / 29 / 30 / 31: renamed in C9,
+  with SH3Sim's dll_check data). CTorpSlotInfo is amun_Torpedo (m_nType). V1: PASS (SetSlotText / UpdateSlot renamed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

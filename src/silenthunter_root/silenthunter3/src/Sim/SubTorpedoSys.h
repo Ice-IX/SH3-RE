@@ -59,7 +59,8 @@ struct STorpBank
 struct STorpPair
 {
     int    m_n0;
-    char  *m_p4, *m_p8;                     // owned
+    union { char *m_p4; amun_Torpedo **m_ppTypes; };   // owned: the stored types
+    union { char *m_p8; float *m_pfProgress; };        // owned: each place's transfer progress
 };
 
 // vftable 0x10035ec0 (35 slots), 0x14c bytes.

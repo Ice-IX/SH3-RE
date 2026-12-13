@@ -6,7 +6,7 @@
 #include <windows.h>
 #include "../../Kernel/Kernel.h"
 #include "menucontrols.h"
-struct CTorpSlotInfo;   // PageTorpedo_ext.h
+class amun_Torpedo;    // Sim/Torpedo.h
 
 // An ammunition slot shown on the page (+0x170, 0x10 bytes).
 struct CShellSlot {

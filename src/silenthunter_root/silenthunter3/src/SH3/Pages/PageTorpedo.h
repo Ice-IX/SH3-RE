@@ -9,8 +9,8 @@
 #include "../../Kernel/Kernel.h"
 #include "IMessageNet.h"      // ../MessageNet/ via /I (its __FILE__ must be "../MessageNet/IMessageNet.h")
 #include "menucontrols.h"
-struct CTorpSlotInfo;   // PageTorpedo_ext.h
-struct CTorpRoom;
+class amun_Torpedo;        // Sim/Torpedo.h
+class wpn_SubTorpedoSys;   // Sim/SubTorpedoSys.h
 #include "NetStream.h"
 
 // The MessageNet stream helpers (NetStream.h CNetStream) with the int forms this TU inlines.
@@ -140,14 +140,14 @@ public:
     void ReturnReserve();                                           // 0x40d410
     void UpdateSlot(int first, int last, int slot, int idx, bool loaded, float t, float scale, int type,
                     int textId, MenuStatBmpArray* item, bool reloading, bool hasTorp,
-                    struct CTorpSlotInfo* info);                    // 0x40dc00
-    void UpdateGroupSlot(struct CTorpSlotInfo* info, int group, int idx, bool hasTorp, bool loaded, float t,
+                    amun_Torpedo* info);                    // 0x40dc00
+    void UpdateGroupSlot(amun_Torpedo* info, int group, int idx, bool hasTorp, bool loaded, float t,
                          float scale, bool reloading);              // 0x40dd10
     void HideButtons();                                             // 0x40ddf0
     void ShowInfo(MenuItem* item, MenuStatBmpArray* bmp, int type); // 0x40e490
     void FormatReloadTime(float t, float scale, int type, int slot);    // 0x40d9e0
     void SetSlotText(MenuStatBmpArray* item, int slot, int textId, int unused, bool loaded, bool empty,
-                     bool hasTorp, struct CTorpSlotInfo* info);       // 0x40daf0
+                     bool hasTorp, amun_Torpedo* info);       // 0x40daf0
 
     MenuItem* m_1f8;            // +0x1f8  0x40000003
     sRuntimeInstance* m_1fc;    // +0x1fc  game object 0x07000000
@@ -182,7 +182,7 @@ public:
     float m_pos1[12][2];        // +0x710  home positions of m_2c4
     float m_pos2[23][2];        // +0x770  home positions of m_2f4
     float m_pos3[4][2];         // +0x828  home positions of m_350
-    CTorpRoom* m_848;           // +0x848  the torpedo room of the simulation
+    wpn_SubTorpedoSys* m_848;           // +0x848  the torpedo room of the simulation
     char _pad_84c[0x8c0 - 0x84c];
     MenuCheckBox* m_8c0;        // +0x8c0  0x40000007  auto reload
     int m_8c4;                  // +0x8c4  index of the boat in g_subAmmoCfg

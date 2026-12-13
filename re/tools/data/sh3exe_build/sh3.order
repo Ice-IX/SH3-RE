@@ -432,8 +432,8 @@ WinMain@16
 ?ResetAlpha@CPageTorpedo@@UAEXXZ
 ?OnOpen@CPageTorpedo@@UAEXXZ
 ?FormatReloadTime@CPageTorpedo@@QAEXMMHH@Z
-?SetSlotText@CPageTorpedo@@QAEXPAVMenuStatBmpArray@@HHH_N11PAUCTorpSlotInfo@@@Z
-?UpdateSlot@CPageTorpedo@@QAEXHHHH_NMMHHPAVMenuStatBmpArray@@00PAUCTorpSlotInfo@@@Z
+?SetSlotText@CPageTorpedo@@QAEXPAVMenuStatBmpArray@@HHH_N11PAVamun_Torpedo@@@Z
+?UpdateSlot@CPageTorpedo@@QAEXHHHH_NMMHHPAVMenuStatBmpArray@@00PAVamun_Torpedo@@@Z
 ?UpdateGroupSlot@CPageTorpedo@@QAEXPAUCTorpSlotInfo@@HH_N1MM1@Z
 ?HideButtons@CPageTorpedo@@QAEXXZ
 ?Action@CPageTorpedo@@UAEXM@Z

@@ -78,7 +78,7 @@ void CPageShell::ResetAlpha()
     MenuPage::ResetAlpha();
     Show(true, 0, true);
     if (g_pGame) {
-        CPage3f* page = (CPage3f*)g_pGame->m_children->sRuntimeInstance::FindByID(0x3f000000, 0, 0);
+        CPageLayout* page = (CPageLayout*)g_pGame->m_children->sRuntimeInstance::FindByID(0x3f000000, 0, 0);
         if (page && page->IsActive())
             page->m_174 = this;
     }

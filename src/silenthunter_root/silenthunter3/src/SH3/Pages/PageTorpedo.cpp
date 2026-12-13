@@ -646,7 +646,7 @@ void CPageTorpedo::InitRoom()
     int i;
     if (m_848)
         return;
-    m_848 = (CTorpRoom*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x372026e5, 0);
+    m_848 = (wpn_SubTorpedoSys*)g_pGame->m_sim->m_player->FindSubObjectByID(0, SUBTORPEDOSYS_CLASSID, 0);
     int ver = g_subVersion;     // read before the loop: g_subVersion in edx, g_CampaignMode in ecx
     for (i = 0; i < 12; i++)
         if (g_subAmmoCfg[i].m_type == g_CampaignMode && g_subAmmoCfg[i].m_version == ver)
@@ -670,55 +670,55 @@ void CPageTorpedo::InitRoom()
         for (i = 0; i < 39; i++)
             m_28[i] = -1;
 
-    m_848->m_groups[0].m_count = g_subAmmoCfg[m_8c4].m_foreResIntern + g_subAmmoCfg[m_8c4].m_foreResExtra;
+    m_848->m_Banks[0].m_n0 = g_subAmmoCfg[m_8c4].m_foreResIntern + g_subAmmoCfg[m_8c4].m_foreResExtra;
     g_pGame->m_sim->m_gameInfo->m_tubeCounts[2] = g_subAmmoCfg[m_8c4].m_foreResIntern;
     g_pGame->m_sim->m_gameInfo->m_tubeCounts[4] = g_subAmmoCfg[m_8c4].m_foreResExtra;
-    for (i = 0; i < m_848->m_groups[0].m_count; i++) {
+    for (i = 0; i < m_848->m_Banks[0].m_n0; i++) {
         if (m_28[12 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration fore room: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
             MessageBoxA(0, buf, "Engine Message", 0);
             STAB_DO(m_28[12 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21: the slot left empty instead of quitting the game (the message stays)
         }
-        ((int*)m_848->m_groups[0].m_torps)[i] = m_28[12 + i];
+        ((int*)m_848->m_Banks[0].m_ppSlots)[i] = m_28[12 + i];
         if (i < g_pGame->m_sim->m_gameInfo->m_tubeCounts[2])
             g_pGame->m_sim->m_gameInfo->m_foreResIntern[i] = m_28[12 + i];
         else
             if (STAB_SEL(i < 2, 1)) g_pGame->m_sim->m_gameInfo->m_foreResExtra[i] = m_28[12 + i];   // SH3B-36: 1.4b's index i (the overall one) is past m_foreResExtra[2] from i = 2 (0x40c6fa: m_aftResIntern, m_aftResExtern, m_flotillaIdx..): that store is dropped, an in-bounds one stays
     }
 
-    m_848->m_groups[1].m_count = g_subAmmoCfg[m_8c4].m_aftResIntern;
+    m_848->m_Banks[1].m_n0 = g_subAmmoCfg[m_8c4].m_aftResIntern;
     g_pGame->m_sim->m_gameInfo->m_tubeCounts[5] = g_subAmmoCfg[m_8c4].m_aftResIntern;
-    for (i = 0; i < m_848->m_groups[1].m_count; i++) {
+    for (i = 0; i < m_848->m_Banks[1].m_n0; i++) {
         if (m_28[37 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration aft room: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
             MessageBoxA(0, buf, "Engine Message", 0);
             STAB_DO(m_28[37 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
-        ((int*)m_848->m_groups[1].m_torps)[i] = m_28[37 + i];
+        ((int*)m_848->m_Banks[1].m_ppSlots)[i] = m_28[37 + i];
         g_pGame->m_sim->m_gameInfo->m_aftResIntern[i] = m_28[37 + i];
     }
 
-    m_848->m_racks[0].m_count = g_subAmmoCfg[m_8c4].m_foreResExtern;
+    m_848->m_Pairs[0].m_n0 = g_subAmmoCfg[m_8c4].m_foreResExtern;
     g_pGame->m_sim->m_gameInfo->m_tubeCounts[3] = g_subAmmoCfg[m_8c4].m_foreResExtern;
-    for (i = 0; i < m_848->m_racks[0].m_count; i++) {
+    for (i = 0; i < m_848->m_Pairs[0].m_n0; i++) {
         if (m_28[4 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration external 0: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
             MessageBoxA(0, buf, "Engine Message", 0);
             STAB_DO(m_28[4 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
-        ((int*)m_848->m_racks[0].m_torps)[i] = m_28[4 + i];
+        ((int*)m_848->m_Pairs[0].m_ppTypes)[i] = m_28[4 + i];
         g_pGame->m_sim->m_gameInfo->m_foreResExtern[i] = m_28[4 + i];
     }
 
-    m_848->m_racks[1].m_count = g_subAmmoCfg[m_8c4].m_aftResExtern;
+    m_848->m_Pairs[1].m_n0 = g_subAmmoCfg[m_8c4].m_aftResExtern;
     g_pGame->m_sim->m_gameInfo->m_tubeCounts[6] = g_subAmmoCfg[m_8c4].m_aftResExtern;
-    for (i = 0; i < m_848->m_racks[1].m_count; i++) {
+    for (i = 0; i < m_848->m_Pairs[1].m_n0; i++) {
         if (m_28[i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration external 1: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
             MessageBoxA(0, buf, "Engine Message", 0);
             STAB_DO(m_28[i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
-        ((int*)m_848->m_racks[1].m_torps)[i] = m_28[i];
+        ((int*)m_848->m_Pairs[1].m_ppTypes)[i] = m_28[i];
         g_pGame->m_sim->m_gameInfo->m_aftResExtern[i] = m_28[i];
     }
 
@@ -733,7 +733,7 @@ void CPageTorpedo::InitRoom()
                 MessageBoxA(0, buf, "Engine Message", 0);
                 STAB_DO(m_28[29 + fore] = -1) STAB_ORIG(exit(0))   // SH3B-21
             }
-            *(int*)&m_848->m_tubes[i].m_torp = m_28[29 + fore];
+            *(int*)&m_848->m_pTubes[i].m_pTorpedo = m_28[29 + fore];
             g_pGame->m_sim->m_gameInfo->m_foreTube[i] = m_28[29 + fore];
             fore++;
         } else {
@@ -742,7 +742,7 @@ void CPageTorpedo::InitRoom()
                 MessageBoxA(0, buf, "Engine Message", 0);
                 STAB_DO(m_28[35 + aft] = -1) STAB_ORIG(exit(0))   // SH3B-21
             }
-            *(int*)&m_848->m_tubes[i].m_torp = m_28[35 + aft];
+            *(int*)&m_848->m_pTubes[i].m_pTorpedo = m_28[35 + aft];
             // A3-G1-43 (A): the aft tube's own number (i is the overall tube number: with 4 fore tubes the store
             // landed in m_foreResIntern[2..3], which the fore-room loop above had just filled; m_aftTubes has 2 entries)
             if (!StabOn())
@@ -972,7 +972,7 @@ void CPageTorpedo::ResetAlpha()
     MenuPage::ResetAlpha();
     Show(true, 0, true);
     if (g_pGame) {
-        CPage3f* page = (CPage3f*)g_pGame->m_children->sRuntimeInstance::FindByID(0x3f000000, 0, 0);
+        CPageLayout* page = (CPageLayout*)g_pGame->m_children->sRuntimeInstance::FindByID(0x3f000000, 0, 0);
         if (page && page->IsActive())
             page->m_174 = this;
     }
@@ -1060,7 +1060,7 @@ void CPageTorpedo::FormatReloadTime(float t, float scale, int type, int slot)
 // torpedo and the slot the placeholder, or the other way round for a loaded tube.
 // FUNCTION: SH3 0x0040daf0
 void CPageTorpedo::SetSlotText(MenuStatBmpArray* item, int slot, int textId, int unused, bool loaded, bool empty,
-                               bool hasTorp, CTorpSlotInfo* info)
+                               bool hasTorp, amun_Torpedo* info)
 {
     char buf[256];
     STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(textId), "s", StabSLen(SlotRowFixed(slot)), SlotRowFixed(slot))) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(textId), m_370[slot]))   // UI-12
@@ -1069,7 +1069,7 @@ void CPageTorpedo::SetSlotText(MenuStatBmpArray* item, int slot, int textId, int
         strcpy(STAB_SEL(SlotRowFixed(slot), m_370[slot]), g_MenuStrings.GetString(9));   // GA-05 part 2
     if (g_MenuFocus_p3 == item)
         item->SetLabelText(STAB_SEL(SlotRowFixed(slot), m_370[slot]), true);   // GA-05 part 2
-    int frame = hasTorp ? info->m_frame : 13;
+    int frame = hasTorp ? info->m_nType : 13;
     item->m_barFrame = loaded ? frame : (frame >= 3) + 11;
     item->m_current = loaded ? (frame >= 3) + 11 : frame;
     if (empty)
@@ -1081,7 +1081,7 @@ void CPageTorpedo::SetSlotText(MenuStatBmpArray* item, int slot, int textId, int
 // FUNCTION: SH3 0x0040dc00
 void CPageTorpedo::UpdateSlot(int first, int last, int slot, int idx, bool loaded, float t, float scale, int type,
                               int textId, MenuStatBmpArray* item, bool reloading, bool hasTorp,
-                              CTorpSlotInfo* info)
+                              amun_Torpedo* info)
 {
     if (t == 0.0f && idx >= first && idx < last && g_MenuFocus_p3 == item)
         item->SetLabelText("", true);
@@ -1096,12 +1096,12 @@ void CPageTorpedo::UpdateSlot(int first, int last, int slot, int idx, bool loade
         item->m_barFill = 1.0f - t;
         return;
     }
-    item->m_current = hasTorp ? info->m_frame : 13;
+    item->m_current = hasTorp ? info->m_nType : 13;
     item->m_barFill = 0;
 }
 
 // FUNCTION: SH3 0x0040dd10
-inline void CPageTorpedo::UpdateGroupSlot(CTorpSlotInfo* info, int group, int idx, bool hasTorp, bool loaded, float t,
+inline void CPageTorpedo::UpdateGroupSlot(amun_Torpedo* info, int group, int idx, bool hasTorp, bool loaded, float t,
                                    float scale, bool reloading)
 {
     switch (group) {
@@ -1141,7 +1141,7 @@ void CPageTorpedo::Action(float dt)
     int i, j;
     if (TorpInGame()) {
         if (!m_848 && TorpNetMode()) {
-            m_848 = (CTorpRoom*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x372026e5, 0);
+            m_848 = (wpn_SubTorpedoSys*)g_pGame->m_sim->m_player->FindSubObjectByID(0, SUBTORPEDOSYS_CLASSID, 0);
             int flag = g_subVersion;
             int mode = g_CampaignMode;
             for (i = 0; i < 12; i++)
@@ -1155,27 +1155,27 @@ void CPageTorpedo::Action(float dt)
         if (STAB_SEL(m_state == 1 && m_848, m_state == 1)) {   // GA-06: no torpedo room yet in a network game (InitRoom exits instead)
             UpdateTubes(dt);
             for (i = 0; i < 2; i++) {
-                for (j = 0; j < m_848->m_groups[i].m_count; j++) {
-                    UpdateGroupSlot((CTorpSlotInfo*)m_848->m_groups[i].m_torps[j], i + 1, i == 0 ? j : j + 2,
-                                    m_848->m_groups[i].m_torps[j] != 0, false, 0, 0, false);
+                for (j = 0; j < m_848->m_Banks[i].m_n0; j++) {
+                    UpdateGroupSlot(m_848->m_Banks[i].m_ppSlots[j], i + 1, i == 0 ? j : j + 2,
+                                    m_848->m_Banks[i].m_ppSlots[j] != 0, false, 0, 0, false);
                 }
-                for (j = 0; j < m_848->m_racks[i].m_count; j++) {
-                    void* torp = m_848->m_racks[i].m_torps[j];
-                    UpdateGroupSlot((CTorpSlotInfo*)m_848->m_racks[i].m_torps[j], 0, (1 - i) * 4 + j, torp != 0, true,
-                                    m_848->m_racks[i].m_times[j], m_848->m_groups[i].m_0c, true);
+                for (j = 0; j < m_848->m_Pairs[i].m_n0; j++) {
+                    amun_Torpedo* torp = m_848->m_Pairs[i].m_ppTypes[j];
+                    UpdateGroupSlot(m_848->m_Pairs[i].m_ppTypes[j], 0, (1 - i) * 4 + j, torp != 0, true,
+                                    m_848->m_Pairs[i].m_pfProgress[j], m_848->m_Banks[i].m_fTransferTime, true);
                 }
             }
             for (i = 0; i < m_848->m_nTubes; i++) {
-                if (m_848->m_tubes[i].m_14 > 0.0f) {
-                    UpdateGroupSlot((CTorpSlotInfo*)m_848->m_tubes[i].m_torp, 1, i + 0x11, m_848->m_tubes[i].m_torp != 0,
-                                    m_848->m_tubes[i].m_2c, m_848->m_tubes[i].m_28, m_848->m_groups[0].m_scale, false);
+                if (m_848->m_pTubes[i].m_vPos[2] > 0.0f) {
+                    UpdateGroupSlot((amun_Torpedo*)m_848->m_pTubes[i].m_pTorpedo, 1, i + 0x11, m_848->m_pTubes[i].m_pTorpedo != 0,
+                                    m_848->m_pTubes[i].m_bLoading, m_848->m_pTubes[i].m_fLoad, m_848->m_Banks[0].m_fLoadTime, false);
                 } else {
-                    UpdateGroupSlot((CTorpSlotInfo*)m_848->m_tubes[i].m_torp, 2, i - m_e4, m_848->m_tubes[i].m_torp != 0,
-                                    m_848->m_tubes[i].m_2c, m_848->m_tubes[i].m_28, m_848->m_groups[1].m_scale, false);
+                    UpdateGroupSlot((amun_Torpedo*)m_848->m_pTubes[i].m_pTorpedo, 2, i - m_e4, m_848->m_pTubes[i].m_pTorpedo != 0,
+                                    m_848->m_pTubes[i].m_bLoading, m_848->m_pTubes[i].m_fLoad, m_848->m_Banks[1].m_fLoadTime, false);
                 }
             }
             if (!g_pGame->m_sim->m_gameInfo->m_1da484) {
-                m_848->Update(-1, -1);
+                m_848->vf27(-1, -1);
                 for (i = 0; i < g_subAmmoCfg[m_8c4].m_aftResExtern; i++)
                     if (m_2c4[i]->m_current != 13)
                         m_2c4[i]->m_current = (m_28[i] >= 3) + 11;
@@ -1183,14 +1183,14 @@ void CPageTorpedo::Action(float dt)
                     if (m_2c4[i]->m_current != 13)
                         m_2c4[i]->m_current = (m_28[i] >= 3) + 11;
             }
-            if (m_848->m_50 && *m_848->m_groups[0].m_14 > 0.6f) {
+            if (m_848->m_bMaster && *m_848->m_Banks[0].m_p14 > 0.6f) {
                 // GA-04 (B, DamagedRoomTubeIcons): the original bounds the fore tubes (m_2f4[0x11..]) by m_c4[1]
                 // (fore room + fore tubes: 10 on VII/IX, so the loop never runs; 23 = 0x11 + 6 only on the XXI);
                 // the fix runs over the boat's fore tubes.
                 for (i = 0x11; i < STAB_FIX_SEL(DamagedRoomTubeIcons, 0x11 + m_e4, m_c4[1]); i++)
                     m_2f4[i]->m_current = (m_28[i + 12] >= 3) + 11;
             }
-            if (m_848->m_50 && *m_848->m_groups[1].m_14 > 0.6f) {
+            if (m_848->m_bMaster && *m_848->m_Banks[1].m_p14 > 0.6f) {
                 // GA-04 (B, DamagedRoomTubeIcons): aft tube i's torpedo is m_28[35 + i] (UpdateRoom); the original
                 // reads m_28[m_c4[1] + i + 12], which is that only on the XXI (m_c4[1] = 23, no aft tubes).
                 for (i = 0; i < m_e0; i++)
@@ -1413,7 +1413,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 m_364->m_uv[0][2] = -m_364->m_uv[0][2];
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (HitTube(x, y))
-                        m_848->LoadFromRack(0, m_6f8 - 4);
+                        m_848->vf26(0, m_6f8 - 4);
                 } else if ((h = HomeHitSlot(x, y, 0, m_d0)) != -1) {
                     k = a - 0x40030011;
                     if (k >= 4 && k < 12) {
@@ -1487,7 +1487,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 }
             } else if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                 if (m_6f8 >= 0 && m_6f8 < 4 && HitReserve(x, y))
-                    m_848->LoadFromRack(1, m_6f8);
+                    m_848->vf26(1, m_6f8);
             } else if (((h = HomeHitReserve(x, y, 2, m_d4 + 2)) != -1 ? h : (h = HomeHitReserve(x, y, 0, m_d4))) != -1) {
                 k = a - 0x40030011;
                 if (k >= 0 && k < 4) {
@@ -1554,13 +1554,13 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 h = HitSlot(x, y, 0x11, m_e4 + 0x11, false);
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (h != -1 && m_2f4[h]->m_current == 13) {
-                        m_848->LoadTube(h - 0x11, m_6f8);
+                        m_848->vf30(h - 0x11, m_6f8);
                     } else {
                         h = HitSlot(x, y, 0, m_d0, true);
                         if (h != -1) {
-                            void* torp = m_848->m_groups[0].m_torps[h];
-                            m_848->m_groups[0].m_torps[h] = m_848->m_groups[0].m_torps[m_6f8];
-                            m_848->m_groups[0].m_torps[m_6f8] = torp;
+                            amun_Torpedo* torp = m_848->m_Banks[0].m_ppSlots[h];
+                            m_848->m_Banks[0].m_ppSlots[h] = m_848->m_Banks[0].m_ppSlots[m_6f8];
+                            m_848->m_Banks[0].m_ppSlots[m_6f8] = torp;
                             t = m_2f4[h]->m_current;
                             m_2f4[h]->m_current = m_2f4[m_6f8]->m_current;
                             m_2f4[m_6f8]->m_current = t;
@@ -1646,7 +1646,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
             } else {
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (HitTube(x, y) && m_2f4[m_6f8]->m_barFill == 0.0f)
-                        m_848->UnloadTube(m_6f8 - 0x11);
+                        m_848->vf31(m_6f8 - 0x11);
                 } else if ((h = HomeHitSlot(x, y, 0, m_d0)) != -1) {
                     k = a - 0x40040031;
                     if (k >= 0x11 && k < m_e4 + 0x11) {
@@ -1761,7 +1761,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 h = HitReserveAt(x, y, 0, STAB_FIX_SEL(AftReloadDragSlot, m_e0, m_d4));
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (h != -1 && m_350[h]->m_current == 13)
-                        m_848->LoadTube(m_e4 + h, STAB_FIX_SEL(AftReloadDragSlot, m_6f8 - 2, h));
+                        m_848->vf30(m_e4 + h, STAB_FIX_SEL(AftReloadDragSlot, m_6f8 - 2, h));
                 } else if (((h = HomeHitReserve(x, y, 0, m_e0)) != -1 ? h : (h = HomeHitReserve(x, y, 2, m_e0 + 2))) != -1) {
                     k = a - 0x40050011;
                     if (k >= 2 && k < 4) {
@@ -1821,7 +1821,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 }
             } else if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                 if (HitReserve(x, y) && m_350[m_6f8]->m_barFill == 0.0f)
-                    m_848->UnloadTube(m_e4 + m_6f8);
+                    m_848->vf31(m_e4 + m_6f8);
             } else {
                 // no `else` after the first test (original)
                 if ((h = HomeHitReserve(x, y, 0, m_e0)) != -1) {
@@ -1968,7 +1968,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
         break;
     case 0xaaaa0005:
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(MCID_CHECK_BOX) && a - 0x40000007 == 0) {
-            m_848->SetAutoReload(m_8c0->m_checked);
+            m_848->vf29(m_8c0->m_checked);
             m_e8 = m_8c0->m_checked;
         }
         break;

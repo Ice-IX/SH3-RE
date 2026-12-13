@@ -27,69 +27,19 @@ extern int g_shellSlots[12];                // 0x566a3c  [SUBMARINE_AMMO%d] "She
 #define g_566a38 g_maxAmmoPerSlot[3]        // 0x566a38
 #define g_566a3c g_shellSlots               // 0x566a3c
 
-// ---- the page 0x3f000000 (owner unknown): holds the torpedo page at +0x174.
-struct CPage3f : public MenuPage {
-    char _pad_108[0x174 - 0x108];
-    MenuItem* m_174;                        // +0x174
-};
+// ---- the page 0x3f000000 (CPageLayout): its m_174 is the open crew menu / room page.
+#include "PageLayout.h"
 
-// ---- the torpedo room of the simulation (sub-object 0x372026e5 of the model library
-// CGameSim::m_7f8; owner unknown).
-struct CTorpTube {                          // 0x38 bytes
-    void* m_torp;                           // +0x00
-    char _pad_04[0x14 - 0x04];
-    float m_14;                             // +0x14  > 0: reloading  (CPageTorpedo::Action shows tubes with
-                                            //        m_14 > 0 as fore tubes, the others as aft tubes)
-    char _pad_18[0x28 - 0x18];
-    float m_28;                             // +0x28  reload time left
-    bool m_2c;                              // +0x2c  loaded
-    char _pad_2d[0x38 - 0x2d];
-};
-struct CTorpGroup {                         // 0x20 bytes: 0 fore, 1 aft  (internal reload positions)
-    int m_count;                            // +0x00  positions
-    void** m_torps;                         // +0x04  torpedo per position (NULL empty)
-    float m_scale;                          // +0x08  tube reload duration (scales the remaining fraction)
-    float m_0c;                             // +0x0c  container transfer duration (same use)
-    int _10;
-    float* m_14;                            // +0x14
-    char _pad_18[8];
-};
-struct CTorpRack {                          // 0x0c bytes  external containers: 0 fore, 1 aft
-    int m_count;                            // +0x00
-    void** m_torps;                         // +0x04
-    float* m_times;                         // +0x08  remaining transfer fraction per container
-};
-struct CTorpRoom {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64();
-    virtual void LoadFromRack(int rack, int idx);   // +0x68  (Message 0x40e610: rack 0 fore, 1 aft)
-    virtual void Update(int a, int b);      // +0x6c
-    virtual void _v70();
-    virtual void SetAutoReload(bool on);    // +0x74  (the check box 0x40000007)
-    virtual void LoadTube(int tube, int slot);  // +0x78
-    virtual void UnloadTube(int tube);      // +0x7c
-    char _pad_04[0x50 - 0x04];
-    bool m_50;                              // +0x50
-    char _pad_51[0xac - 0x51];
-    CTorpTube* m_tubes;                     // +0xac
-    int m_nTubes;                           // +0xb0
-    CTorpGroup m_groups[2];                 // +0xb4
-    CTorpRack m_racks[2];                   // +0xf4
-};
+// ---- the torpedo room of the simulation: the player's wpn_SubTorpedoSys (SUBTORPEDOSYS_CLASSID), its tubes
+// (STorpTube), fore / aft rooms (STorpBank) and external reserves (STorpPair); the torpedoes are amun_Torpedo
+// (m_nType: the slot picture's frame).  Its slots: vf26 start a reserve transfer, vf27 stop one (-1, -1: all),
+// vf29 automatic reload, vf30 load a tube, vf31 unload a tube.
+#include "../../Sim/SubTorpedoSys.h"
+#include "../../Sim/Torpedo.h"
 
 // ---- the barracks page 0x67000000: CPageBarracks::m_2660 (the conning tower picture) places the strips.
 #include "PageBarracks.h"
 
-// A torpedo slot of the simulation (owner unknown): +0xa8 its frame.
-struct CTorpSlotInfo {
-    char _pad_0[0xa8];
-    int m_frame;                            // +0xa8
-};
 
 // ---- the game object 0x07000000 (CPageTorpedo::m_1fc; owner: worker D, 0x45a7d0).
 class CPageUboat { public:              // PageUboat.h (the game object 0x07000000)
