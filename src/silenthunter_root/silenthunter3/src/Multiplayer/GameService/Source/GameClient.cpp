@@ -401,7 +401,7 @@ short CGameClient::OnPlayerLeft(CStaticMessage *msg)
     if (!m_Packer.UnpackPlayerLeft(msg, &id))
         return GSERR_PACK;
     if (m_pCallback)
-        m_pCallback->OnPlayerLeft(id);
+        m_pCallback->OnReceive_PlayerLeft(id);
     m_Players.RemoveById(id);
     return 0;
 }
@@ -424,7 +424,7 @@ short CGameClient::OnNewMaster(CStaticMessage *msg)
     if (!m_Packer.UnpackNewMaster(msg, &id))
         return GSERR_PACK;
     if (m_pCallback)
-        m_pCallback->OnNewMaster(id);
+        m_pCallback->OnReceive_NewMaster(id);
     return 0;
 }
 
@@ -461,7 +461,7 @@ short CGameClient::OnSessionInfo(CStaticMessage *msg)
     if (!m_Packer.UnpackSessionInfo(msg, &a, &b, text))
         return GSERR_PACK;
     if (m_pCallback)
-        m_pCallback->OnSessionInfo(a, b, text);
+        m_pCallback->OnReceive_SessionInfo(a, b, text);
     return 0;
 }
 
@@ -533,7 +533,7 @@ short CGameClient::OnServerPing(CStaticMessage *msg)
     if (lost > sent)
         lost = sent;
     if (m_pCallback)
-        m_pCallback->OnPing(m_nId, ping, lost * 100 / sent);
+        m_pCallback->OnReceive_PlayerPing(m_nId, ping, lost * 100 / sent);
     return 0;
 }
 
@@ -977,7 +977,7 @@ short CGameClient::OnNewPlayer(CStaticMessage *msg)
         p->m_bReady = flag;
     }
     if (m_pCallback)
-        m_pCallback->OnNewPlayer(id, name, flag);
+        m_pCallback->OnReceive_NewPlayer(id, name, flag);
     return 0;
 }
 
@@ -1011,7 +1011,7 @@ short CGameClient::OnPeerPingReply(CStaticMessage *msg)
     if (lost > sent)
         lost = sent;
     if (m_pCallback)
-        m_pCallback->OnPing(msg->m_nId, ping, lost * 100 / sent);
+        m_pCallback->OnReceive_PlayerPing(msg->m_nId, ping, lost * 100 / sent);
     return 0;
 }
 
@@ -1053,7 +1053,7 @@ short CGameClient::OnTestEcho(CStaticMessage *msg)
 short CGameClient::OnUserMessage(CStaticMessage *msg)
 {
     if (m_pCallback)
-        m_pCallback->OnMessage(msg->m_nId, msg->m_nType, msg->m_Data, (unsigned short)msg->m_nSize);
+        m_pCallback->OnReceive_UserMessage(msg->m_nId, msg->m_nType, msg->m_Data, (unsigned short)msg->m_nSize);
     return 0;
 }
 

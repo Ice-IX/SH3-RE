@@ -1823,6 +1823,18 @@ listed here and in the commit):
   AddrB take their addresses).  Slot 1 is Release (the views had Reset / OnRemove): CGSTask::Release, CGSService::Release.
   V1: the renamed symbols only (CGSPlayerList's destructors call ?Release@CGSTask).
 - GameService SByteFifo: new GSByteFifo.h; GameService.h's, GSLink.h's and IcfFolds.cpp's copies go.  V1 PASS.
+- Client interfaces and MessageNet's transport: new GameService/Source/GSClient.h holds IGSClient (the library's names;
+  Client.cpp's slot-placeholder view goes: Uninit = Close, Close = StopTime, Start = StartTime, Stop = StopGame,
+  SetStarted = LockSession, SendA..E = SendToOthers / All / Waiting / New / Ready) and IGSClientCallback, which is
+  the plug-in's IClientEvents (the OnReceive_* names are CClient's Trace texts; the other slots the library's names
+  and every type the library's; the empty slots keep their `ret N`).  The plug-in's +0x24 "IGSClientCallback" and
+  Replay.h's IReplaySource are MsgNet::INetTransport (IMessengerDll.h): slot 1 SendNetChunk (attested by the replay
+  reader's Trace text) returns int (the mux passes the result on), slot 2 GetChunk(void **, unsigned int *, unsigned
+  char *machine) (the plug-in writes the sender's slot there).  Slot 1's reliable flag is bool: the original OnSend
+  computes (!reliable + 1) << 5 and the mux forwards it with a plain push (CReplayMux::Write's third parameter is
+  bool too).  CReplayMux derives from INetTransport (Post / Read = SendNetChunk / GetChunk).  V1: the renamed and
+  retyped functions compare equal to their old bodies; CClient's ctor / dtor name the new vftables; SendMessage
+  narrows size to the library's short once (movzx; the callee reads the same 16 bits) -- accepted.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

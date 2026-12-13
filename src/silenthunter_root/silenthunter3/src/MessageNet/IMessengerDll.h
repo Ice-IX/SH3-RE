@@ -7,17 +7,18 @@
 #ifndef MESSAGENET_IMESSENGERDLL_H
 #define MESSAGENET_IMESSENGERDLL_H
 
-// Network transport used by the messenger (implemented by the game).  GetTime is the clock the
-// whole queue runs on (message times and 1/dispatch-rate periods are in its units, which the
-// game's transport defines; not established here);
-// Send hands one packet to the network (dest 0xFF from every call site in this DLL); Receive
-// returns the next incoming packet, or a null buffer when there is none.
+// Network transport used by the messenger (implemented by the game: the multiplayer client and the replay
+// recorder, reader and writer).  GetTime is the clock the whole queue runs on (message times and 1/dispatch-rate
+// periods are in its units, which the game's transport defines; not established here).  SendNetChunk (the name
+// is attested by the replay reader's Trace text) hands one packet to the network (machine 0xFF = everyone, from
+// every call site in this DLL); the game's transports return nonzero on success (the replay mux passes the result
+// on; this DLL ignores it).  GetChunk returns the next incoming packet and its sender's machine, or a null buffer.
 class INetTransport
 {
 public:
     virtual float GetTime() = 0;
-    virtual void Send(void *buf, unsigned int size, bool reliable, unsigned char dest) = 0;
-    virtual void Receive(void **buf, unsigned int *size, bool *reliable) = 0;
+    virtual int SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine) = 0;
+    virtual void GetChunk(void **data, unsigned int *size, unsigned char *machine) = 0;
 };
 struct SNetStats { unsigned int count; unsigned int bytes; };
 

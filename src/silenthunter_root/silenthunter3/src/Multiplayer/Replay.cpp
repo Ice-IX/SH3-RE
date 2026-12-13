@@ -25,24 +25,24 @@
 #include "../Stability/Stability.h"
 // --- views (our names) ---
 
-#include "Replay.h"            // IReplaySource, SReplayStream, CReplayMux, STimer, the reader, the writer, the converter
+#include "Replay.h"            // SReplayStream, CReplayMux, STimer, the reader, the writer, the converter
 
 // --- the recorder: up to three sources, one active (CReplayMux, Replay.h) ---
 
 // FUNCTION: MULTIPLAYER 0x1000abf0
-void CReplayMux::SetSourceA(IReplaySource *s)
+void CReplayMux::SetSourceA(MsgNet::INetTransport *s)
 {
     m_pSourceA = s;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000ac00
-void CReplayMux::SetSourceB(IReplaySource *s)
+void CReplayMux::SetSourceB(MsgNet::INetTransport *s)
 {
     m_pSourceB = s;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000ac10
-void CReplayMux::SetSourceC(IReplaySource *s)
+void CReplayMux::SetSourceC(MsgNet::INetTransport *s)
 {
     m_pSourceC = s;
 }
@@ -61,14 +61,14 @@ float CReplayMux::GetTime()
 
 // Outgoing packet from the messenger: to every enabled source.
 // FUNCTION: MULTIPLAYER 0x1000ac60
-int CReplayMux::Post(int a, int b, int c, int d)
+int CReplayMux::SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine)
 {
-    return Write(a, b, c, d, 1, 1, 1);
+    return Write((int)data, size, reliable, machine, 1, 1, 1);
 }
 
 // Incoming packet for the messenger: from source A, logged to B and C.
 // FUNCTION: MULTIPLAYER 0x1000ac90
-void CReplayMux::Read(int *data, int *size, unsigned char *machine)
+void CReplayMux::GetChunk(void **data, unsigned int *size, unsigned char *machine)
 {
     *data = 0;
     *size = 0;
@@ -76,7 +76,7 @@ void CReplayMux::Read(int *data, int *size, unsigned char *machine)
     if (m_pSourceA)
         m_pSourceA->GetChunk(data, size, machine);
     if (*data)
-        Write(*data, *size, 0, *machine, 0, 1, 1);
+        Write((int)*data, *size, 0, *machine, 0, 1, 1);
 }
 
 // FUNCTION: MULTIPLAYER 0x1000acf0
@@ -129,7 +129,7 @@ unsigned char CReplayMux::GetMachine()
 // The chunk is a header byte and messages (a big-endian word: the length in the low 10 bits, the
 // type for GetMessageDest); each message goes to the streams of the destinations it is sent to.
 // FUNCTION: MULTIPLAYER 0x1000adb0
-int CReplayMux::Write(int data, int size, int a, unsigned char machine, bool b, bool c, bool d)
+int CReplayMux::Write(int data, int size, bool a, unsigned char machine, bool b, bool c, bool d)
 {
     unsigned short w;
     m_StreamA.Init(m_Buffer, 0x1000, true);
@@ -188,14 +188,14 @@ int CReplayMux::Write(int data, int size, int a, unsigned char machine, bool b, 
             i += len;
     }
     int r = -1;
-    IReplaySource **ps = &m_pSourceA;
+    MsgNet::INetTransport **ps = &m_pSourceA;
     int k = 0;
     if (ps[k] && m_StreamA.pos > 2)
-        r = ps[k]->SendNetChunk((int)m_Buffer, m_StreamA.pos, a, machine);
+        r = ps[k]->SendNetChunk(m_Buffer, m_StreamA.pos, a, machine);
     if (ps[k + 1] && m_StreamB.pos > 2)
-        ps[k + 1]->SendNetChunk((int)(m_Buffer + 0x1000), m_StreamB.pos, a, machine);
+        ps[k + 1]->SendNetChunk(m_Buffer + 0x1000, m_StreamB.pos, a, machine);
     if (ps[k + 2] && m_StreamC.pos > 2)
-        ps[k + 2]->SendNetChunk((int)cbuf, m_StreamC.pos, a, machine);
+        ps[k + 2]->SendNetChunk(cbuf, m_StreamC.pos, a, machine);
     return r;
 }
 
@@ -313,7 +313,7 @@ void CReplayReader::Fill()
 }
 
 // FUNCTION: MULTIPLAYER 0x1000b1d0
-int CReplayReader::SendNetChunk(int a, int size, unsigned char reliable, unsigned char machine)
+int CReplayReader::SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine)
 {
     Trace("CReplayReader: SendNetChunk: Active controllers found. This function should not be called.");
     Trace("_size=%u _bReliable=%d _MachineID=%d", size, reliable, machine);
@@ -383,7 +383,7 @@ bool CReplayReader::Close()
 // Returns the next chunk once its time stamp is due (offset reached), else nothing; the chunk's
 // data stays valid until the next call.
 // FUNCTION: MULTIPLAYER 0x1000b2d0
-void CReplayReader::GetChunk(int *data, int *size, unsigned char *machine)
+void CReplayReader::GetChunk(void **data, unsigned int *size, unsigned char *machine)
 {
     Fill();
     if (m_pBuf) {
@@ -392,7 +392,7 @@ void CReplayReader::GetChunk(int *data, int *size, unsigned char *machine)
     }
     if (m_pChunk && m_pChunk->m_Data.m_fStart <= m_Timer.m_fOffset) {
         m_pBuf = m_pChunk->m_Data.m_pData;
-        *data = (int)m_pBuf;
+        *data = m_pBuf;
         *size = m_pChunk->m_Data.m_nSize;
         *machine = m_pChunk->m_Data.m_nMachine;
         m_nFill -= m_pChunk->m_Data.m_nSize + 12;
@@ -583,7 +583,7 @@ void CReplayWriter::StabCapture(int op)
             m_bStabLost = true;     // a held message is missing from the running log
         for (unsigned int i = 0; !s_stabCapFailed && i + 3 <= s_stabCapLen; ) {
             unsigned int size = (unsigned char)s_stabCap[i + 1] | ((unsigned char)s_stabCap[i + 2] << 8);
-            SendNetChunk((int)(s_stabCap + i + 3), size, 0, (unsigned char)s_stabCap[i]);
+            SendNetChunk(s_stabCap + i + 3, size, 0, (unsigned char)s_stabCap[i]);
             i += 3 + size;
         }
     }
@@ -646,7 +646,7 @@ float CReplayWriter::GetTime()
 }
 
 // FUNCTION: MULTIPLAYER 0x1000b900
-void CReplayWriter::GetChunk(int *data, int *size, unsigned char *machine)
+void CReplayWriter::GetChunk(void **data, unsigned int *size, unsigned char *machine)
 {
     *data = 0;
     *size = 0;
@@ -747,7 +747,7 @@ bool CReplayWriter::Open(char *name, int value, bool append)
 // FUNCTION: MULTIPLAYER 0x1000bc20
 // (6 bytes: the fwrite arguments' scratch registers; ours eax/ecx/edx for file/pos/buffer, the original
 // edx/eax/ecx; a cast, a FILE * local, m_Buf for the buffer and a stream helper tried)
-int CReplayWriter::SendNetChunk(int data, int size, unsigned char reliable, unsigned char machine)
+int CReplayWriter::SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine)
 {
     SChunkData c;
     bool ok = false;
@@ -763,7 +763,7 @@ int CReplayWriter::SendNetChunk(int data, int size, unsigned char reliable, unsi
         c.Serialize((CMPStream *)&m_Stream);
         ok = !m_Stream.error && fwrite(m_Stream.buffer, m_Stream.pos, 1, m_pFile);
         if (ok && s_stabCapWriter == this)
-            StabCapAdd((void *)data, (unsigned int)size, machine);  // A2-MP-04 (only between StabCapture 1 and 3)
+            StabCapAdd(data, size, machine);  // A2-MP-04 (only between StabCapture 1 and 3)
     }
     if (!ok) {
         m_bClosed = true;

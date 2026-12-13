@@ -529,7 +529,7 @@ void CPageNetSession::StartRecording(int arg)
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     CReplayMux *rec = m->CreateRecorder();
-    rec->SetSourceA((IReplaySource *)m->GetClientCallback());    // the client's net callback (Master.cpp)
+    rec->SetSourceA((MsgNet::INetTransport *)m->GetClientCallback());    // the client's net callback (Master.cpp)
     CReplayWriter *rd = m->CreateWriterA();
     char name[1024];
     sprintf(name, "%s/replay.tmp", GetDataPath());

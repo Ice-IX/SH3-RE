@@ -9,12 +9,13 @@
 #include "../Kernel/Kernel.h"
 #include "PlayerId.h"          // SPlayerId
 #include "SessionDesc.h"       // CSessionDesc
+#include "../MessageNet/IMessageNet.h"            // MsgNet::INetTransport
+#include "GameService/Source/GSClient.h"      // IGSClient, IGSClientCallback
 
 #define CLIENT_CLASSID      0xAB0330BA
 #define CLIENT_MAX_PLAYERS  8
 #define CLIENT_BARRIERS     3
 
-class IGSClient;                // the game-service library's client (Client.cpp's view)
 struct SClientMsg;              // a received user message (Client.cpp)
 
 // A barrier (0x2c bytes; see the file header).
@@ -84,38 +85,6 @@ public:
     virtual short Peek(char **data, short *size, unsigned short *from, int flags) = 0; // 5
 };
 
-// The game-service library's client callback (its vftable is the library's, 0x100518a8).
-class IGSClientCallback                                     // +0x24
-{
-public:
-    virtual float GetTime() = 0;                            // 0
-    virtual int OnSend(void *data, int size, bool reliable, unsigned char to) = 0;  // 1
-    virtual void OnData(char **data, int *size, unsigned char *slot) = 0;   // 2
-};
-
-class IClientEvents                                         // +0x28
-{
-public:
-    virtual void OnConnect(unsigned short id, char *session, int c, int d, char *name, int a, unsigned char e) = 0; // 0
-    virtual void OnReceive_NewPlayer(unsigned short id, char *name, int a) = 0;    // 1
-    virtual void OnReceive_PlayerLeft(unsigned short id) = 0;               // 2
-    virtual void OnReceive_NewMaster(unsigned short id) = 0;                // 3
-    virtual void OnDisconnect() = 0;                        // 4
-    virtual void OnReceive_UserMessage(unsigned short from, unsigned char type, void *data, short size) = 0;  // 5
-    virtual void OnKicked(unsigned short id) = 0;           // 6
-    virtual void OnReceive_SessionInfo(unsigned short ev, int a, char *data) = 0;   // 7
-    virtual void vf08(int a) = 0;                           // 8 (empty: ret 4)
-    virtual void SetReason(int reason) = 0;                 // 9
-    virtual void vf10(int a, int b, int c) = 0;             // 10 (empty: ret 0xc)
-    virtual void vf11(int a, int b, int c) = 0;             // 11 (empty: ret 0xc)
-    virtual void vf12(int a) = 0;                           // 12 (empty: ret 4)
-    virtual void OnReceive_PlayerPing(unsigned short id, int ping, int a) = 0;     // 13
-    virtual void vf14() = 0;                                // 14 (empty: ret)
-    virtual void OnStart() = 0;                             // 15
-    virtual void vf16(int a) = 0;                           // 16 (empty: ret 4)
-    virtual void vf17(int a, int b, int c) = 0;             // 17 (empty: ret 0xc)
-};
-
 class IClientBarriers                                       // +0x2C, ID 0xBAC27C49
 {
 public:
@@ -125,7 +94,7 @@ public:
 };
 
 class CClient : public sRuntimeInstance, public IClientPlayers, public IClientConnection,
-                public IClientMessages, public IGSClientCallback, public IClientEvents,
+                public IClientMessages, public MsgNet::INetTransport, public IGSClientCallback,
                 public IClientBarriers
 {
 public:
@@ -133,7 +102,7 @@ public:
     SClientMsg *m_pHead;        // +0x34 queue of received 0x64 messages
     SClientMsg *m_pTail;        // +0x38
     int         m_nMsgs;        // +0x3C
-    char       *m_pBuffer;      // +0x40 the message handed to the library by OnData (freed on the next call)
+    char       *m_pBuffer;      // +0x40 the message handed to MessageNet by GetChunk (freed on the next call)
     SBarrier    m_Barriers[CLIENT_BARRIERS];    // +0x44
     IGSClient  *m_pClient;      // +0xC8 the library client, 0 when disconnected
     SPlayerId   m_Players[CLIENT_MAX_PLAYERS];  // +0xCC [0] = this machine
@@ -219,30 +188,30 @@ public:
     virtual short Send(void *data, int size, unsigned short to, int flags);
     virtual short Peek(char **data, short *size, unsigned short *from, int flags);
 
-    // IGSClientCallback
+    // MsgNet::INetTransport (+0x24: MessageNet's packets travel as 0x64 user messages)
     virtual float GetTime();
-    virtual int OnSend(void *data, int size, bool reliable, unsigned char to);
-    virtual void OnData(char **data, int *size, unsigned char *slot);
+    virtual int SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char to);
+    virtual void GetChunk(void **data, unsigned int *size, unsigned char *slot);
 
-    // IClientEvents
-    virtual void OnConnect(unsigned short id, char *session, int c, int d, char *name, int a, unsigned char e);
-    virtual void OnReceive_NewPlayer(unsigned short id, char *name, int a);
+    // IGSClientCallback (+0x28)
+    virtual void OnRegister(unsigned short id, char *session, unsigned int c, unsigned int d, char *name, bool a, bool e);
+    virtual void OnReceive_NewPlayer(unsigned short id, char *name, bool a);
     virtual void OnReceive_PlayerLeft(unsigned short id);
     virtual void OnReceive_NewMaster(unsigned short id);
-    virtual void OnDisconnect();
-    virtual void OnReceive_UserMessage(unsigned short from, unsigned char type, void *data, short size);
-    virtual void OnKicked(unsigned short id);
-    virtual void OnReceive_SessionInfo(unsigned short ev, int a, char *data);
-    virtual void vf08(int a) {}                             // the empty callbacks (FITTED signatures:
-    virtual void SetReason(int reason);
-    virtual void vf10(int a, int b, int c) {}               // the argument bytes of the ICF survivors
-    virtual void vf11(int a, int b, int c) {}               // 0x10025290 `ret 4`, 0x100092f0 `ret 0xc`,
-    virtual void vf12(int a) {}                             // 0x100085e0 `ret`)
-    virtual void OnReceive_PlayerPing(unsigned short id, int ping, int a);
-    virtual void vf14() {}
-    virtual void OnStart();
-    virtual void vf16(int a) {}
-    virtual void vf17(int a, int b, int c) {}
+    virtual void OnDisconnected();
+    virtual void OnReceive_UserMessage(unsigned short from, unsigned char type, char *data, unsigned short size);
+    virtual void OnKick(unsigned short id);
+    virtual void OnReceive_SessionInfo(unsigned short ev, unsigned int a, char *data);
+    virtual void OnLockSession(bool locked) {}             // the empty callbacks (the ICF survivors
+    virtual void OnDisconnectReason(unsigned int reason);
+    virtual void OnPlayerData(unsigned short id, char *a, char *b) {}  // 0x10025290 `ret 4`, 0x100092f0
+    virtual void OnEnableMaster(bool a, bool b, unsigned short c) {}   // `ret 0xc`, 0x100085e0 `ret`)
+    virtual void OnText(char *text) {}
+    virtual void OnReceive_PlayerPing(unsigned short id, unsigned int ping, unsigned int loss);
+    virtual void OnGameStarted() {}
+    virtual void OnGameStopped();
+    virtual void OnMsgCB(bool b) {}
+    virtual void OnTestResult(unsigned short id, unsigned int rate, bool ok) {}
 
     // IClientBarriers
     virtual short SetBarrier(int id);

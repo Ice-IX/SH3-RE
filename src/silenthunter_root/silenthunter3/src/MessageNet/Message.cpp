@@ -417,7 +417,7 @@ void CMessenger::Flush()
         CNetStream *s = m_streams[i];
         unsigned int len = s->m_pos;
         if (len > 1)
-            m_transport->Send(s->m_buf, len, i < m_numMachines, 0xFF);
+            m_transport->SendNetChunk(s->m_buf, len, i < m_numMachines, 0xFF);
     }
 }
 
@@ -533,7 +533,7 @@ static bool StabSendLarge(INetTransport *tr, IMessage *msg, IBaseObject *owner, 
     s.m_pos = end;
     if (MsgLogOn())     // [Debug] MessageLog
         MsgLogSend(s_buf + start, end - start, owner->GetObjectType(), dest, true, true);
-    tr->Send(s_buf, end, true, 0xFF);   // A2-MP-03: reliable whatever the message's flag 0x100 (see above)
+    tr->SendNetChunk(s_buf, end, true, 0xFF);   // A2-MP-03: reliable whatever the message's flag 0x100 (see above)
     (void)reliable;
     stats.count++;
     stats.bytes += end - start;
@@ -671,7 +671,7 @@ void CMessenger::Send(IMessage *msg)
             return;
         msg->ResetFlags(0xF7FF);
     flush:
-        m_transport->Send(s->m_buf, s->m_pos, reliable, 0xFF);
+        m_transport->SendNetChunk(s->m_buf, s->m_pos, reliable, 0xFF);
         s->m_pos = 0;
         s->m_writing = true;
         s->m_error = false;
@@ -835,9 +835,9 @@ int CMessenger::Update()
     void *buf = 0;
     unsigned int size = 0;
     CNetStream in;
-    bool reliable;
+    unsigned char machine;
     if (!StabInSaveWindow(this))    // MP-13: no network reads during the save window (they would be logged to the .isf)
-        m_transport->Receive(&buf, &size, &reliable);
+        m_transport->GetChunk(&buf, &size, &machine);
     while (buf && size > 0) {
         if (STAB_SEL(true, m_queue.size() < m_maxQueue)) {    // MP-18: a received packet is always parsed (the limit stays on Post); not receiving would stall the load fast-forward (Sync) instead
             SIDNet id(0xFFFF, 0xFF);
@@ -909,7 +909,7 @@ int CMessenger::Update()
                 }
             }
         }
-        m_transport->Receive(&buf, &size, &reliable);
+        m_transport->GetChunk(&buf, &size, &machine);
     }
     BeginBuffers();
     m_queuedBefore = m_queue.size();

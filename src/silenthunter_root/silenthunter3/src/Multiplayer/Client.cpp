@@ -13,7 +13,7 @@
 // session host is the player with m_bMaster set.  Times are the library's session clock in
 // milliseconds (GetTimeMs; GetTime returns seconds).
 // User message types carried over the library's connection (OnReceive_UserMessage):
-//   0x64  game data (queued for Receive/Peek; the MessageNet traffic goes this way through OnSend/OnData)
+//   0x64  game data (queued for Receive/Peek; the MessageNet traffic goes this way through SendNetChunk/GetChunk)
 //   0x65  start of game (SStartInfo: start time = host clock + 5000 ms, a parameter, the player list)
 //   0x66  barrier reached by the sender (payload: barrier id)
 //   0x67  barrier released by the host (barrier id, release time = host clock + 1500 ms)
@@ -40,35 +40,7 @@
 
 #include "SessionDesc.h"   // CSessionDesc (the session description; SessionInfo.cpp)
 
-// The game-service library's client (FITTED: slot placeholders).
-class IGSClient
-{
-public:
-    virtual short Init();                                   // 0
-    virtual short Uninit();                                 // 1
-    virtual short Process();                                // 2
-    virtual void vf03();
-    virtual short Connect(int a, int b, int c, int d, bool lan, char *version);   // 4
-    virtual short Disconnect();                             // 5
-    virtual void vf06(); virtual void vf07(); virtual void vf08();
-    virtual short SetCallback(void *callback);              // 9
-    virtual short Send(unsigned char type, void *data, int size, int unreliable);   // 10
-    virtual short SendTo(unsigned short to, unsigned char type, void *data, int size, int unreliable, int a);  // 11
-    virtual short SendA(unsigned char type, void *data, int size, int unreliable, int a);  // 12
-    virtual short SendB(unsigned char type, void *data, int size, int unreliable, int a);  // 13
-    virtual short SendC(unsigned char type, void *data, int size, int unreliable, int a);  // 14
-    virtual short SendD(unsigned char type, void *data, int size, int unreliable, int a);  // 15
-    virtual short SendE(unsigned char type, void *data, int size, int unreliable, int a);  // 16
-    virtual short Start();                                  // 17
-    virtual short Close();                                  // 18
-    virtual void vf19();
-    virtual short GetTime(unsigned int *t);                 // 20
-    virtual short SetStarted(int on);                       // 21
-    virtual short SetSessionData(char *data);               // 22
-    virtual short Kick(unsigned short id);                  // 23
-    virtual void vf24(); virtual void vf25();
-    virtual short Stop();                                   // 26
-};
+// (the game-service library's client: GameService/Source/GSClient.h, through Client.h)
 
 #include "GameService/Source/GSBitStream.h"   // CGSBitStream, the game-service library's message stream
 
@@ -84,8 +56,6 @@ struct SStartInfo
     void Serialize(CMPStream *s);                           // 0x10002350
 };
 
-short CreateGameClient(IGSClient **client);                 // 0x10037e90 (GameClient.cpp)
-short ReleaseGameClient(IGSClient *client);                 // 0x100366d0
 
 // --- the client ---
 
@@ -119,7 +89,7 @@ CClientClass g_ClientClass;     // 0x10059210 (dynamic initializer 0x1004d780)
 
 // MP-107: during the MP load the master's worker thread runs Master::Action (library Process ->
 // callbacks -> AddMessage, barrier sends) under the master's mutex, while the game thread may use
-// the same client as MessageNet's transport (OnData / Receive / OnSend) without it.  The entry points
+// the same client as MessageNet's transport (GetChunk / Receive / SendNetChunk) without it.  The entry points
 // that touch the message queue or the library take the mutex (Win32 mutexes are recursive for their
 // owner, so the worker's own calls from inside Action pass).  No worker: no mutex, nothing changes.
 class CStabClientLock
@@ -142,7 +112,7 @@ private:
 };
 
 // MP-106 / SH3B-42: how long a barrier may hold this machine before the client gives up the way a
-// lost connection does (OnDisconnect: Action then disconnects, reason 5).  Barrier 0 is the start
+// lost connection does (OnDisconnected: Action then disconnects, reason 5).  Barrier 0 is the start
 // handshake (every machine sets it right after the 0x65 start message; seconds), barrier 1 the end of
 // the load (the slowest machine's loading time).  Waits longer than STAB_BARRIER_LOG are logged.
 #define STAB_BARRIER0_LIMIT     120000u
@@ -255,7 +225,7 @@ CSessionDesc *CClient::GetSession()
 void CClient::UpdateSession()
 {
     m_Session.Pack();
-    m_pClient->SetSessionData(m_Session.m_Packed);
+    m_pClient->SetSessionInfo(m_Session.m_Packed);
 }
 
 // FUNCTION: MULTIPLAYER 0x100011d0
@@ -287,9 +257,9 @@ bool CClient::KickSlot(unsigned char slot)
 }
 
 // Sends a user message through the library.  flags: exactly one of 0x20 (reliable) and 0x40
-// (unreliable); then the addressing, by the library client's slots (GameService/Source/GameClient.h):
+// (unreliable); then the addressing, by the library client's SendTo* (GameService/Source/GSClient.h):
 // 1 the server, 2 the player `to`, 8 the ready players, 4 the waiting players, 4|0x10 the new
-// players, 0x10 everyone, none of these the other players (SendA..SendE are view names).
+// players, 0x10 everyone, none of these the other players.
 // FUNCTION: MULTIPLAYER 0x100012b0
 short CClient::SendMessage(unsigned char type, void *data, int size, unsigned short to, int flags)
 {
@@ -304,19 +274,19 @@ short CClient::SendMessage(unsigned char type, void *data, int size, unsigned sh
     }
     int u = !reliable;
     if (flags & 1)
-        return m_pClient->Send(type, data, size, u);
+        return m_pClient->SendToServer(type, (char *)data, size, u);
     if (flags & 2)
-        return m_pClient->SendTo(to, type, data, size, u, 0);
+        return m_pClient->SendToPlayer(to, type, (char *)data, size, u, 0);
     if (flags & 8)
-        return m_pClient->SendE(type, data, size, u, 0);
+        return m_pClient->SendToReady(type, (char *)data, size, u, 0);
     if (flags & 4) {
         if (flags & 0x10)
-            return m_pClient->SendD(type, data, size, u, 0);
-        return m_pClient->SendC(type, data, size, u, 0);
+            return m_pClient->SendToNew(type, (char *)data, size, u, 0);
+        return m_pClient->SendToWaiting(type, (char *)data, size, u, 0);
     }
     if (flags & 0x10)
-        return m_pClient->SendB(type, data, size, u, 0);
-    return m_pClient->SendA(type, data, size, u, 0);
+        return m_pClient->SendToAll(type, (char *)data, size, u, 0);
+    return m_pClient->SendToOthers(type, (char *)data, size, u, 0);
 }
 
 // FUNCTION: MULTIPLAYER 0x100013b0
@@ -341,13 +311,13 @@ float CClient::GetTime()
 // FUNCTION: MULTIPLAYER 0x10001430
 inline void *CClient::GetCallback()
 {
-    return static_cast<IGSClientCallback *>(this);
+    return static_cast<MsgNet::INetTransport *>(this);
 }
 
 // The messenger's network hook: MessageNet hands its outgoing packets here (to = a player slot, 0xff
-// = everyone) and they travel as 0x64 user messages; OnData gives it the next received one.
+// = everyone) and they travel as 0x64 user messages; GetChunk gives it the next received one.
 // FUNCTION: MULTIPLAYER 0x10001440
-int CClient::OnSend(void *data, int size, bool reliable, unsigned char to)
+int CClient::SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char to)
 {
     int flags = reliable ? 0x20 : 0x40;
     if (to == 0xff)
@@ -355,7 +325,7 @@ int CClient::OnSend(void *data, int size, bool reliable, unsigned char to)
     return Send(data, size, GetIdBySlot(to), flags | 2);
 }
 
-// The engine's operator new/delete (Kernel/EngOperators.h): the original emits them after OnSend
+// The engine's operator new/delete (Kernel/EngOperators.h): the original emits them after SendNetChunk
 // (0x100014b0 operator new and new[], ICF; 0x100014d0 operator delete).
 // FUNCTION: MULTIPLAYER 0x100014b0
 // operator new[] (??_U, EngOperators.h)
@@ -409,7 +379,7 @@ void CClient::SetChanged(int changed)
 }
 
 // Text and code of the reason the session was lost (the reason numbers come from the library via
-// SetReason, 5 is also set by Action when the connection drops; 666 = no reason, returned as is,
+// OnDisconnectReason, 5 is also set by Action when the connection drops; 666 = no reason, returned as is,
 // any other code is returned with bit 31 set).
 // FUNCTION: MULTIPLAYER 0x100015d0
 void CClient::GetDisconnectReason(int *code, char *text)
@@ -466,7 +436,7 @@ unsigned int CClient::GetTimeMs()
 }
 
 // FUNCTION: MULTIPLAYER 0x10001810
-void CClient::OnConnect(unsigned short id, char *session, int c, int d, char *name, int a, unsigned char e)
+void CClient::OnRegister(unsigned short id, char *session, unsigned int c, unsigned int d, char *name, bool a, bool e)
 {
     m_Players[0].m_nId = id;
     STAB_SEL(StabCopy(m_Players[0].m_Name, name, sizeof m_Players[0].m_Name), strcpy(m_Players[0].m_Name, name));    // MP-117
@@ -479,7 +449,7 @@ void CClient::OnConnect(unsigned short id, char *session, int c, int d, char *na
 }
 
 // FUNCTION: MULTIPLAYER 0x10001890
-void CClient::OnReceive_NewPlayer(unsigned short id, char *name, int a)
+void CClient::OnReceive_NewPlayer(unsigned short id, char *name, bool a)
 {
     if (m_nPlayers >= CLIENT_MAX_PLAYERS) {
         Trace("CClient::OnReceive_NewPlayer(): too many players!");
@@ -541,21 +511,21 @@ void CClient::OnReceive_NewMaster(unsigned short id)
 }
 
 // FUNCTION: MULTIPLAYER 0x10001b20
-void CClient::OnDisconnect()
+void CClient::OnDisconnected()
 {
     m_bConnected = false;
     m_bChanged = 1;
 }
 
 // FUNCTION: MULTIPLAYER 0x10001b40
-void CClient::OnKicked(unsigned short id)
+void CClient::OnKick(unsigned short id)
 {
     OnReceive_PlayerLeft(id);
     m_bChanged = 1;
 }
 
 // FUNCTION: MULTIPLAYER 0x10001b60
-void CClient::OnReceive_SessionInfo(unsigned short event, int a, char *data)
+void CClient::OnReceive_SessionInfo(unsigned short event, unsigned int a, char *data)
 {
     int ev = event;
     if (ev < 0 || ev > 2)
@@ -566,14 +536,14 @@ void CClient::OnReceive_SessionInfo(unsigned short event, int a, char *data)
 }
 
 // FUNCTION: MULTIPLAYER 0x10001bc0
-void CClient::SetReason(int reason)
+void CClient::OnDisconnectReason(unsigned int reason)
 {
     m_nReason = reason;
 }
 
 // (as in the original: an unknown id is only traced, and the store then goes to index -1)
 // FUNCTION: MULTIPLAYER 0x10001bd0
-void CClient::OnReceive_PlayerPing(unsigned short id, int ping, int a)
+void CClient::OnReceive_PlayerPing(unsigned short id, unsigned int ping, unsigned int loss)
 {
     int i = FindIndex(id);
     if (i < 0)
@@ -583,7 +553,7 @@ void CClient::OnReceive_PlayerPing(unsigned short id, int ping, int a)
 }
 
 // FUNCTION: MULTIPLAYER 0x10001c40
-void CClient::OnStart()
+void CClient::OnGameStopped()
 {
     m_Session.m_nState = 0;
 }
@@ -720,7 +690,7 @@ found:
 }
 
 // FUNCTION: MULTIPLAYER 0x10001fd0
-void CClient::OnData(char **data, int *size, unsigned char *slot)
+void CClient::GetChunk(void **data, unsigned int *size, unsigned char *slot)
 {
     CStabClientLock lock;   // MP-107 (the queue and the player list)
     if (m_pBuffer) {
@@ -758,7 +728,7 @@ bool CClient::IsBarrierSet(int id)
 // MP-106 / SH3B-42: the barrier has held this machine longer than its limit (a peer that stays
 // connected but never reaches it, a host that never hears its own 0x66, a session clock that never
 // passes the release time): the client then behaves as when the library reports a lost connection
-// (OnDisconnect), so the next Action disconnects with reason 5 and every wait loop ends, as in the
+// (OnDisconnected), so the next Action disconnects with reason 5 and every wait loop ends, as in the
 // original when the host drops during the load.  The peers lose this player the usual way.
 bool CClient::StabBarrierExpired(int id)
 {
@@ -802,16 +772,16 @@ short CClient::Connect(int a, int b, int c, int d, int mode)
         m_pClient = 0;
         goto fail;
     }
-    r = m_pClient->SetCallback(static_cast<IClientEvents *>(this));
+    r = m_pClient->SetCallback(static_cast<IGSClientCallback *>(this));
     if (r < 0)
         goto fail;
     r = m_pClient->Init();
     if (r < 0)
         goto fail;
-    r = m_pClient->Connect(c, a, b, d, mode == 1, "SH3PC1.4");
+    r = m_pClient->Connect((char *)c, (const char *)a, (unsigned short)b, (char *)d, mode == 1, "SH3PC1.4");
     if (r < 0)
         goto fail;
-    r = m_pClient->Start();
+    r = m_pClient->StartTime();
     if (r < 0)
         goto fail;
     m_bConnected = true;
@@ -833,9 +803,9 @@ fail:
 short CClient::Disconnect()
 {
     if (m_pClient) {
-        m_pClient->Close();
+        m_pClient->StopTime();
         m_pClient->Disconnect();
-        m_pClient->Uninit();
+        m_pClient->Close();
         ReleaseGameClient(m_pClient);
         m_pClient = 0;
     }
@@ -973,7 +943,7 @@ void CClient::StartGame(int start, int param)
     if (!m_pClient)
         return;
     if (!start) {
-        m_pClient->Stop();
+        m_pClient->StopGame();
         m_bChanged = 1;
         return;
     }
@@ -995,7 +965,7 @@ void CClient::StartGame(int start, int param)
         return;
     }
     SendMessage(0x65, buf, s.pos, 0, 0x30);
-    m_pClient->SetStarted(1);
+    m_pClient->LockSession(true);
     m_bChanged = 1;
 }
 
@@ -1122,14 +1092,14 @@ int CClient::Action(float dt)
             return 0;
         }
         unsigned int t;
-        m_nTime = m_pClient->GetTime(&t) < 0 ? 0 : t;
+        m_nTime = m_pClient->GetServerTime(&t) < 0 ? 0 : t;
         OnTimeout();
     }
     return 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x10002db0
-void CClient::OnReceive_UserMessage(unsigned short from, unsigned char type, void *data, short size)
+void CClient::OnReceive_UserMessage(unsigned short from, unsigned char type, char *data, unsigned short size)
 {
     switch (type) {
     case 0x64:

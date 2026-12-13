@@ -9,14 +9,9 @@
 
 struct SReplayChunk;            // the reader's chunk list (Replay.cpp)
 
-// A source of replay chunks (the reader or the writer below, through the mux).
-class IReplaySource
-{
-public:
-    virtual float GetTime() = 0;                            // 0
-    virtual int SendNetChunk(int a, int size, unsigned char reliable, unsigned char machine) = 0;  // 1
-    virtual void GetChunk(int *data, int *size, unsigned char *machine) = 0;   // 2
-};
+// The sources of replay chunks (the reader and the writer below, the client) and the mux itself are
+// MessageNet's transports (MsgNet::INetTransport).
+#include "../MessageNet/IMessageNet.h"
 
 // A byte stream as MsgNet::CMsgStream (0x24 bytes here).
 struct SReplayStream
@@ -70,7 +65,7 @@ struct SReplayStream
 };
 
 // The recorder: up to three sources, one active.
-class CReplayMux
+class CReplayMux : public MsgNet::INetTransport
 {
 public:
     char            m_Buffer[0x4000];       // +0x0004
@@ -78,25 +73,25 @@ public:
     SReplayStream   m_StreamB;              // +0x4028
     SReplayStream   m_StreamC;              // +0x404C
     SReplayStream   m_StreamD;              // +0x4070
-    IReplaySource  *m_pSourceA;             // +0x4094
-    IReplaySource  *m_pSourceB;             // +0x4098
-    IReplaySource  *m_pSourceC;             // +0x409C
+    MsgNet::INetTransport  *m_pSourceA;             // +0x4094
+    MsgNet::INetTransport  *m_pSourceB;             // +0x4098
+    MsgNet::INetTransport  *m_pSourceC;             // +0x409C
     unsigned char   m_nMachine;             // +0x40A0 the local machine number (the ID manager's)
 
     CReplayMux();
     virtual float GetTime();                                // 0
-    virtual int Post(int a, int b, int c, int d);           // 1
-    virtual void Read(int *data, int *size, unsigned char *machine);   // 2
+    virtual int SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine);  // 1
+    virtual void GetChunk(void **data, unsigned int *size, unsigned char *machine);   // 2
     virtual ~CReplayMux() {}                                // 3
-    virtual void SetSourceA(IReplaySource *s);              // 4
-    virtual void SetSourceB(IReplaySource *s);              // 5
-    virtual void SetSourceC(IReplaySource *s);              // 6
+    virtual void SetSourceA(MsgNet::INetTransport *s);              // 4
+    virtual void SetSourceB(MsgNet::INetTransport *s);              // 5
+    virtual void SetSourceC(MsgNet::INetTransport *s);              // 6
     virtual void ClearSourceA();                            // 7
     virtual void ClearSourceB();                            // 8
     virtual void ClearSourceC();                            // 9
     virtual void SetMachine(unsigned char machine);                        // 10
     virtual unsigned char GetMachine();                      // 11
-    virtual int Write(int data, int size, int a, unsigned char machine, bool b, bool c, bool d);  // 12
+    virtual int Write(int data, int size, bool a, unsigned char machine, bool b, bool c, bool d);  // 12
 };
 
 // The play time of the reader and the writer (FITTED), in seconds: both advance together; the
@@ -111,7 +106,7 @@ struct STimer
 };
 
 // The reader.
-class CReplayReader : public IReplaySource
+class CReplayReader : public MsgNet::INetTransport
 {
 public:
     SReplayChunk *m_pChunk;     // +0x04
@@ -130,8 +125,8 @@ public:
 
     CReplayReader();
     virtual float GetTime();                                // 0
-    virtual int SendNetChunk(int a, int size, unsigned char reliable, unsigned char machine);  // 1
-    virtual void GetChunk(int *data, int *size, unsigned char *machine);   // 2
+    virtual int SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine);  // 1
+    virtual void GetChunk(void **data, unsigned int *size, unsigned char *machine);   // 2
     virtual ~CReplayReader() { Close(); }                   // 3
     virtual void Advance(float dt);                         // 4
     virtual bool Open(char *name);                          // 5
@@ -147,7 +142,7 @@ public:
 };
 
 // The writer.
-class CReplayWriter : public IReplaySource
+class CReplayWriter : public MsgNet::INetTransport
 {
 public:
     STimer m_Timer;             // +0x04
@@ -162,8 +157,8 @@ public:
     CReplayWriter();
 
     virtual float GetTime();                                // 0
-    virtual int SendNetChunk(int a, int size, unsigned char reliable, unsigned char machine);  // 1
-    virtual void GetChunk(int *data, int *size, unsigned char *machine);   // 2
+    virtual int SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine);  // 1
+    virtual void GetChunk(void **data, unsigned int *size, unsigned char *machine);   // 2
     virtual ~CReplayWriter() { Close(); }                   // 3
     virtual void Advance(float dt);                         // 4
     virtual bool Open(char *name, int value, bool append);  // 5
