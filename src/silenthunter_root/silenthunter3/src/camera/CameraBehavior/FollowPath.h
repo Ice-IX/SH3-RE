@@ -58,7 +58,7 @@ public:
     IBezierWP *GetFirstBezierWP(); CFollowPath *GetTargetFP(); void Initialize();
     void CheckForEvents(float from, float to, IBezierWP *wp); void ActionMove(float dt, sBezier *bz, IBezierWP *next, float (&pos)[3]);
 };
-
+#ifdef CAMERABEHAVIOR_EXPORTS    // the runtime class is the camera DLL's own (blank lines kept: __LINE__ 69)
 class CRuntimeFollowPath : public CRuntimeProps
 {
 public:
@@ -68,5 +68,5 @@ public:
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CFollowPath(list, (sObject *)id0); }
 };
-
+#endif
 #endif // CAMERABEHAVIOR_FOLLOWPATH_H

@@ -11,7 +11,7 @@
 "image": "eventcamera",
 "names": {
 "10001080": [
-"?OnEvent@IEventListener@@UAE_NPAX@Z"
+"?OnHit@IExplosive@@UAE_NPAUSRayHit@@@Z"
 ],
 "10001250": [
 "??_GCCopyProp@@UAEPAXI@Z"
@@ -47,7 +47,7 @@
 "??_GEventProps@@UAEPAXI@Z"
 ],
 "10001b10": [
-"??_GIEventListener@@UAEPAXI@Z"
+"??_GIExplosive@@UAEPAXI@Z"
 ],
 "10001b30": [
 "??_GCEventCamera@@UAEPAXI@Z"
@@ -59,7 +59,7 @@
 "?Message@CEventCamera@@UAEHHII@Z"
 ],
 "10002420": [
-"?OnEvent@CHitListener@@UAE_NPAX@Z"
+"?OnHit@CHitListener@@UAE_NPAUSRayHit@@@Z"
 ],
 "10002a50": [
 "?Action@CEventCamera@@UAEXM@Z"

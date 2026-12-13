@@ -24,14 +24,15 @@ float Clamp(float lo, float hi, float v)
 }
 
 //
-// Notified by the game (registered with the object at +0x818 of the root): hits.
-class IEventListener { public: virtual ~IEventListener() {}
-    virtual bool OnEvent(void *e) { return false; } virtual bool OnEvent2(void *e) { return false; } virtual bool OnEvent3(void *e) { return false; } };
-class CHitListener : public IEventListener { public: CEventCamera *m_pOwner;
-    CHitListener(CEventCamera *owner); virtual bool OnEvent(void *e); };
-// UI-38: the registry's own view of the answer to 0x095BC8D4 (SH3Collisions' IHitListeners: slot 1 Register, 2 Unregister;
-// the original calls slot 1 through IEventListener::OnEvent)
-struct IHitRegistry { virtual void v0() = 0; virtual bool Register(void *l) = 0; virtual bool Unregister(void *l) = 0; };
+// Notified of the hits by the game's collision manager (CGameSim::m_818, its answer to 0x095BC8D4 is SH3Collisions'
+// IHitListeners): an IExplosive.
+#include "../SH3Collisions/Explosive.h"
+#include "../SH3Collisions/RayHit.h"
+class CHitListener : public IExplosive { public: CEventCamera *m_pOwner;
+    CHitListener(CEventCamera *owner); virtual bool OnHit(SRayHit *hit); };
+// The controllers the camera creates: camera's CameraParams and FollowPath.
+#include "../camera/CameraBehavior/CameraParams.h"
+#include "../camera/CameraBehavior/FollowPath.h"
 #include "../Kernel/FastMath.h"   // Random01
 #line 36
 static inline float RandomRange(float lo, float hi)
@@ -222,16 +223,16 @@ CEventCamera::CEventCamera(sRuntimeInstance **list, sObject *root)
     sRuntimeInstance *params = sRuntimeClass::Create("CameraParams", &m_Target.subObjects, 0, 0);
     if (params) {
         float fov = ((float)atan(0.5) + (float)atan(0.5)) * 57.295784f;
-        *(float *)((char *)params + 0x44) = 0.099999994f;
-        *(float *)((char *)params + 0x48) = 10000.0f;
-        *(int *)((char *)params + 0x50) = 3;
-        *(float *)((char *)params + 0x40) = fov;
+        ((CCameraParams *)params)->m_fClip = 0.099999994f;
+        ((CCameraParams *)params)->m_fFar = 10000.0f;
+        ((CCameraParams *)params)->m_nEnvironment = 3;
+        ((CCameraParams *)params)->m_fAngle = fov;
         params = sRuntimeClass::Create("CameraParams", &m_Camera.subObjects, 0, 0);
-        *(float *)((char *)params + 0x40) = fov;
-        *(float *)((char *)params + 0x44) = 0.099999994f;
-        *(float *)((char *)params + 0x48) = 10000.0f;
-        *(int *)((char *)params + 0x50) = 3;
-        *((char *)params + 0x4C) = 1;
+        ((CCameraParams *)params)->m_fAngle = fov;
+        ((CCameraParams *)params)->m_fClip = 0.099999994f;
+        ((CCameraParams *)params)->m_fFar = 10000.0f;
+        ((CCameraParams *)params)->m_nEnvironment = 3;
+        ((CCameraParams *)params)->m_bFreeMode = 1;
     }
     sController *collider = (sController *)sRuntimeClass::Create("TerrainCollider", (sRuntimeInstance **)&m_Camera.controllers, (unsigned int)m_pRoot, 0);
     if (collider) {
@@ -283,7 +284,7 @@ CEventCamera::~CEventCamera()
     if (m_pRoot && m_Camera.parent == m_pRoot) m_pRoot->RemoveChild(&m_Camera, false, false);
     if (m_pCameraObj) delete m_pCameraObj; if (m_pTargetObj) delete m_pTargetObj;
     if (StabOn() && m_pListener && m_pReg && m_RegRef.Get())    // UI-38: the registry kept m_pListener after its delete (a later hit called the freed listener)
-        ((IHitRegistry *)m_pReg)->Unregister(m_pListener);
+        ((IHitListeners *)m_pReg)->Unregister(m_pListener);
     if (m_pListener) delete m_pListener;
 }
 // FUNCTION: EVENTCAMERA 0x100017a0
@@ -344,9 +345,9 @@ void CEventCamera::Action(float dt)
         if (m_pListener) {
             sVirtual *game = *(sVirtual **)((char *)m_pRoot + 0x818);
             if (game) {
-                IEventListener *reg = (IEventListener *)game->Message(0x095BC8D4, 0, 0);
+                IHitListeners *reg = (IHitListeners *)game->Message(0x095BC8D4, 0, 0);
                 if (reg)
-                    reg->OnEvent(m_pListener);
+                    reg->Register(m_pListener);
                 if (reg && StabOn() && game->IsKindOf(5)) {     // UI-38: remember the registry and follow its owner's lifetime
                     m_pReg = reg;
                     m_RegRef.Assign((sRefTarget *)game, 0, 0, 0);
@@ -431,8 +432,8 @@ void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
     if (path) {
         path->Assign(&m_Camera, 0, 0);
         path->Reset();
-        strcpy((char *)path + 0x44, props->m_szCameraStart);
-        strcpy((char *)path + 0x64, props->m_szTargetStart);
+        strcpy(((CFollowPath *)path)->m_szStart, props->m_szCameraStart);
+        strcpy(((CFollowPath *)path)->m_szTarget, props->m_szTargetStart);
         path->Action(0);
     }
     m_pCameraObj = new(__FILE__, __LINE__) sAutoPointer;
@@ -535,11 +536,11 @@ int CEventCamera::Message(int msg, unsigned int p1, unsigned int p2)
 }
 inline CHitListener::CHitListener(CEventCamera *owner) { m_pOwner = owner; }
 // FUNCTION: EVENTCAMERA 0x10002420
-bool CHitListener::OnEvent(void *e)
+bool CHitListener::OnHit(SRayHit *hit)
 {
     CEventCamera *ec = m_pOwner;
-    if (ec && ec->m_bActive && ec->m_nEvent == 5 && *(sObject **)((char *)e + 0x44) && (*(sObject **)((char *)e + 0x44))->IsKindOf(0x2F39AE75))
-        ec->OnHit((*(sObject **)((char *)e + 0x44))->parent);
+    if (ec && ec->m_bActive && ec->m_nEvent == 5 && (sObject *)hit->m_pSource && ((sObject *)hit->m_pSource)->IsKindOf(0x2F39AE75))
+        ec->OnHit(((sObject *)hit->m_pSource)->parent);
     return false;
 }
 //
@@ -554,7 +555,7 @@ inline EventProps::~EventProps() {}
 
 // Header (EventCamera.h, TRuntime.h) and compiler-generated functions:
 // FUNCTION: EVENTCAMERA 0x10001080
-// IEventListener::OnEvent (folded with OnEvent2/OnEvent3)
+// IExplosive::OnHit (folded with OnCollision / OnImpact)
 // FUNCTION: EVENTCAMERA 0x10001250
 // CCopyProp::`scalar deleting destructor' (local)
 // FUNCTION: EVENTCAMERA 0x10001270
@@ -570,7 +571,7 @@ inline EventProps::~EventProps() {}
 // FUNCTION: EVENTCAMERA 0x10001ae0
 // EventProps::`scalar deleting destructor'
 // FUNCTION: EVENTCAMERA 0x10001b10
-// IEventListener::`scalar deleting destructor' (folded with CHitListener's)
+// IExplosive::`scalar deleting destructor' (folded with CHitListener's)
 // FUNCTION: EVENTCAMERA 0x10001b30
 // CEventCamera::`scalar deleting destructor'
 // FUNCTION: EVENTCAMERA 0x10001f30

@@ -108,7 +108,7 @@ struct sCameraShake
 };
 
 class CEventCamera;
-class IEventListener;       // EventCamera.cpp
+class IExplosive;           // SH3Collisions/Explosive.h (CHitListener, EventCamera.cpp)
 // CEventCamera messages (Message; p1/p2 as noted):
 //   1..17   start the event (p1 = source object, p2 = destination object); the view also
 //           ends at once when the camera or target object is too far from the player
@@ -155,7 +155,7 @@ public:
     float         m_fShakeDuration;         // +0x48C
     float         m_fBlurIntensityCfg;      // +0x490
     float         m_fBlurDuration;          // +0x494
-    IEventListener *m_pListener;            // +0x498
+    IExplosive     *m_pListener;            // +0x498
     // UI-38 (new members, fixes on only): the hit-listener registry m_pListener was registered with, and a
     // link to the instance that answered it (the game's collision manager at m_pRoot+0x818; the registry
     // lives exactly as long as it), so that ~CEventCamera can unregister while it still exists.

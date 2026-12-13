@@ -1598,6 +1598,12 @@ listed here and in the commit):
   ReportCamera.h REPORTFLAGS_ID), as PageGame.cpp already calls it. V1: PASS. game/ views left: CDetection (Sensors
   pass), SCrewRec (= PageBarracks_ext.h CSlotDef: C6 with the crew records), STorpA0 (pointee type unknown), and
   the unknown-region pads.
+- EventCamera: its own IEventListener / IHitRegistry are SH3Collisions' IExplosive / IHitListeners (CHitListener::OnHit
+  reads SRayHit::m_pSource; the registry's slot 1 is now called as Register); the CameraParams / FollowPath it creates
+  are written through camera's CCameraParams (m_fAngle, m_fClip, m_fFar, m_bFreeMode, m_nEnvironment) and
+  CFollowPath (m_szStart / m_szTarget). FollowPath.h's CRuntimeFollowPath is under CAMERABEHAVIOR_EXPORTS (the camera
+  DLL's own; line count kept). dll_check/eventcamera.json renamed. V1: renames, vftable symbol names, and one accepted
+  codegen-only difference: StartEvent's inlined strcpy swaps base / index registers.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
