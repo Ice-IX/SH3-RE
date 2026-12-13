@@ -1485,6 +1485,10 @@ listed here and in the commit):
 - SH3 (Game.cpp): the local CCrewFigure is game/ConfigureMan.h's (m_34 = m_index); CMenuMovieFields /
   CMenuProgressBarFields are Pages/MenuMovie.h's CMenuMovie / CMenuProgressBar (m_rgb[2][3]); the raw reads
   m_sim->subObjects and GameplaySettings::m_bSwitch[14] (NoStabilizeView). Line-for-line after #line 26. V1: PASS.
+- SH3 Pages (PageDeckgun): the gun's +0x2c is sController::target, its +0xfc obj_Turret::m_Pitch.m_f14 (read as int bits,
+  as the original), CGameSim + 0x80c m_sun (+0x94 world.t[1]). Left for the camera pass: FindTaggedObject's +0x40
+  (CCamUserData::m_nCamera; camera/GameCameras.h needs the camera project's include paths) and SGunViewPart (the
+  0xce48e005 argument: camera's file-local sActivateParams has one bool where the page sets three). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

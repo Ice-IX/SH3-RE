@@ -13,6 +13,7 @@
 #define MOD_UI_SPAN_X(cam, v)               v
 #define MOD_UI_SPAN_Y(cam, v)               v
 #endif
+#include "../../Sim/Turret.h"         // obj_Turret: the manned gun
 #line 10
 static const float s_fTwo = 2.0f;   // our name: Deckgun's own .rdata 2.0f (0x5247e8, first in its .rdata), read by all 8 sites
 class CPageDeckgun : public MenuPage {
@@ -314,10 +315,10 @@ void CPageDeckgun::Draw(void* cam)
             if (m_zoom < s_fTwo)
                 DrawCross(c, (float)(w >> 1), (float)(h >> 1), 20.0f, 8.0f, 0xff000070);
             CMessageFinder finder(0x790e9087, 0, 0);
-            sObject* target = SweepObjects(*(sObject**)((char*)gun + 0x2c), &finder, 0, 9);
+            sObject* target = SweepObjects((sObject*)((sController*)gun)->target, &finder, 0, 9);
             float color[4] = { 0.4f, 0.7f, 0.4f, 0.9f };   // RGBA of the range scale (frame: alpha is color[3])
-            sObject* o = *(sObject**)((char*)g_pGame->m_sim + 0x80c);
-            if (o && *(float*)((char*)o + 0x94) < 0.0f)
+            sObject* o = g_pGame->m_sim->m_sun;
+            if (o && o->world.t[1] < 0.0f)
                 color[3] = 0.6f;
             float x = (float)((w >> 4) + 30);
             float y = (float)(h >> 1);
@@ -330,7 +331,7 @@ void CPageDeckgun::Draw(void* cam)
                 y -= sh;
             }
             if (!g_b5449a8_y9)
-                DrawRangeScale(c, *(float*)&target, *(int*)((char*)gun + 0xfc), x, y, sw, sh, 20, 100, 500, color[0], color[1], color[2], color[3]);
+                DrawRangeScale(c, *(float*)&target, *(int*)&((obj_Turret*)gun)->m_Pitch.m_f14, x, y, sw, sh, 20, 100, 500, color[0], color[1], color[2], color[3]);
         }
     }
 }
