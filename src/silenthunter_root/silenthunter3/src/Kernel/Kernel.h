@@ -756,11 +756,11 @@ struct sTexture : public sRefTarget
     // refcount +0x18, name +0x1C (texture file name), subObjects +0x20: from sRefTarget
     int   width;               // +0x28
     int   height;              // +0x2C
-#ifndef KERNEL_EXPORTS
-    char  _pad_0x30[4];
-#else
     int   depth;               // +0x30  slices of a volume texture (6: cube faces, 1: plain)
-#endif
+    //
+    //
+    //
+    //
     unsigned int dataSize;     // +0x34
     int   _unk_0x38;           // +0x38  MatFlag bits (1: alpha, 4: mipmaps, 8: linear filter,
                                //        0x20: clamp, 0x40: colour key, 0x80: anisotropic,
@@ -844,15 +844,15 @@ ENG_ASSERT_OFFSET(sTexture, pixels, 0x3C);
 
 struct KERNEL_API sTextureManager
 {
-#ifndef KERNEL_EXPORTS
-    char _pad_0x00[0x14];      // size not confirmed
-#else
-    // DLL view (size 0x18: the implicit operator= copies 6 dwords; ICF folds it with
-    // gliGenericImage's, 0x100195e0)
+    // size 0x18: the DLL's implicit operator= copies 6 dwords; ICF folds it with
+    // gliGenericImage's, 0x100195e0
     sTexture *voidTex;         // +0x00  "VoidTexture" (the ctor creates it; ~ and the atexit
                                //        thunk 0x10047ae0 DeleteMe it)
     sTexture *active[4];       // +0x04  texture of each stage
-#endif
+    //
+    //
+    //
+    //
     void (*restoreCallback)(sTexture *tex, int arg);   // +0x14  device-lost restore (sh3.exe menus)
 
 #ifndef KERNEL_EXPORTS
@@ -1862,9 +1862,13 @@ ENG_ASSERT_SIZE(sHashTable, 0x10);
 
 struct KERNEL_API sAssocTable : public sVirtual
 {
-#ifndef KERNEL_EXPORTS
-    char _pad_0x04[0xC08 - 0x04];
+    // 256 buckets of {key, value} pairs sorted by key; a negative key marks an owned sVirtual
+    struct Entry { unsigned int key; unsigned int value; };
+    struct Bucket { unsigned int count; unsigned int capacity; Entry *data; };
+    Bucket bucket[256];        // +0x004
+    unsigned int pos;          // +0xC04  insertion point left by the last Get()
 
+#ifndef KERNEL_EXPORTS
     virtual ~sAssocTable();
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
@@ -1873,12 +1877,6 @@ struct KERNEL_API sAssocTable : public sVirtual
     unsigned char Hash(unsigned int);
     sVirtual *GetPtr(unsigned int);
 #else
-    // 256 buckets of {key, value} pairs sorted by key; a negative key marks an owned sVirtual
-    struct Entry { unsigned int key; unsigned int value; };
-    struct Bucket { unsigned int count; unsigned int capacity; Entry *data; };
-    Bucket bucket[256];        // +0x004
-    unsigned int pos;          // +0xC04  insertion point left by the last Get()
-
     virtual ~sAssocTable();
     virtual unsigned int GetClassID() { return 0x20; }
     virtual bool IsKindOf(unsigned int classID) { return classID == 0x20 || sVirtual::IsKindOf(classID); }
@@ -2016,7 +2014,7 @@ public: ENG_NO_IMPLICIT_MOVE(cEngAnswer)
 
         sCloneRequest(sRuntimeInstance **list, int f) : sRuntimeInstance(list) { flags = f; }
     };
-
+#endif
     sRuntimeInstance *clones;  // +0x201C  sCloneRequest chain
     char  path[0x200];         // +0x2020  "tex/<name>"
     unsigned int tex[4];       // +0x2220  texture of the last material / texture-layer chunk:
@@ -2029,16 +2027,6 @@ public: ENG_NO_IMPLICIT_MOVE(cEngAnswer)
     int   merging;             // +0x2238  Merge(): keep the current world
     sObject *world;            // +0x223C
     sSector *root;             // +0x2240
-#else
-    sRuntimeInstance *clones;  // +0x201C  sCloneRequest chain
-    char _pad_0x2020[0x2230 - 0x2020];
-    int  _unk_0x2230;
-    bool _unk_0x2234;
-    char _pad_0x2235[3];
-    int  _unk_0x2238;
-    sObject *world;            // +0x223C
-    sSector *root;             // +0x2240
-#endif
     sObject   **objectList;    // +0x2244  &sObject::globallist
     sMaterial **materialList;  // +0x2248  &sMaterial::globallist
     sGeometry **geometryList;  // +0x224C  &sGeometry::globallist

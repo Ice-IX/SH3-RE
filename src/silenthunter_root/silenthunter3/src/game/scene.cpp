@@ -341,11 +341,11 @@ void CGameSim::LoadUnit(char *name, char *file, int type, int sensors)
         strcpy(path, file);
         strcat(path, g_unitFileExt[i] + 1);     // entries start with a wildcard ("*.sim")
         CSceneLoader *l = m_loader;
-        l->_unk_0x2238 = 1;
+        l->merging = 1;
         WriteLog("\n****************** <%s> *******************\n", path);
         if (!l->Load(path))
             WriteLog("  Not Found.\n");
-        l->_unk_0x2238 = 0;
+        l->merging = 0;
     }
     if (m_loader->World()->child != before)
     {
@@ -1136,8 +1136,8 @@ void CGameSim::LoadObjectLibrary()
                 do
                 {
                     // The quiet logged load, through the helper the other loaders use (fableL19; it
-                    // was written out here: `l->_unk_0x2238 = 1`, the two log lines around
-                    // `l->Load`, `l->_unk_0x2238 = 0`; byte-identical).  The helper is defined
+                    // was written out here: `l->merging = 1`, the two log lines around
+                    // `l->Load`, `l->merging = 0`; byte-identical).  The helper is defined
                     // behind this function, so the function waits for it, as LoadScene and
                     // LoadMuseumScene do (emission order: sh3.exe has it behind DrawMuseum).
                     LoadLoggedQuiet(m_loader, fd.name);
@@ -1488,15 +1488,15 @@ bool CGameSim::IsInRange(sObject *obj, bool career)
 }
 
 
-// Load a scene file with the Game.log banner; the loader flag _unk_0x2238 is set meanwhile (meaning not known).
+// Load a scene file with the Game.log banner; the loader flag merging is set meanwhile (keep the current world).
 // FUNCTION: SH3 0x004d76d0
 void CSceneLoader::LoadFile(char *file)
 {
-    _unk_0x2238 = 1;
+    merging = 1;
     WriteLog("\n****************** <%s> *******************\n", file);
     if (!Load(file))
         WriteLog("  Not Found.\n");
-    _unk_0x2238 = 0;
+    merging = 0;
 }
 
 // Starts each file with the name "Unknown(zon,dsd?)" in g_szLoading (the name the load-error list uses until a chunk names the file).
@@ -1517,11 +1517,11 @@ inline void LoadLogged(CSceneLoader *l, char *file)
 }
 inline void LoadLoggedQuiet(CSceneLoader *l, char *file)
 {
-    l->_unk_0x2238 = 1;
+    l->merging = 1;
     WriteLog("\n****************** <%s> *******************\n", file);
     if (!l->Load(file))
         WriteLog("  Not Found.\n");
-    l->_unk_0x2238 = 0;
+    l->merging = 0;
 }
 // FUNCTION: SH3 0x004d7780
 inline bool CSceneEngLoader::Load(char *file)   // FITTED: inline (emission order: a vftable-only virtual, compiled on demand behind ??_GCSceneLoader as in sh3.exe)
@@ -1538,11 +1538,11 @@ inline bool CSceneEngLoader::Load(char *file)   // FITTED: inline (emission orde
 inline void CSceneEngLoader::LoadQuiet(char *file)   // FITTED: inline (as Load)
 {
     CSceneLoader *l = m_loader;
-    l->_unk_0x2238 = 1;
+    l->merging = 1;
     WriteLog("\n****************** <%s> *******************\n", file);
     if (!l->Load(file))
         WriteLog("  Not Found.\n");
-    l->_unk_0x2238 = 0;
+    l->merging = 0;
 }
 // Called for every chunk of a scene file (.sim/.dsd/.zon/.anm): keeps the library
 // lists apart from the scene, reports duplicates and suspicious data.
@@ -1562,14 +1562,14 @@ int CSceneLoader::Answer(int type, int sub, int size)
         {
             if (m_2254)
             {
-                _unk_0x2238 -= _unk_0x2238 > 0;
+                merging -= merging > 0;
                 sRuntimeInstance::SolveLateBindings(false);
-                _unk_0x2234 = false;
+                fromFile = false;
                 ret = 0;
             }
             else
                 ret = cEngAnswer::Answer(0, 1, size);
-            if (_unk_0x2238 == 0)
+            if (merging == 0)
             {
                 CreateClones(m_sim->m_libObjects);
                 World()->AddChild(&m_sim->m_water);
@@ -1587,7 +1587,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         }
         case 0:
         {
-            if (_unk_0x2238 == 0)
+            if (merging == 0)
             {
                 // a new scene: forget the old one
                 World()->RemoveChild(&m_sim->m_water, false, false);
@@ -1611,7 +1611,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
                 m_sim->m_814 = 0;
             }
             ret = cEngAnswer::Answer(0, 0, size);
-            if (_unk_0x2238 == 1 && World()->GetClassID() != 10)
+            if (merging == 1 && World()->GetClassID() != 10)
             {
                 // put the loaded world under an all-enclosing sector
                 CSceneSector *sector = new CSceneSector(world, (sRuntimeInstance **)objectList);

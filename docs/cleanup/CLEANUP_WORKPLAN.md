@@ -1702,6 +1702,10 @@ listed here and in the commit):
   base / index registers.
 - Kernel batch 3: OTLENG_dx.CPP's last offset reads go (SetViewport: sCamera::viewLeft..viewBottom / scaleY; the
   material's lodBias / _unk_0x80 stage colour; sPixelShader::shader; the active camera's nLights / lights). V1: PASS.
+- Kernel batch 4: the client-view pads that the DLL view names go, one declaration each: sTexture::depth,
+  sTextureManager::voidTex / active[4], sAssocTable's buckets / pos, cEngAnswer's path / tex[4] / pendingTex / fromFile /
+  merging (+0x2238: sh3.exe's scene loader sets it around its loads; scene.cpp's _unk_0x2238 / _unk_0x2234 are merging /
+  fromFile). Kernel.h's remaining _pad_* are alignment padding. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
