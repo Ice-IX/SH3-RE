@@ -20,20 +20,7 @@ void CopyName(char *dst, const char *src, int size);        // 0x10041c10
 
 #include "GSSettings.h"                        // CGSSettings
 
-struct SByteFifo                // GSMessage.cpp
-{
-    char *m_pBuf;
-    int   m_nSize;
-    int   m_nCount;
-    SByteFifo();                                // 0x1003eab0
-    virtual ~SByteFifo();                       // 0x1003ead0
-    void Init(char *buf, int size);             // 0x1003eae0
-    int GetCount();                             // 0x1003eb00
-    bool Write(char *data, int size);           // 0x1003eb10
-    bool Read(char *data, int size);            // 0x1003eb60
-    void Clear();                               // 0x1003ebc0
-    char *GetBuffer();                          // 0x1000c090 (ICF)
-};
+#include "GSByteFifo.h"                       // SByteFifo (GSMessage.cpp)
 
 #include "GSSocket.h"           // CGSSocket, CGSAddress (GSSocket.cpp, GSAddress.cpp)
 

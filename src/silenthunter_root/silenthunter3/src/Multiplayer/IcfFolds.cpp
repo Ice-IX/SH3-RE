@@ -47,20 +47,13 @@ SGameResult::~SGameResult()
 // either (and adding them to their classes' TUs would move the byte-level layouts' code):
 // CPageBase::GetC (Pages.h; folded with SByteFifo::GetCount 0x1003eb00, `mov eax, [ecx+0xc]`) and
 // SByteFifo::GetBuffer (GameService.h / GSLink.h; folded with CPageBase::GetId 0x1000c090, `mov eax, [ecx+4]`).
-// SByteFifo: a view, the vptr and the members up to the one returned.
 
 int CPageBase::GetC()
 {
     return m_nC;
 }
 
-class SByteFifo
-{
-public:
-    virtual ~SByteFifo();
-    char *GetBuffer();
-    char *m_pBuf;               // +0x04
-};
+#include "GameService/Source/GSByteFifo.h"   // SByteFifo
 
 char *SByteFifo::GetBuffer()
 {

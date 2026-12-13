@@ -1822,6 +1822,7 @@ listed here and in the commit):
   +0x04 is m_nId; ClientPlayer takes GameService.h's names (m_AddrA / m_AddrB are CGSAddress, so GameClient.h's AddrA /
   AddrB take their addresses).  Slot 1 is Release (the views had Reset / OnRemove): CGSTask::Release, CGSService::Release.
   V1: the renamed symbols only (CGSPlayerList's destructors call ?Release@CGSTask).
+- GameService SByteFifo: new GSByteFifo.h; GameService.h's, GSLink.h's and IcfFolds.cpp's copies go.  V1 PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

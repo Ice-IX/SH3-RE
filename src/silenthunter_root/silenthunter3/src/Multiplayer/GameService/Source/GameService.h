@@ -55,20 +55,7 @@
 
 
 #include "SimpleCrypt.h"         // CSimpleCrypt (0x24c bytes): 0x10041100, 0x10040960, 0x10040970
-struct SByteFifo        // GSMessage.cpp (0x1003eab0-0x1003ebe0)
-{
-    char *m_pBuf;               // +0x04
-    int   m_nSize;              // +0x08
-    int   m_nCount;             // +0x0C
-    SByteFifo();
-    virtual ~SByteFifo();
-    void Init(char *buf, int size);
-    int GetCount();
-    bool Write(char *data, int size);
-    bool Read(char *data, int size);
-    void Clear();
-    char *GetBuffer();                          // 0x1000c090 (ICF)
-};
+#include "GSByteFifo.h"         // SByteFifo (GSMessage.cpp)
 struct SPlayerStats
 {
     int m_n[4];
