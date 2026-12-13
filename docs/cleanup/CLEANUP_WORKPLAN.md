@@ -1479,6 +1479,9 @@ listed here and in the commit):
   m_nAppearanceDate, m_pPlatform->m_szFile); CMuseumCamera's slot 17 is sCamera::SetActive, IMuseumUnitSink
   CMisUnitsConfig::ResetUnitObject. V1, accepted (codegen only): PageLoadCareer UpdateInfo's two addressing modes
   [ecx+eax+...] for [eax+ecx+...].
+- SH3 Pages (PageTorpedo.h): the alignment pads _pad_e9 / _pad_ee (CTorpedoNet) and _pad_6f5 / _pad_701 / _pad_70d
+  (CPageTorpedo) dropped (the compiler's own padding: same offsets); CPageTorpedo's unknown +0x84c..+0x8c0 stays.
+  V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

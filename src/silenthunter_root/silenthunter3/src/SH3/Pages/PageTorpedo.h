@@ -97,9 +97,7 @@ public:
     int m_e0;                   // +0xe0  aft tubes
     int m_e4;                   // +0xe4  fore tubes
     bool m_e8;                  // +0xe8  (page +0x1f0)  auto reload on
-    char _pad_e9;
     MsgNet::SIDNet m_id;        // +0xea  (page +0x1f2)
-    char _pad_ee[2];
 };
 
 class CPageTorpedo : public MenuPage, public CTorpedoNet {
@@ -170,15 +168,12 @@ public:
     char m_370[18][0x32];       // +0x370  slot texts (rows 0..17; 1.4b's UpdateGroupSlot also uses rows 18/19, see m_rowX)
     char* SlotRowFixed(int slot) { return (unsigned)(slot - 18) < 2 ? m_rowX[slot - 18] : m_370[slot]; }   // GA-05 part 2 (with StabOn(): the fixed row of a slot)
     bool m_6f4;                 // +0x6f4  a drag is in progress
-    char _pad_6f5[3];
     int m_6f8;                  // +0x6f8  dragged item
     int m_6fc;                  // +0x6fc  its group: 0 tubes, 1 slots, 2 reserve (= m_2c4 / m_2f4 / m_350)
     bool m_700;                 // +0x700  the dragged item is a tube
-    char _pad_701[3];
     int m_704;                  // +0x704  slot shown in the info box
     int m_708;                  // +0x708  its group
     bool m_70c;                 // +0x70c
-    char _pad_70d[3];
     float m_pos1[12][2];        // +0x710  home positions of m_2c4
     float m_pos2[23][2];        // +0x770  home positions of m_2f4
     float m_pos3[4][2];         // +0x828  home positions of m_350
