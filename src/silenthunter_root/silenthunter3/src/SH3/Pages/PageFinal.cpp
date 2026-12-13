@@ -34,46 +34,12 @@
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 15: no line moves)
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): date, campaign day, crew, logs, sunk units
 #line 15
 
-// The objectives of the running mission (CGameSim+0x7e4; layout from sh3.exe).
-struct CObjectiveD {
-    char _pad_0[0x14];
-    char* m_name;                       // +0x14
-    int _18;
-    int m_state;                        // +0x1c  0 failed, 1 done
-    int m_result;                       // +0x20  string index - 0x243
-};
-struct CMissionObjectivesD {
-    int m_0;
-    int m_4;                            // +0x04  1: no time stop
-    char _pad_8[0x27f0 - 8];
-    CObjectiveD** m_items;              // +0x27f0
-    int m_count;                        // +0x27f4
-};
-inline CMissionObjectivesD* Objectives()
-{
-    return *(CMissionObjectivesD**)((char*)g_pGame->m_sim + 0x7e4);
-}
-
-// The mission state (CGameSim+0x7ec) as this page reads it (layout from sh3.exe).
-struct CMissionStateF {
-    char _pad_0[0x14];
-    int m_14, m_18;                     // +0x14  date, time
-    char _pad_1c[0x6c - 0x1c];
-    int m_6c, m_70, m_74;               // +0x6c
-    int m_78, m_7c, m_80;               // +0x78  crew grades (0x440180)
-    char _pad_84[0x88 - 0x84];
-    int m_88;                           // +0x88  the player unit
-    char _pad_8c[0x27b8 - 0x8c];
-    CLogbook m_log;                     // +0x27b8  the patrol log (Log_%d.cfg)
-    char _pad_27c8[0x2800 - 0x27c8];
-    int m_2800, m_2804, m_2808, m_280c, m_2810, m_2814;   // +0x2800
-};
-inline CMissionStateF* MissionStateF(CGameSim* sim)
-{
-    return (CMissionStateF*)sim->m_units;
-}
+// The running mission (CGameSim::m_mission, SimData CMission): its objectives (CObjective: m_nType 0 primary,
+// 1 secondary; m_nState the result, string 0x243 + n).  The mission state is CGameSim::m_units (CMisUnitsConfig).
+#line 54
 
 // CareerUtils.cpp (bool, as CareerUtils.h; every caller tests al).
 bool IsCampaignOver();                          // 0x43deb0
@@ -152,7 +118,7 @@ void CPageFinal::Action(float dt)
         MenuPage::Action(dt);
         if (SH3Commands::IsContextActive("Pause"))
             SH3Commands::PopContext();
-        if (Objectives()->m_4 != 1 && m_timeStopFrames > 0)
+        if (g_pGame->m_sim->m_mission->m_bMultiplayer != 1 && m_timeStopFrames > 0)
             StopTime(--m_timeStopFrames == 0, false);
     }
 }
@@ -254,9 +220,9 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 g_pGame->m_sim->m_gameInfo->m_curPatrol = patrol;
                 g_pGame->m_7a0 = 0x8000000;
                 char path[0x100];
-                STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_gameInfo->m_curPatrol); MissionStateF(g_pGame->m_sim)->m_log.Save(big)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
+                STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_gameInfo->m_curPatrol); g_pGame->m_sim->m_units->m_log0.Save(big)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
                         g_pGame->m_sim->m_gameInfo->m_curPatrol))   // SH3A-18: the path built in 0x400 bytes
-                STAB_ORIG(MissionStateF(g_pGame->m_sim)->m_log.Save(path))
+                STAB_ORIG(g_pGame->m_sim->m_units->m_log0.Save(path))
                 g_pGame->m_sim->m_gameInfo->ComputeCrewQualification();
                 g_pGame->m_sim->m_gameInfo->m_1d9cec = true;
                 g_pGame->m_sim->m_gameInfo->UpdateRenownInPatrol(g_pGame->m_sim);
@@ -264,9 +230,9 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 StartNewPatrol();
                 g_pGame->m_sim->m_gameInfo->m_1d9e40 = g_pGame->m_sim->m_gameInfo->m_curPatrol - 1;
                 ((CPagePatrolHist*)GetGameObject(0x8000000))->m_patrols->m_sel = g_pGame->m_sim->m_gameInfo->m_1d9e40;
-                CUnit* base = FindNearbyBase((CUnit*)MissionStateF(g_pGame->m_sim)->m_88, g_pGame->m_sim->m_mission,
-                                                  MissionStateF(g_pGame->m_sim)->m_14,
-                                                  MissionStateF(g_pGame->m_sim)->m_18, 25000.0f);
+                CUnit* base = FindNearbyBase(g_pGame->m_sim->m_units->m_pPlayerUnit, g_pGame->m_sim->m_mission,
+                                                  g_pGame->m_sim->m_units->m_nDate,
+                                                  g_pGame->m_sim->m_units->m_nTime, 25000.0f);
 #define REC (g_pGame->m_sim->m_gameInfo->m_careers[cur][patrol])
                 if (base) {
                     bool found = false;
@@ -379,23 +345,23 @@ void CPageFinal::FormatStats(char* buf, CGameSim* sim, bool sunk, char* out)
     char* fmt;
     if (sunk) {
         // UI-12: buf is m_text[i] (0x2000 bytes), out m_4124 (0x200), the one caller's buffers (ResetAlpha)
-        STAB_DO(StabFmtCut(buf, 0x2000, g_MenuStrings.GetString(0x246), "", 0)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0x246))) CP_FINAL_CREW_BEGIN(MissionStateF(sim)->m_78, MissionStateF(sim)->m_7c, MissionStateF(sim)->m_80)
+        STAB_DO(StabFmtCut(buf, 0x2000, g_MenuStrings.GetString(0x246), "", 0)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0x246))) CP_FINAL_CREW_BEGIN(sim->m_units->m_n78[0], sim->m_units->m_n78[1], sim->m_units->m_n78[2])
         fmt = g_MenuStrings.GetString(0x201);
         if (StabOn())   // UI-12
-            StabFmtCut(out, 0x200, fmt, "dddddd", 0, MissionStateF(sim)->m_6c, MissionStateF(sim)->m_70, MissionStateF(sim)->m_74,
-                       CP_FINAL_CREW_H(MissionStateF(sim)->m_78), CP_FINAL_CREW_W(MissionStateF(sim)->m_7c), CP_FINAL_CREW_D(MissionStateF(sim)->m_80));
+            StabFmtCut(out, 0x200, fmt, "dddddd", 0, sim->m_units->m_nCampaignDay, sim->m_units->m_nCampaignMonth, sim->m_units->m_nCampaignYear,
+                       CP_FINAL_CREW_H(sim->m_units->m_n78[0]), CP_FINAL_CREW_W(sim->m_units->m_n78[1]), CP_FINAL_CREW_D(sim->m_units->m_n78[2]));
         else
-        sprintf(out, fmt, MissionStateF(sim)->m_6c, MissionStateF(sim)->m_70, MissionStateF(sim)->m_74,
-                CP_FINAL_CREW_H(MissionStateF(sim)->m_78), CP_FINAL_CREW_W(MissionStateF(sim)->m_7c), CP_FINAL_CREW_D(MissionStateF(sim)->m_80));
+        sprintf(out, fmt, sim->m_units->m_nCampaignDay, sim->m_units->m_nCampaignMonth, sim->m_units->m_nCampaignYear,
+                CP_FINAL_CREW_H(sim->m_units->m_n78[0]), CP_FINAL_CREW_W(sim->m_units->m_n78[1]), CP_FINAL_CREW_D(sim->m_units->m_n78[2]));
         return;
     }
     fmt = g_MenuStrings.GetString(0x247);
     if (StabOn())   // UI-12
-        StabFmtCut(buf, 0x2000, fmt, "dddddd", 0, MissionStateF(sim)->m_2804, MissionStateF(sim)->m_2808, MissionStateF(sim)->m_2800,
-                   MissionStateF(sim)->m_2810, MissionStateF(sim)->m_2814, MissionStateF(sim)->m_280c);
+        StabFmtCut(buf, 0x2000, fmt, "dddddd", 0, sim->m_units->m_destroyed.m_nTonnage[1], sim->m_units->m_destroyed.m_nTonnage[2], sim->m_units->m_destroyed.m_nTonnage[0],
+                   sim->m_units->m_destroyed.m_nUnits[1], sim->m_units->m_destroyed.m_nUnits[2], sim->m_units->m_destroyed.m_nUnits[0]);
     else
-    sprintf(buf, fmt, MissionStateF(sim)->m_2804, MissionStateF(sim)->m_2808, MissionStateF(sim)->m_2800,
-            MissionStateF(sim)->m_2810, MissionStateF(sim)->m_2814, MissionStateF(sim)->m_280c);
+    sprintf(buf, fmt, sim->m_units->m_destroyed.m_nTonnage[1], sim->m_units->m_destroyed.m_nTonnage[2], sim->m_units->m_destroyed.m_nTonnage[0],
+            sim->m_units->m_destroyed.m_nUnits[1], sim->m_units->m_destroyed.m_nUnits[2], sim->m_units->m_destroyed.m_nUnits[0]);
 }
 
 // "<objective> -> <result>" lines: failed objectives (state 0) in the first box, completed
@@ -406,16 +372,16 @@ void CPageFinal::FillResults()
     int k;
     for (k = 0; k < 2; k++)
         m_results[k][0] = 0;
-    for (int i = 0; i < Objectives()->m_count; i++) {
-        CObjectiveD* o = Objectives()->m_items[i];
-        if (STAB_SEL(o->m_state == 0 && m_results[0] + strlen(m_results[0]) + (o->m_name ? strlen(o->m_name) : 6) + (MenuStr(o->m_result + 0x243) ? strlen(MenuStr(o->m_result + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_state == 0)) {   // SH3A-05: a line that would pass the end of the page object is dropped (in-object spills as before); A2-EXE-04: a NULL name counts as "(null)", as sprintf prints it
-            sprintf(m_results[0] + strlen(m_results[0]), "%s -> %s\n", o->m_name,
-                    MenuStr(o->m_result + 0x243));
+    for (int i = 0; i < g_pGame->m_sim->m_mission->m_objectives.m_size; i++) {
+        CObjective* o = g_pGame->m_sim->m_mission->m_objectives.m_data[i];
+        if (STAB_SEL(o->m_nType == 0 && m_results[0] + strlen(m_results[0]) + (o->m_szName ? strlen(o->m_szName) : 6) + (MenuStr(o->m_nState + 0x243) ? strlen(MenuStr(o->m_nState + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_nType == 0)) {   // SH3A-05: a line that would pass the end of the page object is dropped (in-object spills as before); A2-EXE-04: a NULL name counts as "(null)", as sprintf prints it
+            sprintf(m_results[0] + strlen(m_results[0]), "%s -> %s\n", o->m_szName,
+                    MenuStr(o->m_nState + 0x243));
             m_resultText[0]->SetText(m_results[0]);
         }
-        if (STAB_SEL(o->m_state == 1 && m_results[1] + strlen(m_results[1]) + (o->m_name ? strlen(o->m_name) : 6) + (MenuStr(o->m_result + 0x243) ? strlen(MenuStr(o->m_result + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_state == 1)) {   // SH3A-05; A2-EXE-04: a NULL name counts as "(null)", as sprintf prints it
-            sprintf(m_results[1] + strlen(m_results[1]), "%s -> %s\n", o->m_name,
-                    MenuStr(o->m_result + 0x243));
+        if (STAB_SEL(o->m_nType == 1 && m_results[1] + strlen(m_results[1]) + (o->m_szName ? strlen(o->m_szName) : 6) + (MenuStr(o->m_nState + 0x243) ? strlen(MenuStr(o->m_nState + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_nType == 1)) {   // SH3A-05; A2-EXE-04: a NULL name counts as "(null)", as sprintf prints it
+            sprintf(m_results[1] + strlen(m_results[1]), "%s -> %s\n", o->m_szName,
+                    MenuStr(o->m_nState + 0x243));
             m_resultText[1]->SetText(m_results[1]);
         }
     }
@@ -498,8 +464,8 @@ void CPageFinal::ResetAlpha()
             m_title->m_state = 0;
             m_subtitle->m_state = 0;
             CGameSim* sim = g_pGame->m_sim;
-            CMissionStateF* s = MissionStateF(sim);
-            CUnit* base = FindNearbyBase((CUnit*)s->m_88, sim->m_mission, s->m_14, s->m_18, 25000.0f);
+            CMisUnitsConfig* s = sim->m_units;
+            CUnit* base = FindNearbyBase(s->m_pPlayerUnit, sim->m_mission, s->m_nDate, s->m_nTime, 25000.0f);
             if (base) {
                 char* fmt = g_MenuStrings.GetString(0x97);
                 STAB_DO(StabFmtCut(m_44cc, sizeof(m_44cc), fmt, "s", StabSLen(base->m_pszName), base->m_pszName)) STAB_ORIG(sprintf(m_44cc, fmt, base->m_pszName)) CP_FINAL_DOCK_FOUND(base->m_pszName)   // UI-12
@@ -518,8 +484,8 @@ void CPageFinal::ResetAlpha()
     int state = g_pGame->m_sim->m_gameInfo->m_1fea58;
     if (state != 0x52 && state != 0x4d && state != 0x55)
         g_pGame->m_barracks->RefreshAll();
-    CMissionStateF* st = MissionStateF(g_pGame->m_sim);
-    CountCrewGrades(&st->m_78, &st->m_7c, &st->m_80); CP_FINAL_DOCK_CHECK(m_44cc) CP_FINAL_HEADING()
+    CMisUnitsConfig* st = g_pGame->m_sim->m_units;
+    CountCrewGrades(&st->m_n78[0], &st->m_n78[1], &st->m_n78[2]); CP_FINAL_DOCK_CHECK(m_44cc) CP_FINAL_HEADING()
     for (i = 0; i < 2; i++)
         FormatStats(m_text[i], g_pGame->m_sim, !i, m_4124);
     Show(true, 0, true);

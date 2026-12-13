@@ -1454,6 +1454,10 @@ listed here and in the commit):
   SSimAutoList (Sim.h: m_nC gains the alias m_pCtl), a torpedo's +0x84 CSimAmmo::m_Link.m_pTarget; CGameCameraG's slot 17
   is sCamera::SetActive; the raw reads sRefTarget subObjects / controllers, sObject _unk_0xa0, CGameSim m_loader->World(),
   CTerrain::m_maps, MenuCmd::m_page. CrewData.h is left for C6 (the overlay). V1: PASS (DrawPlayerName renamed only).
+- SH3 Pages (PageFinal): CMissionObjectivesD / CObjectiveD are CGameSim::m_mission (SimData CMission: m_bMultiplayer,
+  m_objectives) and CObjective. The view's m_state is m_nType (0 primary, 1 secondary: the two result columns), its
+  m_result m_nState (string 0x243 + n). CMissionStateF is CMisUnitsConfig (m_nDate / m_nTime, the campaign day,
+  m_n78 crew grades, m_pPlayerUnit, m_log0, m_destroyed tonnage / units). #line after the removed views. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
