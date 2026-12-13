@@ -1516,6 +1516,11 @@ listed here and in the commit):
   g_pGame->m_cameraManager->Query directly); sUnitContactF's +0x64 is g_pOwnContact->m_samples[0].m_fHeading.
   PageAttackMap's marker +0x128 is MenuStatBmpArray::m_angle (the item is checked IsKindOf(0x407) first).
   V1: PASS (no function changed).
+- SH3 Pages raw reads: the fore page's title bar (+0x108 / +0x10c of page 0x62000000) is CPageFore::m_title /
+  m_scroll (PagesE_ext.h SHOW_GAME_TITLE, PageMain, PageSelMission, PageSetPlayerName, PageSettings, PageSettingsMenu,
+  PageCareerNew; PagesC_ext.h's PageItem108 is ForeTitle); CareerC / PageSettings' 0x83c is m_gameInfo; CGameInfo
+  m_1d9e40 (PageLoadCareer) and m_crtPort (PageLogs); CMission::m_bMultiplayer (PageConsole); PatrolLog is
+  CMisUnitsConfig::m_log3. V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

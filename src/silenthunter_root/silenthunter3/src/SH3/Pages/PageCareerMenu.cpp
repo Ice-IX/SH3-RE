@@ -140,7 +140,7 @@ void CPageCareerMenu::ResetAlpha()
 {
     MenuPage::ResetAlpha();
     g_pGame->m_7a0 = 0x04000000;
-    PageItem108(g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0))->m_state = 0;
+    ForeTitle(g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0))->m_state = 0;
     if (m_day != g_startDay)
         sprintf(m_dayText, "%d", m_day);
     else

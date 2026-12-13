@@ -39,7 +39,7 @@ bool SendCommand(int cmd, int p1, int p2, int p3);                              
 // ---- the simulation front end (CGameSim, g_pGame->m_sim) and its career, seen with the
 // fields these TUs use (Game.cpp declares the same objects with other fields).
 // (the career: ../GameShared.h CCareer)
-inline CCareer* CareerC() { return *(CCareer**)((char*)g_pGame->m_sim + 0x83c); }
+inline CCareer* CareerC() { return (CCareer*)g_pGame->m_sim->m_gameInfo; }
 struct CSimUnitC {                      // CGameSim::m_7f8 as the event camera sees it
     char _pad_0[0x94];
     float m_94;                         // +0x94
@@ -78,8 +78,9 @@ inline sRuntimeInstance* FindGameObjectC(unsigned id)    // not static: no unref
 {
     return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL;
 }
-// Member +0x108 of a page found with FindGameObjectC (the page classes are other workers').
-inline MenuItem* PageItem108(sRuntimeInstance* page) { return *(MenuItem**)((char*)page + 0x108); }
+// The title bar of the fore page (0x62000000) found with FindGameObjectC.
+#include "PageFore.h"   // CPageFore (0x62000000): m_title, m_scroll
+inline MenuItem* ForeTitle(sRuntimeInstance* page) { return ((CPageFore*)page)->m_title; }
 
 // ---- Utils.dll GameplaySettings seen with the fields sh3.exe reads (Utils.h does not name them yet)
 struct GameplaySettingsC {

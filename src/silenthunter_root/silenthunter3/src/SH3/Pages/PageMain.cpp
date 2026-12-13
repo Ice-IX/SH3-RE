@@ -14,6 +14,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
+#include "PageFore.h"   // CPageFore (0x62000000): m_title, m_scroll
 #line 7
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
@@ -245,13 +246,13 @@ void CPageMain::ResetAlpha()
     MenuPage::ResetAlpha();
     g_pGame->m_7a0 = 0x63000000;
     MenuPage* game = (MenuPage*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0);
-    MenuItem** title = (MenuItem**)((char*)game + 0x108);
+    MenuItem** title = &((CPageFore*)game)->m_title;
     (*title)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     (*title)->m_state = 1;
     g_gameMode = 0;
     m_highlight->m_state = 0;
     MenuItem* t = *title;
-    *(int*)((char*)game + 0x10c) = 0;
+    ((CPageFore*)game)->m_scroll = 0;
     float w = (float)(t->m_font->GetTextWidth(t->m_text, 1.0f)
                       - t->m_font->GetTextWidth(t->m_text + 1, 1.0f));
     (*title)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);

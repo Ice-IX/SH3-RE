@@ -486,7 +486,7 @@ A failed /Yu experiment: PageCampaign under the PCH without the two references k
 * Dead ends (do not repeat):
   * Title-bar ResetAlpha family (0x451f90 measured): the block as an inline helper (`inline`: not inlined under /Ob1, 97 B;
     `__forceinline`: identical to the written-out code, 224), a TitleWidth/TextW helper, the width as one expression (229),
-    w2/wi locals, negation, float w1, a `ws[2]` array: 224-249. **Lead:** re-reading `t = PageItem108(game);` between the two
+    w2/wi locals, negation, float w1, a `ws[2]` array: 224-249. **Lead:** re-reading `t = ForeTitle(game);` (was PageItem108) between the two
     GetTextWidth calls removes the zero cache from ebp (224 -> 59; w1 then sits in ebx, `this` in edi). So the zero in ebp
     is tied to t's live range across the first call, not to the number of zero references. The original keeps t in edi
     across that call and spills w1; no source form found yet.

@@ -631,7 +631,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
             if (list->m_numItems != 0) {
                 CCareerEntry* e = (CCareerEntry*)m_entries.Get(list->m_sel);
                 if (LC_FINISHED(e->m_10)) {   // A3-G1-02
-                    *(int*)((char*)g_pGame->m_sim->m_gameInfo + 0x1d9e40) = e->m_patrol;
+                    g_pGame->m_sim->m_gameInfo->m_1d9e40 = e->m_patrol;
                     ((MenuPage*)GetGameObject(0x35000000))->m_escPage = 0x17000000;
                     Open(0x35000000, 0);
                 }

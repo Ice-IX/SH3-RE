@@ -183,13 +183,13 @@ void CPageCareerNew::ResetAlpha()
     g_pGame->m_7a0 = 0x3000000;
     m_highlight->m_state = 0;
     sRuntimeInstance* fg = FindGameObjectL(0x62000000);
-    PageItem108(fg)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
-    PageItem108(fg)->m_state = 1;
-    MenuItem* bar = PageItem108(fg);
-    *(int*)((char*)fg + 0x10c) = 0;
+    ForeTitle(fg)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
+    ForeTitle(fg)->m_state = 1;
+    MenuItem* bar = ForeTitle(fg);
+    ((CPageFore*)fg)->m_scroll = 0;
     float w = (float)(bar->m_font->GetTextWidth(bar->m_text, 1.0f)
                       - bar->m_font->GetTextWidth(bar->m_text + 1, 1.0f));
-    PageItem108(fg)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
+    ForeTitle(fg)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
     m_title->MenuText::SetText(m_titleText);

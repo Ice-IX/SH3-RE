@@ -276,7 +276,7 @@ void CPageCareer::ResetAlpha()
     m_name->MenuText::SetText(m_nameText);
     sprintf(m_renownText, "Renown: %f", g_PlayerRenown);
     m_renown->MenuText::SetText(m_renownText);
-    PageItem108(FindGameObjectC(0x62000000))->m_state = 0;
+    ForeTitle(FindGameObjectC(0x62000000))->m_state = 0;
     UpdateButtons();
     MenuPage::ResetAlpha();
     Show(true, 0.1f, true);

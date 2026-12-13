@@ -74,7 +74,7 @@ void CPageConsole::ResetAlpha()
         EnterContext("Console");
         m_stabPushed = true;   // SH3A-37 (c)
     }
-    if (*(int*)((char*)g_pGame->m_sim->m_mission + 4) != 1)    // objectives mode
+    if (g_pGame->m_sim->m_mission->m_bMultiplayer != 1)    // objectives mode
         StopTime(true, false);
 }
 

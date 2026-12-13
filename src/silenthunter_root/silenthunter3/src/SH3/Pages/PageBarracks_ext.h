@@ -124,7 +124,8 @@ inline _SYSTEMTIME* GameSimTime() { return &g_pGame->m_sim->m_time; }
 inline CGameInfo* CareerInfo() { return g_pGame->m_sim->m_gameInfo; }
 // ---- Mission/Logging (CLogText 0x28 bytes; the patrol log at CGameSim::m_7ec + 0x27e8).
 // (CLogText, CLogbook: ../GameShared.h)
-inline CLogbook* PatrolLog() { return (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27e8); }
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig::m_log3
+inline CLogbook* PatrolLog() { return &g_pGame->m_sim->m_units->m_log3; }
 
 // Global helpers of this TU (called from other TUs too).
 float RandomFloat(float lo, float hi);                  // 0x417ee0

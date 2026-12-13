@@ -79,13 +79,13 @@ void CPageSettingsMenu::ResetAlpha()
     g_pGame->m_7a0 = 0x5000000;
     STAB_DO(if (m_highlight) m_highlight->m_state = 0) STAB_ORIG(m_highlight->m_state = 0)   // GB-15
     sRuntimeInstance* game = FindGameObjectL(0x62000000);
-    PageItem108(game)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
-    PageItem108(game)->m_state = 1;
-    MenuItem* t = PageItem108(game);
-    *(int*)((char*)game + 0x10c) = 0;
+    ForeTitle(game)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
+    ForeTitle(game)->m_state = 1;
+    MenuItem* t = ForeTitle(game);
+    ((CPageFore*)game)->m_scroll = 0;
     float w = (float)(t->m_font->GetTextWidth(t->m_text, 1.0f)
                       - t->m_font->GetTextWidth(t->m_text + 1, 1.0f));
-    PageItem108(game)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
+    ForeTitle(game)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
     STAB_DO(if (m_title) m_title->MenuText::SetText(m_titleText)) STAB_ORIG(m_title->MenuText::SetText(m_titleText))   // GB-15

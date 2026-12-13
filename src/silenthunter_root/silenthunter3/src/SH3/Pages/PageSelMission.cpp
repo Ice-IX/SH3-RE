@@ -93,11 +93,11 @@ void CPageSelMission::ResetAlpha()
     g_pGame->m_7a0 = 0x1f000000;
     m_backHighlight->m_state = 0;
     MenuPage* game = (MenuPage*)FindGameObjectL(0x62000000);
-    MenuItem** gameTitle = (MenuItem**)((char*)game + 0x108);
+    MenuItem** gameTitle = &((CPageFore*)game)->m_title;
     (*gameTitle)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     (*gameTitle)->m_state = 1;
     MenuItem* t = *gameTitle;
-    *(int*)((char*)game + 0x10c) = 0;
+    ((CPageFore*)game)->m_scroll = 0;
     float w = (float)(t->m_font->GetTextWidth(t->m_text, 1.0f)
                       - t->m_font->GetTextWidth(t->m_text + 1, 1.0f));
     (*gameTitle)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
