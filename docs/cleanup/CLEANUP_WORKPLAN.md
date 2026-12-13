@@ -1447,6 +1447,13 @@ listed here and in the commit):
   m_300 engine power / max speed / drag, m_Coef[0].m_f10; Sim/Hydro.h's SShip300::m_n1C gains the float m_fDrag);
   the objectives views (CObjectivesZ / CObjGroupZ / CObjUnitZ, PagesD_ext.h's CBaseUnitD) are SimData's CMission /
   CUnitGroup / CUnit: FindNearbyBase(CUnit*, CMission*, ...) returns the CUnit (PageFinal, SoundSM). V1: PASS (rename only).
+- SH3 Pages (PageGame): IIDManagerG is MessageNet's IIDManager (SetLocalWorld = SetCrtWorld); IConnectionG / IBarriersG /
+  IBarrierG / IPlayerNamesG are Multiplayer/Client.h's IClientConnection / IClientBarriers / IClientPlayers (Set / Enter =
+  SetBarrier, IsSet / Wait = IsBarrierSet, GetPlayer = FindPlayerBySlot, GetLocalWorld = GetMasterSlot), SPlayerNameG
+  SPlayerId; SUnitInfoG is CUnit (m_nCommander); SUnitCtlListG CSimController (Get44980 / Get44984), SUnitNodeG
+  SSimAutoList (Sim.h: m_nC gains the alias m_pCtl), a torpedo's +0x84 CSimAmmo::m_Link.m_pTarget; CGameCameraG's slot 17
+  is sCamera::SetActive; the raw reads sRefTarget subObjects / controllers, sObject _unk_0xa0, CGameSim m_loader->World(),
+  CTerrain::m_maps, MenuCmd::m_page. CrewData.h is left for C6 (the overlay). V1: PASS (DrawPlayerName renamed only).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

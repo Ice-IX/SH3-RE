@@ -69,11 +69,11 @@ int CChildSweeper::Message(int msg, unsigned int p1, unsigned int p2)
     int r;
     if ((m_flags & 2) && (r = m_finder->Message(m_msg, p1, p2)) != 0)
         return r;
-    if ((m_flags & 4) && (r = (int)(*(sAutoList**)((char*)obj + 0x20))->Sweep(m_finder, m_msg)) != 0)
+    if ((m_flags & 4) && (r = (int)((sAutoList*)obj->subObjects)->Sweep(m_finder, m_msg)) != 0)
         return r;
-    if ((m_flags & 8) && (r = (int)(*(sAutoList**)((char*)obj + 0x24))->Sweep(m_finder, m_msg)) != 0)
+    if ((m_flags & 8) && (r = (int)((sAutoList*)obj->controllers)->Sweep(m_finder, m_msg)) != 0)
         return r;
-    if ((m_flags & 0x10) && (r = (int)(*(sAutoList**)((char*)obj + 0xa0))->Sweep(m_finder, m_msg)) != 0)
+    if ((m_flags & 0x10) && (r = (int)((sAutoList*)obj->_unk_0xa0)->Sweep(m_finder, m_msg)) != 0)
         return r;
     return 0;
 }
@@ -106,31 +106,31 @@ void DestroyMapViews(); inline void PG_Req() { delete g_pGuiDials; delete g_pUni
 void PauseSounds();                     // 0x402930 (Game.cpp)
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);    // 0x404400 (Game.cpp)
 #include "../../sh3commands/InOutCmd/MenuCmd.h"   // MenuCmd::ClosePage 0x50fc10; CPageGame::m_108
-// The default ID manager with the slot types this page needs (IMessageNet.h's client view
-// declares int placeholders for slots 3 and 11).
-struct IIDManagerG {
-    virtual void ReleaseID(MsgNet::SIDNet id);                                  // 0
-    virtual void _v01(); virtual void _v02();
-    virtual unsigned int GetNumWorlds();                                        // 3
-    virtual void _v04();
-    virtual void SetLocalWorld(int world);                                      // 5 (+0x14)
-    virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10();
-    virtual unsigned short GetNextID(unsigned short id, unsigned char world);   // 11
-    virtual void _v12();
-    virtual void Trace(const char* text, int level);                            // 13 (+0x34)
-    virtual void _v14(); virtual void _v15();
-    virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
-    virtual void _v20();
-    virtual MsgNet::IBaseObject* FindObject(MsgNet::SIDNet id);                 // 21
-};
+#include "../../Multiplayer/Client.h"   // IClientPlayers, IClientConnection, IClientBarriers (the local client's answers)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // Leaving the game: releases every network ID, closes the in-game pages and overlays.
 // FUNCTION: SH3 0x0044c1e0
 void CPageGame::Refresh()
 {
     PauseSounds();
-    IIDManagerG* mgr = (IIDManagerG*)MsgNet::GetDefaultIDManager();
+    MsgNet::IIDManager* mgr = MsgNet::GetDefaultIDManager();
     MsgNet::SIDNet id;
     for (id.machine = 0; id.machine < mgr->GetNumWorlds(); id.machine++) {
         for (id.id = mgr->GetNextID(0xffff, id.machine); !id.IsNil(); id.id = mgr->GetNextID(id.id, id.machine)) {
@@ -177,15 +177,15 @@ void CPageGame::Refresh()
 extern bool g_bSceneDirty;                      // 0x566644 (game/scene.cpp): one update while the time is stopped
 bool IsTimeStopped();                           // 0x4028d0 (Game.cpp)
 void StopTime(bool stop, bool force);           // 0x403f90 (Game.cpp)
-struct IConnectionG {                           // the local client's 0xab0440ba answer (Multiplayer IClientConnection)
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03(); virtual void _v04();
-    virtual bool IsJoined();                    // slot 5 (+0x14)
-};
-struct IBarriersG {                             // the local client's 0xbac27c49 answer (Multiplayer IClientBarriers)
-    virtual void _v00();
-    virtual short Set(int id);                  // slot 1 (+0x04)
-    virtual bool IsSet(int id);                 // slot 2 (+0x08)
-};
+
+
+
+
+
+
+
+
+
 
 // Per frame while shown: the multiplayer connection check (a lost session stops the time and tells the
 // player once), the start barrier, the report flags, and the in-game updates of the simulation and the
@@ -202,7 +202,7 @@ void CPageGame::Action(float dt)
     GetTimeComprManager()->vf11();
     IMultiplayerSession* session = GetMultiplayerMaster();
     sRuntimeInstance* local = session ? session->GetLocal() : NULL;
-    IConnectionG* conn = !local ? NULL : (IConnectionG*)local->Message(0xab0440ba, 0, 0);
+    IClientConnection* conn = !local ? NULL : (IClientConnection*)local->Message(0xab0440ba, 0, 0);
     if (STAB_SEL(session && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         if (conn && conn->IsJoined())
             m_10f = false;
@@ -220,9 +220,9 @@ void CPageGame::Action(float dt)
         if (g_pGame->m_multiplayer) {
             IMultiplayerSession* s = GetMultiplayerMaster();
             sRuntimeInstance* l = s ? s->GetLocal() : NULL;
-            IBarriersG* barriers = !l ? NULL : (IBarriersG*)l->Message(0xbac27c49, 0, 0);
+            IClientBarriers* barriers = !l ? NULL : (IClientBarriers*)l->Message(0xbac27c49, 0, 0);
             if (barriers) {
-                barriers->Set(2);
+                barriers->SetBarrier(2);
                 m_10d = true;
             }
         }
@@ -230,12 +230,12 @@ void CPageGame::Action(float dt)
     if (m_10d) {
         IMultiplayerSession* s = GetMultiplayerMaster();
         sRuntimeInstance* l = s ? s->GetLocal() : NULL;
-        IBarriersG* barriers = !l ? NULL : (IBarriersG*)l->Message(0xbac27c49, 0, 0);
+        IClientBarriers* barriers = !l ? NULL : (IClientBarriers*)l->Message(0xbac27c49, 0, 0);
         if (!barriers) {
             m_10d = false;
             return;
         }
-        if (barriers->IsSet(2)) {
+        if (barriers->IsBarrierSet(2)) {
             sRefTarget* mp = (sRefTarget*)g_pGame->m_multiplayer;
             if (mp)
                 mp->Action(0);
@@ -284,33 +284,33 @@ void CPageGame::Action(float dt)
 // ---- views for the player-name labels (Mission / the multiplayer plugin)
 class CUnit;
 #include "../../Mission/MisUnitsConfig.h"
-struct SPlayerNameG { char _pad_0[3]; char m_name[1]; };    // +0x03
-struct IPlayerNamesG {                  // the local multiplayer object's 0xab0550ba answer
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05();
-    virtual SPlayerNameG* GetPlayer(int slot);  // slot 6 (+0x18)
-    virtual void _v07(); virtual void _v08(); virtual void _v09();
-    virtual int GetLocalWorld();                // slot 10 (+0x28)
-};
-struct SUnitInfoG { char _pad_0[0x60]; int m_60; };         // +0x60  1, 2: a player's unit
-struct SUnitCtlListG {                  // the player-unit controller (0x2dd7aa04) of CGameSim::m_7f8
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16();
-    virtual sAutoList* GetPlayers();    // slot 17 (+0x44)
-    virtual sAutoList* GetTorpedoes();  // slot 18 (+0x48)
-};
-struct SUnitNodeG { void* _vt; SUnitNodeG* next; int _8; sController* m_obj; };   // +0x0c the unit's controller
+
+
+
+
+
+
+
+
+#include "../../Sim/Amun.h"           // CSimController's lists (SSimAutoList), CSimAmmo::m_Link: the shooter
+
+
+
+
+
+
+
+
+
+
 
 // Draws a player's name above a unit (data: the unit's CUnit, state 1 or 2).
 // STUB: SH3 0x0044c860 -- logic complete; esi/edi swapped (the original keeps cam in esi and the names object in edi)
-void DrawPlayerName(sCamera* cam, sController* obj, SUnitInfoG* data, unsigned int color, float height)
+void DrawPlayerName(sCamera* cam, sController* obj, CUnit* data, unsigned int color, float height)
 {
     IMultiplayerSession* session = GetMultiplayerMaster();
     sRuntimeInstance* local = session ? session->GetLocal() : NULL;
-    IPlayerNamesG* names = !local ? NULL : (IPlayerNamesG*)local->Message(0xab0550ba, 0, 0);
+    IClientPlayers* names = !local ? NULL : (IClientPlayers*)local->Message(0xab0550ba, 0, 0);
     sObject* geom = (sObject*)obj->target;
     if (geom && names) {
         float scr[2];
@@ -327,16 +327,16 @@ void DrawPlayerName(sCamera* cam, sController* obj, SUnitInfoG* data, unsigned i
         p[1] *= 10.0f;
         p[2] *= 10.0f;
         if (cam->ProjectToViewport(scr, p)) {
-            int slot = ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->GetPlayerSlot((CUnit*)data);
-            SPlayerNameG* player = names->GetPlayer(slot);
+            int slot = ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->GetPlayerSlot(data);
+            SPlayerId* player = names->FindPlayerBySlot(slot);
             if (player) {
                 CFont* font = g_pMenuFonts->GetFont(5);
                 if (font) {
-                    font->Render(cam, scr[0] - 250.0f, scr[1] + 30.0f, 500.0f, 60.0f, player->m_name, 5, color,
+                    font->Render(cam, scr[0] - 250.0f, scr[1] + 30.0f, 500.0f, 60.0f, player->m_Name, 5, color,
                                    1.0f, 1.0f, 0, 0, 0, 0);
                     return;
                 }
-                cam->WriteText((int)scr[0], (int)scr[1], 0, player->m_name, color, -1);
+                cam->WriteText((int)scr[0], (int)scr[1], 0, player->m_Name, color, -1);
             }
         }
     }
@@ -348,23 +348,23 @@ void CPageGame::DrawPlayerNames(sCamera* cam)
 {
     if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         CGameSim* sim = g_pGame->m_sim;
-        if ((int)cam->worldObject == *(int*)(*(char**)((char*)sim + 0xc4) + 0x2240) && sim->m_player) {
-            SUnitCtlListG* ctl = (SUnitCtlListG*)utl::FindCtl(sim->m_player, 0x2dd7aa04, false);
+        if (cam->worldObject == sim->m_loader->World() && sim->m_player) {
+            CSimController* ctl = (CSimController*)utl::FindCtl(sim->m_player, SIMCONTROLLER_CLASSID, false);
             if (g_pGame->m_net.m_showNamesOnTorpedos) {
-                for (SUnitNodeG* n = (SUnitNodeG*)ctl->GetTorpedoes(); n; n = n->next) {
-                    sController* obj = n->m_obj;
-                    sRuntimeInstance* owner = *(sRuntimeInstance**)((char*)obj + 0x84);
-                    SUnitInfoG** info;
-                    if (owner && (info = (SUnitInfoG**)owner->Message(0x9b191bf3, 0x4b911073, 0)) != NULL && *info &&
-                        ((*info)->m_60 == 1 || (*info)->m_60 == 2))
+                for (SSimAutoList* n = (SSimAutoList*)ctl->Get44984(); n; n = (SSimAutoList*)n->next) {
+                    sController* obj = n->m_pCtl;
+                    sRefTarget* owner = ((CSimAmmo*)obj)->m_Link.m_pTarget;
+                    CUnit** info;
+                    if (owner && (info = (CUnit**)owner->Message(0x9b191bf3, 0x4b911073, 0)) != NULL && *info &&
+                        ((*info)->m_nCommander == 1 || (*info)->m_nCommander == 2))
                         DrawPlayerName(cam, obj, *info, 0xff0000ff, 0.05f);
                 }
             }
             if (g_pGame->m_net.m_showPlayersNames) {
-                for (SUnitNodeG* n = (SUnitNodeG*)ctl->GetPlayers(); n; n = n->next) {
-                    sController* obj = n->m_obj;
-                    SUnitInfoG** info = (SUnitInfoG**)obj->Message(0x9b191bf3, 0x4b911073, 0);
-                    if (info && *info && ((*info)->m_60 == 1 || (*info)->m_60 == 2))
+                for (SSimAutoList* n = (SSimAutoList*)ctl->Get44980(); n; n = (SSimAutoList*)n->next) {
+                    sController* obj = n->m_pCtl;
+                    CUnit** info = (CUnit**)obj->Message(0x9b191bf3, 0x4b911073, 0);
+                    if (info && *info && ((*info)->m_nCommander == 1 || (*info)->m_nCommander == 2))
                         DrawPlayerName(cam, obj, *info, 0xffff77ff, 0.2f);
                 }
             }
@@ -396,7 +396,7 @@ CPageGame::~CPageGame()
 #include "../../Menu/PageLoading.h"    // CLoadingPage ("Page loading")
 // CGameSim::LoadScene 0x4d7fe0 and CGameInfo::RegisterIDs 0x4e43e0 are declared in ../GameShared.h.
 //
-class CTerrainMaps;
+#include "../../game/Terrain.h"     // CTerrain::m_maps
 int CreateMapViews(char* cfg, CTerrainMaps* maps);     // 0x4a8e40
 extern char g_LastMission[];            // 0x5fce08
 extern int g_gameMode;                  // 0x5fd914
@@ -405,21 +405,21 @@ extern CGameSim* g_pMonitorSim;         // 0x5fefc0 (game/GameInfoSensor.cpp; al
 void ResetCampaignState();              // 0x4445d0
 void StopTime(bool stop, bool force);   // 0x403f90
 #include "../../sh3commands/SH3Commands.h"   // CGame::m_panel
-struct IBarrierG {                      // the local multiplayer object's 0xbac27c49 answer
-    virtual void _v00();
-    virtual void Enter(int a);          // slot 1 (+0x04)
-    virtual bool Wait(int a);           // slot 2 (+0x08)  true while the others are not there
-};
-inline IIDManagerG* IDManager() { return (IIDManagerG*)MsgNet::GetDefaultIDManager(); }
-__forceinline IPlayerNamesG* GetPlayerNames()
+
+
+
+
+
+inline MsgNet::IIDManager* IDManager() { return MsgNet::GetDefaultIDManager(); }
+__forceinline IClientPlayers* GetPlayerNames()
 {
     IMultiplayerSession* session = GetMultiplayerMaster();
     sRuntimeInstance* local = session ? session->GetLocal() : NULL;
     if (!local)
         return NULL;
-    return (IPlayerNamesG*)local->Message(0xab0550ba, 0, 0);
+    return (IClientPlayers*)local->Message(0xab0550ba, 0, 0);
 }
-__forceinline IBarrierG* GetBarrier()
+__forceinline IClientBarriers* GetBarrier()
 {
     IMultiplayerSession* session = GetMultiplayerMaster();
     if (!session)
@@ -427,7 +427,7 @@ __forceinline IBarrierG* GetBarrier()
     sRuntimeInstance* local = session->GetLocal();
     if (!local)
         return NULL;
-    return (IBarrierG*)local->Message(0xbac27c49, 0, 0);
+    return (IClientBarriers*)local->Message(0xbac27c49, 0, 0);
 }
 
 // Loads the mission scene behind the loading page (multiplayer: tags the player units).
@@ -474,14 +474,14 @@ void CPageGame::ResetAlpha()
     case 0: {
         char* state = (char*)g_pGame->m_sim->m_units + 0x2c18;
         STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->GetState()->Command(0x12d, state)) STAB_ORIG(GetMultiplayerMaster()->GetState()->Command(0x12d, state))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
-        IDManager()->SetLocalWorld(0);
+        IDManager()->SetCrtWorld(0);
         break;
     }
     case 1:
         sprintf(g_LastMission, "%s/%s", GetDataPath(), "themap.map");
         if (GetPlayerNames()) {
-            IPlayerNamesG* names = GetPlayerNames();
-            IDManager()->SetLocalWorld(names->GetLocalWorld());
+            IClientPlayers* names = GetPlayerNames();
+            IDManager()->SetCrtWorld(names->GetMasterSlot());
         }
         break;
     case 3:
@@ -520,20 +520,20 @@ void CPageGame::ResetAlpha()
         }
     }
     IDManager()->Trace(">>>>> After ActivatePage", 0xff);
-    CreateMapViews("data/menu/cfg/Maps.cfg", *(CTerrainMaps**)((char*)g_pGame->m_sim->m_terrain + 0x70));
+    CreateMapViews("data/menu/cfg/Maps.cfg", g_pGame->m_sim->m_terrain->m_maps);
     IDManager()->Trace(">>>>> After LoadTerrainMaps", 0xff);
     if (session && session->GetMode() == 1)
         session->_v14();
     if (g_pGame && g_pGame->m_multiplayer) {
         sRuntimeInstance* mp = g_pGame->m_multiplayer;
-        IBarrierG* barrier = GetBarrier();
+        IClientBarriers* barrier = GetBarrier();
         if (barrier) {
-            barrier->Enter(1);
+            barrier->SetBarrier(1);
             // SH3B-42 / MP-106: the wait for the other players' loads.  Its limit is the client's (Multiplayer
             // Client.cpp IsBarrierSet: past it the client leaves as on a lost connection, and Wait turns false);
             // here the loop also looks at the window's message queue (PM_NOREMOVE: no posted message is taken;
             // messages SENT to the window by other threads are delivered inside the call, as by every PeekMessage), so that Windows does not mark the game "not responding" while it waits.
-            while ((barrier = GetBarrier()) != NULL && barrier->Wait(1)) {
+            while ((barrier = GetBarrier()) != NULL && barrier->IsBarrierSet(1)) {
                 ((sRefTarget*)mp)->Action(0);
                 STAB_DO(MSG m; PeekMessageA(&m, NULL, 0, 0, PM_NOREMOVE))
             }
@@ -558,15 +558,15 @@ void CPageGame::ResetAlpha()
     Show(true, 0, true);
 }
 
-// The camera as the page's Draw sees it (slot 17).
-struct CGameCameraG {
-    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
-    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
-    virtual void _v8(); virtual void _v9(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16();
-    virtual void Flush();                               // slot 17 (+0x44)
-};
+
+
+
+
+
+
+
+
+
 
 // Renders the 3D world (and the multiplayer name labels) unless the current command page is
 // one that covers the whole screen: navigation map, attack map, captain's log, mission orders,
@@ -576,7 +576,7 @@ void CPageGame::Draw(void* cam)
 {
     if (m_state == 1 && !m_10d) {
         MenuItem* page = (MenuItem*)m_108;
-        if (page && (page = *(MenuItem**)((char*)page + 0x44)) != NULL) {
+        if (page && (page = ((MenuCmd*)page)->m_page) != NULL) {
             switch (page->ID[0]) {
             case 0x31000000:
             case 0x32000000:
@@ -593,7 +593,7 @@ void CPageGame::Draw(void* cam)
                 break;
             }
         }
-        ((CGameCameraG*)cam)->Flush();
+        ((sCamera*)cam)->SetActive();
         MenuGroup::Draw(cam);
     }
 }

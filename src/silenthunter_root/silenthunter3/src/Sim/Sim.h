@@ -292,7 +292,7 @@ void SimUpdateMatrices(sObject *obj, int flags, bool act);
 // An auto list with a counter or owner (obj_Hydro, wpn_Cannon) (vftable 0x10033e10; its ??_G is the ICF survivor 0x10019320).   // FITTED
 struct SSimAutoList : public sAutoList
 {
-    int m_nC;                               // +0x0C
+    union { int m_nC; CSimController *m_pCtl; };    // +0x0C  the member (a unit list: its controller)
     SSimAutoList() : sAutoList(0) { m_nC = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nC = c; }   // FITTED (cmdr_AIShip::vf32's role lists)
 };
 
