@@ -110,9 +110,7 @@ public:
     char           m_FifoBuf[10000];    // +0x00F0
     unsigned short m_nId;               // +0x2800
     CStaticMessage m_Send;              // +0x2804
-    char           m_SendPad[0x100];
     CStaticMessage m_Recv;              // +0x3E08
-    char           m_RecvPad[0x100];
     CGSPacker      m_Packer;            // +0x540C
     unsigned int   m_nPingTime;         // +0x5D24
     unsigned int   m_nLastRecv;         // +0x5D28

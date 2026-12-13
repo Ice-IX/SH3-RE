@@ -1808,6 +1808,12 @@ listed here and in the commit):
   ILobbyCallback and Session.h's SSessionInfo go; CSession::Set reads SGSSessionInfo by the library's names (the
   crosswise fields spelled out).  The lobby factories are declared in GSLobby.h.  V1: CGSSession::RemovePlayer
   loads m_nCountB before m_nCountA in one sum (operand order only); CLobby's vftable symbol renamed -- accepted.
+- GameService results / message / packer: new GSResult.h holds SResultEntry / SGameResult (the copies in GSResult.cpp,
+  GSPacker.h, GameServer.h and IcfFolds.cpp go).  GameServer.h's CStaticMessage and CGSPacker views go (GSMessage.h,
+  GSPacker.h).  GSMessage.h's CStaticMessage takes the server's SGSMsgHeader base (the handlers' +4 view) and the
+  0x100 bytes it lacked (m_Tail; 0x1604 = the stride of m_MsgA / m_MsgB and m_Send / m_Recv), so GameClient.h's
+  m_SendPad / m_RecvPad go.  V1: ??_G / ??_ECStaticMessage pass 0x1604 instead of 0x1504 to VS2022's sized
+  operator delete (as with CGSTimer) -- accepted, to be confirmed.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

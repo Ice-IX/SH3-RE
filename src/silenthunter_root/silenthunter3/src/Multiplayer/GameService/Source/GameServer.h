@@ -24,23 +24,7 @@ public:
     bool Match(const char *name);                           // 0x10041b80
     void Clear();                                           // 0x10041bc0
 };
-struct SResultEntry                 // GSResult.cpp (0x20 bytes)
-{
-    char         m_Name[16];
-    unsigned int m_n[4];
-};
-struct SGameResult                  // GSResult.cpp (0x114 bytes)
-{
-    SGameResult();                                          // 0x10045590
-    ~SGameResult();                                         // 0x100085e0 (ICF: an empty member)
-    void Clear();                                           // 0x10045450
-    void Copy(SGameResult *from);                           // 0x10045480
-    bool Get(unsigned short i, SResultEntry *e);            // 0x10045500
-    bool Equals(SGameResult *o);                            // 0x100455c0
-    unsigned int   m_n[4];          // +0x00
-    unsigned short m_nCount;        // +0x10
-    SResultEntry   m_Entries[8];    // +0x14
-};
+#include "GSResult.h"                          // SResultEntry, SGameResult (GSResult.cpp, 0x114 bytes)
 class CGSSelect                     // GSSelect.cpp (0xc08 bytes)
 {
 public:
@@ -68,64 +52,9 @@ public:
     int            m_nCount;        // +0x08
     ServerPlayer  *m_Players[8];    // +0x0C
 };
-struct SGSMsgHeader                 // FITTED: the message's header and data as the handlers see them (+0x04)
-{
-    unsigned char  m_nDest;         // +0x00
-    unsigned short m_nFrom;         // +0x02
-    unsigned short m_nId;           // +0x04
-    unsigned char  m_nType;         // +0x06
-    bool           m_bReliable;     // +0x07
-    int            m_nSize;         // +0x08
-    char           m_Data[0x15f4];  // +0x0C
-};
-class CStaticMessage : public SGSMsgHeader  // GSMessage.cpp (0x1604 bytes; GSMessage.h's view is 0x100 bytes short)
-{
-public:
-    CStaticMessage();                                       // 0x1003ed10
-    virtual ~CStaticMessage();                              // 0x1003ebf0
-    char *ToString();                                       // 0x1003f010
-    int ReadMsg(char *buf, int size, bool raw, CSimpleCrypt *crypt);   // 0x1003ed50
-    bool MakeMsg(unsigned short id, unsigned char type, unsigned char dest, unsigned short from, void *data,
-                 int size, bool reliable);                  // 0x1003ec00
-};
-class CGSPacker                     // GSPacker.cpp (0x918 bytes)
-{
-public:
-    CGSPacker();                                            // 0x1003f0d0
-    virtual ~CGSPacker();                                   // 0x1003f100
-    bool PackNewMaster(CStaticMessage *msg, unsigned short p2);     // 0x1003f780
-    bool PackLockSession(CStaticMessage *msg, bool p2);     // 0x1003fde0
-    bool PackEnableMaster(CStaticMessage *msg, bool p2, bool p3, unsigned short p4);    // 0x1003ffd0
-    bool UnpackServerTime(CStaticMessage *msg, unsigned int *p2, unsigned short *p3);   // 0x1003fa00
-    bool PackServerTime2(CStaticMessage *msg, unsigned int p2, unsigned int p3, unsigned short p4);   // 0x1003fa50
-    bool UnpackPlayerData(CStaticMessage *msg, void *p2, void *p3);                     // 0x1003fb80
-    bool PackKick(CStaticMessage *msg, unsigned short p2);                              // 0x1003fc40
-    bool UnpackKick(CStaticMessage *msg, unsigned short *p2);                           // 0x1003fca0
-    bool UnpackLockSession(CStaticMessage *msg, bool *p2);                              // 0x1003fe40
-    bool PackServerPing(CStaticMessage *msg, unsigned int p2, unsigned int p3);         // 0x1003fe90
-    bool UnpackServerPing(CStaticMessage *msg, unsigned int *p2, unsigned int *p3);     // 0x1003ff00
-    bool UnpackStartGame(CStaticMessage *msg, bool *p2);                                // 0x10040100
-    bool PackUdpConnect(CStaticMessage *msg);                                           // 0x1003f120
-    bool UnpackUdpConnect(CStaticMessage *msg);                                         // 0x1003f3c0
-    bool PackDisconnect(CStaticMessage *msg, unsigned char p2);                         // 0x1003f8e0
-    bool PackSessionInfo(CStaticMessage *msg, unsigned short p2, unsigned int p3, char *p4);         // 0x1003fcf0
-    bool UnpackSessionInfo(CStaticMessage *msg, unsigned short *p2, unsigned int *p3, char *p4);     // 0x1003fd70
-    bool UnpackGameResult(CStaticMessage *msg, SGameResult *r);                         // 0x100402b0
-    bool PackStartGame(CStaticMessage *msg, bool p2);                                   // 0x100400a0
-    bool PackMsgCC(CStaticMessage *msg, unsigned short p2, unsigned int p3, bool p4);   // 0x100403c0
-    bool UnpackRegister(CStaticMessage *msg, char *p2, char *p3, bool *p4, char *p5);   // 0x1003f210
-    bool PackRegister2(CStaticMessage *msg, unsigned short p2, char *p3, char *p4, unsigned int p5,
-                       unsigned int p6, bool p7, bool p8);  // 0x1003f280
-    bool PackUdpAddress(CStaticMessage *msg, unsigned short p2, unsigned int p3, unsigned short p4,
-                        unsigned int p5, unsigned short p6);                            // 0x1003f3f0
-    bool UnpackUdpAddress(CStaticMessage *msg, unsigned short *p2, unsigned int *p3, unsigned short *p4,
-                          unsigned int *p5, unsigned short *p6);                        // 0x1003f480
-    bool PackNewPlayer(CStaticMessage *msg, unsigned short p2, char *p3, bool p4);      // 0x1003f6a0
-    bool PackPlayerLeft(CStaticMessage *msg, unsigned short p2);                        // 0x1003f830
-    bool UnpackMsgCC(CStaticMessage *msg, unsigned short *p2, unsigned int *p3, bool *p4);  // 0x10040430
-    unsigned short m_nId;                                   // +0x04
-    char m_Data[0x912];
-};
+#include "GSMessage.h"                         // SGSMsgHeader, CStaticMessage (GSMessage.cpp, 0x1604 bytes)
+#include "GSBitStream.h"
+#include "GSPacker.h"                          // CGSPacker (GSPacker.cpp, 0x918 bytes)
 #include "GSSession.h"                         // CGSSession (GSSession.cpp, 0x254 bytes)
 class CGSIdMap                      // GSRegistry.cpp (0x104 bytes)
 {

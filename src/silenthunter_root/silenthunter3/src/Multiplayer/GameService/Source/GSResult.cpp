@@ -1,35 +1,12 @@
 // GSResult.cpp - the game result record (Multiplayer.act, 0x10045450-0x100456a8, the object before
 // ServerPlayer.cpp): four values and up to eight named entries of four values each; GSPacker.cpp packs it.
 // Equals tolerates a difference of 2 in the entries' second and third values.  No __FILE__: the file name and
-// every name are ours (GSPacker.cpp keeps its own view).  No /GS (docs/multiplayer.md).
+// every name are ours.  No /GS (docs/multiplayer.md).
 #include <string.h>
 #include "../../../Kernel/Kernel.h"
 #include "GSItem.h"
 
-struct SResultEntry
-{
-    char         m_Name[16];
-    unsigned int m_n[4];
-};
-
-struct SGameResult
-{
-    unsigned int   m_n[4];          // +0x00
-    unsigned short m_nCount;        // +0x10
-    SResultEntry   m_Entries[8];    // +0x14
-
-    SGameResult();
-    void Clear();
-    void Copy(SGameResult *from);
-    bool Add(SResultEntry *e);
-    bool Get(unsigned short i, SResultEntry *e);
-    SResultEntry *Find(const char *name);
-    bool Equals(SGameResult *o);
-    bool SameCount(SGameResult *o)
-    {
-        return o && this != o && m_nCount == o->m_nCount && m_nCount <= 8;
-    }
-};
+#include "GSResult.h"     // SResultEntry, SGameResult
 
 // FUNCTION: MULTIPLAYER 0x10045450
 void SGameResult::Clear()

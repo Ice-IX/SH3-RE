@@ -20,18 +20,26 @@ const char *GSDestinationName(unsigned char v);             // 0x10045dc0 (GSNam
 
 #include "SimpleCrypt.h"         // CSimpleCrypt (SimpleCrypt.cpp)
 
-class CStaticMessage
+// The message's header and data as the handlers see them (the server's Accepts / Route / Filter take it: a base
+// at +4 of the message).
+struct SGSMsgHeader
+{
+    unsigned char  m_nDest;         // +0x00 (the message's +0x04)
+    unsigned short m_nFrom;         // +0x02
+    unsigned short m_nId;           // +0x04
+    unsigned char  m_nType;         // +0x06
+    bool           m_bReliable;     // +0x07
+    int            m_nSize;         // +0x08
+    char           m_Data[GS_MSG_DATA];     // +0x0C (the message's +0x10)
+};
+
+// 0x1604 bytes (the strides of the server's and the client's message members).
+class CStaticMessage : public SGSMsgHeader
 {
 public:
-    unsigned char  m_nDest;         // +0x04
-    unsigned short m_nFrom;         // +0x06
-    unsigned short m_nId;           // +0x08
-    unsigned char  m_nType;         // +0x0A
-    bool           m_bReliable;     // +0x0B
-    int            m_nSize;         // +0x0C
-    char           m_Data[GS_MSG_DATA];     // +0x10
     char           m_Text[0x400];   // +0x1004
     char           m_Hex[0x100];    // +0x1404
+    char           m_Tail[0x100];   // +0x1504 (not touched by GSMessage.cpp)
 
     CStaticMessage();
     virtual ~CStaticMessage();

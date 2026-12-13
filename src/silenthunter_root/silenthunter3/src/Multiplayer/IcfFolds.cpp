@@ -37,11 +37,7 @@ SPagePlayer::~SPagePlayer()
 {
 }
 
-// GameServer.h's SGameResult (0x114 bytes; GSResult.cpp)
-struct SGameResult
-{
-    ~SGameResult();
-};
+#include "GameService/Source/GSResult.h"   // SGameResult (0x114 bytes; GSResult.cpp)
 
 SGameResult::~SGameResult()
 {

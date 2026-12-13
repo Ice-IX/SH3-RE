@@ -4,22 +4,7 @@
 #ifndef GSPACKER_H
 #define GSPACKER_H
 
-// A game result (our view of the library's result object; the calls bind by address): four values and
-// up to eight player entries.
-struct SResultEntry
-{
-    char         m_Name[16];
-    unsigned int m_n[4];
-};
-struct SGameResult
-{
-    unsigned int   m_n[4];          // +0x00
-    unsigned short m_nCount;        // +0x10
-    SResultEntry   m_Entries[8];    // +0x14
-    void Clear();                                           // 0x10045450
-    bool Add(SResultEntry *e);                              // 0x100454c0
-    bool Get(unsigned short i, SResultEntry *e);            // 0x10045500
-};
+#include "GSResult.h"                           // SResultEntry, SGameResult
 
 class CGSPacker
 {
