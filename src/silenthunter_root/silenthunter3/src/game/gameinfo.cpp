@@ -2689,11 +2689,11 @@ __forceinline void DatedCrewReport(CGameInfo *, CGameSim *, int, int, int, long,
 // FUNCTION: SH3 0x00500210 (logic fix: the crew message is queued only with the log entry, DatedCrewReport)
 bool CGameInfo::OnHit(SRayHit *hit)
 {
-    SEventTarget *src = (SEventTarget *)hit->m_pSource;
-    if (src->m_a0 && hit->m_pBody && ((obj_Hydro *)hit->m_pBody)->m_p) {   // a game event on an enemy unit whose m_104 fell below m_100 (a hit, presumably): hit counters + crew report 0x255
+    amun_Torpedo *src = (amun_Torpedo *)hit->m_pSource;
+    if (src->m_pA0 && hit->m_pBody && ((obj_Hydro *)hit->m_pBody)->m_p) {   // a torpedo hit on an enemy unit before the end of its run (distance run below its range): hit counters + crew report 0x255
         int side = ((obj_Hydro *)hit->m_pBody)->m_p->m_nSide, mine = m_side;
         if ((mine == 2 && side == 1) || (mine == 1 && side == 2)) {
-            if (src->m_104 < src->m_100) {
+            if (src->m_vFC[2] < src->m_vFC[1]) {
                 m_1fea70++;
                 m_1feaa0++;
                 { long date, time; GetDateTimeFromSystemTime(&m_sim->m_time, &date, &time); DatedCrewReport(this, m_sim, 0x255, 2, 0, date, time); }

@@ -1571,6 +1571,8 @@ listed here and in the commit):
   m_pNet, m_a0 m_pA0 (its pointee, a block of unknown type, stays the small view STorpA0), m_range m_fF8 - so the
   "target range" is that field, named a timer in Torpedo.h: to settle in C9); CUnitNet is CSimNetCtl (m_model is
   m_pCtl, tested IsKindOf(SIMAMMO_CLASSID)). CDetection / CSensorsObj stay for the Sensors pass. V1: PASS.
+- gameinfo_decls.h's SEventTarget (the hit source in CGameInfo::OnHit) is amun_Torpedo: m_a0 = m_pA0, m_100 / m_104 =
+  m_vFC[1] (range) / m_vFC[2] (distance run): a torpedo hit before the end of its run counts. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
