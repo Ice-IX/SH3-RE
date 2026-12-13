@@ -1876,6 +1876,8 @@ listed here and in the commit):
   m_vPoint, +0x2C m_fEnergy, +0x30 m_pBody, whose "->parent" (+0x2C) is sController::target).  Line-for-line.
   V1: symbol names only (OnCollision -> OnHit, OnExplosion -> OnImpact, the vftables' names); the bodies are
   identical.  C5's inventory is now down to the keeps listed above.
+- The three FLD macros (SH3CtlCommon.h, SoundCommon.h, CBCommon.h) had no users left: each is a comment line now
+  (line counts kept).  V1 PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

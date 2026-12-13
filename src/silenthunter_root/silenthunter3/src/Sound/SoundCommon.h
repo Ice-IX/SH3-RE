@@ -170,7 +170,7 @@ struct CSListener
 CSListener *CreateListener();                                   // 0x100056b0
 void DestroyListener();                                         // 0x100056f0
 
-#define FLD(type, p, ofs) (*(type *)((char *)(p) + (ofs)))
+// (FLD, the raw field macro, is gone: cleanup C5)
 
 // Utils.dll (called through its import thunk)
 #include "../Utils/UtilsDefs.h"

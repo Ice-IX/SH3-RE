@@ -7,7 +7,7 @@
 #include "../../property/property.h"
 #include "../../Utils/UtilsInterfaces.h"
 
-#define FLD(type, p, ofs) (*(type *)((char *)(p) + (ofs)))
+// (FLD, the raw field macro, is gone: cleanup C5)
 
 // The exported classes (CFollowPath, CFreeMove, COptical).
 #ifdef CAMERABEHAVIOR_EXPORTS

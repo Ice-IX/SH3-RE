@@ -6,7 +6,7 @@
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 
-#define FLD(type, p, ofs) (*(type *)((char *)(p) + (ofs)))
+// (FLD, the raw field macro, is gone: cleanup C5)
 
 // out = tr * v (cdecl, 0x10003790; defined in an earlier TU, as in CameraBehavior.act's
 // AxisRender.cpp; name not attested)
