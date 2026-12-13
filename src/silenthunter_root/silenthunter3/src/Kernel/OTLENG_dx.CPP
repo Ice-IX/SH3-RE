@@ -18,8 +18,6 @@
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 STAB_SWITCH(FixKernelControllers, 1)    // K-Controllers (4): SetSwapTarget / SetSwapSource rectangle height
 
-// sTexture fields Kernel.h leaves anonymous (TEXMGR_dx.CPP owns the class)
-
 // The face planes and texture coordinates: sGeometry's untyped buffers
 typedef float sPlane[4];
 typedef float sTexCoord[2];
@@ -546,9 +544,9 @@ unsigned int GetEngineCaps(EngineCaps what)
 void SetViewport(int, int)
 {
     for (sCamera *c = sCamera::camlist; c; c = (sCamera *)c->next)
-        c->SetParameters(*(float *)((char *)c + 0xb4), *(float *)((char *)c + 0xb8), *(float *)((char *)c + 0xbc),
-                         *(float *)((char *)c + 0xc0), c->zFar, c->zNear, c->scaleX,
-                         *(float *)((char *)c + 0xec), 0, 0);
+        c->SetParameters(c->viewLeft, c->viewTop, c->viewRight,
+                         c->viewBottom, c->zFar, c->zNear, c->scaleX,
+                         c->scaleY, 0, 0);
 }
 
 // FUNCTION: KERNEL 0x10011330
@@ -775,7 +773,7 @@ void SetStageState(int stage, sMaterial *m, unsigned __int64 func, unsigned __in
     static DWORD TSSType[7] = {                   // 0x10069494 the state of fields 1..7
         D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_COLORARG0, D3DTSS_COLORARG0,
         D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2, D3DTSS_ALPHAARG0 };
-    float *bias = (float *)((char *)m + 0x90);
+    float *bias = m->lodBias;
     if (bias[stage] != StageLodBias[stage]) {
         StageLodBias[stage] = bias[stage];
         pD3DDevice->SetSamplerState(stage, D3DSAMP_MIPMAPLODBIAS, *(DWORD *)&StageLodBias[stage]);
@@ -807,7 +805,7 @@ void SetStageState(int stage, sMaterial *m, unsigned __int64 func, unsigned __in
             diff = (diff & ~FieldMask[i]) >> FieldBits[i];
         }
     }
-    DWORD tf = ((DWORD *)((char *)m + 0x80))[stage];
+    DWORD tf = m->_unk_0x80[stage];
     if (tf && tf != StageTFactor[0]) {
         StageTFactor[0] = tf;
         pD3DDevice->SetRenderState(D3DRS_TEXTUREFACTOR, tf << 24 | tf >> 8);
@@ -982,7 +980,7 @@ void ActivateMaterial(sMaterial *m, bool)
             s = sMaterial::pGlobalPixelShader;
         if (s) {
             s->Load();
-            ps = *(IDirect3DPixelShader9 **)((char *)s + 0x30);
+            ps = s->shader;
         }
         if (ps != CurPixelShader) {
             CurPixelShader = ps;
@@ -1741,8 +1739,8 @@ void sCamera::SetActive()
     proj._44 = 0;
     pD3DDevice->SetTransform(D3DTS_PROJECTION, &proj);
     if (activeCamera && activeCamera != this) {
-        for (int i = 0; i < *(int *)((char *)activeCamera + 0x15c); i++) {
-            sLight *l = ((sLight **)((char *)activeCamera + 0x10c))[i];
+        for (int i = 0; i < activeCamera->nLights; i++) {
+            sLight *l = activeCamera->lights[i];
             if (l) {
                 int s = l->slot;
                 if (s != -1 && LightSlots[s].light == l && LightSlots[s].enabled) {
