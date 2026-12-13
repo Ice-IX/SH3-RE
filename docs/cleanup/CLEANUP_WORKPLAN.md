@@ -1527,6 +1527,10 @@ listed here and in the commit):
   are m_bSwitch[12] / m_bLocked[12] (NoEventCamera). CSimUnitC (PageEventCamera) is sObject, its +0x94 world.t[1].
   V1, accepted (codegen only): CPageGameplaySettings::UpdateChecks addresses m_bSwitch[i] with base and index
   registers swapped.
+- PagesG_ext.h's slot views go: CGameVirtG is CGame (LeaveGame, virtual in Game.h), CGameSimVirtG's slot 9 is
+  CGameSim::Action (called with 0), INetReadyG is Multiplayer's IClientConnection (slot 5 IsJoined). PageNetFinal's
+  ColisionableObject +0xb8 is m_fMaxHitPoints (the remaining hit points). V1, accepted (codegen only):
+  CPageNetFinal::ResetAlpha passes Action's float 0 by push ecx / mov [esp], 0 instead of push 0.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

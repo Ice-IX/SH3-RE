@@ -40,35 +40,9 @@ sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);                     // 0x404400
 void ShowNetError(int code);                                                     // 0x40a430 (NetSettings.h)
 
-// CGame's virtual slots 27/28 (Game.h declares EnterGame/LeaveGame non-virtual; request).
-struct CGameVirtG {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
-    virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23();
-    virtual void _v24(); virtual void _v25(); virtual void _v26();
-    virtual void EnterGame();                       // slot 27 (+0x6c) 0x4086c0
-    virtual void LeaveGame();                       // slot 28 (+0x70) 0x408870
-};
-#define GameVirt() ((CGameVirtG*)g_pGame)
-
-// CGameSim (sObject) slot 9 with one int argument.
-struct CGameSimVirtG {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08();
-    virtual void Slot9(int);                        // slot 9 (+0x24)
-};
-
-// The multiplayer master's slot 9 object (MPMaster.h GetLocal) and the 0xab0440ba interface
-// found through it.
-struct INetReadyG {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04();
-    virtual bool IsReady();                         // slot 5 (+0x14)
-};
+// (CGame::LeaveGame, CGameSim::Action and the client's IClientConnection (0xab0440ba): Game.h, game/GameSim.h,
+// Multiplayer/Client.h.)
+#include "../../Multiplayer/Client.h"
 
 // ---- Game.cpp: the shared message box page.
 #include "PageMessage.h"

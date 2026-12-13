@@ -1,6 +1,7 @@
 #include "StdAfx.h"  // PageNetFinal.cpp -- the "Page net final" menu page (id 0x54000000).
 // TU name reconstructed; code 0x486450-0x4867ff, .rdata 0x525888-0x52592f.  Part of sh3.exe.
 #include "PagesG_ext.h"
+#include "../../SH3Collisions/ColisionableObject.h"   // ColisionableObject (0x3420f55b)
 #include "PageNetFinal.h"
 #include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00486450
@@ -32,7 +33,7 @@ int CPageNetFinal::Message(int msg, unsigned int a, unsigned int b)
             SH3Commands::PostCommand(0x1d, 0, 0, 0);
             break;
         case 0x54000002:
-            GameVirt()->LeaveGame();
+            g_pGame->LeaveGame();
             break;
         }
     }
@@ -73,18 +74,18 @@ void CPageNetFinal::ResetAlpha()
         g_pGame->m_7a0 = 0x2e000000;
         sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x3420f55b, false);
         if (ctl)
-            *(int*)((char*)ctl + 0xb8) = 0;
+            ((ColisionableObject*)ctl)->m_fMaxHitPoints = 0;   // the remaining hit points
     }
     IMultiplayerSession* master = GetMultiplayerMaster();
     sRuntimeInstance* local;
     sRuntimeInstance* ready;
     if (master && (local = master->GetLocal()) != 0
         && (ready = (sRuntimeInstance*)local->Message(0xab0440ba, 0, 0)) != 0
-        && ((INetReadyG*)ready)->IsReady())
+        && ((IClientConnection*)ready)->IsJoined())
         { STAB_DO(if (MenuItem* t = FindByID(0x54000001, 0, 0)) t->m_state = 1) STAB_ORIG(FindByID(0x54000001, 0, 0)->m_state = 1) }   // GB-15
     else
         { STAB_DO(if (MenuItem* t = FindByID(0x54000001, 0, 0)) t->m_state = 0) STAB_ORIG(FindByID(0x54000001, 0, 0)->m_state = 0) }   // GB-15
-    ((CGameSimVirtG*)g_pGame->m_sim)->Slot9(0);
+    g_pGame->m_sim->Action(0);
     SendGameMessage(0x22000000, 0xaaaa0022, 2, 1, 0);
 }
 
