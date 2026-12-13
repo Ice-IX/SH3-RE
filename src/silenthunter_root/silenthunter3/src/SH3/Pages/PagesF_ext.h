@@ -26,12 +26,6 @@ MenuPage* ShowGamePage(unsigned id, bool show, float delay);                    
 extern bool g_b5449a8_y9;                                                        // 0x5449a8  (when set the gun pages skip their menu controls)
 extern bool g_bQuitGame;                                                         // 0x5449a9
 
-// CGame::m_cameraManager seen with the slot the pages use (Game.h names it _v03).
-struct ICameraManagerF {
-    virtual void _v00(); virtual void _v01(); virtual void _v02();
-    virtual int Query(unsigned id, int a, int b);                               // slot 3 (+0x0c)
-};
-inline ICameraManagerF* CameraManager() { return (ICameraManagerF*)g_pGame->m_cameraManager; }
 
 // ---- sh3commands (SH3Commands.cpp)
 bool SendCommand(int cmd, int p1, int p2, int p3);                              // 0x50fa20
@@ -95,7 +89,6 @@ extern sMaterial* g_pMapBackground[9];                                          
 int GetItemCommand(unsigned int itemID);                                        // 0x4ad770
 
 // ---- the player's boat (0x554698, MisContacts.cpp's g_pOwnContact).
-struct sUnitContactF { char _pad_00[0x64]; float m_heading; };                // +0x64  degrees
 extern sUnitContact* g_pOwnContact;                                            // 0x554698
 
 // ---- Mission: the hydrophone / sonar station (CSubTargeting::m_pSonarStation).

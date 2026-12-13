@@ -1512,6 +1512,10 @@ listed here and in the commit):
   PageRadioMessages' Log(offset) takes a CMisUnitsConfig log member (m_log1 / m_log2), PageCaptainLog's MissionLogCL
   is &m_units->m_log0. SQuad (MenuMovie.cpp) is the TU's own struct of four sPoints, kept. V1: PASS (5 renames by
   parameter type, in sh3.order).
+- PagesF_ext.h: ICameraManagerF was Game.h's ICameraManager (PageBinocular / PageExterior call
+  g_pGame->m_cameraManager->Query directly); sUnitContactF's +0x64 is g_pOwnContact->m_samples[0].m_fHeading.
+  PageAttackMap's marker +0x128 is MenuStatBmpArray::m_angle (the item is checked IsKindOf(0x407) first).
+  V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

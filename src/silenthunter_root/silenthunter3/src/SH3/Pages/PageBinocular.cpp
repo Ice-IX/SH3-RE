@@ -87,7 +87,7 @@ void CPageBinocular::DrawBearing(void* cam)
 {
     float bearing = 0;
     if (g_pGame->m_cameraManager) {
-        int r = ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e025, 6, 0);
+        int r = g_pGame->m_cameraManager->Query(0xce48e025, 6, 0);
         bearing = *(float*)&r;
         if (bearing >= 6.283185f)
             bearing -= 6.283185f;
@@ -133,7 +133,7 @@ void CPageBinocular::DrawTargetMark(sCamera* cam, sUnitContact* target, float si
 {
     if (!target || !target->m_pSubObj || !target->m_pSubObj->m_selTarget)
         return;
-    ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(cam)   // (modernization build: the view in UI layout pixels)
+    g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(cam)   // (modernization build: the view in UI layout pixels)
     float pos[3];
     float* src = target->m_pSubObj->m_selTarget->m_pObject->world.t;
     CopyVec3(pos, src);
@@ -144,7 +144,7 @@ void CPageBinocular::DrawTargetMark(sCamera* cam, sUnitContact* target, float si
     bool visible = cam->ProjectToViewport(screen, pos);
     screen[0] += cam->viewportLeft;
     screen[1] += cam->viewportTop;
-    ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(cam)
+    g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(cam)
     if (!visible)
         return;
     DrawMarker(cam, screen[0], screen[1] - 3.0f, size, color, width, true);
