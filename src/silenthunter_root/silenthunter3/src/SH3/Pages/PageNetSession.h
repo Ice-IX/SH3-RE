@@ -22,29 +22,8 @@ public:
     MsgNet::SIDNet m_netID;     // +0x04
 };
 
-// The session's sub type list (+0x138; Clear 0x456f80): the boats a player can choose, each
-// entry with its campaign type and year (StartGame).  It has the layout of Menu/MapTools.cpp
-// CSubTypeList {count, head}; its fill 0x4a9d50 is CSubTypeList::Fill (called from the .cpp).
-struct CChatLine {
-    virtual ~CChatLine();
-};
-struct CChatLines {
-    CChatLines()
-    {
-        m_head = 0;
-        m_count = 0;
-    }
-    ~CChatLines()
-    {
-        while (m_head)
-            delete m_head;
-    }
-    void Clear();                                   // 0x456f80
-    struct CMissionEntry* Get(int i);               // 0x471420
-
-    int m_count;                // +0x00
-    CChatLine* m_head;          // +0x04
-};
+// The session's boat choice (m_lines): Menu's CSubTypeList.
+#include "../../Menu/SubTypeList.h"
 
 class CNetChat;
 class CNetSessionModel;
@@ -75,7 +54,7 @@ public:
     MenuItem* m_12c;            // +0x12c  0x5200000b title / state text
     CNetSessionModel* m_model;  // +0x130  the players (list box 0x52000040)
     CNetChat* m_chat;           // +0x134  the chat, attached to edit box 0x52000009
-    CChatLines m_lines;         // +0x138  (despite the name) the boat list's entries
+    CSubTypeList m_lines;       // +0x138  (despite the name) the boat list's entries
     char m_140[0x100];          // +0x140
     char m_header[0x100];       // +0x240  player list header (0x52000002)
     char m_info[0x800];         // +0x340  session settings text (0x52000004)

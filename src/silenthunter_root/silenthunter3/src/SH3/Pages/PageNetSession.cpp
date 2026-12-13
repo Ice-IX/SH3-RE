@@ -70,11 +70,6 @@ static const int s_sideStr[3] = { 0xcab, 0xcac, 0xcad };         // 0x5252bc
 #include "NetStream.h"
 #include "../../Menu/ListModelCtl_ext.h"
 int GetMultiplayerValue(sVirtual* obj);             // 0x44c160 (PageGame.cpp; the local client's 0xab0550ba interface, IClientPlayers)
-struct CMissionEntry {                              // CChatLines::Get (PageReplay.h CReplayEntry)
-    char _00[0xc];
-    int m_campaign;             // +0x0c
-    int m_date;                 // +0x10
-};
 extern int g_CampaignMode;                                                      // 0x5f603c
 extern int g_subVersion;                                                      // 0x5f6040
 extern int g_startYear;                                                         // 0x5f5fb4
@@ -369,7 +364,7 @@ void CPageNetSession::UpdateInfo(bool reset)
             s8, lan, sbd4, sac, sbfa, sa4, sbf4,
             g_MenuStrings.GetString(yesNo), net->m_text.m_text);
 }
-void CChatLines::Clear() { while (m_head) delete m_head; m_count = 0; }   // this object's own copy of the list's Clear (sh3.exe: folded into 0x456f80, PageUboat's instance; no address of its own. fableL20, alias-decisions.md)
+void CSubTypeList::Clear() { while (m_head) delete m_head; m_count = 0; }   // this object's own copy of the list's Clear (sh3.exe: folded into 0x456f80, PageUboat's instance; no address of its own. fableL20, alias-decisions.md)
 // Page closing.  Ignored while the session is busy (status 6..8).  The first close in a live
 // session (status 4/5) only leaves the session (Command 0), after asking when the save prompt
 // object reports unsaved changes; the page itself closes on the next call.
@@ -424,7 +419,7 @@ void CPageNetSession::OnNetEvent(int b, int a, int c)
         break;
     }
 }
-CMissionEntry* CChatLines::Get(int i) { if (i < m_count && m_count) { int j = 0; sAutoList* p = (sAutoList*)m_head; while (j < i && p) { p = p->next; j++; } return j == i ? (CMissionEntry*)p : NULL; } return NULL; }   // this object's own copy of the list's Get (sh3.exe: folded into 0x471420; fableL20)
+CSubTypeItem* CSubTypeList::Get(int i) { if (i < m_count && m_count) { int j = 0; sAutoList* p = (sAutoList*)m_head; while (j < i && p) { p = p->next; j++; } return j == i ? (CSubTypeItem*)p : NULL; } return NULL; }   // this object's own copy of the list's Get (sh3.exe: folded into 0x471420; fableL20)
 // The game starts (the host's game info says so): the chosen boat entry gives the campaign
 // type, boat version and year (game date set from it), the crew is configured for the player's
 // side (side + 1), the session's realism preset is loaded, the sync object started and the
@@ -437,10 +432,10 @@ void CPageNetSession::StartGame()
     int sel;
     if (m_chatList->m_state != 1 || (sel = m_chatList->m_sel) == -1)
         sel = 0;
-    CMissionEntry* e = m_lines.Get(sel); STAB_DO(if (!e || (unsigned int)e->m_campaign >= 12 || !NetStateS()->GetLocalPlayer() || !GetLocalObject(0xab0440ba)) { g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), g_MenuStrings.GetString(0xcb7)); m_startFailed = true; return; })   // GB-08: no boat entry / local player / sync object (GB-07: once)
-    g_CampaignMode = g_subAmmoCfg[e->m_campaign].m_type;
-    g_subVersion = g_subAmmoCfg[e->m_campaign].m_version;
-    g_startYear = e->m_date;
+    CSubTypeItem* e = m_lines.Get(sel); STAB_DO(if (!e || (unsigned int)e->m_type >= 12 || !NetStateS()->GetLocalPlayer() || !GetLocalObject(0xab0440ba)) { g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), g_MenuStrings.GetString(0xcb7)); m_startFailed = true; return; })   // GB-08: no boat entry / local player / sync object (GB-07: once)
+    g_CampaignMode = g_subAmmoCfg[e->m_type].m_type;
+    g_subVersion = g_subAmmoCfg[e->m_type].m_version;
+    g_startYear = e->m_year;
     SetCampaignDate(0);
     ((CCareer*)g_pGame->m_sim->m_gameInfo)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_side + 1);
     GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)STAB_SEL((unsigned char)g_pGame->m_net.m_40[0] > 3 ? 0 : g_pGame->m_net.m_40[0], g_pGame->m_net.m_40[0]));   // GB-03: the host's byte indexes the 4-entry s_szDifficulty (out of range: Easy)
@@ -564,7 +559,7 @@ void CPageNetSession::ResetAlpha()
             m_chat->Assign(edit, 0, 0);
         }
         UpdateInfo(true);
-        STAB_DO(if (m_chatList) ((CSubTypeList*)&m_lines)->Fill((CSubTypeListCtl*)m_chatList, 0)) STAB_ORIG(((CSubTypeList*)&m_lines)->Fill((CSubTypeListCtl*)m_chatList, 0))   // GB-15 / A2-EXE-17: Fill clears the list first
+        STAB_DO(if (m_chatList) m_lines.Fill((CSubTypeListCtl*)m_chatList, 0)) STAB_ORIG(m_lines.Fill((CSubTypeListCtl*)m_chatList, 0))   // GB-15 / A2-EXE-17: Fill clears the list first
         MsgNet::IIDManager* idm = MsgNet::GetDefaultIDManager();
         unsigned char world = idm->SetCrtWorld(0);
         if (m_chat)

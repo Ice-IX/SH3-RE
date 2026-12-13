@@ -1021,7 +1021,7 @@ WinMain@16
 ?SetCount@?$TNodeList@UCUboatItem@@@@QAEPAUCUboatItem@@HH@Z
 ??0CUboatName@@QAE@PBDPAPAUsAutoList@@@Z
 ?Clear@?$TNodeList@UCUboatName@@@@QAEXXZ
-?Clear@CChatLines@@QAEXXZ
+?Clear@CSubTypeList@@QAEXXZ
 ?Remove@?$TNodeList@UCUboatItem@@@@QAEXH@Z
 ?Remove@?$TNodeList@UCUboatName@@@@QAEXH@Z
 ?Remove@CReplayList@@QAEXH@Z
@@ -1266,7 +1266,7 @@ WinMain@16
 ?SaveScrollOrigin@CPageLoadInMission@@UAEXXZ
 ??0CSaveEntry@@QAE@PBD0PAPAUsAutoList@@@Z
 ?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z
-?Get@CChatLines@@QAEPAUCMissionEntry@@H@Z
+?Get@CSubTypeList@@QAEPAUCSubTypeItem@@H@Z
 ?GetAt@?$TNodeList@UCUboatEquip@@@@QAEPAUCUboatEquip@@H@Z
 ?GetAt@?$TNodeList@UCUboatItem@@@@QAEPAUCUboatItem@@H@Z
 ??_GCSaveEntry@@UAEPAXI@Z

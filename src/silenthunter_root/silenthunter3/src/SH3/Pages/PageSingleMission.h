@@ -3,13 +3,8 @@
 #pragma once
 #include "menucontrols.h"         // ../Menubase/ via /I
 
-// The list of a mission's player units (class of the TU before 0x4708e0, worker E).
-struct CMissionUnitList {
-    int m_0;
-    void* m_head;
-    CMissionUnitList() { m_head = NULL; m_0 = 0; }
-    ~CMissionUnitList() { while (m_head) delete (sAutoList*)m_head; }   // 0x4708c0: identical COMDAT, ICF-folded into ~CReplayList (PageReplay.h); the entries are sAutoList nodes that unlink themselves
-};
+// The mission's player units (m_unitList): Menu's CSubTypeList.
+#include "../../Menu/SubTypeList.h"
 
 class CPageSingleMission : public MenuPage {
 public:
@@ -31,7 +26,7 @@ public:
     MenuItem* m_2824;               // +0x2824  0x66000001
     MenuListBox* m_folders;         // +0x2828  0x66000004
     MenuListBox* m_units;           // +0x282c  0x66000006
-    CMissionUnitList m_unitList;    // +0x2830
+    CSubTypeList m_unitList;        // +0x2830
     MenuItem* m_backButton;         // +0x2838  0x6600001c
     MenuItem* m_backHighlight;      // +0x283c  0x6600001d
     MenuItem* m_2840;               // +0x2840  0x66000009

@@ -1630,6 +1630,12 @@ listed here and in the commit):
   ISaveLoad::ConfigObject). V1, accepted codegen-only: CPageNetSession::Message passes AddText's float 0 as push ecx /
   mov [esp], 0 (and a jump size, padding); ResetAlpha's unwind funclet frees through CNetChat::operator delete
   (EngFree, folded with the global delete it called before).
+- The boat-choice lists: PageNetSession.h's CChatLines (entries CChatLine / CMissionEntry) and PageSingleMission.h's
+  CMissionUnitList (entries SMisUnitEntry, read through a CReplayList cast) are Menu's CSubTypeList (the list
+  CSubTypeList::Fill fills) with CSubTypeItem entries (moved from MapTools.cpp to SubTypeList.h; m_campaign / m_cfg =
+  m_type, m_date = m_year). CSubTypeList gets the ctor / dtor and PageNetSession.cpp's Clear / Get. sh3.order renamed
+  (2). V1: PASS with the renames paired. PageUboat.h's TNodeList and PageReplay.h's CReplayList (the same list shape,
+  differently fitted inline / out-of-line members) stay apart.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

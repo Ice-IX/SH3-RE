@@ -112,14 +112,6 @@ void CPageSingleMission::Refresh()
 // Scalar deleting destructor:
 // FUNCTION: SH3 0x004547b0 CPageSingleMission::`scalar deleting destructor'
 
-// One entry of m_unitList (the player units of the mission, filled by LoadMission).
-struct SMisUnitEntry {
-    char _pad_0[0xc];
-    int m_cfg;                      // +0x0c  index into g_subAmmoCfg
-    int m_year;                     // +0x10
-    char m_name[1];                 // +0x14  unit name
-};
-
 #include "../../Menu/SubTypeList.h"   // CSubTypeList::Fill 0x4a9d50 (Menu/MapTools.cpp)
 
 // The text of item i of a list box: LoadMission reads it through PagesL_ext.h's CListBoxH::ItemAt
@@ -141,9 +133,9 @@ void CPageSingleMission::LoadMission()
     mission.Deserialize(path);
     strncpy(m_desc, mission.m_szBriefing, sizeof(m_desc));
     if (m_units->m_state) {
-        ((CSubTypeList*)&m_unitList)->Fill((CSubTypeListCtl*)m_units, &mission);
-        SMisUnitEntry* e = (SMisUnitEntry*)((CReplayList*)&m_unitList)->Get(m_units->m_sel); STAB_RET(!e)   // SH3B-50: no selectable player unit
-        int t = GetYearPeriod(e->m_year, e->m_cfg);
+        m_unitList.Fill((CSubTypeListCtl*)m_units, &mission);
+        CSubTypeItem* e = m_unitList.Get(m_units->m_sel); STAB_RET(!e)   // SH3B-50: no selectable player unit
+        int t = GetYearPeriod(e->m_year, e->m_type);
         m_2840->SetTextID(t + 0x1ad);
     }
 }
@@ -182,9 +174,9 @@ int CPageSingleMission::Message(int msg, unsigned int id, unsigned int p)
                 fclose(f);
                 strcpy(g_LastMission, path);
                 if (m_units->m_state == 1 && m_units->m_sel != -1) {
-                    SMisUnitEntry* e = (SMisUnitEntry*)((CReplayList*)&m_unitList)->Get(m_units->m_sel);
-                    g_CampaignMode = g_subAmmoCfg[e->m_cfg].m_type;
-                    g_subVersion = g_subAmmoCfg[e->m_cfg].m_version;
+                    CSubTypeItem* e = m_unitList.Get(m_units->m_sel);
+                    g_CampaignMode = g_subAmmoCfg[e->m_type].m_type;
+                    g_subVersion = g_subAmmoCfg[e->m_type].m_version;
                     g_startYear = e->m_year;
                     strcpy(g_pGame->m_sim->m_gameInfo->m_subUnitName, e->m_name);
                     SetCampaignDate(0);
@@ -209,8 +201,8 @@ int CPageSingleMission::Message(int msg, unsigned int id, unsigned int p)
         if (id - 0x66000006 != 0) {
             LoadMission();
         } else {
-            SMisUnitEntry* e = (SMisUnitEntry*)((CReplayList*)&m_unitList)->Get(m_units->m_sel); STAB_DO(if (!e) break)   // SH3B-50
-            int t = GetYearPeriod(e->m_year, e->m_cfg);
+            CSubTypeItem* e = m_unitList.Get(m_units->m_sel); STAB_DO(if (!e) break)   // SH3B-50
+            int t = GetYearPeriod(e->m_year, e->m_type);
             m_2840->SetTextID(t + 0x1ad);
         }
         break;

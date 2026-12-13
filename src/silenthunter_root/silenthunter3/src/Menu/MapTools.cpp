@@ -93,24 +93,8 @@ public:
     virtual void SetSelection(int i);                           // 43 (0xac)
 };
 
-// A sub type entry (vtable 0x529408, 0x48 bytes): type, year and the boat name.  GetClassID and
-// IsKindOf are the shared folded copies (0x4b7940, 0x456ee0), as PageUboat.h's list entries.
-struct CSubTypeItem : sAutoList {
-    CSubTypeItem(int type, int year, const char* name) : sAutoList(0)
-    {
-        m_type = type;
-        m_year = year;
-        strcpy(m_name, name);
-    }
-    virtual ~CSubTypeItem() {}
-    virtual unsigned int GetClassID() { return 0xffffffff; }
-    virtual bool IsKindOf(unsigned int id) { return id == 0xffffffff || sVirtual::IsKindOf(id); }
-    int m_type;                         // +0x0c
-    int m_year;                         // +0x10
-    char m_name[0x34];                  // +0x14
-};
-
-// The sub types for the boat selection (PageNetSession.h CChatLines, "Attach"): one entry per
+// (CSubTypeItem: SubTypeList.h)
+// The sub types for the boat selection (PageNetSession's and PageSingleMission's lists, "Attach"): one entry per
 // type and year up to 1945; the player's boat is selected.  The 11 types (IIA .. XXI) and their
 // first year (Year0 of the boat configuration g_subAmmoCfg) give "VIIC (1941)"-style entries; the
 // player's boat is recognised by its class name "SSType<type>" and the mission's start year.
