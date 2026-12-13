@@ -38,9 +38,9 @@ void StartNewPatrol();                         // 0x4434a0  (ends the patrol, sa
 void ResetCampaignState();                      // 0x4445d0
 bool CheckCareerStart();                        // 0x4447f0
 void ArrangeCrewForSide(int side);              // 0x4448b0
-struct CBaseUnitD;
-struct CMissionObjectives;
+class CUnit;
+class CMission;
 void LoadPlayerSubmarine(bool a);               // 0x444e80
-CBaseUnitD* FindNearbyBase(int player, CMissionObjectives* objs, int date, int time, float range);   // 0x444ca0
+CUnit* FindNearbyBase(CUnit* player, CMission* mission, int date, int time, float range);   // 0x444ca0
 void AdvanceCareerDays(int days);               // 0x445a60
 void SetCampaignDate(int a);                    // 0x445b60

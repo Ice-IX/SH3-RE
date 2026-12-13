@@ -1443,6 +1443,10 @@ listed here and in the commit):
   m_samples[0].m_pos.m_dX and a menu item's name. ITimeComprL is ITimeComprManager: its IsLimited stays int (the
   original Utils.dll sets eax to 0 / 1: fld / fcomp / mov eax, 1), so the layout tests eax where sh3.exe tested al.
   V1, accepted (codegen only): that test eax for test al in Update47c380; GetMax paired with MaxRate; renames.
+- SH3 Pages (CampaignUtils): the boat view (CBoatU) is the player's unit_Submarine (m_398 battery capacity / charge,
+  m_300 engine power / max speed / drag, m_Coef[0].m_f10; Sim/Hydro.h's SShip300::m_n1C gains the float m_fDrag);
+  the objectives views (CObjectivesZ / CObjGroupZ / CObjUnitZ, PagesD_ext.h's CBaseUnitD) are SimData's CMission /
+  CUnitGroup / CUnit: FindNearbyBase(CUnit*, CMission*, ...) returns the CUnit (PageFinal, SoundSM). V1: PASS (rename only).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

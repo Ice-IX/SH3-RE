@@ -127,7 +127,7 @@ struct SShip300
     float *m_pOn, *m_pDamage;               // +0x00  bound game values: engine on (non-zero = running), engine damage
     void  *m_p8, *m_pC;                     // +0x08  owned: per propeller the rpm ratio, a pointer to its damage value
     float  m_f10, m_f14, m_f18;             // +0x10  eng_power (bhp -> W), eng_rpm (rpm -> rad/s), max_speed (kt -> m/s)
-    int    m_n1C;                           // +0x1C  (a float) drag coefficient at which full power gives max_speed
+    union { int m_n1C; float m_fDrag; };    // +0x1C  drag coefficient at which full power gives max_speed
     void Init(unit_Ship *ship);             // 0x100070b0 (Ship.cpp; this esi, ship edi)   // our name
     ~SShip300()
     {

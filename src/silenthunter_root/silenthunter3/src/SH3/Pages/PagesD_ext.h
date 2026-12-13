@@ -48,18 +48,9 @@ float CreateMenuButtonRow(MenuItem* parent, int count, MenuItem** items, unsigne
                           float x, float y, float w, float a, float b, float c);  // 0x496f30
 
 // ---- CareerUtils.cpp (0x43deb0-0x44647f; see CareerUtils.h)
-// Returns the unit (+0x58: its name string) of a friendly base within `range` of the
-// player's position, or NULL.
-struct CBaseUnitD {
-    char _pad_0[8];
-    double m_x, m_y;                    // +0x08
-    char _pad_18[0x58 - 0x18];
-    char* m_name;                       // +0x58
-    char _pad_5c[0x78 - 0x5c];
-    int m_heading;                      // +0x78
-};
-CBaseUnitD* FindNearbyBase(int player, struct CMissionObjectives* objs, int date, int time,
-                           float range);                                 // 0x444ca0
+// Returns a friendly base unit (CUnit) within `range` of the player's unit, or NULL.
+class CUnit; class CMission;
+CUnit* FindNearbyBase(CUnit* player, CMission* mission, int date, int time, float range);   // 0x444ca0
 extern int g_gameMode;                  // 0x5fd914
 // Game.cpp
 sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50

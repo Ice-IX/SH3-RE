@@ -739,7 +739,7 @@ WinMain@16
 ?CheckCampaignDate@@YA_NH@Z
 ?CheckCareerStart@@YA_NXZ
 ?ArrangeCrewForSide@@YAXH@Z
-?FindNearbyBase@@YAPAUCBaseUnitD@@HPAUCMissionObjectives@@HHM@Z
+?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z
 ?LoadPlayerSubmarine@@YAX_N@Z
 ?AdvanceCareerDays@@YAXH@Z
 ?SetCampaignDate@@YAXH@Z

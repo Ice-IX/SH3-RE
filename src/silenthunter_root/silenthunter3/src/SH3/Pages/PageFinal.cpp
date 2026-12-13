@@ -264,7 +264,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 StartNewPatrol();
                 g_pGame->m_sim->m_gameInfo->m_1d9e40 = g_pGame->m_sim->m_gameInfo->m_curPatrol - 1;
                 ((CPagePatrolHist*)GetGameObject(0x8000000))->m_patrols->m_sel = g_pGame->m_sim->m_gameInfo->m_1d9e40;
-                CBaseUnitD* base = FindNearbyBase(MissionStateF(g_pGame->m_sim)->m_88, (CMissionObjectives*)g_pGame->m_sim->m_mission,
+                CUnit* base = FindNearbyBase((CUnit*)MissionStateF(g_pGame->m_sim)->m_88, g_pGame->m_sim->m_mission,
                                                   MissionStateF(g_pGame->m_sim)->m_14,
                                                   MissionStateF(g_pGame->m_sim)->m_18, 25000.0f);
 #define REC (g_pGame->m_sim->m_gameInfo->m_careers[cur][patrol])
@@ -279,12 +279,12 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                             int fl = fc->m_flotList[fc->m_flotillaIdx] - 0x386;
                             if (i < fc->m_flotillas[fl].m_nbBases && fc->m_flotillas[fl].m_base[i] > 0
                                 && g_MenuStrings.GetString(fc->m_flotillas[fl].m_base[i])   // A2-B-06: a base id without a menu string is no match
-                                && !strcmpi(base->m_name, g_MenuStrings.GetString(fc->m_flotillas[fl].m_base[i]))) {
+                                && !strcmpi(base->m_pszName, g_MenuStrings.GetString(fc->m_flotillas[fl].m_base[i]))) {
                                 found = true;
                                 break;
                             }
                         }
-                        if (!strcmpi(base->m_name, g_MenuStrings.GetString(id))) {
+                        if (!strcmpi(base->m_pszName, g_MenuStrings.GetString(id))) {
                             found = true;
                             break;
                         }
@@ -293,15 +293,15 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                         REC.m_16c = g_pGame->m_sim->m_gameInfo->m_startLocation;
                         g_pGame->m_sim->m_gameInfo->m_crtPort = REC.m_16c;
                     } else {
-                    REC.m_170 = base->m_x;
+                    REC.m_170 = base->m_dX;
                     g_pGame->m_sim->m_gameInfo->m_departurePointLong = REC.m_170;
-                    REC.m_178 = base->m_y;
+                    REC.m_178 = base->m_dZ;
                     g_pGame->m_sim->m_gameInfo->m_departurePointLat = REC.m_178;
-                    REC.m_180 = base->m_heading;
+                    REC.m_departurePointHeading = base->m_fHeading;
                     g_pGame->m_sim->m_gameInfo->m_departurePointHeading = REC.m_departurePointHeading;
                     REC.m_16c = -1;
                     g_pGame->m_sim->m_gameInfo->m_crtPort = -1;
-                    strcpy(REC.m_portName, base->m_name);
+                    strcpy(REC.m_portName, base->m_pszName);
                     }
                 } else if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100) {
                     REC.m_16c = g_pGame->m_sim->m_gameInfo->m_startLocation;
@@ -499,10 +499,10 @@ void CPageFinal::ResetAlpha()
             m_subtitle->m_state = 0;
             CGameSim* sim = g_pGame->m_sim;
             CMissionStateF* s = MissionStateF(sim);
-            CBaseUnitD* base = FindNearbyBase(s->m_88, (CMissionObjectives*)sim->m_mission, s->m_14, s->m_18, 25000.0f);
+            CUnit* base = FindNearbyBase((CUnit*)s->m_88, sim->m_mission, s->m_14, s->m_18, 25000.0f);
             if (base) {
                 char* fmt = g_MenuStrings.GetString(0x97);
-                STAB_DO(StabFmtCut(m_44cc, sizeof(m_44cc), fmt, "s", StabSLen(base->m_name), base->m_name)) STAB_ORIG(sprintf(m_44cc, fmt, base->m_name)) CP_FINAL_DOCK_FOUND(base->m_name)   // UI-12
+                STAB_DO(StabFmtCut(m_44cc, sizeof(m_44cc), fmt, "s", StabSLen(base->m_pszName), base->m_pszName)) STAB_ORIG(sprintf(m_44cc, fmt, base->m_pszName)) CP_FINAL_DOCK_FOUND(base->m_pszName)   // UI-12
                 g_pGame->m_sim->m_gameInfo->m_1da35c = true;
             } else {
                 if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100)

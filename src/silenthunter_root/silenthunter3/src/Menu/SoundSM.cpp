@@ -39,9 +39,9 @@ inline CGameInfo *GameInfo() { return g_pGame->m_sim->m_gameInfo; }
 #line 55
 
 // SH3/Pages/CareerUtils.cpp
-struct CBaseUnitD;
-struct CMissionObjectives;
-CBaseUnitD* FindNearbyBase(int player, CMissionObjectives* objs, int date, int time, float range);   // 0x444ca0
+class CUnit; class CMission;
+CUnit* FindNearbyBase(CUnit* player, CMission* mission, int date, int time, float range);   // 0x444ca0
+
 
 #define DECLARE_SM_ACTION(Name)                                                     \
     class Name : public SME::CAction                                                \
@@ -314,9 +314,9 @@ bool CUboatStateAction::IsBaseFar(double range)
     }
     {
         m_pos = *m_player;
-        CBaseUnitD *base = FindNearbyBase((int)m_player, (CMissionObjectives *)sim->m_mission,
+        CUnit *base = FindNearbyBase((CUnit *)m_player, sim->m_mission,
                                           sim->m_units->m_nDate, sim->m_units->m_nTime, 20000.0f);
-        m_dist = base ? m_pos.DistanceTo(*(CEarthCoords *)base) : FLT_MAX;
+        m_dist = base ? m_pos.DistanceTo(*base) : FLT_MAX;
 
     }
 done:

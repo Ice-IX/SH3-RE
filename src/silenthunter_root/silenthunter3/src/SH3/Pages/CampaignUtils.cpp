@@ -50,40 +50,40 @@ extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version):
 // The career (CCareer, CGameSim+0x83c) with the fields used by the boat upgrades.
 // (CCareer: ../GameShared.h)
 #define CareerU() ((CCareer*)g_pGame->m_sim->m_gameInfo)
-// The player's boat object (sub-object 0x2e7a6593 of CGameSim::m_7f8) with the fields scaled here.
-struct CBoatU {
-    char _pad_0[0x1a4];
-    float m_1a4;                                // +0x1a4
-    char _pad_1a8[0x310 - 0x1a8];
-    float m_310;                                // +0x310
-    char _pad_314[0x318 - 0x314];
-    float m_318;                                // +0x318
-    float m_31c;                                // +0x31c
-    char _pad_320[0x398 - 0x320];
-    double m_398;                               // +0x398
-    double m_3a0;                               // +0x3a0
-};
+// The player's boat is its unit_Submarine (SUBMARINE_CLASSID 0x2e7a6593, a sub-object of CGameSim::m_player).
 
-// Applies the career's hull and engine upgrade levels to the player's boat object: the two
-// doubles at +0x398 / +0x3a0 are multiplied by the hull factor of the level, +0x318 by the
-// engine factor and +0x310 by its cube, then +0x1a4 / +0x31c are recomputed from them.  What the
-// boat fields are (hit points, power, ...) is not established here.  The hull test compares the
+
+
+
+
+
+
+
+
+
+
+
+
+// Applies the career's hull and engine upgrade levels to the player's boat: the battery's
+// capacity and charge (m_398) are multiplied by the hull factor of the level, the engine's max
+// speed (m_300.m_f18) by the engine factor and its power (m_f10) by the cube, then the drag
+// coefficient (m_300.m_fDrag, and the hull's m_Coef[0].m_f10) is recomputed.  The hull test compares the
 // level with 0x4ef, an upgrade string id, as the original does.
 // FUNCTION: SH3 0x004445d0
 void ResetCampaignState()
 {
-    CBoatU* boat = (CBoatU*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x2e7a6593, 0);
+    unit_Submarine* boat = (unit_Submarine*)g_pGame->m_sim->m_player->FindSubObjectByID(0, SUBMARINE_CLASSID, 0);
     if (!boat)
         return;
     if (CareerU()->m_upgrades[1] >= 0x4ef) {
-        boat->m_398 *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
-        boat->m_3a0 *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
+        boat->m_398.m_dCapacity *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
+        boat->m_398.m_dLeft *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
     }
     if (CareerU()->m_upgrades[0] > 0) {
-        boat->m_318 *= CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec];
-        float* f = &CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec]; float k = *f; boat->m_310 = boat->m_310 * (k * (k * *f));  // cube: one factor read through the pointer
-        float a = boat->m_318;
-        boat->m_31c = boat->m_1a4 = boat->m_310 / (((a < 0 ? -a : a) + 1.0f) * boat->m_318 * a);
+        boat->m_300.m_f18 *= CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec];
+        float* f = &CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec]; float k = *f; boat->m_300.m_f10 = boat->m_300.m_f10 * (k * (k * *f));  // cube: one factor read through the pointer
+        float a = boat->m_300.m_f18;
+        boat->m_300.m_fDrag = boat->m_Coef[0].m_f10 = boat->m_300.m_f10 / (((a < 0 ? -a : a) + 1.0f) * boat->m_300.m_f18 * a);
     }
 }
 
@@ -231,70 +231,70 @@ void ArrangeCrewForSide(int side)
     }
 }
 
-// A unit of the mission objectives as FindNearbyBase reads it (SimData CUnit).
-struct CObjUnitZ {
-    char _pad_0[8];
-    double m_x;                 // +0x08
-    double m_z;                 // +0x10
-    float m_y;                  // +0x18
-    char _pad_1c[0x4c - 0x1c];
-    int m_type;                 // +0x4c  0x197: base
-    char _pad_50[0x5c - 0x50];
-    int m_side;                 // +0x5c
-    char _pad_60[0xa4 - 0x60];
-    int m_startDate;            // +0xa4
-    int m_startTime;            // +0xa8
-    int m_endDate;              // +0xac
-    int m_endTime;              // +0xb0
-};
-struct CObjGroupZ { char _pad_0[0x28]; CObjUnitZ** m_units; int m_count; };
-struct CObjectivesZ {
-    char _pad_0[0x27a0];
-    CObjGroupZ** m_groups;      // +0x27a0
-    int m_nGroups;              // +0x27a4
-    char _pad_27a8[0x27b0 - 0x27a8];
-    CObjUnitZ** m_units;        // +0x27b0
-    int m_nUnits;               // +0x27b4
-};
-inline double UnitDistance(CObjUnitZ* a, CObjUnitZ* b)
+// (the mission is SimData's CMission: its unit groups and units, CUnit)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+inline double UnitDistance(CUnit* a, CUnit* b)
 {
-    double dx = a->m_x - b->m_x;
-    double dz = a->m_z - b->m_z;
-    float dy = a->m_y - b->m_y;
+    double dx = a->m_dX - b->m_dX;
+    double dz = a->m_dZ - b->m_dZ;
+    float dy = a->m_fY - b->m_fY;
     return sqrt(dy * dy + dz * dz + dx * dx);
 }
-struct CBaseUnitD;
+
 
 // Returns a friendly base (unit type 0x197 of the player's side) within `range` of the player
 // that exists at date/time, or NULL.
 // FUNCTION: SH3 0x00444ca0
-CBaseUnitD* FindNearbyBase(int player, struct CMissionObjectives* objectives, int date, int time, float range)
+CUnit* FindNearbyBase(CUnit* player, CMission* mission, int date, int time, float range)
 {
-#define objs ((CObjectivesZ*)objectives)
-    CObjUnitZ* p = (CObjUnitZ*)player;
+#define objs mission
+    CUnit* p = player;
     if (!p)
         return NULL;
     int i;
-    for (i = 0; i < objs->m_nUnits; i++) {
-        CObjUnitZ* u = objs->m_units[i];
-        if (u->m_type == 0x197 && u->m_side == p->m_side && !(UnitDistance(u, p) > range)) {
-            int start = u->m_startDate;
-            int end = u->m_endDate;
-            if (date >= start && date <= end && (date != start || time >= u->m_startTime) &&
-                (date != end || time <= u->m_endTime))
-                return (CBaseUnitD*)u;
+    for (i = 0; i < objs->m_units.m_size; i++) {
+        CUnit* u = objs->m_units.m_data[i];
+        if (u->m_eType == 0x197 && u->m_nSide == p->m_nSide && !(UnitDistance(u, p) > range)) {
+            int start = u->m_nEntryDate;
+            int end = u->m_nExitDate;
+            if (date >= start && date <= end && (date != start || time >= u->m_nEntryTime) &&
+                (date != end || time <= u->m_nExitTime))
+                return u;
         }
     }
-    for (i = 0; i < objs->m_nGroups; i++) {
-        CObjGroupZ* g = objs->m_groups[i];
-        for (int j = 0; j < g->m_count; j++) {
-            CObjUnitZ* u = g->m_units[j];
-            if (u->m_type == 0x197 && u->m_side == p->m_side && !(UnitDistance(u, p) > range)) {
-                int start = u->m_startDate;
-                int end = u->m_endDate;
-                if (date >= start && date <= end && (date != start || time >= u->m_startTime) &&
-                    (date != end || time <= u->m_endTime))
-                    return (CBaseUnitD*)u;
+    for (i = 0; i < objs->m_groups.m_size; i++) {
+        CUnitGroup* g = objs->m_groups.m_data[i];
+        for (int j = 0; j < g->m_units.m_size; j++) {
+            CUnit* u = g->m_units.m_data[j];
+            if (u->m_eType == 0x197 && u->m_nSide == p->m_nSide && !(UnitDistance(u, p) > range)) {
+                int start = u->m_nEntryDate;
+                int end = u->m_nExitDate;
+                if (date >= start && date <= end && (date != start || time >= u->m_nEntryTime) &&
+                    (date != end || time <= u->m_nExitTime))
+                    return u;
             }
         }
     }
