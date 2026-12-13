@@ -149,41 +149,9 @@ public:
     virtual void Remove(sAutoList *node);
 };
 
-// The rigid body of a ship (ColisionableObject +0xC8; another DLL's controller).  Only the slots
-// SH3Collisions calls are named.   // our names and signatures
-struct CRigidBody : public sController
-{
-    bool        m_bStarted;         // +0x40
-    char        _pad41[0x58 - 0x41];
-    float       m_fMass;            // +0x58
-    char        _pad5C[0x80 - 0x5C];
-    float       m_vCenter[3];       // +0x80  centre of mass
-    Transform3D m_Transform;        // +0x8C
-
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual sController *FindShooter(int id) = 0;                               // 19
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual void v22() = 0;
-    virtual void v23() = 0;
-    virtual void v24() = 0;
-    virtual float GetEnergy() = 0;                                              // 25
-    virtual void GetPointVelocity(float *v, float *p) = 0;                      // 26
-    virtual float GetPairFactor(float *dir, float *p, CRigidBody *b, float *pb) = 0;    // 27
-    virtual float GetFactor(float *dir, float *p) = 0;                          // 28
-    virtual void ApplyImpulse(float *imp, float *p) = 0;                        // 29
-    virtual void v30() = 0;
-    virtual void ApplyTorque(float *imp, float *p, float t) = 0;                // 31
-    virtual void SetHalves(sObject **halves, int n) = 0;                        // 32
-    virtual void SetPosition(float *p, bool) = 0;                               // 33
-    virtual void v34() = 0;
-    virtual void v35() = 0;
-    virtual void UpdateTransform(int) = 0;                                      // 36
-};
+// The rigid body of a ship (ColisionableObject +0xC8): SH3Sim's unit controller (obj_Hydro, found by HYDRO_CLASSID),
+// as a CSimUnit: its mass, centre of mass, frame and the physics slots 25-36.
+#include "../Sim/SimUnit.h"
 
 class ColisionableObject;
 
@@ -211,7 +179,7 @@ struct STerrainHit
     int         m_nCellX;           // +0x24
     int         m_nCellZ;           // +0x28
     float       m_fEnergy;          // +0x2C  energy lost in the impact
-    CRigidBody *m_pBody;            // +0x30
+    CSimUnit *m_pBody;            // +0x30
     ColisionableObject *m_pObject;  // +0x34
     sObject    *m_pHit;             // +0x38
     float       m_fDepth;           // +0x3C
@@ -287,7 +255,7 @@ public:
     float       m_fRebound;         // +0xBC  "Rebound" (0..1, collision restitution)
     float       m_fCrashDepth;      // +0xC0  "CrashDepth" (metres in the data, x0.1 after Start)
     float       m_fCrashSpeed;      // +0xC4  "CrashSpeed" (hit points per second below crash depth)
-    CRigidBody *m_pBody;            // +0xC8  the ship's hydrodynamics/rigid body controller
+    CSimUnit *m_pBody;            // +0xC8  the ship's hydrodynamics/rigid body controller
     sRuntimeInstance *m_pZonesProps;    // +0xCC  the world's SH3ZonesProps (Data\Zones.cfg)
     sRuntimeInstance *m_pZones;     // +0xD0  the object's SH3ZonesCtrl (damage zones)
     Transform3D m_Local;            // +0xD4  world transform of this frame

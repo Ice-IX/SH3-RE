@@ -1743,6 +1743,13 @@ listed here and in the commit):
   V1: FastParticleGenerator::BeforeRender changes register allocation and the order of the independent per-component
   subss / mulss (the same operations; one movaps register copy fewer) -- codegen-only, accepted. Kept: SH3Collisions'
   SExplosionHit pad (our own FITTED record, contents unknown); CPCollisions' controller +0x4C (class not identified).
+- SH3Collisions' CRigidBody view goes: it is SH3Sim's CSimUnit (the obj_Hydro found by HYDRO_CLASSID): m_bStarted,
+  m_fMass, m_vCenter, m_Transform = m_Frame; FindShooter = Get44988 (19), GetPairFactor = vf27 (27; its third argument the
+  other body, passed as float * as SimUnit.h declares it), GetFactor = GetImpulseFactor, ApplyTorque = AddDelayedImpulse,
+  SetHalves = vf32, SetPosition = MoveTo, UpdateTransform(0) = ToTarget(false). Rename: ImpulseBetween. The restore of the
+  saved frame in SH3ColManager::Action is written *(Transform3D *)&m_Frame (through SSimFrame::T() the function gained a
+  stack realignment). V1: Action's matrix-vector product of the box centre interleaves its three components differently
+  (the same loads / multiplies / adds, the per-component sums in order) -- codegen-only, accepted.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

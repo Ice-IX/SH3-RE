@@ -327,7 +327,7 @@ void ColisionableObject::Break(float *pos)
     }
     MsgNet::GetDefaultIDManager()->SetCrtWorld(world);
     if (m_pBody)
-        m_pBody->SetHalves(m_pHalves, 2);
+        m_pBody->vf32(m_pHalves, 2);
     if (m_bBreakable && !m_ID.IsNil()) {
         CShipBrakeMessage *msg = (CShipBrakeMessage *)IObjectCreator::Create(0x4F);
         if (msg) {
@@ -351,10 +351,10 @@ void ColisionableObject::Break(float *pos)
             if (body) {
                 body->Reset();
                 float imp[3];
-                imp[0] = ((CRigidBody *)body)->m_vCenter[0] * -10.0f;
-                imp[1] = ((CRigidBody *)body)->m_vCenter[1] * -10.0f;
-                imp[2] = ((CRigidBody *)body)->m_vCenter[2] * -10.0f;
-                ((CRigidBody *)body)->ApplyImpulse(pos, imp);
+                imp[0] = ((CSimUnit *)body)->m_vCenter[0] * -10.0f;
+                imp[1] = ((CSimUnit *)body)->m_vCenter[1] * -10.0f;
+                imp[2] = ((CSimUnit *)body)->m_vCenter[2] * -10.0f;
+                ((CSimUnit *)body)->ApplyImpulse(pos, imp);
             }
             sRuntimeInstance *col = (*(sRuntimeInstance **)&h->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0);
             if (col) {
@@ -463,7 +463,7 @@ bool ColisionableObject::Start()
     }
     if (!s_pDamageEffectsClass)
         s_pDamageEffectsClass = sRuntimeClass::GetRuntimeClass("DamageEffects");
-    m_pBody = (CRigidBody *)utl::FindCtl(obj, HYDRO_CLASSID, false);
+    m_pBody = (CSimUnit *)utl::FindCtl(obj, HYDRO_CLASSID, false);
     if (!m_pBody)
         WriteLog("The ship %s has no hydro controller. The collisions won't properly work without it\n",
             obj->name ? obj->name : "NO NAME");
@@ -792,7 +792,7 @@ void ColisionableObject::Action(float dt)
         utl::ComputeBoundingBox(obj, *(float (*)[2][3])m_vBox);
         m_bStarted = true;
     }
-    m_Saved = m_pBody ? m_pBody->m_Transform : obj->local;
+    m_Saved = m_pBody ? m_pBody->m_Frame.T() : obj->local;
     m_Local = obj->world;
     CrashDamage(obj, dt);
     if (m_nState != 2) {
@@ -1021,7 +1021,7 @@ bool ColisionableObject::HandleMessage(IBaseObject *sender)
     s_NetHit.m_pHit = obj;
     s_NetHit.m_pZone = 0;
 found: STAB_RETV(!m_pBody, true)   // COL-01: no hydro controller: FindShooter on NULL
-    s_NetHit.m_pSource = m_pBody->FindShooter(msg->m_nShooter);
+    s_NetHit.m_pSource = m_pBody->Get44988(msg->m_nShooter);
     if (!s_NetHit.m_pSource)
         s_NetHit.m_pAmmo = 0;
     else

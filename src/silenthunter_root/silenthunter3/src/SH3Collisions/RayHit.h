@@ -7,7 +7,7 @@
 
 struct CZoneState;
 class CZoneType;                    // SH3ZonesProps.h
-struct CRigidBody;                  // ColisionableObject.h: SH3Collisions' view of the unit (SH3Sim's CSimUnit)
+class CSimUnit;                     // Sim/SimUnit.h: the unit's rigid body
 class ColisionableObject;
 
 struct SRayHit
@@ -24,7 +24,7 @@ struct SRayHit
     union { int m_n4C; float m_fDamage; };      // +0x4C  the damage of the hit
     CZoneState *m_pZone;            // +0x50
     CZoneType  *m_pZoneType;        // +0x54
-    CRigidBody *m_pBody;            // +0x58
+    CSimUnit *m_pBody;            // +0x58
     ColisionableObject *m_pColObj;  // +0x5C
 };
 

@@ -485,15 +485,15 @@ sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, flo
 
 // FUNCTION: SH3COLLISIONS 0x1000b250
 // The impulse of a body against a fixed surface (restitution and friction).
-void ImpulseOnSurface(CRigidBody *body, float rebound, float *p, float *n)
+void ImpulseOnSurface(CSimUnit *body, float rebound, float *p, float *n)
 {
     float v[3];
     body->GetPointVelocity(v, p);
     float vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
     if (vn < 0.0f) {
         float ln[3];
-        VectorInverseRotate(ln, body->m_Transform.m, *(float (*)[3])n);
-        float j = -((rebound + 1.0f) * body->GetFactor(ln, p) * vn);
+        VectorInverseRotate(ln, body->m_Frame.r.m, *(float (*)[3])n);
+        float j = -((rebound + 1.0f) * body->GetImpulseFactor(ln, p) * vn);
         float imp[3], t[3];
         imp[0] = j * n[0];
         imp[1] = j * n[1];
@@ -505,13 +505,13 @@ void ImpulseOnSurface(CRigidBody *body, float rebound, float *p, float *n)
         t[1] = ln[1] - v[1];
         t[2] = ln[2] - v[2];
         float tl = Normalize(t, t);
-        VectorInverseRotate(ln, body->m_Transform.m, t);
+        VectorInverseRotate(ln, body->m_Frame.r.m, t);
         // the friction limit in memory and scaled in two steps, as ImpulseBetween's (FLOAT_RESTORE.md 2026-11-30:
         // the original stores factor * tl, then multiplies the stored value by 0.1; P7's one-product form rounded
         // once, a plain float local made cl compute f first and keep the limit in a register)
         float k[1];
         float &ft = k[0];
-        ft = body->GetFactor(ln, p) * tl;
+        ft = body->GetImpulseFactor(ln, p) * tl;
         float f = j * 0.4f;
         ft *= 0.1f;
         if (f > ft)
@@ -528,7 +528,7 @@ void ImpulseOnSurface(CRigidBody *body, float rebound, float *p, float *n)
 
 // FUNCTION: SH3COLLISIONS 0x1000b400
 // The impulse between two colliding bodies (restitution and friction).
-void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, float *pb, SColPair *hit)
+void ImpulseBetween(CSimUnit *a, CSimUnit *b, float rebound, float *pa, float *pb, SColPair *hit)
 {
     float n[3];
     n[0] = hit->m_vNormal[0];
@@ -549,7 +549,7 @@ void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, floa
         // value.  `volatile` gives exactly the original's store and reloads (j is read four times, as there).
         float k[1];
         float &tl = k[0];
-        volatile float j = -((rebound + 1.0f) * a->GetPairFactor(n, pa, b, pb) * vn);
+        volatile float j = -((rebound + 1.0f) * a->vf27(n, pa, (float *)b, pb) * vn);
         float imp[3], t[3];
         imp[0] = n[0] * j;
         imp[1] = n[1] * j;
@@ -561,7 +561,7 @@ void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, floa
         t[1] = vb[1] - va[1];
         t[2] = vb[2] - va[2];
         tl = Normalize(t, t);
-        tl = a->GetPairFactor(t, pa, b, pb) * tl;
+        tl = a->vf27(t, pa, (float *)b, pb) * tl;
         float f = j * 0.4f;
         tl *= 0.1f;
         if (f > tl)
@@ -1195,7 +1195,7 @@ void SH3ColManager::Action(float dt)
             p[0] = best.m_vNormal[0] * best.m_fDepth + obj->world.t[0];
             p[1] = best.m_vNormal[1] * best.m_fDepth + obj->world.t[1];
             p[2] = best.m_vNormal[2] * best.m_fDepth + obj->world.t[2];
-            col->m_pBody->SetPosition(p, true);
+            col->m_pBody->MoveTo(p, true);
             VectorInverseTransform(p, obj->world, best.m_vPoint);
             float *c = col->m_pBody->m_vCenter;
             p[0] -= c[0];
@@ -1244,15 +1244,15 @@ void SH3ColManager::Action(float dt)
                 oa->world = a->m_Local;
                 oa->world.flag = true;
             } else {
-                a->m_pBody->m_Transform = a->m_Saved;
-                a->m_pBody->UpdateTransform(0);
+                *(Transform3D *)&a->m_pBody->m_Frame = a->m_Saved;   // (as a cast: SSimFrame::T() leaves an 8-aligned temporary in Action)
+                a->m_pBody->ToTarget(false);
             }
             if (!b->m_pBody) {
                 ob->world = b->m_Local;
                 ob->world.flag = true;
             } else {
-                b->m_pBody->m_Transform = b->m_Saved;
-                b->m_pBody->UpdateTransform(0);
+                *(Transform3D *)&b->m_pBody->m_Frame = b->m_Saved;
+                b->m_pBody->ToTarget(false);
             }
             pair.m_pA = a;
             pair.m_pB = b;

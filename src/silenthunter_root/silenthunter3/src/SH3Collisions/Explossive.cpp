@@ -10,7 +10,7 @@
 #define EXPLOSSIVE_CLASSID   0x5AAF21C3
 #define MSG_GET_EXPLOSIVE    0x24AF823C     // Message: returns the IExplosive interface
 
-#include "ColisionableObject.h"   // IExplosive (MSG_GET_EXPLOSIVE returns it), SRayHit, CRigidBody
+#include "ColisionableObject.h"   // IExplosive (MSG_GET_EXPLOSIVE returns it), SRayHit, CSimUnit
 
 // Views of other TUs' classes (only the members used here).   // FITTED
 #include "SH3ColManager.h"   // SH3ColManager (was the CColMgrV view)
@@ -106,7 +106,7 @@ bool CExplossive::Explode(sObject *obj)
         return false;
     SRayHit *hit = mgr->RayCollide(0, obj->world.t, m_fMaxRadius, 0);
     if (hit) {
-        CRigidBody *body = hit->m_pBody;
+        CSimUnit *body = hit->m_pBody;
         if (STAB_SEL(obj->parent ? body : 0, body)) {   // COL-19: no push without a parent (obj->parent->world read)
             float *pt = obj->parent->world.t;
             float d[3], p[3];
@@ -131,11 +131,11 @@ bool CExplossive::Explode(sObject *obj)
             d[0] *= -1.5f;
             d[1] *= -1.5f;
             d[2] *= -1.5f;
-            body->ApplyTorque(d, p, RandomRange(0.3f, 0.5f));
+            body->AddDelayedImpulse(d, p, RandomRange(0.3f, 0.5f));
             d[0] *= -1.0f;
             d[1] *= -1.0f;
             d[2] *= -1.0f;
-            body->ApplyTorque(d, p, RandomRange(0.6f, 0.8f));
+            body->AddDelayedImpulse(d, p, RandomRange(0.6f, 0.8f));
         }
     }
     mgr->Explode(obj->world.t, m_fMaxRadius, this, 0);     // (also without a ray hit, as the original)
