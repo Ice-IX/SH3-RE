@@ -1489,6 +1489,10 @@ listed here and in the commit):
   as the original), CGameSim + 0x80c m_sun (+0x94 world.t[1]). Left for the camera pass: FindTaggedObject's +0x40
   (CCamUserData::m_nCamera; camera/GameCameras.h needs the camera project's include paths) and SGunViewPart (the
   0xce48e005 argument: camera's file-local sActivateParams has one bool where the page sets three). V1: PASS.
+- SH3 Pages (PageShell): CShellController is SH3Controllers' CShellUserData (m_nGunPos); CShellRoom is the player's
+  unit_Ship (CPageShell::m_284 typed unit_Ship*), CShellGunNode its m_pWeapons SSimAutoList, CShellGun wpn_Cannon
+  (target = the model; AP / HE / AA / SS rounds m_n138[1 / 3 / 5 / 7]); CPageShell::m_288 is [6] (indexed 0..5; the
+  old [4] + _pad_2d8). V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

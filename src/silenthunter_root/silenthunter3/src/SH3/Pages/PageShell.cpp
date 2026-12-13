@@ -14,11 +14,10 @@
 #include "PageTorpedo_ext.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
-// The value (+0x40) of the first controller of class 0x7aa4bbee in a model tree, -1 if none.
-struct CShellController : public sRefTarget {
-    char _pad_28[0x40 - 0x28];
-    int m_40;                   // +0x40
-};
+#include "../../SH3Controllers/ShellManager.h"   // CShellUserData (the gun model's GunPos)
+#include "../../Sim/Submarine.h"   // unit_Submarine / unit_Ship: the player's boat and its guns
+#include "../../Sim/Cannon.h"      // wpn_Cannon (m_n138: the ammo_storage pairs, rounds at [2k + 1])
+// The gun position (CShellUserData::m_nGunPos) of the first shell user data controller in a model tree, -1 if none.
 
 // FUNCTION: SH3 0x004107c0
 inline int FindShellValue(sObject* obj)
@@ -26,8 +25,8 @@ inline int FindShellValue(sObject* obj)
     if (!obj)
         return -1;
     for (sRuntimeInstance* s = obj->subObjects; s; s = (sRuntimeInstance*)s->next)
-        if (((sRefTarget*)s)->IsKindOf(0x7aa4bbee))
-            return ((CShellController*)s)->m_40;
+        if (((sRefTarget*)s)->IsKindOf(SHELLUSERDATA_CLASSID))
+            return ((CShellUserData*)s)->m_nGunPos;
     for (sObject* c = obj->child; c; c = c->sibling) {
         int v = FindShellValue(c);
         if (v != -1)
@@ -215,34 +214,8 @@ void CPageShell::OnOpen()
     MenuPage::OnOpen();
 }
 
-// Views used by InitGuns (0x411190); owner unknown (simulation / game/gameinfo.h).
-struct CShellGun {                      // a gun of the deck-gun room
-    char _pad_0[0x2c];
-    sObject* m_model;                   // +0x2c
-    char _pad_30[0x13c - 0x30];
-    union {
-        struct {
-            int m_ap;                   // +0x13c
-            int _140;
-            int m_he;                   // +0x144
-            int _148;
-            int m_aa;                   // +0x14c
-            int _150;
-            int m_ss;                   // +0x154
-        };
-        struct { int m_n, _4; } m_ammo[4];  // +0x13c  AP, HE, AA, SS
-    };
-};
-struct CShellGunNode {
-    void* _0;
-    CShellGunNode* m_next;              // +0x04
-    void* _8;
-    CShellGun* m_gun;                   // +0x0c
-};
-struct CShellRoom {                     // sub-object 0x2e7a6593 of CGameSim::m_7f8
-    char _pad_0[0x2bc];
-    CShellGunNode* m_guns;              // +0x2bc
-};
+// The deck-gun room is the player's boat (unit_Ship, SUBMARINE_CLASSID): its guns are the wpn_Cannon of
+// m_pWeapons (the gun model: sController::target; the rounds per kind AP, HE, AA, SS: m_n138[2k + 1]).
 #define SHELL_AMMO(t) (g_pGame->m_sim->m_gameInfo->m_ammoTypes[t])     // [AMMO_TYPE%d] (CGameInfo +0x1ff910)
 
 // FUNCTION: SH3 0x00411190  (the halved id-10 ammo is a `?:' in both gun arms, not if/else: the case tails cl cross-jumps, permute.py)
@@ -254,36 +227,36 @@ struct CShellRoom {                     // sub-object 0x2e7a6593 of CGameSim::m_
 // boat of g_subAmmoCfg entry 8); guns 2..5 on mounts 3..5: AP and AA.
 void CPageShell::InitGuns()
 {
-    CShellRoom* room = (CShellRoom*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x2e7a6593, 0);
-    m_284 = (int)room;
+    unit_Ship* room = (unit_Ship*)g_pGame->m_sim->m_player->FindSubObjectByID(0, SUBMARINE_CLASSID, 0);
+    m_284 = room;
     if (!room)
         return;
-    for (CShellGunNode* node = room->m_guns; node; node = node->m_next) {
-        CShellGun* gun = node->m_gun;
+    for (SSimAutoList* node = room->m_pWeapons; node; node = (SSimAutoList*)node->next) {
+        wpn_Cannon* gun = (wpn_Cannon*)node->m_pCtl;
         int id = -1;
-        int type = FindShellValue(gun->m_model);
+        int type = FindShellValue(((sObject*)gun->target));
         for (int j = 0; j < g_pGame->m_sim->m_gameInfo->m_gunCfg[type + 1].m_nbGuns; j++)
-            if (!stricmp(g_pGame->m_sim->m_gameInfo->m_gunCfg[type + 1].m_dummy[j], gun->m_model->name))
+            if (!stricmp(g_pGame->m_sim->m_gameInfo->m_gunCfg[type + 1].m_dummy[j], ((sObject*)gun->target)->name))
                 id = g_pGame->m_sim->m_gameInfo->m_gunCfg[type + 1].m_idx[j];
-        gun->m_ap = 0;
-        gun->m_aa = 0;
-        gun->m_he = 0;
-        gun->m_ss = 0;
+        gun->m_n138[1] = 0;
+        gun->m_n138[5] = 0;
+        gun->m_n138[3] = 0;
+        gun->m_n138[7] = 0;
         switch (type) {
         case 0:
             switch (id) {
             case 0:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[1] == 0) {
-                    gun->m_ap = SHELL_AMMO(0).m_ap;
-                    gun->m_he = SHELL_AMMO(0).m_he;
-                    gun->m_ss = SHELL_AMMO(0).m_ss;
+                    gun->m_n138[1] = SHELL_AMMO(0).m_ap;
+                    gun->m_n138[3] = SHELL_AMMO(0).m_he;
+                    gun->m_n138[7] = SHELL_AMMO(0).m_ss;
                 }
                 break;
             case 1:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[1] == 1) {
-                    gun->m_ap = SHELL_AMMO(1).m_ap;
-                    gun->m_he = SHELL_AMMO(1).m_he;
-                    gun->m_ss = SHELL_AMMO(1).m_ss;
+                    gun->m_n138[1] = SHELL_AMMO(1).m_ap;
+                    gun->m_n138[3] = SHELL_AMMO(1).m_he;
+                    gun->m_n138[7] = SHELL_AMMO(1).m_ss;
                 }
                 break;
             }
@@ -292,23 +265,23 @@ void CPageShell::InitGuns()
             switch (id) {
             case 6:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 6)
-                    gun->m_ap = SHELL_AMMO(6).m_ap;
+                    gun->m_n138[1] = SHELL_AMMO(6).m_ap;
                 break;
             case 7:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 7)
-                    gun->m_ap = SHELL_AMMO(7).m_ap;
+                    gun->m_n138[1] = SHELL_AMMO(7).m_ap;
                 break;
             case 8:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 8)
-                    gun->m_ap = SHELL_AMMO(8).m_ap;
+                    gun->m_n138[1] = SHELL_AMMO(8).m_ap;
                 break;
             case 9:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 9)
-                    gun->m_ap = SHELL_AMMO(9).m_ap;
+                    gun->m_n138[1] = SHELL_AMMO(9).m_ap;
                 break;
             case 10:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 10) {
-                    gun->m_ap = g_subAmmoCfg[8].m_type == g_CampaignMode
+                    gun->m_n138[1] = g_subAmmoCfg[8].m_type == g_CampaignMode
                                 && g_subAmmoCfg[8].m_version == g_subVersion
                                 ? SHELL_AMMO(10).m_ap / 2
                                 : SHELL_AMMO(10).m_ap;
@@ -320,23 +293,23 @@ void CPageShell::InitGuns()
             switch (id) {
             case 6:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 6)
-                    gun->m_ap = SHELL_AMMO(6).m_ap;
+                    gun->m_n138[1] = SHELL_AMMO(6).m_ap;
                 break;
             case 7:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 7)
-                    gun->m_ap = SHELL_AMMO(7).m_ap;
+                    gun->m_n138[1] = SHELL_AMMO(7).m_ap;
                 break;
             case 8:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 8)
-                    gun->m_ap = SHELL_AMMO(8).m_ap;
+                    gun->m_n138[1] = SHELL_AMMO(8).m_ap;
                 break;
             case 9:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 9)
-                    gun->m_ap = SHELL_AMMO(9).m_ap;
+                    gun->m_n138[1] = SHELL_AMMO(9).m_ap;
                 break;
             case 10:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 10) {
-                    gun->m_ap = g_subAmmoCfg[8].m_type == g_CampaignMode
+                    gun->m_n138[1] = g_subAmmoCfg[8].m_type == g_CampaignMode
                                 && g_subAmmoCfg[8].m_version == g_subVersion
                                 ? SHELL_AMMO(10).m_ap / 2
                                 : SHELL_AMMO(10).m_ap;
@@ -348,26 +321,26 @@ void CPageShell::InitGuns()
             switch (id) {
             case 2:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[4] == 2) {
-                    gun->m_ap = SHELL_AMMO(2).m_ap;
-                    gun->m_aa = SHELL_AMMO(2).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(2).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(2).m_aa;
                 }
                 break;
             case 3:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[4] == 3) {
-                    gun->m_ap = SHELL_AMMO(3).m_ap;
-                    gun->m_aa = SHELL_AMMO(3).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(3).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(3).m_aa;
                 }
                 break;
             case 4:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[4] == 4) {
-                    gun->m_ap = SHELL_AMMO(4).m_ap;
-                    gun->m_aa = SHELL_AMMO(4).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(4).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(4).m_aa;
                 }
                 break;
             case 5:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[4] == 5) {
-                    gun->m_ap = SHELL_AMMO(5).m_ap;
-                    gun->m_aa = SHELL_AMMO(5).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(5).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(5).m_aa;
                 }
                 break;
             }
@@ -376,26 +349,26 @@ void CPageShell::InitGuns()
             switch (id) {
             case 2:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[5] == 2) {
-                    gun->m_ap = SHELL_AMMO(2).m_ap;
-                    gun->m_aa = SHELL_AMMO(2).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(2).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(2).m_aa;
                 }
                 break;
             case 3:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[5] == 3) {
-                    gun->m_ap = SHELL_AMMO(3).m_ap;
-                    gun->m_aa = SHELL_AMMO(3).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(3).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(3).m_aa;
                 }
                 break;
             case 4:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[5] == 4) {
-                    gun->m_ap = SHELL_AMMO(4).m_ap;
-                    gun->m_aa = SHELL_AMMO(4).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(4).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(4).m_aa;
                 }
                 break;
             case 5:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[5] == 5) {
-                    gun->m_ap = SHELL_AMMO(5).m_ap;
-                    gun->m_aa = SHELL_AMMO(5).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(5).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(5).m_aa;
                 }
                 break;
             }
@@ -404,26 +377,26 @@ void CPageShell::InitGuns()
             switch (id) {
             case 2:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[6] == 2) {
-                    gun->m_ap = SHELL_AMMO(2).m_ap;
-                    gun->m_aa = SHELL_AMMO(2).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(2).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(2).m_aa;
                 }
                 break;
             case 3:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[6] == 3) {
-                    gun->m_ap = SHELL_AMMO(3).m_ap;
-                    gun->m_aa = SHELL_AMMO(3).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(3).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(3).m_aa;
                 }
                 break;
             case 4:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[6] == 4) {
-                    gun->m_ap = SHELL_AMMO(4).m_ap;
-                    gun->m_aa = SHELL_AMMO(4).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(4).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(4).m_aa;
                 }
                 break;
             case 5:
                 if (g_pGame->m_sim->m_gameInfo->m_guns[6] == 5) {
-                    gun->m_ap = SHELL_AMMO(5).m_ap;
-                    gun->m_aa = SHELL_AMMO(5).m_aa;
+                    gun->m_n138[1] = SHELL_AMMO(5).m_ap;
+                    gun->m_n138[5] = SHELL_AMMO(5).m_aa;
                 }
                 break;
             }
@@ -468,7 +441,7 @@ void CPageShell::Action(float dt)
     int i, j;
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
         if (!m_284) {
-            m_284 = (int)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x2e7a6593, 0);
+            m_284 = (unit_Ship*)g_pGame->m_sim->m_player->FindSubObjectByID(0, SUBMARINE_CLASSID, 0);
             if (!m_284)
                 return;
         }
@@ -499,54 +472,54 @@ void CPageShell::Action(float dt)
             m_270[i]->m_state = 0;
             m_120[i]->m_state = 0;
         }
-        for (CShellGunNode* node = ((CShellRoom*)m_284)->m_guns; node; node = node->m_next) {
-            CShellGun* gun = node->m_gun;
+        for (SSimAutoList* node = m_284->m_pWeapons; node; node = (SSimAutoList*)node->next) {
+            wpn_Cannon* gun = (wpn_Cannon*)node->m_pCtl;
             int id = -1;
-            int type = FindShellValue(gun->m_model);
+            int type = FindShellValue(((sObject*)gun->target));
             for (j = 0; j < g_pGame->m_sim->m_gameInfo->m_gunCfg[type + 1].m_nbGuns; j++)
-                if (!stricmp(g_pGame->m_sim->m_gameInfo->m_gunCfg[type + 1].m_dummy[j], gun->m_model->name))
+                if (!stricmp(g_pGame->m_sim->m_gameInfo->m_gunCfg[type + 1].m_dummy[j], ((sObject*)gun->target)->name))
                     id = g_pGame->m_sim->m_gameInfo->m_gunCfg[type + 1].m_idx[j];
             switch (type) {
             case 0:
                 m_288[0].m_type = id;
                 for (j = 0; j < 4; j++) {     // a loop (unrolled by cl): the indexed store makes cl reload m_type
-                    m_288[0].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if ((unsigned)m_288[0].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
+                    m_288[0].m_count[j] = gun->m_n138[2 * j + 1];
+                    STAB_DO(if ((unsigned)m_288[0].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[0].m_type].m_count[j] += gun->m_n138[2 * j + 1]) STAB_ORIG(m_300[m_288[0].m_type].m_count[j] += gun->m_n138[2 * j + 1])   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 1:
                 m_288[1].m_type = id;
                 for (j = 0; j < 4; j++) {
-                    m_288[1].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if ((unsigned)m_288[1].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
+                    m_288[1].m_count[j] = gun->m_n138[2 * j + 1];
+                    STAB_DO(if ((unsigned)m_288[1].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[1].m_type].m_count[j] += gun->m_n138[2 * j + 1]) STAB_ORIG(m_300[m_288[1].m_type].m_count[j] += gun->m_n138[2 * j + 1])   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 2:
                 m_288[2].m_type = id;
                 for (j = 0; j < 4; j++) {
-                    m_288[2].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if ((unsigned)m_288[2].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
+                    m_288[2].m_count[j] = gun->m_n138[2 * j + 1];
+                    STAB_DO(if ((unsigned)m_288[2].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[2].m_type].m_count[j] += gun->m_n138[2 * j + 1]) STAB_ORIG(m_300[m_288[2].m_type].m_count[j] += gun->m_n138[2 * j + 1])   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 3:
                 m_288[3].m_type = id;
                 for (j = 0; j < 4; j++) {
-                    m_288[3].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if ((unsigned)m_288[3].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
+                    m_288[3].m_count[j] = gun->m_n138[2 * j + 1];
+                    STAB_DO(if ((unsigned)m_288[3].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[3].m_type].m_count[j] += gun->m_n138[2 * j + 1]) STAB_ORIG(m_300[m_288[3].m_type].m_count[j] += gun->m_n138[2 * j + 1])   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 4:
                 m_288[4].m_type = id;
                 for (j = 0; j < 4; j++) {
-                    m_288[4].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if ((unsigned)m_288[4].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
+                    m_288[4].m_count[j] = gun->m_n138[2 * j + 1];
+                    STAB_DO(if ((unsigned)m_288[4].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[4].m_type].m_count[j] += gun->m_n138[2 * j + 1]) STAB_ORIG(m_300[m_288[4].m_type].m_count[j] += gun->m_n138[2 * j + 1])   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 5:
                 m_288[5].m_type = id;
                 for (j = 0; j < 4; j++) {
-                    m_288[5].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if ((unsigned)m_288[5].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
+                    m_288[5].m_count[j] = gun->m_n138[2 * j + 1];
+                    STAB_DO(if ((unsigned)m_288[5].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[5].m_type].m_count[j] += gun->m_n138[2 * j + 1]) STAB_ORIG(m_300[m_288[5].m_type].m_count[j] += gun->m_n138[2 * j + 1])   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             }

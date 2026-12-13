@@ -29,6 +29,7 @@ struct CShellRow {
     int m_max;                  // +0x18  box size (MaxAmmoPerSlot)
 };
 
+class unit_Ship;   // Sim/Hydro.h
 class CPageShell : public MenuPage {
 public:
     CPageShell(MenuItem* parent, const char* name);                 // 0x410820
@@ -56,9 +57,8 @@ public:
     CShellSlot m_170[16];       // +0x170
     MenuStatBmpArray* m_270[4]; // +0x270  0x01030001..
     int m_280;                  // +0x280  room configuration index
-    int m_284;                  // +0x284
-    CShellStock m_288[4];       // +0x288
-    char _pad_2d8[0x300 - 0x2d8];
+    unit_Ship* m_284;           // +0x284  the player's boat (its guns: m_pWeapons)
+    CShellStock m_288[6];       // +0x288  per mount type 0..5
     CShellRow m_300[11];        // +0x300
     char m_434[0x100];          // +0x434  info text
     MenuItem* m_534[7];         // +0x534  0x01000005..
