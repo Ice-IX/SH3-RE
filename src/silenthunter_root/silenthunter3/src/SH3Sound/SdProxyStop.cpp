@@ -58,7 +58,7 @@ void SdProxyStop::Action(float dt)
 // FUNCTION: SH3SOUND 0x10005440
 bool SdProxyStop::BeforeRender(sCamera *, Transform3D *, bool)
 {
-    SoundSource *snd = m_pSound;
+    SoundSourceCtl *snd = m_pSound;
     if (!snd || m_pLink)
         return true;
     {

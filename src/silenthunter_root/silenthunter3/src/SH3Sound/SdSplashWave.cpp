@@ -7,7 +7,7 @@ class SdSplashWave : public TRuntime<SdSplashWave, 1033720690, sController, CRun
 public:
     sRuntimeInstance *m_pWave;      // +0x48  sub-object 0xF4E9E843 (+0x4C false = the bow is splashing)
     sRuntimeInstance *m_pBow;       // +0x4C  sub-object 0xE4B7F4E3 (+0x88: splash strength, 0..1)
-    SoundSource *m_pSound;          // +0x50  "SplashWave"
+    SoundSourceCtl *m_pSound;          // +0x50  "SplashWave"
     float        m_fStrength;       // +0x54  0..1, taken when a splash starts
     float        m_fLength;         // +0x58  length of the sound (seconds)
     bool         m_bOn;             // +0x5C
@@ -48,7 +48,7 @@ void SdSplashWave::Action(float dt)
     if (!m_pWave || !m_pBow || !m_pSound)
         return;
     if (m_fLength <= 0.0f)
-        m_fLength = m_pSound->GetLength();
+        m_fLength = m_pSound->GetPlaySize();
     bool on = !FLD(bool, m_pWave, 0x4C);
     if (on != m_bOn) {
         if (on) {

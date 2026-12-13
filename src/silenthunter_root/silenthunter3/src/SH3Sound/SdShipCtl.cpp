@@ -77,7 +77,7 @@ void SdShipCtl::Init()
 {
     m_nId = g_nShipCount++;
     sObject *obj = (sObject *)target;
-    SoundSource *s = (SoundSource *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&obj->controllers, 0, 0);
+    SoundSourceCtl *s = (SoundSourceCtl *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&obj->controllers, 0, 0);
     if (s) {
         if (obj)
             s->Assign(obj, 0, 0);
@@ -85,8 +85,8 @@ void SdShipCtl::Init()
     }
     m_pSound[0] = s;
     if (s) {
-        strcpy(s->m_szName, "Ship.Sink");
-        strcpy(s->m_szIdent, "Sink");
+        strcpy(s->SoundInfo::name, "Ship.Sink");
+        strcpy(s->m_sz270, "Sink");
         s->Action(-1.0f);
         if (obj->geometry) {
             float r = obj->geometry->radius;
@@ -96,13 +96,13 @@ void SdShipCtl::Init()
             s->maxRadius = r * 10.0f;
         }
     }
-    s = (SoundSource *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&obj->controllers, 0, 0);
+    s = (SoundSourceCtl *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&obj->controllers, 0, 0);
     if (s) {
         if (obj)
             s->Assign(obj, 0, 0);
         s->Reset();
-        strcpy(s->m_szName, "Ship.Sink_hyd");
-        strcpy(s->m_szIdent, "Sink_hyd");
+        strcpy(s->SoundInfo::name, "Ship.Sink_hyd");
+        strcpy(s->m_sz270, "Sink_hyd");
         s->Action(-1.0f);
     }
     ShipSoundName names[5] = { { 0, "Sink" }, { 1, "Engine" }, { 2, "Propeller" }, { 3, "Shipwake" }, { 4, "mix" } };
@@ -226,7 +226,7 @@ void SdShipCtl::Action(float dt)
     if (h && SdSonar(h)->m_pSound) {
         if (!m_bSinking) {
             SdSonar(h)->m_fVolume = *vol;
-            SdSonar(m_pHydro)->m_pSound->vf21(m_fPitch);
+            SdSonar(m_pHydro)->m_pSound->SetPitch(m_fPitch);
         } else
         {
             float t = (obj->world.t[1] - -20.0f) * (1.0f / 18.0f);
@@ -236,7 +236,7 @@ void SdShipCtl::Action(float dt)
     h = m_pHydroProp;
     if (h && SdSonar(h)->m_pSound) {
         SdSonar(h)->m_fVolume = *vol;
-        SdSonar(m_pHydroProp)->m_pSound->vf21(m_fPropPitch);
+        SdSonar(m_pHydroProp)->m_pSound->SetPitch(m_fPropPitch);
     }
     if (env == 3)
         *vol = *vol * 0.99f;

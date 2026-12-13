@@ -12,12 +12,12 @@ class SdSubCtl : public TRuntime<SdSubCtl, 798192250, sRenderController, CRuntim
 {
 public:
     int          m_nSounds;         // +0x48  10
-    SoundSource *m_pSound[10];      // +0x4C  DiveIn, ToSurface, WaveLap, TorpDoor1, Shipwake, DieselEx, DieselUw, ElectricEx, Propeller, [9] rain
+    SoundSourceCtl *m_pSound[10];      // +0x4C  DiveIn, ToSurface, WaveLap, TorpDoor1, Shipwake, DieselEx, DieselUw, ElectricEx, Propeller, [9] rain
     int          m_n74;             // +0x74  5: the interior sounds, a {count, array} pair like m_nSounds
     union {                         // +0x78  (Init looks the first one up through an {index, name} record)
-        SoundSource *m_pInteriorSnd[5];
-        struct { SoundSource *m_pInterior, *m_pDiveSequence, *m_pDiveSiren;      // +0x78 "DepthCranks", +0x7C, +0x80
-                 SoundSource *m_pTanksBlow, *m_pTanksFlood; };                   // +0x84, +0x88
+        SoundSourceCtl *m_pInteriorSnd[5];
+        struct { SdPlaylist *m_pInterior; SoundSourceCtl *m_pDiveSequence, *m_pDiveSiren; // +0x78 "DepthCranks" (a "SoundPlaylist"), +0x7C, +0x80
+                 SoundSourceCtl *m_pTanksBlow, *m_pTanksFlood; };                   // +0x84, +0x88
     };
     sRuntimeInstance *m_pEngine;    // +0x8C  the propulsion object (id 0x2DD99997; +0x320 -> +0xC: shaft speed, rad/s)
     sController *m_pHydro;          // +0x90  a "SonarTarget" on the electric-engine sound: the own boat as heard on the hydrophone
@@ -156,7 +156,7 @@ void SdSubCtl::Init()
     SubSoundName interior[1] = { { 0, "DepthCranks" } };   // initialised after names[] (store order)
     SubSoundName *n = names;
     for (int i = 9; i; i--, n++) {
-        SoundSource **p = &m_pSound[n->index];
+        SoundSourceCtl **p = &m_pSound[n->index];
         if (!*p) {
             *p = FindSound(obj, n->name);
             if (!*p) Trace("SND: ERROR: Submarine sound not found (%s)", n->name);
@@ -166,7 +166,7 @@ void SdSubCtl::Init()
         m_pInside = SdScene(m_pOwner)->m_controlRoom;
     if (m_pInside) {
         g_pSubCtl = this; n = interior;
-        SoundSource **p = &m_pInteriorSnd[n->index];
+        SoundSourceCtl **p = &m_pInteriorSnd[n->index];
         if (!*p) {
             *p = FindSoundSource(m_pInside, n->name);
             if (!*p) Trace("SND: ERROR: Submarine interior sound not found (%s)", n->name);
@@ -230,7 +230,7 @@ void SdSubCtl::Action(float dt)
     sController *h = m_pHydro;
     if (h && SdSonar(h)->m_pSound) {
         SdSonar(h)->m_fVolume = *vol;
-        SdSonar(m_pHydro)->m_pSound->vf21(m_fPitch);
+        SdSonar(m_pHydro)->m_pSound->SetPitch(m_fPitch);
     }
     float k;
     if (env == 3)
@@ -260,7 +260,7 @@ void SdSubCtl::Action(float dt)
     k = 1.0f;
 volume:
     k = k * *vol;
-    SoundSource **s = &m_pSound[mode];
+    SoundSourceCtl **s = &m_pSound[mode];
     if (*s)
         (*s)->Message(3, (unsigned int)&m_fPitch, 0);
     if (*s)
@@ -308,10 +308,10 @@ volume:
         return;
     }
     g_fWindSpeed = depth;           // (the global's name is ours; it carries the player's depth)
-    SoundSource *in = m_pInterior;
+    SdPlaylist *in = m_pInterior;
     if (m_nFrame != g_nSoundFrame) {
         if (env != 3 && in)
-            in->vf16(0);
+            in->Enable(false);
         if (m_nFrame != g_nSoundFrame)
             m_nFrame = g_nSoundFrame;
     }
@@ -338,10 +338,10 @@ volume:
                     float r = RandomRange(0.0f, 100.0f);
                     if (r < 25.0f && i > 0)
                         i--;
-                    if (r > 75.0f && i < FLD(int, in, 0x178) - 1)
+                    if (r > 75.0f && i < in->m_nFiles - 1)
                         i++;
-                    in->vf17(i);
-                    in->vf16(1);
+                    in->Select(i);
+                    in->Enable(true);
                 }
                 m_fCrankTimer = RandomRange(m_fCrankDelay + 14.0f, m_fCrankDelay + 24.0f);
             }
@@ -380,9 +380,9 @@ template <> TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::Run
 // in the original, whose SdSubCtl.obj has it after Message and Init/Action after ??_GSdSubCtl (Init is
 // deferred behind a later-defined callee).  SdAmbient.cpp has the same copy; ICF keeps this one.
 // FUNCTION: SH3SOUND 0x10006f20
-static SoundSource *FindSoundSource(sObject *obj, char *ident)
+static SoundSourceCtl *FindSoundSource(sObject *obj, char *ident)
 {
     CSoundFinder finder(ident);
     CObjectSweep sweep(&finder, 0, 0x19);
-    return (SoundSource *)obj->HierarchySweep(&sweep, 0, 1);
+    return (SoundSourceCtl *)obj->HierarchySweep(&sweep, 0, 1);
 }

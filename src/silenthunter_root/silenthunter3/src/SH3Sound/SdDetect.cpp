@@ -89,10 +89,10 @@ void SdDetect::Action(float dt)
             if (m_pPlatform) {
                 Remove();
                 Link((sAutoList **)&FLD(sAutoList *, m_pPlatform->parent, 0xA0));
-                SoundSource *ping = m_pPing = (SoundSource *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
+                SoundSourceCtl *ping = m_pPing = (SoundSourceCtl *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
                 if (ping) {
-                    strcpy(ping->m_szName, "Sonar.Ping");
-                    ping->m_nPriority = 4;
+                    strcpy(ping->SoundInfo::name, "Sonar.Ping");
+                    ping->category = 4;
                     ping->Assign(target, 0, 0);
                     ping->Reset();
                     ping->Action(-1.0f);

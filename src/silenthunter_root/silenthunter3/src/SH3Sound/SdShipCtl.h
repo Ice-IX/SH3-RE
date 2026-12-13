@@ -10,7 +10,7 @@ public:
     float        m_fMaxRpm;         // +0x4C  that reference rpm (computed once)
     float        m_fLodDistance;    // +0x50  "LodDistance" 30 (engine units)
     bool         m_bLowDetail;      // +0x54  the "mix" loop plays instead of the detailed sounds
-    SoundSource *m_pSound[5];       // +0x58  Sink, Engine, Propeller, Shipwake, mix
+    SoundSourceCtl *m_pSound[5];       // +0x58  Sink, Engine, Propeller, Shipwake, mix
     sRuntimeInstance *m_pEngine;    // +0x6C  propulsion object (id 0x2DD99997)
     sController *m_pHydro;          // +0x70  SonarTarget
     sController *m_pHydroProp;      // +0x74  SonarTarget "hyd_propeller"

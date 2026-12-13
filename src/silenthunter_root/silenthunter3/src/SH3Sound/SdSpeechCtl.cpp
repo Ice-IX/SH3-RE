@@ -7,7 +7,7 @@ class SdSpeechCtl : public TRuntime<SdSpeechCtl, 804616214, sController, CRuntim
 public:
     char         m_szBaseFolder[0x100]; // +0x48  "BaseFolder"
     bool m_bInit; int m_nCur;       // +0x148, +0x14C
-    SoundSource *m_pVoice[2];       // +0x150
+    SoundSourceCtl *m_pVoice[2];       // +0x150
     SdSpeechCtl(sRuntimeInstance **list, sObject *owner);
     SdSpeechCtl(SdSpeechCtl &other); virtual ~SdSpeechCtl();
     virtual void Action(float dt); virtual void Speak(char *file);
@@ -25,7 +25,7 @@ void SdSpeechCtl::Action(float dt)
         strcpy(m_szBaseFolder, GetVoiceShortPath());
         m_bInit = true;
     }
-    SoundSource **v = m_pVoice;
+    SoundSourceCtl **v = m_pVoice;
     for (int i = 2; i; i--, v++) {
         if (*v) {
             (*v)->Action(dt);
@@ -53,20 +53,20 @@ char *CPSnd_SpeechName(char *file);
 // FUNCTION: SH3SOUND 0x10006340
 void SdSpeechCtl::Speak(char *file)
 {
-    SoundSource **v = &m_pVoice[m_nCur];
+    SoundSourceCtl **v = &m_pVoice[m_nCur];
     if (*v)
         delete *v;
-    *v = g_pSoundSourceClass ? (SoundSource *)g_pSoundSourceClass->CreateInstance(0, 0, 0) : 0;
+    *v = g_pSoundSourceClass ? (SoundSourceCtl *)g_pSoundSourceClass->CreateInstance(0, 0, 0) : 0;
     if (*v) {
         bool underwater = g_nAmbientEnv == 3;   // evaluated before the priority store (sete cl)
-        (*v)->m_nPriority = 3;
+        (*v)->category = 3;
         (*v)->is3D = target && underwater ? 1 : 0;
         char path[0x200];
         strcpy(path, m_szBaseFolder);
         strcat(strcat(path, CPSND_NAME(file)), ".ogg")[0xFF] = 0;   // the second strcat writes to the first one's result
 
-        strcpy((char *)*v + 0x140, path);
-        strcpy((*v)->m_szName, "Speech.Voice");
+        strcpy((*v)->waveName, path);
+        strcpy((*v)->SoundInfo::name, "Speech.Voice");
         (*v)->m_nFlags = 0x320;
         (*v)->Assign(target, 0, 0);
         (*v)->Action(0.001f);

@@ -13,7 +13,7 @@ class SonarTarget : public TRuntime<SonarTarget, 948706226, sController, CRuntim
 {
 public:
     char         m_szIdent[0x40];   // +0x48  "SoundIdentifier" ("hyd")
-    SoundSource *m_pSound;          // +0x88
+    SoundSourceCtl *m_pSound;          // +0x88
     bool         m_bHeard;          // +0x8C  set by SonarCtl this frame
     bool         m_bWasHeard;       // +0x8D
     float        m_fVolume;         // +0x90  100: source level (percent), set by the ship/submarine controllers from the engine

@@ -154,9 +154,9 @@ void SdAirplane::Action(float dt)
         else if (env == 2 || env == 4)
             m_fVolume = 0;
         int i = m_nState >= 2;
-        if (SoundSource *s = m_pSound[i])
+        if (SoundSourceCtl *s = m_pSound[i])
             s->Message(3, (unsigned int)&m_fPitch, 0);
-        if (SoundSource *s = m_pSound[i])
+        if (SoundSourceCtl *s = m_pSound[i])
             s->Message(2, (unsigned int)&m_fVolume, 0);
         if (m_pSound[2])
             m_pSound[2]->Message(2, (unsigned int)&m_fVolume, 0);

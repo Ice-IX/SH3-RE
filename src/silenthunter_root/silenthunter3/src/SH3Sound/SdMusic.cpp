@@ -14,24 +14,24 @@ struct MusicState
     char (*m_pTracks)[0x100];       // +0x48  file names
 };
 
-// The track being loaded by the worker thread
-struct MusicLoad
-{
-    void *m_pData;                  // +0x00 (+0x98)
-    int   m_nSize;                  // +0x04
-    int   _unk08;                   // +0x08
-    char  m_szFile[0x100];          // +0x0C (+0xA4)
-    bool  m_bOwned;                 // +0x10C (+0x1A4)
-};
-
-struct IMusicStream { virtual void Load(MusicLoad *load) = 0; };
-struct ISoundMgrClass : public sRuntimeClass
-{
-    virtual void vf09(); virtual void vf10(); virtual void vf11(); virtual void vf12(); virtual void vf13();
-    virtual void vf14(); virtual void vf15(); virtual void vf16(); virtual void vf17(); virtual void vf18();
-    virtual void vf19();
-    virtual IMusicStream *GetStream();                       // [20]
-};
+// The track being loaded by the worker thread is a Sound.act MemoryFile (data, size, pos, name, own),
+#include "../Sound/SoundFile.h"   // handed over to the sound manager's MemoryFileCache once loaded
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
 
 class SdMusic : public TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>
 {
@@ -42,10 +42,10 @@ public:
     bool         m_bMusicOn;        // +0x54  the "Music" option
     int          m_nStates;         // +0x58
     MusicState  *m_pStates;         // +0x5C
-    SoundSource *m_pTrack;          // +0x60  the playing track ("Music.AudioTrack01" with the track's file)
-    SoundSource *m_pOldTrack;       // +0x64  the track fading out
-    SoundSource *m_pGramophone;     // +0x68  a Sound.act "SoundPlaylist2" over data\sound\Gramophone
-    SoundSource *m_pNoise;          // +0x6C  "Music.GramophoneNoise"
+    SoundSourceCtl *m_pTrack;          // +0x60  the playing track ("Music.AudioTrack01" with the track's file)
+    SoundSourceCtl *m_pOldTrack;       // +0x64  the track fading out
+    CPlaylist   *m_pGramophone;     // +0x68  a Sound.act "SoundPlaylist2" over data\sound\Gramophone
+    SoundSourceCtl *m_pNoise;          // +0x6C  "Music.GramophoneNoise"
     bool         m_bChange;         // +0x70  toggle soundtrack / gramophone on the next update
     bool         m_bGramophone;     // +0x71  the gramophone plays instead of the soundtrack
     bool         m_bGramophoneNext; // +0x72
@@ -60,12 +60,12 @@ public:
     bool         m_bFadeGramophone; // +0x8D
     float        m_fDuration;       // +0x90  counts down from MinDuration after each start
     int          _unk94;            // +0x94
-    MusicLoad    m_Load;            // +0x98
+    MemoryFile   m_Load;            // +0x98
     bool         m_bLoaded;         // +0x1A8 the worker thread is done
     int          m_nState;          // +0x1AC music state (index into m_pStates)
     int          m_nOldState;       // +0x1B0 state of the playing track (-1 before the first)
     int          m_nNewState;       // +0x1B4 state the game situation asks for (GetState)
-    ISoundMgrClass *m_pMgr;         // +0x1B8
+    SoundMgr    *m_pMgr;            // +0x1B8
     bool         _unk1bc;           // +0x1BC
     int          m_nFrame;          // +0x1C0
     // A2-CPK-07 / A3-FIX-03 (stage-2 member): the handle of this object's last loader thread (0: none).  A copy
@@ -102,7 +102,7 @@ template <> inline TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps
 void SdMusic::Action(float dt)
 {
     if (!m_bFlag) {
-        m_pMgr = (ISoundMgrClass *)sRuntimeClass::GetRuntimeClass("SoundMgr");
+        m_pMgr = (SoundMgr *)sRuntimeClass::GetRuntimeClass("SoundMgr");
         char key[0x100] = "";
         CIniFile ini("data/sound/music/music.cfg", false);
         m_fCertainityTime = ini.GetPrivateProfileFloat("GENERAL", "CertainityTime", m_fCertainityTime);
@@ -135,32 +135,32 @@ void SdMusic::Action(float dt)
                 }
             }
         }
-        SoundSource *g = (SoundSource *)sRuntimeClass::Create("SoundPlaylist2", (sRuntimeInstance **)&controllers, 0, 0);
+        CPlaylist *g = (CPlaylist *)sRuntimeClass::Create("SoundPlaylist2", (sRuntimeInstance **)&controllers, 0, 0);
         if (g)
             g->Reset();
         m_pGramophone = g;
         if (g) {
-            FLD(int, g, 0x3B0) = 0;
+            g->m_nCategory = 0;
             strcpy(m_pGramophone->m_szName, "Music.Gramophone");
-            strcpy((char *)m_pGramophone + 0x140, "TheGramophone");
-            strcpy((char *)m_pGramophone + 0x240, "Gramophone");
-            FLD(int, m_pGramophone, 0x340) = 1;
-            FLD(int, m_pGramophone, 0x344) = 0;
-            FLD(int, m_pGramophone, 0x348) = 2;
-            FLD(int, m_pGramophone, 0x34C) = 1;
-            FLD(int, m_pGramophone, 0x390) = 0;
-            FLD(int, m_pGramophone, 0x38C) = 0;
-            FLD(bool, m_pGramophone, 0x3AC) = false;
-            FLD(bool, m_pGramophone, 0x3AD) = false;
+            strcpy(m_pGramophone->m_szIdent, "TheGramophone");
+            strcpy(m_pGramophone->m_szDir, "Gramophone");
+            m_pGramophone->m_nPlayMode = 1;
+            m_pGramophone->m_nPreload = 0;
+            m_pGramophone->m_nPreloadMode = 2;
+            m_pGramophone->m_nWaitMode = 1;
+            m_pGramophone->m_bCanUseEq = 0;
+            m_pGramophone->m_bUseEq = 0;
+            m_pGramophone->m_b3AC = false;
+            m_pGramophone->m_b3AD = false;
         } else
             Trace("Cannot create Gramophone.\n");
-        SoundSource *n = (SoundSource *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
+        SoundSourceCtl *n = (SoundSourceCtl *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
         if (n)
             n->Reset();
         m_pNoise = n;
         if (n) {
-            strcpy(n->m_szName, "Music.GramophoneNoise");
-            m_pNoise->m_nPriority = 0;
+            strcpy(n->SoundInfo::name, "Music.GramophoneNoise");
+            m_pNoise->category = 0;
             m_pNoise->m_nFlags = -1;
             m_pNoise->m_b299 = false;
             m_pNoise->m_b29A = false;
@@ -194,7 +194,7 @@ void SdMusic::Action(float dt)
         StartLoad();
     }
     if (m_fStartTimer <= 0.0f && m_pTrack && m_bLoaded) {
-        if (m_pTrack->GetLength() - m_pTrack->GetPosition() <= 3.0f) {
+        if (m_pTrack->GetPlaySize() - m_pTrack->GetPlayPos() <= 3.0f) {
             m_nOldState = m_nState;
             m_fStartTimer = 3.0f;
             m_bNewTrack = true;
@@ -238,13 +238,13 @@ bool SdMusic::BeforeRender(sCamera *cam, Transform3D *, bool)
         }
         cam->WriteText(0x20, 0x150, -1, text, -1, -1);
         if (m_pOldTrack) {
-            sprintf(text, "OldSoundtrack: %s (p=%.2f/%.2f, v=%.2f)", (char *)m_pOldTrack + 0x140, (double)m_pOldTrack->GetPosition(),
-                    (double)m_pOldTrack->GetLength(), (double)m_pOldTrack->m_fFinalVolume);
+            sprintf(text, "OldSoundtrack: %s (p=%.2f/%.2f, v=%.2f)", m_pOldTrack->waveName, (double)m_pOldTrack->GetPlayPos(),
+                    (double)m_pOldTrack->GetPlaySize(), (double)m_pOldTrack->m_fFinalVolume);
             cam->WriteText(200, 0x48, -1, text, -1, -1);
         }
         sprintf(text, "Soundtrack: %s->%s/%s, %s (p=%.2f/%.2f, v=%.2f, t=%.1f)", m_pStates[m_nOldState].m_szName,
-                m_pStates[m_nState].m_szName, m_pStates[m_nNewState].m_szName, (char *)m_pTrack + 0x140,
-                (double)m_pTrack->GetPosition(), (double)m_pTrack->GetLength(), (double)m_pTrack->m_fFinalVolume, (double)m_fDuration);
+                m_pStates[m_nState].m_szName, m_pStates[m_nNewState].m_szName, m_pTrack->waveName,
+                (double)m_pTrack->GetPlayPos(), (double)m_pTrack->GetPlaySize(), (double)m_pTrack->m_fFinalVolume, (double)m_fDuration);
         cam->WriteText(200, 0x38, -1, text, -1, -1);
         cam->WriteText(200, 0x28, -1, text, -1, -1);
     }
@@ -303,8 +303,8 @@ SdMusic::~SdMusic()
         EngFree(st->m_pTracks);
     }
     EngFree(m_pStates);
-    if (m_Load.m_pData && m_Load.m_bOwned)
-        EngFree(m_Load.m_pData);
+    if (m_Load.data && m_Load.own)
+        EngFree(m_Load.data);
 }
 // Maps the game's situation code (game +0x1FEA58; its meaning is sh3.exe's) to a music state index; "deep": player's world y < -15
 // FUNCTION: SH3SOUND 0x10003ec0
@@ -374,7 +374,7 @@ void SdMusic::Switch(bool newTrack)
     int env = g_nAmbientEnv;
     if (newTrack) {
         m_fDuration = m_fMinDuration;
-        if (m_bNewTrack && m_pTrack && STAB_SEL(m_pStates && m_nState >= 0 && m_nState < m_nStates && m_nTrack >= 0 && m_nTrack < m_pStates[m_nState].m_nTracks && !strcmp((char *)m_pTrack + 0x140, m_pStates[m_nState].m_pTracks[m_nTrack]), !strcmp((char *)m_pTrack + 0x140, m_pStates[m_nState].m_pTracks[m_nTrack]))) {     // KRN-45
+        if (m_bNewTrack && m_pTrack && STAB_SEL(m_pStates && m_nState >= 0 && m_nState < m_nStates && m_nTrack >= 0 && m_nTrack < m_pStates[m_nState].m_nTracks && !strcmp(m_pTrack->waveName, m_pStates[m_nState].m_pTracks[m_nTrack]), !strcmp(m_pTrack->waveName, m_pStates[m_nState].m_pTracks[m_nTrack]))) {     // KRN-45
             m_pTrack->Message(1, 0, 0);
             m_pTrack->Action(0.001f);
             m_pTrack->Message(1, m_bMusicOn, 0);
@@ -397,21 +397,21 @@ void SdMusic::Switch(bool newTrack)
         }
         while (!m_bLoaded)
             Sleep(15);
-        if (!m_Load.m_bOwned)
+        if (!m_Load.own)
             return;
-        MusicLoad load = m_Load;
-        m_pMgr->GetStream()->Load(&m_Load);
+        MemoryFile load = m_Load;
+        m_pMgr->GetFileCache()->Add(&m_Load);
         if (m_bMusicOn) {
-            SoundSource *t = (SoundSource *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
+            SoundSourceCtl *t = (SoundSourceCtl *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
             if (t)
                 t->Reset();
             m_pTrack = t;
         } else
             m_pTrack = 0;
         if (m_pTrack) {
-            strcpy((char *)m_pTrack + 0x140, load.m_szFile);
-            strcpy(m_pTrack->m_szName, "Music.AudioTrack01");
-            m_pTrack->m_nPriority = 0;
+            strcpy(m_pTrack->waveName, load.name);
+            strcpy(m_pTrack->SoundInfo::name, "Music.AudioTrack01");
+            m_pTrack->category = 0;
             m_pTrack->m_nFlags = 0x20;
             m_pTrack->is3D = false;
             m_pTrack->m_b299 = false;
@@ -426,16 +426,16 @@ void SdMusic::Switch(bool newTrack)
 play:
     bool music = env != 4 && !m_bGramophone && m_bMusicOn;
     bool gramophone = env != 4 && m_bGramophone;
-    if (SoundSource *t = m_pTrack)
+    if (SoundSourceCtl *t = m_pTrack)
         t->Message(music ? 5 : 1, 0, 0);
     if (m_bGramophoneNext) {
         m_bGramophoneNext = false;
         if (m_pGramophone)
-            m_pGramophone->Message(0x66FC3929, FLD(unsigned int, m_pGramophone, 0x378), 0);
+            m_pGramophone->Message(0x66FC3929, m_pGramophone->m_nCurrent, 0);
     }
-    if (SoundSource *g = m_pGramophone)
+    if (CPlaylist *g = m_pGramophone)
         g->Message(gramophone ? 5 : 1, 0, 0);
-    if (SoundSource *n = m_pNoise)
+    if (SoundSourceCtl *n = m_pNoise)
         n->Message(gramophone ? 5 : 1, 0, 0);
     if (!music && m_pOldTrack)
         m_pOldTrack->Message(1, 0, 0);
@@ -472,23 +472,23 @@ play:
 // FUNCTION: SH3SOUND 0x100039d0
 void SdMusic::Load()
 {
-    FILE *f = fopen(m_Load.m_szFile, "rb");
+    FILE *f = fopen(m_Load.name, "rb");
     if (f) {
         fseek(f, 0, SEEK_END);
-        m_Load.m_nSize = ftell(f);
-        m_Load.m_pData = EngAlloc(m_Load.m_nSize, __FILE__, __LINE__);
-        if (m_Load.m_pData) {
+        m_Load.size = ftell(f);
+        m_Load.data = (char *)EngAlloc(m_Load.size, __FILE__, __LINE__);
+        if (m_Load.data) {
             fseek(f, 0, SEEK_SET);
-            if (fread(m_Load.m_pData, 1, m_Load.m_nSize, f) != (size_t)m_Load.m_nSize) {
-                EngFree(m_Load.m_pData);
-                m_Load.m_pData = 0;
+            if (fread(m_Load.data, 1, m_Load.size, f) != (size_t)m_Load.size) {
+                EngFree(m_Load.data);
+                m_Load.data = 0;
             }
         }
         fclose(f);
     }
-    STAB_DO(if (m_Load.m_pData) m_Load.m_bOwned = true) m_bLoaded = true;     // KRN-46: "owned" before "loaded" (the main thread reads them in that order)
-    if (STAB_SEL(0, m_Load.m_pData))
-        m_Load.m_bOwned = true;
+    STAB_DO(if (m_Load.data) m_Load.own = true) m_bLoaded = true;     // KRN-46: "owned" before "loaded" (the main thread reads them in that order)
+    if (STAB_SEL(0, m_Load.data))
+        m_Load.own = true;
 }
 
 // FUNCTION: SH3SOUND 0x10004530
@@ -505,16 +505,16 @@ void SdMusic::StartLoad()
 {
     while (!m_bLoaded)
         Sleep(15);
-    EngFree(m_Load.m_pData);
+    EngFree(m_Load.data);
     memset(&m_Load, 0, sizeof(m_Load));
     STAB_DO(if (!m_pStates || m_nState < 0 || m_nState >= m_nStates || m_pStates[m_nState].m_nTracks <= 0) return) int n = m_pStates[m_nState].m_nTracks;     // KRN-45: no / missing / empty state in music.cfg (m_bLoaded stays true, nothing owned: Switch returns)
     double r = Random32() * (1.0 / 4294967296.0);
     m_nTrack = (int)(r * n);
-    if (m_pTrack && !strcmp((char *)m_pTrack + 0x140, m_pStates[m_nState].m_pTracks[m_nTrack])) {
+    if (m_pTrack && !strcmp(m_pTrack->waveName, m_pStates[m_nState].m_pTracks[m_nTrack])) {
         m_bLoaded = true;
         return;
     }
-    strcpy(m_Load.m_szFile, m_pStates[m_nState].m_pTracks[m_nTrack]);
+    strcpy(m_Load.name, m_pStates[m_nState].m_pTracks[m_nTrack]);
     m_bLoaded = false;
     DWORD id = 0;
     HANDLE h = CreateThread(0, 0, MusicLoadThread, this, 0, &id);

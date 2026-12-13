@@ -1750,6 +1750,18 @@ listed here and in the commit):
   saved frame in SH3ColManager::Action is written *(Transform3D *)&m_Frame (through SSimFrame::T() the function gained a
   stack realignment). V1: Action's matrix-vector product of the box centre interleaves its three components differently
   (the same loads / multiplies / adds, the per-component sums in order) -- codegen-only, accepted.
+- SH3Sound's Sound.act views go: SdCommon.h's SoundSource (declared again by its slots) is Sound/SSource.h's
+  SoundSourceCtl (m_szName = SoundInfo::name, m_b242 = loop, m_nPriority = category, m_szIdent = m_sz270; vf21 =
+  SetPitch, GetPosition / GetLength = GetPlayPos / GetPlaySize), ISoundMgr and SdMusic's ISoundMgrClass are
+  Sound/SoundMgr.h's SoundMgr (SetParam = SetFade, Reset = Clean, Load = LoadSoundData, GetStats(SoundStats *),
+  GetStream = GetFileCache); SdMusic's MusicLoad is Sound/SoundFile.h's MemoryFile, handed to MemoryFileCache::Add
+  (slot 0); the gramophone ("SoundPlaylist2") is Playlist.h's CPlaylist (+0x140 m_szIdent, +0x240 m_szDir,
+  +0x340.. m_nPlayMode / m_nPreload / m_nPreloadMode / m_nWaitMode, m_bUseEq / m_bCanUseEq, m_b3AC / m_b3AD,
+  m_nCategory, m_nCurrent); SdSubCtl's "DepthCranks" is SdPlaylist.h's SdPlaylist (vf16 / vf17 = Enable / Select,
+  +0x178 m_nFiles); CSoundFinder reads the three identifiers by name. SdCommon.h includes the Sound headers with
+  "New" mapped back to Kernel's CreateInstance (Sound.act renames it for itself; FITTED). SoundInfo::name is
+  written qualified (sController has a name too). V1: only CreateSoundSource's static local and guard change
+  their mangled names (the function's return type); the code is the same.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

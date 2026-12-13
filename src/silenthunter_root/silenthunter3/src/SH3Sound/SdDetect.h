@@ -20,7 +20,7 @@ class SdDetect : public sRenderController   // "SonarSound": the pings of a ship
 {
 public:
     bool         m_bInit;           // +0x40
-    SoundSource *m_pPing;           // +0x44  "Sonar.Ping"
+    SoundSourceCtl *m_pPing;           // +0x44  "Sonar.Ping"
     sRuntimeInstance *m_pSonar;     // +0x48  the ship's sonar sensor
     sObject     *m_pPlatform;       // +0x4C  the ship (platform) carrying it
     float        m_fTimer;          // +0x50  1000 (= idle): seconds to the next ping

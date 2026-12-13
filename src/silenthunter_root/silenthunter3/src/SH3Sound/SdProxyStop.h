@@ -14,7 +14,7 @@ class SdProxyStop : public sRenderController
 public:
     char         m_szIdent[0x40];   // +0x40  "SoundIdentifier" ("Effect")
     float        m_fTimer;          // +0x80  seconds until the controller deletes itself
-    SoundSource *m_pSound;          // +0x84  the sound found by SoundIdentifier
+    SoundSourceCtl *m_pSound;          // +0x84  the sound found by SoundIdentifier
     bool         m_bInit;           // +0x88
     CListLink   *m_pLink;           // +0x8C  registration in g_pProxyList
     int          m_nCategory;       // +0x90  "Category" (only compared between SoundProxyStop controllers)

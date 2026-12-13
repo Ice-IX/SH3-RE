@@ -15,7 +15,7 @@ bool  g_bUseHydrophone;             // the player listens through the hydrophone
 struct AmbientSounds
 {
     int          m_nSounds;         // +0x48  8
-    SoundSource *m_pSound[8];       // +0x4C  [1] skyline .. [6] wind, [7] rain
+    SoundSourceCtl *m_pSound[8];       // +0x4C  [1] skyline .. [6] wind, [7] rain
     AmbientSounds() { m_nSounds = 8; for (int i = 0; i < 8; i++) m_pSound[i] = 0; }
 };
 
@@ -56,7 +56,7 @@ public:
     int           m_nSounds;            // +0x50
     bool          m_bDirty;             // +0x54  volumes must be resent
     bool          m_bAbove;             // +0x55  object above m_ObjectWaterLevel
-    SoundSource **m_ppSources;          // +0x58  the sounds found for the entries
+    SoundSourceCtl **m_ppSources;          // +0x58  the sounds found for the entries
     int           m_nFrame;             // +0x5C  g_nSoundFrame seen last (changes with the environment)
 
     SdAmbientVol(sRuntimeInstance **list, sObject *owner) : TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>(list, owner)
@@ -73,17 +73,17 @@ template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::Runti
 template class TRuntime<SdAmbient, 812080808, sRenderController, CRuntimeProps>;
 template class TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>;
 // FUNCTION: SH3SOUND 0x10001c60
-void SoundPlay(SoundSource *s, bool play, bool loop)
+void SoundPlay(SoundSourceCtl *s, bool play, bool loop)
 {
     if (s) s->Message(1, play, loop);
 }
 // FUNCTION: SH3SOUND 0x10001c80
-void SoundVolume(SoundSource *s, float volume)
+void SoundVolume(SoundSourceCtl *s, float volume)
 {
     if (s) s->Message(2, (unsigned int)&volume, 0);
 }
 // FUNCTION: SH3SOUND 0x10001ca0
-void SoundPitch(SoundSource *s, float pitch)
+void SoundPitch(SoundSourceCtl *s, float pitch)
 {
     if (s) s->Message(3, (unsigned int)&pitch, 0);
 }
@@ -184,7 +184,7 @@ void SdAmbient::SetVolume(int env, float volume)
         float t = (v - 4.0f) / 11.0f;
         volume = (t * 0.18f + 0.82f) * volume;
     }
-    SoundSource *s = m_Snd.m_pSound[env];
+    SoundSourceCtl *s = m_Snd.m_pSound[env];
     if (s) s->Message(2, (unsigned int)&volume, 0);
 }
 
@@ -205,7 +205,7 @@ void SdAmbient::Action(float dt)
         AmbientName names[8] = { "", "Ambient.OceanSkyline", "Ambient.Underwater", "Ambient.Interior", "Ambient.Hydrophone",
                                  "Ambient.RadioRoom", "Ambient.Wind", "Ambient.RainLocal" };
         AmbientName *n = &names[1];
-        SoundSource **s = &m_Snd.m_pSound[1];
+        SoundSourceCtl **s = &m_Snd.m_pSound[1];
         for (int i = 7; i; i--, s++, n++)
             *s = CreateSoundSource((sRuntimeInstance **)&((sObject *)target)->controllers, 0, 0, n->name, 0, 4, true, true);
         m_bFlag = true;
@@ -373,7 +373,7 @@ void SdAmbientVol::Action(float dt)
         return;
     if (!m_bFlag) {
         if (sRuntimeClass::GetRuntimeClass("SoundSource") && m_pSounds && m_nSounds > 0) {
-            m_ppSources = (SoundSource **)EngAlloc(m_nSounds << 2, __FILE__, __LINE__);
+            m_ppSources = (SoundSourceCtl **)EngAlloc(m_nSounds << 2, __FILE__, __LINE__);
             for (int i = 0; i < m_nSounds; i++) {
                 char *id = m_pSounds[i].m_szIdentifier; m_ppSources[i] = FindSoundSource(obj, id); }   // the id local: original registers (ss5)
         }
@@ -442,9 +442,9 @@ template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::Runti
 
 // FindSoundSource (static, declared in SdCommon.h): SdAmbient's copy, defined after its user
 // SdAmbientVol::Action (the original's last function of SdAmbient.obj); ICF folds it into SdSubCtl's.
-static SoundSource *FindSoundSource(sObject *obj, char *ident)
+static SoundSourceCtl *FindSoundSource(sObject *obj, char *ident)
 {
     CSoundFinder finder(ident);
     CObjectSweep sweep(&finder, 0, 0x19);
-    return (SoundSource *)obj->HierarchySweep(&sweep, 0, 1);
+    return (SoundSourceCtl *)obj->HierarchySweep(&sweep, 0, 1);
 }

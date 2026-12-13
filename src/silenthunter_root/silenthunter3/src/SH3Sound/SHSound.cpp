@@ -16,22 +16,22 @@ CIniFile *g_pSoundIni;
 // mask then keeps that category against the library entry's; reset: Reset(), start: create the
 // DirectSound sound now (Action(-1))
 // FUNCTION: SH3SOUND 0x10007bb0
-__declspec(noinline) SoundSource *CreateSoundSource(sRuntimeInstance **list, void *target, unsigned int owner, char *file, char *ident,
+__declspec(noinline) SoundSourceCtl *CreateSoundSource(sRuntimeInstance **list, void *target, unsigned int owner, char *file, char *ident,
                                int priority, bool reset, bool start)
 {
     static sRuntimeClass *cls = sRuntimeClass::GetRuntimeClass("SoundSource");
     if (!cls)
         return 0;
-    SoundSource *s = (SoundSource *)cls->CreateInstance(list, owner, 0);
+    SoundSourceCtl *s = (SoundSourceCtl *)cls->CreateInstance(list, owner, 0);
     if (!s)
         return 0;
     if (file)
-        strcpy(s->m_szName, file);
+        strcpy(s->SoundInfo::name, file);
     if (ident)
-        strcpy(s->m_szIdent, ident);
+        strcpy(s->m_sz270, ident);
     if (priority >= 0) {
         s->m_nFlags = 0xFFFFEFFF;
-        s->m_nPriority = priority;
+        s->category = priority;
     }
     if (target)
         s->Assign(target, 0, 0);
@@ -43,16 +43,16 @@ __declspec(noinline) SoundSource *CreateSoundSource(sRuntimeInstance **list, voi
 }
 
 // FUNCTION: SH3SOUND 0x10007c90
-void PlaySoundSource(SoundSource *s, bool play, bool update)
+void PlaySoundSource(SoundSourceCtl *s, bool play, bool update)
 {
     if (s) {
-        s->Play(play, s->m_b242);
+        s->Play(play, s->loop);
         if (update)
             s->Action(0.001f);
     }
 }
 
-// Sends a SoundSource message to every sound source on obj and below it
+// Sends a SoundSourceCtl message to every sound source on obj and below it
 // FUNCTION: SH3SOUND 0x10007cd0
 void MessageAll(sObject *obj, int msg, unsigned int p1, unsigned int p2)
 {
@@ -86,7 +86,7 @@ class SHSound : public TRuntime<SHSound, 799621878, sController, sRuntimeClass>
 {
 public:
     sController *m_pMenu;           // +0x48  "MenuSound"
-    ISoundMgr   *m_pMgr;            // +0x4C  "SoundMgr"
+    SoundMgr    *m_pMgr;            // +0x4C  "SoundMgr"
     sController *m_pReceiver;       // +0x50  camera
     sController *m_pReceiver2;      // +0x54  submarine interior
     sController *m_pMusic;          // +0x58  "Music"
@@ -94,7 +94,7 @@ public:
     sObject      m_Listener2;       // +0x110  object carrying the interior receiver
     float        m_fFadeIn;         // +0x1C4  seconds left of the fade-in after a (re)start (2 s)
     float        m_fBlur;           // +0x1C8  seconds left of the "blur" effect (5.5 s)
-    SoundSource *m_pBlur;           // +0x1CC  "Effects.Blur"
+    SoundSourceCtl *m_pBlur;           // +0x1CC  "Effects.Blur"
     int          m_nFrame;          // +0x1D0  g_nSoundFrame seen last
 
     SHSound(sRuntimeInstance **list, sObject *owner);
@@ -115,10 +115,10 @@ void SHSound::RenderStats()
     if (m_pMgr && g_bShowSoundStats) {
         if (m_pMusic)
             ((sRenderController *)m_pMusic)->BeforeRender(sCamera::camlist, 0, 0);
-        int st[8];
+        SoundStats st;
         char text[0x400];
-        m_pMgr->GetStats(st);
-        sprintf(text, "Sound Stats\n2D(PAI): %d/%d:%d\n3D(PAI): %d/%d:%d\nMem=%dKb", st[2], st[1], st[0] - st[1], st[5], st[4], st[3] - st[4], st[7] / 1024);
+        m_pMgr->GetStats(&st);
+        sprintf(text, "Sound Stats\n2D(PAI): %d/%d:%d\n3D(PAI): %d/%d:%d\nMem=%dKb", st.n2DLooped, st.n2DPlaying, st.n2D - st.n2DPlaying, st.n3DLooped, st.n3DPlaying, st.n3D - st.n3DPlaying, st.nMemory / 1024);
         sCamera::camlist->WriteText(0x78, sCamera::camlist->viewportBottom - 0xC, -1, text, -1, -1);
     }
 }
@@ -160,7 +160,7 @@ SHSound::~SHSound()
     if (m_pBlur)
         delete m_pBlur;
     if (m_pMgr)
-        m_pMgr->Reset();
+        m_pMgr->Clean();
     g_pListener = 0;
 }
 
@@ -219,9 +219,9 @@ void SHSound::Action(float dt)
         }
     }
     if (!m_bFlag) {
-        m_pMgr = (ISoundMgr *)sRuntimeClass::GetRuntimeClass("SoundMgr");
+        m_pMgr = (SoundMgr *)sRuntimeClass::GetRuntimeClass("SoundMgr");
         if (m_pMgr)
-            m_pMgr->Load("Data/Sound/SH3.sdl");
+            m_pMgr->LoadSoundData("Data/Sound/SH3.sdl");
         ApplyVolumes(true);     // called with no manager too, as in the original (it tests m_pMgr
                                 // itself: no effect then)
         sController *r = (sController *)sRuntimeClass::Create("Receiver", (sRuntimeInstance **)&m_Listener.controllers, 0, 0);
@@ -288,13 +288,13 @@ void SHSound::Action(float dt)
         }
         if (m_pMgr) {
             float p = 1.0f - b * 0.13f;
-            m_pMgr->SetParam(0, p);
-            m_pMgr->SetParam(1, p);
-            m_pMgr->SetParam(2, p);
-            m_pMgr->SetParam(3, p);
-            m_pMgr->SetParam(4, p);
-            m_pMgr->SetParam(5, p);
-            m_pMgr->SetParam(9, b * 0.2f + 0.8f);
+            m_pMgr->SetFade(0, p);
+            m_pMgr->SetFade(1, p);
+            m_pMgr->SetFade(2, p);
+            m_pMgr->SetFade(3, p);
+            m_pMgr->SetFade(4, p);
+            m_pMgr->SetFade(5, p);
+            m_pMgr->SetFade(9, b * 0.2f + 0.8f);
             MessageAll(m_pOwner, 8, 0, 0);
             if (m_pMusic)
                 m_pMusic->Message(2, 0, 0);

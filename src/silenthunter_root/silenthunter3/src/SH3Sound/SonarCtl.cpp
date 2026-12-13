@@ -61,15 +61,15 @@ void SonarTarget::Action(float)
 {
     if (!m_bFlag) {
         m_pSound = FindSound((sObject *)target, m_szIdent);
-        if (m_pSound && !m_pSound->m_b242) { m_pSound->Play(0, 0); m_pSound->play = true; }
+        if (m_pSound && !m_pSound->loop) { m_pSound->Play(0, 0); m_pSound->play = true; }
         m_pLink = new(__FILE__, __LINE__) CListLink(&g_pSonarList, this);
         m_bFlag = true;
         return;
     }
     // m_b242 is SoundInfo::loop, +0x243 SoundInfo::play (here: a one-shot waiting to be heard)
-    SoundSource *s = m_pSound;
+    SoundSourceCtl *s = m_pSound;
     if (s) {
-        if (s->m_b242) {
+        if (s->loop) {
             if (m_bHeard != m_bWasHeard) {
                 s->Play(m_bHeard, 1);
                 m_bWasHeard = m_bHeard;
@@ -96,15 +96,15 @@ inline void RotateVector(float *out, float *m, float *v)   // inline: never inli
 
 // The first sound source with this identifier on obj or below it (depth first)
 // FUNCTION: SH3SOUND 0x10008e60
-SoundSource *FindSound(sObject *obj, char *ident)
+SoundSourceCtl *FindSound(sObject *obj, char *ident)
 {
     if (!obj)
         return 0;
     for (sController *c = obj->controllers; c; c = (sController *)c->next)
-        if (c->IsKindOf(SOUNDSOURCE_CLASSID) && !strcmp(ident, ((SoundSource *)c)->m_szIdent))
-            return (SoundSource *)c;
+        if (c->IsKindOf(SOUNDSOURCE_CLASSID) && !strcmp(ident, ((SoundSourceCtl *)c)->m_sz270))
+            return (SoundSourceCtl *)c;
     for (sObject *o = obj->child; o; o = o->sibling) {
-        SoundSource *s = FindSound(o, ident);
+        SoundSourceCtl *s = FindSound(o, ident);
         if (s)
             return s;
     }

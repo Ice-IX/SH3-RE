@@ -13,12 +13,12 @@ char g_aszMenuSounds[35][64] = {
 };
 int g_anSubDistances[4] = { 10, 100, 150, 200 };     // used by SdSubCtl.cpp: depths (m) of the hull-creak bands
 
-void PlaySoundSource(SoundSource *s, bool play, bool update);   // SHSound.cpp
+void PlaySoundSource(SoundSourceCtl *s, bool play, bool update);   // SHSound.cpp
 
 struct MenuSounds
 {
     int          m_nCount;          // 0x23
-    SoundSource *m_pSound[35];
+    SoundSourceCtl *m_pSound[35];
     MenuSounds();
 };
 
@@ -61,7 +61,7 @@ void SdMenu::Action(float dt)
     if (!m_bFlag) {
         for (int i = 0; i < 35; i++) {
             if (g_aszMenuSounds[i][0]) {
-                SoundSource *s = CreateSoundSource(0, 0, 0, g_aszMenuSounds[i], 0, i <= 0 ? 0 : 4, true, false);
+                SoundSourceCtl *s = CreateSoundSource(0, 0, 0, g_aszMenuSounds[i], 0, i <= 0 ? 0 : 4, true, false);
                 STAB_DO(if (!s) continue) if (i == 0) {     // GE-11: no "SoundSource" class (Sound.act not loaded): the slot stays NULL
                     s->m_b29A = false;
                     s->m_b299 = false;
@@ -101,7 +101,7 @@ int SdMenu::Message(int msg, unsigned int p1, unsigned int p2)
             PlaySoundSource(m_Sounds.m_pSound[p1], p2 != 0, true);
         break;
     case 1001: {                    // volumes changed: every sound re-reads its category volume
-        SoundSource **s = m_Sounds.m_pSound;
+        SoundSourceCtl **s = m_Sounds.m_pSound;
         for (int i = 35; i; i--, s++)
             if (*s)
                 (*s)->Message(8, 0, 0);

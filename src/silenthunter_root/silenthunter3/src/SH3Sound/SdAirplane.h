@@ -13,7 +13,7 @@ class SdAirplane : public sRenderController    // "AirplaneSound": engine, damag
 public:
     float        m_fRpmScale;       // +0x40  0.5: the rpm of pitch 1.0 is this fraction of the engine's maximum
     float        m_fMaxRpm;         // +0x44  computed on the first running update
-    SoundSource *m_pSound[3];       // +0x48  Engine, EngineDmg, Siren
+    SoundSourceCtl *m_pSound[3];       // +0x48  Engine, EngineDmg, Siren
     sRuntimeInstance *m_pEngine;    // +0x54  propulsion object (id 0x2DD99997; +0x40 running, +0x314 max angular speed)
     float        m_fRpm;            // +0x58
     float        m_fPitch;          // +0x5C  1.0
