@@ -185,7 +185,7 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
                     geometry->faceIndices[m_lodStart[l] + f * 2 + t][2] = ((g_waterQuad[k + 2] + f) << l) + v;
                 }
     }   float *ctr = geometry->center; ctr[0] = 0.0f; ctr[1] = 0.0f; ctr[2] = 0.0f;
-    geometry->CreateDrawList(1, 1, 1, 0); if (!geometry->_unk_0xa0) geometry->_unk_0x9c = (int)geometry->CreateStrips(); geometry->_unk_0xa5 |= 4;
+    geometry->CreateDrawList(1, 1, 1, 0); if (!geometry->drawList) geometry->strips = geometry->CreateStrips(); geometry->_unk_0xa5 |= 4;
     geometry->materials[0]->textures[0] = Tex.AddTexture("WaterBumpMap", new(__FILE__, __LINE__) char[0x4000], (MatFlag)8,
                                                          (TexFormat)0x13, 0x40, 0x40, (DataFormat)0, (TexType)0, 1, true);
     geometry->materials[0]->textures[0]->refcount++;

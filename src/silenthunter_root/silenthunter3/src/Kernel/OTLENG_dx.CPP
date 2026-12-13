@@ -20,26 +20,9 @@ STAB_SWITCH(FixKernelControllers, 1)    // K-Controllers (4): SetSwapTarget / Se
 
 // sTexture fields Kernel.h leaves anonymous (TEXMGR_dx.CPP owns the class)
 
-// Fields Kernel.h leaves anonymous
-#define FLDP(p, type, off)  (*(type *)((char *)(p) + (off)))
+// The face planes and texture coordinates: sGeometry's untyped buffers
 typedef float sPlane[4];
 typedef float sTexCoord[2];
-#define GEO_FACEPLANES(g)   FLDP(g, sPlane *, 0x44)          // plane (normal, d) of each face
-#define GEO_TCINDEX(g)      (&FLDP(g, unsigned short *, 0x48))  // per stage: tex coord index of each face corner
-#define GEO_TEXCOORDS(g)    FLDP(g, sTexCoord *, 0x60)
-#define GEO_DIFFUSE(g)      FLDP(g, unsigned char *, 0x64)        // ARGB per vertex
-#define GEO_SPECULAR(g)     FLDP(g, unsigned char *, 0x68)
-#define GEO_STRIPS(g)       FLDP(g, unsigned char *, 0x9C)        // CreateStrips' strip list
-#define GEO_DRAWLIST(g)     FLDP(g, sDrawListHeader *, 0xA0)
-#define GEO_TCDIM(g)        FLDP(g, unsigned char, 0xA7)          // floats per tex coord (2..4)
-#define GEO_MINRENDERDIM(g) FLDP(g, float, 0xA8)                  // sGeometry::fDefMinRenderDim
-#define PSG_SIZES(g)        FLDP(g, float *, 0xAC)                // point size per vertex
-#define PS_CODE(p)          FLDP(p, char *, 0x28)
-#define PS_SIZE(p)          FLDP(p, unsigned int, 0x2C)
-#define PS_SHADER(p)        FLDP(p, IDirect3DPixelShader9 *, 0x30)
-#define PS_ERROR(p)         FLDP(p, char *, 0x34)
-#define PS_LOADED(p)        FLDP(p, bool, 0x39)
-#define OBJ_SORTBIAS(o)     FLDP(o, float, 0xA8)                  // added to the sort depth
 
 unsigned int PresentFrame();
 
@@ -1206,16 +1189,16 @@ void SetPointSpriteStates(sGeometry *g)
     sPointSpriteGeometry *p = (sPointSpriteGeometry *)g;
     pD3DDevice->SetRenderState(D3DRS_POINTSIZE, *(DWORD *)&p->minSize);
     pD3DDevice->SetRenderState(D3DRS_POINTSPRITEENABLE, (g->materials && g->materials[0]->textures[0]) ? TRUE : FALSE);
-    if (p->_unk_0xac[1] == 0 && p->_unk_0xac[2] == 0 && p->_unk_0xac[3] == 0) {
+    if (p->pointScale[0] == 0 && p->pointScale[1] == 0 && p->pointScale[2] == 0) {
         pD3DDevice->SetRenderState(D3DRS_POINTSCALEENABLE, FALSE);
         return;
     }
     pD3DDevice->SetRenderState(D3DRS_POINTSCALEENABLE, TRUE);
     pD3DDevice->SetRenderState(D3DRS_POINTSIZE_MIN, *(DWORD *)&p->sizeScale);
     pD3DDevice->SetRenderState(D3DRS_POINTSIZE_MAX, *(DWORD *)&p->maxSize);
-    pD3DDevice->SetRenderState(D3DRS_POINTSCALE_A, *(DWORD *)&p->_unk_0xac[1]);
-    pD3DDevice->SetRenderState(D3DRS_POINTSCALE_B, *(DWORD *)&p->_unk_0xac[2]);
-    pD3DDevice->SetRenderState(D3DRS_POINTSCALE_C, *(DWORD *)&p->_unk_0xac[3]);
+    pD3DDevice->SetRenderState(D3DRS_POINTSCALE_A, *(DWORD *)&p->pointScale[0]);
+    pD3DDevice->SetRenderState(D3DRS_POINTSCALE_B, *(DWORD *)&p->pointScale[1]);
+    pD3DDevice->SetRenderState(D3DRS_POINTSCALE_C, *(DWORD *)&p->pointScale[2]);
 }
 
 // Texture coordinate generation of a stage
@@ -1446,17 +1429,17 @@ void sCamera::LowRender(sObject *obj, int flags)
         if (obj->_unk_0xa0)
             CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, 1);
         if (sortmode || (PointInsideEqPolyhedron(planes, 6, v, g->radius) &&
-                         projX * g->radius > _unk_0x1d8 * pixelX * GEO_MINRENDERDIM(g) * v[2])) {
+                         projX * g->radius > _unk_0x1d8 * pixelX * g->minRenderDim * v[2])) {
             FrameObjects++;
             obj->_unk_0xb0 = 1;
             if (!sortmode)
                 for (i = 0; i < g->numMaterials; i++)
                     if (g->materials[i]->_unk_0xa4) {
-                        SortObject(obj, ((obj->_unk_0xb1 & 8) ? tr.t[2] : v[2]) + OBJ_SORTBIAS(obj), 0,
+                        SortObject(obj, ((obj->_unk_0xb1 & 8) ? tr.t[2] : v[2]) + obj->sortBias, 0,
                                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
                         goto children;
                     }
-            if (obj->Render(this, &tr, true) && (g->numFaces || GEO_DRAWLIST(g))) {
+            if (obj->Render(this, &tr, true) && (g->numFaces || g->drawList)) {
                 bObjectLit = false;
                 bVertexNormals = TexGenCoords[0] != 0;
                 for (i = 1; i < sTextureManager::NumTMU; i++)
@@ -1475,7 +1458,7 @@ void sCamera::LowRender(sObject *obj, int flags)
                 LoadModelViewMatrix(&tr);
                 bWorldIdentity = false;
                 CACHED_RS(bLighting, D3DRS_LIGHTING, bObjectLit);
-                unsigned char cv = (GEO_DIFFUSE(g) && bObjectLit) ? 1 : 0;
+                unsigned char cv = (((unsigned char *)g->_unk_0x64) && bObjectLit) ? 1 : 0;
                 if (cv != bColorVertex) {
                     bColorVertex = cv;
                     pD3DDevice->SetRenderState(D3DRS_COLORVERTEX, cv);
@@ -1483,14 +1466,14 @@ void sCamera::LowRender(sObject *obj, int flags)
                         Vtx.diffuse = 0xff;
                 }
                 bool blend = bBlendFunc;
-                if (!bObjectLit && !GEO_DIFFUSE(g)) {
+                if (!bObjectLit && !((unsigned char *)g->_unk_0x64)) {
                     unsigned int col = QuatToColor(_unk_0x160);
                     Vtx.diffuse = col << 24 | col >> 8;
                     if (_unk_0x160.w < 0.99f)
                         bBlendFunc = true;
                 }
-                if (GEO_DRAWLIST(g)) {
-                    sDrawListEntry *e = GEO_DRAWLIST(g)->e;
+                if (g->drawList) {
+                    sDrawListEntry *e = g->drawList->e;
                     // mirrored transform: (row 0 x row 1) . row 2 < 0
                     float n[3];
                     n[0] = tr.m[1][2] * tr.m[0][1] - tr.m[1][1] * tr.m[0][2];
@@ -1498,7 +1481,7 @@ void sCamera::LowRender(sObject *obj, int flags)
                     n[2] = tr.m[1][1] * tr.m[0][0] - tr.m[1][0] * tr.m[0][1];
                     bool front = (g->_unk_0xa5 >> 3 & 1) ^ (tr.m[2][2] * n[2] + tr.m[2][1] * n[1] + tr.m[2][0] * n[0] < 0);
                     SetPointSpriteStates(g);
-                    for (i = 0; i < GEO_DRAWLIST(g)->count; i++, e++) {
+                    for (i = 0; i < g->drawList->count; i++, e++) {
                         sMaterial *m = g->materials[e->material];
                         int zwrite = m->_unk_0xa4 ? (obj->_unk_0xb1 >> 1 & 1) : 1;
                         CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, (unsigned char)zwrite);
@@ -1511,7 +1494,7 @@ void sCamera::LowRender(sObject *obj, int flags)
                         }
                         DrawBatch(e->batch);
                     }
-                } else if (GEO_STRIPS(g))
+                } else if (g->strips)
                     RenderStripList(obj, tr);
                 else {
                     // the eye in the object's frame
@@ -1524,7 +1507,7 @@ void sCamera::LowRender(sObject *obj, int flags)
                     FrameVertices += g->numFaces * 3;
                     for (i = 0; i < g->numFaces; i++) {
                         sMaterial *m = g->materials[g->faceFlags[i]];
-                        if (!m->_unk_0xa4 && (m->_unk_0xa5 || !(v[1] * GEO_FACEPLANES(g)[i][1] + v[2] * GEO_FACEPLANES(g)[i][2] + v[0] * GEO_FACEPLANES(g)[i][0] > GEO_FACEPLANES(g)[i][3])))
+                        if (!m->_unk_0xa4 && (m->_unk_0xa5 || !(v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] > ((sPlane *)g->faces)[i][3])))
                             DrawFace(m, g, i);
                     }
                     if (bPrimPending) {
@@ -1536,12 +1519,12 @@ void sCamera::LowRender(sObject *obj, int flags)
                         CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, obj->_unk_0xb1 >> 1 & 1);
                         for (i = 0; i < g->numFaces; i++) {
                             sMaterial *m = g->materials[g->faceFlags[i]];
-                                if (m->_unk_0xa4 && m->_unk_0xa5 && v[1] * GEO_FACEPLANES(g)[i][1] + v[2] * GEO_FACEPLANES(g)[i][2] + v[0] * GEO_FACEPLANES(g)[i][0] > GEO_FACEPLANES(g)[i][3])
+                                if (m->_unk_0xa4 && m->_unk_0xa5 && v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] > ((sPlane *)g->faces)[i][3])
                                 DrawFace(m, g, i);
                         }
                         for (i = 0; i < g->numFaces; i++) {
                             sMaterial *m = g->materials[g->faceFlags[i]];
-                                if (m->_unk_0xa4 && v[1] * GEO_FACEPLANES(g)[i][1] + v[2] * GEO_FACEPLANES(g)[i][2] + v[0] * GEO_FACEPLANES(g)[i][0] <= GEO_FACEPLANES(g)[i][3])
+                                if (m->_unk_0xa4 && v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] <= ((sPlane *)g->faces)[i][3])
                                 DrawFace(m, g, i);
                         }
                     }
@@ -1587,11 +1570,11 @@ void DrawFace(sMaterial *m, sGeometry *g, int face)
         bPrimPending = true;
     }
     int *v = g->faceIndices[face];
-    bool tc0 = m->textures[0] && GEO_TCINDEX(g)[0] && !TexGenCoords[0];
-    bool tc1 = m->textures[1] && GEO_TCINDEX(g)[1] && !TexGenCoords[1];
+    bool tc0 = m->textures[0] && g->tcIndex[0] && !TexGenCoords[0];
+    bool tc1 = m->textures[1] && g->tcIndex[1] && !TexGenCoords[1];
     for (int k = 0; k < 3; k++) {
-        if (GEO_DIFFUSE(g)) {
-            unsigned char *c = GEO_DIFFUSE(g) + v[k] * 4;
+        if (((unsigned char *)g->_unk_0x64)) {
+            unsigned char *c = ((unsigned char *)g->_unk_0x64) + v[k] * 4;
             ((unsigned char *)&Vtx.diffuse)[0] = c[2];
             ((unsigned char *)&Vtx.diffuse)[1] = c[1];
             ((unsigned char *)&Vtx.diffuse)[2] = c[0];
@@ -1600,14 +1583,14 @@ void DrawFace(sMaterial *m, sGeometry *g, int face)
         if (bVertexNormals)
             VectorCopy(Vtx.normal, g->normals[v[k]]);
         if (tc0) {
-            int t = GEO_TCINDEX(g)[0][face * 3 + k];
-            Vtx.tex[0][0] = GEO_TEXCOORDS(g)[t][0];
-            Vtx.tex[0][1] = GEO_TEXCOORDS(g)[t][1];
+            int t = g->tcIndex[0][face * 3 + k];
+            Vtx.tex[0][0] = ((sTexCoord *)g->texCoords)[t][0];
+            Vtx.tex[0][1] = ((sTexCoord *)g->texCoords)[t][1];
         }
         if (tc1) {
-            int t = GEO_TCINDEX(g)[1][face * 3 + k];
-            Vtx.tex[1][0] = GEO_TEXCOORDS(g)[t][0];
-            Vtx.tex[1][1] = GEO_TEXCOORDS(g)[t][1];
+            int t = g->tcIndex[1][face * 3 + k];
+            Vtx.tex[1][0] = ((sTexCoord *)g->texCoords)[t][0];
+            Vtx.tex[1][1] = ((sTexCoord *)g->texCoords)[t][1];
         }
         VectorCopy(Vtx.pos, g->vertices[v[k]]);
         ((sPrimVertex *)PrimLock)[PrimCount + k] = Vtx;
@@ -1627,7 +1610,7 @@ void DrawFace(sMaterial *m, sGeometry *g, int face)
     STRIP_VERTEX_V(idx, v_) \
 }
 #define STRIP_VERTEX_V(idx, v_) { \
-    unsigned char *c_ = GEO_DIFFUSE(g); \
+    unsigned char *c_ = ((unsigned char *)g->_unk_0x64); \
     if (c_) { \
         ((unsigned char *)&Vtx.diffuse)[0] = c_[v_ * 4 + 2]; \
         ((unsigned char *)&Vtx.diffuse)[1] = c_[v_ * 4 + 1]; \
@@ -1637,12 +1620,12 @@ void DrawFace(sMaterial *m, sGeometry *g, int face)
     if (bVertexNormals) \
         VectorCopy(Vtx.normal, g->normals[v_]); \
     if (tc0) { \
-        float *t_ = GEO_TEXCOORDS(g)[GEO_TCINDEX(g)[0][idx]]; \
+        float *t_ = ((sTexCoord *)g->texCoords)[g->tcIndex[0][idx]]; \
         Vtx.tex[0][0] = t_[0]; \
         Vtx.tex[0][1] = t_[1]; \
     } \
     if (tc1) { \
-        float *t_ = GEO_TEXCOORDS(g)[GEO_TCINDEX(g)[1][idx]]; \
+        float *t_ = ((sTexCoord *)g->texCoords)[g->tcIndex[1][idx]]; \
         Vtx.tex[1][0] = t_[0]; \
         Vtx.tex[1][1] = t_[1]; \
     } \
@@ -1656,7 +1639,7 @@ void DrawFace(sMaterial *m, sGeometry *g, int face)
 void sCamera::RenderStripList(sObject *obj, Transform3D &tr)
 {
     sGeometry *g = obj->geometry;
-    if (!GEO_STRIPS(g))
+    if (!g->strips)
         return;
     // the eye in the object's frame
     float v[3];
@@ -1664,9 +1647,9 @@ void sCamera::RenderStripList(sObject *obj, Transform3D &tr)
     v[0] = tr.m[2][0] * tr.t[2] + tr.m[1][0] * tr.t[1] + tr.m[0][0] * tr.t[0];
     v[1] = tr.m[2][1] * tr.t[2] + tr.m[1][1] * tr.t[1] + tr.m[0][1] * tr.t[0];
     FrameFaces += g->numFaces;
-    unsigned char *s = GEO_STRIPS(g) + 1;
+    unsigned char *s = g->strips + 1;
     CACHED_RS(nCullMode, D3DRS_CULLMODE, D3DCULL_NONE);
-    for (int i = 0; i < GEO_STRIPS(g)[0]; i++) {
+    for (int i = 0; i < g->strips[0]; i++) {
         sMaterial *m = g->materials[*s];
         int zwrite = m->_unk_0xa4 ? (obj->_unk_0xb1 >> 1 & 1) : 1;
         CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, (unsigned char)zwrite);
@@ -1674,8 +1657,8 @@ void sCamera::RenderStripList(sObject *obj, Transform3D &tr)
         s += 3;
         if (m != ActiveMaterial)
             ActivateMaterial(m, false);
-        bool tc0 = m->textures[0] && GEO_TCINDEX(g)[0] && !TexGenCoords[0];
-        bool tc1 = m->textures[1] && GEO_TCINDEX(g)[1] && !TexGenCoords[1] && sTextureManager::NumTMU > 1;
+        bool tc0 = m->textures[0] && g->tcIndex[0] && !TexGenCoords[0];
+        bool tc1 = m->textures[1] && g->tcIndex[1] && !TexGenCoords[1] && sTextureManager::NumTMU > 1;
         for (int j = 0; j < nStrips; j++) {
             int n = *s++;
             FrameVertices += n + 2;
@@ -1683,8 +1666,8 @@ void sCamera::RenderStripList(sObject *obj, Transform3D &tr)
             bool back = false;
             if (n == 1) {
                 int face = *(unsigned short *)s;
-                if (m->_unk_0xa5 || v[1] * GEO_FACEPLANES(g)[face][1] + v[2] * GEO_FACEPLANES(g)[face][2] +
-                                    v[0] * GEO_FACEPLANES(g)[face][0] <= GEO_FACEPLANES(g)[face][3])
+                if (m->_unk_0xa5 || v[1] * ((sPlane *)g->faces)[face][1] + v[2] * ((sPlane *)g->faces)[face][2] +
+                                    v[0] * ((sPlane *)g->faces)[face][0] <= ((sPlane *)g->faces)[face][3])
                     DrawFace(m, g, face);
                 s += 3;
                 continue;
@@ -1695,8 +1678,8 @@ void sCamera::RenderStripList(sObject *obj, Transform3D &tr)
                 int face = *(unsigned short *)s;
                 int corner = s[2];
                 if (!m->_unk_0xa5)
-                    back = v[1] * GEO_FACEPLANES(g)[face][1] + v[2] * GEO_FACEPLANES(g)[face][2] +
-                           v[0] * GEO_FACEPLANES(g)[face][0] > GEO_FACEPLANES(g)[face][3];
+                    back = v[1] * ((sPlane *)g->faces)[face][1] + v[2] * ((sPlane *)g->faces)[face][2] +
+                           v[0] * ((sPlane *)g->faces)[face][0] > ((sPlane *)g->faces)[face][3];
                 s += 3;
                 if (first) {
                     if (back)
@@ -2514,10 +2497,10 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
     unsigned char hashCount[0x400];
     unsigned char vtx[0x80];
 
-    if (source && !GEO_DRAWLIST(source))
+    if (source && !source->drawList)
         source->CreateDrawList(dynamic, withNormals, c, optimize);
     if (source) {
-        GEO_DRAWLIST(this) = GEO_DRAWLIST(source);
+        this->drawList = source->drawList;
         return;
     }
     if (!numVertices)
@@ -2558,24 +2541,24 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
         dl->fvf = D3DFVF_XYZ | D3DFVF_NORMAL;
         dl->stride = 24;
     }
-    if (GEO_DIFFUSE(this)) {
+    if (((unsigned char *)this->_unk_0x64)) {
         dl->fvf |= D3DFVF_DIFFUSE;
         dl->stride += 4;
     }
-    if (GEO_SPECULAR(this)) {
+    if (((unsigned char *)this->_unk_0x68)) {
         dl->fvf |= D3DFVF_SPECULAR;
         dl->stride += 4;
     }
     int last;
-    for (last = sTextureManager::NumTMU - 1; last >= 0 && !GEO_TCINDEX(this)[last]; last--)
+    for (last = sTextureManager::NumTMU - 1; last >= 0 && !this->tcIndex[last]; last--)
         ;
     if (dynamic && last > 1)
         last = 1;
     if (last >= 0) {
         dl->fvf |= FVFTexCount[last];
-        dl->stride += GEO_TCDIM(this) * (last + 1) * 4;
+        dl->stride += this->texCoordDim * (last + 1) * 4;
         for (int s = 0; s <= last; s++)
-            dl->fvf |= FVFTexFormat[GEO_TCDIM(this) - 2] << (s * 2 + 16);
+            dl->fvf |= FVFTexFormat[this->texCoordDim - 2] << (s * 2 + 16);
     }
     unsigned char *vbuf = new(__FILE__, __LINE__) unsigned char[numFaces * dl->stride * 3];
     unsigned short *indices = new(__FILE__, __LINE__) unsigned short[numFaces * 3];
@@ -2632,26 +2615,26 @@ restart:
                 VectorCopy(*(float (*)[3])p, normals[v]);
                 p += 12;
             }
-            if (GEO_DIFFUSE(this)) {
-                unsigned char *c = GEO_DIFFUSE(this) + v * 4;
+            if (((unsigned char *)this->_unk_0x64)) {
+                unsigned char *c = ((unsigned char *)this->_unk_0x64) + v * 4;
                 p[0] = c[2];
                 p[1] = c[1];
                 p[2] = c[0];
                 p[3] = c[3];
                 p += 4;
             }
-            if (GEO_SPECULAR(this)) {
-                unsigned char *c = GEO_SPECULAR(this) + v * 4;
+            if (((unsigned char *)this->_unk_0x68)) {
+                unsigned char *c = ((unsigned char *)this->_unk_0x68) + v * 4;
                 p[0] = c[2];
                 p[1] = c[1];
                 p[2] = c[0];
                 p[3] = c[3];
                 p += 4;
             }
-            int tcsize = GEO_TCDIM(this) * 4;
+            int tcsize = this->texCoordDim * 4;
             for (int s = 0; s <= last; s++) {
-                if (GEO_TCINDEX(this)[s])
-                    memcpy(p, (char *)texCoords + GEO_TCINDEX(this)[s][i * 3 + k] * 8, tcsize);
+                if (this->tcIndex[s])
+                    memcpy(p, (char *)texCoords + this->tcIndex[s][i * 3 + k] * 8, tcsize);
                 else
                     memset(p, 0, tcsize);
                 p += tcsize;
@@ -2767,15 +2750,15 @@ restart:
     delete[] used;
     delete[] indices;
     delete[] vbuf;
-    GEO_DRAWLIST(this) = hdr;
+    this->drawList = hdr;
 }
 
 // FUNCTION: KERNEL 0x10016820
 void sGeometry::DeleteDrawList()
 {
-    if (GEO_DRAWLIST(this)) {
-        sDrawListEntry *e = GEO_DRAWLIST(this)->e;
-        for (int i = 0; i < GEO_DRAWLIST(this)->count; i++, e++) {
+    if (this->drawList) {
+        sDrawListEntry *e = this->drawList->e;
+        for (int i = 0; i < this->drawList->count; i++, e++) {
             sDrawBatch *b = e->batch;
             if (CurStreamSource == b->dl->vb) {
                 CurStreamSource = 0;
@@ -2788,17 +2771,17 @@ void sGeometry::DeleteDrawList()
             b->dl->DeleteMe();
             delete[] b;
         }
-        delete[] GEO_DRAWLIST(this);
-        GEO_DRAWLIST(this) = 0;
+        delete[] this->drawList;
+        this->drawList = 0;
     }
 }
 
 // FUNCTION: KERNEL 0x10016970
 void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
 {
-    if (!GEO_DRAWLIST(this))
+    if (!this->drawList)
         return;
-    sDrawBatch *b = GEO_DRAWLIST(this)->e[0].batch;
+    sDrawBatch *b = this->drawList->e[0].batch;
     if (!b->dl->remap)
         return;
     unsigned int fvf = b->dl->fvf;
@@ -2818,7 +2801,7 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
         if (fvf & D3DFVF_DIFFUSE) {
             unsigned char *d = p;
             p += 4;
-            unsigned char *c = GEO_DIFFUSE(this) + v * 4;
+            unsigned char *c = ((unsigned char *)this->_unk_0x64) + v * 4;
             d[0] = c[2];
             d[1] = c[1];
             d[2] = c[0];
@@ -2827,7 +2810,7 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
         if (fvf & D3DFVF_SPECULAR) {
             unsigned char *d = p;
             p += 4;
-            unsigned char *c = GEO_SPECULAR(this) + v * 4;
+            unsigned char *c = ((unsigned char *)this->_unk_0x68) + v * 4;
             d[0] = c[2];
             d[1] = c[1];
             d[2] = c[0];
@@ -2835,8 +2818,8 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
         }
         float *tc = (float *)texCoords;
         if (fvf & D3DFVF_TEX1) {
-            int dim = GEO_TCDIM(this);
-            float *s = &tc[GEO_TCINDEX(this)[0][corner] * dim];
+            int dim = this->texCoordDim;
+            float *s = &tc[this->tcIndex[0][corner] * dim];
             float *d = (float *)p;
             d[0] = s[0];
             d[1] = s[1];
@@ -2844,13 +2827,13 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
                 d[2] = s[2];
             if (dim > 3)
                 d[3] = s[3];
-            p += GEO_TCDIM(this) * 4;
+            p += this->texCoordDim * 4;
         } else if (fvf & D3DFVF_TEX2) {
-            if (!GEO_TCINDEX(this)[0])
-                memset(p, 0, GEO_TCDIM(this) * 4);
+            if (!this->tcIndex[0])
+                memset(p, 0, this->texCoordDim * 4);
             else {
-                int dim = GEO_TCDIM(this);
-                float *s = &tc[GEO_TCINDEX(this)[0][corner] * dim];
+                int dim = this->texCoordDim;
+                float *s = &tc[this->tcIndex[0][corner] * dim];
                 float *d = (float *)p;
                 d[0] = s[0];
                 d[1] = s[1];
@@ -2859,8 +2842,8 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
                 if (dim > 3)
                     d[3] = s[3];
             }
-            int dim = GEO_TCDIM(this);
-            float *s = &tc[GEO_TCINDEX(this)[1][corner] * dim];
+            int dim = this->texCoordDim;
+            float *s = &tc[this->tcIndex[1][corner] * dim];
             float *d = (float *)(p + dim * 4);
             d[0] = s[0];
             d[1] = s[1];
@@ -2868,7 +2851,7 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
                 d[2] = s[2];
             if (dim > 3)
                 d[3] = s[3];
-            p += GEO_TCDIM(this) * 8;
+            p += this->texCoordDim * 8;
         }
     }
     b->dl->vb->Unlock();
@@ -2877,7 +2860,7 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
 // FUNCTION: KERNEL 0x10016c00
 void sGeometry::SetDrawListRange(unsigned char entry, int first, int count)
 {
-    sDrawListHeader *hdr = GEO_DRAWLIST(this);
+    sDrawListHeader *hdr = this->drawList;
     if (hdr && entry < hdr->count) {
         sDrawBatch *b = hdr->e[entry].batch;
         if (first < 0)
@@ -2981,39 +2964,39 @@ void sVertexProgram::LoadVParameters(VParamClass, VParamType type, int start, in
 // FUNCTION: KERNEL 0x10016f20
 void sPixelShader::Unload()
 {
-    if (bAvailable && PS_SHADER(this)) {
-        if (CurPixelShader == PS_SHADER(this)) {
+    if (bAvailable && this->shader) {
+        if (CurPixelShader == this->shader) {
             CurPixelShader = 0;
             pD3DDevice->SetPixelShader(0);
         }
-        PS_SHADER(this)->Release();
+        this->shader->Release();
     }
     if (sMaterial::pGlobalPixelShader == this)
         sMaterial::pGlobalPixelShader = 0;
-    delete[] PS_ERROR(this);
-    PS_ERROR(this) = 0;
-    PS_LOADED(this) = false;
-    PS_SHADER(this) = 0;
+    delete[] this->errorText;
+    this->errorText = 0;
+    this->loaded = false;
+    this->shader = 0;
 }
 
 // FUNCTION: KERNEL 0x10016fd0
 void sPixelShader::Load()
 {
-    if (!bAvailable || PS_LOADED(this))
+    if (!bAvailable || this->loaded)
         return;
     ID3DXBuffer *errors = 0, *shader = 0;
-    EngFree(PS_ERROR(this));
-    PS_ERROR(this) = 0;
-    if (D3DXAssembleShader(PS_CODE(this), PS_SIZE(this), 0, 0, 0, &shader, &errors)) {
-        PS_ERROR(this) = new(__FILE__, __LINE__) char[strlen(STAB_SEL(errors ? (char *)errors->GetBufferPointer() : "D3DXAssembleShader failed", (char *)errors->GetBufferPointer())) + 1];     // GE-20
-        strcpy(PS_ERROR(this), STAB_SEL(errors ? (char *)errors->GetBufferPointer() : "D3DXAssembleShader failed", (char *)errors->GetBufferPointer()));
+    EngFree(this->errorText);
+    this->errorText = 0;
+    if (D3DXAssembleShader(((char *)this->code), this->codeSize, 0, 0, 0, &shader, &errors)) {
+        this->errorText = new(__FILE__, __LINE__) char[strlen(STAB_SEL(errors ? (char *)errors->GetBufferPointer() : "D3DXAssembleShader failed", (char *)errors->GetBufferPointer())) + 1];     // GE-20
+        strcpy(this->errorText, STAB_SEL(errors ? (char *)errors->GetBufferPointer() : "D3DXAssembleShader failed", (char *)errors->GetBufferPointer()));
     } else
-        pD3DDevice->CreatePixelShader((DWORD *)shader->GetBufferPointer(), &PS_SHADER(this));
+        pD3DDevice->CreatePixelShader((DWORD *)shader->GetBufferPointer(), &this->shader);
     if (errors)
         errors->Release();
     if (shader)
         shader->Release();
-    PS_LOADED(this) = true;
+    this->loaded = true;
 }
 
 // FUNCTION: KERNEL 0x100170e0
@@ -3091,10 +3074,10 @@ void sOcclusionQuery::Create()
 // FUNCTION: KERNEL 0x10017250
 void sPointSpriteGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool optimize)
 {
-    if (source && !GEO_DRAWLIST(source))
+    if (source && !source->drawList)
         source->CreateDrawList(dynamic, withNormals, c, optimize);
     if (source) {
-        GEO_DRAWLIST(this) = GEO_DRAWLIST(source);
+        this->drawList = source->drawList;
         return;
     }
     if (!numVertices)
@@ -3113,24 +3096,24 @@ void sPointSpriteGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c
         b->dl->fvf |= D3DFVF_NORMAL;
         b->dl->stride += 12;
     }
-    if (PSG_SIZES(this)) {
+    if (this->sizes) {
         b->dl->fvf |= D3DFVF_PSIZE;
         b->dl->stride += 4;
     }
-    if (GEO_DIFFUSE(this)) {
+    if (((unsigned char *)this->_unk_0x64)) {
         b->dl->fvf |= D3DFVF_DIFFUSE;
         b->dl->stride += 4;
     }
-    if (GEO_SPECULAR(this)) {
+    if (((unsigned char *)this->_unk_0x68)) {
         b->dl->fvf |= D3DFVF_SPECULAR;
         b->dl->stride += 4;
     }
     int sets = numTexCoords / numVertices;
     if (sets > 0) {
         b->dl->fvf |= FVFTexCount[sets - 1];
-        b->dl->stride += GEO_TCDIM(this) * sets * 4;
+        b->dl->stride += this->texCoordDim * sets * 4;
         for (int s = 0; s < sets; s++)
-            b->dl->fvf |= FVFTexFormat[GEO_TCDIM(this) - 2] << (s * 2 + 16);
+            b->dl->fvf |= FVFTexFormat[this->texCoordDim - 2] << (s * 2 + 16);
     }
     b->dl->usage = (VertexProcessing == D3DCREATE_MIXED_VERTEXPROCESSING && (_unk_0xa5 & 0x10))
                    ? D3DUSAGE_SOFTWAREPROCESSING : 0;
@@ -3145,19 +3128,19 @@ void sPointSpriteGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c
                                        D3DPOOL_MANAGED, &b->dl->vb, 0);
     }
     b->dl->numVertices = numVertices;
-    GEO_DRAWLIST(this) = (sDrawListHeader *)new(__FILE__, __LINE__) char[6];
-    GEO_DRAWLIST(this)->count = 1;
-    GEO_DRAWLIST(this)->e[0].material = 0;
-    GEO_DRAWLIST(this)->e[0].batch = b;
+    this->drawList = (sDrawListHeader *)new(__FILE__, __LINE__) char[6];
+    this->drawList->count = 1;
+    this->drawList->e[0].material = 0;
+    this->drawList->e[0].batch = b;
     UpdateDrawList(0, numVertices, false);
 }
 
 // FUNCTION: KERNEL 0x100174f0
 void sPointSpriteGeometry::UpdateDrawList(unsigned int first, unsigned int count, bool discard)
 {
-    if (!GEO_DRAWLIST(this))
+    if (!this->drawList)
         return;
-    sDrawBatch *b = GEO_DRAWLIST(this)->e[0].batch;
+    sDrawBatch *b = this->drawList->e[0].batch;
     unsigned char *p;
     STAB_RET(!b->dl->vb) STAB_DO(if (b->dl->vb->Lock(b->dl->stride * first, b->dl->stride * count, (void **)&p,     // KRN-07: no vertex buffer
                     b->dl->remap ? (discard ? D3DLOCK_DISCARD : D3DLOCK_NOOVERWRITE) : 0) < 0) return)     // A2-CPK-16: the Lock failed, p is not set
@@ -3173,12 +3156,12 @@ void sPointSpriteGeometry::UpdateDrawList(unsigned int first, unsigned int count
             *(sVec3 *)p = *(sVec3 *)normals[i];
             p += 12;
         }
-        if (PSG_SIZES(this)) {
-            *(float *)p = PSG_SIZES(this)[i];
+        if (this->sizes) {
+            *(float *)p = this->sizes[i];
             p += 4;
         }
-        if (GEO_DIFFUSE(this)) {
-            unsigned char *c = GEO_DIFFUSE(this) + i * 4;
+        if (((unsigned char *)this->_unk_0x64)) {
+            unsigned char *c = ((unsigned char *)this->_unk_0x64) + i * 4;
             unsigned char *d = p;
             p += 4;
             d[0] = c[2];
@@ -3186,8 +3169,8 @@ void sPointSpriteGeometry::UpdateDrawList(unsigned int first, unsigned int count
             d[2] = c[0];
             d[3] = c[3];
         }
-        if (GEO_SPECULAR(this)) {
-            unsigned char *c = GEO_SPECULAR(this) + i * 4;
+        if (((unsigned char *)this->_unk_0x68)) {
+            unsigned char *c = ((unsigned char *)this->_unk_0x68) + i * 4;
             unsigned char *d = p;
             p += 4;
             d[0] = c[2];
@@ -3195,8 +3178,8 @@ void sPointSpriteGeometry::UpdateDrawList(unsigned int first, unsigned int count
             d[2] = c[0];
             d[3] = c[3];
         }
-        for (int t = numVertices; t <= numTexCoords; t += numVertices, p += GEO_TCDIM(this) * 4) {
-            int dim = GEO_TCDIM(this);
+        for (int t = numVertices; t <= numTexCoords; t += numVertices, p += this->texCoordDim * 4) {
+            int dim = this->texCoordDim;
             float *s = &((float *)texCoords)[(t - numVertices + i) * dim];
             float *d = (float *)p;
             d[0] = s[0];

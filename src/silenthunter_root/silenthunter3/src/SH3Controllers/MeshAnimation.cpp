@@ -63,7 +63,7 @@ void MeshAnimation::Action(float dt)
         sController *c = (sController *)g->controllers; g->sharedFlags |= 1;
         if (c && c->target != g->vertices) c->target = g->vertices;
     }
-    if (!g->_unk_0xa0) {
+    if (!g->drawList) {
         bool mod = ((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, 0x180FF4A7, 0) != 0;   // the render controllers (BumpMap)
         if (!g->_unk_0x64 && mod)
             g->_unk_0x64 = EngAlloc(g->numFaces << 2, __FILE__, __LINE__); //@L69
@@ -71,7 +71,7 @@ void MeshAnimation::Action(float dt)
         g->source = 0;
         g->CreateDrawList(true, true, false, true);
         g->source = src;
-        m_pAnim = (void *)g->_unk_0xa0;
+        m_pAnim = (void *)g->drawList;
         if (!mod) {
             Remove();
             Link((sAutoList **)&obj->_unk_0xa0);   // becomes a render controller of the object

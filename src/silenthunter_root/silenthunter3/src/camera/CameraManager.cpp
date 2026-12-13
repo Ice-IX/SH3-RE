@@ -151,7 +151,7 @@ void CCameraManager::Initialize(sObject *library)
         cam->geometry->materials = new(__FILE__, __LINE__) sMaterial *[1];
         cam->geometry->materials[0] = new(__FILE__, __LINE__) sMaterial(0xFFFFFFFE, 0, 0, 0, 0, 0, 0, 0);
     }
-    *(float *)&cam->_unk_0xa8 = -10000.0f;
+    cam->sortBias = -10000.0f;
     Assign(cam, 0, 0);
     Link((sAutoList **)&cam->_unk_0xa0);
     MoveToListEnd(this);

@@ -108,7 +108,7 @@ int wpn_Hedgehog::Init()
     float s = (float)sqrt(2.0);
     m_f140 = (hi - lo) / a * s;
     if (m_nAC && m_nB4 > 0) {
-        STAB_DO(if (((sObject *)m_nAC)->geometry) *(float *)&((sObject *)m_nAC)->geometry->_unk_0xa8 = 1.0f) STAB_ORIG(*(float *)&((sObject *)m_nAC)->geometry->_unk_0xa8 = 1.0f)   // SIM-115: no geometry
+        STAB_DO(if (((sObject *)m_nAC)->geometry) ((sObject *)m_nAC)->geometry->minRenderDim = 1.0f) STAB_ORIG(((sObject *)m_nAC)->geometry->minRenderDim = 1.0f)   // SIM-115: no geometry
         SimForAllCtls((sObject *)m_nAC, SimStopCtls, 0, 0, true);
         vf26();
     }

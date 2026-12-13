@@ -145,7 +145,7 @@ void BumpMap::Action(float dt)
                     break;
             if (f == g->numFaces)
                 continue;
-            unsigned short *ti = (unsigned short *)g->_unk_0x48 + f * 3;
+            unsigned short *ti = g->tcIndex[0] + f * 3;
             float *uv0 = (float *)g->texCoords + ti[0] * 2;
             float *uv1 = (float *)g->texCoords + ti[1] * 2;
             float *uv2 = (float *)g->texCoords + ti[2] * 2;
@@ -190,7 +190,7 @@ void BumpMap::Action(float dt)
             ((unsigned char *)obj->geometry->_unk_0x64)[v * 4 + 2] = BumpByte(t[2] * 126.0f + 128.0f);
         }
         g->_unk_0xa5 |= 4;
-        if (!g->_unk_0xa0) {
+        if (!g->drawList) {
             sGeometry *root = g;
             while (root->source)
                 root = root->source;

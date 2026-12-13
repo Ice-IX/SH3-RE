@@ -1689,6 +1689,17 @@ listed here and in the commit):
   FastParticleGenerator (saved render list), CameraManager (m_nStatus = the camera's sector: C9 name). Accepted
   (codegen-only): sCamera::SetParameters' frustum-plane loop runs its pointer 4 bytes later with other stack slots, and
   p[3]'s sum adds p0 / p1 in the other order (commutative, exact).
+- Kernel batch 2 (Kernel.h line for line): sGeometry's int fields are typed and named: tcIndex[4] (+0x48, unsigned short *,
+  per stage the tex coord index of each face corner), strips (+0x9C), drawList (+0xA0, sDrawListHeader *), texCoordDim
+  (+0xA7), minRenderDim (+0xA8, float); sObject::_unk_0xa8 is float sortBias; sPointSpriteGeometry's +0xAC is sizes, +0xB0
+  pointScale[3] (D3DRS_POINTSCALE_A..C); sPixelShader's members are one declaration (code / codeSize / shader / errorText,
+  +0x39 loaded). OTLENG_dx.CPP's FLDP accessors (GEO_* / PSG_SIZES / PS_* / OBJ_SORTBIAS) and KernelImpl_Load.h's
+  GEO_TEXIDX / GEO_STRIPS go (faces / texCoords / _unk_0x64 / _unk_0x68 stay void *: cast at use, a tex coord is 2..4
+  floats). Users updated: game (Terrain, WaterObject, scene), EnvSim (ShipWake, VisualDamage), Particles (both generators),
+  camera (CameraManager), SH3Controllers (BumpMap, Flag, MeshAnimation, CityLights), SH3Sim (Hedgehog, KGun) - their
+  `*(float *)&' / `(int)' puns go. Accepted (codegen-only): sGeometry's copy ctor swaps esi / edi; its default ctor copies
+  fDefMinRenderDim with movss (was mov); ShipWake::Action stores tcIndex[0] before the numFaces load, and two stores swap
+  base / index registers.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

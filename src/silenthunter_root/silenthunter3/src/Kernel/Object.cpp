@@ -36,19 +36,19 @@ sGeometry::sGeometry(sRuntimeInstance **list) : sRefTarget(list)
     vertices = 0; normals = 0; faces = 0; faceIndices = 0; faceFlags = 0; texCoords = 0;
     numVertices = 0; numFaces = 0; numTexCoords = 0; numMaterials = 0; materials = 0;
     _unk_0x68 = 0; _unk_0x64 = 0; _unk_0x6c = 0; source = 0; _unk_0xa4 = 1;
-    memset(&_unk_0x48, 0, 16);
-    _unk_0x9c = 0; _unk_0xa0 = 0; _unk_0xa5 = 0; sharedFlags = 3; _unk_0xa7 = 2;
+    memset(tcIndex, 0, 16);
+    strips = 0; drawList = 0; _unk_0xa5 = 0; sharedFlags = 3; texCoordDim = 2;
     memset(bboxMin, 0, 24); memset(center, 0, 16);
-    _unk_0xa8 = *(int *)&fDefMinRenderDim;
+    minRenderDim = fDefMinRenderDim;
 }
 // FUNCTION: KERNEL 0x1000c9b0
 sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
 {
     int i;
     numFaces = o.numFaces; numVertices = o.numVertices; numTexCoords = o.numTexCoords; numMaterials = o.numMaterials;
-    _unk_0x9c = o._unk_0x9c; _unk_0xa0 = o._unk_0xa0; faceFlags = o.faceFlags; _unk_0x68 = o._unk_0x68;
+    strips = o.strips; drawList = o.drawList; faceFlags = o.faceFlags; _unk_0x68 = o._unk_0x68;
     faceIndices = o.faceIndices;
-    _unk_0x48 = o._unk_0x48; _unk_0x4c = o._unk_0x4c; _unk_0x50 = o._unk_0x50; _unk_0x54 = o._unk_0x54;
+    tcIndex[0] = o.tcIndex[0]; tcIndex[1] = o.tcIndex[1]; tcIndex[2] = o.tcIndex[2]; tcIndex[3] = o.tcIndex[3];
     materials = new(__FILE__, __LINE__) sMaterial *[o.numMaterials];
     memcpy(materials, o.materials, o.numMaterials * 4);
     for (i = 0; i < numMaterials; i++)
@@ -99,8 +99,8 @@ sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
         } else
             c->Assign(this, 0, 0);
     }
-    _unk_0xa7 = o._unk_0xa7;
-    _unk_0xa8 = o._unk_0xa8;
+    texCoordDim = o.texCoordDim;
+    minRenderDim = o.minRenderDim;
     ComputeNormals(true, true, true);
 }
 // FUNCTION: KERNEL 0x1000cd70
@@ -118,8 +118,8 @@ sGeometry::~sGeometry()
         EngFree(faceFlags);
         EngFree(_unk_0x6c);
         for (int i = 0; i < 4; i++)
-            delete[] ((char **)&_unk_0x48)[i];
-        delete[] (char *)_unk_0x9c;
+            delete[] (char *)tcIndex[i];
+        delete[] (char *)strips;
         DeleteDrawList();
         delete[] faceIndices;
         delete[] _unk_0x68;
@@ -276,7 +276,7 @@ unsigned int sObject::sFrame = 1;
 // with matching texture coordinates (both UV sets).
 // LTCG convention: g in eax (g wins esi in the body).  Only CreateStrips calls it.  Global
 // linkage (not static) so that the relink can /ORDER it; LTCG treats both alike.
-#define GEO_UV(g, set)  ((unsigned short *)(g)->set)
+#define GEO_UV(g, set)  ((g)->tcIndex[set])
 #define GEO_TC(g)       ((float (*)[2])(g)->texCoords)
 // FUNCTION: KERNEL 0x1000d900
 void ConnectFaces(sGeometry *g, int face, int other, sStripFace *recs, int self)
@@ -294,10 +294,10 @@ void ConnectFaces(sGeometry *g, int face, int other, sStripFace *recs, int self)
 found:
     // FITTED: the UV sets and texture coordinates are read through g at every use (GEO_UV /
     // GEO_TC, standing in for typed members), no locals: that gives g the reference count to
-    // win esi, so LTCG passes it in eax and the k loop reloads g->_unk_0x48 (codegen item 20).
+    // win esi, so LTCG passes it in eax and the k loop reloads g->tcIndex[0] (codegen item 20).
     for (k = 0; k < 2; k++) {
-        if (g->_unk_0x48) {
-            int a = GEO_UV(g, _unk_0x48)[face * 3 + i], b = GEO_UV(g, _unk_0x48)[fb * 3 + j];
+        if (g->tcIndex[0]) {
+            int a = GEO_UV(g, 0)[face * 3 + i], b = GEO_UV(g, 0)[fb * 3 + j];
             if (a != b) {
                 if (fabs(GEO_TC(g)[a][0] - GEO_TC(g)[b][0]) > 0.015f)
                     return;
@@ -305,8 +305,8 @@ found:
                     return;
             }
         }
-        if (g->_unk_0x4c) {
-            int a = GEO_UV(g, _unk_0x4c)[face * 3 + i], b = GEO_UV(g, _unk_0x4c)[fb * 3 + j];
+        if (g->tcIndex[1]) {
+            int a = GEO_UV(g, 1)[face * 3 + i], b = GEO_UV(g, 1)[fb * 3 + j];
             if (a != b) {
                 if (fabs(GEO_TC(g)[a][0] - GEO_TC(g)[b][0]) > 0.015f)
                     return;
@@ -548,7 +548,7 @@ sObject::sObject(sObject *p, sGeometry *geom, sRuntimeInstance **list)
         parent = 0;
     _unk_0xa0 = 0;
     _unk_0xae = 0;
-    _unk_0xa8 = 0;
+    sortBias = 0;
     local.flag = true;
 }
 
@@ -572,7 +572,7 @@ sObject::sObject(sObject &o) : sRefTarget(o), world(true)
         parent = 0;
     _unk_0xa0 = 0;
     _unk_0xae = o._unk_0xae;
-    _unk_0xa8 = 0;
+    sortBias = 0;
     sController *c, *tmp = 0;
     for (c = controllers; c; c = (sController *)c->next) {
         if (c->IsKindOf(0x17))
@@ -1011,7 +1011,7 @@ sPixelShader::sPixelShader(char *n, unsigned char *c, unsigned int size, bool ow
     code = c;
     shader = 0;
     errorText = 0;
-    _unk_0x39 = false;
+    loaded = false;
     codeSize = size;
     _unk_0x38 = own;
 }
@@ -1455,7 +1455,7 @@ sPointSpriteGeometry::sPointSpriteGeometry(sRuntimeInstance **list) : sGeometry(
 {
     minSize = 1.0f;
     sizeScale = 1.0f;
-    _unk_0xac[0] = _unk_0xac[1] = _unk_0xac[2] = _unk_0xac[3] = 0;
+    pointScale[0] = pointScale[1] = pointScale[2] = 0; sizes = 0;
     maxSize = 64.0f;
 }
 
@@ -1465,17 +1465,17 @@ sPointSpriteGeometry::sPointSpriteGeometry(sPointSpriteGeometry &o) : sGeometry(
     minSize = o.minSize;
     sizeScale = o.sizeScale;
     maxSize = o.maxSize;
-    _unk_0xac[1] = o._unk_0xac[1];
-    _unk_0xac[2] = o._unk_0xac[2];
-    _unk_0xac[3] = o._unk_0xac[3];
-    _unk_0xac[0] = o._unk_0xac[0];
+    pointScale[0] = o.pointScale[0];
+    pointScale[1] = o.pointScale[1];
+    pointScale[2] = o.pointScale[2];
+    sizes = o.sizes;
 }
 
 // FUNCTION: KERNEL 0x10010a40
 sPointSpriteGeometry::~sPointSpriteGeometry()
 {
     if (!source)
-        EngFree(*(void **)&_unk_0xac[0]);
+        EngFree(sizes);
 }
 
 // ---------------------------------------------------------------------------

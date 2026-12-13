@@ -658,11 +658,11 @@ int sObject::Load(char *data, int size)
     sGeometry *g = geometry;
     if (g) {
         unsigned char fl = GEO_FLAGS(g);
-        if ((fl & 3) == 1 && !g->_unk_0x9c)
-            GEO_STRIPS(geometry) = g->CreateStrips();
-        else if ((fl & 2) && !g->_unk_0xa0)
+        if ((fl & 3) == 1 && !g->strips)
+            geometry->strips = g->CreateStrips();
+        else if ((fl & 2) && !g->drawList)
             g->CreateDrawList(false, !(fl & 4), true, true);
-        if ((GEO_FLAGS(geometry) & 3) == 3 && geometry->_unk_0xa0 && !geometry->source) {
+        if ((GEO_FLAGS(geometry) & 3) == 3 && geometry->drawList && !geometry->source) {
             // the draw list holds everything: drop the source arrays
             delete[] geometry->vertices;
             geometry->vertices = 0;
@@ -676,12 +676,12 @@ int sObject::Load(char *data, int size)
             GEO_ORDER(geometry) = 0;
             delete[] geometry->texCoords;
             geometry->texCoords = 0;
-            delete[] GEO_TEXIDX(geometry, 0);
-            GEO_TEXIDX(geometry, 0) = 0;
-            delete[] GEO_TEXIDX(geometry, 1);
-            GEO_TEXIDX(geometry, 1) = 0;
-            delete[] GEO_STRIPS(geometry);
-            GEO_STRIPS(geometry) = 0;
+            delete[] geometry->tcIndex[0];
+            geometry->tcIndex[0] = 0;
+            delete[] geometry->tcIndex[1];
+            geometry->tcIndex[1] = 0;
+            delete[] geometry->strips;
+            geometry->strips = 0;
             if (GEO_COLORS(geometry)) {
                 delete[] GEO_COLORS(geometry);
                 GEO_COLORS(geometry) = new(__FILE__, __LINE__) unsigned int;
@@ -738,7 +738,7 @@ int sGeometry::Load(char *data, int size)
     bool stabBadTc = false;
     STAB_DO(if (numTexCoords < 0 || numTexCoords > (size - (int)(data + numFaces * 13 + 4 - p)) / 8) { numTexCoords = 0; stabBadTc = true; })     // A2-CPK-04: a texture-coordinate count larger than the chunk: none, and no TMAP / NORM blocks (they would index the missing coordinates)
     if (numTexCoords != 0)
-        GEO_TEXIDX(this, 0) = (unsigned short (*)[3])new(__FILE__, __LINE__) char[numFaces * 6];
+        tcIndex[0] = (unsigned short *)new(__FILE__, __LINE__) char[numFaces * 6];
     for (i = 0; i < numFaces; i++, data += 13) {
         unsigned short *s = (unsigned short *)data;
         unsigned int k = GEO_ORDER(this)[i] = (unsigned short)first[(unsigned char)data[12]];
@@ -746,8 +746,8 @@ int sGeometry::Load(char *data, int size)
         faceIndices[k][0] = STAB_SEL(s[0] < numVertices ? s[0] : 0, s[0]);     // KRN-05: a vertex index past the vertices becomes 0
         faceIndices[k][1] = STAB_SEL(s[1] < numVertices ? s[1] : 0, s[1]);
         faceIndices[k][2] = STAB_SEL(s[2] < numVertices ? s[2] : 0, s[2]);
-        if (GEO_TEXIDX(this, 0))
-            *(sTri16 *)GEO_TEXIDX(this, 0)[k] = *(sTri16 *)(s + 3);
+        if (tcIndex[0])
+            *(sTri16 *)&tcIndex[0][k * 3] = *(sTri16 *)(s + 3);
         faceFlags[k] = data[12];
     }
     delete[] first;
@@ -769,11 +769,11 @@ int sGeometry::Load(char *data, int size)
             for (; sets > 0; sets--) {
                 STAB_DO(if (n + 1 + numFaces * 6 > size) { n = size; break; }) n += 1 + numFaces * 6;     // K-TMAP: a set past the chunk ends the extra blocks
                 int k = *data++ - 1;
-                if (STAB_SEL(k >= 0 && k < 4, k < 4)) {     // K-TMAP: set byte 0 or >= 0x80 indexed before GEO_TEXIDX
-                    if (!GEO_TEXIDX(this, k))
-                        GEO_TEXIDX(this, k) = (unsigned short (*)[3])new(__FILE__, __LINE__) char[numFaces * 6];
+                if (STAB_SEL(k >= 0 && k < 4, k < 4)) {     // K-TMAP: set byte 0 or >= 0x80 indexed before tcIndex
+                    if (!tcIndex[k])
+                        tcIndex[k] = (unsigned short *)new(__FILE__, __LINE__) char[numFaces * 6];
                     for (i = 0; i < numFaces; i++, data += 6)
-                        *(sTri16 *)GEO_TEXIDX(this, k)[GEO_ORDER(this)[i]] = *(sTri16 *)data;
+                        *(sTri16 *)&tcIndex[k][GEO_ORDER(this)[i] * 3] = *(sTri16 *)data;
                 } else
                     data += numFaces * 6;
             }

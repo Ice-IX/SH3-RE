@@ -423,8 +423,8 @@ void ShipWake::Action(float dt)
 //
 //
         g->texCoords = EngAlloc(g->numVertices * 8, __FILE__, __LINE__);
-        g->_unk_0x48 = (int)EngAlloc(g->numFaces * 6, __FILE__, __LINE__);
-        memset((void *)g->_unk_0x48, 0, g->numFaces * 6);
+        g->tcIndex[0] = (unsigned short *)EngAlloc(g->numFaces * 6, __FILE__, __LINE__);
+        memset(g->tcIndex[0], 0, g->numFaces * 6);
         for (int v = 0; v < g->numVertices; v++) {
             g->vertices[v][0] = v * 0.01f;
             g->vertices[v][1] = 0;
@@ -435,7 +435,7 @@ void ShipWake::Action(float dt)
         }
         for (int f = 0; f < g->numFaces; f++) {
             int b = f & ~1;
-            short (*idx)[3] = (short (*)[3])g->_unk_0x48;
+            short (*idx)[3] = (short (*)[3])g->tcIndex[0];
             g->faceIndices[f][0] = b;
             idx[f][0] = (short)b;
             if (!(f & 1)) {

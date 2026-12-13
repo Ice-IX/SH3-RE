@@ -1670,7 +1670,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
             {
                 if (g_bObjectUnlit && obj->geometry)
                     obj->geometry->_unk_0xa5 &= ~4;
-                if (!g_bObjectFlag2 && obj->geometry && !obj->geometry->_unk_0xa0 && obj->geometry->numFaces > 6)
+                if (!g_bObjectFlag2 && obj->geometry && !obj->geometry->drawList && obj->geometry->numFaces > 6)
                     g_triangleObject = obj;
                 goto obj_done;
 
@@ -1687,7 +1687,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         {
             WriteLog("Object \"%s\" rendered as triangles.\n", g_triangleObject->name);
             AddLoadError();
-            if (!g_triangleObject->geometry->_unk_0x9c)     // no `geom' local: the object in eax, its geometry in ecx (0x4da758; fableS4)
+            if (!g_triangleObject->geometry->strips)     // no `geom' local: the object in eax, its geometry in ecx (0x4da758; fableS4)
                 g_triangleObject->geometry->CreateDrawList(false, true, false, true);
         }
         g_triangleObject = 0;

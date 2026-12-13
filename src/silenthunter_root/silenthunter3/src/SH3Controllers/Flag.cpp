@@ -24,7 +24,7 @@ void Flag::Action(float dt)
     sObject *obj = (sObject *)target;
     sGeometry *g = obj->geometry;
     if (pprev == (sAutoList **)&obj->controllers && !next && !obj->_unk_0xa0) {
-        if (!g->_unk_0xa0) {
+        if (!g->drawList) {
             if (g->source) {
                 // How "Flag" works (no properties; created with the sea object as id):
                 //
@@ -191,9 +191,9 @@ void SynchroMesh::Action(float dt)
         sGeometry *root = g;
         while (root->source)
             root = root->source;
-        if (!root->_unk_0xa0)
+        if (!root->drawList)
             root->CreateDrawList(true, true, false, true);
-        g->_unk_0xa0 = root->_unk_0xa0;
+        g->drawList = root->drawList;
         m_pData = (SynchroData *)root->subObjects->FindByID(0, SYNCHRODATA_CLASSID, 0);
         if (!m_pData)
             m_pData = new(__FILE__, __LINE__) SynchroData(&root->subObjects, root);

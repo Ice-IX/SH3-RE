@@ -672,7 +672,7 @@ void FastParticleGenerator::Action(float dt)
             for (i = 0; i < m_nBitmapParticles; i++)
                 n += m_pBitmapParticles[i].m_MaxParticles > 0 ? m_pBitmapParticles[i].m_MaxParticles : 1;
             geo->numTexCoords = 2 * n;
-            geo->_unk_0xa7 = 4;
+            geo->texCoordDim = 4;
 
 
 
@@ -690,7 +690,7 @@ void FastParticleGenerator::Action(float dt)
             else
                 geo->maxSize = mx; } // FITTED reference local: the original loads the import pointer once, before the test (both arms use it)
             geo->maxSize = geo->maxSize < 256.0f ? geo->maxSize : 256.0f;
-            geo->_unk_0xac[3] = 1.0f;
+            geo->pointScale[2] = 1.0f;
             geo->CreateDrawList(true, false, false, true);
             geo->center[0] = 0;
             geo->center[1] = 0;
@@ -702,7 +702,7 @@ void FastParticleGenerator::Action(float dt)
             geo->bboxMax[0] = m_SphereRadius;
             geo->bboxMax[1] = m_SphereRadius;
             geo->bboxMax[2] = m_SphereRadius;
-            obj->_unk_0xa8 = *(int *)&m_DepthBias;
+            obj->sortBias = m_DepthBias;
         }
         Update(m_pBitmapParticles, m_nBitmapParticles, dt);
         m_LastPos[0] = obj->world.t[0];

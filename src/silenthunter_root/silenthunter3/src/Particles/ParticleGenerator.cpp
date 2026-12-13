@@ -451,7 +451,7 @@ void ParticleGenerator::Action(float dt)
                 obj->geometry->materials[0] = m_Transparent ? &TransparentMaterial : &OpaqueMaterial;
                 obj->geometry->materials[0]->refcount++;
             }
-            *(float *)&obj->_unk_0xa8 = m_DepthBias;
+            obj->sortBias = m_DepthBias;
             obj->_unk_0xb1 |= 8;
             *(BBox *)m_BBox = *(BBox *)obj->geometry->bboxMin;
         }

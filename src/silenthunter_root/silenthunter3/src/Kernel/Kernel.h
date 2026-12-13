@@ -59,7 +59,7 @@ struct sRuntimeInstance;
 struct sRefTarget;
 struct sObject;
 struct sGeometry;
-struct sPointSpriteGeometry;
+struct sPointSpriteGeometry; struct sDrawListHeader;
 struct sMaterial;
 struct sTexture;
 struct sTextureManager;
@@ -490,7 +490,7 @@ struct KERNEL_API sObject : public sRefTarget
     Transform3D  world;        // +0x6C
     sController *_unk_0xa0;    // +0xA0  render controllers (sAutoList chain, category 1001)
     sSector     *_unk_0xa4;    // +0xA4  current sector (ComputeCurrentSector)
-    int          _unk_0xa8;    // +0xA8
+    float        sortBias;     // +0xA8  added to the sort depth (the renderer)
     short        depth;        // +0xAC  parent->depth + 1
     unsigned char _unk_0xae;   // +0xAE
     bool         visible;      // +0xAF  =1 in ctor
@@ -641,10 +641,10 @@ struct KERNEL_API sGeometry : public sRefTarget
     int  (*faceIndices)[3];    // +0x40  3 vertex indices per face (ComputeNormals 0x1000d2d0;
                                //        sh3.exe's water allocates numFaces * 12 bytes)
     void  *faces;              // +0x44
-    int    _unk_0x48;          // +0x48
-    int    _unk_0x4c;          // +0x4C
-    int    _unk_0x50;          // +0x50
-    int    _unk_0x54;          // +0x54
+    unsigned short *tcIndex[4]; // +0x48  per stage: the tex coord index of each face corner (3 per face):
+    //                                    Load, the draw lists; sh3.exe's terrain and EnvSim's wakes fill
+    //                                    stage 0, VisualDamage stages 0 and 1
+    //
     unsigned char *faceFlags;  // +0x58  one byte per face (sh3.exe's water: new + memset 0)
     sMaterial **materials;     // +0x5C
     void  *texCoords;          // +0x60
@@ -662,13 +662,13 @@ struct KERNEL_API sGeometry : public sRefTarget
     float  center[3];          // +0x88  bounding sphere centre (box centre)
     float  radius;             // +0x94  bounding sphere radius
     sGeometry *source;         // +0x98  geometry this one was cloned from
-    int    _unk_0x9c;          // +0x9C
-    int    _unk_0xa0;          // +0xA0
+    unsigned char *strips;     // +0x9C  CreateStrips' strip list
+    sDrawListHeader *drawList; // +0xA0  CreateDrawList's list
     unsigned char _unk_0xa4;   // +0xA4
     unsigned char _unk_0xa5;   // +0xA5
     unsigned char sharedFlags; // +0xA6
-    unsigned char _unk_0xa7;   // +0xA7
-    int    _unk_0xa8;          // +0xA8
+    unsigned char texCoordDim; // +0xA7  floats per tex coord (2..4)
+    float  minRenderDim;       // +0xA8  fDefMinRenderDim (SH3Controllers' MinRenderDim sets it)
 
     virtual ~sGeometry();
 #ifndef KERNEL_EXPORTS
@@ -700,14 +700,14 @@ struct KERNEL_API sGeometry : public sRefTarget
     static sGeometry *globallist;
     static bool bVertexWeighting;
 };
-ENG_ASSERT_OFFSET(sGeometry, _unk_0xa7, 0xa7);
+ENG_ASSERT_OFFSET(sGeometry, texCoordDim, 0xa7);
 ENG_ASSERT_SIZE(sGeometry, 0xAC);
 ENG_ASSERT_OFFSET(sGeometry, faceFlags, 0x58);
 ENG_ASSERT_OFFSET(sGeometry, radius, 0x94);
 
 struct KERNEL_API sPointSpriteGeometry : public sGeometry
 {
-    float _unk_0xac[4];        // +0xAC
+    float *sizes; float pointScale[3];  // +0xAC  point size per vertex (or 0); +0xB0 D3DRS_POINTSCALE_A..C
     float minSize;             // +0xBC  1.0
     float sizeScale;           // +0xC0  1.0
     float maxSize;             // +0xC4  64.0
@@ -1022,18 +1022,18 @@ ENG_ASSERT_OFFSET(sVertexProgram, errorText, 0x34);
 
 struct KERNEL_API sPixelShader : public sRefTarget
 {
-#ifndef KERNEL_EXPORTS
-    int  _unk_0x28[4];         // +0x28
-#else
-    // DLL view: four members (the implicit copy ctor 0x10002b00 copies them one by one), as
-    // sVertexProgram.
+    // four members (the DLL's implicit copy ctor 0x10002b00 copies them one by one), as
+    // sVertexProgram
     unsigned char *code;       // +0x28
     unsigned int codeSize;     // +0x2C
-    void *shader;              // +0x30
-    char *errorText;           // +0x34
-#endif
+    struct IDirect3DPixelShader9 *shader;   // +0x30  the device pixel shader (Load)
+    char *errorText;           // +0x34  assembler error text, 0 if loaded fine
+    //
+    //
+    //
+    //
     bool _unk_0x38;            // +0x38
-    bool _unk_0x39;            // +0x39
+    bool loaded;               // +0x39  Load done
 #ifndef KERNEL_EXPORTS
     char _pad_0x3a[2];
 

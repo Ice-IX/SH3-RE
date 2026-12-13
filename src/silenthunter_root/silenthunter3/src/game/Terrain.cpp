@@ -465,7 +465,7 @@ CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
     geometry->materials = new sMaterial*[geometry->numMaterials];
     sMaterial *mat = new sMaterial(0xffffffff, 0, 0.0f, 0.0f, 0.0f, 2, 0, 0);
     geometry->texCoords = new float[geometry->numVertices][2];
-    *(void **)&geometry->_unk_0x48 = new short[geometry->numFaces][3];    // 16-bit face indices
+    geometry->tcIndex[0] = (unsigned short *)new short[geometry->numFaces][3];    // 16-bit face indices
 
     // vertex grid: 26x26 vertices over 500 scene units (5 km), texture coordinates 0..1
     n = 0;
@@ -501,19 +501,19 @@ CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
             for (t = 0; t < 6; t += 3, f++)
             {
                 geometry->faceIndices[f][0] = g_cellTriangles[t] + i + c;
-                (*(short **)&geometry->_unk_0x48)[s + t] = (short)geometry->faceIndices[f][0];
+                geometry->tcIndex[0][s + t] = (short)geometry->faceIndices[f][0];
                 geometry->faceIndices[f][1] = g_cellTriangles[t + 1] + i + c;
-                (*(short **)&geometry->_unk_0x48)[s + t + 1] = (short)geometry->faceIndices[f][1];
+                geometry->tcIndex[0][s + t + 1] = (short)geometry->faceIndices[f][1];
                 geometry->faceIndices[f][2] = g_cellTriangles[t + 2] + i + c;
-                (*(short **)&geometry->_unk_0x48)[s + t + 2] = (short)geometry->faceIndices[f][2];
+                geometry->tcIndex[0][s + t + 2] = (short)geometry->faceIndices[f][2];
             }
             c++;
         }
     }
     SetVector(geometry->center, 0.0f, 0.0f, 0.0f);
     geometry->CreateDrawList(true, true, true, false);
-    if (!geometry->_unk_0xa0)
-        geometry->_unk_0x9c = (int)geometry->CreateStrips();
+    if (!geometry->drawList)
+        geometry->strips = geometry->CreateStrips();
     m_gridY = m_gridX = 10000;
     m_originX = 0;
     m_originZ = 0;

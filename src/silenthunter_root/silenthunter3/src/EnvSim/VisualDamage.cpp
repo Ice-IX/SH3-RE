@@ -339,19 +339,19 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
 //
 //
     void *fuv = EngAlloc((dst->numFaces + nf) * 6, __FILE__, __LINE__);
-    if (dst->_unk_0x48) {
-        memcpy(fuv, (void *)dst->_unk_0x48, dst->numFaces * 6);
-        EngFree((void *)dst->_unk_0x48);
+    if (dst->tcIndex[0]) {
+        memcpy(fuv, dst->tcIndex[0], dst->numFaces * 6);
+        EngFree(dst->tcIndex[0]);
     }
-    dst->_unk_0x48 = (int)fuv;
+    dst->tcIndex[0] = (unsigned short *)fuv;
 //
 //
     void *ftc = EngAlloc((dst->numFaces + nf) * 6, __FILE__, __LINE__);
-    if (dst->_unk_0x4c) {
-        memcpy(ftc, (void *)dst->_unk_0x4c, dst->numFaces * 6);
-        EngFree((void *)dst->_unk_0x4c);
+    if (dst->tcIndex[1]) {
+        memcpy(ftc, dst->tcIndex[1], dst->numFaces * 6);
+        EngFree(dst->tcIndex[1]);
     }
-    dst->_unk_0x4c = (int)ftc;
+    dst->tcIndex[1] = (unsigned short *)ftc;
 //
 //
     unsigned char *flags = (unsigned char *)EngAlloc(dst->numFaces + nf, __FILE__, __LINE__);
