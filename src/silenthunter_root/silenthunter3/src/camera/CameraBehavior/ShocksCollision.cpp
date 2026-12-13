@@ -6,15 +6,15 @@
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixInteriorSwayInit, 0)     // GD-08
 
-// The collision manager's interface (the answer to Message(COLLISIONMGR_INTERFACE)); FITTED. 
-struct ICollisionMgr
-{
-    virtual void v0();
-    virtual void Register(ICollisionListener *l);
-    virtual void Unregister(ICollisionListener *l);
-};
-inline ICollisionMgr *CollisionMgr(sRuntimeInstance *mgr)
-{ return (ICollisionMgr *)mgr->Message(COLLISIONMGR_INTERFACE, 0, 0); }
+// The collision manager's listener registry (the answer to Message(COLLISIONMGR_INTERFACE)): SH3Collisions'
+// IHitListeners.  The events: SRayHit (RayHit.h), STerrainHit (ColisionableObject.h).
+#include "../../SH3Collisions/ColisionableObject.h"
+//
+//
+//
+//
+inline IHitListeners *CollisionMgr(sRuntimeInstance *mgr)
+{ return (IHitListeners *)mgr->Message(COLLISIONMGR_INTERFACE, 0, 0); }
 
 // As FreeMove.cpp (the vftable and Message are shared COMDATs).
 struct sFindInterface : public sVirtual
@@ -58,7 +58,7 @@ CShocksCollision::~CShocksCollision()
 {
     if (StabOn()) {     // GD-09: unregister from the manager registered with, only while it lives (no re-find through m_pOwner)
         if (m_pMgr && m_MgrRef.Get()) {
-            ICollisionMgr *mgr = CollisionMgr(m_pMgr);
+            IHitListeners *mgr = CollisionMgr(m_pMgr);
             if (mgr)
                 mgr->Unregister(this);
         }
@@ -66,7 +66,7 @@ CShocksCollision::~CShocksCollision()
     }
     m_pMgr = m_pOwner ? m_pOwner->subObjects->FindByID(0, COLLISIONMGR_CLASSID, 0) : 0;
     if (m_pMgr) {
-        ICollisionMgr *mgr = CollisionMgr(m_pMgr);
+        IHitListeners *mgr = CollisionMgr(m_pMgr);
         if (mgr)
             mgr->Unregister(this);
     }
@@ -91,7 +91,7 @@ void CShocksCollision::Action(float dt)
     if (!m_bInit) {
         m_pMgr = m_pOwner->subObjects->FindByID(0, COLLISIONMGR_CLASSID, 0);
         if (m_pMgr) {
-            ICollisionMgr *mgr = CollisionMgr(m_pMgr);
+            IHitListeners *mgr = CollisionMgr(m_pMgr);
             if (mgr) {
                 mgr->Register(this);
                 if (StabOn() && m_pMgr->IsKindOf(5))     // GD-09: follow the manager's lifetime (sRefTarget: a controller)
@@ -154,17 +154,17 @@ int CShocksCollision::Message(int msg, unsigned int, unsigned int)
 //
 //
 
-// The event data (FITTED layout): [0..2] the point, [9..11] the normal, +0x3C the object hit,
-// +0x44 the other party (a controller), +0x4C the impulse.
+// A projectile hit (SH3Collisions' SRayHit): the object hit, the source (the firing gun's
+// controller), the damage.
 // FUNCTION: CAMERABEHAVIOR 0x10009ce0
-bool CShocksCollision::OnCollision(float *data)
+bool CShocksCollision::OnHit(SRayHit *hit)
 {
-    if (FLD(void *, data, 0x3C) != m_pMechTarget)
+    if (hit->m_pObject != m_pMechTarget)
         return false;
     sObject *obj = (sObject *)target;
     if (!obj)
         return false;
-    sController *other = FLD(sController *, data, 0x44);
+    sController *other = (sController *)hit->m_pSource;
     sRuntimeInstance *r = 0;
     if (other && other->target)
         r = ((sObject *)other->target)->subObjects->FindByID(0, AMMODAMAGEINFO_CLASSID, 0);
@@ -173,21 +173,21 @@ bool CShocksCollision::OnCollision(float *data)
     float save = ((sAmmoDamageInfo *)r)->m_fMaxRadius;
     ((sAmmoDamageInfo *)r)->m_fMaxRadius *= 2.0f;
     float v[3];
-    VectorInverseTransform(v, obj->world, *(float (*)[3])data);
+    VectorInverseTransform(v, obj->world, hit->m_vPoint);
     float s = ((sAmmoDamageInfo *)r)->GetDamage(FastSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 0, 0) * m_fCoef * 0.2f;
     if (50.0f < s)
         s = 50.0f;
     ((sAmmoDamageInfo *)r)->m_fMaxRadius = save;
     if (s != 0) {
         // sw2 pass: the force reuses v (the original's frame is 0x14: one array, the same slots for both)
-        v[0] = obj->world.t[0] - data[0];
-        v[1] = obj->world.t[1] - data[1];
-        v[2] = obj->world.t[2] - data[2];
+        v[0] = obj->world.t[0] - hit->m_vPoint[0];
+        v[1] = obj->world.t[1] - hit->m_vPoint[1];
+        v[2] = obj->world.t[2] - hit->m_vPoint[2];
         float l = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
         if (l < 1e-9) {
-            v[0] = data[9];
-            v[1] = data[10];
-            v[2] = data[11];
+            v[0] = hit->m_vDir[0];
+            v[1] = hit->m_vDir[1];
+            v[2] = hit->m_vDir[2];
         } else
             l = FastInvSqrt(l);
         l *= s;
@@ -220,11 +220,11 @@ CMechShocksPendulum::CMechShocksPendulum(CMechShocksPendulum &other) : CMechPend
     m_bConvPending = false;     // GD-08
 }
 
-// The collision events (OnCollision/OnExplosion) come from the boat's collision manager, a
+// The events (IExplosive's OnHit / OnImpact) come from the boat's collision manager, a
 // listener registered on the mechanical controller's object (found by an interface sweep,
-// FindCollisionMgr).  Their data layout is only partly known (see the comment above
-// CShocksCollision::OnCollision): [0..2] position, [3..5] explosion position, [9..11] normal,
-// [0xB] explosion strength, [0x13] collision impulse, +0x30/+0x3C objects involved.
+// FindCollisionMgr): a projectile hit (SRayHit: the point, the object hit, the damage) and
+// an impact (STerrainHit: the point, the energy lost, the body hit).
+//
 // None of the handlers consumes the event (all return false).
 //
 // (The comment lines here pad the EngAlloc call below to its original line, 220.)
@@ -242,19 +242,19 @@ CRuntimeMechShocksPendulum::CRuntimeMechShocksPendulum()
 sRuntimeClass *CMechShocksPendulum::GetRuntimeClass() { return &g_MechShocksPendulumClass; }
 
 // FUNCTION: CAMERABEHAVIOR 0x10009ef0
-bool CMechShocksPendulum::OnCollision(float *data)
+bool CMechShocksPendulum::OnHit(SRayHit *hit)
 {
     if (!target)
         return false;
-    if (data[0x13] > FLT_MIN) {
+    if (hit->m_fDamage > FLT_MIN) {
         float v[3];
-        VectorInverseTransform(v, FLD(sObject *, data, 0x3C)->world, *(float (*)[3])data);
+        VectorInverseTransform(v, hit->m_pObject->world, hit->m_vPoint);
         v[0] -= m_vLocal[0];
         v[1] -= m_vLocal[1];
         v[2] -= m_vLocal[2];
         float inv = FastInvSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
         float k = inv * 0.1f;
-        float s = SC_MIN(SC_MAX(k, 1.0f) * data[0x13], 7.0f);
+        float s = SC_MIN(SC_MAX(k, 1.0f) * hit->m_fDamage, 7.0f);
         if (s == 0)
             return false;
         double t = s * inv;         // sw2 pass: a double (codegen-recipes item 32: the scale stays on the x87 stack, popped after v[2])
@@ -269,15 +269,15 @@ bool CMechShocksPendulum::OnCollision(float *data)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x1000a030
-bool CMechShocksPendulum::OnExplosion(float *data)
+bool CMechShocksPendulum::OnImpact(STerrainHit *hit)
 {
-    sObject *o = FLD(sObject *, data, 0x30)->parent;
-    if (data[0xB] > 10000.0f) {
-        float s = 7.0f < data[0xB] * 1e-05f ? 7.0f : data[0xB] * 1e-05f;
+    sObject *o = (sObject *)hit->m_pBody->target;
+    if (hit->m_fEnergy > 10000.0f) {
+        float s = 7.0f < hit->m_fEnergy * 1e-05f ? 7.0f : hit->m_fEnergy * 1e-05f;
         // FITTED spelling (sw2 pass): the product in both arms (a MIN macro's expansion); cl CSEs it and keeps it on the x87 stack across `fld 7 / fcomp st(1)`, as the original
         if (s != 0) {
             float v[3];
-            VectorInverseTransform(v, o->world, *(float (*)[3])(data + 3));
+            VectorInverseTransform(v, o->world, hit->m_vPoint);
             v[0] -= m_vLocal[0];
             v[1] -= m_vLocal[1];
             v[2] -= m_vLocal[2];
@@ -314,10 +314,10 @@ struct sFindInterfaceOwner : public sVirtual
         return r;
     }
 };
-static ICollisionMgr *FindCollisionMgrOwner(sObject *obj, int depth, sRuntimeInstance **owner)
+static IHitListeners *FindCollisionMgrOwner(sObject *obj, int depth, sRuntimeInstance **owner)
 {
     sFindInterfaceOwner f(COLLISIONMGR_INTERFACE);
-    ICollisionMgr *mgr = (ICollisionMgr *)utl::FullHSweep::Sweep(obj, &f, 0, depth);
+    IHitListeners *mgr = (IHitListeners *)utl::FullHSweep::Sweep(obj, &f, 0, depth);
     *owner = mgr ? f.m_pFound : 0;
     return mgr;
 }
@@ -327,12 +327,12 @@ CMechShocksPendulum::~CMechShocksPendulum()
 {
     if (StabOn() && m_pReg) {   // GD-09: registered through the tracked path: unregister from that registry while its owner lives
         if (m_RegRef.Get())
-            ((ICollisionMgr *)m_pReg)->Unregister(this);
+            ((IHitListeners *)m_pReg)->Unregister(this);
         return;
     }
     // (with the fixes on, m_pMech here is 0 once the mechanical controller is gone: m_MechRef, GD-09)
     if (m_pMech && m_pOwner && CamScene(m_pOwner)->m_player && m_pMech->target) {
-        ICollisionMgr *mgr = (ICollisionMgr *)FindCollisionMgr((sObject *)m_pMech->target, 0x19);
+        IHitListeners *mgr = (IHitListeners *)FindCollisionMgr((sObject *)m_pMech->target, 0x19);
         if (mgr)
             mgr->Unregister(this);
     }
@@ -360,7 +360,7 @@ void CMechShocksPendulum::Action(float dt)
             return;
         m_pMech = utl::FindCtl(CamScene(m_pOwner)->m_player, MECHCONTROLLER_CLASSID, false);
         if (m_pMech) {
-            ICollisionMgr *mgr;
+            IHitListeners *mgr;
             if (StabOn()) {     // GD-09: follow the mechanical controller and the registry's owner
                 m_MechRef.Assign(m_pMech, 0, this, MECHSHOCKS_MECH_GONE);
                 sRuntimeInstance *owner;
@@ -370,7 +370,7 @@ void CMechShocksPendulum::Action(float dt)
                     m_pReg = mgr;
                 }
             } else
-                mgr = (ICollisionMgr *)FindCollisionMgr((sObject *)m_pMech->target, 0x19);
+                mgr = (IHitListeners *)FindCollisionMgr((sObject *)m_pMech->target, 0x19);
             if (mgr)
                 mgr->Register(this);
         }
@@ -408,7 +408,7 @@ void CMechShocksPendulum::Action(float dt)
 
 // Header (ShocksCollision.h) and compiler-generated functions:
 // FUNCTION: CAMERABEHAVIOR 0x10009700
-// ICollisionListener::OnCollision (the ICF survivor of the three default slots)
+// IExplosive::OnHit (the ICF survivor of the three default slots)
 // FUNCTION: CAMERABEHAVIOR 0x10009780
 // CShocksCollision::GetClassID (folded with CRuntimeShocksCollision::GetClassID)
 // FUNCTION: CAMERABEHAVIOR 0x10009790
@@ -424,7 +424,7 @@ void CMechShocksPendulum::Action(float dt)
 // FUNCTION: CAMERABEHAVIOR 0x10009920
 // [thunk]: CMechShocksPendulum::`vector deleting destructor'`adjustor{136}'
 // FUNCTION: CAMERABEHAVIOR 0x10009930
-// ICollisionListener::`scalar deleting destructor'
+// IExplosive::`scalar deleting destructor'
 // FUNCTION: CAMERABEHAVIOR 0x10009950
 // CShocksCollision::Clone
 // FUNCTION: CAMERABEHAVIOR 0x100099c0

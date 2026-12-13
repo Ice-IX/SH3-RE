@@ -1,6 +1,6 @@
 // ShocksCollision.h - pendulums shaken by collisions (original name and directory: __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\camerabehavior\ShocksCollision.h";
-// EngAlloc lines 28, 52, 71 and 94 must stay).  The listener interface and the event data are ours.
+// EngAlloc lines 28, 52, 71 and 94 must stay).
 #ifndef CAMERABEHAVIOR_SHOCKSCOLLISION_H
 #define CAMERABEHAVIOR_SHOCKSCOLLISION_H
 #include "ElasticPendulum.h"
@@ -9,14 +9,14 @@
 #define COLLISIONMGR_CLASSID       0x36261551  // the collision manager
 #define COLLISIONMGR_INTERFACE     0x095BC8D4  // Message ID answered with the manager's interface
 #define MECHSHOCKS_MECH_GONE       0x5AB1D009  // GD-09 (new, private): CMechShocksPendulum::m_MechRef's deletion notice
-struct ICollisionListener                      // vftable 0x1000e968; 0x10009700 is every default slot
-{
-    virtual ~ICollisionListener() {}
-    virtual bool OnCollision(float *data) { return false; }
-    virtual bool OnHit(float *data) { return false; }
-    virtual bool OnExplosion(float *data) { return false; }
-};
-class CShocksCollision : public CElasticPendulum, public ICollisionListener
+// The listener interface: SH3Collisions' IExplosive (vftable 0x1000e968; 0x10009700 is every default slot).
+// OnHit gets a projectile hit (SRayHit), OnCollision a collision of two objects (SColPair), OnImpact an
+// impact on the terrain or a static object (STerrainHit).
+#include "../../SH3Collisions/Explosive.h"
+//
+//
+//
+class CShocksCollision : public CElasticPendulum, public IExplosive
 {
 public:
     CShocksCollision(sRuntimeInstance **list, sObject *owner);
@@ -29,7 +29,7 @@ public:
     { return new(__FILE__, __LINE__) CShocksCollision(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-    virtual bool OnCollision(float *data);
+    virtual bool OnHit(SRayHit *hit);
 
     float             m_fCoef;      // +0x7C  "Coef" (0.5)
     void             *m_pMechTarget; // +0x80  the target of the mechanical controller
@@ -54,7 +54,7 @@ public:
     { return new(__FILE__, __LINE__) CShocksCollision(list, (sObject *)id0); }
 };
 
-class CMechShocksPendulum : public CMechPendulum, public ICollisionListener
+class CMechShocksPendulum : public CMechPendulum, public IExplosive
 {
 public:
     CMechShocksPendulum(sRuntimeInstance **list, sObject *owner);
@@ -80,8 +80,8 @@ public:
     { return new(__FILE__, __LINE__) CMechShocksPendulum(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-    virtual bool OnCollision(float *data);
-    virtual bool OnExplosion(float *data);
+    virtual bool OnHit(SRayHit *hit);
+    virtual bool OnImpact(STerrainHit *hit);
 
     float m_fCoef;                  // +0x8C  "Coef" (0.5)
     float m_vLocal[3];              // +0x90  the object's position in its interior's frame

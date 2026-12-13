@@ -1869,7 +1869,13 @@ listed here and in the commit):
   +0x28 m_fMaxRadius, slot 9 GetDamage), CRestrictedRotation's +0x158 is wpn_Cannon::m_p158 (the barrel; Sim/
   Cannon.h).  Line-for-line (both TUs have __LINE__).  V1, accepted (codegen only): OnCollision passes GetDamage's
   armor 0 as 0.0f (a mov of the same zero bits instead of push 0) through the same slot.  Left: OnCollision's /
-  OnExplosion's event data (+0x3C / +0x44 / +0x30: which message payload it is is not established).
+  OnExplosion's event data: done next.
+- CameraBehavior's collision listener is SH3Collisions' IExplosive (the registry, Message(0x095BC8D4), is
+  IHitListeners): ICollisionListener's slots 1 and 3 are OnHit(SRayHit *) and OnImpact(STerrainHit *).  The
+  offsets match member for member (+0x3C m_pObject, +0x44 m_pSource, +0x24 m_vDir, +0x4C m_fDamage; +0x0C
+  m_vPoint, +0x2C m_fEnergy, +0x30 m_pBody, whose "->parent" (+0x2C) is sController::target).  Line-for-line.
+  V1: symbol names only (OnCollision -> OnHit, OnExplosion -> OnImpact, the vftables' names); the bodies are
+  identical.  C5's inventory is now down to the keeps listed above.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
