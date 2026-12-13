@@ -35,6 +35,8 @@ class CHitListener : public IExplosive { public: CEventCamera *m_pOwner;
 #include "../camera/CameraBehavior/FollowPath.h"
 // The root is sh3.exe's scene, CGameSim (m_player, m_b4 the equipment library, m_818 the collision manager).
 #include "../Sim/SimScene.h"
+// The camera's terrain collider: SH3Collisions' CTerrainCollider.
+#include "../SH3Collisions/TerrainCollider.h"
 #include "../Kernel/FastMath.h"   // Random01
 #line 36
 static inline float RandomRange(float lo, float hi)
@@ -238,10 +240,10 @@ CEventCamera::CEventCamera(sRuntimeInstance **list, sObject *root)
     }
     sController *collider = (sController *)sRuntimeClass::Create("TerrainCollider", (sRuntimeInstance **)&m_Camera.controllers, (unsigned int)m_pRoot, 0);
     if (collider) {
-        *(float *)((char *)collider + 0x5C) = 0.1f;
-        *(CEventCamera **)((char *)collider + 0x60) = this;
-        *(int *)((char *)collider + 0x64) = -91;
-        collider->Message(0xFACB8AF1, 4, 0);
+        ((CTerrainCollider *)collider)->m_fRadius = 0.1f;
+        ((CTerrainCollider *)collider)->m_n60 = (int)this;
+        ((CTerrainCollider *)collider)->m_n64 = -91;
+        collider->Message(MSG_SET_MASK, 4, 0);
         collider->Assign(&m_Camera, 0, 0);
         collider->Reset();
     }

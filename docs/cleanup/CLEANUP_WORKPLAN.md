@@ -1607,6 +1607,9 @@ listed here and in the commit):
 - EventCamera's root / owner reads (+0x7F8, +0xB4, +0x818) are CGameSim::m_player / m_b4 / m_818 through
   Sim/SimScene.h (EventCamera.cpp before its #line, EvLaunch.cpp); EventCamera gets /I MessageNet for GameSim.h
   (build.json, vcxproj). V1: PASS.
+- SH3Collisions' CTerrainCollider moves from its TU into the new TerrainCollider.h (with its messages); EventCamera's
+  collider writes (+0x5C, +0x60, +0x64; message 0xFACB8AF1) are m_fRadius / m_n60 / m_n64 / MSG_SET_MASK. V1: PASS;
+  check_dll: no export change (EventCamera, SH3Collisions).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
