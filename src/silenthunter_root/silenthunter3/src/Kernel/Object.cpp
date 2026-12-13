@@ -35,7 +35,7 @@ sGeometry::sGeometry(sRuntimeInstance **list) : sRefTarget(list)
 {
     vertices = 0; normals = 0; faces = 0; faceIndices = 0; faceFlags = 0; texCoords = 0;
     numVertices = 0; numFaces = 0; numTexCoords = 0; numMaterials = 0; materials = 0;
-    _unk_0x68 = 0; _unk_0x64 = 0; FLD(int, 0x6c) = 0; source = 0; _unk_0xa4 = 1;
+    _unk_0x68 = 0; _unk_0x64 = 0; _unk_0x6c = 0; source = 0; _unk_0xa4 = 1;
     memset(&_unk_0x48, 0, 16);
     _unk_0x9c = 0; _unk_0xa0 = 0; _unk_0xa5 = 0; sharedFlags = 3; _unk_0xa7 = 2;
     memset(bboxMin, 0, 24); memset(center, 0, 16);
@@ -84,7 +84,7 @@ sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
         _unk_0x64 = new(__FILE__, __LINE__) char[numVertices * 4];
         memcpy(_unk_0x64, o._unk_0x64, numVertices * 4);
     }
-    FLD(int, 0x6c) = FLDP(&o, int, 0x6c);
+    _unk_0x6c = o._unk_0x6c;
     *(Quat *)center = *(Quat *)o.center;
     *(sBox *)bboxMin = *(sBox *)o.bboxMin;
     source = &o;
@@ -93,7 +93,7 @@ sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
     for (c = controllers; c; c = (sController *)c->next) {
         if (c->IsKindOf(0x18)) {
             // the controller animates the vertices or the texture coordinates of o
-            void *t = FLDP(FLDP(c, sController *, 0x40), void *, 0x2c) == o.texCoords ? (void *)texCoords
+            void *t = ((sKeyController *)c)->source->target == o.texCoords ? (void *)texCoords
                                                                                     : (void *)vertices;
             c->Assign(t, (bool *)&_unk_0xa4, 0);
         } else
@@ -116,9 +116,9 @@ sGeometry::~sGeometry()
     if (source) source->DeleteMe();
     else {
         EngFree(faceFlags);
-        EngFree(FLD(void *, 0x6c));
+        EngFree(_unk_0x6c);
         for (int i = 0; i < 4; i++)
-            delete[] (&FLD(char *, 0x48))[i];
+            delete[] ((char **)&_unk_0x48)[i];
         delete[] (char *)_unk_0x9c;
         DeleteDrawList();
         delete[] faceIndices;
@@ -541,12 +541,12 @@ sObject::sObject(sObject *p, sGeometry *geom, sRuntimeInstance **list)
         geom->refcount++;
     sibling = 0;
     child = 0;
-    OBJ_SECTOR(this) = 0;
+    _unk_0xa4 = 0;
     if (p)
         p->AddChild(this);
     else
         parent = 0;
-    OBJ_RCL(this) = 0;
+    _unk_0xa0 = 0;
     _unk_0xae = 0;
     _unk_0xa8 = 0;
     local.flag = true;
@@ -564,13 +564,13 @@ sObject::sObject(sObject &o) : sRefTarget(o), world(true)
         geometry->refcount++;
     sibling = 0;
     child = 0;
-    OBJ_SECTOR(this) = 0;
+    _unk_0xa4 = 0;
     local = o.local;
     if (o.parent)
         o.parent->AddChild(this);
     else
         parent = 0;
-    OBJ_RCL(this) = 0;
+    _unk_0xa0 = 0;
     _unk_0xae = o._unk_0xae;
     _unk_0xa8 = 0;
     sController *c, *tmp = 0;
@@ -580,13 +580,13 @@ sObject::sObject(sObject &o) : sRefTarget(o), world(true)
         else if (c->IsKindOf(0x15))
             c->Assign(&visible, 0, 0);
         else if (c->IsKindOf(0x14))
-            c->Assign(&FLD(char, 0xd8), &FLD(bool, 0xe0), 0);
+            c->Assign(&((sLight *)this)->intensity, &((sLight *)this)->dirty, 0);
         else if (c->IsKindOf(0x1a))
-            c->Assign(&FLD(char, 0xb4), &FLD(bool, 0xe0), 0);
+            c->Assign(((sLight *)this)->color, &((sLight *)this)->dirty, 0);
         else
             c->Assign(this, 0, 0);
     }
-    for (c = OBJ_RCL(&o); c; c = (sController *)c->next) {
+    for (c = o._unk_0xa0; c; c = (sController *)c->next) {
         sController *n = (sController *)c->Clone();
         if (n) {
             n->Link((sAutoList **)&tmp);
@@ -596,14 +596,14 @@ sObject::sObject(sObject &o) : sRefTarget(o), world(true)
     }
     for (c = tmp; c; c = tmp) {
         c->Remove();
-        c->Link((sAutoList **)&OBJ_RCL(this));
+        c->Link((sAutoList **)&_unk_0xa0);
     }
 }
 
 // FUNCTION: KERNEL 0x1000e760
 sObject::~sObject()
 {
-    sRefTarget::DeleteCtlList(&OBJ_RCL(this));
+    sRefTarget::DeleteCtlList(&_unk_0xa0);
     sRefTarget::DeleteCtlList(&controllers);
     if (geometry)
         geometry->DeleteMe();
@@ -618,7 +618,7 @@ void sObject::Action(float dt)
     if (geometry)
         geometry->Action(dt);
     sRefTarget::Action(dt);
-    for (c = OBJ_RCL(this); c; c = n) {
+    for (c = _unk_0xa0; c; c = n) {
         n = (sController *)c->next;
         if (c->running)
             c->Action(dt);
@@ -649,7 +649,7 @@ bool sObject::Render(sCamera *cam, Transform3D *tr, bool b)
 {
     int n = 0;
     bool ok = true;
-    for (sController *c = OBJ_RCL(this); c && ok; c = (sController *)c->next, n++)
+    for (sController *c = _unk_0xa0; c && ok; c = (sController *)c->next, n++)
         if (c->running)
             ok = ((sRenderController *)c)->BeforeRender(cam, tr, b);
     nRenderControllers = n;
@@ -661,7 +661,7 @@ void sObject::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 {
     int n = nRenderControllers;
     sCamera::FrameRenderControllers += n;
-    for (sController *c = OBJ_RCL(this); c && n; c = (sController *)c->next, n--)
+    for (sController *c = _unk_0xa0; c && n; c = (sController *)c->next, n--)
         if (c->running)
             ((sRenderController *)c)->AfterRender(cam, tr, b);
 }
@@ -702,20 +702,20 @@ void sObject::RemoveChild(sObject *o, bool later, bool del)
 // FUNCTION: KERNEL 0x1000ea60
 void sObject::ComputeCurrentSector(sObject *w)
 {
-    if (OBJ_SECTOR(this) && w) {
-        if (OBJ_SECTOR(this)->InSector(world.t))
+    if (_unk_0xa4 && w) {
+        if (_unk_0xa4->InSector(world.t))
             return;
-        for (sVisSectorRec *v = (sVisSectorRec *)OBJ_SECTOR(this)->visibleSectors; v; v = v->next)
+        for (sVisSectorRec *v = (sVisSectorRec *)_unk_0xa4->visibleSectors; v; v = v->next)
             if (v->sector && v->sector->InSector(world.t)) {
-                OBJ_SECTOR(this) = v->sector;
+                _unk_0xa4 = v->sector;
                 return;
             }
     }
-    for (OBJ_SECTOR(this) = (sSector *)w->child; OBJ_SECTOR(this);
-         OBJ_SECTOR(this) = (sSector *)OBJ_SECTOR(this)->sibling)
-        if (OBJ_SECTOR(this)->IsKindOf(9) && OBJ_SECTOR(this)->InSector(world.t))
+    for (_unk_0xa4 = (sSector *)w->child; _unk_0xa4;
+         _unk_0xa4 = (sSector *)_unk_0xa4->sibling)
+        if (_unk_0xa4->IsKindOf(9) && _unk_0xa4->InSector(world.t))
             return;
-    OBJ_SECTOR(this) = 0;
+    _unk_0xa4 = 0;
 }
 
 // FUNCTION: KERNEL 0x1000eb20
@@ -801,7 +801,7 @@ sAutoList *sObject::SweepSubObjects(sVirtual *finder, unsigned int flags)
     sAutoList *r = sRefTarget::SweepSubObjects(finder, flags);
     if (r)
         return r;
-    for (sController *c = OBJ_RCL(this); c; c = (sController *)c->next)
+    for (sController *c = _unk_0xa0; c; c = (sController *)c->next)
         if ((r = (sAutoList *)finder->Message(flags, (unsigned int)c, 0)) != 0)
             return r;
     return 0;
@@ -881,20 +881,20 @@ bool sSectorAlignedBox::InSector(float (&pos)[3])
 // sMaterial
 // ===========================================================================
 
-#define MAT_COLOR2      FLD(unsigned int, 0x40)
+//
 
 // FUNCTION: KERNEL 0x1000f1c0
 sMaterial::sMaterial(unsigned int c, unsigned int p2, float f3, float f4, float f5, unsigned int flags,
                      sTexture *t, sRuntimeInstance **list)
     : sRefTarget(list)
 {
-    MAT_COLOR2 = c;
+    selfColor = c;
     color = c;
     ColorToQuat(c, colorQ, true);
-    FLD(unsigned int, 0x3c) = p2;
-    FLD(float, 0x44) = f3;
-    FLD(float, 0x48) = f4;
-    FLD(float, 0x4c) = f5;
+    _unk_0x3c = p2;
+    _unk_0x44 = f3;
+    _unk_0x48 = f4;
+    _unk_0x4c = f5;
     textures[0] = t;
     if (t)
         t->refcount++;
@@ -903,14 +903,14 @@ sMaterial::sMaterial(unsigned int c, unsigned int p2, float f3, float f4, float 
     _unk_0xa7 = (flags >> 6) & 1;
     memset(&textures[1], 0, 12);
     _unk_0xa6 = 0;
-    memset(&FLD(char, 0x80), 0, 16);
-    FLD(unsigned int, 0x60) = 0x284c00;
-    FLD(unsigned int, 0x64) = 0x4c05;
+    memset(_unk_0x80, 0, 16);
+    _unk_0x60[0][0] = 0x284c00;
+    _unk_0x60[0][1] = 0x4c05;
     for (int j = 1; j < 4; j++) {
-        (&FLD(unsigned int, 0x60))[j * 2] = 0x284c01;
-        (&FLD(unsigned int, 0x64))[j * 2] = 0x4c05;
+        _unk_0x60[j][0] = 0x284c01;
+        _unk_0x60[j][1] = 0x4c05;
     }
-    memset(&FLD(char, 0x90), 0, 16);
+    memset(lodBias, 0, 16);
     _unk_0xa0 = 0;
 }
 
@@ -970,9 +970,9 @@ void sMaterial::SetTexEnvFunction(int i, RGBAFunc f, RGBASource s0, RGBASource s
                                   RGBAOp o1, RGBAOp o2, RGBAScale sc, RGBAFunc af, RGBASource as0,
                                   RGBASource as1, RGBASource as2, RGBAOp ao0, RGBAOp ao1, RGBAScale asc)
 {
-    (&FLD(unsigned int, 0x60))[i * 2] =
+    _unk_0x60[i][0] =
         ((((((((sc << 2 | o2) << 2 | o1) << 2 | o0) << 4 | s2) << 4 | s1) << 4 | s0) << 6) | f);
-    (&FLD(unsigned int, 0x64))[i * 2] =
+    _unk_0x60[i][1] =
         ((((((asc << 4 | ao1) << 2 | ao0) << 4 | as2) << 4 | as1) << 4 | as0) << 6) | af;
 }
 
@@ -1040,10 +1040,10 @@ sCamera::sCamera(sObject *p, sGeometry *geom, float a, float b, float c, float d
     FrameVertices = 0;
     FrameObjects = 0;
     FrameRenderControllers = 0;
-    FLD(int, 0x1d0) = 0;
-    FLD(int, 0xd8) = 0;
-    FLD(int, 0xdc) = 0;
-    FLD(int, 0x1d4) = 0;
+    _unk_0x1d0 = 0;
+    centerX = 0;
+    centerY = 0;
+    lightState = 0;
     _unk_0x1d8 = 1.0f;
 }
 
@@ -1120,10 +1120,10 @@ void sCamera::SetParameters(float l, float t, float r, float b, float zfar, floa
     pixelY = 1.0f / (float)(viewportBottom - viewportTop);
     float x = -(sx * ox), y = -(asp * oy);
     float c[5][3] = { { 0, 0, 0 }, { x + sx, asp + y, 1 }, { x - sx, asp + y, 1 }, { x - sx, y - asp, 1 }, { x + sx, y - asp, 1 } };
-    *(Quat *)&FLD(float, 0x1b0) = pl[0];
-    *(Quat *)&FLD(float, 0x1c0) = pl[1];
+    planes[4] = pl[0];
+    planes[5] = pl[1];
     for (int i = 0; i < 4; i++) {
-        float *p = &FLD(float, 0x170 + i * 16);
+        float *p = &planes[i].x;
         float a[3], e[3];
         VectorSub(a, c[0], c[i + 1]);
         VectorSub(e, c[0], c[((i + 1) & 3) + 1]);
@@ -1131,10 +1131,10 @@ void sCamera::SetParameters(float l, float t, float r, float b, float zfar, floa
         Normalize(*(float (*)[3])p, *(float (*)[3])p);
         p[3] = (p[0] + p[1] + p[2]) * 0.0f;
     }
-    FLD(float, 0x160) = 1.0f;
-    FLD(float, 0x164) = 1.0f;
-    FLD(float, 0x168) = 1.0f;
-    FLD(float, 0x16c) = 1.0f;
+    _unk_0x160.x = 1.0f;
+    _unk_0x160.y = 1.0f;
+    _unk_0x160.z = 1.0f;
+    _unk_0x160.w = 1.0f;
 }
 sMaterial sCamera::font(0xffffffff, 0, 0, 0, 0, 0x40, 0, 0);   // 0x100777e8, constructed by this object's $E (0x10047980)
 // Text in the built-in 5x9 font (texture "Font", 256x32, built on first use from FontBits:
@@ -1171,7 +1171,7 @@ void sCamera::WriteText(int x, int y, int z, char *text, unsigned int color, int
         if (ActiveMaterial == &font)
             ActivateMaterial(0, false);
     }
-    FLD(sMaterial *, 0x1d0) = &font;
+    _unk_0x1d0 = &font;
     cPendingFlush = -4;
     bNoFlush = 0;
     nActiveStages = 0;
@@ -1223,11 +1223,11 @@ void sCamera::ViewportTo3D(float (&out)[3], float (&in)[3])
 // FUNCTION: KERNEL 0x1000fcb0
 void sCamera::UpdateLights()
 {
-    if (CAM_LIGHTSTATE(this) == dLightState)
+    if (lightState == dLightState)
         return;
-    CAM_LIGHTSTATE(this) = dLightState;
-    while (CAM_NLIGHTS(this)) {
-        sLight *l = CAM_LIGHTS(this)[--CAM_NLIGHTS(this)];
+    lightState = dLightState;
+    while (nLights) {
+        sLight *l = lights[--nLights];
         if (l) {
             int i = l->slot;
             if (i != -1 && LightSlots[i].light == l && LightSlots[i].enabled) {
@@ -1238,7 +1238,7 @@ void sCamera::UpdateLights()
                 LightSlots[i].enabled = false;
             }
         }
-        CAM_LIGHTS(this)[CAM_NLIGHTS(this)]->DeleteMe();
+        lights[nLights]->DeleteMe();
     }
     if (worldObject) {
         if (worldObject->IsKindOf(9)) {
@@ -1254,9 +1254,9 @@ void sCamera::SetWorld(sObject *w)
 {
     if (w != worldObject) {
         if (!w)
-            OBJ_SECTOR(this) = 0;
+            _unk_0xa4 = 0;
         worldObject = w;
-        CAM_LIGHTSTATE(this) = dLightState - 1;
+        lightState = dLightState - 1;
     }
     UpdateLights();
 }
@@ -1265,7 +1265,7 @@ void sCamera::SetWorld(sObject *w)
 void sCamera::ComputeCurrentSector(sObject *w)
 {
     sObject::ComputeCurrentSector(w);
-    SetWorld(OBJ_SECTOR(this) ? OBJ_SECTOR(this) : w);
+    SetWorld(_unk_0xa4 ? _unk_0xa4 : w);
 }
 
 // Mouse picking: casts a ray from the camera through viewport pixel (x, y) into the world and
@@ -1333,12 +1333,12 @@ void sCamera::LineTo3D(float (&p)[3], Quat *c)
 // FUNCTION: KERNEL 0x10010560
 int sCamera::Message(int msg, unsigned int p1, unsigned int p2)
 {
-    if (msg == 1000 && CAM_NLIGHTS(this) < 20) {
+    if (msg == 1000 && nLights < 20) {
         sObject *o = (sObject *)p1;
         if (o->IsKindOf(0xb) && !(o->_unk_0xae & 1)) {
-            CAM_LIGHTS(this)[CAM_NLIGHTS(this)] = (sLight *)o;
+            lights[nLights] = (sLight *)o;
             o->refcount++;
-            CAM_NLIGHTS(this)++;
+            nLights++;
         }
         return 0;
     }

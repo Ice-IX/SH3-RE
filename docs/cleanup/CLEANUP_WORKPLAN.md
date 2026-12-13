@@ -1679,6 +1679,16 @@ listed here and in the commit):
   (sh3.exe's CWaterObject::GetHeight 0x502800 does not write the controller), stack slots shift.
 - SH3CtlCommon.h's WATCHMAN_IFACE is a static_cast to IWatchMan through WatchMan (was +0x40 by hand). V1: PASS.
   SH3Controllers has no FLD / raw offset reads left.
+- Kernel batch 1 (Kernel.h line for line, its DLL-view inlines carry __LINE__): sObject::_unk_0xa0 / _unk_0xa4 are typed
+  sController * (render controllers) / sSector * (current sector); sGeometry::_unk_0x6c is one declaration; the DLL view
+  of sMaterial names +0x3C..+0x4C (selfColor, three floats) and lodBias[4]; sCamera's members (+0x108..+0x1D8) are one
+  declaration (the client pad +0x160..+0x1DB goes). Object.cpp / Load.cpp read them by name: FLD / FLDP / OBJ_RCL /
+  OBJ_SECTOR / CAM_LIGHTS / CAM_NLIGHTS / CAM_LIGHTSTATE / MAT_COLOR2 / MAT_SRCCOLOR / OBJ_RCLIST go; Load.cpp's controller
+  targets are sLight::intensity / color / dirty and sTransform3DController::tr / tr.t / tr.flag; the geometry copy reads
+  sKeyController::source. Users that held the two sObject fields as ints: EnvSim/Rain.cpp (sector walk),
+  FastParticleGenerator (saved render list), CameraManager (m_nStatus = the camera's sector: C9 name). Accepted
+  (codegen-only): sCamera::SetParameters' frustum-plane loop runs its pointer 4 bytes later with other stack slots, and
+  p[3]'s sum adds p0 / p1 in the other order (commutative, exact).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

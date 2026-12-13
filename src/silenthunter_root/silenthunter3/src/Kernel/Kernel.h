@@ -488,8 +488,8 @@ struct KERNEL_API sObject : public sRefTarget
     sObject     *sibling;      // +0x34
     Transform3D  local;        // +0x38
     Transform3D  world;        // +0x6C
-    int          _unk_0xa0;    // +0xA0
-    int          _unk_0xa4;    // +0xA4
+    sController *_unk_0xa0;    // +0xA0  render controllers (sAutoList chain, category 1001)
+    sSector     *_unk_0xa4;    // +0xA4  current sector (ComputeCurrentSector)
     int          _unk_0xa8;    // +0xA8
     short        depth;        // +0xAC  parent->depth + 1
     unsigned char _unk_0xae;   // +0xAE
@@ -650,11 +650,11 @@ struct KERNEL_API sGeometry : public sRefTarget
     void  *texCoords;          // +0x60
     void  *_unk_0x64;          // +0x64  4 bytes per vertex (sh3.exe's water allocates it)
     void  *_unk_0x68;          // +0x68  4 bytes per vertex (sh3.exe's water allocates it)
-#ifndef KERNEL_EXPORTS
-    char   _pad_0x6c[4];
-#else
     void  *_unk_0x6c;          // +0x6C  (operator= 0x10002320 copies a dword)
-#endif
+    //
+    //
+    //
+    //
     float  bboxMin[3];         // +0x70  ComputeBoundingBox (0x1000d110)
     float  bboxMax[3];         // +0x7C
     // (+0x88..+0x97: the DLL's operator= 0x10002320 copies them as one 16-byte block, i.e. a
@@ -910,14 +910,14 @@ struct KERNEL_API sMaterial : public sRefTarget
 #else
     // DLL view: one dword per member, as the exported implicit operator= (0x10002130) copies them.
     Quat       colorQ;         // +0x2C  r, g, b, a (the implicit operator= copies it as one Quat)
-    int        _unk_0x3c[5];   // +0x3C
+    unsigned int _unk_0x3c; unsigned int selfColor; float _unk_0x44, _unk_0x48, _unk_0x4c;   // +0x3C the ctor's p2, +0x40 the packed self colour, +0x44.. its floats
     sTexture  *textures[4];    // +0x50 (refcounted at +0x18)
     // +0x60..+0x9F: the ctor fills (0x284c00 / 0x284c01, 0x4c05) per stage, then zeroes two
     // blocks of 4; small arrays, so the implicit operator= copies them dword by dword (an
     // int[16] would be a loop)
     unsigned int _unk_0x60[4][2]; // +0x60  per stage
     int        _unk_0x80[4];   // +0x80
-    int        _unk_0x90[4];   // +0x90
+    float      lodBias[4];     // +0x90  per stage the mip LOD bias
 #endif
     sRefTarget *_unk_0xa0;     // +0xA0 (refcounted)
     bool       _unk_0xa4;      // +0xA4
@@ -1145,19 +1145,6 @@ struct KERNEL_API sCamera : public sObject
     float projZOffset;              // +0xFC
     float pixelX;                   // +0x100 1 / viewport width in pixels
     float pixelY;                   // +0x104 1 / viewport height in pixels
-#ifndef KERNEL_EXPORTS
-    sObject *worldObject;           // +0x108  SetWorld (0x1000fdd0) stores its argument here
-    sLight *lights[20];             // +0x10C  lights affecting the view
-    int nLights;                    // +0x15C
-    char _pad_0x160[0x1DC - 0x160]; // frustum, ...
-
-    virtual ~sCamera();
-    virtual unsigned int GetClassID();
-    virtual bool IsKindOf(unsigned int classID);
-#else
-    // DLL view: the members as the implicit copy ctor (0x10002d70) and operator= (0x10002f10)
-    // copy them, and the first object's header inlines (0x10002cc0-0x1000321f: dtor,
-    // GetClassID, IsKindOf, GetColorMask, the implicit copy ctor and operator=, ??_E).
     sObject *worldObject;           // +0x108  SetWorld (0x1000fdd0) stores its argument here
     sLight *lights[20];             // +0x10C  lights affecting the view
     int nLights;                    // +0x15C
@@ -1166,6 +1153,19 @@ struct KERNEL_API sCamera : public sObject
     sMaterial *_unk_0x1d0;          // +0x1D0
     unsigned int lightState;        // +0x1D4  dLightState when the lights were updated
     float _unk_0x1d8;               // +0x1D8
+#ifndef KERNEL_EXPORTS
+    virtual ~sCamera();
+    virtual unsigned int GetClassID();
+    virtual bool IsKindOf(unsigned int classID);
+#else
+    // DLL view: the first object's header inlines (0x10002cc0-0x1000321f: dtor, GetClassID,
+    // IsKindOf, GetColorMask, the implicit copy ctor 0x10002d70 and operator= 0x10002f10, ??_E).
+    //
+    //
+    //
+    //
+    //
+    //
 
     virtual ~sCamera()
     {

@@ -838,7 +838,7 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
     sCameraView *cv;
     sObject *obj;
     sMaterial *mat;
-    int saved;
+    sController *saved;
     float amb[3];
     float col[3];
     float d, r;

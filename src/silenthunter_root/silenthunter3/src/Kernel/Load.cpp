@@ -263,7 +263,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             }
         } else
             m = new(__FILE__, __LINE__) sMaterial(d[2], d[3], col[2], col[1], col[0], d[5], 0, (sRuntimeInstance **)materialList);
-        MAT_SRCCOLOR(m) = sub;
+        ((sMaterial *)m)->selfColor = sub;
         m->ID[0] = d[0]; m->ID[1] = d[1];
         *d = pendingTex != 0;
         return 4;
@@ -383,7 +383,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             else
                 c = new(__FILE__, __LINE__) sFloatController(list);
             if (o->IsKindOf(0xb))
-                ((sController *)c)->Assign((char *)o + 0xd8, (bool *)((char *)o + 0xe0), 0);
+                ((sController *)c)->Assign(&((sLight *)o)->intensity, &((sLight *)o)->dirty, 0);
             goto done;
         case 1:
             if (!(o = GlobalFind(id)))
@@ -396,7 +396,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             else
                 c = new(__FILE__, __LINE__) sVectorController(list);
             if (o->IsKindOf(0x17))
-                ((sController *)c)->Assign((char *)o + 0x80, (bool *)((char *)o + 0x8c), 0);
+                ((sController *)c)->Assign(((sTransform3DController *)o)->tr.t, &((sTransform3DController *)o)->tr.flag, 0);
             goto done;
         case 2:
             if (!(o = GlobalFind(id)))
@@ -409,7 +409,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             else
                 c = new(__FILE__, __LINE__) sQuatController(list);
             if (o->IsKindOf(0x17))
-                ((sController *)c)->Assign((char *)o + 0x5c, (bool *)((char *)o + 0x8c), 0);
+                ((sController *)c)->Assign(&((sTransform3DController *)o)->tr, &((sTransform3DController *)o)->tr.flag, 0);
             goto done;
         case 3:
             if (owner) o = owner; else if (!(o = (*objectList)->FindBypID(id, 0)))
@@ -422,7 +422,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             else
                 c = new(__FILE__, __LINE__) sRGBAController(list);
             if (o->IsKindOf(0xb))
-                ((sController *)c)->Assign((char *)o + 0xb4, (bool *)((char *)o + 0xe0), 0);
+                ((sController *)c)->Assign(((sLight *)o)->color, &((sLight *)o)->dirty, 0);
             goto done;
         case 4:
             if (owner) o = owner; else if (!(o = (*objectList)->FindBypID(id, 0)))
@@ -519,7 +519,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
         case 1001:                                      // render controller
             if (owner) o = owner; else if (!(o = (*objectList)->FindBypID(id, 0)))
                 return 0;
-            list = &OBJ_RCLIST(o);
+            list = (sRuntimeInstance **)&((sObject *)o)->_unk_0xa0;
             if ((*list)->FindBypID(id - 2, 0))
                 return 0;
             if (proto)

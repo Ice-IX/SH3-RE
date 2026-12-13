@@ -1,19 +1,13 @@
 // KernelImpl_Object.h - private declarations of Kernel.dll's scene-graph TU (Object.cpp).
 //
-// Kernel.h keeps the client layout of sObject/sGeometry/sMaterial; the fields it leaves
-// anonymous (_unk_*/_pad_*) are reached here through FLD(), with the meaning noted.
+// (The members are Kernel.h's; the anonymous ones (_unk_*) keep their offset names.)
 #ifndef KERNEL_KERNELIMPL_OBJECT_H
 #define KERNEL_KERNELIMPL_OBJECT_H
 
 #include "KernelImpl.h"
 
-// Field at a byte offset of `this` (for members Kernel.h leaves anonymous).
-#define FLD(type, off)      (*(type *)((char *)this + (off)))
-#define FLDP(p, type, off)  (*(type *)((char *)(p) + (off)))
 
 // sObject
-#define OBJ_RCL(o)      FLDP(o, sController *, 0xA0)   // render controllers (sAutoList chain)
-#define OBJ_SECTOR(o)   FLDP(o, sSector *, 0xA4)       // current sector (ComputeCurrentSector)
 #define OBJ_FLAGS(o)    ((o)->_unk_0xae)                // 8: remove from parent, 0x10: and delete
 
 // A visible-sector record (0x8 bytes), sSector::visibleSectors chain.  Its ctor
@@ -37,11 +31,6 @@ struct sBox
 
 // r = m * v (math TU, 0x1000a250; global, not exported)
 void VectorRotate(float (&r)[3], float (&m)[3][3], float (&v)[3]);
-
-// sCamera fields Kernel.h leaves anonymous
-#define CAM_LIGHTS(c)       (&FLDP(c, sLight *, 0x10C))   // lights affecting the view (20)
-#define CAM_NLIGHTS(c)      FLDP(c, int, 0x15C)
-#define CAM_LIGHTSTATE(c)   FLDP(c, unsigned int, 0x1D4)   // sCamera::dLightState when updated
 
 // sCamera::pool / bp are arrays in the DLL (float pool[10000], float *bp[1000]; Kernel.h's
 // DLL view, defined in Object.cpp); the client view declares pointers (same decorated name).

@@ -98,7 +98,7 @@ void CCameraManager::Action(float dt)   // per frame: copy the active behaviour'
     obj->local.flag = true;
     obj->UpdateMatrix(0);
     obj->ComputeCurrentSector(m_pRoot);
-    m_nStatus = obj->_unk_0xa4;
+    m_nStatus = (int)obj->_unk_0xa4;
 }
 
 // FUNCTION: CAMERAMANAGER 0x10001370

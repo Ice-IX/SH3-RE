@@ -160,7 +160,7 @@ void Rain::Action(float dt)
         // place the drops, and give the object a geometry with one material to draw them
         sObject *obj = (sObject *)target;
 #define RAIN_ROOT ((sObject *)obj->_unk_0xa4)
-        for (obj->_unk_0xa4 = (int)obj; RAIN_ROOT->parent && !RAIN_ROOT->IsKindOf(9); obj->_unk_0xa4 = (int)RAIN_ROOT->parent)
+        for (obj->_unk_0xa4 = (sSector *)obj; RAIN_ROOT->parent && !RAIN_ROOT->IsKindOf(9); obj->_unk_0xa4 = (sSector *)RAIN_ROOT->parent)
             ;
         float *root = RAIN_ROOT->world.t;
         m_vCamPos[0] = obj->world.t[0] - root[0];

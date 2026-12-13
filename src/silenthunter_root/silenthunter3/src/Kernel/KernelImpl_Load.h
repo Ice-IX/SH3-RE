@@ -55,7 +55,6 @@ __forceinline void InitTransform(Transform3D &tr, bool rotation, bool translatio
 }
 
 // sObject: render controllers (sAutoList chain, +0xA0)
-#define OBJ_RCLIST(o)       (*(sRuntimeInstance **)&((sObject *)(o))->_unk_0xa0)
 
 // 3 16-bit indices, copied as a whole
 struct sTri16
@@ -72,7 +71,6 @@ struct sTri16
 #define GEO_FLAGS(g)        ((g)->_unk_0xa5)
 
 // sMaterial: the colour of the chunk before the alpha was forced (+0x40)
-#define MAT_SRCCOLOR(m)     (*(unsigned int *)((char *)(m) + 0x40))
 
 #include "../Stability/Stability.h"   // stage-2 fixes of Load.cpp (here: Load.cpp has no free line and passes __LINE__)
 #endif // KERNEL_KERNELIMPL_LOAD_H
