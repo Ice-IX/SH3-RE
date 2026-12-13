@@ -44,10 +44,10 @@ CausticsClass::CausticsClass()
         STAB_DO(if (size < 18) { fclose(f); return; }) m_pData = new(__FILE__, __LINE__) char[size];
         STAB_DO(if (!m_pData || fread(m_pData, size, 1, f) != 1) { delete[] m_pData; m_pData = 0; fclose(f); return; }) STAB_ORIG(fread(m_pData, size, 1, f))   // COL-74: an empty/short/unreadable file
         fclose(f);
-        gliGenericImage *img = gliReadTGA(m_pData); STAB_DO(if (!img || (FLD(int, img, 8) != 1 && FLD(int, img, 8) != 3) || FLD(int, img, 0) < 512 || FLD(int, img, 4) < 256 || !FLD(void *, img, 0x14)) { delete[] m_pData; m_pData = 0; if (img) delete img; return; })   // COL-74: only an 8-bit image of at least 512x256 (Action reads 64x64 tiles with a 512 pitch); else no caustics   // GE-24: no pixel block (gliReadTGA does not test its allocation)
+        gliGenericImage *img = gliReadTGA(m_pData); STAB_DO(if (!img || (img->format != 1 && img->format != 3) || img->width < 512 || img->height < 256 || !img->pixels) { delete[] m_pData; m_pData = 0; if (img) delete img; return; })   // COL-74: only an 8-bit image of at least 512x256 (Action reads 64x64 tiles with a 512 pitch); else no caustics   // GE-24: no pixel block (gliReadTGA does not test its allocation)
         delete[] m_pData;
-        m_pData = new(__FILE__, __LINE__) char[FLD(int, img, 4) * FLD(int, img, 0)];
-        memcpy(m_pData, FLD(void *, img, 0x14), FLD(int, img, 4) * FLD(int, img, 0));
+        m_pData = new(__FILE__, __LINE__) char[img->height * img->width];
+        memcpy(m_pData, img->pixels, img->height * img->width);
         delete img;
     }
 }

@@ -97,7 +97,7 @@ int MinRenderDim::Load(char *data, int size)
 {
     int r = sRuntimeInstance::Load(data, size);
     if (target)
-        FLD(float, FLD(void *, target, 0x28), 0xA8) = m_fMinDim;
+        *(float *)&((sObject *)target)->geometry->_unk_0xa8 = m_fMinDim;
     return r;
 }
 

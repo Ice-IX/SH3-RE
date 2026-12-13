@@ -78,7 +78,7 @@ void WaterReflection::Action(float dt)
     if (m_bFrustumTest) {
         for (sObject **p = &obj->parent; STAB_SEL(*p && !(*p)->IsKindOf(9), !(*p)->IsKindOf(9)); p = &obj->parent)
             obj = *p;
-        m_bVisible = STAB_SEL(obj->parent ? FLD(bool, obj, 0xB0) : true, FLD(bool, obj, 0xB0));   // COL-78 (A part): no kind-9 ancestor: the walk stops at NULL, visible
+        m_bVisible = STAB_SEL(obj->parent ? obj->_unk_0xb0 : true, obj->_unk_0xb0);   // COL-78 (A part): no kind-9 ancestor: the walk stops at NULL, visible
     } else
         m_bVisible = true;
 }
@@ -159,7 +159,7 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
     if (cam == sCamera::camlist)
         return true;
     sObject *obj = (sObject *)target;
-    unsigned int pass = FLD(unsigned int, cam, 8);
+    unsigned int pass = (unsigned int)cam->pprev;   // 0: the camera is not linked in a list
     float l2 = tr->t[2] * tr->t[2] + tr->t[1] * tr->t[1]; l2 = l2 + tr->t[0] * tr->t[0] + 1e-05f;
     int bits = 0x5F3485BD - (*(int *)&l2 >> 1);
     float size = obj->geometry->radius * cam->projX * *(float *)&bits;

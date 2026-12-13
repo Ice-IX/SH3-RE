@@ -494,7 +494,7 @@ struct KERNEL_API sObject : public sRefTarget
     short        depth;        // +0xAC  parent->depth + 1
     unsigned char _unk_0xae;   // +0xAE
     bool         visible;      // +0xAF  =1 in ctor
-    unsigned char _unk_0xb0;   // +0xB0
+    bool         _unk_0xb0;    // +0xB0  in view (WaterReflection, MeshAnimation, movietex read it; BirdCtrl sets it)
     unsigned char _unk_0xb1;   // +0xB1
 #ifndef KERNEL_EXPORTS
     char         _pad_0xb2[2];
@@ -1937,13 +1937,8 @@ struct KERNEL_API sBiCubicEvaluator
     static void __cdecl ComputeMeshNormals(float (*)[3], float (*)[3], unsigned short (*)[3], int, float);
 };
 
-#ifndef KERNEL_EXPORTS
-struct KERNEL_API gliGenericImage
-{
-    ~gliGenericImage();
-};
-#elif defined(KERNEL_GLI_IMAGE)
-// DLL view: defined only for TEXMGR_dx.CPP and tga.cpp (KERNEL_GLI_IMAGE).  The other objects
+#if !defined(KERNEL_EXPORTS) || defined(KERNEL_GLI_IMAGE)
+// In the DLL defined only for TEXMGR_dx.CPP and tga.cpp (KERNEL_GLI_IMAGE).  The other objects
 // never saw it: its implicit operator= (exported, 0x100195e0) is emitted in TEXMGR_dx's object.
 // Size 0x18 (M. Kilgard's gli image, without cmapFormat).
 struct KERNEL_API gliGenericImage

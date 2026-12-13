@@ -1660,6 +1660,11 @@ listed here and in the commit):
   obj_Hydro (target, SSimFound::m_p -> CUnit::m_nSide), the fight commander's cmdr_AIFight::m_pE8 point (m_Link). V1: PASS.
   C9 notes: ShellCounter sets CGameInfo::m_bLaunchRequest (+0x1FEA75) for each player shell, which gameinfo.h calls a
   launch on a flooded tube; m_1fea58 >= 0x4E (patrol over) was read as a shell-count limit.
+- SH3Controllers batch 6: Kernel.h's sObject::_unk_0xb0 is a bool (the in-view flag); gliGenericImage has one declaration
+  (clients and the DLL's KERNEL_GLI_IMAGE TUs; the other Kernel TUs still don't see it). Caustics reads width / height /
+  format / pixels, WaterReflection cam->pprev and _unk_0xb0, UnitMark sInput::keys / prevKeys [0x6E] / [0x11],
+  MinRenderDim the geometry's _unk_0xa8 as a float (as SH3Sim's Hedgehog / KGun). Accepted: CausticsClass's
+  `delete img' passes 0x18 (was 1, the empty view) to VS2022's sized operator delete, the CRT's, which ignores the size.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
