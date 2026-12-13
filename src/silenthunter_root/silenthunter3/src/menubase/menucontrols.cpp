@@ -1208,7 +1208,7 @@ void MenuStatBmpArray::Action(float dt)
         m_parent->Message(0xaaaa0004, ID[0], 0);
     }
     if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this) && m_wheel
-        && *(float*)((char*)sInput::Input + 0x41c) != 0)
+        && sInput::Input->keys[6] != 0)
         m_parent->Message(0xaaaa0023, ID[0], 0);
     if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this)) {
         if (g_MenuFocus_p3 == this)
@@ -3177,7 +3177,7 @@ void MenuListBox::Action(float dt)
                         && (float)g_MenuInput.m_mouseY >= rowY - itemH) {
                         m_134 = g_MenuInput.m_mouseX;
                         m_138 = g_MenuInput.m_mouseY;
-                        if (m_158 && *(float*)((char*)sInput::Input + 0x41c) != 0)
+                        if (m_158 && sInput::Input->keys[6] != 0)
                             m_parent->Message(0xaaaa0023, ID[0], m_sel);
                         hit = 3;
                         break;
@@ -3571,7 +3571,7 @@ void MenuHorizListBox::Action(float dt)
                 else if (mx >= x && mx <= x + arrowW && (float)g_MenuInput.m_mouseY <= top
                          && (float)g_MenuInput.m_mouseY >= bottom)
                     hit = 1;
-                if (g_MenuInput.HasEvent(0) || *(float*)((char*)sInput::Input + 0x41c) != 0) {
+                if (g_MenuInput.HasEvent(0) || sInput::Input->keys[6] != 0) {
                     switch (hit) {
                     case 1: {
                         m_159 = true;

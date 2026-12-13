@@ -17,7 +17,7 @@ int g_MenuKeys[] = {
 };
 int g_MenuKeyCount = sizeof(g_MenuKeys) / sizeof(g_MenuKeys[0]);
 #include "../Stability/Stability.h"
-// .bss 0x564d38-0x566194 (laid out in name-hash order; see menuruntime.h)
+#include "menucontrols.h"   // MenuControl (IsMouseOver); below: .bss 0x564d38-0x566194 (name-hash order; see menuruntime.h)
 bool g_MenuInputLocked;
 MenuKeyMap g_MenuKeyMap[256];
 bool g_MenuOverControl_v4, g_MenuShowCursor_i4, g_MenuInputCaptured_g3;
@@ -290,12 +290,12 @@ void CMenuInput::UpdateMouse()
 void CMenuInput::DrawCursor(sCamera* cam)
 {
     if (g_MenuShowCursor_i4) {
-        STAB_RET(m_curCursor < 0 || m_curCursor >= MENU_MAX_CURSORS || !m_cursor[m_curCursor] || !*(sTexture**)((char*)m_cursor[m_curCursor] + 0x50)) MenuMaterial* mat = m_cursor[m_curCursor];   // UI-06: no cursor or no texture
-        sTexture* tex = *(sTexture**)((char*)mat + 0x50);
+        STAB_RET(m_curCursor < 0 || m_curCursor >= MENU_MAX_CURSORS || !m_cursor[m_curCursor] || !m_cursor[m_curCursor]->textures[0]) MenuMaterial* mat = m_cursor[m_curCursor];   // UI-06: no cursor or no texture
+        sTexture* tex = mat->textures[0];
         DrawMenuBitmap(cam, mat, 0,
                        (float)(m_mouseX - m_hotspot[m_curCursor][0]),
                        (float)(m_hotspot[m_curCursor][1] + m_mouseY),
-                       (float)*(int*)((char*)tex + 0x28), (float)*(int*)((char*)tex + 0x2c),
+                       (float)tex->width, (float)tex->height,
                        1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
 }
@@ -309,7 +309,7 @@ bool CMenuInput::IsMouseOver(MenuItem* item)
         return false;
     if (!item->IsKindOf(MCID_CONTROL))
         return false;
-    if (!*(int*)((char*)item + 0xd8))
+    if (!((MenuControl*)item)->m_focusable)
         return false;
     float x, y;
     item->GetAbsPos(&x, &y);

@@ -1727,6 +1727,9 @@ listed here and in the commit):
   / obj_Extensible (m_enabled = sController::running, m_bearing / m_targetBearing = m_fB4 / m_fB8); PosObject is sObject
   (x / z = local.t[0] / [2], m_28->m_74 = geometry->bboxMin[1], m_94 = world.t[1]). V1: PASS. C9 note: SoundCmd::IsStationActive
   tests whether periscope `station` (0 attack, 1 observation) is still moving, not a sonar station.
+- Menubase: the raw reads go: sInput +0x41c = keys[6] (menucontrols.cpp, x3), the cursor material's +0x50 = textures[0],
+  sTexture +0x28 / +0x2c = width / height, MenuItem +0xd8 = MenuControl::m_focusable (menumanagers.cpp; its menucontrols.h
+  include shares the .bss comment's line, so the __LINE__ users keep their numbers). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
