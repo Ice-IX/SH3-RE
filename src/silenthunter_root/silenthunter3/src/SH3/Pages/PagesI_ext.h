@@ -65,8 +65,6 @@ inline CCareer* CareerI()
 
 // ---- Game.cpp (file-local there)
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);                     // 0x404400
-// CGameI (../Game.h): CGame members that Game.cpp defines as such (the callers pass g_pGame in ecx)
-inline CGameI* GameI() { return (CGameI*)g_pGame; }
 
 // Finds an object of the game's menu tree (inline copy of Game.cpp's helper).
 static inline sRuntimeInstance* FindGameObjectI(unsigned id)

@@ -92,6 +92,9 @@ public:
     void ManStation(int station, bool man);                    // 0x403c30
     void CreateCameraManager();                            // 0x403c70
     void ReleaseCameraManager();                           // 0x403cf0
+    void InitTorpedoRoom();                                // 0x402a70  CPageTorpedo::InitRoom (these three do not use this)
+    void ResetTorpedoDrag();                               // 0x402aa0  CPageTorpedo::ResetDrag
+    void InitShellGuns();                                  // 0x402ad0  CPageShell::InitGuns
     void HidePanel();                                      // 0x403d10
     void AttachToSlots(sRefTarget* obj, int count, CDummySlot* slots, char (*names)[35]);   // 0x403020
     bool RequestSlot(int index, CDummySlot* slots, ISlotRequester* requester, int, int mode, bool flag);  // 0x4033c0
@@ -157,10 +160,3 @@ extern CGame* g_pGame;      // 0x5449b0
 
 void RequestQuit();         // 0x402a60
 
-// Three CGame functions the pages call with g_pGame in ecx; Game.cpp defines them under this name (they do not
-// use `this`; void: no caller reads eax).
-struct CGameI {
-    void GetObj40000000_40c4b0();       // 0x402a70 (calls CPageTorpedo::InitRoom)
-    void GetObj40000000_40abb0();       // 0x402aa0
-    void GetObj01000000_411190();       // 0x402ad0
-};

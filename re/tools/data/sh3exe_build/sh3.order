@@ -33,9 +33,9 @@ WinMain@16
 ?RenderMenus@CGame@@QAEXXZ
 ?TakeRestartRequest@CGame@@QAE_NXZ
 ?RequestQuit@@YAXXZ
-?GetObj40000000_40c4b0@CGameI@@QAEXXZ
-?GetObj40000000_40abb0@CGameI@@QAEXXZ
-?GetObj01000000_411190@CGameI@@QAEXXZ
+?InitTorpedoRoom@CGame@@QAEXXZ
+?ResetTorpedoDrag@CGame@@QAEXXZ
+?InitShellGuns@CGame@@QAEXXZ
 ?IsPageActive@@YA_NI@Z
 ?SendGameMessage@@YAPAUsRuntimeInstance@@IHIIPAH@Z
 ?MenuMessageName@@YAPBDH@Z$s_G.SH3_Game

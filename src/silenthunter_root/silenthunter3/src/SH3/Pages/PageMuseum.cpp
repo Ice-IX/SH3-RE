@@ -73,7 +73,7 @@ void CPageMuseum::Refresh()
     sRuntimeInstance* o = g_pGame->m_sim->FindSubObjectByID(0, 0x82347230, 0);
     if (o)
         delete o;
-    GameI()->GetObj40000000_40abb0();
+    g_pGame->ResetTorpedoDrag();
     g_MenuInput.ShowSystemCursor(false);
     Show(false, 0.0001f, true);
 }
@@ -447,12 +447,12 @@ void CPageMuseum::Setup3DView()
     g_startYear = 1939;
     SetCampaignDate(0);
     g_pGame->m_sim->LoadMuseumScene();
-    GameI()->GetObj40000000_40c4b0();
+    g_pGame->InitTorpedoRoom();
     if (g_pGame->m_sound)
         g_pGame->m_sound->Action(0);
     g_pGame->m_sim->Action(0);
     ResetCampaignState();
-    GameI()->GetObj01000000_411190();
+    g_pGame->InitShellGuns();
     g_pGame->CreateCameraManager();
     g_pGame->ReturnToGame("Museum");
     new CContactsManager((sRuntimeInstance**)&g_pGame->m_sim->controllers, &g_pGame->m_sim->m_time, g_pGame->m_platforms);

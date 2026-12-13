@@ -440,13 +440,13 @@ void CPageGame::LoadGame()
         loading->Start(g_LastMission);
     g_pGame->m_sim->LoadScene();
     if (g_gameMode != 4 && g_gameMode != 5 && g_gameMode != 6 && g_gameMode != 7)
-        ((CGameI*)g_pGame)->GetObj40000000_40c4b0();
+        g_pGame->InitTorpedoRoom();
     if (g_pGame->m_sound)
         g_pGame->m_sound->Action(0);
     g_pGame->m_sim->Action(0);
     if (g_gameMode != 4 && g_gameMode != 5 && g_gameMode != 6 && g_gameMode != 7) {
         ResetCampaignState();
-        ((CGameI*)g_pGame)->GetObj01000000_411190();
+        g_pGame->InitShellGuns();
     }
     if (g_pGame->m_sim->m_player && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         CMessageFinder finder(0x13403e63, (unsigned char)g_pGame->m_net.m_40[4], 0);

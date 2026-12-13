@@ -642,21 +642,21 @@ void RequestQuit()
     g_bSceneDirty = true;
     g_bQuitGame = true;
 }
-// CGameI (Game.h): the pages call these three with g_pGame in ecx: members that do not use `this`
+// The pages call these three CGame members (they do not use `this`).
 // FUNCTION: SH3 0x00402a70
-void CGameI::GetObj40000000_40c4b0()
+void CGame::InitTorpedoRoom()
 {
     ((CPageTorpedo*)FindGameObject(0x40000000))->InitRoom();
 }
 
 // FUNCTION: SH3 0x00402aa0
-void CGameI::GetObj40000000_40abb0()
+void CGame::ResetTorpedoDrag()
 {
     ((CPageTorpedo*)FindGameObject(0x40000000))->ResetDrag();
 }
 // The shell room page (id 0x01000000, MenuPages.h -> Pages/PageShell.h): CPageShell::InitGuns 0x411190.
 // FUNCTION: SH3 0x00402ad0
-void CGameI::GetObj01000000_411190()
+void CGame::InitShellGuns()
 {
     ((CPageShell*)FindGameObject(0x01000000))->InitGuns();
 }
