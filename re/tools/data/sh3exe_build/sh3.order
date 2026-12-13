@@ -1196,8 +1196,8 @@ WinMain@16
 ?Message@CPageLoadCareer@@UAEHHII@Z
 ?StartFade@CPageEffects@@QAEXHHM@Z
 ?Refresh@CPageEffects@@UAEXXZ
-??_GCGameEventListener@@UAEPAXI@Z
-??_ECGameEventListener@@UAEPAXI@Z
+??_GIExplosive@@UAEPAXI@Z
+??_EIExplosive@@UAEPAXI@Z
 ??0CPageEffects@@QAE@PAVMenuItem@@PBD@Z
 ??_ECPageEffects@@WBAI@AEPAXI@Z
 ??_GCPageEffects@@UAEPAXI@Z
@@ -1206,7 +1206,7 @@ WinMain@16
 ?OnOpen@CPageEffects@@UAEXXZ
 ?OnClose@CPageEffects@@UAEXXZ
 ?Action@CPageEffects@@UAEXM@Z
-?OnEvent@CPageEffects@@UAE_NPAX@Z
+?OnHit@CPageEffects@@UAE_NPAUSRayHit@@@Z
 ??0CPageCampaign@@QAE@PAVMenuItem@@PBD@Z
 ?SaveScrollOrigin@CPageCampaign@@UAEXXZ
 ?UpdateDescription@CPageCampaign@@QAEXXZ
@@ -4036,11 +4036,11 @@ WinMain@16
 ?SavePlayerSettings@@YAXXZ
 ?SaveCrewTemplate@@YAXPBD@Z
 ?GetValue1feaa0@CGameInfo@@QAEXPAH@Z
-?OnEvent2@CGameInfo@@UAE_NPAX@Z
-?OnEvent2@CGameEventListener@@UAE_NPAX@Z
-?OnEvent3@CGameEventListener@@UAE_NPAX@Z
-?OnEvent3@CGameInfo@@UAE_NPAX@Z
-?OnEvent@CGameEventListener@@UAE_NPAX@Z
+?OnCollision@CGameInfo@@UAE_NPAUSColPair@@@Z
+?OnCollision@IExplosive@@UAE_NPAUSColPair@@@Z
+?OnImpact@IExplosive@@UAE_NPAUSTerrainHit@@@Z
+?OnImpact@CGameInfo@@UAE_NPAUSTerrainHit@@@Z
+?OnHit@IExplosive@@UAE_NPAUSRayHit@@@Z
 ?IsPlayerAtSurface@CGameInfo@@QAEHPAUCGameSimView@@@Z
 ?Classify@CGameInfo@@QAEXHHPAH@Z
 ?UpdateGauge@CGameInfo@@QAEXMMHPAH00HH0H@Z
@@ -4150,7 +4150,7 @@ WinMain@16
 ??0CGameInfo@@QAE@PAX_N@Z
 ?LoadCareer@CGameInfo@@QAEXHH@Z
 ?SetDatesForCareer@CGameInfo@@QAEXHH@Z
-?OnEvent@CGameInfo@@UAE_NPAX@Z
+?OnHit@CGameInfo@@UAE_NPAUSRayHit@@@Z
 ?SetLight@CCrewFigure@@QAEXPAUSFigureLightSet@@@Z
 ?DrawRank@CCrewFigure@@QAEXHH@Z
 ?InitRanks@@YA_NPBD@Z
@@ -5992,7 +5992,7 @@ _real@0000000000000000
 ??_C@_05BJOCMKHE@?$CFs?2?$CFd?$AA@
 ??_C@_0BJ@NEBLEPHL@?$CFs?2?$CFd?2crew_config_?$CFs?4cfg?$AA@
 ??_C@_0L@BNMLLEFK@LoadCareer?$AA@
-??_7CGameEventListener@@6B@
+??_7IExplosive@@6B@
 ??_7CPageEffects@@6B@
 ??_7CPageEffects@@6BMenuText@@@
 ??_7CPageEffects@@6BMenuMaterials@@@
@@ -7607,7 +7607,7 @@ _real@3bf5c28f
 ??_7CGameInfoMsg@@6BIMessage@MsgNet@@@
 ??_7CGameInfoMsg@@6BIBaseObject@MsgNet@@@
 ??_7CGameInfo@@6BISaveLoad@MsgNet@@@
-??_7CGameInfo@@6BCGameEventListener@@@
+??_7CGameInfo@@6BIExplosive@@@
 ??_7CGameInfo@@6BIMessage@MsgNet@@@
 ??_7CGameInfo@@6BIBaseObject@MsgNet@@@
 ??_C@_0P@CEFEPBCB@?4?2gameinfo?4cpp?$AA@

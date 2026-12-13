@@ -82,7 +82,7 @@ public:
     virtual bool OnReceive(IMessenger *messenger);                      // 0x4e43d0
 };
 
-#include "GameEventListener.h"   // CGameEventListener: second base of CGameInfo (vtable 0x523490, emitted with sh3.exe's TU at 0x46bc80)
+#include "../SH3Collisions/Explosive.h"   // IExplosive: second base of CGameInfo (vtable 0x523490, emitted with sh3.exe's TU at 0x46bc80)
 // ------------------------------------------------------------------------- patrols
 // A ship sunk in a patrol (0x40 bytes; Patrols.cfg ShipSunkName/ClassName/Tonnage%d).
 struct SSunkShip
@@ -435,7 +435,7 @@ struct SFlotillaCfg
 ENG_ASSERT_SIZE(SFlotillaCfg, 0x7800);
 
 // ------------------------------------------------------------------------- CGameInfo
-class CGameInfo : public CMessage, public CGameEventListener, public ISaveLoad
+class CGameInfo : public CMessage, public IExplosive, public ISaveLoad
 {
 public:
     CGameInfoMsg *m_pMsg;           // +0x2c
@@ -574,7 +574,7 @@ public:
     PAD(0x1fea65, 0x1fea68);
     int        m_1fea68;            // +0x1fea68
     int        m_1fea6c;            // +0x1fea6c
-    int        m_1fea70;            // +0x1fea70  hits on enemy units not yet reported (OnEvent; GetHullMessage counts down)
+    int        m_1fea70;            // +0x1fea70  hits on enemy units not yet reported (OnHit; GetHullMessage counts down)
     bool       m_bTorpedoFired;     // +0x1fea74  a torpedo left a tube (SubCmd Fire_torpedo; TakeAlarmFlags)
     bool       m_bLaunchRequest;    // +0x1fea75  a launch ordered on a flooded tube (SubCmd; TakeAlarmFlags)
     PAD(0x1fea76, 0x1fea78);
@@ -590,7 +590,7 @@ public:
     PAD(0x1fea95, 0x1fea98);
     int        m_1fea98;            // +0x1fea98
     int        m_1fea9c;            // +0x1fea9c
-    int        m_1feaa0;            // +0x1feaa0  hits on enemy units in the patrol (OnEvent)
+    int        m_1feaa0;            // +0x1feaa0  hits on enemy units in the patrol (OnHit)
     int        m_1feaa4;            // +0x1feaa4
     int        m_1feaa8;            // +0x1feaa8
     int        m_1feaac;            // +0x1feaac
@@ -663,8 +663,8 @@ public:
     virtual unsigned int GetPhysicalDest() { return 2; }                // ICF 0x412db0
     virtual void Serialize(MsgNet::CMsgStream *stream);                 // 0x4fb440
     virtual bool OnReceive(IMessenger *) { return true; }               // ICF 0x412d80
-    // CGameEventListener (OnEvent2 / OnEvent3: the `xor al, al / ret 4' fold group survives in this object at 0x4e1a10, so it defines members of it under names of its own; fableL16)
-    virtual bool OnEvent(void *ev); virtual bool OnEvent2(void *); virtual bool OnEvent3(void *);   // 0x500210; 0x4e1a10 (out of line in gameinfo.cpp behind GetValue1feaa0)
+    // IExplosive (OnCollision / OnImpact: the `xor al, al / ret 4' fold group survives in this object at 0x4e1a10, so it defines members of it under names of its own; fableL16)
+    virtual bool OnHit(SRayHit *hit); virtual bool OnCollision(SColPair *); virtual bool OnImpact(STerrainHit *);   // 0x500210; 0x4e1a10 (out of line in gameinfo.cpp behind GetValue1feaa0)
     // ISaveLoad
     virtual void ConfigObject(unsigned int) {}                          // ICF 0x516bd0
     virtual int InstantSave(IMessenger *messenger, char const *const file, char const *const name);  // 0x4db7f0

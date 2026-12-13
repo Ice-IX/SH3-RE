@@ -4,7 +4,7 @@ These are the unstarted pages from worker E's range. Shared declarations are in 
 
 | TU file | code | .rdata / .data / .bss | anchor | evidence | sh3match |
 |---|---|---|---|---|---|
-| PageEffects.cpp/.h | 0x46bc20-0x46c2ef | .rdata 0x523490-0x52355b (CGameEventListener vtable 0x523490, page vtables 0x5234a0/b0/cc/d8, float 1.001f 0x523558); .data 0x53cbb0-0x53cbbf (pointer table); .bss 0x547420-0x54750f (fade quad, 4 x 0x3c) | ctor 0x46bca0 (0x02000000) | StartFade 0x46bc20 and Refresh 0x46bc60 are inline members; 0x46bc80 is ??_G of CGameEventListener (second base at +0x108); the jump table of Action sits at 0x46c150 | 10/11 |
+| PageEffects.cpp/.h | 0x46bc20-0x46c2ef | .rdata 0x523490-0x52355b (IExplosive vtable 0x523490, was CGameEventListener, page vtables 0x5234a0/b0/cc/d8, float 1.001f 0x523558); .data 0x53cbb0-0x53cbbf (pointer table); .bss 0x547420-0x54750f (fade quad, 4 x 0x3c) | ctor 0x46bca0 (0x02000000) | StartFade 0x46bc20 and Refresh 0x46bc60 are inline members; 0x46bc80 is ??_G of CGameEventListener (second base at +0x108); the jump table of Action sits at 0x46c150 | 10/11 |
 | PageCampaign.cpp/.h | 0x46c2f0-0x46d56f | .rdata 0x52355c-0x52366b (vtables 0x52355c/78/80, the Notepad strings, "Campaign" 0x523660) | ctor 0x46c2f0 (0x18000000) | ResetAlpha 0x46d4a0 is the last function | 7/8 |
 | PageAcademy.cpp/.h | 0x46d570-0x46f18f | .rdata 0x52366c-0x52382f (vtables 0x52366c/88/90, course names, NavalAcademy paths, entry vtable 0x5237a0, "Academy" 0x523814, "NavalAcademyManual") | ctor 0x46d570 (0x19000000) | Refresh is ICF-folded into 0x48f060 | 7/10 |
 | PageSaveInGame.cpp/.h | 0x46f190-0x4708bf | .rdata 0x523830-0x5239bb (allowed save-name chars 0x523830, vtables 0x523894/b0/b8, Replays/SingleMissions/ModalMsg/.msf/.dte/crew_config strings) | ctor 0x46f190 (0x1a000000) | Message 0x470310 is the last function; ~CReplayList 0x4708c0 follows (worker E) | 18/19 |
@@ -27,11 +27,11 @@ These are the unstarted pages from worker E's range. Shared declarations are in 
 * `if (!(t > 0.0f))` gives `test ah,0x41; je`. `50.0f < x` gives `fld 50; fcomp st1`.
 * Store order in the Action switch: `m_mode = 2; float t = m_timer;`, and each case without a `return` (cl tail-duplicates).
 * Case order in source = code order. The jump table is sorted by value (Campaign: 04, 1c, 07, 02).
-* Secondary-base overrides (CGameEventListener::OnEvent) get `this` = subobject (+0x108). The thunk ??_E 0x46bd40 comes for free.
+* Secondary-base overrides (IExplosive::OnHit, was CGameEventListener::OnEvent) get `this` = subobject (+0x108). The thunk ??_E 0x46bd40 comes for free.
 
 ## Requests
 * MenuPages.h: replace MENU_PAGE_CLASS for CPageEffects, CPageCampaign, CPageAcademy and CPageSaveInGame with `#include "Pages/PageEffects.h"`, `"Pages/PageCampaign.h"`, `"Pages/PageAcademy.h"` and `"Pages/PageSaveInGame.h"`.
-* game/gameinfo.h: CGameEventListener is declared there and in PageEffects.h. PageEffects.h guards it with `SH3_CGAMEEVENTLISTENER_DEFINED`. Move the class to one shared header, or add the same guard in gameinfo.h.
+* Done (C5): CGameEventListener was SH3Collisions' IExplosive; both now include SH3Collisions/Explosive.h.
 * GameShared.h CCareer (or include gameinfo.h's CGameInfo): add m_patrols 0x1d9944, m_curPatrol, m_nPatrols, m_careers, m_nCareerSlots, m_1d9904 (days in port), 0x1d9cec, 0x1d9cf7, 0x1d9e48, 0x236341, 0x281838, and the members 0x4dbfa0 (args idx, career, CIniFile*, flag; gameinfo.h's order differs), 0x4e0770, 0x4f0250, 0x4f02c0 and 0x4f05c0. See SPatrolK/CCareerK in PagesK_ext.h.
 * Name the worker C utilities 0x4412d0, 0x440900, 0x4447f0, 0x442a80, 0x43eca0 and 0x440f10, and the 0x67000000 page methods 0x435300 and 0x435950 (CGame::m_100), in a shared header.
 * g_daysAtBase 0x5f5fc8: the name is invented.

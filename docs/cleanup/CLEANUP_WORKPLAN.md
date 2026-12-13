@@ -1499,6 +1499,13 @@ listed here and in the commit):
   Next: IGameEventSourceK / game's CGameEventListener are SH3Collisions' IHitListeners / IExplosive (one class, two
   declarations). V1, accepted (codegen only): CPageEffects::OnEvent passes GetDamage's float 0 armour by sub esp / mov
   instead of push 0.
+- Listener: game's CGameEventListener is SH3Collisions' IExplosive (one class, two declarations). New
+  SH3Collisions/Explosive.h holds IExplosive and IHitListeners (ColisionableObject.h includes it, same line count);
+  game/GameEventListener.h deleted. CGameInfo / CPageEffects: OnEvent / OnEvent2 / OnEvent3 -> OnHit(SRayHit*) /
+  OnCollision / OnImpact; IGameEventSource(K) -> IHitListeners (Register / Unregister). The event views go:
+  SGameEvent(K) is SRayHit (m_vPoint, m_pSource, m_pBody = obj_Hydro, whose SSimFound::m_p is the CUnit with
+  m_nSide). Left: SEventTarget, the source object's +0xa0 / +0x100 / +0x104 (class not identified). sh3.order: the
+  10 renames and the two vtables (same addresses). V1: PASS with the renames paired.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

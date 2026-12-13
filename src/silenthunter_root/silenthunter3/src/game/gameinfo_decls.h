@@ -142,11 +142,11 @@ extern int g_nSeamen;               // 0x5fce04  crew of grade 0..2
 extern int g_nPettyOfficers;        // 0x5fce00  grade 3..5
 extern int g_nOfficers;             // 0x5fcdfc  grade 6..8
 
-// Game event passed to CGameEventListener::OnEvent (as far as gameinfo reads it).
+// The hit's source (SRayHit::m_pSource) as CGameInfo::OnHit reads it; its class is not identified yet.
 struct SEventTarget { PAD(0, 0xa0); void *m_a0; PAD(0xa4, 0x100); float m_100; float m_104; };
-struct SEventSide { PAD(0, 0x5c); int m_side; };
-struct SEventUnit { PAD(0, 0x130); SEventSide *m_side; };
-struct SGameEvent { PAD(0, 0x44); SEventTarget *m_target; PAD(0x48, 0x58); SEventUnit *m_unit; };
+
+
+
 
 // sh3.exe: date text and yyyymmdd / hhmmss of a file's last write time (0x4415e0).
 bool GetFileWriteTime(HANDLE file, char *text, long *date, long *time);
@@ -163,12 +163,12 @@ void UpdateAvailableFlotillas();                    // 0x442980  fills CGameInfo
 void UpdateCareerAfterDays();                       // 0x442760
 void UpdateCareerStatus();                          // 0x4412d0
 void SaveCareer();                                  // 0x4416c0
-// The controller answering message 0x95bc8d4 with its list of game event listeners.
-struct IGameEventSource
-{
-    virtual void vf0();
-    virtual void AddListener(class CGameEventListener *l);     // [1]
-};
+// (the controller 0x36261551 answers message 0x95bc8d4 with its IHitListeners: SH3Collisions/Explosive.h)
+
+
+
+
+
 
 // sh3.exe career helpers (SH3/Pages, CareerUtils.cpp area; names invented).
 void AdvanceCareerDays(int days);           // 0x445a60  moves the game date by days

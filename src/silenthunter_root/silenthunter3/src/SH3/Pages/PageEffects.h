@@ -3,9 +3,9 @@
 #pragma once
 #include "menucontrols.h"         // ../Menubase/ via /I
 
-#include "../../game/GameEventListener.h"   // CGameEventListener (vtable 0x523490)
+#include "../../SH3Collisions/Explosive.h"   // IExplosive (vtable 0x523490)
 
-class CPageEffects : public MenuPage, public CGameEventListener {
+class CPageEffects : public MenuPage, public IExplosive {
 public:
     CPageEffects(MenuItem* parent, const char* name);
     virtual ~CPageEffects() {} virtual void Draw(void* cam);   // == the shared `ret 4` (0x516bd0) (ICF)
@@ -19,7 +19,7 @@ public:
     //
     virtual void OnOpen();
     virtual void OnClose();
-    virtual bool OnEvent(void* ev);
+    virtual bool OnHit(SRayHit* hit);
     void StartFade(int from, int to, float time)
     {
         if (!(m_timer > 0.0f)) {

@@ -249,10 +249,10 @@ and command give MATCH or a 4-byte DIFF (+0x130) from run to run, so 133 or 134)
 Terrain 32/38 are unchanged; tests pass; buildtus ok; progress.py has 0 CONFLICTs.
 * **Emission order.** Out of LCS (clemit explain --image, 0x4db650..0x5003a0): 35 -> 14. All 14 that are left are
   locator artefacts: operator new/delete "found" at 0x4db9a0 (the tail of ReleaseIDs); the ICF'd
-  CGameEventListener::OnEvent/2/3 (0x4e1a10) and ConfigObject/CGameInfoMsg::Serialize (located at 0x4e1a60, which is
+  IExplosive::OnHit/OnCollision/OnImpact (0x4e1a10; was CGameEventListener::OnEvent/2/3) and ConfigObject/CGameInfoMsg::Serialize (located at 0x4e1a60, which is
   the middle of IsPlayerAtSurface); ??_GCGameInfo located at 0x4e4280 (byte-identical to ??_GCGameInfoMsg; ours is at
   the right place, 0x4f0230). The four `this`-adjusting ??_E thunks are also out. Counted against the real annotation
-  addresses (all 118 annotated code functions), only 5 are out of place: CGameEventListener::OnEvent and the 4 thunks.
+  addresses (all 118 annotated code functions), only 5 are out of place: IExplosive::OnHit (was CGameEventListener::OnEvent) and the 4 thunks.
   * The original's phases, derived from the model (TakeAlarmFlags has no TU references, so it is in place and so is
     everything before it): **in place** = 0x4db650..Insert, Load(617), SaveCareerSection..LoadCrewConfig,
     QueueMessage(4650), PostLogMessage(4693), TakeAlarmFlags, CheckContactsInRange, DeleteCurrentCareer,

@@ -18,23 +18,11 @@ void TraceMenuMessage(const char* who, unsigned msg, unsigned p1, unsigned p2); 
 sRuntimeInstance* GetGameObject(unsigned id);                                    // 0x4028a0
 bool IsTimeStopped();                                                            // 0x4028d0
 
-class CGameEventListener;
 
 // ---- the effects page's views of engine objects (fields seen in sh3.exe)
-// What a controller answers to message 0x95bc8d4: its list of game event listeners.
-struct IGameEventSourceK {
-    virtual void vf0();
-    virtual void AddListener(CGameEventListener* l);        // [1]
-    virtual void RemoveListener(CGameEventListener* l);     // [2]
-};
 // The damage info found under the event's object: SH3Collisions' sAmmoDamageInfo (AMMODAMAGEINFO_CLASSID).
 #include "../../SH3Collisions/AmmoDamageInfo.h"
-// The event passed to CPageEffects::OnEvent.
-struct SGameEventK {
-    float m_pos[3];                                         // +0x00
-    char _pad_0c[0x44 - 0x0c];
-    sObject* m_44;                                          // +0x44
-};
+#include "../../SH3Collisions/RayHit.h"   // SRayHit: the hit CPageEffects::OnHit gets
 
 // ---- player / game data (gameinfo.cpp and other TUs; names as in PagesI_ext.h)
 extern char g_PlayerName[];             // 0x5f5f60

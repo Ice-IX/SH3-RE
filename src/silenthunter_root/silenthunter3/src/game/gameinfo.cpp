@@ -573,9 +573,9 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
 
     sRuntimeInstance *ctl = m_sim->subObjects->FindByID(0, 0x36261551, 0);
     if (ctl) {
-        IGameEventSource *src = (IGameEventSource *)ctl->Message(0x95bc8d4, 0, 0);
+        IHitListeners *src = (IHitListeners *)ctl->Message(0x95bc8d4, 0, 0);
         if (src)
-            src->AddListener(this);
+            src->Register(this);
     }
 
     m_1fea58 = 0;
@@ -1322,7 +1322,7 @@ void CGameInfo::GetValue1feaa0(int *out)
 {
     *out = STAB_FIX(FixTorpedoHitMorale) ? m_1feaa0 - s_stabHitBase : m_1feaa0; }   // A3-G1-17: hits since the load (see s_stabHitBase)
 // FUNCTION: SH3 0x004e1a10
-bool CGameInfo::OnEvent2(void *) { return false; } bool CGameInfo::OnEvent3(void *) { return false; }   // the listener's defaults overridden out of line, at the address (fableL16): OnEvent3 and PageEffects.obj's CGameEventListener::OnEvent / OnEvent2 / OnEvent3 (vtable 0x523490) fold into OnEvent2
+bool CGameInfo::OnCollision(SColPair *) { return false; } bool CGameInfo::OnImpact(STerrainHit *) { return false; }   // the listener's defaults overridden out of line, at the address (fableL16): OnImpact and PageEffects.obj's IExplosive::OnHit / OnCollision / OnImpact (vtable 0x523490) fold into OnCollision
 // FUNCTION: SH3 0x004e1a20
 int CGameInfo::IsPlayerAtSurface(CGameSim *sim)
 {
@@ -2687,13 +2687,13 @@ void CGameInfo::SetDatesForCareer(int idx, int)
 }
 __forceinline void DatedCrewReport(CGameInfo *, CGameSim *, int, int, int, long, long);
 // FUNCTION: SH3 0x00500210 (logic fix: the crew message is queued only with the log entry, DatedCrewReport)
-bool CGameInfo::OnEvent(void *p)
+bool CGameInfo::OnHit(SRayHit *hit)
 {
-    SGameEvent *ev = (SGameEvent *)p;
-    if (ev->m_target->m_a0 && ev->m_unit && ev->m_unit->m_side) {   // a game event on an enemy unit whose m_104 fell below m_100 (a hit, presumably): hit counters + crew report 0x255
-        int side = ev->m_unit->m_side->m_side, mine = m_side;
+    SEventTarget *src = (SEventTarget *)hit->m_pSource;
+    if (src->m_a0 && hit->m_pBody && ((obj_Hydro *)hit->m_pBody)->m_p) {   // a game event on an enemy unit whose m_104 fell below m_100 (a hit, presumably): hit counters + crew report 0x255
+        int side = ((obj_Hydro *)hit->m_pBody)->m_p->m_nSide, mine = m_side;
         if ((mine == 2 && side == 1) || (mine == 1 && side == 2)) {
-            if (ev->m_target->m_104 < ev->m_target->m_100) {
+            if (src->m_104 < src->m_100) {
                 m_1fea70++;
                 m_1feaa0++;
                 { long date, time; GetDateTimeFromSystemTime(&m_sim->m_time, &date, &time); DatedCrewReport(this, m_sim, 0x255, 2, 0, date, time); }
@@ -6179,7 +6179,7 @@ inline void CGameInfoStream::SerializeString(char *s)
 // FUNCTION: SH3 0x004f0230
 // CGameInfo::`scalar deleting destructor'
 
-// (0x4e1a10, the `xor al, al / ret 4' of the listener's OnEvent2 / OnEvent3 slots, is CGameInfo::OnEvent2,
+// (0x4e1a10, the `xor al, al / ret 4' of the listener's OnCollision / OnImpact slots, is CGameInfo::OnCollision,
 // defined out of line behind GetValue1feaa0 and annotated there: the fold group's survivor lies in this
 // object in sh3.exe, so this object defines a member of it under a name of its own; fableL16)
 
@@ -6312,7 +6312,7 @@ SH3_GI_BSS(".bss$sh3gi071") int g_5fd91c = 0;                                // 
 SH3_GI_BSS(".bss$sh3gi072") int g_nbCareer = 0;                              // 0x5fd920  number of careers
 
 // FUNCTION: SH3 0x004e45c0
-// CGameInfo `this`-adjusting thunk (CGameEventListener subobject, -0x24)
+// CGameInfo `this`-adjusting thunk (IExplosive subobject, -0x24)
 
 // FUNCTION: SH3 0x004e45d0
 // CGameInfo `this`-adjusting thunk (ISaveLoad subobject, -0x28)

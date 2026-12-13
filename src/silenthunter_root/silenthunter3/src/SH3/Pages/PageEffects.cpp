@@ -19,7 +19,7 @@ sMaterial g_fadeMaterial(0xffff0050, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);   // 0x54751
 void CPageEffects::Refresh() { m_mode = 0; m_timer = 0; m_130 = 0; MenuPage::Refresh(); }   // fableL12: out of line (sh3.exe has it in place behind StartFade, in front of the deferred constructor)
 
 // FUNCTION: SH3 0x0046bc80
-// (CGameEventListener::`scalar deleting destructor')
+// (IExplosive::`scalar deleting destructor')
 
 // FUNCTION: SH3 0x0046bca0
 CPageEffects::CPageEffects(MenuItem* parent, const char* name)
@@ -39,7 +39,7 @@ CPageEffects::CPageEffects(MenuItem* parent, const char* name)
 }
 
 // FUNCTION: SH3 0x0046bd40
-// (`this`-adjusting thunk of the deleting destructor, CGameEventListener subobject)
+// (`this`-adjusting thunk of the deleting destructor, IExplosive subobject)
 
 // FUNCTION: SH3 0x0046bd50
 // (CPageEffects::`scalar deleting destructor')
@@ -54,7 +54,7 @@ void CPageEffects::OnOpen()
     m_138 = utl::FindCtl(g_pGame->m_sim, 0x2fa942f6, false);
     m_camMgr = utl::FindCtl(sCamera::camlist, 0x2e3ddbb1, false);
     if (m_ctl)
-        ((IGameEventSourceK*)m_ctl->Message(0x95bc8d4, 0, 0))->AddListener(this);
+        ((IHitListeners*)m_ctl->Message(0x95bc8d4, 0, 0))->Register(this);
     SetVec3(&g_FadeQuad[0].x, 0, (float)g_pGame->m_sim->m_camera.viewportBottom, g_pGame->m_sim->m_camera.zNear * 1.001f);
     SetVec3(&g_FadeQuad[1].x, (float)g_pGame->m_sim->m_camera.viewportRight, (float)g_pGame->m_sim->m_camera.viewportBottom, g_pGame->m_sim->m_camera.zNear * 1.001f);
     SetVec3(&g_FadeQuad[2].x, (float)g_pGame->m_sim->m_camera.viewportRight, 0, g_pGame->m_sim->m_camera.zNear * 1.001f);
@@ -70,7 +70,7 @@ void CPageEffects::OnOpen()
 void CPageEffects::OnClose()
 {
     if (m_ctl)
-        ((IGameEventSourceK*)m_ctl->Message(0x95bc8d4, 0, 0))->RemoveListener(this);
+        ((IHitListeners*)m_ctl->Message(0x95bc8d4, 0, 0))->Unregister(this);
     m_ctl = NULL;
     m_138 = NULL;
     m_camMgr = NULL;
@@ -144,7 +144,7 @@ void CPageEffects::Action(float dt)
 // emitter's m_28 doubled for the query), level * 0.2 capped at 50 is sent to the simulation
 // controller 0x2fa942f6 as message 0x67, and the effect sequence starts at mode 3.
 // FUNCTION: SH3 0x0046c160
-bool CPageEffects::OnEvent(void* p)
+bool CPageEffects::OnHit(SRayHit* hit)
 {
     GetTimeComprManager()->SetTimeCompr(6, 1.0f);
     if (m_camMgr && m_camMgr->Message(0xce48e028, 0, 0) == 3) {
@@ -156,15 +156,15 @@ bool CPageEffects::OnEvent(void* p)
                     break;
             if (o) {
                 sCamera* cam = sCamera::camlist;
-                SGameEventK* ev = (SGameEventK*)p;
+                sObject* src = (sObject*)hit->m_pSource;   // the shooter's controller: its +0x2c target read as sObject::parent
                 sAmmoDamageInfo* e;
-                if (ev->m_44 && ev->m_44->parent
-                    && (e = (sAmmoDamageInfo*)ev->m_44->parent->subObjects->FindByID(0, AMMODAMAGEINFO_CLASSID, 0)) != NULL) {
+                if (src && src->parent
+                    && (e = (sAmmoDamageInfo*)src->parent->subObjects->FindByID(0, AMMODAMAGEINFO_CLASSID, 0)) != NULL) {
                     {
                         float save = e->m_fMaxRadius;
                         e->m_fMaxRadius = e->m_fMaxRadius + e->m_fMaxRadius;
                         float v[3];
-                        VectorInverseTransform(v, cam->world, ev->m_pos);
+                        VectorInverseTransform(v, cam->world, hit->m_vPoint);
                         float d = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
                         *(unsigned*)&d = (*(unsigned*)&d >> 1) + 0x1fbc4b00;
                         float level = e->GetDamage(d, 0, 0) * 0.2f;
