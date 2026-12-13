@@ -7,6 +7,7 @@
 #include <math.h>
 #include "EventCamera.h"
 #include "../Stability/Stability.h"
+#include "../Sim/SimScene.h"         // CGameSim (the owner: m_player)
 void Sub3(float *out, float *a, float *b);
 
 // FUNCTION: EVENTCAMERA 0x10002c20
@@ -217,7 +218,7 @@ void EvLaunchTorpedo::Action(float dt)
 // FUNCTION: EVENTCAMERA 0x10002f70
 void EvLaunchDepthCharge::Action(float dt)
 {
-    sObject *player = *(sObject **)((char *)m_pOwner + 0x7F8);
+    sObject *player = ((CGameSim *)m_pOwner)->m_player;
     if (!player)
         return;
     sRuntimeInstance *obj = (sRuntimeInstance *)target;

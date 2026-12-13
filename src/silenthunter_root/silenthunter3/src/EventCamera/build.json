@@ -9,6 +9,6 @@
   "_USRDLL",
   "EVENTCAMERA_EXPORTS"
  ],
- "includes": ["../Utils/"],
+ "includes": ["../Utils/", "../MessageNet/"],
  "source_prefix": ".\\"
 }

@@ -1604,6 +1604,9 @@ listed here and in the commit):
   CFollowPath (m_szStart / m_szTarget). FollowPath.h's CRuntimeFollowPath is under CAMERABEHAVIOR_EXPORTS (the camera
   DLL's own; line count kept). dll_check/eventcamera.json renamed. V1: renames, vftable symbol names, and one accepted
   codegen-only difference: StartEvent's inlined strcpy swaps base / index registers.
+- EventCamera's root / owner reads (+0x7F8, +0xB4, +0x818) are CGameSim::m_player / m_b4 / m_818 through
+  Sim/SimScene.h (EventCamera.cpp before its #line, EvLaunch.cpp); EventCamera gets /I MessageNet for GameSim.h
+  (build.json, vcxproj). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

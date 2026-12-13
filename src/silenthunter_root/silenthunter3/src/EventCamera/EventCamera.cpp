@@ -24,7 +24,7 @@ float Clamp(float lo, float hi, float v)
 }
 
 //
-// Notified of the hits by the game's collision manager (CGameSim::m_818, its answer to 0x095BC8D4 is SH3Collisions'
+// Notified of the hits by the game's collision manager (CGameSim::m_818: its answer to 0x095BC8D4 is SH3Collisions'
 // IHitListeners): an IExplosive.
 #include "../SH3Collisions/Explosive.h"
 #include "../SH3Collisions/RayHit.h"
@@ -33,6 +33,8 @@ class CHitListener : public IExplosive { public: CEventCamera *m_pOwner;
 // The controllers the camera creates: camera's CameraParams and FollowPath.
 #include "../camera/CameraBehavior/CameraParams.h"
 #include "../camera/CameraBehavior/FollowPath.h"
+// The root is sh3.exe's scene, CGameSim (m_player, m_b4 the equipment library, m_818 the collision manager).
+#include "../Sim/SimScene.h"
 #include "../Kernel/FastMath.h"   // Random01
 #line 36
 static inline float RandomRange(float lo, float hi)
@@ -310,7 +312,7 @@ bool CEventCamera::GetEventSetup(int *event, sObject *src, sObject *dst, sObject
     static Transform3D identity(true);
     switch (*event) {
     case 1: {
-        sObject *player = *(sObject **)((char *)m_pRoot + 0x7F8); *camParent = player; *tgtParent = player; *event = src->local.t[0] <= 0.0f ? 2 : 3;
+        sObject *player = ((CGameSim *)m_pRoot)->m_player; *camParent = player; *tgtParent = player; *event = src->local.t[0] <= 0.0f ? 2 : 3;
         *tgtTr = identity; *camTr = *tgtTr;
         if (src->local.t[2] <= 0.0f) { camTr->t[2] -= 1.0f; camTr->Rotate(1, 3.1415925f, 1); }
         return true;
@@ -335,7 +337,7 @@ void CEventCamera::Action(float dt)
 {
     if (!m_pRoot->IsKindOf(0x775ABC28)) return;
     if (!m_bInitialized) {
-        m_pWaypoints = FindChild(*(sObject **)((char *)m_pRoot + 0xB4), "EventCamera_Waypoints");
+        m_pWaypoints = FindChild(((CGameSim *)m_pRoot)->m_b4, "EventCamera_Waypoints");
         if (m_pWaypoints) {
             for (sObject *o = m_pWaypoints->child; o; o = o->sibling) {
                 EventProps *props = (EventProps *)o->subObjects->FindByID(0, EVENTPROPS_CLASSID, 0);
@@ -343,7 +345,7 @@ void CEventCamera::Action(float dt)
             }
         }
         if (m_pListener) {
-            sVirtual *game = *(sVirtual **)((char *)m_pRoot + 0x818);
+            sVirtual *game = ((CGameSim *)m_pRoot)->m_818;
             if (game) {
                 IHitListeners *reg = (IHitListeners *)game->Message(0x095BC8D4, 0, 0);
                 if (reg)
@@ -512,7 +514,7 @@ int CEventCamera::Message(int msg, unsigned int p1, unsigned int p2)
     case MSG_EVENT_STOP:
     case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
     case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: {
-#define PLAYER (*(sObject **)((char *)m_pRoot + 0x7F8))
+#define PLAYER (((CGameSim *)m_pRoot)->m_player)
         UpdateEnabled(); StartEvent(msg, (sObject *)p1, (sObject *)p2);
         if (!PLAYER || !m_pCameraObj) return 0;
         float d[3]; sObject *obj = (sObject *)m_pCameraObj->Get();
