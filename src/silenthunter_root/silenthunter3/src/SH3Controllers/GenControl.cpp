@@ -1,6 +1,6 @@
 // GenControl.cpp - "DataType" and the particle generator controllers (SH3Controllers.act,
 // __FILE__ .\GenControl.cpp; EngAlloc lines 24-25, 68-69, 139-140, 234-235 must stay).
-// The three Actions follow the original (2026-11-04).
+#include "../Particles/ParticleGenerator.h"   // the generators; the three Actions follow the original (2026-11-04)
 #include "GenControl.h"
 #include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10009360
@@ -11,13 +11,13 @@ DataTypeClass::DataTypeClass()
 // code: "type" (data type) and "applies_on" (the kind of object the effect applies to), up to
 // 31 characters each.  This plugin only stores them; the game decides what they mean.
 //
-// The other three classes of this file control the particle generators (runtime class
-// 0x2D4176A5, another plugin) found in the render-controller list of their object:
+// The other three classes of this file control the particle generators (Particles.act's
+// ParticleGenerator, class 0x2D4176A5) found in the render-controller list of their object:
 //   GenHeightControl     stops the generators while the object is outside a height band
 //   GenSpeedControl      scales the generators' parameters with their own speed
 //   GenInvisibleControl  handles the object becoming invisible (e.g. a destroyed unit part)
-// The generator fields they touch are known only by offset: +0x8D a "stopped" flag, the floats
-// at +0x4C..+0x6C the parameters scaled by GenSpeedControl, +0xDC..+0xE4 its velocity.
+// GenSpeedControl scales the generator's velocity / weight / size / opacity scales and its local
+// wind by the generator's speed (m_Velocity); the others set m_bStopped, m_fAge and m_RunMode.
 //
 // (The comment lines in this file are line-number padding for the EngAlloc calls; the two
 // #line directives below restore the original numbering after shorter functions.)
@@ -82,8 +82,8 @@ void GenHeightControl::Action(float dt)
     sRuntimeInstance *c;
     if (!m_bStopped) {
         for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(0x2D4176A5))
-                FLD(bool, c, 0x8D) = true;
+            if (c->IsKindOf(PARTICLEGENERATOR_CLASSID))
+                ((ParticleGenerator *)c)->m_bStopped = true;
         m_bStopped = true;
         return;
     }
@@ -91,8 +91,8 @@ void GenHeightControl::Action(float dt)
     STAB_RET(!obj->parent || !obj->parent->parent) VectorInverseTransform(p, obj->parent->parent->world, obj->world.t);
     bool off = p[1] < m_fMin || p[1] > m_fMax ? true : false;
     for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-        if (c->IsKindOf(0x2D4176A5))
-            FLD(bool, c, 0x8D) = off;
+        if (c->IsKindOf(PARTICLEGENERATOR_CLASSID))
+            ((ParticleGenerator *)c)->m_bStopped = off;
 }
 #line 80 // LAYOUT
 
@@ -267,9 +267,9 @@ void GenInvisibleControl::Action(float dt)
         return;
     if (m_bStopParticles) {
         for (sRuntimeInstance *c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(0x2D4176A5)) {
-                FLD(float, c, 0x80) = 1.0f;
-                FLD(int, c, 0x40) = 0;
+            if (c->IsKindOf(PARTICLEGENERATOR_CLASSID)) {
+                ((ParticleGenerator *)c)->m_fAge = 1.0f;
+                ((ParticleGenerator *)c)->m_RunMode = 0;
             }
     }
     if (m_bMakeGlobal) {
@@ -304,27 +304,27 @@ void GenSpeedControl::Action(float dt)
             i = 0;
             for (c = (sRuntimeInstance *)obj->_unk_0xa0; c && i < 6; c = (sRuntimeInstance *)c->next, i++) {
                 m_pSavedGen[i] = 0;
-                if (c->IsKindOf(0x2D4176A5)) {
-                    float *g = (float *)c;
+                if (c->IsKindOf(PARTICLEGENERATOR_CLASSID)) {
+                    ParticleGenerator *g = (ParticleGenerator *)c;
                     s = (float *)m_Saved + 7 * i;
-                    s[0] = g[0x13]; s[1] = g[0x14]; s[2] = g[0x15]; s[3] = g[0x17];
-                    s[4] = g[0x19]; s[5] = g[0x1A]; s[6] = g[0x1B];
-                    g[0x13] = 0; g[0x14] = 0; g[0x15] = 0; g[0x17] = 0; g[0x1B] = 0; g[0x1A] = 0; g[0x19] = 0;
+                    s[0] = g->m_VelocityScale; s[1] = g->m_WeightScale; s[2] = g->m_SizeScale; s[3] = g->m_OpacityScale;
+                    s[4] = g->m_LocalWind[0]; s[5] = g->m_LocalWind[1]; s[6] = g->m_LocalWind[2];
+                    g->m_VelocityScale = 0; g->m_WeightScale = 0; g->m_SizeScale = 0; g->m_OpacityScale = 0; g->m_LocalWind[2] = 0; g->m_LocalWind[1] = 0; g->m_LocalWind[0] = 0;
                     m_pSavedGen[i] = c;
                 }
             }
             m_bInit = true;
         } else if (dt != 0.0f) {
             for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next) {
-                if (!c->IsKindOf(0x2D4176A5) || FLD(bool, c, 0x8D))
+                if (!c->IsKindOf(PARTICLEGENERATOR_CLASSID) || ((ParticleGenerator *)c)->m_bStopped)
                     continue;
                 for (i = 0; i < 6 && m_pSavedGen[i] != c; i++)
                     ;
                 if (i == 6)
                     continue;   // not one of the generators taken at the start (the original: whatever sat there)
-                float *g = (float *)c;
+                ParticleGenerator *g = (ParticleGenerator *)c;
                 s = (float *)m_Saved + 7 * i;
-                float v2 = g[0x39] * g[0x39] + g[0x38] * g[0x38]; v2 = v2 + g[0x37] * g[0x37];
+                float v2 = g->m_Velocity[2] * g->m_Velocity[2] + g->m_Velocity[1] * g->m_Velocity[1]; v2 = v2 + g->m_Velocity[0] * g->m_Velocity[0];
                 int bits = (*(unsigned int *)&v2 >> 1) + 0x1FBC4B00;
                 float v = *(float *)&bits;
                 if (v <= m_fMin)
@@ -336,8 +336,8 @@ void GenSpeedControl::Action(float dt)
                 else {
                     v /= m_fRange;
                     v = (2.0f - v) * v; }
-                g[0x13] = v * s[0]; g[0x14] = v * s[1]; g[0x15] = v * s[2]; g[0x17] = v * s[3];
-                g[0x19] = v * s[4]; g[0x1A] = v * s[5]; g[0x1B] = v * s[6];
+                g->m_VelocityScale = v * s[0]; g->m_WeightScale = v * s[1]; g->m_SizeScale = v * s[2]; g->m_OpacityScale = v * s[3];
+                g->m_LocalWind[0] = v * s[4]; g->m_LocalWind[1] = v * s[5]; g->m_LocalWind[2] = v * s[6];
             }
         }
         return;
@@ -353,22 +353,22 @@ void GenSpeedControl::Action(float dt)
                 do {
                     if (i >= 6)
                         break;
-                    if (c->IsKindOf(0x2D4176A5)) {
-                        float *g = (float *)c;
-                        s[-6] = g[0x13];
-                        s[-5] = g[0x14];
-                        s[-4] = g[0x15];
-                        s[-3] = g[0x17];
-                        s[-2] = g[0x19];
-                        s[-1] = g[0x1A];
-                        s[0] = g[0x1B];
-                        g[0x13] = 0;
-                        g[0x14] = 0;
-                        g[0x15] = 0;
-                        g[0x17] = 0;
-                        g[0x1B] = 0;
-                        g[0x1A] = 0;
-                        g[0x19] = 0;
+                    if (c->IsKindOf(PARTICLEGENERATOR_CLASSID)) {
+                        ParticleGenerator *g = (ParticleGenerator *)c;
+                        s[-6] = g->m_VelocityScale;
+                        s[-5] = g->m_WeightScale;
+                        s[-4] = g->m_SizeScale;
+                        s[-3] = g->m_OpacityScale;
+                        s[-2] = g->m_LocalWind[0];
+                        s[-1] = g->m_LocalWind[1];
+                        s[0] = g->m_LocalWind[2];
+                        g->m_VelocityScale = 0;
+                        g->m_WeightScale = 0;
+                        g->m_SizeScale = 0;
+                        g->m_OpacityScale = 0;
+                        g->m_LocalWind[2] = 0;
+                        g->m_LocalWind[1] = 0;
+                        g->m_LocalWind[0] = 0;
                     }
                     c = (sRuntimeInstance *)c->next;
                     i++; s += 7;
@@ -386,9 +386,9 @@ void GenSpeedControl::Action(float dt)
             do {
                 if (i >= 6)
                     return;
-                if (c->IsKindOf(0x2D4176A5) && !FLD(bool, c, 0x8D)) {
-                    float *g = (float *)c;
-                    float v2 = /* FITTED second spelling: each operand is re-read (item 5) */ g[0x39] * ((float *)c)[0x39]+ g[0x38] * ((float *)c)[0x38]; v2 = v2 + g[0x37] * ((float *)c)[0x37];
+                if (c->IsKindOf(PARTICLEGENERATOR_CLASSID) && !((ParticleGenerator *)c)->m_bStopped) {
+                    ParticleGenerator *g = (ParticleGenerator *)c;
+                    float v2 = /* FITTED second spelling: each operand is re-read (item 5) */ g->m_Velocity[2] * ((ParticleGenerator *)c)->m_Velocity[2]+ g->m_Velocity[1] * ((ParticleGenerator *)c)->m_Velocity[1]; v2 = v2 + g->m_Velocity[0] * ((ParticleGenerator *)c)->m_Velocity[0];
                     int bits = (*(unsigned int *)&v2 >> 1) + 0x1FBC4B00;
                     float v = *(float *)&bits;
                     if (v <= m_fMin)
@@ -400,13 +400,13 @@ void GenSpeedControl::Action(float dt)
                     else {
                         v /= m_fMax;
                         v = (2.0f - v) * v; }
-                    g[0x13] = v * s[-6];
-                    g[0x14] = v * s[-5];
-                    g[0x15] = v * s[-4];
-                    g[0x17] = v * s[-3];
-                    g[0x19] = v * s[-2];
-                    g[0x1A] = v * s[-1];
-                    g[0x1B] = v * s[0];
+                    g->m_VelocityScale = v * s[-6];
+                    g->m_WeightScale = v * s[-5];
+                    g->m_SizeScale = v * s[-4];
+                    g->m_OpacityScale = v * s[-3];
+                    g->m_LocalWind[0] = v * s[-2];
+                    g->m_LocalWind[1] = v * s[-1];
+                    g->m_LocalWind[2] = v * s[0];
                 }
                 c = (sRuntimeInstance *)c->next;
                 i++;

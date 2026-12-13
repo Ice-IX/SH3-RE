@@ -93,7 +93,7 @@ void BumpMap::AfterRender(sCamera *cam, Transform3D *tr, bool b)
     } else {
         sGeometry *geo = ((sObject *)target)->geometry;
         geo->_unk_0xa5 |= 4;
-        FLD(int, ((sObject *)target)->geometry, 0x64) = m_Params.m_n28;
+        *(int *)&((sObject *)target)->geometry->_unk_0x64 = m_Params.m_n28;
         sCamera::AutoNormalizeNormals(false);
     }
 }
@@ -248,17 +248,17 @@ bool BumpMap::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
                 par = l;
         }
         if (par) {
-            pc[0][0] *= FLD(float, par, 0xC0); pc[0][1] *= FLD(float, par, 0xC4); pc[0][2] *= FLD(float, par, 0xC8);
+            pc[0][0] *= ((sLight *)par)->lit[0]; pc[0][1] *= ((sLight *)par)->lit[1]; pc[0][2] *= ((sLight *)par)->lit[2];
         }
         float ld[3];
         if (amb) {
-            pc[1][0] *= FLD(float, amb, 0xC0); pc[1][1] *= FLD(float, amb, 0xC4); pc[1][2] *= FLD(float, amb, 0xC8);
+            pc[1][0] *= ((sLight *)amb)->lit[0]; pc[1][1] *= ((sLight *)amb)->lit[1]; pc[1][2] *= ((sLight *)amb)->lit[2];
             float axis[3];
             ((sObject *)amb)->world.GetColumn(axis, 1);
             VectorInverseRotate(ld, obj->world.m, axis);
         } else {
             if (par) {
-                pc[1][0] *= FLD(float, par, 0xC0); pc[1][1] *= FLD(float, par, 0xC4); pc[1][2] *= FLD(float, par, 0xC8);
+                pc[1][0] *= ((sLight *)par)->lit[0]; pc[1][1] *= ((sLight *)par)->lit[1]; pc[1][2] *= ((sLight *)par)->lit[2];
             }
             VectorInverseRotate(ld, obj->world.m, *(float (*)[3])&m_Params.m_fHrzAngle);
         }

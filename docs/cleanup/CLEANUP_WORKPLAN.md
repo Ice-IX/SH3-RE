@@ -1649,6 +1649,12 @@ listed here and in the commit):
   CSimUnitBase: its object, m_Frame.r), m_Yaw.m_f14 (bearing), m_n130 (mode flags), m_p158 (barrel); SetBearing /
   SetElevation / ElevationFor / RangeFor are OrderYaw / OrderPitch / vf33 / vf34. Accepted (codegen-only):
   MoveCannon::Message passes vf33's second argument as float 0.0f (sub esp + mov) where the view pushed int 0 (same bits).
+- SH3Controllers batch 4: GenControl's generators (class 0x2D4176A5) are Particles.act's ParticleGenerator (include on
+  comment line 3, no line moves): m_bStopped / m_fAge / m_RunMode, and GenSpeedControl's float indices g[0x13..0x1B] /
+  g[0x37..0x39] are m_VelocityScale / m_WeightScale / m_SizeScale / m_OpacityScale / m_LocalWind[3] / m_Velocity[3].
+  BumpMap reads the parallel / ambient lights' sLight::lit and writes geometry->_unk_0x64. Accepted (codegen-only):
+  BumpMap::BeforeRender's pixel-shader constant products after VectorInverseRotate use other stack slots and order.
+  C9 note: RayTracedHalo.h's HALOLIGHT_CLASSID 0x2D4176A5 is the ParticleGenerator class id.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
