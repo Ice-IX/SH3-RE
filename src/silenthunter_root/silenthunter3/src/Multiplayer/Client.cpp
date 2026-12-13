@@ -70,29 +70,7 @@ public:
     virtual short Stop();                                   // 26
 };
 
-// The game-service library's bit stream (our view; ctor 0x10038360, the destructor is an empty
-// out-of-line function, ICF-folded to 0x100085e0).
-class CGSBitStream
-{
-public:
-    int   m_bRead;              // +0x00
-    char *m_pBuffer;            // +0x04
-    int   m_nMax;               // +0x08
-    int   m_nSize;              // +0x0C
-
-    CGSBitStream();
-    ~CGSBitStream();
-    void SetReadBuffer(char *buf, int size);                // 0x100381e0
-    void SetWriteBuffer(char *buf, int size);               // 0x10038200
-    bool ReadInt(unsigned int *v);                          // 0x10038510
-    bool WriteInt(unsigned int v);                          // 0x10038420
-    bool SerializeInt(int *v)
-    {
-        if (m_bRead)
-            return ReadInt((unsigned int *)v);
-        return WriteInt(*v);
-    }
-};
+#include "GameService/Source/GSBitStream.h"   // CGSBitStream, the game-service library's message stream
 
 // The start-of-game message (our names): the start time, a parameter of StartGame and the
 // player list.
@@ -983,7 +961,7 @@ short CClient::SetBarrier(int id)
     bs.SerializeInt(&v);
     m_Barriers[id].m_bSet = true;
     STAB_DO(m_nStabWaitStart[id] = GetTickCount() | 1)    // MP-106: the wait starts (0 = none)
-    return SendMessage(0x66, buf, bs.m_nSize, 0, 0x30);
+    return SendMessage(0x66, buf, bs.GetSize(), 0, 0x30);
 }
 
 // Host side: start (or with start == 0 stop) the game.  Numbers the players' slots in list order,
@@ -1068,7 +1046,7 @@ void CClient::OnTimeout()
             bs.SetWriteBuffer(buf, sizeof(buf));
             bs.SerializeInt(&i);
             bs.SerializeInt((int *)&t);
-            SendMessage(0x67, buf, bs.m_nSize, 0, 0x30);
+            SendMessage(0x67, buf, bs.GetSize(), 0, 0x30);
         }
     }
 }

@@ -42,6 +42,13 @@ public:
     bool ReadByte(unsigned char *v);
     bool ReadShort(unsigned short *v);
     bool ReadInt(unsigned int *v);
+    // FITTED: the controllers' (Client.cpp) read-or-write of an int, inlined at each call in the original
+    bool SerializeInt(int *v)
+    {
+        if (m_pRead)
+            return ReadInt((unsigned int *)v);
+        return WriteInt(*v);
+    }
 };
 
 #endif

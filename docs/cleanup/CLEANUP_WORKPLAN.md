@@ -1773,6 +1773,9 @@ listed here and in the commit):
   V1: four functions differ only in g_pListener's mangled name (now SMicrophone *).
   C9: SdDetect::m_fSpeed is the contact's sonar detection rate, not a speed.
 - SdShipCtl's two SonarTarget identifier writes ((char *)c + 0x48) read SonarTarget::m_szIdent. V1: PASS.
+- Multiplayer: Client.cpp's and SessionInfo.cpp's CGSBitStream views go; both include GameService/Source/GSBitStream.h
+  (the view's m_bRead / m_pBuffer / m_nSize are m_pRead / m_pWrite / m_nPos, read through GetSize()); Client.cpp's
+  inline SerializeInt moves into the header (FITTED). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

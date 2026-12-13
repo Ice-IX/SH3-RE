@@ -8,21 +8,7 @@
 #include "MultiplayerShared.h"
 #include "MPStream.h"
 #include "../Stability/Stability.h"
-// The game-service library's bit stream (our view; ctor 0x10038360, the destructor is an empty
-// out-of-line function, ICF-folded to 0x100085e0).
-class CGSBitStream
-{
-public:
-    CGSBitStream();
-    ~CGSBitStream();
-    void SetWriteBuffer(char *buf, int size);               // 0x10038200
-    void SetReadBuffer(char *buf, int size);                // 0x100381e0
-    bool WriteByte(unsigned char v);                        // 0x100383b0
-    bool WriteString(char *s, int size);                    // 0x10038220 (P12: was WriteBytes, 0x10038270)
-    bool ReadByte(unsigned char *v);                        // 0x100384a0
-    bool ReadString(char *s, int size);                     // 0x100382c0 (P12: was ReadBytes, 0x10038310)
-    char m_Data[0x10];
-};
+#include "GameService/Source/GSBitStream.h"   // CGSBitStream, the game-service library's message stream
 
 #include "PlayerId.h"      // SPlayerId
 
