@@ -1567,6 +1567,10 @@ listed here and in the commit):
   accepted order-only difference: SoundSM's g_SoundSMRegister and s_stabSw_FixCrewSoundVariant6 trade places in .data
   (SetSoundVariant's instructions keep their bytes; only the nearest symbol label changes). CP PlayerHull renamed by
   return type (not in sh3.order).
+- GameInfoSensor_decls.h: CUnitObj (a CGameInfoTorpedo's target) is SH3Sim's amun_Torpedo / CSimController (m_net is
+  m_pNet, m_a0 m_pA0 (its pointee, a block of unknown type, stays the small view STorpA0), m_range m_fF8 - so the
+  "target range" is that field, named a timer in Torpedo.h: to settle in C9); CUnitNet is CSimNetCtl (m_model is
+  m_pCtl, tested IsKindOf(SIMAMMO_CLASSID)). CDetection / CSensorsObj stay for the Sensors pass. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -29,9 +29,9 @@ inline MsgNet::IBaseObject *FindNetObject(MsgNet::SIDNet id)     // FITTED: non-
 // Range to the target unit, or 0 when it is not known.
 inline float TargetRange(void *target)                          // FITTED: non-static, as FindNetObject
 {
-    CUnitObj *t = (CUnitObj *)target;
-    if (t && t->m_a0 && t->m_a0->m_4 && t->m_a0->m_8)
-        return t->m_range;
+    amun_Torpedo *t = (amun_Torpedo *)target;
+    if (t && t->m_pA0 && ((STorpA0 *)t->m_pA0)->m_4 && ((STorpA0 *)t->m_pA0)->m_8)
+        return t->m_fF8;
     return 0.0f;
 }
 
@@ -270,10 +270,10 @@ void CGameInfoTorpedo::Action(float dt)
     }
     if (m_target.IsNil())
     {
-        CUnitObj *t = (CUnitObj *)target;
-        if (t && t->m_net)
+        CSimController *t = (CSimController *)target;
+        if (t && t->m_pNet)
         {
-            m_target = t->m_net->GetID();
+            m_target = t->m_pNet->GetID();
             FindNetObject(m_target);
         }
     }
@@ -283,11 +283,11 @@ void CGameInfoTorpedo::Action(float dt)
 // FUNCTION: SH3 0x00501590
 void CGameInfoTorpedo::AttachToTarget()
 {
-    CUnitNet *unit = static_cast<CUnitNet *>(FindNetObject(m_target));
+    CSimNetCtl *unit = static_cast<CSimNetCtl *>(FindNetObject(m_target));
     if (unit)
     {
-        sObject *model = unit->m_model;
-        if (model && model->IsKindOf(0x3689b344))
+        CSimController *model = unit->m_pCtl;
+        if (model && model->IsKindOf(SIMAMMO_CLASSID))
         {
             Link((sAutoList **)&model->controllers);
             Assign(model, 0, 0);

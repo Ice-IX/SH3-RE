@@ -38,23 +38,11 @@ struct CDetection
 
 #include "../Sensors/SensorsObj.h"   // CSensorsObj (the sensors node of a unit model), CSensorParams
 
-// A unit object as seen through sController::target.
-struct CUnitObj
-{
-    PAD(0, 0x54);
-    struct CUnitNet *m_net;     // +0x54
-    PAD(0x58, 0xa0);
-    struct { PAD(0, 4); void *m_4; void *m_8; } *m_a0;  // +0xa0
-    PAD(0xa4, 0xf8);
-    float m_range;              // +0xf8
-};
-
-// The network side of a unit: IBaseObject subobject at +0x40, model at +0x80.
-struct CUnitNet : public sController, public MsgNet::IBaseObject
-{
-    PAD(0x44, 0x80);
-    sObject *m_model;           // +0x80
-};
+// The torpedo a CGameInfoTorpedo is attached to (its target): SH3Sim's amun_Torpedo, whose network side is a
+// CSimNetCtl (m_pNet; m_pCtl the torpedo again on another machine).
+#include "../Sim/Torpedo.h"
+// The block amun_Torpedo::m_pA0 owns (CSimAmmo, type not identified): the two pointers TargetRange tests.
+struct STorpA0 { void *m_0; void *m_4; void *m_8; };
 
 // The MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream.
 #include "../SH3/Pages/NetStream.h"
