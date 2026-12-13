@@ -1714,6 +1714,14 @@ listed here and in the commit):
   m_flags2 = m_n18, m_range = m_fRange, m_70 = m_afRate[3]). GetSensor (0x4a50f0, NavMap.cpp) is an sh3.exe-side member of
   cmdr_AIFight. Renames (sh3.order): GetSensor, CSensorsCtl::Detect. V1: PASS (with the pairs). C9 notes: obj_Sensor::m_bD8 is
   the "switched on" flag; GameInfoSensor's "m_d8->m_4 set" is the commander's gun list.
+- Sensors 2: Sensors.cpp's SSubController / SSmokeSource / SPropeller views go. The unit controller (0x2dd99997) is
+  SH3Sim's unit_Ship (SHIP_CLASSID; CSensorsCtl::m_pSub), Detect's obj a CSimUnit, the occluders obj_Hydro: m_pos =
+  m_Frame.t, m_fVelX / m_fVelZ = m_Frame.r.m[0][2] / m_Frame.r.m[2][2] (the heading column, not a velocity), m_fMinWidth /
+  m_fWidthScale = m_v124[0] / [2], m_pUnit = SSimFound::m_p, m_fKeelDepth = m_f180, occluder width scale / min = m_fLength /
+  m_fBeam, m_fNoise = m_300.m_f14 (eng_rpm), m_pProps / m_nProps / m_fSpeed = m_pRecs / m_nRecs / m_fRate, m_pSmoke =
+  unit_Submarine::m_pParts (obj_Extensible::GetHeight), GetAllUnits / GetUnits / GetVisibility = Get44980 / Get45988 /
+  GetLight; +0xf4 = m_vV, CUnitGroup +0x24 = m_units, GameplaySettings +0x24 = m_bSwitch[9]. SUnitNode / SGeomBox stay
+  (Detect's LTCG operand order, see the comment). Rename: Detect. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

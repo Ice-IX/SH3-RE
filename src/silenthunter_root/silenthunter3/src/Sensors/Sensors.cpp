@@ -11,7 +11,7 @@
 // warning), and writes the result into the contact list that the map, the crew reports and the
 // AI read.  The mechanics are summarised in docs/mechanics/sensors.md.
 //
-// Units: sim positions (SSubController::m_pos) and ranges are metres; scene-node coordinates
+// Units: sim positions (unit_Ship::m_Frame.t) and ranges are metres; scene-node coordinates
 // (sObject::world.t, SUnitNode m_fX..m_fZ, bounding boxes) are in tens of metres, hence the many `* 10.0f`
 // and `* 0.1f` conversions.  Bearings and arcs are degrees 0..360; dt is seconds of game time.
 #include <float.h>
@@ -100,6 +100,8 @@ struct SUnitObject {                 // the root object of the unit (class 0x775
     SCrewState* m_pCrew;             // +83c
 };
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState: an object's damage zones
+#include "../Sim/Extensible.h"      // obj_Extensible (a submarine's masts)
+#include "../Sim/Submarine.h"       // unit_Ship / unit_Submarine (the units' controllers), obj_Hydro, CSimUnit
 #include "../Sim/AICmdr.h"          // cmdr_AIUnit: the commanders list (GetUnits; m_Link.m_pTarget the unit's controller, m_pRecord its CUnit)
 struct SGeomBox {
     char _a[0x74];
@@ -107,7 +109,7 @@ struct SGeomBox {
     char _b[0x80 - 0x78];
     float m_fTop;                    // +80
 };
-// SSubController::m_pNode, Kernel's sObject (+0x28 geometry, +0x60 local.t[1], +0x90 world.t) with its geometry's
+// CSimUnit::target, Kernel's sObject (+0x28 geometry, +0x60 local.t[1], +0x90 world.t) with its geometry's
 // bounding box (sGeometry +0x74 bboxMin[1], +0x80 bboxMax[1]): kept as flat members (cleanup C5) because Detect's
 // LTCG code depends on them: the nested world.t[k] / bboxMax[k] of the real classes cost temporaries that turn the
 // operand order of `g_fSensorWaves * m_fWavesFactor` (a NaN-only difference, not accepted: as vf42 / SetParameters).
@@ -120,64 +122,6 @@ struct SUnitNode {
     float m_fX;                      // +90
     float m_fY;                      // +94
     float m_fZ;                      // +98
-};
-struct SSmokeSource {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual float GetHeight(int a);                                 // +70
-};
-struct SPropeller {                  // a propeller of a submarine (0x20 bytes)
-    char _a[0x0c];
-    float m_fSpeed;                  // +0c
-    char _b[0x20 - 0x10];
-};
-// A unit controller (the player's, and every detected unit's; class 0x2dd99997 for subs).
-struct SSubController {
-    virtual void _v00(); virtual void _v04();
-    virtual bool IsKindOf(unsigned int id);                         // +08
-    virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40();
-    virtual SSimAutoList* GetAllUnits();                            // +44 the floating units (m_nC: their controllers)
-    virtual void _v48(); virtual void _v4c();
-    virtual SSimAutoList* GetUnits();                               // +50 the commanders (m_nC: cmdr_AIUnit)
-    virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual void _v70(); virtual void _v74(); virtual void _v78(); virtual void _v7c();
-    virtual void _v80(); virtual void _v84(); virtual void _v88(); virtual void _v8c();
-    virtual void _v90(); virtual void _v94();
-    virtual float GetVisibility(float* dir);                        // +98
-    char _a[0x2c - 4];
-    SUnitNode* m_pNode;              // +2c
-    char _b[0x94 - 0x30];
-    float m_fVelX;                   // +94
-    char _c[0xac - 0x98];
-    float m_fVelZ;                   // +ac
-    float m_pos[3];                  // +b0 (y = depth)
-    char _d[0x124 - 0xbc];
-    float m_fMinWidth;               // +124
-    char _e[0x12c - 0x128];
-    float m_fWidthScale;             // +12c
-    CUnit* m_pUnit;                  // +130
-    char _f[0x180 - 0x134];
-    float m_fKeelDepth;              // +180
-    char _g[0x188 - 0x184];
-    float m_fOccluderWidthScale;     // +188
-    float m_fOccluderMinWidth;       // +18c
-    char _h[0x314 - 0x190];
-    float m_fNoise;                  // +314
-    char _i[0x320 - 0x318];
-    SPropeller* m_pProps;            // +320
-    int m_nProps;                    // +324
-    char _j[0x4a0 - 0x328];
-    SSmokeSource* m_pSmoke[6];       // +4a0
 };
 #include "../SH3Controllers/SensorData.h"   // CSensorData: the unit's sensors (CSensorsCtl::m_sensors)
 
@@ -346,32 +290,32 @@ CSensorsCtl::CSensorsCtl(sRuntimeInstance** list, unsigned int id)
 // (3) for the visual/radar/sonar/hydrophone bits (0xf): occlusion by nearer units and a terrain
 // line-of-sight ray; (4) the contact update (and the group leader's group contact).
 // FUNCTION: SH3 0x00518700 -- fableX12: MATCH (4134 bytes) with the statements of its MATCH twin in Mission/CrewAI.cpp (the gun's line-of-sight test): the visible height in `top` again (frame 0xbc), `seen = 0` in front of the class call, the bounds wrapped in a scratch variable `a` that is also 1 / proj, a guard + do-while over the units with `sub` behind the guard, Sub3 + Dot3 for the projection, the terrain ray's statement order (x, z, y; aim array; tmin first), smoke declared behind targetTop, no `h` local in the waves term (hB8: target speed, terrain ray, m_pUnit bearings, NaN-exact compares; fableX11: the two arc loops)
-void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* target, cmdr_AIFight* holder,
+void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cmdr_AIFight* holder,
                          unsigned long now, float dt)
 {
-    SSubController* targetSub = obj->IsKindOf(0x2dd99997) ? obj : 0;
+    unit_Ship* targetSub = obj->IsKindOf(SHIP_CLASSID) ? (unit_Ship*)obj : 0;
     float dir[3];
-    Sub3(dir, obj->m_pos, m_pSub->m_pos);   // the second pointer is materialised (`add eax, 0xb0' behind the first fsub, 0x518745)
+    Sub3(dir, obj->m_Frame.t, m_pSub->m_Frame.t);   // the second pointer is materialised (`add eax, 0xb0' behind the first fsub, 0x518745)
     float dist = Normalize(dir, dir);
-    CUnit* own = m_pSub->m_pUnit;
+    CUnit* own = m_pSub->m_p;
     float bearing = BearingTo((CEarthCoords*)own, m_fUnitHeading, (CEarthCoords*)target);
     float aspect = ElevationTo((CEarthCoords*)own, m_fCrewEfficiency, (CEarthCoords*)target);
-    SUnitNode* node = obj->m_pNode;
+    SUnitNode* node = ((SUnitNode*)obj->target);
     float targetBottom = (node->m_pBox->m_fBottom + node->m_fBaseY) * 10.0f;
     float targetTop = (node->m_pBox->m_fTop + node->m_fBaseY) * 10.0f;
     float smoke = 0.0f;   // fableX12: declared behind targetTop (the younger symbol is the first operand of `smoke + targetTop`: `fld smoke` hoisted in front of both arms at 0x518e33, and 0x518f8a)
-    if (obj->IsKindOf(0x2e7a6593)) {
+    if (obj->IsKindOf(SUBMARINE_CLASSID)) {
         for (int k = 0; k < 6; k++) {
-            if (obj->m_pSmoke[k]) {
-                float h = obj->m_pSmoke[k]->GetHeight(0);
+            if (((unit_Submarine*)obj)->m_pParts[k]) {
+                float h = ((unit_Submarine*)obj)->m_pParts[k]->GetHeight(false);
                 if (h > smoke)
                     smoke = h;
             }
         }
     }
-    float width = (float)fabs(dir[0] * obj->m_fVelZ - dir[2] * obj->m_fVelX) * obj->m_fWidthScale;
-    if (width < obj->m_fMinWidth)
-        width = obj->m_fMinWidth;
+    float width = (float)fabs(dir[0] * obj->m_Frame.r.m[2][2] - dir[2] * obj->m_Frame.r.m[0][2]) * obj->m_v124[2];
+    if (width < obj->m_v124[0])
+        width = obj->m_v124[0];
 
     // Target sub-only terms: GetDieselMaxSpeed (its diesels' top speed; it divides the enemy-speed factor),
     // the sub's own noise level, its speed in knots and the mean |speed| of its propellers.
@@ -380,21 +324,21 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     float propNoise = 0.001f;
     float speed = 0.0f;                 // the target's speed (reported as the contact's speed)
     if (targetSub) {
-        subMaxSpeed = SENSORS_MAX(0.001f, GetDieselMaxSpeed((unit_Ship*)targetSub));
-        subNoise = SENSORS_MAX(0.001f, targetSub->m_fNoise);
-        speed = GetSpeedKnots((unit_Ship*)targetSub);
-        int n = targetSub->m_nProps;
+        subMaxSpeed = SENSORS_MAX(0.001f, GetDieselMaxSpeed(targetSub));
+        subNoise = SENSORS_MAX(0.001f, targetSub->m_300.m_f14);
+        speed = GetSpeedKnots(targetSub);
+        int n = targetSub->m_nRecs;
         if (n) {
 
             for (int p = 0; p < n; p++)
-                propNoise += (float)fabs(targetSub->m_pProps[p].m_fSpeed);
+                propNoise += (float)fabs(targetSub->m_pRecs[p].m_fRate);
             propNoise = propNoise / n;
         }
     }
 
     // Friendly human players see each other.
     if (target->m_nCommander == 2 && target->m_nSide == m_pUnit->m_nSide) {
-        g_pContactsMgr->UpdateContact((CTypeID*)target, now, target, (float*)((char*)obj + 0xf4), target->m_fHeading, speed, 1,
+        g_pContactsMgr->UpdateContact((CTypeID*)target, now, target, obj->m_vV, target->m_fHeading, speed, 1,
                                       target->m_eType, target->m_nSide, 1);
         return;
     }
@@ -541,7 +485,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
                 continue;
         }
         if (prm->m_fLightFactor > 0.0f) {
-            prob = prob * (obj->GetVisibility(dir) / prm->m_fLightFactor);
+            prob = prob * (obj->GetLight(dir) / prm->m_fLightFactor);
             if (prob <= 0.0f)
                 continue;
         }
@@ -571,7 +515,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
             }
         }
         if (prm->m_fSpeedFactor != 0.0f && RealisticSensors()) {
-            prob *= 1.0f - GetSpeedKnots((unit_Ship*)m_pSub) * (prm->m_fSpeedFactor / m_fOwnMaxSpeed);
+            prob *= 1.0f - GetSpeedKnots(m_pSub) * (prm->m_fSpeedFactor / m_fOwnMaxSpeed);
             if (prob <= 0.0f)
                 continue;
         }
@@ -629,19 +573,19 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     float right = a;
     if (!(target->m_eType >= 300 && target->m_eType <= 306) && RealisticSensors()) {
         // fableX12: sh3.exe loads m_pSub into a frame slot BEHIND the empty test (0x5192a3) and tests once: a guard and a do-while (item 197 C)
-        SSimAutoList* e = m_pSub->GetAllUnits(); if (e) { SSubController* sub = m_pSub; do {
-            SSubController* o = (SSubController*)e->m_nC;
+        SSimAutoList* e = (SSimAutoList*)m_pSub->Get44980(); if (e) { unit_Ship* sub = m_pSub; do {
+            obj_Hydro* o = (obj_Hydro*)e->m_nC;
             if (o == sub || obj == o)
                 continue;
-            CUnit* ou = o->m_pUnit;
+            CUnit* ou = o->m_p;
             if (!ou || (ou->m_eType >= 300 && ou->m_eType <= 306))
                 continue;
-            float rel[3]; Sub3(rel, o->m_pos, sub->m_pos); float proj = Dot3(rel, dir);   // the three differences first (0x5192d1)
+            float rel[3]; Sub3(rel, o->m_Frame.t, sub->m_Frame.t); float proj = Dot3(rel, dir);   // the three differences first (0x5192d1)
             if (proj <= 1.0f || proj >= dist)
                 continue;
-            float ow = (float)fabs(dir[0] * o->m_fVelZ - dir[2] * o->m_fVelX) * o->m_fOccluderWidthScale;
-            if (ow < o->m_fOccluderMinWidth)
-                ow = o->m_fOccluderMinWidth;
+            float ow = (float)fabs(dir[0] * o->m_Frame.r.m[2][2] - dir[2] * o->m_Frame.r.m[0][2]) * o->m_fLength;
+            if (ow < o->m_fBeam)
+                ow = o->m_fBeam;
             a = 1.0f / proj;          // fableX12: the scratch variable again (as `t` in the CrewAI twin): the older symbol is stored and read back, `fstp [a] / fmul [a]` (0x519340)
             ow = ow * a * dist;
             float ob = (float)atan2(ou->m_dX - m_pUnit->m_dX, ou->m_dZ - m_pUnit->m_dZ) * 57.2957763671875f;
@@ -654,7 +598,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
             bool coversRight = IsAngleBetween(right, oleft, oright);
             if (!(seen & 0xf))
                 continue;
-            SUnitNode* on = o->m_pNode;
+            SUnitNode* on = ((SUnitNode*)o->target);
             float tTop = (node->m_pBox->m_fTop + node->m_fBaseY) * 10.0f - bestHeight;
             float oTop = ((on->m_pBox->m_fTop + on->m_fBaseY) * 10.0f - bestHeight) * a * dist;
             if (tTop < oTop) {
@@ -673,12 +617,12 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     }
     if (seen & 0xf) {
         // Line of sight against the terrain.
-        // fableX12: the statements of the MATCH twin in Mission/CrewAI.cpp (its terrain test): x, z, then y; the aim point in an array; tmin first; the length behind the direction; no node local (m_pSub->m_pNode walked per coordinate, 0x51947b)
+        // fableX12: the statements of the MATCH twin in Mission/CrewAI.cpp (its terrain test): x, z, then y; the aim point in an array; tmin first; the length behind the direction; no node local (((SUnitNode*)m_pSub->target) walked per coordinate, 0x51947b)
         float from[3];
-        from[0] = m_pSub->m_pNode->m_fX;
-        from[2] = m_pSub->m_pNode->m_fZ;
+        from[0] = ((SUnitNode*)m_pSub->target)->m_fX;
+        from[2] = ((SUnitNode*)m_pSub->target)->m_fZ;
         from[1] = bestHeight * 0.1f;
-        SUnitNode* tn = obj->m_pNode; float ray[3]; float aim[3];
+        SUnitNode* tn = ((SUnitNode*)obj->target); float ray[3]; float aim[3];
         aim[0] = tn->m_fX;
         aim[2] = tn->m_fZ;
         aim[1] = (tn->m_pBox->m_fTop - tn->m_pBox->m_fBottom) * 0.3f + tn->m_fY;
@@ -699,12 +643,12 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     if (!(seen & 1) && contact && (contact->m_flags & 1) &&
         now - contact->m_samples[0].m_time <= 2)
         return;
-    g_pContactsMgr->UpdateContact((CTypeID*)target, now, target, (float*)((char*)obj + 0xf4), target->m_fHeading,
+    g_pContactsMgr->UpdateContact((CTypeID*)target, now, target, obj->m_vV, target->m_fHeading,
                                   speed, seen, target->m_eType, target->m_nSide, 1);
     if (target->m_pGroup && target->IsGroupCmdr())
-        g_pContactsMgr->UpdateContact((CTypeID*)target->m_pGroup, now, target, (float*)((char*)obj + 0xf4),
+        g_pContactsMgr->UpdateContact((CTypeID*)target->m_pGroup, now, target, obj->m_vV,
                                       target->m_fHeading, speed, seen, target->m_eType, target->m_nSide,
-                                      ((TVector<CUnit*>*)((char*)target->m_pGroup + 0x24))->m_size);
+                                      target->m_pGroup->m_units.m_size);
 }
 
 // The normal detection pass: every other unit of the scene (except types 105, 203, 306, 408 and
@@ -714,7 +658,7 @@ void CSensorsCtl::UpdateSensors(float dt)
 {
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
     UpdateSensorStates(dt);
-    for (SSimAutoList* e = m_pSub->GetUnits(); e; e = (SSimAutoList*)e->next) {
+    for (SSimAutoList* e = (SSimAutoList*)m_pSub->Get45988(); e; e = (SSimAutoList*)e->next) {
         cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nC;
         CUnit* u = h->m_pRecord; STAB_DO(if (!u || !h->m_Link.m_pTarget) continue)   // MP-23: a unit controller without its CUnit
         if (u == m_pUnit)
@@ -724,9 +668,9 @@ void CSensorsCtl::UpdateSensors(float dt)
         if (!u->m_pszClass || !u->m_pszName || !u->m_pszCountry || *(int*)u->m_pszClass == 'LLUN' ||
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')
             continue;
-        char* data = (char*)h->m_Link.m_pTarget;
+        CSimUnit* data = (CSimUnit*)h->m_Link.m_pTarget;
         sUnitContact* contact = g_pContactsMgr->FindContact((CTypeID*)u);
-        Detect((SSubController*)data, contact, u, (cmdr_AIFight*)h, now, dt);
+        Detect(data, contact, u, (cmdr_AIFight*)h, now, dt);
     }
 }
 
@@ -738,14 +682,14 @@ void CSensorsCtl::UpdateOmniscient()
 {
     CSensorsCtl* self = this;
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
-    float depth = m_pSub->m_pos[1] - m_pSub->m_fKeelDepth;
-    for (SSimAutoList* e = m_pSub->GetUnits(); e; e = (SSimAutoList*)e->next) {
+    float depth = m_pSub->m_Frame.t[1] - m_pSub->m_f180;
+    for (SSimAutoList* e = (SSimAutoList*)m_pSub->Get45988(); e; e = (SSimAutoList*)e->next) {
         cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nC;
         CUnit* u = h->m_pRecord;
         if (!u || !u->m_pszClass || !u->m_pszName || !u->m_pszCountry || *(int*)u->m_pszClass == 'LLUN' ||
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')
             continue;
-        char* data = (char*)h->m_Link.m_pTarget;
+        CSimUnit* data = (CSimUnit*)h->m_Link.m_pTarget;
         if (!((sObject*)u->m_pObject)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0))
             continue;
         long type = u->m_eType;
@@ -753,18 +697,18 @@ void CSensorsCtl::UpdateOmniscient()
             continue;
         CUnit* own = self->m_pUnit;
         if (u->m_nCommander == 2 && u->m_nSide == own->m_nSide) {
-            g_pContactsMgr->UpdateContact((CTypeID*)u, now, u, (float*)(data + 0xf4), u->m_fHeading, u->m_fSpeed, 1, type,
+            g_pContactsMgr->UpdateContact((CTypeID*)u, now, u, data->m_vV, u->m_fHeading, u->m_fSpeed, 1, type,
                                           u->m_nSide, 1);
         } else if (!(own->DistanceTo(*u) > 15000.0)) {
             unsigned int flags = 8;
             if (depth > -14.0f)
                 flags = 9;
-            g_pContactsMgr->UpdateContact((CTypeID*)u, now, u, (float*)(data + 0xf4), u->m_fHeading, u->m_fSpeed, flags,
+            g_pContactsMgr->UpdateContact((CTypeID*)u, now, u, data->m_vV, u->m_fHeading, u->m_fSpeed, flags,
                                           type, u->m_nSide, 1);
             if (u->m_pGroup && u->IsGroupCmdr())
-                g_pContactsMgr->UpdateContact((CTypeID*)u->m_pGroup, now, u, (float*)(data + 0xf4), u->m_fHeading,
+                g_pContactsMgr->UpdateContact((CTypeID*)u->m_pGroup, now, u, data->m_vV, u->m_fHeading,
                                               u->m_fSpeed, flags, u->m_eType, u->m_nSide,
-                                              ((TVector<CUnit*>*)((char*)u->m_pGroup + 0x24))->m_size);
+                                              u->m_pGroup->m_units.m_size);
         }
     }
 }
@@ -790,8 +734,8 @@ void CSensorsCtl::Action(float dt)
         while (root->parent)
             root = root->parent;
         m_pRootUnit = ((sVirtual*)root)->IsKindOf(0x775abc28) ? (SUnitObject*)root : 0;
-        m_pSub = (SSubController*)utl::FindCtl((sObject*)target, 0x2dd99997, true);
-        STAB_RET(!m_pSub || !m_pRootUnit) m_pUnit = m_pSub->m_pUnit;   // MP-24: no unit controller / no unit root: stay uninitialised
+        m_pSub = (unit_Ship*)utl::FindCtl((sObject*)target, SHIP_CLASSID, true);
+        STAB_RET(!m_pSub || !m_pRootUnit) m_pUnit = m_pSub->m_p;   // MP-24: no unit controller / no unit root: stay uninitialised
         if (m_pUnit) {
             utl::FullHSweep::Sweep(m_pUnit->m_pObject, this, 0xab9c88fd, 0x19);
             m_bNoSensors = true;
@@ -813,7 +757,7 @@ void CSensorsCtl::Action(float dt)
     g_fSensorWaves = (waves - g_fSensorWaves) * t * 0.1f + g_fSensorWaves;
     if (!(g_fSensorWaves > 0.0001f))
         g_fSensorWaves = 0.0001f;
-    m_fUnitHeading = m_pSub->m_pUnit->m_fHeading;
+    m_fUnitHeading = m_pSub->m_p->m_fHeading;
     m_fCrewEfficiency = GetObjectHeading((sController*)m_pSub);
     m_fOwnMaxSpeed = GetDieselMaxSpeed((unit_Ship*)m_pSub) < 0.001f ? 0.001f : GetDieselMaxSpeed((unit_Ship*)m_pSub);
     if (m_bNoSensors)
@@ -834,7 +778,7 @@ inline void Sub3(float* o, float* a, float* b) { o[0] = a[0] - b[0]; o[1] = a[1]
 // The realism option "realistic sensors" (GameplaySettings +0x24).
 inline int RealisticSensors()
 {
-    return *(int*)((char*)GetGameplaySettings() + 0x24);
+    return GetGameplaySettings()->m_bSwitch[9];
 }
 inline SYSTEMTIME* SimTime() { return &g_pSim->m_time; }
 inline void CSensorsCtl::operator delete(void* p) { EngFree(p); }   // FITTED (emission order, fableL12): the class operator delete, defined behind the class's functions, makes `scalar deleting destructor' 0x5186e0 wait for the end phase, whose head it is (sh3.exe: behind the constructor 0x518670, not behind the destructor 0x518140 that is compiled first). Same code: ??_G calls EngFree as with Kernel.h's operator delete

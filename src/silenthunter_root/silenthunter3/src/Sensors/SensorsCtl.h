@@ -4,7 +4,7 @@
 #define SENSORS_SENSORSCTL_H
 
 class CUnit;
-struct SSubController;
+class unit_Ship; class CSimUnit;
 struct SUnitObject;
 struct sUnitContact;
 class cmdr_AIFight;
@@ -18,7 +18,7 @@ struct CSensorsCtl : public sRenderController {
     char _a202[2];
     float m_fEfficiency[10];        // +204 crew efficiency of each sensor's station
     float m_fDamage[10];            // +22c the sensor's damage level, >= 0.6 disables it
-    struct SSubController* m_pSub;  // +254 the own unit's controller (class 0x2dd99997)
+    unit_Ship* m_pSub;              // +254 the own unit's controller (SHIP_CLASSID)
     CUnit* m_pUnit;                 // +258 the own unit's mission record
     float m_fUnitHeading;           // +25c own unit's heading (deg), the reference of target bearings
     float m_fCrewEfficiency;        // +260 misnamed: GetObjectHeading's value, the reference angle of target elevations
@@ -43,7 +43,7 @@ struct CSensorsCtl : public sRenderController {
     void UpdateSensorStates(float dt);
     void UpdateSensors(float dt);
     void UpdateOmniscient();
-    void Detect(struct SSubController* obj, struct sUnitContact* contact, CUnit* target, cmdr_AIFight* holder,
+    void Detect(CSimUnit* obj, struct sUnitContact* contact, CUnit* target, cmdr_AIFight* holder,
                 unsigned long now, float dt);
 };
 
