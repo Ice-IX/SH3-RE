@@ -1625,6 +1625,11 @@ listed here and in the commit):
   Dial's view (slot 14 SetValues): SH3Controllers/Dial.h cannot be included in sh3.exe, its DialCore.h has the act's
   own 0x48-byte CDial (a second class of that name; C9). StateDump prints the same bits (dumps stay comparable).
   Periscope.h's comment updated. V1: PASS.
+- PageNetSession.cpp's second declaration of CNetChat (with IChatInput / IChatInput2) goes: it includes
+  Menu/ListModelCtl_ext.h (Update = Action, Attach = Assign, m_input.Send = INetTextSink::AddText, m_input2.Reset =
+  ISaveLoad::ConfigObject). V1, accepted codegen-only: CPageNetSession::Message passes AddText's float 0 as push ecx /
+  mov [esp], 0 (and a jump size, padding); ResetAlpha's unwind funclet frees through CNetChat::operator delete
+  (EngFree, folded with the global delete it called before).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

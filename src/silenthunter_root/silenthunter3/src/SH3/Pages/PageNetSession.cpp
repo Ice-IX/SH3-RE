@@ -63,26 +63,12 @@ static const int s_sideStr[3] = { 0xcab, 0xcac, 0xcad };         // 0x5252bc
 
 
 // ---- other TUs
-struct IChatInput {
-    virtual void Send(char* text, int a, int b);    // slot 0
-};
-struct IChatInput2 {
-    virtual void Reset(int a);                      // slot 0
-};
-class CNetChat {                                    // 0x1018c bytes, ctor 0x4afa70 (Menu/ListModelCtl_ext.h)
-public:
-    CNetChat(int a);
-    virtual ~CNetChat();
-    virtual void _v01(); virtual void _v02(); virtual void _v03(); virtual void _v04();
-    virtual void _v05(); virtual void _v06(); virtual void _v07(); virtual void _v08();
-    virtual void Update(float dt);                  // slot 9 (+0x24)
-    virtual void _v10(); virtual void _v11(); virtual void _v12();
-    virtual void Attach(MenuItem* edit, int a, int b);  // slot 13 (+0x34)
-    char _04[0x68 - 4];
-    IChatInput m_input;         // +0x68
-    IChatInput2 m_input2;       // +0x6c
-    char _70[0x1018c - 0x70];
-};
+// The chat: Menu's CNetChat (a render controller; INetTextSink::AddText sends a line, ISaveLoad::ConfigObject
+// registers it).
+#include "NetSettings.h"
+#include "PageNetSync.h"
+#include "NetStream.h"
+#include "../../Menu/ListModelCtl_ext.h"
 int GetMultiplayerValue(sVirtual* obj);             // 0x44c160 (PageGame.cpp; the local client's 0xab0550ba interface, IClientPlayers)
 struct CMissionEntry {                              // CChatLines::Get (PageReplay.h CReplayEntry)
     char _00[0xc];
@@ -575,14 +561,14 @@ void CPageNetSession::ResetAlpha()
         MenuItem* edit = FindByID(0x52000009, 0, 0);
         if (edit && !m_chat) {
             m_chat = new CNetChat(0);
-            m_chat->Attach(edit, 0, 0);
+            m_chat->Assign(edit, 0, 0);
         }
         UpdateInfo(true);
         STAB_DO(if (m_chatList) ((CSubTypeList*)&m_lines)->Fill((CSubTypeListCtl*)m_chatList, 0)) STAB_ORIG(((CSubTypeList*)&m_lines)->Fill((CSubTypeListCtl*)m_chatList, 0))   // GB-15 / A2-EXE-17: Fill clears the list first
         MsgNet::IIDManager* idm = MsgNet::GetDefaultIDManager();
         unsigned char world = idm->SetCrtWorld(0);
         if (m_chat)
-            m_chat->m_input2.Reset(0);
+            m_chat->ConfigObject(0);
         CNetPageObject* obj = this;
         SIDNet id = idm->RegisterObject(obj);
         m_netID = id;
@@ -655,7 +641,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
         if (a == 0x5200000a) {
             MenuEditBox* edit = (MenuEditBox*)FindByID(0x5200000a, 0, 0); STAB_DO(if (!edit) break)   // GB-15
             if (m_chat)
-                m_chat->m_input.Send(edit->m_text, 1, 0);
+                m_chat->AddText(edit->m_text, true, 0);
             edit->SetText("");
             edit->m_editing = false;
         }
@@ -726,7 +712,7 @@ void CPageNetSession::Action(float dt)
     if (m_state != 1)
         return;
     if (m_chat)
-        m_chat->Update(dt);
+        m_chat->Action(dt);
     sRuntimeClass* cls = sRuntimeClass::GetRuntimeClass("Multiplayer.Master"); STAB_RET(!cls || !NetStateS())   // GB-14
     ((sRefTarget*)(!cls ? NULL : cls->CreateInstance(NULL, 0, 0)))->Action(dt);
     IClientConnection* sync = (IClientConnection*)GetLocalObject(0xab0440ba);
