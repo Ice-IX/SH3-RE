@@ -3,7 +3,7 @@
 #include <math.h>
 #include "RestrictedRotation.h"
 #include "ElasticPendulum.h"
-
+#include "../../Sim/Cannon.h"   // wpn_Cannon (CANNON_CLASSID): m_p158, the barrel
 #define RR_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define RR_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define RR_F(p) (*(float *)&(p))
@@ -154,7 +154,7 @@ void CRestrictedRotation::SetFromTarget()
             a[2] = r[2];
         }
         float z[3];
-        FLD(sObject *, c, 0x158)->world.GetColumn(z, 2);
+        ((sObject *)((wpn_Cannon *)c)->m_p158)->world.GetColumn(z, 2);
         GetMatrix(t.m, a, z, (GetMatrixMode)3);
         t.ToRadAngles(a, (AxisMode)4);
     } else

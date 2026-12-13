@@ -1865,6 +1865,11 @@ listed here and in the commit):
   it); the world's first controller's +0x4c (CPPlayerHull.h, CPCollisions.cpp: class not identified); the H.sie
   shared block (CPHsieCoreCalc.cpp, our layout); scene.cpp's chunk bytes (+0x11 of the editor's data); Modernization's
   MODCAMI (a table of offsetof(sCamera, ...)); CMapView / CPeriscopeView / CRadarView are real classes.
+- CameraBehavior: CShocksCollision's "CBImpact" view is SH3Collisions' sAmmoDamageInfo (AMMODAMAGEINFO_CLASSID;
+  +0x28 m_fMaxRadius, slot 9 GetDamage), CRestrictedRotation's +0x158 is wpn_Cannon::m_p158 (the barrel; Sim/
+  Cannon.h).  Line-for-line (both TUs have __LINE__).  V1, accepted (codegen only): OnCollision passes GetDamage's
+  armor 0 as 0.0f (a mov of the same zero bits instead of push 0) through the same slot.  Left: OnCollision's /
+  OnExplosion's event data (+0x3C / +0x44 / +0x30: which message payload it is is not established).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

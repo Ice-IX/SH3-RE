@@ -146,13 +146,13 @@ int CShocksCollision::Message(int msg, unsigned int, unsigned int)
     return 0;
 }
 
-// The hit object's damage controller (class 0x368B14FE, another plugin): slot 9 and +0x28.
-struct CBImpact
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
-    virtual float Impact(float speed, int, int);    // slot 9
-};
+// The hit object's damage controller: SH3Collisions' sAmmoDamageInfo (AMMODAMAGEINFO_CLASSID).
+#include "../../SH3Collisions/AmmoDamageInfo.h"
+//
+//
+//
+//
+//
 
 // The event data (FITTED layout): [0..2] the point, [9..11] the normal, +0x3C the object hit,
 // +0x44 the other party (a controller), +0x4C the impulse.
@@ -167,17 +167,17 @@ bool CShocksCollision::OnCollision(float *data)
     sController *other = FLD(sController *, data, 0x44);
     sRuntimeInstance *r = 0;
     if (other && other->target)
-        r = ((sObject *)other->target)->subObjects->FindByID(0, 0x368B14FE, 0);
+        r = ((sObject *)other->target)->subObjects->FindByID(0, AMMODAMAGEINFO_CLASSID, 0);
     if (!r)
         return false;
-    float save = FLD(float, r, 0x28);
-    FLD(float, r, 0x28) *= 2.0f;
+    float save = ((sAmmoDamageInfo *)r)->m_fMaxRadius;
+    ((sAmmoDamageInfo *)r)->m_fMaxRadius *= 2.0f;
     float v[3];
     VectorInverseTransform(v, obj->world, *(float (*)[3])data);
-    float s = ((CBImpact *)r)->Impact(FastSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 0, 0) * m_fCoef * 0.2f;
+    float s = ((sAmmoDamageInfo *)r)->GetDamage(FastSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 0, 0) * m_fCoef * 0.2f;
     if (50.0f < s)
         s = 50.0f;
-    FLD(float, r, 0x28) = save;
+    ((sAmmoDamageInfo *)r)->m_fMaxRadius = save;
     if (s != 0) {
         // sw2 pass: the force reuses v (the original's frame is 0x14: one array, the same slots for both)
         v[0] = obj->world.t[0] - data[0];
