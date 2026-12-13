@@ -139,12 +139,12 @@ void CNetClassModel::Fill()
         e.m_8 = 0;
         e.m_renown = 0;
         e.m_player = i;
-        for (CSunkUnitM* u = MissionStateM()->m_sunk[i].m_head; u; u = u->m_next) {
+        for (CDestroyedUnit* u = MissionStateM()->m_playerDestroyed[i].m_pFirst; u; u = (CDestroyedUnit*)u->next) {
             e.m_renown += UnitRenown(u);
-            if (u->m_type >= 0 && u->m_type <= 13)
-                e.m_8 += u->m_count;
-            else if (u->m_type >= 100 && u->m_type <= 104)
-                e.m_4 += u->m_count;
+            if (u->m_eType >= 0 && u->m_eType <= 13)
+                e.m_8 += u->m_nTonnage;
+            else if (u->m_eType >= 100 && u->m_eType <= 104)
+                e.m_4 += u->m_nTonnage;
         }
         m_entries.push_back(e);
     }

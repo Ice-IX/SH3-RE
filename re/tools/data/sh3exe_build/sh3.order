@@ -1954,7 +1954,7 @@ WinMain@16
 ??4Row@?$TListModel@PAUCNetSessionInfo@@@@QAEAAU01@ABU01@@Z
 ??4Row@?$TListModel@PAUCUbiSession@@@@QAEAAU01@ABU01@@Z
 ?IsEnemySide@@YA_NHH@Z
-?GetSideText@@YAPADPAUCSideInfoM@@H@Z
+?GetSideText@@YAPADPAVCUnit@@H@Z
 ?Compare@CNetResultsModel@@UAE_NPAUCResultEntry@@0H@Z
 ?FormatRow@CNetResultsModel@@UAEXPAUCResultEntry@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
 ??$copy_backward@PAUCResultEntry@@PAU1@@std@@YAPAUCResultEntry@@PAU1@00@Z

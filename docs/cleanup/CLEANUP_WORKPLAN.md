@@ -1531,6 +1531,10 @@ listed here and in the commit):
   CGameSim::Action (called with 0), INetReadyG is Multiplayer's IClientConnection (slot 5 IsJoined). PageNetFinal's
   ColisionableObject +0xb8 is m_fMaxHitPoints (the remaining hit points). V1, accepted (codegen only):
   CPageNetFinal::ResetAlpha passes Action's float 0 by push ecx / mov [esp], 0 instead of push 0.
+- PagesM_ext.h's mission-state views go: CMissionStateM is CMisUnitsConfig (m_pPlayerUnit, m_pPlayers,
+  m_playerSettings (CIniFile: the slot is active when its file name is set; GetString is GetPrivateProfileString),
+  m_playerDestroyed); CSunkUnitM is CDestroyedUnit (its m_count is m_nTonnage, m_1c m_nSide); CSideInfoM is CUnit
+  (m_nSide). PageNetResults, PageNetClassament, UnitRenown.h. V1: PASS (GetSideText renamed by parameter type).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

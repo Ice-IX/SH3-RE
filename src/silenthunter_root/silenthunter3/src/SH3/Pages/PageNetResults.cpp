@@ -13,7 +13,7 @@ struct CResultEntry {
     char m_name[0x40];          // +0x00  the player's submarine
     int m_player;               // +0x40  player id (0..31)
     float m_renown;             // +0x44  UnitRenown of the record
-    CSunkUnitM* m_unit;         // +0x48  the mission state's record (name, class, count, side, date)
+    CDestroyedUnit* m_unit;         // +0x48  the mission state's record (name, class, tonnage, side, date)
 };
 
 // The units sunk by every player of the mission (copied from the mission state by Fill).
@@ -68,12 +68,12 @@ bool IsEnemySide(int a, int b)
 // The side column, relative to the local player's side `own`: string 0x109a for side 0, 0x109b
 // the same side, 0x109c the enemy side (1 against 2), 0x109d any other.
 // FUNCTION: SH3 0x0048d6f0
-char* GetSideText(CSideInfoM* own, int side)
+char* GetSideText(CUnit* own, int side)
 {
     char* text = MenuStr(0x109d);
     if (!side)
         return MenuStr(0x109a);
-    int s = own->m_side;
+    int s = own->m_nSide;
     if ((s == 2 && side == 1) || (s == 1 && side == 2))
         return MenuStr(0x109c);
     if (s == side)
@@ -94,16 +94,16 @@ bool CNetResultsModel::Compare(CResultEntry* a, CResultEntry* b, int col)
     case 1:
         return strcmp(pa->m_10, pb->m_10) < 0;
     case 2:
-        return strcmp(a->m_unit->m_name, b->m_unit->m_name) < 0;
+        return strcmp(a->m_unit->m_pszName, b->m_unit->m_pszName) < 0;
     case 3:
-        return strcmp(a->m_unit->m_class, b->m_unit->m_class) < 0;
+        return strcmp(a->m_unit->m_pszClass, b->m_unit->m_pszClass) < 0;
     case 4:
-        return a->m_unit->m_count > b->m_unit->m_count;
+        return a->m_unit->m_nTonnage > b->m_unit->m_nTonnage;
     case 5:
         return a->m_renown > b->m_renown;
     case 7:
-        return a->m_unit->m_date < b->m_unit->m_date
-            || (a->m_unit->m_date == b->m_unit->m_date && a->m_unit->m_time < b->m_unit->m_time);
+        return a->m_unit->m_nDate < b->m_unit->m_nDate
+            || (a->m_unit->m_nDate == b->m_unit->m_nDate && a->m_unit->m_nTime < b->m_unit->m_nTime);
     default: return false;
     }
     return strcmp(pa->m_name, pb->m_name) < 0;
@@ -116,17 +116,17 @@ void CNetResultsModel::FormatRow(CResultEntry* e, std::string& text)
     char buf[0x400];
     INetState* state = NetStateM();
     float renown;
-    CSunkUnitM* u = e->m_unit; STAB_DO(CNetPlayerInfo* pl = state ? state->FindPlayer(e->m_player, 1) : 0; if (!pl) { text = "?"; return; })   // GB-05: player not in the roster
-    CPlatform* p = CSimData::ms_pstSimData->m_platforms.FindPlatform(u->m_class, (EUnitType)u->m_type);
+    CDestroyedUnit* u = e->m_unit; STAB_DO(CNetPlayerInfo* pl = state ? state->FindPlayer(e->m_player, 1) : 0; if (!pl) { text = "?"; return; })   // GB-05: player not in the roster
+    CPlatform* p = CSimData::ms_pstSimData->m_platforms.FindPlatform(u->m_pszClass, (EUnitType)u->m_eType);
     if (p)
-        renown = CareerM()->m_sideRenown[u->m_1c] * p->m_fRenown;
+        renown = CareerM()->m_sideRenown[u->m_nSide] * p->m_fRenown;
     else
         renown = 0;
     sprintf(buf, " `C0xffffffff`%s `T120`%s `T215`%s `T363`%s `T495`%d `T580`%.1f `T650`%s `T780`%s ",
             state->FindPlayer(e->m_player, 1)->m_name, state->FindPlayer(e->m_player, 1)->m_10,
-            e->m_unit->m_name, GetDisplayName(e->m_unit->m_class, (EUnitType)e->m_unit->m_type),
-            e->m_unit->m_count, renown, GetSideText(MissionStateM()->m_88, e->m_unit->m_1c),
-            FormatDateTime(e->m_unit->m_date, e->m_unit->m_time));
+            e->m_unit->m_pszName, GetDisplayName(e->m_unit->m_pszClass, (EUnitType)e->m_unit->m_eType),
+            e->m_unit->m_nTonnage, renown, GetSideText(MissionStateM()->m_pPlayerUnit, e->m_unit->m_nSide),
+            FormatDateTime(e->m_unit->m_nDate, e->m_unit->m_nTime));
     text = buf;
 }
 
@@ -158,18 +158,18 @@ void CNetResultsModel::Fill()
     m_sourceVersion++;
     m_entries.clear(); STAB_DO(m_rows.clear())   // GB-06: the rows point into m_entries; Rebuild refills them
     for (int i = 0; i < 32; i++) {
-        CMissionStateM* ms = MissionStateM();
-        if (!ms->m_slots[i].m_active)
+        CMisUnitsConfig* ms = MissionStateM();
+        if (!ms->m_playerSettings[i].m_szFileName[0])
             continue;
-        for (CSunkUnitM* u = ms->m_sunk[i].m_head; u; u = u->m_next) {
+        for (CDestroyedUnit* u = ms->m_playerDestroyed[i].m_pFirst; u; u = (CDestroyedUnit*)u->next) {
             CResultEntry e;
             e.m_player = i;
             e.m_unit = u;
             e.m_renown = UnitRenown(u);
-            if (MissionStateM()->m_1b8[i])
-                strcpy(e.m_name, MissionStateM()->m_1b8[i]->m_name);
+            if (MissionStateM()->m_pPlayers[i])
+                strcpy(e.m_name, MissionStateM()->m_pPlayers[i]->m_pszName);
             else
-                MissionStateM()->m_slots[i].m_cfg.GetString("PLAYER_SUBMARINE", "UnitName", "NONE", e.m_name, 0x40);
+                MissionStateM()->m_playerSettings[i].GetPrivateProfileString("PLAYER_SUBMARINE", "UnitName", "NONE", e.m_name, 0x40);
             m_entries.push_back(e);
         }
     }
