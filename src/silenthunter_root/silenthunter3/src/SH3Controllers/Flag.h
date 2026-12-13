@@ -10,7 +10,7 @@
 #define FLAG_CLASSID        0x411854ED
 #define SYNCHROMESH_CLASSID 0xABA5B3C1
 #define SYNCHRODATA_CLASSID 0x54A5BCF4
-// SEA_CLASSID (the object Flag is created for): SH3CtlCommon.h
+// GAMEROOT_CLASSID (the object Flag is created for): SH3CtlCommon.h
 
 class Flag : public sController
 {

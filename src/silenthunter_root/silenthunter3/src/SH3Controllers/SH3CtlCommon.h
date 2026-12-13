@@ -16,19 +16,9 @@ void TransformPoint(float *out, Transform3D *tr, float *v);
 // m_Link.m_pTarget is the unit (CSimUnitBase: its object, m_Frame), m_Yaw / m_n130 / m_p158 the bearing, the mode flags
 // and the barrel object; OrderYaw / OrderPitch (31 / 32) set the angles, vf33 / vf34 elevation <-> range.
 
-// The sea object (class 0x775ABC28, another plugin) that Flag and FloatingObject are created for,
-// and the our view of its wave field at +0x2A8 (slot 17 returns the height at x, z).
-#define SEA_CLASSID      0x775ABC28
-#define SEA_WAVES_OFFSET 0x2A8
-struct WaveField
-{
-    virtual void _v00() = 0; virtual void _v01() = 0; virtual void _v02() = 0; virtual void _v03() = 0;
-    virtual void _v04() = 0; virtual void _v05() = 0; virtual void _v06() = 0; virtual void _v07() = 0;
-    virtual void _v08() = 0; virtual void _v09() = 0; virtual void _v10() = 0; virtual void _v11() = 0;
-    virtual void _v12() = 0; virtual void _v13() = 0; virtual void _v14() = 0; virtual void _v15() = 0;
-    virtual void _v16() = 0;
-    virtual float GetHeight(float x, float z) = 0;     // 17
-};
+// The game root (sh3.exe's CGameSim, CtlScene.h) that Flag, FloatingObject, ... are created for: its
+// sea object m_water (CWaterObject) gives the wave height (GetHeight, slot 17).
+#define GAMEROOT_CLASSID 0x775ABC28
 
 // FITTED: gives CInstanceProp properties their local vtable copy (or CInstanceProp had an in-class
 // constructor in the client view, as CCopyProp); used by EffectChoices, Focusable3DObj, ...

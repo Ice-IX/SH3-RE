@@ -8,7 +8,9 @@
 #include <stdlib.h>
 #include "../Stability/Stability.h"
 #include "../game/GameMath.h"   // VecCopy
-#include "CtlScene.h"          // CtlScene (ours)
+#include "CtlScene.h"
+#include "../game/Terrain.h"      // CTerrain / CTerrainSector (the game root's terrain)
+#include "../Sim/Hydro.h"         // CSimController, SSimAutoList, SHIP_CLASSID          // CtlScene (ours)
 inline void VecAdd(float *d, float *s) { d[0] = s[0] + d[0]; d[1] = s[1] + d[1]; d[2] = s[2] + d[2]; }
 inline void VecSubFrom(float *d, float *s) { d[0] -= s[0]; d[1] -= s[1]; d[2] -= s[2]; }
 inline void VecSub(float *out, float *a, float *b) { out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; }
@@ -43,19 +45,9 @@ static float Inv(float x) { return 1.0f / x; }  // FITTED: the original's initia
 float g_fBirdDist2 = Sqr(1.0f);                 // 0x1001f1a4  neighbour distance^2 (dynamic initializer)
 float g_fBirdRepel = Inv(1.0f - BIRD_REPEL);    // 0x1001f1a8  (dynamic initializer: 0x40a00001)
 
-// the player's unit and the unit grid of the game root (our views)
+// the player's unit; the game root's terrain sectors (CTerrain) and the player controller's sim unit list (Get44980)
 #define BIRD_PLAYER()       (CtlScene(g_pBirdRoot)->m_player)
 #define BIRD_NOPLAYER()     (!g_pBirdRoot || !BIRD_PLAYER())     // COL-53
-struct BirdUnitGrid { sObject **items; int count; char _pad[0x58]; int cx, cz; };
-struct BirdUnitList
-{
-    virtual void _v0() = 0; virtual void _v1() = 0; virtual void _v2() = 0; virtual void _v3() = 0;
-    virtual void _v4() = 0; virtual void _v5() = 0; virtual void _v6() = 0; virtual void _v7() = 0;
-    virtual void _v8() = 0; virtual void _v9() = 0; virtual void _v10() = 0; virtual void _v11() = 0;
-    virtual void _v12() = 0; virtual void _v13() = 0; virtual void _v14() = 0; virtual void _v15() = 0;
-    virtual void _v16() = 0;
-    virtual sAutoList *First() = 0;     // 17
-};
 
 // FUNCTION: SH3CONTROLLERS 0x10001380
 sRuntimeClass *BirdCtrl::GetRuntimeClass() { return &g_BirdClass; }
@@ -164,11 +156,11 @@ void BirdCtrl::UpdateFlock(float dt)
         VecCopy(v, d);
         unsigned int pid[2];
         pid[0] = 0;
-        pid[1] = 0x2DD7AA04;
+        pid[1] = SIMCONTROLLER_CLASSID;
         sRuntimeInstance *l = BIRD_PLAYER()->controllers->FindBypID(pid, 3);
-        for (sAutoList *e = STAB_SEL(l ? ((BirdUnitList *)l)->First() : 0, ((BirdUnitList *)l)->First()); e; e = (sAutoList *)e->next) {
-            if (FLD(sRuntimeInstance *, e, 0xC)->IsKindOf(0x2DD99997)) {
-                sObject *u = FLD(sObject *, FLD(sRuntimeInstance *, e, 0xC), 0x2C);
+        for (SSimAutoList *e = STAB_SEL(l ? (SSimAutoList *)((CSimController *)l)->Get44980() : 0, (SSimAutoList *)((CSimController *)l)->Get44980()); e; e = (SSimAutoList *)e->next) {
+            if (e->m_pCtl->IsKindOf(SHIP_CLASSID)) {
+                sObject *u = (sObject *)e->m_pCtl->target;
                 if (u) {
                     float p[3];
                     VecCopy(p, u->local.t);
@@ -260,13 +252,13 @@ climb:
 void BirdCtrl::FindBirdGroup(bool *found, float *dir)
 {
     *found = false;
-    BirdUnitGrid *g = (BirdUnitGrid *)CtlScene(g_pBirdRoot)->m_terrain;
+    CTerrain *g = CtlScene(g_pBirdRoot)->m_terrain;
     dir[0] = 0.0f;
     dir[1] = 0.0f;
     dir[2] = 0.0f;
-    STAB_RET(!g || !BIRD_PLAYER()) for (int i = 0; i < g->count; i++) {
-        sObject *u = g->items[i];
-        if (abs(FLD(int, u, 0xC4) - g->cx) < 2 && abs(FLD(int, u, 0xC8) - g->cz) < 2 && FLD(float, u, 0xB8) > 0.0f) {
+    STAB_RET(!g || !BIRD_PLAYER()) for (int i = 0; i < g->m_numSectors; i++) {
+        CTerrainSector *u = g->m_sectors[i];
+        if (abs(u->m_gridX - g->m_curX) < 2 && abs(u->m_gridY - g->m_curZ) < 2 && u->m_maxHeight > 0.0f) {
             dir[0] += u->local.t[0];
             dir[2] += u->local.t[2];
             *found = true;
@@ -289,11 +281,11 @@ bool BirdCtrl::FindBirdUnit(sObject **out)
 {
     unsigned int pid[2];
     pid[0] = 0;
-    pid[1] = 0x2DD7AA04;
+    pid[1] = SIMCONTROLLER_CLASSID;
     STAB_RETV(!BIRD_PLAYER(), false) sRuntimeInstance *l = BIRD_PLAYER()->controllers->FindBypID(pid, 3); STAB_RETV(!l, false)   // COL-53: no player unit / contact list
-    for (sAutoList *e = ((BirdUnitList *)l)->First(); e; e = (sAutoList *)e->next) {
-        if (FLD(sRuntimeInstance *, e, 0xC)->IsKindOf(0x2DD99997)) {
-            sObject *u = *out = FLD(sObject *, FLD(sRuntimeInstance *, e, 0xC), 0x2C);
+    for (SSimAutoList *e = (SSimAutoList *)((CSimController *)l)->Get44980(); e; e = (SSimAutoList *)e->next) {
+        if (e->m_pCtl->IsKindOf(SHIP_CLASSID)) {
+            sObject *u = *out = (sObject *)e->m_pCtl->target;
             sObject *p;
             if (u && u != (p = BIRD_PLAYER())) {
                 float d[3];

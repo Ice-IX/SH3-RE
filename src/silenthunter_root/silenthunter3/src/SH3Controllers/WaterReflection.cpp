@@ -54,6 +54,7 @@ WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(oth
     m_pSaved = 0;       // COL-78
     m_nSaved = 0; m_bStage2Ours = false;
 }
+#include "CtlScene.h"   // the game root's sea (CGameSim::m_water)
 #line 34 // LAYOUT
 
 // FUNCTION: SH3CONTROLLERS 0x100132c0
@@ -189,7 +190,7 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         VecScale(&planes[4], &planes[4], -1.0f);
         planes[7] = (m_fClip - (m_vNormal[0] * obj->world.t[0] + m_vNormal[1] * obj->world.t[1] + m_vNormal[2] * obj->world.t[2])) + 0.5f;
         if (m_pSea)
-            planes[7] -= ((WaveField *)((char *)m_pSea + SEA_WAVES_OFFSET))->GetHeight(obj->world.t[0], obj->world.t[2]);
+            planes[7] -= (&((CGameSim *)m_pSea)->m_water)->GetHeight(obj->world.t[0], obj->world.t[2]);
         sCamera::EnableTexGen(2, 2, 0, (TexGenMode)4, (Quat *)planes, 0, 0);
         if (STAB_FIX(FixReflectionClipRestore)) {     // COL-78: remember stage 2 for AfterRender
             int n = obj->geometry->numMaterials;

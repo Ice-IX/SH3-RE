@@ -5,13 +5,13 @@
 #ifndef SH3CONTROLLERS_UNDERWATEROBJ_H
 #define SH3CONTROLLERS_UNDERWATEROBJ_H
 #include "SH3CtlCommon.h"
-
+#include "CtlScene.h"     // the game root's sea (CGameSim::m_water)
 #define UNDERWATERFLOATINGOBJECT_CLASSID 0x875E1634
 
 class UnderWaterFloatingObject : public sController
 {
 public:
-    WaveField *m_pWaves;            // +0x40
+    CWaterObject *m_pWaves;         // +0x40
     float      m_fDepth;            // +0x44  the object's initial height
     bool       m_bInit;             // +0x48
 

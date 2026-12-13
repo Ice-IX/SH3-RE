@@ -1668,6 +1668,15 @@ listed here and in the commit):
 - SH3Controllers batch 7: InteriorLight.h's IntLightEnv goes: the light's id0 is the game root, CGameSim (CtlScene.h);
   "mode" / "mode2" (+0xC / +0x10) are sRuntimeInstance::ID[0] / ID[1], the sun m_sun. WatchMan's own pad +0x9C and
   m_nA8 are m_vAngles[3] (the rest orientation) and sObject *m_pRef (WATCH_ANGLES / WATCH_REF go). V1: PASS.
+- SH3Controllers batch 8: BirdCtrl's BirdUnitGrid / BirdUnitList go: the grid is CGameSim::m_terrain (CTerrain:
+  m_sectors / m_numSectors / m_curX / m_curZ; CTerrainSector m_gridX / m_gridY / m_maxHeight), the list the player's
+  CSimController::Get44980() (SSimAutoList::m_pCtl, SHIP_CLASSID). SH3CtlCommon.h's SEA_CLASSID / SEA_WAVES_OFFSET /
+  WaveField go: the "sea" is the game root (GAMEROOT_CLASSID 0x775ABC28, CGameSim) and its wave field CGameSim::m_water
+  (CWaterObject, GetHeight slot 17); FloatingObject / UnderWaterFloatingObject hold a CWaterObject *, SearchLightEffect's
+  halo list is m_water._unk_0xa0. Includes on blank / comment lines or in front of a #line (no __LINE__ moves).
+  Accepted (codegen-only): SearchLightEffect::Action's world-matrix product uses other registers and swaps the operands
+  of single (commutative) additions; CUnitMark::BeforeRender reads m_fWaterY after the GetHeight call instead of before
+  (sh3.exe's CWaterObject::GetHeight 0x502800 does not write the controller), stack slots shift.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

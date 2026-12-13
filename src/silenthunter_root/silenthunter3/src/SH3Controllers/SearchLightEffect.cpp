@@ -49,7 +49,7 @@ SearchLightEffect::SearchLightEffect(sRuntimeInstance **list, unsigned int id) :
     m_bInit = false;
     m_fRange = 200.0f;
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
-    m_pSea = sea && sea->GetClassID() == SEA_CLASSID ? sea : 0;
+    m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;
     //
     //
     m_p16C = 0;
@@ -114,7 +114,7 @@ void SearchLightEffect::Assign(void *t, bool *p34, bool *p38)
 
 #include <math.h>
 #include "../FileManager/FileManager.h"
-
+#include "CtlScene.h"   // the game root's sea (CGameSim::m_water)
 // COL-95 (B, FixSearchlightFalloff): the water spot's falloff is baked into the 128-texel "LightAtenuation" ramp of
 // the shared spot material, built once from the settings of whichever searchlight initialises first; every other
 // light reads that curve over its own range.  The ramp depends only on K = B x Range / A (v(i) = 1 / (1 + i K / 128)),
@@ -242,9 +242,9 @@ void SearchLightEffect::Action(float dt)
         *(Quat *)&m_Spot[3].r = *c;
         *(Quat *)&m_Spot[2].r = *c;
         *(Quat *)&m_Spot[1].r = *c;
-        if (m_pSea && (char *)m_pSea + SEA_WAVES_OFFSET)   // (sic) the member's address, never null
+        if (m_pSea && &((CGameSim *)m_pSea)->m_water)   // (sic) the member's address, never null
 #line 130 // LAYOUT
-            m_p16C = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)((char *)m_pSea + SEA_WAVES_OFFSET + 0xA0), this); //@L130
+            m_p16C = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)&((CGameSim *)m_pSea)->m_water._unk_0xa0, this); //@L130
         m_pLight = new(__FILE__, __LINE__) sConicLight(0, 0, m_Color, 1.0f, m_fRange, m_fAngle, 0); //@L131
         m_pLight->refcount++;
         m_pLight->local.Rotate(0, 1.5707963f, 1);

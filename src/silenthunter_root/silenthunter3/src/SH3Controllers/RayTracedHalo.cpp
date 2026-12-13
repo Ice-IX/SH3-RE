@@ -29,7 +29,7 @@ RayTracedHaloClass g_RayTracedHaloClass;
 RayTracedHalo::RayTracedHalo(sRuntimeInstance **list, unsigned int id) : sRenderController(list)
 {
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
-    m_pSea = sea && sea->GetClassID() == SEA_CLASSID ? sea : 0;
+    m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;
     m_bInit = false;
     m_bHalo = false;
     m_n48 = 0;

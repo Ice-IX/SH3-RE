@@ -222,7 +222,7 @@ void VecLerp(float *out, float *a, float *b, float t)
 Flag::Flag(sRuntimeInstance **list, unsigned int id) : sController(list)
 {
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
-    m_pSea = sea && sea->GetClassID() == SEA_CLASSID ? sea : 0;
+    m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;
     m_f48 = 0;
     m_f4C = 0;
     m_f44 = 1.0e8f;

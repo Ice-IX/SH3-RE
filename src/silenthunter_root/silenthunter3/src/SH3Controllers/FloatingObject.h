@@ -7,15 +7,15 @@
 #include "SH3CtlCommon.h"
 
 #define FLOATINGOBJECT_CLASSID 0x398B8DFC
-// m_pWaves: the wave field of the sea object (SEA_CLASSID, SH3CtlCommon.h) given to
-// CreateInstance
+#include "CtlScene.h"   // m_pWaves: the sea object (CGameSim::m_water) of the game root given
+// to CreateInstance
 class FloatingObject : public sController
 {
 public:
-    WaveField *m_pWaves;            // +0x40
+    CWaterObject *m_pWaves;         // +0x40
 
     FloatingObject(sRuntimeInstance **list, unsigned int id) : sController(list)
-    { sRuntimeInstance *sea = (sRuntimeInstance *)id; m_pWaves = sea && sea->GetClassID() == SEA_CLASSID ? (WaveField *)((char *)sea + SEA_WAVES_OFFSET) : 0; }
+    { sRuntimeInstance *sea = (sRuntimeInstance *)id; m_pWaves = sea && sea->GetClassID() == GAMEROOT_CLASSID ? &((CGameSim *)sea)->m_water : 0; }
     FloatingObject(FloatingObject &other) : sController(other) { m_pWaves = other.m_pWaves; }
     virtual ~FloatingObject() {}
     virtual unsigned int GetClassID() { return FLOATINGOBJECT_CLASSID; }

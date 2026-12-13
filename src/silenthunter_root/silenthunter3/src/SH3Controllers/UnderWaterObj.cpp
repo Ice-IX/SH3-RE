@@ -9,7 +9,7 @@ UnderWaterFloatingObjectClass g_UnderWaterFloatingObjectClass;
 UnderWaterFloatingObject::UnderWaterFloatingObject(sRuntimeInstance **list, unsigned int id) : sController(list)
 {
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
-    m_pWaves = sea && sea->GetClassID() == SEA_CLASSID ? (WaveField *)((char *)sea + SEA_WAVES_OFFSET) : 0;
+    m_pWaves = sea && sea->GetClassID() == GAMEROOT_CLASSID ? &((CGameSim *)sea)->m_water : 0;
     m_bInit = false;
 }
 
