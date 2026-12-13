@@ -1540,6 +1540,10 @@ listed here and in the commit):
   SetChanged, and slot 10 GetTimeMs, called for nothing), CNetGameInfoS is CSessionDesc (m_nState), IMessengerS is
   MessageNet's IMessenger (Update), IMasterInstS is the Master instance's sRefTarget::Action. Left: the file's
   CNetChat view (Menu/ListModelCtl_ext.h's CNetChat has another layout) and CMissionEntry. V1: PASS.
+- Control and unit raw reads: PageCareerMain's edit box +0x108 / +0x110 are MenuEditBox::m_maxLen / m_110;
+  PageNetSync's submarine +0x180 / +0xb4 are obj_Hydro::m_f180 (gc_height) and m_Frame.t[1]; PageNavalAcademy's
+  page +0x32c is CPageAcademy::m_32c and its +0x3c the MenuText base (SetText); CPageNavalAcademy's end pad dropped.
+  V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

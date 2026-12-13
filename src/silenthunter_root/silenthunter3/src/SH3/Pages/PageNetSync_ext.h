@@ -32,6 +32,7 @@ struct INetPlayersS {           // answer of Message(0xab0550ba)
 // ---- Mission (MisContacts.cpp): the player's own contact; its platform is the boat's CSubmarine.
 #include "../../Mission/MisContacts.h"
 #include "../../Mission/PlatformsInfo.h"
+#include "../../Sim/Submarine.h"   // unit_Submarine (0x2e7a6593): m_f180 (gc_height), m_Frame
 
 // ---- the mission's unit table (CGameSim::m_7ec + 0x1b8).
 struct CSyncUnit {

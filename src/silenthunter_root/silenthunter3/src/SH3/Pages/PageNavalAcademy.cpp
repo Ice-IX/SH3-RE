@@ -8,6 +8,7 @@
 // g_examPassed flag set (game/gameinfo.cpp).
 #include "PagesE_ext.h"
 #include "../../Stability/Stability.h"
+#include "PageAcademy.h"   // CPageAcademy (0x19000000): m_32c, the course title
 class CPageNavalAcademy : public MenuPage {
 public:
     CPageNavalAcademy(MenuItem* parent, const char* name);
@@ -25,7 +26,6 @@ public:
     MenuItem* m_title;              // +0x13c  0xb00000c
     char m_titleText[100];          // +0x140
     char m_courseNames[5][50];      // +0x1a4
-    char _pad_29e[0x2a0 - 0x29e];
 };
 
 // FUNCTION: SH3 0x00466b70
@@ -71,8 +71,8 @@ int CPageNavalAcademy::Message(int msg, unsigned int id, unsigned int p)
         else {
             int course = id - 0xb000001;
             if (course >= 0 && course < 5) {
-                MenuItem* it = *(MenuItem**)((char*)GetGameObject(0x19000000) + 0x32c);
-                ((MenuText*)((char*)it + 0x3c))->SetText(MenuStr(course + 0x546));
+                MenuItem* it = ((CPageAcademy*)GetGameObject(0x19000000))->m_32c;
+                it->SetText(MenuStr(course + 0x546));
                 Career()->m_examIdx = course;
                 Open(0x19000000, 0);
             }

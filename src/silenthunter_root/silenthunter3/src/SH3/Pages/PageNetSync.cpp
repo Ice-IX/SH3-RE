@@ -232,7 +232,7 @@ bool CPageNetSync::IsOutOfRangeA()
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x2e7a6593, false);
     if (!ctl)
         return true;
-    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
+    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(((unit_Submarine*)ctl)->m_f180 - ((unit_Submarine*)ctl)->m_Frame.t[1])
         > ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fSurfaceDepth + 1.0f;   // GA-11: no own contact yet: in range
 }
 
@@ -242,7 +242,7 @@ bool CPageNetSync::IsOutOfRangeB()
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x2e7a6593, false);
     if (!ctl)
         return true;
-    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
+    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(((unit_Submarine*)ctl)->m_f180 - ((unit_Submarine*)ctl)->m_Frame.t[1])
         > ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fPeriscopeDepth + 1.0f;   // GA-11: no own contact yet: in range
 }
 
