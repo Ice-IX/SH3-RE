@@ -13,7 +13,7 @@
         return m_bAnswer ? r : 0;
     }
 };
-
+#include "../game/GameSim.h"   // CGameSim: the root (m_pRoot); Action writes m_930, ActivateCamera m_bRestartRequested
 CCameraManager *CCameraManager::g_pCameraManager = 0;
 sPtrList *CCameraManager::g_pDummiesList = 0;
 CCameraManagerClass CameraManagerClass("CameraManager");
@@ -77,10 +77,10 @@ sRuntimeClass *CCameraManager::GetRuntimeClass()
 // FUNCTION: CAMERAMANAGER 0x10001240
 void CCameraManager::Action(float dt)   // per frame: copy the active behaviour's world transform onto the scene camera
 {
-    if (m_pRoot) {   // the root's float at +0x930 = what the behaviour answers to 0xCE48E01E: the optical zoom factor (COptical), 1.0 if nothing answers
+    if (m_pRoot) {   // the root's m_930 = what the behaviour answers to 0xCE48E01E: the optical zoom factor (COptical), 1.0 if nothing answers
         int r = Message(0xCE48E01E, 0, 0);
         float f = *(float *)&r;
-        *(float *)((char *)m_pRoot + 0x930) = f != 0.0f ? f : 1.0f;
+        ((CGameSim *)m_pRoot)->m_930 = f != 0.0f ? f : 1.0f;
     }
     sObject *cam = (sObject *)m_Camera.Get();
     if (!cam || !target)
@@ -235,7 +235,7 @@ int CCameraManager::ActivateCamera(int type, sObject *target, bool keepPosition)
     }
     if (!m_Camera.Get() && target)
         m_Camera.Assign(target, 0, 0, 0);
-    *((char *)m_pRoot + 0x940) = 1;
+    ((CGameSim *)m_pRoot)->m_bRestartRequested = true;
     sObject *cam = (sObject *)m_Camera.Get();
     if (cam) {
         for (sController *ctl = m_Camera.Get()->controllers; ctl; ctl = (sController *)ctl->next)

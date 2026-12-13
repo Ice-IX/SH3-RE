@@ -10,7 +10,8 @@
   "CAMERAMANAGER_EXPORTS"
  ],
  "includes": [
-  "../Utils/"
+  "../Utils/",
+  "../MessageNet/"
  ],
  "source_prefix": ".\\"
 }

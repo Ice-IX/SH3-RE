@@ -4,6 +4,7 @@
 #ifndef GAME_GAMESIM_H
 #define GAME_GAMESIM_H
 
+#include <windows.h>                 // SYSTEMTIME
 #include "../Kernel/Kernel.h"
 #include "IMessageNet.h"            // via /I ../MessageNet/
 #include "WaterObject.h"
@@ -126,7 +127,7 @@ public:
     float         m_postEffect;                 // +0x904
     SSceneStats   m_stats;                      // +0x908
     CTimer *m_92c;                              // +0x92c
-    float         m_930;                        // +0x930
+    float         m_930;                        // +0x930  the active camera's optical zoom (CCameraManager::Action; 1: none); scales the waves
     float         m_worldOffset[3];             // +0x934  shift applied to the world origin
     bool          m_bRestartRequested;          // +0x940  (the pages ask for the mission restart)
     bool          m_texturesHigh;               // +0x941  [VIDEO] TextureResolutionHigh

@@ -48,15 +48,8 @@ struct sMessageSweep : public sVirtual
 // The game camera (CameraManager.act's camera object; class not reconstructed here): IsKindOf
 // tests this ID; +0x2A8 embeds the sea, whose vftable slot 17 returns the water height.
 #define GAMECAMERA_CLASSID 0x775ABC28
-struct CBSea
-{
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
-    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16();
-    virtual float GetHeight(float x, float z);      // slot 17
-};
-inline CBSea *CamSea(sObject *cam) { return (CBSea *)((char *)cam + 0x2A8); }
+#include "../../game/GameSim.h"   // CGameSim (the game root): its sea, m_water (CWaterObject::GetHeight)
+inline CWaterObject *CamSea(sObject *cam) { return &((CGameSim *)cam)->m_water; }
 
 inline float DegToRad(float a) { return 0.017453292f * a; }
 inline void SetVector(float *v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }

@@ -72,15 +72,15 @@ CShocksCollision::~CShocksCollision()
     }
 }
 
-// The interior's shock controller (class 0x3657B05F, another plugin): only what is used here.
-struct CBShocks : public sController
-{
-    char     _pad[0x158 - 0x40];
-    sObject *m_pSource;             // +0x158
-    char     _pad2[0x168 - 0x15C];
-    float    m_fShock;              // +0x168
-    float    m_fShockMax;           // +0x16C
-};
+// The gun controller (CANNON_CLASSID: SH3Sim's wpn_Cannon): its recoil. m_fRecoil == m_f168 (the countdown
+// just restarted) is the frame it fires; m_p158 the barrel.
+#include "../../Sim/Cannon.h"
+//
+//
+//
+//
+//
+//
 
 // FUNCTION: CAMERABEHAVIOR 0x10009ac0
 void CShocksCollision::Action(float dt)
@@ -111,12 +111,12 @@ void CShocksCollision::Action(float dt)
         f[0] = 0;
         f[1] = 1.0f;
         f[2] = 0;
-        CBShocks *s = (CBShocks *)m_pShocks;
-        if (s && s->m_fShockMax == s->m_fShock && s->m_pSource) {
+        wpn_Cannon *s = (wpn_Cannon *)m_pShocks;
+        if (s && s->m_fRecoil == s->m_f168 && s->m_p158) {
             float v[3];
-            s->m_pSource->world.GetColumn(v, 2);
+            ((sObject *)s->m_p158)->world.GetColumn(v, 2);
             VectorInverseRotate(v, obj->parent->world.m, v);
-            ScaleVector(v, v, -(m_fCoef * s->m_fShock));
+            ScaleVector(v, v, -(m_fCoef * s->m_f168));
             f[0] = v[0];
             f[1] = v[1] + 1.0f;
             f[2] = v[2];

@@ -15,17 +15,17 @@ float InvSqrt(float x)
     return (1.5f - r * r * x * 0.5f) * r;
 }
 
-// The mechanical controller (another plugin's class 0x2DD74AF8): only what is used here.
-struct CBMech : public sController
-{
-    bool  m_bActive;                // +0x40
-    char  _pad[0x8C - 0x41];
-    float m_Rot[3][3];              // +0x8C  its orientation (row 1 = up)
-    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
-    virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25();
-    virtual void ToMech(float *out, float *in);     // slot 26
-};
+// The mechanical controller (MECHCONTROLLER_CLASSID): SH3Sim's CSimUnitBase. Used: m_bStarted, the orientation
+// m_Frame.r (row 1 = up) and GetPointVelocity (slot 26).
+#include "../../Sim/SimUnit.h"
+//
+//
+//
+//
+//
+//
+//
+//
 
 // Properties of "CElasticPendulum": Elasticity (k/mass, default 10), Dumper (damping, default
 // 0.8, see ElasticPendulum.h for the formula), MaxAngle (deg from the Y axis, default 180).
@@ -204,9 +204,9 @@ void CMechPendulum::Init()
         }
     }
     if (m_pMech) {
-        if (!((CBMech *)m_pMech)->m_bActive) return;
+        if (!((CSimUnitBase *)m_pMech)->m_bStarted) return;
         ScaleVector(m_vPos, obj->local.t, 10.0f);
-        ((CBMech *)m_pMech)->ToMech(m_vPos, m_vPos);
+        ((CSimUnitBase *)m_pMech)->GetPointVelocity(m_vPos, m_vPos);
     } else {
         m_vPos[0] = m_vPos[1] = m_vPos[2] = 0;
     }
@@ -237,11 +237,11 @@ void CMechPendulum::Action(float dt)
         pos[0] = obj->local.t[0] * 10.0f;
         pos[1] = obj->local.t[1] * 10.0f;
         pos[2] = obj->local.t[2] * 10.0f;
-        ((CBMech *)m_pMech)->ToMech(pos, pos);
+        ((CSimUnitBase *)m_pMech)->GetPointVelocity(pos, pos);
         d[0] -= pos[0];
         d[1] -= pos[1];
         d[2] -= pos[2];
-        VectorInverseRotate(d, ((CBMech *)m_pMech)->m_Rot, d);
+        VectorInverseRotate(d, ((CSimUnitBase *)m_pMech)->m_Frame.r.m, d);
         double s = 1.0f / (dt * 9.81f);   // double s, inv: kept on the x87 stack and popped (codegen-recipes item 32)
         d[0] *= s;
         d[1] *= s;
@@ -253,7 +253,7 @@ void CMechPendulum::Action(float dt)
             d[1] *= inv;
             d[2] *= inv;
         }
-        float *up = ((CBMech *)m_pMech)->m_Rot[1];
+        float *up = ((CSimUnitBase *)m_pMech)->m_Frame.r.m[1];
         f[0] = d[0] + up[0];
         f[1] = d[1] + up[1];
         f[2] = d[2] + up[2];
