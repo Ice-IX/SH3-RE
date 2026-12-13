@@ -95,29 +95,8 @@ struct COggFile : public CSoundFile
 };
 
 // ---- the MP3 reader (Mp3Stream.cpp's frame reader + mpglib) ----
-struct Mp3Stream
-{
-    int   m_nRead;                  // +0x0000  bytes taken by the decoder
-    FILE *m_pFile;                  // +0x0004
-    unsigned char m_buf[0x8000];    // +0x0008
-    unsigned int m_nPos;            // +0x8008
-    unsigned int m_nLen;            // +0x800C
-
-    Mp3Stream();                                            // 0x10001170 (returns this)
-    void Close();                                           // 0x10001190
-    int  Open(char *file);                                  // 0x10001000
-    int  Fill();                                            // 0x10001060
-    int  Sync(unsigned int *head);                          // 0x100010e0
-    int  NextFrame(unsigned char **frame, int *samples, int *size, int *hdr, int advance); // 0x100011d0
-};
-// mpglib's decoder state (a C++ class in the blob: thiscall entry points, our names)
-struct mpstr
-{
-    char opaque[0xb748];
-    void InitMP3();                                                             // 0x1000a0b0
-    void ExitMP3();                                                             // 0x1000a140
-    int  DecodeMP3(unsigned char *in, int isize, float *out, int osize, int *done); // 0x1000a150
-};
+#include "Mp3Stream.h"         // Mp3Stream
+#include "mpglib/mpglib.h"      // mpstr (0xB748 bytes; thiscall entry points)
 
 #define MP3_BUFFERS 4
 struct CMp3File : public CSoundFile

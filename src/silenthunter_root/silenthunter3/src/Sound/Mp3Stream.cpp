@@ -6,27 +6,7 @@
 struct frame;
 extern "C" int decode_header(int *fr, unsigned long head);     // mpglib, 0x100091f0
 
-// The frame reader (CMp3File::m_stream, SoundFile.cpp).  SoundFile.h declares the same layout
-// again for its TU (this TU does not include it).
-// Return codes: 0 ok, 1 end of file / not enough data, 0xF1 the file cannot be opened.
-struct Mp3Stream
-{
-    int   m_nState;                 // SoundFile.h's copy of this struct calls it m_nRead (bytes taken by the decoder)
-    FILE *m_pFile;
-    unsigned char m_buf[0x8000];    // read buffer (32 KB)
-    unsigned int m_nPos;            // read position in m_buf
-    unsigned int m_nLen;            // bytes valid in m_buf
-
-    Mp3Stream();
-    void Close();
-    int  Open(char *file);
-    int  Fill();                    // keeps the unread rest, appends from the file
-    int  Sync(unsigned int *head);  // skips to the next 11-bit frame sync (0xFFE), returns the 32-bit header
-    // The next frame with a valid header (decode_header): its bytes, its sample count (0xC00 for
-    // the layer-3 case hdr[4] == 3, else 0x480; interpretation of hdr[] follows mpglib's frame
-    // struct, not verified here) and size; advance: consume it
-    int  NextFrame(unsigned char **frame, int *samples, int *size, int *hdr, int advance);
-};
+#include "Mp3Stream.h"   // Mp3Stream
 
 // FUNCTION: SOUND 0x10001000
 int Mp3Stream::Open(char *file)
@@ -36,7 +16,7 @@ int Mp3Stream::Open(char *file)
         m_pFile = 0;
         m_nPos = 0;
         m_nLen = 0;
-        m_nState = 0;
+        m_nRead = 0;
     }
     m_pFile = fopen(file, "rb");
     return m_pFile ? 0 : 0xF1;
@@ -78,7 +58,7 @@ Mp3Stream::Mp3Stream()
     m_pFile = 0;
     m_nPos = 0;
     m_nLen = 0;
-    m_nState = 0;
+    m_nRead = 0;
 }
 
 // FUNCTION: SOUND 0x10001190
@@ -90,7 +70,7 @@ void Mp3Stream::Close()
     }
     m_nPos = 0;
     m_nLen = 0;
-    m_nState = 0;
+    m_nRead = 0;
 }
 
 // FUNCTION: SOUND 0x100011d0
