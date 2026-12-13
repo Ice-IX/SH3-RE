@@ -1470,6 +1470,10 @@ listed here and in the commit):
 - SH3 Pages (CareerUtils): CSimUnitU is the player unit's Kernel sObject: IsCampaignOver tests geometry->bboxMax[1] +
   world.t[1] (the top of its box above 0.1); the radio log raw reads m_units + 0x27d8 are CMisUnitsConfig::m_log2.
   Line-for-line (#line 18 / 94). V1: PASS (no function changed).
+- SH3 Pages (PageInterior): ITextureF's slot 10 is sRefTarget::DeleteMe; the raw reads sGeometry::materials,
+  sTexture::dataFormat (Kernel.h: the client view names dataFormat / texFormat instead of _pad_0x40), sMaterial +0x4c
+  (Kernel.h: _unk_0x4c, the screen material's 0.5), CGameSim::m_conningTower, the finder's Focusable3DObj::m_Command.
+  Line-for-line after #line 12. V1, accepted (codegen only): SetupScreen's strcpy store [eax+ebx-1] for [ebx+eax-1].
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

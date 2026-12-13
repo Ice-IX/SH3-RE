@@ -16,14 +16,15 @@
 #define MOD_UI_REAPPLY(cam)
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 12: no line moves)
+#include "../../SH3Controllers/Focusable3DObj.h"   // the screen finder (m_Command: the command name it looks for)
 #line 12
 Quat g_White = {1.0f, 1.0f, 1.0f, 1.0f};        // 0x53cbc0: the TU's whole .data (4 x 0x3f800000)
-// sTexture seen through its vtable (slot 10).
-struct ITextureF {
-    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4();
-    virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9();
-    virtual void Unload();                          // slot 10
-};
+// (the screen texture is released through sRefTarget::DeleteMe, slot 10)
+
+
+
+
+
 
 class CPageInterior : public MenuPage {
 public:
@@ -105,7 +106,7 @@ inline void CPageInterior::ReleaseScreen() { if (m_screen) m_screen->Release(); 
 // Binds map view `view' to its screen object in model library `library' and renders it once.
 // A texture of type 6 is taken to be a render target already; any other is unloaded and
 // replaced by one named after the view (created on first use), with a white material at
-// 0.5 (material +0x4c).
+// 0.5 (sMaterial::_unk_0x4c).
 // FUNCTION: SH3 0x004747a0
 void CPageInterior::SetupScreen(CMapView* view, sObject* library)
 {
@@ -114,27 +115,27 @@ void CPageInterior::SetupScreen(CMapView* view, sObject* library)
         return;
     }
     sRuntimeInstance* finder = sRuntimeClass::Create("Focusable3DObj", 0, 0, 0);
-    STAB_DO(const char* cn = SH3Commands::GetCommandName(view->GetCommand()); if (!finder || !cn) { if (finder) delete finder; ReleaseScreen(); return; } strcpy((char*)finder + 0x44, cn)) STAB_ORIG(strcpy((char*)finder + 0x44, SH3Commands::GetCommandName(view->GetCommand())))   // SH3B-48: strcpy into the finder before its NULL test; a NULL command name
+    STAB_DO(const char* cn = SH3Commands::GetCommandName(view->GetCommand()); if (!finder || !cn) { if (finder) delete finder; ReleaseScreen(); return; } strcpy(((Focusable3DObj*)finder)->m_Command, cn)) STAB_ORIG(strcpy(((Focusable3DObj*)finder)->m_Command, SH3Commands::GetCommandName(view->GetCommand())))   // SH3B-48: strcpy into the finder before its NULL test; a NULL command name
     m_screenObj = library->HierarchySweep((sVirtual*)finder, 0x4b2d5a27, 1);
     if (finder)
         delete finder;
     if (!m_screenObj)
         return;
     m_screen = view;
-    char* geom = (char*)m_screenObj->geometry;
-    sMaterial* mat = geom && **(sMaterial***)(geom + 0x5c) ? **(sMaterial***)(geom + 0x5c) : 0;
+    sGeometry* geom = m_screenObj->geometry;
+    sMaterial* mat = geom && *geom->materials ? *geom->materials : 0;
     m_screenTex = mat ? mat->textures[0] : 0;
-    if (m_screenTex && *(int*)((char*)m_screenTex + 0x40) != 6) {
-        ((ITextureF*)m_screenTex)->Unload();
+    if (m_screenTex && m_screenTex->dataFormat != 6) {
+        m_screenTex->DeleteMe();
         m_screenTex = Tex.GetTexture(m_screen->GetName());
         if (!m_screenTex)
             m_screenTex = Tex.AddTexture(m_screen->GetName(), 0, (MatFlag)8, (TexFormat)2, 0x400, 0x400,
                                          (DataFormat)6, (TexType)0, 1, true);
         if (m_screenTex)
             m_screenTex->refcount++;
-        (**(sMaterial***)((char*)m_screenObj->geometry + 0x5c))->SetColor(&g_White);
-        *(float*)((char*)**(sMaterial***)((char*)m_screenObj->geometry + 0x5c) + 0x4c) = 0.5f;
-        (**(sMaterial***)((char*)m_screenObj->geometry + 0x5c))->textures[0] = m_screenTex;
+        (*m_screenObj->geometry->materials)->SetColor(&g_White);
+        (*m_screenObj->geometry->materials)->_unk_0x4c = 0.5f;
+        (*m_screenObj->geometry->materials)->textures[0] = m_screenTex;
     }
     if (m_screen)
         m_screen->Recenter();
@@ -168,7 +169,7 @@ int CPageInterior::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa1005:
         switch (a) {
         case 0xf:
-            SetupScreen(GetMapView(0x25), *(sObject**)((char*)g_pGame->m_sim + 0x804));
+            SetupScreen(GetMapView(0x25), g_pGame->m_sim->m_conningTower);
             break;
         case 0x28:
             SetupScreen(GetMapView(0x23), g_pGame->m_sim->m_controlRoom);
@@ -212,7 +213,7 @@ void CPageInterior::SetupScreens(bool force)
     for (int i = 0; i < g_nMapViews; i++) {
         CMapView* station = MapViewAt(i);
         SetupScreen(station, g_pGame->m_sim->m_controlRoom);
-        SetupScreen(station, *(sObject**)((char*)g_pGame->m_sim + 0x804));
+        SetupScreen(station, g_pGame->m_sim->m_conningTower);
     }
     ReleaseScreen();
 }
@@ -306,7 +307,7 @@ void CPageInterior::ResetAlpha()
         for (int i = 0; i < g_nMapViews; i++) {
             CMapView* station = MapViewAt(i);
             SetupScreen(station, g_pGame->m_sim->m_controlRoom);
-            SetupScreen(station, *(sObject**)((char*)g_pGame->m_sim + 0x804));
+            SetupScreen(station, g_pGame->m_sim->m_conningTower);
         }
         ReleaseScreen();
     }

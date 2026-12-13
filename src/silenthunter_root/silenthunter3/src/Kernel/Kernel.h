@@ -767,12 +767,8 @@ struct sTexture : public sRefTarget
                                //        0x100: auto mipmaps)
     void *pixels;              // +0x3C  pixel buffer (ctor argument 2); sh3.exe's water object
                                //        memsets it (0x4000 bytes) and EngFrees it
-#ifndef KERNEL_EXPORTS
-    char  _pad_0x40[0x48 - 0x40];
-#else
     int   dataFormat;          // +0x40  DataFormat (2: TGA file image, 3: render target, 6: dynamic)
     int   texFormat;           // +0x44  TexFormat (low 6 bits: format index, bit 7: compressed table)
-#endif
     int   type;                // +0x48  2: GetPixels reads one face
     void *data;                // +0x4C  device objects (Release releases 3 of them)
     bool  renderTarget;        // +0x50  cleared by Release()
@@ -907,7 +903,8 @@ struct KERNEL_API sMaterial : public sRefTarget
 #ifndef KERNEL_EXPORTS
     float      colorVec[3];    // +0x2C
     float      alpha;          // +0x38
-    char       _pad_0x3c[0x50 - 0x3C];
+    char       _pad_0x3c[0x4C - 0x3C];
+    float      _unk_0x4c;      // +0x4C  (sh3.exe PageInterior sets 0.5 on the screen material)
     sTexture  *textures[4];    // +0x50 (refcounted at +0x18)
     unsigned int _unk_0x60[4][2]; int _unk_0x80[4]; int _unk_0x90[4];   // +0x60 per stage (as the DLL view); +0x80 per stage a colour (EnvSim sets it)
 #else
