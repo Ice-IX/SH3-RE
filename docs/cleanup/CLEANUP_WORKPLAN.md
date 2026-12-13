@@ -1878,6 +1878,11 @@ listed here and in the commit):
   identical.  C5's inventory is now down to the keeps listed above.
 - The three FLD macros (SH3CtlCommon.h, SoundCommon.h, CBCommon.h) had no users left: each is a comment line now
   (line counts kept).  V1 PASS.
+
+**C5 done** apart from V3 (the after-C5 milestone, which also covers C1-C4). The COMDAT bodies were settled earlier
+("Duplicate out-of-line bodies" above; 136 names now, the same kinds). For V3, the 665cc257 build (the cleanup's
+start; build\cleanup_base\images has been advanced commit by commit) was rebuilt into build\v3_before (images and
+maps, 2026-12-13); the after build is build\vs2022\Release at 17b05fa8.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
