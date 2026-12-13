@@ -16,21 +16,21 @@ static sMaterial *s_rankMaterial;   // 0x5fefb4
 static CIniFile *s_ranksIni;        // 0x5fefb8
 // Copy the game's light set into the lighting controller of each figure part; 0 switches them off.
 // FUNCTION: SH3 0x005003a0
-void CCrewFigure::SetLight(SFigureLightSet *lights)
+void CCrewFigure::SetLight(ConfigureBumpMap *lights)
 {
-    SFigureLightCtl *ctl;
-    ctl = STAB_SEL(m_body ? (SFigureLightCtl *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0) : 0, (SFigureLightCtl *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0));   // SIM-217: a figure part that is missing
-    if (ctl) { if (lights) { ctl->light = lights->parts[0]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
-    ctl = STAB_SEL(m_head ? (SFigureLightCtl *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0) : 0, (SFigureLightCtl *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0));   // SIM-217: a figure part that is missing
-    if (ctl) { if (lights) { ctl->light = lights->parts[1]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
-    ctl = STAB_SEL(m_headPart1 ? (SFigureLightCtl *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0) : 0, (SFigureLightCtl *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0));   // SIM-217: a figure part that is missing
-    if (ctl) { if (lights) { ctl->light = lights->parts[2]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
-    ctl = STAB_SEL(m_headPart2 ? (SFigureLightCtl *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0) : 0, (SFigureLightCtl *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0));   // SIM-217: a figure part that is missing
-    if (ctl) { if (lights) { ctl->light = lights->parts[2]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
+    BumpMap *ctl;
+    ctl = STAB_SEL(m_body ? (BumpMap *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
+    if (ctl) { if (lights) { ctl->m_Params = lights->m_Body; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
+    ctl = STAB_SEL(m_head ? (BumpMap *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
+    if (ctl) { if (lights) { ctl->m_Params = lights->m_Head; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
+    ctl = STAB_SEL(m_headPart1 ? (BumpMap *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
+    if (ctl) { if (lights) { ctl->m_Params = lights->m_Eyes; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
+    ctl = STAB_SEL(m_headPart2 ? (BumpMap *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
+    if (ctl) { if (lights) { ctl->m_Params = lights->m_Eyes; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
     if (m_extra)
     {
-        ctl = (SFigureLightCtl *)((sRuntimeInstance *)m_extra->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0);
-        if (ctl) { if (lights) { ctl->light = lights->parts[3]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
+        ctl = (BumpMap *)((sRuntimeInstance *)m_extra->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0);
+        if (ctl) { if (lights) { ctl->m_Params = lights->m_Helm; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
     }
 }
 // rank -1 only clears the target.  "RANK n": SDim / SCropN = source size / origin in the rank texture (0..1), DDim / DCrop = destination in the figure texture (0..1), Rot = quarter turns.

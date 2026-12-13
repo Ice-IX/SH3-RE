@@ -980,7 +980,7 @@ void CGame::SetupSlot(int index, CDummySlot* slots, int* types, bool active)
         if (types == g_TypesUZO14 || types == g_TypesUZO12)
             ctl->SetLight(NULL);
         else
-            ctl->SetLight((SFigureLightSet*)light);
+            ctl->SetLight((ConfigureBumpMap*)light);
     }
     if (g_crew[types[index]].id == -1)
         return;

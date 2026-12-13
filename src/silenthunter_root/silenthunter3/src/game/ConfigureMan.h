@@ -8,33 +8,13 @@
 
 #include "../Kernel/Kernel.h"
 
-// Light parameters copied into a figure's lighting controller (0x30 bytes).
-struct SFigureLight
-{
-    float values[11];           // +0x00
-    bool  _unk_0x2c;            // +0x2c
-    bool  _unk_0x2d;            // +0x2d
-    bool  enabled;              // +0x2e
-    bool  _unk_0x2f;            // +0x2f
-};
-
-// The light set passed by the game (sh3.exe 0x40360a): one entry per figure part.
-struct SFigureLightSet
-{
-    char         _pad_0x00[0x18];
-    SFigureLight parts[4];      // +0x18 body, +0x48 head, +0x78 head children, +0xa8 extra
-};
-
-// The lighting controller of a part (id {0, 0x180ff4a7}), found in sObject::_unk_0xa0's list.
-struct SFigureLightCtl
-{
-    char         _pad_0x00[0x40];
-    SFigureLight light;         // +0x40
-};
+// The figure's lighting: the game's light set is the slot dummy's ConfigureBumpMap (body, head, eyes, helmet
+// BumpParams); each figure part has a BumpMap controller (BUMPMAP_CLASSID, in sObject::_unk_0xa0's list) whose
+// m_Params it is copied into (m_b2E: on).
+#include "../SH3Controllers/ConfigureBumpMap.h"
 
 #define FIGURE_CLASS_ID   0x78d85a4c
 #define FIGURE_MSG_INDEX  0xe79a8174
-#define FIGURE_LIGHT_ID   0x180ff4a7
 
 class CCrewFigure : public sRuntimeInstance
 {
@@ -62,7 +42,7 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == FIGURE_CLASS_ID || sRuntimeInstance::IsKindOf(id); }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);    // ConfigureMan.cpp
 
-    void SetLight(SFigureLightSet *lights);         // ConfigureMan.cpp
+    void SetLight(ConfigureBumpMap *lights);         // ConfigureMan.cpp
     void DrawRank(int rank, int crop);              // ConfigureMan.cpp
 };
 

@@ -4151,7 +4151,7 @@ WinMain@16
 ?LoadCareer@CGameInfo@@QAEXHH@Z
 ?SetDatesForCareer@CGameInfo@@QAEXHH@Z
 ?OnHit@CGameInfo@@UAE_NPAUSRayHit@@@Z
-?SetLight@CCrewFigure@@QAEXPAUSFigureLightSet@@@Z
+?SetLight@CCrewFigure@@QAEXPAVConfigureBumpMap@@@Z
 ?DrawRank@CCrewFigure@@QAEXHH@Z
 ?InitRanks@@YA_NPBD@Z
 ?ReleaseRanks@@YAXXZ
