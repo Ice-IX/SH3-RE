@@ -206,12 +206,12 @@ void CGameSim::ReleaseEffects()
 }
 
 
-// CGameSim members past m_858 and sMaterial fields not named in the shared headers.
-#define SIM_EFFECT(sim)         (*(int *)((char *)(sim) + 0x900))      // 0 none, 1 droplets, 2 blur, 3 glare
-#define SIM_EFFECT_AMOUNT(sim)  (*(float *)((char *)(sim) + 0x904))
-#define MAT_COLOR(m)            (*(unsigned int *)((char *)(m) + 0x80))
-#define MAT_LODBIAS(m)          (*(float *)((char *)(m) + 0x90))
-#define MAT_94(m)               (*(float *)((char *)(m) + 0x94))
+// The effect: CGameSim::m_900 (0 none, 1 droplets, 2 blur, 3 glare) and its amount m_postEffect, drawn with the
+// full-screen material m_858: its stage-0 colour (_unk_0x80[0], the glare tint) and the stages' mip LOD bias
+// (lodBias[0]: the blur; lodBias[1]: the droplets' blur and the glare).
+//
+//
+//
 
 #include "../Kernel/FastMath.h"   // FtoB
 #line 221
@@ -240,17 +240,17 @@ void CGameSim::RenderPostEffect()
 
 
     sPoint *list[4] = { &pts[0], &pts[1], &pts[2], &pts[3] };
-    switch (SIM_EFFECT(this)) {
+    switch (m_900) {
     case 1: {
         // water droplets running down the screen (bump-env diffraction)
         m_858.textures[1] = m_858.textures[0];
         m_858.textures[0] = g_effects.m_droplets;
         sMaterial::SetGlobalPixelShader((PixelShaderMode)1, &g_diffractionShader);
-        float k = g_effects.m_dropletsDiffraction * SIM_EFFECT_AMOUNT(this);
+        float k = g_effects.m_dropletsDiffraction * m_postEffect;
         sMaterial::SetBumpEnvParams(1, k, 0.0f, 0.0f, k, 1.0f, 0.0f);
-        MAT_94(&m_858) = g_effects.m_dropletsMaxBlur * SIM_EFFECT_AMOUNT(this);
+        m_858.lodBias[1] = g_effects.m_dropletsMaxBlur * m_postEffect;
         m_858.Update();
-        pts[0].v = g_effects.m_dropletsSpeed * SIM_EFFECT_AMOUNT(this);
+        pts[0].v = g_effects.m_dropletsSpeed * m_postEffect;
         pts[1].v = pts[0].v;
         pts[2].v = pts[0].v - g_effects.m_dropletsSpeed;
         pts[3].v = pts[0].v - g_effects.m_dropletsSpeed;
@@ -260,31 +260,31 @@ void CGameSim::RenderPostEffect()
         m_camera.EndDrawPrimitive();
         m_858.textures[0] = m_858.textures[1];
         m_858.textures[1] = 0;
-        MAT_94(&m_858) = 0.0f;
+        m_858.lodBias[1] = 0.0f;
         sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0);
         break;
     }
     case 2:
         // blur through the mip-map LOD bias
-        MAT_LODBIAS(&m_858) = g_effects.m_blurMaxMip * SIM_EFFECT_AMOUNT(this);
+        m_858.lodBias[0] = g_effects.m_blurMaxMip * m_postEffect;
         m_858.Update();
         m_camera.BeginDrawPrimitive(&m_858, 4, false);
         m_camera.DrawPrimitive(list, true);
         m_camera.EndDrawPrimitive();
-        MAT_LODBIAS(&m_858) = 0.0f;
+        m_858.lodBias[0] = 0.0f;
         break;
     case 3: {
         // glare: blend the sharp image with a blurred mip level
         m_858.textures[1] = m_858.textures[0];
-        MAT_94(&m_858) = g_effects.m_glareLod1;
+        m_858.lodBias[1] = g_effects.m_glareLod1;
         m_858.SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2, (RGBAOp)2,
                                 (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1,
                                 (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         m_858.SetTexEnvFunction(1, (RGBAFunc)0xd, (RGBASource)0, (RGBASource)1, (RGBASource)3, (RGBAOp)2, (RGBAOp)0,
                                 (RGBAOp)2, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1,
                                 (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-        unsigned char hi = FtoB(Clamp01((g_effects.m_glareLod1Factor - 1.0f) * SIM_EFFECT_AMOUNT(this) + 1.0f) * 255.0f);
-        MAT_COLOR(&m_858) = hi * 0x1010100 + FtoB(Clamp01(g_effects.m_glareLod1Factor * SIM_EFFECT_AMOUNT(this)) * 255.0f);
+        unsigned char hi = FtoB(Clamp01((g_effects.m_glareLod1Factor - 1.0f) * m_postEffect + 1.0f) * 255.0f);
+        m_858._unk_0x80[0] = hi * 0x1010100 + FtoB(Clamp01(g_effects.m_glareLod1Factor * m_postEffect) * 255.0f);
 
 
 
@@ -298,7 +298,7 @@ void CGameSim::RenderPostEffect()
         m_camera.BeginDrawPrimitive(&m_858, 4, false);
         m_camera.DrawPrimitive(list, true);
         m_camera.EndDrawPrimitive();
-        MAT_94(&m_858) = 0.0f;
+        m_858.lodBias[1] = 0.0f;
         m_858.textures[1] = 0;
         break;
     }

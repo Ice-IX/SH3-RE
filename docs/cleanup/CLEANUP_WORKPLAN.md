@@ -1580,6 +1580,10 @@ listed here and in the commit):
   COrdnanceUnit's entry / exit dates, CCameraProjection is sCamera::projX..projZOffset, and CMissionDate's "year /
   month" are really CMission::m_nStartMonth / m_nStartDay (the forest's season key is MMDD). scene.cpp's start minute
   and gameinfo.cpp's MissionDate read m_nStartMinute / m_nStartYear. sh3.order renamed (5). V1: PASS.
+- SunHalo.cpp's offset macros go: SIM_EFFECT / SIM_EFFECT_AMOUNT are CGameSim::m_900 / m_postEffect, MAT_COLOR
+  m_858._unk_0x80[0], MAT_LODBIAS / MAT_94 sMaterial::lodBias[0] / [1] (Kernel.h's exe view: +0x90 was int
+  _unk_0x90[4]; the DLL view is unchanged). WaterObject's program +0x34 is sVertexProgram::errorText. V1: one accepted
+  codegen-only difference: CGameSim::RenderPostEffect schedules a push 0 one store earlier.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -21,7 +21,7 @@
 // +0xf0..+0xfc (projX..projZOffset, the projection).  Four lines, as before: the __LINE__s below
 // keep their values.
 
-inline void ResetWaterShaders(CWaterObject *w) { sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0); if (w->m_program && !*(char **)((char *)w->m_program + 0x34)) sVertexProgram::Disable(); sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, 0, 0); }   // the tail of Render as an inline compiled in front of the object's first function (fableL10): sh3.exe imports EnableTexGen, Disable, SetGlobalPixelShader (one function's externals, last use first) in front of every other name of this object, i.e. in front of the constructor's. Name and the free-function form FITTED (a member would do the same; this keeps WaterObject.h's tokens). On this line: the constructor's __LINE__s stay.
+inline void ResetWaterShaders(CWaterObject *w) { sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0); if (w->m_program && !w->m_program->errorText) sVertexProgram::Disable(); sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, 0, 0); }   // the tail of Render as an inline compiled in front of the object's first function (fableL10): sh3.exe imports EnableTexGen, Disable, SetGlobalPixelShader (one function's externals, last use first) in front of every other name of this object, i.e. in front of the constructor's. Name and the free-function form FITTED (a member would do the same; this keeps WaterObject.h's tokens). On this line: the constructor's __LINE__s stay.
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
 #line 30
 #line 31
@@ -378,7 +378,7 @@ void CWaterObject::SetupShaders(sCamera *cam)
 
 
         m_program->Enable();
-        char *err = *(char **)((char *)m_program + 0x34);
+        char *err = m_program->errorText;
         if (!err)
             sVertexProgram::LoadVParameters((VParamClass)0, (VParamType)0, 2, 11, c[2]);
         else
