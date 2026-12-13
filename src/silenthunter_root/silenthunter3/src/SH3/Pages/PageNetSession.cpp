@@ -14,6 +14,7 @@
 #include "PageNetSession_pch.h"   // the TU is a /Yu user of this header (SH3/build.json): everything through PagesH_ext.h precompiled; the header's dead <string> COMDATs are PageNetSession_pch.obj's (evidence in the header)
 #include "PagesH_ext.h"
 #include "PageNetSession.h"
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig::m_net (the session state the master sends)
 #include "../../Stability/Stability.h"
 // Menu/MapTools.cpp 0x4a9d50 (the sub type list fill; m_lines has its layout).
 #include "../../Menu/SubTypeList.h"   // CSubTypeList::Fill 0x4a9d50
@@ -235,7 +236,7 @@ public:
 // into the selection).  The constructor selects the setting's current value.
 // FUNCTION: SH3 0x00482460
 CListBinder::CListBinder(MenuHorizListBox* list, const int* strIDs, int count, char* value)
-    : sController((sRuntimeInstance**)((char*)list + 0x24))
+    : sController((sRuntimeInstance**)&list->controllers)
 {
     m_value = value;
     Assign(list, 0, 0);
@@ -440,7 +441,7 @@ void CPageNetSession::StartGame()
     ((CCareer*)g_pGame->m_sim->m_gameInfo)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_side + 1);
     GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)STAB_SEL((unsigned char)g_pGame->m_net.m_40[0] > 3 ? 0 : g_pGame->m_net.m_40[0], g_pGame->m_net.m_40[0]));   // GB-03: the host's byte indexes the 4-entry s_szDifficulty (out of range: Easy)
     ((IClientConnection*)GetLocalObject(0xab0440ba))->GetTimeMs();   // (the result is not used)
-    void* mission = (char*)g_pGame->m_sim->m_units + 0x2c18;
+    void* mission = &g_pGame->m_sim->m_units->m_net;
     if (!NetStateS()->Command(6, mission)) {
         char* title = g_MenuStrings.GetString(0xbc2);
         g_pExitPrompt_r3->ShowOK(title, g_MenuStrings.GetString(0xcb7));

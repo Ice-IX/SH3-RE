@@ -1856,6 +1856,15 @@ listed here and in the commit):
 - Sound's Mp3Stream: new Mp3Stream.h (+0x00 m_nRead, as SoundFile.h had it; Mp3Stream.cpp called it m_nState);
   SoundFile.h includes it and mpglib/mpglib.h for mpstr instead of its opaque copy.  V1 PASS.  class_dups.py now
   finds no duplicate in any image apart from the keeps listed above and Master.cpp's page views.
+- The pages' last raw reads: CMisUnitsConfig::m_net (+0x2c18; PageGame, PageNetSession, PageReplay: the session
+  state the master gets), CMission::m_szBriefing (+0x4c; PageMissionOrder), CListBinder's controller list
+  &list->controllers (sRefTarget +0x24), PageCareerMain's m_108 a MenuButton (vanilla menu_1024_768.ini: item
+  0x64000005 Type=1032 Button; m_124 = 0xd).  V1 PASS.  Kept (inventory.py's remaining hits): PageDeckgun's
+  CCamUserData::m_nCamera read (+0x40): camera/GameCameras.h includes "TRuntime.H" through the camera project's
+  include path, and a relative include changes TRuntime's __FILE__ string (EngAlloc's argument; tried, V1 showed
+  it); the world's first controller's +0x4c (CPPlayerHull.h, CPCollisions.cpp: class not identified); the H.sie
+  shared block (CPHsieCoreCalc.cpp, our layout); scene.cpp's chunk bytes (+0x11 of the editor's data); Modernization's
+  MODCAMI (a table of offsetof(sCamera, ...)); CMapView / CPeriscopeView / CRadarView are real classes.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

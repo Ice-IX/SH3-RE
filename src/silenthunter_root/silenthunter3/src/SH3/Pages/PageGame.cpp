@@ -472,7 +472,7 @@ void CPageGame::ResetAlpha()
         g_MenuEventSink->Message(1000, 0, 0);
     switch (STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetMode() : 0, GetMultiplayerMaster()->GetMode())) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (mode 0)
     case 0: {
-        char* state = (char*)g_pGame->m_sim->m_units + 0x2c18;
+        char* state = (char*)&g_pGame->m_sim->m_units->m_net;
         STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->GetState()->Command(0x12d, state)) STAB_ORIG(GetMultiplayerMaster()->GetState()->Command(0x12d, state))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         IDManager()->SetCrtWorld(0);
         break;

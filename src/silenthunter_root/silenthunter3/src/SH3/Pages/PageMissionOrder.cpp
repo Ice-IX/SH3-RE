@@ -6,6 +6,7 @@
 #include "PagesF_ext.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
+#include "../../SimData/SimData.h"   // CMission::m_szBriefing
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the patrol orders, the log books
 
 unsigned int g_ObjectiveColors[3] = { 0x3d2a9cff, 0x207220ff, 0xb72222ff }; int g_LineHeight = 5;   // .data 0x53cbd0 (per state), 0x53cbdc
@@ -92,7 +93,7 @@ int CPageMissionOrder::Message(int msg, unsigned int a, unsigned int b)
 // FUNCTION: SH3 0x004768b0
 void CPageMissionOrder::ResetAlpha()
 {
-    m_ordersText->m_text = (char*)g_pGame->m_sim->m_mission + 0x4c;
+    m_ordersText->m_text = g_pGame->m_sim->m_mission->m_szBriefing;
     MenuPage::ResetAlpha();
     Show(true, 0.1f, true);
     m_state = 1;

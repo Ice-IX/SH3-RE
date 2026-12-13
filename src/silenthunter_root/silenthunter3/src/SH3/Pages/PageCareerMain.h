@@ -20,7 +20,7 @@ public:
     void UpdateFlotillas(bool fill);                                 // 0x44f700
     void UpdateBase();                                               // 0x44fce0
 
-    MenuItem* m_108;            // +0x108  0x64000005
+    MenuButton* m_108;          // +0x108  0x64000005 (Type=1032 Button)
     MenuItem* m_buttons[5];     // +0x10c  0x64000001..0x64000005
     MenuItem* m_name;           // +0x120  0x64000010
     MenuItem* m_rank;           // +0x124  0x64000011

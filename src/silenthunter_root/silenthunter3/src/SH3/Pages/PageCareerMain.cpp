@@ -53,8 +53,8 @@ void CPageCareerMain::SaveScrollOrigin()
         ((MenuControl*)m_288[i])->m_focusable = 0;
         m_2b0[i] = FindByID(0x64000029 + i, 0, false);
     }
-    m_108 = FindByID(0x64000005, 0, false);
-    *(int*)((char*)m_108 + 0x124) = 0xd;
+    m_108 = (MenuButton*)FindByID(0x64000005, 0, false);
+    m_108->m_124 = 0xd;
     m_buttons[0]->m_state = 0;
     m_buttons[3]->m_state = 0;
     m_name = FindByID(0x64000010, 0, false);
