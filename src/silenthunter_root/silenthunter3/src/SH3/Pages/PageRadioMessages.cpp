@@ -10,6 +10,7 @@
 // the member names, 0x37000005 sends the patrol report and 0x37000006 the contact report -- and
 // are enabled only while CRadioReports has a report pending.
 #include "PagesF_ext.h"
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig::m_log1 / m_log2
 #include "../../Stability/Stability.h"
 class CPageRadioMessages : public MenuPage {
 public:
@@ -37,7 +38,7 @@ public:
     MenuItem* m_backHighlight;      // +0x10124  0x3700001d
 };
 
-inline CLogbook* Log(int offset);    // FITTED: defined at the end of the TU (see there)
+inline CLogbook* Log(CMisLog CMisUnitsConfig::* log);    // FITTED: defined at the end of the TU (see there)
 
 
 
@@ -90,10 +91,10 @@ void CPageRadioMessages::Refresh()
 void CPageRadioMessages::FillList(MenuListBox* list, CLogbook* log)
 {
     int n = 0;
-    for (CLogMessage* m = (CLogMessage*)log->m_pFirst; m; m = m->m_next) {
-        if (m->IsValid(0)) {
+    for (CLogText* m = (CLogText*)log->m_pFirst; m; m = (CLogText*)m->next) {
+        if (m->IsKindOf(0)) {
             if (n >= list->m_numItems)
-                list->AddItem(m->m_title);
+                list->AddItem(m->m_pszTitle);
             n++;
         }
     }
@@ -102,12 +103,12 @@ void CPageRadioMessages::FillList(MenuListBox* list, CLogbook* log)
 // FUNCTION: SH3 0x00477660
 void CPageRadioMessages::ShowMessage(int index, CLogbook* log)
 {
-    CLogMessage* m = (CLogMessage*)log->GetEntry(index);
-    if (m && m->IsValid(0)) {
+    CLogText* m = (CLogText*)log->GetEntry(index);
+    if (m && m->IsKindOf(0)) {
         m_text[0] = 0;
-        strcat(m_text, m->m_title);
+        strcat(m_text, m->m_pszTitle);
         strcat(m_text, "\n");
-        strcat(m_text, m->m_text);
+        strcat(m_text, m->m_pszText);
         m_showText = true;
     }
 }
@@ -120,9 +121,9 @@ int CPageRadioMessages::Message(int msg, unsigned int a, unsigned int b)
     switch (msg) {
     case 0xaaaa000c:                    // LISTBOX_SELECTION_VALIDATED
         if (a == 0x37000003)
-            ShowMessage(m_list2->m_sel, Log(0x27d8));
+            ShowMessage(m_list2->m_sel, Log(&CMisUnitsConfig::m_log2));
         else if (a == 0x37000004)
-            ShowMessage(m_list1->m_sel, Log(0x27c8));
+            ShowMessage(m_list1->m_sel, Log(&CMisUnitsConfig::m_log1));
         break;
     case 0xaaaa0004:                    // BUTTON_RELEASED
         switch (a) {
@@ -155,8 +156,8 @@ void CPageRadioMessages::ResetAlpha()
 {
     STAB_DO(if (!m_list1 || !m_list2) { MenuPage::ResetAlpha(); Show(true, 0.1f, true); m_state = 1; return; }) m_list1->Clear();   // GB-15
     m_list2->Clear();
-    FillList(m_list1, Log(0x27c8));
-    FillList(m_list2, Log(0x27d8));
+    FillList(m_list1, Log(&CMisUnitsConfig::m_log1));
+    FillList(m_list2, Log(&CMisUnitsConfig::m_log2));
     m_list1->m_top = __max(0, m_list1->m_numItems - m_list1->m_visible);
     m_list2->m_top = __max(0, m_list2->m_numItems - m_list2->m_visible);
     m_showText = false;
@@ -178,10 +179,10 @@ void CPageRadioMessages::Action(float dt)
         m_weatherButton->m_focusable = 0;
         m_forecastButton->m_focusable = 0;
     }
-    if (Log(0x27c8)->m_nCount != m_list1->m_numItems)
-        FillList(m_list1, Log(0x27c8));
-    if (Log(0x27d8)->m_nCount != m_list2->m_numItems)
-        FillList(m_list2, Log(0x27d8));
+    if (Log(&CMisUnitsConfig::m_log1)->m_nCount != m_list1->m_numItems)
+        FillList(m_list1, Log(&CMisUnitsConfig::m_log1));
+    if (Log(&CMisUnitsConfig::m_log2)->m_nCount != m_list2->m_numItems)
+        FillList(m_list2, Log(&CMisUnitsConfig::m_log2));
     if (m_showText) {
         if (m_list2)
             m_list2->m_state = 0;
@@ -224,7 +225,7 @@ void CPageRadioMessages::Draw(void* cam)
 // FITTED (emission order, TU_MAP): Log is defined after its users so that Message, ResetAlpha and
 // Action wait for it and follow ??_G in the end phase, as in the original (where Log was most
 // likely an inline of the precompiled header; re/docs/cl-emission-order.md "??_G and late callees").
-inline CLogbook* Log(int offset)
+inline CLogbook* Log(CMisLog CMisUnitsConfig::* log)
 {
-    return (CLogbook*)((char*)g_pGame->m_sim->m_units + offset);
+    return &(g_pGame->m_sim->m_units->*log);
 }

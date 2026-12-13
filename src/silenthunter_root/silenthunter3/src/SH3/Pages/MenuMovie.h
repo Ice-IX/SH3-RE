@@ -10,19 +10,7 @@
 // MenuMovie.cpp (the two destructors inline there: only this TU emits these classes' vftables).
 class movietex;
 class CPageBackground;
-// A mission log entry (Mission, list at CGameSim::m_7ec + 0x27c8), as the log pages see it: Mission/Logging.h's CLogText
-// (m_lines is CLogEntry::m_nC, IsValid its IsKindOf).
-struct CLogMessage {
-    virtual void _v0();
-    virtual void _v1();
-    virtual bool IsValid(int);          // slot 2
-    CLogMessage* m_next;                // +0x04
-    int _08;
-    int m_lines;                        // +0x0c  wrapped lines (0: not laid out yet)
-    int _10;
-    char* m_text;                       // +0x14
-    char* m_title;                      // +0x18
-};
+class CLogText;         // Mission/Logging.h: a log book entry (the log pages lay out its m_nC lines)
 
 // "Movie" (0x40e, 0x23c bytes): a Bink movie played into the item's first bitmap.  Hidden
 // (and the background mask shown) while one of 26 game pages is open.
@@ -94,7 +82,7 @@ public:
     int m_pages;                        // +0x0c8
     int m_page;                         // +0x0cc
     int m_layoutStamp;                  // +0x0d0
-    CLogMessage* m_list;                // +0x0d4
+    CLogText* m_list;                   // +0x0d4
     int m_stamp;                        // +0x0d8
     char m_buffer[0x5000];              // +0x0dc
 };
@@ -126,10 +114,10 @@ public:
 };
 
 // Log text helpers (used by the captain log / log pages).
-void BuildLogText(CLogMessage* msg, char* out);                                         // 0x449720
-void LayoutLogText(CLogMessage* list, MenuItem* item, int* stamp, int value, char* buffer);   // 0x4497b0
-void CountLogPages(int* pages, CLogMessage* list, MenuItem* item);                      // 0x449850
-void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* list, char* buffer);   // 0x4498c0
-void InitLogText(int* stamp, int value, int* page, CLogMessage* list, MenuItem* item, char* buffer,
+void BuildLogText(CLogText* msg, char* out);                                         // 0x449720
+void LayoutLogText(CLogText* list, MenuItem* item, int* stamp, int value, char* buffer);   // 0x4497b0
+void CountLogPages(int* pages, CLogText* list, MenuItem* item);                      // 0x449850
+void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogText* list, char* buffer);   // 0x4498c0
+void InitLogText(int* stamp, int value, int* page, CLogText* list, MenuItem* item, char* buffer,
                  int* pages);                                                           // 0x449a20
 void ResetMenuCursor();                                                                 // 0x448d50

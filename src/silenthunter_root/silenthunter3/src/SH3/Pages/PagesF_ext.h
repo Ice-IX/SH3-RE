@@ -108,7 +108,7 @@ extern CMapView** g_mapViews;                                                   
 // SH3Commands::s_pSH3Commands                                                   // 0x6307b8 (Mission)
 extern Quat g_White;                                                            // 0x53cbc0 {1,1,1,1}
 
-// ---- MenuMovie.cpp (0x448d50-0x44aeef): the log text pages' helpers and their CLogMessage view.
+// ---- MenuMovie.cpp (0x448d50-0x44aeef): the log text pages' helpers (over Mission's CLogText).
 #include "MenuMovie.h"
 
 // ---- the radio reports (0x491000-0x493000; menu texts 4030/4031 "Send Status/Contact Report").
@@ -118,7 +118,7 @@ extern CRadioReports* g_pRadioReports;                                          
 // ---- mission log message lists (CGameSim::m_7ec + 0x27c8 / 0x27d8, Mission).
 // The two lists are CLogbook objects (../GameShared.h, Mission/Logging.h): m_nCount +0x04,
 // m_pFirst +0x0c, GetEntry 0x4b7e20 (Logging.cpp).  Their entries are read through the
-// CLogMessage view (MenuMovie.h) (CLogText fields; the casts are code-neutral).  The former CLogList
+// CLogText (Mission/Logging.h; the casts are code-neutral).  The former CLogList
 // view bound its Get(int) to 0x4b7e20 as well, a second symbol for Logging's GetEntry that
 // nothing defines once Logging.obj is linked as a full member.
 

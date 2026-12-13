@@ -909,7 +909,7 @@ in `E:\SH3\build\hB15\specs`).
   them; not in the relink map). NetSettings.h unchanged. 13/13, emission order 0.
 * **CLogList retired:** PagesF_ext.h's CLogList view (Get bound to 0x4b7e20, a second name for Logging's CLogbook::GetEntry) replaced
   by comment lines; GameShared.h's CLogbook view gains `CLogEntry* GetEntry(int i);` (same line as AddEntry; PCH header: the 46 /Yu
-  users rechecked, 0 losses); PageRadioMessages uses CLogbook (`m_nCount`, `(CLogMessage*)m_pFirst`, `(CLogMessage*)GetEntry(i)`),
+  users rechecked, 0 losses); PageRadioMessages uses CLogbook (`m_nCount`, `(CLogText*)m_pFirst`, `(CLogText*)GetEntry(i)` (was the CLogMessage view)),
   same code bytes (10/10), call target `?GetEntry@CLogbook@@QAEPAVCLogEntry@@H@Z`.
 * Real links on the 37 base (run_members.py, private dirs): Museum, MissionOrder, NetSettings and Logging + RadioMessages all link with
   no LNK error at the original image size, each flipping 6..7 fold groups (+0x60 .text). Museum also shows a layout carve

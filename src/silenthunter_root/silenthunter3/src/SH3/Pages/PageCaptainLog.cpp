@@ -7,6 +7,7 @@
 // 0x35000003 previous, 0x35000004 next, 0x35000005 last, 0x35000006 opens the edit line (up to
 // 0x3f6 characters; OK 0x35010003 adds it with the current game date, 0x35010004 cancels).
 #include "PagesF_ext.h"
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig::m_log0
 #include "../../Stability/Stability.h"
 class CPageCaptainLog : public MenuPage {
 public:
@@ -34,7 +35,7 @@ public:
     MenuEditBox* m_edit;            // +0x12c  0x35010002
     MenuItem* m_editGroup;          // +0x130  0x35010000
     MenuItem* m_textItem;           // +0x134  0x35000007
-    int m_text;                     // +0x138
+    CLogText* m_log;                // +0x138  the first entry of the log shown
     int m_13c;                      // +0x13c
     int m_shownPage;                // +0x140
     MenuItem* m_144;                // +0x144  0x3500001c
@@ -58,7 +59,7 @@ CPageCaptainLog::CPageCaptainLog(MenuItem* parent, const char* name)
     m_editGroup = 0;
     m_prevButton = 0;
     m_textItem = 0;
-    m_text = 0;
+    m_log = 0;
     m_shownPage = 0;
     m_13c = 0;
     m_pageText[0] = 0;
@@ -93,11 +94,11 @@ void CPageCaptainLog::SaveScrollOrigin()
 }
 
 extern char g_PlayerName[];             // 0x5f5f60
-void InitLogText(int* stamp, int value, int* page, CLogMessage* list, MenuItem* item, char* buffer,
+void InitLogText(int* stamp, int value, int* page, CLogText* list, MenuItem* item, char* buffer,
                  int* pages);                                                           // 0x449a20
 // The career log is CGameInfo::m_log (+0x1d9b18); the mission log is at CGameSim::m_7ec +0x27b8.
 //
-inline CLogbook* MissionLogCL() { return (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27b8); }
+inline CLogbook* MissionLogCL() { return &g_pGame->m_sim->m_units->m_log0; }
 
 // Loads the mission log (in game) or the career log (Log_%d.cfg) and lays out its first page.
 // FUNCTION: SH3 0x00475ff0 (fableA2: the page count and the first two hidden controls are set in each arm, no `count' local: sh3.exe keeps 0 in edi from the first test on, which c2 only does with the stores counted once per arm before it merges the two tails (codegen-recipes items 147 / 153); with them once behind the if/else the zero is not cached, 484 bytes for 473)
@@ -107,7 +108,7 @@ void CPageCaptainLog::ResetAlpha()
     Show(true, 0.1f, true);
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
         SendGameMessage(0x3f000000, 0xaaaa1001, 8, 0xff, 0);
-        m_text = (int)MissionLogCL()->m_pFirst;
+        m_log = (CLogText*)MissionLogCL()->m_pFirst;
         m_shownPage = MissionLogCL()->m_nCount;
         m_editGroup->m_state = 0;
         m_128->m_state = 0;
@@ -120,13 +121,13 @@ void CPageCaptainLog::ResetAlpha()
                     g_pGame->m_sim->m_gameInfo->m_1d9e40))   // SH3A-18: the path built in 0x400 bytes (user path + player name overflowed 0x100)
             STAB_ORIG(g_pGame->m_sim->m_gameInfo->m_log.Load(path, true))
         }
-        m_text = (int)g_pGame->m_sim->m_gameInfo->m_log.m_pFirst;
+        m_log = (CLogText*)g_pGame->m_sim->m_gameInfo->m_log.m_pFirst;
         m_shownPage = g_pGame->m_sim->m_gameInfo->m_log.m_nCount;
         m_editGroup->m_state = 0;
         m_128->m_state = 0;
     }
     m_148->m_state = 0;
-    InitLogText(&m_page, m_shownPage, &m_10c, (CLogMessage*)m_text, m_textItem, m_pageText, &m_pages);
+    InitLogText(&m_page, m_shownPage, &m_10c, m_log, m_textItem, m_pageText, &m_pages);
     m_state = 1;
 }
 
@@ -163,8 +164,8 @@ void CPageCaptainLog::Action(float dt)
     if (m_state != 1)
         return;
     if (m_page != m_shownPage) {
-        LayoutLogText((CLogMessage*)m_text, m_textItem, &m_page, m_shownPage, m_pageText);
-        CountLogPages(&m_pages, (CLogMessage*)m_text, m_textItem);
+        LayoutLogText(m_log, m_textItem, &m_page, m_shownPage, m_pageText);
+        CountLogPages(&m_pages, m_log, m_textItem);
     }
     if (m_editGroup->m_state == 1) {
         m_edit->m_editing = true;
@@ -178,7 +179,7 @@ void CPageCaptainLog::Draw(void* cam)
 {
     if (m_state == 1) {
         MenuGroup::Draw(cam);
-        DrawLogText(cam, m_10c, m_pages, m_textItem, (CLogMessage*)m_text, m_pageText);
+        DrawLogText(cam, m_10c, m_pages, m_textItem, m_log, m_pageText);
     }
 }
 

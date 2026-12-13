@@ -29,6 +29,7 @@ void ResetMenuCursor()
 #include "MenuMovie.h"                // the four classes: their GetClassID are emitted here (0x448d90..0x448dc0)
 #include "PageBackground.h"
 #include "../../movietex/movietex.h"
+#include "../../Mission/Logging.h"   // CLogText
 static const float s_fScrollFade = 0.25f;   // 0x520af0, the head of the object's plain .rdata (4 bytes and 4 of alignment in front of the names table): CMenuAnimScroll::Draw reads it at both fade sites instead of the pooled 0.25f (fableL7)
 // Default item names per class ID 0x400..0x413 (this TU's copy, 0x520af8).
 static const char s_MenuTypeNames[20][16] = {
@@ -37,22 +38,6 @@ static const char s_MenuTypeNames[20][16] = {
     "Progress bar", "Scroll text", "Horiz list box", "Text Img", "Anim Scroll",
 };
 
-// movietex (movietex.act) fields the movie control sets.
-struct CMovieTexView {
-    char _pad_00[0x40];
-    char* m_file;                       // +0x40
-    char _pad_44[0x4c - 0x44];
-    int m_4c;                           // +0x4c
-    int _50;
-    int m_54;                           // +0x54
-    int m_58;                           // +0x58
-    char _pad_5c[0x68 - 0x5c];
-    int m_frame;                        // +0x68
-    char _pad_6c[0x8c - 0x6c];
-    int m_8c;                           // +0x8c
-    bool m_90;                          // +0x90
-};
-inline CMovieTexView* MovieTex(movietex* m) { return (CMovieTexView*)m; }
 
 #include "../../game/font.h"   // CFont / CFontBase (font.cpp)
 
@@ -121,7 +106,7 @@ void CMenuMovie::Draw(void* cam)
         GetAbsPos(&x, &y);
         float v;
         if (m_movie)
-            v = (float)MovieTex(m_movie)->m_frame / m_mats[0]->textures[0]->height;
+            v = (float)m_movie->m_nHeight / m_mats[0]->textures[0]->height;
         else
             v = 0;
         sCamera* c = (sCamera*)cam;
@@ -163,13 +148,13 @@ void CMenuMovie::Load(int a, char* file, int texFlags, int texFormat, int color)
     m_movie = new movietex((sRuntimeInstance**)&m_mats[0]->controllers, NULL);
     m_movie->Assign(m_mats[0], 0, 0);
     char* name = new char[0x100];
-    MovieTex(m_movie)->m_file = name;
-    strcpy(MovieTex(m_movie)->m_file, file);
-    MovieTex(m_movie)->m_4c = 0x1a;
-    MovieTex(m_movie)->m_54 = (m_loop != 0) + 2;
-    MovieTex(m_movie)->m_58 = 0;
-    MovieTex(m_movie)->m_8c = 0xff;
-    MovieTex(m_movie)->m_90 = false;
+    m_movie->m_pszFileName = name;
+    strcpy(m_movie->m_pszFileName, file);
+    m_movie->m_nFPS = 0x1a;
+    m_movie->m_nPlayMode = (m_loop != 0) + 2;
+    m_movie->m_nAlphaMode = 0;
+    m_movie->m_nAlpha = 0xff;
+    m_movie->m_bSkipFrames = false;
     m_movie->Action(0);
 }
 
@@ -452,15 +437,15 @@ void CMenuTextImg::CountPages()
     m_pages = 0;
     int lines = m_font->GetLinesFit(m_h, 1.0f);
     int used = 0;
-    CLogMessage* msg = m_list;
+    CLogText* msg = m_list;
     while (msg) {
-        STAB_DO(while (msg && !msg->IsValid(0)) msg = msg->m_next; if (!msg) break) if (!msg->IsValid(0))   // SH3A-01: several invalid messages, or one last
-            msg = msg->m_next;
-        if (msg->m_lines + used < lines) {
-            used += msg->m_lines + 1;
-            msg = msg->m_next;
+        STAB_DO(while (msg && !msg->IsKindOf(0)) msg = (CLogText*)msg->next; if (!msg) break) if (!msg->IsKindOf(0))   // SH3A-01: several invalid messages, or one last
+            msg = (CLogText*)msg->next;
+        if (msg->m_nC + used < lines) {
+            used += msg->m_nC + 1;
+            msg = (CLogText*)msg->next;
         } else {
-            STAB_DO(if (!used) { m_pages++; msg = msg->m_next; continue; }) used = 0;   // SH3A-01: a message taller than the box is a page of its own (the loop never ended)
+            STAB_DO(if (!used) { m_pages++; msg = (CLogText*)msg->next; continue; }) used = 0;   // SH3A-01: a message taller than the box is a page of its own (the loop never ended)
             m_pages++;
         }
     }
@@ -473,10 +458,10 @@ void CMenuTextImg::Layout()
 {
     float x, y;
     GetAbsPos(&x, &y);
-    for (CLogMessage* msg = m_list; msg; msg = msg->m_next) {
-        if (msg->m_lines == 0 && msg->IsValid(0)) {
+    for (CLogText* msg = m_list; msg; msg = (CLogText*)msg->next) {
+        if (msg->m_nC == 0 && msg->IsKindOf(0)) {
             BuildLogText(msg, m_buffer);
-            msg->m_lines = m_font->ComputeLines(x, y, m_w, m_h, m_buffer, (unsigned short)m_format,
+            msg->m_nC = m_font->ComputeLines(x, y, m_w, m_h, m_buffer, (unsigned short)m_format,
                                                               1.0f, 1.0f);
         }
     }
@@ -493,58 +478,58 @@ void CMenuTextImg::DrawPage(void* cam, int page)
     float x, y;
     GetAbsPos(&x, &y);
     int lines = m_font->GetLinesFit(m_h, 1.0f);
-    CLogMessage* msg = m_list;
+    CLogText* msg = m_list;
     if (!msg)
         return;
     while (msg && page > 0) {
-        STAB_DO(while (msg && !msg->IsValid(0)) msg = msg->m_next; if (!msg) break) if (!msg->IsValid(0))   // SH3A-01
-            msg = msg->m_next;
-        if (msg->m_lines + used < lines) {
-            used += msg->m_lines + 1;
-            msg = msg->m_next;
+        STAB_DO(while (msg && !msg->IsKindOf(0)) msg = (CLogText*)msg->next; if (!msg) break) if (!msg->IsKindOf(0))   // SH3A-01
+            msg = (CLogText*)msg->next;
+        if (msg->m_nC + used < lines) {
+            used += msg->m_nC + 1;
+            msg = (CLogText*)msg->next;
         } else {
-            STAB_DO(if (!used) { msg = msg->m_next; if (++skipped == page) break; continue; }) used = 0;   // SH3A-01: as CountPages
+            STAB_DO(if (!used) { msg = (CLogText*)msg->next; if (++skipped == page) break; continue; }) used = 0;   // SH3A-01: as CountPages
             if (++skipped == page)
                 break;
         }
     }
     used = 0;
     while (msg) {
-        STAB_DO(while (msg && !msg->IsValid(0)) msg = msg->m_next; if (!msg) break) if (!msg->IsValid(0))   // SH3A-01
-            msg = msg->m_next;
-        if (STAB_SEL(msg->m_lines + used >= lines && used, msg->m_lines + used >= lines))   // SH3A-01: a tall message is drawn alone (clipped)
+        STAB_DO(while (msg && !msg->IsKindOf(0)) msg = (CLogText*)msg->next; if (!msg) break) if (!msg->IsKindOf(0))   // SH3A-01
+            msg = (CLogText*)msg->next;
+        if (STAB_SEL(msg->m_nC + used >= lines && used, msg->m_nC + used >= lines))   // SH3A-01: a tall message is drawn alone (clipped)
             break;
         BuildLogText(msg, m_buffer);
         m_font->Render((sCamera*)cam, x, y - (float)(m_font->GetLineHeight(1.0f) * used), m_w, m_h, m_buffer,
                   (unsigned short)m_format, QuatToColor(*(Quat*)m_tint), 1.0f, 1.0f, false, 0, 0, 0);
-        used += msg->m_lines + 1;
-        msg = msg->m_next;
+        used += msg->m_nC + 1;
+        msg = (CLogText*)msg->next;
     }
 }
 
 // The free-function forms below do the same paging for any text item (the log pages call
 // them with their own page counters): BuildLogText = "title\ntext".
 // FUNCTION: SH3 0x00449720
-void BuildLogText(CLogMessage* msg, char* out)
+void BuildLogText(CLogText* msg, char* out)
 {
     out[0] = 0;
-    if (msg->m_title) {
-        STAB_DO(StabCopy(out, msg->m_title, 0x237e - 1)) STAB_ORIG(strcat(out, msg->m_title))   // SH3A-18: the smallest caller buffer is CPageCaptainLog::m_pageText (0x237e)
+    if (msg->m_pszTitle) {
+        STAB_DO(StabCopy(out, msg->m_pszTitle, 0x237e - 1)) STAB_ORIG(strcat(out, msg->m_pszTitle))   // SH3A-18: the smallest caller buffer is CPageCaptainLog::m_pageText (0x237e)
         strcat(out, "\n");
     }
-    if (msg->m_text)
-        { STAB_DO(unsigned int n = strlen(out); StabCopy(out + n, msg->m_text, 0x237e - n)) STAB_ORIG(strcat(out, msg->m_text)) }   // SH3A-18
+    if (msg->m_pszText)
+        { STAB_DO(unsigned int n = strlen(out); StabCopy(out + n, msg->m_pszText, 0x237e - n)) STAB_ORIG(strcat(out, msg->m_pszText)) }   // SH3A-18
 }
 
 // FUNCTION: SH3 0x004497b0
-void LayoutLogText(CLogMessage* list, MenuItem* item, int* stamp, int value, char* buffer)
+void LayoutLogText(CLogText* list, MenuItem* item, int* stamp, int value, char* buffer)
 {
     float x, y;
     item->GetAbsPos(&x, &y);
-    for (CLogMessage* msg = list; msg; msg = msg->m_next) {
-        if (msg->m_lines == 0 && msg->IsValid(0)) {
+    for (CLogText* msg = list; msg; msg = (CLogText*)msg->next) {
+        if (msg->m_nC == 0 && msg->IsKindOf(0)) {
             BuildLogText(msg, buffer);
-            msg->m_lines = item->m_font->ComputeLines(x, y, item->m_w, item->m_h, buffer,
+            msg->m_nC = item->m_font->ComputeLines(x, y, item->m_w, item->m_h, buffer,
                                                                     (unsigned short)item->m_format, 1.0f, 1.0f);
         }
     }
@@ -552,20 +537,20 @@ void LayoutLogText(CLogMessage* list, MenuItem* item, int* stamp, int value, cha
 }
 
 // FUNCTION: SH3 0x00449850
-void CountLogPages(int* pages, CLogMessage* list, MenuItem* item)
+void CountLogPages(int* pages, CLogText* list, MenuItem* item)
 {
     int used = 0;
     *pages = used;
     int lines = item->m_font->GetLinesFit(item->m_h, 1.0f);
-    CLogMessage* msg = list;
+    CLogText* msg = list;
     while (msg) {
-        STAB_DO(while (msg && !msg->IsValid(0)) msg = msg->m_next; if (!msg) break) if (!msg->IsValid(0))   // SH3A-01
-            msg = msg->m_next;
-        if (msg->m_lines + used < lines) {
-            used += msg->m_lines + 1;
-            msg = msg->m_next;
+        STAB_DO(while (msg && !msg->IsKindOf(0)) msg = (CLogText*)msg->next; if (!msg) break) if (!msg->IsKindOf(0))   // SH3A-01
+            msg = (CLogText*)msg->next;
+        if (msg->m_nC + used < lines) {
+            used += msg->m_nC + 1;
+            msg = (CLogText*)msg->next;
         } else {
-            STAB_DO(if (!used) { (*pages)++; msg = msg->m_next; continue; }) used = 0;   // SH3A-01
+            STAB_DO(if (!used) { (*pages)++; msg = (CLogText*)msg->next; continue; }) used = 0;   // SH3A-01
             (*pages)++;
         }
     }
@@ -574,7 +559,7 @@ void CountLogPages(int* pages, CLogMessage* list, MenuItem* item)
 }
 
 // FUNCTION: SH3 0x004498c0
-void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* list, char* buffer)
+void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogText* list, char* buffer)
 {
     int used = 0;
     int skipped = 0;
@@ -583,37 +568,37 @@ void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* li
     float x, y;
     item->GetAbsPos(&x, &y);
     int lines = item->m_font->GetLinesFit(item->m_h, 1.0f);
-    CLogMessage* msg = list;
+    CLogText* msg = list;
     if (!msg)
         return;
     while (msg && page > 0) {
-        STAB_DO(while (msg && !msg->IsValid(0)) msg = msg->m_next; if (!msg) break) if (!msg->IsValid(0))   // SH3A-01
-            msg = msg->m_next;
-        if (msg->m_lines + used < lines) {
-            used += msg->m_lines + 1;
-            msg = msg->m_next;
+        STAB_DO(while (msg && !msg->IsKindOf(0)) msg = (CLogText*)msg->next; if (!msg) break) if (!msg->IsKindOf(0))   // SH3A-01
+            msg = (CLogText*)msg->next;
+        if (msg->m_nC + used < lines) {
+            used += msg->m_nC + 1;
+            msg = (CLogText*)msg->next;
         } else {
-            STAB_DO(if (!used) { msg = msg->m_next; if (++skipped == page) break; continue; }) used = 0;   // SH3A-01
+            STAB_DO(if (!used) { msg = (CLogText*)msg->next; if (++skipped == page) break; continue; }) used = 0;   // SH3A-01
             if (++skipped == page)
                 break;
         }
     }
     used = 0;
     while (msg) {
-        STAB_DO(while (msg && !msg->IsValid(0)) msg = msg->m_next; if (!msg) break) if (!msg->IsValid(0))   // SH3A-01
-            msg = msg->m_next;
-        if (STAB_SEL(msg->m_lines + used >= lines && used, msg->m_lines + used >= lines))   // SH3A-01
+        STAB_DO(while (msg && !msg->IsKindOf(0)) msg = (CLogText*)msg->next; if (!msg) break) if (!msg->IsKindOf(0))   // SH3A-01
+            msg = (CLogText*)msg->next;
+        if (STAB_SEL(msg->m_nC + used >= lines && used, msg->m_nC + used >= lines))   // SH3A-01
             break;
         BuildLogText(msg, buffer);
         item->m_font->Render((sCamera*)cam, x, y - (float)(item->m_font->GetLineHeight(1.0f) * used), item->m_w, item->m_h, buffer,
                   (unsigned short)item->m_format, QuatToColor(*(Quat*)item->m_tint), 1.0f, 1.0f, false, 0, 0, 0);
-        used += msg->m_lines + 1;
-        msg = msg->m_next;
+        used += msg->m_nC + 1;
+        msg = (CLogText*)msg->next;
     }
 }
 
 // FUNCTION: SH3 0x00449a20
-void InitLogText(int* stamp, int value, int* page, CLogMessage* list, MenuItem* item, char* buffer, int* pages)
+void InitLogText(int* stamp, int value, int* page, CLogText* list, MenuItem* item, char* buffer, int* pages)
 {
     *stamp = 0;
     LayoutLogText(list, item, stamp, value, buffer);

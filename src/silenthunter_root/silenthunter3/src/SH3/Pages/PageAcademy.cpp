@@ -17,7 +17,7 @@
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig::m_net (the exam mission: single player)
 
-struct CLogMessage; void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* list, char* buffer);  // 0x4498c0 (MenuMovie.cpp)
+class CLogText; void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogText* list, char* buffer);  // 0x4498c0 (MenuMovie.cpp)
 
 // FUNCTION: SH3 0x0046d570
 CPageAcademy::CPageAcademy(MenuItem* parent, const char* name)
@@ -26,7 +26,7 @@ CPageAcademy::CPageAcademy(MenuItem* parent, const char* name)
     m_110 = 0;
     m_10c = 0;
     m_108 = 0;
-    m_textLen = 0;
+    m_log = 0;
     m_3c0 = 0;
     m_3bc = 0;
     m_text[0] = 0;
@@ -123,7 +123,7 @@ void CPageAcademy::Draw(void* cam)
 {
     if (m_state == 1) {
         MenuGroup::Draw(cam);
-        DrawLogText(cam, m_10c, m_108, m_textItem, (CLogMessage*)m_textLen, m_text);
+        DrawLogText(cam, m_10c, m_108, m_textItem, m_log, m_text);
     }
 }
 
@@ -337,11 +337,11 @@ void CPageAcademy::ResetAlpha()
     CLogbook* log = &((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2;
     log->~CLogbook();
     ((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.Load(path, true);
-    m_textLen = (int)((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.m_pFirst;
+    m_log = (CLogText*)((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.m_pFirst;
     m_3c0 = ((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.m_nCount;
     g_gameMode = 2;
     LoadPageImages(g_pGame->m_sim->m_gameInfo->m_examIdx);
-    InitLogText(&m_110, m_3c0, &m_10c, (CLogMessage*)m_textLen, m_textItem, m_text, &m_108);
+    InitLogText(&m_110, m_3c0, &m_10c, m_log, m_textItem, m_text, &m_108);
     m_324->m_current = m_10c;
     if (m_10c == 0)
         m_prev->m_focusable = 0;

@@ -37,7 +37,7 @@ public:
     MenuCheckBox* m_video;          // +0x34c  0x19000004
     MenuListBox* m_350;             // +0x350  0x19000005  course list
     char m_titleText[0x3b8 - 0x354];    // +0x354
-    int m_textLen;                  // +0x3b8  (the log book's first entry)
+    CLogText* m_log;                // +0x3b8  the log book's first entry
     int m_3bc;                      // +0x3bc
     int m_3c0;                      // +0x3c0
     char m_text[0x193c4 - 0x3c4];   // +0x3c4

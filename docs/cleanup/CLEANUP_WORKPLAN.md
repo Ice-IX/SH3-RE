@@ -1506,6 +1506,12 @@ listed here and in the commit):
   SGameEvent(K) is SRayHit (m_vPoint, m_pSource, m_pBody = obj_Hydro, whose SSimFound::m_p is the CUnit with
   m_nSide). Left: SEventTarget, the source object's +0xa0 / +0x100 / +0x104 (class not identified). sh3.order: the
   10 renames and the two vtables (same addresses). V1: PASS with the renames paired.
+- MenuMovie: CMovieTexView is movietex.act's movietex (m_pszFileName, m_nFPS, m_nPlayMode, m_nAlphaMode, m_nHeight,
+  m_nAlpha, m_bSkipFrames); CLogMessage is Mission's CLogText (next, m_nC, IsKindOf, m_pszText, m_pszTitle). The log
+  pages' int fields holding the first entry are CLogText* (CPageCaptainLog::m_log, CPageAcademy::m_log). Raw reads:
+  PageRadioMessages' Log(offset) takes a CMisUnitsConfig log member (m_log1 / m_log2), PageCaptainLog's MissionLogCL
+  is &m_units->m_log0. SQuad (MenuMovie.cpp) is the TU's own struct of four sPoints, kept. V1: PASS (5 renames by
+  parameter type, in sh3.order).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

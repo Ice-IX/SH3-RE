@@ -790,11 +790,11 @@ WinMain@16
 ??0CMenuTextImg@@QAE@PAVMenuItem@@PBDI@Z
 ??0CMenuTextImg@@QAE@AAV0@PAVMenuItem@@@Z
 ?CountPages@CMenuTextImg@@QAEXXZ
-?BuildLogText@@YAXPAUCLogMessage@@PAD@Z
-?LayoutLogText@@YAXPAUCLogMessage@@PAVMenuItem@@PAHHPAD@Z
-?CountLogPages@@YAXPAHPAUCLogMessage@@PAVMenuItem@@@Z
-?DrawLogText@@YAXPAXHHPAVMenuItem@@PAUCLogMessage@@PAD@Z
-?InitLogText@@YAXPAHH0PAUCLogMessage@@PAVMenuItem@@PAD0@Z
+?BuildLogText@@YAXPAVCLogText@@PAD@Z
+?LayoutLogText@@YAXPAVCLogText@@PAVMenuItem@@PAHHPAD@Z
+?CountLogPages@@YAXPAHPAVCLogText@@PAVMenuItem@@@Z
+?DrawLogText@@YAXPAXHHPAVMenuItem@@PAVCLogText@@PAD@Z
+?InitLogText@@YAXPAHH0PAVCLogText@@PAVMenuItem@@PAD0@Z
 ??0CMenuAnimScroll@@QAE@PAVMenuItem@@PBDI@Z
 ??0CMenuAnimScroll@@QAE@AAV0@PAVMenuItem@@@Z
 ?Restart@CMenuAnimScroll@@QAEXXZ
