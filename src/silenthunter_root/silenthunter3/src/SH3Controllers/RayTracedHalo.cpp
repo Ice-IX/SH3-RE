@@ -44,7 +44,7 @@ void RayTracedHalo::Action(float dt)
 {
     if (!m_bInit) {
         if (m_bHalo) {
-            sRuntimeInstance *c = FLD(sRuntimeInstance *, target, 0xA0);
+            sRuntimeInstance *c = (sRuntimeInstance *)((sObject *)target)->_unk_0xa0;
             while (c && !c->IsKindOf(HALOLIGHT_CLASSID))
                 c = (sRuntimeInstance *)c->next;
             m_pLight = c;
@@ -57,8 +57,8 @@ void RayTracedHalo::Action(float dt)
 // FUNCTION: SH3CONTROLLERS 0x1000d400
 bool IsHaloObstacle(sObject *obj)
 {
-    if (obj && FLD(sRuntimeInstance *, obj, 0xA0)) {
-        RayTracedHalo *h = (RayTracedHalo *)FLD(sRuntimeInstance *, obj, 0xA0)->FindByID(0, RAYTRACEDHALO_CLASSID, 0);
+    if (obj && obj->_unk_0xa0) {
+        RayTracedHalo *h = (RayTracedHalo *)((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, RAYTRACEDHALO_CLASSID, 0);
         if (h && (!h->m_bHalo || h->target == g_pHaloTarget))
             return true;
     }

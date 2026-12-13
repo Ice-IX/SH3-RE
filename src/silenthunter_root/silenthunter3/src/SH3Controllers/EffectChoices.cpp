@@ -39,13 +39,13 @@ void EffectChoices::Action(float dt)
         if (obj->pprev)
             Trace("Warning: On object %s EffectChoices controller must be first!", obj->name);
         obj->UpdateMatrix(0);
-        sObject *choice = Choose(obj, (float *)((char *)obj + 0x90));
+        sObject *choice = Choose(obj, obj->world.t);
         if (choice != obj)
         {
             sController *c;
             for (c = this; c; c = (sController *)c->next)
                 c->Stop();
-            for (c = FLD(sController *, obj, 0xA0); c; c = (sController *)c->next)
+            for (c = (sController *)obj->_unk_0xa0; c; c = (sController *)c->next)
                 c->Stop();
             STAB_DO(if (obj->parent) obj->parent->RemoveChild(obj, true, true); else obj->_unk_0xae |= 0x18) STAB_ORIG(obj->parent->RemoveChild(obj, true, true))   // COL-79: parentless: the deferred delete flags
             if (STAB_SEL(choice && obj->parent, choice))   // COL-79: no alternative clone without a parent (its transform is read below)
@@ -55,14 +55,14 @@ void EffectChoices::Action(float dt)
                 {
                     clone->RecCloneSubHierarchy(choice);
                     clone->ChangeParent(obj->parent, false);
-                    float *lp = (float *)((char *)clone + 0x5C);
-                    float *op = (float *)((char *)obj + 0x5C);
+                    float *lp = clone->local.t;
+                    float *op = obj->local.t;
                     lp[0] = op[0];
                     lp[1] = op[1];
                     lp[2] = op[2];
                     clone->local.flag = true;
                     float *m = &obj->parent->world.m[0][0];
-                    float *wp = (float *)((char *)clone + 0x90);
+                    float *wp = clone->world.t;
                     float x = m[1] * lp[1] + m[2] * lp[2]; x = x + m[0] * lp[0] + m[9];
                     float y = m[4] * lp[1] + m[3] * lp[0]; y = y + m[5] * lp[2] + m[10];
                     float z = m[7] * lp[1] + m[6] * lp[0]; z = z + m[8] * lp[2] + m[11];

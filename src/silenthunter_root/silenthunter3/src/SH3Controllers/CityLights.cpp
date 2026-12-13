@@ -44,7 +44,7 @@ void CityLights::Action(float dt)
     }
     if (m_Light.Get())
     {
-        float *col = (float *)((char *)m_Light.Get() + 0xC0);
+        float *col = ((sLight *)m_Light.Get())->lit;
         float v = (g_fLumB * col[2] + g_fLumG * col[1] + g_fLumR * col[0] - m_fDay) * m_fScale;
         if (v > 255.0f)
             v = 255.0f;

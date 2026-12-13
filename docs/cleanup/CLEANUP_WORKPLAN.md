@@ -1636,6 +1636,9 @@ listed here and in the commit):
   m_type, m_date = m_year). CSubTypeList gets the ctor / dtor and PageNetSession.cpp's Clear / Get. sh3.order renamed
   (2). V1: PASS with the renames paired. PageUboat.h's TNodeList and PageReplay.h's CReplayList (the same list shape,
   differently fitted inline / out-of-line members) stay apart.
+- SH3Controllers, Kernel fields (batch 1): Caustics, EffectChoices, Lod read sObject::world / world.t / local.t and the
+  render list _unk_0xa0; Label's category lists are &controllers / &_unk_0xa0 / &subObjects; InteriorLight and
+  CityLights read sLight::color / lit; RayTracedHalo the render list. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

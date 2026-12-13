@@ -149,12 +149,12 @@ void Caustics::Action(float dt)
         g_nCausticsFrame = sObject::sFrame;
         g_CausticsClass.m_bDirty = false;
     }
-    float *pos = (float *)((char *)target + 0x90);
+    float *pos = ((sObject *)target)->world.t;
     m_LastPos[0] = pos[0] - m_LastPos[0];
     m_LastPos[1] = pos[1] - m_LastPos[1];
     m_LastPos[2] = pos[2] - m_LastPos[2];
     float col[3];
-    ((Transform3D *)((char *)target + 0x6C))->GetColumn(col, 2);
+    ((sObject *)target)->world.GetColumn(col, 2);
     m_Tr.t[0] += col[0] * m_LastPos[0] + col[1] * m_LastPos[1] + col[2] * m_LastPos[2];
     m_LastPos[0] = pos[0];
     m_LastPos[1] = pos[1];

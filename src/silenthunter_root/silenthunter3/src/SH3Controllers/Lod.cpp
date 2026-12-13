@@ -113,7 +113,7 @@ bool Lod::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
             }
         }
         float dir[3];
-        VectorInverseTransform(dir, *(Transform3D *)((char *)obj + 0x6C), *(float (*)[3])((char *)cam + 0x90));
+        VectorInverseTransform(dir, obj->world, cam->world.t);
         Normalize(dir, dir);
         float dx = dir[0] - m_LastDir[0], dy = dir[1] - m_LastDir[1], dz = dir[2] - m_LastDir[2];
         if (sqrt(dx * dx + dy * dy + dz * dz) > 0.017453292f)
