@@ -32,38 +32,7 @@ void GSLog(const char *fmt, ...);                           // 0x10041430
 void GSPutInt(char *p, unsigned int v);                     // 0x10041810
 unsigned int GSGetInt(char *p);                             // 0x10041840
 
-#ifndef GS_CLASS_CGSTIMER
-#define GS_CLASS_CGSTIMER
-class CGSTimer                                  // GSTimerBase.cpp (0x14 bytes)
-{
-public:
-    CGSTimer();                                 // 0x100422f0
-    virtual void Reset();
-    virtual unsigned int Elapsed();
-    virtual unsigned int Delta();
-    virtual void Wait(unsigned int ms);
-    virtual void WaitUntil(unsigned int t);
-    virtual unsigned int GetTime();
-    virtual ~CGSTimer();                        // 0x10042240
-    unsigned int m_nStart;
-    unsigned int m_nLast;
-    int          m_n[2];
-};
-#endif
-
-class CGSHiResTimer : public CGSTimer           // GSTimer.cpp (0x38 bytes)
-{
-public:
-    CGSHiResTimer();                            // 0x100405a0
-    virtual void Reset();
-    virtual unsigned int Elapsed();
-    virtual unsigned int Delta();
-    virtual ~CGSHiResTimer();                   // 0x10040490
-    __int64 m_nFreq;
-    __int64 m_nStart64;
-    __int64 m_nLast64;
-    bool    m_bHiRes;
-};
+#include "GSTimerBase.h"                       // CGSTimer, CGSHiResTimer
 
 // The client's callback (the controller's CClient, Client.cpp).
 class IGSClientCallback

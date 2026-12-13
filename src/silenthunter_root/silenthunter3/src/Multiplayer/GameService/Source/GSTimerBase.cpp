@@ -9,21 +9,7 @@
 
 extern "C" __declspec(dllimport) long __cdecl time(long *t);
 
-class CGSTimer
-{
-public:
-    CGSTimer();
-    virtual void Reset();
-    virtual unsigned int Elapsed();
-    virtual unsigned int Delta();
-    virtual void Wait(unsigned int ms);
-    virtual void WaitUntil(unsigned int t);
-    virtual unsigned int GetTime();
-    virtual ~CGSTimer();
-    unsigned int m_nStart;      // +0x04
-    unsigned int m_nLast;       // +0x08
-    int          m_n[3];        // +0x0C
-};
+#include "GSTimerBase.h"   // CGSTimer
 
 // FUNCTION: MULTIPLAYER 0x10042240
 CGSTimer::~CGSTimer()

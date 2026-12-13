@@ -39,20 +39,6 @@ public:
 
 #include "GSTimerBase.h"                       // CGSTimer
 
-class CGSHiResTimer : public CGSTimer           // GSTimer.cpp (0x38 bytes)
-{
-public:
-    CGSHiResTimer();                            // 0x100405a0
-    virtual void Reset();
-    virtual unsigned int Elapsed();
-    virtual unsigned int Delta();
-    virtual ~CGSHiResTimer();                   // 0x10040490
-    __int64 m_nFreq;
-    __int64 m_nStart64;
-    __int64 m_nLast64;
-    bool    m_bHiRes;
-};
-
 class IGSLobbyCallback
 {
 public:

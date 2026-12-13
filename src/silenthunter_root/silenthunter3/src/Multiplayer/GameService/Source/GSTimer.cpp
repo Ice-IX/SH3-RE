@@ -6,37 +6,7 @@
 #include <windows.h>
 #include "GameService.h"
 
-// The library's millisecond timer (our view; the calls bind by address).
-class CGSTimer
-{
-public:
-    CGSTimer();
-    virtual void Reset();                                       // 0x10042280
-    virtual unsigned int Elapsed();                             // 0x10042290
-    virtual unsigned int Delta();                               // 0x100422a0
-    virtual void Wait(unsigned int ms);                         // 0x100422c0
-    virtual void WaitUntil(unsigned int t);                     // 0x100422d0
-    virtual unsigned int GetTime();                             // 0x10042250
-    virtual ~CGSTimer();
-    unsigned int m_nStart;      // +0x04
-    unsigned int m_nLast;       // +0x08
-    int          m_n[3];        // +0x0C
-};
-
-class CGSHiResTimer : public CGSTimer
-{
-public:
-    __int64 m_nFreq;            // +0x18
-    __int64 m_nStart64;         // +0x20
-    __int64 m_nLast64;          // +0x28
-    bool    m_bHiRes;           // +0x30
-
-    CGSHiResTimer();
-    virtual void Reset();
-    virtual unsigned int Elapsed();
-    virtual unsigned int Delta();
-    virtual ~CGSHiResTimer();
-};
+#include "GSTimerBase.h"   // CGSTimer (GSTimerBase.cpp), CGSHiResTimer
 
 // FUNCTION: MULTIPLAYER 0x10040490
 CGSHiResTimer::~CGSHiResTimer()

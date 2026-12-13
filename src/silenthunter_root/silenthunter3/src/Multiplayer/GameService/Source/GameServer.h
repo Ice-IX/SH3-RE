@@ -41,16 +41,6 @@ struct SGameResult                  // GSResult.cpp (0x114 bytes)
     unsigned short m_nCount;        // +0x10
     SResultEntry   m_Entries[8];    // +0x14
 };
-class CGSHiResTimer : public CGSTimer   // GSTimer.cpp (0x38 bytes)
-{
-public:
-    CGSHiResTimer();                                        // 0x100405a0
-    virtual void Reset();
-    virtual unsigned int Elapsed();
-    virtual unsigned int Delta();
-    virtual ~CGSHiResTimer();                               // 0x10040490
-    char m_Data[0x24];
-};
 class CGSSelect                     // GSSelect.cpp (0xc08 bytes)
 {
 public:
@@ -354,7 +344,7 @@ public:
             m_pHandlerB->OnResult(start, end, name, info, r);
     }
 
-    char           _pad4[4];
+    // (+0x04: the padding after the vptr: the class is 8-aligned by m_Timer's __int64s)
     short          m_n8;            // +0x08
     char           m_szA[0x10];     // +0x0A
     bool           m_b1A;           // +0x1A

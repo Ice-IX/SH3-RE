@@ -115,22 +115,7 @@ bool SGameResult::Equals(SGameResult *o)
     return true;
 }
 
-// The library's millisecond timer (GSTimerBase.cpp; our view, the calls bind by address).
-class CGSTimer
-{
-public:
-    CGSTimer();                                 // 0x100422f0
-    virtual void Reset();
-    virtual unsigned int Elapsed();
-    virtual unsigned int Delta();
-    virtual void Wait(unsigned int ms);
-    virtual void WaitUntil(unsigned int t);
-    virtual unsigned int GetTime();
-    virtual ~CGSTimer();                        // 0x10042240
-    unsigned int m_nStart;
-    unsigned int m_nLast;
-    int          m_n[2];
-};
+#include "GSTimerBase.h"   // CGSTimer (GSTimerBase.cpp)
 
 // A global timer (.bss 0x1006c048, XCU slot 16; no code refers to it).  Its dynamic initializer calls the
 // constructor out of line, so it is not GSTimerBase.cpp's (an /Ob2 compile inlines it there); the .bss address

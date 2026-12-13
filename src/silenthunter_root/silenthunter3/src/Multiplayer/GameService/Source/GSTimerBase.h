@@ -1,11 +1,9 @@
 // GSTimerBase.h - the game-service library's timer base CGSTimer (GSTimerBase.cpp, 0x10042240-0x10042310; vftable with
-// Reset, Elapsed, Delta, Wait, WaitUntil, GetTime and the destructor).  ours: the header and every name in it.  Included by
-// GSLobby.h, GSLink.h and GSRegistry.cpp (the guard is the one GSLobby.h and GSLink.h used for their copies).
+// Reset, Elapsed, Delta, Wait, WaitUntil, GetTime and the destructor) and the high-resolution timer CGSHiResTimer
+// derived from it (GSTimer.cpp).  ours: the header and every name in it.
 #ifndef GSTIMERBASE_H
 #define GSTIMERBASE_H
 
-#ifndef GS_CLASS_CGSTIMER          // GSLobby.h, GSLink.h, GSRegistry.cpp
-#define GS_CLASS_CGSTIMER
 class CGSTimer                                  // GSTimerBase.cpp (0x14 bytes)
 {
 public:
@@ -19,8 +17,21 @@ public:
     virtual ~CGSTimer();                        // 0x10042240
     unsigned int m_nStart;
     unsigned int m_nLast;
-    int          m_n[2];
+    int          m_n[2];                        // (not read)
 };
-#endif
+
+class CGSHiResTimer : public CGSTimer           // GSTimer.cpp (0x38 bytes, vftable 0x100536f4)
+{
+public:
+    CGSHiResTimer();                            // 0x100405a0
+    virtual void Reset();
+    virtual unsigned int Elapsed();
+    virtual unsigned int Delta();
+    virtual ~CGSHiResTimer();                   // 0x10040490
+    __int64 m_nFreq;                            // +0x18
+    __int64 m_nStart64;                         // +0x20
+    __int64 m_nLast64;                          // +0x28
+    bool    m_bHiRes;                           // +0x30
+};
 
 #endif
