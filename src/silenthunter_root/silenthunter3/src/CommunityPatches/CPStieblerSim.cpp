@@ -39,16 +39,7 @@ namespace
 #include "CPSimAccess.h"   // Sim
 inline sUnitContact* Own() { return g_pOwnContact; }
 
-// The player's hull, reached as the Fido cave does: sim +0xc4 (loader) +0x2240, +0x24, +0x4c.
-ColisionableObject* PlayerHull()
-{
-    if (!g_pSim || !Sim()->m_loader)
-        return 0;
-    char* p = (char*)Sim()->m_loader->root;
-    if (!p || !(p = *(char**)(p + 0x24)))
-        return 0;
-    return *(ColisionableObject**)(p + 0x4c);
-}
+#include "CPPlayerHull.h"   // PlayerHull
 
 // The ordered depth the silent-running cave creeps: unit_Submarine::m_f418 of sim->m_gameInfo->m_281830.
 float* OrderedDepth()

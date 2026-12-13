@@ -29,10 +29,11 @@ extern CPageMessage* g_pExitPrompt_r3;      // 0x54499c (SH3/Game.cpp)
 char* GetMenuString(int id);                // 0x403ed0 (SH3/Game.cpp)
 class CLogbook;
 #include "../Menu/RadioReports.h"
+#include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig::m_log2 (the radio messages)
 extern CRadioReports* g_pRadioReports;      // 0x55408c
 #include "../game/GameInfoSensor.h"        // CGameInfoTorpedo::s_current, the torpedo the stopwatch follows
-class CMenuInput;
-extern CMenuInput g_MenuInput;              // 0x565560 (menubase/menuruntime.h; m_modal +0xae4)
+#include "../menubase/menuruntime.h"     // CMenuInput (m_modal)
+extern CMenuInput g_MenuInput;              // 0x565560
 struct SCrewRec;
 extern SCrewRec g_crew[];                   // 0x5f6238 (121 records of 0xe4 bytes)
 
@@ -40,22 +41,11 @@ namespace
 {
 #include "CPSimAccess.h"   // Sim
 
-// The player boat's CColisionableObject (SH3Collisions/ColisionableObject.h): +0xb4 the full hit points,
-// +0xb8 the remaining ones (m_fMaxHitPoints), reached as the patches do: loader +0x2240 -> +0x24 -> +0x4c.
-ColisionableObject* PlayerHull()
-{
-    if (!g_pSim || !Sim()->m_loader)
-        return 0;
-    char* a = (char*)Sim()->m_loader->root;
-    if (!a)
-        return 0;
-    char* b = *(char**)(a + 0x24);
-    return b ? *(ColisionableObject**)(b + 0x4c) : 0;
-}
+#include "CPPlayerHull.h"   // PlayerHull
 
 void* MenuModal()
 {
-    return *(void**)((char*)&g_MenuInput + 0xae4);
+    return g_MenuInput.m_modal;
 }
 
 // stiebler.surrender: the final-page results, rolled once per sequence (POD; reset per scene / mission).
@@ -141,10 +131,10 @@ void ShowOK(const char* title, const char* text)
 // (ShowRadioMessage does not use it); here the game's g_pRadioReports.
 void BdURadio(const char* text)
 {
-    char* units = (char*)MissionUnits();
+    CMisUnitsConfig* units = (CMisUnitsConfig*)MissionUnits();
     if (!units || !g_pRadioReports || !text || !text[0])
         return;
-    g_pRadioReports->ShowRadioMessage(g_pSim, (CLogbook*)(units + 0x27d8), (char*)text, false,
+    g_pRadioReports->ShowRadioMessage(g_pSim, &units->m_log2, (char*)text, false,
                                       (char*)MenuString(0x1061), 0);
 }
 } // namespace stiebler

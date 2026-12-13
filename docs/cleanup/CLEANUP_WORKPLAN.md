@@ -1781,6 +1781,12 @@ listed here and in the commit):
   built from; its empty destructor in IcfFolds.cpp goes. V1: GetSession / FindSession / GetX renamed by the return
   type; ClearSessions calls ~CPageRecord where it called ~SPageSession (both the empty destructor the original
   folds to 0x100085e0). Kept (documented above): Master.cpp's page views (Pages.h's inline GetPage and Poll).
+- CommunityPatches (Stiebler): CPStieblerCmd.cpp's and CPStieblerSim.cpp's PlayerHull copies are one, in the new
+  CPPlayerHull.h (included where the copies stood, a plain function in each TU's anonymous namespace: marked inline it
+  was inlined into two callers); it reads the loader root's first controller as sRefTarget::controllers, the
+  controller's +0x4c stays (class not identified, as CPCollisions'). MenuModal reads CMenuInput::m_modal
+  (menubase/menuruntime.h), BdURadio CMisUnitsConfig::m_log2. V1: PASS. Left: CountSurrenderExcluded's SCrewRec reads
+  (C6); CPHsieSensorsCalc.cpp's PistolAllSelectedTubesOf (the unit test fakes the TDC / tubes by offset).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
