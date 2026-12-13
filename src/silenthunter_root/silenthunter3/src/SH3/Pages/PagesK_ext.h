@@ -27,26 +27,13 @@ struct IGameEventSourceK {
     virtual void AddListener(CGameEventListener* l);        // [1]
     virtual void RemoveListener(CGameEventListener* l);     // [2]
 };
-// The emitter found under the event's object (class 0x368b14fe).
-struct CEffectEmitterK {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8();
-    virtual float GetLevel(float dist, int a, int b);      // [9]
-    char _pad_04[0x28 - 4];
-    float m_28;                                             // +0x28
-};
+// The damage info found under the event's object: SH3Collisions' sAmmoDamageInfo (AMMODAMAGEINFO_CLASSID).
+#include "../../SH3Collisions/AmmoDamageInfo.h"
 // The event passed to CPageEffects::OnEvent.
 struct SGameEventK {
     float m_pos[3];                                         // +0x00
     char _pad_0c[0x44 - 0x0c];
     sObject* m_44;                                          // +0x44
-};
-// CGameSim's fade fields
-struct CEffectsSimK {
-    char _pad_0[0x900];
-    int m_900;                                              // +0x900  fade mode (2)
-    float m_904;                                            // +0x904  fade level
 };
 
 // ---- player / game data (gameinfo.cpp and other TUs; names as in PagesI_ext.h)
@@ -109,7 +96,7 @@ static inline sRuntimeInstance* FindGameObjectK(unsigned id)
 
 // ---- the multiplayer master's game state (GetMultiplayerMaster()->GetState()): NetSettings.h
 // INetState (slot 4 Command, slot 23 GetWriter).
-struct SSaveArgsK { char* dir; char* name; };
+#include "../../Multiplayer/SavePaths.h"   // SSavePaths: the 0x12f / 0x130 argument
 extern char g_LastMission[];            // 0x5fce08  path of the last mission file
 
 // ---- a date record written next to a career save (Menu/MapTools.cpp 0x4aa220..)
@@ -118,11 +105,6 @@ extern char g_LastMission[];            // 0x5fce08  path of the last mission fi
 // ---- naval academy (gameinfo.cpp data)
 extern float g_AcademyResults[5];       // 0x5fd314  exam score (-1.0: not taken)
 extern bool g_examPassed[5];            // 0x5fd328  (academy: video instead of the mission)
-// CMisUnitsConfig (CGameSim::m_7ec) as the academy/museum pages see it
-struct CMisUnitsConfigK {
-    char _pad_0[0x2c18];
-    int m_2c18[4];                      // +0x2c18
-};
 
 // Inline copy of the list item getter (the noinline MenuListBox::GetItem is 0x4529c0).
 inline char* ListItemK(MenuListBox* l, int i)

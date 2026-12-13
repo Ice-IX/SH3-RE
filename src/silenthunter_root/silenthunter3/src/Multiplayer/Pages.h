@@ -127,11 +127,11 @@ __forceinline IClientPlayers *QueryPlayers()
 }
 
 // StartGame's argument: the save directory and file name (FITTED).
-struct SSavePaths
-{
-    char *m_pPath;
-    char *m_pFile;
-};
+#include "SavePaths.h"
+
+
+
+
 
 __forceinline IClientBarriers *QueryBarriers()
 {

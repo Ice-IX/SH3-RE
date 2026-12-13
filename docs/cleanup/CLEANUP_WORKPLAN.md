@@ -1493,6 +1493,12 @@ listed here and in the commit):
   unit_Ship (CPageShell::m_284 typed unit_Ship*), CShellGunNode its m_pWeapons SSimAutoList, CShellGun wpn_Cannon
   (target = the model; AP / HE / AA / SS rounds m_n138[1 / 3 / 5 / 7]); CPageShell::m_288 is [6] (indexed 0..5; the
   old [4] + _pad_2d8). V1: PASS (no function changed).
+- SH3 Pages (PagesK_ext.h): CEffectsSimK is CGameSim (m_900, m_postEffect); CEffectEmitterK SH3Collisions'
+  sAmmoDamageInfo (slot 9 GetDamage, m_fMaxRadius); SSaveArgsK Multiplayer's SSavePaths, moved to the new
+  Multiplayer/SavePaths.h (Pages.h includes it, same line count); CMisUnitsConfigK CMisUnitsConfig::m_net (SNetSlots).
+  Next: IGameEventSourceK / game's CGameEventListener are SH3Collisions' IHitListeners / IExplosive (one class, two
+  declarations). V1, accepted (codegen only): CPageEffects::OnEvent passes GetDamage's float 0 armour by sub esp / mov
+  instead of push 0.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

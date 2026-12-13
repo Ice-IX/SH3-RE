@@ -296,13 +296,13 @@ void CPageSaveInGame::ResetAlpha()
 // FUNCTION: SH3 0x0046fed0
 int CPageSaveInGame::SaveReplay(bool msf)
 {
-    SSaveArgsK args;
+    SSavePaths args;
     char path[0x800];
-    args.dir = m_replayDir;
-    args.name = m_name;
+    args.m_pPath = m_replayDir;
+    args.m_pFile = m_name;
     STAB_RETV(!GetMultiplayerMaster(), 0) INetState* st = GetMultiplayerMaster()->GetState();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
     if (msf) {
-        sprintf(path, "%s/%s.msf", args.dir, args.name);
+        sprintf(path, "%s/%s.msf", args.m_pPath, args.m_pFile);
         if (st->GetWriter()->Write(g_LastMission, path))
             return 0;
     }
@@ -362,20 +362,20 @@ static void StabSideEnd(const char* dir, const char* name, bool saved)
 // FUNCTION: SH3 0x0046ffa0
 int CPageSaveInGame::SaveGame(bool msf)
 {
-    SSaveArgsK args;
+    SSavePaths args;
     char path[0x800];
-    args.dir = m_saveDir;
-    args.name = m_name;
-    STAB_DO(if (!GetMultiplayerMaster()) { StabSideEnd(args.dir, args.name, false); return 0; }) INetState* st = GetMultiplayerMaster()->GetState();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
+    args.m_pPath = m_saveDir;
+    args.m_pFile = m_name;
+    STAB_DO(if (!GetMultiplayerMaster()) { StabSideEnd(args.m_pPath, args.m_pFile, false); return 0; }) INetState* st = GetMultiplayerMaster()->GetState();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
     if (msf) {
-        sprintf(path, s_stabSetTmp ? "%s/%s.msf" STAB_TMP_SUFFIX : "%s/%s.msf", args.dir, args.name);   // A3-FIX-01
+        sprintf(path, s_stabSetTmp ? "%s/%s.msf" STAB_TMP_SUFFIX : "%s/%s.msf", args.m_pPath, args.m_pFile);   // A3-FIX-01
         if (st->GetWriter()->Write(g_LastMission, path)) {
-            StabSideEnd(args.dir, args.name, false);    // A3-FIX-01
+            StabSideEnd(args.m_pPath, args.m_pFile, false);    // A3-FIX-01
             return 0;
         }
     }
     bool saved = st->Command(0x12f, &args);
-    StabSideEnd(args.dir, args.name, saved);            // A3-FIX-01
+    StabSideEnd(args.m_pPath, args.m_pFile, saved);            // A3-FIX-01
     return saved;
 }
 
@@ -429,9 +429,9 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
         m_list->m_sel = m_list->m_numItems - 1;
     }
     {
-        SSaveArgsK args;
-        args.dir = m_saveDir;
-        args.name = m_name;
+        SSavePaths args;
+        args.m_pPath = m_saveDir;
+        args.m_pFile = m_name;
         INetState* st = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetState() : 0, GetMultiplayerMaster()->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
         bool saved = STAB_SEL(st != 0, true) && st->Command(0x12f, &args) != 0;   // SH3A-15
         StabSideEnd(m_saveDir, m_name, saved);      // A3-FIX-01

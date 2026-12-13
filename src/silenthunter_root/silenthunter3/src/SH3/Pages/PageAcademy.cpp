@@ -15,6 +15,7 @@
 #include "CareerUtils.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig::m_net (the exam mission: single player)
 
 struct CLogMessage; void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* list, char* buffer);  // 0x4498c0 (MenuMovie.cpp)
 
@@ -266,11 +267,11 @@ int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
             break;
         }
         case 0x1900000d: {
-            int* s = ((CMisUnitsConfigK*)g_pGame->m_sim->m_units)->m_2c18;
-            s[3] = 0;
-            s[0] = 1;
-            s[2] = 0;
-            s[1] = 0;
+            CMisUnitsConfig::SNetSlots* s = &g_pGame->m_sim->m_units->m_net;
+            s->m_n2c24 = 0;
+            s->m_nMaxPlayers = 1;
+            s->m_n2c20 = 0;
+            s->m_nLocalSlot = 0;
             if (m_350->m_numItems != 0 && StartExam(g_pGame->m_sim->m_gameInfo->m_examIdx))
                 Open(0x6b000000, 0);
             break;

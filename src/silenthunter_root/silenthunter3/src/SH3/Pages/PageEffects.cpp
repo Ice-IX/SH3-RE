@@ -92,7 +92,7 @@ void CPageEffects::Action(float dt)
         m_mode = 0;
         m_timer = 0;
     }
-    CEffectsSimK* sim = (CEffectsSimK*)g_pGame->m_sim;
+    CGameSim* sim = g_pGame->m_sim;
     if (m_timer > 0.0f && !IsTimeStopped())
         m_timer -= dt;
     switch (m_mode) {
@@ -117,7 +117,7 @@ void CPageEffects::Action(float dt)
             m_mode = 4;
             m_130 = m_118 + m_timer;
         }
-        sim->m_904 = 1.0f;
+        sim->m_postEffect = 1.0f;
         sim->m_900 = 2;
         break;
     case 4:
@@ -128,7 +128,7 @@ void CPageEffects::Action(float dt)
                 m_130 = 0;
             }
         }
-        sim->m_904 = m_130 / m_118;
+        sim->m_postEffect = m_130 / m_118;
         sim->m_900 = 2;
         break;
     }
@@ -157,20 +157,20 @@ bool CPageEffects::OnEvent(void* p)
             if (o) {
                 sCamera* cam = sCamera::camlist;
                 SGameEventK* ev = (SGameEventK*)p;
-                CEffectEmitterK* e;
+                sAmmoDamageInfo* e;
                 if (ev->m_44 && ev->m_44->parent
-                    && (e = (CEffectEmitterK*)ev->m_44->parent->subObjects->FindByID(0, 0x368b14fe, 0)) != NULL) {
+                    && (e = (sAmmoDamageInfo*)ev->m_44->parent->subObjects->FindByID(0, AMMODAMAGEINFO_CLASSID, 0)) != NULL) {
                     {
-                        float save = e->m_28;
-                        e->m_28 = e->m_28 + e->m_28;
+                        float save = e->m_fMaxRadius;
+                        e->m_fMaxRadius = e->m_fMaxRadius + e->m_fMaxRadius;
                         float v[3];
                         VectorInverseTransform(v, cam->world, ev->m_pos);
                         float d = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
                         *(unsigned*)&d = (*(unsigned*)&d >> 1) + 0x1fbc4b00;
-                        float level = e->GetLevel(d, 0, 0) * 0.2f;
+                        float level = e->GetDamage(d, 0, 0) * 0.2f;
                         if (50.0f < level)
                             level = 50.0f;
-                        e->m_28 = save;
+                        e->m_fMaxRadius = save;
                         if (level != 0.0f) {
                             m_mode = 3;
                             m_timer = 0;
