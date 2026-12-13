@@ -130,7 +130,7 @@ void SdShipCtl::Init()
     }
     m_pHydroProp = c;
     if (c)
-        strcpy((char *)c + 0x48, "hyd_propeller");
+        strcpy(SdSonar(c)->m_szIdent, "hyd_propeller");
 }
 
 // Per frame:
@@ -179,7 +179,7 @@ void SdShipCtl::Action(float dt)
                 delete m_pHydro;
             m_pHydro = (sController *)CreateController("SonarTarget", (sRuntimeInstance **)&obj->controllers, obj, true, 0, 0);
             if (m_pHydro)
-                strcpy((char *)m_pHydro + 0x48, "Sink_hyd");
+                strcpy(SdSonar(m_pHydro)->m_szIdent, "Sink_hyd");
         }
         if (m_pHydroProp) {
             // GE-07 (B, FixSinkingShipHydrophone): the original tests the sound of the SonarTarget just created
