@@ -564,8 +564,8 @@ public:
     float      m_partiallyOpenComp; // +0x1fe9d4  "PartiallyOpenComp"
     float      m_enclosedComp;      // +0x1fe9d8  "EnclosedComp"
     int        m_flotList[10];      // +0x1fe9dc  flotillas of the campaign (-1: end)
-    int        m_1fea04;            // +0x1fea04  (-1 in the constructor)
-    PAD(0x1fea08, 0x1fea58);
+    int        m_savedBoatType;     // +0x1fea04  the boat page's saved tower type (-1 in the constructor; CPageUboat)
+    int        m_typeList[20];      // +0x1fea08  the tower type of each line of the boat page's list (CPageUboat::FillTypeList)
     int        m_1fea58;            // +0x1fea58  crew report state of UpdateReports (driven per frame by scene.cpp; >= 0x4e: boat lost, patrol over; also picks sound variants, Menu/SoundSM.cpp)
     bool       m_bSilentRunning;    // +0x1fea5c  rigged for silent running (MenuCmd / SubCmd; fatigue, orders)
     PAD(0x1fea5d, 0x1fea60);

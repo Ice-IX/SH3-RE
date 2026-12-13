@@ -1428,6 +1428,12 @@ listed here and in the commit):
   m_282c[], m_13dc[] / m_13e8[], the bool arrays m_329c .. m_32cc) and new ones from the pads: m_1208[9] (the
   qualification icons), m_fHammer / m_n2c34 (a union: the reset stores an int 0), m_36dc[44] (each item's
   category); m_13f8 / m_13fc / m_1400 are m_13f8[3]. V1: PASS (no function changed).
+- SH3 Pages (PageUboat): the CUboatCareer view is CGameInfo: m_coningTypes (m_idx, m_subNb, m_subs[k].m_type /
+  m_version, m_renown; was m_boatDefs), m_torpedoTypes (m_idx, m_renown), m_ammoTypes (m_idx, m_renown; was m_gunDefs
+  and the m_gunInfo overlay), m_special[2].m_renown[0] (the emblem's cost), m_gunCfg[0].m_daysSpent (a raw read), and
+  new in gameinfo.h: m_savedBoatType (was m_1fea04) and m_typeList[20] (was PAD). The CTorpPage view and the local
+  one-method CPageTorpedo are PageTorpedo.h's CPageTorpedo (m_28[39] slot frames: tubes 0.., room 12.., aft 35..;
+  m_258 / m_2c4 / m_2f4 / m_350 / m_368 / m_704 / m_708 / m_8f0). V1: PASS (no function changed).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

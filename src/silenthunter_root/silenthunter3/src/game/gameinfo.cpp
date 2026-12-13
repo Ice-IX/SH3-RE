@@ -620,7 +620,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
         m_foreTube[i] = -1;
     }
     m_coningTower = -1;
-    m_1fea04 = -1;
+    m_savedBoatType = -1;
     m_upgrades[10] = -1;
     m_upgrades[11] = -1;
     m_1d9ec0 = -1;
