@@ -12,21 +12,9 @@
 // AxisRender.cpp; name not attested)
 void TransformPoint(float *out, Transform3D *tr, float *v);
 
-// our view of a cannon's gun controller (class 0x3657B05F, defined outside this plugin), as
-// AimCannon and MoveCannon use it: +0x84 a controller whose target is the barrel object, +0x130
-// flags, slots 31/32 set the two angles.  Never instantiated.
-#define CANNONGUN_CLASSID 0x3657B05F
-class CannonGunCtl : public sController
-{
-public:
-    virtual void _v14() = 0; virtual void _v15() = 0; virtual void _v16() = 0; virtual void _v17() = 0;
-    virtual void _v18() = 0; virtual void _v19() = 0; virtual void _v20() = 0; virtual void _v21() = 0;
-    virtual void _v22() = 0; virtual void _v23() = 0; virtual void _v24() = 0; virtual void _v25() = 0;
-    virtual void _v26() = 0; virtual void _v27() = 0; virtual void _v28() = 0; virtual void _v29() = 0;
-    virtual void _v30() = 0;
-    virtual void SetBearing(float a) = 0;      // 31
-    virtual void SetElevation(float a) = 0;    // 32
-};
+// A cannon's gun controller (AimCannon, MoveCannon) is SH3Sim's wpn_Cannon (Sim/Cannon.h, CANNON_CLASSID): its
+// m_Link.m_pTarget is the unit (CSimUnitBase: its object, m_Frame), m_Yaw / m_n130 / m_p158 the bearing, the mode flags
+// and the barrel object; OrderYaw / OrderPitch (31 / 32) set the angles, vf33 / vf34 elevation <-> range.
 
 // The sea object (class 0x775ABC28, another plugin) that Flag and FloatingObject are created for,
 // and the our view of its wave field at +0x2A8 (slot 17 returns the height at x, z).

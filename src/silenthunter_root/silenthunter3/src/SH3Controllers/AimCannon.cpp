@@ -3,6 +3,8 @@
 #include <math.h>
 #include "AimCannon.h"
 #include "../Stability/Stability.h"
+#include "../Sim/Cannon.h"            // wpn_Cannon (the gun controller)
+#include "../Sim/SimUnit.h"           // CSimUnitBase (its unit)
 AimCannonClass g_AimCannonClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10001040
@@ -21,7 +23,7 @@ void AimCannon::Action(float dt)
     if (!m_bFound) {
         sRuntimeInstance *gun = 0;
         for (sObject *p = obj->parent; p; p = p->parent) {
-            gun = p->FindSubObjectByID(0, CANNONGUN_CLASSID, 0);
+            gun = p->FindSubObjectByID(0, CANNON_CLASSID, 0);
             if (gun) {
                 m_Cannon.Assign((sRefTarget *)gun, 0, 0, 0);
                 ((sController *)gun)->running = false;
@@ -33,25 +35,25 @@ void AimCannon::Action(float dt)
         if (!gun)
             WriteMessage("Cannon not found!");
     }
-    CannonGunCtl *gun = (CannonGunCtl *)m_Cannon.Get();
+    wpn_Cannon *gun = (wpn_Cannon *)m_Cannon.Get();
     if (!gun) {
         running = false;
         return;
     }
-    STAB_RET(!obj->parent || !FLD(sController *, gun, 0x84) || !FLD(sController *, gun, 0x84)->target) MatrixProduct(obj->world.m, obj->local.m, obj->parent->world.m);
+    STAB_RET(!obj->parent || !gun->m_Link.m_pTarget || !((CSimUnitBase *)gun->m_Link.m_pTarget)->target) MatrixProduct(obj->world.m, obj->local.m, obj->parent->world.m);
     float v[3];
     obj->world.GetColumn(v, 2);
-    sObject *barrel = (sObject *)FLD(sController *, gun, 0x84)->target;
+    sObject *barrel = (sObject *)((CSimUnitBase *)gun->m_Link.m_pTarget)->target;
     VectorInverseRotate(v, barrel->world.m, v);
-    if (FLD(unsigned char, gun, 0x130) & 2) {
-        gun->SetBearing((float)atan2(v[0], v[2]));
+    if (gun->m_n130 & 2) {
+        gun->OrderYaw((float)atan2(v[0], v[2]));
         float d = v[0] * v[0] + v[2] * v[2];
         *(unsigned int *)&d = (*(unsigned int *)&d >> 1) + 0x1FBC4B00;
-        gun->SetElevation((float)atan2(v[1], d));
+        gun->OrderPitch((float)atan2(v[1], d));
     }
     gun->Action(dt);
     ((sObject *)gun->target)->UpdateMatrix(1);
-    barrel = (sObject *)FLD(sController *, gun, 0x84)->target;
+    barrel = (sObject *)((CSimUnitBase *)gun->m_Link.m_pTarget)->target;
     barrel->world.ToRadAngles(v, (AxisMode)1);
     obj->parent->world.SetRotation(v[0], 0, v[2], (AxisMode)1);
     MatrixProduct(obj->parent->world.m, obj->parent->local.m, obj->parent->world.m);

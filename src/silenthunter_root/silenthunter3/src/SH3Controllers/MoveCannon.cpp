@@ -72,15 +72,15 @@ MoveCannon::MoveCannon(MoveCannon &other) : sController(other)
 
 #include <math.h>
 #include "../Utils/utlObject.h"
-// our view of the gun controller's further slots (33: the elevation for a range, 34: the range for
-// an elevation) and fields (+0xE0 bearing, +0x84 the barrel controller, +0x130 flags, +0x158 the
-// barrel object)
-class CannonGunView : public CannonGunCtl
-{
-public:
-    virtual float ElevationFor(float range, int) = 0;     // 33
-    virtual float RangeFor(float elevation) = 0;          // 34
-};
+// The gun controller: SH3Sim's wpn_Cannon (SH3CtlCommon.h): vf33 the elevation for a range, vf34 the range for an
+// elevation, m_Yaw.m_f14 the bearing, the unit's frame (m_Link.m_pTarget), m_n130 the mode flags, m_p158 the barrel.
+#include "../Sim/Cannon.h"
+#include "../Sim/SimUnit.h"
+//
+//
+//
+//
+//
 float SafeAsin(float x);    // MipMapBias.cpp (0x1000b820)
 
 // FUNCTION: SH3CONTROLLERS 0x1000bb20
@@ -92,30 +92,30 @@ void MoveCannon::Action(float dt)
         m_fRange = m_fMinRange;
         sRuntimeInstance *gun = 0;
         for (sObject *o = obj->parent; o; o = o->parent) {
-            gun = o->FindSubObjectByID(0, CANNONGUN_CLASSID, 0);
+            gun = o->FindSubObjectByID(0, CANNON_CLASSID, 0);
             if (gun) {
                 m_Gun.Assign((sRefTarget *)gun, 0, 0, 0);
                 ((sController *)gun)->running = false;
                 obj->parent->_unk_0xb1 |= 4;
                 m_bFound = true;
-                m_pSight = utl::FindCtl(FLD(sObject *, gun, 0x2C), 0xC0253AB7, true);
+                m_pSight = utl::FindCtl((sObject *)((sController *)gun)->target, 0xC0253AB7, true);
                 break;
             }
         }
         if (!gun)
             WriteMessage("Cannon not found!");
     }
-    CannonGunView *g = (CannonGunView *)m_Gun.Get();
+    wpn_Cannon *g = (wpn_Cannon *)m_Gun.Get();
     if (!g) {
         running = false;
         return;
     }
-    g->SetBearing(m_f74 + FLD(float, g, 0xE0));
+    g->OrderYaw(m_f74 + g->m_Yaw.m_f14);
     float v[3];
-    v[0] = fastsin(FLD(float, g, 0xE0));
+    v[0] = fastsin(g->m_Yaw.m_f14);
     v[1] = 0.0f;
-    v[2] = fastcos(FLD(float, g, 0xE0));
-    float *m = (float *)(FLD(char *, g, 0x84) + 0x8C);   // v = m * (sin, 0, cos), rows summed (z + y) + x
+    v[2] = fastcos(g->m_Yaw.m_f14);
+    float *m = &((CSimUnitBase *)g->m_Link.m_pTarget)->m_Frame.r.m[0][0];   // v = m * (sin, 0, cos), rows summed (z + y) + x
     float r0 = v[2] * m[2] + v[1] * m[1]; r0 = r0 + v[0] * m[0];
     float r1 = v[2] * m[5] + v[1] * m[4]; r1 = r1 + v[0] * m[3];
     float r2 = v[2] * m[8] + v[1] * m[7]; r2 = r2 + v[0] * m[6];
@@ -133,9 +133,9 @@ void MoveCannon::Action(float dt)
     else
         e = (float)asin(v[1]);
     //
-    g->SetElevation(e);
+    g->OrderPitch(e);
     g->Action(dt);
-    FLD(sObject *, g, 0x2C)->UpdateMatrix(1);
+    ((sObject *)g->target)->UpdateMatrix(1);
     int sign = -1;
     if (!(m_f74 < 0.0f))
         sign = 1;
@@ -145,7 +145,7 @@ void MoveCannon::Action(float dt)
     else
         step = m_f74 - step;
     m_f74 = step;
-    if (STAB_SEL(m_bLookAtHorizon && (FLD(unsigned char, g, 0x130) & 1) && obj->parent, m_bLookAtHorizon && (FLD(unsigned char, g, 0x130) & 1))) {
+    if (STAB_SEL(m_bLookAtHorizon && (g->m_n130 & 1) && obj->parent, m_bLookAtHorizon && (g->m_n130 & 1))) {
         float up[3], col[3];
         up[0] = 0.0f;
         up[1] = 1.0f;
@@ -165,7 +165,7 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
 {
     int sign = 1;
     float v = *(float *)&a;
-    CannonGunView *g = (CannonGunView *)m_Gun.Get();
+    wpn_Cannon *g = (wpn_Cannon *)m_Gun.Get();
     switch (msg) {
     case (int)0xCE48E00F:
         sign = -1;
@@ -193,15 +193,15 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
         Reset();
         if (g) {
             float col[3];
-            FLD(sObject *, g, 0x158)->world.GetColumn(col, 2);
-            m_fRange = g->RangeFor(SafeAsin(col[1]));
-            m_f78 = g->ElevationFor(m_fRange, 0);
+            ((sObject *)g->m_p158)->world.GetColumn(col, 2);
+            m_fRange = g->vf34(SafeAsin(col[1]));
+            m_f78 = g->vf33(m_fRange, 0);
         }
         break;
     case (int)0xCE48E012:
         sign = -1;
     case (int)0xCE48E011:
-        if (g && (FLD(unsigned char, g, 0x130) & 1) && !m_b7D) {
+        if (g && (g->m_n130 & 1) && !m_b7D) {
             float r = (float)sign * m_fRangeStep * v + m_fRange;
             // clamped with the CRT macros (__max is expanded twice: r is compared again)
             //
@@ -210,7 +210,7 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
             //
             //
             m_fRange = __min(__max(r, m_fMinRange), m_fMaxRange);
-            m_f78 = g->ElevationFor(m_fRange, 0);
+            m_f78 = g->vf33(m_fRange, 0);
             m_b7D = true;
             return 1;
         }

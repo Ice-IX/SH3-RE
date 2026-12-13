@@ -1644,6 +1644,11 @@ listed here and in the commit):
   SpecularMask the pixel shader _unk_0xa0; MeshAnimation reads its geometry controllers as sController (target,
   _unk_0x38). Left: MinRenderDim (+0x28 / +0xA8: sObject's own +0xA8 is the min render dim, Object.cpp), WaterReflection
   (camera +8, object +0xB0), Caustics' gliGenericImage (no declaration yet). V1: PASS.
+- SH3Controllers batch 3: SH3CtlCommon.h's CannonGunCtl view and MoveCannon's CannonGunView go: the gun controller (class
+  0x3657B05F) is SH3Sim's wpn_Cannon (Sim/Cannon.h, CANNON_CLASSID). AimCannon / MoveCannon read m_Link.m_pTarget (the unit,
+  CSimUnitBase: its object, m_Frame.r), m_Yaw.m_f14 (bearing), m_n130 (mode flags), m_p158 (barrel); SetBearing /
+  SetElevation / ElevationFor / RangeFor are OrderYaw / OrderPitch / vf33 / vf34. Accepted (codegen-only):
+  MoveCannon::Message passes vf33's second argument as float 0.0f (sub esp + mov) where the view pushed int 0 (same bits).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
