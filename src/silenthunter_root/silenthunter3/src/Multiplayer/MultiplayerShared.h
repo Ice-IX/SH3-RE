@@ -34,4 +34,20 @@ void StabMpPoll();
 // A2-MP-09: 6 messages Send wrote (once per message, whatever the number of send passes; the MP-13 diagnostic).
 #define STAB_MSGSTAT_SENTMSGS     6
 
+// The object creator of a network message (FileTransfer.cpp's CFileMessage, NetworkTester.cpp's CNTMessage):
+// statically initialised, registered by the dynamic initializer, as SH3Collisions' TColCreator (our name).
+template <class T, unsigned short ID>
+class TMPCreator : public MsgNet::IObjectCreator
+{
+public:
+    TMPCreator() { Register(this); }
+    virtual ~TMPCreator() { UnRegister(ID); }
+    virtual unsigned short GetType() { return ID; }
+    virtual char const *GetName() { return T::GetStaticName(); }
+    virtual MsgNet::IBaseObject *CreateObject() { return new T(false); }
+    virtual void vf03() {}
+    virtual MsgNet::IObjectCreator *GetCreator() { return &T::s_creator; }
+    static void operator delete(void *p) { EngFree(p); }
+};
+
 #endif

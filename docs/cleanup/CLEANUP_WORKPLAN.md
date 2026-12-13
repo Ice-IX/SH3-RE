@@ -1776,6 +1776,7 @@ listed here and in the commit):
 - Multiplayer: Client.cpp's and SessionInfo.cpp's CGSBitStream views go; both include GameService/Source/GSBitStream.h
   (the view's m_bRead / m_pBuffer / m_nSize are m_pRead / m_pWrite / m_nPos, read through GetSize()); Client.cpp's
   inline SerializeInt moves into the header (FITTED). V1: PASS.
+- Multiplayer: TMPCreator (FileTransfer.cpp and NetworkTester.cpp had a copy each) is in MultiplayerShared.h. V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

@@ -68,21 +68,6 @@ top:
     return s_Path;
 }
 
-// The object creator of a message (as NetworkTester.cpp's).
-template <class T, unsigned short ID>
-class TMPCreator : public IObjectCreator
-{
-public:
-    TMPCreator() { Register(this); }
-    virtual ~TMPCreator() { UnRegister(ID); }
-    virtual unsigned short GetType() { return ID; }
-    virtual char const *GetName() { return T::GetStaticName(); }
-    virtual IBaseObject *CreateObject() { return new T(false); }
-    virtual void vf03() {}
-    virtual IObjectCreator *GetCreator() { return &T::s_creator; }
-    static void operator delete(void *p) { EngFree(p); }
-};
-
 // A message with its own network ID (+0x24).
 template <unsigned short ID>
 class TMPMessage : public CMessage

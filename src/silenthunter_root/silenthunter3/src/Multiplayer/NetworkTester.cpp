@@ -26,22 +26,6 @@ using namespace MsgNet;
 #define NETWORKTESTER_FRAMES  924
 #define MP_VK_F9              0x78
 
-// The object creator of a message (statically initialised, registered by the dynamic
-// initializer), as SH3Collisions' TColCreator.   // our name
-template <class T, unsigned short ID>
-class TMPCreator : public IObjectCreator
-{
-public:
-    TMPCreator() { Register(this); }
-    virtual ~TMPCreator() { UnRegister(ID); }
-    virtual unsigned short GetType() { return ID; }
-    virtual char const *GetName() { return T::GetStaticName(); }
-    virtual IBaseObject *CreateObject() { return new T(false); }
-    virtual void vf03() {}
-    virtual IObjectCreator *GetCreator() { return &T::s_creator; }
-    static void operator delete(void *p) { EngFree(p); }
-};
-
 // The test message (0xBC bytes).
 class CNTMessage : public CMessage
 {
