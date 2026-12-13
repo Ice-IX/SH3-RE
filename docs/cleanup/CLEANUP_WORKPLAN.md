@@ -1665,6 +1665,9 @@ listed here and in the commit):
   format / pixels, WaterReflection cam->pprev and _unk_0xb0, UnitMark sInput::keys / prevKeys [0x6E] / [0x11],
   MinRenderDim the geometry's _unk_0xa8 as a float (as SH3Sim's Hedgehog / KGun). Accepted: CausticsClass's
   `delete img' passes 0x18 (was 1, the empty view) to VS2022's sized operator delete, the CRT's, which ignores the size.
+- SH3Controllers batch 7: InteriorLight.h's IntLightEnv goes: the light's id0 is the game root, CGameSim (CtlScene.h);
+  "mode" / "mode2" (+0xC / +0x10) are sRuntimeInstance::ID[0] / ID[1], the sun m_sun. WatchMan's own pad +0x9C and
+  m_nA8 are m_vAngles[3] (the rest orientation) and sObject *m_pRef (WATCH_ANGLES / WATCH_REF go). V1: PASS.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

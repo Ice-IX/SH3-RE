@@ -32,10 +32,10 @@ sRuntimeClass *InteriorLight::GetRuntimeClass() { return &g_InteriorLightClass; 
 // FUNCTION: SH3CONTROLLERS 0x10009f20
 void InteriorLight::Action(float dt)
 {
-    IntLightEnv *e = m_pEnv; STAB_RET(!e)   // COL-79: no environment (id0 = 0)
-    if ((e->mode == 4 || e->mode2 == 1) && e->sun) {
-        if (m_cNight != (e->sun->world.t[1] < 0.0f)) {
-            m_cNight = e->sun->world.t[1] < 0.0f;
+    CGameSim *e = m_pEnv; STAB_RET(!e)   // COL-79: no environment (id0 = 0)
+    if ((e->ID[0] == 4 || e->ID[1] == 1) && e->m_sun) {
+        if (m_cNight != (e->m_sun->world.t[1] < 0.0f)) {
+            m_cNight = e->m_sun->world.t[1] < 0.0f;
             sObject *light = (sObject *)target;
             ColorToVector(m_nColor[m_cNight], ((sLight *)light)->color, true);
             ((sLight *)light)->dirty = true;

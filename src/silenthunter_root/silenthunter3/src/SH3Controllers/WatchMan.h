@@ -46,8 +46,8 @@ public:
     float m_fTarget;                // +0x60  -1: none
     float m_fRest;                  // +0x64
     Transform3D m_Rest;             // +0x68
-    char  _pad9c[0xC];              // +0x9C
-    int   m_nA8;                    // +0xA8
+    float m_vAngles[3];             // +0x9C  the rest orientation (ToRadAngles)
+    sObject *m_pRef;                // +0xA8  the first ancestor moved by a unit
     // stage-2 members (not in the original layout)
     bool  m_bTargetSet;             // COL-86 (FixLookoutDeadAhead): RotateToTarget set m_fTarget (also a bearing of 0)
     unsigned char m_nRadMask;       // COL-85 (FixLookoutSweepSpeed): already in radians: 1 RotSpeed, 2 Left/Right, 4 IniAngle

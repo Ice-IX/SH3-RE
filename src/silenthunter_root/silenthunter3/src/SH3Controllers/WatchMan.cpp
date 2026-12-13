@@ -43,7 +43,7 @@ WatchManClass g_WatchManClass;
 // FUNCTION: SH3CONTROLLERS 0x10012310
 WatchMan::WatchMan(WatchMan &other) : sController(other)
 {
-    m_nA8 = 0;
+    m_pRef = 0;
     m_fRotSpeed = other.m_fRotSpeed;
     m_fLeft = other.m_fLeft;
     m_fRight = other.m_fRight;
@@ -57,7 +57,7 @@ WatchMan::WatchMan(WatchMan &other) : sController(other)
     m_bTargetSet = other.m_bTargetSet;
     // COL-85: a clone of a lookout that has run carries radians in every field (the clone's first Action
     // converts them again in the original)
-    m_nRadMask = other.m_nA8 ? 7 : other.m_nRadMask;
+    m_nRadMask = other.m_pRef ? 7 : other.m_nRadMask;
 }
 
 // FUNCTION: SH3CONTROLLERS 0x100123f0
@@ -293,7 +293,7 @@ WatchMan::WatchMan(sRuntimeInstance **list, unsigned int id) : sController(list)
     m_fTarget(-1.0f),
     m_fRest(0)
 {
-    m_nA8 = 0;
+    m_pRef = 0;
     m_Rest.Init(true, true);
     m_bTargetSet = false;
     m_nRadMask = 0;
@@ -309,13 +309,13 @@ static inline bool WatchHasTarget(WatchMan *w)
 
 // the sign of x (-1, 1)
 static inline int WatchSign(float x) { return x < 0.0f ? -1 : 1; }
-#define WATCH_ANGLES(w) ((float *)((char *)(w) + 0x9C))     // the rest orientation (ToRadAngles)
-#define WATCH_REF(w)    FLD(sObject *, w, 0xA8)             // the first ancestor moved by a unit
+//
+//
 
 // FUNCTION: SH3CONTROLLERS 0x10012880
 void WatchMan::Turn(float dt)
 {
-    if (!WATCH_REF(this))
+    if (!m_pRef)
         return;
     sObject *obj = (sObject *)target;
     if (WatchHasTarget(this)) {     // COL-86 (FixLookoutDeadAhead); originally m_fTarget > 0.0f
@@ -327,10 +327,10 @@ void WatchMan::Turn(float dt)
         }
     } else
         m_fAngle = m_n58 * m_fRotSpeed * dt + m_fAngle;
-    WATCH_ANGLES(this)[1] = m_fAngle;
-    m_Rest.SetRotation(WATCH_ANGLES(this)[0], -m_fAngle, WATCH_ANGLES(this)[2], (AxisMode)3);
-    TransformPoint(obj->world.t, &WATCH_REF(this)->world, m_Rest.t);
-    MatrixProduct(obj->world.m, m_Rest.m, WATCH_REF(this)->world.m);
+    m_vAngles[1] = m_fAngle;
+    m_Rest.SetRotation(m_vAngles[0], -m_fAngle, m_vAngles[2], (AxisMode)3);
+    TransformPoint(obj->world.t, &m_pRef->world, m_Rest.t);
+    MatrixProduct(obj->world.m, m_Rest.m, m_pRef->world.m);
     obj->world.flag = true;
 }
 
@@ -345,13 +345,13 @@ void WatchMan::Action(float dt)
         return;
     }
     sObject *o = (sObject *)target;
-    if (!WATCH_REF(this)) {
+    if (!m_pRef) {
         // COL-85 (B, FixLookoutSweepSpeed): convert from degrees only what SetSector / StartRotate (which store
         // radians) or a running source of a clone has not set yet; the original converts all four again.
         unsigned char rad = STAB_FIX(FixLookoutSweepSpeed) ? m_nRadMask : 0;
         if (!(rad & 1))
             m_fRotSpeed *= 0.017453292f;
-        WATCH_REF(this) = o;
+        m_pRef = o;
         if (!(rad & 2)) {
             m_fLeft *= 0.017453292f;
             m_fRight *= 0.017453292f;
@@ -372,10 +372,10 @@ void WatchMan::Action(float dt)
             m_Rest.t[2] = r2; m_Rest.t[0] = r0; m_Rest.t[1] = r1;
             MatrixProduct(m_Rest.m, m_Rest.m, l.m);
             l = o->local;
-            WATCH_REF(this) = o;
+            m_pRef = o;
         }
-        m_Rest.ToRadAngles(*(float (*)[3])WATCH_ANGLES(this), (AxisMode)3);
-        float r = -WATCH_ANGLES(this)[1];
+        m_Rest.ToRadAngles(*(float (*)[3])m_vAngles, (AxisMode)3);
+        float r = -m_vAngles[1];
         m_fRest = r;
         if (r < 0.0f)
             m_fRest = r + 6.283185f;
