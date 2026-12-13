@@ -78,17 +78,17 @@ void SdDetect::Action(float dt)
         return;
     sObject *obj = (sObject *)target;
     if (!m_bInit) {
-        m_pSonar = obj->HFindByID(0, 0x1BCC4223, 3, 0);
-        if (m_pSonar && FLD(int, m_pSonar, 0xAC) == 3) {
+        m_pSonar = (obj_Sensor *)obj->HFindByID(0, SENSOR_CLASSID, 3, 0);
+        if (m_pSonar && m_pSonar->m_nType == 3) {
             m_pPlatform = 0;
             for (; obj; obj = obj->parent) {
-                m_pPlatform = (sObject *)obj->HFindByID(0, 0x4DCAB593, 3, 0);
+                m_pPlatform = (cmdr_AIShip *)obj->HFindByID(0, AISHIP_CLASSID, 3, 0);
                 if (m_pPlatform)
                     break;
             }
             if (m_pPlatform) {
                 Remove();
-                Link((sAutoList **)&FLD(sAutoList *, m_pPlatform->parent, 0xA0));
+                Link((sAutoList **)&((sObject *)m_pPlatform->target)->_unk_0xa0);
                 SoundSourceCtl *ping = m_pPing = (SoundSourceCtl *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
                 if (ping) {
                     strcpy(ping->SoundInfo::name, "Sonar.Ping");
@@ -114,18 +114,18 @@ void SdDetect::Action(float dt)
         // entries that are tracking (an entry later in the list has its value from the last frame).
         if (STAB_FIX(FixSonarPingRanking))
             m_nCount = -1;
-        sObject *p = m_pPlatform;
-        if (FLD(int, p, 0xFC)) {
-            if (m_pSonar == (FLD(char *, p, 0xD8) ? FLD(sRuntimeInstance *, FLD(char *, p, 0xD8), 0x18) : 0)) {
+        cmdr_AIShip *p = m_pPlatform;
+        if (p->m_nFC) {
+            if (m_pSonar == (p->m_pD8 ? p->m_pD8->m_apSensors[3] : 0)) {
                 m_nCount = -1;
-                char *unit = FLD(char *, p, 0xD8) ? FLD(char *, FLD(char *, p, 0xD8), 0x18) : 0;
-                char *tgt = FLD(char *, p, 0xFC);
-                if (FLD(sObject *, tgt, 0x4C) && FLD(sObject *, tgt, 0x4C)->parent == FLD(sObject *, FLD(char *, p, 0x48), 0x7F8)) {
-                    m_fRange = FLD(float, unit, 0xB4);
-                    m_fDist = FLD(float, tgt, 0xA0);
+                obj_Sensor *sonar = p->m_pD8 ? p->m_pD8->m_apSensors[3] : 0;
+                CAIPoint *tgt = (CAIPoint *)p->m_nFC;
+                if (tgt->m_Link.m_pTarget && ((sObject *)tgt->m_Link.m_pTarget)->parent == p->m_pGame->m_player) {
+                    m_fRange = sonar->m_fMaxRange;
+                    m_fDist = tgt->m_fRange;
                     if (!(m_fDist > m_fRange)) {
-                        m_fSpeed = FLD(float, tgt, 0x70);
-                        m_bActive = (FLD(unsigned int, tgt, 0x14) >> 3) & 1;
+                        m_fSpeed = tgt->m_afRate[3];
+                        m_bActive = (tgt->m_nFlags >> 3) & 1;
                         if (m_bActive || m_fSpeed != 0.0f) {
                             m_nCount = 0;
                             for (sAutoList *l = g_pDetectList; l; l = l->next) {

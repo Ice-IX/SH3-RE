@@ -22,7 +22,7 @@ public:
     sRuntimeInstance *m_pEngine;    // +0x8C  the propulsion object (id 0x2DD99997; +0x320 -> +0xC: shaft speed, rad/s)
     sController *m_pHydro;          // +0x90  a "SonarTarget" on the electric-engine sound: the own boat as heard on the hydrophone
     sObject     *m_pInside;         // +0x94  the interior object (player's boat only)
-    sRuntimeInstance *m_pSky;       // +0x98  the sky's weather object (+0x404: raining)
+    EnvSim      *m_pSky;            // +0x98  the weather below the sky (m_mgr.m_nPrecipitation: raining)
     float        m_fMaxRpm;         // +0x9C  240: diesel rpm of pitch 1.0
     float        m_fMaxRpmElectric; // +0xA0  150: electric-motor rpm of pitch 1.0
     float        m_fPitch;          // +0xA4  engine pitch factor
@@ -81,12 +81,12 @@ SdSubCtl::SdSubCtl(SdSubCtl &other) : TRuntime<SdSubCtl, 798192250, sRenderContr
 bool IsSubmerged(sObject *obj, unsigned int flags)
 {
     float m10 = obj->world.m[1][0], m11 = obj->world.m[1][1], m12 = obj->world.m[1][2], ty = obj->world.t[1];
-    char *g;    // read only once visible (the original tests +0xAF before it loads the geometry)
-    if (obj->visible && (g = (char *)obj->geometry) != 0 && FLD(int, g, 0x40)) {
-        float *z = (float *)(g + 0x80);
-        float *x = (float *)(g + 0x70);
+    sGeometry *g;   // read only once visible (the original tests +0xAF before it loads the geometry)
+    if (obj->visible && (g = obj->geometry) != 0 && g->faceIndices) {
+        float *z = &g->bboxMax[1];  // the box's top; the corners: x bboxMin[0] / bboxMax[0], y bboxMin[2] / bboxMax[2]
+        float *x = &g->bboxMin[0];
         for (int i = 0; i < 2; i++, x += 3) {
-            float *y = (float *)(g + 0x78);
+            float *y = &g->bboxMin[2];
             for (int j = 0; j < 2; j++, y += 3) {
                 float p[3] = { *x, *y, *z };
                 if (m12 * p[1] + p[0] * m10 + m11 * p[2] + ty > 0.0f)
@@ -123,7 +123,7 @@ int SdSubCtl::Message(int msg, unsigned int p1, unsigned int)
         m_nEngine = p1 != 0;
         return 0;
     case 7:                         // dive sequence (if the game state flag at +0x1DA484 allows it), p1: with the siren for 10 s
-        if (FLD(bool, SdScene(m_pOwner)->m_gameInfo, 0x1DA484)) {
+        if (SdScene(m_pOwner)->m_gameInfo->m_1da484) {
             SoundPlay(m_pDiveSequence, true, false);
             if (p1) {
                 SoundPlay(m_pDiveSiren, true, true);
@@ -243,9 +243,9 @@ void SdSubCtl::Action(float dt)
         if (!m_pSky) {
             sRefTarget *sky = sObject::globallist->FindByName("Sky");
             if (sky)
-                m_pSky = sky->FindSubObjectByID(0, 0x31E14CEE, 0);
+                m_pSky = (EnvSim *)sky->FindSubObjectByID(0, ENVSIM_CLASSID, 0);
         }
-        if (!m_pSky || !FLD(int, m_pSky, 0x404)) {
+        if (!m_pSky || !m_pSky->m_mgr.m_nPrecipitation) {
             if (m_pSound[9])
                 m_pSound[9]->Message(1, 0, 0);
         } else if (m_pSound[9])

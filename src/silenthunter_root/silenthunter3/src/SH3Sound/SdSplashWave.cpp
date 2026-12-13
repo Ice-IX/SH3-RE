@@ -5,8 +5,8 @@
 class SdSplashWave : public TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>
 {
 public:
-    sRuntimeInstance *m_pWave;      // +0x48  sub-object 0xF4E9E843 (+0x4C false = the bow is splashing)
-    sRuntimeInstance *m_pBow;       // +0x4C  sub-object 0xE4B7F4E3 (+0x88: splash strength, 0..1)
+    FastGenHeightControl *m_pWave;  // +0x48  sub-object FASTGENHEIGHTCONTROL_CLASSID (m_bStopped false: the bow is splashing)
+    FastGenSpeedControl *m_pBow;    // +0x4C  sub-object FASTGENSPEEDCONTROL_CLASSID (m_f88: splash strength, 0..1)
     SoundSourceCtl *m_pSound;          // +0x50  "SplashWave"
     float        m_fStrength;       // +0x54  0..1, taken when a splash starts
     float        m_fLength;         // +0x58  length of the sound (seconds)
@@ -39,8 +39,8 @@ void SdSplashWave::Action(float dt)
     if (!obj)
         return;
     if (!m_bFlag) {
-        m_pWave = obj->FindSubObjectByID(0, 0xF4E9E843, 0);
-        m_pBow = obj->FindSubObjectByID(0, 0xE4B7F4E3, 0);
+        m_pWave = (FastGenHeightControl *)obj->FindSubObjectByID(0, FASTGENHEIGHTCONTROL_CLASSID, 0);
+        m_pBow = (FastGenSpeedControl *)obj->FindSubObjectByID(0, FASTGENSPEEDCONTROL_CLASSID, 0);
         m_pSound = FindSound(obj, "SplashWave");
         m_bFlag = true;
         return;
@@ -49,10 +49,10 @@ void SdSplashWave::Action(float dt)
         return;
     if (m_fLength <= 0.0f)
         m_fLength = m_pSound->GetPlaySize();
-    bool on = !FLD(bool, m_pWave, 0x4C);
+    bool on = !m_pWave->m_bStopped;
     if (on != m_bOn) {
         if (on) {
-            m_fStrength = Clamp(0.0f, 1.0f, FLD(float, m_pBow, 0x88));
+            m_fStrength = Clamp(0.0f, 1.0f, m_pBow->m_f88);
             m_pSound->Play(0, 0);
             m_pSound->Action(0.001f);
             m_pSound->Play(1, 0);

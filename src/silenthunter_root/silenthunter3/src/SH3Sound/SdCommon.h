@@ -13,16 +13,15 @@
 #include "../property/property.h"
 #include "TRuntime.h"
 
-#define FLD(type, p, ofs) (*(type *)((char *)(p) + (ofs)))
-
 // Sound.act's classes (src/Sound): the sound source controller SoundSourceCtl, the sound manager
-// SoundMgr, the playlists SdPlaylist ("SoundPlaylist") and CPlaylist ("SoundPlaylist2") and the
-// manager's file cache.  Sound.act names Kernel's sRuntimeClass::CreateInstance "New" for itself
+// SoundMgr, the playlists SdPlaylist ("SoundPlaylist") and CPlaylist ("SoundPlaylist2"), the
+// manager's file cache and the microphone SMicrophone ("Receiver").  Sound.act names Kernel's sRuntimeClass::CreateInstance "New" for itself
 // (SoundCommon.h); Kernel.h is already included here, so "New" is mapped back to Kernel's name (FITTED: workaround, not original source).
 #define New CreateInstance
 #include "../Sound/SoundMgr.h"
 #include "../Sound/SdPlaylist.h"
 #include "../Sound/Playlist.h"
+#include "../Sound/SMicrophone.h"
 #undef New
 
 #define OFS(T, m) (&((T *)0)->m)
@@ -77,7 +76,7 @@ struct CObjectSweep : public sVirtual
 {
     sVirtual    *m_pFinder;         // +0x04
     unsigned int m_nParam;          // +0x08
-    unsigned int m_nFlags;          // +0x0C  2 the object, 4 sub-objects, 8 controllers, 0x10 +0xA0
+    unsigned int m_nFlags;          // +0x0C  2 the object, 4 sub-objects, 8 controllers, 0x10 render controllers (+0xA0)
     CObjectSweep(sVirtual *finder, unsigned int param, unsigned int flags) { m_pFinder = finder; m_nParam = param; m_nFlags = flags; }
     virtual int Message(int msg, unsigned int p1, unsigned int p2)
     {
@@ -89,7 +88,7 @@ struct CObjectSweep : public sVirtual
             return r;
         if ((m_nFlags & 8) && (r = (int)((sAutoList *)obj->controllers)->Sweep(m_pFinder, m_nParam)) != 0)
             return r;
-        if ((m_nFlags & 0x10) && (r = (int)FLD(sAutoList *, obj, 0xA0)->Sweep(m_pFinder, m_nParam)) != 0)
+        if ((m_nFlags & 0x10) && (r = (int)((sAutoList *)obj->_unk_0xa0)->Sweep(m_pFinder, m_nParam)) != 0)
             return r;
         return 0;
     }

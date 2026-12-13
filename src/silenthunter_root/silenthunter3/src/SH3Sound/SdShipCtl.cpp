@@ -7,7 +7,7 @@
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixSinkingShipHydrophone, 1)
 
-extern char *g_pListener;           // SHSound.cpp
+extern SMicrophone *g_pListener;    // SHSound.cpp
 int g_nShipCount;
 sRuntimeInstance *CreateController(char *name, sRuntimeInstance **list, void *target, bool reset, unsigned int id0, unsigned int id1);
 
@@ -262,7 +262,7 @@ void SdShipCtl::Action(float dt)
             if (m_pSound[4]) m_pSound[4]->Message(3, (unsigned int)&m_fPitch, 0);
             if (m_pSound[4]) m_pSound[4]->Message(2, (unsigned int)vol, 0);
             if (!changed && g_pListener) {
-                float x = d[0] - FLD(float, g_pListener, 0x40), y = d[1] - FLD(float, g_pListener, 0x44), z = d[2] - FLD(float, g_pListener, 0x48);
+                float x = d[0] - g_pListener->m_vPos[0], y = d[1] - g_pListener->m_vPos[1], z = d[2] - g_pListener->m_vPos[2];
                 if (x * x + y * y + z * z < m_fLodDistance * m_fLodDistance) {
                     m_bLowDetail = false;
                     changed = true;
@@ -277,7 +277,7 @@ void SdShipCtl::Action(float dt)
             float w = (env == 2 ? 0.97f : 1.0f) * *vol;
             if (m_pSound[3]) m_pSound[3]->Message(2, (unsigned int)&w, 0);
             if (!changed && g_pListener) {
-                float x = d[0] - FLD(float, g_pListener, 0x40), y = d[1] - FLD(float, g_pListener, 0x44), z = d[2] - FLD(float, g_pListener, 0x48);
+                float x = d[0] - g_pListener->m_vPos[0], y = d[1] - g_pListener->m_vPos[1], z = d[2] - g_pListener->m_vPos[2];
                 if (x * x + y * y + z * z >= m_fLodDistance * m_fLodDistance) {
                     m_bLowDetail = true;
                     changed = true;

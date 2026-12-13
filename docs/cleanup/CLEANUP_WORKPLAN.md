@@ -1762,6 +1762,16 @@ listed here and in the commit):
   "New" mapped back to Kernel's CreateInstance (Sound.act renames it for itself; FITTED). SoundInfo::name is
   written qualified (sController has a name too). V1: only CreateSoundSource's static local and guard change
   their mangled names (the function's return type); the code is the same.
+- SH3Sound's offset reads (FLD, removed) get their classes: SdDetect's sonar is obj_Sensor (m_nType, m_fMaxRange),
+  its platform cmdr_AIShip (m_nFC the chosen contact, a CAIPoint: m_Link.m_pTarget, m_fRange, m_afRate[3], m_nFlags;
+  m_pD8->m_apSensors[3]; m_pGame->m_player), linked into the ship's render controllers (sObject::_unk_0xa0, as
+  CObjectSweep's 0x10 walk); the sky's weather object is EnvSim (m_mgr.m_nPrecipitation, +0x404); SdSplashWave's
+  sub-objects are EnvSim.act's FastGenHeightControl (m_bStopped) / FastGenSpeedControl (m_f88); the listener is
+  Sound.act's SMicrophone (m_vPos); SdMusic / SdSubCtl read CGameInfo::m_1fea58 / m_1da484 (game/gameinfo.h, no
+  new include path needed); SdSubCtl's submerged test reads sGeometry::faceIndices / bboxMin / bboxMax. SdScene.h
+  includes gameinfo.h, SEnvMgr.h, GeneratorControl.h; SdDetect.h AICmdr.h / Sensor.h on former `//` lines.
+  V1: four functions differ only in g_pListener's mangled name (now SMicrophone *).
+  C9: SdDetect::m_fSpeed is the contact's sonar detection rate, not a speed.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

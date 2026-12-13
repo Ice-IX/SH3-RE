@@ -27,7 +27,7 @@ public:
     bool         m_bInterior;       // +0x70  camera type is not exterior
     Gust         m_Gust;            // +0x74  the wind gust envelope
     int          m_nFade;           // +0x108 updates left in an environment cross-fade (4..0)
-    sRuntimeInstance *m_pSky;       // +0x10C the sky's weather object (+0x404: raining)
+    EnvSim      *m_pSky;            // +0x10C the weather below the sky (m_mgr.m_nPrecipitation: raining)
 
     SdAmbient(sRuntimeInstance **list, sObject *owner);
     SdAmbient(SdAmbient &other); virtual ~SdAmbient() {}
@@ -199,7 +199,7 @@ void SdAmbient::Action(float dt)
     if (!m_pCamMode) m_pCamMode = sCamera::camlist->FindSubObjectByID(0, 0x2E3DDBB1, 0);
     if (!m_pSky) {
         sRefTarget *sky = sObject::globallist->FindByName("Sky");
-        if (sky) m_pSky = sky->FindSubObjectByID(0, 0x31E14CEE, 0);
+        if (sky) m_pSky = (EnvSim *)sky->FindSubObjectByID(0, ENVSIM_CLASSID, 0);
     }
     if (!m_bFlag || dt == 0.0f) {
         AmbientName names[8] = { "", "Ambient.OceanSkyline", "Ambient.Underwater", "Ambient.Interior", "Ambient.Hydrophone",
@@ -260,7 +260,7 @@ void SdAmbient::Action(float dt)
         m_Gust.m_bActive = false;
     }
     bool rain = false;
-    if (STAB_SEL(m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404) && SdScene(owner)->m_player, m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404))) /* GE-13: no player unit */ rain =InRainArea(sCamera::camlist->world.t, SdScene(owner)->m_player);
+    if (STAB_SEL(m_pSky && g_nAmbientEnv == 1 && m_pSky->m_mgr.m_nPrecipitation && SdScene(owner)->m_player, m_pSky && g_nAmbientEnv == 1 && m_pSky->m_mgr.m_nPrecipitation)) /* GE-13: no player unit */ rain =InRainArea(sCamera::camlist->world.t, SdScene(owner)->m_player);
     if (m_Snd.m_pSound[7]) m_Snd.m_pSound[7]->Message(1, rain, rain);
     sRefTarget::Action(dt);
 }

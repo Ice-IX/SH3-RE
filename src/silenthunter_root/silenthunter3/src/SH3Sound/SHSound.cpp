@@ -7,7 +7,7 @@
 #include "SdCommon.h"
 #include "../FileManager/FileManager.h"
 
-char     *g_pListener;              // the camera receiver (its position is at +0x40)
+SMicrophone *g_pListener;           // the camera receiver (SMicrophone::m_vPos: its position)
 bool      g_bShowSoundStats;
 CIniFile *g_pSoundIni;
 
@@ -232,7 +232,7 @@ void SHSound::Action(float dt)
         if (r && &m_Listener2)
             r->Assign(&m_Listener2, 0, 0);
         m_pReceiver2 = r;
-        g_pListener = (char *)m_pReceiver;
+        g_pListener = (SMicrophone *)m_pReceiver;
         m_bFlag = true;
     }
     if (dt == 0.0f) {
