@@ -148,9 +148,6 @@ ExtReloadOut ExtReloadStepOf(int* state, int event, int* diveRequest, int* wait,
 bool  DiveLockoutOf(int state, int cmd, int* diveRequest, bool* report);
 // The wait message's value (minutes + 1, as H.sie prints it)
 float DiveWaitMinutesOf(int wait);
-// hsie.pistol_switch_all_tubes: the pistol of every selected tube (0..5) of the CTDC `tdc` (+0x2c tube
-// system, +0x30 selection mask; tubes +0xac, 0x38 bytes each, torpedo +0x00 -> +0xe8 -> byte +0x24)
-void  PistolAllSelectedTubesOf(void* tdc, int v);
 } // namespace hsie
 } // namespace cp
 #endif

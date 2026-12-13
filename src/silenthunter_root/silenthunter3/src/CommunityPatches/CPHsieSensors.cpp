@@ -64,6 +64,29 @@ int TorpedoPistol(int tube)
     STorpSteer* steer = torp ? torp->m_pSteer : 0;          // the pistol
     return steer ? (steer->m_b24 & 1) : 0;
 }
+// hsie.pistol_switch_all_tubes (cave 0x633fcc): the pistol of every selected tube (0..5: the patch assumes
+// six) of `tdc`: impact 0 / magnetic 1
+void PistolAllSelectedTubesOf(CTDC* tdc, int v)
+{
+    if (!tdc)
+        return;
+    wpn_SubTorpedoSys* ts = tdc->m_pTubes;
+    unsigned mask = tdc->m_nSelected;
+    if (!ts)
+        return;
+    STorpTube* tubes = ts->m_pTubes;
+    int n = ts->m_nTubes;
+    for (int t = 0; t <= 5 && t < n; t++) {
+        if (!(mask & (1u << t)) || !tubes)
+            continue;
+        amun_Torpedo* torp = (amun_Torpedo*)tubes[t].m_pTorpedo;
+        if (!torp)
+            continue;
+        STorpSteer* steer = torp->m_pSteer;             // the pistol
+        if (steer)
+            steer->m_b24 = v == 1;
+    }
+}
 inline unsigned Bits(float f)
 {
     unsigned u;
@@ -328,7 +351,7 @@ float TorpedoLaunchDepth(float depth, int tube)
 int PistolAllSelectedTubes(void* tdc, int v)
 {
     if (g_cp.hsie.pistolSwitchAllTubes)
-        hsie::PistolAllSelectedTubesOf(tdc, v);
+        PistolAllSelectedTubesOf((CTDC*)tdc, v);
     return v;
 }
 

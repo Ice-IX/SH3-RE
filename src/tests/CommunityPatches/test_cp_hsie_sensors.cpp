@@ -224,35 +224,6 @@ static void TestReload()
     CHECK(m0 == 1.0f);
 }
 
-// a fake CTDC: +0x2c tube system, +0x30 mask; tube system +0xac tubes, +0xb0 count; STube 0x38;
-// torpedo +0xe8 -> object, byte +0x24
-static void TestPistol()
-{
-    static char tdc[0x40], ts[0xb4], tubes[6 * 0x38], torp[6][0xec], wire[6][0x28];
-    memset(tdc, 0, sizeof(tdc));
-    *(char**)(tdc + 0x2c) = ts;
-    *(unsigned*)(tdc + 0x30) = 5;                                  // tubes 0 and 2
-    *(char**)(ts + 0xac) = tubes;
-    *(int*)(ts + 0xb0) = 6;
-    for (int t = 0; t < 6; t++) {
-        *(char**)(tubes + t * 0x38) = t == 4 ? 0 : torp[t];        // tube 4 empty
-        *(char**)(torp[t] + 0xe8) = wire[t];
-        wire[t][0x24] = 0;
-    }
-    PistolAllSelectedTubesOf(tdc, 1);
-    CHECK(wire[0][0x24] == 1 && wire[1][0x24] == 0 && wire[2][0x24] == 1 && wire[3][0x24] == 0);
-    *(unsigned*)(tdc + 0x30) = 0x3f;
-    PistolAllSelectedTubesOf(tdc, 0);
-    CHECK(wire[0][0x24] == 0 && wire[2][0x24] == 0);
-    PistolAllSelectedTubesOf(tdc, 1);
-    CHECK(wire[0][0x24] == 1 && wire[1][0x24] == 1 && wire[3][0x24] == 1 && wire[5][0x24] == 1);
-    *(int*)(ts + 0xb0) = 4;                                        // a 4-tube boat: tubes 4/5 untouched
-    wire[5][0x24] = 0;
-    PistolAllSelectedTubesOf(tdc, 1);
-    CHECK(wire[5][0x24] == 0);
-    PistolAllSelectedTubesOf(0, 1);                                // no TDC: nothing
-}
-
 int main()
 {
     TestTables();
@@ -263,7 +234,6 @@ int main()
     TestDive();
     TestDud();
     TestReload();
-    TestPistol();
     if (g_failures)
         printf("%d failure(s)\n", g_failures);
     else

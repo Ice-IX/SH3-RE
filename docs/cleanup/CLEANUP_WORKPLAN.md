@@ -1787,6 +1787,12 @@ listed here and in the commit):
   controller's +0x4c stays (class not identified, as CPCollisions'). MenuModal reads CMenuInput::m_modal
   (menubase/menuruntime.h), BdURadio CMisUnitsConfig::m_log2. V1: PASS. Left: CountSurrenderExcluded's SCrewRec reads
   (C6); CPHsieSensorsCalc.cpp's PistolAllSelectedTubesOf (the unit test fakes the TDC / tubes by offset).
+- CommunityPatches: PistolAllSelectedTubesOf moves from CPHsieSensorsCalc.cpp into CPHsieSensors.cpp and reads CTDC
+  (m_pTubes, m_nSelected), wpn_SubTorpedoSys (m_pTubes, m_nTubes), STorpTube::m_pTorpedo, amun_Torpedo::m_pSteer
+  ->m_b24 (the user's choice, 2026-12-13); test_cp_hsie_sensors.cpp's TestPistol, which faked that memory by
+  offset, goes (the logic is covered in-game only). V1: the function renamed (namespace, parameter type), code the
+  same; its hook calls the new name. Unit tests: hsie_sensors passes; test_cp_tycho's folder-creation check
+  (TestFolderCreation, untouched) fails in this environment.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

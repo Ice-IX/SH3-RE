@@ -284,29 +284,6 @@ bool DiveLockoutOf(int state, int cmd, int* diveRequest, bool* report)
     return true;
 }
 
-// H.sie V16B1: hsie.pistol_switch_all_tubes (0x633fcc): tubes 0..5 of the selection mask
-void PistolAllSelectedTubesOf(void* tdc, int v)
-{
-    if (!tdc)
-        return;
-    char* ts = *(char**)((char*)tdc + 0x2c);            // CTDC::m_pTubes (wpn_SubTorpedoSys*)
-    unsigned mask = *(unsigned*)((char*)tdc + 0x30);    // CTDC::m_nSelected
-    if (!ts)
-        return;
-    char* tubes = *(char**)(ts + 0xac);                 // wpn_SubTorpedoSys::m_pTubes (STorpTube[], 0x38 bytes)
-    int n = *(int*)(ts + 0xb0);                         // m_nTubes (the patch assumes 6)
-    for (int t = 0; t <= 5 && t < n; t++) {
-        if (!(mask & (1u << t)) || !tubes)
-            continue;
-        char* torp = *(char**)(tubes + t * 0x38);       // STorpTube::m_pTorpedo
-        if (!torp)
-            continue;
-        char* wire = *(char**)(torp + 0xe8);            // amun_Torpedo::m_pSteer (the pistol)
-        if (wire)
-            *(bool*)(wire + 0x24) = v == 1;             // impact 0 / magnetic 1
-    }
-}
-
 } // namespace hsie
 } // namespace cp
 #endif
