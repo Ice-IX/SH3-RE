@@ -33,7 +33,7 @@ public:
     bool            m_bVisible;     // +0x24  =1  hides the object and its children
     CDrawingObject *m_pChildren;    // +0x28  drawn after the object itself
 
-    CDrawingObject(char *name = "Generic object");
+    DRAWLIB_CTOR(CDrawingObject(char *name = "Generic object"), : sAutoList(0))
     virtual ~CDrawingObject();
     virtual unsigned int GetObjectType() DRAWLIB_INLINE({ return 0xE8CFE5B7; })
     virtual void Render(sCamera *cam, float x, float y);
@@ -53,7 +53,7 @@ public:
     sMaterial *m_pMaterial;         // +0x3C  (reference counted: +0x18)
     Quat       m_Color;             // +0x40  from m_dwColor (ColorToQuat)
 
-    CDrawingBitmap(char *name = "Bitmap");
+    DRAWLIB_CTOR(CDrawingBitmap(char *name = "Bitmap"), : CDrawingObject(name))
     virtual ~CDrawingBitmap();
     virtual unsigned int GetObjectType() DRAWLIB_INLINE({ return 0x64D180A7; })
     virtual void Render(sCamera *cam, float x, float y);
@@ -81,7 +81,7 @@ public:
     float      m_fScaleY;           // +0xC0
     sPoint    *m_pDraw;             // +0xC4  transformed copy drawn by Render
 
-    CDrawingPrimitive(char *name = "Primitive");
+    DRAWLIB_CTOR(CDrawingPrimitive(char *name = "Primitive"), : CDrawingObject(name))
     virtual ~CDrawingPrimitive();
     virtual unsigned int GetObjectType() DRAWLIB_INLINE({ return 0x66431AC7; })
     virtual void Render(sCamera *cam, float x, float y);
@@ -104,7 +104,7 @@ public:
     unsigned short  m_wFlags;       // +0x34
     bool            m_bOwnText;     // +0x36  m_pText is a heap copy
 
-    CDrawingText(char *name = "Text");
+    DRAWLIB_CTOR(CDrawingText(char *name = "Text"), : CDrawingObject(name))
     virtual ~CDrawingText();
     virtual unsigned int GetObjectType() DRAWLIB_INLINE({ return 0xD0810F97; })
     virtual void Render(sCamera *cam, float x, float y);
@@ -125,7 +125,7 @@ public:
     int         m_nSegments;        // +0x38
     bool        m_bPenDown;         // +0x3C  last point was a LineTo
 
-    CDrawingLines(char *name = "Lines");
+    DRAWLIB_CTOR(CDrawingLines(char *name = "Lines"), : CDrawingObject(name))
     virtual ~CDrawingLines();
     virtual unsigned int GetObjectType() DRAWLIB_INLINE({ return 0x0E524CD7; })
     virtual void Render(sCamera *cam, float x, float y);

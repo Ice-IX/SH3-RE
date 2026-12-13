@@ -28,78 +28,8 @@
 STAB_SWITCH(FixMapGridDarkLines, 1)    // A3-G2-15
 STAB_SWITCH(FixMapKeyScrollSpeed, 1)   // A3-G2-23
 #line 17
-// DrawLib's drawable objects as sh3.exe sees them (DrawLib/DrawingObjects.h is the DLL's view).
-// The constructors have in-class noinline bodies (as sMaterial in Kernel.h): cl calls the
-// import and then stores the client's own vtable (0x529120 bitmap, 0x5290e4 lines, ...), so
-// the `scalar deleting destructor's (0x4a5e20, 0x4a5e40, 0x4a9a20, 0x4a9a40) are local.
-class __declspec(dllimport) CDrawingObject : public sAutoList {
-public:
-    char* m_pName;                      // +0x0c
-    float m_fRect[4];                   // +0x10
-    unsigned int m_dwColor;             // +0x20
-    bool m_bVisible;                    // +0x24
-    CDrawingObject* m_pChildren;        // +0x28
-
-    __declspec(noinline) CDrawingObject(char* name) : sAutoList(0) {}
-    virtual ~CDrawingObject();
-    virtual unsigned int GetObjectType();
-    virtual void Render(sCamera* cam, float x, float y);
-    virtual void SetPosition(float x, float y, float w, float h);
-    virtual void SetColor(unsigned int color);
-};
-class __declspec(dllimport) CDrawingBitmap : public CDrawingObject {
-public:
-    float m_fCrop[4];                   // +0x2c
-    sMaterial* m_pMaterial;             // +0x3c
-    Quat m_Color;                       // +0x40
-
-    __declspec(noinline) CDrawingBitmap(char* name) : CDrawingObject(name) {}
-    virtual ~CDrawingBitmap();
-    virtual unsigned int GetObjectType();
-    virtual void Render(sCamera* cam, float x, float y);
-    virtual void SetColor(unsigned int color);
-    void SetMaterial(sMaterial* mat);
-    void SetTexCrop(float u0, float v0, float u1, float v1);
-};
-class __declspec(dllimport) CDrawingLines : public CDrawingObject {
-public:
-    sMaterial* m_pMaterial;             // +0x2c
-    void* m_pPoints;                    // +0x30
-    int m_nPoints;                      // +0x34
-    int m_nSegments;                    // +0x38
-    bool m_bPenDown;                    // +0x3c
-
-    __declspec(noinline) CDrawingLines(char* name) : CDrawingObject(name) {}
-    virtual ~CDrawingLines();
-    virtual unsigned int GetObjectType();
-    virtual void Render(sCamera* cam, float x, float y);
-    void Rectangle(float x0, float y0, float x1, float y1);
-};
-class __declspec(dllimport) CDrawingPrimitive : public CDrawingObject {
-public:
-    char _2c[0xc8 - 0x2c];
-
-    __declspec(noinline) CDrawingPrimitive(char* name) : CDrawingObject(name) {}
-    virtual ~CDrawingPrimitive();
-    virtual unsigned int GetObjectType();
-    virtual void Render(sCamera* cam, float x, float y);
-    void SetMaterial(sMaterial* mat);
-    void SetPoints(int count, sPoint* points, bool);
-    void SetRotation(sPoint& center, float angle);
-};
-namespace font { class CFont; }
-class __declspec(dllimport) CDrawingText : public CDrawingObject {
-public:
-    char _2c[0x38 - 0x2c];
-
-    __declspec(noinline) CDrawingText(char* name) : CDrawingObject(name) {}
-    virtual ~CDrawingText();
-    virtual unsigned int GetObjectType();
-    virtual void Render(sCamera* cam, float x, float y);
-    void SetText(char* text, bool);
-    void SetFont(font::CFont* f);
-    void SetFlags(unsigned short flags);
-};
+// DrawLib's drawable objects (sh3.exe's view: DRAWLIB_CTOR).
+#include "../DrawLib/DrawingObjects.h"
 
 using namespace MsgNet;
 
@@ -138,9 +68,9 @@ extern float g_prevCursorX, g_prevCursorY;  // 0x554484
 #include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 #include "../Mission/SubTargeting.h"
-// GetSelectionB()'s object (+0x494: the submarine's tube positions)
-struct STubeOffsetsV { char _00[0x134]; float m_fOffset[2]; };     // +0x134 bow / stern
-struct SSelectionViewV { char _00[0x494]; STubeOffsetsV* m_tubes; };
+// GetSelectionB()'s object is the player's unit_Submarine: its torpedo system (m_pWeapons) has the launch points.
+#include "../Sim/Submarine.h"
+#include "../Sim/SubTorpedoSys.h"
 
 // menubase/menuruntime.h
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
@@ -1683,7 +1613,7 @@ inline void XformPoint(float* out, float* v, Transform3D* tr)
 //   tracks[1].dir[0], dt in front of the forwarded a0 (both `fld / f.. st(1) / fstp st(0)'), the spread transform's orders)
 void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo track(s) of the TDC solution, see below
 {
-    STubeOffsetsV* tubes = g_pSubWeapon ? ((SSelectionViewV*)g_pSubWeapon->GetSelectionB())->m_tubes : 0;
+    wpn_SubTorpedoSys* tubes = g_pSubWeapon ? ((unit_Submarine*)g_pSubWeapon->GetSelectionB())->m_pWeapons : 0;
     CTDC* tdc = g_pSubWeapon ? g_pSubWeapon->m_pTDC : 0;
     if (tubes && tdc && g_pOwnContact) {
         int n = tdc->CountSelected(); STAB_DO(if (n > 6) n = 6)   // GD-18: float pts[6][3] (the fan and the later reads)
@@ -1697,10 +1627,10 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
             STorpTrack tracks[7]; STorpTrack* t0 = tracks;   // the first leg through a pointer: its fields get their numbers
             int nTracks = torp ? 7 : 1;                      //   where the text names tracks[0] later (item 193 B)
             float origin[3];
-            origin[2] = tubes->m_fOffset[stern] * 0.1f;     // z first: the load is issued in front of the two zero stores
+            origin[2] = tubes->m_fLimit[stern] * 0.1f;     // z first: the load is issued in front of the two zero stores
             origin[0] = 0.0f;
             origin[1] = 0.0f;
-            float side = (float)SignOf(tubes->m_fOffset[stern]);
+            float side = (float)SignOf(tubes->m_fLimit[stern]);
             float heading = -(g_pOwnContact->m_samples[0].m_fHeading * 0.017453292f);
             t0->angle = tdc->m_fFireAngle * 0.017453292f;
             t0->angle = -WrapAngle(t0->angle);

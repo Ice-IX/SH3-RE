@@ -1615,6 +1615,11 @@ listed here and in the commit):
   m_nFC (the target contact, CAIPoint) -> m_Link.m_pTarget (CSimLinked) -> m_Link.m_pTarget (the unit) -> target, as
   SH3Sim's AIAirplane.cpp walks it; +0x3D4 is m_pBombs (m_nC the next bomb), +0x2A8 m_v2A0.v[2] (the forward speed).
   EventCamera has no raw reads left. V1: PASS.
+- Menu/NavMap.cpp's own declarations of DrawLib's drawables (CDrawingObject / Bitmap / Lines / Primitive / Text) go:
+  DrawLib/DrawingObjects.h gets sh3.exe's view of the constructors (DRAWLIB_CTOR in DrawingBase.h: the DLL declares
+  them, the client has in-class noinline bodies) and NavMap includes it. SSelectionViewV / STubeOffsetsV are
+  unit_Submarine::m_pWeapons / wpn_SubTorpedoSys::m_fLimit[2] (the fore / aft launch points). V1: one accepted
+  order-only difference: NavMap.cpp's .data variables are placed in another order (DestroyMapViews' addresses).
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /

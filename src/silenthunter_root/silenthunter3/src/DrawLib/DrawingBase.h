@@ -14,6 +14,14 @@
 #define DRAWLIB_API __declspec(dllimport)
 #define DRAWLIB_INLINE(body) ;
 #endif
+// A drawable's constructor: the DLL defines it (DrawingObjects.cpp); sh3.exe's view has an in-class noinline body, as
+// sMaterial in Kernel.h (cl calls the import, then stores the client's own vtable; the scalar deleting destructors
+// are local to sh3.exe).
+#ifdef DRAWLIB_EXPORTS
+#define DRAWLIB_CTOR(decl, init) decl;
+#else
+#define DRAWLIB_CTOR(decl, init) __declspec(noinline) decl init {}
+#endif
 
 #endif
 
