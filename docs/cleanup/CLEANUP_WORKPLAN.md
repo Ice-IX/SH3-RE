@@ -2163,6 +2163,16 @@ the exits go to the same places. The last pinned match, CTargetTask::SelectAttac
 copies). re/tools/data/pinned_matches/sh3exe.json is matching tooling: C10.
 Found on the way, for a step at the end of C7: 15 `goto top` loops in 10 files (codegen-recipes item 6), some in
 float code (Spherical, MisTDC, Sim).
+Step 4, CrewAI.cpp's in-TU copies of AngleTo / BearingTo / RelativeBearing / CEarthCoords::DistanceTo (VC7.1 only;
+the VS2022 build already used the one definitions): removed (line count kept). V1: PASS. VC7.1's /FORCE:MULTIPLE stays
+in re/tools/build_exe.py and recipe.json until a full VC7.1 link shows no other duplicate (C10). V2 (quick,
+`--ref build\cleanup_base\diff_quick --exact`, i.e. against the cleanup's start 665cc257): **276 functions, all
+bit-exact**. Getting V2 to run took harness fixes: (1) run it with SH3_ROOT=E:\SH3\build\wt_mod,
+SH3_UBI=E:\SH3\build\wt_mod\src and SH3_CLTMP_ROOT=E:\SH3\build\tmp, else the VC7.1 image builds read headers
+through E:\ubi_projects (a junction to the main checkout); (2) src/tests/diff's sensors_test / sensors_stubs and
+crewai_tdc / crewai_crew still used names C5 replaced (CSensorsObj, SSubController, CTorpedo, CTubeSystem, m_f8c ...):
+updated, the torpedo as a test-local view of amun_Torpedo's layout; crewai_extra.cpp now gives both compilers the
+AngleTo / BearingTo / DistanceTo bodies.
 
 ## 5. The VC7.1 build during and after the cleanup
 

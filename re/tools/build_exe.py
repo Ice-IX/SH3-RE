@@ -13,8 +13,8 @@ continues on SH3-Premodernization-Precrashfix).
     Windows and the C/C++ runtime (so a fix may call any API), the recipe's (implibdata) for the game DLLs,
     whose exports re/tools/check_dll.py keeps stable
  3. link 7.10: /OPT:REF /OPT:ICF /LARGEADDRESSAWARE (H.sie's "4GB patch"; --no-laa leaves it out),
-    /FORCE:MULTIPLE (CrewAI.cpp's inline copies of four RadioReports / MisTDC / CareerUtils helpers, the
-    same bodies; as the original link) and /SECTION:.rsrc,R
+    /FORCE:MULTIPLE (it was for CrewAI.cpp's copies of four helpers, which cleanup C7 removed; kept until a full
+    VC7.1 link shows no other duplicate, C10) and /SECTION:.rsrc,R
  4. checks: the exports are CP_GetInterface (with the community patches), SH3_StabilityEnabled and
     SH3_StabilitySwitch; the imported DLLs are the original's; imports the original lacks are listed (allowed, not an error)
 Writes OUT\sh3.exe, sh3.map, link.rsp, link.log and a copy of dist\communitypatches.ini.  Environment: as build_sh3exe.py (SH3_TOOLS, SH3_UBI);

@@ -6,9 +6,9 @@
 #include "MisFight.h"
 #include "crewai_tubes.h"
 
-class CTubeSystem;
+class wpn_SubTorpedoSys;   // Sim/SubTorpedoSys.h
 void SetTdcSpreadAngle(float v);                                    // UnitUtils.cpp
-int ComputeFiringSolution(CTubeSystem* tubes, float bearing, float range, float aob, float speed,
+int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, float aob, float speed,
                           float torpSpeed, float depth, float* gyro, float* gyro2);
 float AddAngles(float a, float b);                                  // crewai_extra.cpp (MissionGenerator.cpp's)
 
@@ -49,7 +49,7 @@ static float GyroOf(CaiTubes& t, CEarthCoords* own, float heading, unsigned char
     float aob = AddAngles(b, -*(float*)(c + 0x64));
     if (aob > 180.0f) aob -= 360.0f;
     float g0 = 0, g1 = 0;
-    int ok = ComputeFiringSolution((CTubeSystem*)t.ts, bearing, range, aob * 0.017453292f,
+    int ok = ComputeFiringSolution((wpn_SubTorpedoSys*)t.ts, bearing, range, aob * 0.017453292f,
                                    *(float*)(c + 0x68) * 0.51499933f, 15.44998f, 3.0f, &g0, &g1);
     float g = side == 0 ? g0 : g1;
     if (!(ok & (side == 0 ? 1 : 2)) || range >= CCrewAIConfig::ms_torpedoRange)

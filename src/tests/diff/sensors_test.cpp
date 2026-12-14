@@ -409,8 +409,8 @@ int main(int argc, char** argv)
     }
     w.ctl->m_bInitialized = true;
     w.ctl->m_bNoSensors = false;
-    w.ctl->m_pSub = (struct SSubController*)&w.own;
-    w.ctl->m_pUnit = (struct SContactUnit*)w.ownUnit;
+    w.ctl->m_pSub = (unit_Ship*)&w.own;
+    w.ctl->m_pUnit = (CUnit*)w.ownUnit;
     w.ctl->m_pRootUnit = (struct SUnitObject*)w.root.b;
     char cols[4096];
     strcpy(cols, "I:sample f:light f:moon f:waves f:heading f:pitch f:fatigue");
@@ -454,7 +454,7 @@ int main(int argc, char** argv)
         int rolls = g_sns.nCalls;
         if (getenv("SNS_DUMP") && atoi(getenv("SNS_DUMP")) == smp) {     // diagnostics: one sample's inputs
             printf("dt %.9g light %.9g moon %.9g waves %.9g fatigue %.9g real %d\n", dt, g_fSensorLight, g_fSensorMoon,
-                   g_fSensorWaves, c->m_fFatigue, *(int*)((char*)GetGameplaySettings() + 0x24));
+                   g_fSensorWaves, c->m_fOwnMaxSpeed, *(int*)((char*)GetGameplaySettings() + 0x24));
             printf("tgt pos %.9g %.9g %.9g vel %.9g %.9g w %.9g %.9g type %d sub %d vis %.9g box %.9g %.9g base %.9g\n",
                    w.tgt.F(0xb0), w.tgt.F(0xb4), w.tgt.F(0xb8), w.tgt.F(0x94), w.tgt.F(0xac), w.tgt.F(0x12c),
                    w.tgt.F(0x124), U(w.tgtUnit)->m_eType, w.tgt.kind0 != 0, w.tgt.vis, w.tgtBox.F(0x74),
@@ -468,7 +468,7 @@ int main(int argc, char** argv)
                 SSensorParams& p = g_SensorParams[i];
                 printf("s%d type %d on %d act %d eff %.9g dmg %.9g h %.9g range %.9g..%.9g th %.9g..%.9g aspF %.9g "
                        "noiseF %.9g period %.9g power %.9g arc %.9g sweep %.9g\n", i, s.I(0x48), *((bool*)&s + 0x4c),
-                       c->m_bSensorActive[i], c->m_fEfficiency[i], c->m_fMaxRange[i], s.F(0x80), s.F(0x50),
+                       c->m_bSensorActive[i], c->m_fEfficiency[i], c->m_fDamage[i], s.F(0x80), s.F(0x50),
                        s.F(0x54), s.F(0x58), s.F(0x5c), s.F(0x68), s.F(0x6c), s.F(0x70), s.F(0x74), s.F(0x78),
                        s.F(0x90));
                 printf("   prm range %.9g fog %.9g light %.9g waves %.9g speed %.9g aspect %.9g enemy %.9g noise %.9g "
@@ -485,11 +485,11 @@ int main(int argc, char** argv)
         dr_f(ta, g_fSensorWaves);
         dr_f(ta, c->m_fUnitHeading);
         dr_f(ta, c->m_fCrewEfficiency);
-        dr_f(ta, c->m_fFatigue);
+        dr_f(ta, c->m_fOwnMaxSpeed);
         for (int i = 0; i < 6; i++) {
             dr_b(ta, c->m_bSensorActive[i]);
             dr_f(ta, c->m_fEfficiency[i]);
-            dr_f(ta, c->m_fMaxRange[i]);
+            dr_f(ta, c->m_fDamage[i]);
             dr_f(ta, w.sens[i]->F(0x80));
             dr_f(ta, w.sens[i]->F(0x94));
             dr_i(ta, w.sens[i]->nAct);
@@ -514,7 +514,7 @@ int main(int argc, char** argv)
                 SnsReset();
                 w.terrain.calls = 0;
                 dr_fpu_game();
-                c->Detect((SSubController*)&w.tgt, contact, U(w.tgtUnit), (CSensorsObj*)&w.holder, now, dt);
+                c->Detect((CSimUnit*)&w.tgt, contact, U(w.tgtUnit), (cmdr_AIFight*)&w.holder, now, dt);
                 if (g_sns.nUpd) {
                     type = (int)g_sns.upd[0].flags;
                     terr = w.terrain.calls;
@@ -523,7 +523,7 @@ int main(int argc, char** argv)
                         g_sns.searchR = FB(mid);
                         SnsReset();
                         dr_fpu_game();
-                        c->Detect((SSubController*)&w.tgt, contact, U(w.tgtUnit), (CSensorsObj*)&w.holder, now, dt);
+                        c->Detect((CSimUnit*)&w.tgt, contact, U(w.tgtUnit), (cmdr_AIFight*)&w.holder, now, dt);
                         if (g_sns.nUpd)
                             lo = mid;
                         else
@@ -546,7 +546,7 @@ int main(int argc, char** argv)
         SnsReset();
         w.terrain.calls = 0;
         dr_fpu_game();
-        c->Detect((SSubController*)&w.tgt, contact, U(w.tgtUnit), (CSensorsObj*)&w.holder, now, dt);
+        c->Detect((CSimUnit*)&w.tgt, contact, U(w.tgtUnit), (cmdr_AIFight*)&w.holder, now, dt);
         detected += g_sns.nUpd != 0;
         dr_i(td, smp);
         dr_i(td, nOcc);

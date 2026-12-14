@@ -5,10 +5,10 @@
 //  * copies of the real bodies of the small leaf functions whose float results feed the detection decision
 //    (their TUs - Menu/RadioReports.cpp, Mission/CrewAI.cpp, Mission/MissionGenerator.cpp, Mission/UnitUtils.cpp,
 //    Menu/NavMap.cpp - pull in most of the game): AddAngles, CEarthCoords::AngleTo, BearingTo, ElevationTo,
-//    IsAngleBetween, IsAngleOutside, Clamp, GetTargetClassGroup, IsUntrackedType, GetSpeedKnots, GetValue318,
+//    IsAngleBetween, IsAngleOutside, Clamp, GetTargetClassGroup, IsUntrackedType, GetSpeedKnots, GetDieselMaxSpeed,
 //    GetObjectHeading, each with its source noted.  The bodies are the sources' token for token;
 //  * stand-ins that record or script: RandomFloat (the roll: scripted, see sensors_fakes.h), SecondsBetween,
-//    CContactsManager::FindContact / UpdateContact (records every report), CSensorsObj::GetSensor (the target's
+//    CContactsManager::FindContact / UpdateContact (records every report), cmdr_AIFight::GetSensor (the target's
 //    radar for the radar-warning test), cp::hooks::HydrophoneSensorActive / SensorNightFog (the community
 //    patch's defaults: true / unchanged), StabOn / StabSwitchRead (the stage-2 switches at their defaults),
 //    the globals g_pSim, g_StartDate, g_pContactsMgr, g_gaugeRecord2.
@@ -132,22 +132,25 @@ struct SObj2c {
     char _a[0x2c];
     struct SObjXf* m_pObj;      // +2c
 };
-float GetObjectHeading(SObj2c* u)
+float GetObjectHeading(struct sController* p)   // Mission/Logging.cpp; the test's layout SObj2c
 {
+    SObj2c* u = (SObj2c*)p;
     if (!u)
         return 0.0f;
     float dir[3];
     u->m_pObj->m_xf.GetColumn(dir, 2);
     return (3.1415925f - (float)atan2(dir[1], -dir[2])) * 57.295784f;
 }
-float GetSpeedKnots(SUnitSim* u)
+float GetSpeedKnots(class unit_Ship* p)   // Mission/UnitUtils.cpp; the test's layout SUnitSim
 {
+    SUnitSim* u = (SUnitSim*)p;
     if (!u)
         return 0.0f;
     return u->m_fSpeedMs * 1.94175f;
 }
-float GetValue318(SUnitSim* u)
+float GetDieselMaxSpeed(class unit_Ship* p)   // Mission/UnitUtils.cpp (was GetValue318)
 {
+    SUnitSim* u = (SUnitSim*)p;
     if (u && u->m_n324)
         return u->m_n324 * u->m_f318;
     return 0.0f;
@@ -183,20 +186,20 @@ CGameSim* g_pSim;
 struct _SYSTEMTIME g_StartDate;
 float g_gaugeRecord2[0x2c];
 struct sUnitContact;
-struct SContactUnit;
+class CTypeID;
 struct CContactsManager {
-    sUnitContact* FindContact(struct SContactUnit* unit);
-    sUnitContact* UpdateContact(struct SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
+    sUnitContact* FindContact(class CTypeID* unit);
+    sUnitContact* UpdateContact(class CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
                                 float range, unsigned int flags, int type, int side, int groupSize);
 };
 static char s_contactsMgr[16];
 CContactsManager* g_pContactsMgr = (CContactsManager*)s_contactsMgr;
-sUnitContact* CContactsManager::FindContact(struct SContactUnit* unit)
+sUnitContact* CContactsManager::FindContact(class CTypeID* unit)
 {
     (void)unit;
     return (sUnitContact*)g_sns.contact;
 }
-sUnitContact* CContactsManager::UpdateContact(struct SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir,
+sUnitContact* CContactsManager::UpdateContact(class CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir,
                                               float speed, float range, unsigned int flags, int type, int side,
                                               int groupSize)
 {
@@ -222,17 +225,19 @@ struct CSensorParams {
     char _a[0xd8];
     bool m_bOn;
 };
-struct CSensorsObj {
-    CSensorParams* GetSensor(int type);
+class obj_Sensor;
+class cmdr_AIFight {   // SH3Sim's (Sim/AICmdr.h)
+public:
+    obj_Sensor* GetSensor(int type);
 };
 static CSensorParams s_radarOn, s_radarOff;
-CSensorParams* CSensorsObj::GetSensor(int type)
+obj_Sensor* cmdr_AIFight::GetSensor(int type)
 {
     if (type != 1)
         return 0;
     s_radarOn.m_bOn = true;
     s_radarOff.m_bOn = false;
-    return *((char*)this + 0xb0) ? &s_radarOn : &s_radarOff;
+    return (obj_Sensor*)(*((char*)this + 0xb0) ? &s_radarOn : &s_radarOff);
 }
 
 namespace cp { namespace hooks {

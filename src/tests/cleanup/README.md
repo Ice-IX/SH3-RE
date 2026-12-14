@@ -6,7 +6,7 @@ worktree's build folder.
 | File | Check |
 |---|---|
 | `v1_compare.py BEFORE AFTER` | **V1**: every function of every image the same code (capstone over the images and their `.map` files; relocated addresses and branch targets compared by symbol; `new(__FILE__, __LINE__)` line numbers masked) |
-| `../diff/run_diff.py --ref DIR --exact` | **V2**: the differential harness against a stored VS2022 column, zero tolerance |
+| `../diff/run_diff.py --ref DIR --exact` | **V2**: the differential harness against a stored VS2022 column, zero tolerance | In a worktree set SH3_ROOT / SH3_UBI to it and SH3_CLTMP_ROOT=E:\SH3\build\tmp (else VC7.1 reads the main checkout's headers) |
 | `v3_compare.py BEFORE AFTER` | **V3**: the dumps and logs of the same new mission played by both builds, zero tolerance |
 | `inventory.py [--by-module]` | the section-2 counts on the current sources (progress of each group) |
 | `comdat_dups.py build\vs2022\Release\obj > dups.txt` | COMDAT functions with different bodies in the objects of one image (relocations compared by symbol) |

@@ -282,7 +282,7 @@ def exe_image():
             img['left_out'].append(('VC7.1 library', name))
     img['left_out'].append(('alias filler', 'recipe.json "aliases": %s (three names declared twice; WP6 gives each one '
                             'definition)' % ', '.join(a[0] for a in recipe['aliases'])))
-    img['left_out'].append(('link flag', '/FORCE:MULTIPLE (CrewAI.cpp\'s inline copies of four helpers; WP6)'))
+    img['left_out'].append(('link flag', '/FORCE:MULTIPLE (VC7.1 recipe only)'))
     return img
 
 

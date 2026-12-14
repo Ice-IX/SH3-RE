@@ -9,7 +9,29 @@ extern "C" void* cai_pSourceContact;        // g_pSourceContact (bound by x_crew
 
 // a torpedo of the tube: the virtual functions CTDC calls (IsKindOf, SetSpeedSetting); the rest abort
 static float s_speeds[3][2] = { { 30.0f, 12500.0f }, { 40.0f, 7500.0f }, { 44.0f, 5000.0f } };
-class CaiTorp : public CTorpedo {
+// a torpedo as CTDC reads it: the layout and slots of SH3Sim's amun_Torpedo (Sim/Torpedo.h: SetBC is slot +70,
+// m_fBC +bc, m_nSpeeds +c4, m_nC8 +c8, m_pSpeeds +cc), test-local so that no SH3Sim constructor is needed (the
+// former Mission/Torpedo.h view; the slots the test does not override bind to the harness's aborting stubs)
+class CaiTorpView : public sRefTarget
+{
+public:
+    virtual void _v2c(); virtual void _v30(); virtual void _v34(); virtual void _v38();
+    virtual void _v3c(); virtual void _v40(); virtual void _v44(); virtual void _v48();
+    virtual void _v4c(); virtual void _v50(); virtual void _v54(); virtual void _v58();
+    virtual void _v5c(); virtual void _v60(); virtual void _v64(); virtual void _v68();
+    virtual void _v6c();
+    virtual void SetSpeedSetting(float v);          // +70 (amun_Torpedo::SetBC)
+    virtual void _v74(); virtual void _v78(); virtual void _v7c(); virtual void _v80(); virtual void _v84();
+    virtual void _v88(); virtual void _v8c(); virtual void _v90(); virtual void _v94();
+    char _t28[0xbc - 0x28];
+    float m_fSpeed;             // +bc
+    char _tc0[0xc4 - 0xc0];
+    int m_nSpeeds;              // +c4
+    int m_nSpeedSetting;        // +c8
+    float* m_pSpeeds;           // +cc pairs {speed, range}
+    char _td0[0x124 - 0xd0];
+};
+class CaiTorp : public CaiTorpView {
 public:
     virtual bool IsKindOf(unsigned int id) { return id == 0xb383d103u; }
     virtual void SetSpeedSetting(float v) { m_nSpeedSetting = v >= 2.0f ? 2 : (v >= 1.0f ? 1 : 0); }
@@ -49,7 +71,7 @@ void RunTdc(int n, void* vft)
             float g = 0, g2 = 0;
             dr_fpu_game();
             SetTdcSpreadAngle(sp);
-            int ret = ComputeFiringSolution((CTubeSystem*)t.ts, bearing, range, aob, speed, torp, minr, &g, &g2);
+            int ret = ComputeFiringSolution((wpn_SubTorpedoSys*)t.ts, bearing, range, aob, speed, torp, minr, &g, &g2);
             dr_f(tb, sp); dr_f(tb, bearing); dr_f(tb, range); dr_f(tb, aob); dr_f(tb, speed); dr_f(tb, torp);
             dr_f(tb, minr); dr_f(tb, vx); dr_f(tb, vz); dr_f(tb, bow); dr_f(tb, stern);
             dr_i(tb, ret); dr_f(tb, g); dr_f(tb, g2); dr_f(tb, cai_getf(t.ts, 0x12c)); dr_f(tb, cai_getf(t.ts, 0x130));
@@ -88,7 +110,7 @@ void RunTdc(int n, void* vft)
                 memcpy(t.tubes + i * CAI_TUBE_SIZE, &torp, 4);
             torp->m_fSpeed = 3.0f;
             torp->m_nSpeedSetting = 0;
-            c->m_pTubes = (CTubeSystem*)t.ts;
+            c->m_pTubes = (wpn_SubTorpedoSys*)t.ts;
             c->m_nSelected = 1u << tube;
             c->m_bAuto = true;
             c->m_fRange = 500.0f;
@@ -106,7 +128,7 @@ void RunTdc(int n, void* vft)
             dr_i(tb, partial); dr_i(tb, relative); dr_i(tb, lockmode); dr_i(tb, wide); dr_f(tb, vx); dr_f(tb, vz);
             dr_b(tb, torpset); dr_i(tb, spdidx); dr_b(tb, setr); dr_b(tb, sets); dr_b(tb, seta); dr_b(tb, setb);
             dr_f(tb, c->m_fAoB); dr_f(tb, c->m_fGyro); dr_f(tb, c->m_fGyro2); dr_f(tb, c->m_fFireAngle);
-            dr_i(tb, c->m_nSolution); dr_f(tb, c->m_f8c); dr_f(tb, c->m_f90);
+            dr_i(tb, c->m_nSolution); dr_f(tb, c->m_fRunTime[0]); dr_f(tb, c->m_fRunTime[1]);
             dr_fpu_game();
             bool obsset = c->SetObsBearing(obsb);
             c->m_fObsRange = obsr;
