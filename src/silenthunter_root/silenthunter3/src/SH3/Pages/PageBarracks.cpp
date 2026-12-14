@@ -865,7 +865,7 @@ void CPageBarracks::BuildQualPage()
     }
 
     // compartments 1..8 and their icons from the damage file
-    for (int i = 1; i < 9; i++) { float pos[4];
+    for (i = 1; i < 9; i++) { float pos[4];
         sprintf(section, "ID%d", i);
         sprintf(key, "Pos");
         str = dmg->GetPrivateProfileStringPtr(section, key, "");
@@ -5609,7 +5609,7 @@ void CPageBarracks::RecoverCrew(float n, int cat)
     int i;
     if (n <= 0.0f)
         return;
-    for (int i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++)   // own counter (counter_scope_search, codegen-recipes item 93): RecoverCrew 0x427bc0 708 -> 141, the original size
+    for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++)
         if (g_crew[i].id != -1 && g_crew[i].m_hitPoints >= 0.0f)
             list[STAB_SEL(count < 25 ? count++ : 24, count++)] = i;   // SH3A-38: list[25] (26+ fit men overwrote the return address)
     int slot = OfficerSlot(cat);
@@ -10486,7 +10486,7 @@ void CPageBarracks::SetCampaignMode(int mode)
             if (tmp[c][k] >= 0)
                 m_32d8[c][n++] = tmp[c][k];
     }
-    for (int i = 0; i < 12; i++)   // own counter (counter_scope_search, codegen-recipes item 93): Action 0x43a2d0 1072 -> 1068
+    for (i = 0; i < 12; i++)
         ShowCategorySlots(i);
     if (mode != 0 && mode != 3) {
         m_1300[8]->m_state = 1;

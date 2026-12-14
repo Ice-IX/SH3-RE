@@ -2542,7 +2542,7 @@ void CGameInfo::LoadCareer(int idx, int mode)
 // Restarts the career at patrol idx: drops the later patrols, reloads the career
 // records and copies the state of record idx into the game (date, rank, renown, boat
 // configuration, flotilla, compartment crew).
-// FUNCTION: SH3 0x004ff730 (gi7: the first loop counts with its own `for (int i`, which sets the lea base/index order at 0x50003a as the gi5 zero-trip pin did (codegen-recipes items 82, 91); the pin is gone)
+// FUNCTION: SH3 0x004ff730
 void CGameInfo::SetDatesForCareer(int idx, int)
 {
     char section[32];
@@ -2555,7 +2555,7 @@ void CGameInfo::SetDatesForCareer(int idx, int)
     ReInitCareerFile(0);
     int nPatrols = idx + 1;
     int i;
-    for (int i = idx + 1; i < m_curPatrol; i++) {
+    for (i = idx + 1; i < m_curPatrol; i++) {
         ResetPatrol(career, i);
         ResetCareerRecord(career, i);
     }
@@ -3235,7 +3235,7 @@ void CGameInfo::PlayerAwardMedals()
     CheckIndex(career, last, "PlayerAwardMedals");
     float renown = 0;
     int i;
-    for (int i = 0; i < 7; i++)
+    for (i = 0; i < 7; i++)
         m_careers[career][last].m_medals[i] = -1;
     for (i = 0; i < m_curPatrol; i++)
         renown += m_careers[career][i].m_experience;
@@ -3531,36 +3531,36 @@ void CGameInfo::ReadCareerFile()
         m_careers[career][i].m_5c8 = g_careersIni.GetPrivateProfileBool(section, "Finished", false);
         m_careers[career][i].m_5c9 = g_careersIni.GetPrivateProfileBool(section, "WarOver", false);
         m_careers[career][i].m_experience = g_careersIni.GetPrivateProfileFloat(section, "Experience", 0.0f);
-        for (int k = 0; k < 10; k++) {
+        for (k = 0; k < 10; k++) {
             sprintf(key, "Medal%d", k);
             m_careers[career][i].m_medals[k] = g_careersIni.GetPrivateProfileInt(section, key, -1);
             g_PlayerMedals[k] = m_careers[career][i].m_medals[k];
         }
-        for (int k = 0; k < m_careers[career][i].m_448[0]; k++) {
+        for (k = 0; k < m_careers[career][i].m_448[0]; k++) {
             sprintf(key, "ForeTube%d", k);
             m_careers[career][i].m_foreTubeSlot[k] = g_careersIni.GetPrivateProfileInt(section, key, -1);
         }
-        for (int k = 0; k < m_careers[career][i].m_448[1]; k++) {
+        for (k = 0; k < m_careers[career][i].m_448[1]; k++) {
             sprintf(key, "AftTubes%d", k);
             m_careers[career][i].m_aftTubesSlot[k] = g_careersIni.GetPrivateProfileInt(section, key, -1);
         }
-        for (int k = 0; k < m_careers[career][i].m_448[2]; k++) {
+        for (k = 0; k < m_careers[career][i].m_448[2]; k++) {
             sprintf(key, "ForeResIntern%d", k);
             m_careers[career][i].m_foreResInternSlot[k] = g_careersIni.GetPrivateProfileInt(section, key, -1);
         }
-        for (int k = 0; k < m_careers[career][i].m_448[3]; k++) {
+        for (k = 0; k < m_careers[career][i].m_448[3]; k++) {
             sprintf(key, "ForeResExtern%d", k);
             m_careers[career][i].m_foreResExternSlot[k] = g_careersIni.GetPrivateProfileInt(section, key, -1);
         }
-        for (int k = 0; k < m_careers[career][i].m_448[4]; k++) {
+        for (k = 0; k < m_careers[career][i].m_448[4]; k++) {
             sprintf(key, "ForeResExtra%d", k);
             m_careers[career][i].m_foreResExtraSlot[k] = g_careersIni.GetPrivateProfileInt(section, key, -1);
         }
-        for (int k = 0; k < m_careers[career][i].m_448[5]; k++) {
+        for (k = 0; k < m_careers[career][i].m_448[5]; k++) {
             sprintf(key, "AftResIntern%d", k);
             m_careers[career][i].m_aftResInternSlot[k] = g_careersIni.GetPrivateProfileInt(section, key, -1);
         }
-        for (int k = 0; k < m_careers[career][i].m_448[6]; k++) {
+        for (k = 0; k < m_careers[career][i].m_448[6]; k++) {
             sprintf(key, "AftResExtern%d", k);
             m_careers[career][i].m_aftResExternSlot[k] = g_careersIni.GetPrivateProfileInt(section, key, -1);
         }
@@ -3728,7 +3728,7 @@ void CGameInfo::Init()
     char text[0x31];
     SCareer *tmpCareers[111];
     // (gi2) block buffers: careers key 36, patrols sec 36 / key 32 (sh3.exe slots 0x94 / 0xd4); guns[7][4], sides, section at function scope: they keep their own slots
-    int i, j, k, cnt;   // (gi7) cnt: the one counter of the 18 top-level/Flotilla loops that share career's frame slot in sh3.exe (0x4f0c60, [esp+0x10]); the careers/patrols, kills and crew-slot loops count with their own `for (int i`
+    int cnt;   // the counter of the top-level and Flotilla loops
 
     g_crewIni_a.CreateIniData("data\\cfg\\crew_config_VII_1.cfg");   // (the variable names of these globals are guesses
     g_crewCfgIni_8.CreateIniData("data\\cfg\\medals.cfg");             //  and do not all match the files they hold:
