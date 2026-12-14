@@ -24,9 +24,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_TYCHO(field, vanilla)            vanilla
 #endif
-#line 23
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
-#line 28
 
 static const float s_fFoamGain = 0.8f;     // 0x5309fc
 static const float s_fFoamFade = 0.25f;    // 0x530a00

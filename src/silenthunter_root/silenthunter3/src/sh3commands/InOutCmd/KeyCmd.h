@@ -40,9 +40,6 @@ struct KeyCommand
     bool Matches(unsigned char m);  // KEYMOD_(NO)MOUSE bindings need an exact match; defined after KeyCmd::Update
                                     // (FITTED, emission order: codegen-recipes item 109)
 
-
-
-
 };
 inline KeyCmd::~KeyCmd() { delete[] m_keys; }
 inline bool KeyCmd::IsKindOf(unsigned int classID) { return classID == KeyCmd::CLASS_ID || classID == InOutCmd::CLASS_ID || sController::IsKindOf(classID); }

@@ -17,12 +17,6 @@ void TransformPoint(float* out, Transform3D* matrix, float* in);          // 0x4
 
 // Selection_GetWorldPos writes a CEarthCoords (m_dX/m_dZ/m_fY) and normalises it (CEarthCoords::NormalizeCoords 0x4ab1e0,
 // Menu/MapTools.cpp).
-//
-//
-//
-//
-//
-//
 
 #include "../game/GameSim.h"          // CGameSim, g_pSim
 #include "PlayerBoatCtl.h"            // the selection's view

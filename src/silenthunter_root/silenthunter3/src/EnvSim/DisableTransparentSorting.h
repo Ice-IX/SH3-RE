@@ -31,11 +31,6 @@ class DisableTransparentSortingClass : public sRuntimeClass
 public:
     DisableTransparentSortingClass() : sRuntimeClass("DisableTransparentSorting", 0, (RuntimeCategory)1001) {}
     virtual unsigned int GetClassID() { return DISABLETRANSPARENTSORTING_CLASSID; }
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     {
         return new(__FILE__, __LINE__) DisableTransparentSorting(list);

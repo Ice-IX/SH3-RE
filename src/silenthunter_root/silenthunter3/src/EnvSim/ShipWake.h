@@ -5,7 +5,6 @@
 #define ENVSIM_SHIPWAKE_H
 #include "EnvSim.h"
 #include "../Sim/SimScene.h"   // CGameSim: the game root
-#line 7
 
 #define SHIPWAKE_CLASSID        0x38437838
 #define MSG_SHIFTORIGIN         0x4A342CBD  // p1: float[3], the offset subtracted from every position
@@ -53,10 +52,6 @@ public:
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render) { return true; }
 
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) ShipWake(*this); }
     int     m_nQuads;               // +0x40  vertices in use
     int     m_nFirst;               // +0x44  first vertex of the ring buffer
@@ -107,34 +102,6 @@ class ShipWakeClass : public CRuntimeProps
 public:
     ShipWakeClass();
     virtual unsigned int GetClassID() { return SHIPWAKE_CLASSID; }
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) ShipWake(list, (sRuntimeInstance *)id0); }
 };
 

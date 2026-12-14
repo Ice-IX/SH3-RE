@@ -9,7 +9,6 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
-#line 7
 
 class CPageSelMission : public MenuPage {
 public:

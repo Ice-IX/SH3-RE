@@ -24,28 +24,6 @@ void CopyName(char *dst, const char *src, int size);        // 0x10041c10
 
 #include "GSSocket.h"           // CGSSocket, CGSAddress (GSSocket.cpp, GSAddress.cpp)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include "SimpleCrypt.h"         // CSimpleCrypt: SimpleCrypt.cpp's cipher (0x24c bytes)
 
 #include "GSTimerBase.h"                       // CGSTimer
@@ -113,13 +91,6 @@ public:
 };
 
 // The address resolver (GameServer.cpp's player timer object; our view, the calls bind by address).
-
-
-
-
-
-
-
 
 // The connecting link service (GSConnect.cpp; vftable 0x10054e28, IGSService vftable 0x10054e18, vbtable
 // 0x10054e4c, the virtual base at +0x3028).

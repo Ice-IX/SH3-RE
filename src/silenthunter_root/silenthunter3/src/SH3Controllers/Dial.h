@@ -61,11 +61,6 @@ public:
     DialClass();
     virtual unsigned int GetClassID() { return DIAL_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
-//
-//
-//
-//
-//
     { return new(__FILE__, __LINE__) Dial(list, id); }
 };
 

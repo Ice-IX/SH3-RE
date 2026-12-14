@@ -123,9 +123,6 @@ void CPageExterior::Refresh()
     MenuPage::Refresh();
     PickCenter();
 
-
-
-
     Show(false, 0, true);
     Back();
     m_cursorHidden = false;

@@ -171,15 +171,9 @@ bool ShipWakeRender::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 #define SWR_CLAMP01(x) (1.0f < (x) ? 1.0f : (0.0f > (x) ? 0.0f : (x)))     // our name: a clamp macro
     float fade = 1.0f - SWR_CLAMP01(k);
 
-
-
-
     if (g->radius < d) {
         float h = ((float)fabs(cam->world.t[1] / (d - g->radius)) - 0.03f) * 14.285714f;
         fade = SWR_CLAMP01(h) * fade;
-
-
-
 
     }
     if (fade == 0)

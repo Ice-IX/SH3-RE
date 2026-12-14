@@ -4,9 +4,6 @@
 #include "GameService.h"
 #include <stdio.h>      // vsprintf
 
-
-
-
 void CopyName(char *dst, const char *src, int size);       // 0x10041c10 (GSItem.h)
 void GSLog(const char *fmt, ...);                           // 0x10041430 (GSTrace.cpp)
 long GSTime();                                              // 0x10042260 (GSTimerBase.cpp)
@@ -18,7 +15,6 @@ void GSClearString(char *s);                                // 0x10041be0 (GSIte
 
 #include "GameServer.h"           // the members' classes (our views)
 #include "../../../Stability/Stability.h"
-#line 194
 
 // FUNCTION: MULTIPLAYER 0x10039df0
 int CGameServer::Dispatch(char *name, bool spectator)
@@ -64,105 +60,6 @@ void CGameServer::Log(CGameServer *s, bool error, const char *fmt, ...)
     else
         { STAB_ORIG(s->m_Trace.Print(buf)) STAB_DO(s->m_Trace.Print("%s", buf)) }    // MP-201
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // How the server works (these comment lines replace blank padding: line 363 must not move).
 // The host runs it next to its own client.  TCP: a listening socket accepts the players (at most 8

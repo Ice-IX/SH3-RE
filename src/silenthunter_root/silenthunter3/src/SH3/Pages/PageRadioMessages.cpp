@@ -40,9 +40,6 @@ public:
 
 inline CLogbook* Log(CMisLog CMisUnitsConfig::* log);    // FITTED: defined at the end of the TU (see there)
 
-
-
-
 // FUNCTION: SH3 0x00477490
 CPageRadioMessages::CPageRadioMessages(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x37000000)

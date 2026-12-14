@@ -9,12 +9,6 @@
 // sub-object list (so it no longer runs every frame) and remembers the submarine.
 //
 // (The comment lines here pad the EngAlloc call to its original line, 22.)
-//
-//
-//
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x1000af20
 template <> CSubFolowBase::RuntimeClass::RuntimeClass()
 {

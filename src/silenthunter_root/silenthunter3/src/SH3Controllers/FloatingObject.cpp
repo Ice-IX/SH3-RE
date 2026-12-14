@@ -17,8 +17,6 @@ void FloatingObject::Action(float dt)
     sObject *obj = (sObject *)target;
     obj->UpdateMatrix(0);
     obj->world.t[1] = m_pWaves ? m_pWaves->GetHeight(obj->world.t[0], obj->world.t[2]) : 0.0f;
-//
-//
     obj->world.flag = true;
 }
 

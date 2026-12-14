@@ -12,11 +12,6 @@ FadeObjectClass::FadeObjectClass()
 // only the controller removes itself and the object stays visible.
 // BeforeRender draws the object itself (LowRender with blend functions 7/8, the controller
 // stopped meanwhile so it is not re-entered) and returns false so the normal draw is skipped.
-//
-//
-//
-//
-//
 // (Comment lines here pad the EngAlloc calls to their original lines 21-22.)
         new(__FILE__, __LINE__) CCopyProp("Time", "float", "Time to fade", (void *)offsetof(FadeObject, m_fTime), 4,
         new(__FILE__, __LINE__) CCopyProp("DeleteMe", "bool", "Delete owner object after fading", (void *)offsetof(FadeObject, m_bDeleteMe), 1, 0)));

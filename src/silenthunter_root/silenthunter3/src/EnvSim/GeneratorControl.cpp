@@ -11,18 +11,6 @@ STAB_SWITCH(FixSpraySpeedRamp, 1)
 //     speed they use MinParameters (fading out to 0 opacity toward speed 0.05), at the maximum
 //     their own authored values, linearly in between (the speed is smoothed by 1% per tick).
 // (The '//' lines keep the EngAlloc __LINE__ values in place.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x10003f30
 FastGenHeightControlClass::FastGenHeightControlClass()
 {
@@ -64,37 +52,6 @@ void FastGenHeightControl::Action(float dt)
         if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
             ((bool *)ctl)[0x8D] = m_bStopped;
 }
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x10004030
 FastGenSpeedControlClass::FastGenSpeedControlClass()
 {

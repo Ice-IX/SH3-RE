@@ -44,21 +44,6 @@ int g_nDaysInMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };   /
 // SceneParameters (per weather type) scale the water's reflection of the clouds and its Fresnel
 // term (SEnvMgr::UpdateWaves reads them through GetReflectionIntensity / GetFresnel).
 // (The '//' lines below keep the property tree's EngAlloc __LINE__ values in place.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x10001000
 CloudsClass::CloudsClass()
 {
@@ -120,23 +105,6 @@ Clouds::Clouds(sRuntimeInstance **list, sRuntimeInstance *owner) : sRenderContro
     }
     m_szTransitionTexture[0] = 0;
     m_pTransitionTexture = 0;
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     m_pProgram = new(__FILE__, __LINE__) CloudsProgram("CloudsProgram", (unsigned char *)g_szCloudsProgram, strlen(g_szCloudsProgram), false);
     if (m_pProgram)
         m_pProgram->refcount++;
@@ -335,8 +303,6 @@ void Clouds::Action(float dt)
             m_fWindAngle -= 6.283185f;
     }
 }
-
-
 
 // FUNCTION: ENVSIM 0x10001cb0
 bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)

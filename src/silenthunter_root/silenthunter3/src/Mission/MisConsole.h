@@ -73,9 +73,6 @@ public:
     // they emitted them at the header)
     ~CMisConsole();     // inline, MisConsole.cpp (same)
 
-
-
-
     virtual bool Init();
     virtual bool Shutdown(int);
 };

@@ -647,17 +647,12 @@ struct KERNEL_API sGeometry : public sRefTarget
     unsigned short *tcIndex[4]; // +0x48  per stage: the tex coord index of each face corner (3 per face):
     //                                    Load, the draw lists; sh3.exe's terrain and EnvSim's wakes fill
     //                                    stage 0, VisualDamage stages 0 and 1
-    //
     unsigned char *faceFlags;  // +0x58  one byte per face (sh3.exe's water: new + memset 0)
     sMaterial **materials;     // +0x5C
     void  *texCoords;          // +0x60
     void  *_unk_0x64;          // +0x64  4 bytes per vertex (sh3.exe's water allocates it)
     void  *_unk_0x68;          // +0x68  4 bytes per vertex (sh3.exe's water allocates it)
     void  *_unk_0x6c;          // +0x6C  (operator= 0x10002320 copies a dword)
-    //
-    //
-    //
-    //
     float  bboxMin[3];         // +0x70  ComputeBoundingBox (0x1000d110)
     float  bboxMax[3];         // +0x7C
     // (+0x88..+0x97: the DLL's operator= 0x10002320 copies them as one 16-byte block, i.e. a
@@ -760,10 +755,6 @@ struct sTexture : public sRefTarget
     int   width;               // +0x28
     int   height;              // +0x2C
     int   depth;               // +0x30  slices of a volume texture (6: cube faces, 1: plain)
-    //
-    //
-    //
-    //
     unsigned int dataSize;     // +0x34
     int   _unk_0x38;           // +0x38  MatFlag bits (1: alpha, 4: mipmaps, 8: linear filter,
                                //        0x20: clamp, 0x40: colour key, 0x80: anisotropic,
@@ -852,10 +843,6 @@ struct KERNEL_API sTextureManager
     sTexture *voidTex;         // +0x00  "VoidTexture" (the ctor creates it; ~ and the atexit
                                //        thunk 0x10047ae0 DeleteMe it)
     sTexture *active[4];       // +0x04  texture of each stage
-    //
-    //
-    //
-    //
     void (*restoreCallback)(sTexture *tex, int arg);   // +0x14  device-lost restore (sh3.exe menus)
 
 #ifndef KERNEL_EXPORTS
@@ -1031,10 +1018,6 @@ struct KERNEL_API sPixelShader : public sRefTarget
     unsigned int codeSize;     // +0x2C
     struct IDirect3DPixelShader9 *shader;   // +0x30  the device pixel shader (Load)
     char *errorText;           // +0x34  assembler error text, 0 if loaded fine
-    //
-    //
-    //
-    //
     bool _unk_0x38;            // +0x38
     bool loaded;               // +0x39  Load done
 #ifndef KERNEL_EXPORTS
@@ -1163,12 +1146,6 @@ struct KERNEL_API sCamera : public sObject
 #else
     // DLL view: the first object's header inlines (0x10002cc0-0x1000321f: dtor, GetClassID,
     // IsKindOf, GetColorMask, the implicit copy ctor 0x10002d70 and operator= 0x10002f10, ??_E).
-    //
-    //
-    //
-    //
-    //
-    //
 
     virtual ~sCamera()
     {

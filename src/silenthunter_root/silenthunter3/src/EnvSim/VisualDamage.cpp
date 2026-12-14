@@ -13,17 +13,6 @@
 // the decal shape texture, both from data/Misc/.  Each new decal fades in to its alpha
 // (MinDamageAlpha for the weakest hits).  VisualDamageManager delivers the hits.
 // (The '//' lines keep the EngAlloc __LINE__ values in place.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x100123f0
 VisualDamageClass::VisualDamageClass()
 {
@@ -139,8 +128,6 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
     sGeometry *src = ((sObject *)target)->geometry;
     if (!src->vertices)
         return false;
-//
-//
     VDVertex *verts = (VDVertex *)EngAlloc(src->numVertices << 3, __FILE__, __LINE__);
     unsigned char *faceIn = (unsigned char *)EngAlloc(src->numFaces, __FILE__, __LINE__);
     float p[3], d[3];
@@ -170,15 +157,9 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
             } else {
                 VD_EDGES(2, 0, 1);
             }
-//
-//
-//
 #undef VD_EDGES
 #undef VD_D
 #undef VD_F
-//
-//
-//
             if (r1 * e1 + range <= verts[k].dist && r2 * e2 + range <= verts[k].dist)
                 continue;
             verts[src->faceIndices[i][0]].used = 1;
@@ -197,85 +178,6 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
     if (dst->vertices) {
         mat = dst->numMaterials;
         dst->numMaterials = mat + 1;
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         sMaterial **mats = (sMaterial **)EngAlloc((mat + 1) * 4, __FILE__, __LINE__);
         memcpy(mats, dst->materials, mat * 4);
         EngFree(dst->materials);
@@ -290,15 +192,12 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
     float alpha = ((1.0f - m_fMinDamageAlpha) * a + m_fMinDamageAlpha) * 255.0f + 8388608.0f;
     dst->materials[mat]->color = *(unsigned int *)&alpha & 0xFF | 0xFFFFFF00;
     *(Quat *)dst->materials[mat]->colorVec = *(Quat *)white;
-//
     float (*v)[3] = (float (*)[3])EngAlloc((dst->numVertices + nVerts) * 12, __FILE__, __LINE__);
     if (dst->vertices) {
         memcpy(v, dst->vertices, dst->numVertices * 12);
         EngFree(dst->vertices);
     }
     dst->vertices = v;
-//
-//
     float (*n)[3] = (float (*)[3])EngAlloc((dst->numVertices + nVerts) * 12, __FILE__, __LINE__);
     if (dst->normals) {
         memcpy(n, dst->normals, dst->numVertices * 12);
@@ -306,9 +205,6 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
     }
     dst->normals = n;
     if (dst->texCoords) {
-//
-//
-//
         void *tc = EngAlloc((dst->numTexCoords + nVerts) * 8, __FILE__, __LINE__);
         memcpy(tc, dst->texCoords, dst->numTexCoords * 8);
         EngFree(dst->texCoords);
@@ -316,8 +212,6 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
         dst->numTexCoords += nVerts;
     } else {
         dst->numTexCoords = src->numTexCoords + nVerts;
-        //
-        //
         dst->texCoords = EngAlloc((src->numTexCoords + nVerts) * 8, __FILE__, __LINE__);
         memcpy(dst->texCoords, src->texCoords, src->numTexCoords * 8);
     }
@@ -328,32 +222,24 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
         EngFree(dst->faces);
     }
     dst->faces = planes;
-//
-//
     int (*fi)[3] = (int (*)[3])EngAlloc((dst->numFaces + nf) * 12, __FILE__, __LINE__);
     if (dst->faceIndices) {
         memcpy(fi, dst->faceIndices, dst->numFaces * 12);
         EngFree(dst->faceIndices);
     }
     dst->faceIndices = fi;
-//
-//
     void *fuv = EngAlloc((dst->numFaces + nf) * 6, __FILE__, __LINE__);
     if (dst->tcIndex[0]) {
         memcpy(fuv, dst->tcIndex[0], dst->numFaces * 6);
         EngFree(dst->tcIndex[0]);
     }
     dst->tcIndex[0] = (unsigned short *)fuv;
-//
-//
     void *ftc = EngAlloc((dst->numFaces + nf) * 6, __FILE__, __LINE__);
     if (dst->tcIndex[1]) {
         memcpy(ftc, dst->tcIndex[1], dst->numFaces * 6);
         EngFree(dst->tcIndex[1]);
     }
     dst->tcIndex[1] = (unsigned short *)ftc;
-//
-//
     unsigned char *flags = (unsigned char *)EngAlloc(dst->numFaces + nf, __FILE__, __LINE__);
     if (dst->faceFlags) {
         memcpy(flags, dst->faceFlags, dst->numFaces);
@@ -422,23 +308,6 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
     return true;
 }
 
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x10013820
 void VisualDamage::Action(float dt)
 {
@@ -451,9 +320,7 @@ void VisualDamage::Action(float dt)
         m_pDecal = new(__FILE__, __LINE__) sObject(0, new(__FILE__, __LINE__) sGeometry(0), 0);
         m_pDecal->refcount++;
         m_pDecal->geometry->numMaterials = 1;
-        //
         m_pDecal->geometry->materials = (sMaterial **)EngAlloc(sizeof(sMaterial *), __FILE__, __LINE__);
-        //
         m_pDecal->geometry->materials[0] = new(__FILE__, __LINE__) sMaterial(0xFFFFFFFF, 0, 0, 0, 0, 0, 0, 0);
         m_pDecal->geometry->materials[0]->refcount++;
         char path[0x80];

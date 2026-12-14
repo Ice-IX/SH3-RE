@@ -21,10 +21,6 @@ MoveCannonClass::MoveCannonClass()
 // (0xCE48E005) the range is derived from the barrel's present elevation (slot 34).
 // Message 0x790E9087 answers the current range (float).
 // (The comment lines here pad the EngAlloc calls to their original lines 28-32.)
-//
-//
-//
-//
         new(__FILE__, __LINE__) CCopyProp("LookAtHorizon", "bool", "Look at horizon when zoomed", (void *)offsetof(MoveCannon, m_bLookAtHorizon), 1,
         new(__FILE__, __LINE__) CCopyProp("MinRange", "float", "Minimum range (in meters)", (void *)offsetof(MoveCannon, m_fMinRange), 4,
         new(__FILE__, __LINE__) CCopyProp("MaxRange", "float", "Maximum range (in meters)", (void *)offsetof(MoveCannon, m_fMaxRange), 4,
@@ -76,11 +72,6 @@ MoveCannon::MoveCannon(MoveCannon &other) : sController(other)
 // elevation, m_Yaw.m_f14 the bearing, the unit's frame (m_Link.m_pTarget), m_n130 the mode flags, m_p158 the barrel.
 #include "../Sim/Cannon.h"
 #include "../Sim/SimUnit.h"
-//
-//
-//
-//
-//
 float SafeAsin(float x);    // MipMapBias.cpp (0x1000b820)
 
 // FUNCTION: SH3CONTROLLERS 0x1000bb20
@@ -132,7 +123,6 @@ void MoveCannon::Action(float dt)
         e = -1.5707963f;
     else
         e = (float)asin(v[1]);
-    //
     g->OrderPitch(e);
     g->Action(dt);
     ((sObject *)g->target)->UpdateMatrix(1);
@@ -204,11 +194,6 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
         if (g && (g->m_n130 & 1) && !m_b7D) {
             float r = (float)sign * m_fRangeStep * v + m_fRange;
             // clamped with the CRT macros (__max is expanded twice: r is compared again)
-            //
-            //
-            //
-            //
-            //
             m_fRange = __min(__max(r, m_fMinRange), m_fMaxRange);
             m_f78 = g->vf33(m_fRange, 0);
             m_b7D = true;

@@ -512,8 +512,6 @@ bool CReplayReader::Open(char *name)
     return true;
 }
 
-
-
 // --- the writer ---
 
 // (CReplayWriter: Replay.h)

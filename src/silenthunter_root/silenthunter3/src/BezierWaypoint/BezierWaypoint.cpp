@@ -335,9 +335,6 @@ inline void Sub(float (&out)[3], float (&a)[3], float (&b)[3])
 
 inline bool IsNilID(unsigned int *id) { return !id[0] && !id[1]; }
 #include "../Kernel/Vec3Inline.h"   // VecAdd, VecCopy, VecScale
-#line 338
-#line 339
-#line 340
 
 
 // FUNCTION: BEZIERWAYPOINT 0x10001990

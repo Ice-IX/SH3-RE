@@ -27,33 +27,26 @@
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixMapGridDarkLines, 1)    // A3-G2-15
 STAB_SWITCH(FixMapKeyScrollSpeed, 1)   // A3-G2-23
-#line 17
 // DrawLib's drawable objects (sh3.exe's view: DRAWLIB_CTOR).
 #include "../DrawLib/DrawingObjects.h"
 
 using namespace MsgNet;
 
 #include "../SH3/Pages/ThickLine.h"    // CThickLine (MenuUtils.cpp)
-#line 110
 void DrawLabel(sCamera* cam, char* text, float x, float y, unsigned int color, unsigned int flags);  // 0x4487b0
 void VecAdd(float* out, float* a, float* b);                    // 0x449c10 (MenuMovie)
 
 #include "MapTools.h"
 
 #include "MapView.h"                    // CMapView, CAttackMapView, CNavMapView
-#line 205
 
 class CMapTools;
-
-#line 242
-
 
 class CTerrainMaps;
 // sh3commands (SH3Commands.cpp)
 #include "../sh3commands/SH3Commands.h"   // SH3Commands
 
 #include "TerrainPal.h"                 // CTerrainPal
-#line 259
 extern CTerrainPal* g_pTerrainPal;      // 0x5543e8
 extern float g_cursorX, g_cursorY;      // 0x55447c
 extern float g_prevCursorX, g_prevCursorY;  // 0x554484
@@ -85,7 +78,6 @@ extern CMapView** g_mapViews;           // 0x554478
 #include "MapGrid.h"                    // CMapGrid::Draw 0x4a0e60, g_pMapGrid
 
 #include "MapQuad.h"                    // SMapColor, the five map colours, SMapQuad, MakeMapQuad, WrapAngle
-#line 298
 extern SMapColor g_mapColor;            // 0x554464
 extern sMaterial* g_pMapBackground[9];  // 0x554440 (the map materials; [0] the background)
 extern sMaterial* g_mapIcons[5][4]; static inline sMaterial* StabMapIcon(int flat) { return (unsigned)flat < 20 ? (&g_mapIcons[0][0])[flat] : 0; }   // 0x5543f0; UI-42: read flat as sh3.exe (flat -1 is the always-zero gap 0x5543ec)
@@ -98,7 +90,6 @@ extern char g_mapLabels[5][0x20];       // 0x554490
 #include "../game/Terrain.h"
 inline CGameSim* GameScene() { return g_pGame->m_sim; }
 #include "../SH3/input.h"                 // CGameInput: the game's input (m_dragging)
-//
 inline CGameInput* GameInput() { return (CGameInput*)sInput::Input; }
 // menubase: CMenuInput g_MenuInput 0x565560, g_MenuFocus_p3 0x565554, CMenuFontList (GetFont: out of line, 0x403e50);
 // the font is seen through menucontrols.h's CFont (its text painter, vtable slot 2)
@@ -107,7 +98,6 @@ extern CMenuFontList* g_pMenuFonts;     // 0x544998 (Game.cpp)
 
 char g_mapTime[] = "00:00";             // 0x53d070
 
-#line 329
 // ---- How the map views work (overview)
 //
 // CreateMapViews (called by the game page with data/menu/cfg/Maps.cfg) loads the map materials ([MAPS]
@@ -148,97 +138,6 @@ char g_mapTime[] = "00:00";             // 0x53d070
 // the clicks (key indices are VK codes): button 1 adds a point or grabs the hovered one, Delete
 // removes the grabbed point, Shift+Delete all points of the tool (Ctrl: of all tools).  CMD_Plot_course (0xb3)
 // selects the waypoint tool; CMD_Search_pattern_1..3 add a search pattern oriented by the own heading.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // FUNCTION: SH3 0x004a3570
 //   (`inline': DrawAttackView keeps the angle in esi over the two calls and spills the first result, fableS4)
@@ -300,12 +199,6 @@ char* FormatMapTime(unsigned short hour, unsigned short min)   // "HH:M0": only 
     g_mapTime[3] = (char)(min / 10 + '0');
     return g_mapTime;
 }
-
-
-
-
-
-
 
 // CMD_To_left / _right / _up / _down (message 0xaaaa0022): the scroll speed for the next Action, in
 // screen pixels per second (5 * the command id).
@@ -417,10 +310,6 @@ void CMapView::Zoom(bool in, bool wrap, bool b)   // a changed level also re-sam
     }
 }
 
-
-
-
-
 // Zoom keeping the map point under the cursor fixed: map the cursor before and after the zoom
 // and shift the centre by the difference.
 // FUNCTION: SH3 0x004a3a20
@@ -495,17 +384,6 @@ void CMapView::Reset()   // back to the configured InitialZoom, centred on the o
         g_pTerrainPal->SetZoom(m_zooms[m_zoom], true);
 }
 
-
-
-
-
-
-
-
-
-
-
-
 // Per frame: button 1 held (and no menu control under the cursor) -- Ctrl recentres on the cursor,
 // dragging pans by the mouse movement times the zoom (metres per pixel); otherwise the scroll
 // commands' speed is applied.
@@ -549,8 +427,6 @@ void CMapView::Recenter()
         g_pTerrainPal->SetZoom(m_zooms[m_zoom], true);
     Center(0.0, 0.0, 0, 1);
 }
-
-
 
 // FUNCTION: SH3 0x004a3eb0 (the selection sprite's half sizes reuse hw/hh: sh3.exe keeps its height in hh's frame slot
 //   and alpha in lx's; buf[128] in the else block)
@@ -782,8 +658,6 @@ void CNavMapView::SetZoom(bool in)
     g_MenuInput.SetCursor(0);
 }
 
-
-
 // FUNCTION: SH3 0x004a4a80
 void CNavMapView::Action(float dt)   // cursor shape per tool, then the mouse / key handling of the map tools (see the overview)
 {
@@ -869,8 +743,6 @@ bool CNavMapView::ResetView()
         g_MenuInput.SetCursor(0);
     return r;
 }
-
-
 
 // FUNCTION: SH3 0x004a4dd0
 int CNavMapView::OnCommand(unsigned int msg, unsigned int cmd)   // CMD_Plot_course; CMD_Search_pattern_1..3 mirrored by the own heading's quadrant
@@ -972,9 +844,6 @@ int GetTargetClassGroup(int cls)   // 0 warships 0-13, 1 submarines 100-104, 2 c
         return 4;
     return IsUntrackedType(cls) ? 6 : 5;
 }
-
-
-
 
 #include "../Sim/AICmdr.h"     // cmdr_AIFight (its GetSensor is here), cmdr_AIShip, CAIPoint
 #include "../Sim/Sensor.h"     // obj_Sensor
@@ -1172,8 +1041,6 @@ float CMapView::GetCursorY()
     return MapToScreenY(z);
 }
 
-
-
 // FUNCTION: SH3 0x004a59a0
 sMaterial* LoadMapMaterial(char* tga, unsigned int w, unsigned int h, unsigned int color)
 {
@@ -1340,10 +1207,6 @@ bool CMapView::DrawShape(sCamera* cam, float x, float y, char* label, sMaterial*
         p[0].v = 0.0f;
         memset(&p[0].su, 0, 24);
 
-
-
-
-
         p[1].x = x1 + x;
         p[1].y = y1 + y;
         p[1].z = 0.0f;
@@ -1354,10 +1217,6 @@ bool CMapView::DrawShape(sCamera* cam, float x, float y, char* label, sMaterial*
         p[1].u = 1.0f;
         p[1].v = 0.0f;
         memset(&p[1].su, 0, 24);
-
-
-
-
 
         p[2].x = x - x0;
         p[2].y = y - y0;
@@ -1370,10 +1229,6 @@ bool CMapView::DrawShape(sCamera* cam, float x, float y, char* label, sMaterial*
         p[2].v = 1.0f;
         memset(&p[2].su, 0, 24);
 
-
-
-
-
         p[3].x = x - x1;
         p[3].y = y - y1;
         p[3].z = 0.0f;
@@ -1384,10 +1239,6 @@ bool CMapView::DrawShape(sCamera* cam, float x, float y, char* label, sMaterial*
         p[3].u = 0.0f;
         p[3].v = 1.0f;
         memset(&p[3].su, 0, 24);
-
-
-
-
 
         list[0] = &p[0];
         list[1] = &p[1];
@@ -1406,7 +1257,6 @@ bool CMapView::DrawShape(sCamera* cam, float x, float y, char* label, sMaterial*
 }
 
 #include "../Kernel/FastMath.h"   // FastFloatToInt
-#line 1628
 // FUNCTION: SH3 0x004a66e0
 //   The coarse map's frame: equator / Greenwich lines, the degree scale bars and their labels.
 void CMapView::DrawTerrain(sCamera* cam)
@@ -1686,7 +1536,6 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                     // ...), which the index form forwards in registers
                     Scale3(pts[i], pts[i], len);
                     Add3(pts[i], tracks[0].mid, pts[i]);
-                    //
                     a += step;
                 }
             } else if (torp) {   // a pattern-running torpedo (class 0xb383d103): turn onto the pattern course, then 5 more legs zig-zagging by the turn angle, leg spacing apart
@@ -1706,7 +1555,6 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                 // 98 -> 66 aligned lines; the element-wise stores had other orders around the dir / start stores)
                 SetVec3(tracks[1].dir, fastcos(tracks[1].angle), 0.0f, fastsin(tracks[1].angle));
                 float k = tracks[1].sign * tracks[1].radius;
-                //
                 Copy3(tracks[1].start, t0->end);
                 // (the first leg's end through t0 here: its fields are then numbered at the label call at the end of the
                 // function, behind tracks[0].mid: `fld end[2] / fadd mid[2]' in the first leg's sum pass, fableS8)
@@ -1891,12 +1739,6 @@ CMapView::~CMapView()
     EngFree(m_zooms);
     FreeDrawing();
 }
-
-
-
-
-
-
 
 // FUNCTION: SH3 0x004a8380
 void DestroyMapViews()

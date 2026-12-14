@@ -63,7 +63,6 @@ public:
 
 float DialLog(float x, float k); float DialExp(float x, float k);
 
-#line 149 "../Menu\\Gui\\Dials.h"
 void CDial::Init(char* name, float* value, int cmd, float min, float max, float valMin,
                  float valMax, unsigned int flags, float logBase)
 {

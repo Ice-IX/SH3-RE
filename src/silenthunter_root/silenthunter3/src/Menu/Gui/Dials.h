@@ -79,24 +79,6 @@ public:
 
 #include "GuiDials.h"
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 float DialLog(float x, float k); inline float DialExp(float x, float k);
 
 bool CGuiDials::Toggle()

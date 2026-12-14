@@ -881,7 +881,6 @@ bool sSectorAlignedBox::InSector(float (&pos)[3])
 // sMaterial
 // ===========================================================================
 
-//
 
 // FUNCTION: KERNEL 0x1000f1c0
 sMaterial::sMaterial(unsigned int c, unsigned int p2, float f3, float f4, float f5, unsigned int flags,
@@ -1049,10 +1048,6 @@ sCamera::sCamera(sObject *p, sGeometry *geom, float a, float b, float c, float d
 
 // FITTED (layout): these lines stand where the decomp had a static FastFtoi copy (now one
 // header inline in KernelImpl.h); they keep the file's later __LINE__ values.
-//
-//
-//
-//
 
 // Math's VectorialProduct, inlined here by LTCG (only here: kernel.md).  FITTED: if-form copy
 static inline void CrossProduct(float (&r)[3], float (&a)[3], float (&b)[3])
@@ -1071,17 +1066,12 @@ static inline void CrossProduct(float (&r)[3], float (&a)[3], float (&b)[3])
 }
 
 #include "Vec3Inline.h"   // VectorSub
-#line 1080
 
 // The plane normals below use Math's Normalize; LTCG inlines it into SetParameters only (the
 // other callers keep the call).  The decomp had a static copy of it here; that extra IL cost
 // the whole-link inline budget (kernel.md, "Session 2026-11-05 (LTCG inline budget)").
 // FITTED (layout): this comment block stands in the copy's lines so that the later
 // __LINE__ values stay.
-//
-//
-//
-//
 
 // Viewport (fractions of the screen), depth range, projection scale and centre offset; the
 // frustum planes (+0x170: 4 sides, +0x1B0 near, +0x1C0 far) follow from them.

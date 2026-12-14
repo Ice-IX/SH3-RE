@@ -11,11 +11,6 @@ public:
     virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
 
-
-
-
-
-
         return new(__FILE__, __LINE__) SdPlaylist(list, (sObject *)id0); //@L19
     }
     SdPlaylistClass();
@@ -24,7 +19,6 @@ public:
 // FUNCTION: SOUND 0x100033d0
 SdPlaylistClass::SdPlaylistClass()
 {
-#line 25 // LAYOUT (snd3_pad)
     ExportClass("SoundPlaylist", "Playlist Render Controller.", (RuntimeCategory)1000,
         new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (used also find properties in the library)", (void *)offsetof(SdPlaylist, m_szName), 0x100, //@L26
         new(__FILE__, __LINE__) CStrProp("Identifier", "Identifier", (void *)0x14c, 0x20, //@L27
@@ -62,15 +56,6 @@ SdPlaylist::SdPlaylist(sRuntimeInstance **l, sObject *) : sRenderController(l)
     m_nId = count++;
     m_bInit = false;
 
-
-
-
-
-
-
-
-
-
     m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pPlaylists, this); //@L70
 }
 
@@ -98,8 +83,6 @@ SdPlaylist::SdPlaylist(SdPlaylist &o) : sRenderController(o)
     m_bWait = o.m_bWait;
     m_nId = count++;
     m_bInit = false;
-
-
 
     m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pPlaylists, this); //@L100
 }
@@ -139,8 +122,6 @@ void SdPlaylist::Action(float dt)
                 } else
                     Trace("SND: Warning: [%s] not found in the library (playlist)\n", m_szName);
             }
-
-
 
             m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles << 2, __FILE__, __LINE__); //@L141
             if (m_ppSounds) {

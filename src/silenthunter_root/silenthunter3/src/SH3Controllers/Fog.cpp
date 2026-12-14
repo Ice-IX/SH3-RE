@@ -41,38 +41,6 @@ FogParametersClass::FogParametersClass()
 //
 // (The comment lines here are line-number padding: the EngAlloc calls must stay on lines
 // 76-78, and Fog.h's on 24, 34, 58 and 66.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         new(__FILE__, __LINE__) CCopyProp("NearDistance", "float", "Near distance in meters", (void *)0x18, 4,
         new(__FILE__, __LINE__) CCopyProp("FarDistance", "float", "Far distance in meters", (void *)0x1C, 4,
         new(__FILE__, __LINE__) CCopyProp("Color", "color", "Fog color", (void *)0x20, 4, 0))));

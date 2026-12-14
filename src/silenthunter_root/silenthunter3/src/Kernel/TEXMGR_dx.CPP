@@ -64,10 +64,6 @@ sTexture::sTexture(char *n, char *d, MatFlag flags, TexFormat tf, int w, int h, 
 // FUNCTION: KERNEL 0x10019770 sTexture::`vector deleting destructor'
 // (the dtor is a header inline: Kernel.h's DLL view)
 
-
-
-
-
 // FUNCTION: KERNEL 0x100197b0
 void sTexture::Release()
 {
@@ -839,7 +835,6 @@ D3DFORMAT ChooseFormat(D3DFORMAT fmt, DWORD usage, bool uncompressed, D3DRESOURC
 
 int WriteSurface(IDirect3DSurface9 *s, int x, int y, int w, int h, int fmt, unsigned char *src, int stride);
 
-#line 710   // layout: UploadSurface's EngAllocs are on lines 727 and 742 (not original source)
 // Writes w x h pixels of DataFormat fmt into the surface at (x, y), converting them itself when
 // it knows the surface format, through D3DX otherwise.
 // FUNCTION: KERNEL 0x1001b4c0

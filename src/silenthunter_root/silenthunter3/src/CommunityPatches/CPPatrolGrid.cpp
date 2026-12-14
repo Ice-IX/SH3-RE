@@ -22,7 +22,6 @@
 #include "../Sim/Submarine.h"             // unit_Submarine (the player boat's fuel)
 namespace
 {
-#line 49
 
 inline CMisUnitsConfig* Units() { return (CMisUnitsConfig*)cp::stiebler::MissionUnits(); }
 

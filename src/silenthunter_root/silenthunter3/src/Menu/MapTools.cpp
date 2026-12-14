@@ -39,15 +39,11 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 STAB_SWITCH(MissionBoatPreselect, 1)   // UI-39
 STAB_SWITCH(FixSaveKeepsCourse, 1)     // A3-G2-13 (+V-03)
 #include "SubTypeList.h"                // CSubTypeList
-#line 34
 int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 
 // The MessageNet stream helpers (SH3/Pages/NetStream.h; WriteString 0x409660 and ReadString
 // 0x4096f0 are the copies of NetSettings.cpp).
 #include "../SH3/Pages/NetStream.h"
-
-
-
 
 // menubase/menuruntime.h
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
@@ -70,7 +66,6 @@ void DrawClock(sCamera* cam, int seconds, float x, float y, unsigned int color, 
 #include "../Mission/MisContacts.h"
 
 #include "../game/SubAmmoCfg.h"         // SSubAmmoCfg, g_subAmmoCfg (m_year)
-#line 70
 sAutoList** GetListTail(sAutoList** pp);                        // 0x4b7950 (Mission/Logging.cpp)
 
 // The list control the sub types are shown in (menucontrols.h MenuItem; slots 39/41/43).
@@ -98,7 +93,6 @@ public:
 // type and year up to 1945; the player's boat is selected.  The 11 types (IIA .. XXI) and their
 // first year (Year0 of the boat configuration g_subAmmoCfg) give "VIIC (1941)"-style entries; the
 // player's boat is recognised by its class name "SSType<type>" and the mission's start year.
-#line 118
 
 // FUNCTION: SH3 0x004a9d20
 //   = CSubTypeItem::`scalar deleting destructor'
@@ -355,42 +349,6 @@ CMapMark::~CMapMark()
     g_mapToolCount = 0;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Each mark: a diagonal cross and its label; hovered / grabbed marks in red.  The hover box is
 // m_34 x m_38 pixels around the point.
 // FUNCTION: SH3 0x004aa650
@@ -612,26 +570,6 @@ void CMapAngle::Cancel()
     OnClick();
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // FUNCTION: SH3 0x004aaa40
 //   = SWaypointPattern::SWaypointPattern (MapTools.h; out of line for the new[] iterator)
 
@@ -676,8 +614,6 @@ void CMapWaypoint::Load(CIniFile* ini)
     delete m_points;
 }
 
-
-
 // FUNCTION: SH3 0x004aab30
 CMapTools::~CMapTools()
 {
@@ -698,10 +634,6 @@ SIDNet& CMapTools::GetID()
 {
     return m_id;
 }
-
-
-
-
 
 // Draws every tool; the current one (or all of them in mode 6) reacts to the mouse.
 // FUNCTION: SH3 0x004aabb0
@@ -815,14 +747,6 @@ bool CMapTools::HasHover()
     return false;
 }
 
-
-
-
-
-
-
-
-
 // Mode 6: the first tool with a hovered point grabs it and then deletes that point or line
 // (OnClick) -- or, with `click', all of that tool's points (Hide).
 // FUNCTION: SH3 0x004aae50
@@ -898,16 +822,6 @@ void CMapTools::Clear()
             m_tools[i]->Hide();
 }
 
-
-
-
-
-
-
-
-
-
-
 // FUNCTION: SH3 0x004ab010
 CMapTool* CMapTools::GetTool(int i)
 {
@@ -977,19 +891,6 @@ void CMapTools::Load(const char* path, const char* file, const char* ext)
 // FUNCTION: SH3 0x004ab1d0
 //   = [thunk] CMapTools::`vector deleting destructor'`adjustor{36}' (ISaveLoad vtable)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Wraps a map position around the globe: x into +-21 600 000 (period 43 200 000), z into
 // +-10 800 000 (period 21 600 000): +-180 / +-90 degrees at the game's 120 000 m per degree.
 // FUNCTION: SH3 0x004ab1e0
@@ -1016,8 +917,6 @@ float CEarthCoords::FastDistanceTo(CEarthCoords& to)
     return d;
 }
 
-
-
 // FUNCTION: SH3 0x004ab2b0
 
 CMapPoint::CMapPoint(sAutoList** list, double x, double z, float y) : sAutoList(list)
@@ -1025,9 +924,6 @@ CMapPoint::CMapPoint(sAutoList** list, double x, double z, float y) : sAutoList(
     m_obj = new CEarthCoords(x, z, y);
     m_bShared = false;
 }
-
-
-
 
 // FUNCTION: SH3 0x004ab320
 //   = CMapPoint::`scalar deleting destructor' (~CMapPoint inlined: /Ob2)
@@ -1111,21 +1007,6 @@ CMapPoint* CMapMark::AddPoint(const char* text)
 {
     return new CMapLabelPoint(GetTail(), &text);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Ruler: each pair as a line with crosses at both ends, a diamond and a km label every `size' metres
 // (the map grid step) and the total length at the end; a line still being placed follows the mouse.
@@ -1427,8 +1308,6 @@ CMapPoint* CMapMark::NewPoint(double x, double z, float y, bool a)
 {
     return new CMapLabelPoint(GetTail(), x, z, y);
 }
-
-
 
 // FUNCTION: SH3 0x004ac7a0
 //   = CMapWaypoint::`scalar deleting destructor'

@@ -47,7 +47,6 @@ inline double ContactDistance(const CEarthCoords &a, const CEarthCoords &b);
 #endif
 #include "../../Stability/Stability.h"
 #include "../StabFmt.h"   // UI-12: the localised formats below are checked
-#line 42
 // FUNCTION: SH3 0x005139e0
 void MisCmd::Reset()
 {

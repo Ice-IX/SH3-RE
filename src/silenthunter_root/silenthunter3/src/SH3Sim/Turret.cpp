@@ -156,8 +156,6 @@ sRuntimeClass *obj_Turret::GetRuntimeClass()
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
-
-
 // A value clamped into [lo, hi].   // FITTED
 inline float SimClampTo(float v, float lo, float hi)
 {

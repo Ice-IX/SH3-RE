@@ -19,7 +19,6 @@ FollowParentClass::FollowParentClass()
 // transform set by a controller"; not verified).
 //
 // (The comment lines here pad the EngAlloc calls to their original lines 23-25.)
-//
         new(__FILE__, __LINE__) CCopyProp("Translation", "struct {bool X; bool Y; bool Z;}", "Follow parent's global translation", (void *)offsetof(FollowParent, m_bTranslation), 3,
         new(__FILE__, __LINE__) CCopyProp("Rotation", "struct {bool X; bool Y; bool Z;}", "Follow parent's global rotation", (void *)offsetof(FollowParent, m_bRotation), 3,
         new(__FILE__, __LINE__) CCopyProp("Default", "struct{float X; float Y; float Z; float rotX; float rotY; float rotZ;}", "Parent's position and rotation for not following components", (void *)offsetof(FollowParent, m_fDefault), 0x18, 0))));

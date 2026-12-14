@@ -129,207 +129,6 @@ float ParticleWhite[3] = { 1.0f, 1.0f, 1.0f };  // scene light colour at GlobalC
 // The blank lines below are layout padding: they keep the property tree's __LINE__ values
 // (337-408) and the EngAlloc lines up to 682 where the original had them; keep the line count.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // FUNCTION: PARTICLES 0x10001000
 FastParticleGeneratorClass::FastParticleGeneratorClass()
 {
@@ -612,7 +411,6 @@ inline void VecLerp(float (&a)[3], float (&b)[3], float t)
 }
 
 #include "../Kernel/Vec3Inline.h"   // VecAdd
-#line 620
 
 // FUNCTION: PARTICLES 0x10003eb0
 void FastParticleGenerator::Action(float dt)
@@ -658,8 +456,6 @@ void FastParticleGenerator::Action(float dt)
             if (obj->geometry)
                 obj->geometry->DeleteMe();
 
-
-
             FastParticleGeometry *geo = new(__FILE__, __LINE__) FastParticleGeometry;
             obj->geometry = geo;
             geo->refcount++;
@@ -673,9 +469,6 @@ void FastParticleGenerator::Action(float dt)
                 n += m_pBitmapParticles[i].m_MaxParticles > 0 ? m_pBitmapParticles[i].m_MaxParticles : 1;
             geo->numTexCoords = 2 * n;
             geo->texCoordDim = 4;
-
-
-
 
             geo->texCoords = EngAlloc(geo->numTexCoords * 16, __FILE__, __LINE__);
             geo->_unk_0xa5 |= 4;
@@ -770,11 +563,6 @@ void FastParticleGenerator::Reset()
 }
 
 #include "ParticleMath.h"   // MatVec, Random
-#line 787
-
-#line 796
-
-#line 815
 
 inline void VecAdd(float (&a)[3], float (&b)[3])
 {

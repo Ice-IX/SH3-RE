@@ -204,8 +204,6 @@ inline sController *SimDoorCtl(sObject *o)
 
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
-
-
 static bool s_bSimTubeFree;                 // 0x10045da0: a tube without a door is never blocked   // our name
 
 // The tubes: the doors (by name) and their controllers stopped, the external door's compartment,

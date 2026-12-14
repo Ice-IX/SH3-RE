@@ -29,7 +29,6 @@ struct EnvColorSet
     unsigned int m_dwShipWakeUnder; // +0x40 "ShipWakeUnderWaterColor"
     float m_fSunLightMul;           // +0x44 "SunLightMultiplication"
 };
-#line 12
 struct EnvWeatherType
 {
     EnvColorSet *colors;            // +0x00  "Colors"
@@ -49,7 +48,6 @@ public:
     virtual ~EnvColors();
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
-    //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) EnvColors(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
 

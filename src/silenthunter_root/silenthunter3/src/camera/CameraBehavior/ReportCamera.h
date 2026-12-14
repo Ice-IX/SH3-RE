@@ -62,13 +62,6 @@ public:
     //   DecelTime        part of EscapeTime used for deceleration [s]
     //   DecelCoef        part (0..1) of the distance used for deceleration
     // See ReportCamera.cpp for what this reconstruction does with them.
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     // (The comment lines here keep CreateInstance's EngAlloc on its original line, 74.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CReportCamera(list, (sObject *)id0); }

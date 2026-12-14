@@ -17,7 +17,6 @@
 STAB_SWITCH(FixCrewHoverZoom, 1)
 static void* s_stabZoomCam;     // the camera object that got the hover's zoom-in step (0: none pending)
 #include "UnitPicker.h"                 // CUnitList, Focusable3DObj, CUnitPicker
-#line 10
 
 #include "../sh3commands/SH3Commands.h"   // SH3Commands
 bool SendCommand(int cmd, int p1, int p2, int p3);              // 0x50fa20 (sh3commands)
@@ -35,12 +34,9 @@ extern CGame* g_pGame;                                          // 0x5449b0
 // (The crew-order controllers are in an object's controller list sObject::_unk_0xa0, sControllers linked
 // through next; the game queries go to CGame::m_cameraManager.)
 
-#line 46
 CUnitList* g_pUnitList;                                         // 0x5543e0 (this TU's .bss)
 
-#line 66
 
-#line 85
 CUnitPicker* g_pUnitPicker;                                     // 0x5543e4 (this TU's .bss)
 
 // FUNCTION: SH3 0x004a29c0

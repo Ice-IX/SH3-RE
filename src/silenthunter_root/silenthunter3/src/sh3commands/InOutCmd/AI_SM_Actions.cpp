@@ -5,7 +5,6 @@
 #include "AI_SM_Actions.h"
 #include "../../Stability/Stability.h"
 #include "../StabFmt.h"
-#line 7
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_AI_SM_ActionsLink;
 

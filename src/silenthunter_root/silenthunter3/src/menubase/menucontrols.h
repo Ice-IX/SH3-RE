@@ -97,10 +97,6 @@ class MenuGroup : public MenuItem {
 public:
     MenuGroup(MenuItem* parent, const char* name, unsigned int id);
 
-
-
-
-
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuGroup(*this, parent); }
     unsigned int m_defaultFocus;    // +0xc8
     MenuScroll m_scroll[2];         // +0xcc  horizontal, vertical
@@ -127,17 +123,6 @@ public:
 class MenuPage : public MenuGroup {
 public:
     MenuPage(MenuItem* parent, const char* name, unsigned int id);
-
-
-
-
-
-
-
-
-
-
-
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuPage(*this, parent); }
     unsigned int m_prevPage;    // +0xec
@@ -178,29 +163,6 @@ public:
 // or hot key, can be dragged, and can draw a partial "bar" frame.
 class MenuStatBmpArray : public MenuControl {
 public:
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuStatBmpArray(*this, parent); }
     int m_current;                      // +0x100
@@ -243,20 +205,6 @@ public:
                       float u0, float v0, float u1, float v1);
     void SetBarBitmaps(char* file, unsigned int texFlags, unsigned int texFormat);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuScrollText(*this, parent); }
     MenuMaterial** m_arrowMats;     // +0x100  = m_mats
     MenuMaterial** m_barMats;       // +0x104  = m_mats + 4
@@ -289,15 +237,6 @@ public:
     void Press();   // presses this button, releasing the group's others
     void SetPartBitmap(int i, char* file, unsigned int texFlags, unsigned int texFormat, float u0, float v0, float u1, float v1);  // ICF 0x4d1820
 
-
-
-
-
-
-
-
-
-
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuButton(*this, parent); }
     int m_stateFrame[4];    // +0x100
     int m_stateFrame2[4];   // +0x110
@@ -319,15 +258,6 @@ public:
     void SetStateBitmap(int state, bool checked, char* file, unsigned int texFlags, unsigned int texFormat,
                         float u0, float v0, float u1, float v1);
     void SetCheck(bool checked, int a, int b);
-
-
-
-
-
-
-
-
-
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuCheckBox(*this, parent); }
     bool m_checked;         // +0x100
@@ -351,22 +281,12 @@ public:
     void Check(); void UncheckGroup();
     MenuRadio(MenuRadio& src, MenuItem* parent) : MenuCheckBox(src, parent) { m_group = src.m_group; m_13c = src.m_13c; }   // in front of CloneItem (emission order)
 
-
-
-
-
-
-
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuRadio(*this, parent); }
     int m_group;            // +0x138
     int m_13c;              // +0x13c
     MenuRadio(MenuItem* parent, const char* name, unsigned int id, int focusable, bool checked,
               int group, int drawMode, int p8);
     virtual ~MenuRadio() {}
-
-
-
-
 
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id);
@@ -378,13 +298,6 @@ public:
                        float u0, float v0, float u1, float v1);
     void SetBarBitmap(int i, char* file, unsigned int texFlags, unsigned int texFormat,
                       float u0, float v0, float u1, float v1);
-
-
-
-
-
-
-
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuSlider(*this, parent); }
     int m_100;              // +0x100
@@ -406,24 +319,6 @@ public:
 };
 class MenuEditBox : public MenuControl {
 public:
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuEditBox(*this, parent); }
     int m_100;              // +0x100
@@ -458,28 +353,6 @@ public:
     void SelectItem(char* text);
     void SetType(int type, int itemLen);
     char* GetItem(int i) { return m_items && m_items[i] ? m_items[i] : ""; }  // never inlined by the game: 0x4529c0
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuListBox(*this, parent); }
     MenuMaterial** m_mats0;     // +0x100
@@ -524,10 +397,6 @@ public:
 class MenuHorizListBox : public MenuListBox {
 public:
 
-
-
-
-
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuHorizListBox(*this, parent); }
     int m_15c;              // +0x15c
     bool m_160;             // +0x160
@@ -547,18 +416,6 @@ void UpdateMenuTooltip(float dt, MenuControl* focus, float x, float y);
 void LinkMenuItemsH(int count, bool wrap, ...);
 void DrawMenuBitmap(sCamera* cam, sMaterial* mat, unsigned int mode, float x, float y, float w, float h,
                     float r, float g, float b, float a, float animLen, float animTime, float* uv, float angle);
-
-
-
-
-
-
-
-
-
-
-
-
 
 // MenuGroup::Action and MenuPage::Action are out of line (menucontrols.cpp, 0x4d6350/0x4d6460):
 // the original pages emit MenuGroup's vtable without their own copies.

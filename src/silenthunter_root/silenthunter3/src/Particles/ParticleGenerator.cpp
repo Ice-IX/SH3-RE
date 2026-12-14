@@ -407,7 +407,6 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
 static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, ParticleGenerator *g, float dt);
 struct BBox { float min[3], max[3]; };
 #include "../Kernel/Vec3Inline.h"   // VecAdd, VecCopy, VecScale
-#line 410
 inline void VecBlend(float (&a)[3], float (&b)[3], float k) { a[0] += (b[0] - a[0]) * k; a[1] += (b[1] - a[1]) * k; a[2] += (b[2] - a[2]) * k; } inline float Len2P4(float (&v)[3]) { float s = v[2] * v[2] + v[0] * v[0]; s += v[1] * v[1]; return s; }   // P4: the original's (z^2 + x^2) + y^2 in the updaters' MOTIONALIGNED test (x87)
 
 // FUNCTION: PARTICLES 0x10008960
@@ -549,9 +548,7 @@ sRuntimeClass *ParticleGenerator::GetRuntimeClass()
 }
 
 #include "ParticleMath.h"   // MatVec, Random
-#line 560
 
-#line 568
 
 static ScaleKey DefaultKey = { 1e-10f, 1.0f };
 static ColorKey DefaultColor = { 1e-10f, 0xffffffff };
@@ -943,7 +940,6 @@ void ParticleGenerator::Reset()
 }
 
 inline void VecSub(float (&a)[3], float (&b)[3]) { a[0] -= b[0]; a[1] -= b[1]; a[2] -= b[2]; }
-#line 960
 
 // Messages: 1000 returns the number of live bitmap particles; 1001 ends the generator (age 1,
 // RUN_STOP); 0x4a342cbd shifts every world-space particle by the vector at p2 (subtracted),
@@ -1003,7 +999,6 @@ int ParticleGenerator::Message(int msg, unsigned int p1, unsigned int p2)
 #define LIGHT_COLOR(l)          ((l)->lit)
 
 inline void VecScaleAdd(float (&o)[3], float (&a)[3], float k, float (&b)[3]) { o[0] = a[0] * k + b[0]; o[1] = a[1] * k + b[1]; o[2] = a[2] * k + b[2]; } inline void VecScaleAddD(float (&o)[3], float (&a)[3], double k, float (&b)[3]) { o[0] = (float)(a[0] * k) + b[0]; o[1] = (float)(a[1] * k) + b[1]; o[2] = (float)(a[2] * k) + b[2]; }
-#line 1020
 inline void Transform(float *out, Transform3D &t, float *v)
 {
     float x = t.m[0][0] * v[0] + t.m[0][1] * v[1] + t.m[0][2] * v[2] + t.t[0];

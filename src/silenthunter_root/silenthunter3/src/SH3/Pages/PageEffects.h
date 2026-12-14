@@ -11,12 +11,6 @@ public:
     virtual ~CPageEffects() {} virtual void Draw(void* cam);   // == the shared `ret 4` (0x516bd0) (ICF)
     virtual void Action(float dt);
     virtual void Refresh();   // PageEffects.cpp (out of line: emission order, fableL12)
-    //
-    //
-    //
-    //
-    //
-    //
     virtual void OnOpen();
     virtual void OnClose();
     virtual bool OnHit(SRayHit* hit);

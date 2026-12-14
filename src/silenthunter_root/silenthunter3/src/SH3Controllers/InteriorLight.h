@@ -67,7 +67,6 @@ class InsertLightClass : public sRuntimeClass
 public:
     InsertLightClass() : sRuntimeClass("InsertLight", 0, (RuntimeCategory)1000) {}
     virtual unsigned int GetClassID() { return INSERTLIGHT_CLASSID; }
-//
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) InsertLight(list); }
 };
 

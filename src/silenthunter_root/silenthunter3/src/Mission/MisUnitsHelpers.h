@@ -33,12 +33,8 @@ sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Loggi
 
 #include "../SH3/MPMaster.h"   // IMultiplayerSession, GetMultiplayerMaster (the "Multiplayer.Master" session; GetMode slot 31: 2 server, 3 client)
 
-
-
 // ---- deck gun / AA targeting of the player's boat (0x30 bytes, created by CSubTargeting)
 #include "MisFight.h"            // CSensorData / CSensorsCtl: the sensors the stations work
-
-
 
 #include "SonarStation.h"        // CSonarStation (MisUnits.cpp)
 

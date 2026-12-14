@@ -42,8 +42,6 @@ public:
     virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
     {
 
-
-
         return new(__FILE__, __LINE__) SMicrophone(list, id0, id1); //@L47
     }
 };

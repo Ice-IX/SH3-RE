@@ -63,10 +63,6 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == SYNCHROMESH_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-//
-//
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) SynchroMesh(*this); }
 };

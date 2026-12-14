@@ -11,12 +11,6 @@
 //
 // Line numbers: the "//" lines in this block pad the EngAlloc calls to their original lines
 // 24-25, and the #line directive below gives the configurator's call its original 204.
-//
-//
-//
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x100041d0
 template <> EditObjPosBase::RuntimeClass::RuntimeClass()
 {
@@ -39,7 +33,6 @@ template <>
 EditObjPosCfg::Base::RuntimeClass::RuntimeClass()
 {
     static char szInfo[128]; static char szName[64]; sprintf(szName, "%sCfg", name); sprintf(szInfo, "Parameters configurator for %s", name);
-#line 204   // layout: the original's configurator runtime class sits at line 204
     ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0xDC, 4, 0));
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }

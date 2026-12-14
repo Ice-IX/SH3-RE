@@ -101,8 +101,6 @@ bool CTerrainCollider::Collide()
                 ray.org[1] = m_vOffset.y;
                 ray.org[2] = m_vOffset.z;
 
-
-
                 ray.tmin = 0;
 
                 sObject::rtp.filter = 0;

@@ -30,7 +30,6 @@ char* GetDisplayName(char* name, EUnitType type);
 inline CSimData* RecSimData() { return g_pGame->m_sim->m_simData; }
 
 #include "PageRecognitionManual.h"
-#line 125
 // FUNCTION: SH3 0x004793b0 (the "0" strings are a strcpy loop; written as six short stores, cl scheduled them before the vptr)
 CPageRecognitionManual::CPageRecognitionManual(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x25000000)
@@ -55,9 +54,6 @@ CPageRecognitionManual::CPageRecognitionManual(MenuItem* parent, const char* nam
     m_120 = 0x32;
     for (int i = 0; i < 6; i++)
         strcpy(m_data[i], "0");
-
-
-
 
 }
 

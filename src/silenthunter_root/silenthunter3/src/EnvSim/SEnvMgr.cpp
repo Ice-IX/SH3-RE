@@ -842,9 +842,6 @@ static inline void InitStarPoint(sPoint &p)
     p.su = 0;
     p.sv = 0;
     memset(p._unk_0x2c, 0, sizeof(p._unk_0x2c));
-//
-//
-//
 }
 
 // Draws the stars above the horizon as small twinkling crosses

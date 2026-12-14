@@ -2,9 +2,6 @@
 #include "PlatformsInfo.h"
 #include "../Stability/Stability.h"
 // new(__FILE__, __LINE__) is Kernel.h's inline operator new -> EngAlloc(size, file, line).
-//
-//
-//
 
 // FUNCTION: SH3 0x004b5200 (sprintf reads the member m_pPlatform, not the parameter: puts file[0]=0 before xor eax)
 SPlatformInfo::SPlatformInfo(CPlatform* platform)
@@ -28,9 +25,6 @@ SPlatformInfo* CPlatformsInfo::Find(const char* cls)
 }
 
 // The four platform categories are listed one after another.
-//
-//
-//
 // FUNCTION: SH3 0x004b5320 -- parC3: the four counts read into named locals first (sh3.exe loads 7c then 6c; the one-expression sum loads 6c first in every order).
 CPlatformsInfo::CPlatformsInfo(CSimData* library)
 {

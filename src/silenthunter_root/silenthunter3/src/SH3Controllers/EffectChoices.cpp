@@ -17,9 +17,6 @@
 EffectChoicesClass::EffectChoicesClass()
 {
     ExportClass("EffectChoices", "Replace the object with another one", (RuntimeCategory)1000,
-//
-//
-//
         new(__FILE__, __LINE__) CGroupProp("Water", "Water Condition", 0,
         new(__FILE__, __LINE__) CCopyProp("Under", "bool", "The condition is true when position is lower than height", (void *)0x48, 1,
         new(__FILE__, __LINE__) CCopyProp("Height", "float", "Height interaction", (void *)0x4C, 4,

@@ -12,7 +12,6 @@
 #define MOD_FOCUS_CURSOR(x, y)              ((CGameInput*)sInput::Input)->SetCursorClientPos(x, 0x300 - y)
 #define MOD_UI_TEXFLAGS(f)                  f
 #endif
-#line 8
 // menubase.cpp -- MenuItem and its bitmap/text mix-ins (sh3.exe 0x4caf10-0x4ccd10).  The definition order is
 // sh3.exe's emission order read back through cl's end phase (TU_MAP.md "Function order").
 #include "../Stability/Stability.h"
@@ -55,13 +54,13 @@ MenuMaterials::MenuMaterials(const MenuMaterials& src)
 {
     m_count = src.m_count;
     m_frame = src.m_frame; m_mats = 0;
-    m_mats = new(__FILE__, __LINE__) MenuMaterial*[m_count]; // @line 50
+    m_mats = new(__FILE__, __LINE__) MenuMaterial*[m_count];
     for (int i = 0; i < m_count; i++) {
         if (src.m_mats[i])
-            m_mats[i] = new(__FILE__, __LINE__) sMaterial(*src.m_mats[i]); // @line 53
+            m_mats[i] = new(__FILE__, __LINE__) sMaterial(*src.m_mats[i]);
         if (m_mats[i]) m_mats[i]->refcount++;
     }
-    m_uv = new(__FILE__, __LINE__) float[m_count][4]; // @line 56
+    m_uv = new(__FILE__, __LINE__) float[m_count][4];
     memcpy(m_uv, src.m_uv, m_count * sizeof(m_uv[0]));
 }
 
@@ -89,16 +88,14 @@ MenuMaterials::MenuMaterials(const MenuMaterials& src)
 // Pages and controls answer them in their Message handlers.
 //
 // FindByID searches the subtree depth-first (with a warning box unless `quiet`).
-//
-//
 // FUNCTION: SH3 0x004cc320
 void MenuMaterials::SetBitmap(int i, char* file, unsigned int texFlags, unsigned int texFormat,
                               unsigned int color, float u0, float v0, float u1, float v1)
 {
     char msg[256];
     if (i >= m_count) {
-        MenuMaterial** mats = (MenuMaterial**)EngAlloc(i * 4 + 4, __FILE__, __LINE__); // @line 92
-        float (*uv)[4] = (float(*)[4])EngAlloc((i + 1) * 16, __FILE__, __LINE__); // @line 93
+        MenuMaterial** mats = (MenuMaterial**)EngAlloc(i * 4 + 4, __FILE__, __LINE__);
+        float (*uv)[4] = (float(*)[4])EngAlloc((i + 1) * 16, __FILE__, __LINE__);
         for (int k = 0; k <= i; k++) {
             mats[k] = k < m_count ? m_mats[k] : 0;
             if (k < m_count) {
@@ -121,7 +118,7 @@ void MenuMaterials::SetBitmap(int i, char* file, unsigned int texFlags, unsigned
 
     }
 
-    m_mats[i] = new(__FILE__, __LINE__) sMaterial(color, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0); // @line 116
+    m_mats[i] = new(__FILE__, __LINE__) sMaterial(color, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
     m_mats[i]->refcount++;
     if (file && *file) {
         m_mats[i]->textures[0] = LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0);   // (modernization build: bilinear when the UI is scaled)
@@ -142,7 +139,7 @@ void MenuMaterials::SetBitmap(int i, char* file, unsigned int texFlags, unsigned
                     goto done;
             }
 
-            new(__FILE__, __LINE__) MenuTexName(&m_mats[i]->textures[0]->subObjects, file); // @line 137
+            new(__FILE__, __LINE__) MenuTexName(&m_mats[i]->textures[0]->subObjects, file);
         }
     }
 done: if (m_mats[i]->textures[0]) m_mats[i]->textures[0]->refcount++;
@@ -160,8 +157,8 @@ void MenuMaterials::Alloc(int n)
 {
     if (m_count <= n) {
         m_count = n;
-        m_mats = new(__FILE__, __LINE__) MenuMaterial*[n]; // @line 155
-        m_uv = new(__FILE__, __LINE__) float[m_count][4]; // @line 156
+        m_mats = new(__FILE__, __LINE__) MenuMaterial*[n];
+        m_uv = new(__FILE__, __LINE__) float[m_count][4];
         for (int i = 0; i < m_count; i++) {
             m_mats[i] = 0;
             m_uv[i][0] = 0;
@@ -266,11 +263,6 @@ void MenuMaterials::Free()
     m_count = 0;
 }
 
-
-
-
-
-
 inline void ClearVec3(float* v) { v[2] = 0; v[1] = 0; v[0] = 0; }   // FITTED
 // FUNCTION: SH3 0x004cc920 -- tint loop, m_anim memset (sh3.exe's lea/xor/[edx] pair), name stored in the strcpy argument (item 49), m_from/m_to through ClearVec3 (FITTED)
 MenuItem::MenuItem(MenuItem* parent, const char* name, unsigned int id)
@@ -280,7 +272,7 @@ MenuItem::MenuItem(MenuItem* parent, const char* name, unsigned int id)
     if (parent)
         Link((sAutoList**)&parent->m_children);
     if (name) {
-        char* p = (char*)EngAlloc(strlen(name) + 1, __FILE__, __LINE__); // @line 275
+        char* p = (char*)EngAlloc(strlen(name) + 1, __FILE__, __LINE__);
         strcpy(this->name = p, name);   // FITTED (item 49): the name store after the source load, as sh3.exe
     }
     ID[0] = id;
@@ -536,7 +528,7 @@ void MenuItem::SetAnimation(int which, sKeyController* anim, float delay)
         AddVec3(anim->keyValues + i * 3, &m_x);   // FITTED helper (AddVec3 above): sh3.exe reads m_x/m_y/m_z
     }
     if (delay > 0) {
-        MenuTimerController* t = new(__FILE__, __LINE__) MenuTimerController((sRuntimeInstance**)(sAutoList**)&controllers, delay); // @line 531
+        MenuTimerController* t = new(__FILE__, __LINE__) MenuTimerController((sRuntimeInstance**)(sAutoList**)&controllers, delay);
         t->Assign(anim, 0, 0);
         m_anim[which] = t;
     }
@@ -643,7 +635,6 @@ void MenuItem::DrawFrame(void* camera, unsigned int color, int dash, int phase)
     cam->EndLines();
 }
 // MenuMoveController: menubase.h
-#line 646
 // FUNCTION: SH3 0x004cbfa0
 void MenuMoveController::Action(float t)
 {
@@ -668,7 +659,7 @@ sVectorController* CreateMoveController(float (*keys)[4], int n, float sx, float
     char fmt[2];
     fmt[0] = 0;
     fmt[1] = 2;
-    MenuMoveController* ctl = new(__FILE__, __LINE__) MenuMoveController(msg); // @line 670
+    MenuMoveController* ctl = new(__FILE__, __LINE__) MenuMoveController(msg);
     ctl->CreateKeys(n, fmt, 0xc);
     for (int i = 0; i < n; i++) {
         ctl->keyTimes[i] = keys[i][0];
@@ -724,9 +715,6 @@ inline void MenuMaterials::ReleaseMat(int i)
             m_mats[i] = 0;
     }
 }
-
-
-
 
 // FUNCTION: SH3 0x004cca70
 // MenuItem::GetClassID - inline in menubase.h

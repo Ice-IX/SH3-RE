@@ -5,7 +5,6 @@
 #define ENVSIM_FLASH_H
 #include "EnvSim.h"
 #include "../Sim/SimScene.h"   // CGameSim: the game root
-#line 7
 
 #define FLASH_CLASSID     0x417EC9C2
 
@@ -44,14 +43,6 @@ class FlashClass : public CRuntimeProps
 public:
     FlashClass();
     virtual unsigned int GetClassID() { return FLASH_CLASSID; }
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
         return new(__FILE__, __LINE__) Flash(list, (sObject *)id0);

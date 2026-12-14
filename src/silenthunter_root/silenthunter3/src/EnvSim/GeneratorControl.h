@@ -63,14 +63,6 @@ public:
     virtual ~FastGenSpeedControl() { if (m_pSaved) EngFree(m_pSaved); }
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) FastGenSpeedControl(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);

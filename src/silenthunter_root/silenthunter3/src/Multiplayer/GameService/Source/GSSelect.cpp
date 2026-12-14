@@ -7,11 +7,6 @@
 
 // The sockets are GSSocket.cpp's (GSSocket.h, through GameService.h; the set reads the descriptor at +8).
 
-
-
-
-
-
 timeval g_GSSelectTimeout;          // 0x1006d060 (.bss after ServerPlayer.cpp's packet; FITTED: defined here)
 
 #include "GSSelect.h"     // SGSFdSet, CGSSelect

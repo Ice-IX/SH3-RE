@@ -247,7 +247,6 @@ float Normalize(float (&r)[3], float (&v)[3])
 }
 
 #include "FastMath.h"   // FastInvSqrt
-#line 254
 
 // FUNCTION: KERNEL 0x1000acc0
 void FastNormalize(float (&r)[3], float (&v)[3])
@@ -655,7 +654,6 @@ extern "C" void *_ReturnAddress(void);
 #else                   // the original code (ltcgmatch, build_kernel.py --no-stability)
 #define KRN_RANDLOG(stmt)
 #endif
-#line 654               // the lines below keep their numbers (__LINE__ further down)
 
 // FUNCTION: KERNEL 0x1000bbd0
 void RandomSeed(unsigned int s)

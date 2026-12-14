@@ -13,9 +13,6 @@
 // OnHit gets a projectile hit (SRayHit), OnCollision a collision of two objects (SColPair), OnImpact an
 // impact on the terrain or a static object (STerrainHit).
 #include "../../SH3Collisions/Explosive.h"
-//
-//
-//
 class CShocksCollision : public CElasticPendulum, public IExplosive
 {
 public:
@@ -103,9 +100,6 @@ public:
     // The runtime class "MechShocksPendulum" (category 1000): the CMechPendulum properties plus
     // "Coef".  Both runtime classes here derive from the pendulum runtime classes, so their
     // property lists start with Elasticity, Dumper and MaxAngle.
-    //
-    //
-    //
     // (These comment lines keep CreateInstance's EngAlloc on its original line, 94.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CMechShocksPendulum(list, (sObject *)id0); }

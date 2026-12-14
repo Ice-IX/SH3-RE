@@ -2,8 +2,6 @@
 // .\GameCameras.cpp).  EngAlloc lines 25 and 54 must stay.
 #include <stdio.h>
 #include "GameCameras.h"
-//
-//
 #include "../Stability/Stability.h"
 CRuntimeCamUserData CamUserDataClass;
 
@@ -13,9 +11,6 @@ CRuntimeCamUserData CamUserDataClass;
 // position given by its camera type and stops itself.  CCamUserDataCfg ("CamUserDataCfg", from
 // TRuntime.H's TConfiguratorCtl) is a configurator controller: it applies its own copy of the
 // CamUserData parameters to the n-th CamUserData instance ("InstaceOccurence", 0 = all).
-//
-//
-//
 
 // FUNCTION: CAMERAMANAGER 0x10001ec0
 CRuntimeCamUserData::CRuntimeCamUserData()

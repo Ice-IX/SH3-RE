@@ -192,26 +192,10 @@ extern const D3DFORMAT TexFormats[39] = {   // 0x10056780
     D3DFMT_R32F, D3DFMT_G32R32F, D3DFMT_A32B32G32R32F, D3DFMT_R16F, D3DFMT_G16R16F, D3DFMT_A16B16G16R16F,
     D3DFMT_V8U8, D3DFMT_Q8W8V8U8, D3DFMT_V16U16, D3DFMT_Q16W16V16U16
 };
-#line 66    // FITTED (layout): keeps the __LINE__ values of the EngAllocs below (not original source)
 
 // The primitive batcher (DrawBitmap, DrawPrimitive, lines): one dynamic vertex buffer of
 // 0x4000 sPoint-sized vertices (FVF 0x452: XYZ, DIFFUSE, SPECULAR, TEX1), filled between
 // BeginPrimitives and FlushPrimitives.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 PixelShaderMode sMaterial::PSMode = (PixelShaderMode)1;   // 0x10068150 (.data: the main block below is in definition order, codegen-recipes item 21)
 static char Banner[] = "  3D-GDS Engine\n@Nicu Dumitrache";   // 0x10068154 (.data)
@@ -744,9 +728,6 @@ unsigned int PresentFrame()
 // alpha), each FieldBits wide; sMaterial +0x60 keeps one per stage, +0x80 the texture factor,
 // +0x90 the LOD bias.
 
-
-
-
 // the D3DTOP_ of an op field, with its scale bits
 #define STAGE_OP(type) { \
     DWORD op = TexOpMap[env & 0x3f]; \
@@ -929,35 +910,12 @@ void FlushPrimitives()
     }
 }
 
-
-
-
-
-
-
-
-
-
 struct sUV { float u, v; };
 
 // ---------------------------------------------------------------------------
 // Materials
 // ---------------------------------------------------------------------------
 #define MATF(m, type, off)  (*(type *)((char *)(m) + (off)))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Makes a material current for drawing: flushes pending immediate primitives, then sets the
 // material's colours, blending, alpha test, culling, texture stages (textures, combiners,
@@ -1084,18 +1042,6 @@ void ActivateMaterial(sMaterial *m, bool)
 // sCamera: render state
 // ---------------------------------------------------------------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
 static inline void SetRS(D3DRENDERSTATETYPE s, DWORD v)
 {
     pD3DDevice->SetRenderState(s, v);
@@ -1165,11 +1111,6 @@ void sCamera::SetGlobalTransparencyFactor(float f)
 // sCamera: the scene walk (LowRender) and the geometry drawers
 // ---------------------------------------------------------------------------
 
-
-
-
-
-
 // Point-sprite render states of a geometry; other geometries get the defaults once.
 // FUNCTION: KERNEL 0x100123e0
 void SetPointSpriteStates(sGeometry *g)
@@ -1200,10 +1141,6 @@ void SetPointSpriteStates(sGeometry *g)
 }
 
 // Texture coordinate generation of a stage
-
-
-
-
 
 static D3DXMATRIX TexGenPlaneMatrices[4];     // 0x100778d0 the generation planes, one per column (name recovered by hash (cl-data-order), not attested: its bucket orders the dynamic group TexFlipMatrix, this, TexGenMatrix)
 static D3DXMATRIX TexGenMatrix[4];            // 0x100779d0 the texture matrix of each stage
@@ -1855,10 +1792,6 @@ void sCamera::EnableSpecular(bool on, float)
     SetRS(D3DRS_SPECULARENABLE, on);
 }
 
-
-
-
-
 // FUNCTION: KERNEL 0x10014550
 void sCamera::BeginDB(sMaterial *m)
 {
@@ -2016,10 +1949,6 @@ void sCamera::SetStencilOp(StencilOp fail, StencilOp zfail, StencilOp pass)
 
 // FITTED (layout): these lines stand where the decomp had a static FastFtoi copy (now one
 // header inline in KernelImpl.h); they keep the file's later __LINE__ values.
-//
-//
-//
-//
 
 // FUNCTION: KERNEL 0x10015630
 void sCamera::SetAlphaFunc(Func f, float ref)
@@ -2336,11 +2265,6 @@ void sCamera::LineTo3D(float (&p)[3], unsigned int color)
 }
 
 // Render-to-texture state
-
-
-
-
-
 
 // Renders into the render-target texture t (level, cube face) with the viewport x, y, w, h.
 // FUNCTION: KERNEL 0x100156d0
@@ -2877,7 +2801,6 @@ void sGeometry::SetDrawListRange(unsigned char entry, int first, int count)
 // ---------------------------------------------------------------------------
 // Vertex programs and pixel shaders
 // ---------------------------------------------------------------------------
-#line 1686
 // FUNCTION: KERNEL 0x10016c60
 void sVertexProgram::Load()
 {

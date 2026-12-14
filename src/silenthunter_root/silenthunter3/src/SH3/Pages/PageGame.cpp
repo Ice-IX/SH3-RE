@@ -108,23 +108,6 @@ MenuPage* ShowGamePage(unsigned id, bool show, float delay);    // 0x404400 (Gam
 #include "../../sh3commands/InOutCmd/MenuCmd.h"   // MenuCmd::ClosePage 0x50fc10; CPageGame::m_108
 #include "../../Multiplayer/Client.h"   // IClientPlayers, IClientConnection, IClientBarriers (the local client's answers)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Leaving the game: releases every network ID, closes the in-game pages and overlays.
 // FUNCTION: SH3 0x0044c1e0
 void CPageGame::Refresh()
@@ -177,15 +160,6 @@ void CPageGame::Refresh()
 extern bool g_bSceneDirty;                      // 0x566644 (game/scene.cpp): one update while the time is stopped
 bool IsTimeStopped();                           // 0x4028d0 (Game.cpp)
 void StopTime(bool stop, bool force);           // 0x403f90 (Game.cpp)
-
-
-
-
-
-
-
-
-
 
 // Per frame while shown: the multiplayer connection check (a lost session stops the time and tells the
 // player once), the start barrier, the report flags, and the in-game updates of the simulation and the
@@ -285,24 +259,7 @@ void CPageGame::Action(float dt)
 class CUnit;
 #include "../../Mission/MisUnitsConfig.h"
 
-
-
-
-
-
-
-
 #include "../../Sim/Amun.h"           // CSimController's lists (SSimAutoList), CSimAmmo::m_Link: the shooter
-
-
-
-
-
-
-
-
-
-
 
 // Draws a player's name above a unit (data: the unit's CUnit, state 1 or 2).
 // STUB: SH3 0x0044c860 -- logic complete; esi/edi swapped (the original keeps cam in esi and the names object in edi)
@@ -395,20 +352,14 @@ CPageGame::~CPageGame()
 // Game.cpp, gameinfo.cpp, CareerUtils.cpp, Menu/NavMap.cpp)
 #include "../../Menu/PageLoading.h"    // CLoadingPage ("Page loading")
 // CGameSim::LoadScene 0x4d7fe0 and CGameInfo::RegisterIDs 0x4e43e0 are declared in ../GameShared.h.
-//
 #include "../../game/Terrain.h"     // CTerrain::m_maps
 int CreateMapViews(char* cfg, CTerrainMaps* maps);     // 0x4a8e40
 extern char g_LastMission[];            // 0x5fce08
 extern int g_gameMode;                  // 0x5fd914
 extern CGameSim* g_pMonitorSim;         // 0x5fefc0 (game/GameInfoSensor.cpp; alias-decisions.md)
-//
 void ResetCampaignState();              // 0x4445d0
 void StopTime(bool stop, bool force);   // 0x403f90
 #include "../../sh3commands/SH3Commands.h"   // CGame::m_panel
-
-
-
-
 
 inline MsgNet::IIDManager* IDManager() { return MsgNet::GetDefaultIDManager(); }
 inline IClientPlayers* GetPlayerNames()
@@ -557,16 +508,6 @@ void CPageGame::ResetAlpha()
     m_108 = g_pGame->m_panel ? (int)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;
     Show(true, 0, true);
 }
-
-
-
-
-
-
-
-
-
-
 
 // Renders the 3D world (and the multiplayer name labels) unless the current command page is
 // one that covers the whole screen: navigation map, attack map, captain's log, mission orders,

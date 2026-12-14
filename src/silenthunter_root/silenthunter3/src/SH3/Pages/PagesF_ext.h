@@ -53,20 +53,6 @@ struct ISelection {
 // inlined at these call sites.  Shared with Mission/MisUnits.cpp (ShowUnitObject).
 #define MESSAGEFINDER_INLINE_CTOR
 #include "../MessageFinder.h"
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // ---- Mission (MisSelection.cpp): the contacts selected for the guns, the highlighted one.
 struct CVec3 { float v[3]; };

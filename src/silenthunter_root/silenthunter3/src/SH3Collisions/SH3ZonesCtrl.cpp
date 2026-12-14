@@ -803,9 +803,6 @@ CSphereZone *CZonesMesh::AddSphere(float *sphere)
     m_pSpheres = list;
     *(SSphereShape *)list[m_nSpheres].m_vCenter = *(SSphereShape *)sphere;     // center and radius as a whole
 
-
-
-
     m_nSpheres++;
     return &m_pSpheres[m_nSpheres - 1];
 }

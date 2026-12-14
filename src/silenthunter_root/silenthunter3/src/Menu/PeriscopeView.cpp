@@ -31,7 +31,6 @@
 STAB_SWITCH(PeriscopeNameLength, 1)   // UI-34
 STAB_SWITCH(FixScopeTargetPointer, 1) // A3-G2-14
 #include "Periscope.h"                   // CPeriscopeView, CPeriscopeKeys (and CPeriscopePage)
-#line 20
 #include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 #include "../Mission/SubTargeting.h"
@@ -45,7 +44,6 @@ void Selection_Set(sUnitContact* contact, int a, int b);                       /
 
 class CPeriscopePage;
 
-#line 99
 static const char s_dash[] = "-"; extern const float g_periscopeHead5 = 5.0f;   // our names: the head of the TU's .rdata, 0x529be4 / 0x529be8 (no code reads the 5.0f)
 static const Quat s_colorDay = { 0.0f, 0.0f, 0.0f, 0.5f };      // 0x529bec
 static const Quat s_colorNight = { 0.4f, 0.7f, 0.4f, 0.5f };    // 0x529bfc
@@ -56,7 +54,6 @@ inline bool IsSunUp()           // PeriscopeState.cpp's 0x473850, inlined
     return sim && sim->m_sun && sim->m_sun->world.t[1] >= 0.0f;   // the sun's height
 }
 
-#line 129
 
 // Mission: the targeting object's weapon state (g_pSubWeapon +4 -> +4 -> tubes).
 #include "../Mission/MisSelection.h"   // CMisSelection::m_pView: the player's unit_Submarine
@@ -70,9 +67,6 @@ extern sUnitContact* g_pAimedContact;                                          /
 bool IsTimeStopped();                                                           // 0x4028d0 (Game.cpp)
 extern sUnitContact* g_pSourceContact;                                         // 0x5547ec (MisSelection.cpp)
 #include "Gui\GuiDials.h"                                                      // g_pGuiDials 0x5543dc
-
-
-
 
 // FUNCTION: SH3 0x004b0050
 CPeriscopeView::CPeriscopeView(CPeriscopePage* page)
@@ -453,7 +447,6 @@ char* GetClassCatName(EUnitType type);
 #include "../Mission/MisContacts.h"                                          // sUnitContact::m_pInfo / m_pDisplayInfo
 #include "../Mission/PlatformsInfo.h"                                        // SPlatformInfo::m_pPlatform
 #define TDC_IS_UNSET(f) (*(unsigned int*)&(f) == 0xd01502f9)
-#line 539
 
 // sh3.exe copies "-" from 0x529be4 (first .rdata item of the TU) with the generic strcpy byte loop:
 // the literal reaches strcpy through a local pointer (strcpy(text, "-") is folded into a word store).
@@ -843,7 +836,6 @@ CPeriscopeKeys::CPeriscopeKeys(CPeriscopePage* page)
 }
 
 #include "../game/GameSim.h"                   // the scene's water (CGameSim::m_water): the height at (x, z)
-#line 935
 #define KEYS_F(o) (*(float*)&(o))
 #define KEYS_ITEM(o) ((MenuItem*)(o))
 #define PV_MIN(a, b) (((a) > (b)) ? (b) : (a))

@@ -13,14 +13,6 @@ class CSMMissionActions : public SME::CActionRegister {
 public:
     CSMMissionActions()
     {
-        //
-        //
-        //
-        //
-        //
-        //
-        //
-        //
         SME::CAction::RegisterAction("IsContactTarget",
                                      new(__FILE__, __LINE__) CIsContactTarget,
                                      SME::EActionType_0);

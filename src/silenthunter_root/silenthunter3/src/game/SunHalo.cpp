@@ -34,10 +34,6 @@ CSunHalo::~CSunHalo()
 #else
 #define MOD_SUN_HALO(pixels)        pixels
 #endif
-//
-//
-//
-//
 
 // Scales the colour part of a Quat.  (double factor: sh3.exe keeps it on the x87 stack over the
 // three products and pops it afterwards; a float factor is consumed by the last product.)
@@ -209,21 +205,11 @@ void CGameSim::ReleaseEffects()
 // The effect: CGameSim::m_900 (0 none, 1 droplets, 2 blur, 3 glare) and its amount m_postEffect, drawn with the
 // full-screen material m_858: its stage-0 colour (_unk_0x80[0], the glare tint) and the stages' mip LOD bias
 // (lodBias[0]: the blur; lodBias[1]: the droplets' blur and the glare).
-//
-//
-//
 
 #include "../Kernel/FastMath.h"   // FtoB
-#line 221
 
 // glare clamp: a macro (its argument expression is CSE-d and kept on the FPU stack: the fld st(0) copy)
 #define Clamp01(v) (__min(1.0f, __max(0.0f, (v))))
-
-
-
-
-
-
 
 // FUNCTION: SH3 0x00504170
 // Draws the back buffer copy in m_858 as a full-screen quad with the current effect.
@@ -285,14 +271,6 @@ void CGameSim::RenderPostEffect()
                                 (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         unsigned char hi = FtoB(Clamp01((g_effects.m_glareLod1Factor - 1.0f) * m_postEffect + 1.0f) * 255.0f);
         m_858._unk_0x80[0] = hi * 0x1010100 + FtoB(Clamp01(g_effects.m_glareLod1Factor * m_postEffect) * 255.0f);
-
-
-
-
-
-
-
-
 
         m_858.Update();
         m_camera.BeginDrawPrimitive(&m_858, 4, false);

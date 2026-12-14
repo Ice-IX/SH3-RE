@@ -82,7 +82,6 @@ movietex::movietex(movietex &other) : sController(other)
     m_bSkipFrames = true;
 }
 #include "../Stability/Stability.h"
-#line 90
 // FUNCTION: MOVIETEX 0x10001bb0
 movietex::~movietex()
 {   // a decoder is still open only in the NO_PRELOAD modes (PRELOAD closes it after decoding)
@@ -441,7 +440,6 @@ void CAnimatedTexture::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 }
 
 #include "../Kernel/FastMath.h"   // FtoB
-#line 453
 
 // defined last: ~movietex and Action wait for it and are compiled at the end of the object, after
 // the generated functions (as in the original)

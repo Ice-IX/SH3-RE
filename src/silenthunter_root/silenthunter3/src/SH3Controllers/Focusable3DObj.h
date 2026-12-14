@@ -31,8 +31,6 @@ public:
     virtual int Message(int msg, unsigned int a, unsigned int b);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
     virtual float HitTest(sCamera *cam, float *pt, bool draw);   // 16: pt (pixels) -> face uv; 10 * ray t
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) Focusable3DObj(*this); }
 };
@@ -43,9 +41,6 @@ public:
     Focusable3DObjClass();
     virtual unsigned int GetClassID() { return FOCUSABLE3DOBJ_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
-//
-//
-//
     { return new(__FILE__, __LINE__) Focusable3DObj(list); }
 };
 

@@ -14,11 +14,6 @@ ShiftTextureClass::ShiftTextureClass()
 // time by one period once an offset exceeds 5 to keep the values small); BeforeRender applies
 // them as a texture matrix translation on that stage and AfterRender removes it.
 // Note: TexUnit is not copied by the copy constructor (a cloned object scrolls stage 0).
-//
-//
-//
-//
-//
 // (The comment lines here pad the EngAlloc calls to their original lines 23-25.)
         new(__FILE__, __LINE__) CCopyProp("USpeed", "float", "Texture u coord speed", (void *)offsetof(ShiftTexture, m_fUSpeed), 4,
         new(__FILE__, __LINE__) CCopyProp("VSpeed", "float", "Texture v coord speed", (void *)offsetof(ShiftTexture, m_fVSpeed), 4,

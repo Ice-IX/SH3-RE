@@ -188,7 +188,6 @@ struct CZoneState
 };
 
 #include "ListNode.h"   // TListNode
-#line 206
 
 class CZonesCtrlClass;
 

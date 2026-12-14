@@ -203,9 +203,6 @@ void CAxisRotation::Action(float dt)
             obj->local.flag = true;
             ArCopy(m_vOffset, v);
 
-
-
-
         }
 
         obj->local.ToRadAngles(v, (AxisMode)3);

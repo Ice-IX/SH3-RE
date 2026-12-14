@@ -1,9 +1,6 @@
 // CrewAI.cpp -- the player sub's weapon stations (CRadarStation) and the crew AI: crew tasks, gun crews, attack / alert / speed / target tasks and their configuration (Data/Cfg/CrewAI.cfg, g_CrewAI 0x554b18). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c03f0-0x4c48cf, rdata 0x52a948-0x52ab7b, .data 0x53d0cc-0x53d0f3, .bss 0x554b18; initializer 0x51b3f0, atexit 0x51ca60.  Name FITTED (no __FILE__ string). Split from MisFight.cpp (pb26): sh3.exe's MisFight .rdata range holds three plain-.rdata runs (cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs): none at the air-strike head (0x52a700: its COMDATs, __FILE__ "MisFight.cpp" 0x52a724), -1000.0f at 0x52a758 (unreferenced) before the Contacts.cfg strings 0x52a75c-0x52a947 read only by CContactSettings::Load 0x4c0090, and -1000, 3, 30, -1000 at 0x52a948-0x52a957 (unreferenced) before the crew-task vftables 0x52a958 and CCrewAIConfig's strings 0x52a9c4. The start of this object inside 0x4c0090-0x4c125f is not fixed by data: CRadarStation and the angle helpers (0x4c03f0-0x4c125f, no own .rdata) are kept here by caller grouping (the crew tasks call AngleDifference / MaxOf); FITTED.  The declarations below are MisFight.cpp's (shared).
 #include "../Stability/Stability.h"
 
-
-
-
 #include "MisFight.h"
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
@@ -23,10 +20,6 @@ float CCrewAIConfig::ms_deckGunsRange = 2000.0f;
 
 
 #include "MisFight_inlines.h"   // AirStrikeFoldPin, Zero3, ClampET
-#line 28
-
-
-
 
 // Once every g_AirStrike.m_nStepsBetweenSessions logic steps: collects the air bases
 // (airfields and carriers) in range of the player and the possible targets, then for every
@@ -35,9 +28,6 @@ float CCrewAIConfig::ms_deckGunsRange = 2000.0f;
 
 // Spawns an air strike: `planes` aircraft of air group `group` of the base's platform fly from
 // 41 km out to the target position and back; the second plane of each pair flies offset.
-
-
-
 
 //////////////////////////////////////////////////////////////////////////////
 // Crew AI tasks
@@ -93,7 +83,6 @@ float CCrewAIConfig::ms_deckGunsRange = 2000.0f;
 // (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 //   CGunCrewTask::`scalar deleting destructor'
 
-#line 98
 // FUNCTION: SH3 0x004c2200
 // (m_deck and m_aa are initialised by SGunSettings(), FITTED, see MisFight.h)
 CGunCrewTask::CGunCrewTask()
@@ -152,7 +141,6 @@ int CSpeedTask::OnMessage(unsigned int msg, int a, int b, int c)
 #define CP_CREWAI_MANNED(w)                     w->m_b4C
 #define CP_CREWAI_UNMAN(w)                      w->m_b4C = false
 #endif
-#line 155
 // FUNCTION: SH3 0x004c3e80
 void CSpeedTask::Update(float dt)
 { CP_CREWAI_SPEEDTASK(m_nOrder)
@@ -225,7 +213,6 @@ int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, SubCmd* handler)
 
 float __cdecl GetSpeedKnots(class unit_Ship* unit);       // 0x4b7f90 (Logging.cpp)
 #include "AngleBetween.h"   // IsAngleBetween
-#line 227
 float __cdecl GetUnitHeading(class unit_Ship* unit);     // 0x4b7f20 (Logging.cpp: heading of the unit's data, 0 if none)
 
 
@@ -432,15 +419,6 @@ void CAlertTask::FollowCourse()
 class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
 
-
-
-
-
-
-
-
-
-
 float GetObjectHeading(sController* unit);                // 0x4b7f40 (Logging.cpp)
 
 bool __cdecl IsOrdnanceType(int cls);      // 0x467360
@@ -455,7 +433,6 @@ float AddAngles(float a, float b);                                  // 0x4bc400
 // DetectContact's traverse limits are function-level locals filled through GetTraverse's pointers: sh3.exe keeps them in esi / edi over the two IsAngleBetween calls at 0x4c0bc0 because IsAngleBetween is an inline function whose body c2 has seen (no memory writes), and their frame slots are never shared (address-taken for the whole function), fableC5.
 // Vec3Diff: the inline vector difference of DetectContact's first statement (name unknown; VecSub 0x449be0 itself stays a call here and in ComputeDeckGunAim). Through its pointer parameter &m_pCtl->m_vPos is formed once, and the caller's array elements get their symbol numbers at their first direct uses ([0] and [2] in the cover width, [1] in the loop's dot product): that product's operand order in sh3.exe (codegen-recipes item 167).
 inline void Vec3Diff(float* out, float* a, float* b) { out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; }
-#line 457
 // (Weapon-station helpers; moved here from the top of the file to make room for the
 //  air-strike functions, whose __LINE__s are fixed.)
 // FUNCTION: SH3 0x004c03f0
@@ -1016,14 +993,6 @@ void CGunCrewTask::Start()
     m_fb4 = 1.0f;
 }
 
-
-
-
-
-
-
-
-
 // Sweep callbacks used by the gun crews to find a target (return 0 to stop the sweep).
 // FUNCTION: SH3 0x004c1780
 CZoneState* FindSurfaceTarget(sRefTarget* ref, CZoneState* t, CGunCrewTask* task)
@@ -1282,7 +1251,6 @@ void CAlertTask::Update(float dt)
 }
 
 #include "GunCrewHelpers.h"     // CrewUnit, StopGun, RandomBetween, AnyGunCanAim, SelectInSights, ContactTarget, FastSqrt
-#line 1283
 
 // FUNCTION: SH3 0x004c2310
 // Can a gun of type `gun` (0 deck gun, 1 AA gun) of the unit `ctl` train on contact `c`?
@@ -1320,10 +1288,6 @@ bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
     return false;
 }
 
-#line 1339
-
-#line 1348
-
 // FUNCTION: SH3 0x004c1830
 void CGunCrewTask::DeckGunStop()
 {
@@ -1347,15 +1311,6 @@ void CGunCrewTask::AAGunStop()
     }
 }
 
-
-#line 1374
-
-#line 1384
-
-#line 1386
-#line 1387
-
-#line 1426
 // FUNCTION: SH3 0x004c2ab0 -- the CEarthCoords copy is made in the inlined SelectInSights (tenth sweep)
 void CGunCrewTask::SelectTargetInSights()
 {   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return) unit_Ship* unit = CrewUnit(m_pOwner); if (unit->target != v->m_player) return;   // MIS-66
@@ -1389,7 +1344,6 @@ static bool CanDeckGunsAimEnemy(sUnitContact* c, void* t)
 }
 
 #include "GunTargets.h"   // g_pDeckTarget 0x5547f4 / g_pAAGunTarget 0x5547f8 (MisSelection.cpp: the contacts selected for the guns)
-#line 1467
 
 // FUNCTION: SH3 0x004c2fb0
 void CGunCrewTask::DeckGunAim()
@@ -1818,7 +1772,6 @@ void CCrewAI::Update(float dt)
 // Lead point of a moving target for a projectile flight time t (sh3.exe 0x4a5010).
 void __cdecl LerpVector(float* out, float* pos, float* velocity, float t);   // 0x4a5010 (NavMap.cpp)
 float MaxOf(float a, float b);
-#line 1900
 
 // FUNCTION: SH3 0x004c3880 -- AA gun fire control; the fuze block reads m_n0c once into tc (sh3.exe 0x4c3a62 ebp), the flight time passed straight to ComputeLead (eleventh sweep)
 void CGunCrewTask::AAGunFire()
@@ -1954,14 +1907,6 @@ int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, 
 
 // AngleTo, BearingTo, RelativeBearing and CEarthCoords::DistanceTo have one definition each (RadioReports.cpp,
 // MisTDC.cpp, CareerUtils.cpp); until cleanup C7 the VC7.1 build had byte-matching copies here (/FORCE:MULTIPLE).
-
-
-
-
-
-
-
-
 
 // The torpedo officer picks the contact needing the smallest gyro angle from the next tube.
 // Candidates: visual sea-unit contacts of the enemy side closer than the recommended torpedo

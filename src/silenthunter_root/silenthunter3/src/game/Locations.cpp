@@ -36,8 +36,6 @@
 #define NET_SEGMENT_LEN_D ((double)NET_SEGMENT_LEN)   // the float 86.3f widened: sh3.exe divides by 86.30000305
 #define MIN_MINE_RADIUS 15.0        // metres
 
-
-
 // FUNCTION: SH3 0x0050cd40
 CLocationObj::CLocationObj(sObject *obj, char *name)
 {

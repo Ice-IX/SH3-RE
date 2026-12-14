@@ -4,11 +4,6 @@
 #include "GameLobbyLan.h"
 #include "../../../Stability/Stability.h"
 
-
-
-
-
-
 // FUNCTION: MULTIPLAYER 0x10038d20
 short CreateGameLobbyLan(IGSLobby **lobby)
 {

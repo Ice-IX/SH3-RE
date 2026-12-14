@@ -8,18 +8,6 @@
 // FloatingHeight, it is kept upright (Y up, heading preserved), and a vertical move is turned into
 // a forward/back slide by tan(90 - ShipFrontAngle) so a sloped bow rides over the waves.
 // (The '//' lines keep the EngAlloc __LINE__ values in place.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x10003690
 FloatClass::FloatClass()
 {

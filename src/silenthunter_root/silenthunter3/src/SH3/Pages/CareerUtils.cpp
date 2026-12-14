@@ -24,18 +24,12 @@
 #include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the radio log m_log2
-#line 18
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
 extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
 // The crew slots per category and campaign: g_crewSlotPos[mode][cat].y (gameinfo.cpp, ../CrewData.h).
 extern int g_5fd91c;                            // 0x5fd91c  crew total
 // (the player unit: CGameSim::m_player, a Kernel sObject)
-
-
-
-
-
 
 // Tests whether the top of the player unit's bounding box (its geometry's bboxMax[1] plus its
 // world height world.t[1]) is above 0.1.  The name is a reconstruction.
@@ -70,7 +64,6 @@ extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version):
 #define GIC() (g_pGame->m_sim->m_gameInfo)
 
 #include "CrewSlotForQual.h"   // FindCrewSlotForQual
-#line 94
 
 // Keeps the gun-crew station of an equipment mount in step with what is mounted there.
 // k is the 1-based index into CCareer::m_equip (mounts 1..6); the value there is an equipment id

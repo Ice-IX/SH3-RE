@@ -1275,8 +1275,6 @@ float __stdcall SimAIShipKeep(cmdr_AIShip *me, cmdr_AIShip *lead, float *off, fl
     float ahead = SimClampI(AIHydro(lu)->m_v2A0.v[2] * 200.0f, -300.0f, 300.0f);  // then clamps the
     // unrounded product (53-bit)
 
-
-
     d[0] = ahead * lu->m_Frame.r.m[0][2] + d[0];
     d[2] = ahead * lu->m_Frame.r.m[2][2] + d[2];
     float len = Normalize(*(float (*)[3])d, *(float (*)[3])d);
@@ -1369,8 +1367,6 @@ void __stdcall SimAIShipStation(cmdr_AIShip *s, CAIPoint *p, float *rudder, floa
     } else {
         v = (((CAIPoint *)s->m_nFC)->m_fDist - t) * 0.06666667f;
     }
-
-
 
     *speed = SimAIShipThrottle((CSimUnit *)s->m_nF8, v);
 }

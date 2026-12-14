@@ -21,7 +21,6 @@ public:
     // vftable order is CUnitModel, CUnitInstance, CSkyController 0x52d660, CCrewFigure, and GetClassID / IsKindOf
     // 0x4d69b0 / 0x4d69c0 follow CUnitInstance's (fableL6; re/docs/cl-emission-order.md "scene.obj").
     CSkyController(sRuntimeInstance **list, CGameSim *scene);
-    //
     virtual unsigned int GetClassID() { return 0x623677ab; }
     virtual bool IsKindOf(unsigned int id) { return id == 0x623677ab || sRenderController::IsKindOf(id); }
     virtual void Assign(void *target, bool *, bool *);                  // 0x5016f0
@@ -36,12 +35,6 @@ typedef sGeometry CWaterGeometry;   // expressions were compiled inside CWaterOb
 
 // Water vertex program: a plain engine sVertexProgram (local vftable 0x530748, local ??_G 0x501ec0).
 typedef sVertexProgram CWaterProgram;
-
-
-
-
-
-
 
 #define WATER_CLASSID 0x9001aac4
 

@@ -4,11 +4,6 @@
 #include <winsock2.h>
 #include "GameLobbyRemote.h"
 
-
-
-
-
-
 // FUNCTION: MULTIPLAYER 0x10039c50
 short CreateGameLobbyRemote(IGSLobby **lobby)
 {

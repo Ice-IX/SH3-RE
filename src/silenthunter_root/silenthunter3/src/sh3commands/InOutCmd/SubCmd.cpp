@@ -42,7 +42,6 @@ inline float RandRange(float lo, float hi)
 }
 
 #include "../../Kernel/FastMath.h"   // FastSqrt
-#line 50
 
 // FUNCTION: SH3 0x00510820
 /* SubCmdClass::GetClassID() (DECLARE_INOUTCMD_CLASS in SubCmd.h) */
@@ -141,7 +140,6 @@ void SubCmd::Stop()
 #endif
 #include "../../Stability/Stability.h"
 #include "../StabFmt.h"
-#line 141
 // FUNCTION: SH3 0x00510a90
 int SubCmd::AimTorpedo(unit_Submarine *sub, int index, float speed, float depth, float gyro, float runTime, float spread)
 { CP_SUBCMD_AIMTORPEDO(depth, index)

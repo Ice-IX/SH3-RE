@@ -38,12 +38,6 @@ public:
 // The runtime class "MoveCannon" (category 1000); properties and input are described in
 // MoveCannon.cpp.  m_f74 is the current traverse rate (rad per frame), m_f78 the elevation
 // for the current range (rad), m_b7D "range already changed this frame".
-//
-//
-//
-//
-//
-//
 // (These comment lines keep CreateInstance's EngAlloc on its original line, 48.)
     { return new(__FILE__, __LINE__) MoveCannon(list, id); }
 };

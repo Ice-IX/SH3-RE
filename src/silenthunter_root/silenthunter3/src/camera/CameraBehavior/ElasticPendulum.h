@@ -19,8 +19,6 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual void Reset();
-    //
-    //
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CElasticPendulum(*this); }
     void Init();
@@ -53,7 +51,6 @@ public:
     // With m_bAlign set (first frame of CMechPendulum) the object is simply aligned with F.
     //
     // (These comment lines keep the EngAlloc below on its original line, 58.)
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CElasticPendulum(list, (sObject *)id0); }
 };
@@ -65,14 +62,10 @@ class CMechPendulum : public CElasticPendulum
 public:
     CMechPendulum(sRuntimeInstance **list, sObject *owner = 0);
     CMechPendulum(CMechPendulum &other);
-    //
-    //
     virtual unsigned int GetClassID() { return MECHPENDULUM_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == MECHPENDULUM_CLASSID || CElasticPendulum::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-    //
-    //
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CMechPendulum(*this); }
     void Init();
@@ -86,8 +79,6 @@ class CRuntimeMechPendulum : public CRuntimeElasticPendulum
 public:
     CRuntimeMechPendulum();
     virtual unsigned int GetClassID() { return MECHPENDULUM_CLASSID; }
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CMechPendulum(list, (sObject *)id0); }
 };

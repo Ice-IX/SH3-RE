@@ -30,7 +30,6 @@ static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash f
 #include "../../Mission/Logging.h"      // CLogbook, CLogText (the crew groups)
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units)
 #include "../../Sim/AIHumanSub.h"       // cmdr_AIHumanSub (the player's sensor rates)
-#line 28
 // The gui dials (Menu library; m_values[0] +0x10, [1], [5] +0x24, [8] +0x30, [9] are read).
 #include "../../Menu/Gui/GuiDials.h"
 
@@ -46,11 +45,6 @@ static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash f
 #define MOD_UI_NATIVE(cam)
 #define MOD_UI_REAPPLY(cam)
 #endif
-#line 37
-
-
-
-
 
 // The button index of a layout button id (0x3f030001..6), -1 if none.
 // FUNCTION: SH3 0x0047b060
@@ -111,7 +105,6 @@ inline bool ShowLayoutItem(MenuItem* item, bool show, bool buttonsOnly)
 }
 
 #include "PageLayout.h"
-#line 166
 
 // The crew groups are the entries (CLogText: m_nC crew bar lines, m_pszText the group name, m_nCateg the order
 // id (string 0x816 + id, -1 none), m_nTime) of the mission's fourth log book, CMisUnitsConfig::m_log3 (.crp);
@@ -125,7 +118,6 @@ inline CMisUnitsConfig* UnitsCfgL()
 {
     return g_pGame->m_sim->m_units;
 }
-#line 217
 inline int SumCrew(CLogText* n)
 {
     int sum = 0;
@@ -134,10 +126,6 @@ inline int SumCrew(CLogText* n)
     return sum;
 }
 // (the crew bar's scroll state m_188 is a MenuSlider: "MsgSlider", 0x3f040003)
-
-
-
-
 
 // FUNCTION: SH3 0x0047b190
 bool CPageLayout::IsCrewBarShown()
@@ -269,10 +257,6 @@ bool CGameInfo::IsAbove5fd858()
 
 
 // The largest of a point's detection rates (SH3Sim's CAIPoint::MaxRate 0x10016710; sh3.exe has its own copy).
-
-
-
-
 
 // FUNCTION: SH3 0x0047b640
 float CAIPoint::MaxRate()
@@ -561,11 +545,6 @@ bool CPageLayout::OnScrollButton(unsigned int id)
 }
 
 // (GetTimeComprManager()->IsLimited: Utils/UtilsInterfaces.h)
-
-
-
-
-
 
 // The integer part of a float (the 2^23 trick).
 inline int FloatBitsInt(float f)
@@ -1095,12 +1074,6 @@ bool CPageLayout::OnLayoutButton(unsigned int id)
 }
 
 // (the unit the crew order menu is opened for is a contact: sUnitContact m_type, m_bRemoved; MisCmd)
-
-
-
-
-
-
 
 // Opens the crew order menu for a unit, or gives the "always" order of its category.
 // Only outside the condition CGameSim::IsInRange(player platform), in a career-flagged game

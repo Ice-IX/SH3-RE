@@ -13,7 +13,6 @@ typedef int VsOrdPin0,VsOrdPin1,VsOrdPin2,VsOrdPin3,VsOrdPin4,VsOrdPin5,VsOrdPin
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
-#line 11
 
 extern CPageMessage* g_pExitPrompt_r3;  // Game.cpp, 0x54499c
 extern CIniFile g_MainCfg;              // Main.cpp, 0x544698

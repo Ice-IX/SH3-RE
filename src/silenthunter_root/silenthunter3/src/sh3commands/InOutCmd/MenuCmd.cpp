@@ -3,7 +3,6 @@
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "MenuCmd.h"
 #include "../../Stability/Stability.h"
-#line 6
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_MenuCmdLink;
 
@@ -395,28 +394,6 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
 
 MenuCmd::~MenuCmd() { delete g_pMenu; }   // inlined into ??_GMenuCmd; FITTED (emission order)
 MenuCmd::MenuCmd(sRuntimeInstance **list) : InOutCmd(list) { m_page = 0; m_interface = 0; m_eventCam = 0; m_curCmd = 0; m_prevCmd = 0; m_curParam = 0; m_prevParam = 0; m_fastSpeed = 5.0f; m_slowSpeed = 0.2f; }   // inlined into CreateInstance; FITTED (emission order)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // FUNCTION: SH3 0x0050fe00
 void MenuCmd::OpenPage(unsigned int id)

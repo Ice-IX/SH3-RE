@@ -14,11 +14,6 @@ VisibleUnderWaterClass::VisibleUnderWaterClass()
 // BeforeRender cuts the controller list after itself (keeping the rest in g_pStoppedRender)
 // and returns false, so neither the object nor the following controllers render; AfterRender
 // relinks them.  Other cameras (reflections, impostors) are not affected.
-//
-//
-//
-//
-//
 // (The comment lines here pad the EngAlloc call to its original line, 23.)
         new(__FILE__, __LINE__) CCopyProp("Under", "bool", "YES for visible only under water and NO for visible only above water", (void *)offsetof(VisibleUnderWater, m_bUnder), 1, 0));
 }

@@ -9,7 +9,6 @@
 #include "../Stability/Stability.h"
 inline float RandomRange(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10)) + min; }
 #include "../Kernel/FastMath.h"   // FastInvSqrt, FastSqrt
-#line 12
 static float RandomBetween(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min); }   // == Flash.cpp's RandomRange (ICF); our name
 inline void RainAdd(float *a, const float *b) { a[0] += b[0]; a[1] += b[1]; a[2] += b[2]; }   // P4b: RainAdd, Action's vector adds (stored per step, as the original)
 // The rain: DropsNumber streaks (head and tail colour/alpha, random size MinSize..MaxSize) kept in
@@ -19,9 +18,6 @@ inline void RainAdd(float *a, const float *b) { a[0] += b[0]; a[1] += b[1]; a[2]
 // set by SEnvMgr's weather) moves toward its target at RainIntensityChangeSpeed and decides how
 // many drops are drawn.
 // (The '//' lines keep the EngAlloc __LINE__ values of this file in place.)
-//
-//
-//
 // FUNCTION: ENVSIM 0x10004ed0
 RainClass::RainClass()
 {
@@ -169,13 +165,6 @@ void Rain::Action(float dt)
 #undef RAIN_ROOT
         InitDrops();
         if (!obj->geometry) {
-            //
-            //
-            //
-            //
-            //
-            //
-            //
             obj->geometry = new(__FILE__, __LINE__) sGeometry(0);
             obj->geometry->refcount++;
             obj->geometry->numMaterials = 1;

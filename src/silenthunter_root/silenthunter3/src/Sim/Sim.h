@@ -32,17 +32,6 @@
 // others only hold the pointer.  (Was a FITTED stand-in with m_pScene +0xC4 and m_814: the real
 // class's m_loader, whose World() is the world root at +0x2240, and m_814.)
 class CGameSim;
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // A link to another sRefTarget: the link sits in the target's subObjects list, so the target
 // deletes it (DeleteMe) when it dies; the link then clears *m_ppNotify and tells its owner.

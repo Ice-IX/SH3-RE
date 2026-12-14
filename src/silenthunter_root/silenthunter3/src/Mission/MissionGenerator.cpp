@@ -107,7 +107,6 @@ static inline void SplitTime(long time, long* hour, long* minute)
 }
 
 #include "../Kernel/FastMath.h"   // FastFloatToInt
-#line 114
 
 // FUNCTION: SH3 0x004bc480
 inline void GetMapSquare(double x, double z, int* lonSq, int* latSq, int* subX, int* subZ, float* offX, float* offZ)   // inline (FITTED, pb25): TerUtils.cpp has the same definition (its GetHeight frame)
@@ -360,42 +359,6 @@ bool CMissionGenerator::IsNearShallows(CEarthCoords center)
 // The blank lines in this file are padding: AddEscorts, AddPlayerSubs and Generate are placed
 // so that their EngAlloc calls keep sh3.exe's __LINE__ values (429/450, 550, 692/744).
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Trims or fills the target group: the merchants (types 0..4) to the traffic setting and
 // the warships to the escort setting, deleting random surplus units and cloning random
 // units for missing ones.
@@ -493,62 +456,6 @@ void CMissionGenerator::AddEscorts(CMission* mission, CUnitGroup* group, long da
         unit->m_nCrewRating = 4;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Creates the human players' submarines (one per player, at least one) of the selected
 // country/class and places them around the target group: one sub ahead of the group, or
@@ -649,55 +556,6 @@ void CMissionGenerator::AddPlayerSubs(CMission* mission, CUnitGroup* group, long
     }
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Build a random mission and write it to `file`; false if disabled or no target was found.
 // FUNCTION: SH3 0x004be820
 bool CMissionGenerator::Generate(const char* file)
@@ -751,23 +609,6 @@ bool CMissionGenerator::Generate(const char* file)
     mission->m_nWeatherInterval = 2 - RandomScaled(-94.0);
     mission->m_bSeaType = false;
     ApplyDates(mission);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     CMissionEngine* engine = new(__FILE__, __LINE__) CMissionEngine;
     engine->Init(mission, Random32());

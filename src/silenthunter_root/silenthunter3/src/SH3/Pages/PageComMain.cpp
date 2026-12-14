@@ -24,7 +24,6 @@
 inline sRuntimeInstance* FindComObject(unsigned id) { return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL; }   // FindGameObjectL's body (PagesL_ext.h is included behind ResetAlpha)
 typedef char size_check_CPageComMain[sizeof(CPageComMain) == 0x270 ? 1 : -1]; static const char s_szUbiCom[] = "Ubi.Com"; static const char s_szUserFile[] = "user.dat"; static const char s_szLoginChars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789&+-=_().,;:'\"!?/%%\xb0@\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7\xe4\xf6\xfc\xe0\xe1\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // rdataA: the object's plain .rdata 0x525db8 (sh3.exe's second "Ubi.Com": Game.obj's literal is 0x51f61c), "user.dat" 0x525dc0, the edit box's charset 0x525dd0 (8-aligned: 116 bytes)
 #include "../../Stability/Stability.h"
-#line 27
 // atlconv.h / atlexcept.h / atlcore.h / atlsimpstr.h helpers emitted by this TU:
 // FUNCTION: SH3 0x004881b0 ATL::_AtlGetThreadACPFake
 // FUNCTION: SH3 0x00488210 ATL::_AtlGetThreadACPReal
@@ -37,22 +36,9 @@ typedef char size_check_CPageComMain[sizeof(CPageComMain) == 0x270 ? 1 : -1]; st
 
 // The Ubi.com game object of the session: INetGame (NetSettings.h).
 
-
-
-
-
-
-
-
-
-
-
-
 #define ComGame() GetSessionGame()
 
 extern CIniFile g_MainCfg;                                                      // Main.cpp, 0x544698
-
-
 
 // FUNCTION: SH3 0x00488270
 CPageComMain::CPageComMain(MenuItem* parent, const char* name)
@@ -67,9 +53,6 @@ CPageComMain::CPageComMain(MenuItem* parent, const char* name)
     m_remember = true;
     m_disconnect = true;
 }
-
-
-
 
 // Page opened: shows the Ubi.com status line and starts on the login form.
 // FUNCTION: SH3 0x00488330

@@ -39,11 +39,6 @@ float __cdecl AddAngles(float a, float b);                          // 0x4bc400 
 float __cdecl RandomFloat(float lo, float hi);                      // 0x417ee0
 inline float Dot3(float* a, float* b); inline void Sub3(float* o, float* a, float* b); inline int RealisticSensors(); inline SYSTEMTIME* SimTime();   // fableL12: the four helpers are defined at the end of the file. sh3.exe has Detect, UpdateSensors, UpdateOmniscient and Action (their users) behind the constructor and its `scalar deleting destructor': the object's end phase, i.e. functions that stand in front of something they call (re/docs/cl-emission-order.md, fableL12)
 inline void SensorsArr() { sAutoPointer a[10]; }   // FITTED (emission order, fableL12): never called. It requests the vector constructor / destructor iterators in front of the class's functions; without an earlier request ~CSensorsCtl and the constructor (m_sensors[10]) are deferred to the end phase, and sh3.exe has both in place (0x518140 behind IsKindOf, 0x518670 behind BeforeRender). Stands in for a header inline of the original with an sAutoPointer array
-//
-//
-//
-//
-//
 
 #include "../Sim/Sensor.h"        // obj_Sensor (the target's sensors: cmdr_AIFight::GetSensor)
 #include "../SH3Collisions/SH3ColManager.h"   // the terrain ray test (CGameSim +0x818)
@@ -165,7 +160,6 @@ int CSensorsCtl::Message(int msg, unsigned int a, unsigned int b)
 #define CP_SENSORS_ACTIVE(i)                    true
 #define CP_SENSORS_NIGHT_FOG(fogEnd)            fogEnd
 #endif
-#line 323
 // Per-frame state of each collected sensor, ahead of the detection pass:
 //  * its height above the sea (m) and whether it is above or below the local wave surface;
 //    air sensors (visual, radar, RWR, DF) are off under water, sonar and hydrophone above it,

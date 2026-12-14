@@ -16,8 +16,6 @@
 // entry not marked Always, the object's original local transform (saved on the first
 // message) is restored instead.  The rotation copy keeps the unselected Euler angles; the
 // angle convention depends on the axis set (s_RotModes).
-//
-//
 // (Comment lines in this block are line-number padding for the EngAlloc calls on 26-31.)
 // FUNCTION: CAMERABEHAVIOR 0x10003700
 CRuntimeCameraPositioner::CRuntimeCameraPositioner()

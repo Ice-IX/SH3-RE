@@ -16,8 +16,6 @@ InteriorLightClass::InteriorLightClass()
 // ancestor of kind 9 (the interior sector), so the light is applied to the whole sector, and
 // bumps sCamera::dLightState (the engine's light-list change counter) whenever it moves; it
 // goes back when the light loses its parent and deletes itself when the light is gone.
-//
-//
 // (The comment lines here pad the EngAlloc calls to their original lines 22-23.)
         new(__FILE__, __LINE__) CCopyProp("DayLightColor", "color", "Day light color", (void *)offsetof(InteriorLight, m_nColor), 4,
         new(__FILE__, __LINE__) CCopyProp("NightLightColor", "color", "Night light color", (void *)0x48, 4, 0)));

@@ -11,7 +11,6 @@ STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
 #include "../game/GameSim.h"          // CGameSim, g_pSim
 #include "MisFight.h"
 
-#line 21
 
 extern struct _SYSTEMTIME g_StartDate;                        // 0x554a8c
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0
@@ -22,13 +21,9 @@ int __cdecl GetUnitCategory(int type);                      // 0x47b6b0
 // --- Views of objects owned by other TUs (only the members used here) -------------
 #include "ContactSettings.h"
 
-#line 36
 
 #include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (Menu/RadioReports.cpp)
-
-#line 44
-
 
 #include "TDC.h"
 
@@ -119,30 +114,6 @@ inline sUnitContact* LookupContact(CTypeID* unit)   // not static (FITTED, item 
 // - Contacts are MessageNet objects (type 0xc317): the manager's InstantSave posts them all,
 //   HandleMessage links received ones into the list (the own one replaces g_pOwnContact).
 // (The blank lines below are padding for the __LINE__ users on lines 312 and 415.)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Warship / merchant type ranges; the out-of-line copies fold with PageMuseum.cpp's (0x467300, 0x467320).
 inline bool IsWarshipType(int type) { if (type >= 0 && type <= 13) return true; return false; }
@@ -258,13 +229,6 @@ sUnitContact* CContactsManager::UpdateContact(CTypeID* unit, unsigned long time,
         g_pRadioReports->AddContact(c);
     return c;
 }
-
-
-
-
-
-
-
 
 // The player's own unit is a contact too (g_pOwnContact), refreshed every frame.
 // FUNCTION: SH3 0x004b3490
@@ -715,36 +679,6 @@ sUnitContact* CContactsManager::FindNearestEx(CEarthCoords* pos, int side, unsig
 }
 
 // Axis-aligned box test; box = {min[3], max[3]}.
-//
-//
-//
-//
-//
-
-
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
 
 // The MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream (the out-of-line copies live in
 // other objects, except ReadBytes, defined here).
@@ -836,457 +770,26 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
 }
 
 // Distance along the ray origin + t*dir to the box {min[3], max[3]}, 0 when missed.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // Contact list navigation: 0 own unit, 1 last contact, 2 next, 3 previous.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // Next/previous selectable target object after `current` (a scene object).
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // The periscope/UZO bearing forwarded to the TDC (PeriscopeView.cpp's callers).
-//
-//
-//
-//
-//
 
-//
-//
-//
-//
-//
 
 // ---------------------------------------------------------------------------
 // CSubTargeting: the player's targeting (TDC, selection, guns).
 // ---------------------------------------------------------------------------
 
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-#line 1153
-#line 1163
-#line 1167
 bool __cdecl IsOrdnanceType(int type);                       // 0x467360
 float __cdecl GetSpeedKnots(class unit_Ship* unit);             // 0x4b7f90 (Logging.cpp)
 
 // Contact under the view ray of the periscope/UZO camera (fresh, enemy-visible contacts only).
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // True when terrain rises above the contact's depth within `range` metres ahead of it.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // Unit under the view ray (all scene units, not only contacts); with `track` it is also
 // reported as a fresh visual contact (g_pHighlighted).
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // Per-frame update of the player's targeting.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//

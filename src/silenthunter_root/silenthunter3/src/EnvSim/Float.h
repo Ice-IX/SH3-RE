@@ -9,7 +9,6 @@
 // The game root's water surface: CGameSim::m_water (root + 0x2A8); its geometry is the waves' 65x65
 // height grid, tiled every 3 cells (FloatGetHeight below).
 #include "../Sim/SimScene.h"   // CGameSim, CWaterObject
-#line 20
 
 // Keeps its object's Y axis up and its origin FloatingHeight above the water surface.
 class Float : public sController

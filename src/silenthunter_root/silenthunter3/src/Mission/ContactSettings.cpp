@@ -91,10 +91,6 @@ void CContactSettings::Load()
 }
 
 #include "MisFight_inlines.h"   // AirStrikeFoldPin, Zero3, ClampET
-#line 96
-
-
-
 
 // Once every g_AirStrike.m_nStepsBetweenSessions logic steps: collects the air bases
 // (airfields and carriers) in range of the player and the possible targets, then for every
@@ -154,38 +150,12 @@ int CContactSettings::GetSpeedClass(float speed, int category, int unitType)
     return i;
 }
 
-
-
-
-
 //////////////////////////////////////////////////////////////////////////////
 // Crew AI tasks
 //////////////////////////////////////////////////////////////////////////////
 
 // The base task's compiler-generated members (shared by identical-code folding with the
 // trivial derived ones):
-
-
-#line 171
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 #include "MisFightSim.h"   // the engine classes read by MisFight.cpp / CrewAI.cpp / ContactSettings.cpp
 int OppositeSide(int side);         // 0x4bc460 (MissionGenerator.cpp)
@@ -206,8 +176,6 @@ float __cdecl GetMaxSpeedKnots(void* unit);    // 0x4b7fe0 (Logging.cpp)
 
 // Turn the boat to the ordered heading (order 0x9d).
 
-
-
 int __cdecl RandomInt(int n);       // 0x417f30
 
 // Navigation along the plotted course while the alert task is in mode 1: advances the
@@ -220,15 +188,6 @@ int __cdecl RandomInt(int n);       // 0x417f30
 class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
 
-
-
-
-
-
-
-
-
-
 float GetObjectHeading(sController* unit);                // 0x4b7f40 (Logging.cpp)
 
 bool __cdecl IsOrdnanceType(int cls);      // 0x467360
@@ -240,26 +199,16 @@ bool __cdecl IsLandType(int cls);                          // 0x467340 (types 30
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
 void __cdecl VecSub(float* out, float* a, float* b);                // 0x449be0
 float AddAngles(float a, float b);                                  // 0x4bc400
-#line 245
 // Can weapon `w` engage `unit` (controller `ctl`)?  Checks the target class, range,
 // traverse and elevation arcs, the shell's arc against the target's superstructure and
 // against any ship in between, and the terrain on the line of fire.  Returns the bearing
 // to aim at and the elevation.
 
-
-
-
 //////////////////////////////////////////////////////////////////////////////
 // Crew task helpers
 //////////////////////////////////////////////////////////////////////////////
 
-
-
-
 // Sweep callbacks used by the gun crews to find a target (return 0 to stop the sweep).
-
-
-
 
 bool __cdecl HasDeckGun(class unit_Ship* unit);    // 0x4b81a0
 bool __cdecl HasAAGun(class unit_Ship* unit);      // 0x4b8260
@@ -267,13 +216,9 @@ bool __cdecl HasAAGun(class unit_Ship* unit);      // 0x4b8260
 
 void Selection_Set(sUnitContact* c, int kind, int param);   // 0x4b8bf0 (MisSelection.cpp)
 
-
-
 bool __cdecl IsSubmarineType(int cls);    // 0x4672e0
 bool __cdecl IsSurfaceType(int cls);   // 0x467300
 bool __cdecl IsWarshipOrSubClass(int cls);   // 0x490900 (types 0-13, 100-104)
-
-
 
 // CRadioReports::PlayCrewSound 0x492800: Menu/RadioReports.h (through MisFight.h)
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
@@ -281,32 +226,10 @@ bool SendCommand(int cmd, int a, int b, int c);             // 0x50fa20
 
 
 #include "GunCrewHelpers.h"     // CrewUnit, StopGun, RandomBetween, AnyGunCanAim, SelectInSights, ContactTarget, FastSqrt
-#line 285
-
-
-#line 306
-
-#line 315
 
 // Aim error of the AA guns: grows with the range and with the crew's inaccuracy.
 
-
-
-
-
-
-#line 324
-
-#line 334
-
-#line 336
-#line 337
-
-#line 376
-
-
 #include "GunTargets.h"   // g_pDeckTarget 0x5547f4 / g_pAAGunTarget 0x5547f8 (MisSelection.cpp: the contacts selected for the guns)
-#line 387
 
 
 // g_pAAGunTarget 0x5547f8: GunTargets.h (MisSelection.cpp: contact selected for the AA guns)
@@ -316,9 +239,6 @@ bool __cdecl IsBowAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer
 bool CanAAGunsAim(sUnitContact* c, CGunCrewTask* t);
 bool IsAircraftApproaching(sUnitContact* c, CGunCrewTask* t);
 
-
-
-
 extern int g_nDeckGunFireAtWill;         // 0x5547fc (MisSelection.cpp)
 float __cdecl RandomFloat(float lo, float hi);                          // 0x417ee0
 
@@ -326,12 +246,10 @@ float __cdecl RandomFloat(float lo, float hi);                          // 0x417
 void __cdecl VecTransform(float* out, void* xform, float* in);    // 0x44c080
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
-#line 407
 
 // Lead point of a moving target for a projectile flight time t (sh3.exe 0x4a5010).
 void __cdecl ComputeLead(float* out, float* pos, float* velocity, float t);
 float MaxOf(float a, float b);
-#line 416
 
 
 // The torpedo-room/gun target the crew is working on (CSubTargeting+0x20 -> +0x1c).
@@ -344,27 +262,9 @@ class wpn_SubTorpedoSys;   // Sim/SubTorpedoSys.h (0x4b82c0 takes the TDC's tube
 int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, float aob, float speed,
                           float torpSpeed, float depth, float* gyro, float* gyro2);   // 0x4b82c0
 
-#line 475
 
 // (Weapon-station helpers; moved here from the top of the file to make room for the
 //  air-strike functions, whose __LINE__s are fixed.)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // All functions of the range are written.
 // Written as first drafts (STUB): 0x4bf4d0 UpdateAirStrikes (EngAlloc line 244 exact;

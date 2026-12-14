@@ -45,26 +45,6 @@ GenHeightControlClass::GenHeightControlClass()
 // effect) and the generators run only while that height lies within [Min, Max]
 // (defaults 0 and 1).  Typical use: exhaust or spray that must stop when the emitter is
 // under water or too high.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         new(__FILE__, __LINE__) CCopyProp("Min", "float", "Under this limit, the particles generator is stopped.", (void *)0x44, 4,
         new(__FILE__, __LINE__) CCopyProp("Max", "float", "Over this limit, the particles generator is stopped.", (void *)0x48, 4, 0)));
 }
@@ -94,7 +74,6 @@ void GenHeightControl::Action(float dt)
         if (c->IsKindOf(PARTICLEGENERATOR_CLASSID))
             ((ParticleGenerator *)c)->m_bStopped = off;
 }
-#line 80 // LAYOUT
 
 // FUNCTION: SH3CONTROLLERS 0x10009670
 GenSpeedControlClass::GenSpeedControlClass()
@@ -110,50 +89,6 @@ GenSpeedControlClass::GenSpeedControlClass()
 // effect from Max on, with an ease-out curve in between.  If Max <= Min the controller only
 // keeps re-checking (nothing is saved).  Note: GenHeightControl and GenSpeedControl share the
 // class id 0x30590CAA in the original.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         new(__FILE__, __LINE__) CCopyProp("Min", "float", "Min speed to start interpolate.", (void *)offsetof(GenSpeedControl, m_fMin), 4,
         new(__FILE__, __LINE__) CCopyProp("Max", "float", "Max speed to stop interpolate.", (void *)offsetof(GenSpeedControl, m_fMax), 4, 0)));
 }
@@ -174,83 +109,6 @@ GenInvisibleControlClass::GenInvisibleControlClass()
 //   make_global    (default on): the object is moved up to the outermost ancestor of kind 9
 //                  and made visible again, so the smoke/fire it emits stays in the world
 //                  after the part it was attached to has gone
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         new(__FILE__, __LINE__) CCopyProp("stop_particles", "bool", "Stop particle generators when owner object is invisible.", (void *)0x40, 1,
         new(__FILE__, __LINE__) CCopyProp("make_global", "bool", "Make global the owner object when it is invisible.", (void *)0x41, 1, 0)));
 }
@@ -280,7 +138,6 @@ void GenInvisibleControl::Action(float dt)
             }
     }
 }
-#line 246 // LAYOUT
 
 // FUNCTION: SH3CONTROLLERS 0x10009c00
 void GenSpeedControl::Action(float dt)

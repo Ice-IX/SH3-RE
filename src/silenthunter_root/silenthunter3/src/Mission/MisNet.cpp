@@ -561,35 +561,6 @@ void CWPReachedMsg::Serialize(CMsgStream* s)
     ar->SerializeInt(m_nWaypoint);
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Instant save: replicate the unit report times, 3D unit data, event states and the
 // mission-logic state to the messenger.
 // FUNCTION: SH3 0x004c78e0
@@ -598,14 +569,12 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
     int i;
     for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
         CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
-        CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg(); /*@845*/
+        CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg();
         msg->Init(m_id, unit->m_ID, unit->m_dReportTimer);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         if (unit->m_bPersistent) {
 
-
-
-            C3DUnitsDataMsg* data = new(__FILE__, __LINE__) C3DUnitsDataMsg(); /*@852*/
+            C3DUnitsDataMsg* data = new(__FILE__, __LINE__) C3DUnitsDataMsg();
             data->Init(m_id, unit->m_ID, unit->m_nCurWaypoint);
             MsgNet::GetDefaultMessenger()->Post(data, 0, 0);
         }
@@ -614,14 +583,12 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
         CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i]; STAB_DO(if (!group->m_pLeader) continue)   // MIS-08: no report-time / 3D messages for a leaderless group
 
 
-        CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg(); /*@861*/
+        CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg();
         msg->Init(m_id, group->m_ID, group->m_pLeader->m_dReportTimer);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         if (group->m_pLeader->m_bPersistent) {
 
-
-
-            C3DUnitsDataMsg* data = new(__FILE__, __LINE__) C3DUnitsDataMsg(); /*@868*/
+            C3DUnitsDataMsg* data = new(__FILE__, __LINE__) C3DUnitsDataMsg();
             data->Init(m_id, group->m_ID, group->m_pLeader->m_nCurWaypoint);
             MsgNet::GetDefaultMessenger()->Post(data, 0, 0);
         }
@@ -632,7 +599,7 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
             CRandomUnitGroupInst* inst = group->m_instances.m_data[j];
 
 
-            CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg(); /*@879*/
+            CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg();
             msg->Init(m_id, inst->m_ID, inst->m_dReportTimer);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         }
@@ -640,15 +607,13 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
     for (i = 0; i < g_pSim->m_mission->m_events.m_size; i++) {
         CEvent* ev = g_pSim->m_mission->m_events.m_data[i];
 
-
-
-        CEventsStateISMsg* msg = new(__FILE__, __LINE__) CEventsStateISMsg(); /*@889*/
+        CEventsStateISMsg* msg = new(__FILE__, __LINE__) CEventsStateISMsg();
         msg->Init(m_id, ev);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
     }
 
 
-    CMissLogicSaveMsg* state = new(__FILE__, __LINE__) CMissLogicSaveMsg(); /*@895*/
+    CMissLogicSaveMsg* state = new(__FILE__, __LINE__) CMissLogicSaveMsg();
     state->Init(m_id);
     MsgNet::GetDefaultMessenger()->Post(state, 0, 0);
     PostLastAttackers();    // AI-03 (FixSaveLastAttacker; MisUnits.cpp): the ships' last attackers, behind the original messages

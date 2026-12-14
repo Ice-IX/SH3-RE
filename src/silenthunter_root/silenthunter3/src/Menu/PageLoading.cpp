@@ -32,7 +32,6 @@
 #endif
 #include "PageLoading.h"                    // CLoadingPage
 #include "../Stability/Stability.h"
-#line 20
 #define LOAD_PROGRESS_MSG 0x194e
 static const float s_barColor[4] = { 187.0f / 255.0f, 27.0f / 255.0f, 57.0f / 255.0f, 1.0f };   // rdataA: the object's plain .rdata 0x526510 (nothing reads it: UpdateBar's three uses fold to immediates, the alpha is m_alpha)
 extern sVirtual *g_loadProgress;       // 0x56663c (scene.cpp)
@@ -65,10 +64,6 @@ inline sRuntimeClass *GetSoundMgrClass()
     static sRuntimeClass *cls = sRuntimeClass::GetRuntimeClass("SoundMgr");
     return cls;
 }
-
-#line 96
-
-#line 115
 
 // The page plus the first m_drawn dots of the progress path.
 // FUNCTION: SH3 0x00492e10

@@ -17,7 +17,6 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == FOLLOWPATHMSGMONITOR_CLASSID || sController::IsKindOf(id); }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
     virtual sRuntimeClass *GetRuntimeClass();
-    //
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CFollowPathMsgMonitor(*this); }
 };

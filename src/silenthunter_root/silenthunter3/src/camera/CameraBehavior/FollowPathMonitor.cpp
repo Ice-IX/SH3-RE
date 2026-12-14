@@ -38,7 +38,6 @@ struct CFPMGoNowAction : public CGraphElem
     }
 };
 
-//
 // FUNCTION: CAMERABEHAVIOR 0x100060d0
 CRuntimeFollowPathMonitor::CRuntimeFollowPathMonitor()
 {
@@ -92,9 +91,6 @@ CFollowPathMonitor::~CFollowPathMonitor()
 //
 // (The comment lines here are line-number padding: the EngAlloc calls on lines 46-48, 102,
 // 123, 130 and 136 must keep their original __LINE__ values.)
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x100063e0
 int CFollowPathMonitor::Message(int msg, unsigned int p1, unsigned int p2)
 {
@@ -124,16 +120,9 @@ void CFollowPathMonitor::Action(float dt)
         if (m_szEventFunc)
             CAction::RegisterAction(m_szEventFunc,
                                     (CAction *)new(__FILE__, __LINE__) CFPMEventAction(this), (EActionType)0);
-        //
-        //
-        //
-        //
         if (m_szFreezeFunc)
             CAction::RegisterAction(m_szFreezeFunc,
                                     (CAction *)new(__FILE__, __LINE__) CFPMFreezeAction(this), (EActionType)1);
-        //
-        //
-        //
         if (m_szGoNowFunc)
             CAction::RegisterAction(m_szGoNowFunc,
                                     (CAction *)new(__FILE__, __LINE__) CFPMGoNowAction(this), (EActionType)1);

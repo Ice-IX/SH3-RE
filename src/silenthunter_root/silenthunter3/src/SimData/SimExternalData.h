@@ -64,46 +64,6 @@ inline long HashName(char const *s)
     return h;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Heap copy of a C string (0 for a null pointer).
 inline char *StrDup(char const *s)
 {

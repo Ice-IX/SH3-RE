@@ -80,28 +80,12 @@ int RleDecode16(char *dst, char *src, int len)
 // metres anywhere on the map.  Tiles at 85 N and beyond get a random polar ice cap (AddPolarIce).
 // Map units are metres (Terrain.cpp converts scene positions, 10 m units, with * 10 and heights
 // with * 0.1), so the game's globe has 120 km per degree and a sample every 200 m.
-//
 #ifdef CP_ENABLED                   // community-patch hook (stiebler.shallow_water_asdic, WP8; docs/community-patches/PLAN.md)
 #include "../CommunityPatches/CPStieblerSim.h"
 #else                               // the byte-identical build: nothing (no include: it takes a $L number)
 #define CP_ASDIC_HEIGHT(h)
 #endif
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
-//
-//
-//
 
 #define TILE_HEIGHT_RES 126         // quantised heights per tile side (120 + 6 border)
 #define TILE_HEIGHT_N   120
@@ -115,92 +99,9 @@ int RleDecode16(char *dst, char *src, int len)
 // height data: <tile>RS.RL  (int unpacked size, then 8-bit RLE stream)
 // mask data:   <tile>MK.RL2 (int unpacked size, then 16-bit RLE stream)
 // (QuantizeHeight, the quantiser of a height in metres to the nearest s_heights entry at or above it: TerHeights.h)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
 // Read a whole file from `offset` on into a new[] buffer (plain stdio, not the big-file
 // manager); 0 when the file is missing, shorter than offset, or the read comes up short.
 // FUNCTION: SH3 0x00506e40
@@ -225,56 +126,6 @@ char *LoadFilePart(char *file, int offset)
     return data;
 }
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // DecodeHeights: size x size height bytes -> new[] heights in metres (s_heights lookup).
 // EncodeHeights: the inverse, each height quantised to the nearest table entry at or above it.
 // FUNCTION: SH3 0x00506ed0
@@ -301,27 +152,6 @@ unsigned char *EncodeHeights(float *src, int size)
     return out;
 }
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // Upsample an n x n cell height grid (src: (n + 6)^2 samples, a 3-sample border round the
 // cells) by k: every cell becomes a bicubic Bezier patch through its 4 x 4 neighbourhood,
 // sampled k x k times, giving (n * k + 1)^2 heights.  LoadTile: n = 120, k = 5 -> 601 x 601.
@@ -471,7 +301,6 @@ void CTerrainTiles::Flush()
 }
 
 #include "../Kernel/FastMath.h"   // RandomUnit
-#line 478
 // Polar ice: north of 85 N the whole tile becomes random heights of table index 56..71 (16..46 m); the 85 N tile gets a band of random depth (3..50 samples, changing every second column) from its north edge.  Seeded with m_id (repeatable), the global seed restored.
 // FUNCTION: SH3 0x005074b0 (pin pass: MATCH with the zero-trip pin on the brace line; without it sh3.exe adds m_data to m_sizeX * y before indexing with x and uses ecx/edx the other way round in the lat == 85 branch)
 void CTerrainTiles::AddPolarIce(CTerrainTile *tile)
@@ -515,37 +344,6 @@ void CTerrainTiles::AddPolarIce(CTerrainTile *tile)
 // CTerrainTile::`scalar deleting destructor'
 
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // Load one tile through the big-file manager (see the pipeline at the top of the file).  Every
 // failure (missing file, wrong unpacked size, out of memory, RLE size mismatch) logs an
 // "ERROR!" line through WriteMessage and returns 0.  The new tile is linked at the cache head.
@@ -602,13 +400,6 @@ CTerrainTile *CTerrainTiles::LoadTile(int lon, int lat)
     }
     delete[] data;
     // (padding: keeps the EngAlloc __LINE__ values of the original)
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     // coarse heights unpacked (126 x 126 bytes); now the 601 x 601 land/water mask
     sprintf(buf, "Data/Terrain/Data/%s/%sMK.RL2", name, name);
     maskData = 0;
@@ -660,16 +451,6 @@ CTerrainTile *CTerrainTiles::LoadTile(int lon, int lat)
     }
     delete[] maskData;
     // (padding: keeps the EngAlloc __LINE__ values of the original)
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     // metres -> x5 Bezier upsampling -> coastline mask -> requantised 601 x 601 bytes
     float *coarse = DecodeHeights((unsigned char *)heights, TILE_HEIGHT_RES);
     delete[] heights;

@@ -18,42 +18,6 @@
 // Members of the server's player (our views).
 #include "GSSocket.h"           // CGSSocket, CGSAddress (GSSocket.cpp, GSAddress.cpp)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include "SimpleCrypt.h"         // CSimpleCrypt (0x24c bytes): 0x10041100, 0x10040960, 0x10040970
 #include "GSByteFifo.h"         // SByteFifo (GSMessage.cpp)
 struct SPlayerStats

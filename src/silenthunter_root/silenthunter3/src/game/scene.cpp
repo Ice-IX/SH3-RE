@@ -12,7 +12,6 @@
 #include "../Stability/Stability.h"
 #include "../Stability/StateDump.h"    // [Debug] StateDump (before the #line: nothing below moves)
 #include "../Mission/MisFight.h"       // CCrewAI (m_crewAI)
-#line 5
 static bool g_bLoadErrors = false;  // 0x5661b4  (static: cl lets its store pass the pointer stores; zero-initialised: behind g_ctlType 0x5661b0, the object's only uninitialised global, and in front of the block at the end of the file)
 // (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer now, as g_triangleObject and g_bObjectFlag2: static as before (Answer's h[8] load for `|= 8' passes its store, 0x4da5be; fableS4), and at its address: behind DrawMuseum's statics, not in front of g_ctlType; fableL4, Answer's code unchanged)
 // FUNCTION: SH3 0x004d6910
@@ -30,8 +29,6 @@ CUnitInstance::CUnitInstance(sRuntimeInstance **list, CUnit *unit, CGameSim *sce
 inline CSkyController::CSkyController(sRuntimeInstance **list, CGameSim *scene) : sRenderController(list) { sController::Reset(); m_scene = scene; }
 inline CCrewFigure::CCrewFigure(sRuntimeInstance **list) : sRuntimeInstance(list) { m_extra = 0; m_headPart2 = 0; m_headPart1 = 0; m_head = 0; m_body = 0; m_rankTex = 0; m_rankCleared = false; }
 void AddLoadError(); void ReportLoadErrors(char *what); void SetDefaultMaterial(sObject *obj, sMaterial *mat, int flags); void AppendToList(sAutoList **list, sAutoList *node); void LinkList(sAutoList **list, sAutoList *node); void VecCopy(float *d, float *s); void VecDiff(float *out, float *a, float *b); void SetVector(float *v, float x, float y, float z); void SetPosition(sObject *obj, float x, float y, float z); void ReplaceMaterial(sObject *obj, sMaterial *from, sMaterial *to); void AddUnitModel(CGameSim *scene, char *name); void SetTexture(sGeometry *geom, char *tex, int bumpFormat); void LoadLogged(CSceneLoader *l, char *file); void LoadLoggedQuiet(CSceneLoader *l, char *file);   // the helpers are defined behind their users (fableL11: every CGameSim member below is an end-phase function in sh3.exe)
-//
-//
 // Part of sh3.exe (game library).  CGameSim is the 3D game world shown by the menus' 3D views
 // and the simulation: the scene loader, the object/unit model libraries (data/Library), the sea
 // (m_water), the terrain, the sky, the mission (SimData) and the career/game state (CGameInfo).
@@ -524,7 +521,6 @@ inline void LinkList(sAutoList **list, sAutoList *node)
 }
 
 #include "GameMath.h"   // SetPosition, VecCopy
-#line 522
 inline void VecDiff(float *out, float *a, float *b)
 {
     out[0] = a[0] - b[0];
@@ -532,8 +528,6 @@ inline void VecDiff(float *out, float *a, float *b)
     out[2] = a[2] - b[2];
 }
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
-#line 529
-#line 536
 
 // Replaces material `from` by `to` in a whole hierarchy.
 // FUNCTION: SH3 0x004d6bb0
@@ -617,7 +611,6 @@ void CSiblingSwitch::Action(float dt)
 #define CP_SCENE_NIGHT_FOG(fogEnd, above)       fogEnd
 #define CP_SCENE_POST_EFFECT(effect, strength, underwater)
 #endif
-#line 609
 
 // Loads a mission scene: the scene files, the mission, the player's submarine interior,
 // the intro camera, the sea and sky colours of the sea type, then the terrain.
@@ -634,12 +627,6 @@ void CGameSim::LoadScene()
     char *shadowName = shadow ? shadow->name : 0;
     if (shadow && !g_MainCfg.GetPrivateProfileYesNo("VIDEO", "DynamicShadows", false))
         shadow->name = "xxx";
-
-
-
-
-
-
 
     sRuntimeInstance *saved = sRuntimeInstance::globallist;
     sRuntimeInstance::globallist = 0;
@@ -802,12 +789,6 @@ void CGameSim::LoadMuseumScene()
     char *shadowName = shadow ? shadow->name : 0;
     if (shadow && !g_MainCfg.GetPrivateProfileYesNo("VIDEO", "DynamicShadows", false))
         shadow->name = "xxx";
-
-
-
-
-
-
 
     sRuntimeInstance *saved = sRuntimeInstance::globallist;
     sRuntimeInstance::globallist = 0;
@@ -1017,9 +998,6 @@ void CGameSim::DrawMuseum()
         // arguments evaluated right to left into an inline setter; plain member stores compute each
         // value right before its store
 
-
-
-
         cam->Render();
         sCamera::SetFog(0, 0, 0.0f, 0.0f, 1.0f);
         if (g_bUnderwater)
@@ -1158,11 +1136,7 @@ void CGameSim::LoadObjectLibrary()
         {
             do
             {
-                //
                 // (the same helper for the animation files)
-                //
-                //
-                //
                 LoadLoggedQuiet(m_loader, fd.name);
             } while (_findnext(h, &fd) == 0);
             _findclose(h);

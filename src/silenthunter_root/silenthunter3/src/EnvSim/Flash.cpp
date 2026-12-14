@@ -12,18 +12,6 @@ static int s_bDebugKey;             // 0x100200c4: the debug key was down last f
 // the controller's object in a random direction; a strike outside the camera's view is kept
 // only with a 30% chance.  In Debug mode key 0x63 triggers one strike straight ahead (+z).
 // (The '//' lines keep the property tree's EngAlloc __LINE__ values in place.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x10003040
 FlashClass::FlashClass()
 {

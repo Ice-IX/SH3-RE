@@ -42,7 +42,6 @@
 namespace MsgNet {
 
 // (INetTransport, the network transport the messenger uses: IMessengerDll.h)
-#line 56
 
 // Byte stream for message bodies (IMessage::Serialize).  Big-endian.  The same object reads or
 // writes (m_writing).  Begin/End bracket one message: if writing it overflowed the buffer, End

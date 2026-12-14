@@ -5,7 +5,6 @@
 #define ENVSIM_RAIN_H
 #include "EnvSim.h"
 #include "../Sim/SimScene.h"   // CGameSim: the game root
-#line 7
 
 #define RAIN_CLASSID    0x4081D3D1
 #define RAIN_MAXDROPS   2000
@@ -33,10 +32,6 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render);
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Rain(*this); }
 
     bool Wrap(RainDrop *drop, float *move);
@@ -78,15 +73,6 @@ public:
     RainClass();
     virtual unsigned int GetClassID() { return RAIN_CLASSID; }
 
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) Rain(list, (sRuntimeInstance *)id0); }
 };
 

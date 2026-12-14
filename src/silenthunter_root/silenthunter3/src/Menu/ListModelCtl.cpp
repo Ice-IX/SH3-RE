@@ -8,32 +8,6 @@
 #include "ListModelCtl_ext.h"
  // FITTED (emission order, fableL14): empty late inlines, defined on the last line. sh3.exe's object is in place up to Clear 0x4af640; then TSaveMsg's GetObjectType + thunk, ConfigObject .. SetLineText (sweep 1), the TSaveNetMsg group, the constructor, the destructor, OnReceive, RemoveLine (sweep 2), ??_GCNetChat, Serialize (sweep 3). The functions use the header inlines a /Yu compile releases behind the TU's text (SIDNet::IsNil, operator new / delete[], GetMultiplayerMaster, the NetStream helpers); these stand in for that unknown precompiled header.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // FUNCTION: SH3 0x004af200
 CListModelCtl::CListModelCtl(MenuListBox* list, void* model)
     : sController((sRuntimeInstance**)&list->controllers)

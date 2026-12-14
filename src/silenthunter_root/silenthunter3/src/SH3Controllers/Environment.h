@@ -18,8 +18,6 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == ENVIRONMENT_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) Environment(*this); }
 };

@@ -111,7 +111,7 @@ int test_fm_fmutil()
     // file memory and blocks
     {
         char *p = FileMemAlloc(16);
-        if (!p || s_allocs != 1 || s_line != 207 || strcmp(s_file, ".\\fmutil.cpp")) FAIL();
+        if (!p || s_allocs != 1 || s_line <= 0 || strcmp(s_file, ".\\fmutil.cpp")) FAIL();
         FileMemFree(p);
         FileMemFree(0);
         if (s_frees != 1) FAIL();

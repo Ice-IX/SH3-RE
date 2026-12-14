@@ -42,7 +42,6 @@ struct CCellGrid
 };
 
 #include "ListNode.h"   // TListNode (our name)
-#line 53
 
 // Put on a large fixed scene object made of many parts (its children): the child
 // objects are sorted into a horizontal grid once, so a collision query only tests the parts in

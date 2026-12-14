@@ -82,7 +82,6 @@ LabelEntry *Label::FindLabel(char *name)
     // Not cached yet: build the entry from the section.  The keys are "AddNo" (count) and
     // "Add0", "Add1", ...; likewise "CheckNo" / "Check<i>".  Values are runtime class names;
     // unknown names are skipped.  Note that the section read is m_szLabel, not `name`.
-    //
     LabelEntry *e = new(__FILE__, __LINE__) LabelEntry((sRuntimeInstance **)&g_pLabels);
     if (!e) return 0; STAB_DO(e->name = new(__FILE__, __LINE__) char[strlen(m_szLabel) + 1]; strcpy(e->name, m_szLabel))   // COL-81: named by the section, so FindByName finds the cached entry (the only caller passes m_szLabel)
     char key[32] = "";
@@ -98,7 +97,6 @@ LabelEntry *Label::FindLabel(char *name)
             itoa(i, key + len, 10);
             g_pLabelIni->GetPrivateProfileString(m_szLabel, key, "", value, 128);
             if (value[0] && (rc = sRuntimeClass::GetRuntimeClass(value)) != 0)
-//
                 new(__FILE__, __LINE__) LabelItem(&e->subObjects, j, rc);
         }
     }

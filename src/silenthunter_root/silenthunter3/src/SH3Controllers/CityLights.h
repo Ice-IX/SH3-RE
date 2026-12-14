@@ -63,7 +63,6 @@ public:
 // CityLights' properties: NightIntensity (default 0.2) and DayIntensity (default 0.5), light
 // intensities 0..1 for full and for no city lights.
 // (These comment lines keep CreateInstance's EngAlloc on its original line, 67.)
-//
     { return new(__FILE__, __LINE__) MinRenderDim(list); }
 };
 

@@ -22,7 +22,6 @@ Focusable3DObjClass::Focusable3DObjClass()
 // outline when asked (debug).  MSG_FIND_COMMAND finds other items with the same command (names
 // compared ignoring case, blanks and underscores alike).
 // (Comment lines here pad the EngAlloc calls to their original lines 26-33 and 64.)
-//
         new(__FILE__, __LINE__) CCopyProp("Tooltip", "int", "Focusable object tooltip", (void *)offsetof(Focusable3DObj, m_nTooltip), 4,
         new(__FILE__, __LINE__) CCopyProp("Command", "string", "Command executed on object click (max 31 chars)", (void *)offsetof(Focusable3DObj, m_Command), 0x20,
         new(__FILE__, __LINE__) CCopyProp("Param", "int", "command param", (void *)offsetof(Focusable3DObj, m_nParam), 4,
@@ -51,21 +50,6 @@ Focusable3DObj::Focusable3DObj(Focusable3DObj &other) : sRenderController(other)
     m_nCameras = other.m_nCameras;
     m_pCameras = 0;
     if (m_nCameras) {
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         m_pCameras = (int *)EngAlloc(m_nCameras * 4, __FILE__, __LINE__);
         if (m_pCameras)
             memcpy(m_pCameras, other.m_pCameras, m_nCameras * 4);

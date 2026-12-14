@@ -43,11 +43,6 @@ Lod::Lod(sRuntimeInstance **list, unsigned int) : sRenderController(list),
         // camera's projection for each re-render.
         //
         // (These comment lines are padding: the EngAlloc call below stays on line 51.)
-        //
-//
-//
-//
-//
         g_LodClass.m_pCamera = new(__FILE__, __LINE__) LodCamera(0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 10.0f, 0.1f, 1.0f, 1.0f);
         g_LodClass.m_pCamera->Remove();
     }

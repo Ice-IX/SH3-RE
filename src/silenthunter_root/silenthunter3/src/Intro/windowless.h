@@ -19,9 +19,7 @@ long PlayIntroMovie(char *szFile, HINSTANCE hInstance, HWND hWnd);
 struct IBaseFilter;
 #endif
 
-//
 // Function prototypes (the sample's set, less the menu / dialog / title helpers it lost)
-//
 HRESULT InitVideoWindow(int nMultiplier, int nDivider);
 HRESULT HandleGraphEvent(void);
 HRESULT PlayMovieInWindow(LPTSTR szFile);
@@ -40,9 +38,7 @@ void RemoveGraphFromRot(DWORD pdwRegister);
 
 HRESULT InitializeWindowlessVMR(IBaseFilter **ppVmr9);
 
-//
 // Constants
-//
 #define VOLUME_FULL     0L
 #define VOLUME_SILENCE  -10000L
 
@@ -50,9 +46,7 @@ HRESULT InitializeWindowlessVMR(IBaseFilter **ppVmr9);
 
 enum PLAYSTATE {Stopped, Paused, Running, Init};
 
-//
 // Macros
-//
 #define SAFE_RELEASE(x) { if (x) x->Release(); x = NULL; }
 
 // The sample's JIF / LIF showed a message box (Msg) on a failure; here they only return.

@@ -98,9 +98,6 @@ static SoundSourceCtl *FindSoundSource(sObject *obj, char *ident);   // (or a pl
 // (defined at the end of SdAmbient.cpp and SdSubCtl.cpp, after its users: the callers are deferred,
 // as in the original's function order; the blank lines keep the line count)
 
-
-
-
 // Entry of a list of controllers (SdDetect's and SdProxyStop's registries)
 struct CListLink : public sAutoList
 {

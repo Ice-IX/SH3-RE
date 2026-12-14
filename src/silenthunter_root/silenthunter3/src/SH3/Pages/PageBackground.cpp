@@ -7,7 +7,6 @@
 #define MOD_LW(v)                           v
 #define MOD_LH(v)                           v
 #endif
-#line 4
 char g_maskFile[256] = "DATA/Menu/Data/mask512.tga";   // 0x53cab0: the object's .data (256 bytes; the mask's file name is this buffer, not a literal; name invented)
 // FUNCTION: SH3 0x0044aef0
 void CPageBackground::SaveScrollOrigin()
@@ -39,9 +38,6 @@ CPageForeground::CPageForeground(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x0044afc0 CPageForeground::Refresh
 // (defined in-class in PageBackground.h: as a vftable-only inline it is emitted after the
 // constructor and before ??_GCPageForeground, which is the original order)
-//
-//
-//
 
 // Folded (ICF) with an identical function of a later TU:
 // CPageForeground::ResetAlpha -> 0x44d6e0 (event camera TU, annotated there);

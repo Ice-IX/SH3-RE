@@ -4,7 +4,6 @@
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_KeyCmdLink;
 #include "../../Stability/Stability.h"
-#line 8
 // FUNCTION: SH3 0x0051bca0  dynamic initializer
 // FUNCTION: SH3 0x0051cf40  atexit destructor
 KeyCmdClass g_KeyCmdClass;
@@ -33,10 +32,6 @@ void KeyCmd::Execute(int, int, int, int) {}  // FITTED: out of class here (emiss
 void KeyCmd::LoadConfig(CIniFile *ini)
 {
     int maxKeys = ini->GetPrivateProfileIntA("Commands", "MaxKeyCommandsNb", 0); STAB_DO(if (maxKeys < 0) maxKeys = 0)   // UI-04
-
-
-
-
 
     delete[] m_keys;
     m_keys = new(__FILE__, __LINE__) KeyCommand[maxKeys];

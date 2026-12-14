@@ -94,8 +94,6 @@ public:
             return false;                       // bodies, so sh3.exe's Game.obj has WriteString 0x409660 in front of
                                                 // ReadString 0x4096f0 (emission order; same code as the written-out read)
 
-
-
         for (unsigned int i = 0; i < len; i++)
             if (!ReadByte(s + i))
                 return false;

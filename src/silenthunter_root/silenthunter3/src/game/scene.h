@@ -80,6 +80,5 @@ public:
 //
 // (Line count of this header kept as it was during the comment pass: the ENG_ASSERT lines name
 // typedefs by __LINE__.)
-//
 
 #endif

@@ -115,7 +115,6 @@ STAB_SWITCH(IniParserFix, 1)                // INI-PARSER (docs/stability/GAMEPL
 #else
 #define CMD_INI_NAME_TRIM(buf)
 #endif
-#line 108
 // FUNCTION: SH3 0x0050ef60
 void SH3Commands::Action(float dt)
 {
@@ -273,50 +272,6 @@ const char *SH3Commands::GetCommandName(int cmd)
 // of the stack); accepted commands are queued (at most 32 per frame) and executed in the next
 // SH3Commands::Action by every registered handler.  Voice commands (CMDF_VOICE) are
 // remembered for 0.6 s (m_lastVoiceCmd).
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // FUNCTION: SH3 0x0050f850
 void SH3Commands::SetLanguage(int language)

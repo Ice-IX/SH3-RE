@@ -9,7 +9,6 @@
 #include "../Stability/Stability.h"
 #include "../FileManager/FileManager.h"    // GetFileSize (FileManager.dll, already imported)
 #include "TerrainPal.h"
-#line 21
 
 // Passes the map zoom level on to the terrain sampler (it picks the height map resolution).
 // FUNCTION: SH3 0x004afdd0

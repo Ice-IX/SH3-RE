@@ -19,7 +19,6 @@ SoundProxyStopClass::SoundProxyStopClass()
 {
     ExportClass("SoundProxyStop", "SoundProxyStop Render Controller.", (RuntimeCategory)1001,
 //@@PAD 23
-//
         new(__FILE__, __LINE__) CStrProp("SoundIdentifier", "Sound identifier to control", (void *)0x40, 0x40,
         new(__FILE__, __LINE__) CCopyProp("Category", "int", "Category", (void *)0x90, 4, NULL)));
 }
@@ -76,27 +75,6 @@ bool SdProxyStop::BeforeRender(sCamera *, Transform3D *, bool)
             }
         }
 //@@PAD 100
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         m_pLink = new(__FILE__, __LINE__) CListLink(&g_pProxyList, this);
         m_fTimer = 0.2f;
     }

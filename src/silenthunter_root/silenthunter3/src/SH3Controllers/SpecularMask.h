@@ -17,10 +17,6 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == SPECULARMASK_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-//
-//
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) SpecularMask(*this); }
 };

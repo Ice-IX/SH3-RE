@@ -22,8 +22,6 @@ public:
     virtual sRuntimeClass *GetRuntimeClass(); virtual void Action(float dt);
     void Initialize(); void SetZoom(float zoom); void ApplyParams(bool restore);
 };
-//
-//
 inline sRuntimeInstance *COptical::Clone() { return new(__FILE__, __LINE__) COptical(*this); }
 
 class CRuntimeOptical : public CRuntimeProps
@@ -36,16 +34,6 @@ public:
     // default says 20, the constructor sets 10) and the ZoomLevels list (floats).  The zoom
     // model and the messages are described in Optical.cpp.
     // (The comment lines here keep CreateInstance's EngAlloc on its original line, 50.)
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     { return new(__FILE__, __LINE__) COptical(list, 0); }
 };

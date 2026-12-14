@@ -14,7 +14,6 @@
 #define MOD_LW(v)                           v
 #define MOD_LH(v)                           v
 #endif
-#line 11
 
 // Shows the boat picture group (0x27b50001 / 0x27c50001 / 0x69000030) only for the middle tab
 // of the first row.

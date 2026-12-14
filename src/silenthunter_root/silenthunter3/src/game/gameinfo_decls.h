@@ -93,9 +93,6 @@ extern int g_nOfficers;             // 0x5fcdfc  grade 6..8
 // m_vFC[1] range, m_vFC[2] distance run; Sim/Torpedo.h).
 #include "../Sim/Torpedo.h"
 
-
-
-
 // sh3.exe: date text and yyyymmdd / hhmmss of a file's last write time (0x4415e0).
 bool GetFileWriteTime(HANDLE file, char *text, long *date, long *time);
 extern float g_AcademyResults[5];        // 0x5fd314  naval academy exam results
@@ -112,11 +109,6 @@ void UpdateCareerAfterDays();                       // 0x442760
 void UpdateCareerStatus();                          // 0x4412d0
 void SaveCareer();                                  // 0x4416c0
 // (the controller 0x36261551 answers message 0x95bc8d4 with its IHitListeners: SH3Collisions/Explosive.h)
-
-
-
-
-
 
 // sh3.exe career helpers (SH3/Pages, CareerUtils.cpp area; names invented).
 void AdvanceCareerDays(int days);           // 0x445a60  moves the game date by days

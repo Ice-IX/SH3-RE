@@ -14,9 +14,6 @@ public:
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1);
 };
 //@@PAD 20
-//
-//
-//
 // FUNCTION: SH3SOUND 0x100035e0
 sRuntimeInstance *SonarSoundClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
 { return new(__FILE__, __LINE__) SdDetect(list, id0); }
@@ -36,12 +33,6 @@ bool SdDetect::BeforeRender(sCamera *, Transform3D *, bool) { return true; }
 
 
 //@@PAD 47
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3SOUND 0x10003070
 SdDetect::SdDetect(sRuntimeInstance **list, unsigned int) : sRenderController(list)
 {
@@ -55,13 +46,6 @@ SdDetect::SdDetect(SdDetect &other) : sRenderController(other)
     m_fTimer = other.m_fTimer; m_fDist = other.m_fDist; m_bActive = other.m_bActive; m_fSpeed = other.m_fSpeed; m_nCount = other.m_nCount;
     m_pPing = 0; m_pSonar = 0; m_pPlatform = 0; m_bInit = false;
 //@@PAD 63
-//
-//
-//
-//
-//
-//
-//
     m_pLink = new(__FILE__, __LINE__) CListLink(&g_pDetectList, this);
 }
 

@@ -6,7 +6,6 @@
 #include "MenuStub.h"
 #include <stdio.h>
 #include "../../Stability/Stability.h"
-#line 9
 class CGame;
 extern CGame* g_pGame;                                          // 0x5449b0
 
@@ -150,10 +149,8 @@ extern sUnitContact* g_pOwnContact;                             // 0x554698 (Mis
 #include "../../Mission/MisContacts.h"                         // sUnitContact::m_pInfo
 #include "../../Mission/PlatformsInfo.h"
 #include "../../SH3Controllers/SelfColor.h"                 // SelfColor::SetVariables
-#line 207
 #define DIALS_SIM ((CGameSim*)m_root)
 #define DIALS_SUB ((unit_Submarine*)m_4)
-//
 
 // Per frame: fills the value table the dials (and the game's dials controllers, see Load) read.
 // Slots as computed here (names of the game quantities are inferred where the source member is unnamed):

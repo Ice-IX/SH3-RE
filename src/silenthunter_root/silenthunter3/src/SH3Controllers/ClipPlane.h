@@ -24,7 +24,6 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == CLIPPLANE_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-//
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) ClipPlane(*this); }
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool b);
@@ -35,7 +34,6 @@ class ClipPlaneClass : public sRuntimeClass
 public:
     ClipPlaneClass() : sRuntimeClass("ClipPlane", 0, (RuntimeCategory)1001) {}
     virtual unsigned int GetClassID() { return CLIPPLANE_CLASSID; }
-//
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) ClipPlane(list); }
 };
 

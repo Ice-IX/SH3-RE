@@ -137,8 +137,6 @@ sObject *CCameraManager::MakeVirtualCamera(sObject &obj)
 // of the cameras.dat library that carries a CCamUserData sub-object with a camera index
 // (0..27) is cloned once and kept as that camera type's behaviour; duplicates and missing
 // types are logged.
-//
-//
 // FUNCTION: CAMERAMANAGER 0x100013d0
 void CCameraManager::Initialize(sObject *library)
 {

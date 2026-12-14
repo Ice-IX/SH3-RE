@@ -49,10 +49,6 @@ public:
 // and direction, small/large wave suppression, SeaSpeed, ChoppyWave), above-water Fog, Camera
 // near/far/angle, LodFactor, and an Underwater group (Fresnel, fog, light colours/intensities
 // near the surface and at the bottom).
-//
-//
-//
-//
 // (These comment lines keep Clone's EngAlloc on its original line, 58.)
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) EnvData(*this); }

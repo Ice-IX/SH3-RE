@@ -33,11 +33,6 @@ public:
     // CUnitInstance's and CSkyController's, i.e. the constructor was compiled there, not at this class
     // (fableL6; re/docs/cl-emission-order.md "scene.obj").
     CCrewFigure(sRuntimeInstance **list);
-    //
-    //
-    //
-    //
-    //
     virtual unsigned int GetClassID() { return FIGURE_CLASS_ID; }
     virtual bool IsKindOf(unsigned int id) { return id == FIGURE_CLASS_ID || sRuntimeInstance::IsKindOf(id); }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);    // ConfigureMan.cpp

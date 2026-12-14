@@ -9,23 +9,6 @@
 // water, light, sun, halo and wake colours.  SEnvMgr asks for a colour at (weather, sun altitude):
 // both are interpolated between the two neighbouring entries (GetColor / GetFloat).
 // (The '//' lines keep the property tree's EngAlloc __LINE__ values in place.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x10002450
 EnvColorsClass::EnvColorsClass()
 {

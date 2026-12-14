@@ -5,7 +5,6 @@
 #include "ElasticPendulum.h"
 #include "../../Utils/UtilsMisc.h"
 // (FollowPath.h is not included: CFollowPath's exported inlines start FollowPath.obj)
-//
 
 // FUNCTION: CAMERABEHAVIOR 0x10004830
 float InvSqrt(float x)
@@ -18,14 +17,6 @@ float InvSqrt(float x)
 // The mechanical controller (MECHCONTROLLER_CLASSID): SH3Sim's CSimUnitBase. Used: m_bStarted, the orientation
 // m_Frame.r (row 1 = up) and GetPointVelocity (slot 26).
 #include "../../Sim/SimUnit.h"
-//
-//
-//
-//
-//
-//
-//
-//
 
 // Properties of "CElasticPendulum": Elasticity (k/mass, default 10), Dumper (damping, default
 // 0.8, see ElasticPendulum.h for the formula), MaxAngle (deg from the Y axis, default 180).

@@ -665,7 +665,6 @@ void ColisionableObject::Sink()
         // (the height straight into the sweep point)
         if (lo >= hi) sweep.m_vPoint[1] = hi; else
             sweep.m_vPoint[1] = (float)((hi - lo) * (Random32() * 2.3283064365386963e-10) + lo);
-        //
         sweep.m_vPoint[2] = (&obj->geometry->bboxMin[2])[j * 3];
     }
     obj->HierarchySweep(&sweep, 0, 1);
@@ -725,8 +724,6 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
         }
     }
     float total = 0.0f > -m_fMaxHitPoints ? 0.0f : -m_fMaxHitPoints;   // (a max(0, x) macro: one store)
-    //
-    //
     if (ammo->m_fMaxRadius > 0.0f) total += ZoneDamage(ammo, hit, hit->m_pObject, type); else {
         CZoneState *z = hit->m_pZone;
         if (z) {
@@ -745,7 +742,6 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
             CreateDamage(o, z, dir);
         }
     }
-    //
     if (CanBreak(ammo, hit->m_vLocal, total)) {
         total *= 1000.0f;
         if (m_pBody) {
@@ -1065,30 +1061,6 @@ bool ColHitListenersAlive(void *reg)
 #define COL_BIND_UNREGISTER CHitListeners::Unregister( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
 // FUNCTION: SH3COLLISIONS 0x100046d0
 #define COL_BIND_REGISTER CHitListeners::Register( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Defaults: armor 0, 120 hit points, rebound 0.45, crash depth 300 (multiplied by 0.1 in Start),
 // crash speed 1 hit point per second.  `owner` is the world: its SH3ZonesProps user data (the

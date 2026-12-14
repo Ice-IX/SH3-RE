@@ -63,10 +63,6 @@ CProperty *BumpParamsProps(int ofs)
 // mixed between front and back light); the light colours come from the properties or from
 // the camera's lights.  Vertex colours and dynamic lighting are disabled while it is active.
 // (Comment lines in this return statement keep the EngAlloc calls on lines 70-79.)
-//
-//
-//
-//
         new(__FILE__, __LINE__) CCopyProp("LightDirection", "struct{float HrzAngle; float VerAngle;}", "Parallel light direction in global space (spherical polar coordinates, angles in degrees)", (void *)ofs, 8,
         new(__FILE__, __LINE__) CCopyProp("AmbientColor", "color", "Ambient light color", (void *)(ofs + 0x0C), 4,
         new(__FILE__, __LINE__) CCopyProp("AmbientScale", "float", "Ambient light color scale", (void *)(ofs + 0x14), 4,

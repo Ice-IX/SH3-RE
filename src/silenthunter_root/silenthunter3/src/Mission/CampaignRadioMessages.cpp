@@ -9,31 +9,7 @@ STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 char g_szRadioLine[0xffff];             // 0x554c80 line buffer of CRadioMessageList::Load
 double g_cr564c80 = 0, g_cr564c88 = 0; double *g_cr53d130 = &g_cr564c88, *g_cr53d134 = &g_cr564c80;   // FITTED (data layout, fableL17): sh3.exe has two 8-byte .bss objects behind the line buffer (0x564c80, 0x564c88) and two .data pointers to them (0x53d130 -> 0x564c88, 0x53d134 -> 0x564c80, between MisNet's creators and g_MisConsole) that no code references. Names and types unknown; they could also be the head of SM_Mission.obj's data (its first known .bss is 0x564c90).
   // FITTED (emission order, fableL10; the device of MisUnits.cpp's MU_L chain, codegen-recipes items 104 / 108): a two-level late chain (no code), defined on the last line. sh3.exe has the five report functions 0x4c9130 .. behind the list's Load / Update, i.e. in the second end sweep: they wait for something compiled in the first sweep behind them (ours had them in place, in front of the list's functions). What they used is not known. On a padding line: the __LINE__ users keep their lines.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // Copies of the three strings are made on the engine heap.
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3 0x004c85f0
 CCampaignRadioMsg::CCampaignRadioMsg(int year, int month, int day, int hour, int n04, float range, int minute,
                                      char* text, char* from, char* title)
@@ -45,8 +21,6 @@ CCampaignRadioMsg::CCampaignRadioMsg(int year, int month, int day, int hour, int
     m_pszText[len] = 0;
     if (from) {
         len = strlen(from);
-        //
-        //
         m_pszFrom = (char*)EngAlloc(len + 1, __FILE__, __LINE__);
         strncpy(m_pszFrom, from, len);
         m_pszFrom[len] = 0;
@@ -55,8 +29,6 @@ CCampaignRadioMsg::CCampaignRadioMsg(int year, int month, int day, int hour, int
     }
     if (title) {
         len = strlen(title);
-        //
-        //
         m_pszTitle = (char*)EngAlloc(len + 1, __FILE__, __LINE__);
         strncpy(m_pszTitle, title, len);
         m_pszTitle[len] = 0;
@@ -108,118 +80,6 @@ void CRadioMessageList::Seek(int year, int month)
 // FUNCTION: SH3 0x004c8840
 // TVector<CCampaignRadioMsg*>::insert (lib/include/TVector.h)
 
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // File format: one message per line,
 //   year month day hour n04 range minute [@from@] [^title^] text   ('|' = new line, '#' = comment)
 // FUNCTION: SH3 0x004c8940  (flags and `break` where a listing reads as gotos; the push_back's `this` reloads per block come from TVector::resize's early return, lib/include/TVector.h)
@@ -399,15 +259,11 @@ struct SRadioKey {
 // MisUnitsConfig.h; used here for radio messages:
 //     bool AreRadioReportsOn();                                                       // 0x491980
 //     void ShowRadioMessage(CGameSim* sim, CLogbook* log, char* text, bool sound, char* from, char* title);   // 0x4917d0
-//
-//
-//
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_WARNEWS_TC_STOP()                    GetTimeComprManager()->SetTimeCompr(1, 1.0f)
 #endif
-#line 400
 // Plays the messages that are due at (date, time): first the repeating ones queued earlier
 // (removed once they are more than five minutes late), then the next messages of the
 // date-ordered list.  m_nDay/m_nHour are the message's date/time key, m_n24/m_n28 the time it

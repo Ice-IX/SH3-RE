@@ -21,7 +21,7 @@ public:
 template <class T> class TMenuRuntimeClass : public CMenuRuntimeClass {
 public:
     TMenuRuntimeClass(unsigned int id, const char* name) : CMenuRuntimeClass(id, name) {}
-    virtual MenuItem* Create(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) T(parent, name ? name : m_name); } // @line 24
+    virtual MenuItem* Create(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) T(parent, name ? name : m_name); }
 };
 
 // The other run-time services, implemented in menumanagers.cpp:

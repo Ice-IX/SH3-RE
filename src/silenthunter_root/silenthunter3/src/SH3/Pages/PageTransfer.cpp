@@ -3,7 +3,6 @@
 #include "PagesI_ext.h"
 #include "PageTransfer.h"
 #include "../../Stability/Stability.h"
-#line 6
 // FUNCTION: SH3 0x00465b30
 CPageTransfer::CPageTransfer(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x15000000)

@@ -7,7 +7,6 @@
 // names are kept where Intro.dll has them (re/docs/intro.md lists what was removed).
 #include "Windowless_pch.h"         // dshow.h, stdio.h, tchar.h, atlbase.h, d3d9.h, vmr9.h (/Yu)
 #include "../Stability/Stability.h"
-#line 10
 #include "windowless.h"
 #include "vmrutil.h"
 
@@ -26,12 +25,9 @@
 // filter graph, allowing you to 'spy' on the graph with GraphEdit.
 //
 // To enable registration in this sample, define REGISTER_FILTERGRAPH.
-//
 #define REGISTER_FILTERGRAPH
 
-//
 // Global data
-//
 LONG      g_lOldWndProc=0;              // the game window's own window procedure while a movie plays
 HWND      ghApp=0;                      // the game window
 HMENU     ghMenu=0;
@@ -211,13 +207,11 @@ void CheckVisibility(void)
     // Clear the global flag
     g_bAudioOnly = FALSE;
 
-    //
     // Because this sample explicitly loads the VMR9 into the filter graph
     // before rendering a file, the IVMRWindowlessControl interface will exist
     // for all properly rendered files.  As a result, we can't depend on the
     // existence of the pWC interface to determine whether the media file has
     // a video component.  Instead, check the width and height values.
-    //
     if (pWC)
     {
         LONG lWidth=0, lHeight=0;
@@ -380,7 +374,6 @@ void Msg(TCHAR *szFormat, ...)
 }
 
 
-//
 // Some video renderers support stepping media frame by frame with the
 // IVideoFrameStep interface.  See the interface documentation for more
 // details on frame stepping.

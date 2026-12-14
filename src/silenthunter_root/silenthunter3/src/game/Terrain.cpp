@@ -19,7 +19,6 @@
 #define CP_TYCHO(field, vanilla)            vanilla
 #endif
 #include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
-#line 16
 #include "TerHeights.h"   // the heights table: this object's plain .rdata 0x5314f0 (1024 bytes no code of it uses; fableL4)
 // FUNCTION: SH3 0x00509710
 // std::_Tree<...>::const_iterator::_Inc (template, ICF-shared by the three multimaps)
@@ -56,7 +55,6 @@ inline void ScaleVector(float *dst, float *v, float s)
 }
 
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
-#line 57
 
 // .bss
 sPixelShader   *g_savedPS;          // 0x62fdb8
@@ -917,7 +915,6 @@ void CTerrainSector::Build(int x, int y)
 }
 
 #include "GameMath.h"   // VecCopy
-#line 922
 
 // FUNCTION: SH3 0x0050a9c0 (fableB4: the class's inline GetSector / DistX, `i` re-used for the row loop, the row computed inside the column loop, the position through a local vector)
 // Per frame: purges unused forests every hour, updates the light parameters and moves the

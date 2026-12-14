@@ -2,7 +2,6 @@
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "CameraCmd.h"
 #include "../../Stability/Stability.h"
-#line 5
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_CameraCmdLink;
 
@@ -123,23 +122,6 @@ inline sObject *CamFindTaggedObject(sObject *obj, int id)
 {
     return FindTaggedObject(obj, id);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // The camera command switch (CMD_Free_camera..CMD_View_to_heading; byte table + jump table).
 // Target lock (0x4b4f20/0x4b47a0/0x4b4f70 on sCamera::camlist), zoom (m_slowFactor) and

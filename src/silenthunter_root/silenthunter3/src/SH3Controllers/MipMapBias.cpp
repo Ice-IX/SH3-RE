@@ -2,19 +2,12 @@
 // 23 must stay).  First TU of the plugin: it establishes the build flags (build.json).
 #include <math.h>
 #include "MipMapBias.h"
-//
 // "MipMapBias" (category 1004: placed on a material): on its first Action it writes "Bias"
 // into the material's mipmap level-of-detail bias (material +0x90) and deletes itself.
 // A negative bias makes the texture sharper (higher-resolution mip levels are used earlier),
 // a positive one blurrier.
 //
 // The file also holds SafeAsin, used by MoveCannon.
-//
-//
-//
-//
-//
-//
 // (The comment lines above are line-number padding: the EngAlloc call stays on line 23.)
 // FUNCTION: SH3CONTROLLERS 0x1000b680
 MipMapBiasClass::MipMapBiasClass()

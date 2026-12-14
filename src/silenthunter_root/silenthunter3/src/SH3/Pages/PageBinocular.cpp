@@ -15,7 +15,6 @@
 #define MOD_UI_REAPPLY(cam)
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 11: no line moves)
-#line 11
 extern const float g_binocularHead = 5.0f; inline void CopyVec3(float* d, const float* s);   // 5.0f: 0x524538, the TU's plain .rdata head (no reference; docs/sh3exe-link.md); CopyVec3 FITTED: defined after DrawTargetMark
 class CPageBinocular : public MenuPage {
 public:

@@ -47,9 +47,6 @@ public:
     // re-initializes.  SphericalMove (Spherical.cpp) derives from this class.
     //
     // (The comment lines here keep CreateInstance's EngAlloc on its original line, 54.)
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CFreeMove(list, (sObject *)id0); }
 };

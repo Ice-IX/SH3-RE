@@ -11,7 +11,6 @@
 #include "IMessageNet.h"      // ../MessageNet/ via /I
 #include "../Utils/GameplaySettings.h"
 #include "../Stability/Stability.h"
-#line 14
 using namespace MsgNet;
 
 // ---- other TUs
@@ -44,7 +43,6 @@ typedef CNetStream CContactArchive;
 #define SM_HEAP_PAD(n) inline void n##0(); inline void n##1(); inline void n##2(); inline void n##3(); inline void n##4(); inline void n##5(); inline void n##6(); inline void n##7(); inline void n##8(); inline void n##9();  // FITTED (no code): unused declarations that shift c1xx's heap so the TSaveMsg adjustor thunks tie as in sh3.exe (E, D, C; codegen-recipes item 109)
 SM_HEAP_PAD(SM_Pad0_) SM_HEAP_PAD(SM_Pad1_) SM_HEAP_PAD(SM_Pad2_) SM_HEAP_PAD(SM_Pad3_) SM_HEAP_PAD(SM_Pad4_) SM_HEAP_PAD(SM_Pad5_) SM_HEAP_PAD(SM_Pad6_) SM_HEAP_PAD(SM_Pad7_) SM_HEAP_PAD(SM_Pad8_) SM_HEAP_PAD(SM_Pad9_) SM_HEAP_PAD(SM_Pad10_) SM_HEAP_PAD(SM_Pad11_) SM_HEAP_PAD(SM_Pad12_) SM_HEAP_PAD(SM_Pad13_) SM_HEAP_PAD(SM_Pad14_) SM_HEAP_PAD(SM_Pad15_) SM_HEAP_PAD(SM_Pad16_)  // FITTED (see SM_HEAP_PAD) ---- the message layers
 #include "SaveMsgTemplates.h"            // TSaveMsg, TSaveNetMsg
-#line 79
 
 #define SAVE_MSG(NAME, ID) \
     public: \

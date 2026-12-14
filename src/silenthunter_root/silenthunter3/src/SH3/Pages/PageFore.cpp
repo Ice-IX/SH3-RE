@@ -7,7 +7,6 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
-#line 5
 
 float RandomFloat(float lo, float hi);  // 0x417ee0 (PageBarracks.cpp, worker B)
 

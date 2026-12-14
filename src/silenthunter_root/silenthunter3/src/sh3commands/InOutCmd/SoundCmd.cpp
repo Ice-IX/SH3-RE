@@ -5,7 +5,6 @@
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixCrashDiveAlarm, 1)   // A3-G2-21
 bool StabCrashDiveRefused();        // SubCmd.cpp: SubCmd's own test of the order
-#line 7
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_SoundCmdLink;
 

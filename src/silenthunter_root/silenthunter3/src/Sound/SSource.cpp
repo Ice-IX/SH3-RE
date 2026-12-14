@@ -50,17 +50,11 @@ public:
     virtual unsigned int GetClassID() { return SOUNDSOURCE_CLASSID; }
     virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
-//
-//
-//
         return new(__FILE__, __LINE__) SoundSourceCtl(list, (sObject *)id0);
     }
     SoundSourceClass()
     {
         ExportClass("SoundSource", "Sound controller", (RuntimeCategory)1000,
-//
-//
-//
             new(__FILE__, __LINE__) CStrProp("Name", "The name of the sound controller (reference to a name)", (void *)0x40, 0x100,
             new(__FILE__, __LINE__) CStrProp("Identifier", "The identifier of the sound controller (label)", (void *)offsetof(SoundSourceCtl, m_sz270), 0x20, 0)));
     }
@@ -149,7 +143,6 @@ SoundSourceCtl::SoundSourceCtl(sRuntimeInstance **list, sObject *obj) : sControl
 //
 // (these comment-only lines are layout padding: they keep the EngAlloc below on its original
 // line number, re/tools/snd3_pad.py)
-//
     m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&sndlist, this);
     m_b2EC = false;
     m_n2A8 = 0;
@@ -187,15 +180,6 @@ SoundSourceCtl::SoundSourceCtl(SoundSourceCtl &o) : sController(o), SoundInfo(o)
     strcpy(m_sz270, o.m_sz270);
     EngFree(sRefTarget::name);
     sRefTarget::name = (char *)(SoundInfo *)this;
-//
-//
-//
-//
-//
-//
-//
-//
-//
     m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&sndlist, this);
     m_b2EC = false;
     m_n2A8 = o.m_n2A8;
@@ -232,169 +216,6 @@ void SoundSourceCtl::Create(const char *file, bool reset)
 // Final volume (percent) = controller volume (percent) * the "Volume" property (percent) *
 // category level (0..1) * fade factor / 100.  "reset" is passed as the 3D flag of the CSSource.
 // (comment-only padding: the EngAlloc below keeps its original line number)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
     m_pSound = new(__FILE__, __LINE__) CSSource(reset, path, m_b29A, m_n2AC, m_n2A8, m_n2B0);
     if (!g_bSoundOK) {
         if (m_pSound)

@@ -36,15 +36,12 @@
 #define MOD_MENU_END(cam)
 #define MOD_MENU_INI_PATH(path, w, h)       sprintf(path, "data/menu/menu_%d_%d.ini", w, h)
 #endif
-#line 26
 extern const char s_szMenuEditor[]; extern const char s_MenuTypeNames_51dca8[20][16];   // defined with the other section names below (the constructor group stands in front of them)
 // The crew figure of a slot's model (id 0x78d85a4c): game/ConfigureMan.h CCrewFigure (SetLight 0x5003a0,
 // DrawRank 0x5004d0, m_index).
 #include "../game/ConfigureMan.h"
 // The menu loader's SH3 controls: CMenuMovie (m_file), CMenuProgressBar (m_rgb, m_horizontal, m_dir, m_charText).
 #include "Pages/MenuMovie.h"
-
-
 
 // Equipment definitions (another TU, 0xe4 bytes each).
 extern SCrewRec g_crew[];   // 0x5f6238
@@ -171,10 +168,6 @@ extern bool g_Music;                   // 0x541c5a
 #include "../Mission/MisUnitsConfig.h"     // CMisUnitsConfig (CGameSim::m_units)
 // CGame::m_e0 is the player's CSubTargeting (Mission/MisTargeting.cpp: 0x28 bytes, ctor 0x4b4bd0, dtor 0x4b4c20),
 // declared in Pages/PagesG_ext.h (seen through MenuPages.h) with the station object at +0x24 whose font EnterGame sets.
-//
-//
-//
-//
 void ReleaseRanks();                    // 0x500ba0 (game/ConfigureMan.cpp)
 void SavePlayerSettings();              // 0x4e1270 (game/gameinfo.cpp)
 // CRadioReports (ctor 0x490810; weather/radio reports): Menu/RadioReports.h, through MisUnitsConfig.h
@@ -1342,9 +1335,6 @@ void ReduceTimeCompression()
 // The state object of the multiplayer session (slot 2: its kind, 5 = in game, 9 = joining).
 // (its state object: Pages/NetSettings.h INetState; slot 2 GetStatus)
 
-
-
-
 inline INetState* GetMultiplayerState()
 {
     IMultiplayerSession* session = GetMultiplayerMaster();
@@ -1517,21 +1507,6 @@ void CGame::HandleEscape()
 // TU's static .rdata block (0x51dc48: "Menu Editor", "Fonts", "Main groups and pages",
 // "Settings", an int table 0x51dc80, then this table), whose layout is not reproduced yet.
 extern const char s_MenuTypeNames_51dca8[20][16] = { "Menu item", "Menu focus itm", "Menu group", "Menu page", "Menu", "Static text", "Static bmp", "Stat bmp array", "Button", "Check box", "Slider", "Edit box", "Radio", "List box", "Movie", "Progress bar", "Scroll text", "Horiz list box", "Text Img", "Anim Scroll" };   // 0x51dca8: this TU's copy (a const table of a header: MenuMovie.cpp has its own at 0x520af8, menucontrols.cpp at 0x52cb58); fableL4: defined, was extern.  Still literals in LoadMenus / the ctor: "Menu Editor" 0x51dc48, "Main groups and pages" 0x51dc5c, "Settings" 0x51dc74 are named const arrays in sh3.exe (as s_szFontsSection 0x51dc54), and an int table 0x51dc80 { 3061, 3062, 2302, 2303, 2304, 2305, 3243, 3244, 3245, 0 } nothing references stands in front of this one
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 void LoadMenuKeySettings(CIniFile* ini);       // 0x446480 (menu utilities TU)
 

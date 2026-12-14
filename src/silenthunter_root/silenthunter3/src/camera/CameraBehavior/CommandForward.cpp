@@ -14,13 +14,6 @@
 // list are stopped; releasing the key resets (restarts) them.
 //
 // (The comment lines here pad the EngAlloc call to its original line, 28.)
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x10003e60
 CRuntimeCommandForward::CRuntimeCommandForward()
 {

@@ -113,44 +113,6 @@ void CMisSelection::Destroy()   // the destructor in effect (was the free Select
 // Selection points of a 3d object
 // ---------------------------------------------------------------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // FUNCTION: SH3 0x004b87d0
 int Selection_AddPoints(sAutoList** list, CZonesCtrl* set, sObject* obj, bool onlySelectable)
 {

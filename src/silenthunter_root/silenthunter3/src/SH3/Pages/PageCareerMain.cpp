@@ -15,7 +15,6 @@ typedef int CmOrdPin0,CmOrdPin1,CmOrdPin2,CmOrdPin3,CmOrdPin4,CmOrdPin5,CmOrdPin
 #define MOD_LW(v)                           v
 #define MOD_LH(v)                           v
 #endif
-#line 11
 
 // Re-binds the controls by item id after the page was created from the menu ini; the name edit
 // box's int at +0x108 is set to 0x11 (presumably its length limit; the field is not named yet).
@@ -297,20 +296,7 @@ void CPageCareerMain::UpdateBase()
 // RemovePlayerFolder 0x4e24e0, ApplyAcademyBonus 0x4e2590, NewCareerSlot 0x4f8d70) and the
 // fields SFlotilla::m_playerStartRenown (+0x14f8) / CGameInfo::m_flotillasByYear (+0x281358)
 // are declared in ../GameShared.h (game/gameinfo.h names).
-//
-//
-//
-//
-//
-//
-//
-//
 extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
-//
-//
-//
-//
-//
 
 // "Start" (0x64000005, only with a name): deletes the old files of this player name, sets the
 // career date to the 1st of the flotilla's start month in the chosen year, loads the year's boat

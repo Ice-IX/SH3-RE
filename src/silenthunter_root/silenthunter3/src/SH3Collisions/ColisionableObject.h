@@ -14,25 +14,6 @@
 // The hit notifications of an explosive object and their registry (IExplosive, IHitListeners).
 #include "Explosive.h"
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // COL-12: the registries that are alive (ColisionableObject.cpp), so that a listener can unregister in its
 // destructor only from a registry that still exists.  Tracked only with the fixes on.
 void ColTrackHitListeners(void *reg, bool alive);
@@ -210,7 +191,6 @@ struct CCollisionFx
 #endif
 
 #include "ListNode.h"   // TListNode
-#line 253
 
 // The net object of a controller (message 0x47; vftables 0x10019bb4/0x10019b48).   // our name
 class CColObjNet : public TColMessage<0x47>

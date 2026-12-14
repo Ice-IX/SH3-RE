@@ -230,10 +230,6 @@ unsigned int CGroupProp::StoreValue(sRuntimeInstance *inst, void *base, char *ou
 
 // Arrays: type text "T?{n}"; the value is one [size][value] record per element (no names).
 
-
-
-
-
 // FUNCTION: PROPERTY 0x10001c40
 char *CArrayProp::GetType() {
     if (!m_pChild)
@@ -344,11 +340,6 @@ unsigned int CAllocListProp::StoreValue(sRuntimeInstance *inst, void *base, char
 // Blocks and strings: the value is the bytes themselves (strings NUL-terminated, truncated to
 // the buffer on load).
 
-
-
-
-
-
 // FUNCTION: PROPERTY 0x10002030
 char *CCopyProp::GetType() {
     char *s = NULL;
@@ -404,8 +395,6 @@ unsigned int CStrProp::StoreValue(sRuntimeInstance *inst, void *base, char *out)
 }
 
 // Heap string: reallocated when the length differs; an empty value frees it.
-
-
 
 // FUNCTION: PROPERTY 0x100021d0
 void CAllocStrProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, unsigned int size) {
@@ -556,10 +545,6 @@ CRuntimeProp::CRuntimeProp(char *typeName, void *offset, sRuntimeInstance **list
 // m_pList of the bound instance, else with FindSubObjectByID; if the outer target is not there
 // yet, the lookup is itself deferred through Bind.  Type text "::Type".
 
-
-
-
-
 // FUNCTION: PROPERTY 0x10002490
 char *CRuntimeProp::GetType() {
     char *s = NULL;
@@ -629,13 +614,6 @@ CPropertyProp::CPropertyProp(char *typeName, char **offset, unsigned int *idOffs
 // CPropertyProp: the innermost level, a property of the bound object identified by name: saved
 // as [uint32 id][name\0], loaded into a heap string member and an id member (m_pIdOffset); the
 // resolve callback gets both.  Type text "->Type".
-
-
-
-
-
-
-
 
 // FUNCTION: PROPERTY 0x100026e0
 char *CPropertyProp::GetType() {

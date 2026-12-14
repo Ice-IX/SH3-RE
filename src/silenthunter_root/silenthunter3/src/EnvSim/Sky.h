@@ -18,7 +18,6 @@ class Sky : public sRenderController
 {
 public:
     Sky(sRuntimeInstance **list, sRuntimeInstance *owner);
-    //
     // GC-12: the copy constructor is out of line (Sky.cpp): with the fixes on it copies the properties and
     // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
     Sky(Sky &other);
@@ -51,8 +50,6 @@ class SkyClass : public CRuntimeProps
 public:
     SkyClass() { ExportClass("Sky", "Sky Render Controller.", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return SKY_CLASSID; }
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
         return new(__FILE__, __LINE__) Sky(list, (sRuntimeInstance *)id0);

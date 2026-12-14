@@ -42,8 +42,6 @@ public:
     CausticsClass();
     virtual ~CausticsClass() { if (m_pData) delete[] m_pData; }
     virtual unsigned int GetClassID() { return CAUSTICS_CLASSID; }
-//
-//
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) Caustics(list, id0); }
 };

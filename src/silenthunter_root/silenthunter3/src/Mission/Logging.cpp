@@ -41,23 +41,6 @@ void CLogbook::Clear()
 
 static const char s_szLogEntrySection[] = "Log Entry %d";   // our name: a plain .rdata object, so it heads the TU's .rdata before the vftables (sh3.exe 0x529ee8)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // (line padding: the two log-entry allocations in Load() are on lines 84/85)
 
 // Reads the log book from an ini file ("Log Entry 0", "Log Entry 1", ... sections).
@@ -94,25 +77,6 @@ void CLogbook::Load(const char* file, bool append)
         sprintf(section, s_szLogEntrySection, n);
     } if (!n) return;   // FITTED: sh3.exe 0x4b7c84 keeps a dead `test edi,edi` (n) before ~CIniFile; this keeps n in edi with a stack home
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // FUNCTION: SH3 0x004b7ca0
 void CLogbook::Save(const char* file)
@@ -165,12 +129,6 @@ CLogEntry* CLogbook::GetEntry(int i)
 // FUNCTION: SH3 0x004b7eb0
 // (CLogText::~CLogText, in-class __declspec(noinline) in Logging.h: emitted on demand after ??_GCLogText)
 
-
-
-
-
-
-
 // FUNCTION: SH3 0x004b7940
 // (CLogEntry::GetClassID, inline above)
 // FUNCTION: SH3 0x004b7e60
@@ -180,8 +138,5 @@ CLogEntry* CLogbook::GetEntry(int i)
 
 // FUNCTION: SH3 0x004b7a20
 // (CLogText::IsKindOf, in-class in Logging.h: a vftable-only inline virtual, emitted after the ctor)
-//
-//
-//
 
 // All functions of the TU are reconstructed and match (0x4b7a80 CLogbook::Load since hA13).

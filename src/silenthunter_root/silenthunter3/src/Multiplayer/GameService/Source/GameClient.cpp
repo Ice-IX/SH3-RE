@@ -379,8 +379,6 @@ short CGameClient::OnServerTime(CStaticMessage *msg)
     return 0;
 }
 
-
-
 // FUNCTION: MULTIPLAYER 0x10036220
 short CGameClient::OnPlayerData(CStaticMessage *msg)
 {

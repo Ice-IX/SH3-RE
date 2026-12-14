@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <float.h>
 #include "../game/MathInline.h"   // SetVector, FtoU, RoundToUInt
-#line 7
 #include "../Kernel/Kernel.h"
 #include "MPMaster.h"
 #include "input.h"
@@ -42,7 +41,6 @@ static void __cdecl StabRestoreScreenSaver()
         SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, s_stabScreenSaver, NULL, 0);
     }
 }
-#line 16
 #ifndef WM_MOUSEWHEEL
 #define WM_MOUSEWHEEL 0x020A     // needs _WIN32_WINNT >= 0x0400 in the 2003 SDK
 #endif
@@ -251,9 +249,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     sprintf(cfgPath, "%s\\data\\cfg\\main.cfg", GetUserPath());
     // (keeps the user's settings across patches)
 
-
-
-
     CopyFileA("data\\cfg\\main.cfg", cfgPath, TRUE);
     g_MainCfg.CreateIniData(cfgPath);
     GetGameplaySettings()->Init();
@@ -275,8 +270,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     // The engine renders into the window created above; on failure only the
     // window is torn down and the cleanup below runs.
-
-
 
     if (!Init3DEngine(width, height, 32, g_bFS, (int)g_Window->m_hWnd, true, 256)) {
         MessageBoxA(g_Window->m_hWnd, "Can not initialize 3D engine", "Error", MB_OK);

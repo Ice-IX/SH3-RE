@@ -23,7 +23,6 @@ CausticsClass::CausticsClass()
 // for as long as the owner (CreateInstance's id0) answers Message(10) with non-zero (presumably
 // "the camera is under water"; not verified).
 // (The comment lines here pad the EngAlloc calls to their original lines 27-31, 44, 49.)
-//
         new(__FILE__, __LINE__) CCopyProp("ScaleX", "float", "Scale on local X axis", (void *)0x44, 4,
         new(__FILE__, __LINE__) CCopyProp("ScaleY", "float", "Scale on local Y axis", (void *)0x54, 4,
         new(__FILE__, __LINE__) CCopyProp("OffsetY", "float", "Offset on local X axis", (void *)0x6C, 4,
@@ -39,8 +38,6 @@ CausticsClass::CausticsClass()
         fseek(f, 0, SEEK_END);
         int size = ftell(f);
         fseek(f, 0, SEEK_SET);
-//
-//
         STAB_DO(if (size < 18) { fclose(f); return; }) m_pData = new(__FILE__, __LINE__) char[size];
         STAB_DO(if (!m_pData || fread(m_pData, size, 1, f) != 1) { delete[] m_pData; m_pData = 0; fclose(f); return; }) STAB_ORIG(fread(m_pData, size, 1, f))   // COL-74: an empty/short/unreadable file
         fclose(f);

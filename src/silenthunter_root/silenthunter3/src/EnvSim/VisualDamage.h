@@ -49,9 +49,6 @@ class VisualDamageClass : public CRuntimeProps
 public:
     VisualDamageClass();
     virtual unsigned int GetClassID() { return VISUALDAMAGE_CLASSID; }
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
         return new(__FILE__, __LINE__) VisualDamage(list, id0);

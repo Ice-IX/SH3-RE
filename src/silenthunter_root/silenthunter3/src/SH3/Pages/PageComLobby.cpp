@@ -34,19 +34,6 @@ struct CUbiSession {
 
 // The Ubi.com game object of the session: INetGame (NetSettings.h).
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 #define LobbyGame() GetSessionGame()
 #define LobbyState() GetNetState()
 

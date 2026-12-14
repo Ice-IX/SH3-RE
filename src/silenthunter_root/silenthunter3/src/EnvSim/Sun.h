@@ -22,7 +22,6 @@ public:
     // GC-12: the copy constructor is out of line (Sun.cpp): with the fixes on it copies the properties and
     // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
     Sun(Sun &other);
-    //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Sun(*this); }
     virtual ~Sun() {}
     virtual unsigned int GetClassID();
@@ -38,11 +37,6 @@ class SunClass : public sRuntimeClass
 public:
     SunClass() : sRuntimeClass("Sun", 0, (RuntimeCategory)1001) {}
     virtual unsigned int GetClassID() { return SUN_CLASSID; }
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     {
         return new(__FILE__, __LINE__) Sun(list);

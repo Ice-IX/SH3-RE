@@ -10,20 +10,6 @@
 CPlaylistClass::CPlaylistClass(const char *)
 {
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     ExportClass("SoundPlaylist2", "Playlist Controller", (RuntimeCategory)1000,
         new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (also used to find properties in the library)", (void *)0x40, 0x100, //@L28
         new(__FILE__, __LINE__) CStrProp("Identifier", "Playlist identifier", (void *)0x140, 0x100, //@L29
@@ -236,7 +222,6 @@ CPlaylist::CPlaylist(CPlaylist &o) : sController(o)
     m_nMsg8P2 = o.m_nMsg8P2;
     m_nFiles = o.m_nFiles;
     if (m_nFiles) {
-#line 133 // LAYOUT (snd3_pad)
         m_pFiles = (char (*)[0x100])EngAlloc(m_nFiles << 8, __FILE__, __LINE__); //@L133
         for (int i = 0; i < m_nFiles; i++)
             strcpy(m_pFiles[i], o.m_pFiles[i]);
@@ -273,220 +258,6 @@ void CPlaylist::Setup()
 {
     if (!m_nFiles)
         return;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles << 2, __FILE__, __LINE__); //@L384
     memset(m_ppSounds, 0, m_nFiles << 2);
@@ -534,10 +305,6 @@ void CPlaylist::Prepare(int i)
         return;
     }
     if (m_nPreloadMode == 1) {
-
-
-
-
 
         PrepareArgs *a = (PrepareArgs *)EngAlloc(sizeof(PrepareArgs), __FILE__, __LINE__); //@L435
         a->i = i;
@@ -814,7 +581,6 @@ int CPlaylist::LoadDirectory(char *dir)
         m_nFiles = 0;
     }
     PlaylistFile *first = 0, *last = 0;   // both at the top: the original's registers (0 in ebp) and size
-#line 672 // LAYOUT (snd3_pad)
     char *path = (char *)EngAlloc(strlen(dir) + 16, __FILE__, __LINE__); //@L672
     strcpy(path, "data\\sound\\");
     strcat(path, dir);
@@ -833,34 +599,8 @@ int CPlaylist::LoadDirectory(char *dir)
             m_nFiles++;
             if (!last) {
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
                 first = last = new(__FILE__, __LINE__) PlaylistFile; //@L714
             } else {
-
-
 
                 last->next = new(__FILE__, __LINE__) PlaylistFile; //@L719
                 last = last->next;
@@ -873,9 +613,6 @@ int CPlaylist::LoadDirectory(char *dir)
     _findclose(h);
     if (!m_nFiles)
         return 0;
-
-
-
 
     m_pFiles = (char (*)[0x100])EngAlloc(m_nFiles << 8, __FILE__, __LINE__); //@L734
     if (first) {

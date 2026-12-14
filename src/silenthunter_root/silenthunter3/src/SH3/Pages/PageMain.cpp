@@ -15,7 +15,6 @@
 #define MOD_LW(v)                           v
 #endif
 #include "PageFore.h"   // CPageFore (0x62000000): m_title, m_scroll
-#line 7
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // FUNCTION: SH3 0x0044b1b0
@@ -121,18 +120,12 @@ void CPageMain::SaveScrollOrigin()
     MenuGroup::SaveScrollOrigin();
 }
 
-
-
-
-
-
 extern int g_gameMode;                  // 0x5fd914
 extern int g_CampaignMode;              // 0x5f603c (game/gameinfo.cpp)
 extern int g_subVersion;                // 0x5f6040
 extern char g_LastMission[];            // 0x5fce08
 
 #include "PageSingleMission.h"   // CPageSingleMission (0x66000000): its unit list is made visible here
-#line 124
 
 // The main menu buttons (BUTTON_RELEASED):
 //   0x63000001 quick start of the last mission (g_LastMission; the boat type of its player

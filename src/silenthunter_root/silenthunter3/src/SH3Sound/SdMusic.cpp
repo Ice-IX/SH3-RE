@@ -16,22 +16,6 @@ struct MusicState
 
 // The track being loaded by the worker thread is a Sound.act MemoryFile (data, size, pos, name, own),
 #include "../Sound/SoundFile.h"   // handed over to the sound manager's MemoryFileCache once loaded
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 class SdMusic : public TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>
 {
@@ -90,14 +74,6 @@ template <> inline TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps
     { ExportClass("Music", "SH3 Music Render Controller.", (RuntimeCategory)0, 0); }
 // Action: the first update reads music.cfg and creates the gramophone; then the track logic (summary before SdMusic::Load below)
 //@@PAD 116
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3SOUND 0x10004850
 void SdMusic::Action(float dt)
 {
@@ -451,24 +427,6 @@ play:
 }
 // Track logic of Action: 3 s before the end of a track a random track of the current state is loaded and started 3 s later; when the state changes after MinDuration (sooner in states 5 and 6) the new track cross-fades over FadeTime (the "//" lines below are ss_pad layout padding)
 //@@PAD 464
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3SOUND 0x100039d0
 void SdMusic::Load()
 {

@@ -23,7 +23,6 @@ float Clamp(float lo, float hi, float v)
     return v;
 }
 
-//
 // Notified of the hits by the game's collision manager (CGameSim::m_818: its answer to 0x095BC8D4 is SH3Collisions'
 // IHitListeners): an IExplosive.
 #include "../SH3Collisions/Explosive.h"
@@ -38,17 +37,12 @@ class CHitListener : public IExplosive { public: CEventCamera *m_pOwner;
 // The camera's terrain collider: SH3Collisions' CTerrainCollider.
 #include "../SH3Collisions/TerrainCollider.h"
 #include "../Kernel/FastMath.h"   // Random01
-#line 36
 static inline float RandomRange(float lo, float hi)
 {
     if (lo >= hi) return hi;
     return (float)(Random01() * (double)(hi - lo)) + lo;
 }
 static inline int RandomSign() { return RandomRange(-1.0f, 1.0f) < 0.0f ? -1 : 1; }
-//
-//
-//
-//
 // FUNCTION: EVENTCAMERA 0x10001090
 EventPropsClass::EventPropsClass()
 {
@@ -93,19 +87,6 @@ void sCameraShake::Apply(Transform3D &tr)
         ShakeAxis(&tr, 0, m_fTime * m_fAxis[0], a); ShakeAxis(&tr, 1, m_fTime * m_fAxis[1], a); ShakeAxis(&tr, 2, m_fTime * m_fAxis[2], a);
     }
 }
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: EVENTCAMERA 0x10001440
 void sCameraShake::Start(float magnitude, float frequency, float duration)
 {
@@ -160,41 +141,6 @@ void sCameraShake::Update(float dt)
 // (The comment lines of this block are line-number padding: the EngAlloc calls on lines 203,
 // 265, 419 and 421 must keep their original __LINE__ values.)
 // ---------------------------------------------------------------------------------------
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 inline void Detach(sObject *obj, sObject *parent);   // defined after StartEvent
 inline CEventCameraClass::CEventCameraClass()
     { ExportClass("EventCamera", "EventCamera Action Controller.", (RuntimeCategory)0, 0); }
@@ -329,11 +275,6 @@ bool CEventCamera::GetEventSetup(int *event, sObject *src, sObject *dst, sObject
     *tgtTr = identity; *camTr = *tgtTr;
     return true;
 }
-//
-//
-//
-//
-//
 // FUNCTION: EVENTCAMERA 0x10002a50
 void CEventCamera::Action(float dt)
 {
@@ -384,14 +325,6 @@ void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
         if (m_pWaypoint) {
             Detach(m_pCameraStart, m_pWaypoint);
             Detach(m_pTargetStart, m_pWaypoint);
-            //
-            //
-            //
-            //
-            //
-            //
-            //
-            //
             m_pTargetStart = 0; m_pCameraStart = 0;
             m_pWaypoint = 0;
         }
@@ -489,8 +422,6 @@ int CEventCamera::Message(int msg, unsigned int p1, unsigned int p2)
         return Message(MSG_EVENT_STOP, 0, 0);
     }
     }
-//
-//
     switch (msg) {
     case -100:
         UpdateEnabled();
@@ -547,8 +478,6 @@ bool CHitListener::OnHit(SRayHit *hit)
         ec->OnHit(((sObject *)hit->m_pSource)->parent);
     return false;
 }
-//
-//
 // FUNCTION: EVENTCAMERA 0x100019f0
 void CEventCamera::OnHit(sObject *obj)
 {

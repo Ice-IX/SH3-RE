@@ -1614,8 +1614,6 @@ ENG_ASSERT_OFFSET(CSimData, m_roster, 0x94);
 ENG_ASSERT_OFFSET(CSimData, m_names, 0xA8);
 ENG_ASSERT_SIZE(CSimData, 0xC4);
 
-
-
 // ---------------------------------------------------------------------------
 // Free functions (dates, names, random)
 // ---------------------------------------------------------------------------

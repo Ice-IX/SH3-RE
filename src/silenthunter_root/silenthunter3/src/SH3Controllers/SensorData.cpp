@@ -34,16 +34,13 @@ inline float WrapAngle(float a, float d)     // FITTED inline (not inlined): Swe
 
 // The {Min, Max} group of a sector list element (FITTED helper, __forceinline as the original inlines it: both lists' groups carry the
 // __LINE__ values 80-82; the #line directives are layout, not original source)
-#line 80
 inline CProperty *SectorGroup(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
     new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
     new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
 // the Elevation list's group carries 86-88 (p5: the original's EngAlloc lines; one helper for both gave 80-82 twice)
-#line 86
 inline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
     new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
     new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
-#line 36
 // "SensorData" (render controller on a sensor object of a unit: a radar antenna, a hydrophone,
 // a lookout...): the sensor's parameters, read by the game's sensor simulation, and the sweep
 // of its bearing.  Properties (as named in the editor; units as stated there):
@@ -65,8 +62,6 @@ inline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) 
 // nearest sector edge; RotateToTarget turns at sweep speed towards the target bearing.
 // g_nSensors counts the instances per sensor type; "SensorStation" (below) uses it.
 // (These comment lines replace blank padding; #line keeps the original __LINE__ values.)
-
-
 
 // FUNCTION: SH3CONTROLLERS 0x1000ef60
 template <> SensorDataBase::RuntimeClass::RuntimeClass()
@@ -90,9 +85,6 @@ template <> SensorDataBase::RuntimeClass::RuntimeClass()
         new(__FILE__, __LINE__) CListProp("Bearing", "Bearing sectors.", (void *)0x9C, (void *)0xA0, 8,
             SectorGroup("BearingMin", "Minimum Bearing (in degrees 0-360)", "BearingMax", "Maximum Bearing (in degrees 0-360)"),
 
-
-
-
         new(__FILE__, __LINE__) CListProp("Elevation", "Elevation sectors.", (void *)0xA4, (void *)0xA8, 8, //@L85
             SectorGroup86("ElevationMin", "Minimum Elevation (in degrees 0-360)", "ElevationMax", "Maximum Elevation (in degrees 0-360)"),
             0)))))))))))))))));
@@ -113,7 +105,6 @@ static inline float AngleDiff(float a, float b)
 }
 
 // CSensorData (SensorData.h): its constructors and destructor (in-class inline in the original)
-#line 147
 inline CSensorData::CSensorData(sRuntimeInstance **list, sObject *owner) : SensorDataBase(list, owner), m_nSensorType(1), m_b4C(true),
         m_fPreciseRange(0), m_fMaxRange(0), m_fMinHeight(0), m_fMaxHeight(0), m_fMinSensorHeight(0),
         m_fMaxSensorHeight(0), m_fSurface(0), m_fRPMDetLevel(0), m_fSweepPeriod(0), m_fSweepArc(0),
@@ -153,7 +144,6 @@ inline CSensorData::CSensorData(CSensorData &o) : SensorDataBase(o)
         m_fTarget = 0;
         m_nBearing = o.m_nBearing;
         if (m_nBearing) {
-#line 162 // LAYOUT
             m_pBearing = (SensorSector *)EngAlloc(o.m_nBearing * sizeof(SensorSector), __FILE__, __LINE__); //@L162
             memcpy(m_pBearing, o.m_pBearing, o.m_nBearing * sizeof(SensorSector));
         }
@@ -201,7 +191,6 @@ inline CSensorData::~CSensorData()
                 break;
             }
     }
-#line 217
 
 // FUNCTION: SH3CONTROLLERS 0x1000f5b0
 void CSensorData::Action(float dt)
@@ -405,36 +394,6 @@ public:
 // SensorData of its "SensorType" exists (the boat has no such sensor fitted), then stops.
 // Note that g_nSensors is indexed with the raw type here but with the bit mask by CSensorData
 // (its copy constructor), so the count used here only matches for some types (sic).
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // FUNCTION: SH3CONTROLLERS 0x1000fd40
 template <> SensorStationBase::RuntimeClass::RuntimeClass()

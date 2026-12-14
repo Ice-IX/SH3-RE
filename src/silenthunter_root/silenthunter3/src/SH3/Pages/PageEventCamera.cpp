@@ -9,7 +9,6 @@
 #define MOD_MENUINI_H(v)                    v
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 5: no line moves)
-#line 5
 inline void CPageEventCamera::operator delete(void* p) { ::operator delete(p); }   // FITTED (emission order, cl-emission-order.md "??_G and late callees"): defined after the class, so ??_G waits and heads the end phase behind Message, as sh3.exe 0x44dc10; no code
 
 // FUNCTION: SH3 0x0044d560

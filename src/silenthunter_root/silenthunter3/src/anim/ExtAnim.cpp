@@ -8,14 +8,6 @@ STAB_SWITCH(FixExtAnimEmptyRange, 1)
 ExtAnimCtlClass g_ExtAnimCtlFactory;
 MngExtAnimClass g_MngExtAnimFactory;
 
-
-
-
-
-
-
-
-
 // ExtAnimCtl turns a value into an animation position: the value, clamped to MinValue..MaxValue,
 // maps linearly onto 0..length of AnimName, and the animation is stepped to that time.  The value
 // comes from SetValue (IExtAnim, from Message(EXTANIM_INTERFACE)) or from a float that SetInput
@@ -36,9 +28,6 @@ ExtAnimCtl::ExtAnimCtl(sRuntimeInstance **list, sObject *owner) : sController(li
     m_fTime(0), m_pObject(NULL), m_pAnimCtl(NULL), m_pAnim(NULL), m_bInit(false)
 {
 }
-
-
-
 
 // Clone: copies range, value and AnimName; the object binding is redone by the next Action.
 
@@ -164,66 +153,6 @@ int ExtAnimCtl::Play(int flags, float speed)
     return 0;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // The runtime class: properties MinValue, MaxValue, AnimGroup, AnimList (of AnimName).
 // FUNCTION: ANIM 0x10002270
 MngExtAnimClass::MngExtAnimClass()
@@ -241,13 +170,6 @@ MngExtAnim::MngExtAnim(sRuntimeInstance **list, sObject *owner) : sController(li
     m_pLinks(NULL), m_bInit(false), m_bSingle(false)
 {
 }
-
-
-
-
-
-
-
 
 // Clone: copies range, value, group name and AnimList; the links are collected again.
 // FUNCTION: ANIM 0x100024b0
@@ -289,15 +211,6 @@ sRuntimeClass *MngExtAnim::GetRuntimeClass()
 {
     return &g_MngExtAnimFactory;
 }
-
-
-
-
-
-
-
-
-
 
 // Message(EXTANIM_SWEEP, instance): sweep callback (Action) collecting the ExtAnimCtl of AnimList.
 // FUNCTION: ANIM 0x10002650

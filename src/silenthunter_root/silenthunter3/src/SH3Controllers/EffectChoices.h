@@ -22,8 +22,6 @@ public:
     bool     m_bUnder;              // +0x48  "Under"
     float    m_fHeight;             // +0x4C  "Height"
 
-//
-//
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) EffectChoices(*this); }
     inline EffectChoices(sRuntimeInstance **list) : sController(list) { m_bUnder = true; m_fHeight = 0; m_pAlt = 0; }
     inline EffectChoices(EffectChoices &other) : sController(other) { m_bUnder = other.m_bUnder; m_fHeight = other.m_fHeight; m_pAlt = other.m_pAlt; }
@@ -39,7 +37,6 @@ class EffectChoicesClass : public CRuntimeProps
 public:
     EffectChoicesClass();
     virtual unsigned int GetClassID() { return EFFECTCHOICES_CLASSID; }
-//
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     { return new(__FILE__, __LINE__) EffectChoices(list); }
 };

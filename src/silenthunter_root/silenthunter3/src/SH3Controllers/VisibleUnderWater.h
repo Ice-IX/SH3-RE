@@ -23,7 +23,6 @@ public:
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool b);
     virtual sRuntimeInstance *Clone()
-//
     { return new(__FILE__, __LINE__) VisibleUnderWater(*this); }
 };
 
@@ -33,7 +32,6 @@ public:
     VisibleUnderWaterClass();
     virtual unsigned int GetClassID() { return VISIBLEUNDERWATER_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
-//
     { return new(__FILE__, __LINE__) VisibleUnderWater(list, (sVirtual *)id0); }
 };
 

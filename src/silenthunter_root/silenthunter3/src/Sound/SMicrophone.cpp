@@ -25,18 +25,6 @@ SMicrophone::SMicrophone(sRuntimeInstance **l, unsigned int, unsigned int) : sCo
     }
     m_bEnabled = true;
 
-
-
-
-
-
-
-
-
-
-
-
-
     m_pHolder = new(__FILE__, __LINE__) sHolderList(&list, this); //@L40
 }
 

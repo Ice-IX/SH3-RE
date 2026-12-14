@@ -34,7 +34,6 @@ bool IsAngleOutside(float a, float from, float to)
 
 // FUNCTION: SH3 0x00490890
 #include "../Mission/AngleBetween.h"   // IsAngleBetween
-#line 47
 
 // FUNCTION: SH3 0x00490900
 //   (inline: COMDAT callee, so AddContact reloads c->m_type after each call)
@@ -76,7 +75,6 @@ extern struct _SYSTEMTIME g_StartDate;                            // 0x554a8c (M
 #include "../Mission/MisUnitsConfig.h"  // CMisUnitsConfig (CGameSim::m_units): the air-strike odds
 // The mission state is CMisUnitsConfig (CGameSim::m_units; the player unit m_pPlayerUnit, the logs m_log0..3: patrol
 // log, radio log, radio messages, crew remarks), the mission start CMission (CGameSim::m_mission).
-#line 136
 char* FormatDateTime(int date, int time, char* out);           // 0x448c70 (SH3/Pages/MenuUtils)
 void CountCrewGrades(int* officers, int* petty, int* seamen);  // 0x440180 (SH3/Pages/CareerUtils.cpp)
 int __cdecl RandomInt(int n);                                   // 0x417f30 (SH3/Pages/PageBarracks.cpp)
@@ -161,7 +159,6 @@ bool IsSternAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, floa
 #endif
 #include "../Stability/Stability.h"
 #include "../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
-#line 255
 // FUNCTION: SH3 0x00490b10
 void GetPatrolPortName(CGameSim* sim, char* out)
 {

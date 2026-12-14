@@ -8,7 +8,6 @@
 #include "MenuUtils.h"
 #include "../../Stability/Stability.h"
 // .bss of this TU: 0x5471b8 keys, 0x5471c0 g_MarkerMaterial (dynamic), 0x547268 FormatPosition's static buffer.
-//
 char g_MenuHotKeys[3];                     // 0x5471b8  HighlightChar, ActivateGroup, DeactivateGroup
 
 sMaterial g_MarkerMaterial(0xfffffffe, 0, 0, 0, 0, 0, NULL, NULL);   // 0x5471c0; dynamic init 0x51b270, atexit dtor 0x51c890

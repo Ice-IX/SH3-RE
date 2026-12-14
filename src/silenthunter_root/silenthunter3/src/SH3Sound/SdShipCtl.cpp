@@ -13,18 +13,6 @@ sRuntimeInstance *CreateController(char *name, sRuntimeInstance **list, void *ta
 
 template <> TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass();
 //@@PAD 27
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3SOUND 0x10005540
 template <> TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass() { ExportClass("ShipSound", "Manages all sounds on a ship.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("StdByMaxRpm", "float", "At standard RPM the sounds parameters are default", (void *)0x48, 4,
     new(__FILE__, __LINE__) CCopyProp("LodDistance", "float", "Distance where low sound detail is activated (engine units)", (void *)0x50, 4, NULL))); }

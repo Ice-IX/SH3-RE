@@ -134,7 +134,6 @@ void CSinkingEffects::Action(float dt)
     if (hb * ha < 0.0f) {
         // the submerged end's share of the length
         float low = (float)fabs(ha < 0.0f ? ha : hb);
-        //
         float f = low / ((float)fabs(ha) + (float)fabs(hb));
         if (done < f * length) {
             int n = (int)(f * length - done);
@@ -146,7 +145,6 @@ void CSinkingEffects::Action(float dt)
                     p[1] = (obj->geometry->bboxMax[1] + obj->geometry->bboxMin[1]) * 0.5f;
                     float t = ha < 0.0f ? f : 1.0f - f;
                     float lo = obj->geometry->bboxMin[2];
-                    //
                     p[2] = (obj->geometry->bboxMax[2] - lo) * t + lo;
                     TransformPoint(p, &obj->world.m[0][0], p);
                     int nd = m_nDebris; int k = (int)(Random32() * 2.3283064365386963e-10 * nd);

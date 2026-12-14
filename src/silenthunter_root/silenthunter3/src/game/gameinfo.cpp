@@ -93,7 +93,6 @@ static int StabPortParse(const char *s, int renown, int *out)
 // morale update" (CPageBarracks::m_2624), which is neither saved nor reset, so with a non-zero morale gain per hit
 // every load would pay the save's hits again.  With the fix on GetValue1feaa0 counts from the load.
 static int s_stabHitBase = 0;
-#line 18
 extern const float g_gi52dea4 = -1000.0f;   // FITTED (fableL19): the object's plain .rdata is one -1000.0f at 0x52dea4 that no code reads, in front of CMsgRecord's vftable 0x52dea8 (as ContactSettings.obj's 0x52a758 and four more objects': MisContacts.h's kContactUnknown, a named header constant whose uses fold); external linkage keeps it emitted
 // sh3.exe globals of other TUs used below
 extern char g_reportIdx[200];       // 0x566898  crew report -> message slot (-1: none; CheckTorpedoReports)
@@ -427,88 +426,6 @@ void CGameInfo::LoadMessageTemplates(int cat)
     }
 }
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // Crew head models (defined below): fills one SHeadSet from the data/Crew/Head folders.
 void LoadCrewHeads(SHeadSet *set, bool officer);
 // Constructor: allocates the per-career patrol and career tables, reads the configuration (Init) and resets the front-end state.
@@ -1499,7 +1416,6 @@ bool CGameInfo::CheckShipsInRange(CGameSim *sim, int flood, int *compartments, i
 }
 
 #include "../Kernel/FastMath.h"   // FastSqrt
-#line 1428
 
 // Approximate distance between two positions (FastSqrt).
 inline float FastDistance(const float *a, const float *b)
@@ -2184,10 +2100,6 @@ bool CGameInfo::HasPendingFlags()
 {
     // bool, as IsFlagSet46a (alias-decisions.md, worker BJ).
     // (blank comment lines keep the line count of the file)
-    //
-    //
-    //
-    //
     return (m_flags1da43c[0x30] && !m_reported[3]) || (m_flags1da43c[0x31] && !m_reported[4]) || (m_flags1da43c[0x32] && !m_reported[5]);
 }
 // The message object CGameInfo posts around a save (InstantSave); registers its own network id.
@@ -2277,7 +2189,6 @@ void CMsgList::Insert(CMsgRecord *rec, long date, long time)
         m_count--;   // (RemoveAt already counted the removal: the count drops by two, as in sh3.exe)
     }
 }
-#line 606  // layout
 // Reads the [Msg%d] sections of a saved message file back into list cat (until a missing MsgId).
 // FUNCTION: SH3 0x004e46b0
 void CMsgList::Load(const char *file, int cat)
@@ -3296,8 +3207,6 @@ void CGameInfo::PlayerAwardMedals()
 //   [9]     medal 3: the same with 4 patrols each.
 // (Counted over patrols 0..last of the current career; the result is copied to
 // g_PlayerMedals.)
-//
-//
     for (int i = 0; i < 10; i++)
         g_PlayerMedals[i] = m_careers[career][last].m_medals[i];
 }
@@ -3630,20 +3539,6 @@ void CGameInfo::ResetCareerRecord(int career, int idx)
     for (i = 17; i < 19; i++) m_careers[career][idx].m_3cc[i] = -1;   // ALB, TAR
     // (the blank lines in this function keep the file's line numbering)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     m_careers[career][idx].m_448[0] = -1;
     m_careers[career][idx].m_448[1] = -1;
     m_careers[career][idx].m_448[2] = -1;
@@ -3656,24 +3551,6 @@ void CGameInfo::ResetCareerRecord(int career, int idx)
     m_careers[career][idx].m_5c9 = false;
     m_careers[career][idx].m_experience = g_playerExperience;
     for (i = 0; i < 10; i++) { m_careers[career][idx].m_medals[i] = -1; g_PlayerMedals[i] = -1; }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     m_careers[career][idx].m_000[3] = 0;
     m_careers[career][idx].m_000[4] = 0;
@@ -3710,7 +3587,6 @@ void CGameInfo::ResetCareerRecord(int career, int idx)
     m_careers[career][idx].m_178 = 0.0;
     SaveCareerEquipment(career, idx);
 }
-#line 2690  // layout
 
 // Loads all static configuration at start-up (called once from the constructor):
 // crew_config, medals, submarine, basic (renown, crew, compartments, boats, equipment),
@@ -3974,19 +3850,6 @@ void CGameInfo::Init()
         m_curPatrol = g_patrolsIni.GetPrivateProfileInt("INIT", "Patrols", 0);
         if (m_curPatrol >= m_nPatrols) {
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
             for (int i = 0; i < 111; i++) tmpPatrols[i] = new(__FILE__, __LINE__) SPatrol[m_nPatrols + 25];
             for (int i = 0; i < 111; i++) memcpy(tmpPatrols[i], m_patrols[i], m_nPatrols * sizeof(SPatrol));
             for (int i = 0; i < 111; i++) delete[] m_patrols[i];
@@ -5175,7 +5038,6 @@ inline void DatedCrewReportFido(CGameInfo *gi, CGameSim *sim, int strId, int cat
     }
 }
 #endif
-#line 4129
 // Hull damage crew reports (texts 0x25a..0x25e). Each report is the log book + crew
 // message sequence of CrewReport, with the date taken once at the start; the `new` is
 // that of the inlined report helper, gameinfo.cpp line 4639 (hence the literal).
@@ -5455,209 +5317,6 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     m_1fead4 = false;
 }
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 inline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bool *pFlag,
                                           int msg, long d, bool v, long t)
 {
@@ -5671,9 +5330,6 @@ inline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bo
         gi->QueueMessage(cat, msg, d, t);
     }
 }
-//
-//
-//
 
 // Crew report: log book entry with text strId, then crew message msg of category 0
 // (inlined into its callers; its `new` is gameinfo.cpp line 4639).
@@ -5688,8 +5344,6 @@ inline void CGameInfo::CrewReport(CGameSim *sim, int strId, int cat, const bool 
     // and keeps the flag copy in a temp slot; text is 256 bytes (frame 0x114). Logic fix (binary evidence:
     // the IsCrewSlotFilled / text[0] tests jump past the flag store and QueueMessage, 0x4fb217 / 0x4fb224):
     // the flag store and the crew message happen only with the log entry; the old body did both always.
-    //
-    //
     if (stopCompr) GetTimeComprManager()->SetTimeCompr(1, 1.0f);
 }
 
@@ -5711,27 +5365,6 @@ void CGameInfo::QueueMessage(int cat, int idx, long date, long time)
     m_msgLists[cat].Insert(rec, date, time);
 }
 // (padding: keeps the EngAlloc __LINE__ values of the original)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 // Writes a log book entry and queues the crew message (lines 4693/4696).
 // FUNCTION: SH3 0x004efb40
@@ -5909,9 +5542,6 @@ public:
 };
 // GiPadA / GiPadB (dead stores weighting VC7.1's register allocation in Serialize) were removed in cleanup C7
 
-
-
-
 // FUNCTION: SH3 0x004fb440 (fableS14 / fableS15, codegen-recipes items 203 / 204; MATCH with the two FITTED weights above, pinned.  The float members go through WriteFloat(float) by value; the loops are plain loops (c2 unrolls 12 floats as 2 x 6, 3 as 3 straight copies, 44 as 11 x 4, 11 as 8 + a loop of 3, 6 bytes as 2 x 3); m_60[3] is one loop: its three sites have the loops' slot for the read arm's `x'; the helpers are inline candidates and the two cuts are c2's with the two weights)
 // IMessage::Serialize: the save-game / network state of CGameInfo (one routine for both
 // directions: each Serialize* helper reads or writes depending on the stream): compartment
@@ -5949,36 +5579,6 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
         s->SerializeFloat(&g_gaugeRecord2[i]);
     for (i = 0; i < 11; i++)
         s->SerializeFloat(&g_gaugeRecord[i]);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     s->SerializeInt(&m_1fea80);
     s->SerializeInt(&m_1fea84);
@@ -6173,8 +5773,6 @@ inline void CGameInfoStream::SerializeString(char *s)
 
 // FUNCTION: SH3 0x004e45a0
 // CGameInfo::GetID (in-class)
-
-
 
 // FUNCTION: SH3 0x004f0230
 // CGameInfo::`scalar deleting destructor'

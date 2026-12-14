@@ -6,7 +6,6 @@
 #include "SdCommon.h"
 
 #define SDAIRPLANE_CLASSID 0x39D3571B
-//
 
 class SdAirplane : public sRenderController    // "AirplaneSound": engine, damaged engine and siren of one aircraft
 {

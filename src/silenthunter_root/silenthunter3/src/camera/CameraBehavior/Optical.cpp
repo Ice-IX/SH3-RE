@@ -45,9 +45,6 @@ COptical::COptical(sRuntimeInstance **list, sObject *) : sController(list)
 // zoom in / out by the factor (1 +- p1), clamped; 0xCE48E022 step to the next (p1 != 0) or
 // previous zoom level, p2 != 0 wrapping around at the ends; all of them answer the new zoom.
 // 0xCE48E005 / 0xCE48E004 apply / restore the camera parameters.
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x10008090
 COptical::COptical(COptical &other) : sController(other)
 {

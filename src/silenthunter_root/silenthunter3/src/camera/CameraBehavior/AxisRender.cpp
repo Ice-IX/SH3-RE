@@ -12,12 +12,6 @@ AxisLabel g_AxisLabels[3] = { { 0xFF0000FF, "X" }, { 0x00FF00FF, "Y" }, { 0x0000
 //
 // The "//" lines in this file are line-number padding: the EngAlloc calls on lines 25 and 64
 // must keep their original __LINE__ values.
-//
-//
-//
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x10001000
 AxisRenderClass::AxisRenderClass()
 {
@@ -51,10 +45,6 @@ inline void AxTransform(float *out, Transform3D *tr, float *v) { float x = tr->m
 // Render (b: the object is being drawn): the lines are drawn in the object's model space;
 // then each axis end is transformed to world space, projected to the viewport and labelled
 // 3 pixels further out from the origin.
-//
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x10001200
 void AxisRender::Action(float)
 {

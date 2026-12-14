@@ -28,18 +28,13 @@
 #define MENUBASE_OWN(decl)
 #endif
 
-
-
-
-
-
 // FUNCTION: SH3 0x004caf10 (see menubase.cpp)
 struct MenuTexName : sRuntimeInstance {
     char* fileName;     // +0x18
     MenuTexName(sRuntimeInstance** list, const char* name) : sRuntimeInstance(list)
     {
         if (name && *name) {
-            char* p = (char*)EngAlloc(strlen(name) + 1, __FILE__, __LINE__); // @line 42
+            char* p = (char*)EngAlloc(strlen(name) + 1, __FILE__, __LINE__);
             strcpy(fileName = p, name);   // FITTED: the store sits in the argument (sh3.exe stores fileName after loading name)
         } else
             fileName = 0;
@@ -193,7 +188,6 @@ struct MenuMoveController : sVectorController {
     virtual void Action(float t);
     virtual void Stop();
 };
-//
 // Sends a message to its target after a delay (optionally repeating).
 struct MenuTimerController : sController {
     float m_period;         // +0x40

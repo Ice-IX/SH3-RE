@@ -39,7 +39,6 @@ inline bool IsStationManned(CSensorsCtl* s, int i)
     return false;
 }
 
-#line 111
 #include "RadarStation.h"      // CRadarStation
 
 //////////////////////////////////////////////////////////////////////////////
@@ -60,7 +59,6 @@ class CCrewAI;
 
 // Receiver of crew messages forwarded by the tasks (CCrewAI::m_pHandler): the boat's command object
 class SubCmd;   // sh3commands/InOutCmd/SubCmd.h: ExecuteCmd (0x512570), m_sub (the unit_Submarine)
-#line 134
 
 class CCrewTask : public sVirtual {
 public:
@@ -273,21 +271,6 @@ extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
 // Air groups, aircraft, squadrons and loadouts are SimData's CAirGroup, CAir, CAirSquadron and CLoadout;
 // the strike's base (an airfield or carrier) and its target are CUnits.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #include "MisUnitsConfig.h"
 inline float RandomUnit(double k)
 {
@@ -296,19 +279,6 @@ inline float RandomUnit(double k)
 }
 
 // (UpdateAirStrikes works on its CMisUnitsConfig: MisUnitsConfig.h, included above)
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 class CMisUnitsConfig;
 // (the air logic's helpers: their argument is the CMisUnitsConfig)

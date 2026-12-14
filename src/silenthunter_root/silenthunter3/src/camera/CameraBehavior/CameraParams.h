@@ -47,7 +47,6 @@ public:
     // CameraParams.cpp.  CameraParamsCfg below is the configurator controller that applies
     // its own CameraParams values to the n-th CameraParams instance.
     // (These comment lines keep CreateInstance's EngAlloc on its original line.)
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) CCameraParams(list, (sObject *)id0); }
     // (EngAlloc line 51: the original's push 0x33)
 };

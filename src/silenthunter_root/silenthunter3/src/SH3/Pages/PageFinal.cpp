@@ -35,11 +35,9 @@
 #include "../../Stability/Stability.h"   // (in front of #line 15: no line moves)
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): date, campaign day, crew, logs, sunk units
-#line 15
 
 // The running mission (CGameSim::m_mission, SimData CMission): its objectives (CObjective: m_nType 0 primary,
 // 1 secondary; m_nState the result, string 0x243 + n).  The mission state is CGameSim::m_units (CMisUnitsConfig).
-#line 54
 
 // CareerUtils.cpp (bool, as CareerUtils.h; every caller tests al).
 bool IsCampaignOver();                          // 0x43deb0
@@ -67,9 +65,6 @@ STAB_SWITCH(FixSaveExitFlag, 1)         // A3-G1-01
 #define WAR_OVER() (STAB_FIX(FixLateWarQuit) \
     ? (g_startYear * 10000 + g_startMonth * 100 + g_startDay >= 19450508) \
     : (g_startYear > 1945 || (g_startYear == 1945 && g_startMonth >= 5 && g_startDay >= 8)))
-
-
-
 
 // FUNCTION: SH3 0x00454e20
 void CPageFinal::SaveScrollOrigin()

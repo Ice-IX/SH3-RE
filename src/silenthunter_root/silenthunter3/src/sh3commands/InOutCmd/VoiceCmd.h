@@ -11,8 +11,6 @@ public:
     // Out of line, after Init (VoiceCmd.cpp): FITTED (emission order only, see there).
     VoiceCmd(sRuntimeInstance **list);
 
-
-
     virtual ~VoiceCmd();
     INOUTCMD_ISKINDOF(VoiceCmd)
     virtual void Reset();
@@ -27,10 +25,6 @@ public:
     bool           m_enabled;   // +0x48 [SETTINGS] VoiceCommand
     IVoiceCommand *m_voice;     // +0x4C
 };
-
-
-
-
 
 DECLARE_INOUTCMD_CLASS(VoiceCmd)
 

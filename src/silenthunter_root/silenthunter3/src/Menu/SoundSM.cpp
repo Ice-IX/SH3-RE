@@ -15,7 +15,6 @@
     // FITTED (emission order), defined on the last line; see operator delete
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixCrewSoundVariant6, 1)   // A3-G2-25
-#line 17
 // The speech controller of a unit (sub-object 0x375d0e3e).
 class ISpeechCtl {
 public:
@@ -30,13 +29,11 @@ public:
 #define SPEECH_CTL_ID 0x375d0e3e
 
 #include "../sh3commands/InOutCmd/SMOwner.h"   // CSMOwner: the owner of a running state machine
-#line 42
 #define SM_OWNER(owner) ((CSMOwner *)(owner))
 
 inline CGameInfo *GameInfo() { return g_pGame->m_sim->m_gameInfo; }
 
 #include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the date, time and player unit
-#line 55
 
 // SH3/Pages/CareerUtils.cpp
 class CUnit; class CMission;

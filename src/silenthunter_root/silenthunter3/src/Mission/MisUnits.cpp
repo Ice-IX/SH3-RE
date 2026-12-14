@@ -9,7 +9,6 @@
 #include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
 #include "../SH3Sound/SonarCtl.h"   // SonarCtl (the boat's hydrophone, 0x387fddf8): the gun targeting's targets
 #include "../Sim/Hydro.h"          // unit_Ship: a target's ship controller (ReportTarget)
-#line 11
 #include "MisNet.h"
 #include "../Stability/Stability.h"
 #include "../SH3/Timer.h"          // CGameSim::m_92c
@@ -45,13 +44,6 @@ inline double UnitRange(CUnit* a, CUnit* b)
 
 // Sweep callback (vtable 0x52122c) telling the subobjects of a unit to show / hide: PageGame's CMessageFinder.
 #include "../SH3/MessageFinder.h"
-//
-//
-//
-//
-//
-//
-//
 
 void __cdecl AddOrdersLogEntry(CGameSim* sim);   // 0x4769e0 (PageMissionOrder.cpp)
 void __cdecl CountCrewGrades(int* a, int* b, int* c);   // 0x440180 (SH3 CareerUtils.cpp)
@@ -143,7 +135,6 @@ void CMisUnitsConfig::Reset()
 #define CP_MISUNITS_MARKER(i, unit, player)
 #define CP_MISUNITS_HYDRO_SENSOR(sensor)
 #endif
-#line 133
 // Distance (m) from a unit to the nearest player boat (FLT_MAX without one); the spawn and
 // despawn decisions use it.
 // FUNCTION: SH3 0x004b9c20

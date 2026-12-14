@@ -41,10 +41,6 @@ float g_seaK_j4[SEA_N][SEA_N][2];                      // 0x623588 scaled wave v
 //  SeaFFT.cpp's (Sea.h declares what Update uses): sh3.exe's Sea "object" is three objects, see the
 //  heads of those two files.  With the foam's own 1.5f constant out of this translation unit,
 //  CSeaWaves::Update reads the pooled literal as sh3.exe does.)
-//
-//
-//
-//
 
 // Built-in defaults of the wave and water-look parameters.  CGameSim::SetupSky (scene.cpp)
 // replaces most of them with the environment data attached to the scene's "Sky" object, and

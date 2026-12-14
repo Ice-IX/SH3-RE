@@ -21,7 +21,6 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     void ComputeNormals(sGeometry *geo);
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) MeshAnimation(*this); }
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b) { if (b) sCamera::AutoNormalizeNormals(true); return true; }

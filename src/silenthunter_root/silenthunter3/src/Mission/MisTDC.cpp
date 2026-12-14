@@ -657,7 +657,6 @@ void CTDC::SetManualMode(bool manual)
 }
 
 #include "MisContacts.h"   // sUnitContact: the TDC reads the newest sample (m_samples[0])
-#line 667
 extern bool g_bRealismRecognition;          // 0x5546c8 (MisContacts.cpp)
 bool Selection_GetWorldPos(CEarthCoords* out);   // 0x4b8b10 (MisSelection.cpp)
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
@@ -666,7 +665,6 @@ float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_TDC_OBS_RANGE(range)                 range
 #endif
-#line 668
 // Feeds the observed bearing (and, unless realistic targeting is on, range/AoB/speed).
 // FUNCTION: SH3 0x004b7600 (pos is only default-constructed; own's position read through a pointer)
 void CTDC::Observe(sUnitContact* own, sUnitContact* target, bool bearing, bool full)
@@ -674,9 +672,6 @@ void CTDC::Observe(sUnitContact* own, sUnitContact* target, bool bearing, bool f
     if (!own || !target)
         return;
     CEarthCoords pos;    // (the ctor zeroes it; no explicit stores)
-
-
-
 
     if (Selection_GetWorldPos(&pos))
         m_fTorpDepth = (float)fabs(pos.m_fY);

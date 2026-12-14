@@ -5,7 +5,6 @@
 #include "../Stability/Stability.h"
 #include "RadarView.h"
 #include "../FileManager/FileManager.h"
-//
 // The radar screen (an A-scope: range on one axis, echo strength across).  Properties:
 //   Tga_file    the background/mark picture (drawn mirrored into the four quadrants)
 //   Tex_dim     size of the square screen texture, rounded down to a power of 2 (256)
@@ -22,14 +21,10 @@
 // ten contacts sorted by distance (cleared by each Update), NextRange cycles the range list,
 // SetMode switches the profile (and the material's alpha 0.7) on, SetFont gives the font for
 // the labels, InRange tests a distance against the current range.
-//
 
 // Line numbers: these comment lines replace blank padding; the property EngAlloc calls must
 // be on lines 37-46, and the #line directives below set the later ones (86, 147, 152, 156,
 // 164) to the original's values.
-//
-//
-//
 // FUNCTION: SH3CONTROLLERS 0x1000c0c0
 template <> RadarViewBase::RuntimeClass::RuntimeClass()
 {
@@ -185,7 +180,6 @@ CRadarView::CRadarView(CRadarView &other) : RadarViewBase(other)
     m_nBorder = other.m_nBorder;
     m_nRanges = other.m_nRanges;
     if (!m_nRanges) m_pRanges = 0; else {
-#line 86 // LAYOUT (snd3_pad)
         m_pRanges = (RadarRange *)EngAlloc(m_nRanges * sizeof(RadarRange), __FILE__, __LINE__); //@L86
         memcpy(m_pRanges, other.m_pRanges, m_nRanges * sizeof(RadarRange));
     }   // the zero arm first: the original falls through to it (jne to the copy)
@@ -275,7 +269,6 @@ bool CRadarView::Init()
     m_pScreen->DeleteMe();
     sTexture *tex = Tex.AddTexture("$$$Radar_screen_texture$$$", 0, (MatFlag)8, (TexFormat)8, m_nTexDim, m_nTexDim,
                                    (DataFormat)6, (TexType)0, 1, true);
-#line 147 // LAYOUT (snd3_pad)
     m_pScreen = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, tex, 0); //@L147
     m_pScreen->refcount++;
     g->materials[0] = m_pScreen;
@@ -285,7 +278,6 @@ bool CRadarView::Init()
     if (m_nRangeSteps && m_nRanges && m_pRanges) {
         if (m_nRangeSteps < 1)
             m_nRangeSteps = 0;
-#line 155 // LAYOUT (snd3_pad)
         else
             m_pSteps = (float *)EngAlloc(m_nRangeSteps * sizeof(float), __FILE__, __LINE__); //@L156
         for (int i = 0; i < m_nRangeSteps; i++)

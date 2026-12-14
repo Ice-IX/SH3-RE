@@ -5,18 +5,6 @@
 // "FogDistance": an object drawn with its own fog range.  BeforeRender saves the camera's fog
 // start/end and sets ZMin/ZMax (same fog type, colour and density), AfterRender restores them.
 // (The '//' lines keep the EngAlloc __LINE__ values in place.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x10003cd0
 FogDistanceClass::FogDistanceClass()
 {

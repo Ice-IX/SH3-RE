@@ -14,8 +14,6 @@
 //
 // (The comment lines in this file are line-number padding: the EngAlloc calls on lines 23,
 // 24, 40 and 77 keep their original __LINE__ values.)
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x10007710
 CRuntimeHideObj::CRuntimeHideObj()
 {
@@ -26,11 +24,6 @@ CRuntimeHideObj::CRuntimeHideObj()
 }
 CRuntimeHideObj g_HideObjClass;
 
-//
-//
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x10007830
 CHideObj::CHideObj(CHideObj &other) : sController(other)
 {

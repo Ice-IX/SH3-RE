@@ -26,42 +26,6 @@ public:
 // on lines 66 and 96.  m_nGunPos: Gun_None = -1, Gun_DeckGun, Gun_PortGun, Gun_StarbGun,
 // Gun_MainFlak, Gun_MainFlak1, Gun_MainFlak2 (ShellManager.cpp).  It is not initialised by
 // the (list) constructor; the property load sets it.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CShellUserData(*this); }
 };
@@ -72,27 +36,6 @@ public:
     CRuntimeShellUserData();
     virtual unsigned int GetClassID() { return SHELLUSERDATA_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
     { return new(__FILE__, __LINE__) CShellUserData(list); }
 };
 

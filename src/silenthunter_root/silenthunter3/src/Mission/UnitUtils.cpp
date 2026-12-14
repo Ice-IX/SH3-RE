@@ -22,7 +22,6 @@ void SetTdcSpreadAngle(float v)
 // 1 AA gun, m_n130 bit 0 manned, set through vf28).
 #include "../Sim/Submarine.h"
 #include "../Sim/Cannon.h"
-#line 62
 
 // FUNCTION: SH3 0x004b7f20
 float GetUnitHeading(unit_Ship* u)
@@ -228,10 +227,6 @@ unsigned long SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to)
 
 // Index of the step of a 9-entry table that a value falls into (rounded to the nearest).
 // (the table is the player's SimData CSubmarine: its engine order speeds m_afEngine[0..8], +0x88)
-
-
-
-
 
 // FUNCTION: SH3 0x004b8400
 int FindStep(float v, CSubmarine* t)

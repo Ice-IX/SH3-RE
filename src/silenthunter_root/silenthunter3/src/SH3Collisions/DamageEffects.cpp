@@ -182,18 +182,6 @@ void DamageEffects::Explode(CZone *zone)
 #define ZMIN(a, b) ((a) < (b) ? (a) : (b))
     s_Info.m_fMinRadius = ZMIN(ZMIN(zone->GetHalfSize(0), zone->GetHalfSize(1)), zone->GetHalfSize(2));
 #undef ZMIN
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     float e = s_Info.m_fEF * 0.01f;
     *(unsigned int *)&e = (*(unsigned int *)&e >> 1) + 0x1FBC4B00;
     s_Info.m_fMaxRadius = g_pZonesProps->m_fExplosionRange * cargo->m_fFactor * e;
@@ -872,7 +860,6 @@ float CZoneState::GetTimeToSink()
     if (t->m_fFlotability > 0.0f && f > 0.0f && t->m_fFloodRate > 0.0f) {
         float fl = m_fFlood < 1.0f ? m_fFlood : 1.0f;
         return (1.0f - fl) / (f * t->m_fFloodRate);
-        //
     }
     return -1.0f;
 }

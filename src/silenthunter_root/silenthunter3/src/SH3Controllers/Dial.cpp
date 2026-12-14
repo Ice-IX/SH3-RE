@@ -23,7 +23,6 @@ DialClass::DialClass()
 //   RelativeDrag  dragging moves the dial relative to where it was grabbed
 // Mouse input arrives as MSG_DIAL_MOUSE with a DialMouse (position 0..1 on the dial face).
 // (The comment lines here pad the EngAlloc calls to their original lines 27-34.)
-//
         new(__FILE__, __LINE__) CCopyProp("Type", "enum {DIAL_DEPTH=0, DIAL_SPEED, DIAL_PORT_ENGINE_RPM, DIAL_STARB_ENGINE_RPM, DIAL_THROTTLE, DIAL_RUDDER, DIAL_FORE_DIVEPL, DIAL_AFT_DIVEPL, DIAL_CLOCK_HOUR, DIAL_CLOCK_MINUTE, DIAL_WATER_LEVEL, DIAL_TRIM, DIAL_GYROCOMPASS, DIAL_CHRONO_SEC, DIAL_CHRONO_MIN, DIAL_SALVO_MODE, DIAL_TORP_DEPTH, DIAL_TORP_SPEED, DIAL_TORP_SPEED_IDX, DIAL_TORP_PISTOL, DIAL_TORP_STR_RUN, DIAL_TORP_2ND_GYROANGLE, DIAL_TORP_LEG, DIAL_TORP_PATTERN_ANGLE, DIAL_SOL_BEARING, DIAL_SOL_BEARING_10THS, DIAL_SOL_RANGE, DIAL_SOL_ANGONBOW, DIAL_SOL_SPEED, DIAL_SOL_GYROANGLE, DIAL_SOL_GYROANGLE_10THS, DIAL_TUBES_SINGLE_SEL, DIAL_TUBES_SALVO_SEL, DIAL_SPREAD_ANGLE, DIAL_FUEL, DIAL_COMPR_AIR, DIAL_BATTERIES, DIAL_FORE_BATTERIES, DIAL_AFT_BATTERIES, DIAL_CO2, DIAL_TORP_ESTIM_SEC, DIAL_TORP_ESTIM_MIN, DIAL_TGT_ANG_ON_BOW, DIAL_THROTTLE_PORT, DIAL_THROTTLE_STARB, DIAL_DEPTH_UNDER_SUB_KEEL, DIAL_DEPTH_UNDER_SUB_KEEL_10THS, DIAL_HYDROPHONE, DIAL_OPEN_TUBE1, DIAL_OPEN_TUBE2, DIAL_OPEN_TUBE3, DIAL_OPEN_TUBE4, DIAL_OPEN_TUBE5, DIAL_OPEN_TUBE6, DIAL_RADAR_ANGLE, DIAL_RADAR_ONOFF, DIAL_RADAR_SWEEP, DIAL_RADAR_RANGE, DIAL_RADAR_RNG_DIGIT1, DIAL_RADAR_RNG_DIGIT2, DIAL_RADAR_RNG_DIGIT3, DIAL_RADAR_RNG_DIGIT4, DIAL_DUMMY, DIAL_HYDROPHONE_VOL}", "Dial type", (void *)offsetof(Dial, m_nType), 4,
         new(__FILE__, __LINE__) CCopyProp("Display", "enum {DIAL_CIRCULAR=0, DIAL_LINEAR}", "Display mode", (void *)offsetof(Dial, m_nDisplay), 4,
         new(__FILE__, __LINE__) CCopyProp("DispVal", "struct {float MinDVal; float MaxDVal;}", "Min and max dial display values (in degrees for circular dials or engine units for linear dials)", (void *)offsetof(Dial, m_DispMin), 8,
@@ -61,7 +60,6 @@ bool Dial::Setup()
     if (!g_pDialValues)
         return false;
     STAB_RETV(m_nType < 0 || m_nType >= 64, false) memcpy(m_Rot, &((sObject *)target)->local, sizeof(m_Rot));   // COL-99: Type outside the game table (CGuiDials::m_values[64]): dial inactive
-//
     unsigned int flags = 0;
     if (m_fLog > 0)
         flags = DIAL_LOGARITHMIC;

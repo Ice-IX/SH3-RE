@@ -20,44 +20,6 @@ SoundList::SoundList() : sController(0)
 }
 // (the comment-only lines below are layout padding: they keep the EngAlloc lines of Add on
 // their original line numbers)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // Appends a sound (enabled: takes part in the global pause)
 // FUNCTION: SOUND 0x100069f0
 SoundListEntry *SoundList::Add(CSSource *obj, int enabled)
@@ -65,9 +27,6 @@ SoundListEntry *SoundList::Add(CSSource *obj, int enabled)
     if (!m_pHead) {
         m_pTail = m_pHead = new(__FILE__, __LINE__) SoundListEntry;
     } else {
-        //
-        //
-        //
         m_pTail->next = new(__FILE__, __LINE__) SoundListEntry;
         m_pTail->next->prev = m_pTail;
         m_pTail = m_pTail->next;

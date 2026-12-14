@@ -42,7 +42,6 @@ public:
     // (the camera manager on the scene camera); without a camera manager the controller
     // deletes itself.
     // (These comment lines keep CreateInstance's EngAlloc on its original line, 47.)
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CCameraPositioner(list, (sObject *)id0); }
 };

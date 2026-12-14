@@ -9,10 +9,6 @@ STAB_SWITCH(FixInteriorSwayInit, 0)     // GD-08
 // The collision manager's listener registry (the answer to Message(COLLISIONMGR_INTERFACE)): SH3Collisions'
 // IHitListeners.  The events: SRayHit (RayHit.h), STerrainHit (ColisionableObject.h).
 #include "../../SH3Collisions/ColisionableObject.h"
-//
-//
-//
-//
 inline IHitListeners *CollisionMgr(sRuntimeInstance *mgr)
 { return (IHitListeners *)mgr->Message(COLLISIONMGR_INTERFACE, 0, 0); }
 
@@ -75,12 +71,6 @@ CShocksCollision::~CShocksCollision()
 // The gun controller (CANNON_CLASSID: SH3Sim's wpn_Cannon): its recoil. m_fRecoil == m_f168 (the countdown
 // just restarted) is the frame it fires; m_p158 the barrel.
 #include "../../Sim/Cannon.h"
-//
-//
-//
-//
-//
-//
 
 // FUNCTION: CAMERABEHAVIOR 0x10009ac0
 void CShocksCollision::Action(float dt)
@@ -148,11 +138,6 @@ int CShocksCollision::Message(int msg, unsigned int, unsigned int)
 
 // The hit object's damage controller: SH3Collisions' sAmmoDamageInfo (AMMODAMAGEINFO_CLASSID).
 #include "../../SH3Collisions/AmmoDamageInfo.h"
-//
-//
-//
-//
-//
 
 // A projectile hit (SH3Collisions' SRayHit): the object hit, the source (the firing gun's
 // controller), the damage.
@@ -228,7 +213,6 @@ CMechShocksPendulum::CMechShocksPendulum(CMechShocksPendulum &other) : CMechPend
 // None of the handlers consumes the event (all return false).
 //
 // (The comment lines here pad the EngAlloc call below to its original line, 220.)
-//
 CRuntimeMechShocksPendulum g_MechShocksPendulumClass;   // FITTED (cbo pass): as g_ShocksCollisionClass
 // FUNCTION: CAMERABEHAVIOR 0x100097d0
 CRuntimeMechShocksPendulum::CRuntimeMechShocksPendulum()

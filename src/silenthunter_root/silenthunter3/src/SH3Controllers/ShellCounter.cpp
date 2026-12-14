@@ -21,7 +21,6 @@ inline bool IsHostileSide(int side, int other)     // FITTED inline (not inlined
         || side == 1 && other == 2)
         return true;
     // (one test: the false return follows the first compare, as in the original)
-    //
     return false;
 }
 

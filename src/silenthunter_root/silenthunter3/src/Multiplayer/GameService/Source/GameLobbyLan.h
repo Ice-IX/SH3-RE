@@ -28,28 +28,6 @@ extern const unsigned int g_nGSSessionTimeout;              // 0x10054e0c (3000 
 
 #include "GSSocket.h"           // CGSSocket, CGSAddress (GSSocket.cpp, GSAddress.cpp)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 class GameLobbyLan : public CGSLobby
 {
 public:

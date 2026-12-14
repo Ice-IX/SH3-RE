@@ -9,12 +9,6 @@
 #include "../Sim/AICmdr.h"   // cmdr_AIShip, CAIPoint
 
 #include "../Sim/Sensor.h"   // obj_Sensor
-//
-//
-//
-//
-//
-//
 
 class SdDetect : public sRenderController   // "SonarSound": the pings of a ship's active sonar heard aboard the player's boat
 {

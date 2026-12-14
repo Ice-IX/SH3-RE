@@ -37,31 +37,8 @@ static const int s_sideStr[3] = { 0xcab, 0xcac, 0xcad };         // 0x5252bc
 // A player of the session: CNetPlayerInfo (NetSettings.h).
  // FITTED: empty late inlines (emission order), defined after ~CPageNetSession
 
-
-
-
-
-
-
-
-
-
 // The session state: INetState (NetSettings.h).
 #define NetStateS() GetNetState()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // ---- other TUs
 // The chat: Menu's CNetChat (a render controller; INetTextSink::AddText sends a line, ISaveLoad::ConfigObject
@@ -77,10 +54,6 @@ extern int g_startYear;                                                         
 void SetCampaignDate(int a);                                                    // 0x445b60
 // CCareer::SetCrewConfig (0x4f8af0): ../GameShared.h
 // (the master's local object: MPMaster.h IMultiplayerSession::GetLocal)
-
-
-
-
 
 // The master's local client: Multiplayer/Client.h IClientPlayers (0xab0550ba; also GetMultiplayerValue's answer)
 // and IClientConnection (0xab0440ba); its session CSessionDesc (m_nState: a start is under way).
@@ -102,31 +75,7 @@ class CNetStreamS : public CNetStream {
 public:
     bool WriteShort(unsigned short v);  // defined after Serialize (FITTED, emission order)
 
-
-
-
-
-
-
-
-
-
-
-
-
     bool ReadShort(void* v);  // defined after Serialize (FITTED, emission order)
-
-
-
-
-
-
-
-
-
-
-
-
 
     inline bool SerializeShort(void* v)
     {
@@ -144,9 +93,6 @@ public: enum { ID = 0x8106 };
     TNetSessMsg(bool owned);   // defined after GetInterface (FITTED)
     static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }  // FITTED (emission order, codegen-recipes item 108; no code)
     virtual ~TNetSessMsg();    // defined after GetInterface (FITTED)
-
-
-
 
     virtual unsigned short GetObjectType/**/() { return ID; }   // (sh3match: bound by its line-320 mention)
     virtual SIDNet& GetID() { return m_netID; }
@@ -191,9 +137,6 @@ public:
 MsgNet::TObjectCreator<CGameSettingsMessage, 0x8106> CGameSettingsMessage::s_creator;   // .data 0x53cc54
 
 // (the page default ctor: defined after CGameSettingsMessage(bool); FITTED, emission order)
-
-
-
 
 // ---- a list box bound to a byte setting: ListBinder.h
 
@@ -273,7 +216,6 @@ inline CNetPageObject::~CNetPageObject() { if (!m_netID.IsNil()) MsgNet::GetDefa
 #include "PagesL_ext.h"   // CListBoxH (ItemAt, GetSelText 0x4825c0, SelText)
 inline TNetSessMsg<0x8106>::TNetSessMsg(bool owned) : CMessage(owned) { } inline TNetSessMsg<0x8106>::~TNetSessMsg() { if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); }  // FITTED: TNetSessMsg's members, its vftable here (GetObjectType() follows); the text of the selected item ("" if none) below
 namespace MsgNet { template <> inline TObjectCreator<CGameSettingsMessage, 0x8106>::TObjectCreator() { Register(this); } template <> inline TObjectCreator<CGameSettingsMessage, 0x8106>::~TObjectCreator() { UnRegister(0x8106); } }  // FITTED (import order, fableL18; declared with the operator delete above): IMessageNet.h bodies + the late call, defined here.  sh3.exe loads Register / ~IObjectCreator / UnRegister behind GetInterface@CMessage of the TNetSessMsg constructor, so the constructor and destructor of the creator were compiled behind it; as members of the header template they come out in front of every function of this TU (every COMDAT byte-identical either way)
-//
 // FUNCTION: SH3 0x004825c0
 char* CListBoxH::GetSelText()
 {   CGameSettingsMessage::s_creator.GetName();  // FITTED: dead direct reference (sh3match binds GetName by its first `GetName(` line, after the GetCreator one; no code)

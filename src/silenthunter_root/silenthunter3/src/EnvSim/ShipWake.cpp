@@ -14,16 +14,6 @@
 // speeds interpolated in the "Speed" table by ship speed and cycle through LayerAnimation keys; the
 // whole wake's opacity goes from 0 at MinOpacitySpeed to 1 at FullOpacitySpeed.  ShipWakeRender
 // draws it.  (The '//' lines keep the EngAlloc __LINE__ values in place.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: ENVSIM 0x1000e890
 ShipWakeClass::ShipWakeClass()
 {
@@ -48,13 +38,6 @@ ShipWakeClass::ShipWakeClass()
     new(__FILE__, __LINE__) CListProp("Speed", "", (void *)offsetof(ShipWake, m_pSpeeds), (void *)offsetof(ShipWake, m_nSpeeds), 0x34,
     new(__FILE__, __LINE__) CGroupProp("Speed", "VertexSpeed", 0,
     new(__FILE__, __LINE__) CCopyProp("ShipSpeed", "float?=0", "", 0, 4, 
-
-
-
-
-
-
-
 
     new(__FILE__, __LINE__) CCopyProp("Layer1TextureSpeed", "struct{float X;float Z;}", "", (void *)0x14, 8, 
     new(__FILE__, __LINE__) CCopyProp("Layer2TextureSpeed", "struct{float X;float Z;}", "", (void *)0x1C, 8, 
@@ -195,47 +178,6 @@ ShipWake::ShipWake(ShipWake &other) : sRenderController(other)
     m_fFullOpacitySpeed = other.m_fFullOpacitySpeed;
     m_nSpeeds = other.m_nSpeeds;
     if (other.m_pSpeeds) {
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         m_pSpeeds = new(__FILE__, __LINE__) ShipWakeSpeed[m_nSpeeds];
         memcpy(m_pSpeeds, other.m_pSpeeds, m_nSpeeds * sizeof(ShipWakeSpeed));
     } else
@@ -246,12 +188,6 @@ ShipWake::ShipWake(ShipWake &other) : sRenderController(other)
     m_fLayerTextureSize[3] = other.m_fLayerTextureSize[3];
     m_nKeys = other.m_nKeys;
     if (m_nKeys) {
-//
-//
-//
-//
-//
-//
         m_pKeys = new(__FILE__, __LINE__) ShipWakeKey[m_nKeys];
         memcpy(m_pKeys, other.m_pKeys, m_nKeys * sizeof(ShipWakeKey));
     } else
@@ -310,37 +246,6 @@ void ShipWake::Action(float dt)
         strcpy(path, "data/Misc/");
         strcat(path, m_szWakeTexture);
         sTexture *wakeTex = LoadTgaTexture(path, 0x28, 6, m_szWakeTexture);
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         m_pKeyTextures = (sRefTarget **)EngAlloc(m_nKeys * sizeof(sRefTarget *), __FILE__, __LINE__);
         for (int i = 0; i < m_nKeys; i++) {
             strcpy(path, "data/Misc/");
@@ -349,10 +254,6 @@ void ShipWake::Action(float dt)
             if (m_pKeyTextures[i])
                 m_pKeyTextures[i]->refcount++;
         }
-//
-//
-//
-//
         m_pObject = new(__FILE__, __LINE__) sObject(&((CGameSim *)m_pRoot)->m_water, new(__FILE__, __LINE__) sGeometry(0), 0);
         ShipWakeRender *render =
             new(__FILE__, __LINE__) ShipWakeRender((sRuntimeInstance **)&m_pObject->_unk_0xa0, m_pRoot);
@@ -364,9 +265,6 @@ void ShipWake::Action(float dt)
         render->m_fScale[3] = m_fLayerTextureSize[3];
         if (!m_bDisplayLayer[0] || !m_bDisplayLayer[1] || !m_bDisplayLayer[2] || !m_bDisplayLayer[3]) {
             // a transparent texture for the hidden layers
-//
-//
-//
             char *data = (char *)EngAlloc(16, __FILE__, __LINE__);
             memset(data, 0, 16);
             m_pWakeTexture = Tex.AddTexture("TransparentShipWake", data, (MatFlag)0x10C, (TexFormat)9, 2, 2,
@@ -380,18 +278,10 @@ void ShipWake::Action(float dt)
         g->_unk_0xa5 |= 4;
         g->numVertices = 2 * m_nMaxWakeQuads + 2;
         g->numFaces = 2 * m_nMaxWakeQuads;
-//
-//
-//
-//
-//
-//
-//
         g->vertices = (float (*)[3])EngAlloc(g->numVertices * 12, __FILE__, __LINE__);
         g->faceIndices = (int (*)[3])EngAlloc(g->numFaces * 12, __FILE__, __LINE__);
         g->_unk_0x64 = EngAlloc(g->numVertices * 4, __FILE__, __LINE__);
         g->numMaterials = 1;
-        //
         g->faceFlags = (unsigned char *)EngAlloc(g->numFaces, __FILE__, __LINE__);
         memset(g->faceFlags, 0, g->numFaces);
         g->materials = (sMaterial **)EngAlloc(sizeof(sMaterial *), __FILE__, __LINE__);
@@ -418,10 +308,6 @@ void ShipWake::Action(float dt)
         g->materials[0]->SetTexEnvFunction(1, (RGBAFunc)6, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)2,
                                            (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)9, (RGBASource)0,
                                            (RGBASource)3, (RGBASource)0, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-//
-//
-//
-//
         g->texCoords = EngAlloc(g->numVertices * 8, __FILE__, __LINE__);
         g->tcIndex[0] = (unsigned short *)EngAlloc(g->numFaces * 6, __FILE__, __LINE__);
         memset(g->tcIndex[0], 0, g->numFaces * 6);
@@ -455,11 +341,6 @@ void ShipWake::Action(float dt)
         g->radius = 0;
         g->CreateDrawList(true, false, true, false);
         m_nQuads = 0;
-//
-//
-//
-//
-//
         m_pVertices = (ShipWakeVertex *)EngAlloc((m_nMaxWakeQuads + 1) * 0x40, __FILE__, __LINE__);
         m_nFirst = 0;
         m_fTimer = 0;

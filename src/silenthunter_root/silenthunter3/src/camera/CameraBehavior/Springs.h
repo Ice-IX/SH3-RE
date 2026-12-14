@@ -51,13 +51,6 @@ public:
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CRotSpring(*this); }
 };
@@ -67,7 +60,6 @@ class CRuntimeRotSpring : public CRuntimeSpring
 public:
     CRuntimeRotSpring();
     virtual unsigned int GetClassID() { return ROTSPRING_CLASSID; }
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     { return new(__FILE__, __LINE__) CRotSpring(list); }
 };

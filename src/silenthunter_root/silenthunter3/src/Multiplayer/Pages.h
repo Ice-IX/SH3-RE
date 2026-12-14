@@ -120,10 +120,6 @@ inline IClientPlayers *QueryPlayers()
 // StartGame's argument: the save directory and file name (FITTED).
 #include "SavePaths.h"
 
-
-
-
-
 inline IClientBarriers *QueryBarriers()
 {
     IMaster *m = QueryMaster();

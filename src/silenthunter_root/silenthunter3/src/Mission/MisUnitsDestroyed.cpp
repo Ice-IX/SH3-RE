@@ -43,13 +43,6 @@ CDestroyedUnit::CDestroyedUnit(char* name, char* cls, int tonnage, int type, int
 
 // FUNCTION: SH3 0x004c8370
 
-
-
-
-
-
-
-
 // FUNCTION: SH3 0x004c8350
 // CDestroyedUnit `scalar deleting destructor'
 

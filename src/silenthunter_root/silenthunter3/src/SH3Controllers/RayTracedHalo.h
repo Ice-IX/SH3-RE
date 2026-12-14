@@ -28,8 +28,6 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) RayTracedHalo(*this); }
 };
@@ -40,7 +38,6 @@ public:
     RayTracedHaloClass();
     virtual unsigned int GetClassID() { return RAYTRACEDHALO_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
-//
     { return new(__FILE__, __LINE__) RayTracedHalo(list, id); }
 };
 

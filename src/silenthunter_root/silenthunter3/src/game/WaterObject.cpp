@@ -23,8 +23,6 @@
 
 inline void ResetWaterShaders(CWaterObject *w) { sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0); if (w->m_program && !w->m_program->errorText) sVertexProgram::Disable(); sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, 0, 0); }   // the tail of Render as an inline compiled in front of the object's first function (fableL10): sh3.exe imports EnableTexGen, Disable, SetGlobalPixelShader (one function's externals, last use first) in front of every other name of this object, i.e. in front of the constructor's. Name and the free-function form FITTED (a member would do the same; this keeps WaterObject.h's tokens). On this line: the constructor's __LINE__s stay.
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
-#line 30
-#line 31
 // Shader sources (.rdata 0x52ffe8-0x5306ff; pointers in .data 0x541c74-0x541c80).
 static char *g_waterVSProjected = "vs.1.1\ndcl_position v0\ndcl_normal v3\ndcl_color0 v6\ndcl_color1 v7\nmov\t\tr0, c11\nmad\t\toT0.xy, v7, c10, r0\nmul\t\tr0, v0, c1\nadd\t\tr0.xyz, r0, c0\nmad\t\toT2.xy, r0.xz, c12.xy, c12.zz\nadd\t\tr1.xz, r0, -c9\nmul\t\tr1.xz, r1.xz, r1.xz\nadd\t\tr1.x, r1.x, r1.z\nmad\t\tr0.y, r1.x, c0.w, r0.y\nm4x4\t\tr1, r0, c2\nmov\t\toPos, r1\nmad\t\toFog, -r1.w, c6.x, c6.y\nmov\t\tr1.y, -r1.y\nadd\t\tr1, r1, r1.w\nmul\t\toT1, r1, c6.z\nadd\t\tr0, -r0, c9\ndp3\t\tr0.w, r0, r0\nrsq\t\tr0.w, r0.w\nmul\t\tr0, r0, r0.w\nmul\t\tr1, v3, c10.wzww\ndp3\t\tr1.w, r1, r1\nrsq\t\tr1.w, r1.w\nmad\t\toD0.xyz, r0.xzy, c6.z, c6.z\ndp3\t\tr0, r0, r1\nmad\t\tr0.x, r1.w, r0.x, c6.w\nmov\t\tr0.w, -c8.z\nlit\t\tr0.z, r0.xxww\nadd\t\toD0.w, r0.z, r0.z\nmov\t\toD1, v6\nmul\t\tr0, v7, c12.w\nadd\t\toT3.xy, r0, c11\n";
 static char *g_waterVS = "vs.1.1\ndcl_position v0\ndcl_normal v3\ndcl_color0 v6\ndcl_color1 v7\nmov\t\tr0, c11\nmad\t\toT0.xy, v7, c10, r0\nmul\t\tr0, v0, c1\nadd\t\tr0.xyz, r0, c0\nmad\t\toT2.xy, r0.xz, c12.xy, c12.zz\nadd\t\tr1.xz, r0, -c9\nmul\t\tr1.xz, r1.xz, r1.xz\nadd\t\tr1.x, r1.x, r1.z\nmad\t\tr0.y, r1.x, c0.w, r0.y\nm4x4\t\tr1, r0, c2\nmov\t\toPos, r1\nmad\t\toFog, -r1.w, c6.x, c6.y\nmov\t\tr1.y, -r1.y\nadd\t\tr1, r1, r1.w\nmul\t\tr1, r1, c6.z\nrcp\t\tr1.z, r1.w\nmul\t\toT1, r1, r1.z\nadd\t\tr0, -r0, c9\ndp3\t\tr0.w, r0, r0\nrsq\t\tr0.w, r0.w\nmul\t\tr0, r0, r0.w\nmul\t\tr1, v3, c10.wzww\ndp3\t\tr1.w, r1, r1\nrsq\t\tr1.w, r1.w\nmad\t\toD0.xyz, r0.xzy, c6.z, c6.z\ndp3\t\tr0, r0, r1\nmad\t\tr0.x, r1.w, r0.x, c6.w\nmov\t\tr0.w, -c8.z\nlit\t\tr0.z, r0.xxww\nadd\t\toD0.w, r0.z, r0.z\nmov\t\toD1, v6\nmul\t\tr0, v7, c12.w\nadd\t\toT3.xy, r0, c11\n";
@@ -102,40 +100,6 @@ void CWaterObject::AfterRender(sCamera *, Transform3D *, bool)
 {
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Builds the wave mesh (65 x 65 vertices, 5 LOD triangle lists over the same vertices), the
 // water material (bump map "WaterBumpMap" 64 x 64, reflection target "WaterEnvironment"
 // 256 x 256), the vertex program (projected-bump variant when the card supports it) and the foam.
@@ -203,15 +167,9 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
 
 // FUNCTION: SH3 0x00501e60
 // CWaterObject::GetClassID: in-class body (WaterObject.h). fableL12: a vftable-only inline virtual is compiled on demand behind the constructor, in front of the local ??_G of the two import classes, as in sh3.exe (0x501e60 / 0x501e70 in front of 0x501ea0 / 0x501ec0); as an out-of-line function it follows them
-//
-//
-//
 
 // FUNCTION: SH3 0x00501e70
 // CWaterObject::IsKindOf: in-class body (WaterObject.h), as GetClassID
-//
-//
-//
 
 // FUNCTION: SH3 0x00501ea0
 // CWaterGeometry::`scalar deleting destructor'
@@ -360,10 +318,6 @@ void CWaterObject::SetupShaders(sCamera *cam)
         c[11][3] = 0.0f;
         c[10][3] = 1.0f;
 
-
-
-
-
         // c6: fog range, 0.5, under-water flag + 1
         c[6][0] = 1.0f / (sCamera::fogZmax - sCamera::fogZmin);
         c[6][1] = c[6][0] * sCamera::fogZmax;
@@ -373,9 +327,6 @@ void CWaterObject::SetupShaders(sCamera *cam)
         SetVector(c[12], m_foam->m_18 / (m_sea.m_heightScale * 3.0f),
                   m_foam->m_18 / (m_sea.m_18 * 3.0f), m_foam->m_scroll);
         c[12][3] = m_foam->m_14;
-
-
-
 
         m_program->Enable();
         char *err = m_program->errorText;
@@ -696,7 +647,6 @@ bool CWaterObject::Render(sCamera *cam, Transform3D *tr, bool b)
 // CWaterObject::`scalar deleting destructor'
 
 #include "../Kernel/FastMath.h"   // FastInvSqrt
-#line 707
 inline float FastRcp(float x)
 {
     int i = 0x7ef0d000 - *(int *)&x;

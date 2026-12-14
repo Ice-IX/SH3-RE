@@ -20,11 +20,6 @@ public:
     virtual bool IsKindOf(unsigned int id)
     { return id == CONFIGUREBUMPMAP_CLASSID || sRuntimeInstance::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
-//
-//
-//
-//
-//
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) ConfigureBumpMap(*this); }
 };
 class ConfigureBumpMapClass : public CRuntimeProps

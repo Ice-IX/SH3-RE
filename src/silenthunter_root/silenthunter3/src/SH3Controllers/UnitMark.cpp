@@ -35,33 +35,6 @@ template <> UnitMarkBase::RuntimeClass UnitMarkBase::rtClass SH3CTL_RTCLASS_INIT
 
 #include "../FileManager/FileManager.h"
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // FUNCTION: SH3CONTROLLERS 0x10011800
 void CUnitMark::Action(float dt)
 {

@@ -103,7 +103,7 @@ void CMenuInput::LoadCursors()
         } else {
             sprintf(file, STAB_SEL("DATA/Menu/MouseCurs/%.231s.tga", "DATA/Menu/MouseCurs/%s.tga"), cfgName);   // UI-06: file[256]
             sTexture* tex = LoadTgaTexture(file, 0x29, 5, 0);
-            m_cursor[i] = new(__FILE__, __LINE__) MenuMaterial(0xffffffff, 0, 0.0f, 0.0f, 0.0f, 1, tex, 0); // @line 106
+            m_cursor[i] = new(__FILE__, __LINE__) MenuMaterial(0xffffffff, 0, 0.0f, 0.0f, 0.0f, 1, tex, 0);
             m_hotspot[i][0] = ini.GetPrivateProfileIntA(section, "XO", 0);
             m_hotspot[i][1] = ini.GetPrivateProfileIntA(section, "YO", 0);
         }
@@ -412,155 +412,11 @@ CMenuFontList::~CMenuFontList()
 // language at run time: the new table must have the same number of entries, and every
 // item's text pointer is remapped from the old table to the new one (RemapTexts).
 // GetComment returns an entry's ini comment.
-//
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // FUNCTION: SH3 0x004ca490
 void CMenuFontList::Alloc(int n)
 {
-    m_fonts = (CFont**)EngAlloc(n * sizeof(CFont*), __FILE__, __LINE__); // @line 563
+    m_fonts = (CFont**)EngAlloc(n * sizeof(CFont*), __FILE__, __LINE__);
     for (int i = 0; i < n; i++)
         m_fonts[i] = 0;
     m_max = n;
@@ -582,7 +438,7 @@ void CMenuFontList::Free()
 void CMenuFontList::Add(char* name)
 {
     if (name && m_count < m_max) {
-        m_fonts[m_count] = new(__FILE__, __LINE__) CFont(name); // @line 585
+        m_fonts[m_count] = new(__FILE__, __LINE__) CFont(name);
         if (m_fonts[m_count] && !m_fonts[m_count]->IsLoaded()) {
             if (m_fonts[m_count])
                 delete m_fonts[m_count];
@@ -617,10 +473,6 @@ void CMenuStrings::RemapTexts(MenuItem* item)
         RemapTexts(c);
 }
 
-
-
-
-
 // FUNCTION: SH3 0x004ca680
 void CMenuStrings::Load(int lang, MenuItem* root)
 {
@@ -638,7 +490,7 @@ void CMenuStrings::Load(int lang, MenuItem* root)
     else if (m_count != n && WriteMessage)
         WriteMessage("Different number of items in _menu.txt files!!!");
     if (m_count) {
-        m_strings = new(__FILE__, __LINE__) char*[m_count]; // @line 641
+        m_strings = new(__FILE__, __LINE__) char*[m_count];
         memset(m_strings, 0, m_count * sizeof(char*));
         for (int i = 0; i < m_count; i++) {
             itoa(i, key, 10);

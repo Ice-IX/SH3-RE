@@ -51,7 +51,6 @@ ENG_ASSERT_SIZE(CCamUserData, 0x54);
 //  -1 None (the object is not a camera behaviour).
 // A library object (cameras.dat) tagged with type N becomes camera type N's behaviour; the
 // game switches views by activating a type through the camera manager.
-//
 class CRuntimeCamUserData : public CRuntimeProps
 {
 public:

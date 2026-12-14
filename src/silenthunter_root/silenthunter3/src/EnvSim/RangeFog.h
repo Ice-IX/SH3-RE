@@ -18,9 +18,6 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render);
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool render);
-    //
-    //
-    //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) RangeFog(*this); }
 };
 

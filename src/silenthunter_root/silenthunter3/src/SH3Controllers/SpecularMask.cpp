@@ -40,10 +40,6 @@ void SpecularMask::Action(float dt)
             // diffuse alpha.  The texture's alpha channel thereby acts as a specular mask
             // (shiny where alpha is high, matte where it is low) instead of transparency.
             // The controller then deletes itself.
-            //
-            //
-            //
-            //
             // (These comment lines keep the EngAlloc below on its original line, 48.)
             ps = new(__FILE__, __LINE__) LocalPixelShader("SpecularPixelShader", (unsigned char *)g_SpecularPS, strlen(g_SpecularPS), 0);
         mat->_unk_0xa0 = ps;   // the material's pixel shader

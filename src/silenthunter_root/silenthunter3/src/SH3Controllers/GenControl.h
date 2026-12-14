@@ -48,11 +48,6 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == GENHEIGHT_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-//
-//
-//
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) GenHeightControl(*this); }
 };
@@ -62,7 +57,6 @@ class GenHeightControlClass : public CRuntimeProps
 public:
     GenHeightControlClass();
     virtual unsigned int GetClassID() { return GENHEIGHT_CLASSID; }
-//
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) GenHeightControl(list); }
 };
 
@@ -89,9 +83,6 @@ public:
     float m_fRange;
     sRuntimeInstance *m_pSavedGen[6];
     void ResetStab() { m_bRangeSet = false; m_fRange = 0; for (int k = 0; k < 6; k++) m_pSavedGen[k] = 0; }
-//
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) GenSpeedControl(*this); }
 };
@@ -101,7 +92,6 @@ class GenSpeedControlClass : public CRuntimeProps
 public:
     GenSpeedControlClass();
     virtual unsigned int GetClassID() { return GENSPEED_CLASSID; }
-//
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) GenSpeedControl(list); }
 };
 
@@ -119,11 +109,6 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == GENINVISIBLE_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-//
-//
-//
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) GenInvisibleControl(*this); }
 };
@@ -133,7 +118,6 @@ class GenInvisibleControlClass : public CRuntimeProps
 public:
     GenInvisibleControlClass();
     virtual unsigned int GetClassID() { return GENINVISIBLE_CLASSID; }
-//
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) GenInvisibleControl(list); }
 };
 

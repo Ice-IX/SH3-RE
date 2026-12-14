@@ -26,7 +26,6 @@ STAB_SWITCH(IniParserFix, 1)               // INI-PARSER (GAMEPLAY_FIXES.md): th
 #define ZONES_INI_NAME(s)               (s)
 #define ZONES_INI_NAME_COPY(s, buf)     (s)
 #endif
-//
 #include "SH3ZonesProps.h"   // CZonesProps, CZonesPropsData, CZoneType, SCargoType (their own header, cleanup C5)
 
 static SCargoType s_CargoTypes[4] = {

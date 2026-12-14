@@ -133,8 +133,6 @@ template <> inline TRuntime<EvLaunchPlane, -1983506174, sController, CRuntimePro
 template <> inline TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass()
     { ExportClass("EventLaunchBomb", "EventLaunchBomb Action Controller.", (RuntimeCategory)1001, 0); }
 
-
-
 template class TRuntime<EvLaunchTorpedo, 937447847, sController, CRuntimeProps>;
 template <> TRuntime<EvLaunchTorpedo, 937447847, sController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchTorpedo, 937447847, sController, CRuntimeProps>::rtClass;
 template class TRuntime<EvLaunchDepthCharge, 981659972, sController, CRuntimeProps>;
@@ -154,8 +152,6 @@ template <> TRuntime<EvLaunchPlane, -1983506174, sController, CRuntimeProps>::Ru
 template <> TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>::rtClass{};
 #endif
 
-
-
 // FUNCTION: EVENTCAMERA 0x10002c90
 EvLaunchTorpedo::~EvLaunchTorpedo()
 {
@@ -173,7 +169,6 @@ EvLaunchTorpedo::~EvLaunchTorpedo()
         }
     }
 }
-//
 
 // FUNCTION: EVENTCAMERA 0x10002dc0
 void EvLaunchTorpedo::Action(float dt)
@@ -215,7 +210,6 @@ void EvLaunchTorpedo::Action(float dt)
         m_bTargetSent = 1;
     }
 }
-//
 
 // FUNCTION: EVENTCAMERA 0x10002f70
 void EvLaunchDepthCharge::Action(float dt)

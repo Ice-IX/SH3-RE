@@ -18,9 +18,6 @@ extern CRadioReports* g_pRadioReports;                          // 0x55408c
 
 // CSimData as seen from sh3.exe (the game's +0x7e8).
 
-
-
-
 struct sObject;
 
 // Log of the mission (Logging.cpp): owns a list of entries.
@@ -28,25 +25,6 @@ typedef CLogbook CMisLog;       // Logging.h: vtable 0x5237a4 (Load, Save; no de
 
 // Units destroyed list: MisUnitsDestroyed.h's CDestroyedUnits (0x20 bytes; Clear 0x4c81c0, Add(unit) 0x4c8200,
 // Add(name, ..) 0x4c83b0).
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 extern CGameSim* g_pSim;              // 0x554a88
 

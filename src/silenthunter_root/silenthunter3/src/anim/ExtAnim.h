@@ -59,16 +59,6 @@ public:
     sAutoPointer m_Ref;             // +0x70  keeps m_pObject
 };
 
-
-
-
-
-
-
-
-
-
-
 class ExtAnimCtlClass : public CRuntimeProps
 {
 public:
@@ -87,12 +77,6 @@ struct ExtAnimLink : public sAutoList               // MngExtAnim's list of cont
     // the linked controller is alive (with the fixes off: always, as the original, which keeps a raw pointer)
     ExtAnimCtl *Ctl() { return StabOn() && !m_Ref.Get() ? NULL : m_pCtl; }
 };
-
-
-
-
-
-
 
 // MngExtAnim: forwards its value to every ExtAnimCtl below its target whose AnimName is in
 // AnimList (collected once by a hierarchy sweep), rescaled to each one's range.
@@ -128,11 +112,6 @@ public:
     bool   m_bInit;                 // +0x64  sweep done (the interface is offered only then)
     bool   m_bSingle;               // +0x65  SetValue(v, index) for one controller only
 };
-
-
-
-
-
 
 class MngExtAnimClass : public CRuntimeProps
 {

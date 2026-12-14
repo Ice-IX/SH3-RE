@@ -21,7 +21,6 @@
 #include "IMessageNet.h"
 #include "../../SimData/SimData.h"
 #include "../../Menu/MapTools.h"           // CMapTools (CNavMapView::m_tools): SetTool, Clear
-#line 10
 class CPageNavigationMap : public MenuPage {
 public:
     CPageNavigationMap(MenuItem* parent, const char* name);
@@ -46,11 +45,6 @@ public:
 // 0x473850, defined in PeriscopeState.cpp (its own object: c2 must not know its register use here,
 // re/docs/sh3exe-link.md).  Returns an int, but Draw tests only its low byte (char).
 int IsSunUp();
-
-
-
-
-
 
 #include "../../Stability/Stability.h"
 

@@ -150,8 +150,6 @@ bool SM_IsWatchNotActive::Execute(void *owner, char *args)
         return false;
     sRuntimeInstance *wm = FindWatchMan(unit);
     return wm ? !WATCHMAN_IFACE(wm)->IsWatchActive() : false;
-//
-//
 }
 
 // Compiler-generated functions:

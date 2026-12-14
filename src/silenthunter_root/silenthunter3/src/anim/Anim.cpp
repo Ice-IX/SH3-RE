@@ -86,10 +86,6 @@ int AnimationControl::Play(char *name, int flags, float speed)
                 if (!sub) {
                     // a "!name!" record drives a parameter animation, created on first use
 
-
-
-
-
                     sub = new(__FILE__, __LINE__) Animation((sRuntimeInstance **)&m_pAnims);
                     sub->name = new(__FILE__, __LINE__) char[len + 1];
                     strcpy(sub->name, p + 8);

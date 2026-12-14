@@ -12,30 +12,6 @@ float g_fWindSpeed;                 // name is ours: SdSubCtl stores the submari
 bool  g_bUseHydrophone;             // the player listens through the hydrophone (toggled by SHSound's messages)
 
 #include "SdAmbient.h"         // AmbientSounds, SdAmbient
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // One "Sounds" entry of AmbientVolume: a sound (by identifier) and its volume factors (1 = unchanged)
 struct AmbVolEntry
 {
@@ -307,8 +283,6 @@ bool SdAmbient::BeforeRender(sCamera *cam, Transform3D *, bool)
 }
 // "AmbientVolume" and its property tree (the "//" lines after the @@PAD marker are layout padding, re/tools/ss_pad.py)
 //@@PAD 320
-//
-//
 // FUNCTION: SH3SOUND 0x100017a0
 template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::RuntimeClass::RuntimeClass()
 {
@@ -326,23 +300,6 @@ template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::Runti
 }
 
 //@@PAD 354
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3SOUND 0x10002c60
 SdAmbientVol::SdAmbientVol(SdAmbientVol &other) : TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>(other)
 {
@@ -358,13 +315,6 @@ SdAmbientVol::SdAmbientVol(SdAmbientVol &other) : TRuntime<SdAmbientVol, 8154412
 }
 // AmbientVolume per frame: when the environment or the object's side of its water line changed, every listed sound gets volume 100 * object factor (above/below water) * camera factor (environment)
 //@@PAD 380
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3SOUND 0x10002e40
 void SdAmbientVol::Action(float dt)
 {

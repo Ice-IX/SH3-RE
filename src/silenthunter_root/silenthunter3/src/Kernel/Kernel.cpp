@@ -776,7 +776,6 @@ sFloatArrayController::~sFloatArrayController()
 // (K1 2026-11-20: the functional fixes above added lines; this keeps the logical line numbers of
 // the rest of the file, e.g. Load's new(__FILE__, __LINE__) at 760 / 764; the inlined allocator
 // ignores them, so this is for the matcher's line-distance binding, not for behaviour)
-#line 741
 // FUNCTION: KERNEL 0x10005710
 int sFloatArrayController::Load(char *data, int size)
 {

@@ -10,10 +10,6 @@ public:
     enum { CLASS_ID = 0x736dc21a };
     MenuCmd(sRuntimeInstance **list);   // out of line (MenuCmd.cpp): FITTED emission order
 
-
-
-
-
     virtual ~MenuCmd();                  // out of line (MenuCmd.cpp): FITTED emission order
     virtual bool IsKindOf(unsigned int classID);   // out of line (MenuCmd.cpp): FITTED emission order
     virtual void Reset();

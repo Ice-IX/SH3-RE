@@ -101,8 +101,6 @@ sRuntimeClass *cmdr_AIAirplane::GetRuntimeClass()
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 #include "../Sim/SimScene.h"   // CGameSim (ours)
 
-
-
 // The airplane's attack: with a target point, the approach (climb away when behind and close, run
 // in from range, dive on it), then the bomb release (a level bomber drops a stick over the target
 // spaced by its speed, a dive bomber one bomb at the computed release point); without one, fly

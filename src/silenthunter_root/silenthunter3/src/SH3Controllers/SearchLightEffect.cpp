@@ -50,8 +50,6 @@ SearchLightEffect::SearchLightEffect(sRuntimeInstance **list, unsigned int id) :
     m_fRange = 200.0f;
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
     m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;
-    //
-    //
     m_p16C = 0;
     m_pLight = 0;
     m_fA = 5.0f;
@@ -190,7 +188,6 @@ void SearchLightEffect::Action(float dt)
         if (m_fA <= 0.0f)
             m_fA = 1.0f;
         if (!g_pSpotTexture) {
-#line 105 // LAYOUT
             g_pSpotTexture = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFF, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture("data/misc/LightSpot.tga", 0x28, 7, 0), 0); //@L105
             ((sMaterial *)g_pSpotTexture)->textures[1] = Tex.GetTexture("LightAtenuation");
             if (!((sMaterial *)g_pSpotTexture)->textures[1]) {
@@ -215,7 +212,6 @@ void SearchLightEffect::Action(float dt)
         if (STAB_FIX(FixSearchlightFalloff))    // COL-95: this light's own falloff (m_fA > 0 from here on)
             m_pSpotMat = AcquireSpotMaterial(m_fA, m_fB, m_fRange);
         if (!g_pHaloTexture)
-#line 117 // LAYOUT
             g_pHaloTexture = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture("data/misc/lighthalo.tga", 0x28, 10, 0), 0); //@L117
         g_pHaloTexture->refcount++;
         float s = (float)sin(m_fAngle * 0.017453292f * 0.5f);
@@ -243,7 +239,6 @@ void SearchLightEffect::Action(float dt)
         *(Quat *)&m_Spot[2].r = *c;
         *(Quat *)&m_Spot[1].r = *c;
         if (m_pSea && &((CGameSim *)m_pSea)->m_water)   // (sic) the member's address, never null
-#line 130 // LAYOUT
             m_p16C = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)&((CGameSim *)m_pSea)->m_water._unk_0xa0, this); //@L130
         m_pLight = new(__FILE__, __LINE__) sConicLight(0, 0, m_Color, 1.0f, m_fRange, m_fAngle, 0); //@L131
         m_pLight->refcount++;

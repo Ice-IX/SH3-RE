@@ -28,7 +28,6 @@
 #endif
 #include "../Stability/Stability.h"
 #include "MapGrid.h"                        // CMapGrid, g_pMapGrid
-#line 119
 
 // ---- globals (kept extern for now; this TU's .bss 0x5543bc-0x5543db and .data)
 extern FILE* g_pGridFile;           // 0x5543bc  bitmap being written
@@ -769,9 +768,6 @@ void CMapGrid::DrawSubGrid(int nx, int stepX, int cntX, int ny, int stepY, int c
     }
     m_color = m_colors[0];
 }
-//
-//
-//
 
 // FUNCTION: SH3 0x0049b9a0
 void CMapGrid::DrawSquare(float x0, float y0, float x1, float y1)
@@ -1137,31 +1133,6 @@ void CMapGrid::AppendSub_49ca80(int square, double y)
                 found = true;
             }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         square -= 0x2d;
         if (id) {
             switch (id) {
@@ -1227,37 +1198,6 @@ void CMapGrid::AppendSub_49cd30(int square, double y)
                 d = g_gridBandsB[r][i - 1].top - y;
                 found = true;
             }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         square -= 0x2d;
         if (id) {

@@ -19,8 +19,6 @@ struct CReportActions : public SME::CActionRegister
 {
     CReportActions();
 };
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x10008d10
 CReportActions::CReportActions()
 {
@@ -81,9 +79,6 @@ CReportCamera::CReportCamera(sRuntimeInstance **list, sObject *owner) : sRenderC
     if (lib) {
         m_pFlags = lib->Get(REPORTFLAGS_ID);
         if (!m_pFlags) {
-            //
-            //
-            //
             m_pFlags = new(__FILE__, __LINE__) CReportShared;
             lib->Add(REPORTFLAGS_ID, m_pFlags, true);
             ((CReportShared *)m_pFlags)->m_bShow = false;

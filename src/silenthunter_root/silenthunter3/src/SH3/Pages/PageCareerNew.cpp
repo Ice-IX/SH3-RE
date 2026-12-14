@@ -13,7 +13,6 @@
 #endif
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixNewCareerCancel, 1)      // A3-G1-03
-#line 9
 
 // FUNCTION: SH3 0x00450790
 CPageCareerNew::CPageCareerNew(MenuItem* parent, const char* name)
@@ -164,11 +163,6 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
 
 // FindCareerSlot 0x4f8b90 / NewCareerSlot 0x4f8d70: CGameInfo methods (../GameShared.h,
 // game/gameinfo.h names).
-//
-//
-//
-//
-//
 extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 
 // On opening: slides in the title bar of "Page fore", loads the academy results, finds (or makes)

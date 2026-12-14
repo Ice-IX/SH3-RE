@@ -23,10 +23,6 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
-//
-//
-//
-//
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Lod(*this); }
 };
 
@@ -37,7 +33,6 @@ public:
     LodClass() { ExportClass("Lod", "Lod Render Controller.", (RuntimeCategory)1001, 0); m_pCamera = 0; }
     virtual ~LodClass() { delete m_pCamera; }
     virtual unsigned int GetClassID() { return LOD_CLASSID; }
-//
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) Lod(list, id0); }
 };

@@ -42,14 +42,7 @@ ServerPlayer::ServerPlayer(short id, int unused, void *server, int param)
 
 // Views of the other library objects (FITTED; the calls bind by address).
 
-
-
-
 #include "GSMessage.h"           // CStaticMessage::WriteMsg 0x1003ef00 (nineteenth pass: was the SGSMessage view)
-
-
-
-
 
 char g_GSPacket[0x1000];                                        // 0x1006c060 (.bss after GSResult.cpp's timer; FITTED: defined here)
 void GSLog(const char *fmt, ...);                               // 0x10041430

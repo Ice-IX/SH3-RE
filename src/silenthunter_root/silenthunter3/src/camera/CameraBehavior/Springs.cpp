@@ -19,9 +19,6 @@ inline void SprMul2(float *o, float s, float *a) { o[0] = s * a[0]; o[1] = s * a
 // Steps longer than 0.03 s are split in halves recursively; dt == 0 stops the spring.
 //
 // (The "//" lines in this file are line-number padding for the EngAlloc calls on 29, 30, 87.)
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x1000a870
 CRuntimeSpring::CRuntimeSpring()
 {
@@ -41,47 +38,6 @@ ENG_ASSERT_OFFSET(CSpring, m_fFriction, 0x44);
 // "_Dummy_Cam_..." root object: p1 = 1 (no target) restarts its manual rotation controllers,
 // p1 = 0 stops them (see AxisRotation's message handler), so the player cannot turn the
 // view while it is locked on a target.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: CAMERABEHAVIOR 0x1000a920
 CRuntimeRotSpring::CRuntimeRotSpring()
 {

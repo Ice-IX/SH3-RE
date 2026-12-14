@@ -42,11 +42,9 @@ static bool s_stabBoatLoaded = false;
 // A3-G1-36: what the torpedo stock in m_items was drawn for (patrol, flotilla, year * 12 + month)
 static int s_stabStockKey[3] = { -1, -1, -1 };
 void StabDoubleClickConsumed();         // A3-G1-10 (SH3/input.cpp)
-#line 18
 // The career fields used here are CGameInfo's (game/gameinfo.h): the tower types m_coningTypes, the
 // torpedo types m_torpedoTypes, the gun types m_ammoTypes, m_savedBoatType / m_typeList, the emblem's
 // cost m_special[2].m_renown[0].
-#line 91
 #define UCareer() (g_pGame->m_sim->m_gameInfo)
 #define GIU() (g_pGame->m_sim->m_gameInfo)
 #define FLOT(c, i) ((c)->m_flotillas[i])
@@ -65,7 +63,6 @@ void AdvanceCareerDays(int days);                 // 0x445a60 (CareerUtils.cpp)
 sAutoList** GetListTail(sAutoList** pp);    // 0x4b7950 (Mission/Logging.cpp)
 bool CheckCampaignDate(int side);           // 0x444720 (CareerUtils.cpp; shows the reason when not)
 void ArrangeCrewForSide(int side);          // 0x4448b0 (CareerUtils.h)
-#line 72
 __declspec(dllimport) unsigned int Random32();
 // Inline copy of RandomFloat (0x417ee0, PageBarracks.cpp).
 static inline float RandomRange(float lo, float hi)
@@ -80,7 +77,6 @@ extern int g_subVersion;                    // 0x5f6040
 
 // The torpedo page is CPageTorpedo (PageTorpedo.h): its slot frames are CTorpedoNet::m_28 (12 tubes and
 // containers, 23 room slots and fore tubes, 4 aft tubes and room slots).
-#line 102
 #define TORP() ((CPageTorpedo*)m_torpPage)
 // The page behind an assertion that is `__assume` in the release build (LoadTorpedo).
 // FITTED: the assertion's own text is not recoverable; `__assume` leaves an IL marker between the

@@ -17,14 +17,8 @@
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 12: no line moves)
 #include "../../SH3Controllers/Focusable3DObj.h"   // the screen finder (m_Command: the command name it looks for)
-#line 12
 Quat g_White = {1.0f, 1.0f, 1.0f, 1.0f};        // 0x53cbc0: the TU's whole .data (4 x 0x3f800000)
 // (the screen texture is released through sRefTarget::DeleteMe, slot 10)
-
-
-
-
-
 
 class CPageInterior : public MenuPage {
 public:
@@ -40,11 +34,6 @@ public:
     virtual void OnClose();
     void ReleaseScreen();           // inline, defined before SetupScreen (0x474760)
     // (sweep 3: was an in-class body; its IL at the class end put the out-of-line copy before the ctor)
-
-
-
-
-
 
     void SetupScreen(CMapView* view, sObject* library);
     bool PickUnit(sCamera* cam, int x, int y);

@@ -7,7 +7,6 @@
 #define MOD_LW(v)                           v
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 4: no line moves)
-#line 4
 
 // FUNCTION: SH3 0x00451c80
 CPageSettingsMenu::CPageSettingsMenu(MenuItem* parent, const char* name)

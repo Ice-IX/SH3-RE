@@ -11,13 +11,6 @@
 // The server player's timer (GameServer.cpp, 0x1003e530-0x1003e7e0; our view, the calls bind by address).
 #include "GSSocket.h"           // CGSSocket, CGSAddress (GSSocket.cpp, GSAddress.cpp)
 
-
-
-
-
-
-
-
 // GSByteOrder.cpp
 unsigned short GSHtons(unsigned short v);                   // 0x100417e0
 unsigned short GSNtohs(unsigned short v);                   // 0x100417f0

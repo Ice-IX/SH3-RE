@@ -529,7 +529,6 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
     }
     char *ext = strrchr(m_szFile, '.');
     if (ext) {
-#line 321 // LAYOUT (snd3_pad)
         if (!_stricmp(ext, ".ogg"))
             m_pStream = new(__FILE__, __LINE__) COggFile; //@L322
 
@@ -584,28 +583,6 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
         return;
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     if (!h)
         m_pData = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pSourceList, this); //@L398
     m_bValid = true;
@@ -631,7 +608,6 @@ CSListener::CSListener()
     m_pListener = 0;
     m_pProps = 0;
     g_pPrimary->QueryInterface(IID_IDirectSound3DListener, (void **)&m_pListener);
-#line 159 // LAYOUT (snd3_pad)
     m_pSource = new(__FILE__, __LINE__) CSSource(false, 0, true, 0, 0, 1); //@L159
     if (m_pSource) {
         WAVEFORMATEX wf;
@@ -658,7 +634,6 @@ CSListener::~CSListener()
 // FUNCTION: SOUND 0x100056b0
 CSListener *CreateListener()
 {
-#line 184 // LAYOUT (snd3_pad)
     if (!g_pListener)
         g_pListener = new(__FILE__, __LINE__) CSListener; //@L185
     return g_pListener;

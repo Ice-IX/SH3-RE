@@ -121,8 +121,6 @@ void CRestrictedRotation::Action(float dt)
     m_fAz += m_fAzSpeed;
     m_fAz = m_fAz < -RR_PI ? m_fAz + 2 * RR_PI : (m_fAz > RR_PI ? m_fAz - 2 * RR_PI : m_fAz);
 
-
-
     m_fAz = RR_MIN(RR_MAX(m_fAz, m_fAzMin), m_fAzMax);
     m_fAzInput = 0;
     m_fElSpeed = (m_fElInput - m_fElSpeed) * k + m_fElSpeed;

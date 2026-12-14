@@ -439,8 +439,6 @@ bool CPageModeC::Load(int arg)
     // a block: the gotos to fail above must not jump into id's scope
     { MsgNet::SIDNet id;
 
-
-
     for (id.machine = 0; id.machine < idm->GetNumWorlds(); id.machine++) {
         // MP-13 (a diagnostic): the messages this world's InstantSaves post (queue growth) and the ones the
         // Update below writes to the .isf; more written than posted = other traffic in the .isf (missing from save.tmp)
@@ -464,9 +462,6 @@ bool CPageModeC::Load(int arg)
                           (int)id.machine, sent, posted);
         }
     } }
-
-
-
 
     // MP-13: close the window; the held messages join the queue (the number is returned).  A2-MP-04: the original
     // wrote such a follow-up into this save's .isf, so one more Update sends it there now, and the writer keeps a copy

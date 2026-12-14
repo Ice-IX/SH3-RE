@@ -14,7 +14,6 @@
 #include "../../SimData/SimData.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
-#line 16
 extern char g_LastMission[];            // 0x5fce08  path of the last mission file
 extern int g_startYear, g_gameMode;     // 0x5f5fb4, 0x5fd914 (PagesE_ext.h has no declaration)
 

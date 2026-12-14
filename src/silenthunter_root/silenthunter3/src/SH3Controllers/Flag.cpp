@@ -43,31 +43,6 @@ void Flag::Action(float dt)
                 //
                 // (These comment lines are line-number padding: the EngAlloc call below must
                 // stay on line 69.)
-                //
-                //
-                //
-                //
-                //
-                //
-                //
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
                 obj->geometry = new(__FILE__, __LINE__) LocalGeometry(0);
                 obj->geometry->numFaces = g->numFaces;
                 obj->geometry->materials = g->materials;

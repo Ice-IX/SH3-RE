@@ -31,9 +31,6 @@ SelfColorClass::SelfColorClass()
 // the variable; from then on BeforeRender sets material colour (+0x40) and strength (+0x4C)
 // from the entry selected by the variable's current value (no range check: the list must
 // have an entry for every value the game uses).
-//
-//
-//
 // (The comment lines here pad the EngAlloc calls to their original lines 26-33 and 62.)
         new(__FILE__, __LINE__) CCopyProp("Variable", "enum {LI_TUBE1=0, LI_TUBE2, LI_TUBE3, LI_TUBE4, LI_TUBE5, LI_TUBE6, LI_FaT_OR_LuT, LI_RECHARGE_PORT, LI_RECHARGE_STARB, LI_LOW_BATTERY_FORE, LI_LOW_BATTERY_AFT, LI_AUTO_TGT}", "Variable", (void *)offsetof(SelfColor, m_nVariable), 4,
         new(__FILE__, __LINE__) CListProp("ColorsList", "Colors list", (void *)offsetof(SelfColor, m_pColors), (void *)offsetof(SelfColor, m_nColors), 0x18,

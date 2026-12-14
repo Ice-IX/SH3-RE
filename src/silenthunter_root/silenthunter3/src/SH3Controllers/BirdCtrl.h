@@ -112,53 +112,6 @@ public:
 // MSG_ORIGIN_SHIFT: when the world origin is moved, all positions are shifted with it.
 //
 // Units here are world units of the scene; the code does not say more about their scale.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) BirdCtrl(*this); }
 };
@@ -171,29 +124,6 @@ public:
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
 // The runtime class "BirdCtrl" (render controller, category 1001) has no properties; id is the
 // game root, kept in g_pBirdRoot.  (The comment lines here are padding for line 197.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
     { return new(__FILE__, __LINE__) BirdCtrl(list, id); }
 };
 

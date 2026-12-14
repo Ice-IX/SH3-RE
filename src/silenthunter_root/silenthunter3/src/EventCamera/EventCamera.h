@@ -11,9 +11,6 @@
 #define EVENTCAMERA_EVENTCAMERA_H
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
-//
-//
-//
 #include "TRuntime.h"
 
 #define EVENTPROPS_CLASSID  0x37DE0241
@@ -53,20 +50,6 @@ public:
     //
     // The two start waypoints are re-parented to the objects of the event (the torpedo, the
     // ship, the player's boat...) for as long as the event runs, so the paths move with them.
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     // (The comment lines above keep Clone's EngAlloc on its original line, 77.)
     EventProps(sRuntimeInstance **list);
     EventProps(EventProps &other);
@@ -77,15 +60,12 @@ public:
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) EventProps(*this); }
 };
 ENG_ASSERT_SIZE(EventProps, 0x68);
-//
-//
 
 // Its runtime class "EventProps" (category 1002).
 class EventPropsClass : public CRuntimeProps
 {
 public:
     EventPropsClass();
-    //
     virtual unsigned int GetClassID() { return EVENTPROPS_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     {
@@ -123,8 +103,6 @@ class IExplosive;           // SH3Collisions/Explosive.h (CHitListener, EventCam
 //   -91     end-of-mission events: stop the camera path (or the event)
 // The camera only reacts while the gameplay option switch 12 is off (UpdateEnabled; the
 // option's name is not known from this code).
-//
-//
 
 class CEventCamera : public sController
 {
@@ -183,7 +161,6 @@ class CEventCameraClass : public CRuntimeProps
 {
 public:
     CEventCameraClass();            // inline, EventCamera.cpp
-    //
     virtual unsigned int GetClassID() { return EVENTCAMERA_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

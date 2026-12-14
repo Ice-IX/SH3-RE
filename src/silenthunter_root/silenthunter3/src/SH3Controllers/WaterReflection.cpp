@@ -40,8 +40,6 @@ WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(oth
 {
     struct WRPlane { float v[4]; };     // FITTED: the plane (normal, clip) is copied as one 16-byte struct (item 30)
     *(WRPlane *)m_vNormal = *(WRPlane *)other.m_vNormal;
-    //
-    //
     m_b68 = false;
     m_bReflection = other.m_bReflection;
     m_bRefraction = other.m_bRefraction;
@@ -55,7 +53,6 @@ WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(oth
     m_nSaved = 0; m_bStage2Ours = false;
 }
 #include "CtlScene.h"   // the game root's sea (CGameSim::m_water)
-#line 34 // LAYOUT
 
 // FUNCTION: SH3CONTROLLERS 0x100132c0
 sRuntimeClass *WaterReflection::GetRuntimeClass() { return &g_WaterReflectionClass; }
@@ -168,7 +165,6 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         if (!m_bVisible)    // the first pass draws nothing while the object is out of sight
             return false;
         if (size < m_fMinVisDim) {
-            //
             return false;
         }
     }

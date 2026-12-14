@@ -69,12 +69,6 @@ public:
 // Use: a model carries AnimationObjects (the clips) and an AnimationControl; game code sends
 // Message(1, name, {flags, speed}) or calls Play to start a clip on the model's sub-objects.
 
-
-
-
-
-
-
 class AnimationControlClass : public sRuntimeClass
 {
 public:

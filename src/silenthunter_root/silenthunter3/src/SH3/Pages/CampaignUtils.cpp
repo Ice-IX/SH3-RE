@@ -37,18 +37,6 @@ extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version):
 #define CareerU() ((CCareer*)g_pGame->m_sim->m_gameInfo)
 // The player's boat is its unit_Submarine (SUBMARINE_CLASSID 0x2e7a6593, a sub-object of CGameSim::m_player).
 
-
-
-
-
-
-
-
-
-
-
-
-
 // Applies the career's hull and engine upgrade levels to the player's boat: the battery's
 // capacity and charge (m_398) are multiplied by the hull factor of the level, the engine's max
 // speed (m_300.m_f18) by the engine factor and its power (m_f10) by the cube, then the drag
@@ -215,29 +203,6 @@ void ArrangeCrewForSide(int side)
 }
 
 // (the mission is SimData's CMission: its unit groups and units, CUnit)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 inline double UnitDistance(CUnit* a, CUnit* b)
 {

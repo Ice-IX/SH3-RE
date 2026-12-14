@@ -8,7 +8,6 @@
 #define MOD_LW(v)                           v
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 5: no line moves)
-#line 5
 MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex);   void SetTextLanguage(int lang);   // PagesD_ext.h (0x4966d0, 0x440cb0)
 MenuItem* CreateMenuText(MenuItem* parent, unsigned id, char* text);   MenuItem* CreateMenuTextID(MenuItem* parent, unsigned id, int strIndex);   // (0x4968c0, 0x496930)
 // The career object reached through g_pGame->m_sim (layout from sh3.exe).

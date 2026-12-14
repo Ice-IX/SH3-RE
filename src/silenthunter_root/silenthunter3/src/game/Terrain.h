@@ -99,17 +99,9 @@ public:
     // object, where an in-class constructor puts it): the vftable's first user was compiled behind that
     // constructor and ??_G waited one end sweep (for the late destructor body it expands).
     CLocationRef(sRuntimeInstance **list, CLocationObj *loc, CLocations *locations);
-    //
-    //
-    //
 
     // WORKAROUND: __forceinline (the original ??_G inlines it; the other use is not known)
     virtual ~CLocationRef();    // the __forceinline body stands on the last lines of Terrain.cpp (FITTED, see above)
-    //
-    //
-    //
-    //
-    //
     virtual unsigned int GetClassID();          // both out of line in Terrain.cpp (0x508ef0 / 0x508f00 behind the CForest constructor; fableL15)
     virtual bool IsKindOf(unsigned int id);
 };

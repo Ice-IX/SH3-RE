@@ -8,7 +8,6 @@ float g_fLumG = 0.6f;
 float g_fLumB = 0.1f;
 
 #include "../Kernel/FastMath.h"   // FtoB
-#line 15
 
 // FUNCTION: SH3CONTROLLERS 0x10004a70
 CityLightsClass::CityLightsClass()
@@ -67,23 +66,6 @@ MinRenderDimClass::MinRenderDimClass()
 // the owner's parent object (or of the owner); 255 / (Night - Day) is cached then, so the two
 // intensities only take effect when the controller starts.
 // (The comment lines here pad the EngAlloc calls to their original lines 23, 24 and 90.)
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
         new(__FILE__, __LINE__) CCopyProp("MinRenderDim", "float", "Minimum render dimension(bsphere diameter), in pixels", (void *)offsetof(MinRenderDim, m_fMinDim), 4, 0));
 }
 ENG_ASSERT_OFFSET(MinRenderDim, m_fMinDim, 0x40);

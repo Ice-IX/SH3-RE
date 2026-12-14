@@ -9,7 +9,6 @@
 #define MOD_UI_NATIVE(cam)
 #define MOD_UI_REAPPLY(cam)
 #endif
-#line 6
 
 class CPageGuiEventCamera : public MenuPage {
 public:

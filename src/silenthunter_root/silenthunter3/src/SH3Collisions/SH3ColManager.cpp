@@ -1121,10 +1121,6 @@ SH3ColManager::SH3ColManager(sRuntimeInstance **list, sObject *owner) : sControl
 // freed) ends the pass for that frame, and a broken successor is skipped because Remove relinked n->next.
 // The fixes' saved successor (COL-17) and its repair (A2-SIM-02's StabColStep) are gone: both
 // [Stability] Enabled values now run the original loops.
-//
-//
-//
-//
 
 // FUNCTION: SH3COLLISIONS 0x1000d5a0
 // The collision pass: every object against the terrain and the static objects, then every pair.

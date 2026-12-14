@@ -20,7 +20,6 @@ public:
     virtual bool IsKindOf(unsigned int classID);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-    //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) GlobalWind(*this); }
 
     static void SetWind(float heading, float speed);
@@ -32,7 +31,6 @@ class GlobalWindClass : public sRuntimeClass
 public:
     GlobalWindClass() : sRuntimeClass("GlobalWind", 0, (RuntimeCategory)1000) {}
     virtual unsigned int GetClassID() { return GLOBALWIND_CLASSID; }
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     {
         return new(__FILE__, __LINE__) GlobalWind(list);

@@ -70,7 +70,6 @@ STAB_SWITCH(FixHireOfficerPost, 1)           // A3-G1-23
 STAB_SWITCH(FixWoundedBadge, 1)              // A3-G1-27, A3-G1-28
 STAB_SWITCH(FixBridgeDoubleClick, 1)         // A3-G1-29
 void StabDoubleClickConsumed();              // A3-G1-10 (SH3/input.cpp)
-#line 26
 
 
 // Career fields not in the shared CCareer layout (offset access).
@@ -126,7 +125,6 @@ inline int OfficerSlot(int cat)
 
 // (the head tables are CGameInfo's SHeadSets m_headSets[0] officers / [1] crew, the pools of used (nation,
 // head) pairs its SHeadPools m_usedHeads[0] crew / [1] recruits: game/gameinfo.h)
-#line 140
 // An animated crew figure of the barracks scene (0x5c bytes; the ctor's tables).  Names unknown.
 // +0x3c..+0x58 are the crew member's name/face attributes (PickCrewHead's outputs).
 struct SBarracksFigure {
@@ -1752,11 +1750,6 @@ inline bool CPageBarracks::HasQual(int i)
 
 // Fatigue recovery per grade while off watch: g_crewFatigueStep (game/gameinfo.cpp).
 
-
-
-
-
-
 // FUNCTION: SH3 0x00418980
 // Per-tick crew fatigue update, skipped above the watch time compression: crew of categories 6
 // and 7 (and officers mapped to them) rest (fatigue falls by g_crewFatigueStep[grade] down to the grade
@@ -2587,8 +2580,6 @@ void CPageBarracks::ShowQualIcons2(int q)
                             if (q + 2 == j && g_crew[i].m_medalIdx[j] != j)
                                 m_2108[i - 13]->m_current = 0xd;
 
-
-
                         if (g_crew[i].m_wasWounded) {
                             if (q == 6)
                                 m_2108[i - 13]->m_current = 0xd;
@@ -2609,8 +2600,6 @@ void CPageBarracks::ShowQualIcons2(int q)
                         for (j = 6; j < 9; j++)
                             if (q + 2 == j && g_crew[i].m_medalIdx[j] != j)
                                 m_2108[i - 13]->m_current = 0xe;
-
-
 
                         if (g_crew[i].m_wasWounded) {
                             if (q == 6)
@@ -3081,8 +3070,6 @@ float CPageBarracks::RadioSkill(int k)
 // Multiplies sum by the first target bonus above 1.
 #define PB_APPLYBONUS(sum, b) \
     { if ((b)[0] > 1.0f) sum *= (b)[0]; else if ((b)[1] > 1.0f) sum *= (b)[1]; else if ((b)[2] > 1.0f) sum *= (b)[2]; }
-
-
 
 // The skill level (0, 0.33, 0.66, 1) of crew category cat: the summed skill of its crew and
 // officer against the quota tables; *value gets the fraction.  Refreshes the rest marks and
@@ -4565,14 +4552,6 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
             m_7d4[8 + i] = 160.0f;
         }
 
-
-
-
-
-
-
-
-
         for (i = 12; i < 32; i++) {
             m_754[i] = -1.0f;
             m_7d4[i] = -1.0f;
@@ -4711,11 +4690,6 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
                     if (i < 7) u = (float)i * 0.0625f; else u = (float)(i + 1) * 0.0625f;
                     // (pb13: w and u as two tests; the original's i == 6 arm still loads i for u, which the
                     // three-arm form folded to a constant)
-
-
-
-
-
 
                     m_1120[i]->SetBitmapChecked(j, deco, 1, 9, 0xfffffffe, u, (float)j * 0.5f, w, 0.5f);
                 }
@@ -6791,47 +6765,6 @@ void CPageNetObject::Serialize(MsgNet::CMsgStream* stream)
 
   // FITTED (emission order, fableS14, codegen-recipes item 203 E; no code): Serialize inlines WriteInt, a late-chain function, and so waits one end sweep behind it (item 109);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Drop of officer candidate idx from the pool onto an officer post (`officer`: onto the panel,
 // the first free post is taken).  Refusals with a message: post taken (0x68), the boat class's
 // NrMaxOff reached (0x65), not enough renown (0x69; renown <= 0 is not checked); then the
@@ -7699,12 +7632,6 @@ balance:
     }
     m_308 = true;
 }
-
-
-
-
-
-
 
 #define PB_SCROLL(k) ((&m_2c38)[k])
 // Spelling aids (not original source): the qualification highlight test of a crew record, and
@@ -9754,10 +9681,6 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
     return MenuPage::Message(msg, a, b);
 }
 
-
-
-
-
 #undef PB_SCROLL
 #undef PB_HIGHLIGHT
 #undef PB_CLEAR_ODD_CREW
@@ -9978,7 +9901,6 @@ inline void BkLog(char* buf, int slot, long date, long time) { if (slot != -1 &&
 
 // (UpdateCrew walks the player boat's guns, SSimArmament::m_pWeapons' wpn_Cannons, and the damage zones of
 // the selection points, Mission's SelNodes: SH3Collisions' CZoneStates)
-#line 10001
 // Non-null if the parent of rec's object is on the parent chain of the object ap points to
 // (gameinfo.cpp IsOnParentChain).
 inline sObject* BkOnParentChain(sAutoPointer& ap, wpn_Cannon* rec)
@@ -10238,34 +10160,16 @@ void CPageBarracks::UpdateCrew(float dt)
                 // (the flag address in the call)
                 BkZoneMsg(&m_32b4[g_566898[type]], m_35dc, 0x250, 5, date, time);
 
-
-
-
-
-
-
             } else if (z->m_pPoint->m_fFlood < 0.6f) {
                 m_32b4[g_566898[type]] = false;
                 // (the flag address in the call)
                 BkZoneMsg(&m_32c0[g_566898[type]], m_35dc, 0x251, 4, date, time);
-
-
-
-
-
-
 
             } else if (z->m_pPoint->m_fFlood >= 0.6f) {
                 m_32b4[g_566898[type]] = false;
                 m_32c0[g_566898[type]] = false;
                 // (the flag address in the call)
                 BkZoneMsg(&m_32cc[g_566898[type]], m_35dc, 0x252, 3, date, time);
-
-
-
-
-
-
 
             }
         } else {
@@ -11124,9 +11028,7 @@ extern int g_startDay;                      // 0x5f5fbc
 extern float g_lastHull;                    // 0x566a28 (game/gameinfo.cpp)
 extern "C" double __cdecl fabs(double);    // CRT intrinsic (math.h is not included by this TU)
 #define g_crewSkillsLoaded g_547084         // 0x547084  crew skills initialised (.bss, used only here): the object defined on line 8 (fableL18: the extern of this name was a name no object defines, an undefined of the exact-array link)
-//
 // The three crew-count bars m_724[]: CMenuProgressBars (their full colour m_rgb[1] and m_value).
-//
 #define PB_BAR(k) ((CMenuProgressBar*)m_724[k])
 
 // The crew messages of Action: log entry, flag reset and career message.

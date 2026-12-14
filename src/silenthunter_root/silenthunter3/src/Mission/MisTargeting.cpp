@@ -26,8 +26,6 @@ int __cdecl GetUnitCategory(int type);                      // 0x47b6b0
 #include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (Menu/RadioReports.cpp)
 
-
-
 #include "TDC.h"
 
 #include "MisSelection.h"             // CMisSelection (its view: PlayerBoatCtl.h), the selection's globals
@@ -64,90 +62,9 @@ extern char g_ContactName[32];                 // 0x5546a4 (MisContacts.cpp)
 
 // Position of a sample relative to the camera origin, in render units (1/10 m).
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // The player's own unit is a contact too (g_pOwnContact), refreshed every frame.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // The creator's dynamic initializer (IObjectCreator::Register) and its atexit destructor:
-
-
 
 // Axis-aligned box test; box = {min[3], max[3]}.
 // FUNCTION: SH3 0x004b3f80
@@ -161,9 +78,6 @@ bool PointInBox(float* box, float* p)
 // other objects, except ReadBytes, defined here).
 #include "../SH3/Pages/NetStream.h"
 typedef CNetStream CContactArchive;
-
-
-
 
 // Distance along the ray origin + t*dir to the box {min[3], max[3]}, 0 when missed (callers pass
 // sGeometry::bboxMin, which bboxMax follows).

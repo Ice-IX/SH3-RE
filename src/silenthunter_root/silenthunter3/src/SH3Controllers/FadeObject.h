@@ -36,7 +36,6 @@ public:
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
     virtual sRuntimeInstance *Clone()
-//
     { return new(__FILE__, __LINE__) FadeObject(*this); }
 };
 
@@ -46,14 +45,6 @@ public:
     FadeObjectClass();
     virtual unsigned int GetClassID() { return FADEOBJECT_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
-//
-//
-//
-//
-//
-//
-//
-//
     { return new(__FILE__, __LINE__) FadeObject(list); }
 };
 

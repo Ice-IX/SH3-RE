@@ -23,8 +23,6 @@ public:
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render);
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool render);
-    //
-    //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) ShipWakeRender(*this); }
 
     float     m_fScale[4];          // +0x40  tiling of each layer (10)
@@ -40,14 +38,6 @@ class ShipWakeRenderClass : public sRuntimeClass
 public:
     ShipWakeRenderClass() : sRuntimeClass("ShipWakeRender", 0, (RuntimeCategory)1001) {}
     virtual unsigned int GetClassID() { return SHIPWAKERENDER_CLASSID; }
-    //
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
         return new(__FILE__, __LINE__) ShipWakeRender(list, (sRuntimeInstance *)id0);

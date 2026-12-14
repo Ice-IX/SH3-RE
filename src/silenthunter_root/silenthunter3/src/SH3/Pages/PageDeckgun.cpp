@@ -14,7 +14,6 @@
 #define MOD_UI_SPAN_Y(cam, v)               v
 #endif
 #include "../../Sim/Turret.h"         // obj_Turret: the manned gun
-#line 10
 static const float s_fTwo = 2.0f;   // our name: Deckgun's own .rdata 2.0f (0x5247e8, first in its .rdata), read by all 8 sites
 class CPageDeckgun : public MenuPage {
 public:
@@ -150,7 +149,6 @@ sObject* SweepObjects(sObject* root, sVirtual* finder, unsigned int msg, unsigne
 extern CMenuFontList* g_pMenuFonts;         // 0x544998 (Game.cpp)
 
 #include "../../game/MathInline.h"   // SetVector, FtoU, RoundToUInt
-#line 150
 
 // The range scale beside the sight: n + 1 ticks `step` metres apart around `range` (a label
 // every `labelStep` metres, faded out towards the ends), a gradient bar of height 2 * h and a

@@ -7,20 +7,6 @@ sAutoList *g_pSonarList;            // every SonarTarget
 // (0x1000fac4, 4-aligned); the circle table (0x1000fac8) and its flag (0x1000fbb8) have their own sections.
 
 //@@PAD 25
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3SOUND 0x10008c60
 template <> TRuntime<SonarTarget, 948706226, sController, CRuntimeProps>::RuntimeClass::RuntimeClass() { ExportClass("SonarTarget", "SonarTarget Action Controller.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CStrProp("SoundIdentifier", "Identifier of the sound to use in sonar mode", (void *)0x48, 0x40, NULL)); }
 
@@ -40,22 +26,6 @@ SonarTarget::SonarTarget(SonarTarget &other) : TRuntime<SonarTarget, 948706226, 
     m_fVolume = 100.0f;
 }
 //@@PAD 65
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3SOUND 0x10009030
 void SonarTarget::Action(float)
 {

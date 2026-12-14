@@ -71,8 +71,6 @@ public:
 
 char* GetGridName(CEarthCoords* pos, bool spaces);  // UnitUtils.cpp 0x4b8030
 
-
-
 #include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
 #include "MisContacts.h"      // CContactsManager, g_pContactsMgr
@@ -94,22 +92,6 @@ inline bool IsExcludedBySide(int cls, int side)
     return false;
 }
 
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-
 void RemoveUnitContact(void* unit);         // MisContacts.cpp (0x4b2ad0)
 
 
@@ -124,8 +106,6 @@ void RemoveUnitContact(void* unit);         // MisContacts.cpp (0x4b2ad0)
 // Unset observation values (-1e10f) are tested on their bit pattern.
 #define TDC_UNSET 0xd01502f9
 inline bool TDCIsSet(const float& f) { return *(const unsigned int*)&f != TDC_UNSET; }
-
-
 
 sRuntimeInstance* FindTubeSystem(sRuntimeInstance* obj);
 

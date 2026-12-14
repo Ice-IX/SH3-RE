@@ -5,7 +5,6 @@
 #include "../SH3/Game.h"
 #include "../SH3/Pages/GunSight.h"
 #include "../Stability/Stability.h"
-#line 8
 // ---- other TUs
 extern bool g_b5449a8_y9;                       // 0x5449a8 (Game.cpp)
 extern CMenuFontList* g_pMenuFonts;             // 0x544998

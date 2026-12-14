@@ -34,7 +34,6 @@ public:
     virtual void Action(float dt);
     virtual bool CheckEvent(char *name);           // 14
     sAutoPointer m_FPRef;           // +0x5C  GD-07 (new): the FollowPath behind m_pFP (Get() == 0 once it is deleted)
-    //
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CFollowPathMonitor(*this); }
 };
@@ -48,13 +47,6 @@ public:
     // (EventFuncName, FreezeFuncName, GoNowFuncName) are the names under which the monitor
     // registers its state machine actions; an empty name registers nothing.  The mechanism
     // is described in FollowPathMonitor.cpp.
-    //
-    //
-    //
-    //
-    //
-    //
-    //
     // (These comment lines keep CreateInstance's EngAlloc on its original line, 60.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     { return new(__FILE__, __LINE__) CFollowPathMonitor(list); }

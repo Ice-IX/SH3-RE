@@ -27,18 +27,6 @@ CRuntimeShellUserData g_ShellUserDataClass;
 // FUNCTION: SH3CONTROLLERS 0x10010640
 sRuntimeClass *CShellUserData::GetRuntimeClass() { return &g_ShellUserDataClass; }
 
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 // FUNCTION: SH3CONTROLLERS 0x10010650
 template <>
 ShellUserDataCfg::Base::RuntimeClass::RuntimeClass()
