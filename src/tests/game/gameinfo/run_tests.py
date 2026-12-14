@@ -8,6 +8,7 @@ generated stub (/alternatename), CRT imports come from msvcrt.lib (msvcr71.dll).
 Pattern copied from src/tests/sh3commands/run_tests.py.
 """
 import os
+_SRC = os.path.abspath(__file__).rsplit(os.sep + 'tests' + os.sep, 1)[0]   # this tree's src/
 import subprocess
 import sys
 
@@ -17,7 +18,7 @@ import sh3match as S  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 from coff import CoffObject  # noqa: E402
 
-PROJ = r'E:\SH3\src\silenthunter_root\silenthunter3\src\game'
+PROJ = os.path.join(_SRC, r'silenthunter_root\silenthunter3\src\game')
 TUS = ["gameinfo.cpp"]
 MSVCRT_DIR = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
 OUT = os.path.join(HERE, 'build')
@@ -67,7 +68,7 @@ def main_vs2022():
     sys.path.insert(0, os.path.join(HERE, '../..'))
     import vs2022
     return vs2022.build_stub_test(PROJ, TUS, os.path.join(HERE, 'test_gameinfo.cpp'), STUB_C, REAL,
-                                  os.path.join(OUT, 'vs2022'), [PROJ, r'E:\SH3\src\silenthunter_root\lib\include'])
+                                  os.path.join(OUT, 'vs2022'), [PROJ, os.path.join(PROJ, '..', 'MessageNet'), os.path.join(PROJ, '..', 'menubase'), os.path.join(_SRC, r'silenthunter_root\lib\include')])
 
 
 def main():
@@ -101,7 +102,7 @@ def main():
                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
     cl = os.path.join(VC, 'bin', 'cl.exe')
     flags = ['/nologo', '/c', '/O2', '/MD', '/W3', '/DWIN32', '/DNDEBUG',
-             '/I' + r'E:\SH3\src\silenthunter_root\lib\include']
+             '/I' + os.path.join(_SRC, r'silenthunter_root\lib\include'), '/I' + os.path.join(PROJ, '..', 'MessageNet'), '/I' + os.path.join(PROJ, '..', 'menubase')]
     run([cl] + flags + ['/Fo' + os.path.join(OUT, 'test_gameinfo.obj'),
                         os.path.join(HERE, 'test_gameinfo.cpp')], env=env)
     run([cl] + flags + ['/Fo' + os.path.join(OUT, 'stubs.obj'), stub_c], env=env)

@@ -24,9 +24,9 @@ static CGameInfoTorpedo *MakeTorpedo(float range, float time, bool hasTarget)
     CGameInfoTorpedo *t = (CGameInfoTorpedo *)calloc(1, sizeof(CGameInfoTorpedo));
     if (hasTarget)
     {
-        CUnitObj *u = (CUnitObj *)calloc(1, sizeof(CUnitObj));
-        *(SValid **)&u->m_a0 = &s_valid;
-        u->m_range = range;
+        char *u = (char *)calloc(1, 0x100);             // the target torpedo (amun_Torpedo): only the fields TargetRange reads
+        *(SValid **)(u + 0xa0) = &s_valid;               // +0xA0 the steering block (its +4 / +8 set)
+        *(float *)(u + 0xf8) = range;                    // +0xF8 the range to the target
         t->target = u;
     }
     t->m_time = time;

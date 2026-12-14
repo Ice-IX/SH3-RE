@@ -6,6 +6,7 @@ the e:\\ubi_projects junction); every engine/DLL symbol it imports is satisfied 
 generated stub (/alternatename), CRT imports come from msvcrt.lib (msvcr71.dll).
 """
 import os
+_SRC = os.path.abspath(__file__).rsplit(os.sep + 'tests' + os.sep, 1)[0]   # this tree's src/
 import subprocess
 import sys
 
@@ -15,7 +16,7 @@ import sh3match as S  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 from coff import CoffObject  # noqa: E402
 
-PROJ = r'E:\SH3\src\silenthunter_root\silenthunter3\src\game'
+PROJ = os.path.join(_SRC, r'silenthunter_root\silenthunter3\src\game')
 MSVCRT_DIR = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
 OUT = os.path.join(HERE, 'build')
 
@@ -69,7 +70,7 @@ def main_vs2022():
     sys.path.insert(0, os.path.join(HERE, '../..'))
     import vs2022
     return vs2022.build_stub_test(PROJ, ['GameInfoSensor.cpp'], os.path.join(HERE, 'test_sensor.cpp'), STUB_C, REAL,
-                                  os.path.join(OUT, 'vs2022'), [PROJ, os.path.join(PROJ, '..', 'MessageNet'), r'E:\SH3\src\silenthunter_root\lib\include'])
+                                  os.path.join(OUT, 'vs2022'), [PROJ, os.path.join(PROJ, '..', 'MessageNet'), os.path.join(_SRC, r'silenthunter_root\lib\include')])
 
 
 def main():
@@ -99,7 +100,7 @@ def main():
     stub_c = os.path.join(OUT, 'stubs.c')
     open(stub_c, 'w').write('\n'.join(lines) + '\n')
 
-    env = dict(os.environ, INCLUDE=os.pathsep.join([PROJ, os.path.join(PROJ, '..', 'MessageNet'), r'E:\SH3\src\silenthunter_root\lib\include'] + SYSTEM_INCLUDES),
+    env = dict(os.environ, INCLUDE=os.pathsep.join([PROJ, os.path.join(PROJ, '..', 'MessageNet'), os.path.join(_SRC, r'silenthunter_root\lib\include')] + SYSTEM_INCLUDES),
                LIB=os.pathsep.join([MSVCRT_DIR] + SYSTEM_LIBS),
                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
     cl = os.path.join(VC, 'bin', 'cl.exe')

@@ -9,6 +9,7 @@ VC7.1's float-to-integer casts (ftol_compat, /MT as the tests) into build\vs2022
 """
 import json
 import os
+_SRC = os.path.abspath(__file__).rsplit(os.sep + 'tests' + os.sep, 1)[0]   # this tree's src/
 import re
 import subprocess
 import sys
@@ -17,7 +18,7 @@ sys.path.insert(0, r'E:\SH3\re\tools')
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROJ = r'E:\SH3\src\silenthunter_root\silenthunter3\src\menubase'
+PROJ = os.path.join(_SRC, r'silenthunter_root\silenthunter3\src\menubase')
 TESTS = {
     'test_menuinput.cpp': [os.path.join(HERE, 'engine_stubs.cpp'), os.path.join(PROJ, 'menumanagers.cpp')],
 }

@@ -6,6 +6,7 @@ the e:\\ubi_projects junction); every engine/DLL symbol it imports is satisfied 
 generated stub (/alternatename), CRT imports come from msvcrt.lib (msvcr71.dll).
 """
 import os
+_SRC = os.path.abspath(__file__).rsplit(os.sep + 'tests' + os.sep, 1)[0]   # this tree's src/
 import subprocess
 import sys
 
@@ -15,7 +16,7 @@ import sh3match as S  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 from coff import CoffObject  # noqa: E402
 
-PROJ = r'E:\SH3\src\silenthunter_root\silenthunter3\src\sh3commands'
+PROJ = os.path.join(_SRC, r'silenthunter_root\silenthunter3\src\sh3commands')
 MSVCRT_DIR = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
 OUT = os.path.join(HERE, 'build')
 

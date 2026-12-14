@@ -10,6 +10,7 @@ both sides themselves); --no-diff skips them (src/tests/run_all.py runs them as 
 """
 import json
 import os
+_SRC = os.path.abspath(__file__).rsplit(os.sep + 'tests' + os.sep, 1)[0]   # this tree's src/
 import subprocess
 import sys
 
@@ -17,7 +18,7 @@ sys.path.insert(0, r'E:\SH3\re\tools')
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SH3 = r'E:\SH3\src\silenthunter_root\silenthunter3\src\SH3'
+SH3 = os.path.join(_SRC, r'silenthunter_root\silenthunter3\src\SH3')
 TESTS = {
     'test_timer.cpp': [os.path.join(SH3, 'Timer.cpp')],
 }
