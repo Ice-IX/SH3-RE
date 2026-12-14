@@ -13,7 +13,7 @@
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixMapZoomSort, 1)   // SIM-226
 // 0x62fc94 (not static: sh3.exe reloads it after the byte stores of ReadData's column loop)
-CTerrainTiles *s_pTiles; int g_tm62fc98[8] = {0};   // FITTED (data layout, fableL17): 32 bytes of .bss at 0x62fc98-0x62fcb8 that no code of sh3.exe references, between s_pTiles and TerUtils' GetTileName buffer 0x62fcb8; name and type unknown
+CTerrainTiles *s_pTiles; int g_tm62fc98[8] = {0};   // 32 bytes of .bss
 
 #define FORMAT_ID(a, b, c, d) ((long)(a) | ((long)(b) << 8) | ((long)(c) << 16) | ((long)(d) << 24))
 
@@ -103,16 +103,12 @@ inline int FloorDiv(int a, int b)
 
 // "data" source: copies the samples straight out of the cached 1-degree terrain tiles (200 map
 // units per sample), walking the tiles from the north-west corner, row of tiles by row of tiles.
-// FUNCTION: SH3 0x00506330 (pb23: FloorDiv returning one value, the row/column loops as
-//   `while (a && b)' (sh3.exe's guard / top test / bottom test shape) over counters j/i (sh3.exe's j*zoom, i*zoom and
-//   buf + y*w induction variables, started after the guards), s_pTiles reloaded in the column loop (not static);
-//   fableS7: the position inside the first tile is two new variables (`sub' of the product; `left -= ..' adds the negated
-//   one), row divides the written-out expression again (not paired with ty / 200), sy right behind the store, lat first)
+// FUNCTION: SH3 0x00506330
 bool CTerrainMap::ReadData(char *buf, int w, int h, int left, int top, int right, int bottom, int zoom, int *outX, int *outY)
 {
     if (!s_pTiles)
         return false;
-    // tile coordinates (sh3.exe: each result through a register temp, the clamps `mov eax,c / cmp / jg')
+    // tile coordinates
     int tLeft = FloorDiv(left, TM_DEG);
     int tRight = FloorDiv(right, TM_DEG);
     int tTop = FloorDiv(top, TM_DEG);
@@ -282,7 +278,6 @@ bool CTerrainMaps::LoadConfig(char *cfg)
 }
 
 // FUNCTION: SH3 0x00506b60
-//   (was a DIFF: m_buffer stored after the memset's xor eax,eax; matches since pb23 with s_pTiles not static)
 CTerrainMaps::CTerrainMaps(char *cfg, CTerrainTiles *tiles, int w, int h)
 {
     m_maps = 0;

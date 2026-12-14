@@ -158,16 +158,12 @@ struct KERNEL_API Transform3D
 #ifndef KERNEL_EXPORTS
     char  _pad_0x31[3];
 #endif
-    // DLL view: implicit padding.  A char array makes every local Transform3D a /GS buffer,
-    // and Kernel's Transform3D::Rotate (0x1000a320) has no security cookie.
+    // DLL view: implicit padding.
 
 #if !defined(KERNEL_EXPORTS) && !defined(KERNEL_NO_CLIENT_INLINE_BODIES)
-    // Never register-cached in sh3.exe (scan_impsym.py: 0 caching functions; 0x5022c0 calls
-    // [__imp_] twice): in-class noinline body, codegen-recipes.md item 1.  Body = Kernel's
-    // 0x100010b0 (its `default constructor closure' 0x10001110 is the body with init=false).
-    // KERNEL_NO_CLIENT_INLINE_BODIES (SimData's StdAfx.h): an inline body in a precompiled
-    // header ahead of the TU's dllexport classes moves their ??_E to the object ends
-    // (cl-emission-order.md, SimData findings); SimData.dll never constructs a Transform3D.
+    // Body = Kernel's 0x100010b0 (its `default constructor closure' 0x10001110 is the body with
+    // init=false).  KERNEL_NO_CLIENT_INLINE_BODIES: SimData's StdAfx.h (SimData.dll never
+    // constructs a Transform3D).
     Transform3D(bool init = false) { flag = false; if (init) Init(true, true); }
 #elif defined(KERNEL_EXPORTS)
     // DLL view: header inlines of the first object (0x100010b0 ctor, 0x100010d0 GetColumn,
@@ -198,14 +194,10 @@ KERNEL_API void EngFree(void *p);
 #ifdef KERNEL_EXPORTS
 KERNEL_API void *operator new(unsigned int size, char const *file, int line);
 KERNEL_API void *operator new[](unsigned int size, char const *file, int line);
-// The DLL's scalar delete: every `delete` calls 0x10001000 out of line.  The original's
-// out-of-line ??3 has EngFree inlined, so it is byte-identical to EngFree and ICF folds it
-// there (d3dx9.lib's own delete calls land on 0x10001000 too).  FITTED: noinline stands in
-// for LTCG's decision not to inline it; the earlier inline_depth(0) form left a 0x10
-// `jmp EngFree` copy at 0x10001120 for d3dx9.lib (kernel.md, Fitted table).
-// operator delete[] is a real function of the first object (0x10001060, EngFree inlined,
-// pointer in esi; see Kernel.cpp).  It must be declared here: without a declaration in
-// scope, cl 13.10's ??_E call the scalar operator delete on the vector path as well.
+// The DLL's scalar delete (0x10001000, EngFree inlined; one body with EngFree by ICF;
+// d3dx9.lib's own delete calls land there too).
+// operator delete[] is defined in Kernel.cpp (0x10001060).  It must be declared here: without
+// a declaration in scope, cl 13.10's ??_E call the scalar operator delete on the vector path as well.
 inline void __cdecl operator delete(void *p) { EngFree(p); }
 void __cdecl operator delete[](void *p);
 // The placement deletes that match new(size, __FILE__, __LINE__): called only when a constructor throws.
@@ -281,8 +273,6 @@ extern KERNEL_API int allocsize;
 struct KERNEL_API sVirtual
 {
 #ifndef KERNEL_EXPORTS
-    // never-inlined in-class bodies => called through [__imp_] at every site, as in
-    // sh3.exe (re/docs/codegen-recipes.md, item 1)
     virtual ~sVirtual() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
@@ -314,15 +304,12 @@ struct KERNEL_API sAutoList : public sVirtual
     sAutoList **pprev;     // +0x08  address of the pointer that links to us
 
 #ifndef KERNEL_EXPORTS
-    // never register-cached in sh3.exe (scan_impsym.py: 0 of 15 calling functions; e.g. the
-    // 600-element loop in ~CGameInfo 0x4e4460 calls [__imp_] each time): codegen-recipes item 1
     virtual ~sAutoList() { Remove(); }
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual sAutoList *SweepSubObjects(sVirtual *finder, unsigned int flags);
 
     sAutoList(sAutoList **list);
-    // in-class noinline body: sh3.exe never register-caches __imp_Link (codegen-recipes.md item 1)
     void Link(sAutoList **list) { next = *list; if (next) next->pprev = &next; pprev = list; *list = this; }
 #else
     virtual ~sAutoList() { Remove(); }
@@ -349,8 +336,6 @@ struct KERNEL_API sRuntimeClass : public sAutoList
     unsigned short  category;  // +0x12  RuntimeCategory
 
 #ifndef KERNEL_EXPORTS
-    // never register-cached by clients (property.dll ??_ECRuntimeProps 0x100028f0 calls
-    // [__imp_??1sRuntimeClass] at each site): codegen-recipes item 1
     virtual ~sRuntimeClass() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
@@ -509,8 +494,7 @@ struct KERNEL_API sObject : public sRefTarget
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
 #else
-    // DLL view: header inlines (first object 0x100024e0/0x100024f0; LTCG inlines IsKindOf
-    // into the lights' IsKindOf)
+    // DLL view: header inlines (first object 0x100024e0/0x100024f0)
     virtual unsigned int GetClassID() { return 8; }
     virtual bool IsKindOf(unsigned int classID) { return classID == 8 || sRefTarget::IsKindOf(classID); }
 #endif
@@ -592,9 +576,7 @@ struct KERNEL_API sSectorAlignedBox : public sSector
 #endif
 
     // Client view: no declared dtor (the implicit one).  sh3.exe imports no ??1sSectorAlignedBox
-    // and CSceneSector's ??_G (0x4dab80) calls [__imp_??1sSector] directly with no vptr store;
-    // a declared dtor gives call [__imp_??1sSectorAlignedBox] (also with a noinline in-class
-    // body) and an inline {} body adds a store of the imported vftable.
+    // and CSceneSector's ??_G (0x4dab80) calls [__imp_??1sSector] directly.
 #ifndef KERNEL_EXPORTS
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
@@ -745,9 +727,8 @@ ENG_ASSERT_SIZE(sPointSpriteGeometry, 0xC8);
 struct KERNEL_API sTexture : public sRefTarget
 #else
 // DLL view: not a dllexport class.  Only the members below marked KERNEL_API are exported; the
-// ctor (0x10019610) and Load (0x10019910) are not, so LTCG gives them register conventions
-// (ctor: TexType in eax; Load: this in edi).  Class ID 0x1b (header inlines 0x100194f0/0x10019500,
-// emitted in TEXMGR_dx.CPP).
+// ctor (0x10019610) and Load (0x10019910) are not.  Class ID 0x1b (header inlines
+// 0x100194f0/0x10019500, emitted in TEXMGR_dx.CPP).
 struct sTexture : public sRefTarget
 #endif
 {
@@ -769,8 +750,6 @@ struct sTexture : public sRefTarget
     bool  _unk_0x51;           // +0x51
 
 #if !defined(KERNEL_EXPORTS) && !defined(KERNEL_NO_CLIENT_INLINE_BODIES)
-    // never register-cached: movietex.act's Action calls [__imp_?SetData] four times while it
-    // caches two binkw32 imports in ebx/edi (codegen-recipes item 1; the body is never emitted)
     void SetData(char *data, DataFormat fmt) { pixels = data; }
     void Release();
     void Update(int, int, int, int, int, int, int, int, int);
@@ -814,8 +793,7 @@ struct sTexture : public sRefTarget
     virtual unsigned int GetClassID() { return 0x1b; }
     virtual bool IsKindOf(unsigned int classID) { return classID == 0x1b || sRefTarget::IsKindOf(classID); }
     bool Load();               // 0x10019910 (creates the device texture)
-    // 0x1001a7c0: a size the device accepts (TEXMGR_dx.CPP; thiscall, so callee-pop like the
-    // original's `ret 4`; LTCG passes this in edx)
+    // 0x1001a7c0: a size the device accepts (TEXMGR_dx.CPP)
     int ValidDim(int n);
     KERNEL_API void Release();
     KERNEL_API void Update(int, int, int, int, int, int, int, int, int);
@@ -1065,9 +1043,7 @@ struct KERNEL_API sOcclusionQuery : public sRefTarget
     sOcclusionQuery(sOcclusionQuery &other);
 #else
     // DLL view: the first object's header inlines (0x10003220-0x100033bf: ctor, dtor,
-    // GetClassID, IsKindOf, the implicit copy ctor and operator=, ??_E).  Without them the
-    // relink carves the original's ??_E, whose by-name reference to operator delete[] takes
-    // delete[]'s LTCG register convention away (every ??_E then grows by 0x10).
+    // GetClassID, IsKindOf, the implicit copy ctor and operator=, ??_E).
     IDirect3DQuery9 *query;    // +0x28
     unsigned int result;       // +0x2C
 
@@ -1480,8 +1456,7 @@ struct KERNEL_API sController : public sRefTarget
     // exported (implicit in Kernel); movietex.act's implicit operator= calls [__imp_??4sController]
     sController &operator=(const sController &other);
 #else
-    // DLL view (0x10001b90): the derived controllers' implicit operator= call it out of line,
-    // which LTCG would otherwise inline: a never-inlined body (the memberwise copy).
+    // DLL view (0x10001b90): the memberwise copy; the derived controllers' implicit operator= call it.
     sController &operator=(const sController &o)
     {
         sRefTarget::operator=(o);
@@ -1750,9 +1725,6 @@ struct KERNEL_API sAutoPointer : public sRefTarget
                                //        Assign, or by default this->bindings (+0x14)
 
 #ifndef KERNEL_EXPORTS
-    // ~sAutoPointer and Get are called through [__imp_] at every site in sh3.exe:
-    // never-inlined in-class bodies reproduce that (codegen-recipes.md, item 1).
-    // The ctor and Assign stay out-of-line: their IAT slots ARE cached in sh3.exe.
     virtual ~sAutoPointer() {}
 #else
     // the target stored in +0x14 must not be deleted by ~sRuntimeInstance
@@ -1780,8 +1752,6 @@ struct KERNEL_API sStdNameFinder : public sVirtual
     char *name;                // +0x04
 
 #ifndef KERNEL_EXPORTS
-    // Called through [__imp_] at both sites of 0x403490 (never register-cached):
-    // never-inlined in-class bodies, codegen-recipes.md item 1.
     virtual ~sStdNameFinder() {}
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
     sStdNameFinder(char *n) : name(n) {}
@@ -1804,8 +1774,7 @@ struct KERNEL_API sStdIDFinder : public sVirtual
     unsigned int  id0;         // +0x04
     unsigned int  id1;         // +0x08
     unsigned char mode;        // +0x0C  bit 1: id1 is a class ID (IsKindOf), bit 0: recurse
-                               // (implicit padding: an explicit char array would make the
-                               //  local finders of FindByID & co. /GS buffers)
+                               // (implicit padding)
 
 #ifndef KERNEL_EXPORTS
     virtual ~sStdIDFinder();
@@ -1943,8 +1912,7 @@ class KERNEL_API cEngAnswer : public cAnswer
 public: ENG_NO_IMPLICIT_MOVE(cEngAnswer)
 #ifdef KERNEL_EXPORTS
     // DLL view (Load.cpp).  A clone request (chunk 11), resolved by CreateClones once the
-    // source object exists.  Not exported (nested class): its ctor (0x100071c0, emitted before
-    // cEngAnswer's own inlines) got an LTCG convention (list in eax, this in esi); its ??_E is
+    // source object exists.  Not exported (nested class): ctor 0x100071c0; its ??_E is
     // sBind's (0x10007440, ICF).  Size 0x44.
     struct sCloneRequest : public sRuntimeInstance
     {

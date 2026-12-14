@@ -38,8 +38,6 @@ CStdFile::~CStdFile()
         FreeFileBlocks(m_Blocks, m_nBlocks);
 }
 
-// Open is defined before Close (which it calls), so cl defers it to the end of the object,
-// after ??_ECStdFile (0x100077a0), as in the original (relink, docs/filemanager.md).
 // mode 1 = read, 2 = write.  buf/size: an optional caller buffer (read: the file is read
 // into it, at most `size` bytes; write: output is limited to it); both or neither.
 // FUNCTION: FILEMANAGER 0x10007850

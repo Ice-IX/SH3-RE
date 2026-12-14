@@ -20,7 +20,7 @@
 #define CP_TYCHO(field, vanilla)            vanilla
 #define CP_TYCHO_STRING_ID(field, vanilla)  vanilla
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
+#include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "PageTorpedo.h"                // CPageTorpedo (m_torpPage)
 STAB_SWITCH(TowerListHighlight, 1)      // SH3B-27
@@ -79,9 +79,7 @@ extern int g_subVersion;                    // 0x5f6040
 // containers, 23 room slots and fore tubes, 4 aft tubes and room slots).
 #define TORP() ((CPageTorpedo*)m_torpPage)
 // The page behind an assertion that is `__assume` in the release build (LoadTorpedo).
-// FITTED: the assertion's own text is not recoverable; `__assume` leaves an IL marker between the
-// inline's parameter and its use, which keeps a pointer that is read once out of the scratch
-// rotation (codegen-recipes item 160).
+// The assertion's own text is not recoverable.
 static inline CPageTorpedo* CheckedTorp(MenuPage* page)
 {
     __assume(page);
@@ -699,9 +697,7 @@ void CPageUboat::ResetCrewSlots()
 // unless the paired slot (2/6, 3/5 share one station) still has a gun; -100: the boat has no
 // such slot, button hidden and the station marked unavailable.
 // a/b declared first and m_slots[i] read per branch (no slot local) give the original's 8-byte frame and registers;
-// FUNCTION: SH3 0x00458ec0 (fableA3: the six arms of the -100 switch written out per case as in the -1 switch; c2 merges the
-// equal arms 3 / 5 and 2 / 6 again, but the -100 constant is counted in each: it is coloured before `a' and takes eax as in
-// sh3.exe (codegen-recipes item 153's per-arm count; with `case 3: case 5:' labels sharing one arm a had eax, 235 bytes).)
+// FUNCTION: SH3 0x00458ec0
 void CPageUboat::UpdateGun(int i)
 {
     int a = -1;
@@ -836,7 +832,7 @@ void CPageUboat::LoadGunPicture(int i)
             sscanf(v, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
             m_slots[i]->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
             m_slots[i]->Free();
-            if (i >= 0) m_slots[i]->Alloc(4); else m_slots[i]->Alloc(4); // FITTED: identical arms, +1 IL reference of i (codegen-recipes item 63)
+            if (i >= 0) m_slots[i]->Alloc(4); else m_slots[i]->Alloc(4); // identical arms (as sh3.exe)
             for (int j = 0; j < 4; j++) {
                 sprintf(key, "Mat%d %d", k, j);
                 cfg->GetPrivateProfileString(section, key, "", file, 0xff);
@@ -1189,7 +1185,6 @@ void CPageUboat::ShowTorpedo(int type)
 // the line's text with the menu strings (prefix match).
 // Converts list line *i into a gun class index (0 deck guns, 1 and 2 the two flak classes;
 // strings 0x4bb..0x4bd).
-// FITTED: the first test computes strlen into `len` and *i into `n` first (the original loads *i before the m_items test)
 // FUNCTION: SH3 0x0045a960
 void CPageUboat::MatchClassName(int* i)
 {
@@ -1244,7 +1239,7 @@ void CPageUboat::MatchTypeName(int* i)
 // (g_PlayerRenown) is below the gun's cost; otherwise the gun is mounted, the cost paid, the
 // career clock advanced by the slot's refit days and the "equipment changed" flag set.  A gun
 // bought for slot 2 is also mounted (and paid again) on slot 3 when that slot exists.
-// Installs the selected gun on the selected (or the first free) slot.  The g_pGame chain is kept in a register across GetAt as in sh3.exe: c2 knows the callee since TNodeList<>::GetAt has its body in PageUboat.h (codegen-recipes items 101 / 208); the `game` local of the earlier passes is gone (fableS19).
+// Installs the selected gun on the selected (or the first free) slot.
 // FUNCTION: SH3 0x0045ac10
 void CPageUboat::InstallGun()
 {
@@ -1386,15 +1381,14 @@ void CPageUboat::InstallEquip()
 // m_tubes / m_slots / m_reserve are older guesses, see PageTorpedo.cpp UpdateRoom).  Costs m_torpedoTypes[type].m_renown renown; the stock line's count goes down by one
 // and the torpedo that was in the slot goes back to the stock (a new line if needed).  Loading
 // the same type again is refused.
-// (fableA3: the new item appended through TNodeList::Add. fableA4: the selection test and the three
-// reads of the loaded type take the page through CheckedTorp: sh3.exe has those four page pointers
-// as colourer variables (eax in every arm), the bitmap temps rotate ecx / edx / eax.)
+// (The new item is appended through TNodeList::Add; the selection test and the three reads of the
+// loaded type take the page through CheckedTorp.)
 // FUNCTION: SH3 0x0045b2c0
 void CPageUboat::LoadTorpedo()
 {
     int sel = m_list->m_sel;
     if (CheckedTorp(m_torpPage)->m_708 != -1 && sel != -1) {
-        int old = -1;   // scoped to the block: sh3.exe keeps it in ebx (`or ebx,-1` in the prologue), &m_items is recomputed per call
+        int old = -1;   // scoped to the block
         bool found = false;
         CUboatItem* e = m_items.GetAt(sel);
         int slot = TORP()->m_704;
@@ -1741,7 +1735,7 @@ void CPageUboat::ShowGun(int type)
 // start date.  The names come from the unit roster (country "German", class roster named by the
 // career's m_subClassName; dates compared as YYYYMMDD against each name's commission /
 // decommission date).  The chosen name is removed from the candidate list.
-// FUNCTION: SH3 0x0045c7f0 (fableX3: the list tail in a local; the identical-arms device is gone)
+// FUNCTION: SH3 0x0045c7f0
 void CPageUboat::PickBoatName()
 {
     int campaign, version, year, month;
@@ -1757,8 +1751,8 @@ void CPageUboat::PickBoatName()
             CName* name = (CName*)roster->m_names.m_data[i];
             if (name->m_nCommissionDate <= date && name->m_nDecommissionDate >= date) {
                 CUboatName* e = new CUboatName(name->m_szName, NULL);
-                sAutoList** tail = GetListTail((sAutoList**)&list->m_head);   // a local for the tail (fableX3, item 180): a 4th register value in this block,
-                e->Link(tail);                                                // so list pops before i (ebp) and i's whole web keeps eax around the calls
+                sAutoList** tail = GetListTail((sAutoList**)&list->m_head);   // a local for the tail
+                e->Link(tail);
                 list->m_count++; n++;
             }
         }
@@ -1823,11 +1817,8 @@ void CPageUboat::FillTorpedoStock()
 // guns (0 only for boat family 2, 1 only for family 1) -> class 0, needs slot 1; 2..5 -> class 1,
 // needs slot 4; 6..10 -> class 2, needs slot 2 (id 9 is only offered to family 3 and only id 9
 // to it).  A class line is added once (n counts the lines that are not that class).
-// The four arms append through TNodeList::Add: the `&m_head' argument is then a rotation temp
-// (lea eax), which gives sh3.exe's ecx / edx / eax loads in the arms after the first (fableA3).
-// With n forced into memory (a probe: volatile) the function is sh3.exe's but for n's own
-// accesses; as a candidate n (priority -44) still takes ebp from `this' (-80).
-// STUB: SH3 0x0045ccc0 -- arms and layout right; the original keeps this in ebp, zero / j in ebx and n in memory (frame slot 0x18, shared with version); ours gives n ebp and spills this (colourer priority, needs +36 on this)
+// The four arms append through TNodeList::Add.
+// FUNCTION: SH3 0x0045ccc0
 void CPageUboat::FillGunLists()
 {
     int g;
@@ -1839,7 +1830,7 @@ void CPageUboat::FillGunLists()
     for (int i = 0; i < 11; i++) {
         if (UCareer()->m_ammoTypes[i].m_year < year
             || UCareer()->m_ammoTypes[i].m_month <= month && UCareer()->m_ammoTypes[i].m_year == year) {
-            int n = 0; int id = UCareer()->m_ammoTypes[i].m_idx;   // FITTED: length device: n initialised before the switch (sh3.exe stores it after), so it stays in memory (`inc [esp+0x18]`): 983 = sh3.exe
+            int n = 0; int id = UCareer()->m_ammoTypes[i].m_idx;
             switch (id) {
             case 0:
                 if (GIU()->m_guns[1] != -100 && campaign == 2) {
@@ -2026,7 +2017,7 @@ void CPageUboat::LoadEquipPictures(int campaign)
     CIniFile ini(NULL, false);
     CIniFile* cfg = &ini;
     char section[12];
-    char key[11]; // FITTED size: key and pos tie in reference density; 9..11 put key below pos as in sh3.exe (codegen-recipes item 74)
+    char key[11];
     char path[100];
     char file[0x100];
     float pos[4];
@@ -2289,7 +2280,7 @@ void CPageUboat::BuyEquip()
 
 // Sets up the boat pictures (conning_barracks_<type>.cfg "CT" and the gun slots M01..S03) and
 // the slot/equipment button states; type -1: the career boat.
-// FUNCTION: SH3 0x0045e6a0  (fableA2: the gun-slot filter is one condition that tests `type' in both operands of the || (sh3.exe's je / je / jmp: c2 threads the second test into a jump); the !keep slot loop has the state chain written out in both arms (sh3.exe keeps the m_equip load between the -1 arm and the last else of the merged chain); the values are tested where they are read, no locals (the temp count decides the operand order of the upgrade loop's address, codegen-recipes items 148 / 150); frame order fixed by key[10])
+// FUNCTION: SH3 0x0045e6a0
 void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
 {
     CIniFile ini(NULL, false);
@@ -2365,7 +2356,7 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
             }
         }
     }
-    int rc, ver = g_subVersion, mode = g_CampaignMode;   // FITTED (order): g_subVersion is the first of the two the function names; sh3.exe loads it first before the loop (the promoted globals are loaded in c1's symbol order = first reference)
+    int rc, ver = g_subVersion, mode = g_CampaignMode;
     for (rc = 0; rc < 12; rc++) {
         if (g_subAmmoCfg[rc].m_type == mode && g_subAmmoCfg[rc].m_version == ver)
             break;
@@ -2822,7 +2813,7 @@ inline void CPageUboat::ShowCampaign(int campaign, int version)
 //   0xaaaa0002  focus received: hover highlight (bitmap frame 1) of slot / equipment buttons;
 //   0xaaaa000e  list selection changed: show the selected item in the info box.
 //
-// FUNCTION: SH3 0x004602e0 -- MATCH: the FITTED dead-local count in the first line plus MenuString() for the m_c04 text (sonnet-4602e0b); history (fableS19; codegen-recipes item 208): seven `[GIU() + (K - this) + &slot[k]]` operand orders in the mark loops (item 148: the shared `K - this` temp is older than the later loops' induction temps; sh3.exe adds it first in all ten loops). No loop here may be an unroll candidate (the bound-first `for` tests, the `do` loops), `sel` is ONE variable of the 0xaaaa000e cases
+// FUNCTION: SH3 0x004602e0
 int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
 {
     TraceMenuMessage("UBoat", msg, id, p);

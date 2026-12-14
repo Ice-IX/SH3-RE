@@ -10,8 +10,7 @@
 
 // Community-patch hooks (branch SH3-Community-Patches, docs/community-patches/PLAN.md).  Only the
 // community-patch build (re/tools/build_cp.py) defines CP_ENABLED; without it the hooks expand to the
-// vanilla code, so the byte-identical build of sh3.exe is unchanged.  They are macros on existing lines
-// because Main.cpp and input.cpp pass __LINE__ to the allocator (no line may move).
+// vanilla code.
 #ifdef CP_ENABLED
 #include "../CommunityPatches/CommunityPatches.h"
 #define CP_STARTUP(exeDir)  CP_STARTUP_IMPL(exeDir)       // WinMain: read communitypatches.ini

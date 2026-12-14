@@ -149,7 +149,6 @@ CGSRegistry::~CGSRegistry()
 {
 }
 
-// FITTED: the error path's `break` (one `return ok` reference: ok's slot above more's, the tail duplicated by cl).
 // FUNCTION: MULTIPLAYER 0x10044f20
 bool CGSRegistry::Receive()
 {

@@ -142,7 +142,6 @@ void CMissionEngine::AdvanceTime(double dt)
     m_nDate = (m_stCurrent.wYear * 100 + m_stCurrent.wMonth) * 100 + m_stCurrent.wDay;
     m_nTime = m_stCurrent.wHour * 100 + m_stCurrent.wMinute;
 }
-// (InPeriod is __forceinline: the original inlines it everywhere, also into the large EvolveUnit.)
 // date/time inside [start, end]
 static inline bool InPeriod(long startDate, long startTime, long endDate, long endTime, long date, long time)
 {
@@ -359,9 +358,6 @@ void CMissionEngine::EvolveGroup(CUnitGroup *group, double dt)
         EvolveUnit(group->m_pLeader, dt);
 }
 
-// (The blank lines above are layout padding: the `new` in EvolveRandomGroup must stay on
-// line 447, the __LINE__ value baked into the original DLL.)
-//
 // Random groups: after their entry time, every SpawnInterval minutes a spawn attempt succeeds
 // with SpawnProbability percent; a new instance copies the group's position, speed, heading,
 // waypoints and report settings, is scattered by RandStartRadius, and is evolved by the time

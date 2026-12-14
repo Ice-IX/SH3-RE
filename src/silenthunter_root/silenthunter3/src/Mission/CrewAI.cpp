@@ -1,11 +1,11 @@
-// CrewAI.cpp -- the player sub's weapon stations (CRadarStation) and the crew AI: crew tasks, gun crews, attack / alert / speed / target tasks and their configuration (Data/Cfg/CrewAI.cfg, g_CrewAI 0x554b18). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c03f0-0x4c48cf, rdata 0x52a948-0x52ab7b, .data 0x53d0cc-0x53d0f3, .bss 0x554b18; initializer 0x51b3f0, atexit 0x51ca60.  Name FITTED (no __FILE__ string). Split from MisFight.cpp (pb26): sh3.exe's MisFight .rdata range holds three plain-.rdata runs (cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs): none at the air-strike head (0x52a700: its COMDATs, __FILE__ "MisFight.cpp" 0x52a724), -1000.0f at 0x52a758 (unreferenced) before the Contacts.cfg strings 0x52a75c-0x52a947 read only by CContactSettings::Load 0x4c0090, and -1000, 3, 30, -1000 at 0x52a948-0x52a957 (unreferenced) before the crew-task vftables 0x52a958 and CCrewAIConfig's strings 0x52a9c4. The start of this object inside 0x4c0090-0x4c125f is not fixed by data: CRadarStation and the angle helpers (0x4c03f0-0x4c125f, no own .rdata) are kept here by caller grouping (the crew tasks call AngleDifference / MaxOf); FITTED.  The declarations below are MisFight.cpp's (shared).
+// CrewAI.cpp -- the player sub's weapon stations (CRadarStation) and the crew AI: crew tasks, gun crews, attack / alert / speed / target tasks and their configuration (Data/Cfg/CrewAI.cfg, g_CrewAI 0x554b18). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c03f0-0x4c48cf, rdata 0x52a948-0x52ab7b, .data 0x53d0cc-0x53d0f3, .bss 0x554b18; initializer 0x51b3f0, atexit 0x51ca60.  Name is ours (no __FILE__ string); split from MisFight.cpp.  The declarations below are MisFight.cpp's (shared).
 #include "../Stability/Stability.h"
 
 #include "MisFight.h"
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
 #include "../game/gameinfo_decls.h"     // CGameInfo (the sim's m_gameInfo: the gun crews' skills)
-extern const float g_ca52a948 = -1000.0f; extern const float g_ca52a94c = 3.0f; extern const float g_ca52a950 = 30.0f; extern const float g_ca52a954 = -1000.0f; // FITTED (fableL7): the object's plain .rdata 0x52a948-0x52a958, four constants no code reads (the first as MisContacts.h's kContactUnknown, then the run 3 / 30 / -1000 that MisTDC.obj has at 0x529e90: named constants of shared headers whose uses fold; names and headers unknown)
+extern const float g_ca52a948 = -1000.0f; extern const float g_ca52a94c = 3.0f; extern const float g_ca52a950 = 30.0f; extern const float g_ca52a954 = -1000.0f; // 0x52a948-0x52a957: four constants no code reads (the first is MisContacts.h's kContactUnknown; names and headers unknown)
 // Dynamic initializers (placed in the .CRT$XCU block) and the atexit destructor:
 // FUNCTION: SH3 0x0051b3f0
 // FUNCTION: SH3 0x0051ca60
@@ -80,11 +80,10 @@ float CCrewAIConfig::ms_deckGunsRange = 2000.0f;
 // FUNCTION: SH3 0x004c4030
 //   CCrewAI::`scalar deleting destructor'
 // FUNCTION: SH3 0x004c2260
-// (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 //   CGunCrewTask::`scalar deleting destructor'
 
 // FUNCTION: SH3 0x004c2200
-// (m_deck and m_aa are initialised by SGunSettings(), FITTED, see MisFight.h)
+// (m_deck and m_aa are initialised by SGunSettings(), see MisFight.h)
 CGunCrewTask::CGunCrewTask()
 
 
@@ -136,7 +135,7 @@ int CSpeedTask::OnMessage(unsigned int msg, int a, int b, int c)
 }
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // community patches off: the vanilla behaviour
 #define CP_CREWAI_SPEEDTASK(order)
 #define CP_CREWAI_MANNED(w)                     w->m_b4C
 #define CP_CREWAI_UNMAN(w)                      w->m_b4C = false
@@ -149,7 +148,6 @@ void CSpeedTask::Update(float dt)
 }
 
 // FUNCTION: SH3 0x004c3eb0
-// (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 CCrewAI::CCrewAI(CGameSim* sim)
 {
     m_pSim = sim;
@@ -171,7 +169,6 @@ CCrewAI::CCrewAI(CGameSim* sim)
 }
 
 // FUNCTION: SH3 0x004c4050
-// (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 //   CCrewAI::~CCrewAI (inline, emitted for the deleting destructor)
 
 #include "MisFightSim.h"   // the engine classes read by MisFight.cpp / CrewAI.cpp / ContactSettings.cpp
@@ -226,7 +223,7 @@ float __cdecl GetMotorMaxSpeed(class unit_Submarine* unit);    // 0x4b7fe0 (Unit
 // 0xab +180 degrees); phase 2 ends inside 30 degrees of the new heading.  Gives up after 450 s.
 // The ForwardMessage ids (0x40093, 0x40097, 0x4009f, 0x400a0, 0x400a1, 0x400a2) are commands
 // sent back to the boat (helm/depth/speed orders; exact meanings in sh3commands).
-// FUNCTION: SH3 0x004c2440 (fable2: the time-out and both heading arms each end in their own `Reset(); return;' -- c2 merges the equal tails after RegForTemp, so every copy's vtable loads are rotation picks; item 147)
+// FUNCTION: SH3 0x004c2440
 void CAttackTask::Attack(float dt)
 {
     if (dt == 0.0f)
@@ -270,7 +267,7 @@ void CAttackTask::Attack(float dt)
         float hi = m_n1c + 2.0f;
         float lo = m_n1c - 2.0f;
         float depth = GetUnitDepth((unit_Ship*)m_pOwner->m_pHandler->m_sub);
-        if (!(depth >= lo && depth <= hi))   // NaN depth returns (sh3.exe: test ah,1/jne, test ah,41h/jp)
+        if (!(depth >= lo && depth <= hi))   // NaN depth returns
             return;
         m_n0c = GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub);
         switch (m_n08) {
@@ -298,7 +295,7 @@ void CAttackTask::Attack(float dt)
 }
 
 // Turn the boat to the ordered heading (order 0x9d).
-// FUNCTION: SH3 0x004c2740 (two SetRudder calls; FITTED ref and casts)
+// FUNCTION: SH3 0x004c2740
 void CAttackTask::Turn(int)
 {
     float d = m_n10 - GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub);
@@ -312,8 +309,8 @@ void CAttackTask::Turn(int)
         return;
     }
     float rate = (float)(d * 3.0f) * 0.017453292f;
-    if (GetSpeedKnots((unit_Ship*)m_pOwner->m_pHandler->m_sub) > 0.0f) {   // two calls, helm reloaded per arm
-        float& r = rate; r = (float)(-r); m_pOwner->m_pHandler->m_sub->SetRudder((float)r);   // FITTED: r keeps the store+reload; FITTED (tc2 pass): the two code-neutral (float) casts put the helm vptr load before the rate fstp (item 97)
+    if (GetSpeedKnots((unit_Ship*)m_pOwner->m_pHandler->m_sub) > 0.0f) {
+        float& r = rate; r = (float)(-r); m_pOwner->m_pHandler->m_sub->SetRudder((float)r);
     } else
         m_pOwner->m_pHandler->m_sub->SetRudder(rate);
 
@@ -430,11 +427,9 @@ bool __cdecl IsLandType(int cls);                          // 0x467340 (types 30
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
 void __cdecl VecSub(float* out, float* a, float* b);                // 0x449be0
 float AddAngles(float a, float b);                                  // 0x4bc400
-// DetectContact's traverse limits are function-level locals filled through GetTraverse's pointers: sh3.exe keeps them in esi / edi over the two IsAngleBetween calls at 0x4c0bc0 because IsAngleBetween is an inline function whose body c2 has seen (no memory writes), and their frame slots are never shared (address-taken for the whole function), fableC5.
-// Vec3Diff: the inline vector difference of DetectContact's first statement (name unknown; VecSub 0x449be0 itself stays a call here and in ComputeDeckGunAim). Through its pointer parameter &m_pCtl->m_vPos is formed once, and the caller's array elements get their symbol numbers at their first direct uses ([0] and [2] in the cover width, [1] in the loop's dot product): that product's operand order in sh3.exe (codegen-recipes item 167).
+// Vec3Diff: the inline vector difference of DetectContact's first statement (name unknown).
 inline void Vec3Diff(float* out, float* a, float* b) { out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; }
-// (Weapon-station helpers; moved here from the top of the file to make room for the
-//  air-strike functions, whose __LINE__s are fixed.)
+// Weapon-station helpers.
 // FUNCTION: SH3 0x004c03f0
 CRadarStation::CRadarStation(sObject* unit)
 {
@@ -455,7 +450,6 @@ CRadarStation::CRadarStation(sObject* unit)
 }
 
 // FUNCTION: SH3 0x004c0460
-// (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 int CRadarStation::FindRadar()
 {
     STAB_RETV(!m_pSensors, -1) for (int i = 0; i < 10; i++) {   // MIS-77: no weapon system (ctor): no weapon selected, which every caller handles
@@ -467,7 +461,6 @@ int CRadarStation::FindRadar()
 }
 
 // FUNCTION: SH3 0x004c04a0
-// (bool: every caller tests al; the full-eax 0/1 comes from the && expression)
 bool CRadarStation::IsRadarOn()
 {
     int i = m_nRadar = FindRadar();
@@ -561,7 +554,6 @@ void CRadarStation::SetRadarActive(bool single)
 // FUNCTION: SH3 0x004c0680
 bool CRadarStation::IsRadarUsable()
 {
-    // bool `a && b && c': full-eax 0/1 as in sh3.exe; the callers test al (alias-decisions, worker BI)
     return m_nRadar >= 0 && m_nRadar < 10 && m_pSensors->m_bSensorActive[m_nRadar];
 
 }
@@ -701,7 +693,7 @@ inElevation:
         return false;
     if (!IsLandType(unit->m_eType)) {
         SSimAutoList* n = (SSimAutoList*)((unit_Ship*)m_pCtl)->Get44980();   // the sim units
-        if (n) {                    // own is read behind the list test (sh3.exe 0x4c0c5f)
+        if (n) {
         unit_Ship* own = (unit_Ship*)m_pCtl;
         for (; n; n = (SSimAutoList*)n->next) {
             unit_Ship* other = (unit_Ship*)n->m_nC;
@@ -898,8 +890,7 @@ void CCrewTask::ForwardMessage(unsigned int msg, int a, int b, int c)
 
 // MIS-77, the fixes on: CanAttack skipping a propeller without motor damage value or part, and with 0 propellers
 // flooding = damage = 0 (attack allowed, as the NaN path), no NaN.  A function of its own, called before any float
-// is computed, so the original loop below keeps its sums in x87 registers (docs/stability/FLOAT_RESTORE.md).  The
-// pointer chain the original re-reads is u at every read (nothing between the reads writes memory).
+// is computed (docs/stability/FLOAT_RESTORE.md).
 static bool CanAttackStab(unit_Submarine* u)
 {
     float flooding = 0.0f;
@@ -928,7 +919,7 @@ bool CAttackTask::CanAttack()
     STAB_RETV(true, CanAttackStab(m_pOwner->m_pHandler->m_sub))   // MIS-77
     float flooding = 0.0f;
     float damage = 0.0f;
-    float engines = 0.0f;   // FITTED: before u (sh3.exe stores engines = 0 before spilling u)
+    float engines = 0.0f;
     unit_Submarine* u = m_pOwner->m_pHandler->m_sub;
     for (int i = 0; i < u->m_nRecs; i++) {
         flooding += *m_pOwner->m_pHandler->m_sub->m_370.m_pC[i];
@@ -937,7 +928,7 @@ bool CAttackTask::CanAttack()
     float inv = 1.0f / m_pOwner->m_pHandler->m_sub->m_nRecs;
     flooding = inv * flooding;
     damage = inv * damage;
-    if (((CSimAttached*)m_pOwner->m_pHandler->m_sub->m_Rudders.m_pObjects[0]))   // sh3.exe 0x4c15b0: tested through the re-read chain
+    if (((CSimAttached*)m_pOwner->m_pHandler->m_sub->m_Rudders.m_pObjects[0]))
         engines = *((CSimAttached*)u->m_Rudders.m_pObjects[0])->m_pA4;
     if (((CSimAttached*)u->m_Rudders.m_pObjects[1]))
         engines = (engines + *((CSimAttached*)u->m_Rudders.m_pObjects[1])->m_pA4) * 0.5f;
@@ -976,7 +967,6 @@ int CAlertTask::OnMessage(unsigned int msg, int a, int b, int c)
     return 0;
 }
 // FUNCTION: SH3 0x004c1700
-// FITTED (hA2): the two SGunSettings::Init() calls and the Zero3 helper give the original's store/push order (item 40)
 void CGunCrewTask::Start()
 {
     m_n08 = 0;
@@ -1255,7 +1245,7 @@ void CAlertTask::Update(float dt)
 // FUNCTION: SH3 0x004c2310
 // Can a gun of type `gun` (0 deck gun, 1 AA gun) of the unit `ctl` train on contact `c`?
 // result: 0 yes, 1 no unit, 2 no contact, 3 no such gun, 4 out of the gun's arc.
-// (MisContacts.cpp calls it for the player's deck and AA guns.)  FITTED (hA2): the bearing scaled in a second statement, a gun pointer local.
+// (MisContacts.cpp calls it for the player's deck and AA guns.)
 bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
 {
     if (ctl) {
@@ -1311,7 +1301,7 @@ void CGunCrewTask::AAGunStop()
     }
 }
 
-// FUNCTION: SH3 0x004c2ab0 -- the CEarthCoords copy is made in the inlined SelectInSights (tenth sweep)
+// FUNCTION: SH3 0x004c2ab0
 void CGunCrewTask::SelectTargetInSights()
 {   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return) unit_Ship* unit = CrewUnit(m_pOwner); if (unit->target != v->m_player) return;   // MIS-66
     SelectInSights(this, m_pOwner, unit); }
@@ -1595,7 +1585,7 @@ void __cdecl TransformPoint(float* out, struct Transform3D* xform, float* in);  
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
 static inline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, &((sObject*)t)->world, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static inline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetHalfSize(1) * range * 10.0f; return true; } static inline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetHalfSize(1) * range * 10.0f); return true; }
-// FUNCTION: SH3 0x004c1990 -- logic = sh3.exe (verified, eleventh sweep); the aim-point copy p = ap lives in DeckGunAimVector (p its own local, ap its parameter), so cl loads all three floats before the stores (sh3.exe 0x4c1a59, both target copies)
+// FUNCTION: SH3 0x004c1990 -- deck gun aim
 void CGunCrewTask::ComputeDeckGunAim(float range)
 {
     float* aim = &m_f38;
@@ -1612,8 +1602,7 @@ void CGunCrewTask::ComputeDeckGunAim(float range)
     range = range / CCrewAIConfig::ms_cannonRange[2] * 0.5f + (1.0f - m_fb4);
     void* list = gun->target;
     float v;
-    // (p/rp: the helper's own arrays; cl tail-merges IL-identical copies, so the two copies must differ in IL: see the helpers' comment below)
-    // FITTED helpers DeckGunAimVector (the p copy's loads pass its stores: item 120 rule 1) and AimDeckGunAtTarget/-1 (line above the annotation): logic as sh3.exe 0x4c1a0c-0x4c1afc / 0x4c1b81-0x4c1c71; case 1's copy differs only by a redundant (float) on v, which stops cl tail-merging it into case 3 (sh3.exe keeps both)
+    // AimDeckGunAtTarget / AimDeckGunAtTarget1 (above): sweep for a target and aim at its zone centre (sh3.exe 0x4c1a0c-0x4c1afc / 0x4c1b81-0x4c1c71)
 #define DECKGUN_AIM_AT_TARGET(AIM, CALLBACK) if (!AIM(this, list, (void*)CALLBACK, aim, range, v)) goto deflt;
     switch (m_deck.m_nTarget) {
     case 3:
@@ -1639,7 +1628,6 @@ void CGunCrewTask::ComputeDeckGunAim(float range)
         aim[0] *= k;
         aim[1] *= k;
         aim[2] *= k;
-        // no named e here (FITTED; either arm): the spill gets its own slot (sh3.exe 0x4c1ccf [0x14], case 2's e 0x4c1b5d [0x10]), so cl keeps both RandomFloat tails
         v = (gun->m_Coef[1].m_f4 - gun->m_f180) - RandomFloat(0.2f - range, range + 2.0f);
         break;
     }
@@ -1678,7 +1666,7 @@ void CGunCrewTask::RandomizeAimError(float range)
 
 // Man every enabled kind-2 station that has crew, is not ready yet (< 0.6) and can be manned; the
 // order lasts the station's man time, then UnmanGuns (CManGunsTask::Update).
-// FUNCTION: SH3 0x004c1e80 (slot test reads m_sensors[i] directly, not through the inline StationSensor)
+// FUNCTION: SH3 0x004c1e80
 void CManGunsTask::ManGuns()
 {
     if (!m_pOwner->m_pWeapons)
@@ -1773,7 +1761,7 @@ void CCrewAI::Update(float dt)
 void __cdecl LerpVector(float* out, float* pos, float* velocity, float t);   // 0x4a5010 (NavMap.cpp)
 float MaxOf(float a, float b);
 
-// FUNCTION: SH3 0x004c3880 -- AA gun fire control; the fuze block reads m_n0c once into tc (sh3.exe 0x4c3a62 ebp), the flight time passed straight to ComputeLead (eleventh sweep)
+// FUNCTION: SH3 0x004c3880 -- AA gun fire control
 void CGunCrewTask::AAGunFire()
 {
     sUnitContact* c = (sUnitContact*)m_n0c;
@@ -1845,7 +1833,7 @@ bool IsRecentContact(sUnitContact* c, CCrewTask* t);
 // with sensor flag 8 reported in the last 30 s within 25 km (crew sound 6; none: sound 5);
 // every 9.98 s confirm it is still fresh (sound 7) or drop it (sound 8).  The stations are set
 // to the bearing minus half their offset.
-// FUNCTION: SH3 0x004c3c40 -- the <= 30 arm order places the existing-target branch after the loop as in sh3.exe; the heading's unit read without the CrewUnit inline (tenth sweep)
+// FUNCTION: SH3 0x004c3c40
 void CSpeedTask::Execute(float dt, bool flank)
 {
     CCrewAI* ai = m_pOwner;
@@ -1875,14 +1863,14 @@ void CSpeedTask::Execute(float dt, bool flank)
         if (m_n0c == 0.0f) {
             if (SecondsBetween((SYSTEMTIME*)&g_StartDate, &g_pSim->m_time) - c->m_samples[0].m_time <= 30)
                 g_pRadioReports->PlayCrewSound(7);
-            else goto lost;   // sh3.exe 0x4c3e49: ja to lost, PlayCrewSound(7) shares the (6) call
+            else goto lost;
         }
     }
-    { float bearing = BearingTo(&m_pOwner->m_pos, GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub), &c->m_samples[0].m_pos);   // no CrewUnit(): its by-value copy rotates the scratch registers. The block (to the return): the gotos to lost skip no initialization (C2362)
+    { float bearing = BearingTo(&m_pOwner->m_pos, GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub), &c->m_samples[0].m_pos);   // the block (to the return): the gotos to lost skip no initialization (C2362)
     for (int i = 0; i < 10; i++) {
         if (!m_pOwner->m_pWeapons->m_sensors[i].Get() || !m_pOwner->m_pWeapons->m_bSensorActive[i])
             continue;
-        CSensorsCtl* w = m_pOwner->m_pWeapons;   // after the slot test: sh3.exe 0x4c3d40 reads m_pOwner->m_pWeapons fresh there
+        CSensorsCtl* w = m_pOwner->m_pWeapons;
 
         if (w->m_fEfficiency[i] == 0.0f || w->m_fDamage[i] >= 0.6f)
             continue;
@@ -1906,15 +1894,15 @@ int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, 
                           float torpSpeed, float depth, float* gyro, float* gyro2);   // 0x4b82c0
 
 // AngleTo, BearingTo, RelativeBearing and CEarthCoords::DistanceTo have one definition each (RadioReports.cpp,
-// MisTDC.cpp, CareerUtils.cpp); until cleanup C7 the VC7.1 build had byte-matching copies here (/FORCE:MULTIPLE).
+// MisTDC.cpp, CareerUtils.cpp).
 
 // The torpedo officer picks the contact needing the smallest gyro angle from the next tube.
 // Candidates: visual sea-unit contacts of the enemy side closer than the recommended torpedo
 // range (CrewAI.cfg); the solution assumes a torpedo of 15.45 m/s (30 kn).  Crew sound 0 when
 // a target is found, 2 when none.
-static inline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitContact*& best, float& bestGyro)   // FITTED helper (tenth sweep): the loop with the owner as a parameter
+static inline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitContact*& best, float& bestGyro)
 {
-    CEarthCoords pos(own->m_pos);   // copied from a parameter's member: one vptr store after the loads (sh3.exe 0x4c4570..0x4c453d)
+    CEarthCoords pos(own->m_pos);
     float heading = GetUnitHeading((unit_Ship*)own->m_pHandler->m_sub);
     sUnitContact* c = g_pContactList;
     if (c) {
@@ -1926,9 +1914,9 @@ static inline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitCon
             float range = (float)pos.DistanceTo(c->m_samples[0].m_pos);
             if (range >= CCrewAIConfig::ms_torpedoRange)
                 continue;
-            float bearing = BearingTo(&pos, heading, &c->m_samples[0].m_pos); bearing = (float)(bearing * 0.017453292f);   // FITTED: the split (float) puts the fmul after the m_fHeading load (sh3.exe 0x4c460e)
+            float bearing = BearingTo(&pos, heading, &c->m_samples[0].m_pos); bearing = (float)(bearing * 0.017453292f);
             float aob = RelativeBearing(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &pos);
-            float gyro0, gyro1;   // scalars, not an array: an array of two made cl 8-align the frame (sh3.exe has no and esp,-8)
+            float gyro0, gyro1;
             int ok = ComputeFiringSolution(g_pSubWeapon->m_pTDC->m_pTubes, bearing, range,
                                            aob * 0.017453292f, c->m_samples[0].m_fSpeed * 0.51499933f, 15.44998f, 3.0f,
                                            &gyro0, &gyro1);
@@ -1958,7 +1946,7 @@ static inline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitCon
     }
     g_pRadioReports->PlayCrewSound(2);
 }
-// FUNCTION: SH3 0x004c4490 -- FITTED (sonnet-4c4490c): the in-TU callee stand-ins above give the unit load no order edge against the pos copy's stores (sh3.exe 0x4c4535 sinks the vptr/m_fY stores behind push esi/push eax)
+// FUNCTION: SH3 0x004c4490
 void CTargetTask::SelectAttackTarget()
 {   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0;
     STAB_DO(if (!v || !g_pSubWeapon || !g_pSubWeapon->m_pTDC) return) if (CrewUnit(m_pOwner)->target != v->m_player) return;   // MIS-66, MIS-65
@@ -1969,9 +1957,3 @@ void CTargetTask::SelectAttackTarget()
     SelectAttack(this, m_pOwner, side, best, bestGyro);
 }
 
-// All functions of the range are written.
-// Written as first drafts (STUB): 0x4bf4d0 UpdateAirStrikes (EngAlloc line 244 exact;
-// frame 0x10 larger), 0x4c07a0 DetectContact (flow and calls only), 0x4bee70 CreateAirStrike (EngAlloc line 299 exact; the
-// offset/heading math still differs in register use), 0x4c1990 ComputeDeckGunAim (sh3.exe keeps
-// the two identical target-sweep blocks; cl tail-merges them; logic verified, eleventh sweep).
-// (0x4c3880 AAGunFire matches since the eleventh sweep.)

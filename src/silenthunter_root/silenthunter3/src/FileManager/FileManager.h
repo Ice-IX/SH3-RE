@@ -46,9 +46,8 @@ struct sTexture;      // Kernel.dll
 struct sRefTarget;    // Kernel.dll
 
 // DLL build (FILEMANAGER_EXPORTS): every TU that sees a dllexport class emits its implicit
-// copy ctor/operator=, and in the original DLL each TU saw only its own classes (the
-// implicit members are spread over the objects, TU_MAP.md).  A DLL TU therefore selects
-// what it sees with FM_USE_<X> before including this header; clients see everything.
+// copy ctor/operator=, so a DLL TU selects the classes it sees with FM_USE_<X> before
+// including this header; clients see everything.
 #ifndef FILEMANAGER_EXPORTS
 #define FM_USE_STRUCTS          // SFindItem, SGetFileInfo, SFileBlock
 #define FM_USE_CFGCRYPT
@@ -107,8 +106,7 @@ class CFolderManager;
 // Free functions
 // ---------------------------------------------------------------------------
 #ifdef FILEMANAGER_EXPORTS
-// Exported inline helpers: emitted (COMDAT) in the first object, BigFile.obj
-// (0x10001060/0x10001080), and inlined everywhere else (fmutil.cpp's path functions).
+// Exported inline helpers (0x10001060/0x10001080 in the DLL).
 FILEMANAGER_API inline bool IsPathSep(char c) { return c == '/' || c == '\\'; }
 FILEMANAGER_API inline unsigned long RoundPow2Up(unsigned long n, unsigned long a) { return (n + a - 1) & ~(a - 1); }
 #else

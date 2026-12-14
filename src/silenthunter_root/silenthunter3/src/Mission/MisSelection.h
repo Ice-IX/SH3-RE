@@ -44,7 +44,7 @@ public:
     CMisSelection(unit_Submarine* view, class CZonesProps* zones); void Destroy();   // 0x4b8770, 0x4b87a0
     void Update(float a, float b);
     void SelectPart(int part, float a, float b);
-    int GetPart();              // 0x4b8880 (was Selection_GetPart; callers pass this in ecx)
+    int GetPart();              // 0x4b8880 (was Selection_GetPart)
 };
 
 extern sAutoList* g_FullSelNodes;   // 0x5547d4

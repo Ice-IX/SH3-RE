@@ -1,6 +1,5 @@
-// SSource.h - the sound source controller of Sound.act and its data (original name and directory:
-// __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SSource.h", included
-// relative to the TUs; EngAlloc line 104 (SoundSourceCtl::Clone) must stay).
+// SSource.h - the sound source controller of Sound.act and its data (name attested by __FILE__
+// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SSource.h").
 // Class names, member offsets and the exported members come from the export table; member
 // names are not attested.  re/docs/sound.md.
 #ifndef SOUND_SSOURCE_H

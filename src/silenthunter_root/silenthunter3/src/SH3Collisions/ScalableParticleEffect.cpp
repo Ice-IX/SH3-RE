@@ -202,7 +202,7 @@ void ScalableParticleEffect::Action(float dt)
     }
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x100095e0
 // ??_GCGroupProp
 // FUNCTION: SH3COLLISIONS 0x10009600

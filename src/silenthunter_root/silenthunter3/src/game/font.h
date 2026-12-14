@@ -14,7 +14,7 @@ class CGlyph
 {
 public:
     CGlyph() : m_w(0), m_h(0), m_x(0), m_y(0), m_baseline(0) {}
-    virtual ~CGlyph();              // inline, defined at the end of font.cpp (emission order, fableL11)
+    virtual ~CGlyph();              // inline, defined at the end of font.cpp
 
     int m_w;                    // +0x04 width in texels
     int m_h;                    // +0x08 height

@@ -1,6 +1,5 @@
-// SoundFile.h - the sound file readers of SoundFile.cpp, used by Sound.cpp's CSSource (FITTED:
-// the header name and every class name except MemoryFileCache are not attested; the class layouts
-// come from the original's code).  re/docs/sound.md.
+// SoundFile.h - the sound file readers of SoundFile.cpp, used by Sound.cpp's CSSource (the header
+// name and every class name except MemoryFileCache are not attested).  re/docs/sound.md.
 #ifndef SOUND_SOUNDFILE_H
 #define SOUND_SOUNDFILE_H
 #include <windows.h>
@@ -84,7 +83,7 @@ struct COggFile : public CSoundFile
     int   m_nBufSize;               // +0x2FC  requested size + 4 KB
     int   m_nBufUsed;               // +0x300  bytes in m_pBuf
     MemoryData m_mem;               // +0x304  the compressed file in memory
-    bool  m_bEnd; int m_n314;       // +0x310  decoder reached the end; +0x314 unused (FITTED: the original's object is 0x318 bytes)
+    bool  m_bEnd; int m_n314;       // +0x310  decoder reached the end; +0x314 unused (the object is 0x318 bytes, as in 1.4b)
 
     COggFile();
     virtual bool Open(char *file);

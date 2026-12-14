@@ -1,6 +1,4 @@
-// SdPlaylist.cpp - the playlist render controller "SoundPlaylist" (Sound.act, __FILE__
-// .\SdPlaylist.cpp; EngAlloc lines 19, 26-33, 70, 87, 100 and 141 must stay: the //@L markers,
-// re/tools/snd3_pad.py).  re/docs/sound.md.
+// SdPlaylist.cpp - the playlist render controller "SoundPlaylist" (Sound.act).  re/docs/sound.md.
 #include "SdPlaylist.h"
 #include "../Utils/UtilsMisc.h"
 
@@ -11,7 +9,7 @@ public:
     virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
 
-        return new(__FILE__, __LINE__) SdPlaylist(list, (sObject *)id0); //@L19
+        return new(__FILE__, __LINE__) SdPlaylist(list, (sObject *)id0);
     }
     SdPlaylistClass();
 };
@@ -20,14 +18,14 @@ public:
 SdPlaylistClass::SdPlaylistClass()
 {
     ExportClass("SoundPlaylist", "Playlist Render Controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (used also find properties in the library)", (void *)offsetof(SdPlaylist, m_szName), 0x100, //@L26
-        new(__FILE__, __LINE__) CStrProp("Identifier", "Identifier", (void *)0x14c, 0x20, //@L27
-        new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { SINGLE, SEQUENCE, SHUFFLE }", "Play mode", (void *)0x16c, 4, //@L28
-        new(__FILE__, __LINE__) CCopyProp("Preload", "bool", "Preload all", (void *)0x44, 1, //@L29
-        new(__FILE__, __LINE__) CCopyProp("Delay", "float", "Delay between items", (void *)0x170, 4, //@L30
-        new(__FILE__, __LINE__) CCopyProp("RandomDelay", "float", "A random delay is added", (void *)0x174, 4, //@L31
-        new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)0x184, (void *)0x178, 0x100, //@L32
-        new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0)))))))); //@L33
+        new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (used also find properties in the library)", (void *)offsetof(SdPlaylist, m_szName), 0x100,
+        new(__FILE__, __LINE__) CStrProp("Identifier", "Identifier", (void *)0x14c, 0x20,
+        new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { SINGLE, SEQUENCE, SHUFFLE }", "Play mode", (void *)0x16c, 4,
+        new(__FILE__, __LINE__) CCopyProp("Preload", "bool", "Preload all", (void *)0x44, 1,
+        new(__FILE__, __LINE__) CCopyProp("Delay", "float", "Delay between items", (void *)0x170, 4,
+        new(__FILE__, __LINE__) CCopyProp("RandomDelay", "float", "A random delay is added", (void *)0x174, 4,
+        new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)0x184, (void *)0x178, 0x100,
+        new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0))))))));
 }
 ENG_ASSERT_OFFSET(SdPlaylist, m_szName, 0x4c);
 SdPlaylistClass g_SdPlaylistClass;
@@ -56,7 +54,7 @@ SdPlaylist::SdPlaylist(sRuntimeInstance **l, sObject *) : sRenderController(l)
     m_nId = count++;
     m_bInit = false;
 
-    m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pPlaylists, this); //@L70
+    m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pPlaylists, this);
 }
 
 // FUNCTION: SOUND 0x10003770
@@ -73,7 +71,7 @@ SdPlaylist::SdPlaylist(SdPlaylist &o) : sRenderController(o)
     m_nNext = o.m_nNext;
 
 
-    m_pFiles = m_nFiles ? (char (*)[0x100])EngAlloc(m_nFiles << 8, __FILE__, __LINE__) : 0; //@L87
+    m_pFiles = m_nFiles ? (char (*)[0x100])EngAlloc(m_nFiles << 8, __FILE__, __LINE__) : 0;
     if (m_pFiles)
         memcpy(m_pFiles, o.m_pFiles, m_nFiles << 8);
     m_ppSounds = 0;
@@ -84,7 +82,7 @@ SdPlaylist::SdPlaylist(SdPlaylist &o) : sRenderController(o)
     m_nId = count++;
     m_bInit = false;
 
-    m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pPlaylists, this); //@L100
+    m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pPlaylists, this);
 }
 
 // FUNCTION: SOUND 0x100038f0
@@ -123,7 +121,7 @@ void SdPlaylist::Action(float dt)
                     Trace("SND: Warning: [%s] not found in the library (playlist)\n", m_szName);
             }
 
-            m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles << 2, __FILE__, __LINE__); //@L141
+            m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles << 2, __FILE__, __LINE__);
             if (m_ppSounds) {
                 for (int i = 0; i < m_nFiles; i++) {
                     m_ppSounds[i] = (SoundSourceCtl *)cls->New(0, 0, 0);
@@ -192,7 +190,7 @@ int SdPlaylist::Message(int msg, unsigned int p1, unsigned int)
     return 0;
 }
 
-int RandInt(int n);     // defined after Select: Select calls it, not inlined (emitted last)
+int RandInt(int n);     // defined after Select
 
 // FUNCTION: SOUND 0x10003e10
 void SdPlaylist::Select(int i)

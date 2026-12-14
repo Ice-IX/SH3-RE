@@ -2,7 +2,7 @@
 // class name "obj_Funnel", its description and the property names are attested).  TU 36 of the
 // map in re/docs/sh3sim.md: 0x1002f670-0x1002faaf.  Its inline members (GetClassID, IsKindOf,
 // Clone, CreateInstance) lie in TU 31's class-definition block in the original
-// (0x1002e240-0x1002e2ef); our link emits them here.  Member names are ours.
+// (0x1002e240-0x1002e2ef); defined here.  Member names are ours.
 #include "SimAttached.h"
 #include "../property/property.h"
 #include "../Stability/Stability.h"
@@ -16,12 +16,12 @@ public:
     int      m_nShaft;                      // +0xB0  "shaft"
     CSimLink m_Smoke;                       // +0xB4  the smoke effect's instance
 
-    obj_Funnel(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    obj_Funnel(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_pSmoke = 0;
         m_nShaft = 0;
     }
-    obj_Funnel(obj_Funnel &other) : CSimAttached(other)   // FITTED noinline (this edi)
+    obj_Funnel(obj_Funnel &other) : CSimAttached(other)
     {
         m_pSmoke = other.m_pSmoke;
         m_nShaft = other.m_nShaft;
@@ -38,7 +38,7 @@ public:
 class obj_FunnelClass : public CRuntimeProps
 {
 public:
-    obj_FunnelClass();    // 0x1002f670 (this in ebx)
+    obj_FunnelClass();    // 0x1002f670
     virtual unsigned int GetClassID() { return FUNNEL_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -97,7 +97,7 @@ bool obj_Funnel::OnLinkDeleted()
 #include "../SH3Collisions/ScalableParticleEffect.h"   // the smoke's ScalableParticleEffect (was the CSimSmokeCtl view)
 #include "Hydro.h"   // unit_Ship (the funnel's ship: its propellers)
 
-// A clone of src (with its hierarchy) under parent at (x, y, z); none without src.   // FITTED
+// A clone of src (with its hierarchy) under parent at (x, y, z); none without src.
 inline sObject *SimCloneAt(sObject *src, sObject *parent, float x, float y, float z)
 {
     if (!src)

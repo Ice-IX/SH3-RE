@@ -1,7 +1,5 @@
 // FollowPathMonitor.h - registers state machine actions that wait for the follow-path events and
-// freeze or restart the path (original name and directory: __FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\camera\camerabehavior\FollowPathMonitor.h"; EngAlloc lines
-// 39 and 60 must stay).
+// freeze or restart the path (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_FOLLOWPATHMONITOR_H
 #define CAMERABEHAVIOR_FOLLOWPATHMONITOR_H
 #include "CBCommon.h"
@@ -47,7 +45,6 @@ public:
     // (EventFuncName, FreezeFuncName, GoNowFuncName) are the names under which the monitor
     // registers its state machine actions; an empty name registers nothing.  The mechanism
     // is described in FollowPathMonitor.cpp.
-    // (These comment lines keep CreateInstance's EngAlloc on its original line, 60.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     { return new(__FILE__, __LINE__) CFollowPathMonitor(list); }
 };

@@ -1,7 +1,7 @@
 // MisContacts.cpp -- sensor contacts of the player's side.
 // Every sensor report (own sensors, radio reports from other units, the player's own unit)
 // becomes an sUnitContact, a network-replicated object kept in g_pContactList and owned by
-#define MISCONTACTS_OOL(x) ;  // FITTED opt-in (MisContacts.h). the CContactsManager controller.  The player's targeting helper (CSubTargeting, g_pSubWeapon, 0x4b3f80-0x4b51ff) is MisTargeting.cpp (pb26 split; its lines here are `//` pads: __LINE__ users).
+#define MISCONTACTS_OOL(x) ;  // the CContactsManager controller (MISCONTACTS_OOL: GetObjectType out of class, MisContacts.h).  The player's targeting helper (CSubTargeting, g_pSubWeapon, 0x4b3f80-0x4b51ff) is MisTargeting.cpp.
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
 #include "MisContacts.h"
@@ -50,8 +50,8 @@ sUnitContact* g_pContactList;           // 0x554694
 sUnitContact* g_pOwnContact;         // 0x554698
 sUnitContact* g_pSelectedContact;       // 0x55469c
 CContactsManager* g_pContactsMgr;       // 0x5546a0
-char g_ContactName[32];                 /* 0x5546a4 */ struct SContactFlagName { int flag; char* name; }; SContactFlagName g_ContactFlagNames[] = { { 1, "V" }, { 2, "R" }, { 4, "S" }, { 8, "H" }, { 0x10, "W" }, { 0x20, "D" }, { 0x40, "M" } }; const float kContactTimerStep = 7.13f;   /* 0x529c7c: seconds between two sweeps of the contact list (CContactsManager::Action) */   // 0x53d088: {flag, letter} table no code reads; its "D".."R" literals 0x529c80-0x529c93 head this object's .rdata (initializer literals come first, newest first); "V" 0x520a88 and "M" 0x51e51c are earlier objects' copies
-namespace MsgNet { template <> IObjectCreator *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetCreator/**/(); template <> char const *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetName/**/(); template <> inline void TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::operator delete(void *p) { EngFree(p); } }  // FITTED (emission order, codegen-recipes item 107): specialisations declared here, defined at 0x4b2710/0x4b2720
+char g_ContactName[32];                 /* 0x5546a4 */ struct SContactFlagName { int flag; char* name; }; SContactFlagName g_ContactFlagNames[] = { { 1, "V" }, { 2, "R" }, { 4, "S" }, { 8, "H" }, { 0x10, "W" }, { 0x20, "D" }, { 0x40, "M" } }; const float kContactTimerStep = 7.13f;   /* 0x529c7c: seconds between two sweeps of the contact list (CContactsManager::Action) */   // 0x53d088: {flag, letter} table no code reads
+namespace MsgNet { template <> IObjectCreator *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetCreator(); template <> char const *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetName(); template <> inline void TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::operator delete(void *p) { EngFree(p); } }  // specialisations declared here, defined at 0x4b2710/0x4b2720
 // The creator's dynamic initializer (IObjectCreator::Register) and its atexit destructor:
 // FUNCTION: SH3 0x0051b3c0
 // FUNCTION: SH3 0x0051ca30
@@ -80,12 +80,12 @@ char* GetEmptyContactName()
 }
 
 // FUNCTION: SH3 0x004b2710
-namespace MsgNet { template <> inline IObjectCreator *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetCreator() { return &sUnitContact::s_creator; } }  // FITTED specialisation (body as IMessageNet.h)
+namespace MsgNet { template <> inline IObjectCreator *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetCreator() { return &sUnitContact::s_creator; } }  // specialisation (body as IMessageNet.h)
 // FUNCTION: SH3 0x004b2720
-namespace MsgNet { template <> inline char const *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetName() { return "sUnitContact"; } }  // FITTED specialisation (IMessageNet.h returns GetStaticName())
+namespace MsgNet { template <> inline char const *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetName() { return "sUnitContact"; } }  // specialisation (IMessageNet.h returns GetStaticName())
 
 // Contact tracking the given unit, or 0.
-inline sUnitContact* LookupContact(CTypeID* unit)   // not static (FITTED, item 95): cl emits an unreferenced static copy, which fullcheck counts
+inline sUnitContact* LookupContact(CTypeID* unit)
 {
     if (!unit)
         return 0;
@@ -113,7 +113,6 @@ inline sUnitContact* LookupContact(CTypeID* unit)   // not static (FITTED, item 
 //   event 10); a new sensor/reported contact also does (event 12 for land units, else 11).
 // - Contacts are MessageNet objects (type 0xc317): the manager's InstantSave posts them all,
 //   HandleMessage links received ones into the list (the own one replaces g_pOwnContact).
-// (The blank lines below are padding for the __LINE__ users on lines 312 and 415.)
 
 // Warship / merchant type ranges; the out-of-line copies fold with PageMuseum.cpp's (0x467300, 0x467320).
 inline bool IsWarshipType(int type) { if (type >= 0 && type <= 13) return true; return false; }
@@ -246,7 +245,7 @@ sUnitContact* CContactsManager::UpdatePlayerContact(CTypeID* unit, unsigned long
     for (int i = g_pOwnContact->m_nSamples - 1; i > 0; i--)
         g_pOwnContact->m_samples[i] = g_pOwnContact->m_samples[i - 1];
     g_pOwnContact->m_samples[0].m_pos = *pos;
-    float* d = g_pOwnContact->m_samples[0].m_dir;   // one pointer: sh3.exe 0x4b35bd..0x4b35dd (its dead add eax,0x58 is d)
+    float* d = g_pOwnContact->m_samples[0].m_dir;
     d[0] = dir[0];
     d[1] = dir[1]; d[2] = dir[2];
     g_pOwnContact->m_samples[0].m_time = time;
@@ -266,7 +265,7 @@ sUnitContact* CContactsManager::UpdatePlayerContact(CTypeID* unit, unsigned long
 
 // FUNCTION: SH3 0x004b2730
 void sUnitContact::Init()
-{ sUnitContact::s_creator.GetCreator/**/(); sUnitContact::s_creator.GetName/**/();  // FITTED: dead direct references (item 107), no code
+{ sUnitContact::s_creator.GetCreator(); sUnitContact::s_creator.GetName();  // references only, no effect
     m_nSamples = 0;
     m_pUnit = 0;
     m_pSubObj = 0;
@@ -363,8 +362,6 @@ void CContactsManager::Action(float dt)
 }
 
 // FUNCTION: SH3 0x004b29f0
-// The original keeps the search loop unrotated (test at the top, jmp back): goto to a label
-// before the while (codegen-recipes item 6).
 bool CContactsManager::SelectContact(CTypeID* unit)
 {
     sUnitContact* c = g_pContactList;
@@ -434,9 +431,7 @@ void CContactsManager::ClearClosest(int cls)
     m_pClosest[cls] = 0;
 }
 
-// STUB: SH3 0x004b2b50
-// Matches except that cl caches __imp_SIDNet::operator= in a register; sh3.exe calls
-// [__imp_] each time (see report: SIDNet imports are never CSE'd in sh3.exe).
+// FUNCTION: SH3 0x004b2b50
 int CContactsManager::InstantSave(MsgNet::IMessenger* m, const char* const a, const char* const b)
 {
     if (g_pOwnContact) {
@@ -494,7 +489,7 @@ void* CContactsManager::GetInterface(unsigned int iid, unsigned short cls)
 }
 
 // FUNCTION: SH3 0x004b2c70
-inline unsigned short sUnitContact::GetObjectType() { return OBJECT_TYPE; }  // FITTED out of class (MISCONTACTS_OOL, emission order); folded with TObjectCreator<sUnitContact>::GetType
+inline unsigned short sUnitContact::GetObjectType() { return OBJECT_TYPE; }  // out of class (MISCONTACTS_OOL); folded with TObjectCreator<sUnitContact>::GetType
 // FUNCTION: SH3 0x004b2c80
 // MsgNet::TObjectCreator<sUnitContact>::`scalar deleting destructor'
 // FUNCTION: SH3 0x004b2cc0
@@ -504,12 +499,10 @@ inline unsigned short sUnitContact::GetObjectType() { return OBJECT_TYPE; }  // 
 // FUNCTION: SH3 0x004b2ce0
 // CContactsManager `vector deleting destructor' adjustor (ISaveLoad, this-0x64)
 
-// STUB: SH3 0x004b2cf0
-// Bytes identical (CTypeID/CEarthCoords ctors now zero the coords); remaining reloc errors
-// come from vtable inference shared with mis-bound stubs.
+// FUNCTION: SH3 0x004b2cf0
 sUnitContact::sUnitContact(bool remote)
     : sAutoList(0), MsgNet::CMessage(true)
-{ sUnitContact::GetObjectType();  // FITTED: dead direct reference (item 107), no code
+{ sUnitContact::GetObjectType();  // reference only, no effect
     Init();
 }
 
@@ -559,11 +552,9 @@ CContactsManager::CContactsManager(sRuntimeInstance** list, SYSTEMTIME* time, CP
 // CContactsManager `scalar deleting destructor'
 
 // FUNCTION: SH3 0x004b3350
-namespace MsgNet { template <> inline IBaseObject *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::CreateObject() { return new("../MessageNet/IMessageNet.h", 285) sUnitContact(false); } }  // FITTED (emission order, item 108): specialised, body and literal file/line as IMessageNet.h
+namespace MsgNet { template <> inline IBaseObject *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::CreateObject() { return new("../MessageNet/IMessageNet.h", 285) sUnitContact(false); } }  // specialised, body and literal file/line as IMessageNet.h
 
-// STUB: SH3 0x004b3380
-// Bytes identical (CTypeID/CEarthCoords ctors now zero the coords); remaining reloc errors
-// come from vtable inference shared with mis-bound stubs.
+// FUNCTION: SH3 0x004b3380
 sUnitContact::sUnitContact(sUnitContact** list)
     : sAutoList((sAutoList**)list), MsgNet::CMessage(true)
 {
@@ -575,7 +566,6 @@ sUnitContact::sUnitContact(sUnitContact** list)
 // sUnitContact `scalar deleting destructor'
 
 // FUNCTION: SH3 0x004b2f80
-// own: one g_pOwnContact read per contact (sh3.exe keeps it in ebp for the side test and both distances).
 void CContactsManager::UpdateClosest()
 {
     if (!m_newFlags)
@@ -591,8 +581,8 @@ void CContactsManager::UpdateClosest()
     for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
         if (c->m_bRemoved || c->m_kind == CONTACT_OWN || c->m_kind == CONTACT_FRIENDLY || !(c->m_flags & 1))
             continue;
-        sUnitContact* own = g_pOwnContact; STAB_RET(!own) int ownSide = own->m_side, side = c->m_side;   // sh3.exe 0x4b3022: own in ebp for the distances   // MIS-67: no own contact yet (nothing counted so far: the same as skipping every contact)
-        if (!((ownSide == 2 && side == 1) || (ownSide == 1 && side == 2)))   // sh3.exe 0x4b303c: je past the skip
+        sUnitContact* own = g_pOwnContact; STAB_RET(!own) int ownSide = own->m_side, side = c->m_side;   // MIS-67: no own contact yet (nothing counted so far: the same as skipping every contact)
+        if (!((ownSide == 2 && side == 1) || (ownSide == 1 && side == 2)))
             continue;
         int cls = GetUnitCategory(c->m_type);
         if (c->m_prevFlags & 1) {
@@ -629,7 +619,6 @@ void CContactsManager::RemoveContact(void* unit)
 // Nearest sensor/reported contact of a side with any of `flags`, accepted by the type filter,
 // closer than maxDist (m); FindNearestEx adds a second filter and ignores the side.
 // FUNCTION: SH3 0x004b3190
-// bestDist is a local copy of maxDist; cl homes it in an argument slot (the original's [esp+0x18]).
 sUnitContact* CContactsManager::FindNearest(CEarthCoords* pos, int side, unsigned int flags, float maxDist,
                                             bool (*filter)(int))
 {
@@ -702,7 +691,7 @@ bool CNetStream::ReadBytes(void* data, unsigned int n)
 }
 
 // Platform class name of a contact's info, "" when unknown.
-inline const char* InfoName(SPlatformInfo* info)   // not static (FITTED, item 95): cl emits an unreferenced static copy, which fullcheck counts
+inline const char* InfoName(SPlatformInfo* info)
 {
     return info && info->m_pPlatform ? info->m_pPlatform->m_szClassName : "";
 }

@@ -70,7 +70,7 @@ SGameResult::SGameResult()
     Clear();
 }
 
-// (SameCount, FITTED: an inline helper puts the first failure block in front of the body)
+// (SameCount: an inline helper)
 // FUNCTION: MULTIPLAYER 0x100455c0
 bool SGameResult::Equals(SGameResult *o)
 {
@@ -97,7 +97,7 @@ bool SGameResult::Equals(SGameResult *o)
 // A global timer (.bss 0x1006c048, XCU slot 16; no code refers to it).  Its dynamic initializer calls the
 // constructor out of line, so it is not GSTimerBase.cpp's (an /Ob2 compile inlines it there); the .bss address
 // (just before ServerPlayer.cpp's packet buffer) and the XCU slot (after GameServer.cpp's) place it in this
-// object.  FITTED: the object and the name.
+// object.  The object and the name are ours.
 CGSTimer g_GSTimer;
 
 // FUNCTION: MULTIPLAYER 0x1004dd40

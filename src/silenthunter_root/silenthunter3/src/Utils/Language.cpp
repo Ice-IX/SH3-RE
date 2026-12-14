@@ -49,8 +49,6 @@ void IEngLoader::MergeDatFiles(char *dir)
     _getcwd(cwd, MAX_PATH);
     if (chdir(dir))
         return;
-    // A goto back to a label in front of the while keeps the one-trip loop top-tested and
-    // rolled (codegen-recipes.md item 6); every for/while/continue form is unrolled.
     unsigned int i = 0;
     while (i < sizeof(s_szDatPatterns) / sizeof(s_szDatPatterns[0]))
     {

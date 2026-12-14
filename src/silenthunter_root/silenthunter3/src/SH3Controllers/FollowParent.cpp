@@ -1,5 +1,4 @@
-// FollowParent.cpp - "FollowParent" (SH3Controllers.act, __FILE__ .\FollowParent.cpp; EngAlloc
-// lines 23-25 must stay).
+// FollowParent.cpp - "FollowParent" (SH3Controllers.act).
 #include "FollowParent.h"
 #include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10008e60
@@ -17,8 +16,6 @@ FollowParentClass::FollowParentClass()
 // from the fixed Default transform (Euler angles; the axis order depends on which axes are
 // followed, s_Modes).  Flag bit 2 at +0xB1 of the object is set at start (presumably "world
 // transform set by a controller"; not verified).
-//
-// (The comment lines here pad the EngAlloc calls to their original lines 23-25.)
         new(__FILE__, __LINE__) CCopyProp("Translation", "struct {bool X; bool Y; bool Z;}", "Follow parent's global translation", (void *)offsetof(FollowParent, m_bTranslation), 3,
         new(__FILE__, __LINE__) CCopyProp("Rotation", "struct {bool X; bool Y; bool Z;}", "Follow parent's global rotation", (void *)offsetof(FollowParent, m_bRotation), 3,
         new(__FILE__, __LINE__) CCopyProp("Default", "struct{float X; float Y; float Z; float rotX; float rotY; float rotZ;}", "Parent's position and rotation for not following components", (void *)offsetof(FollowParent, m_fDefault), 0x18, 0))));
@@ -58,7 +55,7 @@ void FollowParent::Action(float dt)
         if (obj->parent) {
             obj->_unk_0xb1 |= 4;
             int i;
-            float *t = m_Default.t;     // FITTED (keeps the load/store order)
+            float *t = m_Default.t;
             for (i = 0; i < 3; i++)
                 t[i] = m_fDefault[i];
             // COL-88: with the fixes on the radians go to m_fRad and the Default property keeps its degrees, so

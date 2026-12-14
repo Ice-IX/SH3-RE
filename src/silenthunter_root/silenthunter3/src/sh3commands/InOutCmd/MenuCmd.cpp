@@ -25,9 +25,6 @@ MenuCmdClass g_MenuCmdClass;
 // MenuCmd::IsKindOf
 // FUNCTION: SH3 0x005107b0
 // MenuCmd::`scalar deleting destructor'
-// (Emission order, FITTED: Update and IsKindOf are out of line below; HandleCommand precedes
-// OpenPage, which defers it, and the dtor and ctor follow it; both are inlined into ??_G and
-// CreateInstance as in sh3.exe.  sh3commands TU_MAP.md, fifth sweep.)
 // FUNCTION: SH3 0x00510800
 // MenuCmd::Execute
 
@@ -36,7 +33,7 @@ void MenuCmd::Stop()
 {
     sController::Stop();
 }
-void MenuCmd::Update() { g_pMenu->Update(); }   // FITTED (emission order): out of line here, after Stop, as in sh3.exe
+void MenuCmd::Update() { g_pMenu->Update(); }
 // FUNCTION: SH3 0x0050fc10
 void MenuCmd::ClosePage()
 {
@@ -79,7 +76,7 @@ void MenuCmd::CloseEventCam()
     if (m_eventCam && m_eventCam->m_camera)
         m_eventCam->m_camera->Message(-97, 0, 0);
 }
-bool MenuCmd::IsKindOf(unsigned int classID) { return classID == MenuCmd::CLASS_ID || classID == InOutCmd::CLASS_ID || sController::IsKindOf(classID); }   // FITTED (emission order)
+bool MenuCmd::IsKindOf(unsigned int classID) { return classID == MenuCmd::CLASS_ID || classID == InOutCmd::CLASS_ID || sController::IsKindOf(classID); }
 // FUNCTION: SH3 0x0050fd80
 void MenuCmd::Reset()
 {
@@ -392,8 +389,8 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
     return 0;
 }
 
-MenuCmd::~MenuCmd() { delete g_pMenu; }   // inlined into ??_GMenuCmd; FITTED (emission order)
-MenuCmd::MenuCmd(sRuntimeInstance **list) : InOutCmd(list) { m_page = 0; m_interface = 0; m_eventCam = 0; m_curCmd = 0; m_prevCmd = 0; m_curParam = 0; m_prevParam = 0; m_fastSpeed = 5.0f; m_slowSpeed = 0.2f; }   // inlined into CreateInstance; FITTED (emission order)
+MenuCmd::~MenuCmd() { delete g_pMenu; }
+MenuCmd::MenuCmd(sRuntimeInstance **list) : InOutCmd(list) { m_page = 0; m_interface = 0; m_eventCam = 0; m_curCmd = 0; m_prevCmd = 0; m_curParam = 0; m_prevParam = 0; m_fastSpeed = 5.0f; m_slowSpeed = 0.2f; }
 
 // FUNCTION: SH3 0x0050fe00
 void MenuCmd::OpenPage(unsigned int id)

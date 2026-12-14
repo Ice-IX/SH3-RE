@@ -5,15 +5,7 @@
 // menu ini creates them by class ID (CGame::LoadMenus / CreateControl in Game.cpp).
 #include "MenuMovie_inl.h"        // <math.h>, <string>, PagesC_ext.h, FastFtoi: the TU's own PCH (SH3/build.json)
 #include "../../Stability/Stability.h"
-// Emission order (sh3.exe 0x448d50-0x44aeef; re/docs/cl-emission-order.md, codegen-recipes item 172). Under /Yu the PCH
-// inlines (operator new[] / delete[], SetVec3, FastFtoi, MenuItem::IsKindOf, ~MenuStaticBmp) get their IL behind the TU's
-// text, so every function that uses one is an end-phase function: the classes' vftable-only virtuals (CloneItem, IsKindOf,
-// `??_G`: 0x449d30..), then Load, the progress bar's members, Layout / DrawPage (BuildLogText is defined behind them),
-// `??_GCMenuAnimScroll` + its Draw (the inline destructor is defined in front of Draw), and in the second sweep
-// CMenuProgressBar::CloneItem and CMenuTextImg's Draw / Action (defined in front of the members they call). The four
-// GetClassID are referenced directly by the constructors (the default item name), so they are compiled at their classes.
-// FITTED (emission order): ResetMenuCursor is defined in front of MenuMovie.h, because sh3.exe has it in front of the
-// four GetClassID, i.e. in front of the class definitions.
+// sh3.exe 0x448d50-0x44aeef.
 
 // Hides the system cursor, selects menu cursor 0 and puts the menu mouse position at 0, 0.
 // FUNCTION: SH3 0x00448d50
@@ -30,7 +22,7 @@ void ResetMenuCursor()
 #include "PageBackground.h"
 #include "../../movietex/movietex.h"
 #include "../../Mission/Logging.h"   // CLogText
-static const float s_fScrollFade = 0.25f;   // 0x520af0, the head of the object's plain .rdata (4 bytes and 4 of alignment in front of the names table): CMenuAnimScroll::Draw reads it at both fade sites instead of the pooled 0.25f (fableL7)
+static const float s_fScrollFade = 0.25f;   // 0x520af0, the head of the object's plain .rdata (4 bytes and 4 of alignment in front of the names table): CMenuAnimScroll::Draw reads it at both fade sites instead of the pooled 0.25f
 // Default item names per class ID 0x400..0x413 (this TU's copy, 0x520af8).
 static const char s_MenuTypeNames[20][16] = {
     "Menu item", "Menu focus itm", "Menu group", "Menu page", "Menu", "Static text", "Static bmp",
@@ -293,7 +285,7 @@ void CMenuProgressBar::SetText(char* text)
 inline void SubVec3(float* d, float* a, float* b) { d[0] = a[0] - b[0]; d[1] = a[1] - b[1]; d[2] = a[2] - b[2]; }
 inline void ScaleVec3(float* v, float s) { v[0] *= s; v[1] *= s; v[2] *= s; }
 inline void AddVec3(float* v, float* a) { v[0] += a[0]; v[1] += a[1]; v[2] += a[2]; }
-// FUNCTION: SH3 0x0044a2b0 (the gradient as three inline vector helpers, `m_dir ? 1 : -1`, `th + (..)` sums; the two horizontal-only quads convert m_border in place, the four others through an `int b` local: no conversion temp shared by more than two calls, so `f` opens the frame group that every int conversion joins, codegen-recipes item 170)
+// FUNCTION: SH3 0x0044a2b0
 void CMenuProgressBar::Draw(void* cam)
 {
     if (m_alpha < 0.00001f)
@@ -661,7 +653,7 @@ inline CMenuAnimScroll::~CMenuAnimScroll()
 {
 }
 
-// FUNCTION: SH3 0x0044aba0 (the colour written as (color & 0xffffff00) + .. in the Render call, no rgb local; b is the product, then += 2^23 as in FastFtoi: the in-place add is an x87 copy node, codegen-recipes item 155)
+// FUNCTION: SH3 0x0044aba0
 void CMenuAnimScroll::Draw(void* cam)
 {
     if (!(m_tint[3] < 1e-5f) && m_state) {

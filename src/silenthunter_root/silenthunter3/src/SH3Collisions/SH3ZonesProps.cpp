@@ -156,7 +156,7 @@ void CZonesPropsData::SaveConfig()
                 continue;
             char key[32], value[64];
             sprintf(key, "Effect%d", n);
-            sprintf(value, "%s, %d", fx.m_pEffect->name, (int)(fx.m_fLevel * 100.0f + 0.5f));  // P7: rounded, as the original
+            sprintf(value, "%s, %d", fx.m_pEffect->name, (int)(fx.m_fLevel * 100.0f + 0.5f));  // rounded, as the original
             ini.SetPrivateProfileString(m_pProps->m_pTypeNames[0] + name, key, value, 0);
             n++;
         }
@@ -371,7 +371,7 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
     m_pProps->m_fCollisionFactor = ini.GetPrivateProfileFloat("Global Params", "Collision Factor", m_pProps->m_fCollisionFactor);
 }
 
-// In-class, compiler-generated and STL members (bound by sh3match):
+// In-class, compiler-generated and STL members:
 // FUNCTION: SH3COLLISIONS 0x100107a0
 // CZonesPropsData::GetClassID
 // FUNCTION: SH3COLLISIONS 0x100107c0

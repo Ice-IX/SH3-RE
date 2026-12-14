@@ -3,7 +3,7 @@
 // The U-boat aces ranking of the logs page: the historical aces of data/cfg/UboatAces.cfg
 // ([ITEM<n>]: Name and NbVal dated tonnage entries; CGameInfo::LoadAces) ranked by the tonnage they had sunk before the career date, then the player's
 // own total (all patrols so far).  Tonnage is shown in thousands of tons (GRT * 0.001).
-#include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
+#include "PagesE_ext.h"   // not PagesD_ext.h
 #include "PageUboatAces.h"
 extern int g_startYear, g_startMonth, g_startDay; extern char g_PlayerName[];   // PagesD_ext.h (0x5f5fb4..0x5f5fbc, 0x5f5f60)
 #include "../../Stability/Stability.h"
@@ -92,11 +92,10 @@ struct SAceRowUA {
     float tons;
     int ace;
 };
-// (UA_FL_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
 // Sums each ace's entries dated before the career date, sorts by repeated TakeBest (aces with
 // zero tonnage are left out), shows the best 15 (names and tonnage in two columns), pads to 17
 // lines and adds the player's line, stored in the ace table's last slot.
-// FUNCTION: SH3 0x00465130 -- pin pass: MATCH with UA_FL_PINS on the brace line; without it the patrol-sum unroll order and two sprintf register choices differ (48 bytes)
+// FUNCTION: SH3 0x00465130
 void CPageUboatAces::FillList()
 {
     float tons[100];
@@ -131,7 +130,7 @@ void CPageUboatAces::FillList()
     m_textBuf[0] = 0;
     m_text2Buf[0] = 0;
     if (n != 0) {
-        sprintf(m_textBuf + strlen(m_textBuf), "%s\n\n", MenuStr(0x7b6));   // FITTED (order): the PCH inline MenuStr defers FillList past ??_G as in sh3.exe
+        sprintf(m_textBuf + strlen(m_textBuf), "%s\n\n", MenuStr(0x7b6));
         sprintf(m_text2Buf + strlen(m_text2Buf), "`C0xDC6E00FF`%s\n\n`C0x00000000`", MenuStr(0x7b7));
     }
     int i;

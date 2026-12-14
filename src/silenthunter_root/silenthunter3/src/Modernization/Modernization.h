@@ -3,9 +3,7 @@
 //
 // Only the modernization build (re/tools/build_cp.py --mode mod / cp+mod) defines MOD_ENABLED.  A host TU
 // includes this header only under `#ifdef MOD_ENABLED` and defines the vanilla forms of the MOD_* macros it
-// uses in its `#else` branch: each vanilla form expands to exactly the original tokens (or to nothing), so
-// the byte-identical build is unchanged (the "#include trap": an include alone takes a $L label number).
-// The hooks are macros on existing lines because many of the host TUs pass __LINE__ to the allocator.
+// uses in its `#else` branch: each vanilla form expands to exactly the original tokens (or to nothing).
 //
 // The settings are communitypatches.ini [Display] (next to sh3.exe).  Every entry point is safe to call
 // before they are read (it then does what vanilla does), NULL-checks its pointers, and does nothing while

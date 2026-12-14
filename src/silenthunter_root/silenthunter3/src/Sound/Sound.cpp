@@ -1,4 +1,4 @@
-// Sound.cpp - the DirectSound layer of Sound.act (__FILE__ .\Sound.cpp; EngAlloc lines 185 and those of CSSource must stay: the //@L markers, re/tools/snd3_pad.py): the device (DirectSound8, primary buffer), the listener (CSListener) and the low-level sound CSSource ("CSSource" in its messages), with the EAX property sets.  The file readers it uses are SoundFile.cpp's. Names other than CSSource are not attested (FITTED).  Many members are STUBs: their bodies follow the original's control flow only roughly (re/docs/sound.md, "Fourth pass").
+// Sound.cpp - the DirectSound layer of Sound.act: the device (DirectSound8, primary buffer), the listener (CSListener) and the low-level sound CSSource ("CSSource" in its messages), with the EAX property sets.  The file readers it uses are SoundFile.cpp's.  Names other than CSSource are not attested.  Many members follow 1.4b's control flow only roughly (re/docs/sound.md).
 #include "../Stability/Stability.h"
 #include <windows.h>
 #include <mmsystem.h>
@@ -30,7 +30,7 @@ struct IEaxManager
 static const GUID DSPROPSETID_EAX_ListenerProperties_ =     // EAX 2.0 listener properties
     { 0x0306a6a8, 0xb224, 0x11d2, { 0x99, 0xe5, 0x00, 0x00, 0xe8, 0xd8, 0xc7, 0x22 } };
 
-// .bss in definition order (explicit zero initialisers; names are ours)
+// globals (explicit zero initialisers; names are ours)
 IDirectSound8 *g_pDS = 0;               // 0x10032538
 IDirectSoundBuffer *g_pPrimary = 0;     // 0x1003253c
 int g_nDSRef = 0;                       // 0x10032540
@@ -41,7 +41,7 @@ CSListener *g_pListener = 0;            // 0x10032550
 IEaxManager *g_pEaxManager = 0;         // 0x10032554
 static HWND s_hFound = 0;               // 0x10032558
 SoundList g_SoundList;                  // 0x10032560
-static DWORD s_3DModes[2] = { DS3DMODE_DISABLE, DS3DMODE_NORMAL };   // 0x10027040 (.data {2, 0}; P11 fix)
+static DWORD s_3DModes[2] = { DS3DMODE_DISABLE, DS3DMODE_NORMAL };   // 0x10027040 (.data {2, 0})
 void InitWaveFormat(WAVEFORMATEX *wf, unsigned short channels, unsigned long rate, unsigned short bits);
 // EnumThreadWindows callback: takes the first window of the calling thread (the cooperative-level window)
 // FUNCTION: SOUND 0x10004340
@@ -141,7 +141,7 @@ float CSSource::GetPlaySize()
     return (float)(unsigned int)m_pStream->m_nSize / (float)(unsigned int)m_nBytesPerSec;
 }
 
-// STUB: SOUND 0x10004600
+// FUNCTION: SOUND 0x10004600
 bool CSSource::IsPlaying()
 {
     DWORD status;
@@ -159,7 +159,7 @@ void CSSource::Stop()
     if (b)
         b->Stop();
     if (g_SoundList.m_bDisabled)
-        g_SoundList.Reset(m_pEntry);    // P11 fix: the original calls 0x10006b70 (Reset: not playing), not Pause
+        g_SoundList.Reset(m_pEntry);    // 1.4b calls 0x10006b70 (Reset: not playing), not Pause
 }
 
 // FUNCTION: SOUND 0x10004670
@@ -255,7 +255,7 @@ void CSSource::Rewind(bool all, int restart)
     m_pBuffer->Unlock(p, n, 0, 0);
 }
 // Fills the buffer with silence (0x80 for 8-bit samples)
-// STUB: SOUND 0x10004970
+// FUNCTION: SOUND 0x10004970
 int CSSource::Clear()
 {
     void *p;
@@ -379,7 +379,7 @@ bool CSSource::Duplicate(CSSource *src)
     return true;
 }
 
-// STUB: SOUND 0x10004d80
+// FUNCTION: SOUND 0x10004d80
 CSSource::~CSSource()
 {
     g_SoundList.Remove(m_pEntry);
@@ -491,7 +491,7 @@ void CSSource::Set3D(int mode)
         m_p3D->SetMode(s_3DModes[mode], 0);
     }
 }
-// Opens a sound file (reader by extension: .ogg, .mp3, else wave) and creates its DirectSound buffer: a file of up to 16 seconds is held whole (and shared by later sounds of the same file); longer files stream through a 2-second buffer.  Note: m_bStreamed is true for the WHOLE-file case (name kept from the first pass)
+// Opens a sound file (reader by extension: .ogg, .mp3, else wave) and creates its DirectSound buffer: a file of up to 16 seconds is held whole (and shared by later sounds of the same file); longer files stream through a 2-second buffer.  Note: m_bStreamed is true for the WHOLE-file case
 // FUNCTION: SOUND 0x10005130
 CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill)
 {
@@ -530,14 +530,14 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
     char *ext = strrchr(m_szFile, '.');
     if (ext) {
         if (!_stricmp(ext, ".ogg"))
-            m_pStream = new(__FILE__, __LINE__) COggFile; //@L322
+            m_pStream = new(__FILE__, __LINE__) COggFile;
 
         else if (!_stricmp(ext, ".mp3"))
-            m_pStream = new(__FILE__, __LINE__) CMp3File(2); //@L325
+            m_pStream = new(__FILE__, __LINE__) CMp3File(2);
         else
-            m_pStream = new(__FILE__, __LINE__) CWaveFile; //@L327
+            m_pStream = new(__FILE__, __LINE__) CWaveFile;
     } else
-        m_pStream = new(__FILE__, __LINE__) CWaveFile; //@L329
+        m_pStream = new(__FILE__, __LINE__) CWaveFile;
     if (!m_pStream || !m_pStream->Open(m_szFile)) {
         Trace("SND: ERROR: Can't open '%s'\n", m_szFile);
         delete m_pStream;
@@ -565,7 +565,7 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
         s->SetBuffer(m_nHalf);
     }
     m_pEntry = g_SoundList.Add(this, bList);
-    DWORD flags = fx ? DSBCAPS_CTRLFX | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLFREQUENCY | DSBCAPS_GETCURRENTPOSITION2 // P11: the original's (0x100A0 / 0x102A0, | 0x60010 or 0x48)
+    DWORD flags = fx ? DSBCAPS_CTRLFX | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLFREQUENCY | DSBCAPS_GETCURRENTPOSITION2 // 1.4b's flags (0x100A0 / 0x102A0, | 0x60010 or 0x48)
                      : DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLFREQUENCY | DSBCAPS_GETCURRENTPOSITION2;
     if (m_b3D)
         flags |= DSBCAPS_CTRL3D | DSBCAPS_MUTE3DATMAXDISTANCE | DSBCAPS_LOCDEFER;
@@ -584,7 +584,7 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
     }
 
     if (!h)
-        m_pData = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pSourceList, this); //@L398
+        m_pData = new(__FILE__, __LINE__) sHolderList((sAutoList **)&g_pSourceList, this);
     m_bValid = true;
     m_nFill = 0;
     m_nCurHalf = 0;
@@ -608,7 +608,7 @@ CSListener::CSListener()
     m_pListener = 0;
     m_pProps = 0;
     g_pPrimary->QueryInterface(IID_IDirectSound3DListener, (void **)&m_pListener);
-    m_pSource = new(__FILE__, __LINE__) CSSource(false, 0, true, 0, 0, 1); //@L159
+    m_pSource = new(__FILE__, __LINE__) CSSource(false, 0, true, 0, 0, 1);
     if (m_pSource) {
         WAVEFORMATEX wf;
         InitWaveFormat(&wf, 1, 22050, 16);
@@ -635,7 +635,7 @@ CSListener::~CSListener()
 CSListener *CreateListener()
 {
     if (!g_pListener)
-        g_pListener = new(__FILE__, __LINE__) CSListener; //@L185
+        g_pListener = new(__FILE__, __LINE__) CSListener;
     return g_pListener;
 }
 

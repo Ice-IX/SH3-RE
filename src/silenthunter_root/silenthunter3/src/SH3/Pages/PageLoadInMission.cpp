@@ -104,7 +104,7 @@ CReplayEntry* CReplayList::Get(int i)
     }
     return NULL;
 }
-void CReplayList::Remove(int i) { if (i >= m_count || !m_count) return; CReplayEntry* n = m_head; int k = 0; while (k < i && n) { n = (CReplayEntry*)n->next; k++; } if (k != i) return; delete n; m_count--; }   // the list's Remove (PageLoadCareer / this page; sh3.exe: folded into 0x456fb0, PageUboat's instance; no address of its own. fableL20, alias-decisions.md)
+void CReplayList::Remove(int i) { if (i >= m_count || !m_count) return; CReplayEntry* n = m_head; int k = 0; while (k < i && n) { n = (CReplayEntry*)n->next; k++; } if (k != i) return; delete n; m_count--; }   // the list's Remove (PageLoadCareer / this page; sh3.exe: folded into 0x456fb0, PageUboat's instance)
 // FUNCTION: SH3 0x00471460 CSaveEntry::`scalar deleting destructor'
 
 // FUNCTION: SH3 0x00471490 CPageLoadInMission::`scalar deleting destructor'

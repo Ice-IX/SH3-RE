@@ -54,9 +54,9 @@ bool FindContactInSector(sRefTarget* obj, float lo, float hi, float subs)
     sUnitContact* own = g_pOwnContact;
     float hiDeg = hi * 57.295784f;
     int enemy = own->m_side == 1 ? 2 : (own->m_side == 2 ? 1 : -1);
-    hi = -1.0f;   // FITTED: the bearing result reuses `hi` (sh3.exe 0x4c9cb2 stores -1.0f into hi's argument slot [esp+0x1c]; enemy gets the local slot)
+    hi = -1.0f;   // from here hi holds the last match's bearing
     int found = 0;
-    if (!g_pContactsMgr) return false;   // two tests: sh3.exe 0x4c9cc2 returns in place (pop edi; ret), the `||` form put the exit at the end
+    if (!g_pContactsMgr) return false;
     if (!(g_pContactsMgr->m_newFlags & 1)) return false;
     if (subs == 0.0f) {
         for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
@@ -72,8 +72,6 @@ bool FindContactInSector(sRefTarget* obj, float lo, float hi, float subs)
                 hi = b;
             }
         }
-        // the surface arm ends with its own copy of the tail (c2 merges the copies after the scratch
-        // registers are picked: its three picks put the land loop in phase with the surface loop)
         if (!found)
             return false;
         IVariables* vars = GetLocalVarsFrom(obj);
@@ -106,7 +104,7 @@ bool FindContactInSector(sRefTarget* obj, float lo, float hi, float subs)
 // FUNCTION: SH3 0x004c9e90
 bool CIsContactTarget::Execute(void* owner, char* args)
 {
-    float lo, hi; sRefTarget* obj = ((ISMOwner*)owner)->GetObject();   // FITTED (hA2): lo/hi at function scope (frame slots, item 48)
+    float lo, hi; sRefTarget* obj = ((ISMOwner*)owner)->GetObject();
     if (!obj)
         return false;
     for (sController* r = obj->controllers; r; r = (sController*)r->next) {

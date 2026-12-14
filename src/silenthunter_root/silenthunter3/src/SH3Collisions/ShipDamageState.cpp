@@ -315,7 +315,7 @@ template <> CShipDamageState::Base::RuntimeClass CShipDamageState::Base::rtClass
 template <> CShipDamageState::Base::RuntimeClass CShipDamageState::Base::rtClass{};
 #endif
 
-// In-class, template and STL members (bound by sh3match):
+// In-class, template and STL members:
 // FUNCTION: SH3COLLISIONS 0x10011f50
 // TRuntime::IsKindOf
 // FUNCTION: SH3COLLISIONS 0x10011f80

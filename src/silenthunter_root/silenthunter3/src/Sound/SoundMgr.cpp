@@ -4,7 +4,7 @@
 #include "SoundMgr.h"
 #include "SSource.h"
 
-// Sound.cpp (names not attested: FITTED)
+// Sound.cpp (names not attested)
 void SoundSystemInit();                                     // 0x10004a80
 void SoundSystemClean();                                    // 0x10004ba0
 void SoundSystemMessage(unsigned int p1, unsigned int p2);  // 0x10005720

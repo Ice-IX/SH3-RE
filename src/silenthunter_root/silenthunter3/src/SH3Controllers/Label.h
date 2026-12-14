@@ -1,5 +1,5 @@
 // Label.h - the "Label" controller (Data/Cfg/Label.cfg: section = label, AddNo/Add<i> and
-// CheckNo/Check<i>).  EngAlloc lines 25 and 46 must stay.  Names not attested.
+// CheckNo/Check<i>).  Names not attested.
 #ifndef SH3CONTROLLERS_LABEL_H
 #define SH3CONTROLLERS_LABEL_H
 #include "SH3CtlCommon.h"
@@ -41,7 +41,6 @@ public:
 // The runtime class "Label" (category 1000): one property, "Label" (up to 31 characters), the
 // section name in Data/Cfg/Label.cfg.  The id0 given here is passed on to every controller the
 // label creates.
-// (These comment lines keep CreateInstance's EngAlloc on its original line, 46.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) Label(list, id0); }
 };

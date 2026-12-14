@@ -226,7 +226,7 @@ void CUnit::CopyWPFromUnit(CUnit *o)
     m_nCurWaypoint = o->m_nCurWaypoint;
 }
 
-// Byte-identical to CUnit::CopyWPFromUnit (Units.cpp, 0x10017f40); /OPT:ICF keeps that copy
+// Same code as CUnit::CopyWPFromUnit (Units.cpp, 0x10017f40); /OPT:ICF keeps that copy
 // (both names are exported at 0x10017f40), so this one has no address of its own.
 void COrdnanceUnit::CopyWPFromUnit(COrdnanceUnit *o)
 {

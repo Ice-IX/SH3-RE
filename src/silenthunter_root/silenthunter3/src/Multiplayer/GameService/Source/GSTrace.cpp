@@ -10,7 +10,7 @@
 #include <stdio.h>      // vsprintf, printf, fprintf, fflush (FILE is struct _iobuf)
 #include <conio.h>      // _cprintf
 
-bool g_bGSConsole = 0;         // 0x1006c045 (.bss after SimpleCrypt.cpp's; FITTED: defined here)
+bool g_bGSConsole = 0;         // 0x1006c045 (.bss after SimpleCrypt.cpp's; its home TU is not known)
 
 #include "GSTrace.h"      // STraceLog
 

@@ -1,8 +1,5 @@
 // BirdCtrl.h - the "BirdCtrl" render controller: a flock of ten birds ("Pescarus" geometry)
-// circling around its object (__FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\BirdCtrl.h"; EngAlloc lines
-// 163 (Clone) and 197 (CreateInstance) must stay).  Class and member names not attested (FITTED);
-// the layout follows the original's code.
+// circling around its object.  Class and member names not attested.
 #ifndef SH3CONTROLLERS_BIRDCTRL_H
 #define SH3CONTROLLERS_BIRDCTRL_H
 #include "SH3CtlCommon.h"
@@ -11,10 +8,7 @@
 #define MSG_ORIGIN_SHIFT 0x4A342CBD     // Message: the world origin moved by (float *)b
 #define BIRD_COUNT 10
 
-// FITTED: the vector helpers are inline functions with pointer parameters (the copy temps of an
-// inlined pointer parameter give the original's code: BirdState's constructor schedules the ten
-// inlined element constructors as the original only through VecInit, both BirdCtrl constructors were
-// 156 bytes long with plain stores; SyncPositions/GetCenter through VecCopy/VecAdd).  Names not attested.
+// The vector helpers are inline functions with pointer parameters.  Names not attested.
 inline void VecInit(float *v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
 
 // one bird's state (0x70 bytes)
@@ -123,7 +117,7 @@ public:
     virtual unsigned int GetClassID() { return BIRDCTRL_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
 // The runtime class "BirdCtrl" (render controller, category 1001) has no properties; id is the
-// game root, kept in g_pBirdRoot.  (The comment lines here are padding for line 197.)
+// game root, kept in g_pBirdRoot.
     { return new(__FILE__, __LINE__) BirdCtrl(list, id); }
 };
 

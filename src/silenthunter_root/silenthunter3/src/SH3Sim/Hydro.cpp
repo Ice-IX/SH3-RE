@@ -136,7 +136,7 @@ int obj_Hydro::Message(int msg, unsigned int p1, unsigned int p2)
 
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
-// The first sub-object of obj of a class, else SimFindCtl's search.   // FITTED helper
+// The first sub-object of obj of a class, else SimFindCtl's search.
 inline sRuntimeInstance *HydroFind(sObject *obj, unsigned int id)
 {
     if (obj)
@@ -146,7 +146,7 @@ inline sRuntimeInstance *HydroFind(sObject *obj, unsigned int id)
     return SimFindCtl(obj, id, false);
 }
 
-// v = (x, y, z), the arguments evaluated right to left (as SubTorpedoSys.cpp's SimSet3).   // FITTED helper
+// v = (x, y, z), the arguments evaluated right to left (as SubTorpedoSys.cpp's SimSet3).
 inline void HydroSet3(float *v, float x, float y, float z)
 {
     v[0] = x;
@@ -154,7 +154,7 @@ inline void HydroSet3(float *v, float x, float y, float z)
     v[2] = z;
 }
 
-// A body point into the world: out = f.m * p + f.t (the target's local transform).   // FITTED helper
+// A body point into the world: out = f.m * p + f.t (the target's local transform).
 inline void HydroToWorld(float *out, Transform3D &f, float *p)
 {
     out[2] = f.m[2][0] * p[0] + f.m[2][1] * p[1] + f.m[2][2] * p[2] + f.t[2];
@@ -162,8 +162,8 @@ inline void HydroToWorld(float *out, Transform3D &f, float *p)
     out[1] = f.m[1][0] * p[0] + f.m[1][1] * p[1] + f.m[1][2] * p[2] + f.t[1];
 }
 
-// The same for vf35's points with the original's groupings there: (m20 p0 + m22 p2) + m21 p1, (m01 p1 + m00 p0)
-// + m02 p2, (m10 p0 + m12 p2) + m11 p1, each + t (P8)
+// The same for vf35's points in 1.4b's groupings: (m20 p0 + m22 p2) + m21 p1, (m01 p1 + m00 p0)
+// + m02 p2, (m10 p0 + m12 p2) + m11 p1, each + t
 inline void HydroToWorldPt(float *out, SSimFrame &f, float *p)
 {
     float z = (f.r.m[2][0] * p[0] + f.r.m[2][2] * p[2]) + f.r.m[2][1] * p[1];
@@ -195,7 +195,7 @@ int obj_Hydro::Init()
     if (m_f180 == 0)
         m_f180 = (t->geometry->bboxMax[1] - t->geometry->bboxMin[1]) * 5.0f;
     sGeometry *g = t->geometry;
-    float z0 = g->bboxMin[2];                // FITTED local (the original loads it once)
+    float z0 = g->bboxMin[2];
     HydroSet3(m_vCenter, (g->bboxMax[0] + g->bboxMin[0]) * 0.5f, m_f180 * 0.1f + g->bboxMin[1],
               (g->bboxMax[2] - z0) * m_f184 + z0);
     float p[3];
@@ -218,7 +218,7 @@ int obj_Hydro::Init()
         m_Coef[1].m_f4 = (t->geometry->bboxMax[1] - t->geometry->bboxMin[1]) * 10.0f;
     if (m_Coef[0].m_f4 >= m_Coef[1].m_f4)
         m_Coef[0].m_f4 = m_Coef[1].m_f4 * 0.5f;
-    m_Coef[1].m_f0 = m_Coef[1].m_f0 <= 0 ? disp / m_Coef[0].m_f4 * m_Coef[1].m_f4 : m_Coef[1].m_f0 * 1016.047f;   // FITTED operand order (cl reorders the product)
+    m_Coef[1].m_f0 = m_Coef[1].m_f0 <= 0 ? disp / m_Coef[0].m_f4 * m_Coef[1].m_f4 : m_Coef[1].m_f0 * 1016.047f;
     g = t->geometry;
     float box[6];
     box[0] = g->bboxMin[0] * 10.0f;
@@ -334,7 +334,7 @@ void obj_Hydro::vf35(float dt)
 {
     VectorInverseRotate(m_v2A0.v, m_Frame.r.m, m_vV);
     VectorInverseRotate(m_v2AC.v, m_Frame.r.m, m_vW);
-    float F[3], v[3], c3[3];                                                // FITTED: shared by the steps (the original's frame)
+    float F[3], v[3], c3[3];                                                // shared by the steps
     float g = m_f17C * -9.81f;
     m_vF[0] += g * m_Frame.r.m[1][0];
     m_vF[1] += g * m_Frame.r.m[1][1];
@@ -390,8 +390,7 @@ void obj_Hydro::vf35(float dt)
             v[1] = wv * m_Frame.r.m[1][1] + v[1];
             v[2] = wv * m_Frame.r.m[1][2] + v[2];
             float m;
-            // (P8: the products in the original's order, LTCG reorders unparenthesised chains; F[2]'s m is a
-            // float memory variable in the original: volatile)
+            // (the products in 1.4b's order)
             F[0] = -(((((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * q->m_fShare) * c[0]) * v[0]);
             m = v[0] * m_f17C;
             if (fabs(m * q->m_fShare) < fabs(F[0] * dt))
@@ -497,8 +496,7 @@ void obj_Hydro::vf40(sCamera *cam, int x, int y, char *buf)
     cam->EndDrawPrimitive();
 }
 
-// out = m * v: an out-of-line SimMul (SimUnit.h) for the weapons (DCRack, KGun; out edx, m ecx,
-// v eax in the original).   // our name
+// out = m * v: an out-of-line SimMul (SimUnit.h) for the weapons (DCRack, KGun).   // our name
 // FUNCTION: SH3SIM 0x10006520
 void SimMulM3(float *out, SSimMat3 &m, float *v)
 {

@@ -1,4 +1,4 @@
-// PagesD_ext.h -- declarations the page TUs of worker D (0x4532d0-0x465b30) need from code
+// PagesD_ext.h -- declarations the page TUs at 0x4532d0-0x465b30 need from code
 // owned elsewhere.  Each block names its owner; move them to the owner's header once it
 // exists (requests listed in TU_MAP_453000-465a00.md).  (sh3.exe.)
 #pragma once
@@ -58,6 +58,6 @@ sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2
 // ---- player data (other TUs, owners unknown)
 extern int g_PlayerRank;                // 0x5f5fa4
 extern char g_PlayerName[];             // 0x5f5f60
-extern int g_startYear;                 // 0x5f5fb4 (names from game/gameinfo.cpp; worker C calls them g_Player*)
+extern int g_startYear;                 // 0x5f5fb4 (names from game/gameinfo.cpp)
 extern int g_startMonth;                // 0x5f5fb8
 extern int g_startDay;                  // 0x5f5fbc

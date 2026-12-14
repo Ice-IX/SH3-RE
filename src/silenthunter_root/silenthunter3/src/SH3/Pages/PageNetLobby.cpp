@@ -133,7 +133,7 @@ void CPageNetLobby::RemapText(char** from)
 void CPageNetLobby::OnNetEvent(int a, int b, int c)
 {
     if (!IsActive())
-        return; (void)&MenuStr;    // FITTED (no code): defers OnNetEvent as in sh3.exe (TU_MAP "Network pages")
+        return; (void)&MenuStr;    // `(void)&MenuStr': no code
     switch (b) {
     case 1:
         if (a == 2)
@@ -270,7 +270,7 @@ int CPageNetLobby::Message(int msg, unsigned int a, unsigned int b)
 // FUNCTION: SH3 0x004821b0 CNetLobbyModel::Compare
 // One row: name, players/max, type/realism, ping (or an error marker if the session's
 // description was unreadable).
-// FUNCTION: SH3 0x00482220 (int locals for the string ids: codegen-recipes item 21)
+// FUNCTION: SH3 0x00482220
 inline void CNetLobbyModel::FormatRow(CNetSessionInfo* s, std::string& text)
 {
     char buf[0x400];

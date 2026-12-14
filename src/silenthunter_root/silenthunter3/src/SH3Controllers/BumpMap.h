@@ -1,5 +1,4 @@
-// BumpMap.h - the "BumpMap" render controller (SH3Controllers.act, __FILE__
-// ...\sh3controllers\BumpMap.h; EngAlloc lines 38 (Clone) and 50 (CreateInstance) must stay).
+// BumpMap.h - the "BumpMap" render controller (SH3Controllers.act; name attested by __FILE__).
 // Field names follow the property names (BumpMap.cpp, BumpParamsProps); other names not attested.
 #ifndef SH3CONTROLLERS_BUMPMAP_H
 #define SH3CONTROLLERS_BUMPMAP_H

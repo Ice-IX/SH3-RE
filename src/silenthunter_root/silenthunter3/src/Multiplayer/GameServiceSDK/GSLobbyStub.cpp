@@ -1,8 +1,7 @@
 // GSLobbyStub.cpp - NOT recovered source: the functional stand-in for the ubi.com game-service SDK
 // (user decision QUESTIONS.md Q10 c: "the ubi.com online part becomes a graceful stub that keeps LAN
-// play"; docs/dll-rebuild/P12.md lists exactly what is stubbed).  Functional from-source build only
-// (re/tools/dll_recipes.py 'multiplayer'); no annotations, so the byte-level layouts neither compile nor
-// splice it.
+// play"; docs/dll-rebuild/P12.md lists exactly what is stubbed; re/tools/dll_recipes.py 'multiplayer').
+// No annotations.
 //
 // The original links the third-party SDK (0x100100e0-0x100355b8 and the late object 0x10046884-
 // 0x1004d6e0, ~177 KB, no source).  The game's own code calls only three of its classes:

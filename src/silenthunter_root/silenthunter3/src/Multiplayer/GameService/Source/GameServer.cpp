@@ -61,7 +61,7 @@ void CGameServer::Log(CGameServer *s, bool error, const char *fmt, ...)
         { STAB_ORIG(s->m_Trace.Print(buf)) STAB_DO(s->m_Trace.Print("%s", buf)) }    // MP-201
 }
 
-// How the server works (these comment lines replace blank padding: line 363 must not move).
+// How the server works.
 // The host runs it next to its own client.  TCP: a listening socket accepts the players (at most 8
 // connections = players + spectators); each ServerPlayer has a byte fifo of what arrived and three
 // ciphers.  UDP: one socket for the unreliable traffic; a UDP packet is only accepted from the
@@ -573,7 +573,7 @@ bool CGameServer::CheckPlayers()
         }
         if (m_Queue.m_nCountA)
             return true;
-        bool counting = false;   // FITTED: the original materialises m_n220 != 0 (setne cl / test cl, cl)
+        bool counting = false;
         if (m_bOpen && m_b4FF4)
             counting = m_Queue.m_n220 != 0;
         if (counting && (unsigned int)m_Queue.m_n220 < m_n576C + 30000) {
@@ -722,7 +722,7 @@ bool CGameServer::OnSessionInfo(CStaticMessage *msg, ServerPlayer *p)
             return false;
         }
         Log(this, 1, "[--gsrv] Change session information request (master).\n");
-        if (p->m_nId != m_n8)     // FITTED: negated re-test (keeps the not-master tail out of the BOO tail)
+        if (p->m_nId != m_n8)
             return false;
         return SetSessionInfo(2, info);
     }
@@ -912,7 +912,7 @@ bool CGameServer::ReadUdpMessages()
     bool ok = true;
     bool more = true;
     int count = 0;
-    if (m_Listener.IsReadable(&m_Udp)) {   // FITTED: the not-readable exit returns ok from the shared 1 (mov al, bl) at the end
+    if (m_Listener.IsReadable(&m_Udp)) {
         do {
             count++;
             int n = m_Udp.RecvFrom(m_UdpBuf, 0x400, &m_AddrC);
@@ -1387,7 +1387,7 @@ bool CGameServer::ChooseMaster()
         }
         return true;
     }
-    if (m_n1C == 0) {           // FITTED: positive test, the error return after the block (recipes item 37)
+    if (m_n1C == 0) {
         for (int i = 0; i < m_Players.m_nCount; i++) {
             ServerPlayer *p = m_Players.m_Players[i];
             if (p && p->m_nB4 >= 3 && !p->m_b80C && !GSStrCmp(m_szA, p->m_Name)) {
@@ -1624,7 +1624,7 @@ template <> CGSItemBig *TGSList<CGSItemBig>::Add()
 // server shuts down when nobody is connected.  The controllers never set a deadline (Create clears it).
 bool CGameServer::CheckTimeout()
 {
-    bool counting = false;   // FITTED: the original materialises m_n220 != 0 (setne cl / test cl, cl)
+    bool counting = false;
     if (m_bOpen && m_b4FF4)
         counting = m_Queue.m_n220 != 0;
     if (counting && (unsigned int)m_Queue.m_n220 < m_n576C + 30000) {

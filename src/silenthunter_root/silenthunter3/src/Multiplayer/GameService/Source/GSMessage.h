@@ -6,7 +6,7 @@
 #define GS_MSG_HEADER   12
 #define GS_MSG_DATA     0xff4
 
-// The library's helpers (FITTED declarations; the calls bind by address).
+// The library's helpers (our declarations).
 void GSLog(const char *fmt, ...);                           // 0x10041430
 void GSPutShort(char *p, unsigned short v);                 // 0x10041800
 unsigned short GSGetShort(char *p);                         // 0x10041870

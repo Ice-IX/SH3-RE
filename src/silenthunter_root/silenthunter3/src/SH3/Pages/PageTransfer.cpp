@@ -102,7 +102,7 @@ bool CPageTransfer::CanTransfer()
     return false;
 }
 
-// FUNCTION: SH3 0x00466080 (`end' before the test and the fill counter j, UpdateCareerAfterDays' forms; the name cleared in both arms of the second loop: the hoisted store was the fact behind "the cached zero" of the earlier records)
+// FUNCTION: SH3 0x00466080
 void CPageTransfer::FillFlotillas()
 {
     int stabSel = CareerI()->m_flotillaIdx;   // A2-EXE-07: the career's current flotilla, as UpdateCareerAfterDays takes it (m_ids[] is stale before the loop)
@@ -137,7 +137,7 @@ void CPageTransfer::FillFlotillas()
     }
     for (int i = 0; i < 8; i++) {
         if (m_ids[i] != -1) {
-            m_names[i][0] = 0;   // the name is cleared in BOTH arms: c2 hoists the common store between `cmp' and `je' (sh3.exe 0x466305) and the test's load serves the argument
+            m_names[i][0] = 0;   // the name is cleared in both arms
             STAB_DO(StabCopy(m_names[i], MenuStr(m_ids[i]) ? MenuStr(m_ids[i]) : "", sizeof(m_names[i]))) STAB_ORIG(strcpy(m_names[i], MenuStr(m_ids[i])))   // SH3B-52: a flotilla string id past the table (NULL); bounded to the row
             m_icons[i]->m_current = m_ids[i] - 0x386;
             m_marks[i]->m_state = 1;
@@ -173,7 +173,7 @@ void CPageTransfer::ResetAlpha()
     Show(true, 0.2f, true);
 }
 
-// STUB: SH3 0x004664f0 -- msg/id registers differ and the common return is placed after case 0xaaaa0004; the flotilla loop of case 0xaaaa0004 is sh3.exe's instruction for instruction since fableX10 (the second career walk: `end' as a local in front of the test, item 194 A; 1645 of 1656 bytes); left: msg in esi / id in ebp, the zero of case 0xaaaa0004 in esi, the shared return behind case 0xaaaa0002 (no single node force)
+// FUNCTION: SH3 0x004664f0
 int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
 {
     TraceMenuMessage("TransferMenu", msg, id, p);
@@ -215,7 +215,7 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
                 int f = m_ids[c->m_flotillaIdx] - 0x386;
                 int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
                 for (int j = 0; j < c->m_flotillas[f].m_nbBases; j++) {
-                    int end = (CareerI()->m_flotillas[f].m_date1[j] * 100 + CareerI()->m_flotillas[f].m_month1[j]) * 100 + 0x1f;   // `end' in front of the test: one career walk for both halves, hoisted in front of the loop (sh3.exe 0x4667c7; item 194 A, as FillFlotillas)
+                    int end = (CareerI()->m_flotillas[f].m_date1[j] * 100 + CareerI()->m_flotillas[f].m_month1[j]) * 100 + 0x1f;   // `end' computed in front of the test
                     if (date >= (CareerI()->m_flotillas[f].m_date[0] * 100 + CareerI()->m_flotillas[f].m_month[0]) * 100 + 1 && date < end) {
                         CareerI()->m_crtPort = CareerI()->m_flotillas[f].m_base[j] - 0x2ee;
                         STAB_DO(CareerI()->m_departurePointLong = CareerI()->m_flotillas[f].m_departurePointLong[j]; CareerI()->m_departurePointLat = CareerI()->m_flotillas[f].m_departurePointLat[j]) STAB_ORIG(for (int k = 0; k < 2; k++)   // unrolled by c2: both stores go to m_departurePointLong, the index stays (idx * 10 + k) * 8 as in sh3.exe

@@ -1,12 +1,10 @@
-// CameraPositioner.cpp - "CameraPositioner" (CameraBehavior.act, __FILE__ .\CameraPositioner.cpp;
-// EngAlloc lines 26-31 and 55 must stay).
+// CameraPositioner.cpp - "CameraPositioner" (CameraBehavior.act).
 #include "CameraPositioner.h"
 #include "../../Utils/utlObject.h"
 
 // CPosEntry (CameraPositioner.h): one "VirtualCameras" entry, 12 bytes: the object to follow,
 // the axes of its world translation and rotation to copy, and "Always" (apply even when the
-// camera is deactivated).  Its constructor's copy at 0x100036e0 lies in CameraParams' range
-// (the first object that emitted the COMDAT).
+// camera is deactivated).  Its constructor's copy is at 0x100036e0, in CameraParams' range.
 //
 // What it is for: when a camera is switched to (0xCE48E005), the new camera can start where
 // the previous one was.  The camera manager is asked for the previously active camera object
@@ -16,7 +14,6 @@
 // entry not marked Always, the object's original local transform (saved on the first
 // message) is restored instead.  The rotation copy keeps the unselected Euler angles; the
 // angle convention depends on the axis set (s_RotModes).
-// (Comment lines in this block are line-number padding for the EngAlloc calls on 26-31.)
 // FUNCTION: CAMERABEHAVIOR 0x10003700
 CRuntimeCameraPositioner::CRuntimeCameraPositioner()
 {

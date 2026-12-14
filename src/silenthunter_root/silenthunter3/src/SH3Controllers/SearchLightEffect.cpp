@@ -1,6 +1,4 @@
-/* FITTED item-11 ordinal pin (rsw pass) */ typedef int SlePin0, SlePin1, SlePin2, SlePin3, SlePin4, SlePin5, SlePin6, SlePin7, SlePin8, SlePin9, SlePin10, SlePin11, SlePin12, SlePin13, SlePin14, SlePin15, SlePin16, SlePin17, SlePin18, SlePin19, SlePin20, SlePin21, SlePin22, SlePin23, SlePin24, SlePin25, SlePin26, SlePin27, SlePin28, SlePin29, SlePin30, SlePin31, SlePin32, SlePin33, SlePin34, SlePin35, SlePin36; // SearchLightEffect.cpp - "SearchLightEffect" (SH3Controllers.act, __FILE__ .\SearchLightEffect.cpp;
-// EngAlloc lines 22-29 must stay).
-// Every function is written (the fifth pass STUBs: 2026-11-04).
+typedef int SlePin0, SlePin1, SlePin2, SlePin3, SlePin4, SlePin5, SlePin6, SlePin7, SlePin8, SlePin9, SlePin10, SlePin11, SlePin12, SlePin13, SlePin14, SlePin15, SlePin16, SlePin17, SlePin18, SlePin19, SlePin20, SlePin21, SlePin22, SlePin23, SlePin24, SlePin25, SlePin26, SlePin27, SlePin28, SlePin29, SlePin30, SlePin31, SlePin32, SlePin33, SlePin34, SlePin35, SlePin36; // SearchLightEffect.cpp - "SearchLightEffect" (SH3Controllers.act).
 #include "SearchLightEffect.h"
 
 sRefTarget *g_pSpotTexture;     // 0x1001f62c (shared, refcounted)
@@ -188,7 +186,7 @@ void SearchLightEffect::Action(float dt)
         if (m_fA <= 0.0f)
             m_fA = 1.0f;
         if (!g_pSpotTexture) {
-            g_pSpotTexture = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFF, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture("data/misc/LightSpot.tga", 0x28, 7, 0), 0); //@L105
+            g_pSpotTexture = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFF, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture("data/misc/LightSpot.tga", 0x28, 7, 0), 0);
             ((sMaterial *)g_pSpotTexture)->textures[1] = Tex.GetTexture("LightAtenuation");
             if (!((sMaterial *)g_pSpotTexture)->textures[1]) {
                 unsigned char texels[128];
@@ -212,7 +210,7 @@ void SearchLightEffect::Action(float dt)
         if (STAB_FIX(FixSearchlightFalloff))    // COL-95: this light's own falloff (m_fA > 0 from here on)
             m_pSpotMat = AcquireSpotMaterial(m_fA, m_fB, m_fRange);
         if (!g_pHaloTexture)
-            g_pHaloTexture = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture("data/misc/lighthalo.tga", 0x28, 10, 0), 0); //@L117
+            g_pHaloTexture = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture("data/misc/lighthalo.tga", 0x28, 10, 0), 0);
         g_pHaloTexture->refcount++;
         float s = (float)sin(m_fAngle * 0.017453292f * 0.5f);
         m_Corner[0][2] = 1.0f;
@@ -239,8 +237,8 @@ void SearchLightEffect::Action(float dt)
         *(Quat *)&m_Spot[2].r = *c;
         *(Quat *)&m_Spot[1].r = *c;
         if (m_pSea && &((CGameSim *)m_pSea)->m_water)   // (sic) the member's address, never null
-            m_p16C = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)&((CGameSim *)m_pSea)->m_water._unk_0xa0, this); //@L130
-        m_pLight = new(__FILE__, __LINE__) sConicLight(0, 0, m_Color, 1.0f, m_fRange, m_fAngle, 0); //@L131
+            m_p16C = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)&((CGameSim *)m_pSea)->m_water._unk_0xa0, this);
+        m_pLight = new(__FILE__, __LINE__) sConicLight(0, 0, m_Color, 1.0f, m_fRange, m_fAngle, 0);
         m_pLight->refcount++;
         m_pLight->local.Rotate(0, 1.5707963f, 1);
     }
@@ -320,7 +318,7 @@ void SearchLightEffect::AfterRender(sCamera *cam, Transform3D *tr, bool b)
         q.y = m.m[2][1];
         m.m[0][0] = m.m[2][0] * 0.5f + m.m[0][0] * f;
         m.m[0][1] = m.m[2][1] * 0.5f + m.m[0][1] * f;
-        float p02 = m.m[0][2] * f; m.m[0][2] = p02 + m.m[2][2] * 0.5f;   // FITTED (function, P5): the original rounds the product (a float32 slot)
+        float p02 = m.m[0][2] * f; m.m[0][2] = p02 + m.m[2][2] * 0.5f;   // the product is rounded to float first, as in 1.4b
         m.t[0] = m.t[0] * f + m.t[2] * 0.5f;
         m.m[1][0] = m.m[2][0] * 0.5f + m.m[1][0] * f;
         m.m[1][1] = m.m[2][1] * 0.5f + m.m[1][1] * f;

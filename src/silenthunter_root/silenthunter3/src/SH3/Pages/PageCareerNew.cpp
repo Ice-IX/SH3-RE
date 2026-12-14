@@ -169,7 +169,7 @@ extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 // the career slot of the player and re-reads the patrol / career files; "Load" is enabled when
 // there are patrols or save games, "Continue" when there is a patrol, the career is not finished
 // and no save game exists for the current patrol.
-// FUNCTION: SH3 0x00450de0 (title-bar width: one expression, the font read for each call)
+// FUNCTION: SH3 0x00450de0
 void CPageCareerNew::ResetAlpha()
 {
     MenuPage::ResetAlpha();

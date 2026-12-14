@@ -1,6 +1,5 @@
 // Flash.h - the lightning action controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\Flash.h").
-// EngAlloc lines 28 (Clone) and 53 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_FLASH_H
 #define ENVSIM_FLASH_H
 #include "EnvSim.h"

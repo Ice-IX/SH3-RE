@@ -1,6 +1,5 @@
 // Rain.h - the rain render controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\Rain.h").
-// EngAlloc lines 36 (Clone) and 86 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_RAIN_H
 #define ENVSIM_RAIN_H
 #include "EnvSim.h"

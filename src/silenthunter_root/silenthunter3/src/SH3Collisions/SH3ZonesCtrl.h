@@ -79,7 +79,7 @@ public:
     virtual void GetSize(float *out);
     virtual float Distance2(float *p, float *closest);
 };
-struct SSphereShape { float m_vCenter[3]; float m_fRadius; };    // FITTED: the sphere as one 16-byte base (copied as a block)
+struct SSphereShape { float m_vCenter[3]; float m_fRadius; };    // the sphere as one 16-byte base
 class CSphereZone : public CZone, public SSphereShape
 {
 public:
@@ -181,7 +181,7 @@ struct CZoneState
     ~CZoneState();
     void Unlink(CZoneState *z);
     void AddLink(CZoneState *z);
-    void LinkTo(CZoneState *z);     // FITTED: noinline (the original calls it from LinkZones)
+    void LinkTo(CZoneState *z);     // called from LinkZones
     void Update(float dt, float *plane);
     void FindLinkObject(sObject *obj);
     void LinkZones(sObject *obj, Transform3D *tr);

@@ -1,16 +1,12 @@
 // ContactSettings.cpp -- the contact classification settings (Data/Cfg/Contacts.cfg, g_ContactSettings 0x554aa0).
 // Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c0090-0x4c03ef, rdata 0x52a758-0x52a947,
-// .bss 0x554aa0; initializer 0x51b3e0.  Name FITTED (no __FILE__ string).
-// Split from MisFight.cpp (pb26): sh3.exe's MisFight .rdata range holds three plain-.rdata runs (cl puts every
-// namespace-scope const of an object into one plain .rdata section ahead of its COMDATs): none at the air-strike
-// head (0x52a700: its COMDATs, __FILE__ "MisFight.cpp" 0x52a724), -1000.0f at 0x52a758 (unreferenced) before the
-// Contacts.cfg strings 0x52a75c-0x52a947 read only by CContactSettings::Load 0x4c0090, and -1000, 3, 30, -1000 at
-// 0x52a948-0x52a957 (unreferenced) before the crew-task vftables 0x52a958 and CCrewAIConfig's strings 0x52a9c4.
+// .bss 0x554aa0; initializer 0x51b3e0.  Name is ours (no __FILE__ string); split from MisFight.cpp.
+// .rdata: -1000.0f at 0x52a758 (unreferenced), the Contacts.cfg strings 0x52a75c-0x52a947 (CContactSettings::Load 0x4c0090).
 // The declarations below are MisFight.cpp's (shared).
 #include "MisFight.h"
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
-extern const float g_cs52a758 = -1000.0f;   // FITTED (fableL7): the object's plain .rdata is one -1000.0f at 0x52a758 that no code reads (in MisContacts.obj and three more it is MisContacts.h's kContactUnknown; this TU has its own views of that header's classes and cannot include it yet)
+extern const float g_cs52a758 = -1000.0f;   // 0x52a758, read by no code (MisContacts.h's kContactUnknown in other objects)
 // Dynamic initializers (placed in the .CRT$XCU block) and the atexit destructor:
 // FUNCTION: SH3 0x0051b3e0
 CContactSettings g_ContactSettings;                 // 0x554aa0
@@ -263,12 +259,4 @@ int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, 
                           float torpSpeed, float depth, float* gyro, float* gyro2);   // 0x4b82c0
 
 
-// (Weapon-station helpers; moved here from the top of the file to make room for the
-//  air-strike functions, whose __LINE__s are fixed.)
 
-// All functions of the range are written.
-// Written as first drafts (STUB): 0x4bf4d0 UpdateAirStrikes (EngAlloc line 244 exact;
-// frame 0x10 larger), 0x4c07a0 DetectContact (flow and calls only), 0x4bee70 CreateAirStrike (EngAlloc line 299 exact; the
-// offset/heading math still differs in register use), 0x4c1990 ComputeDeckGunAim (sh3.exe keeps
-// the two identical target-sweep blocks; cl tail-merges them; logic verified, eleventh sweep).
-// (0x4c3880 AAGunFire matches since the eleventh sweep.)

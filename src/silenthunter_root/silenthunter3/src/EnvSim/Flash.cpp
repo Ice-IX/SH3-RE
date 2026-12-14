@@ -1,5 +1,5 @@
 // Flash.cpp - the lightning action controller (EnvSim.act, __FILE__ .\Flash.cpp,
-// 0x10003040-0x10003629).  EngAlloc lines 29-37 are attested: keep them in place.
+// 0x10003040-0x10003629).
 #include "Flash.h"
 #include <string.h>
 #include "../Stability/Stability.h"
@@ -11,7 +11,6 @@ static int s_bDebugKey;             // 0x100200c4: the debug key was down last f
 // objects (from the scene's object library) is cloned at Height, MinDistance..MaxDistance from
 // the controller's object in a random direction; a strike outside the camera's view is kept
 // only with a 30% chance.  In Debug mode key 0x63 triggers one strike straight ahead (+z).
-// (The '//' lines keep the property tree's EngAlloc __LINE__ values in place.)
 // FUNCTION: ENVSIM 0x10003040
 FlashClass::FlashClass()
 {
@@ -150,7 +149,7 @@ void Flash::Action(float dt)
     obj->local.flag = true;
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10003580
 // Flash::Clone
 // FUNCTION: ENVSIM 0x100035c0

@@ -75,8 +75,6 @@ unsigned int CMemInStream::ReadString(char *dst, unsigned int max)
         STAB_DO(if (n >= max) { while (m_pCur < m_pBase + m_nSize && *m_pCur) m_pCur++; break; }) dst[n] = *m_pCur;   // MIS-41: dst[0..max-1] as 1.4b (0x10001085); a longer string is cut there and its rest skipped
         m_pCur++;
     }
-    // one exit through a result local: the tail then computes n + 1 before m_pCur++
-    // (with separate returns the increments are scheduled the other way round)
     unsigned int r;
     if (n > max || m_pCur == m_pBase + m_nSize)
     {
@@ -202,8 +200,6 @@ static ActionNames s_condNames_0;             // 0x10010d08 (EActionType 0: cond
 static ActionNames s_execNames;             // 0x10010d14 (EActionType 1)
 static ActionList s_condActions_0;          // 0x10010d20
 } // namespace SME
-// At file scope: with every global in SME, the definition order that gives the original
-// .bss layout would register the vectors' atexit thunks in the wrong order (cl-data-order.md).
 static SME::ActionList s_execActions_3;     // 0x10010d30
 namespace SME {
 static CActionsCleanup s_cleanup;           // 0x10010d40
@@ -360,8 +356,7 @@ int CStateMachineClass::GetInitialState()
     return m_nInitial;
 }
 
-// Only inlined (into the CStateMachineClass ctor).  Defined here, not implicitly, because
-// compiling it here emits the IStateMachineClass vftable ahead of CInstanceHandle's.
+// Only inlined (into the CStateMachineClass ctor).
 inline IStateMachineClass::IStateMachineClass()
 {
 }

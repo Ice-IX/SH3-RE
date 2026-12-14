@@ -24,8 +24,7 @@
 
 #define SIMMSG_TORPEDOEXPL      0x97F       // to the net side: the torpedo exploded at p1   // our name
 amun_Torpedo *g_apSimTorpedoes[11];
-// The default value source of CSimAttached (0x10045990, .bss, just before g_apSimTorpedoes; placed
-// here by its address: FITTED).
+// The default value source of CSimAttached (0x10045990, .bss, just before g_apSimTorpedoes).
 float g_fSimNullRef;
 
 static amun_TorpedoClass s_TorpedoClass;
@@ -86,7 +85,7 @@ STorpSteer::STorpSteer(int type)
         m_f1C = 1.0f;
         m_f20 = 0.01f;
         m_f14 = (float)cos(0.6981316804885864);
-        m_f18 = 0.05f;                      // FITTED order (keeps cl from merging the case with case 1; the original stores it after m_fC)
+        m_f18 = 0.05f;
         break;
     case 4:
     case 5:
@@ -166,13 +165,13 @@ amun_Torpedo::amun_Torpedo(sRuntimeInstance **list, sObject *owner) : CSimAmmo(l
     m_fImpulse = 2000.0f;
     m_fEC = 95.0f;
     m_fF0 = 135.0f;
-    m_f110 = 0.16263138f;                   // P9: 0x3e2688d7, the original's (0.1627f was 0x3e269ad4)
+    m_f110 = 0.16263138f;                   // 0x3e2688d7, 1.4b's
     m_v114[0] = m_v114[1] = m_v114[2] = 0;
 }
 
 // FUNCTION: SH3SIM 0x100216b0 ??_Gamun_Torpedo@@UAEPAXI@Z
 
-// The game date (CGameSim::m_time) is before year/month.   // FITTED
+// The game date (CGameSim::m_time) is before year/month.
 inline bool SimDateBefore(CGameSim *g, unsigned short y, unsigned short m)
 {
     unsigned short gy = g->m_time.wYear;
@@ -283,7 +282,7 @@ void amun_Torpedo::Reset()
         SimForAllCtls((sObject *)target, SimResetCtls, this, 0x12, true);
 }
 
-// Spawn an effect at x/z of at (its own height kept).   // FITTED
+// Spawn an effect at x/z of at (its own height kept).
 inline sObject *SimSpawnXZ(sObject *proto, sObject *parent, const float *at)
 {
     sObject *o = (sObject *)proto->Clone();
@@ -418,7 +417,7 @@ int amun_Torpedo::Init()
     return 0;
 }
 
-// The drag step of a velocity component: (|v| + 1) * v * dt, never more than v.   // FITTED
+// The drag step of a velocity component: (|v| + 1) * v * dt, never more than v.
 inline float SimDampStep(float v, float dt)
 {
     float s = v < 0 ? -1.0f : 1.0f;
@@ -429,7 +428,7 @@ inline float SimDampStep(float v, float dt)
 
 #include "SimClampXform.h"   // SimXform
 
-inline float SimDot(const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }   // FITTED
+inline float SimDot(const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
 // The run, in sub-steps of at most 0.05 s (m_v114: velocity in the torpedo's own frame):
 // - the master copy first lets the derived class steer (vf29: pattern/ladder/homing course);
@@ -478,7 +477,7 @@ void amun_Torpedo::Update(float dt)
             SimApproach(&m_v114[2], m_vFC[0], 0.51499933f, dt);
             m_vFC[2] += dt * m_v114[2];
         }
-        float a[3];    // (volatile: the original stores the step as floats before SimXform)
+        float a[3];
         SimScale((float *)a, m_v114, dt);
         SimXform(obj->local.t, *T, (float *)a);
         if (a[1] != 0 && old.t[1] >= 0 && obj->local.t[1] <= 0 && m_pSplash) {
@@ -526,7 +525,7 @@ void amun_Torpedo::Update(float dt)
                 hit = mgr->RayCollide(from, to, 0, this);
                 if (hit && ((CSimController *)hit->m_pBody != (CSimController *)m_Link.m_pTarget || m_vFC[2] > 1.0f)) {
                     CSimUnitBase *u = (CSimUnitBase *)hit->m_pBody;
-                    float uv[3];   // (volatile: stored as floats in the original)
+                    float uv[3];
                     if (u)
                         SimScale((float *)uv, u->m_vV, 0.1f);
                     else
@@ -571,7 +570,7 @@ void amun_Torpedo::Update(float dt)
                     }
                     float *h = hit->m_vDir;
                     m_fF4 = m_f108 - (h[2] * n[0] - h[0] * n[2]);
-                    float e[3];    // (volatile: the original keeps the overshoot in memory, rounded)
+                    float e[3];
                     e[0] = to[0] - hit->m_vPoint[0];
                     e[1] = to[1] - hit->m_vPoint[1];
                     e[2] = to[2] - hit->m_vPoint[2];

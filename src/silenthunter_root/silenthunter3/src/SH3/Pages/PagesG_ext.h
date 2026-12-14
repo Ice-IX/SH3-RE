@@ -1,7 +1,7 @@
-// PagesG_ext.h -- declarations the page TUs of worker G (0x47f8b0-0x490820) need from code
+// PagesG_ext.h -- declarations the page TUs at 0x47f8b0-0x490820 need from code
 // owned elsewhere.  Each block names its owner; move them to the owner's header once it
 // exists (requests listed in TU_MAP_47f800-490820.md).  Only the .cpp files include this.
-// (sh3.exe.)  Worker G's TUs are the TDC page and the multiplayer pages; the views declare
+// (sh3.exe.)  These TUs are the TDC page and the multiplayer pages; the views declare
 // only the members they use, at sh3.exe's offsets.
 #pragma once
 
@@ -31,11 +31,11 @@ bool SendCommand(int cmd, int p1, int p2, int p3);                              
 // ---- the gui dials (Menu library, Gui/Dials.cpp 0x4a1080..; Reset 0x4a10d0, Update 0x4a2870).
 #include "../../Menu/Gui/GuiDials.h"
 
-// ---- PageGame.cpp area (worker C): ini value list parser.
+// ---- PageGame.cpp area: ini value list parser.
 char* ParseIntList(char** p, int* value);                                       // 0x4478f0
 char* GetTorpedoName(int type);                                                 // 0x447870
 
-// ---- Game.cpp: more file-local helpers (same declarations as worker F's).
+// ---- Game.cpp: more file-local helpers.
 sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);                     // 0x404400
 void ShowNetError(int code);                                                     // 0x40a430 (NetSettings.h)
@@ -68,7 +68,7 @@ void TraceMenuMessage(const char* who, unsigned msg, unsigned p1, unsigned p2); 
 extern bool g_5449b4;                                                           // 0x5449b4 (owner unknown)
 extern CIniFile g_MainCfg;                                                      // Main.cpp 0x544698; Connect gets m_szFileName (0x54469c)
 
-// ---- menu item factories (TU at 0x4966d0.., owner unknown; same declarations as worker C's)
+// ---- menu item factories (TU at 0x4966d0.., owner unknown)
 MenuItem* CreateMenuButtonB(MenuItem* parent, unsigned id, int strIndex);        // 0x496790
 MenuItem* CreateMenuTextID(MenuItem* parent, unsigned id, int strIndex);         // 0x496930
 

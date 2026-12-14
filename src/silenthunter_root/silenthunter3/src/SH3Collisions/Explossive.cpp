@@ -12,7 +12,7 @@
 
 #include "ColisionableObject.h"   // IExplosive (MSG_GET_EXPLOSIVE returns it), SRayHit, CSimUnit
 
-// Views of other TUs' classes (only the members used here).   // FITTED
+// Views of other TUs' classes (only the members used here).
 #include "SH3ColManager.h"   // SH3ColManager (was the CColMgrV view)
 #include "StaticObject.h"   // CStaticObject, CCellGrid (were views here)
 sController *FindController(unsigned int id, sObject *obj, bool running);    // DamageEffects.cpp
@@ -182,7 +182,7 @@ bool CExplossive::OnImpact(STerrainHit *hit)
     return false;
 }
 
-// In-class and template members emitted with the vftables (bound by sh3match):
+// In-class and template members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x10007fd0
 // IExplosive::OnHit (= OnCollision, OnImpact)
 // FUNCTION: SH3COLLISIONS 0x10008000

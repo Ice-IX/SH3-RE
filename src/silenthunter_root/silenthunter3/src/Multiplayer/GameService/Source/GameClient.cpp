@@ -2,7 +2,6 @@
 // first referenced by the factory 0x10037e90).  Reconstruction: the file name, CGameClient and two member names are
 // attested; the factory's new is on line 26 (at most 10 clients: 0x1005facc).  The class: GameClient.h.
 #include "GameClient.h"
-// (The comment lines below stand where the blank padding lines were: the factory's new must stay on line 26.)
 // Transport: reliable messages travel over the TCP link to the server, unreliable ones over UDP, to the
 // server or directly to a player once that player's UDP address is validated (ClientPlayer::m_nUdp:
 // 1 its external, 2 its internal address).  Every packet is encrypted with one of the three ciphers.
@@ -57,7 +56,6 @@ short CGameClient::OpenSockets()
     return 0;
 }
 
-// FUNC-EQ, P12 (99%: the original compares `cmp eax, edi` (the sent count first) in the sete/dec tail; `n != Send()` gives the tail with the operands swapped, `Send() != n` the sbb form).
 // FUNCTION: MULTIPLAYER 0x10035780
 short CGameClient::Send(CStaticMessage *msg)
 {
@@ -340,7 +338,7 @@ short CGameClient::OnUdpReply(CStaticMessage *msg)
 }
 
 // The server packs (its time, the echoed key, the id): the server time is the second argument.  The nested ifs
-// share the final `return 0` with the early exits (the original's tail).
+// share the final `return 0` with the early exits.
 // FUNCTION: MULTIPLAYER 0x10036020
 short CGameClient::OnServerTime(CStaticMessage *msg)
 {
@@ -609,7 +607,6 @@ short CGameClient::Close()
     return 0;
 }
 
-// (was STUB at 57%: the address local's destructor calls and the shared failure tails; MATCH since)
 // FUNCTION: MULTIPLAYER 0x100368f0
 short CGameClient::Connect(char *name, const char *addr, unsigned short port, char *key, bool flag, char *game)
 {
@@ -824,7 +821,7 @@ short CGameClient::PollUdpAddress()
             ClientPlayer *p = m_Players.GetChecked(i);
             if (!p)
                 continue;
-            int id = p->m_nId;          // FITTED form: the id compared and sent once from a register
+            int id = p->m_nId;
             if (id != m_nId && p->m_nUdp == 0) {
                 if (p->m_bAddrA) {
                     m_Packer.PackUdpCheck(&m_Send, id, 0, true);
@@ -873,7 +870,7 @@ short CGameClient::PollTests()
     int n = m_Players.m_n20;
     for (int i = 0; i < n; i++) {
         ClientPlayer *p = m_Players.GetChecked(i);
-        unsigned int pct;               // FITTED: one variable for the percentage and the send quota (frame slots)
+        unsigned int pct;               // the percentage, then the send quota
         if (!p)
             continue;
         if (p->m_bTest && m_nNow > (unsigned int)(p->m_nTestEnd + 1000)) {
@@ -1234,7 +1231,6 @@ short CGameClient::Poll_ReadTCPMessages()
     return 0;
 }
 
-// The result local: the ignored types return 0 as `xor eax, eax` (a register assignment, not a short constant).
 // FUNCTION: MULTIPLAYER 0x10038010
 short CGameClient::ProcessUdpMessage(CStaticMessage *msg, CGSAddress *from)
 {

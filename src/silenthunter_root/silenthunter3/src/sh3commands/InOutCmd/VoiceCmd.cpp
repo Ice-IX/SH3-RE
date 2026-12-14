@@ -166,12 +166,7 @@ void VoiceCmd::Init()
     }
 }
 
-// Inlined into CreateInstance; the standalone copy is an unreferenced COMDAT (dropped by
-// /OPT:REF).  FITTED (emission order, code unchanged): defined here, after Init, it is the
-// first compiled user of VoiceCmd's vftable, so IsKindOf follows Init; ~VoiceCmd above (the
-// first user of the implicit ~InOutCmd) is deferred behind CreateInstance, and ??_GVoiceCmd,
-// which waits for it, comes last, as in sh3.exe.  Needs IVoiceCommandSink's inline ctor
-// (VoiceCmd_decls.h): an implicit one would be generated after this ctor and defer it.
+// Inlined into CreateInstance (sh3.exe has no standalone copy).
 VoiceCmd::VoiceCmd(sRuntimeInstance **list) : InOutCmd(list)
 {
     Init();

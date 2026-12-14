@@ -1,5 +1,4 @@
-// Optical.cpp - "Optical", the exported COptical (CameraBehavior.act, __FILE__ .\Optical.cpp;
-// EngAlloc lines 25-28 and 61 must stay).
+// Optical.cpp - "Optical", the exported COptical (CameraBehavior.act).
 #include <string.h>
 #include "Optical.h"
 
@@ -11,7 +10,6 @@
 // near clip distance is zoom * near / 2 (so that the magnified view does not clip close to the lens); deactivation restores the saved values.  Zoom is limited to [MinZoom, MaxZoom]; the
 // optional "ZoomLevels" list gives fixed steps (the first level is used at start).  The camera manager reads the current zoom factor with 0xCE48E01E every frame and stores it
 // in the scene root (see CameraManager.cpp, Action).
-// (The comment lines here pad the EngAlloc calls to their original lines 25-28 and 61.)
 //
 // FUNCTION: CAMERABEHAVIOR 0x10007d60
 CRuntimeOptical::CRuntimeOptical()
@@ -141,13 +139,13 @@ int COptical::Message(int msg, unsigned int p1, unsigned int p2)
             int i;
             if (p1) {
                 for (i = 0; i < m_nLevels; i++)
-                    if (!(m_fZoom >= m_pLevels[i]))     // NaN breaks too: test ah,1 / jne (rsw pass)
+                    if (!(m_fZoom >= m_pLevels[i]))     // NaN breaks too
                         break;
                 if (i == n)
                     i = p2 ? 0 : n - 1;
             } else {
                 for (i = n - 1; i >= 0; i--)
-                    if (!(m_fZoom <= m_pLevels[i]))     // test ah,41h / jp (rsw pass)
+                    if (!(m_fZoom <= m_pLevels[i]))     // NaN breaks too
                         break;
                 if (i == -1)
                     i = p2 ? n - 1 : 0;
@@ -181,7 +179,7 @@ COptical::~COptical()
 
 // Header (Optical.h) and compiler-generated functions:
 // FUNCTION: CAMERABEHAVIOR 0x10007cc0
-// COptical::GetClassID (exported inline: emitted with the class definition, first in the object)
+// COptical::GetClassID (exported inline)
 // FUNCTION: CAMERABEHAVIOR 0x10007cd0
 // COptical::IsKindOf
 // FUNCTION: CAMERABEHAVIOR 0x10007d00

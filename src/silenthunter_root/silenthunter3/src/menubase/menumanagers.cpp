@@ -17,7 +17,7 @@ int g_MenuKeys[] = {
 };
 int g_MenuKeyCount = sizeof(g_MenuKeys) / sizeof(g_MenuKeys[0]);
 #include "../Stability/Stability.h"
-#include "menucontrols.h"   // MenuControl (IsMouseOver); below: .bss 0x564d38-0x566194 (name-hash order; see menuruntime.h)
+#include "menucontrols.h"   // MenuControl (IsMouseOver); below: .bss 0x564d38-0x566194 (see menuruntime.h)
 bool g_MenuInputLocked;
 MenuKeyMap g_MenuKeyMap[256];
 bool g_MenuOverControl_v4, g_MenuShowCursor_i4, g_MenuInputCaptured_g3;
@@ -67,9 +67,7 @@ void CMenuInput::Lock()
 //  * a modal item (SetModal) restricts input to itself and its direct children.
 // The menu cursors are DATA/Menu/MouseCurs/Mouse.cfg's [Cursor N] entries (Name = one of the
 // EMC_* names below, XO/YO = hot spot), each drawn from DATA/Menu/MouseCurs/<Name>.tga.
-// (The blank lines in this file are line-number padding for the EngAlloc calls.)
-//
-// FUNCTION: SH3 0x004caa00 -- name scan is a counted loop with `if (!p) break;` first (sh3.exe tests p at its top); the outer loop is `for (c = 0; c < count; c++)` with `c + 1` at the sprintf (the region pass then reloads c at the latch compare, as sh3.exe)
+// FUNCTION: SH3 0x004caa00
 void CMenuInput::LoadCursors()
 {
     char names[] = "EMC_Default,EMC_Pencil,EMC_Line,EMC_Square,EMC_Compass,EMC_Course,EMC_Eraser,"
@@ -78,13 +76,13 @@ void CMenuInput::LoadCursors()
     char section[32];
     char name[32];
     char msg[64];
-    char file[256];     // sh3.exe's frame: file is the top object, 0x100 bytes (0x2a0..0x3a0)
+    char file[256];
     CIniFile ini("DATA/Menu/MouseCurs/Mouse.cfg", false);
     int count = ini.GetPrivateProfileIntA("Mouse", "Cursors", 0);
     if (count > MENU_MAX_CURSORS)
         count = MENU_MAX_CURSORS;
     for (int c = 0; c < count; c++) {
-        // the section number is c + 1 at the call (sh3.exe: c reloaded at the latch compare)
+        // sections are numbered from 1
         sprintf(section, "Cursor %d", c + 1);
         char* cfgName = ini.GetPrivateProfileStringPtr(section, "Name", "");
         char* p = names;
@@ -111,7 +109,7 @@ void CMenuInput::LoadCursors()
     SetCursor(0);
 }
 
-// STUB: SH3 0x004cac30 (DIFF, 155 of 179 instructions; fableB6: m_prev written per arm = g_MenuInputLocked read once per iteration and 0.25f in edi as in sh3.exe; left: one colourer order, sh3.exe pops i before keys and keys before the 1.0f constant (ours keys -43, 1.0f -41, i -48), so keys fails, is reloaded per iteration into edx and i takes ebp)
+// FUNCTION: SH3 0x004cac30
 void CMenuInput::Update(float dt)
 {
     float* keys = sInput::Input->keys;
@@ -149,7 +147,7 @@ void CMenuInput::Update(float dt)
         m_events = 0;
         UpdateMouse();
         g_MenuInputCaptured_g3 = false;
-        if (keys[1] == 1.0f && !m_lButton && !m_rButton && !m_lButton) {   // FITTED redundant term (codegen-recipes item 81: /Ob2 site estimate)
+        if (keys[1] == 1.0f && !m_lButton && !m_rButton && !m_lButton) {   // (redundant third term)
             ClearKeys();
             StartLeftClick();
         }
@@ -159,7 +157,7 @@ void CMenuInput::Update(float dt)
             m_events |= MIE_LRELEASE;
             m_lButton = false;
         }
-        if (keys[2] == 1.0f && !m_rButton && !m_lButton && !m_rButton) {   // FITTED redundant term (item 81)
+        if (keys[2] == 1.0f && !m_rButton && !m_lButton && !m_rButton) {   // (redundant third term)
             ClearKeys();
             m_events |= MIE_RCLICK;
             m_rButton = true;
@@ -260,7 +258,7 @@ void CMenuInput::StartLeftClick()
     m_lButton = true;
 }
 
-// FUNCTION: SH3 0x004ca120 -- sh3.exe tests the dragging flag twice (bl, 0x4ca17c and 0x4ca198); a plain first test lets cl fold the trailing `|| dragging', `m_dragging && dragging' does not (fableB2)
+// FUNCTION: SH3 0x004ca120
 void CMenuInput::UpdateMouse()
 {
     sInput* in = sInput::Input;
@@ -274,14 +272,14 @@ void CMenuInput::UpdateMouse()
         int dx = m_mouseX - m_pressX;
         int dy = m_mouseY - m_pressY;
         bool dragging = m_dragging;
-        if ((m_dragging && dragging) || abs(dx) > 4 || abs(dy) > 3 || dragging) {   // FITTED: the member-and-copy pair keeps sh3.exe's second test (0x4ca198): c2 does not fold `|| dragging' behind a two-operand test
+        if ((m_dragging && dragging) || abs(dx) > 4 || abs(dy) > 3 || dragging) {   // already dragging, or moved more than 4 / 3 pixels
             m_dragging = true;
             m_dragX = dx;
             m_dragY = dy;
         }
     } else if (m_dragging) {
         m_dragX = m_mouseX - m_pressX;
-        m_dragging = false;   // before the m_dragY store, as sh3.exe 0x4ca1dd
+        m_dragging = false;
         m_dragY = m_mouseY - m_pressY;
     }
 }

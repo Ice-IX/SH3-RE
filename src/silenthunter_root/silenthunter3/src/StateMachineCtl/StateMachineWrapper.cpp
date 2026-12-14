@@ -400,7 +400,7 @@ int CReloadCmd::Execute(int &argc, char **argv, IConsoleOut *out)
 
 CConsoleInit g_ConsoleInit;
 
-// Compiler-generated and inline members of this object (bound by sh3match):
+// Compiler-generated and inline members of this object:
 // FUNCTION: STATEMACHINECTL 0x10003da0
 // ?GetHelp@IConsoleCmd
 // FUNCTION: STATEMACHINECTL 0x10003df0

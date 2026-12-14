@@ -88,8 +88,6 @@ public:
 };
 
 // The five settings of one gun group (deck gun / AA guns), set by the crew orders 0xf6-0x109.
-// FITTED (hA2): a struct with an inline ctor and Init() is what gives the original's store order in
-// the CGunCrewTask ctor 0x4c2200 and Start 0x4c1700 ([0],[4],[1],[2],[3] per group, codegen-recipes item 40).
 struct SGunSettings {
     int m_nMode;               // +00 deck: 0/1 (orders 0xf6/0xf7); AA: 0/1 (0x100/0x101)
     int m_nRange;              // +04 range index (ms_cannonRange / ms_aaGunsRange)
@@ -259,8 +257,7 @@ float ElevationTo(CEarthCoords* from, float pitch, CEarthCoords* to);
 
 extern CCrewAIConfig g_CrewAI;
 
-// ---- air-strike planning views (MisFight.cpp; kept here so the air-strike
-// functions of MisFight.cpp can sit on their original __LINE__s) ----
+// ---- air-strike planning views (MisFight.cpp) ----
 float AngleDifference(float a, float b);
 float MaxOf(float a, float b);
 float Clamp(float v, float lo, float hi);

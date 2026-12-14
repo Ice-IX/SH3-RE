@@ -1,18 +1,15 @@
 // Lights.cpp - Kernel.dll's lights object (real file name unknown; chosen name).
 //
-// LTCG object 0x10005e40-0x1000705f, between the first object (Kernel.cpp) and Load.cpp.  It
-// opens with the header inlines of sLight and the four light classes (their vftables and ??_E
-// are emitted only here: this object defines sLight's constructors), then sLight's members,
+// 0x10005e40-0x1000705f, between the first object (Kernel.cpp) and Load.cpp.  It
+// opens with the header inlines of sLight and the four light classes (this object defines
+// sLight's constructors), then sLight's members,
 // the Affect tests and the device light-state code.  Its dynamic initializer (0x10047930, the
 // first one) constructs the light-state table at 0x100776a0 (0x100069c0).
 //
 // The device code (0x100069c0-0x1000705f) uses the Direct3D 9 headers (KernelImpl_D3D.h): the
-// light-state table LightTable and its ctor, UpdateLightColor/TouchLight/ActivateLight (LTCG
-// register conventions) and SetLightingParameters.  0x10006a50 is the compiler's `vector
-// constructor iterator' (also called by d3dx9).  ActivateLight and its helpers only appear in a
-// scratch link once OTLENG_dx.CPP's sCamera::LowRender calls them (still a STUB there).
-// Verify with: python re/tools/ltcgmatch.py Kernel.cpp Lights.cpp Load.cpp Runtime.cpp Object.cpp
-//   Math.cpp --report-only Lights.cpp
+// light-state table LightTable and its ctor, UpdateLightColor/TouchLight/ActivateLight and
+// SetLightingParameters.  0x10006a50 is the compiler's `vector constructor iterator' (also called
+// by d3dx9).
 #define KERNEL_NO_INPUT
 #define KERNEL_NO_ANSWER
 #include <math.h>
@@ -132,7 +129,7 @@ bool sConicLight::Affect(sObject *obj)
     v[0] = w.m[0][1] * c[1] + w.m[0][2] * c[2] + w.m[0][0] * c[0] + w.t[0];
     v[1] = w.m[1][0] * c[0] + w.m[1][1] * c[1] + w.m[1][2] * c[2] + w.t[1];
     // into the light's frame (the cone axis is local y): VectorInverseTransform's body (Math
-    // 0x1000ab90), written out; our LTCG does not inline it cross-module
+    // 0x1000ab90), written out
     float p[3];
     float x = v[0] - world.t[0];
     float y = v[1] - world.t[1];
@@ -140,8 +137,7 @@ bool sConicLight::Affect(sObject *obj)
     p[0] = z * world.m[2][0] + y * world.m[1][0] + x * world.m[0][0];
     p[1] = z * world.m[2][1] + y * world.m[1][1] + x * world.m[0][1];
     p[2] = z * world.m[2][2] + y * world.m[1][2] + x * world.m[0][2];
-    // FITTED: the radius read as c[3] (sGeometry::radius follows center[3]); the original
-    // addresses it off the centre pointer ([edx+0xc] after `add edx,0x88`)
+    // the radius read as c[3] (sGeometry::radius follows center[3])
     if (p[1] >= c[3] || p[1] + range + c[3] < 0)
         return false;
     float s = (float)sin(angle * 0.017453292f);
@@ -169,12 +165,10 @@ static D3DLIGHT9 Lights[8] = { (D3DLIGHTTYPE)0 };   // 0x1006ba70
 // FUNCTION: KERNEL 0x100069c0 sLightTable::sLightTable
 sLightTable LightTable;                    // 0x100776a0
 
-// 0x10006a50: `vector constructor iterator' (compiler-generated for slot[9]; LTCG unrolled it
-// into the table ctor, the out-of-line copy stays because d3dx9 calls it).  Not annotated.
+// 0x10006a50: `vector constructor iterator' (compiler-generated for slot[9]; d3dx9 calls it too).
 
-// Sends a light's colour to the device (LTCG: s in esi).
+// Sends a light's colour to the device.
 // FUNCTION: KERNEL 0x10006a80
-// FITTED: noinline keeps the original's out-of-line calls
 void UpdateLightColor(sLightSlot *s)
 {
     if (!s->light)
@@ -232,9 +226,8 @@ void __stdcall ResetLightSlots(sLightTable *t)
     sLight::SetLightingParameters(sLight::lParam[0], sLight::lParam[1], sLight::lParam[2], sLight::lParam[3]);
 }
 
-// Moves device light i to the end of the reuse order (LTCG: i in ebx).
+// Moves device light i to the end of the reuse order.
 // FUNCTION: KERNEL 0x10006c30
-// FITTED: noinline keeps the original's out-of-line calls
 void __stdcall TouchLight(sLightTable *t, int i)
 {
     if (i < 8) {

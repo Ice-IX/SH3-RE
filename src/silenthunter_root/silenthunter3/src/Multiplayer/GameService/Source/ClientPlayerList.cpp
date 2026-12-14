@@ -73,5 +73,5 @@ ClientPlayer *ClientPlayerList::AddNext()
 // ClientPlayerList.cpp - the client's list of the session's players (game-service library,
 // Multiplayer.act, 0x10040650-0x10040960; the first reference to its __FILE__ string is the array new
 // on line 30, 0x100407b0).  Reconstruction: only the file name is attested; the class and member names
-// are FITTED (ClientPlayerList.h), and so is the compact layout of the first lines (it keeps line 30).
+// are ours (ClientPlayerList.h).
 // No /GS (docs/multiplayer.md).

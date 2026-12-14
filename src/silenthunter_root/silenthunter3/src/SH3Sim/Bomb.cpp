@@ -101,4 +101,4 @@ void amun_Bomb::Update(float dt)
     amun_DepthCharge::Update(dt);
 }
 // FUNCTION: SH3SIM 0x1001ee80 ??_ECSimBombNet@@UAEPAXI@Z
-//   the ICF survivor of the net controllers' ??_G (sim17: placed by its annotation)
+//   the ICF survivor of the net controllers' ??_G

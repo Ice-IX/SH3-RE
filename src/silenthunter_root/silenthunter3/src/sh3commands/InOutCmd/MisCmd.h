@@ -11,10 +11,7 @@ class MisCmd : public InOutCmd
 public:
     enum { CLASS_ID = 0x9fda3927 };
 
-    MisCmd(sRuntimeInstance **list);   // defined in MisCmd.cpp behind CheckClosestContacts: the first user of the
-    // implicit ~InOutCmd, so it is compiled in the end phase and the vftable members (IsKindOf)
-    // follow it there; CreateInstance waits for it.  (DECLARE_INOUTCMD_CLASS stays on line 40:
-    // it is CreateInstance's __LINE__.)
+    MisCmd(sRuntimeInstance **list);   // defined in MisCmd.cpp
 
     INOUTCMD_ISKINDOF(MisCmd)
     virtual void Reset();

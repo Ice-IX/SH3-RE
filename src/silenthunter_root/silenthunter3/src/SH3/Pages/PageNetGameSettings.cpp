@@ -119,7 +119,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
                 STAB_DO(StabFmtCut(text, sizeof(text), fmt, "d", 0, m_humanPlayers)) STAB_ORIG(sprintf(text, fmt, m_humanPlayers))   // UI-12
                 if (g_pExitPrompt_r3->Ask("", text, 0) == 1)
                     return 0;
-                itoa(STAB_SEL(m_humanPlayers > 0 ? m_humanPlayers : 1, m_humanPlayers), g_pGame->m_net.m_maxPlayers, 10);   // GA-13: not a 0-player session   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
+                itoa(STAB_SEL(m_humanPlayers > 0 ? m_humanPlayers : 1, m_humanPlayers), g_pGame->m_net.m_maxPlayers, 10);   // GA-13: not a 0-player session   // the old CRT name (oldnames.lib)
             }
             STAB_DO(const char* s = ((CListBoxH*)m_list)->SelText(); if (!s || strlen(m_dir) + 2 * strlen(s) + 6 > sizeof(path)) { g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), g_MenuStrings.GetString(0xcb7)); break; }) sprintf(path, "%s%s/%s.mis", m_dir, ((CListBoxH*)m_list)->SelText(), ((CListBoxH*)m_list)->SelText());   // GA-12: path[1024]
             size = 0;

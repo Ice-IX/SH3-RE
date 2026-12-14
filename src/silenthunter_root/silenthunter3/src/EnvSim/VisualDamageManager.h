@@ -1,6 +1,5 @@
 // VisualDamageManager.h - forwards the game's hit events to the VisualDamage controllers
 // (EnvSim.act; __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\VisualDamageManager.h").
-// EngAlloc lines 24 (Clone) and 39 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_VISUALDAMAGEMANAGER_H
 #define ENVSIM_VISUALDAMAGEMANAGER_H
 #include "EnvSim.h"

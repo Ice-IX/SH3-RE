@@ -1,5 +1,4 @@
-// MeshAnimation.cpp - "MeshAnimation" (SH3Controllers.act, __FILE__ .\MeshAnimation.cpp).
-// ComputeNormals and Action follow the original (2026-11-04).
+// MeshAnimation.cpp - "MeshAnimation" (SH3Controllers.act).
 #include "MeshAnimation.h"
 #include "../Stability/Stability.h"
 MeshAnimationClass g_MeshAnimationClass;
@@ -13,7 +12,7 @@ void MeshAnimation::ComputeNormals(sGeometry *geo)
     STAB_RET(!geo->normals || !geo->faces || !geo->faceIndices) float (*v)[3] = geo->vertices;
     memset(geo->normals, 0, geo->numVertices * sizeof(float[3]));
     for (int i = 0; i < geo->numFaces; i++) {
-        float *plane = (float *)geo->faces + 4 * i;   // the face table is re-read for every face (as the original)
+        float *plane = (float *)geo->faces + 4 * i;   // the face table is re-read for every face
         int *f = geo->faceIndices[i];
         float e[3], *a = v[f[0]], *b = v[f[1]];
         plane[0] = a[0] - b[0];
@@ -48,7 +47,7 @@ void MeshAnimation::ComputeNormals(sGeometry *geo)
 // (with per-face extra data when a BumpMap controller, class 0x180FF4A7, is present).  Each
 // frame, when the object is visible and the geometry changed, ComputeNormals recomputes the
 // face planes and vertex normals and the draw list is refreshed; BeforeRender/AfterRender
-// have the renderer normalize the normals.  (The lines above keep EngAlloc on 60-62, 69.)
+// have the renderer normalize the normals.
 // FUNCTION: SH3CONTROLLERS 0x1000b480
 void MeshAnimation::Action(float dt)
 {
@@ -57,7 +56,7 @@ void MeshAnimation::Action(float dt)
     if (!g)
         return; STAB_RET(!(g->sharedFlags & 1) && (!g->source || !g->source->faces || !g->source->vertices || !g->source->normals))   // COL-73: a clone whose source has no faces/vertices/normals
     if (!(g->sharedFlags & 1)) {
-        memcpy(g->faces = EngAlloc(g->numFaces << 4, __FILE__, __LINE__), g->source->faces, g->numFaces << 4); //@L60
+        memcpy(g->faces = EngAlloc(g->numFaces << 4, __FILE__, __LINE__), g->source->faces, g->numFaces << 4);
         memcpy(g->vertices = (float (*)[3])EngAlloc(g->numVertices * sizeof(float[3]), __FILE__, __LINE__), g->source->vertices, g->numVertices * sizeof(float[3]));
         memcpy(g->normals = (float (*)[3])EngAlloc(g->numVertices * sizeof(float[3]), __FILE__, __LINE__), g->source->normals, g->numVertices * sizeof(float[3]));
         sController *c = (sController *)g->controllers; g->sharedFlags |= 1;
@@ -66,7 +65,7 @@ void MeshAnimation::Action(float dt)
     if (!g->drawList) {
         bool mod = ((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, 0x180FF4A7, 0) != 0;   // the render controllers (BumpMap)
         if (!g->_unk_0x64 && mod)
-            g->_unk_0x64 = EngAlloc(g->numFaces << 2, __FILE__, __LINE__); //@L69
+            g->_unk_0x64 = EngAlloc(g->numFaces << 2, __FILE__, __LINE__);
         sGeometry *src = g->source;
         g->source = 0;
         g->CreateDrawList(true, true, false, true);

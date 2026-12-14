@@ -2,7 +2,7 @@
 // orders and objectives.
 // TU name reconstructed; code 0x4766e0-0x477490, .rdata 0x524698-0x52473f.
 // This TU keeps the ICF-folded `if (m_state == 1) MenuPage::Action(dt)` (0x476980) shared
-// by the binocular, mission order and 37mm pages (and worker D's PageFore/background).
+// by the binocular, mission order and 37mm pages (and PageFore/background).
 #include "PagesF_ext.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
@@ -10,9 +10,7 @@
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the patrol orders, the log books
 
 unsigned int g_ObjectiveColors[3] = { 0x3d2a9cff, 0x207220ff, 0xb72222ff }; int g_LineHeight = 5;   // .data 0x53cbd0 (per state), 0x53cbdc
-  // FITTED emission-order device (codegen-recipes item 103): an empty inline defined at the end of the TU; its callers wait for its IL, so they follow ??_G as in sh3.exe
-// Image: sh3.exe.  (No lines may be added above this point: the last line's comment refers to
-// line 9.)  The in-game orders page: either the mission's objectives (single missions: objectives
+// Image: sh3.exe.  The in-game orders page: either the mission's objectives (single missions: objectives
 // of type 0, then those of type 1, each with its state) or, in a career, the patrol orders --
 // "reach grid <m_64>" and "patrol grid <m_64> for 24 hours" -- with done / not done.  State
 // colours g_ObjectiveColors: 0 pending (blue), 1 done (green), 2 failed (red); state names are
@@ -20,7 +18,7 @@ unsigned int g_ObjectiveColors[3] = { 0x3d2a9cff, 0x207220ff, 0xb72222ff }; int 
 class CPageMissionOrder : public MenuPage {
 public:
     CPageMissionOrder(MenuItem* parent, const char* name);
-    virtual ~CPageMissionOrder();   // defined after Action (FITTED: ??_G then waits for its IL)
+    virtual ~CPageMissionOrder();   // defined after Action
     virtual int Message(int msg, unsigned int a, unsigned int b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
@@ -291,4 +289,4 @@ void CPageMissionOrder::Draw(void* cam)
 void CPageMissionOrder::Back()
 {
     MenuPage::Back();
-}   // FITTED, see line 9
+}

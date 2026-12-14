@@ -1,7 +1,7 @@
 // Dials.cpp -- sh3.exe 0x4a1080-0x4a29bf (TU boundaries: Menu/TU_MAP.md).
 // The gui dials manager (g_pGuiDials, data/menu/cfg/Dials.cfg).  The file name comes from
 // the __FILE__ string "../Menu\Gui\Dials.h": the header is reached through /I ../Menu.
-// Functions defined in Dials.h are annotated here (sh3match reads annotations from the .cpp).
+// Functions defined in Dials.h are annotated here.
 #include "Gui\Dials.h"
 #include "MenuStub.h"
 #include <stdio.h>
@@ -423,7 +423,3 @@ CGuiDials::~CGuiDials()
     m_dials = 0;
     m_count = 0;
 }
-
-// FITTED (ordering only): CDial::Update is defined after its caller CGuiDials::Update.  Under /Ob2 the
-// caller is then compiled after it and behind CGuiDials::Load (which waits one function for the ??_H it
-// generates), giving the original order 0x4a26c0, 0x4a2780, 0x4a2870.

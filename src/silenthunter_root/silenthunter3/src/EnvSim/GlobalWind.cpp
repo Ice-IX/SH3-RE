@@ -49,7 +49,7 @@ void GlobalWind::Action(float dt)
     }
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10004b30
 // GlobalWind::Clone
 // FUNCTION: ENVSIM 0x10004b70

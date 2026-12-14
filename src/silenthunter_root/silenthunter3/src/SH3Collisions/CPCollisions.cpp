@@ -10,7 +10,7 @@
 // SH3CollisionEffects::OnCollision -> ColisionableObject::HitDamage (its hull GetDamage call, the only call
 // site at that depth), and edi (HitDamage's `this`) must be the player's ColisionableObject, reached as
 // g_pSim +0xc4 (m_loader) +0x2240 (World()) +0x24 (first controller) +0x4c.  Natively the same events are
-// selected on the path itself, without a return address (so the native Kernel needs no layout device):
+// selected on the path itself, without a return address:
 //   * OnCollision passes its SH3CollisionEffects as HitDamage's second argument (`zones`, which HitDamage
 //     never reads; 0 with the feature off, and 0 from every other type-3 caller: OnImpact);
 //   * HitDamage, for type 3 with that argument, calls CPCol_HullBegin before its hull GetDamage call and

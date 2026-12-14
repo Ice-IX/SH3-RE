@@ -1,6 +1,5 @@
 // SdShipCtl.cpp - "ShipSound": engine, propeller, ship wake and sinking sounds of a ship, with a
-// low-detail mix beyond LodDistance, and the hydrophone targets of the ship (SH3Sound.act,
-// __FILE__ .\SdShipCtl.cpp; EngAlloc lines 27-28 must stay).
+// low-detail mix beyond LodDistance, and the hydrophone targets of the ship (SH3Sound.act).
 #include <stdio.h>
 #include "SdShipCtl.h"
 #include "../Utils/Utils.h"
@@ -12,7 +11,6 @@ int g_nShipCount;
 sRuntimeInstance *CreateController(char *name, sRuntimeInstance **list, void *target, bool reset, unsigned int id0, unsigned int id1);
 
 template <> TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass();
-//@@PAD 27
 // FUNCTION: SH3SOUND 0x10005540
 template <> TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass() { ExportClass("ShipSound", "Manages all sounds on a ship.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("StdByMaxRpm", "float", "At standard RPM the sounds parameters are default", (void *)0x48, 4,
     new(__FILE__, __LINE__) CCopyProp("LodDistance", "float", "Distance where low sound detail is activated (engine units)", (void *)0x50, 4, NULL))); }
@@ -22,7 +20,7 @@ SdShipCtl::SdShipCtl(sRuntimeInstance **list, sObject *owner) : TRuntime<SdShipC
 {
     for (int i = 0; i < 5; i++)
         m_pSound[i] = 0;
-    m_fStdByMaxRpm = 0.5f; m_fPitch = 1.0f; m_fPropPitch = 1.0f; m_fVolume = 100.0f; m_fLodDistance = 30.0f;   // before the zeros (ss5: store order)
+    m_fStdByMaxRpm = 0.5f; m_fPitch = 1.0f; m_fPropPitch = 1.0f; m_fVolume = 100.0f; m_fLodDistance = 30.0f;
     m_pEngine = 0; m_pHydro = 0; m_pHydroProp = 0; m_fMaxRpm = 0; m_fRpm = 0; m_bLowDetail = false; m_bSinking = false; m_nId = 0;
 }
 
@@ -34,7 +32,7 @@ SdShipCtl::SdShipCtl(SdShipCtl &other) : TRuntime<SdShipCtl, 804515736, sRenderC
     m_pEngine = 0; m_pHydro = 0; m_pHydroProp = 0;
     m_fStdByMaxRpm = other.m_fStdByMaxRpm; m_fMaxRpm = other.m_fMaxRpm; m_fRpm = other.m_fRpm; m_fPitch = other.m_fPitch;
     m_fPropPitch = other.m_fPropPitch; m_fVolume = other.m_fVolume; m_fLodDistance = other.m_fLodDistance;
-    m_bLowDetail = other.m_bLowDetail; m_bSinking = false; m_nId = 0;   // store order FITTED (ss5)
+    m_bLowDetail = other.m_bLowDetail; m_bSinking = false; m_nId = 0;
 }
 
 // Debug display: the ship's rpm / reference rpm, pitches and volume at its screen position ("*": low detail)
@@ -289,7 +287,7 @@ template <> TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::Ru
 template <> TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::rtClass{};
 #endif
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: SH3SOUND 0x100055f0
 //   TRuntime<SdShipCtl>::GetClassID
 // FUNCTION: SH3SOUND 0x10005600

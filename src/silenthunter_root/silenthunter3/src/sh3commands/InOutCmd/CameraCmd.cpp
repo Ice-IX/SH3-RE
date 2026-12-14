@@ -10,7 +10,6 @@ int g_CameraCmdLink;
 CameraCmdClass g_CameraCmdClass;
 
 // Byte flag deep inside the player unit state; set while the outside views stay on the current view.
-// Not `static` (FITTED linkage): DoCommand keeps no value in ecx across the calls (codegen-recipes 33).
 // FUNCTION: SH3 0x00514d40
 inline bool IsViewLocked()
 {
@@ -24,7 +23,6 @@ inline bool IsViewLocked()
 }
 
 // Inlined into CameraCmdClass::CreateInstance; the out-of-line copy was dropped by the linker.
-// FITTED (emission order): defined after IsViewLocked it emits the vftable members there.
 CameraCmd::CameraCmd(sRuntimeInstance **list)
     : InOutCmd(list), m_camera(0), m_moveSpeed(5.0f), m_rotSpeed(0.2f), m_slowFactor(0.1f),
       m_lockedView(false), m_noAutoView(false), m_unk58(0), m_lastCamera(-1)
@@ -115,9 +113,7 @@ bool CameraCmd::IsTargetInList(sRefTarget *target, bool *beyond)
 // FUNCTION: SH3 0x00515030
 // CameraCmd::SelectTarget (inline in CameraCmd.h)
 
-// FITTED (emission order, code unchanged): SelectTarget (CameraCmd.h) reaches FindTaggedObject through this
-// inline.  Its IL comes after SelectTarget's, so SelectTarget is compiled in the end phase, after ??_GCameraCmd
-// and before CreateInstance, as in sh3.exe.
+// SelectTarget (CameraCmd.h) reaches FindTaggedObject through this inline.
 inline sObject *CamFindTaggedObject(sObject *obj, int id)
 {
     return FindTaggedObject(obj, id);

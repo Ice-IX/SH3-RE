@@ -7,7 +7,7 @@
 
 #define DCRACK_CLASSID          0x36C9E4E5
 
-// A charge record (8 bytes).   // FITTED
+// A charge record (8 bytes).
 // An "ammo_storage" entry: m_n0 the amun_DepthCharge prototype object, m_n4 the charges left.
 struct SDCRackRec
 {
@@ -28,7 +28,7 @@ public:
     float       m_fD8, m_fDC, m_fE0;        // +0xD8  the animation's last key interval; (int) charges still to drop; (int) the record dropped
     SSimAutoList m_List;                    // +0xE4  in the ship's list of racks (unit_Ship::m_pRacks)
 
-    wpn_DCRack(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    wpn_DCRack(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_nAC = 0;
         m_pB0 = 0;

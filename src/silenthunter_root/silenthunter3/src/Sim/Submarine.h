@@ -12,7 +12,7 @@
 
 extern float g_fSimNullRef;                 // 0x10045990 (.bss; defined in a TU not written yet)   // our name
 
-// A setting group referring to g_fSimNullRef (24 bytes).   // FITTED
+// A setting group referring to g_fSimNullRef (24 bytes).
 // The first 16 bytes hold the properties as loaded (m_f0 the range in miles, m_f8 the speed for it in
 // knots) until Init turns them into two doubles: the capacity and what is left (J).  +0x10 the
 // current use (W; the int view is the constructor's), +0x14 -> the store's damage value.
@@ -26,7 +26,7 @@ struct SSub358
     float *m_p14;
 };
 
-// The battery/air group: two owned buffers at +0x08/+0x0C (40 bytes).   // FITTED
+// The battery/air group: two owned buffers at +0x08/+0x0C (40 bytes).
 struct SSub370
 {
     float *m_pOn, *m_pDamage;               // +0x00  bound game values (as SShip300): motors on, motor damage
@@ -35,7 +35,7 @@ struct SSub370
     int    m_n1C, m_n20, m_n24;
 };
 
-// 32 bytes.   // FITTED
+// 32 bytes.
 // The battery, as SSub358: the loaded properties, after Init the capacity and the charge (J); +0x10 the
 // drain (W, < 0 charging).
 struct SSub398
@@ -56,28 +56,27 @@ class obj_Extensible;
 
 // A tank (20 bytes): volume, flood rate, level, ordered level, a blowing flag (m_bBlowing, the
 // first byte of m_f10).  Volume in kg of water (displacement difference share), level and order 0..1.
-// Vent floods through the vents at (p - 1) / p x rate: nothing at the surface.  The fill steps are out of line in the original (this ecx, the submarine edx).   // FITTED
+// Vent floods through the vents at (p - 1) / p x rate: nothing at the surface.
 struct SSub41C
 {
     float  m_f0, m_f4, m_f8, m_fC;
     union { float m_f10; bool m_bBlowing; };   // +0x10
 
     bool Blow(unit_Submarine *s, float p, float dt, float lim);    // 0x1000a690
-    bool Pump(unit_Submarine *s, float p, float dt);   // 0x1000a770 (FITTED noinline: out of line in the original)
-    bool Flood(unit_Submarine *s, float p, float dt);  // 0x1000a7d0 (FITTED noinline: out of line in the original)
-    // flood through the vents by the pressure p (inline; FITTED helper: the original does not share
-    // the level's address with the tests around it)
+    bool Pump(unit_Submarine *s, float p, float dt);   // 0x1000a770
+    bool Flood(unit_Submarine *s, float p, float dt);  // 0x1000a7d0
+    // flood through the vents by the pressure p
     void Vent(float p, float dt) { SimApproach(&m_f8, m_fC, (p - 1.0f) * m_f4 / (p * m_f0), dt); }
 };
 
-// A reference with two values (12 bytes).   // FITTED
+// A reference with two values (12 bytes).
 struct SSubRef
 {
     float *m_p0;
     float  m_f4, m_f8;
 };
 
-// 16 bytes.   // FITTED
+// 16 bytes.
 struct SSub478
 {
     float  m_f0, m_f4, m_f8, m_fC;
@@ -243,8 +242,8 @@ public:
     virtual void vf43(float depth, bool on);                               // 43 0x1000abb0 (the ordered depth)
     virtual void vf44(bool charge);                                        // 44 0x10009e00
 
-    void SetEngines(SShip300 *e);                                          // 0x10009d70 (this eax, e edi)   // our name
-    float Vent(SSub41C *t, float p, float dt);                             // 0x1000a830 (this ecx, t edx)   // our name
+    void SetEngines(SShip300 *e);                                          // 0x10009d70   // our name
+    float Vent(SSub41C *t, float p, float dt);                             // 0x1000a830   // our name
     void DepthCtl(float depth);                                            // 0x1000a8d0   // our name
 };
 

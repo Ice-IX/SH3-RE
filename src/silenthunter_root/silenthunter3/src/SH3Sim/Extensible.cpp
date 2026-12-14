@@ -5,7 +5,7 @@
 // 0x1002e730-0x1002f66f.  Whether Snorkel, ConningTower and Pendulum were separate objects is not
 // known (their initializers are XCU slots 52-54).  The inline members (GetClassID, IsKindOf,
 // Clone, CreateInstance) lie in TU 31's class-definition block in the original
-// (0x1002de70-0x1002e45f); our link emits them here.  Member names are ours.
+// (0x1002de70-0x1002e45f); defined here.  Member names are ours.
 #include "Extensible.h"
 #include "SimMath.h"
 #include "SimUnit.h"
@@ -335,7 +335,7 @@ void obj_Snorkel::Update(float dt)
 }
 
 // ---------------------------------------------------------------- CSimRotLink, CSimRotAngle (SimParts.h)
-// (SimRotate is Submarine.cpp's 0x1000ba80; LTCG inlines it here)
+// (SimRotate is Submarine.cpp's 0x1000ba80, inlined here)
 // FUNCTION: SH3SIM 0x1002f020
 void CSimRotLink::Action(float)
 {
@@ -415,7 +415,7 @@ void obj_Pendulum::Update(float dt)
 {
     CSimUnit *h = (CSimUnit *)m_Link.m_pTarget;
     sObject *obj = (sObject *)target;
-    if (dt <= 0.0005f || *(float *)&h->m_nF0 <= 0.0005f)    // (P8: the original's form; a NaN dt goes on)
+    if (dt <= 0.0005f || *(float *)&h->m_nF0 <= 0.0005f)    // (a NaN dt goes on, as 1.4b)
         return;
     float old[3];
     old[1] = m_aB4[1];
@@ -435,10 +435,10 @@ void obj_Pendulum::Update(float dt)
     a[0] *= k;
     a[1] *= k;
     a[2] *= k;
-    float *a2 = &a[2];             // (P8: a[2] squared from memory, as the original: not the x87 copy)
+    float *a2 = &a[2];
     float l2 = *a2 * *a2 + a[1] * a[1] + a[0] * a[0];
     if (l2 > 1.0f) {
-        float y, l2m = l2;                  // (P8: the bit trick on a stored copy, l2 itself stays in the x87)
+        float y, l2m = l2;
         *(int *)&y = 0x5F3485BD - (*(int *)&l2m >> 1);
         y = (1.5f - y * y * l2 * 0.5f) * y;
         a[0] *= y;
@@ -491,10 +491,10 @@ void obj_Pendulum::Update(float dt)
     obj->local.flag = true;
 }
 // FUNCTION: SH3SIM 0x10031c10
-//   dynamic initializer ($E4; gap2)
+//   dynamic initializer ($E4)
 // FUNCTION: SH3SIM 0x10032630
-//   dynamic initializer ($E5; gap2)
+//   dynamic initializer ($E5)
 // FUNCTION: SH3SIM 0x10032660
-//   dynamic initializer ($E8; gap2)
+//   dynamic initializer ($E8)
 // FUNCTION: SH3SIM 0x10032690
-//   dynamic initializer ($E11; gap2)
+//   dynamic initializer ($E11)

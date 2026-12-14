@@ -1,11 +1,7 @@
 // StdAfx.h -- common includes of the SimData.dll sources (SIMDATA_EXPORTS build).
 //
-// Order matters for cl's /Yu code emission (re/docs/simdata.md): inline functions defined in
-// the PCH *ahead of* SimData.h's classes (windows.h, math.h, <map>) delay the generation of the
-// classes' compiler-generated members (??_E, adjustor thunks) to the end of every object.  So
-// SimData.h comes right after the engine headers, and windows.h and math.h after it.  <map> is not in
-// the PCH at all: UnitNames.cpp and Mission.cpp include it (logic_error::what with c_str inlined, no
-// 68th import; head-node _Buynode before the value one; re/docs/simdata.md "Fourth pass").
+// SimData.h comes right after the engine headers, and windows.h and math.h after it.  <map> is
+// not in the PCH: UnitNames.cpp and Mission.cpp include it.
 #ifndef SIMDATA_STDAFX_H
 #define SIMDATA_STDAFX_H
 

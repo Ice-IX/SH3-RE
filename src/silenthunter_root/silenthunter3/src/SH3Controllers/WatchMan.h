@@ -1,8 +1,6 @@
 // WatchMan.h - "WatchMan" (a watch man on the deck: sweeps a sector, turns to contacts) and
-// "WatchOfficer" controllers (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// sh3controllers\WatchMan.h"; EngAlloc lines 30, 68, 87 and 110 must stay).  The watch interface
-// IWatchMan is in SH3CtlCommon.h (its header is not attested).  Names not attested except the
-// class, property and action names.
+// "WatchOfficer" controllers.  The watch interface IWatchMan is in SH3CtlCommon.h (its header is
+// not attested).  Names not attested except the class, property and action names.
 #ifndef SH3CONTROLLERS_WATCHMAN_H
 #define SH3CONTROLLERS_WATCHMAN_H
 #include "SH3CtlCommon.h"
@@ -65,7 +63,7 @@ public:
     sRuntimeInstance *m_pSpeakingTrumpet;   // +0x48  "SpeakingTrumpet"
 
     inline WatchOfficer(sRuntimeInstance **list) : sController(list) { m_pSocleUZO = 0; m_pSpeakingTrumpet = 0; }
-    inline WatchOfficer(WatchOfficer &other) : sController(other) { m_pSocleUZO = 0; m_pSpeakingTrumpet = 0; }   // not copied (the original stores 0: rsw pass logic fix)
+    inline WatchOfficer(WatchOfficer &other) : sController(other) { m_pSocleUZO = 0; m_pSpeakingTrumpet = 0; }   // not copied (1.4b stores 0)
     virtual ~WatchOfficer() {}
     virtual unsigned int GetClassID() { return WATCHOFFICER_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATCHOFFICER_CLASSID || sController::IsKindOf(id); }

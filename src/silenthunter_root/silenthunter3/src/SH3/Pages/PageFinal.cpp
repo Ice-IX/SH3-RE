@@ -32,7 +32,7 @@
 #define CP_FINAL_CREW_W(w)                  w
 #define CP_FINAL_CREW_D(d)                  d
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 15: no line moves)
+#include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): date, campaign day, crew, logs, sunk units
 
@@ -395,7 +395,7 @@ inline CCareer* CareerF()
 // career a normal end shows "dock at <base>" (string 0x97) when a friendly base is within 25000,
 // else the "return to base" (below 100% realism) or "end patrol" text; abnormal ends show their
 // title.  The page then freezes the game view (time stopped two frames later, "Final" context).
-// FUNCTION: SH3 0x00455f60 (the end state read into an int in both branches; the title's string id is a local behind an assertion, `__assume` in release: FITTED text, codegen-recipes item 160 -- the id stays a colourer variable, so the titles[] load is no rotation pick, and it is one more register value in the block that decides the 0x98 strcpy's dl / ecx)
+// FUNCTION: SH3 0x00455f60
 void CPageFinal::ResetAlpha()
 {
     MenuPage::ResetAlpha();

@@ -84,8 +84,7 @@ public:
             m_pos = m_savedPos;
         }
     }
-    // a member template (NetStream.inl): its two instances are emitted with the end-of-TU
-    // template instances, after const_iterator::_Dec (0x100033f0/0x10003460)
+    // a member template (NetStream.inl; instances 0x100033f0/0x10003460)
     template <class T> bool Serialize(T &v);
 };
 

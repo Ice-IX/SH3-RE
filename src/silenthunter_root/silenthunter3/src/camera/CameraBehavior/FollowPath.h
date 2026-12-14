@@ -1,8 +1,7 @@
-// FollowPath.h - CFollowPath, the exported render controller that moves its object along a chain
-// of Bezier waypoints (original name and directory: __FILE__ "e:\ubi_projects\silenthunter_root\
-// silenthunter3\src\camera\camerabehavior\FollowPath.h"; EngAlloc line 69 must stay).  The
-// exported inline members IsKindOf and SetSpeedCoef are emitted with the class definition, at the
-// start of FollowPath.obj (0x100052a0).  re/docs/camerabehavior.md.
+// FollowPath.h - CFollowPath, the exported render controller that moves its object along a chain of
+// Bezier waypoints (name attested by __FILE__).  IsKindOf and SetSpeedCoef are
+// exported inline members (from 0x100052a0).
+// re/docs/camerabehavior.md.
 #ifndef CAMERABEHAVIOR_FOLLOWPATH_H
 #define CAMERABEHAVIOR_FOLLOWPATH_H
 #include "CBCommon.h"
@@ -58,7 +57,7 @@ public:
     IBezierWP *GetFirstBezierWP(); CFollowPath *GetTargetFP(); void Initialize();
     void CheckForEvents(float from, float to, IBezierWP *wp); void ActionMove(float dt, sBezier *bz, IBezierWP *next, float (&pos)[3]);
 };
-#ifdef CAMERABEHAVIOR_EXPORTS    // the runtime class is the camera DLL's own (blank lines kept: __LINE__ 69)
+#ifdef CAMERABEHAVIOR_EXPORTS    // the runtime class is the camera DLL's own
 class CRuntimeFollowPath : public CRuntimeProps
 {
 public:

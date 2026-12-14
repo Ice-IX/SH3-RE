@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "SubCmd.h"
-extern const float g_sc5320ec = 0.0f; extern const float g_sc5320f0 = 20.0f; extern const float g_sc5320f4 = 0.78f; static const float s_fMaxFloor = 25.0f; extern const float g_sc5320fc = 5.0f; extern const float g_sc532100 = -1e10f;   // the object's plain .rdata 0x5320ec-0x532104 in definition order (fableL7): s_fMaxFloor 0x5320f8 is read by ExecuteCmd (0x512a7c); no code reads the other five: FITTED (named constants whose uses fold; names unknown, and 0x5320ec may be padding instead of a 0.0f)
+extern const float g_sc5320ec = 0.0f; extern const float g_sc5320f0 = 20.0f; extern const float g_sc5320f4 = 0.78f; static const float s_fMaxFloor = 25.0f; extern const float g_sc5320fc = 5.0f; extern const float g_sc532100 = -1e10f;   // .rdata 0x5320ec-0x532104: s_fMaxFloor 0x5320f8 is read by ExecuteCmd (0x512a7c); no code reads the other five (names unknown)
 int g_SubCmdLink;
 
 // FUNCTION: SH3 0x0051bbb0
@@ -11,13 +11,6 @@ int g_SubCmdLink;
 // FUNCTION: SH3 0x0051cef0
 // its atexit destructor (.text$yd, compiler-generated `_$E2`)
 SubCmdClass g_SubCmdClass;
-
-// FITTED (emission order, no code): an empty inline defined on the last line of the file.  Its callers
-// are end-phase functions: sh3.exe has the constructor, its vftable members and the three adjustor
-// thunks first in the end phase (thunks follow an end-phase vftable user), then Reset ..
-// CheckCrewChanges, and a second sweep CreateInstance, Update, FireTorpedo, NextGunCamera, ExecuteCmd:
-// GetCrewMask waits too, so the in-class UpdateSub (first in the deferred list) and its users miss
-// sweep 1; Update is defined before CheckCrewChanges for the same reason.
 
 inline CGameSim *GetGame()
 {
@@ -253,7 +246,7 @@ void *SubCmd::GetInterface(unsigned int iid, unsigned short role)
 
 // FUNCTION: SH3 0x00510e40
 int SubCmd::GetCrewMask()
-{     // FITTED (emission order)
+{
     CTDC *sel = g_pSubWeapon->m_pTDC;
     int mask = 0;
     for (int i = 0; i < sel->GetTubeCount(); i++)
@@ -294,7 +287,7 @@ SubCmd::SubCmd(sRuntimeInstance **list)
 
 // FUNCTION: SH3 0x00510fd0
 void SubCmd::Reset()
-{     // FITTED (emission order)
+{
     sController::Reset();
     m_lastTextID = m_lastValue = m_lastValueText = 0;
     m_gunCamera = -1;
@@ -318,7 +311,7 @@ void SubCmd::Reset()
 
 // FUNCTION: SH3 0x005110c0
 void SubCmd::ShowMessage(int type, int textID, int category, int value, bool once)
-{     // FITTED (emission order)
+{
     bool same = textID == m_lastTextID && value == m_lastValue;
     m_lastTextID = textID;
     m_lastValue = value;
@@ -342,7 +335,7 @@ void SubCmd::ShowMessage(int type, int textID, int category, int value, bool onc
 
 // FUNCTION: SH3 0x005111a0
 void SubCmd::ShowMessageText(int type, int textID, int category, int valueTextID, bool once)
-{     // FITTED (emission order)
+{
     bool same = textID == m_lastTextID && valueTextID == m_lastValueText;
     m_lastTextID = textID;
     m_lastValueText = valueTextID;
@@ -359,7 +352,7 @@ void SubCmd::ShowMessageText(int type, int textID, int category, int valueTextID
 
 // FUNCTION: SH3 0x00511270
 void SubCmd::ShowMessage2f(int type, int textID, int category, float a, float b)
-{     // FITTED (emission order)
+{
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "ff", sizeof(text), 0)) sprintf(text, fmt_, (double)(int)a, (double)(int)b); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), (double)(int)a, (double)(int)b))   // UI-12
     GetGame()->m_gameInfo->PostLogMessage(text, type, GetGame(), category, false, 0);
@@ -367,7 +360,7 @@ void SubCmd::ShowMessage2f(int type, int textID, int category, float a, float b)
 
 // FUNCTION: SH3 0x00511310
 void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
-{     // FITTED (emission order)
+{
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "d", sizeof(text), 0)) sprintf(text, fmt_, value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), value))   // UI-12
     GetGame()->m_gameInfo->PostLogMessage(text, type, GetGame(), category, false, 0);
@@ -375,7 +368,7 @@ void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
 
 // FUNCTION: SH3 0x00511380
 wpn_Cannon *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
-{     // FITTED (emission order)
+{
     wpn_Cannon *obj = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->target, index));
     if (obj) {
         obj->vf28(obj->m_n130 | 2);
@@ -434,7 +427,7 @@ bool SubCmd::FireGun()
 // (ReportTimeToCourseEnd / ReportRangeToCourseEnd).
 // FUNCTION: SH3 0x005115c0
 bool SubCmd::GetRouteInfo(sUnitContact *unit, double *time, double *distance)
-{     // FITTED (emission order)
+{
     CUnitInstance *holder;
     if (!unit || !(holder = unit->m_pSubObj) || !holder->m_unit || holder->m_unit->m_waypoints.m_size <= 0)
         return false;
@@ -578,7 +571,7 @@ void SubCmd::CheckCrewChanges()
 // FUNCTION: SH3 0x00511b10
 /* SubCmdClass::CreateInstance() (DECLARE_INOUTCMD_CLASS in SubCmd.h) */
 
-// FUNCTION: SH3 0x00511ba0 (reconstructed, 2248 bytes + int3 pad = 2256; FITTED: the redundant `(float)(...)` around the angle product places the dead `add r,0Bh` of the m_fParams index before the `fcom`, 0x511ed1/0x51224d)
+// FUNCTION: SH3 0x00511ba0
 // AimTorpedo's float arguments: the TDC's run speed and depth setting, the gyro angle, the run time, the spread
 // (sh3.exe copies them as raw dwords).
 bool SubCmd::FireTorpedo()
@@ -788,12 +781,9 @@ inline int FloatToIndex(float x)
     return *(int *)&x & 0x7fffff;
 }
 
-// FUNCTION: SH3 0x00512570  (switch on CMD_ID(cmd) - 0x16, byte table 0x513864 -> jump table 0x5136c8; the three float call results are comma operands, FITTED: codegen-recipes item 155)
+// FUNCTION: SH3 0x00512570  (switch on CMD_ID(cmd) - 0x16, byte table 0x513864 -> jump table 0x5136c8)
 // Every order is first offered to the crew AI (Game +0x7f0).  p1..p3 carry float bits for the
 // float orders.  Derived orders recurse into ExecuteCmd or are posted with SendCommand.
-// FITTED: the nested `if (cmd) { .. if (m_sub) { .. return 0; } } return -1;` (one shared -1 exit after the
-// cases, codegen-recipes 37), `*(float *)&p1 = ..` for the derived float orders (stored in p1's home as in
-// sh3.exe), the radar orders' `(g_pSubWeapon ? .. : 0)` re-test, the FloatToIndex helper name.
 int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
 {
     if (cmd) {
@@ -832,7 +822,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
             case CMD_Back_full:
             case CMD_Back_emergency:
             case CMD_All_stop: {
-                float speed = ((void)0, GetOrderSpeed(CMD_ID(cmd), m_bSilentRunning));   // FITTED: the call as the right operand of a comma (what a release-build assert-style macro leaves; codegen-recipes item 155): the result is a temp of its own and the bit copy is stored after the next push, as in sh3.exe
+                float speed = ((void)0, GetOrderSpeed(CMD_ID(cmd), m_bSilentRunning));
                 ExecuteCmd(CMD_Set_throttle, *(int *)&speed, 0, 0);
                 break;
             }
@@ -1021,7 +1011,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Rise_whole_periscope:
                 if (m_sub->m_pParts[0])
-                    m_sub->Message(3, 0, 0x41a00000);   // 20.0f (FITTED: the bits as a literal; a float local is stored, not folded)
+                    m_sub->Message(3, 0, 0x41a00000);   // 20.0f
                 break;
             case CMD_Lower_whole_periscope:
                 if (m_sub->m_pParts[0])
@@ -1029,7 +1019,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Stop_periscope:
                 if (m_sub->m_pParts[0]) {
-                    float h = ((void)0, m_sub->m_pParts[0]->GetHeight(false));   // FITTED: as the engine orders above (the store follows the m_sub reload)
+                    float h = ((void)0, m_sub->m_pParts[0]->GetHeight(false));
                     m_sub->Message(3, 0, *(unsigned int *)&h);
                 }
                 break;
@@ -1051,7 +1041,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Stop_obs_periscope:
                 if (m_sub->m_pParts[1]) {
-                    float h = ((void)0, m_sub->m_pParts[1]->GetHeight(false));   // FITTED: as above
+                    float h = ((void)0, m_sub->m_pParts[1]->GetHeight(false));
                     m_sub->Message(3, 1, *(unsigned int *)&h);
                 }
                 break;
@@ -1215,8 +1205,6 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
 
 // FUNCTION: SH3 0x00513980
 /* SubCmd::Execute() (SubCmd.h) */
-
-  // FITTED (emission order): see the declaration
 
 // A3-G2-21 (for SoundCmd.cpp's dive alarm): true when SubCmd::ExecuteCmd's CMD_Crash_dive case does nothing, i.e.
 // the crash depth is not below the boat (the same sub, settings and test as there).  No boat: false (the original).

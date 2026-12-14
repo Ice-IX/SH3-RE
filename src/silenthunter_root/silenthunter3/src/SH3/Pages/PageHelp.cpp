@@ -177,7 +177,7 @@ char* CPageHelp::ReadSection(FILE* f, int sep, const char* tab)
 // FUNCTION: SH3 0x00473700
 void CPageHelp::LoadHelp()
 {
-    char tab[16]; (void)&MenuStr;   // FITTED (no code): defers LoadHelp behind ??_G as in sh3.exe (TU_MAP "PCH users, 2026-11-10")
+    char tab[16]; (void)&MenuStr;   // `(void)&MenuStr': no code
     char path[MAX_PATH];
     sprintf(path, "DATA/Menu/%s_help.txt", GetLanguageStr(GetLanguage(0)));
     FILE* f = fopen(path, "rt");

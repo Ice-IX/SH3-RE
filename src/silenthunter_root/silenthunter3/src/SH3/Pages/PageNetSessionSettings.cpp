@@ -8,7 +8,7 @@ static const int s_offOn[2] = { 0xb, 0xa };
 static const int s_sessionType[2] = { 0xbf5, 0xbf6 };
 static const int s_visibility[2] = { 0xbf8, 0xbf7 };
 static const int s_difficulty[4] = { 0x8fe, 0x8ff, 0x900, 0x901 }; static const char s_editDigits[] = "0123456789-+";   // our name: the edit box charset, a plain .rdata object after the tables (0x525ab0, before the vftables)
-inline bool IsEditing(MenuEditBox* edit);   // FITTED: defined after Action (see the end of the file)
+inline bool IsEditing(MenuEditBox* edit);   // defined after Action (end of the file)
 // FUNCTION: SH3 0x00486eb0
 CPageNetSessionSettings::CPageNetSessionSettings(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x57000000)
@@ -126,6 +126,5 @@ void CPageNetSessionSettings::Action(float dt)
 
 // FUNCTION: SH3 0x00486fe0 CPageNetSessionSettings::`scalar deleting destructor'
 
-// FITTED (ordering only): the edit-box state read of Action as an inline defined after it.  Its late
-// IL defers Action behind ??_G as in the original (0x4872b0 after ??_G 0x486fe0); same code.
+// The edit-box state read of Action.
 inline bool IsEditing(MenuEditBox* edit) { return edit->m_editing; }

@@ -1,6 +1,5 @@
-// Playlist.h - the playlist controller "SoundPlaylist2" of Sound.act.  Original name and directory:
-// __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\Playlist.h", included
-// relative to the TU (EngAlloc lines 124 (Clone) and 160 (New) must stay).  "CPlaylist" is
+// Playlist.h - the playlist controller "SoundPlaylist2" of Sound.act (name attested by __FILE__
+// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\Playlist.h").  "CPlaylist" is
 // attested by its Trace messages; the member names and CPlaylistClass are not.  re/docs/sound.md.
 #ifndef SOUND_PLAYLIST_H
 #define SOUND_PLAYLIST_H
@@ -61,7 +60,7 @@ public:
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
 
     virtual sRuntimeInstance *Clone()
-    { return new(__FILE__, __LINE__) CPlaylist(*this); } //@L124
+    { return new(__FILE__, __LINE__) CPlaylist(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
 
@@ -89,7 +88,7 @@ public:
     virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
 
-        return new(__FILE__, __LINE__) CPlaylist(list, (sObject *)id0); //@L160
+        return new(__FILE__, __LINE__) CPlaylist(list, (sObject *)id0);
     }
 };
 

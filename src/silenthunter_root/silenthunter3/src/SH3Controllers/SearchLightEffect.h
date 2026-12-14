@@ -1,7 +1,6 @@
 // SearchLightEffect.h - the "SearchLightEffect" render controller: a search light's spot and halo
-// on the water surface (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// sh3controllers\SearchLightEffect.h"; EngAlloc lines 37 (Clone) and 49 (CreateInstance) must
-// stay).  Names not attested except the class and property names.
+// on the water surface (name attested by __FILE__).  Names not attested except the class and
+// property names.
 #ifndef SH3CONTROLLERS_SEARCHLIGHTEFFECT_H
 #define SH3CONTROLLERS_SEARCHLIGHTEFFECT_H
 #include "SH3CtlCommon.h"
@@ -47,7 +46,6 @@ public:
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
 // id: the sea object (the light works only on the water surface); behaviour and properties
 // are described in SearchLightEffect.cpp.
-// (These comment lines keep CreateInstance's EngAlloc on its original line, 49.)
     { return new(__FILE__, __LINE__) SearchLightEffect(list, id); }
 };
 

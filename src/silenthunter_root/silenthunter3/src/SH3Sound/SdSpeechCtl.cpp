@@ -1,4 +1,4 @@
-// SdSpeechCtl.cpp - "Speech": crew voices on two alternating sources (__FILE__ .\SdSpeechCtl.cpp, EngAlloc line 18).
+// SdSpeechCtl.cpp - "Speech": crew voices on two alternating sources (SH3Sound.act).
 #include "SdCommon.h"
 #include "../Utils/Utils.h"
 sRuntimeClass *g_pSoundSourceClass;
@@ -14,7 +14,6 @@ public:
     virtual bool IsSpeaking() { return m_pVoice[0] || m_pVoice[1]; }
 };
 // FUNCTION: SH3SOUND 0x10006260
-//@@PAD 18
 template <> TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::RuntimeClass::RuntimeClass() { ExportClass("Speech", "Speech Action Controller.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CStrProp("BaseFolder", "Folder used as a base for voices", (void *)0x48, 0x100, NULL)); }
 
 // Takes the voice folder from Utils (GetVoiceShortPath) once; frees each voice when it stops playing
@@ -58,7 +57,7 @@ void SdSpeechCtl::Speak(char *file)
         delete *v;
     *v = g_pSoundSourceClass ? (SoundSourceCtl *)g_pSoundSourceClass->CreateInstance(0, 0, 0) : 0;
     if (*v) {
-        bool underwater = g_nAmbientEnv == 3;   // evaluated before the priority store (sete cl)
+        bool underwater = g_nAmbientEnv == 3;   // evaluated before the priority store
         (*v)->category = 3;
         (*v)->is3D = target && underwater ? 1 : 0;
         char path[0x200];
@@ -106,7 +105,7 @@ template <> TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::Runtim
 template <> TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::RuntimeClass TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::rtClass{};
 #endif
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: SH3SOUND 0x100064e0
 //   SdSpeechCtl::IsSpeaking
 // FUNCTION: SH3SOUND 0x10006500

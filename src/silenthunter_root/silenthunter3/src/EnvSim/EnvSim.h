@@ -7,9 +7,8 @@
 
 #define GAMEROOT_CLASSID 0x775ABC28     // the game's scene root (game/scene.h)
 
-// out = tr * v (0x10003630, called by Float and GeneratorControl; cdecl, a COMDAT).  /Ob1 calls it
-// out of line, emitted ahead of the first TU that uses it (Float.cpp).  Name and home not attested.
-inline void VectorTransform(float (&out)[3], Transform3D &tr, float (&v)[3]) // FITTED: noinline device
+// out = tr * v (0x10003630, called by Float and GeneratorControl).  Name and home not attested.
+inline void VectorTransform(float (&out)[3], Transform3D &tr, float (&v)[3])
 {
     float x = tr.m[0][0] * v[0] + tr.m[0][1] * v[1] + tr.m[0][2] * v[2] + tr.t[0];
     float y = tr.m[1][0] * v[0] + tr.m[1][1] * v[1] + tr.m[1][2] * v[2] + tr.t[1];

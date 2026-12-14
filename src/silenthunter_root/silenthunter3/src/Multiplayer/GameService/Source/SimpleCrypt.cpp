@@ -4,7 +4,7 @@
 // nibble rotation), scrambled in 8-byte blocks by one of 0x4f1 permutations of eight positions and xored with two
 // sets of four key streams (key lengths 37..55).  Mode 1 uses only the first key set from a saved position (the
 // cipher state is left as it was).  The permutation table is built once (Init: 0x100413b0).  No /GS
-// (docs/multiplayer.md).  The class is declared in SimpleCrypt.h (nineteenth pass).
+// (docs/multiplayer.md).  The class is declared in SimpleCrypt.h.
 #include <string.h>
 #include "GameService.h"
 
@@ -15,7 +15,7 @@ extern "C" __declspec(dllimport) long __cdecl time(long *t);
 
 #define GS_PERMS    0x4f1
 
-// CSimpleCrypt: SimpleCrypt.h (nineteenth pass; through GameService.h)
+// CSimpleCrypt: SimpleCrypt.h (through GameService.h)
 
 // 0x10053760
 static const unsigned char s_KeyA[37] = {
@@ -200,8 +200,7 @@ void CSimpleCrypt::Unmix(char *p, int size)
         p[i] ^= p[i - 1];
 }
 
-// FITTED: `left` defined per block as size - i (stored after the entry test) and the short block copied by a byte
-// loop (cl makes it the guarded rep movs; memcpy changed the whole block's scheduling).
+// `left` is size - i per block; the short block is copied by a byte loop.
 // FUNCTION: MULTIPLAYER 0x10040a70
 void CSimpleCrypt::Scramble(char *p, int size)
 {
@@ -231,7 +230,6 @@ void CSimpleCrypt::Scramble(char *p, int size)
     }
 }
 
-// FITTED: as Scramble.
 // FUNCTION: MULTIPLAYER 0x10040c90
 void CSimpleCrypt::Unscramble(char *p, int size)
 {

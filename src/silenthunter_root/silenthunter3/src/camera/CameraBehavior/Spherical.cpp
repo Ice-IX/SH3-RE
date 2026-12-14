@@ -15,7 +15,7 @@ CSphericalMove::CSphericalMove(sRuntimeInstance **list, sObject *owner) : CFreeM
 {
     m_fMinRadius = 1.0f;
     m_fMaxRadius = 2.0f;
-    float *c = m_vCenter; c[0] = c[1] = c[2] = 0;  // FITTED (rsw pass): zeros through a float * local
+    float *c = m_vCenter; c[0] = c[1] = c[2] = 0;
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x1000a4e0
@@ -73,7 +73,7 @@ int CSphericalMove::Message(int msg, unsigned int p1, unsigned int p2)
     return 0;
 }
 
-// o = a - b (helper name is ours: Action matches only with the subtractions written through it)
+// o = a - b (helper name is ours)
 inline void SphSub(float *o, float *a, float *b) { o[0] = a[0] - b[0]; o[1] = a[1] - b[1]; o[2] = a[2] - b[2]; }
 // FUNCTION: CAMERABEHAVIOR 0x1000a6a0
 void CSphericalMove::Action(float dt)
@@ -122,4 +122,4 @@ void CSphericalMove::Action(float dt)
 // FUNCTION: CAMERABEHAVIOR 0x1000a830
 // CRuntimeSphericalMove::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x1000bad0
-// dynamic initializer (cbr pass, gap2_unannot)
+// dynamic initializer

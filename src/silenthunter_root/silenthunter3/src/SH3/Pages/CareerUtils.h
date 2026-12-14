@@ -4,7 +4,7 @@
 // are the callers' (see PagesK_ext.h / PagesI_ext.h).
 #pragma once
 
-bool IsCampaignOver();                          // 0x43deb0  (0/1 in eax; callers test al)
+bool IsCampaignOver();                          // 0x43deb0
 int MapRankIndex(int i);                        // 0x43def0
 void FindCrewSlotForQual(int* comp, int* slot, int qual);   // 0x43df60  (-1/-1: not found)
 void CheckEquipmentCrewSlot(int k);             // 0x43e050

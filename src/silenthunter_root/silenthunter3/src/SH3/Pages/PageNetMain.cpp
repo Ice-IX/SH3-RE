@@ -64,7 +64,7 @@ void CPageNetMain::SaveScrollOrigin()
 // All buttons are refused while the session is busy.  LAN shows the name group; its OK
 // (0x50010023) needs a name of at least 3 characters, sends the session Command 1 (connect), saves the
 // name and opens the LAN lobby.  Ubi.com starts the connection (see Action).
-// FUNCTION: SH3 0x004809e0 -- a switch on msg (single case) puts the MenuGroup::Message tail after the case bodies; the error title string is fetched first (as in Action)
+// FUNCTION: SH3 0x004809e0
 int CPageNetMain::Message(int msg, unsigned int a, unsigned int b)
 {
     TraceMenuMessage("sPageNetMain", msg, a, b);
@@ -117,7 +117,7 @@ int CPageNetMain::Message(int msg, unsigned int a, unsigned int b)
 // blocking Connect (with main.cfg's path).  Result -1101 (0xfbb3) shows a message and retries
 // once; on success the service must report status 2, else its error (as menu string
 // error + 0x2041) is shown and the session shut down.
-// FUNCTION: SH3 0x00480c00 (the error title string is fetched first; the status test is `!= 2' with Open in the else arm)
+// FUNCTION: SH3 0x00480c00
 void CPageNetMain::Action(float dt)
 {
     MenuPage::Action(dt);
@@ -194,4 +194,4 @@ void CPageNetMain::Refresh()
     Show(false, 0.1f, true);
 }
 
-// FUNCTION: SH3 0x00480f10 CPageNetMain::`scalar deleting destructor' (FITTED: the dtor is __forceinline, codegen-recipes item 3 fallback; the original's other use of the dtor is unknown)
+// FUNCTION: SH3 0x00480f10 CPageNetMain::`scalar deleting destructor'

@@ -27,8 +27,6 @@ void GSFatal(const char *text)
 
 // "[name]" after leading blanks: the section name.
 // FUNCTION: MULTIPLAYER 0x100103b0
-// (logic and block order as the original; the original keeps the line in esi, the index in eax and the
-// count in edx, this source the line in edx and the count in edi: five declaration/type forms tried)
 bool __stdcall GSParseSection(const char *line, char *name)
 {
     int i = 0;

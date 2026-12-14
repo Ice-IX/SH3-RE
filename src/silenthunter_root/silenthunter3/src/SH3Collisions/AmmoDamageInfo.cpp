@@ -157,7 +157,7 @@ sAmmoDamageInfo::sAmmoDamageInfo(sAmmoDamageInfo &other) : sRuntimeInstance(othe
 // FUNCTION: SH3COLLISIONS 0x100015d0
 sRuntimeInstance *sAmmoDamageInfo::Clone() { return new sAmmoDamageInfo(*this); }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x10001020
 // sAmmoDamageInfo::IsKindOf
 // FUNCTION: SH3COLLISIONS 0x10001150
@@ -172,8 +172,7 @@ sRuntimeInstance *sAmmoDamageInfo::Clone() { return new sAmmoDamageInfo(*this); 
 // sRuntimeAmmoDamageInfo::CreateInstance
 
 // The runtime class answers MSG_GET_SWITCH (0x2711) with its IRuntimeSwitch, as CSinkingEffectsClass::Message
-// does (the original's vftable slot 3 is that function, ICF-folded at 0x10012eb0; callcheck 2026-11-24:
-// ours had no override and fell back to sVirtual::Message).
+// does (the original's vftable slot 3 is that function, ICF-folded at 0x10012eb0).
 int sRuntimeAmmoDamageInfo::Message(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 0x2711)

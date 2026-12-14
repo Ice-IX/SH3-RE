@@ -1,5 +1,4 @@
-// movietex.h - interface of movietex.act (original name: __FILE__ string in movietex.act; the
-// EngAlloc lines 48, 57, 80 and 92 of the inline Clone/CreateInstance bodies must stay).
+// movietex.h - interface of movietex.act (name attested by its __FILE__ string).
 // movietex: controller playing an AVI/Bink movie into a material texture (exported; sh3.exe
 // calls the constructor through the import thunk and allocates 0x94 bytes for it).
 // CAnimatedTexture: render controller stepping texture coordinates over tiles (DLL only).

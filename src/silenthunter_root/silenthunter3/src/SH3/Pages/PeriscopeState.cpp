@@ -1,5 +1,5 @@
 // PeriscopeState.cpp -- IsSunUp, a helper of its own object between PageHelp and
-// PageNavigationMap.  TU name INVENTED (FITTED: no __FILE__ or data survives); code 0x473850-0x47388f,
+// PageNavigationMap.  TU name invented (no __FILE__ or data survives); code 0x473850-0x47388f,
 // no .rdata/.data of its own.  Its only caller is CPageNavigationMap::Draw 0x4739b0, which tests the
 // low byte only (it saw another declaration); PeriscopeView inlines the same body three times.
 // Evidence: re/docs/sh3exe-link.md (IsPeriscopeRaised 0x473850, its former name), TU_MAP_473d00-47f800.md.

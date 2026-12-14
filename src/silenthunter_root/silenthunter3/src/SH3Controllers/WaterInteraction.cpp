@@ -1,6 +1,5 @@
-// WaterInteraction.cpp - "WaterInteraction" (SH3Controllers.act, __FILE__ .\WaterInteraction.cpp;
-// EngAlloc lines 22-26 must stay).  The scalar deleting destructor is ICF-folded (0x10010ba0).
-// Not yet reconstructed (STUB): Action.
+// WaterInteraction.cpp - "WaterInteraction" (SH3Controllers.act).  The scalar deleting destructor
+// is ICF-folded (0x10010ba0).
 #include "WaterInteraction.h"
 #include "../Stability/Stability.h"
 
@@ -20,7 +19,6 @@ WaterInteractionClass::WaterInteractionClass()
 //   DeleteMe          the object is removed (default off)
 // Note: Depth is subtracted only on the path that recomputes the world height from the
 // parent; when the world transform is current, the plain world height is used.
-// (The comment lines here pad the EngAlloc calls to their original lines 22-26.)
         new(__FILE__, __LINE__) CCopyProp("StopAllParticles", "bool", "Stop all particle generators when the object enter in the water (Y becomes negative).", (void *)offsetof(WaterInteraction, m_bStopAllParticles), 1,
         new(__FILE__, __LINE__) EffInstanceProp("CreateObject", "object", "3D object referrence", (void *)0x40, (sRuntimeInstance **)&sObject::globallist, 0, 0,
         new(__FILE__, __LINE__) CCopyProp("WorldLink", "bool", "Link the new created object to world (instead of generator's parent).", (void *)0x4D, 1,

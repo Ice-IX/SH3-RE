@@ -1,6 +1,5 @@
 // Clouds.h - the cloud layer render controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\Clouds.h").
-// EngAlloc lines 34 (Clone) and 105 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_CLOUDS_H
 #define ENVSIM_CLOUDS_H
 #include "EnvSim.h"

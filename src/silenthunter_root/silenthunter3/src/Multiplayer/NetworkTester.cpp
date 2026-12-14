@@ -468,8 +468,8 @@ bool CMPStream::WriteInt(unsigned int v)
     return true;
 }
 
-// The stream's dword helpers inlined (FITTED: TU-local copies of CMPStream::WriteInt/ReadInt; the
-// original inlines both here while WriteInt also has an out-of-line copy).
+// The stream's dword helpers inlined (TU-local copies of CMPStream::WriteInt/ReadInt; the original
+// inlines both here while WriteInt also has an out-of-line copy).
 static inline bool WriteIntI(CMPStream *s, unsigned int v)
 {
     if (!s->Check(4))
@@ -508,10 +508,7 @@ static inline void SerializeIntI(CMPStream *s, void *v)
         ReadIntI(s, v);
 }
 
-// The four float values go through a float by-value helper (FITTED form, twenty-fourth pass: the value is
-// copied into the parameter slot before the error test, the error flag is reloaded per path and the bytes
-// are reloaded from that slot, as in the original; the original's per-field read locals and the constant
-// order (4 in ebp before true in bl) come from the `while` loop, which cl unrolls).
+// The four float values go through a float by-value helper.
 static inline bool WriteFloatI(CMPStream *s, float v)
 {
     return WriteIntI(s, *(unsigned int *)&v);
@@ -538,7 +535,7 @@ void CNTMessage::Serialize(CMsgStream *st)
     SerializeIntI(s, &m_Size);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: MULTIPLAYER 0x100091e0
 // NetworkTesterClass::GetClassID
 // FUNCTION: MULTIPLAYER 0x100091f0

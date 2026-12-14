@@ -1,5 +1,4 @@
-// EditObjPos.cpp - "EditObjPos" and its configurator "EditObjPosCfg" (CameraBehavior.act,
-// __FILE__ .\EditObjPos.cpp; EngAlloc lines 24, 25 and 204 must stay).
+// EditObjPos.cpp - "EditObjPos" and its configurator "EditObjPosCfg" (CameraBehavior.act).
 #include <stdio.h>
 #include "EditObjPos.h"
 
@@ -8,9 +7,6 @@
 // "InitialLocalPos" (when "UseInitialLocalPos" is set) or records the current local
 // position into InitialLocalPos, so that saving the properties stores where the object is.
 // EditObjPosCfg is the matching configurator controller (TRuntime.h's TConfiguratorCtl).
-//
-// Line numbers: the "//" lines in this block pad the EngAlloc calls to their original lines
-// 24-25, and the #line directive below gives the configurator's call its original 204.
 // FUNCTION: CAMERABEHAVIOR 0x100041d0
 template <> EditObjPosBase::RuntimeClass::RuntimeClass()
 {

@@ -33,7 +33,7 @@ Gust *Gust::Update(float dt)
     return this;
 }
 
-// NextSoundFrame is SdAmbient's member (the original's only caller, SdAmbient::Action, passes ecx = this).
+// NextSoundFrame is SdAmbient's member (its only caller is SdAmbient::Action).
 #include "SdAmbient.h"   // SdAmbient
 
 // FUNCTION: SH3SOUND 0x10001730

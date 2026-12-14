@@ -1,7 +1,6 @@
 // FloatingObject.h - the "FloatingObject" controller: keeps its object on the sea surface (the
-// height comes from the wave field of the sea object it is created for) (__FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\FloatingObject.h"; EngAlloc
-// lines 26 (Clone) and 35 (CreateInstance) must stay).  Names not attested except the class name.
+// height comes from the wave field of the sea object it is created for) (name attested by
+// __FILE__).  Names not attested except the class name.
 #ifndef SH3CONTROLLERS_FLOATINGOBJECT_H
 #define SH3CONTROLLERS_FLOATINGOBJECT_H
 #include "SH3CtlCommon.h"

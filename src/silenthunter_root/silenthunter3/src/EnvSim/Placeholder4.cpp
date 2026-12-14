@@ -1,5 +1,5 @@
-// Placeholder4.cpp - FITTED (not recovered source), for the from-source link only
-// (re/layouts/envsim_src.py); see Placeholder1.cpp.  The discarded callers of the Utils.dll phantoms (6).
+// Placeholder4.cpp - not recovered source: unreferenced functions that call Utils.dll exports
+// (never called; the linker discards them).  See Placeholder1.cpp.
 
 struct sObject;
 struct sController;

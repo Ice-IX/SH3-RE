@@ -1,7 +1,6 @@
-// SdPlaylist.h - the playlist render controller "SoundPlaylist" of Sound.act.  Original name and
-// directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SdPlaylist.h",
-// included relative to the TU (EngAlloc line 29, Clone, must stay).  Class and member names are
-// not attested.  re/docs/sound.md.
+// SdPlaylist.h - the playlist render controller "SoundPlaylist" of Sound.act (name attested by
+// __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SdPlaylist.h").  Class and
+// member names are not attested.  re/docs/sound.md.
 #ifndef SOUND_SDPLAYLIST_H
 #define SOUND_SDPLAYLIST_H
 #include "SSource.h"
@@ -20,7 +19,7 @@ public:
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
 
     virtual sRuntimeInstance *Clone()
-    { return new(__FILE__, __LINE__) SdPlaylist(*this); } //@L29
+    { return new(__FILE__, __LINE__) SdPlaylist(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *, Transform3D *, bool) { return true; }

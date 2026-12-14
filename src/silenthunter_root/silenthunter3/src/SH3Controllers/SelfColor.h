@@ -1,7 +1,6 @@
-// SelfColor.h - the "SelfColor" render controller: the first material of its target takes the
-// colour of a list entry chosen by a game variable (the "LI_*" interior lights) (original name and
-// directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\SelfColor.h";
-// EngAlloc lines 25 (Clone) and 50 (CreateInstance) must stay).  Member names not attested.
+// SelfColor.h - the "SelfColor" render controller: the first material of its target takes the colour of
+// a list entry chosen by a game variable (the "LI_*" interior lights) (name attested by __FILE__).
+// Member names not attested.
 #ifndef SH3CONTROLLERS_SELFCOLOR_H
 #define SH3CONTROLLERS_SELFCOLOR_H
 #include "SH3CtlCommon.h"

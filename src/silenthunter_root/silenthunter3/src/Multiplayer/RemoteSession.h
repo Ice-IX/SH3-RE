@@ -1,5 +1,5 @@
 // RemoteSession.h - a session of the ubi.com (remote) lobby (reconstruction; the original header is not
-// attested).  FITTED: the names.  LobbyRemote.cpp defines the ctor and keeps the list (Lobbies.h); the
+// attested; the names are ours).  LobbyRemote.cpp defines the ctor and keeps the list (Lobbies.h); the
 // session page builds one to host a session (PageNetSession.cpp).
 #ifndef MULTIPLAYER_REMOTESESSION_H
 #define MULTIPLAYER_REMOTESESSION_H

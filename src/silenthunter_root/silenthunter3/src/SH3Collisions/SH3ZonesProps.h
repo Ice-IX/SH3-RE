@@ -27,7 +27,7 @@ struct SCargoType
     float m_fFactor;                // +0x14  "<name>ForceMultiplyer"
 };
 
-// An explosion effect of a zone type ("Effect%d" = "name, chance").   // FITTED
+// An explosion effect of a zone type ("Effect%d" = "name, chance").
 struct SZoneEffect
 {
     float    m_fLevel;              // the damage level from which the effect shows
@@ -93,7 +93,7 @@ public:
     float        m_fCollisionFactor;    // +0x44  "Collision Factor"
 
     CZonesProps(int types, int def);
-    inline virtual ~CZonesProps()      // FITTED: __forceinline
+    inline virtual ~CZonesProps()
     {
         if (m_pTypeNames)
             EngFree(m_pTypeNames);
@@ -120,13 +120,13 @@ public:
     CZonesProps *m_pProps;          // +0x1C
 
     CZonesPropsData(sRuntimeInstance **list, unsigned int owner);
-    inline CZonesPropsData(CZonesPropsData &other) : sRuntimeInstance(other)    // FITTED: __forceinline
+    inline CZonesPropsData(CZonesPropsData &other) : sRuntimeInstance(other)
     {
         m_pProps = g_pZonesProps;
         if (m_pProps)
             m_pProps->refcount++;
     }
-    inline virtual ~CZonesPropsData()  // FITTED: __forceinline
+    inline virtual ~CZonesPropsData()
     {
         if (m_pProps) {
             int refs = m_pProps->refcount;

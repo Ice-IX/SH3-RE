@@ -150,7 +150,7 @@ void NetworkMonitor::DrawBar(sCamera *cam, int x, int y, unsigned int value, uns
     cam->EndLines();
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: MULTIPLAYER 0x10008b10
 // NetworkMonitorClass::GetClassID
 // FUNCTION: MULTIPLAYER 0x10008b20

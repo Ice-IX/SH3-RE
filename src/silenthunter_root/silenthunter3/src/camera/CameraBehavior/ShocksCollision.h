@@ -1,6 +1,4 @@
-// ShocksCollision.h - pendulums shaken by collisions (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\camerabehavior\ShocksCollision.h";
-// EngAlloc lines 28, 52, 71 and 94 must stay).
+// ShocksCollision.h - pendulums shaken by collisions (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_SHOCKSCOLLISION_H
 #define CAMERABEHAVIOR_SHOCKSCOLLISION_H
 #include "ElasticPendulum.h"
@@ -45,8 +43,6 @@ public:
     // collision manager; a collision of its mechanical target with an object whose damage
     // controller reports an impact pushes the pendulum away from the contact point (scaled by
     // Coef, at most 50), and the interior shock controller (0x3657B05F) adds its current shock.
-    //
-    // (These comment lines keep CreateInstance's EngAlloc on its original line, 52.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CShocksCollision(list, (sObject *)id0); }
 };
@@ -72,7 +68,7 @@ public:
     // for strengths above 10000, at most 7) reported by the boat's collision manager push it
     // away from the event's position relative to the camera's place in the interior
     // (m_vLocal).  The pendulum is evaluated at m_vLocal and the object's own position is
-    // restored afterwards.  (These comment lines keep Clone's EngAlloc on line 71.)
+    // restored afterwards.
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CMechShocksPendulum(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
@@ -100,7 +96,6 @@ public:
     // The runtime class "MechShocksPendulum" (category 1000): the CMechPendulum properties plus
     // "Coef".  Both runtime classes here derive from the pendulum runtime classes, so their
     // property lists start with Elasticity, Dumper and MaxAngle.
-    // (These comment lines keep CreateInstance's EngAlloc on its original line, 94.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CMechShocksPendulum(list, (sObject *)id0); }
 };

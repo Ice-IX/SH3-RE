@@ -1,6 +1,5 @@
 // Springs.h - CSpring (a damped spring) and CRotSpring (turns its object towards a target point)
-// (original name and directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// camera\camerabehavior\Springs.h"; EngAlloc lines 23, 37, 61 and 71 must stay).
+// (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_SPRINGS_H
 #define CAMERABEHAVIOR_SPRINGS_H
 #include "CBCommon.h"
@@ -32,8 +31,6 @@ public:
     virtual unsigned int GetClassID() { return SPRING_CLASSID; }
     // The runtime class "Spring" (category 1000): Elasticity (default 20) and Friction
     // (default 10), both >= 0.  The integration is described in Springs.cpp.
-    //
-    // (These comment lines keep the EngAlloc below on its original line, 37.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) CSpring(list); }
 };
 

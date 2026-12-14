@@ -1,12 +1,12 @@
 // MisNet.cpp -- multiplayer replication of mission logic (MessageNet messages).
 // Template-generated members (creator factories, scalar deleting destructors, the
-// TNetMessage destructors and the `this`-adjusting thunks) have no source line of their own: their annotations are collected in the table at the end of this file.
+// TNetMessage destructors and the `this`-adjusting thunks) have no source line of their own.
 #include "MisNet.h"
 #include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
- // FITTED: empty late inlines (emission order, codegen-recipes item 108), defined on the last line
-// FUNCTION: SH3 0x004c4d80  the 1-byte `ret` behind the last GetObjectType 0x4c4d70 (fableL19): sh3.exe's whole `ret` fold group survives there.  The binder takes the creator's vf03 (a referenced twin; the object has 18 such bodies).  (Below: SimData keeps its own id manager for units and groups.)
+// FUNCTION: SH3 0x004c4d80 -- a 1-byte `ret` (folded body)
+// SimData keeps its own id manager for units and groups.
 
-inline CTypeID* FindSimObject(SIDNet id)  // FITTED: not static (item 95: an unreferenced static COMDAT would count in the object span)
+inline CTypeID* FindSimObject(SIDNet id)
 {
     return (CTypeID*)CSimData::ms_pstSimData->m_pIDManager->FindObject(id);
 }
@@ -17,12 +17,12 @@ enum {
     SIMTYPE_EVENT = 0x20001102,
 };
 
-template <> unsigned short TMisNetMsg<0x6f>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x70>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x71>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x72>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x73>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x74>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x75>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x76>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x77>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x78>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x79>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x7a>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x7b>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x7c>::GetObjectType/**/(); template <> unsigned short TMisNetMsg<0x7d>::GetObjectType/**/();  // FITTED: declared before use, defined below (emission order)
+template <> unsigned short TMisNetMsg<0x6f>::GetObjectType(); template <> unsigned short TMisNetMsg<0x70>::GetObjectType(); template <> unsigned short TMisNetMsg<0x71>::GetObjectType(); template <> unsigned short TMisNetMsg<0x72>::GetObjectType(); template <> unsigned short TMisNetMsg<0x73>::GetObjectType(); template <> unsigned short TMisNetMsg<0x74>::GetObjectType(); template <> unsigned short TMisNetMsg<0x75>::GetObjectType(); template <> unsigned short TMisNetMsg<0x76>::GetObjectType(); template <> unsigned short TMisNetMsg<0x77>::GetObjectType(); template <> unsigned short TMisNetMsg<0x78>::GetObjectType(); template <> unsigned short TMisNetMsg<0x79>::GetObjectType(); template <> unsigned short TMisNetMsg<0x7a>::GetObjectType(); template <> unsigned short TMisNetMsg<0x7b>::GetObjectType(); template <> unsigned short TMisNetMsg<0x7c>::GetObjectType(); template <> unsigned short TMisNetMsg<0x7d>::GetObjectType();  // declared here, defined below
 class CUnitGroupRT {
 public:
     void SetSecondsUntilReport(double s);        // SimData CUnitGroup::SetSecondsUntilReport
 };
-namespace MsgNet { template <> inline IObjectCreator *TObjectCreator<CUpdateLogicMsg, 0x6f>::GetCreator/**/() { return &CUpdateLogicMsg::s_creator; } template <> inline char const *TObjectCreator<CUpdateLogicMsg, 0x6f>::GetName/**/() { return "CUpdateLogicMsg"; } template <> inline IObjectCreator *TObjectCreator<CCreateRndGrpInstMsg, 0x70>::GetCreator/**/() { return &CCreateRndGrpInstMsg::s_creator; } template <> inline char const *TObjectCreator<CCreateRndGrpInstMsg, 0x70>::GetName/**/() { return "CCreateRndGrpInstMsg"; } template <> inline IObjectCreator *TObjectCreator<CRemove3DInstMsg, 0x71>::GetCreator/**/() { return &CRemove3DInstMsg::s_creator; } template <> inline char const *TObjectCreator<CRemove3DInstMsg, 0x71>::GetName/**/() { return "CRemove3DInstMsg"; } template <> inline IObjectCreator *TObjectCreator<CCreate3DInstMsg, 0x72>::GetCreator/**/() { return &CCreate3DInstMsg::s_creator; } template <> inline char const *TObjectCreator<CCreate3DInstMsg, 0x72>::GetName/**/() { return "CCreate3DInstMsg"; } template <> inline IObjectCreator *TObjectCreator<CDisbandGroupMsg, 0x73>::GetCreator/**/() { return &CDisbandGroupMsg::s_creator; } template <> inline char const *TObjectCreator<CDisbandGroupMsg, 0x73>::GetName/**/() { return "CDisbandGroupMsg"; } template <> inline IObjectCreator *TObjectCreator<CDetachFromGroupMsg, 0x74>::GetCreator/**/() { return &CDetachFromGroupMsg::s_creator; } template <> inline char const *TObjectCreator<CDetachFromGroupMsg, 0x74>::GetName/**/() { return "CDetachFromGroupMsg"; } template <> inline IObjectCreator *TObjectCreator<CSetGroupLeaderMsg, 0x75>::GetCreator/**/() { return &CSetGroupLeaderMsg::s_creator; } template <> inline char const *TObjectCreator<CSetGroupLeaderMsg, 0x75>::GetName/**/() { return "CSetGroupLeaderMsg"; } template <> inline IObjectCreator *TObjectCreator<CWPReachedMsg, 0x76>::GetCreator/**/() { return &CWPReachedMsg::s_creator; } template <> inline char const *TObjectCreator<CWPReachedMsg, 0x76>::GetName/**/() { return "CWPReachedMsg"; } template <> inline IObjectCreator *TObjectCreator<CUnitDestroyedMsg, 0x77>::GetCreator/**/() { return &CUnitDestroyedMsg::s_creator; } template <> inline char const *TObjectCreator<CUnitDestroyedMsg, 0x77>::GetName/**/() { return "CUnitDestroyedMsg"; } template <> inline IObjectCreator *TObjectCreator<CLocationReachedMsg, 0x78>::GetCreator/**/() { return &CLocationReachedMsg::s_creator; } template <> inline char const *TObjectCreator<CLocationReachedMsg, 0x78>::GetName/**/() { return "CLocationReachedMsg"; } template <> inline IObjectCreator *TObjectCreator<CCreateAirStrikeMsg, 0x79>::GetCreator/**/() { return &CCreateAirStrikeMsg::s_creator; } template <> inline char const *TObjectCreator<CCreateAirStrikeMsg, 0x79>::GetName/**/() { return "CCreateAirStrikeMsg"; } template <> inline IObjectCreator *TObjectCreator<CMissLogicSaveMsg, 0x7a>::GetCreator/**/() { return &CMissLogicSaveMsg::s_creator; } template <> inline char const *TObjectCreator<CMissLogicSaveMsg, 0x7a>::GetName/**/() { return "CMissLogicSaveMsg"; } template <> inline IObjectCreator *TObjectCreator<CUnitsReportTimeISMsg, 0x7b>::GetCreator/**/() { return &CUnitsReportTimeISMsg::s_creator; } template <> inline char const *TObjectCreator<CUnitsReportTimeISMsg, 0x7b>::GetName/**/() { return "CUnitsReportTimeISMsg"; } template <> inline IObjectCreator *TObjectCreator<CEventsStateISMsg, 0x7c>::GetCreator/**/() { return &CEventsStateISMsg::s_creator; } template <> inline char const *TObjectCreator<CEventsStateISMsg, 0x7c>::GetName/**/() { return "CEventsStateISMsg"; } template <> inline IObjectCreator *TObjectCreator<C3DUnitsDataMsg, 0x7d>::GetCreator/**/() { return &C3DUnitsDataMsg::s_creator; } template <> inline char const *TObjectCreator<C3DUnitsDataMsg, 0x7d>::GetName/**/() { return "C3DUnitsDataMsg"; } }  // FITTED (emission order, codegen-recipes item 107): bodies as IMessageNet.h; /**/: sh3match binds by the first `Name(`
+namespace MsgNet { template <> inline IObjectCreator *TObjectCreator<CUpdateLogicMsg, 0x6f>::GetCreator() { return &CUpdateLogicMsg::s_creator; } template <> inline char const *TObjectCreator<CUpdateLogicMsg, 0x6f>::GetName() { return "CUpdateLogicMsg"; } template <> inline IObjectCreator *TObjectCreator<CCreateRndGrpInstMsg, 0x70>::GetCreator() { return &CCreateRndGrpInstMsg::s_creator; } template <> inline char const *TObjectCreator<CCreateRndGrpInstMsg, 0x70>::GetName() { return "CCreateRndGrpInstMsg"; } template <> inline IObjectCreator *TObjectCreator<CRemove3DInstMsg, 0x71>::GetCreator() { return &CRemove3DInstMsg::s_creator; } template <> inline char const *TObjectCreator<CRemove3DInstMsg, 0x71>::GetName() { return "CRemove3DInstMsg"; } template <> inline IObjectCreator *TObjectCreator<CCreate3DInstMsg, 0x72>::GetCreator() { return &CCreate3DInstMsg::s_creator; } template <> inline char const *TObjectCreator<CCreate3DInstMsg, 0x72>::GetName() { return "CCreate3DInstMsg"; } template <> inline IObjectCreator *TObjectCreator<CDisbandGroupMsg, 0x73>::GetCreator() { return &CDisbandGroupMsg::s_creator; } template <> inline char const *TObjectCreator<CDisbandGroupMsg, 0x73>::GetName() { return "CDisbandGroupMsg"; } template <> inline IObjectCreator *TObjectCreator<CDetachFromGroupMsg, 0x74>::GetCreator() { return &CDetachFromGroupMsg::s_creator; } template <> inline char const *TObjectCreator<CDetachFromGroupMsg, 0x74>::GetName() { return "CDetachFromGroupMsg"; } template <> inline IObjectCreator *TObjectCreator<CSetGroupLeaderMsg, 0x75>::GetCreator() { return &CSetGroupLeaderMsg::s_creator; } template <> inline char const *TObjectCreator<CSetGroupLeaderMsg, 0x75>::GetName() { return "CSetGroupLeaderMsg"; } template <> inline IObjectCreator *TObjectCreator<CWPReachedMsg, 0x76>::GetCreator() { return &CWPReachedMsg::s_creator; } template <> inline char const *TObjectCreator<CWPReachedMsg, 0x76>::GetName() { return "CWPReachedMsg"; } template <> inline IObjectCreator *TObjectCreator<CUnitDestroyedMsg, 0x77>::GetCreator() { return &CUnitDestroyedMsg::s_creator; } template <> inline char const *TObjectCreator<CUnitDestroyedMsg, 0x77>::GetName() { return "CUnitDestroyedMsg"; } template <> inline IObjectCreator *TObjectCreator<CLocationReachedMsg, 0x78>::GetCreator() { return &CLocationReachedMsg::s_creator; } template <> inline char const *TObjectCreator<CLocationReachedMsg, 0x78>::GetName() { return "CLocationReachedMsg"; } template <> inline IObjectCreator *TObjectCreator<CCreateAirStrikeMsg, 0x79>::GetCreator() { return &CCreateAirStrikeMsg::s_creator; } template <> inline char const *TObjectCreator<CCreateAirStrikeMsg, 0x79>::GetName() { return "CCreateAirStrikeMsg"; } template <> inline IObjectCreator *TObjectCreator<CMissLogicSaveMsg, 0x7a>::GetCreator() { return &CMissLogicSaveMsg::s_creator; } template <> inline char const *TObjectCreator<CMissLogicSaveMsg, 0x7a>::GetName() { return "CMissLogicSaveMsg"; } template <> inline IObjectCreator *TObjectCreator<CUnitsReportTimeISMsg, 0x7b>::GetCreator() { return &CUnitsReportTimeISMsg::s_creator; } template <> inline char const *TObjectCreator<CUnitsReportTimeISMsg, 0x7b>::GetName() { return "CUnitsReportTimeISMsg"; } template <> inline IObjectCreator *TObjectCreator<CEventsStateISMsg, 0x7c>::GetCreator() { return &CEventsStateISMsg::s_creator; } template <> inline char const *TObjectCreator<CEventsStateISMsg, 0x7c>::GetName() { return "CEventsStateISMsg"; } template <> inline IObjectCreator *TObjectCreator<C3DUnitsDataMsg, 0x7d>::GetCreator() { return &C3DUnitsDataMsg::s_creator; } template <> inline char const *TObjectCreator<C3DUnitsDataMsg, 0x7d>::GetName() { return "C3DUnitsDataMsg"; } }  // specialisations, bodies as IMessageNet.h
 MsgNet::TObjectCreator<CUpdateLogicMsg, 0x6f> CUpdateLogicMsg::s_creator;
 MsgNet::TObjectCreator<CCreateRndGrpInstMsg, 0x70> CCreateRndGrpInstMsg::s_creator;
 MsgNet::TObjectCreator<CRemove3DInstMsg, 0x71> CRemove3DInstMsg::s_creator;
@@ -43,7 +43,7 @@ MsgNet::TObjectCreator<C3DUnitsDataMsg, 0x7d> C3DUnitsDataMsg::s_creator;
 
 // FUNCTION: SH3 0x004c4c00
 void* CMisUnitsConfig::GetInterface(unsigned int iid, unsigned short cls)
-{   CUpdateLogicMsg::s_creator.GetCreator/**/(); CUpdateLogicMsg::s_creator.GetName/**/(); CCreateRndGrpInstMsg::s_creator.GetCreator/**/(); CCreateRndGrpInstMsg::s_creator.GetName/**/(); CRemove3DInstMsg::s_creator.GetCreator/**/(); CRemove3DInstMsg::s_creator.GetName/**/(); CCreate3DInstMsg::s_creator.GetCreator/**/(); CCreate3DInstMsg::s_creator.GetName/**/(); CDisbandGroupMsg::s_creator.GetCreator/**/(); CDisbandGroupMsg::s_creator.GetName/**/(); CDetachFromGroupMsg::s_creator.GetCreator/**/(); CDetachFromGroupMsg::s_creator.GetName/**/(); CSetGroupLeaderMsg::s_creator.GetCreator/**/(); CSetGroupLeaderMsg::s_creator.GetName/**/(); CWPReachedMsg::s_creator.GetCreator/**/(); CWPReachedMsg::s_creator.GetName/**/(); CUnitDestroyedMsg::s_creator.GetCreator/**/(); CUnitDestroyedMsg::s_creator.GetName/**/(); CLocationReachedMsg::s_creator.GetCreator/**/(); CLocationReachedMsg::s_creator.GetName/**/(); CCreateAirStrikeMsg::s_creator.GetCreator/**/(); CCreateAirStrikeMsg::s_creator.GetName/**/(); CMissLogicSaveMsg::s_creator.GetCreator/**/(); CMissLogicSaveMsg::s_creator.GetName/**/(); CUnitsReportTimeISMsg::s_creator.GetCreator/**/(); CUnitsReportTimeISMsg::s_creator.GetName/**/(); CEventsStateISMsg::s_creator.GetCreator/**/(); CEventsStateISMsg::s_creator.GetName/**/(); C3DUnitsDataMsg::s_creator.GetCreator/**/(); C3DUnitsDataMsg::s_creator.GetName/**/();  // FITTED: late inline (item 108) + dead direct references (item 107), no code
+{   CUpdateLogicMsg::s_creator.GetCreator(); CUpdateLogicMsg::s_creator.GetName(); CCreateRndGrpInstMsg::s_creator.GetCreator(); CCreateRndGrpInstMsg::s_creator.GetName(); CRemove3DInstMsg::s_creator.GetCreator(); CRemove3DInstMsg::s_creator.GetName(); CCreate3DInstMsg::s_creator.GetCreator(); CCreate3DInstMsg::s_creator.GetName(); CDisbandGroupMsg::s_creator.GetCreator(); CDisbandGroupMsg::s_creator.GetName(); CDetachFromGroupMsg::s_creator.GetCreator(); CDetachFromGroupMsg::s_creator.GetName(); CSetGroupLeaderMsg::s_creator.GetCreator(); CSetGroupLeaderMsg::s_creator.GetName(); CWPReachedMsg::s_creator.GetCreator(); CWPReachedMsg::s_creator.GetName(); CUnitDestroyedMsg::s_creator.GetCreator(); CUnitDestroyedMsg::s_creator.GetName(); CLocationReachedMsg::s_creator.GetCreator(); CLocationReachedMsg::s_creator.GetName(); CCreateAirStrikeMsg::s_creator.GetCreator(); CCreateAirStrikeMsg::s_creator.GetName(); CMissLogicSaveMsg::s_creator.GetCreator(); CMissLogicSaveMsg::s_creator.GetName(); CUnitsReportTimeISMsg::s_creator.GetCreator(); CUnitsReportTimeISMsg::s_creator.GetName(); CEventsStateISMsg::s_creator.GetCreator(); CEventsStateISMsg::s_creator.GetName(); C3DUnitsDataMsg::s_creator.GetCreator(); C3DUnitsDataMsg::s_creator.GetName();  // references only, no effect
     if (iid == 0xdc4d7b64)
         return static_cast<MsgNet::ISaveLoad*>(this);
     return 0;
@@ -108,8 +108,8 @@ void CLocationReachedMsg::Init(SIDNet to, SIDNet unit)
 {
     m_To = to;
     m_unit = unit;
-} template <> inline unsigned short TMisNetMsg<0x71>::GetObjectType/**/() { return 0x71; } template <> inline unsigned short TMisNetMsg<0x72>::GetObjectType/**/() { return 0x72; } template <> inline unsigned short TMisNetMsg<0x73>::GetObjectType/**/() { return 0x73; } template <> inline unsigned short TMisNetMsg<0x74>::GetObjectType/**/() { return 0x74; } template <> inline unsigned short TMisNetMsg<0x75>::GetObjectType/**/() { return 0x75; }  // FITTED (emission order)
-// FUNCTION: SH3 0x004c4c90 (the eight bytes of the parameter read through its address, as CNetStream::WriteInt does for four: the per-byte reloads are the natural code; fableS14, the former `volatile' view is gone)
+} template <> inline unsigned short TMisNetMsg<0x71>::GetObjectType() { return 0x71; } template <> inline unsigned short TMisNetMsg<0x72>::GetObjectType() { return 0x72; } template <> inline unsigned short TMisNetMsg<0x73>::GetObjectType() { return 0x73; } template <> inline unsigned short TMisNetMsg<0x74>::GetObjectType() { return 0x74; } template <> inline unsigned short TMisNetMsg<0x75>::GetObjectType() { return 0x75; }
+// FUNCTION: SH3 0x004c4c90 -- byte-swaps a 64-bit value into out (network order)
 void __cdecl NetSwap64(unsigned __int64 v, unsigned char* out)
 {
 
@@ -122,11 +122,11 @@ void __cdecl NetSwap64(unsigned __int64 v, unsigned char* out)
     out[6] = ((unsigned char*)&v)[1];
     out[7] = ((unsigned char*)&v)[0];
 }
-template <> inline unsigned short TMisNetMsg<0x76>::GetObjectType/**/() { return 0x76; } template <> inline unsigned short TMisNetMsg<0x77>::GetObjectType/**/() { return 0x77; } template <> inline unsigned short TMisNetMsg<0x78>::GetObjectType/**/() { return 0x78; } template <> inline unsigned short TMisNetMsg<0x79>::GetObjectType/**/() { return 0x79; } template <> inline unsigned short TMisNetMsg<0x7a>::GetObjectType/**/() { return 0x7a; } template <> inline unsigned short TMisNetMsg<0x7b>::GetObjectType/**/() { return 0x7b; } template <> inline unsigned short TMisNetMsg<0x7c>::GetObjectType/**/() { return 0x7c; } template <> inline unsigned short TMisNetMsg<0x7d>::GetObjectType/**/() { return 0x7d; } template <> inline unsigned short TMisNetMsg<0x6f>::GetObjectType/**/() { return 0x6f; } template <> inline unsigned short TMisNetMsg<0x70>::GetObjectType/**/() { return 0x70; }  // FITTED (emission order)
+template <> inline unsigned short TMisNetMsg<0x76>::GetObjectType() { return 0x76; } template <> inline unsigned short TMisNetMsg<0x77>::GetObjectType() { return 0x77; } template <> inline unsigned short TMisNetMsg<0x78>::GetObjectType() { return 0x78; } template <> inline unsigned short TMisNetMsg<0x79>::GetObjectType() { return 0x79; } template <> inline unsigned short TMisNetMsg<0x7a>::GetObjectType() { return 0x7a; } template <> inline unsigned short TMisNetMsg<0x7b>::GetObjectType() { return 0x7b; } template <> inline unsigned short TMisNetMsg<0x7c>::GetObjectType() { return 0x7c; } template <> inline unsigned short TMisNetMsg<0x7d>::GetObjectType() { return 0x7d; } template <> inline unsigned short TMisNetMsg<0x6f>::GetObjectType() { return 0x6f; } template <> inline unsigned short TMisNetMsg<0x70>::GetObjectType() { return 0x70; }
 // FUNCTION: SH3 0x004c5690
 void CUpdateLogicMsg::Serialize(CMsgStream* s)
 {
-    CNetArchive* ar = (CNetArchive*)s; ((CUpdateLogicMsg*)this)->TMisNetMsg<0x6f>::GetObjectType/**/(); ((CCreateRndGrpInstMsg*)this)->TMisNetMsg<0x70>::GetObjectType/**/(); ((CRemove3DInstMsg*)this)->TMisNetMsg<0x71>::GetObjectType/**/(); ((CCreate3DInstMsg*)this)->TMisNetMsg<0x72>::GetObjectType/**/(); ((CDisbandGroupMsg*)this)->TMisNetMsg<0x73>::GetObjectType/**/(); ((CDetachFromGroupMsg*)this)->TMisNetMsg<0x74>::GetObjectType/**/(); ((CSetGroupLeaderMsg*)this)->TMisNetMsg<0x75>::GetObjectType/**/(); ((CWPReachedMsg*)this)->TMisNetMsg<0x76>::GetObjectType/**/(); ((CUnitDestroyedMsg*)this)->TMisNetMsg<0x77>::GetObjectType/**/(); ((CLocationReachedMsg*)this)->TMisNetMsg<0x78>::GetObjectType/**/(); ((CCreateAirStrikeMsg*)this)->TMisNetMsg<0x79>::GetObjectType/**/(); ((CMissLogicSaveMsg*)this)->TMisNetMsg<0x7a>::GetObjectType/**/(); ((CUnitsReportTimeISMsg*)this)->TMisNetMsg<0x7b>::GetObjectType/**/(); ((CEventsStateISMsg*)this)->TMisNetMsg<0x7c>::GetObjectType/**/(); ((C3DUnitsDataMsg*)this)->TMisNetMsg<0x7d>::GetObjectType/**/();  // FITTED: dead direct references (emission order), no code
+    CNetArchive* ar = (CNetArchive*)s; ((CUpdateLogicMsg*)this)->TMisNetMsg<0x6f>::GetObjectType(); ((CCreateRndGrpInstMsg*)this)->TMisNetMsg<0x70>::GetObjectType(); ((CRemove3DInstMsg*)this)->TMisNetMsg<0x71>::GetObjectType(); ((CCreate3DInstMsg*)this)->TMisNetMsg<0x72>::GetObjectType(); ((CDisbandGroupMsg*)this)->TMisNetMsg<0x73>::GetObjectType(); ((CDetachFromGroupMsg*)this)->TMisNetMsg<0x74>::GetObjectType(); ((CSetGroupLeaderMsg*)this)->TMisNetMsg<0x75>::GetObjectType(); ((CWPReachedMsg*)this)->TMisNetMsg<0x76>::GetObjectType(); ((CUnitDestroyedMsg*)this)->TMisNetMsg<0x77>::GetObjectType(); ((CLocationReachedMsg*)this)->TMisNetMsg<0x78>::GetObjectType(); ((CCreateAirStrikeMsg*)this)->TMisNetMsg<0x79>::GetObjectType(); ((CMissLogicSaveMsg*)this)->TMisNetMsg<0x7a>::GetObjectType(); ((CUnitsReportTimeISMsg*)this)->TMisNetMsg<0x7b>::GetObjectType(); ((CEventsStateISMsg*)this)->TMisNetMsg<0x7c>::GetObjectType(); ((C3DUnitsDataMsg*)this)->TMisNetMsg<0x7d>::GetObjectType();  // references only, no effect
     ar->Serialize(&m_To);
     ar->SerializeInt(m_nTick);
 }
@@ -151,28 +151,28 @@ void CCreate3DInstMsg::Serialize(CMsgStream* s)
 
 // Identical code, folded with 0x4c5720 by the linker.
 void CDisbandGroupMsg::Serialize(CMsgStream* s)
-{    // FITTED: late inline (emission order, codegen-recipes item 108)
+{
     CNetArchive* ar = (CNetArchive*)s;
     ar->Serialize(&m_To);
     ar->Serialize(&m_group);
 }
 
 void CDetachFromGroupMsg::Serialize(CMsgStream* s)
-{    // FITTED: late inline (emission order, codegen-recipes item 108)
+{
     CNetArchive* ar = (CNetArchive*)s;
     ar->Serialize(&m_To);
     ar->Serialize(&m_unit);
 }
 
 void CSetGroupLeaderMsg::Serialize(CMsgStream* s)
-{    // FITTED: late inline (emission order, codegen-recipes item 108)
+{
     CNetArchive* ar = (CNetArchive*)s;
     ar->Serialize(&m_To);
     ar->Serialize(&m_unit);
 }
 
 void CLocationReachedMsg::Serialize(CMsgStream* s)
-{    // FITTED: late inline (emission order, codegen-recipes item 108)
+{
     CNetArchive* ar = (CNetArchive*)s;
     ar->Serialize(&m_To);
     ar->Serialize(&m_unit);
@@ -281,7 +281,7 @@ bool CUnitsReportTimeISMsg::OnReceive(IMessenger* m)
         ((CRandomUnitGroupInst*)obj)->m_dReportTimer = m_dReportTime;
         break;
     case SIMTYPE_GROUP:
-        ((CUnitGroup*)obj)->SetSecondsUntilReport(m_dReportTime);   // SimData's own class (fableL19): its members are not dllimport for clients, the call binds the import library's thunk 0x4d6862 by the real name.  The view CUnitGroupRT above is unused now and left in place (a declaration less redraws the heap-tied thunk batch).
+        ((CUnitGroup*)obj)->SetSecondsUntilReport(m_dReportTime);   // SimData's own class (the view CUnitGroupRT above is unused)
         break;
     case SIMTYPE_UNIT:
         ((CUnit*)obj)->m_dReportTimer = m_dReportTime;
@@ -554,7 +554,7 @@ void C3DUnitsDataMsg::Serialize(CMsgStream* s)
 
 // Identical code, folded with 0x4c74e0 by the linker.
 void CWPReachedMsg::Serialize(CMsgStream* s)
-{    // FITTED: late inline (emission order, codegen-recipes item 108)
+{
     CNetArchive* ar = (CNetArchive*)s;
     ar->Serialize(&m_To);
     ar->Serialize(&m_unit);
@@ -732,4 +732,4 @@ bool CMisUnitsConfig::HandleMessage(MsgNet::IBaseObject* from)
         return false;
     }
     return true;
-} extern const float g_mn52ab7c = -1000.0f;  // FITTED: late inlines, MN_Lk is k levels deep (emission order).  g_mn52ab7c: FITTED stand-in for the object's plain .rdata head 0x52ab7c, MisContacts.h's kContactUnknown (as in MisContacts / MisEvTrigObj / MisUnitsConfig / MisUnits); the include itself, and the same definition at the head of the file, flip the heap-tied thunk batch (13 / 14 bindings, fableL8)
+} extern const float g_mn52ab7c = -1000.0f;  // 0x52ab7c, read by no code (MisContacts.h's kContactUnknown in other objects)

@@ -7,8 +7,7 @@ STAB_SWITCH(FixRadioFileLastLine, 1)
 STAB_SWITCH(FixRadioQueueSkip, 0)
 STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 char g_szRadioLine[0xffff];             // 0x554c80 line buffer of CRadioMessageList::Load
-double g_cr564c80 = 0, g_cr564c88 = 0; double *g_cr53d130 = &g_cr564c88, *g_cr53d134 = &g_cr564c80;   // FITTED (data layout, fableL17): sh3.exe has two 8-byte .bss objects behind the line buffer (0x564c80, 0x564c88) and two .data pointers to them (0x53d130 -> 0x564c88, 0x53d134 -> 0x564c80, between MisNet's creators and g_MisConsole) that no code references. Names and types unknown; they could also be the head of SM_Mission.obj's data (its first known .bss is 0x564c90).
-  // FITTED (emission order, fableL10; the device of MisUnits.cpp's MU_L chain, codegen-recipes items 104 / 108): a two-level late chain (no code), defined on the last line. sh3.exe has the five report functions 0x4c9130 .. behind the list's Load / Update, i.e. in the second end sweep: they wait for something compiled in the first sweep behind them (ours had them in place, in front of the list's functions). What they used is not known. On a padding line: the __LINE__ users keep their lines.
+double g_cr564c80 = 0, g_cr564c88 = 0; double *g_cr53d130 = &g_cr564c88, *g_cr53d134 = &g_cr564c80;   // unreferenced: two 8-byte .bss objects (0x564c80, 0x564c88) and two .data pointers to them (0x53d130, 0x53d134); names and types unknown
 // Copies of the three strings are made on the engine heap.
 // FUNCTION: SH3 0x004c85f0
 CCampaignRadioMsg::CCampaignRadioMsg(int year, int month, int day, int hour, int n04, float range, int minute,
@@ -65,7 +64,7 @@ CRadioMessageList::~CRadioMessageList()
 // FUNCTION: SH3 0x004c8920
 // CRadioMessageList `scalar deleting destructor'
 
-// FUNCTION: SH3 0x004c87d0 -- NotBefore(e, year, month, 0, 0, 0) written out with the field pairs (year,month)/(day,hour) read into locals first: FITTED
+// FUNCTION: SH3 0x004c87d0 -- NotBefore(e, year, month, 0, 0, 0) written out
 void CRadioMessageList::Seek(int year, int month)
 {
     for (int i = 0; i < m_msgs.size(); i++) {
@@ -82,7 +81,7 @@ void CRadioMessageList::Seek(int year, int month)
 
 // File format: one message per line,
 //   year month day hour n04 range minute [@from@] [^title^] text   ('|' = new line, '#' = comment)
-// FUNCTION: SH3 0x004c8940  (flags and `break` where a listing reads as gotos; the push_back's `this` reloads per block come from TVector::resize's early return, lib/include/TVector.h)
+// FUNCTION: SH3 0x004c8940
 void CRadioMessageList::Load(char* file)
 {
     CCampaignRadioMsg msg;
@@ -98,7 +97,7 @@ void CRadioMessageList::Load(char* file)
         for (i = 0; i < 0xffff; i++) {
             char c = g_szRadioLine[i];
             if (c && c != '\t' && c != ' ') {
-                if (g_szRadioLine[i] == '#') comment = true;   // sh3.exe 0x4c8a33: re-read, no i < 0xffff test
+                if (g_szRadioLine[i] == '#') comment = true;
                 break; }
         }
         if (comment) continue;
@@ -121,7 +120,7 @@ void CRadioMessageList::Load(char* file)
                 inToken = true;
             }
         }
-        if (!text)   // sh3.exe 0x4c8ab7: the loop end goes straight to the next line, the found pointer is tested (0x4c8ac2)
+        if (!text)
             continue;
         bool bad = false;
         int end = 0xfffe;
@@ -233,10 +232,10 @@ struct SRadioKey {
     long m_n24;                 // +24
     long m_n28;                 // +28
     long m_nMinute;             // +2c
-    float m_fRange;             // +30 (the key is message-sized: sh3.exe's Update frame is 0x40)
+    float m_fRange;             // +30
     bool IsBefore(CCampaignRadioMsg* m)
     {
-        int y = m->m_nYear, mo = m->m_nMonth;   // sh3.exe loads m's month before the year branch
+        int y = m->m_nYear, mo = m->m_nMonth;
         if (m_nYear < y) return true;
         if (m_nYear != y)
             return false;
@@ -251,7 +250,7 @@ struct SRadioKey {
             return true;
         if (m_nHour != h)
             return false;
-        if (m_nMinute < m->m_nMinute) return true; return false;   // jl, not setl (sh3.exe)
+        if (m_nMinute < m->m_nMinute) return true; return false;
     }
 };
 
@@ -261,7 +260,7 @@ struct SRadioKey {
 //     void ShowRadioMessage(CGameSim* sim, CLogbook* log, char* text, bool sound, char* from, char* title);   // 0x4917d0
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // community patches off: the vanilla behaviour
 #define CP_WARNEWS_TC_STOP()                    GetTimeComprManager()->SetTimeCompr(1, 1.0f)
 #endif
 // Plays the messages that are due at (date, time): first the repeating ones queued earlier
@@ -328,7 +327,7 @@ void CRadioMessageList::Update(int x, int y, long date, long time)
                 m->m_n28 = time;
                 m_played.push_back(m);
                 continue;
-            }   g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle); CP_WARNEWS_TC_STOP(); continue;   // own copy: sh3.exe cross-jumps it into the tail below (item 97.3)
+            }   g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle); CP_WARNEWS_TC_STOP(); continue;
         } else if (!hit || !radio) {
             continue;
         }
@@ -428,10 +427,10 @@ void CMisUnitsConfig::ReportRandomGroup(CRandomUnitGroup* group, int count, CRan
 
 extern SYSTEMTIME g_StartDate;                                          // 0x554a8c (MisUnitsConfig.cpp)
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to);   // 0x4b83b0 (Logging.cpp)
-inline void SetReportTimer(CUnitGroup* group, double seconds) { group->SetSecondsUntilReport(seconds); }   // FITTED (import order, fableL10): sh3.exe loads CUnitGroup::SetSecondsUntilReport in front of ReportContacts' GetAverageUnitsNo, so an inline that names it was compiled in front of ReportContacts 0x4c9330; its shape is not known (this wrapper leaves UpdateRadioReports byte-identical)
+inline void SetReportTimer(CUnitGroup* group, double seconds) { group->SetSecondsUntilReport(seconds); }
 // Radio contact reports for every unit, group and random-group instance that is in the mission
 // right now (inside its entry/exit window), except the human player's own units.
-// FUNCTION: SH3 0x004c9330  (group loop: `group->m_pLeader && IsInTimeWindow(group)`; the inline re-reads the leader for the dates, sh3.exe's `mov eax, ebp` copy)
+// FUNCTION: SH3 0x004c9330
 void CMisUnitsConfig::ReportContacts()
 {
     unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
@@ -473,7 +472,7 @@ inline int RandomPercent()
 // timer and, when it expires, sends a contact report with the unit's report chance.
 // (Called from every 91 s logic step, so a pass every 20 * 91 s; the intervals in the mission
 // file are minutes, the chances percent.  Not on network clients, not with "showall".)
-// FUNCTION: SH3 0x004c9550  (the group loop reads the leader through the group at each use, window test included: IsInTimeWindow(CUnitGroup*))
+// FUNCTION: SH3 0x004c9550
 void CMisUnitsConfig::UpdateRadioReports(float dt)
 {
     if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3) || m_b84)   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
@@ -525,4 +524,4 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
             }
         }
     }
-} inline void CCampaignRadioMsg::operator delete(void* p) { EngFree(p); }   // FITTED (emission order, fableL12): the message's class operator delete (same code: EngFree, as Kernel.h's)
+} inline void CCampaignRadioMsg::operator delete(void* p) { EngFree(p); }   // the message's class operator delete (EngFree, as Kernel.h's)

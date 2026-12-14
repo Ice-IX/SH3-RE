@@ -1,7 +1,5 @@
-// FadeObject.h - the "FadeObject" render controller: fades its object out and deletes it
-// (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\FadeObject.h"; EngAlloc
-// lines 40 (Clone) and 57 (CreateInstance) must stay).  Member names not attested.
+// FadeObject.h - the "FadeObject" render controller: fades its object out and deletes it (name
+// attested by __FILE__).  Member names not attested.
 #ifndef SH3CONTROLLERS_FADEOBJECT_H
 #define SH3CONTROLLERS_FADEOBJECT_H
 #include "SH3CtlCommon.h"

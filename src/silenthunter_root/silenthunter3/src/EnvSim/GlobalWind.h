@@ -1,6 +1,5 @@
 // GlobalWind.h - the global wind action controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\GlobalWind.h").
-// EngAlloc lines 24 (Clone) and 38 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_GLOBALWIND_H
 #define ENVSIM_GLOBALWIND_H
 #include "EnvSim.h"

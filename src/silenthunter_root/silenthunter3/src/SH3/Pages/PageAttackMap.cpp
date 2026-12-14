@@ -182,7 +182,7 @@ void CPageAttackMap::UpdateMarker()
 {
     if (!m_marker || !m_marker->IsKindOf(0x407))
         return;
-    m_marker->m_state = 1; (void)&MenuStr;   // FITTED (no code): defers UpdateMarker behind ??_G as in sh3.exe (TU_MAP "PCH users, 2026-11-10")
+    m_marker->m_state = 1; (void)&MenuStr;   // `(void)&MenuStr': no code
     m_marker->MoveTo(m_map->GetCursorX() - m_marker->m_w * 0.5f, m_map->GetCursorY() + m_marker->m_h * 0.5f,
                      m_marker->m_w, m_marker->m_h, 0);
     ((MenuStatBmpArray*)m_marker)->m_angle = g_pOwnContact->m_samples[0].m_fHeading * 0.017453292f;

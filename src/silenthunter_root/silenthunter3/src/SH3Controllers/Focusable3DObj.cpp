@@ -1,6 +1,5 @@
-// Focusable3DObj.cpp - "Focusable3DObj" (SH3Controllers.act, __FILE__ .\Focusable3DObj.cpp;
-// EngAlloc lines 26-33 and 64 must stay).
-// HitTest (slot 16): the click on the object's bounding box face (our names).
+// Focusable3DObj.cpp - "Focusable3DObj" (SH3Controllers.act). HitTest (slot 16): the click on the
+// object's bounding box face (our names).
 #include <ctype.h>
 #include "Focusable3DObj.h"
 #include "../Stability/Stability.h"
@@ -21,7 +20,6 @@ Focusable3DObjClass::Focusable3DObjClass()
 // position on that face (0..1, in pt) and the distance (10 x ray parameter), drawing the face
 // outline when asked (debug).  MSG_FIND_COMMAND finds other items with the same command (names
 // compared ignoring case, blanks and underscores alike).
-// (Comment lines here pad the EngAlloc calls to their original lines 26-33 and 64.)
         new(__FILE__, __LINE__) CCopyProp("Tooltip", "int", "Focusable object tooltip", (void *)offsetof(Focusable3DObj, m_nTooltip), 4,
         new(__FILE__, __LINE__) CCopyProp("Command", "string", "Command executed on object click (max 31 chars)", (void *)offsetof(Focusable3DObj, m_Command), 0x20,
         new(__FILE__, __LINE__) CCopyProp("Param", "int", "command param", (void *)offsetof(Focusable3DObj, m_nParam), 4,

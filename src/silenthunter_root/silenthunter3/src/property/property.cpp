@@ -98,7 +98,6 @@ CProperty::~CProperty() {
 // The text form is a C-like declaration: GetType of a node concatenates its children's GetInfo;
 // GetInfo appends the member name (a '?' in the type text marks where array brackets go, after
 // the name) and the /*comment*/.
-// (Blank lines in this file keep the EngAlloc calls on their original __LINE__ values.)
 
 
 // FUNCTION: PROPERTY 0x10001540
@@ -277,7 +276,7 @@ unsigned int CArrayProp::StoreValue(sRuntimeInstance *inst, void *base, char *ou
     char *p = out;
     if (m_pChild) {
         for (unsigned int i = 0; i < m_nCount; i++) {
-            if (out) {   // n per branch: p is then updated in both branches (codegen-recipes #20)
+            if (out) {
                 unsigned int n = m_pChild->StoreValue(inst, GetElemAddr(inst, base, i), p + 4);
                 *(unsigned int *)p = n;
                 p += n + 4;
@@ -575,7 +574,7 @@ void CRuntimeProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, uns
         ref->size -= 8;
         if (id[0] && id[1]) {
             if (*b->target) {
-                if (m_pList)    // (the list pointer in a local: `this` is formed after the first push, as in the original; one line, keeps the __LINE__ of later EngAlloc calls)
+                if (m_pList)
                     { sRuntimeInstance *t = (sRuntimeInstance *)((char *)*b->target + (int)m_pList); *addr = t->FindBypID(id, 0); }
                 if (!*addr)
                     *addr = (*b->target)->FindSubObjectByID(id[0], id[1], 0);

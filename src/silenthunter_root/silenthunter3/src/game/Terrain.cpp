@@ -15,16 +15,15 @@
 #include "Terrain_decls.h"
 #ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
 #include "../CommunityPatches/CPTycho.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // without the community patches: the vanilla tokens
 #define CP_TYCHO(field, vanilla)            vanilla
 #endif
-#include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
-#include "TerHeights.h"   // the heights table: this object's plain .rdata 0x5314f0 (1024 bytes no code of it uses; fableL4)
+#include "../Stability/Stability.h"
+#include "TerHeights.h"   // the heights table: this object's plain .rdata 0x5314f0 (1024 bytes no code of it uses)
 // FUNCTION: SH3 0x00509710
 // std::_Tree<...>::const_iterator::_Inc (template, ICF-shared by the three multimaps)
 // FUNCTION: SH3 0x00509990
 // std::_Tree<MineMap/NetMap traits>::lower_bound (template)
- // FITTED (emission order, fableL15): sh3.exe's object is in place up to the CForest constructor / CLocationRef's IsKindOf 0x508f00; then the CTerrain constructor .. FindForest (they wait for the TVector members, as here), the CTerrainSector constructor, its ??_G and CLocationRef's, the tree's _Inc, then ~CTerrain, Clear, CreateSectors, the tree's find and PlaceLocations .. Update. What the four functions wait for in the original is not known (a precompiled header's inlines, re/docs/cl-emission-order.md fableL7 / fableL15); the calls leave no code.
 // Overview: CTerrain (CGameSim +0x79c) keeps a 7 x 7 window of 5 km terrain sectors around the
 // player.  Map positions are integer metres with 120000 per degree (x east, z north); scene
 // positions are 10 m units (map * 0.1).  Each sector samples the cached 1-degree tiles
@@ -150,7 +149,7 @@ unsigned int CTerrainSector::GetClassID() { return 0x7fa4329a; }
 // FUNCTION: SH3 0x00508440
 bool CTerrainSector::IsKindOf(unsigned int id) { return id == 0x7fa4329a || sObject::IsKindOf(id); }
 
-// FUNCTION: SH3 0x00508470 (2026-11-10 sweep: x/z initialised from the sector centre, then += the offset)
+// FUNCTION: SH3 0x00508470
 // Plants the forest of the sector's terrain type: a clone of the forest object at a random
 // position (seeded by the sector cell); each tree is raised onto the terrain, or removed
 // where the ground is below 6 m.  Only coastal sectors (land and sea) without locations.
@@ -225,7 +224,7 @@ void CTerrainSector::UpdateHeights(int n)
     m_avgHeight /= (float)k;
 }
 
-// FUNCTION: SH3 0x00508920 (fableX8: the normal copied element by element through CopyVector + one FITTED double local, see below; was STUB 58 B)
+// FUNCTION: SH3 0x00508920
 // Puts the forest textures on the sector material and computes per vertex the slope
 // blend colours (steep ground; shore where a neighbour is under water) and the normal.
 void CTerrainSector::UpdateNormals(int n)
@@ -310,12 +309,12 @@ void CTerrainSector::UpdateNormals(int n)
                 *slope = 0;
             }
             float nrm[3];
-            double nx = dx0; nrm[0] = (float)nx - dx1;   // FITTED: the double local is one op-269 node between `fld dx0' and `fsub dx1' (the first fstp one integer slot late without it; codegen-recipes item 192)
+            double nx = dx0; nrm[0] = (float)nx - dx1;
             nrm[1] = 200.0f;
             nrm[2] = -(u - c);
             nrm[2] += d - c;
             Normalize(nrm, nrm);
-            CopyVector(geometry->normals[k], nrm);       // element copies through the pointer (a struct copy gave k * 12 eax, sh3.exe ecx)
+            CopyVector(geometry->normals[k], nrm);
         }
     }
 }
@@ -448,7 +447,7 @@ sRefTarget *CTerrain::FindForest(char *name)
     return 0;
 }
 
-// FUNCTION: SH3 0x00509230 (fableB3: the vertex pointer is taken before u (sh3.exe splits the zero web there); the face loop has its own cell counter (the sum order is c2's key order, item 148); the 16-bit indices are a flat array at s + t (their stride belongs to t's induction family); the face loop's own `j' is FITTED: it sets the temp parity of the second sum)
+// FUNCTION: SH3 0x00509230
 CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
 {
     int i, j, t, n;
@@ -484,7 +483,7 @@ CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
     geometry->materials[0] = mat;
     mat->refcount++;
     memset(geometry->faceFlags, 0, geometry->numFaces);
-    geometry->_unk_0x64 = new char[geometry->numVertices * 4];   // new[] like the buffers above (fable2: 249 -> 317 of 355 instructions; WaterObject's ctor has the same pair)
+    geometry->_unk_0x64 = new char[geometry->numVertices * 4];   // new[] like the buffers above
     memset(geometry->_unk_0x64, 0xff, geometry->numVertices * 4);
     geometry->_unk_0x68 = new char[geometry->numVertices * 4];
     memset(geometry->_unk_0x68, 0x7f, geometry->numVertices * 4);
@@ -529,7 +528,7 @@ CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
 // CTerrainSector::`scalar deleting destructor'
 // FUNCTION: SH3 0x005096c0
 // CLocationRef::`scalar deleting destructor'
-inline CLocationRef::CLocationRef(sRuntimeInstance **list, CLocationObj *loc, CLocations *locations) : sRefTarget(list) { m_locations = locations; m_loc = loc; ID[0] = 0xa661329f; ID[1] = 0x7b2c391d; ((sRefTarget *)loc->m_obj)->refcount++; }   // FITTED place (emission order, see Terrain.h): ??_GCLocationRef is requested here
+inline CLocationRef::CLocationRef(sRuntimeInstance **list, CLocationObj *loc, CLocations *locations) : sRefTarget(list) { m_locations = locations; m_loc = loc; ID[0] = 0xa661329f; ID[1] = 0x7b2c391d; ((sRefTarget *)loc->m_obj)->refcount++; }
 // FUNCTION: SH3 0x00509770
 CTerrain::~CTerrain()
 {
@@ -729,7 +728,7 @@ void CTerrainSector::PlaceNets()
         dummy->UpdateMatrix(1);
 }
 
-// FUNCTION: SH3 0x0050a1d0 (2026-11-10 sweep: kept * 1.0f = 10.0f * 0.1f; child loop test through a pointer)
+// FUNCTION: SH3 0x0050a1d0
 // Building positioning debug mode (g_positioning): the first location of the sector's
 // grid cell is moved with the numeric keypad (4/6 longitude, 2/8 latitude, 1/9 heading);
 // when it moves, the sector's objects are thrown away and the locations placed again.
@@ -755,7 +754,7 @@ bool EditLocations(sCamera *cam, CTerrainSector *sector)
         sInput *input = sInput::Input;
         float lon = (input->keys[VK_NUMPAD6] - input->keys[VK_NUMPAD4]) * 0.0001f + loc->m_long;
         float lat = (input->keys[VK_NUMPAD8] - input->keys[VK_NUMPAD2]) * 0.0001f + loc->m_lat;
-        float heading = AddAngles(loc->m_heading, (input->keys[VK_NUMPAD9] - input->keys[VK_NUMPAD1]) * 10.0f * 0.1f);   // FITTED: two constants (recipes item 36)
+        float heading = AddAngles(loc->m_heading, (input->keys[VK_NUMPAD9] - input->keys[VK_NUMPAD1]) * 10.0f * 0.1f);
         done = true;
         sprintf(text, "Positioning Buildings Active\nLocation : %s\nCoords Long %f, Lat %f, Heading %f\n",
                 file, lon, lat, heading);
@@ -765,7 +764,7 @@ bool EditLocations(sCamera *cam, CTerrainSector *sector)
             loc->m_lat = lat;
             loc->m_heading = heading;
             sObject *trash = new CSceneNode(0);
-            for (sObject **pc = &sector->child; *pc; )   // FITTED: first read through a pointer (recipes item 5)
+            for (sObject **pc = &sector->child; *pc; )
             {
                 sObject *obj = sector->child;
                 sector->RemoveChild(obj, false, false);
@@ -779,7 +778,7 @@ bool EditLocations(sCamera *cam, CTerrainSector *sector)
     return g_positioning;
 }
 
-// FUNCTION: SH3 0x0050a3f0 (2026-11-10 sweep: proj->projZ read into a double local, codegen-recipes item 32 family)
+// FUNCTION: SH3 0x0050a3f0
 // Sets up the terrain vertex program constants (projection, fog, texture tiling, sun,
 // ambient, shore transparency) and the terrain pixel shader.  Sectors entirely under water
 // are skipped unless the camera is under water.
@@ -916,7 +915,7 @@ void CTerrainSector::Build(int x, int y)
 
 #include "GameMath.h"   // VecCopy
 
-// FUNCTION: SH3 0x0050a9c0 (fableB4: the class's inline GetSector / DistX, `i` re-used for the row loop, the row computed inside the column loop, the position through a local vector)
+// FUNCTION: SH3 0x0050a9c0
 // Per frame: purges unused forests every hour, updates the light parameters and moves the
 // 7x7 sector window with the player (sectors more than 3 cells away are rebuilt for the
 // missing cells), then repositions the sectors relative to the world origin.
@@ -1012,5 +1011,4 @@ void CTerrain::Update(float dt)
         }
     }
 }
-inline CLocationRef::~CLocationRef() { m_loc->m_obj->DeleteMe(); if (((sRefTarget *)m_loc->m_obj)->refcount == 1) m_locations->RemoveObject(m_loc); }   // FITTED place (emission order, see Terrain.h); WORKAROUND keyword as before
- // FITTED (emission order, see line 21)
+inline CLocationRef::~CLocationRef() { m_loc->m_obj->DeleteMe(); if (((sRefTarget *)m_loc->m_obj)->refcount == 1) m_locations->RemoveObject(m_loc); }

@@ -14,7 +14,7 @@ public:
 #ifndef PAGENETSESSION_EMIT_ORDER
     virtual ~CNetPageObject() { if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); }
 #else
-    virtual ~CNetPageObject(); CNetPageObject(); static void operator delete(void* p);  // FITTED (emission order): defined in PageNetSession.cpp
+    virtual ~CNetPageObject(); CNetPageObject(); static void operator delete(void* p);  // defined in PageNetSession.cpp
 #endif
     virtual unsigned short GetObjectType() { return 0x6905; }
     virtual MsgNet::SIDNet& GetID() { return m_netID; }

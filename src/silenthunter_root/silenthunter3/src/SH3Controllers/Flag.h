@@ -1,8 +1,7 @@
-// Flag.h - the "Flag" controller (cloth animation of a flag geometry, driven by the wind of the
-// sea object it is created for) and the "SynchroMesh" controller (all clones share one draw list
-// and one animation: SynchroData) (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// sh3controllers\Flag.h"; EngAlloc lines 30, 39, 71 and 80 must stay).  Names not attested except
-// "Flag" and "SynchroMesh".
+// Flag.h - the "Flag" controller (cloth animation of a flag geometry, driven by the wind of the sea
+// object it is created for) and the "SynchroMesh" controller (all clones share one draw list and
+// one animation: SynchroData) (name attested by __FILE__).  Names not attested except "Flag" and
+// "SynchroMesh".
 #ifndef SH3CONTROLLERS_FLAG_H
 #define SH3CONTROLLERS_FLAG_H
 #include "SH3CtlCommon.h"
@@ -19,7 +18,7 @@ public:
     float m_f44, m_f48, m_f4C, m_f50, m_f54, m_f58;   // +0x44 (1e8), +0x48..+0x58 (0)
 
     Flag(sRuntimeInstance **list, unsigned int id);
-    inline Flag(Flag &other) : sController(other)   // FITTED __forceinline
+    inline Flag(Flag &other) : sController(other)
     { m_pSea = other.m_pSea; m_f48 = 0; m_f4C = 0; m_f44 = 1.0e8f; float *v = &m_f50; v[2] = 0; v[1] = 0; v[0] = 0; }
     virtual ~Flag() {}
     virtual unsigned int GetClassID() { return FLAG_CLASSID; }
@@ -76,6 +75,6 @@ public:
     { return new(__FILE__, __LINE__) SynchroMesh(list); }
 };
 
-#include "CtlScene.h"   // CtlScene (ours, after the __LINE__ users)
+#include "CtlScene.h"   // CtlScene (ours)
 
 #endif // SH3CONTROLLERS_FLAG_H

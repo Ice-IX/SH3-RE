@@ -13,9 +13,7 @@ public:
     char m_prefix[2];               // +0x26 large square letters put in front of sub-square labels (flag 0x40)
     unsigned int m_color;           // +0x28 colour of the lines being drawn
     int m_2c;                       // +0x2c
-    // The constructor and the destructor are inlines defined in front of g_MapGrid (destructor first): the first
-    // user of the vftable is then compiled there and ??_G stands at 0x49ca60, between DrawLabels_49c9c0 and
-    // AppendSub_49ca80, as in sh3.exe (in-class bodies put ??_G in front of the object's first function).
+    // The constructor and the destructor are inlines defined in front of g_MapGrid (MapGrid.cpp).
     CMapGrid();
     virtual ~CMapGrid();
 

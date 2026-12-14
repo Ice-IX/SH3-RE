@@ -240,7 +240,7 @@ MenuItem* CreateMenuTitle(MenuItem* parent, unsigned id, int format)
     TEXT_TINT(item, 0x473f2eff);
     return item;
 }
-inline void SetListBoxArrows(MenuListBox* list) { list->SetScrollBitmap(0, "DATA/Menu/Data/ar_lf.tga", 1, 0xb); list->SetScrollBitmap(1, "DATA/Menu/Data/ar_lf.tga", 1, 0xb); list->SetScrollBitmap(2, "DATA/Menu/Data/ar_rt.tga", 1, 0xb); list->SetScrollBitmap(3, "DATA/Menu/Data/ar_rt.tga", 1, 0xb); }   // FITTED: its dead call in CreateMenuEditBox emits ar_rt/ar_lf (0x527018/0x527034) before Back_1 (recipe 99)
+inline void SetListBoxArrows(MenuListBox* list) { list->SetScrollBitmap(0, "DATA/Menu/Data/ar_lf.tga", 1, 0xb); list->SetScrollBitmap(1, "DATA/Menu/Data/ar_lf.tga", 1, 0xb); list->SetScrollBitmap(2, "DATA/Menu/Data/ar_rt.tga", 1, 0xb); list->SetScrollBitmap(3, "DATA/Menu/Data/ar_rt.tga", 1, 0xb); }
 // A one-line text entry (at most 0x14 = 20 characters from s_editCharset) on Back_1.tga.
 // FUNCTION: SH3 0x00496cb0
 MenuItem* CreateMenuEditBox(MenuItem* parent, unsigned id, char* text)

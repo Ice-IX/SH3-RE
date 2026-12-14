@@ -3,9 +3,8 @@
 // the class name is attested by its runtime class, "ColObjectCtrl Render Controller.").  The
 // collision and damage state of a ship: armour, hit points, crash depth and speed, rebound; its
 // net object (message 0x47), the hit listeners (CHitListeners) and the movement constraint
-// (CMoveConstraint, used by TerrainCollider).  The controller (0x1CC bytes, bases sRenderController,
-// CObjList, CCollisionFx, CColObjNet, ISaveLoad) was written in the eighth pass (our member names;
-// the code follows the original's control flow, see re/docs/sh3collisions.md).
+// (CMoveConstraint, used by TerrainCollider).  The controller: 0x1CC bytes, bases sRenderController,
+// CObjList, CCollisionFx, CColObjNet, ISaveLoad (our member names).
 #include <string.h>
 #include <math.h>
 #include <float.h>
@@ -39,7 +38,7 @@ void *StabNoZoneType();             // SH3ZonesProps.cpp
 
 #include "../Sim/Amun.h"   // CSimAmmo: ApplyDamage's shot (was the CShooter view)
 
-// The sweep of Sink: damages every zone of the hierarchy from a random point (vftable 0x10019730).  // FITTED
+// The sweep of Sink: damages every zone of the hierarchy from a random point (vftable 0x10019730).
 struct CSinkSweep : public sVirtual
 {
     float m_vPoint[3];              // +0x04
@@ -487,7 +486,7 @@ bool ColisionableObject::Start()
 void *ColisionableObject::GetInterface(unsigned int iid, unsigned short role)
 {
     if (iid == 0x47)
-        return static_cast<CColObjNet *>(this);     // the net object (the original returns its own this)
+        return static_cast<CColObjNet *>(this);     // the net object
     if (iid == COLNET_SAVELOAD_IID)
         return static_cast<ISaveLoad *>(this);
     if (iid == MSGNET_IMESSAGE_IID && role == 0)
@@ -864,7 +863,7 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
         net = false;
     sObject *obj = (sObject *)target;
     CZonesProps *props = m_pZonesProps ? ZonesProps(m_pZonesProps) : 0;
-    CZonesCtrl *zones = 0;          // also HitDamage's (unread) second argument, as in the original.  A3-COL-08: zeroed before the branches as the original (0x10003d6a xor ebp,ebp / mov [esp+0x68],ebp); it was uninitialised when hit->m_pZone is preset
+    CZonesCtrl *zones = 0;          // also HitDamage's (unread) second argument, as in the original.  A3-COL-08: zeroed before the branches as the original (0x10003d6a); it was uninitialised when hit->m_pZone is preset
     if (!hit->m_pZone) {
         hit->m_pZoneType = props ? &props->m_pTypes[(unsigned short)props->m_nDefault] : 0;
         float lp[3];
@@ -1055,12 +1054,11 @@ bool ColHitListenersAlive(void *reg)
     return reg && s_pHitListeners && s_pHitListeners->find(reg) != s_pHitListeners->end();
 }
 
-// Register/Unregister are in-class virtuals (ColisionableObject.h): their IL comes with the vftable,
-// so the vector members they first use are compiled after them and inlined from IL (_Insert_n).
+// Register/Unregister are in-class virtuals (ColisionableObject.h).
 // FUNCTION: SH3COLLISIONS 0x10004620
-#define COL_BIND_UNREGISTER CHitListeners::Unregister( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
+#define COL_BIND_UNREGISTER CHitListeners::Unregister( // binds the annotation above to the in-class body
 // FUNCTION: SH3COLLISIONS 0x100046d0
-#define COL_BIND_REGISTER CHitListeners::Register( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
+#define COL_BIND_REGISTER CHitListeners::Register( // binds the annotation above to the in-class body
 
 // Defaults: armor 0, 120 hit points, rebound 0.45, crash depth 300 (multiplied by 0.1 in Start),
 // crash speed 1 hit point per second.  `owner` is the world: its SH3ZonesProps user data (the
@@ -1212,7 +1210,7 @@ void CMoveConstraint::Constrain(float (&from)[3], float (&to)[3])
         to[1] = from[1] - t[1];
         to[2] = from[2] - t[2];
     } else {
-        ScaleVector(t, m_vNormal, d);   // (the original spills t[1] too in this arm: 53-bit precision only)
+        ScaleVector(t, m_vNormal, d);
         to[0] = from[0] - t[0];
         to[1] = from[1] - t[1]; to[2] = from[2] - t[2];
     }
@@ -1248,7 +1246,7 @@ int ColisionableObjectClass::Message(int msg, unsigned int p1, unsigned int p2)
     return 0;
 }
 
-// In-class, compiler-generated and STL members (bound by sh3match):
+// In-class, compiler-generated and STL members:
 // FUNCTION: SH3COLLISIONS 0x10001c60
 // ??_GCMsgFinder
 // FUNCTION: SH3COLLISIONS 0x10002720

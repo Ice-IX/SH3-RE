@@ -27,9 +27,7 @@ public:
 
     CHitListeners() { m_List.reserve(10); ColTrackHitListeners(this, true); }    // COL-12
     virtual ~CHitListeners() { ColTrackHitListeners(this, false); }               // COL-12
-    // In-class virtuals (Unregister 0x10004620, Register 0x100046d0): their IL comes with the vftable,
-    // after the TU's template instances, and the vector members they first use (erase, push_back,
-    // insert, _Insert_n) are compiled after them, inlined from IL as in the original.
+    // In-class virtuals (Unregister 0x10004620, Register 0x100046d0).
     virtual bool Unregister(IExplosive *l)
     {
         if (!l)

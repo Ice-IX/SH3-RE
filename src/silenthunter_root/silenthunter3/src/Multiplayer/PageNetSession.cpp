@@ -1,7 +1,7 @@
 // PageNetSession.cpp - the network-session page of the multiplayer controllers (Multiplayer.act,
 // 0x1000c540-; vftable 0x1004fa60, the global of .CRT$XCU slot 5, 0x1005b890).  A separate TU from
-// the page base: its constructor calls CPageBase::CPageBase without knowing its registers (esi
-// keeps `this`).  No __FILE__: the file name and the names are reconstructions ("PageNetSession"
+// the page base: its constructor calls CPageBase::CPageBase out of line.  No __FILE__: the file
+// name and the names are reconstructions ("PageNetSession"
 // is attested as a string).  No /GS, no /EHsc (docs/multiplayer.md).
 //
 // The network game's state machine (GetC; Poll dispatches on it):
@@ -174,9 +174,6 @@ CLobbyRemote *GetRemoteLobby(IMaster *m)
 }
 
 // State 3: wait for the ubi.com lobby to join the session, then connect the client to its host.
-// (logic complete; the original inlines both master queries (GetRuntimeClass cached in edi, `this`
-// in ebx); ours calls the second QueryMaster out of line, and with QueryMaster __forceinline it
-// keeps `this` in edi and spills it; `int`/`short` result forms tried)
 // FUNCTION: MULTIPLAYER 0x1000c900
 void CPageNetSession::PollJoining(int dt)
 {
@@ -335,7 +332,7 @@ bool CPageNetSession::Connect(int arg)
 }
 
 // Request 2 (our name): join a LAN session of the list (the entry's value is the session ID; its
-// name and text are the user and the password).  The session records are CPageRecords (FITTED cast).
+// name and text are the user and the password).  The session records are CPageRecords (our cast).
 // FUNCTION: MULTIPLAYER 0x1000d050
 bool CPageNetSession::Request2(SPageEntry *e)
 {
@@ -540,8 +537,6 @@ void CPageNetSession::StartRecording(int arg)
 
 // State 1 (our name): rebuild the session list from the LAN lobby when it changed (sessions of
 // this version only; records of sessions still listed are kept).
-// (98%: the inline memcmp loads ecx = 9 before the two pointers; the original after.  Length forms,
-// operand order, the test form and the literal's first use tried)
 // FUNCTION: MULTIPLAYER 0x1000d8f0
 void CPageNetSession::PollConnecting(int dt)
 {
@@ -639,7 +634,6 @@ found:
 
 // State 5 (our name): in the session before the start: keep the disconnect reason in GetB and
 // follow the player list while joined; leave otherwise.
-// (eighth pass: matches with the __forceinline queries of Pages.h)
 // FUNCTION: MULTIPLAYER 0x1000dda0
 void CPageNetSession::PollHosting(int dt)
 {
@@ -900,7 +894,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
     return true;
 }
 
-// The start parameters of request 6 (FITTED).
+// The start parameters of request 6 (our view).
 struct SStartParams
 {
     int m_nHumans;              // +0x0

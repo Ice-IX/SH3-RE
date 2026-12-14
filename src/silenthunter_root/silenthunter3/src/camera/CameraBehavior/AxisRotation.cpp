@@ -1,5 +1,4 @@
-// AxisRotation.cpp - "AxisRotation" and its configurator "AxisRotationCfg" (CameraBehavior.act,
-// __FILE__ .\AxisRotation.cpp; EngAlloc lines 14 and 26-33 must stay).
+// AxisRotation.cpp - "AxisRotation" and its configurator "AxisRotationCfg" (CameraBehavior.act).
 #include <stdio.h>
 #include "../../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
 #include "AxisRotation.h"
@@ -70,7 +69,7 @@ int CAxisRotation::Message(int msg, unsigned int p1, unsigned int p2)
         return 0;
     case 0xCE48E00E:
         if (!p1) {
-            Stop(); return 0;   // sw2 pass: the Stop arm first; Reset() is then cross-jumped into E005's copy, as in the original
+            Stop(); return 0;
         }
         Reset(); return 0;
     case 0xCE48E004:
@@ -133,7 +132,7 @@ CAxisRotation::CAxisRotation(sRuntimeInstance **list, sObject *) : sController(l
     m_fMax = 0;
     m_nAxe = 0;
     m_Tr.Init(true, true);
-    float *v = m_vInput; v[0] = v[1] = v[2] = 0;      // FITTED (rsw pass): zeros through float * locals
+    float *v = m_vInput; v[0] = v[1] = v[2] = 0;
     m_fAngle = 0;
     float *o = m_vOffset; o[0] = o[1] = o[2] = 0;
     m_bInit = false;
@@ -155,8 +154,8 @@ CAxisRotation::CAxisRotation(CAxisRotation &other) : sController(other)
     m_bInit = false;
 }
 
-#define AR_MIN(a, b) ((a) < (b) ? (a) : (b))   // FITTED (cbr pass): AR_MIN, ArAdd, ArCopy, the function-scope v/a arrays of Action
-inline void ArAdd(float *d, float *s) { d[0] += s[0]; d[1] += s[1]; d[2] += s[2]; } inline void ArCopy(float *d, float *s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }   // FITTED
+#define AR_MIN(a, b) ((a) < (b) ? (a) : (b))
+inline void ArAdd(float *d, float *s) { d[0] += s[0]; d[1] += s[1]; d[2] += s[2]; } inline void ArCopy(float *d, float *s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }
 inline float FastInverse(float x)
 {
     int i = 0x7EF0D000 - *(int *)&x;
@@ -221,7 +220,7 @@ void CAxisRotation::Action(float dt)
             v[1] = m_Tr.t[1] - obj->local.t[1];
             v[2] = m_Tr.t[2] - obj->local.t[2];
             FastNormalize(v, v);
-            double r = m_fRadius;   // double: kept on the x87 stack and popped (codegen-recipes item 32)
+            double r = m_fRadius;   // in double precision
             v[0] = (float)(r * v[0]); v[1] = (float)(r * v[1]); v[2] = (float)(r * v[2]);
             ArAdd(obj->local.t, v);
 
@@ -256,7 +255,7 @@ int CAxisRotation::Load(char *data, int size)
     int r = sRuntimeInstance::Load(data, size);
     if (m_bInit) {
         sObject *obj = (sObject *)target;
-        for (int k = 0; k < 3; k++)     // a loop of 3 (item 37): the flag store follows the third fstp
+        for (int k = 0; k < 3; k++)
             obj->local.t[k] -= m_vOffset[k];
 
         obj->local.flag = true;
@@ -294,7 +293,7 @@ void CAxisRotation::Reset()
 // FUNCTION: CAMERABEHAVIOR 0x100016e0
 // CAxisRotation::GetClassID (folded with CRuntimeAxisRotation::GetClassID)
 // FUNCTION: CAMERABEHAVIOR 0x100016f0
-// CAxisRotation::IsKindOf (out of line on line 36, as AxisRender.cpp; cbr pass)
+// CAxisRotation::IsKindOf
 // FUNCTION: CAMERABEHAVIOR 0x100019e0
 // CGroupProp::`scalar deleting destructor'
 // FUNCTION: CAMERABEHAVIOR 0x10001ab0
@@ -338,4 +337,4 @@ void CAxisRotation::Reset()
 // FUNCTION: CAMERABEHAVIOR 0x10002450
 // TRuntime<TConfiguratorCtl<CAxisRotation> >::Clone
 // FUNCTION: CAMERABEHAVIOR 0x10002420
-// TConfiguratorCtl::~TConfiguratorCtl (gap2_unannot, cps pass)
+// TConfiguratorCtl::~TConfiguratorCtl

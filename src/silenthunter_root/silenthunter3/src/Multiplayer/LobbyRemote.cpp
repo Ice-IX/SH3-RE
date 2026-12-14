@@ -80,7 +80,6 @@ bool CLobbyRemote::LoadServers()
 // Fetches the URL over HTTP (WinINet) in 1 KB blocks into <data path>\GSDownload.ini, then loads
 // the router list from it.
 // FUNCTION: MULTIPLAYER 0x10005460
-// (the original keeps this in ebp and the session handle in edi; this source the reverse)
 int CLobbyRemote::Download(char *url)
 {
     char path[0x500];
@@ -300,7 +299,7 @@ SRemoteSession::SRemoteSession(int port)
 }
 
 // FUNCTION: MULTIPLAYER 0x10005a40
-// (inline: LobbyLan.cpp has the same definition; FITTED, twenty-first pass)
+// (inline: LobbyLan.cpp has the same definition)
 MP_READINT_INLINE bool CMPStream::ReadInt(void *v)
 {
     if (error)
@@ -409,9 +408,6 @@ void CLobbyRemote::Action(float dt)
     Process(500, 800);
 }
 
-// (with the PCH the string calls are the imports; left: the original stores the IRemoteLobby vptr
-// before `push edi` and the CGSConnectInfo vptr before `lea edi, [esi+0x260]`, ours after; base
-// ctor forms, CGSConnectInfo store orders, an SRouter ctor and 63 ordinal pins change nothing)
 // Reads [Ubi.Com] from the ini (ConnectURL, GameName default "SILENTHUNTER3", Username, GamePort
 // default 18800), builds the gsconnect URL and starts the GSDownload.ini download (synchronous).
 // FUNCTION: MULTIPLAYER 0x10006510
@@ -453,7 +449,7 @@ CLobbyRemote::CLobbyRemote(char *ini)
     Download((char *)m_URL.c_str());
 }
 
-// c_str through its import: the PCH (StdAfx.h; seventh pass, the old inline_depth(0) is gone).
+// c_str through its import: the PCH (StdAfx.h).
 // FUNCTION: MULTIPLAYER 0x100067c0
 const char *CLobbyRemote::GetURL()
 {
@@ -525,7 +521,7 @@ void CLobbyRemote::OnSession(int lobby, int id, short type, char *name, int e, c
     m_nRefreshCount++;
 }
 
-// In-class members and compiler-generated functions (bound by sh3match):
+// In-class members and compiler-generated functions:
 // FUNCTION: MULTIPLAYER 0x10005aa0
 // ??_GIRemoteLobby
 // FUNCTION: MULTIPLAYER 0x10005ac0

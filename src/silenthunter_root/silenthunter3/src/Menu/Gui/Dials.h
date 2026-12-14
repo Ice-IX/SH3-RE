@@ -1,7 +1,7 @@
 // Dials.h -- the gui dials (data/menu/cfg/Dials.cfg): rotating or sliding menu bitmaps
 // bound to a game value (speed, depth, heading...), optionally draggable with the mouse to
 // send a command.  Included as "Gui\Dials.h" through /I ../Menu, which gives the original
-// __FILE__ string "../Menu\Gui\Dials.h" (0x528e88, EngAlloc lines 153 and 221).
+// __FILE__ string "../Menu\Gui\Dials.h" (0x528e88).
 // The member functions are defined here (sh3.exe 0x4a1080-0x4a167f); only Dials.cpp
 // includes this header.  Names are reconstructed.
 #pragma once

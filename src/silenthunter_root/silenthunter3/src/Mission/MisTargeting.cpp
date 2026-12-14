@@ -1,4 +1,4 @@
-// MisTargeting.cpp -- the player's targeting helper (CSubTargeting, g_pSubWeapon) and its picking geometry (PointInBox, RayBoxDistance), the CContactsManager lookups it uses (GetContact, CycleTarget). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4b3f80-0x4b51ff, rdata 0x529e40-0x529e47, .bss 0x5546c4-0x5546cb.  Name FITTED (no __FILE__ string).  Split from MisContacts.cpp (pb26): sh3.exe has a second plain-.rdata item inside MisContacts' range (-1000.0f at 0x529e40, unreferenced; cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs, and MisContacts' own one is 0x529c78) after MisContacts' last COMDATs (its __FILE__ 0x529e24, 100000.0 0x529e38), followed by FLT_MAX 0x529e44, read only by RayBoxDistance. The declarations below are MisContacts.cpp's (shared); MisContacts' globals are extern here.
+// MisTargeting.cpp -- the player's targeting helper (CSubTargeting, g_pSubWeapon) and its picking geometry (PointInBox, RayBoxDistance), the CContactsManager lookups it uses (GetContact, CycleTarget). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4b3f80-0x4b51ff, rdata 0x529e40-0x529e47, .bss 0x5546c4-0x5546cb.  Name is ours (no __FILE__ string); split from MisContacts.cpp.  .rdata: -1000.0f at 0x529e40 (unreferenced), FLT_MAX 0x529e44 (RayBoxDistance).  The declarations below are MisContacts.cpp's (shared); MisContacts' globals are extern here.
 #include "../Stability/Stability.h"
 #include "MisContacts.h"
 #include "PlatformsInfo.h"
@@ -44,7 +44,7 @@ bool __cdecl CheckGunTarget(sController* unit, sUnitContact* c, int gun, int* re
 #include "SubTargeting.h"
 #include "../game/Terrain.h"       // CTerrain (m_pScene)
 #include "../game/TerUtils.h"      // CTerrainTiles::GetCorners
-CSubTargeting* g_pSubWeapon;        // 0x5546c4 (.bss order = hash of names: chosen to match)
+CSubTargeting* g_pSubWeapon;        // 0x5546c4
 bool g_bRealismRecognition;         // 0x5546c8
 // (0x5547f0 is g_pAimedContact, declared above)
 int GetPlayerContactPlatform(); bool TargetWithDeckGun(sUnitContact* c);
@@ -57,14 +57,9 @@ extern sUnitContact* g_pSelectedContact;       // 0x55469c (MisContacts.cpp)
 extern CContactsManager* g_pContactsMgr;       // 0x5546a0 (MisContacts.cpp)
 extern char g_ContactName[32];                 // 0x5546a4 (MisContacts.cpp)
 
-// The creator's dynamic initializer (IObjectCreator::Register) and its atexit destructor:
-
-
 // Position of a sample relative to the camera origin, in render units (1/10 m).
 
 // The player's own unit is a contact too (g_pOwnContact), refreshed every frame.
-
-// The creator's dynamic initializer (IObjectCreator::Register) and its atexit destructor:
 
 // Axis-aligned box test; box = {min[3], max[3]}.
 // FUNCTION: SH3 0x004b3f80
@@ -136,7 +131,7 @@ sUnitContact* CSubTargeting::GetContact(int which, sUnitContact* from)
             return g_pContactList;
         if (from && from->next)
             return (sUnitContact*)from->next;
-        c = GetContact(0, 0);   // sh3.exe 0x4b4194: a sibling-call jmp, not a loop back to the switch
+        c = GetContact(0, 0);
         break;
     case 3:
         if (!from || from == g_pOwnContact)
@@ -148,7 +143,7 @@ sUnitContact* CSubTargeting::GetContact(int which, sUnitContact* from)
             if (c->next == from)
                 break;
         }
-        return c ? c : g_pOwnContact;   // sh3.exe 0x4b41dc: one shared c ? c : own tail
+        return c ? c : g_pOwnContact;
     }
     return c;
 }
@@ -160,7 +155,8 @@ sUnitContact* CSubTargeting::GetContact(int which, sUnitContact* from)
 // Set up for a new player boat: the TDC on the boat's tube system, the realism option "manual
 // targeting/recognition" (GameplaySettings +0x1c), the selection helper for the current view,
 // selection targets for every 3D unit object, and the gun / weapon-station helpers.
-// FUNCTION: SH3 0x004b4200 -- logic fix (parC): sh3.exe tests and searches the 2nd argument (`mov ecx,[esp+0x14]` after sub esp,8/push ebp), not the 1st.
+// FUNCTION: SH3 0x004b4200
+// (sh3.exe tests and searches the 2nd argument, scene, not the 1st.)
 void CSubTargeting::Init(sRefTarget* player, sObject* scene)
 {
     if (!scene)
@@ -171,7 +167,7 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
     m_pTDC = new CTDC(sub->m_pWeapons);
     g_bRealismRecognition = GetGameplaySettings()->m_bSwitch[7] != 0;   // ManualTargetingSystem
     CZonesProps* zones = 0;
-    for (sAutoList* p = player->subObjects; p; p = p->next) {   // logic fix (hA13): sh3.exe 0x4b4269 `mov eax,[esp+0x1c]` = player (depth 0x18), not scene
+    for (sAutoList* p = player->subObjects; p; p = p->next) {   // sh3.exe 0x4b4269 walks player's subobjects, not scene's
         if (p->IsKindOf(ZONESPROPS_CLASSID)) {
             zones = ((CZonesPropsData*)p)->m_pProps;
             break;
@@ -186,7 +182,7 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
         h->m_selTarget->m_pObject = (sObject*)sub->target;
     }
     for (SSimAutoList* e = (SSimAutoList*)m_pSelection->m_pView->Get44980(); e; e = (SSimAutoList*)e->next) {
-        if (((sController*)e->m_nC) != sub && ((sController*)e->m_nC)->IsKindOf(0x2dd99997)) {   // logic fix (hA13): sh3.exe 0x4b4340 compares with [esp+0x14] = the spilled sub (F+4), not player
+        if (((sController*)e->m_nC) != sub && ((sController*)e->m_nC)->IsKindOf(0x2dd99997)) {   // sh3.exe 0x4b4340 compares with sub, not player
             sObject* obj = (sObject*)((sController*)e->m_nC)->target;
             if (obj) {
                 CUnitInstance* oh = STAB_SEL(obj->subObjects ? (CUnitInstance*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (CUnitInstance*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!oh) continue)   // MIS-64: unit object without a selection holder
@@ -215,7 +211,6 @@ void* CSubTargeting::CycleTarget(void* current, bool backwards)
                     break;
             }
         }
-        // (no `dir` local: the direction is written in the call, cl hoists it after `xor edi,edi`)
         // MIS-63 (B, FixCameraCycleSensorOnly): the original's `m_flags | 0xf' is always true; the fix visits only
         // contacts the boat's own sensors report now (flags 0xf), and stays on `current' if none qualifies
         bool fix = STAB_FIX(FixCameraCycleSensorOnly), found = false;
@@ -302,7 +297,7 @@ sUnitContact* CSubTargeting::FindContactInView(sCamera* cam, bool normalize)
 
 // Auto-lock for the TDC: only without the realism option, without manual speed input and with
 // the target inside the firing envelope; otherwise the selected aim point is cleared.
-// FUNCTION: SH3 0x004b4750 (result local set in each branch, one return: the false is kept in bl across SelectPart)
+// FUNCTION: SH3 0x004b4750
 bool CSubTargeting::LockTDC()
 {
     bool locked;
@@ -440,7 +435,7 @@ CSubTargeting::CSubTargeting(sRefTarget* player, sObject* scene, CMisUnitsConfig
     m_pTDC = 0;
     m_pSelection = 0;
     g_pSubWeapon = this;
-    m_pMission = mission;           // FITTED: stored here (sh3.exe loads terrain and mission first, 0x4b4bd0)
+    m_pMission = mission;
     m_pScene = terrain;
     m_pSonarStation = 0;
     m_pRadarStation = 0;
@@ -610,6 +605,6 @@ void CSubTargeting::Update(float dt)
     m_pSonarStation->Update(dt);
     m_pRadarStation->Update(dt);
 }
-#if _MSC_VER >= 1900   // VS2022: CTDC::Destroy gets its own definition. The VC7.1 build has none: its alias filler (recipe.json "aliases") binds the name to ~CTargetPtr, the same code (sh3.exe 0x4b6f80)
+#if _MSC_VER >= 1900   // VS2022: CTDC::Destroy gets its own definition (VC7.1 binds the name to ~CTargetPtr, the same code, sh3.exe 0x4b6f80)
 void CTDC::Destroy() { m_target.~CTargetPtr(); }   // the TDC's only member with a destructor (~CTargetPtr: MisTDC.cpp)
 #endif

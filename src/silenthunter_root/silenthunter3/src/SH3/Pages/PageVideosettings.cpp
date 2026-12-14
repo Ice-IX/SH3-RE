@@ -1,8 +1,6 @@
 #include "StdAfx.h"  // PageVideosettings.cpp -- the "Page Videosettings" menu page (0x471ad0-0x472370).
 // TU and class names reconstructed.
-// ORDINAL PIN (not original source; decomp-guide.md "Ordinal pins"; emits nothing): Message 0x471cd0's tie depends
-// only on the ordinals of its 9 literals, so they are pinned here, before all headers; header edits cannot move it.
-// Typedef count window (2026-11-10, /Yu): 1-2, 4-6, 36, 54..59, 61..63 match; 56 = middle of 54..59.  TU_MAP_465a00-473d00.md.
+// VsOrdPin* / VsLiteralPin: unused declarations (not original source; no code).
 typedef int VsOrdPin0,VsOrdPin1,VsOrdPin2,VsOrdPin3,VsOrdPin4,VsOrdPin5,VsOrdPin6,VsOrdPin7,VsOrdPin8,VsOrdPin9,VsOrdPin10,VsOrdPin11,VsOrdPin12,VsOrdPin13,VsOrdPin14,VsOrdPin15,VsOrdPin16,VsOrdPin17,VsOrdPin18,VsOrdPin19,VsOrdPin20,VsOrdPin21,VsOrdPin22,VsOrdPin23,VsOrdPin24,VsOrdPin25,VsOrdPin26,VsOrdPin27,VsOrdPin28,VsOrdPin29,VsOrdPin30,VsOrdPin31,VsOrdPin32,VsOrdPin33,VsOrdPin34,VsOrdPin35,VsOrdPin36,VsOrdPin37,VsOrdPin38,VsOrdPin39,VsOrdPin40,VsOrdPin41,VsOrdPin42,VsOrdPin43,VsOrdPin44,VsOrdPin45,VsOrdPin46,VsOrdPin47,VsOrdPin48,VsOrdPin49,VsOrdPin50,VsOrdPin51,VsOrdPin52,VsOrdPin53,VsOrdPin54,VsOrdPin55; inline void VsLiteralPin(const char** p) { p[0] = "Settings"; p[1] = "SETTINGS"; p[2] = "EventCamera"; p[3] = "VIDEO"; p[4] = "FullScreen"; p[5] = "Synchronized"; p[6] = "TextureResolutionHigh"; p[7] = "ParticleDensity"; p[8] = "%d"; }
 #include "PagesE_ext.h"
 #include "PageMessage.h"
@@ -183,7 +181,7 @@ void CPageVideosettings::Action(float dt)
     }
 }
 
-// FUNCTION: SH3 0x00472190 (SHOW_GAME_TITLE: width as one expression, the 0x10c store before the title read)
+// FUNCTION: SH3 0x00472190
 void CPageVideosettings::ResetAlpha()
 {
     MenuPage::ResetAlpha();

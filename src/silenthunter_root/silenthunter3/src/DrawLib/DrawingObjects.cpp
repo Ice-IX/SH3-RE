@@ -145,7 +145,7 @@ CDrawingPrimitive::~CDrawingPrimitive()
     EngFree(m_pDraw);
 }
 
-void TransformPoint(sPoint *out, Transform3D &t, sPoint *in);   // defined below (emitted before Text::Render)
+void TransformPoint(sPoint *out, Transform3D &t, sPoint *in);   // defined below
 // Offset added to points and centres for the call, scale about m_ScaleCenter, rotate about m_RotCenter.
 // FUNCTION: DRAWLIB 0x10002810
 void CDrawingPrimitive::Render(sCamera *cam, float x, float y)
@@ -336,7 +336,6 @@ void CDrawingLines::RenderLines(sCamera *cam, float x, float y)
 // FUNCTION: DRAWLIB 0x10002000
 void CDrawingLines::RenderMatLines(sCamera *cam, float x, float y) { RenderLines(cam, x, y); }
 
-// (blank/comment lines here keep the two `new` lines below at their original __LINE__ values)
 // Path building: MoveTo starts a sub-path, LineTo extends it; m_nSegments counts the LineTos
 // that follow another LineTo.
 // FUNCTION: DRAWLIB 0x10002010
@@ -406,8 +405,4 @@ void CDrawingLines::EllipseArc(float cx, float cy, float rx, float ry, float a0,
         MoveTo(cx, cy);
 }
 
-// The inline operator delete/delete[] are defined only here, after every use (the placement
-// operator new/new[] are defined at the top).  cl 13.10 defers a function that calls a
-// not-yet-defined function to the end of the object: that reproduces the original order,
-// where the destructors, the derived constructors, CDrawingPrimitive::Render/SetPoints and
-// CDrawingLines::Render (0x10002690-0x10002dc0) follow ??_GCLinePoint after EllipseArc.
+// The inline operator delete/delete[] (the placement operator new/new[] are defined at the top).

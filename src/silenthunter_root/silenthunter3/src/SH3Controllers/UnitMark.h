@@ -25,11 +25,11 @@ public:
 
     CUnitMark(sRuntimeInstance **list, sObject *owner);
     CUnitMark(CUnitMark &other);
-    inline virtual ~CUnitMark() { if (m_pMaterial) delete m_pMaterial; }   // FITTED __forceinline
+    inline virtual ~CUnitMark() { if (m_pMaterial) delete m_pMaterial; }
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
 };
 
-#include "CtlScene.h"   // CtlScene (ours, after the __LINE__ users)
+#include "CtlScene.h"   // CtlScene (ours)
 
 #endif // SH3CONTROLLERS_UNITMARK_H

@@ -52,7 +52,7 @@ public:
     ~CPageRecord();
     bool Format();                                          // 0x1000bf30
     bool Parse();                                           // 0x1000bf70
-    int GetPort() { return m_n19C ? m_n19C : 0x4970; }      // FITTED (the default game port)
+    int GetPort() { return m_n19C ? m_n19C : 0x4970; }      // 0x4970: the default game port
 
     char m_szName[0x21];        // +0x000
     char m_szDesc[0x80];        // +0x021 ("%u %d %d $%s$%s$")
@@ -117,7 +117,7 @@ inline IClientPlayers *QueryPlayers()
     return (IClientPlayers *)c->Message(0xAB0550BA, 0, 0);
 }
 
-// StartGame's argument: the save directory and file name (FITTED).
+// StartGame's argument: the save directory and file name (our view).
 #include "SavePaths.h"
 
 inline IClientBarriers *QueryBarriers()
@@ -223,8 +223,8 @@ public:
     bool StartGame(int arg);                                // 0x1000c2a0
 };
 
-// --- the three local pages (vftables 0x1004fb68, 0x1004fbd8, 0x1004fc78; PageModes.cpp).  FITTED:
-// the class names; the empty session/player slots are the same in-class bodies in each ---
+// --- the three local pages (vftables 0x1004fb68, 0x1004fbd8, 0x1004fc78; PageModes.cpp).  The class
+// names are ours; the empty session/player slots are the same in-class bodies in each ---
 #define PAGE_LOCAL_SLOTS(PLAYERS) \
     virtual unsigned int GetSessionCount() { return 0; } \
     virtual CPageRecord *GetSession(int i) { return 0; } \

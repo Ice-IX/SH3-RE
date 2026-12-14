@@ -1,6 +1,6 @@
 // GSAddress.cpp - the game-service library's socket address (Multiplayer.act, 0x1003e530-0x1003eaa7, vftable
 // 0x1005351c; the object after GSSocket.cpp, before GSMessage.cpp).  No __FILE__: the file name and every name are
-// FITTED (GSSocket.h).  Reset is inlined into the members after it (/Ob2).  No /GS (docs/multiplayer.md).
+// ours (GSSocket.h).  Reset is inlined into the members after it (/Ob2).  No /GS (docs/multiplayer.md).
 #include <winsock2.h>
 #include <string.h>
 #include "GSItem.h"
@@ -42,7 +42,7 @@ unsigned int CGSAddress::ParseIp(const char *text)
 }
 
 // FUNCTION: MULTIPLAYER 0x1003e5e0
-// (the address-taken parameter, read as in_addr bytes: the original reloads ip for the low bytes)
+// (the parameter is read as in_addr bytes)
 void CGSAddress::Format(unsigned int ip, char *text)
 {
     char buf[0x20]; in_addr *a = (in_addr *)&ip;
@@ -122,7 +122,7 @@ void CGSAddress::Copy(CGSAddress *from)
 }
 
 // FUNCTION: MULTIPLAYER 0x1003e830
-// (the original inlines Set here, /Ob2; ours calls it, so the body is written out: FITTED form)
+// (Set written out: the original inlines it here)
 void CGSAddress::SetBroadcast(unsigned short port)
 {
     SGSInAddr *p = &m_Addr;

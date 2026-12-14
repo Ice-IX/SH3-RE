@@ -1,5 +1,4 @@
-// CommandForward.cpp - "CommandForward" (CameraBehavior.act, __FILE__ .\CommandForward.cpp;
-// EngAlloc line 28 must stay).
+// CommandForward.cpp - "CommandForward" (CameraBehavior.act).
 #include "CommandForward.h"
 #include "../../Utils/utlObject.h"
 #include "../../Stability/Stability.h"
@@ -12,8 +11,6 @@
 //
 // While Scroll Lock is held, the controllers that follow this one in its object's controller
 // list are stopped; releasing the key resets (restarts) them.
-//
-// (The comment lines here pad the EngAlloc call to its original line, 28.)
 // FUNCTION: CAMERABEHAVIOR 0x10003e60
 CRuntimeCommandForward::CRuntimeCommandForward()
 {

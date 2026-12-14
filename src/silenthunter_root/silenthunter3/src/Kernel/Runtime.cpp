@@ -1,12 +1,9 @@
 // Runtime.cpp - the runtime-class layer of Kernel.dll (real file name unknown; chosen name).
 //
-// LTCG object 0x10018110-0x100194ef, between OTLENG_dx.CPP and TEXMGR_dx.CPP.  It opens with the
-// deleting destructors of sRuntimeInstance, sRefTarget and sController (their vftables are
-// emitted only here, .rdata 0x10056840-0x100568c4, see re/docs/ltcg.md), followed by the
-// functions below in this order.  Its dynamic initializers are the binding hash table and
-// sAssocTable::GlobalRepository (0x100479e0, 0x10047a30).
-// Verify with: python re/tools/ltcgmatch.py Runtime.cpp Kernel.cpp Object.cpp Math.cpp
-//   --report-only Runtime.cpp
+// 0x10018110-0x100194ef, between OTLENG_dx.CPP and TEXMGR_dx.CPP.  It opens with the deleting
+// destructors of sRuntimeInstance, sRefTarget and sController (their vftables: .rdata
+// 0x10056840-0x100568c4), followed by the functions below.  Its dynamic initializers are the
+// binding hash table and sAssocTable::GlobalRepository (0x100479e0, 0x10047a30).
 #include <stdlib.h>
 #include <string.h>
 #include "KernelImpl.h"
@@ -15,9 +12,8 @@ sRuntimeClass *sRuntimeClass::list = 0;                 // 0x10077678
 sBind *sRuntimeInstance::bindlist = 0;                  // 0x1007767c
 sRuntimeInstance *sRuntimeInstance::globallist = 0;     // 0x10077680
 
-// pending bindings indexed by {owner, target} (key mode 3); LTCG evaluated the constructor's
-// constant part statically (.data 0x100686c4: vftable, 10, 3) and left the allocation to the
-// initializer 0x100479e0
+// pending bindings indexed by {owner, target} (key mode 3); .data 0x100686c4 (vftable, 10, 3),
+// allocated by the initializer 0x100479e0
 static sHashTable bindhash(10, 3);
 
 // --------------------------------------------------------------------------- sAutoList
@@ -271,7 +267,7 @@ sRefTarget::sRefTarget(sRefTarget &other)
         c->Remove();
         c->Link((sAutoList **)&subObjects);
     }
-    // tmp is 0 again here: the original does not reset it (no store before the second loop)
+    // tmp is 0 again here: 1.4b does not reset it (no store before the second loop)
     for (sController *k = other.controllers; k; k = (sController *)k->next) {
         sController *c = (sController *)k->Clone();
         if (c) {

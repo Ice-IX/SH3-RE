@@ -11,9 +11,7 @@
 #define ARCHIVE_INDEX_SIZE 0x7d00
 #define ARCHIVE_MAX        0x10
 
-// .bss order m_tmpBuff, m_aArchives, m_nArchives is definition order, i.e. all three are
-// explicitly zero-initialised (uninitialised class statics would be laid out by the hash
-// of their decorated names: m_aArchives, m_tmpBuff, m_nArchives; re/docs/cl-data-order.md).
+// .bss order in the original: m_tmpBuff, m_aArchives, m_nArchives.
 char CArchiveProto::m_tmpBuff[ARCHIVE_INDEX_SIZE] = {0};
 SArchive CArchiveProto::m_aArchives[ARCHIVE_MAX] = {0};
 int CArchiveProto::m_nArchives = 0;

@@ -1,5 +1,4 @@
-// BezierWaypoint.h - interface of BezierWaypoint.act (bezierwaypoint\BezierWaypoint.h).  The layout is
-// tight on purpose: CBezierWPProps::CreateInstance must stay on line 80 (__LINE__ in the binary).
+// BezierWaypoint.h - interface of BezierWaypoint.act (bezierwaypoint\BezierWaypoint.h).
 #ifndef BEZIERWAYPOINT_H
 #define BEZIERWAYPOINT_H
 #include "../Kernel/Kernel.h"

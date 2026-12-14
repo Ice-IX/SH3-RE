@@ -1,7 +1,6 @@
 // WaterInteraction.h - the "WaterInteraction" controller: when its object enters the water, creates
-// an object (splash), stops the particles and/or deletes the object (__FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\sh3controllers\WaterInteraction.h"; EngAlloc lines 30
-// (Clone) and 39 (CreateInstance) must stay).  Member names follow the property names.
+// an object (splash), stops the particles and/or deletes the object (name attested by __FILE__).
+// Member names follow the property names.
 #ifndef SH3CONTROLLERS_WATERINTERACTION_H
 #define SH3CONTROLLERS_WATERINTERACTION_H
 #include "SH3CtlCommon.h"
@@ -18,9 +17,9 @@ public:
     bool  m_bWorldLink;                 // +0x4D  "WorldLink"
     bool  m_bDeleteMe;                  // +0x4E  "DeleteMe"
 
-    inline WaterInteraction(sRuntimeInstance **list) : sController(list)   // FITTED __forceinline
+    inline WaterInteraction(sRuntimeInstance **list) : sController(list)
     { m_fLastY = 0; m_fDepth = 0; m_pCreateObject = 0; m_bWorldLink = false; m_bDeleteMe = false; m_bStopAllParticles = true; }
-    inline WaterInteraction(WaterInteraction &other) : sController(other)   // FITTED __forceinline
+    inline WaterInteraction(WaterInteraction &other) : sController(other)
     { m_bStopAllParticles = other.m_bStopAllParticles; m_fLastY = 0; m_fDepth = other.m_fDepth; m_pCreateObject = other.m_pCreateObject; m_bWorldLink = other.m_bWorldLink; m_bDeleteMe = other.m_bDeleteMe; }
     virtual unsigned int GetClassID() { return WATERINTERACTION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATERINTERACTION_CLASSID || sController::IsKindOf(id); }

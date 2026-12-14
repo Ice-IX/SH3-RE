@@ -1,6 +1,5 @@
-// MipMapBias.h - sets the mipmap bias of its target (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\MipMapBias.h"; EngAlloc
-// lines 26 (Clone) and 35 (CreateInstance) must stay).  Class names not attested.
+// MipMapBias.h - sets the mipmap bias of its target (name attested by __FILE__).  Class names not
+// attested.
 #ifndef SH3CONTROLLERS_MIPMAPBIAS_H
 #define SH3CONTROLLERS_MIPMAPBIAS_H
 #include "SH3CtlCommon.h"

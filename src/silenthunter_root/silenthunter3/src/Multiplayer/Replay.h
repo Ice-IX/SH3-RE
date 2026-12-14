@@ -1,5 +1,5 @@
 // Replay.h - the replay recorder, reader and writer of the multiplayer controllers (reconstruction; the
-// original header is not attested).  FITTED: the names.  Replay.cpp defines the members; the master creates
+// original header is not attested; the names are ours).  Replay.cpp defines the members; the master creates
 // them (Master.cpp: m_pReader, m_pWriterA/B) and the pages
 // drive them (Pages.cpp, PageNetSession.cpp, PageModes.cpp).
 #ifndef MULTIPLAYER_REPLAY_H
@@ -94,7 +94,7 @@ public:
     virtual int Write(int data, int size, bool a, unsigned char machine, bool b, bool c, bool d);  // 12
 };
 
-// The play time of the reader and the writer (FITTED), in seconds: both advance together; the
+// The play time of the reader and the writer (our view), in seconds: both advance together; the
 // pages set them apart when a recording is continued from a save.
 struct STimer
 {

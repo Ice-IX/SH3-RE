@@ -5,8 +5,8 @@
 //
 // Tycho's patch only changes immediate operands; here each such literal becomes the option it stands for.
 // A host TU includes this header only under `#ifdef CP_ENABLED` and defines the vanilla forms of the macros
-// it uses in its `#else` branch (each vanilla form expands to exactly the original tokens; see WP3.md, "the
-// #include trap").  With communitypatches.ini missing or [General] Enabled=0, g_cp holds the vanilla values,
+// it uses in its `#else` branch (each vanilla form expands to exactly the original tokens).  With
+// communitypatches.ini missing or [General] Enabled=0, g_cp holds the vanilla values,
 // so the CP forms give the vanilla constants too.
 #ifndef CPTYCHO_H
 #define CPTYCHO_H

@@ -1,7 +1,6 @@
-// PagesC_ext.h -- declarations the TUs of worker C (0x43d330-0x4532d0) need from code
+// PagesC_ext.h -- declarations the TUs at 0x43d330-0x4532d0 need from code
 // owned elsewhere.  Each block names its owner; move them to the owner's header once it
-// exists (requests listed in TU_MAP_43d800-453000.md).  (sh3.exe; the "worker" letters name
-// the reconstruction work packages that split the page code by address range.)
+// exists (requests listed in TU_MAP_43d800-453000.md).  (sh3.exe.)
 #pragma once
 
 #include <windows.h>
@@ -43,7 +42,7 @@ inline CCareer* CareerC() { return (CCareer*)g_pGame->m_sim->m_gameInfo; }
 // The simulation front end: CGameSim (../GameShared.h).
 inline CGameSim* SimC() { return g_pGame->m_sim; }
 
-// ---- menu item factories (TU at 0x4966d0.., owner unknown; same declarations as worker D's)
+// ---- menu item factories (TU at 0x4966d0.., owner unknown)
 MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex);         // 0x4966d0
 MenuItem* CreateMenuButtonB(MenuItem* parent, unsigned id, int strIndex);        // 0x496790
 MenuItem* CreateMenuEditBox(MenuItem* parent, unsigned id, char* text);          // 0x496cb0
@@ -58,7 +57,7 @@ MenuRadio* CreateMenuTabRadio(MenuItem* parent, unsigned id, int strIndex, int g
 MenuItem* CreateMenuTextA(MenuItem* parent, unsigned id, int strIndex);          // 0x496a10 (static text, colour 0xfcf7a1ff)
 MenuItem* CreateMenuTextB(MenuItem* parent, unsigned id, int strIndex);          // 0x496bd0 (static text, colour 0xcdbeb4ff)
 
-// ---- player data (other TUs, owners unknown; worker D declares the first two the same way)
+// ---- player data (other TUs, owners unknown)
 extern char g_PlayerName[];             // 0x5f5f60
 extern int g_PlayerRank;                // 0x5f5fa4
 extern float g_PlayerRenown;            // 0x5f5fac

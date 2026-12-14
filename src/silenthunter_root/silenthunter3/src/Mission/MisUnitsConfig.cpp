@@ -1,9 +1,8 @@
 // MisUnitsConfig.cpp -- configuration of the mission units: the player's own submarine
-#include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a034 is that header's kContactUnknown) (PlayerSettings.cfg), multiplayer slots and the registration of the mission's units.
+#include "MisContacts.h"   // (PlayerSettings.cfg), multiplayer slots and the registration of the mission's units.
 #include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
 #include "MisNet.h"
-// Part of sh3.exe (Mission subsystem).  The lone `//` lines of this file are padding left where code moved to MisUnits.cpp.
-// pb27: split at 0x4b9a50 (plain -1000.0f 0x52a0c8 after this object's COMDATs heads the next object): the rest of the class (0x4b9a50-0x4bc2df) is MisUnits.cpp; lines kept (__LINE__ user at line 52).
+// Part of sh3.exe (Mission subsystem).  The rest of the class (0x4b9a50-0x4bc2df) is MisUnits.cpp.
 #include "../Stability/Stability.h"
 // FUNCTION: SH3 0x004b8d60
 int CMisUnitsConfig::GetPlayerPlatformValue()
@@ -29,7 +28,6 @@ int CMisUnitsConfig::GetPlayerSlot(CUnit* unit)
 CIniFile* CMisUnitsConfig::GetPlayerSettings(CUnit* unit)
 { if (g_pSim->m_mission->m_bMultiplayer == 1) return &m_playerSettings[unit->m_nPlayer]; return &m_settings; }
 // FUNCTION: SH3 0x004b8de0
-// (two separate early returns: the second one's exit enters the ~CIniFile tail after its 'lea ecx,&ini')
 void CMisUnitsConfig::SetupPlayerUnit()   // start date/time from <user>/Data/Cfg/PlayerSettings.cfg; when not multiplayer and CMission+0x08 is set (presumably a career patrol) also the patrol area and the player's boat at its departure point
 {
     CIniFile ini(0, false);
@@ -98,10 +96,10 @@ void CMisUnitsConfig::ApplyPlayerNames()
     }
 }
 
-// (sh3.exe's out-of-line copy of the inline GetPlayerSettings, 0x4b8da0, is defined out of class after GetPlayerSlot)
+// (0x4b8da0, the out-of-line copy of the inline GetPlayerSettings, is defined after GetPlayerSlot)
 #ifdef CP_ENABLED                   // community-patch hook (stiebler.radar_on_turms, WP8; docs/community-patches/PLAN.md)
 #include "../CommunityPatches/CPStieblerSim.h"
-#else                               // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                               // community patches off: the vanilla behaviour
 #define CP_RADAR_TURMS(key, r)      r
 #endif
 extern char g_UnitSkin[0x280];            // 0x554808 (defined below)
@@ -172,7 +170,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
             return ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, "NULL");
         }
         if (!_strnicmp(key, "SNK", 3)) {
-            if (!unit->m_nCommander) { CEquipment* eq = g_pSim->m_simData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; } else { // sh3.exe 0x4b942b: jne to the commander arm, the lookup falls through
+            if (!unit->m_nCommander) { CEquipment* eq = g_pSim->m_simData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; } else {
                 strncpy(name, key, 3);
                 char* r = ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, "NULL");
                 if (*(int*)r != 'LLUN')
@@ -184,7 +182,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
             bool sensor = false;
             if (c == 'o' || c == 'r' || c == 'h' || c == 'n' || c == 'c' || c == 'd')
                 sensor = true;
-            if (!unit->m_nCommander) {   // the two lookups are written out in both arms, equipment first (sh3.exe 0x4b94df / 0x4b9541 test `sensor` twice)
+            if (!unit->m_nCommander) {
                 if (!sensor) { CEquipment* eq = g_pSim->m_simData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; }
                 CSensorCfg* cfg = g_pSim->m_simData->m_platforms.FindUnitSensor(unit, key);
                 return cfg ? cfg->m_szLinkName : 0;

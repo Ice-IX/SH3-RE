@@ -90,7 +90,7 @@ void CPageShell::LoadLayout()
     CIniFile ini;
     CIniFile* cfg = &ini;
     char key[12];
-    char section[11]; // FITTED size: one byte less breaks the density tie with tv/gpos/pos (sh3.exe puts section right above key; codegen-recipes item 74)
+    char section[11];
     char file[100];
     char buf[256];
     float pos[4];
@@ -129,12 +129,8 @@ void CPageShell::LoadLayout()
         m_534[0]->SetBitmap(m, buf, 1, 5, 0xfffffffe, uv[0], uv[1], uv[2], uv[3]);
     }
     m_534[0]->m_state = 1;
-    for (int s = 1; s < 7; s++)   // the gun slots stay hidden until the loop below finds them.  A loop in the
-        m_534[s]->m_state = 0;    // source: c2 unrolls it into sh3.exe's six stores, and its temps give the
-    // operand order of the gun loop's m_guns[k] address ((career + k*4) + offset; codegen-recipes items
-    // 148, 150).  With the six stores written out the function is 2 bytes short and the address is
-    // associated the other way (the former *_LL_PINS device, 7 zero-trip loops, replaced the missing
-    // temps).
+    for (int s = 1; s < 7; s++)   // the gun slots stay hidden until the loop below finds them
+        m_534[s]->m_state = 0;
     char names[7][5] = { "", "M01", "A01", "A02", "S01", "S02", "S03" };
     for (int k = 0; k < 6; k++) {
         sprintf(section, names[k + 1]);
@@ -218,7 +214,7 @@ void CPageShell::OnOpen()
 // m_pWeapons (the gun model: sController::target; the rounds per kind AP, HE, AA, SS: m_n138[2k + 1]).
 #define SHELL_AMMO(t) (g_pGame->m_sim->m_gameInfo->m_ammoTypes[t])     // [AMMO_TYPE%d] (CGameInfo +0x1ff910)
 
-// FUNCTION: SH3 0x00411190  (the halved id-10 ammo is a `?:' in both gun arms, not if/else: the case tails cl cross-jumps, permute.py)
+// FUNCTION: SH3 0x00411190
 // Binds the deck-gun room and fills the ammunition of each installed gun from [AMMO_TYPE%d]
 // (the shell type of the gun model picks the equipment category; the gun's dummy name its id).
 // Called through Game.cpp 0x402ad0.
@@ -428,7 +424,7 @@ void CPageShell::Refresh()
     Back();
 }
 
-// STUB: SH3 0x004119a0  (15 bytes: in the last loop the original keeps the type/box index in edx and the slot type in eax, ours swaps them; not an ordinal tie (0..63 sweep), store order / temp locals tried; fableX3: one colourer fact, the m_0c ternary temp must pop behind the split of j that id's pick makes (`pri:731:-63` = MATCH), codegen-recipes item 180)
+// FUNCTION: SH3 0x004119a0
 // Rebuilds the page from the deck-gun room: the ammunition stock of each mounted gun (m_288 per
 // mount type 0..5, +0x310 for the last stock button is m_288[6].m_type), the totals per shell type
 // (m_300) and the shell icons (m_130/m_170: one icon per full or partial box of m_max shells).

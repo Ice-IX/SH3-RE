@@ -1,7 +1,5 @@
-// EnvData.h - the "EnvData" user data: the water/sea and underwater environment parameters
-// (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\EnvData.h";
-// EngAlloc lines 58 (Clone) and 66 (CreateInstance) must stay).  Member names follow the
-// property names; not attested otherwise.
+// EnvData.h - the "EnvData" user data: the water/sea and underwater environment parameters (name
+// attested by __FILE__).  Member names follow the property names; not attested otherwise.
 #ifndef SH3CONTROLLERS_ENVDATA_H
 #define SH3CONTROLLERS_ENVDATA_H
 #include "SH3CtlCommon.h"
@@ -49,7 +47,6 @@ public:
 // and direction, small/large wave suppression, SeaSpeed, ChoppyWave), above-water Fog, Camera
 // near/far/angle, LodFactor, and an Underwater group (Fresnel, fog, light colours/intensities
 // near the surface and at the bottom).
-// (These comment lines keep Clone's EngAlloc on its original line, 58.)
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) EnvData(*this); }
 };

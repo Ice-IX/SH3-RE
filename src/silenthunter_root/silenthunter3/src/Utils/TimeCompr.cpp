@@ -1,8 +1,7 @@
 // TimeCompr.cpp - the time compression manager (Utils.dll 0x100063d0-0x10006c30): a static
 // network object (MsgNet::CMessage) that holds the requested compression, the limits
 // per cause (data/cfg: GetComprName/SetCompr) and the stop/resume listeners.
-// /YuStdAfx.h (layouts/utils.py PCH_USERS): placement new is then a PCH inline whose IL comes
-// after _Construct, which puts the list's head-node _Buynode() after remove as in the original.
+// Compiled with the precompiled header (/YuStdAfx.h).
 #include "StdAfx.h"
 #include "../Kernel/Kernel.h"
 #include <list>

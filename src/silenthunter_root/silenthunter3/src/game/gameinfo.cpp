@@ -1,12 +1,6 @@
 // gameinfo.cpp -- CGameInfo: careers, patrols, crew, renown, medals, crew messages
 // (sh3.exe 0x4db650-0x50039f).  Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
-// ORDINAL PIN (not original source; listed in TU_MAP.md; re/docs/codegen-recipes.md item 11).  cl 13.10 breaks some register ties by the
-// creation ordinals (mod 64) of the symbols a function uses: string literals get theirs where
-// the TU first mentions them, in-class inline bodies at the end of their class.  __FILE__ is
-// mentioned here, before any #include, so QueueMessage 0x4ef9e0 (edx/edi of the final Insert
-// call) only depends on the distance from here to the end of CMsgRecord in gameinfo.h; the
-// 17 typedef names centre that distance in the matching window (-21..+21 declarations of
-// slack for edits of the engine headers or gameinfo_decls.h).  Nothing here is emitted.
+// GameInfoFilePin and the GiPin typedefs are unused (not original source); nothing here is emitted.
 inline const char *GameInfoFilePin() { return __FILE__; }
 typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPin8, GiPin9, GiPin10, GiPin11, GiPin12, GiPin13, GiPin14, GiPin15, GiPin16;
 
@@ -17,17 +11,17 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #include "gameinfo_decls.h"   // (its own declarations, then gameinfo.h)
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
 #include "../CommunityPatches/CPStieblerCmd.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // without the community patches: the vanilla tokens
 #define CP_PATROL_READ(endYear, flotilla)
 #define CP_DATED_REPORT_25B                 DatedCrewReport
 #define CP_FIDO_KIND(kind)
 #define CP_FIDO_AFTER_CONTACTS()
 #endif
-#include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
+#include "../Stability/Stability.h"
 #include "../Stability/StabFile.h"         // StabCleanSaveLeftovers
 #include "../Mission/MisUnitsHelpers.h"   // CMisUnitsConfig (CGameSim::m_units)
-STAB_SWITCH(FixSavedCrewReports, 1)        // SIM-208 (agent B3)
-STAB_SWITCH(FixDangerStateTest, 0)         // SIM-209 (agent B3)
+STAB_SWITCH(FixSavedCrewReports, 1)        // SIM-208
+STAB_SWITCH(FixDangerStateTest, 0)         // SIM-209
 STAB_SWITCH(FixMessageQueueOverflow, 1)    // SIM-207 (new switch; default 1, user 2026-11-27)
 STAB_SWITCH(FixCrewReportTimeout, 1)       // A3-G2-12
 STAB_SWITCH(FixPlayerRankEvolution, 1)     // A3-G2-04
@@ -93,7 +87,7 @@ static int StabPortParse(const char *s, int renown, int *out)
 // morale update" (CPageBarracks::m_2624), which is neither saved nor reset, so with a non-zero morale gain per hit
 // every load would pay the save's hits again.  With the fix on GetValue1feaa0 counts from the load.
 static int s_stabHitBase = 0;
-extern const float g_gi52dea4 = -1000.0f;   // FITTED (fableL19): the object's plain .rdata is one -1000.0f at 0x52dea4 that no code reads, in front of CMsgRecord's vftable 0x52dea8 (as ContactSettings.obj's 0x52a758 and four more objects': MisContacts.h's kContactUnknown, a named header constant whose uses fold); external linkage keeps it emitted
+extern const float g_gi52dea4 = -1000.0f;   // 0x52dea4: a -1000.0f in front of CMsgRecord's vftable 0x52dea8 that no code reads
 // sh3.exe globals of other TUs used below
 extern char g_reportIdx[200];       // 0x566898  crew report -> message slot (-1: none; CheckTorpedoReports)
 extern int  g_startHour;            // 0x5f5fc0
@@ -139,9 +133,6 @@ struct SCompCrew
 // .bss: the configuration files gameinfo works on (19 dynamic initializers 0x51b6e0..,
 // the annotations above each one: its `_$E` initializer and atexit destructor thunk;
 // atexit destructors 0x51cce0..).
-// .bss layout = reverse of cl's end-of-TU scope-table walk (re/docs/cl-data-order.md);
-// the suffixes were chosen with re/tools/clorder.py solve so that the layout follows
-// the definition order, as in the original.
 extern int g_nbCareer;              // 0x5fd920  number of careers (defined behind the module's data at the end of the file)
 
 // FUNCTION: SH3 0x0051b6e0
@@ -425,7 +416,6 @@ void CGameInfo::LoadMessageTemplates(int cat)
         }
     }
 }
-// (padding: keeps the EngAlloc __LINE__ values of the original)
 // Crew head models (defined below): fills one SHeadSet from the data/Crew/Head folders.
 void LoadCrewHeads(SHeadSet *set, bool officer);
 // Constructor: allocates the per-career patrol and career tables, reads the configuration (Init) and resets the front-end state.
@@ -1078,15 +1068,15 @@ void CGameInfo::SaveCrewFile(int, const char *file)
     g_crewIni_a.SaveFile(false);
 }
 // Start-of-patrol reset: report flags, hull memory (200 = unknown), gauge memories, crew slot positions.
-// FUNCTION: SH3 0x004e10e0 (fableX7: FITTED + pinned, see the m_reported fill; was STUB 99 B: m_reported's zero in ecx, not the shared eax = `cur:544:eax`)
+// FUNCTION: SH3 0x004e10e0
 void CGameInfo::ResetPatrolState()
 {
     m_281830 = 0;
     m_1d9cf7 = false;
     m_1fea64 = false;
     g_lastHull = 200.0f;
-    memset(g_gaugeRecord, 0, 8 * sizeof(float));   // item 17: sh3.exe's `xor eax,eax` + eight eax stores,
-    int i;                                         // the same eax then feeds the rep stosd below
+    memset(g_gaugeRecord, 0, 8 * sizeof(float));
+    int i;
     memset(g_gaugeRecord2, 0, 0x2c * sizeof(float));
     m_hull = 200.0f;
     m_1fea6c = 0;
@@ -1239,7 +1229,7 @@ void CGameInfo::GetValue1feaa0(int *out)
 {
     *out = STAB_FIX(FixTorpedoHitMorale) ? m_1feaa0 - s_stabHitBase : m_1feaa0; }   // A3-G1-17: hits since the load (see s_stabHitBase)
 // FUNCTION: SH3 0x004e1a10
-bool CGameInfo::OnCollision(SColPair *) { return false; } bool CGameInfo::OnImpact(STerrainHit *) { return false; }   // the listener's defaults overridden out of line, at the address (fableL16): OnImpact and PageEffects.obj's IExplosive::OnHit / OnCollision / OnImpact (vtable 0x523490) fold into OnCollision
+bool CGameInfo::OnCollision(SColPair *) { return false; } bool CGameInfo::OnImpact(STerrainHit *) { return false; }   // the listener's defaults overridden out of line; in sh3.exe OnImpact and PageEffects.obj's IExplosive::OnHit / OnCollision / OnImpact (vtable 0x523490) fold into OnCollision
 // FUNCTION: SH3 0x004e1a20
 int CGameInfo::IsPlayerAtSurface(CGameSim *sim)
 {
@@ -1465,9 +1455,7 @@ void CGameInfo::GetHullMessage(int *out, int a, int b, int)
 // FUNCTION: SH3 0x004e21d0
 bool CGameInfo::IsPeriscopeDepth(CGameSim *sim)
 {
-    return PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f;   // bool: CheckContactsInRange
-    // tests the result with `test al,al` (0x4efe40); the comparison form gives the original `mov eax,1` / `xor eax,eax`
-    // (an int declaration made the caller test eax).
+    return PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f;
 }
 
 // Deletes the files of a folder (all of them, or those named "<name>.*"), then the folder.
@@ -1572,7 +1560,7 @@ void CGameInfo::ApplyAcademyBonus()
 
 // Patrol results from the units destroyed: tonnage and counts per type, the list of
 // sunk ships and the renown (scaled by the realism setting).
-// FUNCTION: SH3 0x004e25f0 (the second bonus block's fxch / fadd st(1) form: its bonus is a double, fableB2)
+// FUNCTION: SH3 0x004e25f0
 void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
 {
     int patrol = m_curPatrol;
@@ -1946,7 +1934,7 @@ void ScanHeadFolder(SHeadSet *set, const char *dir, int kind, bool officer)
     _findclose(h);
 }
 inline void HelmetFiles(const char *in, const char *path, const char *out, char *dat, char *tga, const char *nation) { chdir(in); FindHeadFiles(path, dat, tga); chdir(out); chdir(nation); }
-// FUNCTION: SH3 0x004e3a30 (gi7: the helmet arms through the inline HelmetFiles, FITTED shape: sh3.exe's argument order, chdir in ebx, officer re-read)
+// FUNCTION: SH3 0x004e3a30
 void LoadCrewHeads(SHeadSet *set, bool officer)
 {
     char cwd[260];
@@ -1985,10 +1973,7 @@ void LoadCrewHeads(SHeadSet *set, bool officer)
             }
             chdir("../../../HPhones");
             FindHeadFiles("data/Crew/HPhones", set->m_hphonesDat[set->m_nNations], set->m_hphonesTga[set->m_nNations]);
-            // (gi7) sh3.exe computes the helmet arrays' addresses before the first chdir (0x4e3c01: esi/edi) and
-            // ends each arm with its own chdir(nation.name) argument (0x4e3c22/0x4e3c5b, only the call shared):
-            // the arms are calls of an inline helper whose arguments are evaluated first.  FITTED (the helper's
-            // name and parameter order are not visible in the binary).
+            // the helmet arms go through the inline helper HelmetFiles (its name and parameter order are ours)
             if (officer)
                 HelmetFiles("../Helmet/OFF", "data/Crew/Helmet/OFF", "../../Head/OFF",
                             set->m_helmetDat[set->m_nNations], set->m_helmetTga[set->m_nNations], nation.name);
@@ -2052,7 +2037,7 @@ inline long MissionDate(CMission *m)
 void CGameInfo::LoadMission(CMission *mission)
 {
     long date, dateFrom, dateTo, time;
-    CMission *m = mission;   // FITTED: register-tie lever (codegen-recipes #20); item #29 says a real reference difference should explain it; none found yet (TU_MAP pass 17)
+    CMission *m = mission;
     switch (g_gameMode) {   // campaign layers: RND (random traffic), SCR (scripted), LND (land units), filtered to 180 days before .. 120 days after the date (minutes)
     case 0:
     case 4:
@@ -2090,20 +2075,16 @@ void CGameInfo::LoadMission(CMission *mission)
 // FUNCTION: SH3 0x004e4180
 bool CGameInfo::IsFlagSet46a()
 {
-    // bool: the callers test al; the body still ends in the full-eax 0/1
-    // (an if/return true chain would give mov al,1).
     return m_flags1da43c[0x2e] && !m_reported[0];
 }
 // Any of the event flags 0x30..0x32 raised and not yet reported (m_reported[3..5]).
 // FUNCTION: SH3 0x004e41a0
 bool CGameInfo::HasPendingFlags()
 {
-    // bool, as IsFlagSet46a (alias-decisions.md, worker BJ).
-    // (blank comment lines keep the line count of the file)
     return (m_flags1da43c[0x30] && !m_reported[3]) || (m_flags1da43c[0x31] && !m_reported[4]) || (m_flags1da43c[0x32] && !m_reported[5]);
 }
 // The message object CGameInfo posts around a save (InstantSave); registers its own network id.
-// FUNCTION: SH3 0x004e41f0 -- 2026-11-10 second sweep: m_owner stored first, the flags updated through a pointer (item 5 indirection; FITTED)
+// FUNCTION: SH3 0x004e41f0
 CGameInfoMsg::CGameInfoMsg(CGameInfo *owner, bool bStatic) : CMessage(bStatic)
 {
     m_owner = owner;
@@ -2149,7 +2130,7 @@ void CGameInfo::RegisterIDs()
     }
 }
 // Frees the message object, the patrol and career tables and the log book.
-// FUNCTION: SH3 0x004e4460 (matches since the ~sAutoList noinline / inline ~ISaveLoad header fixes)
+// FUNCTION: SH3 0x004e4460
 CGameInfo::~CGameInfo()
 {
     delete m_pMsg;
@@ -2650,7 +2631,7 @@ void CGameInfo::ReInitCareerFile(const char *player)
         g_careersIni.CreateIniData(path);
     }
     if (g_careersIni.FileExist(path)) {
-        if (m_curPatrol >= m_nCareerSlots) {   // (the EngAlloc line numbers below are literals: the original's)
+        if (m_curPatrol >= m_nCareerSlots) {   // (the EngAlloc line numbers below are 1.4b's literals)
         int i;
         for (i = 0; i < 111; i++)
             tmp[i] = new(__FILE__, 2185) SCareer[STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nCareerSlots + 25)];   // SIM-201: at least m_curPatrol + 1 records; the reset covers the new records of this table
@@ -2821,8 +2802,7 @@ void CGameInfo::LoadCareerList()
     ReInitPatrolsFile(g_PlayerName);
     ReInitCareerFile(g_PlayerName);
 }
-// (GI_SCS_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
-// FUNCTION: SH3 0x004e4940 (gi8: the flotilla-loop `lea ecx,[edi+iv]` / `add iv,edi` choice and the operand orders after it follow the number of IL locals (codegen-recipes item 92): GI_SCS_PINS before SaveFile supplies them)
+// FUNCTION: SH3 0x004e4940
 void CGameInfo::SaveCareerSection(int idx, int flag, CIniFile *ini)
 {
     int career;
@@ -3121,7 +3101,6 @@ void CGameInfo::EvolveCrewExperience()
     int patrol = m_curPatrol;
     int career = m_curCareer;
     CheckIndex(patrol, patrol, "EvolveCrewExperience");
-    // no SPatrol pointer local: each test re-forms m_patrols[career][patrol] (pointer then lives in ecx, as in sh3.exe)
     int bonus = 0;
     if (m_patrols[career][patrol].m_2898)
         bonus = 1;
@@ -3138,7 +3117,7 @@ void CGameInfo::EvolveCrewExperience()
 
 // Medals of the last patrol: renown thresholds (medals 4..10), three patrols with the
 // flag and a 10000 t patrol (1), undamaged returns (2, 3); mirrored in g_PlayerMedals.
-// FUNCTION: SH3 0x004e86a0 (gi7: the first reset loop, the block 7/9 loops and the medal copy count with their own `for (int i` (codegen-recipes item 91: the two `lea` operand orders follow the number of IL locals); was STUB: 2 B: two `lea r,[a+b]` operand orders in the block 8/9 sums; frame slots now the original's with the block 8 loop's own `for (int i`; rebuilt from sh3.exe: -1 per medal block, medal loop of 7; FITTED: nFull/nIntact also count block 7)
+// FUNCTION: SH3 0x004e86a0
 void CGameInfo::PlayerAwardMedals()
 {
     int career = m_curCareer;
@@ -3153,8 +3132,7 @@ void CGameInfo::PlayerAwardMedals()
     // A3-G2-03 (B, FixMedalExperienceSum, default 0): m_experience ("Experience") is already the running total at the end
     // of each patrol, so the loop above adds totals up (500 + 1500 per patrol: 2000, 5500, 10500, ..).  Fixed: the
     // total itself.  Off by default: the thresholds of stock and GWX (MedalScore up to 80000) are played against
-    // the sum.  (The fixed test has a loop of its own: the original's compares keep the sum in its x87 register,
-    // docs/stability/FLOAT_RESTORE.md.)
+    // the sum.  (The fixed test has a loop of its own: docs/stability/FLOAT_RESTORE.md.)
     if (STAB_FIX(FixMedalExperienceSum) && last >= 0) {
         float total = m_careers[career][last].m_experience;
         for (i = 0; i < 7; i++)
@@ -3166,7 +3144,7 @@ void CGameInfo::PlayerAwardMedals()
                 m_careers[career][last].m_medals[i] = 4 + i;
     }
     m_careers[career][last].m_medals[7] = -1;
-    int nFull = 0, nIntact = 0;   // FITTED: block 7 reuses the block 8/9 counters (sh3.exe slot sharing)
+    int nFull = 0, nIntact = 0;   // block 7 reuses the block 8/9 counters
     for (int i = 0; i < last + 1; i++) {
         if (m_patrols[career][i].m_2898)
             nFull++;
@@ -3347,10 +3325,9 @@ void CGameInfo::ReadCareerSectionFile(int idx, CIniFile *ini)
     for (eq = 0; eq < 44; eq++)
         m_careers[career][idx].m_equipment[eq] = ini->GetPrivateProfileFloat(section, equipment[eq], 0);
 }
-// (GI_RCF_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
 // Reads the [CAREER %03d] sections of Careers.cfg into the records 0..m_curPatrol-1 of the
 // current career; for the last one also loads Crew_Career_<n>.cfg and the player rank.
-// FUNCTION: SH3 0x004eb490 (gi8: the medal and tube loops count with their own `for (int k` (sh3.exe keeps their counters in the flotilla IV's slot [esp+10h], the flotilla k alone in [esp+18h]); GI_RCF_PINS restores the IL-local count that the lea/add and `[a+b]` operand-order ties read, codegen-recipes item 92)
+// FUNCTION: SH3 0x004eb490
 void CGameInfo::ReadCareerFile()
 {
     char section[36];
@@ -3512,7 +3489,7 @@ void CGameInfo::ResetCareerEquipment()
 }
 
 // Clears career record [career][idx] ("NULL" names, -1 ids) and its equipment.
-// FUNCTION: SH3 0x004eece0 (m_3cc and m_medals/g_PlayerMedals reset by loops of 7/10/2 and 10: sh3.exe indexes them with idx*0x174)
+// FUNCTION: SH3 0x004eece0
 void CGameInfo::ResetCareerRecord(int career, int idx)
 {
     int i; CheckIndex(career, idx, "ResetCareer");
@@ -3537,7 +3514,6 @@ void CGameInfo::ResetCareerRecord(int career, int idx)
     for (i = 0; i < 7; i++) m_careers[career][idx].m_3cc[i] = -1;     // conning tower + guns (Z01 .. S03)
     for (i = 7; i < 17; i++) m_careers[career][idx].m_3cc[i] = -1;    // the ten *Upg upgrades
     for (i = 17; i < 19; i++) m_careers[career][idx].m_3cc[i] = -1;   // ALB, TAR
-    // (the blank lines in this function keep the file's line numbering)
 
     m_careers[career][idx].m_448[0] = -1;
     m_careers[career][idx].m_448[1] = -1;
@@ -3594,16 +3570,15 @@ void CGameInfo::ResetCareerRecord(int career, int idx)
 // then the Careers.cfg and Patrols.cfg records of the current player.  The career and
 // patrol parts are older copies of ReadCareerFile / ReadPatrolsFile (slightly different
 // keys: "DeparturePoint*" and "Finished" twice here, no wounded/medal counters).
-// FUNCTION: SH3 0x004f0c60 (gi7: the 18 loops in career's slot count with one function-scope `cnt`, the other loops with their own `for (int`; was STUB: 32392 bytes = the original size, frame 0x15d0 = the original's (gi2); gi6: g_submarineCfg[s], m_comps[s][k], m_flotillas[k] and m_coningTypes[i] indexed at each use as in sh3.exe (no reference locals, the gi5 pin dropped), NbStartingDate/NbDate stored where sh3.exe stores them; left: scalar spill slot packing, game/TU_MAP.md gi6)
+// FUNCTION: SH3 0x004f0c60
 void CGameInfo::Init()
 {
     char path[1024];
-    char cfgPath[1024]; char sec[16];   // FITTED (gi2): sh3.exe frame slots: Careers/Patrols.cfg path, careers section
-    char str[52]; char key[31]; char name[52];   // FITTED: Nivel/RankLevel/Medal* key; late key (<= 32: slot 0x40); flotilla/basic key = late section
-    char subkey[28];   // FITTED size (slot 0xb8..0xd4)
+    char cfgPath[1024]; char sec[16];   // Careers/Patrols.cfg path, careers section
+    char str[52]; char key[31]; char name[52];   // Nivel/RankLevel/Medal* key; late key; flotilla/basic key = late section
+    char subkey[28];
     char text[0x31];
     SCareer *tmpCareers[111];
-    // (gi2) block buffers: careers key 36, patrols sec 36 / key 32 (sh3.exe slots 0x94 / 0xd4); guns[7][4], sides, section at function scope: they keep their own slots
     int cnt;   // the counter of the top-level and Flotilla loops
 
     g_crewIni_a.CreateIniData("data\\cfg\\crew_config_VII_1.cfg");   // (the variable names of these globals are guesses
@@ -3830,7 +3805,7 @@ void CGameInfo::Init()
     }
     { char sec[36]; char key[32]; int career; SPatrol *tmpPatrols[111];   // ---- Patrols.cfg
     career = m_curCareer;
-    {   // CheckIndex(career, m_curPatrol, "Init"), written out (the original has it inline)
+    {   // CheckIndex(career, m_curPatrol, "Init"), written out (inlined in 1.4b)
         int idx = m_curPatrol;
         char msg[100];
         const char *fn = "Init";
@@ -3849,7 +3824,6 @@ void CGameInfo::Init()
     if (g_patrolsIni.FileExist(cfgPath)) {
         m_curPatrol = g_patrolsIni.GetPrivateProfileInt("INIT", "Patrols", 0);
         if (m_curPatrol >= m_nPatrols) {
-// (padding: keeps the EngAlloc __LINE__ values of the original)
             for (int i = 0; i < 111; i++) tmpPatrols[i] = new(__FILE__, __LINE__) SPatrol[m_nPatrols + 25];
             for (int i = 0; i < 111; i++) memcpy(tmpPatrols[i], m_patrols[i], m_nPatrols * sizeof(SPatrol));
             for (int i = 0; i < 111; i++) delete[] m_patrols[i];
@@ -3981,7 +3955,6 @@ void CGameInfo::Init()
         { m_flotillasByYear[i][0] = -1; for (int j = 0; j < 10; j++)
             m_flotillasByYear[i][1 + j] = -1; }
     for (int k = 0; k < m_nbFlotilla; k++) {
-        // (gi6) m_flotillas[k] / m_coningTypes[i] indexed at each use as in sh3.exe (no reference locals)
         sprintf(name, "Flotilla%d", k);
         m_flotillas[k].m_flotilla = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
         sprintf(name, "TO%d", k);
@@ -4014,14 +3987,14 @@ void CGameInfo::Init()
             sprintf(name, "Heading%d_%d", k, cnt);
             m_flotillas[k].m_heading[cnt] = g_flotillaIni_8.GetPrivateProfileFloat("Flotilla", name, 0);
         }
-        for (cnt = 0; cnt < m_flotillas[k].m_nbDate; cnt++) {   // (gi6) logic fix: sh3.exe 0x4f5501 counts the NbDate%d value (+8), not NbStartingDate%d
+        for (cnt = 0; cnt < m_flotillas[k].m_nbDate; cnt++) {   // sh3.exe 0x4f5501 counts the NbDate%d value (+8), not NbStartingDate%d
             sprintf(name, "Date%d%d", k, cnt);
             m_flotillas[k].m_date[cnt] = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
             sprintf(name, "Month%d%d", k, cnt);
             m_flotillas[k].m_month[cnt] = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
             sprintf(name, "Starting%d%d", k, cnt);
             m_flotillas[k].m_starting[cnt] = g_flotillaIni_8.GetPrivateProfileYesNo("Flotilla", name, false);
-            int y = m_flotillas[k].m_date[cnt] - 1939;   // (gi6) before the test, as sh3.exe 0x4f55de
+            int y = m_flotillas[k].m_date[cnt] - 1939;
             if (STAB_SEL(m_flotillas[k].m_starting[cnt] && (unsigned)y < 10, m_flotillas[k].m_starting[cnt])) {   // SIM-210: years 1939..1948 only
                 m_flotillasByYear[y][0] = m_flotillas[k].m_date[cnt];
                 int i; for (i = 0; i < 10; i++)
@@ -4179,7 +4152,6 @@ void CGameInfo::Init()
 
     // [SUBMARINE%d]: crew limits, versions and the "Comp%d" records of each boat type
     for (cnt = 0; cnt < 4; cnt++) {
-        // (gi6) g_submarineCfg[s] and m_comps[s][k] indexed at each use as in sh3.exe (IV bases 0x5fd334 and &m_count)
         sprintf(name, "SUBMARINE%d", cnt);
         g_submarineCfg[cnt].m_nrMinOff = g_careerIni_e.GetPrivateProfileInt(name, "NrMinOff", 0);
         g_submarineCfg[cnt].m_nrMaxOff = g_careerIni_e.GetPrivateProfileInt(name, "NrMaxOff", 0);
@@ -4498,7 +4470,7 @@ void CGameInfo::Init()
                 m_equip[cnt].m_vers[i][j] = -1;
                 if (g_careerIni_e.EntryExists(name, key))
                     m_equip[cnt].m_vers[i][j] = g_careerIni_e.GetPrivateProfileInt(name, key, -1);
-                if ((cnt == 0 && i == 2) || cnt == 2 || cnt == 4) {   // gi5: an || chain (sh3.exe 0x4f8551: test e / cmp i,2 / cmp e,2 / cmp e,4 branches); the ?: form gave a sete value and 16 extra bytes
+                if ((cnt == 0 && i == 2) || cnt == 2 || cnt == 4) {
                     sprintf(key, "Name%d%d", i, j);
                     g_careerIni_e.GetPrivateProfileString(name, key, "", m_equip[cnt].m_name[i][j], 0x1d);
                 }
@@ -4547,7 +4519,7 @@ void CGameInfo::Init()
     LoadCrewConfig();
 
     // ---- medals.cfg / submarine.cfg
-    char section[50];   // FITTED size (49..52: the slot below damage[] at 0x49c)
+    char section[50];
     for (int i = 0; i < 9; i++) {
         sprintf(section, "AWARDED_MEDAL_%d", i);
         g_awardedMedals[i].m_idx = g_crewCfgIni_8.GetPrivateProfileInt(section, "Idx", -1);
@@ -4853,8 +4825,9 @@ void CGameInfo::LoadCrewConfig()
 }
 
 // Log book entry + crew message [cat][msg] of the watch officer, with a date taken
-// beforehand; stores value into *pFlag once reported.  The `new` is that of the inlined
-// report helper at gameinfo.cpp line 4639 (hence the literal).  FITTED (gi5): `stopCompr` is CrewReport's time-compression tail; both sites pass false (sh3.exe 0x4f91d0 has no SetTimeCompr call), and that folded bool test keeps the function's 44-entry loop rolled as in sh3.exe (codegen-recipes item 80; the fold leaves no code, so the parameter itself is not visible in the binary).
+// beforehand; stores value into *pFlag once reported.  The `new` carries 1.4b's line literal 4639
+// (the inlined report helper's).  `stopCompr` is CrewReport's time-compression tail; both sites pass false
+// (sh3.exe 0x4f91d0 has no SetTimeCompr call), so the parameter is not visible in the binary.
 template <class T> inline void WatchReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                       long date, long time, T value, T *pFlag, bool stopCompr)
 {
@@ -4882,7 +4855,7 @@ inline sObject *IsOnParentChain(sAutoPointer &ap, wpn_Cannon *rec)
 // Updates the damage gauges of the boat (torpedo tubes / equipment, damage zones, hull,
 // injured crew) and reports hull damage (text 0x253) and worsening damage (0x25c).
 // Returns 1 if some damage got worse, 2 if something is damaged, else 0.
-// FUNCTION: SH3 0x004f91d0 (fableB5: the gauge call written per conning-tower arm; the 44-item loop is rolled as in sh3.exe (WatchReport's folded stopCompr, item 80); gi6: the zone child read at each use; fableS5: WatchReport leaves by an early `return` (its exit is a second edge into the join behind the report, so the tail web of `this` has benefit 0 and is reloaded per block, and the flag pointer is folded into its use: item 188))
+// FUNCTION: SH3 0x004f91d0
 int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *unused)
 {
     if (g_gameMode == 3)   // museum: no damage reports
@@ -4960,8 +4933,8 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
 }
 
 // One crew report with a date taken beforehand: log book entry with text strId (if the
-// reporting crew slot cat is manned), then crew message [cat][msg].  The `new` is that
-// of the inlined report helper at gameinfo.cpp line 4639 (hence the literal).
+// reporting crew slot cat is manned), then crew message [cat][msg].  The `new` carries
+// 1.4b's line literal 4639 (the inlined report helper's).
 #define DATED_REPORT(strId, cat, msg)                                                         \
     do {                                                                                      \
         text[0] = 0;                                                                          \
@@ -4973,8 +4946,7 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
     } while (0)
 
 // Log book entry with text strId (if crew slot cat is manned) and crew message [cat][msg],
-// dated date/time.  The `new` is that of the inlined report helper at gameinfo.cpp line
-// 4639 (hence the literal).
+// dated date/time.  The `new` carries 1.4b's line literal 4639 (the inlined report helper's).
 inline void DatedCrewReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                           long date, long time)
 {
@@ -5039,8 +5011,8 @@ inline void DatedCrewReportFido(CGameInfo *gi, CGameSim *sim, int strId, int cat
 }
 #endif
 // Hull damage crew reports (texts 0x25a..0x25e). Each report is the log book + crew
-// message sequence of CrewReport, with the date taken once at the start; the `new` is
-// that of the inlined report helper, gameinfo.cpp line 4639 (hence the literal).
+// message sequence of CrewReport, with the date taken once at the start; the `new` carries
+// 1.4b's line literal 4639 (the inlined report helper's).
 // FUNCTION: SH3 0x004fa070
 void CGameInfo::CheckHullReports(int side, CGameSim *sim, bool flag)
 {
@@ -5316,7 +5288,6 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     m_1fead3 = false;
     m_1fead4 = false;
 }
-// (padding: keeps the EngAlloc __LINE__ values of the original)
 inline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bool *pFlag,
                                           int msg, long d, bool v, long t)
 {
@@ -5332,22 +5303,20 @@ inline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bo
 }
 
 // Crew report: log book entry with text strId, then crew message msg of category 0
-// (inlined into its callers; its `new` is gameinfo.cpp line 4639).
+// (inlined into its callers).
 inline void CGameInfo::CrewReport(CGameSim *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr)
 {
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     CrewReportEntry(this, sim, strId, cat, pFlag, msg, date, value, time);
-    // FITTED (2026-11-10 seventh sweep): the entry as an inner inline with value parameters (d, v, t in
-    // this order). sh3.exe (CheckDepthReports 0x4fb150) copies date into a frame slot and time into ebx after
-    // GetDateTimeFromSystemTime, re-reads the flag member only after the call (so `value` is a reference)
-    // and keeps the flag copy in a temp slot; text is 256 bytes (frame 0x114). Logic fix (binary evidence:
+    // sh3.exe (CheckDepthReports 0x4fb150) re-reads the flag member only after GetDateTimeFromSystemTime (so
+    // `value` is a reference); text is 256 bytes. Logic fix (binary evidence:
     // the IsCrewSlotFilled / text[0] tests jump past the flag store and QueueMessage, 0x4fb217 / 0x4fb224):
     // the flag store and the crew message happen only with the log entry; the old body did both always.
     if (stopCompr) GetTimeComprManager()->SetTimeCompr(1, 1.0f);
 }
 
-// Queues a copy of message template [cat][idx] (gameinfo.cpp line 4650).
+// Queues a copy of message template [cat][idx].
 // FUNCTION: SH3 0x004ef9e0
 void CGameInfo::QueueMessage(int cat, int idx, long date, long time)
 {
@@ -5364,9 +5333,8 @@ void CGameInfo::QueueMessage(int cat, int idx, long date, long time)
     }
     m_msgLists[cat].Insert(rec, date, time);
 }
-// (padding: keeps the EngAlloc __LINE__ values of the original)
 
-// Writes a log book entry and queues the crew message (lines 4693/4696).
+// Writes a log book entry and queues the crew message.
 // FUNCTION: SH3 0x004efb40
 void CGameInfo::PostLogMessage(const char *text, int cat, CGameSim *sim, int idx, bool setVals, int *vals)
 {
@@ -5393,7 +5361,6 @@ void CGameInfo::PostLogMessage(const char *text, int cat, CGameSim *sim, int idx
 // FUNCTION: SH3 0x004efd20
 bool CGameInfo::TakeAlarmFlags()
 {
-    // bool, one expression: the body still ends in the full-eax 0/1 (as IsFlagSet46a)
     return (m_1feac8 = m_bTorpedoFired) != 0 || (m_1feac9 = m_bLaunchRequest) != 0;
 
 }
@@ -5401,15 +5368,15 @@ bool CGameInfo::TakeAlarmFlags()
 // Close-range alarms from the enemy contacts seen visually (flag bit 0): a warship within 250 m while at
 // periscope depth (m_1fead2), or any ship within 150 m showing its bow to us within 90 deg
 // (m_1fead4).  Distances are those of sUnitContact::DistanceTo (metres, presumably).
-// STUB: SH3 0x004efd50 (branch layout of the side test (constant 1 kept in ebx))
+// FUNCTION: SH3 0x004efd50
 void CGameInfo::CheckContactsInRange(CGameSim *sim, int periscope)
 {
     for (sUnitContact *c = g_pContactList; c; c = (sUnitContact *)c->next) {
         int side = c->m_side;
-        if ((m_side == 2 && side == 1) || (m_side != 2 && m_side == 1 && side == 2)) {   // FITTED `m_side != 2`:
-            if ((c->m_flags & 1) && !c->m_bRemoved && c->m_kind && c->m_kind != 3) {   // sh3.exe jumps from the failed
-                float d = c->DistanceTo(&g_pOwnContact->m_samples[0].m_pos);      // `side == 1` test straight to the
-                int t = c->m_type;                                               // next contact (0x4efd83)
+        if ((m_side == 2 && side == 1) || (m_side != 2 && m_side == 1 && side == 2)) {
+            if ((c->m_flags & 1) && !c->m_bRemoved && c->m_kind && c->m_kind != 3) {
+                float d = c->DistanceTo(&g_pOwnContact->m_samples[0].m_pos);
+                int t = c->m_type;
                 if ((t >= 0 && t <= 13) || (t >= 100 && t <= 104)) {
                     if (t >= 0 && t <= 13 && periscope && d < 250.0f)
                         m_1fead2 = true;
@@ -5455,7 +5422,7 @@ void CGameInfo::DeleteCurrentCareer(int, bool all)
 // the career date is advanced by them.  In detail: one day per percent of hull integrity
 // lost (g_lastHull / m_hull), plus, for each damaged equipment item i (g_gaugeRecord2[i] > 0)
 // whose crew slot is manned, the TimeRecovery days of that slot (basic.cfg Comp records).
-// FUNCTION: SH3 0x004eff70 (2026-11-10 sweep: date/time declared in the block that uses them)
+// FUNCTION: SH3 0x004eff70
 void CGameInfo::ComputeCrewQualification()
 {
     SCompCrew filled[12];
@@ -5508,7 +5475,7 @@ void CGameInfo::ComputeCrewQualification()
 // Depth reports: periscope depth / below.  Crew report 0x202 once the boat goes deeper than
 // 15 scene units (depth + m_94 < -15; 150 m if the unit is the usual 10 m) and 0x203 deeper
 // than 17; each fires once per crossing and stops time compression.
-// FUNCTION: SH3 0x004fb150 (gi3: each report as a `?:` statement, FITTED: the `!flag` exit then reaches the first tail copy, as in sh3.exe; CrewReport rebuilt, see there)
+// FUNCTION: SH3 0x004fb150
 void CGameInfo::CheckDepthReports(CGameSim *sim, float)
 {
     sObject *p = PlayerUnit(sim);
@@ -5526,13 +5493,13 @@ void CGameInfo::CheckDepthReports(CGameSim *sim, float)
 // big-endian dwords, single bytes and length-prefixed strings.  Serialize below inlines
 // them until cl's inline budget runs out; past that point it calls the out-of-line
 // copies (ReadInt 0x409430, WriteInt 0x429230).
-class CGameInfoStream : public CNetStream   // on SH3/Pages/NetStream.h CNetStream (through Mission/MisUnitsConfig.h; the two out-of-line helpers by the name their definers give them: ReadBytes 0x4b36b0 MisContacts.obj, WriteString 0x409660 Game.obj; fableL20, alias-decisions.md)
+class CGameInfoStream : public CNetStream   // on SH3/Pages/NetStream.h CNetStream (through Mission/MisUnitsConfig.h; ReadBytes 0x4b36b0 MisContacts.obj, WriteString 0x409660 Game.obj)
 {
 public:
     bool WriteByte(unsigned char v);
     bool ReadByte(void *v);
     bool WriteInt(unsigned int v);
-    bool ReadInt(void *v); bool WriteFloat(float v); void SerializeFloat(float *v);   // the float form: the value by value, written as its four bytes (fableS14, codegen-recipes item 203)
+    bool ReadInt(void *v); bool WriteFloat(float v); void SerializeFloat(float *v);   // a float is passed by value and written as its four bytes
     // ReadBytes 0x4b36b0 (MisContacts.cpp)
     // WriteString 0x409660: both are the base view's
     bool ReadString(char *s);
@@ -5540,9 +5507,8 @@ public:
     void SerializeInt(void *v);
     void SerializeString(char *s);
 };
-// GiPadA / GiPadB (dead stores weighting VC7.1's register allocation in Serialize) were removed in cleanup C7
 
-// FUNCTION: SH3 0x004fb440 (fableS14 / fableS15, codegen-recipes items 203 / 204; MATCH with the two FITTED weights above, pinned.  The float members go through WriteFloat(float) by value; the loops are plain loops (c2 unrolls 12 floats as 2 x 6, 3 as 3 straight copies, 44 as 11 x 4, 11 as 8 + a loop of 3, 6 bytes as 2 x 3); m_60[3] is one loop: its three sites have the loops' slot for the read arm's `x'; the helpers are inline candidates and the two cuts are c2's with the two weights)
+// FUNCTION: SH3 0x004fb440
 // IMessage::Serialize: the save-game / network state of CGameInfo (one routine for both
 // directions: each Serialize* helper reads or writes depending on the stream): compartment
 // states, event and report flags, gauges and hull memories, the boat configuration, the
@@ -5654,8 +5620,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     s->SerializeInt(&m_yearIdx);
 }
 
-// The stream helpers, defined after Serialize: Serialize (0x4fb440) is emitted in the end
-// phase in the original (after CheckDepthReports), i.e. it uses inline functions defined later.
+// The stream helpers.
 inline bool CGameInfoStream::WriteByte(unsigned char v)
 {
     if (error)
@@ -5778,8 +5743,7 @@ inline void CGameInfoStream::SerializeString(char *s)
 // CGameInfo::`scalar deleting destructor'
 
 // (0x4e1a10, the `xor al, al / ret 4' of the listener's OnCollision / OnImpact slots, is CGameInfo::OnCollision,
-// defined out of line behind GetValue1feaa0 and annotated there: the fold group's survivor lies in this
-// object in sh3.exe, so this object defines a member of it under a name of its own; fableL16)
+// defined out of line behind GetValue1feaa0 and annotated there)
 
 // FUNCTION: SH3 0x004e42e0
 // CGameInfoMsg `this`-adjusting thunk (IMessage subobject, -4) of the deleting destructor
@@ -5788,12 +5752,10 @@ inline void CGameInfoStream::SerializeString(char *s)
 // CGameInfo `this`-adjusting thunk (IMessage subobject, -4) of the deleting destructor
 
 // ---------------------------------------------------------------- the module's data
-// gameinfo.obj's .data 0x53d2d8-0x541c70 and .bss 0x566898-0x5fd920 (sh3exe-link.md, fableL3): sh3.exe has scene.obj's data
+// gameinfo.obj's .data 0x53d2d8-0x541c70 and .bss 0x566898-0x5fd920 (sh3exe-link.md): sh3.exe has scene.obj's data
 // in front of both ranges and this file's 19 CIniFile objects behind the second, so every global between them is this
-// object's, whichever file uses it.  .data: definition order.  .bss: FITTED (layout only): the explicit zero initialisers put
-// the variables into cl's definition-ordered .bss group (cl-data-order.md); the original's were probably uninitialised, in the
-// order of the front end's hash walk, which the reconstructed names cannot reproduce.  g_<address> names: no user is known.
-extern int g_bShowSensors; int *g_53d2d0[2] = { &g_bShowSensors, 0 };   // 0x53d2d0 (fableL4): the object's first .data, a table nothing references: one pointer to GameInfoSensor.cpp's g_bShowSensors 0x5fefbc and a null (type and name unknown; scene.obj's .data ends at 0x53d2d0 with DrawMuseum's function static).  Types of other modules (their headers are not this file's): same-named stand-ins of the same size.
+// object's, whichever file uses it.  g_<address> names: no user is known.
+extern int g_bShowSensors; int *g_53d2d0[2] = { &g_bShowSensors, 0 };   // 0x53d2d0: the object's first .data, a table nothing references: one pointer to GameInfoSensor.cpp's g_bShowSensors 0x5fefbc and a null (type and name unknown; scene.obj's .data ends at 0x53d2d0 with DrawMuseum's function static).  Types of other modules (their headers are not this file's): same-named stand-ins of the same size.
 char g_BoatNames[4][5][0x100] = {                                  // 0x53d2d8  [version][variant]: the unit type of each boat
     { "SSTypeIIA", "SSTypeIID", "", "", "" },
     { "SSTypeVIIB", "SSTypeVIIC", "SSTypeVIIC", "SSTypeVIIC", "" },

@@ -8,7 +8,7 @@ class CLogText;        // Mission/Logging.h
 class CPageLayout : public MenuPage {
 public:
     CPageLayout(MenuItem* parent, const char* name);
-    virtual ~CPageLayout();         // defined after UpdateClock (FITTED: emission order)
+    virtual ~CPageLayout();
     virtual int Message(int msg, unsigned int a, unsigned int b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);

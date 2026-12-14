@@ -2,7 +2,7 @@
 //   * MessageNet.dll (namespace MsgNet), as far as SubCmd uses it;
 //   * Utils.dll's time compression manager;
 //   * sh3.exe-side classes/globals (layouts only as far as SubCmd observes them,
-//     names are descriptive guesses; the matcher infers sh3.exe addresses).
+//     names are descriptive guesses).
 //
 // MessageNet comes from ../../MessageNet/IMessageNet.h.
 #ifndef SH3COMMANDS_SUBCMD_DECLS_H

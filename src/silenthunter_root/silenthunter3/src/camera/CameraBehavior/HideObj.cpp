@@ -1,5 +1,4 @@
-// HideObj.cpp - "HideObj" and its configurator "HideObjCfg" (CameraBehavior.act, __FILE__
-// .\HideObj.cpp; EngAlloc lines 23, 24, 40 and 77 must stay).
+// HideObj.cpp - "HideObj" and its configurator "HideObjCfg" (CameraBehavior.act).
 #include <stdio.h>
 #include <string.h>
 #include "../../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
@@ -11,9 +10,6 @@
 // hiding parts of the boat model that would block an interior or periscope view.
 // The camera manager is looked up on the first Action (on the scene camera).
 // HideObjCfg is the matching configurator controller (TRuntime.H's TConfiguratorCtl).
-//
-// (The comment lines in this file are line-number padding: the EngAlloc calls on lines 23,
-// 24, 40 and 77 keep their original __LINE__ values.)
 // FUNCTION: CAMERABEHAVIOR 0x10007710
 CRuntimeHideObj::CRuntimeHideObj()
 {

@@ -370,8 +370,6 @@ MenuItem* CPeriscopeView::GetRecognitionItem()
 // Binds the gauge items and fits its scale: the gauge item's name ends in "(x,y)(x,y)(x,y)", three
 // value / pixel pairs, and the quadratic through them (m_14, m_18, m_1c) maps a value to pixels.
 // FUNCTION: SH3 0x004b0ca0
-//   (worker BK: the conditional m_barY store keeps the zero count below cl's constant-register threshold, the
-//   if/else form cached 0 in ebp; sscanf re-reads the name through m_08, recipe 5)
 void CPeriscopeKeys::SaveScrollOrigin()
 {
     unsigned int id = m_page->ID[0];
@@ -448,9 +446,7 @@ char* GetClassCatName(EUnitType type);
 #include "../Mission/PlatformsInfo.h"                                        // SPlatformInfo::m_pPlatform
 #define TDC_IS_UNSET(f) (*(unsigned int*)&(f) == 0xd01502f9)
 
-// sh3.exe copies "-" from 0x529be4 (first .rdata item of the TU) with the generic strcpy byte loop:
-// the literal reaches strcpy through a local pointer (strcpy(text, "-") is folded into a word store).
-// (the intrinsic is expanded before the pointer value is propagated; `dash` is FITTED as a name)
+// The "-" literal (0x529be4, the first .rdata item of the TU) reaches strcpy through a local pointer `dash'.
 // Per frame: sends the view's bearing (camera query 0xce48e025, radians, turned into degrees) to the
 // targeting object and fills the data texts: the selected contact's name (or its class when not
 // identified), then by edit mode the value being edited or the TDC's range / AoB (port or starboard
@@ -554,7 +550,7 @@ struct SBearingColor { float limit; unsigned int color; };
 static const SBearingColor s_bearingColors[4] = {                // 0x529c0c
     { 5.0f, 0x44aa00ee }, { 45.0f, 0xcccc00ee }, { 135.0f, 0xcc8800ee }, { 180.0f, 0xaa2200ee }
 };
-extern const float g_periscopeColorsEnd = -1e10f;   // our name: 0x529c2c, right after s_bearingColors; no code reads it (0x4b1611 is the table's end pointer), external linkage keeps it emitted
+extern const float g_periscopeColorsEnd = -1e10f;   // our name: 0x529c2c, right after s_bearingColors; no code reads it (0x4b1611 is the table's end pointer)
 // Automatic targeting only: a marker on the selected contact (or at the viewport edge, pointing to it
 // when it is outside).  Colour by the TDC angle at +0x9c folded to 0..180 degrees: below 5 green, 45
 // yellow, 135 orange, else red (s_bearingColors).
@@ -704,7 +700,7 @@ bool CPeriscopeView::CanLower()
 // (triangle of own boat and the two target positions); the speed is dist / time * 1.94175 (m/s to
 // knots) minus the own boat's speed component (own contact +0x68 * cos(start bearing - AoB)).  The
 // result goes to the TDC's edit value.
-// FUNCTION: SH3 0x004b1970 (worker BN: PI is 3.1415925f (0x528e9c, behaviour fix); the negated speed term is a float local `v' (fchs+faddp, no fsubrp fold))
+// FUNCTION: SH3 0x004b1970 (PI is 3.1415925f, 0x528e9c)
 bool CPeriscopeView::CanZoomOut()
 {
     if (!m_raiseDrag) {
@@ -738,7 +734,6 @@ bool CPeriscopeView::CanZoomOut()
     }
     return true;
 }
-  // FITTED (emission order), defined on the last line
 // Projects 1..20 degrees above the view axis to pixels (divided by `scale') for the bearing scale.
 // FUNCTION: SH3 0x004b1b50
 void CPeriscopeView::UpdateTicks(void* cam, float scale)
@@ -761,7 +756,6 @@ void CPeriscopeView::UpdateTicks(void* cam, float scale)
 // The reticle: centre cross, the stadimeter line, and degree ticks along both axes (every 5th tick
 // thicker, every 10th longer).
 // FUNCTION: SH3 0x004b1c20
-//   (`n - n / 10 * 10 == 0`: `n % 10` compiles to idiv, `n / 10 * 10 == n` to a cmp)
 void CPeriscopeView::DrawScale(void* cam, Quat* color)
 {
     static sMaterial s_material(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
@@ -882,7 +876,6 @@ void CPeriscopeKeys::Action(float dt)
 
 // Draws the bar shifted by the object's +0xb8 value * 5 (hidden once that reaches 1).
 // FUNCTION: SH3 0x004b2340
-//   (`m_bar->m_state = 0' once after the if: cl duplicates it into both paths)
 void CPeriscopeKeys::Draw(void* cam)
 {
     float f;
@@ -903,7 +896,6 @@ void CPeriscopeKeys::Draw(void* cam)
 // The view counts as active (target marker, contact picking, the drag tools) once that value * 5
 // exceeds 0.5.
 // FUNCTION: SH3 0x004b23e0
-//   (one bool expression: cl returns its 0/1 through eax)
 bool CPeriscopeKeys::IsActive()
 {
     obj_Extensible* mast;

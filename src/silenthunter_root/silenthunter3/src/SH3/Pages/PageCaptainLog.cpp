@@ -100,7 +100,7 @@ void InitLogText(int* stamp, int value, int* page, CLogText* list, MenuItem* ite
 inline CLogbook* MissionLogCL() { return &g_pGame->m_sim->m_units->m_log0; }
 
 // Loads the mission log (in game) or the career log (Log_%d.cfg) and lays out its first page.
-// FUNCTION: SH3 0x00475ff0 (fableA2: the page count and the first two hidden controls are set in each arm, no `count' local: sh3.exe keeps 0 in edi from the first test on, which c2 only does with the stores counted once per arm before it merges the two tails (codegen-recipes items 147 / 153); with them once behind the if/else the zero is not cached, 484 bytes for 473)
+// FUNCTION: SH3 0x00475ff0
 void CPageCaptainLog::ResetAlpha()
 {
     MenuPage::ResetAlpha();

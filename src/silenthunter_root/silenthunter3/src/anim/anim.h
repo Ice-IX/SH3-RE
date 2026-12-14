@@ -1,6 +1,5 @@
 // anim.h - anim.act (__FILE__ e:\...\src\anim\anim.h): AnimationObject (the key data of one
 // animation), AnimationControl (plays animations on an object's sub-hierarchy).
-// Keep line 27 (AnimationObjectClass::CreateInstance) and line 84 (AnimationControlClass).
 #ifndef ANIM_ANIM_H
 #define ANIM_ANIM_H
 #include "../Kernel/Kernel.h"
@@ -64,8 +63,6 @@ public:
     sObject *FindNode(sObject *root, char *name);
     bool Overlaps(sKeyController *a, sKeyController *b);
 };
-// (The blank lines around here keep AnimationControlClass::CreateInstance on line 84, the
-// __LINE__ value baked into the original anim.act.)
 // Use: a model carries AnimationObjects (the clips) and an AnimationControl; game code sends
 // Message(1, name, {flags, speed}) or calls Play to start a clip on the model's sub-objects.
 

@@ -17,7 +17,7 @@ CTimers::~CTimers()
 {
 }
 
-// STL members of this object (bound by sh3match):
+// STL members of this object:
 // FUNCTION: EFFECTMANAGERS 0x10004920
 // _Tree<map<string, float>>::_Buynode()
 // FUNCTION: EFFECTMANAGERS 0x100049d0

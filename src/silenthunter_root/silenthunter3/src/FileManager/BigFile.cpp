@@ -31,8 +31,7 @@ long GetFileSize(char *file)
 // FUNCTION: FILEMANAGER 0x100011e0
 void BigFileAddDir(char *dir, FILE *index, FILE *data, int *count)
 {
-    // Function-local static (0x1000d0d0): cl gives it its own .bss section after the TU's
-    // .bss (ms_pIBFManager 0x1000d0c8, s_BigFileManagerInit 0x1000d0cc), as in the original.
+    // Function-local static (0x1000d0d0).
     static char s_acCopyBuffer[0x1000];
     char path[0x400];
     _finddata_t fd;
@@ -281,7 +280,7 @@ void CBigFileManager::OpenBigFile(char const *index, bool useDir)
     SplitFilePath(index, dir, name);
     if (!GetFileAttributesEx(index, GetFileExInfoStandard, &attr) || !attr.nFileSizeLow)
         return;
-    unsigned int size = attr.nFileSizeLow;      // kept in a register (esi) like the original
+    unsigned int size = attr.nFileSizeLow;
     char *buf = (char *)EngAlloc(size, 0, 0);
     if (!buf)
         return;

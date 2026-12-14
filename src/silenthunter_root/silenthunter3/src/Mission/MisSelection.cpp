@@ -1,5 +1,5 @@
 // MisSelection.cpp -- selection of a contact and of one of its "selection points"
-// (aim points on the target model), used by the attack/TDC views.  sh3.exe; line numbers matter up to the __LINE__ user at 164.
+// (aim points on the target model), used by the attack/TDC views.
 #include "MisSelection.h"
 
 sAutoList* g_SelPoints;          // 0x5547d0
@@ -42,8 +42,7 @@ SelTarget::SelTarget() : sRefTarget(0)
     m_pObject = 0;
 }
 
-// Inlined into ??_GSelTarget (0x4b8bb0); the out-of-line copy is dropped by the linker.  FITTED place (emission
-// order): defined before Selection_OnTargetDeleted it is an end-phase function, so ??_GSelTarget comes after GetWorldPos.
+// Inlined into ??_GSelTarget (0x4b8bb0).
 void Selection_OnTargetDeleted(SelTarget* t);
 SelTarget::~SelTarget() { Selection_OnTargetDeleted(this); }
 
@@ -98,7 +97,7 @@ CMisSelection::CMisSelection(unit_Submarine* view, CZonesProps* zones)
 }
 
 // FUNCTION: SH3 0x004b87a0
-void CMisSelection::Destroy()   // the destructor in effect (was the free Selection_Reset): ~CSubTargeting calls it with the selection in ecx and frees it; no member is read. A member named as MisTargeting declares it (a real `~CMisSelection` moves ~CSubTargeting in MisTargeting's emission order)
+void CMisSelection::Destroy()   // the destructor in effect (was the free Selection_Reset): ~CSubTargeting calls it on the selection and frees it; no member is read
 {
     g_pHighlighted = 0;
     g_pSourceContact = 0;
@@ -137,10 +136,8 @@ int CMisSelection::GetPart()
     return g_nSelPart;
 }
 
-// FITTED order (emission order): Selection_Set and SelectPart are defined before the functions they call.
 void Selection_AddObjectTree(sAutoList** list, sObject* obj, bool onlySelectable);
-// FITTED (emission order): scene-node accessors defined at the end of the file (later IL), which makes
-// AddObjectTree, Update and GetWorldPos end-phase functions as in sh3.exe.
+// Scene-node accessors, defined at the end of the file.
 inline CZonesCtrl* SelPointSetOf(sObject* obj);
 inline float* SelWorldMatrix(sObject* obj);
 
@@ -240,8 +237,8 @@ void CMisSelection::Update(float a, float b)
                 float* pos = n->m_pObject->world.t;
                 float* off = n->m_pPoint->m_pZone->GetCenter();
                 float p[3];
-                { double t = pos[0]; p[0] = (float)(t + off[0]); }   // FITTED (hA2): a double copy of pos[k] is
-                { double t = pos[1]; p[1] = (float)(t + off[1]); }   // loaded first (cl commutes the float sum otherwise)
+                { double t = pos[0]; p[0] = (float)(t + off[0]); }   // the sums in double
+                { double t = pos[1]; p[1] = (float)(t + off[1]); }
                 { double t = pos[2]; p[2] = (float)(t + off[2]); }
                 p[0] -= myPos[0];
                 p[1] -= myPos[1];
@@ -279,7 +276,7 @@ bool Selection_GetWorldPos(CEarthCoords* out)
     TransformPoint(v, (Transform3D*)SelWorldMatrix(g_pSourceContact->m_pSubObj->m_selTarget->m_pObject), g_LocalAimPoint);
     float* org = g_pSim->m_loader->root->local.t;   // the root sector's origin
     { double o = org[0]; out->m_dX = (v[0] + o) * 10.0; }
-    out->m_fY = (v[1] + org[1]) * 10.0f;   // FITTED (hA2): x and z add a double copy of org[k] (loaded first)
+    out->m_fY = (v[1] + org[1]) * 10.0f;   // x and z: the sums in double
     { double o = org[2]; out->m_dZ = (v[2] + o) * 10.0; }
     out->NormalizeCoords();
     return true;
@@ -294,7 +291,7 @@ bool Selection_GetWorldPos(CEarthCoords* out)
 // FUNCTION: SH3 0x004b88b0
 //   SelEntry::`scalar deleting destructor'
 
-// The scene-node accessors used above (FITTED, emission order; see their declarations).
+// The scene-node accessors used above.
 inline CZonesCtrl* SelPointSetOf(sObject* obj)
 {
     return (CZonesCtrl*)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);

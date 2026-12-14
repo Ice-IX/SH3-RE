@@ -1,5 +1,5 @@
 // Session.h - a session of the lobby list and the session the game-service lobby announces
-// (reconstruction; the original header is not attested).  FITTED: the names.  CSession's members are
+// (reconstruction; the original header is not attested; the names are ours).  CSession's members are
 // defined in SessionInfo.cpp (the ctor / Set); its empty destructor is IcfFolds.cpp's (folded into
 // 0x100085e0 by the original's link).  Lobby.cpp keeps the list (CLobby::m_Sessions).
 #ifndef MULTIPLAYER_SESSION_H

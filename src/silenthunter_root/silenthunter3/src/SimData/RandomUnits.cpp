@@ -47,8 +47,6 @@ void CRandomUnit::Save(void *f, char *sec)
     Ini(f)->SetPrivateProfileInt(sec, "CrewRating", m_nCrewRating, 0);
 }
 
-// FITTED: __declspec(noinline).  CRandomUnitGroup::Load calls this ctor out of line in the original
-// (cl inlines it otherwise); why cl did not inline it there is not known (simdata.md, sixth pass).
 // FUNCTION: SIMDATA 0x1000fea0
 CRandomUnit::CRandomUnit()
 {

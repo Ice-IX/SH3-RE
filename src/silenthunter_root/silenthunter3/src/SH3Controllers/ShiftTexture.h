@@ -1,7 +1,6 @@
 // ShiftTexture.h - the "ShiftTexture" render controller: scrolls the texture coordinates of a
-// texture unit (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\
-// ShiftTexture.h"; EngAlloc lines 29 (Clone) and 40 (CreateInstance) must stay).  Names not
-// attested except the class and property names.
+// texture unit (name attested by __FILE__).  Names not attested except the class and property
+// names.
 #ifndef SH3CONTROLLERS_SHIFTTEXTURE_H
 #define SH3CONTROLLERS_SHIFTTEXTURE_H
 #include "SH3CtlCommon.h"
@@ -16,9 +15,9 @@ public:
     float m_fU, m_fV, m_fW;         // +0x50  texture translation
     float m_fTU, m_fTV;             // +0x5C  time
 
-    inline ShiftTexture(sRuntimeInstance **list) : sRenderController(list)   // FITTED __forceinline; FITTED pointer-local zeros (store order, rsw pass)
+    inline ShiftTexture(sRuntimeInstance **list) : sRenderController(list)
     { float *s = &m_fVSpeed; s[0] = 0; s[1] = 0; m_fUSpeed = 0.2f; float *v = &m_fU; v[2] = 0; v[1] = 0; v[0] = 0; m_fTV = 0; m_fTU = 0; m_nTexUnit = 0; }
-    inline ShiftTexture(ShiftTexture &other) : sRenderController(other)   // FITTED __forceinline; FITTED copy/zero loops (store order, rsw pass)
+    inline ShiftTexture(ShiftTexture &other) : sRenderController(other)
     { for (int i = 0; i < 3; i++) (&m_fUSpeed)[i] = (&other.m_fUSpeed)[i]; for (int j = 2; j >= 0; j--) (&m_fU)[j] = 0; m_fTV = 0; m_fTU = 0; m_nTexUnit = STAB_SEL(other.m_nTexUnit, 0); }   // GC-13 (STAB macros: ShiftTexture.cpp, the only includer, includes Stability.h first)
     virtual ~ShiftTexture() {}
     virtual unsigned int GetClassID() { return SHIFTTEXTURE_CLASSID; }

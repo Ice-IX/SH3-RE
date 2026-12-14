@@ -1,6 +1,5 @@
-// Object.cpp - scene objects of Kernel.dll (__FILE__ ".\Object.cpp"; the EngAlloc call of
-// sGeometry::RayIntersect that survived LTCG inlining is on line 214: keep it there).  Notes
-// and the deleting-destructor annotations of this object are at the end of the file.
+// Object.cpp - scene objects of Kernel.dll (__FILE__ ".\Object.cpp").  Notes and the
+// deleting-destructor annotations of this object are at the end of the file.
 #include <stdlib.h>
 #include <malloc.h>
 #include <string.h>
@@ -8,7 +7,7 @@
 #include <ctype.h>
 #include "KernelImpl_Object.h"
 // allocsize, WriteMessage: OTLENG_dx.CPP (.bss 0x10077518 / 0x10077510)
-// .data of this object (0x10068138-0x1006814f, definition order): fDefMinRenderDim, the strip
+// .data of this object (0x10068138-0x1006814f): fDefMinRenderDim, the strip
 // builder's index table (next3, below) and sObject::sFrame.
 float sGeometry::fDefMinRenderDim = 4.0f;
 
@@ -20,7 +19,7 @@ void *EngAlloc(unsigned int size, char const *file, int line)
     return p;
 }
 void *operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
-void *operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } void *operator new(unsigned int size) { return EngAlloc(size, 0, 0); }   // the plain new d3dx9.lib calls (ICF-folded with EngAlloc at 0x1000c5b0)
+void *operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } void *operator new(unsigned int size) { return EngAlloc(size, 0, 0); }   // the plain new d3dx9.lib calls (one body with EngAlloc at 0x1000c5b0, ICF)
 // FUNCTION: KERNEL 0x1000c870
 sRuntimeInstance *GlobalFind(unsigned int *id)
 {
@@ -274,8 +273,7 @@ unsigned int sObject::sFrame = 1;
 
 // Connects face `face` (record `self`) and the face of record `other` if they share an edge
 // with matching texture coordinates (both UV sets).
-// LTCG convention: g in eax (g wins esi in the body).  Only CreateStrips calls it.  Global
-// linkage (not static) so that the relink can /ORDER it; LTCG treats both alike.
+// Only CreateStrips calls it.
 #define GEO_UV(g, set)  ((g)->tcIndex[set])
 #define GEO_TC(g)       ((float (*)[2])(g)->texCoords)
 // FUNCTION: KERNEL 0x1000d900
@@ -292,9 +290,8 @@ void ConnectFaces(sGeometry *g, int face, int other, sStripFace *recs, int self)
                 goto found;
     return;
 found:
-    // FITTED: the UV sets and texture coordinates are read through g at every use (GEO_UV /
-    // GEO_TC, standing in for typed members), no locals: that gives g the reference count to
-    // win esi, so LTCG passes it in eax and the k loop reloads g->tcIndex[0] (codegen item 20).
+    // the UV sets and texture coordinates are read through g (GEO_UV / GEO_TC, standing in for
+    // typed members)
     for (k = 0; k < 2; k++) {
         if (g->tcIndex[0]) {
             int a = GEO_UV(g, 0)[face * 3 + i], b = GEO_UV(g, 0)[fb * 3 + j];
@@ -511,9 +508,9 @@ unsigned char *sGeometry::CreateStrips()
 // sObject
 // ===========================================================================
 
-// .bss of this object, 0x1006c5b4-0x100771f7, in definition order (all `= 0`: codegen-recipes item 23)
+// .bss of this object, 0x1006c5b4-0x100771f7
 float sCamera::fGlobalTransparencyFactor = 0;        // 0x1006c5b4
-// the transparent-face sort pool (as data carves they were stubs: RenderTransparentFaces kept left_block in a callee-saved register)
+// the transparent-face sort pool
 float sCamera::pool[10000] = { 0 };                  // 0x1006c5b8
 float *sCamera::bp[1000] = { 0 };                    // 0x100761f8
 int sCamera::poolpos = 0;                            // 0x10077198
@@ -735,7 +732,7 @@ void sObject::ChangeParent(sObject *np, bool keepWorld)
         local = world;
     local.flag = true;
 }
-#pragma inline_depth(0)   // FITTED (function, K3): ChangeParent out of line; our inlined ComposeTransform reassociated its sums
+#pragma inline_depth(0)   // ChangeParent out of line: keeps 1.4b's summation order (behaviour on any compiler)
 // FUNCTION: KERNEL 0x1000eba0
 void sObject::RecCloneSubHierarchy(sObject *src)
 {
@@ -834,8 +831,7 @@ sRuntimeInstance *sObject::HFindByID(unsigned int id0, unsigned int id1, unsigne
 // ===========================================================================
 
 // FUNCTION: KERNEL 0x1000ef60
-// noinline: the original calls it out of line everywhere (??_E sSector, ~sSectorAlignedBox).
-// FITTED: noinline keeps the original's out-of-line calls
+// (1.4b calls it out of line everywhere: ??_E sSector, ~sSectorAlignedBox)
 sSector::~sSector()
 {
     while (visibleSectors) {
@@ -1046,10 +1042,7 @@ sCamera::sCamera(sObject *p, sGeometry *geom, float a, float b, float c, float d
     _unk_0x1d8 = 1.0f;
 }
 
-// FITTED (layout): these lines stand where the decomp had a static FastFtoi copy (now one
-// header inline in KernelImpl.h); they keep the file's later __LINE__ values.
-
-// Math's VectorialProduct, inlined here by LTCG (only here: kernel.md).  FITTED: if-form copy
+// Math's VectorialProduct as an inline (1.4b inlines it only here: kernel.md)
 static inline void CrossProduct(float (&r)[3], float (&a)[3], float (&b)[3])
 {
     float tmp[3], *p = r;
@@ -1067,11 +1060,7 @@ static inline void CrossProduct(float (&r)[3], float (&a)[3], float (&b)[3])
 
 #include "Vec3Inline.h"   // VectorSub
 
-// The plane normals below use Math's Normalize; LTCG inlines it into SetParameters only (the
-// other callers keep the call).  The decomp had a static copy of it here; that extra IL cost
-// the whole-link inline budget (kernel.md, "Session 2026-11-05 (LTCG inline budget)").
-// FITTED (layout): this comment block stands in the copy's lines so that the later
-// __LINE__ values stay.
+// The plane normals below use Math's Normalize (1.4b inlines it into SetParameters only).
 
 // Viewport (fractions of the screen), depth range, projection scale and centre offset; the
 // frustum planes (+0x170: 4 sides, +0x1B0 near, +0x1C0 far) follow from them.
@@ -1469,23 +1458,17 @@ sPointSpriteGeometry::~sPointSpriteGeometry()
 }
 
 // ---------------------------------------------------------------------------
-// Object.cpp - scene objects of Kernel.dll (original file name: __FILE__ ".\Object.cpp", used by
-// the EngAlloc call of sGeometry::RayIntersect at line 214).
+// Object.cpp - scene objects of Kernel.dll (original file name: __FILE__ ".\Object.cpp").
 //
-// The LTCG object spans 0x1000c5b0-0x10010a70: EngAlloc (= operator new / new[], folded by
+// The object spans 0x1000c5b0-0x10010a70: EngAlloc (= operator new / new[], folded by
 // ICF), a vector helper, the scalar/vector deleting dtors of sMaterial, sGeometry, sObject and
-// sPointSpriteGeometry (their vftables are emitted only here, see re/docs/ltcg.md), GlobalFind,
-// then sGeometry, sObject, sSector, sMaterial, sVertexProgram/sPixelShader ctors, the sCamera
-// scene members and the sPointSpriteGeometry ctors.
-// __LINE__ matters only where a call to EngAlloc survived LTCG inlining (RayIntersect: 214).
-// (Kernel.h restores the inline depth explicitly after its operator delete block, so no
-// local inline_depth pragma is needed; these lines keep __LINE__ of the EngAlloc calls below,
-// e.g. RayIntersect's line 214.)
+// sPointSpriteGeometry, GlobalFind, then sGeometry, sObject, sSector, sMaterial,
+// sVertexProgram/sPixelShader ctors, the sCamera scene members and the sPointSpriteGeometry ctors.
 //
 // The header inline VectorMulAdd (KernelImpl_Object.h), out of line for sGeometry::RayIntersect:
 // FUNCTION: KERNEL 0x1000c5e0
 //
-// Deleting destructors (emitted at the start of the object, bound by name):
+// Deleting destructors (at the start of the object):
 // FUNCTION: KERNEL 0x1000c610 sMaterial::`vector deleting destructor'
 // FUNCTION: KERNEL 0x1000c680 sGeometry::`vector deleting destructor'
 // FUNCTION: KERNEL 0x1000c6f0 sObject::`vector deleting destructor'

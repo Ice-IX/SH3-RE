@@ -1,6 +1,5 @@
-// Load.cpp - Kernel.dll's scene loader (__FILE__ ".\Load.cpp"; its two EngAlloc calls that survived
-// LTCG inlining are on lines 147 and 332: keep them there).  Notes and the header-inline
-// annotations of this object are at the end of the file.
+// Load.cpp - Kernel.dll's scene loader (__FILE__ ".\Load.cpp").  The header-inline annotations of
+// this object are at the end of the file.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

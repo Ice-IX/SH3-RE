@@ -131,7 +131,7 @@ void EffectLauncher::Action(float dt)
 // FUNCTION: EFFECTMANAGERS 0x100013f0
 sRuntimeInstance *EffectLauncher::Clone() { return new EffectLauncher(*this); }
 
-// Compiler-generated members of this object (bound by sh3match):
+// Compiler-generated members of this object:
 // FUNCTION: EFFECTMANAGERS 0x10001040
 // ??2@YAPAXI@Z (operator new)
 // FUNCTION: EFFECTMANAGERS 0x10001060

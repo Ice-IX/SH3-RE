@@ -1,6 +1,6 @@
 // GameServer.h - views of the classes GameServer.cpp's server is made of (game-service library, Multiplayer.act).
-// FITTED: the header, its name and every view in it (names and sizes are the defining objects'; every call binds
-// by address).  The server class itself (CGameServer, its list template and items) follows them.  Included by
+// The header, its name and every view in it are ours (names and sizes are the defining objects').  The server
+// class itself (CGameServer, its list template and items) follows them.  Included by
 // GameServer.cpp and by Master.cpp, which creates the server.
 #ifndef GAMESERVER_H
 #define GAMESERVER_H
@@ -41,7 +41,7 @@ public:
 // --- the server (moved from GameServer.cpp so that Master.cpp, which creates it, sees the class) ---
 #include "../../../Stability/Stability.h"   // STAB_SEL (TGSList::Get)
 
-// The library's list template (FITTED): an item base header, eight items and a count (vftables 0x100521f4 and
+// The library's list template (our view): an item base header, eight items and a count (vftables 0x100521f4 and
 // 0x100521fc: the deleting destructor and Release, which clears the list).
 typedef CGSItemBase CGSItem;          // the plain item (the list stores the base class itself)
 class CGSItemBig : public CGSItemBase   // vftable 0x100519e8
@@ -71,8 +71,7 @@ public:
     T *Add();
     T *Get(int i) { return i >= 0 && STAB_SEL(i < m_nCount, i <= m_nCount) ? &m_Items[i] : 0; }    // MP-202
 };
-// FITTED: the members the server's objects call out of line are explicit specializations (compiled where they
-// are defined, unlike template instances, which go to the end of the object).
+// The members the server's objects call out of line are explicit specializations.
 template <> TGSList<CGSItemBig>::TGSList();
 template <> int TGSList<CGSItemBig>::Find(const char *name);
 template <> int TGSList<CGSItem>::Find(const char *name);
@@ -165,7 +164,7 @@ public:
     bool SetPort(unsigned short port);
     void Reset();
     static void Log(CGameServer *s, bool error, const char *fmt, ...);
-    inline void ReportResult(SGameResult *r)         // FITTED (inlined in CheckResults)
+    inline void ReportResult(SGameResult *r)         // inlined in CheckResults
     {
         char *info = m_Queue.m_Info, *name = m_Queue.m_Name;
         int end = m_n2C, start = m_n28;

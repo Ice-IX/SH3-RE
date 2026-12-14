@@ -80,7 +80,7 @@ extern CRadioReports* g_pRadioReports;                          // 0x55408c
 // reconstruction name some ranges differently (PageMuseum.cpp, MissionGenerator.h).
 inline bool IsSubmarineClass(int cls) { if (cls >= 100 && cls <= 104) return true; return false; }  // folds with 0x4672e0
 inline bool IsWarshipClass(int cls) { if (cls >= 0 && cls <= 13) return true; return false; }       // folds with 0x467300
-#define IsMerchantClass IsAirType   // SimExternalData.h's predicate itself (PageMuseum.cpp 0x467320, called by name: same code; fableL13). An inline twin here left IsAirType unreferenced in a link from the objects (dropped), with the twin live in RadioReports' range.
+#define IsMerchantClass IsAirType   // SimExternalData.h's predicate itself (PageMuseum.cpp 0x467320, same code)
 inline bool IsAircraftClass(int cls) { return cls >= 300 && cls <= 306; }
 inline bool IsLandClass(int cls) { return cls >= 400 && cls <= 408; }
 inline bool IsExcludedBySide(int cls, int side)

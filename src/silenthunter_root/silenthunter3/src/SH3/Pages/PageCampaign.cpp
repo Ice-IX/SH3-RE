@@ -70,9 +70,9 @@ void CPageCampaign::Refresh()
 // fills in the new patrol's record.
 // Used only by the edit (test) path below.  Like UpdatePortDate, the port stay moves the date
 // on when fewer days than CCareer::m_1d9904 have been spent in port; the hull state starts at 100%.
-// FUNCTION: SH3 0x0046c550 -- FITTED: int locals for the grown table sizes (codegen-recipes item 21) and the date/time arguments computed into locals before g_daysAtBase = 0 (the store follows the argument loads in the original)
+// FUNCTION: SH3 0x0046c550
 void CPageCampaign::NewPatrol()
-{   (void)&MenuStr;   // FITTED: no code; a PCH-inline reference that defers NewPatrol behind ??_G (sh3.exe order)
+{   (void)&MenuStr;   // `(void)&MenuStr': no code
     CareerK()->m_curPatrol++;
     if (CareerK()->m_curPatrol >= CareerK()->m_nPatrols) {
         void* tmp[111];

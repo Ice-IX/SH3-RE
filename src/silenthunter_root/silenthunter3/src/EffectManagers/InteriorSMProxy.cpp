@@ -117,7 +117,7 @@ bool HullIntegrity::Execute(void *owner, char *args)
     }
     // COL-79: no hull (no collision object).  A zero maximum is no fault (the masked x87 division gives +-inf or NaN, and
     // the compare is defined, as in the original).  (Tested before the value is computed, so the value stays
-    // in its x87 register for the compare, as in the original; docs/stability/FLOAT_RESTORE.md.)
+    // in its x87 register for the compare; docs/stability/FLOAT_RESTORE.md.)
     bool known = STAB_SEL(s_pDamageState && s_pDamageState->m_pHull,
                           s_pDamageState != 0);
     float value = (float)atof(args) * 0.01f;
@@ -258,9 +258,8 @@ CDamageActions::CDamageActions()
 }
 CDamageActions g_DamageActions;
 
-// Compiler-generated and template members of this object (bound by sh3match):
-// (0x10003a40, the `vector constructor iterator' ??_H, heads this object in the original but only
-// LightEffect.cpp uses it: annotated there)
+// Compiler-generated and template members of this object (0x10003a40, the `vector constructor
+// iterator' ??_H, is annotated in LightEffect.cpp, its only user):
 // FUNCTION: EFFECTMANAGERS 0x10003a70
 // ??_G TRuntime<CInteriorSMProxy,...>::RuntimeClass
 // FUNCTION: EFFECTMANAGERS 0x10003ef0

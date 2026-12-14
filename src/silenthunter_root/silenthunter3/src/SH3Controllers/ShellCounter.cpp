@@ -1,6 +1,6 @@
 // ShellCounter.cpp - the "ShellCounter" action controller (SH3Controllers.act, 0x100102a0-0x10010590;
-// no __FILE__ of its own: the .cpp name is ours, ShellCounter.h is attested by the Clone and
-// CreateInstance allocations).  Its runtime class object is 0x1001f6c0 (.text$yc initializer).
+// the .cpp name is ours, ShellCounter.h is attested by the Clone and CreateInstance allocations).
+// Its runtime class object is 0x1001f6c0 (.text$yc initializer).
 #include "ShellCounter.h"
 #include "../Stability/Stability.h"
 #include "CtlScene.h"          // CtlScene (ours)
@@ -15,18 +15,17 @@
 #define SC_PLAYERID(root)   ((int)CtlScene(root)->m_player)
 
 // FUNCTION: SH3CONTROLLERS 0x100102a0
-inline bool IsHostileSide(int side, int other)     // FITTED inline (not inlined): Action keeps m_pRoot in ebx across the call (codegen-recipes item 39)
+inline bool IsHostileSide(int side, int other)
 {
     if (side == 2 && other == 1
         || side == 1 && other == 2)
         return true;
-    // (one test: the false return follows the first compare, as in the original)
     return false;
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10010540
 // ShellCounter::`scalar deleting destructor'
-inline ShellCounter::~ShellCounter()      // FITTED __forceinline: the ??_G inlines it
+inline ShellCounter::~ShellCounter()
 {
     if (m_pRoot && m_nUnitId && m_nUnitId == SC_PLAYERID(m_pRoot))
         SC_STATS(m_pRoot)->m_1fea7c--;

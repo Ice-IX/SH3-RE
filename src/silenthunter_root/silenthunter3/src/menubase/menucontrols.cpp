@@ -1,20 +1,6 @@
 // menucontrols.cpp -- the concrete menu items (sh3.exe 0x4ccd10-0x4d6640).
 //
-// Notes (matching):
-//  * ~MenuControl is inline in menucontrols.h; cl emits it first in the TU (0x4ccd10).
-//  * Constructors are emitted at the end of the TU (0x4d4630..): their vtables reference
-//    virtuals defined later, so cl defers them.  Their EngAlloc __LINE__s (2294..2891) show
-//    they sit before the class's other functions in the source.
-//  * In constructors, calls to the class's own virtuals are resolved statically and inlined
-//    (MenuControl copy ctor: SetSounds(src...) reproduces the load/store order).
 //  * Copy constructors read src members before zeroing own members.
-//  * An "empty" case in Group::Message (0xaaaa001c) needs a body that vanishes after
-//    switch lowering (call to an empty inline), else cl drops it and picks another tree.
-//  * Scalar deleting destructors of controls without own data need an explicit
-//    `virtual ~X() {}`; the implicit one is not inlined into ??_G.
-//  * The .bss of this TU is laid out by cl independently of definition order (offsets
-//    follow reverse first-reference order); 0x566194.. not reproduced yet.
- // FITTED (emission order): declared here, defined on the last line
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -39,13 +25,9 @@
 STAB_SWITCH(FixToolTipFadeIn, 1)   // A3-G2-22
 
 // ---------------------------------------------------------------------------
-// Functions defined inline in menucontrols.h.  They are emitted at the end of
-// this TU (or next to the constructor whose vtable needs them), some by earlier
-// TUs of the game (COMDATs: the linker keeps the first copy).  sh3match binds
-// annotations by byte similarity, and several scalar deleting destructors are
-// identical except for their vtable relocations, so they are listed first, in
-// the order cl emits them.  0x449cf0 is MenuStaticBmp's (an earlier game TU emitted
-// its vtable 0x520e28 first); 0x4d5b90 is MenuListBox's (it calls ~MenuListBox).
+// Functions defined inline in menucontrols.h (some of the copies in sh3.exe come from
+// earlier game TUs).  0x449cf0 is MenuStaticBmp's scalar deleting destructor; 0x4d5b90
+// is MenuListBox's (it calls ~MenuListBox).
 // FUNCTION: SH3 0x004d4320
 // FUNCTION: SH3 0x0048d590
 // FUNCTION: SH3 0x00449cf0
@@ -58,9 +40,7 @@ STAB_SWITCH(FixToolTipFadeIn, 1)   // A3-G2-22
 // FUNCTION: SH3 0x004d5e70
 // FUNCTION: SH3 0x004d4360
 // FUNCTION: SH3 0x004d4af0
-// FUNCTION: SH3 0x004d4c40 MenuStatBmpArray::`scalar deleting destructor' (/Ob2 inlines this
-// out-of-line dtor and ~MenuControl into it; /OPT:REF drops the unreferenced ??1)
-// (MenuStatBmpArray::~MenuStatBmpArray: behind the constructor, in front of the copy constructor)
+// FUNCTION: SH3 0x004d4c40 MenuStatBmpArray::`scalar deleting destructor' (~MenuStatBmpArray inlined)
 // FUNCTION: SH3 0x004d5860
 // FUNCTION: SH3 0x004d5b90
 // FUNCTION: SH3 0x004d5f10
@@ -96,7 +76,7 @@ sVirtual* g_MenuEventSink;
 int g_MenuLastNavKey;
 
 // FUNCTION: SH3 0x004ccd10
-// MenuControl::~MenuControl() is inline in menucontrols.h (emitted here, first).
+// MenuControl::~MenuControl() is inline in menucontrols.h.
 
 // FUNCTION: SH3 0x004ccd30
 unsigned int MenuControl::GetClassID()
@@ -198,7 +178,7 @@ unsigned int MenuHorizListBox::GetClassID()
     return MCID_HORIZ_LIST;
 }
 
-// FUNCTION: SH3 0x004cce80 -- 2026-11-10 second sweep: first->ID read through a reference (item 5), so it is loaded after the first store (FITTED)
+// FUNCTION: SH3 0x004cce80
 void LinkMenuItemsH(int count, bool wrap, ...)
 {
     if (count < 2)
@@ -220,7 +200,7 @@ void LinkMenuItemsH(int count, bool wrap, ...)
     }
 }
 
-// FUNCTION: SH3 0x004ccee0 -- 2026-11-10 second sweep: first->ID read through a reference (item 5), as LinkMenuItemsH (FITTED)
+// FUNCTION: SH3 0x004ccee0
 void LinkMenuItemsV(int count, bool wrap, ...)
 {
     if (count < 2)
@@ -281,7 +261,7 @@ void DrawBitmapNineSlice(sCamera* cam, sMaterial* mat, float x, float y, float w
         vC = vC * th / (float)mat->textures[0]->height;
         vM = vM * th / (float)mat->textures[0]->height;
     }
-    tw = w - tw + 2.0f;         // from here on: the stretched width and height (no redundant parentheses: they change cl's order)
+    tw = w - tw + 2.0f;         // from here on: the stretched width and height
     th = h - th + 2.0f;
     cam->BeginDrawPrimitive(mat, 4, false);
     cam->DrawBitmap(x, y, cw, ch, -1.0f, r, g, b, a, u0, v0, uC, vC);
@@ -396,7 +376,7 @@ void DrawBitmapThreeSlice(sCamera* cam, sMaterial* mat, float x, float y, float 
     }
     cam->BeginDrawPrimitive(mat, 4, false);
     cam->DrawBitmap(x, y, cap, th, -1.0f, r, g, b, a, u0, v0, uMid, v1);
-    cam->DrawBitmap(cap + x, y, w - tw + 2.0f, th, -1.0f, r, g, b, a, uMid, v0, uEnd, v1);  // no redundant parentheses (they change cl's order)
+    cam->DrawBitmap(cap + x, y, w - tw + 2.0f, th, -1.0f, r, g, b, a, uMid, v0, uEnd, v1);
     cam->DrawBitmap(x + w - cap, y, cap, th, -1.0f, r, g, b, a, uEnd + uMid - u0, v0, uMid, v1);
     cam->EndDrawPrimitive();
 }
@@ -460,8 +440,7 @@ void DrawBitmapRotated(sCamera* cam, sMaterial* mat, float x, float y, float w, 
     float cy = y - hh;              // and centre y (new locals: the parameters are not reused)
     float wc = hw * c;
     float xl = cx - wc;
-    float hs = s * hh;              // hh * c and hw * s are written at each use (cl's common
-                                    // subexpressions), without parentheses: a parenthesized float sum is narrowed
+    float hs = s * hh;              // hh * c and hw * s are written at each use
     MenuVertex p[4] = {
         { hs + xl, hh * c + hw * s + cy, 0, r, g, b, a, u0, v0 },
         { hs + wc + cx, hh * c + cy - hw * s, 0, r, g, b, a, du + u0, v0 },
@@ -521,8 +500,6 @@ void DrawScrambledText(sCamera* cam, char* text, CFont* font, float x, float y, 
         int len = strlen(text); STAB_DO(if (len > 51) len = 51)   // UI-10a: buf[52] (dead code in sh3.exe)
         int i;
         for (i = 0; i < len; i++) {
-            // The letter is kept in the buffer all the way (no local for it): with a
-            // `ch` local the loop has other blocks and `text` loses ebp to `left`.
             buf[i] = tolower(text[i]);
             if (buf[i] >= 'a' && buf[i] <= 'z') {
                 buf[i] += shift;
@@ -777,7 +754,7 @@ void MenuGroup::ResetAlpha()
 
 // Slides the group's contents in while the mouse is outside it and back out when it
 // enters (each axis with a non-zero range).
-// FUNCTION: SH3 0x004d48f0 (fableS17, codegen-recipes item 206: `mode = 1' stands once behind the switch, cases 0 and 3 `break' to it (sh3.exe's block right behind case 3's test and the `je' into it from case 0); the position goes through a reference, so its store in the tail of case 3 is ordered against the `mode' store behind it and c2's late cross-jump does not share it with case 0's)
+// FUNCTION: SH3 0x004d48f0
 void MenuGroup::UpdateScroll(float dt)
 {
     MenuScroll* s = m_scroll;
@@ -849,7 +826,7 @@ void MenuPage::ResetAlpha()
     MenuGroup::ResetAlpha();
 }
 
-// FUNCTION: SH3 0x004ce5c0 -- 2026-11-10 sweep: the two scroll records copied by a loop
+// FUNCTION: SH3 0x004ce5c0
 MenuGroup::MenuGroup(MenuGroup& src, MenuItem* parent)
     : MenuItem(src, parent)
 {
@@ -858,11 +835,11 @@ MenuGroup::MenuGroup(MenuGroup& src, MenuItem* parent)
         m_scroll[k] = src.m_scroll[k];
 }
 
-// FUNCTION: SH3 0x004ce660 -- 2026-11-10 sweep: origins stored by a loop of two
+// FUNCTION: SH3 0x004ce660
 void MenuGroup::SaveScrollOrigin()
 {
     for (int k = 0; k < 2; k++)
-        m_scroll[k].origin = (&m_x)[k];   // FITTED: loop of two (recipes item 37)
+        m_scroll[k].origin = (&m_x)[k];   // m_x, m_y
     for (MenuItem* c = m_children; c; c = (MenuItem*)c->next)
         if (c->IsKindOf(MCID_GROUP))
             ((MenuGroup*)c)->SaveScrollOrigin();
@@ -1252,7 +1229,7 @@ void MenuStatBmpArray::Action(float dt)
                 }
                 if (g_MenuInput.IsMouseOver(this))
                     CP_STATBMP_RELEASED(ID[0]) m_parent->Message(0xaaaa0004, ID[0], 0);   // (community-patch build: gwx.stopwatch_activation)
-                g_MenuInputCaptured_g3 = true;   // one tail: sh3.exe falls through to the final MenuControl::Action
+                g_MenuInputCaptured_g3 = true;
             }
         }
     }
@@ -1310,7 +1287,7 @@ void MenuScrollText::SetArrowBitmap(int i, char* file, unsigned int texFlags, un
 {
     if (i < 4) {
 
-        m_arrowMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0); // __LINE__ 1389 (menubase_ctl_cpad.txt)
+        m_arrowMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0);
         m_arrowUV[i][0] = u0; m_arrowUV[i][1] = v0; m_arrowUV[i][2] = u1; m_arrowUV[i][3] = v1;
     }
 }
@@ -1320,7 +1297,7 @@ void MenuScrollText::SetBarBitmap(int i, char* file, unsigned int texFlags, unsi
 {
     if (i < 4) {
 
-        m_barMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0); // __LINE__ 1399 (menubase_ctl_cpad.txt)
+        m_barMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0);
         m_barUV[i][0] = u0; m_barUV[i][1] = v0; m_barUV[i][2] = u1; m_barUV[i][3] = v1;
     }
 }
@@ -1671,7 +1648,7 @@ inline void MenuScrollText::SetText(char* text)
     m_textLine = -1;
 }
 
-// FUNCTION: SH3 0x004d4f30 -- 2026-11-10 second sweep: m_138 copied with the other src members, before the zero stores (search)
+// FUNCTION: SH3 0x004d4f30
 MenuScrollText::MenuScrollText(MenuScrollText& src, MenuItem* parent)
     : MenuControl(src, parent)
 {
@@ -1695,7 +1672,7 @@ MenuScrollText::MenuScrollText(MenuScrollText& src, MenuItem* parent)
     m_124 = false;
 }
 
-// FUNCTION: SH3 0x004d5010 -- 2026-11-10 sweep: member store order found by a greedy search (FITTED)
+// FUNCTION: SH3 0x004d5010
 MenuButton::MenuButton(MenuItem* parent, const char* name, unsigned int id, int focusable, int p5, int drawMode)
     : MenuControl(parent, name ? name : g_MenuTypeNames[8], id)
 {
@@ -1736,7 +1713,7 @@ MenuButton::MenuButton(MenuButton& src, MenuItem* parent)
     m_138 = src.m_138;
 }
 
-// FUNCTION: SH3 0x004d5250 -- m_frame before m_130 (FITTED order); sh3.exe stores m_frameA/B[3] after the m_sounds stores: three states in the loop, the fourth after the colours (fableB2)
+// FUNCTION: SH3 0x004d5250
 MenuCheckBox::MenuCheckBox(MenuItem* parent, const char* name, unsigned int id, int focusable, bool checked,
                            int drawMode, int p7, bool p8)
     : MenuControl(parent, name ? name : g_MenuTypeNames[9], id)
@@ -1750,7 +1727,7 @@ MenuCheckBox::MenuCheckBox(MenuItem* parent, const char* name, unsigned int id, 
     }
     m_sounds[0] = 0xff; m_sounds[1] = 0xff;
     m_sounds[2] = -1; m_sounds[3] = -1;
-    m_frameA[i] = 0; m_frameB[i] = 0;   // FITTED: state 3 through the loop variable (an index that is a variable in c1's IL keeps the store's ordering edges; `[3]' written out sinks to the m_104 stores)
+    m_frameA[i] = 0; m_frameB[i] = 0;   // state 3 (i == 3 here)
     m_checked = checked;
     m_focusable = focusable;
     m_104 = 0;
@@ -1803,7 +1780,7 @@ inline bool MenuRadio::IsKindOf(unsigned int id)
         || sRefTarget::IsKindOf(id);
 }
 
-// FUNCTION: SH3 0x004d5570 -- 2026-11-10 sweep: member store order found by a permutation search (FITTED)
+// FUNCTION: SH3 0x004d5570
 MenuSlider::MenuSlider(MenuItem* parent, const char* name, unsigned int id, int focusable, int p5, int p6, bool p7)
     : MenuControl(parent, name ? name : g_MenuTypeNames[10], id)
 {
@@ -1873,8 +1850,7 @@ void MenuCheckBox::SetCheck(bool checked, int a, int b)
     m_108 = b;
 }
 
-// FUNCTION: SH3 0x004d04d0 (fableS16: width and height computed per arm as in DrawMenuBitmap, the unused width's statement is what makes sh3.exe
-// re-read m_mats[bmp] and m_uv; the sums without parentheses, no `box' local); m_font cast in place of the FontOf inline (item 132)
+// FUNCTION: SH3 0x004d04d0
 void MenuCheckBox::Draw(void* cam)
 {
     if (m_alpha < 1e-5f)
@@ -2030,7 +2006,7 @@ void MenuSlider::SetKnobBitmap(int i, char* file, unsigned int texFlags, unsigne
 {
     if (i < 4) {
 
-        m_knobMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0); // __LINE__ 2125 (menubase_ctl_cpad.txt)
+        m_knobMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0);
         m_knobUV[i][0] = u0; m_knobUV[i][1] = v0; m_knobUV[i][2] = u1; m_knobUV[i][3] = v1;
     }
 }
@@ -2040,7 +2016,7 @@ void MenuSlider::SetBarBitmap(int i, char* file, unsigned int texFlags, unsigned
 {
     if (i < 4) {
 
-        m_barMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0); // __LINE__ 2137 (menubase_ctl_cpad.txt)
+        m_barMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0);
         m_barUV[i][0] = u0; m_barUV[i][1] = v0; m_barUV[i][2] = u1; m_barUV[i][3] = v1;
     }
 }
@@ -2179,7 +2155,7 @@ MenuEditBox::MenuEditBox(MenuItem* parent, const char* name, unsigned int id, in
     m_frame = 3;
 }
 
-// FUNCTION: SH3 0x004d5880 (fable2: the buffer is `new(__FILE__, __LINE__) char[m_maxLen + 1]' with the member read back; oracle adv:131)
+// FUNCTION: SH3 0x004d5880
 MenuEditBox::MenuEditBox(MenuEditBox& src, MenuItem* parent)
     : MenuControl(src, parent)
 {
@@ -2187,7 +2163,6 @@ MenuEditBox::MenuEditBox(MenuEditBox& src, MenuItem* parent)
     m_sounds[2] = src.m_sounds[2]; m_sounds[3] = src.m_sounds[3];
     m_focusable = src.m_focusable;
     m_maxLen = src.m_maxLen;
-    // (the length is read back from the member below: the inline operator new[]'s size parameter, item 147)
     m_editing = false;
     m_ownsBuffer = 1;
     m_text = new(__FILE__, __LINE__) char[m_maxLen + 1];
@@ -2269,7 +2244,7 @@ void MenuEditBox::SetPartBitmap(int i, char* file, unsigned int texFlags, unsign
         SetBitmap(i, file, texFlags, texFormat, (unsigned int)-2, u0, v0, u1, v1);
 }
 void MenuButton::SetPartBitmap(int i, char* file, unsigned int texFlags, unsigned int texFormat, float u0, float v0, float u1, float v1) { if (i < 4) SetBitmap(i, file, texFlags, texFormat, (unsigned int)-2, u0, v0, u1, v1); }  // same body as MenuEditBox's: ICF-folded into 0x4d1820
-// FUNCTION: SH3 0x004d1860 (caret x: no redundant parentheses around the left-associated sums)
+// FUNCTION: SH3 0x004d1860
 void MenuEditBox::Draw(void* cam)      // box, text ('*' for passwords) and caret
 {
     if (m_alpha < 1e-05f || !m_state)
@@ -2280,7 +2255,7 @@ void MenuEditBox::Draw(void* cam)      // box, text ('*' for passwords) and care
     char* saved = 0;                // the real text while a password is drawn as '*'
     if (m_111 && m_text) {
 
-        saved = (char*)EngAlloc(strlen(m_text) + 1, __FILE__, __LINE__); // __LINE__ 2402 (menubase_ctl_cpad.txt)
+        saved = (char*)EngAlloc(strlen(m_text) + 1, __FILE__, __LINE__);
         strcpy(saved, m_text);
         memset(m_text, '*', strlen(m_text));
     }
@@ -2440,7 +2415,7 @@ void MenuEditBox::Refresh()
 
 // ================================================================= MenuListBox
 
-// FUNCTION: SH3 0x004d5960 -- 2026-11-10 second sweep: item 21 length local + m_158 store position (FITTED, search)
+// FUNCTION: SH3 0x004d5960
 MenuListBox::MenuListBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxItems,
                          int visible, int type, int itemLen, bool p9)
     : MenuControl(parent, name ? name : g_MenuTypeNames[13], id)
@@ -2503,8 +2478,8 @@ MenuListBox::MenuListBox(MenuListBox& src, MenuItem* parent)
     m_mats0 = m_mats;
     m_mats1 = m_mats + 4;
     m_mats2 = m_mats + 8;
-    for (int k = 0; k < 4; k++)   // a loop: the EngAlloc import load is then scheduled at the third copy
-        m_sounds[k] = src.m_sounds[k];   // (written out, cl hoisted it to the vptr stores)
+    for (int k = 0; k < 4; k++)
+        m_sounds[k] = src.m_sounds[k];
 
 
     m_maxItems = src.m_maxItems;
@@ -2512,10 +2487,10 @@ MenuListBox::MenuListBox(MenuListBox& src, MenuItem* parent)
     m_type = src.m_type;
     m_itemLen = src.m_itemLen;
 
-    int& mx = m_maxItems; m_items = new(__FILE__, __LINE__) char*[mx];   // FITTED reference + inline new[]:
-    int i;                                                          // sh3.exe reloads this->m_maxItems for
-    for (i = 0; i < m_maxItems; i++)                                // the size and its scratch registers
-        m_items[i] = 0;                                             // follow the operator's extra temp (item 57)
+    int& mx = m_maxItems; m_items = new(__FILE__, __LINE__) char*[mx];
+    int i;
+    for (i = 0; i < m_maxItems; i++)
+        m_items[i] = 0;
     if (m_type == 1) {
         for (i = 0; i < m_maxItems; i++) {
 
@@ -2533,7 +2508,7 @@ MenuListBox::MenuListBox(MenuListBox& src, MenuItem* parent)
     m_frame = src.m_frame;
     m_144 = 0;
     m_148 = src.m_148;
-    m_128 = src.m_128;   // FITTED order (move-one search): m_128 before the two flags, m_154 after m_12c
+    m_128 = src.m_128;
     m_159 = false;
     m_15a = false;
     m_130 = src.m_130;
@@ -2575,7 +2550,7 @@ void MenuListBox::SetItemBitmap(int i, char* file, unsigned int texFlags, unsign
 void MenuListBox::SetScrollBitmap(int i, char* file, unsigned int texFlags, unsigned int texFormat)
 { if (i < 4) SetBitmap(i + 8, file, texFlags, texFormat, 0xfffffffe, 0, 0, 1.0f, 1.0f); }
 
-// FUNCTION: SH3 0x004d2400 -- the copy goes through the inline operator new[] (item 57: its temp gives the strcpy registers)
+// FUNCTION: SH3 0x004d2400
 void MenuListBox::SetItem(char* text, int idx)
 {
     STAB_DO(if (!text && m_type != 0) text = "") if (idx >= m_numItems)   // UI-11: a missing string
@@ -2605,7 +2580,7 @@ int MenuListBox::AddItem(char* text)
 {
     STAB_DO(if (!text && m_type != 0) text = "") if (m_numItems >= m_maxItems)   // UI-11
         Grow(m_maxItems / 2);
-    if (m_numItems < m_maxItems) {  // nested positive test, the -1 return after the block (item 37; sh3.exe's layout)
+    if (m_numItems < m_maxItems) {
         switch (m_type) {
         case 0:
             m_items[m_numItems] = text;
@@ -2628,7 +2603,7 @@ int MenuListBox::AddItemID(int strID)
     return AddItem(g_MenuStrings.GetString(strID));
 }
 
-// FUNCTION: SH3 0x004d2620 -- inline operator new[] for the copy, as SetItem
+// FUNCTION: SH3 0x004d2620
 void MenuListBox::InsertItem(char* text, int pos)
 {
     STAB_RET(pos < 0) STAB_DO(if (!text && m_type != 0) text = "") if (m_numItems >= m_maxItems)   // UI-05 / UI-11
@@ -2698,7 +2673,7 @@ void MenuListBox::RemapText(char** from)
     }
 }
 
-// FUNCTION: SH3 0x004d2900 -- 2026-11-10 second sweep: item 21 locals for both EngAlloc sizes
+// FUNCTION: SH3 0x004d2900
 void MenuListBox::Grow(int n)
 {
     int sz = m_maxItems + n;
@@ -2752,8 +2727,6 @@ void MenuListBox::Clear()
 // Background (per state), one bitmap and text line per visible item, and the scroll
 // arrows (m_mats2: down, down pressed, up, up pressed) at the right edge.
 // FUNCTION: SH3 0x004d2ae0
-// (arrow materials chosen by if/else calls, arrow DrawBitmap x/y sums without parentheses; the text colour is chosen per
-// selection arm like the row bitmap: the second copy of the hit test gives itemW / itemH their frame slots; m_visible is read in place)
 void MenuListBox::Draw(void* camera)
 {
     sCamera* cam = (sCamera*)camera;
@@ -3095,7 +3068,7 @@ MenuHorizListBox::MenuHorizListBox(MenuHorizListBox& src, MenuItem* parent)
 // Changes how the items are stored (0: pointers to the caller's strings, 1: buffers of
 // itemLen bytes owned by the list, 2: copies allocated per item), releasing the old ones.
 
-// FUNCTION: SH3 0x004d3920 -- sh3.exe's `cmp eax,eax' (0x4d394b) is a copy of m_type compared with m_type (FITTED t)
+// FUNCTION: SH3 0x004d3920 -- sh3.exe compares a copy of m_type with m_type (always true; kept as `m_type == t')
 void MenuListBox::SetType(int type, int itemLen)
 {
     int t = m_type; if (t != type || (t == 1 && itemLen > m_itemLen && m_type == t)) {
@@ -3119,7 +3092,7 @@ void MenuListBox::SetType(int type, int itemLen)
         if (type == 1) {
             for (int k = 0; k < m_maxItems; k++) {
 
-                m_items[k] = new(__FILE__, __LINE__) char[m_itemLen]; // __LINE__ 3338 (menubase_ctl_cpad.txt)
+                m_items[k] = new(__FILE__, __LINE__) char[m_itemLen];
                 *m_items[k] = 0;
             }
         }
@@ -3255,11 +3228,10 @@ CMenuRuntimeClass* CMenuRuntimeClass::Find(unsigned int id)
 }
 
 // ---------------------------------------------------------------- list box drawing/input
-// (placed after the ListBox code to keep the padded __LINE__ of SetType reachable)
 
 // Left/right keys and the two arrow buttons step the selection (wrapping when m_160 is
 // set); m_148/m_144 run the open animation.
-// FUNCTION: SH3 0x004d3a30 (bottom written from the expression, not from top: the arrow width int temp's slot, permute.py)
+// FUNCTION: SH3 0x004d3a30
 void MenuHorizListBox::Action(float dt)
 {
     if (m_focusable == 2 && g_MenuFocus_p3 != this && m_state == 1) {
@@ -3408,7 +3380,7 @@ void MenuHorizListBox::Draw(void* camera)
         float a = m_tint[3] * m_alpha;
         DrawMenuBitmap(cam, m_mats0[m_focusable], m_frame, x, y, m_w, m_h, m_tint[0], m_tint[1],
                        m_tint[2], a, m_148, m_144, m_uv[m_focusable], 0);
-        if (m_148 != 0) { MenuControl::Draw(cam); return; } {   // FITTED (tc2 pass): early-return copy of the tail; cl merges the two inlined MenuControl::Draw tails (item 97 rule 3)
+        if (m_148 != 0) { MenuControl::Draw(cam); return; } {
             float w = m_w - 10.0f - arrowW * 2.0f;
             DrawMenuBitmap(cam, m_mats1[m_focusable], m_frame, x + arrowW + 5.0f, y, w, m_h,
                            m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[m_focusable], 0);
@@ -3440,7 +3412,7 @@ void MenuHorizListBox::Draw(void* camera)
 void MenuHorizListBox::Refresh()
 {
 }
-// The default item names by class id (MCID_ITEM + n), 0x52cb58: the object's plain .rdata (sh3exe-link.md, fableL3).
+// The default item names by class id (MCID_ITEM + n), 0x52cb58.
 extern const char g_MenuTypeNames[20][16] = {
     "Menu item", "Menu focus itm", "Menu group", "Menu page", "Menu", "Static text", "Static bmp", "Stat bmp array", "Button", "Check box",
     "Slider", "Edit box", "Radio", "List box", "Movie", "Progress bar", "Scroll text", "Horiz list box", "Text Img", "Anim Scroll",
@@ -3452,4 +3424,3 @@ void MenuHorizListBox::SetSelection(int idx)
     if (idx < m_numItems && idx >= 0)
         m_sel = idx;
 }
- // FITTED (emission order, see line 17)

@@ -31,10 +31,7 @@ MisCmdClass g_MisCmdClass;
 // FUNCTION: SH3 0x00514590
 // MisCmd::Execute
 
-// FITTED (emission order): the inline helpers are declared here and defined at the end of the
-// file, so their users (ReportContact .. SendPatrolReport) are end-phase functions behind
-// `??_GMisCmdClass`, which heads the end phase: sh3.exe has Reset, CheckClosestContacts | ??_G,
-// IsKindOf, ReportContact .. (helpers in a precompiled header give the same order).
+// The inline helpers are declared here and defined at the end of the file.
 inline CGameSim *CmdInterface();
 inline void ShowGameMessage(const char *text, int category);
 inline double ContactDistance(const CEarthCoords &a, const CEarthCoords &b);
@@ -229,12 +226,12 @@ void MisCmd::AnnounceWeather(int index, float value, int msgDown, int msgFirst, 
 
 inline unsigned int RoundedBits(float x)
 {
-    float t = (x + 0.499f) + 8388608.0f;   // parentheses keep cl from folding the two constants (sh3.exe: fadd 0.499f, fadd 8388608.0f)
+    float t = (x + 0.499f) + 8388608.0f;   // + 0.499, then + 2^23: the integer lands in the low mantissa bits
     return *(unsigned int *)&t & 0x7fffff;
 }
 
 // FUNCTION: SH3 0x00513fc0
-void MisCmd::CheckSpeed()   // one `m_lastSpeed = speed` behind the inner if/else: c2 copies it into each arm, the else arm shares its load with the m_refSpeed store and `speed` stays in its frame slot (written once per arm it rides the x87 stack, 415 bytes)
+void MisCmd::CheckSpeed()
 {
     float speed = (float)fabs(g_pGuiDials->m_values[0]);
     if (m_quietFrames > 0) {

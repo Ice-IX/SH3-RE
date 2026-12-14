@@ -1,5 +1,5 @@
 // EnvColors.cpp - the environment colour table user data (EnvSim.act, __FILE__ .\EnvColors.cpp,
-// 0x10002450-0x1000303c).  EngAlloc lines 33-54 are attested: keep them in place.  Seventh pass: the
+// 0x10002450-0x1000303c).  The
 // colour lookup/interpolation methods (0x10002b10-0x10002e30, 0x10002f30, 0x10002fc0, called by SEnvMgr; names are ours).
 #include "../Stability/Stability.h"
 #include "EnvColors.h"
@@ -8,7 +8,6 @@
 // (clear, overcast, rain...) a list of entries keyed by sun altitude, each giving the cloud, fog,
 // water, light, sun, halo and wake colours.  SEnvMgr asks for a colour at (weather, sun altitude):
 // both are interpolated between the two neighbouring entries (GetColor / GetFloat).
-// (The '//' lines keep the property tree's EngAlloc __LINE__ values in place.)
 // FUNCTION: ENVSIM 0x10002450
 EnvColorsClass::EnvColorsClass()
 {
@@ -173,7 +172,7 @@ unsigned int EnvColors::GetColor(float weather, float alt, int off)
     return LerpColor(GetColorAt(&types[lo], alt, off), c1, weather);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10002a50
 // ??_GCListProp
 // FUNCTION: ENVSIM 0x10002a70

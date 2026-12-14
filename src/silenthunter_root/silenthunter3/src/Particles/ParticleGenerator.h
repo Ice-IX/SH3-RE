@@ -1,7 +1,6 @@
 // ParticleGenerator.h - Particles.act (__FILE__ e:\...\src\particles\ParticleGenerator.h, included
 // relative to the TUs): the generator base class, the particle descriptions of the
 // "ParticleGenerator" render controller and the controller itself.  See re/docs/particles.md.
-// Keep line 184 (ParticleGenerator::Clone) and line 205 (ParticleGeneratorClass::CreateInstance).
 #ifndef PARTICLES_PARTICLEGENERATOR_H
 #define PARTICLES_PARTICLEGENERATOR_H
 #include "../property/property.h"

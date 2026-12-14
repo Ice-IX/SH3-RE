@@ -1,8 +1,7 @@
 // scene_decls.h -- declarations the scene TU needs from other parts of sh3.exe (piece E
 // globals).  The game-library classes come from their own headers (gameinfo.h,
 // WaterObject.h, Terrain.h, SunHalo.h; included by scene.h).  Names are descriptive
-// guesses; sh3match infers the addresses from the relocations.  Part of the sh3.exe game
-// library sources.
+// guesses.  Part of the sh3.exe game library sources.
 #ifndef GAME_SCENE_DECLS_H
 #define GAME_SCENE_DECLS_H
 

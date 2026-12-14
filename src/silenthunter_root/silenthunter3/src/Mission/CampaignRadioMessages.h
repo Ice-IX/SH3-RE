@@ -40,7 +40,7 @@ struct CCampaignRadioMsg {
     }
     CCampaignRadioMsg(int year, int month, int day, int hour, int n04, float range, int minute, char* text,
                       char* from, char* title);
-    static void operator delete(void* p); static void operator delete(void *p, char const *, int) { EngFree(p); } virtual ~CCampaignRadioMsg()   // FITTED (emission order, fableL12): the class operator delete is defined on the last line of CampaignRadioMessages.cpp, see there (no other TU deletes a message)
+    static void operator delete(void* p); static void operator delete(void *p, char const *, int) { EngFree(p); } virtual ~CCampaignRadioMsg()   // the class operator delete is defined at the end of CampaignRadioMessages.cpp
     {
         if (m_pszText)
             EngFree(m_pszText);
@@ -51,10 +51,10 @@ struct CCampaignRadioMsg {
     }
 };
 
-// True when e does not sort before m (year, month, day, hour, minute). FITTED: m by pointer, sh3.exe Load re-reads m's fields every iteration (0x4c8cba).
+// True when e does not sort before m (year, month, day, hour, minute).
 inline bool NotBefore(CCampaignRadioMsg* e, CCampaignRadioMsg* m)
 {
-    int y = e->m_nYear, mo = e->m_nMonth;   // the fields are read in pairs (sh3.exe 0x4c8cb7 / 0x4c8cd7, as Seek 0x4c87d0)
+    int y = e->m_nYear, mo = e->m_nMonth;
     if (y < m->m_nYear)
         return false;
     if (y != m->m_nYear)

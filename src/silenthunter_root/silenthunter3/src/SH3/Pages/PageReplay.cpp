@@ -125,7 +125,7 @@ void CPageReplay::ResetAlpha()
 // FUNCTION: SH3 0x00470d90
 void CPageReplay::Refresh()
 {
-    MenuPage::Refresh(); (void)&MenuStr;   // FITTED (no code): defers Refresh behind ??_G as in sh3.exe (TU_MAP "PCH users, 2026-11-10")
+    MenuPage::Refresh(); (void)&MenuStr;   // `(void)&MenuStr': no code
     m_listBox->Clear();
     m_entries.Clear();
     Show(false, 0.1f, true);

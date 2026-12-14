@@ -1,4 +1,4 @@
-// Anim.cpp - anim.act (__FILE__ .\Anim.cpp), see anim.h, re/docs/anim.md.  EngAlloc lines 19-128 (keep)
+// Anim.cpp - anim.act (__FILE__ .\Anim.cpp), see anim.h, re/docs/anim.md.
 #include <string.h>
 #include "anim.h"
 AnimationObjectClass g_AnimationObjectFactory("AnimationObject");
@@ -6,7 +6,6 @@ AnimationControlClass g_AnimationControlFactory("AnimationControl");
 static unsigned char s_NumBits[256] = { 1 };    // bits set per byte; [0] != 0: not built yet
 static void AddBits(unsigned char &n, int j) { for (; j; j >>= 1) n += j & 1; }   // Overlaps' bit-count helper
 #define Prio(c) ((char *)&((sKeyController *)(c))->_unk_0x59)
-// The constructors and destructors are out of line: with /Ob2 they are still inlined into CreateInstance / the deleting destructors, and they place the vftables (re/docs/anim.md).
 #include "../Stability/Stability.h"
 
 STAB_SWITCH(FixAnimationEndDetection, 1)
@@ -374,7 +373,7 @@ Animation::Animation(sRuntimeInstance **list) : sRefTarget(list) { m_pNodes = NU
 Animation::~Animation() { while (m_pNodes) delete m_pNodes; }
 
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: ANIM 0x10001000
 //   AnimationControl::GetClassID (in-class; ICF folds AnimationControlClass::GetClassID)
 // FUNCTION: ANIM 0x10001020

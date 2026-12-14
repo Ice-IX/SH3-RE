@@ -23,7 +23,7 @@ public:
     int m_n84;                              // +0x84
 
     CSimDCRackNet(CSimController *ctl) : CSimNetCtl(ctl) { m_n84 = 0; }
-    virtual ~CSimDCRackNet() { Refresh(); }           // 0x1002a8f0 (this edi; FITTED noinline: out of line in the original)
+    virtual ~CSimDCRackNet() { Refresh(); }           // 0x1002a8f0
     virtual unsigned int GetClassID();                                      // 0x10029ac0
     virtual bool IsKindOf(unsigned int id);                                 // 0x10029ad0
     virtual void Action(float dt);                                          // 0x1002aac0
@@ -38,7 +38,7 @@ public:
 class wpn_DCRackClass : public CRuntimeProps
 {
 public:
-    wpn_DCRackClass();    // 0x1000ea10 (FITTED noinline: out of line in the original)
+    wpn_DCRackClass();    // 0x1000ea10
     virtual unsigned int GetClassID() { return DCRACK_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -111,9 +111,9 @@ int wpn_DCRack::Init()
         return 1;
     m_List.m_nC = (int)this;
     m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pRacks);
-    float *v = m_vC0;   // FITTED (the original addresses both vectors through registers)
+    float *v = m_vC0;
     v[0] = v[1] = v[2] = 0;
-    float *w = m_vCC;   // FITTED
+    float *w = m_vCC;
     w[0] = w[1] = w[2] = 0;
     sTransform3DController *a = (sTransform3DController *)self;   // the barrel's animation (class 0x17)
     if (a) {
@@ -234,7 +234,7 @@ void wpn_DCRack::Update(float dt)
         o->UpdateMatrix(1);
         amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(o, 0x30022BA9, 0); STAB_DO(if (!dc) goto stab_nodc)   // SIM-115: a charge object without its controller
         SimMulM3(dc->m_vE0, *(SSimMat3 *)&((sObject *)m_pB0)->parent->world, m_vCC);
-        float *vel = dc->m_vVel;   // FITTED
+        float *vel = dc->m_vVel;
         SimMulM3(vel, *(SSimMat3 *)&((sObject *)m_pB0)->parent->world, m_vC0);
         float v[3];
         v[0] = o->local.t[0] * 10.0f;
@@ -262,23 +262,21 @@ void wpn_DCRack::Update(float dt)
 
 // ---------------------------------------------------------------- CSimDCRackNet
 // Its members are TU 30's (SimNet.cpp range 0x10029ac0-0x10029aff, 0x1002a8d0-0x1002ad8f); written
-// here, where the class is declared (FITTED placement).  m_n84 is the head of a list of received
+// here, where the class is declared.  m_n84 is the head of a list of received
 // drops that wait for the rack (SSimAutoList records, m_nC the message).
 
 // SimSerIntI: Sim/SimSer.h.
 
-// SSimAutoList put into a list at once.   // FITTED
+// SSimAutoList put into a list at once.
 struct SSimWaitMsg : public sAutoList
 {
     int m_nC;
     SSimWaitMsg(sAutoList **l, CSimMsg *m) : sAutoList(l) { m_nC = (int)m; }
 };
 
-// The compiler-generated members (in TU 30's range in the original, emitted here in our link):
-// the ??_G calls the out-of-line dtor (this edi), which empties the wait list (Refresh's loop)
-// before the bases' dtors (p10 found the ??_G unbound; with the implicit dtor ours was the folded
-// CSimNetCtl one and leaked the waiting records, still linked in the freed object's list); the
-// three adjustor thunks of the bases at +0x40 / +0x44 / +0x7C.
+// The compiler-generated members: the ??_G calls the dtor, which empties the wait list (Refresh's loop)
+// before the bases' dtors (with an implicit dtor the waiting records leaked, still linked in the freed
+// object's list); the three adjustor thunks of the bases at +0x40 / +0x44 / +0x7C.
 // FUNCTION: SH3SIM 0x1002a8b0 ??_GCSimDCRackNet@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x1002a8f0 ??1CSimDCRackNet@@UAE@XZ
 // FUNCTION: SH3SIM 0x1002cd60 ??_ECSimDCRackNet@@WEA@AEPAXI@Z

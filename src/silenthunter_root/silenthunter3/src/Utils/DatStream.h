@@ -5,8 +5,6 @@
 #include "UtilsDefs.h"
 
 // Stream interfaces; the implementations are local to Utils.dll (DatStream.cpp).
-// The user-declared inline constructors keep cl from deferring the implementations'
-// constructors (and NewDatStream) to the end of DatStream.obj.
 // Only the factories are exported (member-level UTILS_API): no vftable/implicit
 // members of the interfaces appear in the export table.
 class IDatRead

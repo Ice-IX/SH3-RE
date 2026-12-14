@@ -1,7 +1,6 @@
 // EffectChoices.h - the "EffectChoices" controller: replaces its object by a clone of another one
 // when a condition holds (the water condition: the object is under/over a height).  The condition
-// is a second base class (vptr at +0x40), returned by Message(0x134EC827).  EngAlloc lines 27 and
-// 44 must stay.  Names not attested.
+// is a second base class (vptr at +0x40), returned by Message(0x134EC827).  Names not attested.
 #ifndef SH3CONTROLLERS_EFFECTCHOICES_H
 #define SH3CONTROLLERS_EFFECTCHOICES_H
 #include "SH3CtlCommon.h"

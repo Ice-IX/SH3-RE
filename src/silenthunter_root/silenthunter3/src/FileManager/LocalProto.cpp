@@ -124,7 +124,7 @@ int CLocalProto::FileRead(char const *root, char const *file, int offset, int si
                 FileMemFree(*data);
                 *data = NULL;
             }
-            CloseHandle(h); return -1;   // tail-merged with the one below; one more use of h (codegen-recipes #20)
+            CloseHandle(h); return -1;
         } else {
             CloseHandle(h); return read;
         }

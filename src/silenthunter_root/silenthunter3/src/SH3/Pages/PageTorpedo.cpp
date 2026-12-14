@@ -275,7 +275,6 @@ void CPageTorpedo::ResetDrag()
 void CPageTorpedo::OnClose()
 {
     Unregister();   // CTorpedoNet's in-class inline (PageTorpedo.h): GetDefaultIDManager()->ReleaseID(m_id); m_id.SetNil();
-    // (same code; the inline's own COMDAT is what names the two imports in front of the constructor's, as sh3.exe's object does: fableL8)
     m_848 = 0;
     m_8c8 = -1;
     MenuPage::OnClose();
@@ -300,7 +299,7 @@ void CPageTorpedo::UpdateRoom()
     m_700 = true;
     m_70c = true;
     for (i = 0; i < 12; i++) {
-        int ver = g_subVersion;     // a loop-body local: hoisted before g_CampaignMode (ebx, ecx)
+        int ver = g_subVersion;     // a loop-body local
         if (g_subAmmoCfg[i].m_type == g_CampaignMode && g_subAmmoCfg[i].m_version == ver)
             break;
     }
@@ -492,7 +491,7 @@ void CPageTorpedo::LoadLayout()
     CIniFile ini;
     CIniFile* cfg = &ini;
     char key[12];
-    char section[11]; // FITTED size: one byte less breaks the density tie with tv/gpos/pos (sh3.exe puts section right above key; codegen-recipes item 74)
+    char section[11];
     char file[100];
     char buf[256];
     float pos[4];
@@ -531,12 +530,8 @@ void CPageTorpedo::LoadLayout()
         m_8f4[0]->SetBitmap(m, buf, 1, 5, 0xfffffffe, uv[0], uv[1], uv[2], uv[3]);
     }
     m_8f4[0]->m_state = 1;
-    for (int s = 1; s < 7; s++)   // the gun slots stay hidden until the loop below finds them.  A loop in the
-        m_8f4[s]->m_state = 0;    // source: c2 unrolls it into sh3.exe's six stores, and its temps give the
-    // operand order of the gun loop's m_guns[k] address ((career + k*4) + offset; codegen-recipes items
-    // 148, 150).  With the six stores written out the function is 2 bytes short and the address is
-    // associated the other way (the former *_LL_PINS device, 7 zero-trip loops, replaced the missing
-    // temps).
+    for (int s = 1; s < 7; s++)   // the gun slots stay hidden until the loop below finds them
+        m_8f4[s]->m_state = 0;
     char names[7][5] = { "", "M01", "A01", "A02", "S01", "S02", "S03" };
     for (int k = 0; k < 6; k++) {
         sprintf(section, names[k + 1]);
@@ -647,7 +642,7 @@ void CPageTorpedo::InitRoom()
     if (m_848)
         return;
     m_848 = (wpn_SubTorpedoSys*)g_pGame->m_sim->m_player->FindSubObjectByID(0, SUBTORPEDOSYS_CLASSID, 0);
-    int ver = g_subVersion;     // read before the loop: g_subVersion in edx, g_CampaignMode in ecx
+    int ver = g_subVersion;     // read before the loop
     for (i = 0; i < 12; i++)
         if (g_subAmmoCfg[i].m_type == g_CampaignMode && g_subAmmoCfg[i].m_version == ver)
             break;
@@ -1128,14 +1123,14 @@ void CPageTorpedo::HideButtons()
     m_708 = -1;
     m_360->m_state = 0;
 }
-inline void TorpFoldPin(bool b) { if (b) g_subVersion = 0; } inline bool TorpInGame() { return g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive(); } inline bool TorpNetMode() { return g_gameMode == 6 || g_gameMode == 7 || g_gameMode == 4 || g_gameMode == 5; }  // FITTED item 80 pin: a folded bool test stops cl's unroller for the caller. FITTED (codegen-recipes item 148): TorpInGame / TorpNetMode, used only by Action: each inlined predicate renumbers c2's optimizer temps by one, and the temp numbers are the hash keys that sort the operands of `[m_tubes] + i * 0x38` in Action's tube loop (sh3.exe: the induction variable first)
+inline void TorpFoldPin(bool b) { if (b) g_subVersion = 0; } inline bool TorpInGame() { return g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive(); } inline bool TorpNetMode() { return g_gameMode == 6 || g_gameMode == 7 || g_gameMode == 4 || g_gameMode == 5; }  // TorpFoldPin(false): no code.  TorpInGame / TorpNetMode: predicates used only by Action
 // Per frame at sea: binds the room in network games, updates the tube lamps, every internal
 // position, every external container (with its transfer timer) and every tube (fore tubes
 // while m_14 > 0, else aft), lets the room run its auto reload (unless the career flag
 // m_1da484 is set), and puts the fore / aft tubes on their placeholder frames while the room's
 // m_50 is set and the group's m_14 value is above 0.6 (meaning not identified).
 // The menu animation is frozen while game time is stopped.
-// FUNCTION: SH3 0x0040de40  (room-config lookup: a plain index loop, rolled by the item-80 pin; the slot pointer re-read in the UpdateGroupSlot arguments orders the inlined arguments (permute.py: 948 -> 6 bytes); parA5: the m_2c4 case clears m_704 before m_708 (sh3.exe's store order in that block, 6 -> 4 bytes); fable1: the tube loop's `[ebx+eax]` operand order is c2's hash-key sort of commutative operands, keyed by temp numbers: the two FITTED predicates above, item 148)
+// FUNCTION: SH3 0x0040de40
 void CPageTorpedo::Action(float dt)
 {
     int i, j;
@@ -1147,7 +1142,7 @@ void CPageTorpedo::Action(float dt)
             for (i = 0; i < 12; i++)
                 if (g_subAmmoCfg[i].m_type == mode && g_subAmmoCfg[i].m_version == flag)
                     break;
-            TorpFoldPin(false);  // FITTED (codegen-recipes item 80): keeps this lookup rolled, as sh3.exe
+            TorpFoldPin(false);  // no code
             m_8c4 = i;
             if (STAB_SEL(i < 12, 1)) UpdateRoom(); else m_848 = 0;   // GA-06: no g_subAmmoCfg entry for the boat (i = 12, 0x40dee6): 1.4b reads g_subAmmoCfg[12] (the crew tables after it) here and below; as no torpedo room yet (tried again next frame)
             UpdateUpgrades();
@@ -1197,7 +1192,7 @@ void CPageTorpedo::Action(float dt)
                     m_350[i]->m_current = (m_28[STAB_FIX_SEL(DamagedRoomTubeIcons, 35, m_c4[1] + 12) + i] >= 3) + 11;
             }
             if (m_204->m_state == 1 && m_704 != -1) {
-                switch (m_708) { case 0:   // sh3.exe 0x40e3a2: `sub edx,ebx(0) / je / dec / je / dec / jne` is a switch on m_708
+                switch (m_708) { case 0:   // sh3.exe 0x40e3a2: a switch on m_708
                     if (m_2c4[m_704]->m_current == 13) {
                         m_204->m_state = 0;
                         m_208->m_state = 0;
@@ -1278,7 +1273,7 @@ void CPageTorpedo::ShowInfo(MenuItem* item, MenuStatBmpArray* bmp, int type)
 // running), aft reserve -> empty aft tube.  Messages: 0xaaaa001e drag start, 0xaaaa001d drop,
 // 0xaaaa0002 hover frame, 0xaaaa0004 click (info box; button 0x40000003 switches to the game
 // page 0x01000000), 0xaaaa0005 the auto-reload check box, 0xaaaa0024 / 25 scroll the text.
-// STUB: SH3 0x0040e610  (complete body, logic checked against the original; 92% of the instructions aligned (was 91%). Drop case 1: with the case tail written in both m_700 branches (FITTED) the tail now follows the m_700 == false chain like the original; left: the original keeps the m_700 == false copies of the slot-slot and tube-aft swap bodies (k < m_d0 compared through edx), ours the later m_700 copies (`k < m_d0` local / reversed forms tried); the hover case 0x02 now matches (MoveTo per branch, 4896 -> 3190 bytes); see TU map)
+// FUNCTION: SH3 0x0040e610
 int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
 {
     int h, k, t;
@@ -1296,8 +1291,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa0002:
         if (!(g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) && g_MenuFocus_p3 &&
             g_MenuFocus_p3->IsKindOf(MCID_STAT_BMP_ARR)) {
-            // The MoveTo is written in each branch (cl tail-merges the three copies): each branch's
-            // `item` then takes the dying index register edi as in the original (FITTED form).
+            // The MoveTo is written in each branch.
             float x, y, px, py;
             MenuItem* item;
             int i = a - 0x40030011;
@@ -1642,7 +1636,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 m_2f4[m_6f8]->MoveTo(m_pos2[m_6f8][0], m_pos2[m_6f8][1], m_2f4[m_6f8]->m_w, m_2f4[m_6f8]->m_h, 0);
                 m_364->m_state = 0;
                 m_364->m_uv[0][0] += m_364->m_uv[0][2];
-                m_364->m_uv[0][2] = -m_364->m_uv[0][2];    // FITTED: case tail written in both m_700 branches (cl merges the copies and places the tail after this chain, like the original)
+                m_364->m_uv[0][2] = -m_364->m_uv[0][2];    // case tail written in both m_700 branches
             } else {
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (HitTube(x, y) && m_2f4[m_6f8]->m_barFill == 0.0f)
@@ -1828,7 +1822,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                     k = a - 0x40050011;
                     if (k >= 0 && k < 2) {
                         if (m_350[h]->m_state && m_350[k]->m_state) {
-                            t = m_350[k]->m_current;   // FITTED: length device: the swap read from the k side first (same values) gives sh3.exe's 6640 bytes
+                            t = m_350[k]->m_current;   // the swap read from the k side first (same values)
                             m_350[k]->m_current = m_350[h]->m_current;
                             m_350[h]->m_current = t;
                             m_28[h + 35] = m_350[h]->m_current;

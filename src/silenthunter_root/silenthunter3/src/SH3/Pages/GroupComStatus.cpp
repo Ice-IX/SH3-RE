@@ -34,7 +34,7 @@ CGroupComStatus::CGroupComStatus(MenuItem* parent, const char* name)
 
 // The cancel button: asks for confirmation (string 0xbbe); unless the answer is 1, the session's
 // pending request is cancelled (INetState command 0) and the player is logged out of Ubi.com.
-// FUNCTION: SH3 0x0048d2a0 -- a switch on msg with a switch on the id (as the other Message handlers): the MenuGroup::Message fallback then sits after the tests
+// FUNCTION: SH3 0x0048d2a0
 int CGroupComStatus::Message(int msg, unsigned int a, unsigned int b)
 {
     switch (msg) { case BUTTON_RELEASED: switch (a) { case 0x3c000002:

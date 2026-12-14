@@ -1,4 +1,4 @@
-// Placeholder.cpp - FITTED (not recovered source), for the from-source link only
+// Placeholder.cpp - not recovered source, for the from-source link only
 // (re/layouts/sound_src.py); it has no annotations, so the hybrid relink (re/layouts/sound.py)
 // splices nothing from it.
 //

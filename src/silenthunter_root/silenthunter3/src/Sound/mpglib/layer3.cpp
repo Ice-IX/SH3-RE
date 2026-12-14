@@ -1122,7 +1122,7 @@ int mpstr::do_layer3(real *pcm_sample, int *pcm_point)
                 int i;
                 for (i = 0; i < SBLIMIT * SSLIMIT; i++) {
                     // the two products once each (cl would otherwise factor the sum into s * (tmp1 + tmp0),
-                    // which rounds differently: P11)
+                    // which rounds differently)
                     real tmp0 = s_invsqrt2 * ((real *)hybridIn[0])[i];
                     real tmp1 = s_invsqrt2 * ((real *)hybridIn[1])[i];
                     ((real *)hybridIn[1])[i] = tmp0 - tmp1;

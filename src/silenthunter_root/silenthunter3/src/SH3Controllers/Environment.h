@@ -1,7 +1,6 @@
 // Environment.h - the "Environment" render controller: scales its object so that its bounding
-// sphere fits the camera's far distance (sky sphere) (__FILE__ "e:\ubi_projects\silenthunter_root\
-// silenthunter3\src\sh3controllers\Environment.h"; EngAlloc lines 24 (Clone) and 33
-// (CreateInstance) must stay).  Class names not attested except "Environment".
+// sphere fits the camera's far distance (sky sphere) (name attested by __FILE__).  Class names not
+// attested except "Environment".
 #ifndef SH3CONTROLLERS_ENVIRONMENT_H
 #define SH3CONTROLLERS_ENVIRONMENT_H
 #include "SH3CtlCommon.h"

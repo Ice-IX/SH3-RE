@@ -1,7 +1,5 @@
 // WaterReflection.h - the "WaterReflection" render controller: draws its object reflected above /
-// refracted under the water (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// sh3controllers\WaterReflection.h"; EngAlloc lines 36 (Clone) and 48 (CreateInstance) must
-// stay).  Member names follow the property names.
+// refracted under the water (name attested by __FILE__).  Member names follow the property names.
 #ifndef SH3CONTROLLERS_WATERREFLECTION_H
 #define SH3CONTROLLERS_WATERREFLECTION_H
 #include "SH3CtlCommon.h"
@@ -34,7 +32,7 @@ public:
 
     WaterReflection(sRuntimeInstance **list, unsigned int id);
     WaterReflection(WaterReflection &other);
-    inline virtual ~WaterReflection() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pSaved) EngFree(m_pSaved); }   // FITTED __forceinline
+    inline virtual ~WaterReflection() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pSaved) EngFree(m_pSaved); }
     virtual unsigned int GetClassID() { return WATERREFLECTION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATERREFLECTION_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();

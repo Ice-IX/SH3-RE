@@ -1,7 +1,6 @@
-// Optical.h - COptical, the exported zoom controller of the active camera (original name and
-// directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\camerabehavior\
-// Optical.h"; EngAlloc lines 27 and 50 must stay).  GetClassID, IsKindOf and the implicit
-// operator= are emitted with the class definition, at the start of Optical.obj (0x10007cc0).
+// Optical.h - COptical, the exported zoom controller of the active camera (name attested by
+// __FILE__).  GetClassID, IsKindOf and the implicit operator= are exported inline members (from
+// 0x10007cc0).
 #ifndef CAMERABEHAVIOR_OPTICAL_H
 #define CAMERABEHAVIOR_OPTICAL_H
 #include "CBCommon.h"
@@ -33,7 +32,6 @@ public:
     // The runtime class "Optical" (category 1000): MinZoom (default 1), MaxZoom (the property
     // default says 20, the constructor sets 10) and the ZoomLevels list (floats).  The zoom
     // model and the messages are described in Optical.cpp.
-    // (The comment lines here keep CreateInstance's EngAlloc on its original line, 50.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     { return new(__FILE__, __LINE__) COptical(list, 0); }
 };

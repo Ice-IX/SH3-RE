@@ -1,7 +1,6 @@
 // MoveCannon.h - the "MoveCannon" controller: moves a cannon's gun controller (class 0x3657B05F,
-// SH3CtlCommon.h) with the mouse, ranging with the wheel (__FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\sh3controllers\MoveCannon.h"; EngAlloc lines 27 (Clone) and
-// 48 (CreateInstance) must stay).  Names not attested except the class and property names.
+// SH3CtlCommon.h) with the mouse, ranging with the wheel (name attested by __FILE__).  Names not
+// attested except the class and property names.
 #ifndef SH3CONTROLLERS_MOVECANNON_H
 #define SH3CONTROLLERS_MOVECANNON_H
 #include "SH3CtlCommon.h"
@@ -38,7 +37,6 @@ public:
 // The runtime class "MoveCannon" (category 1000); properties and input are described in
 // MoveCannon.cpp.  m_f74 is the current traverse rate (rad per frame), m_f78 the elevation
 // for the current range (rad), m_b7D "range already changed this frame".
-// (These comment lines keep CreateInstance's EngAlloc on its original line, 48.)
     { return new(__FILE__, __LINE__) MoveCannon(list, id); }
 };
 

@@ -9,7 +9,7 @@
 
 #define STATICOBJECT_CLASSID  0xA4AD6896
 
-struct Vec3                                 // FITTED
+struct Vec3
 {
     float x, y, z;
     Vec3 &operator-=(const Vec3 &o) { x -= o.x; y -= o.y; z -= o.z; return *this; }   // (TerrainCollider.cpp)
@@ -57,7 +57,7 @@ public:
 
     CStaticObject(sRuntimeInstance **list, sObject *owner);
     CStaticObject(CStaticObject &other);
-    inline virtual ~CStaticObject()      // FITTED: __forceinline (inlined into ??_G)
+    inline virtual ~CStaticObject()
     {
         if (m_pGrid)
             delete m_pGrid;

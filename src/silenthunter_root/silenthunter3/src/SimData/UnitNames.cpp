@@ -4,20 +4,17 @@
 //
 // The std::multimap<long, sNameInfo *> internals (_Tree members, the length_error/out_of_range
 // helpers and their deleting destructors) are compiler-generated COMDATs first used here;
-// their try/catch blocks (_Buynode) compile without /EHsc (C4530 only), as in the original.
+// their try/catch blocks (_Buynode) compile without /EHsc (C4530 only).
 #include "StdAfx.h"
 #include "SimExternalData.h"
-// <map> is included by the TUs that use it, not by StdAfx.h: inside the PCH, logic_error::what
-// was compiled before basic_string::c_str (a call through the 68th import instead of the
-// original's inlined c_str) and the head-node _Buynode() came after the value _Buynode
-// (re/docs/simdata.md, "Fourth pass").  CUnitNamesMap's name table (SimData.h declares it):
+// <map> is included by the TUs that use it, not by StdAfx.h.  CUnitNamesMap's name table
+// (SimData.h declares it):
 #include "NamesMap.h"   // TNamesMap (with <map>)
 
 int HashCountryName(char *s);   // Sides.cpp (h = h * 33 + c)
 
 // FUNCTION: SIMDATA 0x1000b8c0
-// std::logic_error::what (<stdexcept>, c_str inlined): the first function of this object, because
-// <map> is included here, outside the precompiled header (re/docs/simdata.md, "Fourth pass")
+// std::logic_error::what (<stdexcept>, c_str inlined)
 #include "../Stability/Stability.h"
 
 // ---------------------------------------------------------------------------------------

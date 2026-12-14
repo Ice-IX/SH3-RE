@@ -68,7 +68,7 @@ SdSubCtl::SdSubCtl(SdSubCtl &other) : TRuntime<SdSubCtl, 798192250, sRenderContr
     int i; for (i = 0; i < 10; i++)   // (as above)
         m_pSound[i] = 0;
     m_n74 = 5; for (i = 0; i < 5; i++) m_pInteriorSnd[i] = 0;
-    m_nEngine = other.m_nEngine; m_bEngineChange = false; m_pEngine = 0; m_pHydro = 0; m_fMaxRpm = other.m_fMaxRpm;   // statement order FITTED (ss5 search)
+    m_nEngine = other.m_nEngine; m_bEngineChange = false; m_pEngine = 0; m_pHydro = 0; m_fMaxRpm = other.m_fMaxRpm;
     m_fMaxRpmElectric = other.m_fMaxRpmElectric; m_pSky = 0; m_fVolume = 0; m_fPitch = 0; m_bSurface = false; m_pInside = 0;
     m_fSirenTimer = other.m_fSirenTimer; m_fCrankTimer = other.m_fCrankTimer; m_nCrankLevel = other.m_nCrankLevel;
     m_fCrankDelay = other.m_fCrankDelay; m_nFrame = 0;
@@ -153,7 +153,7 @@ void SdSubCtl::Init()
     sObject *obj = (sObject *)target;
     SubSoundName names[9] = { { 0, "DiveIn" }, { 1, "ToSurface" }, { 2, "WaveLap" }, { 7, "ElectricEx" }, { 5, "DieselEx" },
                               { 6, "DieselUw" }, { 8, "Propeller" }, { 3, "TorpDoor1" }, { 4, "Shipwake" } };
-    SubSoundName interior[1] = { { 0, "DepthCranks" } };   // initialised after names[] (store order)
+    SubSoundName interior[1] = { { 0, "DepthCranks" } };
     SubSoundName *n = names;
     for (int i = 9; i; i--, n++) {
         SoundSourceCtl **p = &m_pSound[n->index];
@@ -358,7 +358,7 @@ template <> TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::Run
 template <> TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::rtClass{};
 #endif
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: SH3SOUND 0x10006a10
 //   SdSubCtl::BeforeRender (folded by ICF with the other `return true` BeforeRenders)
 // FUNCTION: SH3SOUND 0x10006a20
@@ -376,9 +376,8 @@ template <> TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::Run
 // FUNCTION: SH3SOUND 0x10006fa0
 //   SdSubCtl scalar deleting destructor
 
-// FindSoundSource (static, eax-passed object; declared in SdCommon.h): defined after its user Init, as
-// in the original, whose SdSubCtl.obj has it after Message and Init/Action after ??_GSdSubCtl (Init is
-// deferred behind a later-defined callee).  SdAmbient.cpp has the same copy; ICF keeps this one.
+// FindSoundSource (static; declared in SdCommon.h), defined after its user Init.  SdAmbient.cpp has
+// the same copy; ICF keeps this one.
 // FUNCTION: SH3SOUND 0x10006f20
 static SoundSourceCtl *FindSoundSource(sObject *obj, char *ident)
 {

@@ -3,9 +3,8 @@
 // hsie.version_string, and the hook macros of WP4's host files (SH3/Pages/PageBarracks.cpp, CareerUtils.cpp,
 // PageFinal.cpp, PageMain.cpp).
 //
-// Include it only under `#ifdef CP_ENABLED` (the #include trap, WP3.md): each host defines the vanilla form
-// of the macros it uses in its `#else` branch (the vanilla tokens, or nothing) and restores its line
-// numbering with `#line`.
+// Include it only under `#ifdef CP_ENABLED`: each host defines the vanilla form of the macros it uses in its
+// `#else` branch (the vanilla tokens, or nothing).
 //
 // Two parts: the pure computations (CPHsieCrewCalc.cpp, unit-tested in src/tests/CommunityPatches/
 // test_cp_crew.cpp) and the hook entry points (CPHsieCrew.cpp), which test their options.

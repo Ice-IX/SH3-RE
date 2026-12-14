@@ -1,14 +1,5 @@
-// Placeholder1.cpp - FITTED (not recovered source), for the from-source link only
-// (re/layouts/envsim_src.py); not part of the hybrid relink (re/layouts/envsim.py).
-//
-// The original image counts 274 import records in its Rich header (Import0) for the 211 imports
-// it keeps: 63 imports were referenced only by functions /OPT:REF discarded (phantoms, docs/envsim.md).
-// Which functions those were is unknown.  This object stands for the discarded callers of the
-// engine DLLs: one unreferenced (hence discarded) function per phantom import, the per-DLL counts
-// of the hybrid's fit (layouts/envsim_phantoms.json: Kernel 14 here; MessageNet 3 of 10 and
-// FileManager 1 in Placeholder3.cpp, Utils 6 in Placeholder4.cpp).  The callees are exports EnvSim.act does not import, chosen among the free functions;
-// they are not evidence.  The four placeholders also take the four Rich C++ object slots the 19 game TUs leave (24 =
-// 23 + the CRT's dllmain).
+// Placeholder1.cpp - not recovered source: unreferenced functions that call Kernel exports (never
+// called; the linker discards them).  The callees are not evidence of the original code.
 
 struct sMaterial;
 struct sRuntimeInstance;

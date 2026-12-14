@@ -1,4 +1,5 @@
-// ReportCamera.cpp - "ReportCamera" and the state machine actions IntroEscape/EscapeIntroNow (CameraBehavior.act, __FILE__ .\ReportCamera.cpp; EngAlloc lines 27, 28, 54-58, 74, 82 must stay).
+// ReportCamera.cpp - "ReportCamera" and the state machine actions IntroEscape/EscapeIntroNow
+// (CameraBehavior.act).
 #include "../../Stability/Stability.h"     // (before ReportCamera.h: its copy constructor uses STAB_DO)
 #include <string.h>
 #include "ReportCamera.h"
@@ -7,7 +8,7 @@
 
 static bool s_bEscape;              // 0x10012618  the escape sequence runs
 static bool s_bEscapeNow;           // 0x10012619
-sInput g_EscapeInput;               // 0x10012620  (only its imported vftable is stored; our name: bucket 579 puts it first in the dynamic .bss group)
+sInput g_EscapeInput;               // 0x10012620  (only its imported vftable is stored; our name)
 
 struct CIntroEscape : public SME::CAction
 {   virtual bool Execute(void *owner, char *args) { return s_bEscape; } };
@@ -43,7 +44,6 @@ struct CReportMaterial : public sMaterial
 // actions above: the condition "IntroEscape" is true once the escape sequence has started;
 // the action "EscapeIntroNow" requests it at once.  The shared flags object (library
 // 0x2AB52F64, id 0x226E57A4) tells other modules to hide (first frame) or show interface parts.
-// (The comment lines here pad the EngAlloc calls to their original lines 54-58, 74, 82.)
 //
 // FUNCTION: CAMERABEHAVIOR 0x10008630
 CRuntimeReportCamera::CRuntimeReportCamera()
@@ -60,7 +60,7 @@ ENG_ASSERT_OFFSET(CReportCamera, m_fEscapeTime, 0x50);
 ENG_ASSERT_OFFSET(CReportCamera, m_szEscapeEvent, 0x5c);
 ENG_ASSERT_OFFSET(CReportCamera, m_fDecelTime, 0x54);
 ENG_ASSERT_OFFSET(CReportCamera, m_fDecelCoef, 0x58);
-CRuntimeReportCamera g_ReportClass;   // our name (rsw pass): bucket 139 orders the .bss as input, actions, class
+CRuntimeReportCamera g_ReportClass;   // our name
 
 // FUNCTION: CAMERABEHAVIOR 0x100087f0
 sRuntimeClass *CReportCamera::GetRuntimeClass() { return &g_ReportClass; }

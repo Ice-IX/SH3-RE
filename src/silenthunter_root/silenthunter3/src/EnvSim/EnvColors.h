@@ -1,6 +1,5 @@
 // EnvColors.h - the environment colour table user data (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\EnvColors.h").
-// EngAlloc lines 32 (Clone) and 51 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_ENVCOLORS_H
 #define ENVSIM_ENVCOLORS_H
 #include "EnvSim.h"
@@ -44,7 +43,7 @@ public:
     int             m_nWeatherTypes;    // +0x1C
 
     EnvColors(sRuntimeInstance **list) : sRuntimeInstance(list) { m_pWeatherTypes = 0; m_nWeatherTypes = 0; }
-    inline EnvColors(EnvColors &other) : sRuntimeInstance(other) { m_pWeatherTypes = 0; m_nWeatherTypes = 0; }   // FITTED: __forceinline
+    inline EnvColors(EnvColors &other) : sRuntimeInstance(other) { m_pWeatherTypes = 0; m_nWeatherTypes = 0; }
     virtual ~EnvColors();
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);

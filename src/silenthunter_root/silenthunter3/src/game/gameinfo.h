@@ -5,7 +5,7 @@
 #ifndef GAME_GAMEINFO_H
 #define GAME_GAMEINFO_H
 
-#include "gameinfo_types.h"   // (sh3.exe; note: ENG_ASSERT_* typedef names carry __LINE__, so comment edits here keep the line count)
+#include "gameinfo_types.h"
 
 using MsgNet::SIDNet;
 using MsgNet::IBaseObject;
@@ -406,7 +406,7 @@ struct SFlotillaCfg
 {
     int    m_flotilla;              // +0x0000 "Flotilla%d"
     int    m_to;                    // +0x0004 "TO%d"
-    int    m_nbDate;                // +0x0008 "NbDate%d" (gi6: Init stores it here, sh3.exe 0x4f528f; the Date/Month/Starting count)
+    int    m_nbDate;                // +0x0008 "NbDate%d" (Init stores it here, sh3.exe 0x4f528f; the Date/Month/Starting count)
     int    m_nbStartingDate;        // +0x000c "NbStartingDate%d" (sh3.exe 0x4f5266)
     char   m_emblem[0x100];         // +0x0010 "Emblem%d"
     int    m_iNbName;               // +0x0110 "iNbName%d%d" (of the last starting date)
@@ -663,7 +663,7 @@ public:
     virtual unsigned int GetPhysicalDest() { return 2; }                // ICF 0x412db0
     virtual void Serialize(MsgNet::CMsgStream *stream);                 // 0x4fb440
     virtual bool OnReceive(IMessenger *) { return true; }               // ICF 0x412d80
-    // IExplosive (OnCollision / OnImpact: the `xor al, al / ret 4' fold group survives in this object at 0x4e1a10, so it defines members of it under names of its own; fableL16)
+    // IExplosive (OnCollision / OnImpact: in sh3.exe the `xor al, al / ret 4' fold group at 0x4e1a10)
     virtual bool OnHit(SRayHit *hit); virtual bool OnCollision(SColPair *); virtual bool OnImpact(STerrainHit *);   // 0x500210; 0x4e1a10 (out of line in gameinfo.cpp behind GetValue1feaa0)
     // ISaveLoad
     virtual void ConfigObject(unsigned int) {}                          // ICF 0x516bd0
@@ -720,7 +720,7 @@ public:
     void SetCrewConfig(int n);                                          // 0x4f8af0
     void FindCareerSlot(int *out);                                      // 0x4f8b90
     void NewCareerSlot(int *out);                                       // 0x4f8d70
-    void CrewReport(CGameSim *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr);  // inline (line 4639)
+    void CrewReport(CGameSim *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr);  // inline
     void CheckDepthReports(CGameSim *sim, float dt);                      // 0x4fb150
     void SavePatrolsSection(int idx, int career, CIniFile *ini, bool keepStartDate);  // 0x4dbfa0
     void LoadCareerEquipment();  // 0x4dd990

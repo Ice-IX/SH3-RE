@@ -1,6 +1,6 @@
-// SM_WatchMan.cpp - the state machine actions of the watch man (SH3Controllers.act, __FILE__
-// .\SM_WatchMan.cpp; EngAlloc lines 20-27 must stay).  Each action finds the unit's WatchMan
-// controller and calls its watch interface (WatchMan.h).  Class names not attested.
+// SM_WatchMan.cpp - the state machine actions of the watch man (SH3Controllers.act).  Each action
+// finds the unit's WatchMan controller and calls its watch interface (WatchMan.h).  Class names not
+// attested.
 #include "WatchMan.h"
 #include "../StateMachine/StateMachine.h"
 

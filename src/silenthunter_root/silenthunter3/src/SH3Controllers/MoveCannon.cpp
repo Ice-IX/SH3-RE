@@ -1,5 +1,5 @@
-// MoveCannon.cpp - "MoveCannon" (SH3Controllers.act, __FILE__ .\MoveCannon.cpp; EngAlloc lines
-// 28-32 must stay).  The scalar deleting destructor 0x1000c090 is ICF-shared with AimCannon's. Action and Message follow the original (2026-11-04); the ctors are DIFFs.
+// MoveCannon.cpp - "MoveCannon" (SH3Controllers.act).  The scalar deleting destructor 0x1000c090
+// is ICF-shared with AimCannon's.
 #include "../Stability/Stability.h"
 #include "MoveCannon.h"
 #include <stdlib.h>     // __min / __max
@@ -20,7 +20,6 @@ MoveCannonClass::MoveCannonClass()
 // elevation for the range comes from the gun's ballistics (gun slot 33).  On activation
 // (0xCE48E005) the range is derived from the barrel's present elevation (slot 34).
 // Message 0x790E9087 answers the current range (float).
-// (The comment lines here pad the EngAlloc calls to their original lines 28-32.)
         new(__FILE__, __LINE__) CCopyProp("LookAtHorizon", "bool", "Look at horizon when zoomed", (void *)offsetof(MoveCannon, m_bLookAtHorizon), 1,
         new(__FILE__, __LINE__) CCopyProp("MinRange", "float", "Minimum range (in meters)", (void *)offsetof(MoveCannon, m_fMinRange), 4,
         new(__FILE__, __LINE__) CCopyProp("MaxRange", "float", "Maximum range (in meters)", (void *)offsetof(MoveCannon, m_fMaxRange), 4,

@@ -1,4 +1,4 @@
-// BoldsLauncher.cpp - wpn_BoldsLauncher, the submarine's decoy ("bold") launcher (FITTED file
+// BoldsLauncher.cpp - wpn_BoldsLauncher, the submarine's decoy ("bold") launcher (our file
 // name; the runtime class name "wpn_BoldsLauncher", its description and the property names are
 // attested).  TU 7 of the map in re/docs/sh3sim.md: 0x1000bac0-0x1000c0af.  Member names are ours.
 //
@@ -116,7 +116,7 @@ int wpn_BoldsLauncher::Fire()
         VectorInverseTransform(v, u->m_Frame.T(), *(float (*)[3])bold->m_Frame.t);
         u->GetPointVelocity(v, v);
         float s = m_fSpeed;
-        float ax[3] = { bold->m_Frame.r.m[0][2], bold->m_Frame.r.m[1][2], bold->m_Frame.r.m[2][2] };   // FITTED (the Bold's axis as a local copy)
+        float ax[3] = { bold->m_Frame.r.m[0][2], bold->m_Frame.r.m[1][2], bold->m_Frame.r.m[2][2] };
         v[0] += ax[0] * s;
         v[1] += ax[1] * s;
         v[2] += ax[2] * s;
@@ -152,7 +152,7 @@ int wpn_BoldsLauncher::Init()
 
 // ---------------------------------------------------------------- CSimBoldsNet
 // Its members are TU 30's (SimNet.cpp range 0x1002cc30-0x1002cd5f); written here, where the class
-// is declared (FITTED placement).
+// is declared.
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
 
 // FUNCTION: SH3SIM 0x1002cc30

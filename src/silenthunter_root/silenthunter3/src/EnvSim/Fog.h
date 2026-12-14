@@ -1,7 +1,6 @@
 // Fog.h - the per-weather parameter table that SEnvMgr blends between weather types (EnvSim.act,
-// 0x10003af0-0x10003cca).  FITTED: the file and class names are not attested (no __FILE__, no
-// runtime class); "Fog" is chosen for the link order (between Float.cpp and FogDistance.cpp) and
-// because the first entries look like fog parameters.  Field names are guesses.
+// 0x10003af0-0x10003cca).  The file and class names are not attested (no __FILE__, no
+// runtime class): ours ("Fog" because the first entries look like fog parameters).  Field names are guesses.
 #ifndef ENVSIM_FOG_H
 #define ENVSIM_FOG_H
 

@@ -168,7 +168,7 @@ short GameLobbyLan::OnSession(char *buf, int size, unsigned int time)
     const char *from = m_From.GetString();
     CopyName(m_Session.m_Host, from, sizeof(m_Session.m_Host));
     int ping = m_Timer.Elapsed() - m_nSeekTime;
-    CGSSessionList *list = &m_List;    // FITTED: the list address in ebp (item 20)
+    CGSSessionList *list = &m_List;
     CGSSession *s = list->Find(m_Session.m_Name, from);
     if (s) {
         if (m_Session.m_n238 != s->m_n238) {
@@ -186,7 +186,7 @@ short GameLobbyLan::OnSession(char *buf, int size, unsigned int time)
         return 0;
     }
     GSClearString(m_Session.m_Key);
-    int id = list->m_n8++;             // FITTED: the increment before the id store
+    int id = list->m_n8++;
     m_Session.m_nId = id;
     m_Session.m_n4C = ping;
     m_Session.m_nAge = GSTime() - m_Session.m_nStart;

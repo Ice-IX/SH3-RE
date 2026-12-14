@@ -4,8 +4,8 @@
 // Headers: the DirectX 9.0a SDK include directory (E:\tools\dxsdk_2003\Include), used in place
 // (build.json).  Its d3dx9.lib is the one Kernel.dll links (kernel.md "DirectX SDK provenance");
 // Direct3DCreate9 is called with its D3D_SDK_VERSION, 31 (the December 2004 9.0c headers say 32; D3DSdkVersion.h
-// pins 31 for the VS2022 build, whose d3d9.h is the Windows SDK's).
-// The variable names are invented (the DLL exports none of them); addresses are the original's.
+// sets 31 for the VS2022 build, whose d3d9.h is the Windows SDK's).
+// The variable names are invented (the DLL exports none of them); addresses are 1.4b's.
 // Names already used by Object.cpp / Load.cpp (KernelImpl_Object.h, KernelImpl_Load.h) are kept.
 #ifndef KERNEL_KERNELIMPL_D3D_H
 #define KERNEL_KERNELIMPL_D3D_H
@@ -30,7 +30,7 @@ extern D3DCAPS9               DeviceCaps;       // 0x100773d8
 // floor(log2(n)) through the float exponent (0x10010ac0; TEXMGR calls it)
 int Log2(int n);
 // first depth/stencil format of the bpp's list that the device accepts with target
-// (0x10010bc0; LTCG: bpp in eax, rtype in ebx; TEXMGR calls it for render-target textures)
+// (0x10010bc0; TEXMGR calls it for render-target textures)
 D3DFORMAT FindDepthFormat(int bpp, D3DFORMAT target, bool stencil, D3DRESOURCETYPE rtype);
 
 // --- format tables (Init3DEngine and TEXMGR) ------------------------------------------------
@@ -136,17 +136,14 @@ extern DWORD FVFTexCount[8];                        // 0x1006866c D3DFVF_TEX1..T
 extern DWORD FVFTexFormat[3];                       // 0x1006868c D3DFVF_TEXTUREFORMAT2..4
 extern float BumpEnv[4][6];                         // 0x10077608 SetBumpEnvParams cache
 extern int   MaxMipLevel[4];                        // 0x10077668 SetMaxMipMapLevel cache
-void InitRenderStates(bool reset);                  // 0x100177f0 (LTCG: reset in al)
+void InitRenderStates(bool reset);                  // 0x100177f0
 
 // --- multisample antialiasing (functional build only: build_kernel.py defines KERNEL_MSAA) --------
-// The hooks of MultiSample.cpp, on existing lines of OTLENG_dx.CPP / TEXMGR_dx.CPP (their __LINE__ values
-// stay).  Each tests MsRequest or MsActive first, so without a SetMultiSampling request nothing is called.
-// Without KERNEL_MSAA (ltcgmatch, the hybrid relink) every macro is the original's tokens or nothing.
-// The link sits on its whole-program inline budget (kernel.md "Session 2026-11-05", K1.md section 3): the
-// hooks' IL alone makes 15 functions in five TUs inline less.  So the functional build compiles
-// SetAntiAliasing (exported, called by nothing in the DLL) in the plain object MultiSample.cpp instead
-// (OTLENG_dx.CPP has it under #ifndef KERNEL_MSAA, AntiAlias is then not static): its IL leaves the link
-// and every function except the hooked ones keeps its code (KERNEL_ASSESSMENT.md section 11).
+// The hooks of MultiSample.cpp in OTLENG_dx.CPP / TEXMGR_dx.CPP.  Each tests MsRequest or MsActive first,
+// so without a SetMultiSampling request nothing is called.  Without KERNEL_MSAA every macro is 1.4b's
+// code or nothing.  With KERNEL_MSAA, SetAntiAliasing (exported, called by nothing in the DLL) is compiled
+// in MultiSample.cpp (OTLENG_dx.CPP has it under #ifndef KERNEL_MSAA, AntiAlias is then not static;
+// KERNEL_ASSESSMENT.md section 11).
 #ifdef KERNEL_MSAA
 extern "C" int MsRequest;                           // the requested sample count (0 = off)
 extern "C" int MsActive;                            // the count of the multisampled main target (0 = none)

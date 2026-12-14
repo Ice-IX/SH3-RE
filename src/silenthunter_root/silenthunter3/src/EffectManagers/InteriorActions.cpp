@@ -1,9 +1,5 @@
 // InteriorActions.cpp - the construction of InteriorEffectsManager and its state machine actions
-// (EffectManagers.act, third object, 0x10002a70-0x10003a3f; name not attested).  A separate object
-// from InteriorEffectsManager.cpp: the original emits these functions after the whole end phase of
-// the manager's object (its destructor and erase(first, last), 0x100029a0/0x100028e0), with the
-// CInteriorTimers vftable and so CTimers::IsElapsed/Start (inline in EffectManagers.h) and the
-// std::map<std::string, float> members only they use; see docs/effectmanagers.md.
+// (EffectManagers.act, third object, 0x10002a70-0x10003a3f; name not attested).
 #include "StdAfx.h"
 #include "EffectManagers.h"
 
@@ -122,4 +118,4 @@ CInteriorActions::CInteriorActions()
 CInteriorActions g_InteriorActions;
 
 
-// Compiler-generated and STL members of this object (bound by sh3match):
+// Compiler-generated and STL members of this object:

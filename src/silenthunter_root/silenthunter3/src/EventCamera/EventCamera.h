@@ -1,6 +1,5 @@
-// EventCamera.h - interface of EventCamera.act (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\eventcamera\EventCamera.h"; the EngAlloc
-// lines 77, 92 and 185 must stay).
+// EventCamera.h - interface of EventCamera.act (name attested by __FILE__
+// "e:\ubi_projects\silenthunter_root\silenthunter3\src\eventcamera\EventCamera.h").
 //
 // CEventCamera: the "event camera" controller.  Game code sends it events (torpedo launched,
 // torpedo impact, ship sinking, ...; messages 1..17); for each event a waypoint object below
@@ -50,7 +49,6 @@ public:
     //
     // The two start waypoints are re-parented to the objects of the event (the torpedo, the
     // ship, the player's boat...) for as long as the event runs, so the paths move with them.
-    // (The comment lines above keep Clone's EngAlloc on its original line, 77.)
     EventProps(sRuntimeInstance **list);
     EventProps(EventProps &other);
     virtual ~EventProps();          // inline, defined at the end of EventCamera.cpp

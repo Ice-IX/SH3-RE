@@ -15,13 +15,12 @@
 // texture coordinates; the pixel shader mixes two water colours by the view angle, the bump-
 // mapped reflection texture (RenderReflection: the scene mirrored in y) and, with foam, the
 // foam textures.  ComputeHorizon decides whether the camera is under water and RenderHorizon
-// masks the view below the near-plane water line.  (Line count fixed: the __LINE__s below.)
+// masks the view below the near-plane water line.
 
 // sCamera fields read here, named in Kernel.h: +0xe8 (aspect, a SetParameters argument) and
-// +0xf0..+0xfc (projX..projZOffset, the projection).  Four lines, as before: the __LINE__s below
-// keep their values.
+// +0xf0..+0xfc (projX..projZOffset, the projection).
 
-inline void ResetWaterShaders(CWaterObject *w) { sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0); if (w->m_program && !w->m_program->errorText) sVertexProgram::Disable(); sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, 0, 0); }   // the tail of Render as an inline compiled in front of the object's first function (fableL10): sh3.exe imports EnableTexGen, Disable, SetGlobalPixelShader (one function's externals, last use first) in front of every other name of this object, i.e. in front of the constructor's. Name and the free-function form FITTED (a member would do the same; this keeps WaterObject.h's tokens). On this line: the constructor's __LINE__s stay.
+inline void ResetWaterShaders(CWaterObject *w) { sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0); if (w->m_program && !w->m_program->errorText) sVertexProgram::Disable(); sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, 0, 0); }   // the tail of Render
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
 // Shader sources (.rdata 0x52ffe8-0x5306ff; pointers in .data 0x541c74-0x541c80).
 static char *g_waterVSProjected = "vs.1.1\ndcl_position v0\ndcl_normal v3\ndcl_color0 v6\ndcl_color1 v7\nmov\t\tr0, c11\nmad\t\toT0.xy, v7, c10, r0\nmul\t\tr0, v0, c1\nadd\t\tr0.xyz, r0, c0\nmad\t\toT2.xy, r0.xz, c12.xy, c12.zz\nadd\t\tr1.xz, r0, -c9\nmul\t\tr1.xz, r1.xz, r1.xz\nadd\t\tr1.x, r1.x, r1.z\nmad\t\tr0.y, r1.x, c0.w, r0.y\nm4x4\t\tr1, r0, c2\nmov\t\toPos, r1\nmad\t\toFog, -r1.w, c6.x, c6.y\nmov\t\tr1.y, -r1.y\nadd\t\tr1, r1, r1.w\nmul\t\toT1, r1, c6.z\nadd\t\tr0, -r0, c9\ndp3\t\tr0.w, r0, r0\nrsq\t\tr0.w, r0.w\nmul\t\tr0, r0, r0.w\nmul\t\tr1, v3, c10.wzww\ndp3\t\tr1.w, r1, r1\nrsq\t\tr1.w, r1.w\nmad\t\toD0.xyz, r0.xzy, c6.z, c6.z\ndp3\t\tr0, r0, r1\nmad\t\tr0.x, r1.w, r0.x, c6.w\nmov\t\tr0.w, -c8.z\nlit\t\tr0.z, r0.xxww\nadd\t\toD0.w, r0.z, r0.z\nmov\t\toD1, v6\nmul\t\tr0, v7, c12.w\nadd\t\toT3.xy, r0, c11\n";
@@ -103,7 +102,7 @@ void CWaterObject::AfterRender(sCamera *, Transform3D *, bool)
 // Builds the wave mesh (65 x 65 vertices, 5 LOD triangle lists over the same vertices), the
 // water material (bump map "WaterBumpMap" 64 x 64, reflection target "WaterEnvironment"
 // 256 x 256), the vertex program (projected-bump variant when the card supports it) and the foam.
-// FUNCTION: SH3 0x00501870 (fableB3: the loop variables x / z are reused by the face loops (frame slots); the row base is z * stride (its zero is set behind the guard); the quad is indexed (signed compare); the shader strings are file statics (their load is not ordered behind the texture stores); m_bumpScroll through a pointer, FITTED: sets the temp parity of the m_lodStart sum, item 148)
+// FUNCTION: SH3 0x00501870
 CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(parent, new(__FILE__, __LINE__) CWaterGeometry, list),
       m_reflCamera(0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 1000.0f, 0.08f, 1.0f, 1.0f)
 {
@@ -166,7 +165,7 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
 }
 
 // FUNCTION: SH3 0x00501e60
-// CWaterObject::GetClassID: in-class body (WaterObject.h). fableL12: a vftable-only inline virtual is compiled on demand behind the constructor, in front of the local ??_G of the two import classes, as in sh3.exe (0x501e60 / 0x501e70 in front of 0x501ea0 / 0x501ec0); as an out-of-line function it follows them
+// CWaterObject::GetClassID: in-class body (WaterObject.h).
 
 // FUNCTION: SH3 0x00501e70
 // CWaterObject::IsKindOf: in-class body (WaterObject.h), as GetClassID
@@ -241,7 +240,7 @@ int CWaterObject::Message(int msg, unsigned int p1, unsigned int p2)
 
 // Render the reflection texture: the main camera mirrored in the water plane (y negated; not
 // mirrored under water), every reflecting object drawn through Message 1000.
-// FUNCTION: SH3 0x00502180 (matches since Kernel.h declares sMaterial::SetGlobalPixelShader as an in-class __declspec(noinline) body; not ordinal-sensitive: 64/64)
+// FUNCTION: SH3 0x00502180
 void CWaterObject::RenderReflection(sTexture *target, sCamera *cam)
 {
     sCamera *rc = &m_reflCamera;
@@ -271,7 +270,7 @@ void CWaterObject::RenderReflection(sTexture *target, sCamera *cam)
 
 // Load the shader constants for this frame (vertex c2..c12, pixel c0..c1) and pick the water
 // or the foam pixel shader (foam when the material has a foam texture).
-// FUNCTION: SH3 0x005022c0 (c12's x/y/z through the library's inline SetVector: its pointer parameter is one more scratch-register pick before the m_foam load, so m_foam->m_14 goes through edx; fableB2)
+// FUNCTION: SH3 0x005022c0
 void CWaterObject::SetupShaders(sCamera *cam)
 {
     Transform3D inv;
@@ -417,7 +416,7 @@ float CWaterObject::GetHeight(float x, float z)
 // Scales one coordinate in place (the coordinate is passed by reference: see ComputeHorizon's note).
 inline void ScaleCoord(float &v, float s) { v *= s; }
 
-// FUNCTION: SH3 0x00502930 (underwater test + near-plane horizon clip. fableB4: `found` first; fableS11 (item 198): the cell conversions written in the loop, the quad indices as one int[2] and fx named in front of sx give sh3.exe's three z induction variables, the shift behind the merge and every operand order; fableS12 (item 201): the tile offset of the loop is an array of its own, `off' (frame packer: pos alone has weight 8 against saved's 9 and off joins pos's dead group, so saved stands below pos as in sh3.exe; with the offsets kept in pos its weight was 16 and it stood first), and the screen scale goes through a reference to the coordinate (ScaleCoord): with the element's address in a variable the product with scale[2] == 1.0f folds to a load and a store of their own (`mov ecx, [eax + 8]' behind the store of [1]), where `p[2] *= scale[2]' is one mem-to-mem tuple whose load the scheduler issues in front of the `lea')
+// FUNCTION: SH3 0x00502930 (underwater test + near-plane horizon clip)
 // Decides whether the camera is under water and collects m_horizon: the points where the
 // wave triangles of the 5x5 grid quads around the camera cross the near plane, projected
 // to [-1,1] screen space (two points per crossing triangle).
@@ -450,7 +449,7 @@ void CWaterObject::ComputeHorizon(sCamera *cam)
     g_bUnderwater = GetHeight(saved[0], saved[2]) > saved[1] + 0.1f;
 
     // move the camera into the centre wave tile
-    float fx = pos[0];                              // fx is named in front of sx (item 191 A: the operand keys of `sx * fx' and of the three m_sea products follow the numbers)
+    float fx = pos[0];
     float sx = m_sea.m_heightScale * 3.0f; fx /= sx;
     pos[2] = pos[2] / (m_sea.m_18 * 3.0f);
     int sign = fx < 0.0f ? -1 : 1;
@@ -459,8 +458,8 @@ void CWaterObject::ComputeHorizon(sCamera *cam)
     float fz = pos[2] - (int)(fabs(pos[2]) + 0.5f) * sign;
     cam->world.t[0] = sx * fx;
     cam->world.t[2] = fz * (m_sea.m_18 * 3.0f);
-    // fableS11: the tile cell of the camera is converted where the loop uses it (no cx / cz locals: sh3.exe converts fz first and forms the three z terms -2 - cz, -66 - cz, 62 - cz in front of fx's conversion, i.e. three hoisted loop expressions);
-    // the quad indices are one two-element object, the z index starts as the middle tile's (sh3.exe shifts after the merge: with two int locals cl strength-reduces qz * 64 into the arms).
+    // the tile cell of the camera is converted where the loop uses it; the quad indices are one two-element
+    // object, the z index starts as the middle tile's.
 #define WAVE_CELL(v) ((int)(((v) + 0.5f) * -64.0f))
     for (int i = -2; i <= 2; i++) {
         for (int j = -2; j <= 2; j++) {
@@ -585,8 +584,8 @@ CWaterObject::~CWaterObject()
     delete m_foam;
 }
 
-inline float FastInvSqrt(float x); inline float FastRcp(float x);   // fableL12: defined behind Render (the end of the file). sh3.exe has RenderHorizon 0x503040, ~CWaterObject 0x503370, Render 0x503400 and the scalar deleting destructor 0x5037d0 in that order; RenderHorizon and the destructor are end-phase functions (the thunk of the function static, the local ??_G of CSeaFoam), so Render is one too: it stands in front of something it calls (re/docs/cl-emission-order.md, fableL11 / fableL12)
-// FUNCTION: SH3 0x00503400 (fableB7: the tile centre goes into d through SetVector and the camera position is subtracted in place (d[0] / d[2] are x87 variables: `fld z*tileZ / fxch`); the height clamp is __max in the product (no local h: dist2 stays on the x87 stack and each fast-math inline stores its own argument); FastInvSqrt / FastRcp read their parameter's bits through a cast (parameter and result are two frame symbols: x, x, i and lod share the dead cam slot))
+inline float FastInvSqrt(float x); inline float FastRcp(float x);   // defined behind Render (the end of the file)
+// FUNCTION: SH3 0x00503400
 // Draws the wave tiles around the camera (m_334 tiles in each direction, 1 under water)
 // with a LOD from the distance, using the water fog range while drawing.
 bool CWaterObject::Render(sCamera *cam, Transform3D *tr, bool b)

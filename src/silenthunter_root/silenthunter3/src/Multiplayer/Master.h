@@ -1,5 +1,5 @@
 // Master.h - the master's interface (ID 0xAB0220BA), IMaster (reconstruction; the original header is not
-// attested).  FITTED: the names (renamed in the cleanup by what the slots do; P12 had "CreateReader" for the
+// attested).  The names are ours (renamed in the cleanup by what the slots do; P12 had "CreateReader" for the
 // reader, "CreateWriterA/B" for the writers, CreateDownload / ReleaseDownload for the download manager and
 // GetClientCallback for the client's network callback).  Master.cpp implements it; the pages reach it through the runtime class
 // "Multiplayer.Master" (Pages.h QueryMaster).

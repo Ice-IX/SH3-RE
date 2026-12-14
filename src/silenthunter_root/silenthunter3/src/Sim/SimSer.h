@@ -1,6 +1,6 @@
 // SimSer.h - the stream helpers written out: the large Serialize functions of the net classes inline
 // them (SimSerInt 0x10024450, SimSerByte 0x100243f0, SimSerDouble 0x100254e0 are out of line too).
-// FITTED file and names; __forceinline FITTED (LTCG keeps one shared out-of-line copy otherwise).
+// The file and function names are ours.
 //
 // Wire format of SH3Sim's net state (SH3Sim.act): every value big-endian (network order) -
 // dwords most significant byte first, doubles as their high dword then their low dword, floats
@@ -12,7 +12,7 @@
 #include "Sim.h"
 #include <string.h>
 
-// SimSerInt written out (the original inlines it here).   // FITTED
+// SimSerInt written out inline.
 inline void SimSerIntI(CMsgStream *s, void *v)
 {
     if (s->writing) {
@@ -46,11 +46,11 @@ inline void SimSerIntI(CMsgStream *s, void *v)
     }
 }
 
-// SimSerByte and SimSerDouble written out (the large Serialize functions inline them).   // FITTED
+// SimSerByte and SimSerDouble written out (the large Serialize functions inline them).
 inline void SimSerByteI(CMsgStream *s, void *v)
 {
     if (s->writing) {
-        unsigned char x = *(unsigned char *)v;      // (P10: read before the tests, as the original)
+        unsigned char x = *(unsigned char *)v;
         if (s->error)
             return;
         if (s->pos + 1 > s->size) {
@@ -113,7 +113,7 @@ inline void SimSerDoubleI(CMsgStream *s, double *v)
     }
 }
 
-// SimSerPos written out with the doubles inline (the airplane's and the cannon's state).   // FITTED
+// SimSerPos written out with the doubles inline (the airplane's and the cannon's state).
 inline void SimSerPosI(CMsgStream *s, CSimController *ctl, float *v)
 {
     CEarthCoords p;
@@ -126,8 +126,7 @@ inline void SimSerPosI(CMsgStream *s, CSimController *ctl, float *v)
         ctl->ToScene(v, &p);
 }
 
-// The writer of SimSerInt with the value by reference (as SimNetEx.cpp: the original re-reads the
-// dword from its stack slot after every byte store).   // FITTED
+// The writer of SimSerInt with the value by reference (as SimNetEx.cpp).
 inline bool SimPutInt(CMsgStream *s, const unsigned int &x)
 {
     if (s->error) return false;
@@ -141,7 +140,7 @@ inline bool SimPutInt(CMsgStream *s, const unsigned int &x)
     return true;
 }
 
-// The reading half of SimSerIntI, for code that has already tested the direction.   // FITTED
+// The reading half of SimSerIntI, for code that has already tested the direction.
 inline void SimGetIntI(CMsgStream *s, void *v)
 {
     if (s->error)

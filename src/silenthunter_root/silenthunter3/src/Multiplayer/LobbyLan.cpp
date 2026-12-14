@@ -116,8 +116,6 @@ static CMPStream s_PingStream;
 // Per-frame update: answers one pending ping for this session, processes the library lobby, and in
 // state 4 sends the CreateSession request (state 5 if it was sent, 8 otherwise).
 // FUNCTION: MULTIPLAYER 0x10006e40
-// (was STUB: the original keeps the received ID in edi for the compare and the answer; MATCH since the
-// twenty-first pass's inline ReadInt below)
 void CLobbyLan::Process(float dt)
 {
     if (m_nSocket != -1) {
@@ -157,11 +155,8 @@ void CLobbyLan::Process(float dt)
                                  m_Session.m_Game.m_nPort, "SH3PC1.4", m_Session.m_szInfo, 0, 0) == 1 ? 5 : 8;
 }
 
-// FITTED (twenty-first pass): LobbyRemote.cpp's CMPStream::ReadInt (0x10005a40) as an inline this TU
-// sees.  Process keeps the received ID in edi across WriteBytes, which cl 13.10 does only when it has
-// compiled the function that took the ID's address (it then knows ReadInt keeps no pointer to it).
-// The link keeps LobbyRemote.obj's copy.  Defined after Process, which therefore waits for it and is
-// compiled among the template instances, where the original has it.
+// LobbyRemote.cpp's CMPStream::ReadInt (0x10005a40) as an inline this TU sees (the link keeps
+// LobbyRemote.obj's copy).
 MP_READINT_INLINE bool CMPStream::ReadInt(void *v)
 {
     if (error)
@@ -274,11 +269,11 @@ void CLobbyLan::OnSession(char code, int err, int count, int id, char *name, int
     m_nError = err;
 }
 
-// In-class members and compiler-generated functions (bound by sh3match):
+// In-class members and compiler-generated functions:
 // FUNCTION: MULTIPLAYER 0x10007750
 // ??_GCLobbyLan
 
-// std::vector<SLanSession> members and helpers (header code, bound by sh3match):
+// std::vector<SLanSession> members and helpers (header code):
 // FUNCTION: MULTIPLAYER 0x10006d30
 // std::vector<SLanSession>::size
 // FUNCTION: MULTIPLAYER 0x10006d50

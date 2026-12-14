@@ -1,7 +1,6 @@
-// CityLights.h - the "CityLights" controller (the material's alpha follows the intensity of a
-// light found in the owner's hierarchy) and the "MinRenderDim" controller (original name and
-// directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\CityLights.h";
-// EngAlloc lines 30, 39 and 67 must stay).  Member names not attested.
+// CityLights.h - the "CityLights" controller (the material's alpha follows the intensity of a light
+// found in the owner's hierarchy) and the "MinRenderDim" controller (name attested by __FILE__).  Member
+// names not attested.
 #ifndef SH3CONTROLLERS_CITYLIGHTS_H
 #define SH3CONTROLLERS_CITYLIGHTS_H
 #include "SH3CtlCommon.h"
@@ -20,7 +19,7 @@ public:
 
     CityLights(sRuntimeInstance **list, sObject *owner) : sController(list)
     { m_pOwner = owner; m_fNight = 0.2f; m_fDay = 0.5f; }
-    inline CityLights(CityLights &other) : sController(other)   // FITTED __forceinline
+    inline CityLights(CityLights &other) : sController(other)
     { m_pOwner = other.m_pOwner; m_fNight = other.m_fNight; m_fDay = other.m_fDay; }
     virtual ~CityLights() {}
     virtual unsigned int GetClassID() { return CITYLIGHTS_CLASSID; }
@@ -62,7 +61,6 @@ public:
 // default 40; written into the target's geometry when the properties are loaded.
 // CityLights' properties: NightIntensity (default 0.2) and DayIntensity (default 0.5), light
 // intensities 0..1 for full and for no city lights.
-// (These comment lines keep CreateInstance's EngAlloc on its original line, 67.)
     { return new(__FILE__, __LINE__) MinRenderDim(list); }
 };
 

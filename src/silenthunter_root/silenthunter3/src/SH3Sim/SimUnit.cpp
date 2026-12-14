@@ -1,11 +1,11 @@
 // SimUnit.cpp - the unit base controllers CSimUnitBase and CSimUnit and the delayed impulse
-// CSimImpulse (FITTED file, class and member names).  TU 38 of the map in re/docs/sh3sim.md,
+// CSimImpulse (our file, class and member names).  TU 38 of the map in re/docs/sh3sim.md,
 // the last /GL object: 0x10030030-0x1003168e (code only: no runtime class, no initializer).
 #include <math.h>
 #include "SimUnit.h"
 #include "SimUnitNet.h"
 
-// A controller of a unit that applies an impulse after a delay, then deletes itself.  // FITTED
+// A controller of a unit that applies an impulse after a delay, then deletes itself.
 // (AddDelayedImpulse: j world-frame impulse, r body-frame arm, delay in seconds.)
 class CSimImpulse : public sController
 {
@@ -126,7 +126,6 @@ void CSimUnitBase::CreateNet()
 }
 
 // FUNCTION: SH3SIM 0x100304f0
-// FITTED noinline: our LTCG inlines it into Init, the original calls it
 void CSimUnitBase::SetState(float *pos, SSimMat3 &rot, bool resetMotion, bool resetForces)
 {
     SimCopy(m_Frame.t, pos);
@@ -148,7 +147,7 @@ void CSimUnitBase::SetState(float *pos, SSimMat3 &rot, bool resetMotion, bool re
 float CSimUnitBase::GetEnergy()
 {
     return 0.5f * (((((m_vW[2] * m_vL[2] + m_vW[1] * m_vL[1]) + m_vV[2] * m_vP[2]) + m_vV[1] * m_vP[1])
-                 + m_vV[0] * m_vP[0]) + m_vW[0] * m_vL[0]);       // (P8: the original's summation order)
+                 + m_vV[0] * m_vP[0]) + m_vW[0] * m_vL[0]);
 }
 
 // Velocity of the body point at arm r (body frame): v + w x (R r).
@@ -180,9 +179,7 @@ float CSimUnitBase::GetImpulseFactor(float *n, float *r)
 // The impulse denominator of a contact between this body and the body o (third argument; the
 // slot's declared float * is kept), along the normal n at the arms r (this) and ro (o):
 // 1 / (m + mo + (R^T n . (I^-1 (r x R^T n)) x r) m + (the same for o) mo), each body's terms in
-// its own frame.   // FITTED reading and parameter names
-// Enabled in the twenty-fourth pass (the original size; 10 byte diffs): SimRefresh is inlined into ToTarget/MoveTo
-// as in the original, which no longer inline SimUpdateMatrices (FITTED noinline in Sim.cpp), so SimUnit fits again.
+// its own frame.   // our reading and parameter names
 // FUNCTION: SH3SIM 0x10030780
 float CSimUnitBase::vf27(float *n, float *r, float *other, float *ro)
 {
@@ -216,7 +213,7 @@ void CSimUnitBase::ApplyImpulse(float *j, float *r)
     float t[3];
     float (&m)[3][3] = m_Frame.r.m;
     SimAdd(m_vP, j);
-    t[2] = (m[2][2] * r[2] + m[2][0] * r[0]) + m[2][1] * r[1];     // (P8: the original's groupings)
+    t[2] = (m[2][2] * r[2] + m[2][0] * r[0]) + m[2][1] * r[1];
     t[0] = (m[0][2] * r[2] + m[0][1] * r[1]) + r[0] * m[0][0];
     t[1] = (m[1][2] * r[2] + m[1][0] * r[0]) + m[1][1] * r[1];
     VectorialProduct(t, t, *(float (*)[3])j);
@@ -283,7 +280,7 @@ void CSimUnitBase::Update(float dt)
         SimAdd(m_vL, w);
         VectorInverseRotate(w, m, m_vL);
         float u[3];
-        {   // u = I^-1 (w m^-1), rows summed (z + y) + x as in the original (P8; SimMul's form sums differently here)
+        {   // u = I^-1 (w m^-1), rows summed (z + y) + x as in 1.4b
             float u0 = w[0] * m_fMass, u1 = w[1] * m_fMass, u2 = w[2] * m_fMass;
             float (&I)[3][3] = m_I.m;
             u[0] = (u2 * I[0][2] + u1 * I[0][1]) + u0 * I[0][0];
@@ -327,7 +324,7 @@ void CSimUnitBase::ToTarget(bool refresh)
     obj->local.t[0] = m_Frame.t[0] * 0.1f;
     obj->local.t[1] = m_Frame.t[1] * 0.1f;
     obj->local.t[2] = m_Frame.t[2] * 0.1f;
-    float c = (m[2][2] * m_vCenter[2] + m[2][0] * m_vCenter[0]) + m[2][1] * m_vCenter[1];   // (P8: groupings)
+    float c = (m[2][2] * m_vCenter[2] + m[2][0] * m_vCenter[0]) + m[2][1] * m_vCenter[1];
     float a = (m[0][2] * m_vCenter[2] + m[0][1] * m_vCenter[1]) + m_vCenter[0] * m[0][0];
     float b = (m[1][2] * m_vCenter[2] + m[1][0] * m_vCenter[0]) + m[1][1] * m_vCenter[1];
     obj->local.t[0] -= a;
@@ -396,7 +393,7 @@ int CSimUnit::Init()
     return 0;
 }
 
-// The inverse inertia of a unit-mass box about the axis normal to its sides a and b.   // FITTED
+// The inverse inertia of a unit-mass box about the axis normal to its sides a and b.
 inline float SimBoxInertia(float a, float b)
 {
     return 12.0f / (b * b + a * a);

@@ -15,16 +15,13 @@
 // same-size StretchRect from a multisampled source is a resolve).  Occlusion queries are counted
 // on the plain back buffer (MS_QueryBegin), where one pixel is one count on every driver.
 //
-// It is a plain (non-/GL) object, like ActionOrder.cpp: no IL in the LTCG link (the link sits on its
-// whole-program inline budget) and no Kernel.h (the exported classes' inline members would be emitted).
-// The /GL TUs reach it through the KERNEL_MSAA hooks of KernelImpl_D3D.h, each behind a test of MsRequest or
-// MsActive, so with no request (sh3.exe without AntiAliasing, every other client) no hook calls anything.
-// To keep the budget, the original's SetAntiAliasing is compiled here too (below), and nothing but the
-// LTCG-internal state the hooks need is referenced from here (not bInScene: a reference from a native
-// object changes LTCG's code for InitRenderStates, which stores it).
+// It does not include Kernel.h.  The renderer TUs reach it through the KERNEL_MSAA hooks of
+// KernelImpl_D3D.h, each behind a test of MsRequest or MsActive, so with no request (sh3.exe without
+// AntiAliasing, every other client) no hook calls anything.  1.4b's SetAntiAliasing is compiled here
+// too (below).
 #include <windows.h>
 #include <d3d9.h>
-#if _MSC_VER >= 1900       // VS2022 only (VC7.1: the 9.0a d3d9.h says 31; a VC7.1 #include takes a $L number)
+#if _MSC_VER >= 1900       // VS2022 only (VC7.1: the 9.0a d3d9.h says 31)
 #include "D3DSdkVersion.h"   // D3D_SDK_VERSION 31, as v2.0 (the Windows SDK d3d9.h says 32)
 #endif
 #include <stdio.h>
@@ -115,8 +112,6 @@ static void Release(IDirect3DSurface9 *&s)
 // ------------------------------------------------------------------------------- the main target
 static void Log(const char *what, int n, int detail)
 {
-    // (static, not a local buffer: a /GS-protected function here would pull the CRT's security cookie in
-    // earlier and move the .data layout of the LTCG objects behind it)
     static char text[200];
     sprintf(text, "Kernel multisampling: %s (requested %d, samples %d, quality %d, %d)", what,
             MsRequest, n, MsQuality, detail);
@@ -264,10 +259,8 @@ extern "C" void MS_Close(void)
 
 // ------------------------------------------------------------------------------- SetAntiAliasing
 // OTLENG_dx.CPP's SetAntiAliasing (KERNEL 0x10010b30; exported, called by no game image), compiled here
-// in the functional build, statement for statement (OTLENG_dx.CPP has it under #ifndef KERNEL_MSAA, and its
-// AntiAlias is then not static).  Moving it out of the LTCG link takes its IL out: the link sits on its
-// whole-program inline budget, and the hooks' IL alone would make 15 functions in five TUs inline less
-// (KERNEL_ASSESSMENT.md section 11).  The swap-chain multisampling it selects is the original's
+// with KERNEL_MSAA, statement for statement (OTLENG_dx.CPP has it under #ifndef KERNEL_MSAA, and its
+// AntiAlias is then not static; KERNEL_ASSESSMENT.md section 11).  The swap-chain multisampling it selects is 1.4b's
 // (Init3DEngine: DISCARD, no lockable back buffer); SetMultiSampling does not use it.
 extern D3DMULTISAMPLE_TYPE AntiAlias;   // OTLENG_dx.CPP 0x100775a8 (read by Init3DEngine)
 

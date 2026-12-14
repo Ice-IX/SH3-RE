@@ -1,6 +1,5 @@
 // ExtAnim.h - anim.act (__FILE__ e:\...\src\anim\ExtAnim.h): controllers that map an external
-// value onto the time of an animation of AnimationControl (anim.h).  Keep the EngAlloc lines
-// 36 (ExtAnimCtl::Clone), 78 (ExtAnimCtlClass), 106 (MngExtAnim::Clone), 140 (MngExtAnimClass).
+// value onto the time of an animation of AnimationControl (anim.h).
 #ifndef ANIM_EXTANIM_H
 #define ANIM_EXTANIM_H
 #include "anim.h"

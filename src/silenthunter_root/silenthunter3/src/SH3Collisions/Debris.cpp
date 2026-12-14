@@ -15,7 +15,7 @@
 float RandomRange(float min, float max);    // AmmoDamageInfo.cpp
 void UpdateZones(sObject *obj);             // our name: 0x1000fda0 (another TU)
 
-// FITTED: an inline copy of RandomRange (Start inlines it, Action calls the out-of-line one)
+// An inline copy of RandomRange (Start inlines it, Action calls the out-of-line one)
 inline float RandomRangeInline(float min, float max)
 {
     if (min >= max)
@@ -225,7 +225,7 @@ void Debris::Action(float dt)
     }
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x10007f30
 // Debris::Clone
 // FUNCTION: SH3COLLISIONS 0x10007f60

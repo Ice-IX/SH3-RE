@@ -1,12 +1,9 @@
-// GameCameras.cpp - camera tags and their configurator (CameraManager.act, __FILE__
-// .\GameCameras.cpp).  EngAlloc lines 25 and 54 must stay.
+// GameCameras.cpp - camera tags and their configurator (CameraManager.act).
 #include <stdio.h>
 #include "GameCameras.h"
 #include "../Stability/Stability.h"
 CRuntimeCamUserData CamUserDataClass;
 
-// (The comment lines around here are line-number padding for the EngAlloc calls on lines 25
-// and 54.)
 // CamUserData's Action runs once: it links the tag into CCameraManager::g_pDummiesList at the
 // position given by its camera type and stops itself.  CCamUserDataCfg ("CamUserDataCfg", from
 // TRuntime.H's TConfiguratorCtl) is a configurator controller: it applies its own copy of the
@@ -64,7 +61,7 @@ template <> CCamUserDataCfg::Base::RuntimeClass CCamUserDataCfg::Base::rtClass{}
 // FUNCTION: CAMERAMANAGER 0x10001f60
 // CCamUserData::IsKindOf
 // FUNCTION: CAMERAMANAGER 0x10001f90
-// CCamUserData::~CCamUserData (the original calls it from the configurator's ??_G; ours inlines it: FUNC-EQ)
+// CCamUserData::~CCamUserData (1.4b calls it from the configurator's ??_G; inlined here)
 // FUNCTION: CAMERAMANAGER 0x100020c0
 // CCopyProp::`scalar deleting destructor' (local)
 // FUNCTION: CAMERAMANAGER 0x100020e0
@@ -106,7 +103,7 @@ template <> CCamUserDataCfg::Base::RuntimeClass CCamUserDataCfg::Base::rtClass{}
 // FUNCTION: CAMERAMANAGER 0x100024f0
 // CConfiguratorSweep::`scalar deleting destructor' (folded with sMessageSweep's)
 // FUNCTION: CAMERAMANAGER 0x10002510
-// TConfiguratorCtl::`scalar deleting destructor' (the original inlines the implicit dtor; FUNC-EQ)
+// TConfiguratorCtl::`scalar deleting destructor' (1.4b inlines the implicit dtor)
 // FUNCTION: CAMERAMANAGER 0x10002550
 // TRuntime::Clone
 // FUNCTION: CAMERAMANAGER 0x10002580

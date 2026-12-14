@@ -9,7 +9,7 @@
 // Part of sh3.exe (game library).  The 3D crew-member figures wear a rank decoration
 // (insignia): DrawRank paints one piece of the shared 256 x 128
 // rank texture into the figure's own render-target texture, as described by the figure
-// directory's Ranks.ini.  (Line count fixed up to InitRanks: its __LINE__s are in the binary.)
+// directory's Ranks.ini.
 
 // Shared by all figures; created by InitRanks, destroyed by ReleaseRanks.
 static sMaterial *s_rankMaterial;   // 0x5fefb4

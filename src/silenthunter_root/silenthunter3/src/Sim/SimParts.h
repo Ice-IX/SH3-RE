@@ -1,7 +1,7 @@
-// SimParts.h - two attached parts that turn a sub-object of their target in one plane (FITTED
-// file, class and member names).  unit_Ship creates them (0x10006f40, 0x100075a0) with
-// CSimAttached's attaching ctor 0x1002e570; their GetClassID/IsKindOf are inline COMDATs in Ship's
-// range (0x100065b0-0x1000664f), their Action members lie in the Extensible object
+// SimParts.h - two attached parts that turn a sub-object of their target in one plane (file,
+// class and member names are ours).  unit_Ship creates them (0x10006f40, 0x100075a0) with
+// CSimAttached's attaching ctor 0x1002e570; their GetClassID/IsKindOf are inline (in Ship's
+// range 0x100065b0-0x1000664f), their Action members lie in the Extensible object
 // (0x1002f020, 0x1002f070; Extensible.cpp).  re/docs/sh3sim.md.
 #ifndef SIM_SIMPARTS_H
 #define SIM_SIMPARTS_H

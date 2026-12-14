@@ -17,7 +17,7 @@
 
 #include "StaticObject.h"   // CStaticObject, CCellGrid, Vec3 (cleanup C5)
 
-// A cell entry while the grid is built (8 bytes).   // FITTED
+// A cell entry while the grid is built (8 bytes).
 struct SCellEntry
 {
     sObject *m_pObj;
@@ -38,7 +38,7 @@ static sObject *s_pCandidates[48];      // 0x100206e0 (our name)
 class CStaticGeometry : public sGeometry    // our name
 {
 public:
-    inline CStaticGeometry() : sGeometry(0) {}     // FITTED: __forceinline
+    inline CStaticGeometry() : sGeometry(0) {}
 };
 
 sAutoList *g_StaticObjects;         // 0x100206dc (SH3ColManager.cpp and TerrainCollider.cpp read it)
@@ -133,7 +133,7 @@ void CCellGrid::Locate(float *p, int *x, int *z)
         *z = m_nHeight;
 }
 
-// The extreme point of an object's box in a direction, in its parent's space.   // FITTED
+// The extreme point of an object's box in a direction, in its parent's space.
 static inline void Extreme(sObject *obj, float *dir, float *p)
 {
     BoxCorner(dir, obj->geometry->bboxMin, p);      // the corner, then transformed in place
@@ -565,7 +565,7 @@ void CStaticObject::Action(float dt)
     m_bFlag = true;
 }
 
-// In-class and template members emitted with the vftables (bound by sh3match):
+// In-class and template members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x100132f0
 // TRuntime::GetClassID
 // FUNCTION: SH3COLLISIONS 0x10013300

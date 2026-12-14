@@ -209,8 +209,7 @@ void ClearTypeIDVector(TVector<void *> *v)
     v->m_size = 0;
 }
 
-// yyyymmdd / hhmm -> SYSTEMTIME (seconds and milliseconds zero).  `hour` is computed before the
-// stores (the original schedules time / 100 ahead of the wYear/wMonth stores).
+// yyyymmdd / hhmm -> SYSTEMTIME (seconds and milliseconds zero).
 static inline void SplitDateTime(SYSTEMTIME &st, long date, long time)
 {
     int year = date / 10000;
@@ -329,7 +328,7 @@ CMissObjID::CMissObjID(CTypeID *obj)
 }
 
 // The singleton: creates the MessageNet ID manager that gives every mission object its network
-// id, with a trace file SimData_ID_<Windows user name>.trace in the current directory.  (DIFF, FUNC-EQ: only the 0 argument of I_CreateIDManager is pushed before the inlined CDisplayNames zero stores, the original pushes it after them; docs/dll-rebuild/P3.md)
+// id, with a trace file SimData_ID_<Windows user name>.trace in the current directory.
 // FUNCTION: SIMDATA 0x10014350
 CSimData::CSimData()
 {

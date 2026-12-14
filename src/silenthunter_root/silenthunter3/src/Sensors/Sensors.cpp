@@ -17,11 +17,11 @@
 #include <float.h>
 #include "Sensors.h"
 #include "../game/GameSim.h"          // CGameSim, g_pSim
-extern const float g_sn532ec0 = -1000.0f; extern const float g_sn532ec4 = 0.0f;   // FITTED (fableL7): the object's plain .rdata is 8 bytes that no code reads, a -1000.0f at 0x532ec0 and a zero dword at 0x532ec4 in front of the controller's vftable 0x532ec8 (Mission/MisContacts.h's kContactUnknown by value)
+extern const float g_sn532ec0 = -1000.0f; extern const float g_sn532ec4 = 0.0f;   // 8 bytes of .rdata that no code reads (0x532ec0, 0x532ec4; Mission/MisContacts.h's kContactUnknown by value)
 #include "../Mission/MisContacts.h"     // sUnitContact, CContactsManager, g_pContactsMgr
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixSensorDivisions, 1)     // MP-25
-STAB_SWITCH(FixSensorArcWrap, 1)       // MP-26 (agent B3)
+STAB_SWITCH(FixSensorArcWrap, 1)       // MP-26
 extern struct _SYSTEMTIME g_StartDate;                                // 0x554a8c
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0 (Mission Logging.cpp)
 bool __cdecl IsUntrackedType(long type);                            // 0x4a5050
@@ -37,8 +37,8 @@ bool __cdecl IsAngleOutside(float a, float from, float to);         // 0x490860 
 float __cdecl Clamp(float v, float lo, float hi);                   // 0x4c0700 (Mission/CrewAI.cpp)
 float __cdecl AddAngles(float a, float b);                          // 0x4bc400 (Mission/MissionGenerator.cpp)
 float __cdecl RandomFloat(float lo, float hi);                      // 0x417ee0
-inline float Dot3(float* a, float* b); inline void Sub3(float* o, float* a, float* b); inline int RealisticSensors(); inline SYSTEMTIME* SimTime();   // fableL12: the four helpers are defined at the end of the file. sh3.exe has Detect, UpdateSensors, UpdateOmniscient and Action (their users) behind the constructor and its `scalar deleting destructor': the object's end phase, i.e. functions that stand in front of something they call (re/docs/cl-emission-order.md, fableL12)
-inline void SensorsArr() { sAutoPointer a[10]; }   // FITTED (emission order, fableL12): never called. It requests the vector constructor / destructor iterators in front of the class's functions; without an earlier request ~CSensorsCtl and the constructor (m_sensors[10]) are deferred to the end phase, and sh3.exe has both in place (0x518140 behind IsKindOf, 0x518670 behind BeforeRender). Stands in for a header inline of the original with an sAutoPointer array
+inline float Dot3(float* a, float* b); inline void Sub3(float* o, float* a, float* b); inline int RealisticSensors(); inline SYSTEMTIME* SimTime();   // the four helpers are defined at the end of the file
+inline void SensorsArr() { sAutoPointer a[10]; }   // never called
 
 #include "../Sim/Sensor.h"        // obj_Sensor (the target's sensors: cmdr_AIFight::GetSensor)
 #include "../SH3Collisions/SH3ColManager.h"   // the terrain ray test (CGameSim +0x818)
@@ -105,9 +105,7 @@ struct SGeomBox {
     float m_fTop;                    // +80
 };
 // CSimUnit::target, Kernel's sObject (+0x28 geometry, +0x60 local.t[1], +0x90 world.t) with its geometry's
-// bounding box (sGeometry +0x74 bboxMin[1], +0x80 bboxMax[1]): kept as flat members (cleanup C5) because Detect's
-// LTCG code depends on them: the nested world.t[k] / bboxMax[k] of the real classes cost temporaries that turn the
-// operand order of `g_fSensorWaves * m_fWavesFactor` (a NaN-only difference, not accepted: as vf42 / SetParameters).
+// bounding box (sGeometry +0x74 bboxMin[1], +0x80 bboxMax[1]), as flat members.
 struct SUnitNode {
     char _a[0x28];
     SGeomBox* m_pBox;                // +28
@@ -124,7 +122,7 @@ struct SUnitNode {
 #define SENSORS_MAX(a, b) ((a) > (b) ? (a) : (b))
 
 // FUNCTION: SH3 0x00518100
-unsigned int CSensorsCtl::GetClassID() { return CLASS_ID; }   // fableL12: out of line, the first function of the file (an in-class body is compiled on demand behind the destructor)
+unsigned int CSensorsCtl::GetClassID() { return CLASS_ID; }
 
 // FUNCTION: SH3 0x00518110
 bool CSensorsCtl::IsKindOf(unsigned int id)
@@ -156,7 +154,7 @@ int CSensorsCtl::Message(int msg, unsigned int a, unsigned int b)
 }
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // without the community patches: the vanilla behaviour
 #define CP_SENSORS_ACTIVE(i)                    true
 #define CP_SENSORS_NIGHT_FOG(fogEnd)            fogEnd
 #endif
@@ -256,7 +254,7 @@ void CSensorsCtl::UpdateSensorStates(float dt)
 }
 
 // FUNCTION: SH3 0x00518660
-bool CSensorsCtl::BeforeRender(sCamera* cam, Transform3D* tr, bool b) { return true; }   // fableL12: out of line, in front of the constructor as in sh3.exe
+bool CSensorsCtl::BeforeRender(sCamera* cam, Transform3D* tr, bool b) { return true; }
 
 // FUNCTION: SH3 0x00518670
 CSensorsCtl::CSensorsCtl(sRuntimeInstance** list, unsigned int id)
@@ -283,13 +281,13 @@ CSensorsCtl::CSensorsCtl(sRuntimeInstance** list, unsigned int id)
 // rate and multiplied by the Sensors.cfg factors, and a random roll against rate * dt;
 // (3) for the visual/radar/sonar/hydrophone bits (0xf): occlusion by nearer units and a terrain
 // line-of-sight ray; (4) the contact update (and the group leader's group contact).
-// FUNCTION: SH3 0x00518700 -- fableX12: MATCH (4134 bytes) with the statements of its MATCH twin in Mission/CrewAI.cpp (the gun's line-of-sight test): the visible height in `top` again (frame 0xbc), `seen = 0` in front of the class call, the bounds wrapped in a scratch variable `a` that is also 1 / proj, a guard + do-while over the units with `sub` behind the guard, Sub3 + Dot3 for the projection, the terrain ray's statement order (x, z, y; aim array; tmin first), smoke declared behind targetTop, no `h` local in the waves term (hB8: target speed, terrain ray, m_pUnit bearings, NaN-exact compares; fableX11: the two arc loops)
+// FUNCTION: SH3 0x00518700
 void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cmdr_AIFight* holder,
                          unsigned long now, float dt)
 {
     unit_Ship* targetSub = obj->IsKindOf(SHIP_CLASSID) ? (unit_Ship*)obj : 0;
     float dir[3];
-    Sub3(dir, obj->m_Frame.t, m_pSub->m_Frame.t);   // the second pointer is materialised (`add eax, 0xb0' behind the first fsub, 0x518745)
+    Sub3(dir, obj->m_Frame.t, m_pSub->m_Frame.t);
     float dist = Normalize(dir, dir);
     CUnit* own = m_pSub->m_p;
     float bearing = BearingTo((CEarthCoords*)own, m_fUnitHeading, (CEarthCoords*)target);
@@ -297,7 +295,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
     SUnitNode* node = ((SUnitNode*)obj->target);
     float targetBottom = (node->m_pBox->m_fBottom + node->m_fBaseY) * 10.0f;
     float targetTop = (node->m_pBox->m_fTop + node->m_fBaseY) * 10.0f;
-    float smoke = 0.0f;   // fableX12: declared behind targetTop (the younger symbol is the first operand of `smoke + targetTop`: `fld smoke` hoisted in front of both arms at 0x518e33, and 0x518f8a)
+    float smoke = 0.0f;
     if (obj->IsKindOf(SUBMARINE_CLASSID)) {
         for (int k = 0; k < 6; k++) {
             if (((unit_Submarine*)obj)->m_pParts[k]) {
@@ -341,7 +339,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
     int age = 0;
     if (contact && (contact->m_flags & 0x3f))
         age = now - contact->m_samples[0].m_time;
-    unsigned int seen = 0;   // in front of the call: sh3.exe stores the zero between the push and the call (0x518a04)
+    unsigned int seen = 0;
     int cls = GetTargetClassGroup(target->m_eType);
     float bestHeight = -FLT_MAX;
     for (int i = 0; i < 10; i++) {
@@ -387,8 +385,6 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
         }
         if (s->m_fHeight < s->m_fMinHeight || s->m_fHeight > s->m_fMaxHeight)
             continue;
-        // sh3.exe 0x518c04: the count is read once, the arc pointer only behind the empty test, and the
-        // pointer is walked (`inc ebp / add edi, 8 / cmp ebp, ebx`): one test, so a do-while behind a guard
         int k;
         int nAspect = s->m_nElevation;
         k = 0;
@@ -435,7 +431,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
 
         }
         float hi = Clamp(top, s->m_fMinHeight, s->m_fMaxHeight);
-        top = hi - Clamp(targetBottom, s->m_fMinHeight, s->m_fMaxHeight);   // fableX12: the visible height is the same variable (one frame slot for both in sh3.exe, 0x44; frame 0xbc)
+        top = hi - Clamp(targetBottom, s->m_fMinHeight, s->m_fMaxHeight);
         if (top <= 0.001f)
             continue;
 
@@ -484,7 +480,6 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
                 continue;
         }
         if (prm->m_fWavesFactor != 0.0f && RealisticSensors()) {
-            // fableX12: the sum written at both uses, no local (the operand order of the product follows the temp numbers: 0x518f9c)
             if (smoke + targetTop > 0.0f) {
                 prob *= 1.0f - g_fSensorWaves * prm->m_fWavesFactor / (smoke + targetTop);
                 if (prob <= 0.0f)
@@ -554,7 +549,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
         brg += 360.0f;
     float invDist = 1.0f / dist;
     float half = (float)atan(invDist * width * 0.5f) * 57.295784f;
-    float a = brg - half;   // fableX12: each bound is wrapped in a scratch variable and stored once behind its loops (sh3.exe 0x51921e .. 0x519263: `fstp [left]` / `faddp` / .. / `fstp [right]`)
+    float a = brg - half;
     while (a > 360.0f)
         a -= 360.0f;
     while (a < 0.0f)
@@ -566,7 +561,6 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
         a += 360.0f;
     float right = a;
     if (!(target->m_eType >= 300 && target->m_eType <= 306) && RealisticSensors()) {
-        // fableX12: sh3.exe loads m_pSub into a frame slot BEHIND the empty test (0x5192a3) and tests once: a guard and a do-while (item 197 C)
         SSimAutoList* e = (SSimAutoList*)m_pSub->Get44980(); if (e) { unit_Ship* sub = m_pSub; do {
             obj_Hydro* o = (obj_Hydro*)e->m_nC;
             if (o == sub || obj == o)
@@ -574,13 +568,13 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
             CUnit* ou = o->m_p;
             if (!ou || (ou->m_eType >= 300 && ou->m_eType <= 306))
                 continue;
-            float rel[3]; Sub3(rel, o->m_Frame.t, sub->m_Frame.t); float proj = Dot3(rel, dir);   // the three differences first (0x5192d1)
+            float rel[3]; Sub3(rel, o->m_Frame.t, sub->m_Frame.t); float proj = Dot3(rel, dir);
             if (proj <= 1.0f || proj >= dist)
                 continue;
             float ow = (float)fabs(dir[0] * o->m_Frame.r.m[2][2] - dir[2] * o->m_Frame.r.m[0][2]) * o->m_fLength;
             if (ow < o->m_fBeam)
                 ow = o->m_fBeam;
-            a = 1.0f / proj;          // fableX12: the scratch variable again (as `t` in the CrewAI twin): the older symbol is stored and read back, `fstp [a] / fmul [a]` (0x519340)
+            a = 1.0f / proj;
             ow = ow * a * dist;
             float ob = (float)atan2(ou->m_dX - m_pUnit->m_dX, ou->m_dZ - m_pUnit->m_dZ) * 57.2957763671875f;
             if (ob < 0.0f)
@@ -611,7 +605,6 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
     }
     if (seen & 0xf) {
         // Line of sight against the terrain.
-        // fableX12: the statements of the MATCH twin in Mission/CrewAI.cpp (its terrain test): x, z, then y; the aim point in an array; tmin first; the length behind the direction; no node local (((SUnitNode*)m_pSub->target) walked per coordinate, 0x51947b)
         float from[3];
         from[0] = ((SUnitNode*)m_pSub->target)->m_fX;
         from[2] = ((SUnitNode*)m_pSub->target)->m_fZ;
@@ -766,8 +759,8 @@ void CSensorsCtl::Action(float dt)
 float g_fSensorMoon = 10000.0f;      // 0x5439d4
 float g_fSensorWaves = 1.0f;         // 0x5439d8
 
-// The helpers of Detect / UpdateSensors / UpdateOmniscient (fableL12: behind their users, see the declarations at the head).
-inline float Dot3(float* a, float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }   // fableX12: Detect's occlusion loop (three differences first, then the products: 0x5192d1)
+// The helpers of Detect / UpdateSensors / UpdateOmniscient (declared at the head).
+inline float Dot3(float* a, float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 inline void Sub3(float* o, float* a, float* b) { o[0] = a[0] - b[0]; o[1] = a[1] - b[1]; o[2] = a[2] - b[2]; }
 // The realism option "realistic sensors" (GameplaySettings +0x24).
 inline int RealisticSensors()
@@ -775,4 +768,4 @@ inline int RealisticSensors()
     return GetGameplaySettings()->m_bSwitch[9];
 }
 inline SYSTEMTIME* SimTime() { return &g_pSim->m_time; }
-inline void CSensorsCtl::operator delete(void* p) { EngFree(p); }   // FITTED (emission order, fableL12): the class operator delete, defined behind the class's functions, makes `scalar deleting destructor' 0x5186e0 wait for the end phase, whose head it is (sh3.exe: behind the constructor 0x518670, not behind the destructor 0x518140 that is compiled first). Same code: ??_G calls EngFree as with Kernel.h's operator delete
+inline void CSensorsCtl::operator delete(void* p) { EngFree(p); }   // the class operator delete (SensorsCtl.h)

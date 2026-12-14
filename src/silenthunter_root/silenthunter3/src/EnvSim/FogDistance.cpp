@@ -1,10 +1,8 @@
 // FogDistance.cpp - the fog distance render controller (EnvSim.act, __FILE__ .\FogDistance.cpp,
 // 0x10003cd0-0x10003f23; dynamic initializer 0x100144e0, atexit 0x10014810).
-// EngAlloc lines 24 and 25 are attested: keep them in place.
 #include "FogDistance.h"
 // "FogDistance": an object drawn with its own fog range.  BeforeRender saves the camera's fog
 // start/end and sets ZMin/ZMax (same fog type, colour and density), AfterRender restores them.
-// (The '//' lines keep the EngAlloc __LINE__ values in place.)
 // FUNCTION: ENVSIM 0x10003cd0
 FogDistanceClass::FogDistanceClass()
 {
@@ -43,7 +41,7 @@ void FogDistance::AfterRender(sCamera *cam, Transform3D *tr, bool render)
     sCamera::SetFog(sCamera::fogtype, sCamera::fogcolor, m_fSavedZMin, m_fSavedZMax, sCamera::fogDensity);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10003e60
 // FogDistance::Clone
 // FUNCTION: ENVSIM 0x10003eb0

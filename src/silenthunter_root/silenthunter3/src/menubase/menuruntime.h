@@ -17,7 +17,6 @@ public:
     virtual MenuItem* Create(MenuItem* parent, const char* name) = 0;
     static CMenuRuntimeClass* Find(unsigned int id);
 };
-// (Create's `new` must stay on line 24: sh3.exe embeds that __LINE__.)
 template <class T> class TMenuRuntimeClass : public CMenuRuntimeClass {
 public:
     TMenuRuntimeClass(unsigned int id, const char* name) : CMenuRuntimeClass(id, name) {}
@@ -69,10 +68,10 @@ public:
     float m_pressTime;                  // +0xaec
     int m_af0, m_af4;                   // +0xaf0
     bool HasEvent(int bit) { return (m_events >> bit) & 1; }   // bit n of m_events
-    bool IsDragging() { return m_dragging; }    // read only through this accessor in the pages' OnDrag (/Yu order)
+    bool IsDragging() { return m_dragging; }    // read only through this accessor in the pages' OnDrag
     // (state shared by all CMenuInput users: the g_MenuInput* globals at the end)
 
-    CMenuInput();   // never inlined into g_MenuInput's initializer
+    CMenuInput();
     ~CMenuInput();
 
     void Init();
@@ -149,8 +148,7 @@ public:
     void Load(int lang, MenuItem* root);
 };
 
-// ---- globals.  Names carry a short suffix where needed: cl lays a TU's .bss/.data out
-// in symbol-hash order, and these names reproduce sh3.exe's layout (sh3_hashchain.py).
+// ---- globals.  (The short name suffixes are left over from reproducing sh3.exe's .bss order.)
 // menumanagers.cpp, .bss 0x564d38-0x566194:
 extern bool g_MenuInputLocked;              // 0x564d38  input frozen until the next Update
 extern MenuKeyMap g_MenuKeyMap[256];        // 0x564d40
@@ -163,8 +161,7 @@ extern MenuItem* g_MenuFocus_p3;            // 0x565554  item with the keyboard 
 extern MenuItem* g_MenuHover_m5;            // 0x565558  item under the mouse
 extern CMenuInput g_MenuInput;              // 0x565560
 extern CMenuStrings g_MenuStrings;          // 0x566058  (menubase.cpp)
-// A menu string by id.  The /Yu page originals emit the functions that read menu strings after ??_G,
-// i.e. through a PCH inline like this one (PageUboat.cpp has the same helper as MenuString).
+// A menu string by id (PageUboat.cpp has the same helper as MenuString).
 inline char* MenuStr(int id) { return g_MenuStrings.GetString(id); }
 // menucontrols.cpp, .bss 0x566194-0x5661ac and .data 0x53d238-0x53d250:
 extern int g_MenuLastNavKey;                // 0x566194

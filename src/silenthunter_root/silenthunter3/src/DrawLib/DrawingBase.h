@@ -1,6 +1,5 @@
 // DrawingBase.h - CDrawing and CDrawingLayer (DrawingBase.cpp, DrawingLayer.cpp).
-// Separate from DrawingObjects.h: DrawingBase.obj must not see the object classes,
-// whose implicit/inline members the original emits from DrawingLayer.obj (0x10001230).
+// The drawing object classes are in DrawingObjects.h.
 #ifndef DRAWLIB_DRAWINGBASE_H
 #define DRAWLIB_DRAWINGBASE_H
 

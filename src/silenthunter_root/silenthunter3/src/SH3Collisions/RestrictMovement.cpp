@@ -28,7 +28,7 @@ public:
     sObject *m_pModel;              // +0x94
     sObject *m_pOwner;              // +0x98
 
-    inline RestrictMovement(sRuntimeInstance **list, sObject *owner) : sController(list)   // FITTED: __forceinline
+    inline RestrictMovement(sRuntimeInstance **list, sObject *owner) : sController(list)
     {
         m_bInit = false; m_fRadius = 0; m_pModel = 0; m_szModel[0] = 0; m_pOwner = owner;
         m_n90 = 0; m_n8C = 0; m_n88 = 0;
@@ -180,7 +180,7 @@ void RestrictMovement::Action(float dt)
             obj->world.t[1] = d[1] * k + last[1];
             obj->world.t[2] = k * d[2] + last[2];
             Push(sphere);
-            STAB_DO(volatile float n = s + step; if (n == s) break)     // COL-20: a step below half an ulp of s (the stored float) never reaches len
+            STAB_DO(volatile float n = s + step; if (n == s) break)     // COL-20: a step below half an ulp of s (the stored float) never reaches len; `volatile` keeps the no-progress test working under x87 (VC7.1 build); not needed under SSE2
             s += step;
         } while (s < len);
     }
@@ -196,7 +196,7 @@ void RestrictMovement::Action(float dt)
 // FUNCTION: SH3COLLISIONS 0x10008fa0
 sRuntimeInstance *RestrictMovement::Clone() { return new RestrictMovement(*this); }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x10008ba0
 // ??_GRestrictMovement
 // FUNCTION: SH3COLLISIONS 0x10008fd0

@@ -23,7 +23,7 @@ ParticleGeneratorBase::ParticleGeneratorBase(sRuntimeInstance **list, sObject *o
     m_bStopped = false;
     m_Transparent = true;
     m_NoDeleteChildren = false;
-    for (int i = 2; i >= 0; i--) m_LocalWind[i] = 0; // FITTED loop form (codegen-recipes item 40): keeps the m_fDensity store after the winds
+    for (int i = 2; i >= 0; i--) m_LocalWind[i] = 0;
     for (int j = 2; j >= 0; j--) m_GlobalWind[j] = 0;
     m_fDensity = 1.0f;
     m_DepthBias = 0;
@@ -66,8 +66,7 @@ ParticleGeneratorBase::ParticleGeneratorBase(ParticleGeneratorBase &other) : sRe
 }
 
 // The "ParticleGenerator" property tree: the parameters the controller's saved data can set
-// (names, types, defaults and help texts as the editor shows them).  Generated from the binary (re/tools/pt_props.py / pt_gen.py): one `new` per line, so
-// that each EngAlloc line number matches the original (lines 75-218 must not move).
+// (names, types, defaults and help texts as the editor shows them).  Generated from the binary (re/tools/pt_props.py / pt_gen.py).
 // FUNCTION: PARTICLES 0x100046c0
 ParticleGeneratorClass::ParticleGeneratorClass()
 {
@@ -227,7 +226,7 @@ ParticleGenerator::ParticleGenerator(sRuntimeInstance **list, sObject *owner) : 
     m_nObjectParticles = 0;
     m_bInit = false;
     m_pOwner = owner;
-    for (int i = 2; i >= 0; i--) m_WorldWind[i] = 0; // FITTED loop form (codegen-recipes item 40): places the vptr store after m_pOwner
+    for (int i = 2; i >= 0; i--) m_WorldWind[i] = 0;
     for (int j = 2; j >= 0; j--) m_Velocity[j] = 0;
     m_bHidden = false;
     m_bStabRotBitmap = m_bStabRotObject = false;   // COL-88
@@ -239,7 +238,7 @@ ParticleGenerator::ParticleGenerator(ParticleGenerator &other) : ParticleGenerat
     int i;
 
 
-    m_pBitmapParticles = new(__FILE__, __LINE__) BitmapParticle[other.m_nBitmapParticles]; // array new (operator new(size, file, line) inlined), both arrays: the return temp gives the first memcpy's `mov eax, ecx`
+    m_pBitmapParticles = new(__FILE__, __LINE__) BitmapParticle[other.m_nBitmapParticles];
     memcpy(m_pBitmapParticles, other.m_pBitmapParticles, other.m_nBitmapParticles * sizeof(BitmapParticle));
     m_nBitmapParticles = other.m_nBitmapParticles;
     for (i = 0; i < m_nBitmapParticles; i++) { m_pBitmapParticles[i].m_pParticles = NULL; m_pBitmapParticles[i].m_fRefMax = 0; }
@@ -254,7 +253,7 @@ ParticleGenerator::ParticleGenerator(ParticleGenerator &other) : ParticleGenerat
     m_Velocity[0] = other.m_Velocity[0];
     m_Velocity[1] = other.m_Velocity[1];
     m_Velocity[2] = other.m_Velocity[2];
-    for (i = 2; i >= 0; i--) m_WorldWind[i] = 0; // FITTED loop form (as in the ctor): places the pop edi after the zeros
+    for (i = 2; i >= 0; i--) m_WorldWind[i] = 0;
     m_pOwner = other.m_pOwner;
     m_bHidden = false;
 }
@@ -407,7 +406,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
 static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, ParticleGenerator *g, float dt);
 struct BBox { float min[3], max[3]; };
 #include "../Kernel/Vec3Inline.h"   // VecAdd, VecCopy, VecScale
-inline void VecBlend(float (&a)[3], float (&b)[3], float k) { a[0] += (b[0] - a[0]) * k; a[1] += (b[1] - a[1]) * k; a[2] += (b[2] - a[2]) * k; } inline float Len2P4(float (&v)[3]) { float s = v[2] * v[2] + v[0] * v[0]; s += v[1] * v[1]; return s; }   // P4: the original's (z^2 + x^2) + y^2 in the updaters' MOTIONALIGNED test (x87)
+inline void VecBlend(float (&a)[3], float (&b)[3], float k) { a[0] += (b[0] - a[0]) * k; a[1] += (b[1] - a[1]) * k; a[2] += (b[2] - a[2]) * k; } inline float Len2P4(float (&v)[3]) { float s = v[2] * v[2] + v[0] * v[0]; s += v[1] * v[1]; return s; }   // Len2P4: 1.4b's (z^2 + x^2) + y^2 order in the updaters' MOTIONALIGNED test
 
 // FUNCTION: PARTICLES 0x10008960
 void ParticleGenerator::Action(float dt)
@@ -629,8 +628,8 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
         MatVec(p->dir, t.m, d->m_SpeedDirection);
         t.Rotate(1, Random(0, 6.283185f), 1);
         t.GetColumn(col, 0);
-        double r = Random(0, 1.0f);   // double: kept on the x87 stack and popped (codegen-recipes item 32)
-        float rr = (float)r * g->m_EmissionArea[0];   // FITTED cast: the original's `fld st(0) / fmul m32`
+        double r = Random(0, 1.0f);
+        float rr = (float)r * g->m_EmissionArea[0];
         p->xf.t[0] = col[0] * rr + t.t[0];
         p->xf.t[1] = col[1] * rr + t.t[1];
         p->xf.t[2] = col[2] * rr + t.t[2];
@@ -639,7 +638,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
         p->dir[0] *= cs;
         p->dir[1] *= cs;
         p->dir[2] *= cs;
-        double sn = fastsin(a);   // double (codegen-recipes item 32)
+        double sn = fastsin(a);
         p->dir[0] = (float)(p->dir[0] + col[0] * sn);
         p->dir[1] = (float)(p->dir[1] + col[1] * sn);
         p->dir[2] = (float)(p->dir[2] + col[2] * sn);
@@ -667,7 +666,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
         p->frameDir = d->m_Forward ? 1 : -1;
         p->frame = d->m_StartFrame - p->frameDir;
         p->frameTime = 1.0f;
-        p->spin = g->m_SpinScale * (0.017453292f * (Random(-d->m_Spin.Variation, d->m_Spin.Variation) + d->m_Spin.Value));   // P4: the original's product order (x87 24-bit)
+        p->spin = g->m_SpinScale * (0.017453292f * (Random(-d->m_Spin.Variation, d->m_Spin.Variation) + d->m_Spin.Value));   // 1.4b's product order
         p->timer = 0;
         p->randTime = Random(d->m_RandomInterval[0], d->m_RandomInterval[1]);
         p->fall = 0;
@@ -694,7 +693,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
         float wc = d->m_WindCoef;
         float ic;
         if (d->m_LocalMovement) {
-            ic = d->m_InertiaCoef;   // P4: the double partial sums stay unrounded on the x87 stack, as in the original
+            ic = d->m_InertiaCoef;
             double a0 = v[0] + wc * g->m_LocalWindTotal[0];
             v[1] += wc * g->m_LocalWindTotal[1];
             v[2] += wc * g->m_LocalWindTotal[2];
@@ -712,7 +711,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             v[1] += wc * g->m_WorldWind[1];
             v[2] += wc * g->m_WorldWind[2];
             v[0] = (float)(ic * g->m_Velocity[0] + a0);
-            float v1 = v[1]; v[1] = v1 + ic * g->m_Velocity[1] - fall;   // P4: (v + ic * vel) - fall with v rounded to float, the original's order
+            float v1 = v[1]; v[1] = v1 + ic * g->m_Velocity[1] - fall;   // (v + ic * vel) - fall with v rounded to float, 1.4b's order
             v[2] += ic * g->m_Velocity[2];
         }
         p->xf.t[0] += v[0] * dt;
@@ -724,7 +723,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             float s = Random(d->m_Dispersion[0], d->m_Dispersion[1]) * g->m_VelocityScale;
             float rz = Random(-s, s);
             float ry = Random(-s, s);
-            float rx = Random(-s, s);   // FUNC device (P4): the original rounds rx to float in memory before the add
+            float rx = Random(-s, s);   // rx rounded to float before the add, as in 1.4b
             p->dir[0] += rx;
             p->dir[1] += ry;
             p->dir[2] += rz;
@@ -846,8 +845,8 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         MatVec(p->dir, t.m, d->m_SpeedDirection);
         t.Rotate(1, Random(0, 6.283185f), 1);
         t.GetColumn(t.t, 0);
-        double r = Random(0, 1.0f);   // double: kept on the x87 stack and popped (codegen-recipes item 32)
-        float rr = (float)r * g->m_EmissionArea[0];   // FITTED cast: the original's `fld st(0) / fmul m32`
+        double r = Random(0, 1.0f);
+        float rr = (float)r * g->m_EmissionArea[0];
         float *pos = p->obj->local.t;
         pos[0] = t.t[0] * rr + g->m_Pos[0];
         pos[1] = t.t[1] * rr + g->m_Pos[1];
@@ -858,7 +857,7 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         p->dir[0] *= cs;
         p->dir[1] *= cs;
         p->dir[2] *= cs;
-        double sn = fastsin(a);   // double (codegen-recipes item 32)
+        double sn = fastsin(a);
         p->dir[0] = (float)(p->dir[0] + t.t[0] * sn);
         p->dir[1] = (float)(p->dir[1] + t.t[1] * sn);
         p->dir[2] = (float)(p->dir[2] + t.t[2] * sn);
@@ -880,7 +879,7 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         }
         p->weight = (Random(-d->m_Weight.Variation, d->m_Weight.Variation) + d->m_Weight.Value) * g->m_WeightScale;
         p->velocity = (Random(-d->m_Velocity.Variation, d->m_Velocity.Variation) + d->m_Velocity.Value) * g->m_VelocityScale;
-        p->spin = g->m_SpinScale * (0.017453292f * (Random(-d->m_Spin.Variation, d->m_Spin.Variation) + d->m_Spin.Value));   // P4: the original's product order (x87 24-bit)
+        p->spin = g->m_SpinScale * (0.017453292f * (Random(-d->m_Spin.Variation, d->m_Spin.Variation) + d->m_Spin.Value));   // 1.4b's product order
         p->fall = 0;
     }
     o = p->obj;
@@ -1008,7 +1007,7 @@ inline void Transform(float *out, Transform3D &t, float *v)
     out[0] = x;
     out[1] = y;
 }
-inline void TransformW(float *out, Transform3D &t, float *v) { float x = t.m[0][0] * v[0] + t.m[0][1] * v[1] + t.m[0][2] * v[2] + t.t[0]; float y = t.m[1][0] * v[0] + t.m[1][2] * v[2]; y += t.m[1][1] * v[1]; y += t.t[1]; float z = t.m[2][0] * v[0] + t.m[2][2] * v[2]; z += t.m[2][1] * v[1]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; } inline void TransformS(float *out, Transform3D &t, float *v) { float x = t.m[0][0] * v[0] + t.m[0][1] * v[1]; x += t.m[0][2] * v[2]; x += t.t[0]; float y = t.m[1][0] * v[0] + t.m[1][1] * v[1]; y += t.t[1]; y += t.m[1][2] * v[2]; float z = t.m[2][0] * v[0] + t.m[2][1] * v[1]; z += t.m[2][2] * v[2]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; } inline void TransformC(float *out, Transform3D &t, float *v) { float x = t.m[0][2] * v[2] + t.m[0][1] * v[1]; x += t.m[0][0] * v[0]; x += t.t[0]; float y = t.m[1][2] * v[2] + t.m[1][1] * v[1]; y += t.m[1][0] * v[0]; y += t.t[1]; float z = t.m[2][0] * v[0] + t.m[2][1] * v[1]; z += t.m[2][2] * v[2]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; }   // P4: TransformW / S / C: the original's row associations at the world, spin and corner sites (x87; split statements fix the order)
+inline void TransformW(float *out, Transform3D &t, float *v) { float x = t.m[0][0] * v[0] + t.m[0][1] * v[1] + t.m[0][2] * v[2] + t.t[0]; float y = t.m[1][0] * v[0] + t.m[1][2] * v[2]; y += t.m[1][1] * v[1]; y += t.t[1]; float z = t.m[2][0] * v[0] + t.m[2][2] * v[2]; z += t.m[2][1] * v[1]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; } inline void TransformS(float *out, Transform3D &t, float *v) { float x = t.m[0][0] * v[0] + t.m[0][1] * v[1]; x += t.m[0][2] * v[2]; x += t.t[0]; float y = t.m[1][0] * v[0] + t.m[1][1] * v[1]; y += t.t[1]; y += t.m[1][2] * v[2]; float z = t.m[2][0] * v[0] + t.m[2][1] * v[1]; z += t.m[2][2] * v[2]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; } inline void TransformC(float *out, Transform3D &t, float *v) { float x = t.m[0][2] * v[2] + t.m[0][1] * v[1]; x += t.m[0][0] * v[0]; x += t.t[0]; float y = t.m[1][2] * v[2] + t.m[1][1] * v[1]; y += t.m[1][0] * v[0]; y += t.t[1]; float z = t.m[2][0] * v[0] + t.m[2][1] * v[1]; z += t.m[2][2] * v[2]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; }   // TransformW / S / C: 1.4b's row summation order at the world, spin and corner sites
 // Draws the bitmap particles as quads with sCamera::DrawPrimitive (object particles are scene
 // objects and draw themselves).  The ambient term is the sum of the camera's light colours of
 // classes 0xd/0xe (white without lights), mixed by GlobalColorFactor/Scale; LOOKATCAMERA quads are
@@ -1041,7 +1040,7 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         BitmapParticle *b = &m_pBitmapParticles[i];
         if (!b->m_pParticles)
             continue;
-        VecScaleAddD(color, amb, -1.0f - b->m_GlobalColorFactor, One);   // FITTED (cps): double scale (kept and popped, codegen-recipes item 32), products narrowed
+        VecScaleAddD(color, amb, -1.0f - b->m_GlobalColorFactor, One);   // double scale, products narrowed to float
         VecScaleAdd(color, color, -b->m_GlobalColorScale, One);
         if (b->m_Blending == 0)
             sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
@@ -1065,8 +1064,8 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             VectorInverseTransform(t.t, cam->world, t.t);
             if (t.t[2] + ((sObject *)target)->geometry->radius > cam->zNear) {
                 if (b->m_Alignement == 0) {
-                    float sx = b->m_RefPoint[0] * p->corner[0][0];   // P4: the original rounds sx / sy
-                    float sy = b->m_RefPoint[1] * p->corner[0][1];   // to float in memory (x87)
+                    float sx = b->m_RefPoint[0] * p->corner[0][0];   // sx / sy rounded to float,
+                    float sy = b->m_RefPoint[1] * p->corner[0][1];   // as in 1.4b
                     float l = -sx, top = p->corner[0][1] - sy, r = p->corner[0][0] - sx, bottom = -sy;
                     float c[4][3] = { { l, top, 0 }, { r, top, 0 }, { r, bottom, 0 }, { l, bottom, 0 } };
                     if (fabs(p->corner[0][2]) > 1e-4f) {
@@ -1133,9 +1132,9 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 // FUNCTION: PARTICLES 0x10008030
 //   ParticleGeneratorBase::IsKindOf (in-class)
 // FUNCTION: PARTICLES 0x100099b0
-//   ParticleGenerator::Clone (in-class, ParticleGenerator.h line 184)
+//   ParticleGenerator::Clone (in-class)
 // FUNCTION: PARTICLES 0x100099e0
-//   ParticleGeneratorClass::CreateInstance (in-class, ParticleGenerator.h line 205)
+//   ParticleGeneratorClass::CreateInstance (in-class)
 // FUNCTION: PARTICLES 0x100081d0
 //   ParticleGenerator scalar deleting destructor
 // FUNCTION: PARTICLES 0x10009ea0

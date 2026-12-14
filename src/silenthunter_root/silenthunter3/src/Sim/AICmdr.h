@@ -38,7 +38,7 @@ struct SSimArmament
     SSimAutoList *m_pWeapons;               // +0x04  the guns (m_nC: a wpn_Cannon)
     SSimAutoList *m_pLights;                // +0x08  the searchlights (m_nC: a wpn_Searchlight)
     obj_Sensor   *m_apSensors[4];           // +0x0C
-    SSimArmament() { m_nLight = 0; m_pWeapons = m_pLights = 0; memset(m_apSensors, 0, sizeof(m_apSensors)); }   // FITTED
+    SSimArmament() { m_nLight = 0; m_pWeapons = m_pLights = 0; memset(m_apSensors, 0, sizeof(m_apSensors)); }
 };
 
 // The unit's mission record is SimData's CUnit (every obj_Hydro's SSimFound::m_p, the commander's
@@ -76,11 +76,11 @@ public:
     virtual void SerializeState(CMsgStream *s);
 };
 
-// vftable 0x10036920; ctor 0x10016640 (this eax, controller ecx).
+// vftable 0x10036920; ctor 0x10016640.
 class CSimAIFightNet : public CSimAIUnitNet
 {
 public:
-    CSimAIFightNet(CSimController *ctl) : CSimAIUnitNet(ctl) { CSimAIFightNet::Refresh(); }   // FITTED noinline (out of line in the original)
+    CSimAIFightNet(CSimController *ctl) : CSimAIUnitNet(ctl) { CSimAIFightNet::Refresh(); }
     virtual unsigned int GetClassID() { return SIMAIFIGHTNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMAIFIGHTNET_CLASSID || CSimAIUnitNet::IsKindOf(id); }
     virtual void Refresh()
@@ -102,15 +102,15 @@ public:
     int m_n84;                              // +0x84
 
     CSimAIShipNet(CSimController *ctl) : CSimAIFightNet(ctl) { m_n84 = 0; }
-    virtual void Refresh() { m_n84 = 0; SimAIAfterLoadRefresh(m_pCtl); }   // 16 (0x1002d580; P10: the original's override, which does not call the base).  AI-01: restart on master
+    virtual void Refresh() { m_n84 = 0; SimAIAfterLoadRefresh(m_pCtl); }   // 16 (0x1002d580; 1.4b's override does not call the base).  AI-01: restart on master
     virtual unsigned int GetClassID() { return SIMAISHIPNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMAISHIPNET_CLASSID || CSimAIFightNet::IsKindOf(id); }
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10025400
     virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x100252b0
 };
 
-// A point of a fight commander's lists (0xa8 bytes, vftable 0x10036858; ctor 0x10016950: this esi,
-// list eax; Reset 0x100169f0: this eax).
+// A point of a fight commander's lists (0xa8 bytes, vftable 0x10036858; ctor 0x10016950, Reset
+// 0x100169f0).
 class CAIPoint : public sAutoList
 {
 public:
@@ -132,10 +132,10 @@ public:
     union { int m_nA0; float m_fRange; };   // +0xA0
     union { int m_nA4; float m_fAngle; };   // +0xA4  bearing in the own frame
 
-    CAIPoint(sAutoList **list);                       // FITTED noinline (out of line in the original)
+    CAIPoint(sAutoList **list);
     virtual ~CAIPoint() { Reset(); }
-    void Reset();                                     // FITTED noinline (out of line in the original, this in eax)
-    inline void Clear()                                             // Reset's body (inlined by LTCG in cmdr_AIFight::vf30; FITTED)
+    void Reset();
+    inline void Clear()                                             // Reset's body (inlined in cmdr_AIFight::vf30)
     {
         m_nC = 0;
         m_n10 = 0;
@@ -144,9 +144,9 @@ public:
         SimUnlink(&m_Link);
         memset(&m_n64, 0, 16);
     }
-    CAIPoint &CopyFrom(CAIPoint *src);                                     // 0x10016a50 (this esi, src edi; our name)
+    CAIPoint &CopyFrom(CAIPoint *src);                                     // 0x10016a50 (our name)
     float MaxRate();                                                       // 0x10016710 (our name)
-    void SetUnit(sRefTarget *unit);                   // 0x10016780 (this ecx, unit eax; our name, noinline)
+    void SetUnit(sRefTarget *unit);                   // 0x10016780 (our name)
 };
 
 // The unit commander (0xd8 bytes, vftable 0x10036db0, 28 slots).
@@ -167,7 +167,7 @@ public:
 
     cmdr_AIUnit(sRuntimeInstance **list, sObject *owner);                  // 0x1001de30
     cmdr_AIUnit(cmdr_AIUnit &other);                                       // 0x1001df00
-    virtual ~cmdr_AIUnit();                                                // AIUnit.cpp (LTCG inlines it)
+    virtual ~cmdr_AIUnit();                                                // AIUnit.cpp (inlined in 1.4b)
     virtual unsigned int GetClassID() { return AIUNIT_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == AIUNIT_CLASSID || CSimLinked::IsKindOf(id); }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);        // 0x1001e250
@@ -178,10 +178,10 @@ public:
     virtual void CreateNet() { new CSimAIUnitNet(this); }
     virtual void Leave(int p);                                             // 26 0x1001e3a0
     virtual void LeaveFormation();                                         // 27 0x1001e410
-    void NextWaypoint();   /* 0x1001e4a0 (this esi; our name) */   void LeaveGroup();                                // 0x1001e380 (this eax; FITTED noinline: one caller, out of line in the original)
+    void NextWaypoint();   /* 0x1001e4a0 (our name) */   void LeaveGroup();                                // 0x1001e380
 
     inline CMisUnitsConfig *AIHost();                                     // SimAIHost.h
-    cmdr_AIUnit *Leader()                                                  // 0x1001e360 (this eax)
+    cmdr_AIUnit *Leader()                                                  // 0x1001e360
     {
         CUnitGroup *f = m_pRecord->m_pGroup;
         if (f && f->m_pLeader && f->m_pLeader != m_pRecord)
@@ -193,7 +193,7 @@ public:
 class cmdr_AIUnitClass : public CRuntimeProps
 {
 public:
-    cmdr_AIUnitClass();                                                    // AIUnit.cpp (LTCG inlines it)
+    cmdr_AIUnitClass();                                                    // AIUnit.cpp (inlined in 1.4b)
     virtual unsigned int GetClassID() { return AIUNIT_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -216,9 +216,9 @@ public:
     float     m_fF4;                        // +0xF4  a timer
 
     obj_Sensor *GetSensor(int type);        // sh3.exe's (0x4a50f0, Menu/NavMap.cpp): m_pD8's sensor of a type, or 0
-    cmdr_AIFight(sRuntimeInstance **list, sObject *owner);                 // AIFight.cpp (LTCG inlines it)
-    cmdr_AIFight(cmdr_AIFight &other);                                     // AIFight.cpp (LTCG inlines it)
-    virtual ~cmdr_AIFight();                                               // AIFight.cpp (LTCG inlines it)
+    cmdr_AIFight(sRuntimeInstance **list, sObject *owner);                 // AIFight.cpp (inlined in 1.4b)
+    cmdr_AIFight(cmdr_AIFight &other);                                     // AIFight.cpp (inlined in 1.4b)
+    virtual ~cmdr_AIFight();                                               // AIFight.cpp (inlined in 1.4b)
     virtual unsigned int GetClassID() { return AIFIGHT_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == AIFIGHT_CLASSID || cmdr_AIUnit::IsKindOf(id); }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);        // 0x10016ca0
@@ -251,17 +251,17 @@ public:
     virtual void vf33();                                                   // 33 0x10018170
     virtual void vf34(float dt);                                           // 34 0x10018d00
 
-    void ReleaseUnits();                              // 0x10018010 (this on the stack; FITTED noinline)
-    void Detect(CAIPoint *p, cmdr_AIUnit *u, float t);                     // 0x10016d40 (p in eax; our name)
-    void Activate(CAIPoint *p);                                            // 0x10016890 (p in esi; our name)
-    bool Engage(float *pos, float delay, float range);                       // 0x10018af0 (pos in eax; our name)
-    void Assign(wpn_Cannon *g, float yaw, float pitch, float range, float delay); // 0x100180d0 (g in eax; our name)
+    void ReleaseUnits();                              // 0x10018010
+    void Detect(CAIPoint *p, cmdr_AIUnit *u, float t);                     // 0x10016d40 (our name)
+    void Activate(CAIPoint *p);                                            // 0x10016890 (our name)
+    bool Engage(float *pos, float delay, float range);                       // 0x10018af0 (our name)
+    void Assign(wpn_Cannon *g, float yaw, float pitch, float range, float delay); // 0x100180d0 (our name)
 };
 
 class cmdr_AIFightClass : public cmdr_AIUnitClass
 {
 public:
-    cmdr_AIFightClass();                                                   // AIFight.cpp (LTCG inlines it)
+    cmdr_AIFightClass();                                                   // AIFight.cpp (inlined in 1.4b)
     virtual unsigned int GetClassID() { return AIFIGHT_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -269,8 +269,7 @@ public:
     }
 };
 
-// A link that holds a counter of its target (0x48 bytes, vftable 0x10036b1c; dtor 0x1001dcf0 and
-// the members below: this in esi).
+// A link that holds a counter of its target (0x48 bytes, vftable 0x10036b1c; dtor 0x1001dcf0).
 class CSimCountLink : public CSimLink
 {
 public:
@@ -278,8 +277,8 @@ public:
 
     CSimCountLink() { m_ppNotify = (void **)&m_pCount; m_pCount = 0; }
     ~CSimCountLink();                                                      // 0x1001dcf0
-    void Set(sRefTarget *t, int *count);                                   // 0x1001dc30 (this esi, t eax, count ecx; our name)
-    void Clear()                                                           // 0x1001dca0 (this esi)
+    void Set(sRefTarget *t, int *count);                                   // 0x1001dc30 (our name)
+    void Clear()                                                           // 0x1001dca0
     {
         if (m_pCount) {
             --*m_pCount;
@@ -311,15 +310,15 @@ public:
     int           m_n18C, m_n190;           // +0x18C
     int           m_n194;
 
-    cmdr_AIShip(sRuntimeInstance **list, sObject *owner);                  // 0x100193b0 (this esi)
-    cmdr_AIShip(cmdr_AIShip &other);                                       // 0x100194e0 (this esi, source eax)
-    virtual ~cmdr_AIShip();                           // 0x10019600; ??_G 0x100194c0 (FITTED noinline: STUB)
+    cmdr_AIShip(sRuntimeInstance **list, sObject *owner);                  // 0x100193b0
+    cmdr_AIShip(cmdr_AIShip &other);                                       // 0x100194e0
+    virtual ~cmdr_AIShip();                           // 0x10019600; ??_G 0x100194c0
     virtual unsigned int GetClassID() { return AISHIP_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == AISHIP_CLASSID || cmdr_AIFight::IsKindOf(id); }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);        // 0x10019ad0
     virtual sRuntimeInstance *Clone() { return new cmdr_AIShip(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x100196e0
-    virtual int Init();                               // 0x10019740 (FITTED noinline: STUB)
+    virtual int Init();                               // 0x10019740
     virtual void Update(float dt);                                         // 0x100199d0
     virtual void CreateNet();                                              // 0x100196f0
     virtual void Leave(int p);                                             // 26 0x10019d70
@@ -335,16 +334,16 @@ public:
     virtual void vf39();                                                   // 39 0x1001da20
     void ReshiftWaypoints();                                               // AI-01 (new)
 
-    void Unfollow();                                                       // 0x100190d0 (this edi; our name)
-    void DropFollowers();                                                  // 0x1001a800 (this eax; our name)
+    void Unfollow();                                                       // 0x100190d0 (our name)
+    void DropFollowers();                                                  // 0x1001a800 (our name)
 };
 
-// The ship commander's runtime class (ctor 0x10019340, this in esi; called by the derived
+// The ship commander's runtime class (ctor 0x10019340; called by the derived
 // commanders' class ctors).
 class cmdr_AIShipClass : public cmdr_AIFightClass
 {
 public:
-    cmdr_AIShipClass();                               // 0x10019340 (FITTED noinline)
+    cmdr_AIShipClass();                               // 0x10019340
     virtual unsigned int GetClassID() { return AISHIP_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

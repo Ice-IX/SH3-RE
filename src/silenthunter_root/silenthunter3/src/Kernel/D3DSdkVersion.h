@@ -4,8 +4,7 @@
 // The VS2022 build (stage 3a) takes d3d9.h from the Windows SDK, whose D3D_SDK_VERSION is 32 (as the December 2004
 // 9.0c headers); d3d9.dll may select version-dependent behaviour by it, so 3a keeps v2.0's 31.  A /D
 // cannot override d3d9.h's own #define, so the value is pinned here, after the header.  VS2022 only: under VC7.1
-// (the 9.0a headers) it is 31 already, and the includes are guarded with _MSC_VER >= 1900 (a VC7.1 #include takes a
-// $L number and moves code).
+// (the 9.0a headers) it is 31 already, and the includes are guarded with _MSC_VER >= 1900.
 // Used by OTLENG_dx.CPP (through KernelImpl_D3D.h) and MultiSample.cpp.
 #ifndef KERNEL_D3DSDKVERSION_H
 #define KERNEL_D3DSDKVERSION_H

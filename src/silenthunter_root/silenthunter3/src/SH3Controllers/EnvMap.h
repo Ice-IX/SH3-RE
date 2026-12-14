@@ -1,7 +1,6 @@
-// EnvMap.h - the "EnvMap" render controller: sphere-map texture coordinate generation on stage
-// 1 when the object's first material has a second texture (__FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\sh3controllers\EnvMap.h"; EngAlloc lines 24 (Clone) and 35
-// (CreateInstance) must stay).  Class names not attested except "EnvMap".
+// EnvMap.h - the "EnvMap" render controller: sphere-map texture coordinate generation on stage 1
+// when the object's first material has a second texture (name attested by __FILE__).  Class names
+// not attested except "EnvMap".
 #ifndef SH3CONTROLLERS_ENVMAP_H
 #define SH3CONTROLLERS_ENVMAP_H
 #include "SH3CtlCommon.h"

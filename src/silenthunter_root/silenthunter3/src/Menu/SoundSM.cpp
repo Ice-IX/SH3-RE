@@ -12,7 +12,6 @@
 #include "../game/gameinfo_decls.h"
 #include "../StateMachine/StateMachine.h"
 #include "MenuStub.h"
-    // FITTED (emission order), defined on the last line; see operator delete
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixCrewSoundVariant6, 1)   // A3-G2-25
 // The speech controller of a unit (sub-object 0x375d0e3e).
@@ -78,11 +77,6 @@ int g_soundSMUnused;                    // 0x5540a0: this TU's first plain .bss 
 // FUNCTION: SH3 0x0051c960  atexit destructor of g_SoundSMRegister
 CSoundSMRegister g_SoundSMRegister;
 
-// Defined here, in front of the first user of the argument parser: the object's import references
-// (sh3.exe's IAT load order, re/docs/sh3exe-link.md fableL1 / fableL2) have ~CActionRegister (the global
-// above), then SME::CAction's vftable (GetName, SetName, CGraphElem's DeleteMe: an import the image
-// drops with the vftable) and ??0CGraphElem / ??1CGraphElem, then the parser's members.  The first
-// constructor of an action class is therefore parsed here.
 inline CUboatStateAction::CUboatStateAction()
 {
     m_dist = FLT_MAX;
@@ -294,8 +288,6 @@ bool CPlayNumberAction::Execute(void *owner, char *args)
 // despite the reconstructed name).  The distance is cached and only recomputed when the player
 // changed or moved by more than 25 and either more than 2500 or more than could change the answer.
 // FUNCTION: SH3 0x00494be0
-//   (the guard reads m_7ec through a pointer (recipe 5) so the m_player compare reloads it; the base distance
-//   as one conditional expression keeps the ebx push inside the recompute block; `range >= m_dist')
 bool CUboatStateAction::IsBaseFar(double range)
 {
     CGameSim *sim; void **pl;
@@ -381,8 +373,7 @@ bool CUboatStateAction::Execute(void *owner, char *args)
     return false;
 }
 
-// The registration, last in the file (sh3.exe has it behind CEarthCoords' implicit operator=, which IsBaseFar's
-// use generates, and in front of ??_GCUboatStateAction: an end-phase function that follows the action code).
+// The registration, last in the file.
 // FUNCTION: SH3 0x00494a70
 CSoundSMRegister::CSoundSMRegister()
 {

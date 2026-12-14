@@ -1,7 +1,6 @@
-// GameCameras.h - camera tags of CameraManager.act (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\GameCameras.h"; EngAlloc lines
-// 32 and 63 must stay).  A CCamUserData controller marks a library object as the behaviour
-// of a camera type; the camera manager clones those objects.
+// GameCameras.h - camera tags of CameraManager.act (name attested by __FILE__).  A CCamUserData
+// controller marks a library object as the behaviour of a camera type; the camera manager clones
+// those objects.
 #ifndef CAMERA_GAMECAMERAS_H
 #define CAMERA_GAMECAMERAS_H
 #include "CameraManager.h"
@@ -37,8 +36,6 @@ ENG_ASSERT_SIZE(CCamUserData, 0x54);
 
 // The runtime class "CamUserData" (category 1002): one property, "Camera" (the camera type,
 // int at +0x40).
-// (The comment lines here are line-number padding: CreateInstance's EngAlloc must stay on
-// line 63, as in the original object.)
 //
 // Camera types (the "Camera" enum, also the index into CCameraManager's 28 entries):
 //   0 CommandRoomFree   1 Free             2 Periscope        3 InteriorFore

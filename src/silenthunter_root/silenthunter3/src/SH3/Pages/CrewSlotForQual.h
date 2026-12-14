@@ -5,9 +5,7 @@
 #ifndef SH3_PAGES_CREWSLOTFORQUAL_H
 #define SH3_PAGES_CREWSLOTFORQUAL_H
 
-// FITTED: the inline FindCrewSlotForQual both career objects saw.  LoadPlayerSubmarine and SetCampaignDate keep
-// comp/slot in the frame slots of dead locals, which cl does only when it has the callee's body (the address does
-// not escape); with a declaration only both lose MATCH.  Its out-of-line copy folds into CareerUtils' 0x43df60.
+// The inline FindCrewSlotForQual both career objects use.  Its out-of-line copy folds into CareerUtils' 0x43df60.
 // FUNCTION: SH3 0x0043df60
 inline void FindCrewSlotForQual(int* comp, int* slot, int qual)
 {

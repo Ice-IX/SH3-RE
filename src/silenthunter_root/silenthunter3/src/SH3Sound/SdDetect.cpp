@@ -1,5 +1,5 @@
 // SdDetect.cpp - "SonarSound": the active sonar ping heard from the ships that ping the player
-// (SH3Sound.act, __FILE__ .\SdDetect.cpp; EngAlloc lines 20, 47 and 63 must stay).
+// (SH3Sound.act).
 #include "SdDetect.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixSonarPingRanking, 1)
@@ -13,7 +13,6 @@ public:
     virtual unsigned int GetClassID() { return SDDETECT_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1);
 };
-//@@PAD 20
 // FUNCTION: SH3SOUND 0x100035e0
 sRuntimeInstance *SonarSoundClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
 { return new(__FILE__, __LINE__) SdDetect(list, id0); }
@@ -32,7 +31,6 @@ bool SdDetect::BeforeRender(sCamera *, Transform3D *, bool) { return true; }
 // Recalc: next ping in dist * 0.0013495 + 1 s (+2 s when not m_bActive); 0.0013495 = 2 / 1482: the echo's round trip at the speed of sound in water, dist in metres
 
 
-//@@PAD 47
 // FUNCTION: SH3SOUND 0x10003070
 SdDetect::SdDetect(sRuntimeInstance **list, unsigned int) : sRenderController(list)
 {
@@ -45,7 +43,6 @@ SdDetect::SdDetect(SdDetect &other) : sRenderController(other)
 {
     m_fTimer = other.m_fTimer; m_fDist = other.m_fDist; m_bActive = other.m_bActive; m_fSpeed = other.m_fSpeed; m_nCount = other.m_nCount;
     m_pPing = 0; m_pSonar = 0; m_pPlatform = 0; m_bInit = false;
-//@@PAD 63
     m_pLink = new(__FILE__, __LINE__) CListLink(&g_pDetectList, this);
 }
 

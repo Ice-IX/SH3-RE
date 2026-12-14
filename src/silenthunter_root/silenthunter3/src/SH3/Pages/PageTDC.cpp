@@ -130,7 +130,7 @@ bool CPageTDC::OnTubeButton(unsigned int id)
 // The eight salvo presets: section [Salvo] of the player boat's platform file "<name>.cfg",
 // keys "1".."8", each a list of tube numbers; becomes a tube bit mask for the TDC
 // (SetTubeData) and a caption of tube names (max 31 characters) on controls 0x3b1d0001.. .
-// FUNCTION: SH3 0x0047fce0 (the ini work nested under `if (plat)`, no early return: the name load and key[] zeroing order, permute.py)
+// FUNCTION: SH3 0x0047fce0
 void CPageTDC::LoadSalvos()
 {
     if (!g_pGame || !g_pGame->m_sim || !g_pGame->m_sim->m_player)

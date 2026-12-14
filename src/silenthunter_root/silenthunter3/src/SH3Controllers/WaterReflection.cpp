@@ -1,6 +1,5 @@
-// WaterReflection.cpp - "WaterReflection" (SH3Controllers.act, __FILE__ .\WaterReflection.cpp;
-// EngAlloc lines 21-26 must stay).
-#include "../Stability/Stability.h"   // Every function follows the original (2026-11-04); the ctors, Action and the render functions are DIFFs.
+// WaterReflection.cpp - "WaterReflection" (SH3Controllers.act).
+#include "../Stability/Stability.h"
 #include "WaterReflection.h"
 
 STAB_SWITCH(FixReflectionClipRestore, 0)    // A3-SIDE-03: default 0 (no stock or GWX object has a ClipPlane controller; mods only)
@@ -38,7 +37,7 @@ WaterReflectionClass g_WaterReflectionClass;
 // FUNCTION: SH3CONTROLLERS 0x10013220
 WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(other)
 {
-    struct WRPlane { float v[4]; };     // FITTED: the plane (normal, clip) is copied as one 16-byte struct (item 30)
+    struct WRPlane { float v[4]; };     // the plane (normal, clip) is copied as one 16-byte struct
     *(WRPlane *)m_vNormal = *(WRPlane *)other.m_vNormal;
     m_b68 = false;
     m_bReflection = other.m_bReflection;
@@ -57,7 +56,7 @@ WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(oth
 // FUNCTION: SH3CONTROLLERS 0x100132c0
 sRuntimeClass *WaterReflection::GetRuntimeClass() { return &g_WaterReflectionClass; }
 
-unsigned int g_WaterClipTexels[2] = { 0xFFFFFFFF, 0 };  // 0x1001f14c: its own 1x2 texels, inverted vs ClipPlane.cpp's (callcheck 2026-11-24)
+unsigned int g_WaterClipTexels[2] = { 0xFFFFFFFF, 0 };  // 0x1001f14c: its own 1x2 texels, inverted vs ClipPlane.cpp's
 unsigned int g_nWaterState;         // 0x1001f9a0  1: transparency set, 2: texgen set (for AfterRender)
 
 // FUNCTION: SH3CONTROLLERS 0x100132d0

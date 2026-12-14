@@ -2,8 +2,8 @@
 // SH3-Community-Patches): H.sie V16B1 (with LGN1, Stiebler, Makman94, Rubini and the others he credits),
 // Stiebler 4C (icons by SquareSteelBar), Tycho Sh3 Patch v3 and the GWX team's own edits.
 //
-// Compiled only into the community-patch build (build_cp.py defines CP_ENABLED); the byte-identical
-// build of sh3.exe never sees this file's code.  Schema and semantics: docs/community-patches/
+// Compiled only into the community-patch build (build_cp.py defines CP_ENABLED); a build without
+// CP_ENABLED never sees this file's code.  Schema and semantics: docs/community-patches/
 // communitypatches.ini.md; features: INVENTORY.md; work packages: PLAN.md.
 //
 // Rules for feature code (phase B):

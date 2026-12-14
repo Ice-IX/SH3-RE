@@ -11,11 +11,11 @@
 // (torpedo / shell room toggle); see Message at the end.
 // TU name reconstructed; code 0x47b060-0x47f8b0, .rdata 0x524ccc-0x524e87.
 // Message 0x47dd10 (0x1bf0 bytes; 0x47f830 is its shared epilogue) expands OPEN_BUTTON_MENU six times.
-// STUBs: 0x47b1c0, the ctor 0x47b710, 0x47c670, 0x47db50.  See TU_MAP_473d00-47f800.md.
+// See TU_MAP_473d00-47f800.md.
 #include "PagesF_ext.h"
 #include <math.h>
 #include "MenuUtils.h"
-extern const float g_layoutHead0 = 1.5f; extern const float g_layoutHead1 = 5.0f; extern const float g_layoutHead2 = 5.0f;   // our names (tc2 pass): the TU's plain .rdata head 0x524cc0..0x524ccb, before the MenuText vftable 0x524ccc; no code reads them
+extern const float g_layoutHead0 = 1.5f; extern const float g_layoutHead1 = 5.0f; extern const float g_layoutHead2 = 5.0f;   // our names: the TU's plain .rdata head 0x524cc0..0x524ccb, before the MenuText vftable 0x524ccc; no code reads them
 extern float g_gaugeRecord[12];                             // 0x5fd830 (game/gameinfo.cpp)
 char* FormatTime(long time);                                // SimData.dll (through its thunk)
 inline int GetUnitCategory(int type);
@@ -33,7 +33,6 @@ static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash f
 // The gui dials (Menu library; m_values[0] +0x10, [1], [5] +0x24, [8] +0x30, [9] are read).
 #include "../../Menu/Gui/GuiDials.h"
 
-  // FITTED (emission order), defined on the last line
 #ifdef CP_ENABLED                   // community-patch hook (stiebler.weather_meter, WP8; docs/community-patches/PLAN.md)
 #include "../../CommunityPatches/CPStieblerSim.h"
 #else                               // the byte-identical build: nothing (no include: it takes a $L number)
@@ -133,8 +132,7 @@ bool CPageLayout::IsCrewBarShown()
     return m_148[0][0] && m_148[0][0]->m_parent && m_148[0][0]->m_parent->m_state;
 }
 
-// FITTED (small, codegen-recipes item 160): the game pointer behind an assertion (`__assume` in the release build; its
-// text is not recoverable). Each use then walks m_sim / m_7ec again from the one register that holds g_pGame.
+// The game pointer behind an assertion (`__assume' in the release build; its text is not recoverable).
 inline CGame* GameL() { CGame* g = g_pGame; __assume(g); return g; }
 #define UnitsCfgChecked() (GameL()->m_sim->m_units)
 inline CLogText* FirstCrew(CMisUnitsConfig* c) { return (CLogText*)c->m_log3.GetEntry(c->m_log3.m_nCursor); }
@@ -320,7 +318,7 @@ CPageLayout::CPageLayout(MenuItem* parent, const char* name)
     m_594 = true;
     m_5ac = 0;
     for (int i = 0; i < 3; i++) {
-        // each pair is cleared by an inline memset (sh3.exe: its own xor edi,edi per pair, recipe 17)
+        // each pair is cleared by an inline memset
         memset(m_148[i], 0, sizeof(m_148[i]));
         m_160[i] = 0;
     }
@@ -618,7 +616,7 @@ inline bool IsUnderItemL(MenuItem* it, MenuItem* ref)
     return false;
 }
 
-// FUNCTION: SH3 0x0047c670 (with m_170 stored first the 0x403 branch of the first m_174 close gets its own return tail; the last walk starts from g_MenuFocus_p3, a copy as sh3.exe 0x47ca56; the career read written out in the loop (not CareerLayout()) fixes the counter/zero registers (permute.py); fableA2: both m_174 walks through IsUnderItemL)
+// FUNCTION: SH3 0x0047c670
 void CPageLayout::Update47c670()
 {
     for (int i = 0; i < 6; i++) {
@@ -878,11 +876,11 @@ void CPageLayout::UpdateClock(bool force)
 }
 
 // FUNCTION: SH3 0x0047d260 CPageLayout::`scalar deleting destructor'
-inline CPageLayout::~CPageLayout() { EngFree(m_16c); }   // FITTED (emission order: ??_G waits for it, end sweep 2; __forceinline keeps it inlined into ??_G)
+inline CPageLayout::~CPageLayout() { EngFree(m_16c); }
 
 // FUNCTION: SH3 0x0047d2b0
 void CPageLayout::OnOpen()
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{
     m_5b0 = FindByID(0x3f010011, 0, false);
     if (m_5b0)
         m_5b0->MenuText::SetText(m_118);
@@ -922,7 +920,7 @@ void CPageLayout::OnOpen()
 
 // FUNCTION: SH3 0x0047d450
 void CPageLayout::ResetAlpha()
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{
     MenuPage::ResetAlpha();
     Show(true, 0, true);
     SetStatus("");
@@ -948,7 +946,7 @@ void CPageLayout::ResetAlpha()
 
 // FUNCTION: SH3 0x0047d5b0
 void CPageLayout::Refresh()
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{
     CloseCrewMenu(0);
     MenuPage::Refresh();
     ShowLayoutItem(m_174, false, false);
@@ -968,7 +966,7 @@ void CPageLayout::Refresh()
 // marks, the hint flash and the clock.  m_5ac is the 1.5 s dark fade drawn after opening.
 // FUNCTION: SH3 0x0047d670
 void CPageLayout::Action(float dt)
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{
     if (m_state == 1) {
         m_5ac = m_5ac <= 0.0f ? 0.0f : m_5ac - dt;
         if (IsTimeStopped() && IsPageActive(0x21000000))
@@ -1055,7 +1053,7 @@ done:                                                                   \
 // A click on a layout item: the crew menu answers, then the commands and sub menus.
 // FUNCTION: SH3 0x0047d750
 bool CPageLayout::OnLayoutButton(unsigned int id)
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{
     switch (id) {
     case 0x3f340002:
         CloseCrewMenu(2);
@@ -1082,9 +1080,9 @@ bool CPageLayout::OnLayoutButton(unsigned int id)
 // [9] below 0.99).  The answer chosen with "always" checked is stored per category in the
 // gameplay settings (m_nAutoTargeting) and given automatically from then on.
 STAB_SWITCH(AutoEngageDefault, 1)       // GA-01
-// FUNCTION: SH3 0x0047db50 (an IsAbove test per arm, cross-jumped by cl; the explicit return after the menu setup lets cl push edi after the early returns)
+// FUNCTION: SH3 0x0047db50
 bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{
     if (!unit) {
         CloseCrewMenu(0);
         return false;
@@ -1153,7 +1151,7 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
 //                          unless the open menu was that page or the shell page (a toggle).
 // FUNCTION: SH3 0x0047dd10
 int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{
     switch (msg) {
     case SLIDER_UPDATE: {
         int v = m_188->m_104 - m_188->m_100;

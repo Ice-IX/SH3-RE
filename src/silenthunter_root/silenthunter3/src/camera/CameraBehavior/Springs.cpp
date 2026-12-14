@@ -1,5 +1,4 @@
-// Springs.cpp - "Spring" and "RotSpring" (CameraBehavior.act, __FILE__ .\Springs.cpp; EngAlloc
-// lines 29, 30 and 87 must stay).
+// Springs.cpp - "Spring" and "RotSpring" (CameraBehavior.act).
 #include <string.h>
 #include <math.h>
 #include "Springs.h"
@@ -17,8 +16,6 @@ inline void SprMul2(float *o, float s, float *a) { o[0] = s * a[0]; o[1] = s * a
 //   out  = pos + dt * (vel + dt * a)          (semi-implicit Euler)
 //   vel  = (out - pos) / dt
 // Steps longer than 0.03 s are split in halves recursively; dt == 0 stops the spring.
-//
-// (The "//" lines in this file are line-number padding for the EngAlloc calls on 29, 30, 87.)
 // FUNCTION: CAMERABEHAVIOR 0x1000a870
 CRuntimeSpring::CRuntimeSpring()
 {

@@ -4,7 +4,7 @@
 //
 // sh3.exe (build_exe.py, every mode with CP_ENABLED) exports CP_GetInterface.  A plugin finds it with
 //     GetProcAddress(GetModuleHandle(NULL), CP_INTERFACE_EXPORT)
-// (GetModuleHandle(NULL) is the exe).  No export (the Steam / vanilla / byte-identical exe), a NULL result, a
+// (GetModuleHandle(NULL) is the exe).  No export (the Steam / vanilla exe), a NULL result, a
 // version the plugin does not know or a smaller size: every community-patch feature of the plugin stays off
 // and the plugin is the original.  The exe reads communitypatches.ini once, at the start of WinMain, before it
 // calls SetUserPath (FileManager) and before the .act plugins load; the plugins never read the ini themselves.

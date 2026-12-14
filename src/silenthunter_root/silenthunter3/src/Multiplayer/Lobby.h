@@ -1,5 +1,5 @@
 // Lobby.h - the lobby of the multiplayer controllers, CLobby (reconstruction; the original header is not
-// attested).  FITTED: the names.  Lobby.cpp defines the members; the master creates it (Master.cpp) and the
+// attested; the names are ours).  Lobby.cpp defines the members; the master creates it (Master.cpp) and the
 // session page reads its session list through ILobby (PageNetSession.cpp).
 #ifndef MULTIPLAYER_LOBBY_H
 #define MULTIPLAYER_LOBBY_H

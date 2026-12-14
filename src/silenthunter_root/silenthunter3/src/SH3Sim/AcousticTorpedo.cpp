@@ -13,10 +13,9 @@
 #include "Hydro.h"
 #include <math.h>
 
-inline float SimSqr(float x) { return x * x; }   // FITTED
+inline float SimSqr(float x) { return x * x; }
 
-// The engine's fast 1/sqrt with one Newton step (out of line in the original, in Airplane's
-// range; its only caller is vf29 below).   // our name
+// The engine's fast 1/sqrt with one Newton step; its only caller is vf29 below.   // our name
 // FUNCTION: SH3SIM 0x10004330
 float SimRsqrt(float x)
 {
@@ -27,7 +26,6 @@ float SimRsqrt(float x)
 
 static amun_AcousticTorpedoClass s_AcousticTorpedoClass;
 
-// (inline members of Torpedo.h emitted in the Torpedo object in the original; our link emits them here)
 // FUNCTION: SH3SIM 0x10020ed0 amun_AcousticTorpedo::GetClassID
 // FUNCTION: SH3SIM 0x10020ee0 amun_AcousticTorpedo::IsKindOf
 // FUNCTION: SH3SIM 0x10020f30 amun_AcousticTorpedo::Clone
@@ -99,10 +97,7 @@ void amun_AcousticTorpedo::vf29(float dt)
                 float s = noise / (d2 * m_f124 + 1.0f);
                 if (s < best)
                     continue;
-                // (volatile here and on d[0]: the float stores the original makes around its
-                // standard-convention call of SimRsqrt; our link knows the callee and would keep s and
-                // d[0] on the x87 stack, unrounded.  d[1] (the propellers' height) stays unrounded in
-                // ours, rounded in the original: a 53-bit-only difference, docs/dll-rebuild/P9.md)
+                // s kept as a float across the SimRsqrt call, as 1.4b stores it there
                 float sv = s;
                 float r = SimRsqrt(d2);
                 d[0] *= r;

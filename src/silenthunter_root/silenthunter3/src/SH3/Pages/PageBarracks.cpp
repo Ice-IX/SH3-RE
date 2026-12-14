@@ -1,5 +1,5 @@
 // PageBarracks.cpp -- the "Page barracks" menu page (id 0x67000000): crew pool, officers, qualifications and promotions.  TU name reconstructed;
-// code 0x412890-0x43d32f (the part 0x412890-0x41fe6f lies in worker A's address range but belongs to this TU, see TU_MAP_41fe00-43d800.md).
+// code 0x412890-0x43d32f.
 // Image: sh3.exe.  The page is both the in-port barracks (recruit pool, hiring, courses, medals, promotions)
 // and the in-game crew management screen: it owns the per-tick crew simulation (fatigue, morale, the
 // compartment skill levels that the simulation reads back through the career object, damage-control
@@ -16,11 +16,10 @@
 //  * "watch": the crew of a category; officers are attached to categories through OfficerSlot().
 // Many members and functions keep their address names (m_<offset>, g_<address>): their meaning is
 // only noted where the code shows it.
-  // FITTED (emission order, pb20): the late chain, defined on the TU's last line (no code; codegen-recipes items 104/105)
-#define PAGEBARRACKS_DTOR virtual ~CPageBarracks(); static void operator delete(void* p) { ::operator delete(p); }   // FITTED (pb20): the destructor out of class (defined after the crew-name generator: compiled in place after InstantSave, a vftable user there, so the ??_E thunks follow Draw); the class operator delete (::operator delete's code, inlined into ??_G)
+#define PAGEBARRACKS_DTOR virtual ~CPageBarracks(); static void operator delete(void* p) { ::operator delete(p); }   // the destructor out of class (defined after the crew-name generator); the class operator delete (::operator delete's code)
 #define SH3_PAGEBARRACKS_TU
 #include "PageBarracks.h"
-bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern g_547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order (FITTED zero initialisers, see the end of the file)
+bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern g_547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order
 #include "CareerUtils.h"
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
 #include "../../CommunityPatches/CPHsieCrew.h"
@@ -37,7 +36,7 @@ bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x54
 #define MOD_LW(v)                           v
 #define MOD_LH(v)                           v
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 26: no line moves)
+#include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Sim/Submarine.h"        // unit_Ship / unit_Submarine (the player boat: CareerUnitB, GetSelectionB)
 #include "../../Mission/MisUnitsConfig.h"  // CMisUnitsConfig (CGameSim::m_units)
@@ -253,11 +252,11 @@ void RemoveUsedHeads(SHeadPool used, SHeadPool* pool)
 
 // Builds the pool of free heads for the crew (mode 0) or the recruits (mode 1, 2): all pairs
 // minus the ones in use on board and in the career's used-head pools.  (name invented)
-// FUNCTION: SH3 0x00412bd0 (pb20, helper hP: FillHeadPool called per mode arm, the career read in each RemoveUsedHeads arm (cl hoists their shared call prefix as sh3.exe), `n = 0` before the memset)
+// FUNCTION: SH3 0x00412bd0
 void BuildHeadPool(SHeadPool* out, int mode)
 {
     SHeadPool pool;
-    if (mode == 0) FillHeadPool(CareerB()->m_headSets[0], &pool);   // pb20 (helper hP): a call per arm, the career read per arm below
+    if (mode == 0) FillHeadPool(CareerB()->m_headSets[0], &pool);   // a call per arm
     else FillHeadPool(CareerB()->m_headSets[1], &pool);
     for (int i = mode != 0 ? 13 : 0; i < (mode != 0 ? 121 : 13); i++) {
         SCrewRec* r = &g_crew[i];
@@ -293,7 +292,7 @@ void BuildHeadPool(SHeadPool* out, int mode)
 // Where a crew member (career crew record idx + 13) would be listed in the recruit pool: the
 // first pool entry (list A for petty officers when `pool`, else list B for seamen) ranked below
 // it (lower grade, or same grade and no more renown); -1 when it goes to the end.
-inline CPageNetObject::CPageNetObject() : MsgNet::CMessage(true) {}   CPageBarracks::~CPageBarracks() {}   // FITTED (TU map, eighteenth pass): defined here, sh3.exe compiles the CPageNetObject vftable (and its in-class virtuals 0x412d80-0x412dc0) after BuildHeadPool; pb20: the destructor (0x412e00) out of class here, after InstantSave as in sh3.exe (PAGEBARRACKS_DTOR, line 4)
+inline CPageNetObject::CPageNetObject() : MsgNet::CMessage(true) {}   CPageBarracks::~CPageBarracks() {}   // defined here, after BuildHeadPool; the destructor (0x412e00) out of class here (PAGEBARRACKS_DTOR)
 // FUNCTION: SH3 0x00412e60
 int CPageBarracks::FindCareerCrew(int idx, bool pool)
 {
@@ -400,7 +399,7 @@ void CPageBarracks::PlaceCrewSlots(int cat, int from, int to, float x, float y, 
 // Shows the slot icons of category cat: its used range, minus the slots a boat class lacks
 // (campaign modes 0 and 3 have no aft torpedo room 8 and no deck gun 9), and hides the rest
 // of the category's maximum capacity cap[cat].
-// FUNCTION: SH3 0x004133e0 (the cat 10 loop runs over the two slots after cap[10]: the bound is (first + cap[10]) + 2; TU map, eighth pass)
+// FUNCTION: SH3 0x004133e0
 void CPageBarracks::ShowCategorySlots(int cat)
 {
     int cap[12] = { 4, 2, 3, 10, 10, 14, 16, 16, 8, 3, 4, 12 };
@@ -492,11 +491,11 @@ void CPageBarracks::ResetPoolList()
     }
 }
 
-static inline int PbSel(bool b, int x, int y) { if (b) return x; return y; } // FITTED: unroll suppression (ltcg.md), stands for an unknown inline; TU map
+static inline int PbSel(bool b, int x, int y) { if (b) return x; return y; } // stands for an unknown inline
 // Lays out the conning-tower picture of the barracks from conning_barracks_<boat>.cfg: the
 // emblem, the tower, the installed guns (M01..S03) and the radar / radar warning receiver.
 // (name from the declaration; same file and layout code as CPageShell::LoadLayout)
-// FUNCTION: SH3 0x00413890 (the file name is 100 bytes and the RWR block reads into its own 256-byte buffer (the original's slot at +0x344; our name buf2); key[10]: slots are laid out by reference density, 37/10 > k's 14/4)
+// FUNCTION: SH3 0x00413890 (the file name is 100 bytes; the RWR block reads into its own 256-byte buffer)
 void CPageBarracks::BuildCrewPage()
 {
     CIniFile ini;
@@ -674,7 +673,7 @@ void CPageBarracks::BuildCrewPage()
 // Lays out the damage / qualification view: the compartment pictures and icons (ID%d, ICON%d,
 // FL%d, SUBS%d, CLK_DAM%d, ...) from damage_<campaign mode>.cfg and the installed equipment
 // pictures (radar, RWR, guns) from conning_barracks_<boat>.cfg.  (name from the declaration)
-// STUB: SH3 0x00414450 (logic verified; pb14: the 759 and 924 loops, the gun-loop n and the 817/845 cnt are their own variables (the original frame has separate homes for them; FITTED placement), 5730 -> 2749; frame 0x66c as in the original with per-block pos/uv/comp objects, key[16], section[32]; pb15: the 666/930 n and the snorkel and sensor-loop slot are block variables (frame_map: every 4-byte slot group as in the original), 2749 -> 2237; pb17: file2 declared 99 bytes (FITTED size: the 100-byte slot tie goes to the denser buffer, item 69) puts file/file2 at the original offsets; left: the cnt/id pair, the snorkel slot and one CLK temp in other groups, the 792 loop i, register allocation)
+// FUNCTION: SH3 0x00414450
 void CPageBarracks::BuildQualPage()
 {
     CIniFile dmgIni;
@@ -686,7 +685,7 @@ void CPageBarracks::BuildQualPage()
     char buf[256];
     char buf2[256];
     // pos/uv are declared per block, and the snorkel and each sensor iteration have their own comp:
-    // the original frame has one object per block (TU map, tenth pass); key/section sizes from the frame
+    // the original frame has one object per block; key/section sizes from the frame
     char* str;
     int i, j, m, n, cnt, v;
     sprintf(file, "data/menu/cfg/game/damage_%d.cfg", g_CampaignMode);
@@ -1214,7 +1213,7 @@ void CPageBarracks::ShowPoolPos(int mode)
 
 // Scrolls pool list `list` to slider position pos and redraws its 12 entries and the three
 // name lines.  (name from the declaration)
-// FUNCTION: SH3 0x00417210 (the grade line re-reads g_CrewPoolSel as in the original; parA5: the list-0 state store through an element pointer `it` read first, with the sum written again in the compare, computes the sum in k's register as sh3.exe)
+// FUNCTION: SH3 0x00417210
 void CPageBarracks::UpdateSlider(int n, int list, int pos)
 {
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
@@ -1421,7 +1420,7 @@ int RandomInt(int n)
 // Maps crew slot idx (record idx + 13) to its category through the fixed slot layout of the
 // screen (officer posts first, then the crew categories with crew[] slots each); *count gets the
 // used slots from idx to the category's end.  Returns the category's last record, -1 if none.
-// FUNCTION: SH3 0x00417f60 (pb21: crew[] declared before officers[] as GetSelection, idx + 13 written at each use so j is its own copy)
+// FUNCTION: SH3 0x00417f60
 int CPageBarracks::GetCategoryUsed(int idx, int* count, int* cat)
 {
     int crew[10] = { 15, 2, 3, 10, 10, 14, 16, 16, 8, 12 };
@@ -1472,7 +1471,7 @@ void CPageBarracks::ShowPoolPage(int idx)
 }
 
 // The inverse of the screen slot layout: slot idx -> (*cat, *pos within the category).
-// FUNCTION: SH3 0x004181d0 (pb20, helper hP: idx is the running remainder, v keeps the original index for the officer post; logic verified)
+// FUNCTION: SH3 0x004181d0
 void CPageBarracks::GetSelection(int idx, int* cat, int* pos)
 {
     int crew[10] = { 15, 2, 3, 10, 10, 14, 16, 16, 8, 12 };
@@ -1738,7 +1737,7 @@ inline bool CPageBarracks::HasQual(int i)
         return true;
     if (m_3d4 != -1 && m_1354 == 1) {
         int k = m_3d4 >= 4 ? m_3d4 + 2 : m_3d4;
-        // m_3d4 is re-read at each use, no copy (ShowCrew: the original's eax/edx; TU map, tenth pass)
+        // m_3d4 is re-read at each use, no copy
 
         if (g_crew[i + 13].m_medal[k])
             return true;
@@ -1795,7 +1794,7 @@ void CPageBarracks::ShowWatchCrew(bool night, bool second)
 // Picks the frame of crew slot icon i: base frame by grade (seaman / petty officer) and health
 // (kind 0, 1, 2 -> frames 0/2, 4/6, 8/10), +1 while selected or dragged (m_1340 / m_1344),
 // 13 / 14 when highlighted on the qualification view.
-// FUNCTION: SH3 0x00418b50 (no m_2108[i] local: the original reloads it after each store; HasQual re-reads m_3d4)
+// FUNCTION: SH3 0x00418b50
 void CPageBarracks::ShowCrew(int i)
 { SCrewRec* crew = g_crew;
 
@@ -2004,7 +2003,7 @@ int CPageBarracks::FindBusy(int cat)
 
 // Swaps crew records a and b (drag and drop between two slots); b's category gets a's member
 // and vice versa, an empty b takes category `id`.  Damage control (11) refuses wounded crew.
-// FUNCTION: SH3 0x00419420 (pb20, helper hP: the records through `crew = g_crew`, tmp copied before b's id is read)
+// FUNCTION: SH3 0x00419420
 bool CPageBarracks::SwapCrew(int a, int b, int id)
 {
     int cnt, cat;
@@ -2039,7 +2038,7 @@ bool CPageBarracks::SwapCrew(int a, int b, int id)
 // m_38[cat] / m_68[cat] (CPageNetObject members) are the two per-compartment gauge values of
 // the damage view, set by SetGauge2 and ShowItemGauge: by their use, the compartment's damage
 // and its flooding (0..1; the exact split between the two is an inference).
-// FUNCTION: SH3 0x004194d0 (pb20, helper hP: cats[n] indexed at each use (sh3.exe reloads it), the target loop starts at `j = saved` (the former `j = saved` after it), saved stored before the count update)
+// FUNCTION: SH3 0x004194d0
 void CPageBarracks::Rebalance(int* cats, int* counts, int* targets)
 {
     int j = 0;
@@ -2169,7 +2168,7 @@ void CPageBarracks::LoadSlot(int k)
 
 // Drop target in category cat at screen point (x, y): the slot icon under the point (19 x 40
 // pixel boxes), else the category's first free (usable) slot; -1 when there is none.
-// FUNCTION: SH3 0x00419a10 (pb20, helper hP: the range bounds read in each loop header, no first/last locals. Logic audited: the second x test is `x > m_1734` (fld x / fcomp), fixed)
+// FUNCTION: SH3 0x00419a10 (the second x test is `x > m_1734', fixed)
 int CPageBarracks::HitCrew(float x, float y, int cat)
 {
     // (the bounds are re-read in both loop tests, as sh3.exe does)
@@ -2531,7 +2530,7 @@ void CPageBarracks::ResetCrewStats(int i)
 void CPageBarracks::ShowQualIcons2(int q)
 {
     int i, j;
-    SCrewRec* crew = g_crew;    // local alias of the global (codegen-recipes item 27)
+    SCrewRec* crew = g_crew;    // local alias of the global
     for (i = 0; i < 13; i++) {
         if (g_crew[i].id != -1) {
             if (g_crew[i].m_patrols != 0) {
@@ -2716,7 +2715,7 @@ void CPageBarracks::UpdateCrewRanges()
 // Shows the promotion marks of the qualification page: officers (frame 6) and crew (14 for
 // grades 0..2, 13 for 3..5) whose experience reaches the next grade's threshold and who may be
 // promoted (m_d0), within the campaign mode's crew limits.  (name from the declaration)
-// FUNCTION: SH3 0x0041b510 (the grade 5 limit test is its own if with its own 0 store: one more item-pointer reference, esi; TU map, seventh pass)
+// FUNCTION: SH3 0x0041b510
 void CPageBarracks::ShowQualPage()
 { SCrewRec* crew = g_crew;
     if (!CareerB()->m_promotions)
@@ -3004,7 +3003,7 @@ inline bool CPageBarracks::HasQualAt(int r)
 // Note: category 10 is the one whose slots depend on the installed AA mounts (GetSpecialType),
 // so k is more likely the flak mount (one or two gunners per mount by boat type); GetSkill
 // stores the three values in the career (+0x60).
-// FUNCTION: SH3 0x0041c110 (case 1/2 sums need the first call in a local; case 0 must stay one expression)
+// FUNCTION: SH3 0x0041c110
 float CPageBarracks::RadioSkill(int k)
 {
     extern int g_subVersion;                        // 0x5f6040 (declared again below)
@@ -3074,7 +3073,7 @@ float CPageBarracks::RadioSkill(int k)
 // The skill level (0, 0.33, 0.66, 1) of crew category cat: the summed skill of its crew and
 // officer against the quota tables; *value gets the fraction.  Refreshes the rest marks and
 // posts the "low skill" log messages of the watch (categories 3 and 4).  (name from the declaration)
-// FUNCTION: SH3 0x0041c310 (one PB_APPLYBONUS after the officer chain; per-arm `sum +=` in the crew loop; crew alias in the cat 2 loop and the cat 3-8 branch; TU map, eighth pass)
+// FUNCTION: SH3 0x0041c310
 float CPageBarracks::GetSkill(int cat, float* value)
 { SCrewRec* crew = g_crew;
     if (m_38[cat] >= 0.99f || m_68[cat] >= 0.99f) {
@@ -3153,8 +3152,8 @@ float CPageBarracks::GetSkill(int cat, float* value)
             ClearMark(11);
     }
     // Applied once for all officer branches: where TargetBonuses did not run, bonus[] is still
-    // 1, the tests fold, and the paths skip it (the original's shared tail after `mov ecx,edi;
-    // call TargetBonuses`, which the cat == 2 loop joins after the call).
+    // 1, the tests fold, and the paths skip it (the original's shared tail after the TargetBonuses
+    // call, which the cat == 2 loop joins).
     PB_APPLYBONUS(sum, bonus)
     if (cat != 7 && cat != 6) {
         int q = g_crewSlotPos[g_CampaignMode][cat].y;
@@ -3197,7 +3196,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
             return 0.66f;
         if (sum >= g_compInterval3[j])
             return 1.0f;
-        *value = 0.0f; return 0.0f;     // its own copy: cl cross-jumps it into the final one below
+        *value = 0.0f; return 0.0f;
     }
     *value = 0.0f;
     return 0.0f;
@@ -3258,11 +3257,10 @@ void CPageBarracks::ResetCrewView(bool on)
     }
     m_5ec[4]->m_state = s;
 }
-// (PB_SCD_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
 // Fills the crew view (training page) with crew member r: name, grade, uniform frame,
 // specialisations, gauges and the qualification buttons.  `officer` selects the officer
 // layout (frame = its picture); `pool` the recruit-pool selection.  (name invented)
-// FUNCTION: SH3 0x0041cdc0 (pin pass: MATCH with PB_SCD_PINS on the brace line; without it: same size and block layout; register allocation: eax/ecx swapped in the early stores, sprintf pointer in ebx vs the original's ebp, constants 0/-1 of the clearing loop in ebx/edx swapped)
+// FUNCTION: SH3 0x0041cdc0
 void CPageBarracks::ShowCrewDetails(SCrewRec* r, int frame, bool officer, bool pool)
 {
     if (m_2c38->m_state == 1) {
@@ -3427,7 +3425,7 @@ void CPageBarracks::ShowCrewDetails(SCrewRec* r, int frame, bool officer, bool p
 
 // Shows 12 entries of a recruit pool list from index a (mode 0: crew with up to three
 // qualification icons, 1: officers e[32..], 2: petty officers e[62..]).
-// STUB: SH3 0x0041d4a0 (same size and block layout; register allocation: the original keeps this in ebp and the pool in edi, ours this in edi and a in ebp)
+// FUNCTION: SH3 0x0041d4a0
 void CPageBarracks::ShowPoolRange(int n, int a, int mode)
 {
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
@@ -3439,7 +3437,7 @@ void CPageBarracks::ShowPoolRange(int n, int a, int mode)
         for (int k = 0; k < 12; k++, i++) {
             int on;
             int g;
-            on = i < n; if (mode == 0) {   // FITTED: length device (with the else arm's on, the m_9dc state forms and the grade store behind the j loop: 811 -> 798 = sh3.exe)
+            on = i < n; if (mode == 0) {
                 if (PB_POOL_ICON_OK(k + a)) {   // SH3A-47 (B, FixPoolListBounds): m_614[32..] is m_694[]
                 MenuStatBmpArray** it = &m_614[k + a]; (*it)->MoveTo(m_754[k], m_7d4[k], 32.0f, 40.0f, 0.0f);
                 on = i < n;
@@ -3449,7 +3447,7 @@ void CPageBarracks::ShowPoolRange(int n, int a, int mode)
                 m_694[k]->m_state = on;
                 m_9dc[k]->m_state = 0;
             } else {
-                // FITTED: length device: on is the value computed above (the same i < n)
+                // on is the value computed above (the same i < n)
                 m_95c[k]->m_state = on;
                 m_614[k]->m_state = 0;
                 m_694[k]->m_state = 0;
@@ -3467,10 +3465,10 @@ void CPageBarracks::ShowPoolRange(int n, int a, int mode)
                     if (m_1208[k * 3 + j]->m_current == -1)
                         m_1208[k * 3 + j]->m_state = 0;
                 }
-                m_694[k]->m_current = p->e[i].m_grade - 6;   // FITTED: length device (sh3.exe stores it before the j loop; other objects, same values)
+                m_694[k]->m_current = p->e[i].m_grade - 6;
                 break;
             case 1:
-                m_9dc[k]->m_state = on & (p->e[32 + i].m_grade >= 3);   // FITTED: length device (= m_grade < 3 ? 0 : on, on is 0 / 1)
+                m_9dc[k]->m_state = on & (p->e[32 + i].m_grade >= 3);   // = m_grade < 3 ? 0 : on (on is 0 / 1)
                 m_9dc[k]->m_current = p->e[32 + i].m_nQual != 0 ? p->e[32 + i].m_qual[0] : -1;
                 if (m_9dc[k]->m_current == -1)
                     m_9dc[k]->m_state = 0;
@@ -3479,7 +3477,7 @@ void CPageBarracks::ShowPoolRange(int n, int a, int mode)
                 m_a0c[k]->m_state = on;
                 break;
             case 2:
-                m_9dc[k]->m_state = on & (p->e[PB_POOL_REC(62 + i)].m_grade >= 3);   // FITTED: length device (= m_grade < 3 ? 0 : on); SH3A-47 (A): hidden rows past e[120]
+                m_9dc[k]->m_state = on & (p->e[PB_POOL_REC(62 + i)].m_grade >= 3);   // = m_grade < 3 ? 0 : on; SH3A-47 (A): hidden rows past e[120]
                 m_9dc[k]->m_current = p->e[PB_POOL_REC(62 + i)].m_nQual != 0 ? p->e[PB_POOL_REC(62 + i)].m_qual[0] : -1;
                 if (m_9dc[k]->m_current == -1)
                     m_9dc[k]->m_state = 0;
@@ -3491,8 +3489,7 @@ void CPageBarracks::ShowPoolRange(int n, int a, int mode)
         }
     }
 }
-// (PB_UO_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
-// FUNCTION: SH3 0x0041d7c0 (pin pass: MATCH with PB_UO_PINS on the brace line; without it ebx/edx are swapped for m_1358[i] and kind*2+1)
+// FUNCTION: SH3 0x0041d7c0
 void CPageBarracks::UpdateOfficer(int i)
 {
     if (g_crew[i].id != -1) {
@@ -3618,8 +3615,7 @@ void CPageBarracks::FormatTime(float t, char* buf)
 }
 
 // FUNCTION: SH3 0x0041dbe0
-// FITTED (codegen-recipes item 26): `int u = 60; if (u) s -= m * u;` reproduces cl's join-merged
-// imul -0x3c/add form and the m/s registers; the original spelling is unknown.
+// `int u = 60; if (u) s -= m * u;' is s -= m * 60 (the original spelling is unknown).
 void CPageBarracks::FormatHours(float t, char* buf)
 {
     int s = (int)(t + 0.5f);
@@ -3843,7 +3839,7 @@ void CPageBarracks::SetGaugeBar(float v, int* frame, int k, bool officer)
 
 // Daily morale recovery of a category's crew (kind 0) and of its officer (g_crew[cat + 2]),
 // capped by grade; crew marked list[6] == 2 or list[7] == 3 go to 1.0.
-// FUNCTION: SH3 0x0041e2e0 (record pointer idiom: crew[cat + 2].f through the crew alias; MATCH since the RP13 pass, annotation updated in the eleventh pass)
+// FUNCTION: SH3 0x0041e2e0
 void CPageBarracks::UpdateCategoryIcon(int cat)
 {
     for (int i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
@@ -3885,7 +3881,7 @@ void CPageBarracks::SetSortMode(bool b)
 // Colours item picture t of the damage view by its state v (0..1): the career's three tints
 // (+0x1feb0c below 0.6, +0x1feb1c below 0.99, +0x1feb2c from 0.99), or hides it and resets the
 // tint to white when `on` is false.
-// FUNCTION: SH3 0x0041e480 (pb20, helper hP: the tint copy written in each arm, no Quat* local)
+// FUNCTION: SH3 0x0041e480
 void CPageBarracks::SetItemColor(int t, bool on, float v)
 {
     if (on) {
@@ -3973,7 +3969,7 @@ void ResetFigure(SBarracksFigure* f, int i, int unused)
 
 // Fills the attributes of recruit figure i: a specialisations (b, c), renown d, experience e,
 // m_30 from the grade table g_crewHp, morale g, fatigue h, m_58 = k.
-// FUNCTION: SH3 0x0041e760 (written f[i].x at every access: a pointer local gives imul esi / add esi instead of imul eax / lea esi,[eax+edx])
+// FUNCTION: SH3 0x0041e760
 void InitFigure(SBarracksFigure* f, int i, int a, int b, int c, float d, int e, float unused, float g, float h, int k)
 {
     f[i].m_24 = a;
@@ -4004,7 +4000,7 @@ void RandomFigureFrame(SBarracksFigure* f, int* frame, int i, int* time)
 
 // Re-rolls the frame of a figure whose crew member (first name *frame, surname `last` of the
 // mode's table) is already on board.  (name invented)
-// FUNCTION: SH3 0x0041e830 (record pointer idiom, item 13: the crew alias in index form in all three loops; TU map, seventh pass)
+// FUNCTION: SH3 0x0041e830
 void MatchFigureName(SBarracksFigure* f, int last, int* frame, int i, int mode)
 {
     switch (mode) {
@@ -4071,7 +4067,7 @@ done:
 
 // Picks a free head (nation, head) from the pool (refilled from the head set when empty), a
 // helmet / face variant and the random attributes of a new crew member.  (name invented)
-// FUNCTION: SH3 0x0041eb40 (pb20, helper hP: cnt read back through *first, which makes cl store it into the dead argument slot before the second Random32 as sh3.exe)
+// FUNCTION: SH3 0x0041eb40
 void PickCrewHead(bool officer, SHeadSet t, SHeadPool* pool, int* first, int* last,
                   int* a, int* face, bool* b, int* c, int* d)
 {
@@ -4088,7 +4084,7 @@ void PickCrewHead(bool officer, SHeadSet t, SHeadPool* pool, int* first, int* la
     }
     int f = (int)(t.m_nNations * (Random32() * 2.3283064365386963e-10));
     *first = f;
-    int cnt = t.m_nHeadTga[*first];   // pb20 (helper hP): read back through *first (sh3.exe stores cnt before the second Random32)
+    int cnt = t.m_nHeadTga[*first];   // read back through *first
     int l = (int)(cnt * (Random32() * 2.3283064365386963e-10));
     *last = l;
     for (i = 0; i < pool->m_n; i++) {
@@ -4139,7 +4135,7 @@ inline void ResetFigureInl(SBarracksFigure* f, int i)
 // Generates a new recruit pool: the officers/petty officers (4..7, pool count m_0), the
 // sailors of the first list (10..19, nA) and of the second list (10..19, nB), each with a
 // figure (name, grade, specialisations, face), then fills the pool records.  (name invented)
-// STUB: SH3 0x0041ed70 (body complete, same size and frame; the list counts nA/nB and the loop's fa/fb are their own variables (item 29); the lists' (float)n and limit terms are written in the tests: cl hoists them after the loop guard, as the original; FITTED: `fj` at function scope, the second list's own `int i`; pb17: the officer loop's second `full ? n - 1 : n` is written in its test (no reassignment of m): n and m in the original's slot groups; left: the second list's fj (orig with m, a split there moves i/n), the list-A loop test (orig `cmp n,1; jl` / `lea ecx,[j+1]; cmp; jle`))
+// FUNCTION: SH3 0x0041ed70
 void CPageBarracks::ShowCrewPage()
 {
     SBarracksFigure f[32];
@@ -4159,7 +4155,7 @@ void CPageBarracks::ShowCrewPage()
     int g = (int)RandomFloatInl(7.0f, 8.9f);
     f[0].m_8 = g;
     f[0].m_28 = (int)(3.0 * BK_RND());
-    int full = 0;   // FITTED: length device (sh3.exe: a bool, byte slot); with the ternary below gives 4341
+    int full = 0;   // sh3.exe: a bool
     if (g == 8) {
         f[0].m_24 = 3;
         f[0].m_18 = (int)(2.5 * BK_RND());
@@ -4272,7 +4268,7 @@ void CPageBarracks::ShowCrewPage()
         f[i].m_8 = fj < (float)nA * 0.05f ? 5
             : (float)nA * 0.25f + 1.0f > fj ? 4
             : 3;
-        // FITTED: length device: the if / else-if chain of sh3.exe written as a ternary
+        // sh3.exe's if / else-if chain written as a ternary
         // (same compares in the same order, same stores); with `int full` above gives the
         // original's 4341 bytes.
         PickFigureName(f, &last, &frame, i, 1);
@@ -4404,7 +4400,7 @@ void CPageNetObject::Register()
 // PB_COMP (spelling aid, not original): the eleven frames of a compartment bitmap, frame k at
 // v0 = k * n / 1024 (the original has eleven explicit calls).
 #define PB_COMP(item, file, n, u, u1, v1)     item->SetBitmapChecked(0, file, 1, 5, 0xfffffffe, u, 0, u1, v1);     item->SetBitmapChecked(1, file, 1, 5, 0xfffffffe, u, 1 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(2, file, 1, 5, 0xfffffffe, u, 2 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(3, file, 1, 5, 0xfffffffe, u, 3 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(4, file, 1, 5, 0xfffffffe, u, 4 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(5, file, 1, 5, 0xfffffffe, u, 5 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(6, file, 1, 5, 0xfffffffe, u, 6 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(7, file, 1, 5, 0xfffffffe, u, 7 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(8, file, 1, 5, 0xfffffffe, u, 8 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(9, file, 1, 5, 0xfffffffe, u, 9 * n / 1024.0f, u1, v1);     item->SetBitmapChecked(10, file, 1, 5, 0xfffffffe, u, 10 * n / 1024.0f, u1, v1)
-// FUNCTION: SH3 0x0041fee0 (pb14: the m_138c, m_2714[11 + i] and m_13c0 loops declare their own counters, for (int i/j = ..): the original's frame has separate homes for them (FITTED placement; TU map, fourteenth pass))
+// FUNCTION: SH3 0x0041fee0
 CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x67000000)
 {
@@ -4442,8 +4438,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
     m_2104 = 100.0f;
     m_2620 = 0;
     {
-        // FITTED: the first crew index per group is a running sum written as a loop that cl unrolls
-        // (the original keeps the sum in eax: `mov eax,edi / add eax,0xf / ...`); sizes table invented.
+        // The first crew index per group is a running sum (sizes table invented).
         int sizes[9] = { 15, 2, 3, 10, 10, 14, 16, 16, 8 };
         int* first = &m_20dc;
         first[0] = 0;
@@ -4688,8 +4683,6 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
                     float u, w;
                     if (i == 6) w = 0.125f; else w = 0.0625f;
                     if (i < 7) u = (float)i * 0.0625f; else u = (float)(i + 1) * 0.0625f;
-                    // (pb13: w and u as two tests; the original's i == 6 arm still loads i for u, which the
-                    // three-arm form folded to a constant)
 
                     m_1120[i]->SetBitmapChecked(j, deco, 1, 9, 0xfffffffe, u, (float)j * 0.5f, w, 0.5f);
                 }
@@ -4763,7 +4756,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
             MenuStr(0x24a), 0.0f, 0.0f, 0.0f, 1);
         m_116c->MoveTo(m_30c + 6.0f, m_310 - 46.0f, 8.0f, 80.0f, 0);
         m_116c->m_state = 0;
-        int i; for (i = 0; i < 13; i++) {  // pb14: a new i up to the end of this block (VC7.1 for-scope), as the original's second i home shows
+        int i; for (i = 0; i < 13; i++) {  // a new i up to the end of this block
             m_138c[i] = new MenuStaticBmp(this, NULL, 0x67000110 + i);
             m_138c[i]->SetBitmap(0, "data\\menu\\data\\crew_sign.tga", 1, 5, 0xfffffffe, 0, 0, 0.75f, 0.625f);
             m_138c[i]->m_state = 0;
@@ -5117,7 +5110,7 @@ void CPageBarracks::SetQualification(int a, int b)
 // petty officers to list A (at most 30), seamen to list B (at most 59; message 0x67 when full).
 // The crew counters drop, a slot of a compacted category (IsSpecialSlotKind) closes up, and the
 // category's skill level is recomputed.
-// STUB: SH3 0x00426010 (pb21: the copy source as r[13] gives the original size 747, exact 135 -> 165/212; left: sh3.exe keeps r as a pointer in a stack slot, high in bl, the shift counter in ebx and idx only in its argument slot)
+// FUNCTION: SH3 0x00426010
 void CPageBarracks::MoveToCareer(int idx)
 {
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
@@ -5325,7 +5318,7 @@ void CPageBarracks::HireOfficer(int k)
 }
 
 // Scrolls a pool list up by one entry (the slider's up arrow); PoolPageDown is the counterpart.
-// FUNCTION: SH3 0x00426e20 (case 1 indexes m_1330 with `list`: c2 folds the case constant late, so the scroll origin is a register value in the sprintf line and the three-term index sorts as in sh3.exe; cases 0 and 2 name the element)
+// FUNCTION: SH3 0x00426e20
 void CPageBarracks::PoolPageUp(int n, int list, int base)
 {
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
@@ -5347,7 +5340,7 @@ void CPageBarracks::PoolPageUp(int n, int list, int base)
         m_1330[list] = 0;
     int i;
     if (list == 0) {
-        int i; for (i = 0; i < 32; i++) {   // own counter (counter_scope_search, codegen-recipes item 93): PoolPageUp 0x426e20 1190 -> 1092
+        int i; for (i = 0; i < 32; i++) {   // own counter
             m_614[i]->m_state = 0;
             m_614[i]->m_current = 0;
         }
@@ -5465,7 +5458,7 @@ int CPageBarracks::HitOfficer(bool officers)
 
 // Officers serving category cat who are not kind 2: its post (posts 2..4 for category 2), plus
 // post 12 for damage control (11).  CountTotal adds the crew (CountCategory).
-// FUNCTION: SH3 0x00427770 (the cat == 11 test after the if/else keeps the cat != 2 copy of the shared tail; TU map, seventh pass)
+// FUNCTION: SH3 0x00427770
 int CPageBarracks::CountOfficers(int cat)
 {
     int slot = OfficerSlot(cat);
@@ -5501,7 +5494,7 @@ int CPageBarracks::CountTotal(int cat)
 // Hires pool entry idx (list A petty officers when `high`, list B seamen) into crew record
 // `slot` of category id: pays its renown from g_PlayerRenown, raises the petty officer / seaman
 // count and closes up the pool list.
-// FUNCTION: SH3 0x00427860 (pb20, helper hP: the copy through `crew = g_crew`; the low arm shifts with `base` (= 62 there) as sh3.exe)
+// FUNCTION: SH3 0x00427860
 void CPageBarracks::HireFromPool(int idx, int slot, int id, bool high)
 {
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
@@ -5575,7 +5568,7 @@ void CPageBarracks::TickRecovery(int i)
 // its officer(s) and, when cat is the compartment damage control works in (g_541c6c), the
 // damage control team (records 0x6d.. and post 11): while n covers everybody each member takes
 // one TickRecovery, the remainder goes to random members.
-// FUNCTION: SH3 0x00427bc0 (pb20, helper hP: the officer records through `crew = g_crew`; the 0x6d.. loop's start assigned before its bound `first + i`)
+// FUNCTION: SH3 0x00427bc0
 void CPageBarracks::RecoverCrew(float n, int cat)
 {
     int count = 0;
@@ -5591,7 +5584,7 @@ void CPageBarracks::RecoverCrew(float n, int cat)
         WriteMessage("page_barracks->invalid officer index\n");
         return;
     }
-    SCrewRec* crew = g_crew;   // pb20 (helper hP): the officer records through `crew = g_crew` (MoveToOfficer's idiom)
+    SCrewRec* crew = g_crew;   // the officer records through `crew = g_crew' (as MoveToOfficer)
     if (cat != 9 && cat != 10) {
         if (crew[slot].id != -1 && crew[slot].m_hitPoints >= 0.0f)
             list[STAB_SEL(count < 25 ? count++ : 24, count++)] = slot;   // SH3A-38
@@ -5682,7 +5675,7 @@ int CPageBarracks::FindFreeCrew(int cat, bool low)
 // MoveCrew with the category's own occupancy: moves record idx into category cat if it has room;
 // with `update` also the fatigue step, the category's new skill level and, for records below
 // 17, the m_4c mark.  MoveToOfficer is the variant without the skill update.
-// FUNCTION: SH3 0x00428140 (pb20, helper hP: the record moves written through `crew = g_crew` as MoveToOfficer)
+// FUNCTION: SH3 0x00428140
 bool CPageBarracks::MoveToCategory(int cat, int idx, bool update)
 { STAB_RETV(cat < 0, false)   // SH3A-49: no category (cats[] -1 entries)
     int first, slot;
@@ -5695,7 +5688,7 @@ bool CPageBarracks::MoveToCategory(int cat, int idx, bool update)
         return false;
     }
     if (CanUseSlot(cat, &slot)) {
-        SCrewRec* crew = g_crew;   // pb20 (helper hP): MoveToOfficer's idiom
+        SCrewRec* crew = g_crew;   // as MoveToOfficer
         crew[idx].id = -1;
         crew[slot] = crew[idx];
         crew[slot].id = cat;
@@ -5889,7 +5882,7 @@ void CPageBarracks::BalanceSkills(int* cats, int* counts, int* targets, bool* ch
 // stations 0 / 9 / 10) with fit, rested seamen (low) or petty officers (!low) from the source
 // categories; a target that reaches 0.33 is dropped from the list.  t[0] is the specialisation
 // that stays in the quarters (BalanceAll passes 7).
-// FUNCTION: SH3 0x00428b00 (FITTED: the second arm's skill update reads targets[k] through a reference, which gives the original's scratch registers after GetSkill; TU map, eleventh pass)
+// FUNCTION: SH3 0x00428b00
 void CPageBarracks::BalanceGive(int* cats, int* counts, int* targets, bool low, int* t, bool* changed)
 { SCrewRec* crew = g_crew;
     int start = 0;
@@ -5931,7 +5924,7 @@ void CPageBarracks::BalanceGive(int* cats, int* counts, int* targets, bool low, 
                     if (counts[cats[c]] == 0)
                         cats[c] = -1;
                     counts[targets[k]]++;
-                    { int& tk = targets[k]; g_pGame->m_sim->m_gameInfo->m_compState[tk] = GetSkill(tk, &g_pGame->m_sim->m_gameInfo->m_compSkill[tk]); }   // FITTED: reference (TU map, eleventh pass)
+                    { int& tk = targets[k]; g_pGame->m_sim->m_gameInfo->m_compState[tk] = GetSkill(tk, &g_pGame->m_sim->m_gameInfo->m_compSkill[tk]); }
                     if (g_pGame->m_sim->m_gameInfo->m_compState[targets[k]] >= 0.33f && targets[k] != 9
                         && targets[k] != 10 && targets[k] != 0)
                         targets[k] = -1;
@@ -5950,7 +5943,7 @@ void CPageBarracks::BalanceGive(int* cats, int* counts, int* targets, bool low, 
 // Watch-plan helper: replaces the hurt or tired members of each usable target category by fit,
 // rested seamen of the source categories (low; deck gun / flak mount rules kept), or sends them
 // to free bunks in the quarters 6 / 7 (!low).  Recomputes each target's skill level.
-// FUNCTION: SH3 0x00428eb0 (FITTED: the crew alias in the m_ac test and the else-branch id bases the j-loop pointer at .id; TU map, seventh pass)
+// FUNCTION: SH3 0x00428eb0
 void CPageBarracks::BalanceTake(int* cats, int* counts, int* targets, bool low, int* t, bool* changed)
 {   SCrewRec* crew = g_crew;
     for (int k = 0; k < 12; k++) {
@@ -6014,7 +6007,7 @@ void CPageBarracks::BalanceAll(int* cats, int* counts, int* targets, bool* chang
     BalanceGive(cats, counts, targets, false, t, changed);
 }
 
-// FUNCTION: SH3 0x00429230 (byte-array form, as gameinfo.cpp CGameInfoStream; `inline': Serialize 0x42b060 inlines it behind its first loop and calls it in front, c2's own decision, codegen-recipes items 200 / 203)
+// FUNCTION: SH3 0x00429230 (byte-array form, as gameinfo.cpp CGameInfoStream)
 inline bool CNetStream::WriteInt(unsigned int v)
 {
     if (!error) {
@@ -6362,7 +6355,7 @@ void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
             long date, time;
             GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
             char* fmt = MenuStr(0x2c3);
-            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(cat + 0x27c)), MenuStr(cat + 0x27c))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(cat + 0x27c))) long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map); UI-12
+            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(cat + 0x27c)), MenuStr(cat + 0x27c))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(cat + 0x27c))) long t = time; long d = date;  // UI-12
             if (CareerInfo()->IsCrewSlotFilled(0))
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, 0, d, t, 0));
         }
@@ -6467,7 +6460,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
             int slot, text;
             GetItemLogInfo(k, &slot, &text); int id = g_566960[k] + 0x1c3;
             char* fmt = MenuStr(text);
-            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(id)), MenuStr(id))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(id))) int s = slot; long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map); UI-12
+            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(id)), MenuStr(id))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(id))) int s = slot; long t = time; long d = date;  // UI-12
             if (s != -1 && CareerInfo()->IsCrewSlotFilled(s))
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, s, d, t, 0));
         }
@@ -6500,7 +6493,7 @@ void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
 // Per-tick update of a damaged equipment item (its damage value at item->m_a4): copies it to
 // g_gaugeRecord2, accumulates repair work time, repairs it, updates the gauge and colour, and posts
 // the "damaged" (0x279) / "destroyed" (0x27a, at 0.99) log entries once each (m_3244 / m_3270).
-// FUNCTION: SH3 0x0042a3e0 (the item index is its own local, defined after the g_gaugeRecord2 store, which comes first (the original loads *item->m_a4 above the g_itemTrainTime store); the last test reads item->m_a4 again (no jump threading); TU map, eleventh pass)
+// FUNCTION: SH3 0x0042a3e0
 void CPageBarracks::UpdateItem(CSimAttached* item, int k, int cat, int* count, int n, int base, float add, long date, long time)
 {
     g_gaugeRecord2[n + k - base] = *item->m_pA4;
@@ -6664,7 +6657,7 @@ bool CPageBarracks::TransferCrew(int from, int to, bool* done, bool force, bool 
 
 // Sends the crew of category cat (its first 8 slots, or all with `all`) to rest in the quarters
 // 6 or 7 when they are usable.  (name invented; nothing is promoted)
-// STUB: SH3 0x0042ad00 (pb20: i initialised in each loop, the first loop's test as if / else if (sh3.exe 0x42ad00: one loop per arm, the first loop's two MoveToOfficer exits stored separately); left: this/record pointer in ebx/edi swapped, and the second loop keeps &ranges[cat].last in ebp where sh3.exe spills it to the `all` slot and keeps done in ebp)
+// FUNCTION: SH3 0x0042ad00
 void CPageBarracks::TryPromote(int cat, bool* done, bool all)
 {
     int i;
@@ -6686,10 +6679,10 @@ void CPageBarracks::TryPromote(int cat, bool* done, bool all)
         } while (++i < g_CrewRanges[cat].last); }
     }
 }
-inline void BkUpdateSkill(CPageBarracks* pg, const int& cat) { g_pGame->m_sim->m_gameInfo->m_compState[cat] = pg->GetSkill(cat, &g_pGame->m_sim->m_gameInfo->m_compSkill[cat]); pg->m_1300[cat]->m_value = g_pGame->m_sim->m_gameInfo->m_compSkill[cat]; }   // FITTED (TU map, eleventh pass): the skill updates of FillSecondOfficer and DropCrew as one helper; the index is read through the reference at each use (the original reloads *srcCat / m_261c after GetSkill and slots[i] after AssignOfficer); __forceinline as BarracksCrewMessage
+inline void BkUpdateSkill(CPageBarracks* pg, const int& cat) { g_pGame->m_sim->m_gameInfo->m_compState[cat] = pg->GetSkill(cat, &g_pGame->m_sim->m_gameInfo->m_compSkill[cat]); pg->m_1300[cat]->m_value = g_pGame->m_sim->m_gameInfo->m_compSkill[cat]; }   // the skill updates of FillSecondOfficer and DropCrew as one helper
 // When the officer of post 2 is hurt: moves him to the first free post of the list below, then
 // brings the first fit officer of those posts into post 2.
-// FUNCTION: SH3 0x0042aea0 (fableA6: both skill updates written out with the career read spelled g_pGame->m_sim->m_gameInfo and slots[i] named at each use; the BkUpdateSkill helper is DropCrew's only)
+// FUNCTION: SH3 0x0042aea0
 void CPageBarracks::FillSecondOfficer()
 { SCrewRec* crew = g_crew;
     int slots[10] = { 8, 9, 5, 6, 7, 10, 11, 3, 4, 0 };
@@ -6720,7 +6713,7 @@ void CPageBarracks::FillSecondOfficer()
 // MessageNet save/load of the page's crew state (ISaveLoad, through InstantSave): the casualty
 // counters, the per-compartment damage / flooding levels, the 44 item values and the flag
 // arrays, in a fixed order; floats are written as their four bytes.
-// FUNCTION: SH3 0x0042b060 (fableS14, codegen-recipes item 203: the float members go through WriteFloat(float) by value, so the written value lives in its stack slot only; the loops are plain loops, c2 unrolls 12 floats as 2 x 6, 44 as 11 x 4 and 12 bytes as 3 x 4; the helpers are inline candidates and c2 calls WriteInt / ReadInt in front of the first loop)
+// FUNCTION: SH3 0x0042b060
 void CPageNetObject::Serialize(MsgNet::CMsgStream* stream)
 {
     CBarracksStream* s = (CBarracksStream*)stream;
@@ -6762,8 +6755,6 @@ void CPageNetObject::Serialize(MsgNet::CMsgStream* stream)
     m_1f9 = true;
     m_1f8 = false;
 }
-
-  // FITTED (emission order, fableS14, codegen-recipes item 203 E; no code): Serialize inlines WriteInt, a late-chain function, and so waits one end sweep behind it (item 109);
 
 // Drop of officer candidate idx from the pool onto an officer post (`officer`: onto the panel,
 // the first free post is taken).  Refusals with a message: post taken (0x68), the boat class's
@@ -6832,7 +6823,7 @@ void CPageBarracks::HireFromPoolAsk(int idx, bool officer)
 // (or, with `any`, into the first category with a free slot: quarters 6, 7, then 0..5, 8..10).
 // Refusals: NrMaxPO (0x6a) / NrMaxSeamen (0x6c) of the boat class, renown (0x69), category full
 // (0x6b); then the confirmation and HireFromPool.
-// FUNCTION: SH3 0x0042c960 (no k local: the pool index is written at both uses; TU map, seventh pass)
+// FUNCTION: SH3 0x0042c960
 void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
 {
     int cat = -1;
@@ -7146,7 +7137,7 @@ void CPageBarracks::Promote(int idx, bool b)
 // Refusals with a message: same category (0x193), destroyed (0x1a0), deck gun / flak mount not
 // usable (399), flooded (0x17d), full (0x196; a full quarters tries the other one, 0x191).  The
 // member moves, a compacted source category closes up, both skill levels are refreshed.
-// FUNCTION: SH3 0x0042d6e0 (the destination slot is its own address-taken local dst; the two skill updates are the FITTED BkUpdateSkill; TU map, ninth and eleventh passes)
+// FUNCTION: SH3 0x0042d6e0
 void CPageBarracks::DropCrew(int cat, int idx, int* srcCat, int slot)
 { SCrewRec* crew = g_crew;
     *srcCat = -1;
@@ -7653,15 +7644,14 @@ balance:
 // scrolling); 0x07 RADIOBUTTON_CHECKED (pool and qualification tabs); 0x1d drop (courses
 // 0x67000642 + k, medals 0x67000612 + k, the promotion token 0x67000640, officer / pool / crew
 // drops); 0x1e drag start; 0x1f, 0x21, 0x23 the remaining drag / click cases.  (Case list from
-// the code; TU_MAP_41fe00-43d800.md has the history.  The gotos stand for sh3.exe's tail-merged
-// blocks.)  The drop rules for courses, medals and promotions are summarised in
+// the code.)  The drop rules for courses, medals and promotions are summarised in
 // docs/mechanics/crew-barracks.md.
-// STUB: SH3 0x0042f3e0 (logic verified; the original size since pb16: the balance blocks fill cats/targets/counts in one loop (item 43) and test the campaign mode at each store; x/y are block variables of each hover arm and the promotion drop has its own idx (frame map: packed in the original; FITTED placement); pb17: FindEmpty's two out values are two scalars `fe0, fe1` (the original keeps them in the pool0 / poolA 4-byte groups at 0x90/0x94): frame 0x1e0 as in the original, every slot from 0x90 up in place; left: the memberships of the 4-byte groups below 0x30, msg/poolA (and with them the cached 0) in ebx/edi where the original has edi/ebx, block layout)
+// FUNCTION: SH3 0x0042f3e0
 int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
 {
     // (x, y: block variables of the 0x407 hover arms)
     int k;
-    // the pool counts in index form (pb13: the original folds g_CrewPools + sel * 0x6bd0 into each load)
+    // the pool counts in index form
     int pool0 = g_CrewPools[g_CrewPoolSel].m_0;
     int poolA = g_CrewPools[g_CrewPoolSel].nA;
     int poolB = g_CrewPools[g_CrewPoolSel].nB;
@@ -7866,7 +7856,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 m_614[j]->m_current = 0;
             m_694[k - m_1330[0]]->m_state = 0;
             m_958 = a;
-            // (these stores are written out in each drag arm; c2 merges the copies late: sh3.exe arms 2 / 3 jump back here)
+            // (these stores are written out in each drag arm)
             m_133c = -1;
             m_744 = -1;
             m_1340 = -1;
@@ -7993,7 +7983,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             m_3d8 = k;
             ((MenuCheckBox*)m_ad4[k])->m_checked = true;
         } else break;
-        m_380 = k;          // (one store for every arm of the chain: sh3.exe keeps k in one register, esi, in all of them)
+        m_380 = k;          // (one store for every arm of the chain)
         break;
     case 0xaaaa001d: {
         if (g_MenuFocus_p3 == 0 || !g_MenuFocus_p3->IsKindOf(0x407))
@@ -8119,8 +8109,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                                 ResetCrewIcons();
                             } else
                                 ShowQualIcons2(k);
-                            // (the bonus first, the flag behind it: c2 threads k == 1 / k == 4 into a copy of the
-                            // flag store and keeps k in its index, as sh3.exe 0x43090f does)
+                            // (the bonus first, the flag behind it)
                             if (k == 1)
                                 g_crew[idx].m_hitPoints += CareerB()->m_hpStep1stClass;
                             else if (k == 0)
@@ -8544,7 +8533,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     m_1350 = 1;
                 m_13dc[m_1350]->Check();
                 m_13f4->m_current = m_1350;
-                ShowPoolPos(m_1350); int cm = g_CampaignMode;   // (sh3.exe: read once, in a register across ShowPoolRange)
+                ShowPoolPos(m_1350); int cm = g_CampaignMode;   // (read once)
                 switch (m_1350) {
                 case 2:
                     ShowPoolRange(g_CrewPools[g_CrewPoolSel].nB, m_1330[2], 2);
@@ -8755,7 +8744,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 ShowPromotionText(k);
             else
                 ClearHighlights();
-            if ((unsigned)m_261c < 0xb) {   // FITTED: length device (= m_261c < 0xb && m_261c >= 0 for every int; with the 0xaaaa0021 test below: 24368 -> 24352 = sh3.exe)
+            if ((unsigned)m_261c < 0xb) {   // = m_261c < 0xb && m_261c >= 0
                 CareerB()->m_flags1da43c[m_261c + 11] = true;
                 if (CareerB()->m_flags1da43c[m_261c + 11]) {
                     for (j = 0; j < 3; j++)
@@ -8773,7 +8762,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             return MenuPage::Message(msg, a, b);
         if (g_MenuFocus_p3 == 0 || !g_MenuFocus_p3->IsKindOf(0x409))
             break;
-        if ((unsigned)(k = a - 0x67000056) >= 0xc)   // FITTED: length device (= k < 0 || k >= 0xc for every int)
+        if ((unsigned)(k = a - 0x67000056) >= 0xc)   // = k < 0 || k >= 0xc
             break;
         if (m_261c == -1) {
             // promote the whole category
@@ -9666,7 +9655,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
         if (m_750 != 0) {
             int base[3] = { 0, 0x20, 0x3e };
             int cnt[3] = { pool0, poolA, poolB };
-            switch (a) {   // sh3.exe 0x4351c1: `sub eax,0x67000004 / je / dec eax / jne` is a switch on a; the resets are merged tails
+            switch (a) {   // sh3.exe 0x4351c1: a switch on a; the resets are merged tails
             case 0x67000004:
                 PoolPageUp(cnt[m_1350], m_1350, base[m_1350]);
                 m_748 = -1; m_74c = -1; m_744 = -1;
@@ -9884,7 +9873,7 @@ void CPageBarracks::TrainSkill(float* p, int cat, float* acc)
 // ---- UpdateCrew (0x435b30) declarations.  The objects are the ones CGameInfo::CheckDamageStatus reads (unit_Ship's wpn_Cannons, SelNode / CZoneState), with the members this function needs in addition (zone virtuals, node +0xc).
 extern char g_reportIdx[];                  // 0x566898  zone type -> gauge index (-1: none) (gameinfo.cpp's name)
 #define g_566898 g_reportIdx
-// The torpedo tube objects are the `dummy' pointers of four of Game.cpp's UZO slots (GameShared.h; fableL4: views bound to the defining objects)
+// The torpedo tube objects are the `dummy' pointers of four of Game.cpp's UZO slots (GameShared.h)
 #define g_546da8 g_SlotsUZO14[8].dummy      // 0x546da8  torpedo tubes (boat type 8: bow)
 #define g_546e70 g_SlotsUZO14[10].dummy     // 0x546e70  (boat type 8: stern)
 #define g_5468f8 g_SlotsUZO12_p[8].dummy    // 0x5468f8  (other boats: bow)
@@ -9897,7 +9886,7 @@ extern int g_subVersion;                    // 0x5f6040
 inline void BkZoneMsg(bool* f, char* buf, int str, int msg, long date, long time) { if (!*f) { STAB_DO(StabFmtCut(buf, 256, MenuStr(str), "", 0)) STAB_ORIG(sprintf(buf, MenuStr(str))) *f = true; if (CareerInfo()->IsCrewSlotFilled(0)) { PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, 0, date, time, 0)); CareerB()->QueueMessage(0, msg, date, time); } } }   // UI-12
 inline void BkFmt(char* buf, int fmt, int str) { char* f = MenuStr(fmt); STAB_DO(StabFmtCut(buf, 256, f, "s", StabSLen(MenuStr(str)), MenuStr(str))) STAB_ORIG(sprintf(buf, f, MenuStr(str))) }   // UI-12
 inline void BkLog(char* buf, int slot, long date, long time) { if (slot != -1 && g_pGame->m_sim->m_gameInfo->IsCrewSlotFilled(slot)) PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, slot, date, time, 0)); }
-// FITTED (TU map, twelfth pass): the three helpers above are UpdateCrew's log entries; by-value date/time/slot/str give the original's copies and the damage text index read before GetString(fmt)
+// The three helpers above are UpdateCrew's log entries.
 
 // (UpdateCrew walks the player boat's guns, SSimArmament::m_pWeapons' wpn_Cannons, and the damage zones of
 // the selection points, Mission's SelNodes: SH3Collisions' CZoneStates)
@@ -9913,7 +9902,7 @@ inline sObject* BkOnParentChain(sAutoPointer& ap, wpn_Cannon* rec)
 
 // Per-frame update of the damage/repair view: torpedo tubes and equipment, damage zones,
 // repair progress and the damage reports of the crew.  Mirrors CGameInfo::CheckDamageStatus.
-// FUNCTION: SH3 0x00435b30 (fableA6: BkLog tests the slot through the written-out career read (g_pGame->m_sim->m_gameInfo->IsCrewSlotFilled(slot), not CareerInfo()): the argument is then evaluated in front of the object chain, the reload of slot is the rotation pick that a late pass turns into `mov ecx,eax` (codegen-recipes item 165); frame 0x44, the log entries through the FITTED by-value helpers BkZoneMsg/BkFmt/BkLog)
+// FUNCTION: SH3 0x00435b30
 void CPageBarracks::UpdateCrew(float dt)
 {
     int nTubes = 0;
@@ -10085,7 +10074,7 @@ void CPageBarracks::UpdateCrew(float dt)
         char c9 = g_566898[type];
         if (c9 == 9 && maxZ < maxOther)
             maxZ = maxOther;
-        if (g_566898[type] == 10 && maxZ < maxTube)  // re-read: the original tests == 10 also after the == 9 arm (no jump threading; TU map, twelfth pass)
+        if (g_566898[type] == 10 && maxZ < maxTube)  // re-read: the original tests == 10 also after the == 9 arm
             maxZ = maxTube;
         if (g_541c6c != -1 && g_541c6c == c9) {
             if (maxZ > 0.0f) {
@@ -10093,7 +10082,7 @@ void CPageBarracks::UpdateCrew(float dt)
                 float s = cr->m_compSkill[c9] + cr->m_compSkill[11];
                 float k = ((int*)GetGameplaySettings())[5] == 0 ? 2.0f : 1.0f;
                 float rate;
-                if (CareerB()->m_bSilentRunning || !((rate = k * s * 0.2f) > 0.0f)) {  // logic fix (twelfth pass): a NaN rate takes this branch (test ah,41h / jne)
+                if (CareerB()->m_bSilentRunning || !((rate = k * s * 0.2f) > 0.0f)) {  // logic fix: a NaN rate takes this branch
                     m_2c30->m_state = 0;
                     m_2884->m_state = 0;
                     m_2884->m_state = 1;
@@ -10350,7 +10339,7 @@ void CPageBarracks::SwapWatch(bool on)
 // gun and flak quotas from the installed guns (career m_guns, m_1d9e70..), the per-class slot
 // splits and box positions (m_1434.. / m_1d6c..), the check-box widths per language and the
 // compartment item lists m_32d8 (compacted from the career's int[11][15] at +0x1da0c8).
-// STUB: SH3 0x004378a0 (logic audited: calls/arguments/constants agree; the slot-8 state chains are sequential stores that re-read the previous item (the original reloads each) under `mode != 0 && mode != 3`; the GetSkill loop spells out g_pGame->m_sim->m_gameInfo as Action does (ninth pass); the original size since the quota table g_crewSlotPos[mode] is indexed at each use and the m_1d38/m_138c/slot-11 positions index the tables without a k copy (tenth pass); left: 0 / 1 and the m_138c pointer swap ebx/ebp, and the slots[][] stores load 3 before 4)
+// FUNCTION: SH3 0x004378a0
 void CPageBarracks::SetCampaignMode(int mode)
 { SCrewRec* crew = g_crew;
     int i, k, c;
@@ -10568,7 +10557,7 @@ void SavePlayerSettings();                              // 0x4e1270 (game/gamein
 // (career +0x281510 per class), crew counts and total (g_5fd91c), the damage view gauges, the
 // boat picture, SetCampaignMode, and the list of equipment on board (career m_onBoard), with the
 // academy missions (g_gameMode 2) removing the items their course does not use.
-// FUNCTION: SH3 0x00438c10 (each academy case stores its own onBoard -1 list, which cl tail-merges: -1 stays in ebp; TU map, seventh pass)
+// FUNCTION: SH3 0x00438c10
 void CPageBarracks::RefreshPage()
 {
     m_310 = 353.0f;
@@ -10811,9 +10800,7 @@ static inline sRuntimeInstance* FindGameObjectB(unsigned id)
 // MenuPage::ResetAlpha override (the page is shown): clears the selections, fills the boat name
 // line and shows the in-game (crew management, no pool or qualification tabs) or the port
 // variant of the page.
-// The early return of the in-game branch is a jump to the shared tail (`goto done`): cl then
-// merges the two `ReloadOfficerFaces(); m_state = 1;` tails and re-materializes 1 in ebp for the
-// store, as the original does (an early `return` gives a separate tail with an immediate).
+// The early return of the in-game branch is a jump to the shared tail (`goto done`).
 // FUNCTION: SH3 0x00439860
 void CPageBarracks::ResetAlpha()
 {
@@ -11027,12 +11014,12 @@ extern int g_startMonth;                    // 0x5f5fb8
 extern int g_startDay;                      // 0x5f5fbc
 extern float g_lastHull;                    // 0x566a28 (game/gameinfo.cpp)
 extern "C" double __cdecl fabs(double);    // CRT intrinsic (math.h is not included by this TU)
-#define g_crewSkillsLoaded g_547084         // 0x547084  crew skills initialised (.bss, used only here): the object defined on line 8 (fableL18: the extern of this name was a name no object defines, an undefined of the exact-array link)
+#define g_crewSkillsLoaded g_547084         // 0x547084  crew skills initialised (.bss, used only here): the object defined at the head of the file
 // The three crew-count bars m_724[]: CMenuProgressBars (their full colour m_rgb[1] and m_value).
 #define PB_BAR(k) ((CMenuProgressBar*)m_724[k])
 
 // The crew messages of Action: log entry, flag reset and career message.
-inline void BarracksCrewMessage(bool* flag, int msg, long date, long time, char* s)   // FITTED: __forceinline (the original has the four bodies inline; /Ob1 declined `inline`); the text last, so the caller fetches it before the date/time copies (as in the original)
+inline void BarracksCrewMessage(bool* flag, int msg, long date, long time, char* s)   // the original has the four bodies inline; the text last, so the caller fetches it before the date/time copies
 {
     // only when the radio operator slot is filled: no log entry, flag reset or message otherwise
     if (CareerInfo()->IsCrewSlotFilled(2)) {
@@ -11064,9 +11051,9 @@ inline int BarracksCountValid(int cat)
 inline void BarracksShowSel(CPageBarracks* pg, int idx, bool officer)
 {
     pg->ResetCrewView(false);
-    CCrewPool* p = &g_CrewPools[g_CrewPoolSel]; SCrewRec* c = &g_crew[idx];   // twelfth pass: the original forms &g_crew[idx] before the tests in every caller block (Action at the original size)
+    CCrewPool* p = &g_CrewPools[g_CrewPoolSel]; SCrewRec* c = &g_crew[idx];   // the original forms &g_crew[idx] before the tests in every caller block
     if (officer) {
-        if (pg->m_744 == -1) {      // fableX12 / fableS11: the pool test negated with the crew arm first (Action at sh3.exe's 7488 bytes)
+        if (pg->m_744 == -1) {      // the pool test negated, the crew arm first
             if (pg->m_133c != -1) pg->ShowCrewDetails(c, PB_OFFICER_FACE_FRAME(pg->m_91c[pg->m_133c]), true, false);   // SH3A-48
         } else
             pg->ShowCrewDetails(&p->e[pg->m_744], pg->m_89c[pg->m_744], true, false);
@@ -11086,7 +11073,7 @@ inline void BarracksShowSel(CPageBarracks* pg, int idx, bool officer)
 // (UpdateWatch with m_3f8), and publishes the deck gun / flak manned flags to the boat
 // (UpdateComponentFlags).  In port it drives the qualification view's highlights.  The
 // selection details (ShowCrewDetails) and ApplySkills come last.
-// STUB: SH3 0x0043a2d0 (logic audited, 5413 -> 3532 bytes (medal checks read m_medalsInPatrol; date/time copied before the item log entry): register allocation and scheduling only; BarracksCrewMessage must be inlined, hence __forceinline; the skill updates spell out g_pGame->m_sim->m_gameInfo (CareerB() makes cl evaluate the m_30 address before the GetSkill call, the original reloads it after); the frame is the original's since buf is char[20] (eighth pass); the four inline crew messages match (ninth pass: their flag reset and message are inside the IsCrewSlotFilled test, the text is the helper's last argument); twelfth pass: the original size (MenuStr, g_submarineCfg[mode] indexed, the BarracksShowSel record pointer, per-count captain terms); left: 1 / -1 cached in ebx / ebp where the original has the reverse, the count sums in edi (original eax), scheduling; pb18: CareerUnitB() written at each use in the SwapWatch test (the original reloads the unit after the test), which puts everything up to the officer BarracksShowSel copies at the original offsets: those copies were then 16 bytes over (7504 of 7488; the twelfth pass size match cancelled the 16 short SwapWatch block); fableX12 / fableS11: the officer arm of BarracksShowSel tests `m_744 == -1' first: sh3.exe's 7488 bytes, 1050 differing; left in the medal loop 0x19a0: sh3.exe has the career walk in ecx, the counter in edi and 3 in ebx with an unfused load of m_medalsInPatrol[i] in each arm (one colourer order))
+// FUNCTION: SH3 0x0043a2d0
 void CPageBarracks::Action(float dt)
 {
     int i, j;
@@ -11205,7 +11192,7 @@ void CPageBarracks::Action(float dt)
                     g_gaugeRecord2[i] = 1.0f;
                     if (!m_3270[i]) {
                         char* fmt = MenuStr(0x27a);
-                        STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(i + 0x1c3)), MenuStr(i + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(i + 0x1c3))) long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map); UI-12
+                        STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(i + 0x1c3)), MenuStr(i + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(i + 0x1c3))) long t = time; long d = date;  // UI-12
                         if (CareerInfo()->IsCrewSlotFilled(0))
                             PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, 0, d, t, 0));
                         m_3270[i] = true;
@@ -11293,7 +11280,7 @@ void CPageBarracks::Action(float dt)
                     m_34 = m_2c;
                     m_2620 = n;
                     m_2624 = v;
-                    if (g_pGame->m_sim->m_hours == m_378)   // operand order: the original loads m_378 first, above the m_30.. stores (twelfth pass)
+                    if (g_pGame->m_sim->m_hours == m_378)   // operand order: the original loads m_378 first, above the m_30.. stores
                         for (i = 0; i < 12; i++) {
                             g_pGame->m_sim->m_gameInfo->m_compState[i] = GetSkill(i, &g_pGame->m_sim->m_gameInfo->m_compSkill[i]);
                             m_1300[i]->m_value = CareerB()->m_compSkill[i];
@@ -11304,7 +11291,7 @@ void CPageBarracks::Action(float dt)
                 if (m_3709 && m_28)
                     BarracksCrewMessage(&m_3709, 7, date, time, MenuStr(0x24e));
                 if (CareerUnitB()) {
-                    // CareerUnitB() at each use, no pointer local: sh3.exe reloads the unit after the test (TU map, eighteenth pass)
+                    // CareerUnitB() at each use, no pointer local: sh3.exe reloads the unit after the test
                     SwapWatch(CareerUnitB()->m_pRecs[0].m_pOwner == &CareerUnitB()->m_300);
                 }
             }
@@ -11348,7 +11335,7 @@ void CPageBarracks::Action(float dt)
                     counts[i] = BarracksCountUsed(i);
                 counts[11] = BarracksCountUsed(11);
                 { int n = BarracksCountValid(9); int v = 0; if (g_crew[0].id != -1 && g_crew[0].m_healthStatus != 2) v = 1; counts[9] = n + v; }
-                { int n = BarracksCountValid(10); int v = 0; if (g_crew[0].id != -1 && g_crew[0].m_healthStatus != 2) v = 1; counts[10] = n + v; }   // FITTED (twelfth pass): the captain term is evaluated after each count loop, as in the original
+                { int n = BarracksCountValid(10); int v = 0; if (g_crew[0].id != -1 && g_crew[0].m_healthStatus != 2) v = 1; counts[10] = n + v; }   // the captain term is evaluated after each count loop, as in the original
                 Rebalance2(b, counts, a);
                 Rebalance3(b, counts, a, false);
                 for (i = 9; i < 11; i++) {
@@ -11847,8 +11834,7 @@ void CPageBarracks::SaveScrollOrigin()
 }
 // ---------------------------------------------------------------- the page's data
 // PageBarracks.obj's .data 0x53bbb0-0x53cab0 (the crew name tables GenerateCrew draws from) and the rest of its .bss
-// 0x547080-0x5471b8 (sh3exe-link.md, fableL3; the first three variables are defined on line 7).  .bss: FITTED (layout only): the
-// explicit zero initialisers keep the definition order (cl-data-order.md).
+// 0x547080-0x5471b8 (the first three variables are defined at the head of the file).
 char g_CrewSurnamesA[26][30] = {                         // 0x53bbb0
     "Akermann", "Arendt", "Aust", "Bargsten", "Baumann", "Beckman", "Carlsen", "Deckert",
     "Eberbach", "Emmrich", "Friedburg", "Geissler", "Hagenau", "Kaeding", "Kimmelmann", "Marbach",

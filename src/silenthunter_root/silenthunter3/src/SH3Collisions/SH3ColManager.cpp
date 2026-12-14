@@ -58,10 +58,9 @@ public:
 
 SH3ColManagerClass g_SH3ColManagerClass;
 
-// r = tr * v with the grouping of the row sums that the original's inline copy at each site has (P7, read from the
-// original's code site by site: cl sorts a `+` chain's operands by temp numbers that depend on the context, so the
-// copies of one inline group differently; only parentheses fix the grouping).  The header's TransformPointInline
-// has the out-of-line TransformPoint's grouping (0x100016a0).  All rows before the stores (alias-safe).
+// r = tr * v with the grouping of the row sums that the original's inline copy at each site has (the copies
+// group differently).  The header's TransformPointInline has the out-of-line TransformPoint's grouping
+// (0x100016a0).  All rows before the stores (alias-safe).
 #define COL_XFORM(name, x0, x1, x2, y0, y1, y2, z0, z1, z2)                                         \
     static inline void name(float *r, float *tr, float *v)                                       \
     {                                                                                             \
@@ -72,9 +71,7 @@ SH3ColManagerClass g_SH3ColManagerClass;
         r[1] = y;                                                                                 \
         r[2] = z;                                                                                 \
     }
-// CollidePair's copies store z first, as the header's TransformPointInline (FLOAT_RESTORE.md 2026-11-30): cl then
-// computes the rows in the original's order x, y, z (with r[0] stored first it computed y, z, x).  The same values
-// either way (each row is computed on its own); only the instruction order follows the original's.
+// CollidePair's copies store z first, as the header's TransformPointInline (same values as COL_XFORM).
 #define COL_XFORM_P(name, x0, x1, x2, y0, y1, y2, z0, z1, z2)                                       \
     static inline void name(float *r, float *tr, float *v)                                       \
     {                                                                                             \
@@ -180,9 +177,8 @@ sRuntimeInstance *FindExplosive(sObject *obj, int depth)
 
 // FUNCTION: SH3COLLISIONS 0x1000a550
 // Sphere-sphere overlap: the depth, the contact point and the normal (fast 1/sqrt).
-// The bit tricks work on by-value copies (the helpers' parameters), so d2 itself stays an x87 value:
-// the compare and the Newton steps use the unrounded sum, as the original does (P7: with the alias
-// taken on d2 itself the sum was rounded to float first, 1 ulp off at 53-bit precision).
+// The bit tricks work on by-value copies (the helpers' parameters), so d2 itself is not rounded through
+// memory: the compare and the Newton steps use the unrounded sum, as the original does.
 static inline float ColInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; }
 static inline float ColSqrt(float f) { *(unsigned int *)&f = (*(unsigned int *)&f >> 1) + 0x1FBC4B00; return f; }
 float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, float *normal)
@@ -203,8 +199,8 @@ float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, fl
         if (point) {
             float y = ColInvSqrt(d2);
             y = (1.5f - y * y * d2 * 0.5f) * *r1 * y;
-            d[0] *= y;                      // the scaled direction goes through d (float-rounded,
-            d[1] *= y;                      // as in the original)
+            d[0] *= y;                      // the scaled direction goes through d (float-rounded)
+            d[1] *= y;
             d[2] *= y;
             point[0] = d[0] + c1[0];
             point[1] = d[1] + c1[1];
@@ -235,7 +231,6 @@ float LinePlane(float *p, float *dir, float *plane, float *out)
         return 0.0f;
     }
     *(SColVec3 *)out = *(SColVec3 *)p;
-    // FITTED: a whole-vector copy; written element-wise, cl hoists the copy common to both arms
 
     return FLT_MAX;
 }
@@ -262,7 +257,7 @@ void RelativeTransform(Transform3D &out, sObject *obj, sObject *root, Transform3
     MatrixProduct(out.m, out.m, tr.m);
 }
 
-// RelativeTransform as CollidePair has it in place (P7: the original's copies there sum the rows of the point
+// RelativeTransform as CollidePair has it in place (the original's copies there sum the rows of the point
 // transform in the reverse order, ColXformR).
 static inline void ColRelativeTransform(Transform3D &out, sObject *obj, sObject *root, Transform3D &tr)
 {
@@ -332,7 +327,6 @@ int RayHit(sObject *obj, unsigned int flags, CZoneState **zone, float *normal)
 {
     int res = -1;
     int res2 = -1;
-    // (P7: sObject::rtp named at each use, as the original reads its import slot only on the paths using it)
     if (obj->visible && (!obj->geometry || (obj->geometry->ID[0] && obj->geometry->ID[1]))) {
         float org[3], dir[3];
         org[0] = sObject::rtp.org[0] - obj->world.t[0];
@@ -452,7 +446,7 @@ sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, flo
                 for (int b = 0; b < mesh->m_nBoxes; b++) {
                     ClampToBox(lp, mesh->m_pBoxes[b].m_vMin, cp);
                     float e = ((lp[2] - cp[2]) * (lp[2] - cp[2]) + (lp[1] - cp[1]) * (lp[1] - cp[1]))
-                        + (lp[0] - cp[0]) * (lp[0] - cp[0]);    // P7: the original's grouping (24-bit: 1 ulp)
+                        + (lp[0] - cp[0]) * (lp[0] - cp[0]);    // the original's grouping
                     if (e < best * best) {
                         *(unsigned int *)&best = (*(unsigned int *)&e >> 1) + 0x1FBC4B00;
                         found = true;
@@ -506,9 +500,8 @@ void ImpulseOnSurface(CSimUnit *body, float rebound, float *p, float *n)
         t[2] = ln[2] - v[2];
         float tl = Normalize(t, t);
         VectorInverseRotate(ln, body->m_Frame.r.m, t);
-        // the friction limit in memory and scaled in two steps, as ImpulseBetween's (FLOAT_RESTORE.md 2026-11-30:
-        // the original stores factor * tl, then multiplies the stored value by 0.1; P7's one-product form rounded
-        // once, a plain float local made cl compute f first and keep the limit in a register)
+        // the friction limit in memory and scaled in two steps, as ImpulseBetween's (the original stores
+        // factor * tl, then multiplies the stored value by 0.1)
         float k[1];
         float &ft = k[0];
         ft = body->GetImpulseFactor(ln, p) * tl;
@@ -542,11 +535,9 @@ void ImpulseBetween(CSimUnit *a, CSimUnit *b, float rebound, float *pa, float *p
     va[2] -= vb[2];
     float vn = va[0] * n[0] + va[1] * n[1] + va[2] * n[2];
     if (vn < 0.0f) {
-        // P7: the impulse magnitude and the friction limit live in memory (float-rounded at every assignment,
-        // the limit scaled in two steps), as in the original (1 ulp at 53 / 64-bit precision otherwise).
-        // FLOAT_RESTORE.md (2026-11-30): the original stores j and reads it back for each imp[i]; as k[0] (and
-        // as a plain local, through a pointer helper, in a loop) cl multiplied n[0] by the unrounded register
-        // value.  `volatile` gives exactly the original's store and reloads (j is read four times, as there).
+        // The impulse magnitude and the friction limit live in memory (float-rounded at every assignment,
+        // the limit scaled in two steps), as in the original.  `volatile float j` keeps 1.4b's float rounding
+        // on x86 (a float returned in st(0) would otherwise stay unrounded); not needed on x64.
         float k[1];
         float &tl = k[0];
         volatile float j = -((rebound + 1.0f) * a->vf27(n, pa, (float *)b, pb) * vn);
@@ -583,9 +574,8 @@ void ImpulseBetween(CSimUnit *a, CSimUnit *b, float rebound, float *pa, float *p
     }
 }
 
-// r = a - b through pointers (CollidePair's contact normal, FLOAT_RESTORE.md 2026-11-30): the original reads both
-// contact points back from the hit record; written inline on hit->m_vPointA / m_vPointB, cl kept the just-stored
-// m_vPointB[0] on the x87 stack and subtracted the unrounded value (57.6 % of contacts differed at 64-bit).
+// r = a - b through pointers (CollidePair's contact normal): the original reads both contact points back
+// from the hit record, i.e. subtracts the stored (float-rounded) values.
 static inline void ColSub(float *r, float *a, float *b)
 {
     r[0] = a[0] - b[0];
@@ -837,7 +827,7 @@ hit:
 // objects.
 SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *source)
 {
-#define r (sObject::rtp)        // P7: the import named at each use (the original reads its slot per path)
+#define r (sObject::rtp)
     if (from) {
         float d[3];
         d[0] = to[0] - from[0];
@@ -1024,7 +1014,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
     s_RayHit.m_pColObj = 0;
     s_RayHit.m_n48 = 0;
     s_RayHit.m_vFrom[2] = s_RayHit.m_vPoint[2];
-    s_RayHit.m_pSource = source;        // P7: the source (ours had `from`, the ray's start point)
+    s_RayHit.m_pSource = source;
     s_RayHit.m_n4C = 0;
     s_RayHit.m_vPoint[0] = s_RayHit.m_vFrom[0];
     s_RayHit.m_vPoint[1] = s_RayHit.m_vFrom[1];
@@ -1258,8 +1248,8 @@ void SH3ColManager::Action(float dt)
             if (a->m_pBody && b->m_pBody) {
                 float pa[3], pb[3];
                 float *c = a->m_pBody->m_vCenter;
-                pa[0] = pair.m_vPointA[0] - c[0];       // P7: the difference first, then the scale (each
-                pa[1] = pair.m_vPointA[1] - c[1];       // float-rounded, as the original; 53-bit precision)
+                pa[0] = pair.m_vPointA[0] - c[0];       // the difference first, then the scale (each
+                pa[1] = pair.m_vPointA[1] - c[1];       // float-rounded, as the original)
                 pa[2] = pair.m_vPointA[2] - c[2];
                 pa[0] *= 10.0f;
                 pa[1] *= 10.0f;
@@ -1290,7 +1280,7 @@ void SH3ColManager::Action(float dt)
         ((TListNode<ColisionableObject> *)n)->owner->m_bCenterValid = false;
 }
 
-// In-class members (bound by sh3match):
+// In-class members:
 // FUNCTION: SH3COLLISIONS 0x1000a250
 // GetClassID
 // FUNCTION: SH3COLLISIONS 0x1000a870

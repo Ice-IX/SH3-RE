@@ -1,5 +1,5 @@
 // PlayerId.h - a player ID of the multiplayer controllers (reconstruction; the original header is not
-// attested).  FITTED: the names.  The members are defined in SessionInfo.cpp (the ctor / Reset /
+// attested; the names are ours).  The members are defined in SessionInfo.cpp (the ctor / Reset /
 // Serialize); the empty destructor is IcfFolds.cpp's (folded into 0x100085e0 by the original's link).
 // Client.cpp keeps the player list in them.
 #ifndef MULTIPLAYER_PLAYERID_H

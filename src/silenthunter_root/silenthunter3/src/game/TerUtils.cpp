@@ -8,7 +8,7 @@
 #include "../FileManager/FileManager.h"
 #include "TerUtils.h"
 #include <math.h>
-inline int FastFloatToIntT(float f) { f += 8388608.0f; return *(int*)&f & 0x7fffff; }   inline void GetMapSquare(double x, double z, int* lonSq, int* latSq, int* subX, int* subZ, float* offX, float* offZ) { *lonSq = FastFloatToIntT((float)floor((x + 21600000.0) * 8.333333333333334e-06)) - 180; *latSq = FastFloatToIntT((float)ceil((z + 10800000.0) * 8.333333333333334e-06)) - 90; double dx = fabs(x - *lonSq * 120000.0); double dz = fabs(*latSq * 120000.0 - z); double fx = floor(dx * 0.005); double fz = floor(dz * 0.005); *subX = FastFloatToIntT((float)fx); *subZ = FastFloatToIntT((float)fz); *offX = (float)(dx - fx * 200.0); *offZ = (float)(dz - fz * 200.0); }   // FITTED (pb25): MissionGenerator.cpp's 0x4bc480 body, inline there too; sh3.exe's GetHeight packs lat into a dead slot, which cl does only when it has the callee's body (the out-parameters do not escape, codegen-recipes item 116)
+inline int FastFloatToIntT(float f) { f += 8388608.0f; return *(int*)&f & 0x7fffff; }   inline void GetMapSquare(double x, double z, int* lonSq, int* latSq, int* subX, int* subZ, float* offX, float* offZ) { *lonSq = FastFloatToIntT((float)floor((x + 21600000.0) * 8.333333333333334e-06)) - 180; *latSq = FastFloatToIntT((float)ceil((z + 10800000.0) * 8.333333333333334e-06)) - 90; double dx = fabs(x - *lonSq * 120000.0); double dz = fabs(*latSq * 120000.0 - z); double fx = floor(dx * 0.005); double fz = floor(dz * 0.005); *subX = FastFloatToIntT((float)fx); *subZ = FastFloatToIntT((float)fz); *offX = (float)(dx - fx * 200.0); *offZ = (float)(dz - fz * 200.0); }   // 
 // Run-length decoders of the tile files: a count (char / short) n > 0 repeats the next byte n times, n < 0 copies -n literal bytes.  Return the bytes written.
 // FUNCTION: SH3 0x00506cf0
 int RleDecode8(char *dst, char *src, int len)
@@ -63,9 +63,7 @@ int RleDecode16(char *dst, char *src, int len)
 }
 
 // 0x530ac0: height in metres of every quantised height byte (s_heights), HEIGHT_MIN / HEIGHT_MAX / HEIGHT_SEA_IDX and
-#include "TerHeights.h"   // QuantizeHeight: a header Terrain.cpp includes too (sh3.exe has the table a second time in Terrain.obj, 0x5314f0; fableL4)
-// (the lines below keep the EngAlloc __LINE__ values: the table stood here)
-//
+#include "TerHeights.h"   // QuantizeHeight: a header Terrain.cpp includes too (sh3.exe has the table a second time in Terrain.obj, 0x5314f0)
 // Terrain tiles.  The world height map is cut into 1 x 1 degree tiles, stored per tile in
 // Data/Terrain/Data/<name>/ (<name> from GetTileName, e.g. "E010N54").  Map coordinates are the
 // terrain's integer units, 120000 per degree (GetMapSquare: x = longitude, z = latitude, north
@@ -82,7 +80,7 @@ int RleDecode16(char *dst, char *src, int len)
 // with * 0.1), so the game's globe has 120 km per degree and a sample every 200 m.
 #ifdef CP_ENABLED                   // community-patch hook (stiebler.shallow_water_asdic, WP8; docs/community-patches/PLAN.md)
 #include "../CommunityPatches/CPStieblerSim.h"
-#else                               // the byte-identical build: nothing (no include: it takes a $L number)
+#else                               // without the community patches: nothing
 #define CP_ASDIC_HEIGHT(h)
 #endif
 
@@ -99,9 +97,7 @@ int RleDecode16(char *dst, char *src, int len)
 // height data: <tile>RS.RL  (int unpacked size, then 8-bit RLE stream)
 // mask data:   <tile>MK.RL2 (int unpacked size, then 16-bit RLE stream)
 // (QuantizeHeight, the quantiser of a height in metres to the nearest s_heights entry at or above it: TerHeights.h)
-// (padding: keeps the EngAlloc __LINE__ values of the original)
 
-// (padding: keeps the EngAlloc __LINE__ values of the original)
 // Read a whole file from `offset` on into a new[] buffer (plain stdio, not the big-file
 // manager); 0 when the file is missing, shorter than offset, or the read comes up short.
 // FUNCTION: SH3 0x00506e40
@@ -125,7 +121,6 @@ char *LoadFilePart(char *file, int offset)
     }
     return data;
 }
-// (padding: keeps the EngAlloc __LINE__ values of the original)
 // DecodeHeights: size x size height bytes -> new[] heights in metres (s_heights lookup).
 // EncodeHeights: the inverse, each height quantised to the nearest table entry at or above it.
 // FUNCTION: SH3 0x00506ed0
@@ -151,11 +146,10 @@ unsigned char *EncodeHeights(float *src, int size)
         out[i] = QuantizeHeight(src[i]);
     return out;
 }
-// (padding: keeps the EngAlloc __LINE__ values of the original)
 // Upsample an n x n cell height grid (src: (n + 6)^2 samples, a 3-sample border round the
 // cells) by k: every cell becomes a bicubic Bezier patch through its 4 x 4 neighbourhood,
 // sampled k x k times, giving (n * k + 1)^2 heights.  LoadTile: n = 120, k = 5 -> 601 x 601.
-// STUB: SH3 0x00507670 (logic complete; fableS3: the loops run from 3 to n + 4 (sh3.exe's `cmp eax, 3' guard and m - 3 counts), the output origin is two running variables, the 4x4 copy indexes src directly (16 straight moves, frame 0x94 as sh3.exe); left: the colourer gives sh3.exe k / dim / stride / out the callee-saved registers, ours k / n / src / the IAT pointer)
+// FUNCTION: SH3 0x00507670
 float *UpsampleHeights(float *src, int n, int k)
 {
     int dim = n * k + 1;
@@ -238,7 +232,7 @@ void BezierPatch(float *ctrl, float *out, int n)
         p[3] = c3.z * t[2] + c3.y * t[1] + c3.x * t[0] + c3.w;
         float r = GetDefBezierTangents(p, 4, 1, 1, &rtan);
         GetBezierCoefs(row, p[1], p[2], rtan, r);
-        for (int j = 0; j <= n; j++, k++)   // FITTED: k++ in the loop header puts inc eax (j) before inc esi (k)
+        for (int j = 0; j <= n; j++, k++)
         {
             float s = (float)j / (float)n;
             float s2 = s * s;
@@ -302,7 +296,7 @@ void CTerrainTiles::Flush()
 
 #include "../Kernel/FastMath.h"   // RandomUnit
 // Polar ice: north of 85 N the whole tile becomes random heights of table index 56..71 (16..46 m); the 85 N tile gets a band of random depth (3..50 samples, changing every second column) from its north edge.  Seeded with m_id (repeatable), the global seed restored.
-// FUNCTION: SH3 0x005074b0 (pin pass: MATCH with the zero-trip pin on the brace line; without it sh3.exe adds m_data to m_sizeX * y before indexing with x and uses ecx/edx the other way round in the lat == 85 branch)
+// FUNCTION: SH3 0x005074b0
 void CTerrainTiles::AddPolarIce(CTerrainTile *tile)
 {
     if (tile->m_lat > 85)
@@ -343,7 +337,6 @@ void CTerrainTiles::AddPolarIce(CTerrainTile *tile)
 // FUNCTION: SH3 0x00507a80
 // CTerrainTile::`scalar deleting destructor'
 
-// (padding: keeps the EngAlloc __LINE__ values of the original)
 // Load one tile through the big-file manager (see the pipeline at the top of the file).  Every
 // failure (missing file, wrong unpacked size, out of memory, RLE size mismatch) logs an
 // "ERROR!" line through WriteMessage and returns 0.  The new tile is linked at the cache head.
@@ -399,7 +392,6 @@ CTerrainTile *CTerrainTiles::LoadTile(int lon, int lat)
         return 0;
     }
     delete[] data;
-    // (padding: keeps the EngAlloc __LINE__ values of the original)
     // coarse heights unpacked (126 x 126 bytes); now the 601 x 601 land/water mask
     sprintf(buf, "Data/Terrain/Data/%s/%sMK.RL2", name, name);
     maskData = 0;
@@ -450,7 +442,6 @@ CTerrainTile *CTerrainTiles::LoadTile(int lon, int lat)
         return 0;
     }
     delete[] maskData;
-    // (padding: keeps the EngAlloc __LINE__ values of the original)
     // metres -> x5 Bezier upsampling -> coastline mask -> requantised 601 x 601 bytes
     float *coarse = DecodeHeights((unsigned char *)heights, TILE_HEIGHT_RES);
     delete[] heights;
@@ -509,7 +500,7 @@ CTerrainTile *CTerrainTiles::GetTile(int lon, int lat)
 // Terrain height in metres at map position (x, z): the 200-unit sample cell is split along its
 // diagonal into two triangles and the height is interpolated linearly on the triangle holding
 // the point (0.005 = 1/200).
-// FUNCTION: SH3 0x00507f70 (each return assigns its result to the float h: the assignment narrows the value (c2 IL op 269, as a (float) cast or a float local would) after the final add, so h2 / h3 stay on the x87 stack and are popped after it, as in sh3.exe; codegen-recipes item 139)
+// FUNCTION: SH3 0x00507f70
 float CTerrainTiles::GetHeight(double x, double z)
 {
     int lon, lat, sx, sz;

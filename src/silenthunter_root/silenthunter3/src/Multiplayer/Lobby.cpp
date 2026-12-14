@@ -16,9 +16,6 @@
 
 #include "Lobby.h"             // ILobby, CLobby
 
-// The members are defined in address order (twenty-first pass): the original emits each one at its
-// place in the file (none of them is an in-class body).
-
 // FUNCTION: MULTIPLAYER 0x10007850
 int CLobby::IsConnected()
 {

@@ -1,15 +1,12 @@
-// Placeholder1.cpp - FITTED (not recovered source), for the from-source link only
-// (re/layouts/sh3collisions_src.py); not part of the hybrid relink (re/layouts/sh3collisions.py).
+// Placeholder1.cpp - not recovered source.
 //
 // The original's Rich header counts 313 import records (Import0) for the 232 imports it keeps: 81
-// imports were referenced only by functions /OPT:REF discarded (phantoms, docs/sh3collisions.md).
-// Which functions those were is unknown.  Placeholder1-4.cpp stand for the discarded callers: one
-// unreferenced (hence discarded) function per phantom import, with the per-DLL counts of the
-// hybrid's fit (layouts/sh3collisions_phantoms.json): Kernel 36 here, MessageNet 23 in
-// Placeholder2.cpp, Utils 13 and property 5 in Placeholder3.cpp, MSVCP71 3 and MSVCR71 1 in
-// Placeholder4.cpp.  The callees are exports SH3Collisions.act does not import; they are not
-// evidence.  The four objects also take the four Rich C++ object slots the 18 game TUs and the
-// CRT leave (25).
+// imports were referenced only by functions /OPT:REF discarded (docs/sh3collisions.md).  Which
+// functions those were is unknown.  Placeholder1-4.cpp stand for the discarded callers: one
+// unreferenced function per such import (Kernel 36 here, MessageNet 23 in Placeholder2.cpp,
+// Utils 13 and property 5 in Placeholder3.cpp, MSVCP71 3 and MSVCR71 1 in Placeholder4.cpp).
+// The callees are exports SH3Collisions.act does not import; they are not evidence.  Nothing
+// here is used.
 
 struct sMaterial;
 struct sRuntimeInstance;
@@ -59,7 +56,7 @@ __declspec(dllimport) void __cdecl VersorAngleToQuat(Quat &, Quat &);
 __declspec(dllimport) void __cdecl copyoverlap(void *, void *, int);
 __declspec(dllimport) unsigned int __cdecl dwrev(unsigned int);
 
-void ColPhantomKernel(Quat &q, Transform3D &tr, float (&v)[3], float (&m)[3][3], int &a)    // FITTED
+void ColPhantomKernel(Quat &q, Transform3D &tr, float (&v)[3], float (&m)[3][3], int &a)
 {
     ActivateMaterial(0, false);
     BufferSwap();

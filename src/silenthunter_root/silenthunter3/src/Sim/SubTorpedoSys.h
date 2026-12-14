@@ -9,7 +9,7 @@ class amun_Torpedo;   // Torpedo.h
 #define SUBTORPEDOSYS_CLASSID   0x372026E5
 
 
-// A tube (0x38 bytes).   // FITTED
+// A tube (0x38 bytes).
 // The named members overlay the int arrays the copy, the save and the loader use.
 struct STorpTube
 {
@@ -38,7 +38,7 @@ struct STorpTube
     };
 };
 
-// A tube bank (bow, stern; 0x20 bytes).   // FITTED
+// A tube bank (bow, stern; 0x20 bytes).
 // A torpedo room: m_n0/m_p4 the storage places (torpedo prototypes, 0 = empty), then the load and
 // transfer times, crew factor, damage value, the tube being loaded and the launch interval.
 struct STorpBank
@@ -53,7 +53,7 @@ struct STorpBank
     union { int m_n1C; float m_fLaunchWait; };         // +0x1C  the launch interval left
 };
 
-// 12 bytes.   // FITTED
+// 12 bytes.
 // An external reserve: m_n0 places, m_p4 the stored types, m_p8 each place's transfer progress
 // (1 = just started, counts down to 0 when the torpedo is inside).
 struct STorpPair
@@ -85,7 +85,7 @@ public:
     float      m_f144;                      // +0x144  1.2: "eject_time" (s)
     int        m_n148;                      // +0x148  pending work: bit 0 reload/transfer, bit 1 launch
 
-    wpn_SubTorpedoSys(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in esi)
+    wpn_SubTorpedoSys(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_pTubes = 0;
         m_nTubes = 0;
@@ -107,8 +107,8 @@ public:
     }
     wpn_SubTorpedoSys(wpn_SubTorpedoSys &other);                           // 0x10011d70
     virtual ~wpn_SubTorpedoSys();                                          // 0x10011f60, ??_G 0x10011d50
-    // The tube's compartment is flooded (its damage value over 0.6; this ecx, i eax).   // our name
-    bool TubeFlooded(int i)                           // 0x10011490 (FITTED noinline: out of line in the original, 3 callers)
+    // The tube's compartment is flooded (its damage value over 0.6).   // our name
+    bool TubeFlooded(int i)                           // 0x10011490 (3 callers)
     {
         return m_bMaster && *m_pTubes[i].m_pRoom->m_pA4 > 0.6f;
     }
@@ -130,9 +130,9 @@ public:
     virtual void vf33();                                                   // 0x10013000
     virtual void vf34(STorpTube *t, int type);                             // 34 0x10012900
 
-    void LoadTube(STorpTube *t, amun_Torpedo *type);                       // 0x10012830 (t edi, type on the stack)
-    void Reload(float dt);                                                 // 0x10013360 (this and dt on the stack)
-    void Launch(float dt);                                                 // 0x10013690 (this ebx)
+    void LoadTube(STorpTube *t, amun_Torpedo *type);                       // 0x10012830
+    void Reload(float dt);                                                 // 0x10013360
+    void Launch(float dt);                                                 // 0x10013690
 };
 
 #endif // SIM_SUBTORPEDOSYS_H

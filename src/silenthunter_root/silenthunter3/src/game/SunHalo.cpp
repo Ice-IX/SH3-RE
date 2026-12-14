@@ -1,7 +1,7 @@
 // SunHalo.cpp - sun halo with occlusion query; full-screen post effects (sh3.exe 0x5037f0-0x5046ff).
 #include "SunHalo_pch.h"            // Kernel.h, FileManager.h, SunHalo.h: this TU's precompiled header (game/build.json tu_options)
 // Part of sh3.exe (game library).  CSunHalo: the glow sprite over the sun, faded by GPU occlusion queries; CEffectsConfig and
-// CGameSim::RenderPostEffect: the full-screen water-droplet / blur / glare effects (data\cfg\effects.cfg).  (Lines 1-14 fixed: __LINE__.) (scene.h is included behind the destructor: see SunHalo_pch.h)
+// CGameSim::RenderPostEffect: the full-screen water-droplet / blur / glare effects (data\cfg\effects.cfg).
 #include "../Stability/Stability.h"
 // FUNCTION: SH3 0x005037f0
 CSunHalo::CSunHalo(sObject *sun, char *texture) : m_material((unsigned int)-2, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0)
@@ -28,7 +28,7 @@ CSunHalo::~CSunHalo()
 #include <math.h>
 
 // sPoint (DrawPrimitive vertex, 0x3c bytes) comes from Kernel.h.
-#include "scene.h"                  // CGameSim::LoadEffects/ReleaseEffects/RenderPostEffect; FITTED (emission order): behind the destructor, see SunHalo_pch.cpp
+#include "scene.h"                  // CGameSim::LoadEffects/ReleaseEffects/RenderPostEffect
 #ifdef MOD_ENABLED                  // [Display] SunHaloBrightness
 #include "../Modernization/Modernization.h"
 #else
@@ -56,7 +56,7 @@ struct sColorPoint
     float _unk_0x2c[4];
 };
 
-// FUNCTION: SH3 0x00503940 (fableB4: the vertex colour as a Quat member, the double scale factor, cosf / sinf, u, v, su, sv written out in every vertex; FITTED, small: the angle in two statements (two x87 copy nodes more put the scheduler's 81-node region boundary behind pts[1].y; `half` split off the radius does the same))
+// FUNCTION: SH3 0x00503940
 // Draws the halo as a camera-facing quad over the sun, rotated with the sun's horizontal
 // screen position, coloured with the sun colour times m_intensity (additive, no depth writes).
 void CSunHalo::Render(sCamera *cam)
@@ -75,7 +75,7 @@ void CSunHalo::Render(sCamera *cam)
         color.w = 1.0f;
         int width = cam->viewportRight - cam->viewportLeft;
         float r = (float)((float)(width * 0.4f) / cam->scaleX * 0.466308f * sqrt(2.0));   // 0.4f kept separate (not folded)
-        float t = p[0] / width;                 // FITTED: see above
+        float t = p[0] / width;
         t = (t - 0.5f) * -0.78539813f;
         float ang = t - 0.88246983f;
 #define aspect CAM_ASPECT(cam)
@@ -101,7 +101,7 @@ void CSunHalo::Render(sCamera *cam)
     }
 }
 
-// FUNCTION: SH3 0x00503ce0 (occlusion-query visibility of the sun; fableB4: both extents as `__min(..)` reduced in place give sh3.exe's registers (h in ebp, y0 in ebx, w and x0 in memory); fableX6: the pixel count's float conversion is a statement of its own (a double local), so the material chain is evaluated behind it)
+// FUNCTION: SH3 0x00503ce0 (occlusion-query visibility of the sun)
 // Fades m_intensity towards the fraction of the 32x32 screen patch around the sun that
 // is not covered (counted by the occlusion query over three alpha-tested passes).
 void CSunHalo::Update(sCamera *cam)
@@ -129,7 +129,7 @@ void CSunHalo::Update(sCamera *cam)
             m_query->Poll();
         unsigned int pixels = m_query->result;
         if (pixels != (unsigned int)-1) {
-            float cur = m_intensity; double n = MOD_SUN_HALO((float)pixels); float f = (float)n * (1.0f / 3072.0f); m_intensity = cur + (f * m_sun->geometry->materials[0]->alpha - cur) * 0.2f;   // FITTED (fableX6): the count converted to float and kept in a double local: c2 does not forward the conversion into the product, so the material chain is loaded behind the unsigned fix-up (sh3.exe 0x503df9, eax free again) and the fix-up constant stays the float 2^32
+            float cur = m_intensity; double n = MOD_SUN_HALO((float)pixels); float f = (float)n * (1.0f / 3072.0f); m_intensity = cur + (f * m_sun->geometry->materials[0]->alpha - cur) * 0.2f;
             m_query->StartCounter();
             if (w > 0 && h > 0) {
                 // copy the screen patch and redraw it with decreasing alpha thresholds

@@ -107,7 +107,7 @@ struct SGunViewPart {
 // the view to the gun model's sight part (tag 0x11) or back to tag 7.
 // FUNCTION: SH3 0x00477e20
 void CPageDeckgun::Action(float dt)
-{   (void)&MenuStr;   // FITTED: no code; a PCH-inline reference that defers Action behind ??_G (sh3.exe order)
+{   (void)&MenuStr;   // `(void)&MenuStr': no code
     if (m_state == 1) {
         ICameraManager* cm = g_pGame->m_cameraManager;
         if (cm) {

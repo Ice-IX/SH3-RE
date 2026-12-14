@@ -1,30 +1,8 @@
 // RuntimeCtl.cpp - a translation unit of Utils.dll whose code /OPT:REF discarded entirely
 // (docs/utils.md, "The discarded early object").  Nothing of it is in the image: its name and
-// contents are a reconstruction that reproduces the link-level evidence only:
-//
-//  * Position: linked between DatStream.obj and GameplaySettings.obj.  Its import references are
-//    the first ones of their DLLs after DatStream's, so they set the original's load (hint/name)
-//    order: sRuntimeInstance's GetData, Load, GetRuntimeClass, Clone right after EngAlloc/EngFree;
-//    exception(const exception &), _CxxThrowException, __CxxFrameHandler right after _purecall;
-//    ~basic_string, basic_string(const basic_string &), basic_string(const char *) first in
-//    MSVCP71.
-//  * <string>: with /MD every object that includes it emits the iostream/locale template
-//    instances forced by <string> (getline, operator>>, sentry, use_facet, ...).  Their references
-//    are exactly the MSVCR71/MSVCP71 orders above (use_facet throws bad_cast: exception's copy
-//    constructor through the catchable-type array, _CxxThrowException; getline's try/catch:
-//    __CxxFrameHandler).  The object also becomes the first definition of those COMDATs (all
-//    discarded) and of the exception RTTI data that InitManager, ObjectLibrary and TimeCompr use.
-//  * An sController-derived class with an emitted vftable: the vftable references
-//    sRuntimeInstance's virtuals 8..5 in reverse slot order; every other base-class virtual it
-//    references (sController, sRefTarget, sVirtual::Message) is a phantom import.
-//  * Rich header: the original link loaded 241 import members (Import0), 51 more than the
-//    rebuild without this object.  The class references exactly 51 import members that nothing
-//    else in Utils.dll uses (45 Kernel, 3 MSVCR71, 3 MSVCP71: which DLLs is not attested).
-//    They are loaded, counted and dropped from the import table.
-//  * /OPT:ICF: its discarded code COMDATs stay in link's ICF sort (docs/link710-icf.md).  The
-//    order and sizes of the functions below (the small helpers included) were chosen so that
-//    the model (tools/linkicf.py, which reproduces this link) keeps the original's copies:
-//    CString::Size, ObjectUtils' finder ??_G, Log's empty function, the sRefTarget map copies.
+// contents are a reconstruction from link-level evidence only (import order, Rich header
+// import count, string literals, between DatStream.obj and GameplaySettings.obj).  None of
+// the code below is used.
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -36,22 +14,18 @@
 #endif
 
 // The original object's first literals: the image has "", "MiscSettings", "AlwaysAutotargeting"
-// and the AlwaysAutotargeting comment in front of GameplaySettings.obj's strings (0x1000925c),
-// i.e. the first definition of those string COMDATs was in this object (docs/utils.md).  What
-// used them is unknown (a dead copy of GameplaySettings' misc-settings code?).
+// and the AlwaysAutotargeting comment in front of GameplaySettings.obj's strings (0x1000925c).
+// What used them is unknown (a dead copy of GameplaySettings' misc-settings code?).
 void LookAtMiscKeys(char const **keys)
 {
-    // cl allocates an object's literals in reverse order of their first use
     keys[2] = "for warships, merchants, uboats, air and, respectively, land targets";
     keys[1] = "AlwaysAutotargeting";
     keys[0] = "MiscSettings";
     keys[3] = "";
 }
 
-// A minimal runtime-controller base (class ID, IsKindOf).  This object first used TRuntime.h,
-// but the real TRuntime (reconstructed from CameraManager.act and EventCamera.act, see
-// TRuntime.h) overrides Clone and GetRuntimeClass, which this object must not do (it imports
-// sRuntimeInstance's, see above).  Same code and COMDATs as before; only the name differs.
+// A minimal runtime-controller base (class ID, IsKindOf); unlike TRuntime.h's TRuntime it
+// does not override Clone and GetRuntimeClass.
 template <class T, unsigned int CLASSID, class BASE>
 class TRuntimeCtl : public BASE
 {

@@ -1,6 +1,5 @@
-// SdDetect.h - the sonar ping sound controller (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3sound\SdDetect.h"; Clone's EngAlloc
-// is on line 30 and must stay there).
+// SdDetect.h - the sonar ping sound controller (name attested by __FILE__
+// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3sound\SdDetect.h").
 #ifndef SH3SOUND_SDDETECT_H
 #define SH3SOUND_SDDETECT_H
 #include "SdCommon.h"

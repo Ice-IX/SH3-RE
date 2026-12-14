@@ -1,4 +1,4 @@
-// FreeMove.cpp - "FreeMove", the exported CFreeMove (CameraBehavior.act, __FILE__ .\FreeMove.cpp; EngAlloc lines 30-39 must stay).
+// FreeMove.cpp - "FreeMove", the exported CFreeMove (CameraBehavior.act).
 #include <string.h>
 #include <math.h>
 #include "FreeMove.h"
@@ -16,7 +16,7 @@ inline float FastInverse0(float x) { *(int *)&x = 0x7EF0D000 - *(int *)&x; retur
 };
 struct IHeightLimit { virtual void Limit(float *out, float *in) = 0; };    // slot 0 (name not attested)
 
-inline void FM_Copy(float *o, float *v) { for (int i = 0; i < 3; i++) o[i] = v[i]; } inline void FM_Zero(float *v) { v[0] = v[1] = v[2] = 0; }          // FITTED (cps): vector helpers
+inline void FM_Copy(float *o, float *v) { for (int i = 0; i < 3; i++) o[i] = v[i]; } inline void FM_Zero(float *v) { v[0] = v[1] = v[2] = 0; }          // vector helpers
 inline void FM_Scale(float *v, float s) { for (int i = 0; i < 3; i++) v[i] *= s; } inline void FM_Add(float *o, float *v) { for (int i = 0; i < 3; i++) o[i] += v[i]; }
 inline void FM_Mul(float *o, float s, float *v) { for (int i = 0; i < 3; i++) o[i] = s * v[i]; } inline void FM_Lerp(float *v, float *t, float k) { for (int i = 0; i < 3; i++) v[i] = (t[i] - v[i]) * k + v[i]; }
 // FUNCTION: CAMERABEHAVIOR 0x10006920
@@ -195,7 +195,7 @@ void CFreeMove::Action(float dt)
         TransformPoint(obj->local.t, &obj->local, d);
     FM_Copy(d, m_vRot);
     float r = m_fRotSpeed * 0.017453292f;
-    d[0] *= r; d[1] *= r; d[2] *= r;      // d[0] with r still in st(0), d[1], d[2] with the stored r (the original's rounding)
+    d[0] *= r; d[1] *= r; d[2] *= r;      // (1.4b, x87: d[0] used the unrounded r, d[1] and d[2] the stored float)
     k = FM_MIN(FastInverse0(m_fRotInertia) * dt, 1.0f);
     FM_Lerp(m_vRotVel, d, k);
     FM_Mul(d, dt, m_vRotVel);
@@ -234,7 +234,7 @@ void CFreeMove::Action(float dt)
 
 // Header (FreeMove.h, Utils) and compiler-generated functions:
 // FUNCTION: CAMERABEHAVIOR 0x100067c0
-// CFreeMove::IsKindOf (exported inline: emitted with the class definition, first in the object)
+// CFreeMove::IsKindOf (exported inline)
 // FUNCTION: CAMERABEHAVIOR 0x100067f0
 // CFreeMove::operator= (implicit, exported)
 // FUNCTION: CAMERABEHAVIOR 0x10006c20

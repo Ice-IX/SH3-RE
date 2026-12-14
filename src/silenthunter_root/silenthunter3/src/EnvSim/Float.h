@@ -1,6 +1,5 @@
 // Float.h - the floating action controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\Float.h").
-// EngAlloc lines 26 (Clone) and 40 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_FLOAT_H
 #define ENVSIM_FLOAT_H
 #include "EnvSim.h"
@@ -14,7 +13,7 @@
 class Float : public sController
 {
 public:
-    inline Float(Float &other) : sController(other) { m_pWater = other.m_pWater; m_fFloatingHeight = other.m_fFloatingHeight; m_fShipFrontAngle = other.m_fShipFrontAngle; m_bInit = false; }   // FITTED: __forceinline (the original inlines it into Clone)
+    inline Float(Float &other) : sController(other) { m_pWater = other.m_pWater; m_fFloatingHeight = other.m_fFloatingHeight; m_fShipFrontAngle = other.m_fShipFrontAngle; m_bInit = false; }
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Float(*this); }
     CWaterObject *m_pWater;         // +0x40  the game root's water, if the owner is the game root
     float       m_fFloatingHeight;  // +0x44  "FloatingHeight" (0)
@@ -34,7 +33,7 @@ public:    FloatClass();
 };
 
 // The water height at (x, z) (CWaterObject::GetHeight's computation).
-inline float FloatGetHeight(CWaterObject *w, float x, float z)   // FITTED: __forceinline
+inline float FloatGetHeight(CWaterObject *w, float x, float z)
 {
     float sx = 1.0f / (w->m_sea.m_heightScale * 3.0f);
     float sz = 1.0f / (w->m_sea.m_18 * 3.0f);

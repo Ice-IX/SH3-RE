@@ -1,7 +1,5 @@
-// FollowPathMsgMonitor.h - forwards the follow-path events to the controllers of its object
-// (original name and directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// camera\camerabehavior\FollowPathMsgMonitor.h"; EngAlloc lines 22 and 30 must stay).
-// FollowPath::Initialize puts one on the "CameraTarget#" object.
+// FollowPathMsgMonitor.h - forwards the follow-path events to the controllers of its object (name
+// attested by __FILE__). FollowPath::Initialize puts one on the "CameraTarget#" object.
 #ifndef CAMERABEHAVIOR_FOLLOWPATHMSGMONITOR_H
 #define CAMERABEHAVIOR_FOLLOWPATHMSGMONITOR_H
 #include "CBCommon.h"

@@ -1,6 +1,5 @@
 // ShipWake.h - the ship wake render controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\ShipWake.h").
-// EngAlloc lines 58 (Clone) and 136 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_SHIPWAKE_H
 #define ENVSIM_SHIPWAKE_H
 #include "EnvSim.h"

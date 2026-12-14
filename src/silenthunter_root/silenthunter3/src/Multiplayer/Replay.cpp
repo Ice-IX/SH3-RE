@@ -122,10 +122,6 @@ unsigned char CReplayMux::GetMachine()
 
 #include "MPSerialize.h"   // SerializeBytes
 
-// (twenty-fourth pass: MATCH.  FITTED spellings: the source pointer array `ps[k]` (cl merges the load of the
-// null test with the call's unless the member is reached through a non-zero index; the original reloads it
-// before each call), the block around `head` (its slot is shared with toB), `cbuf` declared at C's Init; the
-// loop's D accesses through `sd` while `m_StreamD.pos = i` is a member store.  docs/multiplayer.md)
 // The chunk is a header byte and messages (a big-endian word: the length in the low 10 bits, the
 // type for GetMessageDest); each message goes to the streams of the destinations it is sent to.
 // FUNCTION: MULTIPLAYER 0x1000adb0
@@ -243,8 +239,6 @@ struct SReplayFileHead
 
 // (CReplayReader: Replay.h)
 
-// (twenty-third pass: the reader's small members in address order, ahead of Close, as the original
-// emits them; they used to follow ReadChunk.  docs/multiplayer.md)
 // FUNCTION: MULTIPLAYER 0x1000b0b0
 void CReplayReader::Advance(float dt)
 {
@@ -326,12 +320,6 @@ int CReplayReader::GetSeed()
     return m_nSeed;
 }
 
-// (twenty-fourth pass: defined before Close, the first deleter of a chunk, so ??_GSReplayChunk gets its IL
-// here and is compiled in place before Close and GetChunk; ReadChunk itself waits for ??_G and
-// SChunkData::Serialize and is compiled in the end phase, after the inline ~SReplayChunk, which it inlines
-// with the nested `delete m_pNext` left as the ??_G call, as the original has it.  The original emits it
-// after Open, ours at the end of the object: docs/cl-emission-order.md, "A destructor compiled after its
-// in-place callers")
 // FUNCTION: MULTIPLAYER 0x1000b740
 bool CReplayReader::ReadChunk()
 {
@@ -410,9 +398,7 @@ void CReplayReader::GetChunk(void **data, unsigned int *size, unsigned char *mac
     *machine = 0xff;
 }
 
-// (twenty-fourth pass: `inline`, defined after its in-place callers: ??_G, Close and GetChunk are compiled
-// before it and call it, ReadChunk after it and inlines it.  The `d` local is ours (form required by
-// the code): ReadChunk's inlined copy keeps &c->m_Data, Serialize's `this`, in ebx for the data pointer)
+// (inline: ReadChunk inlines it; ??_G, Close and GetChunk call it)
 // FUNCTION: MULTIPLAYER 0x1000b3a0
 inline SReplayChunk::~SReplayChunk()
 {
@@ -718,7 +704,6 @@ CReplayWriter::CReplayWriter()
 // ??_GCReplayWriter
 
 // FUNCTION: MULTIPLAYER 0x1000bb20
-// (block order: the original keeps the "ab" fopen argument out of line and the strcpy tail last)
 bool CReplayWriter::Open(char *name, int value, bool append)
 {
     Close();
@@ -743,8 +728,6 @@ bool CReplayWriter::Open(char *name, int value, bool append)
 // Appends one chunk (the packet, stamped with the current time and offset and the machine; 0xff =
 // the local machine).  A write error closes the writer for good.
 // FUNCTION: MULTIPLAYER 0x1000bc20
-// (6 bytes: the fwrite arguments' scratch registers; ours eax/ecx/edx for file/pos/buffer, the original
-// edx/eax/ecx; a cast, a FILE * local, m_Buf for the buffer and a stream helper tried)
 int CReplayWriter::SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine)
 {
     SChunkData c;
@@ -813,8 +796,7 @@ int CReplayConverter::Convert(FILE *in, FILE *out)
     return 0;
 }
 
-// 0x1000be70 (not annotated: byte-identical to the base's implicit constructor but for the
-// vftable, which this TU also emits, so sh3match cannot bind it)
+// 0x1000be70 (not annotated: identical to the base's implicit constructor but for the vftable)
 CReplayConverter::CReplayConverter()
 {
 }

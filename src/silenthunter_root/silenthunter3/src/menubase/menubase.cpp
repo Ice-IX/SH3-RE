@@ -12,11 +12,9 @@
 #define MOD_FOCUS_CURSOR(x, y)              ((CGameInput*)sInput::Input)->SetCursorClientPos(x, 0x300 - y)
 #define MOD_UI_TEXFLAGS(f)                  f
 #endif
-// menubase.cpp -- MenuItem and its bitmap/text mix-ins (sh3.exe 0x4caf10-0x4ccd10).  The definition order is
-// sh3.exe's emission order read back through cl's end phase (TU_MAP.md "Function order").
+// menubase.cpp -- MenuItem and its bitmap/text mix-ins (sh3.exe 0x4caf10-0x4ccd10).
 #include "../Stability/Stability.h"
-// Small helpers.  cl compiles a function template instance at the end of the TU, so a function that uses
-// one is compiled behind the others, in the end phase.
+// Small helpers.
 template <class T> inline void SafeDelete(T* p) { if (p) delete p; }
 template <class T> inline void ClampMin(T& a, T b) { if (a < b) a = b; }
 
@@ -47,8 +45,6 @@ static float Ease(float t)
 // default 0, 0, 1, 1).  SetBitmap grows the list on demand.  Loaded textures get a MenuTexName
 // tag with their file name so that RestoreMenuTexture can reload them after a device reset.
 // m_frame selects the bitmap an item currently draws (used by multi-frame controls).
-// (The blank and comment lines in this file are line-number padding: the EngAlloc calls
-// below pass their __LINE__ to the engine allocator, as in the original object.)
 // FUNCTION: SH3 0x004cafb0
 MenuMaterials::MenuMaterials(const MenuMaterials& src)
 {
@@ -99,7 +95,7 @@ void MenuMaterials::SetBitmap(int i, char* file, unsigned int texFlags, unsigned
         for (int k = 0; k <= i; k++) {
             mats[k] = k < m_count ? m_mats[k] : 0;
             if (k < m_count) {
-                memcpy(uv[k], m_uv[k], sizeof(uv[k]));   // one 16-byte copy: sh3.exe reads m_uv once per row
+                memcpy(uv[k], m_uv[k], sizeof(uv[k]));
 
             } else {
                 uv[k][0] = 0;
@@ -263,8 +259,8 @@ void MenuMaterials::Free()
     m_count = 0;
 }
 
-inline void ClearVec3(float* v) { v[2] = 0; v[1] = 0; v[0] = 0; }   // FITTED
-// FUNCTION: SH3 0x004cc920 -- tint loop, m_anim memset (sh3.exe's lea/xor/[edx] pair), name stored in the strcpy argument (item 49), m_from/m_to through ClearVec3 (FITTED)
+inline void ClearVec3(float* v) { v[2] = 0; v[1] = 0; v[0] = 0; }
+// FUNCTION: SH3 0x004cc920
 MenuItem::MenuItem(MenuItem* parent, const char* name, unsigned int id)
     : sRefTarget(0)
 {
@@ -273,7 +269,7 @@ MenuItem::MenuItem(MenuItem* parent, const char* name, unsigned int id)
         Link((sAutoList**)&parent->m_children);
     if (name) {
         char* p = (char*)EngAlloc(strlen(name) + 1, __FILE__, __LINE__);
-        strcpy(this->name = p, name);   // FITTED (item 49): the name store after the source load, as sh3.exe
+        strcpy(this->name = p, name);
     }
     ID[0] = id;
     m_children = 0;
@@ -291,7 +287,7 @@ MenuItem::MenuItem(MenuItem* parent, const char* name, unsigned int id)
     m_w = 0;
     m_state = 1;
     memset(m_anim, 0, sizeof(m_anim));
-    ClearVec3(m_from);   // the helper's own stores end the name register's range as in sh3.exe (pop edi after them)
+    ClearVec3(m_from);
     ClearVec3(m_to);
     m_toH = 0;
     m_fromH = 0;
@@ -347,13 +343,13 @@ void MenuItem::MoveTo(float x, float y, float w, float h, float time)
     if (time <= 0) {
         m_x = x; m_y = y; m_z = 0;
         m_w = w > 0 ? w : 0.0f;
-        m_h = h > 0 ? h : 0.0f;   // sh3.exe: `fld h` / `fld 0.0` + fstp in both arms (the m_w form); the if/else
+        m_h = h > 0 ? h : 0.0f;
         return;
     }
     m_moveT = 1.0f; m_moveSpeed = 1.0f / time;
-    float* p = &m_x; m_from[0] = p[0];   // FITTED: m_x..m_z read through a pointer (as SetAnimation's AddVec3):
-    m_from[1] = p[1]; m_from[2] = p[2];  // the copies then stay behind the m_moveT/m_moveSpeed stores
-    SetVec3(m_to, x, y, 0);   // menubase.h: m_to[1] is stored before m_to[0], m_to[2] = 0 before m_fromW's load
+    float* p = &m_x; m_from[0] = p[0];   // m_from = the current position (m_x..m_z)
+    m_from[1] = p[1]; m_from[2] = p[2];
+    SetVec3(m_to, x, y, 0);
     m_fromW = m_w;
     m_toW = w > 0 ? w : m_w;
     m_fromH = m_h;
@@ -514,7 +510,7 @@ void MenuItem::Action(float dt)
         c->Action(dt);
     g_MenuInputFree = saved;
 }
-inline void AddVec3(float* v, const float* a) { v[0] += a[0]; v[1] += a[1]; float t = v[2]; v[2] = t + a[2]; } // FITTED
+inline void AddVec3(float* v, const float* a) { v[0] += a[0]; v[1] += a[1]; float t = v[2]; v[2] = t + a[2]; }
 // FUNCTION: SH3 0x004cc810
 void MenuItem::SetAnimation(int which, sKeyController* anim, float delay)
 {
@@ -525,7 +521,7 @@ void MenuItem::SetAnimation(int which, sKeyController* anim, float delay)
     anim->Assign(&m_x, 0, 0);
     anim->Stop();
     for (int i = 0; i < anim->keyCount; i++) {
-        AddVec3(anim->keyValues + i * 3, &m_x);   // FITTED helper (AddVec3 above): sh3.exe reads m_x/m_y/m_z
+        AddVec3(anim->keyValues + i * 3, &m_x);   // keys are offsets from the item's position
     }
     if (delay > 0) {
         MenuTimerController* t = new(__FILE__, __LINE__) MenuTimerController((sRuntimeInstance**)(sAutoList**)&controllers, delay);
@@ -541,7 +537,7 @@ void MenuItem::ReleaseTextures()
     for (MenuItem* c = m_children; c; c = (MenuItem*)c->next)
         c->ReleaseTextures();
 }
-// FUNCTION: SH3 0x004cba40 -- `(float)dash` written at each use (one CSE temp, loaded first: sh3.exe's `fld period / fadd [p]`); function-level x/y walk the edges (FITTED)
+// FUNCTION: SH3 0x004cba40
 void MenuItem::DrawFrame(void* camera, unsigned int color, int dash, int phase)
 {
     sCamera* cam = (sCamera*)camera;
@@ -693,8 +689,7 @@ void MenuTimerController::Reset()
     m_left = m_period;
 }
 
-// MenuTexName's destructor.  Its standalone copy is not in sh3.exe (inlined into the scalar deleting destructor
-// below, the copy dropped by /OPT:REF); cl emits ??_GMenuTexName right behind it: 0x4cc230, after Reset.
+// MenuTexName's destructor (sh3.exe has it only inlined into the scalar deleting destructor 0x4cc230).
 MenuTexName::~MenuTexName()
 {
     if (fileName)
@@ -703,9 +698,7 @@ MenuTexName::~MenuTexName()
 // FUNCTION: SH3 0x004cc230
 // MenuTexName's scalar deleting destructor (compiler generated)
 
-// Drops this object's reference of material i.  m_mats[i] is read again at each use (sh3.exe keeps no copy of
-// the pointer).  Defined behind its two users, SetBitmap and Free: both are compiled in the end phase, behind
-// Ease (order evidence, TU_MAP.md "Function order").
+// Drops this object's reference of material i.
 inline void MenuMaterials::ReleaseMat(int i)
 {
     if (m_mats[i]) {
@@ -757,8 +750,7 @@ MenuItem::MenuItem(MenuItem& from, MenuItem* parent)
     m_w = src->m_w;
     m_h = src->m_h;
     m_state = src->m_state;
-    memset(m_anim, 0, sizeof(m_anim));   // item 17: sh3.exe's `xor ecx,ecx / lea edx,[esi+0x90]` pair; two
-                                         // separate zero stores made cl cache 0 in ebp for the whole function
+    memset(m_anim, 0, sizeof(m_anim));
     m_from[0] = src->m_from[0];
     m_from[1] = src->m_from[1];
     m_from[2] = src->m_from[2];
@@ -789,15 +781,13 @@ MenuItem::~MenuItem()
 // FUNCTION: SH3 0x004cc900
 // MenuMoveController's scalar deleting destructor (compiler generated)
 
-// FUNCTION: SH3 0x004caf10 -- inline in menubase.h; fileName is stored inside the strcpy argument (FITTED order)
+// FUNCTION: SH3 0x004caf10 -- inline in menubase.h
 // MenuTexName::MenuTexName - inline in menubase.h (the copy in sh3.exe comes from menumanagers.obj)
 
 // FUNCTION: SH3 0x004caf80
 // MenuTexName::IsKindOf - inline in menubase.h
 
-// menubase.obj's only .bss (0x566058).  Defined here, where its constructor is not
-// visible: next to the constructor (menumanagers.cpp) cl would initialise the vfptr
-// statically and put the object in .data.
+// menubase.obj's only .bss (0x566058).
 // FUNCTION: SH3 0x0051b6c0
 // FUNCTION: SH3 0x0051ccb0
 // (its dynamic initializer and the atexit destructor stub, in .text$yc/.text$yd)

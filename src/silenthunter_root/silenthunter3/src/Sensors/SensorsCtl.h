@@ -32,7 +32,7 @@ struct CSensorsCtl : public sRenderController {
     CSensorsCtl(sRuntimeInstance** list, unsigned int id);
     virtual ~CSensorsCtl();
 #ifdef SENSORSCTL_CLASS_DELETE   // Sensors.h: only the sensors TUs see the class operator delete (the scene's new keeps the global one)
-    static void operator delete(void* p);   // FITTED (fableL12): defined at the end of Sensors.cpp, see there
+    static void operator delete(void* p);   // defined at the end of Sensors.cpp
 #endif
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id);

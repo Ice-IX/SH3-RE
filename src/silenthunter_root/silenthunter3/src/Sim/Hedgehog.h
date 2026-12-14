@@ -19,7 +19,7 @@ public:
     int      m_n134;                        // +0x134  (float) the reload countdown
     float    m_f138, m_f13C, m_f140, m_f144, m_f148, m_f14C;   // +0x138  delay between salvos, delay to the next salvo, ripple duration, ripple timer, launch speed (m/s), (int) salvos ordered
 
-    wpn_Hedgehog(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in esi)
+    wpn_Hedgehog(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_nAC = 0;
         m_nB0 = 0;
@@ -47,7 +47,7 @@ public:
         m_f140 = m_f144 = 0;
         m_f148 = m_f14C = 0;
     }
-    virtual ~wpn_Hedgehog() {}   // declared: the original's ??_G stores this class's vptr first
+    virtual ~wpn_Hedgehog() {}
     virtual unsigned int GetClassID() { return HEDGEHOG_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == HEDGEHOG_CLASSID || CSimAttached::IsKindOf(id); }
     virtual sRuntimeInstance *Clone() { return new wpn_Hedgehog(*this); }

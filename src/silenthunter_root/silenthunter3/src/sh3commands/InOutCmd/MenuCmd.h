@@ -8,14 +8,14 @@ class MenuCmd : public InOutCmd
 {
 public:
     enum { CLASS_ID = 0x736dc21a };
-    MenuCmd(sRuntimeInstance **list);   // out of line (MenuCmd.cpp): FITTED emission order
+    MenuCmd(sRuntimeInstance **list);   // MenuCmd.cpp
 
-    virtual ~MenuCmd();                  // out of line (MenuCmd.cpp): FITTED emission order
-    virtual bool IsKindOf(unsigned int classID);   // out of line (MenuCmd.cpp): FITTED emission order
+    virtual ~MenuCmd();                  // MenuCmd.cpp
+    virtual bool IsKindOf(unsigned int classID);   // MenuCmd.cpp
     virtual void Reset();
     virtual void Stop();
     virtual void LoadConfig(CIniFile *ini);
-    virtual void Update();               // out of line (MenuCmd.cpp, after Stop): FITTED emission order
+    virtual void Update();               // MenuCmd.cpp
     virtual void Execute(int cmd, int p1, int p2, int p3)
     {
         if (!(cmd & CMDF_CREW))

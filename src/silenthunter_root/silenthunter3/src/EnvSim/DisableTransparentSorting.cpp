@@ -51,7 +51,7 @@ bool DisableTransparentSorting::BeforeRender(sCamera *cam, Transform3D *tr, bool
     return true;
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x100023a0
 // DisableTransparentSorting::Clone
 // FUNCTION: ENVSIM 0x100023e0
@@ -61,8 +61,8 @@ bool DisableTransparentSorting::BeforeRender(sCamera *cam, Transform3D *tr, bool
 
 // The original's vftable 0x10015a30 slot 16 is 0x10004e00 (SetBlendFunction(0, 0): ICF-folded with
 // Moon::AfterRender, whose annotation it carries): the blend function BeforeRender sets is reset after the
-// object is drawn.  eosA 2026-11-25 (datacmp): ours had no override, so the slot was Kernel's empty
-// sRenderController::AfterRender and the (7, 8) blend function stayed set for whatever was drawn next.
+// object is drawn.  (Without this override the slot is Kernel's empty sRenderController::AfterRender
+// and the (7, 8) blend function stays set for whatever is drawn next.)
 void DisableTransparentSorting::AfterRender(sCamera *cam, Transform3D *tr, bool render)
 {
     sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);

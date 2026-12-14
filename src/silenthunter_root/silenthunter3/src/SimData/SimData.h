@@ -589,9 +589,7 @@ ENG_ASSERT_OFFSET(CMapZone, m_fRadius, 0x24);
 ENG_ASSERT_OFFSET(CMapZone, m_fMinDepth, 0x2C);
 
 // (class order: CWaypoint and CWaypointList follow CMapZone, the CEvent family follows the CTrig
-// family -- the order of the /Yu ??_E generator walk in MissionObjects.obj (the original's end
-// group TypeID, MapNote, MapZone, Waypoint, WaypointList, Objective..; ??_ECEvent last);
-// re/docs/simdata.md "Eighth pass".  The original header's order is otherwise unknown.)
+// family.  The original header's order is unknown.)
 class SIMDATA_API CWaypoint : public CMapPos
 {
 public:
@@ -909,7 +907,7 @@ public:
     virtual ~CObjTonnage();   // slot 0 (secondary vtable)
 #else
     // no user-declared destructor in the DLL's view: the original's ~CObjTonnage (0x10004160) is
-    // the implicit one, generated right before ??_ECObjTonnage (re/docs/simdata.md "Ninth pass")
+    // the implicit one
 #endif
     virtual long GetTypeID();   // slot 0 (secondary vtable)
     virtual bool IsType(long);   // slot 1 (secondary vtable)

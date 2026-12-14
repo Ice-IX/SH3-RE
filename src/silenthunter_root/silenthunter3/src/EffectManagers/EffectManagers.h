@@ -26,17 +26,10 @@
 #define MAX_INTERIOR_EFFECTS            30
 
 // A random integer in [0, n): defined (inline) in InteriorEffectsManager.cpp before PlayRandom and in
-// InteriorSMProxy.cpp before PlayLightEffect.  The original compiles it after
-// InteriorEffectsManager::GetRuntimeClass (0x10001690) and its 2^-32/2^32 constants after the
-// class constructor's strings, so it is not defined in this header.
+// InteriorSMProxy.cpp before PlayLightEffect, not in this header.
 
 // Named count-down timers (StartTimer / TimerElapsed).  Constructor and destructor in Timers.cpp,
-// Update in InteriorEffectsManager.cpp.  Start and IsElapsed are in-class inline virtuals: they are
-// emitted with the CInteriorTimers vftable in InteriorEffectsManager.obj (0x10002e80, 0x10002aa0),
-// and the std::map<std::string, float> members only they use (operator[], insert, _Insert,
-// _Buynode(value), erase(iterator)) come out with them, with the original's inlining (_Buynode
-// calls operator new out of line and inlines the node constructor, erase inlines _Max): those
-// copies differ from the sObject map's and survive ICF (docs/effectmanagers.md).
+// Update in InteriorEffectsManager.cpp.  Start and IsElapsed are in-class inline virtuals.
 class CTimers
 {
 public:

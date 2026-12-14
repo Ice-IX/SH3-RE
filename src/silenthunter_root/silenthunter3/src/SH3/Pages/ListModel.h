@@ -2,7 +2,7 @@
 // Ubi.com lobby, results...).  Each row keeps the item's index, the item and its text.
 // The list box is bound to the model by CListModelCtl (0x4af200).
 //
-// Written by worker H (net lobby/session/sync pages).  Every page instantiates the
+// Used by the net lobby/session/sync pages.  Every page instantiates the
 // template with its own item type, so each TU gets its own copies of the vector/sort
 // helpers (sh3.exe: NetLobby 0x481690.., NetSession 0x4844a0..); identical copies were
 // folded by /OPT:ICF into later TUs (0x48c800.., 0x48e7b0, 0x48fb60, 0x48ffc0).
@@ -29,9 +29,7 @@ public:
         int m_index;            // +0x00  index in the source
         T m_item;               // +0x04
         std::string m_text; SH3_STL_PAD     // +0x08
-        // FITTED (no code: ??_GRow inlines it): ??_GRow waits for this later-IL member, which puts
-        // vector<Row>'s _Destroy/_Tidy one end sweep later, as in sh3.exe's PageNetClassament
-        // (Pages TU_MAP "Network pages, 2026-11-10 netpg2 pass").
+        // (no code: ??_GRow inlines it)
         static void operator delete(void* p) { ::operator delete(p); }
     };
 
@@ -42,7 +40,7 @@ public:
         m_selKey = -1;
         m_version = 0;
 #ifndef LISTMODEL_NO_CTOR_SORT
-        Sort(-1);   // FITTED (no code: m_sortCol == -1): defers the ctor past Sort (Pages TU_MAP "Network pages")
+        Sort(-1);   // no code: m_sortCol == -1
 #endif
     }
 

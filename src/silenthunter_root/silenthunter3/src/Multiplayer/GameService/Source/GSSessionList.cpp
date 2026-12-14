@@ -14,7 +14,6 @@ void CGSSessionList::Reset()
         m_Sessions[i].Clear();
 }
 
-// A result local set before a `break` (the 0 is preloaded in eax and the ebp/edi pushes sink below the count test).
 // FUNCTION: MULTIPLAYER 0x10042ac0
 CGSSession *CGSSessionList::Find(const char *name, const char *host)
 {

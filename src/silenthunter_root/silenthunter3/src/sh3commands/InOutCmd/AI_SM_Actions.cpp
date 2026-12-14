@@ -15,8 +15,7 @@ public:
     CAIActionRegister();
 };
 
-// Dynamic initializers and atexit destructors of the two globals (the order of
-// the four annotations only steers sh3match's binding of identical bodies):
+// Dynamic initializers and atexit destructors of the two globals:
 // FUNCTION: SH3 0x0051bcd0  dynamic initializer of g_ActionRegister
 // FUNCTION: SH3 0x0051cf50  atexit destructor of g_OrdersQueueClass
 CAIActionRegister g_ActionRegister;
@@ -64,7 +63,7 @@ CAIActionRegister::CAIActionRegister()
 // FUNCTION: SH3 0x00516ba0
 // SME::CAction::DeleteMe
 // FUNCTION: SH3 0x00516bb0
-// The 3-byte `ret 4' fold group (InOutCmd's OnContextChanged / LoadConfig defaults and others) survives here in sh3.exe: this object defines a member of it under a name of its own (fableL15 / fableL16).
+// The shared 3-byte `ret 4' (InOutCmd's OnContextChanged / LoadConfig defaults and others), defined here under a name of its own.
 // FUNCTION: SH3 0x00516bd0
 // OrdersQueue::OnContextChanged (defined behind Report, at its address)
 
@@ -195,12 +194,11 @@ void OrdersQueue::Execute(int cmd, int p1, int p2, int p3)
 int OrdersQueue::PopOrder(int member, int *params)
 {
     int cmd = 0;
-    int i;  // FITTED: the search loop breaks out; the cmd test after it (0 exits threaded)
+    int i;
     for (i = 0; member != -1 && i < MAX_QUEUED_ORDERS; i++)
         if (GetCrewMemberOfCommand(s_orders[i]) == member) {
             cmd = s_orders[i];
-            // The three parameters are an array copied by a loop (c2 unrolls it; the unrolled
-            for (int k = 0; k < 3; k++)     // copies keep their own address arithmetic)
+            for (int k = 0; k < 3; k++)
                 params[k] = s_params[i].p[k];
             break;
         }
@@ -208,8 +206,7 @@ int OrdersQueue::PopOrder(int member, int *params)
         return 0;
     for (int j = i; j < MAX_QUEUED_ORDERS - 1; j++) {
         s_orders[j] = s_orders[j + 1];
-        // (the shift loop's pointer is then formed again from j: `lea eax, [ebx + ebx*2]`,
-        for (int k = 0; k < 3; k++)     // not from the search loop's i * 12)
+        for (int k = 0; k < 3; k++)
             s_params[j].p[k] = s_params[j + 1].p[k];
     }
     s_orders[MAX_QUEUED_ORDERS - 1] = 0;
@@ -331,7 +328,7 @@ bool CEndOrderAction::Execute(void *owner, char *args)
         if (cmd) {
             int params[3];
             cmd = OrdersQueue::PopOrder(member, params);
-            if (cmd) { int id = OrdersQueue::s_strings[CMD_ID(cmd)]; if (g_MenuStrings.GetString(id))   // FITTED (hA2): an int local for the string id (item 21)
+            if (cmd) { int id = OrdersQueue::s_strings[CMD_ID(cmd)]; if (g_MenuStrings.GetString(id))
                 OrdersQueue::Report(OrdersQueue::GetStation(member), OrdersQueue::s_strings[CMD_ID(cmd)], -1,
                                     *(float *)&params[0]); }
         }
@@ -380,5 +377,4 @@ bool CEndOrderDebugAction::Execute(void *owner, char *args)
     }
     return true;
 }
- // FITTED (emission order, see line 30)
-// (The InOutCmd base class 0x517500-0x51758f is InOutCmd.cpp, the library's last object: fableL7.)
+// (The InOutCmd base class 0x517500-0x51758f is in InOutCmd.cpp.)

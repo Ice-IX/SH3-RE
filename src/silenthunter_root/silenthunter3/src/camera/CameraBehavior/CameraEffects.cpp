@@ -1,6 +1,6 @@
-// CameraEffects.cpp - "CameraEffects" (water drops / blur when the camera crosses the sea
-// surface) and "CCameraGlareEffect" (CameraBehavior.act, __FILE__ .\CameraEffects.cpp; EngAlloc
-// lines 18-20 must stay).  The classes are declared in CameraEffects.h (name not attested).
+// CameraEffects.cpp - "CameraEffects" (water drops / blur when the camera crosses the sea surface)
+// and "CCameraGlareEffect" (CameraBehavior.act).  The classes are declared in CameraEffects.h (name
+// not attested).
 #include "CameraEffects.h"
 // How the water effect works (CCameraEffects::Action): each frame the height d of the camera
 // object above the sea surface (the game camera's sea, CBSea::GetHeight) is compared with the
@@ -11,7 +11,6 @@
 // written into the game camera at +0x900 / +0x904, where the renderer reads them.
 // The glare effect (type 3) is a test feature: keys 0x21 / 0x22 with 0x10 held (DirectInput
 // key codes: F / G with Q) raise and lower it; full intensity after 3 s.
-// (The comment lines here pad the EngAlloc calls to their original lines 18-20.)
 // FUNCTION: CAMERABEHAVIOR 0x10002500
 template <> CameraEffectsBase::RuntimeClass::RuntimeClass()
 {
@@ -95,7 +94,7 @@ void CCameraEffects::Action(float dt)
     }
     if (m_bEnabled) {
         CamScene(cam)->m_900 = m_nEffect;
-        switch (m_nEffect) {            // a switch (codegen-recipes item 47): dec/je on the re-read m_nEffect
+        switch (m_nEffect) {
         case 1:
             CamScene(cam)->m_postEffect = m_fTime / m_fDropsDuration; break;
         case 2:
@@ -152,7 +151,7 @@ void CCameraGlareEffect::Action(float dt)
                 *(int *)&m_fGlare = 0x80800000;
         }
         if (m_fGlare < 0.0f) {
-            CamScene(cam)->m_900 = m_nSaved;    // written first: m_nSaved is loaded before the 0x904 store (item 52)
+            CamScene(cam)->m_900 = m_nSaved;
             CamScene(cam)->m_postEffect = 0;
             m_fGlare = 0;
             return;

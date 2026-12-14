@@ -42,9 +42,9 @@ class OrdersQueue : public InOutCmd
 {
 public:
     enum { CLASS_ID = 0x9732e8ad };
-    OrdersQueue(sRuntimeInstance **list);   // an inline of AI_SM_Actions.cpp, defined in front of IsKindOf: sh3.exe's .rdata has ??_7OrdersQueue 0x532b50 between CCameraAction::Execute's "on" and LoadConfig's "Str", so a copy of the constructor was compiled there (fableL20)
+    OrdersQueue(sRuntimeInstance **list);   // defined in AI_SM_Actions.cpp
     virtual ~OrdersQueue() {}
-    virtual bool IsKindOf(unsigned int classID);    // INOUTCMD_ISKINDOF's body, out of line in AI_SM_Actions.cpp: sh3.exe has it at 0x5168a0, in front of Reset (fableL14 / fableL15)
+    virtual bool IsKindOf(unsigned int classID);    // INOUTCMD_ISKINDOF's body, out of line in AI_SM_Actions.cpp (0x5168a0)
     virtual void Reset();
     virtual void LoadConfig(CIniFile *ini); virtual void OnContextChanged(unsigned short context);
     virtual void Update() {}
@@ -62,6 +62,6 @@ public:
     static int    s_orders[MAX_QUEUED_ORDERS];      // 0x630de0
     static short  s_strings[CMD_COUNT];            // 0x630e20 confirmation message per command ("Str")
 };
-template <class T> struct A_T { static T *make(sRuntimeInstance **l) { return new T(l); } }; template struct A_T<OrdersQueue>; DECLARE_INOUTCMD_CLASS(OrdersQueue)  // FITTED (emission order, fableL20): the explicit instantiation in front asks for OrdersQueue's vftable before the runtime class does, so ??_GOrdersQueue 0x516ab0 stands in front of CreateInstance 0x516ae0 as in sh3.exe (three dropped COMDATs; what asked first in the original is not known). Same line as the macro: CreateInstance's __LINE__
+template <class T> struct A_T { static T *make(sRuntimeInstance **l) { return new T(l); } }; template struct A_T<OrdersQueue>; DECLARE_INOUTCMD_CLASS(OrdersQueue)  // A_T<OrdersQueue> is an unused instantiation (no behaviour)
 
 #endif

@@ -1,4 +1,4 @@
-// SdMusic.cpp - "Music": the dynamic soundtrack of SH3 (SH3Sound.act, __FILE__ .\SdMusic.cpp; EngAlloc lines 116, 124 and 464 must stay).  data/sound/music/music.cfg lists the music states ([STATES] States=n, [State<i>] Id/Tracks/Track<j>); the game state (owner+0x83C) picks the state, a track of the state is loaded by a worker thread and cross-faded with the previous one.  Also the gramophone (a "SoundPlaylist2" of Sound.act) and its noise.  (Above the last EngAlloc, line 464, the line count is fixed: comments sit at the ends of lines.)
+// SdMusic.cpp - "Music": the dynamic soundtrack of SH3 (SH3Sound.act).  data/sound/music/music.cfg lists the music states ([STATES] States=n, [State<i>] Id/Tracks/Track<j>); the game state (owner+0x83C) picks the state, a track of the state is loaded by a worker thread and cross-faded with the previous one.  Also the gramophone (a "SoundPlaylist2" of Sound.act) and its noise.
 #include <stdio.h>
 #include <windows.h>
 #include "SdCommon.h"
@@ -73,7 +73,6 @@ public:
 template <> inline TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass()
     { ExportClass("Music", "SH3 Music Render Controller.", (RuntimeCategory)0, 0); }
 // Action: the first update reads music.cfg and creates the gramophone; then the track logic (summary before SdMusic::Load below)
-//@@PAD 116
 // FUNCTION: SH3SOUND 0x10004850
 void SdMusic::Action(float dt)
 {
@@ -97,7 +96,7 @@ void SdMusic::Action(float dt)
                     m_pStates[i].m_nId = ini.GetPrivateProfileInt(m_pStates[i].m_szName, "Id", 0);
                     m_pStates[i].m_nTracks = ini.GetPrivateProfileInt(m_pStates[i].m_szName, "Tracks", 0);
                     m_pStates[i].m_pTracks = m_pStates[i].m_nTracks > 0 ? (char (*)[0x100])EngAlloc(m_pStates[i].m_nTracks << 8, __FILE__, __LINE__) : 0;
-                    if (m_pStates[i].m_pTracks != 0 && 0 < m_pStates[i].m_nTracks) {   // operand order FITTED (ss5): gives the original's ecx for the count
+                    if (m_pStates[i].m_pTracks != 0 && 0 < m_pStates[i].m_nTracks) {
                         for (int j = 0; j < m_pStates[i].m_nTracks; j++) {
                             char *track = m_pStates[i].m_pTracks[j];
                             char file[0x100];
@@ -425,8 +424,7 @@ play:
         m_bFadeGramophone = true;
     }
 }
-// Track logic of Action: 3 s before the end of a track a random track of the current state is loaded and started 3 s later; when the state changes after MinDuration (sooner in states 5 and 6) the new track cross-fades over FadeTime (the "//" lines below are ss_pad layout padding)
-//@@PAD 464
+// Track logic of Action: 3 s before the end of a track a random track of the current state is loaded and started 3 s later; when the state changes after MinDuration (sooner in states 5 and 6) the new track cross-fades over FadeTime
 // FUNCTION: SH3SOUND 0x100039d0
 void SdMusic::Load()
 {

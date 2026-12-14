@@ -10,7 +10,7 @@
 
 // sRuntimeClass slot 5 is called "New" in Kernel (attested by ?New@SoundMgr@@UAE...); Kernel.h
 // names it CreateInstance (chosen).  Renamed for this plugin only, without touching Kernel.h.
-// FITTED (workaround, not original source).
+// (A workaround, not original source.)
 #define CreateInstance New
 #include "../Kernel/Kernel.h"
 #undef CreateInstance
@@ -23,7 +23,7 @@
 
 // The low-level sound of Sound.cpp, a DirectSound buffer ("CSSource" in its messages; only the
 // members used so far)
-// DirectSound buffer (dsound.h is not on the include path; the slots used here). FITTED
+// DirectSound buffer (dsound.h is not on the include path; the slots used here).
 #ifndef __DSOUND_INCLUDED__
 struct IDirectSoundBuffer
 {
@@ -170,7 +170,6 @@ struct CSListener
 CSListener *CreateListener();                                   // 0x100056b0
 void DestroyListener();                                         // 0x100056f0
 
-// (FLD, the raw field macro, is gone: cleanup C5)
 
 // Utils.dll (called through its import thunk)
 #include "../Utils/UtilsDefs.h"

@@ -1,6 +1,5 @@
 // FogDistance.h - the fog distance render controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\FogDistance.h").
-// EngAlloc lines 24 (Clone) and 41 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_FOGDISTANCE_H
 #define ENVSIM_FOGDISTANCE_H
 #include "EnvSim.h"

@@ -26,7 +26,7 @@
 #include "Amun.h"
 #include <math.h>
 
-// Whether the controller is the master of a networked object (c in eax in the original; called by
+// Whether the controller is the master of a networked object (called by
 // DCRack and Hedgehog).   // our name
 // FUNCTION: SH3SIM 0x1000c0b0
 bool SimNetMaster(CSimController *c)
@@ -36,7 +36,7 @@ bool SimNetMaster(CSimController *c)
 #define SIMCANNONNET_CLASSID    0x2DD7CB02
 
 // The net side of a cannon (0x174 bytes, vftable 0x100352a0): adds the fire message.  Ctor
-// 0x1000c1f0 (this ebx).
+// 0x1000c1f0.
 class CSimCannonNet : public CSimTurretNet
 {
 public:
@@ -56,7 +56,7 @@ public:
 class wpn_CannonClass : public obj_TurretClass
 {
 public:
-    wpn_CannonClass();    // 0x1000c440 (FITTED noinline: out of line in the original)
+    wpn_CannonClass();    // 0x1000c440
     virtual unsigned int GetClassID() { return CANNON_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -291,7 +291,7 @@ int wpn_Cannon::Init()
         float u = range / ((float)cos(a) * v);
         float lo = 0;
         float vs = (float)sin(a) * v;
-        float hi, h = 1.0f / u;     // (P9c: stored only when below 1, as the original)
+        float hi, h = 1.0f / u;
         if (h < 1.0f) hi = h; else hi = 1.0f;
         while (hi - lo > 0.0001f) {
             float k = (hi + lo) * 0.5f;
@@ -537,9 +537,9 @@ int wpn_Cannon::Fire(int type, int n, float delay, float interval)
 #include "../anim/ExtAnim.h"   // IExtAnim: the reload animation and the barrel parts (were the CSimAnimView /
                                // CSimTurretPart views)
 
-float SimAngDist2(float a, float b);    // 0x1000e8f0 (FITTED noinline and name)
+float SimAngDist2(float a, float b);    // 0x1000e8f0 (our name)
 
-// The float members kept in int fields (the original's types are unknown).   // FITTED
+// The float members kept in int fields (their types are unknown).
 #define CAN_F(m) (*(float *)&(m))
 
 // Per frame: the automatic aim with lead (see the file header), the turret motion, the barrel
@@ -570,8 +570,6 @@ void wpn_Cannon::Update(float dt)
         d[0] -= base[0] * 10.0f;
         d[1] -= base[1] * 10.0f;
         d[2] -= base[2] * 10.0f;
-        // (the original sums (x^2 + z^2) + y^2; written as below, ours does too: the commutative last
-        // addition keeps cl from evaluating y^2 + z^2 first)
         float t = SimFastSqrt(d[1] * d[1] + (d[0] * d[0] + d[2] * d[2])) / (m_f1BC * 10.0f);
         d[0] += t * m_v1D8[0];
         d[1] += t * m_v1D8[1];
@@ -624,7 +622,7 @@ void wpn_Cannon::Update(float dt)
     if (m_f184 != 0) {
         if (m_n19C && (m_n130 & 2))
             m_n19C = 0;
-        if (*m_pA4 >= 0.6f)     // (NaN damage carries on, as the original's `test ah, 1`)
+        if (*m_pA4 >= 0.6f)     // (NaN damage carries on, as in 1.4b)
             return;
         m_f184 -= dt * *m_pA8;
         if (!(m_f184 <= 0))
@@ -743,7 +741,7 @@ float SimRandom(float lo, float hi)
 {
     if (lo >= hi)
         return hi;
-    return (float)((Random32() * (1.0 / 4294967296.0)) * (hi - lo)) + lo;     // FITTED: no double local, the sum in float
+    return (float)((Random32() * (1.0 / 4294967296.0)) * (hi - lo)) + lo;
 }
 
 // The shell (its prototype for `type`) at the barrel's muzzle (m_pAmmo, a position per barrel),
@@ -784,7 +782,7 @@ CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool 
 }
 
 // The net side's members are TU 30's (SimNet.cpp range 0x10029e00-0x1002a8af); written here, where
-// the class is declared (FITTED placement).  OnNetMessage (0x10029f00, calls the shot helper
+// the class is declared.  OnNetMessage (0x10029f00, calls the shot helper
 // 0x1000dd10) and SerializeState (0x10029fe0) are written below.
 // FUNCTION: SH3SIM 0x10029e00
 void CSimCannonNet::Refresh()

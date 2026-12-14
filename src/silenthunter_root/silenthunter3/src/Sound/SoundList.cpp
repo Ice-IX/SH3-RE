@@ -1,6 +1,5 @@
-// SoundList.cpp - "Sound.SoundList": the list of the playing sounds, paused and resumed as a
-// whole (Sound.act, __FILE__ .\SoundList.cpp; EngAlloc lines 66 and 71 must stay).
-// re/docs/sound.md.
+// SoundList.cpp - "Sound.SoundList": the list of the playing sounds, paused and resumed as a whole
+// (Sound.act). re/docs/sound.md.
 #include "SoundList.h"
 
 // FUNCTION: SOUND 0x10006950
@@ -18,8 +17,6 @@ SoundList::SoundList() : sController(0)
     m_pTail = 0;
     m_bDisabled = 0;
 }
-// (the comment-only lines below are layout padding: they keep the EngAlloc lines of Add on
-// their original line numbers)
 // Appends a sound (enabled: takes part in the global pause)
 // FUNCTION: SOUND 0x100069f0
 SoundListEntry *SoundList::Add(CSSource *obj, int enabled)

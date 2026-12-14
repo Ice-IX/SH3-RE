@@ -1,6 +1,6 @@
 // GSLobbyInfo.cpp - a 0x1d8-byte record of the game-service library (Multiplayer.act, 0x100442a0-0x10044398,
 // between GSLobbyMsgs.cpp and GSLink.cpp; vftable 0x10054f68).  No __FILE__: the file name and every name are
-// FITTED.  A CGSItemBase (GSItem.h) with a session's texts, counters and flags and eight player entries (id,
+// ours.  A CGSItemBase (GSItem.h) with a session's texts, counters and flags and eight player entries (id,
 // flag, name).  Its vector deleting destructor 0x10046170 is the strong ??_E of GSService.cpp's array new (this
 // object's ??_E is a weak alias of its ??_G).  No /GS (docs/multiplayer.md).
 #include "../../../Kernel/Kernel.h"

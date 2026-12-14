@@ -15,7 +15,7 @@
 #define MOD_UI_NATIVE(cam)
 #define MOD_UI_REAPPLY(cam)
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 12: no line moves)
+#include "../../Stability/Stability.h"
 #include "../../SH3Controllers/Focusable3DObj.h"   // the screen finder (m_Command: the command name it looks for)
 Quat g_White = {1.0f, 1.0f, 1.0f, 1.0f};        // 0x53cbc0: the TU's whole .data (4 x 0x3f800000)
 // (the screen texture is released through sRefTarget::DeleteMe, slot 10)
@@ -33,7 +33,6 @@ public:
     virtual void OnOpen();
     virtual void OnClose();
     void ReleaseScreen();           // inline, defined before SetupScreen (0x474760)
-    // (sweep 3: was an in-class body; its IL at the class end put the out-of-line copy before the ctor)
 
     void SetupScreen(CMapView* view, sObject* library);
     bool PickUnit(sCamera* cam, int x, int y);
@@ -141,7 +140,7 @@ void CPageInterior::SetupScreen(CMapView* view, sObject* library)
 // and 0x29 CMD_Weapons_officer_view show the attack map (view 0x25), 0x28 CMD_Navigator_view
 // the navigation map (view 0x23), on the screen of the matching model; anything else
 // releases the screen.
-// FUNCTION: SH3 0x004749a0 -- logic fix 2026-11-10: an unmatched BUTTON_PRESSED returns 1 (no MenuGroup::Message call); sweep 3: the 0xaaaa1005 cases break to one return
+// FUNCTION: SH3 0x004749a0 -- logic fix 2026-11-10: an unmatched BUTTON_PRESSED returns 1 (no MenuGroup::Message call)
 int CPageInterior::Message(int msg, unsigned int a, unsigned int b)
 {
     switch (msg) {
@@ -168,7 +167,7 @@ int CPageInterior::Message(int msg, unsigned int a, unsigned int b)
             break;
         default: ReleaseScreen();
         }
-        return 1;           // sweep 3: one `return 1` after the switch (was a return per case), codegen-recipes item 49
+        return 1;
     default:
         return MenuGroup::Message(msg, a, b);
     }
@@ -176,7 +175,7 @@ int CPageInterior::Message(int msg, unsigned int a, unsigned int b)
 }
 
 // FUNCTION: SH3 0x00474a90 CPageInterior::`scalar deleting destructor'
-inline bool IsPickable(Focusable3DObj* u);    // FITTED (ordering only, sweep 3): defined at the end of the file
+inline bool IsPickable(Focusable3DObj* u);    // defined at the end of the file
 // FUNCTION: SH3 0x00474ad0
 bool CPageInterior::PickUnit(sCamera* cam, int x, int y)
 {
@@ -190,7 +189,7 @@ bool CPageInterior::PickUnit(sCamera* cam, int x, int y)
     CUnitPicker::SetTarget(0);
     return false;
 }
-inline CMapView* MapViewAt(int i);       // FITTED (ordering only, sweep 3): defined at the end of the file
+inline CMapView* MapViewAt(int i);       // defined at the end of the file
 // Binds every map view to both interior model libraries (sim m_controlRoom and m_conningTower), once per
 // opening unless forced (Action forces it while g_bQuitGame is set).
 // FUNCTION: SH3 0x00474b60
@@ -251,7 +250,7 @@ void CPageInterior::OnRightClick()
         id = SH3Commands::GetCommandID(g_pUnitPicker->m_selected->m_Command);
     SendCommand(8, id, 0, 0);
 }
-inline bool GunActive(CSonarStation* g); // FITTED (ordering only, sweep 3): defined at the end of the file
+inline bool GunActive(CSonarStation* g); // defined at the end of the file
 // Shows / hides the gun group with the gun's activity, the elevation in degrees, and the
 // target class text (strings 0x334..0x336 for classes 0 / 2 / 1; "-" without a target).
 // FUNCTION: SH3 0x00474d70
@@ -351,9 +350,7 @@ void CPageInterior::Draw(void* c)
         OnRightClick();
 }
 
-// FITTED (ordering only, sweep 3): late inlines.  sh3.exe compiled this TU /Yu and emits ??_G after Message
-// and every later function in the end phase (cl-emission-order.md "??_G and late callees"); these helpers,
-// defined after their users, defer PickUnit, SetupScreens, UpdateGunInfo and ResetAlpha the same way (code unchanged).
+// Small helpers of PickUnit, SetupScreens, UpdateGunInfo and ResetAlpha.
 inline CMapView* MapViewAt(int i) { return g_mapViews ? g_mapViews[i] : 0; }
 inline bool IsPickable(Focusable3DObj* u) { return g_pUnitPicker->IsSelectable(u); }
 inline bool GunActive(CSonarStation* g) { return g->IsActive(); }

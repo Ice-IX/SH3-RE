@@ -396,7 +396,7 @@ int SMActionInst::Message(int msg, unsigned int p1, unsigned int p2)
     return 0;
 }
 
-// Compiler-generated and inline members of this object (bound by sh3match):
+// Compiler-generated and inline members of this object:
 // FUNCTION: STATEMACHINECTL 0x10002d60
 // ?GetClassID@SMActionInst (folded with SMActionInstClass::GetClassID)
 // FUNCTION: STATEMACHINECTL 0x10002d70

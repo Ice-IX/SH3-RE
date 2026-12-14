@@ -4,9 +4,7 @@
 //
 // Cleanup C6: this header used to lay one struct, CCrewData, over gameinfo.cpp's crew globals from 0x56e720 to
 // 0x5fd91b (a link alias in the VC7.1 build, a view from g_CrewRanges in VS2022) and the pages named the globals
-// through it.  sh3.exe's code reloads the campaign mode, the crew counters and the category ranges after stores to
-// crew records (PageBarracks DismissTemporary 0x42e3d0, CareerUtils 0x440430 / 0x43ea60): one object to cl's alias
-// analysis, which only mattered for byte matching.  The pages now use the globals themselves (their names and
+// through it.  The pages now use the globals themselves (their names and
 // types in game/gameinfo_decls.h: g_crew, g_nOfficers .., g_submarineCfg, g_fatigueCoef, g_crewExperience ..).
 #pragma once
 #include "GameShared.h"

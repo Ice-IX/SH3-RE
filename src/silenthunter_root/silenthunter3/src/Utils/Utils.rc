@@ -1,5 +1,5 @@
 // Utils.rc - resources of Utils.dll: the MiniDumper report dialog (MiniDumper.cpp) and an
-// unused "Debug Info" dialog.  Compiled with rc.exe and cvtres (see re/layouts/utils.py).
+// unused "Debug Info" dialog.
 #include "resource.h"
 #include <windows.h>
 

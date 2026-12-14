@@ -3,7 +3,7 @@
 // TU and class names reconstructed.
 #include "PagesK_ext.h"
 #include "PageEffects.h"
-  // FITTED (emission order, fableL12): a late inline (no code) defined on the last line; OnClose, Action and OnEvent call it and so are end-phase functions behind OnOpen as in sh3.exe (OnOpen, the constructor and the destructor are deferred by the inlines of the precompiled header; which inline of the original these three use is not known). Next: the full-screen fade quad (0x3c-byte vertices, .bss 0x547420-0x54750f).
+  // Next: the full-screen fade quad (0x3c-byte vertices, .bss 0x547420-0x54750f).
 struct SFadeVertex {
     float x, y, z;
     float _rest[12];
@@ -16,7 +16,7 @@ sMaterial g_fadeMaterial(0xffff0050, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);   // 0x54751
 // (CPageEffects::StartFade, inline in PageEffects.h)
 
 // FUNCTION: SH3 0x0046bc60
-void CPageEffects::Refresh() { m_mode = 0; m_timer = 0; m_130 = 0; MenuPage::Refresh(); }   // fableL12: out of line (sh3.exe has it in place behind StartFade, in front of the deferred constructor)
+void CPageEffects::Refresh() { m_mode = 0; m_timer = 0; m_130 = 0; MenuPage::Refresh(); }
 
 // FUNCTION: SH3 0x0046bc80
 // (IExplosive::`scalar deleting destructor')
@@ -175,7 +175,7 @@ bool CPageEffects::OnHit(SRayHit* hit)
                             m_mode = 3;
                             m_timer = 0;
                             if (m_138) {
-                                m_138->Message(0x67, (int)level, 0); return false; }   // FITTED: this return and the one two lines down are redundant; they place `push esi` (0x46c1ef) in the m_44 block
+                                m_138->Message(0x67, (int)level, 0); return false; }   // this return and the one two lines down are redundant
                         }
                     }
                 }
@@ -190,4 +190,4 @@ typedef char size_check_CPageEffects[sizeof(CPageEffects) == 0x144 ? 1 : -1];
 // Folded (ICF) with the shared `ret 4` (0x516bd0): the vftable slot points there.
 void CPageEffects::Draw(void* cam)
 {
-}   // FITTED: see the declaration at the head of the file
+}

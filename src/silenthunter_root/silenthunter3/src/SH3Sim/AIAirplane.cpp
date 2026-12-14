@@ -49,7 +49,7 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x100159e0
     virtual int Init() { return cmdr_AIShip::Init(); }
     virtual void LeaveFormation() { cmdr_AIUnit::LeaveFormation(); }
-    // P10: slot 32 is cmdr_AIFight's `return true` (0x10001020) in the original's table, not cmdr_AIShip's
+    // slot 32 is cmdr_AIFight's `return true` (0x10001020) in 1.4b's table, not cmdr_AIShip's
     // submarine-contact orders (vf32 0x1001aae0): an airplane takes no group orders.
     virtual bool vf32(int) { return true; }                                // 32 (0x10001020)
     virtual void vf37(float dt);                                           // 37 0x10015a00
@@ -166,7 +166,7 @@ void cmdr_AIAirplane::vf37(float dt)
         float fwd = d[0] * u->m_Frame.r.m[0][2] + d[2] * u->m_Frame.r.m[2][2];
         if (fwd > 1.0f && d[1] < -20.0f) {
             bool level = m_bLevelBomber;
-            if ((level || dist < SimMax(AP(u)->m_v2A0.v[2] * 3.0f, 250.0f)) && AP(u)->m_pBombs &&   // P10: the distance, as the original (not fwd)
+            if ((level || dist < SimMax(AP(u)->m_v2A0.v[2] * 3.0f, 250.0f)) && AP(u)->m_pBombs &&   // the distance (not fwd), as 1.4b
                 fabs(d[0] * u->m_Frame.r.m[0][0] + d[2] * u->m_Frame.r.m[2][0]) < 50.0f - (1.0f - m_fSkill) * d[1] * 0.1f) {
                 float v = SimFastSqrt(u->m_vV[0] * u->m_vV[0] + u->m_vV[2] * u->m_vV[2]);
                 float fall = (SimFastSqrt(u->m_vV[1] * u->m_vV[1] + u->m_Frame.t[1] * 19.62f) + u->m_vV[1]) * v * 0.101936795f;
@@ -226,7 +226,7 @@ void cmdr_AIAirplane::vf37(float dt)
 // the engine's per-propeller damage table m_pC, the record's part m_p10).
 #include "SimAttached.h"   // CSimAttached::m_pA4
 #define PS(u) ((unit_Airplane *)(u))
-inline float SimPartDamage(void *part) { return *((CSimAttached *)part)->m_pA4; }   // FITTED helper
+inline float SimPartDamage(void *part) { return *((CSimAttached *)part)->m_pA4; }
 
 // The airplane is lost (too low, a wing part broken, or the hull half destroyed): engines and
 // controls off, the commander leaves.

@@ -18,8 +18,8 @@ public:
     float    m_fBC;                         // +0xBC  air drag coefficient (1/s, linear in the velocity)
     float    m_vC0[3];                      // +0xC0  velocity (scene units/s)
 
-    amun_Shell(sRuntimeInstance **list, sObject *owner);   // 0x10020530 (this edx)   // FITTED noinline
-    amun_Shell(amun_Shell &other);                   // 0x100205e0 (this esi, other edi)   // FITTED noinline
+    amun_Shell(sRuntimeInstance **list, sObject *owner);   // 0x10020530
+    amun_Shell(amun_Shell &other);                   // 0x100205e0
     virtual unsigned int GetClassID() { return SHELL_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SHELL_CLASSID || CSimAmmo::IsKindOf(id); }
     virtual sRuntimeInstance *Clone() { return new amun_Shell(*this); }

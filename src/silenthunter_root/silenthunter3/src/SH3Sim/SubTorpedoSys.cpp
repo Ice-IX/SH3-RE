@@ -38,7 +38,7 @@ SIM_WEAPON_NET(CSimSubTorpedoNet, 0x2DD7CB07)
 class wpn_SubTorpedoSysClass : public CRuntimeProps
 {
 public:
-    wpn_SubTorpedoSysClass();     // 0x10011580 (FITTED noinline: out of line in the original)
+    wpn_SubTorpedoSysClass();     // 0x10011580
     virtual unsigned int GetClassID() { return SUBTORPEDOSYS_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -170,7 +170,7 @@ void wpn_SubTorpedoSys::CreateNet()
 // A stern tube (its position behind the centre).
 #define TUBE_STERN(t)   ((t)->m_vPos[2] < 0 ? 1 : 0)
 
-// A vector set from three values (arguments evaluated right to left).   // FITTED
+// A vector set from three values (arguments evaluated right to left).
 inline void SimSet3(float *v, float x, float y, float z)
 {
     v[0] = x;
@@ -178,7 +178,7 @@ inline void SimSet3(float *v, float x, float y, float z)
     v[2] = z;
 }
 
-// A point into a frame, in place (v may be read after its stores).   // FITTED
+// A point into a frame, in place (v may be read after its stores).
 inline void SimXform(float *v, Transform3D &f)
 {
     float x = f.m[0][1] * v[1] + f.m[0][2] * v[2] + v[0] * f.m[0][0] + f.t[0];
@@ -189,7 +189,7 @@ inline void SimXform(float *v, Transform3D &f)
 }
 
 
-// A door's animation controller (class 0x12) among the object's controllers.   // FITTED helper
+// A door's animation controller (class 0x12) among the object's controllers.
 inline sController *SimDoorCtl(sObject *o)
 {
     sRuntimeInstance *c;
@@ -273,7 +273,7 @@ int wpn_SubTorpedoSys::Init()
     float &fore = m_fLimit[0], &aft = m_fLimit[1];   // the tube limits
     aft = 0;
     fore = 0;
-    for (int j = 0; j < m_nTubes; j++) {     // (P9c: m_pTubes read only when there are tubes, as the original)
+    for (int j = 0; j < m_nTubes; j++) {
         STorpTube *u = &m_pTubes[j];
         if (u->m_vPos[2] > fore)
             fore = u->m_vPos[2] * 10.0f;
@@ -475,7 +475,7 @@ int wpn_SubTorpedoSys::vf30(int i, int k)
     return 0;
 }
 
-// The tube's torpedo back into the first free storage place of the bank.   // FITTED
+// The tube's torpedo back into the first free storage place of the bank.
 inline void SimTubeStore(STorpTube *t, int n, int *a)
 {
     for (int j = 0; j < n && t->m_pTorpedo; j++)
@@ -606,7 +606,7 @@ float SimTdcIntercept(float *t, float x, float y, float vx, float vy, float s)  
 // relative to the boat, the run time and the gyro angle, refined twice for the torpedo's turn
 // circle (95 m).   // our name
 // FUNCTION: SH3SIM 0x10013180
-void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, float *ang)   // FITTED noinline
+void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, float *ang)
 {
     float *f = &w->m_fBearing;
     float s = p[2] < 0 ? -1.0f : 1.0f;
@@ -614,8 +614,8 @@ void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, float *ang)   // FITT
     *t = T;
     T += w->m_f144;
     float c = f[0] - f[2] - 3.1415925f;
-    float vx = (float)sin(c) * s;          // (the original's order (sin * s) * f[3]: at 24-bit precision
-    vx *= f[3];                            //  fsin * s rounds, so the order matters)
+    float vx = (float)sin(c) * s;          // 1.4b's order: (sin * s) * f[3]
+    vx *= f[3];
     float vy = (float)cos(c) * s;
     vy *= f[3];
     float *u = ((obj_Hydro *)w->m_Link.m_pTarget)->m_v2A0.v;
@@ -831,17 +831,17 @@ int wpn_SubTorpedoSys::Message(int msg, unsigned int p1, unsigned int p2)
 
 // ---------------------------------------------------------------- CSimSubTorpedoNet
 // Its members are TU 30's (SimNet.cpp range 0x1002b770-0x1002cc2f); written here, where the class
-// is declared (FITTED placement).  The tube views below are ours: +0x04 the door state, +0x14
+// is declared.  The tube views below are ours: +0x04 the door state, +0x14
 // the side (< 0: stern), +0x24 the torpedo loading next, +0x28..+0x34 the reload state.
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
 
-// A torpedo type as an index into g_apSimTorpedoes (-1: none).   // FITTED
+// A torpedo type as an index into g_apSimTorpedoes (-1: none).
 inline amun_Torpedo *SimTorpedoOf(int type)
 {
     return type < 0 || type > 10 ? 0 : g_apSimTorpedoes[type];
 }
 
-// A tube door (an obj_Extensible-like controller) driven open or shut.   // FITTED
+// A tube door (an obj_Extensible-like controller) driven open or shut.
 inline void SimRunDoor(char *door, bool open)
 {
     sController *d = (sController *)door;
@@ -938,18 +938,18 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
 // The torpedo room: the flags, then per tube the torpedo (type, its object's count, its aim), the
 // door, the torpedo loading next and the reload state; the two banks (stored torpedoes, the tube
 // being loaded) and the two reserves; the timers and the selection.
-// Reading a stream that runs out (an original bug, reproduced; P9c): a value whose read fails is
-// not set, and the original then uses what its variable held.  FITTED device for that: the tubes'
+// Reading a stream that runs out (a 1.4b bug, reproduced): a value whose read fails is
+// not set, and 1.4b then uses what its variable held.  So the tubes'
 // type / count / next type, the banks' and reserves' loop index and the banks' tube index are ONE
-// dword `u` in the stream argument's own slot (the original's [esp+0x3c]: at first the stream
+// dword `u` in the stream argument's own slot (at first the stream
 // pointer, then the last of them read); the banks' and reserves' types are read into the tube
-// counter `i` (its [esp+0x14]: the tube count, then the last type read); the aim vector and the
+// counter `i` (the tube count, then the last type read); the aim vector and the
 // door state persist across the tubes (their first values are stack garbage in both builds).
 // FUNCTION: SH3SIM 0x1002bae0
 void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
 {
     CMsgStream *s = s0;
-    int &u = *(int *)&s0;                           // FITTED (above)
+    int &u = *(int *)&s0;                           // see above
     float v[3];
     unsigned char open;
     wpn_SubTorpedoSys *w = (wpn_SubTorpedoSys *)m_pCtl;
@@ -1050,8 +1050,7 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     SimSerIntI(s, &w->m_n10C[3]);
     SimSerIntI(s, &w->m_fTorpSpeed);
     SimSerIntI(s, &w->m_fDepth);
-    for (int a = 0; a < 3; a++)     // (P9c: pairs of floats, as the original: written by value through
-        SimSerFloats(s, (float *)&w->m_n124[a * 2], 2);     // the FPU, a stream error ending the pair;
-                                    // SimWriteFloats / SimReadFloats, which the original inlines here)
+    for (int a = 0; a < 3; a++)     // pairs of floats, as 1.4b: a stream error
+        SimSerFloats(s, (float *)&w->m_n124[a * 2], 2);     // ends the pair
     SimSerIntI(s, &w->m_n148);
 }

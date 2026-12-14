@@ -33,7 +33,7 @@ CGSLinkSettings::CGSLinkSettings()
     GSClearString(m_Addr);
 }
 
-// FITTED (where it is defined): ICF-folded with GSLobbySettings.cpp's destructor 0x10038650 (not annotated).
+// ICF-folded with GSLobbySettings.cpp's destructor 0x10038650 (not annotated; its home TU is not known).
 CGSLinkSettings::~CGSLinkSettings()
 {
 }
@@ -185,7 +185,6 @@ short CGSLinkService::Receive()
     return 0;
 }
 
-// STUB (97%: the original pushes edi before the fifo address load; the loop forms of item 6 tried).
 // FUNCTION: MULTIPLAYER 0x100448a0
 short CGSLinkService::Dispatch()
 {
@@ -208,7 +207,7 @@ short CGSLinkService::Dispatch()
             if (!m_Fifo.Read(0, n))
                 goto fail;
             m_nLastRecv = m_Timer.Elapsed();
-            CGSLinkMsg *msg = &m_Msg;      // FITTED: the message pointer in edi
+            CGSLinkMsg *msg = &m_Msg;
             if (msg->m_nType != 1 && m_pCallback)
                 m_pCallback->OnMessage(this, msg);
         }
@@ -253,8 +252,6 @@ short CGSLinkService::DoStop()
     return 0;
 }
 
-// (the failure block written twice, as cl tail-merges it: one more IL reference, item 20; with one shared
-// block the second time test and the failure call take other scratch registers)
 // FUNCTION: MULTIPLAYER 0x10044a70
 short CGSLinkService::KeepAlive()
 {

@@ -171,7 +171,7 @@ bool Sky::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     return false;
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10011c00
 // Sky::Clone
 // FUNCTION: ENVSIM 0x10011c40

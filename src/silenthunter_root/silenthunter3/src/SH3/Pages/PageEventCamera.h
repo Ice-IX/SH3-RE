@@ -6,7 +6,7 @@
 #pragma once
 #include "PagesC_ext.h"
 #ifndef PAGEEVENTCAMERA_OPDEL
-#define PAGEEVENTCAMERA_OPDEL      // PageEventCamera.cpp: a class operator delete (FITTED, emission order)
+#define PAGEEVENTCAMERA_OPDEL      // PageEventCamera.cpp: a class operator delete
 #endif
 
 // The "EventCamera" runtime object (another library), seen through the slots used here.

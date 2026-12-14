@@ -14,8 +14,8 @@
 #define MOD_VIEW_ENTER_LAYOUT(cam)
 #define MOD_UI_REAPPLY(cam)
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 11: no line moves)
-extern const float g_binocularHead = 5.0f; inline void CopyVec3(float* d, const float* s);   // 5.0f: 0x524538, the TU's plain .rdata head (no reference; docs/sh3exe-link.md); CopyVec3 FITTED: defined after DrawTargetMark
+#include "../../Stability/Stability.h"
+extern const float g_binocularHead = 5.0f; inline void CopyVec3(float* d, const float* s);   // 5.0f: 0x524538, the TU's plain .rdata head (no reference); CopyVec3: defined after DrawTargetMark
 class CPageBinocular : public MenuPage {
 public:
     CPageBinocular(MenuItem* parent, const char* name);
@@ -175,8 +175,7 @@ void CPageBinocular::Draw(void* cam)
     DrawBearing(cam);
 }
 
-// FITTED (ordering only): DrawTargetMark's position copy as an inline defined after it.  Its late IL
-// defers DrawTargetMark (and Draw, which calls it) behind ??_G as in the original; same code.
+// DrawTargetMark's position copy.
 inline void CopyVec3(float* d, const float* s)
 {
     d[0] = s[0];

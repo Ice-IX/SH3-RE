@@ -1,6 +1,5 @@
 // VisualDamage.h - damage decals (explosion traces) on a ship's surface (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\VisualDamage.h").
-// EngAlloc lines 25 (Clone) and 57 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_VISUALDAMAGE_H
 #define ENVSIM_VISUALDAMAGE_H
 #include "EnvSim.h"
@@ -19,7 +18,7 @@ class VisualDamage : public sRenderController
 public:
     VisualDamage(sRuntimeInstance **list, unsigned int);
     VisualDamage(VisualDamage &other);
-    inline virtual ~VisualDamage() { if (m_pDecal) m_pDecal->DeleteMe(); }    // FITTED: __forceinline
+    inline virtual ~VisualDamage() { if (m_pDecal) m_pDecal->DeleteMe(); }
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) VisualDamage(*this); }

@@ -1,4 +1,4 @@
-// PageNetSync_ext.h -- foreign declarations of the net sync TU (worker H).  Only
+// PageNetSync_ext.h -- foreign declarations of the net sync TU.  Only
 // PageNetSync.cpp includes this.  Part of sh3.exe.
 #pragma once
 

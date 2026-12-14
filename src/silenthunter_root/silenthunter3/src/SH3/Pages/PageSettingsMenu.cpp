@@ -6,7 +6,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 4: no line moves)
+#include "../../Stability/Stability.h"
 
 // FUNCTION: SH3 0x00451c80
 CPageSettingsMenu::CPageSettingsMenu(MenuItem* parent, const char* name)
@@ -71,7 +71,7 @@ void CPageSettingsMenu::Refresh()
 
 // FUNCTION: SH3 0x00451f50 CPageSettingsMenu::`scalar deleting destructor'
 
-// FUNCTION: SH3 0x00451f90 (title-bar width: one expression, the font read for each call)
+// FUNCTION: SH3 0x00451f90
 void CPageSettingsMenu::ResetAlpha()
 {
     MenuPage::ResetAlpha();

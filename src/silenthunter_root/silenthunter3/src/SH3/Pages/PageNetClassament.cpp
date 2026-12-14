@@ -59,7 +59,7 @@ void CPageNetClassament::Refresh()
 
 // Sort columns: 0 player name, 1 boat (CNetPlayerInfo::m_10), ascending; 2 merchants, 3 warships,
 // 4 renown, descending.
-// FUNCTION: SH3 0x0048f120 (column 0 compared after the switch: Pages TU_MAP "Network pages", fourth pass)
+// FUNCTION: SH3 0x0048f120
 bool CNetClassModel::Compare(CClassEntry* a, CClassEntry* b, int col)
 {
     INetState* state = NetStateM(); STAB_RETV(!state, false)   // GB-05

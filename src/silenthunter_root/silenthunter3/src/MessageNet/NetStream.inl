@@ -5,8 +5,7 @@
 namespace MsgNet {
 
 // unsigned char (0x100033f0) and unsigned short (0x10003460, big-endian).  The sizeof tests
-// are folded; a template, not two overloads: as template instances they are compiled after the
-// tree members _Max.._Dec, as in the original, and BeginBuffers/Send (callers) are deferred.
+// are folded.
 template <class T> bool CNetStream::Serialize(T &v)
 {
     if (m_writing) {

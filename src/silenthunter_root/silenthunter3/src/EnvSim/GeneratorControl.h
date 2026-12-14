@@ -1,6 +1,5 @@
 // GeneratorControl.h - particle generator controls (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\GeneratorControl.h").
-// EngAlloc lines 27, 36 (FastGenHeightControl) and 74, 83 (FastGenSpeedControl) are attested.
 #ifndef ENVSIM_GENERATORCONTROL_H
 #define ENVSIM_GENERATORCONTROL_H
 #include "EnvSim.h"

@@ -1,9 +1,9 @@
-// Lod.cpp - "Lod" (SH3Controllers.act, __FILE__ .\Lod.cpp; EngAlloc line 51 must stay).
+// Lod.cpp - "Lod" (SH3Controllers.act).
 #include <stdlib.h>
 #include <math.h>
 #include "Lod.h"
 
-// the impostor camera: only gives sCamera its local vtable copy (FITTED, as LabelIniFile)
+// the impostor camera: only gives sCamera its local vtable copy
 class LodCamera : public sCamera
 {
 public:
@@ -41,8 +41,6 @@ Lod::Lod(sRuntimeInstance **list, unsigned int) : sRenderController(list),
         // cost one quad per frame.  The impostor camera is created by the first instance
         // (it belongs to the class object and is deleted with it) and copies the scene
         // camera's projection for each re-render.
-        //
-        // (These comment lines are padding: the EngAlloc call below stays on line 51.)
         g_LodClass.m_pCamera = new(__FILE__, __LINE__) LodCamera(0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 10.0f, 0.1f, 1.0f, 1.0f);
         g_LodClass.m_pCamera->Remove();
     }
@@ -57,7 +55,7 @@ Lod::Lod(Lod &other) : sRenderController(other), m_Mat(0xFFFFFFFF, 0, 0.0f, 0.0f
 }
 
 // FUNCTION: SH3CONTROLLERS 0x1000ab80
-inline void LodSetVec /* FITTED (sw2 pass): the corners are set through an inline (x, y, z) helper; the original loads z and y on the x87 stack, x through ecx */(float *v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; } void Lod::Action(float dt)
+inline void LodSetVec(float *v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; } void Lod::Action(float dt)
 {
     if (m_bInit)
         return;
@@ -114,7 +112,6 @@ bool Lod::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         if (sqrt(dx * dx + dy * dy + dz * dz) > 0.017453292f)
         {
             m_LastDir[0] = dir[0]; m_LastDir[1] = dir[1]; m_LastDir[2] = dir[2];
-            // the impostor camera is re-read from the class object for every call (as the original)
             g_LodClass.m_pCamera->world = cam->world;
             g_LodClass.m_pCamera->SetWorld(cam->worldObject);
             g_LodClass.m_pCamera->SetParameters(0, 0, 1.0f, 1.0f, cam->zFar, cam->zNear,

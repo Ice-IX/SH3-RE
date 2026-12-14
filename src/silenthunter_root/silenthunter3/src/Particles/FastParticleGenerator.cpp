@@ -125,9 +125,6 @@ float ParticleWhite[3] = { 1.0f, 1.0f, 1.0f };  // scene light colour at GlobalC
 // 10000 to keep float precision).  ShipWakeColor (FastParticleGeneratorClass::Message 0) replaces
 // the colour of generators with UseShipWakeColor; with the ship-wake flag (message 0xb858fe17)
 // Action also pauses while the owner answers Message 0xe (meaning not known).
-//
-// The blank lines below are layout padding: they keep the property tree's __LINE__ values
-// (337-408) and the EngAlloc lines up to 682 where the original had them; keep the line count.
 
 // FUNCTION: PARTICLES 0x10001000
 FastParticleGeneratorClass::FastParticleGeneratorClass()
@@ -216,7 +213,7 @@ FastParticleGenerator::FastParticleGenerator(sRuntimeInstance **list, sObject *o
     m_bInit = false;
     m_pOwner = owner;
     m_SphereRadius = 2.0f;
-    for (int i = 2; i >= 0; i--) m_WorldWind[i] = 0; // FITTED loop form (codegen-recipes item 40): vptr store after m_SphereRadius
+    for (int i = 2; i >= 0; i--) m_WorldWind[i] = 0;
     for (int j = 2; j >= 0; j--) m_Velocity[j] = 0;
     m_UseShipWakeColor = false;
     m_bShipWake = false;
@@ -235,7 +232,7 @@ FastParticleGenerator::FastParticleGenerator(sRuntimeInstance **list, sObject *o
 // FUNCTION: PARTICLES 0x100037d0
 FastParticleGenerator::FastParticleGenerator(FastParticleGenerator &other) : ParticleGeneratorBase(other)
 {
-    m_pBitmapParticles = new(__FILE__, __LINE__) FastBitmapParticle[other.m_nBitmapParticles]; // array new (operator new(size, file, line) inlined): its return temp gives the memcpy's `mov eax, ecx`
+    m_pBitmapParticles = new(__FILE__, __LINE__) FastBitmapParticle[other.m_nBitmapParticles];
     memcpy(m_pBitmapParticles, other.m_pBitmapParticles, other.m_nBitmapParticles * sizeof(FastBitmapParticle));
     m_nBitmapParticles = other.m_nBitmapParticles;
     m_bInit = false;
@@ -243,7 +240,7 @@ FastParticleGenerator::FastParticleGenerator(FastParticleGenerator &other) : Par
     m_Velocity[0] = other.m_Velocity[0];
     m_Velocity[1] = other.m_Velocity[1];
     m_Velocity[2] = other.m_Velocity[2];
-    for (int i = 2; i >= 0; i--) m_WorldWind[i] = 0; // FITTED loop form (as in the ctor): keeps the m_Velocity[2] store before the zeros
+    for (int i = 2; i >= 0; i--) m_WorldWind[i] = 0;
     m_pOwner = other.m_pOwner;
     m_UseShipWakeColor = other.m_UseShipWakeColor;
     m_bShipWake = other.m_bShipWake;
@@ -283,7 +280,7 @@ FastParticleGenerator::~FastParticleGenerator()
 
 static ScaleKey DefaultKey = { 1e-10f, 1.0f };
 static float InvDt;                             // 1 / dt of the last FastParticleGenerator::Action
-#define TWOPI   6.283185f   // the original's (double)6.283185f = 0x40c90fda (literal_scan; docs/particles.md)
+#define TWOPI   6.283185f   // (double)6.283185f = 0x40c90fda, as in 1.4b
 #define DEG2RAD 0.017453292f
 inline void MatVec(float (&out)[3], float (&m)[3][3], float (&v)[3]);
 inline float Random(float a, float b); inline void VecScale(float (&o)[3], float (&a)[3], float s);
@@ -476,12 +473,12 @@ void FastParticleGenerator::Action(float dt)
 
 
             geo->vertices = (float (*)[3])EngAlloc(n * 12, __FILE__, __LINE__);
-            geo->_unk_0x64 = new(__FILE__, __LINE__) int[geo->numVertices]; // array new (inlined operator new; element type FITTED): the return temp moves the next scratch registers as in the original
+            geo->_unk_0x64 = new(__FILE__, __LINE__) int[geo->numVertices];
             geo->sizeScale = 0;
             { float &mx = sPointSpriteGeometry::fMaxPointSize; if (m_MaxParticleSize > 0)
                 geo->maxSize = m_MaxParticleSize > mx ? mx : m_MaxParticleSize;
             else
-                geo->maxSize = mx; } // FITTED reference local: the original loads the import pointer once, before the test (both arms use it)
+                geo->maxSize = mx; }
             geo->maxSize = geo->maxSize < 256.0f ? geo->maxSize : 256.0f;
             geo->pointScale[2] = 1.0f;
             geo->CreateDrawList(true, false, false, true);
@@ -923,7 +920,7 @@ void InitParticle(FastParticle *p, FastBitmapParticle *b, FastParticleGenerator 
         dir[0] *= c;
         dir[1] *= c;
         dir[2] *= c;
-        double s = fastsin(a);   // double: kept on the x87 stack and popped (codegen-recipes item 32)
+        double s = fastsin(a);
         dir[0] = (float)(dir[0] + v[0] * s);
         dir[1] = (float)(dir[1] + v[1] * s);
         dir[2] = (float)(dir[2] + v[2] * s);
@@ -942,7 +939,7 @@ int FastParticleGenerator::Message(int msg, unsigned int p1, unsigned int p2)
         for (int i = 0; i < m_nBitmapParticles; i++)
             n += m_pBitmapParticles[i].m_nParticles;
         return n;
-    } else if (msg == 1001) { // FITTED form: one else-if chain, one final return (the original's push edi before the 1001 test)
+    } else if (msg == 1001) {
         m_fAge = 1.0f;
         m_RunMode = RUN_STOP;
     } else if (msg == 0x4a342cbd) {

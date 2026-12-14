@@ -2,9 +2,8 @@
 //
 // Original file name unknown (no __FILE__ survives); the functions form the last
 // object of the DLL's own code (0x10007940-0x10007b2a) and own the six 0x400-byte
-// path buffers at 0x10016ea8-0x100186a7 (.bss).  The buffer names are chosen so that
-// cl's .bss walk (re/docs/cl-data-order.md) lays them out as in the original:
-// player path, save-load file, current player, data path, save-load path, user path.
+// path buffers at 0x10016ea8-0x100186a7 (.bss), in this order: player path, save-load
+// file, current player, data path, save-load path, user path.
 #include "FileManager.h"
 #include <stdio.h>
 #include <direct.h>

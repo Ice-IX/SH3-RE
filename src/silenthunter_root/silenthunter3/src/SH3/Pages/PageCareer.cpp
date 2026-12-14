@@ -17,8 +17,7 @@
 
 // Shows the boat picture group (0x27b50001 / 0x27c50001 / 0x69000030) only for the middle tab
 // of the first row.
-// FUNCTION: SH3 0x0044dc50 -- the zero stores written per branch, which cl merges (codegen-recipes item 45); the
-// `m_row != 0' branch first: m_column (eax, known 1) stored to m_28c, the immediates after (permute.py)
+// FUNCTION: SH3 0x0044dc50
 void CPageCareer::UpdateButtons()
 {
     if (m_row != 0) {

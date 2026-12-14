@@ -17,7 +17,7 @@
 class unit_SubmarineClass : public unit_ShipClass
 {
 public:
-    unit_SubmarineClass();    // 0x10008710 (FITTED noinline: out of line in the original)
+    unit_SubmarineClass();    // 0x10008710
     virtual unsigned int GetClassID() { return SUBMARINE_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -118,7 +118,7 @@ int unit_Submarine::Init()
     double d = m_358.m_f0 * 1853.9948f;
     m_358.m_dCapacity = d;
     m_358.m_dLeft = m_358.m_dCapacity = SimDrag((float)v, *(float *)&m_300.m_n1C) * d;
-    ((SShip300 *)&m_370)->Init(this);                                       // FITTED cast (the same engine record)
+    ((SShip300 *)&m_370)->Init(this);                                       // the same engine record
     m_398.m_p18 = &g_fSimNullRef;
     m_398.m_p14 = &g_fSimNullRef;
     if (*(float *)&m_370.m_n1C != 0)
@@ -148,7 +148,7 @@ int unit_Submarine::Init()
     m_430.m_f8 = 0.5f;
     m_430.m_f0 = h;
     m_f17C -= h * 0.5f;
-    for (int j = 0; j != 2; j++) {                      // FITTED !=: with < cl unrolls the loop, the original keeps it
+    for (int j = 0; j != 2; j++) {
         e = &m_p298[m_n29C++];
         float f = (j ? 1.0f - m_f184 : m_f184) * 0.1f;
         e->m_fShare = f;
@@ -158,7 +158,7 @@ int unit_Submarine::Init()
         m_Trim[j].m_fC = 0.5f;
         m_Trim[j].m_f8 = 0.5f;
         m_Trim[j].m_f0 = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * f;
-        m_f17C -= m_Trim[j].m_f0 * 0.5f;     // (P8: reloaded as a float, as the original)
+        m_f17C -= m_Trim[j].m_f0 * 0.5f;
     }
     e = &m_p298[m_n29C++];
     e->m_fShare = 1.0f;
@@ -255,7 +255,7 @@ int unit_Submarine::Init()
     return 0;
 }
 
-// A sub-object's geometry box (the target's geometry at +0x28: min +0x70, max +0x7C).   // FITTED
+// A sub-object's geometry box (the target's geometry at +0x28: min +0x70, max +0x7C).
 static inline sGeometry *TargetGeo(void *target) { return ((sObject *)target)->geometry; }   // a part's object geometry
 
 // The wetted area: the hull from its keel to its top (the box of the controller at +0x49C), then
@@ -275,7 +275,7 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
             float y1 = top + y;
             float h = (y1 < lo ? lo : (y1 > hi ? hi : y1)) - (y < lo ? lo : (y > hi ? hi : y));
             if (h > 0)
-                area = (((fz * 2 + fx) * fy) * ((TargetGeo(hull->target)->bboxMax[0] - TargetGeo(hull->target)->bboxMin[0]) * 10.0f)) * h;   // (P8: the original's product order)
+                area = (((fz * 2 + fx) * fy) * ((TargetGeo(hull->target)->bboxMax[0] - TargetGeo(hull->target)->bboxMin[0]) * 10.0f)) * h;
             y = y1;
         }
     }
@@ -287,7 +287,7 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
             float h = (t < lo ? lo : (t > hi ? hi : t)) - y;
             if (h > 0)
                 area += ((((TargetGeo(p->target)->bboxMax[2] - TargetGeo(p->target)->bboxMin[2]) * 10.0f) * fz +
-                          ((TargetGeo(p->target)->bboxMax[0] - TargetGeo(p->target)->bboxMin[0]) * 10.0f) * fx) * fy) * h;   // (P8: no factoring)
+                          ((TargetGeo(p->target)->bboxMax[0] - TargetGeo(p->target)->bboxMin[0]) * 10.0f) * fx) * fy) * h;
         }
     }
     return CSimUnit::GetWetArea(dir, lo, hi) + area;
@@ -306,7 +306,7 @@ float unit_Submarine::vf39()
 // The propellers' records (SShipRec, 0x20 bytes): +0x08 the order, +0x0C the turn rate, +0x10
 // the propeller part (a CSimAttached), +0x14 the shaft's rate, +0x18 its angle, +0x1C declutched.
 // The engine mode of each propeller at +0x390 (m_370.m_n20..: 0 diesel, 1 diesel charging, 2
-// charging only).   // FITTED
+// charging only).
 
 #define SUB_MODE(i) ((&m_370.m_n20)[i])
 #define SUB_TB(t) ((t).m_bBlowing)            // a tank's blowing flag
@@ -652,7 +652,7 @@ void unit_Submarine::vf35(float dt)
     if (*air == 0) {
         if (STAB_SEL(m_nRecs != 0 && m_pRecs->m_pOwner != (SShip300 *)&m_370, m_pRecs->m_pOwner != (SShip300 *)&m_370) && *(float *)&m_n3B8 != 0 && (*(float *)&m_n3B8 -= dt) <= 0) {
             *(float *)&m_n3B8 = 0;
-            SetEngines((SShip300 *)&m_370);                                 // FITTED cast (the same engine record)
+            SetEngines((SShip300 *)&m_370);                                 // the same engine record
         }
     } else {
         *(float *)&m_n3B8 = 5.0f;
@@ -725,7 +725,7 @@ void unit_Submarine::vf35(float dt)
     // the depth alarms: the hull's ends under the submerged draught
     if (m_n340 && m_41C.m_f8 != 0) {
         float h = depth - m_Coef[1].m_f4;
-        if ((h - m_Frame.r.m[1][2] * *(float *)&m_n188 * m_f184) *                    // FITTED operand order (cl reorders the product)
+        if ((h - m_Frame.r.m[1][2] * *(float *)&m_n188 * m_f184) *
             ((1.0f - m_f184) * m_Frame.r.m[1][2] * *(float *)&m_n188 + h) <= 0) {
             if (m_f418 > 1.0f)
                 ((sRefTarget *)m_n340)->Message(4, 0, 0);
@@ -745,7 +745,7 @@ int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
     switch (msg) {
     case 1:
         if (!p1 || p1 == 1)
-            m_Planes[p1].m_fAngle = SimClamp(*(float *)&p2, -0.52359873f, 0.52359873f);   // (P8: 0x3F060A91, the original's)
+            m_Planes[p1].m_fAngle = SimClamp(*(float *)&p2, -0.52359873f, 0.52359873f);   // 0x3F060A91, 1.4b's
         return 1;
     case 2:
         vf43(*(float *)&p1, p2 != 0);
@@ -764,7 +764,7 @@ int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
 // The submarine's debug text: the time below periscope depth, the dive speed and angle, the
 // compressed air, the ballast tanks (red while blowing), the dive planes, the engine, the battery
 // and fuel with their endurance, the power and rpm per knot, then the ship's lines.  Raw offsets
-// of the submarine's state (+0x358..+0x480; SUB_F etc. above Init).   // FITTED
+// of the submarine's state (+0x358..+0x480; SUB_F etc. above Init).
 // FUNCTION: SH3SIM 0x1000b450
 void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
 {
@@ -829,7 +829,7 @@ void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
     unit_Ship::vf40(cam, x, y, buf);
 }
 
-// Set a plane rotation (axes a, b) of a 3x3 matrix (m edx, b eax, a ecx in the original; called by
+// Set a plane rotation (axes a, b) of a 3x3 matrix (called by
 // the turrets, inlined in CSimRotLink/CSimRotAngle::Action).   // our name
 // FUNCTION: SH3SIM 0x1000ba80
 void SimRotate(float (*m)[3], int a, int b, float s, float c)

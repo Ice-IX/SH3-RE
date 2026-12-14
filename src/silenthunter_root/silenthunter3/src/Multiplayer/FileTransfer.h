@@ -1,5 +1,5 @@
 // FileTransfer.h - the download manager of the multiplayer controllers, as the master and the session page use
-// it (reconstruction; the original header is not attested).  FITTED: the names.  FileTransfer.cpp defines it.
+// it (reconstruction; the original header is not attested; the names are ours).  FileTransfer.cpp defines it.
 #ifndef MULTIPLAYER_FILETRANSFER_H
 #define MULTIPLAYER_FILETRANSFER_H
 

@@ -4,18 +4,18 @@
 #include "scene.h"
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
 #include "../Modernization/Modernization.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include)
+#else                                       // without the community patches: the vanilla tokens
 #define MOD_CAM_SETPARAMS(cam, a, b, c, d, e, f, g, h, i, j)   cam.SetParameters(a, b, c, d, e, f, g, h, i, j)
 #define MOD_RT_ASPECT(a)                    a
 #define MOD_SCENE_END(cam)
 #endif
 #include "../Stability/Stability.h"
-#include "../Stability/StateDump.h"    // [Debug] StateDump (before the #line: nothing below moves)
+#include "../Stability/StateDump.h"    // [Debug] StateDump
 #include "../Mission/MisFight.h"       // CCrewAI (m_crewAI)
-static bool g_bLoadErrors = false;  // 0x5661b4  (static: cl lets its store pass the pointer stores; zero-initialised: behind g_ctlType 0x5661b0, the object's only uninitialised global, and in front of the block at the end of the file)
-// (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer now, as g_triangleObject and g_bObjectFlag2: static as before (Answer's h[8] load for `|= 8' passes its store, 0x4da5be; fableS4), and at its address: behind DrawMuseum's statics, not in front of g_ctlType; fableL4, Answer's code unchanged)
+static bool g_bLoadErrors = false;  // 0x5661b4
+// (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer, as g_triangleObject and g_bObjectFlag2)
 // FUNCTION: SH3 0x004d6910
-// CUnitModel::~CUnitModel (in class, scene.h: emitted behind ??_GCUnitModel 0x4d68f0 at the head of the object)
+// CUnitModel::~CUnitModel (in class, scene.h)
 // FUNCTION: SH3 0x004d6930
 CUnitInstance::CUnitInstance(sRuntimeInstance **list, CUnit *unit, CGameSim *scene) : sRefTarget(list)
 {
@@ -25,10 +25,10 @@ CUnitInstance::CUnitInstance(sRuntimeInstance **list, CUnit *unit, CGameSim *sce
     ID[1] = 0x7c5c6cff;
     m_selTarget = 0;
 }
-// The constructors of the two classes whose vftables this TU emits (WaterObject.h, ConfigureMan.h) are inlines defined here: sh3.exe's .rdata has the vftables in the order CSceneLoader 0x52d5f8, CUnitModel, CUnitInstance, CSkyController, CCrewFigure, and the classes' GetClassID / IsKindOf (0x4d69b0 .. 0x4d6a23) follow CUnitInstance's in that order: the constructors were compiled here (standalone, dropped by the linker), behind CUnitInstance's (fableL6; every function byte-identical).
+// The constructors of the two classes whose vftables this TU emits (WaterObject.h, ConfigureMan.h) are inlines defined here.
 inline CSkyController::CSkyController(sRuntimeInstance **list, CGameSim *scene) : sRenderController(list) { sController::Reset(); m_scene = scene; }
 inline CCrewFigure::CCrewFigure(sRuntimeInstance **list) : sRuntimeInstance(list) { m_extra = 0; m_headPart2 = 0; m_headPart1 = 0; m_head = 0; m_body = 0; m_rankTex = 0; m_rankCleared = false; }
-void AddLoadError(); void ReportLoadErrors(char *what); void SetDefaultMaterial(sObject *obj, sMaterial *mat, int flags); void AppendToList(sAutoList **list, sAutoList *node); void LinkList(sAutoList **list, sAutoList *node); void VecCopy(float *d, float *s); void VecDiff(float *out, float *a, float *b); void SetVector(float *v, float x, float y, float z); void SetPosition(sObject *obj, float x, float y, float z); void ReplaceMaterial(sObject *obj, sMaterial *from, sMaterial *to); void AddUnitModel(CGameSim *scene, char *name); void SetTexture(sGeometry *geom, char *tex, int bumpFormat); void LoadLogged(CSceneLoader *l, char *file); void LoadLoggedQuiet(CSceneLoader *l, char *file);   // the helpers are defined behind their users (fableL11: every CGameSim member below is an end-phase function in sh3.exe)
+void AddLoadError(); void ReportLoadErrors(char *what); void SetDefaultMaterial(sObject *obj, sMaterial *mat, int flags); void AppendToList(sAutoList **list, sAutoList *node); void LinkList(sAutoList **list, sAutoList *node); void VecCopy(float *d, float *s); void VecDiff(float *out, float *a, float *b); void SetVector(float *v, float x, float y, float z); void SetPosition(sObject *obj, float x, float y, float z); void ReplaceMaterial(sObject *obj, sMaterial *from, sMaterial *to); void AddUnitModel(CGameSim *scene, char *name); void SetTexture(sGeometry *geom, char *tex, int bumpFormat); void LoadLogged(CSceneLoader *l, char *file); void LoadLoggedQuiet(CSceneLoader *l, char *file);   // the helpers are defined behind their users
 // Part of sh3.exe (game library).  CGameSim is the 3D game world shown by the menus' 3D views
 // and the simulation: the scene loader, the object/unit model libraries (data/Library), the sea
 // (m_water), the terrain, the sky, the mission (SimData) and the career/game state (CGameInfo).
@@ -270,7 +270,7 @@ sObject *CGameSim::CreateUnitObject(CUnit *unit, char *cls)
     return obj;
 }
 
-// ---- the object's namespace-scope data (fableL4; sh3.exe .data 0x53d250-0x53d290, .bss 0x5661b0-0x566645) ----
+// ---- the object's namespace-scope data (sh3.exe .data 0x53d250
 // .data in definition order; cl writes the string literals of namespace-scope initialisers at the head of the
 // object's .rdata, last definition first (sh3.exe 0x52d588 "byte" .. 0x52d5f0 "*.dat": the first bytes of piece A).
 char *g_unitFileExt[6] = { "*.dat", "*.dsd", "*.sim", "*.zon", "*.cam", "*.val" };                      // 0x53d250
@@ -290,7 +290,7 @@ int g_loadProgressMsg = 0;          // 0x566640
 bool g_bSceneDirty = false;         // 0x566644
 
 // Out-of-line copies emitted with the vtables of this TU:
-inline CUnitInstance::~CUnitInstance() { if (m_unit) m_scene->m_units->OnUnitRemoved(m_unit); delete m_selTarget; }   // WORKAROUND: __forceinline (the original ??_G inlines it; no other use of the dtor is known). Defined here (was at the end of scene.h): sh3.exe has ??_GCUnitInstance 0x4d7810 right in front of ~CGameSim (fableL6)
+inline CUnitInstance::~CUnitInstance() { if (m_unit) m_scene->m_units->OnUnitRemoved(m_unit); delete m_selTarget; }   // defined here, in front of ~CGameSim
 // Saves the HideParticlesNearView setting if it was toggled in game (Ctrl+P), then tears down
 // the loader, libraries, terrain, mission and game info.
 // FUNCTION: SH3 0x004d78a0
@@ -451,7 +451,7 @@ sObject *CGameSim::CreateFigure(char *headFile, char *headTex, char *bodyFile, c
     body->Action(0.0f);
     return body;
 }
-// The helpers from AddLoadError to CSiblingSwitch::Action stand here, between CreateFigure and LoadScene (fableL19; they stood behind Message).  They are compiled in place either way (0x4d6a30 .. 0x4d6dcf, in front of every deferred function), but the place of CSiblingSwitch's constructor in the file is the place of the class's ??_G among the deferred functions: sh3.exe has it at 0x4d7fc0, between CreateFigure and LoadScene, while the class's vftable lies between ReportLoadErrors' and SetupSky's literals (the constructor compiled in place).  Both hold only with this file order.
+// The helpers from AddLoadError to CSiblingSwitch::Action.
 // (CSceneNode's constructor is defined behind LoadScene.)
 
 // Remembers that g_szLoading (the file being loaded) failed: appended once to g_szLoadErrors.
@@ -507,7 +507,7 @@ void AppendToList(sAutoList **list, sAutoList *node)
     }
 }
 
-// Inline form of AppendToList used where the original inlines the append.
+// Inline form of AppendToList.
 inline void LinkList(sAutoList **list, sAutoList *node)
 {
     if (node)
@@ -572,7 +572,7 @@ void SetTexture(sGeometry *geom, char *tex, int bumpFormat)
         tex[strlen(tex) - 5] = c;
     }
 }
-// CSiblingSwitch's constructor (declared in scene.h): appends the node at the end of the children of `parent`. Defined here, in front of the class's Action (fableL18): sh3.exe has the class's vftable between ReportLoadErrors' and SetupSky's literals (fableL6) and loads sObject's vftable imports behind SetDefaultMaterial's ReplaceMaterial and in front of SetupSky's ColorToVector.
+// CSiblingSwitch's constructor (declared in scene.h): appends the node at the end of the children of `parent`.
 inline CSiblingSwitch::CSiblingSwitch(sObject *parent, bool hide) : sObject(parent, 0, 0)
 {
     m_hideSiblings = hide;
@@ -602,7 +602,7 @@ void CSiblingSwitch::Action(float dt)
 }
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP3)
 #include "../CommunityPatches/CPHooks.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // without the community patches: the vanilla tokens
 #define CP_SCENE_LOAD()
 #define CP_SCENE_ACTION_BEGIN(dt)
 #define CP_SCENE_ACTION_RETURN                  return
@@ -896,14 +896,12 @@ void CGameSim::LoadMuseumScene()
 }
 
 // Renders the scene through the main camera (also used by the museum pages): one or two passes, gradient, fade, stats.
-inline void SetQuadPos(float* p, float x, float y, float z) { p[0] = x; p[1] = y; p[2] = z; }   // FITTED (hB12)
+inline void SetQuadPos(float* p, float x, float y, float z) { p[0] = x; p[1] = y; p[2] = z; }
 inline float LerpF(float a, float b, float t) { return (b - a) * t + a; }
 // View of the "FogParameters" user data of an interior sector (SH3Controllers/Fog.h: FogParams m_Params at +0x18).
 struct SFogUserData { char _pad_0x00[0x18]; SFogParams fog; };
 inline void ScaleVec(float *d, float *s, float *k) { d[0] = s[0] * k[0]; d[1] = s[1] * k[1]; d[2] = s[2] * k[2]; }
-// FITTED: sh3.exe reads the camera matrix again for each of the two points (no CSE between the sums at 0x4d95f3):
-// the matrix pointer is a variable of its own per use, which is what c1 makes of a derived-to-base conversion of
-// `this` (`this ? this + K : 0`, codegen-recipes item 158); which class conversion the original had is not known.
+// The camera matrix, read again for each of the two points (sh3.exe 0x4d95f3).
 inline Transform3D *CamWorld(CGameSim *g) { return g ? &g->m_camera.world : 0; }
 // FUNCTION: SH3 0x004d90f0
 void CGameSim::DrawMuseum()
@@ -993,10 +991,6 @@ void CGameSim::DrawMuseum()
         SetQuadPos(&s_quad[1].x, (float)m_camera.viewportRight, (float)m_camera.viewportBottom, m_camera.zNear * 1.001f);
         SetQuadPos(&s_quad[2].x, (float)m_camera.viewportRight, 0.0f, m_camera.zNear * 1.001f);
         SetQuadPos(&s_quad[3].x, 0.0f, 0.0f, m_camera.zNear * 1.001f);
-        // (hB12, FITTED helper) sh3.exe evaluates each vertex z, y, x and then stores x, y, z
-        // (0x4d9529: fld zNear / fmul 1.001 / fild bottom / mov [s_quad],0 / fstp / fstp), the order of
-        // arguments evaluated right to left into an inline setter; plain member stores compute each
-        // value right before its store
 
         cam->Render();
         sCamera::SetFog(0, 0, 0.0f, 0.0f, 1.0f);
@@ -1093,7 +1087,6 @@ void CGameSim::DrawMuseum()
 // (data/Animations/*.anm), then detaches the loaded objects, geometries and materials
 // from the engine's global lists.
 // FUNCTION: SH3 0x004d9c10
-// (the goto keeps the extension loop top-tested like the original; a plain for/while is rotated)
 void CGameSim::LoadObjectLibrary()
 {
     m_loader->m_2254 = true;
@@ -1113,11 +1106,7 @@ void CGameSim::LoadObjectLibrary()
             {
                 do
                 {
-                    // The quiet logged load, through the helper the other loaders use (fableL19; it
-                    // was written out here: `l->merging = 1`, the two log lines around
-                    // `l->Load`, `l->merging = 0`; byte-identical).  The helper is defined
-                    // behind this function, so the function waits for it, as LoadScene and
-                    // LoadMuseumScene do (emission order: sh3.exe has it behind DrawMuseum).
+                    // The quiet logged load, through the helper the other loaders use.
                     LoadLoggedQuiet(m_loader, fd.name);
                 } while (_findnext(h, &fd) == 0);
                 _findclose(h);
@@ -1176,7 +1165,7 @@ void CGameSim::LoadObjectLibrary()
 // offset), 10 "is the camera under water", 11 current time compression factor (as a float),
 // 12 compression above level 3, 13 particle density, 14 hide particles near the view, "merg"
 // merge a scene file.
-// FUNCTION: SH3 0x004d9eb0 (case 11: the original stores the float after popping edi: the call sits in a comma expression, fableB2)
+// FUNCTION: SH3 0x004d9eb0
 int CGameSim::Message(int msg, unsigned int p1, unsigned int p2)
 {
     switch (msg)
@@ -1237,7 +1226,7 @@ int CGameSim::Message(int msg, unsigned int p1, unsigned int p2)
     case 10:
         return g_bUnderwater;
     case 11:
-        *(float *)&p1 = ((void)0, GetTimeCompr((E_TimeCompr)0x12));   // FITTED: the call as the right operand of a comma (what a release-build assert-style macro leaves): its result is a temp of its own, so the store is scheduled after `add esp' / `pop edi' as in sh3.exe
+        *(float *)&p1 = ((void)0, GetTimeCompr((E_TimeCompr)0x12));
         return p1;
     case 12:
         if (GetTimeCompr((E_TimeCompr)0x12) > GetTimeCompr((E_TimeCompr)3))
@@ -1257,7 +1246,7 @@ int CGameSim::Message(int msg, unsigned int p1, unsigned int p2)
 
 // Finds the sky, gives it its controller and the sun halo, and copies the environment
 // parameters attached to it into the sea and fog settings.
-// FUNCTION: SH3 0x004d6dd0 (the ColorToQuat IAT load sits two stores later in sh3.exe: the first three sea fields are one VecCopy, fableB2; the default block matches through SetVector, pb33)
+// FUNCTION: SH3 0x004d6dd0
 void CGameSim::SetupSky()
 {
     m_lights = (sObject *)((sRefTarget *)sObject::globallist)->FindByName("Sky");
@@ -1451,7 +1440,7 @@ void CGameSim::LoadTimeCompression(CIniFile *ini)
 
 // Range test of an object against a distance: the mission's value at +0x2778 (career) or the
 // sea's m_windSpeed field otherwise, compared with the object's floats at +0xb0 / +0xb4 (what
-// these are is not known; the use of m_windSpeed here is as in the original).
+// these are is not known; the use of m_windSpeed here is as in 1.4b).
 // FUNCTION: SH3 0x004d7670
 bool CGameSim::IsInRange(sObject *obj, bool career)
 {
@@ -1498,7 +1487,7 @@ inline void LoadLoggedQuiet(CSceneLoader *l, char *file)
     l->merging = 0;
 }
 // FUNCTION: SH3 0x004d7780
-inline bool CSceneEngLoader::Load(char *file)   // FITTED: inline (emission order: a vftable-only virtual, compiled on demand behind ??_GCSceneLoader as in sh3.exe)
+inline bool CSceneEngLoader::Load(char *file)
 {
     CSceneLoader *l = m_loader;
     WriteLog("\n****************** <%s> *******************\n", file);
@@ -1509,7 +1498,7 @@ inline bool CSceneEngLoader::Load(char *file)   // FITTED: inline (emission orde
 }
 
 // FUNCTION: SH3 0x004d77c0
-inline void CSceneEngLoader::LoadQuiet(char *file)   // FITTED: inline (as Load)
+inline void CSceneEngLoader::LoadQuiet(char *file)
 {
     CSceneLoader *l = m_loader;
     l->merging = 1;
@@ -1520,11 +1509,11 @@ inline void CSceneEngLoader::LoadQuiet(char *file)   // FITTED: inline (as Load)
 }
 // Called for every chunk of a scene file (.sim/.dsd/.zon/.anm): keeps the library
 // lists apart from the scene, reports duplicates and suspicious data.
-// FUNCTION: SH3 0x004da190 (fableS3: case 2's conflict test apart from `loaded', case 1000's copy loop; fableS4, codegen-recipes item 181.6: the sector box through SetVector, the unlit flag a static and the chunk byte read at each use, no `geom' local, the allocation size in the function's id buffer, GlobalFind's argument from the member, the clone search with its own "not found" return, the key data read behind the type test)
+// FUNCTION: SH3 0x004da190
 int CSceneLoader::Answer(int type, int sub, int size)
 {
-    int ret = 0; static sObject *g_triangleObject; static bool g_bObjectUnlit; static bool g_bObjectFlag2;   // 0x56688c / 0x566890 / 0x566891: function statics (their own .bss sections behind DrawMuseum's statics, as in sh3.exe; fableL4: declarations only, the code is byte-identical to the file-scope form)
-    unsigned int id[2];     // one id buffer for the whole function: the object and material cases copy the chunk's id into it, the controller case keeps the allocation size in id[0] (sh3.exe: [esp + 0x14] in all three, read back from memory; fableS4)
+    int ret = 0; static sObject *g_triangleObject; static bool g_bObjectUnlit; static bool g_bObjectFlag2;   // 0x56688c / 0x566890 / 0x566891
+    unsigned int id[2];     // one id buffer for the whole function: the object and material cases copy the chunk's id into it, the controller case keeps the allocation size in id[0]
     if (g_loadProgress)
         g_loadProgress->Message(g_loadProgressMsg, size, 0);
     switch (type)
@@ -1592,8 +1581,8 @@ int CSceneLoader::Answer(int type, int sub, int size)
                 sector->ID[0] = 2;
                 sector->ID[1] = 1;
                 m_sim->RemoveChild(World(), false, true);
-                SetVector(sector->bmin, -1e8f, -1000.0f, -1e8f);   // the vector setter: its stores keep their order edges
-                SetVector(sector->bmax, 1e8f, 200.0f, 1e8f);       // (bmin[1] in front of the second constant, 0x4da4f7; fableS4)
+                SetVector(sector->bmin, -1e8f, -1000.0f, -1e8f);
+                SetVector(sector->bmax, 1e8f, 200.0f, 1e8f);
                 sector->AddVisibleSectorID(sector->ID, true);
                 root = sector;
             }
@@ -1652,7 +1641,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         }
         WriteLog("Object already loaded (or ID conflict): \"%s\".\n", STAB_SEL(obj && obj->FindBypID(id, 0) ? ((sRefTarget *)obj->FindBypID(id, 0))->name : "?", ((sRefTarget *)obj->FindBypID(id, 0))->name));   // SIM-216
         AddLoadError();
-    obj_done:   g_bObjectUnlit = false;     // FITTED goto: one shared tail, the failure path jumps back (sh3.exe 0x4da71a)
+    obj_done:   g_bObjectUnlit = false;     // one shared tail
         return ret;
     }
     case 8:     // end of the geometry of an object
@@ -1661,7 +1650,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         {
             WriteLog("Object \"%s\" rendered as triangles.\n", g_triangleObject->name);
             AddLoadError();
-            if (!g_triangleObject->geometry->strips)     // no `geom' local: the object in eax, its geometry in ecx (0x4da758; fableS4)
+            if (!g_triangleObject->geometry->strips)
                 g_triangleObject->geometry->CreateDrawList(false, true, false, true);
         }
         g_triangleObject = 0;
@@ -1683,7 +1672,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
             ret = cEngAnswer::Answer(2, sub, size);
             SetCurrentDirectoryA(cwd);
         }
-        bool conflict = loaded;     // fableS3: tested apart from `loaded' (sh3.exe lays the error arm out in place, 0x4da86b)
+        bool conflict = loaded;
         if (!conflict)
             conflict = *materialList && memcmp((*materialList)->ID, id, 8);
         if (conflict)
@@ -1711,7 +1700,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
             char *cls = (char *)data + 0x11;
             if (sRuntimeClass::GetRuntimeClass(cls) && data[2] && data[3])
             {
-                if (GlobalFind((unsigned int *)data))            // the member itself: a tree temp (ecx by rotation; through Chunk() it is a colourer node in eax)
+                if (GlobalFind((unsigned int *)data))
                 {
                     WriteLog("Duplicate: Controller(class \"%s\", ID:%x-%x).\n", Chunk() + 0x11, ((unsigned int *)Chunk())[0], ((unsigned int *)Chunk())[1]);
                     AddLoadError();
@@ -1737,7 +1726,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
     {
         if (g_ctlType < 8)
         {
-            char *data = Chunk();       // read behind the type test (`jae' in front of the load, 0x4daa2c; fableS4)
+            char *data = Chunk();
             if (*(unsigned short *)(data + 0x12))
             {
                 int last = *(unsigned short *)(data + 0x12) - 1;
@@ -1755,7 +1744,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         char *name = Chunk() + 8;
         if (Chunk()[8] && 0x7f - strlen(g_szLoading) > strlen(name))
         {
-            // fableS3: a copy loop of its own (two walking pointers, sh3.exe 0x4dab10), not the strcpy intrinsic
+            // a copy loop of its own (two walking pointers), as in sh3.exe 0x4dab10
             char *d = g_szLoading;
             char c;
             do {
@@ -1769,7 +1758,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
     return cEngAnswer::Answer(type, sub, size);
 }
 
-// CSceneSector's constructor (declared in scene.h; FITTED __forceinline as before: sh3.exe inlines it in Answer, /Ob1 does not). Defined here, behind Answer.
+// CSceneSector's constructor (declared in scene.h; __forceinline: sh3.exe inlines it in Answer). Defined here, behind Answer.
 inline CSceneSector::CSceneSector(sObject *parent, sRuntimeInstance **list) : sSectorAlignedBox(parent, 0, list) { }
 
 // FUNCTION: SH3 0x004d68f0

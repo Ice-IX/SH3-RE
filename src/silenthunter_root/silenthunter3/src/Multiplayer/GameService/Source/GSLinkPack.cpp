@@ -1,8 +1,7 @@
 // GSLinkPack.cpp - the lobby message's wire format (Multiplayer.act, 0x10043460-0x10043bbf, between
 // GSLinkMsg.cpp and GSLobbyMsgs.cpp).  No __FILE__: the file name and every name are ours.  A separate object:
 // ReadMsg calls the message's Clear, AddParam and IsString out of line (GSLinkMsg.cpp's object would inline them
-// under /Ob2) and tests IsString's bool (`test al, al`; IsString's `return a && b;` compiles to `mov eax, 1` /
-// `xor eax, eax`); WriteMsg tests the string range inline.  No /GS (docs/multiplayer.md).
+// under /Ob2) and tests IsString's bool; WriteMsg tests the string range inline.  No /GS (docs/multiplayer.md).
 #include <string.h>
 #include "../../../Kernel/Kernel.h"
 
@@ -119,7 +118,6 @@ int GSUnpackParam(unsigned int type, void *dst, int dstSize, char *src, int srcS
     return -4;
 }
 
-// The second loop's field locals in the order size, offset, type (FITTED: gives the pointer edx as the original).
 // FUNCTION: MULTIPLAYER 0x10043820
 int CGSLinkMsg::WriteMsg(char *buf, int size, CSimpleCrypt *crypt)
 {
@@ -165,8 +163,6 @@ int CGSLinkMsg::WriteMsg(char *buf, int size, CSimpleCrypt *crypt)
     return pos;
 }
 
-// (was STUB at 55%: the original keeps buf in ebp, len in ebx and `this` on the stack, the index and the count in
-// stack slots; MATCH since).
 // FUNCTION: MULTIPLAYER 0x10043a00
 int CGSLinkMsg::ReadMsg(char *buf, int size, CSimpleCrypt *crypt)
 {

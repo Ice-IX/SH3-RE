@@ -1,12 +1,12 @@
-// Label.cpp - "Label" (SH3Controllers.act, __FILE__ .\Label.cpp; EngAlloc lines 26, 47, 85 and
-// 101 must stay).  The label file is opened by the first instance and closed by the last.
+// Label.cpp - "Label" (SH3Controllers.act).  The label file is opened by the first instance and
+// closed by the last.
 #include "Label.h"
 #include "../Utils/UtilsMisc.h"
 #include "../Stability/Stability.h"
 // .data 0x1001f144 (name not attested)
 char *g_pszLabelCfg = "Data/Cfg/Label.cfg";
 
-// FITTED: gives the label file its local vtable copy (or CIniFile had an inline ctor)
+// gives the label file its local vtable copy
 class LabelIniFile : public CIniFile
 { public: LabelIniFile(char const *file, bool crypted) : CIniFile(file, crypted) {} };
 
@@ -43,8 +43,6 @@ void Label::OpenCfg()
         // GetCategoryList), with the Label's own id0 as creation id, and controllers are
         // assigned to the object, reset and run once.  The Label then parks itself in the
         // object's sub-object list.
-        //
-        // (Padding: the EngAlloc calls stay on lines 26, 47, 85 and 101.)
         g_pLabelIni = new(__FILE__, __LINE__) LabelIniFile(g_pszLabelCfg, false);
         if (g_pLabelIni)
             g_bLabelCheck = g_pLabelIni->GetPrivateProfileYesNo("-SETTINGS-", "Check", false);

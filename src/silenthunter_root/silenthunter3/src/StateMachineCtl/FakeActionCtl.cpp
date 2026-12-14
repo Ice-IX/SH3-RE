@@ -181,7 +181,7 @@ void FakeActionCtl::Action(float dt)
     m_bRegistered = true;
 }
 
-// Compiler-generated and STL members of this object (bound by sh3match):
+// Compiler-generated and STL members of this object:
 // FUNCTION: STATEMACHINECTL 0x100011a0
 // ??3@YAXPAX@Z (operator delete)
 // FUNCTION: STATEMACHINECTL 0x100011b0

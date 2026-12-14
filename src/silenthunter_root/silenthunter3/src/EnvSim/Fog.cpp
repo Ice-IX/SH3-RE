@@ -1,5 +1,5 @@
 // Fog.cpp - EnvSim.act, 0x10003af0-0x10003cca: a 4-entry weather parameter table and its
-// interpolators (called by SEnvMgr).  FITTED: file, class and member names (see Fog.h).
+// interpolators (called by SEnvMgr).  File, class and member names are ours (see Fog.h).
 #include "Fog.h"
 #ifdef ENVSIM_CP
 #include "CPEnvSim.h"

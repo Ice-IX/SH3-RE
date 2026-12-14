@@ -40,10 +40,6 @@ static inline void Crt71F(char *buf, size_t size, double v)
 // .bss 0x1000e0dc (the object's only .bss item).
 sRefTarget *CIniFile::inilist;
 
-// Source order (relink, re/docs/filemanager.md): the original emits _Rrotate (an in-place
-// <xtree> template) before CTextFile(), SaveFileAs and SaveFile, so these three are end-phase
-// functions compiled in sweep 1 in this order.  CTextFile() comes first and calls SetSeparator
-// (defined later); SaveFileAs is defined before WriteStringToFile, which it calls.
 // FUNCTION: FILEMANAGER 0x10004d50
 CTextFile::CTextFile()
 {
@@ -227,7 +223,7 @@ void CIniFile::SetString(char *dst, char const *src, int len)
 
 // FUNCTION: FILEMANAGER 0x10004420
 // Plain member: called out of line by GetPrivateProfileString; SaveFileAs has the
-// strcpy/DecodeString pair written out (cl does not auto-inline GetString there).
+// strcpy/DecodeString pair written out.
 void CIniFile::GetString(char *dst, char const *src)
 {
     strcpy(dst, src);
@@ -505,9 +501,7 @@ int CTextFile::AssignFile(char *file)
     return m_pFile != 0;
 }
 
-// ---- 0x10005000 and up (FM-B) ----
-// FindSection/FindEntry are defined after GetPrivateProfileString..EntryExists: the original
-// emits <xtree> insert right after FindEntry (sweep 4), so those users are in sweep 5.
+// ---- 0x10005000 and up ----
 
 // FUNCTION: FILEMANAGER 0x10005660
 void CIniFile::DeleteAllSections(strSection **list)
@@ -670,8 +664,6 @@ CIniFile::strSection *CIniFile::FindSection(char const *name)
     if (m_bCrypted)
         m_Crypt.EncodeString(buf);
     int h = IniHash(buf);
-    // The first read goes through a reference: cl does not CSE it with the plain
-    // m_pLastSection read below, which the original reloads (codegen-recipes item 5).
     strSection *&last = m_pLastSection;
     strSection *s = last;
     if (s && s->hash == h && s->name && !strcmp(s->name, buf))
@@ -685,7 +677,7 @@ CIniFile::strSection *CIniFile::FindSection(char const *name)
         }
     }
     TIniSectionMap::iterator it;
-    it = SECTION_MAP->find(h);      // assigned, not initialised: the result is read through eax
+    it = SECTION_MAP->find(h);
     if (it == SECTION_MAP->end() || it->first != h)
         return 0;
     STAB_DO(for (; it != SECTION_MAP->end() && it->first == h; ++it) if (it->second->name && !strcmp(it->second->name, buf)) break; if (it == SECTION_MAP->end() || it->first != h) return 0) s = it->second;     // KRN-20: the section of that name among the colliding hashes, else none
@@ -726,8 +718,7 @@ void CIniFile::NewSection(char *line, int start, int end, int commentPos)
         s->hash = IniHash(s->name);
     }
     if (commentPos != -1) {
-        // `line` advanced in place (as AddEntry does), not a separate pointer: with `c`, cl
-        // keeps `line` in ebx and reloads `end` (one byte shorter, ebx/ebp roles swapped)
+        // `line` advanced in place past the value (as AddEntry does)
         line += end - start + 1;
         int len = strlen(line);
         char *comment = new char[len + 1];
@@ -793,8 +784,6 @@ bool CIniFile::CreateIniData(char const *file)
     int count = 0;
     bool trimPadding = INI_PARSER_FIX() != 0;     // IniParserFix (read once per file)
     line[0] = 0;
-    // `goto next` (label before the loop), not `continue`: cl then keeps the loop
-    // top-tested like the original (codegen-recipes item 6).
 next:
     while (STAB_SEL(1, i < INI_LINE_SIZE - 2)) {      // GW-CreateIniData: see the cut below
         if (pending)
@@ -940,17 +929,9 @@ CIniFile *CIniFile::GetIniFile(char const *file, bool crypted)
     return (CIniFile *)r->ID[0];
 }
 
-// `??_GCIniFileRef` (and the vftable) follow the first *compiled* function that uses the
-// vftable.  cl emits this inline ctor out of line, so it must not be compiled before GetIniFile
-// (the original has ??_G right after GetIniFile, the vftable after SetPrivateProfileString's
-// strings).  The dead `GetIniFile(0, ...)` call (optimised away: GetIniFile returns at once for
-// a null file; same code here and inlined) makes ctor -> GetIniFile -> ctor a cycle; c2's DFS
-// drops the GetIniFile -> ctor edge, so GetIniFile is compiled first (sweep 8), ??_G right after
-// it, and the dead ctor last.  A fit like Placeholder.cpp (re/docs/filemanager.md).
+// The `GetIniFile(0, ...)` call does nothing (GetIniFile returns at once for a null file).
 inline CIniFileRef::CIniFileRef(sRuntimeInstance **l) : sRefTarget(l) { if (!l) CIniFile::GetIniFile(0, false); }
 
-// Defined after GetIniFile: the original emits ctor, ??_F, GetIniFile, i.e. GetIniFile waits
-// for this ctor from the deferred list behind ??_F (re/docs/cl-emission-order.md).
 // FUNCTION: FILEMANAGER 0x10006290
 CIniFile::CIniFile(char const *file, bool crypted)
 {

@@ -1,4 +1,4 @@
-// PagesK_ext.h -- declarations the page TUs of worker K (Effects, Campaign, Academy,
+// PagesK_ext.h -- declarations the page TUs (Effects, Campaign, Academy,
 // SaveInGame; 0x46bc20-0x4708bf) need from code owned elsewhere.  Each block names its
 // owner; move them to the owner's header once it exists (requests in TU_MAP_46bc20-4708bf.md).
 // Image: sh3.exe (header only).
@@ -46,7 +46,7 @@ extern CPageMessage* g_pExitPrompt_r3;  // 0x54499c (Game.cpp)
 // ---- SimData.dll
 void AddMinutesToDateAndTime(long date, long time, long minutes, long* outDate, long* outTime);
 
-// ---- worker C's range: career utilities (names invented unless known)
+// ---- career utilities (names invented unless known)
 void UpdateCareerStatus();              // 0x4412d0
 void UpdateFlotillaBase();              // 0x443060  sets the base of the selected flotilla
 void LoadPlayerSubmarine(bool);         // 0x444e80
@@ -56,7 +56,7 @@ bool CheckCareerStart();                // 0x4447f0
 void UpdateCareerDate();                // 0x442a80
 void ReloadCareerState();               // 0x43eca0
 void UpdateCareerRank();                // 0x440f10
-class CPageBarracks { public:           // the barracks page 0x67000000 (also CGame::m_100): the two members of PageBarracks.h's class these pages call, under the definer's names (was the view CPage67K: Prepare / ReloadCrew, two alias names of the exact-array link; fableL7)
+class CPageBarracks { public:           // the barracks page 0x67000000 (also CGame::m_100): the two members of PageBarracks.h's class these pages call
     void ResetCrewState();              // 0x435300
     void ReloadOfficerFaces();          // 0x435950
 };

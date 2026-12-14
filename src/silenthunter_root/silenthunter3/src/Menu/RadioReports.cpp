@@ -23,8 +23,7 @@ CRadioReports::CRadioReports()
 }
 
 // FUNCTION: SH3 0x00490820
-//   = TVector<sUnitContact*>::TVector() (../../../lib/include\TVector.h line 23), emitted
-//     by its use in SendContactReport (stub below); so are resize 0x491f00, push_back 0x492a00.
+//   = TVector<sUnitContact*>::TVector() (TVector.h, compiler-emitted; so are resize 0x491f00, push_back 0x492a00)
 
 // FUNCTION: SH3 0x00490860
 bool IsAngleOutside(float a, float from, float to)
@@ -36,7 +35,6 @@ bool IsAngleOutside(float a, float from, float to)
 #include "../Mission/AngleBetween.h"   // IsAngleBetween
 
 // FUNCTION: SH3 0x00490900
-//   (inline: COMDAT callee, so AddContact reloads c->m_type after each call)
 inline bool IsWarshipOrSubClass(int cls)
 {
     if ((cls >= 0 && cls <= 13) || (cls >= 100 && cls <= 104))
@@ -45,7 +43,6 @@ inline bool IsWarshipOrSubClass(int cls)
 }
 
 // FUNCTION: SH3 0x00490920
-//   (IsWarshipOrSubClass is inlined: /Ob2)
 bool IsSeaUnitClass(int cls)
 {
     if (IsWarshipOrSubClass(cls) || (cls >= 200 && cls <= 203))
@@ -59,7 +56,7 @@ bool IsSeaUnitClass(int cls)
 
 // ---- other TUs
 #include "../SH3/Game.h"                                        // CGame, g_pGame (0x5449b0, Game.cpp)
-// The simulation (CGame::m_sim; was an offset read of g_pGame + 0xd8).  Three lines, as the old block (#line below).
+// The simulation (CGame::m_sim; was an offset read of g_pGame + 0xd8).
 inline CGameSim *GameSim() { return g_pGame->m_sim; }
 extern float g_gaugeRecord2[];                                  // 0x5fd860 (gameinfo.cpp) boat equipment damage
 float __cdecl GetUnitDepth(class unit_Ship* unit);              // 0x4b8010 (Mission/Logging.cpp)
@@ -222,7 +219,6 @@ void CRadioReports::OnMissionStart(CGameSim* sim)
 }
 
 // FUNCTION: SH3 0x00490db0
-//   (`land' declared first fixes esi/edi; the tonnage sum in its own local fixes ecx/edx)
 void CRadioReports::OnPatrolEnd(CGameSim* sim)
 {
     CountCrewGrades(&sim->m_units->m_n78[0], &sim->m_units->m_n78[1], &sim->m_units->m_n78[2]);
@@ -433,8 +429,6 @@ void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* tex
 }
 
 // FUNCTION: SH3 0x00491980
-//   (`bool bad = true; if (...) bad = ...; if (bad) return false; return true;' lays the false block
-//   out first, as the original; MapTools ReadUnit/WriteUnit use the same shape)
 bool CRadioReports::AreRadioReportsOn()
 {
     CGameSim* sim = GameSim();
@@ -463,7 +457,6 @@ bool CRadioReports::HasPendingReport()
 }
 
 // FUNCTION: SH3 0x00491a60
-//   (the patrol report is written like the first group: two calls with an `int id` each, which cl merges)
 void CRadioReports::Update(CGameSim* sim)
 {
     long date, time;
@@ -497,7 +490,6 @@ void CRadioReports::Update(CGameSim* sim)
 }
 
 // FUNCTION: SH3 0x00491be0
-//   (one `int id` reused for the three string indices puts them in eax)
 void CRadioReports::Report()
 {
     CGameSim* sim = g_pSim;
@@ -592,20 +584,17 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
 // Mission/MisContacts.cpp and SH3/Pages/PageMuseum.cpp helpers used by AddContact.
 class unit_Ship;
 float GetUnitHeading(unit_Ship* u);                              // 0x4b7f20 (Mission/Logging.cpp)
-inline bool IsSubmarineClass(int cls) { if (cls >= 100 && cls <= 104) return true; return false; }   // folds with 0x4672e0 (PageMuseum's IsSubmarineType).  SimData's unit type predicates with their bodies visible, as in sh3.exe's TU: AddContact's c->m_type loads are optimizer temps (eax), not rotation picks.  Named as MisEvTrigObj.h's copies (PageMuseum.obj alone defines the *Type names: test_type_helper_fold_groups)
+inline bool IsSubmarineClass(int cls) { if (cls >= 100 && cls <= 104) return true; return false; }   // folds with 0x4672e0 (PageMuseum's IsSubmarineType); named as MisEvTrigObj.h's copies
 inline bool IsWarshipClass(int cls) { if (cls >= 0 && cls <= 13) return true; return false; }        // folds with 0x467300 (IsSurfaceType)
 inline bool IsMerchantClass(int cls) { if (cls >= 200 && cls <= 203) return true; return false; }    // folds with 0x467320 (IsAirType)
 inline bool IsLandRR(int cls) { if (cls >= 300 && cls <= 306) return true; return false; }           // folds with 0x467340 (IsLandType)
 inline bool IsOrdnanceRR(int cls) { if (cls >= 400 && cls <= 408) return true; return false; }       // folds with 0x467360 (IsOrdnanceType)
 char* GetCompassName(float heading);                            // 0x448a50 (SH3/Pages/MenuUtils.cpp)
 bool IsEnemySide(int a, int b);                                 // 0x48d6c0 (SH3/Pages/PageNetResults.cpp)
-inline bool IsEnemySideI(int a, int b) { return (a == 2 && b == 1) || (a == 1 && b == 2); }   // FITTED: IsEnemySide's test as an inline (SendContactReport 0x492a30 loads c->m_side into ecx before the first compare, as by-value arguments)
+inline bool IsEnemySideI(int a, int b) { return (a == 2 && b == 1) || (a == 1 && b == 2); }   // IsEnemySide's test as an inline
 // A contact report of the crew (flags 1/2/0x10/0xc: new contact by sight/sound/..., 0x40: radio
 // report of an enemy warship to the command).  Called by the contacts manager (MisContacts.cpp).
 // FUNCTION: SH3 0x00491f70
-//   (the unit type predicates' bodies are visible in this TU; the sound contact's report is written per arm; the
-//   radio report is a block with its own date / time: codegen-recipes item 181.  The 0xc branch reloads
-//   c->m_type after each call since the predicates are not expanded here; `dist' is a float)
 void CRadioReports::AddContact(sUnitContact* c)
 {
     char buf[0x1000];
@@ -666,8 +655,8 @@ void CRadioReports::AddContact(sUnitContact* c)
         int cls = c->m_type;
         v[0] = -1; v[1] = -1; v[2] = -1; v[3] = -1; v[4] = -1; v[5] = -1; v[6] = -1;
         if (IsWarshipOrSubClass(cls)) {            // the same report for both kinds, written per arm like the visual
-            STAB_DO(StabFmt(buf, sizeof(buf), sim->m_getString(0x32e), "ds", StabSLen(sim->m_getString(range)), bearing, sim->m_getString(range))) STAB_ORIG(sprintf(buf, sim->m_getString(0x32e), bearing, sim->m_getString(range)))   // UI-12; contact above (c2 merges the arms after colouring;
-            v[0] = 0;                              // the second copy's uses of `range' put it ahead of `pos')
+            STAB_DO(StabFmt(buf, sizeof(buf), sim->m_getString(0x32e), "ds", StabSLen(sim->m_getString(range)), bearing, sim->m_getString(range))) STAB_ORIG(sprintf(buf, sim->m_getString(0x32e), bearing, sim->m_getString(range)))   // UI-12; contact above
+            v[0] = 0;
             v[1] = 0;
             v[2] = bearing;
             v[3] = range - 0x321;
@@ -726,7 +715,7 @@ void CRadioReports::AddContact(sUnitContact* c)
         return;
     }
     if ((c->m_flags & 0x40) && !(c->m_prevFlags & 0x40)) {
-        long date, time;   // the radio report's own pair, at the head of its block: live with knots / course / side, so it shares a frame slot with the 0xc branch's temporaries (0x18) and not with them
+        long date, time;   // the radio report's own pair
         if (!AreRadioReportsOn())
             return;
         if (!sim->m_units->m_pPlayerUnit)
@@ -763,7 +752,7 @@ void CRadioReports::AddContact(sUnitContact* c)
             case 3: kind = g_MenuStrings.GetString(0x10a2); break;
             }
         }
-        char* where = FormatPosition(((&c->m_samples[0].m_pos))->m_dX, ((&c->m_samples[0].m_pos))->m_dZ, true);   // through c, not pos (sh3.exe 0x492681: [edi+0x48])
+        char* where = FormatPosition(((&c->m_samples[0].m_pos))->m_dX, ((&c->m_samples[0].m_pos))->m_dZ, true);
         STAB_DO(StabFmt(buf, sizeof(buf), sim->m_getString(0x330), "ssssd", StabSLen(side, kind, where, course), side, kind, where, course, knots)) STAB_ORIG(sprintf(buf, sim->m_getString(0x330), side, kind, where, course, knots))   // UI-12
         sim->m_gameInfo->PostLogMessage(buf, 3, sim, -1, false, 0);
         STAB_DO(StabFmt(buf, sizeof(buf), sim->m_getString(0x1063), "ssssd", StabSLen(side, kind, where, course), side, kind, where, course, knots)) STAB_ORIG(sprintf(buf, sim->m_getString(0x1063), side, kind, where, course, knots))   // UI-12
@@ -779,8 +768,6 @@ void CRadioReports::AddContact(sUnitContact* c)
 
 // A crew remark in the message box (the sound is chosen from the values by the game info).
 // FUNCTION: SH3 0x00492800
-//   (cases 6-8 post FormatContactReport's return value, which lets cl cross-jump the call tails;
-//   the -1 stores come before `sim` and buf, which puts -1 in edx)
 void CRadioReports::PlayCrewSound(int id)
 {
     int v[7];
@@ -825,8 +812,7 @@ void CRadioReports::PlayCrewSound(int id)
 // FUNCTION: SH3 0x00492a00
 //   = ?push_back@?$TVector@PAUsUnitContact@@@@QAEXABQAUsUnitContact@@@Z (compiler-emitted from code above)
 
-// FUNCTION: SH3 0x00492a30 (tc6 hB: inline side test, per-arm fmt, m_name reload; an early return for an empty
-//   list, not an enclosing if: the vector / `p` frame slots and the strcat copy registers, permute.py)
+// FUNCTION: SH3 0x00492a30
 void CRadioReports::SendContactReport(CGameSim* sim)
 {
     long date, time;

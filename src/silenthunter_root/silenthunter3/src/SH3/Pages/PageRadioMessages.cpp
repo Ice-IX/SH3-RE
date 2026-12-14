@@ -1,9 +1,9 @@
 #include "StdAfx.h"  // PageRadioMessages.cpp -- the "Page radio messages" menu page (id 0x37000000): the two
 // message lists of the mission log and the text of the selected message.
 // TU name reconstructed; code 0x477490-0x477ca0, .rdata 0x524740-0x5247e7.
-// Draw is the ICF-folded copy at 0x47fab0 (worker G's range).  This TU keeps the folded
+// Draw is the ICF-folded copy at 0x47fab0.  This TU keeps the folded
 // `MenuPage::Back()` thunk (0x477500) of the captain log, mission order, radio and console
-// pages (and worker D's PageFore/background).  Image: sh3.exe.
+// pages (and PageFore/background).  Image: sh3.exe.
 // The two lists are two log books of the mission state (CGameSim::m_7ec +0x27c8 and +0x27d8; the
 // second is also where career messages such as flotilla moves are posted, see CareerUtils.cpp).
 // Validating a line shows its title and text.  The two buttons send the radio reports -- despite
@@ -38,7 +38,7 @@ public:
     MenuItem* m_backHighlight;      // +0x10124  0x3700001d
 };
 
-inline CLogbook* Log(CMisLog CMisUnitsConfig::* log);    // FITTED: defined at the end of the TU (see there)
+inline CLogbook* Log(CMisLog CMisUnitsConfig::* log);    // defined at the end of the TU
 
 // FUNCTION: SH3 0x00477490
 CPageRadioMessages::CPageRadioMessages(MenuItem* parent, const char* name)
@@ -212,16 +212,13 @@ void CPageRadioMessages::Action(float dt)
     MenuPage::Action(dt);
 }
 
-// ICF-folded into 0x47fab0 (worker G's TDC TU keeps the copy).
+// ICF-folded into 0x47fab0 (the TDC TU keeps the copy).
 void CPageRadioMessages::Draw(void* cam)
 {
     if (m_state == 1)
         MenuGroup::Draw(cam);
 }
 
-// FITTED (emission order, TU_MAP): Log is defined after its users so that Message, ResetAlpha and
-// Action wait for it and follow ??_G in the end phase, as in the original (where Log was most
-// likely an inline of the precompiled header; re/docs/cl-emission-order.md "??_G and late callees").
 inline CLogbook* Log(CMisLog CMisUnitsConfig::* log)
 {
     return &(g_pGame->m_sim->m_units->*log);

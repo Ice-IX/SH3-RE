@@ -1,8 +1,7 @@
 // GenControl.h - "DataType" (identification user data) and the particle generator controllers
-// "GenHeightControl", "GenSpeedControl", "GenInvisibleControl" (__FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\sh3controllers\GenControl.h"; EngAlloc lines 25, 33, 57, 66,
-// 96, 105, 128 and 137 must stay).  GenHeightControl and GenSpeedControl share one class id in the
-// original.  Names not attested except the class and property names.
+// "GenHeightControl", "GenSpeedControl", "GenInvisibleControl" (name attested by __FILE__).
+// GenHeightControl and GenSpeedControl share one class id in the original.  Names not attested
+// except the class and property names.
 #ifndef SH3CONTROLLERS_GENCONTROL_H
 #define SH3CONTROLLERS_GENCONTROL_H
 #include "SH3CtlCommon.h"

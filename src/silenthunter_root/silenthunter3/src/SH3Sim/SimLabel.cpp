@@ -28,7 +28,7 @@ static _SimLabelClass s_SimLabelClass;
 // FUNCTION: SH3SIM 0x1002ddb0 _SimLabel::IsKindOf
 // FUNCTION: SH3SIM 0x1002dde0 _SimLabel::Clone
 // FUNCTION: SH3SIM 0x1002de20 _SimLabelClass::CreateInstance
-// (0x1002de60 CSimAttached::GetClassID: our link emits it in an earlier object; not annotated)
+// (0x1002de60 CSimAttached::GetClassID: not annotated)
 // FUNCTION: SH3SIM 0x1002e460 ??0_SimLabelClass@@QAE@XZ
 // (0x1002f0e0, CSimAttached's ICF-shared ??_G, is annotated in Extensible.cpp)
 

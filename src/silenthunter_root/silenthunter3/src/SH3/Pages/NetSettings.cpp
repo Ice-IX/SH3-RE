@@ -14,7 +14,6 @@
 #include "NetSettings_ext.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
-// FITTED: a non-static inline (a `static inline` leaves an 11-byte local COMDAT in the object span).
 inline CNetSettings& NetCfg()
 {
     return g_pGame->m_net;
@@ -104,11 +103,9 @@ void CNetListener::Broadcast(MenuItem* root, int a, int b, int c)
     if (!root)
         return;
     SendNetEvent(root, a, b, c);
-    // FITTED: SendNetEvent (line 114) is an invented helper. Its null test is redundant in the loop;
-    // cl threads it into the loop test, and the child loop then gets no alignment padding, as in sh3.exe.
+    // SendNetEvent is an invented helper (its null test is redundant in the loop).
     for (MenuItem* item = root->m_children; item; item = (MenuItem*)item->next) {
         SendNetEvent(item, a, b, c);
-        // (cl pads a plain for/while/do/goto loop here to 16 bytes; codegen-recipes item 47 "Not this item")
 
     }
 }
@@ -295,7 +292,7 @@ int StartNetGame()
         mode = 4;
         desc->m_port = 0x4970;
     }
-    if (!state->Command(mode, desc)) {     // SetDesc in each branch (codegen-recipes item 45: the extra IL reference puts state in edi)
+    if (!state->Command(mode, desc)) {     // SetDesc in each branch
         state->SetDesc(desc);
         return state->GetError();
     }

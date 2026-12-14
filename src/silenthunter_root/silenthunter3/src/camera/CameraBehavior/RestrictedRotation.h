@@ -1,7 +1,5 @@
 // RestrictedRotation.h - rotates its object (azimuth, elevation) inside limits, driven by the
-// camera keys or towards a target (original name and directory: __FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\camera\camerabehavior\RestrictedRotation.h"; EngAlloc lines
-// 24 and 46 must stay).
+// camera keys or towards a target (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_RESTRICTEDROTATION_H
 #define CAMERABEHAVIOR_RESTRICTEDROTATION_H
 #include "CBCommon.h"
@@ -41,7 +39,6 @@ public:
     // The runtime class "RestrictedRotation" (category 1000); properties and behaviour are
     // described in RestrictedRotation.cpp.  0xCE48E025 answers the current azimuth (float,
     // radians); 0xCE48E02B centres the view.
-    // (These lines keep CreateInstance's EngAlloc on its original line, 46.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CRestrictedRotation(list, (sObject *)id0); }
 };

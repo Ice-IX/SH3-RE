@@ -1,4 +1,4 @@
-// CameraManager.cpp - CCameraManager (CameraManager.act; EngAlloc lines 47, 154, 156, 157).
+// CameraManager.cpp - CCameraManager (CameraManager.act).
 #include "CameraManager.h"
 #include "GameCameras.h"
 #include "../Utils/Utils.h"
@@ -125,8 +125,6 @@ sObject *CCameraManager::MakeVirtualCamera(sObject &obj)
 }
 
 // Initialize: the camera gets an (empty) geometry with one material.
-// (The lines of this comment block are line-number padding: the EngAlloc calls below pass
-// __LINE__ 154/156/157 to the engine allocator, as in the original object.)
 // What it does: the scene camera (sCamera::camlist) gets a dummy geometry so it is part of
 // the render traversal, a field at +0xA8 is set to -10000 (meaning unknown), the manager
 // links itself into the scene camera's render-controller list (MoveToListEnd then tries to

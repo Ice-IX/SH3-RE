@@ -1,5 +1,4 @@
-// SubFolow.cpp - "SubFolow" (CameraBehavior.act, __FILE__ .\SubFolow.cpp; EngAlloc line 22 must
-// stay).
+// SubFolow.cpp - "SubFolow" (CameraBehavior.act).
 #include "SubFolow.h"
 
 // "SubFolow" (sic): when its camera is activated (0xCE48E005), the object is moved to the
@@ -7,8 +6,6 @@
 // Note: Y is documented as [0.1m] but is stored into the world position unscaled.
 // On its first Action the controller moves itself from the controller list to the object's
 // sub-object list (so it no longer runs every frame) and remembers the submarine.
-//
-// (The comment lines here pad the EngAlloc call to its original line, 22.)
 // FUNCTION: CAMERABEHAVIOR 0x1000af20
 template <> CSubFolowBase::RuntimeClass::RuntimeClass()
 {

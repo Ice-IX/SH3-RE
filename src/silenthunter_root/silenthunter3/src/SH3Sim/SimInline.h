@@ -1,11 +1,11 @@
-// SimInline.h -- the inline helpers shared by SH3Sim's objects (our names; the original inlines them).  Each file
-// includes it where its first own copy stood: every caller follows.  Needs the Sim.cpp declarations
-// (SimFindByName, SimWriteFloats / SimReadFloats, CMsgStream), sObject / sRuntimeInstance, EngAlloc and Random32.
+// SimInline.h -- the inline helpers shared by SH3Sim's objects (our names; 1.4b inlines them).
+// Needs the Sim.cpp declarations (SimFindByName, SimWriteFloats / SimReadFloats, CMsgStream), sObject / sRuntimeInstance,
+// EngAlloc and Random32.
 #ifndef SH3SIM_SIMINLINE_H
 #define SH3SIM_SIMINLINE_H
 #include <math.h>
 
-// SimFindByName behind the original's inline null tests (our name).
+// SimFindByName behind inline null tests (our name).
 inline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
@@ -13,7 +13,7 @@ inline sObject *SimFindNamed(sObject *obj, char *name)
     return 0;
 }
 
-// SimFindCtl's non-recursive search, inline (Sim.cpp keeps its out-of-line, recursive copy).   // FITTED helper
+// SimFindCtl's non-recursive search, inline (Sim.cpp keeps its out-of-line, recursive copy).
 inline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
 {
     if (obj) {
@@ -28,7 +28,7 @@ inline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
     return 0;
 }
 
-// The first sub-object or controller of obj of a class (forceinline: inlined twice in the original).   // FITTED helper
+// The first sub-object or controller of obj of a class.
 inline sRuntimeInstance *SubFind(sObject *obj, unsigned int id)
 {
     if (obj) {
@@ -46,7 +46,7 @@ inline sRuntimeInstance *SubFind(sObject *obj, unsigned int id)
     return 0;
 }
 
-// A copy of a block (0 for none or an empty one).   // FITTED
+// A copy of a block (0 for none or an empty one).
 inline void *SimDupBlock(const void *src, unsigned int size)
 {
     if (src && size) {
@@ -57,7 +57,7 @@ inline void *SimDupBlock(const void *src, unsigned int size)
     return 0;
 }
 
-inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITTED
+inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)
 {
     if (s->writing)
         SimWriteFloats(s, v, n);
@@ -65,7 +65,7 @@ inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITT
         SimReadFloats(s, v, n);
 }
 
-// The angular distance of two angles in [0, pi].   // FITTED
+// The angular distance of two angles in [0, pi].
 inline float SimAngDist(float d)
 {
     if (d < 0)
@@ -75,7 +75,7 @@ inline float SimAngDist(float d)
     return 6.2831850f - d;
 }
 
-// Vector helpers on positions (the original addresses the frame's position through a pointer).   // FITTED
+// Vector helpers on positions.
 inline void SimSub3(float *d, const float *a, const float *b)
 {
     d[0] = a[0] - b[0];
@@ -90,10 +90,10 @@ inline void SimMad3(float *d, const float *a, float k, const float *b)
     d[2] = a[2] * k + b[2];
 }
 
-// A fast square root through the float's exponent.   // FITTED
+// A fast square root through the float's exponent.
 inline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 
-// An exponentially distributed random time (log of a uniform 32-bit value).   // FITTED
+// An exponentially distributed random time (log of a uniform 32-bit value).
 inline float SimRandExp() { return 22.18071f - (float)log((float)Random32() + 1.1754944e-38f); }
 
 #endif

@@ -1,5 +1,4 @@
-// VisualDamage.cpp - EnvSim.act, __FILE__ .\VisualDamage.cpp, 0x100123f0-0x10013c12.  EngAlloc
-// lines 31-39 (the property tree) are attested: keep them in place.  The runtime class is a CRuntimeProps (dynamic initializer 0x10014770, atexit 0x10014990).
+// VisualDamage.cpp - EnvSim.act, __FILE__ .\VisualDamage.cpp, 0x100123f0-0x10013c12.  The runtime class is a CRuntimeProps (dynamic initializer 0x10014770, atexit 0x10014990).
 #include "../Stability/Stability.h"
 #include "VisualDamage.h"
 #include <math.h>
@@ -12,7 +11,6 @@
 // decal mesh as a new material: the tiled dirt texture (DirtTileFactor tiles per 10 m) masked by
 // the decal shape texture, both from data/Misc/.  Each new decal fades in to its alpha
 // (MinDamageAlpha for the weakest hits).  VisualDamageManager delivers the hits.
-// (The '//' lines keep the EngAlloc __LINE__ values in place.)
 // FUNCTION: ENVSIM 0x100123f0
 VisualDamageClass::VisualDamageClass()
 {
@@ -357,7 +355,7 @@ void VisualDamage::Action(float dt)
     }
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10012970
 // VisualDamage::Clone
 // FUNCTION: ENVSIM 0x100129a0

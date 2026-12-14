@@ -1,7 +1,7 @@
 // RadarView.h - the "RadarView" render controller CRadarView: draws the radar screen (range scales,
 // the echo profile of the contacts, the range marks) into the render target texture
-// "$$$Radar_screen_texture$$$" of its object's first material.  Header name not attested (FITTED,
-// as UnitMark.h); member names follow the property names, the others are ours.
+// "$$$Radar_screen_texture$$$" of its object's first material.  Header name not attested (as
+// UnitMark.h); member names follow the property names, the others are ours.
 #ifndef SH3CONTROLLERS_RADARVIEW_H
 #define SH3CONTROLLERS_RADARVIEW_H
 #include "SH3CtlCommon.h"
@@ -72,7 +72,6 @@ public:
     virtual void SetFont(IRadarFont *f) { m_pFont = f; }                    // 21
     virtual int  InRange(float dist)                                        // 22
     { STAB_RETV(!m_pRanges || m_nRange < 0 || m_nRange >= m_nRanges, 0)   // COL-64
-        // nested positive form, the success return first (codegen-recipes item 37)
         if (m_pRanges[m_nRange].Min <= dist
             && (float)(m_pRanges[m_nRange].Min + m_pRanges[m_nRange].Step * m_nRangeSteps) >= dist)
             return 1;

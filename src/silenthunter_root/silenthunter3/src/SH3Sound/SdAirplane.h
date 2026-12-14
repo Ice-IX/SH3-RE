@@ -1,6 +1,5 @@
-// SdAirplane.h - the airplane sound controller (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3sound\SdAirplane.h"; Clone's EngAlloc
-// is on line 31 and must stay there).
+// SdAirplane.h - the airplane sound controller (name attested by __FILE__
+// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3sound\SdAirplane.h").
 #ifndef SH3SOUND_SDAIRPLANE_H
 #define SH3SOUND_SDAIRPLANE_H
 #include "SdCommon.h"

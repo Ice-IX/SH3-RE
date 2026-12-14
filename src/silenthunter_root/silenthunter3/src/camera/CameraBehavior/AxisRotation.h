@@ -1,6 +1,5 @@
-// AxisRotation.h - rotates its object around one of its local axes, driven by the camera keys
-// (original name and directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// camera\camerabehavior\AxisRotation.h"; EngAlloc lines 26 (Clone) and 54 (CreateInstance) must stay).
+// AxisRotation.h - rotates its object around one of its local axes, driven by the camera keys (name
+// attested by __FILE__).
 #ifndef CAMERABEHAVIOR_AXISROTATION_H
 #define CAMERABEHAVIOR_AXISROTATION_H
 #include "CBCommon.h"
@@ -49,14 +48,13 @@ public:
     // constant, s), Radius, Angles Min/Max [deg] ([0, 0]: unrestricted), Axe.
     // AxisRotationCfg below is the matching configurator controller (TRuntime.H): it applies
     // its own AxisRotation parameters to the n-th AxisRotation instance at run time.
-    // (These lines also keep CreateInstance's EngAlloc on its original line, 54.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CAxisRotation(list, (sObject *)id0); }
 };
 
 typedef TConfiguratorCtl<CAxisRotation, (int)AXISROTATION_CFG_CLASSID, CRuntimeAxisRotation> AxisRotationCfg;
 // C++: an explicit specialization of a static data member without an initializer only declares it (VC7.1 took
-// AxisRotation.cpp's rtClass line as the definition).  An initializer on that same line keeps its EngAlloc lines.
+// AxisRotation.cpp's rtClass line as the definition).
 #if _MSC_VER >= 1900
 #define AXISROTATION_RTCLASS_INIT {}
 #else

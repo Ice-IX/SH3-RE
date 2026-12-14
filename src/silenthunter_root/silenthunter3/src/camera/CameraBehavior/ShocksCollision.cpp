@@ -1,5 +1,4 @@
-// ShocksCollision.cpp - "ShocksCollision" and "MechShocksPendulum" (CameraBehavior.act, __FILE__
-// .\ShocksCollision.cpp; EngAlloc lines 34 and 220 must stay).
+// ShocksCollision.cpp - "ShocksCollision" and "MechShocksPendulum" (CameraBehavior.act).
 #include <float.h>
 #include "ShocksCollision.h"
 #include "../../Utils/utlObject.h"
@@ -24,7 +23,7 @@ void ScaleVector(float *out, float *v, float s);
 #define SC_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define SC_MAX(a, b) ((a) > (b) ? (a) : (b))
 #include "../../Kernel/FastMath.h"   // FastInvSqrt, FastSqrt
-CRuntimeShocksCollision g_ShocksCollisionClass;   // FITTED (cbo pass): defined before the ctor, so its implicit dtors are generated first and the ctor is compiled in place
+CRuntimeShocksCollision g_ShocksCollisionClass;
 // FUNCTION: CAMERABEHAVIOR 0x10009710
 CRuntimeShocksCollision::CRuntimeShocksCollision()
 {
@@ -164,7 +163,6 @@ bool CShocksCollision::OnHit(SRayHit *hit)
         s = 50.0f;
     ((sAmmoDamageInfo *)r)->m_fMaxRadius = save;
     if (s != 0) {
-        // sw2 pass: the force reuses v (the original's frame is 0x14: one array, the same slots for both)
         v[0] = obj->world.t[0] - hit->m_vPoint[0];
         v[1] = obj->world.t[1] - hit->m_vPoint[1];
         v[2] = obj->world.t[2] - hit->m_vPoint[2];
@@ -211,9 +209,7 @@ CMechShocksPendulum::CMechShocksPendulum(CMechShocksPendulum &other) : CMechPend
 // an impact (STerrainHit: the point, the energy lost, the body hit).
 //
 // None of the handlers consumes the event (all return false).
-//
-// (The comment lines here pad the EngAlloc call below to its original line, 220.)
-CRuntimeMechShocksPendulum g_MechShocksPendulumClass;   // FITTED (cbo pass): as g_ShocksCollisionClass
+CRuntimeMechShocksPendulum g_MechShocksPendulumClass;
 // FUNCTION: CAMERABEHAVIOR 0x100097d0
 CRuntimeMechShocksPendulum::CRuntimeMechShocksPendulum()
 {
@@ -241,7 +237,7 @@ bool CMechShocksPendulum::OnHit(SRayHit *hit)
         float s = SC_MIN(SC_MAX(k, 1.0f) * hit->m_fDamage, 7.0f);
         if (s == 0)
             return false;
-        double t = s * inv;         // sw2 pass: a double (codegen-recipes item 32: the scale stays on the x87 stack, popped after v[2])
+        double t = s * inv;         // in double precision
         v[0] = (float)(v[0] * t);
         v[1] = (float)(v[1] * t);
         v[2] = (float)(v[2] * t);
@@ -258,7 +254,6 @@ bool CMechShocksPendulum::OnImpact(STerrainHit *hit)
     sObject *o = (sObject *)hit->m_pBody->target;
     if (hit->m_fEnergy > 10000.0f) {
         float s = 7.0f < hit->m_fEnergy * 1e-05f ? 7.0f : hit->m_fEnergy * 1e-05f;
-        // FITTED spelling (sw2 pass): the product in both arms (a MIN macro's expansion); cl CSEs it and keeps it on the x87 stack across `fld 7 / fcomp st(1)`, as the original
         if (s != 0) {
             float v[3];
             VectorInverseTransform(v, o->world, hit->m_vPoint);

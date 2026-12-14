@@ -2,12 +2,8 @@
 // Kernel.h includes it: the one declaration of both classes, for the engine's clients and the DLL's other
 // objects too.
 //
-// This object sees nothing else of Kernel.h, and that matters to the link. A native (non-/GL)
-// object that references a function stops LTCG from giving that function a custom convention.
-// With Kernel.h, every dllexport class's ??_E would reference operator delete[] (0x10001060,
-// whose pointer is in esi in the original), and the deleting destructors that call it would
-// change. Without a declaration of operator delete[], cAnswer's ??_E calls the scalar operator
-// delete on the vector path too (see Kernel.h).
+// This object sees nothing else of Kernel.h. Without a declaration of operator delete[],
+// cAnswer's ??_E calls the scalar operator delete on the vector path too (see Kernel.h).
 #ifndef KERNEL_CSERVER_H
 #define KERNEL_CSERVER_H
 

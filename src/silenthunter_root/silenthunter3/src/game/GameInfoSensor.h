@@ -3,7 +3,7 @@
 #ifndef GAME_GAMEINFOSENSOR_H
 #define GAME_GAMEINFOSENSOR_H
 #include "IMessageNet.h"            // via /I ../MessageNet/; GameInfoSensor.cpp includes GameInfoSensor_decls.h (its views) first
-class CGameSim; class cmdr_AIFight;  // Part of sh3.exe (game library; code in GameInfoSensor.cpp).  Do not change the line count above line 106.
+class CGameSim; class cmdr_AIFight;  // Part of sh3.exe (game library; code in GameInfoSensor.cpp).
 #define GAMEINFOTORPEDO_CLASSID     0x39eeef7c
 #define GAMEINFOTORPEDO_NETTYPE     0x8ca0
 #define MONITORINGSENSORS_CLASSID   0x3a2e0940

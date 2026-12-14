@@ -17,8 +17,8 @@
 extern char g_LastMission[];            // 0x5fce08  path of the last mission file
 extern int g_startYear, g_gameMode;     // 0x5f5fb4, 0x5fd914 (PagesE_ext.h has no declaration)
 
-bool s_bFirst = false;                  // 0x5472e8  FITTED external linkage (codegen-recipes item 51: a static cannot alias this, so cl sank pop edi above the m_desc store)
-bool s_bLoaded = false;                 // 0x5472e9  FITTED external linkage (item 51); both `= false` FITTED: under /Yu the uninitialised .bss hash walk put s_bLoaded first, the explicit-zero group keeps definition order
+bool s_bFirst = false;                  // 0x5472e8
+bool s_bLoaded = false;                 // 0x5472e9
 
 // FUNCTION: SH3 0x004543d0
 CPageSingleMission::CPageSingleMission(MenuItem* parent, const char* name)
@@ -114,9 +114,7 @@ void CPageSingleMission::Refresh()
 #include "../../Menu/SubTypeList.h"   // CSubTypeList::Fill 0x4a9d50 (Menu/MapTools.cpp)
 
 // The text of item i of a list box: LoadMission reads it through PagesL_ext.h's CListBoxH::ItemAt
-// (inline; MenuListBox::GetItem is noinline). FITTED: a PCH inline, so LoadMission is compiled in the
-// end phase after ??_G as in sh3.exe (cl-emission-order.md "??_G and late callees"); ResetAlpha uses
-// FindGameObjectL for the same reason. Same code as the former TU-local helper.
+// (inline; MenuListBox::GetItem is noinline).
 
 
 // Reads the selected mission file: briefing text and the list of player units.
@@ -209,7 +207,7 @@ int CPageSingleMission::Message(int msg, unsigned int id, unsigned int p)
     return MenuGroup::Message(msg, id, p);
 }
 
-// FUNCTION: SH3 0x00454c60 -- MATCH once s_bFirst/s_bLoaded have external linkage (item 51)
+// FUNCTION: SH3 0x00454c60
 void CPageSingleMission::ResetAlpha()
 {
     m_folders->Clear();
@@ -245,7 +243,7 @@ void CPageSingleMission::Draw(void* cam)
     m_path[0] = 0;
     CIniFile ini("data/cfg/Localization.cfg", false);
     char key[20];
-    itoa(lang, key, 10);   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
+    itoa(lang, key, 10);   // the old CRT name (oldnames.lib)
     ini.GetPrivateProfileString("SingleMissions", key, "data/SingleMissions/English/", m_path, 0x104);
     FillFolderList();
     if (m_folders->m_numItems) {

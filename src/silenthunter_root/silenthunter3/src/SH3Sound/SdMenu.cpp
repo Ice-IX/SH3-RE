@@ -118,7 +118,7 @@ template <> TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::RuntimeClass
 template <> TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::RuntimeClass TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::rtClass{};
 #endif
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: SH3SOUND 0x10003610
 //   TRuntime<SdMenu>::IsKindOf
 // FUNCTION: SH3SOUND 0x10003640
@@ -126,11 +126,11 @@ template <> TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::RuntimeClass
 // FUNCTION: SH3SOUND 0x10003650
 //   TRuntime<SdMenu>::GetClassID
 // FUNCTION: SH3SOUND 0x100038b0
-//   TRuntime<SdMenu>::RuntimeClass::CreateInstance (TRuntime.h line 38)
+//   TRuntime<SdMenu>::RuntimeClass::CreateInstance (TRuntime.h)
 // FUNCTION: SH3SOUND 0x10003930
 //   SdMenu scalar deleting destructor
 // FUNCTION: SH3SOUND 0x10003950
-//   TRuntime<SdMenu>::Clone (TRuntime.h line 28)
+//   TRuntime<SdMenu>::Clone (TRuntime.h)
 // FUNCTION: SH3SOUND 0x10003980
 //   SdMenu copy constructor (implicit)
 // FUNCTION: SH3SOUND 0x10009f00

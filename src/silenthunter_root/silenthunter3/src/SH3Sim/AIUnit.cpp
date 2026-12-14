@@ -73,7 +73,7 @@ sRuntimeClass *cmdr_AIUnit::GetRuntimeClass()
     return &s_AIUnitClass;
 }
 
-// The kind of an AI group's units from the unit type ranges of the mission records.   // FITTED
+// The kind of an AI group's units from the unit type ranges of the mission records.
 inline int SimAIKind(int type)
 {
     if (type >= 0 && type <= 4)

@@ -1,6 +1,4 @@
-// AxisRender.h - draws the X/Y/Z axes of its object (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\camerabehavior\AxisRender.h";
-// EngAlloc lines 24 (Clone) and 37 (CreateInstance) must stay).
+// AxisRender.h - draws the X/Y/Z axes of its object (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_AXISRENDER_H
 #define CAMERABEHAVIOR_AXISRENDER_H
 #include "CBCommon.h"

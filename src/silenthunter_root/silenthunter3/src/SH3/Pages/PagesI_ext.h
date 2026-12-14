@@ -1,4 +1,4 @@
-// PagesI_ext.h -- declarations the page TUs of worker I (Transfer, Museum, LoadCareer;
+// PagesI_ext.h -- declarations the page TUs (Transfer, Museum, LoadCareer;
 // 0x465b30-0x46bc1f) need from code owned elsewhere.  Each block names its owner; move them
 // to the owner's header once it exists (requests listed in TU_MAP_465b30-46bc1f.md).
 // Image: sh3.exe (header only; the views below are partial layouts of objects owned by
@@ -19,7 +19,7 @@ sRuntimeInstance* GetGameObject(unsigned id);                                   
 #include "PageMessage.h"
 extern CPageMessage* g_pExitPrompt_r3;  // 0x54499c (Game.cpp)
 
-// ---- worker C's range (owners: the TUs at 0x443060 / 0x445a60; names invented)
+// ---- career utilities (owners: the TUs at 0x443060 / 0x445a60; names invented)
 void UpdateFlotillaBase();              // 0x443060  sets the base of the selected flotilla
 void AdvanceCareerDays(int days);             // 0x445a60  moves the game date by days
 
@@ -35,7 +35,7 @@ char* GetDisplayName(char* name, EUnitType type);
 // ---- Kernel.dll
 __declspec(dllimport) unsigned int Random32();
 
-// ---- player / game data (gameinfo.cpp and other TUs; names from worker D / gameinfo.cpp)
+// ---- player / game data (gameinfo.cpp and other TUs; names from gameinfo.cpp)
 extern int g_gameMode;                  // 0x5fd914  0 single mission, 1 career, 2 academy exam, 6 loaded single-mission save, 7 loaded career save
 extern int g_PlayerRank;                // 0x5f5fa4
 extern char g_PlayerName[];             // 0x5f5f60
@@ -83,7 +83,7 @@ inline char* ListItem(MenuListBox* list, int i)
     return list->m_items && list->m_items[i] ? list->m_items[i] : "";
 }
 
-// ---- the museum's 3D view setup (owners: the "Page loading" TU 0x492f20.., worker G?;
+// ---- the museum's 3D view setup (owners: the "Page loading" TU 0x492f20..;
 // Game.cpp; gameinfo; names invented)
 #include "../../Menu/PageLoading.h"    // CLoadingPage ("Page loading")
 #include "../../Mission/MisContacts.h"     // CContactsManager

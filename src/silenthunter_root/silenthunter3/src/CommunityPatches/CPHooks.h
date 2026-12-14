@@ -1,8 +1,7 @@
 // CPHooks.h -- the hook entry points of the community patches (branch SH3-Community-Patches,
 // docs/community-patches/PLAN.md section 2; owned by WP3).
 //
-// Include it only under `#ifdef CP_ENABLED`: processing an #include, even of a file that expands to
-// nothing, takes one of cl's internal label numbers ($L) and changes the object (found in WP3: scene.cpp).
+// Include it only under `#ifdef CP_ENABLED`.
 //
 // Two parts:
 //  1. The community-patch form of the CP_SCENE_* macros game/scene.cpp uses (WP3's hooks in CGameSim).

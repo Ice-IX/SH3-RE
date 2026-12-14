@@ -1,7 +1,5 @@
-// CameraPositioner.h - places a virtual camera at the position of one of a list of objects
-// (original name and directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// camera\camerabehavior\CameraPositioner.h"; EngAlloc lines 22 (Clone) and 47 (CreateInstance)
-// must stay).
+// CameraPositioner.h - places a virtual camera at the position of one of a list of objects (name
+// attested by __FILE__).
 #ifndef CAMERABEHAVIOR_CAMERAPOSITIONER_H
 #define CAMERABEHAVIOR_CAMERAPOSITIONER_H
 #include "CBCommon.h"
@@ -41,7 +39,6 @@ public:
     // "VirtualCameras" (CameraPositioner.cpp).  s_pCameraCtl is found on the first message
     // (the camera manager on the scene camera); without a camera manager the controller
     // deletes itself.
-    // (These comment lines keep CreateInstance's EngAlloc on its original line, 47.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CCameraPositioner(list, (sObject *)id0); }
 };

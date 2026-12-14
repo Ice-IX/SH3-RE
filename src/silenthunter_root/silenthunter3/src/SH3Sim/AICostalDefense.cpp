@@ -1,7 +1,6 @@
-// AICostalDefense.cpp - cmdr_AICostalDefense, the AI commander of the coastal batteries (FITTED
+// AICostalDefense.cpp - cmdr_AICostalDefense, the AI commander of the coastal batteries (our
 // file name; the runtime class name "cmdr_AICostalDefense" and its description are attested).
-// TU 16 of the map in re/docs/sh3sim.md: 0x10016320-0x100165ff.  It opens with cmdr_AIFight's
-// NewPoint and holds cmdr_AIFight's ??_G and Update, which this object references first.
+// TU 16 of the map in re/docs/sh3sim.md: 0x10016320-0x100165ff.
 //
 // Image: SH3Sim.act.  In game terms: the AI of a coastal battery or shore installation.  It adds
 // nothing to cmdr_AIFight: the battery detects with its sensors and engages with its guns and

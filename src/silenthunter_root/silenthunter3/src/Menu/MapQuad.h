@@ -7,9 +7,9 @@
 struct SMapColor {
     float r, g, b, a;
 };
-extern const SMapColor kColorGreen;     // 0x528f78  (the five are defined in MapQuad.cpp: sh3.exe has them in front of
-extern const SMapColor kColorRed;       // 0x528f88   WrapAngle's -pi 0x528fcc, i.e. in the plain .rdata of the object
-extern const SMapColor kColorBlue;      // 0x528f98   that holds WrapAngle, fableL5)
+extern const SMapColor kColorGreen;     // 0x528f78  (the five are defined in MapQuad.cpp)
+extern const SMapColor kColorRed;       // 0x528f88
+extern const SMapColor kColorBlue;      // 0x528f98
 extern const SMapColor kColorGrey;      // 0x528fa8
 extern const SMapColor kColorDark;      // 0x528fb8
 

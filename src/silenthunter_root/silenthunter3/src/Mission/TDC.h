@@ -38,8 +38,7 @@ public:
                                 //     angle of a salvo)
     union {
         // The values from +60 are also read as an indexed array: NavMap's DrawAttackView (0x4a7190) and
-        // SubCmd's FireTorpedo (0x511eb4, 0x51222e) read the run time as m_fParams[stern ? 12 : 11] (evidence:
-        // the dead `add r,0xb` after `setne`).  FITTED union.
+        // SubCmd's FireTorpedo (0x511eb4, 0x51222e) read the run time as m_fParams[stern ? 12 : 11].
         float m_fParams[13];    // +60
         struct {
             float m_fObsBearing;    // +60 observed relative bearing
@@ -67,9 +66,7 @@ public:
     CTDC(wpn_SubTorpedoSys* tubes);   // 0x4b77d0
     void Destroy();             // 0x4b6f80, the destructor: a plain member (no ??_G anywhere); the TDC's only member
                                 // with a destructor is m_target (MisTargeting.cpp)
-    int GetNextTube(int t);     // 0x4b60c0, out of line in MisEvTrigObj.cpp (a header inline was never
-                                // inlined, and its COMDAT came after its callers: cl then spilled the x87
-                                // values that sh3.exe keeps across the call, e.g. CTDC::Solve)
+    int GetNextTube(int t);     // 0x4b60c0, out of line (MisTDC.cpp)
     bool IsTubeSelected(int t);                 // 0x4b60a0
     int CountSelected();                        // 0x4b6100
     int GetFirstTubeNumber();                   // 0x4b6140

@@ -1,6 +1,5 @@
 // Sun.h - the sun render controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\Sun.h").
-// EngAlloc lines 24 (Clone) and 46 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_SUN_H
 #define ENVSIM_SUN_H
 #include "EnvSim.h"
@@ -18,7 +17,7 @@ public:
     sObject     *m_pHalo;           // +0x50  the first child object
     float        m_fReflection;     // +0x54  0..1 (SEnvMgr: the halo reflection fade)
 
-    inline Sun(sRuntimeInstance **list) : sRenderController(list) { m_dwColor = 0xFFFFFFFF; m_dwHaloColor = 0xFFFFFFFF; m_bInit = false; m_f48 = 1.0f; m_pHalo = 0; m_fReflection = 0; }   // FITTED: __forceinline
+    inline Sun(sRuntimeInstance **list) : sRenderController(list) { m_dwColor = 0xFFFFFFFF; m_dwHaloColor = 0xFFFFFFFF; m_bInit = false; m_f48 = 1.0f; m_pHalo = 0; m_fReflection = 0; }
     // GC-12: the copy constructor is out of line (Sun.cpp): with the fixes on it copies the properties and
     // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
     Sun(Sun &other);

@@ -72,7 +72,7 @@ public:
         while ((c = child) != 0)
             sObject::RemoveChild(c, false, true);
     }
-    virtual unsigned int GetClassID();          // both out of line in Terrain.cpp, at their addresses (0x508430 / 0x508440 behind IsFlat; fableL15)
+    virtual unsigned int GetClassID();          // both out of line in Terrain.cpp (0x508430 / 0x508440)
     virtual bool IsKindOf(unsigned int id);
     virtual bool Render(sCamera *cam, Transform3D *tr, bool);
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool);
@@ -93,16 +93,12 @@ public:
     CLocationObj *m_loc;        // +0x28
     CLocations   *m_locations;  // +0x2C
 
-    // FITTED (emission order, fableL15; re/docs/cl-emission-order.md): the constructor is an inline of Terrain.cpp,
-    // defined behind CTerrainSector's constructor, and the destructor a __forceinline defined on that file's last
-    // lines.  sh3.exe has ??_GCLocationRef 0x5096c0 right behind ??_GCTerrainSector 0x509670 (not at the head of the
-    // object, where an in-class constructor puts it): the vftable's first user was compiled behind that
-    // constructor and ??_G waited one end sweep (for the late destructor body it expands).
+    // The constructor is an inline of Terrain.cpp, the destructor a __forceinline defined at the end of that file.
     CLocationRef(sRuntimeInstance **list, CLocationObj *loc, CLocations *locations);
 
     // WORKAROUND: __forceinline (the original ??_G inlines it; the other use is not known)
-    virtual ~CLocationRef();    // the __forceinline body stands on the last lines of Terrain.cpp (FITTED, see above)
-    virtual unsigned int GetClassID();          // both out of line in Terrain.cpp (0x508ef0 / 0x508f00 behind the CForest constructor; fableL15)
+    virtual ~CLocationRef();    // the __forceinline body is at the end of Terrain.cpp
+    virtual unsigned int GetClassID();          // both out of line in Terrain.cpp (0x508ef0 / 0x508f00)
     virtual bool IsKindOf(unsigned int id);
 };
 

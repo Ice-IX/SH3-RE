@@ -234,7 +234,7 @@ void CPageCareerMenu::Action(float dt)
     // 29 February and cycled 1-28 February forever)
     if (STAB_FIX(FixCalendarLeapDay) && m_year % 4 == 0 && (m_year % 100 != 0 || m_year % 400 == 0))
         days[1] = 29;
-    if (m_day != g_startDay || m_month < g_startMonth || m_month != g_startMonth || m_year != g_startYear) {   // FITTED: the month is compared twice (sh3.exe keeps g_startMonth in edx: a two-use web; c2 folds `jl L; jne L` to `jne L`)
+    if (m_day != g_startDay || m_month < g_startMonth || m_month != g_startMonth || m_year != g_startYear) {   // (the month is compared twice)
         if (m_day < days[m_month - 1])
             m_day++;
         else

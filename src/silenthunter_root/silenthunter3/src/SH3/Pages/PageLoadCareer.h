@@ -2,7 +2,7 @@
 // saves of the current career.  Names reconstructed.  Image: sh3.exe.
 #pragma once
 #include "menucontrols.h"         // ../Menubase/ via /I
-#include "PageReplay.h"           // CReplayList (worker E): the entry list
+#include "PageReplay.h"           // CReplayList: the entry list
 
 // One line of the list (0x18 bytes, vtable 0x5230f8).
 struct CCareerEntry : public sAutoList {

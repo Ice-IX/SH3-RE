@@ -1,6 +1,6 @@
 // GameService.h - declarations shared by the reconstructed game-service library sources
 // (Multiplayer.act, the ubi.com client/server code; reconstruction: the library's own headers and
-// most names are not attested, only the six .\Source\*.cpp file names).  FITTED: every name here.
+// most names are not attested, only the six .\Source\*.cpp file names).  Every name here is ours.
 #ifndef GAMESERVICE_H
 #define GAMESERVICE_H
 

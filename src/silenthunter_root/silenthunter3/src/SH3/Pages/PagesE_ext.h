@@ -1,4 +1,4 @@
-// PagesE_ext.h -- declarations the page TUs of worker E (0x465b30-0x473e20) need from code
+// PagesE_ext.h -- declarations the page TUs at 0x465b30-0x473e20 need from code
 // owned elsewhere.  Each block names its owner; move them to the owner's header once it
 // exists (requests listed in TU_MAP_465b30-473e20.md).  Image: sh3.exe (header only).
 #pragma once

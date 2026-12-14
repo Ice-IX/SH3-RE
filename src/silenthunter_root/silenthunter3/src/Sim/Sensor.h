@@ -29,8 +29,8 @@ public:
     float m_fSensitivity;                   // +0xD4  "Sensitivity" (0..1]; 0: Sim.cfg's
     bool  m_bD8;                            // +0xD8  true by default: switched on (sh3.exe's map arcs and radar warning test it)
 
-    obj_Sensor(sRuntimeInstance **list, sObject *owner);   // 0x1002fdf0 (Sensor.cpp; FITTED noinline: out of line in the original, this in edx)
-    obj_Sensor(obj_Sensor &other) : CSimAttached(other)   // FITTED noinline (this esi, other edi)
+    obj_Sensor(sRuntimeInstance **list, sObject *owner);   // 0x1002fdf0 (Sensor.cpp)
+    obj_Sensor(obj_Sensor &other) : CSimAttached(other)
     {
         m_nType = other.m_nType;
         m_fMinRange = other.m_fMinRange;

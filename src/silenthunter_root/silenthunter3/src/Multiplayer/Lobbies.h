@@ -1,5 +1,5 @@
 // Lobbies.h - the ubi.com (remote) lobby and the LAN lobby of the multiplayer controllers
-// (LobbyRemote.cpp, LobbyLan.cpp).  Reconstruction: the original header is not attested.  FITTED:
+// (LobbyRemote.cpp, LobbyLan.cpp).  Reconstruction: the original header is not attested.  Ours:
 // the file name and every class, member and slot name; the views of the game-service library's
 // classes (CGSConnectInfo, CGSLobbyRemote, CGSLobbyLan) give only what the controllers' code
 // needs (sizes, the vptr layout, the members the controllers read and write).
@@ -47,7 +47,7 @@ public:
 
 typedef std::vector<SRemoteSession> CRemoteSessionVector;
 
-// the session list (FITTED: Reset stands for the inlined vector _Tidy of the original)
+// the session list (Reset stands for the inlined vector _Tidy of the original)
 class CRemoteSessions : public CRemoteSessionVector
 {
 public: SH3_STL_PAD
@@ -95,7 +95,7 @@ public:
     bool Join(int lobby, int session, int a, int b, int c);                 // 0x10031900
     void Ping(char *user, int id);                                          // 0x10032d70
     void RequestSessions(char *password);                                   // 0x10032880
-    unsigned char CreateSession(int a, int b, char *name, char *game, int type, int max,   // FITTED: GSbool (unsigned char; Process tests == 1)
+    unsigned char CreateSession(int a, int b, char *name, char *game, int type, int max,   // GSbool (unsigned char; Process tests == 1)
                        int players, char *password, char *data, int dataSize, char *x,
                        int y, int z, int w, unsigned short port, char *ver, char *info, int u,
                        int v);                                              // 0x10032920

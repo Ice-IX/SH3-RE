@@ -231,7 +231,7 @@ int CPageMain::Message(int msg, unsigned int id, unsigned int p)
     return MenuGroup::Message(msg, id, p);
 }
 
-// FUNCTION: SH3 0x0044bdc0 (title-bar width: one expression, the font read for each call)
+// FUNCTION: SH3 0x0044bdc0
 // Slides the title bar of the background page (0x62000000) in, and shows the player's rank
 // and name (a default name when none is set).
 void CPageMain::ResetAlpha()

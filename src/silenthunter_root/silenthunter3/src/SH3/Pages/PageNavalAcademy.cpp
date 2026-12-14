@@ -60,7 +60,7 @@ void CPageNavalAcademy::SaveScrollOrigin()
 // Scalar deleting destructor (the destructor is an empty inline one):
 // FUNCTION: SH3 0x00466ce0 CPageNavalAcademy::`scalar deleting destructor'
 
-// FUNCTION: SH3 0x00466d20 -- the text control is reached through the item pointer at the call (no MenuText* local: item 43)
+// FUNCTION: SH3 0x00466d20
 int CPageNavalAcademy::Message(int msg, unsigned int id, unsigned int p)
 {
     TraceMenuMessage("NavalAcademy", msg, id, p);

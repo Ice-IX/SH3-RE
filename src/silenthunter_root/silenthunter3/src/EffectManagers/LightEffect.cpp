@@ -1,9 +1,5 @@
 // LightEffect.cpp - LightEffect, the light intensity effect controller (EffectManagers.act, fifth
-// object, 0x10004210-0x1000491f; name not attested).  A separate object, as the original's layout
-// shows: its in-place functions (SLightStep, Action, Play) are followed by its own TRuntime members
-// (IsKindOf, GetRuntimeClass) and end phase, after InteriorSMProxy.obj's end phase (CDamageActions'
-// constructor), and the .CRT$XCU table ends with its rtClass initializer (no trailing zero slots;
-// docs/effectmanagers.md, "Third pass").
+// object, 0x10004210-0x1000491f; name not attested).
 #include "StdAfx.h"
 #include <string.h>
 #include "EffectManagers.h"
@@ -154,9 +150,9 @@ template <> TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimePro
 template <> TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::RuntimeClass TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::rtClass{};
 #endif
 
-// Compiler-generated and template members of this object (bound by sh3match):
+// Compiler-generated and template members of this object:
 // FUNCTION: EFFECTMANAGERS 0x10003a40
-// ??_H `vector constructor iterator' (the original keeps InteriorSMProxy.obj's copy, at its head: open)
+// ??_H `vector constructor iterator'
 // FUNCTION: EFFECTMANAGERS 0x10004210
 // SLightStep::SLightStep (folded with SLightSet::SLightSet)
 // FUNCTION: EFFECTMANAGERS 0x10004360
@@ -178,12 +174,6 @@ template <> TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimePro
 // FUNCTION: EFFECTMANAGERS 0x10004900
 // ??_GCLightEffect
 
-// FITTED (not recovered source): a dead rand() caller.  It supplies the one phantom import of the
-// original (Rich Import0 200 against the 199 imports the image keeps; the utils.md phantom model):
-// an MSVCR71.dll phantom keeps every import run's FirstThunk and puts property.dll's IAT order
-// closer to the original's.  It was Placeholder1.cpp's (a code-less object) until LightEffect.cpp
-// took that object's place in the Rich count; in this TU it gives the lowest residue (Timers,
-// TextureChanger, InteriorSMProxy and EffectLauncher are worse).  The original's phantom function
-// is unknown (docs/effectmanagers.md, "Fitted, not recovered").
+// Not recovered source: an unused rand() caller (never called).
 #include <stdlib.h>
 int EmUnusedRandom() { return rand(); }

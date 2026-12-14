@@ -1,6 +1,5 @@
-// SdProxyStop.h - the "SoundProxyStop" controller (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3sound\SdProxyStop.h"; Clone's EngAlloc
-// is on line 24 and must stay there).
+// SdProxyStop.h - the "SoundProxyStop" controller (name attested by __FILE__
+// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3sound\SdProxyStop.h").
 #ifndef SH3SOUND_SDPROXYSTOP_H
 #define SH3SOUND_SDPROXYSTOP_H
 #include "SdCommon.h"

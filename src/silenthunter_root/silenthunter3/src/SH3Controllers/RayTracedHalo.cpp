@@ -1,4 +1,4 @@
-// RayTracedHalo.cpp - "RayTracedHalo" (SH3Controllers.act, __FILE__ .\RayTracedHalo.cpp; EngAlloc line 23 must stay).
+// RayTracedHalo.cpp - "RayTracedHalo" (SH3Controllers.act).
 #include "../Stability/Stability.h"
 #include "RayTracedHalo.h"
 
@@ -18,8 +18,6 @@ RayTracedHaloClass::RayTracedHaloClass()
 // reset, otherwise it is stopped, so a halo behind an obstacle disappears.  The object's
 // local and world rotations are restored after the test.
 // The constructor keeps the sea object it is created for (m_pSea), unused by this code.
-//
-// (These comment lines pad the EngAlloc call to its original line, 23.)
         new(__FILE__, __LINE__) CCopyProp("Halo", "bool", "Is Halo(true) or Obstacle(false)", (void *)offsetof(RayTracedHalo, m_bHalo), 1, 0));
 }
 ENG_ASSERT_OFFSET(RayTracedHalo, m_bHalo, 0x44);
@@ -75,7 +73,7 @@ struct KERNEL_API sRayTracingParams
     float   tmax;                          // +0x20
     sObject *hit;                          // +0x24
 };
-inline void VecCopy(float *d, const float *s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }   // FITTED
+inline void VecCopy(float *d, const float *s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }
 
 // FUNCTION: SH3CONTROLLERS 0x1000d4e0
 bool RayTracedHalo::BeforeRender(sCamera *cam, Transform3D *tr, bool b)

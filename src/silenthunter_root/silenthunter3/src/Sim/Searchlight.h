@@ -16,7 +16,7 @@ public:
     int      m_n134;                        // +0x134  (float *) the target position (m) or 0
     float    m_v138[3];                     // +0x138  the sweep: signed amplitude (rad), speed (rad/s), current offset
 
-    wpn_Searchlight(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)   // FITTED noinline (out of line in the original: this in esi)
+    wpn_Searchlight(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
     {
         m_n12C = 0;
         m_pBeam = 0;
@@ -37,7 +37,7 @@ public:
     virtual ~wpn_Searchlight()
     {
         DeleteBindings();
-        if (m_pRoot == this && m_pBeam)     // (p9b: the original frees the "beam" name of the original instance)
+        if (m_pRoot == this && m_pBeam)     // (1.4b frees the "beam" name of the original instance)
             EngFree(m_pBeam);
     }
     virtual unsigned int GetClassID() { return SEARCHLIGHT_CLASSID; }

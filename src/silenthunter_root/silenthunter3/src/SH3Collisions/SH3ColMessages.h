@@ -16,7 +16,7 @@ using namespace MsgNet;
 class CColMsgStream : public CMsgStream
 {
 public:
-    bool SerializeShort(unsigned short *v)     // FITTED: noinline (0x10015e20)
+    bool SerializeShort(unsigned short *v)     // 0x10015e20
     {
         if (writing) {
             unsigned short x = *v;
@@ -29,7 +29,7 @@ public:
         unsigned short x = *(unsigned short *)(buffer + pos);
         ((unsigned char *)v)[1] = (unsigned char)x; ((unsigned char *)v)[0] = (unsigned char)(x >> 8); pos += 2; return true;
     }
-    bool SerializeByte(unsigned char *v)       // FITTED: noinline (0x10015db0)
+    bool SerializeByte(unsigned char *v)       // 0x10015db0
     {
         if (writing) {
             unsigned char x = *v;
@@ -59,7 +59,7 @@ public:
         pos += 4; return true;
     }
     void SerializeInt(int &v) { if (writing) WriteInt(v); else ReadInt(&v); }
-    inline void SerializeByteInline(unsigned char *v)     // FITTED: __forceinline (CDamageMessage)
+    inline void SerializeByteInline(unsigned char *v)
     {
         if (writing) {
             unsigned char x = *v;           // read before the tests, as the original
@@ -71,7 +71,7 @@ public:
         if (pos + 1 > size) { error = true; return; }
         *v = buffer[pos]; pos++;
     }
-    // The same, expanded in place (SerializeDamagePos, CSaveDamageMessage::Serialize).   // FITTED: __forceinline; the value through a float store (write) and the bytes of a local (read) keep both in memory
+    // The same, expanded in place (SerializeDamagePos, CSaveDamageMessage::Serialize).
     inline void SerializeIntInline(int &v)
     {
         if (writing) {
@@ -92,7 +92,7 @@ public:
     }
 };
 
-// A damage position (12 bytes) of the messages.   // FITTED
+// A damage position (12 bytes) of the messages.
 struct SDamagePos
 {
     int a, b, c;
@@ -162,10 +162,9 @@ public:
 //   0x50 CAmmoDamageMessage      an ammunition hit, replayed with the sender's random seed
 //   0x52 CExplosionMessage       the cargo of zone n exploded
 //   0x53 CSaveDamageMessage      the damage state written into a save game
-// CDamageMessage has an abstract middle class in the original (callcheck 2026-11-24): its vftables
-// 0x1001a1bc / 0x1001a150 have Serialize pure, its destructor 0x10005d30 is the common cancel one, and
-// CDamageMessage's own destructor (in ??_G 0x10005f60 and inlined into ~DamageEffects) frees the zone
-// states first.  (Before, ours had no such destructor: every CDamageMessage but DamageEffects' leaked them.)
+// CDamageMessage has an abstract middle class in the original: its vftables 0x1001a1bc / 0x1001a150 have
+// Serialize pure, its destructor 0x10005d30 is the common cancel one, and CDamageMessage's own destructor
+// (in ??_G 0x10005f60 and inlined into ~DamageEffects) frees the zone states first.
 class CDamageMessageBase : public TColMessage<0x4A>     // our name
 {
 public:

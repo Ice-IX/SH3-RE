@@ -3,7 +3,7 @@
 #ifndef SH3SOUND_SDAMBIENT_H
 #define SH3SOUND_SDAMBIENT_H
 
-// The ambient loops (constructed before m_Gust: the original stores them ahead of the Gust ctor call)
+// The ambient loops (constructed before m_Gust)
 struct AmbientSounds
 {
     int          m_nSounds;         // +0x48  8
@@ -26,7 +26,7 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == SOUNDCTL_CLASSID || TRuntime<SdAmbient, 812080808, sRenderController, CRuntimeProps>::IsKindOf(id); }
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool);
-    __declspec(noinline) void SetVolume(int env, float volume); void NextSoundFrame();   // SetVolume: never inlined in the original (approximation); NextSoundFrame: SdAlgo.cpp, a member (Action passes ecx = this)
+    __declspec(noinline) void SetVolume(int env, float volume); void NextSoundFrame();   // SetVolume: noinline keeps 1.4b's float rounding on x86 (a float returned in st(0) would otherwise stay unrounded); not needed on x64.  NextSoundFrame: SdAlgo.cpp
 };
 
 #endif

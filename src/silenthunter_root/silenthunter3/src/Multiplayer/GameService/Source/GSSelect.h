@@ -4,7 +4,7 @@
 #ifndef GSSELECT_H
 #define GSSELECT_H
 
-// A socket set of 255 entries (FITTED: the winsock macros take it as an fd_set).
+// A socket set of 255 entries (the winsock macros take it as an fd_set).
 struct SGSFdSet
 {
     u_int  fd_count;

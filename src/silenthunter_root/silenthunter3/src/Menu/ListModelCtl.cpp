@@ -6,7 +6,6 @@
 #include "../SH3/Pages/NetSettings.h"
 #include "../SH3/Pages/PageNetSync.h"
 #include "ListModelCtl_ext.h"
- // FITTED (emission order, fableL14): empty late inlines, defined on the last line. sh3.exe's object is in place up to Clear 0x4af640; then TSaveMsg's GetObjectType + thunk, ConfigObject .. SetLineText (sweep 1), the TSaveNetMsg group, the constructor, the destructor, OnReceive, RemoveLine (sweep 2), ??_GCNetChat, Serialize (sweep 3). The functions use the header inlines a /Yu compile releases behind the TU's text (SIDNet::IsNil, operator new / delete[], GetMultiplayerMaster, the NetStream helpers); these stand in for that unknown precompiled header.
 
 // FUNCTION: SH3 0x004af200
 CListModelCtl::CListModelCtl(MenuListBox* list, void* model)
@@ -65,7 +64,7 @@ void CNetChat::Assign(void* t, bool* a, bool* b)   // attach to the chat text it
     sController::Assign(t, a, b);
 }
 
-// FUNCTION: SH3 0x004af420 (fableS13: the join in source order (clear, sep, l = m_head), and the timed and the untimed line each advance with their own `n = prev` (the too-long arm has none, as in sh3.exe): prev is then coloured before `this`'s region webs are made, so `this` keeps ebx only up to the m_buf[0] store and is re-read into eax for m_head; codegen-recipes item 202)
+// FUNCTION: SH3 0x004af420
 void CNetChat::Action(float dt)
 {
     int len = 0;   // newest line first: drop lines whose display time ran out (seconds) or that no longer fit the 64 KB buffer
@@ -308,4 +307,3 @@ void CNetChat::Serialize(CMsgStream* stream)   // wire format: sender byte, disp
     s->SerializeInt(&m_time);
     s->SerializeStr(m_text);
 }
- // FITTED (emission order, see line 9)

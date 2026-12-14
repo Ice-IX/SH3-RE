@@ -1,5 +1,4 @@
-// FollowPathMonitor.cpp - "FollowPathMonitor" (CameraBehavior.act, __FILE__ .\FollowPathMonitor.cpp;
-// EngAlloc lines 46-48, 102, 123, 130 and 136 must stay).
+// FollowPathMonitor.cpp - "FollowPathMonitor" (CameraBehavior.act).
 #include <string.h>
 #include "FollowPathMonitor.h"
 #include "../../Stability/Stability.h"
@@ -88,9 +87,6 @@ CFollowPathMonitor::~CFollowPathMonitor()
 //
 // Note that the actions are registered globally by name: two monitors with the same function
 // names cannot both register (StateMachine.dll refuses duplicates).
-//
-// (The comment lines here are line-number padding: the EngAlloc calls on lines 46-48, 102,
-// 123, 130 and 136 must keep their original __LINE__ values.)
 // FUNCTION: CAMERABEHAVIOR 0x100063e0
 int CFollowPathMonitor::Message(int msg, unsigned int p1, unsigned int p2)
 {

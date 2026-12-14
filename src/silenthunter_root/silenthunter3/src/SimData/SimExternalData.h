@@ -5,9 +5,8 @@
 // which is what produces the lowercased absolute directory in __FILE__.  Anything else the
 // original header contained is unknown.
 //
-// The EngAlloc in StrDup must stay on line 112: every copy in sh3.exe embeds __LINE__ 112
-// (out of line at 0x403e00; inlined at 0x467dac, 0x467dfc, 0x4bd1d4, 0x4bd38c, 0x4bd67e,
-// 0x4bf180, 0x50d594, 0x50d5ec).
+// Every copy of StrDup in sh3.exe passes __LINE__ 112 to EngAlloc (out of line at 0x403e00;
+// inlined at 0x467dac, 0x467dfc, 0x4bd1d4, 0x4bd38c, 0x4bd67e, 0x4bf180, 0x50d594, 0x50d5ec).
 #ifndef SIMDATA_SIMEXTERNALDATA_H
 #define SIMDATA_SIMEXTERNALDATA_H
 
@@ -16,8 +15,6 @@
 #ifndef KERNEL_EXPORTS
 __declspec(dllimport) void *EngAlloc(unsigned int size, char const *file, int line);
 #endif
-
-// (blank lines keep StrDup's EngAlloc on line 112)
 
 // Unit type ranges (EUnitType values): surface ships 0..13, submarines 100..104, aircraft
 // 200..203, land units 300..306, ordnance 400..408 (105/203/306/408 close the ranges).
@@ -74,10 +71,8 @@ inline char *StrDup(char const *s)
     return p;
 }
 
-// DLL view (SIMDATA_EXPORTS): the inline bodies of SimData.h's base classes.  They are here,
-// outside the precompiled header, because cl 13.10 under /Yu defers every function that uses a
-// PCH inline to the end of the object; the original objects keep their source order
-// (docs/simdata.md, "in-object function order").
+// DLL view (SIMDATA_EXPORTS): the inline bodies of SimData.h's base classes, outside the
+// precompiled header.
 #if defined(SIMDATA_EXPORTS) && defined(SIMDATA_SIMDATA_H)
 #ifndef SIMDATA_BASES_INLINE_IN_TU   // MissionObjects.cpp defines these in place
 inline CTypeID::~CTypeID() {}

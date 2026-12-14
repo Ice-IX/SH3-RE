@@ -1,9 +1,9 @@
 // NetStream.h -- the MessageNet stream helpers of sh3.exe: one class for every TU that reads or writes a message body
 // (IMessage::Serialize gets a MsgNet::CMsgStream*).  The class name CNetStream is INVENTED (no decorated name survives): sh3.exe has one out-of-line copy of each helper, so the original had one class; the per-TU views (CNetSyncStream, CContactArchive, CNetArchive, CSensorArchive, CTorpStream, CChatStream) were unified onto it (re/docs/alias-decisions.md "Archive helpers").  Needs MsgNet::CMsgStream (IMessageNet.h) and strlen (<string.h>) declared first.
 #pragma once
-#ifndef NETSTREAM_OOL   // FITTED opt-in (emission order, codegen-recipes item 110): PageNetSync.cpp's PCH source defines it
+#ifndef NETSTREAM_OOL   // opt-in: PageNetSync.cpp's PCH source defines it
 #define NETSTREAM_OOL(body) body   // as `;`: Serialize(SIDNet*) and ReadStr are then only declared here and defined in that
-#endif                            // TU at sh3.exe's positions (same code); every other TU gets the in-class bodies
+#endif                            // TU (same code); every other TU gets the in-class bodies
 // Wire format of a network message body (part of sh3.exe):
 // * the stream (MsgNet::CMsgStream) is a byte buffer with a position, a size, a `writing`
 //   direction flag and a sticky `error` flag: once a read or write would pass the end of the
@@ -80,7 +80,7 @@ public:
             error = true;
             return false;
         }
-        if (!WriteByteI((unsigned char)len))    // inline: its `this` copy leaves `this` rank 2 (edi)
+        if (!WriteByteI((unsigned char)len))
             return false;
         for (unsigned int i = 0; i < len; i++)
             if (!WriteByte(s[i]))
@@ -90,9 +90,8 @@ public:
     bool ReadString(char* s)
     {
         unsigned char len;
-        if (!ReadByteI(&len))                   // inline, as WriteString's WriteByteI: both wait for the late in-class
-            return false;                       // bodies, so sh3.exe's Game.obj has WriteString 0x409660 in front of
-                                                // ReadString 0x4096f0 (emission order; same code as the written-out read)
+        if (!ReadByteI(&len))
+            return false;
 
         for (unsigned int i = 0; i < len; i++)
             if (!ReadByte(s + i))
@@ -153,7 +152,7 @@ public:
         pos += 2;
         return true;
     })
-    inline bool WriteByteI(unsigned char v)  // FITTED forceinline: WriteString 0x409660 inlines it in sh3.exe
+    inline bool WriteByteI(unsigned char v)  // WriteString 0x409660 inlines it in sh3.exe
     {
         if (error)
             return false;
@@ -165,7 +164,7 @@ public:
         pos++;
         return true;
     }
-    inline bool ReadByteI(unsigned char* v)  // FITTED forceinline (as WriteByteI): ReadString 0x4096f0 inlines it
+    inline bool ReadByteI(unsigned char* v)  // ReadString 0x4096f0 inlines it
     {
         if (error)
             return false;

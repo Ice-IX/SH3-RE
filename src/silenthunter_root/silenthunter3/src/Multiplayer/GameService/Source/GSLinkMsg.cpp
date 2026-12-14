@@ -30,7 +30,7 @@ CGSLinkMsg::~CGSLinkMsg()
 {
 }
 
-// The data block cleared by a byte loop (FITTED: cl turns it into the rep stosd; memset kept `this` in edx).
+// The data block cleared by a byte loop.
 // FUNCTION: MULTIPLAYER 0x100430b0
 void CGSLinkMsg::Clear()
 {
@@ -118,8 +118,7 @@ short CGSLinkMsg::GetInt(unsigned short i, int *out)
     return GetParam(i, GS_PARAM_INT, out, 4);
 }
 
-// The zero fill and the pad copy as byte loops (FITTED: cl makes them rep stos/movs with the original's separate
-// buf + n addresses and the kept second length test; memset/memcpy share the address and drop the test).
+// The zero fill and the pad copy as byte loops.
 // FUNCTION: MULTIPLAYER 0x100432d0
 short CGSLinkMsg::AddString(const char *s, int size)
 {

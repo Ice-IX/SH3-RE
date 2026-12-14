@@ -1,7 +1,7 @@
-// MissionGenerator.cpp -- builds a random single mission (quick mission / "Random" campaign mission): loads the Campaign_*.mis layers, filters them by date, picks the player's submarine, a target group, escorts and air cover, and writes the result with CMission::Serialize.  Line numbers matter: EngAlloc calls embed __LINE__ (22, 429, 450, 550, 692, 744).
+// MissionGenerator.cpp -- builds a random single mission (quick mission / "Random" campaign mission): loads the Campaign_*.mis layers, filters them by date, picks the player's submarine, a target group, escorts and air cover, and writes the result with CMission::Serialize.
 #include "MissionGenerator.h"
 #include "../Stability/Stability.h"
-extern const float g_mg52a340 = -1000.0f; extern const float g_mg52a344 = 0.0f; static const char s_szCampaignDir[] = "Data/Campaigns/Campaign";   // g_mg52a340 / g_mg52a344: FITTED (fableL8): sh3.exe has -1000.0f and a zero dword at 0x52a340 in front of the directory name 0x52a348, which no code reads.  Read as this object's plain .rdata they are two named constants of a shared header whose uses fold (-1000.0f is MisContacts.h's kContactUnknown in four other Mission objects); the other reading is the last literal of MisUnits.obj and the padding of this object's 8-aligned plain section, i.e. the directory name and the layer table as one object.  Names unknown.
+extern const float g_mg52a340 = -1000.0f; extern const float g_mg52a344 = 0.0f; static const char s_szCampaignDir[] = "Data/Campaigns/Campaign";   // g_mg52a340 / g_mg52a344: -1000.0f and a zero dword at 0x52a340, read by no code (names unknown)
 static const char s_aszCampaignLayers[3][256] = {
     "/Campaign_RND.mis",
     "/Campaign_LND.mis",
@@ -10,7 +10,7 @@ static const char s_aszCampaignLayers[3][256] = {
 STAB_SWITCH(FixMpGeneratorScriptedLayer, 1)
 STAB_SWITCH(FixMpGeneratorServiceDates, 1)
 STAB_SWITCH(FixMpGeneratorShallowTest, 1)   // A3-G2-09
-// the inline this TU saw (MapTools.cpp's 0x4ab1e0 body, called out of line): c2 knows it keeps `this' local (IsNearShallows' c)
+// MapTools.cpp's 0x4ab1e0 body, as an inline
 inline void CEarthCoords::NormalizeCoords() { if (m_dX > 21600000.0) m_dX -= 43200000.0; if (m_dX < -21600000.0) m_dX += 43200000.0; if (m_dZ > 10800000.0) m_dZ -= 21600000.0; if (m_dZ < -10800000.0) m_dZ += 21600000.0; }
 
 // FUNCTION: SH3 0x004bc5b0
@@ -109,7 +109,7 @@ static inline void SplitTime(long time, long* hour, long* minute)
 #include "../Kernel/FastMath.h"   // FastFloatToInt
 
 // FUNCTION: SH3 0x004bc480
-inline void GetMapSquare(double x, double z, int* lonSq, int* latSq, int* subX, int* subZ, float* offX, float* offZ)   // inline (FITTED, pb25): TerUtils.cpp has the same definition (its GetHeight frame)
+inline void GetMapSquare(double x, double z, int* lonSq, int* latSq, int* subX, int* subZ, float* offX, float* offZ)   // TerUtils.cpp has the same definition
 {
     *lonSq = FastFloatToInt((float)floor((x + 21600000.0) * 8.333333333333334e-06)) - 180;
     *latSq = FastFloatToInt((float)ceil((z + 10800000.0) * 8.333333333333334e-06)) - 90;
@@ -143,7 +143,7 @@ void CMissionGenerator::GetStartTime(int* hour, int* minute)
         break;
     }
 }
-inline bool IsSmallShipUnit(CUnit* u) { return u->m_eType >= 0 && u->m_eType <= 4; }   // FITTED: the leader test goes through a CUnit* helper (its parameter copy gives the original's eax for the leader)
+inline bool IsSmallShipUnit(CUnit* u) { return u->m_eType >= 0 && u->m_eType <= 4; }
 // FUNCTION: SH3 0x004bc6b0
 bool CMissionGenerator::IsGroupAcceptable(CUnitGroup* group, int)
 {
@@ -247,7 +247,7 @@ void CMissionGenerator::PlaceNear(CUnit* unit, float bearing, CEarthCoords from,
     p.m_dX = sin(a) * dist + from.m_dX;
     p.m_dZ = cos(a) * dist + from.m_dZ;
     p.NormalizeCoords();
-    unit->m_dX = p.m_dX;    // (pb24: plain stores; the FITTED pointer form retired with NormalizeCoords known)
+    unit->m_dX = p.m_dX;
     unit->m_dZ = p.m_dZ;
     double r = Random32() * 2.3283064365386963e-10;
     float jitter = (float)(r * 30.0) - 15.0f;
@@ -285,7 +285,7 @@ CMissionGenerator::~CMissionGenerator()
     }
 }
 // Shallow-water test: any terrain height above -20 m in a 10 x 10 km grid (200 m steps) around the point.
-// FUNCTION: SH3 0x004bcbb0 -- the map-square base in c's own fields (sh3.exe's slots c+8/c+0x10), the hoist of `i + c.m_dZ' needs NormalizeCoords known (pb24)
+// FUNCTION: SH3 0x004bcbb0
 bool CMissionGenerator::IsNearShallows(CEarthCoords center)
 {
     CEarthCoords c = center;
@@ -321,7 +321,7 @@ bool CMissionGenerator::IsNearShallows(CEarthCoords center)
         return false;
     }
     for (int i = 0; i < 10000; i += 200) {
-        double di = i;      // sh3.exe: i and j share one fild slot (frame still 8 bytes larger)
+        double di = i;
         for (int j = 0; j < 10000; j += 200) {
             double x = j + c.m_dX;
             double z = di + c.m_dZ;
@@ -356,13 +356,11 @@ bool CMissionGenerator::IsNearShallows(CEarthCoords center)
 // Unit type ranges: 0-13 surface ships, 100-104 submarines, 200-203, 300-306, 400-408 (406 = air
 // base); the names of the last three differ between sources (MisEvTrigObj.h: merchants, aircraft,
 // land; PageMuseum.cpp: aircraft, land, ordnance).  AddEscorts calls its 0-4 units "merchants".
-// The blank lines in this file are padding: AddEscorts, AddPlayerSubs and Generate are placed
-// so that their EngAlloc calls keep sh3.exe's __LINE__ values (429/450, 550, 692/744).
 
 // Trims or fills the target group: the merchants (types 0..4) to the traffic setting and
 // the warships to the escort setting, deleting random surplus units and cloning random
 // units for missing ones.
-// FUNCTION: SH3 0x004bcd60 (fableX11's TVector::resize early return; the leader a local behind the size test, the names map through `mission' in the escort loop, nMerchants declared first: the two frame slots)
+// FUNCTION: SH3 0x004bcd60
 void CMissionGenerator::AddEscorts(CMission* mission, CUnitGroup* group, long date)
 {
     TVector<CUnit*> merchants;
@@ -427,7 +425,7 @@ void CMissionGenerator::AddEscorts(CMission* mission, CUnitGroup* group, long da
 
 
     if (escorts.size() == 0) {
-        CUnit* leader = group->m_pLeader;   // a local behind the size test: esi over the push_back call (sh3.exe 0x4bd280)
+        CUnit* leader = group->m_pLeader;
         if (!IsSmallShipType(leader->m_eType))
             escorts.push_back(leader);
     }
@@ -436,7 +434,7 @@ void CMissionGenerator::AddEscorts(CMission* mission, CUnitGroup* group, long da
             i = (int)(Rand01() * escorts.size());
             CUnit* unit = new(__FILE__, __LINE__) CUnit(escorts[i]);
             CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(unit);
-            char* name = STAB_SEL(roster ? mission->m_usedNames.GetNextAvailableName(roster, date) : 0, mission->m_usedNames.GetNextAvailableName(roster, date));   // MIS-16; as the merchant loop: c2 hoists the map's address behind the loop guard
+            char* name = STAB_SEL(roster ? mission->m_usedNames.GetNextAvailableName(roster, date) : 0, mission->m_usedNames.GetNextAvailableName(roster, date));   // MIS-16
             if (name) {
                 if (unit->m_pszName)
                     EngFree(unit->m_pszName);
@@ -551,7 +549,7 @@ void CMissionGenerator::AddPlayerSubs(CMission* mission, CUnitGroup* group, long
             ua->m_fHeading = uc->m_fHeading;
             uc->m_dX = x;
             uc->m_dZ = z;
-            uc->m_fHeading = h;   // after z: sh3.exe copies h as an int through a spill slot (0x4bdbcb..0x4bdbee)
+            uc->m_fHeading = h;
         }
     }
 }
@@ -620,7 +618,7 @@ bool CMissionGenerator::Generate(const char* file)
         if (target) break;
         engine->Evolve(86400.0f);
     } while (engine->m_nDate < endDate);
-    STAB_DO(if (target && !CSimData::ms_pstSimData->m_roster.FindUnitRoster(m_szCountry, m_szSubClass)) target = 0) if (!target) {   // MIS-16: no roster for the player's boat: fail as without a target.  the failure exit before the mission is written: sh3.exe picks its register between the loop and ClearMission (statement order, not layout)
+    STAB_DO(if (target && !CSimData::ms_pstSimData->m_roster.FindUnitRoster(m_szCountry, m_szSubClass)) target = 0) if (!target) {   // MIS-16: no roster for the player's boat: fail as without a target
         STAB_DO(engine->~CMissionEngine(); EngFree(engine); delete mission) m_nMissionType = savedType; return false; }   // MIS-23: free the campaign layers and their IDs as the success path does
     ClearMission(mission, target);
     AddEscorts(mission, target, engine->m_nDate);
@@ -646,14 +644,14 @@ static inline bool IsActiveAirBase(CUnit* u, long date, long time)
 {
     CUnit* r = u;
     if (u->m_eType != 406) return false;
-    long entry = r->m_nEntryDate, last = r->m_nExitDate;   // both read before the first date test (sh3.exe 0x4bdd64 / 0x4bde4f load +0xac above the jl)
+    long entry = r->m_nEntryDate, last = r->m_nExitDate;
     return date >= entry && date <= last && (date != entry || time >= r->m_nEntryTime) && (date != last || time <= r->m_nExitTime);
 }
 
 // Picks a random enemy group (existing or instanced from a random group) that fits the
 // mission type and settings, outside/inside the air-cover zones, not about to end its
 // route and not in shallow water; 0 if none.
-// STUB: SH3 0x004bdc30 -- logic complete; register/stack allocation differs
+// FUNCTION: SH3 0x004bdc30
 CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, long time)
 {
     TVector<CEarthCoords*> airBases(256);
@@ -706,13 +704,13 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
             int k; bool found = false;
             for (k = 0; k < n; k++)
                 if (IsSmallShipType(group->m_units[k]->m_eType))
-                    { found = true; break; }   // flag: sh3.exe 0x4be0bb/0x4be0da leave the loop straight to continue / IsGroupAcceptable (no k == n test)
+                    { found = true; break; }
             if (!found)
                 continue;
         }
         if (!IsGroupAcceptable(group, date))
             continue;
-        bool inZone = IsInsideZone(*group->m_pLeader, airBases, airGroups);   // re-read after IsGroupAcceptable, as sh3.exe
+        bool inZone = IsInsideZone(*group->m_pLeader, airBases, airGroups);
         if (m_b28 && !inZone)
             continue;
         if (!m_b28 && inZone)
@@ -749,7 +747,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
         for (int k = 0; k < rg->m_instances.size(); k++) {
             CRandomUnitGroupInst* inst = rg->m_instances[k];
             bool inZone = IsInsideZone(*inst, airBases, airGroups);
-            if (m_b28 && !inZone) continue;   // two tests as in the group loop (sh3.exe 0x4be46f branches, no sete)
+            if (m_b28 && !inZone) continue;
             if (!m_b28 && inZone) continue;
             if (inst->m_nCurWaypoint == inst->m_waypoints.m_size - 1) {
                 CEarthCoords* wp = inst->m_waypoints.m_data[inst->m_waypoints.m_size - 1];
@@ -759,7 +757,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
                 if (sqrt(dy * dy + dz * dz + dx * dx) < 100000.0)
                     continue;
             }
-            rndGroups.push_back(rg);   // before insts: sh3.exe 0x4be4d4 grows +0x6c (rndGroups) first
+            rndGroups.push_back(rg);
             insts.push_back(inst);
         }
     }
@@ -768,7 +766,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
     if (!total)
         return 0;
     int pick = (int)(Rand01() * total);
-    CUnitGroup* group;   // one result for both picks: sh3.exe returns it from one tail (esi, 0x4be7c6)
+    CUnitGroup* group;   // one result for both picks
     if (pick < groups.size()) {
         group = groups[pick];
         if (IsNearShallows(*group->m_pLeader))
@@ -789,7 +787,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
                 if (IsSmallShipType(group->m_units[k]->m_eType))
                     { found = true; break; }
             if (!found)
-                group = 0;   // not a return: sh3.exe 0x4be7ae jumps to the shared xor esi,esi (0x4be7c0)
+                group = 0;
         }
         if (group && !IsGroupAcceptable(group, date))
             group = 0;

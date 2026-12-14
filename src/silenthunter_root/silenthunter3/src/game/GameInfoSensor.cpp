@@ -12,7 +12,7 @@
 //    1 visual, 8 active sensor; separate flags for submarine-type units 0..13 / 100..104).
 // Both stop updating once CGameInfo +0x1fea58 reaches 0x4e (a game-state value, meaning not known).
 static CGameInfoTorpedoClass s_rcGameInfoTorpedo;                                   // 0x5fefcc
-namespace MsgNet { template <> inline IObjectCreator *TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE>::GetCreator/**/() { return &CGameInfoTorpedo::s_creator; } template <> inline char const *TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE>::GetName/**/() { return "sGameInfoTorpedo"; } template <> inline void TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE>::operator delete(void *p) { EngFree(p); } template <> inline IBaseObject *TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE>::CreateObject/**/() { return new("../MessageNet/IMessageNet.h", 285) CGameInfoTorpedo(false); } } MsgNet::TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE> CGameInfoTorpedo::s_creator;  // 0x541c70; FITTED (emission order, codegen-recipes items 107/108): the creator members specialised in front, same bodies as IMessageNet.h (/**/: sh3match binds by the first `Name(`)
+namespace MsgNet { template <> inline IObjectCreator *TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE>::GetCreator/**/() { return &CGameInfoTorpedo::s_creator; } template <> inline char const *TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE>::GetName/**/() { return "sGameInfoTorpedo"; } template <> inline void TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE>::operator delete(void *p) { EngFree(p); } template <> inline IBaseObject *TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE>::CreateObject/**/() { return new("../MessageNet/IMessageNet.h", 285) CGameInfoTorpedo(false); } } MsgNet::TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE> CGameInfoTorpedo::s_creator;  // 0x541c70; the creator members specialised here, same bodies as IMessageNet.h
 static CGameInfoMonitoringSensorsClass s_rcMonitoringSensors;                        // 0x5fefe0
 
 int g_bShowSensors;                             // 0x5fefbc
@@ -21,13 +21,13 @@ CGameInfoTorpedo *CGameInfoTorpedo::s_head;     // 0x5fefc4
 CGameInfoTorpedo *CGameInfoTorpedo::s_current;  // 0x5fefc8
 
 // Looks up a replicated object by its network id.
-inline MsgNet::IBaseObject *FindNetObject(MsgNet::SIDNet id)     // FITTED: non-static (a static inline leaves a local COMDAT in the span)
+inline MsgNet::IBaseObject *FindNetObject(MsgNet::SIDNet id)
 {
     return MsgNet::GetDefaultIDManager()->FindObject(id);
 }
 
 // Range to the target unit, or 0 when it is not known.
-inline float TargetRange(void *target)                          // FITTED: non-static, as FindNetObject
+inline float TargetRange(void *target)
 {
     amun_Torpedo *t = (amun_Torpedo *)target;
     if (t && t->m_pA0 && ((STorpA0 *)t->m_pA0)->m_4 && ((STorpA0 *)t->m_pA0)->m_8)
@@ -38,7 +38,7 @@ inline float TargetRange(void *target)                          // FITTED: non-s
 // A new torpedo: one more in the water and one more running at a target.
 // FUNCTION: SH3 0x00500c40
 void CGameInfoTorpedo::Init()
-{   s_creator.GetCreator/**/(); s_creator.GetName/**/();  // FITTED: dead direct references (item 107), no code; /**/ keeps sh3match binding the annotated lines
+{   s_creator.GetCreator/**/(); s_creator.GetName/**/();  // dead references, no code
     if (g_pMonitorSim)
     {
         g_pMonitorSim->m_gameInfo->m_1fea68++;
@@ -300,13 +300,12 @@ void CGameInfoTorpedo::AttachToTarget()
 // FUNCTION: SH3 0x005016a0
 void CGameInfoTorpedo::Serialize(MsgNet::CMsgStream *stream)
 {
-    CSensorArchive *s = (CSensorArchive *)stream;  // FITTED: three-level late inline (end sweep 3)
+    CSensorArchive *s = (CSensorArchive *)stream;
     s->Serialize(&m_To);
     s->Serialize(&m_target);
     s->SerializeUChar(&m_target.machine);
     s->SerializeInt(&m_time);
 }
- // FITTED (emission order)
 // Inline functions of GameInfoSensor.h / IMessageNet.h whose out-of-line copies (emitted
 // for the vtables) live in this TU:
 // FUNCTION: SH3 0x00500c00

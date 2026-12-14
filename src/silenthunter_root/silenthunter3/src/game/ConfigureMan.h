@@ -28,10 +28,8 @@ public:
     bool      m_rankCleared;    // +0x30  render target cleared once (DrawRank)
     int       m_index;          // +0x34  answered to FIGURE_MSG_INDEX
 
-    // The constructor is an inline of the scene TU (scene.cpp, behind CUnitInstance's constructor): sh3.exe's
-    // scene.obj emits this class's vftable 0x52d6a0 and its GetClassID / IsKindOf 0x4d69f0 / 0x4d6a00 behind
-    // CUnitInstance's and CSkyController's, i.e. the constructor was compiled there, not at this class
-    // (fableL6; re/docs/cl-emission-order.md "scene.obj").
+    // The constructor is defined in scene.cpp (in sh3.exe it was compiled in the scene TU: vftable 0x52d6a0,
+    // GetClassID / IsKindOf 0x4d69f0 / 0x4d6a00).
     CCrewFigure(sRuntimeInstance **list);
     virtual unsigned int GetClassID() { return FIGURE_CLASS_ID; }
     virtual bool IsKindOf(unsigned int id) { return id == FIGURE_CLASS_ID || sRuntimeInstance::IsKindOf(id); }

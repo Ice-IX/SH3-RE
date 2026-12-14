@@ -7,7 +7,7 @@
 // (0x06000004), crew files (0x06000005, the barracks in display mode, m_1fea64 = true) and
 // transfer request (0x06000006, -> "Page Transfer").  Awards, crew files and transfer are
 // disabled before the first patrol (CCareer::m_base == -1).
-#include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
+#include "PagesE_ext.h"   // not PagesD_ext.h
 #include "PageLogs.h"
 
 

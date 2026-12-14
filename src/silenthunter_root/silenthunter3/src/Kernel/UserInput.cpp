@@ -1,11 +1,8 @@
 // UserInput.cpp - Kernel.dll's sInput object (real file name unknown; chosen name).
 //
-// 0x10005cd0-0x10005e3f, between the first object (Kernel.cpp) and the lights object.  It is
-// an object of its own, not the tail of the first one: sInput::Init needs the class definition,
-// and the first object never saw it (its header inlines, 0x100010b0-0x10004580, contain no
-// sInput member, while every other dllexport class it saw has its implicit members there).
-// No data, no dynamic initializer.  EnableMouse returns false and was folded by ICF into
-// sSector::InSector's slot (0x100026b0); the implicit members follow the defined ones.
+// 0x10005cd0-0x10005e3f, between the first object (Kernel.cpp) and the lights object.
+// No data, no dynamic initializer.  EnableMouse returns false and shares sSector::InSector's
+// body (0x100026b0, ICF); the implicit members follow the defined ones.
 #define KERNEL_NO_LIGHTS
 #define KERNEL_NO_ANSWER
 #include <string.h>

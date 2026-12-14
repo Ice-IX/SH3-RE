@@ -1,5 +1,5 @@
-// Lod.h - "Lod" render controller: the object is drawn as a billboard of its image rendered into a
-// texture (re-rendered when the view direction changes by more than a degree).  EngAlloc lines 30 and 42 must stay.  Names not attested.
+// Lod.h - "Lod" render controller: the object is drawn as a billboard of its image rendered into a texture
+// (re-rendered when the view direction changes by more than a degree).  Names not attested.
 #ifndef SH3CONTROLLERS_LOD_H
 #define SH3CONTROLLERS_LOD_H
 #include "SH3CtlCommon.h"
@@ -16,7 +16,7 @@ public:
 
     Lod(sRuntimeInstance **list, unsigned int id);
     Lod(Lod &other);
-    inline virtual ~Lod()   // FITTED __forceinline (the original ??_G inlines it)
+    inline virtual ~Lod()
     { if (m_Mat.textures[0]) m_Mat.textures[0]->DeleteMe(); m_Mat.textures[0] = 0; }
     virtual unsigned int GetClassID() { return LOD_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == LOD_CLASSID || sRenderController::IsKindOf(id); }

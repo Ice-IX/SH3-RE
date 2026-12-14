@@ -29,7 +29,7 @@ static const char *s_crewGroups[6] = {
 SH3Commands *SH3Commands::s_pSH3Commands;
 InOutCmd *SH3Commands::s_pCmdList;
 static char *s_cmdNames[CMD_COUNT];
-bool s_bInputLocked;    // FITTED linkage (sweep 3): external, so its store may alias *this and stays after the vptr store (ctor/dtor)
+bool s_bInputLocked;
 
 // FUNCTION: SH3 0x0050ed50
 int GetCrewGroup(const char *name)
@@ -248,9 +248,6 @@ const char *SH3Commands::GetCommandName(int cmd)
     return STAB_SEL((unsigned)CMD_ID(cmd) < (unsigned)CMD_COUNT ? s_cmdNames[CMD_ID(cmd)] : 0, s_cmdNames[CMD_ID(cmd)]);   // SH3B-48: an id outside the table (modded Maps.cfg) reads past s_cmdNames; NULL as for an unnamed id
 }
 
-// (blank lines keep the original line numbers: SetLanguage allocates on line 318,
-// LoadContexts on lines 413 and 419)
-//
 // The command configuration, data/cfg/Commands_<language>.cfg (read again on each language
 // change by SetLanguage, passed to LoadContexts and to every handler's LoadConfig):
 //   [Contexts]  ContextsNb = n, Context0 .. Context<n-1> = context names.  Contexts are the
@@ -356,9 +353,9 @@ SH3Commands::SH3Commands(sRuntimeInstance **list) : sController(list)
         }
     m_nbContexts = 0;
     m_contextNames = 0;
-    for (int c = 0; c < CMD_COUNT; c++) m_cmdContexts[c] = 0;   // FITTED (hA2): a loop, not memset (vptr store first, item 40)
+    for (int c = 0; c < CMD_COUNT; c++) m_cmdContexts[c] = 0;
     m_contextTop = 0;
-    m_contextStack[m_contextTop] = 0;                            // FITTED (hA2): indexed by the just-cleared top
+    m_contextStack[m_contextTop] = 0;
     SetLanguage(GetLanguage(2));
     m_voiceCmdTimer = 0;
     m_lastVoiceCmd = 0;
@@ -444,7 +441,7 @@ unsigned short SH3Commands::PopContext()
 {
     return s_pSH3Commands->Pop();
 }
-inline bool IsCurrentContextOf(SH3Commands *c, const char *name) { int context = c->FindContext(name); return (c->m_contextStack[c->m_contextTop] & CONTEXT_BIT(context)) ? true : false; }   // FITTED (sweep 3): the in-class IsCurrentContext waits for FindContext (defined later), which deferred this caller to the end phase
+inline bool IsCurrentContextOf(SH3Commands *c, const char *name) { int context = c->FindContext(name); return (c->m_contextStack[c->m_contextTop] & CONTEXT_BIT(context)) ? true : false; }
 // FUNCTION: SH3 0x0050f690
 bool SH3Commands::IsContextActive(const char *name)
 {

@@ -1,6 +1,6 @@
 // Sim.h - the base controllers of SH3Sim.act and the simulation manager _SimMan.  The file name
-// is attested (__FILE__ "../Sim/Sim.h": the EngAlloc calls of _SimMan's Clone, line 237, and of
-// its runtime class's CreateInstance, line 252; keep both lines in place).  Every class, member
+// is attested (__FILE__ "../Sim/Sim.h": the EngAlloc calls of _SimMan's Clone and of its runtime
+// class's CreateInstance).  Every class, member
 // and constant name below is ours unless a comment says otherwise; re/docs/sh3sim.md.
 //
 // The first /GL object of SH3Sim (Sim.cpp) emits the header inlines of this file
@@ -29,8 +29,7 @@
 
 // The scene root of sh3.exe, the owner of the sim controllers: game/GameSim.h's CGameSim.  The TUs
 // that read its members include Sim/SimScene.h (game/GameSim.h; windows.h for its SYSTEMTIME); the
-// others only hold the pointer.  (Was a FITTED stand-in with m_pScene +0xC4 and m_814: the real
-// class's m_loader, whose World() is the world root at +0x2240, and m_814.)
+// others only hold the pointer.
 class CGameSim;
 
 // A link to another sRefTarget: the link sits in the target's subObjects list, so the target
@@ -75,7 +74,7 @@ class CSimNetCtl : public sController, public CSimObjMsg, public ISaveLoad
 public:
     CSimController *m_pCtl;                 // +0x80  the controller it serves (its m_pNet)
 
-    CSimNetCtl(CSimController *ctl);    // FITTED noinline: out of line in the original (this edi, ctl ebx)
+    CSimNetCtl(CSimController *ctl);
     virtual ~CSimNetCtl() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id) { return id == SIMNETCTL_CLASSID || id == 0x11 || sRefTarget::IsKindOf(id); }
@@ -96,7 +95,7 @@ public:
     virtual int InstantSave(IMessenger *messenger, char const *const file, char const *const name);
 
     static void operator delete(void *p) { EngFree(p); }
-    void Send(sRefTarget *target, int create, unsigned int id); bool Start();   // FITTED noinline
+    void Send(sRefTarget *target, int create, unsigned int id); bool Start();
 };
 
 // _SimMan's network side.
@@ -178,12 +177,12 @@ public:
     static void SimWrapPos(CEarthCoords *pos);
 };
 
-// A sim controller holding a link to another controller (FindController).  // FITTED
+// A sim controller holding a link to another controller (FindController).
 class CSimLinked : public CSimController
 {
 public:
     CSimLink m_Link;                        // +0x58
-    inline CSimLinked(sRuntimeInstance **list) : CSimController(list, 0) { m_Link.Own(this, SIMMSG_LINKDELETED); }   // FITTED (CSimAttached's attaching ctor: owner, msg, p1, p2; forceinline)
+    inline CSimLinked(sRuntimeInstance **list) : CSimController(list, 0) { m_Link.Own(this, SIMMSG_LINKDELETED); }   // (CSimAttached's attaching ctor: owner, msg, p1, p2)
     CSimLinked(sRuntimeInstance **list, sObject *owner);   CSimLinked(CSimLinked &other) : CSimController(other) { m_Link.Attach(this, SIMMSG_LINKDELETED); }
     virtual unsigned int GetClassID() { return SIMLINKED_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMLINKED_CLASSID || CSimController::IsKindOf(id); }
@@ -191,7 +190,7 @@ public:
     virtual bool OnLinkDeleted() { return true; }                          // 25
 
     sRuntimeInstance *FindController(sObject *obj, unsigned int id, unsigned int p);
-    void SetLink(sRefTarget *target);   // FITTED noinline (out of line in the original: this ecx, target eax)
+    void SetLink(sRefTarget *target);
 };
 
 // The simulation manager, one per scene (s_pSimMan): wave heights, lights, controller state.
@@ -220,8 +219,8 @@ public:
     virtual void Update(float dt);
     virtual void CreateNet() { new CSimManNet(this); }
     virtual float GetLight() { return m_fLight; }                         // 25
-    static void SetInstance(_SimMan *p);     // FITTED noinline
-    float WaveHeight(float x, float z, float *v);                          // 0x100018c0 (this eax, v edi; v: in/out)   // our name  (sea surface height at world x, z in metres)
+    static void SetInstance(_SimMan *p);
+    float WaveHeight(float x, float z, float *v);                          // 0x100018c0 (v: in/out)   // our name  (sea surface height at world x, z in metres)
 };
 
 class _SimManClass : public CRuntimeProps
@@ -267,27 +266,27 @@ extern float g_fLostContactTime;            // seconds (minutes in the file): ho
 typedef void (*SimCtlFn)(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int id, bool invert);
 float SimClamp(float x, float lo, float hi);
 float SimMax(float a, float b);
-sRuntimeInstance *SimFindCtl(sObject *obj, unsigned int id, bool recurse);   // FITTED noinline (18 callers, never inlined in the original)
+sRuntimeInstance *SimFindCtl(sObject *obj, unsigned int id, bool recurse);   // (18 callers)
 void SimStopCtls(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int id, bool invert);
 void SimResetCtls(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int id, bool invert);
 void SimRunCtls(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int id, bool invert);
 void SimForAllCtls(sObject *obj, SimCtlFn fn, sRuntimeInstance *except, unsigned int id, bool invert);
 void SimMessageAll(sRefTarget *obj, int msg, unsigned int p1, unsigned int p2, unsigned int id);
-void SimSetVisible(sObject *obj, bool visible);   // FITTED noinline (out of line in obj_Extensible::Update)
+void SimSetVisible(sObject *obj, bool visible);   // (called by obj_Extensible::Update)
 void SimSetVisibleIf(sObject *obj, int key, bool visible);
 sObject *SimFindByName(sObject *obj, const char *name);
 void SimUpdateMatrices(sObject *obj, int flags, bool act);
 
-// An auto list with a counter or owner (obj_Hydro, wpn_Cannon) (vftable 0x10033e10; its ??_G is the ICF survivor 0x10019320).   // FITTED
+// An auto list with a counter or owner (obj_Hydro, wpn_Cannon) (vftable 0x10033e10; its ??_G is the ICF survivor 0x10019320).
 struct SSimAutoList : public sAutoList
 {
     union { int m_nC; CSimController *m_pCtl; };    // +0x0C  the member (a unit list: its controller)
-    SSimAutoList() : sAutoList(0) { m_nC = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nC = c; }   // FITTED (cmdr_AIShip::vf32's role lists)
+    SSimAutoList() : sAutoList(0) { m_nC = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nC = c; }   // (cmdr_AIShip::vf32's role lists)
 };
 
 // Clear a link: detach from the target and notify the owner (CSimLink's inline pattern; AICmdr.h and
-// Funnel.cpp had their own copies).  At the end of the file: the __LINE__ of _SimMan's news above stays.   // FITTED
-inline void SimUnlink(CSimLink *l)   // FITTED forceinline (LTCG keeps it out of line otherwise)
+// Funnel.cpp had their own copies).
+inline void SimUnlink(CSimLink *l)
 {
     if (l->m_pTarget) {
         l->Remove();

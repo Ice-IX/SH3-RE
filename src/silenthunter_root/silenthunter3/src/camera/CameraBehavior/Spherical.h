@@ -1,6 +1,5 @@
-// Spherical.h - CSphericalMove, a free move kept between two spheres around the target's
-// geometry (original name and directory: __FILE__ "e:\ubi_projects\silenthunter_root\
-// silenthunter3\src\camera\camerabehavior\Spherical.h"; EngAlloc lines 23 and 41 must stay).
+// Spherical.h - CSphericalMove, a free move kept between two spheres around the target's geometry
+// (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_SPHERICAL_H
 #define CAMERABEHAVIOR_SPHERICAL_H
 #include "FreeMove.h"

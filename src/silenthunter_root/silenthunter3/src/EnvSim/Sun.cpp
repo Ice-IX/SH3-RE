@@ -1,8 +1,7 @@
 // Sun.cpp - EnvSim.act, 0x10011f50-0x100123ea (no __FILE__ of its own; the header is attested).
 // The runtime class is a plain sRuntimeClass (dynamic initializer 0x10014740, atexit
 // 0x10014970); its GetClassID and ??_G are folded (ICF) with Sun::GetClassID and GlobalWind's.
-// AfterRender's static flare material (0x10020368, guard 0x10020410, atexit 0x10014980) makes
-// cl emit the render functions after the in-class members.
+// AfterRender has a static flare material (0x10020368, guard 0x10020410, atexit 0x10014980).
 #include "Sun.h"
 #include "../Stability/Stability.h"
 
@@ -123,7 +122,7 @@ void Sun::SetParams(float *dir, unsigned int color, unsigned int haloColor, floa
     obj->UpdateMatrix(1);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10012090
 // Sun::Clone
 // FUNCTION: ENVSIM 0x100120d0

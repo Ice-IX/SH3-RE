@@ -337,7 +337,7 @@ sRuntimeInstance *InteriorEffectsManagerClass::CreateInstance(sRuntimeInstance *
     return new InteriorEffectsManager(list, id0);
 }
 
-// Compiler-generated and STL members of this object (bound by sh3match):
+// Compiler-generated and STL members of this object:
 // FUNCTION: EFFECTMANAGERS 0x100019c0
 // less<string>::operator()
 // FUNCTION: EFFECTMANAGERS 0x100019e0

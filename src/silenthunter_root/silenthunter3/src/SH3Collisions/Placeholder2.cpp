@@ -1,6 +1,6 @@
-// Placeholder2.cpp - FITTED (not recovered source), for the from-source link only: the dead
-// callers of the 23 MessageNet.dll phantom imports (see Placeholder1.cpp).  The callees are
-// exports SH3Collisions.act does not import; they are not evidence.
+// Placeholder2.cpp - not recovered source: the unreferenced callers of 23 MessageNet.dll
+// imports (see Placeholder1.cpp).  The callees are exports SH3Collisions.act does not import;
+// they are not evidence.
 #include "../Kernel/Kernel.h"
 #include "../MessageNet/IMessageNet.h"
 
@@ -14,7 +14,7 @@ __declspec(dllimport) TIDManager<IBaseObject> *__cdecl ChangeDefaultIDManager(TI
 using namespace MsgNet;
 
 void ColPhantomMessageNet(IMessage *msg, CMessage *cmsg, ISaveLoad *sl, IObjectCreator *cr, IBaseObject *obj,
-                          IMessenger *m)    // FITTED
+                          IMessenger *m)
 {
     SIDNet id;
     msg->IMessage::Get_DispatchRate();

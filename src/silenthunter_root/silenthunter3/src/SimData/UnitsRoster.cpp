@@ -247,7 +247,7 @@ CCountry::CCountry(char *name)
         m_nNameHash = 0;
 }
 
-// (CName's GetTypeID/IsType are byte-identical and folded into these)
+// (CName's GetTypeID/IsType have the same code and are folded into these)
 // FUNCTION: SIMDATA 0x10011e20
 long CCountry::GetTypeID()
 {
@@ -354,7 +354,7 @@ CUnitsRoster::~CUnitsRoster()
     ClearTypeIDVector(&m_countries);
 }
 
-// Byte-identical to CCargoList::Clear (Equipment.cpp); /OPT:ICF keeps that copy (both names
+// Same code as CCargoList::Clear (Equipment.cpp); /OPT:ICF keeps that copy (both names
 // are exported at 0x10005600).
 void CUnitsRoster::Clear()
 {
@@ -708,8 +708,7 @@ static int __cdecl CompareRosters(void const *a, void const *b)
             return s_aSubmarineOrder[t1 - 100] - s_aSubmarineOrder[t2 - 100];
         if (IsSurfaceType(t1))
             return s_aSurfaceOrder[t1] - s_aSurfaceOrder[t2];
-        // FITTED: IsLandType(t1) written out.  The original inlines IsLandType here (no out-of-line
-        // IsLandType COMDAT in the image); cl inlines only the first two predicates of this chain.
+        // IsLandType(t1) written out
         if (t1 >= 300 && t1 <= 306)
             return s_aLandOrder[t1 - 300] - s_aLandOrder[t2 - 300];
         if (IsAirType(t1))

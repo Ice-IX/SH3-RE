@@ -15,7 +15,7 @@
 #define MOD_LW(v)                           v
 #endif
 #include "PageFore.h"   // CPageFore (0x62000000): m_title, m_scroll
-#include "../../Stability/Stability.h"   // (in front of #line 12: no line moves)
+#include "../../Stability/Stability.h"
 static const char s_charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 _-" "\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7" "\xe4\xf6\xfc\xe0\xe1\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // our name: the edit box charset, first in this object's .rdata (0x521a28, before the vftables)
 // FUNCTION: SH3 0x00452550
 CPageSetPlayerName::CPageSetPlayerName(MenuItem* parent, const char* name)
@@ -80,10 +80,9 @@ int CPageSetPlayerName::ListCareers()
         _mkdir(path);
         _chdir(path);
     }
-    int failed = chdir(path);   // chdir/_chdir: two import symbols (only the _chdir pair is cached in esi)
+    int failed = chdir(path);   // chdir/_chdir: two import symbols
     if (g_PlayerName[0]) {
         strcpy(m_names[n++], g_PlayerName);
-        // n++ inside the index (both copies) keeps n in ebx, this spilled (original)
     }
     long h = _findfirst("*", &fd);
     if (h == -1) {
@@ -127,7 +126,6 @@ extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 // and no E01 equipment; then the player's Patrols / Careers files are re-read.
 // FUNCTION: SH3 0x00452a20
 // The career is spelled g_pGame->m_sim->m_gameInfo throughout (the member chain, not the CareerC() cast helper);
-// the helper's cast IL in the m_curCareer == -1 block flips the strcpy(m_oldName, g_PlayerName) store to [eax+edx].
 int CPageSetPlayerName::Message(int msg, unsigned int id, unsigned int p)
 {
     TraceMenuMessage("SetPlayerName", msg, id, p);
@@ -254,11 +252,7 @@ int CPageSetPlayerName::Message(int msg, unsigned int id, unsigned int p)
     return MenuPage::Message(msg, id, p);
 }
 
-// ResetAlpha 0x453150-0x4532ca (the rest of this object's .text up to 0x4532d0). The title-bar width
-// is one expression with the font read for each GetTextWidth call (its first result is then a spilled
-// temp), and the 0x10c store comes before the title read, so 0 is cached in ebp until t takes it, as
-// in sh3.exe (the same block as CPageSettings::ResetAlpha 0x453940, CPageCareerNew 0x450de0 and
-// SHOW_GAME_TITLE in PagesE_ext.h).
+// ResetAlpha 0x453150-0x4532ca (the rest of this object's .text up to 0x4532d0).
 // FUNCTION: SH3 0x00453150
 void CPageSetPlayerName::ResetAlpha()
 {

@@ -3,7 +3,7 @@
 // 6-8, 0x1005f8fc, 0x1005f91c, 0x1005f90c, are defined in Master.cpp).  Each page is a small state
 // machine over the page base's state (GetC/SetC): OnMessage dispatches the master's requests, the
 // destructor cancels the running state.  No __FILE__: the file name and all names are
-// reconstructions (FITTED).  The three classes may have been three objects; nothing in the code
+// reconstructions (ours).  The three classes may have been three objects; nothing in the code
 // tells (their blocks are in class order, each ending with its destructor and ??_G).  No /GS, no
 // /EHsc (docs/multiplayer.md).
 //
@@ -26,7 +26,7 @@
 #include "Pages.h"
 #include "../FileManager/FileManager.h"
 #include "../Stability/StabFile.h"
-// Load's argument (FITTED): StartGame's save directory and file name plus the record that takes the
+// Load's argument (our view): StartGame's save directory and file name plus the record that takes the
 // player count.
 struct SLoadInfo
 {
@@ -519,7 +519,7 @@ CPageModeC::~CPageModeC()
         Abort();
 }
 
-// In-class members and compiler-generated functions (bound by sh3match):
+// In-class members and compiler-generated functions:
 // FUNCTION: MULTIPLAYER 0x1000f1b0
 // ??_GCPageModeA
 // FUNCTION: MULTIPLAYER 0x1000f1f0

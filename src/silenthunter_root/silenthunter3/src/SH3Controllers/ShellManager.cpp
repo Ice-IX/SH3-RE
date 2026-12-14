@@ -1,6 +1,5 @@
-// ShellManager.cpp - "ShellUserData" and its configurator (SH3Controllers.act, __FILE__
-// .\ShellManager.cpp; EngAlloc lines 23 and 49 must stay).  Partial: only the runtime classes,
-// the user data and the exported configurator rtClass (TRuntime.H, attested as
+// ShellManager.cpp - "ShellUserData" and its configurator (SH3Controllers.act).  Partial: only the
+// runtime classes, the user data and the exported configurator rtClass (TRuntime.H, attested as
 // "e:\...\src\utils\TRuntime.H") are reconstructed.
 #include <stdio.h>
 #include "../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
@@ -15,8 +14,6 @@ typedef TConfiguratorCtl<CShellUserData, (int)SHELLUSERDATA_CFG_CLASSID, CRuntim
 // before CShellUserData are not known).  "ShellUserDataCfg" is the generic configurator
 // controller (TRuntime.H): it applies its own GunPos to the n-th ShellUserData instance
 // ("InstaceOccurence", 0 = all).
-//
-// (The comment lines in this file pad the EngAlloc calls to their original lines 23 and 49.)
 // FUNCTION: SH3CONTROLLERS 0x10010590
 CRuntimeShellUserData::CRuntimeShellUserData()
 {

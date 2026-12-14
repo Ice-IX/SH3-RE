@@ -311,7 +311,7 @@ float CBoxZone::Distance2(float *p, float *closest)
     d[0] = closest[0] - p[0];
     d[1] = closest[1] - p[1];
     d[2] = closest[2] - p[2];
-    return (d[2] * d[2] + d[0] * d[0]) + d[1] * d[1];        // (P7: the original's grouping)
+    return (d[2] * d[2] + d[0] * d[0]) + d[1] * d[1];        // (the original's grouping)
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000ea20
@@ -446,7 +446,7 @@ CZone *CZonesMesh::RayIntersect(float *org, float *dir, float *dist, float *poin
         float dz = c[2] - org[2];
         float b = dx * dir[0] + dy * dir[1] + dz * dir[2];
         if (!(b < 0.0f)) {                  // (NaN-aware forms of the original: a NaN goes on)
-            float d2 = (dx * dx + dz * dz) + dy * dy - b * b;     // P7: the original's summation order
+            float d2 = (dx * dx + dz * dz) + dy * dy - b * b;     // the original's summation order
             float r2 = c[3] * c[3];
             if (!(d2 > r2)) {
                 float t = b - (float)sqrt(r2 - d2);
@@ -477,7 +477,7 @@ CZone *CZonesMesh::RayIntersect(float *org, float *dir, float *dist, float *poin
                 q[0] = u * dir[0] + org[0];
                 q[1] = u * dir[1] + org[1];
                 q[2] = u * dir[2] + org[2];
-                // P7: the faces are inclusive on both sides (q == max is inside), as in the original
+                // the faces are inclusive on both sides (q == max is inside), as in the original
                 if (q[0] >= box[0] && q[0] <= box[3] && q[1] >= box[1] && q[1] <= box[4]
                     && q[2] >= box[2] && q[2] <= box[5] && t < *dist) {
                     *dist = t;
@@ -835,7 +835,7 @@ CBoxZone *CZonesMesh::AddBox(float *box)
 // FUNCTION: SH3COLLISIONS 0x100101b0
 // CBoxZone::operator=
 
-// In-class and compiler-generated members (bound by sh3match):
+// In-class and compiler-generated members:
 // FUNCTION: SH3COLLISIONS 0x1000e0d0
 // `vector constructor iterator'
 // FUNCTION: SH3COLLISIONS 0x1000e5e0

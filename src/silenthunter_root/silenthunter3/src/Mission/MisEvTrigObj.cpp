@@ -1,16 +1,15 @@
 // MisEvTrigObj.cpp -- evaluation of mission events, triggers and objectives.
-#include "MisContacts.h"   // (in front of MisEvTrigObj.h: the object's plain .rdata head 0x529e68 is kContactUnknown; g_pContactsMgr->ForgetUnit is the real class's) Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.
-// TU: 0x4b54d0-0x4b604f, rdata 0x529e68-0x529e87.  The torpedo data computer (CTDC, 0x4b6050-0x4b793f) is MisTDC.cpp
-// (pb26 split; its lines here are `//` pads: this TU has __LINE__ users, every line keeps its number).
+#include "MisContacts.h"   // (in front of MisEvTrigObj.h: g_pContactsMgr->ForgetUnit is the real class's) Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.
+// TU: 0x4b54d0-0x4b604f, rdata 0x529e68-0x529e87.  The torpedo data computer (CTDC, 0x4b6050-0x4b793f) is MisTDC.cpp.
 #include "MisEvTrigObj.h"
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
 #include "../CommunityPatches/CPStieblerCmd.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // community patches off: the vanilla behaviour
 #define CP_NULL_GRID_ORDER(grid)            grid
 #endif
-#include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
+#include "../Stability/Stability.h"
 
-inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // FindObjective: name is ours (import order, fableL18): sh3.exe loads CMission::FindObjectiveByName in front of FindMapZoneByName of CheckZoneTrigger, the first function of the object, so a dropped COMDAT at the head of the object names it: an inline around the call that both users expand (byte-identical).
+inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // name is ours
 // How mission scripting works (sh3.exe; evaluated every 91 s of game time by
 // CMisUnitsConfig::ApplyLogicUpdate, MisUnits.cpp).  The objects come from the mission file
 // (SimData CMission): objectives, triggers and events, each identified by its SimData class id.
@@ -30,8 +29,6 @@ inline CObjective* FindObjective(CMission* m, const char* name) { return m->Find
 //   2 skips submarines, 1 skips types 0-13 and 200-203.
 // - In a career patrol (CMission+0x08 set) none of this runs; UpdatePatrolOrders checks the
 //   patrol order instead: reach the ordered grid square and stay 24 hours (86400 s) in it.
-// (The remaining `//` lines are padding left by the CTDC code that moved to MisTDC.cpp; line
-// numbers matter in this file because of the __LINE__ users on lines 58 and 124.)
 // FUNCTION: SH3 0x004b5970
 void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
 {
@@ -329,7 +326,7 @@ void CMisUnitsConfig::UpdateNamedObjective(CDestroyObjective* obj, CDestroyedUni
 }
 
 
-// FUNCTION: SH3 0x004b5af0 (side filter reads trig->m_nArg2 at each test: the side==1 re-test after IsSubmarineType() stays)
+// FUNCTION: SH3 0x004b5af0
 void CMisUnitsConfig::UpdateTonnageTrigger(CCountTrigger* trig, CDestroyedUnit* ev)
 {
     int cls = ev->m_eType;
@@ -343,7 +340,7 @@ void CMisUnitsConfig::UpdateTonnageTrigger(CCountTrigger* trig, CDestroyedUnit* 
         trig->m_bTriggered = true;
 }
 
-// FUNCTION: SH3 0x004b5820 (side filter reads obj->m_nArg2 at each test, no side local: the re-test stays)
+// FUNCTION: SH3 0x004b5820
 void CMisUnitsConfig::UpdateTonnageObjective(CDestroyObjective* obj, CDestroyedUnit* ev)
 {
     if (obj->m_nType == 2 || obj->m_nType == 3)

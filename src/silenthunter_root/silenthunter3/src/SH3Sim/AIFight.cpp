@@ -60,12 +60,12 @@ inline sObject *SimPlayer(CGameSim *g) { return g->m_player; }
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 
-// The point's state from its flags: 3 seen (radar/lookout), 2 heard, 1 lost, 0 none.   // FITTED
+// The point's state from its flags: 3 seen (radar/lookout), 2 heard, 1 lost, 0 none.
 // (The flag bits are the sensor types of g_SimDetection: bit 0 visual, 1 radar, 2 hydrophone,
 // 3 sonar; so state 3 is bits 0/3 and state 2 bits 1/2.)
 inline int SimAIState(unsigned int f) { return (f & 9) ? 3 : (f & 6) ? 2 : (f >> 4) & 1; }
 
-// u is an enemy: the other side, or a neutral turned hostile.   // FITTED
+// u is an enemy: the other side, or a neutral turned hostile.
 inline bool SimAIEnemy(cmdr_AIUnit *me, cmdr_AIUnit *u)
 {
     CUnit *g = u->m_pRecord;
@@ -76,7 +76,7 @@ inline bool SimAIEnemy(cmdr_AIUnit *me, cmdr_AIUnit *u)
 }
 
 
-#define SIM_MAX(a, b)   ((a) > (b) ? (a) : (b))     // FITTED
+#define SIM_MAX(a, b)   ((a) > (b) ? (a) : (b))
 
 cmdr_AIFightClass::cmdr_AIFightClass()
 {
@@ -273,7 +273,7 @@ void cmdr_AIFight::Leave(int p)
 // time" - x200 (at least 50) for a contact this sensor already holds unless the "Lose time" draw
 // drops it, x200 if another sensor holds it, and up to x10 near the contact's last known position
 // (within 150 m, fading with the time since it was last seen).
-// FITTED: a dot product (the original reads both operands from memory: no CSE of a[k]*b[k]).
+// A dot product.
 inline float AIDot(const float *a, const float *b) { return a[2] * b[2] + a[1] * b[1] + a[0] * b[0]; }
 
 // FUNCTION: SH3SIM 0x10016d40
@@ -281,7 +281,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
 {
     CSimUnit *o = (CSimUnit *)u->m_Link.m_pTarget;
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
-#define hp (&((cmdr_AIHumanSub *)u)->m_Point)          // the player's commander (no local: the original re-derives it)
+#define hp (&((cmdr_AIHumanSub *)u)->m_Point)          // the player's commander
     if (o->target == SimPlayer(m_pGame) && hp->m_Link.m_pTarget == this)
         SimUnlink(&hp->m_Link);
     float d[3];
@@ -330,8 +330,8 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             float k = (SimClamp(y, s->m_fMinHeight, s->m_fMaxHeight) - lim) * det->fHeightFactor;
             pr = (1.0f - 1.0f / (k * k + 1.0f)) * pr;
         }
-        if (det->fFogFactor != 0 && s_pSimMan->m_fDB4 < s->m_fMaxRange) {   // P10: read after the
-            float q = s_pSimMan->m_fDB4 / s->m_fMaxRange;                   // factor test, as the original
+        if (det->fFogFactor != 0 && s_pSimMan->m_fDB4 < s->m_fMaxRange) {
+            float q = s_pSimMan->m_fDB4 / s->m_fMaxRange;
             pr = SimMax(1.0f - (1.0f - sens) * (dist / s_pSimMan->m_fDB4) * (1.0f - q * q), 0.0f) * pr;
         }
         if (det->fLightFactor != 0)
@@ -539,7 +539,7 @@ void cmdr_AIFight::vf30(float dt)
                 }
             }
             float s = dt * c->m_fSpeed;
-            float *pos = &c->m_f74;              // FITTED: the position through a pointer (the original reloads it)
+            float *pos = &c->m_f74;
             pos[0] += s * c->m_f8C;
             pos[1] += s * c->m_f90;
             pos[2] += s * c->m_f94;
@@ -565,7 +565,7 @@ void cmdr_AIFight::vf31()
         if (o == this || !o->m_pRecord || o->m_pRecord->m_nSide != m_pRecord->m_nSide
             || !o->IsKindOf(AIFIGHT_CLASSID))
             continue;
-        cmdr_AIFight *t = o;                // FITTED: the target set before the m_pE8 test
+        cmdr_AIFight *t = o;
         if (o->m_pE8)
             continue;
         cmdr_AIUnit *ol = o->Leader();
@@ -578,7 +578,7 @@ void cmdr_AIFight::vf31()
             float dx = a[0] - b[0];
             float dy = a[1] - b[1];
             float dz = a[2] - b[2];
-            if (dy * dy + (dz * dz + dx * dx) > 4e8f)    // FITTED: the parentheses give the original term order
+            if (dy * dy + (dz * dz + dx * dx) > 4e8f)
                 continue;
         }
         CAIPoint *p = t->NewPoint();
@@ -634,12 +634,11 @@ void cmdr_AIFight::Assign(wpn_Cannon *g, float yaw, float pitch, float range, fl
 // (g_aAIFirePrio, then the smallest turn, then the nearest), with the ammunition for the target,
 // a lead, a spread by the commander's skill and a burst; at night point the searchlights.
 // Guns only engage contacts seen by a lookout (flag bit 0).  Against target kind 5 (`sub` below is
-// the FITTED local name; by the tables it is the aircraft kind) the AA rounds get a fuse distance:
+// our local name; by the tables it is the aircraft kind) the AA rounds get a fuse distance:
 // the range to the target's position led by dist * speed / 550 (about the shell's flight time),
 // at least 200 m, +-30% * (1 - skill).  Aim error: +-"Max error angle" * (1 - skill) in yaw and
 // pitch; fire delay: ((1 - skill) + 0.2) * U(0, "Max fire wait") plus the reload delay; bursts of
 // at most 10 rounds.
-// (Twenty-second pass: enabled; Detect now has the original size.)
 // FUNCTION: SH3SIM 0x10018170
 void cmdr_AIFight::vf33()
 {
@@ -699,7 +698,7 @@ void cmdr_AIFight::vf33()
             continue;
         }
         g->vf28(1);
-        float v[3];                             // FITTED: one vector for the lead, the depth and the offset
+        float v[3];                             // one vector for the lead, the depth and the offset
         SimScale(v, &best->m_f8C, best->m_fSpeed);
         g->SetTargetPoint(&best->m_f74, v);
         bool sub = best->m_n1C == 5;
@@ -708,7 +707,7 @@ void cmdr_AIFight::vf33()
             kind = g->m_n138[1] ? 0 : (g->m_n138[3] == 0) + 1;
         else if (g->m_n134 == 0)
             kind = 2;
-        else if (g->m_n138[5])        // FITTED: two kind = 2 tails, as the original
+        else if (g->m_n138[5])
             kind = 2;
         else
             kind = g->m_n138[3] != 0;
@@ -725,8 +724,8 @@ void cmdr_AIFight::vf33()
             float e = (1.0f - m_fSkill) * 0.3f;
             float k = best->m_fDist * best->m_fSpeed * 0.0018181818f;
             { float *vv = v; const float *a = &best->m_f8C, *b = &best->m_f74; vv[0] = a[0] * k + b[0]; vv[1] = a[1] * k + b[1]; vv[2] = a[2] * k + b[2];
-              vv[0] = vv[0] - me->m_Frame.t[0]; vv[1] = vv[1] - me->m_Frame.t[1]; vv[2] = vv[2] - me->m_Frame.t[2]; }   // P10: each step stored, as the original
-            float r = SimFastSqrt(v[1] * v[1] + v[0] * v[0] + v[2] * v[2]);   // P10: written so, compiled as the original's (v2 v2 + v0 v0) + v1 v1
+              vv[0] = vv[0] - me->m_Frame.t[0]; vv[1] = vv[1] - me->m_Frame.t[1]; vv[2] = vv[2] - me->m_Frame.t[2]; }
+            float r = SimFastSqrt(v[1] * v[1] + v[0] * v[0] + v[2] * v[2]);
             float depth = r > 200.0f ? r : 200.0f;
             g->SetFuze(SimRandom(1.0f - e, 1.0f + e) * depth);
         } else
@@ -737,11 +736,11 @@ void cmdr_AIFight::vf33()
         v[0] = tu->m_Frame.r.m[0][2];
         v[1] = tu->m_Frame.r.m[1][2];
         v[2] = tu->m_Frame.r.m[2][2];
-        double r = SimRandom(tu->m_v10C[2], tu->m_v118[2]) * 0.45f;     // a double (codegen-recipes item 32)
+        double r = SimRandom(tu->m_v10C[2], tu->m_v118[2]) * 0.45f;
         v[0] = (float)(v[0] * r);
         v[1] = (float)(v[1] * r);
         v[2] = (float)(v[2] * r);
-        float nl = -tu->m_Frame.t[1];       // P10: chosen in the register, as the original
+        float nl = -tu->m_Frame.t[1];
         float lo = !(nl > tu->m_v10C[1]) ? tu->m_v10C[1] : nl;
 
         v[1] = SimRandom(lo, tu->m_v118[1]);
@@ -861,11 +860,11 @@ void cmdr_AIFight::vf34(float dt)
 {
     if (m_fF4 != 0.0f) {
         m_fF4 -= dt;
-        if (!(m_fF4 > 0.0f))        // P10: NaN too, as the original
+        if (!(m_fF4 > 0.0f))        // NaN too, as 1.4b
             m_fF4 = 0;
     }
 }
 // FUNCTION: SH3SIM 0x100246b0 ?Refresh@CSimAIFightNet@@
-//   CSimAIFightNet::Refresh (gap2)
+//   CSimAIFightNet::Refresh
 // FUNCTION: SH3SIM 0x1001e360 ?Leader@cmdr_AIUnit@@
-//   cmdr_AIUnit::Leader (gap2)
+//   cmdr_AIUnit::Leader

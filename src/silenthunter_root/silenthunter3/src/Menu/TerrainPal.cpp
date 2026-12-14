@@ -49,7 +49,6 @@ CTerrainPal::~CTerrainPal()
 // at fw x fh pixels and colours each sample: the sample byte indexes the palette's RGB triple, written
 // as opaque ARGB.  Only the part that fits the texture is updated.
 // FUNCTION: SH3 0x004aff00
-//   (the pixel store indexed as pixels[dst + x]: a hoisted row pointer local gave other registers)
 void CTerrainPal::Update(float x0, float y0, float x1, float y1, float fw, float fh)
 {
     sTexture* tex;

@@ -1,7 +1,7 @@
 // RadarView.cpp - "RadarView" (CRadarView render controller: draws the radar screen into a render
-// target texture "$$$Radar_screen_texture$$$") (SH3Controllers.act, __FILE__ .\RadarView.cpp; the
-// props are on lines 37-46, EngAlloc lines 86, 147, 152, 156 and 164 must stay).  Class id from
-// the export name (TRuntime<CRadarView, -0x4E997739, ...>).  The class (RadarView.h, our name) follows the original's code; member names other than the property names are ours.
+// target texture "$$$Radar_screen_texture$$$") (SH3Controllers.act).  Class id from the
+// export name (TRuntime<CRadarView, -0x4E997739, ...>).  The class name (RadarView.h) and the member
+// names other than the property names are ours.
 #include "../Stability/Stability.h"
 #include "RadarView.h"
 #include "../FileManager/FileManager.h"
@@ -22,14 +22,11 @@
 // SetMode switches the profile (and the material's alpha 0.7) on, SetFont gives the font for
 // the labels, InRange tests a distance against the current range.
 
-// Line numbers: these comment lines replace blank padding; the property EngAlloc calls must
-// be on lines 37-46, and the #line directives below set the later ones (86, 147, 152, 156,
-// 164) to the original's values.
 // FUNCTION: SH3CONTROLLERS 0x1000c0c0
 template <> RadarViewBase::RuntimeClass::RuntimeClass()
 {
     ExportClass("RadarView", "RadarView Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CCopyProp("Tga_file", "string", "Mark tga file (max 256 chars)", (void *)offsetof(CRadarView, m_TgaFile), 0x104, //@L37
+        new(__FILE__, __LINE__) CCopyProp("Tga_file", "string", "Mark tga file (max 256 chars)", (void *)offsetof(CRadarView, m_TgaFile), 0x104,
         new(__FILE__, __LINE__) CCopyProp("Tex_dim", "int", "Radar texture dimension (power of 2)", (void *)0x48, 4,
         new(__FILE__, __LINE__) CCopyProp("Border", "int", "Radar border (will not be drawn anything in this area)", (void *)0x4C, 4,
         new(__FILE__, __LINE__) CGroupProp("RangeDim", "Range dimension (in meters)", 0,
@@ -38,7 +35,7 @@ template <> RadarViewBase::RuntimeClass::RuntimeClass()
                 new(__FILE__, __LINE__) CCopyProp("Range", "struct{int Min; int Step;}", "Minimum range and step", 0, 8, 0),
                 0)),
 
-        new(__FILE__, __LINE__) CCopyProp("LogFactor", "float", "Logarithmic display factor", (void *)0x60, 4, 0)))))); //@L46
+        new(__FILE__, __LINE__) CCopyProp("LogFactor", "float", "Logarithmic display factor", (void *)0x60, 4, 0))))));
 }
 ENG_ASSERT_OFFSET(CRadarView, m_TgaFile, 0x6c);
 template <> RadarViewBase::RuntimeClass RadarViewBase::rtClass SH3CTL_RTCLASS_INIT;
@@ -94,7 +91,7 @@ void CRadarView::DrawScale(sCamera *cam, float x, float y, float w, float h, int
     cam->EndLines();
     if (m_pFont) {
         char text[32];
-        x += 2.0f;                      // (p5) the labels start 2 right of the scale (ours used x + 2 as their y)
+        x += 2.0f;                      // the labels start 2 right of the scale
         int align = 4;
         float fh = (float)m_pFont->GetHeight(1.0f) + 4.0f;
         if (w > 0.0f) {
@@ -122,7 +119,6 @@ void CRadarView::DrawProfile(sCamera *cam, float x, float y, unsigned int color,
     cam->MoveTo2D(x, y, color);
     cam->LineTo2D(x, (float)m_nProfile + y, 0u);
     cam->MoveTo2D(x - m_pProfile[0], y, color2);
-    // one counter per loop: the original homes the second in a dead argument slot (codegen-recipes item 47)
     for (int i = 0; i < m_nProfile; i++)
         cam->LineTo2D(x - m_pProfile[i + 1], (float)i + y, 0u);
     cam->MoveTo2D(x + m_pProfile[0], y, color2);
@@ -143,7 +139,7 @@ int CRadarView::AddContact(float dist, float val)
         if (i < 10)
             m_Contacts[i] = m_Contacts[i - 1];
     }
-    if (i < 10) {   // the store block first, `return -1` after it (item 37's shape)
+    if (i < 10) {
         m_Contacts[i].dist = dist;
         m_Contacts[i].val = val;
         STAB_DO(if (m_nContacts < 10) m_nContacts++) STAB_ORIG(m_nContacts++)   // COL-65: the count stays at 10
@@ -180,9 +176,9 @@ CRadarView::CRadarView(CRadarView &other) : RadarViewBase(other)
     m_nBorder = other.m_nBorder;
     m_nRanges = other.m_nRanges;
     if (!m_nRanges) m_pRanges = 0; else {
-        m_pRanges = (RadarRange *)EngAlloc(m_nRanges * sizeof(RadarRange), __FILE__, __LINE__); //@L86
+        m_pRanges = (RadarRange *)EngAlloc(m_nRanges * sizeof(RadarRange), __FILE__, __LINE__);
         memcpy(m_pRanges, other.m_pRanges, m_nRanges * sizeof(RadarRange));
-    }   // the zero arm first: the original falls through to it (jne to the copy)
+    }
 
     m_nRange = 0;
     m_fLogFactor = other.m_fLogFactor;
@@ -269,17 +265,17 @@ bool CRadarView::Init()
     m_pScreen->DeleteMe();
     sTexture *tex = Tex.AddTexture("$$$Radar_screen_texture$$$", 0, (MatFlag)8, (TexFormat)8, m_nTexDim, m_nTexDim,
                                    (DataFormat)6, (TexType)0, 1, true);
-    m_pScreen = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, tex, 0); //@L147
+    m_pScreen = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, tex, 0);
     m_pScreen->refcount++;
     g->materials[0] = m_pScreen;
     sTexture *mark = LoadTgaTexture(m_TgaFile, 0x28, 8, 0u);
 
-    m_pMark = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, mark, 0); //@L152
+    m_pMark = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, mark, 0);
     if (m_nRangeSteps && m_nRanges && m_pRanges) {
         if (m_nRangeSteps < 1)
             m_nRangeSteps = 0;
         else
-            m_pSteps = (float *)EngAlloc(m_nRangeSteps * sizeof(float), __FILE__, __LINE__); //@L156
+            m_pSteps = (float *)EngAlloc(m_nRangeSteps * sizeof(float), __FILE__, __LINE__);
         for (int i = 0; i < m_nRangeSteps; i++)
             m_pSteps[i] = DialLog((float)i / (float)(m_nRangeSteps - 1), m_fLogFactor);
     }
@@ -287,7 +283,7 @@ bool CRadarView::Init()
     if (m_nProfile < 1)
         m_nProfile = 0;
     else
-        m_pProfile = (float *)EngAlloc(m_nProfile * sizeof(float) + sizeof(float), __FILE__, __LINE__); //@L164
+        m_pProfile = (float *)EngAlloc(m_nProfile * sizeof(float) + sizeof(float), __FILE__, __LINE__);
     Update(1.0f, 5.0f);
     return true;
 }

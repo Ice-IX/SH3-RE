@@ -1,6 +1,5 @@
-// Blend.h - the "Blend" render controller: draws its object with blend function (2, 2) (__FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\Blend.h"; EngAlloc lines
-// 24 (Clone) and 34 (CreateInstance) must stay).  Class names not attested.
+// Blend.h - the "Blend" render controller: draws its object with blend function (2, 2) (name
+// attested by __FILE__).  Class names not attested.
 #ifndef SH3CONTROLLERS_BLEND_H
 #define SH3CONTROLLERS_BLEND_H
 #include "SH3CtlCommon.h"

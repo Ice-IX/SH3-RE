@@ -13,8 +13,7 @@
 //    environment, the player's boat, crew); the game is then paused (StateDumpPause=1, the default: a save made
 //    now holds the dumped state) and goes on normally from there.
 //
-// Included by .cpp files only, never by a header (an #include in a header the VC7.1 build compiles takes a
-// $L label number in every TU that includes it).
+// Included by .cpp files only, never by a header.
 #ifndef STATEDUMP_H
 #define STATEDUMP_H
 

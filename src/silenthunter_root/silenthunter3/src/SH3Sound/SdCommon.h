@@ -16,7 +16,7 @@
 // Sound.act's classes (src/Sound): the sound source controller SoundSourceCtl, the sound manager
 // SoundMgr, the playlists SdPlaylist ("SoundPlaylist") and CPlaylist ("SoundPlaylist2"), the
 // manager's file cache and the microphone SMicrophone ("Receiver").  Sound.act names Kernel's sRuntimeClass::CreateInstance "New" for itself
-// (SoundCommon.h); Kernel.h is already included here, so "New" is mapped back to Kernel's name (FITTED: workaround, not original source).
+// (SoundCommon.h); Kernel.h is already included here, so "New" is mapped back to Kernel's name (a workaround, not original source).
 #define New CreateInstance
 #include "../Sound/SoundMgr.h"
 #include "../Sound/SdPlaylist.h"
@@ -95,8 +95,7 @@ struct CObjectSweep : public sVirtual
 };
 
 static SoundSourceCtl *FindSoundSource(sObject *obj, char *ident);   // (or a playlist: see CSoundFinder)
-// (defined at the end of SdAmbient.cpp and SdSubCtl.cpp, after its users: the callers are deferred,
-// as in the original's function order; the blank lines keep the line count)
+// (defined at the end of SdAmbient.cpp and SdSubCtl.cpp, after their users)
 
 // Entry of a list of controllers (SdDetect's and SdProxyStop's registries)
 struct CListLink : public sAutoList

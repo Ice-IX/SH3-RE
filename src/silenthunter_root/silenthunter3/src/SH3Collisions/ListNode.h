@@ -1,5 +1,5 @@
 // ListNode.h - the list node by which other TUs find an SH3Collisions object (the collision controllers,
-// the zones, the static objects; vftable 0x100197f4, as Debris.cpp's).   // FITTED
+// the zones, the static objects; vftable 0x100197f4, as Debris.cpp's).
 #ifndef SH3COL_LISTNODE_H
 #define SH3COL_LISTNODE_H
 

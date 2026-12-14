@@ -5,8 +5,8 @@
 #pragma once
 #include "menucontrols.h"
 #include "IMessageNet.h"      // ../MessageNet/ via /I (its __FILE__ must be "../MessageNet/IMessageNet.h")
-#ifndef PAGENETSYNC_OOL   // FITTED opt-in (emission order, codegen-recipes item 110): PageNetSync.cpp's PCH source
-#define PAGENETSYNC_OOL(body) body   // defines it as `;` and that TU defines GetInterface/GetID itself (same code)
+#ifndef PAGENETSYNC_OOL   // PageNetSync.cpp and its PCH source define it as `;' and define
+#define PAGENETSYNC_OOL(body) body   // GetInterface/GetID out of line themselves (same code)
 #endif
 class INetTextSink { public:   // the chat line interface of the page (vtable 0x5256f4: three _purecall slots)
     virtual int AddText(const char* text, bool send, float time) = 0;   // [0]

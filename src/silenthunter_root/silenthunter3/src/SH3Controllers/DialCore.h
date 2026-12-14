@@ -1,9 +1,8 @@
-// DialCore.h - FITTED: the part of "Gui\Dials.h" (__FILE__ "../Menu\Gui\Dials.h", EngAlloc
-// line 153) that SH3Controllers.act's Dial.cpp compiles.  The act was built with an older
-// Dials.h than sh3.exe's (src/Menu/Gui/Dials.h, other project): CDial is 0x48 bytes (no menu
-// items) and has an inline constructor.  That header cannot be included here (it defines menu
-// functions the act does not have), so this copy keeps only CDial and sets __FILE__/__LINE__
-// with #line.  Bodies follow src/Menu/Gui/Dials.h.
+// DialCore.h - the part of "Gui\Dials.h" that SH3Controllers.act's Dial.cpp compiles.  The act
+// was built with an older Dials.h than sh3.exe's (src/Menu/Gui/Dials.h, other project): CDial is
+// 0x48 bytes (no menu items) and has an inline constructor.  That header cannot be included here
+// (it defines menu functions the act does not have), so this copy keeps only CDial.  Bodies
+// follow src/Menu/Gui/Dials.h.
 #ifndef SH3CONTROLLERS_DIALCORE_H
 #define SH3CONTROLLERS_DIALCORE_H
 #include <string.h>
@@ -54,7 +53,7 @@ public:
         m_logBase = 0; m_min = 0; m_max = DIAL_2PI; m_wrap = 0; m_dragging = false; m_sndStep = 0;
         m_sndMax = 0; m_sndCount = 0; m_snds = 0; m_sndAccum = 0; m_lastVal = 0; m_lastAngle = 0;
     }
-    inline ~CDial() { delete[] m_name; delete[] m_snds; }   // FITTED __forceinline (the ??_G of Dial inlines it)
+    inline ~CDial() { delete[] m_name; delete[] m_snds; }
     void Init(char* name, float* value, int cmd, float min, float max, float valMin,
               float valMax, unsigned int flags, float logBase);
     float GetValue(int* snd);

@@ -1,5 +1,5 @@
-// Caustics.cpp - "Caustics" (SH3Controllers.act, __FILE__ .\Caustics.cpp; EngAlloc lines 27-31, 44
-// and 49 must stay).  The TU starts at 0x100042b0 (BumpMap's Clone/CreateInstance precede it).
+// Caustics.cpp - "Caustics" (SH3Controllers.act).  The TU starts at 0x100042b0 (BumpMap's
+// Clone/CreateInstance precede it).
 #include <stdio.h>
 #include <string.h>
 #include "Caustics.h"
@@ -22,7 +22,6 @@ CausticsClass::CausticsClass()
 // into it.  The texture is put on texture stage 2 of every material that has no texture there,
 // for as long as the owner (CreateInstance's id0) answers Message(10) with non-zero (presumably
 // "the camera is under water"; not verified).
-// (The comment lines here pad the EngAlloc calls to their original lines 27-31, 44, 49.)
         new(__FILE__, __LINE__) CCopyProp("ScaleX", "float", "Scale on local X axis", (void *)0x44, 4,
         new(__FILE__, __LINE__) CCopyProp("ScaleY", "float", "Scale on local Y axis", (void *)0x54, 4,
         new(__FILE__, __LINE__) CCopyProp("OffsetY", "float", "Offset on local X axis", (void *)0x6C, 4,
@@ -142,7 +141,7 @@ void Caustics::Action(float dt)
         {
             m_pTex->Update(0, 0, 0x40, 0x40, frame % 8 * 0x40, frame / 8 * 0x40, 0x200, 0, 0);
         }
-        g_CausticsClass.m_nFrame = frame;   // (p5) stored in both arms, as the original
+        g_CausticsClass.m_nFrame = frame;
         g_nCausticsFrame = sObject::sFrame;
         g_CausticsClass.m_bDirty = false;
     }

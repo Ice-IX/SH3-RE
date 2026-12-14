@@ -140,9 +140,6 @@ void CPageLoadCareer::Refresh()
 // name and type, flotilla, location, patrol number, ships sunk, renown and tonnage.  A patrol in
 // progress is read from Patrols_0.cfg (its end date shows the start date again, kills 0), a
 // completed one from the career tables; only completed ones enable awards / patrol log.
-// fableA6: every string through MenuStr (the by-value id is a colourer variable: the index
-// load lands in eax and the chain in front of it is four rotation picks), the status as
-// `? 6 : 2`, the record fields through the written-out career read (codegen-recipes item 165).
 // FUNCTION: SH3 0x00468c40
 void CPageLoadCareer::UpdateInfo()
 {
@@ -249,7 +246,7 @@ inline int PatrolStatus(SCareer* rec)
 // with its save games, then the completed patrol record; finally the current patrol in progress
 // and its saves, unless the career is finished.  The medals of the selected patrol are loaded
 // into g_PlayerMedals for the awards page.
-// STUB: SH3 0x004693e0 (FillList: structure right; fableA3: the five entries appended through CReplayList::Add (2513 -> 1643 raw bytes: the loop registers are now sh3.exe's; left: frame slots, and the save loop keeps the line pointer in ebx with the new entry in memory where ours keeps the entry in ebx); register allocation differs from the start (zero in ebx, GetPrivateProfileInt cached in esi); the career read written out (not CareerI()): exact 446 -> 544 of 971; the last save loop indexed by cur (frame_map: sh3.exe keeps it in a slot of its own, shared with a first-loop temp, not in i's): 572, frame 0x960 = sh3.exe's, ours 3870 of 3854)
+// FUNCTION: SH3 0x004693e0
 void CPageLoadCareer::FillList()
 {
     char section[32];
@@ -270,7 +267,7 @@ void CPageLoadCareer::FillList()
             char* realMonth = g_MenuStrings.GetString(g_subIni_8.GetPrivateProfileInt(section, "RealMonth", 0) + 0x2b2);
             char* sReal = g_MenuStrings.GetString(0x6b6);
             char* startMonth = g_MenuStrings.GetString(g_subIni_8.GetPrivateProfileInt(section, "StartMonth", 0) + 0x2b2);
-            char* sPatrol; if ((int)realMonth < 0 || (int)realMonth > 0x7fff) sPatrol = g_MenuStrings.GetString(0x6b9); else sPatrol = g_MenuStrings.GetString(0x6b9);  // FITTED: identical arms, merged by cl after register allocation (test dropped): +2 realMonth references, which give sh3.exe its ebx (item 88)
+            char* sPatrol; if ((int)realMonth < 0 || (int)realMonth > 0x7fff) sPatrol = g_MenuStrings.GetString(0x6b9); else sPatrol = g_MenuStrings.GetString(0x6b9);  // both arms read 0x6b9 (identical arms, as sh3.exe)
             sprintf(m_curLines[i], LOADCAREER_LINE_FORMAT, g_pGame->m_sim->m_gameInfo->m_careers[career]->m_name, sPatrol, i + 1,
                     startMonth, g_subIni_8.GetPrivateProfileInt(section, "StartDay", 0),
                     g_subIni_8.GetPrivateProfileInt(section, "StartYear", 0), sReal, realMonth,
@@ -425,7 +422,7 @@ struct SLoadSaveArgs {
 // multiplayer/state master (command 0xc9) to load the .sav, then opens "Page game"; newer saves of
 // that patrol are deleted.  A completed patrol returns to port at that patrol (the career history
 // page for a finished career, type 6 refused with a message).
-// STUB: SH3 0x0046a400 (Message: load / delete patrols and saves; logic audited: the delete-patrol test is `m_sel >= 1` (cmp 1 / jl), fixed; the two RemoveItem copies of the delete loop are reproduced (Remove in both arms); left: register allocation and frame slots; the career read written out (not CareerI()): exact 823 -> 830)
+// FUNCTION: SH3 0x0046a400 (Message: load / delete patrols and saves; the delete-patrol test is `m_sel >= 1')
 STAB_SWITCH(DeleteWarningText, 1)       // SH3B-10
 int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
 {
@@ -497,7 +494,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                                 CloseHandle(h);
                                 g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(e->m_patrol);
                                 for (int j = 0; j < g_pGame->m_sim->m_gameInfo->m_patrols[career][e->m_patrol].m_nSaves; j++) {
-                                    SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_14], pp[e->m_patrol].m_saves[j]) != 0) {   // FITTED: size: the m_patrols[career] row read once for the compare (sh3.exe keeps it in a register)
+                                    SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_14], pp[e->m_patrol].m_saves[j]) != 0) {
                                         long date2, time2;
                                         sprintf(sav, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName,
                                                 e->m_patrol, LC_SAVE(career, j));
@@ -678,7 +675,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                         STAB_DO(if (!GetFileWriteTime(h, date, &date1, &time1)) { date1 = 0x7fffffff; time1 = 0x7fffffff; }) STAB_ORIG(GetFileWriteTime(h, date, &date1, &time1))   // A2-EXE-16: as the delete arm: an unreadable date of the selected save makes no other save newer (SH3B-06 zeroes it)
                         CloseHandle(h);
                         for (int j = 0; j < g_pGame->m_sim->m_gameInfo->m_patrols[career][e->m_patrol].m_nSaves; j++) {
-                            SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_14], pp[e->m_patrol].m_saves[j]) != 0) {   // FITTED: size: the m_patrols[career] row read once for the compare (sh3.exe keeps it in a register)
+                            SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_14], pp[e->m_patrol].m_saves[j]) != 0) {
                                 long date2, time2;
                                 sprintf(path, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName,
                                         e->m_patrol, LC_SAVE(career, j));

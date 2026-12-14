@@ -1,5 +1,5 @@
 // Client.h - the game client of the multiplayer controllers, CClient, and its interfaces (reconstruction;
-// the original header is not attested).  FITTED: the names.  Client.cpp defines the members (its file header
+// the original header is not attested; the names are ours).  Client.cpp defines the members (its file header
 // describes the client); the master creates it (Master.cpp), the pages and the file transfer use it
 // through its interfaces (sRuntimeInstance::Message with the IDs below).
 #ifndef MULTIPLAYER_CLIENT_H

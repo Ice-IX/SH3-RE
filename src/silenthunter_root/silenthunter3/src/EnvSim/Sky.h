@@ -1,6 +1,5 @@
 // Sky.h - the sky render controller (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\Sky.h").
-// EngAlloc lines 24 (Clone) and 56 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_SKY_H
 #define ENVSIM_SKY_H
 #include "EnvSim.h"
@@ -21,7 +20,7 @@ public:
     // GC-12: the copy constructor is out of line (Sky.cpp): with the fixes on it copies the properties and
     // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
     Sky(Sky &other);
-    virtual inline ~Sky() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pReflTexture) m_pReflTexture->DeleteMe(); }   // FITTED: __forceinline
+    virtual inline ~Sky() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pReflTexture) m_pReflTexture->DeleteMe(); }
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Sky(*this); }
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);

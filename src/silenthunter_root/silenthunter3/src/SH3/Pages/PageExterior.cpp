@@ -21,7 +21,7 @@ public:
     void OnClick();
     void OnRightClick();
     void OnDrag();
-    void PickCenter();              // FITTED: defined after Refresh (end of file)
+    void PickCenter();              // defined after Refresh (end of file)
 
     bool m_cursorHidden;            // +0x108
 };
@@ -159,8 +159,7 @@ void CPageExterior::Draw(void* cam)
         OnRightClick();
 }
 
-// FITTED (ordering only): Refresh's centre pick as an inline member defined after it.  Its late IL defers
-// Refresh behind ??_G as in the original (0x475370 after ??_G 0x475330); same code as the spelled-out form.
+// Refresh's centre pick.
 inline void CPageExterior::PickCenter()
 {
     Focusable3DObj* unit = g_pUnitPicker->Pick(0, 0, 0, true);

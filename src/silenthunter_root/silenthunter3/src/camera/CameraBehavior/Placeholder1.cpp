@@ -1,4 +1,4 @@
-// Placeholder1.cpp - FITTED (not recovered source), for the from-source link only
+// Placeholder1.cpp - not recovered source, for the from-source link only
 // (re/layouts/camerabehavior_src.py); not part of the hybrid relink (re/layouts/camerabehavior.py).
 //
 // The original's Rich header counts 178 import records (Import0) for the 172 imports it keeps:

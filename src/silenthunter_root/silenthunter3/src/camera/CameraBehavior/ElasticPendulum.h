@@ -1,6 +1,5 @@
-// ElasticPendulum.h - an elastic pendulum render controller and its mechanical variant (original
-// name and directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\
-// camerabehavior\ElasticPendulum.h"; EngAlloc lines 25, 58, 77 and 92 must stay).
+// ElasticPendulum.h - an elastic pendulum render controller and its mechanical variant (name
+// attested by __FILE__).
 #ifndef CAMERABEHAVIOR_ELASTICPENDULUM_H
 #define CAMERABEHAVIOR_ELASTICPENDULUM_H
 #include "CBCommon.h"
@@ -49,8 +48,6 @@ public:
     // frame and cleared afterwards; CMechPendulum adds the up vector plus the motion of its
     // mechanical parent (so a camera hanging from a ship sways with the ship's motion).
     // With m_bAlign set (first frame of CMechPendulum) the object is simply aligned with F.
-    //
-    // (These comment lines keep the EngAlloc below on its original line, 58.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CElasticPendulum(list, (sObject *)id0); }
 };
@@ -87,6 +84,6 @@ public:
 // (running ones only if bRunning).  Called by RestrictedRotation and ShocksCollision too.
 sController *FindController(unsigned int id, sObject *obj, bool bRunning);
 
-#include "CBScene.h"   // CamScene (ours, after the __LINE__ users)
+#include "CBScene.h"   // CamScene (ours)
 
 #endif // CAMERABEHAVIOR_ELASTICPENDULUM_H

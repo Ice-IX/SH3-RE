@@ -1,4 +1,4 @@
-// SdAmbient.cpp - ambient sounds (SH3Sound.act, __FILE__ .\SdAmbient.cpp).  EngAlloc lines 320-329 (AmbientVolume properties), 354 and 380 must stay. SdAmbient     "AmbientSound": the ambient loops of the player (ocean skyline, underwater, interior, hydrophone, radio room, wind with random gusts, local rain) and the environment the other controllers read (g_nAmbientEnv, cross-faded). SdAmbientVol  "AmbientVolume": volume modifiers of an object's sounds by object/camera position (above/below water, interior, sonar).
+// SdAmbient.cpp - ambient sounds (SH3Sound.act).  SdAmbient     "AmbientSound": the ambient loops of the player (ocean skyline, underwater, interior, hydrophone, radio room, wind with random gusts, local rain) and the environment the other controllers read (g_nAmbientEnv, cross-faded). SdAmbientVol  "AmbientVolume": volume modifiers of an object's sounds by object/camera position (above/below water, interior, sonar).
 #include <stdio.h>
 #include "SdCommon.h"
 #include "../Stability/Stability.h"
@@ -281,8 +281,7 @@ bool SdAmbient::BeforeRender(sCamera *cam, Transform3D *, bool)
     }
     return true;
 }
-// "AmbientVolume" and its property tree (the "//" lines after the @@PAD marker are layout padding, re/tools/ss_pad.py)
-//@@PAD 320
+// "AmbientVolume" and its property tree
 // FUNCTION: SH3SOUND 0x100017a0
 template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::RuntimeClass::RuntimeClass()
 {
@@ -299,7 +298,6 @@ template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::Runti
         new(__FILE__, __LINE__) CCopyProp("CameraSonar", "float?=0", "Volume modifier", OFS(AmbVolEntry, m_CameraSonar), 4, NULL))))))), NULL), NULL)));
 }
 
-//@@PAD 354
 // FUNCTION: SH3SOUND 0x10002c60
 SdAmbientVol::SdAmbientVol(SdAmbientVol &other) : TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>(other)
 {
@@ -308,13 +306,12 @@ SdAmbientVol::SdAmbientVol(SdAmbientVol &other) : TRuntime<SdAmbientVol, 8154412
     if (m_pSounds)
         memcpy(m_pSounds, other.m_pSounds, m_nSounds * sizeof(AmbVolEntry));
     m_ObjectWaterLevel = other.m_ObjectWaterLevel;
-    m_ppSources = 0;    // store order FITTED (ss5 permutation search)
+    m_ppSources = 0;
     m_bAbove = true;
     m_bDirty = true;
     m_nFrame = 0;
 }
 // AmbientVolume per frame: when the environment or the object's side of its water line changed, every listed sound gets volume 100 * object factor (above/below water) * camera factor (environment)
-//@@PAD 380
 // FUNCTION: SH3SOUND 0x10002e40
 void SdAmbientVol::Action(float dt)
 {
@@ -325,7 +322,7 @@ void SdAmbientVol::Action(float dt)
         if (sRuntimeClass::GetRuntimeClass("SoundSource") && m_pSounds && m_nSounds > 0) {
             m_ppSources = (SoundSourceCtl **)EngAlloc(m_nSounds << 2, __FILE__, __LINE__);
             for (int i = 0; i < m_nSounds; i++) {
-                char *id = m_pSounds[i].m_szIdentifier; m_ppSources[i] = FindSoundSource(obj, id); }   // the id local: original registers (ss5)
+                char *id = m_pSounds[i].m_szIdentifier; m_ppSources[i] = FindSoundSource(obj, id); }
         }
         m_bFlag = true;
     }
@@ -391,7 +388,7 @@ template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::Runti
 //   dynamic initializer ($E1)
 
 // FindSoundSource (static, declared in SdCommon.h): SdAmbient's copy, defined after its user
-// SdAmbientVol::Action (the original's last function of SdAmbient.obj); ICF folds it into SdSubCtl's.
+// SdAmbientVol::Action; ICF folds it into SdSubCtl's.
 static SoundSourceCtl *FindSoundSource(sObject *obj, char *ident)
 {
     CSoundFinder finder(ident);

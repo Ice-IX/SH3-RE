@@ -242,7 +242,7 @@ bool SH3CollisionEffects::OnImpact(STerrainHit *hit)
     h.m_pColObj = col;
     h.m_pHit = h.m_pObject;
     VectorInverseTransform(*(float (*)[3])h.m_vLocal, h.m_pObject->world, *(float (*)[3])hit->m_vPoint);
-    struct SVec3 { float v[3]; };   // P7: the point copied as a whole (dword moves, as the original; no x87 round trip)
+    struct SVec3 { float v[3]; };   // the point copied as a whole (bit-exact)
     *(SVec3 *)h.m_vPoint = *(SVec3 *)hit->m_vPoint;
     *(SVec3 *)h.m_vFrom = *(SVec3 *)hit->m_vPoint;
     info.Randomize();
@@ -262,7 +262,7 @@ bool SH3CollisionEffects::OnImpact(STerrainHit *hit)
     return true;
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x10009aa0
 // ??_E adjustor thunk (IExplosive)
 // FUNCTION: SH3COLLISIONS 0x1000a080

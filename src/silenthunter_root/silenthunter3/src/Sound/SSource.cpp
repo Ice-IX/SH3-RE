@@ -1,10 +1,8 @@
-// SSource.cpp - the sound source controller "SoundSource" (Sound.act, __FILE__ .\SSource.cpp;
-// EngAlloc lines 56, 64-65, 74-89, 152, 198, 397 and 650 must stay).  Action (0x100084d0) is
-// written at the end of the TU; SoundDataLib::Serialize (0x10008bf0) is a DIFF (block layout).  re/docs/sound.md.
+// SSource.cpp - the sound source controller "SoundSource" (Sound.act).  re/docs/sound.md.
 #include "SoundMgr.h"
 #include "SSource.h"
-#include "../Stability/Stability.h"     // (replaces a comment line: the statics below share one line to keep the EngAlloc line numbers)
-extern bool g_bSoundOK;             /* Sound.cpp (0x10032544, name not attested) */ sHolderList *SoundSourceCtl::sndlist = 0; SSourceData *SoundDataLib::pData = 0; char SoundDataLib::szFolder[0x100] = { 0 };   // 0x10032ee8.. (definition order: explicit zero initialisers)
+#include "../Stability/Stability.h"
+extern bool g_bSoundOK;             /* Sound.cpp (0x10032544, name not attested) */ sHolderList *SoundSourceCtl::sndlist = 0; SSourceData *SoundDataLib::pData = 0; char SoundDataLib::szFolder[0x100] = { 0 };   // 0x10032ee8..
 
 // FUNCTION: SOUND 0x10007230
 char *GetTargetName(sController *ctl)
@@ -140,9 +138,6 @@ SoundSourceCtl::SoundSourceCtl(sRuntimeInstance **list, sObject *obj) : sControl
 // The controller's name is its SoundInfo name (the "Name" property at +0x40 is SoundInfo::name).
 // Every controller registers in SoundSourceCtl::sndlist, which SoundMgr walks for the
 // statistics and the global refresh.
-//
-// (these comment-only lines are layout padding: they keep the EngAlloc below on its original
-// line number, re/tools/snd3_pad.py)
     m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&sndlist, this);
     m_b2EC = false;
     m_n2A8 = 0;
@@ -212,10 +207,9 @@ void SoundSourceCtl::Create(const char *file, bool reset)
         strcpy(path, SoundDataLib::szFolder);
     if (StabOn()) { unsigned int n = strlen(path); StabCopy(path + n, file ? file : "", sizeof(path) - n); } else strcat(path, file);   // GE-05: folder + a 245+ character WaveName overran path (cut: the cut name fails to open like a missing file); the folder copy is bounded by szFolder[0x100]
     m_fCatVolume = SoundMgr::Instance()->GetCatVolume(category);
-    { double v = (double)m_fVolume * volume; v = v * m_fCatVolume; v = v * m_fFadeVol; m_fFinalVolume = (float)(v * 0.01f); }   // FITTED (eosB): the original's product order (cl re-associated the one-line chain); the double slots hold the x87 value exactly only at 24- or 53-bit precision (the game's and the CRT's)
+    { double v = (double)m_fVolume * volume; v = v * m_fCatVolume; v = v * m_fFadeVol; m_fFinalVolume = (float)(v * 0.01f); }   // the product in 1.4b's order (double intermediates)
 // Final volume (percent) = controller volume (percent) * the "Volume" property (percent) *
 // category level (0..1) * fade factor / 100.  "reset" is passed as the 3D flag of the CSSource.
-// (comment-only padding: the EngAlloc below keeps its original line number)
     m_pSound = new(__FILE__, __LINE__) CSSource(reset, path, m_b29A, m_n2AC, m_n2A8, m_n2B0);
     if (!g_bSoundOK) {
         if (m_pSound)
@@ -291,7 +285,7 @@ void SoundSourceCtl::ApplyVolume()
     if (m_pSound) {
         float cat = SoundMgr::Instance()->GetCatVolume(category);
         m_fCatVolume = cat;
-        double v = (double)m_fVolume * volume; v = v * cat; v = v * m_fFadeVol; m_fFinalVolume = (float)(v * 0.01f);   // FITTED (eosB): as Create (the original's product order; double slots exact only at 24- / 53-bit x87 precision)
+        double v = (double)m_fVolume * volume; v = v * cat; v = v * m_fFadeVol; m_fFinalVolume = (float)(v * 0.01f);   // as Create (1.4b's product order)
         m_pSound->SetVolume(m_fFinalVolume);
     }
 }
@@ -508,12 +502,10 @@ fail:
 // FUNCTION: SOUND 0x10008e20
 // SoundSourceCtl::`vector deleting destructor'
 
-// The per-frame update (1,600 bytes): creation from the library data on the first call, then the
+// The per-frame update: creation from the library data on the first call, then the
 // play state, the nearest microphone, the 3D position/velocity, the volume and the delay.
-// Written out of place (at the end of the TU) so that the EngAlloc lines above stay; only the
-// creation part follows the original.
 #include "../Utils/UtilsMisc.h"
-#include "SMicrophone.h"           // (included here: the lines above keep their __LINE__)
+#include "SMicrophone.h"
 float RandRange(float lo, float hi);                            // Playlist.cpp
 void MulTransform(Transform3D *r, Transform3D *a, Transform3D *b);  // SMicrophone.cpp
 float Clamp(float lo, float hi, float v);                       // Sound.cpp
@@ -543,7 +535,7 @@ void SoundSourceCtl::Action(float dt)
         if (m_n2A4 < 0 && target) {
             int n = 0;
             for (sController *c = ((sObject *)target)->controllers; c && c != this; c = (sController *)c->next)
-                if (c->IsKindOf(SOUNDSOURCE_CLASSID))   // eosB: the controllers BEFORE this one (the original stops at this)
+                if (c->IsKindOf(SOUNDSOURCE_CLASSID))   // the controllers before this one (1.4b stops at this)
                     n++;
             m_n2A4 = n;
         }

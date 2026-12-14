@@ -65,7 +65,7 @@ extern char g_BoatNames[][5][0x100];        // 0x53d2d8 (campaign, version): "SS
 // career record holds it (m_medals[k] > 0) and the previous patrol's record does not (< 0); its
 // name is menu string 0x6c6 + id for ids >= 6 and 0x7c3 + id below.  The equipment line shows the
 // E01 equipment's file name without its extension, or string 0xc92 for none.
-// FUNCTION: SH3 0x00462500 -- the medal value is re-read through PH_REC() in each test and MenuStr argument (cl CSEs it; the string id is formed after strlen), and the rank id is passed inline
+// FUNCTION: SH3 0x00462500
 void CPagePatrolHist::ShowPatrol(int index)
 {
     char medals[0x800];

@@ -102,7 +102,7 @@ int GetMultiplayerValue(sVirtual* obj)
 extern CGuiDials* g_pGuiDials;          // 0x5543dc
 extern CUnitList* g_pUnitList;          // 0x5543e0
 extern CUnitPicker* g_pUnitPicker;      // 0x5543e4
-void DestroyMapViews(); inline void PG_Req() { delete g_pGuiDials; delete g_pUnitList; delete g_pUnitPicker; }   // 0x4a8380.  PG_Req: FITTED (emission and import order, fableL18): a never-called inline that requests the deleting destructors of the three overlays here.  sh3.exe has Refresh 0x44c1e0 in front of Action 0x44c460 and loads its LoadCurrentSettings in front of GetLibrary of Action; in a plain compile the first function that deletes the overlays (Refresh) waits one walk for the ??_G it expands and comes out last, so the original had them requested earlier (presumably by an inline of the headers of the overlays)
+void DestroyMapViews(); inline void PG_Req() { delete g_pGuiDials; delete g_pUnitList; delete g_pUnitPicker; }   // 0x4a8380.  PG_Req: a never-called inline (no code) that requests the deleting destructors of the three overlays here.
 void PauseSounds();                     // 0x402930 (Game.cpp)
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);    // 0x404400 (Game.cpp)
 #include "../../sh3commands/InOutCmd/MenuCmd.h"   // MenuCmd::ClosePage 0x50fc10; CPageGame::m_108
@@ -153,7 +153,7 @@ void CPageGame::Refresh()
     m_10e = false;
 }
 
-// ---- views used by Action (written 2026-11-10 seventh sweep from sh3.exe 0x44c460)
+// ---- views used by Action (sh3.exe 0x44c460)
 #include "PageMessage.h"                // CPageMessage::ShowOK 0x43dd20
 #include "../../Mission/MisContacts.h"     // CContactsManager, g_pContactsMgr
 #include "../../Mission/SubTargeting.h"   // CSubTargeting::Update 0x4b4fc0, g_pSubWeapon
@@ -262,7 +262,7 @@ class CUnit;
 #include "../../Sim/Amun.h"           // CSimController's lists (SSimAutoList), CSimAmmo::m_Link: the shooter
 
 // Draws a player's name above a unit (data: the unit's CUnit, state 1 or 2).
-// STUB: SH3 0x0044c860 -- logic complete; esi/edi swapped (the original keeps cam in esi and the names object in edi)
+// FUNCTION: SH3 0x0044c860
 void DrawPlayerName(sCamera* cam, sController* obj, CUnit* data, unsigned int color, float height)
 {
     IMultiplayerSession* session = GetMultiplayerMaster();

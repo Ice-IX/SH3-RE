@@ -7,7 +7,6 @@
 #include "../../property/property.h"
 #include "../../Utils/UtilsInterfaces.h"
 
-// (FLD, the raw field macro, is gone: cleanup C5)
 
 // The exported classes (CFollowPath, CFreeMove, COptical).
 #ifdef CAMERABEHAVIOR_EXPORTS

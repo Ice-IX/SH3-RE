@@ -62,7 +62,7 @@ bool IsEnemySide(int a, int b)
 {
     if ((a == 2 && b == 1) || (a == 1 && b == 2))
         return true;
-    return false; (void)&MenuStr;   // FITTED (no code): defers IsEnemySide past the TU-end leaves (TU_MAP "Network pages", fourth pass)
+    return false; (void)&MenuStr;   // `(void)&MenuStr': no code
 }
 
 // The side column, relative to the local player's side `own`: string 0x109a for side 0, 0x109b
@@ -83,7 +83,7 @@ char* GetSideText(CUnit* own, int side)
 
 // Sort columns: 0 player, 1 boat, 2 unit name, 3 unit class (ascending), 4 count, 5 renown
 // (descending), 7 date and time (oldest first); column 6 (side) does not sort.
-// FUNCTION: SH3 0x0048d760 (column 0 compared after the switch: Pages TU_MAP "Network pages", fourth pass)
+// FUNCTION: SH3 0x0048d760
 bool CNetResultsModel::Compare(CResultEntry* a, CResultEntry* b, int col)
 {
     INetState* state = NetStateM(); STAB_RETV(!state, false)   // GB-05

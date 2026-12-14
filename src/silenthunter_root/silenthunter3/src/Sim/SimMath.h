@@ -1,13 +1,13 @@
-// SimMath.h - small out-of-line math helpers shared by several objects (FITTED file, class and
-// function names).  re/docs/sh3sim.md.
+// SimMath.h - small out-of-line math helpers shared by several objects (file, class and
+// function names are ours).  re/docs/sh3sim.md.
 #ifndef SIM_SIMMATH_H
 #define SIM_SIMMATH_H
 
-// Wrap *v into [lo, hi) by whole periods (0x10008420, Ship.cpp; v in ecx; 24 callers).
+// Wrap *v into [lo, hi) by whole periods (0x10008420, Ship.cpp; 24 callers).
 void SimWrap(float *v, float lo, float hi);
 
 // A uniform random number in [lo, hi) (0x1000e8a0, Cannon.cpp; hi when lo >= hi; 17 callers, inlined
-// by LTCG into the ammunition's Init/Hit).
+// in 1.4b into the ammunition's Init/Hit).
 float SimRandom(float lo, float hi);
 
 // Move *v towards target by speed * dt (0x100084c0, Ship.cpp); false once it is there.

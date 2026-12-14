@@ -85,7 +85,7 @@ int CPageSelMission::Message(int msg, unsigned int id, unsigned int p)
 
 // FUNCTION: SH3 0x00472bd0 CPageSelMission::`scalar deleting destructor'
 
-// FUNCTION: SH3 0x00472c10 (title-bar width: one expression, the font read for each call)
+// FUNCTION: SH3 0x00472c10
 void CPageSelMission::ResetAlpha()
 {
     MenuPage::ResetAlpha();

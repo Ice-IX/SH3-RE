@@ -149,10 +149,7 @@ void CDefaultSideList::Load()
             sprintf(sec, "%s %d", s_szSideEntry, ++n);
         } while (ini.SectionExists(sec));
     }
-    // The date checks are written out (SideChangedDate's loop), not called: cl 13.10 inlines
-    // TVector<long>::resize into push_back only at call sites parsed after the end of a `for`
-    // statement with a condition and an increment clause (re/docs/codegen-recipes.md); the
-    // (int) temporary is read before the capacity check, as in the original.
+    // The date checks are written out (SideChangedDate's loop), not called.
     for (int i = 0; i < m_entries.size(); i++) {
         CDefSideEntry *e = (CDefSideEntry *)m_entries[i];
         {

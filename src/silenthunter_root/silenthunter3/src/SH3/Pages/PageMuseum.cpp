@@ -158,7 +158,7 @@ int CPageMuseum::GetCategory(int index)
 }
 
 // The sides (nations) of the simulation's unit library, except "Environmental".
-// FUNCTION: SH3 0x00467480 -- the original's lea edx,[eax*4] needs the count in an int local first (FITTED, codegen-recipes item 21)
+// FUNCTION: SH3 0x00467480
 void CPageMuseum::LoadSides()
 {
     TVector<void *>* sides = &g_pGame->m_sim->m_simData->m_roster.m_countries;
@@ -221,7 +221,7 @@ void CPageMuseum::FillCategories()
 
 // Loads the description of the selected class: the unit's log file in the current language
 // (0 English, 1 German, 2 French), key [MUSEUM] Text.
-// FUNCTION: SH3 0x004676c0 -- each arm has its own copy of the lookup and load, as FillClasses (cl cross-jumps the tails)
+// FUNCTION: SH3 0x004676c0
 void CPageMuseum::LoadDescription()
 {
     char file[0x100];
@@ -274,7 +274,7 @@ void CPageMuseum::LoadDescription()
 }
 
 // Lists the classes (display names) of the selected side and category; the first is the unit shown.
-// FUNCTION: SH3 0x00467900 -- case 0 is an if/else-if with its own copy of the body per arm (cl cross-jumps only the AddItem tail)
+// FUNCTION: SH3 0x00467900
 void CPageMuseum::FillClasses()
 {
     TVector<void *>* list = &m_sides[m_curSide]->m_rosters[m_category];
@@ -307,7 +307,7 @@ void CPageMuseum::FillClasses()
 }
 
 // Finds the unit index (m_unit) of the class selected in the list.
-// FUNCTION: SH3 0x00467a70 -- case 0 as an if/else-if with a body per arm, as FillClasses (the list/index registers follow)
+// FUNCTION: SH3 0x00467a70
 void CPageMuseum::SelectClass()
 {
     TVector<void *>* list = &m_sides[m_curSide]->m_rosters[m_category];
@@ -357,7 +357,7 @@ inline char* StrDupMU(char const* s)
 inline bool IsSeaMU(int t) { if (t >= 0 && t <= 105) return true; return false; }
 inline bool IsAirMU(int t) { if (t >= 200 && t <= 203) return true; return false; }
 inline bool IsLandMU(int t) { if (t >= 300 && t <= 306) return true; return false; }
-inline bool IsOrdMU(int t) { if (t >= 400 && t <= 408) return true; return false; } inline sRuntimeInstance* FindGameObjectMU(unsigned id) { return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL; }   // FITTED: PagesI_ext.h's FindGameObjectI is `static inline` and leaves a local COMDAT in the object span (codegen-recipes item 95)
+inline bool IsOrdMU(int t) { if (t >= 400 && t <= 408) return true; return false; } inline sRuntimeInstance* FindGameObjectMU(unsigned id) { return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL; }
 
 // Shows the selected unit: replaces the unit on display by a copy of a template unit of the
 // mission (ship/submarine or aircraft), set up for the selected class and year, then steps it.
@@ -546,12 +546,12 @@ CPageMuseum::~CPageMuseum()
 {
     if (m_sides)
         EngFree(m_sides);
-    if (CSubTargeting* p = m_scene)    // FITTED: the `delete m_scene` spelled out (same code); a delete-expression makes c1xx generate ??_GCSubTargeting after this IL, deferring the dtor past Action
+    if (CSubTargeting* p = m_scene)    // the `delete m_scene' spelled out (same code)
         p->CSubTargeting::~CSubTargeting(), operator delete(p);
     m_scene = NULL;
 }
 
-// FUNCTION: SH3 0x004683c0 -- every handled case breaks to the one MenuGroup::Message return
+// FUNCTION: SH3 0x004683c0
 int CPageMuseum::Message(int msg, unsigned int id, unsigned int p)
 {
     TraceMenuMessage("Museum", msg, id, p);

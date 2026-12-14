@@ -1,7 +1,6 @@
-// ClipPlane.h - the "ClipPlane" render controller: clips its target with a plane through a 1D
-// alpha texture and texture coordinate generation (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\ClipPlane.h"; EngAlloc lines
-// 28 (Clone) and 39 (CreateInstance) must stay).  Member names not attested.
+// ClipPlane.h - the "ClipPlane" render controller: clips its target with a plane through a 1D alpha
+// texture and texture coordinate generation (name attested by __FILE__).  Member names not
+// attested.
 #ifndef SH3CONTROLLERS_CLIPPLANE_H
 #define SH3CONTROLLERS_CLIPPLANE_H
 #include "SH3CtlCommon.h"
@@ -15,7 +14,7 @@ public:
     bool m_bFlag;                   // +0x50  texgen mode 4 (else 3)
     bool m_bInit;                   // +0x51  the texture is set on the materials
 
-    inline ClipPlane(sRuntimeInstance **list) : sRenderController(list)   // FITTED __forceinline
+    inline ClipPlane(sRuntimeInstance **list) : sRenderController(list)
     { m_Plane.x = 0; m_Plane.y = 1.0f; m_Plane.z = 0; m_Plane.w = 0.1f; m_bInit = false; m_bFlag = true; }
     ClipPlane(ClipPlane &other) : sRenderController(other)
     { m_Plane = other.m_Plane; m_bInit = false; m_bFlag = other.m_bFlag; }

@@ -394,7 +394,7 @@ void CLoadingPage::Start(char *mission)
             }
             sscanf(ini.GetPrivateProfileStringPtr("Loading", "Color", "255,255,255,255"), "%f,%f,%f,%f",
                    &m_color[0], &m_color[1], &m_color[2], &m_color[3]);
-            float *c = m_color;     // FITTED (not original): rgb through a pointer, alpha direct
+            float *c = m_color;     // 0..255 -> 0..1
             c[0] /= 255.0f;
             c[1] /= 255.0f;
             c[2] /= 255.0f;
@@ -422,8 +422,6 @@ void CLoadingPage::Start(char *mission)
     }
 }
 
-// Defined after its caller Start: Start waits for it and is compiled in the end phase, behind
-// ??_GCPageLoadMenu, which gives sh3.exe's order (LoadPath 0x493a10, ??_G 0x493cc0, Start 0x493ce0).
 // FUNCTION: SH3 0x00493a10
 void CLoadingPage::LoadPath(char *str)
 {
@@ -451,7 +449,7 @@ void CLoadingPage::LoadPath(char *str)
         prev[1] = m_pathPts[i * 2 + 1];
         float lim = len - 1.0f;
         for (int j = 14; j < lim; j += 14) {
-            float t[3];     // t, t^2, t^3: one 12-byte frame object (sh3.exe's 0x38..0x44, only t[1] spilled)
+            float t[3];     // t, t^2, t^3
             t[0] = j / len;
             t[1] = t[0] * t[0]; t[2] = t[0] * t[0] * t[0];
             cur[0] = q[0].z * t[2] + q[0].y * t[1] + q[0].x * t[0] + q[0].w;

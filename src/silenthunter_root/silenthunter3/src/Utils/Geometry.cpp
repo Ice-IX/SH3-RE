@@ -11,9 +11,8 @@
 STAB_SWITCH(FixDegenerateCollisionFaces, 0)
 STAB_SWITCH(FixOrbitCameraCentre, 1)
 STAB_SWITCH(FixCollisionBoxRotation, 1)
-// Transform3D::GetColumn is a header inline of Kernel.dll (0x100010d0) that cl declines to
-// inline here: the original calls [__imp_] at both sites of IntersectBBwithBB and does not cache
-// the import (codegen-recipes.md item 1).  Kernel.h's client view declares it out of line.
+// Transform3D::GetColumn is a header inline of Kernel.dll (0x100010d0); Kernel.h's client view
+// declares it out of line.
 inline void Transform3D::GetColumn(float (&v)[3], int col)
 {
     v[0] = m[0][col];
@@ -38,8 +37,7 @@ inline float Dot(float *a, float *b)
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-// IntersectBBwithBB's dot products with the original's x87 summation order, (a[i]b[i] + a[j]b[j]) + a[k]b[k]
-// (cl sorts the terms of one `+` chain by temp numbers, so the order is written as statements).
+// IntersectBBwithBB's dot products in 1.4b's summation order, (a[i]b[i] + a[j]b[j]) + a[k]b[k].
 inline float DotOrd(float *a, float *b, int i, int j, int k)
 {
     float s = a[i] * b[i];
@@ -94,8 +92,6 @@ struct CBBoxFinder : public sVirtual
     sObject *m_pRoot;       // +0x04
     float    m_bb[2][3];    // +0x08
 
-    // defined in front of ComputeBoundingBox, its only user: the vftable then follows
-    // CBSphereFinder's and the floating constants in .rdata, as in the original
     CBBoxFinder(sObject *root);
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
 };
@@ -224,7 +220,7 @@ float GetDistance(float (&a)[3], float (&b)[3], float (&c)[3], float (&p)[3], fl
     Normalize(nac, ac);
     Normalize(nab, ab);
     Normalize(nbc, bc);
-    float dist = pl.x * p[0]; dist += pl.y * p[1]; dist += pl.z * p[2]; dist += pl.w;   // the original's summation order (functional build)
+    float dist = pl.x * p[0]; dist += pl.y * p[1]; dist += pl.z * p[2]; dist += pl.w;   // 1.4b's summation order
     int region = 0;
     float t, q[3], u[3], w[3];
 

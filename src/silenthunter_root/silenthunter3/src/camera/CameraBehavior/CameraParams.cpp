@@ -1,5 +1,4 @@
-// CameraParams.cpp - "CameraParams" and its configurator (CameraBehavior.act, __FILE__
-// .\CameraParams.cpp; EngAlloc lines 13 and 27-36 must stay).
+// CameraParams.cpp - "CameraParams" and its configurator (CameraBehavior.act).
 #include <stdio.h>
 #include <math.h>
 #include "../../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
@@ -20,8 +19,7 @@ template <> CameraParamsCfg::Base::RuntimeClass CameraParamsCfg::Base::rtClass C
 // CameraParams: while its camera is active, the scene camera uses this view angle (full
 // vertical/horizontal field of view in degrees, stored by the engine as tan(angle / 2)), near
 // clip and far distance (both entered in 0.1 m) and the normalized viewport; the previous
-// values are saved on activation and restored on deactivation.  (These lines are padding:
-// the EngAlloc calls must stay on lines 27-36.)
+// values are saved on activation and restored on deactivation.
 // FUNCTION: CAMERABEHAVIOR 0x10002b60
 CRuntimeCameraParams::CRuntimeCameraParams()
 {
@@ -51,8 +49,8 @@ CCameraParams::CCameraParams(sRuntimeInstance **list, sObject *) : sController(l
     m_Viewport[1] = 1.0f;
     m_Viewport[2] = 1.0f;
     m_Viewport[3] = 0;
-    m_SavedViewport[0] = 0;         // FITTED order (rsw pass): the saved viewport before the saved
-    m_SavedViewport[1] = 1.0f;      // projection, in both constructors (codegen-recipes item 40)
+    m_SavedViewport[0] = 0;
+    m_SavedViewport[1] = 1.0f;
     m_SavedViewport[2] = 1.0f;
     m_SavedViewport[3] = 0;
     m_fSavedFov = 0.5f;

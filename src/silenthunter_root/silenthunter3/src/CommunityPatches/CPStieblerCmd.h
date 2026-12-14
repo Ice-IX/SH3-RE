@@ -4,8 +4,8 @@
 // their hook macros, and the pure computations of CPStieblerCmdCalc.cpp / CPPatrolGridCalc.cpp.
 // (The entry points other packages call are declared in CPHooks.h, WP3.)
 //
-// Include it only under `#ifdef CP_ENABLED` (CPHooks.h: an #include takes one of cl's $L numbers); each
-// host's `#else` branch defines the vanilla form of the macros (exactly the vanilla tokens, or nothing).
+// Include it only under `#ifdef CP_ENABLED`; each host's `#else` branch defines the vanilla form of the
+// macros (exactly the vanilla tokens, or nothing).
 // Credits: Stiebler (4C), Tycho (Sh3 Patch v3: mouse sensitivity), the GWX team (stopwatch activation).
 #ifndef CPSTIEBLERCMD_H
 #define CPSTIEBLERCMD_H

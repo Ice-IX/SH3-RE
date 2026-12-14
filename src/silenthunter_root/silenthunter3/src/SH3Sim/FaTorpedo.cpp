@@ -12,7 +12,6 @@
 
 static amun_FaTorpedoClass s_FaTorpedoClass;
 
-// (inline members of Torpedo.h emitted in the Torpedo object in the original; our link emits them here)
 // FUNCTION: SH3SIM 0x10020dc0 amun_FaTorpedo::Set128
 // FUNCTION: SH3SIM 0x10020e00 amun_FaTorpedo::Set130
 // FUNCTION: SH3SIM 0x10020e10 amun_FaTorpedo::GetClassID

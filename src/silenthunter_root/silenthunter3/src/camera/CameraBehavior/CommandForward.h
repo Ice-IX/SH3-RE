@@ -1,7 +1,5 @@
 // CommandForward.h - forwards the camera messages to the objects of another virtual camera and
-// stops/restarts the following controllers with a key (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\camerabehavior\CommandForward.h";
-// EngAlloc lines 24 (Clone) and 39 (CreateInstance) must stay).
+// stops/restarts the following controllers with a key (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_COMMANDFORWARD_H
 #define CAMERABEHAVIOR_COMMANDFORWARD_H
 #include "CBCommon.h"
@@ -34,7 +32,6 @@ public:
     CRuntimeCommandForward();
     virtual unsigned int GetClassID() { return COMMANDFORWARD_CLASSID; }
     // property: "ToCamera" (camera type enum, as CamUserData's "Camera")
-    // (these two lines keep CreateInstance's EngAlloc on line 39)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     { return new(__FILE__, __LINE__) CCommandForward(list); }
 };

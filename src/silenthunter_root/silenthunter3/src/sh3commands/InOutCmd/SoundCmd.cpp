@@ -1,6 +1,6 @@
 // SoundCmd.cpp -- sound command handler: hydrophone, sonar, gramophone and
 // alarm sounds.  Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
-#include "StdAfx.h"   // FITTED: /Yu (build.json "pch"): the inline fabs gets its IL at the TU end, so ExecuteCmd, Stop and Execute are end-phase functions as in sh3.exe
+#include "StdAfx.h"   // precompiled header (build.json "pch")
 #include "SoundCmd.h"
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixCrashDiveAlarm, 1)   // A3-G2-21
@@ -34,7 +34,7 @@ inline CSonarStation *PlayerHydrophone()
 {
     return g_pSubWeapon ? g_pSubWeapon->m_pSonarStation : 0;
 }
-SoundCmd::SoundCmd(sRuntimeInstance **list) : InOutCmd(list) { m_listener = 0; m_hydrophoneOn = true; }   // inlined into CreateInstance; FITTED: defined here it emits the vftable members before Reset, as in sh3.exe
+SoundCmd::SoundCmd(sRuntimeInstance **list) : InOutCmd(list) { m_listener = 0; m_hydrophoneOn = true; }
 // FUNCTION: SH3 0x00514620
 void SoundCmd::Reset()
 {

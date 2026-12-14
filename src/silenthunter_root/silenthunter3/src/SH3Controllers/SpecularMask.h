@@ -1,7 +1,6 @@
 // SpecularMask.h - the "SpecularMask" controller: once, gives its material a pixel shader that
-// masks the specular light where alpha < 1, then removes itself (__FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\sh3controllers\SpecularMask.h"; EngAlloc lines 25 (Clone)
-// and 34 (CreateInstance) must stay).  Names not attested except the class name.
+// masks the specular light where alpha < 1, then removes itself (name attested by __FILE__).  Names
+// not attested except the class name.
 #ifndef SH3CONTROLLERS_SPECULARMASK_H
 #define SH3CONTROLLERS_SPECULARMASK_H
 #include "SH3CtlCommon.h"

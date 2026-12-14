@@ -21,7 +21,7 @@
 #define CP_CAREER_COUNT_GRADES()
 #define CP_CAREER_NULL_GRID(baseName)
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
+#include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the radio log m_log2
 
@@ -253,7 +253,7 @@ bool PatrolsFileExists()
 // needs room under NrMaxPO and enough seamen left over NrMinSeamen (slots 30..32 never qualify);
 // petty officer -> officer (grade 5 -> 6) the same with NrMinOff / NrMaxOff.  Grade 8 is the top.
 STAB_SWITCH(FixPromotionMarks, 1)   // SH3A-25 (the same switch in PageBarracks.cpp ShowQualPage)
-// FUNCTION: SH3 0x0043ea60 (the reloads of g_CrewRanges[k].last / mode / counters: the flag store through `crew' and the former CrewData overlay; the per-arm experience tests: the merged `jmp' tail)
+// FUNCTION: SH3 0x0043ea60
 int MarkPromotions()
 {
     int n = 0; SCrewRec* crew = g_crew;
@@ -268,7 +268,7 @@ int MarkPromotions()
         for (int j = g_CrewRanges[k].first; j < g_CrewRanges[k].last; j++) {
             if (g_crew[j].id == -1 || !g_crew[j].m_patrols)
                 continue;
-            // the experience test and flag store in each arm (sh3.exe cross-jumps the copies); FITTED: through `crew', the id test on g_crew
+            // the experience test and flag store in each arm
             int g = crew[j].m_grade;
             if (g < 2) {
                 if (crew[j].m_exp >= g_crewExperience[crew[j].m_grade + 1]) { crew[j].m_prom = true; n++; }
@@ -301,7 +301,7 @@ int MarkPromotions()
 // m_da[0..8] is the per-member "may take this qualification" mask: all set, then the
 // qualifications already held (list[0..count)) cleared.  Officers (records 0..12) can hold up to
 // three; petty officers (grade >= 3) in the category ranges only one.
-// FUNCTION: SH3 0x0043ebb0 (recipe 13: writes through the `crew' alias of g_crew make cl reload g_CrewRanges[k].last, as the original; FITTED mix of alias and global forms)
+// FUNCTION: SH3 0x0043ebb0
 bool InitQualificationFlags()
 {
     bool any = false; SCrewRec* crew = g_crew;
@@ -564,7 +564,7 @@ void CountCrewGrades(int* a, int* b, int* c)
 // Counts the dead crew (kind 2) by class: officers (grade >= 6) -> *a, petty officers
 // (grades 3..5) -> *b, seamen (grades 0..2) -> *c.  StartNewPatrol stores the three counts in the
 // patrol record as OffDead / PODead / SeamenDead.
-// FUNCTION: SH3 0x00440290 (g_CampaignMode is re-read after the counter stores: the former CrewData overlay; the officer test in two arms as CountCrewGrades)
+// FUNCTION: SH3 0x00440290
 void CountRatingGrades(int* a, int* b, int* c)
 {
     *c = 0;
@@ -606,7 +606,7 @@ void CountRatingGrades(int* a, int* b, int* c)
 // FUNCTION: SH3 0x00440390
 inline void CountNewSkill(int slot, int idx, int* count, bool qualified)   // inline: CountCrewQualifications' `false' calls are inlined (sh3.exe aligns the dead loop's label)
 {
-    SCrewRec* crew = g_crew;    // local alias of the global for the loop (codegen-recipes item 27)
+    SCrewRec* crew = g_crew;    // local alias of the global for the loop
     if (g_crew[slot].m_medalIdx[idx] == idx)
         return;
     if (!g_crew[slot].m_patrols)
@@ -633,7 +633,7 @@ inline void CountNewSkill(int slot, int idx, int* count, bool qualified)   // in
 // off / po / sea: wounded (kind 1) officers / petty officers / seamen, who are also marked
 // WasWounded.  q0..q8: crew members eligible for crew medal 0..8 (the wounded badge q8 only for
 // the wounded; officer record 10 is skipped in campaign modes 0 and 3).
-// FUNCTION: SH3 0x00440430 (the unqualified checks are inlined CountNewSkill(.., false) calls: sh3.exe aligns the labels after them, which are the dead loop's; the mode reloads after the record stores come from the former CrewData overlay)
+// FUNCTION: SH3 0x00440430
 void CountCrewQualifications(int* off, int* po, int* sea, int* q8, int* q7, int* q6, int* q3, int* q2,
                              int* q1, int* q0)
 {
@@ -742,7 +742,7 @@ int FindFreeCrewSlot(int side)
 }
 
 // Sets the crew slot ranges and counts the crew per grade (career start).
-// STUB: SH3 0x00440900 (535 of 535 bytes; fableS6 / S7: InitCrewRanges' statements as the head, the quota through a second counter n (two pointer induction variables), the officers counted per arm as in CountCrewGrades (g_nOfficers is then the promoted counter); left, ONE fact: sh3.exe reads g_CrewRanges[k].last in the guard and again for the trip count, ours keeps the optimizer's bound variable in a register and the campaign mode in esi; oracle `ben:182:-1:0')
+// FUNCTION: SH3 0x00440900
 void PrepareCareerStart()
 {
     g_nOfficers = 0;
@@ -988,7 +988,7 @@ void UpdateCareerRank()
 // Base location ids are menu string ids offset by 750 (m_startLocation + 750 is the string of the port).
 // The description is menu string 0x2e filled with the boat name, position, heading, patrol area,
 // port and end location.  Career modes only (g_gameMode 1 or 7).
-// FUNCTION: SH3 0x004412d0 (the two double stores are a FITTED loop of two (cur*0xba qword index); the `crt' local for the port string id gives sh3.exe's scratch-register phase from the port block on (fmt stored right after GetString(0x2e)))
+// FUNCTION: SH3 0x004412d0
 void UpdateCareerStatus()
 {
     if (g_gameMode == 1 || g_gameMode == 7) {
@@ -997,7 +997,7 @@ void UpdateCareerStatus()
         GIC()->m_patrols[career][cur].m_desc[0] = 0;
         GIC()->m_careers[career][cur].m_16c = GIC()->m_crtPort;
         GIC()->m_patrols[career][cur].m_endLocation = GIC()->m_startLocation + 750;
-        for (int k = 0; k < 2; k++)     // FITTED loop of two (0x4413a7: `imul eax, cur, 0xba` qword index)
+        for (int k = 0; k < 2; k++)     // the two doubles m_170, m_178
             (&GIC()->m_careers[career][cur].m_170)[k] = (&GIC()->m_departurePointLong)[k];
         GIC()->m_careers[career][cur].m_departurePointHeading = GIC()->m_departurePointHeading;
         if (GIC()->m_careers[career][cur].m_16c != GIC()->m_startLocation)
@@ -1195,7 +1195,7 @@ static int StabLastFlotilla(int sel)
     return best;
 }
 
-// FUNCTION: SH3 0x00442760 (`last' and `end' computed before the test: sh3.exe's `dec' of the period index, no flotilla pointer; the -1 fill with its own counter copied from n)
+// FUNCTION: SH3 0x00442760
 void UpdateCareerAfterDays()
 {
     int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
@@ -1236,7 +1236,7 @@ void UpdateCareerAfterDays()
 }
 
 // Fills CGameInfo::m_flotList with the flotillas available at the career date.
-// FUNCTION: SH3 0x00442980 (`end' computed before the test, as UpdateCareerAfterDays)
+// FUNCTION: SH3 0x00442980
 void UpdateAvailableFlotillas()
 {
     int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
@@ -1252,7 +1252,7 @@ void UpdateAvailableFlotillas()
 // Checks that the selected flotilla exists at the career date; otherwise rebuilds the flotilla
 // list and selects (with a message) the first flotilla available.  Then moves the base when the
 // flotilla relocated (with a message).
-// STUB: SH3 0x00442a80 (`last'/`end' before the first test as UpdateCareerAfterDays and a `year' local give sh3.exe's first block; lastf and the scan's end date `endf' inside the n loop (sh3.exe hoists both after the nbDate guard and keeps GIC() in eax across the n loop); left: ours keeps GIC() in a frame slot across the scan's back edge (frame 4 bytes larger), the final loop's registers)
+// FUNCTION: SH3 0x00442a80
 void UpdateCareerDate()
 {
     char text[100];
@@ -1332,7 +1332,7 @@ void UpdateCareerDate()
 }
 
 // Moves the career's base when the selected flotilla relocated at the career date (with a message).
-// FUNCTION: SH3 0x00443060 (the date computed in the loop from year/month locals: cl hoists it after the zero-trip test and keeps it in memory, as sh3.exe; s/e locals as CPageCareerMain::UpdateBase)
+// FUNCTION: SH3 0x00443060
 void UpdateFlotillaBase()
 {
     int flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
@@ -1359,7 +1359,7 @@ void UpdateFlotillaBase()
 }
 
 // Moves the end location of a patrol of the career to the base its flotilla used at the end date.
-// FUNCTION: SH3 0x00443250 (0x443060's form: the date computed in the loop from year/month locals (year, flot, month: sh3.exe's load order), s/e locals)
+// FUNCTION: SH3 0x00443250
 void UpdateFlotillaBase(int career, int patrol)
 {
     int year = GIC()->m_patrols[career][patrol].m_endYear;
@@ -1391,7 +1391,7 @@ extern float g_lastHull;                        // 0x566a28
 void CountRatingGrades(int* a, int* b, int* c); // 0x440290
 
 // Ends the current patrol: grows the patrol / career tables when full, fills in the patrol
-// record (dates, crew counts, medals, promotions), saves Patrols.cfg and the career. FITTED: the grown size is an int local in its own block in the four alloc loops.
+// record (dates, crew counts, medals, promotions), saves Patrols.cfg and the career.
 // The per-career patrol and career tables (111 careers) grow in steps of 25 records.
 // Crew medal budget of the patrol (SPatrol::m_5f1c, order 2nd class cross, 1st class cross,
 // German cross, Knight's cross, front clasp, U-boat badge, wounded badge), basic.cfg

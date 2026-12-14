@@ -2,13 +2,9 @@
 // objectives, triggers, events, ordnance) and its loading, saving, lookup and editing.
 // The inline default constructors of the trigger and event classes are first used (and so
 // emitted) here.
-//
-// (SIMDATA-A.  Open DIFFs: FilterMissionByDates, UpdateUnitsConfiguration, the copy
-// constructor, AddUnitsToGroupFromRandomEntry, SaveDestroyedNames, SaveLayer -- register/stack
-// allocation; see TU_MAP.md.)
 #include "StdAfx.h"
 #include "SimExternalData.h"
-// <map> outside the PCH (UnitNames.cpp, re/docs/simdata.md "Fourth pass")
+// <map> outside the PCH (see UnitNames.cpp)
 #include "NamesMap.h"   // TNamesMap (with <map>)
 #include "../Stability/Stability.h"
 #include "SimDataIni.h"   // Ini
@@ -102,9 +98,8 @@ void CMission::LoadDestroyedNames(CIniFile *ini)
     }
 }
 
-// (0x100065f0 is the out-of-line COMDAT of SimExternalData.h's inline IsOrdnanceType(int),
-// called from Platforms.cpp and UnitsRoster.cpp; the linker took Mission.obj's copy, but no
-// function here references it out of line yet -- not annotated, see TU_MAP.md.)
+// (0x100065f0 is the out-of-line copy of SimExternalData.h's inline IsOrdnanceType(int),
+// called from Platforms.cpp and UnitsRoster.cpp.)
 
 // FUNCTION: SIMDATA 0x10006610
 // std::_Tree<...>::_Min (CUnitNamesMap's multimap)

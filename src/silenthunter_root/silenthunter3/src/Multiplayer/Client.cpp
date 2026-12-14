@@ -4,8 +4,8 @@
 // (CreateGameClient, +0xC8), keeps the player list (8 SPlayerIds), the session description, three
 // barriers and a queue of received user messages, and implements the library's callback interface.
 // No /GS, no /EHsc: the EH frames in this range are the try/catch(...) blocks of the STL headers,
-// which cl 13.10 compiles without /EHsc as well (docs/multiplayer.md, fourth pass).  The file transfer and
-// the STL after 0x10002e20 are FileTransfer.cpp (fifth pass).
+// which cl 13.10 compiles without /EHsc as well (docs/multiplayer.md).  The file transfer and
+// the STL after 0x10002e20 are FileTransfer.cpp.
 //
 // Game view: this is the player's connection to a running multiplayer session.  The game reaches it
 // through sRuntimeInstance::Message with an interface ID (players 0xAB0550BA, connection 0xAB0440BA,
@@ -52,7 +52,7 @@ struct SStartInfo
     int   m_nParam;             // +0x04
     unsigned short m_nPlayers;  // +0x08
     SPlayerId m_Players[8];     // +0x0C
-    SStartInfo() {}     // FITTED: an in-class constructor puts ??_H (0x10001000) first in the object
+    SStartInfo() {}
     void Serialize(CMPStream *s);                           // 0x10002350
 };
 
@@ -118,10 +118,6 @@ private:
 #define STAB_BARRIER0_LIMIT     120000u
 #define STAB_BARRIER_LIMIT      900000u
 #define STAB_BARRIER_LOG        30000u
-
-// The functions are defined in address order (twenty-first pass): the original emits every
-// CClient member at its place in the file, so none of them is an in-class body but GetClassID,
-// IsKindOf (vftable-only: after the constructor) and the ICF-folded empty callbacks.
 
 // Interface query: the engine message with an interface ID returns that interface of the client.
 // FUNCTION: MULTIPLAYER 0x10001030
@@ -325,8 +321,8 @@ int CClient::SendNetChunk(void *data, unsigned int size, bool reliable, unsigned
     return Send(data, size, GetIdBySlot(to), flags | 2);
 }
 
-// The engine's operator new/delete (Kernel/EngOperators.h): the original emits them after SendNetChunk
-// (0x100014b0 operator new and new[], ICF; 0x100014d0 operator delete).
+// The engine's operator new/delete (Kernel/EngOperators.h): 0x100014b0 operator new and new[] (one
+// body, ICF), 0x100014d0 operator delete.
 // FUNCTION: MULTIPLAYER 0x100014b0
 // operator new[] (??_U, EngOperators.h)
 // FUNCTION: MULTIPLAYER 0x100014d0
@@ -559,8 +555,7 @@ void CClient::OnGameStopped()
 }
 
 // The interfaces' ??_G (0x10001c50 IClientBarriers, 0x10001c70 IClientPlayers, 0x10001c90
-// IClientConnection, 0x10001cb0 IClientMessages) are byte-identical but for the vftable: not
-// annotated (sh3match cannot tell them apart; they are spliced from the blob).
+// IClientConnection, 0x10001cb0 IClientMessages) are identical but for the vftable: not annotated.
 
 // FUNCTION: MULTIPLAYER 0x10001cd0
 // CClientClass::GetClassID (ICF with CClient::GetClassID)
@@ -642,8 +637,7 @@ bool CClient::Kick(int id)
 }
 
 // Flags: 0x80 any type, 0x200 return a copy (the message keeps its data), 0x100 leave the message
-// queued (twenty-seventh pass, logic fix: the original tests `test ch, 2` / `test ch, 1`, i.e. 0x200 and
-// 0x100; this file had 2 and 1).  FITTED: the search loop's `goto found` form and the `next` local.
+// queued (the original tests `test ch, 2` / `test ch, 1`, i.e. 0x200 and 0x100).
 // FUNCTION: MULTIPLAYER 0x10001eb0
 short CClient::Receive(unsigned char *type, char **data, short *size, unsigned short *from, int flags)
 {
@@ -1124,6 +1118,6 @@ void CClient::OnReceive_UserMessage(unsigned short from, unsigned char type, cha
 // FUNCTION: MULTIPLAYER 0x1004dd60
 // atexit destructor thunk of g_ClientClass
 
-// Compiler-generated helpers (bound by sh3match):
+// Compiler-generated helpers:
 // FUNCTION: MULTIPLAYER 0x10001000
 // `vector constructor iterator' (??_H)

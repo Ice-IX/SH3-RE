@@ -1,4 +1,4 @@
-// SimUnitNet.h - the network controllers of the units (FITTED file, class and member names).
+// SimUnitNet.h - the network controllers of the units (file, class and member names are ours).
 // Their out-of-line members are TU 30 (SimNet.cpp, 0x10027170-0x1002cd8f); their ctors,
 // GetClassID/IsKindOf and dtors are inline COMDATs emitted with the first unit object that uses
 // them (Airplane, 0x10002cf0-0x10002fff).  re/docs/sh3sim.md.
@@ -9,7 +9,7 @@
 #define SIMUNITNET_CLASSID      0x2DD7CB01
 #define SIMHYDRONET_CLASSID     0x2EDD9D43
 
-// A net message's resend setup: the master resends it every `period` seconds.   // FITTED
+// A net message's resend setup: the master resends it every `period` seconds.
 // `resend` is the short period of a burst (SimNetDue, SimNet.cpp: m_n24 sends left in the burst);
 // the master starts with one burst send so a new object is announced at once.
 inline void SimNetSetup(CSimTargetMsg *m, float period, float resend, CSimNetCtl *net)
@@ -24,8 +24,8 @@ inline void SimNetSetup(CSimTargetMsg *m, float period, float resend, CSimNetCtl
 }
 inline void SimNetSetup(CSimTargetMsg *m, float period, CSimNetCtl *net) { SimNetSetup(m, period, 0.25f, net); }
 
-// Post a net message to the net controller's ID (0x10023950, SimNetEx.cpp: net ecx, message eax;
-// the other senders inline the same code).   // our name; FITTED noinline (one caller)
+// Post a net message to the net controller's ID (0x10023950, SimNetEx.cpp; the other senders
+// inline the same code).   // our name
 void SimNetPost(CSimNetCtl *net, CSimTargetMsg *m);
 
 // The net side of a CSimUnitBase (0x128 bytes, vftable 0x10033920; created by
@@ -38,7 +38,7 @@ public:
     float      m_v110[3];                   // +0x110 remote copy: position correction still to blend in (m)
     float      m_v11C[3];                   // +0x11C remote copy: rotation correction (angles, rad)
 
-    inline CSimUnitNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { Refresh(); }   // FITTED forceinline: inlined in every caller in the original
+    inline CSimUnitNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { Refresh(); }
     virtual unsigned int GetClassID() { return SIMUNITNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMUNITNET_CLASSID || CSimNetCtl::IsKindOf(id); }
     virtual void Action(float dt);                                          // 0x100271e0
@@ -48,7 +48,7 @@ public:
 };
 
 // The net side of an obj_Hydro (vftable 0x10033b98): adds the hydrostatics message.  Its ctor
-// is out of line (0x10002d30, this eax, controller ebx: called by Hydro, Ship and Airplane).
+// is out of line (0x10002d30: called by Hydro, Ship and Airplane).
 class CSimHydroNet : public CSimUnitNet
 {
 public:
@@ -66,7 +66,7 @@ public:
 #define SIMAIRPLANENET_CLASSID  0x2DD7CA03
 
 // The net side of a unit_Airplane (0x1e8 bytes, vftable 0x10033848): adds the command message.
-// Ctor 0x10002ea0 (this edi, controller ebx), dtor 0x10002f90 (this edi).
+// Ctor 0x10002ea0, dtor 0x10002f90.
 class CSimAirplaneNet : public CSimHydroNet
 {
 public:
@@ -84,7 +84,7 @@ public:
 #define SIMSHIPNET_CLASSID      0x2DD7CA02
 
 // The net side of a unit_Ship (0x1d8 bytes, vftable 0x100344e0): adds the ship command message.
-// Ctor 0x10006650 (this edi, controller ebx), ??_G 0x10006710, dtor 0x10006730 (this edi).
+// Ctor 0x10006650, ??_G 0x10006710, dtor 0x10006730.
 class CSimShipNet : public CSimHydroNet
 {
 public:
@@ -102,7 +102,7 @@ public:
 #define SIMSUBNET_CLASSID       0x2DD7CA04
 
 // The net side of a unit_Submarine (0x230 bytes, vftable 0x10034940): adds the depth message.
-// Ctor 0x10008530 (this eax, controller ecx), ??_G 0x10008620 (this edi).
+// Ctor 0x10008530, ??_G 0x10008620.
 class CSimSubNet : public CSimShipNet
 {
 public:

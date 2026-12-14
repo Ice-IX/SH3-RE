@@ -7,7 +7,7 @@ int g_KeyCmdLink;
 // FUNCTION: SH3 0x0051bca0  dynamic initializer
 // FUNCTION: SH3 0x0051cf40  atexit destructor
 KeyCmdClass g_KeyCmdClass;
-void KeyCmd::Execute(int, int, int, int) {}  // FITTED: out of class here (emission order)
+void KeyCmd::Execute(int, int, int, int) {}
 // Runtime class (DECLARE_INOUTCMD_CLASS in KeyCmd.h):
 // FUNCTION: SH3 0x00516110
 // KeyCmdClass::GetClassID
@@ -88,7 +88,7 @@ void KeyCmd::Update()
     unsigned char mods = (input->IsMouseEnabled() ? KEYMOD_MOUSE : KEYMOD_NOMOUSE) | shift | ctrl;
 
     for (int i = 0; i < m_nbKeys; i++) {
-        KeyCommand *k = &m_keys[i]; float *keys = input->keys;  // FITTED keys local: key*4 CSE'd (shl)
+        KeyCommand *k = &m_keys[i]; float *keys = input->keys;
         if ((keys[k->key] - SINPUT_PREV(input)[k->key]) * keys[k->key] > 0.0f) {
             // just pressed
             if (k->Matches(mods))
@@ -99,4 +99,4 @@ void KeyCmd::Update()
                 SH3Commands::PostCommand(k->cmd, *(int *)&input->keys[k->key], 0, 0);
         }
     }
-} inline bool KeyCommand::Matches(unsigned char m) { if (mods & 0xF0) return mods == m; if (!((mods ^ m) & 0x0F)) return true; return false; }  // FITTED (emission order, codegen-recipes item 109): Matches (true is the je target in KeyCmd::Update); the late chains
+} inline bool KeyCommand::Matches(unsigned char m) { if (mods & 0xF0) return mods == m; if (!((mods ^ m) & 0x0F)) return true; return false; }

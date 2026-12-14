@@ -1,8 +1,8 @@
 // DamageMessages.cpp - the last game object of SH3Collisions.act (0x100156e0-0x10017207): three
 // hierarchy helpers and the network messages' creators (.data 0x10020268-0x1002028b, registered by
-// the last nine dynamic initializers) and members.  FITTED: the file name (the image has no
-// __FILE__ strings; the object comes after TerrainCollider.obj, so it is not in the alphabetical
-// order of the other TUs) and every helper name.
+// the last nine dynamic initializers) and members.  The file name and every helper name are ours
+// (the image has no __FILE__ strings; the object comes after TerrainCollider.obj, so it is not in
+// the alphabetical order of the other TUs).
 #include "../Kernel/Kernel.h"
 #include "../Utils/Utils.h"
 #include <math.h>
@@ -51,9 +51,7 @@ float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      //
     v[1] = p2[1] - p1[1];
     v[2] = p2[2] - p1[2];
     TransformPoint(c, tr, s2);
-    // FLOAT_RESTORE.md (2026-11-30): the three differences c - s1 first (an array: the original spills d[2] to
-    // its frame as a float before subtracting v[2]), then a = d - v into c; the early returns give the original's
-    // block order.  x87 (and masked text) equal to the original.
+    // the three differences c - s1 first (float-rounded, as the original), then a = d - v into c
     float d[3];
     d[0] = c[0] - s1[0];
     d[1] = c[1] - s1[1];
@@ -62,7 +60,7 @@ float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      //
     c[1] = d[1] - v[1];
     c[2] = d[2] - v[2];
     float b = (c[2] * v[2] + c[1] * v[1]) + c[0] * v[0];     // (the original's groupings, also below)
-    // P7: the NaN-aware compare forms of the original (the returns are their negations: NaN goes on as there),
+    // the NaN-aware compare forms of the original (the returns are their negations: NaN goes on as there),
     // and the radius sum as a float of its own (r)
     if (b >= 0.0f)
         return 1.0f;
@@ -87,7 +85,7 @@ bool IsSubmerged(sObject *obj, unsigned int flags)      // our name
         for (int i = 0; i < 2; i++, x += 3) {
             float *z = &g->bboxMin[2];
             for (int j = 0; j < 2; j++, z += 3)
-                if ((*z * y[2] + *x * y[0]) + *top * y[1] + y[3] > 0.0f)     // P7: the original's grouping
+                if ((*z * y[2] + *x * y[0]) + *top * y[1] + y[3] > 0.0f)     // the original's grouping
                     return false;
         }
     }
@@ -257,7 +255,7 @@ void CAmmoDamageMessage::Serialize(CMsgStream *s_)
     s->SerializeShort((unsigned short *)&m_nAttacker);
 }
 
-// Template and in-class members (bound by sh3match):
+// Template and in-class members:
 // FUNCTION: SH3COLLISIONS 0x10015a10
 // FUNCTION: SH3COLLISIONS 0x10015a20
 // FUNCTION: SH3COLLISIONS 0x10015a30

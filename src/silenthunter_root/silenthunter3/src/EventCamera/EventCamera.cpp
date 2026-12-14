@@ -1,12 +1,10 @@
-// EventCamera.cpp - the event camera (EventCamera.act, __FILE__ .\EventCamera.cpp).
-// EngAlloc lines 46-51, 203, 265, 419 and 421 must stay.
+// EventCamera.cpp - the event camera (EventCamera.act).
 #include <string.h>
 #include <math.h>
 #include "EventCamera.h"
 #include "../FileManager/FileManager.h"
 #include "../Utils/Utils.h"
 #include "../Stability/Stability.h"
-// Definition order and the late inlines (Detach, OnHit, UpdateEnabled, ~EventProps) fix cl's emission order: re/docs/eventcamera.md.
 char s_szEventEnum[] = "enum {NONE = 0, TORPLAUNCH_LFT = 2, TORPLAUNCH_RGT, TORPEDOCRUISE, TORPEDOTARGET, TORPEDOIMPACT_FL, TORPEDOIMPACT_FR, TORPEDOIMPACT_BL, TORPEDOIMPACT_BR, DEPTHCHARGE, SHIPSINK, PLANETORPFIRE, PLANESINK, PLANEEXPLOSION, END_UNDERWATER, END_SURFACE, DEPTHCHARGES_LAUNCH}";
 
 // FUNCTION: EVENTCAMERA 0x10001000
@@ -137,9 +135,6 @@ void sCameraShake::Update(float dt)
 // Camera shake (sCameraShake): a triangle-wave rotation about each axis with random signs
 // and weights (X 0.4..0.6, Y 0.8..1.0, Z 0.35..0.5); magnitude, frequency and duration are
 // randomized by +-20%; the amplitude decays as (1.008 - t^2) over the duration.
-//
-// (The comment lines of this block are line-number padding: the EngAlloc calls on lines 203,
-// 265, 419 and 421 must keep their original __LINE__ values.)
 // ---------------------------------------------------------------------------------------
 inline void Detach(sObject *obj, sObject *parent);   // defined after StartEvent
 inline CEventCameraClass::CEventCameraClass()
@@ -382,7 +377,7 @@ void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
         ctl->Reset();
     m_bActive = true;
 }
-// Puts a start waypoint back below its waypoint object (inlined into StartEvent, which it defers).
+// Puts a start waypoint back below its waypoint object (inlined into StartEvent).
 inline void Detach(sObject *obj, sObject *parent)
 {
     if (obj) { obj->ChangeParent(parent, true); obj->local.Init(true, true); obj->local.flag = true; obj->UpdateMatrix(1); obj->refcount--; }

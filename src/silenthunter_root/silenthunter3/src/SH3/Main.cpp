@@ -24,10 +24,10 @@
 #define MOD_LAYOUT_W(w)                     w
 #define MOD_LAYOUT_H(h)                     h
 #endif
-#include "../Stability/StabFile.h"     // (before the #line: no __LINE__ below moves)
-#include "../Stability/StateDump.h"    // [Debug] StateDump (before the #line as well)
+#include "../Stability/StabFile.h"
+#include "../Stability/StateDump.h"    // [Debug] StateDump
 #include <stdlib.h>                     // atexit (A3-G1-14)
-#include "../Modernization/FloatState.h"   // SH3_FRAME_MXCSR (STAGE3_PLAN 3b; before the #line as well)
+#include "../Modernization/FloatState.h"   // SH3_FRAME_MXCSR (STAGE3_PLAN 3b)
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 static bool s_bDeviceGone = false;      // KRN-70: the game was closed because the device could not be restored
 // A3-G1-14 (A): WinMain switches the screen saver off system-wide and restored it only at its own end; the
@@ -56,8 +56,7 @@ CExeDir::CExeDir()
     SetCurrentDirectoryA(m_path);
 }
 
-// Global names were chosen so that cl's hash-ordered .bss layout reproduces the
-// original addresses (see re/tools/sh3_bssorder.py); the real names are unknown.
+// Global names are ours; the real names are unknown.
 CWindow* g_Window;          // 0x543c10
 HINSTANCE g_Instance;       // 0x543c14
 bool g_bRecord;             // 0x543c18 sequence capture: every 4th frame to Sh3_Seq###_######.bmp

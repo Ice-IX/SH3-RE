@@ -1,5 +1,4 @@
-// CityLights.cpp - "CityLights" and "MinRenderDim" (SH3Controllers.act, __FILE__ .\CityLights.cpp;
-// EngAlloc lines 23, 24 and 90 must stay).
+// CityLights.cpp - "CityLights" and "MinRenderDim" (SH3Controllers.act).
 #include "CityLights.h"
 #include "../Stability/Stability.h"
 // luminance weights of the light colour (.data 0x1001f10c; names not attested)
@@ -65,7 +64,6 @@ MinRenderDimClass::MinRenderDimClass()
 // combine mode is set and the light is searched: the first light (class 13) in the hierarchy of
 // the owner's parent object (or of the owner); 255 / (Night - Day) is cached then, so the two
 // intensities only take effect when the controller starts.
-// (The comment lines here pad the EngAlloc calls to their original lines 23, 24 and 90.)
         new(__FILE__, __LINE__) CCopyProp("MinRenderDim", "float", "Minimum render dimension(bsphere diameter), in pixels", (void *)offsetof(MinRenderDim, m_fMinDim), 4, 0));
 }
 ENG_ASSERT_OFFSET(MinRenderDim, m_fMinDim, 0x40);

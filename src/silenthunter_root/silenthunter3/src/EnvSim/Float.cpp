@@ -1,13 +1,11 @@
 // Float.cpp - the floating action controller (EnvSim.act, __FILE__ .\Float.cpp,
 // 0x10003630-0x10003ae6; VectorTransform 0x10003630 comes from EnvSim.h).
-// EngAlloc lines 27 and 28 are attested: keep them in place.
 #include "Float.h"
 #include <math.h>
 // "Float": glues an object to the animated sea surface (e.g. a buoy or a floating effect): each
 // tick its height is the water height at its x/z (the game's wave field, game root +0x2A8) plus
 // FloatingHeight, it is kept upright (Y up, heading preserved), and a vertical move is turned into
 // a forward/back slide by tan(90 - ShipFrontAngle) so a sloped bow rides over the waves.
-// (The '//' lines keep the EngAlloc __LINE__ values in place.)
 // FUNCTION: ENVSIM 0x10003690
 FloatClass::FloatClass()
 {
@@ -73,7 +71,7 @@ void Float::Action(float dt)
     GetMatrix(w.m, up, fwd, (GetMatrixMode)3);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10003630
 // VectorTransform (EnvSim.h)
 // FUNCTION: ENVSIM 0x10003a40

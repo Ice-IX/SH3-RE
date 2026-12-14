@@ -1,5 +1,5 @@
 // SessionDesc.h - the session description of a client (reconstruction; the original header is not attested).
-// FITTED: the names.  The members are defined in SessionInfo.cpp (Clear / Pack / Unpack / the ctor); the empty
+// The names are ours.  The members are defined in SessionInfo.cpp (Clear / Pack / Unpack / the ctor); the empty
 // destructor is IcfFolds.cpp's (folded into 0x100085e0 by the original's link).  Client.cpp holds one
 // (CClient::m_Session).
 #ifndef MULTIPLAYER_SESSIONDESC_H

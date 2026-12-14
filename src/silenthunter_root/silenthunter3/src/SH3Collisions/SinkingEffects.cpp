@@ -36,7 +36,7 @@ public:
         m_n40 = 0; m_n44 = 0; m_nDebris = 0; m_bStarted = false;
         m_pOwner = owner;
     }
-    inline CSinkingEffects(CSinkingEffects &other) : sController(other)     // FITTED: __forceinline
+    inline CSinkingEffects(CSinkingEffects &other) : sController(other)
     {
         m_pOwner = other.m_pOwner;
         m_n40 = 0; m_n44 = 0; m_nDebris = 0; m_bStarted = false;
@@ -166,7 +166,7 @@ void CSinkingEffects::Action(float dt)
     }
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x10012f20
 // CSinkingEffects::Clone
 // FUNCTION: SH3COLLISIONS 0x10012f70

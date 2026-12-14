@@ -34,10 +34,9 @@ unsigned int CSimNetCtl::GetClassID()
     return SIMNETCTL_CLASSID;
 }
 
-// The resend timer of a periodic message (message esi, dt on the stack): true when it is due.
+// The resend timer of a periodic message: true when it is due.
 // A burst (m_n24 > 0) uses the short period; its last send restarts the long one at a random
-// phase.   // our name; FITTED __stdcall: the original pops dt itself (ret 4, an LTCG custom
-// convention of a helper with 8+ callers); our link has three callers and would make it cdecl.
+// phase.   // our name
 // FUNCTION: SH3SIM 0x1002cda0
 bool __stdcall SimNetDue(CSimMsg *m, float dt)
 {
@@ -66,7 +65,7 @@ CSimNetCtl::CSimNetCtl(CSimController *ctl) : sController((sRuntimeInstance **)&
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 #include "../Sim/SimScene.h"   // CGameSim (ours)
 
-// A scene position as a geodetic CEarthCoords (stream eax, net on the stack, v edi, scaled bl).   // our name
+// A scene position as a geodetic CEarthCoords.   // our name
 // FUNCTION: SH3SIM 0x1002ce60
 void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled)
 {
@@ -88,7 +87,7 @@ void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled)
     }
 }
 
-// The target's pose: position and angles (net ecx, controller eax, stream on the stack).   // our name
+// The target's pose: position and angles.   // our name
 // FUNCTION: SH3SIM 0x1002cf70
 void SimSerPose(CSimNetCtl *net, CSimController *ctl, CMsgStream *s)
 {
@@ -105,8 +104,7 @@ void SimSerPose(CSimNetCtl *net, CSimController *ctl, CMsgStream *s)
     }
 }
 
-// The ammunition's link target as its net controller's ID, then the bool +0x9c (stream edi,
-// controller on the stack).   // our name
+// The ammunition's link target as its net controller's ID, then the bool +0x9c.   // our name
 // FUNCTION: SH3SIM 0x1002d010
 void SimSerLink(CMsgStream *s, CSimController *c)
 {
@@ -257,8 +255,7 @@ int CSimNetCtl::InstantSave(IMessenger *messenger, char const *const file, char 
     return 1;
 }
 
-// A sized block of the stream: a placeholder dword for its length (returns the block's start) ...
-// (stream edx).   // our name
+// A sized block of the stream: a placeholder dword for its length (returns the block's start) ...   // our name
 inline unsigned int SimBlockBeginI(CMsgStream *s)
 {
     unsigned int start = s->pos;
@@ -266,7 +263,7 @@ inline unsigned int SimBlockBeginI(CMsgStream *s)
     return start;
 }
 
-// ... and its end: the length from start is written into the placeholder (stream ecx, start edi).
+// ... and its end: the length from start is written into the placeholder.
 // our name
 inline unsigned int SimBlockEndI(CMsgStream *s, unsigned int start)
 {
@@ -279,13 +276,13 @@ inline unsigned int SimBlockEndI(CMsgStream *s, unsigned int start)
 }
 
 // FUNCTION: SH3SIM 0x1002d400
-unsigned int SimBlockBegin(CMsgStream *s)          // FITTED noinline (out of line in the original, 2 callers; the third call is inline)
+unsigned int SimBlockBegin(CMsgStream *s)
 {
     return SimBlockBeginI(s);
 }
 
 // FUNCTION: SH3SIM 0x1002d440
-unsigned int SimBlockEnd(CMsgStream *s, unsigned int start)   // FITTED noinline (as SimBlockBegin)
+unsigned int SimBlockEnd(CMsgStream *s, unsigned int start)
 {
     return SimBlockEndI(s, start);
 }
@@ -355,7 +352,7 @@ bool SimWriteByte(CMsgStream *s, unsigned char x);                       // 0x10
 #define SIM_UNIT_LIST(u, k) ((&((unit_Ship *)(u))->m_pRacks)[k])     // unit_Ship's racks, K-guns, hedgehogs
 
 
-// A copy of an ammunition prototype in the world, at the world's origin.   // FITTED
+// A copy of an ammunition prototype in the world, at the world's origin.
 inline sObject *SimSpawnAmmo(sObject *proto, sObject *world)
 {
     sObject *o = (sObject *)proto->Clone();
@@ -649,7 +646,7 @@ void CSimHydroNet::Refresh()
 // FUNCTION: SH3SIM 0x10027720
 void CSimHydroNet::Action(float dt)
 {
-    CSimUnitNet:: Action(dt);           // (P10: the space keeps ltcgmatch from taking this call for a definition)
+    CSimUnitNet:: Action(dt);
     obj_Hydro *h = (obj_Hydro *)m_pCtl;
     if (h->m_bMaster) {
         if (fabs(m_Hydro.m_f40 - h->m_f17C) > h->m_f17C * 0.01f)
@@ -677,7 +674,7 @@ int CSimHydroNet::OnNetMessage(CSimMsg *msg)
 // FUNCTION: SH3SIM 0x10027800
 void CSimHydroNet::SerializeState(CMsgStream *s)
 {
-    CSimUnitNet:: SerializeState(s);    // (P10: the space keeps ltcgmatch from taking this call for a definition)
+    CSimUnitNet:: SerializeState(s);
     SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_f17C);
 }
 
@@ -692,7 +689,7 @@ void CSimShipNet::Refresh()
 // FUNCTION: SH3SIM 0x100278c0
 void CSimShipNet::Action(float dt)
 {
-    CSimHydroNet:: Action(dt);          // (P10: the space keeps ltcgmatch from taking this call for a definition)
+    CSimHydroNet:: Action(dt);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     if (u->m_bMaster && u->m_nRecs) {
         if (fabs(m_Cmd.m_fOrder - u->m_Rudders.m_f20[0]) > 0.052359875f
@@ -736,7 +733,7 @@ int CSimShipNet::OnNetMessage(CSimMsg *msg)
     return CSimHydroNet::OnNetMessage(msg);
 }
 
-// One of unit_Ship's records (stream esi, ship ebx, index eax).   // our name
+// One of unit_Ship's records.   // our name
 // FUNCTION: SH3SIM 0x10027ad0
 void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
 {
@@ -767,7 +764,7 @@ void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
 // FUNCTION: SH3SIM 0x10027b80 CSimShipNet::SerializeState
 void CSimShipNet::SerializeState(CMsgStream *s)
 {
-    CSimUnitNet:: SerializeState(s);    // (P10: the space keeps ltcgmatch from taking this call for a definition)
+    CSimUnitNet:: SerializeState(s);
     SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_f17C);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_Rudders.m_fAngle);
@@ -790,7 +787,7 @@ void CSimNetCtl::SerializeState(CMsgStream *)
 {
 }
 
-// The squared distance of two points.   // FITTED
+// The squared distance of two points.
 inline float SimDist2(const float *a, const float *b)
 {
     float x = a[0] - b[0];
@@ -802,7 +799,7 @@ inline float SimDist2(const float *a, const float *b)
 // FUNCTION: SH3SIM 0x10027d30
 void CSimAirplaneNet::Action(float dt)
 {
-    CSimHydroNet:: Action(dt);          // (P10: the space keeps ltcgmatch from taking this call for a definition)
+    CSimHydroNet:: Action(dt);
     unit_Airplane *a = (unit_Airplane *)m_pCtl;
     if (m_pCtl->m_bMaster) {
         if (fabs(m_Cmd.m_fOrderSpeed - a->m_fOrderSpeed) > 2.5749967f
@@ -844,11 +841,11 @@ int CSimAirplaneNet::OnNetMessage(CSimMsg *msg)
 }
 
 // The ship's state (as CSimShipNet's), the three wings' angles and rates (SAirWing +0x1C..+0x28 of
-// +0x34C), the commanded values and the commanded position.   // FITTED raw offsets (unit_Airplane)
+// +0x34C), the commanded values and the commanded position.   // raw offsets (unit_Airplane)
 // FUNCTION: SH3SIM 0x10027f30
 void CSimAirplaneNet::SerializeState(CMsgStream *s)
 {
-    CSimHydroNet:: SerializeState(s);   // (P10: the space keeps ltcgmatch from taking this call for a definition)
+    CSimHydroNet:: SerializeState(s);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_Rudders.m_fAngle);
     SimSerInt(s, &u->m_Rudders.m_f20[0]);
@@ -879,7 +876,7 @@ void CSimSubNet::Refresh()
 // FUNCTION: SH3SIM 0x100287e0
 void CSimSubNet::Action(float dt)
 {
-    CSimShipNet:: Action(dt);           // (P10: the space keeps ltcgmatch from taking this call for a definition)
+    CSimShipNet:: Action(dt);
     unit_Submarine *u = (unit_Submarine *)m_pCtl;
     if (m_pCtl->m_bMaster) {
         if (fabs(m_Depth.m_fDepth - u->m_f418) > 5.0f)

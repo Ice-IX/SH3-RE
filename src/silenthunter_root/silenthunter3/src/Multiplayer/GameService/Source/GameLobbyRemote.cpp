@@ -188,7 +188,7 @@ short GameLobbyRemote::OnSessionNew(CGSLinkMsg *msg)
     CopyName(m_Session.m_Game, m_Info.m_Game, sizeof(m_Session.m_Game));
     CopyName(m_Session.m_Info, m_Info.m_Info, sizeof(m_Session.m_Info));
     CGSAddress *addr = m_Link.GetAddress();
-    CGSSessionList *list = &m_List;    // FITTED: the list address in ebx (item 20, as GameLobbyLan::OnSession)
+    CGSSessionList *list = &m_List;
     CGSSession *s = list->Find(m_Session.m_Name, m_Session.m_Host);
     if (s) {
         m_Session.m_n238 = s->m_n238 + 1;

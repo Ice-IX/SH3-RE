@@ -132,7 +132,7 @@ inline int MapRankIndexI(int i) { int map[14] = { 0, 1, 2, 2, 2, 3, 4, 5, 6, 7, 
 
 // Moves the crew records into the slot ranges of submarine type `side` (when changing boats);
 // a member that does not fit gets a free slot, or the "no room" message.
-// FUNCTION: SH3 0x004448b0 (the table's 13-value initializer (implicit 14th 0) keeps its stores in the swap loop as sh3.exe, the 14-value one is hoisted and the loop unrolled; `s12' gives the [side*12 + k] quota indexing; [8].last after the firsts as InitCrewRanges; the message per site; both range bounds are re-read after each FindFreeCrewSlot call: that callee is CareerUtils.cpp's, not this object's (codegen-recipes items 101, 116))
+// FUNCTION: SH3 0x004448b0
 void ArrangeCrewForSide(int side)
 {
     SCrewRec tmp;
@@ -468,10 +468,7 @@ void AdvanceCareerDays(int days)
 // to -100 (no slot) and then to the boat's slot layout.  In career modes a random patrol area of
 // the flotilla is picked (one of five for the year and month).
 // The upgrade levels of the year are read in index form, g_subAmmoCfg[idx].m_upgrades[yi][k] at every use
-// (the original folds the symbol into each access: [esi+sym+off]; a named `int* upg` pointer gives
-// `add esi,sym` instead, codegen-recipes item 13), hence the `upg` macro.  The ver/mode locals fix the
-// edx/ecx loads of the g_subAmmoCfg search (as in LoadPlayerSubmarine); the `< 0` blocks come first in
-// SETUPGZ and for upg[4] (branch layout); slot is initialised before comp (store order).
+// (the `upg' macro).
 // FUNCTION: SH3 0x00445b60
 void SetCampaignDate(int a)
 {

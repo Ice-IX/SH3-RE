@@ -1,10 +1,10 @@
 // Logging.cpp -- the patrol log book (log entries saved to an ini file).  TU: 0x4b7940-0x4b7eef (0x4b7940/0x4b7950 precede the __FILE__ use; rdata 0x529ee8-0x529faf). The unit helpers 0x4b7ef0-0x4b851f are UnitUtils.cpp.
 #include "../Stability/Stability.h"
 #include "Logging.h"
-// FUNCTION: SH3 0x004b7950 (last link of an engine auto list, where a new node is appended; defined before LogStrDup as in sh3.exe)
+// FUNCTION: SH3 0x004b7950 -- last link of an engine auto list, where a new node is appended
 sAutoList** GetListTail(sAutoList** pp)
 {
-    if (!pp) return 0;   // hA13: inlined into Load, the constant 0 gives sh3.exe 0x4b7bda its own push path (same value as pp)
+    if (!pp) return 0;
     while (*pp)
         pp = &(*pp)->next;
     return pp;
@@ -39,12 +39,11 @@ void CLogbook::Clear()
 }
 
 
-static const char s_szLogEntrySection[] = "Log Entry %d";   // our name: a plain .rdata object, so it heads the TU's .rdata before the vftables (sh3.exe 0x529ee8)
+static const char s_szLogEntrySection[] = "Log Entry %d";   // name is ours (sh3.exe 0x529ee8)
 
-// (line padding: the two log-entry allocations in Load() are on lines 84/85)
 
 // Reads the log book from an ini file ("Log Entry 0", "Log Entry 1", ... sections).
-// FUNCTION: SH3 0x004b7a80 (hA13: n after the CIniFile ctor, GetListTail returns 0 for a null list, the final n test)
+// FUNCTION: SH3 0x004b7a80
 void CLogbook::Load(const char* file, bool append)
 {
     CIniFile ini(file, false);
@@ -75,7 +74,7 @@ void CLogbook::Load(const char* file, bool append)
         }
         n++;
         sprintf(section, s_szLogEntrySection, n);
-    } if (!n) return;   // FITTED: sh3.exe 0x4b7c84 keeps a dead `test edi,edi` (n) before ~CIniFile; this keeps n in edi with a stack home
+    } if (!n) return;
 }
 
 // FUNCTION: SH3 0x004b7ca0
@@ -139,4 +138,3 @@ CLogEntry* CLogbook::GetEntry(int i)
 // FUNCTION: SH3 0x004b7a20
 // (CLogText::IsKindOf, in-class in Logging.h: a vftable-only inline virtual, emitted after the ctor)
 
-// All functions of the TU are reconstructed and match (0x4b7a80 CLogbook::Load since hA13).

@@ -1,7 +1,6 @@
-// SMicrophone.h - the sound listener controller "Receiver" of Sound.act.  Original name and
-// directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SMicrophone.h",
-// included relative to the TU (EngAlloc line 47, ReceiverClass::New, must stay).  Class and member
-// names are not attested.  re/docs/sound.md.
+// SMicrophone.h - the sound listener controller "Receiver" of Sound.act (name attested by
+// __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SMicrophone.h").  Class and
+// member names are not attested.  re/docs/sound.md.
 #ifndef SOUND_SMICROPHONE_H
 #define SOUND_SMICROPHONE_H
 #include "SSource.h"
@@ -42,7 +41,7 @@ public:
     virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
     {
 
-        return new(__FILE__, __LINE__) SMicrophone(list, id0, id1); //@L47
+        return new(__FILE__, __LINE__) SMicrophone(list, id0, id1);
     }
 };
 

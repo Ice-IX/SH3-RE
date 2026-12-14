@@ -3,7 +3,6 @@
 // Reconstruction: only the file name is attested; every other name is ours.
 #include "GameService.h"
 
-// (These comment lines replace blank padding: the EngAlloc/new lines 27-31 must not move.)
 // One connected player on the server side: its TCP link, the server's UDP socket (m_pServer) and
 // the player's registered UDP address (m_TimerA), 10000-byte buffers for the incoming TCP stream
 // (Poll appends what arrives to m_pSendFifo despite the reconstructed name), the three ciphers,
@@ -40,11 +39,11 @@ ServerPlayer::ServerPlayer(short id, int unused, void *server, int param)
     memset(&m_Stats, 0, sizeof(m_Stats));
 }
 
-// Views of the other library objects (FITTED; the calls bind by address).
+// Views of the other library objects (ours).
 
-#include "GSMessage.h"           // CStaticMessage::WriteMsg 0x1003ef00 (nineteenth pass: was the SGSMessage view)
+#include "GSMessage.h"           // CStaticMessage::WriteMsg 0x1003ef00
 
-char g_GSPacket[0x1000];                                        // 0x1006c060 (.bss after GSResult.cpp's timer; FITTED: defined here)
+char g_GSPacket[0x1000];                                        // 0x1006c060 (.bss after GSResult.cpp's timer)
 void GSLog(const char *fmt, ...);                               // 0x10041430
 
 // FUNCTION: MULTIPLAYER 0x10045830

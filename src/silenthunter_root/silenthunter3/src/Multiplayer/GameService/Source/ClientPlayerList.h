@@ -1,6 +1,5 @@
-// ClientPlayerList.h - the client's list of the session's players (game-service library; FITTED: the
-// header and every name in it).  The list's virtual accessors are defined in the class: they are emitted
-// after the constructor, before the out-of-line members of ClientPlayerList.cpp (0x10040670-0x10040730).
+// ClientPlayerList.h - the client's list of the session's players (game-service library; the header and
+// every name in it are ours).  The list's virtual accessors are defined in the class (0x10040670-0x10040730).
 #ifndef CLIENTPLAYERLIST_H
 #define CLIENTPLAYERLIST_H
 

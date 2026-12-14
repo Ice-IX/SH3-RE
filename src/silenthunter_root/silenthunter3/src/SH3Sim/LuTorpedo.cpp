@@ -14,7 +14,6 @@
 
 static amun_LuTorpedoClass s_LuTorpedoClass;
 
-// (inline members of Torpedo.h emitted in the Torpedo object in the original; our link emits them here)
 // FUNCTION: SH3SIM 0x10020c80 amun_LuTorpedo::GetStraightRun
 // FUNCTION: SH3SIM 0x10020c90 amun_LuTorpedo::SetStraightRun
 // FUNCTION: SH3SIM 0x10020ca0 amun_LuTorpedo::Get128

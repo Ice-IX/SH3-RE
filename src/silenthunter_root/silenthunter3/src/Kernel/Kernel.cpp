@@ -1,23 +1,16 @@
-// Kernel.cpp - stands for Kernel.dll's FIRST LTCG object (real name unknown; chosen name).
+// Kernel.cpp - Kernel.dll's first object (real name unknown; chosen name).
 //
-// That object starts at 0x10001000 with operator delete (= EngFree, ICF) and operator delete[] (LTCG gave
-// it a custom convention: pointer in esi), then emits every header-inline member of the engine
-// classes (0x100010b0-0x10004580, see Kernel.h's KERNEL_EXPORTS view), then its own code: the
-// key-framed controllers (0x10004590-0x10005cc0).  The other TUs need its IL so that LTCG
-// inlines EngFree as the original did.
+// 0x10001000-0x10005cc0: operator delete / delete[], the header-inline members of the engine
+// classes (0x100010b0-0x10004580, see Kernel.h's KERNEL_EXPORTS view), then the key-framed
+// controllers (0x10004590-0x10005cc0).
 #include <stdlib.h>
 #include <malloc.h>
-// The allocator comes first in the object (0x10001000, before the header inlines at
-// 0x100010b0), so it is defined before the class header is included.
 __declspec(dllexport) void EngFree(void *p);
 extern __declspec(dllexport) int allocsize;
 extern __declspec(dllexport) void (__cdecl *WriteMessage)(char *);
 
-// EngFree itself is defined in Math.cpp (end of file): its "Memory OK" literal sits in the
-// .rdata block of the object that defines it, and the original has it at 0x10056190, between
-// Load's and Object's blocks, i.e. in Math's (Math has no other .rdata).  Its out-of-line copy
-// is byte-identical to the scalar operator delete (Kernel.h, EngFree inlined), which this
-// object emits first, so ICF folds the two at 0x10001000.
+// EngFree itself is defined in Math.cpp (end of file).  The scalar operator delete (Kernel.h,
+// EngFree inlined) and EngFree share one body at 0x10001000 (ICF).
 // The engine in one paragraph: everything is a runtime instance (sRuntimeInstance, Runtime.cpp)
 // created by name through its runtime class; a scene is a tree of sObjects (Object.cpp) with a
 // local and a world Transform3D, a geometry (mesh + materials, OTLENG_dx/TEXMGR_dx.CPP) and two
@@ -26,11 +19,7 @@ extern __declspec(dllexport) void (__cdecl *WriteMessage)(char *);
 // The controllers of this file play key-framed animation tracks (float, byte, vector, quaternion,
 // colour, transform, float array) on their target.
 
-// The scalar delete's out-of-line copy (EngFree inlined) is byte-identical to EngFree and ICF
-// folds it there: d3dx9.lib's own `delete` calls land on 0x10001000.  Its only external caller
-// is d3dx9.lib, so the matcher's D3DX-less link needs the reference spelled out, or LTCG gives
-// the copy a register convention.
-// FITTED: link directive only (no code or data); stands in for d3dx9.lib's reference.
+// Keeps the scalar operator delete in the link: d3dx9.lib's own `delete` calls use it.
 #pragma comment(linker, "/include:??3@YAXPAX@Z")
 
 // FUNCTION: KERNEL 0x10001060
@@ -39,8 +28,7 @@ void operator delete[](void *p)
     EngFree(p);
 }
 
-// The first object did not see the lights, sInput and cAnswer classes: its header inlines
-// (0x100010b0-0x10004580) contain none of their members.
+// This object does not see the lights, sInput and cAnswer classes.
 #define KERNEL_NO_LIGHTS
 #define KERNEL_NO_INPUT
 #define KERNEL_NO_ANSWER
@@ -62,9 +50,7 @@ static inline float FaInvScale(float scale)
 }
 
 // FUNCTION: KERNEL 0x10001120
-// out = tr applied to the point v; an ordinary function of the first object.  LTCG gives it
-// eax = tr, ecx = v, edx = out, and keeps LowRender's cross-module call out of line.
-// FITTED: noinline keeps LowRender's call out of line, as in the original (our LTCG would inline it)
+// out = tr applied to the point v.
 void TransformPoint(Transform3D &tr, float (&v)[3], float (&out)[3])
 {
     float x = tr.m[0][2] * v[2] + tr.m[0][1] * v[1] + tr.m[0][0] * v[0] + tr.t[0];
@@ -75,9 +61,7 @@ void TransformPoint(Transform3D &tr, float (&v)[3], float (&out)[3])
 }
 
 // ---------------------------------------------------------------------------
-// Header-inline members of the runtime classes (Kernel.h, KERNEL_EXPORTS view).  The original
-// first object emits them at the class definitions; list this TU first in an ltcgmatch run so
-// that its object emits them here as well.
+// Header-inline members of the runtime classes (Kernel.h, KERNEL_EXPORTS view).
 // FUNCTION: KERNEL 0x10001270 sVirtual::GetClassID
 // FUNCTION: KERNEL 0x10001280 sVirtual::IsKindOf
 // FUNCTION: KERNEL 0x10001290 sVirtual::Message (= sRuntimeClass::Load, GetData by ICF)
@@ -463,9 +447,8 @@ bool sVectorController::ComputeValue(int key, float t)
             float t3 = t2 * t;
             float *p = v + key * 3;
             for (int i = 0; i < 3; i++, p++) {
-                // GetBezierCoefs written out: inlined, our LTCG added m1 before m0 (the original m0
-                // first: double rounding of cz); cz = ((2 p0 - p1 - p1) + m0) + m1 is spelled so,
-                // rounded to float (volatile) as the original's spill, for cy and the result
+                // GetBezierCoefs written out: cz = ((2 p0 - p1 - p1) + m0) + m1 (m0 added first,
+                // as 1.4b), for cy and the result
                 float m0, m1 = GetDefBezierTangents(v + i, keyCount, 3, key, &m0);
                 float cz = m1 + (2 * p[0] - p[3] - p[3] + m0);
                 ((float *)target)[i] = cz * t3 + (p[3] - p[0] - m0 - cz) * t2 + m0 * t + p[0];
@@ -709,8 +692,8 @@ void sTransform3DController::Action(float dt)
     }
     running = controllers ? controllers->running : false;
     if ((!_unk_0x38 || *(bool *)_unk_0x38) && tr.flag) {
-        // our LTCG sums rows y/z of these two header inlines in another order than the original (1 ulp
-        // at 24-bit x87 precision); the functional build calls the original's order instead (ActionOrder.cpp)
+        // the compiler may sum rows y/z of these two header inlines in another order than 1.4b (1 ulp
+        // at 24-bit x87 precision); ActionOrder.cpp keeps 1.4b's order
 #ifndef KERNEL_K1_ACTION_ORDER
         ComposeTransform(*(Transform3D *)target, pivot, tr); ComposeTransform(*(Transform3D *)target, *(Transform3D *)target, post);
 #else
@@ -773,9 +756,6 @@ sFloatArrayController::~sFloatArrayController()
     }
 }
 
-// (K1 2026-11-20: the functional fixes above added lines; this keeps the logical line numbers of
-// the rest of the file, e.g. Load's new(__FILE__, __LINE__) at 760 / 764; the inlined allocator
-// ignores them, so this is for the matcher's line-distance binding, not for behaviour)
 // FUNCTION: KERNEL 0x10005710
 int sFloatArrayController::Load(char *data, int size)
 {
@@ -889,8 +869,8 @@ void sFloatArrayController::Reset()
                         n++;
                     }
             }
-            // scale first: inv divides by the STORED (float) scale, as the original (a mid-first
-            // order divides by the unrounded register value: last-bit differences in the shorts)
+            // scale first: inv divides by the STORED (float) scale, as 1.4b (dividing by the
+            // unrounded value gives last-bit differences in the shorts)
             ((float *)frame)[-2] = (float)(((double)hi - lo) * (1.0f / 65534.0f));   // 3b: the x87 temporaries (double; DoFrame keeps PC 64)
             mid = (hi + lo) * 0.5f;
             ((float *)frame)[-1] = mid;
@@ -921,8 +901,7 @@ void sFloatArrayController::Reset()
 }
 
 // ---------------------------------------------------------------------------
-// More header-inline members of the scene-graph classes (Kernel.h, KERNEL_EXPORTS view).  Listed
-// here, after the code, so that the controllers' __LINE__ values (332, 333, 514, 760, 764) stay.
+// More header-inline members of the scene-graph classes (Kernel.h, KERNEL_EXPORTS view).
 // FUNCTION: KERNEL 0x10001f70 sTextureManager::sTextureManager
 // FUNCTION: KERNEL 0x10002030 sTextureManager::~sTextureManager
 // FUNCTION: KERNEL 0x10002070 sMaterial::Clone
@@ -937,11 +916,10 @@ void sFloatArrayController::Reset()
 // FUNCTION: KERNEL 0x10003400 sPointSpriteGeometry::GetClassID
 // FUNCTION: KERNEL 0x10003410 sPointSpriteGeometry::IsKindOf
 // FUNCTION: KERNEL 0x10003440 sPointSpriteGeometry::Clone
-// Compiler-emitted code of this object without a definition of its own (K6, KERNEL_ASSESSMENT.md
-// section 2.1): Kernel.h inlines, an implicit member and the closures.  Not annotated: the out-of-line
+// Compiler-emitted code of this object without a definition of its own (KERNEL_ASSESSMENT.md
+// section 2.1): Kernel.h inlines, an implicit member and the closures.  Also here: the out-of-line
 // ComposeTransform 0x10001180 / RelativeTransform 0x100011f0 and the `vector destructor iterator'
-// 0x10001330 (an annotation makes ltcgmatch bind them to the wrong copies; the callers' relocations
-// already bind them by inference), and the `vector constructor iterator' 0x10006a50 of Lights.
+// 0x10001330, and the `vector constructor iterator' 0x10006a50 of Lights.
 // FUNCTION: KERNEL 0x10001f50 sTexture::SetData (Kernel.h inline)
 // FUNCTION: KERNEL 0x10002040 sTextureManager::SetActive (Kernel.h inline)
 // FUNCTION: KERNEL 0x10002490 sGeometry `default constructor closure' (??_F)
@@ -949,12 +927,6 @@ void sFloatArrayController::Reset()
 // FUNCTION: KERNEL 0x100034f0 sPointSpriteGeometry `default constructor closure' (??_F)
 
 // ---------------------------------------------------------------------------
-// sTransform3DController::Action in the functional build (KERNEL_K1_ACTION_ORDER, defined by
-// re/tools/build_kernel.py only): its two ComposeTransform calls are one call of
-// ActionComposeOriginal (ActionOrder.cpp, a plain non-/GL object), which computes them with the
-// original's summation order per row (K1.md section 3; kfinal, KERNEL_ASSESSMENT.md section 9).  An
-// LTCG helper or any IL added to Action crossed the link's whole-program inline budget (kernel.md
-// "Session 2026-11-05 (LTCG inline budget)", margin 0): 15 MATCH functions in five TUs then inlined
-// less.  A native object is not IL, and Action's own IL shrinks (one call instead of two inlines),
-// so no other function changes.  The byte-level tools (ltcgmatch, the hybrid relink) compile the
-// header inlines as before.
+// sTransform3DController::Action with KERNEL_K1_ACTION_ORDER (re/tools/build_kernel.py): its two
+// ComposeTransform calls are one call of ActionComposeOriginal (ActionOrder.cpp), which keeps
+// 1.4b's summation order per row (K1.md section 3; KERNEL_ASSESSMENT.md section 9).

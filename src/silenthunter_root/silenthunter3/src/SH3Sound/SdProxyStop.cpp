@@ -1,5 +1,4 @@
-// SdProxyStop.cpp - "SoundProxyStop" (SH3Sound.act, __FILE__ .\SdProxyStop.cpp; EngAlloc lines
-// 16, 23-24 and 100 must stay).
+// SdProxyStop.cpp - "SoundProxyStop" (SH3Sound.act).
 #include "SdProxyStop.h"
 
 sAutoList *g_pProxyList;            // the controllers that played their sound during the last 0.2 s
@@ -11,14 +10,12 @@ public:
     virtual unsigned int GetClassID() { return SDPROXYSTOP_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1);
 };
-//@@PAD 16
 // FUNCTION: SH3SOUND 0x10005350
 sRuntimeInstance *SoundProxyStopClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) SdProxyStop(list, id0); }
 // FUNCTION: SH3SOUND 0x10005150
 SoundProxyStopClass::SoundProxyStopClass()
 {
     ExportClass("SoundProxyStop", "SoundProxyStop Render Controller.", (RuntimeCategory)1001,
-//@@PAD 23
         new(__FILE__, __LINE__) CStrProp("SoundIdentifier", "Sound identifier to control", (void *)0x40, 0x40,
         new(__FILE__, __LINE__) CCopyProp("Category", "int", "Category", (void *)0x90, 4, NULL)));
 }
@@ -74,19 +71,18 @@ bool SdProxyStop::BeforeRender(sCamera *, Transform3D *, bool)
                 }
             }
         }
-//@@PAD 100
         m_pLink = new(__FILE__, __LINE__) CListLink(&g_pProxyList, this);
         m_fTimer = 0.2f;
     }
     return true;
 }
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: SH3SOUND 0x10005260
 //   SdProxyStop::GetClassID
 // FUNCTION: SH3SOUND 0x10005270
 //   SdProxyStop::IsKindOf
 // FUNCTION: SH3SOUND 0x10005320
-//   SdProxyStop::Clone (SdProxyStop.h line 24)
+//   SdProxyStop::Clone (SdProxyStop.h)
 // FUNCTION: SH3SOUND 0x10005390
 //   SdProxyStop scalar deleting destructor

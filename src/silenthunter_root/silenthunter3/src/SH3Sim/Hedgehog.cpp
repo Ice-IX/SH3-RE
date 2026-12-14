@@ -30,7 +30,7 @@ SIM_WEAPON_NET(CSimHedgehogNet, 0x2DD7CB06)
 class wpn_HedgehogClass : public CRuntimeProps
 {
 public:
-    wpn_HedgehogClass();  // 0x1000f530 (FITTED noinline: out of line in the original)
+    wpn_HedgehogClass();  // 0x1000f530
     virtual unsigned int GetClassID() { return HEDGEHOG_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -50,9 +50,6 @@ static wpn_HedgehogClass s_HedgehogClass;
 // FUNCTION: SH3SIM 0x1000f800 ??_Gwpn_Hedgehog@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x1000f860 ??0wpn_Hedgehog@@QAE@AAV0@@Z
 
-// FITTED placement: the class ctor (0x206 bytes in the original: the property table), kept four lines below the
-// annotation list above: ltcgmatch binds a definition within four lines of an annotation to it,
-// and this one used to take 0x1000f800 (the ??_G), leaving its own STUB to an adjustor thunk.
 // FUNCTION: SH3SIM 0x1000f530
 wpn_HedgehogClass::wpn_HedgehogClass()
 {
@@ -116,7 +113,7 @@ int wpn_Hedgehog::Init()
     return 0;
 }
 
-// The two charges of a spigot pair, each a copy of the charge object m_nAC under the mount.   // FITTED
+// The two charges of a spigot pair, each a copy of the charge object m_nAC under the mount.
 inline sObject *SimHedgeClone(sObject *a, sObject *parent)
 {
     sObject *c;
@@ -153,7 +150,7 @@ bool wpn_Hedgehog::vf26()
         o[1] = SimHedgeClone((sObject *)m_nAC, (sObject *)target);
         float zoff = ((i >> 1) - 2.5f) * 0.03f;
         float xoff = ((i & 1) + 0.5f) * 0.03f;
-        float elev = 0.785398126f;          // P9: 0x3f490fda, the original's 45 deg (0.78539819f gave 0x3f490fdb)
+        float elev = 0.785398126f;          // 0x3f490fda, 1.4b's 45 deg
         float az = (i + 0.5f) * 0.26179937f;
         float y = (float)sin(az) * m_fBC * 0.5f;
         float x = ((float)cos(az) - 1.0f) * m_fBC * 0.5f + m_fB8;
@@ -165,8 +162,6 @@ bool wpn_Hedgehog::vf26()
             elev = (float)atan((v2 - (float)sqrt(disc)) / d);
         float ty = (float)sin(elev) * h;
         float tz = (float)cos(elev) * h + zoff;
-        // o[n] in index form: the array is re-read after SetRotation (and SimFindCtlHere keeps its null
-        // test), and the slot pointer q stays its own induction variable, as in the original.
         int *q = slot;
         int n = 0;
         for (int k = -1; k < 3; k += 2, n++) {
@@ -206,7 +201,6 @@ bool SimNetMaster(CSimController *c);                                       // C
 // the ripple timer m_f144 runs down over m_f140: each charge is released into the boat's frame with
 // the mount's launch speed (m_f148, +-1%) along its axis plus the mount's point velocity, its
 // splash object (m_nB0) left at the mount.  Not without a unit, nor with the mount damaged.
-// Written in the twenty-second pass, enabled in the twenty-third (vf26 no longer longer than the original).
 // FUNCTION: SH3SIM 0x1000fe20
 void wpn_Hedgehog::Update(float dt)
 {
@@ -262,7 +256,7 @@ void wpn_Hedgehog::Update(float dt)
                     c->m_vVel[1] = m[1][2];
                     c->m_vVel[2] = m[2][2];
                     float sp = SimRandom(0.99f, 1.01f) * m_f148 * 0.1f;
-                    float *vel = c->m_vVel;   // FITTED (the original's last store stays before m_bEC's)
+                    float *vel = c->m_vVel;
                     vel[0] = sp * vel[0] + v[0];
                     vel[1] = sp * vel[1] + v[1];
                     vel[2] = sp * vel[2] + v[2];
@@ -303,7 +297,7 @@ void wpn_Hedgehog::Update(float dt)
 
 // ---------------------------------------------------------------- CSimHedgehogNet
 // Its members are TU 30's (SimNet.cpp range 0x1002b4b0-0x1002b76f); written here, where the class
-// is declared (FITTED placement).
+// is declared.
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
 
 // FUNCTION: SH3SIM 0x1002b4b0

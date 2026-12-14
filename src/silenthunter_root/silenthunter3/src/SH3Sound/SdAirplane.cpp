@@ -1,5 +1,5 @@
-// SdAirplane.cpp - the airplane sound controller (SH3Sound.act, __FILE__ .\SdAirplane.cpp;
-// CreateInstance's EngAlloc is on line 17).  "AirplaneSound": engine/damaged engine/siren sounds
+// SdAirplane.cpp - the airplane sound controller (SH3Sound.act).  "AirplaneSound": engine/damaged
+// engine/siren sounds
 // of an airplane, pitch and volume from the engine RPM and speed.
 #include "SdAirplane.h"
 #include "../Utils/Utils.h"
@@ -20,7 +20,7 @@ AirplaneSoundClass g_AirplaneSoundClass;
 // FUNCTION: SH3SOUND 0x10001000
 SdAirplane::SdAirplane(sRuntimeInstance **list, unsigned int) : sRenderController(list)
 {
-    for (int i = 0; i < 3; i++) m_pSound[i] = 0; m_pEngine = 0; m_fMaxRpm = 0; m_fRpm = 0;   // a loop, as in SdShipCtl (ss5: vptr store first)
+    for (int i = 0; i < 3; i++) m_pSound[i] = 0; m_pEngine = 0; m_fMaxRpm = 0; m_fRpm = 0;
     m_nState = 0; m_pDamage = 0; m_bInit = false; m_fSirenTime = 0;
     m_fRpmScale = 0.5f; m_fPitch = 1.0f; m_fVolume = 100.0f;
 }
@@ -31,7 +31,7 @@ SdAirplane::SdAirplane(SdAirplane &other) : sRenderController(other)
     for (int i = 0; i < 3; i++) m_pSound[i] = 0; m_pEngine = 0; m_pDamage = 0;
     m_nState = other.m_nState; m_fRpmScale = other.m_fRpmScale; m_fMaxRpm = other.m_fMaxRpm;
     m_fRpm = other.m_fRpm; m_fPitch = other.m_fPitch; m_fVolume = other.m_fVolume;
-    m_fSirenTime = other.m_fSirenTime; m_bInit = false;   // ss5: loop + this order give the vptr store first
+    m_fSirenTime = other.m_fSirenTime; m_bInit = false;
 }
 
 // FUNCTION: SH3SOUND 0x100010f0
@@ -82,7 +82,7 @@ void SdAirplane::Init()
     for (int i = 3; i; i--, n++) {
         if (!m_pSound[n->index]) {
             m_pSound[n->index] = FindSound(obj, n->name);
-            if (!m_pSound[n->index] && (char)n->index != 2)    // approximation: the original copies the index (mov eax, edx; cmp eax, 2)
+            if (!m_pSound[n->index] && (char)n->index != 2)
                 Trace("SND: ERROR: Airplane sound not found (%s)", n->name);
         }
     }

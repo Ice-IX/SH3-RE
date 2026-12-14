@@ -1,5 +1,5 @@
 // SeaFoam.cpp - the sea foam (CSeaFoam, sh3.exe 0x5050b0-0x50570f).  File name guessed.
-// Split from Sea.cpp (fableS7 / fableL7).  Evidence that it is an object of its own: sh3.exe has three
+// Split from Sea.cpp.
 // plain constants 0.8f / 0.25f / 1.5f at 0x5309fc-0x530a07, behind the wave code's literals and in front of
 // this code's (an object's plain .rdata heads its contribution); CSeaFoam::Update reads 0.8f and 1.5f
 // there, while CSeaWaves::Update (Sea.cpp) reads the pooled 1.5f literal 0x52aaac: in one translation unit
@@ -21,7 +21,7 @@
 #include "Sea.h"
 #ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
 #include "../CommunityPatches/CPTycho.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // without the community patches: the vanilla tokens
 #define CP_TYCHO(field, vanilla)            vanilla
 #endif
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
@@ -80,7 +80,7 @@ CSeaFoam::~CSeaFoam()
             ((sRefTarget *)m_frames[i])->DeleteMe();
 }
 
-// FUNCTION: SH3 0x00505240 (body checked in pass 11)
+// FUNCTION: SH3 0x00505240
 void CSeaFoam::Update(sGeometry *mesh, float dt, bool night, float scale)
 {
     if (m_active) {
@@ -107,10 +107,10 @@ void CSeaFoam::Update(sGeometry *mesh, float dt, bool night, float scale)
         float (*r1)[3] = verts + ((z + 1) & 63) * (SEA_N + 1);
         for (x = 0; x < SEA_N; x++) {
             float (*c)[3] = v + x;
-            float d0 = (float)((*c)[0] - v[(x - 1) & 63][0]); // FITTED (tc2 pass): code-neutral (float) on d0..d3 schedules the (x+1) row lea before the d0 fstp (item 97)
-            float d1 = (float)((*c)[0] - v[(x + 1) & 63][0]); // FITTED (tc2 pass): see d0
-            float d2 = (float)((*c)[2] - r0[x][2]); // FITTED (tc2 pass): see d0
-            float d3 = (float)((*c)[2] - r1[x][2]); // FITTED (tc2 pass): see d0
+            float d0 = (float)((*c)[0] - v[(x - 1) & 63][0]);
+            float d1 = (float)((*c)[0] - v[(x + 1) & 63][0]);
+            float d2 = (float)((*c)[2] - r0[x][2]);
+            float d3 = (float)((*c)[2] - r1[x][2]);
             float curv = 3.0f;
             if (d3 * d2 * d1 * d0 != 0.0f)
                 curv = ((*c)[1] - r1[x][1]) / d3 + ((*c)[1] - v[(x - 1) & 63][1]) / d0 +

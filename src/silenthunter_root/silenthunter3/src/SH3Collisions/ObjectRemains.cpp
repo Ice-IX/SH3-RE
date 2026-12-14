@@ -118,7 +118,7 @@ sObject *CObjectRemains::CreateRemains()
     return remains;
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x10008720
 // GetClassID
 // FUNCTION: SH3COLLISIONS 0x10008730

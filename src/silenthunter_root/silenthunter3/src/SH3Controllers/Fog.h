@@ -1,6 +1,5 @@
-// Fog.h - the "Fog" render controller and the "FogParameters" user data (original name and
-// directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\Fog.h";
-// EngAlloc lines 24, 34, 58 and 66 must stay).  Member names not attested.
+// Fog.h - the "Fog" render controller and the "FogParameters" user data (name attested by
+// __FILE__).  Member names not attested.
 #ifndef SH3CONTROLLERS_FOG_H
 #define SH3CONTROLLERS_FOG_H
 #include "SH3CtlCommon.h"
@@ -30,7 +29,6 @@ public:
     FogClass() { ExportClass("Fog", "Fog Render Controller.", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return FOG_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
-    // (comment line kept for the original line of the EngAlloc below)
     { return new(__FILE__, __LINE__) Fog(list); }
 };
 

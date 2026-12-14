@@ -29,8 +29,7 @@ BOOL CALLBACK MiniDumpCallback(PVOID param, CONST PMINIDUMP_CALLBACK_INPUT input
 }
 
 MINIDUMP_CALLBACK_INFORMATION g_MiniDumpCallback = { MiniDumpCallback, 0 };
-// External linkage: the original emits the pointer (.rdata 0x10009604, in front of this
-// object's strings); a plain `char *const` has internal linkage and is dropped.
+// The version label pointer (.rdata 0x10009604 in the original).
 extern char *const g_pszLabelVersion = g_szLabelVersion;
 
 static char s_szAppName[0x40];        // InitMiniDumper's name: dump file "<name>.dmp", message box title
@@ -51,7 +50,7 @@ static INT_PTR CALLBACK ReportDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM
     {
     case WM_INITDIALOG:
     {
-        RECT rc[2];     // [0] desktop client area, [1] dialog (an array: the original's stack order)
+        RECT rc[2];     // [0] desktop client area, [1] dialog
         GetClientRect(GetDesktopWindow(), &rc[0]);
         GetWindowRect(hDlg, &rc[1]);
         SetWindowPos(hDlg, NULL, (rc[0].left + rc[0].right - (rc[1].right - rc[1].left)) / 2,

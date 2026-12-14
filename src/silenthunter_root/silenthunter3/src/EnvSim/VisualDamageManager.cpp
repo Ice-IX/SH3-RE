@@ -68,7 +68,7 @@ VisualDamageManager::~VisualDamageManager()
     }
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10013d00
 // [thunk] ??_EVisualDamageManager (IExplosive vftable)
 // FUNCTION: ENVSIM 0x10013d10

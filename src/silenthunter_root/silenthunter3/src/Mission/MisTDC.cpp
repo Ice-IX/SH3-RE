@@ -1,13 +1,8 @@
 // MisTDC.cpp -- the torpedo data computer (CTDC) and the target pointer helpers (CTargetPtr, FindTubeSystem).
 // Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.
-// TU: 0x4b6050-0x4b793f, rdata 0x529e88-0x529ee7.  Name FITTED (no __FILE__ string).  Split from MisEvTrigObj.cpp (pb26):
-// sh3.exe has two plain-.rdata runs in 0x529e68-0x529ee7 (cl puts all of an object's namespace-scope consts in one plain
-// .rdata section ahead of its COMDATs): -1000.0f at 0x529e68 before MisEvTrigObj's __FILE__ / 86400.0f / 91.0f COMDATs
-// (0x529e6c-0x529e87), and 500, 3, 30, -1000, 10 (s_fWideGyroMargin), 300, 1000, -15, 15, 45, 100 at 0x529e8c-0x529eb7
-// after them; every reference from 0x4b54d0-0x4b604f lies below 0x529e88, every one from 0x4b6050 on at or above it.
+// TU: 0x4b6050-0x4b793f, rdata 0x529e88-0x529ee7.  Name is ours (no __FILE__ string); split from MisEvTrigObj.cpp.
 #include "MisEvTrigObj.h"
-static const float s_fTdcUnset = -1e10f; extern const float g_tdc529e8c = 500.0f; extern const float g_tdc529e90 = 3.0f; extern const float g_tdc529e94 = 30.0f; extern const float g_tdc529e98 = -1000.0f; static const float s_fWideGyroMargin = 10.0f; extern const float g_tdc529ea0 = 300.0f; extern const float g_tdc529ea4 = 1000.0f; extern const float g_tdc529ea8 = -15.0f; extern const float g_tdc529eac = 15.0f; extern const float g_tdc529eb0 = 45.0f; extern const float g_tdc529eb4 = 100.0f;   // the object's plain .rdata 0x529e88-0x529eb8 in definition order (fableL7).  s_fTdcUnset 0x529e88 is read by SetObsBearing and IsInFiringEnvelope (five sites), s_fWideGyroMargin 0x529e9c by IsInFiringEnvelope; no code reads the other ten: FITTED (names and `extern` unknown: named constants whose uses fold; a static one that nothing reads is not emitted)
-  // FITTED (emission order, pb25): the late chain (no code), defined on the last line; codegen-recipes items 104/108
+static const float s_fTdcUnset = -1e10f; extern const float g_tdc529e8c = 500.0f; extern const float g_tdc529e90 = 3.0f; extern const float g_tdc529e94 = 30.0f; extern const float g_tdc529e98 = -1000.0f; static const float s_fWideGyroMargin = 10.0f; extern const float g_tdc529ea0 = 300.0f; extern const float g_tdc529ea4 = 1000.0f; extern const float g_tdc529ea8 = -15.0f; extern const float g_tdc529eac = 15.0f; extern const float g_tdc529eb0 = 45.0f; extern const float g_tdc529eb4 = 100.0f;   // .rdata 0x529e88-0x529eb7: s_fTdcUnset 0x529e88 (SetObsBearing, IsInFiringEnvelope), s_fWideGyroMargin 0x529e9c (IsInFiringEnvelope); no code reads the other ten (names unknown)
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixTdcEmptyTubeSpeed, 1)   // MIS-72
 // FUNCTION: SH3 0x004b6050
@@ -384,7 +379,7 @@ void CTDC::SetTubeDoors(bool v, int tube)
 // FUNCTION: SH3 0x004b60c0
 int CTDC::GetNextTube(int t) { for (++t; m_pTubes && t < m_pTubes->m_nTubes; ++t) if (m_nSelected & (1 << t)) return t; return -1; }
 
-// FUNCTION: SH3 0x004b68b0 (top-tested search loop: goto to a label before the while, codegen-recipes item 6)
+// FUNCTION: SH3 0x004b68b0
 int CTDC::FindSpeedIndex(float speed)
 {
     amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
@@ -431,8 +426,7 @@ bool CTDC::Solve(bool force)
 bool CTDC::SetBearing(float v, bool solve, bool force)
 {
     if (m_fBearing != v && (!m_bLocked || force)) {
-        // the AoB adjusted in place as in ApplyObservation (0x4b6c50, relative arm), m_fBearing stored last:
-        // sh3.exe's `fxch st(1)` before the final add (pb24)
+        // the AoB adjusted in place as in ApplyObservation (0x4b6c50, relative arm), m_fBearing stored last
         m_fAoB = v - m_fBearing + m_fAoB;
         float adj;
         if (m_fAoB < -180.0f)
@@ -457,9 +451,7 @@ bool SendCommand(int cmd, int p1, int p2, int p3);   // 0x50fa20, SH3Commands.h
 
 // True when the observed target is inside the firing envelope (range 300..1000 m, gyro
 // within +-15 deg (+-25 when wide), angle on the bow 45..100 deg).
-// Extra gyro tolerance for the "wide" firing check.  sh3.exe loads it from its own .rdata
-// slot (0x529e9c), not from the shared 10.0f literal (0x51ff10): a named constant.
-// (s_fWideGyroMargin is defined on line 9, in the order of the object's plain .rdata)
+// Extra gyro tolerance for the "wide" firing check: s_fWideGyroMargin (0x529e9c), defined at the top of the file.
 
 // FUNCTION: SH3 0x004b6df0
 bool CTDC::IsInFiringEnvelope(bool wide)
@@ -518,7 +510,7 @@ sRuntimeInstance* CTargetPtr::Set(sRuntimeInstance* obj)
 
 // Selects a tube (exclusive: deselects the others, with a "tube deselected" sound for the
 // loaded ones); manual mode toggles bow tubes.  True when the new tube can fire.
-// FUNCTION: SH3 0x004b6ff0 (the final IsTubeReady written out in index form m_pTubes->m_pTubes[t].f: FITTED)
+// FUNCTION: SH3 0x004b6ff0
 bool CTDC::SelectTube(int tube, bool exclusive)
 {
     if (tube < 0 || tube >= GetTubeCount())
@@ -552,7 +544,7 @@ bool CTDC::SelectTube(int tube, bool exclusive)
 }
 
 // Selects the tubes of a bit mask; returns how many were selected.
-// FUNCTION: SH3 0x004b71e0 (tube fields read in index form at every use, no STorpTube* local: FITTED)
+// FUNCTION: SH3 0x004b71e0
 int CTDC::SetTubeMask(unsigned int mask, bool sound)
 {
     if (!mask)
@@ -662,11 +654,11 @@ bool Selection_GetWorldPos(CEarthCoords* out);   // 0x4b8b10 (MisSelection.cpp)
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // community patches off: the vanilla behaviour
 #define CP_TDC_OBS_RANGE(range)                 range
 #endif
 // Feeds the observed bearing (and, unless realistic targeting is on, range/AoB/speed).
-// FUNCTION: SH3 0x004b7600 (pos is only default-constructed; own's position read through a pointer)
+// FUNCTION: SH3 0x004b7600
 void CTDC::Observe(sUnitContact* own, sUnitContact* target, bool bearing, bool full)
 {
     if (!own || !target)
@@ -681,7 +673,7 @@ void CTDC::Observe(sUnitContact* own, sUnitContact* target, bool bearing, bool f
         m_fObsBearing = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fHeading, &pos);
     if (g_bRealismRecognition && !full)
         return;
-    CEarthCoords* op = &own->m_samples[0].m_pos; double dx = op->m_dX - pos.m_dX;   // FITTED: pointer local (register ranks)
+    CEarthCoords* op = &own->m_samples[0].m_pos; double dx = op->m_dX - pos.m_dX;
     double dz = op->m_dZ - pos.m_dZ;
     float dy = op->m_fY - pos.m_fY;
     m_fObsRange = CP_TDC_OBS_RANGE((float)sqrt(dy * dy + dz * dz + dx * dx));
@@ -762,4 +754,3 @@ CTDC::CTDC(wpn_SubTorpedoSys* tubes)
     SetTdcSpreadAngle(spread);
 }
 
-  // All functions of 0x4b6050-0x4b793f are annotated.

@@ -7,12 +7,12 @@
 #include "../property/property.h"
 #include "bink.h"
 #include "movietex.h"
-// tables built by the first movietex::Action call (EngAlloc lines: 23-30, 199, 219, 227, 354-361)
+// tables built by the first movietex::Action call
 static bool s_bInitTables = true;
 static unsigned char s_Alpha[256];      // sqrt(luminance), ALPHA_LUMINANCE_SQRT
 static unsigned short s_Expand[256];    // two 4-bit channels -> two 8-bit channels
-movietexClass movietexRuntimeClass;      // defined before its ctor: the implicit dtor (~CRuntimeProps) is compiled first
-inline void *__cdecl operator new(unsigned int, void *p) { return p; }  // the class ctor references EngAlloc itself (IAT order)
+movietexClass movietexRuntimeClass;
+inline void *__cdecl operator new(unsigned int, void *p) { return p; }
 // FUNCTION: MOVIETEX 0x10001100
 movietexClass::movietexClass()
 {
@@ -97,9 +97,7 @@ movietex::~movietex()
     AVIFileExit();
 }
 
-// FtoB: byte of round(f).  Defined at the end of the file: its 2^23 constant follows the
-// constants of CAnimatedTexture::Action in .rdata, i.e. it was compiled after that code
-// (re/docs/movietex.md, data order).
+// FtoB: byte of round(f) (Kernel/FastMath.h, included at the end of the file).
 static inline unsigned char FtoB(float f);
 
 
@@ -121,7 +119,6 @@ void movietex::Action(float dt)
 {
     sMaterial *mat = (sMaterial *)target;
     int i;
-    // (locals at the top as in the original frame: msg and name are not overlapped)
     char msg[128];
     char name[256];
     AVISTREAMINFO info;
@@ -441,8 +438,6 @@ void CAnimatedTexture::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 
 #include "../Kernel/FastMath.h"   // FtoB
 
-// defined last: ~movietex and Action wait for it and are compiled at the end of the object, after
-// the generated functions (as in the original)
 
 // Compiler-generated and header-inline members.
 // FUNCTION: MOVIETEX 0x10001000

@@ -1,4 +1,4 @@
-// SimCalls.h - two calls SH3Sim makes through a vftable slot with its own declaration (ours, cleanup C5; FITTED).
+// SimCalls.h - two calls SH3Sim makes through a vftable slot with its own declaration (ours, cleanup C5).
 // CSimSea: the game's sea, CGameSim::m_water (a CWaterObject, game/WaterObject.h): slot 17 the water height at
 // (x, z).  Called through the member, CWaterObject::GetHeight would bind directly to sh3.exe's function (the
 // object's type is known); the original calls slot 17 through the vftable.

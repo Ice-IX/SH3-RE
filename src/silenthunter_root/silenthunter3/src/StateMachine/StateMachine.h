@@ -1,5 +1,5 @@
 // StateMachine.h - public interface of StateMachine.dll (namespace SME: state machine graph elements, scripted actions and their argument parser).  Original header name unknown.  CGraphElem, CArgsParser and CActionRegister are imported by sh3.exe with __declspec(dllimport).  CAction is NOT a dllimport class (its vftable is not exported); only its static members are imported.
-// CAction does not override DeleteMe: sh3.exe's SoundSM.obj loads the import ?DeleteMe@CGraphElem@SME@@UAEXXZ between SetName and ??0CGraphElem (slot 1 of CAction's own vftable, a COMDAT the linker drops: re/docs/sh3exe-link.md, fableL2), and StateMachineCtl's registered CFakeAction has CGraphElem::DeleteMe in slot 1.  Each concrete action class has its own `delete this` (one folded copy per image).  Transitional: only the sh3.exe projects define SME_ACTION_PLAIN (build.json); the DLL projects still take the override from CAction until their action classes declare it.
+// CAction does not override DeleteMe: sh3.exe's SoundSM.obj loads the import ?DeleteMe@CGraphElem@SME@@UAEXXZ between SetName and ??0CGraphElem (slot 1 of CAction's own vftable, a COMDAT the linker drops: re/docs/sh3exe-link.md), and StateMachineCtl's registered CFakeAction has CGraphElem::DeleteMe in slot 1.  Each concrete action class has its own `delete this` (one folded copy per image).  Transitional: only the sh3.exe projects define SME_ACTION_PLAIN (build.json); the DLL projects still take the override from CAction until their action classes declare it.
 #ifdef SME_ACTION_PLAIN
 #define SME_ACTION_DELETEME
 #else
@@ -48,8 +48,7 @@ public:
     CGraphElem();
     virtual ~CGraphElem();
 #ifdef STATEMACHINE_EXPORTS
-    // in-class in the DLL: emitted with the class definition (0x10001120, before the
-    // compiler-generated copy constructor); sh3.exe imports the exported copy
+    // in-class in the DLL (0x10001120); sh3.exe imports the exported copy
     virtual void DeleteMe() { delete this; }
 #else
     virtual void DeleteMe();

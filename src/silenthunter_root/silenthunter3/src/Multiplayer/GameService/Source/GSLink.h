@@ -1,6 +1,6 @@
 // GSLink.h - the game-service library's client link service (GSLink.cpp, 0x100443a0-0x10044b05) and the views
-// it uses, shared with the connecting service derived from it (GSConnect.cpp, 0x10042d60-0x10043097).  FITTED:
-// the header and every name in it.
+// it uses, shared with the connecting service derived from it (GSConnect.cpp, 0x10042d60-0x10043097).  The
+// header and every name in it are ours.
 #ifndef GSLINK_H
 #define GSLINK_H
 

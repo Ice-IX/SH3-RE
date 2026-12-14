@@ -19,7 +19,6 @@ extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSele
 bool IsSubmarineType(int type);                             // 0x4672e0 (PageMuseum.cpp)
 extern CMenuFontList* g_pMenuFonts;                         // 0x544998 (Game.cpp)
 char* GetDisplayName(char* name, EUnitType type);
-  // FITTED (emission order), defined on the last line
 // The unit database is SimData's CSimData (CGameSim::m_simData): the merchants are the types 100..104 of
 // m_platforms.m_sea (CPlatform), the nations its m_roster.m_countries (CCountry, their class lists m_rosters:
 // CClassRoster m_eType / m_pPlatform).  The contact is Mission's sUnitContact (m_pDisplayInfo's m_pPlatform,
@@ -30,7 +29,7 @@ char* GetDisplayName(char* name, EUnitType type);
 inline CSimData* RecSimData() { return g_pGame->m_sim->m_simData; }
 
 #include "PageRecognitionManual.h"
-// FUNCTION: SH3 0x004793b0 (the "0" strings are a strcpy loop; written as six short stores, cl scheduled them before the vptr)
+// FUNCTION: SH3 0x004793b0
 CPageRecognitionManual::CPageRecognitionManual(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x25000000)
 {
@@ -152,7 +151,7 @@ void CPageRecognitionManual::UpdateSelection()
 }
 
 // Collects the sides (all but "Environmental") and sets the side list's cover bitmaps.
-// FUNCTION: SH3 0x004798d0 -- the count goes through an int local (lea edx,[eax*4]; FITTED, codegen-recipes item 21), which also gives sides esi / side ebx
+// FUNCTION: SH3 0x004798d0
 bool CPageRecognitionManual::LoadClasses()
 {
     if (m_108)
@@ -229,7 +228,7 @@ void CPageRecognitionManual::Action(float dt)
 }
 
 // Draws the length scale under the silhouette: n segments, labelled every step metres.
-// FUNCTION: SH3 0x00479bc0 -- both loops are guarded do/whiles, the label loop with its own p (FITTED, codegen-recipes item 68; same behaviour)
+// FUNCTION: SH3 0x00479bc0
 void CPageRecognitionManual::DrawScale(sCamera* cam, float x, float y, float w, float h, int n, int step)
 {
     static sMaterial s_mat(0x111111fe, 0, 0, 0, 0, 0, NULL, NULL);
@@ -505,11 +504,11 @@ int PrevUnit(int mode, CCountry* side, int i, CPlatform** desc)
     return -1;
 }
 
-// FUNCTION: SH3 0x0047a690 -- CPageRecognitionManual::`scalar deleting destructor' (FITTED: the in-class dtor is __forceinline, codegen-recipes item 3 fallback; the original TU's other use of the dtor is unknown)
-inline CPageRecognitionManual::~CPageRecognitionManual() { if (m_classes) EngFree(m_classes); }   // FITTED (emission order)
-// FUNCTION: SH3 0x0047a6e0 -- ColorToQuat's tint is read through g_MenuFocus_p3 (as the restore below): sh3.exe recomputes the address
+// FUNCTION: SH3 0x0047a690 CPageRecognitionManual::`scalar deleting destructor'
+inline CPageRecognitionManual::~CPageRecognitionManual() { if (m_classes) EngFree(m_classes); }
+// FUNCTION: SH3 0x0047a6e0
 void CPageRecognitionManual::Draw(void* cam)
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
+{
     if (m_state == 1 && m_134) {
         float saved[4];
         float* tint = saved;
@@ -530,7 +529,7 @@ void CPageRecognitionManual::Draw(void* cam)
 // Steps through the current side's classes (0: first, 2: next, 3: previous).
 // FUNCTION: SH3 0x0047a7e0
 bool CPageRecognitionManual::StepClass(int dir)
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
+{
     m_shown = 0;
     int mode = 1;
     CCountry* side = NULL;
@@ -569,7 +568,7 @@ bool CPageRecognitionManual::StepClass(int dir)
 // Shows the class of a contact (its side, or the merchants).
 // FUNCTION: SH3 0x0047a880
 void CPageRecognitionManual::ShowContact(sUnitContact* contact)
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
+{
     sUnitContact* c = contact;
     if (c && c->m_pDisplayInfo && c->m_kind && c->m_kind != 3) {
         CUnit* cside = (CUnit*)c->m_pUnit;
@@ -624,7 +623,7 @@ void CPageRecognitionManual::ShowContact(sUnitContact* contact)
 // 0xaaaa0005 on 0x25040006: identify the target as the class shown (or clear it).
 // FUNCTION: SH3 0x0047aa80
 int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
-{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
+{
     switch (msg) {
     case 0xaaaa0003:
         if (g_MenuFocus_p3 && m_148) {

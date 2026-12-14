@@ -338,7 +338,7 @@ CLand::~CLand()
     ClearTypeIDVector(&m_airGroups);
 }
 
-// CLand::Save/Load/GetAirGroup are byte-identical to CSea's; /OPT:ICF keeps the CSea copies
+// CLand::Save/Load/GetAirGroup have the same code as CSea's; 1.4b keeps only the CSea copies
 // (both names are exported at 0x1000dc50, 0x1000f730 and 0x1000e1b0).
 void CLand::Save(void *f, char *sec)
 {
@@ -427,8 +427,7 @@ static int __cdecl ComparePlatforms(void const *a, void const *b)
             return s_aSubmarineOrder[t1 - 100] - s_aSubmarineOrder[t2 - 100];
         if (IsSurfaceType(t1))
             return s_aSurfaceOrder[t1] - s_aSurfaceOrder[t2];
-        // FITTED: IsLandType(t1) written out.  The original inlines IsLandType here (no out-of-line
-        // IsLandType COMDAT in the image); cl inlines only the first two predicates of this chain.
+        // IsLandType(t1) written out
         if (t1 >= 300 && t1 <= 306)
             return s_aLandOrder[t1 - 300] - s_aLandOrder[t2 - 300];
         if (IsAirType(t1))
@@ -627,7 +626,6 @@ void CPlatformsLibrary::Save()
 // FUNCTION: SIMDATA 0x1000eb50
 // CPlatform `vector deleting destructor'
 
-// (the CLand annotation comes first: the binder breaks this byte-identical tie by order)
 // FUNCTION: SIMDATA 0x1000eda0  ??_ECLand@@UAEPAXI@Z
 // CLand `vector deleting destructor'
 

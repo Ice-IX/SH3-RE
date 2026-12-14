@@ -12,7 +12,7 @@
 extern struct sUnitContact *g_pAimedContact;                        // 0x5547f0 (Mission/MisSelection.cpp)
 extern sUnitContact *g_pOwnContact;                                 // 0x554698 (Mission/MisContacts.cpp)
 sObject *FindTaggedObject(sObject *obj, int id);          // 0x477c30 (SH3 PageDeckgun.cpp; recursive search)
-inline sObject *CamFindTaggedObject(sObject *obj, int id);   // CameraCmd.cpp (FITTED, emission order)
+inline sObject *CamFindTaggedObject(sObject *obj, int id);   // CameraCmd.cpp
 
 // Mission/MisContacts.cpp, Mission/MisSelection.cpp (the type names are Mission's).
 struct sCamera;
@@ -37,7 +37,7 @@ struct CamTargetMsg {
     bool flag;
     bool b9;
     bool bA;
-    // FITTED: a setter; DoCommand evaluates the target before it stores id, target, flag.
+    // Sets id, target and flag.
     void Set(int i, sRefTarget *t, bool f) { id = i; target = t; flag = f; }
 };
 

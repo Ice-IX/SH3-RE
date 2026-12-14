@@ -1,5 +1,5 @@
-// SpecularMask.cpp - "SpecularMask" (SH3Controllers.act, __FILE__ .\SpecularMask.cpp; EngAlloc line
-// 48 must stay).  The scalar deleting destructor is ICF-folded (0x10010ba0).
+// SpecularMask.cpp - "SpecularMask" (SH3Controllers.act).  The scalar deleting destructor is
+// ICF-folded (0x10010ba0).
 #include "SpecularMask.h"
 
 char *g_SpecularPS =
@@ -9,8 +9,7 @@ char *g_SpecularPS =
     "mad\t\t\t\t\t\tr0.rgb, t0.a, v1, r0\n"
     "+mov\t\t\t\t\tr0.a, v0.a\n";
 
-// FITTED: gives the "SpecularPixelShader" its local vtable copy (imported constructor, then the
-// local vptr; the ??_G calls the imported destructor), as LodCamera / LabelIniFile
+// gives the "SpecularPixelShader" its local vtable copy, as LodCamera / LabelIniFile
 class LocalPixelShader : public sPixelShader
 {
 public:
@@ -40,7 +39,6 @@ void SpecularMask::Action(float dt)
             // diffuse alpha.  The texture's alpha channel thereby acts as a specular mask
             // (shiny where alpha is high, matte where it is low) instead of transparency.
             // The controller then deletes itself.
-            // (These comment lines keep the EngAlloc below on its original line, 48.)
             ps = new(__FILE__, __LINE__) LocalPixelShader("SpecularPixelShader", (unsigned char *)g_SpecularPS, strlen(g_SpecularPS), 0);
         mat->_unk_0xa0 = ps;   // the material's pixel shader
         ps->refcount++;

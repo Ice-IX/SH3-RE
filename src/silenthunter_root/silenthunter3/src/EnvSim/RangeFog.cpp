@@ -27,7 +27,7 @@ void RangeFog::AfterRender(sCamera *cam, Transform3D *tr, bool render)
     sCamera::EnableRangeFog(false);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10006080
 // RangeFog::Clone
 // FUNCTION: ENVSIM 0x100060c0

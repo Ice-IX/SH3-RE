@@ -1,8 +1,7 @@
-// BirdCtrl.cpp - "BirdCtrl" (SH3Controllers.act; no __FILE__ of its own: the second TU by link
-// order, 0x100012a0-0x100032d0; BirdCtrl.h is attested, the .cpp name is not).
+// BirdCtrl.cpp - "BirdCtrl" (SH3Controllers.act, 0x100012a0-0x100032d0; BirdCtrl.h is attested,
+// the .cpp name is not).
 // The flock (UpdateFlock: a boids model with separation, alignment, the goal, unit and sea
-// avoidance) and Action follow the original's code; all names are ours.  The 'eh vector constructor iterator' at 0x10001320 is
-// emitted here first (ICF-shared with SelfColor).
+// avoidance) and Action; all names are ours.
 #include "BirdCtrl.h"
 #include <math.h>
 #include <stdlib.h>
@@ -38,10 +37,10 @@ void VecScale(float *out, float *v, float s)
 }
 
 sObject *g_pBirdRoot;               // 0x1001f184: the game root of the last BirdCtrl (id of the creation)
-BirdCtrlClass g_BirdClass;      // 0x1001f188 (our name, chosen for the .bss order)
+BirdCtrlClass g_BirdClass;      // 0x1001f188 (our name)
 #define BIRD_REPEL 0.8f              // full repulsion above this closeness
 static float Sqr(float x) { return x * x; }
-static float Inv(float x) { return 1.0f / x; }  // FITTED: the original's initializer is dynamic
+static float Inv(float x) { return 1.0f / x; }
 float g_fBirdDist2 = Sqr(1.0f);                 // 0x1001f1a4  neighbour distance^2 (dynamic initializer)
 float g_fBirdRepel = Inv(1.0f - BIRD_REPEL);    // 0x1001f1a8  (dynamic initializer: 0x40a00001)
 
@@ -165,12 +164,11 @@ void BirdCtrl::UpdateFlock(float dt)
                     float p[3];
                     VecCopy(p, u->local.t);
                     float r = u->geometry->radius;
-                    // FITTED (function, P5): `volatile` marks the values the original keeps as float32 stack
-                    // slots (rounded) - x, z, the distance, the scaled y / z, k for y / z and the push; y, the
-                    // scaled x and k for x stay on the x87 stack.  Without it the push differed (BirdCtrl in P5.md).
+                    // 1.4b's rounding: x, z, the distance, the scaled y / z, k for y / z and the push are
+                    // rounded to float; y, the scaled x and k for x are kept in double precision.
                     float nx = b.pos[0] - p[0];
-                    double ny = b.pos[1] - p[1];    // (a double slot holds the x87 value exactly at 53/24-bit)
-                    double nzx = b.pos[2] - p[2]; float nz = (float)nzx;   // eosB: z squared as z_x87 * z_float32 (fst; fmul)
+                    double ny = b.pos[1] - p[1];
+                    double nzx = b.pos[2] - p[2]; float nz = (float)nzx;   // z squared as z (double) * z (float)
                     double l2 = nzx * nz + ny * ny; l2 = l2 + nx * nx;
                     float dist = (float)sqrt(l2);
                     float r2 = r + r;
@@ -188,8 +186,8 @@ void BirdCtrl::UpdateFlock(float dt)
         }
         float y = b.pos[1];
         if (y <= 2.1f) {
-            // FITTED (function, P5): the sea push n = (0, y, 0) / y times k with the original's rounding points
-            // (1 / y and k rounded to float32 slots, k unrounded for x; double slots hold x87 values exactly)
+            // the sea push n = (0, y, 0) / y times k with 1.4b's rounding (1 / y and k rounded to float,
+            // k unrounded for x)
             float inv = 1.0f / y;
             double n0 = 0.0f * inv;
             float n1 = b.pos[1] * inv, n2 = (float)n0;
@@ -223,7 +221,7 @@ climb:
         VecCopy(v, b.dir);
         Normalize(d, h);
         VecCopy(h, d);
-        float c = v[2] * d[2] + d[1] * v[1]; c = c + v[0] * d[0];    // (z + y) + x, as the original
+        float c = v[2] * d[2] + d[1] * v[1]; c = c + v[0] * d[0];    // (z + y) + x, as in 1.4b
         if (c > 0.7f) {
             c -= 0.7f;
             b.speed += c * 0.005f;
@@ -393,7 +391,7 @@ void BirdCtrl::Action(float dt)
     }
     STAB_RET(BIRD_NOPLAYER() && (m_fGroupTime > 1.0f || m_bGroup || m_bActive)) if (!m_pBirdObj[0])   // COL-53: no player unit: only when this frame reads it below (FindBirdGroup, a group or an active flock); otherwise the statics and timers run as in the original
         return;
-    static float prev[3];           // 0x1001f1ac (function-local statics: after the TU's .bss; our names)
+    static float prev[3];           // 0x1001f1ac (function-local statics; our names)
     static float cur[3];            // 0x1001f1b8
     VecCopy(prev, cur);
     VecCopy(cur, m_pBirdObj[0]->local.t);
@@ -498,8 +496,7 @@ circle:
         float step = dt * b.speed;
         sObject *o = m_pBirdObj[i];
         VecInit(b.dir, o->local.m[0][2], o->local.m[1][2], o->local.m[2][2]);
-        // FITTED (function, P5): the original keeps the x step on the x87 stack (a double slot holds it exactly)
-        // and the y / z steps as float32 slots (volatile)
+        // the x step in double precision, the y / z steps rounded to float (1.4b's rounding)
         double tx = b.dir[0] * step; float ty = b.dir[1] * step, tz = b.dir[2] * step;
         b.pos[0] = (float)(tx + b.pos[0]); b.pos[1] = ty + b.pos[1]; b.pos[2] = tz + b.pos[2];
         VecCopy(m_pBirdObj[i]->local.t, b.pos);

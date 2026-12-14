@@ -71,8 +71,7 @@ int CSimBombNet::OnNetMessage(CSimMsg *msg)
 }
 
 // TU 30's helpers of the SerializeState members (SimNet.cpp; our names): the controller's
-// link (0x1002d010: stream edi, controller on the stack) and the target's pose (0x1002cf70:
-// net ecx, controller eax, stream on the stack).
+// link (0x1002d010) and the target's pose (0x1002cf70).
 void SimSerLink(CMsgStream *s, CSimController *ctl);
 void SimSerPose(CSimNetCtl *net, CSimController *ctl, CMsgStream *s);
 bool SimSerByte(CMsgStream *s, unsigned char *v);
@@ -116,7 +115,7 @@ void CSimTorpedoNet::Refresh()
     m_v11C[0] = m_v11C[1] = m_v11C[2] = 0;
 }
 
-// ---------------------------------------------------------------- stream helpers (FITTED)
+// ---------------------------------------------------------------- stream helpers
 // FUNCTION: SH3SIM 0x100243f0
 bool SimSerByte(CMsgStream *s, unsigned char *v)
 {
@@ -136,7 +135,7 @@ bool SimSerByte(CMsgStream *s, unsigned char *v)
 }
 
 // FUNCTION: SH3SIM 0x10024580
-bool SimReadInt(CMsgStream *s, void *v)        // FITTED noinline
+bool SimReadInt(CMsgStream *s, void *v)
 {
     unsigned int x;
     if (s->error) return false;
@@ -152,13 +151,13 @@ bool SimReadInt(CMsgStream *s, void *v)        // FITTED noinline
 
 // The dword and byte helpers of CSimManNet::SerializeState (SimNet.cpp, their only caller).   // our names
 // FUNCTION: SH3SIM 0x100245e0
-bool SimPutIntV(CMsgStream *s, unsigned int x)        // FITTED noinline
+bool SimPutIntV(CMsgStream *s, unsigned int x)
 {
     return SimPutInt(s, x);
 }
 
 // FUNCTION: SH3SIM 0x10024630
-bool SimReadByte(CMsgStream *s, unsigned char *v)     // FITTED noinline
+bool SimReadByte(CMsgStream *s, unsigned char *v)
 {
     if (s->error) return false;
     if (s->pos + 1 > s->size) { s->error = true; return false; }
@@ -168,7 +167,7 @@ bool SimReadByte(CMsgStream *s, unsigned char *v)     // FITTED noinline
 }
 
 // FUNCTION: SH3SIM 0x10024670
-bool SimWriteByte(CMsgStream *s, unsigned char x)     // FITTED noinline
+bool SimWriteByte(CMsgStream *s, unsigned char x)
 {
     if (s->error) return false;
     if (s->pos + 1 > s->size) { s->error = true; return false; }
@@ -178,7 +177,7 @@ bool SimWriteByte(CMsgStream *s, unsigned char x)     // FITTED noinline
 }
 
 // FUNCTION: SH3SIM 0x10024450
-bool SimSerInt(CMsgStream *s, void *v)        // FITTED noinline
+bool SimSerInt(CMsgStream *s, void *v)
 {
     if (s->writing) {
         unsigned int x = *(unsigned int *)v;
@@ -241,7 +240,7 @@ void CSimAIUnitNet::SerializeState(CMsgStream *s)
 
 void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled);  // 0x1002ce60 (SimNet.cpp)
 
-// SimSerPos written out with the doubles out of line and the int inline (the fight net's points).   // FITTED
+// SimSerPos written out with the doubles out of line and the int inline (the fight net's points).
 inline void SimSerPosD(CMsgStream *s, CSimController *ctl, float *v)
 {
     CEarthCoords p;
@@ -260,7 +259,7 @@ inline void SimSerPosD(CMsgStream *s, CSimController *ctl, float *v)
 // FUNCTION: SH3SIM 0x10024760
 void CSimAIFightNet::SerializeState(CMsgStream *s)
 {
-    CSimAIUnitNet:: SerializeState(s);  // (P10: the space keeps ltcgmatch from taking this call for a definition)
+    CSimAIUnitNet:: SerializeState(s);
     cmdr_AIFight *f = (cmdr_AIFight *)m_pCtl;
     SimSerByte(s, (unsigned char *)&f->m_bDC);
     SimSerByte(s, (unsigned char *)&f->m_bDD);
@@ -306,7 +305,7 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
             SimPutInt(s, p->m_nA0);
             SimPutInt(s, p->m_nA4);
         }
-        // P10: the length patched in as the original: the position set back to the block's start, a put
+        // the length patched in as 1.4b does: the position set back to the block's start, a put
         // (which sets the error flag when there is no room), the position restored
         unsigned int end = s->pos;
         unsigned int len = end - start;
@@ -433,7 +432,7 @@ int CSimAIShipNet::OnNetMessage(CSimMsg *msg)
     return CSimNetCtl::OnNetMessage(msg);
 }
 
-// The big-endian dword writer, out of line (stream ecx, value on the stack; 12 callers).   // our name
+// The big-endian dword writer, out of line (12 callers).   // our name
 // FUNCTION: SH3SIM 0x100255b0
 bool SimWriteInt(CMsgStream *s, unsigned int x)
 {
@@ -441,9 +440,9 @@ bool SimWriteInt(CMsgStream *s, unsigned int x)
 }
 
 // ---------------------------------------------------------------- the double helpers (our names)
-// The big-endian store of a double (high dword first; destination eax, value on the stack).
+// The big-endian store of a double (high dword first).
 // FUNCTION: SH3SIM 0x10025560
-void SimPutDouble(unsigned char *p, unsigned __int64 d)        // P10: the bits (the original pushes dwords)
+void SimPutDouble(unsigned char *p, unsigned __int64 d)
 {
     p[0] = (unsigned char)(((unsigned int *)&d)[1] >> 24);
     p[1] = (unsigned char)(((unsigned int *)&d)[1] >> 16);
@@ -455,7 +454,7 @@ void SimPutDouble(unsigned char *p, unsigned __int64 d)        // P10: the bits 
     p[7] = (unsigned char)((unsigned int *)&d)[0];
 }
 
-// Reading swaps the stream's bytes into *v through the same store (stream esi, v eax).
+// Reading swaps the stream's bytes into *v through the same store.
 // FUNCTION: SH3SIM 0x100254e0
 bool SimSerDouble(CMsgStream *s, double *v)
 {
@@ -467,7 +466,7 @@ bool SimSerDouble(CMsgStream *s, double *v)
     } else {
         if (s->error) return false;
         if (s->pos + 8 > s->size) { s->error = true; return false; }
-        SimPutDouble((unsigned char *)v, *(unsigned __int64 *)(s->buffer + s->pos));     // P10: no x87 copy
+        SimPutDouble((unsigned char *)v, *(unsigned __int64 *)(s->buffer + s->pos));
     }
     s->pos += 8;
     return true;
@@ -482,7 +481,7 @@ void CSimExtensibleNet::Refresh()
 
 // The master sends the current fraction (as a float in the message's +0x40) on the resend timer,
 // three times in a row after a change.
-bool __stdcall SimNetDue(CSimMsg *m, float dt);         // SimNet.cpp 0x1002cda0 (__stdcall: FITTED, see there)
+bool __stdcall SimNetDue(CSimMsg *m, float dt);         // SimNet.cpp 0x1002cda0
 // FUNCTION: SH3SIM 0x10025640
 void CSimExtensibleNet::Action(float dt)
 {
@@ -622,8 +621,7 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
     return CSimNetCtl::OnNetMessage(msg);
 }
 
-// TU 30's resend timer of a periodic message (0x1002cda0: message esi, dt on the stack; 8 callers;
-// not written).   // our name
+// TU 30's resend timer of a periodic message (SimNet.cpp 0x1002cda0; 8 callers).   // our name
 bool __stdcall SimNetDue(CSimMsg *m, float dt);
 
 // The torpedo's replication follows the units' pattern (CSimUnitNet, SimNet.cpp) with the

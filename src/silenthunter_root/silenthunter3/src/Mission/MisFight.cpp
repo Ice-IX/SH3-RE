@@ -1,5 +1,5 @@
 // MisFight.cpp -- mission-level combat: air attacks on the player (0x4bed20-0x4c008f).
-// Contact settings (ContactSettings.cpp) and the weapon stations / crew AI (CrewAI.cpp) were split off in pb26.
+// Contact settings (ContactSettings.cpp) and the weapon stations / crew AI (CrewAI.cpp) are split off.
 // Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.
 #include "MisFight.h"
 #include "MisNet.h"
@@ -34,20 +34,20 @@
 //   CCreateAirStrikeMsg with the same seed and build the same strike.
 #ifdef CP_ENABLED                   // community-patch hooks (stiebler.cam_ship, WP8; docs/community-patches/PLAN.md)
 #include "../CommunityPatches/CPStieblerSim.h"
-#else                               // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                               // community patches off: the vanilla behaviour
 #define CP_CAM_SQUADRON(rangeKm)
 #define CP_CAM_CLAMP(planes)
 #define CP_CAM_PLANE(name)
 #define CP_CAM_RETURN               return
 #define CP_CAM_STRIKE_END()
 #endif
-static inline bool IsEnemySide(int a, int b) { return a == 2 && b == 1 || a == 1 && b == 2; }   // static (fableL2): PageNetResults defines the linked ?IsEnemySide@@YA_NHH@Z 0x48d6c0 with another body (LNK2005 in a link from the objects).  fableC6: sides 1 / 2 are at war; by-value parameters (UpdateAirStrikes compares playerSide in memory, 0x4bfb54)
+static inline bool IsEnemySide(int a, int b) { return a == 2 && b == 1 || a == 1 && b == 2; }   // sides 1 / 2 are at war (static: PageNetResults has an IsEnemySide of its own)
 #include "MisFight_inlines.h"   // AirStrikeFoldPin, Zero3, ClampET
 
 // Once every g_AirStrike.m_nStepsBetweenSessions logic steps: collects the air bases
 // (airfields and carriers) in range of the player and the possible targets, then for every
 // base/target pair rolls an air strike, posts it to the clients and creates it.
-// STUB: SH3 0x004bf4d0 -- logic complete (EngAlloc line 244 exact); parC4: sh3.exe's 0xa8 frame and this in ebx (sides read from the units, loop 1 without an increment clause so loop 2's targets.push_back stays a call as in sh3.exe); fableC6: both side tests, the x87 operand orders, the roll, the clamp and the base loop's head are sh3.exe's (719 of 828 instructions identical, was 612; 3018 bytes); fableX11's TVector::resize early return: 3005 / 3005 bytes, 9 differing (the frame slot solved); left: the sq / def registers of the squadron loop only (sh3.exe sq ecx / def esi; diff_classes.md fableS10)
+// FUNCTION: SH3 0x004bf4d0
 void CMisUnitsConfig::UpdateAirStrikes()
 {
     CMisUnitsConfig* s = this;
@@ -61,13 +61,13 @@ void CMisUnitsConfig::UpdateAirStrikes()
     v = s->m_fFriendlyOdds - g_AirStrike.m_fAttenuation;
     s->m_fFriendlyOdds = v > g_AirStrike.m_fDefaultProbability ? v : g_AirStrike.m_fDefaultProbability;
     TVector<CUnit*> bases(256);
-    TVector<CEarthCoords*> targets(256);   // element type != CUnit*: the derived-to-base conversion passes push_back a temp (sh3.exe 0x4bf72d / 0x4bf8fb)
+    TVector<CEarthCoords*> targets(256);
     double nearestSub[3];
     int i, j;
     nearestSub[0] = 3.402823466e+38F;
     nearestSub[1] = 3.402823466e+38F;
-    nearestSub[2] = 3.402823466e+38F;   // stores unrolled as sh3.exe 0x4bf5a9..
-    for (i = 0; i < g_pSim->m_mission->m_units.size();) {   // parC4: no increment clause and no continue (sh3.exe increments in the latch; item 12: loop 2's targets.push_back stays a call)
+    nearestSub[2] = 3.402823466e+38F;
+    for (i = 0; i < g_pSim->m_mission->m_units.size();) {
         CUnit* u = g_pSim->m_mission->m_units[i];
         if (STAB_SEL(InMissionWindow(s, u) && (unsigned)u->m_nSide <= 2, InMissionWindow(s, u))) {   // MIS-14: a side outside 0..2 indexes nearestSub/sideCount
             if (IsAirBaseType(u->m_eType) && DistanceToPlayer(u) < g_AirStrike.m_dMaxRange)
@@ -112,7 +112,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
         sideShare[1] = 0.0f;
         sideShare[2] = 0.0f;
         for (i = 0; i < bases.size(); i++) {
-            CUnit* u = bases[i]; sideCount[u->m_nSide] += 1.0f; }   // fableC6: the element in a named local is no rotation pick: the base loop below starts its loads at eax as in sh3.exe (0x4bfa10)
+            CUnit* u = bases[i]; sideCount[u->m_nSide] += 1.0f; }
         float inv = 1.0f / (float)bases.size();
         for (i = 0; i < 3; i++)
             sideShare[i] = inv * sideCount[i];
@@ -137,13 +137,13 @@ void CMisUnitsConfig::UpdateAirStrikes()
             double dist = sqrt(dy * dy + dz * dz + dx * dx);
             if (!(ag->m_fMaxRadius * 1000.0f < dist)) {
                 if (!IsEnemySide(base->m_nSide, target->m_nSide))
-                    continue; {   // fableC6: the inline test + continue gives sh3.exe's shared `jne` (0x4bfb2d..0x4bfb3b); the brace keeps the line count (EngAlloc line 244)
+                    continue; {
                     float odds = g_AirStrike.m_fDefaultProbability;
-                    if (IsEnemySide(target->m_nSide, playerSide))   // sh3.exe: second half out of line behind the squadron loop (0x4bfcbb)
+                    if (IsEnemySide(target->m_nSide, playerSide))
                         odds = s->m_fFriendlyOdds;
                     else if (target->m_nSide == playerSide)
                         odds = s->m_fEnemyOdds;
-                    float power = 0.0f; v = 0.0f;   // fableC6: the reach sum is the function's scratch float `v` (older than odds and power: sh3.exe's operand orders, item 167)
+                    float power = 0.0f; v = 0.0f;   // v: the reach sum
                     for (int k = 0; k < ag->m_nSquadrons; k++) {
                         CAirSquadron* sq = ag->m_squadrons[k];
                         CAir* def = sq->m_pPlatform; STAB_DO(if (!def) continue)   // MIS-04/MIS-15: squadron of an unknown aircraft class
@@ -177,7 +177,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                             planes = 8 - (int)(RandomDouble() * -5.0);
                         } else {
                             int size = 1; if (target->m_pGroup) size = target->m_pGroup->m_units.size();
-                            size /= 2; int half = size < 4 ? 4 : size < 12 ? size : 12;   // fableC6: the clamped count is its own variable (stores 4 / size / 12 at 0x4bfe1c..) and carries the plane count below (one frame symbol of weight 8)
+                            size /= 2; int half = size < 4 ? 4 : size < 12 ? size : 12;   // half the group size, clamped to 4..12
                             CAirSquadron* sq = ag->m_squadrons[pick];
                             CP_CAM_SQUADRON(sq->m_pPlatform->m_fMaxRadius) float r = sq->m_pPlatform->m_fMaxRadius * 1000.0f;
                             if (0.001f > r)
@@ -206,7 +206,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
 
 // Spawns an air strike: `planes` aircraft of air group `group` of the base's platform fly from
 // 41 km out to the target position and back; the second plane of each pair flies offset.
-// FUNCTION: SH3 0x004bee70 -- parC3: the distance is the TU's dx/dz/dy/dist idiom (UpdateAirStrikes) recomputed from the coordinates, and both offsets are divided by it (c2 makes the 1/dist reciprocal; dist has two uses, so it is an x87 variable)
+// FUNCTION: SH3 0x004bee70
 void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, CTypeID* targetObj, int seed,
                                       CEarthCoords from, CEarthCoords to)
 {
@@ -237,8 +237,7 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
         }
     }
     // MIS-33: base and target at one point (exact 0 only).  dist == 0 exactly when the three differences are 0 (the
-    // squares of nonzero x87 values do not underflow), so the test is made before the original's float block, which
-    // then keeps dx and dist in x87 registers (cl folds the two divisions into one reciprocal): FLOAT_RESTORE.md.
+    // squares of nonzero x87 values do not underflow), so the test is made before the float block (FLOAT_RESTORE.md).
     bool onePoint = StabOn() && from.m_dX - to.m_dX == 0.0 && from.m_dZ - to.m_dZ == 0.0 && from.m_fY - to.m_fY == 0.0f;
     double offX = from.m_dX - to.m_dX;
     double offZ = from.m_dZ - to.m_dZ;
@@ -282,7 +281,7 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
             float a = RandomUnit(359.0);
             lx = (float)sin(a) * r;
             lz = (float)cos(a) * r;
-            r = RandomUnit(10000.0);    // r, a reused (pb23: sh3.exe keeps both pairs in r's and a's slots)
+            r = RandomUnit(10000.0);    // r, a reused
             a = RandomUnit(359.0);
             px = (float)sin(a) * r;
             pz = (float)cos(a) * r;
@@ -492,12 +491,3 @@ int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, 
                           float torpSpeed, float depth, float* gyro, float* gyro2);   // 0x4b82c0
 
 
-// (Weapon-station helpers; moved here from the top of the file to make room for the
-//  air-strike functions, whose __LINE__s are fixed.)
-
-// All functions of the range are written.
-// Written as first drafts (STUB): 0x4bf4d0 UpdateAirStrikes (EngAlloc line 244 exact;
-// frame 0x10 larger), 0x4c07a0 DetectContact (flow and calls only), 0x4bee70 CreateAirStrike (EngAlloc line 299 exact; the
-// offset/heading math still differs in register use), 0x4c1990 ComputeDeckGunAim (sh3.exe keeps
-// the two identical target-sweep blocks; cl tail-merges them; logic verified, eleventh sweep).
-// (0x4c3880 AAGunFire matches since the eleventh sweep.)

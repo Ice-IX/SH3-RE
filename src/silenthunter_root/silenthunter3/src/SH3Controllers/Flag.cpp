@@ -1,4 +1,4 @@
-// Flag.cpp - "Flag" and "SynchroMesh" (SH3Controllers.act, __FILE__ .\Flag.cpp).
+// Flag.cpp - "Flag" and "SynchroMesh" (SH3Controllers.act).
 #include "Flag.h"
 // (LocalGeometry: SH3CtlCommon.h)
 #include "../Stability/Stability.h"
@@ -40,9 +40,6 @@ void Flag::Action(float dt)
                 // factor min(dt, 1)) plus the sea's wind vector (sea +0x3E8) times the wind
                 // speed (sea +0x3D0) x 0.1.  The object keeps its local Y axis and turns its
                 // Z axis into that wind direction (expressed in the parent's frame).
-                //
-                // (These comment lines are line-number padding: the EngAlloc call below must
-                // stay on line 69.)
                 obj->geometry = new(__FILE__, __LINE__) LocalGeometry(0);
                 obj->geometry->numFaces = g->numFaces;
                 obj->geometry->materials = g->materials;
@@ -125,7 +122,7 @@ void Flag::Action(float dt)
             v[0] = inv * v[0];
             v[1] = v[1] * inv;
             v[2] = v[2] * inv;
-            float k = 1.0f < dt ? 1.0f : dt;    // FITTED: a new variable in dt's slot (the else arm stores dt back)
+            float k = 1.0f < dt ? 1.0f : dt;
             float *p = &m_f50;
             VecLerp(p, p, v, k);
             VecMulAdd(v, p, CtlScene(m_pSea)->m_water.m_sea.m_windDir, CtlScene(m_pSea)->m_water.m_sea.m_windSpeed * 0.1f);
@@ -145,7 +142,6 @@ void Flag::Action(float dt)
 // geometry and one SynchroData sub-object on it; the shared animation is stepped once per
 // rendered frame, whichever clone runs first, so all clones move in step and the mesh is
 // animated only once.
-// (Padding for the EngAlloc calls on lines 150 and 168.)
 // FUNCTION: SH3CONTROLLERS 0x10007770
 void SynchroMesh::Action(float dt)
 {
@@ -201,7 +197,7 @@ Flag::Flag(sRuntimeInstance **list, unsigned int id) : sController(list)
     m_f48 = 0;
     m_f4C = 0;
     m_f44 = 1.0e8f;
-    float *v = &m_f50; v[2] = 0;     // FITTED pointer-local zeros (store order, rsw pass)
+    float *v = &m_f50; v[2] = 0;
     v[1] = 0;
     v[0] = 0;
 }

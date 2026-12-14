@@ -2,7 +2,7 @@
 // TU and class names reconstructed.  Image: sh3.exe.
 // A static text page reached from the logs page (escape / back return there); nothing in this TU
 // fills its text buffer, so the content comes from the menu layout.
-#include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
+#include "PagesE_ext.h"   // not PagesD_ext.h
 #include "PagePersFiles.h"
 
 

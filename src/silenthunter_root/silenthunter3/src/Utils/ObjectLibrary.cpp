@@ -90,9 +90,6 @@ bool CObjectLibrary::Add(unsigned int id, sRefTarget *obj, bool deleteIfTaken)
     return true;
 }
 
-// The next three are deferred to the end of the object (they call the compiler-generated
-// ??_GCObjectLibrary).  This definition order (CreateLibrary, DeleteLibrary, ~CLibraries)
-// gives the original emission order DeleteLibrary, ~CLibraries, CreateLibrary.
 // FUNCTION: UTILS 0x10006340
 bool CreateLibrary(unsigned int id)
 {

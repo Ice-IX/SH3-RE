@@ -5,7 +5,7 @@
 #include "PageAudioSettings.h"
 
 extern bool g_Music;                   // 0x541c5a  music on (Game.cpp declares it unsigned char: request bool)
-extern int g_gameMode; inline sVirtual* GameSound();   // 0x5fd914  game mode; GameSound: FITTED (emission order), defined behind Refresh
+extern int g_gameMode; inline sVirtual* GameSound();   // 0x5fd914  game mode; GameSound: defined behind Refresh
 extern CIniFile g_MainCfg;              // Main.cpp, 0x544698
 
 
@@ -120,7 +120,7 @@ void CPageAudioSettings::Refresh()
     MenuPage::Refresh();
     Show(false, 0.1f, true);
 }
-inline sVirtual* GameSound() { return g_pGame->m_sound; }   // FITTED (emission order): an inline defined behind its user defers Refresh into the end phase, behind ResetAlpha as in sh3.exe (0x453f80); same code
+inline sVirtual* GameSound() { return g_pGame->m_sound; }
 // FUNCTION: SH3 0x00453fe0
 void CPageAudioSettings::Action(float dt)
 {
@@ -157,9 +157,7 @@ int CPageAudioSettings::Message(int msg, unsigned int id, unsigned int p)
         break;
     }
     case BUTTON_CHECKED:
-        // One id: sh3.exe tests it as `lea edx,[ebp-0x6d000022] / test edx,edx`, the
-        // `id - X == 0` form (SH3/Pages/WORKER_RULES.md idioms); a single-case switch
-        // compiles to `cmp ebp, imm`.
+        // One id, tested in the `id - X == 0' form.
         if (id - 0x6d000022 == 0)
             m_musicOn = m_music->m_checked != 0;
 
@@ -187,8 +185,7 @@ int CPageAudioSettings::Message(int msg, unsigned int id, unsigned int p)
                 g_MenuEventSink->Message(0xf2024d29, m_musicOn, 0);
                 g_MenuEventSink->Message(1000, 0, 1);
             }
-            // The page is left as in the back case; the code is written out a second time (c2 merges the two
-            // copies late, behind the block layout, which is why back lies in front of apply in sh3.exe).
+            // The page is left as in the back case (the code is written out a second time).
             if (g_gameMode == 1 || g_gameMode == 7) {
                 Open(0x5000000, 0.1f);
                 break;

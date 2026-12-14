@@ -1,5 +1,5 @@
 // ServerInfo.h - the server parameters of IMaster::CreateServer (reconstruction; the original header
-// is not attested).  FITTED: the names.  The ctor and the empty destructor are defined in SessionInfo.cpp;
+// is not attested; the names are ours).  The ctor and the empty destructor are defined in SessionInfo.cpp;
 // Master.cpp makes them (IMaster::NewSessionInfo) and the session page fills them (PageNetSession.cpp).
 #ifndef MULTIPLAYER_SERVERINFO_H
 #define MULTIPLAYER_SERVERINFO_H

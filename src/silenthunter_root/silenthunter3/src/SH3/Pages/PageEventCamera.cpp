@@ -8,8 +8,8 @@
 #define MOD_MENUINI_W(v)                    v
 #define MOD_MENUINI_H(v)                    v
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 5: no line moves)
-inline void CPageEventCamera::operator delete(void* p) { ::operator delete(p); }   // FITTED (emission order, cl-emission-order.md "??_G and late callees"): defined after the class, so ??_G waits and heads the end phase behind Message, as sh3.exe 0x44dc10; no code
+#include "../../Stability/Stability.h"
+inline void CPageEventCamera::operator delete(void* p) { ::operator delete(p); }
 
 // FUNCTION: SH3 0x0044d560
 CPageEventCamera::CPageEventCamera(MenuItem* parent, const char* name)
@@ -109,7 +109,7 @@ struct CEventViewCam {
 };
 
 // Draws the event camera's view into the page's viewport (and its debug text).
-// FUNCTION: SH3 0x0044d8d0 -- the -0x5f message fills three target pointers; sh3.exe prints [1] and [2] ([esp+0x68]/[esp+0x6c] of the array at [esp+0x64]) or "0" (0x52149c), the saved parameters read x0, x1, y0, y1, zNear, e4, zFar
+// FUNCTION: SH3 0x0044d8d0 -- the -0x5f message fills three target pointers; sh3.exe prints [1] and [2] or "0" (0x52149c); the saved parameters read x0, x1, y0, y1, zNear, e4, zFar
 void CPageEventCamera::Draw(void* cam)
 {
     if (m_state == 1 && m_127) {

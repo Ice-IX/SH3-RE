@@ -2,9 +2,6 @@
 // object, 0x10003b8a-0x10003d1b; name not attested).  The FacialExpression and LipsSync
 // controllers keep one CMorph per morph set; the first one is played, Attach() gives it the
 // targets of another set.
-//
-// Attach keeps m_pCtl in edx across the call of GetTargets: cl 13.10 knows the registers of a
-// callee compiled earlier in the same object (GetTargets must use only eax/ecx).
 #include "LipsSync.h"
 
 // Clones ctl (0: an empty CMorph); m_nNeutral is the number of real targets (the neutral one,

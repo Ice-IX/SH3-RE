@@ -1,4 +1,4 @@
-// ExtAnim.cpp - anim.act (__FILE__ .\ExtAnim.cpp): ExtAnimCtl and MngExtAnim, see ExtAnim.h and re/docs/anim.md.  EngAlloc lines: 29-31, 54, 232-236, 262, 266, 270, 314.
+// ExtAnim.cpp - anim.act (__FILE__ .\ExtAnim.cpp): ExtAnimCtl and MngExtAnim, see ExtAnim.h and re/docs/anim.md.
 #include "../Stability/Stability.h"
 #include <string.h>
 #include "ExtAnim.h"
@@ -12,7 +12,6 @@ MngExtAnimClass g_MngExtAnimFactory;
 // maps linearly onto 0..length of AnimName, and the animation is stepped to that time.  The value
 // comes from SetValue (IExtAnim, from Message(EXTANIM_INTERFACE)) or from a float that SetInput
 // points at, polled by Action.  MngExtAnim drives several ExtAnimCtl with one value.
-// (The blank lines in this file are layout padding for the EngAlloc __LINE__ values.)
 // The runtime class: properties MinValue, MaxValue, AnimName.
 // FUNCTION: ANIM 0x10001de0
 ExtAnimCtlClass::ExtAnimCtlClass()
@@ -298,7 +297,7 @@ bool MngExtAnim::Update(float t)
 }
 
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: ANIM 0x10001f70
 //   ExtAnimCtl::GetClassID (in-class; ICF folds ExtAnimCtlClass::GetClassID)
 // FUNCTION: ANIM 0x10001f80

@@ -1,7 +1,4 @@
-// WatchMan.cpp - "WatchMan" and "WatchOfficer" (SH3Controllers.act, __FILE__ .\WatchMan.cpp;
-// EngAlloc lines 27-31 and 236-237 must stay).
-// SetSector, StartRotate, RotateToTarget, Action and the turn helper 0x10012880 follow the original
-// (2026-11-04).
+// WatchMan.cpp - "WatchMan" and "WatchOfficer" (SH3Controllers.act).
 #include "WatchMan.h"
 #include "../Stability/Stability.h"
 
@@ -25,8 +22,6 @@ WatchManClass::WatchManClass()
 // (the unit), so the figure turns with the boat.
 // "WatchOfficer" (below) only stores two object links (SocleUZO, SpeakingTrumpet) and answers
 // the watch interface with no-ops.
-//
-// (The comment lines here pad the EngAlloc calls to their original lines 27-31.)
         new(__FILE__, __LINE__) CCopyProp("LeftLimit", "float", "Left", (void *)offsetof(WatchMan, m_fLeft), 4,
         new(__FILE__, __LINE__) CCopyProp("RightLimit", "float", "Right", (void *)offsetof(WatchMan, m_fRight), 4,
         new(__FILE__, __LINE__) CCopyProp("IniAngle", "float", "Initial angle inside the sector", (void *)offsetof(WatchMan, m_fIniAngle), 4,

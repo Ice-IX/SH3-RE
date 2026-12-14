@@ -1,6 +1,5 @@
 // PageBarracks_ext.h -- declarations PageBarracks.cpp needs from code owned elsewhere.
-// Owned by worker B (0x41fe00-0x43d800).  Each block names its owner; move the
-// declarations to the owner's header once it exists (see TU_MAP_41fe00-43d800.md).
+// Each block names its owner; move the declarations to the owner's header once it exists.
 // Image: sh3.exe.  The crew globals are gameinfo.cpp's (game/gameinfo_decls.h, CrewData.h); their game
 // meaning is noted there and in PageBarracks.cpp.
 #pragma once
@@ -15,13 +14,13 @@
 #include "IMessageNet.h"      // ../MessageNet/ via /I (its __FILE__ must be "../MessageNet/IMessageNet.h")
 #include "../Game.h"
 
-// ---- PageMessage.h (owner: worker C).  Not included: its PagesC_ext.h clashes with
+// ---- PageMessage.h.  Not included: its PagesC_ext.h clashes with
 // _pending_game_decls.h; only the members used here are declared.
 #include "PageMessage.h"
 
 // ---- CNetStream (WriteInt 0x429230 is defined in this TU) comes from Pages/NetSettings.h via Game.h.
 
-// ---- Game.cpp (owner: SH3/Game.cpp).  The message box is CPageMessage (worker C);
+// ---- Game.cpp (owner: SH3/Game.cpp).  The message box is CPageMessage;
 extern CPageMessage* g_pExitPrompt_r3;                  // 0x54499c
 inline CPageMessage* MessageBoxPage() { return g_pExitPrompt_r3; }
 // ---- owner unknown (0x495b80, cdecl): writes the messenger's queue to a save file.
@@ -50,7 +49,7 @@ void SaveCrewTemplate(const char* name);    // 0x4e15f0
 #include "../../Mission/SubTargeting.h"
 // Crew slot positions per campaign mode (gameinfo.cpp names).
 extern SSlotPos g_crewSlotPosDefault[4][12];                // 0x541ad8 (.data)
-extern SSlotPos g_crewSlotPos[4][12];                       // 0x5fd6b0 (.bss, gameinfo.cpp's object; fableL17: was a view into the former CrewData overlay.  Every MATCH function is byte-identical with the real object; the DIFF Message 0x42f3e0 changes one register byte at +0x55fc, 18237 differing bytes before and after)
+extern SSlotPos g_crewSlotPos[4][12];                       // 0x5fd6b0 (.bss, gameinfo.cpp's object)
 // Crew name tables (.data, still blob; probably this TU's own .data).  Names invented: no
 // unified names exist yet.  Used by the name generator 0x412890 (via the ctor) and 0x41e830.
 extern char g_CrewSurnamesA[][30];          // 0x53bbb0 "Akermann", ...
@@ -112,7 +111,7 @@ extern char g_OfficerFaces[][256];                      // 0x53e6d8
 extern int g_5fcdfc;
 
 extern bool g_547080;                                   // 0x547080  watch officers swapped (.data, owner unknown; set while the engine crews are in the diesel room, SwapWatch)
-// Crew record index of each dummy slot: Game.cpp's equipment type tables (.data; fableL4: the definer's names).
+// Crew record index of each dummy slot: Game.cpp's equipment type tables (.data; the definer's names).
 extern int g_TypesCH[6];                                // 0x53b3ac  CH slots
 extern int g_TypesRA[2];                                // 0x53b410  RA slots
 extern int g_TypesUZO12[12];                            // 0x53bb44  UZO slots                                    // 0x5fcdfc

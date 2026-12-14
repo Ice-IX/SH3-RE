@@ -14,8 +14,6 @@ CDrawing::~CDrawing()
         delete m_pLayers;
 }
 
-// (the `new` must stay on line 27)
-
 // Creates a layer and links it into m_pLayers; the layer constructor keeps the list sorted by
 // ascending priority, and Render draws in list order (low priorities first, i.e. underneath).
 

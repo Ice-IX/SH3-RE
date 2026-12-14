@@ -1,6 +1,5 @@
 // HideObj.h - hides its object (with its subhierarchy) while one of the listed cameras is active,
-// with a configurator (original name and directory: __FILE__ "e:\ubi_projects\silenthunter_root\
-// silenthunter3\src\camera\camerabehavior\HideObj.h"; EngAlloc lines 25 and 39 must stay).
+// with a configurator (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_HIDEOBJ_H
 #define CAMERABEHAVIOR_HIDEOBJ_H
 #include "CBCommon.h"

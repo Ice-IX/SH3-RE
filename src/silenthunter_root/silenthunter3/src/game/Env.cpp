@@ -3,13 +3,7 @@
 // TU_MAP: possibly two TUs (CTerrainTypes from 0x50afd0); kept together here.
 // Loads the global sea-type configuration (Env.cfg, read once through a static CIniFile) and the
 // terrain-type map + texture definitions (Terrain.cfg, TerrainTypes.raw); see Env.h.
-// ORDINAL PIN (not original source; listed in TU_MAP.md; re/docs/codegen-recipes.md item 11).  cl 13.10 breaks some register/scheduling
-// ties by the creation ordinal (mod 64) of the string literals a function uses; a literal gets
-// its ordinal where the TU first mentions it.  Mentioning the literals of
-// CTerrainTypes::CTerrainTypes (0x50b2b0) here, before any #include, makes its reload order
-// (after EngFree in the inlined TVector::push_back) independent of header edits.  The inline
-// function is never called, so nothing is emitted.  The 12 typedef names only set the ordinal
-// (8..17 names reproduce the original; do not add or remove declarations above the pin).
+// EnvLiteralPin and the EnvPin typedefs are unused (not original source); nothing here is emitted.
 typedef int EnvPin0, EnvPin1, EnvPin2, EnvPin3, EnvPin4, EnvPin5, EnvPin6, EnvPin7, EnvPin8, EnvPin9, EnvPin10, EnvPin11;
 inline void EnvLiteralPin(const char **p)
 {
@@ -48,7 +42,7 @@ extern float g_transparencyEnd;
 // (dynamic initializer of s_envCfg, .text$yc)
 // FUNCTION: SH3 0x0051ced0
 // (its atexit destructor, .text$yd)
-static const char s_szEnvCfg[] = "Data/Env/Env.cfg"; static CIniFile s_envCfg((char *)s_szEnvCfg);  // 0x630688; the file name is a named constant: sh3.exe has it at 0x531ac0, the head of the object's .rdata (plain data), not behind the functions' literals where the initializer's own literal would lie (fableL7)
+static const char s_szEnvCfg[] = "Data/Env/Env.cfg"; static CIniFile s_envCfg((char *)s_szEnvCfg);  // 0x630688; the file name at 0x531ac0
 
 // FUNCTION: SH3 0x0050ada0
 CSeaEnv::CSeaEnv()
@@ -60,7 +54,7 @@ CSeaEnv::CSeaEnv()
     m_defaultSeaType = s_envCfg.GetPrivateProfileInt("Environment", "DefaultSeaType", 0);
 }
 
-// Empty out-of-line destructor (called by the scene TU; ICF-folded with 0x4c4d80, not annotated here). Needed: the original calls it. (The ctor 0x50b2b0's reload-order tie is pinned at the top of the file.)
+// Empty out-of-line destructor (called by the scene TU; ICF-folded with 0x4c4d80, not annotated here). Needed: the original calls it.
 CSeaEnv::~CSeaEnv()
 {
 }
@@ -111,11 +105,11 @@ CTerrainType::~CTerrainType()
         delete[] m_forest;
 }
 
-// FUNCTION: SH3 0x0050b020 (the original issues the first fmul 0.001 before the m_dimX load into edi, sh3.exe 0x50b059: the per-degree counts are float locals, fableB2)
+// FUNCTION: SH3 0x0050b020
 unsigned char CTerrainTypes::GetType(int x, int z)
 {
-    float fz = (float)(10800000 - z), ky = (float)(m_dimY / 180);      // cells per degree as a float first: its copy is one more
-    int row = (int)((float)(ky * 0.001) * fz * (-1.0 / 120.0));   // integer-unit node, which lets the fmul pass the m_dimX load
+    float fz = (float)(10800000 - z), ky = (float)(m_dimY / 180);      // cells per degree as a float
+    int row = (int)((float)(ky * 0.001) * fz * (-1.0 / 120.0));
     int w = m_dimX;
     float fx = (float)(x + 21600000), kx = (float)(w / 360);
     int col = (int)((float)(kx * 0.001) * fx * (1.0 / 120.0));

@@ -1,7 +1,7 @@
 // Hydro.h - obj_Hydro, the floating unit (hydrostatics) and unit_Ship (our file name and
 // member names; the class names are the attested runtime names).  Code: obj_Hydro is TU 4
 // (0x10004750-), unit_Ship TU 5 (0x10006790-) of the map in re/docs/sh3sim.md.  Their IsKindOf
-// are inline COMDATs emitted with Airplane, the first object that uses them.
+// are inline.
 #ifndef SIM_HYDRO_H
 #define SIM_HYDRO_H
 #include "SimUnit.h"
@@ -11,14 +11,14 @@
 #define HYDRO_CLASSID           0x2DD7AA02
 #define SHIP_CLASSID            0x2DD99997
 
-// A vector constructed zero.   // FITTED
+// A vector constructed zero.
 struct SHydroV3
 {
     float v[3];
     SHydroV3() { v[0] = v[1] = v[2] = 0; }
 };
 
-// Two sets of hydrodynamic coefficients (copied as one block).   // FITTED
+// Two sets of hydrodynamic coefficients (copied as one block).
 // [0] surfaced, [1] submerged (the property groups "Surfaced"/"Submerged" of obj_HydroClass):
 // m_f0 displacement (tons in the file, kg after Init), m_f4 draught (m), m_f8/m_fC/m_f10 the
 // drag coefficients left-right / up-down / front-rear (F = C v^2; multiplied by the mass in Init).
@@ -81,20 +81,22 @@ public:
     virtual sRuntimeInstance *Clone();                                     // 0x10004750
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10005170
     virtual void Destroy(bool detach);                                     // 21 0x10006160
-    virtual int Init();                               // 0x100051e0 (FITTED noinline: a STUB; amun_Bold::Init calls it)
-    __declspec(noinline) virtual void Update(float dt);                    // 0x10005a50 (FITTED noinline: a STUB; amun_Bold::Update calls it)
+    virtual int Init();                               // 0x100051e0 (amun_Bold::Init calls it)
+    // 0x10005a50 (amun_Bold::Update calls it).  noinline keeps 1.4b's float rounding on x86 (a float
+    // returned in st(0) would otherwise stay unrounded); not needed on x64.
+    __declspec(noinline) virtual void Update(float dt);
     virtual void CreateNet();                                              // 0x10005180
     virtual void vf32(sObject **parts, int n);                             // 0x100061a0  break up into n floating pieces (sObject *[n])
-    virtual void vf35(float);                         // 0x10005b00 (FITTED noinline: a STUB; unit_Ship::vf35 calls it)  gravity, buoyancy, drag
+    virtual void vf35(float);                         // 0x10005b00 (unit_Ship::vf35 calls it)  gravity, buoyancy, drag
     virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 40 0x100063c0 (debug text)
 };
 
-// The runtime class of obj_Hydro (ctor 0x100047c0, this on the stack); unit_ShipClass derives
+// The runtime class of obj_Hydro (ctor 0x100047c0); unit_ShipClass derives
 // from it.
 class obj_HydroClass : public CRuntimeProps
 {
 public:
-    obj_HydroClass();     // 0x100047c0 (FITTED noinline: out of line in the original)
+    obj_HydroClass();     // 0x100047c0
     virtual unsigned int GetClassID() { return HYDRO_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -102,15 +104,13 @@ public:
     }
 };
 
-// unit_Ship's members.   // FITTED
-
-// The water drag of a speed: (|v| + 1) * c * v (Ship.cpp, Submarine.cpp).   // FITTED helper
+// The water drag of a speed: (|v| + 1) * c * v (Ship.cpp, Submarine.cpp).
 // (Quadratic drag with a linear term so that it does not vanish at low speed; sign follows v.)
 inline float SimDrag(float v, float c) { return ((v < 0 ? -v : v) + 1) * c * v; }
 
 class unit_Ship;
 // A wing or diveplane (0x2c bytes; unit_Airplane, unit_Submarine): two visual objects (names)
-// and the control surface angle.   // FITTED
+// and the control surface angle.
 struct SAirWing
 {
     char  *m_pObjects[2];                   // +0x00  CArrayProp of CAllocStrProp
@@ -118,8 +118,8 @@ struct SAirWing
     float  m_fAngle;                        // +0x1C  radians
     float  m_f20[3];                        // +0x20
 
-    void Attach(unit_Ship *unit, int a, int b);                   // 0x10006f40 (Ship.cpp; this edi)   // our name
-    void Act(unit_Ship *unit, float speed, float dt);             // 0x10007a00 (Ship.cpp; this edi, unit esi)   // our name
+    void Attach(unit_Ship *unit, int a, int b);                   // 0x10006f40 (Ship.cpp)   // our name
+    void Act(unit_Ship *unit, float speed, float dt);             // 0x10007a00 (Ship.cpp)   // our name
 };
 // The engine (unit_Ship +0x300; properties of the "Propulsion" group).
 struct SShip300
@@ -128,7 +128,7 @@ struct SShip300
     void  *m_p8, *m_pC;                     // +0x08  owned: per propeller the rpm ratio, a pointer to its damage value
     float  m_f10, m_f14, m_f18;             // +0x10  eng_power (bhp -> W), eng_rpm (rpm -> rad/s), max_speed (kt -> m/s)
     union { int m_n1C; float m_fDrag; };    // +0x1C  drag coefficient at which full power gives max_speed
-    void Init(unit_Ship *ship);             // 0x100070b0 (Ship.cpp; this esi, ship edi)   // our name
+    void Init(unit_Ship *ship);             // 0x100070b0 (Ship.cpp)   // our name
     ~SShip300()
     {
         if (m_pC)
@@ -171,7 +171,7 @@ public:
     virtual ~unit_Ship();                                                  // 0x10006e30, ??_G 0x10006ce0
     virtual unsigned int GetClassID();                                     // 0x100067c0
     virtual bool IsKindOf(unsigned int id) { return id == SHIP_CLASSID || obj_Hydro::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x100080e0 (FITTED noinline: its body is a STUB, LTCG would inline it)
+    virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x100080e0
     int SetRudder(float angle) { return Message(0, *(unsigned int *)&angle, 0); }   // message 0: the rudder angle (rad, +-40 deg; our name)
     virtual sRuntimeInstance *Clone();                                     // 0x10006790
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10006f00
@@ -180,18 +180,18 @@ public:
     virtual void vf35(float);                                              // 0x10008070
     virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x100071d0
     virtual float GetLight(float *dir);                                    // 38 0x100071b0
-    virtual float vf39();                              // 0x100072f0 (FITTED noinline: out of line in the original; unit_Submarine::vf39 calls it and relies on ecx)
+    virtual float vf39();                              // 0x100072f0 (unit_Submarine::vf39 calls it)
     virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 0x100081a0
     virtual int OrderPropeller(float order, int prop);                               // 41 0x10007c10 (a propeller order: 0, 1 bad index, 2 engine stopped; ret 8)
     virtual void vf42(float dt);                                           // 42 0x10007d80 (called by vf35 with dt)
 };
 
-// The runtime class of unit_Ship (ctor 0x10006800, this on the stack); unit_AirplaneClass
+// The runtime class of unit_Ship (ctor 0x10006800); unit_AirplaneClass
 // derives from it.
 class unit_ShipClass : public obj_HydroClass
 {
 public:
-    unit_ShipClass();     // 0x10006800 (FITTED noinline: out of line in the original)
+    unit_ShipClass();     // 0x10006800
     virtual unsigned int GetClassID() { return SHIP_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int);
 };

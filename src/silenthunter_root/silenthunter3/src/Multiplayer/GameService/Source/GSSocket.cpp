@@ -2,7 +2,7 @@
 // the object after GameServer.cpp, before GSAddress.cpp).  A TCP or UDP winsock descriptor with a connected flag and
 // the peer's address (CGSAddress, called out of line: another object).  GetError 0x1003e020 is a bare
 // `jmp [__imp_WSAGetLastError]` (a tail call, not an import thunk).  No __FILE__: the file name and every name are
-// FITTED (GSSocket.h).  No /GS (docs/multiplayer.md).
+// ours (GSSocket.h).  No /GS (docs/multiplayer.md).
 #include <winsock2.h>
 #include "../../../Kernel/Kernel.h"
 #include "GSItem.h"
@@ -42,7 +42,7 @@ bool CGSSocket::Accept(CGSSocket *to)
 }
 
 // FUNCTION: MULTIPLAYER 0x1003ded0
-// FITTED form: the redundant `else n = -1;` (the original's second `or edi, -1` on the invalid-socket path)
+// (the redundant `else n = -1;` is the original's)
 int CGSSocket::Recv(char *buf, int size)
 {
     int n = -1;
@@ -62,7 +62,7 @@ int CGSSocket::Recv(char *buf, int size)
 }
 
 // FUNCTION: MULTIPLAYER 0x1003df60
-// FITTED form: the redundant `else n = -1;` (the original's own `or eax, -1` exit for the invalid socket)
+// (the redundant `else n = -1;` is the original's)
 int CGSSocket::RecvFrom(char *buf, int size, CGSAddress *from)
 {
     sockaddr_in a;
@@ -307,7 +307,6 @@ bool CGSSocket::ConnectTimed(CGSAddress *to, int seconds)
 }
 
 // FUNCTION: MULTIPLAYER 0x1003e470
-// (a single `return n;`: cl duplicates the return block, hence the original's `mov eax, edi` on the invalid-socket exit)
 int CGSSocket::Send(char *data, int size)
 {
     int n = -1;

@@ -1,5 +1,5 @@
 // SimAttached.h - the common base of the weapons, the extensible parts, the funnels and the
-// sensors (FITTED file, class and member names; class id 0x37c6bada, vftable 0x10038f38,
+// sensors (file, class and member names are ours; class id 0x37c6bada, vftable 0x10038f38,
 // 0xac bytes).  Its out-of-line members (copy ctor 0x1002e4e0, the attaching ctor 0x1002e570,
 // Bind 0x1002e650, Init 0x1002e6c0, DeleteMe 0x1002e6e0) are in TU 31 (SimLabel.cpp).
 // re/docs/sh3sim.md.
@@ -33,7 +33,7 @@ public:
         m_pA8 = &g_fSim108;
     }
     CSimAttached(CSimAttached &other);                                     // 0x1002e4e0
-    CSimAttached(sObject *host, CSimAttached **self, sObject *obj, int bound);   // 0x1002e570 (this in esi): attach to obj (or host), register in *self
+    CSimAttached(sObject *host, CSimAttached **self, sObject *obj, int bound);   // 0x1002e570: attach to obj (or host), register in *self
     virtual ~CSimAttached()
     {
         if (m_ppSelf)
@@ -45,11 +45,11 @@ public:
     virtual void DeleteMe();                                               // 0x1002e6e0
     virtual int Init();                                                    // 0x1002e6c0
 
-    void Bind();                                                           // 0x1002e650 (this in ebx)
+    void Bind();                                                           // 0x1002e650
 };
 
 // The plain net side of a weapon (0x84 bytes): no messages of its own; Action does nothing, the
-// other slots are in TU 30.   // FITTED macro
+// other slots are in TU 30.
 #define SIM_WEAPON_NET(NAME, ID)     class NAME : public CSimNetCtl     {     public:         NAME(CSimController *ctl) : CSimNetCtl(ctl) {}         virtual unsigned int GetClassID() { return ID; }         virtual bool IsKindOf(unsigned int id) { return id == ID || CSimNetCtl::IsKindOf(id); }         virtual void Action(float) {}         virtual int OnNetMessage(CSimMsg *msg);         virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);         virtual void SerializeState(CMsgStream *s);     };
 
 #endif // SIM_SIMATTACHED_H

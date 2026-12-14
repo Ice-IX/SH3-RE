@@ -8,7 +8,7 @@ class CSimAmmo;   // Amun.h
 
 #define CANNON_CLASSID          0x3657B05F
 
-// A shell record of the ammunition list (12 bytes).   // FITTED
+// A shell record of the ammunition list (12 bytes).
 struct SCannonAmmo
 {
     int m_n0, m_n4, m_n8;
@@ -46,10 +46,10 @@ public:
     float    m_f1C8;                        // +0x1C8  "Range/range" (m)
     float    m_v1CC[3], m_v1D8[3], m_v1E4[3];   // +0x1CC  the target point (m, world), its velocity, an aim offset
 
-    // Fire one round of `type` from `barrel` (0x1000dd10: barrel eax, this edi; 6 callers).   // our name
+    // Fire one round of `type` from `barrel` (0x1000dd10; 6 callers).   // our name
     CSimAmmo *Shoot(int barrel, int type, float *dir, float speed, bool first);
 
-    wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)   // FITTED noinline (out of line in the original: this in esi)
+    wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
     {
         m_n12C = 0;
         m_List.m_nC = (int)this;

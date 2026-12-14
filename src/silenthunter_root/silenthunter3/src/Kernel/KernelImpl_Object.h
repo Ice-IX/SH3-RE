@@ -64,9 +64,8 @@ typedef long (__stdcall *D3DDevFn2)(void *, unsigned int, unsigned int);
 extern sMaterial *ActiveMaterial;
 
 // ---------------------------------------------------------------------------
-// Header inline helper of the original emitted by this object (LTCG register convention):
-// 0x1000c5e0.  The shared ones (VectorCopy, ComposeTransform, RelativeTransform,
-// TransformPoint) are in KernelImpl.h.
+// Header inline helper with an out-of-line copy in this object: 0x1000c5e0.  The shared ones
+// (VectorCopy, ComposeTransform, RelativeTransform, TransformPoint) are in KernelImpl.h.
 // ---------------------------------------------------------------------------
 // d = a + b (always inlined; sGeometry::ComputeNormals)
 inline void VectorAdd(float (&d)[3], float (&a)[3], float (&b)[3])
@@ -76,8 +75,7 @@ inline void VectorAdd(float (&d)[3], float (&a)[3], float (&b)[3])
     d[2] = a[2] + b[2];
 }
 
-// d = p + s * v: the point at distance s along a ray (0x1000c5e0).  This parameter order
-// gives the original's LTCG registers: d in edx, p in ecx, v in eax, s on the stack.
+// d = p + s * v: the point at distance s along a ray (0x1000c5e0).
 inline void VectorMulAdd(float (&d)[3], float (&p)[3], float s, float (&v)[3])
 {
     d[0] = s * v[0] + p[0];

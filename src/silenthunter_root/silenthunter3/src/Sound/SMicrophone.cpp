@@ -1,5 +1,4 @@
-// SMicrophone.cpp - the sound listener controller "Receiver" (Sound.act, __FILE__
-// .\SMicrophone.cpp; EngAlloc line 40 must stay: the //@L marker, re/tools/snd3_pad.py).
+// SMicrophone.cpp - the sound listener controller "Receiver" (Sound.act).
 // The first microphone owns the DirectSound listener (Sound.cpp); the others only track their
 // position relative to it.  re/docs/sound.md.
 #include "SMicrophone.h"
@@ -25,7 +24,7 @@ SMicrophone::SMicrophone(sRuntimeInstance **l, unsigned int, unsigned int) : sCo
     }
     m_bEnabled = true;
 
-    m_pHolder = new(__FILE__, __LINE__) sHolderList(&list, this); //@L40
+    m_pHolder = new(__FILE__, __LINE__) sHolderList(&list, this);
 }
 
 // FUNCTION: SOUND 0x10003eb0
@@ -39,8 +38,7 @@ SMicrophone::SMicrophone(sRuntimeInstance **l, unsigned int, unsigned int) : sCo
 // FUNCTION: SOUND 0x10003f00
 // SMicrophone::Assign
 
-// out = m * v + t (m: 3x3 rotation then translation).  FITTED `inline` (cl does not inline it): with a plain
-// definition cl keeps MulTransform's argument in edx across the call (it knows the callee leaves edx alone).
+// out = m * v + t (m: 3x3 rotation then translation).
 // FUNCTION: SOUND 0x10003f30
 inline void TransformPoint(float *out, float *m, float *v)
 {
@@ -87,10 +85,9 @@ void SMicrophone::Action(float dt)
                 v[0] = obj->world.t[0] - m_vPos[0];
                 v[1] = obj->world.t[1] - m_vPos[1];
                 v[2] = obj->world.t[2] - m_vPos[2];
-                double k = 10.0f / dt;          // double: k is kept on the x87 stack and popped (codegen-recipes item 32)
+                double k = 10.0f / dt;          // k in double precision
                 for (int i = 0; i < 3; i++)
                     v[i] = (float)(v[i] * k);
-                // FITTED (cps): the loop form (v[0], v[1] stored and reloaded; v[2] forwarded) is not attested
                 if (!m_bSecondary)
                     m_pListener->SetVelocity(v);
             }

@@ -1,9 +1,8 @@
 // fmutil.cpp - FileManager utilities: string/path helpers, file blocks, file memory,
 // little-endian accessors (FileManager.dll 0x10003410-0x1000389f).
 //
-// Original file name (__FILE__ ".\fmutil.cpp" in FileMemAlloc, whose EngAlloc call is on
-// line 207: keep it there).  '/' is the "local" separator: ConvertToLocalPath turns every
-// '\' into '/'.
+// Original file name (__FILE__ ".\fmutil.cpp" in FileMemAlloc).  '/' is the "local"
+// separator: ConvertToLocalPath turns every '\' into '/'.
 #define FM_USE_STRUCTS
 #include "FileManager.h"
 #include <string.h>
@@ -155,7 +154,6 @@ void ResetFileBlocks(SFileBlock *const blocks, int count)
     }
 }
 
-// (blank lines: keep FileMemAlloc's EngAlloc call on line 207)
 // FUNCTION: FILEMANAGER 0x10003790
 char *FileMemAlloc(int size)
 {

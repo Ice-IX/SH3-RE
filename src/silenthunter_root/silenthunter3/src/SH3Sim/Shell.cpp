@@ -119,7 +119,7 @@ void amun_Shell::Update(float dt)
         d[0] = step * m_vC0[0];
         d[1] = step * m_vC0[1];
         d[2] = step * m_vC0[2];
-        m_fRange -= SimFastSqrt(d[1] * d[1] + (d[2] * d[2] + d[0] * d[0]));    // FITTED: the parentheses give the original's term order
+        m_fRange -= SimFastSqrt(d[1] * d[1] + (d[2] * d[2] + d[0] * d[0]));
         pos[0] += d[0];
         pos[1] += d[1];
         pos[2] += d[2];

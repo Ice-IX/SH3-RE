@@ -1,5 +1,5 @@
-// SoundMgr.h - the sound manager (sRuntimeClass "SoundMgr") of Sound.act.  Original name and
-// directory: __FILE__ "e:\ubi_projects\...\src\sound\SoundMgr.h" (EngAlloc line 29, New).
+// SoundMgr.h - the sound manager (sRuntimeClass "SoundMgr") of Sound.act (name attested by
+// __FILE__ "e:\ubi_projects\...\src\sound\SoundMgr.h").
 // Exported members from the export table; member names and SoundMgrCtl are not attested.
 #ifndef SOUND_SOUNDMGR_H
 #define SOUND_SOUNDMGR_H

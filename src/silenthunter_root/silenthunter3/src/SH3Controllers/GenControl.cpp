@@ -1,6 +1,5 @@
-// GenControl.cpp - "DataType" and the particle generator controllers (SH3Controllers.act,
-// __FILE__ .\GenControl.cpp; EngAlloc lines 24-25, 68-69, 139-140, 234-235 must stay).
-#include "../Particles/ParticleGenerator.h"   // the generators; the three Actions follow the original (2026-11-04)
+// GenControl.cpp - "DataType" and the particle generator controllers (SH3Controllers.act).
+#include "../Particles/ParticleGenerator.h"   // the generators
 #include "GenControl.h"
 #include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10009360
@@ -18,9 +17,6 @@ DataTypeClass::DataTypeClass()
 //   GenInvisibleControl  handles the object becoming invisible (e.g. a destroyed unit part)
 // GenSpeedControl scales the generator's velocity / weight / size / opacity scales and its local
 // wind by the generator's speed (m_Velocity); the others set m_bStopped, m_fAge and m_RunMode.
-//
-// (The comment lines in this file are line-number padding for the EngAlloc calls; the two
-// #line directives below restore the original numbering after shorter functions.)
         new(__FILE__, __LINE__) CStrProp("type", "Data type.", (void *)0x18, 0x20,
         new(__FILE__, __LINE__) CStrProp("applies_on", "The kind of object that the effect applies on.", (void *)0x38, 0x20, 0)));
 }
@@ -229,7 +225,6 @@ void GenSpeedControl::Action(float dt)
                     }
                     c = (sRuntimeInstance *)c->next;
                     i++; s += 7;
-                    // FITTED (sw2 pass): s points at the record's last float, as the original's IV (+0x64) in both loops
                 } while (c);
             }
             m_bInit = true;
@@ -245,7 +240,7 @@ void GenSpeedControl::Action(float dt)
                     return;
                 if (c->IsKindOf(PARTICLEGENERATOR_CLASSID) && !((ParticleGenerator *)c)->m_bStopped) {
                     ParticleGenerator *g = (ParticleGenerator *)c;
-                    float v2 = /* FITTED second spelling: each operand is re-read (item 5) */ g->m_Velocity[2] * ((ParticleGenerator *)c)->m_Velocity[2]+ g->m_Velocity[1] * ((ParticleGenerator *)c)->m_Velocity[1]; v2 = v2 + g->m_Velocity[0] * ((ParticleGenerator *)c)->m_Velocity[0];
+                    float v2 = g->m_Velocity[2] * ((ParticleGenerator *)c)->m_Velocity[2]+ g->m_Velocity[1] * ((ParticleGenerator *)c)->m_Velocity[1]; v2 = v2 + g->m_Velocity[0] * ((ParticleGenerator *)c)->m_Velocity[0];
                     int bits = (*(unsigned int *)&v2 >> 1) + 0x1FBC4B00;
                     float v = *(float *)&bits;
                     if (v <= m_fMin)

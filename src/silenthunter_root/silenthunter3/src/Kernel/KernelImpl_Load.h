@@ -25,7 +25,6 @@ typedef long (__stdcall *D3DCheckFormatFn)(void *, unsigned int, unsigned int, u
 // A texture from file data (CreateTexture, texture data chunk): the one already loaded under
 // that path, else a new one; none when the device cannot take the compressed format (12).
 // Inlined at both sites in Kernel.dll.
-// FITTED: __forceinline steers register allocation (t in esi via the return join); plain inline is not inlined by our LTCG
 inline sTexture *NewTexture(char *path, char *buf, MatFlag flag, TexFormat tf)
 {
     if (tf == 0xc && D3D_CHECKFORMAT(0, 1, D3DAdapterFormat, 2, 3, D3DCompressedFormat))
@@ -37,12 +36,7 @@ inline sTexture *NewTexture(char *path, char *buf, MatFlag flag, TexFormat tf)
                                             (DataFormat)2, (TexType)0, 1, (sRuntimeInstance **)&sTexture::globallist, true);
 }
 
-// Transform3D::Init (Math.cpp), which LTCG inlined into sObject::Load in Kernel.dll.  Our link
-// keeps that call out of line (LTCG's global inlining budget: it inlines it only in smaller
-// links), so the loader carries the same body as a forced inline.  Folding the constant
-// arguments is what keeps the identity loop rolled, as in the original (a plain loop is
-// fully unrolled by cl).
-// FITTED: stands in for Transform3D::Init, which the original LTCG inlined under its whole-link budget (ours keeps the call)
+// Transform3D::Init (Math.cpp) as an inline: 1.4b inlines it into sObject::Load.
 inline void InitTransform(Transform3D &tr, bool rotation, bool translation)
 {
     if (rotation) {
@@ -70,5 +64,5 @@ struct sTri16
 
 // sMaterial: the colour of the chunk before the alpha was forced (+0x40)
 
-#include "../Stability/Stability.h"   // stage-2 fixes of Load.cpp (here: Load.cpp has no free line and passes __LINE__)
+#include "../Stability/Stability.h"   // stage-2 fixes of Load.cpp
 #endif // KERNEL_KERNELIMPL_LOAD_H

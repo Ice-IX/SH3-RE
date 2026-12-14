@@ -1,10 +1,10 @@
-// SimMessages.cpp - the network messages of SH3Sim.act and their object creators (FITTED file
+// SimMessages.cpp - the network messages of SH3Sim.act and their object creators (our file
 // name; no __FILE__).  Code 0x10025770-0x10027170: per message class its GetName, Serialize,
 // GetType/CreateObject, then the creators' destructors.  The stream helpers at 0x100243f0-
 // 0x10024580 lie before this TU (SimNetEx.cpp, the code-only object before it) and 0x100270b0
 // after the creators.  The CSimObjMsg destructor
 // (0x10002c70), its ??_G (0x10002cd0), GetID (0x10001000) and GetPhysicalDest 2 (0x10001060)
-// are COMDATs of the first object.  re/docs/sh3sim.md.
+// are in Sim.cpp.  re/docs/sh3sim.md.
 #include <string.h>
 #include "SimMessages.h"
 #include "Sim.h"           // CSimNetCtl (CSimTargetMsg's addressee)
@@ -45,11 +45,7 @@ sObjPosMsg::sObjPosMsg(bool)
     m_v78[0] = m_v78[1] = m_v78[2] = 0;
 }
 
-// The body is the original's call sequence (time, z, x, y, the three vectors; checked against the
-// disassembly).  With our LTCG conventions of SimSerInt (stream ecx, value eax; the original the
-// reverse), SimWriteFloats/SimReadFloats (vector and count pushed; the original passes them in ebx/eax
-// and edi) it is 0xa5 bytes, over the original's 0x97: FUNC-EQ by emulation (P10, P10.md), no longer
-// a STUB.
+// The body is 1.4b's call sequence (time, z, x, y, the three vectors; checked against the disassembly).
 // FUNCTION: SH3SIM 0x10025890
 void sObjPosMsg::Serialize(CMsgStream *s)
 {
@@ -87,12 +83,10 @@ void sHydroStatMsg::Serialize(CMsgStream *s)
     SimSerInt(s, &m_f40);
 }
 
-// P10 (2026-11-24): the Serialize bodies that were placeholders here (sShipCmdMsg, sAirplaneCmdMsg,
-// sSubDepthMsg, sCannonFireMsg, sBombFireMsg, sTorpedoPosMsg, sTorpedoExplMsg, sContactMsg: the
-// original's IMessage slot 2 of each class, found from its creator's vftable stores, re/experiments/
-// p10sim/msgvt.py) are the original's wire format now, written from the disassembly.
+// The Serialize bodies of sShipCmdMsg, sAirplaneCmdMsg, sSubDepthMsg, sCannonFireMsg, sBombFireMsg, sTorpedoPosMsg,
+// sTorpedoExplMsg and sContactMsg (IMessage slot 2 of each class) are 1.4b's wire format, written from the disassembly.
 // The rudder / speed order: the time, the order, the active count (signed byte +0x44), its flag byte
-// +0x45, then that many dwords of m_Data (the dword write / read inline, as the original).
+// +0x45, then that many dwords of m_Data.
 // FUNCTION: SH3SIM 0x10025980
 void sShipCmdMsg::Serialize(CMsgStream *s)
 {
@@ -527,48 +521,48 @@ TSimCreator<sContactMsg, 0x981> sContactMsg::s_creator;
 // FUNCTION: SH3SIM 0x10026330 ?GetName@?$TSimCreator@VsContactMsg@@
 // FUNCTION: SH3SIM 0x10027070 ??_G?$TSimCreator@VsContactMsg@@
 // FUNCTION: SH3SIM 0x10026130 ??_EsObjPosMsg@@
-//   sObjPosMsg vector deleting destructor (gap2)
-// P10: compiler-generated members of the messages that no annotation bound (re/experiments/p10sim/unbound.py):
+//   sObjPosMsg vector deleting destructor
+// Compiler-generated members of the messages:
 // FUNCTION: SH3SIM 0x10026250 ??_EsBombFireMsg@@UAEPAXI@Z
 //   the deleting destructor of sBombFireMsg / sTorpedoExplMsg (ICF; CEarthCoords at +0x38)
 // FUNCTION: SH3SIM 0x10026b50 ?CreateObject@?$TSimCreator@VsContactMsg@@
-//   two creators fold into it in the original
+//   two creators fold into it (ICF)
 // FUNCTION: SH3SIM 0x10027120 ??_EsObjPosMsg@@W3AEPAXI@Z
 // FUNCTION: SH3SIM 0x10027140 ??_EsContactMsg@@W3AEPAXI@Z
 // FUNCTION: SH3SIM 0x10027150 ??_EsExtensiblePosMsg@@W3AEPAXI@Z
 // FUNCTION: SH3SIM 0x10027160 ??_EsBombFireMsg@@W3AEPAXI@Z
 //   the IMessage adjustor thunks (sub ecx, 4; jmp ??_E); 0x10027130 (sAirplaneCmdMsg's) is emitted in Airplane.obj
 // FUNCTION: SH3SIM 0x100326c0
-//   dynamic initializer ($E14, TSimCreator registration; gap2)
+//   dynamic initializer ($E14, TSimCreator registration)
 // FUNCTION: SH3SIM 0x100326f0
-//   dynamic initializer ($E17, TSimCreator registration; gap2)
+//   dynamic initializer ($E17, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032720
-//   dynamic initializer ($E20, TSimCreator registration; gap2)
+//   dynamic initializer ($E20, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032750
-//   dynamic initializer ($E23, TSimCreator registration; gap2)
+//   dynamic initializer ($E23, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032780
-//   dynamic initializer ($E26, TSimCreator registration; gap2)
+//   dynamic initializer ($E26, TSimCreator registration)
 // FUNCTION: SH3SIM 0x100327b0
-//   dynamic initializer ($E29, TSimCreator registration; gap2)
+//   dynamic initializer ($E29, TSimCreator registration)
 // FUNCTION: SH3SIM 0x100327e0
-//   dynamic initializer ($E32, TSimCreator registration; gap2)
+//   dynamic initializer ($E32, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032810
-//   dynamic initializer ($E35, TSimCreator registration; gap2)
+//   dynamic initializer ($E35, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032840
-//   dynamic initializer ($E38, TSimCreator registration; gap2)
+//   dynamic initializer ($E38, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032870
-//   dynamic initializer ($E41, TSimCreator registration; gap2)
+//   dynamic initializer ($E41, TSimCreator registration)
 // FUNCTION: SH3SIM 0x100328a0
-//   dynamic initializer ($E44, TSimCreator registration; gap2)
+//   dynamic initializer ($E44, TSimCreator registration)
 // FUNCTION: SH3SIM 0x100328d0
-//   dynamic initializer ($E47, TSimCreator registration; gap2)
+//   dynamic initializer ($E47, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032900
-//   dynamic initializer ($E50, TSimCreator registration; gap2)
+//   dynamic initializer ($E50, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032930
-//   dynamic initializer ($E53, TSimCreator registration; gap2)
+//   dynamic initializer ($E53, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032960
-//   dynamic initializer ($E56, TSimCreator registration; gap2)
+//   dynamic initializer ($E56, TSimCreator registration)
 // FUNCTION: SH3SIM 0x10032990
-//   dynamic initializer ($E59, TSimCreator registration; gap2)
+//   dynamic initializer ($E59, TSimCreator registration)
 // FUNCTION: SH3SIM 0x100329c0
-//   dynamic initializer ($E62, TSimCreator registration; gap2)
+//   dynamic initializer ($E62, TSimCreator registration)

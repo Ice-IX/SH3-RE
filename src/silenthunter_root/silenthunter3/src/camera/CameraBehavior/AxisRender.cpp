@@ -1,5 +1,4 @@
-// AxisRender.cpp - "AxisRender": draws the axes of its object (CameraBehavior.act, __FILE__
-// .\AxisRender.cpp; EngAlloc lines 25 and 64 must stay).
+// AxisRender.cpp - "AxisRender": draws the axes of its object (CameraBehavior.act).
 #include "AxisRender.h"
 
 struct AxisLabel { unsigned int color; char name[4]; };
@@ -9,9 +8,6 @@ AxisLabel g_AxisLabels[3] = { { 0xFF0000FF, "X" }, { 0x00FF00FF, "Y" }, { 0x0000
 // object's origin along the local X, Y and Z axes (red, green, blue) and writes the axis
 // letter next to each line's end on screen.  Its one property, "Length", is the length of
 // the lines (documented as [0.1m]; default 0.1).
-//
-// The "//" lines in this file are line-number padding: the EngAlloc calls on lines 25 and 64
-// must keep their original __LINE__ values.
 // FUNCTION: CAMERABEHAVIOR 0x10001000
 AxisRenderClass::AxisRenderClass()
 {
@@ -37,7 +33,7 @@ void TransformPoint(float *out, Transform3D *tr, float *v)
     out[2] = z; out[0] = x; out[1] = y;
 }
 
-inline void AxTransform(float *out, Transform3D *tr, float *v) { float x = tr->m[0][0] * v[0] + tr->m[0][1] * v[1] + tr->m[0][2] * v[2] + tr->t[0]; float y = tr->m[1][0] * v[0] + tr->m[1][1] * v[1] + tr->m[1][2] * v[2] + tr->t[1]; float z = tr->m[2][0] * v[0] + (tr->m[2][1] * v[1] + tr->m[2][2] * v[2]) + tr->t[2]; out[2] = z; out[0] = x; out[1] = y; }   // FITTED (rsw pass): Render's inlined transform sums z's last two terms first
+inline void AxTransform(float *out, Transform3D *tr, float *v) { float x = tr->m[0][0] * v[0] + tr->m[0][1] * v[1] + tr->m[0][2] * v[2] + tr->t[0]; float y = tr->m[1][0] * v[0] + tr->m[1][1] * v[1] + tr->m[1][2] * v[2] + tr->t[1]; float z = tr->m[2][0] * v[0] + (tr->m[2][1] * v[1] + tr->m[2][2] * v[2]) + tr->t[2]; out[2] = z; out[0] = x; out[1] = y; }   // z sums its last two terms first, as in 1.4b
 // Action runs once: an object without geometry gets an AxisRenderGeom, a geometry that is
 // only a bounding volume (radius 2 x Length, box +-Length), so that the renderer visits the
 // object and calls Render.
@@ -69,9 +65,9 @@ bool AxisRender::Render(sCamera *cam, Transform3D *tr, bool b)
     sCamera::LoadModelViewMatrix(tr);
     cam->BeginLines(false);
     int i;
-    float v[3];                     // FITTED (rsw pass): one v for both loops, scr[3]
+    float v[3];
     for (i = 0; i < 3; i++) {
-        for (int j = 2; j >= 0; j--) v[j] = 0;   // FITTED (sw2 pass): descending zero loops, the original stores v[2], v[1], v[0]
+        for (int j = 2; j >= 0; j--) v[j] = 0;
         cam->MoveTo3D(v, g_AxisLabels[i].color);
         v[i] = m_fLength;
         cam->LineTo3D(v, g_AxisLabels[i].color);

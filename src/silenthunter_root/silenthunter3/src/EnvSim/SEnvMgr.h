@@ -1,8 +1,7 @@
 // SEnvMgr.h - the environment manager (EnvSim.act; __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\SEnvMgr.h").  EngAlloc line 341
-// (EnvSimClass::CreateInstance) is attested: keep it in place.
+// "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\SEnvMgr.h").
 //
-// FITTED: the class names SEnvMgr (the manager, a MessageNet object) and EnvSim (its render
+// Names are ours: the class names SEnvMgr (the manager, a MessageNet object) and EnvSim (its render
 // controller, exported as "EnvSim"), EnvDate, and every member name.  The message names
 // CNSEnvMgrMsg/CNSEnvMgrTimeMsg/CNSEnvMgrDateTimeMsg are attested (GetName strings).
 #ifndef ENVSIM_SENVMGR_H

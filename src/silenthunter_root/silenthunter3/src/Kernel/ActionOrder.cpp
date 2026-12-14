@@ -1,22 +1,16 @@
-// ActionOrder.cpp - sTransform3DController::Action's two ComposeTransform calls with the ORIGINAL's
-// summation order, for the functional Kernel.dll (re/tools/build_kernel.py; docs/dll-rebuild/K1.md
-// section 3 and KERNEL_ASSESSMENT.md section 9).
+// ActionOrder.cpp - sTransform3DController::Action's two ComposeTransform calls with 1.4b's
+// summation order (docs/dll-rebuild/K1.md section 3 and KERNEL_ASSESSMENT.md section 9).
 //
-// The original Action inlines ComposeTransform(target, pivot, tr) and ComposeTransform(target, target,
-// post) (KernelImpl.h) and sums rows y / z of the two translations in another association than our
-// LTCG does (cl 13.10 sorts the operands of `+` chains itself, whatever the source order is).  At 53-bit
-// x87 precision every result agrees; at D3D's 24-bit precision (the game's mode) about 20 % of the
-// transforms differed by 1 ulp in a translation component.  This object does the same work as the two
+// 1.4b's Action inlines ComposeTransform(target, pivot, tr) and ComposeTransform(target, target,
+// post) (KernelImpl.h) and sums rows y / z of the two translations in a fixed association (the
+// compiler may reorder the operands of `+` chains whatever the source order is).  At 53-bit
+// x87 precision every order agrees; at D3D's 24-bit precision (the game's mode) about 20 % of the
+// transforms differ by 1 ulp in a translation component.  This object does the same work as the two
 // inlines, statement for statement: translation of the first call (stores t[2], t[0], t[1]),
 // MatrixProduct(target.m, pivot.m, tr.m), translation of the second call from the stored target.t,
-// MatrixProduct(target.m, target.m, post.m).  The volatile doubles hold the x87 partial sums exactly
-// (float operands, 24- or 53-bit precision control), so they force the original's order without
-// changing any value.
+// MatrixProduct(target.m, target.m, post.m).  The volatile doubles keep 1.4b's summation order
+// (behaviour on any compiler); they hold the partial sums of float operands exactly, so no value changes.
 //
-// It is a plain (non-/GL) object, compiled with Kernel/build.json's flags as they stand, and it does
-// not include Kernel.h (a native object that sees the exported classes would emit their inline members
-// and change LTCG's decisions about them).  An LTCG helper would cost IL, and the Kernel link sits on
-// its whole-program inline budget: any added IL makes 15 MATCH functions inline less.
 // Transform3D layout: float m[3][3], float t[3], bool flag.
 
 void MatrixProduct(float (&r)[3][3], float (&a)[3][3], float (&b)[3][3]);   // Math.cpp, exported
@@ -24,7 +18,7 @@ void MatrixProduct(float (&r)[3][3], float (&a)[3][3], float (&b)[3][3]);   // M
 #define M(p, i, j) ((p)[3 * (i) + (j)])
 #define T(p, i) ((p)[9 + (i)])
 #define MAT(p) (*(float (*)[3][3])(p))
-// ((a0 * b0 + a1 * b1) + a2 * b2) + t, rounded to float at the end, as the original's x87 code
+// ((a0 * b0 + a1 * b1) + a2 * b2) + t, rounded to float at the end, as 1.4b's x87 code
 #define DOT(a0, b0, a1, b1, a2, b2, t) \
     (s = (double)(a0) * (b0) + (double)(a1) * (b1), u = s + (double)(a2) * (b2), (float)(u + (t)))
 

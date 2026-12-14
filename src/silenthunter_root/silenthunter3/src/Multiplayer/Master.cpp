@@ -36,7 +36,7 @@ using namespace MsgNet;
 #define MPERR_NOSESSION (-1100)
 #define MPERR_BUSY      (-1101)
 
-// --- views of the objects the master owns (FITTED: slot placeholders, the layout is attested) ---
+// --- views of the objects the master owns (slot placeholders; the layout is attested) ---
 
 // LAN lobby (CLobby, 0x124 bytes, vftable 0x1004efe4).
 #include "Lobby.h"             // CLobby
@@ -58,7 +58,7 @@ using namespace MsgNet;
 // "m_pWriterA/B" for the writers; renamed in the cleanup).
 #include "Replay.h"            // CReplayMux, CReplayReader, CReplayWriter
 
-// Session info packing: SServerInfo above (0xf0 bytes, ctor 0x1000a850; nineteenth pass: was the CSessionInfo view).
+// Session info packing: SServerInfo above (0xf0 bytes, ctor 0x1000a850).
 
 // The four page objects (XCU slots 5-8, dynamic initializers 0x1004d800-0x1004d860, atexit thunks
 // 0x1004ddc0-0x1004ddf0; their .bss lies before the runtime class's).  Views of the page classes of
@@ -213,8 +213,7 @@ public:
 MasterClass g_MasterClassData;  // 0x1005f930 (dynamic initializer 0x1004d880)
 
 // The master instance, through its runtime class (the class keeps one object).  An inline helper
-// (inlined into GetClientInterface and CreateDownload) with an out-of-line copy for the pages.  FITTED:
-// how the original got both forms is not known.
+// (inlined into GetClientInterface and CreateDownload) with an out-of-line copy for the pages.
 inline sRuntimeInstance *MasterInstance()
 {
     sRuntimeClass *rc = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
@@ -422,8 +421,7 @@ void Master::StopThread()
     }
 }
 
-// The members are defined in address order (twenty-first pass): the original emits each one at its
-// place (the Release members are inline: the destructor and the Create members inline them).
+// The Release members are inline: the destructor and the Create members inline them.
 
 // FUNCTION: MULTIPLAYER 0x10008190
 inline short Master::ReleaseLobby()
@@ -778,7 +776,7 @@ IGSDownload *Master::CreateDownload()
     return CreateGSDownload((IClientPlayers *)QueryClientInterface(0));
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: MULTIPLAYER 0x10008480
 // ??_GIMaster
 // FUNCTION: MULTIPLAYER 0x100084a0

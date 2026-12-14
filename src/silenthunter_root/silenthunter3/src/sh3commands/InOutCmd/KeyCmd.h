@@ -8,12 +8,12 @@ class KeyCmd : public InOutCmd
 {
 public:
     enum { CLASS_ID = 0x5622bbcd };
-    KeyCmd(sRuntimeInstance **list);            // defined after ~KeyCmd (FITTED, emission order)
+    KeyCmd(sRuntimeInstance **list);
     virtual ~KeyCmd();
-    virtual bool IsKindOf(unsigned int classID);  // INOUTCMD_ISKINDOF(KeyCmd), defined after ~KeyCmd (FITTED)
+    virtual bool IsKindOf(unsigned int classID);  // INOUTCMD_ISKINDOF(KeyCmd)
     virtual void LoadConfig(CIniFile *ini);     // reads the [Commands] key bindings
     virtual void Update();                      // polls sInput, posts bound commands
-    virtual void Execute(int cmd, int p1, int p2, int p3);  // defined after g_KeyCmdClass (FITTED)  static void operator delete(void *p) { EngFree(p); }  // FITTED: the global one's body, ??_G late
+    virtual void Execute(int cmd, int p1, int p2, int p3);
     KeyCommand *m_keys;     // +0x44 new[]'ed, MaxKeyCommandsNb entries
     int         m_nbKeys;   // +0x48
 };
@@ -37,8 +37,7 @@ struct KeyCommand
         if (*name && name[len - 1] == '"')
             name[len - 1] = 0;
     }
-    bool Matches(unsigned char m);  // KEYMOD_(NO)MOUSE bindings need an exact match; defined after KeyCmd::Update
-                                    // (FITTED, emission order: codegen-recipes item 109)
+    bool Matches(unsigned char m);  // KEYMOD_(NO)MOUSE bindings need an exact match
 
 };
 inline KeyCmd::~KeyCmd() { delete[] m_keys; }

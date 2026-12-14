@@ -252,9 +252,6 @@ int FileWrite(char const *file, int size, char const *data)
     return FileWriteEx(file, 1, &block);
 }
 
-// FileGetInfo is defined after its users (relink, docs/filemanager.md): RemoveFile..FileWrite
-// are then deferred to the end of the object, after ??_ECFolderManager, as in the original
-// (FileGetInfo 0x10002e00, ??_E 0x10002e50, RemoveFile 0x10002ed0, ...).
 // Resolves a path to {root, relative path, type}; `check` is passed on to
 // CFolderManager::GetFileInfo (false only for writes).
 // FUNCTION: FILEMANAGER 0x10002e00

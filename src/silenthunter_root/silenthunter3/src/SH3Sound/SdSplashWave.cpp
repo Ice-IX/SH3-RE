@@ -84,7 +84,7 @@ template <> TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>::Runt
 template <> TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>::RuntimeClass TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>::rtClass{};
 #endif
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: SH3SOUND 0x100066d0
 //   TRuntime<SdSplashWave>::IsKindOf
 // FUNCTION: SH3SOUND 0x10006700

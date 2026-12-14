@@ -94,14 +94,8 @@ unsigned char const CCfgCrypt::m_acXS[256] =
 };
 
 // The in-class inline members SetLastChar (0x10002720) and GetB1/GetB2/GetB3
-// (0x10002730/50/70), then the implicit copy ctor (0x10002790) and operator= (0x100027c0),
-// are emitted at the class definition (FileManager.h).
-//
-// Definition order (relink, docs/filemanager.md): the constructor and EncodeChar/DecodeChar
-// precede the helpers they call, and the vector loops call EncodeChar/DecodeChar (inlined),
-// which reach Xor13 (defined last).  cl therefore defers them to the end of the object, after
-// ??_ECCfgCrypt (which waits for the dtor and operator delete): the original order
-// Xor13, ??_E, ctor, EncodeChar, DecodeChar, EncodeVector, DecodeVector.
+// (0x10002730/50/70), the implicit copy ctor (0x10002790) and operator= (0x100027c0) are
+// defined in the class (FileManager.h).
 
 // FUNCTION: FILEMANAGER 0x100029c0
 CCfgCrypt::CCfgCrypt()

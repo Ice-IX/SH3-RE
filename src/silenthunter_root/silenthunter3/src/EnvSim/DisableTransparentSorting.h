@@ -1,7 +1,6 @@
 // DisableTransparentSorting.h - render controller that turns off the transparency sorting of its
 // object's materials (EnvSim.act; __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\DisableTransparentSorting.h").
-// EngAlloc lines 24 (Clone) and 39 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_DISABLETRANSPARENTSORTING_H
 #define ENVSIM_DISABLETRANSPARENTSORTING_H
 #include "EnvSim.h"

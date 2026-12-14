@@ -1,13 +1,13 @@
 // GSSelect.cpp - the game-service library's select() set (Multiplayer.act, 0x10045aa0-0x10045c40,
 // vftable 0x10055140; the object after ServerPlayer.cpp).  No __FILE__: the file name and every name
-// are FITTED.  Three socket sets (read, write, error) of 255 entries each, filled with the winsock
+// are ours.  Three socket sets (read, write, error) of 255 entries each, filled with the winsock
 // FD_SET macro (its FD_SETSIZE 64 check), and the highest descriptor.  No /GS (docs/multiplayer.md).
 #include <winsock2.h>
 #include "GameService.h"
 
 // The sockets are GSSocket.cpp's (GSSocket.h, through GameService.h; the set reads the descriptor at +8).
 
-timeval g_GSSelectTimeout;          // 0x1006d060 (.bss after ServerPlayer.cpp's packet; FITTED: defined here)
+timeval g_GSSelectTimeout;          // 0x1006d060 (.bss after ServerPlayer.cpp's packet; its home TU is not known)
 
 #include "GSSelect.h"     // SGSFdSet, CGSSelect
 
@@ -58,4 +58,4 @@ bool CGSSelect::IsReadable(CGSSocket *s)
 }
 
 // FUNCTION: MULTIPLAYER 0x10045c20
-// ??_GCGSSelect (the destructor is inlined: the library is built with /O2 alone, i.e. /Ob2; tenth pass)
+// ??_GCGSSelect (the destructor is inlined: the library is built with /O2 alone, i.e. /Ob2)

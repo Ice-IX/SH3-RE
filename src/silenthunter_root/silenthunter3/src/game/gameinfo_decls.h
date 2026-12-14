@@ -1,8 +1,6 @@
 // gameinfo_decls.h -- gameinfo.cpp's own declarations from other parts of sh3.exe (piece E = the exe's own
-// objects, other game-library TUs); then CGameInfo itself (gameinfo.h, last: the declaration order is that of
-// gameinfo.cpp's ordinal pin).  CGameInfo's declaration needs only gameinfo_types.h (split out, cleanup C5).
-// Layouts only as far as gameinfo.cpp observes them; names are descriptive guesses (sh3match infers the
-// addresses from the relocations).
+// objects, other game-library TUs); then CGameInfo itself (gameinfo.h, last).  CGameInfo's declaration needs only gameinfo_types.h (split out, cleanup C5).
+// Layouts only as far as gameinfo.cpp observes them; names are descriptive guesses.
 #ifndef GAME_GAMEINFO_DECLS_H
 #define GAME_GAMEINFO_DECLS_H
 
@@ -127,7 +125,7 @@ struct SSubmarineCfg
     int  m_nrMinSeamen;             // +0x14 "NrMinSeamen"
     int  m_nbVersion;               // +0x18 "NbVersion"
     int  m_version[6];              // +0x1c "Version%d"
-    char m_name[6][0x14];           // +0x34 "Name%d" (gi6: sh3.exe 0x4f66e2 writes Name%d at +0x34 + i*0x14)
+    char m_name[6][0x14];           // +0x34 "Name%d" (sh3.exe 0x4f66e2 writes Name%d at +0x34 + i*0x14)
     // (+0xac: m_name ends where m_year starts; no pad)
     int  m_year[6];                 // +0xac "Year%d"
     int  m_month[6];                // +0xc4 "Month%d"

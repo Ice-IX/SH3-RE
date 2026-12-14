@@ -36,11 +36,9 @@ __declspec(align(16)) SeaComplex g_seaSlope_b2[SEA_N][SEA_N];                // 
 __declspec(align(16)) SeaComplex g_seaHeight_a7[SEA_N][SEA_N];               // 0x613180 height (two-dimensional: sh3.exe forms (row * 64 + col) << 3)
 SeaComplex g_seaH0_k6[SEA_N + 1][SEA_N + 1];           // 0x61b180 initial spectrum
 float g_seaK_j4[SEA_N][SEA_N][2];                      // 0x623588 scaled wave vectors
-// (fableS7 / fableL7: this object ends with the wave tables.  The foam table 0x62b588 is SeaFoam.cpp's,
-//  the FFT buffers 0x62f590.., the bit-reversal table and the three function pointers 0x541cb0 are
-//  SeaFFT.cpp's (Sea.h declares what Update uses): sh3.exe's Sea "object" is three objects, see the
-//  heads of those two files.  With the foam's own 1.5f constant out of this translation unit,
-//  CSeaWaves::Update reads the pooled literal as sh3.exe does.)
+// (This object ends with the wave tables.  The foam table 0x62b588 is SeaFoam.cpp's, the FFT buffers
+//  0x62f590.., the bit-reversal table and the three function pointers 0x541cb0 are SeaFFT.cpp's (Sea.h
+//  declares what Update uses): sh3.exe's Sea "object" is three objects, see the heads of those two files.)
 
 // Built-in defaults of the wave and water-look parameters.  CGameSim::SetupSky (scene.cpp)
 // replaces most of them with the environment data attached to the scene's "Sky" object, and
@@ -86,12 +84,10 @@ void CSeaWaves::SetDefaults()
     m_6c = 5.0f;
 }
 
-// FUNCTION: SH3 0x00504800 (fableX7: one product, u1 through a reference; was STUB, pop esi / fxch order)
+// FUNCTION: SH3 0x00504800
 float CSeaWaves::Gauss()
 {
-    // Box-Muller.  FITTED: u1 through a reference (its temporary has a home, so c2 sinks the radius behind the call
-    // and uses fastcos's result in place; a plain u1 is forwarded and pins the logarithm in front of the call, a `c`
-    // local makes a copy of fastcos's result that is scheduled in front of `pop esi`; codegen-recipes item 190).
+    // Box-Muller.
     const float &u1 = (float)(Rand01() * 0.9999900000002526) + 0.00001f;   // exact double sh3.exe loads
     return fastcos((float)(Rand01() * 6.283175005188241) + 0.00001f) * (float)sqrt(-2.0f * (float)log(u1));   // exact double
 }
@@ -146,18 +142,14 @@ void CSeaWaves::Init()
 // Advance the waves by dt (times m_timeScale): h(k, t) = h0(k) e^(iwt) + conj(h0(-k)) e^(-iwt),
 // the slope (i k h) and the horizontal displacement from it, three inverse 2D FFTs, then the
 // mesh vertices (height negated into y), the normals and the normal map texels.
-// FUNCTION: SH3 0x00504b30 (MATCH since the foam is an object of its own, fableL7: the 2 relocation errors were the 1.5f of the foam's plain constant; fableS2: the three tables two-dimensional, the row index
-//   outside the inner loop, the mesh through SetVector and a vertex index: the second and third loop are sh3.exe's);
-//   fableS7: c1 numbers a local at its FIRST REFERENCE and the operand keys follow the numbers (fx < s < c < re < im < fz),
-//   x is derived from the counter (its increment stands with the induction updates), xi a local (one rotation pick).
-//   Left: sh3.exe reads the pooled 1.5f 0x52aaac here and CSeaFoam::Update Sea's own 0x530a04: two objects (link level))
+// FUNCTION: SH3 0x00504b30
 void CSeaWaves::Update(float dt)
 {
     m_time += dt * m_timeScale;
     while (m_time > m_period)
         m_time -= m_period;
     int z, x;
-    float fx = 0.0f, s = 0.0f, c = 0.0f;   // FITTED: dead initialisers, they number fx / s / c in front of re / im (operand order of the products)
+    float fx = 0.0f, s = 0.0f, c = 0.0f;
     z = -32;
     for (int iz = 0; iz < SEA_N; iz++, z++) {
         int zi = z & 63;

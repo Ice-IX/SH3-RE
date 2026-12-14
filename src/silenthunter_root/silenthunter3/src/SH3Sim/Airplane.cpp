@@ -81,7 +81,7 @@ static unit_AirplaneClass s_AirplaneClass;
 // FUNCTION: SH3SIM 0x100043d0 CTypeID::Load
 // FUNCTION: SH3SIM 0x100043e0 ??_GCTypeID@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x10004400 CTypeID::GetTypeID
-// CSimUnit::vf39 (0x10004410, in this object's range) is emitted in CostalDefense.obj by our link: annotated there
+// CSimUnit::vf39 (0x10004410, in this object's range) is annotated in CostalDefense.cpp
 
 // FUNCTION: SH3SIM 0x100035c0
 sRuntimeClass *unit_Airplane::GetRuntimeClass()
@@ -111,7 +111,7 @@ int unit_Airplane::Init()
     sObject *t = (sObject *)target;
     for (sObject *c = t->child; c; c = c->sibling)
         if (c->geometry) {
-            int k = 0;                                              // FITTED form: a do-while (cl unrolls a for loop of 2)
+            int k = 0;
             do {
                 float *p = c->geometry->bboxMin + k * 3;
                 float z = ((c->local.m[2][1] * p[1] + p[2] * c->local.m[2][2]) + c->local.m[2][0] * p[0]) + c->local.t[2];
@@ -163,7 +163,7 @@ int unit_Airplane::Init()
     m_Wings[2].m_f08[3] = (1.0f - f) * m_Wings[2].m_f08[3] * 4.0f;
     rudder->m_f08[3] = m_Wings[2].m_f08[3] * 0.5f;
     ((sController *)rudder->m_pObjects[0])->running = false;
-    for (i = 0; i != 3; i++)                                               // FITTED !=: with < cl unrolls the loop, the original keeps it
+    for (i = 0; i != 3; i++)
         ((sController *)m_Wings[i].m_pObjects[0])->running = false;
     for (i = 0; i < m_nRecs; i++)
         ((sController *)m_pRecs[i].m_p10)->running = false;
@@ -188,17 +188,14 @@ void unit_Airplane::vf35(float dt)
     for (int i = 0; i < 3; i++)
         m_Wings[i].Act(this, 0.17453292f, dt);
     if (m_fOrderSpeed != 0) {
-        // FLOAT_RESTORE.md (2026-11-30): the climb dy is a scalar of its own, as the original keeps it: stored once
-        // to d[1] (the `lim` test reads that float), else an unrounded x87 value through the clamps and the stall
-        // factor until d[1] = dy; h2 then gets a memory home (rounded to float and read back for `h2 != s * s` and
-        // the inverse square root).  With d[1] used throughout, the two were the other way round (0.9 % of the
-        // outputs, and the s * s tie could take the other branch).
+        // The climb dy is a scalar of its own, as in 1.4b (docs/stability/FLOAT_RESTORE.md, 2026-11-30): with d[1]
+        // used throughout, 0.9 % of the outputs differed and the s * s tie could take the other branch.
         float d[3];
         d[0] = m_vTarget[0] - m_Frame.t[0];
         float dy = d[1] = m_vTarget[1] - m_Frame.t[1];
         d[2] = m_vTarget[2] - m_Frame.t[2];
         float h2 = d[2] * d[2] + d[0] * d[0];
-        float s = SimFastSqrt(h2);     // (P8: s and lim are float memory variables in the original)
+        float s = SimFastSqrt(h2);
         s = s < 1.0f ? 1.0f : (s > 3000.0f ? 3000.0f : s);
         float g = m_vV[1] < 0 ? m_vV[1] : 0;
         if (m_fMinHeight * 1.1f > g + g + m_Frame.t[1]) {
@@ -230,7 +227,7 @@ void unit_Airplane::vf35(float dt)
             dy = (1.0f - k) * dy;
         d[1] = dy;
         if (h2 != s * s) {
-            float y, h2m = h2;              // (P8: the bit trick on a stored copy, as the original's)
+            float y, h2m = h2;
             *(int *)&y = 0x5F3485BD - (*(int *)&h2m >> 1);
             y = ((1.5f - y * y * h2 * 0.5f) * y) * s;
             d[0] *= y;
@@ -343,4 +340,4 @@ float SimMin(float a, float b)
 }
 
 // FUNCTION: SH3SIM 0x10025ac0 ??_EsAirplaneCmdMsg@@
-//   sAirplaneCmdMsg vector deleting destructor (gap2)
+//   sAirplaneCmdMsg vector deleting destructor

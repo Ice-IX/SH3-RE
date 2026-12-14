@@ -1,10 +1,8 @@
 // SensorData.cpp - "SensorData" (CSensorData render controller: a sensor's parameters and its sweep
 // over the bearing sectors) and "SensorStation" (CSensorStation: removes its object when no sensor of
-// its type exists) (SH3Controllers.act, __FILE__ .\SensorData.cpp; the props of CSensorData are on
-// lines 64-85, SensorStation's on 437; EngAlloc lines 162 and 169).  Class ids from the export names
+// its type exists) (SH3Controllers.act).  Class ids from the export names
 // (TRuntime<CSensorData, -0x20D7B873, ...>, TRuntime<CSensorStation, -0x39B559E9, ...>).  Member
-// names other than the property names are ours; the classes are defined after the property lists
-// (their in-class constructors are emitted at the end of the TU, as in the original).
+// names other than the property names are ours.
 #include "SH3CtlCommon.h"
 #include "../Utils/TRuntime.h"
 #include <math.h>
@@ -19,10 +17,10 @@ STAB_SWITCH(FixSensorStationCount, 1)
 int g_nSensors[6];                  // 0x1001f670  sensors per type (indexed by the type mask, sic)
 
 // COL-62: whole multiples M = 360 * 16^k off r while r > C (C = M + 360 as a float: r - M stays positive) or r < -M, the
-// same simple loops as the original's (r stays in its x87 register, each step exact below 2^66): 1.4b's value, faster
+// same simple loops as 1.4b's (each step exact below 2^66): 1.4b's value, faster
 #define WRAP_RED(M, C) while (r > C) r -= M; while (r < -M) r += M;
 // FUNCTION: SH3CONTROLLERS 0x1000ef00
-inline float WrapAngle(float a, float d)     // FITTED inline (not inlined): Sweep keeps this in esi across the calls (codegen-recipes item 39)
+inline float WrapAngle(float a, float d)
 {
     float r = a + d; STAB_DO(if (r >= 7.3786976e19f || r <= -7.3786976e19f) r = 0.0f; else { WRAP_RED(2.59407339e+19f, 2.59407339e+19f) WRAP_RED(1.62129587e+18f, 1.62129587e+18f) WRAP_RED(1.01330992e+17f, 1.01330992e+17f) WRAP_RED(6.33318698e+15f, 6.33318698e+15f) WRAP_RED(3.95824186e+14f, 3.95824186e+14f) WRAP_RED(2.47390116e+13f, 2.47390116e+13f) WRAP_RED(1.54618823e+12f, 1.54618823e+12f) WRAP_RED(9.66367642e+10f, 9.66367642e+10f) WRAP_RED(6.03979776e+09f, 6.03979827e+09f) WRAP_RED(377487360.0f, 377487712.0f) WRAP_RED(23592960.0f, 23593320.0f) WRAP_RED(1474560.0f, 1474920.0f) WRAP_RED(92160.0f, 92520.0f) WRAP_RED(5760.0f, 6120.0f) })   // COL-62: +-inf (and |r| >= 2^66, 1e17+ passes) never leave the loops; below, whole multiples 360 * 16^k are taken off first (WRAP_RED), so the loops end with 1.4b's value
     while (r > 360.0f)
@@ -32,12 +30,11 @@ inline float WrapAngle(float a, float d)     // FITTED inline (not inlined): Swe
     return r;
 }
 
-// The {Min, Max} group of a sector list element (FITTED helper, __forceinline as the original inlines it: both lists' groups carry the
-// __LINE__ values 80-82; the #line directives are layout, not original source)
+// The {Min, Max} group of a sector list element (Bearing list)
 inline CProperty *SectorGroup(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
     new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
     new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
-// the Elevation list's group carries 86-88 (p5: the original's EngAlloc lines; one helper for both gave 80-82 twice)
+// the same group for the Elevation list
 inline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
     new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
     new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
@@ -61,13 +58,12 @@ inline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) 
 // swept since the last step.  SetAngle/SetTarget snap angles outside the sectors to the
 // nearest sector edge; RotateToTarget turns at sweep speed towards the target bearing.
 // g_nSensors counts the instances per sensor type; "SensorStation" (below) uses it.
-// (These comment lines replace blank padding; #line keeps the original __LINE__ values.)
 
 // FUNCTION: SH3CONTROLLERS 0x1000ef60
 template <> SensorDataBase::RuntimeClass::RuntimeClass()
 {
     ExportClass("SensorData", "CSensorData Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)0x48, 4, //@L64
+        new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)0x48, 4,
         new(__FILE__, __LINE__) CCopyProp("PreciseRange", "float", "Precise Range (in meters)", (void *)0x50, 4,
         new(__FILE__, __LINE__) CCopyProp("MaxRange", "float", "Maximum Range (in meters)", (void *)0x54, 4,
         new(__FILE__, __LINE__) CCopyProp("MinHeight", "float", "Minimum Detection Height (in meters)", (void *)0x58, 4,
@@ -85,7 +81,7 @@ template <> SensorDataBase::RuntimeClass::RuntimeClass()
         new(__FILE__, __LINE__) CListProp("Bearing", "Bearing sectors.", (void *)0x9C, (void *)0xA0, 8,
             SectorGroup("BearingMin", "Minimum Bearing (in degrees 0-360)", "BearingMax", "Maximum Bearing (in degrees 0-360)"),
 
-        new(__FILE__, __LINE__) CListProp("Elevation", "Elevation sectors.", (void *)0xA4, (void *)0xA8, 8, //@L85
+        new(__FILE__, __LINE__) CListProp("Elevation", "Elevation sectors.", (void *)0xA4, (void *)0xA8, 8,
             SectorGroup86("ElevationMin", "Minimum Elevation (in degrees 0-360)", "ElevationMax", "Maximum Elevation (in degrees 0-360)"),
             0)))))))))))))))));
 }
@@ -93,7 +89,7 @@ template <> SensorDataBase::RuntimeClass SensorDataBase::rtClass SH3CTL_RTCLASS_
 
 // (SensorSector, "BearingMin/Max" / "ElevationMin/Max": SensorData.h)
 
-// the signed difference a - b, folded into [-180, 180] (FITTED __forceinline: inlined in the original)
+// the signed difference a - b, folded into [-180, 180]
 static inline float AngleDiff(float a, float b)
 {
     float d = a - b;
@@ -104,14 +100,13 @@ static inline float AngleDiff(float a, float b)
     return d;
 }
 
-// CSensorData (SensorData.h): its constructors and destructor (in-class inline in the original)
+// CSensorData (SensorData.h): its constructors and destructor
 inline CSensorData::CSensorData(sRuntimeInstance **list, sObject *owner) : SensorDataBase(list, owner), m_nSensorType(1), m_b4C(true),
         m_fPreciseRange(0), m_fMaxRange(0), m_fMinHeight(0), m_fMaxHeight(0), m_fMinSensorHeight(0),
         m_fMaxSensorHeight(0), m_fSurface(0), m_fRPMDetLevel(0), m_fSweepPeriod(0), m_fSweepArc(0),
         m_fProbInsideArc(0), m_bRevolving(false), m_bSkipSweep(true), m_n80(0), m_fAngle(0), m_fPrev(0), m_fStep(0),
         m_fTotalArc(0), m_n94(0), m_nFlags(3), m_fTarget(0)
-    {   // FITTED split (sw2 pass): the scalars in the initializer list, the sector lists in the body (search of 64
-        // splits; the original stores the owner and the constant 1 (ecx) first and the lists last)
+    {
         m_nBearing = 0;
         m_pBearing = 0;
         m_nElevation = 0; m_pElevation = 0;
@@ -144,14 +139,14 @@ inline CSensorData::CSensorData(CSensorData &o) : SensorDataBase(o)
         m_fTarget = 0;
         m_nBearing = o.m_nBearing;
         if (m_nBearing) {
-            m_pBearing = (SensorSector *)EngAlloc(o.m_nBearing * sizeof(SensorSector), __FILE__, __LINE__); //@L162
+            m_pBearing = (SensorSector *)EngAlloc(o.m_nBearing * sizeof(SensorSector), __FILE__, __LINE__);
             memcpy(m_pBearing, o.m_pBearing, o.m_nBearing * sizeof(SensorSector));
         }
 
 
         m_nElevation = o.m_nElevation;
         if (m_nElevation) {
-            m_pElevation = (SensorSector *)EngAlloc(o.m_nElevation * sizeof(SensorSector), __FILE__, __LINE__); //@L169
+            m_pElevation = (SensorSector *)EngAlloc(o.m_nElevation * sizeof(SensorSector), __FILE__, __LINE__);
             memcpy(m_pElevation, o.m_pElevation, o.m_nElevation * sizeof(SensorSector));
         }
         m_nCounted = -1;
@@ -362,7 +357,6 @@ void CSensorData::SetTarget(float a)
 void CSensorData::UpdateObject()
 {
     if (m_bRevolving) {
-        // the original re-reads target at each use (codegen-recipes item 31)
         ((sObject *)target)->local.Init(true, false);
         ((sObject *)target)->local.Rotate(1, m_fAngle * 0.017453292f, 1);
         ((sObject *)target)->local.flag = true;
@@ -399,7 +393,7 @@ public:
 template <> SensorStationBase::RuntimeClass::RuntimeClass()
 {
     ExportClass("SensorStation", "CSensorStation Action Controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)offsetof(CSensorStation, m_nSensorType), 4, 0)); //@L437
+        new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)offsetof(CSensorStation, m_nSensorType), 4, 0));
 }
 ENG_ASSERT_OFFSET(CSensorStation, m_nSensorType, 0x48);
 template <> SensorStationBase::RuntimeClass SensorStationBase::rtClass SH3CTL_RTCLASS_INIT;

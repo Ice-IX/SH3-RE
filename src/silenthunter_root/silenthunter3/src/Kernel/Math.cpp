@@ -1,14 +1,6 @@
 // Math.cpp - Kernel.dll's math TU (real name unknown; chosen name): Transform3D, the matrix /
 // vector / quaternion helpers, Random*, fastsin/fastcos and sBiCubicEvaluator, 0x1000a250-0x1000c5af.
-// (LTCG inlines Random32 into sRuntimeInstance's copy constructor.)  Status: re/docs/kernel.md.
-//
-// Matching notes (cl 13.10 /O2 under LTCG, x87):
-// * operand order inside a sum/product in the source rarely matters (cl canonicalises), but an
-//   inline helper taking references (VectorRotate, Line2D, SinLookup, Cross2D) changes both the
-//   evaluation order and store-to-load forwarding: the original reloads through the helper's
-//   parameters.  Explicit parentheses do matter (SetRotation).
-// * declaration order of locals decides register assignment (GetMatrix: i before j).
-// * assigning a result back to a dead parameter reuses its stack slot (fastsin).
+// (1.4b inlines Random32 into sRuntimeInstance's copy constructor.)  Status: re/docs/kernel.md.
 
 #include <math.h>
 #include "KernelImpl.h"
@@ -21,8 +13,8 @@ static inline void Swap(float &a, float &b)
     *(int *)&b = t;
 }
 
-// r = m * v (r may be v).  Not exported; Object.cpp's sCamera::Pick calls it (LTCG gave it a
-// register convention: v in eax, m in ecx, r in edx), Transform3D::Inverse inlines it.
+// r = m * v (r may be v).  Not exported; Object.cpp's sCamera::Pick calls it, Transform3D::Inverse
+// inlines it.
 // FUNCTION: KERNEL 0x1000a250
 void VectorRotate(float (&r)[3], float (&m)[3][3], float (&v)[3])
 {
@@ -220,7 +212,6 @@ void VectorInverseTransform(float (&r)[3], Transform3D &tr, float (&v)[3])
 }
 
 // FUNCTION: KERNEL 0x1000abf0
-// FITTED: noinline keeps the original's out-of-line calls
 void VectorialProduct(float (&r)[3], float (&a)[3], float (&b)[3])
 {
     float tmp[3];
@@ -302,8 +293,6 @@ void ColorToQuat(unsigned int color, Quat &q, bool normalize)
         q.w = a * (1.0f / 255.0f);
 }
 
-// FITTED (layout): these lines stand where the decomp had a static FastFtoi copy (now one
-// header inline in KernelImpl.h); they keep the file's later __LINE__ values.
 // Engine colours are 32-bit RGBA, red in the top byte and alpha in the low byte (0xRRGGBBAA);
 // ColorToVector/ColorToQuat unpack them to 0..1 floats (or 0..255 without normalize), QuatToColor
 // packs them back with clamping.  Transform3D is a 3x3 rotation m (columns = the local axes in
@@ -557,7 +546,7 @@ void QuatProduct(Quat &r, Quat &a, Quat &b)
     }
 }
 
-// (no nextQ table: MatrixToQuat picks i/j/k with immediates; the original .data has no {1,2,0} item)
+// (no nextQ table: MatrixToQuat picks i/j/k with immediates)
 
 // FUNCTION: KERNEL 0x1000b990
 void MatrixToQuat(float (&m)[3][3], Quat &q)
@@ -629,7 +618,6 @@ void copyoverlap(void *dst, void *src, int n)
 }
 
 // FUNCTION: KERNEL 0x1000bbb0
-// FITTED: noinline; the original calls it from SortObject
 void shiftright(unsigned int *p, int n)
 {
     __asm {
@@ -651,7 +639,7 @@ extern unsigned int seed;     // defined in OTLENG_dx.CPP (.bss 0x10077514, insi
 extern "C" int KrnRandLogOn; extern "C" void __cdecl KrnRandLogDraw(unsigned int, void *); extern "C" void __cdecl KrnRandLogSeed(unsigned int, void *);
 extern "C" void *_ReturnAddress(void);
 #define KRN_RANDLOG(stmt)   stmt
-#else                   // the original code (ltcgmatch, build_kernel.py --no-stability)
+#else                   // 1.4b's code (build_kernel.py --no-stability)
 #define KRN_RANDLOG(stmt)
 #endif
 
@@ -695,7 +683,7 @@ unsigned short wrev(unsigned short x)
 static float sintab[513] = { 0 };     // 0x1006bdb0
 
 // FUNCTION: KERNEL 0x1000bc50
-int InitSinTable()     // global linkage: /ORDER cannot place a static LTCG function
+int InitSinTable()
 {
     for (int i = 0; i < 512; i++)
         sintab[i] = (float)sin(i * 2 * (PI * 2 / 1024));
@@ -798,8 +786,8 @@ void sBiCubicEvaluator::SetTriangle(float (&p0)[3], float (&p1)[3], float (&p2)[
 void sBiCubicEvaluator::EvalY(float x, float z, float *y, float (*n)[3])
 {
     sBiCubicData *d = (sBiCubicData *)this;
-    float s = x * d->s[0] + z * d->s[1] + d->s[2];   // FITTED (function, K3): the original keeps s and t
-    float t = x * d->t[0] + z * d->t[1] + d->t[2];   // as float32 stack slots read at every use (rounded)
+    float s = x * d->s[0] + z * d->s[1] + d->s[2];   // 1.4b keeps s and t
+    float t = x * d->t[0] + z * d->t[1] + d->t[2];   // as float32 (rounded)
     // 3b (SSE2): the original computes every intermediate on the x87 stack at 64-bit precision (DoFrame sets PC 64);
     // double keeps them unrounded as there (float arithmetic would round each step)
     double ds = s, dt = t;
@@ -860,8 +848,6 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
     do {
         maxd = 0.0f;
         for (i = 0; i < nv; i++) {
-            // FITTED (function, K3): `volatile` marks the values the original keeps as float32 stack
-            // slots (rounded at the store, reloaded at each use); the others stay on the x87 stack.
             float sx = 0.0f;
             float num = 0.0f;
             float sz = 0.0f;
@@ -896,7 +882,7 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
                 sz += tz;
             }
             if (c) {
-                float *ni = n[i];   // the original reloads the stored (rounded) n[i] for d
+                float *ni = n[i];   // 1.4b reloads the stored (rounded) n[i] for d
                 float ox = ni[0];
                 float oy = ni[1];
                 float oz = ni[2];
@@ -916,11 +902,8 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
     delete[] adj;
 }
 
-// EngFree lives here, not in the first object: a string literal of a function that LTCG inlines
-// across objects goes to the .rdata block of the object that DEFINES the function (codegen-recipes
-// item 25), and the original's "Memory OK" is at 0x10056190, after Load's block and before
-// Object's vftables, i.e. Math's block.  Its out-of-line copy is ICF-folded with the first
-// object's scalar operator delete (EngFree inlined) at 0x10001000.
+// EngFree (its "Memory OK" literal is at 0x10056190, in Math's .rdata block).  It shares one body
+// with the scalar operator delete (EngFree inlined) at 0x10001000 (ICF).
 #include <stdlib.h>
 #include <malloc.h>
 // FUNCTION: KERNEL 0x10001000

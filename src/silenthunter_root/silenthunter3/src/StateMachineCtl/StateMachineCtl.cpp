@@ -149,7 +149,7 @@ StateMachineCtlClass g_StateMachineCtlClass;
 
 sRuntimeClass *StateMachineCtl::GetRuntimeClass() { return &g_StateMachineCtlClass; }
 
-// Compiler-generated and inline members of this object (bound by sh3match):
+// Compiler-generated and inline members of this object:
 // FUNCTION: STATEMACHINECTL 0x10002460
 // ?GetClassID@StateMachineCtl
 // FUNCTION: STATEMACHINECTL 0x10002470

@@ -17,9 +17,7 @@ class CSkyController : public sRenderController
 public:
     CGameSim *m_scene;                          // +0x40
 
-    // The constructor is an inline of the scene TU (scene.cpp, behind CUnitInstance's constructor): scene.obj's
-    // vftable order is CUnitModel, CUnitInstance, CSkyController 0x52d660, CCrewFigure, and GetClassID / IsKindOf
-    // 0x4d69b0 / 0x4d69c0 follow CUnitInstance's (fableL6; re/docs/cl-emission-order.md "scene.obj").
+    // The constructor is defined in scene.cpp (vftable 0x52d660; GetClassID / IsKindOf 0x4d69b0 / 0x4d69c0).
     CSkyController(sRuntimeInstance **list, CGameSim *scene);
     virtual unsigned int GetClassID() { return 0x623677ab; }
     virtual bool IsKindOf(unsigned int id) { return id == 0x623677ab || sRenderController::IsKindOf(id); }
@@ -28,10 +26,8 @@ public:
 };
 
 // Geometry of the water mesh: a plain engine sGeometry (the client's local vftable ??_SsGeometry 0x5307f8 and
-// local ??_GsGeometry 0x501ea0).  Not a derived class (fableL9): both vftables hold only the engine's slots, and
-// sh3.exe's import order has the two vftables' slots in front of ??0sVertexProgram / ??0sGeometry, i.e. the `new'
-typedef sGeometry CWaterGeometry;   // expressions were compiled inside CWaterObject's constructor, with no
-                                    // constructor of a helper class compiled in front of it (cl-emission-order.md).
+// local ??_GsGeometry 0x501ea0).  Not a derived class: both vftables hold only the engine's slots.
+typedef sGeometry CWaterGeometry;
 
 // Water vertex program: a plain engine sVertexProgram (local vftable 0x530748, local ??_G 0x501ec0).
 typedef sVertexProgram CWaterProgram;

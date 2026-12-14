@@ -8,7 +8,7 @@
 #include "GSSession.h"
 #include "../../../Stability/Stability.h"
 // The session record's sizes and the lobby's session timeout (.rdata 0x10054e00-0x10054e0f, before the vftable;
-// GameLobbyLan.cpp and GSRegistry.cpp read them).  FITTED: the names and the place; g_nGSSessionName is not read.
+// GameLobbyLan.cpp and GSRegistry.cpp read them).  The names and the place are ours; g_nGSSessionName is not read.
 extern const int g_nGSSessionHead = 0xe1;               // 0x10054e00
 extern const int g_nGSSessionName = 0x21;               // 0x10054e04
 extern const int g_nGSSessionPlayers = 0x108;           // 0x10054e08
@@ -154,7 +154,6 @@ void CGSSession::Clear()
     m_Stream.Clear();
 }
 
-// A result local set before a `break` (-1 preloaded, the ebx/ebp pushes sink below the count test).
 // FUNCTION: MULTIPLAYER 0x10042860
 int CGSSession::FindPlayer(const char *name)
 {

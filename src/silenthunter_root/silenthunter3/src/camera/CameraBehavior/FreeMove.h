@@ -1,7 +1,6 @@
-// FreeMove.h - CFreeMove, the exported free camera controller (original name and directory:
-// __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\camerabehavior\FreeMove.h";
-// EngAlloc lines 26 and 54 must stay).  IsKindOf and the implicit operator= are emitted with the
-// class definition, at the start of FreeMove.obj (0x100067c0); Clone is defined after the class.
+// FreeMove.h - CFreeMove, the exported free camera controller (name attested by __FILE__).
+// IsKindOf and the implicit operator= are exported inline members (from 0x100067c0); Clone is
+// defined after the class.
 #ifndef CAMERABEHAVIOR_FREEMOVE_H
 #define CAMERABEHAVIOR_FREEMOVE_H
 #include "CBCommon.h"
@@ -45,8 +44,6 @@ public:
     // back down, through a height-limit interface (message 0x1651784D) of the hierarchy when
     // one answers.  Message 0xCE48E007 (p1 = object) sets a reference object and
     // re-initializes.  SphericalMove (Spherical.cpp) derives from this class.
-    //
-    // (The comment lines here keep CreateInstance's EngAlloc on its original line, 54.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CFreeMove(list, (sObject *)id0); }
 };

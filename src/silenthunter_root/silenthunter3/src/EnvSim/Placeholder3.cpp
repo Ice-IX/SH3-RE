@@ -1,6 +1,5 @@
-// Placeholder3.cpp - FITTED (not recovered source), for the from-source link only
-// (re/layouts/envsim_src.py); see Placeholder1.cpp.  The discarded callers of the MessageNet.dll (3 of
-// the 10 of the fit: its other exports are class members) and FileManager.dll (1) phantoms.
+// Placeholder3.cpp - not recovered source: unreferenced functions that call MessageNet.dll and
+// FileManager.dll exports (never called; the linker discards them).  See Placeholder1.cpp.
 
 struct sObject;
 

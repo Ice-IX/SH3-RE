@@ -1,6 +1,5 @@
-// Fog.cpp - "Fog" and "FogParameters" (SH3Controllers.act, __FILE__ .\Fog.cpp; EngAlloc lines
-// 76-78 must stay).  The TU starts with the Fog methods (0x10008aa0), before the first __FILE__
-// user.
+// Fog.cpp - "Fog" and "FogParameters" (SH3Controllers.act).  The TU starts with the Fog methods
+// (0x10008aa0).
 #include "Fog.h"
 
 FogClass g_FogClass;
@@ -38,9 +37,6 @@ FogParametersClass::FogParametersClass()
 //    is drawn (BeforeRender saves sCamera::fogtype and sets fog type 0, keeping colour and
 //    range) and restores the saved type afterwards; i.e. objects under it are drawn unfogged.
 //    The saved type is one static, so Fog objects must not be nested.
-//
-// (The comment lines here are line-number padding: the EngAlloc calls must stay on lines
-// 76-78, and Fog.h's on 24, 34, 58 and 66.)
         new(__FILE__, __LINE__) CCopyProp("NearDistance", "float", "Near distance in meters", (void *)0x18, 4,
         new(__FILE__, __LINE__) CCopyProp("FarDistance", "float", "Far distance in meters", (void *)0x1C, 4,
         new(__FILE__, __LINE__) CCopyProp("Color", "color", "Fog color", (void *)0x20, 4, 0))));

@@ -8,7 +8,7 @@ class VoiceCmd : public InOutCmd, public IVoiceCommandSink
 {
 public:
     enum { CLASS_ID = 0x5623becf };
-    // Out of line, after Init (VoiceCmd.cpp): FITTED (emission order only, see there).
+    // VoiceCmd.cpp
     VoiceCmd(sRuntimeInstance **list);
 
     virtual ~VoiceCmd();

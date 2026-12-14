@@ -1,4 +1,4 @@
-// GSTask.h - the game-service library's item base and task class (FITTED: the header and every name).
+// GSTask.h - the game-service library's item base and task class (the header and every name are ours).
 // CGSItemBase is GSItem.h's (ctor 0x10041af0, destructor 0x10041b20, vftable 0x10054d88);
 // CGSTask is GSService.cpp's (ctor 0x10045f20, vftable 0x100553bc).
 #ifndef GSTASK_H

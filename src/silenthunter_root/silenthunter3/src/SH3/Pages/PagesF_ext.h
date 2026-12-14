@@ -1,7 +1,7 @@
-// PagesF_ext.h -- declarations the page TUs of worker F (0x473850-0x47f8b0) need from code
+// PagesF_ext.h -- declarations the page TUs at 0x473850-0x47f8b0 need from code
 // owned elsewhere.  Each block names its owner; move them to the owner's header once it
 // exists (requests listed in TU_MAP_473d00-47f800.md).
-// (sh3.exe.)  Worker F's pages are the in-game stations: maps, periscopes / UZO / binoculars,
+// (sh3.exe.)  These pages are the in-game stations: maps, periscopes / UZO / binoculars,
 // exterior / interior views, gun pages, recognition manual, plus several log / help pages.
 // The views below declare only the members these pages use; offsets are sh3.exe's.
 #pragma once
@@ -49,7 +49,7 @@ struct ISelection {
     virtual char* GetData();                                                    // slot 16 (+0x40)
 };
 
-// ---- PageGame.cpp (worker C): sweep callback, vtable 0x52122c.  The constructor is
+// ---- PageGame.cpp: sweep callback, vtable 0x52122c.  The constructor is
 // inlined at these call sites.  Shared with Mission/MisUnits.cpp (ShowUnitObject).
 #define MESSAGEFINDER_INLINE_CTOR
 #include "../MessageFinder.h"

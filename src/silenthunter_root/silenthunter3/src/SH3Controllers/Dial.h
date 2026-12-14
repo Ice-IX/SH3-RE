@@ -1,7 +1,6 @@
 // Dial.h - the "Dial" controller: a cockpit dial (needle or slider) bound to a game value and
-// draggable with the mouse (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// sh3controllers\Dial.h"; EngAlloc lines 55 (Clone) and 69 (CreateInstance) must stay).
-// Class and member names not attested except the property names.
+// draggable with the mouse (name attested by __FILE__). Class and member names not attested except
+// the property names.
 #ifndef SH3CONTROLLERS_DIAL_H
 #define SH3CONTROLLERS_DIAL_H
 #include "SH3CtlCommon.h"
@@ -36,7 +35,7 @@ public:
 
     Dial(sRuntimeInstance **list, unsigned int id);
     Dial(Dial &other);
-    inline virtual ~Dial() { g_pDialValues = 0; }   // FITTED __forceinline
+    inline virtual ~Dial() { g_pDialValues = 0; }
     virtual unsigned int GetClassID() { return DIAL_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == DIAL_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
@@ -49,8 +48,6 @@ public:
 // converts a mouse position into a value and the command to send (DialMouse::cmd / value);
 // it answers 1 when a command is to be sent.  The value table pointer is shared by all dials
 // (g_pDialValues) and is cleared when any Dial is destroyed.
-//
-// (These comment lines keep Clone's EngAlloc on its original line, 55.)
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) Dial(*this); }
 };

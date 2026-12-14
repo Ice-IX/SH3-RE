@@ -154,7 +154,7 @@ public:
     CMisLog m_log3;                 // +27e8 saved as .crp
     CDestroyedUnits m_destroyed;    // +27f8
     CDestroyedUnits m_playerDestroyed[32];     // +2818
-    struct SNetSlots {              // +2c18: one subobject; its inline ctor gives sh3.exe's store order (0x4ba94b-0x4ba961)
+    struct SNetSlots {              // +2c18
         int m_nMaxPlayers, m_nLocalSlot, m_n2c20, m_n2c24;   // +2c18 +2c1c +2c20 (server slot) +2c24
         SNetSlots() { m_nMaxPlayers = 1; m_nLocalSlot = 0; m_n2c24 = 0; m_n2c20 = 0; }
     } m_net;

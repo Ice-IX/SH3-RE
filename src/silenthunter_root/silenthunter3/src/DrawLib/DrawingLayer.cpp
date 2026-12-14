@@ -2,11 +2,6 @@
 #include <string.h>
 #include "DrawingObjects.h"
 
-// The implicit/inline members of the object classes come first in this object
-// (emitted at their class definitions in DrawingObjects.h), see the end of the file.
-
-// (the EngAlloc must stay on line 19)
-
 // The name is copied; the layer is inserted before the first layer of higher priority (after
 // any of equal priority).
 

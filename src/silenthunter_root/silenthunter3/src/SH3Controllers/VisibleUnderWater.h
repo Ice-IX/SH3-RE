@@ -1,7 +1,6 @@
 // VisibleUnderWater.h - the "VisibleUnderWater" render controller: stops the render controllers
-// after it unless the camera is under (or above) water (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\VisibleUnderWater.h";
-// EngAlloc lines 27 (Clone) and 37 (CreateInstance) must stay).  Member names not attested.
+// after it unless the camera is under (or above) water (name attested by __FILE__).  Member names
+// not attested.
 #ifndef SH3CONTROLLERS_VISIBLEUNDERWATER_H
 #define SH3CONTROLLERS_VISIBLEUNDERWATER_H
 #include "SH3CtlCommon.h"

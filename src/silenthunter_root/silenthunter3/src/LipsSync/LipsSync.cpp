@@ -1,6 +1,6 @@
 // LipsSync.cpp - LipsSync.act, third object (0x10002286-0x10003b89; name not attested): the
 // LipsSync controller (LipsSyncCtl.h) and LipsSyncMng (LipsSyncMng.h), with the std::list/std::map
-// instances.  Compiled with the precompiled header (/YuStdAfx.h, layouts/lipssync.py); the engine
+// instances.  Compiled with the precompiled header (/YuStdAfx.h); the engine
 // operators are defined here, after it (StdAfx.h).
 #include "StdAfx.h"
 #include <string.h>

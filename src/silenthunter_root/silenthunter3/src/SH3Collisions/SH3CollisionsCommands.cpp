@@ -5,8 +5,7 @@
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 
-// FITTED: the layout and code of a VC7.1 std::vector<T *> (allocator, first, last, end).  The
-// real std::vector does not inline _Buy(0) into the constructors as the original does.
+// The layout and code of a VC7.1 std::vector<T *> (allocator, first, last, end).
 template <class T> class TPtrVector
 {
 public:
@@ -82,7 +81,7 @@ SH3CollisionsCommands::~SH3CollisionsCommands()
             delete m_commands[i];
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x1000a190
 // SH3CollisionsCommands::Clone
 // FUNCTION: SH3COLLISIONS 0x1000a1e0

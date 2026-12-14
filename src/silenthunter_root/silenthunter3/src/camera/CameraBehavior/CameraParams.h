@@ -1,6 +1,5 @@
-// CameraParams.h - sets the projection and viewport of the active camera (original name and
-// directory: __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\camerabehavior\
-// CameraParams.h"; EngAlloc lines 25 (Clone) and 51 (CreateInstance) must stay).
+// CameraParams.h - sets the projection and viewport of the active camera (name attested by
+// __FILE__).
 #ifndef CAMERABEHAVIOR_CAMERAPARAMS_H
 #define CAMERABEHAVIOR_CAMERAPARAMS_H
 #include "CBCommon.h"
@@ -46,14 +45,12 @@ public:
     // The runtime class "CameraParams" (category 1000); its properties are listed in
     // CameraParams.cpp.  CameraParamsCfg below is the configurator controller that applies
     // its own CameraParams values to the n-th CameraParams instance.
-    // (These comment lines keep CreateInstance's EngAlloc on its original line.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) CCameraParams(list, (sObject *)id0); }
-    // (EngAlloc line 51: the original's push 0x33)
 };
 
 typedef TConfiguratorCtl<CCameraParams, CAMERAPARAMS_CFG_CLASSID, CRuntimeCameraParams> CameraParamsCfg;
 // C++: an explicit specialization of a static data member without an initializer only declares it (VC7.1 took
-// CameraParams.cpp's rtClass line as the definition).  An initializer on that same line keeps its EngAlloc lines.
+// CameraParams.cpp's rtClass line as the definition).
 #if _MSC_VER >= 1900
 #define CAMERAPARAMS_RTCLASS_INIT {}
 #else

@@ -2,7 +2,7 @@
 // PLAN.md section 2; owned by WP6): the pure computations (CPHsieRadioCalc.cpp, CPWolfpackCalc.cpp; unit-
 // tested in src/tests/CommunityPatches/test_cp_radio.cpp) and the hook entry points Menu/RadioReports.cpp
 // calls (CPHsieRadio.cpp, CPWolfpack.cpp).  Compiled only into the community-patch build; include it only
-// under `#ifdef CP_ENABLED` (an #include changes cl's $L numbering of the host TU).
+// under `#ifdef CP_ENABLED`.
 #ifndef CPHSIERADIO_H
 #define CPHSIERADIO_H
 

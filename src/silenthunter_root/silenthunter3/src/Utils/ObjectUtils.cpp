@@ -4,10 +4,8 @@
 #include "../Kernel/Kernel.h"
 #include "utlObject.h"
 
-// sMaterial::GetColor: a header inline of Kernel.dll that cl declines to inline (like
-// Transform3D::GetColumn in Geometry.cpp): FadeObject calls [__imp_] directly and caches only
-// SetColor (ebp), keeping ebx for the constant 1 (codegen-recipes.md item 1).  Kernel.h's client
-// view declares it out of line; the body is never emitted here (dllimport).
+// sMaterial::GetColor: a header inline of Kernel.dll; Kernel.h's client view declares it out
+// of line, so the body is never emitted here (dllimport).
 inline void sMaterial::GetColor(Quat *c)
 {
     *c = *(Quat *)colorVec;
@@ -123,7 +121,6 @@ void FadeObject(sObject *obj, float alpha)
     {
         for (int i = 0; i < obj->geometry->numMaterials; i++)
         {
-            // a block, not `continue`: the original tests the slot in memory (cmp [ecx+esi*4],0)
             if (obj->geometry->materials[i])
             {
                 if (obj->geometry->materials[i]->refcount > 1)

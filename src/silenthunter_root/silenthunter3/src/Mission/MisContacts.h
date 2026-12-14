@@ -53,7 +53,7 @@ enum EContactKind {         // (misnamed, MIS-74: what the values really mean is
 };
 
 // Network object type 0xc317 ("sUnitContact").
-#ifndef MISCONTACTS_OOL   // FITTED opt-in (emission order only, pb27; MisContacts.cpp defines it): GetObjectType defined out of class (at sh3.exe's 0x4b2c70)
+#ifndef MISCONTACTS_OOL   // MisContacts.cpp defines it: GetObjectType defined out of class (sh3.exe 0x4b2c70)
 #define MISCONTACTS_OOL(x) x
 #endif
 struct sUnitContact : public sAutoList, public MsgNet::CMessage {

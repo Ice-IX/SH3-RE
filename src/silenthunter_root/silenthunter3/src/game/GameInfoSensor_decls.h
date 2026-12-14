@@ -1,6 +1,6 @@
 // GameInfoSensor_decls.h -- views of sh3.exe-side objects used by the GameInfoSensor TU
 // (simulation front end, CGameInfo counters, unit objects).  Only the members observed
-// here; names are descriptive guesses (sh3match infers the addresses from relocations).
+// here; names are descriptive guesses.
 // Part of the sh3.exe game library sources.
 #ifndef GAME_GAMEINFOSENSOR_DECLS_H
 #define GAME_GAMEINFOSENSOR_DECLS_H

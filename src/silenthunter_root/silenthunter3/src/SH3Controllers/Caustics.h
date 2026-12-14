@@ -1,6 +1,6 @@
 // Caustics.h - the "Caustics" render controller: an animated 8x4 frame caustics texture (from
 // data/misc/caustics.tga) projected on the materials of the object (texture stage 2, texgen).
-// EngAlloc lines 31 and 48 must stay.  Names not attested.
+// Names not attested.
 #ifndef SH3CONTROLLERS_CAUSTICS_H
 #define SH3CONTROLLERS_CAUSTICS_H
 #include "SH3CtlCommon.h"
@@ -18,7 +18,7 @@ public:
 
     Caustics(sRuntimeInstance **list, unsigned int id);
     Caustics(Caustics &other);
-    inline virtual ~Caustics() { if (m_pTex) m_pTex->DeleteMe(); }   // FITTED __forceinline
+    inline virtual ~Caustics() { if (m_pTex) m_pTex->DeleteMe(); }
     virtual unsigned int GetClassID() { return CAUSTICS_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == CAUSTICS_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
@@ -27,7 +27,6 @@ public:
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool b);
 // BeforeRender puts the caustics texture on stage 2 with a texgen from m_Tr; AfterRender removes
 // it again.  Properties and behaviour: Caustics.cpp.
-// (These comment lines keep Clone's EngAlloc on its original line, 31.)
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Caustics(*this); }
 };
 

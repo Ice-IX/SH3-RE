@@ -1,5 +1,5 @@
 // GeneratorControl.cpp - the fast particle generator controls (EnvSim.act, __FILE__
-// .\GeneratorControl.cpp, 0x10003f30-0x10004ad8).  EngAlloc lines 28-29, 100-110 and 193 are attested: keep them in place.
+// .\GeneratorControl.cpp, 0x10003f30-0x10004ad8).
 #include "../Stability/Stability.h"
 #include "GeneratorControl.h"
 
@@ -10,7 +10,6 @@ STAB_SWITCH(FixSpraySpeedRamp, 1)
 //   FastGenSpeedControl scales the generators with the object's forward speed: below the minimum
 //     speed they use MinParameters (fading out to 0 opacity toward speed 0.05), at the maximum
 //     their own authored values, linearly in between (the speed is smoothed by 1% per tick).
-// (The '//' lines keep the EngAlloc __LINE__ values in place.)
 // FUNCTION: ENVSIM 0x10003f30
 FastGenHeightControlClass::FastGenHeightControlClass()
 {
@@ -233,7 +232,7 @@ void FastGenSpeedControl::Action(float dt)
     }
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x100043c0
 // FastGenHeightControl::Clone
 // FUNCTION: ENVSIM 0x10004410

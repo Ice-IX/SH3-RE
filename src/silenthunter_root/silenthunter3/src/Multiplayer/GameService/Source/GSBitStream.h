@@ -3,7 +3,7 @@
 #ifndef GSBITSTREAM_H
 #define GSBITSTREAM_H
 
-// The library's byte-order and string helpers (FITTED declarations; the calls bind by address).
+// The library's byte-order and string helpers (our declarations).
 void GSPutShort(char *p, unsigned short v);                 // 0x10041800
 void GSPutInt(char *p, unsigned int v);                     // 0x10041810
 unsigned int GSGetInt(char *p);                             // 0x10041840
@@ -21,8 +21,7 @@ public:
 
     CGSBitStream();
     ~CGSBitStream();
-    // FITTED: the bounds test as an inline helper (each user then has one shared failure block, as in
-    // the original; the test written in place gives two or puts the block last)
+    // the bounds tests
     bool CanRead(int n) { return m_pRead && m_nPos + n <= m_nSize; }
     bool CanWrite(int n) { return m_pWrite && m_nPos + n <= m_nSize; }
     char *GetBuffer() { return m_pRead ? m_pRead : m_pWrite; }
@@ -42,7 +41,7 @@ public:
     bool ReadByte(unsigned char *v);
     bool ReadShort(unsigned short *v);
     bool ReadInt(unsigned int *v);
-    // FITTED: the controllers' (Client.cpp) read-or-write of an int, inlined at each call in the original
+    // the controllers' (Client.cpp) read-or-write of an int, inlined at each call in the original
     bool SerializeInt(int *v)
     {
         if (m_pRead)

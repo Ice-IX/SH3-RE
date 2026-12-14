@@ -128,8 +128,7 @@ void CPageAcademy::Draw(void* cam)
 }
 
 // FUNCTION: SH3 0x0046deb0
-// (the two focus tests are a loop of two over the adjacent m_mission/m_video members, which cl unrolls:
-// codegen-recipes item 37; written out, the constant 1 and the scratch registers were permuted)
+// (the two focus tests are a loop of two over the adjacent m_mission/m_video members)
 void CPageAcademy::Action(float dt)
 {
     MenuPage::Action(dt);
@@ -144,12 +143,11 @@ void CPageAcademy::Action(float dt)
 
 // Scalar deleting destructor (the destructor is an empty inline one):
 // FUNCTION: SH3 0x0046df30 CPageAcademy::`scalar deleting destructor'
-// (PA_SE_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
 // Prepares the exam mission: date 1 September 1939 with a random time, campaign 1 / version 0
 // with the 1939 equipment and crew, then strips the mounts the course does not use (course 1
 // keeps mount 1, course 2 keeps mount 2, the others none), writes the player submarine file and
 // Main.cfg [PLAYER], and makes the exam's .mis the custom mission.  False if the crew check fails.
-// FUNCTION: SH3 0x0046df70 (pin pass: MATCH with PA_SE_PINS in the equipment loop and the bool return written as ?: (test/setne); without the pins the equipment-table address operands are commuted ([off+career] vs [career+off]))
+// FUNCTION: SH3 0x0046df70
 bool CPageAcademy::StartExam(int course)
 {
     g_startYear = 1939;
@@ -214,10 +212,10 @@ bool CPageAcademy::StartExam(int course)
     char names[5][50] = {"Navigation", "Naval Artillery", "Flak Artillery", "Torpedoes", "Convoy Attack"};
     char path[0x100];
     sprintf(path, "data/NavalAcademy/%s/%s%s/%s.mis", names[g_pGame->m_sim->m_gameInfo->m_examIdx], m_course,
-            ((CListBoxH*)m_350)->ItemAt(m_350->m_sel), ((CListBoxH*)m_350)->ItemAt(m_350->m_sel));   // FITTED (order): the PCH inline ItemAt (ListItemK's body) defers StartExam past ??_G as in sh3.exe
+            ((CListBoxH*)m_350)->ItemAt(m_350->m_sel), ((CListBoxH*)m_350)->ItemAt(m_350->m_sel));
     strcpy(g_customMission, path);
     PrepareCareerStart();
-    return CheckCareerStart() ? true : false;   // FITTED (pin pass): sh3.exe tests al and setne (0x46e62c); != 0 gives neg/sbb/neg, same value
+    return CheckCareerStart() ? true : false;
 }
 
 // Mission / video check boxes (the choice is kept per course in g_examPassed[course]); previous /
@@ -257,7 +255,6 @@ int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
             m_next->m_focusable = 1;
             break;
         case 0x19000009: {
-            // m_108 - 1 at each use, no local: sh3.exe forms it with `lea ecx,[eax-1]` (codegen-recipes item 68)
             if (m_10c < m_108 - 1)
                 m_10c++;
             if (m_10c == m_108 - 1)
@@ -310,7 +307,7 @@ int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
 void CPageAcademy::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;   // FITTED (object span): the PCH's non-static copy; FindGameObjectK is static and leaves an unreferenced local COMDAT
+    (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;
     m_backHighlight->m_state = 0;
     m_350->Clear();
     g_pGame->m_7a0 = 0x19000000;
@@ -329,7 +326,7 @@ void CPageAcademy::ResetAlpha()
     m_course[0] = 0;
     m_pageFile[0] = 0;
     CIniFile ini("data/cfg/Localization.cfg", false);
-    itoa(lang, key, 10);   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
+    itoa(lang, key, 10);   // the old CRT name (oldnames.lib)
     ini.GetPrivateProfileString("NavalAcademy", key, "", m_course, MAX_PATH);
     ini.GetPrivateProfileString("NavalAcademyManual", key, "", m_pageFile, MAX_PATH);
     sprintf(path, "data/NavalAcademy/%s/%s", names[g_pGame->m_sim->m_gameInfo->m_examIdx], m_pageFile);

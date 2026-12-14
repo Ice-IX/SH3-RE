@@ -279,7 +279,7 @@ public:
 class MenuRadio : public MenuCheckBox {
 public:
     void Check(); void UncheckGroup();
-    MenuRadio(MenuRadio& src, MenuItem* parent) : MenuCheckBox(src, parent) { m_group = src.m_group; m_13c = src.m_13c; }   // in front of CloneItem (emission order)
+    MenuRadio(MenuRadio& src, MenuItem* parent) : MenuCheckBox(src, parent) { m_group = src.m_group; m_13c = src.m_13c; }
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuRadio(*this, parent); }
     int m_group;            // +0x138

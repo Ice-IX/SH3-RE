@@ -63,7 +63,7 @@ template <> TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController,
 template <> TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::rtClass{};
 #endif
 
-// Template members of this object (bound by sh3match):
+// Template members of this object:
 // FUNCTION: EFFECTMANAGERS 0x10004c60
 // TRuntime<CTextureChanger,...>::IsKindOf
 // FUNCTION: EFFECTMANAGERS 0x10004c90

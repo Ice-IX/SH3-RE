@@ -1,4 +1,4 @@
-// FollowPath.cpp - "FollowPath", the exported CFollowPath (CameraBehavior.act, .\FollowPath.cpp: EngAlloc lines 29-30, 119-120, 133, 143, 209)
+// FollowPath.cpp - "FollowPath", the exported CFollowPath (CameraBehavior.act).
 #include <string.h>
 #include <math.h>
 #include "FollowPath.h"
@@ -6,7 +6,7 @@
 #include "AxisRender.h"
 #include "../../Stability/Stability.h"
 // FUNCTION: CAMERABEHAVIOR 0x100052e0
-// Moves obj to the end of its parent's child list (noinline: FITTED, cbr pass; /Ob2 inlines it otherwise).
+// Moves obj to the end of its parent's child list.
 void MoveToLastChild(sObject *obj)
 {
     if (!obj)
@@ -21,7 +21,7 @@ void MoveToLastChild(sObject *obj)
 }
 // "FollowPath" moves its object along the BezierWP waypoint chain that starts at Start_waypoint,
 // waiting at waypoints and firing their events; with a Target_waypoint a hidden "CameraTarget#"
-// object runs along that second chain and the object keeps looking at it.  (Lines 22-24: padding.)
+// object runs along that second chain and the object keeps looking at it.
 // FUNCTION: CAMERABEHAVIOR 0x10005320
 CRuntimeFollowPath::CRuntimeFollowPath()
 {
@@ -130,8 +130,7 @@ void CFollowPath::Initialize()
         if (!fp) {
             // The target object gets a FollowPath of its own on the Target_waypoint chain,
             // and a CFollowPathMsgMonitor (FollowPathMsgMonitor.cpp) attached to this
-            // controller's object.  (These comment lines are line-number padding for the
-            // EngAlloc calls on lines 133 and 143.)
+            // controller's object.
             fp = new(__FILE__, __LINE__) CFollowPath((sRuntimeInstance **)&m_pTarget->_unk_0xa0, m_pRoot);
             fp->Assign(m_pTarget, 0, 0);
         }
@@ -158,7 +157,7 @@ void CFollowPath::CheckForEvents(float from, float to, IBezierWP *wp)   // a way
     for (int i = 0; i < wp->GetEventCount(); i++) {
         if (wp->GetEventCoef(i) >= from && wp->GetEventCoef(i) <= to) {
             sController *c;
-            for (c = ((sObject *)target)->controllers; c; c = (sController *)c->next) {   // the interface first, in a local (rsw pass)
+            for (c = ((sObject *)target)->controllers; c; c = (sController *)c->next) {
                 int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (unsigned int)wp->GetEventName(i), r); }
             for (c = (sController *)((sObject *)target)->_unk_0xa0; c; c = (sController *)c->next) {
                 int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (unsigned int)wp->GetEventName(i), r); }
@@ -249,7 +248,7 @@ void CFollowPath::Action(float dt)   // position from the curve; orientation: lo
 
 // Header (FollowPath.h, property.h) and compiler-generated functions:
 // FUNCTION: CAMERABEHAVIOR 0x100052a0
-// CFollowPath::IsKindOf (exported inline: emitted with the class definition, first in the object)
+// CFollowPath::IsKindOf (exported inline)
 // FUNCTION: CAMERABEHAVIOR 0x100052d0
 // CFollowPath::SetSpeedCoef (likewise)
 // FUNCTION: CAMERABEHAVIOR 0x100053d0

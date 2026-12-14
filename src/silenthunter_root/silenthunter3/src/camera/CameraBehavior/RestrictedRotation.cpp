@@ -1,5 +1,4 @@
-// RestrictedRotation.cpp - "RestrictedRotation" (CameraBehavior.act, __FILE__
-// .\RestrictedRotation.cpp; EngAlloc lines 25-34 must stay).
+// RestrictedRotation.cpp - "RestrictedRotation" (CameraBehavior.act).
 #include <math.h>
 #include "RestrictedRotation.h"
 #include "ElasticPendulum.h"
@@ -17,7 +16,6 @@
 // "Tight" decides whether the view's up axis follows the parent or stays the world vertical
 // (0xCE48E027 with p1 == 1 switches Tight off at run time).  On activation the angles are
 // taken over from the current orientation (SetFromTarget).
-// (These comment lines pad the EngAlloc calls to their original lines 25-34.)
 // FUNCTION: CAMERABEHAVIOR 0x10008db0
 CRuntimeRestrictedRotation::CRuntimeRestrictedRotation()
 {

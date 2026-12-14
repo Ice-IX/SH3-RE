@@ -1,5 +1,5 @@
 // ConfigureBumpMap.h - the "ConfigureBumpMap" user data: bump map parameters for the body, head,
-// eyes and helmet of a crew figure.  EngAlloc lines 28 and 36 must stay.  Names not attested.
+// eyes and helmet of a crew figure.  Names not attested.
 #ifndef SH3CONTROLLERS_CONFIGUREBUMPMAP_H
 #define SH3CONTROLLERS_CONFIGUREBUMPMAP_H
 #include "BumpMap.h"

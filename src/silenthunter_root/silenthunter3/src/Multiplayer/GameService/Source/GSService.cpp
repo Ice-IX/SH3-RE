@@ -1,6 +1,6 @@
 // GSService.cpp - two small classes of the game-service library (Multiplayer.act, 0x10045f20-0x100461e6,
 // the object after GSNames.cpp and before the CRT's thunks).  No __FILE__: the file name and every name
-// are FITTED.  Both derive from the library's item base (GameServer.cpp's CGSItem: ctor 0x10041af0,
+// are ours.  Both derive from the library's item base (GameServer.cpp's CGSItem: ctor 0x10041af0,
 // destructor 0x10041b20, vftable 0x10054d88).  CGSTask (vftable 0x100553bc) adds three words;
 // CGSService (vftable 0x100553e0) adds the virtual base IGSService (vftable 0x100553d0 in it, vbtable
 // 0x100553f8, a vtordisp at +0x24): Configure/Start/Process/Stop check the state flags and call the
@@ -114,11 +114,11 @@ void CGSService::Release()
 
 #include "GSLobbyInfo.h"
 
-// FITTED: an array of the 0x1d8-byte records.  The object ends with CGSLobbyInfo's vector deleting destructor
+// An array of the 0x1d8-byte records.  The object ends with CGSLobbyInfo's vector deleting destructor
 // ??_E 0x10046170: the TU that emits the class's vftable (GSLobbyInfo.cpp) defines ??_E only as a weak alias of
 // its ??_G; a `new CGSLobbyInfo[n]` emits the strong ??_E (the full vector form), which wins and stays in this
 // object.  The function that held the array new is unreferenced (/OPT:REF dropped it); its name and form are
-// not attested (an unused inline one emits nothing: twelfth pass).
+// not attested.
 CGSLobbyInfo *GSNewLobbyInfos(int n)
 {
     return new CGSLobbyInfo[n];

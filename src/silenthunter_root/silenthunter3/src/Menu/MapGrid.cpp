@@ -38,7 +38,7 @@ extern int g_gridBmpW;              // 0x5543cc
 extern int g_gridBmpH;              // 0x5543d0
 extern int g_gridPenX;              // 0x5543d4
 extern int g_gridPenY;              // 0x5543d8
-float g_gridScaleX = 10.0f;         // 0x53cd28 (.data of this TU from here on: sh3.exe 0x53cd28-0x53d06f, definition order)
+float g_gridScaleX = 10.0f;         // 0x53cd28 (.data of this TU from here on: sh3.exe 0x53cd28-0x53d06f)
 float g_gridScaleY = 10.0f;         // 0x53cd2c
 void CamMoveTo(float x, float y, unsigned int color); void (*g_pGridMoveTo)(float x, float y, unsigned int color) = CamMoveTo;    // 0x53cd30
 void CamLineTo(float x, float y, unsigned int color); void (*g_pGridLineTo)(float x, float y, unsigned int color) = CamLineTo;    // 0x53cd34
@@ -47,7 +47,7 @@ void NoGridText(char* text, float x, float y); void (*g_pGridText)(char* text, f
 void (*g_pGridLabel)(char* text, float x, float y) = NoGridText;    // 0x53cd3c
 extern const int g_gridRowCount[];  // 0x528708
 char* g_gridNames[154] = { "GK ", "GL ", "GM ", "GN ", "GO ", "GP ", "GQ ", "GR ", "", "", "", "", "", "", "GA ", "GB ", "GC ", "GD ", "GE ", "GF ", "GG ", "GH ", "GJ ", "", "", "", "", "", "FQ ", "FR ", "FS ", "FT ", "FU ", "FV ", "FW ", "", "", "", "", "", "", "", "FJ ", "FK ", "FL ", "FM ", "FN ", "FO ", "FP ", "", "", "", "", "", "", "", "FA ", "FB ", "FC ", "FD ", "FE ", "FF ", "FG ", "FH ", "", "", "", "", "", "", "PB ", "PC ", "EL ", "EM ", "EN ", "EO ", "EP ", "EQ ", "ER ", "ES ", "ET ", "EU ", "EV ", "EW ", "PA ", "EA ", "EB ", "EC ", "ED ", "EE ", "EF ", "EG ", "EH ", "EJ ", "EK ", "", "", "", "DK ", "DL ", "DM ", "DN ", "DO ", "DP ", "DQ ", "DR ", "DS ", "DT ", "DU ", "", "", "", "DA ", "DB ", "DC ", "DD ", "DE ", "DF ", "DG ", "DH ", "DJ ", "", "", "", "", "", "CA ", "CB ", "CC ", "CD ", "CE ", "CF ", "CG ", "", "", "", "", "", "", "", "BA ", "BB ", "BC ", "BD ", "BE ", "", "", "", "", "", "", "", "", "" };   // 0x53cd40-0x53cfa7: square names, 14 per row (bytes of sh3.exe; the "" entries are empty columns)
-extern double g_gridRowTop[];       // 0x53d018 (after g_MapGrid in sh3.exe: a dynamic initializer cl folded into .data, like g_MapGrid's; defined in front of g_MapGrid below, from the file static g_grid53cfb0)
+extern double g_gridRowTop[];       // 0x53d018 (defined in front of g_MapGrid below, from the file static g_grid53cfb0)
 extern const double g_gridRowStep[]; extern const double g_gridLatMin;    // 0x528698, 0x528700
 extern const int g_sub0[10];       // 0x528878
 extern const int g_sub1[10];       // 0x528850
@@ -262,7 +262,6 @@ static int GridSubPick(const int* vals, int n, int i)
 // The AppendSub_* functions below are the special cases of AppendSubSquare for irregular squares:
 // each maps a position to a sub-square number through its own small tables (first entry = count).
 // FUNCTION: SH3 0x004979d0
-//   (the tables lie in the frame in name order, so the names follow their addresses)
 void CMapGrid::AppendSub_4979d0(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
@@ -439,7 +438,6 @@ void CMapGrid::AppendSub_498c10(int square, double y)
 }
 
 // FUNCTION: SH3 0x00498ff0
-//   (was 96%: declaring `v` before the tables makes cl copy `this` first and load 9 into ecx)
 void CMapGrid::AppendSub_498ff0(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
@@ -462,7 +460,7 @@ void CMapGrid::AppendSub_498ff0(int square, double y)
         strcat(m_name, _itoa(v, buf, 10));
 }
 
-// FUNCTION: SH3 0x00499280 (worker BN: `char buf[5]': cl packs an 8-byte buf into a dead table's slot, not a 5-byte one)
+// FUNCTION: SH3 0x00499280
 void CMapGrid::AppendSub_499280(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 5)
@@ -609,7 +607,7 @@ void CMapGrid::AppendSub_49a330(int square, double y)
         strcat(m_name, _itoa(v, buf, 10));
 }
 
-// FUNCTION: SH3 0x0049a4b0 (worker BN: `char buf[5]', see 0x499280)
+// FUNCTION: SH3 0x0049a4b0
 void CMapGrid::AppendSub_49a4b0(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 5)
@@ -640,7 +638,7 @@ void CMapGrid::AppendSub_49a4b0(int square, double y)
         strcat(m_name, _itoa(v, buf, 10));
 }
 
-// FUNCTION: SH3 0x0049aa00 (worker BN: `char buf[5]', see 0x499280)
+// FUNCTION: SH3 0x0049aa00
 void CMapGrid::AppendSub_49aa00(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 5)
@@ -732,17 +730,16 @@ void CMapGrid::DrawPart_49b5f0()
     GridLineTo(17.0f, 53.7f);
 }
 
-// FUNCTION: SH3 0x0049b860 (one countdown local `cnt' for both loops: cntY from the entry, cntX assigned in front of the second loop (fableS12: sh3.exe loads cntX between the nx test and its `jle', i.e. a statement in front of the loop; with the argument itself counted down ours loaded it behind the guard and ny / the nx count stood in each other's registers); nx / ny reused; dx/x/y/dy/nx/ny order (pb34: x first fixed the x/y slots))
-// (the former stub_49b860 placeholder; draft enabled 2026-11-10 seventh sweep)
+// FUNCTION: SH3 0x0049b860
 void CMapGrid::DrawSubGrid(int nx, int stepX, int cntX, int ny, int stepY, int cntY, float x0, float y0,
                            float x1, float y1, int padL, int padR, int padT, int padB)
 {
     float dx = (x1 - x0) / nx;
-    float x = x0; int cnt = cntY;  // the countdown to the next major line: sh3.exe keeps it in edi from the entry (x declared first: y homes in cntY's slot, x in the frame)
+    float x = x0; int cnt = cntY;  // the countdown to the next major line
     float y = y0;
     float dy = (y0 - y1) / ny;
-    nx = nx - 1 + padL + padR;    // nx reused: sh3.exe keeps the count in its argument slot
-    ny = ny - 1 + padB + padT;    // ny reused like nx: ny is loaded at the entry as in sh3.exe
+    nx = nx - 1 + padL + padR;    // nx, ny reused as the line counts
+    ny = ny - 1 + padB + padT;
     if (padL)
         x = x0 - dx;
     if (padT)
@@ -961,8 +958,7 @@ void CMapGrid::DrawLabels_49c1b0(float x, float y, float w, int a, int nx, int n
         yy -= 0.9f;
     }
 }
-// (MG_DL_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
-// FUNCTION: SH3 0x0049c270 (pin pass: MATCH with MG_DL_PINS on the brace line; without it the original schedules `lea ecx,buf` before the sprintf arguments; not an ordinal tie (0..63 sweep), expression forms tried)
+// FUNCTION: SH3 0x0049c270
 void CMapGrid::DrawLabels_49c270()
 {
     char buf[8];
@@ -1079,7 +1075,7 @@ void CMapGrid::DrawLabels_49c9c0(float x, float y, float w, int a)
         yy -= 0.9f;
     }
 }
-extern CMapGrid g_MapGrid; CMapGrid* g_pMapGrid = &g_MapGrid; static double g_grid53cfb0[7] = { 100.89999997615814, 99.10000002384186, 78.69999921321869, 78.99999916553497, 52.30000126361847, 42.400001525878906, 64.00000238418579 }; double g_gridRowTop[11] = { g_grid53cfb0[6], g_grid53cfb0[4], g_grid53cfb0[5], g_grid53cfb0[5], g_grid53cfb0[4], g_grid53cfb0[0], g_grid53cfb0[0], g_grid53cfb0[0], g_grid53cfb0[1], g_grid53cfb0[2], g_grid53cfb0[3] };   // 0x53cfa8; 0x53cfb0: seven doubles no code references (sh3.exe bytes; name invented): they are the source of g_gridRowTop 0x53d018 (fableL4): a file static cl knows is never written, so the row tops' dynamic initializer folds to static data, written behind g_MapGrid (the other folded initializer), and the static itself stays in .data without a reference
+extern CMapGrid g_MapGrid; CMapGrid* g_pMapGrid = &g_MapGrid; static double g_grid53cfb0[7] = { 100.89999997615814, 99.10000002384186, 78.69999921321869, 78.99999916553497, 52.30000126361847, 42.400001525878906, 64.00000238418579 }; double g_gridRowTop[11] = { g_grid53cfb0[6], g_grid53cfb0[4], g_grid53cfb0[5], g_grid53cfb0[5], g_grid53cfb0[4], g_grid53cfb0[0], g_grid53cfb0[0], g_grid53cfb0[0], g_grid53cfb0[1], g_grid53cfb0[2], g_grid53cfb0[3] };   // 0x53cfa8; 0x53cfb0: seven doubles no code references (sh3.exe bytes; name invented), the source of g_gridRowTop 0x53d018
 inline CMapGrid::~CMapGrid() {}
 inline CMapGrid::CMapGrid()
 {
@@ -1111,10 +1107,7 @@ struct SGridBand {
 extern const SGridBand g_gridBandsA[][8];  // 0x527070
 extern const SGridBand g_gridBandsB[][9];  // 0x527c70
 
-// STUB: SH3 0x0049ca80 (the band tests are a loop over `int r', the original size; left: "CF "/"CG "
-//   are loaded from the pooled literals in sh3.exe (0x49cc36 `mov edx,[0x528940]'), i.e. the
-//   literals are shared with the .data name table 0x53cf4c, which is still extern here, so
-//   the literal symbols do not exist yet)
+// FUNCTION: SH3 0x0049ca80
 void CMapGrid::AppendSub_49ca80(int square, double y)
 {
     bool found = false;
@@ -1123,8 +1116,7 @@ void CMapGrid::AppendSub_49ca80(int square, double y)
     if (y > g_gridBandsA[square - 0x4b][0].top)
         return;
     {
-        // FITTED: the seven band tests as a loop over one row index (sh3.exe 0x49cab2: one
-        // strength-reduced offset `shl edx,7 / add edx,0x10` for every unrolled test).
+        // the seven band tests
         int r = square - 0x4b;
         for (int i = 1; i < 8; i++)
             if (y > g_gridBandsA[r][i].top && !found) {
@@ -1181,7 +1173,7 @@ void CMapGrid::AppendSub_49ca80(int square, double y)
     }
 }
 
-// FUNCTION: SH3 0x0049cd30 (the band tests are a loop over `int r', as in 0x49ca80)
+// FUNCTION: SH3 0x0049cd30
 void CMapGrid::AppendSub_49cd30(int square, double y)
 {
     bool found = false;
@@ -1190,7 +1182,7 @@ void CMapGrid::AppendSub_49cd30(int square, double y)
     if (y > g_gridBandsB[square - 99][0].top)
         return;
     {
-        // FITTED: the eight band tests as a loop over one row index (as in 0x49ca80).
+        // the eight band tests
         int r = square - 99;
         for (int i = 1; i < 9; i++)
             if (y > g_gridBandsB[r][i].top && !found) {
@@ -1633,7 +1625,7 @@ void CMapGrid::DrawSquareLabels(int row, int col)
 // (y - (-38.1)) / 0.9; the regular bands go to AppendSubSquare, the northern / irregular ones to
 // AppendSub_49ca80 / AppendSub_49cd30.  (Its callers outside this file are not reconstructed by
 // name; Draw uses it for the label prefix.)
-// FUNCTION: SH3 0x0049f980 (the AppendSubSquare arms as an if/else-if chain: cl merges them after the `n < 72` test)
+// FUNCTION: SH3 0x0049f980
 char* CMapGrid::GetName(double x, double y)
 {
     double lon = -x;
@@ -1642,8 +1634,6 @@ char* CMapGrid::GetName(double x, double y)
     if (y < g_gridLatMin || y > 67.0 || lon < -36.45f || lon > 101.0)
         return name;
     int n = (int)((y - g_gridLatMin) / 0.9f);
-    // FITTED: the two AppendSubSquare arms are separate statements (cl merges the second into
-    // the first, which then sits right after the `n < 72` test as in sh3.exe 0x49fa05).
     if (n < 72)
         AppendSubSquare(n, lon);
     else if (n < 81 && lon > 0.0 || n < 90 && lon > 24.5 || n > 89 && n < 99 && lon > 11.3)
@@ -1995,7 +1985,7 @@ void CMapGrid::Draw(sCamera* cam, float x0, float y0, float x1, float y1, float 
     g_gridScaleY = scaleY;
     if (!(scaleX >= 24.0f) && !(scaleY >= 24.0f)) {
         char* prefix = "";
-        m_prefix[0] = 0;   // FITTED (= prefix[0]): the name table points at this empty literal too, so cl would load byte 0 (sh3.exe 0x4a0ec0 stores 0, then loads byte 1)
+        m_prefix[0] = 0;   // = prefix[0]
         m_prefix[1] = prefix[1];
     } else {
         char* prefix = GetName((x0 + x1) * 0.5f, (y0 + y1) * 0.5f);
@@ -2035,9 +2025,7 @@ void CMapGrid::Draw(sCamera* cam, float x0, float y0, float x1, float y1, float 
     }
 }
 
-// The TU's .bss (0x5543bc-0x5543dc, all of this object's range), in address order: zero-initialised
-// definitions keep their definition order (docs/cl-data-order.md, second group).  fableL2: no object
-// defined them (8 of the link's absolute fillers).
+// The TU's .bss (0x5543bc-0x5543dc), in address order.
 FILE* g_pGridFile = 0;          // 0x5543bc
 sCamera* g_pGridCam = 0;        // 0x5543c0
 float g_gridOffX = 0;           // 0x5543c4
@@ -2047,9 +2035,8 @@ int g_gridBmpH = 0;             // 0x5543d0
 int g_gridPenX = 0;             // 0x5543d4
 int g_gridPenY = 0;             // 0x5543d8
 // ---------------------------------------------------------------- the grid tables
-// MapGrid.obj's plain .rdata 0x527070-0x528928 in address order (= definition order; sh3exe-link.md, fableL3).  Values read
-// from sh3.exe (float literals: every double of the tables is a widened float).  g_gridRowTop (.data 0x53d018, behind
-// g_MapGrid) stays extern: see its declaration.
+// MapGrid.obj's .rdata 0x527070-0x528928 in address order.  Values read from sh3.exe (float literals: every
+// double of the tables is a widened float).  g_gridRowTop (.data 0x53d018) is defined in front of g_MapGrid.
 extern const SGridBand g_gridBandsA[24][8] = {        // 0x527070
     { {-6.5f, 30}, {-17.5f, 31}, {-28.3f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0} },
     { {-6.5f, 30}, {-17.5f, 31}, {-28.3f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0} },

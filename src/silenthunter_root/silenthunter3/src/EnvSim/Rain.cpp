@@ -1,5 +1,4 @@
-// Rain.cpp - EnvSim.act, __FILE__ .\Rain.cpp, 0x10004ed0-0x1000600f.  EngAlloc lines 28-43 (the
-// property tree) are attested: keep them in place.  The runtime class is a CRuntimeProps (.bss
+// Rain.cpp - EnvSim.act, __FILE__ .\Rain.cpp, 0x10004ed0-0x1000600f.  The runtime class is a CRuntimeProps (.bss
 // 0x100201d8).  Action (0x10005a20) creates the drop material/geometry, moves the drops and
 // follows the rain intensity (reconstructed, as is the rest of the file).
 #include "Rain.h"
@@ -17,7 +16,6 @@ inline void RainAdd(float *a, const float *b) { a[0] += b[0]; a[1] += b[1]; a[2]
 // Drops that leave the cylinder are wrapped to the other side (Wrap).  The rain intensity (0..1,
 // set by SEnvMgr's weather) moves toward its target at RainIntensityChangeSpeed and decides how
 // many drops are drawn.
-// (The '//' lines keep the EngAlloc __LINE__ values of this file in place.)
 // FUNCTION: ENVSIM 0x10004ed0
 RainClass::RainClass()
 {
@@ -323,7 +321,7 @@ void Rain::InitDrops()
     }
 }
 
-// Emitted with the vftable (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10005970
 // Rain::Clone
 // FUNCTION: ENVSIM 0x100059b0

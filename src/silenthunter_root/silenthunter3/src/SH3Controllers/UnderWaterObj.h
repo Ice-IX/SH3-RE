@@ -1,7 +1,5 @@
 // UnderWaterObj.h - the "UnderWaterFloatingObject" controller: keeps its object at a constant depth
-// below the sea surface (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// sh3controllers\UnderWaterObj.h"; EngAlloc lines 28 (Clone) and 37 (CreateInstance) must stay).
-// Names not attested except the class name.
+// below the sea surface (name attested by __FILE__). Names not attested except the class name.
 #ifndef SH3CONTROLLERS_UNDERWATEROBJ_H
 #define SH3CONTROLLERS_UNDERWATEROBJ_H
 #include "SH3CtlCommon.h"

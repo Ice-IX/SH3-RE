@@ -67,7 +67,7 @@ void StabDoubleClickConsumed()
     s_stabDblPending = false;
 }
 static const char* g_ActDirs[2] = { "", "../" };   // .act plugins are looked for in the game directory, then its parent
-static char g_StartDir[256];   // 0x543b10, the first byte of sh3.exe's .bss.  The 8 bytes 0x543b08 in front of it are not a variable (fableL17; `double g_LoadTime` stood here): link starts a section group at the strictest alignment of its contributions, .data ends at 0x543b04 and SeaFFT.obj's .bss is 16-aligned (its movaps buffers), so the group starts at 0x543b10
+static char g_StartDir[256];   // 0x543b10, the first byte of sh3.exe's .bss (the 8 bytes 0x543b08 in front of it are alignment, not a variable)
 // FUNCTION: SH3 0x00401000
 CActLoader::CActLoader()
 {
@@ -98,12 +98,6 @@ CActLoader::CActLoader()
 // vf02 calls in the destructor) bracket it for the engine's init manager; the two hashes are
 // ids whose meaning is not known.  Note (as in the original): m_count / m_modules are
 // overwritten per directory, so with plugins in both directories the first array is lost.
-// CActLoader ctor (EngAlloc's __LINE__ is 21, as in the original): two things make it match.
-// * The array is allocated with `new(__FILE__, __LINE__) HMODULE[n]` (the inline operator new[]
-//   above), not a direct EngAlloc call: the inlined operator changes cl's register allocation
-//   (`this` in edi, _findfirst cached in ebp, i in ebx).
-// * The counting loop is top-tested with a `goto` to a label in front of the `while`
-//   (codegen-recipes.md item 6); a plain while/for is rotated.
 
 // CGameInput: the game's sInput (keyboard / mouse state the engine and the plugins read
 // through sInput::Input).  keys[] holds one float per virtual key (1.0 pressed, 0.0 not);

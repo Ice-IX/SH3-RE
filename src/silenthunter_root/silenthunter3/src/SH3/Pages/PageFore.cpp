@@ -8,7 +8,7 @@
 #define MOD_LW(v)                           v
 #endif
 
-float RandomFloat(float lo, float hi);  // 0x417ee0 (PageBarracks.cpp, worker B)
+float RandomFloat(float lo, float hi);  // 0x417ee0 (PageBarracks.cpp)
 
 
 // FUNCTION: SH3 0x004565f0
@@ -27,7 +27,7 @@ void CPageFore::SaveScrollOrigin()
     MenuGroup::SaveScrollOrigin();
 }
 
-// FUNCTION: SH3 0x00456670 (title-bar width: one expression, the font read for each call)
+// FUNCTION: SH3 0x00456670
 void CPageFore::ResetAlpha()
 {
     m_title->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)

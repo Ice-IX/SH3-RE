@@ -9,7 +9,7 @@
 #ifndef GAMECLIENT_H
 #define GAMECLIENT_H
 
-#include <winsock2.h>          // CGSAddress::SetPort is windows.h's SetPortA, as in GSAddress.cpp (nineteenth pass)
+#include <winsock2.h>          // CGSAddress::SetPort is windows.h's SetPortA, as in GSAddress.cpp
 #include <stdlib.h>
 #include "../../../Kernel/Kernel.h"
 #include "ClientPlayerList.h"

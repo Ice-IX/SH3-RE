@@ -1,13 +1,13 @@
 #include "StdAfx.h"  // PageSettings.cpp -- the "Page settings" menu page (language settings, 0x4532d0-0x453b60).
 // TU and class names reconstructed.
-#include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
+#include "PagesE_ext.h"   // not PagesD_ext.h
 #include "PageSettings.h"
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
 #include "../../Modernization/Modernization.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
-#include "../../Stability/Stability.h"   // (in front of #line 5: no line moves)
+#include "../../Stability/Stability.h"
 MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex);   void SetTextLanguage(int lang);   // PagesD_ext.h (0x4966d0, 0x440cb0)
 MenuItem* CreateMenuText(MenuItem* parent, unsigned id, char* text);   MenuItem* CreateMenuTextID(MenuItem* parent, unsigned id, int strIndex);   // (0x4968c0, 0x496930)
 // The career object reached through g_pGame->m_sim (layout from sh3.exe).
@@ -156,7 +156,7 @@ void CPageSettings::Action(float dt)
     }
 }
 
-// FUNCTION: SH3 0x00453940 (title-bar width: one expression, the font read for each call)
+// FUNCTION: SH3 0x00453940
 void CPageSettings::ResetAlpha()
 {
     MenuPage::ResetAlpha();

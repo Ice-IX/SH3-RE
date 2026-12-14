@@ -416,7 +416,7 @@ template <> TRuntime<SHSound, 799621878, sController, sRuntimeClass>::RuntimeCla
 template <> TRuntime<SHSound, 799621878, sController, sRuntimeClass>::RuntimeClass TRuntime<SHSound, 799621878, sController, sRuntimeClass>::rtClass{};
 #endif
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: SH3SOUND 0x10008020
 //   TRuntime<SHSound>::GetClassID
 // FUNCTION: SH3SOUND 0x10008030

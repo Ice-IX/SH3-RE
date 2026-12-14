@@ -1,9 +1,9 @@
 // RandLog.cpp - communitypatches.ini [Debug] RandomLog=N (stage 3a WP8 diagnostics): every RandomSeed and Random32
 // call of Kernel.dll's generator, with the caller, to RandomLog.log next to sh3.exe, at most N lines (0 = off, the
 // default).  For finding the first random draw where two builds of the game part (re\tools\randlog_compare.py).
-// A plain (non-/GL) object, like MultiSample.cpp: Math.cpp's two hooks test KrnRandLogOn and call in here.
+// Math.cpp's two hooks test KrnRandLogOn and call in here.
 // KrnRandLogOn is 0 until a static initializer of this object reads the ini when Kernel.dll loads, so with the key
-// off Random32 / RandomSeed never call in here (their code is the original's plus one test).
+// off Random32 / RandomSeed never call in here (their code is 1.4b's plus one test).
 //
 // Lines: "S <n> s=<seed> ret=<module>+<rva>" (RandomSeed), "D <n> v=<value> ret=<module>+<rva>" (Random32).
 // ret is the code that called the generator (with LTCG, the function Random32 was inlined into, when it was).

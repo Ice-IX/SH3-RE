@@ -328,7 +328,7 @@ int CPageComLobby::Message(int msg, unsigned int a, unsigned int b)
 }
 
 // FUNCTION: SH3 0x0048c800 TListModel<CUbiSession*>::GetVersion (ICF: shared with later TUs)
-// FUNCTION: SH3 0x0048c810 TListModel<CUbiSession*>::GetRowText (c_str through the msvcp71 import: /Yu PCH with <string>)
+// FUNCTION: SH3 0x0048c810 TListModel<CUbiSession*>::GetRowText
 // FUNCTION: SH3 0x0048c880 TListModel<CUbiSession*>::GetSelection (ICF: shared with later TUs)
 // FUNCTION: SH3 0x0048c8e0 TListModel<CUbiSession*>::Rebuild
 // FUNCTION: SH3 0x0048c9a0 std::vector<Row>::push_back

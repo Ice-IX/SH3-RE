@@ -106,8 +106,7 @@ template <class T> struct TNodeList {
     }
 };
 
-// Out of line and not `inline': every TU that calls it emits its own copy in front of the callers, so c2 knows the
-// callee (codegen-recipes item 101: a list pointer survives the call); sh3.exe folds the copies into 0x471420.
+// Out of line and not `inline' (sh3.exe folds the copies of the TUs that call it into 0x471420).
 template <class T> T* TNodeList<T>::GetAt(int i)
 {
     if (i < m_count && m_count) {

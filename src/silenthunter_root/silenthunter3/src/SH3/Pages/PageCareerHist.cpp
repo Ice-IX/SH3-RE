@@ -4,7 +4,7 @@
 // patrol count, first and last patrol dates, last flotilla and location, boat, equipment, crew
 // losses, the flotillas served in, and the ships sunk per class.  Also shown when a finished
 // career is continued or loaded (escape target set by the caller).
-#include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
+#include "PagesE_ext.h"   // not PagesD_ext.h
 #include "PageCareerHist.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // A2-B-01: the summary text bounded (StabFmtCut, StabCat)
@@ -213,7 +213,7 @@ void CPageCareerHist::ResetAlpha()
     Show(true, 0, true);
 }
 
-// Identical to a function of worker G's range (ICF kept 0x48f060).
+// Identical to a function at 0x48f060 (ICF kept that copy).
 // FUNCTION: SH3 0x0048f060
 void CPageCareerHist::Refresh()
 {

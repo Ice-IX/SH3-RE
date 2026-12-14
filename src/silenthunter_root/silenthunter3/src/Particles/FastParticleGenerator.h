@@ -1,7 +1,6 @@
 // FastParticleGenerator.h - Particles.act (__FILE__ e:\...\src\particles\FastParticleGenerator.h,
 // included relative to the TU): the "FastParticleGenerator" render controller, whose bitmap
 // particles are point sprites animated by the ParticlesProgram vertex program.
-// Keep line 106 (FastParticleGenerator::Clone) and line 125 (FastParticleGeneratorClass::CreateInstance).
 #ifndef PARTICLES_FASTPARTICLEGENERATOR_H
 #define PARTICLES_FASTPARTICLEGENERATOR_H
 #include "ParticleGenerator.h"

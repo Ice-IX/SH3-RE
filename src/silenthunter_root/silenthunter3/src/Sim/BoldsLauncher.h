@@ -15,7 +15,7 @@ public:
     float    m_fSpeed;                      // +0xB4  "eject_speed"
     sObject *m_pEffect;                     // +0xB8  "eject_effect"
 
-    wpn_BoldsLauncher(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    wpn_BoldsLauncher(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_pSub = 0;
         m_pEffect = 0;

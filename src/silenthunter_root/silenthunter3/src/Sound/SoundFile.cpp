@@ -1,6 +1,5 @@
-// SoundFile.cpp - the sound file readers of Sound.act (__FILE__ .\SoundFile.cpp; EngAlloc lines
-// 56, 263, 277, 313, 447 and 453 must stay: the //@L markers, re/tools/snd3_pad.py): the memory
-// file cache (MemoryFileCache, exported through SoundMgr::GetFileCache), the wave reader (the
+// SoundFile.cpp - the sound file readers of Sound.act: the memory file cache (MemoryFileCache,
+// exported through SoundMgr::GetFileCache), the wave reader (the
 // DirectX SDK sample's wave functions, linked after the game TUs), the Ogg Vorbis reader
 // (vorbisfile, the VC6-built library blob) and the MP3 reader (Mp3Stream.cpp's frame reader +
 // mpglib).  Class names other than MemoryFileCache are ours (SoundFile.h); re/docs/sound.md.
@@ -220,13 +219,13 @@ void CMp3File::SetBuffer(int size)
 {
     FreeBuffers();
 
-    m_pPcm = (float *)EngAlloc(0xc00 * sizeof(float), __FILE__, __LINE__); //@L447
+    m_pPcm = (float *)EngAlloc(0xc00 * sizeof(float), __FILE__, __LINE__);
     m_nDecoded = 0;
     m_nPlayed = 0;
     for (int i = 0; i < m_nBuffers; i++) {
         int n = size + 0xc00;
 
-        m_pBufs[i] = (short *)EngAlloc(n * sizeof(short), __FILE__, __LINE__); //@L453
+        m_pBufs[i] = (short *)EngAlloc(n * sizeof(short), __FILE__, __LINE__);
         m_nBufSize[i] = n;
         m_nFill[i] = 0;
         m_nDecoded += n;
@@ -340,7 +339,7 @@ bool MemoryFileCache::Load(char *file, bool load, bool own)
         if (fp) {
             fseek(fp, 0, SEEK_END);
             f->size = ftell(fp);
-            f->data = (char *)EngAlloc(f->size, __FILE__, __LINE__); //@L56
+            f->data = (char *)EngAlloc(f->size, __FILE__, __LINE__);
             if (f->data) {
                 fseek(fp, 0, SEEK_SET);
                 if (fread(f->data, 1, f->size, fp) != (size_t)f->size) {
@@ -428,7 +427,7 @@ static int OggSeek(void *ds, __int64 offset, int whence)
         f->pos = (int)offset;
         break;
     }
-    int pos = f->pos, size = f->size; if (pos < 0)  // (one line: the EngAlloc __LINE__s below stay)
+    int pos = f->pos, size = f->size; if (pos < 0)
         f->pos = 0;
     else
         f->pos = pos > size ? size : pos;
@@ -450,7 +449,7 @@ bool COggFile::Open(char *file)
             g_FileCache.Load(file, false, false);
         } else {
 
-            m_mem.data = (char *)EngAlloc(m_mem.size, __FILE__, __LINE__); //@L263
+            m_mem.data = (char *)EngAlloc(m_mem.size, __FILE__, __LINE__);
             if (!m_mem.data)
                 return false;
             memcpy(m_mem.data, f->data, m_mem.size);
@@ -465,7 +464,7 @@ bool COggFile::Open(char *file)
         if (fp) {
             fseek(fp, 0, SEEK_END);
             m_mem.size = ftell(fp);
-            m_mem.data = (char *)EngAlloc(m_mem.size, __FILE__, __LINE__); //@L277
+            m_mem.data = (char *)EngAlloc(m_mem.size, __FILE__, __LINE__);
             if (m_mem.data) {
                 fseek(fp, 0, SEEK_SET);
                 if (fread(m_mem.data, 1, m_mem.size, fp) == (size_t)m_mem.size
@@ -506,7 +505,7 @@ void COggFile::SetBuffer(int size)
 {
     EngFree(m_pBuf);
     m_nBufSize = size + 0x1000;
-    m_pBuf = (char *)EngAlloc(size + 0x1000, __FILE__, __LINE__); //@L313
+    m_pBuf = (char *)EngAlloc(size + 0x1000, __FILE__, __LINE__);
     m_nBufUsed = 0;
 }
 

@@ -19,10 +19,8 @@
 // FUNCTION: SH3SIM 0x10001060 CSimNetCtl::GetPhysicalDest
 // FUNCTION: SH3SIM 0x10001070 CSimManNet::GetClassID
 // FUNCTION: SH3SIM 0x10001080 CSimManNet::IsKindOf
-// FUNCTION: SH3SIM 0x10002c70 ??1CSimObjMsg@@UAE@XZ (the last COMDAT of this object: CSimManNet's ??_G calls it; this in esi in the original)
-// CSimNetCtl's adjustor thunks to its ??_G (0x1001ee80, ICF-folded with CSimManNet's): emitted here
-// in our link (the first object that stores the vftables); in the original they follow TU 30's
-// last function, as the ICF survivors of the later objects' copies.
+// FUNCTION: SH3SIM 0x10002c70 ??1CSimObjMsg@@UAE@XZ
+// CSimNetCtl's adjustor thunks to its ??_G (0x1001ee80, ICF-folded with CSimManNet's).
 // FUNCTION: SH3SIM 0x1002dd70 ??_ECSimNetCtl@@WEA@AEPAXI@Z
 // FUNCTION: SH3SIM 0x1002dd80 ??_ECSimNetCtl@@WEE@AEPAXI@Z
 // FUNCTION: SH3SIM 0x1002dd90 ??_ECSimNetCtl@@WHM@AEPAXI@Z
@@ -57,7 +55,7 @@ void *CSimController::s_p45988;
 
 static float s_aWavesPrev[65 * 65];         // the sea grid's heights at the last Update   // our name
 static float s_aWaves[65 * 65];             // wave heights of the 65x65 grid (Update: their vertical speeds)
-static float s_fWavesTime;                  // the sea's time at the last Update (SetInstance: FLT_MAX, none yet; .bss in the original)
+static float s_fWavesTime;                  // the sea's time at the last Update (SetInstance: FLT_MAX, none yet)
 
 // Sim.cfg settings with their built-in defaults (overwritten by SSimCfgLoader at DLL load).
 // g_fSim108 and g_fSim124 are never read from the file (meaning unknown).
@@ -351,7 +349,7 @@ void _SimMan::SetInstance(_SimMan *p)
 
 // x rounded to the nearest integer, its sign kept (the 2^23 add below 2^23, _ftol above).   // our name
 // FUNCTION: SH3SIM 0x10001f90
-float SimRound(float x)   // FITTED noinline (out of line in the original: 2 calls in WaveHeight)
+float SimRound(float x)
 {
     int s = *(int *)&x & 0x80000000;
     *(int *)&x &= 0x7fffffff;
@@ -371,7 +369,7 @@ float SimRound(float x)   // FITTED noinline (out of line in the original: 2 cal
 // Sim.cfg's amplitude, and through v (in: a vertical speed) the grid's vertical speed there, damped by
 // the attenuation.
 // FUNCTION: SH3SIM 0x100018c0
-float _SimMan::WaveHeight(float x, float z, float *v)   // FITTED noinline (out of line in the original)
+float _SimMan::WaveHeight(float x, float z, float *v)
 {
     CWaterObject *w = &m_pGame->m_water;
     x = x / (w->m_sea.m_heightScale * 3.0f) * 0.1f;
@@ -445,7 +443,7 @@ void _SimMan::Update(float dt)
     float *p = s_aWavesPrev;
     m_fWaves = 0;
     if (dt != 0 && s_fWavesTime == g->m_water.m_sea.m_cutoff) {   // (m_cutoff: set from the environment, scene.cpp)
-        dt = 1.0f / dt;     // (P8: the original keeps 1/dt as a float in dt's slot)
+        dt = 1.0f / dt;
         for (; p < s_aWavesPrev + 65 * 65; p++, v += 3) {
             s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * dt;
             *p = v[1];
@@ -784,7 +782,7 @@ void CSimController::SimDetach(sObject *obj, sObject *parent)
 // Recomputes the world matrices of obj's sub-tree (flags 1: children, 2: following siblings);
 // objects with flag 4 in +0xB1 are run through Action(0) instead when act is set.
 // FUNCTION: SH3SIM 0x10002ae0
-void SimUpdateMatrices(sObject *obj, int flags, bool act)   // FITTED noinline: no caller inlines it in the original
+void SimUpdateMatrices(sObject *obj, int flags, bool act)
 {
     if (!obj)
         return;
@@ -804,11 +802,10 @@ void SimUpdateMatrices(sObject *obj, int flags, bool act)   // FITTED noinline: 
 }
 
 // ---------------------------------------------------------------- point transforms
-// FITTED inline (never inlined): SimPosIn keeps out in esi across the call (codegen-recipes.md item 39).
 inline void SimXformPt(Transform3D *t, float *p, float *out);
 
-// The position of p (0: the origin) of obj in the frame of its ancestor anc (out esi, obj edi,
-// anc ebx, p ecx); zero when obj is 0 or anc itself.   // our name
+// The position of p (0: the origin) of obj in the frame of its ancestor anc; zero when obj is 0 or
+// anc itself.   // our name
 // FUNCTION: SH3SIM 0x10002b60
 void SimPosIn(float *out, sObject *obj, sObject *anc, float *p)
 {
@@ -834,7 +831,7 @@ void SimPosIn(float *out, sObject *obj, sObject *anc, float *p)
     }
 }
 
-// out = t * p (a point through a local transform; t in eax).   // our name
+// out = t * p (a point through a local transform).   // our name
 // FUNCTION: SH3SIM 0x10002c10
 void SimXformPt(Transform3D *t, float *p, float *out)
 {
@@ -847,4 +844,4 @@ void SimXformPt(Transform3D *t, float *p, float *out)
 }
 
 // FUNCTION: SH3SIM 0x10001030 ?IsKindOf@CSimNetCtl@@
-//   CSimNetCtl::IsKindOf (gap2)
+//   CSimNetCtl::IsKindOf

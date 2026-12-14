@@ -1,9 +1,9 @@
 // SEnvMgr.cpp - EnvSim.act, 0x10006130-0x1000e88f (no __FILE__ of its own: every `new` of the
 // TU is a plain one; the header and ../MessageNet/IMessageNet.h are attested).  Breadth-first
 // reconstruction: the date/time helpers, the manager's construction and MessageNet plumbing, the
-// three messages, the "EnvSim" render controller and its runtime class (the property tree).
-// Sixth/seventh pass: the astronomy, the manager's update/animation/weather and the debug display
-// (no STUB left; most bodies DIFF).  FITTED: the TU's file name is assumed from the header.
+// three messages, the "EnvSim" render controller and its runtime class (the property tree), the
+// astronomy, the manager's update/animation/weather and the debug display.  The TU's file name is
+// assumed from the header.
 #include "SEnvMgr.h"
 #include <math.h>
 #include <float.h>
@@ -32,7 +32,7 @@ EnvDate::EnvDate()
     m_nZone = 0;
 }
 
-extern int g_nDaysInMonth[12];      // .data 0x1001d078, defined in Clouds.cpp (FITTED placement)
+extern int g_nDaysInMonth[12];      // .data 0x1001d078, defined in Clouds.cpp
 
 // FUNCTION: ENVSIM 0x10006160
 int EnvDate::DaysInMonth()
@@ -102,7 +102,7 @@ void SphericalToCartesian(float a, float b, float r, float *out)
 
 // The bright-star catalogue (.data 0x1001d0a8, 500 records of 0x18): right ascension and
 // declination in degrees and the visual magnitude; the position on the sky dome is computed
-// (0x10007a00) and the magnitude turned into a brightness (0x10006de0).  FITTED: the names.
+// (0x10007a00) and the magnitude turned into a brightness (0x10006de0).  The names are ours.
 EnvStar g_Stars[500] = {
     {100.7283f, -16.663f, -1.46f},
     {95.7106f, -52.6675f, -0.72f},
@@ -607,7 +607,7 @@ EnvStar g_Stars[500] = {
 };
 
 // Delta T (TT - UT) in seconds for the years 1620-1998 in steps of two (.data 0x1001ff88, used
-// by DeltaT 0x10006340).  FITTED: the name.
+// by DeltaT 0x10006340).  The name is ours.
 signed char g_DeltaT[190] = {
     121, 112, 103, 95, 88, 82, 77, 72, 68, 63, 60, 56, 53, 51, 48, 46, 44, 42, 40, 38,
     35, 33, 31, 29, 26, 24, 22, 20, 18, 16, 14, 12, 11, 10, 9, 8, 7, 7, 7, 7,
@@ -625,7 +625,7 @@ int g_n10020048 = 1;                // .data 0x10020048 (0x1000d8c0)
 float g_f1002004c = 111319.484f;      // .data 0x1002004c (0x1000cdf0): metres per degree of latitude
 
 // The astronomy of the sky: sun, moon and star positions for a date, time and place (Meeus,
-// Astronomical Algorithms).  FITTED: every function name (no symbols); the bodies follow the
+// Astronomical Algorithms).  Every function name is ours (no symbols); the bodies follow the
 // binary.  T is in Julian centuries from J2000.0.
 #define ENV_DEG 0.017453292f
 #define ENV_DEGD 0.017453291681077746     // the double the astronomy multiplies by (0x10016fd0)
@@ -818,7 +818,7 @@ double MoonLatitudeTerms(double D, double M, double Mp, double F, double E, doub
         + (((sin(t21 - F)) * E) * 0.000115);
 }
 
-// The stars' brightness from their magnitude (0x10006de0, called once; psw3: index loop and the reciprocal local FITTED to the shape)
+// The stars' brightness from their magnitude (0x10006de0, called once)
 // FUNCTION: ENVSIM 0x10006de0
 void InitStarBrightness()
 {
@@ -1378,8 +1378,7 @@ bool SEnvMgr::UpdateTime(float dt)
     }
     if (m_fLastUpdate + m_fUpdateTime <= m_fTime || update) {      // P4b fix: <= (the original updates on equality too)
         update = true;
-        STAB_DO(while (m_fLastUpdate <= m_fTime) { float o = m_fLastUpdate; volatile float n = o + m_fUpdateTime; m_fLastUpdate = n; if (n <= o) m_fLastUpdate = m_fTime + 1.0f; }) STAB_ORIG(while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime)   // GC-08: UpdateTime <= 0 or below half an ulp of the time never ends the loop: the stored float sum (as 1.4b reloads it) does not grow; a NaN ends it as the original
-            // (GC-08: the loop body moved onto the line above)
+        STAB_DO(while (m_fLastUpdate <= m_fTime) { float o = m_fLastUpdate; volatile float n = o + m_fUpdateTime; m_fLastUpdate = n; if (n <= o) m_fLastUpdate = m_fTime + 1.0f; }) STAB_ORIG(while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime)   // GC-08: UpdateTime <= 0 or below half an ulp of the time never ends the loop: the stored float sum (as 1.4b reloads it) does not grow; a NaN ends it as the original.  The volatile keeps the no-progress test working under x87 (VC7.1 build); not needed under SSE2
         SunHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fSunAltitude, &m_fSunAzimuth, _unk_0x94);
         if (m_fSunAltitude > 0.0f)
             m_fSunAltitude = m_fSunAltitudeAngleScale * m_fSunAltitude;
@@ -1659,8 +1658,7 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     float year = (float)fabs((float)(EnvGameRoot(root)->m_time.wMonth - 1) * 30.5f + EnvGameRoot(root)->m_time.wDay - 1.0f) * 0.0054644807f;
     if (year > 1.0f)
         year = 2.0f - year;
-    // P4b: the flipped year.  The original flips the STORED float (a volatile copy: cl would take the register; restored
-    // 2026-11-29, docs/stability/FLOAT_RESTORE.md; was the 53-bit exception of P4.md)
+    // P4b: the flipped year: the original flips the STORED (float-rounded) year (docs/stability/FLOAT_RESTORE.md)
     float yearStored = year;
     float yr = z < 0.0 ? 1.0f - yearStored : year;
     float d = (float)fabs(yr - 0.5f);
@@ -2454,7 +2452,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_bNetWeather = false;
     m_bNetTime = false;
     m_bNetDateTime = false;
-    m_bMaster = MsgNet::GetDefaultIDManager()->IsServer() || STAB_SEL(!GetMultiplayerMaster() || !GetMultiplayerMaster()->GetMode(), !GetMultiplayerMaster()->GetMode());     // vf18 is CIDManager::IsServer (bool: only al is defined; P4b found the old int view tested eax); SH3A-15: no Multiplayer.Master (act not loaded): master, as single player / SH3A-15
+    m_bMaster = MsgNet::GetDefaultIDManager()->IsServer() || STAB_SEL(!GetMultiplayerMaster() || !GetMultiplayerMaster()->GetMode(), !GetMultiplayerMaster()->GetMode());     // vf18 is CIDManager::IsServer (bool: only al is defined); SH3A-15: no Multiplayer.Master (act not loaded): master, as single player / SH3A-15
     m_dShipsX = 1e+38;
     m_dShipsZ = 1e+38;
     m_bMPMode3 = false;
@@ -2821,9 +2819,9 @@ void EnvSim::Action(float dt)
         m_mgr.m_pRain->m_n80 = m_nTimeScale;
 }
 
-// Emitted with the vftables and templates (bound by sh3match):
+// In-class and template members:
 // FUNCTION: ENVSIM 0x10008140
-#define ENV_BIND_READINT CEnvMsgStream::ReadInt( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
+#define ENV_BIND_READINT CEnvMsgStream::ReadInt( // unused marker: the in-class body is in the header
 // FUNCTION: ENVSIM 0x10008760
 // SEnvMgr::GetID
 // FUNCTION: ENVSIM 0x10009d20
@@ -2867,9 +2865,9 @@ void EnvSim::Action(float dt)
 // FUNCTION: ENVSIM 0x1000b460
 // ??_G TObjectCreator<CNSEnvMgrDateTimeMsg>
 // FUNCTION: ENVSIM 0x1000b4a0
-#define ENV_BIND_SERIALIZESHORT CEnvMsgStream::SerializeShort( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
+#define ENV_BIND_SERIALIZESHORT CEnvMsgStream::SerializeShort( // unused marker: the in-class body is in the header
 // FUNCTION: ENVSIM 0x1000b560
-#define ENV_BIND_WRITEINT CEnvMsgStream::WriteInt( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
+#define ENV_BIND_WRITEINT CEnvMsgStream::WriteInt( // unused marker: the in-class body is in the header
 // FUNCTION: ENVSIM 0x1000b5b0
 // EnvSimClass::CreateInstance
 // FUNCTION: ENVSIM 0x1000b5f0

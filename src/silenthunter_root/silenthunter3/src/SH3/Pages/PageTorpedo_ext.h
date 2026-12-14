@@ -1,5 +1,5 @@
 // PageTorpedo_ext.h -- declarations PageTorpedo.cpp / PageShell.cpp need from code owned
-// elsewhere (worker A).  Each block names its owner.  (sh3.exe; the views below only
+// elsewhere.  Each block names its owner.  (sh3.exe; the views below only
 // declare the members these pages touch.)
 #pragma once
 
@@ -18,7 +18,7 @@ extern int g_startYear;                     // 0x5f5fb4 (game/gameinfo.cpp)
 
 // ---- the torpedo room configuration per boat type: SSubAmmoCfg g_subAmmoCfg (../GameShared.h).
 // The shell page's ammunition defaults and slot counts are two arrays of game/gameinfo.cpp (gameinfo_decls.h); the
-// g_<address> names are this page's views of their elements (fableL4: the names bind to the defining objects).
+// g_<address> names are this page's views of their elements.
 extern int g_maxAmmoPerSlot[4];             // 0x566a2c  [SUBMARINE_AMMOLIMITS%d] "MaxAmmoPerSlot"
 extern int g_shellSlots[12];                // 0x566a3c  [SUBMARINE_AMMO%d] "ShellSlots": first unused shell slot per room config
 #define g_566a2c g_maxAmmoPerSlot[0]        // 0x566a2c
@@ -41,7 +41,7 @@ extern int g_shellSlots[12];                // 0x566a3c  [SUBMARINE_AMMO%d] "She
 #include "PageBarracks.h"
 
 
-// ---- the game object 0x07000000 (CPageTorpedo::m_1fc; owner: worker D, 0x45a7d0).
+// ---- the game object 0x07000000 (CPageTorpedo::m_1fc; owner: 0x45a7d0).
 class CPageUboat { public:              // PageUboat.h (the game object 0x07000000)
     void ShowTorpedo(int type);             // 0x45a7d0
 };

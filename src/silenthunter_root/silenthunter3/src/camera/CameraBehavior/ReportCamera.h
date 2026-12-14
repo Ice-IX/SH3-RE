@@ -1,7 +1,5 @@
-// ReportCamera.h - the intro ("report") camera: letterbox bars and an escape sequence started by
-// a key or a follow-path event (original name and directory: __FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\camera\camerabehavior\ReportCamera.h"; EngAlloc lines 44
-// and 74 must stay).
+// ReportCamera.h - the intro ("report") camera: letterbox bars and an escape sequence started by a
+// key or a follow-path event (name attested by __FILE__).
 #ifndef CAMERABEHAVIOR_REPORTCAMERA_H
 #define CAMERABEHAVIOR_REPORTCAMERA_H
 #include "CBCommon.h"
@@ -33,7 +31,7 @@ public:
 
     CReportCamera(sRuntimeInstance **list, sObject *owner);
     CReportCamera(CReportCamera &other) : sRenderController(other) { STAB_DO(m_bStarted = false; _unk_0x44 = 0; m_bDraw = other.m_bDraw; m_nEscapeKey = other.m_nEscapeKey; m_fEscapeTime = other.m_fEscapeTime; m_fDecelTime = other.m_fDecelTime; m_fDecelCoef = other.m_fDecelCoef; _unk_0x60 = 0; m_bEscape = false; m_fTime = 0; m_pOwner = other.m_pOwner; m_pFlags = other.m_pFlags; m_pMat = new(__FILE__, __LINE__) sMaterial(0xFE, 0, 0, 0, 0, 0, 0, 0); m_szEscapeEvent = 0; if (other.m_szEscapeEvent) m_szEscapeEvent = strcpy((char *)EngAlloc(strlen(other.m_szEscapeEvent) + 1, __FILE__, __LINE__), other.m_szEscapeEvent)) }    // GD-05: the clone had garbage members (ReportCamera.cpp includes Stability.h first)
-    virtual inline ~CReportCamera()   // FITTED (cbr pass): ??_G inlines the body
+    virtual inline ~CReportCamera()
     {
         delete m_pMat;
         if (m_szEscapeEvent) EngFree(m_szEscapeEvent);
@@ -62,7 +60,6 @@ public:
     //   DecelTime        part of EscapeTime used for deceleration [s]
     //   DecelCoef        part (0..1) of the distance used for deceleration
     // See ReportCamera.cpp for what this reconstruction does with them.
-    // (The comment lines here keep CreateInstance's EngAlloc on its original line, 74.)
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     { return new(__FILE__, __LINE__) CReportCamera(list, (sObject *)id0); }
 };

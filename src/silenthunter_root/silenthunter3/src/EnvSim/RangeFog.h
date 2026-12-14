@@ -1,6 +1,5 @@
 // RangeFog.h - render controller that switches to range-based fog while its object is rendered
 // (EnvSim.act; __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\envsim\RangeFog.h").
-// EngAlloc lines 24 (Clone) and 34 (CreateInstance) are attested: keep them in place.
 #ifndef ENVSIM_RANGEFOG_H
 #define ENVSIM_RANGEFOG_H
 #include "EnvSim.h"

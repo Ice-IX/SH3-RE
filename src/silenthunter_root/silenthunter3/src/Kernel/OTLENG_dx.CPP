@@ -1,15 +1,12 @@
 // OTLENG_dx.CPP - Kernel.dll's Direct3D 9 renderer (__FILE__ ".\OTLENG_dx.CPP").
 //
-// One LTCG object, 0x10010a70-0x1001810f: its strings share one per-object .rdata block
-// (0x10056290-0x10056787) in which the strings of both halves of the range are interleaved, so
-// there is no TU boundary inside it.  Contents: engine set-up and the frame (BufferSwap ..
+// One object, 0x10010a70-0x1001810f (.rdata 0x10056290-0x10056787).  Contents: engine set-up and
+// the frame (BufferSwap ..
 // PresentFrame), the primitive batcher, ActivateMaterial, sCamera's render-state and drawing
 // members (to SetDepthBufferBias 0x10015960), then the vertex-cache index optimiser, sGeometry's
 // draw lists, vertex programs, pixel shaders, occlusion queries, point-sprite draw lists,
 // sMaterial's stage statics and the render-state reset InitRenderStates (0x100177f0, the last
 // function of the object).
-// Verify with: python re/tools/ltcgmatch.py Kernel.cpp UserInput.cpp Lights.cpp Load.cpp
-//   Runtime.cpp Object.cpp Math.cpp OTLENG_dx.CPP TEXMGR_dx.CPP tga.cpp --report-only OTLENG_dx.CPP
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,10 +24,8 @@ unsigned int PresentFrame();
 // ---------------------------------------------------------------------------
 // Device state (OTLENG .data/.bss)
 // ---------------------------------------------------------------------------
-// .bss of this object, 0x100771f8-0x10077677, in definition order: every item `= 0` (zero
-// groups follow all uninitialised groups and keep definition order, codegen-recipes item 23).
-// Input, WriteMessage, seed, allocsize and the class statics of other objects sit inside this
-// block in the original, so they are defined here.
+// .bss of this object, 0x100771f8-0x10077677.  Input, WriteMessage, seed, allocsize and the class
+// statics of other objects sit inside this block in 1.4b, so they are defined here.
 // the batcher's vertex template (FVF 0x452: XYZ, NORMAL, DIFFUSE, TEX4)
 struct sPrimVertex
 {
@@ -156,11 +151,8 @@ float BumpEnv[4][6] = { 0 };                      // 0x10077608
 int   MaxMipLevel[4] = { 0 };                     // 0x10077668
 // 0x100685ac (was "FrameCount"): TexOpMap[63], the last entry of the 64-entry table (env & 0x3f)
 
-// The file-scope .rdata tables (0x10056448-0x1005681b, definition order).  LTCG places this block
-// in the object's .rdata list at the last of these definitions, and the list runs in reverse
-// order of creation, so they are defined here, before FindDepthFormat (whose function-local
-// tables 0x100563d8 precede the block).  DataFormatBytes, ChooseFormat's lists and TexFormats are
-// used by TEXMGR_dx.CPP, but sit in this block, after Identity.
+// The file-scope .rdata tables (0x10056448-0x1005681b).  DataFormatBytes, ChooseFormat's lists
+// and TexFormats are used by TEXMGR_dx.CPP, but sit in this block, after Identity.
 static const D3DMATRIX Identity = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };   // 0x10056448
 extern const int DataFormatBytes[8] = { 4, 1, 0, 0, 4, 3, 0, 16 };     // 0x10056488 bytes per pixel of a DataFormat
 // fallback lists of ChooseFormat (0x100564a8-0x1005677b)
@@ -197,7 +189,7 @@ extern const D3DFORMAT TexFormats[39] = {   // 0x10056780
 // 0x4000 sPoint-sized vertices (FVF 0x452: XYZ, DIFFUSE, SPECULAR, TEX1), filled between
 // BeginPrimitives and FlushPrimitives.
 
-PixelShaderMode sMaterial::PSMode = (PixelShaderMode)1;   // 0x10068150 (.data: the main block below is in definition order, codegen-recipes item 21)
+PixelShaderMode sMaterial::PSMode = (PixelShaderMode)1;   // 0x10068150 (.data)
 static char Banner[] = "  3D-GDS Engine\n@Nicu Dumitrache";   // 0x10068154 (.data)
 // The built-in font (Object.cpp sCamera::WriteText): 180 rows of 32 pixels and the x of each glyph
 unsigned int FontBits[180] = {          // 0x10068178
@@ -303,7 +295,7 @@ int SetAntiAliasing(unsigned char samples, bool windowed)
 // FUNCTION: KERNEL 0x10010bc0
 D3DFORMAT FindDepthFormat(int bpp, D3DFORMAT target, bool stencil, D3DRESOURCETYPE rtype)
 {
-    // depth formats by bpp, without/with stencil (emitted in reverse order of declaration)
+    // depth formats by bpp, without/with stencil
     static const D3DFORMAT DepthFormats32[2][7] = {   // 0x10056410
         { D3DFMT_D32, D3DFMT_D24X8, D3DFMT_D24S8, D3DFMT_D24X4S4, D3DFMT_D16, D3DFMT_D16_LOCKABLE, D3DFMT_D15S1 },
         { D3DFMT_D24S8, D3DFMT_D24X4S4, D3DFMT_D15S1, D3DFMT_D32, D3DFMT_D24X8, D3DFMT_D16, D3DFMT_D16_LOCKABLE } };
@@ -319,7 +311,6 @@ D3DFORMAT FindDepthFormat(int bpp, D3DFORMAT target, bool stencil, D3DRESOURCETY
 }
 
 // colour bits of a format (TEXMGR's tables), and its alpha bits
-// FITTED: forced inline helper chosen to reproduce Init3DEngine's code
 static __forceinline int ColorBitsOf(D3DFORMAT f, unsigned char &alpha)
 {
     for (unsigned int i = 0; i < 39; i++)
@@ -793,7 +784,7 @@ void SetStageState(int stage, sMaterial *m, unsigned __int64 func, unsigned __in
     }
 }
 
-// Draws one batch of a geometry's draw list (LTCG: b in esi).
+// Draws one batch of a geometry's draw list.
 // FUNCTION: KERNEL 0x100119c0
 void DrawBatch(sDrawBatch *b)
 {
@@ -840,7 +831,7 @@ void DrawBatch(sDrawBatch *b)
     }
 }
 
-// Opens a batch of primitives of the given type in the dynamic vertex buffer (LTCG: type in esi).
+// Opens a batch of primitives of the given type in the dynamic vertex buffer.
 // (Locks with DISCARD when the buffer starts over, NOOVERWRITE when appending.)
 // FUNCTION: KERNEL 0x10011b30
 void BeginPrimitives(D3DPRIMITIVETYPE type)
@@ -1494,7 +1485,7 @@ children:
         }
 }
 
-// Draws one face with the batcher (LTCG: m in eax, g in ebx).
+// Draws one face with the batcher.
 // FUNCTION: KERNEL 0x10013640
 void DrawFace(sMaterial *m, sGeometry *g, int face)
 {
@@ -1947,9 +1938,6 @@ void sCamera::SetStencilOp(StencilOp fail, StencilOp zfail, StencilOp pass)
     pD3DDevice->SetRenderState(D3DRS_STENCILPASS, StencilOpMap[pass]);
 }
 
-// FITTED (layout): these lines stand where the decomp had a static FastFtoi copy (now one
-// header inline in KernelImpl.h); they keep the file's later __LINE__ values.
-
 // FUNCTION: KERNEL 0x10015630
 void sCamera::SetAlphaFunc(Func f, float ref)
 {
@@ -2371,7 +2359,7 @@ void AddFace(unsigned short *indices, unsigned int face, int *remaining, int bas
 }
 
 // FUNCTION: KERNEL 0x10015ac0
-// Reorder a triangle list for the post-transform vertex cache (LTCG: nVerts in eax).
+// Reorder a triangle list for the post-transform vertex cache.
 void OptimizeIndices(int nVerts, unsigned short *indices, int count, int base)
 {
     int nFaces = count / 3;

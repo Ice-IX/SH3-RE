@@ -1,5 +1,5 @@
 // SeaFFT.cpp - the 64x64 radix-2 FFT of the ocean waves, scalar and SSE (sh3.exe 0x505710-0x50604f).
-// File name guessed.  Split from Sea.cpp (fableL7): the foam table 0x62b588 (SeaFoam.cpp) lies between the
+// File name guessed.  Split from Sea.cpp:
 // wave tables and these 16-aligned buffers 0x62f590 at an address that is 8 mod 16, so it is not in one
 // .bss section with them (an object's .bss is aligned as its strictest member), and the wave tables come
 // in front of it: three objects in the order waves, foam, FFT, as the code is.
@@ -22,7 +22,7 @@ SeaFFTFunc g_seaFFT = SeaFFT;               // 0x541cb0
 SeaFFTFunc g_seaFFTInv = SeaFFTInv;         // 0x541cb4
 SeaFFT2DFunc g_seaFFT2D = SeaFFT2D;         // 0x541cb8
 
-// STUB: SH3 0x00505710 (670 of 672 bytes, 176/207: frame slots and x87 shape are sh3.exe's (fableB2: the im difference read back from d[j].im, the re difference in t.re, `j' a local); left: the operand order of the adds in the unrolled copies 2..4 (item 148's key lottery; +2 zero-trip loops give 672 / 187, not applied)
+// FUNCTION: SH3 0x00505710
 void SeaFFT(int n, SeaComplex *d)
 {
     n >>= 1;
@@ -43,7 +43,7 @@ void SeaFFT(int n, SeaComplex *d)
     SeaFFT(n, d + n);
 }
 
-// STUB: SH3 0x005059b0 (the original size, 180/206, as SeaFFT: left is the operand order of the d[i].re adds in the unrolled copies 2..4 and one product)
+// FUNCTION: SH3 0x005059b0
 void SeaFFTInv(int n, SeaComplex *d)
 {
     n >>= 1;

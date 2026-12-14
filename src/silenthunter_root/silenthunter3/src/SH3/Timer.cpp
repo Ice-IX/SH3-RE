@@ -41,7 +41,7 @@ float CTimer::GetSeconds(int channel)
     return (float)m_total[channel].LowPart * m_toSeconds + (float)m_total[channel].HighPart * m_toSecondsHigh;
 }
 
-// FUNCTION: SH3 0x004024c0 (a named low part: the inlined Reset's `mov ecx, 0x40` after `fst [esi+8]`, permute.py)
+// FUNCTION: SH3 0x004024c0
 CTimer::CTimer()
 {
     LARGE_INTEGER freq;

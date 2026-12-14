@@ -1,6 +1,4 @@
-// ShipWake.cpp - EnvSim.act, __FILE__ .\ShipWake.cpp, 0x1000e890-0x10011019.  EngAlloc lines 31-91
-// (the property tree), 226 and 242 (the copy constructor) and 331 (Action) are attested: keep them
-// in place.  The runtime class is a CRuntimeProps (.bss 0x100202dc).  Action (0x1000f860, 0x1630
+// ShipWake.cpp - EnvSim.act, __FILE__ .\ShipWake.cpp, 0x1000e890-0x10011019.  The runtime class is a CRuntimeProps (.bss 0x100202dc).  Action (0x1000f860, 0x1630
 // bytes) builds and animates the wake mesh (reconstructed).
 #include "ShipWake.h"
 #include <string.h>
@@ -13,7 +11,7 @@
 // over TotalWakeTime seconds and lies on the wave surface.  Four foam texture layers scroll at
 // speeds interpolated in the "Speed" table by ship speed and cycle through LayerAnimation keys; the
 // whole wake's opacity goes from 0 at MinOpacitySpeed to 1 at FullOpacitySpeed.  ShipWakeRender
-// draws it.  (The '//' lines keep the EngAlloc __LINE__ values in place.)
+// draws it.
 // FUNCTION: ENVSIM 0x1000e890
 ShipWakeClass::ShipWakeClass()
 {
@@ -650,7 +648,7 @@ int ShipWake::Message(int msg, unsigned int p1, unsigned int p2)
     return sRenderController::Message(msg, p1, p2);
 }
 
-// Emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10010e90
 // sObject::`scalar deleting destructor' (the `new sObject` of Action)
 // FUNCTION: ENVSIM 0x10010f90

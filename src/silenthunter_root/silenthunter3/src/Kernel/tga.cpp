@@ -1,7 +1,7 @@
-// tga.cpp - TGA image reader of Kernel.dll (__FILE__ ".\tga.cpp"), LTCG object 0x1001bd60-0x1001c3b3:
+// tga.cpp - TGA image reader of Kernel.dll (__FILE__ ".\tga.cpp"), 0x1001bd60-0x1001c3b3:
 // M. J. Kilgard's gliReadTGA (tga.c) reading from memory instead of a FILE.  gliGenericImage::format:
 // 0 32-bit BGRA (16-bit 1555 pixels expanded), 1 luminance, 2 24-bit BGR, 3 indexed with a 24-bit
-// colour map.  The colour map's EngAlloc (a call, not inlined) is on line 154 (0x9a).
+// colour map.
 #define KERNEL_NO_INPUT
 #define KERNEL_NO_ANSWER
 #define KERNEL_NO_LIGHTS

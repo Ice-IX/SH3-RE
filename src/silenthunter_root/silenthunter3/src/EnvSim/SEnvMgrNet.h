@@ -1,6 +1,6 @@
 // SEnvMgrNet.h - helper types of SEnvMgr.h (EnvSim.act): the messages' stream helpers, the
 // game's classes SEnvMgr reads (CGameSim and its members) and the weather state sent to the other machines.
-// FITTED: the file and every name in it (split from SEnvMgr.h to keep its attested __LINE__ 341).
+// The file and every name in it are ours.
 #ifndef ENVSIM_SENVMGRNET_H
 #define ENVSIM_SENVMGRNET_H
 #if _MSC_VER >= 1900   // VS2022: EnvShipList holds the real container (the mirror below is VC7.1's _Tree)

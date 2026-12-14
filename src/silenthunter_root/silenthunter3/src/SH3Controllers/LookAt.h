@@ -1,5 +1,5 @@
 // LookAt.h - the "LookAt" render controller: the object is drawn without rotation (its render
-// transform's rotation is reset to identity).  EngAlloc lines 24 and 33 must stay.
+// transform's rotation is reset to identity).
 #ifndef SH3CONTROLLERS_LOOKAT_H
 #define SH3CONTROLLERS_LOOKAT_H
 #include "SH3CtlCommon.h"

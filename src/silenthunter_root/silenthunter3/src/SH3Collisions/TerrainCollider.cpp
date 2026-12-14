@@ -15,7 +15,7 @@
 #include "TerrainCollider.h"     // CTerrainCollider, its messages
 #include "ColisionableObject.h"   // CMoveConstraint, TListNode, ColisionableObject, STerrainHit
 
-// Views of other TUs' classes (only the members used here).   // FITTED
+// Views of other TUs' classes (only the members used here).
 #include "StaticObject.h"   // CStaticObject, CCellGrid, Vec3, g_StaticObjects (were views here)
 #include "SH3ColManager.h"   // SH3ColManager (was the CColMgrV view), COLMANAGER_CLASSID
 extern sAutoList *g_ColisionableObjects;             // ColisionableObject.cpp
@@ -63,8 +63,8 @@ CTerrainCollider::CTerrainCollider(CTerrainCollider &other) : Base(other), CMove
     m_pReference = 0;
 }
 
-// The fast inverse square root on a by-value copy (FLOAT_RESTORE.md 2026-11-30): the original takes the bits of a
-// stored copy of q and keeps q itself as an x87 value for y * y * q (as SH3ColManager's ColInvSqrt).
+// The fast inverse square root on a by-value copy: the original takes the bits of a stored copy of q and
+// keeps q itself unrounded for y * y * q (as SH3ColManager's ColInvSqrt).
 static inline float TcInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; }
 
 // The sphere against the static objects' cells, the terrain and the collisionable objects' box
@@ -94,7 +94,7 @@ bool CTerrainCollider::Collide()
             d[1] = pos[1] - m_vOffset.y;
             d[2] = pos[2] - m_vOffset.z;
             sRayTracingParams ray;      // the direction and the length are normalized into the ray
-            // (the original's grouping; unparenthesised, cl summed (d2 d2 + d0 d0) + d1 d1)
+            // (the original's grouping)
             if ((d[1] * d[1] + d[0] * d[0]) + d[2] * d[2] > FLT_MIN && (ray.tmax = Normalize(ray.dir, d)) > m_fRadius) {
 
                 ray.org[0] = m_vOffset.x;
@@ -133,9 +133,8 @@ bool CTerrainCollider::Collide()
                     sObject *hit = SphereObjectHit(so->m_pGrid->m_pFaces[s], pos, m_fRadius, lp, normal, &depth, 1);
                     so->m_pGrid->m_pFaces[s]->visible = v;
                     if (hit && !(depth < FLT_MIN)) {
-                        // FLOAT_RESTORE.md (2026-11-30): the scaled normal in m (the original stores it there and
-                        // reads it back for the rotation; as a, b, c locals all three stayed unrounded x87 values),
-                        // the rows with the original's grouping, stored z first.  cl still keeps m[0] unrounded.
+                        // the scaled normal in m (the original stores it there and reads it back for the
+                        // rotation), the rows with the original's grouping, stored z first
                         float m[3];
                         m[0] = normal[0] * depth;
                         again = true;
@@ -332,7 +331,7 @@ int CTerrainCollider::Message(int msg, unsigned int p1, unsigned int p2)
     return Base::Message(msg, p1, p2);
 }
 
-// In-class and template members emitted with the vftables (bound by sh3match):
+// In-class and template members emitted with the vftables:
 // FUNCTION: SH3COLLISIONS 0x10014a30
 // TRuntime::IsKindOf
 // FUNCTION: SH3COLLISIONS 0x10014a60

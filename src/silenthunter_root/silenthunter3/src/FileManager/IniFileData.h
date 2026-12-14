@@ -1,7 +1,5 @@
 // IniFileData.h - CIniFile's internal data (FileManager.dll, IniFile TU only).
 //
-// Shared by IniFile.cpp (FM-A, functions < 0x10005000) and IniFile_hi.cpp (FM-B); when the
-// two are merged into one IniFile.cpp for the relink, this goes to the top of that file.
 // Include after FileManager.h (FM_USE_INIFILE) and Kernel.h: the
 // std::multimap allocator must see the engine operator new (EngAlloc(n, 0, 0)).
 #ifndef FILEMANAGER_INIFILEDATA_H
@@ -40,8 +38,7 @@ struct CIniFile::strSection
 typedef std::multimap<int, CIniFile::strSection *> TIniSectionMap;
 
 // Name hash h = h * 33 + c (case-sensitive: ini names are matched exactly).
-// 0x10004260 (out of line in AddEntry/FindSectionEntry, inlined elsewhere).  `inline`, not
-// `static`: a static copy gets a register calling convention (FM-A).
+// 0x10004260 (out of line in AddEntry/FindSectionEntry, inlined elsewhere).
 inline int IniHash(char const *s)
 {
     int h = 0;

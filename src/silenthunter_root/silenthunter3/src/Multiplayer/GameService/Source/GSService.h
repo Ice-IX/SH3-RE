@@ -16,7 +16,7 @@
 class IGSService
 {
 public:
-    IGSService() {}            // FITTED: in-class (an implicit one has no IL position and defers the derived constructors)
+    IGSService() {}
     virtual short Configure(void *settings) = 0;
     virtual short Start() = 0;
     virtual short Process() = 0;

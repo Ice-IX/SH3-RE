@@ -17,7 +17,7 @@ public:
     static MsgNet::TObjectCreator<CPNSTextMessage, 0x1a45> s_creator;
     CPNSTextMessage(bool owned) : CMessage(owned) {}
     virtual ~CPNSTextMessage() {}
-    virtual unsigned short GetObjectType/**/();   // defined after Clear (FITTED, emission order)
+    virtual unsigned short GetObjectType/**/();   // defined after Clear
     virtual unsigned int GetPhysicalDest() { return 1; }
     virtual void Serialize(CMsgStream* s);
 
@@ -85,8 +85,8 @@ void CPageNetSync::Clear()
     m_nextId = 0;
     m_dirty = true;
 }
-namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CPNSTextMessage, 0x1a45>::GetCreator/**/() { return &CPNSTextMessage::s_creator; } template <> inline char const* TObjectCreator<CPNSTextMessage, 0x1a45>::GetName/**/() { return "CPNSTextMessage"; } } inline MsgNet::SIDNet& CPageNetSync::GetID/**/() { return m_id; } inline void* CPageNetSync::GetInterface/**/(unsigned int iid, unsigned short role) { return 0; } inline unsigned short CPNSTextMessage::GetObjectType/**/() { return 0x1a45; }  // FITTED (emission order, codegen-recipes item 110; no code)
-// FUNCTION: SH3 0x00485610 TObjectCreator<CPNSTextMessage>::GetCreator (the two bind in emission order: GetCreator first)
+namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CPNSTextMessage, 0x1a45>::GetCreator/**/() { return &CPNSTextMessage::s_creator; } template <> inline char const* TObjectCreator<CPNSTextMessage, 0x1a45>::GetName/**/() { return "CPNSTextMessage"; } } inline MsgNet::SIDNet& CPageNetSync::GetID/**/() { return m_id; } inline void* CPageNetSync::GetInterface/**/(unsigned int iid, unsigned short role) { return 0; } inline unsigned short CPNSTextMessage::GetObjectType/**/() { return 0x1a45; }
+// FUNCTION: SH3 0x00485610 TObjectCreator<CPNSTextMessage>::GetCreator
 // FUNCTION: SH3 0x00485620 TObjectCreator<CPNSTextMessage>::GetName
 // FUNCTION: SH3 0x00485630 CPageNetSync::GetID
 // FUNCTION: SH3 0x00485640 CPageNetSync::GetInterface
@@ -94,9 +94,9 @@ namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CPNSTextMes
 // FUNCTION: SH3 0x00485660 TObjectCreator<CPNSTextMessage>::CreateObject (IMessageNet.h found through /I ../MessageNet/ for its __FILE__)
 // FUNCTION: SH3 0x004856a0 CPNSTextMessage IMessage adjustor
 // FUNCTION: SH3 0x004856b0 CNetStream::WriteBytes -- not called from this TU (callers SaveMsgs 0x495f4f.., MisContacts);
-//   emitted here through the FITTED reference in CPNSTextMessage::Serialize
+//   emitted here through the `(void)&CNetStream::WriteBytes' reference in CPNSTextMessage::Serialize
 // FUNCTION: SH3 0x00485700 CPNSTextMessage::`scalar deleting destructor'
-inline bool CNetStream::Serialize/**/(MsgNet::SIDNet* id) { if (writing) { unsigned short v = id->id; if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned char* p = buffer + pos; p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; pos += 2; return true; } if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned short x = *(unsigned short*)(buffer + pos); ((unsigned char*)id)[1] = (unsigned char)x; ((unsigned char*)id)[0] = (unsigned char)(x >> 8); pos += 2; return true; }  // NetStream.h's body (NETSTREAM_OOL; FITTED, emission order, codegen-recipes item 110)
+inline bool CNetStream::Serialize/**/(MsgNet::SIDNet* id) { if (writing) { unsigned short v = id->id; if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned char* p = buffer + pos; p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; pos += 2; return true; } if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned short x = *(unsigned short*)(buffer + pos); ((unsigned char*)id)[1] = (unsigned char)x; ((unsigned char*)id)[0] = (unsigned char)(x >> 8); pos += 2; return true; }  // NetStream.h's body (NETSTREAM_OOL)
 // FUNCTION: SH3 0x00485730
 CPageNetSync::CPageNetSync(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x53000000)
@@ -138,9 +138,9 @@ void CPageNetSync::SaveScrollOrigin()
 
 // Page opened: empties the chat and registers the page as a MessageNet object (world 0), so
 // CPNSTextMessages addressed to it arrive in HandleMessage.
-// FUNCTION: SH3 0x00485910 (the object pointer through an IBaseObject* local, as in PageNetSession::ResetAlpha)
+// FUNCTION: SH3 0x00485910
 void CPageNetSync::ResetAlpha()
-{  // FITTED (emission order, codegen-recipes item 110; no code)
+{
     m_editing = false;
     m_defaultFocus = 0x53000003;
     MenuPage::ResetAlpha();
@@ -228,7 +228,7 @@ bool CPageNetSync::SetLineText(int id, const char* text)
 // antenna's limit).  True also when the sub-object is missing.
 // FUNCTION: SH3 0x00485c40
 bool CPageNetSync::IsOutOfRangeA()
-{  // FITTED (emission order, codegen-recipes item 110; no code)
+{
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x2e7a6593, false);
     if (!ctl)
         return true;
@@ -238,7 +238,7 @@ bool CPageNetSync::IsOutOfRangeA()
 
 // FUNCTION: SH3 0x00485cb0
 bool CPageNetSync::IsOutOfRangeB()
-{  // FITTED (emission order, codegen-recipes item 110; no code)
+{
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x2e7a6593, false);
     if (!ctl)
         return true;
@@ -254,7 +254,7 @@ bool CPageNetSync::IsOutOfRangeB()
 // (20 s); then close the input line.
 // FUNCTION: SH3 0x00485df0
 int CPageNetSync::Message(int msg, unsigned int a, unsigned int b)
-{  // FITTED (emission order, codegen-recipes item 110; no code)
+{
     if (msg == EDITBOX_ENDEDIT) {
         if (!g_pGame->m_net.m_40[1] && IsOutOfRangeA())
             AddLine(g_MenuStrings.GetString(0xc17), 20.0f);
@@ -276,7 +276,7 @@ int CPageNetSync::Message(int msg, unsigned int a, unsigned int b)
 // 0x3420f55b controller of that player's unit is called.
 // FUNCTION: SH3 0x00485ec0
 void CPageNetSync::Action(float dt)
-{  // FITTED (emission order, codegen-recipes item 110; no code)
+{
     char buf[0x400];
     MenuPage::Action(dt);
     if (m_state != 1)
@@ -342,7 +342,7 @@ void CPageNetSync::Action(float dt)
 
 // FUNCTION: SH3 0x004861f0
 bool CPageNetSync::RemoveLine(int id)
-{  // FITTED (emission order, codegen-recipes item 110; no code)
+{
     CNetTextLine* n;
     for (n = m_head; n; n = n->m_next)
         if (n->m_id == id)
@@ -379,7 +379,7 @@ inline IClientPlayers* GetNetPlayers()
 // option is off and the receiver is out of range.
 // FUNCTION: SH3 0x00486270
 bool CPageNetSync::HandleMessage(IBaseObject* sender)
-{  // FITTED (emission order, codegen-recipes item 110; no code)
+{
     char buf[0x400];
     if (sender->GetObjectType() != 0x1a45)
         return false;
@@ -398,7 +398,7 @@ bool CPageNetSync::HandleMessage(IBaseObject* sender)
 }
 
 // FUNCTION: SH3 0x00486390 CNetStream::ReadStr
-inline bool CNetStream::ReadStr(char* s) { unsigned char len; if (!ReadByteI(&len)) return false; if (!ReadBytes(s, len)) return false; s[len] = 0; return true; }  // NetStream.h's body (NETSTREAM_OOL; FITTED, emission order, codegen-recipes item 110)
+inline bool CNetStream::ReadStr(char* s) { unsigned char len; if (!ReadByteI(&len)) return false; if (!ReadBytes(s, len)) return false; s[len] = 0; return true; }  // NetStream.h's body (NETSTREAM_OOL)
 // FUNCTION: SH3 0x0051b310 dynamic initializer of CPNSTextMessage::s_creator
 // FUNCTION: SH3 0x0051c930 atexit destructor of CPNSTextMessage::s_creator
 
@@ -413,7 +413,7 @@ void CPNSTextMessage::Serialize(CMsgStream* stream)
     s->SerializeUChar(&m_world);
     s->SerializeInt(&m_time);
     s->SerializeStr(m_text);
-    (void)&CNetStream::WriteBytes;      // FITTED: stands for the unknown reference that made this TU emit WriteBytes
+    (void)&CNetStream::WriteBytes;      // stands for the unknown reference that made this TU emit WriteBytes (no code)
 }
 
 // ICF-folded into 0x477500 (annotated in PageRadioMessages.cpp; vftable slot 31).

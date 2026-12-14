@@ -1,6 +1,5 @@
-// Placeholder.cpp - FITTED (not recovered source), for the functional from-source build only
-// (re/tools/dll_recipes.py 'multiplayer'; docs/dll-rebuild/P12.md).  No annotations: the byte-level
-// layouts neither compile nor splice it.
+// Placeholder.cpp - not recovered source (re/tools/dll_recipes.py 'multiplayer'; docs/dll-rebuild/P12.md).
+// No annotations.
 //
 // The original's ubi.com SDK code (stubbed by GSLobbyStub.cpp, Q10 c) is the only caller of 16 of its
 // imports from MSVCR71 and WS2_32, DLLs the image still needs, and of four functions of the written

@@ -1,8 +1,7 @@
 // InitManager.cpp - IInit / IManagerInit: deferred initialisation of objects grouped by an
 // id (Utils.dll 0x10001a50-0x10002799).  The manager is a std::multimap; the STL code
-// (0x10001a80-0x10002310) is its template instantiation.
-// Compiled with the precompiled header (/YuStdAfx.h, layouts/utils.py): logic_error::what then
-// calls the imported basic_string::c_str (0x10001ac0), as in the original.
+// (0x10001a80-0x10002310) is its template instantiation.  Compiled with the precompiled
+// header (/YuStdAfx.h).
 #include "StdAfx.h"
 #include "../Kernel/Kernel.h"
 #include <map>
@@ -77,8 +76,6 @@ bool CManagerInit::vf01(unsigned int id)
 // FUNCTION: UTILS 0x10002490
 bool CManagerInit::vf02(unsigned int id)
 {
-    // `break` on a different key (not `&&` in the condition): the original keeps a separate
-    // return tail for the empty range, and the iterator is assigned from find() (copied from [eax]).
     InitMap::iterator it;
     for (it = m_map.find(id); it != m_map.end(); ++it)
     {

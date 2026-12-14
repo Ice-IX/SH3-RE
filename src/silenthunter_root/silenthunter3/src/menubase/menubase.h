@@ -18,8 +18,7 @@
 // device loses its surfaces (see the Tex restore callback in menubase.cpp).
 
 // menubase.cpp defines MENUBASE_CPP: it holds MenuMoveController's code, ~MenuTexName (out of line) and
-// MenuMaterials::ReleaseMat itself.  FITTED form: every other includer preprocesses to the tokens it had before,
-// on the same lines (two heap-tied matches of the /Yu pages move with any change of this header's token stream).
+// MenuMaterials::ReleaseMat itself.
 #ifdef MENUBASE_CPP
 #define MENUBASE_BODY(body) ;
 #define MENUBASE_OWN(decl) decl
@@ -35,7 +34,7 @@ struct MenuTexName : sRuntimeInstance {
     {
         if (name && *name) {
             char* p = (char*)EngAlloc(strlen(name) + 1, __FILE__, __LINE__);
-            strcpy(fileName = p, name);   // FITTED: the store sits in the argument (sh3.exe stores fileName after loading name)
+            strcpy(fileName = p, name);
         } else
             fileName = 0;
     }

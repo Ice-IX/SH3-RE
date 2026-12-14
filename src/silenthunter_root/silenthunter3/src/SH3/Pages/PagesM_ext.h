@@ -1,4 +1,4 @@
-// PagesM_ext.h -- declarations the net results / classament TUs of worker M (0x48d5d0-0x49081f)
+// PagesM_ext.h -- declarations the net results / classament TUs (0x48d5d0-0x49081f)
 // need from code owned elsewhere.  Copied from PagesG_ext.h / PagesH_ext.h / PageNetSession.cpp
 // where they exist (each block names its owner).  Only the .cpp files include this.  Part of sh3.exe.
 #pragma once
@@ -14,7 +14,7 @@
 #include "../../SimData/SimData.h"
 #include "ListModel.h"
 
-// ---- a player of the session (PageNetSession.cpp CNetPlayerInfo, worker H).
+// ---- a player of the session (PageNetSession.cpp CNetPlayerInfo).
 // ---- the session state (NetSettings.h INetState)
 // with the player lookup slot.
 #define NetStateM() GetNetState()

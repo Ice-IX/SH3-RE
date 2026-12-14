@@ -22,7 +22,7 @@ using namespace MsgNet;
 
 // A date record written next to a career save (PageSaveInGame).
 #include "SaveDate.h"
-static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "map"; static const char s_szSep[] = ",";   // rdataA: the plain .rdata 0x529464 (5 degrees, unread: DrawCircle / DrawArcLine get it as an immediate), "map" 0x529468, "," 0x52946c (Save / Load and the label code read these; sh3.exe's other "," 0x52d6c4 is scene.obj's literal).  The block lies behind "rb" (SSaveDate::Load), in the middle of the range: the head of a second object (CMapPoint ..)?  The order device places it there
+static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "map"; static const char s_szSep[] = ",";   // .rdata 0x529464: 5 degrees (unread: DrawCircle / DrawArcLine get it as an immediate), "map" 0x529468, "," 0x52946c (Save / Load and the label code read these)
 #ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
 #include "../CommunityPatches/CPTycho.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
@@ -98,8 +98,6 @@ public:
 //   = CSubTypeItem::`scalar deleting destructor'
 
 // FUNCTION: SH3 0x004a9d50
-//   `types' is declared before `names' (the aggregate-init schedule); the first year of the type is read as
-//   g_subAmmoCfg[types[j]].m_year[0] at every use (no `start' pointer local: it changed the induction order)
 void CSubTypeList::Fill(CSubTypeListCtl* list, CMission* mission)
 {
     CUnit* unit;
@@ -155,7 +153,7 @@ SSaveDate::SSaveDate()
 {
     m_year = m_month = m_day = m_hour = m_minute = 0;
 }
-SSaveDate::~SSaveDate() {}   // the empty out-of-line destructor PageSaveInGame / PageReplay call (sh3.exe: a name of the 1-byte `ret` fold group 0x4c4d80; no address of its own. fableL20)
+SSaveDate::~SSaveDate() {}   // the empty out-of-line destructor PageSaveInGame / PageReplay call (sh3.exe: folded into the empty `ret' 0x4c4d80)
 // The record is five raw ints: year, month, day, hour, minute.
 // FUNCTION: SH3 0x004aa240
 bool SSaveDate::Read(FILE* f)
@@ -510,15 +508,13 @@ void CMapRuler::Cancel()
 
 // CMapRange's members shared with the ruler (folded by /OPT:ICF with 0x4aa800, 0x4aa8e0,
 // 0x4aa900, 0x4aaa30).
-//   The destructors of the ruler, range and angle tools are empty out-of-line functions: at /Ob2 each `scalar deleting
-//   destructor' then has the compiled ~CMapTool expanded and is the code of CMapTool's (the three vftables' slot 0 is
-//   0x4abb40); with implicit destructors each ??_G calls a live ~CMapTool, which sh3.exe does not have.  Their place in
-//   the file is not known (dead COMDATs).
+//   The destructors of the ruler, range and angle tools are empty out-of-line functions (the three vftables' slot 0
+//   is CMapTool's scalar deleting destructor 0x4abb40).
 CMapRuler::~CMapRuler() {}
 CMapRange::~CMapRange() {}
 CMapAngle::~CMapAngle() {}
 
-//   OnClick: the body of CMapRuler::OnClick, FITTED device included (keep the two in step: the vftable slot is 0x4aa800).
+//   OnClick: the body of CMapRuler::OnClick (keep the two in step: the vftable slot is 0x4aa800).
 bool CMapRange::OnClick()
 {
     m_hover = 0;
@@ -655,7 +651,6 @@ void CMapTools::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
 // the slots; -1 = no tool).  Tool slots: 0 Mark, 1 Ruler, 2 Range, 3 Angle, 4 Waypoint, 5 and 6 empty;
 // index 6 is also used as "all tools" by HasHover / ActivateTool / Draw (an eraser-like mode, inferred).
 // FUNCTION: SH3 0x004aac30
-//   (case 2: `while (++m_cur != N) if (!m_tools[m_cur]) goto done; m_cur = -1;' tail-merges with case 0)
 int CMapTools::SetTool(int mode, int tool)
 {
     if (m_cur != -1 && m_tools[m_cur])
@@ -692,8 +687,7 @@ done:
 // Right click / escape on the map: cancel = drop the tool; otherwise an unfinished line or angle is
 // deleted first (the tool stays), else the tool ends with its first point grabbed.
 // FUNCTION: SH3 0x004aad00
-//   (both EndTool calls use MapTools.h's inline; its unconditional `m_cur = -1' is the original body,
-//   which this function proved)
+//   (both EndTool calls use MapTools.h's inline)
 bool CMapTools::Finish(bool cancel)
 {
     if (m_cur == -1)
@@ -1002,7 +996,6 @@ CMapPoint* CMapTool::AddPoint(const char* text)
 //   = CMapMark::`scalar deleting destructor'
 
 // FUNCTION: SH3 0x004ab6a0
-//   (was a DIFF: vptr store scheduled before the load of *text; matches since worker AT)
 CMapPoint* CMapMark::AddPoint(const char* text)
 {
     return new CMapLabelPoint(GetTail(), &text);
@@ -1012,9 +1005,6 @@ CMapPoint* CMapMark::AddPoint(const char* text)
 // (the map grid step) and the total length at the end; a line still being placed follows the mouse.
 // Very short lines (under 16 px in both axes) are skipped.
 // FUNCTION: SH3 0x004ab710
-//   (was a DIFF; matches since pb23: px/py defined after tick (their first definitions after stepX/stepY give
-//   sh3.exe's `fld px / fadd stepX' operand order and the copies' scratch registers); separate fast-sqrt input `t2',
-//   the steps as `(dx / d) * (size * scale[0])', pos and val both in the for-init, `val += size' in the increment)
 void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active)
 {
     if (m_40) {
@@ -1325,7 +1315,6 @@ void CMapTools::Serialize(CMsgStream* stream)
 
 // The map points (after the unit's own position) become the unit's waypoints.
 // FUNCTION: SH3 0x004ac800
-//   (`CUnit* unit = 0; if (checks) unit = ...; if (!unit) return false;' as ReadUnit: the false block first)
 bool CMapWaypoint::WriteUnit(sUnitContact* c)
 {
     CUnit* unit = 0;
@@ -1564,7 +1553,7 @@ CMapWaypoint::CMapWaypoint(const char* name, sUnitContact** contact) : CMapTool(
 // 0xa8a) and the time to get there at the current speed (speed * 30.9, i.e. knots to metres per
 // minute, inferred; -1 below 0.5).  With the tool active a dim line runs from the last point to the
 // mouse.
-// FUNCTION: SH3 0x004ad050 (pb34: the five map coordinates as `(float)(scale[k] * m_dX/m_dZ) + off[k]` moved the `dist = 0` store and the final DrawLine fadd to sh3.exe's slots, codegen-recipes item 56; earlier: worker BO px/py interleave, pb23 d narrowing)
+// FUNCTION: SH3 0x004ad050
 void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active)
 {
     Attach(*m_40);
@@ -1579,7 +1568,7 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
     m_hover = 0;
     unsigned int color = !unit->m_nCurWaypoint ? CP_TYCHO(courseHighlightColor, 0x114411fe) : m_color;
     CMapPoint* prev = m_points;
-    float sx = (float)(scale[0] * prev->m_obj->m_dX) + off[0];   // FITTED: (float) on the product at all five sites (item 56 slot device, code-neutral)
+    float sx = (float)(scale[0] * prev->m_obj->m_dX) + off[0];
     float dist = 0;
     float sy = (float)(scale[1] * prev->m_obj->m_dZ) + off[1];
     float speed = (float)fabs((*m_40)->m_samples[0].m_fSpeed * 30.89996f);

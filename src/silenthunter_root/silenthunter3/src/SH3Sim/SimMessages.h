@@ -11,18 +11,17 @@
 
 using namespace MsgNet;
 
-// Byte-stream helpers of Serialize (big-endian; global functions, so LTCG gives them register
-// conventions: stream in eax, value pointer in edx/ecx).   // our names
+// Byte-stream helpers of Serialize (big-endian).   // our names
 bool SimSerByte(CMsgStream *s, unsigned char *v);                      // 0x100243f0
 bool SimSerInt(CMsgStream *s, void *v);                                // 0x10024450
 bool SimReadInt(CMsgStream *s, void *v);                               // 0x10024580
 bool SimWriteFloats(CMsgStream *s, float *v, unsigned int n);          // 0x100244b0
 bool SimReadFloats(CMsgStream *s, float *v, unsigned int n);           // 0x10024510
 bool SimSerShort(CMsgStream *s, unsigned short *v);                    // 0x100270b0
-bool SimSerDouble(CMsgStream *s, double *v);     // 0x100254e0 (SimNetEx.cpp; FITTED noinline: out of line in the original's callers)
+bool SimSerDouble(CMsgStream *s, double *v);     // 0x100254e0 (SimNetEx.cpp)
 
 // An ID without SIDNet's member functions: SH3Sim imports none of them (the nil test and the
-// nil initialisation are inline).   // FITTED
+// nil initialisation are inline).
 struct SSimID
 {
     SSimID() { id = 0xFFFF; machine = 0xFF; }
@@ -51,7 +50,7 @@ public:
     static void operator delete(void *p) { EngFree(p); }
 };
 
-// A message carrying a registered ID and the object that handles it on receipt.   // FITTED
+// A message carrying a registered ID and the object that handles it on receipt.
 class CSimObjMsg : public CSimMsg
 {
 public:
@@ -63,7 +62,7 @@ public:
         if (m_ID.id != 0xFFFF && m_ID.machine != 0xFF)
             GetDefaultIDManager()->ReleaseID(*(SIDNet *)&m_ID);
     }
-    virtual unsigned short GetObjectType() { return 0; }   // P10: the original's slot 1 (0x10001010), not pure
+    virtual unsigned short GetObjectType() { return 0; }   // slot 1 (0x10001010) in 1.4b, not pure
     virtual SIDNet &GetID() { return *(SIDNet *)&m_ID; }
     virtual bool OnReceive(IMessenger *messenger) { return true; }
 };
@@ -140,7 +139,7 @@ class sObjPosMsg : public CSimTargetMsg
     float m_v60[3];                 // +0x60
     float m_v6C[3];                 // +0x6C
     float m_v78[3];                 // +0x78
-    sObjPosMsg(bool);   // 0x10025830 (this eax; FITTED noinline: LTCG inlines it into CSimHydroNet's ctor otherwise)
+    sObjPosMsg(bool);   // 0x10025830
 };
 
 class sHydroStatMsg : public CSimTargetMsg
@@ -216,7 +215,7 @@ class sKGunFireMsg : public CSimMsg
     bool  m_b38;                    // +0x38
     int   m_n3C;                    // +0x3C
     float m_v40[3];                 // +0x40
-    sKGunFireMsg(bool);   // 0x10025d10 (this esi; FITTED noinline, like sBombFireMsg's)
+    sKGunFireMsg(bool);   // 0x10025d10
 };
 
 class sHedgehogFireMsg : public CSimMsg
@@ -229,7 +228,7 @@ class sOpenTubeMsg : public CSimMsg
 {
     SIMMSG_COMMON(sOpenTubeMsg, 0x978, 5)
     bool m_b38, m_b39;              // +0x38
-    sOpenTubeMsg(bool);   // 0x10025dd0 (FITTED noinline, like sBombFireMsg's)
+    sOpenTubeMsg(bool);   // 0x10025dd0
 };
 
 class sFireTubeMsg : public CSimMsg
@@ -237,14 +236,14 @@ class sFireTubeMsg : public CSimMsg
     SIMMSG_COMMON(sFireTubeMsg, 0x979, 7)
     bool m_b38, m_b39;              // +0x38
     int  m_n3C, m_n40, m_n44, m_n48; // +0x3C
-    sFireTubeMsg(bool);   // 0x10025e50 (FITTED noinline)
+    sFireTubeMsg(bool);   // 0x10025e50
 };
 
 class sEndFireTubeMsg : public CSimMsg
 {
     SIMMSG_COMMON(sEndFireTubeMsg, 0x97A, 2)
     bool m_b38;                     // +0x38
-    sEndFireTubeMsg(bool);   // 0x10025f10 (FITTED noinline)
+    sEndFireTubeMsg(bool);   // 0x10025f10
 };
 
 class sBoldFireMsg : public CSimMsg
@@ -255,11 +254,11 @@ class sBoldFireMsg : public CSimMsg
 
 class sBombFireMsg : public CSimMsg
 {
-    SIMMSG_COMMON(sBombFireMsg, 0x97C, 7)   // P10: GetPhysicalDest 7 (the original's slot: 0x10026430, `mov eax, 7`)
+    SIMMSG_COMMON(sBombFireMsg, 0x97C, 7)   // GetPhysicalDest 7 (0x10026430)
     CEarthCoords m_Pos;             // +0x38  the release position
     float m_v58[3];                 // +0x58  the angles
     float m_v64[3];                 // +0x64  the velocity
-    sBombFireMsg(bool);   // 0x10025fc0 (this esi; FITTED noinline)
+    sBombFireMsg(bool);   // 0x10025fc0
 };
 
 class sTorpedoPosMsg : public CSimTargetMsg
@@ -270,14 +269,14 @@ class sTorpedoPosMsg : public CSimTargetMsg
     float m_f68;                    // +0x68
     float m_v6C[2];                 // +0x6C
     float m_v74[3];                 // +0x74
-    sTorpedoPosMsg(bool);   // 0x100260d0 (this eax; FITTED noinline, like sObjPosMsg's)
+    sTorpedoPosMsg(bool);   // 0x100260d0
 };
 
 class sTorpedoExplMsg : public CSimMsg
 {
     SIMMSG_COMMON(sTorpedoExplMsg, 0x97F, 5)
     CEarthCoords m_Pos;             // +0x38  where it exploded
-    sTorpedoExplMsg(bool);   // 0x10026200 (this esi; FITTED noinline)
+    sTorpedoExplMsg(bool);   // 0x10026200
 };
 
 class sExtensiblePosMsg : public CSimTargetMsg
@@ -294,7 +293,7 @@ class sContactMsg : public CSimMsg
     int    m_n3C;                   // +0x3C
     float  m_f40, m_f44;            // +0x40
     int    m_n48[4];                // +0x48
-    sContactMsg(bool);   // 0x10026340 (FITTED noinline, like sBombFireMsg's)
+    sContactMsg(bool);   // 0x10026340
 };
 
 #endif // SH3SIM_SIMMESSAGES_H

@@ -1,10 +1,9 @@
-// ElasticPendulum.cpp - "CElasticPendulum" and "CMechPendulum" (CameraBehavior.act, __FILE__
-// .\ElasticPendulum.cpp; EngAlloc lines 39-41 must stay).
+// ElasticPendulum.cpp - "CElasticPendulum" and "CMechPendulum" (CameraBehavior.act).
 #include <float.h>
 #include <math.h>
 #include "ElasticPendulum.h"
 #include "../../Utils/UtilsMisc.h"
-// (FollowPath.h is not included: CFollowPath's exported inlines start FollowPath.obj)
+// (FollowPath.h is not included)
 
 // FUNCTION: CAMERABEHAVIOR 0x10004830
 float InvSqrt(float x)
@@ -21,7 +20,6 @@ float InvSqrt(float x)
 // Properties of "CElasticPendulum": Elasticity (k/mass, default 10), Dumper (damping, default
 // 0.8, see ElasticPendulum.h for the formula), MaxAngle (deg from the Y axis, default 180).
 // "CMechPendulum" has the same properties and takes its force from a mechanical controller.
-// (These lines are line-number padding for the EngAlloc calls on lines 39-41.)
 //
 // FUNCTION: CAMERABEHAVIOR 0x10004860
 CRuntimeElasticPendulum::CRuntimeElasticPendulum()
@@ -43,9 +41,9 @@ CElasticPendulum::CElasticPendulum(sRuntimeInstance **list, sObject *owner) : sC
     m_fDumper = 0.8f;
     m_fMaxAngle = 180.0f;
     m_pOwner = owner;
-    float *a = m_vAngles; a[0] = a[1] = a[2] = 0;       // FITTED (rsw pass): zeros through float * locals
-    float *v = m_vVel; v[0] = v[1] = v[2] = 0;          // stay behind the vptr/constant stores (ctor) and
-    float *f = m_vForce; f[0] = f[1] = f[2] = 0;        // the float updates (Init), as in the original
+    float *a = m_vAngles; a[0] = a[1] = a[2] = 0;
+    float *v = m_vVel; v[0] = v[1] = v[2] = 0;
+    float *f = m_vForce; f[0] = f[1] = f[2] = 0;
     m_bInit = false;
     m_bAlign = false;
 }
@@ -98,14 +96,14 @@ CRuntimeMechPendulum g_MechPendulumClass;
 CMechPendulum::CMechPendulum(sRuntimeInstance **list, sObject *owner) : CElasticPendulum(list, owner)
 {
     m_pMech = 0;
-    float *p = m_vPos; p[0] = p[1] = p[2] = 0;  // FITTED (rsw pass): the vptr store then precedes the zeros
+    float *p = m_vPos; p[0] = p[1] = p[2] = 0;
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10004ba0
 CMechPendulum::CMechPendulum(CMechPendulum &other) : CElasticPendulum(other)
 {
     m_pMech = 0;
-    float *p = m_vPos; p[0] = p[1] = p[2] = 0;  // FITTED (rsw pass): through a float *, as ShocksCollision's Mech ctor
+    float *p = m_vPos; p[0] = p[1] = p[2] = 0;
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10004bd0
@@ -132,14 +130,14 @@ void CElasticPendulum::Action(float dt)
     if (!m_bInit)
         Init();
     sObject *obj = (sObject *)target;
-    if (obj && !(dt <= FLT_MIN)) {     // NaN proceeds: test ah,41h / jnp (rsw pass)
+    if (obj && !(dt <= FLT_MIN)) {     // NaN proceeds
     if (m_bAlign) {
         float z[3];
         obj->local.GetColumn(z, 2);
         GetMatrix(obj->local.m, m_vForce, z, (GetMatrixMode)3);
         m_bAlign = false;
     } else {
-        float *an = m_vAngles; Transform3D &tr = obj->local;     // FITTED (rsw pass): an before &obj->local, loops of 3 below
+        float *an = m_vAngles; Transform3D &tr = obj->local;
         tr.ToRadAngles(m_vAngles, (AxisMode)1);
         for (float t = dt; t > 0.0005f; t -= dt) {
             dt = t < 0.033333335f ? t : 0.033333335f;
@@ -233,7 +231,7 @@ void CMechPendulum::Action(float dt)
         d[1] -= pos[1];
         d[2] -= pos[2];
         VectorInverseRotate(d, ((CSimUnitBase *)m_pMech)->m_Frame.r.m, d);
-        double s = 1.0f / (dt * 9.81f);   // double s, inv: kept on the x87 stack and popped (codegen-recipes item 32)
+        double s = 1.0f / (dt * 9.81f);   // s, inv in double precision
         d[0] = (float)(d[0] * s);
         d[1] = (float)(d[1] * s);
         d[2] = (float)(d[2] * s);
@@ -279,4 +277,4 @@ void CMechPendulum::Action(float dt)
 // FUNCTION: CAMERABEHAVIOR 0x10004d10
 // CRuntimeMechPendulum::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x1000b8e0
-// dynamic initializer (cbr pass, gap2_unannot)
+// dynamic initializer

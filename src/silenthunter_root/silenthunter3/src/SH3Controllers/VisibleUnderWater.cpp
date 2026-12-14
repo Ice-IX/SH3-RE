@@ -1,5 +1,4 @@
-// VisibleUnderWater.cpp - "VisibleUnderWater" (SH3Controllers.act, __FILE__ .\VisibleUnderWater.cpp;
-// EngAlloc line 23 must stay).
+// VisibleUnderWater.cpp - "VisibleUnderWater" (SH3Controllers.act).
 #include "VisibleUnderWater.h"
 #include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10011f80
@@ -14,13 +13,12 @@ VisibleUnderWaterClass::VisibleUnderWaterClass()
 // BeforeRender cuts the controller list after itself (keeping the rest in g_pStoppedRender)
 // and returns false, so neither the object nor the following controllers render; AfterRender
 // relinks them.  Other cameras (reflections, impostors) are not affected.
-// (The comment lines here pad the EngAlloc call to its original line, 23.)
         new(__FILE__, __LINE__) CCopyProp("Under", "bool", "YES for visible only under water and NO for visible only above water", (void *)offsetof(VisibleUnderWater, m_bUnder), 1, 0));
 }
 ENG_ASSERT_OFFSET(VisibleUnderWater, m_bUnder, 0x40);
 VisibleUnderWaterClass g_VisibleUnderWaterClass;
 
-sAutoList *g_pStoppedRender;       // the render controllers BeforeRender cut off (name not attested; FITTED: a global, not a static)
+sAutoList *g_pStoppedRender;       // the render controllers BeforeRender cut off (name not attested)
 
 // FUNCTION: SH3CONTROLLERS 0x100120d0
 sRuntimeClass *VisibleUnderWater::GetRuntimeClass() { return &g_VisibleUnderWaterClass; }

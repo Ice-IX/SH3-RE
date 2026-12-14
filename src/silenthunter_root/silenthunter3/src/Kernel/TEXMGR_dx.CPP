@@ -1,5 +1,5 @@
-// TEXMGR_dx.CPP - Kernel.dll's texture manager (__FILE__ ".\TEXMGR_dx.CPP").  LTCG object
-// 0x100194f0-0x1001bd5f (see the notes at the end of the file).
+// TEXMGR_dx.CPP - Kernel.dll's texture manager (__FILE__ ".\TEXMGR_dx.CPP"), 0x100194f0-0x1001bd5f
+// (see the notes at the end of the file).
 #define KERNEL_NO_INPUT
 #define KERNEL_NO_ANSWER
 #define KERNEL_NO_LIGHTS
@@ -8,13 +8,13 @@
 #include <string.h>
 #include "KernelImpl_D3D.h"
 
-// statics and data tables: at the end of the file (keeps the __LINE__ values of the EngAllocs)
+// statics and data tables: at the end of the file
 extern PixelFormat DefPixelFormat; extern D3DFORMAT TexFormatTable[45];
 void GrabScreen(IDirect3DSurface9 *dst, int dx, int dy, int x, int y, int w, int h);
 void UploadSurface(IDirect3DSurface9 *s, int x, int y, int w, int h, int fmt, unsigned char *src, int stride);
 int ScaleImage(int fmt, int w, int h, unsigned char *src, int nw, int nh, unsigned char *dst);
 D3DFORMAT ChooseFormat(D3DFORMAT fmt, DWORD usage, bool uncompressed, D3DRESOURCETYPE rtype);
-// bits per pixel of a device format (FITTED: __forceinline; the original inlines it in Load/ReadSurface/WriteSurface)
+// bits per pixel of a device format (1.4b inlines it in Load/ReadSurface/WriteSurface)
 static __forceinline int BitsPerPixel(D3DFORMAT f) { for (unsigned int i = 0; i < 39; i++) if (TexFormats[i] == f) return FormatColorBits[i]; return 0; }
 // FUNCTION: KERNEL 0x10019530
 gliGenericImage::~gliGenericImage()
@@ -127,7 +127,7 @@ bool sTexture::Load()
         TexFormatTable[34] = D3DFMT_A8R8G8B8;
         TexFormatTable[12] = D3DFMT_A8R8G8B8;
     }
-    if (!*(void * volatile *)&pixels && dataFormat != 3 && dataFormat != 6) return false;   // FITTED: volatile read; the original reloads pixels at the gliReadTGA call and after ValidDim (no CSE from this test), see kernel.md
+    if (!*(void * volatile *)&pixels && dataFormat != 3 && dataFormat != 6) return false;   // pixels read afresh here (volatile), as 1.4b
     int fi = texFormat & 0x3f;
     int tf = texFormat;
     if (!sTextureManager::bGenericCompression || dataFormat == 3 || dataFormat == 6)
@@ -192,7 +192,7 @@ bool sTexture::Load()
         switch (img->format) {
         case 1:
             // 8-bit grey: expanded to opaque 32-bit pixels when the texture is colour keyed (flags 0x40, the key test needs all three channels),
-            // otherwise kept as 8-bit data (DataFormat 1).  (The EngAlloc __LINE__ values below are 202 / 212 / 220, not the original's 190 / 200 / 208 (0x10019d3f, 0x10019db4, 0x10019e2e); EngAlloc ignores file and line, original 0x1000c5b0.)
+            // otherwise kept as 8-bit data (DataFormat 1).
             if (flags & 0x40) {
                 dfmt = 0;
                 buf = new(__FILE__, __LINE__) unsigned int[n];
@@ -451,7 +451,6 @@ int sTexture::ValidDim(int n)
 }
 
 // FUNCTION: KERNEL 0x1001a820
-// FITTED: noinline keeps CreateTexture's call, as in the original
 __declspec(noinline) sTexture *sTextureManager::GetTexture(char *n)
 {
     for (sTexture *t = sTexture::globallist; t; t = (sTexture *)t->next)
@@ -490,7 +489,7 @@ void sTextureManager::Init()
 }
 
 // FUNCTION: KERNEL 0x1001a9b0
-// FITTED: noinline; the original always calls it (SetRenderTarget)
+// (1.4b always calls it, e.g. SetRenderTarget)
 __declspec(noinline) void sTextureManager::MakeActive(sTexture *t, int stage)
 {
     sTexData *d;
@@ -928,7 +927,7 @@ int WriteSurface(IDirect3DSurface9 *s, int x, int y, int w, int h, int fmt, unsi
     }
     D3DLOCKED_RECT lr;
     s->LockRect(&lr, 0, D3DLOCK_NOSYSLOCK);
-    int bpp = BitsPerPixel(desc.Format) >> 3;   // FITTED: unused; the >> 3 keeps the format search rolled
+    int bpp = BitsPerPixel(desc.Format) >> 3;   // unused
     unsigned int r, g, b, a;
     for (int row = 0; row < h; row++) {
         unsigned char *line = (unsigned char *)lr.pBits + (row + y) * lr.Pitch;
@@ -1141,18 +1140,8 @@ sTexData TextureStages[4];
 // * Data placement: the .data statics 0x100686b0-0x100686c0 (anisotropy, bForcePow2,
 //   DefPixelFormat, NumTMU) sit before the runtime object's bind hash 0x100686c4, and the
 //   .rdata tables DataFormatBytes 0x10056488 / the ChooseFormat lists / TexFormats 0x10056780
-//   before the runtime block 0x1005681c: by object order they would be OTLENG_dx's.  The .rdata
-//   tables are now defined in OTLENG_dx.CPP, after Identity, which reproduces 0x10056448-0x1005681b
-//   exactly.  The .data statics are still defined here.  The bit tables (FormatColorBits ..) stay
-//   here; the original has them at 0x100568f4, after sTexture's vftable, but ours land right
-//   after TexFormats.
-// * FirstSupported (0x1001afc0): with its single-exit form (f = list[i]; break; return f) LTCG
-//   inlines it only at the ten `if ((f = ...) != 0)` sites and calls it at the nine
-//   `return FirstSupported(...)` sites, as the original does (with `return list[i]` in the loop it
-//   inlined all 19).  Its out-of-line copy still zeroes eax up front (count in ecx; the original
-//   has count in eax and xor eax,eax at the exit).
-// * ChooseFormat's parameter order (fmt, usage, uncompressed, rtype) gives the original's LTCG
-//   registers (usage edx, uncompressed cl).  With those two callees right, Load gets `this` in edi
-//   and the sTexture ctor `this` in ecx / TexType in eax, as in the original.
-// * ValidDim is an sTexture member: thiscall is callee-pop (`ret 4` as the original); LTCG moves
-//   this to edx.
+//   before the runtime block 0x1005681c.  The .rdata tables are defined in OTLENG_dx.CPP, after
+//   Identity; the .data statics are defined here.  The bit tables (FormatColorBits ..) are at
+//   0x100568f4 in 1.4b, after sTexture's vftable.
+// * FirstSupported (0x1001afc0): 1.4b inlines it at the ten `if ((f = ...) != 0)` sites and
+//   calls it at the nine `return FirstSupported(...)` sites.

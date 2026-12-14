@@ -1,29 +1,27 @@
-// Playlist.cpp - the playlist controller "SoundPlaylist2" (Sound.act, __FILE__ .\Playlist.cpp;
-// EngAlloc lines 28-40, 133, 384, 435, 672, 714, 719 and 734 must stay: the //@L markers,
-// re/tools/snd3_pad.py).  re/docs/sound.md.
+// Playlist.cpp - the playlist controller "SoundPlaylist2" (Sound.act).  re/docs/sound.md.
 #include <windows.h>
 #include <io.h>
 #include "Playlist.h"
 #include "../Utils/UtilsMisc.h"
-// The "SoundPlaylist2" class and its properties (the blank lines are layout padding for the EngAlloc lines)
+// The "SoundPlaylist2" class and its properties
 // FUNCTION: SOUND 0x10001670
 CPlaylistClass::CPlaylistClass(const char *)
 {
 
     ExportClass("SoundPlaylist2", "Playlist Controller", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (also used to find properties in the library)", (void *)0x40, 0x100, //@L28
-        new(__FILE__, __LINE__) CStrProp("Identifier", "Playlist identifier", (void *)0x140, 0x100, //@L29
-        new(__FILE__, __LINE__) CStrProp("Directory", "Will load the sound files in the specified directory (leave it blank to be ignored) (insert a path without the trailing '\\')", (void *)0x240, 0x100, //@L30
-        new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { CPL_SINGLE, CPL_SEQUENCE, CPL_SHUFFLE }", "Play mode", (void *)0x340, 4, //@L31
-        new(__FILE__, __LINE__) CCopyProp("Preload", "enum { CPL_NO_PRELOAD, CPL_FULL_PRELOAD }", "Preload files when playlist created", (void *)0x344, 4, //@L32
-        new(__FILE__, __LINE__) CCopyProp("PreloadMode", "enum { CPL_IMMEDIATELY, CPL_THREAD, CPL_UPDATE }", "How the files will be preloaded", (void *)0x348, 4, //@L33
-        new(__FILE__, __LINE__) CCopyProp("WaitMode", "enum { CPL_FORCE_LOAD, CPL_WAIT_FOR_SONG }", "What to do when song is needed, but it is not avaiable (not loaded yet)", (void *)0x34c, 4, //@L34
-        new(__FILE__, __LINE__) CCopyProp("DelayMin", "float", "Delay between playing items - min time", (void *)0x350, 4, //@L35
-        new(__FILE__, __LINE__) CCopyProp("DelayMax", "float", "Delay between playing items - max time", (void *)0x354, 4, //@L36
-        new(__FILE__, __LINE__) CCopyProp("CanUseEqualizer", "bool", "Set this to 0 if the sounds will never use the equalizer", (void *)0x390, 4, //@L37
-        new(__FILE__, __LINE__) CCopyProp("UseEqualizer", "bool", "Set this to 1 if the sounds will use, by default, the equalizer", (void *)0x38c, 4, //@L38
-        new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)0x360, (void *)0x364, 0x100, //@L39
-        new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0))))))))))))); //@L40
+        new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (also used to find properties in the library)", (void *)0x40, 0x100,
+        new(__FILE__, __LINE__) CStrProp("Identifier", "Playlist identifier", (void *)0x140, 0x100,
+        new(__FILE__, __LINE__) CStrProp("Directory", "Will load the sound files in the specified directory (leave it blank to be ignored) (insert a path without the trailing '\\')", (void *)0x240, 0x100,
+        new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { CPL_SINGLE, CPL_SEQUENCE, CPL_SHUFFLE }", "Play mode", (void *)0x340, 4,
+        new(__FILE__, __LINE__) CCopyProp("Preload", "enum { CPL_NO_PRELOAD, CPL_FULL_PRELOAD }", "Preload files when playlist created", (void *)0x344, 4,
+        new(__FILE__, __LINE__) CCopyProp("PreloadMode", "enum { CPL_IMMEDIATELY, CPL_THREAD, CPL_UPDATE }", "How the files will be preloaded", (void *)0x348, 4,
+        new(__FILE__, __LINE__) CCopyProp("WaitMode", "enum { CPL_FORCE_LOAD, CPL_WAIT_FOR_SONG }", "What to do when song is needed, but it is not avaiable (not loaded yet)", (void *)0x34c, 4,
+        new(__FILE__, __LINE__) CCopyProp("DelayMin", "float", "Delay between playing items - min time", (void *)0x350, 4,
+        new(__FILE__, __LINE__) CCopyProp("DelayMax", "float", "Delay between playing items - max time", (void *)0x354, 4,
+        new(__FILE__, __LINE__) CCopyProp("CanUseEqualizer", "bool", "Set this to 0 if the sounds will never use the equalizer", (void *)0x390, 4,
+        new(__FILE__, __LINE__) CCopyProp("UseEqualizer", "bool", "Set this to 1 if the sounds will use, by default, the equalizer", (void *)0x38c, 4,
+        new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)0x360, (void *)0x364, 0x100,
+        new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0)))))))))))));
 }
 CPlaylistClass g_PlaylistClass("Playlist");
 #include "../Stability/Stability.h"
@@ -222,7 +220,7 @@ CPlaylist::CPlaylist(CPlaylist &o) : sController(o)
     m_nMsg8P2 = o.m_nMsg8P2;
     m_nFiles = o.m_nFiles;
     if (m_nFiles) {
-        m_pFiles = (char (*)[0x100])EngAlloc(m_nFiles << 8, __FILE__, __LINE__); //@L133
+        m_pFiles = (char (*)[0x100])EngAlloc(m_nFiles << 8, __FILE__, __LINE__);
         for (int i = 0; i < m_nFiles; i++)
             strcpy(m_pFiles[i], o.m_pFiles[i]);
     } else
@@ -259,7 +257,7 @@ void CPlaylist::Setup()
     if (!m_nFiles)
         return;
 
-    m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles << 2, __FILE__, __LINE__); //@L384
+    m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles << 2, __FILE__, __LINE__);
     memset(m_ppSounds, 0, m_nFiles << 2);
     if (m_nPlayMode == 2)
         m_nCurrent = !m_nFiles ? 0 : Random32() * 251 % (unsigned int)m_nFiles;
@@ -301,12 +299,12 @@ void CPlaylist::Update(float dt)
 void CPlaylist::Prepare(int i)
 {
     if (STAB_SEL(m_nPreloadMode == 0 || m_nPreloadMode == 1, m_nPreloadMode == 0)) {     // KRN-41 / KRN-43: CPL_THREAD prepares synchronously (no untracked thread racing the destructor and the sound lists)
-        PrepareSound(i, 1);            // P11: the original passes 1 here and 0 below (A3-KES-01: PrepareSound stores it as the sound's prefill flag)
+        PrepareSound(i, 1);            // 1.4b passes 1 here and 0 below (A3-KES-01: PrepareSound stores it as the sound's prefill flag)
         return;
     }
     if (m_nPreloadMode == 1) {
 
-        PrepareArgs *a = (PrepareArgs *)EngAlloc(sizeof(PrepareArgs), __FILE__, __LINE__); //@L435
+        PrepareArgs *a = (PrepareArgs *)EngAlloc(sizeof(PrepareArgs), __FILE__, __LINE__);
         a->i = i;
         a->pl = this;
         DWORD id = 0;
@@ -580,8 +578,8 @@ int CPlaylist::LoadDirectory(char *dir)
         m_pFiles = 0;
         m_nFiles = 0;
     }
-    PlaylistFile *first = 0, *last = 0;   // both at the top: the original's registers (0 in ebp) and size
-    char *path = (char *)EngAlloc(strlen(dir) + 16, __FILE__, __LINE__); //@L672
+    PlaylistFile *first = 0, *last = 0;
+    char *path = (char *)EngAlloc(strlen(dir) + 16, __FILE__, __LINE__);
     strcpy(path, "data\\sound\\");
     strcat(path, dir);
     strcat(path, "\\*.*");
@@ -599,10 +597,10 @@ int CPlaylist::LoadDirectory(char *dir)
             m_nFiles++;
             if (!last) {
 
-                first = last = new(__FILE__, __LINE__) PlaylistFile; //@L714
+                first = last = new(__FILE__, __LINE__) PlaylistFile;
             } else {
 
-                last->next = new(__FILE__, __LINE__) PlaylistFile; //@L719
+                last->next = new(__FILE__, __LINE__) PlaylistFile;
                 last = last->next;
             }
             last->next = 0;
@@ -614,7 +612,7 @@ int CPlaylist::LoadDirectory(char *dir)
     if (!m_nFiles)
         return 0;
 
-    m_pFiles = (char (*)[0x100])EngAlloc(m_nFiles << 8, __FILE__, __LINE__); //@L734
+    m_pFiles = (char (*)[0x100])EngAlloc(m_nFiles << 8, __FILE__, __LINE__);
     if (first) {
         int i = 0;
         for (PlaylistFile *f = first; f; f = f->next, i++) {
@@ -634,8 +632,7 @@ int CPlaylist::LoadDirectory(char *dir)
 // FUNCTION: SOUND 0x10001ee0
 //   SoundInfoProp vector deleting destructor
 // FUNCTION: SOUND 0x10001f50
-//   SSourceData vector deleting destructor (P11: annotated so that SSource.cpp's 0x10008e20 binds
-//   SoundSourceCtl's, its real owner)
+//   SSourceData vector deleting destructor (SoundSourceCtl's, SSource.cpp)
 // FUNCTION: SOUND 0x10001fd0
 //   CPlaylistClass::New
 // FUNCTION: SOUND 0x10002130

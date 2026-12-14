@@ -1,7 +1,7 @@
 // GSSocket.h - the game-service library's socket address and socket (GSAddress.cpp, Multiplayer.act
 // 0x1003e530-0x1003eaa7, vftable 0x1005351c; GSSocket.cpp, 0x1003de20-0x1003e51e, vftable 0x10053454).
-// FITTED: the header, the file names and every name in it (no __FILE__, no log text names them).  Every member
-// is out of line: the users call them (the .\Source objects are /Ob2 compiles, an inline body would be inlined).
+// The header, the file names and every name in it are ours (no __FILE__, no log text names them).  Every member
+// is out of line: the users call them.
 // The address keeps a sockaddr_in (0x14 bytes are cleared and copied: the record below), its dotted text and the
 // port in host order; the socket a TCP (1) or UDP (2) descriptor, a connected flag and the peer's address.
 #ifndef GSSOCKET_H
@@ -10,7 +10,7 @@
 #define GSSOCK_TCP  1
 #define GSSOCK_UDP  2
 
-// A sockaddr_in as the library copies it (0x14 bytes: FITTED, the original copies five dwords).
+// A sockaddr_in as the library copies it (0x14 bytes: the original copies five dwords).
 struct SGSInAddr
 {
     short          family;      // +0x00

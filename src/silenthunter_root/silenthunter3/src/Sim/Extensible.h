@@ -1,5 +1,5 @@
-// Extensible.h - obj_Extensible, the extensible parts of a submarine, and its net side (FITTED
-// file name; the runtime class name, description, property names and type enum are attested).
+// Extensible.h - obj_Extensible, the extensible parts of a submarine, and its net side (the file
+// name is ours; the runtime class name, description, property names and type enum are attested).
 // Members: Extensible.cpp (TU 32) and, for the net side, SimNetEx.cpp.  re/docs/sh3sim.md.
 #ifndef SIM_EXTENSIBLE_H
 #define SIM_EXTENSIBLE_H
@@ -22,7 +22,7 @@ class CSimExtensibleNet : public CSimNetCtl
 public:
     sExtensiblePosMsg m_Pos;                // +0x84
 
-    CSimExtensibleNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { SimNetSetup(&m_Pos, 5.0f, this); }   // FITTED noinline (out of line in the original: this eax, ctl ecx)
+    CSimExtensibleNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { SimNetSetup(&m_Pos, 5.0f, this); }
     virtual unsigned int GetClassID() { return SIMEXTNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMEXTNET_CLASSID || CSimNetCtl::IsKindOf(id); }
     virtual void Action(float dt);                                          // 0x10025640
@@ -47,7 +47,7 @@ public:
     float m_fC4;                            // +0xC4  retracted height
     float m_fC8;                            // +0xC8  extended height
 
-    obj_Extensible(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    obj_Extensible(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_nA0 = 1;
         m_nType = 0;
@@ -56,7 +56,7 @@ public:
         m_fC4 = m_fC8 = 0;
         m_fExtTime = 10.0f;
     }
-    obj_Extensible(obj_Extensible &other) : CSimAttached(other)   // FITTED noinline (this esi, other edi)
+    obj_Extensible(obj_Extensible &other) : CSimAttached(other)
     {
         m_nType = other.m_nType;
         m_fExtTime = other.m_fExtTime;

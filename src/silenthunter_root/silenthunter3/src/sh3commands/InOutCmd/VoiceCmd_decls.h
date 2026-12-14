@@ -10,7 +10,7 @@
 class IVoiceCommandSink
 {
 public:
-    IVoiceCommandSink() {}   // FITTED (emission order): no implicit ctor generated after ~VoiceCmd's first user (VoiceCmd.cpp)
+    IVoiceCommandSink() {}
     virtual void OnVoiceCommand(int cmd) = 0;
 };
 

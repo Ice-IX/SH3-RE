@@ -1,8 +1,7 @@
 // SaveMsgTemplates.h -- the message layers of the save messages (SaveMsgs.cpp) and the list-model messages
 // (ListModelCtl_ext.h): TSaveMsg gives a CMessage its type id and a net id released on destruction; TSaveNetMsg
 // adds the IMessage interface and the destination.  Needs IMessageNet.h and its names (CMessage, SIDNet,
-// CMsgStream, IMessage, GetDefaultIDManager, GetDefaultMessenger) in scope.  Include it where the templates
-// were: their position decides the emission order (SaveMsgs.cpp, codegen-recipes item 108).
+// CMsgStream, IMessage, GetDefaultIDManager, GetDefaultMessenger) in scope.
 #ifndef MENU_SAVEMSGTEMPLATES_H
 #define MENU_SAVEMSGTEMPLATES_H
 
@@ -11,7 +10,7 @@ class TSaveMsg : public CMessage {
 public:
     SIDNet m_netID;                              // +24
     TSaveMsg(bool owned) : CMessage(owned) {}
-    static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }  // FITTED: empty late inline (emission order, codegen-recipes item 108)
+    static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }
     virtual ~TSaveMsg()
     {
         if (!m_netID.IsNil())

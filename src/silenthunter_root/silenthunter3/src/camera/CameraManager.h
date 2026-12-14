@@ -1,6 +1,5 @@
-// CameraManager.h - the camera manager of CameraManager.act (original name and directory:
-// __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\CameraManager.h";
-// the EngAlloc line 99 of the runtime class's CreateInstance must stay).
+// CameraManager.h - the camera manager of CameraManager.act (name attested by __FILE__
+// "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\CameraManager.h").
 //
 // CCameraManager is a render controller (one instance, CCameraManager::g_pCameraManager) that
 // owns the camera behaviours of the game: one cloned object per camera type ("cameras.dat"
@@ -83,8 +82,6 @@ ENG_ASSERT_SIZE(CCameraManager, 0xB0);
 // (root: the scene root object; library: the loaded cameras.dat object whose children are
 // the camera behaviours.  Creating a second manager deletes the first: there is only ever
 // one, CCameraManager::g_pCameraManager.)
-//
-// These comment lines also pad the EngAlloc call below to its original line, 99.
 class CCameraManagerClass : public sRuntimeClass
 {
 public:

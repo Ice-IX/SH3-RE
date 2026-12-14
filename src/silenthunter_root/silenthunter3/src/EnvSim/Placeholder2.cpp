@@ -1,11 +1,5 @@
-// Placeholder2.cpp - FITTED (not recovered source), for the from-source link only
-// (re/layouts/envsim_src.py); see Placeholder1.cpp.
-//
-// The discarded callers of SimData.dll (11) and MSVCR71.dll (19) phantoms.  SimData.dll stands in
-// for the all-phantom import library the Rich header needs between MessageNet and FileManager
-// (the two extra 93/3077 records; its name is not attested, docs/envsim.md).  SimData's date and
-// time helpers are a plausible fit next to SEnvMgr's calendar, but they are not evidence.  It also
-// takes one of the four Rich object slots the 19 game TUs leave.
+// Placeholder2.cpp - not recovered source: unreferenced functions that call SimData.dll and CRT
+// exports (never called; the linker discards them).  See Placeholder1.cpp.
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>

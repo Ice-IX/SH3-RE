@@ -90,9 +90,9 @@ int wpn_Searchlight::Init()
 
 // Aim the light at *aim (0: none) and sweep it by +-range at speed; the sweep keeps its side
 // (random at the start) and the current offset is clamped to the new range.  Called by the
-// fight commander (AIFight.cpp; this in esi, aim in eax).   // our name
+// fight commander (AIFight.cpp).   // our name
 // FUNCTION: SH3SIM 0x10011160
-void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed)     // FITTED: __stdcall (the original pops its stack arguments, ret 8)
+void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed)
 {
     l->m_n134 = (int)aim;
     l->m_v138[1] = speed;
@@ -156,7 +156,7 @@ void wpn_Searchlight::Update(float dt)
         ((sObject *)m_pBeam)->visible = vf27();
 }
 // The net side's members are TU 30's (SimNet.cpp range 0x10029ce0-0x10029df0); written here, where
-// the class is declared (FITTED placement).
+// the class is declared.
 // FUNCTION: SH3SIM 0x10029ce0
 int CSimSearchlightNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
 {

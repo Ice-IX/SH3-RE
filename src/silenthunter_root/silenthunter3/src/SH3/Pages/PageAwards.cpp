@@ -4,7 +4,7 @@
 // each (picture id - 1); ids >= 6 share the sixth picture, whose frame (id - 6) and label (menu
 // string 0x6c6 + id) select the decoration.  Escape returns to the logs page unless the caller
 // set another target (the load page does).
-#include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
+#include "PagesE_ext.h"   // not PagesD_ext.h
 #include "PageAwards.h"
 #include "../../Stability/Stability.h"
 

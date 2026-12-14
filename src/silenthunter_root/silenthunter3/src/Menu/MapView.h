@@ -83,7 +83,7 @@ public:
     bool m_ad;                          // +0xad
     float m_b0, m_b4;                   // +0xb0
     CDrawing* m_drawing;                // +0xb8
-    void FreeDrawing() { delete m_drawing; }   // the destructor's delete as an in-class inline (name is ours, fableL10): sh3.exe loads ??1CDrawing as the image's first DrawLib import, in front of InitLayers' NewLayer / ??0CDrawing, so the first deleter of a CDrawing (the local ??_GCDrawing follows it) was compiled in front of the object's functions; same code in ~CMapView
+    void FreeDrawing() { delete m_drawing; }   // the destructor's delete as an in-class inline (name is ours); same code in ~CMapView
     CDrawingLayer* m_bgLayer;           // +0xbc "Background"
     CDrawingLayer* m_terrainLayer;      // +0xc0 "Terrain"
     CDrawingLayer* m_depthsLayer;       // +0xc4 "Depths"

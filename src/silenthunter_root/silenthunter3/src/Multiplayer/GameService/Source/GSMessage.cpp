@@ -1,6 +1,6 @@
 // GSMessage.cpp - the game-service library's byte fifo and static message (Multiplayer.act,
 // 0x1003eab0-0x1003f0d0, after GameServer.cpp).  No __FILE__: the file name and every name except
-// CStaticMessage, MakeMsg and ReadMsg (attested by its log strings) are FITTED.  A message has a 12-byte
+// CStaticMessage, MakeMsg and ReadMsg (attested by its log strings) are ours.  A message has a 12-byte
 // header on the wire: the length, a checksum (xor 0x7ed5), a random word, the ID, the type, the target
 // (low nibble) with the reliability flag (0x30 = unreliable), the sender; the header and the data are
 // encrypted by CSimpleCrypt from the checksum on.  No /GS (docs/multiplayer.md).

@@ -5,8 +5,7 @@
 //  1. The community-patch form of the hook macros of WP8's own host files (Mission/MisFight.cpp,
 //     Mission/MisUnitsConfig.cpp, SH3/Pages/PageLayout.cpp, game/TerUtils.cpp) and their entry points.
 //     Each host includes this header only under `#ifdef CP_ENABLED` and defines the vanilla form (exactly
-//     the vanilla tokens, or nothing) in its `#else` branch: any #include takes one of cl's $L numbers and
-//     would change the byte-identical object (WP3.md "The #include trap").
+//     the vanilla tokens, or nothing) in its `#else` branch.
 //     The hooks WP8 fills in for other packages' files are declared in CPHooks.h (WP3).
 //  2. The pure computations (CPStieblerSimCalc.cpp; no game data, unit-tested in
 //     src/tests/CommunityPatches/test_cp_stiebler_sim.cpp).

@@ -187,8 +187,6 @@ SIDNet CMessage::Get_To()
 // FUNCTION: MESSAGENET 0x10002f00
 void CMessage::Set_To(SIDNet to)
 {
-    // member by member: SIDNet::operator= (in-class inline in the DLL) is then not used in
-    // this TU, so only StdAfx.obj emits it (0x10005ac0), as in the original
     m_To.id = to.id;
     m_To.machine = to.machine;
 }
@@ -704,10 +702,8 @@ void CMessenger::Deliver(IMessage *msg)
         target->HandleMessage(owner);
 }
 
-// Message.obj's plain (non-COMDAT) .rdata, linked ahead of its vftables: 0.0f at 0x100071ec
-// (no code reference) and Dequeue's 1e-4f at 0x100071f0.  A literal 0.0001f would be the
-// __real@38d1b717 COMDAT after the list<T> string instead (8 bytes short there and every
-// .rdata/.edata RVA after it 8..16 off; docs/messagenet.md "Fifth pass").  Names invented.
+// Message.obj's constants: 0.0f at 0x100071ec (no code reference) and Dequeue's 1e-4f at
+// 0x100071f0.  Names invented.
 extern const float s_zero = 0.0f;
 static const float s_eps = 0.0001f;
 
@@ -819,11 +815,6 @@ IObjectCreator *IObjectCreator::GetCreator(unsigned short type)
 // due but flagged "send ahead" go out early.  Phase 3: flush the write streams.  Returns the
 // number of messages left in the queue (-1 without transport or ID manager).
 // FUNCTION: MESSAGENET 0x100045a0
-// Size and block layout match (messagenet.md, fourth pass): `header` is an unsigned short
-// (widened dword loads/stores, 0xFFFF kept in edi), msg = 0 with nested ifs and one
-// `if (msg) ... else skip` (with gotos the push_back/skip blocks are not moved out of line),
-// `<=` compares, id/header declared before in.Init.  Left: loop 2 keeps `it` in ebp (spilled)
-// and dest in edi; the original has it in edi and spills dest.
 int CMessenger::Update()
 {
     if (!m_transport || !m_idManager)

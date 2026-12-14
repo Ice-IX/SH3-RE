@@ -8,7 +8,7 @@
 #include "font.h"
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
 #include "../Modernization/Modernization.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include)
+#else                                       // without the modernization: the vanilla tokens
 #define MOD_UI_TEXFLAGS(f)                  f
 #endif
 #include "../Stability/Stability.h"
@@ -29,7 +29,7 @@ static int VisibleLength(const char *s)   // CTextCursor::GetLength's count, as 
     }
     return n;
 }
-// Part of sh3.exe (game library).  Lines up to 1087 must keep their numbers (__LINE__ in LoadFont); the blank block behind GetTextWidth is that padding.
+// Part of sh3.exe (game library).
 // Apply the backtick tag at m_pos (`Tn` tab, `C0x..` colour, `C` reset); returns the tag length.
 // FUNCTION: SH3 0x0050d7e0
 int CTextCursor::ParseTag()
@@ -96,7 +96,7 @@ bool CFontBase::IsLoaded()
     return m_loaded;
 }
 
-inline unsigned int FtoU(float f);   // defined behind CTextCursor::Prev (fableL11: a late inline, its users are end-phase functions as in sh3.exe)
+inline unsigned int FtoU(float f);   // defined behind CTextCursor::Prev
 // FUNCTION: SH3 0x0050dd90
 // CGlyph::`scalar deleting destructor'
 
@@ -118,7 +118,7 @@ int CFontBase::GetLinesFit(float height, float scale)
 // FUNCTION: SH3 0x0050de30
 // CFont::`scalar deleting destructor'
 
-inline CFont::~CFont() { }   // (font.h declares it; fableL11)  FITTED (emission order, no code; fableL13): sh3.exe has ??_GCFont 0x50de30 in front of the deferred constructor, i.e. an earlier compiled user of the vftable stood here in the end phase.
+inline CFont::~CFont() { }   // (font.h declares it)
 // FUNCTION: SH3 0x0050de60
 CFont::CFont(char *name)
 {
@@ -516,5 +516,5 @@ CTextCursor &CTextCursor::Prev()
     return *this;
 }
 
-inline CGlyph::~CGlyph() {}   // FITTED: defined late (emission order: sh3.exe has ??_GCGlyph 0x50dd90 behind Prev, at the head of the end phase); font.h declares it
+inline CGlyph::~CGlyph() {}   // font.h declares it
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt

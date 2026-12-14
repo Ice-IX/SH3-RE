@@ -1,9 +1,8 @@
-// EffectChoices.cpp - "EffectChoices" (SH3Controllers.act, __FILE__ .\EffectChoices.cpp; EngAlloc
-// lines 23-26 must stay).
+// EffectChoices.cpp - "EffectChoices" (SH3Controllers.act).
 #include "EffectChoices.h"
 #include "../Utils/UtilsMisc.h"
 #include "../Stability/Stability.h"
-// EffInstanceProp (FITTED local vtable copy of CInstanceProp): SH3CtlCommon.h
+// EffInstanceProp (local vtable copy of CInstanceProp): SH3CtlCommon.h
 // "EffectChoices": a one-shot switch placed first on an effect object (e.g. a splash or
 // explosion template).  On its first Action the object's world position is tested against the
 // "Water" condition: with Under set, true when the position is below Height, else when above.
@@ -11,7 +10,6 @@
 // sub-hierarchy) at the same local position under the same parent; if the alternative is
 // empty the object simply disappears.  Otherwise the controller removes itself.  Other code
 // can ask for the condition alone through Message(0x134EC827).
-// (Comment lines here pad the EngAlloc calls to their original lines 23-26.)
 
 // FUNCTION: SH3CONTROLLERS 0x100060e0
 EffectChoicesClass::EffectChoicesClass()

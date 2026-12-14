@@ -1,7 +1,6 @@
 // RayTracedHalo.h - the "RayTracedHalo" render controller: a halo (or an obstacle for halos) whose
-// visibility is ray traced (__FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\
-// sh3controllers\RayTracedHalo.h"; EngAlloc lines 34 (Clone) and 44 (CreateInstance) must stay).
-// Names not attested except the class and property names.  IsKindOf asks sController (sic).
+// visibility is ray traced (name attested by __FILE__). Names not attested except the class and
+// property names.  IsKindOf asks sController (sic).
 #ifndef SH3CONTROLLERS_RAYTRACEDHALO_H
 #define SH3CONTROLLERS_RAYTRACEDHALO_H
 #include "SH3CtlCommon.h"

@@ -3,9 +3,7 @@
 // virtual Answer; cEngAnswer in Load.cpp is the engine's implementation).  Also replays a
 // recorded request stream from a file (cAnswer::Load).
 //
-// A plain non-/GL object with /Gy (see build.json): Kernel.dll .text 0x10046d60-0x100473e2.
-// cServer::cServer calls Connect, which is defined after it, so cl emits the constructor last
-// (0x10047380); the other functions follow the definition order.
+// Kernel.dll .text 0x10046d60-0x100473e2 (the constructor is at 0x10047380, last).
 //
 // Packet format (both directions start with the same 0x2004-byte buffer):
 //   request: int code, int arg, int size, then up to 0x1FF8 bytes of data (the rest follows)
@@ -126,17 +124,6 @@ cAnswer::~cAnswer()
         EngFree(data);
 }
 
-// Open (sh3match DIFF, 52%): only the return-false tails differ. The original keeps the fail
-// block's epilogue to itself (sock = -1 is scheduled after the pops), and the early returns share
-// listen's epilogue. Here every return-false joins the fail block. Tried without success: fail
-// placement (bind, accept, end), no goto, a nested single return, an inline helper, and the
-// statement order. `return connected;` separates the tail (93%) but reloads the flag.
-// Also tried, all byte-identical to this: a result local, an error flag with one cleanup at the
-// end, a trailing shared `return false` (if/else, goto done), the fail block in the accept
-// branch or in an `if (0)` block, bool/int/__forceinline helpers returning false, and
-// `return sock != -1` (folded before the merge). The shared return-false block follows the
-// flow-last of its predecessors: with the select branch first in source (sock != -1 test) it
-// sits after listen and the fail tail is separate, as in the original, but the layout is wrong.
 // FUNCTION: KERNEL 0x10047000
 bool cAnswer::Poll()
 {

@@ -1,7 +1,5 @@
 // FollowParent.h - the "FollowParent" controller: its target follows the parent's global
-// translation/rotation per axis (original name and directory: __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\FollowParent.h"; EngAlloc
-// lines 30 (Clone) and 39 (CreateInstance) must stay).  Member names not attested.
+// translation/rotation per axis (name attested by __FILE__).  Member names not attested.
 #ifndef SH3CONTROLLERS_FOLLOWPARENT_H
 #define SH3CONTROLLERS_FOLLOWPARENT_H
 #include "SH3CtlCommon.h"

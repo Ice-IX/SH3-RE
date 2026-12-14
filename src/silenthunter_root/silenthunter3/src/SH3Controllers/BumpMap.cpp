@@ -1,5 +1,5 @@
-// BumpMap.cpp - "BumpMap" (SH3Controllers.act, __FILE__ .\BumpMap.cpp; EngAlloc lines 70-79 must
-// stay).  Render controller with a vertex program and a pixel shader (dot3 bump mapping).
+// BumpMap.cpp - "BumpMap" (SH3Controllers.act).  Render controller with a vertex program and a
+// pixel shader (dot3 bump mapping).
 #include <math.h>
 #include "BumpMap.h"
 
@@ -62,7 +62,6 @@ CProperty *BumpParamsProps(int ofs)
 // specular term into colour 1) and the pixel shader (dot3 of normal map and light vector,
 // mixed between front and back light); the light colours come from the properties or from
 // the camera's lights.  Vertex colours and dynamic lighting are disabled while it is active.
-// (Comment lines in this return statement keep the EngAlloc calls on lines 70-79.)
         new(__FILE__, __LINE__) CCopyProp("LightDirection", "struct{float HrzAngle; float VerAngle;}", "Parallel light direction in global space (spherical polar coordinates, angles in degrees)", (void *)ofs, 8,
         new(__FILE__, __LINE__) CCopyProp("AmbientColor", "color", "Ambient light color", (void *)(ofs + 0x0C), 4,
         new(__FILE__, __LINE__) CCopyProp("AmbientScale", "float", "Ambient light color scale", (void *)(ofs + 0x14), 4,
@@ -157,10 +156,10 @@ void BumpMap::Action(float dt)
             Normalize(basis.m[0], basis.m[0]);
             VectorialProduct(basis.m[1], basis.m[2], basis.m[0]);
             p0 = g->vertices[g->faceIndices[f][0]];
-            float r0 = basis.m[0][0] * p0[0] + basis.m[0][2] * p0[2], r1 = basis.m[1][0] * p0[0] + basis.m[1][1] * p0[1], r2 = basis.m[2][0] * p0[0] + basis.m[2][1] * p0[1];   // (p5) sums in the original's order
+            float r0 = basis.m[0][0] * p0[0] + basis.m[0][2] * p0[2], r1 = basis.m[1][0] * p0[0] + basis.m[1][1] * p0[1], r2 = basis.m[2][0] * p0[0] + basis.m[2][1] * p0[1];   // sums in 1.4b's order
             r0 = r0 + basis.m[0][1] * p0[1]; r1 = r1 + basis.m[1][2] * p0[2]; r2 = r2 + basis.m[2][2] * p0[2];
             basis.t[0] = r0 * -1.0f; basis.t[1] = r1 * -1.0f; basis.t[2] = r2 * -1.0f;
-            p1 = g->vertices[g->faceIndices[f][1]];   // FITTED (function, P5): u1/u2 stay on the x87 stack (double slots hold them exactly), v1/v2 are float32 slots
+            p1 = g->vertices[g->faceIndices[f][1]];   // u1/u2 in double precision, v1/v2 rounded to float (1.4b's precision)
             double u1 = basis.m[0][1] * p1[1] + basis.m[0][0] * p1[0]; u1 = u1 + basis.m[0][2] * p1[2] + basis.t[0];
             float s1 = basis.m[1][0] * p1[0] + basis.m[1][1] * p1[1]; float v1 = s1 + basis.m[1][2] * p1[2] + basis.t[1];
             float *p2 = g->vertices[g->faceIndices[f][2]];
@@ -170,7 +169,7 @@ void BumpMap::Action(float dt)
             float d2 = uv2[k] - uv0[k];
             float d1 = uv1[k] - uv0[k];
             float t[3];
-            t[0] = (float)(-(u1 * d2 - u2 * d1));    // (p5) negated as the original: an exact cancellation gives -0
+            t[0] = (float)(-(u1 * d2 - u2 * d1));    // negated as in 1.4b: an exact cancellation gives -0
             t[1] = v2 * d1 - v1 * d2;
             t[2] = 0;
             if (m_Params.m_bInverse) {
@@ -205,7 +204,7 @@ void BumpMap::Action(float dt)
     }
     if (m_Params.m_f08 == 10.0f) {
         float a = m_Params.m_fVerAngle * 0.017453292f;
-        volatile float cv = (float)cos(a);   // FITTED (function, P5): the original keeps cv as a float32 stack slot (rounded)
+        volatile float cv = (float)cos(a);   // keeps 1.4b's float rounding on x86 (a float returned in st(0) would otherwise stay unrounded); not needed on x64
         m_Params.m_fVerAngle = (float)sin(a);
         float h = m_Params.m_fHrzAngle * 0.017453292f;
         m_Params.m_f08 = (float)sin(h) * cv;

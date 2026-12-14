@@ -1,7 +1,6 @@
 // MeshAnimation.h - the "MeshAnimation" render controller (vertex animation of its object's
-// geometry; normals are recomputed when the geometry asks for it) (__FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\sh3controllers\MeshAnimation.h"; EngAlloc lines 26 (Clone)
-// and 38 (CreateInstance) must stay).  Names not attested except the class name.
+// geometry; normals are recomputed when the geometry asks for it) (name attested by __FILE__).
+// Names not attested except the class name.
 #ifndef SH3CONTROLLERS_MESHANIMATION_H
 #define SH3CONTROLLERS_MESHANIMATION_H
 #include "SH3CtlCommon.h"

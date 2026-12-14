@@ -8,8 +8,7 @@
 //     sh3commands/SH3Commands.cpp, sh3commands/InOutCmd/SubCmd.cpp, sh3commands/InOutCmd/MisCmd.cpp,
 //     Sensors/Sensors.cpp) and their entry points.  Each host includes this header only under
 //     `#ifdef CP_ENABLED` and defines the vanilla form (exactly the vanilla tokens, or nothing) in its
-//     `#else` branch: any #include takes one of cl's $L numbers and would change the byte-identical object
-//     (WP3.md "The #include trap").  The hosted hooks of other packages (WP3's marker units, WP7's surrender
+//     `#else` branch.  The hosted hooks of other packages (WP3's marker units, WP7's surrender
 //     trigger, WP8's reduce-ship-sighted and ship-speed guard) are declared in CPHooks.h.
 //     The dispatcher entries and the scene hooks WP5 fills in are declared in CPHooks.h as well.
 //  2. The pure computations (CPHsieSensorsCalc.cpp; no game data, unit-tested in

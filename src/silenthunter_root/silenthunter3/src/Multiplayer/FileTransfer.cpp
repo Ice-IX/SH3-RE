@@ -32,8 +32,7 @@
 #include "Client.h"            // SPlayerId, IClientPlayers
 
 // --- the file transfer: CFileMessage (net type 0x1F5) and the download manager (net type
-// 0x1F6).  FITTED: every name but CFileMessage (its creator's
-// GetName), and the field names. ---
+// 0x1F6).  Every name but CFileMessage (its creator's GetName) is ours, and so are the field names. ---
 using namespace MsgNet;
 
 // The download path of a file for a player: <user path>/<name without extension><slot>.<ext>
@@ -218,7 +217,6 @@ bool CMPStream::ReadBytes(char *data, unsigned int n)
 }
 
 // FUNCTION: MULTIPLAYER 0x100036c0
-// the original places the length check's failure block first (31 bytes; goto/|| forms tried)
 bool CMPStream::WriteString(char *s)
 {
     if (error)
@@ -311,8 +309,6 @@ CFileMessage::CFileMessage(bool bStatic) : CMPQueuedMessage(bStatic)
 // One packet of the transfer: the header (phase 1), or a chunk as large as the packet still holds
 // (16-bit length + bytes; the receiver appends it to m_Path), or the end mark (phase 3 -> 4).
 // FUNCTION: MULTIPLAYER 0x10003f50
-// (all but the chunk write: the original loads m_n30 before m_n2C for the compare and reads the
-// chunk length straight into ebx; ours loads it into ecx and copies it, 2 bytes longer)
 void CFileMessage::Serialize(CMsgStream *st)
 {
     char buf[0x400];
@@ -662,7 +658,7 @@ IGSDownload *CreateGSDownload(IClientPlayers *players)
 // FUNCTION: MULTIPLAYER 0x1004d7c0
 // dynamic initializer of CFileMessage::s_creator
 // FUNCTION: MULTIPLAYER 0x1004dd70 (atexit destructor thunk of CFileMessage::s_creator)
-// --- the STL instantiations of the client TU (header code; FITTED: the uses below stand for the
+// --- the STL instantiations of the client TU (header code; the uses below stand for the
 // parts of the file-transfer code that are not written yet) ---
 typedef CFileMap CNameMap;
 typedef std::vector<int> CIntVector;
@@ -754,4 +750,4 @@ void UseClientContainers(CNameMap *m, CIntVector *v, std::string const &k)
 // FUNCTION: MULTIPLAYER 0x10004aa0
 // _Tree::erase(iterator, iterator)
 // FUNCTION: MULTIPLAYER 0x10003140
-// logic_error::what (add ecx,0xc; jmp [c_str]: the PCH's imported c_str, seventh pass)
+// logic_error::what (add ecx,0xc; jmp [c_str]: the PCH's imported c_str)

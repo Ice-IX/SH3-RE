@@ -67,7 +67,7 @@ void CMenu::Init(CIniFile *ini)
         unsigned int val = 0;
         if (!cmd)
             continue;
-        val = 0;   // set again in front of each read (sh3.exe stores 0 twice through eax, 0x4ad5cc / 0x4ad5dd)
+        val = 0;   // set again in front of each read (as sh3.exe)
         char *s = ini->GetPrivateProfileStringPtr(key, "MnID", "");
         if (sscanf(s, "0x%X", &val))
             m_cmdItem[cmd] = val;
@@ -94,8 +94,8 @@ void CMenu::Init(CIniFile *ini)
                 continue;
             }
             sprintf(msg, "GoBack for <%s> command will be ignored!!", SH3Commands::GetCommandName(cmd));
-            if (WriteMessage)       // the message is written out in this arm too (c2 merges the two copies
-                WriteMessage(msg);  // after the registers are chosen: sprintf keeps ebx, the scratch picks are sh3.exe's)
+            if (WriteMessage)
+                WriteMessage(msg);
             continue;
         } else {
             if (!*p)

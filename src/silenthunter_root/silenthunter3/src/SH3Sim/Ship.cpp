@@ -11,9 +11,7 @@
 #include "../Stability/Stability.h"
 static unit_ShipClass s_ShipClass;
 
-// The inline members of CSimAttached and CSimRotLink (SimParts.h), emitted with this object, the first
-// that uses them (the control surfaces' parts).  CSimAttached::IsKindOf was annotated in BoldsLauncher.cpp
-// (gap2) while no Ship code used it.
+// The inline members of CSimAttached and CSimRotLink (SimParts.h).
 // FUNCTION: SH3SIM 0x10006570 ?IsKindOf@CSimAttached@@
 // FUNCTION: SH3SIM 0x100065b0 ?GetClassID@CSimRotLink@@
 // FUNCTION: SH3SIM 0x100065c0 ?IsKindOf@CSimRotLink@@
@@ -163,13 +161,13 @@ void unit_Ship::CreateNet()
 // A control surface (rudders, diveplanes, wings): its named visual objects become rotating parts
 // (CSimRotLink, axes a and b, driven by the sine and cosine of the angle), one part on the unit
 // when none is found; the surface's height, the angles and the drag scaled by the mass.  The
-// slots hold the names before and the parts after (cast).   // FITTED
+// slots hold the names before and the parts after (cast).
 // FUNCTION: SH3SIM 0x10006f40
 void SAirWing::Attach(unit_Ship *unit, int a, int b)
 {
     int n;
     unsigned int i;
-    for (n = i = 0; i < 2; i++) {                               // FITTED form: the original zeroes i first
+    for (n = i = 0; i < 2; i++) {
         char *name = m_pObjects[i];
         m_pObjects[i] = 0;
         sObject *obj = SimFindNamed((sObject *)unit->target, name);
@@ -189,7 +187,7 @@ void SAirWing::Attach(unit_Ship *unit, int a, int b)
 }
 
 // An engine: the settings to SI units (hp -> W, rpm -> rad/s, kt -> m/s), the drag coefficient at
-// full power and speed, a value pointer per propeller.   // FITTED
+// full power and speed, a value pointer per propeller.
 // The coefficient C = P / ((v + 1) v^2) makes full power exactly balance the hull's front-rear
 // drag at max_speed; unit_Ship::Init then uses it as the hull's FR drag coefficient.
 // FUNCTION: SH3SIM 0x100070b0
@@ -244,9 +242,7 @@ float unit_Ship::GetWetArea(float *dir, float lo, float hi)
     return CSimUnit::GetWetArea(dir, lo, hi) + area;
 }
 
-// A propeller's turn rate as a fraction of its engine's maximum.   // FITTED helper: the original re-reads
-// m_pRecs and the record's owner for the ratio (an inline taking the unit and the index), but tests the owner
-// through the loop's strength-reduced pointer; written in the loop, cl hoists m_pRecs and clobbers ecx.
+// A propeller's turn rate as a fraction of its engine's maximum.
 inline float ShipRpmRatio(unit_Ship *s, int i)
 {
     return (float)fabs(s->m_pRecs[i].m_fEffRate) / s->m_pRecs[i].m_pOwner->m_f14;
@@ -275,7 +271,7 @@ float unit_Ship::vf39()
 
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
-// The first sub-object of obj of a class, else SimFindCtl's search (as Hydro.cpp's HydroFind).   // FITTED helper
+// The first sub-object of obj of a class, else SimFindCtl's search (as Hydro.cpp's HydroFind).
 inline sRuntimeInstance *ShipFind(sObject *obj, unsigned int id)
 {
     if (obj)
@@ -286,7 +282,7 @@ inline sRuntimeInstance *ShipFind(sObject *obj, unsigned int id)
 }
 
 // The first sub-object or controller of obj of a class, all three lists inline (as Submarine.cpp's
-// SubFind).   // FITTED helper
+// SubFind).
 inline sRuntimeInstance *ShipFindAll(sObject *obj, unsigned int id)
 {
     if (obj) {
@@ -311,10 +307,6 @@ inline sRuntimeInstance *ShipFindAll(sObject *obj, unsigned int id)
 // game), the rudders, the engine, the propellers (each a part turning by its shaft angle, on the
 // side of its x position, with the game's "@helix_bubbles" effect under it, not for airplanes),
 // the engines' force per propeller, then the bindings of the engine's gauges to the game's values.
-// Written in the twenty-third pass, enabled in the twenty-fourth (DIFF: 0x30 shorter than the original since
-// SimPosIn has its convention; the original keeps `this` in a stack slot and the record pointer in ebp in the
-// propeller loop, and aligns ShipFind's inlined loop).  Its .rdata (CSimRotAngle's vftable, "@helix_bubbles")
-// fits since the sim24 literal fixes (sh3sim.md, "Twenty-fourth pass").
 // FUNCTION: SH3SIM 0x10007450
 int unit_Ship::Init()
 {
@@ -397,7 +389,7 @@ int unit_Ship::Init()
 
 // A control surface's step: the angle towards the order at `speed`, then the water (or air, above
 // the surface) force on it along its normal, from the velocity at its point, scaled by the parts'
-// condition and limited to what stops the flow within dt; plus the propeller wash.   // FITTED
+// condition and limited to what stops the flow within dt; plus the propeller wash.
 // FUNCTION: SH3SIM 0x10007a00
 void SAirWing::Act(unit_Ship *unit, float speed, float dt)
 {
@@ -582,7 +574,7 @@ void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
 {
     if (m_Rudders.m_f20[0] != 0 && fabs(m_v2A0.v[2]) > 0.05f && m_v2AC.v[1] != 0 &&
         fabs(m_v2A0.v[2] / m_v2AC.v[1]) * 2 < 10000.0f) {
-        float w = (float)fabs(m_vW[1]);   // (P8: a float in memory, divided twice as the original)
+        float w = (float)fabs(m_vW[1]);
         sprintf(buf, "TCircle: %.1f m, %.1f deg, %.1f s", sqrt((double)(m_vV[0] * m_vV[0] + m_vV[2] * m_vV[2])) / w * 2,
                 atan2(m_v2A0.v[0], m_v2A0.v[2]) * 57.295784f, 6.283185f / w);
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
@@ -599,8 +591,8 @@ void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
     obj_Hydro::vf40(cam, x, y, buf);
 }
 
-// Wrap *v into [lo, hi) by whole periods, through the float mantissa (v in ecx in the original;
-// 24 callers: the turrets, the submarine's planes).   // our name
+// Wrap *v into [lo, hi) by whole periods, through the float mantissa (24 callers: the turrets, the
+// submarine's planes).   // our name
 // FUNCTION: SH3SIM 0x10008420
 void SimWrap(float *v, float lo, float hi)
 {
@@ -617,9 +609,7 @@ void SimWrap(float *v, float lo, float hi)
     }
 }
 
-// Move *v towards target by at most speed * dt; false when it is there (v in ecx in the original;
-// 13 callers).   // our name
-// FITTED inline (never inlined): its callers get no register knowledge of it (codegen-recipes.md item 39).
+// Move *v towards target by at most speed * dt; false when it is there (13 callers).   // our name
 // FUNCTION: SH3SIM 0x100084c0
 inline bool SimApproach(float *v, float target, float speed, float dt)
 {

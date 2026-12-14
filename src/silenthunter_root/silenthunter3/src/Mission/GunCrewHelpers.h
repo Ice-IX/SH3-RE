@@ -47,12 +47,12 @@ inline bool AnyGunCanAim(SSimAutoList* n, int type, float bearing)
 bool __cdecl IsSeaUnitClass(int cls);                       // 0x490920: warship, submarine or merchant
 float RelativeBearing(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x4b6f10 (MisEvTrigObj.cpp)
 // The deck gun crew picks the enemy ship that the gun can bear on, closest to beam-on.
-// FITTED helper (tenth sweep): SelectTargetInSights' body after the player test, with the owner as a parameter (see 0x4c2ab0 below)
+// SelectTargetInSights' body after the player test, with the owner as a parameter (see 0x4c2ab0)
 static inline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Ship* unit)
 {
     sUnitContact* best = 0;
     float bestAngle = 3.4028235e38f;
-    CEarthCoords pos(own->m_pos);   // copied from a parameter's member: cl knows it cannot alias pos, so one vptr store after the loads (sh3.exe 0x4c2aea..0x4c2b27)
+    CEarthCoords pos(own->m_pos);
     GetUnitHeading((unit_Ship*)unit);
     sUnitContact* c = g_pContactList;
     if (c) {
@@ -61,7 +61,7 @@ static inline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Ship* unit
                 continue;
             CCrewAI* ai = t->m_pOwner; if (c->m_side != ai->m_n124 || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
                 continue;
-            if ((float)pos.DistanceTo(c->m_samples[0].m_pos) >= CCrewAIConfig::ms_deckGunsRange)   // FITTED cast: sh3.exe 0x4c2bc6 fcomp [range] on the call result
+            if ((float)pos.DistanceTo(c->m_samples[0].m_pos) >= CCrewAIConfig::ms_deckGunsRange)
                 continue;
             unit_Ship* u = CrewUnit(ai);
             if (!u)
@@ -94,7 +94,7 @@ inline sRefTarget* ContactTarget(sUnitContact* c)
 }
 inline float FastSqrt(float x)
 {
-    int i = (*(unsigned int*)&x >> 1) + 0x1fbc4b00;   // unsigned shift: sh3.exe 0x4c3ad4 shr eax,1
+    int i = (*(unsigned int*)&x >> 1) + 0x1fbc4b00;   // unsigned shift
     return *(float*)&i;
 }
 

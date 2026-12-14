@@ -1,7 +1,6 @@
 // NavMap.cpp -- sh3.exe 0x4a3570-0x4a9d1f (TU boundaries: Menu/TU_MAP.md): the map views.
 // Image: sh3.exe.  The navigation map and the attack map; an overview of how they work is the comment block
-// after the MapQuad.cpp declarations below.  This file keeps its line count (blank padding lines; comments
-// replace blank lines or sit at line ends).  MenuStub.h is still included, unused.
+// after the MapQuad.cpp declarations below.  MenuStub.h is still included, unused.
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -140,7 +139,6 @@ char g_mapTime[] = "00:00";             // 0x53d070
 // selects the waypoint tool; CMD_Search_pattern_1..3 add a search pattern oriented by the own heading.
 
 // FUNCTION: SH3 0x004a3570
-//   (`inline': DrawAttackView keeps the angle in esi over the two calls and spills the first result, fableS4)
 inline float AngleDiff(float a, float b)
 {
     float d = b - a;
@@ -428,8 +426,7 @@ void CMapView::Recenter()
     Center(0.0, 0.0, 0, 1);
 }
 
-// FUNCTION: SH3 0x004a3eb0 (the selection sprite's half sizes reuse hw/hh: sh3.exe keeps its height in hh's frame slot
-//   and alpha in lx's; buf[128] in the else block)
+// FUNCTION: SH3 0x004a3eb0 (the selection sprite's half sizes reuse hw/hh)
 bool CMapView::DrawSymbol(sCamera* cam, float x, float y, char (*labels)[0x20], sMaterial* mat, float* color,
                           float* dir, bool selected, bool hover)   // symbol + heading line; selected / hovered: highlight and the 5 label lines; returns hovered
 {
@@ -502,7 +499,6 @@ bool CMapView::DrawMarker(sCamera* cam, float x, float y, float* color, bool tes
     return hit;
 }
 
-// u0/u1 are one array: sh3.exe keeps them in adjacent frame slots, u[0] below u[1] (was h/u1 swapped)
 // FUNCTION: SH3 0x004a4480
 void CMapView::DrawScale(sCamera* cam, long range)   // the scale strips along the four edges, textured so one stripe = `range' metres
 {
@@ -527,8 +523,6 @@ void CMapView::DrawScale(sCamera* cam, long range)   // the scale strips along t
     cam->EndDrawPrimitive();
 }
 
-// The y cell count is converted first, in its own statement (`fld sy; ftol' before `x0 / sx' at 0x4a473c,
-// stored in sy's slot); that also keeps cl from sharing a reciprocal 1/sx between the two fdivs.
 // FUNCTION: SH3 0x004a4620
 void CMapView::DrawGrid(sCamera* cam, float range, int width, float sx, float sy)   // fine grid: a line every `range' metres (`width' px), every sx-th / sy-th one darker
 {
@@ -583,7 +577,7 @@ void CMapView::DrawGrid(sCamera* cam, float range, int width, float sx, float sy
 #include "../game/GameInfoSensor.h"     // CGameInfoTorpedo: the torpedo list (s_head, m_next; sController::target)
 void DrawRotatedSprite(sCamera* cam, sMaterial* mat, float x, float y, float c, float s, Quat* color); // 0x447100
 
-// FUNCTION: SH3 0x004a4820 (origin components through float locals, each next to its own sum)
+// FUNCTION: SH3 0x004a4820
 void CMapView::DrawTorpedoes(sCamera* cam)   // the running torpedoes (game info list) as rotated sprites; world position * 10 = map metres
 {
     if (g_pMapBackground[4]) {
@@ -787,7 +781,7 @@ long CNavMapView::GetRange()
     return m_zooms[m_zoom] * m_width;
 }
 
-// FUNCTION: SH3 0x004a4ef0 (FITTED: the redundant `(float)(...)` around the four map-rect products puts the flags compare in sh3.exe's slot of the x87 chain)
+// FUNCTION: SH3 0x004a4ef0
 void CMapView::DrawCoarseGrid(sCamera* cam)   // the naval grid in degrees (map / 120000); sub-square labels from KriegZoom on
 {
     float r = (float)(m_mapRight * 8.333333e-06f);
@@ -821,7 +815,6 @@ void LerpVector(float* out, float* a, float* b, float t)
 }
 
 // FUNCTION: SH3 0x004a5050
-//   (not inlined into 0x4a5080 although /Ob2: noinline)
 bool IsUntrackedType(long cls)
 {
     if (cls == 105 || cls == 203 || cls == 306 || cls == 408)
@@ -888,7 +881,7 @@ static inline void SetMapLabel(char* dst, char* label, char* value)
     sprintf(dst, "%s%s", label, value);
 }
 
-// FUNCTION: SH3 0x004a51f0 (|speed| an inline argument; the time read into locals first (permute.py); 0x4a5210 is the `fill' path)
+// FUNCTION: SH3 0x004a51f0 (0x4a5210 is the `fill' path)
 char* GetContactLabels(sUnitContact* c, bool fill)   // the 5 label lines: class, course (compass name), speed class, report time, a name from the flags
 {
     if (!fill) {
@@ -904,7 +897,6 @@ char* GetContactLabels(sUnitContact* c, bool fill)   // the 5 label lines: class
     value = GetCompassName(f);   // GA-14: GetCompassName guards -inf / huge negative headings itself
     SetMapLabel(g_mapLabels[1], label, value);
     label = g_MenuStrings.GetString(0x837);
-    // |speed| as the argument: the implicit narrowing goes through sh3.exe's stack temp (0x4a530f)
     value = g_MenuStrings.GetString(g_ContactSettings.GetSpeedClass((float)fabs(c->m_samples[0].m_fSpeed), c->m_kind, c->m_type) + 0x84e);
     SetMapLabel(g_mapLabels[2], label, value);
     label = g_MenuStrings.GetString(0x834);
@@ -920,7 +912,6 @@ char* GetContactLabels(sUnitContact* c, bool fill)   // the 5 label lines: class
 }
 
 // FUNCTION: SH3 0x004a5440
-//   (not inlined into the ctor 0x4a81b0 although /Ob2: noinline)
 void CMapView::InitLayers()
 {
     m_bgLayer = 0;
@@ -1047,8 +1038,7 @@ sMaterial* LoadMapMaterial(char* tga, unsigned int w, unsigned int h, unsigned i
     return new sMaterial(color, 0, 0.0f, 0.0f, 0.0f, 0, tga ? LoadTgaTexture(tga, w, h, (char*)0) : 0, 0);
 }
 
-// FUNCTION: SH3 0x004a5a10 (fableX7: every quotient cast to float, the u quotients with a negated numerator:
-//   the cast is one op-269 node each, which sets the scheduler heights and the 81-node cut; no local, no device)
+// FUNCTION: SH3 0x004a5a10
 void CMapView::AddBitmap(char* tga, float x, float y, float r, float b, float u0, float v0, float u1, float v1,
                          int texW, int texH, int color, float border)   // map background + four mask strips around the map rect + the border lines
 {
@@ -1167,8 +1157,7 @@ void CMapView::DrawRuler(sCamera* cam, long range, int steps)   // the scale bar
     }
 }
 
-// FUNCTION: SH3 0x004a61a0 (frame from the packer rules: the scaled direction is one float d[3] (d[1] dead),
-//   buf[128] at function scope keeps its own slot below the CThickLine; FITTED declarations)
+// FUNCTION: SH3 0x004a61a0
 bool CMapView::DrawShape(sCamera* cam, float x, float y, char* label, sMaterial* mat, float* color, float* dir,
                          bool selected, bool hover)   // the unit's top-view tga rotated to its heading, sized by the zoom (2 / metres per pixel); selected: a 500 px heading line
 {
@@ -1304,7 +1293,7 @@ void CMapView::DrawTerrain(sCamera* cam)
         cam->DrawPrimitive(list, true);
         cam->EndDrawPrimitive();
         CFont* font = g_pMenuFonts->GetFont(4);
-        // (pixels per degree, an int: sh3.exe masks before the ceil calls and converts it once behind them)
+        // (pixels per degree, an int)
         int lonStep = FastFloatToInt((m_scrRight - m_scrLeft) / dLon);
         int i = (int)ceil(lonL);
         int iEnd = (int)ceil(lonR);
@@ -1317,7 +1306,6 @@ void CMapView::DrawTerrain(sCamera* cam)
             font->Render(cam, x, m_scrBottom, 20.0f, 12.0f, buf, 1, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
             x += lonStep;
         }
-        // (the first latitude line in its own variable: sh3.exe compares it in eax before the loop counter takes it)
         int latStep = FastFloatToInt((m_scrTop - m_scrBottom) / (latT - latB));
         int jEnd = (int)ceil(latT);
         int jFirst = (int)ceil(latB);
@@ -1344,8 +1332,6 @@ bool __cdecl IsLandType(int type);      // 0x467340
 int __cdecl GetUnitCategory(int type);  // 0x47b6b0
 // Utils.dll (Utils/GameplaySettings.h; called through its jmp thunk): +0x20 NoMapUpdate
 // FUNCTION: SH3 0x004a6c20
-//   Worker BM: `anySource = anySource || source' (bl/[esp+0x12] split), fill flags inline, block-scoped dir.
-//   Worker BN: own position through GetCursorX/GetCursorY (inlined under /Ob2): fixes the eax/ecx/edx rotation.
 //   The attack map's contacts: markers, unit symbols / shapes with heading and sensor arcs, and
 //   the player's own boat.
 void CMapView::DrawContacts(sCamera* cam, bool click)
@@ -1433,7 +1419,7 @@ void CAttackMapView::Project(float* v, float x, float z)
     v[0] = MapToScreenX(v[0] + x);
     v[2] = MapToScreenY(z + v[2]);
 }
-inline void Add3(float* o, float* a, float b[3]) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }   // FITTED (hB12)
+inline void Add3(float* o, float* a, float b[3]) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }
 // SetVec3: menubase.h
 inline int SignOf(float v)
 {
@@ -1446,9 +1432,9 @@ inline int RoundUpMinus1(float f)
     f += 8388608.0f;
     return (*(int*)&f & 0x7fffff) - 1;
 }
-inline void Scale3(float* o, float* a, float s) { o[0] = s * a[0]; o[1] = s * a[1]; o[2] = s * a[2]; }   // FITTED (hB12)
+inline void Scale3(float* o, float* a, float s) { o[0] = s * a[0]; o[1] = s * a[1]; o[2] = s * a[2]; }
 // TransformPoint's body (0x44c080: x, y, z, stored z, x, y) as the inline the spread loop expands; the transform is the
-// last parameter (fableS9: 37 aligned lines of DrawAttackView; 49 with it in front of `v', TransformPoint's own order)
+// last parameter.
 inline void XformPoint(float* out, float* v, Transform3D* tr)
 {
     float x = tr->m[0][0] * v[0] + tr->m[0][1] * v[1] + tr->m[0][2] * v[2] + tr->t[0];
@@ -1456,11 +1442,7 @@ inline void XformPoint(float* out, float* v, Transform3D* tr)
     float z = tr->m[2][0] * v[0] + tr->m[2][1] * v[1] + tr->m[2][2] * v[2] + tr->t[2];
     out[2] = z; out[0] = x; out[1] = y;
 }
-// STUB: SH3 0x004a7190 (fableS4: 219 -> 167 aligned lines here, 70 once WrapAngle's body is out of this TU: sh3.exe's c2
-//   does not know WrapAngle (the dead `tracks[0].angle' store in front of the call is kept and pushed from memory) and
-//   knows AngleDiff only as an inline (no register / x87 knowledge), so MakeMapQuad + WrapAngle are another object's;
-//   fableS8 (item 193, 1639 -> 1171 differing bytes): the early return + the first leg through `t0'; left: k in front of
-//   tracks[1].dir[0], dt in front of the forwarded a0 (both `fld / f.. st(1) / fstp st(0)'), the spread transform's orders)
+// FUNCTION: SH3 0x004a7190
 void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo track(s) of the TDC solution, see below
 {
     wpn_SubTorpedoSys* tubes = g_pSubWeapon ? ((unit_Submarine*)g_pSubWeapon->GetSelectionB())->m_pWeapons : 0;
@@ -1471,13 +1453,12 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
         int stern = tdc->IsSternTube(tube);
         bool spread = tdc->m_bManualSpeed && n > 1;
         amun_Torpedo* t = tdc->GetTorpedo(tube);
-        amun_LuTorpedo* torp = t && t->IsKindOf(LUTORPEDO_CLASSID) ? (amun_LuTorpedo*)t : 0;     // stored per arm (0x4a724a / 0x4a7250)
-        // an early return, not a block: `tracks' is then declared in the scope that assigns `torp', and c2 lets its stores
-        if (!(tdc->m_nSolution & (stern ? 2 : 1))) return;     // alias torp's vtable loads (fableS8, codegen-recipes item 193)
-            STorpTrack tracks[7]; STorpTrack* t0 = tracks;   // the first leg through a pointer: its fields get their numbers
-            int nTracks = torp ? 7 : 1;                      //   where the text names tracks[0] later (item 193 B)
+        amun_LuTorpedo* torp = t && t->IsKindOf(LUTORPEDO_CLASSID) ? (amun_LuTorpedo*)t : 0;
+        if (!(tdc->m_nSolution & (stern ? 2 : 1))) return;
+            STorpTrack tracks[7]; STorpTrack* t0 = tracks;   // t0: the first leg
+            int nTracks = torp ? 7 : 1;
             float origin[3];
-            origin[2] = tubes->m_fLimit[stern] * 0.1f;     // z first: the load is issued in front of the two zero stores
+            origin[2] = tubes->m_fLimit[stern] * 0.1f;
             origin[0] = 0.0f;
             origin[1] = 0.0f;
             float side = (float)SignOf(tubes->m_fLimit[stern]);
@@ -1490,22 +1471,21 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
             t0->a1 = t0->a0 + t0->angle;
             float len;   // the straight run: a pattern torpedo's first leg minus the turn (95 m per radian), else run time * speed (knots) * 0.515 (m/s per knot) - 7 m
             if (!spread && torp) {
-                len = (float)(torp->GetStraightRun() - (float)fabs(t0->angle) * 95.0f);   // the casts: a narrowing node per arm
-            } else                                                                              // (the next load is issued in front of `fmul 0.1', 0x4a73d1)
+                len = (float)(torp->GetStraightRun() - (float)fabs(t0->angle) * 95.0f);
+            } else
                 len = (float)(tdc->m_fRunTime[stern] * tdc->m_fTorpRunSpeed * 0.51499933f - 7.0f);
             len *= 0.1f;
             t0->pos[0] = t0->radius * side;
             t0->pos[1] = 0.0f;
-            t0->pos[2] = side * 10.0f * 0.1f + origin[2];     // fmul [1.0f] at 0x4a73fe (item 36)
+            t0->pos[2] = side * 10.0f * 0.1f + origin[2];
             float s = fastsin(t0->angle) * side;
             t0->dir[0] = fastcos(t0->angle) * side;
             t0->dir[1] = 0.0f;
             t0->dir[2] = s;
-            t0->start[0] = 0.0f;              // = origin[0], origin[1] (sh3.exe stores the constant 0,
-            t0->start[1] = 0.0f;              //   0x4a7470 / 0x4a747c)
+            t0->start[0] = 0.0f;              // = origin[0], origin[1]
+            t0->start[1] = 0.0f;
             t0->start[2] = t0->pos[2];
-            // mid = pos - radius * dir and end = len * perp(dir) + mid, each as a product pass and then a sum pass
-            // (the original keeps the first two products on the x87 stack and stores the third into its target)
+            // mid = pos - radius * dir and end = len * perp(dir) + mid
             t0->mid[0] = t0->radius * t0->dir[0];
             t0->mid[1] = t0->radius * t0->dir[1];
             t0->mid[2] = t0->radius * t0->dir[2];
@@ -1531,18 +1511,16 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                     pts[i][0] = -tracks[0].dir[2];
                     pts[i][1] = tracks[0].dir[1];
                     pts[i][2] = tracks[0].dir[0];
-                    // pts[i] = len * pts[i] + mid through pointer helpers (FITTED, hB12): sh3.exe re-reads every
-                    // pts[i][k] it has just stored (0x4a759c-0x4a75d8: fld len / fmul [esi-0x14] / fstp [esi-0x14]
-                    // ...), which the index form forwards in registers
+                    // pts[i] = len * pts[i] + mid
                     Scale3(pts[i], pts[i], len);
                     Add3(pts[i], tracks[0].mid, pts[i]);
                     a += step;
                 }
             } else if (torp) {   // a pattern-running torpedo (class 0xb383d103): turn onto the pattern course, then 5 more legs zig-zagging by the turn angle, leg spacing apart
-                float course = torp->Get128(); course = -(course * 0.017453292f);   // two steps: the next vtable load is issued in front of the fmul
+                float course = torp->Get128(); course = -(course * 0.017453292f);   // degrees -> radians, negated
                 float turn = torp->Get130(); turn = -(turn * 0.017453292f);
                 float d = AngleDiff(tracks[0].angle, course - turn);
-                if (d > AngleDiff(tracks[0].angle, turn + course))   // d first, then the second call (fcomp [d] / test ah, 5)
+                if (d > AngleDiff(tracks[0].angle, turn + course))
                     turn = -turn;
                 tracks[1].radius = torp->m_f120 * 0.1f;
                 float c = course - turn;
@@ -1551,27 +1529,21 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                 tracks[1].a0 = (2.0f - (t0->sign * tracks[1].sign * side + 1.0f) * 0.5f) * 3.1415925f
                              + t0->a1;
                 tracks[1].a1 = WrapAngle(c - t0->angle) + tracks[1].a0;
-                // dir through the vector setter and start through Copy3, as in the leg loop below (fableS6:
-                // 98 -> 66 aligned lines; the element-wise stores had other orders around the dir / start stores)
                 SetVec3(tracks[1].dir, fastcos(tracks[1].angle), 0.0f, fastsin(tracks[1].angle));
                 float k = tracks[1].sign * tracks[1].radius;
                 Copy3(tracks[1].start, t0->end);
-                // (the first leg's end through t0 here: its fields are then numbered at the label call at the end of the
-                // function, behind tracks[0].mid: `fld end[2] / fadd mid[2]' in the first leg's sum pass, fableS8)
-                // pos / mid through the by-value vector setter (arguments right to left: z first, x last, then the
-                // stores 0, 1, 2; sh3.exe 0x4a77c4 .. 0x4a7882), fableS4
                 SetVec3(tracks[1].pos, k * t0->dir[0] * side + t0->end[0], t0->end[1], t0->dir[2] * k * side + t0->end[2]);
                 SetVec3(tracks[1].mid, tracks[1].pos[0] - tracks[1].dir[2] * k * side, t0->end[1], k * tracks[1].dir[0] * side + tracks[1].pos[2]);
                 LerpVector(tracks[1].end, tracks[1].mid, tracks[1].dir, torp->Get12C() * 0.05f);
                 course = (1.0f - side * 0.5f) * 3.1415925f + course;
-                float sv = fastsin(course);             // the sine first, scaled behind the cosine call (0x4a7883)
+                float sv = fastsin(course);
                 v[0] = fastcos(course) * 100.0f;
                 v[1] = 0.0f;
                 v[2] = sv * 100.0f;
                 VecAdd(v, v, tracks[1].mid);
-                float dt = turn + turn;         // a variable of its own (numbered behind tracks[1].sign: `fst [dt] / fmul [sign]')
+                float dt = turn + turn;
                 float off = dt * tracks[1].sign * side >= 0.0f ? 3.1415925f : 0.0f;
-                // the legs: the loop runs on `cur' (sh3.exe's base is &cur[-1].end[2], the source of the start copy)
+                // the legs
                 STorpTrack* cur = &tracks[2];
                 for (int i = 0; i < 5; i++, cur++) {
                     STorpTrack* prev = cur - 1;
@@ -1590,7 +1562,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                     off = 3.1415925f;
                 }
             }
-            float ox = GameScene()->m_loader->root->local.t[0] * 10.0f;   // read in place: no `add eax, 0x5c' (0x4a7a45)
+            float ox = GameScene()->m_loader->root->local.t[0] * 10.0f;
             float oz = GameScene()->m_loader->root->local.t[2] * 10.0f;
             Project(origin, ox, oz);
             int i;
@@ -1603,10 +1575,10 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
             if (spread) {
                 for (i = 0; i < n; i++) {
                     float* p = pts[i];
-                    XformPoint(p, p, &m_xform);            // Project's statements with the transform inline (z stored first and read back)
+                    XformPoint(p, p, &m_xform);            // Project's statements with the transform inline
                     p[0] *= 10.0f;
                     p[1] *= 10.0f;
-                    float z = p[2] * 10.0f; p[2] = z;       // the scaled z in a local (`fst [z] / fstp [esi]', 0x4a7b85)
+                    float z = p[2] * 10.0f; p[2] = z;
                     p[0] = MapToScreenX(p[0] + ox);
                     p[2] = MapToScreenY(z + oz);
                 }
@@ -1686,8 +1658,8 @@ void CMapView::DrawSensorArcs(sCamera* cam, sUnitContact* c, float x, float y)  
     }
 }
 
-// FUNCTION: SH3 0x004a81b0 (worker BN: +0x2c is set from the viewport height `h', not from `width'
-//   (behaviour fix); the end is the inlined SetScreenRect, whose Center call stays virtual)
+// FUNCTION: SH3 0x004a81b0 (+0x2c is set from the viewport height `h', not from `width'; the end is the
+//   inlined SetScreenRect, whose Center call stays virtual)
 CMapView::CMapView(int id, CIniFile* ini, int width)
 {
     m_60 = 0.0;
@@ -1847,8 +1819,6 @@ char* CNavMapView::GetName()
 }
 
 // FUNCTION: SH3 0x004a8990
-//   Worker BK: the inline IsKindShown gives the `setne al; test al,al' arm (a plain ternary gave setne cl).
-//   Worker BN: own position through GetCursorX/GetCursorY (inlined under /Ob2), as in DrawContacts.
 //   Navigation map contacts (as DrawContacts 0x4a6c20 plus sensor arcs) and the own boat.
 static inline bool IsKindShown(sUnitContact* c, bool distant) { if (c->m_kind == 3) return true; if (distant) return c->m_kind == 2 || c->m_kind == 0; return c->m_kind != 0; }
 void CNavMapView::DrawUnits(sCamera* cam, bool click)
@@ -1916,7 +1886,7 @@ void CNavMapView::DrawUnits(sCamera* cam, bool click)
 // FUNCTION: SH3 0x004a8df0
 //   = CMapView::`scalar deleting destructor'
 
-// FUNCTION: SH3 0x004a8e40 (fable2: the store per case (c2 merges the two tails after RegForTemp, so each copy's g_mapViews load is a rotation pick), `new CMapView*[n]' (operator new[]'s size parameter), `i' declared after the count is read: codegen-recipes item 147)
+// FUNCTION: SH3 0x004a8e40
 int CreateMapViews(char* cfg, CTerrainMaps* maps)
 {
     char key[32];
@@ -1943,8 +1913,7 @@ int CreateMapViews(char* cfg, CTerrainMaps* maps)
 }
 
 // FUNCTION: SH3 0x004a8fa0
-//   = CAttackMapView::`scalar deleting destructor' (calls ~CMapView: the implicit
-//   ~CAttackMapView is ICF-folded into it)
+//   = CAttackMapView::`scalar deleting destructor' (calls ~CMapView)
 
 CNavMapView::~CNavMapView()
 {
@@ -1982,9 +1951,6 @@ void CNavMapView::Draw(void* cam)   // tool step = 5 grid cells (range * 5 metre
 }
 
 // FUNCTION: SH3 0x004a9190
-//   (zero sPoint tails are memsets, recipe 17; `/ m_zooms[m_zoom]' gives `fdiv st(1)' (worker BO).  fableS8, item 193: the
-//   texture test is a `continue', so w / h / c / pts live in the scope that assigns `tex' and their stores order
-//   against its loads (w stored at once); the label dates are two locals behind a `continue' of the box test)
 //   The location layer: the terrain's land locations (Locations.cfg, a std::multimap) as rotated
 //   tga quads, then the mission's location labels (unit class 0x197) shown at the current date.
 void CMapView::UpdateLayers(float l, float t, float r, float b)
@@ -2102,8 +2068,7 @@ void CMapView::UpdateLayers(float l, float t, float r, float b)
 //   = CDrawingText::`scalar deleting destructor' (local vtable 0x529364)
 
 // FUNCTION: SH3 0x004a9a60
-//   (the centre is read into float locals: sh3.exe loads each double once and consumes it at its second use.
-//   The (double) divisors stop cl's reciprocal CSE (the original divides 8 times); 1/120000 is the double 8.333333333333334e-06 (worker BO fix))
+//   (the (double) divisors keep the eight divisions of the original; 1/120000 is the double 8.333333333333334e-06)
 void CMapView::Center(double x, double z, bool absolute, bool update)   // set / move the centre (metres), clamp to +-180 / +-90 degrees, rebuild the transforms; update: terrain + locations
 {
     if (absolute) {
@@ -2159,10 +2124,7 @@ void CMapView::Center(double x, double z, bool absolute, bool update)   // set /
     }
 }
 
-// The TU's globals (.bss 0x5543e8-0x554530, all of this object's range).  Zero-initialised definitions keep
-// their definition order in .bss (docs/cl-data-order.md, second group), so they are written in address order;
-// cl's 8-byte alignment of the arrays gives the two gaps of the original (0x5543ec, 0x55448c).  fableL2: no
-// object defined them (11 of the link's absolute fillers).
+// The TU's globals (.bss 0x5543e8-0x554530), in address order (gaps at 0x5543ec and 0x55448c).
 CTerrainPal* g_pTerrainPal = 0;             // 0x5543e8
 sMaterial* g_mapIcons[5][4] = { 0 };        // 0x5543f0
 sMaterial* g_pMapBackground[9] = { 0 };     // 0x554440

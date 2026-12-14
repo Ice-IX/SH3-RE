@@ -67,11 +67,8 @@ public:
     CShowAllCmd* m_pShowAll;            // +04
     CMinSpawnRadiusCmd* m_pMinSpawn;    // +08
 
-    CMisConsole();      // inline, defined in MisConsole.cpp before Shutdown (FITTED, emission order:
-    // compiled there, the two inline bodies emit the CMisConsole and IInit vftables, so IInit::vf01
-    // 0x4c9a40 lands between CMinSpawnRadiusCmd::Execute and Shutdown as in sh3.exe; in the class
-    // they emitted them at the header)
-    ~CMisConsole();     // inline, MisConsole.cpp (same)
+    CMisConsole();      // inline, defined in MisConsole.cpp
+    ~CMisConsole();     // inline, MisConsole.cpp
 
     virtual bool Init();
     virtual bool Shutdown(int);

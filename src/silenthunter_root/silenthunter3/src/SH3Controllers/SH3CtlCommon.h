@@ -6,7 +6,6 @@
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 
-// (FLD, the raw field macro, is gone: cleanup C5)
 
 // out = tr * v (cdecl, 0x10003790; defined in an earlier TU, as in CameraBehavior.act's
 // AxisRender.cpp; name not attested)
@@ -20,8 +19,7 @@ void TransformPoint(float *out, Transform3D *tr, float *v);
 // sea object m_water (CWaterObject) gives the wave height (GetHeight, slot 17).
 #define GAMEROOT_CLASSID 0x775ABC28
 
-// FITTED: gives CInstanceProp properties their local vtable copy (or CInstanceProp had an in-class
-// constructor in the client view, as CCopyProp); used by EffectChoices, Focusable3DObj, ...
+// Gives CInstanceProp properties their local vtable copy; used by EffectChoices, Focusable3DObj, ...
 class EffInstanceProp : public CInstanceProp
 {
 public:
@@ -30,19 +28,18 @@ public:
         : CInstanceProp(name, typeName, comment, offset, list, resolved, child, next) {}
 };
 
-// FITTED (not attested): trivial subclasses whose inline constructors give `new sGeometry(list)` and
-// `new sMaterial(...)` the original's local vtable copies (0x100156e0 / 0x100156b4; their `??_G`s
-// 0x10003240 / 0x10003220, emitted by BirdCtrl, call the imported destructors), as EffInstanceProp does.
+// Trivial subclasses (not attested) of sGeometry and sMaterial with inline constructors, as
+// EffInstanceProp does.
 class LocalGeometry : public sGeometry
 {
 public:
-    inline LocalGeometry(sRuntimeInstance **list) : sGeometry(list) {}   // FITTED __forceinline
+    inline LocalGeometry(sRuntimeInstance **list) : sGeometry(list) {}
 };
 class LocalMaterial : public sMaterial
 {
 public:
     inline LocalMaterial(unsigned int c, unsigned int a, float f0, float f1, float f2, unsigned int u, sTexture *t, sRuntimeInstance **list)
-        : sMaterial(c, a, f0, f1, f2, u, t, list) {}   // FITTED __forceinline
+        : sMaterial(c, a, f0, f1, f2, u, t, list) {}
 };
 
 // The watch interface of WatchMan/WatchOfficer (their second base, at +0x40); the slot names come
@@ -62,8 +59,8 @@ public:
 // the interface of a WatchMan or WatchOfficer instance (both: sController, then IWatchMan; WatchMan.h)
 #define WATCHMAN_IFACE(inst) static_cast<IWatchMan *>(static_cast<WatchMan *>(inst))
 
-// The TUs' `template <> X::rtClass SH3CTL_RTCLASS_INIT;` lines (EngAlloc __LINE__s follow, so the line stays one
-// line): VS2022 needs the initializer to make the explicit specialization a definition; VC7.1 took it as one.
+// The TUs' `template <> X::rtClass SH3CTL_RTCLASS_INIT;` lines: VS2022 needs the initializer to make the
+// explicit specialization a definition; VC7.1 took it as one.
 #if _MSC_VER >= 1900
 #define SH3CTL_RTCLASS_INIT {}
 #else

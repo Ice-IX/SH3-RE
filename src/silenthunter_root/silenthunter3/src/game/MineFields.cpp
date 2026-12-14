@@ -1,8 +1,8 @@
-// MineFields.cpp (name guessed; split from Locations.cpp by fableL11: sh3.exe has two objects here) - mine fields
+// MineFields.cpp (name guessed; split from Locations.cpp: sh3.exe has two objects here)
 // and anti-submarine nets (CNetItem, CMineItem, CMineFields, CNets).
 // Code 0x50b660-0x50cd3f (sh3.exe piece A, game library).  The std::multimap code
 // is instantiated from VC7.1's <xtree> (the only C++ EH frames of the piece: the try/catch(...) in _Tree::_Buynode, compiled without /EHsc).
-#include "../Kernel/Kernel.h"   // in front of Locations.h's <map>: the engine's inline operator delete is then defined before <stdexcept>'s classes and their ??_G do not wait for it (sh3.exe: ??_Gout_of_range 0x50b660 is the object's first function; fableL20)
+#include "../Kernel/Kernel.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -13,15 +13,10 @@
 #include "Locations_decls.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixMineDepthBand, 0)   // A3-G2-05 (user decision: default 0)
- // FITTED (emission order, fableL20): sh3.exe's object: ??_Gout_of_range, CNetItem::Place, the tree's node constructor 0x50b700, CMineItem::Place, the tree members up to the range erase, then the file from Clear on in one walk. What these functions wait for in the original is not known.
 // The _Buynode copies of MineMap (0x50bb10/0x50bbc0) and LocationMap (0x50cf80/0x50d030)
-// survive; NetMap's were folded into MineMap's.  The four are byte-identical, so they are
-// instantiated here first, in that order, to make sh3match bind the annotations to them.
-// (They precede the annotation block below: sh3match's tie-break then follows annotation
-// order instead of the distance to the first `_Insert(`/`insert(` line, which bound the
-// LocationMap copies to the MineMap addresses.)
+// survive; NetMap's were folded into MineMap's.
 
-// Template / compiler generated code emitted in this TU (bound by sh3match.py):
+// Template / compiler generated code emitted in this TU:
 // FUNCTION: SH3 0x0050b660 std::out_of_range::`scalar deleting destructor'
 // FUNCTION: SH3 0x0050b9b0 std::_Tree<multimap<int,CMineItem*> traits>::_Lrotate (ICF: all three trees)
 // FUNCTION: SH3 0x0050ba10 std::_Tree<...>::_Rrotate (ICF: all three trees)
@@ -77,7 +72,7 @@ void CNetItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
 // it lies inside the circle; depth = m_fHeightMin + (-0.5..0.5) * (m_fHeightMax - m_fHeightMin) as
 // coded.  The random generator is seeded with the grid key, so a field looks the same every time
 // its sector is rebuilt.
-// FUNCTION: SH3 0x0050b740 (fableB7: the mine position is a local CEarthCoords (sh3.exe's frame has its 0x20 bytes: x +8, z +0x10, y +0x18, the vptr store is dead) and the object position goes through SetVector(float *): the flag store stays behind the three float stores, minDepth has a memory home)
+// FUNCTION: SH3 0x0050b740
 void CMineItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
 {
     double spacing = m_owner->m_fDensity;
@@ -189,7 +184,7 @@ void CMineFields::AddLine(double x0, double z0, double r0, double x1, double z1,
         r = rn;
         CMineItem *item = new CMineItem;
         item->m_gridX = GridX((int)x);
-        int &gy = item->m_gridY;   // FITTED: indirect store, gridX reloaded for the key (as CMineFields::Load)
+        int &gy = item->m_gridY;
         gy = GridY((int)z);
         item->m_key = LOC_GRID_KEY(item->m_gridX, item->m_gridY);
         item->m_x = x;
@@ -205,7 +200,7 @@ void CMineFields::AddLine(double x0, double z0, double r0, double x1, double z1,
     }
     CMineItem *item = new CMineItem;
     item->m_gridX = GridX((int)x1);
-    int &gy = item->m_gridY;   // FITTED: indirect store (as above)
+    int &gy = item->m_gridY;
     gy = GridY((int)z1);
     item->m_key = LOC_GRID_KEY(item->m_gridX, item->m_gridY);
     item->m_x = x1;
@@ -252,7 +247,7 @@ void CNets::Load(CMission *units)
                 item->m_x = ux * d + x0;
                 item->m_z = d * uz + z0;
                 int z = (int)item->m_z;
-                int &gx = item->m_gridX; gx = GridX((int)item->m_x);   // FITTED: indirect grid stores, both reloaded for the key
+                int &gx = item->m_gridX; gx = GridX((int)item->m_x);
                 int &gy = item->m_gridY; gy = GridY(z);
                 item->m_key = LOC_GRID_KEY(item->m_gridX, item->m_gridY);
                 item->m_heading = rot;
@@ -287,7 +282,7 @@ void CNets::Load(CMission *units)
                 item->m_x = ux * d + a->m_dX;
                 item->m_z = d * uz + a->m_dZ;
                 int z = (int)item->m_z;
-                int &gx = item->m_gridX; gx = GridX((int)item->m_x);   // FITTED: as in the first segment
+                int &gx = item->m_gridX; gx = GridX((int)item->m_x);
                 int &gy = item->m_gridY;
                 gy = GridY(z);
                 item->m_key = LOC_GRID_KEY(item->m_gridX, item->m_gridY);
@@ -318,7 +313,7 @@ void CMineFields::Load(CMission *units)
         CWaypoint *wp = unit->m_waypoints.m_data[0];
         int z = (int)wp->m_dZ;
         item->m_gridX = GridX((int)wp->m_dX);
-        int &gy = item->m_gridY;   // (indirect store: gridX is reloaded after it, codegen-recipes 5)
+        int &gy = item->m_gridY;
         gy = GridY(z);
         item->m_key = LOC_GRID_KEY(item->m_gridX, item->m_gridY);
         item->m_x = wp->m_dX;
@@ -353,5 +348,4 @@ CNets::CNets(CMission *units)
 {
     Load(units);
 }
- // FITTED (emission order, see line 14)
 // FUNCTION: SH3 0x0050b700 std::_Tree_nod<map<int, CMineItem*>>::_Node::_Node (STL instance emitted here)

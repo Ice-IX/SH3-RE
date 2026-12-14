@@ -272,10 +272,7 @@ void DrawDial(sCamera* cam, MenuItem* item, float value, float scale, float alph
     float v;
     float du;
     float dv;
-    float rgb[3];   // the tint scaled by `scale`: sh3.exe keeps r, g, b in three adjacent frame slots
-    // (an array, codegen-recipes item 68); the half width `du * 0.5f` is written at each use, not
-    // kept in a local (a named local is computed ahead of the first vertex: other schedule and
-    // frame order).
+    float rgb[3];   // the tint scaled by `scale`
     item->GetAbsPos(&x, &y);
     sMaterial* mat = item->m_mats[0];
     sTexture* tex = mat->textures[0];
@@ -653,7 +650,7 @@ char* GetCompassName(float heading)
 // sh3.exe.  Returns a static buffer.
 // FUNCTION: SH3 0x00448aa0
 char* FormatPosition(double x, double y, bool grid)
-{   static char g_PositionText[0x80];   // 0x547268: a function-local static (its own .bss section after the TU's .bss, behind g_MarkerMaterial, codegen-recipes item 9); only this function uses it
+{   static char g_PositionText[0x80];   // 0x547268: a function-local static; only this function uses it
     g_PositionText[0] = 0;
     float fx = MapUnitsToDeg(x);
     float fy = MapUnitsToDeg(y);

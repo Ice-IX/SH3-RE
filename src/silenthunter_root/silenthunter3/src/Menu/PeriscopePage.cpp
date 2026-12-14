@@ -9,7 +9,7 @@
 #include "../SH3/_pending_game_decls.h"
 #include "Periscope.h"
 #include "MenuStub.h"
-extern const float g_pp5298b8 = -1e10f;   // FITTED (fableL7): the object's plain .rdata is one -1e10f at 0x5298b8 that no code reads, in front of the first literal "x0" (the TDC "unset" value, MisTDC.obj's 0x529e88: a named header constant whose uses fold; name unknown)
+extern const float g_pp5298b8 = -1e10f;   // the object's .rdata: one -1e10f at 0x5298b8 that no code reads (the TDC "unset" value, as MisTDC.obj's 0x529e88; name unknown)
 // SH3 (Game.cpp; same declarations as SH3/Pages/PagesF_ext.h)
 bool IsPageActive(unsigned id);                                                  // 0x402b00
 sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50

@@ -10,7 +10,7 @@
 class CGSSettings
 {
 public:
-    CGSSettings() {}           // FITTED: in-class (an implicit one has no IL position and defers the derived constructors)
+    CGSSettings() {}
     virtual int GetType();
     virtual ~CGSSettings() {}
 };

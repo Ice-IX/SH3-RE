@@ -1,9 +1,6 @@
 // DefaultIDManager.cpp - the default ID manager (a TIDManager<IBaseObject>) and the
 // exported SIDNet comparison/reset.  MessageNet.dll 0x10005940-0x10005aba: a separate object
-// linked after Message.obj.  In Message.obj these functions would be compiled before the
-// end-of-object phase; the original has them after GetDefaultMessenger (the last function
-// of Message.obj's last end sweep), and its TIDManager vftable follows CMessenger's in
-// .rdata.  This TU is one of the two "extra" C++ objects of the Rich header.
+// linked after Message.obj (one of the two "extra" C++ objects of the Rich header).
 // The default ID manager is what the game uses unless it installs its own: 0x1000 initial
 // slots, no current world (0xFF), one world (SimData.dll also creates and releases ID
 // managers through IIDManager's protected statics, IMessageNet.h).

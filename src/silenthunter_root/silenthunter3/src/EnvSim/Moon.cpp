@@ -69,7 +69,7 @@ void Moon::AfterRender(sCamera *cam, Transform3D *tr, bool render)
     sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x10004e10
 // Moon::Clone
 // FUNCTION: ENVSIM 0x10004e50

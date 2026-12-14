@@ -82,7 +82,7 @@ public:
     float    m_fSurface;                    // +0x2C0  "surface"
     float    m_fNoise;                      // +0x2C4  "noise"
 
-    amun_Bold(sRuntimeInstance **list, sObject *owner);   // 0x1001eb20 (this esi)   // FITTED noinline
+    amun_Bold(sRuntimeInstance **list, sObject *owner);   // 0x1001eb20
     amun_Bold(amun_Bold &other) : obj_Hydro(other)
     {
         m_pBubbles = other.m_pBubbles;
@@ -90,7 +90,7 @@ public:
         m_fSurface = other.m_fSurface;
         m_fNoise = other.m_fNoise;
     }
-    inline virtual ~amun_Bold()   // FITTED forceinline (inlined in its ??_G in the original)
+    inline virtual ~amun_Bold()
     {
         if (m_p)
             delete m_p;

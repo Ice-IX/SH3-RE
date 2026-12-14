@@ -1,5 +1,5 @@
 // Terrain_decls.h - sh3.exe-side things Terrain.cpp uses that are owned by other TUs or
-// pieces (names are guesses; sh3match infers the addresses from the relocations).  Part of
+// pieces (names are guesses).  Part of
 // the sh3.exe game library sources (Terrain.cpp only).
 #ifndef TERRAIN_DECLS_H
 #define TERRAIN_DECLS_H

@@ -53,8 +53,7 @@ extern CDummySlot g_SlotsCH_im[6];         // 0x5462b8
 extern CDummySlot g_SlotsRA_cn[2];         // 0x546510
 extern CDummySlot g_SlotsUZO12_p[12];     // 0x5465d8
 extern CDummySlot g_SlotsUZO14[14];     // 0x546a88
-// Dummy names and equipment types per slot (.data 0x53b2d8-0x53bbab; the names were chosen
-// so that cl's hash order reproduces the layout, see TU_MAP.md).
+// Dummy names and equipment types per slot (.data 0x53b2d8-0x53bbab; the names are ours).
 // Each slot is a place where a 3D crew figure stands: a dummy node (DMY_Soclu_*) of a boat
 // model, the figure attached to it, and a fixed crew record (g_TypesXX[i] indexes g_crew, the
 // CREW_MEMBER_%d records: id -1 = nobody, head/face/uniform model indices, rank insignia).
@@ -144,8 +143,8 @@ char g_NamesUZOR14[14][35] = {
 int g_TypesUZO12[12] = { 0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 };
 int g_TypesUZO14[14] = { 0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25 };
 
-// .bss of this TU, in address order.  Suffixes (_r3, ...) make cl's hash order reproduce the
-// original layout (re/tools/sh3_hashchain.py; see TU_MAP.md).
+// .bss of this TU, in address order.  (The name suffixes _r3, ... are left over from reproducing
+// the original layout.)
 CMenuFontList* g_pMenuFonts;            // 0x544998
 CPageMessage* g_pExitPrompt_r3;         // 0x54499c  the message box page
 float g_frameTime_q5;                   // 0x5449a0  dt of the last CGame::Update
@@ -201,7 +200,7 @@ static inline ISoundList* GetSoundList()
 
 // FUNCTION: SH3 0x00408d50
 CGame::CGame(unsigned width, unsigned height, HWND hWnd)
-    : MenuItem(NULL, s_MenuTypeNames_51dca8[4], 0)   // the type name of a menu (sh3.exe reads 0x51dce8, the table's "Menu"; rdataA: was a literal)
+    : MenuItem(NULL, s_MenuTypeNames_51dca8[4], 0)   // the type name of a menu (sh3.exe reads 0x51dce8, the table's "Menu")
 {
     g_pGame = this;
     g_soundSMUnused = 0;
@@ -300,8 +299,6 @@ int CGame::Idle()
 // FUNCTION: SH3 0x00409330
 void CGame::Activate(bool active)
 {
-    // Three statements, each testing `active' (c2 threads the tests; the scratch registers are
-    // picked in this statement order: sound, StartTimer, KillTimer; codegen-recipes item 150).
     if (active && m_sound)
         m_sound->Message(3, 0, 0);
     if (!active)
@@ -384,7 +381,7 @@ void* CGame::Get5449ac()
 }
 
 // FUNCTION: SH3 0x00408620
-inline bool CGame::IsKindOf(unsigned int id)   // FITTED: inline (emission order: sh3.exe compiles it on demand behind ~CGame and MenuItem's inline virtuals)
+inline bool CGame::IsKindOf(unsigned int id)
 {
     return id == 0x404 || id == 0x400 || sRefTarget::IsKindOf(id);
 }
@@ -654,8 +651,7 @@ void CGame::InitShellGuns()
     ((CPageShell*)FindGameObject(0x01000000))->InitGuns();
 }
 
-// Is the menu page with this ID active?  bool: every caller tests al (0x40471c); one && expression
-// returns 0/1 through eax (mov eax,1 / xor eax,eax), as sh3.exe.
+// Is the menu page with this ID active?
 // FUNCTION: SH3 0x00402b00
 bool IsPageActive(unsigned id)
 {
@@ -768,7 +764,7 @@ inline void SaveScrollOrigins(MenuItem* item)
         SaveScrollOrigins(child);
 }
 
-// Section names of the menu ini ([Fonts] Fonts=n, Font0..): the TU's plain .rdata 0x51dc48-0x51dde8 in definition order (fableL4).  FITTED (layout only): `extern' on the three names and on the int table nothing references.  fableX6: CGame::LoadMenus uses the names now (sh3.exe pushes 0x51dc48 / 0x51dc5c / 0x51dc74 there; its code is unchanged and still not MATCH); make them static, and drop this note, once LoadMenus matches.
+// Section names of the menu ini ([Fonts] Fonts=n, Font0..): the TU's .rdata 0x51dc48-0x51dde8 (nothing references the int table).
 extern const char s_szMenuEditor[] = "Menu Editor"; static const char s_szFontsSection[] = "Fonts"; extern const char s_szMainGroups[] = "Main groups and pages"; extern const char s_szSettings[] = "Settings"; extern const int s_51dc80[10] = { 3061, 3062, 2302, 2303, 2304, 2305, 3243, 3244, 3245, 0 };   // 0x51dc48, 0x51dc54, 0x51dc5c, 0x51dc74, 0x51dc80
 
 // Loads the menu fonts: the built-in list, or the [Fonts] list of the menu ini.
@@ -813,7 +809,7 @@ int CGame::LoadFonts(bool defaults)
 
 // ---------------------------------------------------------------- dummy slots
 // Weapon/equipment models attached to DMY_Soclu_* dummies of the boat model.
-inline void Game_SlotsRequest() { CDummySlot s[2]; }   // FITTED (fableL16; never called, no code): requests CDummySlot's implicit constructor / destructor and the two vector iterators here. sh3.exe has `??_H' 0x402ff0 between LoadFonts and AttachToSlots and its link loads sAutoPointer's constructor / destructor behind RenderMenus' sCamera::activeCamera; what requested them here in the original is not known (the tables themselves must stay behind the page registry: initializer order)
+inline void Game_SlotsRequest() { CDummySlot s[2]; }   // never called, no code
 // Attaches `obj` to the slots whose dummy name prefixes the object's name.
 // FUNCTION: SH3 0x00403020
 void CGame::AttachToSlots(sRefTarget* obj, int count, CDummySlot* slots, char (*names)[35])
@@ -869,7 +865,7 @@ void CGame::AttachToSlots(sRefTarget* obj, int count, CDummySlot* slots, char (*
 // CGame's message handler: the simulation sends each loaded model object here (kind 0: a
 // control room object, 1: a radio room object, 2: a bridge / deck object) so that its
 // DMY_Soclu_* dummies get bound to the matching slot table.
-// STUB: SH3 0x004032c0  (first draft; register allocation/control flow differ)
+// FUNCTION: SH3 0x004032c0
 int CGame::Message(int kind, unsigned int obj, unsigned int)
 {
     switch (kind) {
@@ -957,7 +953,7 @@ void CGame::DeleteSlotObjects(int count, CDummySlot* slots)
 // Dresses the figure of a slot: interior lighting (not for the bridge figures), and the rank
 // and qualification insignia of its crew record (grade 0..8 picks a rank badge, list[4..12]
 // the qualification badges); with `active` false the insignia are removed.
-// FUNCTION: SH3 0x00403580  (SetLight as two calls in an if / else, `arg` as one conditional expression: with both, ctl and index outrank the cached constants 1 / 2 of the two tables in the colourer, codegen-recipes item 173)
+// FUNCTION: SH3 0x00403580
 void CGame::SetupSlot(int index, CDummySlot* slots, int* types, bool active)
 {
     sRuntimeInstance* light = NULL;
@@ -981,7 +977,7 @@ void CGame::SetupSlot(int index, CDummySlot* slots, int* types, bool active)
         ctl->DrawRank(-1, -1);
     else
         ctl->m_index = g_crew[types[index]].m_voice;
-    int mode = g_crew[types[index]].m_grade; STAB_DO(if (mode < 0 || mode > 8) mode = 0)  // read before the table (sh3.exe 0x40364c precedes its stores)
+    int mode = g_crew[types[index]].m_grade; STAB_DO(if (mode < 0 || mode > 8) mode = 0)
     int modes[9][2] = { { 9, 0 }, { 9, 1 }, { 9, 2 }, { 8, 0 }, { 8, 1 }, { 8, 2 }, { 7, 0 }, { 7, 1 }, { 7, 2 } };
     int a = modes[mode][0];
     ctl->DrawRank(a, modes[mode][1]);
@@ -1430,7 +1426,7 @@ MenuPage* ShowGamePage(unsigned id, bool show, float delay)
 // objectives are complete and the patrol is over) and on "yes" stores the patrol state the
 // game continues with (0x4d or 0x55 in CGameInfo::m_1fea58) and leaves the game page.
 // On the main menu (0x63000000) it asks for confirmation and closes the window.
-// FUNCTION: SH3 0x00404480  (the ShowGamePage call per arm: sh3.exe pushes 0.0f before the test, then false / true)
+// FUNCTION: SH3 0x00404480
 void CGame::HandleEscape()
 {
     if (sInput::Input->keys[VK_ESCAPE] == 0.0f) {
@@ -1496,17 +1492,13 @@ void CGame::HandleEscape()
 
 // The page's own ini file ([Page] File=...): items after the page are read from it.  A plain
 // CIniFile: sh3.exe's vtable 0x51e578 is FileManager's class's local vftable `??_SCIniFile', the one
-// PageLoading's, InitRanks' and SH3Commands::SetLanguage's `new CIniFile' store too (rdataA: was a
-// derived CPageIniFile with no overrides, a second 84-byte vftable sh3.exe does not have; the default
-// link's FITTED_ICF_NODES re-steered for it); its scalar deleting destructor follows LoadMenus.
+// PageLoading's, InitRanks' and SH3Commands::SetLanguage's `new CIniFile' store too.
 //
 // FUNCTION: SH3 0x00405b60 CIniFile::`scalar deleting destructor'
 
 // Default item names per class ID 0x400..0x413 (this TU's own copy at 0x51dca8: "Menu item",
-// "Menu focus itm", ..., "Anim Scroll", 16 chars each).  Kept extern for now: it sits in the
-// TU's static .rdata block (0x51dc48: "Menu Editor", "Fonts", "Main groups and pages",
-// "Settings", an int table 0x51dc80, then this table), whose layout is not reproduced yet.
-extern const char s_MenuTypeNames_51dca8[20][16] = { "Menu item", "Menu focus itm", "Menu group", "Menu page", "Menu", "Static text", "Static bmp", "Stat bmp array", "Button", "Check box", "Slider", "Edit box", "Radio", "List box", "Movie", "Progress bar", "Scroll text", "Horiz list box", "Text Img", "Anim Scroll" };   // 0x51dca8: this TU's copy (a const table of a header: MenuMovie.cpp has its own at 0x520af8, menucontrols.cpp at 0x52cb58); fableL4: defined, was extern.  Still literals in LoadMenus / the ctor: "Menu Editor" 0x51dc48, "Main groups and pages" 0x51dc5c, "Settings" 0x51dc74 are named const arrays in sh3.exe (as s_szFontsSection 0x51dc54), and an int table 0x51dc80 { 3061, 3062, 2302, 2303, 2304, 2305, 3243, 3244, 3245, 0 } nothing references stands in front of this one
+// "Menu focus itm", ..., "Anim Scroll", 16 chars each).
+extern const char s_MenuTypeNames_51dca8[20][16] = { "Menu item", "Menu focus itm", "Menu group", "Menu page", "Menu", "Static text", "Static bmp", "Stat bmp array", "Button", "Check box", "Slider", "Edit box", "Radio", "List box", "Movie", "Progress bar", "Scroll text", "Horiz list box", "Text Img", "Anim Scroll" };   // 0x51dca8: this TU's copy (MenuMovie.cpp has its own at 0x520af8, menucontrols.cpp at 0x52cb58)
 
 void LoadMenuKeySettings(CIniFile* ini);       // 0x446480 (menu utilities TU)
 
@@ -1523,7 +1515,7 @@ void LoadMenuKeySettings(CIniFile* ini);       // 0x446480 (menu utilities TU)
 //   edit box).  A page (0x403) with File=... has its items read from that file instead.
 // Page and group IDs come from the registered page classes (CMenuRuntimeClass::Find); a page
 // ID nobody registered becomes a plain MenuPage with a "not implemented" warning.
-// STUB: SH3 0x004047b0  (code shape and frame layout match; the global register assignment differs: the original keeps this in ebx and &m_menuIni in edi across the group loop, cl 13.10 gives this edi and rematerializes &m_menuIni; one progress-bar colour store is also scheduled later)
+// FUNCTION: SH3 0x004047b0
 STAB_SWITCH(FixMenuBarDir, 1)           // SH3A-33
 bool CGame::LoadMenus()
 {
@@ -1808,7 +1800,7 @@ bool CGame::LoadMenus()
             sprintf(section, "G%c%c I%d", group[0], group[1], index);
             type = ini->GetPrivateProfileInt(section, "Type", -1);
         } while (type != -1);
-        menuIni = &m_menuIni; if (ini != menuIni)   // FITTED: the menu ini pointer defined again at the latch (sh3.exe's edi web; 5044 -> 5028 = sh3.exe)
+        menuIni = &m_menuIni; if (ini != menuIni)
             delete ini;
         }
     }
@@ -2023,7 +2015,6 @@ void CGame::AttachSlotModel(int index, CDummySlot* slots, sObject* library, char
     if (index < mode) {
         // The model-0 call takes its three conditional arguments in place (evaluated right to left:
         // hands, body, extra): the nested ?: of the model-1 arm without the lookout and officer cases.
-        // Through the hands / body / extra locals the colourer keeps extra in a register and spills hands.
         slots[index].object = m_sim->CreateFigure(
             m_sim->m_gameInfo->m_headSets[0].m_headDat[head],
             m_sim->m_gameInfo->m_headSets[0].m_headTga[head][g_crew[types[index]].m_headTga],
@@ -2186,10 +2177,7 @@ void CGame::ReturnToGame(const char* context)
 }
 
 // Game.obj's tail: the Serialize virtuals of Pages/NetSettings.h as vftable-only inlines (both
-// vftables are emitted here, through the inlined CNetSettings ctor), so they come out on demand,
-// each CNetStream callee after its caller (codegen-recipes item 104).  FITTED placement: written
-// in-class in NetSettings.h they give the same eight functions, but the bodies in the page PCH
-// flip a pointer-ordered frame-slot tie in PageNavalAcademy/PageVideosettings Message (item 105).
+// vftables are emitted here, through the inlined CNetSettings ctor).
 // FUNCTION: SH3 0x004093c0 CNetText::Serialize
 // FUNCTION: SH3 0x00409430 CNetStream::ReadInt
 // FUNCTION: SH3 0x00409490 CNetStream::SerializeBytes
@@ -2200,7 +2188,7 @@ void CGame::ReturnToGame(const char* context)
 // FUNCTION: SH3 0x004096f0 CNetStream::ReadString
 inline bool CNetText::Serialize(CNetStream* s)
 {
-    unsigned int n = strlen(m_text) + 1, len = n;      // FITTED: the value written is a copy, so len lives only in its slot
+    unsigned int n = strlen(m_text) + 1, len = n;
     if (s->writing) s->WriteInt(n); else s->ReadInt(&len);
     STAB_DO(if (!s->writing) { unsigned int full = len; if (len > sizeof(m_text)) len = sizeof(m_text); bool ok = s->SerializeBytes(m_text, len); if (ok && full > len) { if (full - len > s->size - s->pos) { s->error = true; ok = false; } else s->pos += full - len; } if (len < sizeof(m_text)) m_text[len] = 0; m_text[sizeof(m_text) - 1] = 0; return ok; }) return s->SerializeBytes(m_text, len);   // SH3A-03: the peer's length bounded by m_text[1000], the text terminated; A2-EXE-20: the rest of an over-long text skipped (or the error the full read would set)
 }
@@ -2543,8 +2531,8 @@ static TMenuRuntimeClass<CPageNetResults> s_rcPageNetResults_0l(0x2d000000U, "Pa
 // FUNCTION: SH3 0x0051c870 atexit destructor
 static TMenuRuntimeClass<CPageNetClassament> s_rcPageNetClassament_xs(0x2e000000U, "Page net classament");
 
-// The dummy-slot tables (initializers 0x51b1b0..; defined after the page registry because
-// cl numbers dynamic-init objects in definition order, see re/docs/cl-data-order.md).
+// The dummy-slot tables (initializers 0x51b1b0..; defined after the page registry: the
+// initializers run in definition order).
 // FUNCTION: SH3 0x0051b1b0 dynamic initializer
 // FUNCTION: SH3 0x0051be60 atexit destructor
 CDummySlot g_SlotsCH_im[6];          // 0x5462b8

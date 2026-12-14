@@ -61,7 +61,7 @@ SServerInfo::SServerInfo()
     port = 0;
 }
 
-// FITTED: an empty destructor (Master's DeleteSessionInfo calls it: 0x100085e0, the ICF survivor of the empty
+// An empty destructor (Master's DeleteSessionInfo calls it: 0x100085e0, the ICF survivor of the empty
 // members).
 SServerInfo::~SServerInfo()
 {
@@ -115,7 +115,7 @@ short CSession::Set(SGSSessionInfo *info)
 // FUNCTION: MULTIPLAYER 0x1000a9a0
 void CSessionDesc::Clear()
 {
-    memset(m_Name, 0, sizeof(m_Name));      // (one inline memset of 0x21 bytes; item 17)
+    memset(m_Name, 0, sizeof(m_Name));
     memset(m_Packed, 0, sizeof(m_Packed));
     memset(m_Text, 0, sizeof(m_Text));
     memset(m_Title, 0, sizeof(m_Title));

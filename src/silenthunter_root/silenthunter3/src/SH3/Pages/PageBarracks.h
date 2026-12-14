@@ -2,7 +2,7 @@
 #pragma once
 
 #include "PageBarracks_ext.h"
-#ifndef PAGEBARRACKS_DTOR   // opt-in (emission order, pb20): PageBarracks.cpp declares the destructor here and defines it after the crew-name generator; every other includer keeps the in-class body
+#ifndef PAGEBARRACKS_DTOR   // opt-in: PageBarracks.cpp declares the destructor here and defines it after the crew-name generator; every other includer keeps the in-class body
 #define PAGEBARRACKS_DTOR virtual ~CPageBarracks() {}
 #endif
 
@@ -10,7 +10,7 @@
 // grades) at the top of PageBarracks.cpp.
 //
 // The CMessage-based network part of the page (second base at +0x108, 0x200 bytes).  The vtables 0x51fb94/0x51fb28/0x51fb1c
-// are its own; their slots are shared (ICF) with the torpedo page (worker A).  Name unknown.
+// are its own; their slots are shared (ICF) with the torpedo page.  Name unknown.
 // It holds the crew state that is saved with the game (Serialize): the casualty counters and the
 // per-compartment damage / flooding levels.
 class CSimAttached;      // SH3Sim: a part of the player boat (UpdateItem: its damage value m_pA4)
@@ -19,8 +19,8 @@ class CMenuProgressBar;  // MenuMovie.h: the crew bars
 
 class CPageNetObject : public MsgNet::CMessage, public MsgNet::ISaveLoad {
 public:
-    CPageNetObject();   // inline, defined in PageBarracks.cpp after the crew-name generator (FITTED order, TU map eighteenth pass)
-    virtual bool OnReceive(MsgNet::IMessenger* messenger) { return true; }  // 0x412d80 (declared first: sh3.exe emits it first; overrides only, slots fixed by the bases)
+    CPageNetObject();   // inline, defined in PageBarracks.cpp after the crew-name generator
+    virtual bool OnReceive(MsgNet::IMessenger* messenger) { return true; }  // 0x412d80 (overrides only, slots fixed by the bases)
     virtual void* GetInterface(unsigned int iid, unsigned short role)   // 0x40a690 (ICF)
     {
         if (iid == 0xdc4d7b64)

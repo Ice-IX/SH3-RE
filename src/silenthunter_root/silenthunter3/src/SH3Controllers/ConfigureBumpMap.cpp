@@ -1,5 +1,4 @@
-// ConfigureBumpMap.cpp - "ConfigureBumpMap" (SH3Controllers.act, __FILE__ .\ConfigureBumpMap.cpp;
-// EngAlloc lines 24-27 must stay).
+// ConfigureBumpMap.cpp - "ConfigureBumpMap" (SH3Controllers.act).
 #include "ConfigureBumpMap.h"
 
 // FUNCTION: SH3CONTROLLERS 0x10005190
@@ -12,7 +11,6 @@ ConfigureBumpMapClass::ConfigureBumpMapClass()
 // Inverse, UTangent) with the BumpMap defaults.  This TU only stores them; which code reads
 // the four sets (presumably when the crew models' BumpMap controllers are set up) is not part
 // of this plugin and not known here.
-// (Comment lines here pad the EngAlloc calls to their original lines 24-27.)
         new(__FILE__, __LINE__) CGroupProp("Body", "Bump map parameters for body", 0, BumpParamsProps(0x18),
         new(__FILE__, __LINE__) CGroupProp("Head", "Bump map parameters for head", 0, BumpParamsProps(0x48),
         new(__FILE__, __LINE__) CGroupProp("Eyes", "Bump map parameters for eyes", 0, BumpParamsProps(0x78),

@@ -156,7 +156,7 @@ sRuntimeClass *obj_Turret::GetRuntimeClass()
 
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
-// A value clamped into [lo, hi].   // FITTED
+// A value clamped into [lo, hi].
 inline float SimClampTo(float v, float lo, float hi)
 {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -191,7 +191,7 @@ int obj_Turret::Init()
                     if (!*p)
                         continue;
                 }
-                sRuntimeInstance *c = (sRuntimeInstance *)*p;   // a copy: cl keeps the null test (recipe 38)
+                sRuntimeInstance *c = (sRuntimeInstance *)*p;
                 *p = !c ? 0 : (char *)c->Message(0x8EDF18B4, 0, 0);
                 if (!*p)
                     return 2;
@@ -222,7 +222,7 @@ int obj_Turret::Init()
     sObject *train = (sObject *)m_pB4;
     m_pB8 = (char *)SimFindNamed(train, m_pB8);
     float v[3];
-    float (*tm)[3] = OBJ_M(train);                  // FITTED local (the train matrix through a pointer)
+    float (*tm)[3] = OBJ_M(train);
     v[0] = tm[0][2];
     v[2] = tm[2][2];
     m_Yaw.m_f4 = (float)atan2(v[0], v[2]);
@@ -343,7 +343,7 @@ int obj_Turret::Init()
     return 0;
 }
 
-#define TREC_F(r, k) (((float *)(r))[k])     // a sector: yaw lo/hi, pitch lo/hi (FITTED)
+#define TREC_F(r, k) (((float *)(r))[k])     // a sector: yaw lo/hi, pitch lo/hi
 
 // Can the mount bear on this direction (yaw/pitch in its own frame, radians)?  Not when disabled,
 // not outside the traverse/elevation limits, and, if "Fire" sectors exist, only inside one.

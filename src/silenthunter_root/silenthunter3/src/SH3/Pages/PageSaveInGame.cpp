@@ -149,8 +149,6 @@ void CPageSaveInGame::Refresh()
 }
 
 // FUNCTION: SH3 0x0046f830
-// (byte-identical; sh3match reports a reloc error only because it binds the referenced inline
-// MenuPage::Action copy to one of the STUB addresses)
 void CPageSaveInGame::Action(float dt)
 {
     MenuPage::Action(dt);
@@ -219,7 +217,7 @@ void CPageSaveInGame::FindSave(int* idx)
 {
     int i;
     for (i = 0; i < m_list->m_numItems; i++) {
-        if (!strcmpi(((CListBoxH*)m_list)->ItemAt(i), m_name)) {   // FITTED PCH inline (ItemAt, MenuStr below): defers FindSave..ShowDeleteResult past ??_G as in sh3.exe; same code
+        if (!strcmpi(((CListBoxH*)m_list)->ItemAt(i), m_name)) {
             m_list->m_sel = i;
             *idx = i;
             break;
@@ -441,7 +439,7 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
 }
 
 STAB_SWITCH(CareerReplayPlayback, 0)    // SH3B-03
-// FUNCTION: SH3 0x00470310 (the replay arm of case 3 leaves the switch with its own `break`: sh3.exe keeps that copy of the m_12c tail)
+// FUNCTION: SH3 0x00470310
 int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
 {
     char crew[0x400];

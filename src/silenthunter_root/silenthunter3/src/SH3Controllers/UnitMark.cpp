@@ -1,5 +1,5 @@
-// UnitMark.cpp - "UnitMark" (SH3Controllers.act, __FILE__ .\UnitMark.cpp; EngAlloc lines 22-25
-// must stay).  CUnitMark's runtime class is the exported TRuntime<CUnitMark, ...>::rtClass.
+// UnitMark.cpp - "UnitMark" (SH3Controllers.act).  CUnitMark's runtime class is the exported
+// TRuntime<CUnitMark, ...>::rtClass.
 #include "UnitMark.h"
 #include <stdlib.h>
 #include "../Stability/Stability.h"
@@ -19,9 +19,6 @@ template <> UnitMarkBase::RuntimeClass::RuntimeClass()
 // 0.1 units around Depth and faded out when the camera is close to the water surface (or
 // below it); not drawn when the camera is within 1.5 units.  For the player's unit a key
 // (input state +0x448 with a key-edge test; which key is not known) toggles the mark.
-//
-// (The comment lines here pad the EngAlloc calls to their original lines 22-25; the blank
-// lines below keep the one in Action on line 63.)
         new(__FILE__, __LINE__) CCopyProp("Tga_file", "string", "Mark tga file (max 256 chars)", (void *)offsetof(CUnitMark, m_TgaFile), 0x104,
         new(__FILE__, __LINE__) CCopyProp("XDim", "float", "Mark X dimension (in meters)", (void *)offsetof(CUnitMark, m_fXDim), 4,
         new(__FILE__, __LINE__) CCopyProp("YDim", "float", "Mark Y dimension (in meters)", (void *)offsetof(CUnitMark, m_fYDim), 4,
@@ -40,7 +37,7 @@ void CUnitMark::Action(float dt)
 {
     if (!m_bFlag) {
         sTexture *t = LoadTgaTexture(m_TgaFile, 0x28, 9, 0);
-        m_pMaterial = t ? new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, t, 0) : 0; //@L63
+        m_pMaterial = t ? new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, t, 0) : 0;
         if (StabOn()) {     // COL-88: convert into m_f*W, the properties stay as loaded
             m_fDepthW = m_fDepth * 0.1f;
             m_fXDimW = m_fXDim * 0.05f;

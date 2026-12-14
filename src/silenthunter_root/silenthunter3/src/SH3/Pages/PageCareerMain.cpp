@@ -5,7 +5,7 @@
 // flotilla with its base, laid out from data/menu/cfg/menu/flotillas.cfg.  The flotilla decides
 // the boat type and version (UpdateSubType) and the base (UpdateBase).  "Start" (0x64000005)
 // creates the career; "Back" (0x64000007) returns to "Page career new" (0x03000000).
-// ORDINAL PIN (not original source; decomp-guide.md "Ordinal pins"; emits nothing): Message 0x44fe50's tie depends only on the ordinals of g_MenuStrings (menubase.h) and its 2 literals, so they are declared/pinned here, before all headers; header edits cannot move it. Typedef count window (2026-11-04): 59..42 mod 64; 18 = middle. TU_MAP_43d800-453000.md.
+// CmOrdPin*: unused declarations (not original source; no code).
 typedef int CmOrdPin0,CmOrdPin1,CmOrdPin2,CmOrdPin3,CmOrdPin4,CmOrdPin5,CmOrdPin6,CmOrdPin7,CmOrdPin8,CmOrdPin9,CmOrdPin10,CmOrdPin11,CmOrdPin12,CmOrdPin13,CmOrdPin14,CmOrdPin15,CmOrdPin16,CmOrdPin17; class CMenuStrings; extern CMenuStrings g_MenuStrings; inline void CmLiteralPin(const char** p) { p[0] = "CareerMain"; p[1] = "%s: %s"; }
 #include "PageCareerMain.h"
 #include "../../Stability/Stability.h"
@@ -466,7 +466,7 @@ void CPageCareerMain::ResetAlpha()
     for (int i = 0; i < 10; i++) {
         if (g_pGame->m_sim->m_gameInfo->m_flotillasByYear[i][0] != -1) {
             char year[5];
-            itoa(g_pGame->m_sim->m_gameInfo->m_flotillasByYear[i][0], year, 10);   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
+            itoa(g_pGame->m_sim->m_gameInfo->m_flotillasByYear[i][0], year, 10);   // the old CRT name (oldnames.lib)
             m_list238->AddItem(year);
         }
     }

@@ -23,7 +23,7 @@ STAB_SWITCH(FixZoneLinkRelink, 0)
 class CZonesProps;
 extern CZonesProps *g_pZonesProps;              // SH3ZonesProps.cpp
 
-// Views of other TUs' classes (only the members used here).   // FITTED
+// Views of other TUs' classes (only the members used here).
 #include "ObjectRemains.h"   // CObjectRemains (was a view here)
 #include "SH3ZonesProps.h"   // CZoneType, SZoneEffect, SCargoType, CZonesProps (were views here)
 
@@ -37,7 +37,7 @@ void *StabNoZoneType();             // SH3ZonesProps.cpp
 
 #include "SH3ZonesCtrl.h"   // CZone, CZonesMesh, CZonesCtrl, CZoneState
 
-// The three bytes of a zone in a CDamageMessage.   // FITTED
+// The three bytes of a zone in a CDamageMessage.
 struct SZoneNet
 {
     unsigned char m_nLevel, m_n1, m_nFlood;
@@ -77,7 +77,7 @@ DamageEffectsClass g_DamageEffectsClass;        // 0x100203c4
 static sRuntimeClass *s_pHydroClass;            // 0x10020390
 static sRuntimeClass *s_pColObjectClass;        // 0x10020394
 
-// The explosion record of Explode (.bss 0x100203e0).   // FITTED
+// The explosion record of Explode (.bss 0x100203e0).
 struct SExplosionHit
 {
     float m_vPoint[3];
@@ -94,7 +94,7 @@ struct SExplosionHit
 };
 static SExplosionHit s_ExplosionHit;
 
-// The context of the linked zones' damage (Flood).   // FITTED
+// The context of the linked zones' damage (Flood).
 struct SLinkCtx
 {
     DamageEffects *m_pOwner;
@@ -437,8 +437,7 @@ DamageEffects::~DamageEffects()
         }
     }
     m_ID.IsNil();
-    // (the CDamageMessage base's destructor frees m_pStates, after ~ISaveLoad, as the original's;
-    //  callcheck 2026-11-24: before, only this destructor freed it and every other CDamageMessage leaked)
+    // (the CDamageMessage base's destructor frees m_pStates, after ~ISaveLoad, as the original's)
 }
 
 // FUNCTION: SH3COLLISIONS 0x100063a0
@@ -1093,7 +1092,7 @@ CZoneState::~CZoneState()
     }
 }
 
-// In-class and compiler-generated members (bound by sh3match):
+// In-class and compiler-generated members:
 // FUNCTION: SH3COLLISIONS 0x10005290
 // DamageEffectsClass::GetClassID
 // FUNCTION: SH3COLLISIONS 0x10006140

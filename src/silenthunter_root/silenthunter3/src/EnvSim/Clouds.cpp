@@ -1,5 +1,4 @@
-// Clouds.cpp - EnvSim.act, __FILE__ .\Clouds.cpp, 0x10001000-0x100022c7.  EngAlloc lines 64-78 (the
-// property tree) and 137 (the vertex program) are attested: keep them in place.  The runtime class
+// Clouds.cpp - EnvSim.act, __FILE__ .\Clouds.cpp, 0x10001000-0x100022c7.  The runtime class
 // is a CRuntimeProps (.bss 0x10020078, dynamic initializer 0x10014430, atexit 0x100147c0).
 #include "Clouds.h"
 #include "../Stability/Stability.h"
@@ -32,7 +31,7 @@ char *g_szCloudsProgram =            // .data 0x1001d070
     "dp4\t\toT0.y, v2, c5\n"
     "dp4\t\toT1.x, v3, c6\n"
     "dp4\t\toT1.y, v3, c7\n";
-float g_f1001d074 = 0.0005f;        // .data 0x1001d074 (user unknown; our name and placement, as the table below)
+float g_f1001d074 = 0.0005f;        // .data 0x1001d074 (user unknown; our name)
 int g_nDaysInMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };   // .data 0x1001d078, used by SEnvMgr.cpp's EnvDate
 #include "../FileManager/FileManager.h"
 // The cloud layer: a dome mesh whose material shows one cloud texture per weather type (0 clear
@@ -43,7 +42,6 @@ int g_nDaysInMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };   /
 // with the height scaled (c8).
 // SceneParameters (per weather type) scale the water's reflection of the clouds and its Fresnel
 // term (SEnvMgr::UpdateWaves reads them through GetReflectionIntensity / GetFresnel).
-// (The '//' lines below keep the property tree's EngAlloc __LINE__ values in place.)
 // FUNCTION: ENVSIM 0x10001000
 CloudsClass::CloudsClass()
 {
@@ -456,7 +454,7 @@ float Clouds::GetFresnel()
     return a + (m_scene[j].m_fFresnel - a) * (w - (float)i);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x100016b0
 // ??_GCGroupProp
 // FUNCTION: ENVSIM 0x100016d0

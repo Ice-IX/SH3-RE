@@ -1,4 +1,4 @@
-// PagesL_ext.h -- declarations the net game/mission settings and Ubi.com pages of worker L
+// PagesL_ext.h -- declarations the net game/mission settings and Ubi.com pages
 // (0x487350-0x48d1cf) need from code owned elsewhere.  Copied from PagesG_ext.h /
 // PagesH_ext.h (each block names its owner).  Only the .cpp files include this.  Part of sh3.exe.
 #pragma once
@@ -27,10 +27,10 @@ inline sRuntimeInstance* FindGameObjectL(unsigned id)     // not static: no unre
 {
     return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL;
 }
-inline void ReadMissionDate(CIniFile* mis, int* year, int* month) { char section[16]; sprintf(section, "Mission"); *year = mis->GetPrivateProfileInt(section, "Year", 0); *month = mis->GetPrivateProfileInt(section, "Month", 0); }   // FITTED (tc2 pass): only PageAcademy references it (dead code): its literals are Academy's pooled "Month"/"Year"/"Mission"
+inline void ReadMissionDate(CIniFile* mis, int* year, int* month) { char section[16]; sprintf(section, "Mission"); *year = mis->GetPrivateProfileInt(section, "Year", 0); *month = mis->GetPrivateProfileInt(section, "Month", 0); }   // only PageAcademy references it (dead code)
 // The session state and its request objects: NetSettings.h INetState, CNetRequest.
 
-// ---- PageNetSession.cpp (worker H): the text of a list box's selected item.
+// ---- PageNetSession.cpp: the text of a list box's selected item.
 struct CListBoxH : public MenuListBox {
     char* ItemAt(int i) { return m_items && m_items[i] ? m_items[i] : ""; }
     char* GetSelText();                                                         // 0x4825c0

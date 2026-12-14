@@ -1,22 +1,11 @@
 // BezierWaypoint.cpp - BezierWaypoint.act: "BezierWP", a controller that turns a chain of
 // waypoint objects into cubic curves (sBezier, exported) for the camera path code.
-// Reconstructed from the shipped BezierWaypoint.act (re/docs/bezierwaypoint.md).  The function
-// order of the original object is reproduced by the definition order below:
-//  * sBezier::Init/Draw are in-class (header): they come first, before the implicit copy
-//    constructor and operator= of the exported class;
-//  * the BezierWP constructor waits for the inline sBezier constructor defined at the end, and
-//    the virtuals defined right after it wait for functions defined later (DrawPath,
-//    FindInHierarchy, Rotate, Sub, the vector helpers, operator delete): all of them are
-//    compiled in the end phase, after GetLength, in definition order; IsKindOf and Assign are
-//    in-class (generated with the vftable when the constructor is compiled).
-// __LINE__ values: the props constructor's EngAlloc lines 36-44, the BezierWP constructor's 59
-// (keep them).  The runtime-class object is defined before its constructor: its implicit
-// destructor is compiled first (property.dll import order).  Not reproduced: the placement of the four property-class scalar deleting destructors (re/docs/bezierwaypoint.md).
+// Reconstructed from the shipped BezierWaypoint.act (re/docs/bezierwaypoint.md).
 #include "../Stability/Stability.h"
 #include <string.h>
 #include <math.h>
 #include "BezierWaypoint.h"
-// Small vector helpers, defined at the end of the TU (their position steers the function order).
+// Small vector helpers, defined at the end of the TU.
 inline void Rotate(float (&out)[3], float (&m)[3][3], float (&v)[3]);
 inline void Sub(float (&out)[3], float (&a)[3], float (&b)[3]);
 inline bool IsNilID(unsigned int *id);
@@ -43,8 +32,7 @@ CBezierWPProps::CBezierWPProps(char *name)
         NULL)))))));
 }
 
-// The controller.  Its constructor is compiled late (it inlines sBezier::sBezier, defined at
-// the end), as are the functions up to ClearLink (they use functions defined further down).
+// The controller.
 // FUNCTION: BEZIERWAYPOINT 0x10001bd0
 BezierWP::BezierWP(sRuntimeInstance **list, sObject *root) : sController(list)
 {
@@ -394,7 +382,7 @@ float sBezier::GetLength(float step)
     return length;
 }
 
-// Header-inline members and compiler-generated functions (bound by content):
+// Header-inline members and compiler-generated functions:
 // FUNCTION: BEZIERWAYPOINT 0x10001000
 //   sBezier::Init (in-class, BezierWaypoint.h)
 // FUNCTION: BEZIERWAYPOINT 0x10001070

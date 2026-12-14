@@ -1,5 +1,5 @@
 // Amun.h - the ammunition of SH3Sim: the common base of the depth charges, bombs, shells and
-// torpedoes, and amun_DepthCharge (FITTED file, class and member names; the runtime class names
+// torpedoes, and amun_DepthCharge (file, class and member names are ours; the runtime class names
 // "amun_DepthCharge" .. "amun_AcousticTorpedo", descriptions and property names are attested).
 // TUs 21-28 of the map in re/docs/sh3sim.md (0x1001e700-).  amun_Bold derives from obj_Hydro,
 // not from CSimAmmo.
@@ -20,13 +20,13 @@
 #define SIMBOMBNET_CLASSID      0x2DD7CC01
 #define AIRPLANE_CLASSID        0x393E3683
 
-// The game's hit/explosion manager (CGameSim::m_818): SH3Collisions' SH3ColManager (was the CSimHitMgr
-// stand-in: slot 14 RayCollide, 16 Explode).
+// The game's hit/explosion manager (CGameSim::m_818): SH3Collisions' SH3ColManager (slot 14
+// RayCollide, 16 Explode).
 #include "../SH3Collisions/SH3ColManager.h"
 #include "SimScene.h"   // CGameSim::m_818
 inline SH3ColManager *SimHitMgr(CGameSim *g) { return (SH3ColManager *)g->m_818; }
 
-// The radius of an object's geometry, or of its first child's.   // FITTED
+// The radius of an object's geometry, or of its first child's.
 inline float SimRadius(sObject *o)
 {
     if (o->geometry)
@@ -36,11 +36,11 @@ inline float SimRadius(sObject *o)
     return 0;
 }
 
-inline float SimAbs(float x) { return x < 0 ? -x : x; }                    // FITTED
+inline float SimAbs(float x) { return x < 0 ? -x : x; }
 // Linear-plus-quadratic drag term v*(|v|+1), used for the water resistance of falling rounds.
-inline float SimDrag(float x) { return (SimAbs(x) + 1) * x; }               // FITTED
+inline float SimDrag(float x) { return (SimAbs(x) + 1) * x; }
 
-// Clone proto with its sub-hierarchy under parent, at p (or at the origin).   // FITTED
+// Clone proto with its sub-hierarchy under parent, at p (or at the origin).
 inline sObject *SimSpawn(sObject *proto, sObject *parent, const float *p)
 {
     sObject *o = (sObject *)proto->Clone();
@@ -65,8 +65,8 @@ public:
     void         *m_pA0;                    // +0xA0  owned
     unsigned int  m_nSlot;                  // +0xA4  index into s_ap44988
 
-    CSimAmmo(sRuntimeInstance **list, sObject *owner);                     // 0x1001e760 (list eax, owner ecx, this esi)
-    CSimAmmo(CSimAmmo &other);                                             // 0x1001e830 (this ecx, other eax)
+    CSimAmmo(sRuntimeInstance **list, sObject *owner);                     // 0x1001e760
+    CSimAmmo(CSimAmmo &other);                                             // 0x1001e830
     virtual ~CSimAmmo()
     {
         if (m_pRoot == this && STAB_SEL(m_nSlot < SIMAMMO_SLOTS, true))     // SIM-110: a root created with the table full has no slot (m_nSlot == 1024): s_ap44988[1024] is past the table
@@ -80,7 +80,7 @@ public:
     virtual void Hit(SRayHit *hit);                                  // 26 0x1001e8a0
 };
 
-// The common net side of the ammunition (no instance of its own; its ctor is inline).   // FITTED
+// The common net side of the ammunition (no instance of its own; its ctor is inline).
 class CSimAmmoNet : public CSimNetCtl
 {
 public:
@@ -120,14 +120,14 @@ public:
     float    m_vE0[3];                      // +0xE0  angular velocity (tumbling), damped in the water
     bool     m_bEC;                         // +0xEC  true: keep the charge aligned with its velocity
 
-    amun_DepthCharge(sRuntimeInstance **list, sObject *owner);   // 0x1001f650 (this edx)   // FITTED noinline
-    amun_DepthCharge(amun_DepthCharge &other);       // 0x1001f6f0 (this esi, other edi)   // FITTED noinline
+    amun_DepthCharge(sRuntimeInstance **list, sObject *owner);   // 0x1001f650
+    amun_DepthCharge(amun_DepthCharge &other);       // 0x1001f6f0
     virtual unsigned int GetClassID();                                     // 0x1001f2d0
     virtual bool IsKindOf(unsigned int id) { return id == DEPTHCHARGE_CLASSID || CSimAmmo::IsKindOf(id); }
     virtual sRuntimeInstance *Clone();                                     // 0x1001f2e0
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x1001f7e0
-    virtual int Init();                               // 0x1001f7f0 (FITTED noinline: a STUB; amun_Bomb::Init calls it)
-    virtual void Update(float dt);                    // 0x1001f970 (FITTED noinline: a STUB; amun_Bomb::Update calls it)
+    virtual int Init();                               // 0x1001f7f0 (amun_Bomb::Init calls it)
+    virtual void Update(float dt);                    // 0x1001f970 (amun_Bomb::Update calls it)
     virtual void Hit(SRayHit *hit);                                  // 26 0x10020080
 };
 
@@ -136,7 +136,7 @@ public:
 class amun_DepthChargeClass : public CRuntimeProps
 {
 public:
-    amun_DepthChargeClass();                          // FITTED noinline (out of line in the original)
+    amun_DepthChargeClass();
     virtual unsigned int GetClassID() { return DEPTHCHARGE_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

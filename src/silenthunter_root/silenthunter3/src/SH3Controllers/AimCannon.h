@@ -1,7 +1,6 @@
 // AimCannon.h - the "AimCannon" controller: points a cannon's gun controller (class 0x3657B05F,
-// found in the target's parents) along the target's z axis (__FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\AimCannon.h"; EngAlloc lines
-// 24 (Clone) and 37 (CreateInstance) must stay).  Class and member names not attested.
+// found in the target's parents) along the target's z axis (name attested by __FILE__).  Class and
+// member names not attested.
 #ifndef SH3CONTROLLERS_AIMCANNON_H
 #define SH3CONTROLLERS_AIMCANNON_H
 #include "SH3CtlCommon.h"
@@ -33,7 +32,6 @@ public:
 // The runtime class "AimCannon" (category 1000) has no properties: the controller is placed
 // on an aiming object below the gun (e.g. a sight the camera looks through) and turns the
 // gun to follow that object's view direction.
-// (These comment lines keep CreateInstance's EngAlloc on its original line, 37.)
     { return new(__FILE__, __LINE__) AimCannon(list); }
 };
 

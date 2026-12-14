@@ -17,7 +17,7 @@ class wpn_SubTorpedoSys;   // Sim/SubTorpedoSys.h
 // CNetStream::SerializeUChar (0x4100a0) is first instantiated here (PageTorpedo.cpp).
 class CTorpStream : public CNetStream {
 public:
-    // Inlined into CTorpedoNet::Serialize (0x410110): plain inlines, c2 expands every site by itself (item 200; fableS15).
+    // Inlined into CTorpedoNet::Serialize (0x410110).
     inline bool WriteIntRef(const unsigned int& v)
     {
         if (error)
@@ -65,7 +65,7 @@ public:
 // are shared with the barracks page (CPageNetObject, PageBarracks.h).
 class CTorpedoNet : public MsgNet::CMessage, public MsgNet::ISaveLoad {
 public:
-    void Unregister() { MsgNet::GetDefaultIDManager()->ReleaseID(m_id); m_id.SetNil(); } CTorpedoNet() : MsgNet::CMessage(true) {}   // implicit virtual destructor (??_G 0x40d5b0): it does not re-store the vptrs.  Unregister: Register's counterpart, inlined by CPageTorpedo::OnClose; declared in front of the constructor because sh3.exe's PageTorpedo.obj names SetNil / GetDefaultIDManager in front of the constructor's MessageNet imports (IAT load order = compile order, sh3exe-link.md fableL8): an in-class inline with these two calls was compiled first.  Its name is ours.
+    void Unregister() { MsgNet::GetDefaultIDManager()->ReleaseID(m_id); m_id.SetNil(); } CTorpedoNet() : MsgNet::CMessage(true) {}   // implicit virtual destructor (??_G 0x40d5b0): it does not re-store the vptrs.  Unregister: Register's counterpart, inlined by CPageTorpedo::OnClose (name is ours).
     virtual void* GetInterface(unsigned int iid, unsigned short role)  // 0x40a690
     {
         if (iid == 0xdc4d7b64)

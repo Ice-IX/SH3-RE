@@ -7,7 +7,7 @@
 
 #define KGUN_CLASSID            0x3EB22BBC
 
-// A record (8 bytes).   // FITTED
+// A record (8 bytes).
 struct SKGunRec
 {
     int m_n0, m_n4;
@@ -29,7 +29,7 @@ public:
     float     m_fE4;                        // +0xE4  15: "reload_time" (s)
     int       m_nE8;                        // +0xE8  (float) the reload countdown
 
-    wpn_KGun(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    wpn_KGun(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_pAC = 0;
         m_nB0 = 0;

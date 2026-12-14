@@ -79,7 +79,7 @@ void CPageNetLogin::SetJoin(int id)
 
 // OK (0x56000023) sends the pending request with the typed password; cancel (0x56000001) and a
 // sent request close the box.
-// FUNCTION: SH3 0x00486c70 (the title string is fetched before the text, and 0x56000023 falls through into the 0x56000001 Refresh)
+// FUNCTION: SH3 0x00486c70 (0x56000023 falls through into the 0x56000001 Refresh)
 int CPageNetLogin::Message(int msg, unsigned int a, unsigned int b)
 {
     INetState* state = NetStateG();

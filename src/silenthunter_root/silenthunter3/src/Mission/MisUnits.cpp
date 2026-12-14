@@ -4,8 +4,8 @@
 // instantiated within 45 km), books kills, runs the mission logic step every 91 s of game time
 // and, as server of a network game, broadcasts every unit/group change as a MisNet message.
 // Also CSonarStation, the deck gun / AA gun helper of the player's boat.
-// (The original header text continues in the comment of the #include line below.)
-#include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name is ours: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
+// Name is ours (no __FILE__); split from MisUnitsConfig.cpp.
+#include "MisContacts.h"
 #include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
 #include "../SH3Sound/SonarCtl.h"   // SonarCtl (the boat's hydrophone, 0x387fddf8): the gun targeting's targets
 #include "../Sim/Hydro.h"          // unit_Ship: a target's ship controller (ReportTarget)
@@ -17,13 +17,9 @@
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 STAB_SWITCH(FixSaveLastAttacker, 0)       // AI-03
-  // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/108
 
-// Object boundary: MisUnitsConfig's plain -1000.0f 0x52a034 heads 0x52a034-0x52a0c7 (its __FILE__ and GetUnitTexture's strings), this object's plain -1000.0f 0x52a0c8 precedes its COMDATs (".trace", the net message vftables 0x52a0d8.., 36000.0/34000.0 0x52a330); ReleaseDistantUnits/UpdateUnits know DistanceToPlayer 0x4b9c20 (knowscan), start at OnEngineUnitRemoved 0x4b9a50 by caller grouping (FITTED).
-// Definitions in sh3.exe's address order (natural; no __LINE__ evidence of another order).  The TVector users (operator[]
-// is a template member: its callers are end-phase) put everything after ~CMisNetObject 0x4b9f00 into the end phase.
-// TMisNetMsg<0x6f> (pb35, FITTED, no code): see the specialisations before GetObjectType.
-inline void DeleteEngine(CMissionEngine* e) { delete e; }   // the destructor's delete as an inline compiled in front of the object's functions (name is ours, fableL10): sh3.exe loads ??1CMissionEngine (the local ??_GCMissionEngine) as MISSIONENGINE.DLL's first import, in front of Reset's Clear; same code in ~CMisUnitsConfig
+// Definitions in sh3.exe's address order.
+inline void DeleteEngine(CMissionEngine* e) { delete e; }   // name is ours; same code in ~CMisUnitsConfig
 inline double ZoneDistance(CMapZone* a, CUnit* b)
 {
     double d[3];
@@ -53,7 +49,7 @@ extern const double g_dSpawnRange;        // 0x52a338
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to);   // 0x4b83b0 (Logging.cpp)
 float __cdecl GetSpeedKnots(class unit_Ship* unit);                       // 0x4b7f90 (Logging.cpp)
 
-// .bss of this TU (cl orders it by name hash; 0x554a88/0x554a8c)
+// .bss of this TU (0x554a88/0x554a8c)
 CGameSim* g_pSim;                         // 0x554a88 the game (set by the CMisUnitsConfig ctor)
 SYSTEMTIME g_StartDate;               // 0x554a8c mission start time
 
@@ -131,7 +127,7 @@ void CMisUnitsConfig::Reset()
 }
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
-#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#else                                       // community patches off: the vanilla behaviour
 #define CP_MISUNITS_MARKER(i, unit, player)
 #define CP_MISUNITS_HYDRO_SENSOR(sensor)
 #endif
@@ -145,9 +141,8 @@ double CMisUnitsConfig::DistanceToPlayer(CUnit* unit)
         d = UnitRange(unit, m_pPlayerUnit);
     if (g_pSim->m_mission->m_bMultiplayer == 1) {
         for (int i = 0; i < 32; i++) {
-            if (m_pPlayers[i] && !(d < UnitRange(unit, m_pPlayers[i])))   // the array read at each use:
-                d = UnitRange(unit, m_pPlayers[i]);   // cl then recomputes the distance (no CSE), as sh3.exe
-            // (a CUnit* p local made cl keep dx/dz/dy in frame temps)
+            if (m_pPlayers[i] && !(d < UnitRange(unit, m_pPlayers[i])))
+                d = UnitRange(unit, m_pPlayers[i]);
         }
     }
     return d;
@@ -712,8 +707,7 @@ void CMisUnitsConfig::ReleaseSunkCommanders()
 // the switch on, one per ship that has an attacker; read back by OnReceive into a list that
 // RestoreLastAttackers applies at the end of the load.  Destination 2: the save file only.  The original game
 // has no creator for the type and skips the message.  The class is written out (the members of MisNet.h's
-// TMisNetMsg / TNetMessage) and lives in this TU: MisNet.obj and the reference layout's list of its TMisNetMsg
-// thunks (re/tests/test_section_order.py) stay as they are.
+// TMisNetMsg / TNetMessage).
 class CUnitAttackerISMsg : public CMessage {
 public:
     SIDNet m_netID;
@@ -1255,7 +1249,6 @@ int CSonarStation::IsHydrophoneDamaged()
 // FUNCTION: SH3 0x004bc030
 bool CSonarStation::IsSonarOn()
 {
-    // bool `a && b && c' (full-eax 0/1; the callers test al)
     return m_nSonar >= 0 && m_nSonar < 10 && m_pSensors->m_bSensorActive[m_nSonar];
 
 }
@@ -1263,7 +1256,6 @@ bool CSonarStation::IsSonarOn()
 // FUNCTION: SH3 0x004bc060
 bool CSonarStation::IsHydrophoneOn()
 { CP_MISUNITS_HYDRO_SENSOR(m_nHydrophone)
-    // bool `a && b && c' (full-eax 0/1; the callers test al)
     return m_nHydrophone >= 0 && m_nHydrophone < 10 && m_pSensors->m_bSensorActive[m_nHydrophone];
 
 }
@@ -1303,7 +1295,7 @@ void CSonarStation::UpdateTarget()
     if (m_pSonar->m_bOn) {
         unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
         for (sAutoList* n = m_pSonar->GetTargets(); n; n = n->next) {
-            sObject* h = (sObject*)((SonarTarget*)((CListLink*)n)->m_pOwner)->target;   // FITTED (hA2): the target's object as a local
+            sObject* h = (sObject*)((SonarTarget*)((CListLink*)n)->m_pOwner)->target;
             CUnitInstance* obj = (CUnitInstance*)h->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
             sUnitContact* c = obj ? g_pContactsMgr->FindContact((CTypeID*)obj->m_unit) : 0;
             if (m_pSonar->m_pBest && obj

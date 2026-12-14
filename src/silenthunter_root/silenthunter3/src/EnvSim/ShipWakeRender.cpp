@@ -276,7 +276,7 @@ void ShipWakeRender::AfterRender(sCamera *cam, Transform3D *tr, bool render)
     sCamera::EnableDepthTest(true);
 }
 
-// In-class members emitted with the vftables (bound by sh3match):
+// In-class members:
 // FUNCTION: ENVSIM 0x100118f0
 // ShipWakeRender::Clone
 // FUNCTION: ENVSIM 0x10011930

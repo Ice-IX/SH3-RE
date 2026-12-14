@@ -1,5 +1,5 @@
 // Locations.cpp (name guessed) - terrain object placement: land locations
-// (Data/Terrain/Locations.cfg); the mine fields and nets are MineFields.cpp (fableL11: two objects).
+// (Data/Terrain/Locations.cfg); the mine fields and nets are MineFields.cpp (two objects in sh3.exe).
 // Code 0x50cd40-0x50d7df (sh3.exe piece A, game library).  The std::multimap code
 // is instantiated from VC7.1's <xtree> (the only C++ EH frames of the piece: the
 // try/catch(...) in _Tree::_Buynode, compiled without /EHsc).
@@ -13,13 +13,9 @@
 #include "Locations_decls.h"
 
 // The _Buynode copies of MineMap (0x50bb10/0x50bbc0) and LocationMap (0x50cf80/0x50d030)
-// survive; NetMap's were folded into MineMap's.  The four are byte-identical, so they are
-// instantiated here first, in that order, to make sh3match bind the annotations to them.
-// (They precede the annotation block below: sh3match's tie-break then follows annotation
-// order instead of the distance to the first `_Insert(`/`insert(` line, which bound the
-// LocationMap copies to the MineMap addresses.)
+// survive; NetMap's were folded into MineMap's.
 
-// Template / compiler generated code emitted in this TU (bound by sh3match.py):
+// Template / compiler generated code emitted in this TU:
 // FUNCTION: SH3 0x0050cd90 std::_Tree<...>::_Max
 // FUNCTION: SH3 0x0050cf30 std::_Tree<LocationMap traits>::_Erase
 // FUNCTION: SH3 0x0050cf80 std::_Tree_nod<LocationMap traits>::_Buynode()
@@ -143,7 +139,7 @@ void CLocations::Load(char *cfg)
             loc->m_minObjTerrainHeight = ini.GetPrivateProfileInt(section, "MinObjTerrainHeight", m_minBuildingTerrainHeight);
             loc->m_maxObjSlope = ini.GetPrivateProfileFloat(section, "MaxObjSlope", m_maxBuildingSlope);
             int z = (int)(loc->m_lat * 120000.0);
-            int &gx = loc->m_gridX; gx = (21600000 - (int)(loc->m_long * -120000.0)) / LOC_GRID;   // FITTED: indirect grid stores; sh3.exe converts lat before long
+            int &gx = loc->m_gridX; gx = (21600000 - (int)(loc->m_long * -120000.0)) / LOC_GRID;
             int &gy = loc->m_gridY; gy = (10800000 - z) / LOC_GRID;
             loc->m_key = LOC_GRID_KEY(loc->m_gridX, loc->m_gridY);
             insert(LocationMap::value_type(loc->m_key, loc));

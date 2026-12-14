@@ -28,7 +28,7 @@ SIM_WEAPON_NET(CSimKGunNet, 0x2DD7CB05)
 class wpn_KGunClass : public CRuntimeProps
 {
 public:
-    wpn_KGunClass();      // 0x10010310 (FITTED noinline: out of line in the original)
+    wpn_KGunClass();      // 0x10010310
     virtual unsigned int GetClassID() { return KGUN_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -219,7 +219,7 @@ void wpn_KGun::Update(float dt)
 
 // ---------------------------------------------------------------- CSimKGunNet
 // Its members are TU 30's (SimNet.cpp range 0x1002ad90-0x1002b4af); written here, where the class
-// is declared (FITTED placement).
+// is declared.
 
 // FUNCTION: SH3SIM 0x1002ad90
 int CSimKGunNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
@@ -242,9 +242,8 @@ int CSimKGunNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     return CSimNetCtl::SendNetMessage(msg, p1, p2);
 }
 
-// SimRandom (Cannon.cpp) and SimMul (SimUnit.h) as the original's LTCG inlined them into CSimKGunNet::OnNetMessage:
-// the spin's v[2] goes into the product unrounded from its x87 register.  The stage-2 guards made LTCG call them
-// instead (v[2] stored to a float first); docs/stability/FLOAT_RESTORE.md.   // FITTED
+// SimRandom (Cannon.cpp) and SimMul (SimUnit.h) inline, as 1.4b has them in CSimKGunNet::OnNetMessage: the spin's
+// v[2] goes into the product unrounded (docs/stability/FLOAT_RESTORE.md).
 static inline float KGunNetRandom(float lo, float hi)
 {
     if (lo >= hi)

@@ -1,7 +1,6 @@
 // Focusable3DObj.h - the "Focusable3DObj" user data (a clickable object of the 3D interior: a
-// tooltip and a command, active for a list of cameras) (__FILE__ "e:\ubi_projects\
-// silenthunter_root\silenthunter3\src\sh3controllers\Focusable3DObj.h"; EngAlloc lines 37 (Clone)
-// and 49 (CreateInstance) must stay).  Member names follow the property names.
+// tooltip and a command, active for a list of cameras) (name attested by __FILE__).  Member names
+// follow the property names.
 #ifndef SH3CONTROLLERS_FOCUSABLE3DOBJ_H
 #define SH3CONTROLLERS_FOCUSABLE3DOBJ_H
 #include "SH3CtlCommon.h"
@@ -21,7 +20,7 @@ public:
     int   m_nCameras;               // +0x70  "CamerasList"
     int  *m_pCameras;               // +0x74
 
-    inline Focusable3DObj(sRuntimeInstance **list) : sRenderController(list)   // FITTED __forceinline
+    inline Focusable3DObj(sRuntimeInstance **list) : sRenderController(list)
     { m_nTooltip = 0; m_Command[0] = 0; m_nParam = 0; m_bAllowSelection = false; m_bHide = false; m_pLink = 0; m_nCameras = 0; m_pCameras = 0; }
     Focusable3DObj(Focusable3DObj &other);
     virtual ~Focusable3DObj() { EngFree(m_pCameras); }

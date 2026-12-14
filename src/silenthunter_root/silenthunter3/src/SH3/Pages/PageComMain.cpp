@@ -7,13 +7,7 @@
 // those headers (E:/tools/vs2003/atlmfc/include; atlbase.h also needs the IE SDK's shlwapi.h).
 //
 // The TU is a /Yu user with ATL in its precompiled header (PageComMain_pch.h: the import evidence).
-// Emission order (fullcheck, 0 breaks): c1xx merges the PCH inlines into the TU's functions by function
-// count, so sh3.exe's order (code-page thunks, ctor, AtlThrow, ResetAlpha, string-resource helpers,
-// DecodeField) follows from where the TU-side headers are included.  FITTED (order only, no code changes):
-// Game.h and the page's header in front of the ctor, the ext headers behind ResetAlpha (which therefore
-// uses its own FindComObject), RandomUnitL behind EncodeField with a no-code reference in Refresh (both are
-// end-phase functions in sh3.exe), LoadSave defined behind Action (SaveScrollOrigin and Action wait for
-// it: second end sweep).  Part of sh3.exe.
+// Part of sh3.exe.
 //
 // Note on result codes: the game service reports a finished request as status 2 with error 666
 // (0x29a, the same "success" value the other net code uses), so "error 666" below means success.
@@ -68,7 +62,6 @@ void CPageComMain::ResetAlpha()
     Message(BUTTON_RELEASED, 0x29000001, 0);
 }
 
-// FITTED (emission order): the ext headers behind ResetAlpha; their function count releases the string-resource helpers here
 #include "PagesL_ext.h"
 #include "PageStatus.h"
 using namespace ATL;
@@ -96,7 +89,7 @@ void DecodeField(char* out, char* in)
 
 // FUNCTION: SH3 0x00488560 CPageComMain::`scalar deleting destructor'
 
-inline float RandomUnitL();         // defined after EncodeField (FITTED: defers EncodeField behind ??_G)
+inline float RandomUnitL();         // defined after EncodeField
 
 // Page closing.  Leaving the account form (states 3 and 7) only returns to the login form; a
 // real exit logs out and shuts the multiplayer session down, unless the player went on to the
@@ -114,7 +107,7 @@ void CPageComMain::Refresh()
     }
     if (m_disconnect && game)
         GetMultiplayerMaster()->Shutdown();
-    MenuPage::Refresh(); (void)&RandomUnitL;   // FITTED (no code): defers Refresh behind ??_G (sh3.exe: its PCH inlines)
+    MenuPage::Refresh(); (void)&RandomUnitL;   // `(void)&RandomUnitL': no code
     Show(false, 0.001f, true);
 }
 
@@ -274,8 +267,7 @@ void CPageComMain::Action(float dt)
     ((MenuControl*)FindByID(0x29010004, 0, 0))->m_focusable = m_state != 7;
 }
 
-// Defined after its callers SaveScrollOrigin and Action (FITTED definition order: they wait for it and
-// come out in the second end sweep, after the first wave of ATL templates, as in sh3.exe).
+// Defined after its callers SaveScrollOrigin and Action.
 // Reads or writes the remembered login.  The password is stored only when "remember password" is
 // checked (else an empty record); a file of any other size than 0x23 bytes is ignored.
 // FUNCTION: SH3 0x00488740
@@ -350,7 +342,7 @@ void CPageComMain::LoadSave(bool save)
 // FUNCTION: SH3 0x0048ada0 ATL::CSimpleStringT<char>::operator+=
 // FUNCTION: SH3 0x0048ade0 ATL::CStringT<char>::CStringT(const char*)
 
-// FITTED: import evidence (a function the linker discarded; sh3exe-link.md fableL3): three MSVCR71 imports that only discarded code references are first loaded among the game objects besides PageNetSession's; the IAT order fixes their number, not their names or this object.
+// Import evidence (a function the linker discarded): three MSVCR71 imports that only discarded code references are first loaded among the game objects besides PageNetSession's; the IAT order fixes their number, not their names or this object.
 int CM_NameLenW(wchar_t *d, const wchar_t *w) { wcscpy(d, w); _resetstkoflw(); return (int)wcslen(w); }
 
 // The account form's rules (ATL regular expressions), each failure with its own message box:
@@ -500,4 +492,4 @@ int CPageComMain::Message(int msg, unsigned int a, unsigned int b)
     return MenuGroup::Message(msg, a, b);
 }
 
-// (operator new / delete: Kernel.h in the precompiled header; ??_G waits for ??3, whose IL comes at the TU end)
+// (operator new / delete: Kernel.h in the precompiled header)

@@ -1,8 +1,6 @@
-// SimRefs.cpp - FITTED placeholder, not original source.  It stands in for the callers of Sim.h's
-// helpers that live in TUs not reconstructed yet (Hydro, Ship, the weapons, SimLabel, ...), so
-// that the scratch /LTCG link keeps those helpers out of line with their LTCG conventions, as
-// the original does.  It defines no annotated function; drop each caller once its real TU
-// exists.  Listed after the real TUs in the ltcgmatch runs and in layouts/sh3sim.py LTCG_TUS.
+// SimRefs.cpp - a placeholder, not original source: an exported function that calls Sim.h's helpers
+// whose callers live in TUs not reconstructed yet (Hydro, Ship, the weapons, SimLabel, ...), so that those
+// helpers are kept.  It defines no annotated function; drop each call once its real caller exists.
 #include "SimParts.h"
 #include "SimUnit.h"
 #include "Turret.h"
@@ -11,16 +9,9 @@
 void SimMulM3(float *out, SSimMat3 &m, float *v);                          // Hydro.cpp 0x10006520
 bool SimNetMaster(CSimController *c);                                       // Cannon.cpp 0x1000c0b0
 
-// inline_depth(0): LTCG must not inline the helpers into this stand-in (ltcg.md "Open items").
-// (#pragma inline_depth: a VC7.1 LTCG inlining device, removed in cleanup C7)
-// FITTED: the weapon TUs (SimFindController, 15 callers; the CSimLinked ctor, 12 callers), the
-// position conversions (0x1001abb6, 0x1001e649, 0x10024191, 0x10023dd4, ...).  Dropped since
-// their real callers exist: SimUpdateMatrices (SimUnit.cpp's SimRefresh), SimMessageAll
-// (SimNet.cpp's CSimNetCtl::Send), _SimMan::WaveHeight's placeholder (Sim.cpp has the real one,
-// called by obj_Hydro::vf35), the CSimLinked ctor (the weapon ctors, through
-// CSimAttached's inline ctor), SetLink and SimFindCtl (SimLabel.cpp's attaching ctor and Bind).
-// Added: unit_Ship's two rotating parts (SimParts.h; Ship's creating code is not written), which
-// keep CSimAttached's attaching ctor and their Action members.
+// Kept: the weapons' helpers (SimFindController, the CSimLinked ctor), the position conversions, and
+// unit_Ship's two rotating parts (SimParts.h; Ship's creating code is not written), which keep
+// CSimAttached's attaching ctor and their Action members.
 __declspec(dllexport) void SimRefs_Keep(CSimController *ctl, CSimLinked *lnk, sObject *obj, CEarthCoords *pos, float *v,
                                         unsigned int id, unsigned int p, sRuntimeInstance **list)
 {
@@ -47,4 +38,3 @@ __declspec(dllexport) void SimRefs_Keep(CSimController *ctl, CSimLinked *lnk, sO
     v[17] = SimRandom(v[10], v[11]);                                       // Cannon, KGun, AIShip (0x1000e8a0)
     v[18] = ((cmdr_AIFight *)lnk)->Engage(v, v[1], v[2]) ? v[3] : v[4];   // AIShip (0x10018af0)
 }
-// (#pragma inline_depth: a VC7.1 LTCG inlining device, removed in cleanup C7)

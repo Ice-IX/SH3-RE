@@ -1,5 +1,5 @@
-// MipMapBias.cpp - "MipMapBias" (SH3Controllers.act, __FILE__ .\MipMapBias.cpp; EngAlloc line
-// 23 must stay).  First TU of the plugin: it establishes the build flags (build.json).
+// MipMapBias.cpp - "MipMapBias" (SH3Controllers.act).  First TU of the plugin: it establishes
+// the build flags (build.json).
 #include <math.h>
 #include "MipMapBias.h"
 // "MipMapBias" (category 1004: placed on a material): on its first Action it writes "Bias"
@@ -8,7 +8,6 @@
 // a positive one blurrier.
 //
 // The file also holds SafeAsin, used by MoveCannon.
-// (The comment lines above are line-number padding: the EngAlloc call stays on line 23.)
 // FUNCTION: SH3CONTROLLERS 0x1000b680
 MipMapBiasClass::MipMapBiasClass()
 {
