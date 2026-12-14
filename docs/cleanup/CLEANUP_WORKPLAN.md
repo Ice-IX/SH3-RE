@@ -2231,6 +2231,35 @@ Optional (the user's decision): StateDump could also fix the messenger clock at 
 music playlist, so later V3 runs compare bit for bit.
 V2 quick exact after every float-bearing step: 276 bit-exact.
 
+**C8 (warnings), 2026-12-14.** Inventory at the start (both compilers, every TU of the VS2022 projects): VC7.1 /W3
+366 unique sites (C4288 150, C4244 122, C4251 33, C4530 22, C4355 16, C4018 9, small groups); VS2022 1,442 (C4291
+1,097, C4244 149, C4003 92, C4251 33, C5033 32, small groups). Steps:
+1. The small groups (C4003 x92 via CP_OPTN, C4554, C4805, C4806, C4800, C4060, C4005, C4267, C4333, C4102, C4533,
+   C4474, C4477): V1 EvolvePlayerRank and GetUnitTexture codegen-only.
+2. For-scope (C4288, all 150 in gameinfo.cpp / PageBarracks.cpp): six `for (int x` loops over a same-named function
+   variable now count with that variable, so both compilers bind every later use the same way (each resets it
+   first); the career init's unreferenced `i, j, k`. V1 BuildQualPage register / order only.
+3. C4244, 117 sites in 43 files: the cast exactly at the conversion point; `x op= e` with a double e written
+   `x = (float)(x op e)`. mpglib (LAME-derived, 28) left. V1 3 functions codegen-only; V2 276 bit-exact.
+4. GameServer / GSTrace include <stdio.h> on both compilers (C4273, a VC7.1 import-thunk device). V1 identical.
+5. C4018 (5 of ours; atlrx.h's 4 are VC7.1's): reviewed for negative values (section 6 item 8), none needs a
+   change; the conversions written out. V1 identical.
+6. Section 6 items 4-7 (printf formats; the user's decision 2026-12-14). V1 the three call sites.
+7. / 7b. The placement deletes for new(size, __FILE__, __LINE__) (C4291; the user chose the deletes over disabling
+   the warning, 2026-12-14): global ones in EngOperators.h / Kernel.h, class-scope ones next to each class's own
+   delete (ENVMGR_MSG, TMisNetMsg, CPlatformsInfo, CCampaignRadioMsg, DECLARE_SM_ACTION, SaveMsgTemplates, MisUnits,
+   PageNetSession). V1 ~3,000 functions, all exception cleanup: unwind funclets and EH frames, constructors called
+   out of line, identical branches merged, the new deletes folded with delete / delete[], 38 destructors calling
+   Kernel's exported ~sController (the same header body). call_seq keeps every call sequence but those; x87chk no
+   new x87 arithmetic; V2 276 bit-exact.
+8. Section 6 item 2, WaterObject::Action's d[2] = 0 (C4700). V1 that function.
+C4701 (VC7.1 /W4: 13 sites now): 10 false positives (the value is set on every path that reads it), game.cpp's
+fixed since SH3A-32, Kernel Load.cpp's real (section 6 item 14). Left as they are (reasons): C4251 (STL members of
+exported classes), C4530 (no /EHsc in VC7.1's builds), C4355 (`this` in initialisers, intended), C4595 (the inline
+global operators: making them out of line changes every allocation site), C4996 (winsock's gethostbyname /
+inet_addr: GameService, 3c), C5033 / C4244 in mpglib and LAME's headers (third-party). End of C8: VS2022 127 unique
+sites, none of them a kind C8 fixes; VC7.1 105.
+
 ## 5. The VC7.1 build during and after the cleanup
 
 Until now this branch's VC7.1 build was the 1.4b reference of the suites and of `run_diff.py`. The cleanup removes
@@ -2261,18 +2290,27 @@ each item. The fixes are commits of their own (in C8 unless noted), each diff sh
    the stack garbage already differs between VC7.1, VS2022 and x64, so nothing faithful is left to keep; find in the
    original binary what 1.4b's stack held there (usually a value left by the previous call) and initialise `d[2]`
    to it. Rendering only.
+   **Done (C8 step 8):** 1.4b reads [esp+0x10] (0x501f65), whatever the previous call at that depth left; c11.z
+   is read by neither water shader (c11 goes to oT0.xy and oT3.xy), so d[2] = 0 changes nothing visible.
 3. ~~PageCareerHist.cpp:111 / :113: the career history's status text never shows~~ done since v2.2 as
    `FixCareerStatusText` (switched).
 4. PageBarracks.cpp:7614: `sprintf(..., "\n\n\n", buf)`: the training-time text is never shown. **Check first:** the
    format is no longer at that place on this branch (2026-12-08), v2.2 may have reworked it; if still broken, a
    switched category-B fix like `FixCareerStatusText`.
+   **Done (C8 step 6):** not broken: the time shows in the middle column; the third column's sprintf only pads the
+   rows. The unused argument dropped (same output).
 5. Submarine.cpp:1119: `"Power: %.1f%, %.1f"`: `%,` is invalid (MSVCR71 prints it; the UCRT may abort); a debug
    overlay. **Fix:** write the text MSVCR71 printed (`","`), so the output stays the same.
+   **Done (C8 step 6).**
 6. MapGrid.cpp:208: `%.1f` given two ints (an OutputDebugString message). **Fix:** cast to `double`.
+   **Done (C8 step 6).**
 7. MiniDumper.cpp:245: `%p` with `NULL` (wrong on x64 only). **Fix:** `(void*)0`; 3c needs it.
+   **Done (C8 step 6).**
 8. The C4018 signed / unsigned comparisons, where a negative value can occur. **Review in C8**, the list to the
    user; fixed only where a negative value is reachable and breaks something.
+   **Reviewed (C8 step 5):** no negative value breaks anything; the conversions written out.
 9. The C4701 sites that really read garbage. **Review in C8**, the real ones to the user (as item 2).
+   **Reviewed (C8):** one real site, item 14.
 10. PeriscopeView.cpp's `min` replaced by the standard one (NaN and tie behaviour). **Keep** the own `min`.
 11. Dropping the phantom imports (Multiplayer, CameraBehavior): DLL load dependencies. **Keep for now;** revisited in
     3c, when the ubi.com GameService code is replaced or rebuilt for x64.
@@ -2288,6 +2326,10 @@ each item. The fixes are commits of their own (in C8 unless noted), each diff sh
     pointer, as its int (callers test it for nonzero). Generally,
     every offset literal left after C5 (macros, raw reads, property offsets not yet `offsetof`) is wrong on x64
     for a class with pointers before it: 3c needs them all gone or checked.
+14. Kernel Load.cpp, cEngAnswer::Answer's texture-layer chunk (C4701, found in C8): with a layer index >=
+    NumTMU - 1 it writes `pendingTex != 0` through an unset pointer; 1.4b writes to the address equal to the layer
+    number (0x1000847a: esi = sub, then mov [esi], edx), a near-null write. It needs a device with very few
+    texture units (any current GPU reports 8). **Noted only** (the user, 2026-12-14).
 
 ---
 
