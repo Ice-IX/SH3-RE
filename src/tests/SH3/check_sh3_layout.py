@@ -1,11 +1,10 @@
-"""check_sh3_layout.py REFMAP NEWMAP (stage 3a WP6): a VC7.1 sh3.map against a VS2022 sh3.map: (1) the globals CCrewData (SH3/CrewData.h) lays over: every gameinfo.obj symbol in
-[g_CrewRanges, g_CrewRanges + sizeof(CCrewData)) must have the same offset from g_CrewRanges in both maps;
-(2) the SeaFFT movaps buffers 16-aligned; (3) inline functions (map 'f i') whose defining object differs."""
+"""check_sh3_layout.py REFMAP NEWMAP (stage 3a WP6): a VC7.1 sh3.map against a VS2022 sh3.map: (1) the SeaFFT movaps
+buffers 16-aligned; (2) inline functions (map 'f i') whose defining object differs.  (Until cleanup C6 also the offsets
+of the globals SH3/CrewData.h's CCrewData overlay lay over; the overlay is gone, the pages name the globals.)"""
 import re
 import sys
 
 MAPOBJ = re.compile(r'^\s*([0-9a-f]{4}):([0-9a-f]{8})\s+(\S+)\s+([0-9a-f]{8})\s+(?:(f)\s+)?(?:(i)\s+)?(\S+)\s*$', re.I)
-CREW_SIZE = 0x5fd91c - 0x56e720
 
 
 def read(path):
@@ -17,22 +16,9 @@ def read(path):
     return out
 
 
-def crew(syms):
-    base = [a for n, a, o, f, i in syms if n == '?g_CrewRanges@@3PAUCCrewRange@@A'][0]
-    return {n: a - base for n, a, o, f, i in syms if o == 'gameinfo.obj' and not f and 0 <= a - base < CREW_SIZE}
-
-
 def main():
     ref, new = read(sys.argv[1]), read(sys.argv[2])
-    rc, nc = crew(ref), crew(new)
     bad = 0
-    for n in sorted(set(rc) | set(nc), key=lambda n: rc.get(n, nc.get(n))):
-        if n == '?g_CrewData@@3UCCrewData@@A':
-            continue
-        if rc.get(n) != nc.get(n):
-            print('CREW offset differs: %s ref %s new %s' % (n, rc.get(n), nc.get(n)))
-            bad += 1
-    print('crew data: %d symbols in the ref range, %d in the new; %d differ' % (len(rc), len(nc), bad))
     for name in ('g_seaDisp', 'g_seaSlope_b2', 'g_seaHeight_a7', 'g_seaTmp0_g7', 'g_seaTmp1_m2', 'g_seaTwiddle_p0',
                  'g_sseSign', 'g_sseLast'):
         hits = [(n, a) for n, a, o, f, i in new if n.startswith('?%s@@' % name)]

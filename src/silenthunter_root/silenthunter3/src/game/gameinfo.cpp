@@ -130,7 +130,7 @@ extern int  g_startYear;            // 0x5f5fb4
 extern int  g_startMonth;           // 0x5f5fb8
 extern int  g_startDay;             // 0x5f5fbc
 extern int g_crewConfigIdx;         // 0x541c60
-#define g_daysAtBase (*(int *)&g_5f5fc8)   // 0x5f5fc8  days in base after the patrol (ini NbDaysInBase): the first member of g_5f5fc8 (the block at the end of the file; declared in gameinfo_decls.h)
+// g_daysAtBase 0x5f5fc8: days in base after the patrol (ini NbDaysInBase); defined with the crew group below
 struct SCompCrew
 {
     int crew[15];
@@ -6230,7 +6230,7 @@ float g_ParticleDensity = 100.0f;                // 0x541c68
 int g_541c6c = 2;                                // 0x541c6c  (SH3/Pages/PageBarracks_ext.h)
 // CCrewRange: SH3/CrewData.h (included at the top)
 // CCrewPool: SH3/CrewData.h (the recruit pools, 0x6bd0 bytes)
-struct SCareerMedals { int m_daysAtBase; SAwardedMedal m_awarded[9]; };   // g_daysAtBase and g_awardedMedals[9] (72 bytes at an address that is not 8-aligned: cl aligns every object of 64 bytes or more, so the array is a member; the real extent of the enclosing object is not known, this is the smallest)
+// g_daysAtBase and g_awardedMedals[9] were one struct (SCareerMedals, g_5f5fc8) until cleanup C6: two globals now
 #if _MSC_VER >= 1900   // VS2022 orders a TU's zero-initialised globals by its own hash, cl 13.10 by definition. The
 // group below keeps the definition order, i.e. the VC7.1 build's layout (until cleanup C6, SH3/CrewData.h laid one
 // struct over g_CrewRanges .. g_CrewPoolSel). Each variable gets its own grouped section; the linker orders them by the name after the $
@@ -6282,7 +6282,7 @@ SH3_GI_BSS(".bss$sh3gi041") int g_startMonth = 0;                            // 
 SH3_GI_BSS(".bss$sh3gi042") int g_startDay = 0;                              // 0x5f5fbc
 SH3_GI_BSS(".bss$sh3gi043") int g_startHour = 0;                             // 0x5f5fc0
 SH3_GI_BSS(".bss$sh3gi044") int g_startMinute = 0;                           // 0x5f5fc4
-SH3_GI_BSS(".bss$sh3gi045") SCareerMedals g_5f5fc8 = {0};                    // 0x5f5fc8  views: g_daysAtBase 0x5f5fc8, g_awardedMedals 0x5f5fcc
+SH3_GI_BSS(".bss$sh3gi045") int g_daysAtBase = 0; SH3_GI_BSS(".bss$sh3gi045a") SAwardedMedal g_awardedMedals[9] = {0};   // 0x5f5fc8, 0x5f5fcc
 SH3_GI_BSS(".bss$sh3gi046") int g_PlayerMedals[10] = {0};                    // 0x5f6014
 SH3_GI_BSS(".bss$sh3gi047") int g_CampaignMode = 0;                          // 0x5f603c
 SH3_GI_BSS(".bss$sh3gi048") int g_subVersion = 0;                            // 0x5f6040
@@ -6301,9 +6301,9 @@ SH3_GI_BSS(".bss$sh3gi060") int g_crewWoundedCount = 0;                      // 
 SH3_GI_BSS(".bss$sh3gi061") int g_crewLostCount = 0;                         // 0x5fd310  (its lost counter)
 SH3_GI_BSS(".bss$sh3gi062") float g_AcademyResults[5] = {0};                 // 0x5fd314
 SH3_GI_BSS(".bss$sh3gi063") bool g_examPassed[5] = {0};                      // 0x5fd328
-SH3_GI_BSS(".bss$sh3gi064") SSubmarineCfg g_submarineCfg[4] = {0};           // 0x5fd330  PageUboat: g_UboatTypes is a view from +0x18
+SH3_GI_BSS(".bss$sh3gi064") SSubmarineCfg g_submarineCfg[4] = {0};           // 0x5fd330
 SH3_GI_BSS(".bss$sh3gi065") SSlotPos g_crewSlotPos[4][12] = {0};             // 0x5fd6b0  .y: the crew quota per category (Pages)
-SH3_GI_BSS(".bss$sh3gi066") float g_gaugeRecord[12] = {0};                   // 0x5fd830  PageLayout: g_5fd854 / g_5fd858 are [9] / [10]
+SH3_GI_BSS(".bss$sh3gi066") float g_gaugeRecord[12] = {0};                   // 0x5fd830
 SH3_GI_BSS(".bss$sh3gi067") float g_gaugeRecord2[0x2c] = {0};                // 0x5fd860  Sensors: g_fHydrophoneRange [4], g_fRadarRange [6], g_fRadarWarningRange [40], g_fSonarRange [41]
 SH3_GI_BSS(".bss$sh3gi068") bool g_gameInfoInit = false;                     // 0x5fd910
 SH3_GI_BSS(".bss$sh3gi069") int g_gameMode = 0;                              // 0x5fd914

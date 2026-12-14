@@ -54,8 +54,7 @@ void CPageCareerNew::Refresh()
 #include "PageMessage.h"
 #include "PageUboat.h"
 
-extern CIniFile g_subIni_8; struct SCareerMedals; extern SCareerMedals g_5f5fc8;   // 0x5fdf18  Patrols_0.cfg (game/gameinfo.cpp); 0x5f5fc8 (gameinfo.cpp: the days in base, then the awarded medals, one object)
-#define g_daysAtBase (*(int *)&g_5f5fc8)    // 0x5f5fc8
+extern CIniFile g_subIni_8;   // 0x5fdf18  Patrols_0.cfg (game/gameinfo.cpp)
 
 // New career: resets the days in port, experience and rank (rank 10) and, if this player already
 // has patrols, asks before deleting that career.  Continue: when the current patrol has a section

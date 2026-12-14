@@ -31,8 +31,7 @@ extern int g_startYear;                 // 0x5f5fb4  current game date
 extern int g_startMonth;                // 0x5f5fb8
 extern int g_startDay;                  // 0x5f5fbc
 extern int g_startHour;                 // 0x5f5fc0
-extern int g_startMinute; struct SCareerMedals; extern SCareerMedals g_5f5fc8;   // 0x5f5fc4; 0x5f5fc8 (game/gameinfo.cpp: the days in base, then the awarded medals, one object)
-#define g_daysAtBase (*(int *)&g_5f5fc8)    // 0x5f5fc8  (name invented) days already spent in port
+extern int g_startMinute;                       // 0x5f5fc4
 extern int g_CampaignMode;              // 0x5f603c
 extern int g_subVersion;              // 0x5f6040
 extern int g_gameMode;                  // 0x5fd914

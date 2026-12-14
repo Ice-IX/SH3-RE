@@ -19,8 +19,7 @@ extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
 extern int g_5fd91c;                            // 0x5fd91c  crew total
 
 extern int g_startHour;                         // 0x5f5fc0
-extern int g_startMinute; struct SCareerMedals; extern SCareerMedals g_5f5fc8;   // 0x5f5fc4; 0x5f5fc8 (game/gameinfo.cpp: the days in base, then the awarded medals, one object)
-#define g_daysAtBase (*(int *)&g_5f5fc8)        // 0x5f5fc8
+extern int g_startMinute;                       // 0x5f5fc4
 void UpdateCareerAfterDays();                   // 0x442760
 extern int g_gameMode;                          // 0x5fd914  0..7: career / single mission / museum / custom
 extern CIniFile g_playerSubIni_7;               // 0x5fed58  (gameinfo.cpp)

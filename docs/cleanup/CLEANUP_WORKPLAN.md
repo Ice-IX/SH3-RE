@@ -2117,6 +2117,15 @@ Views that stay in the DLLs:
   V1: sh3.exe 3 functions, codegen-only: ArrangeCrewForSide reads the same entries through a base register (side *
   0x60) and stores its constant g_CrewRanges2 bounds earlier (independent stores, no call between), FindFreeCrewSlot
   the same indexing, HireCrewAsk adds its two terms the other way round.
+- Step 2b, the other address views: gameinfo.cpp's g_5f5fc8 (SCareerMedals, one struct for byte matching: a 72-byte
+  array at a non-8-aligned address) is two globals, g_daysAtBase and g_awardedMedals[9] (own grouped sections 045 /
+  045a, same line: gameinfo.cpp has __LINE__ users); the #define views in gameinfo.cpp / gameinfo_decls.h and in
+  CampaignUtils, CareerUtils, PageCareerNew, PagesK_ext.h go. PageLoadCareer's g_SubTypeNames (g_BoatNames + 6) is
+  g_BoatNames[c][v] + 6 (the name without "SSType"). g_UboatTypes and g_5fd854 / g_5fd858 survived only in comments.
+  src/tests/SH3/check_sh3_layout.py drops its overlay-offset check. memacc.py: --by-symbol, --alias OLD+OFF=NEW.
+  V1: sh3.exe 9 functions, names and addresses only (g_5f5fc8 -> g_daysAtBase; the group's later globals moved by
+  4 / 8 bytes: the medal array aligned on its own); memacc --by-symbol with the two aliases: the same globals
+  stored and read. Suites SH3, game/*, Stability, sh3commands pass on both toolchains.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

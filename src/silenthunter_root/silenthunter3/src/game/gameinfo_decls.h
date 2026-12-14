@@ -208,8 +208,8 @@ extern float g_crewSunkShips[9];            // 0x56f2b0 "SunkShips"
 extern float g_crewTorpedoImpact[9];        // 0x56f2d4 "TorpedoImpact"
 extern float g_crewExperience[9];           // 0x56f2f8 "Experience"
 struct SAwardedMedal { int m_idx, m_cantity; };
-struct SCareerMedals; extern SCareerMedals g_5f5fc8;    // 0x5f5fc8 (gameinfo.cpp): g_daysAtBase, then the nine awarded medals: one object (the array is not 8-aligned)
-#define g_awardedMedals ((SAwardedMedal *)((char *)&g_5f5fc8 + 4))    // 0x5f5fcc medals.cfg [AWARDED_MEDAL_%d]
+extern int   g_daysAtBase;              // 0x5f5fc8 days in base after the patrol ([PLAYER] NbDaysInBase)
+extern SAwardedMedal g_awardedMedals[9];   // 0x5f5fcc medals.cfg [AWARDED_MEDAL_%d]
 struct SEquipItem { int m_idx, m_idxVersion, m_cantity; };
 extern SEquipItem g_equipment[20];          // 0x5f6058 submarine.cfg [EQUIPMENT_%d]
 extern SEquipItem g_weapons[20];            // 0x5f6148 submarine.cfg [WEAPON_%d]

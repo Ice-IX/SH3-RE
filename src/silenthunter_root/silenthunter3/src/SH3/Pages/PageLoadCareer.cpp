@@ -16,7 +16,6 @@
 #include "PageUboat.h"
 extern char g_BoatNames[4][5][0x100];      // 0x53d2d8 (game/gameinfo.cpp): "SSTypeIIA" ..; the boat names are shown without "SSType"
 sAutoList** GetListTail(sAutoList** pp);   // 0x4b7950 (Mission/Logging.cpp)
-#define g_SubTypeNames ((char (*)[5][0x100])((char *)g_BoatNames + 6))   // 0x53d2de (+0x100 * (campaign * 5 + flag)); a view
 bool GetFileWriteTime(HANDLE file, char* out, long* date, long* time);  // 0x4415e0 (CareerUtils.cpp)
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixWarOverCareerInfo, 1)    // A3-G1-02
@@ -191,7 +190,7 @@ void CPageLoadCareer::UpdateInfo()
                 g_subIni_8.GetPrivateProfileInt(section, "StartYear", 0),
                 sEnd, endMonth, g_subIni_8.GetPrivateProfileInt(section, "StartDay", 0),
                 g_subIni_8.GetPrivateProfileInt(section, "StartYear", 0),
-                sSub, g_pGame->m_sim->m_gameInfo->m_subUnitName, sType, g_SubTypeNames[g_CampaignMode][g_subVersion],
+                sSub, g_pGame->m_sim->m_gameInfo->m_subUnitName, sType, g_BoatNames[g_CampaignMode][g_subVersion] + 6,
                 sFlotilla, flotilla, sLocation, location,
                 sPatrols, idx, sKills, 0,
                 sRenown, (double)g_subIni_8.GetPrivateProfileFloat(section, "DeltaRenown", 0),
@@ -228,7 +227,7 @@ void CPageLoadCareer::UpdateInfo()
                 sName, g_pGame->m_sim->m_gameInfo->m_careers[career]->m_name, rank, sStatus, sStat,
                 sStart, startMonth, pat->m_startDay, pat->m_startYear,
                 sEnd, endMonth, pat->m_endDay, pat->m_endYear,
-                sSub, pat->m_subName, sType, g_SubTypeNames[pat->m_subType][pat->m_subVersion],
+                sSub, pat->m_subName, sType, g_BoatNames[pat->m_subType][pat->m_subVersion] + 6,
                 sFlotilla, flotilla, sLocation, location,
                 sPatrols, g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_patrols, sKills, pat->m_kills,
                 sRenown, (double)g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_renown, sTonnage, (double)pat->m_tonnage);
