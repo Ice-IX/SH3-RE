@@ -38,7 +38,7 @@ SIM_WEAPON_NET(CSimSubTorpedoNet, 0x2DD7CB07)
 class wpn_SubTorpedoSysClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) wpn_SubTorpedoSysClass();     // 0x10011580 (FITTED noinline: out of line in the original)
+    wpn_SubTorpedoSysClass();     // 0x10011580 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return SUBTORPEDOSYS_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -190,7 +190,7 @@ inline void SimXform(float *v, Transform3D &f)
 
 
 // A door's animation controller (class 0x12) among the object's controllers.   // FITTED helper
-__forceinline sController *SimDoorCtl(sObject *o)
+inline sController *SimDoorCtl(sObject *o)
 {
     sRuntimeInstance *c;
     for (c = (sRuntimeInstance *)o->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
@@ -478,7 +478,7 @@ int wpn_SubTorpedoSys::vf30(int i, int k)
 }
 
 // The tube's torpedo back into the first free storage place of the bank.   // FITTED
-__forceinline void SimTubeStore(STorpTube *t, int n, int *a)
+inline void SimTubeStore(STorpTube *t, int n, int *a)
 {
     for (int j = 0; j < n && t->m_pTorpedo; j++)
         if (!a[j]) {
@@ -608,7 +608,7 @@ float SimTdcIntercept(float *t, float x, float y, float vx, float vy, float s)  
 // relative to the boat, the run time and the gyro angle, refined twice for the torpedo's turn
 // circle (95 m).   // our name
 // FUNCTION: SH3SIM 0x10013180
-__declspec(noinline) void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, float *ang)   // FITTED noinline
+void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, float *ang)   // FITTED noinline
 {
     float *f = &w->m_fBearing;
     float s = p[2] < 0 ? -1.0f : 1.0f;

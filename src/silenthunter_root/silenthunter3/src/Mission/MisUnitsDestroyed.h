@@ -17,7 +17,7 @@ struct CDestroyedUnit : public sAutoList {
 
     CDestroyedUnit(char* name, char* cls, int tonnage, int type, int side, float* pos, SYSTEMTIME st);
     // noinline + in-class: ??_G calls it (cl would inline it), and only so it is emitted right after ??_G (0x4c8370 after 0x4c8350; out of line ??_G waits for it).
-    __declspec(noinline) virtual ~CDestroyedUnit() { if (m_pszName) EngFree(m_pszName); if (m_pszClass) EngFree(m_pszClass); }
+    virtual ~CDestroyedUnit() { if (m_pszName) EngFree(m_pszName); if (m_pszClass) EngFree(m_pszClass); }
 };
 
 // Tally per side (size 0x20).

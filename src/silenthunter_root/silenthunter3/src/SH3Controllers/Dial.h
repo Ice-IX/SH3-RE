@@ -36,7 +36,7 @@ public:
 
     Dial(sRuntimeInstance **list, unsigned int id);
     Dial(Dial &other);
-    __forceinline virtual ~Dial() { g_pDialValues = 0; }   // FITTED __forceinline
+    inline virtual ~Dial() { g_pDialValues = 0; }   // FITTED __forceinline
     virtual unsigned int GetClassID() { return DIAL_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == DIAL_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();

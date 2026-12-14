@@ -28,7 +28,7 @@ public:
     float       m_fD8, m_fDC, m_fE0;        // +0xD8  the animation's last key interval; (int) charges still to drop; (int) the record dropped
     SSimAutoList m_List;                    // +0xE4  in the ship's list of racks (unit_Ship::m_pRacks)
 
-    __declspec(noinline) wpn_DCRack(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    wpn_DCRack(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
     {
         m_nAC = 0;
         m_pB0 = 0;

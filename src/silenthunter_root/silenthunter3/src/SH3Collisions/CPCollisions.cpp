@@ -43,7 +43,7 @@ void *g_cpColScaled = 0;
 
 // source: OnCollision's SH3CollisionEffects (HitDamage's second argument); col: the damaged
 // ColisionableObject; ammo: the collision's sAmmoDamageInfo.  Arms the scaling when col is the player's.
-__declspec(noinline) void CPCol_HullBegin(void *source, void *col, void *ammo)
+void CPCol_HullBegin(void *source, void *col, void *ammo)
 {
     CGameSim *sim = (CGameSim *)*((SH3CollisionEffects *)source)->m_pObject.ref;   // (sAutoPointer::Get)
     CSceneLoader *l = sim ? sim->m_loader : 0;

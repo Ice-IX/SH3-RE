@@ -35,12 +35,12 @@ inline float WrapAngle(float a, float d)     // FITTED inline (not inlined): Swe
 // The {Min, Max} group of a sector list element (FITTED helper, __forceinline as the original inlines it: both lists' groups carry the
 // __LINE__ values 80-82; the #line directives are layout, not original source)
 #line 80
-__forceinline CProperty *SectorGroup(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
+inline CProperty *SectorGroup(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
     new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
     new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
 // the Elevation list's group carries 86-88 (p5: the original's EngAlloc lines; one helper for both gave 80-82 twice)
 #line 86
-__forceinline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
+inline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
     new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
     new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
 #line 36
@@ -102,7 +102,7 @@ template <> SensorDataBase::RuntimeClass SensorDataBase::rtClass SH3CTL_RTCLASS_
 // (SensorSector, "BearingMin/Max" / "ElevationMin/Max": SensorData.h)
 
 // the signed difference a - b, folded into [-180, 180] (FITTED __forceinline: inlined in the original)
-static __forceinline float AngleDiff(float a, float b)
+static inline float AngleDiff(float a, float b)
 {
     float d = a - b;
     if (d > 180.0f)

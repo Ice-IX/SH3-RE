@@ -228,7 +228,7 @@ void cmdr_AIAirplane::vf37(float dt)
 // the engine's per-propeller damage table m_pC, the record's part m_p10).
 #include "SimAttached.h"   // CSimAttached::m_pA4
 #define PS(u) ((unit_Airplane *)(u))
-__forceinline float SimPartDamage(void *part) { return *((CSimAttached *)part)->m_pA4; }   // FITTED helper
+inline float SimPartDamage(void *part) { return *((CSimAttached *)part)->m_pA4; }   // FITTED helper
 
 // The airplane is lost (too low, a wing part broken, or the hull half destroyed): engines and
 // controls off, the commander leaves.

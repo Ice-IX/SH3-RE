@@ -41,7 +41,7 @@ unsigned char g_cpSndRepeat = 0;
 // 10..100 (LipsSync::Say's itoa(variant) + "\") never match.  [Stiebler] FixSpeechVoicePrefix: the role and
 // the phrase are taken after the first backslash.  In both settings (with the stability fixes on) a name
 // shorter than the prefix is not read past its end.
-__declspec(noinline) char *CPSnd_SpeechName(char *file)
+char *CPSnd_SpeechName(char *file)
 {
     CPLiveState *live = (CPLiveState *)g_cpSndLive;
     const char *role = file + 2;            // the original: "<digit>\" in front of the role

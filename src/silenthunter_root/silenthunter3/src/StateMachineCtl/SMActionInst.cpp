@@ -59,7 +59,7 @@ public:
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new SMActionInst(list); }
 };
 
-__forceinline SMActionInst::SMActionInst(sRuntimeInstance **list) : sRuntimeInstance(list), m_bValid(false)
+inline SMActionInst::SMActionInst(sRuntimeInstance **list) : sRuntimeInstance(list), m_bValid(false)
 {
     m_fWaitStart = 0; m_pMachine = 0; m_pObj = 0; m_pLips = 0; m_pFacial = 0; m_pQueue = 0; m_pEye1 = 0; m_pEye2 = 0;
     m_bInterruptible = true;

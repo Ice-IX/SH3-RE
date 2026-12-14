@@ -73,13 +73,13 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == TURRET_CLASSID || CSimAttached::IsKindOf(id); }
     virtual sRuntimeInstance *Clone();                                     // 0x10013b10
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x100144a0
-    __declspec(noinline) virtual int Init();                               // 0x100144b0 (FITTED noinline: a STUB)
+    virtual int Init();                               // 0x100144b0 (FITTED noinline: a STUB)
     virtual void Update(float dt);                                         // 0x100152c0
     virtual bool CanBear(float yaw, float pitch);                             // 26 0x10015070 (can bear on yaw/pitch; the AI calls it)
     virtual bool vf27();                                                   // 27 0x100151e0 (the current aim is in a sector)
 
     void TurnYaw(float d);                                                 // 0x10014fa0 (this esi)
-    __declspec(noinline) void TurnPitch(float d);                          // 0x10014ff0 (this esi; FITTED noinline: never inlined in the original, 8 callers)
+    void TurnPitch(float d);                          // 0x10014ff0 (this esi; FITTED noinline: never inlined in the original, 8 callers)
 };
 
 // The runtime class of obj_Turret (ctor 0x10013b80, this on the stack: called by the derived
@@ -87,7 +87,7 @@ public:
 class obj_TurretClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) obj_TurretClass();    // 0x10013b80 (FITTED noinline: out of line in the original)
+    obj_TurretClass();    // 0x10013b80 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return TURRET_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int);
 };

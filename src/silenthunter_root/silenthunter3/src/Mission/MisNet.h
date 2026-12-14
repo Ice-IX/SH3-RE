@@ -18,7 +18,7 @@ using MsgNet::IMessage;
 using MsgNet::IMessenger;
 
 // Big-endian store of a 64-bit value (the doubles' bit patterns, passed as unsigned __int64).
-__declspec(noinline) void __cdecl NetSwap64(unsigned __int64 v, unsigned char* out);
+void __cdecl NetSwap64(unsigned __int64 v, unsigned char* out);
 // The MessageNet stream helpers (SH3/Pages/NetStream.h CNetStream; the SIDNet/int/byte ones were first instantiated by earlier objects) and the double/int& forms only this TU uses (the double ones are first instantiated here).
 #include "../SH3/Pages/NetStream.h"
 class CNetArchive : public CNetStream {
@@ -110,7 +110,7 @@ public:
         typedef TNetMessage<TMisNetMsg<ID>, DEST> Base; \
         static const char* GetStaticName() { return #NAME; } \
         static MsgNet::TObjectCreator<NAME, ID> s_creator; \
-        __declspec(noinline) NAME(bool owned); \
+        NAME(bool owned); \
         virtual ~NAME() {} \
         virtual void Serialize(CMsgStream* s);
 

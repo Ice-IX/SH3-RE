@@ -93,7 +93,7 @@ public:
     float        m_fCollisionFactor;    // +0x44  "Collision Factor"
 
     CZonesProps(int types, int def);
-    __forceinline virtual ~CZonesProps()      // FITTED: __forceinline
+    inline virtual ~CZonesProps()      // FITTED: __forceinline
     {
         if (m_pTypeNames)
             EngFree(m_pTypeNames);
@@ -120,13 +120,13 @@ public:
     CZonesProps *m_pProps;          // +0x1C
 
     CZonesPropsData(sRuntimeInstance **list, unsigned int owner);
-    __forceinline CZonesPropsData(CZonesPropsData &other) : sRuntimeInstance(other)    // FITTED: __forceinline
+    inline CZonesPropsData(CZonesPropsData &other) : sRuntimeInstance(other)    // FITTED: __forceinline
     {
         m_pProps = g_pZonesProps;
         if (m_pProps)
             m_pProps->refcount++;
     }
-    __forceinline virtual ~CZonesPropsData()  // FITTED: __forceinline
+    inline virtual ~CZonesPropsData()  // FITTED: __forceinline
     {
         if (m_pProps) {
             int refs = m_pProps->refcount;

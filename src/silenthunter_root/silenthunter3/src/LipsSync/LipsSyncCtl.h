@@ -75,7 +75,7 @@ public:
     virtual bool ChangeSet(char *name);
     int GetVoiceVariant();
     void Init();
-    __forceinline void FreeSetNames()
+    inline void FreeSetNames()
     {
         if (m_ppSetNames) {
             for (int i = 0; i < m_nSetNames; i++)

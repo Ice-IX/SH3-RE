@@ -72,8 +72,8 @@ public:
     bool IsDragging() { return m_dragging; }    // read only through this accessor in the pages' OnDrag (/Yu order)
     // (state shared by all CMenuInput users: the g_MenuInput* globals at the end)
 
-    __declspec(noinline) CMenuInput();   // never inlined into g_MenuInput's initializer
-    __declspec(noinline) ~CMenuInput();
+    CMenuInput();   // never inlined into g_MenuInput's initializer
+    ~CMenuInput();
 
     void Init();
     void ReleaseCursors();

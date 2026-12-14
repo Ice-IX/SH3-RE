@@ -51,7 +51,7 @@ struct CUbiSession {
 #define LobbyState() GetNetState()
 
 // The game object of a session (the current one when NULL).
-__forceinline INetGame* GetLobbyGame(IMultiplayerSession* master)
+inline INetGame* GetLobbyGame(IMultiplayerSession* master)
 {
     if (!master)
         master = GetMultiplayerMaster();
@@ -373,7 +373,7 @@ void CPageComLobby::SaveScrollOrigin()
 }
 
 
-__forceinline CPageComLobby::~CPageComLobby()
+inline CPageComLobby::~CPageComLobby()
 {
     delete m_model;
 }

@@ -510,7 +510,7 @@ int PrevUnit(int mode, CCountry* side, int i, CPlatform** desc)
 }
 
 // FUNCTION: SH3 0x0047a690 -- CPageRecognitionManual::`scalar deleting destructor' (FITTED: the in-class dtor is __forceinline, codegen-recipes item 3 fallback; the original TU's other use of the dtor is unknown)
-__forceinline CPageRecognitionManual::~CPageRecognitionManual() { if (m_classes) EngFree(m_classes); }   // FITTED (emission order)
+inline CPageRecognitionManual::~CPageRecognitionManual() { if (m_classes) EngFree(m_classes); }   // FITTED (emission order)
 // FUNCTION: SH3 0x0047a6e0 -- ColorToQuat's tint is read through g_MenuFocus_p3 (as the restore below): sh3.exe recomputes the address
 void CPageRecognitionManual::Draw(void* cam)
 {   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)

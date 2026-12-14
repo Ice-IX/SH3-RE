@@ -17,7 +17,7 @@
 class CNetStream : public MsgNet::CMsgStream {
 public:
     bool WriteInt(unsigned int v);                  // 0x429230
-    __declspec(noinline) bool ReadInt(void* v)
+    bool ReadInt(void* v)
     {
         if (error)
             return false;
@@ -33,7 +33,7 @@ public:
         pos += 4;
         return true;
     }
-    __declspec(noinline) bool WriteByte(unsigned char v)
+    bool WriteByte(unsigned char v)
     {
         if (error)
             return false;
@@ -45,7 +45,7 @@ public:
         pos++;
         return true;
     }
-    __declspec(noinline) bool ReadByte(void* v)
+    bool ReadByte(void* v)
     {
         if (error)
             return false;
@@ -57,7 +57,7 @@ public:
         pos++;
         return true;
     }
-    __declspec(noinline) bool SerializeBytes(void* data, unsigned int n)
+    bool SerializeBytes(void* data, unsigned int n)
     {
         unsigned int i;
         if (writing) {
@@ -71,7 +71,7 @@ public:
         }
         return true;
     }
-    __declspec(noinline) bool WriteString(const char* s)
+    bool WriteString(const char* s)
     {
         if (error)
             return false;
@@ -87,7 +87,7 @@ public:
                 return false;
         return true;
     }
-    __declspec(noinline) bool ReadString(char* s)
+    bool ReadString(char* s)
     {
         unsigned char len;
         if (!ReadByteI(&len))                   // inline, as WriteString's WriteByteI: both wait for the late in-class
@@ -102,22 +102,22 @@ public:
         s[len] = 0;
         return true;
     }
-    __forceinline bool SerializeByte(void* v)
+    inline bool SerializeByte(void* v)
     {
         if (writing)
             return WriteByte(*(unsigned char*)v);
         return ReadByte(v);
     }
-    __forceinline void SerializeInt(void* v)
+    inline void SerializeInt(void* v)
     {
         if (writing)
             WriteInt(*(unsigned int*)v);
         else
             ReadInt(v);
     }
-    __forceinline bool WriteRef(const unsigned char& v) { return WriteByte(v); }
-    __forceinline bool WriteIntRef(const unsigned int& v) { return WriteInt(v); }
-    __forceinline bool SerializeString(char* s)
+    inline bool WriteRef(const unsigned char& v) { return WriteByte(v); }
+    inline bool WriteIntRef(const unsigned int& v) { return WriteInt(v); }
+    inline bool SerializeString(char* s)
     {
         if (writing)
             return WriteString(s);
@@ -127,7 +127,7 @@ public:
     // ---- the helpers with the buffer access written out (no WriteByte/ReadByte calls).
     bool SerializeUChar(unsigned char* v);          // 0x4100a0 (inline, defined in PageTorpedo.cpp)
     bool ReadBytes(void* data, unsigned int n);     // 0x4b36b0 (defined in MisContacts.cpp)
-    __declspec(noinline) bool Serialize(MsgNet::SIDNet* id)     // 0x485d50
+    bool Serialize(MsgNet::SIDNet* id)     // 0x485d50
     NETSTREAM_OOL({
         if (writing) {
             unsigned short v = id->id;
@@ -155,7 +155,7 @@ public:
         pos += 2;
         return true;
     })
-    __forceinline bool WriteByteI(unsigned char v)  // FITTED forceinline: WriteString 0x409660 inlines it in sh3.exe
+    inline bool WriteByteI(unsigned char v)  // FITTED forceinline: WriteString 0x409660 inlines it in sh3.exe
     {
         if (error)
             return false;
@@ -167,7 +167,7 @@ public:
         pos++;
         return true;
     }
-    __forceinline bool ReadByteI(unsigned char* v)  // FITTED forceinline (as WriteByteI): ReadString 0x4096f0 inlines it
+    inline bool ReadByteI(unsigned char* v)  // FITTED forceinline (as WriteByteI): ReadString 0x4096f0 inlines it
     {
         if (error)
             return false;
@@ -179,7 +179,7 @@ public:
         pos++;
         return true;
     }
-    __declspec(noinline) bool ReadStr(char* s)      // 0x486390
+    bool ReadStr(char* s)      // 0x486390
     NETSTREAM_OOL({
         unsigned char len;
         if (!ReadByteI(&len))
@@ -189,13 +189,13 @@ public:
         s[len] = 0;
         return true;
     })
-    __forceinline bool SerializeStr(char* s)
+    inline bool SerializeStr(char* s)
     {
         if (writing)
             return WriteString(s);
         return ReadStr(s);
     }
-    __declspec(noinline) bool WriteBytes(const void* data, unsigned int n)     // 0x4856b0
+    bool WriteBytes(const void* data, unsigned int n)     // 0x4856b0
     {
         for (unsigned int i = 0; i < n; i++)
             if (!WriteByteI(((const unsigned char*)data)[i]))

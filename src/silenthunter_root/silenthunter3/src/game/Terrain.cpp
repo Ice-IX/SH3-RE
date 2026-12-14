@@ -1015,5 +1015,5 @@ void CTerrain::Update(float dt)
         }
     }
 }
-__forceinline CLocationRef::~CLocationRef() { m_loc->m_obj->DeleteMe(); if (((sRefTarget *)m_loc->m_obj)->refcount == 1) m_locations->RemoveObject(m_loc); }   // FITTED place (emission order, see Terrain.h); WORKAROUND keyword as before
+inline CLocationRef::~CLocationRef() { m_loc->m_obj->DeleteMe(); if (((sRefTarget *)m_loc->m_obj)->refcount == 1) m_locations->RemoveObject(m_loc); }   // FITTED place (emission order, see Terrain.h); WORKAROUND keyword as before
  // FITTED (emission order, see line 21)

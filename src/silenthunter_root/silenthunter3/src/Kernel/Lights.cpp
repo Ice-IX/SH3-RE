@@ -175,7 +175,7 @@ sLightTable LightTable;                    // 0x100776a0
 // Sends a light's colour to the device (LTCG: s in esi).
 // FUNCTION: KERNEL 0x10006a80
 // FITTED: noinline keeps the original's out-of-line calls
-__declspec(noinline) void UpdateLightColor(sLightSlot *s)
+void UpdateLightColor(sLightSlot *s)
 {
     if (!s->light)
         return;
@@ -235,7 +235,7 @@ void __stdcall ResetLightSlots(sLightTable *t)
 // Moves device light i to the end of the reuse order (LTCG: i in ebx).
 // FUNCTION: KERNEL 0x10006c30
 // FITTED: noinline keeps the original's out-of-line calls
-__declspec(noinline) void __stdcall TouchLight(sLightTable *t, int i)
+void __stdcall TouchLight(sLightTable *t, int i)
 {
     if (i < 8) {
         int k;

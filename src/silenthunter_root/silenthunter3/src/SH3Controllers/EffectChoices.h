@@ -25,8 +25,8 @@ public:
 //
 //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) EffectChoices(*this); }
-    __forceinline EffectChoices(sRuntimeInstance **list) : sController(list) { m_bUnder = true; m_fHeight = 0; m_pAlt = 0; }
-    __forceinline EffectChoices(EffectChoices &other) : sController(other) { m_bUnder = other.m_bUnder; m_fHeight = other.m_fHeight; m_pAlt = other.m_pAlt; }
+    inline EffectChoices(sRuntimeInstance **list) : sController(list) { m_bUnder = true; m_fHeight = 0; m_pAlt = 0; }
+    inline EffectChoices(EffectChoices &other) : sController(other) { m_bUnder = other.m_bUnder; m_fHeight = other.m_fHeight; m_pAlt = other.m_pAlt; }
     virtual unsigned int GetClassID() { return EFFECTCHOICES_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == EFFECTCHOICES_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();

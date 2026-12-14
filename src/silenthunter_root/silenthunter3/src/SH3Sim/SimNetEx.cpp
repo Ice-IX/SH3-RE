@@ -136,7 +136,7 @@ bool SimSerByte(CMsgStream *s, unsigned char *v)
 }
 
 // FUNCTION: SH3SIM 0x10024580
-__declspec(noinline) bool SimReadInt(CMsgStream *s, void *v)        // FITTED noinline
+bool SimReadInt(CMsgStream *s, void *v)        // FITTED noinline
 {
     unsigned int x;
     if (s->error) return false;
@@ -152,13 +152,13 @@ __declspec(noinline) bool SimReadInt(CMsgStream *s, void *v)        // FITTED no
 
 // The dword and byte helpers of CSimManNet::SerializeState (SimNet.cpp, their only caller).   // our names
 // FUNCTION: SH3SIM 0x100245e0
-__declspec(noinline) bool SimPutIntV(CMsgStream *s, unsigned int x)        // FITTED noinline
+bool SimPutIntV(CMsgStream *s, unsigned int x)        // FITTED noinline
 {
     return SimPutInt(s, x);
 }
 
 // FUNCTION: SH3SIM 0x10024630
-__declspec(noinline) bool SimReadByte(CMsgStream *s, unsigned char *v)     // FITTED noinline
+bool SimReadByte(CMsgStream *s, unsigned char *v)     // FITTED noinline
 {
     if (s->error) return false;
     if (s->pos + 1 > s->size) { s->error = true; return false; }
@@ -168,7 +168,7 @@ __declspec(noinline) bool SimReadByte(CMsgStream *s, unsigned char *v)     // FI
 }
 
 // FUNCTION: SH3SIM 0x10024670
-__declspec(noinline) bool SimWriteByte(CMsgStream *s, unsigned char x)     // FITTED noinline
+bool SimWriteByte(CMsgStream *s, unsigned char x)     // FITTED noinline
 {
     if (s->error) return false;
     if (s->pos + 1 > s->size) { s->error = true; return false; }
@@ -178,7 +178,7 @@ __declspec(noinline) bool SimWriteByte(CMsgStream *s, unsigned char x)     // FI
 }
 
 // FUNCTION: SH3SIM 0x10024450
-__declspec(noinline) bool SimSerInt(CMsgStream *s, void *v)        // FITTED noinline
+bool SimSerInt(CMsgStream *s, void *v)        // FITTED noinline
 {
     if (s->writing) {
         unsigned int x = *(unsigned int *)v;
@@ -242,7 +242,7 @@ void CSimAIUnitNet::SerializeState(CMsgStream *s)
 void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled);  // 0x1002ce60 (SimNet.cpp)
 
 // SimSerPos written out with the doubles out of line and the int inline (the fight net's points).   // FITTED
-__forceinline void SimSerPosD(CMsgStream *s, CSimController *ctl, float *v)
+inline void SimSerPosD(CMsgStream *s, CSimController *ctl, float *v)
 {
     CEarthCoords p;
     if (s->writing)

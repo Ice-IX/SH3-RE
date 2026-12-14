@@ -66,7 +66,7 @@ public:
 
     CTerrainSector(class CTerrain *terrain);
     // WORKAROUND: __forceinline (the original ??_G inlines it; the other use is not known)
-    virtual __forceinline ~CTerrainSector()
+    virtual inline ~CTerrainSector()
     {
         sObject *c;
         while ((c = child) != 0)

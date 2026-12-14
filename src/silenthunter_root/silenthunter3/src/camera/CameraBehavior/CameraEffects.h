@@ -23,7 +23,7 @@ public:
     int   m_nEffect;                // +0x5C  0 none, 1 drops, 2 blur
     bool  m_bEnabled;               // +0x60
 
-    __forceinline CCameraEffects(sRuntimeInstance **list, sObject *owner) : CameraEffectsBase(list, owner)
+    inline CCameraEffects(sRuntimeInstance **list, sObject *owner) : CameraEffectsBase(list, owner)
     {
         m_fDropsDuration = 1.0f;
         m_fBlurDuration = 1.0f;

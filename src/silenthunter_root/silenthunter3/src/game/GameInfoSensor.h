@@ -72,7 +72,7 @@ public:
     bool      m_flags[5];       // +0x4f
     CGameInfoMonitoringSensors(sRuntimeInstance **list, CGameSim *sim, int type);
     // WORKAROUND (__forceinline): cl declines to inline it into Clone() under /Ob1.
-    __forceinline CGameInfoMonitoringSensors(CGameInfoMonitoringSensors &o) : sController(o)
+    inline CGameInfoMonitoringSensors(CGameInfoMonitoringSensors &o) : sController(o)
     {
         m_sim = o.m_sim;
         m_isSub = o.m_isSub;    // read right after m_sim, as in sh3.exe (Clone 0x501170)

@@ -300,7 +300,7 @@ void CPageNetLobby::SaveScrollOrigin()
     MenuGroup::SaveScrollOrigin();
 }
 
-__forceinline CPageNetLobby::~CPageNetLobby()
+inline CPageNetLobby::~CPageNetLobby()
 {
     delete m_model;
 }

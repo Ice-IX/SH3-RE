@@ -950,7 +950,7 @@ void LerpVector(float* out, float* a, float* b, float t)
 
 // FUNCTION: SH3 0x004a5050
 //   (not inlined into 0x4a5080 although /Ob2: noinline)
-__declspec(noinline) bool IsUntrackedType(long cls)
+bool IsUntrackedType(long cls)
 {
     if (cls == 105 || cls == 203 || cls == 306 || cls == 408)
         return true;
@@ -1012,7 +1012,7 @@ char* GetContactClassName(sUnitContact* c)   // unidentified (kind 0 / 3): a siz
     return GetDisplayName(c->m_pDisplayInfo->m_pPlatform->m_szClassName, (EUnitType)c->m_pDisplayInfo->m_pPlatform->m_eType);
 }
 
-static __forceinline void SetMapLabel(char* dst, char* label, char* value)
+static inline void SetMapLabel(char* dst, char* label, char* value)
 {
     if (!label || !value || strlen(label) + strlen(value) >= 0x20)
         label = value = "";
@@ -1052,7 +1052,7 @@ char* GetContactLabels(sUnitContact* c, bool fill)   // the 5 label lines: class
 
 // FUNCTION: SH3 0x004a5440
 //   (not inlined into the ctor 0x4a81b0 although /Ob2: noinline)
-__declspec(noinline) void CMapView::InitLayers()
+void CMapView::InitLayers()
 {
     m_bgLayer = 0;
     m_terrainLayer = 0;
@@ -1585,12 +1585,12 @@ void CAttackMapView::Project(float* v, float x, float z)
 }
 inline void Add3(float* o, float* a, float b[3]) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }   // FITTED (hB12)
 // SetVec3: menubase.h
-__forceinline int SignOf(float v)
+inline int SignOf(float v)
 {
     return v < 0.0f ? -1 : 1;
 }
 inline void Copy3(float* d, float* s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }
-__forceinline int RoundUpMinus1(float f)
+inline int RoundUpMinus1(float f)
 {
     f += 0.49999f;
     f += 8388608.0f;

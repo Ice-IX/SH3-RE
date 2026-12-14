@@ -83,7 +83,7 @@ inline unsigned int FastFtoi(float f)
 // inlined into the lights' Affect tests).
 // defined in Kernel.cpp (the first object, 0x10001120).  noinline: our LTCG would otherwise
 // inline it into LowRender cross-module (LowRender 80% -> 23%); the original kept the call.
-__declspec(noinline) void TransformPoint(Transform3D &tr, float (&v)[3], float (&out)[3]);
+void TransformPoint(Transform3D &tr, float (&v)[3], float (&out)[3]);
 
 // out = local in the frame of parent (0x10001180)
 #ifdef KERNEL_K1_ACTION_ORDER

@@ -36,7 +36,7 @@ public:
         m_n40 = 0; m_n44 = 0; m_nDebris = 0; m_bStarted = false;
         m_pOwner = owner;
     }
-    __forceinline CSinkingEffects(CSinkingEffects &other) : sController(other)     // FITTED: __forceinline
+    inline CSinkingEffects(CSinkingEffects &other) : sController(other)     // FITTED: __forceinline
     {
         m_pOwner = other.m_pOwner;
         m_n40 = 0; m_n44 = 0; m_nDebris = 0; m_bStarted = false;

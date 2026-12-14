@@ -20,7 +20,7 @@
 #ifdef DRAWLIB_EXPORTS
 #define DRAWLIB_CTOR(decl, init) decl;
 #else
-#define DRAWLIB_CTOR(decl, init) __declspec(noinline) decl init {}
+#define DRAWLIB_CTOR(decl, init) decl init {}
 #endif
 
 #endif

@@ -144,7 +144,7 @@ void CMissionEngine::AdvanceTime(double dt)
 }
 // (InPeriod is __forceinline: the original inlines it everywhere, also into the large EvolveUnit.)
 // date/time inside [start, end]
-static __forceinline bool InPeriod(long startDate, long startTime, long endDate, long endTime, long date, long time)
+static inline bool InPeriod(long startDate, long startTime, long endDate, long endTime, long date, long time)
 {
     if (date < startDate || date > endDate)
         return false;

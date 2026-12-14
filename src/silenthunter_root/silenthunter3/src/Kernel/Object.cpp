@@ -836,7 +836,7 @@ sRuntimeInstance *sObject::HFindByID(unsigned int id0, unsigned int id1, unsigne
 // FUNCTION: KERNEL 0x1000ef60
 // noinline: the original calls it out of line everywhere (??_E sSector, ~sSectorAlignedBox).
 // FITTED: noinline keeps the original's out-of-line calls
-__declspec(noinline) sSector::~sSector()
+sSector::~sSector()
 {
     while (visibleSectors) {
         sVisSectorRec *n = ((sVisSectorRec *)visibleSectors)->next;

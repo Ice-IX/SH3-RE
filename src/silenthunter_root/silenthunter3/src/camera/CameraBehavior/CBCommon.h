@@ -25,7 +25,7 @@ void TransformPoint(float *out, Transform3D *tr, float *v);
 
 // local = world relative to parent.  CameraPositioner::Apply inlines it; the out-of-line copy
 // LocalFromWorld (CameraPositioner.cpp, 0x10003990) is called by SubFolow.
-__forceinline void WorldToLocal(Transform3D &local, Transform3D &world, Transform3D &parent)
+inline void WorldToLocal(Transform3D &local, Transform3D &world, Transform3D &parent)
 {
     VectorInverseTransform(local.t, parent, world.t);
     MatrixProductWithTranspose(local.m, world.m, parent.m);

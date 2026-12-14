@@ -55,7 +55,7 @@ inline void SimMul(float *out, SSimMat3 &m, float *v)
 }
 inline void SimAdd(float *d, const float *s) { d[0] += s[0]; d[1] += s[1]; d[2] += s[2]; }
 // The target's matrices after its local transform changed.
-__forceinline void SimRefresh(sObject *obj)   // FITTED __forceinline: the original inlines it into ToTarget and MoveTo
+inline void SimRefresh(sObject *obj)   // FITTED __forceinline: the original inlines it into ToTarget and MoveTo
 {
     if (obj->_unk_0xb1 & 4)
         obj->Action(0);
@@ -87,10 +87,10 @@ public:
     CSimUnitBase(CSimUnitBase &other);
     virtual unsigned int GetClassID();                                     // 0x100300d0
     virtual bool IsKindOf(unsigned int id) { return id == SIMUNITBASE_CLASSID || CSimController::IsKindOf(id); }
-    __declspec(noinline) virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x10031170 (FITTED noinline: out of line in the original)
+    virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x10031170 (FITTED noinline: out of line in the original)
     virtual sRuntimeInstance *Clone();                                     // 0x100300e0
     virtual int Init();                                                    // 0x10030ae0
-    __declspec(noinline) virtual void Update(float dt);                    // 0x10030b50 (FITTED noinline: a STUB; obj_Hydro::Update calls it)
+    virtual void Update(float dt);                    // 0x10030b50 (FITTED noinline: a STUB; obj_Hydro::Update calls it)
     virtual void CreateNet();                                              // 0x10030490
     // 25-31: the physics interface.  r arguments are lever arms from the centre of mass (body
     // frame); GetImpulseFactor / vf27 return the effective mass along a contact normal for one
@@ -133,7 +133,7 @@ public:
     virtual sRuntimeInstance *Clone();                                     // 0x10030120
     virtual int Init();                                                    // 0x10031270
     virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x100313f0  box area seen along dir, for the slice of heights lo..hi
-    __declspec(noinline) virtual float GetLight(float *dir);               // 38 0x100314c0 (FITTED noinline: a STUB; unit_Ship::GetLight calls it)  light falling on the side dir
+    virtual float GetLight(float *dir);               // 38 0x100314c0 (FITTED noinline: a STUB; unit_Ship::GetLight calls it)  light falling on the side dir
     virtual float vf39() { return 1e-6f; }                                 // 0x10004410 (emitted with Airplane)  the unit's noise (sensors' Noise factor)
 
     void SetBox(float *box);

@@ -56,7 +56,7 @@ public:
 class wpn_CannonClass : public obj_TurretClass
 {
 public:
-    __declspec(noinline) wpn_CannonClass();    // 0x1000c440 (FITTED noinline: out of line in the original)
+    wpn_CannonClass();    // 0x1000c440 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return CANNON_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -537,7 +537,7 @@ int wpn_Cannon::Fire(int type, int n, float delay, float interval)
 #include "../anim/ExtAnim.h"   // IExtAnim: the reload animation and the barrel parts (were the CSimAnimView /
                                // CSimTurretPart views)
 
-__declspec(noinline) float SimAngDist2(float a, float b);    // 0x1000e8f0 (FITTED noinline and name)
+float SimAngDist2(float a, float b);    // 0x1000e8f0 (FITTED noinline and name)
 
 // The float members kept in int fields (the original's types are unknown).   // FITTED
 #define CAN_F(m) (*(float *)&(m))

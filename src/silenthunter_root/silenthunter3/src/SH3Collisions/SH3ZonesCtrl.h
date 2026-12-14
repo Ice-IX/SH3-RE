@@ -181,7 +181,7 @@ struct CZoneState
     ~CZoneState();
     void Unlink(CZoneState *z);
     void AddLink(CZoneState *z);
-    __declspec(noinline) void LinkTo(CZoneState *z);     // FITTED: noinline (the original calls it from LinkZones)
+    void LinkTo(CZoneState *z);     // FITTED: noinline (the original calls it from LinkZones)
     void Update(float dt, float *plane);
     void FindLinkObject(sObject *obj);
     void LinkZones(sObject *obj, Transform3D *tr);

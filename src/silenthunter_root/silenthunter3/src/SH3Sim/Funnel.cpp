@@ -16,12 +16,12 @@ public:
     int      m_nShaft;                      // +0xB0  "shaft"
     CSimLink m_Smoke;                       // +0xB4  the smoke effect's instance
 
-    __declspec(noinline) obj_Funnel(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    obj_Funnel(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
     {
         m_pSmoke = 0;
         m_nShaft = 0;
     }
-    __declspec(noinline) obj_Funnel(obj_Funnel &other) : CSimAttached(other)   // FITTED noinline (this edi)
+    obj_Funnel(obj_Funnel &other) : CSimAttached(other)   // FITTED noinline (this edi)
     {
         m_pSmoke = other.m_pSmoke;
         m_nShaft = other.m_nShaft;
@@ -38,7 +38,7 @@ public:
 class obj_FunnelClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) obj_FunnelClass();    // 0x1002f670 (this in ebx)
+    obj_FunnelClass();    // 0x1002f670 (this in ebx)
     virtual unsigned int GetClassID() { return FUNNEL_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -98,7 +98,7 @@ bool obj_Funnel::OnLinkDeleted()
 #include "Hydro.h"   // unit_Ship (the funnel's ship: its propellers)
 
 // A clone of src (with its hierarchy) under parent at (x, y, z); none without src.   // FITTED
-__forceinline sObject *SimCloneAt(sObject *src, sObject *parent, float x, float y, float z)
+inline sObject *SimCloneAt(sObject *src, sObject *parent, float x, float y, float z)
 {
     if (!src)
         return 0;

@@ -30,7 +30,7 @@ SIM_WEAPON_NET(CSimHedgehogNet, 0x2DD7CB06)
 class wpn_HedgehogClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) wpn_HedgehogClass();  // 0x1000f530 (FITTED noinline: out of line in the original)
+    wpn_HedgehogClass();  // 0x1000f530 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return HEDGEHOG_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -117,7 +117,7 @@ int wpn_Hedgehog::Init()
 }
 
 // The two charges of a spigot pair, each a copy of the charge object m_nAC under the mount.   // FITTED
-__forceinline sObject *SimHedgeClone(sObject *a, sObject *parent)
+inline sObject *SimHedgeClone(sObject *a, sObject *parent)
 {
     sObject *c;
     if (!a)

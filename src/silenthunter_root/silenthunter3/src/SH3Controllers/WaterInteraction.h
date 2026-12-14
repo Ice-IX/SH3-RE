@@ -18,9 +18,9 @@ public:
     bool  m_bWorldLink;                 // +0x4D  "WorldLink"
     bool  m_bDeleteMe;                  // +0x4E  "DeleteMe"
 
-    __forceinline WaterInteraction(sRuntimeInstance **list) : sController(list)   // FITTED __forceinline
+    inline WaterInteraction(sRuntimeInstance **list) : sController(list)   // FITTED __forceinline
     { m_fLastY = 0; m_fDepth = 0; m_pCreateObject = 0; m_bWorldLink = false; m_bDeleteMe = false; m_bStopAllParticles = true; }
-    __forceinline WaterInteraction(WaterInteraction &other) : sController(other)   // FITTED __forceinline
+    inline WaterInteraction(WaterInteraction &other) : sController(other)   // FITTED __forceinline
     { m_bStopAllParticles = other.m_bStopAllParticles; m_fLastY = 0; m_fDepth = other.m_fDepth; m_pCreateObject = other.m_pCreateObject; m_bWorldLink = other.m_bWorldLink; m_bDeleteMe = other.m_bDeleteMe; }
     virtual unsigned int GetClassID() { return WATERINTERACTION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATERINTERACTION_CLASSID || sController::IsKindOf(id); }

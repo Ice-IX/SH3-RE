@@ -59,18 +59,18 @@ struct MSGNET_API SIDNet
 #ifndef MESSAGENET_EXPORTS
     // In-class, never-inlined bodies: cl then calls these through [__imp_] at every call site
     // instead of caching the IAT slot in a register, as sh3.exe does (codegen-recipes.md, item 1).
-    __declspec(noinline) SIDNet() { id = 0xFFFF; machine = 0xFF; }
+    SIDNet() { id = 0xFFFF; machine = 0xFF; }
 #else
     SIDNet();
 #endif
     SIDNet(unsigned short id, unsigned char machine);
 #ifndef MESSAGENET_EXPORTS
-    __declspec(noinline)
+    
 #endif  // DLL: in-class inline, memberwise (StdAfx.obj 0x10005ac0; an implicit one copies a dword)
     SIDNet &operator=(SIDNet const &other) { id = other.id; machine = other.machine; return *this; }
     bool operator==(SIDNet const &other) const;
 #ifndef MESSAGENET_EXPORTS  // (IsNil: the DLL body's test, ||: MP-22, the header once had && and no build compiled it) IsNil/SetNil: never register-cached in sh3.exe either (scan_impsym.py: IsNil cached in 0 of 52 calling functions, SetNil 0 of 9) => in-class noinline bodies (codegen-recipes item 1).
-    __declspec(noinline) bool IsNil() { return id == 0xFFFF || machine == 0xFF; } __declspec(noinline) void SetNil() { id = 0xFFFF; machine = 0xFF; }
+    bool IsNil() { return id == 0xFFFF || machine == 0xFF; } void SetNil() { id = 0xFFFF; machine = 0xFF; }
 #else
     bool IsNil(); void SetNil();
 #endif

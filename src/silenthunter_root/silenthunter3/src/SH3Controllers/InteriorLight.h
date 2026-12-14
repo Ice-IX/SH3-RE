@@ -20,7 +20,7 @@ public:
     unsigned char m_cNight;         // +0x4C  0xFF = not set yet
 
     InteriorLight(sRuntimeInstance **list, CGameSim *env) : sController(list) { m_pEnv = env; m_nColor[0] = 0xA0A0A0FF; m_nColor[1] = 0xFF0000FF; m_cNight = 0xFF; }
-    __forceinline InteriorLight(InteriorLight &o) : sController(o) { m_pEnv = o.m_pEnv; m_nColor[0] = o.m_nColor[0]; m_nColor[1] = o.m_nColor[1]; m_cNight = 0xFF; }   // FITTED __forceinline
+    inline InteriorLight(InteriorLight &o) : sController(o) { m_pEnv = o.m_pEnv; m_nColor[0] = o.m_nColor[0]; m_nColor[1] = o.m_nColor[1]; m_cNight = 0xFF; }   // FITTED __forceinline
     virtual ~InteriorLight() {}
     virtual unsigned int GetClassID() { return INTERIORLIGHT_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == INTERIORLIGHT_CLASSID || sController::IsKindOf(id); }
@@ -45,7 +45,7 @@ public:
 
     InsertLight(sRuntimeInstance **list) : sController(list) { m_bInserted = false; }
     InsertLight(InsertLight &o) : sController(o) { m_bInserted = false; }
-    virtual __forceinline ~InsertLight()   // FITTED __forceinline
+    virtual inline ~InsertLight()   // FITTED __forceinline
     {
         if (m_bInserted)
             sCamera::dLightState++;

@@ -221,7 +221,7 @@ void VectorInverseTransform(float (&r)[3], Transform3D &tr, float (&v)[3])
 
 // FUNCTION: KERNEL 0x1000abf0
 // FITTED: noinline keeps the original's out-of-line calls
-__declspec(noinline) void VectorialProduct(float (&r)[3], float (&a)[3], float (&b)[3])
+void VectorialProduct(float (&r)[3], float (&a)[3], float (&b)[3])
 {
     float tmp[3];
     float *p = (&r == &a || &r == &b) ? tmp : r;
@@ -631,7 +631,7 @@ void copyoverlap(void *dst, void *src, int n)
 
 // FUNCTION: KERNEL 0x1000bbb0
 // FITTED: noinline; the original calls it from SortObject
-__declspec(noinline) void shiftright(unsigned int *p, int n)
+void shiftright(unsigned int *p, int n)
 {
     __asm {
         mov ecx, n

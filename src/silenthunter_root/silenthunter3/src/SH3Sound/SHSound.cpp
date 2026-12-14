@@ -16,7 +16,7 @@ CIniFile *g_pSoundIni;
 // mask then keeps that category against the library entry's; reset: Reset(), start: create the
 // DirectSound sound now (Action(-1))
 // FUNCTION: SH3SOUND 0x10007bb0
-__declspec(noinline) SoundSourceCtl *CreateSoundSource(sRuntimeInstance **list, void *target, unsigned int owner, char *file, char *ident,
+SoundSourceCtl *CreateSoundSource(sRuntimeInstance **list, void *target, unsigned int owner, char *file, char *ident,
                                int priority, bool reset, bool start)
 {
     static sRuntimeClass *cls = sRuntimeClass::GetRuntimeClass("SoundSource");

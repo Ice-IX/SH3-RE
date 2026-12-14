@@ -411,7 +411,7 @@ void StopTime(bool stop, bool force);   // 0x403f90
 
 
 inline MsgNet::IIDManager* IDManager() { return MsgNet::GetDefaultIDManager(); }
-__forceinline IClientPlayers* GetPlayerNames()
+inline IClientPlayers* GetPlayerNames()
 {
     IMultiplayerSession* session = GetMultiplayerMaster();
     sRuntimeInstance* local = session ? session->GetLocal() : NULL;
@@ -419,7 +419,7 @@ __forceinline IClientPlayers* GetPlayerNames()
         return NULL;
     return (IClientPlayers*)local->Message(0xab0550ba, 0, 0);
 }
-__forceinline IClientBarriers* GetBarrier()
+inline IClientBarriers* GetBarrier()
 {
     IMultiplayerSession* session = GetMultiplayerMaster();
     if (!session)

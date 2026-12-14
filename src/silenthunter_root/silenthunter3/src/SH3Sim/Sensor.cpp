@@ -12,7 +12,7 @@
 class obj_SensorClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) obj_SensorClass();    // 0x1002fab0 (this on the stack)
+    obj_SensorClass();    // 0x1002fab0 (this on the stack)
     virtual unsigned int GetClassID() { return SENSOR_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

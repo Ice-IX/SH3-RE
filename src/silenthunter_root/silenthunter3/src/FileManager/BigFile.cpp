@@ -339,7 +339,7 @@ CIBigFileManager *CIBigFileManager::ms_pIBFManager = 0;
 // Creates the manager at DLL load (0x10008010) and deletes it at unload (0x10008090).
 static struct CBigFileManagerInit
 {
-    __forceinline CBigFileManagerInit() { CIBigFileManager::ms_pIBFManager = new CBigFileManager; }
+    inline CBigFileManagerInit() { CIBigFileManager::ms_pIBFManager = new CBigFileManager; }
     ~CBigFileManagerInit()
     {
         if (CIBigFileManager::ms_pIBFManager)

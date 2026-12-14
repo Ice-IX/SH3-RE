@@ -604,7 +604,7 @@ SServerInfo *Master::NewSessionInfo()
 }
 
 // The client's interface 0xAB0550BA (of the master's client when `client` is 0).
-__forceinline void *QueryClientInterface(CClient *client)
+inline void *QueryClientInterface(CClient *client)
 {
     if (!client) {
         sRuntimeInstance *inst = MasterInstance();

@@ -259,7 +259,7 @@ int CSimNetCtl::InstantSave(IMessenger *messenger, char const *const file, char 
 
 // A sized block of the stream: a placeholder dword for its length (returns the block's start) ...
 // (stream edx).   // our name
-__forceinline unsigned int SimBlockBeginI(CMsgStream *s)
+inline unsigned int SimBlockBeginI(CMsgStream *s)
 {
     unsigned int start = s->pos;
     SimPutInt(s, 0);
@@ -268,7 +268,7 @@ __forceinline unsigned int SimBlockBeginI(CMsgStream *s)
 
 // ... and its end: the length from start is written into the placeholder (stream ecx, start edi).
 // our name
-__forceinline unsigned int SimBlockEndI(CMsgStream *s, unsigned int start)
+inline unsigned int SimBlockEndI(CMsgStream *s, unsigned int start)
 {
     unsigned int end = s->pos;
     unsigned int n = end - start;
@@ -279,13 +279,13 @@ __forceinline unsigned int SimBlockEndI(CMsgStream *s, unsigned int start)
 }
 
 // FUNCTION: SH3SIM 0x1002d400
-__declspec(noinline) unsigned int SimBlockBegin(CMsgStream *s)          // FITTED noinline (out of line in the original, 2 callers; the third call is inline)
+unsigned int SimBlockBegin(CMsgStream *s)          // FITTED noinline (out of line in the original, 2 callers; the third call is inline)
 {
     return SimBlockBeginI(s);
 }
 
 // FUNCTION: SH3SIM 0x1002d440
-__declspec(noinline) unsigned int SimBlockEnd(CMsgStream *s, unsigned int start)   // FITTED noinline (as SimBlockBegin)
+unsigned int SimBlockEnd(CMsgStream *s, unsigned int start)   // FITTED noinline (as SimBlockBegin)
 {
     return SimBlockEndI(s, start);
 }
@@ -356,7 +356,7 @@ bool SimWriteByte(CMsgStream *s, unsigned char x);                       // 0x10
 
 
 // A copy of an ammunition prototype in the world, at the world's origin.   // FITTED
-__forceinline sObject *SimSpawnAmmo(sObject *proto, sObject *world)
+inline sObject *SimSpawnAmmo(sObject *proto, sObject *world)
 {
     sObject *o = (sObject *)proto->Clone();
     o->RecCloneSubHierarchy(proto);

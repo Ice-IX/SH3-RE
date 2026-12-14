@@ -22,7 +22,7 @@ class CSimExtensibleNet : public CSimNetCtl
 public:
     sExtensiblePosMsg m_Pos;                // +0x84
 
-    __declspec(noinline) CSimExtensibleNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { SimNetSetup(&m_Pos, 5.0f, this); }   // FITTED noinline (out of line in the original: this eax, ctl ecx)
+    CSimExtensibleNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { SimNetSetup(&m_Pos, 5.0f, this); }   // FITTED noinline (out of line in the original: this eax, ctl ecx)
     virtual unsigned int GetClassID() { return SIMEXTNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMEXTNET_CLASSID || CSimNetCtl::IsKindOf(id); }
     virtual void Action(float dt);                                          // 0x10025640
@@ -47,7 +47,7 @@ public:
     float m_fC4;                            // +0xC4  retracted height
     float m_fC8;                            // +0xC8  extended height
 
-    __declspec(noinline) obj_Extensible(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    obj_Extensible(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
     {
         m_nA0 = 1;
         m_nType = 0;
@@ -56,7 +56,7 @@ public:
         m_fC4 = m_fC8 = 0;
         m_fExtTime = 10.0f;
     }
-    __declspec(noinline) obj_Extensible(obj_Extensible &other) : CSimAttached(other)   // FITTED noinline (this esi, other edi)
+    obj_Extensible(obj_Extensible &other) : CSimAttached(other)   // FITTED noinline (this esi, other edi)
     {
         m_nType = other.m_nType;
         m_fExtTime = other.m_fExtTime;
@@ -83,7 +83,7 @@ public:
 class obj_ExtensibleClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) obj_ExtensibleClass();    // 0x1002e730 (this on the stack; obj_SnorkelClass calls it)
+    obj_ExtensibleClass();    // 0x1002e730 (this on the stack; obj_SnorkelClass calls it)
     virtual unsigned int GetClassID() { return EXTENSIBLE_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

@@ -88,7 +88,7 @@ void SetCampaignDate(int a);                                                    
 #include "../../Multiplayer/SessionDesc.h"
 // The master's local object answering interface iid (a macro: one more inline level
 // changes cl's block layout).
-__forceinline sRuntimeInstance* GetLocalObjectF(unsigned int iid)
+inline sRuntimeInstance* GetLocalObjectF(unsigned int iid)
 {
     IMultiplayerSession* m = GetMultiplayerMaster();
     sRuntimeInstance* local = m ? m->GetLocal() : 0;
@@ -100,7 +100,7 @@ __forceinline sRuntimeInstance* GetLocalObjectF(unsigned int iid)
 // ---- MessageNet stream helpers first instantiated here (16-bit big-endian).
 class CNetStreamS : public CNetStream {
 public:
-    __declspec(noinline) bool WriteShort(unsigned short v);  // defined after Serialize (FITTED, emission order)
+    bool WriteShort(unsigned short v);  // defined after Serialize (FITTED, emission order)
 
 
 
@@ -114,7 +114,7 @@ public:
 
 
 
-    __declspec(noinline) bool ReadShort(void* v);  // defined after Serialize (FITTED, emission order)
+    bool ReadShort(void* v);  // defined after Serialize (FITTED, emission order)
 
 
 
@@ -128,7 +128,7 @@ public:
 
 
 
-    __forceinline bool SerializeShort(void* v)
+    inline bool SerializeShort(void* v)
     {
         if (writing)
             return WriteShort(*(unsigned short*)v);
@@ -458,7 +458,7 @@ void CPageNetSession::StartGame()
 // FUNCTION: SH3 0x00482e30 TNetSessMsg<0x8106> scalar deleting destructor
 // FUNCTION: SH3 0x00482e80 TObjectCreator<CGameSettingsMessage> scalar deleting destructor
 // FUNCTION: SH3 0x00482ec0 CGameSettingsMessage::CGameSettingsMessage
-CGameSettingsMessage::CGameSettingsMessage(bool owned) : Base(owned) { m_Flags = 0x100; } __forceinline CGameSettingsMessage::CGameSettingsMessage() : Base(false) { m_Flags = 0x100; }  // FITTED (emission order, codegen-recipes item 108; no code)
+CGameSettingsMessage::CGameSettingsMessage(bool owned) : Base(owned) { m_Flags = 0x100; } inline CGameSettingsMessage::CGameSettingsMessage() : Base(false) { m_Flags = 0x100; }  // FITTED (emission order, codegen-recipes item 108; no code)
 // FUNCTION: SH3 0x00482f00 CGameSettingsMessage adjustor
 // Posts a CGameSettingsMessage of `type` to the page's peer object (m_netID).  Type 3 (ready)
 // also marks the local player ready; types 2 and 3 carry the local player id.

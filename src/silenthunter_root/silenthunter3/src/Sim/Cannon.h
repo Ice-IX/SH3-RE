@@ -49,7 +49,7 @@ public:
     // Fire one round of `type` from `barrel` (0x1000dd10: barrel eax, this edi; 6 callers).   // our name
     CSimAmmo *Shoot(int barrel, int type, float *dir, float speed, bool first);
 
-    __declspec(noinline) wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)   // FITTED noinline (out of line in the original: this in esi)
+    wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)   // FITTED noinline (out of line in the original: this in esi)
     {
         m_n12C = 0;
         m_List.m_nC = (int)this;

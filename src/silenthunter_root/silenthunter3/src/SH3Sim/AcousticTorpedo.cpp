@@ -18,7 +18,7 @@ inline float SimSqr(float x) { return x * x; }   // FITTED
 // The engine's fast 1/sqrt with one Newton step (out of line in the original, in Airplane's
 // range; its only caller is vf29 below).   // our name
 // FUNCTION: SH3SIM 0x10004330
-__declspec(noinline) float SimRsqrt(float x)
+float SimRsqrt(float x)
 {
     int i = 0x5f3485bd - (*(int *)&x >> 1);
     float y = *(float *)&i;

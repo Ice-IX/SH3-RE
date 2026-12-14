@@ -20,7 +20,7 @@ public:
 
     CityLights(sRuntimeInstance **list, sObject *owner) : sController(list)
     { m_pOwner = owner; m_fNight = 0.2f; m_fDay = 0.5f; }
-    __forceinline CityLights(CityLights &other) : sController(other)   // FITTED __forceinline
+    inline CityLights(CityLights &other) : sController(other)   // FITTED __forceinline
     { m_pOwner = other.m_pOwner; m_fNight = other.m_fNight; m_fDay = other.m_fDay; }
     virtual ~CityLights() {}
     virtual unsigned int GetClassID() { return CITYLIGHTS_CLASSID; }

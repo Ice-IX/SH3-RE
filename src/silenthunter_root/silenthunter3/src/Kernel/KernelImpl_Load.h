@@ -26,7 +26,7 @@ typedef long (__stdcall *D3DCheckFormatFn)(void *, unsigned int, unsigned int, u
 // that path, else a new one; none when the device cannot take the compressed format (12).
 // Inlined at both sites in Kernel.dll.
 // FITTED: __forceinline steers register allocation (t in esi via the return join); plain inline is not inlined by our LTCG
-__forceinline sTexture *NewTexture(char *path, char *buf, MatFlag flag, TexFormat tf)
+inline sTexture *NewTexture(char *path, char *buf, MatFlag flag, TexFormat tf)
 {
     if (tf == 0xc && D3D_CHECKFORMAT(0, 1, D3DAdapterFormat, 2, 3, D3DCompressedFormat))
         return 0;
@@ -43,7 +43,7 @@ __forceinline sTexture *NewTexture(char *path, char *buf, MatFlag flag, TexForma
 // arguments is what keeps the identity loop rolled, as in the original (a plain loop is
 // fully unrolled by cl).
 // FITTED: stands in for Transform3D::Init, which the original LTCG inlined under its whole-link budget (ours keeps the call)
-__forceinline void InitTransform(Transform3D &tr, bool rotation, bool translation)
+inline void InitTransform(Transform3D &tr, bool rotation, bool translation)
 {
     if (rotation) {
         for (int i = 0; i < 3; i++)

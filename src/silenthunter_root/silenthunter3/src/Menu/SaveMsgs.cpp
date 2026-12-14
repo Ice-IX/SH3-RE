@@ -51,7 +51,7 @@ SM_HEAP_PAD(SM_Pad0_) SM_HEAP_PAD(SM_Pad1_) SM_HEAP_PAD(SM_Pad2_) SM_HEAP_PAD(SM
         typedef TSaveNetMsg<TSaveMsg<ID>, 2> Base; \
         static const char* GetStaticName() { return #NAME; } \
         static TObjectCreator<NAME, ID> s_creator; \
-        __declspec(noinline) NAME(bool owned); \
+        NAME(bool owned); \
         virtual ~NAME() {} \
         virtual void Serialize(CMsgStream* s); \
         virtual bool OnSend(IMessenger* messenger); \

@@ -21,7 +21,7 @@ static const CPPluginOptions *CPFm_Options()
 
 // SetUserPath's folder name: the ini's UserFolderName when the exe provides one, else the original "SH3".
 char g_cpFmUserFolder[sizeof(((CPPluginOptions *)0)->userFolderName)];
-__declspec(noinline) const char *CPFm_UserFolder()
+const char *CPFm_UserFolder()
 {
     const CPPluginOptions *o = CPFm_Options();
     if (!o || !o->userFolderName[0])

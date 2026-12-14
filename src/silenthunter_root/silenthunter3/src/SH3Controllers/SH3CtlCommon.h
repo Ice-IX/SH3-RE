@@ -25,7 +25,7 @@ void TransformPoint(float *out, Transform3D *tr, float *v);
 class EffInstanceProp : public CInstanceProp
 {
 public:
-    __forceinline EffInstanceProp(char *name, char *typeName, char *comment, void *offset, sRuntimeInstance **list,
+    inline EffInstanceProp(char *name, char *typeName, char *comment, void *offset, sRuntimeInstance **list,
                     void (*resolved)(sRuntimeInstance *, sRuntimeInstance **), CRuntimeProp *child, CProperty *next)
         : CInstanceProp(name, typeName, comment, offset, list, resolved, child, next) {}
 };
@@ -36,12 +36,12 @@ public:
 class LocalGeometry : public sGeometry
 {
 public:
-    __forceinline LocalGeometry(sRuntimeInstance **list) : sGeometry(list) {}   // FITTED __forceinline
+    inline LocalGeometry(sRuntimeInstance **list) : sGeometry(list) {}   // FITTED __forceinline
 };
 class LocalMaterial : public sMaterial
 {
 public:
-    __forceinline LocalMaterial(unsigned int c, unsigned int a, float f0, float f1, float f2, unsigned int u, sTexture *t, sRuntimeInstance **list)
+    inline LocalMaterial(unsigned int c, unsigned int a, float f0, float f1, float f2, unsigned int u, sTexture *t, sRuntimeInstance **list)
         : sMaterial(c, a, f0, f1, f2, u, t, list) {}   // FITTED __forceinline
 };
 

@@ -168,7 +168,7 @@ struct KERNEL_API Transform3D
     // KERNEL_NO_CLIENT_INLINE_BODIES (SimData's StdAfx.h): an inline body in a precompiled
     // header ahead of the TU's dllexport classes moves their ??_E to the object ends
     // (cl-emission-order.md, SimData findings); SimData.dll never constructs a Transform3D.
-    __declspec(noinline) Transform3D(bool init = false) { flag = false; if (init) Init(true, true); }
+    Transform3D(bool init = false) { flag = false; if (init) Init(true, true); }
 #elif defined(KERNEL_EXPORTS)
     // DLL view: header inlines of the first object (0x100010b0 ctor, 0x100010d0 GetColumn,
     // 0x100010f0 implicit operator=, 0x10001110 `default constructor closure')
@@ -206,7 +206,7 @@ KERNEL_API void *operator new[](unsigned int size, char const *file, int line);
 // operator delete[] is a real function of the first object (0x10001060, EngFree inlined,
 // pointer in esi; see Kernel.cpp).  It must be declared here: without a declaration in
 // scope, cl 13.10's ??_E call the scalar operator delete on the vector path as well.
-__declspec(noinline) inline void __cdecl operator delete(void *p) { EngFree(p); }
+inline void __cdecl operator delete(void *p) { EngFree(p); }
 void __cdecl operator delete[](void *p);
 #else
 // sh3.exe imports no operator new/delete at all: every `new` in it is an inline
@@ -280,12 +280,12 @@ struct KERNEL_API sVirtual
 #ifndef KERNEL_EXPORTS
     // never-inlined in-class bodies => called through [__imp_] at every site, as in
     // sh3.exe (re/docs/codegen-recipes.md, item 1)
-    __declspec(noinline) virtual ~sVirtual() {}
+    virtual ~sVirtual() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
 
-    __declspec(noinline) sVirtual() {}
+    sVirtual() {}
 #else
     // DLL view: the members Kernel.dll's first object emits as header inlines
     // (0x10001270-0x10001930; class IDs: sVirtual 1, sAutoList 2, sRuntimeClass 3,
@@ -313,14 +313,14 @@ struct KERNEL_API sAutoList : public sVirtual
 #ifndef KERNEL_EXPORTS
     // never register-cached in sh3.exe (scan_impsym.py: 0 of 15 calling functions; e.g. the
     // 600-element loop in ~CGameInfo 0x4e4460 calls [__imp_] each time): codegen-recipes item 1
-    __declspec(noinline) virtual ~sAutoList() { Remove(); }
+    virtual ~sAutoList() { Remove(); }
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual sAutoList *SweepSubObjects(sVirtual *finder, unsigned int flags);
 
     sAutoList(sAutoList **list);
     // in-class noinline body: sh3.exe never register-caches __imp_Link (codegen-recipes.md item 1)
-    __declspec(noinline) void Link(sAutoList **list) { next = *list; if (next) next->pprev = &next; pprev = list; *list = this; }
+    void Link(sAutoList **list) { next = *list; if (next) next->pprev = &next; pprev = list; *list = this; }
 #else
     virtual ~sAutoList() { Remove(); }
     virtual unsigned int GetClassID() { return 2; }
@@ -348,7 +348,7 @@ struct KERNEL_API sRuntimeClass : public sAutoList
 #ifndef KERNEL_EXPORTS
     // never register-cached by clients (property.dll ??_ECRuntimeProps 0x100028f0 calls
     // [__imp_??1sRuntimeClass] at each site): codegen-recipes item 1
-    __declspec(noinline) virtual ~sRuntimeClass() {}
+    virtual ~sRuntimeClass() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
 #else
@@ -777,7 +777,7 @@ struct sTexture : public sRefTarget
 #if !defined(KERNEL_EXPORTS) && !defined(KERNEL_NO_CLIENT_INLINE_BODIES)
     // never register-cached: movietex.act's Action calls [__imp_?SetData] four times while it
     // caches two binkw32 imports in ebx/edi (codegen-recipes item 1; the body is never emitted)
-    __declspec(noinline) void SetData(char *data, DataFormat fmt) { pixels = data; }
+    void SetData(char *data, DataFormat fmt) { pixels = data; }
     void Release();
     void Update(int, int, int, int, int, int, int, int, int);
     void UpdateMipMap();
@@ -951,7 +951,7 @@ struct KERNEL_API sMaterial : public sRefTarget
     void SetTexEnvFunction(int, RGBAFunc, RGBASource, RGBASource, RGBASource, RGBAOp, RGBAOp, RGBAOp, RGBAScale,
                            RGBAFunc, RGBASource, RGBASource, RGBASource, RGBAOp, RGBAOp, RGBAScale);
 #if !defined(KERNEL_EXPORTS) && !defined(KERNEL_NO_CLIENT_INLINE_BODIES)
-    static __declspec(noinline) void __cdecl SetGlobalPixelShader(PixelShaderMode m, sPixelShader *ps)
+    static void __cdecl SetGlobalPixelShader(PixelShaderMode m, sPixelShader *ps)
         { PSMode = m; pGlobalPixelShader = ps; }   // = Kernel 0x10002110; never cached (ENGINE_HEADERS.md)
 #elif defined(KERNEL_EXPORTS)
     static void __cdecl SetGlobalPixelShader(PixelShaderMode m, sPixelShader *ps) { PSMode = m; pGlobalPixelShader = ps; }
@@ -1502,7 +1502,7 @@ struct KERNEL_API sController : public sRefTarget
 #else
     // DLL view (0x10001b90): the derived controllers' implicit operator= call it out of line,
     // which LTCG would otherwise inline: a never-inlined body (the memberwise copy).
-    __declspec(noinline) sController &operator=(const sController &o)
+    sController &operator=(const sController &o)
     {
         sRefTarget::operator=(o);
         self = o.self;
@@ -1773,7 +1773,7 @@ struct KERNEL_API sAutoPointer : public sRefTarget
     // ~sAutoPointer and Get are called through [__imp_] at every site in sh3.exe:
     // never-inlined in-class bodies reproduce that (codegen-recipes.md, item 1).
     // The ctor and Assign stay out-of-line: their IAT slots ARE cached in sh3.exe.
-    __declspec(noinline) virtual ~sAutoPointer() {}
+    virtual ~sAutoPointer() {}
 #else
     // the target stored in +0x14 must not be deleted by ~sRuntimeInstance
     virtual ~sAutoPointer() { bindings = 0; }
@@ -1784,7 +1784,7 @@ struct KERNEL_API sAutoPointer : public sRefTarget
 #ifndef KERNEL_EXPORTS
     sAutoPointer(sAutoPointer &other);
     operator sRefTarget *();
-    __declspec(noinline) sRefTarget *Get() { return *ref; }
+    sRefTarget *Get() { return *ref; }
 #else
     sAutoPointer(sAutoPointer &other) : sRefTarget(other) { ref = other.ref; }
     operator sRefTarget *() { return *ref; }
@@ -1802,9 +1802,9 @@ struct KERNEL_API sStdNameFinder : public sVirtual
 #ifndef KERNEL_EXPORTS
     // Called through [__imp_] at both sites of 0x403490 (never register-cached):
     // never-inlined in-class bodies, codegen-recipes.md item 1.
-    __declspec(noinline) virtual ~sStdNameFinder() {}
+    virtual ~sStdNameFinder() {}
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    __declspec(noinline) sStdNameFinder(char *n) : name(n) {}
+    sStdNameFinder(char *n) : name(n) {}
 #else
     virtual ~sStdNameFinder() {}
     // p1: the sRefTarget being swept; answers it when its name equals ours

@@ -56,7 +56,7 @@ static const float s_heights[256] =
 #define HEIGHT_SEA_IDX  48          // first entry above sea level
 
 // quantise a height in metres to the nearest s_heights entry at or above it
-static __forceinline unsigned char QuantizeHeight(float v)
+static inline unsigned char QuantizeHeight(float v)
 {
     if (v <= HEIGHT_MIN)
         return 0;

@@ -264,7 +264,7 @@ void RelativeTransform(Transform3D &out, sObject *obj, sObject *root, Transform3
 
 // RelativeTransform as CollidePair has it in place (P7: the original's copies there sum the rows of the point
 // transform in the reverse order, ColXformR).
-static __forceinline void ColRelativeTransform(Transform3D &out, sObject *obj, sObject *root, Transform3D &tr)
+static inline void ColRelativeTransform(Transform3D &out, sObject *obj, sObject *root, Transform3D &tr)
 {
     if (obj == root) {
         out = tr;

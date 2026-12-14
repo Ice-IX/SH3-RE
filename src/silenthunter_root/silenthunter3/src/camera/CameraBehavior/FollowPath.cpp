@@ -7,7 +7,7 @@
 #include "../../Stability/Stability.h"
 // FUNCTION: CAMERABEHAVIOR 0x100052e0
 // Moves obj to the end of its parent's child list (noinline: FITTED, cbr pass; /Ob2 inlines it otherwise).
-__declspec(noinline) void MoveToLastChild(sObject *obj)
+void MoveToLastChild(sObject *obj)
 {
     if (!obj)
         return;

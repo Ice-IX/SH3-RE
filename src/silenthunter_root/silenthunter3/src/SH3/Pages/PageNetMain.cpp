@@ -7,7 +7,7 @@
 #include "../../Stability/Stability.h"
 static CNetListener* s_listener;    // 0x554074  the session's event listener while the multiplayer menus are in use
 
-__forceinline CPageNetMain::~CPageNetMain()
+inline CPageNetMain::~CPageNetMain()
 {
     if (s_listener) {
         delete s_listener;

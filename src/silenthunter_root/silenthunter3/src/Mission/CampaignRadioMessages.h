@@ -80,7 +80,7 @@ struct CRadioMessageList {
     TVector<CCampaignRadioMsg*> m_played;   // +18
 
     CRadioMessageList();
-    __declspec(noinline) virtual ~CRadioMessageList();
+    virtual ~CRadioMessageList();
     void Load(char* file);
     void Seek(int year, int month);
     void Update(int x, int y, long date, long time);

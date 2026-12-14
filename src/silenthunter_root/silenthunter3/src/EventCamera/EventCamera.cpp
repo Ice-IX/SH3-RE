@@ -67,7 +67,7 @@ ENG_ASSERT_OFFSET(EventProps, m_fLifeTime, 0x24);
 ENG_ASSERT_OFFSET(EventProps, m_szCameraStart, 0x28);
 ENG_ASSERT_OFFSET(EventProps, m_szTargetStart, 0x48);
 EventPropsClass g_EventPropsClass;
-__forceinline EventProps::EventProps(sRuntimeInstance **list) : sRuntimeInstance(list) { m_szTargetStart[0] = 0; m_szCameraStart[0] = 0; m_nEvent = 0; m_nIntrSamePrio = 0; m_fLifeTime = 10.0f; m_nPriority = 0x80; }
+inline EventProps::EventProps(sRuntimeInstance **list) : sRuntimeInstance(list) { m_szTargetStart[0] = 0; m_szCameraStart[0] = 0; m_nEvent = 0; m_nIntrSamePrio = 0; m_fLifeTime = 10.0f; m_nPriority = 0x80; }
 // FUNCTION: EVENTCAMERA 0x100012a0
 bool EventProps::IsKindOf(unsigned int classID) { return classID == EVENTPROPS_CLASSID || sRuntimeInstance::IsKindOf(classID); }
 // FUNCTION: EVENTCAMERA 0x100012d0
@@ -195,7 +195,7 @@ void sCameraShake::Update(float dt)
 //
 //
 //
-__forceinline void Detach(sObject *obj, sObject *parent);   // defined after StartEvent
+inline void Detach(sObject *obj, sObject *parent);   // defined after StartEvent
 inline CEventCameraClass::CEventCameraClass()
     { ExportClass("EventCamera", "EventCamera Action Controller.", (RuntimeCategory)0, 0); }
 
@@ -450,7 +450,7 @@ void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
     m_bActive = true;
 }
 // Puts a start waypoint back below its waypoint object (inlined into StartEvent, which it defers).
-__forceinline void Detach(sObject *obj, sObject *parent)
+inline void Detach(sObject *obj, sObject *parent)
 {
     if (obj) { obj->ChangeParent(parent, true); obj->local.Init(true, true); obj->local.flag = true; obj->UpdateMatrix(1); obj->refcount--; }
 }
@@ -554,7 +554,7 @@ void CEventCamera::OnHit(sObject *obj)
 {
     if (obj && m_pTargetObj && obj == m_pTargetObj->Get()) { m_Shake.Start(m_fShakeMagnitude, m_fShakeFrequency, m_fShakeDuration); m_fBlurTime = m_fBlurDuration; m_fBlurIntensity = m_fBlurIntensityCfg; }
 }
-__forceinline void CEventCamera::UpdateEnabled() { m_bEnabled = GetGameplaySettings()->m_bSwitch[12] == 0; }
+inline void CEventCamera::UpdateEnabled() { m_bEnabled = GetGameplaySettings()->m_bSwitch[12] == 0; }
 inline EventProps::~EventProps() {}
 
 // Header (EventCamera.h, TRuntime.h) and compiler-generated functions:

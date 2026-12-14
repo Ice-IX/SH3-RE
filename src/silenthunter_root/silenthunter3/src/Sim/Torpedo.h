@@ -59,7 +59,7 @@ struct STorpSteer
     int   m_n28;
     float m_f2C;
 
-    __declspec(noinline) STorpSteer(int type);                             // FITTED noinline (a STUB)
+    STorpSteer(int type);                             // FITTED noinline (a STUB)
 };
 
 // vftable 0x100376b0 (30 slots), 0x120 bytes.
@@ -89,8 +89,8 @@ public:
     float         m_f110;                   // +0x110 turn rate (rad/s): speed / turn radius
     float         m_v114[3];                // +0x114 velocity in the torpedo's own frame (units/s)
 
-    __declspec(noinline) amun_Torpedo(sRuntimeInstance **list, sObject *owner);   // 0x100215c0 (this edx)   // FITTED noinline
-    __declspec(noinline) amun_Torpedo(amun_Torpedo &other);               // 0x100216d0 (this ebx)   // FITTED noinline
+    amun_Torpedo(sRuntimeInstance **list, sObject *owner);   // 0x100215c0 (this edx)   // FITTED noinline
+    amun_Torpedo(amun_Torpedo &other);               // 0x100216d0 (this ebx)   // FITTED noinline
     virtual ~amun_Torpedo();                                               // 0x10021910
     virtual amun_Torpedo **GetTorpedoes() { return g_apSimTorpedoes; }     // 27
     virtual unsigned int GetClassID() { return TORPEDO_CLASSID; }
@@ -100,7 +100,7 @@ public:
     virtual int Load(char *data, int size);                                // 0x10021a20
     virtual void Reset();                                                  // 0x10021a90
     virtual void Stop();                                                   // 0x10021a70
-    __declspec(noinline) virtual int Init();                               // 0x10021d80 (FITTED noinline: a STUB)
+    virtual int Init();                               // 0x10021d80 (FITTED noinline: a STUB)
     virtual void Update(float dt);                                         // 0x10021fc0
     virtual void CreateNet();                                              // 0x100219c0
     virtual void Hit(SRayHit *hit);                                  // 26 0x10022d80
@@ -115,7 +115,7 @@ public:
 class amun_TorpedoClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) amun_TorpedoClass();                              // 0x10021180 (FITTED noinline: a STUB)
+    amun_TorpedoClass();                              // 0x10021180 (FITTED noinline: a STUB)
     virtual unsigned int GetClassID() { return TORPEDO_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -135,8 +135,8 @@ public:
     int   m_n134;                           // +0x134  the run state (0 straight, 1/2 turning, 3 leg)
     float m_f138;                           // +0x138  where the leg started
 
-    __declspec(noinline) amun_LuTorpedo(sRuntimeInstance **list, sObject *owner); // 0x10022f30 (this esi)   // FITTED noinline
-    __declspec(noinline) amun_LuTorpedo(amun_LuTorpedo &other);           // 0x10022fc0 (this ebx, other esi)   // FITTED noinline
+    amun_LuTorpedo(sRuntimeInstance **list, sObject *owner); // 0x10022f30 (this esi)   // FITTED noinline
+    amun_LuTorpedo(amun_LuTorpedo &other);           // 0x10022fc0 (this ebx, other esi)   // FITTED noinline
     virtual ~amun_LuTorpedo() {}
     virtual unsigned int GetClassID() { return LUTORPEDO_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == LUTORPEDO_CLASSID || amun_Torpedo::IsKindOf(id); }
@@ -157,7 +157,7 @@ public:
 class amun_LuTorpedoClass : public amun_TorpedoClass
 {
 public:
-    __declspec(noinline) amun_LuTorpedoClass();                            // 0x10022ec0 (FITTED noinline)
+    amun_LuTorpedoClass();                            // 0x10022ec0 (FITTED noinline)
     virtual unsigned int GetClassID() { return LUTORPEDO_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -172,8 +172,8 @@ public:
     int    m_nLegs;                         // +0x13C  "Ladder" count
     float *m_pLegs;                         // +0x140  owned; the allowed leg lengths (m)
 
-    __declspec(noinline) amun_FaTorpedo(sRuntimeInstance **list, sObject *owner); // 0x100233a0 (this edx)   // FITTED noinline
-    __declspec(noinline) amun_FaTorpedo(amun_FaTorpedo &other);           // 0x10023450 (this ebx, other eax)   // FITTED noinline
+    amun_FaTorpedo(sRuntimeInstance **list, sObject *owner); // 0x100233a0 (this edx)   // FITTED noinline
+    amun_FaTorpedo(amun_FaTorpedo &other);           // 0x10023450 (this ebx, other eax)   // FITTED noinline
     virtual ~amun_FaTorpedo()
     {
         if (m_pLegs)
@@ -192,7 +192,7 @@ public:
 class amun_FaTorpedoClass : public amun_TorpedoClass
 {
 public:
-    __declspec(noinline) amun_FaTorpedoClass();                            // 0x100232b0 (FITTED noinline: a STUB)
+    amun_FaTorpedoClass();                            // 0x100232b0 (FITTED noinline: a STUB)
     virtual unsigned int GetClassID() { return FATORPEDO_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -236,7 +236,7 @@ public:
 class amun_AcousticTorpedoClass : public amun_TorpedoClass
 {
 public:
-    __declspec(noinline) amun_AcousticTorpedoClass();                      // 0x10023580 (FITTED noinline)
+    amun_AcousticTorpedoClass();                      // 0x10023580 (FITTED noinline)
     virtual unsigned int GetClassID() { return ACOUSTICTORPEDO_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

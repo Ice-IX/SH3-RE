@@ -38,7 +38,7 @@ static sObject *s_pCandidates[48];      // 0x100206e0 (our name)
 class CStaticGeometry : public sGeometry    // our name
 {
 public:
-    __forceinline CStaticGeometry() : sGeometry(0) {}     // FITTED: __forceinline
+    inline CStaticGeometry() : sGeometry(0) {}     // FITTED: __forceinline
 };
 
 sAutoList *g_StaticObjects;         // 0x100206dc (SH3ColManager.cpp and TerrainCollider.cpp read it)
@@ -134,7 +134,7 @@ void CCellGrid::Locate(float *p, int *x, int *z)
 }
 
 // The extreme point of an object's box in a direction, in its parent's space.   // FITTED
-static __forceinline void Extreme(sObject *obj, float *dir, float *p)
+static inline void Extreme(sObject *obj, float *dir, float *p)
 {
     BoxCorner(dir, obj->geometry->bboxMin, p);      // the corner, then transformed in place
     Transform3D &m = obj->local;

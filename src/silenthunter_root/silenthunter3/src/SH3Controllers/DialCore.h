@@ -54,7 +54,7 @@ public:
         m_logBase = 0; m_min = 0; m_max = DIAL_2PI; m_wrap = 0; m_dragging = false; m_sndStep = 0;
         m_sndMax = 0; m_sndCount = 0; m_snds = 0; m_sndAccum = 0; m_lastVal = 0; m_lastAngle = 0;
     }
-    __forceinline ~CDial() { delete[] m_name; delete[] m_snds; }   // FITTED __forceinline (the ??_G of Dial inlines it)
+    inline ~CDial() { delete[] m_name; delete[] m_snds; }   // FITTED __forceinline (the ??_G of Dial inlines it)
     void Init(char* name, float* value, int cmd, float min, float max, float valMin,
               float valMax, unsigned int flags, float logBase);
     float GetValue(int* snd);

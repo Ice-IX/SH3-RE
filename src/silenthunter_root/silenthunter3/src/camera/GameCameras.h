@@ -25,7 +25,7 @@ public:
     sPtrList m_Dummy;               // +0x44  link in CCameraManager::g_pDummiesList
 
     CCamUserData(sRuntimeInstance **list);
-    __forceinline CCamUserData(CCamUserData &other) : sController(other) { m_nCamera = other.m_nCamera; }
+    inline CCamUserData(CCamUserData &other) : sController(other) { m_nCamera = other.m_nCamera; }
     virtual unsigned int GetClassID() { return CAMUSERDATA_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == CAMUSERDATA_CLASSID || sRuntimeInstance::IsKindOf(classID); }
     virtual ~CCamUserData() {}

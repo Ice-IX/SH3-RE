@@ -15,7 +15,7 @@ class CGame;
 class CLoadingPage : public MenuPage {
 public:
     CLoadingPage(CGame *parent, const char *name);      // 0x493160
-    virtual __forceinline ~CLoadingPage()
+    virtual inline ~CLoadingPage()
     {
         MOD_UI_RELEASE(&m_camera) if (m_ini)   // (modernization build: the camera's loading-mapping slot is freed)
             delete m_ini;

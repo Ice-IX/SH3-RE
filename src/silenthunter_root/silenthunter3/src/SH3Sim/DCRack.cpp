@@ -23,7 +23,7 @@ public:
     int m_n84;                              // +0x84
 
     CSimDCRackNet(CSimController *ctl) : CSimNetCtl(ctl) { m_n84 = 0; }
-    __declspec(noinline) virtual ~CSimDCRackNet() { Refresh(); }           // 0x1002a8f0 (this edi; FITTED noinline: out of line in the original)
+    virtual ~CSimDCRackNet() { Refresh(); }           // 0x1002a8f0 (this edi; FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID();                                      // 0x10029ac0
     virtual bool IsKindOf(unsigned int id);                                 // 0x10029ad0
     virtual void Action(float dt);                                          // 0x1002aac0
@@ -38,7 +38,7 @@ public:
 class wpn_DCRackClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) wpn_DCRackClass();    // 0x1000ea10 (FITTED noinline: out of line in the original)
+    wpn_DCRackClass();    // 0x1000ea10 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return DCRACK_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

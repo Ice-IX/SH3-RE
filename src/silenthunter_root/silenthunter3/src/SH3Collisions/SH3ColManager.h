@@ -21,7 +21,7 @@ public:
 
     SH3ColManager(sRuntimeInstance **list, sObject *owner);
     SH3ColManager(SH3ColManager &other) : sController(other) { m_pListeners = 0; }
-    __forceinline virtual ~SH3ColManager() { delete m_pListeners; }     // FITTED: __forceinline
+    inline virtual ~SH3ColManager() { delete m_pListeners; }     // FITTED: __forceinline
     virtual unsigned int GetClassID() { return COLMANAGER_CLASSID; }
     virtual bool IsKindOf(unsigned int id);
     virtual int Message(int msg, unsigned int p1, unsigned int p2);

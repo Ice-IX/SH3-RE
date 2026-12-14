@@ -27,7 +27,7 @@ inline bool IsHostileSide(int side, int other)     // FITTED inline (not inlined
 
 // FUNCTION: SH3CONTROLLERS 0x10010540
 // ShellCounter::`scalar deleting destructor'
-__forceinline ShellCounter::~ShellCounter()      // FITTED __forceinline: the ??_G inlines it
+inline ShellCounter::~ShellCounter()      // FITTED __forceinline: the ??_G inlines it
 {
     if (m_pRoot && m_nUnitId && m_nUnitId == SC_PLAYERID(m_pRoot))
         SC_STATS(m_pRoot)->m_1fea7c--;

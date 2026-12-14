@@ -16,7 +16,7 @@ public:
     bool     m_bStarted;        // +0x60
     float    m_fStartY;         // +0x64 the target's local y at the start
 
-    __forceinline EffectLauncher(sRuntimeInstance **list) : sController(list)
+    inline EffectLauncher(sRuntimeInstance **list) : sController(list)
     {
         m_fDelay = 15.0f;
         m_vDirection[0] = 0;

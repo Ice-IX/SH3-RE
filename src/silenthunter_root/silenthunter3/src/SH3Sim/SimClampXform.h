@@ -4,7 +4,7 @@
 #ifndef SH3SIM_SIMCLAMPXFORM_H
 #define SH3SIM_SIMCLAMPXFORM_H
 
-__forceinline float SimClamp1(float x) { return x < -1.0f ? -1.0f : (x > 1.0f ? 1.0f : x); }
+inline float SimClamp1(float x) { return x < -1.0f ? -1.0f : (x > 1.0f ? 1.0f : x); }
 inline void SimXform(float *out, Transform3D &T, float *v)
 {
     float a = T.m[0][0] * v[0] + T.m[0][1] * v[1] + T.m[0][2] * v[2] + T.t[0];

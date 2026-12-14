@@ -351,7 +351,7 @@ void _SimMan::SetInstance(_SimMan *p)
 
 // x rounded to the nearest integer, its sign kept (the 2^23 add below 2^23, _ftol above).   // our name
 // FUNCTION: SH3SIM 0x10001f90
-__declspec(noinline) float SimRound(float x)   // FITTED noinline (out of line in the original: 2 calls in WaveHeight)
+float SimRound(float x)   // FITTED noinline (out of line in the original: 2 calls in WaveHeight)
 {
     int s = *(int *)&x & 0x80000000;
     *(int *)&x &= 0x7fffffff;
@@ -371,7 +371,7 @@ __declspec(noinline) float SimRound(float x)   // FITTED noinline (out of line i
 // Sim.cfg's amplitude, and through v (in: a vertical speed) the grid's vertical speed there, damped by
 // the attenuation.
 // FUNCTION: SH3SIM 0x100018c0
-__declspec(noinline) float _SimMan::WaveHeight(float x, float z, float *v)   // FITTED noinline (out of line in the original)
+float _SimMan::WaveHeight(float x, float z, float *v)   // FITTED noinline (out of line in the original)
 {
     CWaterObject *w = &m_pGame->m_water;
     x = x / (w->m_sea.m_heightScale * 3.0f) * 0.1f;
@@ -784,7 +784,7 @@ void CSimController::SimDetach(sObject *obj, sObject *parent)
 // Recomputes the world matrices of obj's sub-tree (flags 1: children, 2: following siblings);
 // objects with flag 4 in +0xB1 are run through Action(0) instead when act is set.
 // FUNCTION: SH3SIM 0x10002ae0
-__declspec(noinline) void SimUpdateMatrices(sObject *obj, int flags, bool act)   // FITTED noinline: no caller inlines it in the original
+void SimUpdateMatrices(sObject *obj, int flags, bool act)   // FITTED noinline: no caller inlines it in the original
 {
     if (!obj)
         return;

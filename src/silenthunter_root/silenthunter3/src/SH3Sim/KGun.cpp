@@ -28,7 +28,7 @@ SIM_WEAPON_NET(CSimKGunNet, 0x2DD7CB05)
 class wpn_KGunClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) wpn_KGunClass();      // 0x10010310 (FITTED noinline: out of line in the original)
+    wpn_KGunClass();      // 0x10010310 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return KGUN_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -245,13 +245,13 @@ int CSimKGunNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
 // SimRandom (Cannon.cpp) and SimMul (SimUnit.h) as the original's LTCG inlined them into CSimKGunNet::OnNetMessage:
 // the spin's v[2] goes into the product unrounded from its x87 register.  The stage-2 guards made LTCG call them
 // instead (v[2] stored to a float first); docs/stability/FLOAT_RESTORE.md.   // FITTED
-static __forceinline float KGunNetRandom(float lo, float hi)
+static inline float KGunNetRandom(float lo, float hi)
 {
     if (lo >= hi)
         return hi;
     return (float)((Random32() * (1.0 / 4294967296.0)) * (hi - lo)) + lo;
 }
-static __forceinline void KGunNetMul(float *out, SSimMat3 &m, float *v)
+static inline void KGunNetMul(float *out, SSimMat3 &m, float *v)
 {
     float a = m.m[0][0] * v[0] + m.m[0][1] * v[1] + m.m[0][2] * v[2];
     float b = m.m[1][0] * v[0] + m.m[1][1] * v[1] + m.m[1][2] * v[2];

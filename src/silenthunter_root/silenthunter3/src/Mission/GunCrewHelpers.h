@@ -6,7 +6,7 @@
 #define MISSION_GUNCREWHELPERS_H
 
 inline unit_Ship* CrewUnit(CCrewAI* ai) { return (unit_Ship*)((void**)ai->m_pHandler)[0x84 / 4]; }
-__forceinline void StopGun(wpn_Cannon* g)
+inline void StopGun(wpn_Cannon* g)
 {
     float* aim = g->m_v1D8;     // the target velocity, then the target point (m_v1CC)
     aim[2] = 0;
@@ -27,7 +27,7 @@ __forceinline void StopGun(wpn_Cannon* g)
     }
 }
 // Uniform random value in [lo, hi] (hi if the range is empty).
-__forceinline float RandomBetween(float lo, float hi)
+inline float RandomBetween(float lo, float hi)
 {
     if (lo >= hi)                   // operand order as RandomFloat 0x417ee0 (same test)
         return hi;
@@ -35,7 +35,7 @@ __forceinline float RandomBetween(float lo, float hi)
     return (float)(r * (hi - lo) + lo);
 }
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
-__forceinline bool AnyGunCanAim(SSimAutoList* n, int type, float bearing)
+inline bool AnyGunCanAim(SSimAutoList* n, int type, float bearing)
 {
     for (; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
@@ -48,7 +48,7 @@ bool __cdecl IsSeaUnitClass(int cls);                       // 0x490920: warship
 float RelativeBearing(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x4b6f10 (MisEvTrigObj.cpp)
 // The deck gun crew picks the enemy ship that the gun can bear on, closest to beam-on.
 // FITTED helper (tenth sweep): SelectTargetInSights' body after the player test, with the owner as a parameter (see 0x4c2ab0 below)
-static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Ship* unit)
+static inline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Ship* unit)
 {
     sUnitContact* best = 0;
     float bestAngle = 3.4028235e38f;

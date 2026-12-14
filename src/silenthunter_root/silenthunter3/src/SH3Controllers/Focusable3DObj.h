@@ -21,7 +21,7 @@ public:
     int   m_nCameras;               // +0x70  "CamerasList"
     int  *m_pCameras;               // +0x74
 
-    __forceinline Focusable3DObj(sRuntimeInstance **list) : sRenderController(list)   // FITTED __forceinline
+    inline Focusable3DObj(sRuntimeInstance **list) : sRenderController(list)   // FITTED __forceinline
     { m_nTooltip = 0; m_Command[0] = 0; m_nParam = 0; m_bAllowSelection = false; m_bHide = false; m_pLink = 0; m_nCameras = 0; m_pCameras = 0; }
     Focusable3DObj(Focusable3DObj &other);
     virtual ~Focusable3DObj() { EngFree(m_pCameras); }

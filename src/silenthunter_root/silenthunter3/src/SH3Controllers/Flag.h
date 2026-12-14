@@ -19,7 +19,7 @@ public:
     float m_f44, m_f48, m_f4C, m_f50, m_f54, m_f58;   // +0x44 (1e8), +0x48..+0x58 (0)
 
     Flag(sRuntimeInstance **list, unsigned int id);
-    __forceinline Flag(Flag &other) : sController(other)   // FITTED __forceinline
+    inline Flag(Flag &other) : sController(other)   // FITTED __forceinline
     { m_pSea = other.m_pSea; m_f48 = 0; m_f4C = 0; m_f44 = 1.0e8f; float *v = &m_f50; v[2] = 0; v[1] = 0; v[0] = 0; }
     virtual ~Flag() {}
     virtual unsigned int GetClassID() { return FLAG_CLASSID; }

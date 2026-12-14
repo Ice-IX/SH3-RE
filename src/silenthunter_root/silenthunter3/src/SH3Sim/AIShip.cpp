@@ -64,7 +64,7 @@ public:
         m_pMembers = 0;
     }
     virtual ~CAIShipGroup() { Clear(); }
-    __declspec(noinline) void Clear();      // 0x10019080 (this esi; FITTED noinline)
+    void Clear();      // 0x10019080 (this esi; FITTED noinline)
     void Merge(CAIPoint *p);                // 0x10019130 (this on the stack, p eax)
     bool Update(float dt);                  // 0x10019210 (this ebx)
 };
@@ -120,12 +120,12 @@ public:
     float  m_f20;                           // +0x20  300
     float  m_f24;                           // +0x24  the speed
     float  m_f28;                           // +0x28
-    __declspec(noinline) CAIShipGo();       // 0x100192e0 (this esi; FITTED noinline)
-    __forceinline CAIShipGo(int) { m_nType = 1; m_f20 = 300.0f; m_f24 = 7.7249904f; m_f28 = 0; }   // FITTED: the inlined copies in vf32
+    CAIShipGo();       // 0x100192e0 (this esi; FITTED noinline)
+    inline CAIShipGo(int) { m_nType = 1; m_f20 = 300.0f; m_f24 = 7.7249904f; m_f28 = 0; }   // FITTED: the inlined copies in vf32
 };
 
 // SimRandom with constant bounds, inlined by LTCG in the original.   // FITTED
-__forceinline float SimRandomI(float lo, float hi)
+inline float SimRandomI(float lo, float hi)
 {
     if (lo >= hi)
         return hi;
@@ -139,7 +139,7 @@ __forceinline float SimRandomI(float lo, float hi)
 #include "../game/TerUtils.h"   // CTerrainTiles::GetHeight (was the CSimHeight view)
 
 
-__forceinline float SimClampI(float x, float lo, float hi) { if (x < lo) return lo; if (x > hi) return hi; return x; }   // FITTED (P10: SimAIShipKeep's inline clamp on the register value)
+inline float SimClampI(float x, float lo, float hi) { if (x < lo) return lo; if (x > hi) return hi; return x; }   // FITTED (P10: SimAIShipKeep's inline clamp on the register value)
 
 static cmdr_AIShipClass s_AIShipClass;
 
@@ -803,7 +803,7 @@ void SimAIShipAppend(cmdr_AIShip *s, sAutoList *o)
 }
 
 // The same, inlined in vf32.   // FITTED
-__forceinline void SimAIShipAdd(cmdr_AIShip *s, sAutoList *o)
+inline void SimAIShipAdd(cmdr_AIShip *s, sAutoList *o)
 {
     sAutoList **pp = (sAutoList **)&s->m_p14C;
     while (*pp)
@@ -838,7 +838,7 @@ void SimAIShipBox(cmdr_AIShip *s, float *b)
 }
 
 // Join a group: the ship's orders and its old group go.   // FITTED
-__forceinline void SimAIShipJoin(cmdr_AIShip *c, CAIShipGroup *g)
+inline void SimAIShipJoin(cmdr_AIShip *c, CAIShipGroup *g)
 {
     if (c) {
         while (c->m_p14C)
@@ -856,7 +856,7 @@ __forceinline void SimAIShipJoin(cmdr_AIShip *c, CAIShipGroup *g)
 }
 
 // A turn-away order: a random turn of 0.15-0.5 to a random side, none for an unskilled crew.   // FITTED
-__forceinline void SimAIShipTurnAway(cmdr_AIShip *me, cmdr_AIShip *c)
+inline void SimAIShipTurnAway(cmdr_AIShip *me, cmdr_AIShip *c)
 {
     CAIShipTurn *o = new CAIShipTurn;
     int a = 1;
@@ -1250,7 +1250,7 @@ cmdr_AIShip *SimAIShipNearest(SSimAutoList *l, float *pos, float *minD, float ma
 
 // The throttle for a wanted speed v (m/s): the error over 1.03 kn plus the cruise ratio of the
 // ship's forward speed to its maximum (max_speed).   // FITTED
-__forceinline float SimAIShipThrottle(CSimUnit *u, float v)
+inline float SimAIShipThrottle(CSimUnit *u, float v)
 {
     float s = AIHydro(u)->m_v2A0.v[2];
     return (v - s) * 0.970875f + s / AIShipOf(u)->m_300.m_f18;

@@ -21,7 +21,7 @@ public:
 
     StateMachineClassInst(sRuntimeInstance **list) : sRuntimeInstance(list) { m_pClass = 0; }
     StateMachineClassInst(StateMachineClassInst &other) : sRuntimeInstance(other) { m_pClass = 0; }
-    virtual __forceinline ~StateMachineClassInst() { if (m_pClass) m_pClass->DeleteMe(); }
+    virtual inline ~StateMachineClassInst() { if (m_pClass) m_pClass->DeleteMe(); }
     virtual unsigned int GetClassID() { return STATEMACHINECLASS_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == STATEMACHINECLASS_CLASSID || sRuntimeInstance::IsKindOf(id); }
     virtual sRuntimeInstance *Clone() { return new StateMachineClassInst(*this); }
@@ -74,7 +74,7 @@ public:
     utl::CString m_help;            // +0x10
     IConsole    *m_pConsole;        // +0x1C
 
-    __forceinline CConsoleCmd(char *name, char *help, IConsole *console)
+    inline CConsoleCmd(char *name, char *help, IConsole *console)
     {
         m_name = name;
         m_help = help;
@@ -94,7 +94,7 @@ public:
 class CReloadCmd : public CConsoleCmd
 {
 public:
-    __forceinline CReloadCmd(IConsole *console) : CConsoleCmd("reload", "Reload graphs.\n\tUsage:\n\treload <filename.grf> <graphName1_ToReplace> <graphName2_ToReplace> ...\n", console) {}
+    inline CReloadCmd(IConsole *console) : CConsoleCmd("reload", "Reload graphs.\n\tUsage:\n\treload <filename.grf> <graphName1_ToReplace> <graphName2_ToReplace> ...\n", console) {}
     virtual int Execute(int &argc, char **argv, IConsoleOut *out);
 };
 
@@ -213,7 +213,7 @@ ENG_ASSERT_OFFSET(StateMachineWrapper, m_bDebugDefault, 0xe0);
 StateMachineWrapperClass g_StateMachineWrapperClass;
 
 // FUNCTION: STATEMACHINECTL 0x10004330
-__forceinline StateMachineWrapper::~StateMachineWrapper()
+inline StateMachineWrapper::~StateMachineWrapper()
 {
     if (m_pMachine)
         m_pMachine->DeleteMe();

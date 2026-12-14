@@ -12,7 +12,7 @@ void SimMulM3(float *out, SSimMat3 &m, float *v);                          // Hy
 bool SimNetMaster(CSimController *c);                                       // Cannon.cpp 0x1000c0b0
 
 // inline_depth(0): LTCG must not inline the helpers into this stand-in (ltcg.md "Open items").
-#pragma inline_depth(0)
+// (#pragma inline_depth: a VC7.1 LTCG inlining device, removed in cleanup C7)
 // FITTED: the weapon TUs (SimFindController, 15 callers; the CSimLinked ctor, 12 callers), the
 // position conversions (0x1001abb6, 0x1001e649, 0x10024191, 0x10023dd4, ...).  Dropped since
 // their real callers exist: SimUpdateMatrices (SimUnit.cpp's SimRefresh), SimMessageAll
@@ -47,4 +47,4 @@ __declspec(dllexport) void SimRefs_Keep(CSimController *ctl, CSimLinked *lnk, sO
     v[17] = SimRandom(v[10], v[11]);                                       // Cannon, KGun, AIShip (0x1000e8a0)
     v[18] = ((cmdr_AIFight *)lnk)->Engage(v, v[1], v[2]) ? v[3] : v[4];   // AIShip (0x10018af0)
 }
-#pragma inline_depth(8)
+// (#pragma inline_depth: a VC7.1 LTCG inlining device, removed in cleanup C7)

@@ -50,7 +50,7 @@ extern bool g_bRealismRecognition;   // 0x5546c8 (MisTargeting.cpp)
 // (0x5547f0 is g_pAimedContact, declared above)
 int GetPlayerContactPlatform(); bool TargetWithDeckGun(sUnitContact* c);
 bool TargetWithAAGun(sUnitContact* c);
-__declspec(noinline) bool PointInBox(float* box, float* p);
+bool PointInBox(float* box, float* p);
 sUnitContact* g_pContactList;           // 0x554694
 sUnitContact* g_pOwnContact;         // 0x554698
 sUnitContact* g_pSelectedContact;       // 0x55469c
@@ -332,7 +332,7 @@ void* sUnitContact::GetInterface(unsigned int iid, unsigned short cls)
 }
 
 // FUNCTION: SH3 0x004b27e0
-__declspec(noinline) int GetPlayerContactPlatform()
+int GetPlayerContactPlatform()
 {
     if (g_pOwnContact && g_pOwnContact->m_pInfo)
         return *(int*)g_pOwnContact->m_pInfo;

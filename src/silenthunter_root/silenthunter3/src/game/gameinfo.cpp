@@ -1502,7 +1502,7 @@ bool CGameInfo::CheckShipsInRange(CGameSim *sim, int flood, int *compartments, i
 #line 1428
 
 // Approximate distance between two positions (FastSqrt).
-__forceinline float FastDistance(const float *a, const float *b)
+inline float FastDistance(const float *a, const float *b)
 {
     float dx = a[0] - b[0];
     float dy = a[1] - b[1];
@@ -2029,7 +2029,7 @@ void ScanHeadFolder(SHeadSet *set, const char *dir, int kind, bool officer)
     } while (_findnext(h, &fd) == 0);
     _findclose(h);
 }
-__forceinline void HelmetFiles(const char *in, const char *path, const char *out, char *dat, char *tga, const char *nation) { chdir(in); FindHeadFiles(path, dat, tga); chdir(out); chdir(nation); }
+inline void HelmetFiles(const char *in, const char *path, const char *out, char *dat, char *tga, const char *nation) { chdir(in); FindHeadFiles(path, dat, tga); chdir(out); chdir(nation); }
 // FUNCTION: SH3 0x004e3a30 (gi7: the helmet arms through the inline HelmetFiles, FITTED shape: sh3.exe's argument order, chdir in ebx, officer re-read)
 void LoadCrewHeads(SHeadSet *set, bool officer)
 {
@@ -2685,7 +2685,7 @@ void CGameInfo::SetDatesForCareer(int idx, int)
     sprintf(file, "%s\\data\\cfg\\Careers\\%s\\Crew_Career_%d.cfg", GetUserPath(), g_PlayerName, idx);
     LoadCrewFile(idx, file);
 }
-__forceinline void DatedCrewReport(CGameInfo *, CGameSim *, int, int, int, long, long);
+inline void DatedCrewReport(CGameInfo *, CGameSim *, int, int, int, long, long);
 // FUNCTION: SH3 0x00500210 (logic fix: the crew message is queued only with the log entry, DatedCrewReport)
 bool CGameInfo::OnHit(SRayHit *hit)
 {
@@ -4992,7 +4992,7 @@ void CGameInfo::LoadCrewConfig()
 // Log book entry + crew message [cat][msg] of the watch officer, with a date taken
 // beforehand; stores value into *pFlag once reported.  The `new` is that of the inlined
 // report helper at gameinfo.cpp line 4639 (hence the literal).  FITTED (gi5): `stopCompr` is CrewReport's time-compression tail; both sites pass false (sh3.exe 0x4f91d0 has no SetTimeCompr call), and that folded bool test keeps the function's 44-entry loop rolled as in sh3.exe (codegen-recipes item 80; the fold leaves no code, so the parameter itself is not visible in the binary).
-template <class T> __forceinline void WatchReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
+template <class T> inline void WatchReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                       long date, long time, T value, T *pFlag, bool stopCompr)
 {
     char text[256];
@@ -5008,7 +5008,7 @@ template <class T> __forceinline void WatchReport(CGameInfo *gi, CGameSim *sim, 
 }
 
 // Non-null if the parent of rec's object is on the parent chain of the object ap points to.
-__forceinline sObject *IsOnParentChain(sAutoPointer &ap, wpn_Cannon *rec)
+inline sObject *IsOnParentChain(sAutoPointer &ap, wpn_Cannon *rec)
 {
     for (sObject *o = (sObject *)ap.Get(); o; o = o->parent)
         if (o->parent == rec->target)
@@ -5112,7 +5112,7 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
 // Log book entry with text strId (if crew slot cat is manned) and crew message [cat][msg],
 // dated date/time.  The `new` is that of the inlined report helper at gameinfo.cpp line
 // 4639 (hence the literal).
-__forceinline void DatedCrewReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
+inline void DatedCrewReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                           long date, long time)
 {
     char text[256];
@@ -5124,7 +5124,7 @@ __forceinline void DatedCrewReport(CGameInfo *gi, CGameSim *sim, int strId, int 
     }
 }
 
-__forceinline void DatedCrewReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
+inline void DatedCrewReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                           long date, long time);
 // Damage crew reports (texts 0x254..0x25f): kind 1/2 selects the report of a hit.
 // FUNCTION: SH3 0x004f97c0
@@ -5163,7 +5163,7 @@ void CGameInfo::CheckDamageReports(int kind, int side, CGameSim *sim, bool flag)
 }
 
 #ifdef CP_ENABLED   // community-patch build: DatedCrewReport with the text Stiebler's Fido hook may replace (0x25b)
-__forceinline void DatedCrewReportFido(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
+inline void DatedCrewReportFido(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                        long date, long time)
 {
     char text[256];
@@ -5206,7 +5206,7 @@ void CGameInfo::CheckHullReports(int side, CGameSim *sim, bool flag)
 }
 
 // Message variant of a report (by watch officer / side).
-__forceinline int ReportVariant(int a3, int a4)
+inline int ReportVariant(int a3, int a4)
 {
     if (a3 == 2 && a4 == 1)
         return 4;
@@ -5658,7 +5658,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
 //
 //
 //
-__forceinline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bool *pFlag,
+inline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bool *pFlag,
                                           int msg, long d, bool v, long t)
 {
     char text[256];
@@ -5677,7 +5677,7 @@ __forceinline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int 
 
 // Crew report: log book entry with text strId, then crew message msg of category 0
 // (inlined into its callers; its `new` is gameinfo.cpp line 4639).
-__forceinline void CGameInfo::CrewReport(CGameSim *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr)
+inline void CGameInfo::CrewReport(CGameSim *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr)
 {
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);

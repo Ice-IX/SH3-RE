@@ -65,7 +65,7 @@ static inline float FaInvScale(float scale)
 // out = tr applied to the point v; an ordinary function of the first object.  LTCG gives it
 // eax = tr, ecx = v, edx = out, and keeps LowRender's cross-module call out of line.
 // FITTED: noinline keeps LowRender's call out of line, as in the original (our LTCG would inline it)
-__declspec(noinline) void TransformPoint(Transform3D &tr, float (&v)[3], float (&out)[3])
+void TransformPoint(Transform3D &tr, float (&v)[3], float (&out)[3])
 {
     float x = tr.m[0][2] * v[2] + tr.m[0][1] * v[1] + tr.m[0][0] * v[0] + tr.t[0];
     float y = tr.m[1][2] * v[2] + tr.m[1][0] * v[0] + tr.m[1][1] * v[1] + tr.t[1];

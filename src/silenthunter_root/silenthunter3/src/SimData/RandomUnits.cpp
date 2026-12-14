@@ -50,7 +50,7 @@ void CRandomUnit::Save(void *f, char *sec)
 // FITTED: __declspec(noinline).  CRandomUnitGroup::Load calls this ctor out of line in the original
 // (cl inlines it otherwise); why cl did not inline it there is not known (simdata.md, sixth pass).
 // FUNCTION: SIMDATA 0x1000fea0
-__declspec(noinline) CRandomUnit::CRandomUnit()
+CRandomUnit::CRandomUnit()
 {
     Init();
 }

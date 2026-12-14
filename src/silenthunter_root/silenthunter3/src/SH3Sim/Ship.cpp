@@ -276,7 +276,7 @@ float unit_Ship::vf39()
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
 // The first sub-object of obj of a class, else SimFindCtl's search (as Hydro.cpp's HydroFind).   // FITTED helper
-__forceinline sRuntimeInstance *ShipFind(sObject *obj, unsigned int id)
+inline sRuntimeInstance *ShipFind(sObject *obj, unsigned int id)
 {
     if (obj)
         for (sRuntimeInstance *c = obj->subObjects; c; c = (sRuntimeInstance *)c->next)
@@ -287,7 +287,7 @@ __forceinline sRuntimeInstance *ShipFind(sObject *obj, unsigned int id)
 
 // The first sub-object or controller of obj of a class, all three lists inline (as Submarine.cpp's
 // SubFind).   // FITTED helper
-__forceinline sRuntimeInstance *ShipFindAll(sObject *obj, unsigned int id)
+inline sRuntimeInstance *ShipFindAll(sObject *obj, unsigned int id)
 {
     if (obj) {
         sRuntimeInstance *c;

@@ -19,7 +19,7 @@ class VisualDamage : public sRenderController
 public:
     VisualDamage(sRuntimeInstance **list, unsigned int);
     VisualDamage(VisualDamage &other);
-    __forceinline virtual ~VisualDamage() { if (m_pDecal) m_pDecal->DeleteMe(); }    // FITTED: __forceinline
+    inline virtual ~VisualDamage() { if (m_pDecal) m_pDecal->DeleteMe(); }    // FITTED: __forceinline
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) VisualDamage(*this); }

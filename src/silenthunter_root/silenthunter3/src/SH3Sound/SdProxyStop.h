@@ -22,7 +22,7 @@ public:
     SdProxyStop(sRuntimeInstance **list, unsigned int);
     SdProxyStop(SdProxyStop &other);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) SdProxyStop(*this); }
-    virtual __forceinline ~SdProxyStop() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy)
+    virtual inline ~SdProxyStop() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy)
     virtual unsigned int GetClassID() { return SDPROXYSTOP_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SDPROXYSTOP_CLASSID || id == SOUNDCTL_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();

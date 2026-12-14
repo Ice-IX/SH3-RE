@@ -26,7 +26,7 @@ inline void SimNetSetup(CSimTargetMsg *m, float period, CSimNetCtl *net) { SimNe
 
 // Post a net message to the net controller's ID (0x10023950, SimNetEx.cpp: net ecx, message eax;
 // the other senders inline the same code).   // our name; FITTED noinline (one caller)
-__declspec(noinline) void SimNetPost(CSimNetCtl *net, CSimTargetMsg *m);
+void SimNetPost(CSimNetCtl *net, CSimTargetMsg *m);
 
 // The net side of a CSimUnitBase (0x128 bytes, vftable 0x10033920; created by
 // CSimUnitBase::CreateNet).  The ??_G is 0x10020b60 (ICF survivor).
@@ -38,7 +38,7 @@ public:
     float      m_v110[3];                   // +0x110 remote copy: position correction still to blend in (m)
     float      m_v11C[3];                   // +0x11C remote copy: rotation correction (angles, rad)
 
-    __forceinline CSimUnitNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { Refresh(); }   // FITTED forceinline: inlined in every caller in the original
+    inline CSimUnitNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { Refresh(); }   // FITTED forceinline: inlined in every caller in the original
     virtual unsigned int GetClassID() { return SIMUNITNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMUNITNET_CLASSID || CSimNetCtl::IsKindOf(id); }
     virtual void Action(float dt);                                          // 0x100271e0

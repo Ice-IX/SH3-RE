@@ -470,7 +470,7 @@ bool CMPStream::WriteInt(unsigned int v)
 
 // The stream's dword helpers inlined (FITTED: TU-local copies of CMPStream::WriteInt/ReadInt; the
 // original inlines both here while WriteInt also has an out-of-line copy).
-static __forceinline bool WriteIntI(CMPStream *s, unsigned int v)
+static inline bool WriteIntI(CMPStream *s, unsigned int v)
 {
     if (!s->Check(4))
         return false;
@@ -483,7 +483,7 @@ static __forceinline bool WriteIntI(CMPStream *s, unsigned int v)
     return true;
 }
 
-static __forceinline bool ReadIntI(CMPStream *s, void *v)
+static inline bool ReadIntI(CMPStream *s, void *v)
 {
     if (s->error)
         return false;
@@ -500,7 +500,7 @@ static __forceinline bool ReadIntI(CMPStream *s, void *v)
     return true;
 }
 
-static __forceinline void SerializeIntI(CMPStream *s, void *v)
+static inline void SerializeIntI(CMPStream *s, void *v)
 {
     if (s->writing)
         WriteIntI(s, *(unsigned int *)v);
@@ -512,12 +512,12 @@ static __forceinline void SerializeIntI(CMPStream *s, void *v)
 // copied into the parameter slot before the error test, the error flag is reloaded per path and the bytes
 // are reloaded from that slot, as in the original; the original's per-field read locals and the constant
 // order (4 in ebp before true in bl) come from the `while` loop, which cl unrolls).
-static __forceinline bool WriteFloatI(CMPStream *s, float v)
+static inline bool WriteFloatI(CMPStream *s, float v)
 {
     return WriteIntI(s, *(unsigned int *)&v);
 }
 
-static __forceinline void SerializeFloatI(CMPStream *s, float *v)
+static inline void SerializeFloatI(CMPStream *s, float *v)
 {
     if (s->writing)
         WriteFloatI(s, *v);

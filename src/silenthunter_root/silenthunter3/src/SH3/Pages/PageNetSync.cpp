@@ -366,7 +366,7 @@ bool CPageNetSync::RemoveLine(int id)
 }
 
 // The session's player list (Message 0xab0550ba of the local player object).
-__forceinline IClientPlayers* GetNetPlayers()
+inline IClientPlayers* GetNetPlayers()
 {
     IMultiplayerSession* master = GetMultiplayerMaster();
     sRuntimeInstance* local = master ? master->GetLocal() : 0;

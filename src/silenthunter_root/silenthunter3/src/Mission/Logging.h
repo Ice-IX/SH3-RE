@@ -30,7 +30,7 @@ public:
 class CLogText : public CLogEntry {
 public:
     CLogText(const char* text, const char* title, int categ, int date, int time, sAutoList** list);
-    __declspec(noinline) virtual ~CLogText() { if (m_pszText) EngFree(m_pszText); if (m_pszTitle) EngFree(m_pszTitle); }   // in-class: sh3.exe emits it on demand right after ??_GCLogText (0x4b7eb0)
+    virtual ~CLogText() { if (m_pszText) EngFree(m_pszText); if (m_pszTitle) EngFree(m_pszTitle); }   // in-class: sh3.exe emits it on demand right after ??_GCLogText (0x4b7eb0)
     virtual unsigned int GetClassID() { return LOG_TEXT; }
     virtual bool IsKindOf(unsigned int id) { return id == 0 || id == 0xffffffff || sVirtual::IsKindOf(id); }
     char* m_pszText;            // +14

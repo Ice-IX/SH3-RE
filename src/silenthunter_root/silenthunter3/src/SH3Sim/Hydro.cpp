@@ -137,7 +137,7 @@ int obj_Hydro::Message(int msg, unsigned int p1, unsigned int p2)
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
 
 // The first sub-object of obj of a class, else SimFindCtl's search.   // FITTED helper
-__forceinline sRuntimeInstance *HydroFind(sObject *obj, unsigned int id)
+inline sRuntimeInstance *HydroFind(sObject *obj, unsigned int id)
 {
     if (obj)
         for (sRuntimeInstance *c = obj->subObjects; c; c = (sRuntimeInstance *)c->next)

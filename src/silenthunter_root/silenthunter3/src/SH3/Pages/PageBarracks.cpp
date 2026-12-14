@@ -494,7 +494,7 @@ void CPageBarracks::ResetPoolList()
     }
 }
 
-static __forceinline int PbSel(bool b, int x, int y) { if (b) return x; return y; } // FITTED: unroll suppression (ltcg.md), stands for an unknown inline; TU map
+static inline int PbSel(bool b, int x, int y) { if (b) return x; return y; } // FITTED: unroll suppression (ltcg.md), stands for an unknown inline; TU map
 // Lays out the conning-tower picture of the barracks from conning_barracks_<boat>.cfg: the
 // emblem, the tower, the installed guns (M01..S03) and the radar / radar warning receiver.
 // (name from the declaration; same file and layout code as CPageShell::LoadLayout)
@@ -1633,7 +1633,7 @@ int CPageBarracks::GetOfficerSlot(int cat)
 // list[4..12] hold the awarded medals (list[4 + k] == k for medals 0..3, list[6 + k] == k + 2
 // for medals 4..6; see the medal drop in Message): medals 2 and 3 cancel fatigue and keep
 // morale at 1, medal 5 raises the morale floor, medal 6 lowers the fatigue maximum.
-__forceinline void ClampFatigue(SCrewRec* r)
+inline void ClampFatigue(SCrewRec* r)
 {
     float hi = g_crewFatigueMax[r->m_grade];
     if (r->m_medalIdx[8] == 8)
@@ -1654,7 +1654,7 @@ __forceinline void ClampFatigue(SCrewRec* r)
 // g_crewSunkShips, "TorpedoImpact" g_crewTorpedoImpact), then morale is clamped to the grade's range
 // [g_crewMoraleMin, g_crewMoraleMax] (the floor raised by [MEDALS_CREW] IncreaseMoraleMin, career m_1d9914,
 // for list[11] == 7).
-__forceinline void CPageBarracks::Train(SCrewRec* r, int a, int c)
+inline void CPageBarracks::Train(SCrewRec* r, int a, int c)
 {
     if (r->m_healthStatus == 0) {
         if (m_28 > m_30)
@@ -1732,7 +1732,7 @@ void CPageBarracks::AddFatigue2(int i, int j, bool a, bool b)
 // Whether crew slot i is highlighted on the qualification view (career m_1fea64 set): view tab
 // m_1354 0 = promotion candidates (m_d0), 1 = the medal / award chosen in m_3d4 (quals[]),
 // 2 = the course chosen in m_3d8 (m_da[]).  HasQualAt is the same test for a record index.
-__forceinline bool CPageBarracks::HasQual(int i)
+inline bool CPageBarracks::HasQual(int i)
 {
     if (!CareerB()->m_1fea64)
         return false;
@@ -2993,7 +2993,7 @@ float CPageBarracks::SonarSkill(int k)
     return 0.0f;
 }
 
-__forceinline bool CPageBarracks::HasQualAt(int r)
+inline bool CPageBarracks::HasQualAt(int r)
 {
     if (!CareerB()->m_1fea64)
         return false;
@@ -6712,7 +6712,7 @@ void CPageBarracks::TryPromote(int cat, bool* done, bool all)
         } while (++i < g_CrewRanges[cat].last); }
     }
 }
-__forceinline void BkUpdateSkill(CPageBarracks* pg, const int& cat) { g_pGame->m_sim->m_gameInfo->m_compState[cat] = pg->GetSkill(cat, &g_pGame->m_sim->m_gameInfo->m_compSkill[cat]); pg->m_1300[cat]->m_value = g_pGame->m_sim->m_gameInfo->m_compSkill[cat]; }   // FITTED (TU map, eleventh pass): the skill updates of FillSecondOfficer and DropCrew as one helper; the index is read through the reference at each use (the original reloads *srcCat / m_261c after GetSkill and slots[i] after AssignOfficer); __forceinline as BarracksCrewMessage
+inline void BkUpdateSkill(CPageBarracks* pg, const int& cat) { g_pGame->m_sim->m_gameInfo->m_compState[cat] = pg->GetSkill(cat, &g_pGame->m_sim->m_gameInfo->m_compSkill[cat]); pg->m_1300[cat]->m_value = g_pGame->m_sim->m_gameInfo->m_compSkill[cat]; }   // FITTED (TU map, eleventh pass): the skill updates of FillSecondOfficer and DropCrew as one helper; the index is read through the reference at each use (the original reloads *srcCat / m_261c after GetSkill and slots[i] after AssignOfficer); __forceinline as BarracksCrewMessage
 // When the officer of post 2 is hurt: moves him to the first free post of the list below, then
 // brings the first fit officer of those posts into post 2.
 // FUNCTION: SH3 0x0042aea0 (fableA6: both skill updates written out with the career read spelled g_pGame->m_sim->m_gameInfo and slots[i] named at each use; the BkUpdateSkill helper is DropCrew's only)
@@ -9971,9 +9971,9 @@ extern float g_officerTrainTime[];          // 0x54708c  officer training accumu
 extern float g_skillTrainTime[];            // 0x5470b8  skill training accumulators (.bss, used only here)
 extern int g_subVersion;                    // 0x5f6040
 // (CGameInfo::GetValue1feaa0 0x4e1a00 / QueueMessage 0x4ef9e0: ../GameShared.h.)
-__forceinline void BkZoneMsg(bool* f, char* buf, int str, int msg, long date, long time) { if (!*f) { STAB_DO(StabFmtCut(buf, 256, MenuStr(str), "", 0)) STAB_ORIG(sprintf(buf, MenuStr(str))) *f = true; if (CareerInfo()->IsCrewSlotFilled(0)) { PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, 0, date, time, 0)); CareerB()->QueueMessage(0, msg, date, time); } } }   // UI-12
-__forceinline void BkFmt(char* buf, int fmt, int str) { char* f = MenuStr(fmt); STAB_DO(StabFmtCut(buf, 256, f, "s", StabSLen(MenuStr(str)), MenuStr(str))) STAB_ORIG(sprintf(buf, f, MenuStr(str))) }   // UI-12
-__forceinline void BkLog(char* buf, int slot, long date, long time) { if (slot != -1 && g_pGame->m_sim->m_gameInfo->IsCrewSlotFilled(slot)) PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, slot, date, time, 0)); }
+inline void BkZoneMsg(bool* f, char* buf, int str, int msg, long date, long time) { if (!*f) { STAB_DO(StabFmtCut(buf, 256, MenuStr(str), "", 0)) STAB_ORIG(sprintf(buf, MenuStr(str))) *f = true; if (CareerInfo()->IsCrewSlotFilled(0)) { PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, 0, date, time, 0)); CareerB()->QueueMessage(0, msg, date, time); } } }   // UI-12
+inline void BkFmt(char* buf, int fmt, int str) { char* f = MenuStr(fmt); STAB_DO(StabFmtCut(buf, 256, f, "s", StabSLen(MenuStr(str)), MenuStr(str))) STAB_ORIG(sprintf(buf, f, MenuStr(str))) }   // UI-12
+inline void BkLog(char* buf, int slot, long date, long time) { if (slot != -1 && g_pGame->m_sim->m_gameInfo->IsCrewSlotFilled(slot)) PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, slot, date, time, 0)); }
 // FITTED (TU map, twelfth pass): the three helpers above are UpdateCrew's log entries; by-value date/time/slot/str give the original's copies and the damage text index read before GetString(fmt)
 
 // (UpdateCrew walks the player boat's guns, SSimArmament::m_pWeapons' wpn_Cannons, and the damage zones of
@@ -9981,7 +9981,7 @@ __forceinline void BkLog(char* buf, int slot, long date, long time) { if (slot !
 #line 10001
 // Non-null if the parent of rec's object is on the parent chain of the object ap points to
 // (gameinfo.cpp IsOnParentChain).
-__forceinline sObject* BkOnParentChain(sAutoPointer& ap, wpn_Cannon* rec)
+inline sObject* BkOnParentChain(sAutoPointer& ap, wpn_Cannon* rec)
 {
     for (sObject* o = (sObject*)ap.Get(); o; o = o->parent)
         if (o->parent == rec->target)
@@ -11130,7 +11130,7 @@ extern "C" double __cdecl fabs(double);    // CRT intrinsic (math.h is not inclu
 #define PB_BAR(k) ((CMenuProgressBar*)m_724[k])
 
 // The crew messages of Action: log entry, flag reset and career message.
-__forceinline void BarracksCrewMessage(bool* flag, int msg, long date, long time, char* s)   // FITTED: __forceinline (the original has the four bodies inline; /Ob1 declined `inline`); the text last, so the caller fetches it before the date/time copies (as in the original)
+inline void BarracksCrewMessage(bool* flag, int msg, long date, long time, char* s)   // FITTED: __forceinline (the original has the four bodies inline; /Ob1 declined `inline`); the text last, so the caller fetches it before the date/time copies (as in the original)
 {
     // only when the radio operator slot is filled: no log entry, flag reset or message otherwise
     if (CareerInfo()->IsCrewSlotFilled(2)) {

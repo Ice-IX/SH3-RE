@@ -63,8 +63,8 @@ struct SSub41C
     union { float m_f10; bool m_bBlowing; };   // +0x10
 
     bool Blow(unit_Submarine *s, float p, float dt, float lim);    // 0x1000a690
-    __declspec(noinline) bool Pump(unit_Submarine *s, float p, float dt);   // 0x1000a770 (FITTED noinline: out of line in the original)
-    __declspec(noinline) bool Flood(unit_Submarine *s, float p, float dt);  // 0x1000a7d0 (FITTED noinline: out of line in the original)
+    bool Pump(unit_Submarine *s, float p, float dt);   // 0x1000a770 (FITTED noinline: out of line in the original)
+    bool Flood(unit_Submarine *s, float p, float dt);  // 0x1000a7d0 (FITTED noinline: out of line in the original)
     // flood through the vents by the pressure p (inline; FITTED helper: the original does not share
     // the level's address with the tests around it)
     void Vent(float p, float dt) { SimApproach(&m_f8, m_fC, (p - 1.0f) * m_f4 / (p * m_f0), dt); }

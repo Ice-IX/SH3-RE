@@ -99,7 +99,7 @@ void *GetClientInterface(CClient *client);                  // 0x100084e0
 // The download manager the session page creates through the master (+0x4064; IMaster::CreateDownload).
 #include "FileTransfer.h"      // IGSDownload
 // The master, through its runtime class (as Master.cpp's MasterInstance).
-__forceinline IMaster *QueryMaster()
+inline IMaster *QueryMaster()
 {
     sRuntimeClass *rc = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
     sRuntimeInstance *inst = rc ? rc->CreateInstance(0, 0, 0) : 0;
@@ -108,7 +108,7 @@ __forceinline IMaster *QueryMaster()
     return (IMaster *)inst->Message(0xAB0220BA, 0, 0);
 }
 
-__forceinline IClientPlayers *QueryPlayers()
+inline IClientPlayers *QueryPlayers()
 {
     IMaster *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;
@@ -124,7 +124,7 @@ __forceinline IClientPlayers *QueryPlayers()
 
 
 
-__forceinline IClientBarriers *QueryBarriers()
+inline IClientBarriers *QueryBarriers()
 {
     IMaster *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;
@@ -133,7 +133,7 @@ __forceinline IClientBarriers *QueryBarriers()
     return (IClientBarriers *)c->Message(0xBAC27C49, 0, 0);
 }
 
-__forceinline IClientConnection *QueryConnection()
+inline IClientConnection *QueryConnection()
 {
     IMaster *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;

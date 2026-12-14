@@ -34,7 +34,7 @@ public:
 
     SdDetect(sRuntimeInstance **list, unsigned int);
     SdDetect(SdDetect &other);
-    virtual __forceinline ~SdDetect() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy in the image)
+    virtual inline ~SdDetect() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy in the image)
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id);
     virtual sRuntimeClass *GetRuntimeClass();

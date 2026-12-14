@@ -85,7 +85,7 @@ inline bool IsWarshipClass(int cls) { if (cls >= 0 && cls <= 13) return true; re
 #define IsMerchantClass IsAirType   // SimExternalData.h's predicate itself (PageMuseum.cpp 0x467320, called by name: same code; fableL13). An inline twin here left IsAirType unreferenced in a link from the objects (dropped), with the twin live in RadioReports' range.
 inline bool IsAircraftClass(int cls) { return cls >= 300 && cls <= 306; }
 inline bool IsLandClass(int cls) { return cls >= 400 && cls <= 408; }
-__forceinline bool IsExcludedBySide(int cls, int side)
+inline bool IsExcludedBySide(int cls, int side)
 {
     if (side == 2 && IsSubmarineClass(cls))
         return true;

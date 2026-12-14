@@ -293,7 +293,7 @@ int g_loadProgressMsg = 0;          // 0x566640
 bool g_bSceneDirty = false;         // 0x566644
 
 // Out-of-line copies emitted with the vtables of this TU:
-__forceinline CUnitInstance::~CUnitInstance() { if (m_unit) m_scene->m_units->OnUnitRemoved(m_unit); delete m_selTarget; }   // WORKAROUND: __forceinline (the original ??_G inlines it; no other use of the dtor is known). Defined here (was at the end of scene.h): sh3.exe has ??_GCUnitInstance 0x4d7810 right in front of ~CGameSim (fableL6)
+inline CUnitInstance::~CUnitInstance() { if (m_unit) m_scene->m_units->OnUnitRemoved(m_unit); delete m_selTarget; }   // WORKAROUND: __forceinline (the original ??_G inlines it; no other use of the dtor is known). Defined here (was at the end of scene.h): sh3.exe has ??_GCUnitInstance 0x4d7810 right in front of ~CGameSim (fableL6)
 // Saves the HideParticlesNearView setting if it was toggled in game (Ctrl+P), then tears down
 // the loader, libraries, terrain, mission and game info.
 // FUNCTION: SH3 0x004d78a0
@@ -1796,7 +1796,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
 }
 
 // CSceneSector's constructor (declared in scene.h; FITTED __forceinline as before: sh3.exe inlines it in Answer, /Ob1 does not). Defined here, behind Answer.
-__forceinline CSceneSector::CSceneSector(sObject *parent, sRuntimeInstance **list) : sSectorAlignedBox(parent, 0, list) { }
+inline CSceneSector::CSceneSector(sObject *parent, sRuntimeInstance **list) : sSectorAlignedBox(parent, 0, list) { }
 
 // FUNCTION: SH3 0x004d68f0
 // CUnitModel::`scalar deleting destructor'

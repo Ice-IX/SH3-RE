@@ -45,7 +45,7 @@ public:
     int             m_nWeatherTypes;    // +0x1C
 
     EnvColors(sRuntimeInstance **list) : sRuntimeInstance(list) { m_pWeatherTypes = 0; m_nWeatherTypes = 0; }
-    __forceinline EnvColors(EnvColors &other) : sRuntimeInstance(other) { m_pWeatherTypes = 0; m_nWeatherTypes = 0; }   // FITTED: __forceinline
+    inline EnvColors(EnvColors &other) : sRuntimeInstance(other) { m_pWeatherTypes = 0; m_nWeatherTypes = 0; }   // FITTED: __forceinline
     virtual ~EnvColors();
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);

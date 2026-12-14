@@ -18,7 +18,7 @@
 extern const float g_layoutHead0 = 1.5f; extern const float g_layoutHead1 = 5.0f; extern const float g_layoutHead2 = 5.0f;   // our names (tc2 pass): the TU's plain .rdata head 0x524cc0..0x524ccb, before the MenuText vftable 0x524ccc; no code reads them
 extern float g_gaugeRecord[12];                             // 0x5fd830 (game/gameinfo.cpp)
 char* FormatTime(long time);                                // SimData.dll (through its thunk)
-__declspec(noinline) inline int GetUnitCategory(int type);
+inline int GetUnitCategory(int type);
 extern int g_gameMode;                                      // 0x5fd914
 extern sUnitContact* g_stabCrewPromptContact;        // GA-09 (Mission/MisContacts.cpp): the prompt's contact, 0 once ~sUnitContact ran
 // (0x5fd854 = g_gaugeRecord[9], 0x5fd858 = g_gaugeRecord[10])
@@ -285,7 +285,7 @@ float CAIPoint::MaxRate()
 // the gameplay settings' m_nAutoTargeting[], which Utils/GameplaySettings.h names warships,
 // merchants, uboats, air, land.)
 // FUNCTION: SH3 0x0047b6b0
-__declspec(noinline) inline int GetUnitCategory(int type)
+inline int GetUnitCategory(int type)
 {
     if (type >= 0 && type <= 13)
         return 0;
@@ -899,7 +899,7 @@ void CPageLayout::UpdateClock(bool force)
 }
 
 // FUNCTION: SH3 0x0047d260 CPageLayout::`scalar deleting destructor'
-__forceinline CPageLayout::~CPageLayout() { EngFree(m_16c); }   // FITTED (emission order: ??_G waits for it, end sweep 2; __forceinline keeps it inlined into ??_G)
+inline CPageLayout::~CPageLayout() { EngFree(m_16c); }   // FITTED (emission order: ??_G waits for it, end sweep 2; __forceinline keeps it inlined into ??_G)
 
 // FUNCTION: SH3 0x0047d2b0
 void CPageLayout::OnOpen()

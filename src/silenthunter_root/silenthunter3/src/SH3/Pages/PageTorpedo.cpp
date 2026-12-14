@@ -1128,7 +1128,7 @@ void CPageTorpedo::HideButtons()
     m_708 = -1;
     m_360->m_state = 0;
 }
-__forceinline void TorpFoldPin(bool b) { if (b) g_subVersion = 0; } inline bool TorpInGame() { return g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive(); } inline bool TorpNetMode() { return g_gameMode == 6 || g_gameMode == 7 || g_gameMode == 4 || g_gameMode == 5; }  // FITTED item 80 pin: a folded bool test stops cl's unroller for the caller. FITTED (codegen-recipes item 148): TorpInGame / TorpNetMode, used only by Action: each inlined predicate renumbers c2's optimizer temps by one, and the temp numbers are the hash keys that sort the operands of `[m_tubes] + i * 0x38` in Action's tube loop (sh3.exe: the induction variable first)
+inline void TorpFoldPin(bool b) { if (b) g_subVersion = 0; } inline bool TorpInGame() { return g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive(); } inline bool TorpNetMode() { return g_gameMode == 6 || g_gameMode == 7 || g_gameMode == 4 || g_gameMode == 5; }  // FITTED item 80 pin: a folded bool test stops cl's unroller for the caller. FITTED (codegen-recipes item 148): TorpInGame / TorpNetMode, used only by Action: each inlined predicate renumbers c2's optimizer temps by one, and the temp numbers are the hash keys that sort the operands of `[m_tubes] + i * 0x38` in Action's tube loop (sh3.exe: the induction variable first)
 // Per frame at sea: binds the room in network games, updates the tube lamps, every internal
 // position, every external container (with its transfer timer) and every tube (fore tubes
 // while m_14 > 0, else aft), lets the room run its auto reload (unless the career flag

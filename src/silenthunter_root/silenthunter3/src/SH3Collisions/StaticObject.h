@@ -58,7 +58,7 @@ public:
 
     CStaticObject(sRuntimeInstance **list, sObject *owner);
     CStaticObject(CStaticObject &other);
-    __forceinline virtual ~CStaticObject()      // FITTED: __forceinline (inlined into ??_G)
+    inline virtual ~CStaticObject()      // FITTED: __forceinline (inlined into ??_G)
     {
         if (m_pGrid)
             delete m_pGrid;

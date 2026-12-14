@@ -457,7 +457,7 @@ public:
     void SetScrollBitmap(int i, char* file, unsigned int texFlags, unsigned int texFormat);
     void SelectItem(char* text);
     void SetType(int type, int itemLen);
-    __declspec(noinline) char* GetItem(int i) { return m_items && m_items[i] ? m_items[i] : ""; }  // never inlined by the game: 0x4529c0
+    char* GetItem(int i) { return m_items && m_items[i] ? m_items[i] : ""; }  // never inlined by the game: 0x4529c0
 
 
 

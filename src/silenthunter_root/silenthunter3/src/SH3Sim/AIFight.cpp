@@ -63,10 +63,10 @@ inline sObject *SimPlayer(CGameSim *g) { return g->m_player; }
 // The point's state from its flags: 3 seen (radar/lookout), 2 heard, 1 lost, 0 none.   // FITTED
 // (The flag bits are the sensor types of g_SimDetection: bit 0 visual, 1 radar, 2 hydrophone,
 // 3 sonar; so state 3 is bits 0/3 and state 2 bits 1/2.)
-__forceinline int SimAIState(unsigned int f) { return (f & 9) ? 3 : (f & 6) ? 2 : (f >> 4) & 1; }
+inline int SimAIState(unsigned int f) { return (f & 9) ? 3 : (f & 6) ? 2 : (f >> 4) & 1; }
 
 // u is an enemy: the other side, or a neutral turned hostile.   // FITTED
-__forceinline bool SimAIEnemy(cmdr_AIUnit *me, cmdr_AIUnit *u)
+inline bool SimAIEnemy(cmdr_AIUnit *me, cmdr_AIUnit *u)
 {
     CUnit *g = u->m_pRecord;
     if (!g || SimUnitCmdr(g) != u)

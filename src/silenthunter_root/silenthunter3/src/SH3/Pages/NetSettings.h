@@ -203,13 +203,13 @@ struct INetState {
 typedef IMultiplayerSession INetSession;
 // The session as INetSession (a macro: one more inline level changes cl's block layout).
 #define GetNetSession() ((INetSession*)GetMultiplayerMaster())
-__forceinline INetGame* GetSessionGame()
+inline INetGame* GetSessionGame()
 {
     INetSession* session = GetNetSession();
     if (!session) return NULL;
     return session->GetGame();
 }
-__forceinline INetState* GetNetState()
+inline INetState* GetNetState()
 {
     INetSession* session = GetNetSession();
     if (!session) return NULL;

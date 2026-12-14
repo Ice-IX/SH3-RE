@@ -41,7 +41,7 @@ inline float SimAbs(float x) { return x < 0 ? -x : x; }                    // FI
 inline float SimDrag(float x) { return (SimAbs(x) + 1) * x; }               // FITTED
 
 // Clone proto with its sub-hierarchy under parent, at p (or at the origin).   // FITTED
-__forceinline sObject *SimSpawn(sObject *proto, sObject *parent, const float *p)
+inline sObject *SimSpawn(sObject *proto, sObject *parent, const float *p)
 {
     sObject *o = (sObject *)proto->Clone();
     o->RecCloneSubHierarchy(proto);
@@ -120,14 +120,14 @@ public:
     float    m_vE0[3];                      // +0xE0  angular velocity (tumbling), damped in the water
     bool     m_bEC;                         // +0xEC  true: keep the charge aligned with its velocity
 
-    __declspec(noinline) amun_DepthCharge(sRuntimeInstance **list, sObject *owner);   // 0x1001f650 (this edx)   // FITTED noinline
-    __declspec(noinline) amun_DepthCharge(amun_DepthCharge &other);       // 0x1001f6f0 (this esi, other edi)   // FITTED noinline
+    amun_DepthCharge(sRuntimeInstance **list, sObject *owner);   // 0x1001f650 (this edx)   // FITTED noinline
+    amun_DepthCharge(amun_DepthCharge &other);       // 0x1001f6f0 (this esi, other edi)   // FITTED noinline
     virtual unsigned int GetClassID();                                     // 0x1001f2d0
     virtual bool IsKindOf(unsigned int id) { return id == DEPTHCHARGE_CLASSID || CSimAmmo::IsKindOf(id); }
     virtual sRuntimeInstance *Clone();                                     // 0x1001f2e0
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x1001f7e0
-    __declspec(noinline) virtual int Init();                               // 0x1001f7f0 (FITTED noinline: a STUB; amun_Bomb::Init calls it)
-    __declspec(noinline) virtual void Update(float dt);                    // 0x1001f970 (FITTED noinline: a STUB; amun_Bomb::Update calls it)
+    virtual int Init();                               // 0x1001f7f0 (FITTED noinline: a STUB; amun_Bomb::Init calls it)
+    virtual void Update(float dt);                    // 0x1001f970 (FITTED noinline: a STUB; amun_Bomb::Update calls it)
     virtual void Hit(SRayHit *hit);                                  // 26 0x10020080
 };
 
@@ -136,7 +136,7 @@ public:
 class amun_DepthChargeClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) amun_DepthChargeClass();                          // FITTED noinline (out of line in the original)
+    amun_DepthChargeClass();                          // FITTED noinline (out of line in the original)
     virtual unsigned int GetClassID() { return DEPTHCHARGE_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

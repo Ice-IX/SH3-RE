@@ -19,7 +19,7 @@ public:
     sObject *m_pChild;                  // +0x90 the object's first child when last checked
     SMActionInst *m_pInst;              // +0x94
 
-    __forceinline StateMachineCtl(sRuntimeInstance **list) : sController(list)
+    inline StateMachineCtl(sRuntimeInstance **list) : sController(list)
     {
         m_nDebugKey = 0; m_bDebugDefault = false; m_bInit = false; m_pWrapper = 0; m_pObj = 0; m_pInst = 0;
         m_szGraph[0] = 0;

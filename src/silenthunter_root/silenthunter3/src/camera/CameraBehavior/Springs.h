@@ -44,7 +44,7 @@ public:
     sObject *m_pTarget;             // +0x78  message 0xCE48E007
     float    m_vPoint[3];           // +0x7C  "Target_point"
     sAutoPointer m_TargetRef;       // GD-24 (new, fixes on only): follows m_pTarget's lifetime (Get() == 0 once it is deleted)
-    __forceinline CRotSpring(sRuntimeInstance **list) : CSpring(list) { m_pTarget = 0; float *v = m_vPoint; v[0] = v[1] = v[2] = 0; }
+    inline CRotSpring(sRuntimeInstance **list) : CSpring(list) { m_pTarget = 0; float *v = m_vPoint; v[0] = v[1] = v[2] = 0; }
     CRotSpring(CRotSpring &other);
     virtual unsigned int GetClassID() { return ROTSPRING_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == ROTSPRING_CLASSID || CSpring::IsKindOf(id); }

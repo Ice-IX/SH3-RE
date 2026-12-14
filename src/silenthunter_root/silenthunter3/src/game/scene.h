@@ -32,7 +32,7 @@ public:
     sRefTarget *m_model;                        // +0x28
 
     CUnitModel(sRuntimeInstance **list) : sRefTarget(list) { m_model = 0; }
-    __declspec(noinline) virtual ~CUnitModel() { if (m_model) m_model->DeleteMe(); }   // 0x4d6910: in class and not inlined: sh3.exe has ??_GCUnitModel 0x4d68f0 in front of it at the head of the object (the in-class constructor is compiled there, ??_G on demand behind it, the destructor behind ??_G; cl-emission-order.md "An in-class __declspec(noinline) dtor"); fableL6
+    virtual ~CUnitModel() { if (m_model) m_model->DeleteMe(); }   // 0x4d6910: in class and not inlined: sh3.exe has ??_GCUnitModel 0x4d68f0 in front of it at the head of the object (the in-class constructor is compiled there, ??_G on demand behind it, the destructor behind ??_G; cl-emission-order.md "An in-class __declspec(noinline) dtor"); fableL6
 };
 
 #include "UnitInstance.h"   // CUnitInstance (its own header, cleanup C5)

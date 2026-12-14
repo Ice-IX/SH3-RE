@@ -31,7 +31,7 @@ SoundCmdClass g_SoundCmdClass;
 // SoundCmd::Update
 
 // The player's hydrophone (0 when there is no player submarine).
-__forceinline CSonarStation *PlayerHydrophone()
+inline CSonarStation *PlayerHydrophone()
 {
     return g_pSubWeapon ? g_pSubWeapon->m_pSonarStation : 0;
 }

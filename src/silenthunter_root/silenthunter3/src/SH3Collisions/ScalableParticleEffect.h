@@ -42,7 +42,7 @@ public:
 
     ScalableParticleEffect(sRuntimeInstance **list, sObject *owner);
     ScalableParticleEffect(ScalableParticleEffect &other);
-    virtual __forceinline ~ScalableParticleEffect() { Bind(0, 0, 0, true, 1.0f, false); }   // FITTED: __forceinline
+    virtual inline ~ScalableParticleEffect() { Bind(0, 0, 0, true, 1.0f, false); }   // FITTED: __forceinline
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual int Message(int msg, unsigned int p1, unsigned int p2);

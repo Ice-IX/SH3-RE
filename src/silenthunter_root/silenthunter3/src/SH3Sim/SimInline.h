@@ -6,7 +6,7 @@
 #include <math.h>
 
 // SimFindByName behind the original's inline null tests (our name).
-__forceinline sObject *SimFindNamed(sObject *obj, char *name)
+inline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
         return SimFindByName(obj, name);
@@ -14,7 +14,7 @@ __forceinline sObject *SimFindNamed(sObject *obj, char *name)
 }
 
 // SimFindCtl's non-recursive search, inline (Sim.cpp keeps its out-of-line, recursive copy).   // FITTED helper
-__forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
+inline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
 {
     if (obj) {
         sRuntimeInstance *c;
@@ -29,7 +29,7 @@ __forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
 }
 
 // The first sub-object or controller of obj of a class (forceinline: inlined twice in the original).   // FITTED helper
-__forceinline sRuntimeInstance *SubFind(sObject *obj, unsigned int id)
+inline sRuntimeInstance *SubFind(sObject *obj, unsigned int id)
 {
     if (obj) {
         sRuntimeInstance *c;
@@ -91,9 +91,9 @@ inline void SimMad3(float *d, const float *a, float k, const float *b)
 }
 
 // A fast square root through the float's exponent.   // FITTED
-__forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
+inline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 
 // An exponentially distributed random time (log of a uniform 32-bit value).   // FITTED
-__forceinline float SimRandExp() { return 22.18071f - (float)log((float)Random32() + 1.1754944e-38f); }
+inline float SimRandExp() { return 22.18071f - (float)log((float)Random32() + 1.1754944e-38f); }
 
 #endif

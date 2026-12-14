@@ -2191,6 +2191,20 @@ Step 5b, the integer volatile devices left: MissionEngine's MIS-11 counter (twic
 registers), AIFight Detect's two s_pSimMan re-reads, AIShip vf37's ordered m_p14C read. V1: MissionEngine 2, SH3Sim 3
 functions; float ops the same (Detect compares with a 0.0 constant instead of a zeroed register), calls the same;
 the pointer is read once instead of twice (the same value). Mission suite passes.
+Step 6, the inlining directives: 177 `__declspec(noinline)` and 173 `__forceinline` (now `inline`) removed in 168
+files, plus SH3Sim/SimRefs.cpp's `#pragma inline_depth` pair (a VC7.1 LTCG device). Kept: Kernel/Object.cpp's
+inline_depth pair (section 3), and three that are values, not matching: MisFight_inlines.h ClampET (forceinline),
+SdAmbient::SetVolume and Sim/Hydro.h's obj_Hydro::Update (noinline). Without them VS2022 kept a st(0) return on the
+x87 stack and chained arithmetic on it unrounded (fsubr + fmul in amun_Bold::Update, fmul + fsubr in
+SdAmbient::Action, one more in CRadarStation::DetectContact). Removing a hint changes no source semantics, so the
+checks are build-level: V1 1,221 functions (inlining moves code); compare_image on all 28 images: exports and
+vftables unchanged, 55 imports from kernel.dll / messagenet.dll dropped (header-defined members of exported classes
+now inlined from the same header body: Transform3D(bool), sAutoPointer::Get, sAutoList::Link, SIDNet's operators,
+...), every image imports the same DLLs in the same order; x87 arithmetic per changed or added function never up
+except vf33 (SimTdcSolve inlined, the same four fmul-then-round sequences) and moves (SimRandExp out of line again:
+its result rounded to float as in the inlined copies; SelectAttack / SelectInSights out of line); the others are
+jump-table bytes after a ret. V2 quick exact: 276 bit-exact. All suites on both toolchains (test_cp_tycho:140 and
+Kernel MSAA as at 665cc257).
 
 ## 5. The VC7.1 build during and after the cleanup
 

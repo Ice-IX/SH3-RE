@@ -16,8 +16,8 @@ public:
     sObject     *m_pObj;            // +0x4C  the object, set by the first Action
     sAutoPointer m_Sub;             // +0x50  the submarine (the game camera's +0x7F8)
 
-    __forceinline CSubFolow(sRuntimeInstance **list, sObject *owner) : CSubFolowBase(list, owner) { m_fY = 1.0f; m_pObj = 0; }
-    __forceinline CSubFolow(CSubFolow &other) : CSubFolowBase(other) { m_fY = other.m_fY; m_pObj = 0; }
+    inline CSubFolow(sRuntimeInstance **list, sObject *owner) : CSubFolowBase(list, owner) { m_fY = 1.0f; m_pObj = 0; }
+    inline CSubFolow(CSubFolow &other) : CSubFolowBase(other) { m_fY = other.m_fY; m_pObj = 0; }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
     virtual void Action(float dt);
 };

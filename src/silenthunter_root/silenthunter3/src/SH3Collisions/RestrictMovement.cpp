@@ -28,7 +28,7 @@ public:
     sObject *m_pModel;              // +0x94
     sObject *m_pOwner;              // +0x98
 
-    __forceinline RestrictMovement(sRuntimeInstance **list, sObject *owner) : sController(list)   // FITTED: __forceinline
+    inline RestrictMovement(sRuntimeInstance **list, sObject *owner) : sController(list)   // FITTED: __forceinline
     {
         m_bInit = false; m_fRadius = 0; m_pModel = 0; m_szModel[0] = 0; m_pOwner = owner;
         m_n90 = 0; m_n8C = 0; m_n88 = 0;

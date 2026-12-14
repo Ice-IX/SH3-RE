@@ -81,11 +81,11 @@ public:
     virtual sRuntimeInstance *Clone();                                     // 0x10004750
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10005170
     virtual void Destroy(bool detach);                                     // 21 0x10006160
-    __declspec(noinline) virtual int Init();                               // 0x100051e0 (FITTED noinline: a STUB; amun_Bold::Init calls it)
+    virtual int Init();                               // 0x100051e0 (FITTED noinline: a STUB; amun_Bold::Init calls it)
     __declspec(noinline) virtual void Update(float dt);                    // 0x10005a50 (FITTED noinline: a STUB; amun_Bold::Update calls it)
     virtual void CreateNet();                                              // 0x10005180
     virtual void vf32(sObject **parts, int n);                             // 0x100061a0  break up into n floating pieces (sObject *[n])
-    __declspec(noinline) virtual void vf35(float);                         // 0x10005b00 (FITTED noinline: a STUB; unit_Ship::vf35 calls it)  gravity, buoyancy, drag
+    virtual void vf35(float);                         // 0x10005b00 (FITTED noinline: a STUB; unit_Ship::vf35 calls it)  gravity, buoyancy, drag
     virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 40 0x100063c0 (debug text)
 };
 
@@ -94,7 +94,7 @@ public:
 class obj_HydroClass : public CRuntimeProps
 {
 public:
-    __declspec(noinline) obj_HydroClass();     // 0x100047c0 (FITTED noinline: out of line in the original)
+    obj_HydroClass();     // 0x100047c0 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return HYDRO_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
@@ -171,7 +171,7 @@ public:
     virtual ~unit_Ship();                                                  // 0x10006e30, ??_G 0x10006ce0
     virtual unsigned int GetClassID();                                     // 0x100067c0
     virtual bool IsKindOf(unsigned int id) { return id == SHIP_CLASSID || obj_Hydro::IsKindOf(id); }
-    __declspec(noinline) virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x100080e0 (FITTED noinline: its body is a STUB, LTCG would inline it)
+    virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x100080e0 (FITTED noinline: its body is a STUB, LTCG would inline it)
     int SetRudder(float angle) { return Message(0, *(unsigned int *)&angle, 0); }   // message 0: the rudder angle (rad, +-40 deg; our name)
     virtual sRuntimeInstance *Clone();                                     // 0x10006790
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10006f00
@@ -180,7 +180,7 @@ public:
     virtual void vf35(float);                                              // 0x10008070
     virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x100071d0
     virtual float GetLight(float *dir);                                    // 38 0x100071b0
-    __declspec(noinline) virtual float vf39();                              // 0x100072f0 (FITTED noinline: out of line in the original; unit_Submarine::vf39 calls it and relies on ecx)
+    virtual float vf39();                              // 0x100072f0 (FITTED noinline: out of line in the original; unit_Submarine::vf39 calls it and relies on ecx)
     virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 0x100081a0
     virtual int OrderPropeller(float order, int prop);                               // 41 0x10007c10 (a propeller order: 0, 1 bad index, 2 engine stopped; ret 8)
     virtual void vf42(float dt);                                           // 42 0x10007d80 (called by vf35 with dt)
@@ -191,7 +191,7 @@ public:
 class unit_ShipClass : public obj_HydroClass
 {
 public:
-    __declspec(noinline) unit_ShipClass();     // 0x10006800 (FITTED noinline: out of line in the original)
+    unit_ShipClass();     // 0x10006800 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return SHIP_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int);
 };

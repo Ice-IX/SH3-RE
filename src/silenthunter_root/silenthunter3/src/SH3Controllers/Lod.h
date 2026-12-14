@@ -16,7 +16,7 @@ public:
 
     Lod(sRuntimeInstance **list, unsigned int id);
     Lod(Lod &other);
-    __forceinline virtual ~Lod()   // FITTED __forceinline (the original ??_G inlines it)
+    inline virtual ~Lod()   // FITTED __forceinline (the original ??_G inlines it)
     { if (m_Mat.textures[0]) m_Mat.textures[0]->DeleteMe(); m_Mat.textures[0] = 0; }
     virtual unsigned int GetClassID() { return LOD_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == LOD_CLASSID || sRenderController::IsKindOf(id); }

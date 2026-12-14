@@ -13,7 +13,7 @@
 #include <string.h>
 
 // SimSerInt written out (the original inlines it here).   // FITTED
-__forceinline void SimSerIntI(CMsgStream *s, void *v)
+inline void SimSerIntI(CMsgStream *s, void *v)
 {
     if (s->writing) {
         unsigned int x = *(unsigned int *)v;
@@ -47,7 +47,7 @@ __forceinline void SimSerIntI(CMsgStream *s, void *v)
 }
 
 // SimSerByte and SimSerDouble written out (the large Serialize functions inline them).   // FITTED
-__forceinline void SimSerByteI(CMsgStream *s, void *v)
+inline void SimSerByteI(CMsgStream *s, void *v)
 {
     if (s->writing) {
         unsigned char x = *(unsigned char *)v;      // (P10: read before the tests, as the original)
@@ -71,7 +71,7 @@ __forceinline void SimSerByteI(CMsgStream *s, void *v)
     }
 }
 
-__forceinline void SimSerDoubleI(CMsgStream *s, double *v)
+inline void SimSerDoubleI(CMsgStream *s, double *v)
 {
     if (s->writing) {
         double d = *v;
@@ -114,7 +114,7 @@ __forceinline void SimSerDoubleI(CMsgStream *s, double *v)
 }
 
 // SimSerPos written out with the doubles inline (the airplane's and the cannon's state).   // FITTED
-__forceinline void SimSerPosI(CMsgStream *s, CSimController *ctl, float *v)
+inline void SimSerPosI(CMsgStream *s, CSimController *ctl, float *v)
 {
     CEarthCoords p;
     if (s->writing)
@@ -142,7 +142,7 @@ inline bool SimPutInt(CMsgStream *s, const unsigned int &x)
 }
 
 // The reading half of SimSerIntI, for code that has already tested the direction.   // FITTED
-__forceinline void SimGetIntI(CMsgStream *s, void *v)
+inline void SimGetIntI(CMsgStream *s, void *v)
 {
     if (s->error)
         return;

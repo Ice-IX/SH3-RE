@@ -284,7 +284,7 @@ void amun_Torpedo::Reset()
 }
 
 // Spawn an effect at x/z of at (its own height kept).   // FITTED
-__forceinline sObject *SimSpawnXZ(sObject *proto, sObject *parent, const float *at)
+inline sObject *SimSpawnXZ(sObject *proto, sObject *parent, const float *at)
 {
     sObject *o = (sObject *)proto->Clone();
     o->RecCloneSubHierarchy(proto);
@@ -419,7 +419,7 @@ int amun_Torpedo::Init()
 }
 
 // The drag step of a velocity component: (|v| + 1) * v * dt, never more than v.   // FITTED
-__forceinline float SimDampStep(float v, float dt)
+inline float SimDampStep(float v, float dt)
 {
     float s = v < 0 ? -1.0f : 1.0f;
     float d = (float)fabs(SimDrag(v)) * dt;

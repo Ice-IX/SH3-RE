@@ -77,8 +77,8 @@ public:
     sRuntimeInstance *m_pSocleUZO;          // +0x44  "SocleUZO"
     sRuntimeInstance *m_pSpeakingTrumpet;   // +0x48  "SpeakingTrumpet"
 
-    __forceinline WatchOfficer(sRuntimeInstance **list) : sController(list) { m_pSocleUZO = 0; m_pSpeakingTrumpet = 0; }
-    __forceinline WatchOfficer(WatchOfficer &other) : sController(other) { m_pSocleUZO = 0; m_pSpeakingTrumpet = 0; }   // not copied (the original stores 0: rsw pass logic fix)
+    inline WatchOfficer(sRuntimeInstance **list) : sController(list) { m_pSocleUZO = 0; m_pSpeakingTrumpet = 0; }
+    inline WatchOfficer(WatchOfficer &other) : sController(other) { m_pSocleUZO = 0; m_pSpeakingTrumpet = 0; }   // not copied (the original stores 0: rsw pass logic fix)
     virtual ~WatchOfficer() {}
     virtual unsigned int GetClassID() { return WATCHOFFICER_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATCHOFFICER_CLASSID || sController::IsKindOf(id); }

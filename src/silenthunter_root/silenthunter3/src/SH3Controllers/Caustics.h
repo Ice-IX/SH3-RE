@@ -18,7 +18,7 @@ public:
 
     Caustics(sRuntimeInstance **list, unsigned int id);
     Caustics(Caustics &other);
-    __forceinline virtual ~Caustics() { if (m_pTex) m_pTex->DeleteMe(); }   // FITTED __forceinline
+    inline virtual ~Caustics() { if (m_pTex) m_pTex->DeleteMe(); }   // FITTED __forceinline
     virtual unsigned int GetClassID() { return CAUSTICS_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == CAUSTICS_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();

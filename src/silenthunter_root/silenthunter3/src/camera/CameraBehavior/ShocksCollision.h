@@ -20,7 +20,7 @@ class CShocksCollision : public CElasticPendulum, public IExplosive
 {
 public:
     CShocksCollision(sRuntimeInstance **list, sObject *owner);
-    __forceinline CShocksCollision(CShocksCollision &other) : CElasticPendulum(other) { m_fCoef = other.m_fCoef; m_pShocks = 0; m_pMgr = 0; m_pMechTarget = 0; }
+    inline CShocksCollision(CShocksCollision &other) : CElasticPendulum(other) { m_fCoef = other.m_fCoef; m_pShocks = 0; m_pMgr = 0; m_pMechTarget = 0; }
     virtual ~CShocksCollision();
     virtual unsigned int GetClassID() { return SHOCKSCOLLISION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SHOCKSCOLLISION_CLASSID || CElasticPendulum::IsKindOf(id); }

@@ -59,10 +59,10 @@ template <class T> class TGSList : public CGSItemBase
 public:
     T    m_Items[8];
     int  m_nCount;
-    __forceinline TGSList() { m_nCount = 0; }
+    inline TGSList() { m_nCount = 0; }
     // FUNCTION: MULTIPLAYER 0x1003c8e0
     // FUNCTION: MULTIPLAYER 0x1003c930
-    __declspec(noinline) virtual ~TGSList() { Clear(); }
+    virtual ~TGSList() { Clear(); }
     // FUNCTION: MULTIPLAYER 0x1003b810
     // FUNCTION: MULTIPLAYER 0x1003b820
     virtual void Release() { Clear(); }
@@ -73,7 +73,7 @@ public:
 };
 // FITTED: the members the server's objects call out of line are explicit specializations (compiled where they
 // are defined, unlike template instances, which go to the end of the object).
-template <> __declspec(noinline) TGSList<CGSItemBig>::TGSList();
+template <> TGSList<CGSItemBig>::TGSList();
 template <> int TGSList<CGSItemBig>::Find(const char *name);
 template <> int TGSList<CGSItem>::Find(const char *name);
 template <> void TGSList<CGSItemBig>::Clear();
@@ -165,7 +165,7 @@ public:
     bool SetPort(unsigned short port);
     void Reset();
     static void Log(CGameServer *s, bool error, const char *fmt, ...);
-    __forceinline void ReportResult(SGameResult *r)         // FITTED (inlined in CheckResults)
+    inline void ReportResult(SGameResult *r)         // FITTED (inlined in CheckResults)
     {
         char *info = m_Queue.m_Info, *name = m_Queue.m_Name;
         int end = m_n2C, start = m_n28;

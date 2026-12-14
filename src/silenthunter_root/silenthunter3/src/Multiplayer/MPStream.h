@@ -11,7 +11,7 @@
 // LobbyRemote.cpp's and LobbyLan.cpp's inline ReadInt: VC7.1 keeps an out-of-line COMDAT copy, which the other TUs'
 // calls bind to; VS2022 inlines every call in those two TUs and emits none (LNK2019), so it is noinline there.
 #if _MSC_VER >= 1900
-#define MP_READINT_INLINE inline __declspec(noinline)
+#define MP_READINT_INLINE inline 
 #else
 #define MP_READINT_INLINE inline
 #endif

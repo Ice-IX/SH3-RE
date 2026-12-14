@@ -34,7 +34,7 @@ public:
 
     WaterReflection(sRuntimeInstance **list, unsigned int id);
     WaterReflection(WaterReflection &other);
-    __forceinline virtual ~WaterReflection() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pSaved) EngFree(m_pSaved); }   // FITTED __forceinline
+    inline virtual ~WaterReflection() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pSaved) EngFree(m_pSaved); }   // FITTED __forceinline
     virtual unsigned int GetClassID() { return WATERREFLECTION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATERREFLECTION_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();

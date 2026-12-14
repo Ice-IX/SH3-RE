@@ -80,7 +80,7 @@ public:
 class CSimAIFightNet : public CSimAIUnitNet
 {
 public:
-    __declspec(noinline) CSimAIFightNet(CSimController *ctl) : CSimAIUnitNet(ctl) { CSimAIFightNet::Refresh(); }   // FITTED noinline (out of line in the original)
+    CSimAIFightNet(CSimController *ctl) : CSimAIUnitNet(ctl) { CSimAIFightNet::Refresh(); }   // FITTED noinline (out of line in the original)
     virtual unsigned int GetClassID() { return SIMAIFIGHTNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMAIFIGHTNET_CLASSID || CSimAIUnitNet::IsKindOf(id); }
     virtual void Refresh()
@@ -132,10 +132,10 @@ public:
     union { int m_nA0; float m_fRange; };   // +0xA0
     union { int m_nA4; float m_fAngle; };   // +0xA4  bearing in the own frame
 
-    __declspec(noinline) CAIPoint(sAutoList **list);                       // FITTED noinline (out of line in the original)
+    CAIPoint(sAutoList **list);                       // FITTED noinline (out of line in the original)
     virtual ~CAIPoint() { Reset(); }
-    __declspec(noinline) void Reset();                                     // FITTED noinline (out of line in the original, this in eax)
-    __forceinline void Clear()                                             // Reset's body (inlined by LTCG in cmdr_AIFight::vf30; FITTED)
+    void Reset();                                     // FITTED noinline (out of line in the original, this in eax)
+    inline void Clear()                                             // Reset's body (inlined by LTCG in cmdr_AIFight::vf30; FITTED)
     {
         m_nC = 0;
         m_n10 = 0;
@@ -146,7 +146,7 @@ public:
     }
     CAIPoint &CopyFrom(CAIPoint *src);                                     // 0x10016a50 (this esi, src edi; our name)
     float MaxRate();                                                       // 0x10016710 (our name)
-    __declspec(noinline) void SetUnit(sRefTarget *unit);                   // 0x10016780 (this ecx, unit eax; our name, noinline)
+    void SetUnit(sRefTarget *unit);                   // 0x10016780 (this ecx, unit eax; our name, noinline)
 };
 
 // The unit commander (0xd8 bytes, vftable 0x10036db0, 28 slots).
@@ -178,7 +178,7 @@ public:
     virtual void CreateNet() { new CSimAIUnitNet(this); }
     virtual void Leave(int p);                                             // 26 0x1001e3a0
     virtual void LeaveFormation();                                         // 27 0x1001e410
-    void NextWaypoint();   /* 0x1001e4a0 (this esi; our name) */   __declspec(noinline) void LeaveGroup();                                // 0x1001e380 (this eax; FITTED noinline: one caller, out of line in the original)
+    void NextWaypoint();   /* 0x1001e4a0 (this esi; our name) */   void LeaveGroup();                                // 0x1001e380 (this eax; FITTED noinline: one caller, out of line in the original)
 
     inline CMisUnitsConfig *AIHost();                                     // SimAIHost.h
     cmdr_AIUnit *Leader()                                                  // 0x1001e360 (this eax)
@@ -251,7 +251,7 @@ public:
     virtual void vf33();                                                   // 33 0x10018170
     virtual void vf34(float dt);                                           // 34 0x10018d00
 
-    __declspec(noinline) void ReleaseUnits();                              // 0x10018010 (this on the stack; FITTED noinline)
+    void ReleaseUnits();                              // 0x10018010 (this on the stack; FITTED noinline)
     void Detect(CAIPoint *p, cmdr_AIUnit *u, float t);                     // 0x10016d40 (p in eax; our name)
     void Activate(CAIPoint *p);                                            // 0x10016890 (p in esi; our name)
     bool Engage(float *pos, float delay, float range);                       // 0x10018af0 (pos in eax; our name)
@@ -313,13 +313,13 @@ public:
 
     cmdr_AIShip(sRuntimeInstance **list, sObject *owner);                  // 0x100193b0 (this esi)
     cmdr_AIShip(cmdr_AIShip &other);                                       // 0x100194e0 (this esi, source eax)
-    __declspec(noinline) virtual ~cmdr_AIShip();                           // 0x10019600; ??_G 0x100194c0 (FITTED noinline: STUB)
+    virtual ~cmdr_AIShip();                           // 0x10019600; ??_G 0x100194c0 (FITTED noinline: STUB)
     virtual unsigned int GetClassID() { return AISHIP_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == AISHIP_CLASSID || cmdr_AIFight::IsKindOf(id); }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);        // 0x10019ad0
     virtual sRuntimeInstance *Clone() { return new cmdr_AIShip(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x100196e0
-    __declspec(noinline) virtual int Init();                               // 0x10019740 (FITTED noinline: STUB)
+    virtual int Init();                               // 0x10019740 (FITTED noinline: STUB)
     virtual void Update(float dt);                                         // 0x100199d0
     virtual void CreateNet();                                              // 0x100196f0
     virtual void Leave(int p);                                             // 26 0x10019d70
@@ -344,7 +344,7 @@ public:
 class cmdr_AIShipClass : public cmdr_AIFightClass
 {
 public:
-    __declspec(noinline) cmdr_AIShipClass();                               // 0x10019340 (FITTED noinline)
+    cmdr_AIShipClass();                               // 0x10019340 (FITTED noinline)
     virtual unsigned int GetClassID() { return AISHIP_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {

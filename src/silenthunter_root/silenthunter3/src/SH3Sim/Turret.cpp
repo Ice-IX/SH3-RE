@@ -159,7 +159,7 @@ sRuntimeClass *obj_Turret::GetRuntimeClass()
 
 
 // A value clamped into [lo, hi].   // FITTED
-__forceinline float SimClampTo(float v, float lo, float hi)
+inline float SimClampTo(float v, float lo, float hi)
 {
     return v < lo ? lo : (v > hi ? hi : v);
 }

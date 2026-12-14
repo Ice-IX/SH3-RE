@@ -34,7 +34,7 @@ struct IMultiplayerSession {
 };
 
 // The session of the "Multiplayer.Master" runtime class (NULL in single player).
-__forceinline IMultiplayerSession* GetMultiplayerMaster()
+inline IMultiplayerSession* GetMultiplayerMaster()
 {
     sRuntimeClass* cls = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
     sRuntimeInstance* inst = cls ? cls->CreateInstance(NULL, 0, 0) : NULL;

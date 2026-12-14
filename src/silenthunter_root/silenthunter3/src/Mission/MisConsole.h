@@ -28,7 +28,7 @@ public:
     utl::CString m_help;            // +10
     IGameConsole* m_pConsole;       // +1c
 
-    __forceinline CGameConsoleCommand(IGameConsole* console, char* name, char* help)
+    inline CGameConsoleCommand(IGameConsole* console, char* name, char* help)
     {
         m_name = name;
         m_help = help;
@@ -46,7 +46,7 @@ public:
 // "showall 1|0": show all mission units on the map (vtable 0x52c5e4).
 class CShowAllCmd : public CGameConsoleCommand {
 public:
-    __forceinline CShowAllCmd(IGameConsole* console)
+    inline CShowAllCmd(IGameConsole* console)
         : CGameConsoleCommand(console, "showall", "Show all mission units.\n\tUsage:\n\tshowall 1 or 0\n") {}
     virtual int Execute(int* argc, char** argv, IConsoleOutput* out);
 };
@@ -54,7 +54,7 @@ public:
 // "minspawnradius meters" (vtable 0x52c5f0).
 class CMinSpawnRadiusCmd : public CGameConsoleCommand {
 public:
-    __forceinline CMinSpawnRadiusCmd(IGameConsole* console)
+    inline CMinSpawnRadiusCmd(IGameConsole* console)
         : CGameConsoleCommand(console, "minspawnradius",
                               "Set the minimum spawn radius for the units around the submarine.\n"
                               "\tUsage:\n\tminspawnradius meters\n") {}

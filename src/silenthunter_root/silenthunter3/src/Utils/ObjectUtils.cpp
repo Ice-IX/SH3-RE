@@ -8,7 +8,7 @@
 // Transform3D::GetColumn in Geometry.cpp): FadeObject calls [__imp_] directly and caches only
 // SetColor (ebp), keeping ebx for the constant 1 (codegen-recipes.md item 1).  Kernel.h's client
 // view declares it out of line; the body is never emitted here (dllimport).
-__declspec(noinline) inline void sMaterial::GetColor(Quat *c)
+inline void sMaterial::GetColor(Quat *c)
 {
     *c = *(Quat *)colorVec;
 }

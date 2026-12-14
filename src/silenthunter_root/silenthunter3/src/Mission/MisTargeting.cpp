@@ -51,7 +51,7 @@ bool g_bRealismRecognition;         // 0x5546c8
 // (0x5547f0 is g_pAimedContact, declared above)
 int GetPlayerContactPlatform(); bool TargetWithDeckGun(sUnitContact* c);
 bool TargetWithAAGun(sUnitContact* c);
-__declspec(noinline) bool PointInBox(float* box, float* p);
+bool PointInBox(float* box, float* p);
 
 extern sUnitContact* g_pContactList;           // 0x554694 (MisContacts.cpp)
 extern sUnitContact* g_pOwnContact;         // 0x554698 (MisContacts.cpp)
@@ -151,7 +151,7 @@ extern char g_ContactName[32];                 // 0x5546a4 (MisContacts.cpp)
 
 // Axis-aligned box test; box = {min[3], max[3]}.
 // FUNCTION: SH3 0x004b3f80
-__declspec(noinline) bool PointInBox(float* box, float* p)
+bool PointInBox(float* box, float* p)
 {
     return p[0] >= box[0] && p[0] <= box[3] && p[1] >= box[1] && p[1] <= box[4] && p[2] >= box[2] && p[2] <= box[5];
 }

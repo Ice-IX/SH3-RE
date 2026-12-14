@@ -211,7 +211,7 @@ void ClearTypeIDVector(TVector<void *> *v)
 
 // yyyymmdd / hhmm -> SYSTEMTIME (seconds and milliseconds zero).  `hour` is computed before the
 // stores (the original schedules time / 100 ahead of the wYear/wMonth stores).
-static __forceinline void SplitDateTime(SYSTEMTIME &st, long date, long time)
+static inline void SplitDateTime(SYSTEMTIME &st, long date, long time)
 {
     int year = date / 10000;
     int month = (date - year * 10000) / 100;

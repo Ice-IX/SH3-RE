@@ -186,7 +186,7 @@ public: ENG_NO_IMPLICIT_MOVE(CListProp)
 #else
     // in-class noinline body (like CCopyProp/CAllocStrProp): the client's ??_GCListProp then
     // gets its IL with the class, ahead of ??_GCCopyProp (anim.act end-phase order, docs/anim.md)
-    __declspec(noinline) CListProp(char *name, char *comment, void *offset, void *countOffset, unsigned int elemSize,
+    CListProp(char *name, char *comment, void *offset, void *countOffset, unsigned int elemSize,
               CProperty *child, CProperty *next)
         : CAllocListProp(name, comment, offset, countOffset, elemSize, NULL, child, next) {}
     virtual ~CListProp();
@@ -223,7 +223,7 @@ public: ENG_NO_IMPLICIT_MOVE(CCopyProp)
 #else
     // never register-cached by the clients (movietex.act and BezierWaypoint.act call
     // [__imp_??0CCopyProp] up to 8 times in a row): in-class noinline body, codegen-recipes item 1
-    __declspec(noinline) CCopyProp(char *name, char *typeName, char *comment, void *offset, unsigned int size, CProperty *next)
+    CCopyProp(char *name, char *typeName, char *comment, void *offset, unsigned int size, CProperty *next)
         : CProperty(name, comment, offset, NULL, next) { m_pszTypeName = typeName; m_nSize = size; }
     virtual ~CCopyProp();
     virtual char *GetType();
@@ -280,7 +280,7 @@ public: ENG_NO_IMPLICIT_MOVE(CAllocStrProp)
 #else
     // in-class noinline body like CCopyProp's: movietex.act's ??_GCAllocStrProp is then deferred
     // to the end of the object right after ??_GCCopyProp, as in the original (movietex.md)
-    __declspec(noinline) CAllocStrProp(char *name, char *comment, char **offset, CProperty *next)
+    CAllocStrProp(char *name, char *comment, char **offset, CProperty *next)
         : CCopyProp(name, "string", comment, offset, 0, next) {}
     virtual ~CAllocStrProp();
 #endif

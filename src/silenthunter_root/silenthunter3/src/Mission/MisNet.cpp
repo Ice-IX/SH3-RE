@@ -6,7 +6,7 @@
  // FITTED: empty late inlines (emission order, codegen-recipes item 108), defined on the last line
 // FUNCTION: SH3 0x004c4d80  the 1-byte `ret` behind the last GetObjectType 0x4c4d70 (fableL19): sh3.exe's whole `ret` fold group survives there.  The binder takes the creator's vf03 (a referenced twin; the object has 18 such bodies).  (Below: SimData keeps its own id manager for units and groups.)
 
-__forceinline CTypeID* FindSimObject(SIDNet id)  // FITTED: not static (item 95: an unreferenced static COMDAT would count in the object span)
+inline CTypeID* FindSimObject(SIDNet id)  // FITTED: not static (item 95: an unreferenced static COMDAT would count in the object span)
 {
     return (CTypeID*)CSimData::ms_pstSimData->m_pIDManager->FindObject(id);
 }

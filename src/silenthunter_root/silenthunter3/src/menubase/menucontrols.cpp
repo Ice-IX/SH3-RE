@@ -1434,7 +1434,7 @@ inline bool MenuLReleased() { return (g_MenuInput.m_events >> 3 & 1) != 0; }
 
 // Presses the button: releases every other pressed button of the same parent and
 // notifies the parent.
-__forceinline void MenuButton::Press()
+inline void MenuButton::Press()
 {
     for (MenuButton* b = (MenuButton*)((sRuntimeInstance*)m_parent->m_children)->FindByID(0, MCID_BUTTON, 0); b;
          b = (MenuButton*)((sRuntimeInstance*)b->next)->FindByID(0, MCID_BUTTON, 0))

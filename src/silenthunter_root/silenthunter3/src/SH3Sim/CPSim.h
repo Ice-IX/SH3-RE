@@ -21,21 +21,21 @@ extern const CPInterface *g_cpSim;
 // is paused (the exe's wind test blocks, the boat of the torpedo system `sys` shallower than
 // InternalReloadMinDepth): the caller then does not store the tube's new value (its `<= 0` test stays).
 // Reports CPLiveState::intReloadState.
-__declspec(noinline) bool CPSimIntReloadPaused(const void *sys);
+bool CPSimIntReloadPaused(const void *sys);
 // hsie.external_reload, Reload's best-slot loop: the slot's held marker and the transfer state for the exe.
-__declspec(noinline) void CPSimExtReloadSlot(float *slot);
+void CPSimExtReloadSlot(float *slot);
 // hsie.external_reload, the chosen slot's step, called only with ExternalTorpedoReload on.  0 = the caller
 // runs the normal step (*slot -= step and its `<= 0` test); 1 = handled, no completion (the exe's abort cancels
 // the transfer: slot 0; bad weather holds it); 2 = handled, the transfer completes (bad weather, <= 25 % left).
-__declspec(noinline) int CPSimExtReloadMode(float *slot);
+int CPSimExtReloadMode(float *slot);
 // hsie.wolfpack_sensor, cmdr_AIFight::Detect: the sensor's base probability pr, or the wolfpack rule's value for
 // the WP_Visual sensor (MaxRange 29999); `fight` is the cmdr_AIFight (its m_pGame, +0x48).
-__declspec(noinline) float CPSimWolfpack(float pr, const float *maxRange, const void *target, float dist,
+float CPSimWolfpack(float pr, const float *maxRange, const void *target, float dist,
                                          const void *fight);
 // (hsie.battery_min_drain, unit_Submarine::vf42: in the caller, Submarine.cpp.)
 // stiebler.ship_speed_wind, unit_Ship::OrderPropeller: the ordered speed (m/s) in the wind.
-__declspec(noinline) double CPSimShipSpeed(double v);
+double CPSimShipSpeed(double v);
 // stiebler.shallow_water_asdic, the obj_Sensor copy constructor: MinSurface for the sea depth.
-__declspec(noinline) void CPSimAsdic(float *minSurface, const float *otherMinSurface);
+void CPSimAsdic(float *minSurface, const float *otherMinSurface);
 
 #endif // SH3SIM_CPSIM_H

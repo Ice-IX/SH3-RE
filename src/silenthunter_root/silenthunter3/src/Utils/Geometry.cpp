@@ -14,7 +14,7 @@ STAB_SWITCH(FixCollisionBoxRotation, 1)
 // Transform3D::GetColumn is a header inline of Kernel.dll (0x100010d0) that cl declines to
 // inline here: the original calls [__imp_] at both sites of IntersectBBwithBB and does not cache
 // the import (codegen-recipes.md item 1).  Kernel.h's client view declares it out of line.
-__declspec(noinline) inline void Transform3D::GetColumn(float (&v)[3], int col)
+inline void Transform3D::GetColumn(float (&v)[3], int col)
 {
     v[0] = m[0][col];
     v[1] = m[1][col];

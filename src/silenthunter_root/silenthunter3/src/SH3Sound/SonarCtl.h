@@ -20,7 +20,7 @@ public:
     CListLink   *m_pLink;           // +0x94  registration in g_pSonarList
     SonarTarget(sRuntimeInstance **list, sObject *owner);
     SonarTarget(SonarTarget &other);
-    virtual __forceinline ~SonarTarget() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy)
+    virtual inline ~SonarTarget() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy)
     virtual bool IsKindOf(unsigned int id) { return id == SOUNDCTL_CLASSID || TRuntime<SonarTarget, 948706226, sController, CRuntimeProps>::IsKindOf(id); }
     virtual void Action(float dt);
 };

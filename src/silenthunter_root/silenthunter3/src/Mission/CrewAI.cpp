@@ -816,7 +816,7 @@ void CRadarStation::ScanContacts(float dt, CSensorData* w)
 }
 
 // FUNCTION: SH3 0x004c1100
-__declspec(noinline) void CRadarStation::Operate(float dt)
+void CRadarStation::Operate(float dt)
 {
     CSensorData* w;
     m_nRadar = FindRadar();
@@ -1640,7 +1640,7 @@ void CGunCrewTask::DeckGunFire()
 void __cdecl TransformPoint(float* out, struct Transform3D* xform, float* in);    // 0x44c080 (PageGame.cpp)
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
-static __forceinline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, &((sObject*)t)->world, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static __forceinline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetHalfSize(1) * range * 10.0f; return true; } static __forceinline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetHalfSize(1) * range * 10.0f); return true; }
+static inline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, &((sObject*)t)->world, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static inline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetHalfSize(1) * range * 10.0f; return true; } static inline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetHalfSize(1) * range * 10.0f); return true; }
 // FUNCTION: SH3 0x004c1990 -- logic = sh3.exe (verified, eleventh sweep); the aim-point copy p = ap lives in DeckGunAimVector (p its own local, ap its parameter), so cl loads all three floats before the stores (sh3.exe 0x4c1a59, both target copies)
 void CGunCrewTask::ComputeDeckGunAim(float range)
 {
@@ -1967,7 +1967,7 @@ int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, 
 // Candidates: visual sea-unit contacts of the enemy side closer than the recommended torpedo
 // range (CrewAI.cfg); the solution assumes a torpedo of 15.45 m/s (30 kn).  Crew sound 0 when
 // a target is found, 2 when none.
-static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitContact*& best, float& bestGyro)   // FITTED helper (tenth sweep): the loop with the owner as a parameter
+static inline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitContact*& best, float& bestGyro)   // FITTED helper (tenth sweep): the loop with the owner as a parameter
 {
     CEarthCoords pos(own->m_pos);   // copied from a parameter's member: one vptr store after the loads (sh3.exe 0x4c4570..0x4c453d)
     float heading = GetUnitHeading((unit_Ship*)own->m_pHandler->m_sub);

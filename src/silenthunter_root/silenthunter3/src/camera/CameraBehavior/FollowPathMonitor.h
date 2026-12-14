@@ -21,9 +21,9 @@ public:
     char        *m_szGoNowFunc;     // +0x54  "GoNowFuncName"
     IFollowPath *m_pFP;             // +0x58  the sender of the last event
 
-    __forceinline CFollowPathMonitor(sRuntimeInstance **list) : sController(list)
+    inline CFollowPathMonitor(sRuntimeInstance **list) : sController(list)
     { m_bInit = false; m_nActions = 0; m_pEvent = 0; m_szEventFunc = 0; m_szFreezeFunc = 0; m_szGoNowFunc = 0; m_pFP = 0; }
-    __forceinline CFollowPathMonitor(CFollowPathMonitor &other) : sController(other)
+    inline CFollowPathMonitor(CFollowPathMonitor &other) : sController(other)
     { m_bInit = false; m_nActions = 0; m_pEvent = 0; m_szEventFunc = 0; m_szFreezeFunc = 0; m_szGoNowFunc = 0; m_pFP = 0; }
     virtual ~CFollowPathMonitor();
     virtual unsigned int GetClassID() { return FOLLOWPATHMONITOR_CLASSID; }

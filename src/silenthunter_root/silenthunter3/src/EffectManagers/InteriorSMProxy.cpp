@@ -86,7 +86,7 @@ void CInteriorSMProxy::Action(float dt)
 }
 
 // Copies a component name, '_' standing for ' '.
-static __forceinline char *CompName(char *args)
+static inline char *CompName(char *args)
 {
     STAB_DO(StabCopy(s_szComp, args ? args : "", sizeof(s_szComp))) STAB_ORIG(strcpy(s_szComp, args))   // COL-80: 64-byte static (and NULL args)
     for (char *p = s_szComp; *p; p++) {

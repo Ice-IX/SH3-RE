@@ -19,7 +19,7 @@ public:
     int      m_n134;                        // +0x134  (float) the reload countdown
     float    m_f138, m_f13C, m_f140, m_f144, m_f148, m_f14C;   // +0x138  delay between salvos, delay to the next salvo, ripple duration, ripple timer, launch speed (m/s), (int) salvos ordered
 
-    __declspec(noinline) wpn_Hedgehog(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in esi)
+    wpn_Hedgehog(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in esi)
     {
         m_nAC = 0;
         m_nB0 = 0;

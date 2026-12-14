@@ -25,7 +25,7 @@ public:
 
     CUnitMark(sRuntimeInstance **list, sObject *owner);
     CUnitMark(CUnitMark &other);
-    __forceinline virtual ~CUnitMark() { if (m_pMaterial) delete m_pMaterial; }   // FITTED __forceinline
+    inline virtual ~CUnitMark() { if (m_pMaterial) delete m_pMaterial; }   // FITTED __forceinline
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
 };

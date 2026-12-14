@@ -1345,7 +1345,7 @@ void ReduceTimeCompression()
 
 
 
-__forceinline INetState* GetMultiplayerState()
+inline INetState* GetMultiplayerState()
 {
     IMultiplayerSession* session = GetMultiplayerMaster();
     if (!session) return NULL;

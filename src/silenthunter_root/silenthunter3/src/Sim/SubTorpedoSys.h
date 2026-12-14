@@ -85,7 +85,7 @@ public:
     float      m_f144;                      // +0x144  1.2: "eject_time" (s)
     int        m_n148;                      // +0x148  pending work: bit 0 reload/transfer, bit 1 launch
 
-    __declspec(noinline) wpn_SubTorpedoSys(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in esi)
+    wpn_SubTorpedoSys(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in esi)
     {
         m_pTubes = 0;
         m_nTubes = 0;
@@ -108,7 +108,7 @@ public:
     wpn_SubTorpedoSys(wpn_SubTorpedoSys &other);                           // 0x10011d70
     virtual ~wpn_SubTorpedoSys();                                          // 0x10011f60, ??_G 0x10011d50
     // The tube's compartment is flooded (its damage value over 0.6; this ecx, i eax).   // our name
-    __declspec(noinline) bool TubeFlooded(int i)                           // 0x10011490 (FITTED noinline: out of line in the original, 3 callers)
+    bool TubeFlooded(int i)                           // 0x10011490 (FITTED noinline: out of line in the original, 3 callers)
     {
         return m_bMaster && *m_pTubes[i].m_pRoom->m_pA4 > 0.6f;
     }

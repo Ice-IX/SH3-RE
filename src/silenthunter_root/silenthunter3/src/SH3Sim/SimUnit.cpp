@@ -127,7 +127,7 @@ void CSimUnitBase::CreateNet()
 
 // FUNCTION: SH3SIM 0x100304f0
 // FITTED noinline: our LTCG inlines it into Init, the original calls it
-__declspec(noinline) void CSimUnitBase::SetState(float *pos, SSimMat3 &rot, bool resetMotion, bool resetForces)
+void CSimUnitBase::SetState(float *pos, SSimMat3 &rot, bool resetMotion, bool resetForces)
 {
     SimCopy(m_Frame.t, pos);
     m_Frame.r = rot;

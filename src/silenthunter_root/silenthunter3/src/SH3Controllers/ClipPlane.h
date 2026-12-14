@@ -15,7 +15,7 @@ public:
     bool m_bFlag;                   // +0x50  texgen mode 4 (else 3)
     bool m_bInit;                   // +0x51  the texture is set on the materials
 
-    __forceinline ClipPlane(sRuntimeInstance **list) : sRenderController(list)   // FITTED __forceinline
+    inline ClipPlane(sRuntimeInstance **list) : sRenderController(list)   // FITTED __forceinline
     { m_Plane.x = 0; m_Plane.y = 1.0f; m_Plane.z = 0; m_Plane.w = 0.1f; m_bInit = false; m_bFlag = true; }
     ClipPlane(ClipPlane &other) : sRenderController(other)
     { m_Plane = other.m_Plane; m_bInit = false; m_bFlag = other.m_bFlag; }

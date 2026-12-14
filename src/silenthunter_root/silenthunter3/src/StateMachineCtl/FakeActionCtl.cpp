@@ -26,7 +26,7 @@ public:
     int  m_nEventType;          // +0x50
 
     CFakeCond(int key, int type, char *param, sAutoList **list);
-    __forceinline bool IsActive()
+    inline bool IsActive()
     {
         STAB_RETV((unsigned)m_nKey >= 256, false) if (m_nEventType == 0 && sInput::Input->keys[m_nKey] == 1.0f)   // MIS-50: keys[256]
             return true;
@@ -36,7 +36,7 @@ public:
             return true;
         return false;
     }
-    __forceinline bool IsParam(char *args)
+    inline bool IsParam(char *args)
     {
         if (!args)
             return true;
@@ -55,7 +55,7 @@ public:
     sAutoList *m_pConds;        // +0x0C
 
     CFakeAction() { m_pConds = 0; }
-    virtual __forceinline ~CFakeAction()
+    virtual inline ~CFakeAction()
     {
         while (m_pConds)
             delete m_pConds;
@@ -73,7 +73,7 @@ public:
 
     FakeActionCtl(sRuntimeInstance **list) : sController(list) { m_bRegistered = false; m_nManual = 0; m_nInputs = 0; m_pInputs = 0; }
     FakeActionCtl(FakeActionCtl &other) : sController(other) { m_bRegistered = false; m_nManual = 0; m_nInputs = 0; m_pInputs = 0; }
-    virtual __forceinline ~FakeActionCtl()
+    virtual inline ~FakeActionCtl()
     {
         if (m_nManual)
             SME::CAction::UnRegisterActions(m_nManual);

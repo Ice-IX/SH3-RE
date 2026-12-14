@@ -29,7 +29,7 @@ public:
     float     m_fE4;                        // +0xE4  15: "reload_time" (s)
     int       m_nE8;                        // +0xE8  (float) the reload countdown
 
-    __declspec(noinline) wpn_KGun(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
+    wpn_KGun(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)   // FITTED noinline (out of line in the original: this in edx)
     {
         m_pAC = 0;
         m_nB0 = 0;

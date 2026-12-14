@@ -16,7 +16,7 @@ using namespace MsgNet;
 class CColMsgStream : public CMsgStream
 {
 public:
-    __declspec(noinline) bool SerializeShort(unsigned short *v)     // FITTED: noinline (0x10015e20)
+    bool SerializeShort(unsigned short *v)     // FITTED: noinline (0x10015e20)
     {
         if (writing) {
             unsigned short x = *v;
@@ -29,7 +29,7 @@ public:
         unsigned short x = *(unsigned short *)(buffer + pos);
         ((unsigned char *)v)[1] = (unsigned char)x; ((unsigned char *)v)[0] = (unsigned char)(x >> 8); pos += 2; return true;
     }
-    __declspec(noinline) bool SerializeByte(unsigned char *v)       // FITTED: noinline (0x10015db0)
+    bool SerializeByte(unsigned char *v)       // FITTED: noinline (0x10015db0)
     {
         if (writing) {
             unsigned char x = *v;
@@ -59,7 +59,7 @@ public:
         pos += 4; return true;
     }
     void SerializeInt(int &v) { if (writing) WriteInt(v); else ReadInt(&v); }
-    __forceinline void SerializeByteInline(unsigned char *v)     // FITTED: __forceinline (CDamageMessage)
+    inline void SerializeByteInline(unsigned char *v)     // FITTED: __forceinline (CDamageMessage)
     {
         if (writing) {
             unsigned char x = *v;           // read before the tests, as the original
@@ -72,7 +72,7 @@ public:
         *v = buffer[pos]; pos++;
     }
     // The same, expanded in place (SerializeDamagePos, CSaveDamageMessage::Serialize).   // FITTED: __forceinline; the value through a float store (write) and the bytes of a local (read) keep both in memory
-    __forceinline void SerializeIntInline(int &v)
+    inline void SerializeIntInline(int &v)
     {
         if (writing) {
             unsigned int x; *(float *)&x = *(float *)&v;

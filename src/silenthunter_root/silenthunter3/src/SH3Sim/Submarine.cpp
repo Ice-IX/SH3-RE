@@ -17,7 +17,7 @@
 class unit_SubmarineClass : public unit_ShipClass
 {
 public:
-    __declspec(noinline) unit_SubmarineClass();    // 0x10008710 (FITTED noinline: out of line in the original)
+    unit_SubmarineClass();    // 0x10008710 (FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID() { return SUBMARINE_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
     {
