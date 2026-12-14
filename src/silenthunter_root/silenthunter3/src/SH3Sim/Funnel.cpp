@@ -115,7 +115,7 @@ inline sObject *SimCloneAt(sObject *src, sObject *parent, float x, float y, floa
 
 // Clone the smoke at the funnel's top (beside the funnel, under its parent), link it, and attach
 // it to the ship's emitter of the shaft (unit_Ship +0x308/+0x324, clamped).
-// (+0x308 is the engine's per-propeller rpm ratio array, SShip300::m_p8: the smoke follows how
+// (+0x308 is the engine's per-propeller rpm ratio array, SShip300::m_pRpmRatios: the smoke follows how
 // hard the shaft's engine works.)
 // FUNCTION: SH3SIM 0x1002f980
 int obj_Funnel::Init()
@@ -141,7 +141,7 @@ int obj_Funnel::Init()
                 i = 0;
             else if (i > n)
                 i = n;
-            STAB_RETV(i < 0 || (i > 0 && !ship->m_300.m_p8), 1) c->Bind(ship, (float *)ship->m_300.m_p8 + i, 0, true, 1.0f, false);   // (the smoke follows the propeller's rpm ratio)  SIM-12: no propellers: m_p8[-1] or a wild pointer (a NULL source, i == 0, is tolerated: SH3Collisions 0x1000971a)
+            STAB_RETV(i < 0 || (i > 0 && !ship->m_Engine.m_pRpmRatios), 1) c->Bind(ship, (float *)ship->m_Engine.m_pRpmRatios + i, 0, true, 1.0f, false);   // (the smoke follows the propeller's rpm ratio)  SIM-12: no propellers: m_pRpmRatios[-1] or a wild pointer (a NULL source, i == 0, is tolerated: SH3Collisions 0x1000971a)
             running = false;
             return 0;
         }

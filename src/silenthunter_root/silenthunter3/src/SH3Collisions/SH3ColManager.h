@@ -1,5 +1,5 @@
 // SH3ColManager.h - the "SH3ColManager" controller (SH3ColManager.cpp): the scene's collision manager, on the
-// game's scene root (CGameSim::m_818).  Its queries (slots 14-17) are used by Explossive, DamageEffects and
+// game's scene root (CGameSim::m_colManager).  Its queries (slots 14-17) are used by Explossive, DamageEffects and
 // TerrainCollider; MSG_GET_COLMGR returns its hit listener registry (IHitListeners).  Our file name.
 #ifndef SH3COL_SH3COLMANAGER_H
 #define SH3COL_SH3COLMANAGER_H

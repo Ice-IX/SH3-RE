@@ -25,7 +25,7 @@ int CFollowPathMsgMonitor::Message(int msg, unsigned int p1, unsigned int p2)
         sController *c;
         for (c = ((sObject *)target)->controllers; c; c = (sController *)c->next)
             c->Message(FOLLOWPATH_EVENT, p1, p2);
-        for (c = (sController *)((sObject *)target)->_unk_0xa0; c; c = (sController *)c->next)
+        for (c = (sController *)((sObject *)target)->renderControllers; c; c = (sController *)c->next)
             c->Message(FOLLOWPATH_EVENT, p1, p2);
     }
     return 0;

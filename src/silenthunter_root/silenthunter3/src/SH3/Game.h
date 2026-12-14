@@ -133,10 +133,10 @@ public:
     sRuntimeInstance* m_multiplayer;    // +0xd4  "Multiplayer.Master" runtime instance
     CGameSim* m_sim;                    // +0xd8  (0x94c bytes) the simulation: scene, camera, career/game info
     SH3Commands* m_panel;               // +0xdc  the command dispatcher (a controller of m_sim)
-    struct CSubTargeting* m_e0;         // +0xe0 (Mission/MisTargeting.cpp; Pages/PagesG_ext.h)
+    struct CSubTargeting* m_targeting;  // +0xe0 (Mission/MisTargeting.cpp; Pages/PagesG_ext.h)
     ICameraManager* m_cameraManager;    // +0xe4
     class CPlatformsInfo* m_platforms;  // +0xe8  (Mission/PlatformsInfo.h's class key)
-    class CRadioReports* m_ec;                 // +0xec
+    class CRadioReports* m_radioReports;       // +0xec
     sRuntimeInstance* m_pageGame;       // +0xf0  0x6b000000
     sRuntimeInstance* m_pageMain;       // +0xf4  0x63000000
     sRuntimeInstance* m_page20;         // +0xf8  0x20000000
@@ -147,12 +147,12 @@ public:
     CNetSettings m_net;                 // +0x10c
     unsigned m_width;                   // +0x65c
     unsigned m_height;                  // +0x660
-    bool m_664;                         // +0x664  Escape already handled while the key is held
+    bool m_escapeHeld;                  // +0x664  Escape already handled while the key is held
     HWND m_hWnd;                        // +0x668
-    int m_66c;                          // +0x66c  id of the background Win32 timer (0: none)
+    int m_timerId;                      // +0x66c  id of the background Win32 timer (0: none)
     CIniFile m_menuIni;                 // +0x670  data/menu/menu_%d_%d.ini
-    int m_79c;                          // +0x79c  result of the per-frame Tex.Eval()
-    unsigned m_7a0;                     // +0x7a0  0x63000000 (page id) the page LeaveGame returns to; the career pages set it
+    int m_texEval;                      // +0x79c  result of the per-frame Tex.Eval()
+    unsigned m_returnPage;              // +0x7a0  0x63000000 (page id) the page LeaveGame returns to; the career pages set it
     bool m_7a4;                         // +0x7a4  flag of the last slot request (passed to CGameSim::IsInRange)
 };
 

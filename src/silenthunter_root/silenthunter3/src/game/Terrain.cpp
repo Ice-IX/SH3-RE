@@ -269,7 +269,7 @@ void CTerrainSector::UpdateNormals(int n)
             float dx1 = r - c;
             float dx0 = l - c;
             unsigned int *shore = &((unsigned int *)geometry->_unk_0x68)[k];
-            unsigned int *slope = &((unsigned int *)geometry->_unk_0x64)[k];
+            unsigned int *slope = &((unsigned int *)geometry->vertexColors)[k];
             float g = (float)(__max(fabs(dx0) + fabs(dx1),fabs(u - c) + fabs(d - c)) * 0.0025f);
             int land = 0;
             if (l >= 0.0f) land++;
@@ -483,8 +483,8 @@ CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
     geometry->materials[0] = mat;
     mat->refcount++;
     memset(geometry->faceFlags, 0, geometry->numFaces);
-    geometry->_unk_0x64 = new char[geometry->numVertices * 4];   // new[] like the buffers above
-    memset(geometry->_unk_0x64, 0xff, geometry->numVertices * 4);
+    geometry->vertexColors = new char[geometry->numVertices * 4];   // new[] like the buffers above
+    memset(geometry->vertexColors, 0xff, geometry->numVertices * 4);
     geometry->_unk_0x68 = new char[geometry->numVertices * 4];
     memset(geometry->_unk_0x68, 0x7f, geometry->numVertices * 4);
 
@@ -587,7 +587,7 @@ void CTerrain::CreateSectors(sObject *parent)
     for (i = 0; i < m_numSectors; i++)
     {
         m_sectors[i] = new CTerrainSector(this);
-        sController *refl = (sController *)sRuntimeClass::Create("WaterReflection", (sRuntimeInstance **)&m_sectors[i]->_unk_0xa0, 0, 0);
+        sController *refl = (sController *)sRuntimeClass::Create("WaterReflection", (sRuntimeInstance **)&m_sectors[i]->renderControllers, 0, 0);
         refl->Assign(m_sectors[i], 0, 0);
         refl->Reset();
     }

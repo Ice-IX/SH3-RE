@@ -14,8 +14,8 @@ public:
 
     MenuItem* m_108;                // +0x108  0x14000008
     MenuItem* m_text;               // +0x10c  0x14000002
-    MenuItem* m_110;                // +0x110  0x14000003
-    MenuItem* m_114;                // +0x114  0x14000004
+    MenuItem* m_backButton;         // +0x110  0x14000003
+    MenuItem* m_backHighlight;      // +0x114  0x14000004
     char m_textBuf[0x400];          // +0x118
     MenuItem* m_518[2];             // +0x518  0x14000000..
 };

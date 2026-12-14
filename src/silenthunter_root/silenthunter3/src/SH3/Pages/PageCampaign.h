@@ -25,7 +25,7 @@ public:
     char _pad_2830[0x2c30 - 0x2830];
     MenuItem* m_realism;            // +0x2c30  0x18000001
     char m_realismText[0x34];       // +0x2c34
-    MenuItem* m_2c68;               // +0x2c68  0x18000004
+    MenuItem* m_realismButton;      // +0x2c68  0x18000004
     MenuItem* m_date;               // +0x2c6c  0x18000006
     char m_dateText[0x34];          // +0x2c70
 };

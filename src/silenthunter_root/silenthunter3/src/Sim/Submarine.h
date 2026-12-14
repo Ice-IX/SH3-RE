@@ -23,15 +23,15 @@ struct SSub358
         struct { double m_dCapacity, m_dLeft; };
     };
     union { int m_n10; float m_fUse; };
-    float *m_p14;
+    float *m_pDamage;
 };
 
 // The battery/air group: two owned buffers at +0x08/+0x0C (40 bytes).
 struct SSub370
 {
     float *m_pOn, *m_pDamage;               // +0x00  bound game values (as SShip300): motors on, motor damage
-    void  *m_p8; float **m_pC;              // freed by the original instance; m_pC: per propeller, its bound damage value
-    float  m_f10, m_f14, m_f18;
+    void  *m_p8; float **m_pPropDamage;     // freed by the original instance; m_pPropDamage: per propeller, its bound damage value
+    float  m_fEngPower, m_fEngRpm, m_fMaxSpeed;
     int    m_n1C, m_n20, m_n24;
 };
 
@@ -45,7 +45,7 @@ struct SSub398
         struct { double m_dCapacity, m_dLeft; };
     };
     union { int m_n10; float m_fUse; };
-    float *m_p14, *m_p18;
+    float *m_pDamage, *m_pDamage2;
     int    m_n1C;
 };
 
@@ -59,30 +59,30 @@ class obj_Extensible;
 // Vent floods through the vents at (p - 1) / p x rate: nothing at the surface.
 struct SSub41C
 {
-    float  m_f0, m_f4, m_f8, m_fC;
+    float  m_fVolume, m_fRate, m_fLevel, m_fOrder;
     union { float m_f10; bool m_bBlowing; };   // +0x10
 
     bool Blow(unit_Submarine *s, float p, float dt, float lim);    // 0x1000a690
     bool Pump(unit_Submarine *s, float p, float dt);   // 0x1000a770
     bool Flood(unit_Submarine *s, float p, float dt);  // 0x1000a7d0
     // flood through the vents by the pressure p
-    void Vent(float p, float dt) { SimApproach(&m_f8, m_fC, (p - 1.0f) * m_f4 / (p * m_f0), dt); }
+    void Vent(float p, float dt) { SimApproach(&m_fLevel, m_fOrder, (p - 1.0f) * m_fRate / (p * m_fVolume), dt); }
 };
 
 // A reference with two values (12 bytes).
 struct SSubRef
 {
-    float *m_p0;
-    float  m_f4, m_f8;
+    float *m_pDamage;
+    float  m_f4, m_fRate;
 };
 
 // 16 bytes.
 struct SSub478
 {
-    float  m_f0, m_f4, m_f8, m_fC;
+    float  m_fVolume, m_fMaxPressure, m_fPressure, m_fFlow;
 };
 
-// The player's (or an AI) U-boat: a ship with two engines (diesels m_300, electric motors m_370),
+// The player's (or an AI) U-boat: a ship with two engines (diesels m_Engine, electric motors m_Motors),
 // fuel and battery energy stores, ballast/dive/trim tanks driven by compressed air and a pump,
 // diveplanes and an automatic depth keeper.  Most state is reached by raw offsets (SUB_F etc.
 // below); meanings from the code, names are ours:
@@ -109,110 +109,110 @@ struct SSub478
 class unit_Submarine : public unit_Ship
 {
 public:
-    float    m_f348, m_f34C, m_f350, m_f354;    // +0x348
-    SSub358  m_358;                         // +0x358
-    SSub370  m_370;                         // +0x370
-    SSub398  m_398;                         // +0x398
-    int      m_n3B8;                        // +0x3B8
+    float    m_fAirIntake, m_fAirDepth, m_fExhaustBlow, m_fBlowPressure; // +0x348
+    SSub358  m_Fuel;                        // +0x358
+    SSub370  m_Motors;                      // +0x370
+    SSub398  m_Battery;                     // +0x398
+    int      m_nMotorDelay;                 // +0x3B8
     SAirWing m_Planes[2];                   // +0x3BC  front and back diveplanes
-    float    m_f414, m_f418;                // +0x414  the front planes' fold angle, the ordered depth (m; 0 = keeper off)
-    SSub41C  m_41C;                         // +0x41C
-    SSub41C  m_430;                         // +0x430
+    float    m_fPlanesFold, m_fOrderedDepth; // +0x414  the front planes' fold angle, the ordered depth (m; 0 = keeper off)
+    SSub41C  m_MainBallast;                 // +0x41C
+    SSub41C  m_DiveTank;                    // +0x430
     SSub41C  m_Trim[2];                     // +0x444  the front and rear trim tanks
-    SSubRef  m_46C;                         // +0x46C
-    SSub478  m_478;                         // +0x478
-    SSubRef  m_488;                         // +0x488
+    SSubRef  m_Pump;                        // +0x46C
+    SSub478  m_Air;                         // +0x478
+    SSubRef  m_Compressor;                  // +0x488
     // The attached systems register themselves here (their Init sets CSimAttached::m_ppSelf).
     wpn_SubTorpedoSys *m_pWeapons;          // +0x494  the torpedo system (Sim/SubTorpedoSys.h)
     wpn_BoldsLauncher *m_pDecoys;           // +0x498  the decoy launcher (Sim/BoldsLauncher.h)
     CSimAttached   *m_pHull;                // +0x49C  the conning tower (obj_ConningTower, Extensible.cpp): its box is the hull's wet area
     obj_Extensible *m_pParts[6];            // +0x4A0  the masts by type (Sim/Extensible.h): [0] attack periscope, [1] observation
                                             //         periscope, [5] snorkel; Message 3 (index, height) is SetHeight
-    float    m_f4B8;                        // +0x4B8
-    bool     m_b4BC;                        // +0x4BC
+    float    m_fExtraNoise;                 // +0x4B8
+    bool     m_bNoExtraNoise;               // +0x4BC
 
     unit_Submarine(sRuntimeInstance **list, sObject *owner) : unit_Ship(list, owner)
     {
-        m_b178 = true;
-        m_f180 = 3.0f;
-        m_f184 = 0.6f;
-        m_Coef[0].m_f0 = 1144.0f;
-        m_Coef[0].m_f4 = 4.7f;
-        m_Coef[1].m_f0 = 1257.0f;
-        m_Coef[1].m_f4 = 6.4f;
-        m_f350 = 600.0f;
-        m_f354 = 2.0f;
-        m_f34C = 1.5f;
-        m_f348 = 1.0f;
-        m_358.m_f0 = 8500.0f;
-        m_358.m_f8 = 10.0f;
-        m_358.m_p14 = &g_fSimNullRef;
-        m_358.m_n10 = 0;
-        memset(&m_370, 0, sizeof(m_370));
-        m_370.m_f10 = 500.0f;
-        m_370.m_f18 = 7.3f;
-        m_370.m_f14 = 296.0f;
-        m_398.m_f0 = 80.0f;
-        m_398.m_f8 = 4.0f;
-        m_398.m_n10 = 0;
-        m_398.m_p18 = &g_fSimNullRef;
-        m_398.m_p14 = &g_fSimNullRef;
-        m_n3B8 = 0;
+        m_bShowParams = true;
+        m_fGCHeight = 3.0f;
+        m_fFrRatio = 0.6f;
+        m_Coef[0].m_fDisplacement = 1144.0f;
+        m_Coef[0].m_fDraught = 4.7f;
+        m_Coef[1].m_fDisplacement = 1257.0f;
+        m_Coef[1].m_fDraught = 6.4f;
+        m_fExhaustBlow = 600.0f;
+        m_fBlowPressure = 2.0f;
+        m_fAirDepth = 1.5f;
+        m_fAirIntake = 1.0f;
+        m_Fuel.m_f0 = 8500.0f;
+        m_Fuel.m_f8 = 10.0f;
+        m_Fuel.m_pDamage = &g_fSimNullRef;
+        m_Fuel.m_n10 = 0;
+        memset(&m_Motors, 0, sizeof(m_Motors));
+        m_Motors.m_fEngPower = 500.0f;
+        m_Motors.m_fMaxSpeed = 7.3f;
+        m_Motors.m_fEngRpm = 296.0f;
+        m_Battery.m_f0 = 80.0f;
+        m_Battery.m_f8 = 4.0f;
+        m_Battery.m_n10 = 0;
+        m_Battery.m_pDamage2 = &g_fSimNullRef;
+        m_Battery.m_pDamage = &g_fSimNullRef;
+        m_nMotorDelay = 0;
         memset(m_Planes, 0, sizeof(m_Planes));
         m_Planes[0].m_f08[4] = 0;
         m_Planes[1].m_f08[4] = 0.05f;
-        m_f414 = 0;
-        m_f418 = 0;
+        m_fPlanesFold = 0;
+        m_fOrderedDepth = 0;
         m_Planes[1].m_f08[3] = m_Planes[0].m_f08[3] = 0.005f;
-        memset(&m_41C, 0, sizeof(m_41C));
-        m_41C.m_f4 = 10000.0f;
-        memset(&m_430, 0, sizeof(m_430));
-        m_430.m_f4 = 1000.0f;
+        memset(&m_MainBallast, 0, sizeof(m_MainBallast));
+        m_MainBallast.m_fRate = 10000.0f;
+        memset(&m_DiveTank, 0, sizeof(m_DiveTank));
+        m_DiveTank.m_fRate = 1000.0f;
         memset(m_Trim, 0, sizeof(m_Trim));
-        m_Trim[0].m_f4 = m_Trim[1].m_f4 = 20.0f;
-        memset(&m_46C, 0, sizeof(m_46C));
-        m_46C.m_p0 = &g_fSimNullRef;
-        m_46C.m_f8 = 25.0f;
-        m_46C.m_f4 = 180.0f;
-        memset(&m_478, 0, sizeof(m_478));
-        m_478.m_f0 = 80.0f;
-        m_478.m_fC = 100.0f;
-        memset(&m_488, 0, sizeof(m_488));
-        m_488.m_p0 = &g_fSimNullRef;
-        m_488.m_f8 = 1.0f / 6;
-        m_488.m_f4 = 205.0f;
+        m_Trim[0].m_fRate = m_Trim[1].m_fRate = 20.0f;
+        memset(&m_Pump, 0, sizeof(m_Pump));
+        m_Pump.m_pDamage = &g_fSimNullRef;
+        m_Pump.m_fRate = 25.0f;
+        m_Pump.m_f4 = 180.0f;
+        memset(&m_Air, 0, sizeof(m_Air));
+        m_Air.m_fVolume = 80.0f;
+        m_Air.m_fFlow = 100.0f;
+        memset(&m_Compressor, 0, sizeof(m_Compressor));
+        m_Compressor.m_pDamage = &g_fSimNullRef;
+        m_Compressor.m_fRate = 1.0f / 6;
+        m_Compressor.m_f4 = 205.0f;
         m_pWeapons = 0;
         m_pDecoys = 0;
         m_pHull = 0;
         memset(m_pParts, 0, sizeof(m_pParts));
-        m_b4BC = false;
-        m_f4B8 = 0;
+        m_bNoExtraNoise = false;
+        m_fExtraNoise = 0;
     }
     unit_Submarine(unit_Submarine &other) : unit_Ship(other)
     {
-        m_f350 = other.m_f350;
-        m_f354 = other.m_f354;
-        m_f34C = other.m_f34C;
-        m_f348 = other.m_f348;
-        m_358 = other.m_358;
-        m_370 = other.m_370; STAB_DO(m_370.m_p8 = m_370.m_pC = 0)   // SIM-13: the copy must not share the owned arrays
-        m_398 = other.m_398;
-        m_n3B8 = other.m_n3B8;
+        m_fExhaustBlow = other.m_fExhaustBlow;
+        m_fBlowPressure = other.m_fBlowPressure;
+        m_fAirDepth = other.m_fAirDepth;
+        m_fAirIntake = other.m_fAirIntake;
+        m_Fuel = other.m_Fuel;
+        m_Motors = other.m_Motors; STAB_DO(m_Motors.m_p8 = m_Motors.m_pPropDamage = 0) // SIM-13: the copy must not share the owned arrays
+        m_Battery = other.m_Battery;
+        m_nMotorDelay = other.m_nMotorDelay;
         memcpy(m_Planes, other.m_Planes, sizeof(m_Planes));
-        m_f414 = other.m_f414;
-        m_f418 = other.m_f418;
-        m_41C = other.m_41C;
-        m_430 = other.m_430;
+        m_fPlanesFold = other.m_fPlanesFold;
+        m_fOrderedDepth = other.m_fOrderedDepth;
+        m_MainBallast = other.m_MainBallast;
+        m_DiveTank = other.m_DiveTank;
         memcpy(m_Trim, other.m_Trim, sizeof(m_Trim));
-        m_46C = other.m_46C;
-        m_478 = other.m_478;
-        m_488 = other.m_488;
+        m_Pump = other.m_Pump;
+        m_Air = other.m_Air;
+        m_Compressor = other.m_Compressor;
         m_pWeapons = 0;
         m_pDecoys = 0;
         m_pHull = 0;
         memset(m_pParts, 0, sizeof(m_pParts));
-        m_b4BC = other.m_b4BC;
-        m_f4B8 = other.m_f4B8;
+        m_bNoExtraNoise = other.m_bNoExtraNoise;
+        m_fExtraNoise = other.m_fExtraNoise;
     }
     virtual ~unit_Submarine()
     {
@@ -222,10 +222,10 @@ public:
                     if (m_Planes[i].m_pObjects[j])
                         EngFree(m_Planes[i].m_pObjects[j]);
         }
-        if (m_370.m_pC)
-            EngFree(m_370.m_pC);
-        if (m_370.m_p8)
-            EngFree(m_370.m_p8);
+        if (m_Motors.m_pPropDamage)
+            EngFree(m_Motors.m_pPropDamage);
+        if (m_Motors.m_p8)
+            EngFree(m_Motors.m_p8);
     }
     virtual unsigned int GetClassID() { return SUBMARINE_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SUBMARINE_CLASSID || unit_Ship::IsKindOf(id); }

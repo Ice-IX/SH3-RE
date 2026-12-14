@@ -12,8 +12,8 @@
 // FUNCTION: MULTIPLAYER 0x10045f20
 CGSTask::CGSTask()
 {
-    m_n1C = 0;
-    m_n20 = 0;
+    m_nCapacity = 0;
+    m_nCount = 0;
     m_n24 = 0;
 }
 

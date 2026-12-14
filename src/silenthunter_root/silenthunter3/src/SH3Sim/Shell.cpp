@@ -4,7 +4,7 @@
 //
 // Image: SH3Sim.act.  In game terms: a gun round in flight (deck gun, flak, ship guns, coastal
 // batteries).  The firing gun (wpn_Cannon) clones the shell prototype and gives it its muzzle
-// velocity (m_vC0) and air drag coefficient (m_fBC).  The shell flies a drag + gravity ballistic
+// velocity (m_vVel) and air drag coefficient (m_fDrag).  The shell flies a drag + gravity ballistic
 // path, leaves a trace effect, splashes into the sea, and either hits something on its path (the
 // hit manager's trace -> explosion on the object hit) or detonates in the air after travelling
 // "Detonation/range" metres (default 50 km, i.e. effectively never; the gun overrides it with the
@@ -53,9 +53,9 @@ static amun_ShellClass s_ShellClass;
 amun_Shell::amun_Shell(sRuntimeInstance **list, sObject *owner) : CSimAmmo(list, owner)
 {
     m_pTrace = m_pSplash = m_pExplosion = m_pEffect = 0;
-    m_fBC = 0;
+    m_fDrag = 0;
     m_fRange = 50000.0f;
-    m_vC0[0] = m_vC0[1] = m_vC0[2] = 0;
+    m_vVel[0] = m_vVel[1] = m_vVel[2] = 0;
 }
 
 // FUNCTION: SH3SIM 0x100205e0 ??0amun_Shell@@QAE@AAV0@@Z
@@ -65,11 +65,11 @@ amun_Shell::amun_Shell(amun_Shell &other) : CSimAmmo(other)
     m_pSplash = other.m_pSplash;
     m_pExplosion = other.m_pExplosion;
     m_pEffect = other.m_pEffect;
-    m_fBC = other.m_fBC;
+    m_fDrag = other.m_fDrag;
     m_fRange = other.m_fRange;
-    m_vC0[0] = other.m_vC0[0];
-    m_vC0[1] = other.m_vC0[1];
-    m_vC0[2] = other.m_vC0[2];
+    m_vVel[0] = other.m_vVel[0];
+    m_vVel[1] = other.m_vVel[1];
+    m_vVel[2] = other.m_vVel[2];
 }
 
 // FUNCTION: SH3SIM 0x10020660
@@ -116,28 +116,28 @@ void amun_Shell::Update(float dt)
         float *pos = obj->local.t;
         float step = rem < 0.05f ? rem : 0.05f;
         float d[3];
-        d[0] = step * m_vC0[0];
-        d[1] = step * m_vC0[1];
-        d[2] = step * m_vC0[2];
+        d[0] = step * m_vVel[0];
+        d[1] = step * m_vVel[1];
+        d[2] = step * m_vVel[2];
         m_fRange -= SimFastSqrt(d[1] * d[1] + (d[2] * d[2] + d[0] * d[0]));
         pos[0] += d[0];
         pos[1] += d[1];
         pos[2] += d[2];
         obj->local.flag = true;
-        float k = -m_fBC;
+        float k = -m_fDrag;
         float a[3];
-        a[0] = k * m_vC0[0];
-        a[1] = k * m_vC0[1];
-        a[2] = k * m_vC0[2];
+        a[0] = k * m_vVel[0];
+        a[1] = k * m_vVel[1];
+        a[2] = k * m_vVel[2];
         a[1] -= 0.98100007f;
-        m_vC0[0] += a[0] * step;
-        m_vC0[1] += a[1] * step;
-        m_vC0[2] += a[2] * step;
+        m_vVel[0] += a[0] * step;
+        m_vVel[1] += a[1] * step;
+        m_vVel[2] += a[2] * step;
         if (obj->local.t[1] < 0) {
             if (m_pSplash) {
                 float at[3] = { pos[0], 0, obj->local.t[2] };
                 m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
-                for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->_unk_0xa0; e; e = (sRuntimeInstance *)e->next)
+                for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->renderControllers; e; e = (sRuntimeInstance *)e->next)
                     if (e->IsKindOf(0xB056FA34))
                         ((float *)e)[0x54 / 4] *= SimRandom(1.0f, 1.5f);
                 m_pSplash = 0;

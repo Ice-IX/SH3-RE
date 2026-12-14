@@ -25,14 +25,14 @@ void CPagePatrolHist::SaveScrollOrigin()
     m_text = FindByID(0x08000002, NULL, false);
     m_text->m_text = m_textBuf;
     m_patrols = (MenuListBox*)FindByID(0x08000003, NULL, false);
-    m_1510 = FindByID(0x08000004, NULL, false);
-    m_1514 = FindByID(0x08000005, NULL, false);
-    m_1514->m_state = 0;
+    m_backButton = FindByID(0x08000004, NULL, false);
+    m_backHighlight = FindByID(0x08000005, NULL, false);
+    m_backHighlight->m_state = 0;
     m_151c = (MenuControl*)FindByID(0x08000007, NULL, false);
     m_date = FindByID(0x08000006, NULL, false);
     m_dateText[0] = 0;
     m_date->m_text = m_dateText;
-    LinkMenuItemsH(2, true, m_151c, m_1510);
+    LinkMenuItemsH(2, true, m_151c, m_backButton);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -59,9 +59,9 @@ extern char g_BoatNames[][5][0x100];        // 0x53d2d8 (campaign, version): "SS
 
 // Builds the text of one patrol: dates, places, boat, tonnage, losses, sunk ships per class,
 // promotions and the medals received during the patrol.
-// Ship classes are SPatrol::m_088[0..13] (shown from the biggest class down, only the non-zero
-// ones); the crew lines are PlanesDownNb and the dead per class (m_5f00[0..3]), then the hull
-// state in percent (m_5f44) and the patrol renown.  A medal is "received this patrol" when the
+// Ship classes are SPatrol::m_warShipsSunkByClass[0..13] (shown from the biggest class down, only the non-zero
+// ones); the crew lines are PlanesDownNb and the dead per class (m_planesDownAndCasualties[0..3]), then the hull
+// state in percent (m_hullIntegrity) and the patrol renown.  A medal is "received this patrol" when the
 // career record holds it (m_medals[k] > 0) and the previous patrol's record does not (< 0); its
 // name is menu string 0x6c6 + id for ids >= 6 and 0x7c3 + id below.  The equipment line shows the
 // E01 equipment's file name without its extension, or string 0xc92 for none.
@@ -80,43 +80,43 @@ void CPagePatrolHist::ShowPatrol(int index)
         return;
     m_textBuf[0] = 0;
     ships[0] = 0;
-    if (PH_PAT.m_088[11])
-        sprintf(ships, PH_LINE, MenuStr(0x64d), PH_PAT.m_088[11]);
-    if (PH_PAT.m_088[10])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x64e), PH_PAT.m_088[10]);
-    if (PH_PAT.m_088[9])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x64f), PH_PAT.m_088[9]);
-    if (PH_PAT.m_088[8])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x650), PH_PAT.m_088[8]);
-    if (PH_PAT.m_088[7])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x651), PH_PAT.m_088[7]);
-    if (PH_PAT.m_088[6])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x652), PH_PAT.m_088[6]);
-    if (PH_PAT.m_088[13])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x653), PH_PAT.m_088[13]);
-    if (PH_PAT.m_088[4])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x654), PH_PAT.m_088[4]);
-    if (PH_PAT.m_088[3])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x655), PH_PAT.m_088[3]);
-    if (PH_PAT.m_088[2])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x656), PH_PAT.m_088[2]);
-    if (PH_PAT.m_088[12])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x657), PH_PAT.m_088[12]);
-    if (PH_PAT.m_088[5])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x658), PH_PAT.m_088[5]);
-    if (PH_PAT.m_088[1])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x659), PH_PAT.m_088[1]);
-    if (PH_PAT.m_088[0])
-        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x65a), PH_PAT.m_088[0]);
+    if (PH_PAT.m_warShipsSunkByClass[11])
+        sprintf(ships, PH_LINE, MenuStr(0x64d), PH_PAT.m_warShipsSunkByClass[11]);
+    if (PH_PAT.m_warShipsSunkByClass[10])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x64e), PH_PAT.m_warShipsSunkByClass[10]);
+    if (PH_PAT.m_warShipsSunkByClass[9])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x64f), PH_PAT.m_warShipsSunkByClass[9]);
+    if (PH_PAT.m_warShipsSunkByClass[8])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x650), PH_PAT.m_warShipsSunkByClass[8]);
+    if (PH_PAT.m_warShipsSunkByClass[7])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x651), PH_PAT.m_warShipsSunkByClass[7]);
+    if (PH_PAT.m_warShipsSunkByClass[6])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x652), PH_PAT.m_warShipsSunkByClass[6]);
+    if (PH_PAT.m_warShipsSunkByClass[13])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x653), PH_PAT.m_warShipsSunkByClass[13]);
+    if (PH_PAT.m_warShipsSunkByClass[4])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x654), PH_PAT.m_warShipsSunkByClass[4]);
+    if (PH_PAT.m_warShipsSunkByClass[3])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x655), PH_PAT.m_warShipsSunkByClass[3]);
+    if (PH_PAT.m_warShipsSunkByClass[2])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x656), PH_PAT.m_warShipsSunkByClass[2]);
+    if (PH_PAT.m_warShipsSunkByClass[12])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x657), PH_PAT.m_warShipsSunkByClass[12]);
+    if (PH_PAT.m_warShipsSunkByClass[5])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x658), PH_PAT.m_warShipsSunkByClass[5]);
+    if (PH_PAT.m_warShipsSunkByClass[1])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x659), PH_PAT.m_warShipsSunkByClass[1]);
+    if (PH_PAT.m_warShipsSunkByClass[0])
+        sprintf(ships + strlen(ships), PH_LINE, MenuStr(0x65a), PH_PAT.m_warShipsSunkByClass[0]);
     sunk[0] = 0;
     if (ships[0])
         sprintf(sunk, "%s\n%s", MenuStr(0x64c), ships);
     promo[0] = 0;
-    if (PH_PAT.m_5f38)
+    if (PH_PAT.m_promotionsNb)
         sprintf(promo + strlen(promo), "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`", MenuStr(0x7a3),
                 MenuStr(0x6d6));
-    if (PH_PAT.m_5f1c[0] + PH_PAT.m_5f1c[1] + PH_PAT.m_5f1c[2] + PH_PAT.m_5f1c[3] + PH_PAT.m_5f1c[4] +
-        PH_PAT.m_5f1c[5] + PH_PAT.m_5f1c[6])
+    if (PH_PAT.m_nbMedals[0] + PH_PAT.m_nbMedals[1] + PH_PAT.m_nbMedals[2] + PH_PAT.m_nbMedals[3] + PH_PAT.m_nbMedals[4] +
+        PH_PAT.m_nbMedals[5] + PH_PAT.m_nbMedals[6])
         sprintf(promo + strlen(promo), "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`", MenuStr(0x7a3),
                 MenuStr(0x6d7));
     medals[0] = 0;
@@ -206,11 +206,11 @@ void CPagePatrolHist::ShowPatrol(int index)
             MenuStr(0x649), PH_PAT.m_merchantTonnageSunk,
             MenuStr(0x64a), PH_PAT.m_warShipsSunkNb,
             MenuStr(0x64b), PH_PAT.m_warshipTonnageSunk,
-            sunk, MenuStr(0x65b), PH_PAT.m_5f00[0],
-            MenuStr(0x65c), PH_PAT.m_5f00[1],
-            MenuStr(0x65d), PH_PAT.m_5f00[2],
-            MenuStr(0x65e), PH_PAT.m_5f00[3],
-            MenuStr(0x660), PH_PAT.m_5f44,
+            sunk, MenuStr(0x65b), PH_PAT.m_planesDownAndCasualties[0],
+            MenuStr(0x65c), PH_PAT.m_planesDownAndCasualties[1],
+            MenuStr(0x65d), PH_PAT.m_planesDownAndCasualties[2],
+            MenuStr(0x65e), PH_PAT.m_planesDownAndCasualties[3],
+            MenuStr(0x660), PH_PAT.m_hullIntegrity,
             MenuStr(0x661), PH_PAT.m_renown,
             medals, promo);
     m_151c->m_focusable = 1;
@@ -229,12 +229,12 @@ int CPagePatrolHist::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa0002:
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(0x407)) {
             if (id - 0x8000001 == 0) {
-                m_1514->m_state = 0;
+                m_backHighlight->m_state = 0;
             } else if (id - 0x8000004 == 0) {
-                m_1514->m_state = 1;
+                m_backHighlight->m_state = 1;
                 float x, y;
-                m_1510->GetAbsPos(&x, &y);
-                m_1514->MoveTo(x - 2.0f, y + 2.0f, m_1510->m_w + 4.0f, m_1510->m_h + 4.0f, 0);
+                m_backButton->GetAbsPos(&x, &y);
+                m_backHighlight->MoveTo(x - 2.0f, y + 2.0f, m_backButton->m_w + 4.0f, m_backButton->m_h + 4.0f, 0);
             }
         }
         break;

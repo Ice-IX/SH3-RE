@@ -31,7 +31,7 @@ struct SCrewRec
     float m_hitPoints;              // +0xa0  "HitPoints"
     int   m_a4;                     // +0xa4
     int   m_a8;                     // +0xa8
-    bool  m_ac;                     // +0xac
+    bool  m_needsRest;              // +0xac  the barracks' "needs rest" mark
     PAD(0xad, 0xb0);
     int   m_head;                   // +0xb0  "HeadIdx"
     int   m_headTga;                // +0xb4  "HeadTgaIdx"

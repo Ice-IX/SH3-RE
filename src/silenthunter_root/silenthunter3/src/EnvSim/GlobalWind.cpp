@@ -36,7 +36,7 @@ void GlobalWind::SetWind(float heading, float speed)
 // Hands the wind to every wind receiver controller on the object (flags, smoke and other effects).
 void GlobalWind::Action(float dt)
 {
-    for (sRuntimeInstance *ctl = (sRuntimeInstance *)((sObject *)target)->_unk_0xa0; ctl;
+    for (sRuntimeInstance *ctl = (sRuntimeInstance *)((sObject *)target)->renderControllers; ctl;
          ctl = (sRuntimeInstance *)ctl->next) {
         // GC-02 (B, FixGlobalWindOnEffects): every controller of the wind receiver class family (the particle
         // generators 0x2D4176A5 / 0x39EEEBA5 derive from it, m_GlobalWind at +0x70); the original compares the

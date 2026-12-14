@@ -143,22 +143,22 @@ void Debris::Start()
         }
     }
     if (s_pHydroClass) {
-        sRuntimeInstance **list = s_pHydroClass->category == 1001 ? (sRuntimeInstance **)&obj->_unk_0xa0
+        sRuntimeInstance **list = s_pHydroClass->category == 1001 ? (sRuntimeInstance **)&obj->renderControllers
                                                                   : (sRuntimeInstance **)&obj->controllers;
         obj_Hydro *hydro = (obj_Hydro *)s_pHydroClass->CreateInstance(list, m_nOwner, 0);
         hydro->Assign(obj, 0, 0);
         hydro->Reset();
-        hydro->m_n294 = 4;
-        hydro->m_f184 = 0.5f;
-        hydro->m_f180 = 0;
+        hydro->m_nPoints = 4;
+        hydro->m_fFrRatio = 0.5f;
+        hydro->m_fGCHeight = 0;
         for (int i = 0; i < 2; i++) {
-            float *p = &hydro->m_Coef[i].m_f0;
+            float *p = &hydro->m_Coef[i].m_fDisplacement;
             for (int k = 0; k < 3; k++) {   // lo: a float variable (0.5f - lo is folded in double, as the original 0.3999999985 shows)
                 float lo = 0.1f; p[2 + k] = RandomRangeInline(0.0f, 0.5f - lo) + lo; }
             if (i == 0)
                 p[0] = RandomRangeInline(0.0f, 500.0f) * 0.000984206446f + 0.492103219f;
             else
-                p[0] = hydro->m_Coef[0].m_f0 + hydro->m_Coef[0].m_f0;
+                p[0] = hydro->m_Coef[0].m_fDisplacement + hydro->m_Coef[0].m_fDisplacement;
         }
         hydro->Init();
         hydro->m_bStarted = true;

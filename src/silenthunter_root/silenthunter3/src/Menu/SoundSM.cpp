@@ -117,27 +117,27 @@ void SetSoundVariant(char *name)
     {
         int types[20] = { 1, 3, 4, 4, 7, 8, 11, 12, 13, 16, 17, 18, 21, 22, 23, 26, 27, 28, 31, 57 };
         for (int i = 0; i < 20; i++)
-            if (GameInfo()->m_1fea58 == types[i])
+            if (GameInfo()->m_reportState == types[i])
                 s_name[strlen(name) - 2] = 'K';
         // A3-G2-25 (B, FixCrewSoundVariant6): the list has 4 twice and no 6 (the three lists cover 1..66 but 6;
         // the neighbours 7, 8 K / 9, 10 P and 11..13 K / 14, 15 P show 6 = K).  State 6 occurs (contact state with
         // variant 2); the name then kept the caller's letter.
-        if (STAB_FIX(FixCrewSoundVariant6) && GameInfo()->m_1fea58 == 6)
+        if (STAB_FIX(FixCrewSoundVariant6) && GameInfo()->m_reportState == 6)
             s_name[strlen(name) - 2] = 'K';
     }
     {
         int types[4] = { 58, 61, 63, 66 };
         for (int i = 0; i < 4; i++)
-            if (GameInfo()->m_1fea58 == types[i])
+            if (GameInfo()->m_reportState == types[i])
                 s_name[strlen(name) - 2] = 'S';
     }
     {
         int types[17] = { 2, 5, 9, 10, 14, 15, 19, 20, 24, 25, 29, 30, 59, 60, 62, 64, 65 };
         for (int i = 0; i < 17; i++)
-            if (GameInfo()->m_1fea58 == types[i])
+            if (GameInfo()->m_reportState == types[i])
                 s_name[strlen(name) - 2] = 'P';
     }
-    if (GameInfo()->m_1fea58 == 61) {
+    if (GameInfo()->m_reportState == 61) {
         if (GameInfo()->m_1da484)
             s_name[strlen(name) - 2] = 'K';
         else
@@ -316,7 +316,7 @@ extern float g_lastHull;            // 0x566a28 (game/gameinfo.cpp)
 
 #define SND_SIM (g_pGame->m_sim)
 #define PLAYER_DEPTH (PlayerUnit(SND_SIM)->geometry->bboxMax[1] + PlayerUnit(SND_SIM)->world.t[1])
-#define STATE (SND_SIM->m_gameInfo->m_1fea58)
+#define STATE (SND_SIM->m_gameInfo->m_reportState)
 #define CAREER (SND_SIM->m_gameInfo)
 
 // "UboatState <name>": the music state machine's condition, true when the named state applies.  With

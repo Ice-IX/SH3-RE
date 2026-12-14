@@ -68,7 +68,7 @@ MoveCannon::MoveCannon(MoveCannon &other) : sController(other)
 #include <math.h>
 #include "../Utils/utlObject.h"
 // The gun controller: SH3Sim's wpn_Cannon (SH3CtlCommon.h): vf33 the elevation for a range, vf34 the range for an
-// elevation, m_Yaw.m_f14 the bearing, the unit's frame (m_Link.m_pTarget), m_n130 the mode flags, m_p158 the barrel.
+// elevation, m_Yaw.m_fAngle the bearing, the unit's frame (m_Link.m_pTarget), m_nMode the mode flags, m_pGunBarrel the barrel.
 #include "../Sim/Cannon.h"
 #include "../Sim/SimUnit.h"
 float SafeAsin(float x);    // MipMapBias.cpp (0x1000b820)
@@ -100,11 +100,11 @@ void MoveCannon::Action(float dt)
         running = false;
         return;
     }
-    g->OrderYaw(m_fTravRate + g->m_Yaw.m_f14);
+    g->OrderYaw(m_fTravRate + g->m_Yaw.m_fAngle);
     float v[3];
-    v[0] = fastsin(g->m_Yaw.m_f14);
+    v[0] = fastsin(g->m_Yaw.m_fAngle);
     v[1] = 0.0f;
-    v[2] = fastcos(g->m_Yaw.m_f14);
+    v[2] = fastcos(g->m_Yaw.m_fAngle);
     float *m = &((CSimUnitBase *)g->m_Link.m_pTarget)->m_Frame.r.m[0][0];   // v = m * (sin, 0, cos), rows summed (z + y) + x
     float r0 = v[2] * m[2] + v[1] * m[1]; r0 = r0 + v[0] * m[0];
     float r1 = v[2] * m[5] + v[1] * m[4]; r1 = r1 + v[0] * m[3];
@@ -134,7 +134,7 @@ void MoveCannon::Action(float dt)
     else
         step = m_fTravRate - step;
     m_fTravRate = step;
-    if (STAB_SEL(m_bLookAtHorizon && (g->m_n130 & 1) && obj->parent, m_bLookAtHorizon && (g->m_n130 & 1))) {
+    if (STAB_SEL(m_bLookAtHorizon && (g->m_nMode & 1) && obj->parent, m_bLookAtHorizon && (g->m_nMode & 1))) {
         float up[3], col[3];
         up[0] = 0.0f;
         up[1] = 1.0f;
@@ -182,7 +182,7 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
         Reset();
         if (g) {
             float col[3];
-            ((sObject *)g->m_p158)->world.GetColumn(col, 2);
+            ((sObject *)g->m_pGunBarrel)->world.GetColumn(col, 2);
             m_fRange = g->vf34(SafeAsin(col[1]));
             m_fElevation = g->vf33(m_fRange, 0);
         }
@@ -190,7 +190,7 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
     case (int)0xCE48E012:
         sign = -1;
     case (int)0xCE48E011:
-        if (g && (g->m_n130 & 1) && !m_bRangeChanged) {
+        if (g && (g->m_nMode & 1) && !m_bRangeChanged) {
             float r = (float)sign * m_fRangeStep * v + m_fRange;
             // clamped with the CRT macros (__max is expanded twice: r is compared again)
             m_fRange = __min(__max(r, m_fMinRange), m_fMaxRange);

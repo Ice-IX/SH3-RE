@@ -101,7 +101,7 @@ void CPageNetMissionSettings::SaveScrollOrigin()
         new CListBinder((MenuHorizListBox*)item, s_24, 3, (char*)&m_gen.m_n24);
     item = FindByID(0x5900000f, 0, 0);
     if (item)
-        new CListBinder((MenuHorizListBox*)item, s_offOn, 2, (char*)&m_gen.m_b28);
+        new CListBinder((MenuHorizListBox*)item, s_offOn, 2, (char*)&m_gen.m_bInAirCover);
     item = FindByID(0x59000010, 0, 0);
     if (item)
         new CListBinder((MenuHorizListBox*)item, s_distance, 3, (char*)&m_gen.m_nDistance);
@@ -113,7 +113,7 @@ void CPageNetMissionSettings::SaveScrollOrigin()
 // FUNCTION: SH3 0x00487e20
 void CPageNetMissionSettings::FormatBriefing(CMissionGenerator* gen, char* out)
 {
-    int onOff = s_offOn[gen->m_b28];
+    int onOff = s_offOn[gen->m_bInAirCover];
     int i24 = s_24[gen->m_n24];
     char* s24 = MenuStr(i24);
     int itr = s_traffic[gen->m_nTraffic];
@@ -180,7 +180,7 @@ void CPageNetMissionSettings::Action(float dt)
             m_gen.m_nMonth--;
             m_gen.m_nYear -= 1939;
             g_pGame->m_page2a->Close();
-            g_pGame->m_net.m_45[0] = 0;
+            g_pGame->m_net.m_missionFile[0] = 0;
             if (!ok) {
                 g_pExitPrompt_r3->ShowOK("", MenuStr(0xcd1));
                 m_generate = 0;

@@ -24,8 +24,8 @@ struct CommunityPatchState
         // wind m/s), .extReloadWeatherBlocked (0x63e110, the range test's result), .intReloadWeatherBlocked
         // (0x63e114, true by the wind test), .missionFog (0x63e118, CMission fog 0..3).
         float windSpeed;            // 0x63e100 sea wind m/s (CGameSim m_water.m_sea.m_windSpeed)
-        float precipitation;        // 0x63e108 CGameSim::m_820
-        int   precipitationX2;      // 0x63e10c round(2 * m_820)
+        float precipitation;        // 0x63e108 CGameSim::m_precipitation
+        int   precipitationX2;      // 0x63e10c round(2 * m_precipitation)
         // hsie.fog_warning (WP5)
         int   fogPrev;              // 0x63e11c previous fog code
         // hsie.oxygen_supply (WP4)

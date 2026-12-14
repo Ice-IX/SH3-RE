@@ -13,7 +13,7 @@ class SdSubCtl : public TRuntime<SdSubCtl, 798192250, sRenderController, CRuntim
 public:
     int          m_nSounds;         // +0x48  10
     SoundSourceCtl *m_pSound[10];      // +0x4C  DiveIn, ToSurface, WaveLap, TorpDoor1, Shipwake, DieselEx, DieselUw, ElectricEx, Propeller, [9] rain
-    int          m_n74;             // +0x74  5: the interior sounds, a {count, array} pair like m_nSounds
+    int          m_nInteriorSnds;      // +0x74  5: the count of m_pInteriorSnd (a {count, array} pair like m_nSounds)
     union {                         // +0x78  (Init looks the first one up through an {index, name} record)
         SoundSourceCtl *m_pInteriorSnd[5];
         struct { SdPlaylist *m_pInterior; SoundSourceCtl *m_pDiveSequence, *m_pDiveSiren; // +0x78 "DepthCranks" (a "SoundPlaylist"), +0x7C, +0x80
@@ -55,7 +55,7 @@ SdSubCtl::SdSubCtl(sRuntimeInstance **list, sObject *owner) : TRuntime<SdSubCtl,
     m_nSounds = 10;
     int i; for (i = 0; i < 10; i++)   // i declared before the loop: it is used by the second loop below (VC7.1 for-scope)
         m_pSound[i] = 0;
-    m_n74 = 5; for (i = 0; i < 5; i++) m_pInteriorSnd[i] = 0;
+    m_nInteriorSnds = 5; for (i = 0; i < 5; i++) m_pInteriorSnd[i] = 0;
     m_nEngine = 0; m_bEngineChange = false; m_pEngine = 0; m_pHydro = 0; m_pSky = 0; m_fVolume = 0; m_fPitch = 0;
     m_bSurface = false; m_pInside = 0; m_fCrankDelay = 0; m_nFrame = 0;
     m_fMaxRpm = 240.0f; m_fMaxRpmElectric = 150.0f; m_fSirenTimer = -1.0f; m_fCrankTimer = 1000.0f; m_nCrankLevel = -1;
@@ -67,7 +67,7 @@ SdSubCtl::SdSubCtl(SdSubCtl &other) : TRuntime<SdSubCtl, 798192250, sRenderContr
     m_nSounds = 10;
     int i; for (i = 0; i < 10; i++)   // (as above)
         m_pSound[i] = 0;
-    m_n74 = 5; for (i = 0; i < 5; i++) m_pInteriorSnd[i] = 0;
+    m_nInteriorSnds = 5; for (i = 0; i < 5; i++) m_pInteriorSnd[i] = 0;
     m_nEngine = other.m_nEngine; m_bEngineChange = false; m_pEngine = 0; m_pHydro = 0; m_fMaxRpm = other.m_fMaxRpm;
     m_fMaxRpmElectric = other.m_fMaxRpmElectric; m_pSky = 0; m_fVolume = 0; m_fPitch = 0; m_bSurface = false; m_pInside = 0;
     m_fSirenTimer = other.m_fSirenTimer; m_fCrankTimer = other.m_fCrankTimer; m_nCrankLevel = other.m_nCrankLevel;

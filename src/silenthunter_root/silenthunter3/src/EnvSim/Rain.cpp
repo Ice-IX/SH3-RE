@@ -66,7 +66,7 @@ Rain::Rain(sRuntimeInstance **list, sRuntimeInstance *root) : sRenderController(
     m_dwHeadColor = 0xDCDCDC00;
     m_fTailAlpha = 16 / 255.0f;
     m_fHeadAlpha = 48 / 255.0f;
-    m_ffa9c = 0;
+    m_fTimeSinceDraw = 0;
     m_nDrops = RAIN_MAXDROPS;
     m_fWindSpeed = 0;
     m_fWindSpeedTarget = 0;
@@ -84,7 +84,7 @@ Rain::Rain(sRuntimeInstance **list, sRuntimeInstance *root) : sRenderController(
     m_fChangeTimeMax = 5.0f;
     m_fRandomWindSpeedMax = 0.01f;
     m_fIntensityChangeSpeed = 0.01f;
-    m_n80 = 1;
+    m_nTimeScale = 1;
 }
 
 // GC-12: a copy of the properties and of the wind / intensity state; the drops are made again by the first
@@ -100,12 +100,12 @@ Rain::Rain(Rain &o) : sRenderController(o)
     m_fMinSize = o.m_fMinSize; m_fMaxSize = o.m_fMaxSize; m_dwTailColor = o.m_dwTailColor;
     m_dwHeadColor = o.m_dwHeadColor; m_fTailAlpha = o.m_fTailAlpha; m_fHeadAlpha = o.m_fHeadAlpha;
     m_fIntensity = o.m_fIntensity; m_fTargetIntensity = o.m_fTargetIntensity;
-    m_fIntensityChangeSpeed = o.m_fIntensityChangeSpeed; m_n80 = o.m_n80;
+    m_fIntensityChangeSpeed = o.m_fIntensityChangeSpeed; m_nTimeScale = o.m_nTimeScale;
     for (i = 0; i < 3; i++) {
         m_vWind[i] = o.m_vWind[i];
         m_vCamPos[i] = o.m_vCamPos[i];
     }
-    m_ffa9c = o.m_ffa9c; m_fRadius = o.m_fRadius; m_fRadius2 = o.m_fRadius2;
+    m_fTimeSinceDraw = o.m_fTimeSinceDraw; m_fRadius = o.m_fRadius; m_fRadius2 = o.m_fRadius2;
     m_fHalfHeight = o.m_fHalfHeight; m_fHeight = o.m_fHeight;
     m_bInit = false;
     m_fWindSpeed = o.m_fWindSpeed; m_fWindSpeedTarget = o.m_fWindSpeedTarget; m_fWindHeading = o.m_fWindHeading;
@@ -153,8 +153,8 @@ void Rain::Action(float dt)
         // first frame: find the root of the object's hierarchy (the first ancestor of class 9),
         // place the drops, and give the object a geometry with one material to draw them
         sObject *obj = (sObject *)target;
-#define RAIN_ROOT ((sObject *)obj->_unk_0xa4)
-        for (obj->_unk_0xa4 = (sSector *)obj; RAIN_ROOT->parent && !RAIN_ROOT->IsKindOf(9); obj->_unk_0xa4 = (sSector *)RAIN_ROOT->parent)
+#define RAIN_ROOT ((sObject *)obj->currentSector)
+        for (obj->currentSector = (sSector *)obj; RAIN_ROOT->parent && !RAIN_ROOT->IsKindOf(9); obj->currentSector = (sSector *)RAIN_ROOT->parent)
             ;
         float *root = RAIN_ROOT->world.t;
         m_vCamPos[0] = obj->world.t[0] - root[0];
@@ -179,16 +179,16 @@ void Rain::Action(float dt)
     }
     // follow the rain intensity
     float d = m_fTargetIntensity - m_fIntensity;
-    float step = (float)m_n80 * m_fIntensityChangeSpeed;
+    float step = (float)m_nTimeScale * m_fIntensityChangeSpeed;
     if (fabs(d) < step * dt)
         m_fIntensity = m_fTargetIntensity;
     else
         m_fIntensity += (float)(d < 0 ? -1 : 1) * step * dt;
     if (m_pRoot)
-        ((CGameSim *)m_pRoot)->m_820 = m_fIntensity;
+        ((CGameSim *)m_pRoot)->m_precipitation = m_fIntensity;
     if (m_fIntensity <= 0)
         return;
-    m_ffa9c += dt;
+    m_fTimeSinceDraw += dt;
     m_fHeight = m_fHalfHeight + m_fHalfHeight;     // (COL-30: HalfHeight 0 is no fault: x / 0 is a masked inf, ftol gives an integer, and n * 0 leaves pos[1] as it is)
     // the wind: the game's (scaled) plus a random one that changes now and then
     float wind[3];
@@ -222,7 +222,7 @@ void Rain::Action(float dt)
     wind[2] += sn;
     // the camera's move since the last frame
     sObject *cam = sCamera::camlist;
-    float *root = ((sObject *)cam->_unk_0xa4)->world.t;
+    float *root = ((sObject *)cam->currentSector)->world.t;
     float pos[3], move[3];
     pos[0] = cam->world.t[0] - root[0];
     pos[1] = cam->world.t[1] - root[1];
@@ -299,7 +299,7 @@ bool Rain::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     cam->EndLines();
     sCamera::SetLineStyle(1.0f, 0x1FFFF, false);
     sCamera::LoadModelViewMatrix(0);
-    m_ffa9c = 0;
+    m_fTimeSinceDraw = 0;
     return false;
 }
 

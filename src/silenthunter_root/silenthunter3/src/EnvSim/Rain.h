@@ -52,11 +52,11 @@ public:
     float   m_fIntensity;           // +0x74 0..1
     float   m_fTargetIntensity;     // +0x78
     float   m_fIntensityChangeSpeed;    // +0x7C "RainIntensityChangeSpeed"
-    int     m_n80;                  // +0x80
+    int     m_nTimeScale;               // +0x80 time compression (SEnvMgr)
     RainDrop m_drops[RAIN_MAXDROPS];    // +0x84
     float   m_vWind[3];             // +0xFA84
     float   m_vCamPos[3];           // +0xFA90 the camera relative to its root, last frame
-    float   m_ffa9c;                // +0xFA9C
+    float   m_fTimeSinceDraw;       // +0xFA9C seconds since the last draw (reset by the render)
     float   m_fRadius;              // +0xFAA0 0.3
     float   m_fRadius2;             // +0xFAA4 m_fRadius squared
     float   m_fHalfHeight;          // +0xFAA8 0.2

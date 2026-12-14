@@ -45,7 +45,7 @@ void AimCannon::Action(float dt)
     obj->world.GetColumn(v, 2);
     sObject *barrel = (sObject *)((CSimUnitBase *)gun->m_Link.m_pTarget)->target;
     VectorInverseRotate(v, barrel->world.m, v);
-    if (gun->m_n130 & 2) {
+    if (gun->m_nMode & 2) {
         gun->OrderYaw((float)atan2(v[0], v[2]));
         float d = v[0] * v[0] + v[2] * v[2];
         *(unsigned int *)&d = (*(unsigned int *)&d >> 1) + 0x1FBC4B00;

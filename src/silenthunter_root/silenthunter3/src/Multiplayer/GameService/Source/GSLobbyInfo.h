@@ -19,20 +19,20 @@ public:
     char           m_Host[0x10];    // +0x20
     bool           m_b30;           // +0x30
     char           m_Addr[0x11];    // +0x31
-    short          m_n42;           // +0x42
+    short          m_nPort;         // +0x42
     int            m_n44;           // +0x44
     bool           m_b48;           // +0x48
     bool           m_b49;           // +0x49
     short          m_n4A;           // +0x4A
-    int            m_n4C;           // +0x4C
-    int            m_n50;           // +0x50
+    int            m_nMaxPlayers;   // +0x4C
+    int            m_nMaxSpectators; // +0x50
     int            m_n54;           // +0x54
     int            m_n58;           // +0x58
     char           m_Key[0x11];     // +0x5C
-    bool           m_b6D;           // +0x6D
-    bool           m_b6E;           // +0x6E
-    int            m_n70;           // +0x70
-    int            m_n74;           // +0x74
+    bool           m_bLocked;       // +0x6D
+    bool           m_bPassword;     // +0x6E
+    int            m_nStart;        // +0x70 GSTime of the session's start
+    int            m_nEnd;          // +0x74 of its end (0: not timed)
     char           m_Game[0x21];    // +0x78
     char           m_Info[0x80];    // +0x99
     char           m_Pass[0x11];    // +0x119

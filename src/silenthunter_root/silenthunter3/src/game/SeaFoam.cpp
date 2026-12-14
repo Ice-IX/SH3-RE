@@ -8,7 +8,7 @@
 //
 // Foam model: every wave-crest vertex whose height times its local curvature (the mean of the
 // four height differences over horizontal distances) exceeds 1.5 accumulates foam
-// (0.8 * m_04 per second, ramped between m_minSlope and m_maxSlope times 1.5); elsewhere foam
+// (0.8 * m_buildUpRate per second, ramped between m_minSlope and m_maxSlope times 1.5); elsewhere foam
 // fades at 0.25 per second.  The foam amount becomes the vertex alpha of the sea mesh; the
 // material's texture slots 2 / 3 get Peak.tga and the current frame of the 12-frame animated
 // SeaFoamNN.tga (9 frames per second).  Below m_minWind (default 9; wind speed set by
@@ -39,15 +39,15 @@ CSeaFoam::CSeaFoam()
     m_peak = LoadTgaTexture("data/Misc/Peak.tga", 0xd, 9, "Peak.tga");
     if (m_peak)
         m_peak->refcount++;
-    m_04 = 1.0f;
-    m_08 = 1.0f;
+    m_buildUpRate = 1.0f;
+    m_decreaseRate = 1.0f;
     m_minSlope = 1.0f;
-    m_18 = 1.0f;
+    m_maskTextureScale = 1.0f;
     m_dayColor = 0xffffffff;
     m_nightColor = 0xffffffff;
     m_enabled = true;
     m_maxSlope = 1.33f;
-    m_14 = 40.0f;
+    m_textureScale = 40.0f;
     m_minWind = CP_TYCHO(seaFoamMinWind, 9.0f);
     for (int i = 0; i < 12; i++) {
         char name[128];
@@ -89,7 +89,7 @@ void CSeaFoam::Update(sGeometry *mesh, float dt, bool night, float scale)
             int k = 0;
             for (int a = 0; a < SEA_N + 1; a++)
                 for (int b = 0; b < SEA_N + 1; b++)
-                    ((unsigned int *)mesh->_unk_0x64)[k++] = 0;
+                    ((unsigned int *)mesh->vertexColors)[k++] = 0;
             mesh->materials[0]->textures[2] = 0;
             mesh->materials[0]->textures[3] = 0;
             return;
@@ -124,7 +124,7 @@ void CSeaFoam::Update(sGeometry *mesh, float dt, bool night, float scale)
                     if (1.0f < t)
                         t = 1.0f;
                 }
-                add = t * m_04 * dt * s_fFoamGain;
+                add = t * m_buildUpRate * dt * s_fFoamGain;
             } else {
                 add = dt * -s_fFoamFade;
             }
@@ -156,7 +156,7 @@ void CSeaFoam::Update(sGeometry *mesh, float dt, bool night, float scale)
             unsigned int a = (unsigned short)FtoU(g_seaFoam_d9[(z & 63) * 64 + (x & 63)] * 255.0f);
             if (a > 0xff)
                 a = 0xff;
-            ((unsigned int *)mesh->_unk_0x64)[k++] = a << 24 | col;
+            ((unsigned int *)mesh->vertexColors)[k++] = a << 24 | col;
         }
     }
     mesh->materials[0]->textures[2] = m_peak;

@@ -131,7 +131,7 @@ void CFollowPath::Initialize()
             // The target object gets a FollowPath of its own on the Target_waypoint chain,
             // and a CFollowPathMsgMonitor (FollowPathMsgMonitor.cpp) attached to this
             // controller's object.
-            fp = new(__FILE__, __LINE__) CFollowPath((sRuntimeInstance **)&m_pTarget->_unk_0xa0, m_pRoot);
+            fp = new(__FILE__, __LINE__) CFollowPath((sRuntimeInstance **)&m_pTarget->renderControllers, m_pRoot);
             fp->Assign(m_pTarget, 0, 0);
         }
         strcpy(fp->m_szStart, m_szTarget);
@@ -159,7 +159,7 @@ void CFollowPath::CheckForEvents(float from, float to, IBezierWP *wp)   // a way
             sController *c;
             for (c = ((sObject *)target)->controllers; c; c = (sController *)c->next) {
                 int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (unsigned int)wp->GetEventName(i), r); }
-            for (c = (sController *)((sObject *)target)->_unk_0xa0; c; c = (sController *)c->next) {
+            for (c = (sController *)((sObject *)target)->renderControllers; c; c = (sController *)c->next) {
                 int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (unsigned int)wp->GetEventName(i), r); }
         }
     }

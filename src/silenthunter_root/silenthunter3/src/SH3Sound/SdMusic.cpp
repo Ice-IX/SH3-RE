@@ -125,8 +125,8 @@ void SdMusic::Action(float dt)
             m_pGramophone->m_nWaitMode = 1;
             m_pGramophone->m_bCanUseEq = 0;
             m_pGramophone->m_bUseEq = 0;
-            m_pGramophone->m_b3AC = false;
-            m_pGramophone->m_b3AD = false;
+            m_pGramophone->m_bTrackTimeCompCancel = false;
+            m_pGramophone->m_bTrackPauseList = false;
         } else
             Trace("Cannot create Gramophone.\n");
         SoundSourceCtl *n = (SoundSourceCtl *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
@@ -137,8 +137,8 @@ void SdMusic::Action(float dt)
             strcpy(n->SoundInfo::name, "Music.GramophoneNoise");
             m_pNoise->category = 0;
             m_pNoise->m_nFlags = -1;
-            m_pNoise->m_b299 = false;
-            m_pNoise->m_b29A = false;
+            m_pNoise->m_bTimeCompCancel = false;
+            m_pNoise->m_bPauseList = false;
         } else
             Trace("Cannot create the gramophone noise.\n");
         m_bFlag = true;
@@ -289,7 +289,7 @@ int SdMusic::GetState()
         CGameInfo *game = SdScene(m_pOwner)->m_gameInfo;
         if (game) {
             sObject *player = SdScene(m_pOwner)->m_player;
-            int s = game->m_1fea58;
+            int s = game->m_reportState;
             bool deep = player && player->world.t[1] < -15.0f;
             if (s >= 1 && s <= 3) { m_nNewState = 1; return 1; }
             if (s >= 4 && s <= 6) { m_nNewState = 1; return 1; }
@@ -389,8 +389,8 @@ void SdMusic::Switch(bool newTrack)
             m_pTrack->category = 0;
             m_pTrack->m_nFlags = 0x20;
             m_pTrack->is3D = false;
-            m_pTrack->m_b299 = false;
-            m_pTrack->m_b29A = false;
+            m_pTrack->m_bTimeCompCancel = false;
+            m_pTrack->m_bPauseList = false;
             m_pTrack->play = false;
         }
         if (m_nState == 0) {

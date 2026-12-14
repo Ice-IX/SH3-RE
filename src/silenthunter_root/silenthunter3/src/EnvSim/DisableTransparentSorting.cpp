@@ -34,11 +34,11 @@ void DisableTransparentSorting::Action(float dt)
         sGeometry *geom = ((sObject *)target)->geometry;
         for (int i = 0; i < geom->numMaterials; i++) {
             sMaterial *mat = geom->materials[i];
-            mat->_unk_0xa4 = false;
+            mat->transparent = false;
             if (mat->textures[0])
-                mat->textures[0]->_unk_0x38 &= ~1;
+                mat->textures[0]->matFlags &= ~1;
             if (mat->textures[1])
-                mat->textures[1]->_unk_0x38 &= ~1;
+                mat->textures[1]->matFlags &= ~1;
         }
         m_bDone = true;
     }

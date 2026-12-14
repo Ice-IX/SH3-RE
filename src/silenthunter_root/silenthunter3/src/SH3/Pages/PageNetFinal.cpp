@@ -44,7 +44,7 @@ int CPageNetFinal::Message(int msg, unsigned int a, unsigned int b)
 // FUNCTION: SH3 0x00486570
 void CPageNetFinal::Refresh()
 {
-    if (g_pGame->m_sim->m_gameInfo->m_1fea58 == 0x4d)
+    if (g_pGame->m_sim->m_gameInfo->m_reportState == 0x4d)
         ((char*)g_pGame->m_pageGame)[0x10c] = 0;
     MenuPage::Refresh();
     Show(false, 0.0f, true);
@@ -71,7 +71,7 @@ void CPageNetFinal::ResetAlpha()
     Show(true, 0.0f, true);
     EnterContext("Final");
     if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // GB-14: tested a few lines below
-        g_pGame->m_7a0 = 0x2e000000;
+        g_pGame->m_returnPage = 0x2e000000;
         sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x3420f55b, false);
         if (ctl)
             ((ColisionableObject*)ctl)->m_fMaxHitPoints = 0;   // the remaining hit points

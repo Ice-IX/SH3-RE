@@ -87,8 +87,8 @@ static cmdr_AIFightClass s_AIFightClass;
 
 cmdr_AIFight::cmdr_AIFight(sRuntimeInstance **list, sObject *owner) : cmdr_AIUnit(list, owner)
 {
-    m_pD8 = 0;
-    m_bDC = false;
+    m_pArmament = 0;
+    m_bTargetInRange = false;
     m_nE0 = m_nE4 = 0;
     m_pE8 = m_pEC = 0;
     m_nF0 = 0;
@@ -98,8 +98,8 @@ cmdr_AIFight::cmdr_AIFight(sRuntimeInstance **list, sObject *owner) : cmdr_AIUni
 
 cmdr_AIFight::cmdr_AIFight(cmdr_AIFight &other) : cmdr_AIUnit(other)
 {
-    m_pD8 = 0;
-    m_bDC = false;
+    m_pArmament = 0;
+    m_bTargetInRange = false;
     m_nE0 = m_nE4 = 0;
     m_pE8 = m_pEC = 0;
     m_nF0 = 0;
@@ -143,8 +143,8 @@ void CAIPoint::Reset()
 {
     m_nC = 0;
     m_n10 = 0;
-    m_p14 = (void *)(m_n18 = 0);
-    m_n1C = 0;
+    m_p14 = (void *)(m_nLastFlags = 0);
+    m_nKind = 0;
     SimUnlink(&m_Link);
     memset(&m_n64, 0, 16);
 }
@@ -178,8 +178,8 @@ CAIPoint &CAIPoint::CopyFrom(CAIPoint *src)
 {
     m_nC = src->m_nC;
     m_p14 = src->m_p14;
-    m_n18 = src->m_n18;
-    m_n1C = src->m_n1C;
+    m_nLastFlags = src->m_nLastFlags;
+    m_nKind = src->m_nKind;
     m_Link.Set(src->m_Link.m_pTarget);
     memcpy(&m_n64, &src->m_n64, 16);
     m_f74 = src->m_f74;
@@ -220,16 +220,16 @@ int cmdr_AIFight::Init()
     int r = cmdr_AIUnit::Init();
     if (r)
         return r;
-    m_pD8 = (SSimArmament *)m_Link.m_pTarget->Message(SIMMSG_QUERYKIND, SIMMSG_IID_178, 0);
-    if (!m_pD8)
+    m_pArmament = (SSimArmament *)m_Link.m_pTarget->Message(SIMMSG_QUERYKIND, SIMMSG_IID_178, 0);
+    if (!m_pArmament)
         return 1;
-    m_bDC = false;
+    m_bTargetInRange = false;
     m_nE0 = m_nE4 = 0;
     ClearPoints();
     ReleaseUnits();
-    for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next)
+    for (SSimAutoList *w = m_pArmament->m_pWeapons; w; w = (SSimAutoList *)w->next)
         ((CSimAttached *)w->m_nC)->m_pA8 = &m_fSkill;
-    if (!m_pD8->m_apSensors[0] && !IsKindOf(0x3924FC6B)) {
+    if (!m_pArmament->m_apSensors[0] && !IsKindOf(0x3924FC6B)) {
         obj_Sensor *s = new obj_Sensor((sRuntimeInstance **)&controllers, (sObject *)m_pGame);
         s->Assign(target, 0, 0);
         s->Reset();
@@ -297,13 +297,13 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
     VectorInverseRotate(b, o->m_Frame.r.m, d);
     bool seen = false;
     for (int i = 0; i < 4; i++) {
-        obj_Sensor *s = m_pD8->m_apSensors[i];
-        if (!s || !s->m_bD8)
+        obj_Sensor *s = m_pArmament->m_apSensors[i];
+        if (!s || !s->m_bSwitchedOn)
             continue;
         p->m_afRate[s->m_nType] = 0;
         if (dist < s->m_fMinRange || dist > s->m_fMaxRange)
             continue;
-        m_bDC = true;
+        m_bTargetInRange = true;
         if (d[1] < s->m_fMinElevation || d[1] > s->m_fMaxElevation)
             continue;
         if (a[2] < s->m_fMinBearing || a[2] > s->m_fMaxBearing)
@@ -311,8 +311,8 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
         float vis = o->GetWetArea(b, s->m_fMinHeight, s->m_fMaxHeight) - s->m_fMinSurface;
         if (vis <= 0)
             continue;
-        float h = me->m_v10C[1] + me->m_Frame.t[1];
-        h = (s->m_fMinHeight < 0 || s->m_fMaxHeight < 0) ? -h : h + me->m_v124[1];
+        float h = me->m_vBoxMin[1] + me->m_Frame.t[1];
+        h = (s->m_fMinHeight < 0 || s->m_fMaxHeight < 0) ? -h : h + me->m_vBoxSize[1];
         if (h <= 0.001f)
             continue;
         SSimDetection *det = &g_SimDetection[s->m_nType];
@@ -325,14 +325,14 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
 #endif
         if (det->fHeightFactor != 0) {
             int up = !(s->m_fMinHeight < 0) && s->m_fMaxHeight >= 0;
-            float y = o->m_v10C[up * 3 + 1] + o->m_Frame.t[1];
+            float y = o->m_vBoxMin[up * 3 + 1] + o->m_Frame.t[1];
             float lim = (s->m_fMinHeight < 0 || s->m_fMaxHeight < 0) ? s->m_fMaxHeight : s->m_fMinHeight;
             float k = (SimClamp(y, s->m_fMinHeight, s->m_fMaxHeight) - lim) * det->fHeightFactor;
             pr = (1.0f - 1.0f / (k * k + 1.0f)) * pr;
         }
-        if (det->fFogFactor != 0 && s_pSimMan->m_fDB4 < s->m_fMaxRange) {
-            float q = s_pSimMan->m_fDB4 / s->m_fMaxRange;
-            pr = SimMax(1.0f - (1.0f - sens) * (dist / s_pSimMan->m_fDB4) * (1.0f - q * q), 0.0f) * pr;
+        if (det->fFogFactor != 0 && s_pSimMan->m_fFogRange < s->m_fMaxRange) {
+            float q = s_pSimMan->m_fFogRange / s->m_fMaxRange;
+            pr = SimMax(1.0f - (1.0f - sens) * (dist / s_pSimMan->m_fFogRange) * (1.0f - q * q), 0.0f) * pr;
         }
         if (det->fLightFactor != 0)
             pr = SimMin(o->GetLight(d) * det->fLightFactor, 1.0f) * pr;
@@ -360,10 +360,10 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             pr /= 1.0f - sens;
             float r = det->fDetectionTime;
             if (p->m_Link.m_pTarget == u) {
-                if (p->m_n18 & (1 << s->m_nType)) {
+                if (p->m_nLastFlags & (1 << s->m_nType)) {
                     if (det->fLoseTime == 0 || !(SimRandExp() < t * det->fLoseTime))
                         r = SimMax(r * 200.0f, 50.0f);
-                } else if (p->m_n18 & 0xF)
+                } else if (p->m_nLastFlags & 0xF)
                     r *= 200.0f;
                 else {
                     float ex = o->m_Frame.t[0] - p->m_f74;
@@ -371,15 +371,15 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
                     float ez = o->m_Frame.t[2] - p->m_f7C;
                     float q = ((ez * ez + ex * ex) + ey * ey) * 4.4444445e-05f;
                     if (q < 1.0f)
-                        r = ((1.0f - q) * 10.0f / SimClamp(p->m_f10 * 0.005f, 1.0f, 10.0f) + q) * r;
+                        r = ((1.0f - q) * 10.0f / SimClamp(p->m_fUnseenTime * 0.005f, 1.0f, 10.0f) + q) * r;
                 }
-            } else if (p->m_n18) {
+            } else if (p->m_nLastFlags) {
                 float ex = o->m_Frame.t[0] - p->m_f74;
                 float ey = o->m_Frame.t[1] - p->m_f78;
                 float ez = o->m_Frame.t[2] - p->m_f7C;
                 float q = ((ez * ez + ex * ex) + ey * ey) * 4.4444445e-05f;
                 if (q < 1.0f)
-                    r = ((1.0f - q) * 10.0f / SimClamp(p->m_f10 * 0.005f, 1.0f, 10.0f) + q) * r;
+                    r = ((1.0f - q) * 10.0f / SimClamp(p->m_fUnseenTime * 0.005f, 1.0f, 10.0f) + q) * r;
             }
             p->m_afRate[s->m_nType] = r * pr;
             if (SimRandExp() < t * p->m_afRate[s->m_nType])
@@ -388,13 +388,13 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
     }
     if (!seen)
         return;
-    float w1 = (float)fabs(d[0] * me->m_Frame.r.m[2][2] - d[2] * me->m_Frame.r.m[0][2]) * me->m_v124[2] + 50.0f;
-    if (w1 < me->m_v124[0])
-        w1 = me->m_v124[0];
+    float w1 = (float)fabs(d[0] * me->m_Frame.r.m[2][2] - d[2] * me->m_Frame.r.m[0][2]) * me->m_vBoxSize[2] + 50.0f;
+    if (w1 < me->m_vBoxSize[0])
+        w1 = me->m_vBoxSize[0];
     float w1h = w1 * 0.5f;
-    float w2 = (float)fabs(d[0] * o->m_Frame.r.m[2][2] - d[2] * o->m_Frame.r.m[0][2]) * o->m_v124[2];
-    if (w2 < o->m_v124[0])
-        w2 = o->m_v124[0];
+    float w2 = (float)fabs(d[0] * o->m_Frame.r.m[2][2] - d[2] * o->m_Frame.r.m[0][2]) * o->m_vBoxSize[2];
+    if (w2 < o->m_vBoxSize[0])
+        w2 = o->m_vBoxSize[0];
     float w2h = w2 * 0.5f;
     float inv = 1.0f / dist;
     for (SSimAutoList *it = (SSimAutoList *)s_p44980; it; it = (SSimAutoList *)it->next) {
@@ -415,8 +415,8 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
         float w = (w2h - w1h) * (x * inv) + w1h;
         if (hwh < w || hwh - (float)fabs(ez * d[0] - ex * d[2]) < w)
             continue;
-        float y0 = me->m_v118[1] + me->m_Frame.t[1] + 2.0f;
-        if ((o->m_v118[1] + o->m_Frame.t[1] - y0) * inv * x + y0
+        float y0 = me->m_vBoxMax[1] + me->m_Frame.t[1] + 2.0f;
+        if ((o->m_vBoxMax[1] + o->m_Frame.t[1] - y0) * inv * x + y0
             < (obj->geometry->bboxMax[1] + obj->local.t[1]) * 10.0f) {
             p->m_afRate[0] = 0;
             p->m_nFlags &= ~1;
@@ -433,7 +433,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
 #undef hp
     if (p->m_nFlags) {
         p->m_Link.Set(u);
-        p->m_n1C = u->m_nKind;
+        p->m_nKind = u->m_nKind;
         if (u->m_dHostile != 0)
             u->m_dHostile = 86400.0;
         p->m_f74 = o->m_Frame.t[0];
@@ -462,7 +462,7 @@ void cmdr_AIFight::ClearPoints()
     m_bDD = true;
 }
 
-// The scan: every m_fE0 seconds each contact is checked again (Detect) and kept, lost or freed,
+// The scan: every m_fScanPeriod seconds each contact is checked again (Detect) and kept, lost or freed,
 // then every enemy unit not yet a contact is checked; between scans the contacts are moved by
 // their speed (a lost contact slows down).
 // Details: the scan period is random 0.7-1.3 s (x10 when no unit was within a sensor's range); a
@@ -471,26 +471,26 @@ void cmdr_AIFight::ClearPoints()
 // FUNCTION: SH3SIM 0x10017a30
 void cmdr_AIFight::vf30(float dt)
 {
-    m_fE4 += dt;
-    if (m_fE4 >= m_fE0) {
+    m_fSinceScan += dt;
+    if (m_fSinceScan >= m_fScanPeriod) {
         CAIPoint *p = m_pE8, *next;
         bool had = p != 0;                      // our name
-        m_bDC = false;
+        m_bTargetInRange = false;
         for (; p; p = next) {
             cmdr_AIUnit *u = (cmdr_AIUnit *)p->m_Link.m_pTarget;
             next = (CAIPoint *)p->next;
             if (u && SimAIEnemy(this, u)) {
-                u->m_nA0 = (int)this;
-                p->m_n18 = p->m_nFlags & 0xF;
+                u->m_nScanMark = (int)this;
+                p->m_nLastFlags = p->m_nFlags & 0xF;
                 p->m_nFlags = 0;
-                Detect(p, u, m_fE4);
+                Detect(p, u, m_fSinceScan);
                 if (p->m_nFlags & 0xF)
-                    p->m_f10 = 0;
+                    p->m_fUnseenTime = 0;
                 else {
-                    p->m_f10 = m_fE4 + p->m_f10;
-                    if (p->m_n18 && p->m_f10 < 3.0f)
-                        p->m_nFlags |= p->m_n18;
-                    else if (p->m_f10 < g_fLostContactTime)
+                    p->m_fUnseenTime = m_fSinceScan + p->m_fUnseenTime;
+                    if (p->m_nLastFlags && p->m_fUnseenTime < 3.0f)
+                        p->m_nFlags |= p->m_nLastFlags;
+                    else if (p->m_fUnseenTime < g_fLostContactTime)
                         p->m_nFlags |= 0x10;
                 }
                 if ((p->m_nC = SimAIState(p->m_nFlags)) > 0)
@@ -505,8 +505,8 @@ void cmdr_AIFight::vf30(float dt)
             cmdr_AIUnit *u = (cmdr_AIUnit *)it->m_nC;
             if (!u || !SimAIEnemy(this, u))
                 continue;
-            if (u->m_nA0 != (int)this) {
-                Detect(p, u, m_fE4);
+            if (u->m_nScanMark != (int)this) {
+                Detect(p, u, m_fSinceScan);
                 unsigned int f = p->m_nFlags;
                 if (f & 0xF) {
                     p->m_n10 = 0;
@@ -516,18 +516,18 @@ void cmdr_AIFight::vf30(float dt)
                     p = NewPoint();
                 }
             } else
-                u->m_nA0 = 0;
+                u->m_nScanMark = 0;
         }
         float k = 1.0f;
-        if (!m_bDC)
+        if (!m_bTargetInRange)
             k = 10.0f;
-        m_fE0 = SimRandom(0.7f, 1.3f) * k;
-        m_fE4 = 0;
+        m_fScanPeriod = SimRandom(0.7f, 1.3f) * k;
+        m_fSinceScan = 0;
         m_bDD = had || m_pE8;
     }
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
     for (CAIPoint *c = m_pE8; c; c = (CAIPoint *)c->next) {
-        if (m_fE4 != 0 || (c->m_nFlags & 0x10)) {
+        if (m_fSinceScan != 0 || (c->m_nFlags & 0x10)) {
             if (c->m_nFlags & 0x10) {
                 float v = -c->m_fSpeed;
                 if (v != 0) {
@@ -596,16 +596,16 @@ void cmdr_AIFight::vf31()
 void cmdr_AIFight::ReleaseUnits()
 {
     SSimAutoList *it;
-    for (it = m_pD8->m_pWeapons; it; it = (SSimAutoList *)it->next)
+    for (it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next)
         ((wpn_Cannon *)it->m_nC)->vf28(0);
     while (m_pUnits) {
         wpn_Cannon *g = (wpn_Cannon *)m_pUnits->m_nC;
-        g->m_b199 = true;
+        g->m_bDropOutOfSector = true;
         g->m_List.Remove();
-        g->m_List.Link((sAutoList **)&m_pD8->m_pWeapons);
+        g->m_List.Link((sAutoList **)&m_pArmament->m_pWeapons);
         g->vf28(0);
     }
-    for (it = m_pD8->m_pLights; it; it = (SSimAutoList *)it->next) {
+    for (it = m_pArmament->m_pLights; it; it = (SSimAutoList *)it->next) {
         wpn_Searchlight *l = (wpn_Searchlight *)it->m_nC;
         SimLightSweep(l, 0, 0.0f, 0.0523598753f);
         l->SetOn(false);
@@ -616,14 +616,14 @@ void cmdr_AIFight::ReleaseUnits()
 // FUNCTION: SH3SIM 0x100180d0
 void cmdr_AIFight::Assign(wpn_Cannon *g, float yaw, float pitch, float range, float delay)
 {
-    g->m_b199 = false;
+    g->m_bDropOutOfSector = false;
     g->vf28(1);
     g->OrderYaw(yaw);
     g->OrderPitch(pitch);
     g->SetTargetPoint(0, 0);
     g->SetAimOffset(0);
-    g->m_Pitch.m_f8 = 0;
-    g->m_Yaw.m_f8 = 0;
+    g->m_Pitch.m_fRest = 0;
+    g->m_Yaw.m_fRest = 0;
     g->SetFuze(range);
     g->Fire(3, 1, delay, 0);
     g->m_List.Remove();
@@ -646,38 +646,38 @@ void cmdr_AIFight::vf33()
     for (it = m_pUnits; it; it = next) {
         wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
         next = (SSimAutoList *)it->next;
-        if (!g->m_n19C && AIG_F(g->m_n16C) == 0) {
-            g->m_b199 = true;
+        if (!g->m_nRoundsOrdered && AIG_F(g->m_n16C) == 0) {
+            g->m_bDropOutOfSector = true;
             g->m_List.Remove();
-            g->m_List.Link((sAutoList **)&m_pD8->m_pWeapons);
+            g->m_List.Link((sAutoList **)&m_pArmament->m_pWeapons);
             g->vf28(0);
         }
     }
     if (!m_bDD)
         return;
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
-    for (it = m_pD8->m_pWeapons; it; it = (SSimAutoList *)it->next) {
+    for (it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next) {
         wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
-        if (g->m_n130 & 2)
+        if (g->m_nMode & 2)
             continue;
         CAIPoint *best = 0;
         CAIPoint *p = m_pE8;
         if (p) {
-            int cls = g->m_n134 == 1 ? 0 : (g->m_n138[5] == 0) + 1;
+            int cls = g->m_nGunType == 1 ? 0 : (g->m_nAmmoStore[5] == 0) + 1;
             int *prio = g_aAIFirePrio[m_nKind][cls];
             int bestPrio = -1;
             float bestTurn = 3.402823466e+38f;
             float bestDist = 3.402823466e+38f;
             for (; p; p = (CAIPoint *)p->next) {
-                if (!(p->m_nFlags & 1) || prio[p->m_n1C] < 0)
+                if (!(p->m_nFlags & 1) || prio[p->m_nKind] < 0)
                     continue;
-                if (bestTurn == 0 && bestPrio > prio[p->m_n1C])
+                if (bestTurn == 0 && bestPrio > prio[p->m_nKind])
                     continue;
                 float a;
-                if (g->CanBear(p->m_fAngle, g->m_Pitch.m_f0))
+                if (g->CanBear(p->m_fAngle, g->m_Pitch.m_fStart))
                     a = 0;
                 else {
-                    a = g->m_Yaw.m_f0 - p->m_fAngle;
+                    a = g->m_Yaw.m_fStart - p->m_fAngle;
                     if (a < 0)
                         a = -a;
                     if (!(a <= 3.1415925f))
@@ -685,11 +685,11 @@ void cmdr_AIFight::vf33()
                 }
                 if (bestTurn < a)
                     continue;
-                if (bestTurn == 0 && bestPrio == prio[p->m_n1C] && bestDist < p->m_fDist)
+                if (bestTurn == 0 && bestPrio == prio[p->m_nKind] && bestDist < p->m_fDist)
                     continue;
                 bestTurn = a;
                 best = p;
-                bestPrio = prio[p->m_n1C];
+                bestPrio = prio[p->m_nKind];
                 bestDist = p->m_fDist;
             }
         }
@@ -701,23 +701,23 @@ void cmdr_AIFight::vf33()
         float v[3];                             // one vector for the lead, the depth and the offset
         SimScale(v, &best->m_f8C, best->m_fSpeed);
         g->SetTargetPoint(&best->m_f74, v);
-        bool sub = best->m_n1C == 5;
+        bool sub = best->m_nKind == 5;
         int kind;
         if (!sub)
-            kind = g->m_n138[1] ? 0 : (g->m_n138[3] == 0) + 1;
-        else if (g->m_n134 == 0)
+            kind = g->m_nAmmoStore[1] ? 0 : (g->m_nAmmoStore[3] == 0) + 1;
+        else if (g->m_nGunType == 0)
             kind = 2;
-        else if (g->m_n138[5])
+        else if (g->m_nAmmoStore[5])
             kind = 2;
         else
-            kind = g->m_n138[3] != 0;
-        if (!g->m_n138[kind * 2 + 1])
+            kind = g->m_nAmmoStore[3] != 0;
+        if (!g->m_nAmmoStore[kind * 2 + 1])
             continue;
-        if (g->m_n1A0 != kind)
+        if (g->m_nAmmoType != kind)
             g->SelectAmmo(kind);
-        SSimAIWeapon *w = &g_SimAIWeapons[g->m_n134];
+        SSimAIWeapon *w = &g_SimAIWeapons[g->m_nGunType];
         if (best->m_fDist > w->fMaxFireRange) {
-            g->m_n19C = 0;
+            g->m_nRoundsOrdered = 0;
             continue;
         }
         if (kind == 2 && sub) {
@@ -730,35 +730,35 @@ void cmdr_AIFight::vf33()
             g->SetFuze(SimRandom(1.0f - e, 1.0f + e) * depth);
         } else
             g->SetFuze(0);
-        if (g->m_n19C && kind == g->m_n1A0)
+        if (g->m_nRoundsOrdered && kind == g->m_nAmmoType)
             continue;
         CSimUnit *tu = (CSimUnit *)((cmdr_AIUnit *)best->m_Link.m_pTarget)->m_Link.m_pTarget;
         v[0] = tu->m_Frame.r.m[0][2];
         v[1] = tu->m_Frame.r.m[1][2];
         v[2] = tu->m_Frame.r.m[2][2];
-        double r = SimRandom(tu->m_v10C[2], tu->m_v118[2]) * 0.45f;
+        double r = SimRandom(tu->m_vBoxMin[2], tu->m_vBoxMax[2]) * 0.45f;
         v[0] = (float)(v[0] * r);
         v[1] = (float)(v[1] * r);
         v[2] = (float)(v[2] * r);
         float nl = -tu->m_Frame.t[1];
-        float lo = !(nl > tu->m_v10C[1]) ? tu->m_v10C[1] : nl;
+        float lo = !(nl > tu->m_vBoxMin[1]) ? tu->m_vBoxMin[1] : nl;
 
-        v[1] = SimRandom(lo, tu->m_v118[1]);
+        v[1] = SimRandom(lo, tu->m_vBoxMax[1]);
         g->SetAimOffset(v);
-        g->m_Yaw.m_f8 = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
-        g->m_Pitch.m_f8 = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
-        int n = g->m_n178 < 10 ? g->m_n178 : 10;
-        float delay = g->m_n17C ? 0.0f : g->m_f180;
+        g->m_Yaw.m_fRest = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
+        g->m_Pitch.m_fRest = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
+        int n = g->m_nClipSize < 10 ? g->m_nClipSize : 10;
+        float delay = g->m_nClipLeft ? 0.0f : g->m_fReloadTime;
         g->Fire(-1, n, ((1.0f - m_fSkill) + 0.2f) * SimRandom(0.0f, w->fMaxFireWait) + delay, 0);
     }
-    if (!m_pD8->m_pLights)
+    if (!m_pArmament->m_pLights)
         return;
     if (!(s_pSimMan->m_fLight < 0.21f)) {
-        for (it = m_pD8->m_pLights; it; it = (SSimAutoList *)it->next)
+        for (it = m_pArmament->m_pLights; it; it = (SSimAutoList *)it->next)
             ((wpn_Searchlight *)it->m_nC)->SetOn(false);
         return;
     }
-    for (it = m_pD8->m_pLights; it; it = (SSimAutoList *)it->next) {
+    for (it = m_pArmament->m_pLights; it; it = (SSimAutoList *)it->next) {
         wpn_Searchlight *l = (wpn_Searchlight *)it->m_nC;
         CAIPoint *best = m_pE8;
         if (best && best->next) {
@@ -768,13 +768,13 @@ void cmdr_AIFight::vf33()
             for (CAIPoint *p = best; p; p = (CAIPoint *)p->next) {
                 if (!(p->m_fDist < 2000.0f))
                     continue;
-                if (bestTurn == 0 && bestPrio > g_aAILightPrio[p->m_n1C])
+                if (bestTurn == 0 && bestPrio > g_aAILightPrio[p->m_nKind])
                     continue;
                 float a;
-                if (l->CanBear(p->m_fAngle, l->m_Pitch.m_f0))
+                if (l->CanBear(p->m_fAngle, l->m_Pitch.m_fStart))
                     a = 0;
                 else {
-                    a = l->m_Yaw.m_f0 - p->m_fAngle;
+                    a = l->m_Yaw.m_fStart - p->m_fAngle;
                     if (a < 0)
                         a = -a;
                     if (!(a <= 3.1415925f))
@@ -782,11 +782,11 @@ void cmdr_AIFight::vf33()
                 }
                 if (bestTurn < a)
                     continue;
-                if (bestTurn == 0 && bestPrio == g_aAILightPrio[p->m_n1C] && bestDist < p->m_fDist)
+                if (bestTurn == 0 && bestPrio == g_aAILightPrio[p->m_nKind] && bestDist < p->m_fDist)
                     continue;
                 bestTurn = a;
                 best = p;
-                bestPrio = g_aAILightPrio[p->m_n1C];
+                bestPrio = g_aAILightPrio[p->m_nKind];
                 bestDist = p->m_fDist;
             }
         }
@@ -796,7 +796,7 @@ void cmdr_AIFight::vf33()
             continue;
         }
         float range = 0, speed = 0;
-        if (best->m_n1C != 5 && !(best->m_nFlags & 1)) {
+        if (best->m_nKind != 5 && !(best->m_nFlags & 1)) {
             range = 0.785398126f;
             speed = SimRandom(0.0f, 0.0523598753f) + 0.0261799377f;
             if (best->m_nFlags & 0xF) {
@@ -842,9 +842,9 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
     SimWrap(&yaw, 0.0f, 6.283185f);
     if (range == 0)
         range = SimRandom(250.0f, 350.0f);
-    for (SSimAutoList *it = m_pD8->m_pWeapons; it; it = (SSimAutoList *)it->next) {
+    for (SSimAutoList *it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next) {
         wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
-        if (!(g->m_n130 & 2) && g->m_n138[7]) {
+        if (!(g->m_nMode & 2) && g->m_nAmmoStore[7]) {
             float pitch = g->vf33(dist, range);
             if (g->CanBear(yaw, pitch)) {
                 Assign(g, yaw, pitch, SimFastSqrt(dist * dist + range * range), delay);

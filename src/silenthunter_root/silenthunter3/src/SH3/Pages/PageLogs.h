@@ -14,6 +14,6 @@ public:
 
     MenuControl* m_buttons[6];      // +0x108  0x06000001..0x06000006
     MenuItem* m_120;                // +0x120  0x06000008
-    MenuItem* m_124;                // +0x124  0x06000007
-    MenuItem* m_128;                // +0x128  0x0600000a
+    MenuItem* m_backButton;         // +0x124  0x06000007
+    MenuItem* m_backHighlight;      // +0x128  0x0600000a
 };

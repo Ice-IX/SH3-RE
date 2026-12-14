@@ -80,8 +80,8 @@ static int StabPortParse(const char *s, int renown, int *out)
         out[n] = vals[n + 2];
     return 1;
 }
-// A3-G1-17: the hit counter (m_1feaa0) a loaded save brought in.  The barracks page keeps its own "hits at the last
-// morale update" (CPageBarracks::m_2624), which is neither saved nor reset, so with a non-zero morale gain per hit
+// A3-G1-17: the hit counter (m_patrolHits) a loaded save brought in.  The barracks page keeps its own "hits at the last
+// morale update" (CPageBarracks::m_nLastTorpHits), which is neither saved nor reset, so with a non-zero morale gain per hit
 // every load would pay the save's hits again.  With the fix on GetValue1feaa0 counts from the load.
 static int s_stabHitBase = 0;
 // sh3.exe globals of other TUs used below
@@ -467,9 +467,9 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     m_assignQual = false;
     m_promotions = 0;
     m_sim = (CGameSim *)owner;
-    m_1da364 = false;
+    m_reportFlagsFound = false;
     m_1da368 = GetLibrary(0x2ab52f64);
-    m_1da360 = 0;
+    m_reportFlags = 0;
     m_281834 = 0;
     strcpy(m_e0[0], "NULL");
     strcpy(m_e0[1], "NULL");
@@ -481,7 +481,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
             src->Register(this);
     }
 
-    m_1fea58 = 0;
+    m_reportState = 0;
     m_bSilentRunning = false;
     for (i = 0; i < 11; i++) {
         m_030[i] = 0;
@@ -595,13 +595,13 @@ void CGameInfo::SavePatrolsSection(int idx, int career, CIniFile *ini, bool keep
     ini->SetPrivateProfileInt(section, "WarShipsSunkNb", m_patrols[career][idx].m_warShipsSunkNb, 0);
 
     int warSunk[14] = {
-        m_patrols[career][idx].m_088[0], m_patrols[career][idx].m_088[1],
-        m_patrols[career][idx].m_088[2], m_patrols[career][idx].m_088[3],
-        m_patrols[career][idx].m_088[4], m_patrols[career][idx].m_088[5],
-        m_patrols[career][idx].m_088[6], m_patrols[career][idx].m_088[7],
-        m_patrols[career][idx].m_088[8], m_patrols[career][idx].m_088[9],
-        m_patrols[career][idx].m_088[10], m_patrols[career][idx].m_088[11],
-        m_patrols[career][idx].m_088[12], m_patrols[career][idx].m_088[13]
+        m_patrols[career][idx].m_warShipsSunkByClass[0], m_patrols[career][idx].m_warShipsSunkByClass[1],
+        m_patrols[career][idx].m_warShipsSunkByClass[2], m_patrols[career][idx].m_warShipsSunkByClass[3],
+        m_patrols[career][idx].m_warShipsSunkByClass[4], m_patrols[career][idx].m_warShipsSunkByClass[5],
+        m_patrols[career][idx].m_warShipsSunkByClass[6], m_patrols[career][idx].m_warShipsSunkByClass[7],
+        m_patrols[career][idx].m_warShipsSunkByClass[8], m_patrols[career][idx].m_warShipsSunkByClass[9],
+        m_patrols[career][idx].m_warShipsSunkByClass[10], m_patrols[career][idx].m_warShipsSunkByClass[11],
+        m_patrols[career][idx].m_warShipsSunkByClass[12], m_patrols[career][idx].m_warShipsSunkByClass[13]
     };
     char warKeys[14][50] = {
         "PatrolCraftSunkNb", "CorvetteSunkNb", "FrigateSunkNb", "DestroyerEscortSunkNb",
@@ -622,8 +622,8 @@ void CGameInfo::SavePatrolsSection(int idx, int career, CIniFile *ini, bool keep
     ini->SetPrivateProfileInt(section, "MerchantShipsSunkNb", m_patrols[career][idx].m_merchantShipsSunkNb, 0);
     char merchantKeys[4][50] = { "SupplyShipNb", "FuelTankerNb", "CargoShipNb", "TroopTransportNb" };
     for (k = 0; k < 4; k++) {
-        ini->SetPrivateProfileInt(section, merchantKeys[k], m_patrols[career][idx].m_289c[k], 0);
-        for (l = 0; l < STAB_SEL(StabClamp(m_patrols[career][idx].m_289c[k], 0, 20), m_patrols[career][idx].m_289c[k]); l++) {   // SIM-214
+        ini->SetPrivateProfileInt(section, merchantKeys[k], m_patrols[career][idx].m_merchantShipsSunkByClass[k], 0);
+        for (l = 0; l < STAB_SEL(StabClamp(m_patrols[career][idx].m_merchantShipsSunkByClass[k], 0, 20), m_patrols[career][idx].m_merchantShipsSunkByClass[k]); l++) {   // SIM-214
             sprintf(key, "MerchantShipsSide%d_%d", k, l);
             ini->SetPrivateProfileInt(section, key, m_patrols[career][idx].m_merchantShipsSide[k][l], 0);
             sprintf(key, "ClassNameMerchant%d_%d", k, l);
@@ -631,14 +631,14 @@ void CGameInfo::SavePatrolsSection(int idx, int career, CIniFile *ini, bool keep
         }
     }
 
-    ini->SetPrivateProfileInt(section, "PlanesDownNb", m_patrols[career][idx].m_5f00[0], 0);
+    ini->SetPrivateProfileInt(section, "PlanesDownNb", m_patrols[career][idx].m_planesDownAndCasualties[0], 0);
     char aircraftKeys[7][50] = {
         "FighterAircraftNb", "BomberAircraftNb", "DiveBomberAircraftNb", "TorpedoBomberAircraftNb",
         "ScoutAircraftNb", "HelicopterNb", "AirENVIRONMENTALNb"
     };
     for (m = 0; m < 7; m++) {
-        ini->SetPrivateProfileInt(section, aircraftKeys[m], m_patrols[career][idx].m_334c[m], 0);
-        for (n = 0; n < STAB_SEL(StabClamp(m_patrols[career][idx].m_334c[m], 0, 20), m_patrols[career][idx].m_334c[m]); n++) {   // SIM-214
+        ini->SetPrivateProfileInt(section, aircraftKeys[m], m_patrols[career][idx].m_aircraftDownByClass[m], 0);
+        for (n = 0; n < STAB_SEL(StabClamp(m_patrols[career][idx].m_aircraftDownByClass[m], 0, 20), m_patrols[career][idx].m_aircraftDownByClass[m]); n++) {   // SIM-214
             sprintf(key, "AircraftSide%d_%d", m, n);
             ini->SetPrivateProfileInt(section, key, m_patrols[career][idx].m_aircraftSide[m][n], 0);
             sprintf(key, "ClassNameAircraft%d_%d", m, n);
@@ -646,30 +646,30 @@ void CGameInfo::SavePatrolsSection(int idx, int career, CIniFile *ini, bool keep
         }
     }
 
-    ini->SetPrivateProfileYesNo(section, "CompletedPatrol", m_patrols[career][idx].m_2898, 0);
+    ini->SetPrivateProfileYesNo(section, "CompletedPatrol", m_patrols[career][idx].m_completedPatrol, 0);
     ini->SetPrivateProfileYesNo(section, "PatrolGridObjCompleted", m_patrols[career][idx].m_patrolGridObjCompleted, 0);
     ini->SetPrivateProfileYesNo(section, "ReachGridObjCompleted", m_patrols[career][idx].m_reachGridObjCompleted, 0);
-    ini->SetPrivateProfileInt(section, "OffDead", m_patrols[career][idx].m_5f00[1], 0);
-    ini->SetPrivateProfileInt(section, "PODead", m_patrols[career][idx].m_5f00[2], 0);
-    ini->SetPrivateProfileInt(section, "SeamenDead", m_patrols[career][idx].m_5f00[3], 0);
-    ini->SetPrivateProfileInt(section, "OffWounded", m_patrols[career][idx].m_5f00[4], 0);
-    ini->SetPrivateProfileInt(section, "POWounded", m_patrols[career][idx].m_5f00[5], 0);
-    ini->SetPrivateProfileInt(section, "SeamenWounded", m_patrols[career][idx].m_5f00[6], 0);
-    ini->SetPrivateProfileInt(section, "NbMedalsWounded", m_patrols[career][idx].m_5f1c[6], 0);
-    ini->SetPrivateProfileInt(section, "NbMedalsUboat", m_patrols[career][idx].m_5f1c[5], 0);
-    ini->SetPrivateProfileInt(section, "NbMedalsFront", m_patrols[career][idx].m_5f1c[4], 0);
-    ini->SetPrivateProfileInt(section, "NbMedalsKnights", m_patrols[career][idx].m_5f1c[3], 0);
-    ini->SetPrivateProfileInt(section, "NbMedalsGerman", m_patrols[career][idx].m_5f1c[2], 0);
-    ini->SetPrivateProfileInt(section, "NbMedals1stCross", m_patrols[career][idx].m_5f1c[1], 0);
-    ini->SetPrivateProfileInt(section, "NbMedals2ndCross", m_patrols[career][idx].m_5f1c[0], 0);
-    ini->SetPrivateProfileInt(section, "PromotionsNb", m_patrols[career][idx].m_5f38, 0);
-    ini->SetPrivateProfileYesNo(section, "AssignQual", m_patrols[career][idx].m_5f40, 0);
+    ini->SetPrivateProfileInt(section, "OffDead", m_patrols[career][idx].m_planesDownAndCasualties[1], 0);
+    ini->SetPrivateProfileInt(section, "PODead", m_patrols[career][idx].m_planesDownAndCasualties[2], 0);
+    ini->SetPrivateProfileInt(section, "SeamenDead", m_patrols[career][idx].m_planesDownAndCasualties[3], 0);
+    ini->SetPrivateProfileInt(section, "OffWounded", m_patrols[career][idx].m_planesDownAndCasualties[4], 0);
+    ini->SetPrivateProfileInt(section, "POWounded", m_patrols[career][idx].m_planesDownAndCasualties[5], 0);
+    ini->SetPrivateProfileInt(section, "SeamenWounded", m_patrols[career][idx].m_planesDownAndCasualties[6], 0);
+    ini->SetPrivateProfileInt(section, "NbMedalsWounded", m_patrols[career][idx].m_nbMedals[6], 0);
+    ini->SetPrivateProfileInt(section, "NbMedalsUboat", m_patrols[career][idx].m_nbMedals[5], 0);
+    ini->SetPrivateProfileInt(section, "NbMedalsFront", m_patrols[career][idx].m_nbMedals[4], 0);
+    ini->SetPrivateProfileInt(section, "NbMedalsKnights", m_patrols[career][idx].m_nbMedals[3], 0);
+    ini->SetPrivateProfileInt(section, "NbMedalsGerman", m_patrols[career][idx].m_nbMedals[2], 0);
+    ini->SetPrivateProfileInt(section, "NbMedals1stCross", m_patrols[career][idx].m_nbMedals[1], 0);
+    ini->SetPrivateProfileInt(section, "NbMedals2ndCross", m_patrols[career][idx].m_nbMedals[0], 0);
+    ini->SetPrivateProfileInt(section, "PromotionsNb", m_patrols[career][idx].m_promotionsNb, 0);
+    ini->SetPrivateProfileYesNo(section, "AssignQual", m_patrols[career][idx].m_assignQual, 0);
     ini->SetPrivateProfileInt(section, "Flotilla", m_patrols[career][idx].m_flotilla, 0);
-    ini->SetPrivateProfileInt(section, "NbDaysInBase", m_patrols[career][idx].m_6dd4, 0);
-    ini->SetPrivateProfileFloat(section, "HullIntegrity", m_patrols[career][idx].m_5f44, 0);
+    ini->SetPrivateProfileInt(section, "NbDaysInBase", m_patrols[career][idx].m_nbDaysInBase, 0);
+    ini->SetPrivateProfileFloat(section, "HullIntegrity", m_patrols[career][idx].m_hullIntegrity, 0);
     ini->SetPrivateProfileFloat(section, "DeltaRenown", m_patrols[career][idx].m_renown, 0);
     ini->SetPrivateProfileInt(section, "NbSaves", m_patrols[career][idx].m_nSaves, 0);
-    ini->SetPrivateProfileYesNo(section, "ChangedRank", m_patrols[career][idx].m_6dd0, 0);
+    ini->SetPrivateProfileYesNo(section, "ChangedRank", m_patrols[career][idx].m_changedRank, 0);
     unsigned short cwd[130] = { 0 };    // (sic: zeroed as 130 words, unused)
     GetCurrentDirectoryA(260, (char *)cwd);
     ini->SaveFile(true);
@@ -781,46 +781,46 @@ void CGameInfo::ResetPatrol(int career, int idx)
     m_patrols[career][idx].m_070[3] = 0;
     m_patrols[career][idx].m_070[4] = 0;
     m_patrols[career][idx].m_070[5] = 0;
-    m_patrols[career][idx].m_5f00[0] = 0;
-    m_patrols[career][idx].m_5f00[1] = 0;
-    m_patrols[career][idx].m_5f00[2] = 0;
-    m_patrols[career][idx].m_5f00[3] = 0;
+    m_patrols[career][idx].m_planesDownAndCasualties[0] = 0;
+    m_patrols[career][idx].m_planesDownAndCasualties[1] = 0;
+    m_patrols[career][idx].m_planesDownAndCasualties[2] = 0;
+    m_patrols[career][idx].m_planesDownAndCasualties[3] = 0;
     m_patrols[career][idx].m_flotilla = 0;
-    m_patrols[career][idx].m_5f00[4] = 0;
-    m_patrols[career][idx].m_5f00[5] = 0;
-    m_patrols[career][idx].m_5f00[6] = 0;
+    m_patrols[career][idx].m_planesDownAndCasualties[4] = 0;
+    m_patrols[career][idx].m_planesDownAndCasualties[5] = 0;
+    m_patrols[career][idx].m_planesDownAndCasualties[6] = 0;
     int i, j;
     for (i = 0; i < 7; i++)
-        m_patrols[career][idx].m_5f1c[i] = 0;
-    m_patrols[career][idx].m_5f38 = 0;
-    m_patrols[career][idx].m_5f40 = 0;
+        m_patrols[career][idx].m_nbMedals[i] = 0;
+    m_patrols[career][idx].m_promotionsNb = 0;
+    m_patrols[career][idx].m_assignQual = 0;
     m_patrols[career][idx].m_nSaves = -1;
-    m_patrols[career][idx].m_6dd4 = 0;
-    m_patrols[career][idx].m_088[0] = 0;
-    m_patrols[career][idx].m_088[1] = 0;
-    m_patrols[career][idx].m_088[2] = 0;
-    m_patrols[career][idx].m_088[3] = 0;
-    m_patrols[career][idx].m_088[4] = 0;
-    m_patrols[career][idx].m_088[5] = 0;
-    m_patrols[career][idx].m_088[6] = 0;
-    m_patrols[career][idx].m_088[7] = 0;
-    m_patrols[career][idx].m_088[8] = 0;
-    m_patrols[career][idx].m_088[9] = 0;
-    m_patrols[career][idx].m_088[10] = 0;
-    m_patrols[career][idx].m_088[11] = 0;
-    m_patrols[career][idx].m_088[12] = 0;
-    m_patrols[career][idx].m_088[13] = 0;
+    m_patrols[career][idx].m_nbDaysInBase = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[0] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[1] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[2] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[3] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[4] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[5] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[6] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[7] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[8] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[9] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[10] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[11] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[12] = 0;
+    m_patrols[career][idx].m_warShipsSunkByClass[13] = 0;
     for (i = 0; i < 14; i++)
         for (j = 0; j < 20; j++)
             m_patrols[career][idx].m_0c0[i][j] = -100;
     for (i = 0; i < 4; i++)
-        m_patrols[career][idx].m_289c[i] = 0;
+        m_patrols[career][idx].m_merchantShipsSunkByClass[i] = 0;
     for (i = 0; i < 7; i++)
-        m_patrols[career][idx].m_334c[i] = 0;
+        m_patrols[career][idx].m_aircraftDownByClass[i] = 0;
     m_patrols[career][idx].m_nSaves = 0;
-    m_patrols[career][idx].m_5f44 = 100.0f;
+    m_patrols[career][idx].m_hullIntegrity = 100.0f;
     m_patrols[career][idx].m_renown = 0;
-    m_patrols[career][idx].m_6dd0 = 0;
+    m_patrols[career][idx].m_changedRank = 0;
 }
 
 // Loads the naval academy exam results of the current player.
@@ -941,7 +941,7 @@ void CGameInfo::LoadCrewFile(int, const char *file)
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;
-        g_crew[i].m_ac = false;
+        g_crew[i].m_needsRest = false;
         g_crew[i].m_morale = g_crewIni_a.GetPrivateProfileFloat(sec, "Morale", 0);
         g_crew[i].m_fatigue = g_crewIni_a.GetPrivateProfileFloat(sec, "Fatigue", 0);
         g_crew[i].m_healthStatus = g_crewIni_a.GetPrivateProfileInt(sec, "HealthStatus", 0);
@@ -1067,7 +1067,7 @@ void CGameInfo::SaveCrewFile(int, const char *file)
 // FUNCTION: SH3 0x004e10e0
 void CGameInfo::ResetPatrolState()
 {
-    m_281830 = 0;
+    m_playerSub = 0;
     m_1d9cf7 = false;
     m_1fea64 = false;
     g_lastHull = 200.0f;
@@ -1078,11 +1078,11 @@ void CGameInfo::ResetPatrolState()
     m_1fea6c = 0;
     m_1fea78 = 0;
     m_1fea60 = 0;
-    m_1da35c = false;
-    m_1fea70 = 0;
-    m_1feaa0 = 0; s_stabHitBase = 0;   // A3-G1-17
+    m_patrolCompleted = false;
+    m_unreportedHits = 0;
+    m_patrolHits = 0; s_stabHitBase = 0;   // A3-G1-17
     m_1fea84 = 0;
-    m_1fea88 = 0;
+    m_enemyContacts = 0;
     m_1fea8c = false;
     m_1fead5 = false;
     m_1fea94 = false;
@@ -1092,8 +1092,8 @@ void CGameInfo::ResetPatrolState()
     m_1feac4 = 0;
     m_bTorpedoFired = false;
     m_bLaunchRequest = false;
-    m_1feac8 = false;
-    m_1feac9 = false;
+    m_torpedoFiredLatch = false;
+    m_launchRequestLatch = false;
     m_1fea98 = 0;
     m_1fea9c = 0;
     m_1feac0 = 0;
@@ -1105,12 +1105,12 @@ void CGameInfo::ResetPatrolState()
     m_1feab0 = 0;
     m_1fead0 = false;
     m_1fead1 = false;
-    m_1fead2 = false;
+    m_warshipClose = false;
     m_1fead3 = false;
-    m_1fead4 = false;
+    m_shipClose = false;
     m_1feacb = false;
-    m_1feacd = false;
-    m_1feacc = false;
+    m_atPeriscopeDepth = false;
+    m_periscopeDepthReported = false;
     m_1feacf = false;
     m_1feace = false;
     for (i = 0; i < 6; i++)
@@ -1223,7 +1223,7 @@ void SaveCrewTemplate(const char *file)
 // FUNCTION: SH3 0x004e1a00
 void CGameInfo::GetValue1feaa0(int *out)
 {
-    *out = STAB_FIX(FixTorpedoHitMorale) ? m_1feaa0 - s_stabHitBase : m_1feaa0; }   // A3-G1-17: hits since the load (see s_stabHitBase)
+    *out = STAB_FIX(FixTorpedoHitMorale) ? m_patrolHits - s_stabHitBase : m_patrolHits; }   // A3-G1-17: hits since the load (see s_stabHitBase)
 // FUNCTION: SH3 0x004e1a10
 bool CGameInfo::OnCollision(SColPair *) { return false; } bool CGameInfo::OnImpact(STerrainHit *) { return false; }   // the listener's defaults overridden out of line; in sh3.exe OnImpact and PageEffects.obj's IExplosive::OnHit / OnCollision / OnImpact (vtable 0x523490) fold into OnCollision
 // FUNCTION: SH3 0x004e1a20
@@ -1285,7 +1285,7 @@ void CGameInfo::UpdateGauge2(float f, int idx, int *cntEq, int *cntLE, int *cntG
 // FUNCTION: SH3 0x004e1c00
 void CGameInfo::UpdateHull(CGameSim *sim, int *cntEq, int *cntGE, int *cntLT, int a, int *out, int)
 {
-    ColisionableObject *hull = (ColisionableObject *)((sRuntimeInstance *)PlayerUnit(sim)->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0);
+    ColisionableObject *hull = (ColisionableObject *)((sRuntimeInstance *)PlayerUnit(sim)->renderControllers)->FindByID(0, COLOBJECT_CLASSID, 0);
     if (!hull)
         return;
     m_hull = hull->m_fHitPoints;
@@ -1325,9 +1325,9 @@ bool CGameInfo::UpdateEnemyContacts()
                 n++;
         }
     }
-    if (m_1fea88 == n)
+    if (m_enemyContacts == n)
         return false;
-    m_1fea88 = n;
+    m_enemyContacts = n;
     return n > 0;
 }
 
@@ -1359,14 +1359,14 @@ void CGameInfo::CountDamage(CGameSim *sim, int flood, int *compartments, int *dm
     if (!flood) {
         for (SSimAutoList *n = unit->SSimArmament::m_pWeapons; n; n = (SSimAutoList *)n->next) {
             wpn_Cannon *r = (wpn_Cannon *)n->m_pCtl;
-            if (r->m_n138[1]) { if (!r->m_n134) *dmgA += r->m_n138[1]; else *dmgB += r->m_n138[1]; }
-            if (r->m_n138[3]) { if (!r->m_n134) *dmgA += r->m_n138[3]; else *dmgB += r->m_n138[3]; }
-            if (r->m_n138[5]) { if (!r->m_n134) *dmgA += r->m_n138[5]; else *dmgB += r->m_n138[5]; }
-            if (r->m_n138[7]) { if (!r->m_n134) *dmgA += r->m_n138[7]; else *dmgB += r->m_n138[7]; }
+            if (r->m_nAmmoStore[1]) { if (!r->m_nGunType) *dmgA += r->m_nAmmoStore[1]; else *dmgB += r->m_nAmmoStore[1]; }
+            if (r->m_nAmmoStore[3]) { if (!r->m_nGunType) *dmgA += r->m_nAmmoStore[3]; else *dmgB += r->m_nAmmoStore[3]; }
+            if (r->m_nAmmoStore[5]) { if (!r->m_nGunType) *dmgA += r->m_nAmmoStore[5]; else *dmgB += r->m_nAmmoStore[5]; }
+            if (r->m_nAmmoStore[7]) { if (!r->m_nGunType) *dmgA += r->m_nAmmoStore[7]; else *dmgB += r->m_nAmmoStore[7]; }
         }
     }
     for (int k = 0; k < 2; k++) {
-        for (int i = 0; i < unit->m_pWeapons->m_Banks[k].m_n0; i++)
+        for (int i = 0; i < unit->m_pWeapons->m_Banks[k].m_nSlots; i++)
             if (unit->m_pWeapons->m_Banks[k].m_ppSlots[i])
                 compartments[k]++;
     }
@@ -1439,12 +1439,12 @@ void CGameInfo::GetHullMessage(int *out, int a, int b, int)
     int k = (a == 2 && b == 1) ? 4 : b + a * 2;
     *out = k + 0x16;
     if (m_1fea68 == 0) {
-        m_1fea70 = 0;
+        m_unreportedHits = 0;
         m_1fea6c = 0;
         m_1fea78 = 0;
         return;
     }
-    m_1fea70--;
+    m_unreportedHits--;
     m_1fea78 = m_1fea6c;
 }
 // Periscope depth: the boat's m_74 depth value + m_94 above -1.2.
@@ -1626,25 +1626,25 @@ void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
         }
         u = (CDestroyedUnit *)u->next;
     }
-    m_patrols[career][patrol].m_088[0] = nType0;
-    m_patrols[career][patrol].m_088[1] = nType1;
-    m_patrols[career][patrol].m_088[2] = nType2;
-    m_patrols[career][patrol].m_088[3] = nType3;
-    m_patrols[career][patrol].m_088[4] = nType4;
-    m_patrols[career][patrol].m_088[5] = nType5;
-    m_patrols[career][patrol].m_088[6] = nType6;
-    m_patrols[career][patrol].m_088[7] = nType7;
-    m_patrols[career][patrol].m_088[8] = nType8;
-    m_patrols[career][patrol].m_088[9] = nType9;
-    m_patrols[career][patrol].m_088[10] = nType10;
-    m_patrols[career][patrol].m_088[11] = nType11;
-    m_patrols[career][patrol].m_088[12] = nType12;
-    m_patrols[career][patrol].m_088[13] = nType13;
+    m_patrols[career][patrol].m_warShipsSunkByClass[0] = nType0;
+    m_patrols[career][patrol].m_warShipsSunkByClass[1] = nType1;
+    m_patrols[career][patrol].m_warShipsSunkByClass[2] = nType2;
+    m_patrols[career][patrol].m_warShipsSunkByClass[3] = nType3;
+    m_patrols[career][patrol].m_warShipsSunkByClass[4] = nType4;
+    m_patrols[career][patrol].m_warShipsSunkByClass[5] = nType5;
+    m_patrols[career][patrol].m_warShipsSunkByClass[6] = nType6;
+    m_patrols[career][patrol].m_warShipsSunkByClass[7] = nType7;
+    m_patrols[career][patrol].m_warShipsSunkByClass[8] = nType8;
+    m_patrols[career][patrol].m_warShipsSunkByClass[9] = nType9;
+    m_patrols[career][patrol].m_warShipsSunkByClass[10] = nType10;
+    m_patrols[career][patrol].m_warShipsSunkByClass[11] = nType11;
+    m_patrols[career][patrol].m_warShipsSunkByClass[12] = nType12;
+    m_patrols[career][patrol].m_warShipsSunkByClass[13] = nType13;
     m_patrols[career][patrol].m_tonnage = m_patrols[career][patrol].m_warshipTonnageSunk + m_patrols[career][patrol].m_merchantTonnageSunk;
     m_patrols[career][patrol].m_merchantShipsSunkNb = nMerchants;
     m_patrols[career][patrol].m_warShipsSunkNb = nWarships;
     m_patrols[career][patrol].m_kills = nWarships + nMerchants;
-    m_patrols[career][patrol].m_5f00[0] = nPlanes;
+    m_patrols[career][patrol].m_planesDownAndCasualties[0] = nPlanes;
     if (sim->m_units->m_bGridReached) {   // objective bonuses: reached the patrol grid, patrolled it, completed the patrol
         float bonus = realism * m_renownReachGridObjCompleted;
         renown = (float)(renown + bonus);
@@ -1657,12 +1657,12 @@ void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
         m_careers[career][patrol].m_experience += (float)bonus;           // and stores m_experience without the lea'd address
     }
     m_patrols[career][patrol].m_patrolGridObjCompleted = sim->m_units->m_bGridDone;
-    if (m_1da35c && (m_patrols[career][patrol].m_merchantShipsSunkNb || m_patrols[career][patrol].m_warShipsSunkNb || m_patrols[career][patrol].m_5f00[0])) {
+    if (m_patrolCompleted && (m_patrols[career][patrol].m_merchantShipsSunkNb || m_patrols[career][patrol].m_warShipsSunkNb || m_patrols[career][patrol].m_planesDownAndCasualties[0])) {
         float bonus = realism * m_renownCompletedPatrol;
         renown = (float)(renown + bonus);
         m_careers[career][patrol].m_experience += bonus;
     }
-    m_patrols[career][patrol].m_2898 = m_1da35c;
+    m_patrols[career][patrol].m_completedPatrol = m_patrolCompleted;
     m_patrols[career][patrol].m_renown = renown;
     g_PlayerRenown += m_patrols[career][patrol].m_renown;
     g_playerExperience = m_careers[career][patrol].m_experience;
@@ -1677,20 +1677,20 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
     int career = m_curCareer;
     CheckIndex(career, patrol, "UpdateRenownForTest");
     int nWarType[14];
-    nWarType[0] = m_patrols[career][patrol].m_088[0];
-    nWarType[1] = m_patrols[career][patrol].m_088[1];
-    nWarType[2] = m_patrols[career][patrol].m_088[2];
-    nWarType[3] = m_patrols[career][patrol].m_088[3];
-    nWarType[4] = m_patrols[career][patrol].m_088[4];
-    nWarType[5] = m_patrols[career][patrol].m_088[5];
-    nWarType[6] = m_patrols[career][patrol].m_088[6];
-    nWarType[7] = m_patrols[career][patrol].m_088[7];
-    nWarType[8] = m_patrols[career][patrol].m_088[8];
-    nWarType[9] = m_patrols[career][patrol].m_088[9];
-    nWarType[10] = m_patrols[career][patrol].m_088[10];
-    nWarType[11] = m_patrols[career][patrol].m_088[11];
-    nWarType[12] = m_patrols[career][patrol].m_088[12];
-    nWarType[13] = m_patrols[career][patrol].m_088[13];
+    nWarType[0] = m_patrols[career][patrol].m_warShipsSunkByClass[0];
+    nWarType[1] = m_patrols[career][patrol].m_warShipsSunkByClass[1];
+    nWarType[2] = m_patrols[career][patrol].m_warShipsSunkByClass[2];
+    nWarType[3] = m_patrols[career][patrol].m_warShipsSunkByClass[3];
+    nWarType[4] = m_patrols[career][patrol].m_warShipsSunkByClass[4];
+    nWarType[5] = m_patrols[career][patrol].m_warShipsSunkByClass[5];
+    nWarType[6] = m_patrols[career][patrol].m_warShipsSunkByClass[6];
+    nWarType[7] = m_patrols[career][patrol].m_warShipsSunkByClass[7];
+    nWarType[8] = m_patrols[career][patrol].m_warShipsSunkByClass[8];
+    nWarType[9] = m_patrols[career][patrol].m_warShipsSunkByClass[9];
+    nWarType[10] = m_patrols[career][patrol].m_warShipsSunkByClass[10];
+    nWarType[11] = m_patrols[career][patrol].m_warShipsSunkByClass[11];
+    nWarType[12] = m_patrols[career][patrol].m_warShipsSunkByClass[12];
+    nWarType[13] = m_patrols[career][patrol].m_warShipsSunkByClass[13];
     float renown = 0;
     m_patrols[career][patrol].m_warshipTonnageSunk = 0;
     int nWarships = 0;
@@ -1711,8 +1711,8 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
     m_patrols[career][patrol].m_merchantTonnageSunk = 0;
     int nMerchants = 0;
     for (m = 0; m < 4; m++) {
-        nMerchants += m_patrols[career][patrol].m_289c[m];
-        for (mi = 0; mi < m_patrols[career][patrol].m_289c[m]; mi++) {
+        nMerchants += m_patrols[career][patrol].m_merchantShipsSunkByClass[m];
+        for (mi = 0; mi < m_patrols[career][patrol].m_merchantShipsSunkByClass[m]; mi++) {
             CPlatform *pl = sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameMerchant[m][mi]);
             if (pl) {
                 renown += m_sideRenown[m_patrols[career][patrol].m_merchantShipsSide[m][mi]] * pl->m_fRenown;
@@ -1725,8 +1725,8 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
     float planeTonnage = 0;
     int nPlanes = 0;
     for (a = 0; a < 7; a++) {
-        nPlanes += m_patrols[career][patrol].m_334c[a];
-        for (ai = 0; ai < m_patrols[career][patrol].m_334c[a]; ai++) {
+        nPlanes += m_patrols[career][patrol].m_aircraftDownByClass[a];
+        for (ai = 0; ai < m_patrols[career][patrol].m_aircraftDownByClass[a]; ai++) {
             CPlatform *pl = sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameAircraft[a][ai]);
             if (pl) {
                 renown += m_sideRenown[m_patrols[career][patrol].m_aircraftSide[a][ai]] * pl->m_fRenown;
@@ -1740,7 +1740,7 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
     m_patrols[career][patrol].m_merchantShipsSunkNb = nMerchants;
     m_patrols[career][patrol].m_warShipsSunkNb = nWarships;
     m_patrols[career][patrol].m_kills = nMerchants + nWarships;
-    m_patrols[career][patrol].m_5f00[0] = nPlanes;
+    m_patrols[career][patrol].m_planesDownAndCasualties[0] = nPlanes;
     if (m_patrols[career][patrol].m_reachGridObjCompleted) {
         renown += m_renownReachGridObjCompleted;
         m_careers[career][patrol].m_experience += m_renownReachGridObjCompleted;
@@ -1749,7 +1749,7 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
         renown += m_renownPatrolGridObjCompleted;
         m_careers[career][patrol].m_experience += m_renownPatrolGridObjCompleted;
     }
-    if (m_patrols[career][patrol].m_2898) {
+    if (m_patrols[career][patrol].m_completedPatrol) {
         renown += m_renownCompletedPatrol;
         m_careers[career][patrol].m_experience = m_careers[career][patrol].m_experience + m_renownCompletedPatrol;
     }
@@ -1780,18 +1780,18 @@ void CGameInfo::EvolvePlayerRank(bool inCareer)
         else if (g_PlayerRenown > m_rankRenown[0])
             rank = 11;
         if (rank > g_PlayerRank) {
-            m_patrols[career][patrol].m_6dd0 = true;
+            m_patrols[career][patrol].m_changedRank = true;
             g_PlayerRank = rank;
         }
     } else {
     if (g_PlayerRenown > m_rankRenown[0] && g_PlayerRenown <= m_rankRenown[1]) {
         if (g_PlayerRank != 11)
-            m_patrols[career][patrol].m_6dd0 = true;
+            m_patrols[career][patrol].m_changedRank = true;
         g_PlayerRank = 11;
     }
     if (g_PlayerRenown > m_rankRenown[1] && g_PlayerRenown <= m_rankRenown[2]) {
         if (g_PlayerRank != 12)
-            m_patrols[career][patrol].m_6dd0 = true;
+            m_patrols[career][patrol].m_changedRank = true;
         g_PlayerRank = 12;
     }
     }
@@ -2262,17 +2262,17 @@ void CGameInfo::LoadCareer(int idx, int mode)
         m_startLocation -= 750;   // base location ids are stored with an offset of 750; m_startLocation is the base index
         g_CampaignMode = g_subIni_8.GetPrivateProfileInt(section, "SubType", 0);
         g_subVersion = g_subIni_8.GetPrivateProfileInt(section, "SubVersion", 0);
-        m_patrols[career][idx].m_5f1c[6] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsWounded", 0);
-        m_patrols[career][idx].m_5f1c[5] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsUboat", 0);
-        m_patrols[career][idx].m_5f1c[4] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsFront", 0);
-        m_patrols[career][idx].m_5f1c[3] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsKnights", 0);
-        m_patrols[career][idx].m_5f1c[2] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsGerman", 0);
-        m_patrols[career][idx].m_5f1c[1] = g_subIni_8.GetPrivateProfileInt(section, "NbMedals1stCross", 0);
-        m_patrols[career][idx].m_5f1c[0] = g_subIni_8.GetPrivateProfileInt(section, "NbMedals2ndCross", 0);
-        m_patrols[career][idx].m_5f38 = g_subIni_8.GetPrivateProfileInt(section, "PromotionsNb", 0);
-        m_patrols[career][idx].m_5f40 = g_subIni_8.GetPrivateProfileYesNo(section, "AssignQual", false);
-        m_patrols[career][idx].m_6dd4 = g_subIni_8.GetPrivateProfileInt(section, "NbDaysInBase", 0);
-        g_daysAtBase = m_patrols[career][idx].m_6dd4;
+        m_patrols[career][idx].m_nbMedals[6] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsWounded", 0);
+        m_patrols[career][idx].m_nbMedals[5] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsUboat", 0);
+        m_patrols[career][idx].m_nbMedals[4] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsFront", 0);
+        m_patrols[career][idx].m_nbMedals[3] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsKnights", 0);
+        m_patrols[career][idx].m_nbMedals[2] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsGerman", 0);
+        m_patrols[career][idx].m_nbMedals[1] = g_subIni_8.GetPrivateProfileInt(section, "NbMedals1stCross", 0);
+        m_patrols[career][idx].m_nbMedals[0] = g_subIni_8.GetPrivateProfileInt(section, "NbMedals2ndCross", 0);
+        m_patrols[career][idx].m_promotionsNb = g_subIni_8.GetPrivateProfileInt(section, "PromotionsNb", 0);
+        m_patrols[career][idx].m_assignQual = g_subIni_8.GetPrivateProfileYesNo(section, "AssignQual", false);
+        m_patrols[career][idx].m_nbDaysInBase = g_subIni_8.GetPrivateProfileInt(section, "NbDaysInBase", 0);
+        g_daysAtBase = m_patrols[career][idx].m_nbDaysInBase;
         if (idx > 0) {
             sprintf(section, "PATROL %03d", idx - 1);
             if (g_daysAtBase < g_patrolsIni.GetPrivateProfileInt(section, "NbDaysInBase", 0))
@@ -2339,17 +2339,17 @@ void CGameInfo::LoadCareer(int idx, int mode)
         for (i = 0; i < 10; i++)
             g_PlayerMedals[i] = m_careers[career][idx].m_medals[i];
 
-        m_crtPort = m_careers[career][idx].m_16c;
-        if (m_careers[career][idx].m_16c != m_careers[career][idx].m_168 - 750)
+        m_crtPort = m_careers[career][idx].m_crtPort;
+        if (m_careers[career][idx].m_crtPort != m_careers[career][idx].m_crtBase - 750)
             m_crtPort = -1;
         if (m_crtPort == -1) {   // port does not match the base: the recorded departure point (long/lat/heading) is carried over
             if (idx > 0) {
-                m_careers[career][idx - 1].m_170 = m_careers[career][idx].m_170;
-                m_careers[career][idx - 1].m_178 = m_careers[career][idx].m_178;
+                m_careers[career][idx - 1].m_departurePointLong = m_careers[career][idx].m_departurePointLong;
+                m_careers[career][idx - 1].m_departurePointLat = m_careers[career][idx].m_departurePointLat;
                 m_careers[career][idx - 1].m_180 = m_careers[career][idx].m_180;
             } else {
-                m_careers[career][idx].m_170 = m_departurePointLong;
-                m_careers[career][idx].m_178 = m_departurePointLat;
+                m_careers[career][idx].m_departurePointLong = m_departurePointLong;
+                m_careers[career][idx].m_departurePointLat = m_departurePointLat;
                 m_careers[career][idx].m_departurePointHeading = m_departurePointHeading;
             }
         }
@@ -2377,9 +2377,9 @@ void CGameInfo::LoadCareer(int idx, int mode)
             m_aftResExtern[i] = m_careers[career][idx].m_aftResExternSlot[i];
         // the medals and promotions of the patrol so far
         for (i = 0; i < 7; i++)
-            m_medalsInPatrol[i] = m_patrols[career][idx].m_5f1c[i];
-        m_promotions = m_patrols[career][idx].m_5f38;
-        m_assignQual = m_patrols[career][idx].m_5f40;
+            m_medalsInPatrol[i] = m_patrols[career][idx].m_nbMedals[i];
+        m_promotions = m_patrols[career][idx].m_promotionsNb;
+        m_assignQual = m_patrols[career][idx].m_assignQual;
 
         // crew slots per compartment: the ids of the compartment's crew group
         for (i = 0; i < 11; i++) {
@@ -2422,7 +2422,7 @@ void CGameInfo::LoadCareer(int idx, int mode)
     }
     UpdateCareerStatus();
     ::SaveCareer();
-    m_281838 = false;
+    m_careerChangePending = false;
 }
 
 #undef GROUP_COMPARTMENT
@@ -2453,9 +2453,9 @@ void CGameInfo::SetDatesForCareer(int idx, int)
     m_curPatrol = nPatrols;
     g_patrolsIni.SetPrivateProfileInt("INIT", "Patrols", nPatrols, 0);
     g_patrolsIni.SaveFile(true);
-    g_startMonth = m_careers[career][idx].m_14c[3];
-    g_startDay = m_careers[career][idx].m_14c[4];
-    g_startYear = m_careers[career][idx].m_14c[5];
+    g_startMonth = m_careers[career][idx].m_startCrtDate[3];
+    g_startDay = m_careers[career][idx].m_startCrtDate[4];
+    g_startYear = m_careers[career][idx].m_startCrtDate[5];
     g_startMinute = m_patrols[career][idx].m_startMin;
     g_startHour = m_patrols[career][idx].m_startHour;
     g_PlayerRank = m_careers[career][idx].m_rank;
@@ -2466,7 +2466,7 @@ void CGameInfo::SetDatesForCareer(int idx, int)
     if (!anyFlotilla)
         UpdateAvailableFlotillas();
     {
-        int flotilla = m_careers[career][idx].m_164;
+        int flotilla = m_careers[career][idx].m_crtFlotilla;
         for (i = 0; i < 10; i++) {
             if (m_flotList[i] == -1)
                 break;
@@ -2476,12 +2476,12 @@ void CGameInfo::SetDatesForCareer(int idx, int)
     }
     m_yearIdx = g_startYear - 1939;
     sprintf(section, "PATROL %03d", idx);
-    m_patrols[career][idx].m_6dd4 = g_patrolsIni.GetPrivateProfileInt(section, "NbDaysInBase", 0);
-    g_daysAtBase = m_patrols[career][idx].m_6dd4;
+    m_patrols[career][idx].m_nbDaysInBase = g_patrolsIni.GetPrivateProfileInt(section, "NbDaysInBase", 0);
+    g_daysAtBase = m_patrols[career][idx].m_nbDaysInBase;
     AdvanceCareerDays(g_daysAtBase);
     strcpy(m_subUnitName, m_patrols[career][idx].m_subName);
     UpdateCareerAfterDays();
-    m_startLocation = m_careers[career][idx].m_168 - 750;
+    m_startLocation = m_careers[career][idx].m_crtBase - 750;
     m_coningTower = m_careers[career][idx].m_3cc[0];
     for (i = 0; i < 6; i++)
         m_guns[i + 1] = m_careers[career][idx].m_3cc[i + 1];
@@ -2493,25 +2493,25 @@ void CGameInfo::SetDatesForCareer(int idx, int)
         int slot;
         for (slot = 0; slot < 2; slot++)
             strcpy(m_e0[slot], m_careers[career][idx].m_e0[slot]);
-        g_CampaignMode = m_careers[career][idx].m_1c4;
-        g_subVersion = m_careers[career][idx].m_1c8;
+        g_CampaignMode = m_careers[career][idx].m_subType;
+        g_subVersion = m_careers[career][idx].m_subVersion;
         for (i = 0; i < 7; i++)
-            m_medalsInPatrol[i] = m_patrols[career][idx].m_5f1c[i];
-        m_promotions = m_patrols[career][idx].m_5f38;
-        m_assignQual = m_patrols[career][idx].m_5f40;
+            m_medalsInPatrol[i] = m_patrols[career][idx].m_nbMedals[i];
+        m_promotions = m_patrols[career][idx].m_promotionsNb;
+        m_assignQual = m_patrols[career][idx].m_assignQual;
         g_PlayerRenown = m_careers[career][idx].m_renown;
         g_playerExperience = m_careers[career][idx].m_experience;
         for (i = 0; i < 10; i++)
             g_PlayerMedals[i] = m_careers[career][idx].m_medals[i];
-        m_crtPort = m_careers[career][idx].m_16c;
+        m_crtPort = m_careers[career][idx].m_crtPort;
         if (m_crtPort == -1) {
             if (idx > 0) {
-                m_careers[career][idx - 1].m_170 = m_careers[career][idx].m_170;
-                m_careers[career][idx - 1].m_178 = m_careers[career][idx].m_178;
+                m_careers[career][idx - 1].m_departurePointLong = m_careers[career][idx].m_departurePointLong;
+                m_careers[career][idx - 1].m_departurePointLat = m_careers[career][idx].m_departurePointLat;
                 m_careers[career][idx - 1].m_180 = m_careers[career][idx].m_180;
             } else {
-                m_departurePointLong = m_careers[career][idx].m_170;
-                m_departurePointLat = m_careers[career][idx].m_178;
+                m_departurePointLong = m_careers[career][idx].m_departurePointLong;
+                m_departurePointLat = m_careers[career][idx].m_departurePointLat;
                 m_departurePointHeading = m_careers[career][idx].m_departurePointHeading;
             }
         }
@@ -2582,8 +2582,8 @@ bool CGameInfo::OnHit(SRayHit *hit)
         int side = ((obj_Hydro *)hit->m_pBody)->m_p->m_nSide, mine = m_side;
         if ((mine == 2 && side == 1) || (mine == 1 && side == 2)) {
             if (src->m_vFC[2] < src->m_vFC[1]) {
-                m_1fea70++;
-                m_1feaa0++;
+                m_unreportedHits++;
+                m_patrolHits++;
                 { long date, time; GetDateTimeFromSystemTime(&m_sim->m_time, &date, &time); DatedCrewReport(this, m_sim, 0x255, 2, 0, date, time); }
             }
         }
@@ -2838,18 +2838,18 @@ void CGameInfo::SaveCareerSection(int idx, int flag, CIniFile *ini)
     ini->SetPrivateProfileString(section, "PlayerName", m_careers[career][idx].m_name, 0);
     m_careers[career][idx].m_rank = g_PlayerRank;
     ini->SetPrivateProfileInt(section, "PlayerRank", m_careers[career][idx].m_rank, 0);
-    ini->SetPrivateProfileInt(section, "StartMonth", m_careers[career][idx].m_14c[0], 0);
-    ini->SetPrivateProfileInt(section, "StartDay", m_careers[career][idx].m_14c[1], 0);
-    ini->SetPrivateProfileInt(section, "StartYear", m_careers[career][idx].m_14c[2], 0);
-    ini->SetPrivateProfileInt(section, "CrtMonth", m_careers[career][idx].m_14c[3], 0);
-    ini->SetPrivateProfileInt(section, "CrtDay", m_careers[career][idx].m_14c[4], 0);
-    ini->SetPrivateProfileInt(section, "CrtYear", m_careers[career][idx].m_14c[5], 0);
-    ini->SetPrivateProfileInt(section, "CrtFlotilla", m_careers[career][idx].m_164, 0);
-    ini->SetPrivateProfileInt(section, "CrtBase", m_careers[career][idx].m_168, 0);
-    ini->SetPrivateProfileInt(section, "CrtPort", m_careers[career][idx].m_16c, 0);
+    ini->SetPrivateProfileInt(section, "StartMonth", m_careers[career][idx].m_startCrtDate[0], 0);
+    ini->SetPrivateProfileInt(section, "StartDay", m_careers[career][idx].m_startCrtDate[1], 0);
+    ini->SetPrivateProfileInt(section, "StartYear", m_careers[career][idx].m_startCrtDate[2], 0);
+    ini->SetPrivateProfileInt(section, "CrtMonth", m_careers[career][idx].m_startCrtDate[3], 0);
+    ini->SetPrivateProfileInt(section, "CrtDay", m_careers[career][idx].m_startCrtDate[4], 0);
+    ini->SetPrivateProfileInt(section, "CrtYear", m_careers[career][idx].m_startCrtDate[5], 0);
+    ini->SetPrivateProfileInt(section, "CrtFlotilla", m_careers[career][idx].m_crtFlotilla, 0);
+    ini->SetPrivateProfileInt(section, "CrtBase", m_careers[career][idx].m_crtBase, 0);
+    ini->SetPrivateProfileInt(section, "CrtPort", m_careers[career][idx].m_crtPort, 0);
     ini->SetPrivateProfileString(section, "PortName", m_careers[career][idx].m_portName, 0);
-    ini->SetPrivateProfileDouble(section, "DeparturePointLong", m_careers[career][idx].m_170, 0);
-    ini->SetPrivateProfileDouble(section, "DeparturePointLat", m_careers[career][idx].m_178, 0);
+    ini->SetPrivateProfileDouble(section, "DeparturePointLong", m_careers[career][idx].m_departurePointLong, 0);
+    ini->SetPrivateProfileDouble(section, "DeparturePointLat", m_careers[career][idx].m_departurePointLat, 0);
     ini->SetPrivateProfileFloat(section, "DeparturePointHeading", m_careers[career][idx].m_departurePointHeading, 0);
     for (fl = 0; fl < m_careers[career][idx].m_nbFlot; fl++) {
         sprintf(key, "Flotilla%d", fl);
@@ -2867,11 +2867,11 @@ void CGameInfo::SaveCareerSection(int idx, int flag, CIniFile *ini)
         sprintf(key, "E0%d", e0 + 1);
         ini->SetPrivateProfileString(section, key, m_careers[career][idx].m_e0[e0], 0);
     }
-    ini->SetPrivateProfileInt(section, "OffDead", m_careers[career][idx].m_1b8, 0);
-    ini->SetPrivateProfileInt(section, "PODead", m_careers[career][idx].m_1bc, 0);
-    ini->SetPrivateProfileInt(section, "SeamenDead", m_careers[career][idx].m_1c0, 0);
-    ini->SetPrivateProfileInt(section, "SubType", m_careers[career][idx].m_1c4, 0);
-    ini->SetPrivateProfileInt(section, "SubVersion", m_careers[career][idx].m_1c8, 0);
+    ini->SetPrivateProfileInt(section, "OffDead", m_careers[career][idx].m_offDead, 0);
+    ini->SetPrivateProfileInt(section, "PODead", m_careers[career][idx].m_poDead, 0);
+    ini->SetPrivateProfileInt(section, "SeamenDead", m_careers[career][idx].m_seamenDead, 0);
+    ini->SetPrivateProfileInt(section, "SubType", m_careers[career][idx].m_subType, 0);
+    ini->SetPrivateProfileInt(section, "SubVersion", m_careers[career][idx].m_subVersion, 0);
     char z01Keys[7][5] = { "Z01", "M01", "A01", "A02", "S01", "S02", "S03" };
     for (z = 0; z < 7; z++)
         ini->SetPrivateProfileInt(section, z01Keys[z], m_careers[career][idx].m_z01[z], 0);
@@ -2890,8 +2890,8 @@ void CGameInfo::SaveCareerSection(int idx, int flag, CIniFile *ini)
     ini->SetPrivateProfileInt(section, "AftResIntern", m_careers[career][idx].m_aftResIntern, 0);
     ini->SetPrivateProfileInt(section, "AftResExtern", m_careers[career][idx].m_aftResExtern, 0);
     ini->SetPrivateProfileFloat(section, "Renown", m_careers[career][idx].m_renown, 0);
-    ini->SetPrivateProfileBool(section, "Finished", m_careers[career][idx].m_5c8, 0);
-    ini->SetPrivateProfileBool(section, "WarOver", m_careers[career][idx].m_5c9, 0);
+    ini->SetPrivateProfileBool(section, "Finished", m_careers[career][idx].m_finished, 0);
+    ini->SetPrivateProfileBool(section, "WarOver", m_careers[career][idx].m_warOver, 0);
     ini->SetPrivateProfileFloat(section, "Experience", m_careers[career][idx].m_experience, 0);
     for (m = 0; m < 10; m++) {
         sprintf(key, "Medal%d", m);
@@ -2997,29 +2997,29 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
         m_patrols[career][idx].m_kills = g_patrolsIni.GetPrivateProfileInt(section, "ShipsSunkNb", 0);
         m_patrols[career][idx].m_merchantShipsSunkNb = g_patrolsIni.GetPrivateProfileInt(section, "MerchantShipsSunkNb", 0);
         m_patrols[career][idx].m_warShipsSunkNb = g_patrolsIni.GetPrivateProfileInt(section, "WarShipsSunkNb", 0);
-        m_patrols[career][idx].m_088[0] = g_patrolsIni.GetPrivateProfileInt(section, "PatrolCraftSunkNb", 0);
-        m_patrols[career][idx].m_088[1] = g_patrolsIni.GetPrivateProfileInt(section, "CorvetteSunkNb", 0);
-        m_patrols[career][idx].m_088[2] = g_patrolsIni.GetPrivateProfileInt(section, "FrigateSunkNb", 0);
-        m_patrols[career][idx].m_088[3] = g_patrolsIni.GetPrivateProfileInt(section, "DestroyerEscortSunkNb", 0);
-        m_patrols[career][idx].m_088[4] = g_patrolsIni.GetPrivateProfileInt(section, "DestroyerSunkNb", 0);
-        m_patrols[career][idx].m_088[5] = g_patrolsIni.GetPrivateProfileInt(section, "MineSweeperSunkNb", 0);
-        m_patrols[career][idx].m_088[6] = g_patrolsIni.GetPrivateProfileInt(section, "LightCruiserSunkNb", 0);
-        m_patrols[career][idx].m_088[7] = g_patrolsIni.GetPrivateProfileInt(section, "HeavyCruiserSunkNb", 0);
-        m_patrols[career][idx].m_088[8] = g_patrolsIni.GetPrivateProfileInt(section, "EscortCarrierSunkNb", 0);
-        m_patrols[career][idx].m_088[9] = g_patrolsIni.GetPrivateProfileInt(section, "AircraftCarrierSunkNb", 0);
-        m_patrols[career][idx].m_088[10] = g_patrolsIni.GetPrivateProfileInt(section, "BattleCruiserSunkNb", 0);
-        m_patrols[career][idx].m_088[11] = g_patrolsIni.GetPrivateProfileInt(section, "BattleShipSunkNb", 0);
-        m_patrols[career][idx].m_088[12] = g_patrolsIni.GetPrivateProfileInt(section, "MineLayingShipSunkNb", 0);
-        m_patrols[career][idx].m_088[13] = g_patrolsIni.GetPrivateProfileInt(section, "AuxiliaryCruiserSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[0] = g_patrolsIni.GetPrivateProfileInt(section, "PatrolCraftSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[1] = g_patrolsIni.GetPrivateProfileInt(section, "CorvetteSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[2] = g_patrolsIni.GetPrivateProfileInt(section, "FrigateSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[3] = g_patrolsIni.GetPrivateProfileInt(section, "DestroyerEscortSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[4] = g_patrolsIni.GetPrivateProfileInt(section, "DestroyerSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[5] = g_patrolsIni.GetPrivateProfileInt(section, "MineSweeperSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[6] = g_patrolsIni.GetPrivateProfileInt(section, "LightCruiserSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[7] = g_patrolsIni.GetPrivateProfileInt(section, "HeavyCruiserSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[8] = g_patrolsIni.GetPrivateProfileInt(section, "EscortCarrierSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[9] = g_patrolsIni.GetPrivateProfileInt(section, "AircraftCarrierSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[10] = g_patrolsIni.GetPrivateProfileInt(section, "BattleCruiserSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[11] = g_patrolsIni.GetPrivateProfileInt(section, "BattleShipSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[12] = g_patrolsIni.GetPrivateProfileInt(section, "MineLayingShipSunkNb", 0);
+        m_patrols[career][idx].m_warShipsSunkByClass[13] = g_patrolsIni.GetPrivateProfileInt(section, "AuxiliaryCruiserSunkNb", 0);
 
         int warSunk[14] = {
-            m_patrols[career][idx].m_088[0], m_patrols[career][idx].m_088[1],
-            m_patrols[career][idx].m_088[2], m_patrols[career][idx].m_088[3],
-            m_patrols[career][idx].m_088[4], m_patrols[career][idx].m_088[5],
-            m_patrols[career][idx].m_088[6], m_patrols[career][idx].m_088[7],
-            m_patrols[career][idx].m_088[8], m_patrols[career][idx].m_088[9],
-            m_patrols[career][idx].m_088[10], m_patrols[career][idx].m_088[11],
-            m_patrols[career][idx].m_088[12], m_patrols[career][idx].m_088[13]
+            m_patrols[career][idx].m_warShipsSunkByClass[0], m_patrols[career][idx].m_warShipsSunkByClass[1],
+            m_patrols[career][idx].m_warShipsSunkByClass[2], m_patrols[career][idx].m_warShipsSunkByClass[3],
+            m_patrols[career][idx].m_warShipsSunkByClass[4], m_patrols[career][idx].m_warShipsSunkByClass[5],
+            m_patrols[career][idx].m_warShipsSunkByClass[6], m_patrols[career][idx].m_warShipsSunkByClass[7],
+            m_patrols[career][idx].m_warShipsSunkByClass[8], m_patrols[career][idx].m_warShipsSunkByClass[9],
+            m_patrols[career][idx].m_warShipsSunkByClass[10], m_patrols[career][idx].m_warShipsSunkByClass[11],
+            m_patrols[career][idx].m_warShipsSunkByClass[12], m_patrols[career][idx].m_warShipsSunkByClass[13]
         };
         for (i = 0; i < 14; i++) {
             for (j = 0; j < STAB_SEL(StabClamp(warSunk[i], 0, 20), warSunk[i]); j++) {   // SIM-214
@@ -3032,8 +3032,8 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
 
         char merchantKeys[4][50] = { "SupplyShipNb", "FuelTankerNb", "CargoShipNb", "TroopTransportNb" };
         for (k = 0; k < 4; k++) {
-            m_patrols[career][idx].m_289c[k] = g_patrolsIni.GetPrivateProfileInt(section, merchantKeys[k], 0);
-            for (l = 0; l < STAB_SEL(StabClamp(m_patrols[career][idx].m_289c[k], 0, 20), m_patrols[career][idx].m_289c[k]); l++) {   // SIM-214
+            m_patrols[career][idx].m_merchantShipsSunkByClass[k] = g_patrolsIni.GetPrivateProfileInt(section, merchantKeys[k], 0);
+            for (l = 0; l < STAB_SEL(StabClamp(m_patrols[career][idx].m_merchantShipsSunkByClass[k], 0, 20), m_patrols[career][idx].m_merchantShipsSunkByClass[k]); l++) {   // SIM-214
                 sprintf(key, "MerchantShipsSide%d_%d", k, l);
                 m_patrols[career][idx].m_merchantShipsSide[k][l] = g_patrolsIni.GetPrivateProfileInt(section, key, 0);
                 sprintf(key, "ClassNameMerchant%d_%d", k, l);
@@ -3046,8 +3046,8 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
             "ScoutAircraftNb", "HelicopterNb", "AirENVIRONMENTALNb"
         };
         for (m = 0; m < 7; m++) {
-            m_patrols[career][idx].m_334c[m] = g_patrolsIni.GetPrivateProfileInt(section, aircraftKeys[m], 0);
-            for (n = 0; n < STAB_SEL(StabClamp(m_patrols[career][idx].m_334c[m], 0, 20), m_patrols[career][idx].m_334c[m]); n++) {   // SIM-214
+            m_patrols[career][idx].m_aircraftDownByClass[m] = g_patrolsIni.GetPrivateProfileInt(section, aircraftKeys[m], 0);
+            for (n = 0; n < STAB_SEL(StabClamp(m_patrols[career][idx].m_aircraftDownByClass[m], 0, 20), m_patrols[career][idx].m_aircraftDownByClass[m]); n++) {   // SIM-214
                 sprintf(key, "AircraftSide%d_%d", m, n);
                 m_patrols[career][idx].m_aircraftSide[m][n] = g_patrolsIni.GetPrivateProfileInt(section, key, 0);
                 sprintf(key, "ClassNameAircraft%d_%d", m, n);
@@ -3055,7 +3055,7 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
             }
         }
 
-        m_patrols[career][idx].m_2898 = g_patrolsIni.GetPrivateProfileYesNo(section, "CompletedPatrol", false);
+        m_patrols[career][idx].m_completedPatrol = g_patrolsIni.GetPrivateProfileYesNo(section, "CompletedPatrol", false);
         m_patrols[career][idx].m_patrolGridObjCompleted = g_patrolsIni.GetPrivateProfileYesNo(section, "PatrolGridObjCompleted", false);
         m_patrols[career][idx].m_reachGridObjCompleted = g_patrolsIni.GetPrivateProfileYesNo(section, "ReachGridObjCompleted", false);
         for (s = 0; s < STAB_SEL(StabClamp(m_patrols[career][idx].m_kills, 0, 100), m_patrols[career][idx].m_kills); s++) {   // SIM-214: m_sunkShips[100]
@@ -3066,28 +3066,28 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
             sprintf(key, "ShipSunkTonnage%d", s);
             m_patrols[career][idx].m_sunkShips[s].m_tonnage = g_patrolsIni.GetPrivateProfileFloat(section, key, 0);
         }
-        m_patrols[career][idx].m_5f00[0] = g_patrolsIni.GetPrivateProfileInt(section, "PlanesDownNb", 0);
-        m_patrols[career][idx].m_5f00[1] = g_patrolsIni.GetPrivateProfileInt(section, "OffDead", 0);
-        m_patrols[career][idx].m_5f00[2] = g_patrolsIni.GetPrivateProfileInt(section, "PODead", 0);
-        m_patrols[career][idx].m_5f00[3] = g_patrolsIni.GetPrivateProfileInt(section, "SeamenDead", 0);
-        m_patrols[career][idx].m_5f00[4] = g_patrolsIni.GetPrivateProfileInt(section, "OffWounded", 0);
-        m_patrols[career][idx].m_5f00[5] = g_patrolsIni.GetPrivateProfileInt(section, "POWounded", 0);
-        m_patrols[career][idx].m_5f00[6] = g_patrolsIni.GetPrivateProfileInt(section, "SeamenWounded", 0);
-        m_patrols[career][idx].m_5f1c[6] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsWounded", 0);
-        m_patrols[career][idx].m_5f1c[5] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsUboat", 0);
-        m_patrols[career][idx].m_5f1c[4] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsFront", 0);
-        m_patrols[career][idx].m_5f1c[3] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsKnights", 0);
-        m_patrols[career][idx].m_5f1c[2] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsGerman", 0);
-        m_patrols[career][idx].m_5f1c[1] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedals1stCross", 0);
-        m_patrols[career][idx].m_5f1c[0] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedals2ndCross", 0);
-        m_patrols[career][idx].m_5f38 = g_patrolsIni.GetPrivateProfileInt(section, "PromotionsNb", 0);
-        m_patrols[career][idx].m_5f40 = g_patrolsIni.GetPrivateProfileYesNo(section, "AssignQual", false);
+        m_patrols[career][idx].m_planesDownAndCasualties[0] = g_patrolsIni.GetPrivateProfileInt(section, "PlanesDownNb", 0);
+        m_patrols[career][idx].m_planesDownAndCasualties[1] = g_patrolsIni.GetPrivateProfileInt(section, "OffDead", 0);
+        m_patrols[career][idx].m_planesDownAndCasualties[2] = g_patrolsIni.GetPrivateProfileInt(section, "PODead", 0);
+        m_patrols[career][idx].m_planesDownAndCasualties[3] = g_patrolsIni.GetPrivateProfileInt(section, "SeamenDead", 0);
+        m_patrols[career][idx].m_planesDownAndCasualties[4] = g_patrolsIni.GetPrivateProfileInt(section, "OffWounded", 0);
+        m_patrols[career][idx].m_planesDownAndCasualties[5] = g_patrolsIni.GetPrivateProfileInt(section, "POWounded", 0);
+        m_patrols[career][idx].m_planesDownAndCasualties[6] = g_patrolsIni.GetPrivateProfileInt(section, "SeamenWounded", 0);
+        m_patrols[career][idx].m_nbMedals[6] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsWounded", 0);
+        m_patrols[career][idx].m_nbMedals[5] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsUboat", 0);
+        m_patrols[career][idx].m_nbMedals[4] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsFront", 0);
+        m_patrols[career][idx].m_nbMedals[3] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsKnights", 0);
+        m_patrols[career][idx].m_nbMedals[2] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedalsGerman", 0);
+        m_patrols[career][idx].m_nbMedals[1] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedals1stCross", 0);
+        m_patrols[career][idx].m_nbMedals[0] = g_patrolsIni.GetPrivateProfileInt(section, "NbMedals2ndCross", 0);
+        m_patrols[career][idx].m_promotionsNb = g_patrolsIni.GetPrivateProfileInt(section, "PromotionsNb", 0);
+        m_patrols[career][idx].m_assignQual = g_patrolsIni.GetPrivateProfileYesNo(section, "AssignQual", false);
         m_patrols[career][idx].m_nSaves = g_patrolsIni.GetPrivateProfileInt(section, "NbSaves", -1);
         // (sic: read from the submarine file, written to Patrols.cfg)  A3-G2-17: with the fixes on, from Patrols.cfg like its neighbours
-        m_patrols[career][idx].m_6dd4 = STAB_SEL(g_patrolsIni, g_subIni_8).GetPrivateProfileInt(section, "NbDaysInBase", 0);
-        m_patrols[career][idx].m_5f44 = g_patrolsIni.GetPrivateProfileFloat(section, "HullIntegrity", 100.0f);
+        m_patrols[career][idx].m_nbDaysInBase = STAB_SEL(g_patrolsIni, g_subIni_8).GetPrivateProfileInt(section, "NbDaysInBase", 0);
+        m_patrols[career][idx].m_hullIntegrity = g_patrolsIni.GetPrivateProfileFloat(section, "HullIntegrity", 100.0f);
         m_patrols[career][idx].m_renown = g_patrolsIni.GetPrivateProfileFloat(section, "DeltaRenown", 0);
-        m_patrols[career][idx].m_6dd0 = g_patrolsIni.GetPrivateProfileYesNo(section, "ChangedRank", false);
+        m_patrols[career][idx].m_changedRank = g_patrolsIni.GetPrivateProfileYesNo(section, "ChangedRank", false);
     }
 }
 // End of patrol: every crew member aboard gains experience 1 (completed) + ships sunk + aircraft / 3 + tonnage / 10000 t.
@@ -3098,12 +3098,12 @@ void CGameInfo::EvolveCrewExperience()
     int career = m_curCareer;
     CheckIndex(patrol, patrol, "EvolveCrewExperience");
     int bonus = 0;
-    if (m_patrols[career][patrol].m_2898)
+    if (m_patrols[career][patrol].m_completedPatrol)
         bonus = 1;
     if (m_patrols[career][patrol].m_kills)
         bonus += m_patrols[career][patrol].m_kills;
-    if (m_patrols[career][patrol].m_5f00[0])
-        bonus += m_patrols[career][patrol].m_5f00[0] / 3;
+    if (m_patrols[career][patrol].m_planesDownAndCasualties[0])
+        bonus += m_patrols[career][patrol].m_planesDownAndCasualties[0] / 3;
     if (m_patrols[career][patrol].m_tonnage > 10000.0f)
         bonus += (int)m_patrols[career][patrol].m_tonnage / 10000;
     for (int i = 0; i < 121; i++)
@@ -3142,7 +3142,7 @@ void CGameInfo::PlayerAwardMedals()
     m_careers[career][last].m_medals[7] = -1;
     int nFull = 0, nIntact = 0;   // block 7 reuses the block 8/9 counters
     for (int i = 0; i < last + 1; i++) {
-        if (m_patrols[career][i].m_2898)
+        if (m_patrols[career][i].m_completedPatrol)
             nFull++;
         if (m_patrols[career][i].m_tonnage >= 10000.0f)
             nIntact++;
@@ -3152,9 +3152,9 @@ void CGameInfo::PlayerAwardMedals()
     m_careers[career][last].m_medals[8] = -1;
     nFull = 0, nIntact = 0;
     for (int i = 0; i < last + 1; i++) {
-        if (m_patrols[career][i].m_2898 && m_patrols[career][i].m_5f44 == 100.0f)
+        if (m_patrols[career][i].m_completedPatrol && m_patrols[career][i].m_hullIntegrity == 100.0f)
             nFull++;
-        if (m_patrols[career][i].m_2898 && m_patrols[career][i].m_5f00[3] + m_patrols[career][i].m_5f00[2] + m_patrols[career][i].m_5f00[1] == 0)
+        if (m_patrols[career][i].m_completedPatrol && m_patrols[career][i].m_planesDownAndCasualties[3] + m_patrols[career][i].m_planesDownAndCasualties[2] + m_patrols[career][i].m_planesDownAndCasualties[1] == 0)
             nIntact++;
 
     }
@@ -3164,9 +3164,9 @@ void CGameInfo::PlayerAwardMedals()
     nFull = 0;
     nIntact = 0;
     for (int i = 0; i < last + 1; i++) {
-        if (m_patrols[career][i].m_2898 && m_patrols[career][i].m_5f44 == 100.0f)
+        if (m_patrols[career][i].m_completedPatrol && m_patrols[career][i].m_hullIntegrity == 100.0f)
             nFull++;
-        if (m_patrols[career][i].m_2898 && m_patrols[career][i].m_5f00[3] + m_patrols[career][i].m_5f00[2] + m_patrols[career][i].m_5f00[1] == 0)
+        if (m_patrols[career][i].m_completedPatrol && m_patrols[career][i].m_planesDownAndCasualties[3] + m_patrols[career][i].m_planesDownAndCasualties[2] + m_patrols[career][i].m_planesDownAndCasualties[1] == 0)
             nIntact++;
 
     }
@@ -3205,18 +3205,18 @@ void CGameInfo::ReadCareerSectionFile(int idx, CIniFile *ini)
     m_careers[career][idx].m_warshipsTotalShipsSunk = ini->GetPrivateProfileInt(section, "WarshipsTotalShipsSunk", 0);
     ini->GetPrivateProfileString(section, "PlayerName", "", m_careers[career][idx].m_name, 0x1d);
     m_careers[career][idx].m_rank = ini->GetPrivateProfileInt(section, "PlayerRank", 10);
-    m_careers[career][idx].m_14c[0] = ini->GetPrivateProfileInt(section, "StartMonth", 0);
-    m_careers[career][idx].m_14c[1] = ini->GetPrivateProfileInt(section, "StartDay", 0);
-    m_careers[career][idx].m_14c[2] = ini->GetPrivateProfileInt(section, "StartYear", 0);
-    m_careers[career][idx].m_14c[3] = ini->GetPrivateProfileInt(section, "CrtMonth", 0);
-    m_careers[career][idx].m_14c[4] = ini->GetPrivateProfileInt(section, "CrtDay", 0);
-    m_careers[career][idx].m_14c[5] = ini->GetPrivateProfileInt(section, "CrtYear", 0);
-    m_careers[career][idx].m_164 = ini->GetPrivateProfileInt(section, "CrtFlotilla", 0);
-    m_careers[career][idx].m_168 = ini->GetPrivateProfileInt(section, "CrtBase", 0);
-    m_careers[career][idx].m_16c = ini->GetPrivateProfileInt(section, "CrtPort", 0);
+    m_careers[career][idx].m_startCrtDate[0] = ini->GetPrivateProfileInt(section, "StartMonth", 0);
+    m_careers[career][idx].m_startCrtDate[1] = ini->GetPrivateProfileInt(section, "StartDay", 0);
+    m_careers[career][idx].m_startCrtDate[2] = ini->GetPrivateProfileInt(section, "StartYear", 0);
+    m_careers[career][idx].m_startCrtDate[3] = ini->GetPrivateProfileInt(section, "CrtMonth", 0);
+    m_careers[career][idx].m_startCrtDate[4] = ini->GetPrivateProfileInt(section, "CrtDay", 0);
+    m_careers[career][idx].m_startCrtDate[5] = ini->GetPrivateProfileInt(section, "CrtYear", 0);
+    m_careers[career][idx].m_crtFlotilla = ini->GetPrivateProfileInt(section, "CrtFlotilla", 0);
+    m_careers[career][idx].m_crtBase = ini->GetPrivateProfileInt(section, "CrtBase", 0);
+    m_careers[career][idx].m_crtPort = ini->GetPrivateProfileInt(section, "CrtPort", 0);
     ini->GetPrivateProfileString(section, "PortName", "", m_careers[career][idx].m_portName, 0x32);
-    m_careers[career][idx].m_170 = ini->GetPrivateProfileDouble(section, "DeparturePointLong", 0.0);
-    m_careers[career][idx].m_178 = ini->GetPrivateProfileDouble(section, "DeparturePointLat", 0.0);
+    m_careers[career][idx].m_departurePointLong = ini->GetPrivateProfileDouble(section, "DeparturePointLong", 0.0);
+    m_careers[career][idx].m_departurePointLat = ini->GetPrivateProfileDouble(section, "DeparturePointLat", 0.0);
     m_careers[career][idx].m_departurePointHeading = ini->GetPrivateProfileFloat(section, "DeparturePointHeading", 0);
     m_careers[career][idx].m_patrolCraftSunk = ini->GetPrivateProfileInt(section, "PatrolCraftSunk", 0);
     m_careers[career][idx].m_corvetteSunk = ini->GetPrivateProfileInt(section, "CorvetteSunk", 0);
@@ -3250,11 +3250,11 @@ void CGameInfo::ReadCareerSectionFile(int idx, CIniFile *ini)
         sprintf(key, "E0%d", e0 + 1);
         ini->GetPrivateProfileString(section, key, "NULL", m_careers[career][idx].m_e0[e0], 0xff);
     }
-    m_careers[career][idx].m_1b8 = ini->GetPrivateProfileInt(section, "OffDead", 0);
-    m_careers[career][idx].m_1bc = ini->GetPrivateProfileInt(section, "PODead", 0);
-    m_careers[career][idx].m_1c0 = ini->GetPrivateProfileInt(section, "SeamenDead", 0);
-    m_careers[career][idx].m_1c4 = ini->GetPrivateProfileInt(section, "SubType", 0);
-    m_careers[career][idx].m_1c8 = ini->GetPrivateProfileInt(section, "SubVersion", 0);
+    m_careers[career][idx].m_offDead = ini->GetPrivateProfileInt(section, "OffDead", 0);
+    m_careers[career][idx].m_poDead = ini->GetPrivateProfileInt(section, "PODead", 0);
+    m_careers[career][idx].m_seamenDead = ini->GetPrivateProfileInt(section, "SeamenDead", 0);
+    m_careers[career][idx].m_subType = ini->GetPrivateProfileInt(section, "SubType", 0);
+    m_careers[career][idx].m_subVersion = ini->GetPrivateProfileInt(section, "SubVersion", 0);
     char z01Keys[7][5] = { "Z01", "M01", "A01", "A02", "S01", "S02", "S03" };
     for (z = 0; z < 7; z++)
         m_careers[career][idx].m_z01[z] = ini->GetPrivateProfileInt(section, z01Keys[z], 0);
@@ -3273,8 +3273,8 @@ void CGameInfo::ReadCareerSectionFile(int idx, CIniFile *ini)
     m_careers[career][idx].m_aftResIntern = ini->GetPrivateProfileInt(section, "AftResIntern", 0);
     m_careers[career][idx].m_aftResExtern = ini->GetPrivateProfileInt(section, "AftResExtern", 0);
     m_careers[career][idx].m_renown = ini->GetPrivateProfileFloat(section, "Renown", 0);
-    m_careers[career][idx].m_5c8 = ini->GetPrivateProfileBool(section, "Finished", false);
-    m_careers[career][idx].m_5c9 = ini->GetPrivateProfileBool(section, "WarOver", false);
+    m_careers[career][idx].m_finished = ini->GetPrivateProfileBool(section, "Finished", false);
+    m_careers[career][idx].m_warOver = ini->GetPrivateProfileBool(section, "WarOver", false);
     m_careers[career][idx].m_experience = ini->GetPrivateProfileFloat(section, "Experience", 0);
     for (m = 0; m < 10; m++) {
         sprintf(key, "Medal%d", m);
@@ -3342,15 +3342,15 @@ void CGameInfo::ReadCareerFile()
         m_careers[career][i].m_warshipsTotalShipsSunk = g_careersIni.GetPrivateProfileInt(section, "WarshipsTotalShipsSunk", 0);
         g_careersIni.GetPrivateProfileString(section, "PlayerName", "", m_careers[career][i].m_name, 29);
         m_careers[career][i].m_rank = g_careersIni.GetPrivateProfileInt(section, "PlayerRank", 10);
-        m_careers[career][i].m_14c[0] = g_careersIni.GetPrivateProfileInt(section, "StartMonth", 0);
-        m_careers[career][i].m_14c[1] = g_careersIni.GetPrivateProfileInt(section, "StartDay", 0);
-        m_careers[career][i].m_14c[2] = g_careersIni.GetPrivateProfileInt(section, "StartYear", 0);
-        m_careers[career][i].m_14c[3] = g_careersIni.GetPrivateProfileInt(section, "CrtMonth", 0);
-        m_careers[career][i].m_14c[4] = g_careersIni.GetPrivateProfileInt(section, "CrtDay", 0);
-        m_careers[career][i].m_14c[5] = g_careersIni.GetPrivateProfileInt(section, "CrtYear", 0);
-        m_careers[career][i].m_164 = g_careersIni.GetPrivateProfileInt(section, "CrtFlotilla", 0);
-        m_careers[career][i].m_168 = g_careersIni.GetPrivateProfileInt(section, "CrtBase", 0);
-        m_careers[career][i].m_16c = g_careersIni.GetPrivateProfileInt(section, "CrtPort", 0);
+        m_careers[career][i].m_startCrtDate[0] = g_careersIni.GetPrivateProfileInt(section, "StartMonth", 0);
+        m_careers[career][i].m_startCrtDate[1] = g_careersIni.GetPrivateProfileInt(section, "StartDay", 0);
+        m_careers[career][i].m_startCrtDate[2] = g_careersIni.GetPrivateProfileInt(section, "StartYear", 0);
+        m_careers[career][i].m_startCrtDate[3] = g_careersIni.GetPrivateProfileInt(section, "CrtMonth", 0);
+        m_careers[career][i].m_startCrtDate[4] = g_careersIni.GetPrivateProfileInt(section, "CrtDay", 0);
+        m_careers[career][i].m_startCrtDate[5] = g_careersIni.GetPrivateProfileInt(section, "CrtYear", 0);
+        m_careers[career][i].m_crtFlotilla = g_careersIni.GetPrivateProfileInt(section, "CrtFlotilla", 0);
+        m_careers[career][i].m_crtBase = g_careersIni.GetPrivateProfileInt(section, "CrtBase", 0);
+        m_careers[career][i].m_crtPort = g_careersIni.GetPrivateProfileInt(section, "CrtPort", 0);
         g_careersIni.GetPrivateProfileString(section, "PortName", "", m_careers[career][i].m_portName, 49);
         m_careers[career][i].m_patrolCraftSunk = g_careersIni.GetPrivateProfileInt(section, "PatrolCraftSunk", 0);
         m_careers[career][i].m_corvetteSunk = g_careersIni.GetPrivateProfileInt(section, "CorvetteSunk", 0);
@@ -3385,11 +3385,11 @@ void CGameInfo::ReadCareerFile()
             sprintf(key, "E0%d", k + 1);
             g_careersIni.GetPrivateProfileString(section, key, "NULL", m_careers[career][i].m_e0[k], 255);
         }
-        m_careers[career][i].m_1b8 = g_careersIni.GetPrivateProfileInt(section, "OffDead", 0);
-        m_careers[career][i].m_1bc = g_careersIni.GetPrivateProfileInt(section, "PODead", 0);
-        m_careers[career][i].m_1c0 = g_careersIni.GetPrivateProfileInt(section, "SeamenDead", 0);
-        m_careers[career][i].m_1c4 = g_careersIni.GetPrivateProfileInt(section, "SubType", 0);
-        m_careers[career][i].m_1c8 = g_careersIni.GetPrivateProfileInt(section, "SubVersion", 0);
+        m_careers[career][i].m_offDead = g_careersIni.GetPrivateProfileInt(section, "OffDead", 0);
+        m_careers[career][i].m_poDead = g_careersIni.GetPrivateProfileInt(section, "PODead", 0);
+        m_careers[career][i].m_seamenDead = g_careersIni.GetPrivateProfileInt(section, "SeamenDead", 0);
+        m_careers[career][i].m_subType = g_careersIni.GetPrivateProfileInt(section, "SubType", 0);
+        m_careers[career][i].m_subVersion = g_careersIni.GetPrivateProfileInt(section, "SubVersion", 0);
         char zoneKeys[7][5] = { "Z01", "M01", "A01", "A02", "S01", "S02", "S03" };
         for (k = 0; k < 7; k++)
             m_careers[career][i].m_3cc[k] = g_careersIni.GetPrivateProfileInt(section, zoneKeys[k], 0);
@@ -3410,8 +3410,8 @@ void CGameInfo::ReadCareerFile()
         m_careers[career][i].m_448[5] = g_careersIni.GetPrivateProfileInt(section, "AftResIntern", 0);
         m_careers[career][i].m_448[6] = g_careersIni.GetPrivateProfileInt(section, "AftResExtern", 0);
         m_careers[career][i].m_renown = g_careersIni.GetPrivateProfileFloat(section, "Renown", 0.0f);
-        m_careers[career][i].m_5c8 = g_careersIni.GetPrivateProfileBool(section, "Finished", false);
-        m_careers[career][i].m_5c9 = g_careersIni.GetPrivateProfileBool(section, "WarOver", false);
+        m_careers[career][i].m_finished = g_careersIni.GetPrivateProfileBool(section, "Finished", false);
+        m_careers[career][i].m_warOver = g_careersIni.GetPrivateProfileBool(section, "WarOver", false);
         m_careers[career][i].m_experience = g_careersIni.GetPrivateProfileFloat(section, "Experience", 0.0f);
         for (k = 0; k < 10; k++) {
             sprintf(key, "Medal%d", k);
@@ -3502,11 +3502,11 @@ void CGameInfo::ResetCareerRecord(int career, int idx)
     m_careers[career][idx].m_068 = 0;
     strcpy(m_careers[career][idx].m_1cc, "NULL");
     strcpy(m_careers[career][idx].m_2cc, "NULL");
-    m_careers[career][idx].m_1b8 = 0;
-    m_careers[career][idx].m_1bc = 0;
-    m_careers[career][idx].m_1c0 = 0;
-    m_careers[career][idx].m_1c4 = -1;
-    m_careers[career][idx].m_1c8 = -1;
+    m_careers[career][idx].m_offDead = 0;
+    m_careers[career][idx].m_poDead = 0;
+    m_careers[career][idx].m_seamenDead = 0;
+    m_careers[career][idx].m_subType = -1;
+    m_careers[career][idx].m_subVersion = -1;
     for (i = 0; i < 7; i++) m_careers[career][idx].m_3cc[i] = -1;     // conning tower + guns (Z01 .. S03)
     for (i = 7; i < 17; i++) m_careers[career][idx].m_3cc[i] = -1;    // the ten *Upg upgrades
     for (i = 17; i < 19; i++) m_careers[career][idx].m_3cc[i] = -1;   // ALB, TAR
@@ -3519,8 +3519,8 @@ void CGameInfo::ResetCareerRecord(int career, int idx)
     m_careers[career][idx].m_448[5] = -1;
     m_careers[career][idx].m_448[6] = -1;
     m_careers[career][idx].m_418 = 0;
-    m_careers[career][idx].m_5c8 = false;
-    m_careers[career][idx].m_5c9 = false;
+    m_careers[career][idx].m_finished = false;
+    m_careers[career][idx].m_warOver = false;
     m_careers[career][idx].m_experience = g_playerExperience;
     for (i = 0; i < 10; i++) { m_careers[career][idx].m_medals[i] = -1; g_PlayerMedals[i] = -1; }
 
@@ -3544,19 +3544,19 @@ void CGameInfo::ResetCareerRecord(int career, int idx)
     m_careers[career][idx].m_000[21] = 0;
     m_careers[career][idx].m_name[0] = 0;
     m_careers[career][idx].m_rank = 10;
-    m_careers[career][idx].m_14c[0] = 0;
-    m_careers[career][idx].m_14c[1] = 0;
-    m_careers[career][idx].m_14c[2] = 0;
-    m_careers[career][idx].m_14c[3] = 0;
-    m_careers[career][idx].m_14c[4] = 0;
-    m_careers[career][idx].m_14c[5] = 0;
-    m_careers[career][idx].m_164 = -1;
-    m_careers[career][idx].m_168 = 0;
-    m_careers[career][idx].m_16c = 0;
+    m_careers[career][idx].m_startCrtDate[0] = 0;
+    m_careers[career][idx].m_startCrtDate[1] = 0;
+    m_careers[career][idx].m_startCrtDate[2] = 0;
+    m_careers[career][idx].m_startCrtDate[3] = 0;
+    m_careers[career][idx].m_startCrtDate[4] = 0;
+    m_careers[career][idx].m_startCrtDate[5] = 0;
+    m_careers[career][idx].m_crtFlotilla = -1;
+    m_careers[career][idx].m_crtBase = 0;
+    m_careers[career][idx].m_crtPort = 0;
     m_careers[career][idx].m_180 = 0;
     m_careers[career][idx].m_184 = false;
-    m_careers[career][idx].m_170 = 0.0;
-    m_careers[career][idx].m_178 = 0.0;
+    m_careers[career][idx].m_departurePointLong = 0.0;
+    m_careers[career][idx].m_departurePointLat = 0.0;
     SaveCareerEquipment(career, idx);
 }
 
@@ -3666,21 +3666,21 @@ void CGameInfo::Init()
             m_careers[career][n].m_warshipsTotalShipsSunk = g_careersIni.GetPrivateProfileInt(sec, "WarshipsTotalShipsSunk", 0);
             g_careersIni.GetPrivateProfileString(sec, "PlayerName", "", m_careers[career][n].m_name, 0x1d);
             m_careers[career][n].m_rank = g_careersIni.GetPrivateProfileInt(sec, "PlayerRank", 10);
-            m_careers[career][n].m_14c[0] = g_careersIni.GetPrivateProfileInt(sec, "StartMonth", 0);
-            m_careers[career][n].m_14c[1] = g_careersIni.GetPrivateProfileInt(sec, "StartDay", 0);
-            m_careers[career][n].m_14c[2] = g_careersIni.GetPrivateProfileInt(sec, "StartYear", 0);
-            m_careers[career][n].m_14c[3] = g_careersIni.GetPrivateProfileInt(sec, "CrtMonth", 0);
-            m_careers[career][n].m_14c[4] = g_careersIni.GetPrivateProfileInt(sec, "CrtDay", 0);
-            m_careers[career][n].m_14c[5] = g_careersIni.GetPrivateProfileInt(sec, "CrtYear", 0);
-            m_careers[career][n].m_164 = g_careersIni.GetPrivateProfileInt(sec, "CrtFlotilla", 0);
-            m_careers[career][n].m_168 = g_careersIni.GetPrivateProfileInt(sec, "CrtBase", 0);
-            m_careers[career][n].m_16c = g_careersIni.GetPrivateProfileInt(sec, "CrtPort", 0);
+            m_careers[career][n].m_startCrtDate[0] = g_careersIni.GetPrivateProfileInt(sec, "StartMonth", 0);
+            m_careers[career][n].m_startCrtDate[1] = g_careersIni.GetPrivateProfileInt(sec, "StartDay", 0);
+            m_careers[career][n].m_startCrtDate[2] = g_careersIni.GetPrivateProfileInt(sec, "StartYear", 0);
+            m_careers[career][n].m_startCrtDate[3] = g_careersIni.GetPrivateProfileInt(sec, "CrtMonth", 0);
+            m_careers[career][n].m_startCrtDate[4] = g_careersIni.GetPrivateProfileInt(sec, "CrtDay", 0);
+            m_careers[career][n].m_startCrtDate[5] = g_careersIni.GetPrivateProfileInt(sec, "CrtYear", 0);
+            m_careers[career][n].m_crtFlotilla = g_careersIni.GetPrivateProfileInt(sec, "CrtFlotilla", 0);
+            m_careers[career][n].m_crtBase = g_careersIni.GetPrivateProfileInt(sec, "CrtBase", 0);
+            m_careers[career][n].m_crtPort = g_careersIni.GetPrivateProfileInt(sec, "CrtPort", 0);
             g_careersIni.GetPrivateProfileString(sec, "PortName", "", m_careers[career][n].m_portName, 0x31);
             m_departurePointLong = g_careersIni.GetPrivateProfileDouble(sec, "DeparturePointLong", 0.0);
             m_departurePointLat = g_careersIni.GetPrivateProfileDouble(sec, "DeparturePointLat", 0.0);
             m_departurePointHeading = g_careersIni.GetPrivateProfileFloat(sec, "DeparturePointHeading", 0);
-            m_careers[career][n].m_170 = m_departurePointLong;
-            m_careers[career][n].m_178 = m_departurePointLat;
+            m_careers[career][n].m_departurePointLong = m_departurePointLong;
+            m_careers[career][n].m_departurePointLat = m_departurePointLat;
             m_careers[career][n].m_departurePointHeading = m_departurePointHeading;
             m_careers[career][n].m_000[8 + 0] = g_careersIni.GetPrivateProfileInt(sec, "PatrolCraftSunk", 0);
             m_careers[career][n].m_000[8 + 1] = g_careersIni.GetPrivateProfileInt(sec, "CorvetteSunk", 0);
@@ -3714,11 +3714,11 @@ void CGameInfo::Init()
                 sprintf(key, "E0%d", i + 1);
                 g_careersIni.GetPrivateProfileString(sec, key, "NULL", m_careers[career][n].m_e0[i], 0xff);
             }
-            m_careers[career][n].m_1b8 = g_careersIni.GetPrivateProfileInt(sec, "OffDead", 0);
-            m_careers[career][n].m_1bc = g_careersIni.GetPrivateProfileInt(sec, "PODead", 0);
-            m_careers[career][n].m_1c0 = g_careersIni.GetPrivateProfileInt(sec, "SeamenDead", 0);
-            m_careers[career][n].m_1c4 = g_careersIni.GetPrivateProfileInt(sec, "SubType", 0);
-            m_careers[career][n].m_1c8 = g_careersIni.GetPrivateProfileInt(sec, "SubVersion", 0);
+            m_careers[career][n].m_offDead = g_careersIni.GetPrivateProfileInt(sec, "OffDead", 0);
+            m_careers[career][n].m_poDead = g_careersIni.GetPrivateProfileInt(sec, "PODead", 0);
+            m_careers[career][n].m_seamenDead = g_careersIni.GetPrivateProfileInt(sec, "SeamenDead", 0);
+            m_careers[career][n].m_subType = g_careersIni.GetPrivateProfileInt(sec, "SubType", 0);
+            m_careers[career][n].m_subVersion = g_careersIni.GetPrivateProfileInt(sec, "SubVersion", 0);
             char guns[7][5] = { "Z01", "M01", "A01", "A02", "S01", "S02", "S03" };
             for (int i = 0; i < 7; i++)
                 m_careers[career][n].m_3cc[i] = g_careersIni.GetPrivateProfileInt(sec, guns[i], 0);
@@ -3738,8 +3738,8 @@ void CGameInfo::Init()
             m_careers[career][n].m_448[5] = g_careersIni.GetPrivateProfileInt(sec, "AftResIntern", 0);
             m_careers[career][n].m_448[6] = g_careersIni.GetPrivateProfileInt(sec, "AftResExtern", 0);
             m_careers[career][n].m_renown = g_careersIni.GetPrivateProfileFloat(sec, "Renown", 0);
-            m_careers[career][n].m_5c8 = g_careersIni.GetPrivateProfileBool(sec, "Finished", false);
-            m_careers[career][n].m_5c9 = g_careersIni.GetPrivateProfileBool(sec, STAB_FIX_SEL(FixCareerStatusText, "WarOver", "Finished"), false);     // (sic: 1.4b reads "Finished"; CAREER-STATUS reads "WarOver")
+            m_careers[career][n].m_finished = g_careersIni.GetPrivateProfileBool(sec, "Finished", false);
+            m_careers[career][n].m_warOver = g_careersIni.GetPrivateProfileBool(sec, STAB_FIX_SEL(FixCareerStatusText, "WarOver", "Finished"), false);     // (sic: 1.4b reads "Finished"; CAREER-STATUS reads "WarOver")
             m_careers[career][n].m_experience = g_careersIni.GetPrivateProfileFloat(sec, "Experience", 0);
             for (int i = 0; i < 10; i++) {
                 sprintf(key, "Medal%d", i);
@@ -3865,23 +3865,23 @@ void CGameInfo::Init()
             m_patrols[career][n].m_kills = g_patrolsIni.GetPrivateProfileInt(sec, "ShipsSunkNb", 0);
             m_patrols[career][n].m_merchantShipsSunkNb = g_patrolsIni.GetPrivateProfileInt(sec, "MerchantShipsSunkNb", 0);
             m_patrols[career][n].m_warShipsSunkNb = g_patrolsIni.GetPrivateProfileInt(sec, "WarShipsSunkNb", 0);
-            m_patrols[career][n].m_088[0] = g_patrolsIni.GetPrivateProfileInt(sec, "PatrolCraftSunkNb", 0);
-            m_patrols[career][n].m_088[1] = g_patrolsIni.GetPrivateProfileInt(sec, "CorvetteSunkNb", 0);
-            m_patrols[career][n].m_088[2] = g_patrolsIni.GetPrivateProfileInt(sec, "FrigateSunkNb", 0);
-            m_patrols[career][n].m_088[3] = g_patrolsIni.GetPrivateProfileInt(sec, "DestroyerEscortSunkNb", 0);
-            m_patrols[career][n].m_088[4] = g_patrolsIni.GetPrivateProfileInt(sec, "DestroyerSunkNb", 0);
-            m_patrols[career][n].m_088[5] = g_patrolsIni.GetPrivateProfileInt(sec, "MineSweeperSunkNb", 0);
-            m_patrols[career][n].m_088[6] = g_patrolsIni.GetPrivateProfileInt(sec, "LightCruiserSunkNb", 0);
-            m_patrols[career][n].m_088[7] = g_patrolsIni.GetPrivateProfileInt(sec, "HeavyCruiserSunkNb", 0);
-            m_patrols[career][n].m_088[8] = g_patrolsIni.GetPrivateProfileInt(sec, "EscortCarrierSunkNb", 0);
-            m_patrols[career][n].m_088[9] = g_patrolsIni.GetPrivateProfileInt(sec, "AircraftCarrierSunkNb", 0);
-            m_patrols[career][n].m_088[10] = g_patrolsIni.GetPrivateProfileInt(sec, "BattleCruiserSunkNb", 0);
-            m_patrols[career][n].m_088[11] = g_patrolsIni.GetPrivateProfileInt(sec, "BattleShipSunkNb", 0);
-            m_patrols[career][n].m_088[12] = g_patrolsIni.GetPrivateProfileInt(sec, "MineLayingShipSunkNb", 0);
-            m_patrols[career][n].m_088[13] = g_patrolsIni.GetPrivateProfileInt(sec, "AuxiliaryCruiserSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[0] = g_patrolsIni.GetPrivateProfileInt(sec, "PatrolCraftSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[1] = g_patrolsIni.GetPrivateProfileInt(sec, "CorvetteSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[2] = g_patrolsIni.GetPrivateProfileInt(sec, "FrigateSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[3] = g_patrolsIni.GetPrivateProfileInt(sec, "DestroyerEscortSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[4] = g_patrolsIni.GetPrivateProfileInt(sec, "DestroyerSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[5] = g_patrolsIni.GetPrivateProfileInt(sec, "MineSweeperSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[6] = g_patrolsIni.GetPrivateProfileInt(sec, "LightCruiserSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[7] = g_patrolsIni.GetPrivateProfileInt(sec, "HeavyCruiserSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[8] = g_patrolsIni.GetPrivateProfileInt(sec, "EscortCarrierSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[9] = g_patrolsIni.GetPrivateProfileInt(sec, "AircraftCarrierSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[10] = g_patrolsIni.GetPrivateProfileInt(sec, "BattleCruiserSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[11] = g_patrolsIni.GetPrivateProfileInt(sec, "BattleShipSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[12] = g_patrolsIni.GetPrivateProfileInt(sec, "MineLayingShipSunkNb", 0);
+            m_patrols[career][n].m_warShipsSunkByClass[13] = g_patrolsIni.GetPrivateProfileInt(sec, "AuxiliaryCruiserSunkNb", 0);
             int warships[14];
-            warships[0] = m_patrols[career][n].m_088[0]; warships[1] = m_patrols[career][n].m_088[1]; warships[2] = m_patrols[career][n].m_088[2]; warships[3] = m_patrols[career][n].m_088[3]; warships[4] = m_patrols[career][n].m_088[4]; warships[5] = m_patrols[career][n].m_088[5]; warships[6] = m_patrols[career][n].m_088[6];
-            warships[7] = m_patrols[career][n].m_088[7]; warships[8] = m_patrols[career][n].m_088[8]; warships[9] = m_patrols[career][n].m_088[9]; warships[10] = m_patrols[career][n].m_088[10]; warships[11] = m_patrols[career][n].m_088[11]; warships[12] = m_patrols[career][n].m_088[12]; warships[13] = m_patrols[career][n].m_088[13];
+            warships[0] = m_patrols[career][n].m_warShipsSunkByClass[0]; warships[1] = m_patrols[career][n].m_warShipsSunkByClass[1]; warships[2] = m_patrols[career][n].m_warShipsSunkByClass[2]; warships[3] = m_patrols[career][n].m_warShipsSunkByClass[3]; warships[4] = m_patrols[career][n].m_warShipsSunkByClass[4]; warships[5] = m_patrols[career][n].m_warShipsSunkByClass[5]; warships[6] = m_patrols[career][n].m_warShipsSunkByClass[6];
+            warships[7] = m_patrols[career][n].m_warShipsSunkByClass[7]; warships[8] = m_patrols[career][n].m_warShipsSunkByClass[8]; warships[9] = m_patrols[career][n].m_warShipsSunkByClass[9]; warships[10] = m_patrols[career][n].m_warShipsSunkByClass[10]; warships[11] = m_patrols[career][n].m_warShipsSunkByClass[11]; warships[12] = m_patrols[career][n].m_warShipsSunkByClass[12]; warships[13] = m_patrols[career][n].m_warShipsSunkByClass[13];
             for (int i = 0; i < 14; i++) {
                 for (int j = 0; j < STAB_SEL(StabClamp(warships[i], 0, 20), warships[i]); j++) {   // SIM-214
                     sprintf(key, "WarShipsSide%d_%d", i, j);
@@ -3892,8 +3892,8 @@ void CGameInfo::Init()
             }
             char merchants[4][50] = { "SupplyShipNb", "FuelTankerNb", "CargoShipNb", "TroopTransportNb" };
             for (int i = 0; i < 4; i++) {
-                m_patrols[career][n].m_289c[i] = g_patrolsIni.GetPrivateProfileInt(sec, merchants[i], 0);
-                for (int j = 0; j < STAB_SEL(StabClamp(m_patrols[career][n].m_289c[i], 0, 20), m_patrols[career][n].m_289c[i]); j++) {   // SIM-214
+                m_patrols[career][n].m_merchantShipsSunkByClass[i] = g_patrolsIni.GetPrivateProfileInt(sec, merchants[i], 0);
+                for (int j = 0; j < STAB_SEL(StabClamp(m_patrols[career][n].m_merchantShipsSunkByClass[i], 0, 20), m_patrols[career][n].m_merchantShipsSunkByClass[i]); j++) {   // SIM-214
                     sprintf(key, "MerchantShipsSide%d_%d", i, j);
                     m_patrols[career][n].m_merchantShipsSide[i][j] = g_patrolsIni.GetPrivateProfileInt(sec, key, 0);
                     sprintf(key, "ClassNameMerchant%d_%d", i, j);
@@ -3904,15 +3904,15 @@ void CGameInfo::Init()
                                      "TorpedoBomberAircraftNb", "ScoutAircraftNb", "HelicopterNb",
                                      "AirENVIRONMENTALNb" };
             for (int i = 0; i < 7; i++) {
-                m_patrols[career][n].m_334c[i] = g_patrolsIni.GetPrivateProfileInt(sec, aircraft[i], 0);
-                for (int j = 0; j < STAB_SEL(StabClamp(m_patrols[career][n].m_334c[i], 0, 20), m_patrols[career][n].m_334c[i]); j++) {   // SIM-214
+                m_patrols[career][n].m_aircraftDownByClass[i] = g_patrolsIni.GetPrivateProfileInt(sec, aircraft[i], 0);
+                for (int j = 0; j < STAB_SEL(StabClamp(m_patrols[career][n].m_aircraftDownByClass[i], 0, 20), m_patrols[career][n].m_aircraftDownByClass[i]); j++) {   // SIM-214
                     sprintf(key, "AircraftSide%d_%d", i, j);
                     m_patrols[career][n].m_aircraftSide[i][j] = g_patrolsIni.GetPrivateProfileInt(sec, key, 0);
                     sprintf(key, "ClassNameAircraft%d_%d", i, j);
                     g_patrolsIni.GetPrivateProfileString(sec, key, "", m_patrols[career][n].m_classNameAircraft[i][j], 0x1d);
                 }
             }
-            m_patrols[career][n].m_2898 = g_patrolsIni.GetPrivateProfileYesNo(sec, "CompletedPatrol", false);
+            m_patrols[career][n].m_completedPatrol = g_patrolsIni.GetPrivateProfileYesNo(sec, "CompletedPatrol", false);
             m_patrols[career][n].m_patrolGridObjCompleted = g_patrolsIni.GetPrivateProfileYesNo(sec, "PatrolGridObjCompleted", false);
             m_patrols[career][n].m_reachGridObjCompleted = g_patrolsIni.GetPrivateProfileYesNo(sec, "ReachGridObjCompleted", false);
             for (int i = 0; i < STAB_SEL(StabClamp(m_patrols[career][n].m_kills, 0, 100), m_patrols[career][n].m_kills); i++) {   // SIM-214
@@ -3923,14 +3923,14 @@ void CGameInfo::Init()
                 sprintf(key, "ShipSunkTonnage%d", i);
                 m_patrols[career][n].m_sunkShips[i].m_tonnage = g_patrolsIni.GetPrivateProfileFloat(sec, key, 0);
             }
-            m_patrols[career][n].m_5f00[0] = g_patrolsIni.GetPrivateProfileInt(sec, "PlanesDownNb", 0);
-            m_patrols[career][n].m_5f00[1] = g_patrolsIni.GetPrivateProfileInt(sec, "OffDead", 0);
-            m_patrols[career][n].m_5f00[2] = g_patrolsIni.GetPrivateProfileInt(sec, "PODead", 0);
-            m_patrols[career][n].m_5f00[3] = g_patrolsIni.GetPrivateProfileInt(sec, "SeamenDead", 0);
+            m_patrols[career][n].m_planesDownAndCasualties[0] = g_patrolsIni.GetPrivateProfileInt(sec, "PlanesDownNb", 0);
+            m_patrols[career][n].m_planesDownAndCasualties[1] = g_patrolsIni.GetPrivateProfileInt(sec, "OffDead", 0);
+            m_patrols[career][n].m_planesDownAndCasualties[2] = g_patrolsIni.GetPrivateProfileInt(sec, "PODead", 0);
+            m_patrols[career][n].m_planesDownAndCasualties[3] = g_patrolsIni.GetPrivateProfileInt(sec, "SeamenDead", 0);
             m_patrols[career][n].m_flotilla = g_patrolsIni.GetPrivateProfileInt(sec, "Flotilla", 0);
-            m_patrols[career][n].m_5f44 = g_patrolsIni.GetPrivateProfileFloat(sec, "HullIntegrity", 100.0f);
+            m_patrols[career][n].m_hullIntegrity = g_patrolsIni.GetPrivateProfileFloat(sec, "HullIntegrity", 100.0f);
             m_patrols[career][n].m_renown = g_patrolsIni.GetPrivateProfileFloat(sec, "DeltaRenown", 0);
-            m_patrols[career][n].m_6dd0 = g_patrolsIni.GetPrivateProfileYesNo(sec, "ChangedRank", false);
+            m_patrols[career][n].m_changedRank = g_patrolsIni.GetPrivateProfileYesNo(sec, "ChangedRank", false);
         }
     } else
         ResetPatrol(career, 0);
@@ -4641,7 +4641,7 @@ void CGameInfo::NewCareerSlot(int *out)
         g_nbCareer = 0;
     g_nbCareer++;
     m_curPatrol = 0;
-    m_281838 = true;
+    m_careerChangePending = true;
 }
 
 // Lists the save games (.cfg) of a patrol folder and sorts them by date.
@@ -4735,7 +4735,7 @@ void CGameInfo::LoadCrewConfig()
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;
-        g_crew[i].m_ac = false;
+        g_crew[i].m_needsRest = false;
         if (g_crew[i].id != -1) {   // aboard: count by grade (0..2 seamen, 3..5 petty officers, 6..8 officers)
             switch (g_crew[i].m_grade) {
             case 0:
@@ -4860,12 +4860,12 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
     bool hullDamaged = false;
     int item = 0x40;
     int i;
-    if (!m_281830)
-        m_281830 = (unit_Submarine *)((sRuntimeInstance *)PlayerUnit(sim))->FindSubObjectByID(0, 0x2e7a6593, 0);
-    if (m_281830) {
-        for (SSimAutoList *n = m_281830->SSimArmament::m_pWeapons; n; n = (SSimAutoList *)n->next) {
+    if (!m_playerSub)
+        m_playerSub = (unit_Submarine *)((sRuntimeInstance *)PlayerUnit(sim))->FindSubObjectByID(0, 0x2e7a6593, 0);
+    if (m_playerSub) {
+        for (SSimAutoList *n = m_playerSub->SSimArmament::m_pWeapons; n; n = (SSimAutoList *)n->next) {
             wpn_Cannon *rec = (wpn_Cannon *)n->m_pCtl;
-            if (rec->m_n134 == 1) {
+            if (rec->m_nGunType == 1) {
                 if (m_coningTower == 8) {
                     if (IsOnParentChain(g_546da8, rec))
                         item = g_CampaignMode != 3 ? 0x40 : 0x7a;
@@ -4873,18 +4873,18 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
                         item = g_CampaignMode != 3 ? 0x41 : 0x7b;
                     else if (g_CampaignMode != 3)
                         item = 0x42;
-                    UpdateGauge2(*rec->m_pA4, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg); } else {
+                    UpdateGauge2(*rec->m_pBoundDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg); } else {
                     if (IsOnParentChain(g_5468f8, rec))
                         item = g_CampaignMode != 3 ? 0x40 : 0x7a;
                     else if (IsOnParentChain(g_54695c, rec))
                         item = g_CampaignMode != 3 ? 0x41 : 0x7b;
                     else
                         item = g_CampaignMode != 3 ? 0x42 : 0x7b;
-                    UpdateGauge2(*rec->m_pA4, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
+                    UpdateGauge2(*rec->m_pBoundDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
                 }
-            } else if (rec->m_n134 == 0) {
+            } else if (rec->m_nGunType == 0) {
                 item = 0x3e;
-                UpdateGauge2(*rec->m_pA4, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
+                UpdateGauge2(*rec->m_pBoundDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
             }
         }
     }
@@ -4964,10 +4964,10 @@ void CGameInfo::CheckDamageReports(int kind, int side, CGameSim *sim, bool flag)
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     if (side) {
-        if (m_1fead2)
+        if (m_warshipClose)
             DatedCrewReport(this, sim, 0x25f, 4, 4, date, time);
         else if (PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f) {
-            if (m_1fead4)
+            if (m_shipClose)
                 DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
             else if (m_1fead3)
                 DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
@@ -4979,7 +4979,7 @@ void CGameInfo::CheckDamageReports(int kind, int side, CGameSim *sim, bool flag)
             DatedCrewReport(this, sim, 0x256, 4, 2, date, time);
         else if (flag)
             DatedCrewReport(this, sim, 0x259, 2, 9, date, time);
-    } else if (m_1fead4)
+    } else if (m_shipClose)
         DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
     else if (m_1fead3)
         DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
@@ -5016,7 +5016,7 @@ void CGameInfo::CheckHullReports(int side, CGameSim *sim, bool flag)
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     if (side) {
         if (PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f) {
-            if (m_1fead4) {
+            if (m_shipClose) {
                 DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
             } else if (m_1fead3) {
                 DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
@@ -5026,7 +5026,7 @@ void CGameInfo::CheckHullReports(int side, CGameSim *sim, bool flag)
         } else if (m_1fea9c) {
             CP_DATED_REPORT_25B(this, sim, 0x25b, 4, 0, date, time);       // (both: one call site in sh3.exe)
         }
-    } else if (m_1fead4) {
+    } else if (m_shipClose) {
         DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
     } else if (m_1fead3) {
         DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
@@ -5142,18 +5142,18 @@ void CGameInfo::UpdateExamScore(CGameSim *sim, bool ships)
 void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
 {
     float &timer = *(float *)&m_1feac0;
-    if (!m_1da364) {
+    if (!m_reportFlagsFound) {
         void *p = m_1da368->Get(0x226e57a4);
         if (p)
             p = (void *)((sRefTarget *)p)->Message(0x7dbc4114, 0, 0);   // the report flags (camera/CameraBehavior/ReportCamera.h REPORTFLAGS_ID)
-        m_1da360 = (char *)p;
-        if (m_1da360 && !m_1da364)
-            m_1da364 = true;
+        m_reportFlags = (char *)p;
+        if (m_reportFlags && !m_reportFlagsFound)
+            m_reportFlagsFound = true;
     }
-    if (m_1da360) {
-        if (m_1da360[0])
+    if (m_reportFlags) {
+        if (m_reportFlags[0])
             return;
-        if (m_1da360[1])
+        if (m_reportFlags[1])
             timer = 10.0f;
     }
     if (g_gameMode == 3)
@@ -5197,7 +5197,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     bool unused;
     int damage = CheckDamageStatus(state, sim, atSurface, &unused);
     if (*state >= 0x4e) {   // states 0x4e and up: the boat is lost; tell the unit config
-        unit_Submarine *ctl = m_281830;
+        unit_Submarine *ctl = m_playerSub;
         if (ctl)
             sim->m_units->OnUnitDestroyed(ctl->m_p, (sObject *)ctl->target, 0);
         return;
@@ -5207,9 +5207,9 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
         *state = 0x52;
         return;
     }
-    if ((g_gameMode == 0 || g_gameMode == 6) && !m_1feaca && sim->m_units->m_b30 && !atSurface && !m_1fea8c)
+    if ((g_gameMode == 0 || g_gameMode == 6) && !m_1feaca && sim->m_units->m_bObjectivesDone && !atSurface && !m_1fea8c)
         *state = 0x4d;
-    if (m_1fea70 > 0)   // priority: hits on the enemy, new enemy contacts, then the per-state monitoring below
+    if (m_unreportedHits > 0)   // priority: hits on the enemy, new enemy contacts, then the per-state monitoring below
         GetHullMessage(state, damage, atSurface, (int)sim);
     else if (UpdateEnemyContacts())
         *state = 0x16 + ReportVariant(damage, atSurface);
@@ -5232,14 +5232,14 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
             UpdateMonitoring(state, sim, true, damage, atSurface, false, true, 0);
             break;
         case 0xc: case 0xd: case 0xe: case 0xf: case 0x10:
-            if (m_1feac9 && !m_1feac8) {
-                m_1feac8 = false;
-                m_1feac9 = false;
+            if (m_launchRequestLatch && !m_torpedoFiredLatch) {
+                m_torpedoFiredLatch = false;
+                m_launchRequestLatch = false;
                 UpdateMonitoring(state, sim, false, damage, atSurface, false, true, 0);
             } else {
                 *state = 0x11 + ReportVariant(damage, atSurface);
-                m_1feac8 = false;
-                m_1feac9 = false;
+                m_torpedoFiredLatch = false;
+                m_launchRequestLatch = false;
                 m_bTorpedoFired = false;
             }
             break;
@@ -5280,9 +5280,9 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     m_1feab5 = false;
     m_1fead0 = false;
     m_1fead1 = false;
-    m_1fead2 = false;
+    m_warshipClose = false;
     m_1fead3 = false;
-    m_1fead4 = false;
+    m_shipClose = false;
 }
 inline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bool *pFlag,
                                           int msg, long d, bool v, long t)
@@ -5352,18 +5352,18 @@ void CGameInfo::PostLogMessage(const char *text, int cat, CGameSim *sim, int idx
     }
 }
 
-// Latches the two per-frame alarm flags (m_bTorpedoFired / m_bLaunchRequest) into m_1feac8 / m_1feac9;
+// Latches the two per-frame alarm flags (m_bTorpedoFired / m_bLaunchRequest) into m_torpedoFiredLatch / m_launchRequestLatch;
 // true if either was raised.
 // FUNCTION: SH3 0x004efd20
 bool CGameInfo::TakeAlarmFlags()
 {
-    return (m_1feac8 = m_bTorpedoFired) != 0 || (m_1feac9 = m_bLaunchRequest) != 0;
+    return (m_torpedoFiredLatch = m_bTorpedoFired) != 0 || (m_launchRequestLatch = m_bLaunchRequest) != 0;
 
 }
 
 // Close-range alarms from the enemy contacts seen visually (flag bit 0): a warship within 250 m while at
-// periscope depth (m_1fead2), or any ship within 150 m showing its bow to us within 90 deg
-// (m_1fead4).  Distances are those of sUnitContact::DistanceTo (metres, presumably).
+// periscope depth (m_warshipClose), or any ship within 150 m showing its bow to us within 90 deg
+// (m_shipClose).  Distances are those of sUnitContact::DistanceTo (metres, presumably).
 // FUNCTION: SH3 0x004efd50
 void CGameInfo::CheckContactsInRange(CGameSim *sim, int periscope)
 {
@@ -5375,11 +5375,11 @@ void CGameInfo::CheckContactsInRange(CGameSim *sim, int periscope)
                 int t = c->m_type;
                 if ((t >= 0 && t <= 13) || (t >= 100 && t <= 104)) {
                     if (t >= 0 && t <= 13 && periscope && d < 250.0f)
-                        m_1fead2 = true;
+                        m_warshipClose = true;
                     else if (d < 150.0f) {
                         if (!periscope || IsPeriscopeDepth(sim)) {
                             if (IsBowAspect(&c->m_samples[0].m_pos, &c->m_samples[0].m_fHeading, &g_pOwnContact->m_samples[0].m_pos, 90.0f))
-                                m_1fead4 = true;
+                                m_shipClose = true;
                         }
                     }
                 }
@@ -5411,7 +5411,7 @@ void CGameInfo::DeleteCurrentCareer(int, bool all)
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Careers.cfg", GetUserPath(), g_PlayerName);
     remove(path);
     m_curPatrol = 0;
-    m_281838 = true;
+    m_careerChangePending = true;
 }
 
 // Days of leave after a patrol: hull damage plus the medals of the crew on board;
@@ -5475,10 +5475,10 @@ void CGameInfo::ComputeCrewQualification()
 void CGameInfo::CheckDepthReports(CGameSim *sim, float)
 {
     sObject *p = PlayerUnit(sim);
-    m_1feacd = p->geometry->bboxMax[1] + p->world.t[1] < -15.0f;
-    m_1feacd && m_1feacd != m_1feacc ? CrewReport(sim, 0x202, 0, m_1feacd, &m_1feacc, 7, true)
+    m_atPeriscopeDepth = p->geometry->bboxMax[1] + p->world.t[1] < -15.0f;
+    m_atPeriscopeDepth && m_atPeriscopeDepth != m_periscopeDepthReported ? CrewReport(sim, 0x202, 0, m_atPeriscopeDepth, &m_periscopeDepthReported, 7, true)
         : (void)0;
-    m_1feacc = m_1feacd;
+    m_periscopeDepthReported = m_atPeriscopeDepth;
     m_1feacf = p->geometry->bboxMax[1] + p->world.t[1] < -17.0f;
     m_1feacf && m_1feacf != m_1feace ? CrewReport(sim, 0x203, 0, m_1feacf, &m_1feace, 8, true)
         : (void)0;
@@ -5532,7 +5532,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     for (i = 0; i < 6; i++)
         s->SerializeByte(&m_reported[i]);
     s->SerializeByte(&m_1da484);
-    s->SerializeInt(&m_1fea58);
+    s->SerializeInt(&m_reportState);
     s->SerializeByte(&m_bSilentRunning);
     s->SerializeFloat(&m_1fea60);
     s->SerializeFloat(&g_lastHull);
@@ -5544,14 +5544,14 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
 
     s->SerializeInt(&m_1fea80);
     s->SerializeInt(&m_1fea84);
-    s->SerializeInt(&m_1fea88);
+    s->SerializeInt(&m_enemyContacts);
     s->SerializeInt(&m_1fea90);
     s->SerializeInt(&m_1fea78);
     s->SerializeByte(&m_1feacb);
-    s->SerializeByte(&m_1feacc);
+    s->SerializeByte(&m_periscopeDepthReported);
     s->SerializeByte(&m_1feace);
-    s->SerializeByte(&m_1feac8);
-    s->SerializeByte(&m_1feac9);
+    s->SerializeByte(&m_torpedoFiredLatch);
+    s->SerializeByte(&m_launchRequestLatch);
     s->SerializeInt(&m_1fea6c);
     s->SerializeByte(&m_bLaunchRequest);
     s->SerializeInt(&m_1fea7c);
@@ -5562,8 +5562,8 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     s->SerializeByte(&m_1feab4);
     s->SerializeByte(&m_1fea8c);
     s->SerializeByte(&m_1fea94);
-    { int was = m_1feaa0; s->SerializeInt(&m_1feaa0); if (m_1feaa0 != was) s_stabHitBase = m_1feaa0; }   // A3-G1-17: a read (a loaded save) that changed the counter: the barracks counts from here
-    s->SerializeInt(&m_1fea70);
+    { int was = m_patrolHits; s->SerializeInt(&m_patrolHits); if (m_patrolHits != was) s_stabHitBase = m_patrolHits; }   // A3-G1-17: a read (a loaded save) that changed the counter: the barracks counts from here
+    s->SerializeInt(&m_unreportedHits);
     s->SerializeByte(&m_1feaca);
     s->SerializeByte(&m_1fead0);
     s->SerializeByte(&m_1fead1);

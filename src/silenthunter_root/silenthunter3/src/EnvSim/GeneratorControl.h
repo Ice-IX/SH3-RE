@@ -54,8 +54,8 @@ public:
     FastGenParams *m_pSaved;        // +0x50  the generators' own parameters
     FastGenParams  m_Params;        // +0x54  "MinParameters"
     float          m_vWind2[3];     // +0x78  "LocalWind2"
-    float          m_f84;           // +0x84
-    float          m_f88;           // +0x88
+    float          m_fSmoothedSpeed; // +0x84  forward speed, smoothed
+    float          m_fSpeedFactor;  // +0x88  0..1 between Min and Max speed
 
     FastGenSpeedControl(sRuntimeInstance **list, sObject *owner);
     FastGenSpeedControl(FastGenSpeedControl &other);

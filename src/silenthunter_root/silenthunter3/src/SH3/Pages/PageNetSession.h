@@ -45,13 +45,13 @@ public:
     void StartGame();                               // 0x482b10
     void SendSettings(int type);                    // 0x482f10
 
-    MenuItem* m_114;            // +0x114  0x52010000 the host's control group (shown for the host only)
-    MenuItem* m_118;            // +0x118  0x52010023 host: start the game
+    MenuItem* m_hostGroup;      // +0x114  0x52010000 the host's control group (shown for the host only)
+    MenuItem* m_startButton;    // +0x118  0x52010023 host: start the game
     MenuItem* m_ready;          // +0x11c  0x52000007 client: "ready"
-    MenuItem* m_120;            // +0x120  0x52010005 host: kick the selected player
+    MenuItem* m_kickButton;     // +0x120  0x52010005 host: kick the selected player
     MenuListBox* m_chatList;    // +0x124  0x52000005 (despite the name) the boat type list
-    MenuItem* m_128;            // +0x128  0x5200000f the side list box
-    MenuItem* m_12c;            // +0x12c  0x5200000b title / state text
+    MenuItem* m_sideList;       // +0x128  0x5200000f the side list box
+    MenuItem* m_stateText;      // +0x12c  0x5200000b title / state text
     CNetSessionModel* m_model;  // +0x130  the players (list box 0x52000040)
     CNetChat* m_chat;           // +0x134  the chat, attached to edit box 0x52000009
     CSubTypeList m_lines;       // +0x138  (despite the name) the boat list's entries

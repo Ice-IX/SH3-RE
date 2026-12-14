@@ -143,20 +143,20 @@ amun_Bold::amun_Bold(sRuntimeInstance **list, sObject *owner) : obj_Hydro(list, 
 {
     m_pBubbles = 0;
     m_fNoise = 0;
-    m_f17C = 0.05f;
-    m_Coef[0].m_f4 = 0;
+    m_fMassKg = 0.05f;
+    m_Coef[0].m_fDraught = 0;
     m_fLife = 15.0f;
     m_fSurface = 300.0f;
-    m_n294 = 4;
-    m_Coef[0].m_f0 = 0.025f;
-    m_Coef[0].m_f8 = 0.3f;
-    m_Coef[0].m_fC = 0.3f;
-    m_Coef[0].m_f10 = 0.3f;
-    m_Coef[1].m_f4 = 0;
-    m_Coef[1].m_f0 = m_f17C;
-    m_Coef[1].m_f8 = 0.3f;
-    m_Coef[1].m_fC = 0.3f;
-    m_Coef[1].m_f10 = 0.3f;
+    m_nPoints = 4;
+    m_Coef[0].m_fDisplacement = 0.025f;
+    m_Coef[0].m_fDragSide = 0.3f;
+    m_Coef[0].m_fDragVert = 0.3f;
+    m_Coef[0].m_fDragLong = 0.3f;
+    m_Coef[1].m_fDraught = 0;
+    m_Coef[1].m_fDisplacement = m_fMassKg;
+    m_Coef[1].m_fDragSide = 0.3f;
+    m_Coef[1].m_fDragVert = 0.3f;
+    m_Coef[1].m_fDragLong = 0.3f;
 }
 
 // FUNCTION: SH3SIM 0x1001ec30
@@ -215,7 +215,7 @@ int amun_Bold::Init()
         b->UpdateMatrix(1);
     }
     m_bStarted = true;
-    cmdr_AIUnit *ai = new cmdr_AIUnit((sRuntimeInstance **)&((sObject *)target)->_unk_0xa0, (sObject *)m_pGame);   // the scene (CGameSim, an sObject)
+    cmdr_AIUnit *ai = new cmdr_AIUnit((sRuntimeInstance **)&((sObject *)target)->renderControllers, (sObject *)m_pGame);   // the scene (CGameSim, an sObject)
     ai->Assign(target, 0, 0);
     ai->Reset();
     ai->Action(0);
@@ -223,7 +223,7 @@ int amun_Bold::Init()
 }
 
 // Floats as a hydro object; when the life time expires the decoy is detached from its parent and
-// m_f17C (obj_Hydro's mass, as BoldsLauncher.cpp reads it) is raised by 10%, presumably so that the
+// m_fMassKg (obj_Hydro's mass, as BoldsLauncher.cpp reads it) is raised by 10%, presumably so that the
 // spent decoy sinks.
 // FUNCTION: SH3SIM 0x1001edb0
 void amun_Bold::Update(float dt)
@@ -232,7 +232,7 @@ void amun_Bold::Update(float dt)
     if (m_fLife >= 0) {
         m_fLife -= dt;
         if (m_fLife < 0) {
-            m_f17C *= 1.1f;
+            m_fMassKg *= 1.1f;
             sObject *obj = (sObject *)target;
             SimDetach(obj, obj->parent);
         }

@@ -66,11 +66,11 @@ void Sky::Action(float dt)
         return;
     sGeometry *geom = ((sObject *)target)->geometry;
     sMaterial *mat = geom->materials[0];
-    mat->_unk_0xa4 = false;
+    mat->transparent = false;
     if (mat->textures[0])
-        mat->textures[0]->_unk_0x38 &= ~1;
+        mat->textures[0]->matFlags &= ~1;
     if (mat->textures[1])
-        mat->textures[1]->_unk_0x38 &= ~1;
+        mat->textures[1]->matFlags &= ~1;
     mat->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2, (RGBAOp)2,
                            (RGBAOp)0, (RGBAScale)0, (RGBAFunc)6, (RGBASource)0, (RGBASource)3, (RGBASource)1,
                            (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
@@ -163,7 +163,7 @@ bool Sky::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         Quat q;
         q.w = a * m_fBlend;
         q.x = q.y = q.z = (a - q.w) / (1.0f - q.w);
-        mat->_unk_0x80[0] = QuatToColor(q) | 1;
+        mat->texFactor[0] = QuatToColor(q) | 1;
         mat->Update();
         sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
         return true;

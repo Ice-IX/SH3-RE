@@ -72,7 +72,7 @@ void SdShipCtl::Init()
     m_pSound[0] = s;
     if (s) {
         strcpy(s->SoundInfo::name, "Ship.Sink");
-        strcpy(s->m_sz270, "Sink");
+        strcpy(s->m_szIdentifier, "Sink");
         s->Action(-1.0f);
         if (obj->geometry) {
             float r = obj->geometry->radius;
@@ -88,7 +88,7 @@ void SdShipCtl::Init()
             s->Assign(obj, 0, 0);
         s->Reset();
         strcpy(s->SoundInfo::name, "Ship.Sink_hyd");
-        strcpy(s->m_sz270, "Sink_hyd");
+        strcpy(s->m_szIdentifier, "Sink_hyd");
         s->Action(-1.0f);
     }
     ShipSoundName names[5] = { { 0, "Sink" }, { 1, "Engine" }, { 2, "Propeller" }, { 3, "Shipwake" }, { 4, "mix" } };
@@ -195,7 +195,7 @@ void SdShipCtl::Action(float dt)
     if (engine) {
         if (SdShip(engine)->m_bStarted) {
             if (m_fMaxRpm == 0.0f)
-                m_fMaxRpm = SdShip(engine)->m_300.m_f14 * m_fStdByMaxRpm * 9.549297f;
+                m_fMaxRpm = SdShip(engine)->m_Engine.m_fEngRpm * m_fStdByMaxRpm * 9.549297f;
             m_fRpm = SdShip(engine)->m_pRecs->m_fRate * 9.549297f;
             if (m_fRpm < 0.0f)
                 m_fRpm = -m_fRpm;

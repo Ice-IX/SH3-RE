@@ -192,13 +192,13 @@ bool CMissLogicSaveMsg::OnReceive(IMessenger* m)
     char base[512];
     SIDNet id = m_To;
     CMisUnitsConfig* logic = (CMisUnitsConfig*)MsgNet::GetDefaultIDManager()->FindObject(id); STAB_DO(if (!logic) return true)   // MIS-26
-    logic->m_b30 = m_b30;
+    logic->m_bObjectivesDone = m_bObjectivesDone;
     logic->m_bGridReached = m_bGridReached;
     logic->m_bGridDone = m_bGridDone;
     logic->m_fTimeInGrid = m_fTimeInGrid;
     logic->m_fLogicTimer = m_fLogicTimer;
-    logic->m_n20 = m_n20;
-    logic->m_d28 = m_d28;
+    logic->m_nRadioReportSteps = m_nRadioReportSteps;
+    logic->m_dMinSpawnRadius = m_dMinSpawnRadius;
     logic->m_nReportTime = m_nReportTime;
     logic->m_nReportDate = m_nReportDate;
     logic->m_nReports = m_nReports;
@@ -234,13 +234,13 @@ bool CMissLogicSaveMsg::OnSend(IMessenger* m)
     char base[512];
     SIDNet id = m_To;
     CMisUnitsConfig* logic = (CMisUnitsConfig*)MsgNet::GetDefaultIDManager()->FindObject(id); STAB_DO(if (!logic) return true)   // MIS-26 (the result is not used by the messenger)
-    m_b30 = logic->m_b30;
+    m_bObjectivesDone = logic->m_bObjectivesDone;
     m_bGridReached = logic->m_bGridReached;
     m_bGridDone = logic->m_bGridDone;
     m_fTimeInGrid = logic->m_fTimeInGrid;
     m_fLogicTimer = logic->m_fLogicTimer;
-    m_n20 = logic->m_n20;
-    m_d28 = logic->m_d28;
+    m_nRadioReportSteps = logic->m_nRadioReportSteps;
+    m_dMinSpawnRadius = logic->m_dMinSpawnRadius;
     m_nReportTime = logic->m_nReportTime;
     m_nReportDate = logic->m_nReportDate;
     m_nReports = logic->m_nReports;
@@ -312,14 +312,14 @@ bool C3DUnitsDataMsg::OnReceive(IMessenger* m)
 int CMisUnitsConfig::OnUnitSpawned(CUnit* unit, sObject* obj)
 {
     bool local;
-    if ((unit->m_nCommander == 1 || unit->m_nCommander == 0 && m_net.m_n2c20 == m_net.m_nLocalSlot)
+    if ((unit->m_nCommander == 1 || unit->m_nCommander == 0 && m_net.m_nServerSlot == m_net.m_nLocalSlot)
         && (STAB_SEL(!GetMultiplayerMaster(), false) || (GetMultiplayerMaster()->GetMode() != 2 && GetMultiplayerMaster()->GetMode() != 3)))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (local)
         local = true;
     else
         local = false;
     unsigned char world;
     if (unit->m_nCommander == 0)
-        world = g_pSim->m_idManager->SetCrtWorld((unsigned char)m_net.m_n2c20);
+        world = g_pSim->m_idManager->SetCrtWorld((unsigned char)m_net.m_nServerSlot);
     else
         world = g_pSim->m_idManager->SetCrtWorld((unsigned char)unit->m_nPlayer);
     ShowUnitObject(obj, true, local);
@@ -475,13 +475,13 @@ void CMissLogicSaveMsg::Serialize(CMsgStream* s)
 {
     CNetArchive* ar = (CNetArchive*)s;
     ar->Serialize(&m_To);
-    ar->SerializeUChar((unsigned char*)&m_b30);
+    ar->SerializeUChar((unsigned char*)&m_bObjectivesDone);
     ar->SerializeUChar((unsigned char*)&m_bGridReached);
     ar->SerializeUChar((unsigned char*)&m_bGridDone);
     ar->SerializeInt(m_n2c);
     ar->SerializeInt(m_n30);
-    ar->SerializeInt(m_n20);
-    ar->SerializeDouble(m_d28);
+    ar->SerializeInt(m_nRadioReportSteps);
+    ar->SerializeDouble(m_dMinSpawnRadius);
     ar->SerializeInt(m_n40[0]);
     ar->SerializeInt(m_n40[1]);
     ar->SerializeInt(m_n40[2]);

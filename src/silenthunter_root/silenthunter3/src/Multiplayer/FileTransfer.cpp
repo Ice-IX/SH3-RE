@@ -125,8 +125,8 @@ class CFileMessage : public CMPQueuedMessage
 public:
     char  m_nStatus;            // +0x28
     bool  m_bPerPlayer;         // +0x29  the name is built with BuildPath
-    unsigned int m_n2C;         // +0x2C  the file size
-    unsigned int m_n30;         // +0x30  the bytes sent or received
+    unsigned int m_nFileSize;   // +0x2C
+    unsigned int m_nTransferred; // +0x30  the bytes sent or received
     SIDNet m_Owner;             // +0x34  the download manager
     char  m_Name[0x100];        // +0x38  file name relative to the user directory
     char  m_Path[0x500];        // +0x138 local path written (receiver) or copied to (sender)
@@ -298,8 +298,8 @@ CFileMessage::CFileMessage(bool bStatic) : CMPQueuedMessage(bStatic)
     m_Name[0] = 0;
     m_nStatus = 1;
     m_bPerPlayer = true;
-    m_n2C = 0;
-    m_n30 = 0;
+    m_nFileSize = 0;
+    m_nTransferred = 0;
     m_pData = 0;
     m_nSent = 0;
 }
@@ -317,7 +317,7 @@ void CFileMessage::Serialize(CMsgStream *st)
     switch (m_nStatus) {
     case 1:
         s->SerializeString(m_Name);
-        s->SerializeInt((int *)&m_n2C);
+        s->SerializeInt((int *)&m_nFileSize);
         s->SerializeByte((unsigned char *)&m_Owner + 2);
         s->SerializeShort((short *)&m_Owner);
         s->SerializeByte((unsigned char *)&m_bPerPlayer);
@@ -328,17 +328,17 @@ void CFileMessage::Serialize(CMsgStream *st)
     case 2:
         if (s->writing) {
             unsigned int room = s->size - s->pos - 2;
-            if (m_n30 < m_n2C) {
-                unsigned int rest = m_n2C - m_n30;
+            if (m_nTransferred < m_nFileSize) {
+                unsigned int rest = m_nFileSize - m_nTransferred;
                 unsigned int n = room;
                 if (room >= rest)
                     n = rest;
                 s->SerializeShort((short *)&n);
                 unsigned int len = n;
-                SerializeBytes(s, m_pData + m_n30, len);
-                m_n30 += len;
+                SerializeBytes(s, m_pData + m_nTransferred, len);
+                m_nTransferred += len;
             }
-            if (m_n30 == m_n2C)
+            if (m_nTransferred == m_nFileSize)
                 m_nStatus = 3;
         } else {
             int n = 0;
@@ -346,7 +346,7 @@ void CFileMessage::Serialize(CMsgStream *st)
             unsigned short len = n; STAB_DO(if (len > sizeof buf || s->pos + len > s->size) break)    // MP-110: a chunk longer than buf or than the packet is not written
             SerializeBytes(s, buf, len);
             WriteBinaryFile(m_Path, buf, len, true);
-            m_n30 += len;
+            m_nTransferred += len;
         }
         break;
     case 3:
@@ -516,10 +516,10 @@ short CGSDownload::SendFile(char *name, char *path, bool all)
         return r;
     }
     sprintf(file, "%s/%s", GetUserPath() ? GetUserPath() : "", msg->m_Name);
-    char *data = ReadBinaryFile(file, (int *)&msg->m_n2C);
+    char *data = ReadBinaryFile(file, (int *)&msg->m_nFileSize);
     msg->m_pData = data;
     if (strcmp(file, path) && data)
-        WriteBinaryFile(msg->m_Path, data, msg->m_n2C, false);
+        WriteBinaryFile(msg->m_Path, data, msg->m_nFileSize, false);
     std::string key(msg->m_Name);
     CFileMap::iterator it = m_Files.find(key);
     if (it != m_Files.end()) {

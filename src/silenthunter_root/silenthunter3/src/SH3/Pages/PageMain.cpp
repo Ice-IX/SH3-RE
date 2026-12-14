@@ -237,7 +237,7 @@ int CPageMain::Message(int msg, unsigned int id, unsigned int p)
 void CPageMain::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x63000000;
+    g_pGame->m_returnPage = 0x63000000;
     MenuPage* game = (MenuPage*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0);
     MenuItem** title = &((CPageFore*)game)->m_title;
     (*title)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)

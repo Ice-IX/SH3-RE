@@ -172,17 +172,17 @@ short GameLobbyRemote::OnSessionNew(CGSLinkMsg *msg)
     CopyName(m_Session.m_Name, m_Info.m_Name, sizeof(m_Session.m_Name));
     CopyName(m_Session.m_Addr, m_Info.m_Host, sizeof(m_Session.m_Addr));
     CopyName(m_Session.m_Host, m_Link.GetPeer(), sizeof(m_Session.m_Host));
-    m_Session.m_nPort = m_Info.m_n42;
-    m_Session.m_nMaxPlayers = m_Info.m_n4C;
-    m_Session.m_nMaxSpectators = m_Info.m_n50;
+    m_Session.m_nPort = m_Info.m_nPort;
+    m_Session.m_nMaxPlayers = m_Info.m_nMaxPlayers;
+    m_Session.m_nMaxSpectators = m_Info.m_nMaxSpectators;
     m_Session.m_nCountA = 0;
     m_Session.m_nCountB = 0;
-    m_Session.m_b60 = m_Info.m_b6E;
-    m_Session.m_b61 = m_Info.m_b6D;
-    m_Session.m_nStart = m_Info.m_n70;
+    m_Session.m_bPassword = m_Info.m_bPassword;
+    m_Session.m_bLocked = m_Info.m_bLocked;
+    m_Session.m_nStart = m_Info.m_nStart;
     m_Session.m_nAge = GSTime() - m_Session.m_nStart;
-    m_Session.m_nEnd = m_Info.m_n74;
-    m_Session.m_n220 = 0;
+    m_Session.m_nEnd = m_Info.m_nEnd;
+    m_Session.m_nDeadline = 0;
     m_Session.m_nLeft = 0;
     m_Session.m_bTimed = false;
     CopyName(m_Session.m_Game, m_Info.m_Game, sizeof(m_Session.m_Game));
@@ -191,7 +191,7 @@ short GameLobbyRemote::OnSessionNew(CGSLinkMsg *msg)
     CGSSessionList *list = &m_List;
     CGSSession *s = list->Find(m_Session.m_Name, m_Session.m_Host);
     if (s) {
-        m_Session.m_n238 = s->m_n238 + 1;
+        m_Session.m_nRevision = s->m_nRevision + 1;
         m_Session.m_nId = s->m_nId;
         GSLog("(!)Session Update(%s:%d) > %s\n", addr->GetString(), addr->GetPort(), m_Session.m_Name);
         s->Copy(&m_Session);
@@ -240,7 +240,7 @@ short GameLobbyRemote::OnPlayerNew(CGSLinkMsg *msg)
         if (s) {
             memset(data, 0, sizeof(data));
             if (s->AddPlayer(player, data, flag)) {
-                s->m_n238++;
+                s->m_nRevision++;
                 CGSAddress *addr = m_Link.GetAddress();
                 GSLog("Session Update(%s:%d) > %s\n", addr->GetString(), addr->GetPort(), session);
                 NotifyUpdate(s);
@@ -261,7 +261,7 @@ short GameLobbyRemote::OnPlayerRemoved(CGSLinkMsg *msg)
             return r;
         CGSSession *s = m_List.Find(session, m_Link.GetPeer());
         if (s && s->RemovePlayer(player)) {
-            s->m_n238++;
+            s->m_nRevision++;
             CGSAddress *addr = m_Link.GetAddress();
             GSLog("Session Update(%s:%d) > %s\n", addr->GetString(), addr->GetPort(), session);
             NotifyUpdate(s);
@@ -282,7 +282,7 @@ short GameLobbyRemote::OnMasterChanged(CGSLinkMsg *msg)
         CGSSession *s = m_List.Find(session, m_Link.GetPeer());
         if (s) {
             CopyName(s->m_Addr, player, sizeof(s->m_Addr));
-            s->m_n238++;
+            s->m_nRevision++;
             CGSAddress *addr = m_Link.GetAddress();
             GSLog("Session Update(%s:%d) > %s\n", addr->GetString(), addr->GetPort(), session);
             NotifyUpdate(s);
@@ -302,9 +302,9 @@ short GameLobbyRemote::OnSessionLocked(CGSLinkMsg *msg)
             return r;
         CGSSession *s = m_List.Find(session, m_Link.GetPeer());
         if (s) {
-            s->m_b61 = locked;
+            s->m_bLocked = locked;
             s->m_nStart = GSTime();
-            s->m_n238++;
+            s->m_nRevision++;
             CGSAddress *addr = m_Link.GetAddress();
             GSLog("Session Update(%s:%d) > %s\n", addr->GetString(), addr->GetPort(), session);
             NotifyUpdate(s);
@@ -325,7 +325,7 @@ short GameLobbyRemote::OnSessionInfo(CGSLinkMsg *msg)
         CGSSession *s = m_List.Find(session, m_Link.GetPeer());
         if (s) {
             CopyName(s->m_Info, info, sizeof(s->m_Info));
-            s->m_n238++;
+            s->m_nRevision++;
             CGSAddress *addr = m_Link.GetAddress();
             GSLog("Session Update(%s:%d) > %s\n", addr->GetString(), addr->GetPort(), session);
             NotifyUpdate(s);
@@ -371,7 +371,7 @@ short GameLobbyRemote::OnAuthReply(CGSLinkMsg *msg)
         return r;
     if (!m_Link.IsReady()) {
         if (result >= 0) {
-            m_Link.m_b25 = true;
+            m_Link.m_bAuthenticated = true;
             CopyName(m_Name, name, sizeof(m_Name));
         }
         NotifyJoin(result, ok);

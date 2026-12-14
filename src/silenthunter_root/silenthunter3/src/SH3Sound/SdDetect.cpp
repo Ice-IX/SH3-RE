@@ -69,7 +69,7 @@ void SdDetect::Action(float dt)
             }
             if (m_pPlatform) {
                 Remove();
-                Link((sAutoList **)&((sObject *)m_pPlatform->target)->_unk_0xa0);
+                Link((sAutoList **)&((sObject *)m_pPlatform->target)->renderControllers);
                 SoundSourceCtl *ping = m_pPing = (SoundSourceCtl *)sRuntimeClass::Create("SoundSource", (sRuntimeInstance **)&controllers, 0, 0);
                 if (ping) {
                     strcpy(ping->SoundInfo::name, "Sonar.Ping");
@@ -96,11 +96,11 @@ void SdDetect::Action(float dt)
         if (STAB_FIX(FixSonarPingRanking))
             m_nCount = -1;
         cmdr_AIShip *p = m_pPlatform;
-        if (p->m_nFC) {
-            if (m_pSonar == (p->m_pD8 ? p->m_pD8->m_apSensors[3] : 0)) {
+        if (p->m_nTargetPoint) {
+            if (m_pSonar == (p->m_pArmament ? p->m_pArmament->m_apSensors[3] : 0)) {
                 m_nCount = -1;
-                obj_Sensor *sonar = p->m_pD8 ? p->m_pD8->m_apSensors[3] : 0;
-                CAIPoint *tgt = (CAIPoint *)p->m_nFC;
+                obj_Sensor *sonar = p->m_pArmament ? p->m_pArmament->m_apSensors[3] : 0;
+                CAIPoint *tgt = (CAIPoint *)p->m_nTargetPoint;
                 if (tgt->m_Link.m_pTarget && ((sObject *)tgt->m_Link.m_pTarget)->parent == p->m_pGame->m_player) {
                     m_fRange = sonar->m_fMaxRange;
                     m_fDist = tgt->m_fRange;

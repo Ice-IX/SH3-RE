@@ -21,7 +21,7 @@ extern CUnitList* g_pUnitList;          // 0x5543e0
 class CUnitPicker {
 public:
     Focusable3DObj* m_selected;          // +0x00 object under the cursor this frame
-    Focusable3DObj* m_4;                 // +0x04 hovered unit
+    Focusable3DObj* m_hovered;                 // +0x04 hovered unit
     float m_timer;                  // +0x08 tooltip countdown [s], counts down from 3
     CUnitPicker();
     ~CUnitPicker();

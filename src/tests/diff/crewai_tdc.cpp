@@ -10,7 +10,7 @@ extern "C" void* cai_pSourceContact;        // g_pSourceContact (bound by x_crew
 // a torpedo of the tube: the virtual functions CTDC calls (IsKindOf, SetSpeedSetting); the rest abort
 static float s_speeds[3][2] = { { 30.0f, 12500.0f }, { 40.0f, 7500.0f }, { 44.0f, 5000.0f } };
 // a torpedo as CTDC reads it: the layout and slots of SH3Sim's amun_Torpedo (Sim/Torpedo.h: SetBC is slot +70,
-// m_fBC +bc, m_nSpeeds +c4, m_nC8 +c8, m_pSpeeds +cc), test-local so that no SH3Sim constructor is needed (the
+// m_fDepth +bc, m_nSpeeds +c4, m_nSpeedSel +c8, m_pSpeeds +cc), test-local so that no SH3Sim constructor is needed (the
 // former Mission/Torpedo.h view; the slots the test does not override bind to the harness's aborting stubs)
 class CaiTorpView : public sRefTarget
 {

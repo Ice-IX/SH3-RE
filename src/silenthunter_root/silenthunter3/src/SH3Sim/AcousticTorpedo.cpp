@@ -6,8 +6,8 @@
 //
 // Image: SH3Sim.act.  In game terms: the acoustic homing torpedo (T_V).  The straight (unguided)
 // run is at least 400 m; after it the steering slot vf29 (0x100236b0) listens every 2 s for the
-// loudest ship: m_f124 (default 700 m) becomes (3 / m_f124)^2, the distance attenuation, and
-// m_f12C / m_f128 (0.2 / 0.1) are the source's / the torpedo's directivity (0: all round, 1:
+// loudest ship: m_fAttenuation (default 700 m) becomes (3 / m_fAttenuation)^2, the distance attenuation, and
+// m_fSrcDirectivity / m_fOwnDirectivity (0.2 / 0.1) are the source's / the torpedo's directivity (0: all round, 1:
 // only ahead).
 #include "Torpedo.h"
 #include "Hydro.h"
@@ -54,34 +54,34 @@ int amun_AcousticTorpedo::Init()
     if (r)
         return r;
     m_fStraightRun = SimMax(m_fStraightRun, 400.0f) * 0.1f;
-    m_f130 = 0;
-    m_f124 = SimSqr(3.0f / SimMax(m_f124, 1.0f));
+    m_fListenTimer = 0;
+    m_fAttenuation = SimSqr(3.0f / SimMax(m_fAttenuation, 1.0f));
     return 0;
 }
 
 // The homing, every 2 s once the straight run is done: of the ships (class SHIP_CLASSID) with
 // position height minus "gc_height" (+0x180) at or below 0, the loudest heard
 // signal wins: the noise (|thrust| / (drag coefficient x 67.4)) at the propellers (0.2 hull
-// lengths behind the centre), attenuated by distance (1 / (1 + d^2 m_f124)) and weighted by the
-// source's directivity (m_f12C, against the ship's heading) and the torpedo's (m_f128, against its
-// own heading); a signal must reach 0.1.  The gyro course m_fF4 becomes the current heading turned
+// lengths behind the centre), attenuated by distance (1 / (1 + d^2 m_fAttenuation)) and weighted by the
+// source's directivity (m_fSrcDirectivity, against the ship's heading) and the torpedo's (m_fOwnDirectivity, against its
+// own heading); a signal must reach 0.1.  The gyro course m_fGyroAngle becomes the current heading turned
 // by -pi, 0 or +pi by the side the winner is on (as the original: a half turn, not a lead angle).
 // FUNCTION: SH3SIM 0x100236b0
 void amun_AcousticTorpedo::vf29(float dt)
 {
     if (m_vFC[2] > m_fStraightRun) {
-        m_f130 -= dt;
-        if (m_f130 <= 0) {
-            m_f130 = 2.0f;
+        m_fListenTimer -= dt;
+        if (m_fListenTimer <= 0) {
+            m_fListenTimer = 2.0f;
             float best = 0.1f;
             float side = 0;
             for (SSimAutoList *e = (SSimAutoList *)s_p44980; e; e = (SSimAutoList *)e->next) {
                 unit_Ship *u = (unit_Ship *)e->m_nC;
                 if (!u->IsKindOf(SHIP_CLASSID))
                     continue;
-                if (u->m_Frame.t[1] - u->m_f180 > 0)
+                if (u->m_Frame.t[1] - u->m_fGCHeight > 0)
                     continue;
-                float noise = (float)fabs(*(float *)&u->m_n328) / (*(float *)&u->m_300.m_n1C * 67.400467f);
+                float noise = (float)fabs(*(float *)&u->m_nThrust) / (*(float *)&u->m_Engine.m_n1C * 67.400467f);
                 if (noise < best)
                     continue;
                 float k = u->m_fLength * 0.2f;
@@ -94,7 +94,7 @@ void amun_AcousticTorpedo::vf29(float dt)
                 d[1] -= T.t[1] * 10.0f;
                 d[2] -= T.t[2] * 10.0f;
                 float d2 = d[0] * d[0] + (d[1] * d[1] + d[2] * d[2]);
-                float s = noise / (d2 * m_f124 + 1.0f);
+                float s = noise / (d2 * m_fAttenuation + 1.0f);
                 if (s < best)
                     continue;
                 // s kept as a float across the SimRsqrt call, as 1.4b stores it there
@@ -102,17 +102,17 @@ void amun_AcousticTorpedo::vf29(float dt)
                 float r = SimRsqrt(d2);
                 d[0] *= r;
                 d[2] *= r;
-                float v = ((d[0] * u->m_Frame.r.m[0][2] + d[2] * u->m_Frame.r.m[2][2]) * (1.0f - m_f12C) + (m_f12C + 1.0f))
+                float v = ((d[0] * u->m_Frame.r.m[0][2] + d[2] * u->m_Frame.r.m[2][2]) * (1.0f - m_fSrcDirectivity) + (m_fSrcDirectivity + 1.0f))
                           * sv * 0.5f;
                 if (v < best)
                     continue;
-                v = v * ((d[2] * T.m[2][2] + d[0] * T.m[0][2]) * (1.0f - m_f128) + (m_f128 + 1.0f)) * 0.5f;
+                v = v * ((d[2] * T.m[2][2] + d[0] * T.m[0][2]) * (1.0f - m_fOwnDirectivity) + (m_fOwnDirectivity + 1.0f)) * 0.5f;
                 if (v < best)
                     continue;
                 best = v;
                 side = d[2] * T.m[2][0] + d[0] * T.m[0][0];
             }
-            m_fF4 = m_f108 - (side < 0 ? -1.0f : side > 0 ? 1.0f : 0.0f) * 3.1415925f;
+            m_fGyroAngle = m_fYaw - (side < 0 ? -1.0f : side > 0 ? 1.0f : 0.0f) * 3.1415925f;
         }
     }
 }

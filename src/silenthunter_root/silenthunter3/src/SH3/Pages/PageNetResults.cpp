@@ -92,7 +92,7 @@ bool CNetResultsModel::Compare(CResultEntry* a, CResultEntry* b, int col)
     switch (col) {
     case 0: break;              // compared after the switch
     case 1:
-        return strcmp(pa->m_10, pb->m_10) < 0;
+        return strcmp(pa->m_boatName, pb->m_boatName) < 0;
     case 2:
         return strcmp(a->m_unit->m_pszName, b->m_unit->m_pszName) < 0;
     case 3:
@@ -123,7 +123,7 @@ void CNetResultsModel::FormatRow(CResultEntry* e, std::string& text)
     else
         renown = 0;
     sprintf(buf, " `C0xffffffff`%s `T120`%s `T215`%s `T363`%s `T495`%d `T580`%.1f `T650`%s `T780`%s ",
-            state->FindPlayer(e->m_player, 1)->m_name, state->FindPlayer(e->m_player, 1)->m_10,
+            state->FindPlayer(e->m_player, 1)->m_name, state->FindPlayer(e->m_player, 1)->m_boatName,
             e->m_unit->m_pszName, GetDisplayName(e->m_unit->m_pszClass, (EUnitType)e->m_unit->m_eType),
             e->m_unit->m_nTonnage, renown, GetSideText(MissionStateM()->m_pPlayerUnit, e->m_unit->m_nSide),
             FormatDateTime(e->m_unit->m_nDate, e->m_unit->m_nTime));

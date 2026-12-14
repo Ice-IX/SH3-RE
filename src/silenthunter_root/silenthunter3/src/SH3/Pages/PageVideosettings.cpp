@@ -145,7 +145,7 @@ int CPageVideosettings::Message(int msg, unsigned int id, unsigned int p)
         break;
     case 0xaaaa0006:                    // SLIDER_UPDATE
         if (id == 0x1d000006)
-            sprintf(m_densityText, "%d", m_densityValue = m_density->m_100);
+            sprintf(m_densityText, "%d", m_densityValue = m_density->m_value);
         break;
     case 0xaaaa0002:                    // FOCUS_RECEIVED
         if (id - 0x1d00001c == 0) {
@@ -193,7 +193,7 @@ void CPageVideosettings::ResetAlpha()
     m_textureResHigh->m_checked = g_TextureResHigh;
     m_textureResHighOn = g_TextureResHigh;
     sprintf(m_densityText, "%d", m_densityValue = (int)g_ParticleDensity);
-    m_density->m_100 = m_densityValue;
+    m_density->m_value = m_densityValue;
     SHOW_GAME_TITLE();
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);

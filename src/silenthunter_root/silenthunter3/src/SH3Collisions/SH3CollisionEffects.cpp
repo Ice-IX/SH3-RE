@@ -124,7 +124,7 @@ SH3CollisionEffects::SH3CollisionEffects(sRuntimeInstance **list, sObject *obj) 
                 src->Register(this);
             }
         }
-        sObject *root = ((CGameSim *)obj)->m_b4;
+        sObject *root = ((CGameSim *)obj)->m_equipmentLib;
         if (root) {
             for (int i = 0; i < 3; i++) {
                 CCollisionFx::s_pEffects[i] = utl::FindSubObjectByName(root, s_szEffectNames[i]);

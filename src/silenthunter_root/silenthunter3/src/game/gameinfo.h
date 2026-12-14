@@ -134,37 +134,37 @@ struct SPatrol
             int   m_warShipsSunkNb;         // +0x084  WarShipsSunkNb
         };
     };
-    int   m_088[14];                // +0x088  warships sunk per class (PatrolCraftSunkNb .. AuxiliaryCruiserSunkNb)
+    int   m_warShipsSunkByClass[14];    // +0x088  warships sunk per class (PatrolCraftSunkNb .. AuxiliaryCruiserSunkNb)
     int   m_0c0[14][20];            // +0x0c0  -100  WarShipsSide%d_%d
     PAD(0x520, 0x570);
     char  m_classNameWarShips[14][20][30];  // +0x570  ClassNameWarShips%d_%d
     PAD(0x2640, 0x2898);
-    bool  m_2898;                   // +0x2898  CompletedPatrol
+    bool  m_completedPatrol;        // +0x2898  CompletedPatrol
     bool  m_reachGridObjCompleted;  // +0x2899  ReachGridObjCompleted
     bool  m_patrolGridObjCompleted; // +0x289a  PatrolGridObjCompleted
     PAD(0x289b, 0x289c);
-    int   m_289c[4];                // +0x289c  merchants sunk per class (SupplyShipNb .. TroopTransportNb)
+    int   m_merchantShipsSunkByClass[4];    // +0x289c  merchants sunk per class (SupplyShipNb .. TroopTransportNb)
     int   m_merchantShipsSide[4][20];       // +0x28ac  MerchantShipsSide%d_%d
     char  m_classNameMerchant[4][20][30];   // +0x29ec  ClassNameMerchant%d_%d
-    int   m_334c[7];                // +0x334c  aircraft shot down per class (FighterAircraftNb .. AirENVIRONMENTALNb)
+    int   m_aircraftDownByClass[7]; // +0x334c  aircraft shot down per class (FighterAircraftNb .. AirENVIRONMENTALNb)
     int   m_aircraftSide[7][20];    // +0x3368  AircraftSide%d_%d
     char  m_classNameAircraft[7][20][30];   // +0x3598  ClassNameAircraft%d_%d
     SSunkShip m_sunkShips[100];     // +0x4600  ships sunk in the patrol
-    int   m_5f00[7];                // +0x5f00  PlanesDownNb, OffDead, PODead, SeamenDead, OffWounded, POWounded, SeamenWounded
-    int   m_5f1c[7];                // +0x5f1c  NbMedals2ndCross, 1stCross, German, Knights, Front, Uboat, Wounded
-    int   m_5f38;                   // +0x5f38  PromotionsNb
+    int   m_planesDownAndCasualties[7]; // +0x5f00  PlanesDownNb, OffDead, PODead, SeamenDead, OffWounded, POWounded, SeamenWounded
+    int   m_nbMedals[7];            // +0x5f1c  NbMedals2ndCross, 1stCross, German, Knights, Front, Uboat, Wounded
+    int   m_promotionsNb;           // +0x5f38  PromotionsNb
     int   m_flotilla;               // +0x5f3c  Flotilla (string id)
-    bool  m_5f40;                   // +0x5f40  AssignQual
+    bool  m_assignQual;             // +0x5f40  AssignQual
     PAD(0x5f41, 0x5f44);
-    float m_5f44;                   // +0x5f44  100  HullIntegrity
+    float m_hullIntegrity;          // +0x5f44  100  HullIntegrity
     float m_renown;                 // +0x5f48  renown earned in the patrol (DeltaRenown)
     char  m_desc[0x614c - 0x5f4c];  // +0x5f4c  mission description
     char  m_saves[100][0x20];       // +0x614c  save game names of the patrol
 
     int   m_nSaves;                 // +0x6dcc  NbSaves (entries of m_saves)
-    bool  m_6dd0;                   // +0x6dd0  ChangedRank
+    bool  m_changedRank;            // +0x6dd0  ChangedRank
     PAD(0x6dd1, 0x6dd4);
-    int   m_6dd4;                   // +0x6dd4  NbDaysInBase
+    int   m_nbDaysInBase;           // +0x6dd4  NbDaysInBase
 };
 ENG_ASSERT_SIZE(SPatrol, 0x6dd8);
 
@@ -222,12 +222,12 @@ struct SCareer
     };
     char   m_name[0x20];            // +0x128  player name (PlayerName)
     int    m_rank;                  // +0x148  (10 after a reset) (PlayerRank)
-    int    m_14c[6];                // +0x14c  StartMonth, StartDay, StartYear, CrtMonth, CrtDay, CrtYear
-    int    m_164;                   // +0x164  (-1 after a reset) (CrtFlotilla)
-    int    m_168;                   // +0x168  CrtBase
-    int    m_16c;                   // +0x16c  CrtPort
-    double m_170;                   // +0x170  DeparturePointLong
-    double m_178;                   // +0x178  DeparturePointLat
+    int    m_startCrtDate[6];       // +0x14c  StartMonth, StartDay, StartYear, CrtMonth, CrtDay, CrtYear
+    int    m_crtFlotilla;           // +0x164  (-1 after a reset) (CrtFlotilla)
+    int    m_crtBase;               // +0x168  CrtBase
+    int    m_crtPort;               // +0x16c  CrtPort
+    double m_departurePointLong;    // +0x170  DeparturePointLong
+    double m_departurePointLat;     // +0x178  DeparturePointLat
     union {
         int    m_180;               // +0x180
         float  m_departurePointHeading; // +0x180  DeparturePointHeading
@@ -237,11 +237,11 @@ struct SCareer
         char   m_portName[0x32];    // +0x184  PortName
     };
     PAD(0x1b6, 0x1b8);
-    int    m_1b8;                   // +0x1b8  OffDead
-    int    m_1bc;                   // +0x1bc  PODead
-    int    m_1c0;                   // +0x1c0  SeamenDead
-    int    m_1c4;                   // +0x1c4  (-1 after a reset) (SubType)
-    int    m_1c8;                   // +0x1c8  (-1 after a reset) (SubVersion)
+    int    m_offDead;               // +0x1b8  OffDead
+    int    m_poDead;                // +0x1bc  PODead
+    int    m_seamenDead;            // +0x1c0  SeamenDead
+    int    m_subType;               // +0x1c4  (-1 after a reset) (SubType)
+    int    m_subVersion;            // +0x1c8  (-1 after a reset) (SubVersion)
     union {
         struct {
             char   m_1cc[0x100];    // +0x1cc  ("NULL" after a reset)
@@ -285,8 +285,8 @@ struct SCareer
     int    m_aftResInternSlot[2];   // +0x500  AftResIntern%d
     int    m_aftResExternSlot[4];   // +0x508  AftResExtern%d
     float  m_equipment[44];         // +0x518  keys AttackPeriscope .. Hydrophones_Receivers
-    bool   m_5c8;                   // +0x5c8  Finished
-    bool   m_5c9;                   // +0x5c9  WarOver
+    bool   m_finished;              // +0x5c8  Finished
+    bool   m_warOver;               // +0x5c9  WarOver
     PAD(0x5ca, 0x5d0);
 };
 ENG_ASSERT_SIZE(SCareer, 0x5d0);
@@ -536,14 +536,14 @@ public:
     };
     char       m_e0[2][0x100];      // +0x1d9ec8  E01/E02 of the career
     int        m_compCrew[11][15];  // +0x1da0c8  crew record per compartment slot (-1: empty)
-    bool       m_1da35c;            // +0x1da35c  patrol completed (-> SPatrol CompletedPatrol, renown bonus)
+    bool       m_patrolCompleted;   // +0x1da35c  (-> SPatrol CompletedPatrol, renown bonus)
     PAD(0x1da35d, 0x1da360);
-    char      *m_1da360;            // +0x1da360  flags of library object 0x226e57a4 ([0]: no reports, [1]: report now)
-    bool       m_1da364;            // +0x1da364  m_1da360 looked up
+    char      *m_reportFlags;       // +0x1da360  flags of library object 0x226e57a4 ([0]: no reports, [1]: report now)
+    bool       m_reportFlagsFound;  // +0x1da364  m_reportFlags looked up
     PAD(0x1da365, 0x1da368);
     IObjectLibrary *m_1da368;       // +0x1da368  GetLibrary(0x2ab52f64)
     CLogbook   m_log2;              // +0x1da36c
-    bool       m_1da37c;            // +0x1da37c  quitting after the save (the save pages)
+    bool       m_quitAfterSave;     // +0x1da37c  quitting after the save (the save pages)
     PAD(0x1da37d, 0x1da380);
     unsigned int m_lineColors[3];   // +0x1da380  [LINE_COLORS] "ColorSelected", "ColorNotSelectable", "ColorOthers"
     int        m_onBoard[44];       // +0x1da38c  i if crew record i is assigned to a compartment
@@ -566,7 +566,7 @@ public:
     int        m_flotList[10];      // +0x1fe9dc  flotillas of the campaign (-1: end)
     int        m_savedBoatType;     // +0x1fea04  the boat page's saved tower type (-1 in the constructor; CPageUboat)
     int        m_typeList[20];      // +0x1fea08  the tower type of each line of the boat page's list (CPageUboat::FillTypeList)
-    int        m_1fea58;            // +0x1fea58  crew report state of UpdateReports (driven per frame by scene.cpp; >= 0x4e: boat lost, patrol over; also picks sound variants, Menu/SoundSM.cpp)
+    int        m_reportState;       // +0x1fea58  crew report state of UpdateReports (driven per frame by scene.cpp; >= 0x4e: boat lost, patrol over; also picks sound variants, Menu/SoundSM.cpp)
     bool       m_bSilentRunning;    // +0x1fea5c  rigged for silent running (MenuCmd / SubCmd; fatigue, orders)
     PAD(0x1fea5d, 0x1fea60);
     float      m_1fea60;            // +0x1fea60  patrol log fatigue accumulator (Serialize: a float)
@@ -574,7 +574,7 @@ public:
     PAD(0x1fea65, 0x1fea68);
     int        m_1fea68;            // +0x1fea68
     int        m_1fea6c;            // +0x1fea6c
-    int        m_1fea70;            // +0x1fea70  hits on enemy units not yet reported (OnHit; GetHullMessage counts down)
+    int        m_unreportedHits;    // +0x1fea70  hits on enemy units not yet reported (OnHit; GetHullMessage counts down)
     bool       m_bTorpedoFired;     // +0x1fea74  a torpedo left a tube (SubCmd Fire_torpedo; TakeAlarmFlags)
     bool       m_bLaunchRequest;    // +0x1fea75  a launch ordered on a flooded tube (SubCmd; TakeAlarmFlags)
     PAD(0x1fea76, 0x1fea78);
@@ -582,7 +582,7 @@ public:
     int        m_1fea7c;            // +0x1fea7c
     int        m_1fea80;            // +0x1fea80
     int        m_1fea84;            // +0x1fea84
-    int        m_1fea88;            // +0x1fea88  number of enemy contacts last seen
+    int        m_enemyContacts;     // +0x1fea88  number of enemy contacts last seen
     bool       m_1fea8c;            // +0x1fea8c
     PAD(0x1fea8d, 0x1fea90);
     int        m_1fea90;            // +0x1fea90
@@ -590,7 +590,7 @@ public:
     PAD(0x1fea95, 0x1fea98);
     int        m_1fea98;            // +0x1fea98
     int        m_1fea9c;            // +0x1fea9c
-    int        m_1feaa0;            // +0x1feaa0  hits on enemy units in the patrol (OnHit)
+    int        m_patrolHits;        // +0x1feaa0  hits on enemy units in the patrol (OnHit)
     int        m_1feaa4;            // +0x1feaa4
     int        m_1feaa8;            // +0x1feaa8
     int        m_1feaac;            // +0x1feaac
@@ -602,23 +602,23 @@ public:
     float      m_hull;              // +0x1feabc  maximum hull integrity of the player's boat (200 until known)
     int        m_1feac0;            // +0x1feac0
     int        m_1feac4;            // +0x1feac4
-    bool       m_1feac8;            // +0x1feac8
-    bool       m_1feac9;            // +0x1feac9
+    bool       m_torpedoFiredLatch; // +0x1feac8  m_bTorpedoFired latched (TakeAlarmFlags)
+    bool       m_launchRequestLatch; // +0x1feac9  m_bLaunchRequest latched
     bool       m_1feaca;            // +0x1feaca
     bool       m_1feacb;            // +0x1feacb
-    bool       m_1feacc;            // +0x1feacc  periscope depth reported
-    bool       m_1feacd;            // +0x1feacd  at periscope depth
+    bool       m_periscopeDepthReported; // +0x1feacc  periscope depth reported
+    bool       m_atPeriscopeDepth;  // +0x1feacd  at periscope depth
     bool       m_1feace;            // +0x1feace
     bool       m_1feacf;            // +0x1feacf
     bool       m_1fead0;            // +0x1fead0
     bool       m_1fead1;            // +0x1fead1
-    bool       m_1fead2;            // +0x1fead2  warship close
+    bool       m_warshipClose;      // +0x1fead2  a warship within 250 m at periscope depth (CheckContactsInRange)
     bool       m_1fead3;            // +0x1fead3
-    bool       m_1fead4;            // +0x1fead4  ship in sight
+    bool       m_shipClose;         // +0x1fead4  a ship within 150 m, bow on (CheckContactsInRange)
     bool       m_1fead5;            // +0x1fead5
     PAD(0x1fead6, 0x1fead8);
     int        m_examIdx;           // +0x1fead8  naval academy exam being taken (g_AcademyResults index)
-    int        m_medalsInPatrol[7]; // +0x1feadc  SPatrol::m_5f1c of the current patrol
+    int        m_medalsInPatrol[7]; // +0x1feadc  SPatrol::m_nbMedals of the current patrol
     int        m_promotions;        // +0x1feaf8  PromotionsNb
     PAD(0x1feafc, 0x1feb00);
     bool       m_assignQual;        // +0x1feb00  AssignQual
@@ -644,9 +644,9 @@ public:
     SFlotillaCfg m_flotillas[10];   // +0x236358
     int        m_flotillasByYear[10][11];   // +0x281358  [year - 1939]: year, flotillas starting then (-1)
     unsigned char m_subCrewSlots[4][200];   // +0x281510  basic.cfg [SUBMARINE%d] "%d"
-    unit_Submarine *m_281830;       // +0x281830  the player boat's controller (sub-object 0x2e7a6593), looked up once per patrol
+    unit_Submarine *m_playerSub;    // +0x281830  the player boat's controller (sub-object 0x2e7a6593), looked up once per patrol
     int        m_281834;            // +0x281834
-    bool       m_281838;            // +0x281838  new / deleted career pending (NewCareerSlot, DeleteCurrentCareer; cleared by LoadCareer)
+    bool       m_careerChangePending; // +0x281838  new / deleted career pending (NewCareerSlot, DeleteCurrentCareer; cleared by LoadCareer)
     PAD(0x281839, 0x28183a);
     SIDNet     m_id;                // +0x28183a
     PAD(0x28183e, 0x281840);
@@ -776,7 +776,7 @@ ENG_ASSERT_OFFSET(CGameInfo, m_subClassName, 0x236328);
 ENG_ASSERT_OFFSET(CGameInfo, m_flotillas, 0x236358);
 ENG_ASSERT_OFFSET(CGameInfo, m_flotillasByYear, 0x281358);
 ENG_ASSERT_OFFSET(CGameInfo, m_subCrewSlots, 0x281510);
-ENG_ASSERT_OFFSET(CGameInfo, m_281830, 0x281830);
+ENG_ASSERT_OFFSET(CGameInfo, m_playerSub, 0x281830);
 ENG_ASSERT_OFFSET(CGameInfo, m_usedHeads, 0x1cc294);
 
 #endif

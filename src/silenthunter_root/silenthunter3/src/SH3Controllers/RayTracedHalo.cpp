@@ -42,7 +42,7 @@ void RayTracedHalo::Action(float dt)
 {
     if (!m_bInit) {
         if (m_bHalo) {
-            sRuntimeInstance *c = (sRuntimeInstance *)((sObject *)target)->_unk_0xa0;
+            sRuntimeInstance *c = (sRuntimeInstance *)((sObject *)target)->renderControllers;
             while (c && !c->IsKindOf(HALOLIGHT_CLASSID))
                 c = (sRuntimeInstance *)c->next;
             m_pLight = c;
@@ -55,8 +55,8 @@ void RayTracedHalo::Action(float dt)
 // FUNCTION: SH3CONTROLLERS 0x1000d400
 bool IsHaloObstacle(sObject *obj)
 {
-    if (obj && obj->_unk_0xa0) {
-        RayTracedHalo *h = (RayTracedHalo *)((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, RAYTRACEDHALO_CLASSID, 0);
+    if (obj && obj->renderControllers) {
+        RayTracedHalo *h = (RayTracedHalo *)((sRuntimeInstance *)obj->renderControllers)->FindByID(0, RAYTRACEDHALO_CLASSID, 0);
         if (h && (!h->m_bHalo || h->target == g_pHaloTarget))
             return true;
     }
@@ -124,7 +124,7 @@ bool RayTracedHalo::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
             sObject::rtp.filter = IsHaloObstacle;
             sObject::rtp.hit = 0;
             g_pHaloTarget = obj;
-            ((sObject *)cam->_unk_0xa4)->RayIntersect(1);
+            ((sObject *)cam->currentSector)->RayIntersect(1);
             if (sObject::rtp.hit == obj) {
                 if (m_pLight) {
                     ((sController *)m_pLight)->running = true;

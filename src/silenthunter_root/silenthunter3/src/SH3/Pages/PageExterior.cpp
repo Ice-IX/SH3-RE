@@ -79,7 +79,7 @@ void CPageExterior::OnClick()
 // FUNCTION: SH3 0x00475230
 void CPageExterior::OnRightClick()
 {
-    if (g_pUnitPicker->m_4) {
+    if (g_pUnitPicker->m_hovered) {
         Focusable3DObj* unit = g_pUnitPicker->Pick(0, 0, 0, true);
         if (unit)
             CUnitPicker::SetTarget((int)unit->target);
@@ -136,7 +136,7 @@ void CPageExterior::OnDrag()
     if (g_MenuInput.IsSystemCursorVisible())
         return;
     if (!g_MenuInput.IsDragging() || g_pUnitPicker->IsDragging()) {
-        if (g_pUnitPicker->m_4 || g_pUnitPicker->m_selected)
+        if (g_pUnitPicker->m_hovered || g_pUnitPicker->m_selected)
             return;
     }
     m_cursorHidden = true;

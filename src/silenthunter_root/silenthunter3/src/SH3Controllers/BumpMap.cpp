@@ -88,7 +88,7 @@ void BumpMap::AfterRender(sCamera *cam, Transform3D *tr, bool b)
     } else {
         sGeometry *geo = ((sObject *)target)->geometry;
         geo->_unk_0xa5 |= 4;
-        *(int *)&((sObject *)target)->geometry->_unk_0x64 = m_Params.m_nSavedColors;
+        *(int *)&((sObject *)target)->geometry->vertexColors = m_Params.m_nSavedColors;
         sCamera::AutoNormalizeNormals(false);
     }
 }
@@ -132,7 +132,7 @@ void BumpMap::Action(float dt)
     Transform3D basis(false), unused(false);
     sObject *obj = (sObject *)target; sGeometry *g = obj->geometry;
     if (!m_bTangentsBuilt) {
-        if (!g->_unk_0x64) g->_unk_0x64 = EngAlloc(g->numVertices * 4, __FILE__, __LINE__);
+        if (!g->vertexColors) g->vertexColors = EngAlloc(g->numVertices * 4, __FILE__, __LINE__);
         for (int v = 0; v < g->numVertices; v++) {
             int f;
             for (f = 0; f < g->numFaces; f++)
@@ -179,24 +179,24 @@ void BumpMap::Action(float dt)
             }
             VectorInverseRotate(t, basis.m, t);
             Normalize(t, t);
-            unsigned char *c = (unsigned char *)obj->geometry->_unk_0x64 + v * 4;
+            unsigned char *c = (unsigned char *)obj->geometry->vertexColors + v * 4;
             c[0] = BumpByte(t[0] * 126.0f + 128.0f);
-            ((unsigned char *)obj->geometry->_unk_0x64)[v * 4 + 1] = BumpByte(t[1] * 126.0f + 128.0f);
-            ((unsigned char *)obj->geometry->_unk_0x64)[v * 4 + 2] = BumpByte(t[2] * 126.0f + 128.0f);
+            ((unsigned char *)obj->geometry->vertexColors)[v * 4 + 1] = BumpByte(t[1] * 126.0f + 128.0f);
+            ((unsigned char *)obj->geometry->vertexColors)[v * 4 + 2] = BumpByte(t[2] * 126.0f + 128.0f);
         }
         g->_unk_0xa5 |= 4;
         if (!g->drawList) {
             sGeometry *root = g;
             while (root->source)
                 root = root->source;
-            void *save = root->_unk_0x64;
-            root->_unk_0x64 = g->_unk_0x64;
+            void *save = root->vertexColors;
+            root->vertexColors = g->vertexColors;
             g->CreateDrawList(false, true, false, true);
-            root->_unk_0x64 = save;
+            root->vertexColors = save;
         } else
             obj->geometry->UpdateDrawList(0, 0xFFFFFFFF, true);
         for (int i = 0; i < g->numMaterials; i++) {
-            g->materials[i]->_unk_0xa4 = 0;
+            g->materials[i]->transparent = 0;
             g->materials[i]->SetTexEnvFunction(1, (RGBAFunc)6, (RGBASource)3, (RGBASource)3, (RGBASource)1, (RGBAOp)2, (RGBAOp)2,
                 (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         }
@@ -289,8 +289,8 @@ bool BumpMap::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         return true;
     }
     obj->geometry->_unk_0xa5 &= ~4;
-    m_Params.m_nSavedColors = (int)obj->geometry->_unk_0x64;
-    obj->geometry->_unk_0x64 = 0;
+    m_Params.m_nSavedColors = (int)obj->geometry->vertexColors;
+    obj->geometry->vertexColors = 0;
     sCamera::AutoNormalizeNormals(true);
     return true;
 }

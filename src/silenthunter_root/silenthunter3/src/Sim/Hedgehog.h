@@ -11,41 +11,41 @@
 class wpn_Hedgehog : public CSimAttached
 {
 public:
-    int      m_nAC, m_nB0, m_nB4;           // +0xAC  "bomb" prototype, "fire_effect" prototype, "launches" (salvos left)
-    float    m_fB8, m_fBC;                  // +0xB8  172, 61: "max_range", "diameter" (m)
+    int      m_nBombProto, m_nFireEffect, m_nLaunches; // +0xAC  "bomb" prototype, "fire_effect" prototype, "launches" (salvos left)
+    float    m_fMaxRange, m_fDiameter;      // +0xB8  172, 61: "max_range", "diameter" (m)
     SSimAutoList m_List;                    // +0xC0  in the ship's list of hedgehogs (unit_Ship::m_pHedgehogs)
-    int      m_nD0[24];                     // +0xD0  the loaded bombs (amun_DepthCharge controllers), two per spigot pair
-    float    m_f130;                        // +0x130  180: "reload_time" (s)
-    int      m_n134;                        // +0x134  (float) the reload countdown
-    float    m_f138, m_f13C, m_f140, m_f144, m_f148, m_f14C;   // +0x138  delay between salvos, delay to the next salvo, ripple duration, ripple timer, launch speed (m/s), (int) salvos ordered
+    int      m_nBombs[24];                  // +0xD0  the loaded bombs (amun_DepthCharge controllers), two per spigot pair
+    float    m_fReloadTime;                 // +0x130  180: "reload_time" (s)
+    int      m_nReloadLeft;                 // +0x134  (float) the reload countdown
+    float    m_fSalvoDelay, m_fSalvoWait, m_fRippleTime, m_fRippleTimer, m_fLaunchSpeed, m_fSalvosOrdered; // +0x138  delay between salvos, delay to the next salvo, ripple duration, ripple timer, launch speed (m/s), (int) salvos ordered
 
     wpn_Hedgehog(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
-        m_nAC = 0;
-        m_nB0 = 0;
-        m_nB4 = 0;
-        m_fB8 = 172.0f;
-        m_fBC = 61.0f;
-        memset(m_nD0, 0, sizeof(m_nD0));
-        m_n134 = 0;
-        m_f138 = m_f13C = 0;
-        m_f140 = m_f144 = 0;
-        m_f148 = m_f14C = 0;
-        m_f130 = 180.0f;
+        m_nBombProto = 0;
+        m_nFireEffect = 0;
+        m_nLaunches = 0;
+        m_fMaxRange = 172.0f;
+        m_fDiameter = 61.0f;
+        memset(m_nBombs, 0, sizeof(m_nBombs));
+        m_nReloadLeft = 0;
+        m_fSalvoDelay = m_fSalvoWait = 0;
+        m_fRippleTime = m_fRippleTimer = 0;
+        m_fLaunchSpeed = m_fSalvosOrdered = 0;
+        m_fReloadTime = 180.0f;
     }
     wpn_Hedgehog(wpn_Hedgehog &other) : CSimAttached(other)
     {
-        m_nAC = other.m_nAC;
-        m_nB0 = other.m_nB0;
-        m_nB4 = other.m_nB4;
-        m_fB8 = other.m_fB8;
-        m_fBC = other.m_fBC;
-        memset(m_nD0, 0, sizeof(m_nD0));
-        m_f130 = other.m_f130;
-        m_n134 = 0;
-        m_f138 = m_f13C = 0;
-        m_f140 = m_f144 = 0;
-        m_f148 = m_f14C = 0;
+        m_nBombProto = other.m_nBombProto;
+        m_nFireEffect = other.m_nFireEffect;
+        m_nLaunches = other.m_nLaunches;
+        m_fMaxRange = other.m_fMaxRange;
+        m_fDiameter = other.m_fDiameter;
+        memset(m_nBombs, 0, sizeof(m_nBombs));
+        m_fReloadTime = other.m_fReloadTime;
+        m_nReloadLeft = 0;
+        m_fSalvoDelay = m_fSalvoWait = 0;
+        m_fRippleTime = m_fRippleTimer = 0;
+        m_fLaunchSpeed = m_fSalvosOrdered = 0;
     }
     virtual ~wpn_Hedgehog() {}
     virtual unsigned int GetClassID() { return HEDGEHOG_CLASSID; }

@@ -8,42 +8,42 @@
 #define DCRACK_CLASSID          0x36C9E4E5
 
 // A charge record (8 bytes).
-// An "ammo_storage" entry: m_n0 the amun_DepthCharge prototype object, m_n4 the charges left.
+// An "ammo_storage" entry: m_nProto the amun_DepthCharge prototype object, m_nLeft the charges left.
 struct SDCRackRec
 {
-    int m_n0, m_n4;
+    int m_nProto, m_nLeft;
 };
 
 // vftable 0x10035678 (27 slots), 0xf4 bytes.
 class wpn_DCRack : public CSimAttached
 {
 public:
-    int         m_nAC;                      // +0xAC  the rack's own object (its controllers run the animation)
-    char       *m_pB0;                      // +0xB0  owned by the original instance; "Barrel" name, then the charge's visual object on the rack
+    int         m_nRackObj;                 // +0xAC  the rack's own object (its controllers run the animation)
+    char       *m_pBarrel;                  // +0xB0  owned by the original instance; "Barrel" name, then the charge's visual object on the rack
     int         m_nRecs;                    // +0xB4  "ammo_storage" count
     SDCRackRec *m_pRecs;                    // +0xB8  owned
-    float       m_fBC;                      // +0xBC  20: the ordered detonation depth (m, at least 20)
-    float       m_vC0[3];                   // +0xC0  the release velocity from the animation (rack's frame)
-    float       m_vCC[3];                   // +0xCC  the release spin from the animation
-    float       m_fD8, m_fDC, m_fE0;        // +0xD8  the animation's last key interval; (int) charges still to drop; (int) the record dropped
+    float       m_fDepth;                   // +0xBC  20: the ordered detonation depth (m, at least 20)
+    float       m_vReleaseVel[3];           // +0xC0  the release velocity from the animation (rack's frame)
+    float       m_vReleaseSpin[3];          // +0xCC  the release spin from the animation
+    float       m_fKeyInterval, m_fChargesLeft, m_fDropRec; // +0xD8  the animation's last key interval; (int) charges still to drop; (int) the record dropped
     SSimAutoList m_List;                    // +0xE4  in the ship's list of racks (unit_Ship::m_pRacks)
 
     wpn_DCRack(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
-        m_nAC = 0;
-        m_pB0 = 0;
+        m_nRackObj = 0;
+        m_pBarrel = 0;
         m_nRecs = 0;
         m_pRecs = 0;
-        m_fBC = 20.0f;
-        m_vC0[0] = m_vC0[1] = m_vC0[2] = 0;
-        m_vCC[0] = m_vCC[1] = m_vCC[2] = 0;
-        m_fD8 = 0;
-        m_fDC = m_fE0 = 0;
+        m_fDepth = 20.0f;
+        m_vReleaseVel[0] = m_vReleaseVel[1] = m_vReleaseVel[2] = 0;
+        m_vReleaseSpin[0] = m_vReleaseSpin[1] = m_vReleaseSpin[2] = 0;
+        m_fKeyInterval = 0;
+        m_fChargesLeft = m_fDropRec = 0;
     }
     wpn_DCRack(wpn_DCRack &other) : CSimAttached(other)
     {
-        m_nAC = 0;
-        m_pB0 = other.m_pB0;
+        m_nRackObj = 0;
+        m_pBarrel = other.m_pBarrel;
         m_nRecs = other.m_nRecs;
         unsigned int size = m_nRecs * 8;
         if (other.m_pRecs && size) {
@@ -51,17 +51,17 @@ public:
             memcpy(m_pRecs, other.m_pRecs, size);
         } else
             m_pRecs = 0;
-        m_fBC = other.m_fBC;
-        m_vC0[0] = m_vC0[1] = m_vC0[2] = 0;
-        m_vCC[0] = m_vCC[1] = m_vCC[2] = 0;
-        m_fD8 = 0;
-        m_fDC = m_fE0 = 0;
+        m_fDepth = other.m_fDepth;
+        m_vReleaseVel[0] = m_vReleaseVel[1] = m_vReleaseVel[2] = 0;
+        m_vReleaseSpin[0] = m_vReleaseSpin[1] = m_vReleaseSpin[2] = 0;
+        m_fKeyInterval = 0;
+        m_fChargesLeft = m_fDropRec = 0;
     }
     virtual ~wpn_DCRack()
     {
         if (m_pRoot == this) {
-            if (m_pB0)
-                EngFree(m_pB0);
+            if (m_pBarrel)
+                EngFree(m_pBarrel);
         }
         DeleteBindings();
         if (m_pRecs)

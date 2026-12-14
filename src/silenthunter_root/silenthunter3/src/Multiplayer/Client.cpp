@@ -979,7 +979,7 @@ void CClient::OnStartGame(unsigned short from, unsigned char type, void *data, s
         Trace("CClient: OR_StartGame: Error while deserializing the incoming data.");
         return;
     }
-    m_Session.m_n1BC = info.m_nTime;
+    m_Session.m_nStartTime = info.m_nTime;
     m_nStartParam = info.m_nParam;
     m_nPlayers = info.m_nPlayers;
     SPlayerId me = m_Players[0];

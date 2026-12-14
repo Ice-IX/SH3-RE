@@ -641,7 +641,7 @@ static void t_hashtable()
     int before = allocsize;
     {
         sHashTable h0(4, 0);
-        check(h0.bits == 4 && h0._unk_0x08 == 0 && h0.table != 0, "sHashTable(4, 0)");
+        check(h0.bits == 4 && h0.keyMode == 0 && h0.table != 0, "sHashTable(4, 0)");
         check(h0.HashFunc(0x1234) == ((0x1234 >> 2) & 15), "sHashTable::HashFunc");
         unsigned int id[2] = { 0x40, 0x99 };
         h0.Add(id, 0);

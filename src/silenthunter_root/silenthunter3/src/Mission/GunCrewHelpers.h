@@ -8,22 +8,22 @@
 inline unit_Ship* CrewUnit(CCrewAI* ai) { return (unit_Ship*)((void**)ai->m_pHandler)[0x84 / 4]; }
 inline void StopGun(wpn_Cannon* g)
 {
-    float* aim = g->m_v1D8;     // the target velocity, then the target point (m_v1CC)
+    float* aim = g->m_vTargetVel;     // the target velocity, then the target point (m_vTarget)
     aim[2] = 0;
     aim[1] = 0;
     aim[0] = 0;
-    aim = g->m_v1CC;
+    aim = g->m_vTarget;
     aim[2] = 0;
     aim[1] = 0;
     aim[0] = 0;
-    float* lead = g->m_v1E4;
+    float* lead = g->m_vAimOffset;
     lead[2] = 0;
     lead[1] = 0;
     lead[0] = 0;
-    if (!(g->m_n130 & 2)) {
-        g->OrderPitch(g->m_Pitch.m_f0);   // back to the rest angles
-        g->OrderYaw(g->m_Yaw.m_f0);
-        g->m_n19C = 0;
+    if (!(g->m_nMode & 2)) {
+        g->OrderPitch(g->m_Pitch.m_fStart);   // back to the rest angles
+        g->OrderYaw(g->m_Yaw.m_fStart);
+        g->m_nRoundsOrdered = 0;
     }
 }
 // Uniform random value in [lo, hi] (hi if the range is empty).
@@ -39,7 +39,7 @@ inline bool AnyGunCanAim(SSimAutoList* n, int type, float bearing)
 {
     for (; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
-        if (g->m_n134 == type && g->CanBear(bearing, 0.17453292f))
+        if (g->m_nGunType == type && g->CanBear(bearing, 0.17453292f))
             return true;
     }
     return false;
@@ -59,7 +59,7 @@ static inline void SelectInSights(CGunCrewTask* t, CCrewAI* own, unit_Ship* unit
         for (; c; c = (sUnitContact*)c->next) {
             if (c->m_bRemoved || (c->m_kind != 1 && c->m_kind != 2) || !(c->m_flags & 1))
                 continue;
-            CCrewAI* ai = t->m_pOwner; if (c->m_side != ai->m_n124 || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
+            CCrewAI* ai = t->m_pOwner; if (c->m_side != ai->m_nEnemySide || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
                 continue;
             if ((float)pos.DistanceTo(c->m_samples[0].m_pos) >= CCrewAIConfig::ms_deckGunsRange)
                 continue;
@@ -89,7 +89,7 @@ inline sRefTarget* ContactTarget(sUnitContact* c)
     sRefTarget* t = 0;
     CTypeID* r = c->m_pUnit;
     if (r && r->m_lTypeID)
-        t = (sRefTarget*)((cmdr_AIShip*)r->m_lTypeID)->m_nF8;   // its ship
+        t = (sRefTarget*)((cmdr_AIShip*)r->m_lTypeID)->m_nShip;   // its ship
     return t;
 }
 inline float FastSqrt(float x)

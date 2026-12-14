@@ -137,7 +137,7 @@ bool SMActionInst::PlayAnim(char *name, float speed, bool interruptible)
     if (IsAnimating())
         new CQueuedAnim(name, &m_pQueue, speed, interruptible);
     else {
-        StateMachineWrapper *wrapper = (StateMachineWrapper *)((sRuntimeInstance *)m_pObj->_unk_0xa0)->FindByID(0, STATEMACHINEWRAPPER_CLASSID, 0);
+        StateMachineWrapper *wrapper = (StateMachineWrapper *)((sRuntimeInstance *)m_pObj->renderControllers)->FindByID(0, STATEMACHINEWRAPPER_CLASSID, 0);
         if (!wrapper)
             return false;
         STAB_SEL(StabCopy(wrapper->m_szState, name, sizeof wrapper->m_szState), strcpy(wrapper->m_szState, name));   // MIS-44: debug text, 63 characters at most

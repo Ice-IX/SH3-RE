@@ -73,17 +73,17 @@ void wpn_Searchlight::CreateNet()
 // FUNCTION: SH3SIM 0x100110c0
 int wpn_Searchlight::Init()
 {
-    m_n12C = (int)FindController(0, 0x2DD74AF8, 0xBEFC9973);
-    if (!m_n12C)
+    m_nOwnerCtl = (int)FindController(0, 0x2DD74AF8, 0xBEFC9973);
+    if (!m_nOwnerCtl)
         return 1;
     if (obj_Turret::Init())
         return 1;
-    if (!m_pB8)
+    if (!m_pBarrel)
         return 1;
-    m_pBeam = (char *)SimFindNamed((sObject *)m_pB4, m_pBeam);
+    m_pBeam = (char *)SimFindNamed((sObject *)m_pTrain, m_pBeam);
     if (m_pBeam)
         ((sObject *)m_pBeam)->visible = false;
-    m_List.Link((sAutoList **)(m_n12C + 8));
+    m_List.Link((sAutoList **)(m_nOwnerCtl + 8));
     running = false;
     return 0;
 }
@@ -94,11 +94,11 @@ int wpn_Searchlight::Init()
 // FUNCTION: SH3SIM 0x10011160
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed)
 {
-    l->m_n134 = (int)aim;
-    l->m_v138[1] = speed;
-    float s = l->m_v138[0] != 0.0f ? l->m_v138[0] : SimRandom(-1.0f, 1.0f);
-    l->m_v138[0] = (s < 0.0f ? -1.0f : 1.0f) * range;
-    l->m_v138[2] = SimClamp(l->m_v138[2], -range, range);
+    l->m_nTargetPos = (int)aim;
+    l->m_vSweep[1] = speed;
+    float s = l->m_vSweep[0] != 0.0f ? l->m_vSweep[0] : SimRandom(-1.0f, 1.0f);
+    l->m_vSweep[0] = (s < 0.0f ? -1.0f : 1.0f) * range;
+    l->m_vSweep[2] = SimClamp(l->m_vSweep[2], -range, range);
 }
 
 // Switch the light on/off (the master tells the clients, message 0x974); off hides the beam.
@@ -112,13 +112,13 @@ void wpn_Searchlight::SetOn(bool on)
         ((sObject *)m_pBeam)->visible = on;
 }
 
-// Track the target point m_n134 (a world position in metres, x 0.1 to scene units; not below the water line): the light's
-// pitch towards it and its yaw (plus the sweep m_v138: amplitude, speed, phase) within the
+// Track the target point m_nTargetPos (a world position in metres, x 0.1 to scene units; not below the water line): the light's
+// pitch towards it and its yaw (plus the sweep m_vSweep: amplitude, speed, phase) within the
 // mount's arc; then the turret moves and the beam shows while the light bears.
 // FUNCTION: SH3SIM 0x10011280
 void wpn_Searchlight::Update(float dt)
 {
-    float *p = (float *)m_n134;
+    float *p = (float *)m_nTargetPos;
     if (p) {
         float v[3];
         sObject *host = (sObject *)((sController *)m_Link.m_pTarget)->target;
@@ -127,7 +127,7 @@ void wpn_Searchlight::Update(float dt)
         v[2] = p[2] * 0.1f;
         if (v[1] < 0)
             v[1] = 0;
-        float *at = ((sObject *)m_pB4)->world.t;
+        float *at = ((sObject *)m_pTrain)->world.t;
         v[0] -= at[0];
         v[1] -= at[1];
         v[2] -= at[2];
@@ -142,14 +142,14 @@ void wpn_Searchlight::Update(float dt)
             e = (float)asin(v[1]);
         TurnPitch(e);
         float yaw = (float)atan2(v[0], v[2]);
-        if (m_v138[0] != 0) {
-            if (!SimApproach(&m_v138[2], m_v138[0], m_v138[1], dt))
-                m_v138[0] = -m_v138[0];
-            yaw += m_v138[2];
+        if (m_vSweep[0] != 0) {
+            if (!SimApproach(&m_vSweep[2], m_vSweep[0], m_vSweep[1], dt))
+                m_vSweep[0] = -m_vSweep[0];
+            yaw += m_vSweep[2];
         }
-        m_Yaw.m_fC = yaw + m_Yaw.m_f8;
-        SimWrap(&m_Yaw.m_fC, 0, 6.2831850f);
-        m_Yaw.m_f10 = SimClampAngle(m_Yaw.m_fC, *(float *)&m_nBC, m_fC0);
+        m_Yaw.m_fOrdered = yaw + m_Yaw.m_fRest;
+        SimWrap(&m_Yaw.m_fOrdered, 0, 6.2831850f);
+        m_Yaw.m_fTarget = SimClampAngle(m_Yaw.m_fOrdered, *(float *)&m_nTravMin, m_fTravMax);
     }
     obj_Turret::Update(dt);
     if (m_pBeam)
@@ -162,7 +162,7 @@ int CSimSearchlightNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2
 {
     if (msg == 0x974) {
         sSearchlightFireMsg *m = new sSearchlightFireMsg(false);
-        m->m_b38 = p1 != 0;
+        m->m_bOn = p1 != 0;
         SSimID id = m_ID;
         m->m_To.id = id.id;
         m->m_To.machine = id.machine;
@@ -176,7 +176,7 @@ int CSimSearchlightNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2
 int CSimSearchlightNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x974) {
-        ((wpn_Searchlight *)m_pCtl)->SetOn(((sSearchlightFireMsg *)msg)->m_b38);
+        ((wpn_Searchlight *)m_pCtl)->SetOn(((sSearchlightFireMsg *)msg)->m_bOn);
         return 1;
     }
     return CSimTurretNet::OnNetMessage(msg);

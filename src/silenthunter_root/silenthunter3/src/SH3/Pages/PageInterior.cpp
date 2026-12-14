@@ -214,7 +214,7 @@ void CPageInterior::OnDrag()
     if (g_MenuInput.IsSystemCursorVisible())
         return;
     if (!g_MenuInput.IsDragging() || g_pUnitPicker->IsDragging()) {
-        if (g_pUnitPicker->m_4 || g_pUnitPicker->m_selected)
+        if (g_pUnitPicker->m_hovered || g_pUnitPicker->m_selected)
             return;
     }
     m_cursorHidden = true;
@@ -238,7 +238,7 @@ void CPageInterior::OnClick()
 // FUNCTION: SH3 0x00474d00
 void CPageInterior::OnRightClick()
 {
-    if (g_pUnitPicker->m_4) {
+    if (g_pUnitPicker->m_hovered) {
         PickUnit(0, 0, 0);
         return;
     }

@@ -1,4 +1,4 @@
-// RadioReports.h -- the weather / radio reports object (RadioReports.cpp; CGame::m_ec, g_pRadioReports 0x55408c).
+// RadioReports.h -- the weather / radio reports object (RadioReports.cpp; CGame::m_radioReports, g_pRadioReports 0x55408c).
 // One declaration for every module of sh3.exe (cleanup C5; there were 12 partial copies).  No data members.
 #ifndef MENU_RADIOREPORTS_H
 #define MENU_RADIOREPORTS_H

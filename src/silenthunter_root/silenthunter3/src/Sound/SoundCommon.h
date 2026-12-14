@@ -111,9 +111,9 @@ struct CSSource
     };
     int   m_nBytesPerSec;           // +0x024  block align * sample rate
     bool  m_bLoop;                  // +0x028
-    bool  m_b29;                    // +0x029  the buffer holds the file start
+    bool  m_bAtStart;               // +0x029  the buffer holds the file start
     char  _pad2A[2];
-    int   m_n2C;                    // +0x02C  end state: 0 reading, 1 data ended, 2 last half queued, 3 stopped
+    int   m_nEndState;              // +0x02C  end state: 0 reading, 1 data ended, 2 last half queued, 3 stopped
     int   m_nBase;                  // +0x030  stream position of the buffer start
     int   m_nPlayPos;               // +0x034  stream position played
     int   m_nEq;                    // +0x038  equalizer requested (cleared for sounds under 150 ms)
@@ -126,7 +126,7 @@ struct CSSource
     int   m_nStop;                  // +0x154  1 started, 0 stopped on request
     bool  m_b158;                   // +0x158
     char  _pad159[0x178 - 0x159];
-    int   m_n178;                   // +0x178  the buffer has been filled (else Play fills it first)
+    int   m_nFilled;                // +0x178  the buffer has been filled (else Play fills it first)
 
     CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill);   // 0x10005130
     ~CSSource();                                // 0x10004d80

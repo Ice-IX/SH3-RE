@@ -57,7 +57,7 @@ void GenHeightControl::Action(float dt)
         return;
     sRuntimeInstance *c;
     if (!m_bStopped) {
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+        for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
             if (c->IsKindOf(PARTICLEGENERATOR_CLASSID))
                 ((ParticleGenerator *)c)->m_bStopped = true;
         m_bStopped = true;
@@ -66,7 +66,7 @@ void GenHeightControl::Action(float dt)
     float p[3];
     STAB_RET(!obj->parent || !obj->parent->parent) VectorInverseTransform(p, obj->parent->parent->world, obj->world.t);
     bool off = p[1] < m_fMin || p[1] > m_fMax ? true : false;
-    for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+    for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
         if (c->IsKindOf(PARTICLEGENERATOR_CLASSID))
             ((ParticleGenerator *)c)->m_bStopped = off;
 }
@@ -120,7 +120,7 @@ void GenInvisibleControl::Action(float dt)
     if (!obj || obj->visible)
         return;
     if (m_bStopParticles) {
-        for (sRuntimeInstance *c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+        for (sRuntimeInstance *c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
             if (c->IsKindOf(PARTICLEGENERATOR_CLASSID)) {
                 ((ParticleGenerator *)c)->m_fAge = 1.0f;
                 ((ParticleGenerator *)c)->m_RunMode = 0;
@@ -155,7 +155,7 @@ void GenSpeedControl::Action(float dt)
             if (range <= 0.0f)
                 return;
             i = 0;
-            for (c = (sRuntimeInstance *)obj->_unk_0xa0; c && i < 6; c = (sRuntimeInstance *)c->next, i++) {
+            for (c = (sRuntimeInstance *)obj->renderControllers; c && i < 6; c = (sRuntimeInstance *)c->next, i++) {
                 m_pSavedGen[i] = 0;
                 if (c->IsKindOf(PARTICLEGENERATOR_CLASSID)) {
                     ParticleGenerator *g = (ParticleGenerator *)c;
@@ -168,7 +168,7 @@ void GenSpeedControl::Action(float dt)
             }
             m_bInit = true;
         } else if (dt != 0.0f) {
-            for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next) {
+            for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next) {
                 if (!c->IsKindOf(PARTICLEGENERATOR_CLASSID) || ((ParticleGenerator *)c)->m_bStopped)
                     continue;
                 for (i = 0; i < 6 && m_pSavedGen[i] != c; i++)
@@ -199,7 +199,7 @@ void GenSpeedControl::Action(float dt)
         float range = m_fMax - m_fMin;
         m_fMax = range;
         if (!(range <= 0.0f)) {
-            c = (sRuntimeInstance *)obj->_unk_0xa0;
+            c = (sRuntimeInstance *)obj->renderControllers;
             i = 0;
             if (c) {
                 s = (float *)m_Saved + 6;
@@ -231,7 +231,7 @@ void GenSpeedControl::Action(float dt)
             return;
         }
     } else if (dt != 0.0f) {
-        c = (sRuntimeInstance *)obj->_unk_0xa0;
+        c = (sRuntimeInstance *)obj->renderControllers;
         i = 0;
         if (c) {
             s = (float *)m_Saved + 6;

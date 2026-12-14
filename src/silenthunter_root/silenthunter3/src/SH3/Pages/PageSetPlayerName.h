@@ -14,7 +14,7 @@ public:
     int ListCareers();
 
     MenuEditBox* m_name;        // +0x108   0x65000002
-    MenuButton* m_10c;          // +0x10c   0x65000003
+    MenuButton* m_acceptButton; // +0x10c   0x65000003
     MenuButton* m_110;          // +0x110   0x65000001
     bool m_nameEdited;          // +0x114  the name edit box was opened (0xaaaa0008)
     MenuButton* m_118[2];       // +0x118   0x65000004, 0x65000005
@@ -24,6 +24,6 @@ public:
     char m_oldName[0x34];       // +0x14b0
     MenuItem* m_back;           // +0x14e4  0x6500001c
     MenuItem* m_highlight;      // +0x14e8  0x6500001d
-    MenuItem* m_14ec;           // +0x14ec  0x65000006
-    char m_title[0x100];        // +0x14f0  "<rank>: <name>" (m_14ec's text)
+    MenuItem* m_titleText;      // +0x14ec  0x65000006
+    char m_title[0x100];        // +0x14f0  "<rank>: <name>" (m_titleText's text)
 };

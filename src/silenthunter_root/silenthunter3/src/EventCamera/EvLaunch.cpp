@@ -182,7 +182,7 @@ void EvLaunchTorpedo::Action(float dt)
         if (m_pEventCamera) {
             sObject *s = (sObject *)obj->FindSubObjectByID(0, 0x2F39AE75, 0);
             int *id;
-            if (s && (id = (int *)s->_unk_0xa0) != 0) {
+            if (s && (id = (int *)s->renderControllers) != 0) {
                 sRuntimeInstance *t = m_pOwner->HFindByID(id[1], id[2], 0, 1);
                 if (t) m_Target.Assign((sRefTarget *)t, 0, 0, 0);
             }
@@ -311,7 +311,7 @@ void EvLaunchBomb::Action(float dt)
     STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
     if (!m_pEventCamera || m_bSent || !m_pAI)
         return;
-    CAIPoint *contact = (CAIPoint *)m_pAI->m_nFC;      // the chosen target contact
+    CAIPoint *contact = (CAIPoint *)m_pAI->m_nTargetPoint;      // the chosen target contact
     if (!contact || !m_pAirplane)
         return;
     CSimLinked *link = (CSimLinked *)contact->m_Link.m_pTarget;
@@ -329,7 +329,7 @@ void EvLaunchBomb::Action(float dt)
     float *p = obj->world.t, *q = tgt->world.t;
     float dx = p[0] - q[0];
     float dy = p[1] - q[1];
-    float dz = p[2] - q[2]; float r = m_pAirplane->m_v2A0.v[2] * 1.0f;
+    float dz = p[2] - q[2]; float r = m_pAirplane->m_vBodyVel.v[2] * 1.0f;
     if (dx * dx + dy * dy + dz * dz < r * r) {
         float dir[3], d[3];
         obj->world.GetColumn(dir, 2);

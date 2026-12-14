@@ -36,7 +36,7 @@ ShellCounterClass g_ShellCounterClass;      // 0x1001f6c0
 sRuntimeClass *ShellCounter::GetRuntimeClass() { return &g_ShellCounterClass; }
 
 // Career/patrol statistics for gunfire (on each shell object; no properties).  Unless the crew
-// report state m_1fea58 is >= 0x4E (the boat lost, the patrol over), the shell's launcher
+// report state m_reportState is >= 0x4E (the boat lost, the patrol over), the shell's launcher
 // controller (CSimAmmo) gives the unit that fired it.  A shell of the player (SHELL_CLASSID)
 // increments CGameInfo::m_1fea7c (decremented again when the shell is destroyed: shells in
 // flight, presumably) and sets m_bLaunchRequest.  For shells of other units the unit's fight
@@ -45,7 +45,7 @@ sRuntimeClass *ShellCounter::GetRuntimeClass() { return &g_ShellCounterClass; }
 // FUNCTION: SH3CONTROLLERS 0x10010320
 void ShellCounter::Action(float dt)
 {
-    if (!m_pRoot || SC_STATS(m_pRoot)->m_1fea58 >= 0x4E || m_pUnit)
+    if (!m_pRoot || SC_STATS(m_pRoot)->m_reportState >= 0x4E || m_pUnit)
         return;
     sRuntimeInstance *ctl = ((sObject *)target)->HFindByID(0, SIMAMMO_CLASSID, 3, 0);
     if (!ctl || !((CSimAmmo *)ctl)->running || !((CSimAmmo *)ctl)->m_Link.m_pTarget || ctl->IsKindOf(TORPEDO_CLASSID))

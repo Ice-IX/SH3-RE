@@ -53,8 +53,8 @@ void CPageSingleMission::SaveScrollOrigin()
     m_realism = FindByID(0x6600000a, NULL, false);
     m_realismText[0] = 0;
     m_realism->m_text = m_realismText;
-    m_287c = FindByID(0x6600000b, NULL, false);
-    LinkMenuItemsH(3, true, m_start, m_287c, m_backButton);
+    m_realismButton = FindByID(0x6600000b, NULL, false);
+    LinkMenuItemsH(3, true, m_start, m_realismButton, m_backButton);
     MenuGroup::SaveScrollOrigin();
 }
 

@@ -52,7 +52,7 @@ bool CPSimIntReloadPaused(const void *sys)
                 depth = *(const float *)((const char *)*gd + 0x10);                  // GWX: the player's gauge
             else {
                 const obj_Hydro *unit = (const obj_Hydro *)((const wpn_SubTorpedoSys *)sys)->m_Link.m_pTarget;   // the boat
-                depth = unit->m_f180 - unit->m_Frame.t[1];        // the keel: gc_height below the centre
+                depth = unit->m_fGCHeight - unit->m_Frame.t[1];        // the keel: gc_height below the centre
             }
             if (!(depth >= cp->options->internalReloadMinDepth)) {
                 l->intReloadState = 2;          // paused: the new value is not stored

@@ -41,7 +41,7 @@ public:
     long m_nEscort;             // +1c escort count 0/1/2/3 = 4-8 / 9-15 / 15-25 / 4-25 (a quarter, min 1, for type 1)
     long m_nTraffic;            // +20 type-0..4 ship count 0/1/2/3/4 = 0 / 1-2 / 3-5 / 6-17 / 0-15
     long m_n24;                 // +24
-    bool m_b28;                 // +28 true: the target must be inside enemy air cover, false: outside it
+    bool m_bInAirCover;         // +28 true: the target must be inside enemy air cover, false: outside it
     long m_nDistance;           // +2c start distance 0/1/2 (GetSpawnDistance)
     long m_nEnabled;            // +30 number of player boats (1 = single player); 0 disables Generate
     long m_n34;                 // +34 presumably the players' side: the target side is 2 for 1, else OppositeSide(m_n34)

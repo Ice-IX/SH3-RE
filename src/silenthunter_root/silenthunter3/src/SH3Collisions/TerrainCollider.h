@@ -24,8 +24,8 @@ public:
     typedef TRuntime<CTerrainCollider, TERRAINCOLLIDER_CLASSID, sController, CRuntimeProps> Base;
 
     float    m_fRadius;             // +0x5C  "Radius" (0.2)
-    int      m_n60;                 // +0x60  an instance notified after a collision (EventCamera: its CEventCamera)
-    int      m_n64;                 // +0x64  the message it is sent
+    int      m_nNotify;             // +0x60  an instance notified after a collision (EventCamera: its CEventCamera)
+    int      m_nNotifyMsg;          // +0x64  the message it is sent
     SH3ColManager *m_pColMgr;       // +0x68  found on the first tick
     sObject *m_pReference;          // +0x6C  the object the offset is relative to
     Vec3     m_vOffset;             // +0x70  last good position (relative to m_pReference while Action runs)

@@ -89,7 +89,7 @@ int CPageSelMission::Message(int msg, unsigned int id, unsigned int p)
 void CPageSelMission::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x1f000000;
+    g_pGame->m_returnPage = 0x1f000000;
     m_backHighlight->m_state = 0;
     MenuPage* game = (MenuPage*)FindGameObjectL(0x62000000);
     MenuItem** gameTitle = &((CPageFore*)game)->m_title;

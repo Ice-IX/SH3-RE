@@ -69,7 +69,7 @@ SoundSourceCtl *FindSound(sObject *obj, char *ident)
     if (!obj)
         return 0;
     for (sController *c = obj->controllers; c; c = (sController *)c->next)
-        if (c->IsKindOf(SOUNDSOURCE_CLASSID) && !strcmp(ident, ((SoundSourceCtl *)c)->m_sz270))
+        if (c->IsKindOf(SOUNDSOURCE_CLASSID) && !strcmp(ident, ((SoundSourceCtl *)c)->m_szIdentifier))
             return (SoundSourceCtl *)c;
     for (sObject *o = obj->child; o; o = o->sibling) {
         SoundSourceCtl *s = FindSound(o, ident);

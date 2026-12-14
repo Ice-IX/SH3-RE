@@ -83,13 +83,13 @@ float DialLog(float x, float k); inline float DialExp(float x, float k);
 
 bool CGuiDials::Toggle()
 {
-    if (m_144)
-        m_144 = false;
-    else if (m_140 != 0.0f)
-        m_140 = 0.0f;
+    if (m_stopwatchOn)
+        m_stopwatchOn = false;
+    else if (m_stopwatch != 0.0f)
+        m_stopwatch = 0.0f;
     else
-        m_144 = true;
-    return m_144;
+        m_stopwatchOn = true;
+    return m_stopwatchOn;
 }
 
 void CGuiDials::Reset(unsigned int pageID)

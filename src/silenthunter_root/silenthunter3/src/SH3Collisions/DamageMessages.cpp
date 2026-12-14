@@ -21,7 +21,7 @@ void ReparentChildren(sObject *obj, sObject *parent)        // our name
     if (!obj)
         return;
     bool found = false;
-    for (sRuntimeInstance *p = (sRuntimeInstance *)obj->_unk_0xa0; p; p = (sRuntimeInstance *)p->next) {
+    for (sRuntimeInstance *p = (sRuntimeInstance *)obj->renderControllers; p; p = (sRuntimeInstance *)p->next) {
         if (p->IsKindOf(PARTICLEGENERATORBASE_CLASSID)) {
             ((ParticleGeneratorBase *)p)->m_fAge = 1.0f;
             ((ParticleGeneratorBase *)p)->m_RunMode = RUN_STOP;

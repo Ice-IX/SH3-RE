@@ -84,7 +84,7 @@ void CPageNetGameSettings::UpdateMission()
 // 0x58000003 (OK): if the mission has fewer human slots than the session's maximum players, the
 // player is asked to accept the lower maximum; the .mis file is then copied to
 // <data path>/themap.map (Multiplayer.act sends it to the clients, Multiplayer/PageNetSession.cpp),
-// its name stored in CNetSettings::m_45 and the session created; Page NetSession opens on any
+// its name stored in CNetSettings::m_missionFile and the session created; Page NetSession opens on any
 // non-zero result of StartNetGame (its error codes are non-zero too; Page net mission settings
 // tests for 666).
 // FUNCTION: SH3 0x00487680
@@ -97,7 +97,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
     switch (msg) {
     case LISTBOX_CURRENT_SELECTION_CHANGED:
         if (a == 0x58000007) {
-            g_pGame->m_net.m_text.m_04 = b;
+            g_pGame->m_net.m_text.m_missionIdx = b;
             UpdateMission();
         }
         break;
@@ -108,7 +108,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
             break;
         case 0x58000019: {
             CNetText& t = g_pGame->m_net.m_text;
-            t.m_04 = 0;
+            t.m_missionIdx = 0;
             t.m_text[0] = 0;
             t.m_3f0 = false;
             break;
@@ -132,7 +132,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
             sprintf(mapPath, "%s/%s", GetDataPath(), "themap.map");
             STAB_DO(if (!WriteBinaryFile(mapPath, data, size, false)) { EngFree(data); StabFmtCut(text, sizeof(text), g_MenuStrings.GetString(0xc14), "s", StabSLen(mapPath), mapPath); g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), text); break; }) STAB_ORIG(WriteBinaryFile(mapPath, data, size, false))   // GA-13: no game start without the map file
             EngFree(data);
-            strncpy(g_pGame->m_net.m_45, ((CListBoxH*)m_list)->GetSelText(), sizeof(g_pGame->m_net.m_45)); STAB_DO(g_pGame->m_net.m_45[0x103] = 0)   // GA-12: terminated
+            strncpy(g_pGame->m_net.m_missionFile, ((CListBoxH*)m_list)->GetSelText(), sizeof(g_pGame->m_net.m_missionFile)); STAB_DO(g_pGame->m_net.m_missionFile[0x103] = 0)   // GA-12: terminated
             if (StartNetGame())
                 Open(0x52000000, 0);
             break;
@@ -155,7 +155,7 @@ void CPageNetGameSettings::ResetAlpha()
     ini.GetPrivateProfileString("MultiMissions", key, "Data/MultiMissions/English/", m_dir, 0x104);
     if (m_list) {
         ScanDir(m_list);
-        m_list->SetSelection(g_pGame->m_net.m_text.m_04);
+        m_list->SetSelection(g_pGame->m_net.m_text.m_missionIdx);
         UpdateMission();
     }
     MenuPage::ResetAlpha();

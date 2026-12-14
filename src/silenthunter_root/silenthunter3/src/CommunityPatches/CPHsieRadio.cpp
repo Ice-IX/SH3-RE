@@ -40,10 +40,10 @@ bool HullLow(void* sim)
 // H.sie V16B1: the fuel test (< 1/3 of the tank, NaN counts as low).
 bool FuelLow()
 {
-    if (!g_pGuiDials || !g_pGuiDials->m_4)
+    if (!g_pGuiDials || !g_pGuiDials->m_sub)
         return false;
-    unit_Submarine* f = (unit_Submarine*)g_pGuiDials->m_4;   // the player boat
-    return !(f->m_358.m_dLeft / f->m_358.m_dCapacity >= (double)0.333333f);
+    unit_Submarine* f = (unit_Submarine*)g_pGuiDials->m_sub;   // the player boat
+    return !(f->m_Fuel.m_dLeft / f->m_Fuel.m_dCapacity >= (double)0.333333f);
 }
 }
 

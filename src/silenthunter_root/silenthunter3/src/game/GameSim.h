@@ -32,12 +32,12 @@ class CSceneLoader : public cEngAnswer
 {
 public:
     CGameSim *m_sim;                            // +0x2250
-    bool      m_2254;                           // +0x2254
+    bool      m_loadingLibrary;                 // +0x2254 set while CGameSim::LoadObjectLibrary loads
     bool      m_2255;                           // +0x2255
     char      m_cwd[0x104];                     // +0x2256 working directory at start-up
     PAD(0x235a, 0x235c);
 
-    CSceneLoader(int port, CGameSim *sim) : cEngAnswer(port) { m_sim = sim; m_2254 = false; m_2255 = false; }
+    CSceneLoader(int port, CGameSim *sim) : cEngAnswer(port) { m_sim = sim; m_loadingLibrary = false; m_2255 = false; }
     sObject *World() { return root; }
 
     virtual int Answer(int, int, int);          // 0x4da190
@@ -78,7 +78,7 @@ struct SSceneStats
 class CGameSim : public sObject
 {
 public:
-    sObject      *m_b4;                         // +0x0b4  equipment object library
+    sObject      *m_equipmentLib;               // +0x0b4  equipment object library
     sObject      *m_libObjects;                 // +0x0b8  objects of the library (detached global list)
     sGeometry    *m_libGeometries;              // +0x0bc
     sMaterial    *m_libMaterials;               // +0x0c0
@@ -107,27 +107,27 @@ public:
     sObject      *m_conningTower;               // +0x804  <class>_CT.dat
     sObject      *m_lights;                     // +0x808  the "Sky" object (Ambient, SunLight)
     sObject      *m_sun;                        // +0x80c  its "Sun" child
-    sObject      *m_810;                        // +0x810
-    sObject      *m_814;                        // +0x814  its siblings are updated every sub step
-    sRefTarget   *m_818;                        // +0x818
+    sObject      *m_terrainNode;                // +0x810  the node the terrain sectors are created under
+    sObject      *m_lastAction;                 // +0x814  the "LastAction" node: its siblings are updated every sub step
+    sRefTarget   *m_colManager;                 // +0x818  SH3Collisions' SH3ColManager
     CSunHalo     *m_sunHalo;                    // +0x81c
-    float         m_820;                        // +0x820
+    float         m_precipitation;              // +0x820  rain intensity (CRain, SEnvMgr)
     float         m_seconds;                    // +0x824  seconds of the current hour
     float         m_hours;                      // +0x828
     SYSTEMTIME    m_time;                       // +0x82c  current game time
     CGameInfo    *m_gameInfo;                   // +0x83c
     MsgNet::TIDManager<MsgNet::IBaseObject> *m_idManager;  // +0x840
     MsgNet::IMessenger *m_messenger;            // +0x844
-    float         m_848;                        // +0x848  countdown (s)
-    float         m_84c;                        // +0x84c
-    int           m_850;                        // +0x850
-    int           m_854;                        // +0x854
-    sMaterial     m_858;                        // +0x858
-    int           m_900;                        // +0x900  post effect requested for this frame
+    float         m_fadeTime;                   // +0x848  colour fade countdown (s)
+    float         m_fadeLength;                 // +0x84c
+    int           m_fadeColorFrom;              // +0x850
+    int           m_fadeColorTo;                // +0x854
+    sMaterial     m_postEffectMat;              // +0x858  full-screen material of the post effect
+    int           m_postEffectMode;             // +0x900  post effect requested for this frame
     float         m_postEffect;                 // +0x904
     SSceneStats   m_stats;                      // +0x908
-    CTimer *m_92c;                              // +0x92c
-    float         m_930;                        // +0x930  the active camera's optical zoom (CCameraManager::Action; 1: none); scales the waves
+    CTimer *m_timer;                            // +0x92c  g_Timer
+    float         m_opticalZoom;                // +0x930  the active camera's optical zoom (CCameraManager::Action; 1: none); scales the waves
     float         m_worldOffset[3];             // +0x934  shift applied to the world origin
     bool          m_bRestartRequested;          // +0x940  (the pages ask for the mission restart)
     bool          m_texturesHigh;               // +0x941  [VIDEO] TextureResolutionHigh
@@ -161,7 +161,7 @@ ENG_ASSERT_OFFSET(CGameSim, m_water, 0x2a8);
 ENG_ASSERT_OFFSET(CGameSim, m_terrain, 0x79c);
 ENG_ASSERT_OFFSET(CGameSim, m_lights, 0x808);
 ENG_ASSERT_OFFSET(CGameSim, m_gameInfo, 0x83c);
-ENG_ASSERT_OFFSET(CGameSim, m_858, 0x858);
+ENG_ASSERT_OFFSET(CGameSim, m_postEffectMat, 0x858);
 ENG_ASSERT_SIZE(CSceneLoader, 0x235c);
 
 extern CGameSim *g_pSim;            // 0x554a88 (Mission/MisUnitsConfig.cpp)

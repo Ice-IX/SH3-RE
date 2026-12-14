@@ -10,16 +10,16 @@
 #define SIMHYDRONET_CLASSID     0x2EDD9D43
 
 // A net message's resend setup: the master resends it every `period` seconds.
-// `resend` is the short period of a burst (SimNetDue, SimNet.cpp: m_n24 sends left in the burst);
+// `resend` is the short period of a burst (SimNetDue, SimNet.cpp: m_nBurst sends left in the burst);
 // the master starts with one burst send so a new object is announced at once.
 inline void SimNetSetup(CSimTargetMsg *m, float period, float resend, CSimNetCtl *net)
 {
-    m->m_f2C = period;
-    m->m_f30 = resend;
+    m->m_fPeriod = period;
+    m->m_fBurstPeriod = resend;
     m->m_pTarget = net;
     if (net && net->m_pCtl->m_bMaster) {
-        m->m_f28 = resend;
-        m->m_n24 = 1;
+        m->m_fTime = resend;
+        m->m_nBurst = 1;
     }
 }
 inline void SimNetSetup(CSimTargetMsg *m, float period, CSimNetCtl *net) { SimNetSetup(m, period, 0.25f, net); }
@@ -35,8 +35,8 @@ class CSimUnitNet : public CSimNetCtl
 public:
     int        m_n84;                       // +0x84
     sObjPosMsg m_Pos;                       // +0x88  the position message (period 4 s; 5 s for ships)
-    float      m_v110[3];                   // +0x110 remote copy: position correction still to blend in (m)
-    float      m_v11C[3];                   // +0x11C remote copy: rotation correction (angles, rad)
+    float      m_vPosCorr[3];               // +0x110 remote copy: position correction still to blend in (m)
+    float      m_vRotCorr[3];               // +0x11C remote copy: rotation correction (angles, rad)
 
     inline CSimUnitNet(CSimController *ctl) : CSimNetCtl(ctl), m_Pos(false) { Refresh(); }
     virtual unsigned int GetClassID() { return SIMUNITNET_CLASSID; }

@@ -10,7 +10,7 @@
 // Settings and player choices travel as CGameSettingsMessage (MessageNet type 0x8106); the
 // session itself (connection, loading, start) is run by Multiplayer.act.
 // Some member names are older guesses: m_chatList is the boat list (0x52000005), m_lines its
-// entries, m_gameType the local player's side (list box m_128, 0x5200000f).
+// entries, m_gameType the local player's side (list box m_sideList, 0x5200000f).
 #include "PageNetSession_pch.h"   // the TU is a /Yu user of this header (SH3/build.json): everything through PagesH_ext.h precompiled; the header's dead <string> COMDATs are PageNetSession_pch.obj's (evidence in the header)
 #include "PagesH_ext.h"
 #include "PageNetSession.h"
@@ -152,7 +152,7 @@ public:
         case 0:
             return a->m_ping < b->m_ping;
         case 1:
-            return strcmp(a->m_10, b->m_10) == -1;
+            return strcmp(a->m_boatName, b->m_boatName) == -1;
         case 2:
             return a->m_side < b->m_side;
         case 3:
@@ -241,8 +241,8 @@ CPageNetSession::CPageNetSession(MenuItem* parent, const char* name)
     m_140[0] = 0;
     m_header[0] = 0;
     m_info[0] = 0;
-    m_114 = 0;
-    m_118 = 0;
+    m_hostGroup = 0;
+    m_startButton = 0;
     m_ready = 0;
     m_model = 0;
     m_chat = 0;
@@ -287,17 +287,17 @@ void CPageNetSession::UpdateInfo(bool reset)
     // sent; use the mission file name that is sent (m_45), and "Generated" (string 3062) when it is empty
     // (the generated path clears it).  Same text on host and clients; nothing on the wire changes.
     if (STAB_FIX(FixNetMissionLine))
-        lan = net->m_45[0] ? net->m_45 : g_MenuStrings.GetString(s_gameTypeStr[1]);
-    else if (!net->m_3c)
-        lan = net->m_45;
+        lan = net->m_missionFile[0] ? net->m_missionFile : g_MenuStrings.GetString(s_gameTypeStr[1]);
+    else if (!net->m_sessionType)
+        lan = net->m_missionFile;
     else
-        { int t = s_gameTypeStr[net->m_3c]; lan = g_MenuStrings.GetString(t); }
+        { int t = s_gameTypeStr[net->m_sessionType]; lan = g_MenuStrings.GetString(t); }
     int len = strlen(m_info);
-    int yesNo = s_yesNoStr[STAB_SEL((unsigned char)net->m_40[4] > 1 ? 0 : (unsigned char)net->m_40[4], (unsigned char)net->m_40[4])];   // GB-03: the host's byte indexes a 2-entry table
+    int yesNo = s_yesNoStr[STAB_SEL((unsigned char)net->m_options[4] > 1 ? 0 : (unsigned char)net->m_options[4], (unsigned char)net->m_options[4])];   // GB-03: the host's byte indexes a 2-entry table
     char* sbf4 = g_MenuStrings.GetString(0xbf4);
-    int a4 = s_a4Str[STAB_SEL((unsigned char)net->m_40[1] > 1 ? 0 : (unsigned char)net->m_40[1], (unsigned char)net->m_40[1])]; char* sa4 = g_MenuStrings.GetString(a4);
+    int a4 = s_a4Str[STAB_SEL((unsigned char)net->m_options[1] > 1 ? 0 : (unsigned char)net->m_options[1], (unsigned char)net->m_options[1])]; char* sa4 = g_MenuStrings.GetString(a4);
     char* sbfa = g_MenuStrings.GetString(0xbfa);
-    int ac = s_acStr[STAB_SEL((unsigned char)net->m_40[0] > 3 ? 0 : net->m_40[0], net->m_40[0])]; char* sac = g_MenuStrings.GetString(ac);
+    int ac = s_acStr[STAB_SEL((unsigned char)net->m_options[0] > 3 ? 0 : net->m_options[0], net->m_options[0])]; char* sac = g_MenuStrings.GetString(ac);
     char* sbd4 = g_MenuStrings.GetString(0xbd4);
     char* s8 = g_MenuStrings.GetString(8);
     sprintf(m_info + len,
@@ -379,7 +379,7 @@ void CPageNetSession::StartGame()
     g_startYear = e->m_year;
     SetCampaignDate(0);
     ((CCareer*)g_pGame->m_sim->m_gameInfo)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_side + 1);
-    GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)STAB_SEL((unsigned char)g_pGame->m_net.m_40[0] > 3 ? 0 : g_pGame->m_net.m_40[0], g_pGame->m_net.m_40[0]));   // GB-03: the host's byte indexes the 4-entry s_szDifficulty (out of range: Easy)
+    GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)STAB_SEL((unsigned char)g_pGame->m_net.m_options[0] > 3 ? 0 : g_pGame->m_net.m_options[0], g_pGame->m_net.m_options[0]));   // GB-03: the host's byte indexes the 4-entry s_szDifficulty (out of range: Easy)
     ((IClientConnection*)GetLocalObject(0xab0440ba))->GetTimeMs();   // (the result is not used)
     void* mission = &g_pGame->m_sim->m_units->m_net;
     if (!NetStateS()->Command(6, mission)) {
@@ -443,14 +443,14 @@ bool CPageNetSession::HandleMessage(IBaseObject* sender)
         return true;
     case 2:
         if (msg->m_value == NetStateS()->GetLocalID(0)
-            && (!g_pGame->m_net.m_40[2] || !g_pGame->m_net.m_40[3])) {
+            && (!g_pGame->m_net.m_options[2] || !g_pGame->m_net.m_options[3])) {
             CNetPlayerInfo* src = ((INetState*)GetSessionState(0))->FindPlayer(msg->m_value, 0);
             CNetPlayerInfo* dst = ((INetState*)GetSessionState(0))->GetLocalPlayer(); STAB_RETV(!src || !dst, true)   // SH3B-46
-            if (!g_pGame->m_net.m_40[2]) {
-                strcpy(dst->m_10, src->m_10);
-                m_chatList->SelectItem(dst->m_10);
+            if (!g_pGame->m_net.m_options[2]) {
+                strcpy(dst->m_boatName, src->m_boatName);
+                m_chatList->SelectItem(dst->m_boatName);
             }
-            if (!g_pGame->m_net.m_40[3]) {
+            if (!g_pGame->m_net.m_options[3]) {
                 char side = src->m_side;
                 dst->m_side = side;
                 m_gameType = side;
@@ -493,7 +493,7 @@ void CPageNetSession::ResetAlpha()
         if (STAB_SEL(!server && item, !server))   // GB-15
             item->Refresh();
         STAB_DO(if (m_chatList) m_chatList->m_focusable = 0) STAB_ORIG(m_chatList->m_focusable = 0)   // GB-15
-        STAB_DO(if (m_128) ((MenuControl*)m_128)->m_focusable = 0) STAB_ORIG(((MenuControl*)m_128)->m_focusable = 0)   // GB-15
+        STAB_DO(if (m_sideList) ((MenuControl*)m_sideList)->m_focusable = 0) STAB_ORIG(((MenuControl*)m_sideList)->m_focusable = 0)   // GB-15
         MenuItem* edit = FindByID(0x52000009, 0, 0);
         if (edit && !m_chat) {
             m_chat = new CNetChat(0);
@@ -548,7 +548,7 @@ void CGameSettingsMessage::Serialize(CMsgStream* s)
         st->SerializeInt(&m_value);
         CNetPlayerInfo* p = NetStateS()->FindPlayer(m_value, 0);
         if (p) {
-            STAB_DO(char t[0x100]; if (st->writing) st->SerializeString(p->m_10); else if (st->ReadString(t)) StabCopy(p->m_10, t, sizeof(p->m_10))) STAB_ORIG(st->SerializeString(p->m_10))   // GB-01: a peer's boat name cut to the 16-byte field
+            STAB_DO(char t[0x100]; if (st->writing) st->SerializeString(p->m_boatName); else if (st->ReadString(t)) StabCopy(p->m_boatName, t, sizeof(p->m_boatName))) STAB_ORIG(st->SerializeString(p->m_boatName))   // GB-01: a peer's boat name cut to the 16-byte field
             st->SerializeByte(&p->m_side); STAB_DO(if ((unsigned char)p->m_side > 2) p->m_side = 0)   // GB-03: side indexes 3-entry tables
             st->SerializeByte(&p->m_ready);
         }
@@ -585,7 +585,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa000e:
         if (a == 0x52000005 && STAB_SEL(NetStateS()->GetLocalPlayer() && !NetStateS()->GetLocalPlayer()->m_ready, !NetStateS()->GetLocalPlayer()->m_ready)) {   // GB-04
             char* text = ((CListBoxH*)m_chatList)->GetSelText();
-            STAB_DO(StabCopy(NetStateS()->GetLocalPlayer()->m_10, text ? text : "", sizeof(NetStateS()->GetLocalPlayer()->m_10))) STAB_ORIG(strcpy(NetStateS()->GetLocalPlayer()->m_10, text))   // SH3B-46: boat class text cut to the 16-byte field
+            STAB_DO(StabCopy(NetStateS()->GetLocalPlayer()->m_boatName, text ? text : "", sizeof(NetStateS()->GetLocalPlayer()->m_boatName))) STAB_ORIG(strcpy(NetStateS()->GetLocalPlayer()->m_boatName, text))   // SH3B-46: boat class text cut to the 16-byte field
             SendSettings(2);
         }
     case BUTTON_RELEASED: {
@@ -624,7 +624,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
             }
             STAB_DO(if (!GetLocalObject(0xab0440ba)) return 0) m_open = false;   // GB-04: no sync object (1.4b faults at 0x483c89, after the ready loop and its "not ready" box): no start
             ((IClientConnection*)GetLocalObject(0xab0440ba))->StartGame(1, Random32());
-            STAB_DO(if (m_118) ((MenuControl*)m_118)->m_focusable = 0) STAB_ORIG(((MenuControl*)m_118)->m_focusable = 0)   // GB-15 / A2-EXE-17
+            STAB_DO(if (m_startButton) ((MenuControl*)m_startButton)->m_focusable = 0) STAB_ORIG(((MenuControl*)m_startButton)->m_focusable = 0)   // GB-15 / A2-EXE-17
             break;
         }
         break;
@@ -654,13 +654,13 @@ void CPageNetSession::Action(float dt)
     IClientConnection* sync = (IClientConnection*)GetLocalObject(0xab0440ba);
     switch (NetStateS()->GetStatus()) {
     case 7:
-        STAB_DO(if (m_12c) m_12c->SetTextID(0xcaf)) STAB_ORIG(m_12c->SetTextID(0xcaf))   // GB-15
+        STAB_DO(if (m_stateText) m_stateText->SetTextID(0xcaf)) STAB_ORIG(m_stateText->SetTextID(0xcaf))   // GB-15
         return;
     case 8:
-        STAB_DO(if (m_12c) m_12c->SetTextID(0xcb0)) STAB_ORIG(m_12c->SetTextID(0xcb0))   // GB-15
+        STAB_DO(if (m_stateText) m_stateText->SetTextID(0xcb0)) STAB_ORIG(m_stateText->SetTextID(0xcb0))   // GB-15
         return;
     case 9:
-        STAB_DO(if (m_12c) m_12c->SetTextID(0xbe1)) STAB_ORIG(m_12c->SetTextID(0xbe1))   // GB-15
+        STAB_DO(if (m_stateText) m_stateText->SetTextID(0xbe1)) STAB_ORIG(m_stateText->SetTextID(0xbe1))   // GB-15
         Open(0x6b000000, 0);
         return;
     case 2:
@@ -684,26 +684,26 @@ void CPageNetSession::Action(float dt)
     IClientPlayers* game = (IClientPlayers*)GetLocalObject(0xab0550ba);
     if (!game)
         return;
-    STAB_RET(!NetStateS()->GetLocalPlayer() || !m_12c || !m_114 || !m_ready || !m_chatList || !m_128 || (game->IsMaster() && (!m_118 || !m_model))) if (!game->IsMaster()) {   // GB-04 / GB-15: the original faults below on any of these
-        m_12c->SetTextID(0xcae);
-        if (m_114->m_state == 1)
-            m_114->Refresh();
+    STAB_RET(!NetStateS()->GetLocalPlayer() || !m_stateText || !m_hostGroup || !m_ready || !m_chatList || !m_sideList || (game->IsMaster() && (!m_startButton || !m_model))) if (!game->IsMaster()) {   // GB-04 / GB-15: the original faults below on any of these
+        m_stateText->SetTextID(0xcae);
+        if (m_hostGroup->m_state == 1)
+            m_hostGroup->Refresh();
         m_ready->m_state = 1;
         CNetPlayerInfo* me = NetStateS()->GetLocalPlayer();
         if (me && !me->m_ready)
             ((MenuControl*)m_ready)->m_focusable = 1;
         else
             ((MenuControl*)m_ready)->m_focusable = 0;
-        m_chatList->m_focusable = g_pGame->m_net.m_40[2] != 0;
-        ((MenuControl*)m_128)->m_focusable = g_pGame->m_net.m_40[3] != 0;
+        m_chatList->m_focusable = g_pGame->m_net.m_options[2] != 0;
+        ((MenuControl*)m_sideList)->m_focusable = g_pGame->m_net.m_options[3] != 0;
     } else {
-        m_12c->SetTextID(0xc9f);
-        if (m_114->m_state == 0)
-            m_114->ResetAlpha();
+        m_stateText->SetTextID(0xc9f);
+        if (m_hostGroup->m_state == 0)
+            m_hostGroup->ResetAlpha();
         m_ready->m_state = 0;
         CNetPlayerInfo* sel = STAB_SEL(m_model->m_selKey != -1 ? NetStateS()->FindPlayer(m_model->m_selKey, 0) : 0, m_model->GetSelectedItem());   // GB-16
-        if (STAB_SEL(sel && m_120, sel))   // GB-15
-            ((MenuControl*)m_120)->m_focusable = sel->m_id != game->GetMasterId();
+        if (STAB_SEL(sel && m_kickButton, sel))   // GB-15
+            ((MenuControl*)m_kickButton)->m_focusable = sel->m_id != game->GetMasterId();
         bool allReady = true;
         for (int i = 0; i < NetStateS()->GetPlayerCount(0); i++) {
             CNetPlayerInfo* p = NetStateS()->GetPlayer(i, 0);
@@ -712,13 +712,13 @@ void CPageNetSession::Action(float dt)
                 break;
             }
         }
-        ((MenuControl*)m_118)->m_focusable = allReady != 0;
+        ((MenuControl*)m_startButton)->m_focusable = allReady != 0;
         m_chatList->m_focusable = 1;
-        ((MenuControl*)m_128)->m_focusable = 1;
+        ((MenuControl*)m_sideList)->m_focusable = 1;
     }
     if (NetStateS()->GetLocalPlayer()->m_ready) {
         m_chatList->m_focusable = 0;
-        ((MenuControl*)m_128)->m_focusable = 0;
+        ((MenuControl*)m_sideList)->m_focusable = 0;
     }
     if (NetStateS()->GetLocalPlayer()->m_side != m_gameType) {
         NetStateS()->GetLocalPlayer()->m_side = m_gameType;
@@ -768,7 +768,7 @@ inline void CNetSessionModel::FormatRow(CNetPlayerInfo* p, std::string& text)
     char buf[0x400];
     const char* ready = p->m_ready ? "`C0x00FF00FF`x" : "`C0xFF0000FF`-";
     const char* color = p->m_ping < 0xf ? "`C0x00FF00FF`" : "`C0xFF0000FF`";
-    int side = s_sideStr[STAB_SEL(StabClamp(p->m_side, 0, 2), p->m_side)]; sprintf(buf, "%s`T220`%s%u `C0x0``T280`%s `T380`%s `T500`%s", p->m_name, color, p->m_ping, p->m_10,
+    int side = s_sideStr[STAB_SEL(StabClamp(p->m_side, 0, 2), p->m_side)]; sprintf(buf, "%s`T220`%s%u `C0x0``T280`%s `T380`%s `T500`%s", p->m_name, color, p->m_ping, p->m_boatName,
             g_MenuStrings.GetString(side), ready);   // GB-03: side clamped to the 3-entry table
     text = buf;
 }
@@ -778,15 +778,15 @@ inline void CNetSessionModel::FormatRow(CNetPlayerInfo* p, std::string& text)
 // FUNCTION: SH3 0x00485160
 void CPageNetSession::SaveScrollOrigin()
 {
-    m_114 = FindByID(0x52010000, 0, 0);
-    m_118 = FindByID(0x52010023, 0, 0);
+    m_hostGroup = FindByID(0x52010000, 0, 0);
+    m_startButton = FindByID(0x52010023, 0, 0);
     m_ready = FindByID(0x52000007, 0, 0);
-    m_120 = FindByID(0x52010005, 0, 0);
+    m_kickButton = FindByID(0x52010005, 0, 0);
     STAB_DO(if (MenuItem* t = FindByID(0x52000004, 0, 0)) t->SetText(m_info)) STAB_ORIG(FindByID(0x52000004, 0, 0)->SetText(m_info))   // GB-15
     MenuListBox* players = (MenuListBox*)FindByID(0x52000040, 0, 0);
     m_chatList = (MenuListBox*)FindByID(0x52000005, 0, 0);
-    m_128 = FindByID(0x5200000f, m_parent, 0);
-    m_12c = FindByID(0x5200000b, 0, 0);
+    m_sideList = FindByID(0x5200000f, m_parent, 0);
+    m_stateText = FindByID(0x5200000b, 0, 0);
     RemapText(0);
     if (players) {
         m_model = new CNetSessionModel(NetStateS());
@@ -797,8 +797,8 @@ void CPageNetSession::SaveScrollOrigin()
         new CListBinder(gameType, s_sideStr, 3, &m_gameType);
     if (m_chatList)
         m_chatList->SetType(1, 0x14);
-    if (m_118)
-        if (players == m_118) LinkMenuItemsV(2, true, players, m_118); else LinkMenuItemsV(2, true, players, m_118);   // identical arms (as sh3.exe; no code)
+    if (m_startButton)
+        if (players == m_startButton) LinkMenuItemsV(2, true, players, m_startButton); else LinkMenuItemsV(2, true, players, m_startButton);   // identical arms (as sh3.exe; no code)
     m_open = true;
     MenuGroup::SaveScrollOrigin();
 }

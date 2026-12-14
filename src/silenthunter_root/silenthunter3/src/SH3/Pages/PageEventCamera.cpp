@@ -52,7 +52,7 @@ void CPageEventCamera::ResetAlpha()
     Show(true, 0, true);
 }
 
-// Per frame: while the patrol state (CGameInfo::m_1fea58) is in 0x4d..0x55 (the end of a
+// Per frame: while the patrol state (CGameInfo::m_reportState) is in 0x4d..0x55 (the end of a
 // patrol / mission) the event camera is pointed once at the player's boat (message 16 when the
 // boat's value at +0x94 is above -0.6, else 15; presumably surfaced vs submerged) and released
 // (-0x61) afterwards.  The camera object runs on game time (dt * time compression).  When it
@@ -66,7 +66,7 @@ void CPageEventCamera::Action(float dt)
         return;
     if (m_127)
         MenuPage::Action(dt);
-    int mode = SimC()->m_gameInfo->m_1fea58;
+    int mode = SimC()->m_gameInfo->m_reportState;
     if (mode >= 0x4d && mode <= 0x55) {
         sObject* unit = SimC()->m_player;
         if (unit && !m_128) {
@@ -90,7 +90,7 @@ void CPageEventCamera::Action(float dt)
         float t[3];
         m_camera->Message(-0x5f, (int)t, 0);
         if (t[0] > 0.0f) {
-            SimC()->m_900 = 2;
+            SimC()->m_postEffectMode = 2;
             SimC()->m_postEffect = t[0];
         }
     }

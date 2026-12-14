@@ -139,7 +139,7 @@ extern char g_BoatNames[][5][0x100];        // 0x53d2d8 (campaign, version): "SS
 void CPageCareerMenu::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x04000000;
+    g_pGame->m_returnPage = 0x04000000;
     ForeTitle(g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0))->m_state = 0;
     if (m_day != g_startDay)
         sprintf(m_dayText, "%d", m_day);

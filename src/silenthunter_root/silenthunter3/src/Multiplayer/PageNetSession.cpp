@@ -353,7 +353,7 @@ bool CPageNetSession::Request2(SPageEntry *e)
         return false;
     MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     IClientConnection *cn = QueryConnection();
-    if (cn->Connect((int)s->m_szA1, (unsigned short)s->m_n19C, (int)e->m_Name, (int)e->m_Text, 0) < 0) {
+    if (cn->Connect((int)s->m_szAddress, (unsigned short)s->m_nPort, (int)e->m_Name, (int)e->m_Text, 0) < 0) {
         m->ReleaseClient();
         return false;
     }
@@ -408,7 +408,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
     SServerInfo *si = m->NewSessionInfo();
     si->maxPlayers = rec->m_nMaxPlayers;
     si->flags = 0;
-    strcpy(si->game, rec->m_sz173);
+    strcpy(si->game, rec->m_szHostName);
     strcpy(si->info, rec->m_szPassword);
     strcpy(si->password, rec->m_szDesc);
     strcpy(si->version, rec->m_szName);
@@ -427,7 +427,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
     MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
-    if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_sz173, (int)rec->m_szPassword, 0) < 0) {
+    if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_szHostName, (int)rec->m_szPassword, 0) < 0) {
         m->ReleaseClient();
         m->ReleaseServer();
         return false;
@@ -506,7 +506,7 @@ void CPageNetSession::CopyPlayers()
         strcpy(p->m_szName, src->m_szName);
         strcpy(p->m_sz10, src->m_sz10);
         p->m_nId = pl->GetSlotById((unsigned short)src->m_nId);
-        p->m_n28 = src->m_n28;
+        p->m_nPing = src->m_nPing;
         p->m_bLeft = false;
         p->m_b24 = false;
         p->m_nOwner = src->m_nId;
@@ -569,15 +569,15 @@ void CPageNetSession::PollConnecting(int dt)
             r = list[count++] = new CPageRecord;
         r->m_b190 = ls->m_bStarted != 0;
         strcpy(r->m_szDesc, ls->m_Address);
-        strcpy(r->m_szA1, ls->m_Version);
+        strcpy(r->m_szAddress, ls->m_Version);
         STAB_SEL(StabCopy(r->m_szName, ls->m_Name, sizeof r->m_szName), strcpy(r->m_szName, ls->m_Name));    // MP-02 (hardening)
         r->m_nId = ls->m_nId;
         r->m_nMaxPlayers = ls->m_nMaxPlayers;
-        r->m_n184 = ls->m_nFlags;
-        r->m_n1A0 = ls->m_nPing;
-        r->m_n19C = ls->m_nPort;
+        r->m_nFlags = ls->m_nFlags;
+        r->m_nPing = ls->m_nPing;
+        r->m_nPort = ls->m_nPort;
         r->m_n18C = 0;
-        r->m_b183 = !r->Parse();
+        r->m_bBadDesc = !r->Parse();
         r->m_b191 = ls->m_bLocked != 0;
     }
     ClearSessions();
@@ -612,7 +612,7 @@ void CPageNetSession::PollGame(int dt)
             list[count] = new SPagePlayer;
 found:
             strcpy(list[count]->m_szName, cp->m_Name);
-            list[count]->m_n28 = cp->m_nPing;
+            list[count]->m_nPing = cp->m_nPing;
             list[count]->m_nId = cp->m_nId;
             count++;
             pl->NextPlayer(&cp, (int *)it);           // the iterator is a heap int (CClient::BeginPlayers)
@@ -844,7 +844,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
     SServerInfo *si = m->NewSessionInfo();
     si->maxPlayers = rec->m_nMaxPlayers;
     si->flags = 0;
-    strcpy(si->game, rec->m_sz173);
+    strcpy(si->game, rec->m_szHostName);
     strcpy(si->info, rec->m_szPassword);
     strcpy(si->password, rec->m_szDesc);
     strcpy(si->version, rec->m_szName);
@@ -866,22 +866,22 @@ bool CPageNetSession::Request5(SPageEntry *e)
     MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
-    if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_sz173, (int)rec->m_szPassword, 0) < 0) {
+    if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_szHostName, (int)rec->m_szPassword, 0) < 0) {
         SetB(0x138f);
         m->ReleaseClient();
         m->ReleaseServer();
         OnMessage(0, 0);
         return false;
     }
-    SRemoteSession rs(rec->m_n19C);
+    SRemoteSession rs(rec->m_nPort);
     strncpy(rs.m_szName, rec->m_szName, 0x21);
     rs.m_nMaxPlayers = rec->m_nMaxPlayers;
     rs.m_nPlayers = 0;
     strncpy(rs.m_szPassword, rec->m_szPassword, 0x11);
-    rs.m_Game.m_nMode = rec->m_n194;
-    rs.m_Game.m_nType = rec->m_n198;
-    rs.m_Game.m_n8 = rec->m_szPassword[0] != 0;
-    strncpy(rs.m_szHost, rec->m_sz173, 0x21);
+    rs.m_Game.m_nMode = rec->m_nGameMode;
+    rs.m_Game.m_nType = rec->m_nGameType;
+    rs.m_Game.m_bPassword = rec->m_szPassword[0] != 0;
+    strncpy(rs.m_szHost, rec->m_szHostName, 0x21);
     if (r->StartLan(&rs) != 0x29a) {
         SetB(0x138f);
         m->ReleaseClient();

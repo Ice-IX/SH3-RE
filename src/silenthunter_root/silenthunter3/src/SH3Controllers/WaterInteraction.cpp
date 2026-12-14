@@ -50,7 +50,7 @@ void WaterInteraction::Action(float dt)
         y = STAB_FIX_SEL(FixWaterCrossingDepth, obj->world.t[1] - m_fDepth, obj->world.t[1]);
     if (y * m_fLastY < 0.0f) {
         if (m_bStopAllParticles)
-            for (sRuntimeInstance *c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+            for (sRuntimeInstance *c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
                 if (c->IsKindOf(0x2D4176A5) || c->IsKindOf(0x39EEEBA5))
                     c->Message(0x3E9, 0, 0);
         if (m_pCreateObject) {

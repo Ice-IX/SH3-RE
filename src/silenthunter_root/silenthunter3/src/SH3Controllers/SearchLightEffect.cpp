@@ -237,7 +237,7 @@ void SearchLightEffect::Action(float dt)
         *(Quat *)&m_Spot[2].r = *c;
         *(Quat *)&m_Spot[1].r = *c;
         if (m_pSea && &((CGameSim *)m_pSea)->m_water)   // (sic) the member's address, never null
-            m_pHalo = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)&((CGameSim *)m_pSea)->m_water._unk_0xa0, this);
+            m_pHalo = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)&((CGameSim *)m_pSea)->m_water.renderControllers, this);
         m_pLight = new(__FILE__, __LINE__) sConicLight(0, 0, m_Color, 1.0f, m_fRange, m_fAngle, 0);
         m_pLight->refcount++;
         m_pLight->local.Rotate(0, 1.5707963f, 1);

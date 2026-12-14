@@ -54,8 +54,8 @@ public:
     unsigned int m_RecvPerFrame[NETWORKTESTER_FRAMES];   // +0x80
     unsigned int m_SentPerFrame[NETWORKTESTER_FRAMES];   // +0xEF0
     int          m_nFrame;          // +0x1D60
-    int          m_n1D64;           // +0x1D64
-    bool         m_b1D68;           // +0x1D68
+    int          m_nSendFrame;      // +0x1D64 the slot of m_SentPerFrame being counted
+    bool         m_bVisible;        // +0x1D68 the page is shown (Ctrl+F9)
     bool         m_bObjectServer;   // +0x1D69
     bool         m_bServer;         // +0x1D6A
     SIDNet       m_ID;              // +0x1D6C
@@ -137,20 +137,20 @@ void NetworkTester::Action(float dt)
 {
     sInput *in = sInput::Input;
     if (in->keys[MP_VK_F9] > in->prevKeys[MP_VK_F9] && in->keys[MP_VK_CONTROL] != 0.0f)
-        m_b1D68 = !m_b1D68;
+        m_bVisible = !m_bVisible;
     IMessenger *messenger = GetDefaultMessenger();
     if (!messenger) {
         Trace("CNetworkTester: Action(): No messenger!");
         return;
     }
     m_nFrame++;
-    m_n1D64++;
+    m_nSendFrame++;
     if (m_nFrame >= NETWORKTESTER_FRAMES)
         m_nFrame = 0;
-    if (m_n1D64 >= NETWORKTESTER_FRAMES)
-        m_n1D64 = 0;
+    if (m_nSendFrame >= NETWORKTESTER_FRAMES)
+        m_nSendFrame = 0;
     m_RecvPerFrame[m_nFrame] = 0;
-    m_SentPerFrame[m_n1D64] = 0;
+    m_SentPerFrame[m_nSendFrame] = 0;
     m_LastVal[4] = ((MsgNet::IMessenger *)messenger)->GetTime() * (1.0f / 15.0f);
     int n = (int)m_LastVal[4];
     if (m_LastVal[4] == n)
@@ -180,7 +180,7 @@ void NetworkTester::Action(float dt)
         m_pMsgB->m_Size = ++m_MaxSize[1];
         messenger->Post(m_pMsgA, 0, 0);
         messenger->Post(m_pMsgB, 0, 0);
-        m_SentPerFrame[m_n1D64] += 2;
+        m_SentPerFrame[m_nSendFrame] += 2;
         if (!m_MsgsA[0] || !(m_MsgsA[0]->m_Flags & 0x80)) {
             for (i = 0; i < g_nStaticA; i++) {
                 m_MsgsA[i]->m_To = m_ID;
@@ -193,7 +193,7 @@ void NetworkTester::Action(float dt)
                 m_MsgsA[i]->m_DispatchRate = 5.0f;
                 m_MsgsA[i]->m_Size = ++m_MaxSize[2];
                 messenger->Post(m_MsgsA[i], 0, 0);
-                m_SentPerFrame[m_n1D64]++;
+                m_SentPerFrame[m_nSendFrame]++;
             }
         }
         if (!m_MsgsB[0] || !(m_MsgsB[0]->m_Flags & 0x80)) {
@@ -207,7 +207,7 @@ void NetworkTester::Action(float dt)
                 m_MsgsB[i]->m_DispatchRate = 5.0f;
                 m_MsgsB[i]->m_Size = ++m_MaxSize[3];
                 messenger->Post(m_MsgsB[i], 0, 0);
-                m_SentPerFrame[m_n1D64]++;
+                m_SentPerFrame[m_nSendFrame]++;
             }
         }
     }
@@ -223,7 +223,7 @@ void NetworkTester::Action(float dt)
             m_MsgsC[k]->m_DispatchRate = 5.0f;
             m_MsgsC[k]->m_Size = 0;
             messenger->Post(m_MsgsC[k], 0, 0);
-            m_SentPerFrame[m_n1D64]++;
+            m_SentPerFrame[m_nSendFrame]++;
         }
     }
 }
@@ -386,7 +386,7 @@ NetworkTester::NetworkTester(sRuntimeInstance **list) : sRenderController(list)
         m_Recv[i] = 0;
         m_MaxSize[i] = 0;
     }
-    m_b1D68 = false;
+    m_bVisible = false;
     m_pMsgA = new CNTMessage(true);
     m_pMsgB = new CNTMessage(true);
     for (int i = 0; i < NETWORKTESTER_MSGS; i++) {
@@ -400,7 +400,7 @@ NetworkTester::NetworkTester(sRuntimeInstance **list) : sRenderController(list)
         m_MsgsC[i] = new CNTMessage(true);
     }
     m_nFrame = 0;
-    m_n1D64 = 0;
+    m_nSendFrame = 0;
     for (int i = 0; i < NETWORKTESTER_FRAMES; i++) {
         m_RecvPerFrame[i] = 0;
         m_SentPerFrame[i] = 0;
@@ -411,7 +411,7 @@ NetworkTester::NetworkTester(sRuntimeInstance **list) : sRenderController(list)
 // FUNCTION: MULTIPLAYER 0x1000a010
 bool NetworkTester::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 {
-    if (m_b1D68) {
+    if (m_bVisible) {
         unsigned int colors[5] = { 0xFFFFFFFF, 0xFF0000FF, 0x00FF00FF, 0x0000FFFF, 0x00FFFFFF };
         char line[0x400];
         char title[0x400];
@@ -448,7 +448,7 @@ bool NetworkTester::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         strcat(line, stats[3]);
         WriteLine(cam, line, 4, 0xFF);
         DrawGraph(cam, m_RecvPerFrame, m_nFrame, NETWORKTESTER_FRAMES, 0xFFFF, "Read per frame:", 550);
-        DrawGraph(cam, m_SentPerFrame, m_n1D64, NETWORKTESTER_FRAMES, 0xFF0000FF, "Write per frame:", 450);
+        DrawGraph(cam, m_SentPerFrame, m_nSendFrame, NETWORKTESTER_FRAMES, 0xFF0000FF, "Write per frame:", 450);
     }
     return true;
 }

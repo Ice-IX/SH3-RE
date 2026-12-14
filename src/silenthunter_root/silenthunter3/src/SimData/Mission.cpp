@@ -25,7 +25,7 @@ void CMission::Clear()
     m_szTitle[0] = 0;
     m_szBriefing[0] = 0;
     m_bMultiplayer = 0;
-    m_n08 = 0;
+    m_nMissionDataType = 0;
     m_nFog = 0;
     m_nFogRand = 0;
     m_nClouds = 0;
@@ -1114,7 +1114,7 @@ CUnitGroup *CMission::CreateRndGroupInst(CRandomUnitGroup *rg, int index, bool f
         group->m_pLeader->m_waypoints.push_back(new CWaypoint((CWaypoint *)rg->m_waypoints[i]));
     group->m_bDeleteAtLastWP = rg->m_bDeleteAtLastWP;
     for (i = 0; i < group->m_units.size(); i++)
-        group->m_units[i]->m_ba0 = rg->m_bDeleteAtLastWP;
+        group->m_units[i]->m_bDeleteOnLastWaypoint = rg->m_bDeleteAtLastWP;
     return group;
 }
 
@@ -1165,7 +1165,7 @@ void CMission::Load(void *f, char *sec)
     ini->GetPrivateProfileString(sec, "Title", " ", m_szTitle, 0x40);
     ini->GetPrivateProfileString(sec, "Briefing", " ", m_szBriefing, 10000);
     m_bMultiplayer = ini->GetPrivateProfileInt(sec, "MissionType", 0);
-    m_n08 = ini->GetPrivateProfileInt(sec, "MissionDataType", 0);
+    m_nMissionDataType = ini->GetPrivateProfileInt(sec, "MissionDataType", 0);
     m_nStartYear = ini->GetPrivateProfileInt(sec, "Year", 1940);
     m_nStartMonth = ini->GetPrivateProfileInt(sec, "Month", 1);
     m_nStartDay = ini->GetPrivateProfileInt(sec, "Day", 1);
@@ -1217,7 +1217,7 @@ void CMission::Save(void *f, char *sec)
     CIniFile *ini = Ini(f);
     ini->SetPrivateProfileString(sec, "Title", m_szTitle, 0);
     ini->SetPrivateProfileInt(sec, "MissionType", m_bMultiplayer, 0);
-    ini->SetPrivateProfileInt(sec, "MissionDataType", m_n08, 0);
+    ini->SetPrivateProfileInt(sec, "MissionDataType", m_nMissionDataType, 0);
     ini->SetPrivateProfileInt(sec, "Year", m_nStartYear, 0);
     ini->SetPrivateProfileInt(sec, "Month", m_nStartMonth, 0);
     ini->SetPrivateProfileInt(sec, "Day", m_nStartDay, 0);
@@ -1267,7 +1267,7 @@ void CMission::SaveLayer(void *f, char *s, EEditedLayer layer)
     CIniFile *ini = Ini(f);
     ini->SetPrivateProfileString(s, "Title", m_szTitle, 0);
     ini->SetPrivateProfileInt(s, "MissionType", m_bMultiplayer, 0);
-    ini->SetPrivateProfileInt(s, "MissionDataType", m_n08, 0);
+    ini->SetPrivateProfileInt(s, "MissionDataType", m_nMissionDataType, 0);
     ini->SetPrivateProfileInt(s, "Year", m_nStartYear, 0);
     ini->SetPrivateProfileInt(s, "Month", m_nStartMonth, 0);
     ini->SetPrivateProfileInt(s, "Day", m_nStartDay, 0);

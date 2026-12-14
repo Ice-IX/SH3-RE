@@ -10,58 +10,58 @@
 // A record (8 bytes).
 struct SKGunRec
 {
-    int m_n0, m_n4;
+    int m_nProto, m_nLeft;
 };
 
 // vftable 0x10035a48 (27 slots), 0xec bytes.
 class wpn_KGun : public CSimAttached
 {
 public:
-    char     *m_pAC;                        // +0xAC  owned by the original instance; "Barrel" name, then the arbor/charge object
-    int       m_nB0;                        // +0xB0  "fire_effect" prototype
+    char     *m_pBarrel;                    // +0xAC  owned by the original instance; "Barrel" name, then the arbor/charge object
+    int       m_nFireEffect;                // +0xB0  "fire_effect" prototype
     int       m_nRecs;                      // +0xB4  "ammo_storage": (amun_DepthCharge prototype, charges left)
     SKGunRec *m_pRecs;                      // +0xB8  owned
     int       m_nItems;                     // +0xBC  "ranges" count
     int      *m_pItems;                     // +0xC0  owned; the throw ranges (floats, m)
     SSimAutoList m_List;                    // +0xC4  in the ship's list of K-guns (unit_Ship::m_pKGuns)
-    float     m_fD4;                        // +0xD4  20: the detonation depth set (m, at least 20)
-    float     m_fD8, m_fDC, m_fE0;          // +0xD8  throw speed (m/s); (int) charges still to throw; (int) the record thrown
-    float     m_fE4;                        // +0xE4  15: "reload_time" (s)
-    int       m_nE8;                        // +0xE8  (float) the reload countdown
+    float     m_fDepth;                     // +0xD4  20: the detonation depth set (m, at least 20)
+    float     m_fThrowSpeed, m_fChargesLeft, m_fThrowRec; // +0xD8  throw speed (m/s); (int) charges still to throw; (int) the record thrown
+    float     m_fReloadTime;                // +0xE4  15: "reload_time" (s)
+    int       m_nReloadLeft;                // +0xE8  (float) the reload countdown
 
     wpn_KGun(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
-        m_pAC = 0;
-        m_nB0 = 0;
+        m_pBarrel = 0;
+        m_nFireEffect = 0;
         m_nRecs = 0;
         m_pRecs = 0;
         m_nItems = 0;
         m_pItems = 0;
-        m_fD8 = 0;
-        m_fDC = m_fE0 = 0;
-        m_nE8 = 0;
-        m_fD4 = 20.0f;
-        m_fE4 = 15.0f;
+        m_fThrowSpeed = 0;
+        m_fChargesLeft = m_fThrowRec = 0;
+        m_nReloadLeft = 0;
+        m_fDepth = 20.0f;
+        m_fReloadTime = 15.0f;
     }
     wpn_KGun(wpn_KGun &other) : CSimAttached(other)
     {
-        m_pAC = other.m_pAC;
-        m_nB0 = other.m_nB0;
+        m_pBarrel = other.m_pBarrel;
+        m_nFireEffect = other.m_nFireEffect;
         m_nRecs = other.m_nRecs;
         m_pRecs = (SKGunRec *)SimDupBlock(other.m_pRecs, m_nRecs * 8);
         m_nItems = other.m_nItems;
         m_pItems = (int *)SimDupBlock(other.m_pItems, m_nItems * 4);
-        m_fD4 = other.m_fD4;
-        m_fD8 = 0;
-        m_fDC = m_fE0 = 0;
-        m_fE4 = other.m_fE4;
-        m_nE8 = 0;
+        m_fDepth = other.m_fDepth;
+        m_fThrowSpeed = 0;
+        m_fChargesLeft = m_fThrowRec = 0;
+        m_fReloadTime = other.m_fReloadTime;
+        m_nReloadLeft = 0;
     }
     virtual ~wpn_KGun()
     {
         if (m_pRoot == this) {
-            if (m_pAC)
-                EngFree(m_pAC);
+            if (m_pBarrel)
+                EngFree(m_pBarrel);
         }
         DeleteBindings();
         if (m_pRecs)

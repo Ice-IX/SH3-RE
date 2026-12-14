@@ -59,7 +59,7 @@ extern CIniFile g_subIni_8;   // 0x5fdf18  Patrols_0.cfg (game/gameinfo.cpp)
 // has patrols, asks before deleting that career.  Continue: when the current patrol has a section
 // in Patrols_0.cfg (a patrol in progress) it is loaded (mode 3 with save games, else 1) and the
 // hub opens; otherwise the career dates are restored from the last patrol, and a finished career
-// (SCareer::m_5c8 "Finished") goes to the career history page with a message instead.
+// (SCareer::m_finished "Finished") goes to the career history page with a message instead.
 // FUNCTION: SH3 0x00450920
 int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
 {
@@ -129,7 +129,7 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
             }
             CareerC()->m_1d9cec = true;
             CareerC()->m_1d9cf7 = false;
-            if (CareerC()->m_careers[career][patrol - 1].m_5c8) {
+            if (CareerC()->m_careers[career][patrol - 1].m_finished) {
                 g_pMessageBox->ShowOK(0, g_MenuStrings.GetString(0x85));
                 CareerC()->SetDatesForCareer(patrol - 1, 0);
                 ((MenuPage*)GetGameObject(0x9000000))->m_escPage = 0x63000000;
@@ -173,7 +173,7 @@ extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 void CPageCareerNew::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x3000000;
+    g_pGame->m_returnPage = 0x3000000;
     m_highlight->m_state = 0;
     sRuntimeInstance* fg = FindGameObjectL(0x62000000);
     ForeTitle(fg)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
@@ -203,7 +203,7 @@ void CPageCareerNew::ResetAlpha()
     } else {
         ((MenuControl*)m_buttons[1])->m_focusable = 1;
         ((MenuControl*)m_110)->m_focusable = 1;
-        if (CareerC()->m_careers[career][last].m_5c8)
+        if (CareerC()->m_careers[career][last].m_finished)
             ((MenuControl*)m_110)->m_focusable = 0;
         CareerC()->GetSavedFilesPerPatrol(CareerC()->m_curPatrol);
         if (CareerC()->m_patrols[career][CareerC()->m_curPatrol].m_nSaves > 0)

@@ -119,10 +119,10 @@ public:
     long m_nDate;                   // +14 mission date yyyymmdd (from the engine after each step)
     long m_nTime;                   // +18 mission time hhmm
     float m_fLogicTimer;            // +1c seconds since the last 91 s logic step
-    int m_n20;                      // +20 logic steps until the next radio report pass (20, UpdateRadioReports)
+    int m_nRadioReportSteps;        // +20 logic steps until the next radio report pass (20, UpdateRadioReports)
     int m_nAirTimer;                // +24 logic steps until the next air-strike session (g_AirStrike)
-    double m_d28;                   // +28 minimum spawn radius in metres (console "minspawnradius")
-    bool m_b30;                     // +30 objectives complete (the orders log entry is written once)
+    double m_dMinSpawnRadius;       // +28 minimum spawn radius in metres (console "minspawnradius")
+    bool m_bObjectivesDone;         // +30 objectives complete (the orders log entry is written once)
     bool m_bGridReached;            // +31 the career patrol order's grid square reached (UpdatePatrolOrders)
     bool m_bGridDone;               // +32 24 hours spent in it
     long m_nReportTime;             // +34 last contact report hhmm (Menu/RadioReports.cpp)
@@ -142,8 +142,8 @@ public:
     long m_nCampaignDay;            // +6c
     long m_nCampaignMonth;          // +70
     long m_nCampaignYear;           // +74
-    int m_n78[3];                   // +78 crew counts per grade: officers, petty officers, seamen (CountCrewGrades)
-    bool m_b84;                     // +84 console "showall": report every unit as a contact (ReportContacts)
+    int m_nCrewByGrade[3];          // +78 crew counts per grade: officers, petty officers, seamen (CountCrewGrades)
+    bool m_bShowAll;                // +84 console "showall": report every unit as a contact (ReportContacts)
     CUnit* m_pPlayerUnit;           // +88
     CIniFile m_settings;            // +8c PlayerSettings.cfg
     CUnit* m_pPlayers[32];          // +1b8 multiplayer: one unit per slot
@@ -155,8 +155,8 @@ public:
     CDestroyedUnits m_destroyed;    // +27f8
     CDestroyedUnits m_playerDestroyed[32];     // +2818
     struct SNetSlots {              // +2c18
-        int m_nMaxPlayers, m_nLocalSlot, m_n2c20, m_n2c24;   // +2c18 +2c1c +2c20 (server slot) +2c24
-        SNetSlots() { m_nMaxPlayers = 1; m_nLocalSlot = 0; m_n2c24 = 0; m_n2c20 = 0; }
+        int m_nMaxPlayers, m_nLocalSlot, m_nServerSlot, m_n2c24;   // +2c18 +2c1c +2c20 +2c24
+        SNetSlots() { m_nMaxPlayers = 1; m_nLocalSlot = 0; m_n2c24 = 0; m_nServerSlot = 0; }
     } m_net;
     CRadioMessageList* m_pRadio;    // +2c28
     bool m_bServer;                 // +2c2c

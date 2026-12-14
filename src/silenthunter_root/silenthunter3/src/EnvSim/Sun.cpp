@@ -15,7 +15,7 @@ Sun::Sun(Sun &o) : sRenderController(o)
         return;     // the original: nothing copied
     m_dwColor = o.m_dwColor;
     m_dwHaloColor = o.m_dwHaloColor;
-    m_f48 = o.m_f48;
+    m_fScale = o.m_fScale;
     m_bInit = false;
     m_pHalo = 0;
     m_fReflection = o.m_fReflection;
@@ -38,19 +38,19 @@ void Sun::Action(float dt)
     sMaterial *mat = geom->materials[0];
     if (!m_bInit) {
         geom->_unk_0xa5 |= 4;
-        mat->_unk_0xa4 = false;
+        mat->transparent = false;
         mat->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2,
                                (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,
                                (RGBASource)1, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-        mat->_unk_0x80[0] = m_dwColor | 0xFF;
+        mat->texFactor[0] = m_dwColor | 0xFF;
         m_pHalo = obj->child;
         if (m_pHalo) {
-            m_pHalo->geometry->materials[0]->_unk_0xa4 = false;
+            m_pHalo->geometry->materials[0]->transparent = false;
             m_pHalo->visible = false;
             m_pHalo->geometry->materials[0]->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1,
                 (RGBASource)1, (RGBAOp)2, (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,
                 (RGBASource)1, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-            m_pHalo->geometry->materials[0]->_unk_0x80[0] = m_dwColor;
+            m_pHalo->geometry->materials[0]->texFactor[0] = m_dwColor;
         }
         m_bInit = true;
     }
@@ -63,12 +63,12 @@ bool Sun::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
     sCamera::SetAlphaFunc((Func)6, 0.0f);
     for (int i = 0; i < 3; i++) {
-        float s = m_f48;
+        float s = m_fScale;
         tr->m[i][0] *= s;
         tr->m[i][1] *= s;
         tr->m[i][2] *= s;
     }
-    ((sObject *)target)->geometry->materials[0]->_unk_0x80[0] = m_dwColor | 0xFF;
+    ((sObject *)target)->geometry->materials[0]->texFactor[0] = m_dwColor | 0xFF;
     if (sCamera::camlist == cam)
         return true;
     return false;
@@ -102,7 +102,7 @@ void Sun::AfterRender(sCamera *cam, Transform3D *tr, bool render)
 // strength), reflection strength and size factor (larger near the horizon, "SunRelativeSize").
 void Sun::SetParams(float *dir, unsigned int color, unsigned int haloColor, float reflection, float scale)
 {
-    m_f48 = scale;
+    m_fScale = scale;
     m_dwColor = color;
     m_dwHaloColor = haloColor;
     m_fReflection = reflection;

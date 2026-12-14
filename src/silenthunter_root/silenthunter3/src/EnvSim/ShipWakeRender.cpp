@@ -143,14 +143,14 @@ void ShipWakeRender::Action(float dt)
     m_vOffset[3][1] = o;
 }
 
-#define SWR_MAT_COLOR(m) ((m)->_unk_0x80[3])    // sMaterial +0x8C
+#define SWR_MAT_COLOR(m) ((m)->texFactor[3])    // sMaterial +0x8C
 
 // FUNCTION: ENVSIM 0x10011370
 bool ShipWakeRender::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 {
     sObject *obj = (sObject *)target;
     if (m_bSkip) {
-        obj->geometry->materials[0]->_unk_0xa4 = true;
+        obj->geometry->materials[0]->transparent = true;
         return true;
     }
     m_bSkip = true;
@@ -257,7 +257,7 @@ bool ShipWakeRender::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         ((sObject *)target)->geometry->materials[0]->textures[0] = (sTexture *)m_pTexture[2];
     if (((sObject *)target)->geometry->materials[0]->textures[1] != (sTexture *)m_pTexture[3])
         ((sObject *)target)->geometry->materials[0]->textures[1] = (sTexture *)m_pTexture[3];
-    obj->geometry->materials[0]->_unk_0xa4 = true;
+    obj->geometry->materials[0]->transparent = true;
     return true;
 }
 
@@ -270,7 +270,7 @@ void ShipWakeRender::AfterRender(sCamera *cam, Transform3D *tr, bool render)
     }
     if (!g_ShipWakeProgram.errorText)
         sVertexProgram::Disable();
-    ((sObject *)target)->geometry->materials[0]->_unk_0xa4 = false;
+    ((sObject *)target)->geometry->materials[0]->transparent = false;
     sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
     sCamera::SetAlphaFunc((Func)0, 0);
     sCamera::EnableDepthTest(true);

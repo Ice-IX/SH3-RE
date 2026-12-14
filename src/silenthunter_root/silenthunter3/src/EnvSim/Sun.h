@@ -12,12 +12,12 @@ class Sun : public sRenderController
 public:
     unsigned int m_dwColor;         // +0x40  disc colour (EnvColors "SunColor")
     unsigned int m_dwHaloColor;     // +0x44  (EnvColors "SunHaloColor")
-    float        m_f48;             // +0x48  1.0
+    float        m_fScale;          // +0x48  1.0: disc size factor (SetParams)
     bool         m_bInit;           // +0x4C  the materials were set up (first Action)
     sObject     *m_pHalo;           // +0x50  the first child object
     float        m_fReflection;     // +0x54  0..1 (SEnvMgr: the halo reflection fade)
 
-    inline Sun(sRuntimeInstance **list) : sRenderController(list) { m_dwColor = 0xFFFFFFFF; m_dwHaloColor = 0xFFFFFFFF; m_bInit = false; m_f48 = 1.0f; m_pHalo = 0; m_fReflection = 0; }
+    inline Sun(sRuntimeInstance **list) : sRenderController(list) { m_dwColor = 0xFFFFFFFF; m_dwHaloColor = 0xFFFFFFFF; m_bInit = false; m_fScale = 1.0f; m_pHalo = 0; m_fReflection = 0; }
     // GC-12: the copy constructor is out of line (Sun.cpp): with the fixes on it copies the properties and
     // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
     Sun(Sun &other);

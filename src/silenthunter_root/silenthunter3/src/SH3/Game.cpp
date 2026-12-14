@@ -165,7 +165,7 @@ extern bool g_Music;                   // 0x541c5a
 #include "../Mission/MisContacts.h"     // CContactsManager
 #include "../Mission/PlatformsInfo.h"   // CPlatformsInfo
 #include "../Mission/MisUnitsConfig.h"     // CMisUnitsConfig (CGameSim::m_units)
-// CGame::m_e0 is the player's CSubTargeting (Mission/MisTargeting.cpp: 0x28 bytes, ctor 0x4b4bd0, dtor 0x4b4c20),
+// CGame::m_targeting is the player's CSubTargeting (Mission/MisTargeting.cpp: 0x28 bytes, ctor 0x4b4bd0, dtor 0x4b4c20),
 // declared in Pages/PagesG_ext.h (seen through MenuPages.h) with the station object at +0x24 whose font EnterGame sets.
 void ReleaseRanks();                    // 0x500ba0 (game/ConfigureMan.cpp)
 void SavePlayerSettings();              // 0x4e1270 (game/gameinfo.cpp)
@@ -206,7 +206,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     g_soundSMUnused = 0;
     m_sound = NULL;
     m_pageGame = NULL;
-    m_7a0 = 0x63000000;
+    m_returnPage = 0x63000000;
     if (g_MainCfg.GetPrivateProfileYesNo("DEVELOPING", "MenuEditor", false)) {
         sRuntimeClass* editor = sRuntimeClass::GetRuntimeClass("MenuEdit");
         if (editor && MessageBoxA(hWnd, "Do you want to activate menu editor?", s_szMenuEditor,
@@ -224,7 +224,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     m_width = width;
     m_height = height;
     m_hWnd = hWnd;
-    m_66c = 0;
+    m_timerId = 0;
     int lang = g_MainCfg.GetPrivateProfileInt("SETTINGS", "TextsLanguage", 0);
     SetLanguage(0, lang);
     SetTextLanguage(lang);
@@ -255,12 +255,12 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     MenuPage* main = (MenuPage*)FindGameObject(0x63000000);
     if (main && main->IsKindOf(0x403))
         main->m_delay = 0.1f;
-    m_664 = false;
-    m_79c = 0;
-    m_e0 = 0;
+    m_escapeHeld = false;
+    m_texEval = 0;
+    m_targeting = 0;
     m_cameraManager = NULL;
     m_platforms = new CPlatformsInfo((CSimData*)m_sim->m_simData);
-    m_ec = new CRadioReports;
+    m_radioReports = new CRadioReports;
     sCamera::EnableDepthTest(false);
     m_pageGame = FindGameObject(0x6b000000);
     m_pageMain = FindGameObject(0x63000000);
@@ -289,8 +289,8 @@ int CGame::Idle()
     if (!g_bActivated)
         StartTimer();
     int result = BufferSwap();
-    if (m_66c)
-        SetTimer(m_hWnd, m_66c, 100000, GameTimerProc);
+    if (m_timerId)
+        SetTimer(m_hWnd, m_timerId, 100000, GameTimerProc);
     return result;
 }
 
@@ -303,9 +303,9 @@ void CGame::Activate(bool active)
         m_sound->Message(3, 0, 0);
     if (!active)
         StartTimer();
-    else if (m_66c) {
-        KillTimer(m_hWnd, m_66c);
-        m_66c = 0;
+    else if (m_timerId) {
+        KillTimer(m_hWnd, m_timerId);
+        m_timerId = 0;
     }
 }
 
@@ -314,8 +314,8 @@ void CGame::Activate(bool active)
 // FUNCTION: SH3 0x004083e0
 CGame::~CGame()
 {
-    if (m_66c)
-        KillTimer(m_hWnd, m_66c);
+    if (m_timerId)
+        KillTimer(m_hWnd, m_timerId);
     GetTimeComprManager()->vf13((int)(IGamePause*)this);
     if (m_sound)
         delete m_sound;
@@ -333,15 +333,15 @@ CGame::~CGame()
     if (m_panel)
         delete m_panel;
     m_panel = NULL;
-    if (m_e0)
-        delete m_e0;
-    m_e0 = NULL;
+    if (m_targeting)
+        delete m_targeting;
+    m_targeting = NULL;
     if (m_platforms)
         delete m_platforms;
     m_platforms = NULL;
-    if (m_ec)
-        delete m_ec;
-    m_ec = NULL;
+    if (m_radioReports)
+        delete m_radioReports;
+    m_radioReports = NULL;
     if (m_sim)
         delete m_sim;
     m_sim = NULL;
@@ -405,10 +405,10 @@ void CGame::InitMenus()
 // While the game is in the background a timer keeps the simulation running.
 inline void CGame::StartTimer()
 {
-    if (m_66c)
-        SetTimer(m_hWnd, m_66c, 16, GameTimerProc);
+    if (m_timerId)
+        SetTimer(m_hWnd, m_timerId, 16, GameTimerProc);
     else
-        m_66c = SetTimer(m_hWnd, 1, 16, GameTimerProc);
+        m_timerId = SetTimer(m_hWnd, 1, 16, GameTimerProc);
 }
 
 // Switches from the menus into the 3D game: hides the background / foreground pages, places
@@ -429,9 +429,9 @@ void CGame::EnterGame()
     CP_ENTER_GAME() SetupSlots(true);   // (community-patch build: Stiebler's per-mission reset, where ClearSlots runs)
     ((CGameInput*)sInput::Input)->ShowMouse(true, 0, 0);
     ShowCursor(FALSE);
-    m_e0 = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_player, m_sim->m_units, m_sim->m_terrain);
-    if (g_pMenuFonts && m_e0->m_pRadarStation)
-        m_e0->m_pRadarStation->m_pFont = (IRadarFont*)g_pMenuFonts->GetFont(15);   // the radar screen's font (RadarStation.h)
+    m_targeting = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_player, m_sim->m_units, m_sim->m_terrain);
+    if (g_pMenuFonts && m_targeting->m_pRadarStation)
+        m_targeting->m_pRadarStation->m_pFont = (IRadarFont*)g_pMenuFonts->GetFont(15);   // the radar screen's font (RadarStation.h)
     CreateCameraManager();
     ReturnToGame("Game");
     new CContactsManager((sRuntimeInstance**)&m_sim->controllers, &m_sim->m_time, m_platforms);
@@ -442,7 +442,7 @@ void CGame::EnterGame()
 }
 
 // Back from the 3D game to the menus: the reverse of EnterGame (figures removed, panel hidden,
-// camera manager and targeting released, every page told through OnClose); the page m_7a0
+// camera manager and targeting released, every page told through OnClose); the page m_returnPage
 // (default the main menu) is shown after a 0.1 s delay.
 // FUNCTION: SH3 0x00408870
 void CGame::LeaveGame()
@@ -457,7 +457,7 @@ void CGame::LeaveGame()
     page = (MenuItem*)FindGameObject(0x62000000);
     if (page && page->IsKindOf(0x403))
         page->ResetAlpha();
-    MenuPage* back = (MenuPage*)FindGameObject(m_7a0);
+    MenuPage* back = (MenuPage*)FindGameObject(m_returnPage);
     if (back && back->IsKindOf(0x403))
         back->m_delay = 0.1f;
     DetachAllSlots();
@@ -470,8 +470,8 @@ void CGame::LeaveGame()
     if (m_cameraManager)
         m_cameraManager->Release();
     m_cameraManager = NULL;
-    delete m_e0;
-    m_e0 = NULL;
+    delete m_targeting;
+    m_targeting = NULL;
     sRuntimeInstance* obj = m_sim->FindSubObjectByID(0, 0x82347230, 0);
     if (obj)
         delete obj;
@@ -510,7 +510,7 @@ void CGame::Update(float dt, bool render)
         return;
     }
     g_Timer.Update(g_Timer.m_running & ~2 | 4);
-    m_79c = Tex.Eval();
+    m_texEval = Tex.Eval();
     Tex.InitEval();
     RenderMenus();
     g_Timer.Update(g_Timer.m_running & ~4);
@@ -537,7 +537,7 @@ void CGame::LoadAllSlotModels()
 // FUNCTION: SH3 0x00408c90
 void CALLBACK GameTimerProc(HWND, UINT, UINT_PTR id, DWORD)
 {
-    if (g_bActivated || id != g_pGame->m_66c)
+    if (g_bActivated || id != g_pGame->m_timerId)
         return;
     g_Timer.Update(0);
     float dt = g_Timer.GetSeconds(0);
@@ -928,7 +928,7 @@ void CGame::AttachModel(int index, CDummySlot* slots, char* dummyName, char* mod
     sStdNameFinder dummyFinder(dummyName);
     sObject* dummy = slots[index].object->HierarchySweep(&dummyFinder, 0, 3);
     sStdNameFinder modelFinder(modelName);
-    sObject* model = m_sim->m_b4->child->HierarchySweep(&modelFinder, 0, 2);
+    sObject* model = m_sim->m_equipmentLib->child->HierarchySweep(&modelFinder, 0, 2);
     if (STAB_SEL(model && dummy, model)) {   // SH3A-14: a body model without the binocular dummy
         sObject* copy = (sObject*)model->Clone();
         copy->parent->RemoveChild(copy, false, false);
@@ -1201,7 +1201,7 @@ void CGame::CreateCameraManager()
     m_cameraManager = (ICameraManager*)sCamera::camlist->FindSubObjectByID(0, 0x2e3ddbb1, 0);
     if (!m_cameraManager)
         m_cameraManager = (ICameraManager*)sRuntimeClass::Create("CameraManager", NULL, (unsigned)m_sim,
-                                                                 (unsigned)m_sim->m_b4);
+                                                                 (unsigned)m_sim->m_equipmentLib);
     if (m_cameraManager) {
         m_cameraManager->Activate();
         if (GetGameplaySettings()->m_bSwitch[14] == 0)          // NoStabilizeView
@@ -1424,18 +1424,18 @@ MenuPage* ShowGamePage(unsigned id, bool show, float delay)
 // In game: in game modes 0, 1, 6 and 7 Escape toggles the save page (0x1a000000); otherwise it
 // asks whether to end the patrol (the question depends on whether the campaign is over, the
 // objectives are complete and the patrol is over) and on "yes" stores the patrol state the
-// game continues with (0x4d or 0x55 in CGameInfo::m_1fea58) and leaves the game page.
+// game continues with (0x4d or 0x55 in CGameInfo::m_reportState) and leaves the game page.
 // On the main menu (0x63000000) it asks for confirmation and closes the window.
 // FUNCTION: SH3 0x00404480
 void CGame::HandleEscape()
 {
     if (sInput::Input->keys[VK_ESCAPE] == 0.0f) {
-        m_664 = false;
+        m_escapeHeld = false;
         return;
     }
-    if (m_664)
+    if (m_escapeHeld)
         return;
-    m_664 = true;
+    m_escapeHeld = true;
     if (m_page20 && ((MenuPage*)m_page20)->IsActive())
         return;
     if (m_page54 && ((MenuPage*)m_page54)->IsActive())
@@ -1448,14 +1448,14 @@ void CGame::HandleEscape()
             bool over = m_sim->m_gameInfo->m_1da484;
             if (!over && IsCampaignOver())
                 over = true;
-            m_sim->m_units->m_b30 = m_sim->m_units->AreObjectivesComplete();
+            m_sim->m_units->m_bObjectivesDone = m_sim->m_units->AreObjectivesComplete();
             bool patrolOver = m_sim->m_gameInfo->Get1fea8c();
             char text[256];
             if (over) {
                 if (patrolOver) {
                     char* s = g_MenuStrings.GetString(0x236);
                     sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
-                } else if (!m_sim->m_units->m_b30) {
+                } else if (!m_sim->m_units->m_bObjectivesDone) {
                     char* s = g_MenuStrings.GetString(0x221);
                     sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
                 } else {
@@ -1469,11 +1469,11 @@ void CGame::HandleEscape()
             if (g_pExitPrompt_r3->Ask(0, text, 1) == 1)
                 return;
             StopTime(false, false);
-            if (over && m_sim->m_units->m_b30 && !patrolOver) {
-                m_sim->m_gameInfo->m_1fea58 = 0x4d;
+            if (over && m_sim->m_units->m_bObjectivesDone && !patrolOver) {
+                m_sim->m_gameInfo->m_reportState = 0x4d;
                 m_sim->m_gameInfo->m_1feaca = false;
             } else {
-                m_sim->m_gameInfo->m_1fea58 = 0x55;
+                m_sim->m_gameInfo->m_reportState = 0x55;
             }
             ((char*)m_pageGame)[0x10c] = 0;
             return;
@@ -1746,9 +1746,9 @@ bool CGame::LoadMenus()
                     }
                     if (item->IsKindOf(0x40a)) {
                         MenuSlider* slider = (MenuSlider*)item;
-                        slider->m_100 = ini->GetPrivateProfileInt(section, "SliderValue", 0);
-                        slider->m_104 = ini->GetPrivateProfileInt(section, "SliderNumSteps", 0);
-                        slider->m_108 = ini->GetPrivateProfileBool(section, "Vertical", false);
+                        slider->m_value = ini->GetPrivateProfileInt(section, "SliderValue", 0);
+                        slider->m_max = ini->GetPrivateProfileInt(section, "SliderNumSteps", 0);
+                        slider->m_vertical = ini->GetPrivateProfileBool(section, "Vertical", false);
                     }
                     if (item->IsKindOf(0x40d) || item->IsKindOf(0x411)) {
                         MenuListBox* list = (MenuListBox*)item;
@@ -2194,12 +2194,12 @@ inline bool CNetText::Serialize(CNetStream* s)
 }
 inline bool CNetSettings::Serialize(CNetStream* s)
 {
-    s->SerializeByte(&m_40[0]);
-    s->SerializeByte(&m_40[1]);
-    s->SerializeByte(&m_40[2]);
-    s->SerializeByte(&m_40[3]);
-    s->SerializeByte(&m_40[4]);
-    return s->SerializeString(m_45);   // GB-03: the host's option bytes are kept as sent (m_40[4] goes to the sim); their table lookups are bounded at the uses (UpdateInfo, StartGame)
+    s->SerializeByte(&m_options[0]);
+    s->SerializeByte(&m_options[1]);
+    s->SerializeByte(&m_options[2]);
+    s->SerializeByte(&m_options[3]);
+    s->SerializeByte(&m_options[4]);
+    return s->SerializeString(m_missionFile);   // GB-03: the host's option bytes are kept as sent (m_40[4] goes to the sim); their table lookups are bounded at the uses (UpdateInfo, StartGame)
 }
 
 // ---------------------------------------------------------------- menu page registry

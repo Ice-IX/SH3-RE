@@ -73,22 +73,22 @@ class SOUND_API SoundSourceCtl : public sController, public SoundInfo
 {
 public:
     unsigned int m_nFlags;          // +0x26C  -1; low 28 bits: SoundInfo::Copy mask from the library entry (0x40000000: wave in SoundDataLib::szFolder)
-    char  m_sz270[0x20];            // +0x270  "Identifier" (label)
-    bool  m_b290, m_b291;           // +0x290  m_b290: the sound is playing (as of the last update)
+    char  m_szIdentifier[0x20];     // +0x270  "Identifier" (label)
+    bool  m_bPlaying, m_b291;       // +0x290  m_bPlaying: the sound is playing (as of the last update)
     float m_fFinalVolume;           // +0x294  100: the volume (percent) sent to the CSSource
-    bool  m_b298, m_b299, m_b29A;   // +0x298  0, 1, 1: stopped for distance; one-shot time-compression check; CSSource joins the global pause list
-    int   m_n29C;                   // +0x29C  30: Message 6 (remaining steps of the volume ramp)
-    bool  m_b2A0, m_b2A1, m_b2A2;   // +0x2A0  m_b2A2: updated at least once (counted as active in SoundStats)
-    int   m_n2A4, m_n2A8, m_n2AC;   // +0x2A4  -1, 0, 0: number of sibling sound controllers on the target; CSSource eq; CSSource fx
-    int   m_n2B0, m_nState; float m_fDelay; // +0x2B0  1, 1, 0: CSSource prefill; play state (see Action); seconds left before the start
+    bool  m_bFarStopped, m_bTimeCompCancel, m_bPauseList; // +0x298  0, 1, 1: stopped for distance; one-shot time-compression check; CSSource joins the global pause list
+    int   m_nRampSteps;             // +0x29C  30: Message 6 (remaining steps of the volume ramp)
+    bool  m_b2A0, m_b2A1, m_bUpdated; // +0x2A0  m_bUpdated: updated at least once (counted as active in SoundStats)
+    int   m_nSiblings, m_nEq, m_nFx; // +0x2A4  -1, 0, 0: number of sibling sound controllers on the target; CSSource eq; CSSource fx
+    int   m_nPrefill, m_nState; float m_fDelay; // +0x2B0  1, 1, 0: CSSource prefill; play state (see Action); seconds left before the start
     CSSource *m_pSound;             // +0x2BC  the DirectSound sound
     float m_vPos[3]; int m_n2CC;    // +0x2C0  the last position (Doppler velocity)
-    bool  m_b2D0;                   // +0x2D0  m_vPos is valid
-    float m_f2D4;                   // +0x2D4  1: the previous dt (seconds, clamped 0.001..10)
-    int   m_n2D8;                   // +0x2D8  update counter (priority throttling)
+    bool  m_bPosValid;              // +0x2D0  m_vPos is valid
+    float m_fPrevDt;                // +0x2D4  1: the previous dt (seconds, clamped 0.001..10)
+    int   m_nUpdates;               // +0x2D8  update counter (priority throttling)
     float m_fVolume, m_fCatVolume, m_fFadeVol; // +0x2DC  100, 100, 1: controller volume (percent), category level, fade factor
     sHolderList *m_pHolder;         // +0x2E8  link in sndlist
-    bool  m_b2EC;                   // +0x2EC  created (the first Action has run)
+    bool  m_bCreated;               // +0x2EC  created (the first Action has run)
 
     static sHolderList *sndlist;
 

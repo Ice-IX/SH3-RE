@@ -48,7 +48,7 @@ public:
     unsigned int m_nMsg6P1, m_nMsg6P2;
     int   m_bMsg8;                  // +0x3A0  Message 8 received while loading
     unsigned int m_nMsg8P1, m_nMsg8P2;
-    bool  m_b3AC, m_b3AD;           // +0x3AC  passed to the tracks' SoundSourceCtl m_b299 / m_b29A
+    bool  m_bTrackTimeCompCancel, m_bTrackPauseList; // +0x3AC  passed to the tracks' SoundSourceCtl m_bTimeCompCancel / m_bPauseList
     int   m_nCategory;              // +0x3B0  4 (FXMAIN): the tracks' volume category
 
     CPlaylist(sRuntimeInstance **list, sObject *obj);
@@ -64,7 +64,7 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
 
-    void PrepareSound(int i, int prefill);    // A3-KES-01: the second argument goes to the sound's m_n2B0 = CSSource's prefill flag (1 = decode the first buffer now, 0 = CPL_UPDATE decodes per frame)
+    void PrepareSound(int i, int prefill);    // A3-KES-01: the second argument goes to the sound's m_nPrefill = CSSource's prefill flag (1 = decode the first buffer now, 0 = CPL_UPDATE decodes per frame)
     int  IsLoaded(int i);
     int  WaitLoaded(int i);
     void Prepare(int i);

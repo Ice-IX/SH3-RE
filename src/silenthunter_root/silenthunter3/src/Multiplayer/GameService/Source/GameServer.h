@@ -48,11 +48,11 @@ class CGSItemBig : public CGSItemBase   // vftable 0x100519e8
 {
 public:
     SGameResult m_Result;           // +0x1C
-    bool        m_b130;             // +0x130
-    bool        m_b131;             // +0x131
-    CGSItemBig() { m_b130 = false; m_b131 = false; }
+    bool        m_bResultPending;   // +0x130 a result is still expected from this player
+    bool        m_bHasResult;       // +0x131 its result arrived
+    CGSItemBig() { m_bResultPending = false; m_bHasResult = false; }
     ~CGSItemBig() {}
-    void Clear() { CGSItemBase::Clear(); m_b130 = false; m_b131 = false; m_Result.Clear(); }
+    void Clear() { CGSItemBase::Clear(); m_bResultPending = false; m_bHasResult = false; m_Result.Clear(); }
 };
 template <class T> class TGSList : public CGSItemBase
 {
@@ -167,7 +167,7 @@ public:
     inline void ReportResult(SGameResult *r)         // inlined in CheckResults
     {
         char *info = m_Queue.m_Info, *name = m_Queue.m_Name;
-        int end = m_n2C, start = m_n28;
+        int end = m_nEndTime, start = m_nStartTime;
         vf14(start, end, name, info, r);
         if (m_pHandlerA)
             m_pHandlerA->OnResult(start, end, name, info, r);
@@ -176,17 +176,17 @@ public:
     }
 
     // (+0x04: the padding after the vptr: the class is 8-aligned by m_Timer's __int64s)
-    short          m_n8;            // +0x08
-    char           m_szA[0x10];     // +0x0A
-    bool           m_b1A;           // +0x1A
-    int            m_n1C;           // +0x1C
-    int            m_n20, m_n24, m_n28, m_n2C;      // +0x20
+    short          m_nMasterId;     // +0x08 the master player's id (0: none)
+    char           m_szMaster[0x10]; // +0x0A the master's name
+    bool           m_bOptions;      // +0x1A Create's options (announced to the master)
+    int            m_nAutoMaster;   // +0x1C 1: the first player becomes master (ChooseMaster)
+    int            m_nGameState, m_nEndTick, m_nStartTime, m_nEndTime; // +0x20 GAMESTATE_* (0 available, 1 started, 2 ended); the end's timer reading; GSTime at start and end
     TGSList<CGSItemBig> m_List;     // +0x30
     TGSList<CGSItem> m_Items;       // +0x9F0
     bool           m_bOpen;         // +0xAF0
     bool           m_bRegistered;   // +0xAF1
-    bool           m_bAF2;          // +0xAF2
-    unsigned short m_nAF4;          // +0xAF4
+    bool           m_bP2P;          // +0xAF2
+    unsigned short m_nBandwidth;    // +0xAF4
     CGSHiResTimer  m_Timer;         // +0xAF8
     char           m_szAddr[0x10];  // +0xB30
     unsigned short m_nPort;         // +0xB40
@@ -199,18 +199,18 @@ public:
     int            m_nConnections;  // +0x1848
     int            m_nMaxConnections;               // +0x184C
     CGSPlayerTable m_Players;       // +0x1850
-    bool           m_b187C, m_b187D, m_b187E;       // +0x187C
+    bool           m_bLocked, m_bLockRequest, m_bUnlockRequest; // +0x187C locked; a lock / unlock to send (SendLockState)
     CStaticMessage m_MsgA;          // +0x1880
     CStaticMessage m_MsgB;          // +0x2E84
     CGSPacker      m_Packer;        // +0x4488
     CGSSession     m_Queue;         // +0x4DA0
-    bool           m_b4FF4;         // +0x4FF4
+    bool           m_bSessionCreated; // +0x4FF4 Create ran (Stop destroys the session)
     CGSIdMap       m_Ids;           // +0x4FF8
     STraceLog      m_Trace;         // +0x50FC
     CSimpleCrypt   m_Crypt;         // +0x5518
     IGSHandler    *m_pHandlerA;     // +0x5764
     IGSHandler    *m_pHandlerB;     // +0x5768
-    unsigned int   m_n576C;         // +0x576C (the timer's last reading)
+    unsigned int   m_nNow;          // +0x576C the timer's last reading
     char           _pad5770[0x100]; char m_UdpBuf[0x400];   // +0x5870: the UDP receive buffer
 };
 

@@ -189,10 +189,10 @@ void CSSource::SetRange(float lo, float hi)
 void CSSource::Rewind(bool all, int restart)
 {
     DWORD play, write;
-    m_n178 = 1;
+    m_nFilled = 1;
     if (m_bStreamed && !all)
         return;
-    if (!m_bValid || m_n2C == 3 || !m_pBuffer)
+    if (!m_bValid || m_nEndState == 3 || !m_pBuffer)
         return;
     if (!all)
         m_pStream->Decode();
@@ -217,20 +217,20 @@ void CSSource::Rewind(bool all, int restart)
         fill = 0;
         if (restart)
             m_pStream->Read(0, 0);
-        m_b29 = true;
+        m_bAtStart = true;
         m_nBase = 0;
     } else {
-        m_b29 = false;
-        if (m_n2C == 2) {
+        m_bAtStart = false;
+        if (m_nEndState == 2) {
             Stop();
-            m_n2C = 3;
+            m_nEndState = 3;
             m_nPlayPos = m_pStream->m_nSize;
             return;
         }
-        if (m_n2C == 1)
-            m_n2C = 2;
+        if (m_nEndState == 1)
+            m_nEndState = 2;
     }
-    if (m_n2C != 3)
+    if (m_nEndState != 3)
         m_nPlayPos = m_nBase + play;
     void *p = 0;
     DWORD n = 0;
@@ -241,15 +241,15 @@ void CSSource::Rewind(bool all, int restart)
     }
     if (hr < 0)
         return;
-    DWORD got = m_n2C == 0 ? m_pStream->Read(p, n) : 0;
+    DWORD got = m_nEndState == 0 ? m_pStream->Read(p, n) : 0;
     if (got < n) {
         if (m_bLoop) {
             m_pStream->Read(0, 0);
             m_pStream->Read((char *)p + got, n - got);
         } else {
             memset((char *)p + got, m_pStream->m_wBitsPerSample == 8 ? 0x80 : 0, n - got);
-            if (m_n2C == 0)
-                m_n2C = 1;
+            if (m_nEndState == 0)
+                m_nEndState = 1;
         }
     }
     m_pBuffer->Unlock(p, n, 0, 0);
@@ -423,7 +423,7 @@ void CSSource::Restart(bool loop)
     if (!m_bValid || !m_pBuffer)
         return;
     m_bLoop = loop;
-    m_n2C = 0;
+    m_nEndState = 0;
     m_nStop = 0;
     m_pBuffer->Stop();
     if (g_SoundList.m_bDisabled)
@@ -433,8 +433,8 @@ void CSSource::Restart(bool loop)
     bool looping = true;
     if (!m_bLoop && m_bStreamed)
         looping = false;
-    else if (!m_b29)
-        Rewind(true, m_n178);
+    else if (!m_bAtStart)
+        Rewind(true, m_nFilled);
     m_pBuffer->Play(0, 0, looping);
     if (g_SoundList.m_bDisabled)
         g_SoundList.Pause(m_pEntry);
@@ -445,7 +445,7 @@ void CSSource::Play(bool loop)
 {
     if (!m_bValid || !m_pBuffer)
         return;
-    if (!m_n178)
+    if (!m_nFilled)
         Rewind(true, 0);
     m_bLoop = loop;
     bool looping = loop || !m_bStreamed;
@@ -499,7 +499,7 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
     m_nEq = eq;
     m_nFx = fx;
     m_nStop = 0;
-    m_n178 = 0;
+    m_nFilled = 0;
     SoundSystemInit();
     m_b3D = b3D;
     m_pData = 0;
@@ -510,20 +510,20 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
     m_bValid = false;
     m_bStreamed = false;
     m_bLoop = false;
-    m_b29 = true;
-    m_n2C = 0;
+    m_bAtStart = true;
+    m_nEndState = 0;
     m_nBase = 0;
     m_nPlayPos = 0;
     strcpy(m_szFile, file ? file : "");
     memset(&m_nSize, 0, 0x18);
     m_pStream = 0;
     if (!file || !g_bSoundOK) {
-        m_n178 = 1;
+        m_nFilled = 1;
         return;
     }
     sHolderList *h = FindLoaded();
     if (h && Duplicate((CSSource *)h->obj)) {
-        m_n178 = 1;
+        m_nFilled = 1;
         m_pEntry = g_SoundList.Add(this, bList);
         return;
     }
@@ -542,7 +542,7 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
         Trace("SND: ERROR: Can't open '%s'\n", m_szFile);
         delete m_pStream;
         m_pStream = 0;
-        m_n178 = 1;
+        m_nFilled = 1;
         return;
     }
     CSoundFile *s = m_pStream;
@@ -579,7 +579,7 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
         m_pStream->Close();
         delete m_pStream;
         m_pStream = 0;
-        m_n178 = 1;
+        m_nFilled = 1;
         return;
     }
 
@@ -591,7 +591,7 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
     if (prefill)
         Rewind(true, 1);
     else {
-        m_n178 = 0;
+        m_nFilled = 0;
         Clear();
     }
     if (m_bStreamed) {

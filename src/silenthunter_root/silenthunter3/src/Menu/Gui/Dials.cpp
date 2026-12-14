@@ -142,15 +142,15 @@ struct sUnitContact;
 extern sUnitContact* g_pOwnContact;                             // 0x554698 (MisContacts.cpp)
 #include "../../game/GameInfoSensor.h"                          // CGameInfoTorpedo (s_current, GetTargetRange, GetTime)
 
-// The game sim object (CGuiDials::m_root) is the CGameSim; the player submarine (m_4) is SH3Sim's unit_Submarine.
+// The game sim object (CGuiDials::m_root) is the CGameSim; the player submarine (m_sub) is SH3Sim's unit_Submarine.
 #include "../../game/GameSim.h"                               // CGameSim (m_loader, m_water, m_player, m_time, m_gameInfo)
 #include "../../game/gameinfo_decls.h"                              // CGameInfo::m_1fea60
-#include "../../Sim/Submarine.h"                             // unit_Submarine: the player's boat (m_4)
+#include "../../Sim/Submarine.h"                             // unit_Submarine: the player's boat (m_sub)
 #include "../../Mission/MisContacts.h"                         // sUnitContact::m_pInfo
 #include "../../Mission/PlatformsInfo.h"
 #include "../../SH3Controllers/SelfColor.h"                 // SelfColor::SetVariables
 #define DIALS_SIM ((CGameSim*)m_root)
-#define DIALS_SUB ((unit_Submarine*)m_4)
+#define DIALS_SUB ((unit_Submarine*)m_sub)
 
 // Per frame: fills the value table the dials (and the game's dials controllers, see Load) read.
 // Slots as computed here (names of the game quantities are inferred where the source member is unnamed):
@@ -158,7 +158,7 @@ extern sUnitContact* g_pOwnContact;                             // 0x554698 (Mis
 //   4, 43, 44 engine telegraph step of shaft 0, smoothed (rate 2 * min(dt, 0.5))
 //   5, 6, 7 three sub angles in degrees (members +0x2f4 / +0x3dc / +0x408, meaning unattested)
 //   8 clock hours, 9 clock minutes (fractional)   10 depth under keel  11 pitch [deg]   12 heading [deg]
-//   13 stopwatch seconds within the minute, 14 stopwatch time / 12 (stopwatch time m_140 in seconds)
+//   13 stopwatch seconds within the minute, 14 stopwatch time / 12 (stopwatch time m_stopwatch in seconds)
 //   15 TDC manual speed flag   16 torpedo speed   17, 18 selected torpedo setting value / index
 //   19 torpedo pattern active  20..23 pattern torpedo run length, course (-90 if none), leg length, turn angle
 //   24 TDC bearing, 25 its units digit   26 range   27 angle on bow   28 target speed
@@ -189,14 +189,14 @@ void CGuiDials::Action(float dt)
     CTDC* tdc = g_pSubWeapon->m_pTDC;
     amun_Torpedo* torp = tdc->GetTorpedo(-1);
     amun_LuTorpedo* wire = torp && torp->IsKindOf(LUTORPEDO_CLASSID) ? (amun_LuTorpedo*)torp : 0;
-    m_140 += m_144 ? dt : 0.0f;
+    m_stopwatch += m_stopwatchOn ? dt : 0.0f;
     float step = FindStep(DIALS_SUB->m_pRecs[0].m_fOrder, g_pOwnContact && g_pOwnContact->m_pInfo ? (CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform : 0) + 0.5f;
     FindStep(DIALS_SUB->m_pRecs[1].m_fOrder, g_pOwnContact && g_pOwnContact->m_pInfo ? (CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform : 0);
     float k = dt > 0.5f ? 0.5f : dt;
     k += k;
     m_values[62] = 0;
     m_values[0] = (pos[1] + own->geometry->bboxMin[1]) * -10.0f;
-    m_values[1] = fabsf(DIALS_SUB->m_v2A0.v[2]);
+    m_values[1] = fabsf(DIALS_SUB->m_vBodyVel.v[2]);
     m_values[2] = DIALS_SUB->m_pRecs[0].m_fRate * 9.549297f;
     m_values[3] = DIALS_SUB->m_pRecs[1].m_fRate * 9.549297f;
     m_values[4] = (step - m_values[4]) * k + m_values[4];
@@ -208,17 +208,17 @@ void CGuiDials::Action(float dt)
     m_values[9] = DIALS_SIM->m_time.wSecond / 60.0f + DIALS_SIM->m_time.wMinute;
     m_values[8] = m_values[9] / 60.0f + DIALS_SIM->m_time.wHour;
     m_values[10] = (DIALS_SIM->m_water.GetHeight(pos[0], pos[2]) + own->geometry->bboxMin[1] + pos[1]) * -10.0f;
-    m_values[11] = !m_4 ? 0.0f : (float)(asin(DIALS_SUB->m_Frame.r.m[1][2]) * 57.295784f);
+    m_values[11] = !m_sub ? 0.0f : (float)(asin(DIALS_SUB->m_Frame.r.m[1][2]) * 57.295784f);
     m_values[12] = (float)(atan2(dir[0], dir[2]) * -57.295784f);
-    m_values[13] = m_140 - (int)(m_140 / 60.0f) * 60;
-    m_values[14] = m_140 / 12.0f;
+    m_values[13] = m_stopwatch - (int)(m_stopwatch / 60.0f) * 60;
+    m_values[14] = m_stopwatch / 12.0f;
     m_values[15] = tdc->m_bManualSpeed ? 1.0f : 0.0f;
     float spread = tdc->GetF5c();
     m_values[33] = spread * 57.295784f;
     m_values[16] = tdc->m_fTorpDepth;
-    m_values[17] = torp ? torp->m_pSpeeds[torp->m_nC8].m_fSpeed : 0.0f;
-    m_values[18] = torp ? (float)torp->m_nC8 : 0.0f;
-    m_values[19] = torp && torp->m_pSteer && torp->m_pSteer->m_b24 ? 1.0f : 0.0f;
+    m_values[17] = torp ? torp->m_pSpeeds[torp->m_nSpeedSel].m_fSpeed : 0.0f;
+    m_values[18] = torp ? (float)torp->m_nSpeedSel : 0.0f;
+    m_values[19] = torp && torp->m_pSteer && torp->m_pSteer->m_bMagnetic ? 1.0f : 0.0f;
     m_values[20] = wire ? wire->GetStraightRun() : 0.0f;
     m_values[21] = wire ? wire->Get128() : -90.0f;
     m_values[22] = wire ? wire->Get12C() : 0.0f;
@@ -232,18 +232,18 @@ void CGuiDials::Action(float dt)
     m_values[30] = tdc->m_fFireAngle - (int)(tdc->m_fFireAngle * 0.1f) * 10.0f;
     m_values[31] = (float)tdc->GetFirstTubeNumber();
     m_values[32] = (float)tdc->GetTubeData0();
-    m_values[35] = DIALS_SUB->m_478.m_f8 * 1.033227f;
-    m_values[34] = (float)(DIALS_SUB->m_358.m_dLeft / DIALS_SUB->m_358.m_dCapacity);
-    m_values[37] = (float)((1.0f - *DIALS_SUB->m_398.m_p14) * (DIALS_SUB->m_398.m_dLeft / DIALS_SUB->m_398.m_dCapacity));
-    m_values[38] = (float)((1.0f - *DIALS_SUB->m_398.m_p18) * (DIALS_SUB->m_398.m_dLeft / DIALS_SUB->m_398.m_dCapacity));
+    m_values[35] = DIALS_SUB->m_Air.m_fPressure * 1.033227f;
+    m_values[34] = (float)(DIALS_SUB->m_Fuel.m_dLeft / DIALS_SUB->m_Fuel.m_dCapacity);
+    m_values[37] = (float)((1.0f - *DIALS_SUB->m_Battery.m_pDamage) * (DIALS_SUB->m_Battery.m_dLeft / DIALS_SUB->m_Battery.m_dCapacity));
+    m_values[38] = (float)((1.0f - *DIALS_SUB->m_Battery.m_pDamage2) * (DIALS_SUB->m_Battery.m_dLeft / DIALS_SUB->m_Battery.m_dCapacity));
     m_values[36] = (m_values[38] + m_values[37]) * 0.5f;
     m_values[39] = DIALS_SIM->m_gameInfo->m_1fea60;
-    m_values[42] = tdc->m_f70;
+    m_values[42] = tdc->m_fEditValue;
     m_values[40] = m_values[13];
     m_values[41] = m_values[14];
     if (CGameInfoTorpedo::s_current) {
-        m_144 = false;
-        m_140 = CGameInfoTorpedo::s_current->m_time;
+        m_stopwatchOn = false;
+        m_stopwatch = CGameInfoTorpedo::s_current->m_time;
         if (CGameInfoTorpedo::s_current->GetTargetRange() > 0.0f) {
             float r = CGameInfoTorpedo::s_current->GetTargetRange();
             float t = CGameInfoTorpedo::s_current->GetTime() + r;
@@ -308,8 +308,8 @@ void CGuiDials::Action(float dt)
             sel = i;
     }
     m_extra[6] = !tdc->m_bManualSpeed && tdc->IsWireGuided(sel) ? 1 : 0;
-    m_extra[7] = DIALS_SUB->m_370.m_n20 == 2;
-    m_extra[8] = DIALS_SUB->m_370.m_n24 == 2;
+    m_extra[7] = DIALS_SUB->m_Motors.m_n20 == 2;
+    m_extra[8] = DIALS_SUB->m_Motors.m_n24 == 2;
     m_extra[9] = m_values[37] < 0.2f ? 1 : 0;
     m_extra[10] = m_values[38] < 0.2f ? 1 : 0;
     m_extra[11] = !tdc->m_bLocked + 1;
@@ -347,8 +347,8 @@ CDial::CDial()
 void CGuiDials::Load()
 {
     m_values[4] = 4.0f;
-    m_140 = 0;
-    m_144 = false;
+    m_stopwatch = 0;
+    m_stopwatchOn = false;
     IDialsCtl* ctl = (IDialsCtl*)utl::FindCtl(m_root, 0x6479faf4, true);   // Dial
     if (ctl)
         ctl->SetValues(m_values, SH3Commands::GetCommandID);
@@ -391,7 +391,7 @@ void CDial::Update(unsigned int pageID, bool mouse)
     }
 }
 
-// root = the game sim; m_4 = the player sub's sub-object 0x2e7a6593 (found under the sim's +0x7f8).
+// root = the game sim; m_sub = the player sub's sub-object 0x2e7a6593 (found under the sim's +0x7f8).
 // The tube-state table m_extra goes to the SelfColor controllers (their LI_* variables).
 // FUNCTION: SH3 0x004a28b0
 CGuiDials::CGuiDials(sObject* root)
@@ -404,15 +404,15 @@ CGuiDials::CGuiDials(sObject* root)
         m_extra[i] = 0;
     m_root = root;
     sRuntimeInstance* o = (sRuntimeInstance*)((CGameSim*)root)->m_player;
-    m_4 = !o ? 0 : o->FindSubObjectByID(0, 0x2e7a6593, 0);
+    m_sub = !o ? 0 : o->FindSubObjectByID(0, 0x2e7a6593, 0);
     m_dials = 0;
     m_count = 0;
     Load();
     SelfColor* ctl = (SelfColor*)utl::FindCtl(m_root, SELFCOLOR_CLASSID, true);
     if (ctl)
         ctl->SetVariables(m_extra);
-    m_140 = 0;
-    m_144 = false;
+    m_stopwatch = 0;
+    m_stopwatchOn = false;
 }
 
 // FUNCTION: SH3 0x004a2960

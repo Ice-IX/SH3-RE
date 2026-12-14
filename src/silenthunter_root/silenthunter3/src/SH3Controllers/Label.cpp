@@ -110,7 +110,7 @@ sRuntimeInstance **GetCategoryList(sObject *obj, int cat)
     case 1000:
         return (sRuntimeInstance **)&obj->controllers;
     case 1001:
-        return obj->IsKindOf(8) ? (sRuntimeInstance **)&obj->_unk_0xa0 : (sRuntimeInstance **)&obj->controllers;
+        return obj->IsKindOf(8) ? (sRuntimeInstance **)&obj->renderControllers : (sRuntimeInstance **)&obj->controllers;
     case 1002:
         return &obj->subObjects;
     }

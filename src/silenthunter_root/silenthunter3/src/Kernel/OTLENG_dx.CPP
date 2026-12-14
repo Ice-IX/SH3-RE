@@ -777,7 +777,7 @@ void SetStageState(int stage, sMaterial *m, unsigned __int64 func, unsigned __in
             diff = (diff & ~FieldMask[i]) >> FieldBits[i];
         }
     }
-    DWORD tf = m->_unk_0x80[stage];
+    DWORD tf = m->texFactor[stage];
     if (tf && tf != StageTFactor[0]) {
         StageTFactor[0] = tf;
         pD3DDevice->SetRenderState(D3DRS_TEXTUREFACTOR, tf << 24 | tf >> 8);
@@ -963,8 +963,8 @@ void ActivateMaterial(sMaterial *m, bool)
                 env = 0xc6000800c6i64;
             SetStageState(i, m, env, mask);
         }
-        if ((unsigned char)m->_unk_0xa7 != bAlphaTest) {
-            bAlphaTest = m->_unk_0xa7;
+        if ((unsigned char)m->alphaTest != bAlphaTest) {
+            bAlphaTest = m->alphaTest;
             pD3DDevice->SetRenderState(D3DRS_ALPHATESTENABLE, bAlphaTest);
         }
         if (bLighting) {
@@ -1016,7 +1016,7 @@ void ActivateMaterial(sMaterial *m, bool)
             if (changed)
                 pD3DDevice->SetMaterial(&Material);
         }
-        unsigned char blend = (m->_unk_0xa4 || bBlendFunc) ? 1 : 0;
+        unsigned char blend = (m->transparent || bBlendFunc) ? 1 : 0;
         if (blend != bAlphaBlend) {
             bAlphaBlend = blend;
             pD3DDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, bAlphaBlend);
@@ -1352,15 +1352,15 @@ void sCamera::LowRender(sObject *obj, int flags)
         RelativeTransform(tr, obj->world, world);
         TransformPoint(tr, g->center, v);
         bWorldIdentity = false;
-        if (obj->_unk_0xa0)
+        if (obj->renderControllers)
             CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, 1);
         if (sortmode || (PointInsideEqPolyhedron(planes, 6, v, g->radius) &&
-                         projX * g->radius > _unk_0x1d8 * pixelX * g->minRenderDim * v[2])) {
+                         projX * g->radius > minRenderDimScale * pixelX * g->minRenderDim * v[2])) {
             FrameObjects++;
-            obj->_unk_0xb0 = 1;
+            obj->inView = 1;
             if (!sortmode)
                 for (i = 0; i < g->numMaterials; i++)
-                    if (g->materials[i]->_unk_0xa4) {
+                    if (g->materials[i]->transparent) {
                         SortObject(obj, ((obj->_unk_0xb1 & 8) ? tr.t[2] : v[2]) + obj->sortBias, 0,
                                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
                         goto children;
@@ -1384,7 +1384,7 @@ void sCamera::LowRender(sObject *obj, int flags)
                 LoadModelViewMatrix(&tr);
                 bWorldIdentity = false;
                 CACHED_RS(bLighting, D3DRS_LIGHTING, (unsigned char)bObjectLit);
-                unsigned char cv = (((unsigned char *)g->_unk_0x64) && bObjectLit) ? 1 : 0;
+                unsigned char cv = (((unsigned char *)g->vertexColors) && bObjectLit) ? 1 : 0;
                 if (cv != bColorVertex) {
                     bColorVertex = cv;
                     pD3DDevice->SetRenderState(D3DRS_COLORVERTEX, cv);
@@ -1392,10 +1392,10 @@ void sCamera::LowRender(sObject *obj, int flags)
                         Vtx.diffuse = 0xff;
                 }
                 bool blend = bBlendFunc;
-                if (!bObjectLit && !((unsigned char *)g->_unk_0x64)) {
-                    unsigned int col = QuatToColor(_unk_0x160);
+                if (!bObjectLit && !((unsigned char *)g->vertexColors)) {
+                    unsigned int col = QuatToColor(unlitColor);
                     Vtx.diffuse = col << 24 | col >> 8;
-                    if (_unk_0x160.w < 0.99f)
+                    if (unlitColor.w < 0.99f)
                         bBlendFunc = true;
                 }
                 if (g->drawList) {
@@ -1409,11 +1409,11 @@ void sCamera::LowRender(sObject *obj, int flags)
                     SetPointSpriteStates(g);
                     for (i = 0; i < g->drawList->count; i++, e++) {
                         sMaterial *m = g->materials[e->material];
-                        int zwrite = m->_unk_0xa4 ? (obj->_unk_0xb1 >> 1 & 1) : 1;
+                        int zwrite = m->transparent ? (obj->_unk_0xb1 >> 1 & 1) : 1;
                         CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, (unsigned char)zwrite);
                         if (m != ActiveMaterial)
                             ActivateMaterial(m, false);
-                        int cull = !m->_unk_0xa5 ? (front ? D3DCULL_CCW : D3DCULL_CW) : D3DCULL_NONE;
+                        int cull = !m->twoSided ? (front ? D3DCULL_CCW : D3DCULL_CW) : D3DCULL_NONE;
                         if (cull != nCullMode) {
                             nCullMode = cull;
                             pD3DDevice->SetRenderState(D3DRS_CULLMODE, cull);
@@ -1433,7 +1433,7 @@ void sCamera::LowRender(sObject *obj, int flags)
                     FrameVertices += g->numFaces * 3;
                     for (i = 0; i < g->numFaces; i++) {
                         sMaterial *m = g->materials[g->faceFlags[i]];
-                        if (!m->_unk_0xa4 && (m->_unk_0xa5 || !(v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] > ((sPlane *)g->faces)[i][3])))
+                        if (!m->transparent && (m->twoSided || !(v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] > ((sPlane *)g->faces)[i][3])))
                             DrawFace(m, g, i);
                     }
                     if (bPrimPending) {
@@ -1445,12 +1445,12 @@ void sCamera::LowRender(sObject *obj, int flags)
                         CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, obj->_unk_0xb1 >> 1 & 1);
                         for (i = 0; i < g->numFaces; i++) {
                             sMaterial *m = g->materials[g->faceFlags[i]];
-                                if (m->_unk_0xa4 && m->_unk_0xa5 && v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] > ((sPlane *)g->faces)[i][3])
+                                if (m->transparent && m->twoSided && v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] > ((sPlane *)g->faces)[i][3])
                                 DrawFace(m, g, i);
                         }
                         for (i = 0; i < g->numFaces; i++) {
                             sMaterial *m = g->materials[g->faceFlags[i]];
-                                if (m->_unk_0xa4 && v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] <= ((sPlane *)g->faces)[i][3])
+                                if (m->transparent && v[1] * ((sPlane *)g->faces)[i][1] + v[2] * ((sPlane *)g->faces)[i][2] + v[0] * ((sPlane *)g->faces)[i][0] <= ((sPlane *)g->faces)[i][3])
                                 DrawFace(m, g, i);
                         }
                     }
@@ -1499,8 +1499,8 @@ void DrawFace(sMaterial *m, sGeometry *g, int face)
     bool tc0 = m->textures[0] && g->tcIndex[0] && !TexGenCoords[0];
     bool tc1 = m->textures[1] && g->tcIndex[1] && !TexGenCoords[1];
     for (int k = 0; k < 3; k++) {
-        if (((unsigned char *)g->_unk_0x64)) {
-            unsigned char *c = ((unsigned char *)g->_unk_0x64) + v[k] * 4;
+        if (((unsigned char *)g->vertexColors)) {
+            unsigned char *c = ((unsigned char *)g->vertexColors) + v[k] * 4;
             ((unsigned char *)&Vtx.diffuse)[0] = c[2];
             ((unsigned char *)&Vtx.diffuse)[1] = c[1];
             ((unsigned char *)&Vtx.diffuse)[2] = c[0];
@@ -1536,7 +1536,7 @@ void DrawFace(sMaterial *m, sGeometry *g, int face)
     STRIP_VERTEX_V(idx, v_) \
 }
 #define STRIP_VERTEX_V(idx, v_) { \
-    unsigned char *c_ = ((unsigned char *)g->_unk_0x64); \
+    unsigned char *c_ = ((unsigned char *)g->vertexColors); \
     if (c_) { \
         ((unsigned char *)&Vtx.diffuse)[0] = c_[v_ * 4 + 2]; \
         ((unsigned char *)&Vtx.diffuse)[1] = c_[v_ * 4 + 1]; \
@@ -1577,7 +1577,7 @@ void sCamera::RenderStripList(sObject *obj, Transform3D &tr)
     CACHED_RS(nCullMode, D3DRS_CULLMODE, D3DCULL_NONE);
     for (int i = 0; i < g->strips[0]; i++) {
         sMaterial *m = g->materials[*s];
-        int zwrite = m->_unk_0xa4 ? (obj->_unk_0xb1 >> 1 & 1) : 1;
+        int zwrite = m->transparent ? (obj->_unk_0xb1 >> 1 & 1) : 1;
         CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, (unsigned char)zwrite);
         int nStrips = *(unsigned short *)(s + 1);
         s += 3;
@@ -1592,7 +1592,7 @@ void sCamera::RenderStripList(sObject *obj, Transform3D &tr)
             bool back = false;
             if (n == 1) {
                 int face = *(unsigned short *)s;
-                if (m->_unk_0xa5 || v[1] * ((sPlane *)g->faces)[face][1] + v[2] * ((sPlane *)g->faces)[face][2] +
+                if (m->twoSided || v[1] * ((sPlane *)g->faces)[face][1] + v[2] * ((sPlane *)g->faces)[face][2] +
                                     v[0] * ((sPlane *)g->faces)[face][0] <= ((sPlane *)g->faces)[face][3])
                     DrawFace(m, g, face);
                 s += 3;
@@ -1603,7 +1603,7 @@ void sCamera::RenderStripList(sObject *obj, Transform3D &tr)
             for (int k = 0; k < n; k++) {
                 int face = *(unsigned short *)s;
                 int corner = s[2];
-                if (!m->_unk_0xa5)
+                if (!m->twoSided)
                     back = v[1] * ((sPlane *)g->faces)[face][1] + v[2] * ((sPlane *)g->faces)[face][2] +
                            v[0] * ((sPlane *)g->faces)[face][0] > ((sPlane *)g->faces)[face][3];
                 s += 3;
@@ -1812,7 +1812,7 @@ void sCamera::BeginDB(sMaterial *m)
 // FUNCTION: KERNEL 0x10014630
 void sCamera::BeginDrawPrimitive(sMaterial *m, int type, bool noflush)
 {
-    _unk_0x1d0 = m;
+    drawMaterial = m;
     cPendingFlush = -(signed char)type;
     bNoFlush = noflush;
     nActiveStages = 0;
@@ -1863,7 +1863,7 @@ void sCamera::SetBlendFunction(BlendFunc src, BlendFunc dst)
         pD3DDevice->SetRenderState(D3DRS_DESTBLEND, d);
     }
     bBlendFunc = src && dst;
-    unsigned char blend = ((ActiveMaterial && ActiveMaterial->_unk_0xa4) || bBlendFunc) ? 1 : 0;
+    unsigned char blend = ((ActiveMaterial && ActiveMaterial->transparent) || bBlendFunc) ? 1 : 0;
     if (blend != bAlphaBlend) {
         bAlphaBlend = blend;
         pD3DDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, blend);
@@ -1992,7 +1992,7 @@ void sCamera::DrawBitmap(float x, float y, float w, float h, float z, float r, f
         return;
     if (abs(cPendingFlush) != 4 || bNoFlush)
         return;
-    if (!sortmode && z != -1.0f && m->_unk_0xa4) {
+    if (!sortmode && z != -1.0f && m->transparent) {
         SortObject(0, z, m, x, y, w, h, r, g, b, a, u, v, du, dv);
         return;
     }
@@ -2451,7 +2451,7 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
         dl->fvf = D3DFVF_XYZ | D3DFVF_NORMAL;
         dl->stride = 24;
     }
-    if (((unsigned char *)this->_unk_0x64)) {
+    if (((unsigned char *)this->vertexColors)) {
         dl->fvf |= D3DFVF_DIFFUSE;
         dl->stride += 4;
     }
@@ -2525,8 +2525,8 @@ restart:
                 VectorCopy(*(float (*)[3])p, normals[v]);
                 p += 12;
             }
-            if (((unsigned char *)this->_unk_0x64)) {
-                unsigned char *c = ((unsigned char *)this->_unk_0x64) + v * 4;
+            if (((unsigned char *)this->vertexColors)) {
+                unsigned char *c = ((unsigned char *)this->vertexColors) + v * 4;
                 p[0] = c[2];
                 p[1] = c[1];
                 p[2] = c[0];
@@ -2711,7 +2711,7 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
         if (fvf & D3DFVF_DIFFUSE) {
             unsigned char *d = p;
             p += 4;
-            unsigned char *c = ((unsigned char *)this->_unk_0x64) + v * 4;
+            unsigned char *c = ((unsigned char *)this->vertexColors) + v * 4;
             d[0] = c[2];
             d[1] = c[1];
             d[2] = c[0];
@@ -3009,7 +3009,7 @@ void sPointSpriteGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c
         b->dl->fvf |= D3DFVF_PSIZE;
         b->dl->stride += 4;
     }
-    if (((unsigned char *)this->_unk_0x64)) {
+    if (((unsigned char *)this->vertexColors)) {
         b->dl->fvf |= D3DFVF_DIFFUSE;
         b->dl->stride += 4;
     }
@@ -3069,8 +3069,8 @@ void sPointSpriteGeometry::UpdateDrawList(unsigned int first, unsigned int count
             *(float *)p = this->sizes[i];
             p += 4;
         }
-        if (((unsigned char *)this->_unk_0x64)) {
-            unsigned char *c = ((unsigned char *)this->_unk_0x64) + i * 4;
+        if (((unsigned char *)this->vertexColors)) {
+            unsigned char *c = ((unsigned char *)this->vertexColors) + i * 4;
             unsigned char *d = p;
             p += 4;
             d[0] = c[2];

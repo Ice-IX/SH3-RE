@@ -82,7 +82,7 @@ MenuItem* CreateMenuScrollTextB(MenuItem* parent, unsigned id, char* text);     
 inline CCareer* CareerB() { return g_pGame->m_sim->m_gameInfo; }
 // career +0x281830: the player's unit (SH3Sim's unit_Ship / unit_Submarine controller); not in the shared CCareer layout.
 class unit_Ship;
-inline unit_Ship* CareerUnitB() { return (unit_Ship*)CareerB()->m_281830; }
+inline unit_Ship* CareerUnitB() { return (unit_Ship*)CareerB()->m_playerSub; }
 // Mission (Logging.cpp area), defined there.
 void SetComponentsFlag0(unit_Ship* u);       // 0x4b8120
 void ClearComponentsFlag0(unit_Ship* u);     // 0x4b8160

@@ -115,10 +115,10 @@ void CNetListener::Broadcast(MenuItem* root, int a, int b, int c)
 // FUNCTION: SH3 0x00409ab0
 void CNetSettings::FillSession(CNetSessionDesc* desc)
 {
-    desc->m_198 = m_40[0];
-    desc->m_194 = m_3c;
-    STAB_DO(StabCopy(desc->m_133, g_LastMission, sizeof(desc->m_133))) STAB_ORIG(strcpy(desc->m_133, g_LastMission))   // SH3A-04: the mission path cut to its 0x40 field (it ran over m_194 / m_198 and past the description)
-    STAB_DO(StabCopy(desc->m_173, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name, sizeof(desc->m_173))) STAB_ORIG(strcpy(desc->m_173, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name))   // SH3A-04
+    desc->m_realism = m_options[0];
+    desc->m_sessionType = m_sessionType;
+    STAB_DO(StabCopy(desc->m_lastMission, g_LastMission, sizeof(desc->m_lastMission))) STAB_ORIG(strcpy(desc->m_lastMission, g_LastMission))   // SH3A-04: the mission path cut to its 0x40 field (it ran over m_sessionType / m_realism and past the description)
+    STAB_DO(StabCopy(desc->m_hostName, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name, sizeof(desc->m_hostName))) STAB_ORIG(strcpy(desc->m_hostName, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name))   // SH3A-04
     strcpy(desc->name, m_serverName);
     STAB_DO(StabCopy(desc->m_122, m_25, sizeof(desc->m_122))) STAB_ORIG(strcpy(desc->m_122, m_25))   // SH3A-04: m_25 holds up to 18 characters, m_122 17 bytes
     desc->m_maxPlayers = atoi(m_maxPlayers) < 1 ? 1 : atoi(m_maxPlayers);

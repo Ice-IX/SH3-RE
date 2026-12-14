@@ -316,8 +316,8 @@ void FastParticleGenerator::Update(FastBitmapParticle *bmp, int n, float dt)
             b->m_nUsed = 0;
             b->m_nFirst = 0;
             b->m_nLast = 0;
-            if (b->m_Material && !b->m_Material->_unk_0xa4)
-                b->m_Material->_unk_0xa4 = true;
+            if (b->m_Material && !b->m_Material->transparent)
+                b->m_Material->transparent = true;
         }
         if (m_bStopped)
             rate = 0;
@@ -385,7 +385,7 @@ void FastParticleGenerator::Update(FastBitmapParticle *bmp, int n, float dt)
                 c.w = 1.0f;
                 if (b->m_Blending)
                     c.y = c.z = c.w = p.m_fOpacity;
-                *STAB_SEL(k < 0 ? &s_col59Color : &((unsigned int *)geo->_unk_0x64)[k], &((unsigned int *)geo->_unk_0x64)[k]) = QuatToColor(c);
+                *STAB_SEL(k < 0 ? &s_col59Color : &((unsigned int *)geo->vertexColors)[k], &((unsigned int *)geo->vertexColors)[k]) = QuatToColor(c);
                 t0[0] = dt + m_fTime - r;
                 t0[1] = p.m_fRate;
                 t0[2] = p.m_fSize;
@@ -473,7 +473,7 @@ void FastParticleGenerator::Action(float dt)
 
 
             geo->vertices = (float (*)[3])EngAlloc(n * 12, __FILE__, __LINE__);
-            geo->_unk_0x64 = new(__FILE__, __LINE__) int[geo->numVertices];
+            geo->vertexColors = new(__FILE__, __LINE__) int[geo->numVertices];
             geo->sizeScale = 0;
             { float &mx = sPointSpriteGeometry::fMaxPointSize; if (m_MaxParticleSize > 0)
                 geo->maxSize = m_MaxParticleSize > mx ? mx : m_MaxParticleSize;
@@ -637,9 +637,9 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
     }
     obj = (sObject *)target;
     mat = obj->geometry->materials[0];
-    saved = obj->_unk_0xa0;
+    saved = obj->renderControllers;
     Transform3D inv;
-    obj->_unk_0xa0 = 0;
+    obj->renderControllers = 0;
     cam->world.Inverse(inv);
     VecScale(V3(c[0]), inv.m[0], cv->projX);
     c[0][3] = inv.t[0] * cv->projX;
@@ -853,7 +853,7 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
         }
         }
     }
-    obj->_unk_0xa0 = saved;
+    obj->renderControllers = saved;
     obj->geometry->materials[0] = mat;
     if (!ParticlesProgram.errorText)
         sVertexProgram::Disable();

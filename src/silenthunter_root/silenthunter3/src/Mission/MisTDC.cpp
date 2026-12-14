@@ -70,13 +70,13 @@ void CTDC::SetTubeData(int i, int v)
 void CTDC::SetF5c(float v)
 {
     if (m_bManualSpeed)
-        m_f5c = v;
+        m_fSpreadAngle = v;
 }
 
 // FUNCTION: SH3 0x004b61d0
 float CTDC::GetF5c()
 {
-    return m_f5c;
+    return m_fSpreadAngle;
 }
 
 // FUNCTION: SH3 0x004b61e0
@@ -143,7 +143,7 @@ int CTDC::CountTorpedoes(int* counts)
     if (!m_pTubes)
         return 0;
     for (int k = 0; k < 2; k++)
-        for (int i = 0; i < m_pTubes->m_Banks[k].m_n0; i++)
+        for (int i = 0; i < m_pTubes->m_Banks[k].m_nSlots; i++)
             if (m_pTubes->m_Banks[k].m_ppSlots[i])
                 counts[k]++;
     return counts[1] + counts[0];
@@ -203,9 +203,9 @@ bool CTDC::SetObsBearing(float v)
 // FUNCTION: SH3 0x004b6700
 bool CTDC::SetF70(float v)
 {
-    if (m_f70 == v)
+    if (m_fEditValue == v)
         return false;
-    m_f70 = v;
+    m_fEditValue = v;
     return true;
 }
 
@@ -219,7 +219,7 @@ bool CTDC::SetTorpDepth(float v, bool solve)
         amun_Torpedo* torp = (amun_Torpedo*)m_pTubes->m_pTubes[t].m_pTorpedo;
         if (torp) {
             torp->SetBC(v);
-            m_fTorpDepth = torp->m_fBC;
+            m_fTorpDepth = torp->m_fDepth;
         }
     }
     if (solve)
@@ -232,7 +232,7 @@ bool CTDC::SetTorpedoFlag(int v)
 {
     amun_Torpedo* torp = GetTorpedo(-1);
     if (torp && torp->m_pSteer) {
-        torp->m_pSteer->m_b24 = v == 1;
+        torp->m_pSteer->m_bMagnetic = v == 1;
         return true;
     }
     return false;
@@ -297,8 +297,8 @@ void CTDC::UpdateTorpedoSpeed()
         m_fTorpRunSpeed = 30.0f;
         return;
     }
-    m_fTorpDepth = torp->m_fBC;
-    m_fTorpRunSpeed = torp->m_pSpeeds[torp->m_nC8].m_fSpeed;
+    m_fTorpDepth = torp->m_fDepth;
+    m_fTorpRunSpeed = torp->m_pSpeeds[torp->m_nSpeedSel].m_fSpeed;
 }
 
 // FUNCTION: SH3 0x004b6c30
@@ -538,8 +538,8 @@ bool CTDC::SelectTube(int tube, bool exclusive)
     m_fFireAngle = (t == -1 || m_pTubes->m_pTubes[t].m_vPos[2] >= 0.0f) ? m_fGyro : m_fGyro2;
     // MIS-72 (B, FixTdcEmptyTubeSpeed): an empty / reloading tube keeps UpdateTorpedoSpeed's defaults (3 / 30)
     // instead of 0, which made the next solution divide by zero (SH3Sim SimTdcSolve: 10 / speed) and store a NaN gyro
-    m_fTorpDepth = torp ? torp->m_fBC : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 3.0f, 0.0f);
-    m_fTorpRunSpeed = torp ? torp->m_pSpeeds[torp->m_nC8].m_fSpeed : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 30.0f, 0.0f);
+    m_fTorpDepth = torp ? torp->m_fDepth : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 3.0f, 0.0f);
+    m_fTorpRunSpeed = torp ? torp->m_pSpeeds[torp->m_nSpeedSel].m_fSpeed : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 30.0f, 0.0f);
     STAB_RETV(t == -1, false) return m_pTubes->m_pTubes[t].m_pTorpedo && m_pTubes->m_pTubes[t].m_fLoad == 0.0f && m_pTubes->m_pTubes[t].m_fLaunch == 0.0f;   // MIS-76: no selected tube inside the count
 }
 
@@ -698,7 +698,7 @@ bool CTDC::SetTorpRunSpeed(float v, bool solve)
             t = -1;
             continue;
         }
-        torp->m_nC8 = idx;
+        torp->m_nSpeedSel = idx;
         m_fTorpRunSpeed = torp->m_pSpeeds[idx].m_fSpeed;
     }
     if (solve)
@@ -717,7 +717,7 @@ CTDC::CTDC(wpn_SubTorpedoSys* tubes)
     if (!tubes && WriteMessage)
         WriteMessage("Sub torpedo controller not found");
     m_pTubes = tubes;
-    m_f5c = 0.08726646f;
+    m_fSpreadAngle = 0.08726646f;
     m_bManualSpeed = false;
     m_nSelected = 1;
     for (int k = 1; k <= 8; k++)
@@ -748,7 +748,7 @@ CTDC::CTDC(wpn_SubTorpedoSys* tubes)
     float spread;
     amun_Torpedo* torp;
     if (m_pTubes && (torp = (amun_Torpedo*)m_pTubes->m_pTubes[0].m_pTorpedo) != 0)
-        spread = torp->m_fF0 * 0.017453292f;
+        spread = torp->m_fMaxTurnAngle * 0.017453292f;
     else
         spread = 0.0f;
     SetTdcSpreadAngle(spread);

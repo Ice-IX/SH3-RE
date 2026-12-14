@@ -33,7 +33,7 @@ void CObjectRemains::Action(float dt)
         DeleteMe();
         return;
     }
-    sObject *search = ((CGameSim *)m_pOwner)->m_b4;
+    sObject *search = ((CGameSim *)m_pOwner)->m_equipmentLib;
     for (sObject *p = obj->parent; p; p = p->parent) {
         for (sRuntimeInstance *sub = p->subObjects; sub; sub = (sRuntimeInstance *)sub->next) {
             if (sub->GetClassID() == OBJECTREMAINS_CLASSID) {
@@ -45,8 +45,8 @@ void CObjectRemains::Action(float dt)
     }
 found:
     if (!m_bReady && strlen(m_szObject)) {
-        m_n88 = (int)utl::FindSubObjectByName(search, m_szObject);
-        if (!m_n88)
+        m_nTemplate = (int)utl::FindSubObjectByName(search, m_szObject);
+        if (!m_nTemplate)
             Trace("No object %s found for damaged object %s\n", m_szObject, obj->name);
     }
     Remove();
@@ -75,7 +75,7 @@ CObjectRemains::CObjectRemains(CObjectRemains &other) : Base(other)
 {
     strcpy(m_szObject, other.m_szObject);
     m_n8C = other.m_n8C;
-    m_n88 = 0;
+    m_nTemplate = 0;
     m_bReady = false;
 }
 
@@ -108,7 +108,7 @@ sObject *CObjectRemains::CreateRemains()
     sObject *obj = (sObject *)target;
     if (!obj || !obj->parent)
         return 0;
-    sObject *remains = utl::CloneObject((sObject *)m_n88, obj->parent, (float (*)[3])obj->local.t);
+    sObject *remains = utl::CloneObject((sObject *)m_nTemplate, obj->parent, (float (*)[3])obj->local.t);
     if (remains) {
         CMsgSender sender(MSG_PLACE_REMAINS, (unsigned int)remains, 0, true);
         utl::FullHSweep::Sweep(obj, &sender, 0, 5);

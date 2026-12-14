@@ -11,28 +11,28 @@ class wpn_Searchlight : public obj_Turret
 {
 public:
     SSimAutoList m_List;                    // +0x11C  (+0x128: the owner)
-    int      m_n12C;                        // +0x12C  the owner's controller found by Init (holds the light list at +8)
+    int      m_nOwnerCtl;                   // +0x12C  the owner's controller found by Init (holds the light list at +8)
     char    *m_pBeam;                       // +0x130  "beam"
-    int      m_n134;                        // +0x134  (float *) the target position (m) or 0
-    float    m_v138[3];                     // +0x138  the sweep: signed amplitude (rad), speed (rad/s), current offset
+    int      m_nTargetPos;                  // +0x134  (float *) the target position (m) or 0
+    float    m_vSweep[3];                   // +0x138  the sweep: signed amplitude (rad), speed (rad/s), current offset
 
     wpn_Searchlight(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
     {
-        m_n12C = 0;
+        m_nOwnerCtl = 0;
         m_pBeam = 0;
-        m_n134 = 0;
-        m_v138[0] = m_v138[1] = m_v138[2] = 0;
+        m_nTargetPos = 0;
+        m_vSweep[0] = m_vSweep[1] = m_vSweep[2] = 0;
         m_List.m_nC = (int)this;
     }
     wpn_Searchlight(wpn_Searchlight &other) : obj_Turret(other)
     {
         m_List.m_nC = (int)this;
-        m_n12C = 0;
+        m_nOwnerCtl = 0;
         m_pBeam = other.m_pBeam;
-        m_n134 = 0;
-        m_v138[0] = other.m_v138[0];
-        m_v138[1] = other.m_v138[1];
-        m_v138[2] = other.m_v138[2];
+        m_nTargetPos = 0;
+        m_vSweep[0] = other.m_vSweep[0];
+        m_vSweep[1] = other.m_vSweep[1];
+        m_vSweep[2] = other.m_vSweep[2];
     }
     virtual ~wpn_Searchlight()
     {

@@ -33,13 +33,13 @@ struct SSimID
 class CSimMsg : public CMessage
 {
 public:
-    int   m_n24;                    // +0x24  1: resend periodically (master side)
-    float m_f28;                    // +0x28  periods, seconds (0.25 / 4.0 set by the net controllers)
-    float m_f2C;                    // +0x2C
-    float m_f30;                    // +0x30
-    bool m_b34;                     // +0x34
+    int   m_nBurst;                 // +0x24  sends left in a burst of resends (master side)
+    float m_fTime;                  // +0x28  the resend timer; on the receiving side the post time of the last message applied
+    float m_fPeriod;                // +0x2C  the resend period, seconds (SimNetSetup)
+    float m_fBurstPeriod;           // +0x30  a burst's resend period (0.25 s)
+    bool m_bNeedsStart;             // +0x34  a remote object not started yet is started first (CSimNetCtl::HandleMessage)
 
-    CSimMsg() : CMessage(false) { m_n24 = 0; m_f28 = m_f2C = m_f30 = 0; m_b34 = true; }
+    CSimMsg() : CMessage(false) { m_nBurst = 0; m_fTime = m_fPeriod = m_fBurstPeriod = 0; m_bNeedsStart = true; }
     virtual ~CSimMsg()
     {
         if (m_Flags & 0x80) {
@@ -124,8 +124,8 @@ public:
 class sObjDestroyMsg : public CSimMsg
 {
     SIMMSG_COMMON(sObjDestroyMsg, 0x96C, 7)
-    bool m_b38;                     // +0x38
-    sObjDestroyMsg(bool) { m_Flags |= 0x100; m_b34 = false; m_b38 = false; }
+    bool m_bDetach;                 // +0x38
+    sObjDestroyMsg(bool) { m_Flags |= 0x100; m_bNeedsStart = false; m_bDetach = false; }
 };
 
 // The position messages hold SimData's CEarthCoords (x / z doubles in metres, wrapped to the world, y a
@@ -136,27 +136,27 @@ class sObjPosMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sObjPosMsg, 0x96D, 5)
     CEarthCoords m_Pos;             // +0x40
-    float m_v60[3];                 // +0x60
-    float m_v6C[3];                 // +0x6C
-    float m_v78[3];                 // +0x78
+    float m_vAngles[3];             // +0x60
+    float m_vMomentum[3];           // +0x6C
+    float m_vAngMomentum[3];        // +0x78
     sObjPosMsg(bool);   // 0x10025830
 };
 
 class sHydroStatMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sHydroStatMsg, 0x96E, 5)
-    float m_f40;                    // +0x40
-    sHydroStatMsg(bool) { m_f40 = 1.0f; }
+    float m_fMass;                  // +0x40  kg
+    sHydroStatMsg(bool) { m_fMass = 1.0f; }
 };
 
 class sShipCmdMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sShipCmdMsg, 0x96F, 5)
     float m_fOrder;                 // +0x40  the rudder order (SAirWing::m_fAngle)
-    bool m_b44;                     // +0x44
-    bool m_b45;                     // +0x45
+    bool m_nShafts;                 // +0x44  the number of shafts (unit_Ship::m_nRecs)
+    bool m_nDeclutch;               // +0x45  the shafts' declutch bits
     int  m_Data[8];                 // +0x48
-    sShipCmdMsg(bool) { m_fOrder = 0; m_b45 = false; m_b44 = false; memset(m_Data, 0, sizeof(m_Data)); }
+    sShipCmdMsg(bool) { m_fOrder = 0; m_nDeclutch = false; m_nShafts = false; memset(m_Data, 0, sizeof(m_Data)); }
 };
 
 class sAirplaneCmdMsg : public CSimTargetMsg
@@ -164,15 +164,15 @@ class sAirplaneCmdMsg : public CSimTargetMsg
     SIMMSG_COMMON(sAirplaneCmdMsg, 0x970, 5)
     float m_fOrderSpeed, m_fMinHeight;  // +0x40  (unit_Airplane's)
     CEarthCoords m_Pos;             // +0x48
-    float m_v68[3];                 // +0x68
-    sAirplaneCmdMsg(bool) { m_fOrderSpeed = m_fMinHeight = 0; m_v68[0] = m_v68[1] = m_v68[2] = 0; }   // 0x10025a70
+    float m_vTarget[3];             // +0x68  the target point
+    sAirplaneCmdMsg(bool) { m_fOrderSpeed = m_fMinHeight = 0; m_vTarget[0] = m_vTarget[1] = m_vTarget[2] = 0; }   // 0x10025a70
 };
 
 class sSubDepthMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sSubDepthMsg, 0x971, 5)
-    float m_fDepth;                 // +0x40  the ordered depth (unit_Submarine::m_f418)
-    float m_fLevel[2];              // +0x44  the main ballast's and the dive tank's levels (m_41C, m_430)
+    float m_fDepth;                 // +0x40  the ordered depth (unit_Submarine::m_fOrderedDepth)
+    float m_fLevel[2];              // +0x44  the main ballast's and the dive tank's levels (m_MainBallast, m_DiveTank)
     float m_fOrder[2];              // +0x4C  their ordered levels
     bool  m_bBlowing[2];            // +0x54  their blowing flags
     sSubDepthMsg(bool) { m_fDepth = 0; m_fLevel[0] = m_fLevel[1] = 0; m_fOrder[0] = m_fOrder[1] = 0; m_bBlowing[1] = false; m_bBlowing[0] = false; }
@@ -181,40 +181,40 @@ class sSubDepthMsg : public CSimTargetMsg
 class sTurretAnglesMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sTurretAnglesMsg, 0x972, 5)
-    float m_f40, m_f44;             // +0x40
-    sTurretAnglesMsg(bool) { m_f40 = m_f44 = 0; }
+    float m_fYaw, m_fPitch;         // +0x40
+    sTurretAnglesMsg(bool) { m_fYaw = m_fPitch = 0; }
 };
 
 class sCannonFireMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sCannonFireMsg, 0x973, 5)
-    bool  m_b40, m_b41;             // +0x40
-    float m_f44;                    // +0x44
+    bool  m_nAmmoType, m_nBarrelMask; // +0x40  the ammo type (wpn_Cannon::Shoot), the mask of the barrels that fired
+    float m_fSpeed;                 // +0x44  the shell speed
     char  m_Data[0xA8 - 0x48];      // +0x48
-    sCannonFireMsg(bool) { m_b40 = false; m_f44 = 10000.0f; m_b41 = false; memset(m_Data, 0, sizeof(m_Data)); }
+    sCannonFireMsg(bool) { m_nAmmoType = false; m_fSpeed = 10000.0f; m_nBarrelMask = false; memset(m_Data, 0, sizeof(m_Data)); }
 };
 
 class sSearchlightFireMsg : public CSimMsg
 {
     SIMMSG_COMMON(sSearchlightFireMsg, 0x974, 5)
-    bool m_b38;                     // +0x38
-    sSearchlightFireMsg(bool) { m_Flags |= 0x100; m_b38 = false; }
+    bool m_bOn;                     // +0x38
+    sSearchlightFireMsg(bool) { m_Flags |= 0x100; m_bOn = false; }
 };
 
 class sDCRackFireMsg : public CSimMsg
 {
     SIMMSG_COMMON(sDCRackFireMsg, 0x975, 5)
-    bool m_b38;                     // +0x38
-    int  m_n3C;                     // +0x3C
-    sDCRackFireMsg(bool) { m_Flags |= 0x100; m_b38 = false; m_n3C = 0; }
+    bool m_nRec;                    // +0x38  the rack (wpn_DCRack::Drop's rec)
+    int  m_nDepth;                  // +0x3C  the depth setting (a float)
+    sDCRackFireMsg(bool) { m_Flags |= 0x100; m_nRec = false; m_nDepth = 0; }
 };
 
 class sKGunFireMsg : public CSimMsg
 {
     SIMMSG_COMMON(sKGunFireMsg, 0x976, 5)
-    bool  m_b38;                    // +0x38
-    int   m_n3C;                    // +0x3C
-    float m_v40[3];                 // +0x40
+    bool  m_nRec;                   // +0x38  the launcher record
+    int   m_nDetonateDepth;         // +0x3C  the detonation depth (a float)
+    float m_vVel[3];                // +0x40  the charge's velocity
     sKGunFireMsg(bool);   // 0x10025d10
 };
 
@@ -227,14 +227,14 @@ class sHedgehogFireMsg : public CSimMsg
 class sOpenTubeMsg : public CSimMsg
 {
     SIMMSG_COMMON(sOpenTubeMsg, 0x978, 5)
-    bool m_b38, m_b39;              // +0x38
+    bool m_nTube, m_bOpen;          // +0x38  the tube index (a byte), open
     sOpenTubeMsg(bool);   // 0x10025dd0
 };
 
 class sFireTubeMsg : public CSimMsg
 {
     SIMMSG_COMMON(sFireTubeMsg, 0x979, 7)
-    bool m_b38, m_b39;              // +0x38
+    bool m_nTube, m_nTorpType;      // +0x38  the tube index (a byte), the torpedo's type
     int  m_n3C, m_n40, m_n44, m_n48; // +0x3C
     sFireTubeMsg(bool);   // 0x10025e50
 };
@@ -242,7 +242,7 @@ class sFireTubeMsg : public CSimMsg
 class sEndFireTubeMsg : public CSimMsg
 {
     SIMMSG_COMMON(sEndFireTubeMsg, 0x97A, 2)
-    bool m_b38;                     // +0x38
+    bool m_nTube;                   // +0x38  the tube index (a byte)
     sEndFireTubeMsg(bool);   // 0x10025f10
 };
 
@@ -256,8 +256,8 @@ class sBombFireMsg : public CSimMsg
 {
     SIMMSG_COMMON(sBombFireMsg, 0x97C, 7)   // GetPhysicalDest 7 (0x10026430)
     CEarthCoords m_Pos;             // +0x38  the release position
-    float m_v58[3];                 // +0x58  the angles
-    float m_v64[3];                 // +0x64  the velocity
+    float m_vAngles[3];             // +0x58
+    float m_vVel[3];                // +0x64
     sBombFireMsg(bool);   // 0x10025fc0
 };
 
@@ -282,8 +282,8 @@ class sTorpedoExplMsg : public CSimMsg
 class sExtensiblePosMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sExtensiblePosMsg, 0x980, 5)
-    int m_n40;                      // +0x40
-    sExtensiblePosMsg(bool) { m_n40 = 0; }
+    int m_nTarget;                  // +0x40  the target height (a float: obj_Extensible::SetTarget)
+    sExtensiblePosMsg(bool) { m_nTarget = 0; }
 };
 
 class sContactMsg : public CSimMsg

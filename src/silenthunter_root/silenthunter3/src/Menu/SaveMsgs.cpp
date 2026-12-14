@@ -59,8 +59,8 @@ class CSaveGameDataMsg : public TSaveNetMsg<TSaveMsg<0x1eb2>, 2> {
     SAVE_MSG(CSaveGameDataMsg, 0x1eb2)
     CSaveGameDataMsg();  // defined after the bool ctor
     SGameTime m_time;               // +0x28
-    int m_38;                       // +0x38  -> CGameSim+0x828
-    int m_3c;                       // +0x3c  -> CGameSim+0x824
+    int m_hours;                    // +0x38  <-> CGameSim::m_hours (+0x828; the float's bits)
+    int m_seconds;                  // +0x3c  <-> CGameSim::m_seconds (+0x824)
 };
 
 // 0x1eb3: the gameplay (realism) switches.
@@ -79,18 +79,18 @@ struct SOfficerLevels {
 // 0x1eb4: the AI officers settings.
 class CSaveAIOfficersSettingsMsg : public TSaveNetMsg<TSaveMsg<0x1eb4>, 2> {
     SAVE_MSG(CSaveAIOfficersSettingsMsg, 0x1eb4)
-    int m_28;                       // +0x28
-    int m_2c;
-    int m_30;
-    int m_34;
-    int m_38;
-    int m_3c;
-    int m_40;                       // +0x40
-    SOfficerLevels m_44;            // +0x44  <-> settings +0x48..+0x58 (deck gun orders)
-    SOfficerLevels m_58;            // +0x58  <-> settings +0x5c..+0x6c (flak orders)
-    int m_6c;                       // +0x6c  <-> settings +0x110 (hydrophone mode)
-    int m_70;                       //        <-> settings +0x100 (radar mode)
-    int m_74;                       //        <-> settings +0x104
+    int m_attackOrder;              // +0x28  <-> CCrewAI::m_attack (m_nOrder, m_fStartHeading, m_fTargetHeading, m_nPhase, m_fAttackTime, m_fDepth)
+    int m_attackStartHeading;
+    int m_attackTargetHeading;
+    int m_attackPhase;
+    int m_attackTime;
+    int m_attackDepth;
+    int m_followCourse;             // +0x40  <-> m_alert.m_nFollowCourse
+    SOfficerLevels m_deck;          // +0x44  <-> settings +0x48..+0x58 (deck gun orders)
+    SOfficerLevels m_aa;            // +0x58  <-> settings +0x5c..+0x6c (flak orders)
+    int m_speedOrder;               // +0x6c  <-> settings +0x110: m_speed.m_nOrder (once noted as the hydrophone mode)
+    int m_manGunsOrder;             // <-> settings +0x100: m_manGuns.m_nOrder (once noted as the radar mode)
+    int m_manGunsTimer;             // <-> settings +0x104: m_manGuns.m_fTimer
 };
 TObjectCreator<CSaveGameDataMsg, 0x1eb2> CSaveGameDataMsg::s_creator;                       // 0x53cc98
 TObjectCreator<CSaveDifficultySettingsMsg, 0x1eb3> CSaveDifficultySettingsMsg::s_creator;   // 0x53cc9c
@@ -120,8 +120,8 @@ bool CSaveGameDataMsg::OnReceive(IMessenger* messenger)   // loading: the saved 
     GameSim()->m_time.wMinute = m_time.wMinute;
     GameSim()->m_time.wSecond = m_time.wSecond;
     GameSim()->m_time.wMilliseconds = m_time.wMilliseconds;
-    *(int *)&GameSim()->m_hours = m_38;      // the float's bits: the message carries them as ints
-    *(int *)&GameSim()->m_seconds = m_3c;
+    *(int *)&GameSim()->m_hours = m_hours;      // the float's bits: the message carries them as ints
+    *(int *)&GameSim()->m_seconds = m_seconds;
     return true;
 }
 
@@ -136,8 +136,8 @@ bool CSaveGameDataMsg::OnSend(IMessenger* messenger)   // saving: snapshot of th
     m_time.wMinute = GameSim()->m_time.wMinute;
     m_time.wSecond = GameSim()->m_time.wSecond;
     m_time.wMilliseconds = GameSim()->m_time.wMilliseconds;
-    m_38 = *(int *)&GameSim()->m_hours;
-    m_3c = *(int *)&GameSim()->m_seconds;
+    m_hours = *(int *)&GameSim()->m_hours;
+    m_seconds = *(int *)&GameSim()->m_seconds;
     return true;
 }
 
@@ -161,26 +161,26 @@ bool CSaveDifficultySettingsMsg::OnSend(IMessenger* messenger)
 bool CSaveAIOfficersSettingsMsg::OnReceive(IMessenger* messenger)
 {
     CCrewAI* p = GameSim()->m_crewAI;
-    p->m_attack.m_n08 = m_28;
-    *(int *)&p->m_attack.m_n0c = m_2c;
-    *(int *)&p->m_attack.m_n10 = m_30;
-    p->m_attack.m_n14 = m_34;
-    *(int *)&p->m_attack.m_n18 = m_38;
-    *(int *)&p->m_attack.m_n1c = m_3c;
-    p->m_alert.m_n0c = m_40;
-    p->m_gunCrew.m_deck.m_n0c = m_44.d;
-    p->m_gunCrew.m_deck.m_n10 = m_44.e;
-    p->m_gunCrew.m_deck.m_nTarget = m_44.c;
-    p->m_gunCrew.m_deck.m_nRange = m_44.b;
-    p->m_gunCrew.m_deck.m_nMode = m_44.a;
-    p->m_gunCrew.m_aa.m_n0c = m_58.d;
-    p->m_gunCrew.m_aa.m_n10 = m_58.e;
-    p->m_gunCrew.m_aa.m_nTarget = m_58.c;
-    p->m_gunCrew.m_aa.m_nRange = m_58.b;
-    p->m_gunCrew.m_aa.m_nMode = m_58.a;
-    p->m_speed.m_nOrder = m_6c;
-    p->m_manGuns.m_nOrder = m_70;
-    *(int *)&p->m_manGuns.m_fTimer = m_74;
+    p->m_attack.m_nOrder = m_attackOrder;
+    *(int *)&p->m_attack.m_fStartHeading = m_attackStartHeading;
+    *(int *)&p->m_attack.m_fTargetHeading = m_attackTargetHeading;
+    p->m_attack.m_nPhase = m_attackPhase;
+    *(int *)&p->m_attack.m_fAttackTime = m_attackTime;
+    *(int *)&p->m_attack.m_fDepth = m_attackDepth;
+    p->m_alert.m_nFollowCourse = m_followCourse;
+    p->m_gunCrew.m_deck.m_nAirTarget = m_deck.d;
+    p->m_gunCrew.m_deck.m_nAllTargets = m_deck.e;
+    p->m_gunCrew.m_deck.m_nTarget = m_deck.c;
+    p->m_gunCrew.m_deck.m_nRange = m_deck.b;
+    p->m_gunCrew.m_deck.m_nMode = m_deck.a;
+    p->m_gunCrew.m_aa.m_nAirTarget = m_aa.d;
+    p->m_gunCrew.m_aa.m_nAllTargets = m_aa.e;
+    p->m_gunCrew.m_aa.m_nTarget = m_aa.c;
+    p->m_gunCrew.m_aa.m_nRange = m_aa.b;
+    p->m_gunCrew.m_aa.m_nMode = m_aa.a;
+    p->m_speed.m_nOrder = m_speedOrder;
+    p->m_manGuns.m_nOrder = m_manGunsOrder;
+    *(int *)&p->m_manGuns.m_fTimer = m_manGunsTimer;
     return true;
 }
 
@@ -188,26 +188,26 @@ bool CSaveAIOfficersSettingsMsg::OnReceive(IMessenger* messenger)
 bool CSaveAIOfficersSettingsMsg::OnSend(IMessenger* messenger)
 {
     CCrewAI* p = GameSim()->m_crewAI;
-    m_28 = p->m_attack.m_n08;
-    m_2c = *(int *)&p->m_attack.m_n0c;
-    m_30 = *(int *)&p->m_attack.m_n10;
-    m_34 = p->m_attack.m_n14;
-    m_38 = *(int *)&p->m_attack.m_n18;
-    m_3c = *(int *)&p->m_attack.m_n1c;
-    m_40 = p->m_alert.m_n0c;
-    m_44.d = p->m_gunCrew.m_deck.m_n0c;
-    m_44.e = p->m_gunCrew.m_deck.m_n10;
-    m_44.c = p->m_gunCrew.m_deck.m_nTarget;
-    m_44.b = p->m_gunCrew.m_deck.m_nRange;
-    m_44.a = p->m_gunCrew.m_deck.m_nMode;
-    m_58.d = p->m_gunCrew.m_aa.m_n0c;
-    m_58.e = p->m_gunCrew.m_aa.m_n10;
-    m_58.c = p->m_gunCrew.m_aa.m_nTarget;
-    m_58.b = p->m_gunCrew.m_aa.m_nRange;
-    m_58.a = p->m_gunCrew.m_aa.m_nMode;
-    m_6c = p->m_speed.m_nOrder;
-    m_70 = p->m_manGuns.m_nOrder;
-    m_74 = *(int *)&p->m_manGuns.m_fTimer;
+    m_attackOrder = p->m_attack.m_nOrder;
+    m_attackStartHeading = *(int *)&p->m_attack.m_fStartHeading;
+    m_attackTargetHeading = *(int *)&p->m_attack.m_fTargetHeading;
+    m_attackPhase = p->m_attack.m_nPhase;
+    m_attackTime = *(int *)&p->m_attack.m_fAttackTime;
+    m_attackDepth = *(int *)&p->m_attack.m_fDepth;
+    m_followCourse = p->m_alert.m_nFollowCourse;
+    m_deck.d = p->m_gunCrew.m_deck.m_nAirTarget;
+    m_deck.e = p->m_gunCrew.m_deck.m_nAllTargets;
+    m_deck.c = p->m_gunCrew.m_deck.m_nTarget;
+    m_deck.b = p->m_gunCrew.m_deck.m_nRange;
+    m_deck.a = p->m_gunCrew.m_deck.m_nMode;
+    m_aa.d = p->m_gunCrew.m_aa.m_nAirTarget;
+    m_aa.e = p->m_gunCrew.m_aa.m_nAllTargets;
+    m_aa.c = p->m_gunCrew.m_aa.m_nTarget;
+    m_aa.b = p->m_gunCrew.m_aa.m_nRange;
+    m_aa.a = p->m_gunCrew.m_aa.m_nMode;
+    m_speedOrder = p->m_speed.m_nOrder;
+    m_manGunsOrder = p->m_manGuns.m_nOrder;
+    m_manGunsTimer = *(int *)&p->m_manGuns.m_fTimer;
     return true;
 }
 
@@ -306,8 +306,8 @@ int SaveMessages(IMessenger* messenger, const char* file, const char* name)   //
 // FUNCTION: SH3 0x00495d10
 void CSaveGameDataMsg::Serialize(CMsgStream* s)
 {
-    ((CNetStream*)s)->SerializeInt(&m_38);
-    ((CNetStream*)s)->SerializeInt(&m_3c);
+    ((CNetStream*)s)->SerializeInt(&m_hours);
+    ((CNetStream*)s)->SerializeInt(&m_seconds);
     CNetSyncStream* st = (CNetSyncStream*)s;
     st->Serialize((SIDNet*)&m_time.wYear);
     st->Serialize((SIDNet*)&m_time.wMonth);
@@ -375,26 +375,26 @@ void CSaveAIOfficersSettingsMsg::Serialize(CMsgStream* s)
 {
     CNetStream* st = (CNetStream*)s;
     CContactArchive* ar = (CContactArchive*)s;
-    st->SerializeInt(&m_28);
-    st->SerializeInt(&m_2c);
-    st->SerializeInt(&m_30);
-    st->SerializeInt(&m_34);
-    st->SerializeInt(&m_38);
-    st->SerializeInt(&m_3c);
-    st->SerializeInt(&m_40);
-    ar->SerializeBlock(&m_44.d, 4);
-    ar->SerializeBlock(&m_44.e, 4);
-    ar->SerializeBlock(&m_44.c, 4);
-    ar->SerializeBlock(&m_44.b, 4);
-    ar->SerializeBlock(&m_44.a, 4);
-    ar->SerializeBlock(&m_58.d, 4);
-    ar->SerializeBlock(&m_58.e, 4);
-    ar->SerializeBlock(&m_58.c, 4);
-    ar->SerializeBlock(&m_58.b, 4);
-    ar->SerializeBlock(&m_58.a, 4);
-    st->SerializeInt(&m_6c);
-    st->SerializeInt(&m_70);
-    st->SerializeInt(&m_74); STAB_DO(if (!s->writing && s->error) CSaveAIOfficersSettingsMsg::OnSend(0))   // UI-30: likewise the current officer settings
+    st->SerializeInt(&m_attackOrder);
+    st->SerializeInt(&m_attackStartHeading);
+    st->SerializeInt(&m_attackTargetHeading);
+    st->SerializeInt(&m_attackPhase);
+    st->SerializeInt(&m_attackTime);
+    st->SerializeInt(&m_attackDepth);
+    st->SerializeInt(&m_followCourse);
+    ar->SerializeBlock(&m_deck.d, 4);
+    ar->SerializeBlock(&m_deck.e, 4);
+    ar->SerializeBlock(&m_deck.c, 4);
+    ar->SerializeBlock(&m_deck.b, 4);
+    ar->SerializeBlock(&m_deck.a, 4);
+    ar->SerializeBlock(&m_aa.d, 4);
+    ar->SerializeBlock(&m_aa.e, 4);
+    ar->SerializeBlock(&m_aa.c, 4);
+    ar->SerializeBlock(&m_aa.b, 4);
+    ar->SerializeBlock(&m_aa.a, 4);
+    st->SerializeInt(&m_speedOrder);
+    st->SerializeInt(&m_manGunsOrder);
+    st->SerializeInt(&m_manGunsTimer); STAB_DO(if (!s->writing && s->error) CSaveAIOfficersSettingsMsg::OnSend(0))   // UI-30: likewise the current officer settings
 }
 // FUNCTION: SH3 0x0051b350
 //   = dynamic initializer of CSaveGameDataMsg::s_creator

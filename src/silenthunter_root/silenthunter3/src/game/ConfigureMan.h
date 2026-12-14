@@ -9,7 +9,7 @@
 #include "../Kernel/Kernel.h"
 
 // The figure's lighting: the game's light set is the slot dummy's ConfigureBumpMap (body, head, eyes, helmet
-// BumpParams); each figure part has a BumpMap controller (BUMPMAP_CLASSID, in sObject::_unk_0xa0's list) whose
+// BumpParams); each figure part has a BumpMap controller (BUMPMAP_CLASSID, in sObject::renderControllers's list) whose
 // m_Params it is copied into (m_bShader: on).
 #include "../SH3Controllers/ConfigureBumpMap.h"
 

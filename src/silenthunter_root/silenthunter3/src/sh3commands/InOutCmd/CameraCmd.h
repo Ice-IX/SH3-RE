@@ -25,7 +25,7 @@ public:
     float m_slowFactor;             // +0x50
     bool  m_lockedView;             // +0x54
     bool  m_noAutoView;             // +0x55
-    int   m_unk58;                  // +0x58
+    int   m_cycleTarget;            // +0x58  the unit Camera_on_next/prev_unit cycled to (CycleTarget)
     int   m_lastCamera;             // +0x5C
 };
 inline bool CameraCmd::SelectTarget(int cmd, sRefTarget *target, int id, sRefTarget *unit, bool post, bool flag)

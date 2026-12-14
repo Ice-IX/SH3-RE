@@ -15,8 +15,8 @@ public:
     virtual bool Init(int count) = 0;
     virtual bool Shutdown() = 0;
     virtual void Purge() = 0;
-    int m_n1C;
-    int m_n20;
+    int m_nCapacity; // the player list's capacity (CGSPlayerList)
+    int m_nCount;   // the number of players
     int m_n24;
 };
 

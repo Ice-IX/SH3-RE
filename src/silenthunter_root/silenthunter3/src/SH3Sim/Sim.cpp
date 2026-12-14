@@ -182,11 +182,11 @@ int CSimController::Init()
     if (!m_pGame || !target)
         return 1;
     sObject *obj = (sObject *)target;
-    if (obj->parent == m_pGame->m_loader->World() && m_pGame->m_814->sibling != obj) {
+    if (obj->parent == m_pGame->m_loader->World() && m_pGame->m_lastAction->sibling != obj) {
         m_pGame->m_loader->World()->RemoveChild(obj, false, false);
         obj->parent = m_pGame->m_loader->World();
         obj->refcount++;
-        sObject **pp = &m_pGame->m_814->sibling;
+        sObject **pp = &m_pGame->m_lastAction->sibling;
         for (sObject *c = *pp; c; c = *pp)
             pp = &c->sibling;
         *pp = obj;
@@ -264,7 +264,7 @@ sRuntimeInstance *CSimLinked::FindController(sObject *obj, unsigned int id, unsi
     if (!obj && !(obj = (sObject *)target))
         goto none;
 top:
-    for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+    for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
         if (c->IsKindOf(id))
             goto found;
     for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
@@ -339,9 +339,9 @@ void _SimMan::SetInstance(_SimMan *p)
         p->m_nLights = 0;
         p->m_fLight = 0;
         p->m_fDB0 = 0;
-        p->m_fDB4 = 10000.0f;
+        p->m_fFogRange = 10000.0f;
         p->m_fWaves = 1.0f;
-        p->m_bDBC = true;
+        p->m_bNightChanged = true;
     }
     memset(s_aWaves, 0, sizeof(s_aWaves));
     s_fWavesTime = 3.402823466e+38F;
@@ -365,7 +365,7 @@ float SimRound(float x)
 }
 
 // The sea surface at (x, z) (metres): the height of the scene's sea grid (65x65 vertices of the water
-// object's geometry, tiled with the period m_sea.m_heightScale / m_18 x 30 m) scaled by m_sea.m_14 and
+// object's geometry, tiled with the period m_sea.m_heightScale / m_scaleZ x 30 m) scaled by m_sea.m_scaleY and
 // Sim.cfg's amplitude, and through v (in: a vertical speed) the grid's vertical speed there, damped by
 // the attenuation.
 // FUNCTION: SH3SIM 0x100018c0
@@ -373,15 +373,15 @@ float _SimMan::WaveHeight(float x, float z, float *v)
 {
     CWaterObject *w = &m_pGame->m_water;
     x = x / (w->m_sea.m_heightScale * 3.0f) * 0.1f;
-    z = z / (w->m_sea.m_18 * 3.0f) * 0.1f;
+    z = z / (w->m_sea.m_scaleZ * 3.0f) * 0.1f;
     float fx = (x - SimRound(x) + 0.5f) * 64.0f + 8388608.0f;
     float fz = (z - SimRound(z) + 0.5f) * 64.0f + 8388608.0f;
     int i = STAB_SEL(StabClamp(*(int *)&fz & 0x7fffff, 0, 64) * 65 + StabClamp(*(int *)&fx & 0x7fffff, 0, 64), (*(int *)&fz & 0x7fffff) * 65 + (*(int *)&fx & 0x7fffff));   // SIM-02: NaN / inf positions
-    float h = w->geometry->vertices[i][1] * w->m_sea.m_14;
+    float h = w->geometry->vertices[i][1] * w->m_sea.m_scaleY;
     h = h * g_fWavesAmplitude * 10.0f;
     if (v) {
         float a = g_fWavesAttenuation * *v;
-        *v = s_aWaves[i] * w->m_sea.m_14 * 10.0f / (a * a * 1.85f + 1.0f);
+        *v = s_aWaves[i] * w->m_sea.m_scaleY * 10.0f / (a * a * 1.85f + 1.0f);
     }
     return h;
 }
@@ -406,8 +406,8 @@ int _SimMan::Init()
 inline bool SimDark(float light) { return light < 0.21f; }
 
 // Per frame: the lights (re-collected when the scene's light state changed; m_fLight the mean
-// luminance x intensity of the ambient and parallel lights, m_bDBC set when it crossed 0.21),
-// two scene ranges (m_fDB0/m_fDB4: the fog's start/end x m_fogDistance), the sea grid's
+// luminance x intensity of the ambient and parallel lights, m_bNightChanged set when it crossed 0.21),
+// two scene ranges (m_fDB0/m_fFogRange: the fog's start/end x m_fogDistance), the sea grid's
 // vertical speeds (s_aWaves, from the heights of the last frame while the sea's m_cutoff is
 // unchanged) and the sea state m_fWaves (the mean absolute height x 10 x m_14: 1 / 422.5).  m_fDt keeps dt.
 // FUNCTION: SH3SIM 0x10001a10
@@ -435,10 +435,10 @@ void _SimMan::Update(float dt)
     }
     if (n > 1)
         m_fLight /= n;
-    m_bDBC = dark != SimDark(m_fLight);
+    m_bNightChanged = dark != SimDark(m_fLight);
     CGameSim *g = m_pGame;
     m_fDB0 = g->m_fogAbove.start * g->m_fogDistance * 10.0f;
-    m_fDB4 = g->m_fogAbove.end * g->m_fogDistance * 10.0f;
+    m_fFogRange = g->m_fogAbove.end * g->m_fogDistance * 10.0f;
     float *v = (float *)g->m_water.m_sea.m_mesh->vertices;
     float *p = s_aWavesPrev;
     m_fWaves = 0;
@@ -456,7 +456,7 @@ void _SimMan::Update(float dt)
             m_fWaves = (float)(m_fWaves + fabs(*p));
         }
     }
-    m_fWaves = g->m_water.m_sea.m_14 * m_fWaves * 0.0023668639f;
+    m_fWaves = g->m_water.m_sea.m_scaleY * m_fWaves * 0.0023668639f;
 }
 
 // SIMMSG_LIGHT, sent by Update's hierarchy sweep to every light of the world: class 0xD (an
@@ -628,7 +628,7 @@ sRuntimeInstance *SimFindCtl(sObject *obj, unsigned int id, bool recurse)
 {
     if (obj) {
         sRuntimeInstance *c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+        for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
             if (c->IsKindOf(id))
                 return c;
         for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
@@ -675,7 +675,7 @@ void SimRunCtls(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int i
 void SimForAllCtls(sObject *obj, SimCtlFn fn, sRuntimeInstance *except, unsigned int id, bool invert)
 {
     fn(obj->controllers, except, id, invert);
-    fn((sRuntimeInstance *)obj->_unk_0xa0, except, id, invert);
+    fn((sRuntimeInstance *)obj->renderControllers, except, id, invert);
     if (obj->geometry)
         fn(((sRefTarget *)obj->geometry)->controllers, except, id, invert);
     for (sObject *ch = obj->child; ch; ch = ch->sibling)
@@ -700,7 +700,7 @@ void SimMessageAll(sRefTarget *obj, int msg, unsigned int p1, unsigned int p2, u
     for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
         if (!id || c->IsKindOf(id))
             c->Message(msg, p1, p2);
-    for (c = (sRuntimeInstance *)((sObject *)obj)->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+    for (c = (sRuntimeInstance *)((sObject *)obj)->renderControllers; c; c = (sRuntimeInstance *)c->next)
         if (!id || c->IsKindOf(id))
             c->Message(msg, p1, p2);
     for (sObject *ch = ((sObject *)obj)->child; ch; ch = ch->sibling)
@@ -757,7 +757,7 @@ void CSimController::SimDetach(sObject *obj, sObject *parent)
         return;
     bool found = false;
     sRuntimeInstance *c;
-    for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next) {
+    for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next) {
         if (c->IsKindOf(PARTICLEGENERATORBASE_CLASSID)) {
             ((ParticleGeneratorBase *)c)->m_fAge = 1.0f;
             ((ParticleGeneratorBase *)c)->m_RunMode = RUN_STOP;

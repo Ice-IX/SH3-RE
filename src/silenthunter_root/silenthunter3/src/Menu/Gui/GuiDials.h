@@ -9,13 +9,13 @@ class CDial;
 
 struct CGuiDials {
     sObject* m_root;                // +0x00 the game sim
-    sRuntimeInstance* m_4;          // +0x04
+    sRuntimeInstance* m_sub;          // +0x04
     CDial* m_dials;                 // +0x08
     int m_count;                    // +0x0c
     float m_values[64];             // +0x10
     int m_extra[12];                // +0x110 the interior-light variables (SH3Controllers' SelfColor::SetVariables)
-    float m_140;                    // +0x140
-    bool m_144;                     // +0x144
+    float m_stopwatch;                    // +0x140
+    bool m_stopwatchOn;                     // +0x144
 
     CGuiDials(sObject* root);
     ~CGuiDials();

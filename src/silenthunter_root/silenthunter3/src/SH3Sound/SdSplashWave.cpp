@@ -6,7 +6,7 @@ class SdSplashWave : public TRuntime<SdSplashWave, 1033720690, sController, CRun
 {
 public:
     FastGenHeightControl *m_pWave;  // +0x48  sub-object FASTGENHEIGHTCONTROL_CLASSID (m_bStopped false: the bow is splashing)
-    FastGenSpeedControl *m_pBow;    // +0x4C  sub-object FASTGENSPEEDCONTROL_CLASSID (m_f88: splash strength, 0..1)
+    FastGenSpeedControl *m_pBow;    // +0x4C  sub-object FASTGENSPEEDCONTROL_CLASSID (m_fSpeedFactor: splash strength, 0..1)
     SoundSourceCtl *m_pSound;          // +0x50  "SplashWave"
     float        m_fStrength;       // +0x54  0..1, taken when a splash starts
     float        m_fLength;         // +0x58  length of the sound (seconds)
@@ -52,7 +52,7 @@ void SdSplashWave::Action(float dt)
     bool on = !m_pWave->m_bStopped;
     if (on != m_bOn) {
         if (on) {
-            m_fStrength = Clamp(0.0f, 1.0f, m_pBow->m_f88);
+            m_fStrength = Clamp(0.0f, 1.0f, m_pBow->m_fSpeedFactor);
             m_pSound->Play(0, 0);
             m_pSound->Action(0.001f);
             m_pSound->Play(1, 0);

@@ -19,17 +19,17 @@ static CIniFile *s_ranksIni;        // 0x5fefb8
 void CCrewFigure::SetLight(ConfigureBumpMap *lights)
 {
     BumpMap *ctl;
-    ctl = STAB_SEL(m_body ? (BumpMap *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
+    ctl = STAB_SEL(m_body ? (BumpMap *)((sRuntimeInstance *)m_body->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_body->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
     if (ctl) { if (lights) { ctl->m_Params = lights->m_Body; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
-    ctl = STAB_SEL(m_head ? (BumpMap *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
+    ctl = STAB_SEL(m_head ? (BumpMap *)((sRuntimeInstance *)m_head->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_head->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
     if (ctl) { if (lights) { ctl->m_Params = lights->m_Head; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
-    ctl = STAB_SEL(m_headPart1 ? (BumpMap *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
+    ctl = STAB_SEL(m_headPart1 ? (BumpMap *)((sRuntimeInstance *)m_headPart1->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_headPart1->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
     if (ctl) { if (lights) { ctl->m_Params = lights->m_Eyes; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
-    ctl = STAB_SEL(m_headPart2 ? (BumpMap *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
+    ctl = STAB_SEL(m_headPart2 ? (BumpMap *)((sRuntimeInstance *)m_headPart2->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_headPart2->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
     if (ctl) { if (lights) { ctl->m_Params = lights->m_Eyes; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
     if (m_extra)
     {
-        ctl = (BumpMap *)((sRuntimeInstance *)m_extra->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0);
+        ctl = (BumpMap *)((sRuntimeInstance *)m_extra->renderControllers)->FindByID(0, BUMPMAP_CLASSID, 0);
         if (ctl) { if (lights) { ctl->m_Params = lights->m_Helm; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
     }
 }

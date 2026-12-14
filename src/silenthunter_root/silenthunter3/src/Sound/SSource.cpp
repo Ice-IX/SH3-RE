@@ -54,10 +54,10 @@ public:
     {
         ExportClass("SoundSource", "Sound controller", (RuntimeCategory)1000,
             new(__FILE__, __LINE__) CStrProp("Name", "The name of the sound controller (reference to a name)", (void *)0x40, 0x100,
-            new(__FILE__, __LINE__) CStrProp("Identifier", "The identifier of the sound controller (label)", (void *)offsetof(SoundSourceCtl, m_sz270), 0x20, 0)));
+            new(__FILE__, __LINE__) CStrProp("Identifier", "The identifier of the sound controller (label)", (void *)offsetof(SoundSourceCtl, m_szIdentifier), 0x20, 0)));
     }
 };
-ENG_ASSERT_OFFSET(SoundSourceCtl, m_sz270, 0x270);
+ENG_ASSERT_OFFSET(SoundSourceCtl, m_szIdentifier, 0x270);
 SoundSourceClass g_SourceClass;
 SoundInfoProp g_SoundInfoProp;      // 0x1003300c (name is ours); the record layout of the sound library file
 // FUNCTION: SOUND 0x100074c0
@@ -112,9 +112,9 @@ int SoundInfoProp::Save(SoundInfo *info, char *data)
 SoundSourceCtl::SoundSourceCtl(sRuntimeInstance **list, sObject *obj) : sController(list)
 {
     m_nFlags = 0xFFFFFFFF;
-    m_n2D8 = 0;
-    m_b2D0 = false;
-    m_f2D4 = 1.0f;
+    m_nUpdates = 0;
+    m_bPosValid = false;
+    m_fPrevDt = 1.0f;
     m_vPos[2] = 0;
     m_vPos[1] = 0;
     m_vPos[0] = 0;
@@ -124,36 +124,36 @@ SoundSourceCtl::SoundSourceCtl(sRuntimeInstance **list, sObject *obj) : sControl
     m_fFadeVol = 1.0f;
     m_pSound = 0;
     m_nState = 1;
-    m_b290 = false;
+    m_bPlaying = false;
     m_b291 = false;
     m_fDelay = 0;
-    m_b298 = false;
-    m_n29C = 0;
+    m_bFarStopped = false;
+    m_nRampSteps = 0;
     m_b2A0 = false;
     m_b2A1 = false;
-    m_b2A2 = false;
-    m_n2A4 = -1;
-    m_sz270[0] = 0;
+    m_bUpdated = false;
+    m_nSiblings = -1;
+    m_szIdentifier[0] = 0;
     sRefTarget::name = (char *)(SoundInfo *)this;
 // The controller's name is its SoundInfo name (the "Name" property at +0x40 is SoundInfo::name).
 // Every controller registers in SoundSourceCtl::sndlist, which SoundMgr walks for the
 // statistics and the global refresh.
     m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&sndlist, this);
-    m_b2EC = false;
-    m_n2A8 = 0;
-    m_n2AC = 0;
-    m_n2B0 = 1;
-    m_b29A = true;
-    m_b299 = true;
+    m_bCreated = false;
+    m_nEq = 0;
+    m_nFx = 0;
+    m_nPrefill = 1;
+    m_bPauseList = true;
+    m_bTimeCompCancel = true;
 }
 // Copy (Clone): the settings are copied, the CSSource is not (it is created again on the first Action)
 // FUNCTION: SOUND 0x10007b80
 SoundSourceCtl::SoundSourceCtl(SoundSourceCtl &o) : sController(o), SoundInfo(o)
 {
     m_nFlags = o.m_nFlags;
-    m_n2D8 = 0;
-    m_b2D0 = false;
-    m_f2D4 = 1.0f;
+    m_nUpdates = 0;
+    m_bPosValid = false;
+    m_fPrevDt = 1.0f;
     m_vPos[0] = o.m_vPos[0];
     m_vPos[1] = o.m_vPos[1];
     m_vPos[2] = o.m_vPos[2];
@@ -163,25 +163,25 @@ SoundSourceCtl::SoundSourceCtl(SoundSourceCtl &o) : sController(o), SoundInfo(o)
     m_fFadeVol = o.m_fFadeVol;
     m_pSound = 0;
     m_nState = o.m_nState;
-    m_b290 = o.m_b290;
+    m_bPlaying = o.m_bPlaying;
     m_b291 = o.m_b291;
     m_fDelay = o.m_fDelay;
-    m_b298 = o.m_b298;
-    m_n29C = o.m_n29C;
+    m_bFarStopped = o.m_bFarStopped;
+    m_nRampSteps = o.m_nRampSteps;
     m_b2A0 = o.m_b2A0;
     m_b2A1 = o.m_b2A1;
-    m_b2A2 = false;
-    m_n2A4 = o.m_n2A4;
-    strcpy(m_sz270, o.m_sz270);
+    m_bUpdated = false;
+    m_nSiblings = o.m_nSiblings;
+    strcpy(m_szIdentifier, o.m_szIdentifier);
     EngFree(sRefTarget::name);
     sRefTarget::name = (char *)(SoundInfo *)this;
     m_pHolder = new(__FILE__, __LINE__) sHolderList((sAutoList **)&sndlist, this);
-    m_b2EC = false;
-    m_n2A8 = o.m_n2A8;
-    m_n2AC = o.m_n2AC;
-    m_n2B0 = o.m_n2B0;
-    m_b29A = o.m_b29A;
-    m_b299 = o.m_b299;
+    m_bCreated = false;
+    m_nEq = o.m_nEq;
+    m_nFx = o.m_nFx;
+    m_nPrefill = o.m_nPrefill;
+    m_bPauseList = o.m_bPauseList;
+    m_bTimeCompCancel = o.m_bTimeCompCancel;
 }
 
 // FUNCTION: SOUND 0x10007d50
@@ -210,25 +210,25 @@ void SoundSourceCtl::Create(const char *file, bool reset)
     { double v = (double)m_fVolume * volume; v = v * m_fCatVolume; v = v * m_fFadeVol; m_fFinalVolume = (float)(v * 0.01f); }   // the product in 1.4b's order (double intermediates)
 // Final volume (percent) = controller volume (percent) * the "Volume" property (percent) *
 // category level (0..1) * fade factor / 100.  "reset" is passed as the 3D flag of the CSSource.
-    m_pSound = new(__FILE__, __LINE__) CSSource(reset, path, m_b29A, m_n2AC, m_n2A8, m_n2B0);
+    m_pSound = new(__FILE__, __LINE__) CSSource(reset, path, m_bPauseList, m_nFx, m_nEq, m_nPrefill);
     if (!g_bSoundOK) {
         if (m_pSound)
             delete m_pSound;
         m_pSound = 0;
     }
 }
-// A one-shot sound (not looping, m_b299 set) is cancelled when time-compression value 2 lies in (0, value 18] (indices' meaning not established)
+// A one-shot sound (not looping, m_bTimeCompCancel set) is cancelled when time-compression value 2 lies in (0, value 18] (indices' meaning not established)
 // FUNCTION: SOUND 0x10007ec0
 void SoundSourceCtl::CheckTimeCompression(bool play, bool loop)
 {
-    if (play && !loop && m_b299) {
+    if (play && !loop && m_bTimeCompCancel) {
         float limit = GetTimeCompr((E_TimeCompr)18);
         float tc = GetTimeCompr((E_TimeCompr)2);
         if (limit >= tc && tc > 0) {
             m_nState = 0;
             if (m_pSound)
                 m_pSound->m_nStop = 1;
-            m_b298 = false;
+            m_bFarStopped = false;
         }
     }
 }
@@ -238,7 +238,7 @@ void SoundSourceCtl::Resume()
 {
     m_nState = 4;
     CheckTimeCompression(true, loop);
-    m_b298 = false;
+    m_bFarStopped = false;
 }
 // Back to the start: a sound held entirely in its buffer just moves the play cursor, a streamed one refills
 // FUNCTION: SOUND 0x10007fd0
@@ -345,7 +345,7 @@ int SoundSourceCtl::Message(int msg, unsigned int p1, unsigned int p2)
         return 1;
     case 6:                         // dip the volume by 3 and ramp it back over 30 updates (see Action)
         if (m_pSound) {
-            m_n29C = 30;
+            m_nRampSteps = 30;
             m_pSound->SetVolume(m_fFinalVolume - 3.0f);
         }
         return 1;
@@ -408,7 +408,7 @@ void SoundSourceCtl::Play(bool play, bool loop)
     else if (d > 1000.0f)
         d = 1000.0f;
     m_fDelay = d;
-    m_b298 = false;
+    m_bFarStopped = false;
 }
 
 // FUNCTION: SOUND 0x10008b90
@@ -520,7 +520,7 @@ float Clamp(float lo, float hi, float v);                       // Sound.cpp
 //  * 3D: the nearest enabled microphone is searched for the target's world position; when it is
 //    a secondary microphone the position is mapped through its transform (m_xform, towards the
 //    primary microphone, which owns the DirectSound listener); beyond maxRadius / 10 from it the
-//    sound is stopped (m_b298) and a looping sound restarts when it comes back into range;
+//    sound is stopped (m_bFarStopped) and a looping sound restarts when it comes back into range;
 //    DirectSound gets the position x10 and a velocity (position change / previous dt) * 10 *
 //    "DopplerFactor";
 //  * start: volume, pitch "Pitch" +- a random "PitchVar", the 3D range; then the streaming refill
@@ -530,14 +530,14 @@ void SoundSourceCtl::Action(float dt)
 {
     if (dt == 0.0f)
         return;
-    STAB_DO(if (m_b2EC && !m_pSound && g_bSoundOK) m_b2EC = false)     // A2-CPK-05: GE-06 marked it created without a device; the device has appeared since (SoundSystemInit retries): one more Create
-    if (!m_b2EC) {
-        if (m_n2A4 < 0 && target) {
+    STAB_DO(if (m_bCreated && !m_pSound && g_bSoundOK) m_bCreated = false)     // A2-CPK-05: GE-06 marked it created without a device; the device has appeared since (SoundSystemInit retries): one more Create
+    if (!m_bCreated) {
+        if (m_nSiblings < 0 && target) {
             int n = 0;
             for (sController *c = ((sObject *)target)->controllers; c && c != this; c = (sController *)c->next)
                 if (c->IsKindOf(SOUNDSOURCE_CLASSID))   // the controllers before this one (1.4b stops at this)
                     n++;
-            m_n2A4 = n;
+            m_nSiblings = n;
         }
         if (!m_pSound) {
             unsigned int mask = m_nFlags;
@@ -549,27 +549,27 @@ void SoundSourceCtl::Action(float dt)
                     Trace("SND: Warning: [%s] not found in the library (%s)\n", SoundInfo::name, GetTargetName(this));
             }
             Create(waveName, is3D);
-            if (STAB_SEL((m_pSound && m_pSound->m_bValid) || (!g_bSoundOK && (m_b2EC = true)), m_pSound && m_pSound->m_bValid))     // GE-06: no sound device: no DirectSound retry (and no log line) every frame
+            if (STAB_SEL((m_pSound && m_pSound->m_bValid) || (!g_bSoundOK && (m_bCreated = true)), m_pSound && m_pSound->m_bValid))     // GE-06: no sound device: no DirectSound retry (and no log line) every frame
                 return;
             Trace("SND: ERROR: [%s] sound not created (%s)\n", SoundInfo::name,
                   target && ((sObject *)target)->name ? ((sObject *)target)->name : "unassigned");
             return;
         }
-        m_b2EC = true;
+        m_bCreated = true;
     }
     if (dt < 0.0f)
         return;
-    if (m_b298 && !loop)
+    if (m_bFarStopped && !loop)
         return;
-    m_b2A2 = true;
+    m_bUpdated = true;
     CSSource *s = m_pSound;
     if (!s || !g_bSoundOK || !s->m_bValid)
         return;
-    int cnt = ++m_n2D8;
+    int cnt = ++m_nUpdates;
     if (m_nState == 0 && (cnt & ((1 << priority) - 1)) && doppler == 0.0f && s->m_bStreamed)
         return;
     if (m_nState != 0 || !(cnt & 3))
-        m_b290 = s->IsPlaying();
+        m_bPlaying = s->IsPlaying();
     if (m_nState == 1 && play)
         Play(true, loop);
     if (m_fDelay > 0.0f)
@@ -577,10 +577,10 @@ void SoundSourceCtl::Action(float dt)
     bool start = (m_nState == 2 || m_nState == 4) && m_fDelay <= 0.0f;
     if (m_nState == 3) {
         m_pSound->Stop();
-        m_b290 = false;
-        m_b298 = false;
+        m_bPlaying = false;
+        m_bFarStopped = false;
     }
-    if (start || m_b290 || m_b298) {
+    if (start || m_bPlaying || m_bFarStopped) {
         if (is3D && target) {
             Transform3D t = ((sObject *)target)->world;
             SMicrophone *best = 0;
@@ -600,38 +600,38 @@ void SoundSourceCtl::Action(float dt)
                 MulTransform(&t, &t, &best->m_xform);
             float r = maxRadius * 0.1f;
             bool far = bestd > r * r;
-            if (m_b298 && !far && loop) {
+            if (m_bFarStopped && !far && loop) {
                 start = true;
-                m_b290 = false;
-                m_b298 = false;
+                m_bPlaying = false;
+                m_bFarStopped = false;
             }
-            if (!m_b298 && far) {
+            if (!m_bFarStopped && far) {
                 m_pSound->Stop();
                 start = false;
-                m_b290 = false;
-                m_b298 = true;
+                m_bPlaying = false;
+                m_bFarStopped = true;
                 m_nState = 0;
             }
             if (far)
-                m_b2D0 = false;
+                m_bPosValid = false;
             else {
                 m_pSound->SetPosition(t.t[0] * 10.0f, t.t[1] * 10.0f, t.t[2] * 10.0f);
                 if (doppler != 0.0f) {
-                    float f = doppler / m_f2D4 * 10.0f;
-                    if (m_b2D0)
+                    float f = doppler / m_fPrevDt * 10.0f;
+                    if (m_bPosValid)
                         m_pSound->SetVelocity((t.t[0] - m_vPos[0]) * f, (t.t[1] - m_vPos[1]) * f,
                                               (t.t[2] - m_vPos[2]) * f);
                     m_vPos[0] = t.t[0];
                     m_vPos[1] = t.t[1];
                     m_vPos[2] = t.t[2];
-                    m_b2D0 = true;
+                    m_bPosValid = true;
                 }
-                if (!m_b2D0)
+                if (!m_bPosValid)
                     m_pSound->SetVelocity(0, 0, 0);
-                m_f2D4 = Clamp(0.001f, 10.0f, dt);
+                m_fPrevDt = Clamp(0.001f, 10.0f, dt);
             }
         }
-        if (start && !m_b290) {
+        if (start && !m_bPlaying) {
             ApplyVolume();
             m_pSound->SetPitch(pitchVar != 0.0f ? RandRange(-pitchVar, pitchVar) + pitch : pitch);
             if (is3D)
@@ -640,16 +640,16 @@ void SoundSourceCtl::Action(float dt)
                 m_pSound->Play(loop);
             else
                 m_pSound->Restart(loop);
-            m_b290 = true;
+            m_bPlaying = true;
         }
     }
     if (m_nState != 2 || start)
         m_nState = 0;
-    if (m_b290)
+    if (m_bPlaying)
         m_pSound->Rewind(false, 1);
-    if (m_n29C > 0) {
-        m_n29C--;
-        m_pSound->SetVolume(m_fFinalVolume - m_n29C * 0.1f);
+    if (m_nRampSteps > 0) {
+        m_nRampSteps--;
+        m_pSound->SetVolume(m_fFinalVolume - m_nRampSteps * 0.1f);
     }
 }
 // FUNCTION: SOUND 0x1001dfe0

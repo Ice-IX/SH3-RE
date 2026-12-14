@@ -39,26 +39,26 @@ struct STorpTube
 };
 
 // A tube bank (bow, stern; 0x20 bytes).
-// A torpedo room: m_n0/m_p4 the storage places (torpedo prototypes, 0 = empty), then the load and
+// A torpedo room: m_nSlots/m_p4 the storage places (torpedo prototypes, 0 = empty), then the load and
 // transfer times, crew factor, damage value, the tube being loaded and the launch interval.
 struct STorpBank
 {
-    int    m_n0;
+    int    m_nSlots;
     union { char *m_p4; amun_Torpedo **m_ppSlots; };   // owned
     union { int m_n8; float m_fLoadTime; };            // +0x08
     union { int m_nC; float m_fTransferTime; };        // +0x0C
-    float *m_p10;                           // g_fSim108 (the crew factor)
-    float *m_p14;                           // g_fSimNullRef (the room's damage)
-    int    m_n18;                           // +0x18  the tube being loaded
+    float *m_pCrew;                         // g_fSim108 (the crew factor)
+    float *m_pDamage;                       // g_fSimNullRef (the room's damage)
+    int    m_nLoadingTube;                  // +0x18  the tube being loaded
     union { int m_n1C; float m_fLaunchWait; };         // +0x1C  the launch interval left
 };
 
 // 12 bytes.
-// An external reserve: m_n0 places, m_p4 the stored types, m_p8 each place's transfer progress
+// An external reserve: m_nPlaces places, m_p4 the stored types, m_p8 each place's transfer progress
 // (1 = just started, counts down to 0 when the torpedo is inside).
 struct STorpPair
 {
-    int    m_n0;
+    int    m_nPlaces;
     union { char *m_p4; amun_Torpedo **m_ppTypes; };   // owned: the stored types
     union { char *m_p8; float *m_pfProgress; };        // owned: each place's transfer progress
 };
@@ -80,37 +80,37 @@ public:
         int    m_n124[6];
         struct { float m_fGyro[2], m_fRunTime[2], m_fLimit[2]; };     // +0x124  TDC output per side: gyro angle, run time; the fore/aft launch points
     };
-    int        m_n13C;                      // +0x13C  "eject_effect" prototype
-    bool       m_b140, m_b141, m_b142;      // +0x140  "auto_open"; automatic reload; unlimited torpedoes
-    float      m_f144;                      // +0x144  1.2: "eject_time" (s)
-    int        m_n148;                      // +0x148  pending work: bit 0 reload/transfer, bit 1 launch
+    int        m_nEjectEffect;              // +0x13C  "eject_effect" prototype
+    bool       m_bAutoOpen, m_bAutoReload, m_bUnlimited; // +0x140  "auto_open"; automatic reload; unlimited torpedoes
+    float      m_fEjectTime;                // +0x144  1.2: "eject_time" (s)
+    int        m_nPending;                  // +0x148  pending work: bit 0 reload/transfer, bit 1 launch
 
     wpn_SubTorpedoSys(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_pTubes = 0;
         m_nTubes = 0;
         memset(m_Banks, 0, sizeof(m_Banks));
-        m_Banks[1].m_p10 = &g_fSim108;
-        m_Banks[0].m_p10 = &g_fSim108;
-        m_Banks[1].m_p14 = &g_fSimNullRef;
-        m_Banks[0].m_p14 = &g_fSimNullRef;
+        m_Banks[1].m_pCrew = &g_fSim108;
+        m_Banks[0].m_pCrew = &g_fSim108;
+        m_Banks[1].m_pDamage = &g_fSimNullRef;
+        m_Banks[0].m_pDamage = &g_fSimNullRef;
         memset(m_Pairs, 0, sizeof(m_Pairs));
         memset(m_n10C, 0, 0x30);
-        m_b140 = true;
-        m_b141 = true;
+        m_bAutoOpen = true;
+        m_bAutoReload = true;
         m_fTorpSpeed = 15.4499807f;
         m_fDepth = 4.0f;
-        m_n13C = 0;
-        m_b142 = false;
-        m_f144 = 1.2f;
-        m_n148 = 0;
+        m_nEjectEffect = 0;
+        m_bUnlimited = false;
+        m_fEjectTime = 1.2f;
+        m_nPending = 0;
     }
     wpn_SubTorpedoSys(wpn_SubTorpedoSys &other);                           // 0x10011d70
     virtual ~wpn_SubTorpedoSys();                                          // 0x10011f60, ??_G 0x10011d50
     // The tube's compartment is flooded (its damage value over 0.6).   // our name
     bool TubeFlooded(int i)                           // 0x10011490 (3 callers)
     {
-        return m_bMaster && *m_pTubes[i].m_pRoom->m_pA4 > 0.6f;
+        return m_bMaster && *m_pTubes[i].m_pRoom->m_pBoundDamage > 0.6f;
     }
     virtual unsigned int GetClassID() { return SUBTORPEDOSYS_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SUBTORPEDOSYS_CLASSID || CSimAttached::IsKindOf(id); }

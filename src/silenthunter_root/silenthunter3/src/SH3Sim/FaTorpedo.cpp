@@ -34,8 +34,8 @@ ENG_ASSERT_OFFSET(amun_FaTorpedo, m_nLegs, 0x13c);
 amun_FaTorpedo::amun_FaTorpedo(sRuntimeInstance **list, sObject *owner) : amun_LuTorpedo(list, owner)
 {
     m_nType = 1;
-    m_f128 = 90.0f;
-    m_f130 = 90.0f;
+    m_fBaseCourse = 90.0f;
+    m_fLegAngle = 90.0f;
     m_nLegs = 2;
     m_pLegs = (float *)EngAlloc(8, 0, 0);
     m_pLegs[0] = 800.0f;
@@ -69,12 +69,12 @@ sRuntimeClass *amun_FaTorpedo::GetRuntimeClass()
 void amun_FaTorpedo::Set12C(float v)
 {
     float best = 3.402823466e+38f;
-    m_f12C = 0;
+    m_fLegLength = 0;
     for (int i = 0; i < m_nLegs; i++) {
         float d = (float)fabs(v - m_pLegs[i]);
         if (d < best) {
             best = d;
-            m_f12C = m_pLegs[i];
+            m_fLegLength = m_pLegs[i];
         }
     }
 }

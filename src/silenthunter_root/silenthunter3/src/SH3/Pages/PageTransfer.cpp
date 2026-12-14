@@ -164,7 +164,7 @@ void CPageTransfer::FillFlotillas()
 void CPageTransfer::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x15000000;
+    g_pGame->m_returnPage = 0x15000000;
     (*(MenuItem**)((char*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0) + 0x108))->m_state = 0;
     m_transfer->m_focusable = 0;
     FillFlotillas();

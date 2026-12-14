@@ -112,7 +112,7 @@ int AnimationControl::Play(char *name, int flags, float speed)
                 int type = *Prio(c);   // the template's +0x59 byte: what it drives (4 transform, 5 vertices, 6 texture coords, 7 visibility); Play also uses it as a chain counter
                 switch (type) {
                 case 4: c = (sKeyController *)c->Clone(); c->Assign(&o->local, &o->local.flag, NULL); break;
-                case 5: STAB_DO(if (!o->geometry) continue) if (o->geometry) { c = (sKeyController *)c->Clone(); c->Assign(o->geometry->vertices, (bool *)&o->geometry->_unk_0xa4, NULL); } break;
+                case 5: STAB_DO(if (!o->geometry) continue) if (o->geometry) { c = (sKeyController *)c->Clone(); c->Assign(o->geometry->vertices, (bool *)&o->geometry->verticesChanged, NULL); } break;
                 case 6: STAB_DO(if (!o->geometry) continue) if (o->geometry) { c = (sKeyController *)c->Clone(); c->Assign(o->geometry->texCoords, NULL, NULL); } break;   // COL-55: no geometry: skipped like an unknown type (not the template linked into NULL->controllers)
                 case 7: c = (sKeyController *)c->Clone(); c->Assign(&o->visible, NULL, NULL); break;
                 default: continue;
@@ -215,7 +215,7 @@ bool AnimationControl::IsPlaying()
 }
 // Seek / Step / Rewind act on every controller of the animation directly: Seek = reset and run
 // to time t, Step = advance by dt, Rewind = reset; each leaves the controllers stopped.  The
-// controller field +0x38 (meaning not established) is cleared for the call and restored.
+// controllers' enableFlag (+0x38) is cleared for the call, so they run unconditionally, and restored.
 // FUNCTION: ANIM 0x100011b0
 bool AnimationControl::Seek(Animation *anim, float t)
 {
@@ -223,12 +223,12 @@ bool AnimationControl::Seek(Animation *anim, float t)
         return false;
     for (AnimNode *n = anim->m_pNodes; n; n = (AnimNode *)n->next)
         if (n->m_pTarget) {
-            int save = n->m_pCtl->_unk_0x38;
-            n->m_pCtl->_unk_0x38 = 0;
+            int save = n->m_pCtl->enableFlag;
+            n->m_pCtl->enableFlag = 0;
             n->m_pCtl->Reset();
             n->m_pCtl->Action(t);
             n->m_pCtl->Stop();
-            n->m_pCtl->_unk_0x38 = save;
+            n->m_pCtl->enableFlag = save;
         }
     return true;
 }
@@ -239,12 +239,12 @@ bool AnimationControl::Step(Animation *anim, float dt)
         return false;
     for (AnimNode *n = anim->m_pNodes; n; n = (AnimNode *)n->next)
         if (n->m_pTarget) {
-            int save = n->m_pCtl->_unk_0x38;
-            n->m_pCtl->_unk_0x38 = 0;
+            int save = n->m_pCtl->enableFlag;
+            n->m_pCtl->enableFlag = 0;
             n->m_pCtl->running = true;
             n->m_pCtl->Action(dt);
             n->m_pCtl->Stop();
-            n->m_pCtl->_unk_0x38 = save;
+            n->m_pCtl->enableFlag = save;
         }
     return true;
 }
@@ -255,10 +255,10 @@ void AnimationControl::Rewind(Animation *anim)
         return;
     for (AnimNode *n = anim->m_pNodes; n; n = (AnimNode *)n->next)
         if (n->m_pTarget) {
-            int save = n->m_pCtl->_unk_0x38;
-            n->m_pCtl->_unk_0x38 = 0;
+            int save = n->m_pCtl->enableFlag;
+            n->m_pCtl->enableFlag = 0;
             n->m_pCtl->Reset();
-            n->m_pCtl->_unk_0x38 = save;
+            n->m_pCtl->enableFlag = save;
         }
 }
 // Length = time of the main controller's last key (for a group controller, class 0x17, its

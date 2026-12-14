@@ -22,16 +22,16 @@ public:
     bool  m_bInit;                  // +0x40
     float m_fRadius;                // +0x44  "Radius"
     char  m_szModel[0x40];          // +0x48  "Model" (CStrProp, 0x20 used by the property)
-    int   m_n88;                    // +0x88  the last position (m_n88..m_n90)
-    int   m_n8C;                    // +0x8C
-    int   m_n90;                    // +0x90
+    int   m_nLastX;                 // +0x88  (float) the last position
+    int   m_nLastY;                 // +0x8C
+    int   m_nLastZ;                 // +0x90
     sObject *m_pModel;              // +0x94
     sObject *m_pOwner;              // +0x98
 
     inline RestrictMovement(sRuntimeInstance **list, sObject *owner) : sController(list)
     {
         m_bInit = false; m_fRadius = 0; m_pModel = 0; m_szModel[0] = 0; m_pOwner = owner;
-        m_n90 = 0; m_n8C = 0; m_n88 = 0;
+        m_nLastZ = 0; m_nLastY = 0; m_nLastX = 0;
     }
     RestrictMovement(RestrictMovement &other);
     virtual ~RestrictMovement() {}
@@ -104,7 +104,7 @@ RestrictMovement::RestrictMovement(RestrictMovement &other) : sController(other)
     m_pModel = other.m_pModel;
     m_pOwner = other.m_pOwner;
     strcpy(m_szModel, other.m_szModel);
-    m_n90 = 0; m_n8C = 0; m_n88 = 0;
+    m_nLastZ = 0; m_nLastY = 0; m_nLastX = 0;
 }
 
 // Pushes the object out of the model's mesh (up to four steps).
@@ -148,7 +148,7 @@ void RestrictMovement::Push(float *sphere)
 void RestrictMovement::Action(float dt)
 {
     sObject *obj = (sObject *)target;
-    float *last = (float *)&m_n88;
+    float *last = (float *)&m_nLastX;
     if (!m_bInit) {
         sStdNameFinder finder(m_szModel);
         if (m_pOwner)

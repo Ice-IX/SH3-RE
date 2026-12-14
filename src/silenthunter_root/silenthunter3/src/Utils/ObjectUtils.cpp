@@ -98,7 +98,7 @@ int CFullHSweepFinder::Message(int msg, unsigned int p1, unsigned int p2)
         return r;
     if ((m_nMode & 8) && (r = (int)((sAutoList *)obj->controllers)->Sweep(m_pFinder, m_nFlags)) != 0)
         return r;
-    if ((m_nMode & 0x10) && (r = (int)((sAutoList *)obj->_unk_0xa0)->Sweep(m_pFinder, m_nFlags)) != 0)
+    if ((m_nMode & 0x10) && (r = (int)((sAutoList *)obj->renderControllers)->Sweep(m_pFinder, m_nFlags)) != 0)
         return r;
     return 0;
 }
@@ -125,7 +125,7 @@ void FadeObject(sObject *obj, float alpha)
             {
                 if (obj->geometry->materials[i]->refcount > 1)
                     obj->geometry->ReplaceMaterial(i, (sMaterial *)obj->geometry->materials[i]->Clone());
-                obj->geometry->materials[i]->_unk_0xa4 = true;
+                obj->geometry->materials[i]->transparent = true;
                 Quat color;
                 obj->geometry->materials[i]->GetColor(&color);
                 color.w = alpha;

@@ -114,7 +114,7 @@ sController *FindController(unsigned int id, sObject *obj, bool bRunning)
 {
     for (; obj; obj = obj->parent) {
         sController *c;
-        for (c = (sController *)obj->_unk_0xa0; c; c = (sController *)c->next)
+        for (c = (sController *)obj->renderControllers; c; c = (sController *)c->next)
             if (c->IsKindOf(id) && (!bRunning || c->running))
                 return c;
         for (c = obj->controllers; c; c = (sController *)c->next)

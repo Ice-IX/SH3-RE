@@ -96,19 +96,19 @@ ShipWake::ShipWake(sRuntimeInstance **list, sRuntimeInstance *root) : sRenderCon
     m_fFollowShipV = 0.25f;
     m_pVertices = 0;
     m_pObject = 0;
-    m_start.left.m_f0 = 0;
-    m_start.left.m_f4 = 0;
+    m_start.left.m_fU0 = 0;
+    m_start.left.m_fU1 = 0;
     m_start.left.m_vStartPosition[0] = 0;
     m_start.left.m_vStartPosition[1] = 0;
-    m_start.right.m_f0 = 1.0f;
-    m_start.right.m_f4 = 1.0f;
+    m_start.right.m_fU0 = 1.0f;
+    m_start.right.m_fU1 = 1.0f;
     m_start.right.m_vStartPosition[0] = 1.0f;
     m_start.right.m_vStartPosition[1] = 0;
     if (root && root->GetClassID() == GAMEROOT_CLASSID) {
         m_pRoot = root;
-        m_p78 = ((CGameSim *)root)->m_loader->root;
+        m_pLoaderRoot = ((CGameSim *)root)->m_loader->root;
     } else {
-        m_p78 = 0;
+        m_pLoaderRoot = 0;
         m_pRoot = 0;
     }
     m_fFadeInSpeed = 0.1f;
@@ -160,7 +160,7 @@ ShipWake::ShipWake(ShipWake &other) : sRenderController(other)
     m_pVertices = 0;
     m_pObject = 0;
     m_start = other.m_start;
-    m_p78 = other.m_p78;
+    m_pLoaderRoot = other.m_pLoaderRoot;
     strcpy(m_szWakeTexture, other.m_szWakeTexture);
     m_bEmitting = other.m_bEmitting;
     m_fMinHeight = other.m_fMinHeight;
@@ -254,7 +254,7 @@ void ShipWake::Action(float dt)
         }
         m_pObject = new(__FILE__, __LINE__) sObject(&((CGameSim *)m_pRoot)->m_water, new(__FILE__, __LINE__) sGeometry(0), 0);
         ShipWakeRender *render =
-            new(__FILE__, __LINE__) ShipWakeRender((sRuntimeInstance **)&m_pObject->_unk_0xa0, m_pRoot);
+            new(__FILE__, __LINE__) ShipWakeRender((sRuntimeInstance **)&m_pObject->renderControllers, m_pRoot);
         render->Assign(m_pObject, 0, 0);
         render->Reset();
         render->m_fScale[0] = m_fLayerTextureSize[0];
@@ -278,15 +278,15 @@ void ShipWake::Action(float dt)
         g->numFaces = 2 * m_nMaxWakeQuads;
         g->vertices = (float (*)[3])EngAlloc(g->numVertices * 12, __FILE__, __LINE__);
         g->faceIndices = (int (*)[3])EngAlloc(g->numFaces * 12, __FILE__, __LINE__);
-        g->_unk_0x64 = EngAlloc(g->numVertices * 4, __FILE__, __LINE__);
+        g->vertexColors = EngAlloc(g->numVertices * 4, __FILE__, __LINE__);
         g->numMaterials = 1;
         g->faceFlags = (unsigned char *)EngAlloc(g->numFaces, __FILE__, __LINE__);
         memset(g->faceFlags, 0, g->numFaces);
         g->materials = (sMaterial **)EngAlloc(sizeof(sMaterial *), __FILE__, __LINE__);
         g->materials[0] = new(__FILE__, __LINE__) sMaterial(0xFFFFFFFF, 0, 0, 0, 0, 0, 0, 0);
         g->materials[0]->refcount++;
-        g->materials[0]->_unk_0xa4 = false;
-        g->materials[0]->_unk_0xa7 = true;
+        g->materials[0]->transparent = false;
+        g->materials[0]->alphaTest = true;
         g->materials[0]->textures[2] = wakeTex;
         if (wakeTex)
             wakeTex->refcount++;
@@ -313,7 +313,7 @@ void ShipWake::Action(float dt)
             g->vertices[v][0] = v * 0.01f;
             g->vertices[v][1] = 0;
             g->vertices[v][2] = 0;
-            ((unsigned int *)g->_unk_0x64)[v] = 0xFFFFFFFF;
+            ((unsigned int *)g->vertexColors)[v] = 0xFFFFFFFF;
             ((float (*)[2])g->texCoords)[v][0] = 0;
             ((float (*)[2])g->texCoords)[v][1] = 0;
         }
@@ -440,8 +440,8 @@ void ShipWake::Action(float dt)
             if ((m_nFirst -= 2) < 0)
                 m_nFirst += 2 * m_nMaxWakeQuads + 2;
             ShipWakeVertex *v = &m_pVertices[m_nFirst];
-            v[0].u0 = m_start.left.m_f0;
-            v[0].u1 = m_start.left.m_f4;
+            v[0].u0 = m_start.left.m_fU0;
+            v[0].u1 = m_start.left.m_fU1;
             v[0].age = 0;
             v[0].alpha = alpha * m_fOpacity;
             float x = m_start.left.m_vStartPosition[0], z = m_start.left.m_vStartPosition[1];
@@ -450,8 +450,8 @@ void ShipWake::Action(float dt)
             v[0]._unk_0x8[0] = 0;
             v[0]._unk_0x8[1] = 0;
             m_nQuads++;
-            v[1].u0 = m_start.right.m_f0;
-            v[1].u1 = m_start.right.m_f4;
+            v[1].u0 = m_start.right.m_fU0;
+            v[1].u1 = m_start.right.m_fU1;
             v[1].age = 0;
             v[1].alpha = alpha * m_fOpacity;
             x = m_start.right.m_vStartPosition[0];
@@ -490,7 +490,7 @@ void ShipWake::Action(float dt)
         return;
     }
     // the layers' texture animation
-    ShipWakeRender *render = (ShipWakeRender *)m_pObject->_unk_0xa0;
+    ShipWakeRender *render = (ShipWakeRender *)m_pObject->renderControllers;
     for (int l = 0; l < 4; l++) {
         int a = (int)floor(m_fLayerFrame[l]);
         m_fLayerFrame[l] += dt * m_fLayerSpeed[l];
@@ -560,7 +560,7 @@ void ShipWake::Action(float dt)
         // the water height under the vertex (the root's 65x65 wave grid)
         CGameSim *root = (CGameSim *)m_pRoot;
         float sx = 1.0f / (root->m_water.m_sea.m_heightScale * 3.0f);    // P4b: sx first, then sz (the original's order)
-        float sz = 1.0f / (root->m_water.m_sea.m_18 * 3.0f); float fx = sx * x + 0.5f;
+        float sz = 1.0f / (root->m_water.m_sea.m_scaleZ * 3.0f); float fx = sx * x + 0.5f;
         fx = (fx - (float)floor(fx)) * 64.0f;
         float fz = sz * z + 0.5f;
         fz = (fz - (float)floor(fz)) * 64.0f;
@@ -572,10 +572,10 @@ void ShipWake::Action(float dt)
         float *h0 = grid[iz * 65 + ix];
         float *h1 = grid[iz * 65 + ix + 65];
         g->vertices[i][1] = (((1.0f - fx) * h1[1] + fx * h1[4]) * fz +
-                             (1.0f - fz) * ((1.0f - fx) * h0[1] + fx * h0[4])) * root->m_water.m_sea.m_14;
+                             (1.0f - fz) * ((1.0f - fx) * h0[1] + fx * h0[4])) * root->m_water.m_sea.m_scaleY;
         g->vertices[i][0] = x;
         g->vertices[i][2] = z;
-        ((unsigned int *)g->_unk_0x64)[i] = (int)(v->alpha * 255.0f) << 24 | 0xFFFFFF;
+        ((unsigned int *)g->vertexColors)[i] = (int)(v->alpha * 255.0f) << 24 | 0xFFFFFF;
     }
     g->center[1] = 0;
     g->center[0] = (maxX + minX) * 0.5f;

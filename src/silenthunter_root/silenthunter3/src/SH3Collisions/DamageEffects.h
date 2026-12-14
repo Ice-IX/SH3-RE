@@ -28,7 +28,7 @@ public:
     float         m_vDir[3];        // +0x9C
     float        *m_pLevels;        // +0xA8
     int           m_nState;         // +0xAC
-    int           m_nB0;            // +0xB0
+    int           m_nSeed;          // +0xB0  the received sinking seed (CDamageObjMessage)
     float         m_fSendTimer;     // +0xB4
 
     DamageEffects(sRuntimeInstance **list, unsigned int owner, int);

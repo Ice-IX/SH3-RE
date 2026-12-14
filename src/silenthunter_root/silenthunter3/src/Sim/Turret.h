@@ -32,12 +32,12 @@ public:
 };
 
 // A rotation axis (28 bytes): angle, speed and limits.
-// By their use in Turret.cpp (radians): m_f4 the offset of the model part's own zero, m_f8 the
-// rest angle that ordered angles are relative to, m_fC the ordered angle before clamping, m_f10
-// the clamped target angle, m_f14 the current angle; m_f0 the start angle.
+// By their use in Turret.cpp (radians): m_fZero the offset of the model part's own zero, m_fRest the
+// rest angle that ordered angles are relative to, m_fOrdered the ordered angle before clamping, m_fTarget
+// the clamped target angle, m_fAngle the current angle; m_fStart the start angle.
 struct STurretAxis
 {
-    float m_f0, m_f4, m_f8, m_fC, m_f10, m_f14;
+    float m_fStart, m_fZero, m_fRest, m_fOrdered, m_fTarget, m_fAngle;
     float m_fSpeed;                         // +0x18  deg/s ("speed"), rad/s after Init
 };
 
@@ -45,20 +45,20 @@ struct STurretAxis
 // A "Fire" sector: trav_min, trav_max, elev_min, elev_max (floats; deg, radians after Init).
 struct STurretRec
 {
-    int m_n0, m_n4, m_n8, m_nC;
+    int m_nTravMin, m_nTravMax, m_nElevMin, m_nElevMax;
 };
 
 // vftable 0x10036308 (28 slots), 0x11c bytes.
 class obj_Turret : public CSimAttached
 {
 public:
-    bool        m_bAC;                      // +0xAC  "Debug/show_restr"
-    float       m_fB0;                      // +0xB0  200: "Debug/restr_dist" (m)
-    char       *m_pB4;                      // +0xB4  owned; "Train" object name, the train sObject after Init
-    char       *m_pB8;                      // +0xB8  owned; "Barrel" object name, the barrel sObject after Init
-    int         m_nBC;                      // +0xBC  (a float) "Traverse/min" (deg; rad after Init)
-    float       m_fC0;                      // +0xC0  360: "Traverse/max"
-    float       m_fC4, m_fC8;               // +0xC4  -90, 90: "Elevation/min", "Elevation/max"
+    bool        m_bShowRestr;               // +0xAC  "Debug/show_restr"
+    float       m_fRestrDist;               // +0xB0  200: "Debug/restr_dist" (m)
+    char       *m_pTrain;                   // +0xB4  owned; "Train" object name, the train sObject after Init
+    char       *m_pBarrel;                  // +0xB8  owned; "Barrel" object name, the barrel sObject after Init
+    int         m_nTravMin;                 // +0xBC  (a float) "Traverse/min" (deg; rad after Init)
+    float       m_fTravMax;                 // +0xC0  360: "Traverse/max"
+    float       m_fElevMin, m_fElevMax;     // +0xC4  -90, 90: "Elevation/min", "Elevation/max"
     STurretAxis m_Yaw;                      // +0xCC  traverse
     STurretAxis m_Pitch;                    // +0xE8  elevation
     char       *m_pObj104[2];               // +0x104  owned; "anm_train"/"anm_human" names, then their animation parts

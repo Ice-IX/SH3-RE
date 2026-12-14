@@ -20,8 +20,8 @@ void CUnit::Init()
     m_pszCountry = 0;
     m_nSide = 0;
     m_nCommander = 0;
-    m_n64 = -1;
-    m_n68 = 0;
+    m_nCargoExt = -1;
+    m_nCargoInt = 0;
     m_nDate = 19380101;
     m_pszLoadout = 0;
     m_fHeading = 0.0f;
@@ -36,7 +36,7 @@ void CUnit::Init()
     m_nEntryTime = 0;
     m_nExitDate = 19451231;
     m_nExitTime = 0;
-    m_bb4 = false;
+    m_bEvolveFromEntryDate = false;
     m_bDockedShip = false;
     m_bPersistent = false;
     m_nPlayer = 0;
@@ -57,10 +57,10 @@ void CUnit::Save(void *f, char *sec)
     Ini(f)->SetPrivateProfileString(sec, "Origin", m_pszCountry, 0);
     Ini(f)->SetPrivateProfileInt(sec, "Side", m_nSide, 0);
     Ini(f)->SetPrivateProfileInt(sec, "Commander", m_nCommander, 0);
-    Ini(f)->SetPrivateProfileInt(sec, "CargoExt", m_n64, 0);
-    Ini(f)->SetPrivateProfileInt(sec, "CargoInt", m_n68, 0);
+    Ini(f)->SetPrivateProfileInt(sec, "CargoExt", m_nCargoExt, 0);
+    Ini(f)->SetPrivateProfileInt(sec, "CargoInt", m_nCargoInt, 0);
     Ini(f)->SetPrivateProfileInt(sec, "CfgDate", m_nDate, 0);
-    Ini(f)->SetPrivateProfileBool(sec, "DeleteOnLastWaypoint", m_ba0, 0);
+    Ini(f)->SetPrivateProfileBool(sec, "DeleteOnLastWaypoint", m_bDeleteOnLastWaypoint, 0);
     Ini(f)->SetPrivateProfileBool(sec, "DockedShip", m_bDockedShip, 0);
     if (m_pszLoadout)
         Ini(f)->SetPrivateProfileString(sec, "Loadout", m_pszLoadout, 0);
@@ -68,7 +68,7 @@ void CUnit::Save(void *f, char *sec)
     Ini(f)->SetPrivateProfileInt(sec, "GameEntryTime", m_nEntryTime, 0);
     Ini(f)->SetPrivateProfileInt(sec, "GameExitDate", m_nExitDate, 0);
     Ini(f)->SetPrivateProfileInt(sec, "GameExitTime", m_nExitTime, 0);
-    Ini(f)->SetPrivateProfileBool(sec, "EvolveFromEntryDate", m_bb4, 0);
+    Ini(f)->SetPrivateProfileBool(sec, "EvolveFromEntryDate", m_bEvolveFromEntryDate, 0);
     CMapPos::Save(f, sec);
     Ini(f)->SetPrivateProfileFloat(sec, "Heading", m_fHeading, 0);
     Ini(f)->SetPrivateProfileFloat(sec, "Speed", m_fSpeed, 0);
@@ -128,8 +128,8 @@ CUnit::CUnit(EUnitType type, char *origin, char *cls, char *name, EUnitSide side
     m_pszName = StrDup(name);
     m_nSide = side;
     m_nCommander = commander;
-    m_n64 = cargoExt;
-    m_n68 = cargoInt;
+    m_nCargoExt = cargoExt;
+    m_nCargoInt = cargoInt;
     m_dX = x;
     m_dZ = z;
     m_fY = y;
@@ -143,7 +143,7 @@ CUnit::CUnit(EUnitType type, char *origin, char *cls, char *name, EUnitSide side
     m_dReportTimer = -60.0;
     m_nCrewRating = crew;
     m_fRandomRadius = 0.0f;
-    m_ba0 = true;
+    m_bDeleteOnLastWaypoint = true;
     m_bDockedShip = false;
     m_bPersistent = false;
     m_nPlayer = 0;
@@ -188,17 +188,17 @@ void CUnit::Load(void *f, char *sec)
     m_pszCountry = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "Origin", "NULL"));
     m_nSide = Ini(f)->GetPrivateProfileInt(sec, "Side", 0);
     m_nCommander = Ini(f)->GetPrivateProfileInt(sec, "Commander", 0);
-    m_n64 = Ini(f)->GetPrivateProfileInt(sec, "CargoExt", -1);
-    m_n68 = Ini(f)->GetPrivateProfileInt(sec, "CargoInt", 0);
+    m_nCargoExt = Ini(f)->GetPrivateProfileInt(sec, "CargoExt", -1);
+    m_nCargoInt = Ini(f)->GetPrivateProfileInt(sec, "CargoInt", 0);
     m_nDate = Ini(f)->GetPrivateProfileInt(sec, "CfgDate", 19380101);
-    m_ba0 = Ini(f)->GetPrivateProfileBool(sec, "DeleteOnLastWaypoint", true);
+    m_bDeleteOnLastWaypoint = Ini(f)->GetPrivateProfileBool(sec, "DeleteOnLastWaypoint", true);
     m_bDockedShip = Ini(f)->GetPrivateProfileBool(sec, "DockedShip", false);
     m_pszLoadout = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "Loadout", 0));
     m_nEntryDate = Ini(f)->GetPrivateProfileInt(sec, "GameEntryDate", 19380101);
     m_nEntryTime = Ini(f)->GetPrivateProfileInt(sec, "GameEntryTime", 0);
     m_nExitDate = Ini(f)->GetPrivateProfileInt(sec, "GameExitDate", 19451231);
     m_nExitTime = Ini(f)->GetPrivateProfileInt(sec, "GameExitTime", 0);
-    m_bb4 = Ini(f)->GetPrivateProfileBool(sec, "EvolveFromEntryDate", false);
+    m_bEvolveFromEntryDate = Ini(f)->GetPrivateProfileBool(sec, "EvolveFromEntryDate", false);
     CMapPos::Load(f, sec);
     m_fHeading = Ini(f)->GetPrivateProfileFloat(sec, "Heading", 0.0f);
     m_fSpeed = Ini(f)->GetPrivateProfileFloat(sec, "Speed", 0.0f);
@@ -251,8 +251,8 @@ CUnit::CUnit(CUnit *o)
     m_pszName = StrDup(o->m_pszName);
     m_nSide = o->m_nSide;
     m_nCommander = o->m_nCommander;
-    m_n64 = o->m_n64;
-    m_n68 = o->m_n68;
+    m_nCargoExt = o->m_nCargoExt;
+    m_nCargoInt = o->m_nCargoInt;
     m_nDate = o->m_nDate;
     m_pszLoadout = StrDup(o->m_pszLoadout);
     m_fHeading = o->m_fHeading;
@@ -263,13 +263,13 @@ CUnit::CUnit(CUnit *o)
     m_dReportTimer = o->m_dReportTimer;
     m_nCrewRating = o->m_nCrewRating;
     m_fRandomRadius = o->m_fRandomRadius;
-    m_ba0 = o->m_ba0;
+    m_bDeleteOnLastWaypoint = o->m_bDeleteOnLastWaypoint;
     m_bDockedShip = o->m_bDockedShip;
     m_nEntryDate = o->m_nEntryDate;
     m_nEntryTime = o->m_nEntryTime;
     m_nExitDate = o->m_nExitDate;
     m_nExitTime = o->m_nExitTime;
-    m_bb4 = o->m_bb4;
+    m_bEvolveFromEntryDate = o->m_bEvolveFromEntryDate;
     CopyWPFromUnit(o);
 }
 

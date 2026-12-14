@@ -9,13 +9,13 @@ struct CCareerEntry : public sAutoList {
     CCareerEntry(int patrol, int a, int b) : sAutoList(NULL)
     {
         m_patrol = patrol;
-        m_10 = a;
-        m_14 = b;
+        m_type = a;
+        m_saveIdx = b;
     }
     virtual ~CCareerEntry() {} virtual unsigned int GetClassID() { return 0xffffffff; } virtual bool IsKindOf(unsigned int id) { return id == 0xffffffff || sVirtual::IsKindOf(id); }   // vftable 0x5230f8 slots 1/2: folded 0x4b7940 / 0x456ee0, as CReplayEntry (PageReplay.h)
     int m_patrol;                  // +0x0c  patrol index (0-based)
-    int m_10;                       // +0x10  entry type: 0 completed, 1 in progress, 2 career end, 3 save game, 6 war over
-    int m_14;                       // +0x14  save index for type 3, else -1
+    int m_type;                     // +0x10  entry type: 0 completed, 1 in progress, 2 career end, 3 save game, 6 war over
+    int m_saveIdx;                  // +0x14  save index for type 3, else -1
 };
 
 class CPageLoadCareer : public MenuPage {

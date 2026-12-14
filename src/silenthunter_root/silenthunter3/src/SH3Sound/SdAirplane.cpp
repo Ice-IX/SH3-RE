@@ -111,7 +111,7 @@ void SdAirplane::Action(float dt)
         if (m_pEngine && m_nState < 2) {
             if (SdShip(m_pEngine)->m_bStarted) {
                 if (m_fMaxRpm == 0.0f)
-                    m_fMaxRpm = SdShip(m_pEngine)->m_300.m_f14 * m_fRpmScale * 9.549297f;
+                    m_fMaxRpm = SdShip(m_pEngine)->m_Engine.m_fEngRpm * m_fRpmScale * 9.549297f;
                 m_fRpm = SdShip(m_pEngine)->m_pRecs->m_fRate * 9.549297f;
                 if (m_fRpm < 0.0f)
                     m_fRpm = -m_fRpm;

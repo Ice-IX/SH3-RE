@@ -100,7 +100,7 @@ CSimUnitBase::CSimUnitBase(sRuntimeInstance **list, sObject *owner) : CSimContro
     SimZero(m_vF);
     SimZero(m_vT);
     SimZero(m_vCenter);
-    m_nF0 = 0;
+    m_nLastDt = 0;
 }
 
 // FUNCTION: SH3SIM 0x10030340
@@ -116,7 +116,7 @@ CSimUnitBase::CSimUnitBase(CSimUnitBase &o) : CSimController(o)
     SimCopy(m_vF, o.m_vF);
     SimCopy(m_vT, o.m_vT);
     SimCopy(m_vCenter, o.m_vCenter);
-    m_nF0 = 0;
+    m_nLastDt = 0;
 }
 
 // FUNCTION: SH3SIM 0x10030490
@@ -247,7 +247,7 @@ int CSimUnitBase::Init()
     SimScale(m_Frame.t, obj->local.t, 10.0f);
     CSimUnitBase::SetState(m_Frame.t, *(SSimMat3 *)&obj->local, true, true);
     SimZero(m_vCenter);
-    m_nF0 = 0;
+    m_nLastDt = 0;
     return 0;
 }
 
@@ -260,7 +260,7 @@ int CSimUnitBase::Init()
 // FUNCTION: SH3SIM 0x10030b50
 void CSimUnitBase::Update(float dt)
 {
-    *(float *)&m_nF0 = dt;                  // the last frame time (Extensible reads it as a float)
+    *(float *)&m_nLastDt = dt;                  // the last frame time (Extensible reads it as a float)
     for (float rem = dt; rem > 0.0005f; rem -= dt) {
         float (&m)[3][3] = m_Frame.r.m;
         dt = rem < 0.033333335f ? rem : 0.033333335f;
@@ -374,9 +374,9 @@ int CSimUnitBase::Message(int msg, unsigned int p1, unsigned int p2)
 // FUNCTION: SH3SIM 0x100311f0
 CSimUnit::CSimUnit(CSimUnit &o) : CSimUnitBase(o)
 {
-    SimCopy(m_v10C, o.m_v10C);
-    SimCopy(m_v118, o.m_v118);
-    SimCopy(m_v124, o.m_v124);
+    SimCopy(m_vBoxMin, o.m_vBoxMin);
+    SimCopy(m_vBoxMax, o.m_vBoxMax);
+    SimCopy(m_vBoxSize, o.m_vBoxSize);
 }
 
 // The box comes from the target geometry's bounding box (scene units x 10 = metres).
@@ -387,9 +387,9 @@ int CSimUnit::Init()
     if (r)
         return r;
     sObject *obj = (sObject *)target;
-    SimScale(m_v10C, obj->geometry->bboxMin, 10.0f);
-    SimScale(m_v118, obj->geometry->bboxMax, 10.0f);
-    SetBox(m_v10C);
+    SimScale(m_vBoxMin, obj->geometry->bboxMin, 10.0f);
+    SimScale(m_vBoxMax, obj->geometry->bboxMax, 10.0f);
+    SetBox(m_vBoxMin);
     return 0;
 }
 
@@ -404,15 +404,15 @@ inline float SimBoxInertia(float a, float b)
 // FUNCTION: SH3SIM 0x100312f0
 void CSimUnit::SetBox(float *box)
 {
-    SimCopy(m_v10C, box);
-    SimCopy(m_v118, box + 3);
-    m_v124[0] = m_v118[0] - m_v10C[0];
-    m_v124[1] = m_v118[1] - m_v10C[1];
-    m_v124[2] = m_v118[2] - m_v10C[2];
+    SimCopy(m_vBoxMin, box);
+    SimCopy(m_vBoxMax, box + 3);
+    m_vBoxSize[0] = m_vBoxMax[0] - m_vBoxMin[0];
+    m_vBoxSize[1] = m_vBoxMax[1] - m_vBoxMin[1];
+    m_vBoxSize[2] = m_vBoxMax[2] - m_vBoxMin[2];
     m_I.Zero();
-    m_I.m[0][0] = SimBoxInertia(m_v124[2], m_v124[1]);
-    m_I.m[1][1] = SimBoxInertia(m_v124[2], m_v124[0]);
-    m_I.m[2][2] = SimBoxInertia(m_v124[1], m_v124[0]);
+    m_I.m[0][0] = SimBoxInertia(m_vBoxSize[2], m_vBoxSize[1]);
+    m_I.m[1][1] = SimBoxInertia(m_vBoxSize[2], m_vBoxSize[0]);
+    m_I.m[2][2] = SimBoxInertia(m_vBoxSize[1], m_vBoxSize[0]);
 }
 
 // The area of the box seen along the unit vector dir, counting only the part between the
@@ -422,15 +422,15 @@ void CSimUnit::SetBox(float *box)
 // FUNCTION: SH3SIM 0x100313f0
 float CSimUnit::GetWetArea(float *dir, float lo, float hi)
 {
-    float y0 = m_v10C[1] + m_Frame.t[1];
-    float y1 = SimClamp(y0 + m_v124[1], lo, hi);
+    float y0 = m_vBoxMin[1] + m_Frame.t[1];
+    float y1 = SimClamp(y0 + m_vBoxSize[1], lo, hi);
     y0 = SimClamp(y0, lo, hi);
     float h = y1 - y0;
     if (h <= 0)
         return 0;
-    float a = (1.0f - (float)fabs(dir[0])) * m_v124[0];
+    float a = (1.0f - (float)fabs(dir[0])) * m_vBoxSize[0];
     float b = (1.0f - (float)fabs(dir[1])) * h;
-    float c = (1.0f - (float)fabs(dir[2])) * m_v124[2];
+    float c = (1.0f - (float)fabs(dir[2])) * m_vBoxSize[2];
     return (a + b) * c + a * b;
 }
 

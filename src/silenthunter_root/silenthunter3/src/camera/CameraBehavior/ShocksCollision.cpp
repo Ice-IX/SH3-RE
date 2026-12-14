@@ -67,8 +67,8 @@ CShocksCollision::~CShocksCollision()
     }
 }
 
-// The gun controller (CANNON_CLASSID: SH3Sim's wpn_Cannon): its recoil. m_fRecoil == m_f168 (the countdown
-// just restarted) is the frame it fires; m_p158 the barrel.
+// The gun controller (CANNON_CLASSID: SH3Sim's wpn_Cannon): its recoil. m_fRecoil == m_fRecoilTime (the countdown
+// just restarted) is the frame it fires; m_pGunBarrel the barrel.
 #include "../../Sim/Cannon.h"
 
 // FUNCTION: CAMERABEHAVIOR 0x10009ac0
@@ -101,11 +101,11 @@ void CShocksCollision::Action(float dt)
         f[1] = 1.0f;
         f[2] = 0;
         wpn_Cannon *s = (wpn_Cannon *)m_pShocks;
-        if (s && s->m_fRecoil == s->m_f168 && s->m_p158) {
+        if (s && s->m_fRecoil == s->m_fRecoilTime && s->m_pGunBarrel) {
             float v[3];
-            ((sObject *)s->m_p158)->world.GetColumn(v, 2);
+            ((sObject *)s->m_pGunBarrel)->world.GetColumn(v, 2);
             VectorInverseRotate(v, obj->parent->world.m, v);
-            ScaleVector(v, v, -(m_fCoef * s->m_f168));
+            ScaleVector(v, v, -(m_fCoef * s->m_fRecoilTime));
             f[0] = v[0];
             f[1] = v[1] + 1.0f;
             f[2] = v[2];

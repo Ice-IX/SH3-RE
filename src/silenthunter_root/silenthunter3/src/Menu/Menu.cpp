@@ -28,7 +28,7 @@ extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSele
 #include "../game/GameSim.h"                              // CGameSim
 int GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)
 #include "RadioReports.h"
-#include "../SH3/Game.h"                                  // CGame (m_sim, m_ec)
+#include "../SH3/Game.h"                                  // CGame (m_sim, m_radioReports)
 #include "../Mission/RadarStation.h"
 #include "../Mission/SonarStation.h"
 #include "../Mission/SubTargeting.h"
@@ -202,14 +202,14 @@ void CMenu::Update()
 
     CSubTargeting *sub = g_pSubWeapon;
     unit_Submarine *own = (unit_Submarine *)sub->GetSelectionB();
-    SetCommandColor(0xae, (sim->m_gameInfo->m_1da484 || own->m_478.m_f8 / own->m_478.m_f4 < 0.01f) ? 0 : 1);   // Emergency_surface: off below 1% of the air's max pressure
+    SetCommandColor(0xae, (sim->m_gameInfo->m_1da484 || own->m_Air.m_fPressure / own->m_Air.m_fMaxPressure < 0.01f) ? 0 : 1);   // Emergency_surface: off below 1% of the air's max pressure
     SetCommandColor(0xac, (own->m_pDecoys && own->m_pDecoys->m_nBolds > 0) ? 1 : 0);   // Deploy_decoys: while decoys are left
     // Propulsion_standard / _recharge (0x87 / 0x88), Silent running on / off (0x8c / 0x8d),
     // Rise / Lower snorkel (0x89 / 0x8a: only with a snorkel, m_pParts[5])
 
-    int active = (own->m_370.m_n20 == 2 || own->m_370.m_n24 == 2) ? 1 : 0;
+    int active = (own->m_Motors.m_n20 == 2 || own->m_Motors.m_n24 == 2) ? 1 : 0;
     int color = 1;
-    if (own->m_pRecs->m_pOwner != &own->m_300) {
+    if (own->m_pRecs->m_pOwner != &own->m_Engine) {
         color = 0;
         active = 0;
     }
@@ -228,7 +228,7 @@ void CMenu::Update()
     if (own->m_pParts[5]) {
         color = 1;
         hiColor = 3;
-        active = own->m_pParts[5]->m_fB4 == 1.0f ? 0 : 1;
+        active = own->m_pParts[5]->m_fWanted == 1.0f ? 0 : 1;
     }
     {
         int cmds[] = { 0x89, 0x8a };
@@ -274,11 +274,11 @@ void CMenu::Update()
     }
     {
         int cmds[] = { 0x105, 0x106, 0x107 };
-        SetCommandsColor(cmds, 3, weap, orders->m_n0c, hiColor);
+        SetCommandsColor(cmds, 3, weap, orders->m_nAirTarget, hiColor);
     }
     {
         int cmds[] = { 0x108, 0x109 };
-        SetCommandsColor(cmds, 2, weap, orders->m_n10, hiColor);
+        SetCommandsColor(cmds, 2, weap, orders->m_nAllTargets, hiColor);
     }
     SetCommandColor(0x10b, nav);                                // Man_the_deck_gun
     SetCommandColor(0x10c, weap);                               // Man_the_flak_gun
@@ -288,7 +288,7 @@ void CMenu::Update()
     SetCommandColor(0xe9, (!GetGameplaySettings()->m_bSwitch[16] && g_pSourceContact) ? 1 : 0);
     SetCommandColor(0xea, (!GetGameplaySettings()->m_bSwitch[16] && g_pSourceContact) ? 1 : 0);
 
-    int report = g_pGame->m_ec->HasPendingReport() ? 1 : 0;
+    int report = g_pGame->m_radioReports->HasPendingReport() ? 1 : 0;
     SetCommandColor(0x115, report);                             // Send_contact_report
     SetCommandColor(0x116, report);                             // Send_patrol_report
 

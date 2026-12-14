@@ -63,9 +63,9 @@ void MeshAnimation::Action(float dt)
         if (c && c->target != g->vertices) c->target = g->vertices;
     }
     if (!g->drawList) {
-        bool mod = ((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, 0x180FF4A7, 0) != 0;   // the render controllers (BumpMap)
-        if (!g->_unk_0x64 && mod)
-            g->_unk_0x64 = EngAlloc(g->numFaces << 2, __FILE__, __LINE__);
+        bool mod = ((sRuntimeInstance *)obj->renderControllers)->FindByID(0, 0x180FF4A7, 0) != 0;   // the render controllers (BumpMap)
+        if (!g->vertexColors && mod)
+            g->vertexColors = EngAlloc(g->numFaces << 2, __FILE__, __LINE__);
         sGeometry *src = g->source;
         g->source = 0;
         g->CreateDrawList(true, true, false, true);
@@ -73,15 +73,15 @@ void MeshAnimation::Action(float dt)
         m_pAnim = (void *)g->drawList;
         if (!mod) {
             Remove();
-            Link((sAutoList **)&obj->_unk_0xa0);   // becomes a render controller of the object
+            Link((sAutoList **)&obj->renderControllers);   // becomes a render controller of the object
         }
     }
     for (sController *c = (sController *)obj->geometry->controllers; c; c = (sController *)c->next)
-        c->_unk_0x38 = 0;
-    if (obj->_unk_0xb0 && obj->geometry->_unk_0xa4) {
+        c->enableFlag = 0;
+    if (obj->inView && obj->geometry->verticesChanged) {
         ComputeNormals(obj->geometry);
         obj->geometry->UpdateDrawList(0, 0xFFFFFFFF, true);
-        obj->geometry->_unk_0xa4 = 0;
+        obj->geometry->verticesChanged = 0;
     }
 }
 

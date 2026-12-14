@@ -14,7 +14,7 @@ struct SeaComplex
 };
 
 // The mesh the waves are written to is the water object's sGeometry: vertices, normals, materials[0] (the normal
-// map in textures[0]'s pixels; the foam in textures[2] / [3]) and _unk_0x64, a colour per vertex (the foam alpha).
+// map in textures[0]'s pixels; the foam in textures[2] / [3]) and vertexColors, a colour per vertex (the foam alpha).
 // Wave simulation (vtable 0x530744, emitted by WaterObject.cpp; size 0x9c).
 class CSeaWaves
 {
@@ -32,29 +32,29 @@ public:
     sGeometry *m_mesh;        // +0x0c output mesh (set by CWaterObject)
     // Uses below are from WaterObject.cpp (tile = one copy of the periodic wave patch).
     float m_heightScale;    // +0x10 despite the name: x size factor of a tile (tile width = 3 * this, scene units)
-    float m_14;             // +0x14 vertical scale of the wave heights (GetHeight, foam, normals' y)
-    float m_18;             // +0x18 z size factor of a tile (tile depth = 3 * this)
+    float m_scaleY;         // +0x14 EnvData ScaleY: vertical scale of the wave heights (GetHeight, foam, normals' y)
+    float m_scaleZ;         // +0x18 EnvData ScaleZ: z size factor of a tile (tile depth = 3 * this)
     float m_1c;             // +0x1c vertex shader constant c1.w (meaning unknown)
-    float m_20;             // +0x20 bump map tiling, x
-    float m_24;             // +0x24 bump map tiling, z
-    float m_normalScale;    // +0x28 normal scaling (normals' y, shader c10.z with m_2c)
-    float m_2c;             // +0x2c
-    float m_30;             // +0x30 water colour A (r, g, b, a = m_30..m_3c): pixel c1 above water, c0 below
-    float m_34;             // +0x34
-    float m_38;             // +0x38
-    float m_3c;             // +0x3c
-    float m_40;             // +0x40 water colour B (m_40..m_4c): pixel c0 above water, c1 below
-    float m_44;             // +0x44
-    float m_48;             // +0x48
-    float m_4c;             // +0x4c
-    float m_50;             // +0x50 specular exponent above water (shader c8.z)
-    float m_54;             // +0x54 specular exponent under water
-    unsigned char m_58;     // +0x58 fill byte of the bump map at Reset
-    float m_5c;             // +0x5c distance-drop radius: tiles drop by d^2 / (2 * m_5c) (presumably the earth's curvature)
-    float m_60;             // +0x60 bump-env luminance scale / colour alpha (c0.a)
-    float m_64;             // +0x64 bump-env luminance offset / colour alpha (c1.a)
-    float m_68;             // +0x68 bump-env matrix scale (* 0.1)
-    float m_6c;             // +0x6c bump scroll speed factor
+    float m_bumpU;          // +0x20 bump map tiling, x (EnvData BumpU)
+    float m_bumpV;          // +0x24 bump map tiling, z (EnvData BumpV)
+    float m_normalScale;    // +0x28 normal scaling (normals' y, shader c10.z with m_scaleNormal)
+    float m_scaleNormal;    // +0x2c EnvData ScaleNormal
+    float m_lightColorR;    // +0x30 water colour A, EnvData LightColor (r, g, b, a): pixel c1 above water, c0 below
+    float m_lightColorG;    // +0x34
+    float m_lightColorB;    // +0x38
+    float m_lightColorA;    // +0x3c
+    float m_darkColorR;     // +0x40 water colour B, EnvData DarkColor: pixel c0 above water, c1 below
+    float m_darkColorG;     // +0x44
+    float m_darkColorB;     // +0x48
+    float m_darkColorA;     // +0x4c
+    float m_fresnel;        // +0x50 EnvData Fresnel: specular exponent above water (shader c8.z)
+    float m_fresnelUW;      // +0x54 EnvData FresnelUW: specular exponent under water
+    unsigned char m_waterOpacity; // +0x58 EnvData WaterOpacity: fill byte of the bump map at Reset
+    float m_earthRadius;    // +0x5c EnvData EarthRadius: tiles drop by d^2 / (2 * m_earthRadius)
+    float m_reflIntensity;  // +0x60 EnvData ReflIntensity: bump-env luminance scale / colour alpha (c0.a)
+    float m_reflBias;       // +0x64 EnvData ReflBias: bump-env luminance offset / colour alpha (c1.a)
+    float m_reflDeformation; // +0x68 EnvData ReflDeformation: bump-env matrix scale (* 0.1)
+    float m_bumpScrollSpeed; // +0x6c bump scroll speed factor
     float m_amplitude;      // +0x70 Phillips constant A (default 256)
     float m_windSpeed;      // +0x74 V in L = V^2 / g (default 10; m/s presumably)
     float m_smallWaves;     // +0x78 small-wave suppression factor
@@ -75,12 +75,12 @@ public:
     void Update(sGeometry *mesh, float dt, bool night, float scale);  // 0x505240
 
     bool m_enabled;         // +0x00
-    float m_04;             // +0x04 foam build-up rate factor
-    float m_08;             // +0x08 (unknown)
+    float m_buildUpRate;    // +0x04 foam build-up rate factor
+    float m_decreaseRate;   // +0x08 SEnvMgr FoamDecreaseSpeed
     float m_minSlope;       // +0x0c crest threshold range, in units of 1.5 (see SeaFoam.cpp)
     float m_maxSlope;       // +0x10
-    float m_14;             // +0x14 (unknown, default 40)
-    float m_18;             // +0x18 (unknown)
+    float m_textureScale;   // +0x14 SEnvMgr FoamTextureScale (default 40)
+    float m_maskTextureScale; // +0x18 SEnvMgr FoamMaskTextureScale
     unsigned int m_dayColor;    // +0x1c foam colour 0xAARRGGBB (written as the vertex colour)
     unsigned int m_nightColor;  // +0x20
     float m_minWind;        // +0x24 no foam below this wind speed

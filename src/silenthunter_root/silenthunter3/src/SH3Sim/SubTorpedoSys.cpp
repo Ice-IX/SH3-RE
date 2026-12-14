@@ -62,9 +62,9 @@ static wpn_SubTorpedoSysClass s_SubTorpedoSysClass;
 wpn_SubTorpedoSysClass::wpn_SubTorpedoSysClass()
 {
     ExportClass("wpn_SubTorpedoSys", "wpn_SubTorpedoSys Render Controller.", (RuntimeCategory)1000,
-        new CCopyProp("auto_open", "bool", "Automatically open the tube doors before torpedo launch.", (void *)offsetof(wpn_SubTorpedoSys, m_b140), 1,
-        new CCopyProp("eject_time", "float", "Torpedo evacuating time [s].", (void *)offsetof(wpn_SubTorpedoSys, m_f144), 4,
-        new CInstanceProp("eject_effect", "object", "The torpedo's eject effect.", (void *)offsetof(wpn_SubTorpedoSys, m_n13C),
+        new CCopyProp("auto_open", "bool", "Automatically open the tube doors before torpedo launch.", (void *)offsetof(wpn_SubTorpedoSys, m_bAutoOpen), 1,
+        new CCopyProp("eject_time", "float", "Torpedo evacuating time [s].", (void *)offsetof(wpn_SubTorpedoSys, m_fEjectTime), 4,
+        new CInstanceProp("eject_effect", "object", "The torpedo's eject effect.", (void *)offsetof(wpn_SubTorpedoSys, m_nEjectEffect),
             (sRuntimeInstance **)sObject::globallist, 0, 0,
         new CListProp("Tubes", "The submarine's torpedo tubes.", (void *)offsetof(wpn_SubTorpedoSys, m_pTubes), (void *)offsetof(wpn_SubTorpedoSys, m_nTubes), 56,
             new CGroupProp("", "", 0,
@@ -90,9 +90,9 @@ wpn_SubTorpedoSysClass::wpn_SubTorpedoSysClass()
                     new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, 4,0),
                 new CCopyProp("xfer_time", "float", "Internal transfer time [min].", (void *)0xE0, 4,0)),0)),0)))))));
 }
-ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_b140, 0x140);
-ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_f144, 0x144);
-ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_n13C, 0x13c);
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_bAutoOpen, 0x140);
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_fEjectTime, 0x144);
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_nEjectEffect, 0x13c);
 ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_pTubes, 0xac);
 ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_nTubes, 0xb0);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
@@ -109,23 +109,23 @@ wpn_SubTorpedoSys::wpn_SubTorpedoSys(wpn_SubTorpedoSys &other) : CSimAttached(ot
     int j;
     for (j = 0; j < 2; j++) {
         m_Banks[j] = other.m_Banks[j];
-        m_Banks[j].m_p4 = (char *)SimDupBlock(m_Banks[j].m_p4, m_Banks[j].m_n0 * 4);
+        m_Banks[j].m_p4 = (char *)SimDupBlock(m_Banks[j].m_p4, m_Banks[j].m_nSlots * 4);
     }
     for (j = 0; j < 2; j++) {
         m_Pairs[j] = other.m_Pairs[j];
-        m_Pairs[j].m_p4 = (char *)SimDupBlock(m_Pairs[j].m_p4, m_Pairs[j].m_n0 * 4);
-        if (m_Pairs[j].m_n0) {
-            m_Pairs[j].m_p8 = (char *)EngAlloc(m_Pairs[j].m_n0 * 4, 0, 0);
-            memset(m_Pairs[j].m_p8, 0, m_Pairs[j].m_n0 * 4);
+        m_Pairs[j].m_p4 = (char *)SimDupBlock(m_Pairs[j].m_p4, m_Pairs[j].m_nPlaces * 4);
+        if (m_Pairs[j].m_nPlaces) {
+            m_Pairs[j].m_p8 = (char *)EngAlloc(m_Pairs[j].m_nPlaces * 4, 0, 0);
+            memset(m_Pairs[j].m_p8, 0, m_Pairs[j].m_nPlaces * 4);
         }
     }
     memcpy(m_n10C, other.m_n10C, 0x30);
-    m_n13C = other.m_n13C;
-    m_b140 = other.m_b140;
-    m_b141 = other.m_b141;
-    m_b142 = other.m_b142;
-    m_f144 = other.m_f144;
-    m_n148 = other.m_n148;
+    m_nEjectEffect = other.m_nEjectEffect;
+    m_bAutoOpen = other.m_bAutoOpen;
+    m_bAutoReload = other.m_bAutoReload;
+    m_bUnlimited = other.m_bUnlimited;
+    m_fEjectTime = other.m_fEjectTime;
+    m_nPending = other.m_nPending;
 }
 // FUNCTION: SH3SIM 0x10011f60
 wpn_SubTorpedoSys::~wpn_SubTorpedoSys()
@@ -193,7 +193,7 @@ inline void SimXform(float *v, Transform3D &f)
 inline sController *SimDoorCtl(sObject *o)
 {
     sRuntimeInstance *c;
-    for (c = (sRuntimeInstance *)o->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+    for (c = (sRuntimeInstance *)o->renderControllers; c; c = (sRuntimeInstance *)c->next)
         if (c->IsKindOf(0x12))
             return (sController *)c;
     for (c = o->controllers; c; c = (sRuntimeInstance *)c->next)
@@ -257,7 +257,7 @@ int wpn_SubTorpedoSys::Init()
         t->m_n20[4] = 0;
         t->m_n20[5] = 0;
     }
-    int n[4] = { m_Banks[0].m_n0, m_Banks[1].m_n0, m_Pairs[0].m_n0, m_Pairs[1].m_n0 };
+    int n[4] = { m_Banks[0].m_nSlots, m_Banks[1].m_nSlots, m_Pairs[0].m_nPlaces, m_Pairs[1].m_nPlaces };
     int *a[4] = { (int *)m_Banks[0].m_p4, (int *)m_Banks[1].m_p4, (int *)m_Pairs[0].m_p4, (int *)m_Pairs[1].m_p4 };
     float *tm[4] = { &(&m_Banks[0])->m_fLoadTime, &(&m_Banks[1])->m_fLoadTime, &(&m_Banks[0])->m_fTransferTime,
                      &(&m_Banks[1])->m_fTransferTime };
@@ -282,7 +282,7 @@ int wpn_SubTorpedoSys::Init()
     }
     fore += 3.5f;
     aft -= 3.5f;
-    m_f144 = m_f144 > 0.5f ? m_f144 : 0.5f;
+    m_fEjectTime = m_fEjectTime > 0.5f ? m_fEjectTime : 0.5f;
     sRuntimeInstance *gauges = SubFind((sObject *)m_pGame, 0x346F3CD1);
     CZonesCtrl *src = (CZonesCtrl *)SubFind(obj, ZONES_CLASSID);
     if (gauges && src) {
@@ -290,10 +290,10 @@ int wpn_SubTorpedoSys::Init()
             CZoneState *q = &src->m_pStates[k];
             int kind = q->m_pZone->m_nType;
             if (kind >= 0x24 && kind <= 0x25)
-                m_Banks[q->m_pZone->GetCenter()[2] < 0 ? 1 : 0].m_p14 = &q->m_fLevel;
+                m_Banks[q->m_pZone->GetCenter()[2] < 0 ? 1 : 0].m_pDamage = &q->m_fLevel;
         }
     }
-    m_n148 = 0;
+    m_nPending = 0;
     if (!FindController(0, 0x2E7A6593, 0))
         return 1;
     m_ppSelf = (CSimAttached **)&((unit_Submarine *)m_Link.m_pTarget)->m_pWeapons;
@@ -310,11 +310,11 @@ int wpn_SubTorpedoSys::vf26(int side, int k)
 {
     if (side >= 0 && side < 2 && k >= 0) {
         STorpPair *p = &m_Pairs[side];
-        if (k < p->m_n0) {
+        if (k < p->m_nPlaces) {
             float *f = &((float *)p->m_p8)[k];
             if (*f == 0) {
                 int room = 0;
-                for (int j = 0; j < m_Banks[side].m_n0; j++)
+                for (int j = 0; j < m_Banks[side].m_nSlots; j++)
                     if (!((int *)m_Banks[side].m_p4)[j])
                         room++;
                 for (int i = 0; i < m_nTubes; i++) {
@@ -325,7 +325,7 @@ int wpn_SubTorpedoSys::vf26(int side, int k)
                 if (room < 1)
                     return 12;
                 *f = 1.0f;
-                m_n148 |= 1;
+                m_nPending |= 1;
             }
             return 0;
         }
@@ -342,7 +342,7 @@ int wpn_SubTorpedoSys::vf27(int side, int k)
     } else {
         if (side > 2)
             return 11;
-        int n = m_Pairs[side].m_n0;
+        int n = m_Pairs[side].m_nPlaces;
         float *f = (float *)m_Pairs[side].m_p8;
         if (k < 0) {
             for (int j = 0; j < n; j++)
@@ -351,7 +351,7 @@ int wpn_SubTorpedoSys::vf27(int side, int k)
         } else if (k <= n) {
             if (f[k] != 0) {
                 f[k] = 0;
-                m_n148 |= 1;
+                m_nPending |= 1;
             }
         } else
             return 11;
@@ -403,7 +403,7 @@ int wpn_SubTorpedoSys::vf28(int i, bool open)
         STorpTube *t = &m_pTubes[i];
         if (open != t->m_bOpen) {
             int side = TUBE_STERN(t);
-            if (!(m_bMaster && *(float *)m_Banks[side].m_p14 > 0.6f) && !TubeFlooded(i)) {
+            if (!(m_bMaster && *(float *)m_Banks[side].m_pDamage > 0.6f) && !TubeFlooded(i)) {
                 if (open) {
                     if (t->m_fLoad != 0)
                         return 4;
@@ -420,7 +420,7 @@ int wpn_SubTorpedoSys::vf28(int i, bool open)
                 sVirtual *snd = (sVirtual *)((unit_Ship *)m_Link.m_pTarget)->m_n340;
                 if (snd)
                     snd->Message(open ? 1 : 2, 0, 0);
-                if (!open && m_b141)
+                if (!open && m_bAutoReload)
                     return vf30(i, -1);
                 return 0;
             }
@@ -434,10 +434,10 @@ int wpn_SubTorpedoSys::vf28(int i, bool open)
 // FUNCTION: SH3SIM 0x10012af0
 void wpn_SubTorpedoSys::vf29(bool on)
 {
-    if (m_b141 != on) {
-        m_b141 = on;
+    if (m_bAutoReload != on) {
+        m_bAutoReload = on;
         if (on)
-            m_n148 |= 1;
+            m_nPending |= 1;
     }
 }
 
@@ -456,7 +456,7 @@ int wpn_SubTorpedoSys::vf30(int i, int k)
             return 4;
     } else {
         int side = TUBE_STERN(t);
-        int n = m_Banks[side].m_n0;
+        int n = m_Banks[side].m_nSlots;
         if (k >= n)
             return 11;
         amun_Torpedo **a = (amun_Torpedo **)m_Banks[side].m_p4;
@@ -466,12 +466,12 @@ int wpn_SubTorpedoSys::vf30(int i, int k)
         if (k < 0 || !a[k])
             return 8;
         LoadTube(t, a[k]);
-        if (!m_b142)
+        if (!m_bUnlimited)
             a[k] = 0;
     }
     t->m_fLoad = 1.0f - t->m_fLoad;
     t->m_bLoading = true;
-    m_n148 |= 1;
+    m_nPending |= 1;
     return 0;
 }
 
@@ -500,7 +500,7 @@ int wpn_SubTorpedoSys::vf31(int i)
     if (t->m_fLoad != 0 && !t->m_bLoading)
         return 13;
     int side = TUBE_STERN(t);
-    int n = m_Banks[side].m_n0;
+    int n = m_Banks[side].m_nSlots;
     int *a = (int *)m_Banks[side].m_p4;
     int room = 0;
     for (int j = 0; j < n; j++)
@@ -517,7 +517,7 @@ int wpn_SubTorpedoSys::vf31(int i)
         return 12;
     if ((t->m_fLoad = 1.0f - t->m_fLoad) != 0) {
         t->m_bLoading = false;
-        m_n148 |= 1;
+        m_nPending |= 1;
     } else
         SimTubeStore(t, n, a);
     return 0;
@@ -529,12 +529,12 @@ int wpn_SubTorpedoSys::vf32(int i, bool aim)
     if (i >= 0 && i < m_nTubes) {
         STorpTube *t = &m_pTubes[i];
         int side = TUBE_STERN(t);
-        if (!(m_bMaster && *(float *)m_Banks[side].m_p14 > 0.6f) && !TubeFlooded(i)) {
+        if (!(m_bMaster && *(float *)m_Banks[side].m_pDamage > 0.6f) && !TubeFlooded(i)) {
             if (t->m_pTorpedo && t->m_fLoad == 0) {
                 if (t->m_fLaunch != 0)
                     return 5;
                 if (!t->m_bOpen) {
-                    if (!m_b140)
+                    if (!m_bAutoOpen)
                         return 7;
                     int r = vf28(i, true);
                     if (r)
@@ -543,18 +543,18 @@ int wpn_SubTorpedoSys::vf32(int i, bool aim)
                 if (aim) {
                     vf33();
                     ((amun_Torpedo *)t->m_pTorpedo)->m_vFC[0] = m_fTorpSpeed;
-                    ((amun_Torpedo *)t->m_pTorpedo)->m_fBC = m_fDepth;
-                    ((amun_Torpedo *)t->m_pTorpedo)->m_fF4 = m_fGyro[TUBE_STERN(t)];
+                    ((amun_Torpedo *)t->m_pTorpedo)->m_fDepth = m_fDepth;
+                    ((amun_Torpedo *)t->m_pTorpedo)->m_fGyroAngle = m_fGyro[TUBE_STERN(t)];
                     ((amun_Torpedo *)t->m_pTorpedo)->m_fF8 = m_fRunTime[TUBE_STERN(t)];
                 }
-                ((amun_Torpedo *)t->m_pTorpedo)->m_fF4 += t->m_fGyro;
+                ((amun_Torpedo *)t->m_pTorpedo)->m_fGyroAngle += t->m_fGyro;
                 ((amun_Torpedo *)t->m_pTorpedo)->m_Link.Set(m_Link.m_pTarget);
                 sVirtual *snd = (sVirtual *)((unit_Ship *)m_Link.m_pTarget)->m_n344;
                 char *at;
                 if (snd && STAB_SEL(t->m_p1C && (at = (char *)((sController *)t->m_p1C)->target) != 0, (at = (char *)((sController *)t->m_p1C)->target) != 0))   // SIM-102: no external door
                     snd->Message(1, (unsigned int)(at - 0x38), (unsigned int)(at - 0x38));
                 t->m_fLaunch = 1.0f;
-                m_n148 |= 2;
+                m_nPending |= 2;
                 return 0;
             }
             return 3;
@@ -612,15 +612,15 @@ void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, float *ang)
     float s = p[2] < 0 ? -1.0f : 1.0f;
     float T = 10.0f / w->m_fTorpSpeed;
     *t = T;
-    T += w->m_f144;
+    T += w->m_fEjectTime;
     float c = f[0] - f[2] - 3.1415925f;
     float vx = (float)sin(c) * s;          // 1.4b's order: (sin * s) * f[3]
     vx *= f[3];
     float vy = (float)cos(c) * s;
     vy *= f[3];
-    float *u = ((obj_Hydro *)w->m_Link.m_pTarget)->m_v2A0.v;
-    float X = ((float)sin(f[0]) * f[1] - p[0]) * s + vx * T - u[0] * w->m_f144 * s;
-    float Y = ((float)cos(f[0]) * f[1] - p[2]) * s + vy * T - u[2] * w->m_f144 * s - 10.0f;
+    float *u = ((obj_Hydro *)w->m_Link.m_pTarget)->m_vBodyVel.v;
+    float X = ((float)sin(f[0]) * f[1] - p[0]) * s + vx * T - u[0] * w->m_fEjectTime * s;
+    float Y = ((float)cos(f[0]) * f[1] - p[2]) * s + vy * T - u[2] * w->m_fEjectTime * s - 10.0f;
     float k = 95.0f / w->m_fTorpSpeed;
     float r = SimTdcIntercept(&T, X, Y, vx, vy, w->m_fTorpSpeed);
     *ang = r;
@@ -653,29 +653,29 @@ void wpn_SubTorpedoSys::vf33()
 // FUNCTION: SH3SIM 0x10013360
 void wpn_SubTorpedoSys::Reload(float dt)
 {
-    m_n148 ^= 1;
+    m_nPending ^= 1;
     for (int side = 0; side < 2; side++) {
-        if (!m_Banks[side].m_n18) {
-            if (m_b141)
+        if (!m_Banks[side].m_nLoadingTube) {
+            if (m_bAutoReload)
                 for (int i = 0; i < m_nTubes; i++) {
                     STorpTube *t = &m_pTubes[i];
                     if (!t->m_pTorpedo && TUBE_STERN(t) == side)
                         vf30(i, -1);
                 }
-            for (int i = 0; i < m_nTubes && !m_Banks[side].m_n18; i++) {
+            for (int i = 0; i < m_nTubes && !m_Banks[side].m_nLoadingTube; i++) {
                 STorpTube *t = &m_pTubes[i];
                 if (t->m_fLoad != 0 && TUBE_STERN(t) == side)
-                    m_Banks[side].m_n18 = (int)t;
+                    m_Banks[side].m_nLoadingTube = (int)t;
             }
         }
-        if (m_Banks[side].m_n18) {
-            m_n148 |= 1;
-            STorpTube *t = (STorpTube *)m_Banks[side].m_n18;
+        if (m_Banks[side].m_nLoadingTube) {
+            m_nPending |= 1;
+            STorpTube *t = (STorpTube *)m_Banks[side].m_nLoadingTube;
             if (*t->m_pBlocked)
                 continue;
-            if (m_bMaster && *m_Banks[side].m_p14 > 0.6f)
+            if (m_bMaster && *m_Banks[side].m_pDamage > 0.6f)
                 continue;
-            float k = m_bMaster ? *m_Banks[side].m_p10 : 1.0f;
+            float k = m_bMaster ? *m_Banks[side].m_pCrew : 1.0f;
             if (k == 0)
                 continue;
             float lt = (&m_Banks[side])->m_fLoadTime;
@@ -692,12 +692,12 @@ void wpn_SubTorpedoSys::Reload(float dt)
 #endif
                 t->m_fLoad = 0;
                 if (!t->m_bLoading)
-                    SimTubeStore(t, m_Banks[side].m_n0, (int *)m_Banks[side].m_p4);
-                m_Banks[side].m_n18 = 0;
+                    SimTubeStore(t, m_Banks[side].m_nSlots, (int *)m_Banks[side].m_p4);
+                m_Banks[side].m_nLoadingTube = 0;
             }
         } else {
             int best = -1;
-            for (int j = 0; j < m_Pairs[side].m_n0; j++) {
+            for (int j = 0; j < m_Pairs[side].m_nPlaces; j++) {
 #ifdef SH3SIM_CP     // hsie.external_reload: the held marker, the transfer state (CPSim.cpp)
                 if (g_cpSim)
                     CPSimExtReloadSlot(&((float *)m_Pairs[side].m_p8)[j]);
@@ -707,10 +707,10 @@ void wpn_SubTorpedoSys::Reload(float dt)
             }
             if (best < 0)
                 continue;
-            m_n148 |= 1;
-            if (*m_Banks[side].m_p14 > 0.5f)
+            m_nPending |= 1;
+            if (*m_Banks[side].m_pDamage > 0.5f)
                 continue;
-            float k = m_bMaster ? *m_Banks[side].m_p10 : 1.0f;
+            float k = m_bMaster ? *m_Banks[side].m_pCrew : 1.0f;
             if (k == 0)
                 continue;
             float *f = &((float *)m_Pairs[side].m_p8)[best];
@@ -725,7 +725,7 @@ void wpn_SubTorpedoSys::Reload(float dt)
             if (*f <= 0) {
 #endif
                 *f = 0;
-                int n = m_Banks[side].m_n0; int *a = (int *)m_Banks[side].m_p4;
+                int n = m_Banks[side].m_nSlots; int *a = (int *)m_Banks[side].m_p4;
                 for (int j = 0; j < n; j++)
                     if (!a[j]) {
                         a[j] = ((int *)m_Pairs[side].m_p4)[best];
@@ -743,12 +743,12 @@ void wpn_SubTorpedoSys::Reload(float dt)
 // FUNCTION: SH3SIM 0x10013690
 void wpn_SubTorpedoSys::Launch(float dt)
 {
-    m_n148 ^= 2;
+    m_nPending ^= 2;
     for (int i = 0; i < m_nTubes; i++) {
         STorpTube *t = &m_pTubes[i];
         if (t->m_fLaunch == 0)
             continue;
-        m_n148 |= 2;
+        m_nPending |= 2;
         if (m_bMaster && *t->m_pBlocked)
             continue;
         sObject *o = (sObject *)t->m_pTorpedo->target;
@@ -759,9 +759,9 @@ void wpn_SubTorpedoSys::Launch(float dt)
             o->ChangeParent((sObject *)target, false);
             o->refcount++;
             float s = t->m_vPos[2] < 0 ? -1.0f : 1.0f;
-            ((amun_Torpedo *)t->m_pTorpedo)->m_v114[2] =
-                (float)fabs((o->local.t[2] - t->m_vPos[2]) * s + STAB_SEL(o->geometry ? o->geometry->bboxMin[2] : (o->child && o->child->geometry ? o->child->geometry->bboxMin[2] : 0.0f), o->geometry->bboxMin[2])) / m_f144 * 2;   // SIM-115
-            sObject *fx = (sObject *)m_n13C;
+            ((amun_Torpedo *)t->m_pTorpedo)->m_vLocalVel[2] =
+                (float)fabs((o->local.t[2] - t->m_vPos[2]) * s + STAB_SEL(o->geometry ? o->geometry->bboxMin[2] : (o->child && o->child->geometry ? o->child->geometry->bboxMin[2] : 0.0f), o->geometry->bboxMin[2])) / m_fEjectTime * 2;   // SIM-115
+            sObject *fx = (sObject *)m_nEjectEffect;
             if (fx) {
                 float p[3] = { t->m_vPos[0], t->m_vPos[1], t->m_vPos[2] + 0.04f };
                 sObject *e = SimSpawn(fx, (sObject *)target, p);
@@ -774,9 +774,9 @@ void wpn_SubTorpedoSys::Launch(float dt)
             if (m_bMaster && m_pNet)
                 m_pNet->Message(0x979, i, 0);
         }
-        float f = t->m_fLaunch - dt / m_f144;
+        float f = t->m_fLaunch - dt / m_fEjectTime;
         t->m_fLaunch = f > 0 ? f : 0;
-        float v[3] = { 0, 0, (1 - t->m_fLaunch) * ((amun_Torpedo *)t->m_pTorpedo)->m_v114[2] * dt };
+        float v[3] = { 0, 0, (1 - t->m_fLaunch) * ((amun_Torpedo *)t->m_pTorpedo)->m_vLocalVel[2] * dt };
         SimXform(o->local.t, o->local, v);
         o->local.flag = true;
         if (t->m_fLaunch != 0)
@@ -786,10 +786,10 @@ void wpn_SubTorpedoSys::Launch(float dt)
         o->refcount--;
         t->m_pTorpedo->Reset();
         amun_Torpedo *tp = (amun_Torpedo *)t->m_pTorpedo;
-        float *u = ((obj_Hydro *)m_Link.m_pTarget)->m_v2A0.v;
-        tp->m_v114[0] = tp->m_v114[0] * 10.0f + u[0];
-        tp->m_v114[1] = tp->m_v114[1] * 10.0f + u[1];
-        tp->m_v114[2] = tp->m_v114[2] * 10.0f + u[2];
+        float *u = ((obj_Hydro *)m_Link.m_pTarget)->m_vBodyVel.v;
+        tp->m_vLocalVel[0] = tp->m_vLocalVel[0] * 10.0f + u[0];
+        tp->m_vLocalVel[1] = tp->m_vLocalVel[1] * 10.0f + u[1];
+        tp->m_vLocalVel[2] = tp->m_vLocalVel[2] * 10.0f + u[2];
         if (m_bMaster && m_pNet)
             m_pNet->Message(0x97A, i, 0);
         t->m_pTorpedo = 0;
@@ -798,7 +798,7 @@ void wpn_SubTorpedoSys::Launch(float dt)
 }
 
 // The interval timers of both banks run down; then the reload and the launches when pending
-// (m_n148 bit 0: reload, bit 1: launch; no reload while the boat is ...+0x4BC).
+// (m_nPending bit 0: reload, bit 1: launch; no reload while the boat is ...+0x4BC).
 // FUNCTION: SH3SIM 0x10013a00
 void wpn_SubTorpedoSys::Update(float dt)
 {
@@ -806,9 +806,9 @@ void wpn_SubTorpedoSys::Update(float dt)
         (&m_Banks[0])->m_fLaunchWait = 0;
     if ((&m_Banks[1])->m_fLaunchWait != 0 && ((&m_Banks[1])->m_fLaunchWait -= dt) < 0)
         (&m_Banks[1])->m_fLaunchWait = 0;
-    if ((m_n148 & 1) && !((unit_Submarine *)m_Link.m_pTarget)->m_b4BC)
+    if ((m_nPending & 1) && !((unit_Submarine *)m_Link.m_pTarget)->m_bNoExtraNoise)
         Reload(dt);
-    if (m_n148 & 2)
+    if (m_nPending & 2)
         Launch(dt);
 }
 
@@ -816,7 +816,7 @@ void wpn_SubTorpedoSys::Update(float dt)
 int wpn_SubTorpedoSys::Message(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 0x13403E63) {
-        m_b142 = p1 != 0;
+        m_bUnlimited = p1 != 0;
         return 0;
     }
     if (msg == SIMMSG_LINKDELETED) {
@@ -855,17 +855,17 @@ int CSimSubTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     CSimMsg *m;
     if (msg == 0x978) {
         sOpenTubeMsg *o = new sOpenTubeMsg(false);
-        *(char *)&o->m_b38 = (char)p1;     // A3-SIM-01: the tube index as a raw byte, as the original (0x1002b8a4 mov al,[esp+0x10] / mov [esi+0x38],al); (bool) sent 1 for tubes 3..6
-        o->m_b39 = p2 != 0;
+        *(char *)&o->m_nTube = (char)p1;     // A3-SIM-01: the tube index as a raw byte, as the original (0x1002b8a4 mov al,[esp+0x10] / mov [esi+0x38],al); (bool) sent 1 for tubes 3..6
+        o->m_bOpen = p2 != 0;
         m = o;
     } else if (msg == 0x979) {
         sFireTubeMsg *f = new sFireTubeMsg(false);
-        *(char *)&f->m_b38 = (char)p1;     // A3-SIM-01 (0x1002b7fd)
+        *(char *)&f->m_nTube = (char)p1;     // A3-SIM-01 (0x1002b7fd)
         amun_Torpedo *t = (amun_Torpedo *)((wpn_SubTorpedoSys *)m_pCtl)->m_pTubes[(char)p1].m_pTorpedo;
-        *(char *)&f->m_b39 = (char)t->m_nType;
+        *(char *)&f->m_nTorpType = (char)t->m_nType;
         f->m_n3C = *(int *)&t->m_vFC[0];
-        f->m_n40 = *(int *)&t->m_fBC;
-        f->m_n44 = *(int *)&t->m_fF4;
+        f->m_n40 = *(int *)&t->m_fDepth;
+        f->m_n44 = *(int *)&t->m_fGyroAngle;
         f->m_n48 = *(int *)&t->m_fF8;
         SSimID id = m_ID;
         SIDNet &to = f->m_To;
@@ -876,7 +876,7 @@ int CSimSubTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
         return 1;
     } else if (msg == 0x97A) {
         sEndFireTubeMsg *e = new sEndFireTubeMsg(false);
-        *(char *)&e->m_b38 = (char)p1;     // A3-SIM-01 (0x1002b7c2)
+        *(char *)&e->m_nTube = (char)p1;     // A3-SIM-01 (0x1002b7c2)
         m = e;
     } else
         return CSimNetCtl::SendNetMessage(msg, p1, p2);
@@ -896,34 +896,34 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
     unsigned short type = msg->GetObjectType();
     if (type == 0x978) {
         sOpenTubeMsg *o = (sOpenTubeMsg *)msg;
-        STAB_RETV((signed char)o->m_b38 < 0 || (signed char)o->m_b38 >= w->m_nTubes, 1) w->m_pTubes[(signed char)o->m_b38].m_bOpen = o->m_b39;   // SIM-106: tube index from the peer
-        STorpTube *t = &w->m_pTubes[(signed char)o->m_b38];
+        STAB_RETV((signed char)o->m_nTube < 0 || (signed char)o->m_nTube >= w->m_nTubes, 1) w->m_pTubes[(signed char)o->m_nTube].m_bOpen = o->m_bOpen;   // SIM-106: tube index from the peer
+        STorpTube *t = &w->m_pTubes[(signed char)o->m_nTube];
         if (t->m_p18)
-            SimRunDoor(t->m_p18, o->m_b39);
+            SimRunDoor(t->m_p18, o->m_bOpen);
         if (t->m_p1C)
-            SimRunDoor(t->m_p1C, o->m_b39);
+            SimRunDoor(t->m_p1C, o->m_bOpen);
         return 1;
     }
     if (type == 0x979) {
         sFireTubeMsg *f = (sFireTubeMsg *)msg;
-        STAB_RETV((signed char)f->m_b38 < 0 || (signed char)f->m_b38 >= w->m_nTubes, 1) STorpTube *t = &w->m_pTubes[(signed char)f->m_b38];   // SIM-106
-        w->vf34(t, *(signed char *)&f->m_b39);
+        STAB_RETV((signed char)f->m_nTube < 0 || (signed char)f->m_nTube >= w->m_nTubes, 1) STorpTube *t = &w->m_pTubes[(signed char)f->m_nTube];   // SIM-106
+        w->vf34(t, *(signed char *)&f->m_nTorpType);
         STAB_RETV(!t->m_pTorpedo, 1) Send((sRefTarget *)t->m_pTorpedo, 1, 0);   // SIM-106: no torpedo of that type
         amun_Torpedo *tp = (amun_Torpedo *)t->m_pTorpedo;
         *(int *)&tp->m_vFC[0] = f->m_n3C;
-        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fBC = f->m_n40;
-        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fF4 = f->m_n44;
+        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fDepth = f->m_n40;
+        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fGyroAngle = f->m_n44;
         *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fF8 = f->m_n48;
         ((amun_Torpedo *)t->m_pTorpedo)->m_Link.Set(w->m_Link.m_pTarget);
         *(float *)&t->m_n20[4] = 1.0f;
-        w->m_n148 |= 2;
+        w->m_nPending |= 2;
         w->m_Banks[t->m_vPos[2] < 0].m_n1C = 0;
         float dt = GetDefaultMessenger()->GetTime() - f->m_TimePosted;
         if (dt > 0.0005f)
             w->Update(dt);
     } else if (type == 0x97A) {
-        STAB_RETV((signed char)((sEndFireTubeMsg *)msg)->m_b38 < 0 || (signed char)((sEndFireTubeMsg *)msg)->m_b38 >= w->m_nTubes, 1)   // A3-REV-05: the peer's tube index, bounded as the 0x978 / 0x979 arms (SIM-106)
-        STorpTube *t = &w->m_pTubes[(signed char)((sEndFireTubeMsg *)msg)->m_b38];
+        STAB_RETV((signed char)((sEndFireTubeMsg *)msg)->m_nTube < 0 || (signed char)((sEndFireTubeMsg *)msg)->m_nTube >= w->m_nTubes, 1)   // A3-REV-05: the peer's tube index, bounded as the 0x978 / 0x979 arms (SIM-106)
+        STorpTube *t = &w->m_pTubes[(signed char)((sEndFireTubeMsg *)msg)->m_nTube];
         sObject *o;
         if (t->m_pTorpedo && (o = (sObject *)t->m_pTorpedo->target) != 0) {
             o->ChangeParent(((sObject *)target)->parent, true);
@@ -953,10 +953,10 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     float v[3];
     unsigned char open;
     wpn_SubTorpedoSys *w = (wpn_SubTorpedoSys *)m_pCtl;
-    SimSerByte(s, (unsigned char *)&w->m_b140);
-    SimSerByte(s, (unsigned char *)&w->m_b141);
-    SimSerByte(s, (unsigned char *)&w->m_b142);
-    SimSerInt(s, &w->m_f144);
+    SimSerByte(s, (unsigned char *)&w->m_bAutoOpen);
+    SimSerByte(s, (unsigned char *)&w->m_bAutoReload);
+    SimSerByte(s, (unsigned char *)&w->m_bUnlimited);
+    SimSerInt(s, &w->m_fEjectTime);
     int i;
     for (i = 0; i < w->m_nTubes; i++) {
         STorpTube *t = &w->m_pTubes[i];
@@ -973,9 +973,9 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
                 SimReadFloats(s, v, 3);
                 if (t->m_pTorpedo) {
                     amun_Torpedo *tp = (amun_Torpedo *)t->m_pTorpedo;
-                    tp->m_v114[0] = v[0];
-                    tp->m_v114[1] = v[1];
-                    tp->m_v114[2] = v[2];
+                    tp->m_vLocalVel[0] = v[0];
+                    tp->m_vLocalVel[1] = v[1];
+                    tp->m_vLocalVel[2] = v[2];
                 }
             }
             SimSerByteI(s, &open);
@@ -993,7 +993,7 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
             if (t->m_pTorpedo) {
                 int n = ((sObject *)t->m_pTorpedo->target)->refcount;
                 SimSerIntI(s, &n);
-                SimWriteFloats(s, ((amun_Torpedo *)t->m_pTorpedo)->m_v114, 3);
+                SimWriteFloats(s, ((amun_Torpedo *)t->m_pTorpedo)->m_vLocalVel, 3);
             }
             SimSerByteI(s, &t->m_n04[0]);
             int next = t->m_n20[1] ? ((amun_Torpedo *)t->m_n20[1])->m_nType : -1;
@@ -1006,8 +1006,8 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     }
     for (int b = 0; b < 2; b++) {
         STorpBank *k = &w->m_Banks[b];
-        STAB_DO(if (!s->writing) { int n = k->m_n0; SimSerIntI(s, &n); for (int x = 0; x < n && (x < k->m_n0 || !s->error); x++) { SimSerIntI(s, &i); if (x < k->m_n0) ((amun_Torpedo **)k->m_p4)[x] = SimTorpedoOf(i); } if (n < k->m_n0) k->m_n0 = n; } else SimSerIntI(s, &k->m_n0)) STAB_ORIG(SimSerIntI(s, &k->m_n0))   // SIM-106: no more places than allocated; A2-SIM-03: past the places the count loop ends when the stream is in error (inside them 1.4b's stale reads, 0x1002c120-0x1002c1f6)
-        for (u = STAB_SEL(s->writing ? 0 : k->m_n0, 0); u < k->m_n0; u++) {   // SIM-106: the fixed reader above
+        STAB_DO(if (!s->writing) { int n = k->m_nSlots; SimSerIntI(s, &n); for (int x = 0; x < n && (x < k->m_nSlots || !s->error); x++) { SimSerIntI(s, &i); if (x < k->m_nSlots) ((amun_Torpedo **)k->m_p4)[x] = SimTorpedoOf(i); } if (n < k->m_nSlots) k->m_nSlots = n; } else SimSerIntI(s, &k->m_nSlots)) STAB_ORIG(SimSerIntI(s, &k->m_nSlots))   // SIM-106: no more places than allocated; A2-SIM-03: past the places the count loop ends when the stream is in error (inside them 1.4b's stale reads, 0x1002c120-0x1002c1f6)
+        for (u = STAB_SEL(s->writing ? 0 : k->m_nSlots, 0); u < k->m_nSlots; u++) {   // SIM-106: the fixed reader above
             if (!s->writing) {
                 SimSerIntI(s, &i);
                 ((amun_Torpedo **)k->m_p4)[u] = SimTorpedoOf(i);
@@ -1019,11 +1019,11 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
         }
         if (!s->writing) {
             SimSerIntI(s, &u);                      // the tube being loaded
-            k->m_n18 = STAB_SEL(u < 0 || u >= w->m_nTubes ? 0 : (int)&w->m_pTubes[u], u < 0 ? 0 : (int)&w->m_pTubes[u]);   // SIM-106
+            k->m_nLoadingTube = STAB_SEL(u < 0 || u >= w->m_nTubes ? 0 : (int)&w->m_pTubes[u], u < 0 ? 0 : (int)&w->m_pTubes[u]);   // SIM-106
         } else {
             int idx;
             for (idx = w->m_nTubes - 1; idx >= 0; idx--)
-                if (k->m_n18 == (int)&w->m_pTubes[idx])
+                if (k->m_nLoadingTube == (int)&w->m_pTubes[idx])
                     break;
             SimSerIntI(s, &idx);
         }
@@ -1031,8 +1031,8 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     }
     for (int p = 0; p < 2; p++) {
         STorpPair *r = &w->m_Pairs[p];
-        STAB_DO(if (!s->writing) { int n = r->m_n0; SimSerIntI(s, &n); for (int x = 0; x < n && (x < r->m_n0 || !s->error); x++) { int y = x < r->m_n0 ? ((int *)r->m_p8)[x] : 0; SimSerIntI(s, &i); SimSerIntI(s, &y); if (x < r->m_n0) { ((amun_Torpedo **)r->m_p4)[x] = SimTorpedoOf(i); ((int *)r->m_p8)[x] = y; } } if (n < r->m_n0) r->m_n0 = n; } else SimSerIntI(s, &r->m_n0)) STAB_ORIG(SimSerIntI(s, &r->m_n0))   // SIM-106, A2-SIM-03 (past the places the count loop ends on s->error; a failed read keeps the old value as 1.4b)
-        for (u = STAB_SEL(s->writing ? 0 : r->m_n0, 0); u < r->m_n0; u++) {   // SIM-106: the fixed reader above
+        STAB_DO(if (!s->writing) { int n = r->m_nPlaces; SimSerIntI(s, &n); for (int x = 0; x < n && (x < r->m_nPlaces || !s->error); x++) { int y = x < r->m_nPlaces ? ((int *)r->m_p8)[x] : 0; SimSerIntI(s, &i); SimSerIntI(s, &y); if (x < r->m_nPlaces) { ((amun_Torpedo **)r->m_p4)[x] = SimTorpedoOf(i); ((int *)r->m_p8)[x] = y; } } if (n < r->m_nPlaces) r->m_nPlaces = n; } else SimSerIntI(s, &r->m_nPlaces)) STAB_ORIG(SimSerIntI(s, &r->m_nPlaces))   // SIM-106, A2-SIM-03 (past the places the count loop ends on s->error; a failed read keeps the old value as 1.4b)
+        for (u = STAB_SEL(s->writing ? 0 : r->m_nPlaces, 0); u < r->m_nPlaces; u++) {   // SIM-106: the fixed reader above
             if (!s->writing) {
                 SimSerIntI(s, &i);
                 ((amun_Torpedo **)r->m_p4)[u] = SimTorpedoOf(i);
@@ -1052,5 +1052,5 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     SimSerIntI(s, &w->m_fDepth);
     for (int a = 0; a < 3; a++)     // pairs of floats, as 1.4b: a stream error
         SimSerFloats(s, (float *)&w->m_n124[a * 2], 2);     // ends the pair
-    SimSerIntI(s, &w->m_n148);
+    SimSerIntI(s, &w->m_nPending);
 }

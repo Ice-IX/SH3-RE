@@ -24,9 +24,9 @@ void CPageUboatAces::SaveScrollOrigin()
     m_text = FindByID(0x13000002, NULL, false);
     m_text->m_text = m_textBuf;
     ColorToQuat(0xff, *(Quat*)m_text->m_tint, true);
-    m_1110 = FindByID(0x13000004, NULL, false);
-    m_1114 = FindByID(0x13000005, NULL, false);
-    m_1114->m_state = 0;
+    m_backButton = FindByID(0x13000004, NULL, false);
+    m_backHighlight = FindByID(0x13000005, NULL, false);
+    m_backHighlight->m_state = 0;
     m_text2 = FindByID(0x13000006, NULL, false);
     m_text2->m_text = m_text2Buf;
     m_date = FindByID(0x13000003, NULL, false);
@@ -43,12 +43,12 @@ int CPageUboatAces::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa0002:
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(0x407)) {
             if (id - 0x13000001 == 0) {
-                m_1114->m_state = 0;
+                m_backHighlight->m_state = 0;
             } else if (id - 0x13000004 == 0) {
-                m_1114->m_state = 1;
+                m_backHighlight->m_state = 1;
                 float x, y;
-                m_1110->GetAbsPos(&x, &y);
-                m_1114->MoveTo(x - 2.0f, y + 2.0f, m_1110->m_w + 4.0f, m_1110->m_h + 4.0f, 0);
+                m_backButton->GetAbsPos(&x, &y);
+                m_backHighlight->MoveTo(x - 2.0f, y + 2.0f, m_backButton->m_w + 4.0f, m_backButton->m_h + 4.0f, 0);
             }
         }
         break;
@@ -153,7 +153,7 @@ void CPageUboatAces::FillList()
 void CPageUboatAces::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x13000000;
+    g_pGame->m_returnPage = 0x13000000;
     int m = g_startMonth + 0x2b2;
     char* month = g_MenuStrings.GetString(m);
     sprintf(m_dateText, "%s %d, %d", month, g_startDay, g_startYear);

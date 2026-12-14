@@ -67,21 +67,21 @@ ENG_ASSERT_OFFSET(amun_DepthCharge, m_pAboveExpl, 0xd0);
 amun_DepthCharge::amun_DepthCharge(sRuntimeInstance **list, sObject *owner) : CSimAmmo(list, owner)
 {
     m_pSplash = m_pBubbles = m_pWaterExpl = m_pUnderExpl = m_pAboveExpl = 0;
-    m_bEC = false;
-    m_fAC = 0.1f;
+    m_bAlignToVel = false;
+    m_fHitRadius = 0.1f;
     m_fFallSpeed = 3.0f;
     m_fDetonateDepth = 25.0f;
     m_fPrecision = 5.0f;
     m_fRange = 30.0f;
     m_fImpulse = 2000.0f;
     m_vVel[0] = m_vVel[1] = m_vVel[2] = 0;
-    m_vE0[0] = m_vE0[1] = m_vE0[2] = 0;
+    m_vSpin[0] = m_vSpin[1] = m_vSpin[2] = 0;
 }
 
 // FUNCTION: SH3SIM 0x1001f6f0 ??0amun_DepthCharge@@QAE@AAV0@@Z
 amun_DepthCharge::amun_DepthCharge(amun_DepthCharge &other) : CSimAmmo(other)
 {
-    m_fAC = other.m_fAC;
+    m_fHitRadius = other.m_fHitRadius;
     m_fFallSpeed = other.m_fFallSpeed;
     m_fDetonateDepth = other.m_fDetonateDepth;
     m_fPrecision = other.m_fPrecision;
@@ -92,13 +92,13 @@ amun_DepthCharge::amun_DepthCharge(amun_DepthCharge &other) : CSimAmmo(other)
     m_pWaterExpl = other.m_pWaterExpl;
     m_pUnderExpl = other.m_pUnderExpl;
     m_pAboveExpl = other.m_pAboveExpl;
-    m_bEC = other.m_bEC;
+    m_bAlignToVel = other.m_bAlignToVel;
     m_vVel[0] = other.m_vVel[0];
     m_vVel[1] = other.m_vVel[1];
     m_vVel[2] = other.m_vVel[2];
-    m_vE0[0] = other.m_vE0[0];
-    m_vE0[1] = other.m_vE0[1];
-    m_vE0[2] = other.m_vE0[2];
+    m_vSpin[0] = other.m_vSpin[0];
+    m_vSpin[1] = other.m_vSpin[1];
+    m_vSpin[2] = other.m_vSpin[2];
 }
 
 // FUNCTION: SH3SIM 0x1001f7e0
@@ -117,20 +117,20 @@ int amun_DepthCharge::Init()
     if (CSimController::Init())
         return 1;
     sObject *obj = (sObject *)target;
-    m_fAC = SimRadius(obj) < m_fAC ? m_fAC : SimRadius(obj);
+    m_fHitRadius = SimRadius(obj) < m_fHitRadius ? m_fHitRadius : SimRadius(obj);
     m_fFallSpeed = SimDrag(m_fFallSpeed * 0.1f);
     m_fDetonateDepth += SimRandom(-m_fPrecision, m_fPrecision);
     m_fDetonateDepth = SimMax(m_fDetonateDepth, 2.0f) * 0.1f;
     float range = m_fRange * 0.1f;
-    m_fRange = range > m_fAC ? range : m_fAC;
+    m_fRange = range > m_fHitRadius ? range : m_fHitRadius;
     m_fImpulse *= 1016.047f;
     return 0;
 }
 
 // The fall, integrated in sub-steps of at most 0.05 s.  Above water: ballistic with gravity
-// (0.981 scene units/s^2 = 9.81 m/s^2).  In the water: velocity and spin (m_vE0) are damped by a
+// (0.981 scene units/s^2 = 9.81 m/s^2).  In the water: velocity and spin (m_vSpin) are damped by a
 // quadratic drag (SimDrag) and the charge sinks at m_fFallSpeed; the splash and bubble effects are
-// spawned once on entry.  m_bEC orients the charge along its velocity instead of spinning it.  It
+// spawned once on entry.  m_bAlignToVel orients the charge along its velocity instead of spinning it.  It
 // explodes below m_fDetonateDepth or when the hit manager's trace along its path hits something;
 // a charge that explodes (or sinks below 300 m, y < -30) before the frame's time is used up is
 // destroyed.
@@ -149,12 +149,12 @@ void amun_DepthCharge::Update(float dt)
         pos[2] += step * m_vVel[2];
         if (obj->local.t[1] < -30.0f)
             break;
-        if (m_bEC) {
+        if (m_bAlignToVel) {
             float x[3] = { obj->local.m[0][0], obj->local.m[1][0], obj->local.m[2][0] };
             GetMatrix(obj->local.m, *(float (*)[3])m_vVel, x, (GetMatrixMode)4);
         } else {
             MatrixTranspose(obj->local.m);
-            float w[3] = { step * m_vE0[0], step * m_vE0[1], step * m_vE0[2] };
+            float w[3] = { step * m_vSpin[0], step * m_vSpin[1], step * m_vSpin[2] };
             float r[3];
             VectorialProduct(r, w, obj->local.m[1]);
             obj->local.m[1][0] += r[0];
@@ -176,12 +176,12 @@ void amun_DepthCharge::Update(float dt)
             m_vVel[1] -= step * 0.98100007f;
         } else {
             float d[3];
-            d[0] = SimDrag(m_vE0[0]) * 0.1f;
-            d[1] = SimDrag(m_vE0[1]) * 0.1f;
-            d[2] = SimDrag(m_vE0[2]) * 0.1f;
-            m_vE0[0] += -step * d[0];
-            m_vE0[1] += -step * d[1];
-            m_vE0[2] += -step * d[2];
+            d[0] = SimDrag(m_vSpin[0]) * 0.1f;
+            d[1] = SimDrag(m_vSpin[1]) * 0.1f;
+            d[2] = SimDrag(m_vSpin[2]) * 0.1f;
+            m_vSpin[0] += -step * d[0];
+            m_vSpin[1] += -step * d[1];
+            m_vSpin[2] += -step * d[2];
             d[0] = SimDrag(m_vVel[0]);
             d[1] = SimDrag(m_vVel[1]);
             d[2] = SimDrag(m_vVel[2]);
@@ -192,7 +192,7 @@ void amun_DepthCharge::Update(float dt)
             if (y0 > 0 && m_pSplash) {
                 float at[3] = { pos[0], 0, obj->local.t[2] };
                 m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
-                for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->_unk_0xa0; e; e = (sRuntimeInstance *)e->next) {
+                for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->renderControllers; e; e = (sRuntimeInstance *)e->next) {
                     if (e->IsKindOf(0xB056FA34)) {
                         float *f = (float *)e;
                         f[0x54 / 4] *= SimRandom(0.5f, 1.5f);
@@ -214,7 +214,7 @@ void amun_DepthCharge::Update(float dt)
         SRayHit *hit = 0;
         SH3ColManager *mgr;
         if (-obj->local.t[1] > m_fDetonateDepth
-            || ((mgr = SimHitMgr(m_pGame)) != 0 && (hit = mgr->RayCollide(obj->world.t, pos, m_fAC, this)) != 0)) {
+            || ((mgr = SimHitMgr(m_pGame)) != 0 && (hit = mgr->RayCollide(obj->world.t, pos, m_fHitRadius, this)) != 0)) {
             if (obj->local.t[1] > 0) {
                 if (m_pAboveExpl) {
                     SimSpawn(m_pAboveExpl, obj->parent, pos);

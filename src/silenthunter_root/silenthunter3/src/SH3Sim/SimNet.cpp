@@ -10,19 +10,19 @@
 // The replication model (multiplayer; SH3Sim.act): every simulated object has one master
 // machine (CSimController::m_bMaster).  The master's net side posts state messages: a
 // position message on a long period (4-5 s, SimNetSetup) plus a burst of short-period resends
-// (m_n24 = 3 or 6) whenever an order changes noticeably (rudder > 3 deg, shaft rate > 60 deg/s,
+// (m_nBurst = 3 or 6) whenever an order changes noticeably (rudder > 3 deg, shaft rate > 60 deg/s,
 // ordered depth > 5 m, airplane speed > 5 kt, ...).  A remote copy runs the same physics; on a
 // position message it takes the master's state, simulates it forward by the message's age,
 // and blends the difference to its own state in over about a second (CSimUnitNet::Action) so
 // the object does not jump.  SerializeState is the full state for a joining machine / save.
-// Messages older than the last one applied are ignored (m_f28 holds the last post time).
+// Messages older than the last one applied are ignored (m_fTime holds the last post time).
 #include "Sim.h"
 #include "SimUnitNet.h"
 #include "Amun.h"
 #include "SimMath.h"
 #include "Hydro.h"
 #include "Airplane.h"     // unit_Airplane (its net side)
-#include "Submarine.h"    // unit_Submarine::m_370 (the electric engine)
+#include "Submarine.h"    // unit_Submarine::m_Motors (the electric engine)
 #include "Turret.h"
 #include "SimSer.h"
 #include <math.h>
@@ -35,15 +35,15 @@ unsigned int CSimNetCtl::GetClassID()
 }
 
 // The resend timer of a periodic message: true when it is due.
-// A burst (m_n24 > 0) uses the short period; its last send restarts the long one at a random
+// A burst (m_nBurst > 0) uses the short period; its last send restarts the long one at a random
 // phase.   // our name
 // FUNCTION: SH3SIM 0x1002cda0
 bool __stdcall SimNetDue(CSimMsg *m, float dt)
 {
-    int n = m->m_n24;
-    float period = n > 0 ? m->m_f30 : m->m_f2C;
-    if ((m->m_f28 += dt) >= period) {
-        m->m_f28 = n > 0 && (m->m_n24 = n - 1) <= 0 ? SimRandom(0, m->m_f2C) : 0.0f;
+    int n = m->m_nBurst;
+    float period = n > 0 ? m->m_fBurstPeriod : m->m_fPeriod;
+    if ((m->m_fTime += dt) >= period) {
+        m->m_fTime = n > 0 && (m->m_nBurst = n - 1) <= 0 ? SimRandom(0, m->m_fPeriod) : 0.0f;
         return true;
     }
     return false;
@@ -54,8 +54,8 @@ CSimNetCtl::CSimNetCtl(CSimController *ctl) : sController((sRuntimeInstance **)&
 {
     m_pCtl = ctl;
     target = ctl->target;
-    _unk_0x34 = 0;
-    _unk_0x38 = 0;
+    changedFlag = 0;
+    enableFlag = 0;
     running = true;
     ctl->m_pNet = this;
 }
@@ -190,7 +190,7 @@ int CSimNetCtl::Message(int msg, unsigned int p1, unsigned int p2)
 // FUNCTION: SH3SIM 0x1002d200
 bool CSimNetCtl::HandleMessage(IBaseObject *sender)
 {
-    if (!m_pCtl->m_bMaster && (m_pCtl->m_bStarted || !((CSimMsg *)sender)->m_b34 || Start()))
+    if (!m_pCtl->m_bMaster && (m_pCtl->m_bStarted || !((CSimMsg *)sender)->m_bNeedsStart || Start()))
         OnNetMessage((CSimMsg *)sender);
     return true;
 }
@@ -200,7 +200,7 @@ int CSimNetCtl::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 0x96C) {
         sObjDestroyMsg *m = new sObjDestroyMsg(false);
-        m->m_b38 = p1 != 0;
+        m->m_bDetach = p1 != 0;
         SSimID id = m_ID;
         m->m_To.id = id.id;
         m->m_To.machine = id.machine;
@@ -215,7 +215,7 @@ int CSimNetCtl::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x96C) {
         sObject *obj = (sObject *)target;
-        bool detach = ((sObjDestroyMsg *)msg)->m_b38 && m_pCtl->m_bStarted;
+        bool detach = ((sObjDestroyMsg *)msg)->m_bDetach && m_pCtl->m_bStarted;
         Send(obj, 0, 0);
         if (obj->parent) {
             if (detach)
@@ -347,8 +347,8 @@ bool SimWriteByte(CMsgStream *s, unsigned char x);                       // 0x10
 
 #include "../Sim/Shell.h"   // amun_Shell (was the amun_Shell view)
 
-#include "../Sim/DCRack.h"   // wpn_DCRack: the unit's racks (m_pB0 the charge object on the rack)
-#include "../Sim/KGun.h"     // wpn_KGun: its K-guns (m_pAC)
+#include "../Sim/DCRack.h"   // wpn_DCRack: the unit's racks (m_pBarrel the charge object on the rack)
+#include "../Sim/KGun.h"     // wpn_KGun: its K-guns (m_pBarrel)
 #define SIM_UNIT_LIST(u, k) ((&((unit_Ship *)(u))->m_pRacks)[k])     // unit_Ship's racks, K-guns, hedgehogs
 
 
@@ -393,8 +393,8 @@ void CSimManNet::SerializeState(CMsgStream *s)
                     SimSerPose(this, a, s);
                     SimSerLink(s, a);
                     SimPutIntV(s, *(unsigned int *)&a->m_fRange);
-                    SimPutIntV(s, *(unsigned int *)&a->m_fBC);
-                    SimWriteFloats(s, a->m_vC0, 3);
+                    SimPutIntV(s, *(unsigned int *)&a->m_fDrag);
+                    SimWriteFloats(s, a->m_vVel, 3);
                     break;
                 }
                 case DEPTHCHARGE_CLASSID: {
@@ -407,14 +407,14 @@ void CSimManNet::SerializeState(CMsgStream *s)
                     SimSerPose(this, a, s);
                     SimSerLink(s, a);
                     SimPutIntV(s, *(unsigned int *)&a->m_fFallSpeed);
-                    SimPutIntV(s, *(unsigned int *)&a->m_fAC);
+                    SimPutIntV(s, *(unsigned int *)&a->m_fHitRadius);
                     SimPutIntV(s, *(unsigned int *)&a->m_fDetonateDepth);
                     SimPutIntV(s, *(unsigned int *)&a->m_fPrecision);
                     SimPutIntV(s, *(unsigned int *)&a->m_fRange);
                     SimPutIntV(s, *(unsigned int *)&a->m_fImpulse);
                     SimWriteFloats(s, a->m_vVel, 3);
-                    SimWriteFloats(s, a->m_vE0, 3);
-                    SimWriteByte(s, a->m_bEC);
+                    SimWriteFloats(s, a->m_vSpin, 3);
+                    SimWriteByte(s, a->m_bAlignToVel);
                     break;
                 }
                 default:
@@ -451,8 +451,8 @@ void CSimManNet::SerializeState(CMsgStream *s)
                             SimSerPose(this, c, s);
                             SimSerLink(s, c);
                             SimReadInt(s, &c->m_fRange);
-                            SimReadInt(s, &c->m_fBC);
-                            SimReadFloats(s, c->m_vC0, 3);
+                            SimReadInt(s, &c->m_fDrag);
+                            SimReadFloats(s, c->m_vVel, 3);
                         }
                     }
                     break;
@@ -473,14 +473,14 @@ void CSimManNet::SerializeState(CMsgStream *s)
                             SimSerPose(this, c, s);
                             SimSerLink(s, c);
                             SimReadInt(s, &c->m_fFallSpeed);
-                            SimReadInt(s, &c->m_fAC);
+                            SimReadInt(s, &c->m_fHitRadius);
                             SimReadInt(s, &c->m_fDetonateDepth);
                             SimReadInt(s, &c->m_fPrecision);
                             SimReadInt(s, &c->m_fRange);
                             SimReadInt(s, &c->m_fImpulse);
                             SimReadFloats(s, c->m_vVel, 3);
-                            SimReadFloats(s, c->m_vE0, 3);
-                            SimReadByte(s, (unsigned char *)&c->m_bEC);
+                            SimReadFloats(s, c->m_vSpin, 3);
+                            SimReadByte(s, (unsigned char *)&c->m_bAlignToVel);
                             // the charge's launcher on the unit: its own charge object goes under the copy
                             sRefTarget *u = c->m_Link.m_pTarget;
                             if (u) {
@@ -490,19 +490,19 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                     wpn_DCRack *r = (wpn_DCRack *)l->m_nC;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
-                                        if ((sObject *)r->m_pRecs[i].m_n0 == (sObject *)a->target)
+                                        if ((sObject *)r->m_pRecs[i].m_nProto == (sObject *)a->target)
                                             break;
                                     if (i < r->m_nRecs)
-                                        f = (sObject *)r->m_pB0;
+                                        f = (sObject *)r->m_pBarrel;
                                 }
                                 for (l = SIM_UNIT_LIST(u, 1); l && !f; l = (SSimAutoList *)l->next) {
                                     wpn_KGun *r = (wpn_KGun *)l->m_nC;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
-                                        if ((sObject *)r->m_pRecs[i].m_n0 == (sObject *)a->target)
+                                        if ((sObject *)r->m_pRecs[i].m_nProto == (sObject *)a->target)
                                             break;
                                     if (i < r->m_nRecs)
-                                        f = (sObject *)r->m_pAC;
+                                        f = (sObject *)r->m_pBarrel;
                                 }
                                 if (f) {
                                     sObject *x = (sObject *)f->Clone();
@@ -531,12 +531,12 @@ void CSimManNet::SerializeState(CMsgStream *s)
 void CSimUnitNet::Refresh()
 {
     SimNetSetup(&m_Pos, 4.0f, this);
-    m_v110[0] = m_v110[1] = m_v110[2] = 0;
-    m_v11C[0] = m_v11C[1] = m_v11C[2] = 0;
+    m_vPosCorr[0] = m_vPosCorr[1] = m_vPosCorr[2] = 0;
+    m_vRotCorr[0] = m_vRotCorr[1] = m_vRotCorr[2] = 0;
 }
 
 // Master: post the position message when due.  Remote copy: feed in the pending correction
-// (m_v110 position, m_v11C rotation angles, from OnNetMessage) at a rate of min(dt, 1) of the
+// (m_vPosCorr position, m_vRotCorr rotation angles, from OnNetMessage) at a rate of min(dt, 1) of the
 // remainder per frame - an exponential blend with a time constant of about one second.
 // FUNCTION: SH3SIM 0x100271e0
 void CSimUnitNet::Action(float dt)
@@ -545,13 +545,13 @@ void CSimUnitNet::Action(float dt)
     if (u->m_bMaster) {
         if (SimNetDue(&m_Pos, dt)) {
             u->FromScene(&m_Pos.m_Pos, u->m_Frame.t);
-            u->m_Frame.T().ToRadAngles(m_Pos.m_v60, (AxisMode)0);
-            m_Pos.m_v6C[0] = u->m_vP[0];
-            m_Pos.m_v6C[1] = u->m_vP[1];
-            m_Pos.m_v6C[2] = u->m_vP[2];
-            m_Pos.m_v78[0] = u->m_vL[0];
-            m_Pos.m_v78[1] = u->m_vL[1];
-            m_Pos.m_v78[2] = u->m_vL[2];
+            u->m_Frame.T().ToRadAngles(m_Pos.m_vAngles, (AxisMode)0);
+            m_Pos.m_vMomentum[0] = u->m_vP[0];
+            m_Pos.m_vMomentum[1] = u->m_vP[1];
+            m_Pos.m_vMomentum[2] = u->m_vP[2];
+            m_Pos.m_vAngMomentum[0] = u->m_vL[0];
+            m_Pos.m_vAngMomentum[1] = u->m_vL[1];
+            m_Pos.m_vAngMomentum[2] = u->m_vL[2];
             CSimTargetMsg *m = &m_Pos;
             SSimID id = m_ID;
             m->m_To.id = id.id;
@@ -562,22 +562,22 @@ void CSimUnitNet::Action(float dt)
     }
     float k = dt < 1.0f ? dt : 1.0f;
     float d[3];
-    d[0] = k * m_v110[0];
-    d[1] = k * m_v110[1];
-    d[2] = k * m_v110[2];
-    m_v110[0] -= d[0];
-    m_v110[1] -= d[1];
-    m_v110[2] -= d[2];
+    d[0] = k * m_vPosCorr[0];
+    d[1] = k * m_vPosCorr[1];
+    d[2] = k * m_vPosCorr[2];
+    m_vPosCorr[0] -= d[0];
+    m_vPosCorr[1] -= d[1];
+    m_vPosCorr[2] -= d[2];
     u->m_Frame.t[0] += d[0];
     u->m_Frame.t[1] += d[1];
     u->m_Frame.t[2] += d[2];
     k = dt < 1.0f ? dt : 1.0f;
-    d[0] = k * m_v11C[0];
-    d[1] = k * m_v11C[1];
-    d[2] = k * m_v11C[2];
-    m_v11C[0] -= d[0];
-    m_v11C[1] -= d[1];
-    m_v11C[2] -= d[2];
+    d[0] = k * m_vRotCorr[0];
+    d[1] = k * m_vRotCorr[1];
+    d[2] = k * m_vRotCorr[2];
+    m_vRotCorr[0] -= d[0];
+    m_vRotCorr[1] -= d[1];
+    m_vRotCorr[2] -= d[2];
     SSimFrame r;
     r.T().SetRotation(d[0], d[1], d[2], (AxisMode)0);
     MatrixProduct(u->m_Frame.r.m, r.r.m, u->m_Frame.r.m);
@@ -590,26 +590,26 @@ void CSimUnitNet::Action(float dt)
 int CSimUnitNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x96D) {
-        if (m_Pos.m_f28 <= m_Pos.m_TimePosted) {
-            m_Pos.m_f28 = m_Pos.m_TimePosted;
+        if (m_Pos.m_fTime <= m_Pos.m_TimePosted) {
+            m_Pos.m_fTime = m_Pos.m_TimePosted;
             CSimUnitBase *u = (CSimUnitBase *)m_pCtl;
             SSimFrame old = u->m_Frame;
             u->ToScene(u->m_Frame.t, &m_Pos.m_Pos);
-            u->m_Frame.T().SetRotation(m_Pos.m_v60[0], m_Pos.m_v60[1], m_Pos.m_v60[2], (AxisMode)0);
-            u->m_vP[0] = m_Pos.m_v6C[0];
-            u->m_vP[1] = m_Pos.m_v6C[1];
-            u->m_vP[2] = m_Pos.m_v6C[2];
-            u->m_vL[0] = m_Pos.m_v78[0];
-            u->m_vL[1] = m_Pos.m_v78[1];
-            u->m_vL[2] = m_Pos.m_v78[2];
+            u->m_Frame.T().SetRotation(m_Pos.m_vAngles[0], m_Pos.m_vAngles[1], m_Pos.m_vAngles[2], (AxisMode)0);
+            u->m_vP[0] = m_Pos.m_vMomentum[0];
+            u->m_vP[1] = m_Pos.m_vMomentum[1];
+            u->m_vP[2] = m_Pos.m_vMomentum[2];
+            u->m_vL[0] = m_Pos.m_vAngMomentum[0];
+            u->m_vL[1] = m_Pos.m_vAngMomentum[1];
+            u->m_vL[2] = m_Pos.m_vAngMomentum[2];
             float dt = GetDefaultMessenger()->GetTime() - m_Pos.m_TimePosted;
             if (dt > 0.0005f)
                 u->Update(dt);
-            m_v110[0] = u->m_Frame.t[0] - old.t[0];
-            m_v110[1] = u->m_Frame.t[1] - old.t[1];
-            m_v110[2] = u->m_Frame.t[2] - old.t[2];
+            m_vPosCorr[0] = u->m_Frame.t[0] - old.t[0];
+            m_vPosCorr[1] = u->m_Frame.t[1] - old.t[1];
+            m_vPosCorr[2] = u->m_Frame.t[2] - old.t[2];
             MatrixProductWithTranspose(u->m_Frame.r.m, u->m_Frame.r.m, old.r.m);
-            u->m_Frame.T().ToRadAngles(m_v11C, (AxisMode)0);
+            u->m_Frame.T().ToRadAngles(m_vRotCorr, (AxisMode)0);
             u->m_Frame = old;
             u->ToTarget(false);
         }
@@ -632,8 +632,8 @@ void CSimUnitNet::SerializeState(CMsgStream *s)
     SimSerFloats(s, u->m_vP, 3);
     SimSerFloats(s, u->m_vL, 3);
     if (!s->writing) {
-        m_v110[0] = m_v110[1] = m_v110[2] = 0;
-        m_v11C[0] = m_v11C[1] = m_v11C[2] = 0;
+        m_vPosCorr[0] = m_vPosCorr[1] = m_vPosCorr[2] = 0;
+        m_vRotCorr[0] = m_vRotCorr[1] = m_vRotCorr[2] = 0;
     }
 }
 
@@ -649,10 +649,10 @@ void CSimHydroNet::Action(float dt)
     CSimUnitNet:: Action(dt);
     obj_Hydro *h = (obj_Hydro *)m_pCtl;
     if (h->m_bMaster) {
-        if (fabs(m_Hydro.m_f40 - h->m_f17C) > h->m_f17C * 0.01f)
-            m_Hydro.m_n24 = 3;
-        if (m_Hydro.m_n24 && SimNetDue(&m_Hydro, dt)) {
-            m_Hydro.m_f40 = h->m_f17C;
+        if (fabs(m_Hydro.m_fMass - h->m_fMassKg) > h->m_fMassKg * 0.01f)
+            m_Hydro.m_nBurst = 3;
+        if (m_Hydro.m_nBurst && SimNetDue(&m_Hydro, dt)) {
+            m_Hydro.m_fMass = h->m_fMassKg;
             SimNetPost(this, &m_Hydro);
         }
     }
@@ -662,9 +662,9 @@ void CSimHydroNet::Action(float dt)
 int CSimHydroNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x96E) {
-        if (m_Hydro.m_f28 <= m_Hydro.m_TimePosted) {
-            m_Hydro.m_f28 = m_Hydro.m_TimePosted;
-            ((obj_Hydro *)m_pCtl)->m_f17C = ((sHydroStatMsg *)msg)->m_f40;
+        if (m_Hydro.m_fTime <= m_Hydro.m_TimePosted) {
+            m_Hydro.m_fTime = m_Hydro.m_TimePosted;
+            ((obj_Hydro *)m_pCtl)->m_fMassKg = ((sHydroStatMsg *)msg)->m_fMass;
         }
         return 1;
     }
@@ -675,7 +675,7 @@ int CSimHydroNet::OnNetMessage(CSimMsg *msg)
 void CSimHydroNet::SerializeState(CMsgStream *s)
 {
     CSimUnitNet:: SerializeState(s);
-    SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_f17C);
+    SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_fMassKg);
 }
 
 // FUNCTION: SH3SIM 0x10027830
@@ -683,7 +683,7 @@ void CSimShipNet::Refresh()
 {
     SimNetSetup(&m_Pos, 5.0f, this);
     SimNetSetup(&m_Cmd, 5.0f, this);
-    *(char *)&m_Cmd.m_b44 = (char)((unit_Ship *)m_pCtl)->m_nRecs;
+    *(char *)&m_Cmd.m_nShafts = (char)((unit_Ship *)m_pCtl)->m_nRecs;
 }
 
 // FUNCTION: SH3SIM 0x100278c0
@@ -694,16 +694,16 @@ void CSimShipNet::Action(float dt)
     if (u->m_bMaster && u->m_nRecs) {
         if (fabs(m_Cmd.m_fOrder - u->m_Rudders.m_f20[0]) > 0.052359875f
             || fabs(*(float *)&m_Cmd.m_Data[0] - u->m_pRecs[0].m_fRate) > 1.0471975f
-            || u->m_pRecs[0].m_b1C != (m_Cmd.m_b45 & 1))
-            m_Pos.m_n24 = m_Cmd.m_n24 = 6;
+            || u->m_pRecs[0].m_bDeclutched != (m_Cmd.m_nDeclutch & 1))
+            m_Pos.m_nBurst = m_Cmd.m_nBurst = 6;
         CSimTargetMsg *m = &m_Cmd;
         if (SimNetDue(m, dt)) {
             m_Cmd.m_fOrder = u->m_Rudders.m_fAngle;
-            *(char *)&m_Cmd.m_b45 = 0;
+            *(char *)&m_Cmd.m_nDeclutch = 0;
             for (int i = 0; i < STAB_SEL(u->m_nRecs < 8 ? u->m_nRecs : 8, u->m_nRecs); i++) {   // SIM-107: the message holds 8 records
                 *(float *)&m_Cmd.m_Data[i] = u->m_pRecs[i].m_fRate;
-                if (u->m_pRecs[i].m_b1C)
-                    *(char *)&m_Cmd.m_b45 |= u->m_pRecs[i].m_b1C << i;
+                if (u->m_pRecs[i].m_bDeclutched)
+                    *(char *)&m_Cmd.m_nDeclutch |= u->m_pRecs[i].m_bDeclutched << i;
             }
             SSimID id = m_ID;
             m->m_To.id = id.id;
@@ -717,14 +717,14 @@ void CSimShipNet::Action(float dt)
 int CSimShipNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x96F) {
-        if (m_Cmd.m_f28 <= m_Cmd.m_TimePosted) {
-            m_Cmd.m_f28 = m_Cmd.m_TimePosted;
+        if (m_Cmd.m_fTime <= m_Cmd.m_TimePosted) {
+            m_Cmd.m_fTime = m_Cmd.m_TimePosted;
             unit_Ship *u = (unit_Ship *)m_pCtl;
             u->m_Rudders.m_fAngle = m_Cmd.m_fOrder;
-            int bits = *(signed char *)&m_Cmd.m_b45;
+            int bits = *(signed char *)&m_Cmd.m_nDeclutch;
             for (int i = 0; i < STAB_SEL(u->m_nRecs < 8 ? u->m_nRecs : 8, u->m_nRecs); i++) {   // SIM-107: the message holds 8 records
                 u->m_pRecs[i].m_fTarget = *(float *)&m_Cmd.m_Data[i];
-                u->m_pRecs[i].m_b1C = (bits & 1) != 0;
+                u->m_pRecs[i].m_bDeclutched = (bits & 1) != 0;
                 bits >>= 1;
             }
         }
@@ -743,13 +743,13 @@ void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
     SimSerInt(s, (int *)&r->m_fRate);
     SimSerInt(s, (int *)&r->m_fEffRate);
     SimSerInt(s, (int *)&r->m_fAngle);
-    SimSerByte(s, (unsigned char *)&r->m_b1C);
+    SimSerByte(s, (unsigned char *)&r->m_bDeclutched);
     unsigned char k;
     if (s->writing) {
         if (!r->m_pOwner)
             k = 0;
         else
-            k = (r->m_pOwner != &u->m_300) + 1;
+            k = (r->m_pOwner != &u->m_Engine) + 1;
     }
     SimSerByte(s, &k);
     if (!s->writing) {
@@ -757,7 +757,7 @@ void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
             r->m_pOwner = 0;
             return;
         }
-        r->m_pOwner = k == 1 ? &u->m_300 : (SShip300 *)&((unit_Submarine *)u)->m_370;
+        r->m_pOwner = k == 1 ? &u->m_Engine : (SShip300 *)&((unit_Submarine *)u)->m_Motors;
     }
 }
 
@@ -765,7 +765,7 @@ void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
 void CSimShipNet::SerializeState(CMsgStream *s)
 {
     CSimUnitNet:: SerializeState(s);
-    SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_f17C);
+    SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_fMassKg);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_Rudders.m_fAngle);
     SimSerInt(s, &u->m_Rudders.m_f20[0]);
@@ -804,13 +804,13 @@ void CSimAirplaneNet::Action(float dt)
     if (m_pCtl->m_bMaster) {
         if (fabs(m_Cmd.m_fOrderSpeed - a->m_fOrderSpeed) > 2.5749967f
             || fabs(m_Cmd.m_fMinHeight - a->m_fMinHeight) > 5.0f
-            || SimDist2(m_Cmd.m_v68, a->m_vTarget) > 100.0f)
-            m_Pos.m_n24 = m_Cmd.m_n24 = 3;
+            || SimDist2(m_Cmd.m_vTarget, a->m_vTarget) > 100.0f)
+            m_Pos.m_nBurst = m_Cmd.m_nBurst = 3;
         CSimTargetMsg *m = &m_Cmd;
         if (SimNetDue(m, dt)) {
             m_Cmd.m_fOrderSpeed = a->m_fOrderSpeed;
             m_Cmd.m_fMinHeight = a->m_fMinHeight;
-            float *v = m_Cmd.m_v68;
+            float *v = m_Cmd.m_vTarget;
             v[0] = a->m_vTarget[0];
             v[1] = a->m_vTarget[1];
             v[2] = a->m_vTarget[2];
@@ -827,8 +827,8 @@ void CSimAirplaneNet::Action(float dt)
 int CSimAirplaneNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x970) {
-        if (m_Cmd.m_f28 <= m_Cmd.m_TimePosted) {
-            m_Cmd.m_f28 = m_Cmd.m_TimePosted;
+        if (m_Cmd.m_fTime <= m_Cmd.m_TimePosted) {
+            m_Cmd.m_fTime = m_Cmd.m_TimePosted;
             CSimController *c = m_pCtl;
             unit_Airplane *a = (unit_Airplane *)c;
             a->m_fOrderSpeed = m_Cmd.m_fOrderSpeed;
@@ -879,17 +879,17 @@ void CSimSubNet::Action(float dt)
     CSimShipNet:: Action(dt);
     unit_Submarine *u = (unit_Submarine *)m_pCtl;
     if (m_pCtl->m_bMaster) {
-        if (fabs(m_Depth.m_fDepth - u->m_f418) > 5.0f)
-            m_Depth.m_n24 = 3;
+        if (fabs(m_Depth.m_fDepth - u->m_fOrderedDepth) > 5.0f)
+            m_Depth.m_nBurst = 3;
         CSimTargetMsg *m = &m_Depth;
         if (SimNetDue(m, dt)) {
-            m_Depth.m_fDepth = u->m_f418;
-            m_Depth.m_fLevel[0] = u->m_41C.m_f8;
-            m_Depth.m_fOrder[0] = u->m_41C.m_fC;
-            m_Depth.m_bBlowing[0] = u->m_41C.m_bBlowing;
-            m_Depth.m_fLevel[1] = u->m_430.m_f8;
-            m_Depth.m_fOrder[1] = u->m_430.m_fC;
-            m_Depth.m_bBlowing[1] = u->m_430.m_bBlowing;
+            m_Depth.m_fDepth = u->m_fOrderedDepth;
+            m_Depth.m_fLevel[0] = u->m_MainBallast.m_fLevel;
+            m_Depth.m_fOrder[0] = u->m_MainBallast.m_fOrder;
+            m_Depth.m_bBlowing[0] = u->m_MainBallast.m_bBlowing;
+            m_Depth.m_fLevel[1] = u->m_DiveTank.m_fLevel;
+            m_Depth.m_fOrder[1] = u->m_DiveTank.m_fOrder;
+            m_Depth.m_bBlowing[1] = u->m_DiveTank.m_bBlowing;
             SSimID id = m_ID;
             m->m_To.id = id.id;
             m->m_To.machine = id.machine;
@@ -902,16 +902,16 @@ void CSimSubNet::Action(float dt)
 int CSimSubNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x971) {
-        if (m_Depth.m_f28 <= m_Depth.m_TimePosted) {
-            m_Depth.m_f28 = m_Depth.m_TimePosted;
+        if (m_Depth.m_fTime <= m_Depth.m_TimePosted) {
+            m_Depth.m_fTime = m_Depth.m_TimePosted;
             unit_Submarine *u = (unit_Submarine *)m_pCtl;
-            u->m_f418 = m_Depth.m_fDepth;
-            u->m_41C.m_f8 = m_Depth.m_fLevel[0];
-            u->m_41C.m_fC = m_Depth.m_fOrder[0];
-            u->m_41C.m_bBlowing = m_Depth.m_bBlowing[0];
-            u->m_430.m_f8 = m_Depth.m_fLevel[1];
-            u->m_430.m_fC = m_Depth.m_fOrder[1];
-            u->m_430.m_bBlowing = m_Depth.m_bBlowing[1];
+            u->m_fOrderedDepth = m_Depth.m_fDepth;
+            u->m_MainBallast.m_fLevel = m_Depth.m_fLevel[0];
+            u->m_MainBallast.m_fOrder = m_Depth.m_fOrder[0];
+            u->m_MainBallast.m_bBlowing = m_Depth.m_bBlowing[0];
+            u->m_DiveTank.m_fLevel = m_Depth.m_fLevel[1];
+            u->m_DiveTank.m_fOrder = m_Depth.m_fOrder[1];
+            u->m_DiveTank.m_bBlowing = m_Depth.m_bBlowing[1];
         }
         return 1;
     }
@@ -927,15 +927,15 @@ void CSimSubNet::SerializeState(CMsgStream *s)
     unsigned int end = *(unsigned int *)s + s->pos - 8;
     CSimShipNet:: SerializeState(s);    // (the space: see CSimShipNet::SerializeState)
     unit_Submarine *u = (unit_Submarine *)m_pCtl;
-    SimSerInt(s, &u->m_f348);
-    SimSerInt(s, &u->m_f34C);
-    SimSerDouble(s, &u->m_358.m_dLeft);
+    SimSerInt(s, &u->m_fAirIntake);
+    SimSerInt(s, &u->m_fAirDepth);
+    SimSerDouble(s, &u->m_Fuel.m_dLeft);
     for (int i = 0; i < u->m_nRecs; i++)
-        SimSerIntI(s, &(&u->m_370.m_n20)[i]);     // the propellers' engine modes
+        SimSerIntI(s, &(&u->m_Motors.m_n20)[i]);     // the propellers' engine modes
     unit_Ship *sh = u;
     if (sh->m_pRecs && sh->m_n340)
-        ((sVirtual *)sh->m_n340)->Message(6, sh->m_pRecs->m_pOwner != &sh->m_300, 0);   // (message 6, p1: the propellers run on the motors, not the diesels)
-    SimSerDouble(s, &u->m_398.m_dLeft);
+        ((sVirtual *)sh->m_n340)->Message(6, sh->m_pRecs->m_pOwner != &sh->m_Engine, 0);   // (message 6, p1: the propellers run on the motors, not the diesels)
+    SimSerDouble(s, &u->m_Battery.m_dLeft);
     SAirWing *w = u->m_Planes;
     for (int j = 0; j < 2; j++) {
         SimSerIntI(s, &w[j].m_fAngle);
@@ -943,34 +943,34 @@ void CSimSubNet::SerializeState(CMsgStream *s)
         SimSerIntI(s, &w[j].m_f20[1]);
         SimSerIntI(s, &w[j].m_f20[2]);
     }
-    SimSerIntI(s, &u->m_f414);
-    SimSerIntI(s, &u->m_f418);
-    SimSerIntI(s, &u->m_41C.m_f8);
-    SimSerIntI(s, &u->m_41C.m_fC);
-    SimSerByteI(s, &u->m_41C.m_bBlowing);
-    SimSerIntI(s, &u->m_430.m_f8);
-    SimSerIntI(s, &u->m_430.m_fC);
-    SimSerByteI(s, &u->m_430.m_bBlowing);
+    SimSerIntI(s, &u->m_fPlanesFold);
+    SimSerIntI(s, &u->m_fOrderedDepth);
+    SimSerIntI(s, &u->m_MainBallast.m_fLevel);
+    SimSerIntI(s, &u->m_MainBallast.m_fOrder);
+    SimSerByteI(s, &u->m_MainBallast.m_bBlowing);
+    SimSerIntI(s, &u->m_DiveTank.m_fLevel);
+    SimSerIntI(s, &u->m_DiveTank.m_fOrder);
+    SimSerByteI(s, &u->m_DiveTank.m_bBlowing);
     SSub41C *d = u->m_Trim;
     for (int k = 0; k < 2; k++) {
-        SimSerIntI(s, &d[k].m_f8);
-        SimSerIntI(s, &d[k].m_fC);
+        SimSerIntI(s, &d[k].m_fLevel);
+        SimSerIntI(s, &d[k].m_fOrder);
         SimSerByteI(s, &d[k].m_bBlowing);
     }
-    SimSerIntI(s, &u->m_478.m_f8);
-    SimSerByteI(s, &u->m_b4BC);
+    SimSerIntI(s, &u->m_Air.m_fPressure);
+    SimSerByteI(s, &u->m_bNoExtraNoise);
     if (!s->writing && end == s->pos)
         return;
-    SimSerDoubleI(s, &u->m_358.m_dCapacity);
-    SimSerDoubleI(s, &u->m_398.m_dCapacity);
-    SimSerIntI(s, &u->m_300.m_n1C);
-    SimSerIntI(s, &u->m_300.m_f10);
-    SimSerIntI(s, &u->m_300.m_f14);
-    SimSerIntI(s, &u->m_300.m_f18);
-    SimSerIntI(s, &u->m_370.m_n1C);
-    SimSerIntI(s, &u->m_370.m_f10);
-    SimSerIntI(s, &u->m_370.m_f14);
-    SimSerIntI(s, &u->m_370.m_f18);
+    SimSerDoubleI(s, &u->m_Fuel.m_dCapacity);
+    SimSerDoubleI(s, &u->m_Battery.m_dCapacity);
+    SimSerIntI(s, &u->m_Engine.m_n1C);
+    SimSerIntI(s, &u->m_Engine.m_fEngPower);
+    SimSerIntI(s, &u->m_Engine.m_fEngRpm);
+    SimSerIntI(s, &u->m_Engine.m_fMaxSpeed);
+    SimSerIntI(s, &u->m_Motors.m_n1C);
+    SimSerIntI(s, &u->m_Motors.m_fEngPower);
+    SimSerIntI(s, &u->m_Motors.m_fEngRpm);
+    SimSerIntI(s, &u->m_Motors.m_fMaxSpeed);
 }
 
 // ---------------------------------------------------------------- CSimTurretNet (Turret.h)
@@ -985,12 +985,12 @@ void CSimTurretNet::Action(float dt)
 {
     obj_Turret *t = (obj_Turret *)m_pCtl;
     if (t->m_bMaster) {
-        if (m_Angles.m_f40 != t->m_Yaw.m_f14 || m_Angles.m_f44 != t->m_Pitch.m_f14)
-            m_Angles.m_n24 = 3;
+        if (m_Angles.m_fYaw != t->m_Yaw.m_fAngle || m_Angles.m_fPitch != t->m_Pitch.m_fAngle)
+            m_Angles.m_nBurst = 3;
         CSimTargetMsg *m = &m_Angles;
         if (SimNetDue(m, dt)) {
-            m_Angles.m_f40 = t->m_Yaw.m_f14;
-            m_Angles.m_f44 = t->m_Pitch.m_f14;
+            m_Angles.m_fYaw = t->m_Yaw.m_fAngle;
+            m_Angles.m_fPitch = t->m_Pitch.m_fAngle;
             SSimID id = m_ID;
             m->m_To.id = id.id;
             m->m_To.machine = id.machine;
@@ -1003,11 +1003,11 @@ void CSimTurretNet::Action(float dt)
 int CSimTurretNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x972) {
-        if (m_Angles.m_f28 <= m_Angles.m_TimePosted) {
-            m_Angles.m_f28 = m_Angles.m_TimePosted;
+        if (m_Angles.m_fTime <= m_Angles.m_TimePosted) {
+            m_Angles.m_fTime = m_Angles.m_TimePosted;
             obj_Turret *t = (obj_Turret *)m_pCtl;
-            t->m_Yaw.m_f10 = m_Angles.m_f40;
-            t->m_Pitch.m_f10 = m_Angles.m_f44;
+            t->m_Yaw.m_fTarget = m_Angles.m_fYaw;
+            t->m_Pitch.m_fTarget = m_Angles.m_fPitch;
         }
         return 1;
     }
@@ -1018,14 +1018,14 @@ int CSimTurretNet::OnNetMessage(CSimMsg *msg)
 void CSimTurretNet::SerializeState(CMsgStream *s)
 {
     obj_Turret *t = (obj_Turret *)m_pCtl;
-    SimSerInt(s, &t->m_Yaw.m_f8);
-    SimSerInt(s, &t->m_Yaw.m_fC);
-    SimSerInt(s, &t->m_Yaw.m_f10);
-    SimSerInt(s, &t->m_Yaw.m_f14);
-    SimSerInt(s, &t->m_Pitch.m_f8);
-    SimSerInt(s, &t->m_Pitch.m_fC);
-    SimSerInt(s, &t->m_Pitch.m_f10);
-    SimSerInt(s, &t->m_Pitch.m_f14);
+    SimSerInt(s, &t->m_Yaw.m_fRest);
+    SimSerInt(s, &t->m_Yaw.m_fOrdered);
+    SimSerInt(s, &t->m_Yaw.m_fTarget);
+    SimSerInt(s, &t->m_Yaw.m_fAngle);
+    SimSerInt(s, &t->m_Pitch.m_fRest);
+    SimSerInt(s, &t->m_Pitch.m_fOrdered);
+    SimSerInt(s, &t->m_Pitch.m_fTarget);
+    SimSerInt(s, &t->m_Pitch.m_fAngle);
 }
 
 // FUNCTION: SH3SIM 0x10027cb0

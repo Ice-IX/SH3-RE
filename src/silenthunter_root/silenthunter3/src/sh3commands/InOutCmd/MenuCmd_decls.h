@@ -11,7 +11,7 @@
 #include "../../SH3/Game.h"                     // CGame, g_pGame 0x5449b0; menubase (MenuPage, CMenuInput)
 #include "../../SH3/Pages/PageEventCamera.h"    // CPageEventCamera
 #include "../../game/gameinfo_decls.h"                // CGameInfo (m_bSilentRunning), CGameSim
-#include "../../SH3/Pages/PageBarracks.h"       // CPageBarracks::m_3f8
+#include "../../SH3/Pages/PageBarracks.h"       // CPageBarracks::m_nPendingWatch
 
 // The recognition manual page (page id 0x25000000): its MenuItem::m_state is toggled.
 #include "../../SH3/Pages/PageRecognitionManual.h"   // CPageRecognitionManual

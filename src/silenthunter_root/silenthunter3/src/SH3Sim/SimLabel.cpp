@@ -43,8 +43,8 @@ sRuntimeClass *_SimLabel::GetRuntimeClass()
 CSimAttached::CSimAttached(CSimAttached &other) : CSimLinked(other)
 {
     m_ppSelf = 0;
-    m_nA0 = other.m_nA0;
-    m_pA4 = other.m_pA4;
+    m_nBound = other.m_nBound;
+    m_pBoundDamage = other.m_pBoundDamage;
     m_pA8 = other.m_pA8;
 }
 
@@ -55,16 +55,16 @@ CSimAttached::CSimAttached(sObject *host, CSimAttached **self, sObject *obj, int
     : CSimLinked(obj ? (sRuntimeInstance **)&obj->controllers : &host->subObjects)
 {
     target = obj;
-    _unk_0x34 = 0;
-    _unk_0x38 = 0;
+    changedFlag = 0;
+    enableFlag = 0;
     running = true;
     SetLink(host);
     m_ppSelf = self;
     if (self)
         *self = this;
-    m_pA4 = &g_fSimNullRef;
+    m_pBoundDamage = &g_fSimNullRef;
     m_pA8 = &g_fSim108;
-    m_nA0 = obj ? bound : 0;
+    m_nBound = obj ? bound : 0;
     Bind();
 }
 
@@ -82,11 +82,11 @@ void CSimAttached::Bind()
         c = SimFindCtl(obj, ZONES_CLASSID, false);
 found:
         if (c && ((CZonesCtrl *)c)->GetZoneCount()) {
-            m_pA4 = &((CZonesCtrl *)c)->m_pStates->m_fLevel;    // (the first zone's damage level)
+            m_pBoundDamage = &((CZonesCtrl *)c)->m_pStates->m_fLevel;    // (the first zone's damage level)
             return;
         }
     }
-    m_pA4 = &g_fSimNullRef;
+    m_pBoundDamage = &g_fSimNullRef;
 }
 
 // FUNCTION: SH3SIM 0x1002e6c0
@@ -104,11 +104,11 @@ int CSimAttached::Init()
 // FUNCTION: SH3SIM 0x1002e6e0
 void CSimAttached::DeleteMe()
 {
-    if (m_nA0 && m_Link.m_pTarget) {
+    if (m_nBound && m_Link.m_pTarget) {
         Remove();
         Link((sAutoList **)&m_Link.next);
-        m_pA4 = &g_fSim108;
-        m_nA0 = 0;
+        m_pBoundDamage = &g_fSim108;
+        m_nBound = 0;
         target = 0;
         return;
     }

@@ -26,21 +26,21 @@ void SpecularMask::Action(float dt)
 {
     sMaterial *mat = (sMaterial *)target;
     if (mat->textures[0]) {
-        mat->textures[0]->_unk_0x38 &= ~1;
+        mat->textures[0]->matFlags &= ~1;
         mat->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)2, (RGBAOp)2, (RGBAOp)0,
                                (RGBAScale)0, (RGBAFunc)6, (RGBASource)3, (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         sPixelShader *ps = (sPixelShader *)sPixelShader::PixelShadersList->FindByName("SpecularPixelShader");
         if (!ps)
             // "SpecularMask" (category 1004, on a material; no properties): runs once when the
-            // material has a texture.  The texture's flag bit 0 at +0x38 is cleared (meaning
-            // not known), the material's stage 0 combine mode is set, and the material gets
+            // material has a texture.  The texture's matFlags bit 0 (alpha) is cleared
+            // (the material no longer counts as transparent), the material's stage 0 combine mode is set, and the material gets
             // the shared pixel shader "SpecularPixelShader" (created on first use from the
             // text above): colour = texture x diffuse + texture alpha x specular, alpha = the
             // diffuse alpha.  The texture's alpha channel thereby acts as a specular mask
             // (shiny where alpha is high, matte where it is low) instead of transparency.
             // The controller then deletes itself.
             ps = new(__FILE__, __LINE__) LocalPixelShader("SpecularPixelShader", (unsigned char *)g_SpecularPS, strlen(g_SpecularPS), 0);
-        mat->_unk_0xa0 = ps;   // the material's pixel shader
+        mat->pixelShader = ps;   // the material's pixel shader
         ps->refcount++;
         mat->Update();
         Remove();

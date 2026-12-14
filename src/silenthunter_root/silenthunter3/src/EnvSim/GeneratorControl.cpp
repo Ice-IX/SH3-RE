@@ -38,7 +38,7 @@ void FastGenHeightControl::Action(float dt)
     if (!obj)
         return;
     if (!m_bInit) {
-        for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->_unk_0xa0; ctl; ctl = (sRuntimeInstance *)ctl->next)
+        for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->renderControllers; ctl; ctl = (sRuntimeInstance *)ctl->next)
             if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
                 ((bool *)ctl)[0x8D] = true;
         m_bInit = true;
@@ -47,7 +47,7 @@ void FastGenHeightControl::Action(float dt)
     float pos[3];
     VectorTransform(pos, obj->parent->world, obj->local.t);
     m_bStopped = pos[1] < m_fMin || pos[1] > m_fMax;
-    for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->_unk_0xa0; ctl; ctl = (sRuntimeInstance *)ctl->next)
+    for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->renderControllers; ctl; ctl = (sRuntimeInstance *)ctl->next)
         if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
             ((bool *)ctl)[0x8D] = m_bStopped;
 }
@@ -106,8 +106,8 @@ FastGenSpeedControl::FastGenSpeedControl(sRuntimeInstance **list, sObject *owner
     m_vWind2[0] = 0;
     m_vWind2[1] = 0;
     m_vWind2[2] = 0;
-    m_f84 = 0;
-    m_f88 = 0;
+    m_fSmoothedSpeed = 0;
+    m_fSpeedFactor = 0;
 }
 
 // FUNCTION: ENVSIM 0x100045c0
@@ -128,8 +128,8 @@ FastGenSpeedControl::FastGenSpeedControl(FastGenSpeedControl &other) : sControll
     m_vWind2[0] = other.m_vWind2[0];
     m_vWind2[1] = other.m_vWind2[1];
     m_vWind2[2] = other.m_vWind2[2];
-    m_f84 = other.m_f84;
-    m_f88 = other.m_f88;
+    m_fSmoothedSpeed = other.m_fSmoothedSpeed;
+    m_fSpeedFactor = other.m_fSpeedFactor;
 }
 
 // FUNCTION: ENVSIM 0x10004670
@@ -144,7 +144,7 @@ void FastGenSpeedControl::Action(float dt)
         if (m_fMax <= 0)
             return;
         m_nSaved = 0;
-        for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->_unk_0xa0; ctl; ctl = (sRuntimeInstance *)ctl->next)
+        for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->renderControllers; ctl; ctl = (sRuntimeInstance *)ctl->next)
             if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
                 m_nSaved++;
         if (!m_nSaved)
@@ -152,7 +152,7 @@ void FastGenSpeedControl::Action(float dt)
         // save the generators' own parameters and give them MinParameters
         m_pSaved = (FastGenParams *)EngAlloc(m_nSaved * sizeof(FastGenParams), __FILE__, __LINE__);
         // P4b fix: the walk stops once m_nSaved generators are saved (the index i, as the original; ours had a j never incremented)
-        for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
+        for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->renderControllers; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
             if (gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID)) {
                 FastParticleGenerator *g = (FastParticleGenerator *)gen;
                 m_pSaved[i].velocity = g->m_VelocityScale;
@@ -186,7 +186,7 @@ void FastGenSpeedControl::Action(float dt)
     if (dt == 0)
         return;
     bool done = false;
-    for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
+    for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->renderControllers; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
         FastParticleGenerator *g = (FastParticleGenerator *)gen;
         STAB_DO(if (gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) && g->m_bStopped) { i++; continue; }) if (!gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) || g->m_bStopped)   // GC-05: a stopped generator keeps its m_pSaved slot (i counts every fast generator)
             continue;
@@ -195,29 +195,29 @@ void FastGenSpeedControl::Action(float dt)
             float v[3];
             VectorInverseRotate(v, obj->world.m, g->m_Velocity);
             float speed = v[2] > 0 ? v[2] : 0;
-            m_f84 += (speed - m_f84) * 0.01f;
+            m_fSmoothedSpeed += (speed - m_fSmoothedSpeed) * 0.01f;
             done = true;
         }
         float t;
-        if (!(m_f84 <= m_fMin)) {      // P4b: a NaN speed takes this branch, as in the original
+        if (!(m_fSmoothedSpeed <= m_fMin)) {      // P4b: a NaN speed takes this branch, as in the original
             // GC-04 (B, FixSpraySpeedRamp): m_fMax already holds Max - Min (the init above), so the ramp is
             // (speed - Min) / m_fMax, full at the authored Max; the original subtracts Min a second time (full
             // at Max - Min, ramp width Max - 2 Min)
-            t = (m_f84 - m_fMin) / STAB_FIX_SEL(FixSpraySpeedRamp, m_fMax, m_fMax - m_fMin);
+            t = (m_fSmoothedSpeed - m_fMin) / STAB_FIX_SEL(FixSpraySpeedRamp, m_fMax, m_fMax - m_fMin);
             if (t > 1.0f)
                 t = 1.0f;
             else if (t < 0)
                 t = 0;
         } else
             t = 0;
-        m_f88 = t;
+        m_fSpeedFactor = t;
         g->m_VelocityScale = (m_pSaved[i].velocity - m_Params.velocity) * t + m_Params.velocity;
         g->m_WeightScale = (m_pSaved[i].weight - m_Params.weight) * t + m_Params.weight;
         g->m_SizeScale = (m_pSaved[i].size - m_Params.size) * t + m_Params.size;
-        if (!(m_f84 <= m_fMin))        // P4b: (the same)
+        if (!(m_fSmoothedSpeed <= m_fMin))        // P4b: (the same)
             g->m_OpacityScale =(m_pSaved[i].opacity - m_Params.opacity) * t + m_Params.opacity;
         else {
-            float k = (m_f84 - 0.05f) / (m_fMin - 0.05f);
+            float k = (m_fSmoothedSpeed - 0.05f) / (m_fMin - 0.05f);
             if (k < 0)
                 k = 0;
             g->m_OpacityScale = k * m_Params.opacity;

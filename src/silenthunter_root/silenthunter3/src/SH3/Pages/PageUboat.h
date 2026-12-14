@@ -197,24 +197,24 @@ public:
     char _pad_124[0x224 - 0x124];
     char m_itemLines[0x10][0x32];           // +0x224
     char _pad_544[0x60c - 0x544];
-    MenuStatBmpArray* m_60c;                // +0x60c  0x07000001 the campaign picture
+    MenuStatBmpArray* m_pCampaignPic;       // +0x60c  0x07000001 the campaign picture
     MenuItem* m_610;                        // +0x610  0x07000009
     MenuItem* m_groups[6];                  // +0x614  0x07010000..0x07060000
     MenuListBox* m_list;                    // +0x62c  0x0700000a
     MenuListBox* m_list2;                   // +0x630  0x0700000c
     MenuPage* m_torpPage;                   // +0x634  the torpedo page 0x40000000
-    int m_638;                              // +0x638  the open tab (0..5)
-    int m_63c;                              // +0x63c  boat version picked in the class list
+    int m_curTab;                           // +0x638  the open tab (0..5)
+    int m_boatVersion;                      // +0x63c  boat version picked in the class list
     int m_boatType;                         // +0x640  tower type picked in tab 1
-    MenuButton* m_644;                      // +0x644  0x0700000b  the buy / install button
+    MenuButton* m_pBuyButton;               // +0x644  0x0700000b  the buy / install button
     TNodeList<CUboatItem> m_items;          // +0x648  torpedo stock of the base
     TNodeList<CUboatName> m_names;          // +0x650  boat name candidates
-    bool m_658;                             // +0x658  no boat / tower bought since setup
+    bool m_bNothingBought;                  // +0x658  no boat / tower bought since setup
     MenuStatBmpArray* m_slots[7];           // +0x65c  0x0700000d..  [0] tower, [1..6] gun mounts
-    TNodeList<CUboatEquip> m_678[3];        // +0x678  guns offered per gun class
+    TNodeList<CUboatEquip> m_gunOffers[3];  // +0x678  guns offered per gun class
     MenuStatBmpArray* m_equip[8];           // +0x690  0x07000014.., [7] 0x0700001b  equipment buttons
-    MenuItem* m_6b0;                        // +0x6b0  0x0700001c
-    MenuItem* m_6b4;                        // +0x6b4  0x0700001d
+    MenuItem* m_backButton;                 // +0x6b0  0x0700001c
+    MenuItem* m_backHighlight;              // +0x6b4  0x0700001d
     MenuItem* m_6b8;                        // +0x6b8  0x07000119
     char m_6bc[0x200];                      // +0x6bc  its text
     float m_pctA[8][5];                     // +0x8bc  equip_%d.cfg "Pct%d"
@@ -222,25 +222,25 @@ public:
     char m_9fc[0x64];                       // +0x9fc  text of m_a74
     char m_a60[0x14];                       // +0xa60  text of m_bfc
     MenuItem* m_a74;                        // +0xa74  0x07000026
-    MenuItem* m_a78;                        // +0xa78  0x07000030
-    MenuControl* m_a7c;                     // +0xa7c  0x07000024 the emblem
-    MenuItem* m_a80[8];                     // +0xa80  0x07000027..
+    MenuItem* m_priceText;                  // +0xa78  0x07000030
+    MenuControl* m_pEmblem;                 // +0xa7c  0x07000024 the emblem
+    MenuItem* m_pctMarkers[8];              // +0xa80  0x07000027..
     MenuItem* m_aa0;                        // +0xaa0  0x07000040
     MenuItem* m_aa4;                        // +0xaa4  0x07000041
     MenuItem* m_aa8;                        // +0xaa8  0x07000042
-    char m_aac[0x100];                      // +0xaac  text of m_a78
-    // m_bac: equipment offered per equipment group.  The code indexes it 0..7; sh3.exe declared
-    // 7 entries, so its m_bac[7] was the same memory as m_be4[0].  SH3B-35: 8 entries, every later
-    // member moves by 8 bytes (offsets below are sh3.exe's; add 8 from m_be4 on).
-    TNodeList<CUboatEquip> m_bac[8];        // +0xbac
-    TNodeList<CUboatEquip> m_be4[3];        // +0xbe4 (sh3.exe)  tab 5: two coating groups, [2] emblems
+    char m_priceStr[0x100];                 // +0xaac  text of m_priceText
+    // m_equipOffers: equipment offered per equipment group.  The code indexes it 0..7; sh3.exe declared
+    // 7 entries, so its m_equipOffers[7] was the same memory as m_coatingOffers[0].  SH3B-35: 8 entries, every later
+    // member moves by 8 bytes (offsets below are sh3.exe's; add 8 from m_coatingOffers on).
+    TNodeList<CUboatEquip> m_equipOffers[8]; // +0xbac
+    TNodeList<CUboatEquip> m_coatingOffers[3]; // +0xbe4 (sh3.exe)  tab 5: two coating groups, [2] emblems
     MenuItem* m_bfc;                        // +0xbfc  0x0700001f
-    MenuControl* m_c00;                     // +0xc00  0x0700001e the gun picture
-    MenuScrollText* m_c04;                  // +0xc04  0x07000021 the gun text
-    int m_c08;                              // +0xc08  selected line of the boat class list
-    bool m_c0c;                             // +0xc0c  a tower type was bought (keep its slots)
+    MenuControl* m_pGunPicture;             // +0xc00  0x0700001e the gun picture
+    MenuScrollText* m_pGunText;             // +0xc04  0x07000021 the gun text
+    int m_classListSel;                     // +0xc08  selected line of the boat class list
+    bool m_bTowerBought;                    // +0xc0c  a tower type was bought (keep its slots)
     MenuItem* m_c10[2];                     // +0xc10  0x07000022..
     MenuItem* m_c18;                        // +0xc18  0x07000025
     char m_c1c[0x34];                       // +0xc1c  its text
 };
-typedef char CPageUboat_size_check[sizeof(CPageUboat) == 0xc50 + 8 ? 1 : -1];   // sh3.exe 0xc50, + m_bac[7] (SH3B-35)
+typedef char CPageUboat_size_check[sizeof(CPageUboat) == 0xc50 + 8 ? 1 : -1];   // sh3.exe 0xc50, + m_equipOffers[7] (SH3B-35)

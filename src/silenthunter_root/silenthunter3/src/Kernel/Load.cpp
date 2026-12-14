@@ -447,7 +447,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             else
                 c = new(__FILE__, __LINE__) sFloatArrayController(list);
             if (o->IsKindOf(7))
-                ((sController *)c)->Assign(((sGeometry *)o)->vertices, (bool *)&((sGeometry *)o)->_unk_0xa4, 0);
+                ((sController *)c)->Assign(((sGeometry *)o)->vertices, (bool *)&((sGeometry *)o)->verticesChanged, 0);
             goto done;
         case 6:
             if (owner) o = owner; else if (!(o = (*geometryList)->FindBypID(id, 0)))
@@ -518,7 +518,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
         case 1001:                                      // render controller
             if (owner) o = owner; else if (!(o = (*objectList)->FindBypID(id, 0)))
                 return 0;
-            list = (sRuntimeInstance **)&((sObject *)o)->_unk_0xa0;
+            list = (sRuntimeInstance **)&((sObject *)o)->renderControllers;
             if ((*list)->FindBypID(id - 2, 0))
                 return 0;
             if (proto)

@@ -24,22 +24,22 @@ public:
     virtual void Back();
 
     int m_pages;                    // +0x108
-    int m_10c;                      // +0x10c
+    int m_curPage;                  // +0x10c
     int m_page;                     // +0x110
     MenuItem* m_prevButton;         // +0x114  0x35000001
     MenuItem* m_nextButton;         // +0x118  0x35000002
-    MenuItem* m_11c;                // +0x11c  0x35000004
-    MenuItem* m_120;                // +0x120  0x35000003
-    MenuItem* m_124;                // +0x124  0x35000005
-    MenuItem* m_128;                // +0x128  0x35000006
+    MenuItem* m_nextPageButton;     // +0x11c  0x35000004
+    MenuItem* m_prevPageButton;     // +0x120  0x35000003
+    MenuItem* m_lastPageButton;     // +0x124  0x35000005
+    MenuItem* m_editButton;         // +0x128  0x35000006
     MenuEditBox* m_edit;            // +0x12c  0x35010002
     MenuItem* m_editGroup;          // +0x130  0x35010000
     MenuItem* m_textItem;           // +0x134  0x35000007
     CLogText* m_log;                // +0x138  the first entry of the log shown
     int m_13c;                      // +0x13c
     int m_shownPage;                // +0x140
-    MenuItem* m_144;                // +0x144  0x3500001c
-    MenuItem* m_148;                // +0x148  0x3500001d
+    MenuItem* m_backButton;         // +0x144  0x3500001c
+    MenuItem* m_backHighlight;      // +0x148  0x3500001d
     char m_pageText[0x24ca - 0x14c];        // +0x14c
     char m_editText[0x28cc - 0x24ca];       // +0x24ca
 };
@@ -49,11 +49,11 @@ CPageCaptainLog::CPageCaptainLog(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x35000000)
 {
     STAB_DO(m_page = 0)   // A3-G1-07 (A): the next line copies m_page before anything stored it
-    m_pages = m_10c = m_page;
-    m_128 = 0;
-    m_124 = 0;
-    m_120 = 0;
-    m_11c = 0;
+    m_pages = m_curPage = m_page;
+    m_editButton = 0;
+    m_lastPageButton = 0;
+    m_prevPageButton = 0;
+    m_nextPageButton = 0;
     m_nextButton = 0;
     m_edit = 0;
     m_editGroup = 0;
@@ -71,10 +71,10 @@ void CPageCaptainLog::SaveScrollOrigin()
 {
     m_prevButton = FindByID(0x35000001, 0, false);
     m_nextButton = FindByID(0x35000002, 0, false);
-    m_120 = FindByID(0x35000003, 0, false);
-    m_11c = FindByID(0x35000004, 0, false);
-    m_124 = FindByID(0x35000005, 0, false);
-    m_128 = FindByID(0x35000006, 0, false);
+    m_prevPageButton = FindByID(0x35000003, 0, false);
+    m_nextPageButton = FindByID(0x35000004, 0, false);
+    m_lastPageButton = FindByID(0x35000005, 0, false);
+    m_editButton = FindByID(0x35000006, 0, false);
     m_edit = (MenuEditBox*)FindByID(0x35010002, 0, false);
     m_editGroup = FindByID(0x35010000, 0, false);
     m_textItem = FindByID(0x35000007, 0, false);
@@ -85,9 +85,9 @@ void CPageCaptainLog::SaveScrollOrigin()
     STAB_DO(m_edit->SetMaxLength(0x3f6)) STAB_ORIG(m_edit->m_maxLen = 0x3f6)   // UI-09: the buffer grows with the length (the menu ini may have allocated TextMaxLen + 1 bytes)
     m_edit->m_110 = false;
     m_page = 0;
-    m_144 = FindByID(0x3500001c, 0, false);
-    m_148 = FindByID(0x3500001d, 0, false);
-    m_148->m_state = 0;
+    m_backButton = FindByID(0x3500001c, 0, false);
+    m_backHighlight = FindByID(0x3500001d, 0, false);
+    m_backHighlight->m_state = 0;
     m_13c = 0;
     m_escPage = 0x8000000;
     m_closeOnFadeOut = true;
@@ -110,7 +110,7 @@ void CPageCaptainLog::ResetAlpha()
         m_log = (CLogText*)MissionLogCL()->m_pFirst;
         m_shownPage = MissionLogCL()->m_nCount;
         m_editGroup->m_state = 0;
-        m_128->m_state = 0;
+        m_editButton->m_state = 0;
     } else {
         g_pGame->m_sim->m_gameInfo->m_log.Clear();
         g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
@@ -123,10 +123,10 @@ void CPageCaptainLog::ResetAlpha()
         m_log = (CLogText*)g_pGame->m_sim->m_gameInfo->m_log.m_pFirst;
         m_shownPage = g_pGame->m_sim->m_gameInfo->m_log.m_nCount;
         m_editGroup->m_state = 0;
-        m_128->m_state = 0;
+        m_editButton->m_state = 0;
     }
-    m_148->m_state = 0;
-    InitLogText(&m_page, m_shownPage, &m_10c, m_log, m_textItem, m_pageText, &m_pages);
+    m_backHighlight->m_state = 0;
+    InitLogText(&m_page, m_shownPage, &m_curPage, m_log, m_textItem, m_pageText, &m_pages);
     m_state = 1;
 }
 
@@ -144,8 +144,8 @@ void CPageCaptainLog::Refresh()
 // FUNCTION: SH3 0x00476220
 void CPageCaptainLog::OnOpen()
 {
-    m_144->m_state = 0;
-    m_148->m_state = 0;
+    m_backButton->m_state = 0;
+    m_backHighlight->m_state = 0;
     m_escPage = 0;
 }
 
@@ -153,8 +153,8 @@ void CPageCaptainLog::OnOpen()
 void CPageCaptainLog::OnClose()
 {
     m_escPage = 0x8000000;
-    m_144->m_state = 1;
-    m_148->m_state = 1;
+    m_backButton->m_state = 1;
+    m_backHighlight->m_state = 1;
 }
 
 // FUNCTION: SH3 0x00476280
@@ -178,7 +178,7 @@ void CPageCaptainLog::Draw(void* cam)
 {
     if (m_state == 1) {
         MenuGroup::Draw(cam);
-        DrawLogText(cam, m_10c, m_pages, m_textItem, m_log, m_pageText);
+        DrawLogText(cam, m_curPage, m_pages, m_textItem, m_log, m_pageText);
     }
 }
 
@@ -199,18 +199,18 @@ int CPageCaptainLog::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa0004:
         switch (a) {
         case 0x35000002:
-            m_10c = 0;
+            m_curPage = 0;
             break;
         case 0x35000003:
-            if (m_10c > 0)
-                m_10c--;
+            if (m_curPage > 0)
+                m_curPage--;
             break;
         case 0x35000004:
-            if (m_10c < m_pages - 1)
-                m_10c++;
+            if (m_curPage < m_pages - 1)
+                m_curPage++;
             break;
         case 0x35000005:
-            m_10c = m_pages - 1;
+            m_curPage = m_pages - 1;
             break;
         case 0x35000006:
             m_editGroup->m_state = 1;
@@ -246,12 +246,12 @@ int CPageCaptainLog::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa0002:
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(0x407)) {
             if (a - 0x35000001 == 0) {
-                m_148->m_state = 0;
+                m_backHighlight->m_state = 0;
             } else if (a - 0x3500001c == 0) {
                 float x, y;
-                m_148->m_state = 1;
-                m_144->GetAbsPos(&x, &y);
-                m_148->MoveTo(x - 2.0f, y + 2.0f, m_144->m_w + 4.0f, m_144->m_h + 4.0f, 0);
+                m_backHighlight->m_state = 1;
+                m_backButton->GetAbsPos(&x, &y);
+                m_backHighlight->MoveTo(x - 2.0f, y + 2.0f, m_backButton->m_w + 4.0f, m_backButton->m_h + 4.0f, 0);
             }
         }
         break;

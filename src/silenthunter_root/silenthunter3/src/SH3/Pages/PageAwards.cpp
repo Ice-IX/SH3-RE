@@ -20,9 +20,9 @@ CPageAwards::CPageAwards(MenuItem* parent, const char* name)
 void CPageAwards::SaveScrollOrigin()
 {
     m_108 = FindByID(0x12000009, NULL, false);
-    m_128 = FindByID(0x1200000a, NULL, false);
-    m_12c = FindByID(0x1200000b, NULL, false);
-    m_12c->m_state = 0;
+    m_backButton = FindByID(0x1200000a, NULL, false);
+    m_backHighlight = FindByID(0x1200000b, NULL, false);
+    m_backHighlight->m_state = 0;
     m_date = FindByID(0x1200000c, NULL, false);
     m_dateText[0] = 0;
     m_date->m_text = m_dateText;
@@ -40,12 +40,12 @@ int CPageAwards::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa0002:
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(0x407)) {
             if (id - 0x12000001 == 0) {
-                m_12c->m_state = 0;
+                m_backHighlight->m_state = 0;
             } else if (id - 0x1200000a == 0) {
-                m_12c->m_state = 1;
+                m_backHighlight->m_state = 1;
                 float x, y;
-                m_128->GetAbsPos(&x, &y);
-                m_12c->MoveTo(x - 2.0f, y + 2.0f, m_128->m_w + 4.0f, m_128->m_h + 4.0f, 0);
+                m_backButton->GetAbsPos(&x, &y);
+                m_backHighlight->MoveTo(x - 2.0f, y + 2.0f, m_backButton->m_w + 4.0f, m_backButton->m_h + 4.0f, 0);
             }
         }
         break;
@@ -108,7 +108,7 @@ void CPageAwards::ShowAwards()
 void CPageAwards::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x12000000;
+    g_pGame->m_returnPage = 0x12000000;
     ShowAwards();
     int m = g_startMonth + 0x2b2;
     char* month = g_MenuStrings.GetString(m);

@@ -69,7 +69,7 @@ void RequestNewGrid()
     if (!u || !boat)
         return;
     bool denied = false;
-    int id = stiebler::GridRequestOf(false, u->m_bGridDone, boat->m_358.m_dLeft, boat->m_358.m_dCapacity,
+    int id = stiebler::GridRequestOf(false, u->m_bGridDone, boat->m_Fuel.m_dLeft, boat->m_Fuel.m_dCapacity,
                                      g_cp.stiebler.changePatrolGridMinFuel, false);
     if (id == 2923) {
         g_cps.stiebler.gridRequestUsed = 1;             // a denial below uses the request up too (as the patch)

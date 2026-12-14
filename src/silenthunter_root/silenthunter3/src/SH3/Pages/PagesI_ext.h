@@ -60,7 +60,7 @@ inline CCareer* CareerI()
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig; game/GameSim.h CGameSim (CGame::m_sim): the museum reads its
                                             // mission units, the roster's countries (SMuseumSide), the platforms, the player
 
-// CGame::m_e0's class (Mission/MisTargeting.cpp: ctor 0x4b4bd0, dtor 0x4b4c20)
+// CGame::m_targeting's class (Mission/MisTargeting.cpp: ctor 0x4b4bd0, dtor 0x4b4c20)
 #include "../../Mission/SubTargeting.h"
 
 // ---- Game.cpp (file-local there)

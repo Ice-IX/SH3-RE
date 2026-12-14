@@ -6,8 +6,8 @@
 #include "GameService.h"
 #include "GSTask.h"
 
-// The library's player list base (GSPlayerList.cpp, 0x10041590-0x100417e0, vftable 0x10054d50).  m_n1C is
-// the capacity, m_n20 the number of players.
+// The library's player list base (GSPlayerList.cpp, 0x10041590-0x100417e0, vftable 0x10054d50).  m_nCapacity is
+// the capacity, m_nCount the number of players.
 class CGSPlayerList : public CGSTask
 {
 public:

@@ -483,7 +483,7 @@ void CPageMuseum::ResetAlpha()
     CMisUnitsConfig::SNetSlots* s = &g_pGame->m_sim->m_units->m_net;   // back to one player, slot 0
     s->m_n2c24 = 0;
     s->m_nMaxPlayers = 1;
-    s->m_n2c20 = 0;
+    s->m_nServerSlot = 0;
     s->m_nLocalSlot = 0;
     if (g_MenuEventSink)
         g_MenuEventSink->Message(1000, 0, 0);
@@ -495,7 +495,7 @@ void CPageMuseum::ResetAlpha()
     Setup3DView();
     sObject* lib = g_pGame->m_sim->m_player;
     if (lib) {
-        sRuntimeInstance* o = ((sRuntimeInstance*)lib->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
+        sRuntimeInstance* o = ((sRuntimeInstance*)lib->renderControllers)->FindByID(0, 0x3b180ecd, 3);
         if (o)
             *((bool*)o + 0x3c) = false;
     }

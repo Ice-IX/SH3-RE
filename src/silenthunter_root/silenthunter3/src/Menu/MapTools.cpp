@@ -275,24 +275,24 @@ bool CMapTool::Hide()
 }
 
 // A3-G2-01: Shift+Delete (CNavMapView::Action -> CMapTools::HideTools) on an unfinished ruler / range / angle
-// freed every point but left m_40 (and the angle's m_44) on the freed first point: the next Draw made it m_drag
+// freed every point but left m_pending (and the angle's m_placed) on the freed first point: the next Draw made it m_drag
 // again and OnMove wrote through it (range: a NULL read of m_points).  The overrides forget the pending point as
 // Deactivate / OnClick do.  With the fixes off they are CMapTool::Hide, the original's slot.
 bool CMapRuler::Hide()
 {
-    STAB_DO(m_40 = 0)
+    STAB_DO(m_pending = 0)
     return CMapTool::Hide();
 }
 
 bool CMapRange::Hide()
 {
-    STAB_DO(m_40 = 0)
+    STAB_DO(m_pending = 0)
     return CMapTool::Hide();
 }
 
 bool CMapAngle::Hide()
 {
-    STAB_DO(m_40 = 0; m_44 = 0)
+    STAB_DO(m_pending = 0; m_placed = 0)
     return CMapTool::Hide();
 }
 
@@ -337,7 +337,7 @@ void CMapTool::Load(CIniFile* ini)
 
 // FUNCTION: SH3 0x004aa5c0
 CMapMark::CMapMark(const char* name) : CMapTool(name)
-{ CP_TYCHO_MARK_SIZE(m_34, m_38)
+{ CP_TYCHO_MARK_SIZE(m_markW, m_markH)
 }
 
 // The mark counter restarts with the tool (labels "Mark 1", "Mark 2" ... from string 0x8ce).
@@ -348,7 +348,7 @@ CMapMark::~CMapMark()
 }
 
 // Each mark: a diagonal cross and its label; hovered / grabbed marks in red.  The hover box is
-// m_34 x m_38 pixels around the point.
+// m_markW x m_markH pixels around the point.
 // FUNCTION: SH3 0x004aa650
 void CMapMark::Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active)
 {
@@ -360,28 +360,28 @@ void CMapMark::Draw(sCamera* cam, float x, float y, float* off, float* scale, fl
     for (CMapPoint* p = m_points; p; p = (CMapPoint*)p->next) {
         float sx = (float)(scale[0] * p->m_obj->m_dX + off[0]);
         float sy = (float)(scale[1] * p->m_obj->m_dZ + off[1]);
-        if (active && sx - m_34 <= x && sx + m_34 >= x && sy - m_38 <= y && sy + m_38 >= y)
+        if (active && sx - m_markW <= x && sx + m_markW >= x && sy - m_markH <= y && sy + m_markH >= y)
             m_hover = p;
         unsigned int color = p == m_hover || p == m_drag ? CP_TYCHO(toolDrawColors[0], 0x881111fe) : m_color;
-        DrawCrossMark(cam, sx, sy, m_34, color, true);
-        DrawLabel(cam, ((CMapLabelPoint*)p)->m_label, sx, sy - m_38, color, 1);
+        DrawCrossMark(cam, sx, sy, m_markW, color, true);
+        DrawLabel(cam, ((CMapLabelPoint*)p)->m_label, sx, sy - m_markH, color, 1);
     }
 }
 
 // FUNCTION: SH3 0x004aa760
 CMapRuler::CMapRuler(const char* name) : CMapTool(name)
 {
-    m_34 = CP_TYCHO(toolMarkSizes[1], 5.0f);
-    m_38 = CP_TYCHO(toolMarkSizes[1], 5.0f);
-    m_40 = 0;
+    m_markW = CP_TYCHO(toolMarkSizes[1], 5.0f);
+    m_markH = CP_TYCHO(toolMarkSizes[1], 5.0f);
+    m_pending = 0;
 }
 
 // FUNCTION: SH3 0x004aa7b0
 CMapRange::CMapRange(const char* name) : CMapTool(name)
 {
-    m_34 = CP_TYCHO(toolMarkSizes[2], 5.0f);
-    m_38 = CP_TYCHO(toolMarkSizes[2], 5.0f);
-    m_40 = 0;
+    m_markW = CP_TYCHO(toolMarkSizes[2], 5.0f);
+    m_markH = CP_TYCHO(toolMarkSizes[2], 5.0f);
+    m_pending = 0;
 }
 
 // Ruler / range: points come in pairs (one line each); clicking a point deletes its whole pair.
@@ -401,7 +401,7 @@ bool CMapRuler::OnClick()
         delete b;
     }
     m_drag = 0;
-    m_40 = 0;
+    m_pending = 0;
     return true;
 }
 
@@ -434,22 +434,22 @@ void CMapRuler::Deactivate()
     m_color = CP_TYCHO(toolDrawnColors[1], 0x55555588);
     m_drag = 0;
     m_hover = 0;
-    m_40 = 0;
+    m_pending = 0;
 }
 
 // FUNCTION: SH3 0x004aa900
 bool CMapRuler::IsBusy()
 {
-    return m_40 != 0;
+    return m_pending != 0;
 }
 
 // FUNCTION: SH3 0x004aa910
 CMapAngle::CMapAngle(const char* name) : CMapTool(name)
 {
-    m_34 = CP_TYCHO(toolMarkSizes[3], 12.0f);
-    m_38 = CP_TYCHO(toolMarkSizes[3], 12.0f);
-    m_40 = 0;
-    m_44 = 0;
+    m_markW = CP_TYCHO(toolMarkSizes[3], 12.0f);
+    m_markH = CP_TYCHO(toolMarkSizes[3], 12.0f);
+    m_pending = 0;
+    m_placed = 0;
 }
 
 // Angle: points come in triples (arm end, vertex, arm end); clicking a point deletes its triple.
@@ -476,9 +476,9 @@ bool CMapAngle::OnClick()
 del:
     delete b;
     delete c;
-    m_40 = 0;
+    m_pending = 0;
     m_drag = 0;
-    m_44 = 0;
+    m_placed = 0;
     return true;
 }
 
@@ -488,21 +488,21 @@ void CMapAngle::Deactivate()
     m_color = CP_TYCHO(toolDrawnColors[2], 0x55555588);
     m_drag = 0;
     m_hover = 0;
-    m_40 = 0;
-    m_44 = 0;
+    m_pending = 0;
+    m_placed = 0;
 }
 
 // FUNCTION: SH3 0x004aaa20
 bool CMapAngle::IsBusy()
 {
-    return m_44 != 0;
+    return m_placed != 0;
 }
 
 // Cancel = delete the unfinished line (the point still following the mouse).
 // FUNCTION: SH3 0x004aaa30
 void CMapRuler::Cancel()
 {
-    m_drag = m_40;
+    m_drag = m_pending;
     OnClick();
 }
 
@@ -537,7 +537,7 @@ bool CMapRange::OnClick()
         delete b;
     }
     m_drag = 0;
-    m_40 = 0;
+    m_pending = 0;
     return true;
 }
 
@@ -546,23 +546,23 @@ void CMapRange::Deactivate()
     m_color = CP_TYCHO(toolDrawnColors[1], 0x55555588);
     m_drag = 0;
     m_hover = 0;
-    m_40 = 0;
+    m_pending = 0;
 }
 
 bool CMapRange::IsBusy()
 {
-    return m_40 != 0;
+    return m_pending != 0;
 }
 
 void CMapRange::Cancel()
 {
-    m_drag = m_40;
+    m_drag = m_pending;
     OnClick();
 }
 
 void CMapAngle::Cancel()
 {
-    m_drag = m_40;
+    m_drag = m_pending;
     OnClick();
 }
 
@@ -604,8 +604,8 @@ void CMapWaypoint::Deactivate()
 // FUNCTION: SH3 0x004aab00
 void CMapWaypoint::Load(CIniFile* ini)
 {
-    STAB_DO(while (m_points) delete m_points) m_44 = false;   // UI-22: the loaded points replace any (shared) points, never appended to them
-    m_45 = true;
+    STAB_DO(while (m_points) delete m_points) m_attached = false;   // UI-22: the loaded points replace any (shared) points, never appended to them
+    m_mapNewer = true;
     CMapTool::Load(ini);
     delete m_points;
 }
@@ -1007,8 +1007,8 @@ CMapPoint* CMapMark::AddPoint(const char* text)
 // FUNCTION: SH3 0x004ab710
 void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active)
 {
-    if (m_40) {
-        m_drag = m_40;
+    if (m_pending) {
+        m_drag = m_pending;
         m_hover = 0;
         active = false;
         float inv = 1.0f / scale[1];
@@ -1025,17 +1025,17 @@ void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
         float sy0 = (float)(scale[1] * p->m_obj->m_dZ + off[1]);
         float sx1 = (float)(scale[0] * q->m_obj->m_dX + off[0]);
         float sy1 = (float)(scale[1] * q->m_obj->m_dZ + off[1]);
-        if (p == m_40 || q == m_40 || !(fabs(sx1 - sx0) < 16.0f) || !(fabs(sy1 - sy0) < 16.0f)) {
+        if (p == m_pending || q == m_pending || !(fabs(sx1 - sx0) < 16.0f) || !(fabs(sy1 - sy0) < 16.0f)) {
             if (active) {
-                if (sx0 - m_34 <= x && sx0 + m_34 >= x && sy0 - m_38 <= y && sy0 + m_38 >= y)
+                if (sx0 - m_markW <= x && sx0 + m_markW >= x && sy0 - m_markH <= y && sy0 + m_markH >= y)
                     m_hover = p;
-                if (sx1 - m_34 <= x && sx1 + m_34 >= x && sy1 - m_38 <= y && sy1 + m_38 >= y)
+                if (sx1 - m_markW <= x && sx1 + m_markW >= x && sy1 - m_markH <= y && sy1 + m_markH >= y)
                     m_hover = q;
             }
-            unsigned int color = p == m_hover || p == m_drag || q == m_hover || q == m_drag || q == m_40
+            unsigned int color = p == m_hover || p == m_drag || q == m_hover || q == m_drag || q == m_pending
                 ? CP_TYCHO(toolDrawColors[1], 0x881111fe) : m_color;
-            DrawCrossMark(cam, sx0, sy0, m_34, color, false);
-            DrawCrossMark(cam, sx1, sy1, m_34, color, false);
+            DrawCrossMark(cam, sx0, sy0, m_markW, color, false);
+            DrawCrossMark(cam, sx1, sy1, m_markW, color, false);
             DrawLine(cam, sx0, sy0, sx1, sy1, color);
             float dx = sx1 - sx0;
             float dy = sy1 - sy0;
@@ -1057,7 +1057,7 @@ void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
                     if (pos < d - tick * 0.2f)
                         DrawValue(cam, val * 0.001f, px, py, color, flags, "", CP_TYCHO(toolDecimals[1], 1));
                 }
-                if (q == m_40)
+                if (q == m_pending)
                     flags |= 2;
                 DrawValue(cam, d / scale[0] * 0.001f, sx1, sy1, color, flags, "", CP_TYCHO(toolDecimals[2], 1));
             }
@@ -1073,8 +1073,8 @@ void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
 // FUNCTION: SH3 0x004abb80
 void CMapRange::Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active)
 {
-    if (m_40) {
-        m_drag = m_40;
+    if (m_pending) {
+        m_drag = m_pending;
         m_hover = 0;
         active = false;
         float inv = 1.0f / scale[1];
@@ -1097,26 +1097,26 @@ void CMapRange::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
         if (!((float)(cam->viewportRight - cam->viewportLeft) < d)) {
             if (d != 0.0f) {
                 float inv = 1.0f / d;
-                dx = inv * m_34 * dx;
-                dy = inv * m_38 * dy;
+                dx = inv * m_markW * dx;
+                dy = inv * m_markH * dy;
             } else {
                 dy = 0.0f;
                 dx = 0.0f;
             }
             if (active) {
-                if (sx0 - m_34 <= x && sx0 + m_34 >= x && sy0 - m_38 <= y && sy0 + m_38 >= y)
+                if (sx0 - m_markW <= x && sx0 + m_markW >= x && sy0 - m_markH <= y && sy0 + m_markH >= y)
                     m_hover = p;
                 float ex = sx1 - dx;
-                if (ex - m_34 <= x && ex + m_34 >= x) {
+                if (ex - m_markW <= x && ex + m_markW >= x) {
                     float ey = sy1 - dy;
-                    if (ey - m_38 <= y && ey + m_38 >= y)
+                    if (ey - m_markH <= y && ey + m_markH >= y)
                         m_hover = q;
                 }
             }
-            unsigned int color = p == m_hover || p == m_drag || q == m_hover || q == m_drag || q == m_40
+            unsigned int color = p == m_hover || p == m_drag || q == m_hover || q == m_drag || q == m_pending
                 ? CP_TYCHO(toolDrawColors[2], 0x881111fe) : m_color;
-            DrawCrossMark(cam, sx0, sy0, m_34, color, false);
-            DrawArrow(cam, sx0, sy0, sx1, sy1, color, m_34 * 2.0f);
+            DrawCrossMark(cam, sx0, sy0, m_markW, color, false);
+            DrawArrow(cam, sx0, sy0, sx1, sy1, color, m_markW * 2.0f);
             DrawCircle(cam, sx0, sy0, d, color, s_fArcStep);
             if (!(d < 10.0f)) {
                 int flags = (dx > 0.0f ? 2 : 0) | (dy > 0.0f ? 0 : 8);
@@ -1126,31 +1126,31 @@ void CMapRange::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
     }
 }
 
-// First click: a pair at the click, the second point then follows the mouse (m_40); second click: fixes it.
+// First click: a pair at the click, the second point then follows the mouse (m_pending); second click: fixes it.
 // FUNCTION: SH3 0x004abe90
 CMapPoint* CMapRuler::NewPoint(double x, double z, float y, bool a)
 {
-    if (m_40) {
-        CMapPoint* p = m_40;
-        m_40 = 0;
+    if (m_pending) {
+        CMapPoint* p = m_pending;
+        m_pending = 0;
         return p;
     }
     new CMapPoint(GetTail(), x, z, y);
-    m_40 = new CMapPoint(GetTail(), x, z, y);
-    return m_40;
+    m_pending = new CMapPoint(GetTail(), x, z, y);
+    return m_pending;
 }
 
 // CMapRange::NewPoint: = 0x4abe90 (ICF)
 CMapPoint* CMapRange::NewPoint(double x, double z, float y, bool a)
 {
-    if (m_40) {
-        CMapPoint* p = m_40;
-        m_40 = 0;
+    if (m_pending) {
+        CMapPoint* p = m_pending;
+        m_pending = 0;
         return p;
     }
     new CMapPoint(GetTail(), x, z, y);
-    m_40 = new CMapPoint(GetTail(), x, z, y);
-    return m_40;
+    m_pending = new CMapPoint(GetTail(), x, z, y);
+    return m_pending;
 }
 
 void DrawArcLine(sCamera* cam, float x, float y, float r, float a0, float a1, unsigned int color,
@@ -1160,8 +1160,8 @@ void DrawArcLine(sCamera* cam, float x, float y, float r, float a0, float a1, un
 // FUNCTION: SH3 0x004abf50
 void CMapAngle::Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active)
 {
-    if (m_40) {
-        m_drag = m_40;
+    if (m_pending) {
+        m_drag = m_pending;
         m_hover = 0;
         active = false;
         float inv = 1.0f / scale[1];
@@ -1182,17 +1182,17 @@ void CMapAngle::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
         float rx = (float)(scale[0] * r->m_obj->m_dX + off[0]);
         float ry = (float)(scale[1] * r->m_obj->m_dZ + off[1]);
         if (active) {
-            if (px - m_34 <= x && px + m_34 >= x && py - m_38 <= y && py + m_38 >= y)
+            if (px - m_markW <= x && px + m_markW >= x && py - m_markH <= y && py + m_markH >= y)
                 m_hover = p;
-            if (qx - m_34 <= x && qx + m_34 >= x && qy - m_38 <= y && qy + m_38 >= y)
+            if (qx - m_markW <= x && qx + m_markW >= x && qy - m_markH <= y && qy + m_markH >= y)
                 m_hover = q;
-            if (rx - m_34 <= x && rx + m_34 >= x && ry - m_38 <= y && ry + m_38 >= y)
+            if (rx - m_markW <= x && rx + m_markW >= x && ry - m_markH <= y && ry + m_markH >= y)
                 m_hover = r;
         }
         unsigned int color = p == m_hover || p == m_drag || q == m_hover || q == m_drag
-            || r == m_hover || r == m_drag || q == m_40 || r == m_40 ? CP_TYCHO(toolDrawColors[3], 0x881111fe) : m_color;
-        DrawArrow(cam, qx, qy, px, py, color, m_34);
-        DrawArrow(cam, qx, qy, rx, ry, color, m_34);
+            || r == m_hover || r == m_drag || q == m_pending || r == m_pending ? CP_TYCHO(toolDrawColors[3], 0x881111fe) : m_color;
+        DrawArrow(cam, qx, qy, px, py, color, m_markW);
+        DrawArrow(cam, qx, qy, rx, ry, color, m_markW);
         float a0 = (float)atan2(qx - px, qy - py);
         float da = (float)atan2(qx - rx, qy - ry) - a0;
         float ad = (float)fabs(da);
@@ -1208,27 +1208,27 @@ void CMapAngle::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
     }
 }
 
-// Three clicks: first arm end + vertex, then the second arm end, then the angle is fixed (m_44 counts).
+// Three clicks: first arm end + vertex, then the second arm end, then the angle is fixed (m_placed counts).
 // FUNCTION: SH3 0x004ac310
 CMapPoint* CMapAngle::NewPoint(double x, double z, float y, bool a)
 {
     CMapPoint* r = 0;
-    switch (m_44) {
+    switch (m_placed) {
     case 0:
         new CMapPoint(GetTail(), x, z, y);
-        m_40 = new CMapPoint(GetTail(), x, z, y);
-        m_44 = 2;
-        r = m_40;
+        m_pending = new CMapPoint(GetTail(), x, z, y);
+        m_placed = 2;
+        r = m_pending;
         break;
     case 2:
-        m_40 = new CMapPoint(GetTail(), x, z, y);
-        m_44 = 3;
-        r = m_40;
+        m_pending = new CMapPoint(GetTail(), x, z, y);
+        m_placed = 3;
+        r = m_pending;
         break;
     case 3:
-        r = m_40;
-        m_40 = 0;
-        m_44 = 0;
+        r = m_pending;
+        m_pending = 0;
+        m_placed = 0;
         break;
     }
     return r;
@@ -1319,7 +1319,7 @@ bool CMapWaypoint::WriteUnit(sUnitContact* c)
 {
     CUnit* unit = 0;
     if (m_points && c && c->m_pSubObj)
-        unit = (*m_40)->m_pSubObj->m_unit;
+        unit = (*m_contact)->m_pSubObj->m_unit;
     if (!unit)
         return false;
     TVector<CWaypoint*>& v = unit->m_waypoints;
@@ -1342,7 +1342,7 @@ void CMapWaypoint::CopyToUnit(sUnitContact* c)
 {
     if (!m_points || !c || !c->m_pSubObj)
         return;
-    CUnit* unit = (*m_40)->m_pSubObj->m_unit;
+    CUnit* unit = (*m_contact)->m_pSubObj->m_unit;
     if (!unit)
         return;
     for (int i = 0; i < unit->m_waypoints.m_size; i++)
@@ -1381,7 +1381,7 @@ bool CMapWaypoint::DropReached(CUnit* unit)
         r = true;
     }
     if (r) {
-        WriteUnit(*m_40);
+        WriteUnit(*m_contact);
         unit->m_nCurWaypoint = 0;
     }
     return r;
@@ -1393,7 +1393,7 @@ bool CMapWaypoint::DropReached(CUnit* unit)
 CMapPoint* CMapWaypoint::NewPoint(double x, double z, float y, bool a)
 {
     CMapPoint* p = new CMapPoint(GetInsertPos(a), new CWaypoint(x, z, y));
-    WriteUnit(*m_40);
+    WriteUnit(*m_contact);
     return p;
 }
 
@@ -1401,7 +1401,7 @@ CMapPoint* CMapWaypoint::NewPoint(double x, double z, float y, bool a)
 CMapPoint* CMapWaypoint::InsertPoint(CEarthCoords* pos)
 {
     CMapPoint* p = new CMapPoint(m_drag ? &m_drag->next : GetTail(), pos);
-    WriteUnit(*m_40);
+    WriteUnit(*m_contact);
     return p;
 }
 
@@ -1415,7 +1415,7 @@ bool CMapWaypoint::OnClick()
         next = (CMapPoint*)m_drag->next;
         m_drag->m_bShared = false;
         r = CMapTool::OnClick();
-        WriteUnit(*m_40);
+        WriteUnit(*m_contact);
     }
     if (!next) {
         for (next = m_points; next && next->next; next = (CMapPoint*)next->next)
@@ -1438,7 +1438,7 @@ bool CMapWaypoint::Hide()
         delete p;
         p = (CMapPoint*)m_points->next;
     }
-    WriteUnit(*m_40);
+    WriteUnit(*m_contact);
     return r;
 }
 
@@ -1447,11 +1447,11 @@ bool CMapWaypoint::Hide()
 // FUNCTION: SH3 0x004acc40
 void CMapWaypoint::Attach(sUnitContact* c)
 {
-    if (!c || m_44)
+    if (!c || m_attached)
         return;
-    m_44 = true;
-    if (m_45) {
-        m_45 = false;
+    m_attached = true;
+    if (m_mapNewer) {
+        m_mapNewer = false;
         CMapPoint* p = new CMapPoint((sAutoList**)&m_points, &c->m_samples[0].m_pos);
         p->m_bShared = true;
         CopyToUnit(c);
@@ -1467,7 +1467,7 @@ void CMapWaypoint::Attach(sUnitContact* c)
 // FUNCTION: SH3 0x004accf0
 void CMapWaypoint::AddPattern(int key, float dirX, float dirY)
 {
-    Attach(*m_40);
+    Attach(*m_contact);
     CWaypointList* list = 0;
     int i = 0;
     while (!list && i < m_nPatterns) {
@@ -1509,10 +1509,10 @@ void CMapWaypoint::AddPattern(int key, float dirX, float dirY)
 void CMapWaypoint::Save(CIniFile* ini)
 {
     if (STAB_FIX(FixSaveKeepsCourse))
-        Attach(*m_40);
-    if (*m_40 && (*m_40)->m_pSubObj && (*m_40)->m_pSubObj->m_unit)
+        Attach(*m_contact);
+    if (*m_contact && (*m_contact)->m_pSubObj && (*m_contact)->m_pSubObj->m_unit)
         if (m_points || !StabOn())
-            DropReached((*m_40)->m_pSubObj->m_unit);
+            DropReached((*m_contact)->m_pSubObj->m_unit);
     CMapTool::Save(ini);
 }
 
@@ -1521,11 +1521,11 @@ void CMapWaypoint::Save(CIniFile* ini)
 // FUNCTION: SH3 0x004ace80
 CMapWaypoint::CMapWaypoint(const char* name, sUnitContact** contact) : CMapTool(name)
 {
-    m_34 = CP_TYCHO(toolMarkSizes[4], 8.0f);
-    m_38 = CP_TYCHO(toolMarkSizes[5], 12.0f);
-    m_44 = false;
-    m_45 = false;
-    m_40 = contact;
+    m_markW = CP_TYCHO(toolMarkSizes[4], 8.0f);
+    m_markH = CP_TYCHO(toolMarkSizes[5], 12.0f);
+    m_attached = false;
+    m_mapNewer = false;
+    m_contact = contact;
     Attach(*contact);
     CIniFile ini("data/menu//Patterns/Patterns.cfg", false);
     m_nPatterns = ini.GetPrivateProfileInt("Patterns", "PatternsNb", 0);
@@ -1556,9 +1556,9 @@ CMapWaypoint::CMapWaypoint(const char* name, sUnitContact** contact) : CMapTool(
 // FUNCTION: SH3 0x004ad050
 void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active)
 {
-    Attach(*m_40);
+    Attach(*m_contact);
     CUnit* unit;
-    if (!m_points || !*m_40 || !(*m_40)->m_pSubObj || !(unit = (*m_40)->m_pSubObj->m_unit))
+    if (!m_points || !*m_contact || !(*m_contact)->m_pSubObj || !(unit = (*m_contact)->m_pSubObj->m_unit))
         return;
     DropReached(unit);
     if (m_30)
@@ -1571,7 +1571,7 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
     float sx = (float)(scale[0] * prev->m_obj->m_dX) + off[0];
     float dist = 0;
     float sy = (float)(scale[1] * prev->m_obj->m_dZ) + off[1];
-    float speed = (float)fabs((*m_40)->m_samples[0].m_fSpeed * 30.89996f);
+    float speed = (float)fabs((*m_contact)->m_samples[0].m_fSpeed * 30.89996f);
     for (CMapPoint* p = (CMapPoint*)prev->next; p; p = (CMapPoint*)p->next) {
         CEarthCoords* a = prev->m_obj;
         CEarthCoords* b = p->m_obj;
@@ -1595,13 +1595,13 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
         sy = (float)(scale[1] * p->m_obj->m_dZ) + off[1];
         DrawLine(cam, px, py, sx, sy, color);
         color = m_color;
-        if (active && sx - m_34 <= x && sx + m_34 >= x && y >= sy && sy + m_38 >= y)
+        if (active && sx - m_markW <= x && sx + m_markW >= x && y >= sy && sy + m_markH >= y)
             m_hover = p;
         unsigned int c = p == m_hover || p == m_drag ? CP_TYCHO(toolDrawColors[4], 0x881111fe) : color;
-        DrawFlag(cam, sx, sy, m_34, m_38, c);
+        DrawFlag(cam, sx, sy, m_markW, m_markH, c);
         if (fabs(px - sx) > 30.0f || fabs(py - sy) > 30.0f) {
-            DrawValue(cam, dist * 0.001f, sx + m_34, sy + m_38, c, 0, g_MenuStrings.GetString(0xa8a), 0);
-            DrawClock(cam, secs, sx + m_34, sy + m_38, c, 8);
+            DrawValue(cam, dist * 0.001f, sx + m_markW, sy + m_markH, c, 0, g_MenuStrings.GetString(0xa8a), 0);
+            DrawClock(cam, secs, sx + m_markW, sy + m_markH, c, 8);
         }
     }
     if (m_drag)

@@ -122,7 +122,7 @@ int CSpeedTask::OnMessage(unsigned int msg, int a, int b, int c)
         Reset();
         if (m_nOrder != msg) {
             STAB_DO(if (g_pSubWeapon->m_pSonarStation) g_pSubWeapon->m_pSonarStation->m_pReportContact = 0) STAB_ORIG(g_pSubWeapon->m_pSonarStation->m_pReportContact = 0)   // MIS-65: no gun helper (Init found no tube system)
-            m_n0c = 0;
+            m_fRetargetTimer = 0;
         }
         m_nOrder = msg;
         break;
@@ -152,10 +152,10 @@ CCrewAI::CCrewAI(CGameSim* sim)
     m_pSim = sim;
     m_pos.m_dZ = 0.0;
     m_pos.m_dX = 0.0;
-    m_n120 = -1;
-    m_n124 = -1;
+    m_nOwnSide = -1;
+    m_nEnemySide = -1;
     m_pHandler = 0;
-    m_p128 = 0;
+    m_pInstance = 0;
     m_pWeapons = 0;
     m_pos.m_fY = 0;
     m_time = 0;
@@ -182,15 +182,15 @@ int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, SubCmd* handler)
     if (g_pContactsMgr && g_pSubWeapon) {
         if (!m_pHandler)
             m_pHandler = handler;
-        if (STAB_SEL(!m_pWeapons && m_pHandler && m_pHandler->m_sub && m_pHandler->m_sub->target && ((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->_unk_0xa0), !m_pWeapons && m_pHandler))   // MIS-77: unit without node / parts
-            m_pWeapons = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
-        if (STAB_SEL(!m_p128 && m_pHandler && m_pHandler->m_sub && m_pHandler->m_sub->target, !m_p128 && m_pHandler)) {   // MIS-77
+        if (STAB_SEL(!m_pWeapons && m_pHandler && m_pHandler->m_sub && m_pHandler->m_sub->target && ((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->renderControllers), !m_pWeapons && m_pHandler))   // MIS-77: unit without node / parts
+            m_pWeapons = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)m_pHandler->m_sub->target)->renderControllers)->FindByID(0, 0x3b180ecd, 3);
+        if (STAB_SEL(!m_pInstance && m_pHandler && m_pHandler->m_sub && m_pHandler->m_sub->target, !m_pInstance && m_pHandler)) {   // MIS-77
             sRuntimeInstance* sub = ((sObject*)m_pHandler->m_sub->target)->subObjects;
             if (sub) {
-                m_p128 = (CUnitInstance*)sub->FindByID(0xa667529f, 0x7c5c6cff, 0);
-                if (m_p128 && m_p128->m_unit) {
-                    m_n120 = m_p128->m_unit->m_nSide;
-                    m_n124 = OppositeSide(m_n120);
+                m_pInstance = (CUnitInstance*)sub->FindByID(0xa667529f, 0x7c5c6cff, 0);
+                if (m_pInstance && m_pInstance->m_unit) {
+                    m_nOwnSide = m_pInstance->m_unit->m_nSide;
+                    m_nEnemySide = OppositeSide(m_nOwnSide);
                 }
             }
         }
@@ -226,23 +226,23 @@ float __cdecl GetMotorMaxSpeed(class unit_Submarine* unit);    // 0x4b7fe0 (Unit
 void CAttackTask::Attack(float dt)
 {
     if (dt == 0.0f)
-        m_n14 = 0;
-    m_n18 += dt;
-    if (m_n18 > 450.0f) {
+        m_nPhase = 0;
+    m_fAttackTime += dt;
+    if (m_fAttackTime > 450.0f) {
         Reset();
         return;
     }
-    switch (m_n14) {
+    switch (m_nPhase) {
     case 2:
-        if ((m_n08 == 0xa8 || m_n08 == 0xa9) &&
-            IsAngleBetween(GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub), AddAngles(m_n10, -30.0f), m_n10)) {
+        if ((m_nOrder == 0xa8 || m_nOrder == 0xa9) &&
+            IsAngleBetween(GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub), AddAngles(m_fTargetHeading, -30.0f), m_fTargetHeading)) {
             ForwardMessage(0x400a1, 0, 0, 1);
             ForwardMessage(0x40093, 0, 0, 1);
             Reset();
             return;
         }
-        if ((m_n08 == 0xaa || m_n08 == 0xab) &&
-            IsAngleBetween(GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub), m_n10, AddAngles(m_n10, 30.0f))) {
+        if ((m_nOrder == 0xaa || m_nOrder == 0xab) &&
+            IsAngleBetween(GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub), m_fTargetHeading, AddAngles(m_fTargetHeading, 30.0f))) {
             ForwardMessage(0x400a1, 0, 0, 1);
             ForwardMessage(0x40093, 0, 0, 1);
             Reset();
@@ -252,42 +252,42 @@ void CAttackTask::Attack(float dt)
     case 0: {
         ForwardMessage(0x40097, 0, 0, 1);
         ForwardMessage(0x400a1, 0, 0, 1);
-        m_n1c = GetUnitDepth((unit_Ship*)m_pOwner->m_pHandler->m_sub);
-        if (m_n1c >= -25.0f) {
+        m_fDepth = GetUnitDepth((unit_Ship*)m_pOwner->m_pHandler->m_sub);
+        if (m_fDepth >= -25.0f) {
             float depth = 25.0f;
-            m_n1c = -25.0f;
+            m_fDepth = -25.0f;
             ForwardMessage(0x400a2, *(int*)&depth, 0, 1);
         }
-        m_n14 = 1; }
+        m_nPhase = 1; }
     case 1: {
         float speed = GetSpeedKnots((unit_Ship*)m_pOwner->m_pHandler->m_sub);
         if (!(GetMotorMaxSpeed(m_pOwner->m_pHandler->m_sub) * 0.8f < speed))
             return;
-        float hi = m_n1c + 2.0f;
-        float lo = m_n1c - 2.0f;
+        float hi = m_fDepth + 2.0f;
+        float lo = m_fDepth - 2.0f;
         float depth = GetUnitDepth((unit_Ship*)m_pOwner->m_pHandler->m_sub);
         if (!(depth >= lo && depth <= hi))   // NaN depth returns
             return;
-        m_n0c = GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub);
-        switch (m_n08) {
+        m_fStartHeading = GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub);
+        switch (m_nOrder) {
         case 0xa8:
             ForwardMessage(0x4009f, 0, 0, 1);
-            m_n10 = AddAngles(m_n0c, -90.0f);
+            m_fTargetHeading = AddAngles(m_fStartHeading, -90.0f);
             break;
         case 0xa9:
             ForwardMessage(0x4009f, 0, 0, 1);
-            m_n10 = AddAngles(m_n0c, -180.0f);
+            m_fTargetHeading = AddAngles(m_fStartHeading, -180.0f);
             break;
         case 0xaa:
             ForwardMessage(0x400a0, 0, 0, 1);
-            m_n10 = AddAngles(m_n0c, 90.0f);
+            m_fTargetHeading = AddAngles(m_fStartHeading, 90.0f);
             break;
         case 0xab:
             ForwardMessage(0x400a0, 0, 0, 1);
-            m_n10 = AddAngles(m_n0c, 180.0f);
+            m_fTargetHeading = AddAngles(m_fStartHeading, 180.0f);
             break;
         }
-        m_n14 = 2;
+        m_nPhase = 2;
         return;
     }
     }
@@ -297,7 +297,7 @@ void CAttackTask::Attack(float dt)
 // FUNCTION: SH3 0x004c2740
 void CAttackTask::Turn(int)
 {
-    float d = m_n10 - GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub);
+    float d = m_fTargetHeading - GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub);
     if (d > 180.0f)
         d -= 360.0f;
     if (d < -180.0f)
@@ -320,8 +320,8 @@ void CAttackTask::Update(float dt)
 {
     if (!m_pOwner || !m_pOwner->m_pHandler)
         Reset();
-    if (m_n08) {
-        switch (m_n08) {
+    if (m_nOrder) {
+        switch (m_nOrder) {
         case 0xa8: case 0xa9: case 0xaa: case 0xab:
             Attack(dt);
             break;
@@ -342,14 +342,14 @@ int CAttackTask::OnMessage(unsigned int msg, int a, int b, int c)
     case 0xa8: case 0xa9: case 0xaa: case 0xab:
         Reset();
         if (CanAttack()) {
-            m_n08 = msg;
+            m_nOrder = msg;
             Attack(0);
         }
         return 0;
     case 0x9d:
         Reset();
-        m_n08 = 0x9d;
-        m_n10 = AddAngles(GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub), *(float*)&a);
+        m_nOrder = 0x9d;
+        m_fTargetHeading = AddAngles(GetUnitHeading((unit_Ship*)m_pOwner->m_pHandler->m_sub), *(float*)&a);
         Turn(0);
         return 0;
     case 0x9e: case 0x9f: case 0xa0: case 0xa1:
@@ -363,7 +363,7 @@ int CAttackTask::OnMessage(unsigned int msg, int a, int b, int c)
         if (c)
             break;
     stop_attack:
-        if (m_n08 >= 0xa8 && m_n08 <= 0xab)
+        if (m_nOrder >= 0xa8 && m_nOrder <= 0xab)
             Reset();
         break;
     }
@@ -377,9 +377,9 @@ int __cdecl RandomInt(int n);       // 0x417f30
 // FUNCTION: SH3 0x004c2840
 void CAlertTask::FollowCourse()
 {
-    if (m_n0c != 1)
+    if (m_nFollowCourse != 1)
         return;
-    STAB_DO(if (!m_pOwner->m_p128 || !m_pOwner->m_p128->m_unit) return) CUnit* u = m_pOwner->m_p128->m_unit;   // MIS-77
+    STAB_DO(if (!m_pOwner->m_pInstance || !m_pOwner->m_pInstance->m_unit) return) CUnit* u = m_pOwner->m_pInstance->m_unit;   // MIS-77
     int n = u->m_waypoints.m_size;
     if (!n)
         Reset();
@@ -402,7 +402,7 @@ void CAlertTask::FollowCourse()
     float hi = AddAngles(bearing, 1.0f);
     if (IsAngleBetween(heading, lo, hi))
         return;
-    if (m_pOwner->m_attack.m_n08 == 0x9d && IsAngleBetween(m_pOwner->m_attack.m_n10, lo, hi))
+    if (m_pOwner->m_attack.m_nOrder == 0x9d && IsAngleBetween(m_pOwner->m_attack.m_fTargetHeading, lo, hi))
         return;
     float turn = AngleDifference(bearing, u->m_fHeading);
     ForwardMessage(0x4009d, *(int*)&turn, 0, 1);
@@ -434,7 +434,7 @@ CRadarStation::CRadarStation(sObject* unit)
 {
     m_bStarted = false;
     m_pUnit = unit;
-    m_pSensors = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)unit)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
+    m_pSensors = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)unit)->renderControllers)->FindByID(0, 0x3b180ecd, 3);
     m_pCtl = utl::FindCtl(m_pUnit, 0x2dd99997, true);
     m_pOwnUnit = STAB_SEL(m_pCtl ? ((unit_Ship*)m_pCtl)->m_p : 0, ((unit_Ship*)m_pCtl)->m_p);   // MIS-77: unit without its controller 0x2dd99997 (0x4c0429; Update then returns)
     m_fUnitHeading = 0;
@@ -628,9 +628,9 @@ bool CRadarStation::DetectContact(CSensorData* weapon, sController* target, sUni
             }
         }
     }
-    float cover = (float)fabs(dir[0] * tgt->m_Frame.r.m[2][2] - dir[2] * tgt->m_Frame.r.m[0][2]) * tgt->m_v124[2];
-    if (cover < tgt->m_v124[0])
-        cover = tgt->m_v124[0];
+    float cover = (float)fabs(dir[0] * tgt->m_Frame.r.m[2][2] - dir[2] * tgt->m_Frame.r.m[0][2]) * tgt->m_vBoxSize[2];
+    if (cover < tgt->m_vBoxSize[0])
+        cover = tgt->m_vBoxSize[0];
     int group = GetTargetClassGroup(unit->m_eType);
     float elev = w->m_fHeight;
     if ((group == 0 || group == 1) && !(w->m_nSensorType & 0x3f)) return false;
@@ -748,7 +748,7 @@ inElevation:
     ray.dir[2] = to3[2];
     float far3 = (range + 5.0f) * 0.1f;
     ray.tmax = far3;
-    if (((SH3ColManager*)g_pSim->m_818)->TerrainCollide(from3, far3, &ray))
+    if (((SH3ColManager*)g_pSim->m_colManager)->TerrainCollide(from3, far3, &ray))
         return false;
     *outBearing = range;            // sh3.exe stores the range here (the caller's "bearing" slot)
     *outElevation = aim;
@@ -896,18 +896,18 @@ static bool CanAttackStab(unit_Submarine* u)
     float damage = 0.0f;
     float engines = 0.0f;
     for (int i = 0; i < u->m_nRecs; i++) {
-        if (!u->m_370.m_pC[i] || !((CSimAttached*)u->m_pRecs[i].m_p10))
+        if (!u->m_Motors.m_pPropDamage[i] || !((CSimAttached*)u->m_pRecs[i].m_pProp))
             continue;
-        flooding += *u->m_370.m_pC[i];
-        damage += *((CSimAttached*)u->m_pRecs[i].m_p10)->m_pA4;
+        flooding += *u->m_Motors.m_pPropDamage[i];
+        damage += *((CSimAttached*)u->m_pRecs[i].m_pProp)->m_pBoundDamage;
     }
     float inv = u->m_nRecs ? 1.0f / u->m_nRecs : 0.0f;
     flooding = inv * flooding;
     damage = inv * damage;
     if (((CSimAttached*)u->m_Rudders.m_pObjects[0]))
-        engines = *((CSimAttached*)u->m_Rudders.m_pObjects[0])->m_pA4;
+        engines = *((CSimAttached*)u->m_Rudders.m_pObjects[0])->m_pBoundDamage;
     if (((CSimAttached*)u->m_Rudders.m_pObjects[1]))
-        engines = (engines + *((CSimAttached*)u->m_Rudders.m_pObjects[1])->m_pA4) * 0.5f;
+        engines = (engines + *((CSimAttached*)u->m_Rudders.m_pObjects[1])->m_pBoundDamage) * 0.5f;
     return !(flooding > 0.2f) && !(engines > 0.2f) && !(damage > 0.2f);
 }
 
@@ -921,16 +921,16 @@ bool CAttackTask::CanAttack()
     float engines = 0.0f;
     unit_Submarine* u = m_pOwner->m_pHandler->m_sub;
     for (int i = 0; i < u->m_nRecs; i++) {
-        flooding += *m_pOwner->m_pHandler->m_sub->m_370.m_pC[i];
-        damage += *((CSimAttached*)m_pOwner->m_pHandler->m_sub->m_pRecs[i].m_p10)->m_pA4;
+        flooding += *m_pOwner->m_pHandler->m_sub->m_Motors.m_pPropDamage[i];
+        damage += *((CSimAttached*)m_pOwner->m_pHandler->m_sub->m_pRecs[i].m_pProp)->m_pBoundDamage;
     }
     float inv = 1.0f / m_pOwner->m_pHandler->m_sub->m_nRecs;
     flooding = inv * flooding;
     damage = inv * damage;
     if (((CSimAttached*)m_pOwner->m_pHandler->m_sub->m_Rudders.m_pObjects[0]))
-        engines = *((CSimAttached*)u->m_Rudders.m_pObjects[0])->m_pA4;
+        engines = *((CSimAttached*)u->m_Rudders.m_pObjects[0])->m_pBoundDamage;
     if (((CSimAttached*)u->m_Rudders.m_pObjects[1]))
-        engines = (engines + *((CSimAttached*)u->m_Rudders.m_pObjects[1])->m_pA4) * 0.5f;
+        engines = (engines + *((CSimAttached*)u->m_Rudders.m_pObjects[1])->m_pBoundDamage) * 0.5f;
     if (!(flooding > 0.2f) && !(engines > 0.2f) && !(damage > 0.2f))
         return true;
     return false;
@@ -943,12 +943,12 @@ int CAlertTask::OnMessage(unsigned int msg, int a, int b, int c)
 {
     switch (msg & 0xffff) {
     case 0xb4:
-        if (m_pOwner && m_pOwner->m_p128) {
-            CUnit* p = m_pOwner->m_p128->m_unit;
+        if (m_pOwner && m_pOwner->m_pInstance) {
+            CUnit* p = m_pOwner->m_pInstance->m_unit;
             if (p)
                 p->m_nCurWaypoint = 0;
         }
-        m_n0c = 1;
+        m_nFollowCourse = 1;
         break;
     case 0x9d:
     case 0x9e:
@@ -968,18 +968,18 @@ int CAlertTask::OnMessage(unsigned int msg, int a, int b, int c)
 // FUNCTION: SH3 0x004c1700
 void CGunCrewTask::Start()
 {
-    m_n08 = 0;
-    m_n0c = 0;
+    m_nDeckTarget = 0;
+    m_nAATarget = 0;
     m_deck.Init();
     m_aa.Init();
     m_target2.Assign(0, 0, 0, 0);
-    Zero3(&m_f38);
-    Zero3(&m_f44);
-    m_nac = 0;
+    Zero3(&m_fDeckAimX);
+    Zero3(&m_fAAAimX);
+    m_nRangefinder = 0;
     m_target.Assign(0, 0, 0, 0);
     m_pTargetObj = 0;
-    m_fb0 = 1.0f;
-    m_fb4 = 1.0f;
+    m_fAAAccuracy = 1.0f;
+    m_fDeckAccuracy = 1.0f;
 }
 
 // Sweep callbacks used by the gun crews to find a target (return 0 to stop the sweep).
@@ -1018,10 +1018,10 @@ CZoneState* FindAirTarget(sRefTarget* ref, CZoneState* t, CGunCrewTask* task)
 // FUNCTION: SH3 0x004c2ed0
 void CGunCrewTask::FindRangefinder()
 {
-    m_nac = 0;
+    m_nRangefinder = 0;
     sRuntimeInstance* r = ((CCrewAI*)m_pOwner)->m_pSim->subObjects->FindByID(0, 0x346f3cd1, 0);
     if (r)
-        m_nac = r->Message(0x249855bf, 0, 0);
+        m_nRangefinder = r->Message(0x249855bf, 0, 0);
 }
 
 bool __cdecl HasDeckGun(class unit_Ship* unit);    // 0x4b81a0
@@ -1037,23 +1037,23 @@ void CGunCrewTask::Update(float dt)
         return;
     }
     float gun = m_pOwner->m_pSim ? m_pOwner->m_pSim->m_gameInfo->m_compSkill[10] : 1.0f;
-    m_fb0 = gun;
+    m_fAAAccuracy = gun;
     float aa = m_pOwner->m_pSim ? m_pOwner->m_pSim->m_gameInfo->m_compSkill[9] : 1.0f;
-    m_fb4 = aa;
-    m_fb0 = 0.5f > gun ? 0.5f : gun;
-    m_fb4 = 0.5f > aa ? 0.5f : aa;
-    if (!m_nac)
+    m_fDeckAccuracy = aa;
+    m_fAAAccuracy = 0.5f > gun ? 0.5f : gun;
+    m_fDeckAccuracy = 0.5f > aa ? 0.5f : aa;
+    if (!m_nRangefinder)
         FindRangefinder();
     if (HasDeckGun((unit_Ship*)m_pOwner->m_pHandler->m_sub)) {
         DeckGunAim();
         DeckGunFire();
-    } else if (m_n08) {
+    } else if (m_nDeckTarget) {
         DeckGunStop();
     }
     if (HasAAGun((unit_Ship*)m_pOwner->m_pHandler->m_sub)) {
         AAGunAim();
         AAGunFire();
-    } else if (m_n0c) {
+    } else if (m_nAATarget) {
         AAGunStop();
     }
 }
@@ -1067,7 +1067,7 @@ void Selection_Set(sUnitContact* c, int kind, int param);   // 0x4b8bf0 (MisSele
 // FUNCTION: SH3 0x004c29b0
 void CTargetTask::SelectNearestEnemy(bool (*filter)(int))
 {
-    sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
+    sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_nEnemySide, 1, 8000.0f, filter);
     if (c && c->m_kind != 0 && c->m_kind != 3) {
         CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return)   // MIS-66
         if (m_pOwner->m_pHandler->m_sub->target == v->m_player)
@@ -1078,7 +1078,7 @@ void CTargetTask::SelectNearestEnemy(bool (*filter)(int))
 // FUNCTION: SH3 0x004c2a30
 void CGunCrewTask::SelectNearestEnemyForGuns(bool (*filter)(int))
 {
-    sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
+    sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_nEnemySide, 1, 8000.0f, filter);
     if (c && c->m_kind != 0 && c->m_kind != 3) {
         CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return)   // MIS-66
         if (m_pOwner->m_pHandler->m_sub->target == v->m_player)
@@ -1171,19 +1171,19 @@ int CGunCrewTask::OnMessage(unsigned int msg, int a, int b, int c)
         m_aa.m_nRange = 2;
         return 0;
     case 0x105:
-        m_aa.m_n0c = 0;
+        m_aa.m_nAirTarget = 0;
         return 0;
     case 0x106:
-        m_aa.m_n0c = 1;
+        m_aa.m_nAirTarget = 1;
         return 0;
     case 0x107:
-        m_aa.m_n0c = 2;
+        m_aa.m_nAirTarget = 2;
         return 0;
     case 0x108:
-        m_aa.m_n10 = 0;
+        m_aa.m_nAllTargets = 0;
         return 0;
     case 0x109:
-        m_aa.m_n10 = 1;
+        m_aa.m_nAllTargets = 1;
         return 0;
     }
     return 0;
@@ -1224,18 +1224,18 @@ bool SendCommand(int cmd, int a, int b, int c);             // 0x50fa20
 void CAlertTask::Update(float dt)
 {
     CCrewAI* ai = (CCrewAI*)m_pOwner;
-    if (ai && ai->m_p128) {
-        CUnit* al = ai->m_p128->m_unit;
+    if (ai && ai->m_pInstance) {
+        CUnit* al = ai->m_pInstance->m_unit;
         if (al && !al->m_waypoints.m_size && al->m_nCurWaypoint != 1000000) {
             al->m_nCurWaypoint = 1000000;
             SendCommand(0x9c, 0, 0, 0);
-            if (m_b08 && !al->m_waypoints.m_size)
+            if (m_bStarted && !al->m_waypoints.m_size)
                 g_pRadioReports->PlayCrewSound(4);
         }
     }
-    if (!m_b08)
-        m_b08 = true;
-    if (m_n0c)
+    if (!m_bStarted)
+        m_bStarted = true;
+    if (m_nFollowCourse)
         FollowCourse();
 }
 
@@ -1254,7 +1254,7 @@ bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
             float bearing = BearingTo((CEarthCoords*)((unit_Ship*)ctl)->m_p, GetUnitHeading((unit_Ship*)ctl),
                                       &c->m_samples[0].m_pos); bearing *= 0.017453292f;
             for (SSimAutoList* n = ((unit_Ship*)ctl)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-                wpn_Cannon* g = (wpn_Cannon*)n->m_nC; if (g->m_n134 == gun) {
+                wpn_Cannon* g = (wpn_Cannon*)n->m_nC; if (g->m_nGunType == gun) {
                     if (g->CanBear(bearing, 0.17453292f)) {
                         if (result)
                             *result = 0;
@@ -1280,12 +1280,12 @@ bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
 // FUNCTION: SH3 0x004c1830
 void CGunCrewTask::DeckGunStop()
 {
-    m_n08 = 0;
+    m_nDeckTarget = 0;
     m_target.Assign(0, 0, 0, 0);
     m_pTargetObj = 0;
     m_target2.Assign(0, 0, 0, 0);
     for (SSimAutoList* n = CrewUnit(m_pOwner)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        if (((wpn_Cannon*)n->m_nC)->m_n134 == 0)
+        if (((wpn_Cannon*)n->m_nC)->m_nGunType == 0)
             StopGun((wpn_Cannon*)n->m_nC);
     }
 }
@@ -1293,9 +1293,9 @@ void CGunCrewTask::DeckGunStop()
 // FUNCTION: SH3 0x004c18f0
 void CGunCrewTask::AAGunStop()
 {
-    m_n0c = 0;
+    m_nAATarget = 0;
     for (SSimAutoList* n = CrewUnit(m_pOwner)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        if (((wpn_Cannon*)n->m_nC)->m_n134 == 1)
+        if (((wpn_Cannon*)n->m_nC)->m_nGunType == 1)
             StopGun((wpn_Cannon*)n->m_nC);
     }
 }
@@ -1320,12 +1320,12 @@ bool CanDeckGunsAim(sUnitContact* c, CGunCrewTask* t)
     return false;
 }
 // MIS-61 (B, FixGunCrewFriendlyTargets): "fire at will" picks only contacts of the side the crew fights
-// (m_n124 = the opposite side of the own boat; neutrals, side 0, and friends are left alone), as every
+// (m_nEnemySide = the opposite side of the own boat; neutrals, side 0, and friends are left alone), as every
 // other target choice here does (SelectInSights).  Only the two gun crews: the sonar orders stay as they are.
 STAB_SWITCH(FixGunCrewFriendlyTargets, 1)
 static bool IsCrewEnemy(sUnitContact* c, CGunCrewTask* t)
 {
-    return c->m_side == t->m_pOwner->m_n124;
+    return c->m_side == t->m_pOwner->m_nEnemySide;
 }
 static bool CanDeckGunsAimEnemy(sUnitContact* c, void* t)
 {
@@ -1338,17 +1338,17 @@ static bool CanDeckGunsAimEnemy(sUnitContact* c, void* t)
 void CGunCrewTask::DeckGunAim()
 {
     sUnitContact* c = g_pDeckTarget;
-    m_n08 = (int)c;
+    m_nDeckTarget = (int)c;
     if (c && c->m_bRemoved) {
         DeckGunStop();
         g_pDeckTarget = 0;
     }
-    c = (sUnitContact*)m_n08;
+    c = (sUnitContact*)m_nDeckTarget;
     if (c && m_pOwner->m_time - c->m_samples[0].m_time > 10) {
         DeckGunStop();
         g_pDeckTarget = 0;
     }
-    c = (sUnitContact*)m_n08;
+    c = (sUnitContact*)m_nDeckTarget;
     if (c) {
         unit_Ship* u = CrewUnit(m_pOwner);
         bool ok = false;
@@ -1365,24 +1365,24 @@ void CGunCrewTask::DeckGunAim()
     }
     if (m_deck.m_nMode == 1)
         return;
-    if (m_n08) {
+    if (m_nDeckTarget) {
         if (!m_target2.Get()) {
-            c = (sUnitContact*)m_n08;
+            c = (sUnitContact*)m_nDeckTarget;
             m_target2.Assign(ContactTarget(c), 0, 0, 0);
         }
         return;
     }
-    m_f40 = 0;
-    m_f3c = 0;
-    m_f38 = 0;
+    m_fDeckAimZ = 0;
+    m_fDeckAimY = 0;
+    m_fDeckAimX = 0;
     m_target2.Assign(0, 0, 0, 0);
     float range = CCrewAIConfig::ms_cannonSelectionRange < 8000.0f ? CCrewAIConfig::ms_cannonSelectionRange : 8000.0f;
-    m_n08 = (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_n124, 1, range, this, IsSeaUnitClass,
+    m_nDeckTarget = (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_nEnemySide, 1, range, this, IsSeaUnitClass,
                                                STAB_FIX(FixGunCrewFriendlyTargets) ? CanDeckGunsAimEnemy   // MIS-61
                                                : (bool (*)(sUnitContact*, void*))CanDeckGunsAim);
-    if (m_n08) {
-        Selection_Set((sUnitContact*)m_n08, 3, 1);
-        c = (sUnitContact*)m_n08;
+    if (m_nDeckTarget) {
+        Selection_Set((sUnitContact*)m_nDeckTarget, 3, 1);
+        c = (sUnitContact*)m_nDeckTarget;
         m_target2.Assign(ContactTarget(c), 0, 0, 0);
     }
 }
@@ -1438,17 +1438,17 @@ static bool IsAircraftApproachingEnemy(sUnitContact* c, void* t)
 void CGunCrewTask::AAGunAim()
 {
     sUnitContact* c = g_pAAGunTarget;
-    m_n0c = (int)c;
+    m_nAATarget = (int)c;
     if (c && c->m_bRemoved) {
         g_pAAGunTarget = 0;
         AAGunStop();
     }
-    c = (sUnitContact*)m_n0c;
+    c = (sUnitContact*)m_nAATarget;
     if (c && m_pOwner->m_time - c->m_samples[0].m_time > 5) {
         g_pAAGunTarget = 0;
         AAGunStop();
     }
-    c = (sUnitContact*)m_n0c;
+    c = (sUnitContact*)m_nAATarget;
     if (!g_nSelFlakParam) {
         if (c) {
             unit_Ship* u = CrewUnit(m_pOwner);
@@ -1471,7 +1471,7 @@ void CGunCrewTask::AAGunAim()
             float b = BearingTo((CEarthCoords*)u->m_p, GetUnitHeading((unit_Ship*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
             if (AnyGunCanAim(u->m_pWeapons, 1, b)) {
-                if (m_aa.m_n10 || IsBowAspect(&((sUnitContact*)m_n0c)->m_samples[0].m_pos, &((sUnitContact*)m_n0c)->m_samples[0].m_fHeading,
+                if (m_aa.m_nAllTargets || IsBowAspect(&((sUnitContact*)m_nAATarget)->m_samples[0].m_pos, &((sUnitContact*)m_nAATarget)->m_samples[0].m_fHeading,
                                          &m_pOwner->m_pos, 90.0f))
                     ok = true;
             }
@@ -1481,43 +1481,43 @@ void CGunCrewTask::AAGunAim()
             AAGunStop();
         }
     }
-    if (m_aa.m_nMode == 1 || m_n0c)
+    if (m_aa.m_nMode == 1 || m_nAATarget)
         return;
-    m_f4c = 0;
-    m_f48 = 0;
-    m_f44 = 0;
+    m_fAAAimZ = 0;
+    m_fAAAimY = 0;
+    m_fAAAimX = 0;
     float range = CCrewAIConfig::ms_aaGunsSelectionRange < 8000.0f ? CCrewAIConfig::ms_aaGunsSelectionRange : 8000.0f;
-#define AA_FIND(filter, accept)     (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_n124, 1, range, this, filter, \
+#define AA_FIND(filter, accept)     (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_nEnemySide, 1, range, this, filter, \
                                         STAB_FIX(FixGunCrewFriendlyTargets) ? accept##Enemy : (bool (*)(sUnitContact*, void*))accept)   // MIS-61
-    if (m_aa.m_n0c == 2) {
-        if (!m_aa.m_n10)
-            m_n0c = AA_FIND(IsLandType, IsAircraftApproaching);
+    if (m_aa.m_nAirTarget == 2) {
+        if (!m_aa.m_nAllTargets)
+            m_nAATarget = AA_FIND(IsLandType, IsAircraftApproaching);
         else
-            m_n0c = AA_FIND(IsLandType, CanAAGunsAim);
-    } else if (m_aa.m_n0c == 1) {
-        if (!m_aa.m_n10) {
-            m_n0c = AA_FIND(IsAAGunType, IsAircraftApproaching);
-            if (!m_n0c)
-                m_n0c = AA_FIND(IsLandType, IsAircraftApproaching);
+            m_nAATarget = AA_FIND(IsLandType, CanAAGunsAim);
+    } else if (m_aa.m_nAirTarget == 1) {
+        if (!m_aa.m_nAllTargets) {
+            m_nAATarget = AA_FIND(IsAAGunType, IsAircraftApproaching);
+            if (!m_nAATarget)
+                m_nAATarget = AA_FIND(IsLandType, IsAircraftApproaching);
         } else {
-            m_n0c = AA_FIND(IsAAGunType, CanAAGunsAim);
-            if (!m_n0c)
-                m_n0c = AA_FIND(IsLandType, CanAAGunsAim);
+            m_nAATarget = AA_FIND(IsAAGunType, CanAAGunsAim);
+            if (!m_nAATarget)
+                m_nAATarget = AA_FIND(IsLandType, CanAAGunsAim);
         }
-    } else if (m_aa.m_n0c == 0) {
-        if (!m_aa.m_n10) {
-            m_n0c = AA_FIND(IsCannonType, IsAircraftApproaching);
-            if (!m_n0c)
-                m_n0c = AA_FIND(IsLandType, IsAircraftApproaching);
+    } else if (m_aa.m_nAirTarget == 0) {
+        if (!m_aa.m_nAllTargets) {
+            m_nAATarget = AA_FIND(IsCannonType, IsAircraftApproaching);
+            if (!m_nAATarget)
+                m_nAATarget = AA_FIND(IsLandType, IsAircraftApproaching);
         } else {
-            m_n0c = AA_FIND(IsCannonType, CanAAGunsAim);
-            if (!m_n0c)
-                m_n0c = AA_FIND(IsLandType, CanAAGunsAim);
+            m_nAATarget = AA_FIND(IsCannonType, CanAAGunsAim);
+            if (!m_nAATarget)
+                m_nAATarget = AA_FIND(IsLandType, CanAAGunsAim);
         }
     }
 #undef AA_FIND
-    if (m_n0c)
-        Selection_Set((sUnitContact*)m_n0c, 4, 1);
+    if (m_nAATarget)
+        Selection_Set((sUnitContact*)m_nAATarget, 4, 1);
 }
 
 extern int g_nFireParam;                // 0x5547fc (MisSelection.cpp): the deck gun's fire-at-will switch (was g_nDeckGunFireAtWill here; the definer's name links)
@@ -1526,7 +1526,7 @@ float __cdecl RandomFloat(float lo, float hi);                          // 0x417
 // FUNCTION: SH3 0x004c3610
 void CGunCrewTask::DeckGunFire()
 {
-    sUnitContact* c = (sUnitContact*)m_n08;
+    sUnitContact* c = (sUnitContact*)m_nDeckTarget;
     if (!c)
         return;
     float maxRange = CCrewAIConfig::ms_cannonRange[m_deck.m_nRange];
@@ -1540,41 +1540,41 @@ void CGunCrewTask::DeckGunFire()
     float dist = (float)sqrt(dy * dy + dz * dz + dx * dx);
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
-        if (g->m_n134 != 0 || (g->m_n130 & 2))
+        if (g->m_nGunType != 0 || (g->m_nMode & 2))
             continue;
-        if (((sUnitContact*)m_n08)->m_type >= 0 && ((sUnitContact*)m_n08)->m_type <= 13) {
-            if (g->m_n138[1])
+        if (((sUnitContact*)m_nDeckTarget)->m_type >= 0 && ((sUnitContact*)m_nDeckTarget)->m_type <= 13) {
+            if (g->m_nAmmoStore[1])
                 g->SelectAmmo(0);
-            else if (g->m_n138[3])
+            else if (g->m_nAmmoStore[3])
                 g->SelectAmmo(1);
         } else {
-            if (g->m_n138[3])
+            if (g->m_nAmmoStore[3])
                 g->SelectAmmo(1);
-            else if (g->m_n138[1])
+            else if (g->m_nAmmoStore[1])
                 g->SelectAmmo(0);
         }
-        if (g->m_fRecoil != 0.0f || g->m_f184 != 0.0f || !g->m_n17C)
+        if (g->m_fRecoil != 0.0f || g->m_fReloadLeft != 0.0f || !g->m_nClipLeft)
             continue;
         float pos[3];
-        ((sUnitContact*)m_n08)->m_samples[0].GetRenderPos(pos);
+        ((sUnitContact*)m_nDeckTarget)->m_samples[0].GetRenderPos(pos);
         pos[0] *= 10.0f;
         pos[1] *= 10.0f;
         pos[2] *= 10.0f;
-        g->SetTargetPoint(pos, ((sUnitContact*)m_n08)->m_samples[0].m_dir);
-        g->SetAimOffset(&m_f38);
+        g->SetTargetPoint(pos, ((sUnitContact*)m_nDeckTarget)->m_samples[0].m_dir);
+        g->SetAimOffset(&m_fDeckAimX);
         if (m_deck.m_nMode == 1)
             continue;
         if (dist > maxRange) {
-            g->m_n19C = 0;
+            g->m_nRoundsOrdered = 0;
             continue;
         }
-        if (g->m_n19C)
+        if (g->m_nRoundsOrdered)
             continue;
         ComputeDeckGunAim(dist);
-        g->SetAimOffset(&m_f38);
+        g->SetAimOffset(&m_fDeckAimX);
         if (CCrewAIConfig::ms_cannonRange[0] * 0.5f <= dist) {
-            g->m_Yaw.m_f8 = RandomFloat(-1.0f, 1.0f) * 0.017453292f;
-            g->m_Pitch.m_f8 = RandomFloat(-0.1f, 0.2f) * 0.017453292f;
+            g->m_Yaw.m_fRest = RandomFloat(-1.0f, 1.0f) * 0.017453292f;
+            g->m_Pitch.m_fRest = RandomFloat(-0.1f, 0.2f) * 0.017453292f;
         }
         g->Fire(-1, 1, 0, 0);
     }
@@ -1583,22 +1583,22 @@ void CGunCrewTask::DeckGunFire()
 void __cdecl TransformPoint(float* out, struct Transform3D* xform, float* in);    // 0x44c080 (PageGame.cpp)
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
-static inline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, &((sObject*)t)->world, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static inline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetHalfSize(1) * range * 10.0f; return true; } static inline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((IZonesSweep*)task->m_nac)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetHalfSize(1) * range * 10.0f); return true; }
+static inline void DeckGunAimVector(float* aim, const float* ap, sRefTarget* t, CGunCrewTask* task) { float p[3]; float rp[3]; p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; TransformPoint(p, &((sObject*)t)->world, p); ((sUnitContact*)task->m_nDeckTarget)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); } static inline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nRangefinder) return false; ((IZonesSweep*)task->m_nRangefinder)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_fDeckAimY - info->GetHalfSize(1) * range * 10.0f; return true; } static inline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nRangefinder) return false; ((IZonesSweep*)task->m_nRangefinder)->Sweep((sObject*)list, (ZoneFn)cb, task); if (!task->m_target.Get()) return false; sRefTarget* t = task->m_target.Get(); DeckGunAimVector(aim, task->m_pTargetObj->m_pZone->GetCenter(), t, task); CZone* info = task->m_pTargetObj->m_pZone; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_fDeckAimY - info->GetHalfSize(1) * range * 10.0f); return true; }
 // FUNCTION: SH3 0x004c1990 -- deck gun aim
 void CGunCrewTask::ComputeDeckGunAim(float range)
 {
-    float* aim = &m_f38;
+    float* aim = &m_fDeckAimX;
     aim[2] = 0.0f;
     aim[1] = 0.0f;
     aim[0] = 0.0f;
-    if (!m_n08)
+    if (!m_nDeckTarget)
         return;
     unit_Ship* gun = (unit_Ship*)m_target2.Get();
     if (!gun) {
-        m_f3c = 5.0f;
+        m_fDeckAimY = 5.0f;
         return;
     }
-    range = range / CCrewAIConfig::ms_cannonRange[2] * 0.5f + (1.0f - m_fb4);
+    range = range / CCrewAIConfig::ms_cannonRange[2] * 0.5f + (1.0f - m_fDeckAccuracy);
     void* list = gun->target;
     float v;
     // AimDeckGunAtTarget / AimDeckGunAtTarget1 (above): sweep for a target and aim at its zone centre (sh3.exe 0x4c1a0c-0x4c1afc / 0x4c1b81-0x4c1c71)
@@ -1613,7 +1613,7 @@ void CGunCrewTask::ComputeDeckGunAim(float range)
         aim[0] *= k;
         aim[1] *= k;
         aim[2] *= k;
-        float e = gun->m_Coef[0].m_f4 - gun->m_f180;
+        float e = gun->m_Coef[0].m_fDraught - gun->m_fGCHeight;
         v = e - RandomFloat(-0.5f, range + 1.5f);
         break;
     }
@@ -1627,14 +1627,14 @@ void CGunCrewTask::ComputeDeckGunAim(float range)
         aim[0] *= k;
         aim[1] *= k;
         aim[2] *= k;
-        v = (gun->m_Coef[1].m_f4 - gun->m_f180) - RandomFloat(0.2f - range, range + 2.0f);
+        v = (gun->m_Coef[1].m_fDraught - gun->m_fGCHeight) - RandomFloat(0.2f - range, range + 2.0f);
         break;
     }
     }
 #undef DECKGUN_AIM_AT_TARGET
-    m_f3c = v;
+    m_fDeckAimY = v;
     if (v < 1.0f)
-        m_f3c = 1.0f;
+        m_fDeckAimY = 1.0f;
 }
 
 // FUNCTION: SH3 0x004c1d20
@@ -1657,10 +1657,10 @@ bool IsCannonType(int type)
 // FUNCTION: SH3 0x004c1d60
 void CGunCrewTask::RandomizeAimError(float range)
 {
-    range = range / CCrewAIConfig::ms_aaGunsRange[2] * 0.5f + (1.0f - m_fb0);
-    m_f44 = RandomBetween(-range, range);
-    m_f48 = RandomBetween(-range, range);
-    m_f4c = RandomBetween(-range, range);
+    range = range / CCrewAIConfig::ms_aaGunsRange[2] * 0.5f + (1.0f - m_fAAAccuracy);
+    m_fAAAimX = RandomBetween(-range, range);
+    m_fAAAimY = RandomBetween(-range, range);
+    m_fAAAimZ = RandomBetween(-range, range);
 }
 
 // Man every enabled kind-2 station that has crew, is not ready yet (< 0.6) and can be manned; the
@@ -1727,7 +1727,7 @@ bool IsRecentContact(sUnitContact* c, CCrewTask* t)
 void CCrewAI::Start()
 {
     m_pHandler = 0;
-    m_p128 = 0;
+    m_pInstance = 0;
     m_pWeapons = 0;
     m_attack.Start();
     m_alert.Start();
@@ -1763,7 +1763,7 @@ float MaxOf(float a, float b);
 // FUNCTION: SH3 0x004c3880 -- AA gun fire control
 void CGunCrewTask::AAGunFire()
 {
-    sUnitContact* c = (sUnitContact*)m_n0c;
+    sUnitContact* c = (sUnitContact*)m_nAATarget;
     if (!c)
         return;
     unit_Ship* u = CrewUnit(m_pOwner);
@@ -1778,32 +1778,32 @@ void CGunCrewTask::AAGunFire()
     float fuze = 0.0f;   // fuze distance of the first AA gun, reused for the others
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
-        if (g->m_n134 != 1 || (g->m_n130 & 2))
+        if (g->m_nGunType != 1 || (g->m_nMode & 2))
             continue;
-        if (g->m_n138[5])
+        if (g->m_nAmmoStore[5])
             g->SelectAmmo(2);
-        else if (g->m_n138[3])
+        else if (g->m_nAmmoStore[3])
             g->SelectAmmo(1);
         else
             g->SelectAmmo(0);
-        if (g->m_fRecoil != 0.0f || g->m_f184 != 0.0f || !g->m_n17C)
+        if (g->m_fRecoil != 0.0f || g->m_fReloadLeft != 0.0f || !g->m_nClipLeft)
             continue;
         float pos[3];
-        ((sUnitContact*)m_n0c)->m_samples[0].GetRenderPos(pos);
+        ((sUnitContact*)m_nAATarget)->m_samples[0].GetRenderPos(pos);
         pos[0] *= 10.0f;
         pos[1] *= 10.0f;
         pos[2] *= 10.0f;
-        g->SetTargetPoint(pos, ((sUnitContact*)m_n0c)->m_samples[0].m_dir);
-        g->SetAimOffset(&m_f44);
+        g->SetTargetPoint(pos, ((sUnitContact*)m_nAATarget)->m_samples[0].m_dir);
+        g->SetAimOffset(&m_fAAAimX);
         if (m_aa.m_nMode == 1)
             continue;
         if (dist > maxRange) {
-            g->m_n19C = 0;
+            g->m_nRoundsOrdered = 0;
             continue;
         }
-        if (g->m_n1A0 == 2) {
+        if (g->m_nAmmoType == 2) {
             if (fuze == 0.0f) {
-                sUnitContact* tc = (sUnitContact*)m_n0c; unit_Ship* v = CrewUnit(m_pOwner);
+                sUnitContact* tc = (sUnitContact*)m_nAATarget; unit_Ship* v = CrewUnit(m_pOwner);
                 float lead[3];
                 LerpVector(lead, pos, tc->m_samples[0].m_dir,
                             (float)((CEarthCoords*)v->m_p)->DistanceTo(tc->m_samples[0].m_pos) * 0.0018181818f);
@@ -1817,8 +1817,8 @@ void CGunCrewTask::AAGunFire()
             g->SetFuze(0.0f);
         }
         RandomizeAimError(dist);
-        g->SetAimOffset(&m_f44);
-        int burst = g->m_n178;
+        g->SetAimOffset(&m_fAAAimX);
+        int burst = g->m_nClipSize;
         if (burst >= 10)
             burst = 10;
         g->Fire(-1, burst, 0, 0);
@@ -1838,14 +1838,14 @@ void CSpeedTask::Execute(float dt, bool flank)
     CCrewAI* ai = m_pOwner;
     if (!ai->m_pWeapons)
         return;
-    m_n0c += dt;
-    if (m_n0c >= 9.98f)
-        m_n0c = 0;
+    m_fRetargetTimer += dt;
+    if (m_fRetargetTimer >= 9.98f)
+        m_fRetargetTimer = 0;
     sUnitContact* c;
     STAB_DO(if (!g_pSubWeapon->m_pSonarStation) return) sUnitContact* t = g_pSubWeapon->m_pSonarStation->m_pReportContact;   // MIS-65
     if (!t) {
-        m_n0c = 0;
-        c = (sUnitContact*)g_pContactsMgr->FindNearestEx(&ai->m_pos, ai->m_n124, 8, 25000.0f, this,
+        m_fRetargetTimer = 0;
+        c = (sUnitContact*)g_pContactsMgr->FindNearestEx(&ai->m_pos, ai->m_nEnemySide, 8, 25000.0f, this,
                                                                flank ? IsSurfaceType : IsSeaUnitClass,
                                                                (bool (*)(sUnitContact*, void*))IsRecentContact);
         if (!c) {
@@ -1859,7 +1859,7 @@ void CSpeedTask::Execute(float dt, bool flank)
         c = (sUnitContact*)g_pContactsMgr->FindContact(t->m_pUnit);
         if (!c)
             goto lost;
-        if (m_n0c == 0.0f) {
+        if (m_fRetargetTimer == 0.0f) {
             if (SecondsBetween((SYSTEMTIME*)&g_StartDate, &g_pSim->m_time) - c->m_samples[0].m_time <= 30)
                 g_pRadioReports->PlayCrewSound(7);
             else goto lost;
@@ -1880,7 +1880,7 @@ void CSpeedTask::Execute(float dt, bool flank)
     }
     return; }
 lost:
-    m_n0c = 0;
+    m_fRetargetTimer = 0;
     g_pRadioReports->PlayCrewSound(8);
     g_pSubWeapon->m_pSonarStation->m_pReportContact = 0;
     Reset();
@@ -1908,7 +1908,7 @@ static inline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitCon
         for (; c; c = (sUnitContact*)c->next) {
             if (c->m_bRemoved || (c->m_kind != 1 && c->m_kind != 2) || !(c->m_flags & 1))
                 continue;
-            if (c->m_side != t->m_pOwner->m_n124 || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
+            if (c->m_side != t->m_pOwner->m_nEnemySide || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
                 continue;
             float range = (float)pos.DistanceTo(c->m_samples[0].m_pos);
             if (range >= CCrewAIConfig::ms_torpedoRange)

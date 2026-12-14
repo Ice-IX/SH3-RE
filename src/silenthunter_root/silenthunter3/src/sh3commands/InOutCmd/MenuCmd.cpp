@@ -283,7 +283,7 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
                 step = ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fSurfaceDepth;
             else
                 step = 4.0f;
-            g_pGame->m_barracks->m_3f8 = *(float *)&p1 >= step ? 1 : 2;
+            g_pGame->m_barracks->m_nPendingWatch = *(float *)&p1 >= step ? 1 : 2;
         }
         break;
     case CMD_Man_the_deck_gun:

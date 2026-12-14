@@ -171,7 +171,7 @@ void CPageComMain::SaveScrollOrigin()
         edit->m_111 = true;
     edit = (MenuEditBox*)FindByID(0x29020004, 0, 0);
     if (edit)
-        edit->m_100 = (int)s_szLoginChars;
+        edit->m_charset = (int)s_szLoginChars;
     m_remember = g_MainCfg.GetPrivateProfileYesNo(s_szUbiCom, "RememberPassword", m_remember);
     ((MenuCheckBox*)FindByID(0x29020005, 0, 0))->m_checked = m_remember;
     MenuGroup::SaveScrollOrigin();

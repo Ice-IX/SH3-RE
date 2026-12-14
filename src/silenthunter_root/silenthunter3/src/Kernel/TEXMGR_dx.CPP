@@ -29,7 +29,7 @@ sTexture::sTexture(char *n, char *d, MatFlag flags, TexFormat tf, int w, int h, 
                    int dep, sRuntimeInstance **list, bool load)
     : sRefTarget(list)
 {
-    _unk_0x38 = flags;
+    matFlags = flags;
     type = tt;
     if (tt == 2)
         depth = 6;
@@ -135,11 +135,11 @@ bool sTexture::Load()
     D3DFORMAT fmt;
     if (fi > 0 && fi <= 22)
         fmt = TexFormatTable[(tf >> 7) * 22 + fi];
-    else if (_unk_0x38 & 1)
+    else if (matFlags & 1)
         fmt = TexFormatTable[(tf >> 7) * 22 + 5];
     else
         fmt = TexFormatTable[(tf >> 7) * 22 + 2];
-    unsigned int flags = _unk_0x38;
+    unsigned int flags = matFlags;
     if (!sTexture::bAutoMipMap && (flags & 0x104) == 0x104) flags &= ~0x104;
     unsigned int *buf;
     bool cross;
@@ -445,7 +445,7 @@ int sTexture::ValidDim(int n)
 {
     if (n > maxdimensions)
         n = maxdimensions;
-    if (!bForcePow2 && type == 0 && (_unk_0x38 & 0x24) == 0x20 && !(texFormat & 0x80))
+    if (!bForcePow2 && type == 0 && (matFlags & 0x24) == 0x20 && !(texFormat & 0x80))
         return n;
     return 1 << Log2(n);
 }
@@ -517,7 +517,7 @@ __declspec(noinline) void sTextureManager::MakeActive(sTexture *t, int stage)
         float aniso = c->anisotropy;
         *c = *d;
         c->tex = bt;
-        if ((t->_unk_0x38 & 0x80) && aniso != d->anisotropy) {
+        if ((t->matFlags & 0x80) && aniso != d->anisotropy) {
             float f = d->anisotropy + 8388608.0f;
             pD3DDevice->SetSamplerState(stage, D3DSAMP_MAXANISOTROPY, *(DWORD *)&f & 0x7fffff);
         } else

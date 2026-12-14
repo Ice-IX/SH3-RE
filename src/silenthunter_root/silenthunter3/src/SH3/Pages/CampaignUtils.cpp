@@ -38,9 +38,9 @@ extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version):
 // The player's boat is its unit_Submarine (SUBMARINE_CLASSID 0x2e7a6593, a sub-object of CGameSim::m_player).
 
 // Applies the career's hull and engine upgrade levels to the player's boat: the battery's
-// capacity and charge (m_398) are multiplied by the hull factor of the level, the engine's max
-// speed (m_300.m_f18) by the engine factor and its power (m_f10) by the cube, then the drag
-// coefficient (m_300.m_fDrag, and the hull's m_Coef[0].m_f10) is recomputed.  The hull test compares the
+// capacity and charge (m_Battery) are multiplied by the hull factor of the level, the engine's max
+// speed (m_Engine.m_fMaxSpeed) by the engine factor and its power (m_fEngPower) by the cube, then the drag
+// coefficient (m_Engine.m_fDrag, and the hull's m_Coef[0].m_fDragLong) is recomputed.  The hull test compares the
 // level with 0x4ef, an upgrade string id, as the original does.
 // FUNCTION: SH3 0x004445d0
 void ResetCampaignState()
@@ -49,14 +49,14 @@ void ResetCampaignState()
     if (!boat)
         return;
     if (CareerU()->m_upgrades[1] >= 0x4ef) {
-        boat->m_398.m_dCapacity *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
-        boat->m_398.m_dLeft *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
+        boat->m_Battery.m_dCapacity *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
+        boat->m_Battery.m_dLeft *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
     }
     if (CareerU()->m_upgrades[0] > 0) {
-        boat->m_300.m_f18 *= CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec];
-        float* f = &CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec]; float k = *f; boat->m_300.m_f10 = boat->m_300.m_f10 * (k * (k * *f));  // cube: one factor read through the pointer
-        float a = boat->m_300.m_f18;
-        boat->m_300.m_fDrag = boat->m_Coef[0].m_f10 = boat->m_300.m_f10 / (((a < 0 ? -a : a) + 1.0f) * boat->m_300.m_f18 * a);
+        boat->m_Engine.m_fMaxSpeed *= CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec];
+        float* f = &CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec]; float k = *f; boat->m_Engine.m_fEngPower = boat->m_Engine.m_fEngPower * (k * (k * *f));  // cube: one factor read through the pointer
+        float a = boat->m_Engine.m_fMaxSpeed;
+        boat->m_Engine.m_fDrag = boat->m_Coef[0].m_fDragLong = boat->m_Engine.m_fEngPower / (((a < 0 ? -a : a) + 1.0f) * boat->m_Engine.m_fMaxSpeed * a);
     }
 }
 

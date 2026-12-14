@@ -9,7 +9,7 @@
 //   solves for the shell's linear air-drag coefficient (bisection), which every shell fired gets;
 //   without a "Range" the shell flies in vacuum and the maximum range is v^2/g.  vf33 gives the
 //   elevation for a target at a distance and height, vf34 the range at an elevation;
-// - aiming: in the automatic mode (m_n130 == 1) Update aims at the target point with lead (the
+// - aiming: in the automatic mode (m_nMode == 1) Update aims at the target point with lead (the
 //   target's velocity times the shell's flight time, minus the own unit's velocity);
 // - firing: salvos ordered by the AI (vf37: ammo type, rounds, first delay, interval), fired only
 //   when the gun bears inside its fire sectors and within "trav_tolerance"/"elev_tolerance" of
@@ -18,7 +18,7 @@
 //   star shells, each a shell prototype and a count;
 // - effects: muzzle flash, barrel recoil, tracer at most every 0.5 s, the reload animation;
 // - network: the master reports each shot (message 0x973) and the clients fire the same rounds.
-// The gun refuses orders while it is under water, damaged (*m_pA4 >= 0.6) or without crew
+// The gun refuses orders while it is under water, damaged (*m_pBoundDamage >= 0.6) or without crew
 // efficiency; the vf* return codes say why (1 inactive, 2 manual mode, 4 no crew, 5 bad ammo
 // type, 6 no rounds, 7 damaged).
 #include "Turret.h"
@@ -93,13 +93,13 @@ static wpn_CannonClass s_CannonClass;
 wpn_CannonClass::wpn_CannonClass()
 {
     ExportClass("wpn_Cannon", "wpn_Cannon Render Controller.", (RuntimeCategory)1001,
-        new CCopyProp("type", "enum{Cannon, AAGun}", "Cannon's type.", (void *)offsetof(wpn_Cannon, m_n134), 4,
-        new CCopyProp("shell_speed", "float", "Shell's speed [m/s].", (void *)offsetof(wpn_Cannon, m_f1BC), 4,
-        new CCopyProp("recoil_time", "float", "Recoil time [s].", (void *)offsetof(wpn_Cannon, m_f168), 4,
-        new CCopyProp("recoil_dist", "float", "Recoil distance [m].", (void *)offsetof(wpn_Cannon, m_f170), 4,
-        new CCopyProp("clip_size", "int", "The clip size.", (void *)offsetof(wpn_Cannon, m_n178), 4,
-        new CCopyProp("reload_time", "float", "Time to reload a clip [s].", (void *)offsetof(wpn_Cannon, m_f180), 4,
-        new CAllocStrProp("anm_reload", "Reload animation", (char **)offsetof(wpn_Cannon, m_p188),
+        new CCopyProp("type", "enum{Cannon, AAGun}", "Cannon's type.", (void *)offsetof(wpn_Cannon, m_nGunType), 4,
+        new CCopyProp("shell_speed", "float", "Shell's speed [m/s].", (void *)offsetof(wpn_Cannon, m_fShellSpeed), 4,
+        new CCopyProp("recoil_time", "float", "Recoil time [s].", (void *)offsetof(wpn_Cannon, m_fRecoilTime), 4,
+        new CCopyProp("recoil_dist", "float", "Recoil distance [m].", (void *)offsetof(wpn_Cannon, m_fRecoilDist), 4,
+        new CCopyProp("clip_size", "int", "The clip size.", (void *)offsetof(wpn_Cannon, m_nClipSize), 4,
+        new CCopyProp("reload_time", "float", "Time to reload a clip [s].", (void *)offsetof(wpn_Cannon, m_fReloadTime), 4,
+        new CAllocStrProp("anm_reload", "Reload animation", (char **)offsetof(wpn_Cannon, m_pReloadAnim),
         new CGroupProp("Range", "Cannon's range at an elevation angle", 0,
             new CCopyProp("range", "float", "[m].", (void *)0x1C8, 4,
             new CCopyProp("angle", "float", "[deg].", (void *)0x1C0, 4,0)),
@@ -130,32 +130,32 @@ wpn_CannonClass::wpn_CannonClass()
                 new CGroupProp("", "", 0,
                     new CCopyProp("position", "struct {float x; float y; float z;}", "The muzzle's position", 0, 12,0),0),0))))),0)))))))))));
 }
-ENG_ASSERT_OFFSET(wpn_Cannon, m_n134, 0x134);
-ENG_ASSERT_OFFSET(wpn_Cannon, m_f1BC, 0x1bc);
-ENG_ASSERT_OFFSET(wpn_Cannon, m_f168, 0x168);
-ENG_ASSERT_OFFSET(wpn_Cannon, m_f170, 0x170);
-ENG_ASSERT_OFFSET(wpn_Cannon, m_n178, 0x178);
-ENG_ASSERT_OFFSET(wpn_Cannon, m_f180, 0x180);
-ENG_ASSERT_OFFSET(wpn_Cannon, m_p188, 0x188);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_nGunType, 0x134);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_fShellSpeed, 0x1bc);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_fRecoilTime, 0x168);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_fRecoilDist, 0x170);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_nClipSize, 0x178);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_fReloadTime, 0x180);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_pReloadAnim, 0x188);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 STAB_SWITCH(FixNetMultiBarrelShots, 1)
 // FUNCTION: SH3SIM 0x1000ce40
 wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
 {
-    m_n12C = 0;
+    m_nOwnerCtl = 0;
     m_List.m_nC = (int)this;
-    m_n134 = other.m_n134;
-    memcpy(m_n138, other.m_n138, sizeof(m_n138));
-    m_p158 = other.m_p158;
-    m_f168 = other.m_f168;
+    m_nGunType = other.m_nGunType;
+    memcpy(m_nAmmoStore, other.m_nAmmoStore, sizeof(m_nAmmoStore));
+    m_pGunBarrel = other.m_pGunBarrel;
+    m_fRecoilTime = other.m_fRecoilTime;
     m_n16C = 0;
-    m_f170 = other.m_f170;
-    m_n174 = 0;
-    m_n17C = 0;
-    m_n178 = other.m_n178;
-    m_f180 = other.m_f180;
-    m_f184 = 0;
-    m_p188 = other.m_p188;
+    m_fRecoilDist = other.m_fRecoilDist;
+    m_nRecoilOfs = 0;
+    m_nClipLeft = 0;
+    m_nClipSize = other.m_nClipSize;
+    m_fReloadTime = other.m_fReloadTime;
+    m_fReloadLeft = 0;
+    m_pReloadAnim = other.m_pReloadAnim;
     m_nAmmo = other.m_nAmmo;
     unsigned int size = m_nAmmo * 12;
     if (other.m_pAmmo && size) {
@@ -163,31 +163,31 @@ wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
         memcpy(m_pAmmo, other.m_pAmmo, size);
     } else
         m_pAmmo = 0;
-    m_n194 = other.m_n194;
+    m_nMuzzleFlash = other.m_nMuzzleFlash;
     m_b198 = other.m_b198;
-    m_n1A4 = 0;
-    m_n19C = 0;
-    m_n1A0 = 0;
-    m_n1AC = 0;
-    m_n1A8 = 0;
-    m_b199 = other.m_b199;
-    m_f1B0 = other.m_f1B0;
-    m_f1B4 = other.m_f1B4;
-    m_f1BC = other.m_f1BC;
+    m_nNextMuzzle = 0;
+    m_nRoundsOrdered = 0;
+    m_nAmmoType = 0;
+    m_nShotWait = 0;
+    m_nShotInterval = 0;
+    m_bDropOutOfSector = other.m_bDropOutOfSector;
+    m_fTravTol = other.m_fTravTol;
+    m_fElevTol = other.m_fElevTol;
+    m_fShellSpeed = other.m_fShellSpeed;
     m_n1C4 = 0;
     m_f1C0 = other.m_f1C0;
-    m_n1B8 = 0;
-    m_f1C8 = other.m_f1C8;
-    m_v1CC[0] = other.m_v1CC[0];
-    m_v1CC[1] = other.m_v1CC[1];
-    m_v1CC[2] = other.m_v1CC[2];
-    m_v1D8[0] = other.m_v1D8[0];
-    m_v1D8[1] = other.m_v1D8[1];
-    m_v1D8[2] = other.m_v1D8[2];
-    m_v1E4[0] = other.m_v1E4[0];
-    m_v1E4[1] = other.m_v1E4[1];
-    m_v1E4[2] = other.m_v1E4[2];
-    m_n130 = other.m_n130;
+    m_nTracerWait = 0;
+    m_fMaxRange = other.m_fMaxRange;
+    m_vTarget[0] = other.m_vTarget[0];
+    m_vTarget[1] = other.m_vTarget[1];
+    m_vTarget[2] = other.m_vTarget[2];
+    m_vTargetVel[0] = other.m_vTargetVel[0];
+    m_vTargetVel[1] = other.m_vTargetVel[1];
+    m_vTargetVel[2] = other.m_vTargetVel[2];
+    m_vAimOffset[0] = other.m_vAimOffset[0];
+    m_vAimOffset[1] = other.m_vAimOffset[1];
+    m_vAimOffset[2] = other.m_vAimOffset[2];
+    m_nMode = other.m_nMode;
 }
 
 // FUNCTION: SH3SIM 0x1000d060
@@ -195,10 +195,10 @@ wpn_Cannon::~wpn_Cannon()
 {
     DeleteBindings();
     if (m_pRoot == this) {
-        if (m_p158)
-            EngFree(m_p158);
-        if (m_p188)
-            EngFree(m_p188);
+        if (m_pGunBarrel)
+            EngFree(m_pGunBarrel);
+        if (m_pReloadAnim)
+            EngFree(m_pReloadAnim);
     }
     if (m_pAmmo)
         EngFree(m_pAmmo);
@@ -226,11 +226,11 @@ void wpn_Cannon::CreateNet()
 // FUNCTION: SH3SIM 0x1000d100
 int wpn_Cannon::Init()
 {
-    m_n12C = (int)FindController(0, 0x2DD74AF8, 0xBEFC9973);
-    if (!m_n12C)
+    m_nOwnerCtl = (int)FindController(0, 0x2DD74AF8, 0xBEFC9973);
+    if (!m_nOwnerCtl)
         return 1;
     // the reload animation: its controller on the named object
-    sRuntimeInstance *anm = (sRuntimeInstance *)SimFindNamed((sObject *)target, m_p188);
+    sRuntimeInstance *anm = (sRuntimeInstance *)SimFindNamed((sObject *)target, m_pReloadAnim);
     if (anm) {
         sObject *o = (sObject *)anm;
         anm = SimFindCtl(o, 0xA42D1514, false);
@@ -242,21 +242,21 @@ int wpn_Cannon::Init()
                 return 2;
         }
     }
-    m_p188 = (char *)anm;
+    m_pReloadAnim = (char *)anm;
     if (obj_Turret::Init())
         return 1;
-    m_p158 = (char *)SimFindNamed((sObject *)m_pB4, m_p158);
-    if (!m_p158) {
-        m_p158 = m_pB8;
-        if (!m_p158)
+    m_pGunBarrel = (char *)SimFindNamed((sObject *)m_pTrain, m_pGunBarrel);
+    if (!m_pGunBarrel) {
+        m_pGunBarrel = m_pBarrel;
+        if (!m_pGunBarrel)
             return 1;
     }
-    m_v15C[0] = ((sObject *)m_p158)->local.t[0];
-    m_v15C[1] = ((sObject *)m_p158)->local.t[1];
-    m_v15C[2] = ((sObject *)m_p158)->local.t[2];
+    m_vBarrelRest[0] = ((sObject *)m_pGunBarrel)->local.t[0];
+    m_vBarrelRest[1] = ((sObject *)m_pGunBarrel)->local.t[1];
+    m_vBarrelRest[2] = ((sObject *)m_pGunBarrel)->local.t[2];
     if (!m_nAmmo)
         return 1;
-    sGeometry *geom = ((sObject *)m_p158)->geometry;
+    sGeometry *geom = ((sObject *)m_pGunBarrel)->geometry;
     float y0 = geom ? geom->bboxMax[2] : 0;     // (the barrel's front end)
     for (int i = 0; i < m_nAmmo; i++) {
         float *m = (float *)&m_pAmmo[i];
@@ -264,29 +264,29 @@ int wpn_Cannon::Init()
         m[1] *= 0.1f;
         m[2] = m[2] * 0.1f + y0;
     }
-    if (!m_n138[0])
-        m_n138[1] = 0;
-    if (!m_n138[2])
-        m_n138[3] = 0;
-    if (!m_n138[4])
-        m_n138[5] = 0;
-    if (!m_n138[6])
-        m_n138[7] = 0;
-    m_List.Link((sAutoList **)(m_n12C + 4));
-    m_f170 *= 0.1f;
-    m_f1B0 *= 0.017453292f;
-    m_f1B4 *= 0.017453292f;
-    float range = m_f1C8 * 0.1f;
-    m_f1C8 = range;
-    float v = m_f1BC * 0.1f;
-    m_f1BC = v;
+    if (!m_nAmmoStore[0])
+        m_nAmmoStore[1] = 0;
+    if (!m_nAmmoStore[2])
+        m_nAmmoStore[3] = 0;
+    if (!m_nAmmoStore[4])
+        m_nAmmoStore[5] = 0;
+    if (!m_nAmmoStore[6])
+        m_nAmmoStore[7] = 0;
+    m_List.Link((sAutoList **)(m_nOwnerCtl + 4));
+    m_fRecoilDist *= 0.1f;
+    m_fTravTol *= 0.017453292f;
+    m_fElevTol *= 0.017453292f;
+    float range = m_fMaxRange * 0.1f;
+    m_fMaxRange = range;
+    float v = m_fShellSpeed * 0.1f;
+    m_fShellSpeed = v;
     float a = m_f1C0 * 0.017453292f;
     a = a < 0 ? 0 : (a > 85.0f ? 85.0f : a);
     STAB_DO(if (a >= 1.5707963f) a = 1.4835299f)    // SIM-114: a radian clamp; only >= 90 deg (unusable) changes
     m_f1C0 = a;
     if (range == 0) {
         m_f1C0 = 0;
-        m_f1C8 = v * v * 1.0193679f;
+        m_fMaxRange = v * v * 1.0193679f;
     } else {
         float u = range / ((float)cos(a) * v);
         float lo = 0;
@@ -305,9 +305,9 @@ int wpn_Cannon::Init()
                 hi = k;
         }
     }
-    m_n1A0 = m_n134 == 1 && m_n138[5] ? 2 : 0;
-    int amount = m_n138[m_n1A0 * 2 + 1];
-    m_n17C = amount < m_n178 ? amount : m_n178;
+    m_nAmmoType = m_nGunType == 1 && m_nAmmoStore[5] ? 2 : 0;
+    int amount = m_nAmmoStore[m_nAmmoType * 2 + 1];
+    m_nClipLeft = amount < m_nClipSize ? amount : m_nClipSize;
     return 0;
 }
 
@@ -315,24 +315,24 @@ int wpn_Cannon::Init()
 // FUNCTION: SH3SIM 0x1000d4f0
 int wpn_Cannon::SetTargetPoint(float *a, float *b)
 {
-    if (m_n130 & 2)
+    if (m_nMode & 2)
         return 2;
     if (*m_pA8 == 0)
         return 4;
-    if (*m_pA4 >= 0.6f)
+    if (*m_pBoundDamage >= 0.6f)
         return 7;
     if (a) {
-        m_v1CC[0] = a[0];
-        m_v1CC[1] = a[1];
-        m_v1CC[2] = a[2];
+        m_vTarget[0] = a[0];
+        m_vTarget[1] = a[1];
+        m_vTarget[2] = a[2];
     } else
-        m_v1CC[0] = m_v1CC[1] = m_v1CC[2] = 0;
+        m_vTarget[0] = m_vTarget[1] = m_vTarget[2] = 0;
     if (b) {
-        m_v1D8[0] = b[0];
-        m_v1D8[1] = b[1];
-        m_v1D8[2] = b[2];
+        m_vTargetVel[0] = b[0];
+        m_vTargetVel[1] = b[1];
+        m_vTargetVel[2] = b[2];
     } else
-        m_v1D8[0] = m_v1D8[1] = m_v1D8[2] = 0;
+        m_vTargetVel[0] = m_vTargetVel[1] = m_vTargetVel[2] = 0;
     return 0;
 }
 
@@ -341,22 +341,22 @@ int wpn_Cannon::SetTargetPoint(float *a, float *b)
 void wpn_Cannon::SetAimOffset(float *v)
 {
     if (v) {
-        m_v1E4[0] = v[0];
-        m_v1E4[1] = v[1];
-        m_v1E4[2] = v[2];
+        m_vAimOffset[0] = v[0];
+        m_vAimOffset[1] = v[1];
+        m_vAimOffset[2] = v[2];
     } else
-        m_v1E4[0] = m_v1E4[1] = m_v1E4[2] = 0;
+        m_vAimOffset[0] = m_vAimOffset[1] = m_vAimOffset[2] = 0;
 }
 
 // OrderYaw / OrderPitch: order a traverse / elevation angle directly (radians).
 // FUNCTION: SH3SIM 0x1000d600
 int wpn_Cannon::OrderYaw(float d)
 {
-    if (!(m_n130 & 1))
+    if (!(m_nMode & 1))
         return 1;
     if (*m_pA8 == 0)
         return 4;
-    if (*m_pA4 >= 0.6f)
+    if (*m_pBoundDamage >= 0.6f)
         return 7;
     TurnYaw(d);
     return 0;
@@ -365,11 +365,11 @@ int wpn_Cannon::OrderYaw(float d)
 // FUNCTION: SH3SIM 0x1000d660
 int wpn_Cannon::OrderPitch(float d)
 {
-    if (!(m_n130 & 1))
+    if (!(m_nMode & 1))
         return 1;
     if (*m_pA8 == 0)
         return 4;
-    if (*m_pA4 >= 0.6f)
+    if (*m_pBoundDamage >= 0.6f)
         return 7;
     TurnPitch(d);
     return 0;
@@ -389,22 +389,22 @@ float wpn_Cannon::vf33(float dist, float height)
     height *= 0.1f;
     if (m_f1C0 == 0) {
         float inv = 1.0f / dist;
-        float a = m_f1BC * m_f1BC * inv * 1.0193679f;
+        float a = m_fShellSpeed * m_fShellSpeed * inv * 1.0193679f;
         float disc = a * a - a * inv * height * 2.0f - 1.0f;
         if (disc < 0)
-            return m_fC8;
+            return m_fElevMax;
         return (float)atan(a - (float)sqrt(disc));
     }
-    float r = dist / m_f1BC;
+    float r = dist / m_fShellSpeed;
     float rc = r * m_f1C0;
     if (rc >= 1.0f)
-        return m_fC8;
+        return m_fElevMax;
     float ic = 1.0f / m_f1C0;
     float g = ic * 0.98100007f;
     float x = SimFastSqrt(1.0f - rc * rc);
     float hi = SimClamp1(x);
     float lo = SimClamp1(-x);
-    float s = fastsin(m_Pitch.m_fC);
+    float s = fastsin(m_Pitch.m_fOrdered);
     float t = s < lo ? lo : (s > hi ? hi : s);
     if (hi - lo > 0.00017453291f) {
         float tol = dist * 0.00017453291f;
@@ -416,7 +416,7 @@ float wpn_Cannon::vf33(float dist, float height)
             float m = 1.0f - q * m_f1C0;
             if (!(m > 1.1754944e-38f))
                 m = 1.1754944e-38f;
-            float f = (float)log(m) * g * ic + (t * m_f1BC + g) * q - height;
+            float f = (float)log(m) * g * ic + (t * m_fShellSpeed + g) * q - height;
             if (fabs(f) < tol)
                 break;
             if (f < 0)
@@ -437,14 +437,14 @@ float wpn_Cannon::vf34(float elev)
     float s = fastsin(elev);
     float c = fastcos(elev);
     if (m_f1C0 == 0)
-        return m_f1BC * m_f1BC * c * s * 20.38736f;
+        return m_fShellSpeed * m_fShellSpeed * c * s * 20.38736f;
     if (c <= 1e-5f)
         return 0;
     float lo = 0;
     float k = 1.0f / m_f1C0;
     float g = k * 9.81f;
-    float vy = s * m_f1BC * 10.0f;
-    float hi = k * c * m_f1BC * 10.0f;
+    float vy = s * m_fShellSpeed * 10.0f;
+    float hi = k * c * m_fShellSpeed * 10.0f;
     float ih = 1.0f / hi;
     float t = hi * 0.5f;
     float f = ((float)log(1.0f - ih * t) * g + (vy + g) * t * ih) * k;
@@ -467,27 +467,27 @@ float wpn_Cannon::vf34(float elev)
 // FUNCTION: SH3SIM 0x1000db40
 int wpn_Cannon::vf28(int flags)
 {
-    if (m_n130 == flags)
+    if (m_nMode == flags)
         return 0;
-    m_n130 = flags;
+    m_nMode = flags;
     if (flags & 2) {
-        TurnYaw(m_Yaw.m_f14);
-        m_Yaw.m_f14 = m_Yaw.m_f10;
-        TurnPitch(m_Pitch.m_f14);
-        m_Pitch.m_f14 = m_Pitch.m_f10;
-        m_n19C = 0;
+        TurnYaw(m_Yaw.m_fAngle);
+        m_Yaw.m_fAngle = m_Yaw.m_fTarget;
+        TurnPitch(m_Pitch.m_fAngle);
+        m_Pitch.m_fAngle = m_Pitch.m_fTarget;
+        m_nRoundsOrdered = 0;
         m_n1C4 = 0;
-        m_n1AC = 0;
+        m_nShotWait = 0;
     }
-    if (!(m_n130 & 1)) {
-        TurnYaw(m_Yaw.m_f0);
-        TurnPitch(m_Pitch.m_f0);
-        m_n1A4 = 0;
-        m_n19C = 0;
+    if (!(m_nMode & 1)) {
+        TurnYaw(m_Yaw.m_fStart);
+        TurnPitch(m_Pitch.m_fStart);
+        m_nNextMuzzle = 0;
+        m_nRoundsOrdered = 0;
         m_n1C4 = 0;
-        m_n1AC = 0;
-        if (m_f184 != 0)
-            m_f184 = m_f180;
+        m_nShotWait = 0;
+        if (m_fReloadLeft != 0)
+            m_fReloadLeft = m_fReloadTime;
     }
     return 0;
 }
@@ -497,19 +497,19 @@ int wpn_Cannon::vf28(int flags)
 // FUNCTION: SH3SIM 0x1000dc10
 int wpn_Cannon::SelectAmmo(int type)
 {
-    if (!(m_n130 & 1))
+    if (!(m_nMode & 1))
         return 1;
     if (*m_pA8 == 0)
         return 4;
-    if (*m_pA4 >= 0.6f)
+    if (*m_pBoundDamage >= 0.6f)
         return 7;
     if (type < 0 || type >= 4)
         return 5;
-    if (m_n1A0 != type) {
-        m_n1A0 = type;
-        m_f184 = m_f180;
-        m_n17C = 0;
-        m_n1A4 = 0;
+    if (m_nAmmoType != type) {
+        m_nAmmoType = type;
+        m_fReloadLeft = m_fReloadTime;
+        m_nClipLeft = 0;
+        m_nNextMuzzle = 0;
     }
     return 0;
 }
@@ -520,16 +520,16 @@ int wpn_Cannon::SelectAmmo(int type)
 int wpn_Cannon::Fire(int type, int n, float delay, float interval)
 {
     if (type == -1)
-        type = m_n1A0;
+        type = m_nAmmoType;
     int r = SelectAmmo(type);
     if (r)
         return r;
-    int amount = m_n138[m_n1A0 * 2 + 1];
-    m_n19C = n < 0 ? 0 : (n > amount ? amount : n);
-    if (!m_n19C)
+    int amount = m_nAmmoStore[m_nAmmoType * 2 + 1];
+    m_nRoundsOrdered = n < 0 ? 0 : (n > amount ? amount : n);
+    if (!m_nRoundsOrdered)
         return 6;
-    *(float *)&m_n1A8 = interval;
-    *(float *)&m_n1AC = delay;
+    *(float *)&m_nShotInterval = interval;
+    *(float *)&m_nShotWait = delay;
     return 0;
 }
 
@@ -550,30 +550,30 @@ float SimAngDist2(float a, float b);    // 0x1000e8f0 (our name)
 // FUNCTION: SH3SIM 0x1000df30
 void wpn_Cannon::Update(float dt)
 {
-    if (CAN_F(m_n1B8) != 0) {
-        CAN_F(m_n1B8) -= dt;
-        if (CAN_F(m_n1B8) < 0)
-            CAN_F(m_n1B8) = 0;
+    if (CAN_F(m_nTracerWait) != 0) {
+        CAN_F(m_nTracerWait) -= dt;
+        if (CAN_F(m_nTracerWait) < 0)
+            CAN_F(m_nTracerWait) = 0;
     }
-    if (((sObject *)m_pB4)->world.t[1] < 0)
+    if (((sObject *)m_pTrain)->world.t[1] < 0)
         return;
-    if (!(m_n130 & 1) && CAN_F(m_n16C) == 0 && m_Yaw.m_f10 == m_Yaw.m_f14 && m_Pitch.m_f10 == m_Pitch.m_f14)
+    if (!(m_nMode & 1) && CAN_F(m_n16C) == 0 && m_Yaw.m_fTarget == m_Yaw.m_fAngle && m_Pitch.m_fTarget == m_Pitch.m_fAngle)
         return;
     CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;
     sObject *uo = (sObject *)u->target;
-    if (m_n130 == 1 && *m_pA8 != 0 && !(*m_pA4 >= 0.6f) && (m_v1CC[0] != 0 || m_v1CC[1] != 0 || m_v1CC[2] != 0)) {
+    if (m_nMode == 1 && *m_pA8 != 0 && !(*m_pBoundDamage >= 0.6f) && (m_vTarget[0] != 0 || m_vTarget[1] != 0 || m_vTarget[2] != 0)) {
         float d[3];
-        d[0] = m_v1CC[0] + m_v1E4[0];
-        d[1] = m_v1CC[1] + m_v1E4[1];
-        d[2] = m_v1CC[2] + m_v1E4[2];
-        float *base = ((sObject *)m_pB4)->world.t;
+        d[0] = m_vTarget[0] + m_vAimOffset[0];
+        d[1] = m_vTarget[1] + m_vAimOffset[1];
+        d[2] = m_vTarget[2] + m_vAimOffset[2];
+        float *base = ((sObject *)m_pTrain)->world.t;
         d[0] -= base[0] * 10.0f;
         d[1] -= base[1] * 10.0f;
         d[2] -= base[2] * 10.0f;
-        float t = SimFastSqrt(d[1] * d[1] + (d[0] * d[0] + d[2] * d[2])) / (m_f1BC * 10.0f);
-        d[0] += t * m_v1D8[0];
-        d[1] += t * m_v1D8[1];
-        d[2] += t * m_v1D8[2];
+        float t = SimFastSqrt(d[1] * d[1] + (d[0] * d[0] + d[2] * d[2])) / (m_fShellSpeed * 10.0f);
+        d[0] += t * m_vTargetVel[0];
+        d[1] += t * m_vTargetVel[1];
+        d[2] += t * m_vTargetVel[2];
         t = -t;
         d[0] += t * u->m_vV[0];
         d[1] += t * u->m_vV[1];
@@ -591,70 +591,70 @@ void wpn_Cannon::Update(float dt)
             TurnYaw((float)atan2(d[0], d[2]));
             TurnPitch(SimAsin(d[1]));
         }
-        m_v1CC[0] += dt * m_v1D8[0];
-        m_v1CC[1] += dt * m_v1D8[1];
-        m_v1CC[2] += dt * m_v1D8[2];
+        m_vTarget[0] += dt * m_vTargetVel[0];
+        m_vTarget[1] += dt * m_vTargetVel[1];
+        m_vTarget[2] += dt * m_vTargetVel[2];
     }
     obj_Turret::Update(dt);
     if (CAN_F(m_n16C) != 0) {
         CAN_F(m_n16C) -= dt;
         if (CAN_F(m_n16C) <= 0) {
             CAN_F(m_n16C) = 0;
-            CAN_F(m_n1AC) -= m_f168;
-            if (CAN_F(m_n1AC) <= 0)
-                CAN_F(m_n1AC) = 0;
+            CAN_F(m_nShotWait) -= m_fRecoilTime;
+            if (CAN_F(m_nShotWait) <= 0)
+                CAN_F(m_nShotWait) = 0;
         }
-        float r = CAN_F(m_n16C) / m_f168;
-        CAN_F(m_n174) = -(r * m_f170);
-        sObject *b = (sObject *)m_p158;
-        b->local.t[0] = b->local.m[0][2] * CAN_F(m_n174) + m_v15C[0];
-        b = (sObject *)m_p158;
-        b->local.t[1] = b->local.m[1][2] * CAN_F(m_n174) + m_v15C[1];
-        b = (sObject *)m_p158;
-        b->local.t[2] = b->local.m[2][2] * CAN_F(m_n174) + m_v15C[2];
-        ((sObject *)m_p158)->local.flag = true;
+        float r = CAN_F(m_n16C) / m_fRecoilTime;
+        CAN_F(m_nRecoilOfs) = -(r * m_fRecoilDist);
+        sObject *b = (sObject *)m_pGunBarrel;
+        b->local.t[0] = b->local.m[0][2] * CAN_F(m_nRecoilOfs) + m_vBarrelRest[0];
+        b = (sObject *)m_pGunBarrel;
+        b->local.t[1] = b->local.m[1][2] * CAN_F(m_nRecoilOfs) + m_vBarrelRest[1];
+        b = (sObject *)m_pGunBarrel;
+        b->local.t[2] = b->local.m[2][2] * CAN_F(m_nRecoilOfs) + m_vBarrelRest[2];
+        ((sObject *)m_pGunBarrel)->local.flag = true;
         if (m_pObj10C[0])
-            ((IExtAnim *)m_pObj10C[0])->SetValue(m_Pitch.m_f14 * 57.295784f + r * 0.5f, -1);
+            ((IExtAnim *)m_pObj10C[0])->SetValue(m_Pitch.m_fAngle * 57.295784f + r * 0.5f, -1);
         if (m_pObj10C[1])
-            ((IExtAnim *)m_pObj10C[1])->SetValue(m_Pitch.m_f14 * 57.295784f + r * 2.5f, -1);
+            ((IExtAnim *)m_pObj10C[1])->SetValue(m_Pitch.m_fAngle * 57.295784f + r * 2.5f, -1);
         return;
     }
-    if (m_f184 != 0) {
-        if (m_n19C && (m_n130 & 2))
-            m_n19C = 0;
-        if (*m_pA4 >= 0.6f)     // (NaN damage carries on, as in 1.4b)
+    if (m_fReloadLeft != 0) {
+        if (m_nRoundsOrdered && (m_nMode & 2))
+            m_nRoundsOrdered = 0;
+        if (*m_pBoundDamage >= 0.6f)     // (NaN damage carries on, as in 1.4b)
             return;
-        m_f184 -= dt * *m_pA8;
-        if (!(m_f184 <= 0))
+        m_fReloadLeft -= dt * *m_pA8;
+        if (!(m_fReloadLeft <= 0))
             return;
-        m_f184 = 0;
-        if (m_p188)
-            ((IExtAnim *)m_p188)->Play(2, 1.0f);
-        CAN_F(m_n1AC) -= m_f180;
+        m_fReloadLeft = 0;
+        if (m_pReloadAnim)
+            ((IExtAnim *)m_pReloadAnim)->Play(2, 1.0f);
+        CAN_F(m_nShotWait) -= m_fReloadTime;
     } else {
-        if (!m_n17C) {
-            int amount = m_n138[m_n1A0 * 2 + 1];
-            m_n17C = amount < m_n178 ? amount : m_n178;
-            if (!m_n17C)
+        if (!m_nClipLeft) {
+            int amount = m_nAmmoStore[m_nAmmoType * 2 + 1];
+            m_nClipLeft = amount < m_nClipSize ? amount : m_nClipSize;
+            if (!m_nClipLeft)
                 return;
         }
-        if (CAN_F(m_n1AC) == 0) {
-            if (!m_n19C)
+        if (CAN_F(m_nShotWait) == 0) {
+            if (!m_nRoundsOrdered)
                 return;
-            bool ok = (m_n130 & 2) ? CanBear(m_Yaw.m_f10, m_Pitch.m_f10) : CanBear(m_Yaw.m_fC, m_Pitch.m_fC);
+            bool ok = (m_nMode & 2) ? CanBear(m_Yaw.m_fTarget, m_Pitch.m_fTarget) : CanBear(m_Yaw.m_fOrdered, m_Pitch.m_fOrdered);
             if (!ok) {
-                if (m_b199)
-                    m_n19C = 0;
+                if (m_bDropOutOfSector)
+                    m_nRoundsOrdered = 0;
                 return;
             }
-            if (!(m_n130 & 2)) {
-                if (!(SimAngDist2(m_Yaw.m_fC, m_Yaw.m_f14) < m_f1B0))
+            if (!(m_nMode & 2)) {
+                if (!(SimAngDist2(m_Yaw.m_fOrdered, m_Yaw.m_fAngle) < m_fTravTol))
                     return;
-                if (!(fabs(m_Pitch.m_fC - m_Pitch.m_f14) < m_f1B4))
+                if (!(fabs(m_Pitch.m_fOrdered - m_Pitch.m_fAngle) < m_fElevTol))
                     return;
             }
             float p[3];
-            float *bp = ((sObject *)m_p158)->world.t;
+            float *bp = ((sObject *)m_pGunBarrel)->world.t;
             p[0] = bp[0] * 10.0f;
             p[1] = bp[1] * 10.0f;
             p[2] = bp[2] * 10.0f;
@@ -664,36 +664,36 @@ void wpn_Cannon::Update(float dt)
             p[1] *= 0.1f;
             p[2] *= 0.1f;
             bool first = true;
-            if (CAN_F(m_n1B8) != 0)
+            if (CAN_F(m_nTracerWait) != 0)
                 first = false;
-            int type = m_n1A0;
-            int n = (m_n134 == 1 || type == 2 || type == 3) ? m_n1A4 + 1 : m_nAmmo;
-            for (; m_n1A4 < n; m_n1A4++) {
-                if (!m_n17C)
+            int type = m_nAmmoType;
+            int n = (m_nGunType == 1 || type == 2 || type == 3) ? m_nNextMuzzle + 1 : m_nAmmo;
+            for (; m_nNextMuzzle < n; m_nNextMuzzle++) {
+                if (!m_nClipLeft)
                     break;
-                float *ax = ((sObject *)m_p158)->world.m[0];   // (the rows; [2], [5], [8]: the z column)
+                float *ax = ((sObject *)m_pGunBarrel)->world.m[0];   // (the rows; [2], [5], [8]: the z column)
                 float v[3];
                 v[0] = ax[2];
                 v[1] = ax[5];
                 v[2] = ax[8];
-                float sp = SimRandom(-2.0f, 2.0f) + m_f1BC;
+                float sp = SimRandom(-2.0f, 2.0f) + m_fShellSpeed;
                 v[0] = v[0] * sp + p[0];
                 v[1] = v[1] * sp + p[1];
                 v[2] = v[2] * sp + p[2];
-                Shoot(m_n1A4, m_n1A0, v, CAN_F(m_n1C4), first);
-                m_n138[type * 2 + 1]--;
-                if (!--m_n17C)
-                    m_f184 = m_f180;
+                Shoot(m_nNextMuzzle, m_nAmmoType, v, CAN_F(m_n1C4), first);
+                m_nAmmoStore[type * 2 + 1]--;
+                if (!--m_nClipLeft)
+                    m_fReloadLeft = m_fReloadTime;
             }
-            m_n1A4 %= m_nAmmo;
-            if (--m_n19C)
-                CAN_F(m_n1AC) = CAN_F(m_n1A8);
+            m_nNextMuzzle %= m_nAmmo;
+            if (--m_nRoundsOrdered)
+                CAN_F(m_nShotWait) = CAN_F(m_nShotInterval);
             return;
         }
-        CAN_F(m_n1AC) -= dt;
+        CAN_F(m_nShotWait) -= dt;
     }
-    if (CAN_F(m_n1AC) <= 0)
-        CAN_F(m_n1AC) = 0;
+    if (CAN_F(m_nShotWait) <= 0)
+        CAN_F(m_nShotWait) = 0;
 }
 
 // SIMMSG_MOVEBY: positions are shifted back by p2 (scene units; see SimUnit.h); the stored target
@@ -701,12 +701,12 @@ void wpn_Cannon::Update(float dt)
 // FUNCTION: SH3SIM 0x1000e750
 int wpn_Cannon::Message(int msg, unsigned int p1, unsigned int p2)
 {
-    if (msg == 0x4A342CBD && !(m_n130 & 2)) {     // SIMMSG_MOVEBY
-        if (m_v1CC[0] != 0 || m_v1CC[1] != 0 || m_v1CC[2] != 0) {
+    if (msg == 0x4A342CBD && !(m_nMode & 2)) {     // SIMMSG_MOVEBY
+        if (m_vTarget[0] != 0 || m_vTarget[1] != 0 || m_vTarget[2] != 0) {
             float *d = (float *)p2;
-            m_v1CC[0] -= d[0] * 10.0f;
-            m_v1CC[1] -= d[1] * 10.0f;
-            m_v1CC[2] -= d[2] * 10.0f;
+            m_vTarget[0] -= d[0] * 10.0f;
+            m_vTarget[1] -= d[1] * 10.0f;
+            m_vTarget[2] -= d[2] * 10.0f;
         }
         return 0;
     }
@@ -751,25 +751,25 @@ float SimRandom(float lo, float hi)
 CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool first)
 {
     STAB_RETV(barrel < 0 || barrel >= m_nAmmo || (unsigned)type > 3, 0) float *muzzle = (float *)&m_pAmmo[barrel];   // SIM-107: barrel / type from the peer
-    sObject *proto = (sObject *)m_n138[type * 2];
+    sObject *proto = (sObject *)m_nAmmoStore[type * 2];
     if (!proto)
         return 0;
-    sObject *o = SimSpawn(proto, (sObject *)m_p158, muzzle);
+    sObject *o = SimSpawn(proto, (sObject *)m_pGunBarrel, muzzle);
     o->ChangeParent(((sObject *)((CSimController *)m_Link.m_pTarget)->target)->parent, true);
-    sObject *flash = (sObject *)m_n194;
+    sObject *flash = (sObject *)m_nMuzzleFlash;
     if (flash) {
-        SimSpawn(flash, (sObject *)m_p158, muzzle);
-        *(float *)m_n12C = 1.0f;
+        SimSpawn(flash, (sObject *)m_pGunBarrel, muzzle);
+        *(float *)m_nOwnerCtl = 1.0f;
     }
     amun_Shell *sh = (amun_Shell *)SimFindCtl(o, SHELL_CLASSID, 0); STAB_RETV(!sh, 0)   // SIM-115: a shell object without its controller
-    sh->m_vC0[0] = dir[0];
-    sh->m_vC0[1] = dir[1];
-    sh->m_vC0[2] = dir[2];
-    sh->m_fBC = m_f1C0;
+    sh->m_vVel[0] = dir[0];
+    sh->m_vVel[1] = dir[1];
+    sh->m_vVel[2] = dir[2];
+    sh->m_fDrag = m_f1C0;
     if (speed != 0)
         sh->m_fRange = speed;     // (the fuse distance)
     if (first)
-        *(float *)&m_n1B8 += 0.5f;
+        *(float *)&m_nTracerWait += 0.5f;
     else
         sh->m_pTrace = 0;
     sh->m_Link.Set(m_Link.m_pTarget);
@@ -777,7 +777,7 @@ CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool 
     if (m_bMaster && m_pNet)
         m_pNet->Message(0x973, type, (unsigned int)sh);
     o->Action(0);
-    m_n16C = *(int *)&m_f168;
+    m_n16C = *(int *)&m_fRecoilTime;
     return sh;
 }
 
@@ -794,12 +794,12 @@ void CSimCannonNet::Refresh()
 int CSimCannonNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 0x973) {
-        *(char *)&m_Fire.m_b40 = (char)p1;
+        *(char *)&m_Fire.m_nAmmoType = (char)p1;
         float *shell = (float *)p2;
-        m_Fire.m_f44 = shell[0xb8 / 4];
+        m_Fire.m_fSpeed = shell[0xb8 / 4];
         wpn_Cannon *c = (wpn_Cannon *)m_pCtl;
-        STAB_RETV(c->m_n1A4 < 0 || c->m_n1A4 >= 8, 1) *(char *)&m_Fire.m_b41 |= 1 << c->m_n1A4;   // SIM-107: the message holds 8 barrels
-        float *d = (float *)(m_Fire.m_Data + c->m_n1A4 * 12);
+        STAB_RETV(c->m_nNextMuzzle < 0 || c->m_nNextMuzzle >= 8, 1) *(char *)&m_Fire.m_nBarrelMask |= 1 << c->m_nNextMuzzle;   // SIM-107: the message holds 8 barrels
+        float *d = (float *)(m_Fire.m_Data + c->m_nNextMuzzle * 12);
         d[0] = shell[0xc0 / 4];
         d[1] = shell[0xc4 / 4];
         d[2] = shell[0xc8 / 4];
@@ -822,23 +822,23 @@ int CSimCannonNet::OnNetMessage(CSimMsg *msg)
         wpn_Cannon *c = (wpn_Cannon *)m_pCtl;
         float age = GetDefaultMessenger()->GetTime() - m_Fire.m_TimePosted;
         bool first = true;
-        if (*(float *)&c->m_n1B8 != 0)
+        if (*(float *)&c->m_nTracerWait != 0)
             first = false;
         float *d = (float *)m_Fire.m_Data;
-        for (int i = 0; i < 8 && m_Fire.m_b41; i++) {
-            if (*(char *)&m_Fire.m_b41 & 1) {
+        for (int i = 0; i < 8 && m_Fire.m_nBarrelMask; i++) {
+            if (*(char *)&m_Fire.m_nBarrelMask & 1) {
                 // SIM-101 (B, FixNetMultiBarrelShots): the sender and sCannonFireMsg::Serialize keep barrel i's
                 // direction at m_Data + i * 12 (sparse); the original walks d densely (+3 per set bit, 0x10029f8c), so the k-th set bit reads slot k: wrong only for
                 // a barrel whose lower-numbered barrels are not in the same message.  The fix reads barrel i's own slot.  The wire format
                 // is unchanged (a fixed receiver reads an unfixed sender and the other way round).
                 if (STAB_FIX(FixNetMultiBarrelShots))
                     d = (float *)m_Fire.m_Data + i * 3;
-                CSimAmmo *s = c->Shoot(i, *(signed char *)&m_Fire.m_b40, d, m_Fire.m_f44, first);
+                CSimAmmo *s = c->Shoot(i, *(signed char *)&m_Fire.m_nAmmoType, d, m_Fire.m_fSpeed, first);
                 d += 3;
                 if (s && age > 0.0005f)
                     ((sObject *)s->target)->Action(age);
             }
-            *(signed char *)&m_Fire.m_b41 >>= 1;
+            *(signed char *)&m_Fire.m_nBarrelMask >>= 1;
         }
         return 1;
     }
@@ -849,7 +849,7 @@ bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100
 void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled);  // 0x1002ce60 (SimNet.cpp)
 
 // The turret's angles, then the cannon's state: the mode, the four loaded rounds (the second dword
-// of each m_n138 pair), the timers and counters, the aim point (a geodetic position when it is set,
+// of each m_nAmmoStore pair), the timers and counters, the aim point (a geodetic position when it is set,
 // else three zero floats) and the two aim vectors.
 // FUNCTION: SH3SIM 0x10029fe0
 void CSimCannonNet::SerializeState(CMsgStream *s)
@@ -857,27 +857,27 @@ void CSimCannonNet::SerializeState(CMsgStream *s)
     CSimTurretNet::SerializeState(s);
     wpn_Cannon *c = (wpn_Cannon *)m_pCtl;
     if (s->writing)
-        SimWriteInt(s, c->m_n130);
+        SimWriteInt(s, c->m_nMode);
     else
-        SimReadInt(s, &c->m_n130);
+        SimReadInt(s, &c->m_nMode);
     for (int i = 0; i < 4; i++)
-        SimSerIntI(s, &c->m_n138[i * 2 + 1]);
+        SimSerIntI(s, &c->m_nAmmoStore[i * 2 + 1]);
     SimSerIntI(s, &c->m_n16C);
-    SimSerIntI(s, &c->m_n174);
-    SimSerIntI(s, &c->m_n17C);
-    SimSerIntI(s, (int *)&c->m_f184);
-    SimSerIntI(s, &c->m_n19C);
-    SimSerIntI(s, &c->m_n1A0);
-    SimSerIntI(s, &c->m_n1A4); STAB_DO(if (!s->writing) { if ((unsigned)c->m_n1A0 > 3) c->m_n1A0 = 0; if (c->m_n1A4 < 0) c->m_n1A4 = 0; })   // SIM-107: >= m_nAmmo is 1.4b's (all barrels: the loop is skipped and %= m_nAmmo, 0x1000e616/0x1000e701; one barrel: Shoot's bound)
-    SimSerIntI(s, &c->m_n1AC);
+    SimSerIntI(s, &c->m_nRecoilOfs);
+    SimSerIntI(s, &c->m_nClipLeft);
+    SimSerIntI(s, (int *)&c->m_fReloadLeft);
+    SimSerIntI(s, &c->m_nRoundsOrdered);
+    SimSerIntI(s, &c->m_nAmmoType);
+    SimSerIntI(s, &c->m_nNextMuzzle); STAB_DO(if (!s->writing) { if ((unsigned)c->m_nAmmoType > 3) c->m_nAmmoType = 0; if (c->m_nNextMuzzle < 0) c->m_nNextMuzzle = 0; })   // SIM-107: >= m_nAmmo is 1.4b's (all barrels: the loop is skipped and %= m_nAmmo, 0x1000e616/0x1000e701; one barrel: Shoot's bound)
+    SimSerIntI(s, &c->m_nShotWait);
     SimSerIntI(s, &c->m_n1C4);
-    float *v = c->m_v1CC;
-    bool set = v[0] != 0 || c->m_v1CC[1] != 0 || c->m_v1CC[2] != 0;
+    float *v = c->m_vTarget;
+    bool set = v[0] != 0 || c->m_vTarget[1] != 0 || c->m_vTarget[2] != 0;
     SimSerByteI(s, &set);
     if (set)
         SimSerPos(s, this, v, false);
     else
         SimSerFloats(s, v, 3);
-    SimSerFloats(s, c->m_v1D8, 3);
-    SimSerFloats(s, c->m_v1E4, 3);
+    SimSerFloats(s, c->m_vTargetVel, 3);
+    SimSerFloats(s, c->m_vAimOffset, 3);
 }

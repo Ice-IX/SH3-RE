@@ -24,7 +24,7 @@ bool SendCommand(int cmd, int p1, int p2, int p3);                              
 // ---- Mission (MisEvTrigObj.h): the torpedo data computer; only what the TDC page calls.
 #include "../../Mission/TDC.h"
 
-// ---- Mission (MisTargeting.cpp): the player's weapon/targeting object (0x28 bytes; CGame::m_e0, g_pSubWeapon).
+// ---- Mission (MisTargeting.cpp): the player's weapon/targeting object (0x28 bytes; CGame::m_targeting, g_pSubWeapon).
 #include "../../Mission/SubTargeting.h"
 #include "../../Mission/RadarStation.h"
 

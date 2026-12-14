@@ -27,7 +27,7 @@ extern int g_shellSlots[12];                // 0x566a3c  [SUBMARINE_AMMO%d] "She
 #define g_566a38 g_maxAmmoPerSlot[3]        // 0x566a38
 #define g_566a3c g_shellSlots               // 0x566a3c
 
-// ---- the page 0x3f000000 (CPageLayout): its m_174 is the open crew menu / room page.
+// ---- the page 0x3f000000 (CPageLayout): its m_pOpenCrewMenu is the open crew menu / room page.
 #include "PageLayout.h"
 
 // ---- the torpedo room of the simulation: the player's wpn_SubTorpedoSys (SUBTORPEDOSYS_CLASSID), its tubes

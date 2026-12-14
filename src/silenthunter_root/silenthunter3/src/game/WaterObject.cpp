@@ -9,8 +9,8 @@
 #include <stdlib.h>
 // Part of sh3.exe (game library).  How the sea is drawn: one FFT wave patch (CSeaWaves, 65 x 65
 // vertices, periodic) is the geometry of this object; Render draws it as a grid of tiles around
-// the camera (tile size 3 * m_sea.m_heightScale by 3 * m_sea.m_18 scene units, heights scaled by
-// m_sea.m_14), picking one of 5 index-buffer LODs per tile from its distance.  The vertex program
+// the camera (tile size 3 * m_sea.m_heightScale by 3 * m_sea.m_scaleZ scene units, heights scaled by
+// m_sea.m_scaleY), picking one of 5 index-buffer LODs per tile from its distance.  The vertex program
 // does the projection, fog, a drop d^2 / (2 * m_5c) with distance (presumably the earth's curvature), the reflection
 // texture coordinates; the pixel shader mixes two water colours by the view angle, the bump-
 // mapped reflection texture (RenderReflection: the scene mirrored in y) and, with foam, the
@@ -77,12 +77,12 @@ void CWaterObject::Reset()
     m_sea.Init();
     m_reflCamera.SetWorld(0);
     m_reflCamera.SetWorld(parent);
-    unsigned char b = m_sea.m_58;
+    unsigned char b = m_sea.m_waterOpacity;
     memset(geometry->materials[0]->textures[0]->pixels, b, 0x4000);
     g_bUnderwater = false;
-    _unk_0xb0 = 1;
-    m_338 = 0.0f;
-    m_33c = 0.3f;
+    inView = 1;
+    m_fogStart = 0.0f;
+    m_fogEnd = 0.3f;
     Action(0.0f);
 }
 
@@ -90,10 +90,10 @@ void CWaterObject::Reset()
 void CWaterObject::SetDefaults()
 {
     m_sea.SetDefaults();
-    m_334 = 4;
-    m_330 = 1.0f;
+    m_patches = 4;
+    m_lodFactor = 1.0f;
 }
-// (m_334: tiles drawn in each direction around the camera; m_330: LOD distance factor.)
+// (m_patches: tiles drawn in each direction around the camera; m_lodFactor: LOD distance factor.)
 // FUNCTION: SH3 0x00501860
 void CWaterObject::AfterRender(sCamera *, Transform3D *, bool)
 {
@@ -125,7 +125,7 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
     geometry->materials = (sMaterial **)new(__FILE__, __LINE__) char[4];
     geometry->materials[0] = new(__FILE__, __LINE__) sMaterial((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 2, 0, 0);
     geometry->materials[0]->refcount++;
-    geometry->_unk_0x64 = new(__FILE__, __LINE__) char[geometry->numVertices * 4];
+    geometry->vertexColors = new(__FILE__, __LINE__) char[geometry->numVertices * 4];
     geometry->_unk_0x68 = new(__FILE__, __LINE__) char[geometry->numVertices * 4];
     // 65x65 grid in [-1.5, 1.5], normals up, (z << 8 | x) texture coordinates as colours
     int i = 0, x, z; for (z = 0; z <= SEA_N; z++) {
@@ -185,8 +185,8 @@ void CWaterObject::Action(float dt)
     // Bump map scroll step.  The third component: 1.4b adds an uninitialised stack slot (0x501f65); it reaches
     // only c11.z, which neither water shader reads (oT0.xy, oT3.xy), so 0 (section 6 item 2).
     float d[3]; d[2] = 0.0f;
-    d[0] = m_sea.m_windDir[0] * m_sea.m_windSpeed * dt * m_sea.m_6c / (m_sea.m_20 * m_sea.m_heightScale * 3.0f);
-    d[1] = m_sea.m_windDir[2] * m_sea.m_windSpeed * dt * m_sea.m_6c / (m_sea.m_24 * m_sea.m_18 * 3.0f);
+    d[0] = m_sea.m_windDir[0] * m_sea.m_windSpeed * dt * m_sea.m_bumpScrollSpeed / (m_sea.m_bumpU * m_sea.m_heightScale * 3.0f);
+    d[1] = m_sea.m_windDir[2] * m_sea.m_windSpeed * dt * m_sea.m_bumpScrollSpeed / (m_sea.m_bumpV * m_sea.m_scaleZ * 3.0f);
     float *s = m_bumpScroll;   // added through a pointer: the wrap loops below reload each value
     s[0] += d[0];
     s[1] += d[1];
@@ -199,7 +199,7 @@ void CWaterObject::Action(float dt)
         m_bumpScroll[1] -= 1.0f;
     while (m_bumpScroll[1] < -1.0f)
         m_bumpScroll[1] += 1.0f;
-    m_foam->Update(geometry, dt, g_bUnderwater, m_sea.m_14);
+    m_foam->Update(geometry, dt, g_bUnderwater, m_sea.m_scaleY);
     if (m_updateBump) {
         geometry->UpdateDrawList(0, (unsigned int)-1, true);
         geometry->materials[0]->textures[0]->Update(0, 0, 0x40, 0x40, 0, 0, 0x40, 0, 0);
@@ -223,7 +223,7 @@ int CWaterObject::Message(int msg, unsigned int p1, unsigned int p2)
         break;
     case 1000: {
         sObject *obj = (sObject *)p1;
-        sRuntimeInstance *light = ((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, 0x2f4496d7, 0);
+        sRuntimeInstance *light = ((sRuntimeInstance *)obj->renderControllers)->FindByID(0, 0x2f4496d7, 0);
         if (light && ((sVirtual *)light)->Message(1, g_bUnderwater, 0)) {
             bool vis = obj->visible;
             obj->visible = true;
@@ -298,13 +298,13 @@ void CWaterObject::SetupShaders(sCamera *cam)
         c[5][2] = inv.m[2][2];
         c[5][3] = inv.t[2];
         // c8: specular, c9: camera position, c10: bump map tiling, c11: bump scroll
-        float spec = g_bUnderwater ? m_sea.m_54 : m_sea.m_50; c[8][2] = spec;
+        float spec = g_bUnderwater ? m_sea.m_fresnelUW : m_sea.m_fresnel; c[8][2] = spec;
         c[9][0] = cam->world.t[0];
         c[9][1] = cam->world.t[1];
         c[9][2] = cam->world.t[2];
-        c[10][0] = m_sea.m_20;
-        c[10][1] = m_sea.m_24;
-        c[10][2] = m_sea.m_normalScale / m_sea.m_2c;
+        c[10][0] = m_sea.m_bumpU;
+        c[10][1] = m_sea.m_bumpV;
+        c[10][2] = m_sea.m_normalScale / m_sea.m_scaleNormal;
         c[11][0] = m_bumpScroll[0];
         c[11][1] = m_bumpScroll[1];
         c[11][2] = m_bumpScroll[2];
@@ -323,9 +323,9 @@ void CWaterObject::SetupShaders(sCamera *cam)
         c[6][2] = 0.5f;
         c[6][3] = g_bUnderwater + 1.0f;
         // c12: foam tiling and scroll
-        SetVector(c[12], m_foam->m_18 / (m_sea.m_heightScale * 3.0f),
-                  m_foam->m_18 / (m_sea.m_18 * 3.0f), m_foam->m_scroll);
-        c[12][3] = m_foam->m_14;
+        SetVector(c[12], m_foam->m_maskTextureScale / (m_sea.m_heightScale * 3.0f),
+                  m_foam->m_maskTextureScale / (m_sea.m_scaleZ * 3.0f), m_foam->m_scroll);
+        c[12][3] = m_foam->m_textureScale;
 
         m_program->Enable();
         char *err = m_program->errorText;
@@ -336,10 +336,10 @@ void CWaterObject::SetupShaders(sCamera *cam)
     }
     // c0/c1: deep and shallow water colours (swapped under water), alpha = bump scale
     Quat *ps = (Quat *)c;
-    ps[0] = *(Quat *)(g_bUnderwater ? &m_sea.m_30 : &m_sea.m_40);
-    ps[1] = *(Quat *)(g_bUnderwater ? &m_sea.m_40 : &m_sea.m_30);
-    ps[0].w = m_sea.m_60;
-    ps[1].w = m_sea.m_64;
+    ps[0] = *(Quat *)(g_bUnderwater ? &m_sea.m_lightColorR : &m_sea.m_darkColorR);
+    ps[1] = *(Quat *)(g_bUnderwater ? &m_sea.m_darkColorR : &m_sea.m_lightColorR);
+    ps[0].w = m_sea.m_reflIntensity;
+    ps[1].w = m_sea.m_reflBias;
     sPixelShader::LoadVParameters((VParamClass)0, (VParamType)0, 0, 2, c);
     Transform3D id(true);
     ps[0].z = 0.0f;
@@ -347,8 +347,8 @@ void CWaterObject::SetupShaders(sCamera *cam)
     ps[0].x = 0.0f;
     ps[0].w = 1.0f;
     sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, &id, &ps[0]);
-    float bump = m_sea.m_68 * 0.1f;
-    sMaterial::SetBumpEnvParams(1, bump, 0.0f, 0.0f, bump, m_sea.m_60, m_sea.m_64);
+    float bump = m_sea.m_reflDeformation * 0.1f;
+    sMaterial::SetBumpEnvParams(1, bump, 0.0f, 0.0f, bump, m_sea.m_reflIntensity, m_sea.m_reflBias);
     sMaterial::SetGlobalPixelShader((PixelShaderMode)1,
                                     geometry->materials[0]->textures[2] ? &g_FoamShader : &g_waterShader);
 }
@@ -360,17 +360,17 @@ void CWaterObject::SetupShaders(sCamera *cam)
 void CWaterObject::RenderTile(sCamera *cam, int x, int z, float lod)
 {
     float c[8];
-    c[3] = 0.5f / m_sea.m_5c;
+    c[3] = 0.5f / m_sea.m_earthRadius;
     c[0] = x * m_sea.m_heightScale * 3.0f;
     c[1] = 0.0f;
-    c[2] = z * m_sea.m_18 * 3.0f;
+    c[2] = z * m_sea.m_scaleZ * 3.0f;
     float *center = geometry->center;
     center[0] = c[0];
     center[1] = c[1];
     center[2] = c[2];
     c[4] = m_sea.m_heightScale;
-    c[5] = m_sea.m_14;
-    c[6] = m_sea.m_18;
+    c[5] = m_sea.m_scaleY;
+    c[6] = m_sea.m_scaleZ;
     c[7] = m_sea.m_1c;
     for (int l = 1; l <= 5; l++)
     {
@@ -394,12 +394,12 @@ void CWaterObject::RenderTile(sCamera *cam, int x, int z, float lod)
 float CWaterObject::GetHeight(float x, float z)
 {
     float rx = 1.0f / (m_sea.m_heightScale * 3.0f);
-    float rz = 1.0f / (m_sea.m_18 * 3.0f);
+    float rz = 1.0f / (m_sea.m_scaleZ * 3.0f);
     int sx = x < 0.0f ? -1 : 1;
     int ix = FtoU((rx * x - (int)(fabs(x) * rx + 0.5f) * sx + 0.5f) * 64.0f);
     int sz = z < 0.0f ? -1 : 1;
     int iz = FtoU((rz * z - (int)(fabs(z) * rz + 0.5f) * sz + 0.5f) * 64.0f);
-    return geometry->vertices[iz * 65 + ix][1] * m_sea.m_14;
+    return geometry->vertices[iz * 65 + ix][1] * m_sea.m_scaleY;
 }
 
 // Adds the point where the triangle edge e -> g_waterNext[e] crosses the near plane to m_horizon.
@@ -451,13 +451,13 @@ void CWaterObject::ComputeHorizon(sCamera *cam)
     // move the camera into the centre wave tile
     float fx = pos[0];
     float sx = m_sea.m_heightScale * 3.0f; fx /= sx;
-    pos[2] = pos[2] / (m_sea.m_18 * 3.0f);
+    pos[2] = pos[2] / (m_sea.m_scaleZ * 3.0f);
     int sign = fx < 0.0f ? -1 : 1;
     fx -= (int)(fabs(fx) + 0.5f) * sign;
     sign = pos[2] < 0.0f ? -1 : 1;
     float fz = pos[2] - (int)(fabs(pos[2]) + 0.5f) * sign;
     cam->world.t[0] = sx * fx;
-    cam->world.t[2] = fz * (m_sea.m_18 * 3.0f);
+    cam->world.t[2] = fz * (m_sea.m_scaleZ * 3.0f);
     // the tile cell of the camera is converted where the loop uses it; the quad indices are one two-element
     // object, the z index starts as the middle tile's.
 #define WAVE_CELL(v) ((int)(((v) + 0.5f) * -64.0f))
@@ -490,8 +490,8 @@ void CWaterObject::ComputeHorizon(sCamera *cam)
                     p[1] = v[1];
                     p[2] = off[2] + v[2];
                     p[0] = m_sea.m_heightScale * p[0];
-                    p[1] *= m_sea.m_14;
-                    p[2] *= m_sea.m_18;
+                    p[1] *= m_sea.m_scaleY;
+                    p[2] *= m_sea.m_scaleZ;
                     VectorInverseTransform(*(float (*)[3])p, cam->world, *(float (*)[3])p);
                 }
                 int before = m_horizonCount; STAB_DO(if (m_horizonCount > 30) continue)   // SIM-222: m_horizon[32] full (pairs stay complete)
@@ -586,17 +586,17 @@ CWaterObject::~CWaterObject()
 
 inline float FastInvSqrt(float x); inline float FastRcp(float x);   // defined behind Render (the end of the file)
 // FUNCTION: SH3 0x00503400
-// Draws the wave tiles around the camera (m_334 tiles in each direction, 1 under water)
+// Draws the wave tiles around the camera (m_patches tiles in each direction, 1 under water)
 // with a LOD from the distance, using the water fog range while drawing.
 bool CWaterObject::Render(sCamera *cam, Transform3D *tr, bool b)
 {
     static bool s_inRender;         // 0x5ff11c
     if (s_inRender)
         return true;
-    float lodScale = m_330 * m_sea.m_18 * m_sea.m_heightScale * 1080.0f;
+    float lodScale = m_lodFactor * m_sea.m_scaleZ * m_sea.m_heightScale * 1080.0f;
     s_inRender = true;
     float tileX = m_sea.m_heightScale * 3.0f;
-    float tileZ = m_sea.m_18 * 3.0f;
+    float tileZ = m_sea.m_scaleZ * 3.0f;
     int sign = cam->world.t[0] < 0.0f ? -1 : 1;
     int cx = (int)(fabs(cam->world.t[0]) / tileX + 0.5f) * sign;
     sign = cam->world.t[2] < 0.0f ? -1 : 1;
@@ -605,10 +605,10 @@ bool CWaterObject::Render(sCamera *cam, Transform3D *tr, bool b)
     float fogMax = sCamera::fogZmax;
     sObject::Render(cam, tr, b);
     if (!g_bUnderwater)
-        sCamera::SetFog(1, sCamera::fogcolor, m_338 * cam->zFar, m_33c * cam->zFar, 1.0f);
-    geometry->radius = (m_sea.m_heightScale > m_sea.m_18 ? m_sea.m_heightScale : m_sea.m_18) * 2.12999988f;   // 0x400851eb, one ulp below 2.13f
+        sCamera::SetFog(1, sCamera::fogcolor, m_fogStart * cam->zFar, m_fogEnd * cam->zFar, 1.0f);
+    geometry->radius = (m_sea.m_heightScale > m_sea.m_scaleZ ? m_sea.m_heightScale : m_sea.m_scaleZ) * 2.12999988f;   // 0x400851eb, one ulp below 2.13f
     SetupShaders(cam);
-    int range = g_bUnderwater ? 1 : m_334;
+    int range = g_bUnderwater ? 1 : m_patches;
     for (int z = cz - range; z <= cz + range; z++) {
         for (int x = cx - range; x <= cx + range; x++) {
             float d[3], dir[3];

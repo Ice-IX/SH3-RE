@@ -13,23 +13,23 @@ extern float g_fSim108;                     // 0x1003c108 (Sim.cpp, 1.0)
 extern float g_fSimNullRef;                 // 0x10045990 (.bss; its TU is not written yet)   // our name
 
 // A controller attached to a sub-object of a unit (a gun, a periscope, a funnel, a propeller or
-// a rudder part).  m_Link (CSimLinked) points at the host unit's controller; m_pA4 points at the
+// a rudder part).  m_Link (CSimLinked) points at the host unit's controller; m_pBoundDamage points at the
 // part's damage value from the damage model's value source on the object (class 0x1D477B17;
 // 0 = intact, 1 = destroyed, as the users read it), or at the constant 0 when there is none.
-// Users scale their effect by (1 - *m_pA4).
+// Users scale their effect by (1 - *m_pBoundDamage).
 class CSimAttached : public CSimLinked
 {
 public:
     CSimAttached **m_ppSelf;                // +0x9C  the owner's slot pointing at this part; cleared by the destructor
-    int            m_nA0;                   // +0xA0  "bound": when the part object dies the controller survives as destroyed (DeleteMe)
-    float         *m_pA4;                   // +0xA4  a value of the bound controller (the damage), or g_fSimNullRef (0)
+    int            m_nBound;                // +0xA0  "bound": when the part object dies the controller survives as destroyed (DeleteMe)
+    float         *m_pBoundDamage;          // +0xA4  a value of the bound controller (the damage), or g_fSimNullRef (0)
     float         *m_pA8;                   // +0xA8  g_fSim108 (1.0)
 
     CSimAttached(sRuntimeInstance **list, sObject *owner) : CSimLinked(list, owner)
     {
         m_ppSelf = 0;
-        m_nA0 = 0;
-        m_pA4 = &g_fSimNullRef;
+        m_nBound = 0;
+        m_pBoundDamage = &g_fSimNullRef;
         m_pA8 = &g_fSim108;
     }
     CSimAttached(CSimAttached &other);                                     // 0x1002e4e0

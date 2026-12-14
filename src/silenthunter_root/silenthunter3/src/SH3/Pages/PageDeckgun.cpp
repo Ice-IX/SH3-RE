@@ -329,7 +329,7 @@ void CPageDeckgun::Draw(void* cam)
                 y -= sh;
             }
             if (!g_b5449a8_y9)
-                DrawRangeScale(c, *(float*)&target, *(int*)&((obj_Turret*)gun)->m_Pitch.m_f14, x, y, sw, sh, 20, 100, 500, color[0], color[1], color[2], color[3]);
+                DrawRangeScale(c, *(float*)&target, *(int*)&((obj_Turret*)gun)->m_Pitch.m_fAngle, x, y, sw, sh, 20, 100, 500, color[0], color[1], color[2], color[3]);
         }
     }
 }

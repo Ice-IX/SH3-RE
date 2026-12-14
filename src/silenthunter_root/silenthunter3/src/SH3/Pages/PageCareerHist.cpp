@@ -24,9 +24,9 @@ void CPageCareerHist::SaveScrollOrigin()
     m_108 = FindByID(0x09000008, NULL, false);
     m_text = FindByID(0x09000002, NULL, false);
     m_text->m_text = m_textBuf;
-    m_510 = FindByID(0x09000004, NULL, false);
-    m_514 = FindByID(0x09000005, NULL, false);
-    m_514->m_state = 0;
+    m_backButton = FindByID(0x09000004, NULL, false);
+    m_backHighlight = FindByID(0x09000005, NULL, false);
+    m_backHighlight->m_state = 0;
     m_date = FindByID(0x09000003, NULL, false);
     m_dateText[0] = 0;
     m_date->m_text = m_dateText;
@@ -41,12 +41,12 @@ int CPageCareerHist::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa0002:
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(0x407)) {
             if (id - 0x9000001 == 0) {
-                m_514->m_state = 0;
+                m_backHighlight->m_state = 0;
             } else if (id - 0x9000004 == 0) {
-                m_514->m_state = 1;
+                m_backHighlight->m_state = 1;
                 float x, y;
-                m_510->GetAbsPos(&x, &y);
-                m_514->MoveTo(x - 2.0f, y + 2.0f, m_510->m_w + 4.0f, m_510->m_h + 4.0f, 0);
+                m_backButton->GetAbsPos(&x, &y);
+                m_backHighlight->MoveTo(x - 2.0f, y + 2.0f, m_backButton->m_w + 4.0f, m_backButton->m_h + 4.0f, 0);
             }
         }
         break;
@@ -107,9 +107,9 @@ void CPageCareerHist::FillText()
         STAB_ORIG(sprintf(flot + strlen(flot), "`T160``C0xDC6E00FF`%s\n`C0x00000000`", s))
     }
     status[0] = 0;
-    if (CH_GIC->m_careers[career][last].m_5c8 == true) {
+    if (CH_GIC->m_careers[career][last].m_finished == true) {
         sprintf(status, STAB_FIX_SEL(FixCareerStatusText, "%s", ""), MenuStr(0x99));    // CAREER-STATUS: 1.4b formats with "": the line stays empty
-        if (CH_GIC->m_careers[career][last].m_5c9)
+        if (CH_GIC->m_careers[career][last].m_warOver)
             sprintf(status, STAB_FIX_SEL(FixCareerStatusText, "%s", ""), MenuStr(0x79d));
     }
     ships[0] = 0;
@@ -167,24 +167,24 @@ void CPageCareerHist::FillText()
             MenuStr(0x662), CH_GIC->m_careers[career][last].m_name, MenuStr(CH_GIC->m_careers[career][last].m_rank + 0xa0), status, \
             MenuStr(0x663), CH_GIC->m_careers[career][last].m_renown, \
             MenuStr(0x664), CH_GIC->m_careers[career][last].m_patrols, \
-            MenuStr(0x665), CH_GIC->m_careers[career][last].m_14c[0], CH_GIC->m_careers[career][last].m_14c[1], CH_GIC->m_careers[career][last].m_14c[2], \
-            MenuStr(0x666), CH_GIC->m_careers[career][last].m_14c[3], CH_GIC->m_careers[career][last].m_14c[4], CH_GIC->m_careers[career][last].m_14c[5], \
-            MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_164), \
-            MenuStr(0x668), MenuStr(CH_GIC->m_careers[career][last].m_168), \
-            MenuStr(0x669), g_BoatNames[CH_GIC->m_careers[career][last].m_1c4][CH_GIC->m_careers[career][last].m_1c8] + 6, \
+            MenuStr(0x665), CH_GIC->m_careers[career][last].m_startCrtDate[0], CH_GIC->m_careers[career][last].m_startCrtDate[1], CH_GIC->m_careers[career][last].m_startCrtDate[2], \
+            MenuStr(0x666), CH_GIC->m_careers[career][last].m_startCrtDate[3], CH_GIC->m_careers[career][last].m_startCrtDate[4], CH_GIC->m_careers[career][last].m_startCrtDate[5], \
+            MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_crtFlotilla), \
+            MenuStr(0x668), MenuStr(CH_GIC->m_careers[career][last].m_crtBase), \
+            MenuStr(0x669), g_BoatNames[CH_GIC->m_careers[career][last].m_subType][CH_GIC->m_careers[career][last].m_subVersion] + 6, \
             MenuStr(0x66a), name, \
-            MenuStr(0x66b), CH_GIC->m_careers[career][last].m_1b8, \
-            MenuStr(0x66c), CH_GIC->m_careers[career][last].m_1bc, \
-            MenuStr(0x66d), CH_GIC->m_careers[career][last].m_1c0, \
+            MenuStr(0x66b), CH_GIC->m_careers[career][last].m_offDead, \
+            MenuStr(0x66c), CH_GIC->m_careers[career][last].m_poDead, \
+            MenuStr(0x66d), CH_GIC->m_careers[career][last].m_seamenDead, \
             MenuStr(0x66e), flot, \
             ships
     // A2-B-01: the whole text cut to m_textBuf[0x400] (the fields behind it are control pointers); the same
     // text whenever it fits.  slen: the longest of the string arguments
     if (StabOn()) {
         const char* chStr[] = { MenuStr(0x662), CH_GIC->m_careers[career][last].m_name, MenuStr(CH_GIC->m_careers[career][last].m_rank + 0xa0), status,
-                                MenuStr(0x663), MenuStr(0x664), MenuStr(0x665), MenuStr(0x666), MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_164),
-                                MenuStr(0x668), MenuStr(CH_GIC->m_careers[career][last].m_168), MenuStr(0x669),
-                                g_BoatNames[CH_GIC->m_careers[career][last].m_1c4][CH_GIC->m_careers[career][last].m_1c8] + 6,
+                                MenuStr(0x663), MenuStr(0x664), MenuStr(0x665), MenuStr(0x666), MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_crtFlotilla),
+                                MenuStr(0x668), MenuStr(CH_GIC->m_careers[career][last].m_crtBase), MenuStr(0x669),
+                                g_BoatNames[CH_GIC->m_careers[career][last].m_subType][CH_GIC->m_careers[career][last].m_subVersion] + 6,
                                 MenuStr(0x66a), name, MenuStr(0x66b), MenuStr(0x66c), MenuStr(0x66d), MenuStr(0x66e), flot, ships };
         unsigned int chSlen = 0;
         for (int k = 0; k < (int)(sizeof chStr / sizeof chStr[0]); k++) {

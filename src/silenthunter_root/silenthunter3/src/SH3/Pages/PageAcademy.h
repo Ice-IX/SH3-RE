@@ -16,14 +16,14 @@ public:
     void FillCourseList(int course);        // 0x46db80
     bool StartExam(int arg);                // 0x46df70
 
-    int m_108;                      // +0x108  text pages (DrawLogText)
-    int m_10c;                      // +0x10c  current page
-    int m_110;                      // +0x110
-    bool m_114;                     // +0x114  false: mission, true: video
+    int m_nPages;                   // +0x108  text pages (DrawLogText)
+    int m_curPage;                  // +0x10c  current page
+    int m_logStamp;                 // +0x110
+    bool m_bVideo;                  // +0x114  false: mission, true: video
     char m_course[0x104];           // +0x115  course folder (data/NavalAcademy/<name>/<course>)
     char m_pageFile[0x104];         // +0x219  page file of the course
     MenuItem* m_backButton;         // +0x320  0x1900001c
-    MenuStatBmpArray* m_324;        // +0x324  0x19000001  page image
+    MenuStatBmpArray* m_pPageImage; // +0x324  0x19000001  page image
     MenuItem* m_backHighlight;      // +0x328  0x1900001d
     MenuItem* m_32c;                // +0x32c  0x19000008
     MenuItem* m_textItem;           // +0x330  0x19000007
@@ -34,10 +34,10 @@ public:
     MenuItem* m_344;                // +0x344  0x1900000d
     MenuCheckBox* m_mission;        // +0x348  0x1900000a
     MenuCheckBox* m_video;          // +0x34c  0x19000004
-    MenuListBox* m_350;             // +0x350  0x19000005  course list
+    MenuListBox* m_pCourseList;     // +0x350  0x19000005  course list
     char m_titleText[0x3b8 - 0x354];    // +0x354
     CLogText* m_log;                // +0x3b8  the log book's first entry
     int m_3bc;                      // +0x3bc
-    int m_3c0;                      // +0x3c0
+    int m_logCount;                 // +0x3c0
     char m_text[0x193c4 - 0x3c4];   // +0x3c4
 };

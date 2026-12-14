@@ -41,12 +41,12 @@ inline sUnitContact* Own() { return g_pOwnContact; }
 
 #include "CPPlayerHull.h"   // PlayerHull
 
-// The ordered depth the silent-running cave creeps: unit_Submarine::m_f418 of sim->m_gameInfo->m_281830.
+// The ordered depth the silent-running cave creeps: unit_Submarine::m_fOrderedDepth of sim->m_gameInfo->m_playerSub.
 float* OrderedDepth()
 {
-    if (!g_pSim || !Sim()->m_gameInfo || !Sim()->m_gameInfo->m_281830)
+    if (!g_pSim || !Sim()->m_gameInfo || !Sim()->m_gameInfo->m_playerSub)
         return 0;
-    return &Sim()->m_gameInfo->m_281830->m_f418;
+    return &Sim()->m_gameInfo->m_playerSub->m_fOrderedDepth;
 }
 
 // stiebler.radar_on_turms with FixRadarOnTurmsPointer=0: the saved pointer still holds its image value

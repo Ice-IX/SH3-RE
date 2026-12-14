@@ -25,21 +25,21 @@ void TransformPoint(float *r, float *tr, float *v);         // ColisionableObjec
 class CSinkingEffects : public sController
 {
 public:
-    int      m_n40;                 // +0x40  (float) deck length already covered by debris
-    int      m_n44;                 // +0x44  (float) deck line length (bounding box, model units)
+    int      m_nCovered;            // +0x40  (float) deck length already covered by debris
+    int      m_nDeckLength;         // +0x44  (float) deck line length (bounding box, model units)
     int      m_nDebris;             // +0x48  the number of debris objects in the library
     bool     m_bStarted;            // +0x4C
     sObject *m_pOwner;              // +0x50
 
     CSinkingEffects(sRuntimeInstance **list, sObject *owner) : sController(list)
     {
-        m_n40 = 0; m_n44 = 0; m_nDebris = 0; m_bStarted = false;
+        m_nCovered = 0; m_nDeckLength = 0; m_nDebris = 0; m_bStarted = false;
         m_pOwner = owner;
     }
     inline CSinkingEffects(CSinkingEffects &other) : sController(other)
     {
         m_pOwner = other.m_pOwner;
-        m_n40 = 0; m_n44 = 0; m_nDebris = 0; m_bStarted = false;
+        m_nCovered = 0; m_nDeckLength = 0; m_nDebris = 0; m_bStarted = false;
     }
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
@@ -103,8 +103,8 @@ void CSinkingEffects::Action(float dt)
     sObject *obj = (sObject *)target;
     if (!obj)
         return;
-    float &done = *(float *)&m_n40;
-    float &length = *(float *)&m_n44;
+    float &done = *(float *)&m_nCovered;
+    float &length = *(float *)&m_nDeckLength;
     if (!m_bStarted) {
         for (sAutoList *n = g_DebrisList; n; n = n->next)
             m_nDebris++;

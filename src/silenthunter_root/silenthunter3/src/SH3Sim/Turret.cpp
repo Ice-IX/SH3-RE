@@ -8,7 +8,7 @@
 // it at the "Traverse/speed" and "Elevation/speed" rates, inside the traverse and elevation limits
 // and never through a dead arc; vf26 answers whether a direction is inside the "Fire" sectors (the
 // arcs where the gun may shoot, e.g. not into its own superstructure).  The mount stops working
-// when the bound value *m_pA4 reaches 0.6 (by its use, presumably the damage level of the part).
+// when the bound value *m_pBoundDamage reaches 0.6 (by its use, presumably the damage level of the part).
 // Angles: the properties are in degrees; Init converts them to radians, yaw in [0, 2pi), pitch in
 // [-pi/2, pi/2].
 #include "Turret.h"
@@ -42,8 +42,8 @@ obj_TurretClass::obj_TurretClass()
         new CGroupProp("Debug", "Debug display settings.", 0,
             new CCopyProp("show_restr", "bool", "Display the turret's restrictions.", (void *)0xAC, 1,
             new CCopyProp("restr_dist", "float", "Restrictions cone size [m].", (void *)0xB0, 4,0)),
-        new CAllocStrProp("Train", "Visual train object.", (char **)offsetof(obj_Turret, m_pB4),
-        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(obj_Turret, m_pB8),
+        new CAllocStrProp("Train", "Visual train object.", (char **)offsetof(obj_Turret, m_pTrain),
+        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(obj_Turret, m_pBarrel),
         new CGroupProp("Traverse", "Traverse restrictions.", 0,
             new CCopyProp("min", "float", "[deg].", (void *)0xBC, 4,
             new CCopyProp("max", "float", "[deg].", (void *)0xC0, 4,
@@ -63,34 +63,34 @@ obj_TurretClass::obj_TurretClass()
                 new CCopyProp("elev_min", "float?=-90", "[deg].", (void *)0x8, 4,
                 new CCopyProp("elev_max", "float?=90", "[deg].", (void *)0xC, 4,0)))),0),0)))))));
 }
-ENG_ASSERT_OFFSET(obj_Turret, m_pB4, 0xb4);
-ENG_ASSERT_OFFSET(obj_Turret, m_pB8, 0xb8);
+ENG_ASSERT_OFFSET(obj_Turret, m_pTrain, 0xb4);
+ENG_ASSERT_OFFSET(obj_Turret, m_pBarrel, 0xb8);
 ENG_ASSERT_OFFSET(obj_Turret, m_pRecs, 0x114);
 ENG_ASSERT_OFFSET(obj_Turret, m_nRecs, 0x118);
 
 // FUNCTION: SH3SIM 0x100141a0
 obj_Turret::obj_Turret(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
 {
-    m_bAC = false;
-    m_pB4 = 0;
-    m_pB8 = 0;
-    m_nBC = 0;
-    m_Yaw.m_f0 = m_Yaw.m_f4 = 0;
-    m_Yaw.m_f8 = 0;
-    m_Yaw.m_fC = 0;
-    m_Yaw.m_f10 = 0;
-    m_Yaw.m_f14 = 0;
-    m_fB0 = 200.0f;
-    m_fC0 = 360.0f;
+    m_bShowRestr = false;
+    m_pTrain = 0;
+    m_pBarrel = 0;
+    m_nTravMin = 0;
+    m_Yaw.m_fStart = m_Yaw.m_fZero = 0;
+    m_Yaw.m_fRest = 0;
+    m_Yaw.m_fOrdered = 0;
+    m_Yaw.m_fTarget = 0;
+    m_Yaw.m_fAngle = 0;
+    m_fRestrDist = 200.0f;
+    m_fTravMax = 360.0f;
     m_Yaw.m_fSpeed = 20.0f;
     memset(m_pObj104, 0, sizeof(m_pObj104));
-    m_Pitch.m_f0 = m_Pitch.m_f4 = 0;
-    m_Pitch.m_f8 = 0;
-    m_Pitch.m_fC = 0;
-    m_Pitch.m_f10 = 0;
-    m_Pitch.m_f14 = 0;
-    m_fC4 = -90.0f;
-    m_fC8 = 90.0f;
+    m_Pitch.m_fStart = m_Pitch.m_fZero = 0;
+    m_Pitch.m_fRest = 0;
+    m_Pitch.m_fOrdered = 0;
+    m_Pitch.m_fTarget = 0;
+    m_Pitch.m_fAngle = 0;
+    m_fElevMin = -90.0f;
+    m_fElevMax = 90.0f;
     m_Pitch.m_fSpeed = 10.0f;
     memset(m_pObj10C, 0, sizeof(m_pObj10C));
     m_pRecs = 0;
@@ -102,17 +102,17 @@ obj_Turret::obj_Turret(sRuntimeInstance **list, sObject *owner) : CSimAttached(l
 // FUNCTION: SH3SIM 0x100142c0
 obj_Turret::obj_Turret(obj_Turret &other) : CSimAttached(other)
 {
-    m_bAC = other.m_bAC;
-    m_fB0 = other.m_fB0;
-    m_pB4 = other.m_pB4;
-    m_pB8 = other.m_pB8;
-    m_nBC = other.m_nBC;
-    m_fC0 = other.m_fC0;
+    m_bShowRestr = other.m_bShowRestr;
+    m_fRestrDist = other.m_fRestrDist;
+    m_pTrain = other.m_pTrain;
+    m_pBarrel = other.m_pBarrel;
+    m_nTravMin = other.m_nTravMin;
+    m_fTravMax = other.m_fTravMax;
     m_Yaw = other.m_Yaw;
     m_pObj104[0] = other.m_pObj104[0];
     m_pObj104[1] = other.m_pObj104[1];
-    m_fC4 = other.m_fC4;
-    m_fC8 = other.m_fC8;
+    m_fElevMin = other.m_fElevMin;
+    m_fElevMax = other.m_fElevMax;
     m_Pitch = other.m_Pitch;
     m_pObj10C[0] = other.m_pObj10C[0];
     m_pObj10C[1] = other.m_pObj10C[1];
@@ -129,10 +129,10 @@ obj_Turret::obj_Turret(obj_Turret &other) : CSimAttached(other)
 obj_Turret::~obj_Turret()
 {
     if (m_pRoot == this) {
-        if (m_pB4)
-            EngFree(m_pB4);
-        if (m_pB8)
-            EngFree(m_pB8);
+        if (m_pTrain)
+            EngFree(m_pTrain);
+        if (m_pBarrel)
+            EngFree(m_pBarrel);
         for (int i = 0; i < 2; i++)
             if (m_pObj104[i])
                 EngFree(m_pObj104[i]);
@@ -202,48 +202,48 @@ int obj_Turret::Init()
     for (k = 0; k < 2; k++) {
         m_pObj104[k] = parts[k];
         if (m_pObj104[k] && (TURRET_PART(m_pObj104[k])->GetMin() != 0 || TURRET_PART(m_pObj104[k])->GetMax() != 360.0f)) {
-            *(float *)&m_nBC = SimClampTo(TURRET_PART(m_pObj104[k])->GetMin(), *(float *)&m_nBC, m_fC0);
-            m_fC0 = SimClampTo(TURRET_PART(m_pObj104[k])->GetMax(), *(float *)&m_nBC, m_fC0);
+            *(float *)&m_nTravMin = SimClampTo(TURRET_PART(m_pObj104[k])->GetMin(), *(float *)&m_nTravMin, m_fTravMax);
+            m_fTravMax = SimClampTo(TURRET_PART(m_pObj104[k])->GetMax(), *(float *)&m_nTravMin, m_fTravMax);
         }
     }
     for (k = 0; k < 2; k++) {
         m_pObj10C[k] = parts[k + 2];
         if (m_pObj10C[k] && (TURRET_PART(m_pObj10C[k])->GetMin() != -90.0f || TURRET_PART(m_pObj10C[k])->GetMax() != 90.0f)) {
-            m_fC4 = SimClampTo(TURRET_PART(m_pObj10C[k])->GetMin(), m_fC4, m_fC8);
-            m_fC8 = SimClampTo(TURRET_PART(m_pObj10C[k])->GetMax(), m_fC4, m_fC8);
+            m_fElevMin = SimClampTo(TURRET_PART(m_pObj10C[k])->GetMin(), m_fElevMin, m_fElevMax);
+            m_fElevMax = SimClampTo(TURRET_PART(m_pObj10C[k])->GetMax(), m_fElevMin, m_fElevMax);
         }
     }
-    if (m_pB4 && *m_pB4) {
-        m_pB4 = (char *)SimFindNamed((sObject *)target, m_pB4);
-        if (!m_pB4)
+    if (m_pTrain && *m_pTrain) {
+        m_pTrain = (char *)SimFindNamed((sObject *)target, m_pTrain);
+        if (!m_pTrain)
             return 1;
     } else
-        m_pB4 = (char *)target;
-    sObject *train = (sObject *)m_pB4;
-    m_pB8 = (char *)SimFindNamed(train, m_pB8);
+        m_pTrain = (char *)target;
+    sObject *train = (sObject *)m_pTrain;
+    m_pBarrel = (char *)SimFindNamed(train, m_pBarrel);
     float v[3];
     float (*tm)[3] = OBJ_M(train);
     v[0] = tm[0][2];
     v[2] = tm[2][2];
-    m_Yaw.m_f4 = (float)atan2(v[0], v[2]);
+    m_Yaw.m_fZero = (float)atan2(v[0], v[2]);
     v[1] = tm[1][2];
     for (sObject *o = train; o; o = o->parent) {
         for (sRuntimeInstance *c = o->subObjects; c; c = (sRuntimeInstance *)c->next) {
             if (c->IsKindOf(TURRET_CLASSID)) {
                 obj_Turret *t = (obj_Turret *)c;
-                if (t->m_bAC)
-                    m_bAC = true;
-                if (t->m_fB0 > m_fB0)
-                    m_fB0 = t->m_fB0;
-                if (*(float *)&t->m_nBC != 0 || *(int *)&t->m_fC0 != 0x43B40000) {
-                    float lo = *(float *)&m_nBC;
-                    *(float *)&m_nBC = SimClampAngle(*(float *)&t->m_nBC, lo, m_fC0);
-                    m_fC0 = SimClampAngle(t->m_fC0, lo, m_fC0);
+                if (t->m_bShowRestr)
+                    m_bShowRestr = true;
+                if (t->m_fRestrDist > m_fRestrDist)
+                    m_fRestrDist = t->m_fRestrDist;
+                if (*(float *)&t->m_nTravMin != 0 || *(int *)&t->m_fTravMax != 0x43B40000) {
+                    float lo = *(float *)&m_nTravMin;
+                    *(float *)&m_nTravMin = SimClampAngle(*(float *)&t->m_nTravMin, lo, m_fTravMax);
+                    m_fTravMax = SimClampAngle(t->m_fTravMax, lo, m_fTravMax);
                 }
-                if (*(int *)&t->m_fC4 != 0xC2B40000 || *(int *)&t->m_fC8 != 0x42B40000) {
-                    float lo = m_fC4;
-                    m_fC4 = SimClampTo(t->m_fC4, lo, m_fC8);
-                    m_fC8 = SimClampTo(t->m_fC8, lo, m_fC8);
+                if (*(int *)&t->m_fElevMin != 0xC2B40000 || *(int *)&t->m_fElevMax != 0x42B40000) {
+                    float lo = m_fElevMin;
+                    m_fElevMin = SimClampTo(t->m_fElevMin, lo, m_fElevMax);
+                    m_fElevMax = SimClampTo(t->m_fElevMax, lo, m_fElevMax);
                 }
                 if (t->m_nRecs) {
                     if (m_pRecs)
@@ -254,14 +254,14 @@ int obj_Turret::Init()
                 break;
             }
         }
-        if (o != (sObject *)m_pB4) {
+        if (o != (sObject *)m_pTrain) {
             if (o == ((sController *)m_Link.m_pTarget)->target) {
                 float a = (float)atan2(v[0], v[2]);
-                m_Yaw.m_f10 = a;
-                m_Yaw.m_f4 = a - m_Yaw.m_f4;
+                m_Yaw.m_fTarget = a;
+                m_Yaw.m_fZero = a - m_Yaw.m_fZero;
                 if (a < 0)
-                    m_Yaw.m_f10 = a + 6.2831850f;
-                m_Yaw.m_f0 = m_Yaw.m_f14 = m_Yaw.m_f10;
+                    m_Yaw.m_fTarget = a + 6.2831850f;
+                m_Yaw.m_fStart = m_Yaw.m_fAngle = m_Yaw.m_fTarget;
                 break;
             }
             float (*m)[3] = OBJ_M(o);
@@ -272,21 +272,21 @@ int obj_Turret::Init()
             v[1] = y;
         }
     }
-    *(float *)&m_nBC = SimClampTo(*(float *)&m_nBC * 0.017453292f, 0, 6.2831850f);
-    m_fC0 = SimClampTo(m_fC0 * 0.017453292f, 0, 6.2831850f);
+    *(float *)&m_nTravMin = SimClampTo(*(float *)&m_nTravMin * 0.017453292f, 0, 6.2831850f);
+    m_fTravMax = SimClampTo(m_fTravMax * 0.017453292f, 0, 6.2831850f);
     m_Yaw.m_fSpeed *= 0.017453292f;
-    TurnYaw(m_Yaw.m_f10);
-    sObject *barrel = (sObject *)m_pB8;
+    TurnYaw(m_Yaw.m_fTarget);
+    sObject *barrel = (sObject *)m_pBarrel;
     if (barrel) {
         v[0] = OBJ_M(barrel)[0][2];
         float z = OBJ_M(barrel)[2][2];
         v[1] = OBJ_M(barrel)[1][2];
-        m_Pitch.m_f4 = (float)atan2(v[0], z);
+        m_Pitch.m_fZero = (float)atan2(v[0], z);
         for (sObject *o = barrel->parent; o; o = o->parent) {
-            if (o == (sObject *)m_pB4) {
+            if (o == (sObject *)m_pTrain) {
                 float a = (float)atan2(v[0], z);
-                m_Pitch.m_f0 = m_Pitch.m_f14 = m_Pitch.m_f10 = a;
-                m_Pitch.m_f4 = a - m_Pitch.m_f4;
+                m_Pitch.m_fStart = m_Pitch.m_fAngle = m_Pitch.m_fTarget = a;
+                m_Pitch.m_fZero = a - m_Pitch.m_fZero;
                 break;
             }
             float (*m)[3] = OBJ_M(o);
@@ -297,10 +297,10 @@ int obj_Turret::Init()
             v[1] = y;
         }
     }
-    m_fC4 = SimClampTo(m_fC4 * 0.017453292f, -1.5707963f, 1.5707963f);
-    m_fC8 = SimClampTo(m_fC8 * 0.017453292f, -1.5707963f, 1.5707963f);
+    m_fElevMin = SimClampTo(m_fElevMin * 0.017453292f, -1.5707963f, 1.5707963f);
+    m_fElevMax = SimClampTo(m_fElevMax * 0.017453292f, -1.5707963f, 1.5707963f);
     m_Pitch.m_fSpeed *= 0.017453292f;
-    TurnPitch(m_Pitch.m_f10);
+    TurnPitch(m_Pitch.m_fTarget);
     for (int r = 0; r < m_nRecs; r++) {
         float *f = (float *)&m_pRecs[r];
         f[0] = SimClampTo(f[0] * 0.017453292f, 0, 6.2831850f);
@@ -308,14 +308,14 @@ int obj_Turret::Init()
         f[2] = SimClampTo(f[2] * 0.017453292f, -1.5707963f, 1.5707963f);
         f[3] = SimClampTo(f[3] * 0.017453292f, -1.5707963f, 1.5707963f);
     }
-    float ya = m_Yaw.m_f14 - m_Yaw.m_f4;
+    float ya = m_Yaw.m_fAngle - m_Yaw.m_fZero;
     SimWrap(&ya, 0, 6.2831850f);
     if (m_pObj104[1])
         TURRET_PART(m_pObj104[1])->SetValue(ya * 57.295784f, -1);
     if (m_pObj104[0])
         TURRET_PART(m_pObj104[0])->SetValue(ya * 57.295784f, -1);
-    else if (m_pB4) {
-        float (*m)[3] = OBJ_M(m_pB4);
+    else if (m_pTrain) {
+        float (*m)[3] = OBJ_M(m_pTrain);
         float s = (float)sin(ya);
         float c = (float)cos(ya);
         m[2][2] = c;
@@ -323,23 +323,23 @@ int obj_Turret::Init()
         m[0][2] = s;
         m[2][0] = -s;
     }
-    float pa = m_Pitch.m_f14 - m_Pitch.m_f4;
+    float pa = m_Pitch.m_fAngle - m_Pitch.m_fZero;
     SimWrap(&pa, -3.1415925f, 3.1415925f);
     if (m_pObj10C[1])
         TURRET_PART(m_pObj10C[1])->SetValue(pa * 57.295784f, -1);
     if (m_pObj10C[0])
         TURRET_PART(m_pObj10C[0])->SetValue(pa * 57.295784f, -1);
-    else if (m_pB8) {
+    else if (m_pBarrel) {
         float c = fastcos(pa);
         float s = fastsin(pa);
-        float (*m)[3] = OBJ_M(m_pB8);
+        float (*m)[3] = OBJ_M(m_pBarrel);
         m[2][2] = c;
         m[1][1] = c;
         m[1][2] = s;
         m[2][1] = -s;
     }
-    ((sObject *)m_pB4)->local.flag = true;
-    m_fB0 *= 0.1f;
+    ((sObject *)m_pTrain)->local.flag = true;
+    m_fRestrDist *= 0.1f;
     return 0;
 }
 
@@ -350,13 +350,13 @@ int obj_Turret::Init()
 // FUNCTION: SH3SIM 0x10015070
 bool obj_Turret::CanBear(float yaw, float pitch)
 {
-    if (*m_pA4 >= 0.6f)
+    if (*m_pBoundDamage >= 0.6f)
         return false;
     SimWrap(&yaw, 0, 6.2831850f);
-    if (SimClampAngle(yaw, *(float *)&m_nBC, m_fC0) != yaw)
+    if (SimClampAngle(yaw, *(float *)&m_nTravMin, m_fTravMax) != yaw)
         return false;
     SimWrap(&pitch, -3.1415925f, 3.1415925f);
-    float p = pitch < m_fC4 ? m_fC4 : (pitch > m_fC8 ? m_fC8 : pitch);
+    float p = pitch < m_fElevMin ? m_fElevMin : (pitch > m_fElevMax ? m_fElevMax : pitch);
     if (p != pitch)
         return false;
     if (!m_nRecs)
@@ -379,10 +379,10 @@ bool obj_Turret::vf27()
     bool ok = m_nRecs == 0;
     for (int i = 0; !ok && i < m_nRecs; i++) {
         STurretRec *r = &m_pRecs[i];
-        if (SimClampAngle(m_Yaw.m_f14, TREC_F(r, 0), TREC_F(r, 1)) == m_Yaw.m_f14) {
-            float p = m_Pitch.m_f14;
+        if (SimClampAngle(m_Yaw.m_fAngle, TREC_F(r, 0), TREC_F(r, 1)) == m_Yaw.m_fAngle) {
+            float p = m_Pitch.m_fAngle;
             float q = p < TREC_F(r, 2) ? TREC_F(r, 2) : (p > TREC_F(r, 3) ? TREC_F(r, 3) : p);
-            if (q == m_Pitch.m_f14)
+            if (q == m_Pitch.m_fAngle)
                 ok = true;
         }
     }
@@ -399,11 +399,11 @@ void obj_Turret::Update(float dt)
 {
     if (((sObject *)target)->world.t[1] < -0.2f)
         return;
-    if (*m_pA4 >= 0.6f)
+    if (*m_pBoundDamage >= 0.6f)
         return;
-    if (m_Yaw.m_f10 == m_Yaw.m_f14 && m_Pitch.m_f10 == m_Pitch.m_f14)
+    if (m_Yaw.m_fTarget == m_Yaw.m_fAngle && m_Pitch.m_fTarget == m_Pitch.m_fAngle)
         return;
-    float d = m_Yaw.m_f10 - m_Yaw.m_f14;
+    float d = m_Yaw.m_fTarget - m_Yaw.m_fAngle;
     if (d != 0) {
         float ad = (float)fabs(d);
         float sg = d < 0 ? -1.0f : 1.0f;
@@ -411,17 +411,17 @@ void obj_Turret::Update(float dt)
             sg = -sg;
             ad = 6.2831850f - ad;
         }
-        if (*(float *)&m_nBC != 0 || *(int *)&m_fC0 != 0x40C90FDA) {
+        if (*(float *)&m_nTravMin != 0 || *(int *)&m_fTravMax != 0x40C90FDA) {
             float x, y;
             if (sg > 0) {
-                x = m_Yaw.m_f10;
-                y = m_Yaw.m_f14;
+                x = m_Yaw.m_fTarget;
+                y = m_Yaw.m_fAngle;
             } else {
-                x = m_Yaw.m_f14;
-                y = m_Yaw.m_f10;
+                x = m_Yaw.m_fAngle;
+                y = m_Yaw.m_fTarget;
             }
-            if (SimClampAngle(*(float *)&m_nBC, x, y) != *(float *)&m_nBC || SimClampAngle(m_fC0, x, y) != m_fC0 ||
-                (x == *(float *)&m_nBC && y == m_fC0)) {
+            if (SimClampAngle(*(float *)&m_nTravMin, x, y) != *(float *)&m_nTravMin || SimClampAngle(m_fTravMax, x, y) != m_fTravMax ||
+                (x == *(float *)&m_nTravMin && y == m_fTravMax)) {
                 sg = -sg;
                 ad = 6.2831850f - ad;
             }
@@ -429,46 +429,46 @@ void obj_Turret::Update(float dt)
         float step = dt * m_Yaw.m_fSpeed;
         if (!(step < ad))
             step = ad;
-        m_Yaw.m_f14 += step * sg;
-        SimWrap(&m_Yaw.m_f14, 0, 6.2831850f);
-        m_Yaw.m_f14 = SimClampAngle(m_Yaw.m_f14, *(float *)&m_nBC, m_fC0);
+        m_Yaw.m_fAngle += step * sg;
+        SimWrap(&m_Yaw.m_fAngle, 0, 6.2831850f);
+        m_Yaw.m_fAngle = SimClampAngle(m_Yaw.m_fAngle, *(float *)&m_nTravMin, m_fTravMax);
     }
-    SimApproach(&m_Pitch.m_f14, m_Pitch.m_f10, m_Pitch.m_fSpeed, dt);
-    float ya = m_Yaw.m_f14 - m_Yaw.m_f4;
+    SimApproach(&m_Pitch.m_fAngle, m_Pitch.m_fTarget, m_Pitch.m_fSpeed, dt);
+    float ya = m_Yaw.m_fAngle - m_Yaw.m_fZero;
     SimWrap(&ya, 0, 6.2831850f);
     if (m_pObj104[1])
         ((IExtAnim *)m_pObj104[1])->SetValue(ya * 57.295784f, -1);
     if (m_pObj104[0])
         ((IExtAnim *)m_pObj104[0])->SetValue(ya * 57.295784f, -1);
-    else if (m_pB4)
-        SimRotate(((sObject *)m_pB4)->local.m, 0, 2, fastsin(ya), fastcos(ya));
-    float pa = m_Pitch.m_f14 - m_Pitch.m_f4;
+    else if (m_pTrain)
+        SimRotate(((sObject *)m_pTrain)->local.m, 0, 2, fastsin(ya), fastcos(ya));
+    float pa = m_Pitch.m_fAngle - m_Pitch.m_fZero;
     SimWrap(&pa, -3.1415925f, 3.1415925f);
     if (m_pObj10C[1])
         ((IExtAnim *)m_pObj10C[1])->SetValue(pa * 57.295784f, -1);
     if (m_pObj10C[0])
         ((IExtAnim *)m_pObj10C[0])->SetValue(pa * 57.295784f, -1);
-    else if (m_pB8)
-        SimRotate(((sObject *)m_pB8)->local.m, 1, 2, fastsin(pa), fastcos(pa));
-    ((sObject *)m_pB4)->local.flag = true;
+    else if (m_pBarrel)
+        SimRotate(((sObject *)m_pBarrel)->local.m, 1, 2, fastsin(pa), fastcos(pa));
+    ((sObject *)m_pTrain)->local.flag = true;
 }
 
-// Order a traverse angle (relative to the mount's rest direction m_f8), clamped into the arc.
+// Order a traverse angle (relative to the mount's rest direction m_fRest), clamped into the arc.
 // FUNCTION: SH3SIM 0x10014fa0
 void obj_Turret::TurnYaw(float d)
 {
-    m_Yaw.m_fC = d + m_Yaw.m_f8;
-    SimWrap(&m_Yaw.m_fC, 0, 6.2831850f);
-    m_Yaw.m_f10 = SimClampAngle(m_Yaw.m_fC, *(float *)&m_nBC, m_fC0);
+    m_Yaw.m_fOrdered = d + m_Yaw.m_fRest;
+    SimWrap(&m_Yaw.m_fOrdered, 0, 6.2831850f);
+    m_Yaw.m_fTarget = SimClampAngle(m_Yaw.m_fOrdered, *(float *)&m_nTravMin, m_fTravMax);
 }
 
 // Order an elevation angle, clamped to the elevation limits.
 // FUNCTION: SH3SIM 0x10014ff0
 void obj_Turret::TurnPitch(float d)
 {
-    m_Pitch.m_fC = d + m_Pitch.m_f8;
-    SimWrap(&m_Pitch.m_fC, -3.1415925f, 3.1415925f);
-    m_Pitch.m_f10 = SimClamp(m_Pitch.m_fC, m_fC4, m_fC8);
+    m_Pitch.m_fOrdered = d + m_Pitch.m_fRest;
+    SimWrap(&m_Pitch.m_fOrdered, -3.1415925f, 3.1415925f);
+    m_Pitch.m_fTarget = SimClamp(m_Pitch.m_fOrdered, m_fElevMin, m_fElevMax);
 }
 
 

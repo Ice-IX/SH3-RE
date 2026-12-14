@@ -106,7 +106,7 @@ void Report(int station, int msgId, float value)
 
 unit_Submarine* PlayerSub()
 {
-    return g_pGuiDials ? (unit_Submarine*)g_pGuiDials->m_4 : 0;
+    return g_pGuiDials ? (unit_Submarine*)g_pGuiDials->m_sub : 0;
 }
 
 float Telegraph()
@@ -116,7 +116,7 @@ float Telegraph()
 }
 
 // H.sie V16B1: hsie.helper.telegraph_cap (0x637231).  The patch takes the boat from the second command
-// handler (SubCmd::m_sub); that is the same object as g_pGuiDials->m_4 (INVENTORY "H.sie C" conventions).
+// handler (SubCmd::m_sub); that is the same object as g_pGuiDials->m_sub (INVENTORY "H.sie C" conventions).
 void CapTelegraph(float limit)
 {
     unit_Submarine* s = PlayerSub();

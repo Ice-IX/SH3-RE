@@ -1,6 +1,6 @@
 // PageFinal.cpp -- the "Page final" menu page (mission results, 0x454e20-0x4565f0).
 // TU and class names reconstructed.  The first three functions precede the constructor.
-// Image: sh3.exe.  The end-of-mission / end-of-patrol page.  The outcome is CCareer::m_1fea58:
+// Image: sh3.exe.  The end-of-mission / end-of-patrol page.  The outcome is CCareer::m_reportState:
 // 0x4d is a normal end (patrol finished, objectives met), values above 0x4d are the other end
 // states (their titles are the titles[] table of ResetAlpha, index state - 0x4e).  Buttons:
 // 0x20000003 returns to the game (command 12), 0x20000004 ends the mission / patrol.  In single
@@ -14,7 +14,7 @@
 #include "../../FileManager/FileManager.h"
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
 #include "../../CommunityPatches/CPHsieCrew.h"
-#define CP_FINAL_HEADING()                  m_4334->m_text = (char*)cp::hooks::FinalHeadingText(m_4334->m_text);
+#define CP_FINAL_HEADING()                  m_heading->m_text = (char*)cp::hooks::FinalHeadingText(m_heading->m_text);
 #define CP_FINAL_DOCK_FOUND(name)           cp::hooks::UTankerDockFound(name);
 #define CP_FINAL_DOCK_CHECK(text)           cp::hooks::UTankerDockCheck(text);
 #define CP_FINAL_CREW_BEGIN(h, w, d)        int cpH = h, cpW = w, cpD = d; cp::hooks::SurrenderFinalCrew(&cpH, &cpW, &cpD);
@@ -55,11 +55,11 @@ void SaveCareer();                                                              
 STAB_SWITCH(FixLateWarQuit, 1)          // SH3A-10
 STAB_SWITCH(FixFlotillaBaseDocking, 0)  // SH3A-35
 STAB_SWITCH(FixSaveExitFlag, 1)         // A3-G1-01
-// A3-G1-01 (B, FixSaveExitFlag): the "Save and exit" flag m_1da37c (PageSaveInGame.cpp) counts only for the end
+// A3-G1-01 (B, FixSaveExitFlag): the "Save and exit" flag m_quitAfterSave (PageSaveInGame.cpp) counts only for the end
 // state its QuitGame sets (0x4d); with a worse state (the boat was lost: 0x4e and up) the flag is a stale one from
 // an earlier click and the patrol end / career end runs as in a fresh session.
-#define SAVE_AND_QUIT() (g_pGame->m_sim->m_gameInfo->m_1da37c \
-    && !(STAB_FIX(FixSaveExitFlag) && g_pGame->m_sim->m_gameInfo->m_1fea58 > 0x4d))
+#define SAVE_AND_QUIT() (g_pGame->m_sim->m_gameInfo->m_quitAfterSave \
+    && !(STAB_FIX(FixSaveExitFlag) && g_pGame->m_sim->m_gameInfo->m_reportState > 0x4d))
 // SH3A-10 (B, FixLateWarQuit): a real date comparison (from 8 May 1945 on); the original tests month and
 // day separately, so 1-7 June/July 1945 were not "war over".
 #define WAR_OVER() (STAB_FIX(FixLateWarQuit) \
@@ -79,14 +79,14 @@ void CPageFinal::SaveScrollOrigin()
         m_buttons[i] = FindByID(0x20000003 + i, NULL, false);
         ((MenuButton*)m_buttons[i])->m_124 = 13;
     }
-    m_4334 = FindByID(0x20000010, NULL, false);
+    m_heading = FindByID(0x20000010, NULL, false);
     m_lines[1]->m_format = 2;
     m_lines[1]->m_text = NULL;
-    m_4120 = FindByID(0x20000020, NULL, false);
-    m_4120->m_format = 2;
-    m_4120->m_text = NULL;
-    m_44cc[0] = 0;
-    m_buttons[1]->m_text = m_44cc;
+    m_crewItem = FindByID(0x20000020, NULL, false);
+    m_crewItem->m_format = 2;
+    m_crewItem->m_text = NULL;
+    m_button1Text[0] = 0;
+    m_buttons[1]->m_text = m_button1Text;
     LinkMenuItemsH(2, true, m_buttons[0], m_buttons[1]);
     MenuGroup::SaveScrollOrigin();
 }
@@ -95,7 +95,7 @@ void CPageFinal::SaveScrollOrigin()
 void CPageFinal::Refresh()
 {
     CCareer* career = g_pGame->m_sim->m_gameInfo;
-    ((CGameInfo*)career)->UpdateReports(&career->m_1fea58, g_pGame->m_sim, 11.0f);
+    ((CGameInfo*)career)->UpdateReports(&career->m_reportState, g_pGame->m_sim, 11.0f);
     MenuPage::Refresh();
     Show(false, 0, true);
     m_state = 0;
@@ -127,7 +127,7 @@ CPageFinal::CPageFinal(MenuItem* parent, const char* name)
         *(int*)m_text[k] = 0;
         m_results[k][0] = 0;
     }
-    m_4124[0] = 0;
+    m_crewText[0] = 0;
     if (g_5449b4)
         return;
     m_title = CreateMenuTextLarge(this, 0x20000005, -1);
@@ -156,12 +156,12 @@ CPageFinal::CPageFinal(MenuItem* parent, const char* name)
     }
     LinkMenuItemsH(2, true, m_buttons[0], m_buttons[1]);
     m_lines[1]->m_format = 2;
-    m_4334 = CreateMenuTextOrange(this, 0x20000010, 0x248);
-    m_4334->MoveTo(50.0f, 370.0f, 520.0f, 24.0f, 0);
-    m_4120 = CreateMenuTextA(this, 0x20000020, -1);
-    m_4120->MoveTo(275.0f, 235.0f, 295.0f, 32.0f, 0);
-    ColorToQuat(0xffffffff, *(Quat*)m_4120->m_tint, true);
-    m_4120->m_text = NULL;
+    m_heading = CreateMenuTextOrange(this, 0x20000010, 0x248);
+    m_heading->MoveTo(50.0f, 370.0f, 520.0f, 24.0f, 0);
+    m_crewItem = CreateMenuTextA(this, 0x20000020, -1);
+    m_crewItem->MoveTo(275.0f, 235.0f, 295.0f, 32.0f, 0);
+    ColorToQuat(0xffffffff, *(Quat*)m_crewItem->m_tint, true);
+    m_crewItem->m_text = NULL;
     MenuStaticBmp* back = new MenuStaticBmp(this, NULL, 0x200000f0);
     back->SetBitmap(0, "data\\menu\\data\\scrollt_b.tga", 1, 9, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
     back->m_frame = 4;
@@ -171,7 +171,7 @@ CPageFinal::CPageFinal(MenuItem* parent, const char* name)
 // Scalar deleting destructor:
 // FUNCTION: SH3 0x00455440 CPageFinal::`scalar deleting destructor'
 
-// "End patrol" in a career (unless the player chose save-and-quit, m_1da37c) -- the patrol end:
+// "End patrol" in a career (unless the player chose save-and-quit, m_quitAfterSave) -- the patrol end:
 //  1. the damage state is checked, the patrol log is saved to Log_<patrol>.cfg, crew
 //     qualifications, the patrol renown (UpdateRenownInPatrol) and crew experience are updated
 //     and the patrol is closed (StartNewPatrol: medals, promotions, Patrols.cfg);
@@ -196,24 +196,24 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
             g_pRadioReports->OnPatrolEnd(g_pGame->m_sim);
             if (g_gameMode == 1 || g_gameMode == 7) {
                 if (SAVE_AND_QUIT()) {   // A3-G1-01
-                    g_pGame->m_7a0 = 0x63000000;
+                    g_pGame->m_returnPage = 0x63000000;
                     g_pGame->LeaveGame();
                     break;
                 }
                 bool unused = false;
-                g_pGame->m_sim->m_gameInfo->CheckDamageStatus(&g_pGame->m_sim->m_gameInfo->m_1fea58, g_pGame->m_sim,
+                g_pGame->m_sim->m_gameInfo->CheckDamageStatus(&g_pGame->m_sim->m_gameInfo->m_reportState, g_pGame->m_sim,
                     g_pGame->m_sim->m_gameInfo->IsPlayerAtSurface(g_pGame->m_sim), &unused);
                 int patrol = g_pGame->m_sim->m_gameInfo->m_curPatrol;
                 int cur = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
-                if (g_pGame->m_sim->m_gameInfo->m_281838) {
+                if (g_pGame->m_sim->m_gameInfo->m_careerChangePending) {
                     g_pGame->m_sim->m_gameInfo->ReInitCareerFile(NULL);
                     g_pGame->m_sim->m_gameInfo->SaveCareer(g_pGame->m_sim->m_gameInfo->m_curPatrol, true);
                     g_pGame->m_sim->m_gameInfo->SaveAcademyResults();
-                    g_pGame->m_sim->m_gameInfo->m_281838 = false;
+                    g_pGame->m_sim->m_gameInfo->m_careerChangePending = false;
                 }
                 g_pGame->m_sim->m_gameInfo->ReInitPatrolsFile(NULL);
                 g_pGame->m_sim->m_gameInfo->m_curPatrol = patrol;
-                g_pGame->m_7a0 = 0x8000000;
+                g_pGame->m_returnPage = 0x8000000;
                 char path[0x100];
                 STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_gameInfo->m_curPatrol); g_pGame->m_sim->m_units->m_log0.Save(big)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
                         g_pGame->m_sim->m_gameInfo->m_curPatrol))   // SH3A-18: the path built in 0x400 bytes
@@ -251,37 +251,37 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                         }
                     }
                     if (found) {
-                        REC.m_16c = g_pGame->m_sim->m_gameInfo->m_startLocation;
-                        g_pGame->m_sim->m_gameInfo->m_crtPort = REC.m_16c;
+                        REC.m_crtPort = g_pGame->m_sim->m_gameInfo->m_startLocation;
+                        g_pGame->m_sim->m_gameInfo->m_crtPort = REC.m_crtPort;
                     } else {
-                    REC.m_170 = base->m_dX;
-                    g_pGame->m_sim->m_gameInfo->m_departurePointLong = REC.m_170;
-                    REC.m_178 = base->m_dZ;
-                    g_pGame->m_sim->m_gameInfo->m_departurePointLat = REC.m_178;
+                    REC.m_departurePointLong = base->m_dX;
+                    g_pGame->m_sim->m_gameInfo->m_departurePointLong = REC.m_departurePointLong;
+                    REC.m_departurePointLat = base->m_dZ;
+                    g_pGame->m_sim->m_gameInfo->m_departurePointLat = REC.m_departurePointLat;
                     REC.m_departurePointHeading = base->m_fHeading;
                     g_pGame->m_sim->m_gameInfo->m_departurePointHeading = REC.m_departurePointHeading;
-                    REC.m_16c = -1;
+                    REC.m_crtPort = -1;
                     g_pGame->m_sim->m_gameInfo->m_crtPort = -1;
                     strcpy(REC.m_portName, base->m_pszName);
                     }
                 } else if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100) {
-                    REC.m_16c = g_pGame->m_sim->m_gameInfo->m_startLocation;
-                    g_pGame->m_sim->m_gameInfo->m_crtPort = REC.m_16c;
+                    REC.m_crtPort = g_pGame->m_sim->m_gameInfo->m_startLocation;
+                    g_pGame->m_sim->m_gameInfo->m_crtPort = REC.m_crtPort;
                 } else {
-                    REC.m_5c8 = true;
+                    REC.m_finished = true;
                 }
-                if (g_pGame->m_sim->m_gameInfo->m_1fea58 > 0x4d
+                if (g_pGame->m_sim->m_gameInfo->m_reportState > 0x4d
                     || g_pGame->m_sim->m_gameInfo->m_patrols[cur][patrol].m_renown < g_pGame->m_sim->m_gameInfo->m_endCampaign
                     || WAR_OVER()) {
-                    g_pGame->m_7a0 = 0x9000000;
+                    g_pGame->m_returnPage = 0x9000000;
                     ((MenuPage*)g_pGame->m_children->sRuntimeInstance::FindByID(0x9000000, 0, 0))->m_escPage = 0x63000000;
-                    REC.m_5c8 = true;
+                    REC.m_finished = true;
                     if (WAR_OVER())
-                        REC.m_5c9 = true;
+                        REC.m_warOver = true;
                 }
 #undef REC
                 if (SAVE_AND_QUIT())   // A3-G1-01
-                    g_pGame->m_7a0 = 0x63000000;
+                    g_pGame->m_returnPage = 0x63000000;
                 ReloadCareerState();
                 UpdateCareerRank();
                 g_pGame->m_sim->m_gameInfo->EvolvePlayerRank(true);
@@ -339,15 +339,15 @@ void CPageFinal::FormatStats(char* buf, CGameSim* sim, bool sunk, char* out)
 {
     char* fmt;
     if (sunk) {
-        // UI-12: buf is m_text[i] (0x2000 bytes), out m_4124 (0x200), the one caller's buffers (ResetAlpha)
-        STAB_DO(StabFmtCut(buf, 0x2000, g_MenuStrings.GetString(0x246), "", 0)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0x246))) CP_FINAL_CREW_BEGIN(sim->m_units->m_n78[0], sim->m_units->m_n78[1], sim->m_units->m_n78[2])
+        // UI-12: buf is m_text[i] (0x2000 bytes), out m_crewText (0x200), the one caller's buffers (ResetAlpha)
+        STAB_DO(StabFmtCut(buf, 0x2000, g_MenuStrings.GetString(0x246), "", 0)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0x246))) CP_FINAL_CREW_BEGIN(sim->m_units->m_nCrewByGrade[0], sim->m_units->m_nCrewByGrade[1], sim->m_units->m_nCrewByGrade[2])
         fmt = g_MenuStrings.GetString(0x201);
         if (StabOn())   // UI-12
             StabFmtCut(out, 0x200, fmt, "dddddd", 0, sim->m_units->m_nCampaignDay, sim->m_units->m_nCampaignMonth, sim->m_units->m_nCampaignYear,
-                       CP_FINAL_CREW_H(sim->m_units->m_n78[0]), CP_FINAL_CREW_W(sim->m_units->m_n78[1]), CP_FINAL_CREW_D(sim->m_units->m_n78[2]));
+                       CP_FINAL_CREW_H(sim->m_units->m_nCrewByGrade[0]), CP_FINAL_CREW_W(sim->m_units->m_nCrewByGrade[1]), CP_FINAL_CREW_D(sim->m_units->m_nCrewByGrade[2]));
         else
         sprintf(out, fmt, sim->m_units->m_nCampaignDay, sim->m_units->m_nCampaignMonth, sim->m_units->m_nCampaignYear,
-                CP_FINAL_CREW_H(sim->m_units->m_n78[0]), CP_FINAL_CREW_W(sim->m_units->m_n78[1]), CP_FINAL_CREW_D(sim->m_units->m_n78[2]));
+                CP_FINAL_CREW_H(sim->m_units->m_nCrewByGrade[0]), CP_FINAL_CREW_W(sim->m_units->m_nCrewByGrade[1]), CP_FINAL_CREW_D(sim->m_units->m_nCrewByGrade[2]));
         return;
     }
     fmt = g_MenuStrings.GetString(0x247);
@@ -400,7 +400,7 @@ void CPageFinal::ResetAlpha()
 {
     MenuPage::ResetAlpha();
     g_MenuInput.RestoreModal();
-    m_4120->m_text = m_4124;
+    m_crewItem->m_text = m_crewText;
     m_lines[0]->m_text = m_text[0];
     m_lines[1]->m_text = m_text[1];
     int titles[8];
@@ -418,7 +418,7 @@ void CPageFinal::ResetAlpha()
     int i;
     if (g_gameMode == 0 || g_gameMode == 6 || g_gameMode == 2) {
         FillResults();
-        int st = g_pGame->m_sim->m_gameInfo->m_1fea58;
+        int st = g_pGame->m_sim->m_gameInfo->m_reportState;
         if (st == 0x4d) {
             m_subtitle->MenuText::SetText(g_MenuStrings.GetString(0x223));
             m_buttons[0]->m_state = 1;
@@ -434,26 +434,26 @@ void CPageFinal::ResetAlpha()
             m_432c[i]->m_state = 1;
             m_lines[i]->MoveTo((float)(50 + i * 430), (float)(i ? 325 : 340), (float)(i ? 90 : 520), 300.0f, 0);
         }
-        m_4120->MoveTo(275.0f, 235.0f, 295.0f, 32.0f, 0);
-        m_4334->MoveTo(50.0f, 370.0f, 520.0f, 24.0f, 0);
-        strcpy(m_44cc, g_MenuStrings.GetString(0x240));
+        m_crewItem->MoveTo(275.0f, 235.0f, 295.0f, 32.0f, 0);
+        m_heading->MoveTo(50.0f, 370.0f, 520.0f, 24.0f, 0);
+        strcpy(m_button1Text, g_MenuStrings.GetString(0x240));
     } else if (g_gameMode == 1 || g_gameMode == 7) {
         for (i = 0; i < 2; i++) {
             m_resultText[i]->m_state = 0;
             m_432c[i]->m_state = 0;
             m_lines[i]->MoveTo((float)(50 + i * 430), (float)(i ? 525 : 540), (float)(i ? 90 : 520), 300.0f, 0);
         }
-        m_4120->MoveTo(275.0f, 435.0f, 295.0f, 32.0f, 0);
-        m_4334->MoveTo(50.0f, 570.0f, 520.0f, 24.0f, 0);
-        int st = g_pGame->m_sim->m_gameInfo->m_1fea58;
+        m_crewItem->MoveTo(275.0f, 435.0f, 295.0f, 32.0f, 0);
+        m_heading->MoveTo(50.0f, 570.0f, 520.0f, 24.0f, 0);
+        int st = g_pGame->m_sim->m_gameInfo->m_reportState;
         if (st > 0x4d) {
             int id = STAB_SEL(st > 0x55 ? 0x239 : titles[st - 0x4e], titles[st - 0x4e]); __assume(id);   // SH3A-06
             m_subtitle->MenuText::SetText(CP_FINAL_TITLE(id, g_MenuStrings.GetString(id)));
-            g_pGame->m_sim->m_gameInfo->m_1da35c = false;
+            g_pGame->m_sim->m_gameInfo->m_patrolCompleted = false;
             m_title->m_state = 1;
             m_subtitle->m_state = 1;
             m_buttons[0]->m_state = 0;
-            strcpy(m_44cc, g_MenuStrings.GetString(0x98));
+            strcpy(m_button1Text, g_MenuStrings.GetString(0x98));
         } else {
             m_buttons[0]->m_state = 1;
             m_title->m_state = 0;
@@ -463,26 +463,26 @@ void CPageFinal::ResetAlpha()
             CUnit* base = FindNearbyBase(s->m_pPlayerUnit, sim->m_mission, s->m_nDate, s->m_nTime, 25000.0f);
             if (base) {
                 char* fmt = g_MenuStrings.GetString(0x97);
-                STAB_DO(StabFmtCut(m_44cc, sizeof(m_44cc), fmt, "s", StabSLen(base->m_pszName), base->m_pszName)) STAB_ORIG(sprintf(m_44cc, fmt, base->m_pszName)) CP_FINAL_DOCK_FOUND(base->m_pszName)   // UI-12
-                g_pGame->m_sim->m_gameInfo->m_1da35c = true;
+                STAB_DO(StabFmtCut(m_button1Text, sizeof(m_button1Text), fmt, "s", StabSLen(base->m_pszName), base->m_pszName)) STAB_ORIG(sprintf(m_button1Text, fmt, base->m_pszName)) CP_FINAL_DOCK_FOUND(base->m_pszName)   // UI-12
+                g_pGame->m_sim->m_gameInfo->m_patrolCompleted = true;
             } else {
                 if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100)
-                    strcpy(m_44cc, g_MenuStrings.GetString(0x240));
+                    strcpy(m_button1Text, g_MenuStrings.GetString(0x240));
                 else
-                    strcpy(m_44cc, g_MenuStrings.GetString(0x98));
-                g_pGame->m_sim->m_gameInfo->m_1da35c = false;
+                    strcpy(m_button1Text, g_MenuStrings.GetString(0x98));
+                g_pGame->m_sim->m_gameInfo->m_patrolCompleted = false;
             }
         }
         if (SAVE_AND_QUIT())   // A3-G1-01
-            strcpy(m_44cc, g_MenuStrings.GetString(0xaf));
+            strcpy(m_button1Text, g_MenuStrings.GetString(0xaf));
     }
-    int state = g_pGame->m_sim->m_gameInfo->m_1fea58;
+    int state = g_pGame->m_sim->m_gameInfo->m_reportState;
     if (state != 0x52 && state != 0x4d && state != 0x55)
         g_pGame->m_barracks->RefreshAll();
     CMisUnitsConfig* st = g_pGame->m_sim->m_units;
-    CountCrewGrades(&st->m_n78[0], &st->m_n78[1], &st->m_n78[2]); CP_FINAL_DOCK_CHECK(m_44cc) CP_FINAL_HEADING()
+    CountCrewGrades(&st->m_nCrewByGrade[0], &st->m_nCrewByGrade[1], &st->m_nCrewByGrade[2]); CP_FINAL_DOCK_CHECK(m_button1Text) CP_FINAL_HEADING()
     for (i = 0; i < 2; i++)
-        FormatStats(m_text[i], g_pGame->m_sim, !i, m_4124);
+        FormatStats(m_text[i], g_pGame->m_sim, !i, m_crewText);
     Show(true, 0, true);
     GetTimeComprManager()->vf06(1, 1.0f);
     SendGameMessage(0x3f000000, 0xaaaa1001, 0xff, 0, 0);

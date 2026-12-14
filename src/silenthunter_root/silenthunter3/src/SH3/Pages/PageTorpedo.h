@@ -87,16 +87,16 @@ public:
     virtual void Serialize(MsgNet::CMsgStream* stream);             // 0x410110
     void Register();                                                // 0x40d540
 
-    int m_28[39];               // +0x28  (page +0x130) frame of each torpedo slot (tubes, slots, reserve)
+    int m_slotType[39];         // +0x28  (page +0x130) frame of each torpedo slot (tubes, slots, reserve)
                                 //        = configured type; index map in PageTorpedo.cpp UpdateRoom
-    int m_c4[3];                // +0xc4  external total, fore room + fore tubes, aft room + aft tubes
-    int m_d0;                   // +0xd0  (page +0x1d8)  fore internal + extra positions
-    int m_d4;                   // +0xd4  (page +0x1dc)  aft internal positions
+    int m_roomCounts[3];        // +0xc4  external total, fore room + fore tubes, aft room + aft tubes
+    int m_nForeInternal;        // +0xd0  (page +0x1d8)  fore internal + extra positions
+    int m_nAftInternal;         // +0xd4  (page +0x1dc)  aft internal positions
     int m_d8;                   // +0xd8
-    int m_dc;                   // +0xdc  (page +0x1e4)  aft external containers
-    int m_e0;                   // +0xe0  aft tubes
-    int m_e4;                   // +0xe4  fore tubes
-    bool m_e8;                  // +0xe8  (page +0x1f0)  auto reload on
+    int m_nAftExternal;         // +0xdc  (page +0x1e4)  aft external containers
+    int m_nAftTubes;            // +0xe0  aft tubes
+    int m_nForeTubes;           // +0xe4  fore tubes
+    bool m_bAutoReload;         // +0xe8  (page +0x1f0)  auto reload on
     MsgNet::SIDNet m_id;        // +0xea  (page +0x1f2)
 };
 
@@ -148,43 +148,43 @@ public:
                      bool hasTorp, amun_Torpedo* info);       // 0x40daf0
 
     MenuItem* m_1f8;            // +0x1f8  0x40000003
-    sRuntimeInstance* m_1fc;    // +0x1fc  game object 0x07000000
-    MenuStatBmpArray* m_200;    // +0x200  0x40000002
-    MenuScrollText* m_204;      // +0x204  0x40010001
-    MenuStatBmpArray* m_208;    // +0x208  0x40010003
-    MenuItem* m_20c;            // +0x20c  0x40010002
+    sRuntimeInstance* m_pUboatPage; // +0x1fc  game object 0x07000000
+    MenuStatBmpArray* m_pBoatImage; // +0x200  0x40000002
+    MenuScrollText* m_pInfoText; // +0x204  0x40010001
+    MenuStatBmpArray* m_pInfoPicture; // +0x208  0x40010003
+    MenuItem* m_pInfoCaption;   // +0x20c  0x40010002
     MenuItem* m_210[6];         // +0x210
-    // Slot frames (m_228 / m_258 / m_2b4) and the torpedo pictures in them:
-    MenuItem* m_228[12];        // +0x228  0x40030001..
-    MenuItem* m_258[23];        // +0x258  0x40040001..
-    MenuItem* m_2b4[4];         // +0x2b4  0x40050001..
-    MenuStatBmpArray* m_2c4[12];    // +0x2c4  0x40030011..  [0..3] aft, [4..11] fore external containers
-    MenuStatBmpArray* m_2f4[23];    // +0x2f4  0x40040031..  [0..16] fore room, [17..22] fore tubes
-    MenuStatBmpArray* m_350[4];     // +0x350  0x40050011..  [0..1] aft tubes, [2..3] aft room
+    // Slot frames (m_pExtFrame / m_pForeFrame / m_pAftFrame) and the torpedo pictures in them:
+    MenuItem* m_pExtFrame[12];  // +0x228  0x40030001..
+    MenuItem* m_pForeFrame[23]; // +0x258  0x40040001..
+    MenuItem* m_pAftFrame[4];   // +0x2b4  0x40050001..
+    MenuStatBmpArray* m_pExtTorp[12]; // +0x2c4  0x40030011..  [0..3] aft, [4..11] fore external containers
+    MenuStatBmpArray* m_pForeTorp[23]; // +0x2f4  0x40040031..  [0..16] fore room, [17..22] fore tubes
+    MenuStatBmpArray* m_pAftTorp[4]; // +0x350  0x40050011..  [0..1] aft tubes, [2..3] aft room
     MenuItem* m_360;            // +0x360  0x40000004
     MenuItem* m_364;            // +0x364  0x40000005
     MenuItem* m_368;            // +0x368  0x40000006
     MenuItem* m_36c;            // +0x36c  0x40000001
-    char m_370[18][0x32];       // +0x370  slot texts (rows 0..17; 1.4b's UpdateGroupSlot also uses rows 18/19, see m_rowX)
-    char* SlotRowFixed(int slot) { return (unsigned)(slot - 18) < 2 ? m_rowX[slot - 18] : m_370[slot]; }   // GA-05 part 2 (with StabOn(): the fixed row of a slot)
-    bool m_6f4;                 // +0x6f4  a drag is in progress
-    int m_6f8;                  // +0x6f8  dragged item
-    int m_6fc;                  // +0x6fc  its group: 0 tubes, 1 slots, 2 reserve (= m_2c4 / m_2f4 / m_350)
-    bool m_700;                 // +0x700  the dragged item is a tube
-    int m_704;                  // +0x704  slot shown in the info box
-    int m_708;                  // +0x708  its group
+    char m_slotText[18][0x32];  // +0x370  slot texts (rows 0..17; 1.4b's UpdateGroupSlot also uses rows 18/19, see m_rowX)
+    char* SlotRowFixed(int slot) { return (unsigned)(slot - 18) < 2 ? m_rowX[slot - 18] : m_slotText[slot]; }   // GA-05 part 2 (with StabOn(): the fixed row of a slot)
+    bool m_bDragging;           // +0x6f4  a drag is in progress
+    int m_dragIdx;              // +0x6f8  dragged item
+    int m_dragGroup;            // +0x6fc  its group: 0 tubes, 1 slots, 2 reserve (= m_pExtTorp / m_pForeTorp / m_pAftTorp)
+    bool m_bDragTube;           // +0x700  the dragged item is a tube
+    int m_infoSlot;             // +0x704  slot shown in the info box
+    int m_infoGroup;            // +0x708  its group
     bool m_70c;                 // +0x70c
-    float m_pos1[12][2];        // +0x710  home positions of m_2c4
-    float m_pos2[23][2];        // +0x770  home positions of m_2f4
-    float m_pos3[4][2];         // +0x828  home positions of m_350
-    wpn_SubTorpedoSys* m_848;           // +0x848  the torpedo room of the simulation
+    float m_pos1[12][2];        // +0x710  home positions of m_pExtTorp
+    float m_pos2[23][2];        // +0x770  home positions of m_pForeTorp
+    float m_pos3[4][2];         // +0x828  home positions of m_pAftTorp
+    wpn_SubTorpedoSys* m_pTorpSys;      // +0x848  the torpedo room of the simulation
     char _pad_84c[0x8c0 - 0x84c];
-    MenuCheckBox* m_8c0;        // +0x8c0  0x40000007  auto reload
-    int m_8c4;                  // +0x8c4  index of the boat in g_subAmmoCfg
-    int m_8c8;                  // +0x8c8  the index the room was built for
-    int m_8cc;                  // +0x8cc  the year index it was built for
-    MenuStatBmpArray* m_8d0[8]; // +0x8d0  tube lamps: [0..5] fore, [6..7] aft
+    MenuCheckBox* m_pAutoReloadBox; // +0x8c0  0x40000007  auto reload
+    int m_boatCfgIdx;           // +0x8c4  index of the boat in g_subAmmoCfg
+    int m_builtCfgIdx;          // +0x8c8  the index the room was built for
+    int m_builtYearIdx;         // +0x8cc  the year index it was built for
+    MenuStatBmpArray* m_pTubeLamps[8]; // +0x8d0  tube lamps: [0..5] fore, [6..7] aft
     MenuItem* m_8f0;            // +0x8f0  0x40040000
-    MenuItem* m_8f4[7];         // +0x8f4  0x40000015..  [0] tower picture, [1..6] gun mounts
-    char m_rowX[2][0x32];       // +0x910  stage-2 GA-05 part 2: rows 18/19 of the fore external containers 7/8 (slot idx + 8, 1.4b 0x40ddc4), which 1.4b writes over m_6f4.. and m_pos1
+    MenuItem* m_pTowerAndGuns[7]; // +0x8f4  0x40000015..  [0] tower picture, [1..6] gun mounts
+    char m_rowX[2][0x32];       // +0x910  stage-2 GA-05 part 2: rows 18/19 of the fore external containers 7/8 (slot idx + 8, 1.4b 0x40ddc4), which 1.4b writes over m_bDragging.. and m_pos1
 };

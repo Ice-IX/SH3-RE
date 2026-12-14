@@ -23,7 +23,7 @@ void Flag::Action(float dt)
 {
     sObject *obj = (sObject *)target;
     sGeometry *g = obj->geometry;
-    if (pprev == (sAutoList **)&obj->controllers && !next && !obj->_unk_0xa0) {
+    if (pprev == (sAutoList **)&obj->controllers && !next && !obj->renderControllers) {
         if (!g->drawList) {
             if (g->source) {
                 // How "Flag" works (no properties; created with the sea object as id):
@@ -80,10 +80,10 @@ void Flag::Action(float dt)
                 g_nFlagFrame = sObject::sFrame;
                 for (sGeometry *r = g_pFlagGeom; r; r = (sGeometry *)r->next) {
                     r->Action(dt);
-                    if (r->_unk_0xa4) {
+                    if (r->verticesChanged) {
                         r->ComputeNormals(false, true, true);
                         r->UpdateDrawList(0, 0xFFFFFFFF, true);
-                        r->_unk_0xa4 = 0;
+                        r->verticesChanged = 0;
                     }
                 }
             }
@@ -92,10 +92,10 @@ void Flag::Action(float dt)
         if (STAB_SEL(g_pFlagGeom && g_nFlagFrame != sObject::sFrame, g_nFlagFrame != sObject::sFrame)) {   // COL-75
             g_nFlagFrame = sObject::sFrame;
             g_pFlagGeom->Action(dt);
-            if (g_pFlagGeom->_unk_0xa4) {
+            if (g_pFlagGeom->verticesChanged) {
                 g_pFlagGeom->ComputeNormals(false, true, true);
                 g_pFlagGeom->UpdateDrawList(0, 0xFFFFFFFF, true);
-                g_pFlagGeom->_unk_0xa4 = 0;
+                g_pFlagGeom->verticesChanged = 0;
             }
         }
         }   // COL-75 (FixAllFlagModels off)
@@ -172,10 +172,10 @@ void SynchroMesh::Action(float dt)
     if (m_pData && m_pData->m_nFrame != sObject::sFrame) {
         m_pData->m_nFrame = sObject::sFrame;
         m_pData->m_pObj->Action(dt);
-        if (m_pData->m_pObj->_unk_0xa4) {
+        if (m_pData->m_pObj->verticesChanged) {
             m_pData->m_pObj->ComputeNormals(false, true, true);
             m_pData->m_pObj->UpdateDrawList(0, 0xFFFFFFFF, true);
-            m_pData->m_pObj->_unk_0xa4 = 0;
+            m_pData->m_pObj->verticesChanged = 0;
         }
     }
 }

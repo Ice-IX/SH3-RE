@@ -40,7 +40,7 @@ void CMisUnitsConfig::SetupPlayerUnit()   // start date/time from <user>/Data/Cf
     g_pSim->m_mission->m_nStartDay = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtDay", g_pSim->m_mission->m_nStartDay);
     g_pSim->m_mission->m_nStartHour = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtHour", g_pSim->m_mission->m_nStartHour);
     g_pSim->m_mission->m_nStartMinute = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtMin", g_pSim->m_mission->m_nStartMinute);
-    if (g_pSim->m_mission->m_bMultiplayer == 1) return; if (!g_pSim->m_mission->m_n08) return; {
+    if (g_pSim->m_mission->m_bMultiplayer == 1) return; if (!g_pSim->m_mission->m_nMissionDataType) return; {
         m_pszPatrolArea = StrDup(ini.GetPrivateProfileStringPtr("PLAYER_SUBMARINE", "PatrolArea", 0));
         m_fTimeInGrid = 0;
         char* cls = ini.GetPrivateProfileStringPtr("PLAYER_SUBMARINE", "ClassName", 0);
@@ -50,8 +50,8 @@ void CMisUnitsConfig::SetupPlayerUnit()   // start date/time from <user>/Data/Cf
         CUnit* unit = new (EngAlloc(sizeof(CUnit), __FILE__, __LINE__))
             CUnit((EUnitType)200, "German", cls, name, (EUnitSide)2, (EUnitCommander)1, -1,
                   (ECargoType)-1, lon, lat, 0.0f, heading, 0.0f, 0, (ECrewRating)3);
-        unit->m_ba0 = false;
-        unit->m_bb4 = false;
+        unit->m_bDeleteOnLastWaypoint = false;
+        unit->m_bEvolveFromEntryDate = false;
         CMission* m = g_pSim->m_mission;
         unit->m_nDate = (m->m_nStartYear * 100 + m->m_nStartMonth) * 100 + m->m_nStartDay;
         g_pSim->m_mission->AddUnit(unit);
@@ -121,7 +121,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
     if (key[0] == 'K' || key[0] == 'k') {
         if (unit->m_eType >= 100 && unit->m_eType <= 104) {
             CSimData* sd = g_pSim->m_simData;
-            int flotilla = unit->m_n64;
+            int flotilla = unit->m_nCargoExt;
             if (STAB_SEL(flotilla >= 0 && flotilla < sd->m_cargo.m_cargo.m_size, flotilla < sd->m_cargo.m_cargo.m_size)) {   // MIS-13: CargoExt -1
                 CEquipment* f = (CEquipment*)sd->m_cargo.m_cargo.m_data[flotilla];
                 *index = f->m_nCargoType;

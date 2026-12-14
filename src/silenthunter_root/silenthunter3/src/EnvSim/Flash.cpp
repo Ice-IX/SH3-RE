@@ -7,7 +7,7 @@
 #include "../Utils/Utils.h"
 
 static int s_bDebugKey;             // 0x100200c4: the debug key was down last frame
-// Lightning: while active (SEnvMgr::Update: rain clouds and m_f3d8 > 0.5), every MinTime..MaxTime s one named effect
+// Lightning: while active (SEnvMgr::Update: rain clouds and m_fStormFactor > 0.5), every MinTime..MaxTime s one named effect
 // objects (from the scene's object library) is cloned at Height, MinDistance..MaxDistance from
 // the controller's object in a random direction; a strike outside the camera's view is kept
 // only with a 30% chance.  In Debug mode key 0x63 triggers one strike straight ahead (+z).
@@ -121,7 +121,7 @@ void Flash::Action(float dt)
         index = (int)(RandomRange(0.0f, 0.99f) * m_nEffectNames);
     if (!m_pRoot || !m_nEffectNames)
         return;
-    sObject *effect = utl::FindSubObjectByName(((CGameSim *)m_pRoot)->m_b4, m_pEffectNames[index].name);
+    sObject *effect = utl::FindSubObjectByName(((CGameSim *)m_pRoot)->m_equipmentLib, m_pEffectNames[index].name);
     if (!effect)
         return;
     float distance = RandomRange(m_fMinDistance, m_fMaxDistance);

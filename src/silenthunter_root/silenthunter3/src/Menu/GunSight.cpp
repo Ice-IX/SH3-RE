@@ -12,7 +12,7 @@ extern CMenuFontList* g_pMenuFonts;             // 0x544998
 // Mission: the player's weapon.
 #include "../Mission/SubTargeting.h"
 
-#include "../Sim/Cannon.h"   // wpn_Cannon: the selected gun (m_n138 ammo pairs, m_n178 / m_n17C clip, m_f180 / m_f184 reload, m_n1A0 the ammo type)
+#include "../Sim/Cannon.h"   // wpn_Cannon: the selected gun (m_nAmmoStore ammo pairs, m_nClipSize / m_nClipLeft clip, m_fReloadTime / m_fReloadLeft reload, m_nAmmoType the ammo type)
 
 #include "../game/font.h"   // CFont / CFontBase (font.cpp)
 static const float s_fFive = 5.0f;   // our name: GunSight's own .rdata 5.0f (0x529974, before the shell names; 0x51fcec is the pooled copy)
@@ -52,13 +52,13 @@ bool CGunSight::Select(void* p, int ammo)
     if (!gun || ammo >= m_count)
         return false;
     if (ammo < 0)
-        { ammo = gun->m_n1A0; STAB_RETV(ammo < 0, false) }   // UI-41: no current ammo
-    if (gun->m_n138[ammo * 2 + 1] <= 0)
+        { ammo = gun->m_nAmmoType; STAB_RETV(ammo < 0, false) }   // UI-41: no current ammo
+    if (gun->m_nAmmoStore[ammo * 2 + 1] <= 0)
         return false;
     for (int i = 0; i < m_count; i++)
-        ((MenuStatBmpArray*)m_items[i])->m_current = gun->m_n138[i * 2 + 1] != 0;
+        ((MenuStatBmpArray*)m_items[i])->m_current = gun->m_nAmmoStore[i * 2 + 1] != 0;
     gun->SelectAmmo(ammo);
-    int cur = gun->m_n1A0;
+    int cur = gun->m_nAmmoType;
     if (STAB_SEL(cur >= 0 && cur < m_count && m_items[cur], m_items[cur]))   // UI-41: a gun with more ammo types than buttons (m_items holds m_count)
         ((MenuStatBmpArray*)m_items[cur])->m_current = 2;
     return true;
@@ -101,10 +101,10 @@ void CGunSight::Draw(void* c, void* p)
         return;
     static sMaterial s_mat(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
     float frac;
-    if (gun->m_f184 != 0.0f)
-        frac = 1.0f - gun->m_f184 / gun->m_f180;
+    if (gun->m_fReloadLeft != 0.0f)
+        frac = 1.0f - gun->m_fReloadLeft / gun->m_fReloadTime;
     else
-        frac = (float)gun->m_n17C / gun->m_n178;
+        frac = (float)gun->m_nClipLeft / gun->m_nClipSize;
     float x = m_x - m_size;
     float y = m_gap * s_fFive + m_y - 4.0f;
     cam->BeginDrawPrimitive(&s_mat, 4, false);
@@ -114,10 +114,10 @@ void CGunSight::Draw(void* c, void* p)
     cam->EndDrawPrimitive();
     char buf[64];
     y = m_gap * 4.0f + m_y;
-    sprintf(buf, "%d", gun->m_n17C);
+    sprintf(buf, "%d", gun->m_nClipLeft);
     g_pMenuFonts->GetFont(11)->Render(cam, x, y, m_size, m_gap * 4.0f, buf, 4, 0xeeeeeeee,
                                                        1.0f, 1.0f, 0, 0, 0, 0);
-    sprintf(buf, "%d", gun->m_n138[gun->m_n1A0 * 2 + 1]);
+    sprintf(buf, "%d", gun->m_nAmmoStore[gun->m_nAmmoType * 2 + 1]);
     g_pMenuFonts->GetFont(11)->Render(cam, x, y, m_size, m_gap * 4.0f, buf, 6, 0x777777ee,
                                                        1.0f, 1.0f, 0, 0, 0, 0);
 }

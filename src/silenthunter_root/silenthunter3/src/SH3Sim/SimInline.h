@@ -18,7 +18,7 @@ inline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
 {
     if (obj) {
         sRuntimeInstance *c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+        for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
             if (c->IsKindOf(id))
                 return c;
         for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
@@ -36,7 +36,7 @@ inline sRuntimeInstance *SubFind(sObject *obj, unsigned int id)
         for (c = obj->subObjects; c; c = (sRuntimeInstance *)c->next)
             if (c->IsKindOf(id))
                 return c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+        for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
             if (c->IsKindOf(id))
                 return c;
         for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)

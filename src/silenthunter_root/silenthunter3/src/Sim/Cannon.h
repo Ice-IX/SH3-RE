@@ -19,75 +19,75 @@ class wpn_Cannon : public obj_Turret
 {
 public:
     SSimAutoList m_List;                    // +0x11C  (+0x128: the owner) in the owner's weapons list
-    int      m_n12C;                        // +0x12C  the owner's controller found by Init; its first float is set to 1 on each shot (meaning not identified)
-    int      m_n130;                        // +0x130  mode flags (vf28): bit 0 active/automatic, bit 1 manual (fire on the ordered angles)
-    int      m_n134;                        // +0x134  "type": 0 Cannon, 1 AAGun
-    int      m_n138[8];                     // +0x138  ammo_storage: (shell prototype, rounds left) for AP, HE, AA, SS
-    char    *m_p158;                        // +0x158  owned; the "barrel" object (name, then the sObject)
-    float    m_v15C[3];                     // +0x15C  the barrel's rest position
-    float    m_f168;                        // +0x168  0.5: "recoil_time" (s)
+    int      m_nOwnerCtl;                   // +0x12C  the owner's controller found by Init; its first float is set to 1 on each shot (meaning not identified)
+    int      m_nMode;                       // +0x130  mode flags (vf28): bit 0 active/automatic, bit 1 manual (fire on the ordered angles)
+    int      m_nGunType;                    // +0x134  "type": 0 Cannon, 1 AAGun
+    int      m_nAmmoStore[8];               // +0x138  ammo_storage: (shell prototype, rounds left) for AP, HE, AA, SS
+    char    *m_pGunBarrel;                  // +0x158  owned; the "barrel" object (name, then the sObject)
+    float    m_vBarrelRest[3];              // +0x15C  the barrel's rest position
+    float    m_fRecoilTime;                 // +0x168  0.5: "recoil_time" (s)
     union { int m_n16C; float m_fRecoil; }; // +0x16C  (float) the recoil countdown
-    float    m_f170;                        // +0x170  0.3: "recoil_dist" (m; scene units after Init)
-    int      m_n174;                        // +0x174  (float) the current recoil offset
-    int      m_n178;                        // +0x178  1: "clip_size"
-    int      m_n17C;                        // +0x17C  rounds left in the clip
-    float    m_f180;                        // +0x180  1: "reload_time" (s per clip)
-    float    m_f184;                        // +0x184  the reload countdown
-    char    *m_p188;                        // +0x188  owned; "anm_reload" name, then its animation controller
+    float    m_fRecoilDist;                 // +0x170  0.3: "recoil_dist" (m; scene units after Init)
+    int      m_nRecoilOfs;                  // +0x174  (float) the current recoil offset
+    int      m_nClipSize;                   // +0x178  1: "clip_size"
+    int      m_nClipLeft;                   // +0x17C  rounds left in the clip
+    float    m_fReloadTime;                 // +0x180  1: "reload_time" (s per clip)
+    float    m_fReloadLeft;                 // +0x184  the reload countdown
+    char    *m_pReloadAnim;                 // +0x188  owned; "anm_reload" name, then its animation controller
     int      m_nAmmo;                       // +0x18C  "Muzzles" count
     SCannonAmmo *m_pAmmo;                   // +0x190  owned; the muzzle positions (m; scene units after Init)
-    int      m_n194;                        // +0x194  "Fire/effect": the muzzle flash prototype
-    bool     m_b198, m_b199;                // +0x198  m_b199: drop the salvo order when the target leaves the fire sectors
-    int      m_n19C, m_n1A0, m_n1A4, m_n1A8, m_n1AC;    // +0x19C  rounds still ordered, ammo type, next muzzle, (float) shot interval, (float) interval countdown
-    float    m_f1B0, m_f1B4;                // +0x1B0  1, 1: "trav_tolerance", "elev_tolerance" (deg; rad after Init)
-    int      m_n1B8;                        // +0x1B8  (float) the tracer throttle: +0.5 s per traced shot
-    float    m_f1BC, m_f1C0;                // +0x1BC  700, 45: "shell_speed" (m/s), "Range/angle" (deg); after Init the speed in units/s and the drag coefficient
+    int      m_nMuzzleFlash;                // +0x194  "Fire/effect": the muzzle flash prototype
+    bool     m_b198, m_bDropOutOfSector;    // +0x198  m_bDropOutOfSector: drop the salvo order when the target leaves the fire sectors
+    int      m_nRoundsOrdered, m_nAmmoType, m_nNextMuzzle, m_nShotInterval, m_nShotWait; // +0x19C  rounds still ordered, ammo type, next muzzle, (float) shot interval, (float) interval countdown
+    float    m_fTravTol, m_fElevTol;        // +0x1B0  1, 1: "trav_tolerance", "elev_tolerance" (deg; rad after Init)
+    int      m_nTracerWait;                 // +0x1B8  (float) the tracer throttle: +0.5 s per traced shot
+    float    m_fShellSpeed, m_f1C0;         // +0x1BC  700, 45: "shell_speed" (m/s), "Range/angle" (deg); after Init the speed in units/s and the drag coefficient
     union { int m_n1C4; float m_fFuze; };   // +0x1C4  the fuse distance given to the shells (SetFuze; 0 = none)
-    float    m_f1C8;                        // +0x1C8  "Range/range" (m)
-    float    m_v1CC[3], m_v1D8[3], m_v1E4[3];   // +0x1CC  the target point (m, world), its velocity, an aim offset
+    float    m_fMaxRange;                   // +0x1C8  "Range/range" (m)
+    float    m_vTarget[3], m_vTargetVel[3], m_vAimOffset[3]; // +0x1CC  the target point (m, world), its velocity, an aim offset
 
     // Fire one round of `type` from `barrel` (0x1000dd10; 6 callers).   // our name
     CSimAmmo *Shoot(int barrel, int type, float *dir, float speed, bool first);
 
     wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
     {
-        m_n12C = 0;
+        m_nOwnerCtl = 0;
         m_List.m_nC = (int)this;
-        m_fC4 = -4.0f;
-        m_fC8 = 45.0f;
-        m_n134 = 0;
-        memset(m_n138, 0, sizeof(m_n138));
-        m_p158 = 0;
-        m_f168 = 0.5f;
+        m_fElevMin = -4.0f;
+        m_fElevMax = 45.0f;
+        m_nGunType = 0;
+        memset(m_nAmmoStore, 0, sizeof(m_nAmmoStore));
+        m_pGunBarrel = 0;
+        m_fRecoilTime = 0.5f;
         m_n16C = 0;
-        m_f170 = 0.3f;
-        m_n174 = 0;
-        m_n17C = 0;
-        m_n178 = 1;
-        m_f180 = 1.0f;
-        m_f184 = 0;
-        m_p188 = 0;
+        m_fRecoilDist = 0.3f;
+        m_nRecoilOfs = 0;
+        m_nClipLeft = 0;
+        m_nClipSize = 1;
+        m_fReloadTime = 1.0f;
+        m_fReloadLeft = 0;
+        m_pReloadAnim = 0;
         m_nAmmo = 1;
         m_pAmmo = (SCannonAmmo *)EngAlloc(12, 0, 0);
         memset(m_pAmmo, 0, 12);
-        m_n194 = 0;
-        m_n1A4 = 0;
-        m_n19C = 0;
-        m_n1A0 = 0;
-        m_n1AC = 0;
-        m_n1A8 = 0;
-        m_f1B0 = m_f1B4 = 1.0f;
+        m_nMuzzleFlash = 0;
+        m_nNextMuzzle = 0;
+        m_nRoundsOrdered = 0;
+        m_nAmmoType = 0;
+        m_nShotWait = 0;
+        m_nShotInterval = 0;
+        m_fTravTol = m_fElevTol = 1.0f;
         m_n1C4 = 0;
-        m_f1C8 = 0;
+        m_fMaxRange = 0;
         m_b198 = false;
-        m_n1B8 = 0;
-        m_f1BC = 700.0f;
+        m_nTracerWait = 0;
+        m_fShellSpeed = 700.0f;
         m_f1C0 = 45.0f;
-        m_b199 = true;
-        m_v1CC[0] = m_v1CC[1] = m_v1CC[2] = 0;
-        m_v1D8[0] = m_v1D8[1] = m_v1D8[2] = 0;
-        m_v1E4[0] = m_v1E4[1] = m_v1E4[2] = 0;
-        m_n130 = 1;
+        m_bDropOutOfSector = true;
+        m_vTarget[0] = m_vTarget[1] = m_vTarget[2] = 0;
+        m_vTargetVel[0] = m_vTargetVel[1] = m_vTargetVel[2] = 0;
+        m_vAimOffset[0] = m_vAimOffset[1] = m_vAimOffset[2] = 0;
+        m_nMode = 1;
     }
     wpn_Cannon(wpn_Cannon &other);                                         // 0x1000ce40
     virtual ~wpn_Cannon();                                                 // 0x1000d060, ??_G 0x1000ce20

@@ -24,11 +24,11 @@ void CPageSettingsMenu::SaveScrollOrigin()
     STAB_DO(if (m_highlight) m_highlight->m_state = 0) STAB_ORIG(m_highlight->m_state = 0)   // GB-15
     m_gameplay = FindByID(0x5000024, 0, 0);
     STAB_DO(if (m_gameplay) ((MenuButton*)m_gameplay)->m_124 = 13) STAB_ORIG(((MenuButton*)m_gameplay)->m_124 = 13)   // GB-15
-    m_10c = FindByID(0x500000a, 0, 0);
-    STAB_DO(if (m_10c) ((MenuButton*)m_10c)->m_124 = 13) STAB_ORIG(((MenuButton*)m_10c)->m_124 = 13)   // GB-15
+    m_videoButton = FindByID(0x500000a, 0, 0);
+    STAB_DO(if (m_videoButton) ((MenuButton*)m_videoButton)->m_124 = 13) STAB_ORIG(((MenuButton*)m_videoButton)->m_124 = 13)   // GB-15
     m_title = FindByID(0x5000009, 0, 0);
     m_214 = FindByID(0x5000008, 0, 0);
-    LinkMenuItemsV(3, true, m_gameplay, m_10c, m_back);
+    LinkMenuItemsV(3, true, m_gameplay, m_videoButton, m_back);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -75,7 +75,7 @@ void CPageSettingsMenu::Refresh()
 void CPageSettingsMenu::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x5000000;
+    g_pGame->m_returnPage = 0x5000000;
     STAB_DO(if (m_highlight) m_highlight->m_state = 0) STAB_ORIG(m_highlight->m_state = 0)   // GB-15
     sRuntimeInstance* game = FindGameObjectL(0x62000000);
     ForeTitle(game)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)

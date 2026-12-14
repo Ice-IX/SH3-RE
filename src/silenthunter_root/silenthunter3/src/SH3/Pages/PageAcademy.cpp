@@ -23,11 +23,11 @@ class CLogText; void DrawLogText(void* cam, int page, int pages, MenuItem* item,
 CPageAcademy::CPageAcademy(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x19000000)
 {
-    m_110 = 0;
-    m_10c = 0;
-    m_108 = 0;
+    m_logStamp = 0;
+    m_curPage = 0;
+    m_nPages = 0;
     m_log = 0;
-    m_3c0 = 0;
+    m_logCount = 0;
     m_3bc = 0;
     m_text[0] = 0;
     m_escPage = 0x0b000000;
@@ -41,19 +41,19 @@ void CPageAcademy::SaveScrollOrigin()
     m_backHighlight = FindByID(0x1900001d, NULL, false);
     m_backHighlight->m_state = 0;
     m_32c = FindByID(0x19000008, NULL, false);
-    m_324 = (MenuStatBmpArray*)FindByID(0x19000001, NULL, false);
+    m_pPageImage = (MenuStatBmpArray*)FindByID(0x19000001, NULL, false);
     m_textItem = FindByID(0x19000007, NULL, false);
     m_textItem->m_text = NULL;
     m_title = FindByID(0x19000006, NULL, false);
     m_titleText[0] = 0;
     m_title->m_text = m_titleText;
-    m_350 = (MenuListBox*)FindByID(0x19000005, NULL, false);
+    m_pCourseList = (MenuListBox*)FindByID(0x19000005, NULL, false);
     m_prev = (MenuControl*)FindByID(0x19000003, NULL, false);
     m_next = (MenuControl*)FindByID(0x19000009, NULL, false);
     m_mission = (MenuCheckBox*)FindByID(0x1900000a, NULL, false);
     m_video = (MenuCheckBox*)FindByID(0x19000004, NULL, false);
     m_mission->m_checked = true;
-    m_114 = false;
+    m_bVideo = false;
     m_340 = FindByID(0x1900000e, NULL, false);
     m_344 = FindByID(0x1900000d, NULL, false);
     LinkMenuItemsH(3, true, m_mission, m_video, m_344);
@@ -79,8 +79,8 @@ void CPageAcademy::LoadPageImages(int course)
     sprintf(section, "PageImg");
     sprintf(key, "Nb");
     int n = cfg->GetPrivateProfileInt(section, key, -1);
-    m_324->Free();
-    m_324->Alloc(n);
+    m_pPageImage->Free();
+    m_pPageImage->Alloc(n);
     for (int i = 0; i < n; i++) {
         sprintf(key, "Mat%d", i);
         cfg->GetPrivateProfileString(section, key, "", file, 0xff);
@@ -94,7 +94,7 @@ void CPageAcademy::LoadPageImages(int course)
         } else {
             sscanf(crop, "%g,%g,%g,%g", &uv[0], &uv[1], &uv[2], &uv[3]);
         }
-        m_324->SetBitmapChecked(i, file, 1, 5, -2, uv[0], uv[1], uv[2], uv[3]);
+        m_pPageImage->SetBitmapChecked(i, file, 1, 5, -2, uv[0], uv[1], uv[2], uv[3]);
     }
 }
 
@@ -113,7 +113,7 @@ void CPageAcademy::FillCourseList(int course)
     }
     do {
         if ((fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") && strcmp(fd.name, ".."))
-            m_350->AddItem(fd.name);
+            m_pCourseList->AddItem(fd.name);
     } while (_findnext(h, &fd) == 0);
     _findclose(h);
 }
@@ -123,7 +123,7 @@ void CPageAcademy::Draw(void* cam)
 {
     if (m_state == 1) {
         MenuGroup::Draw(cam);
-        DrawLogText(cam, m_10c, m_108, m_textItem, m_log, m_text);
+        DrawLogText(cam, m_curPage, m_nPages, m_textItem, m_log, m_text);
     }
 }
 
@@ -133,8 +133,8 @@ void CPageAcademy::Action(float dt)
 {
     MenuPage::Action(dt);
     if (m_state == 1) {
-        m_mission->m_checked = !m_114;
-        m_video->m_checked = m_114;
+        m_mission->m_checked = !m_bVideo;
+        m_video->m_checked = m_bVideo;
         for (int i = 0; i < 2; i++)
             if ((&m_mission)[i]->m_checked == true)
                 (&m_mission)[i]->m_focusable = 3;
@@ -212,7 +212,7 @@ bool CPageAcademy::StartExam(int course)
     char names[5][50] = {"Navigation", "Naval Artillery", "Flak Artillery", "Torpedoes", "Convoy Attack"};
     char path[0x100];
     sprintf(path, "data/NavalAcademy/%s/%s%s/%s.mis", names[g_pGame->m_sim->m_gameInfo->m_examIdx], m_course,
-            ((CListBoxH*)m_350)->ItemAt(m_350->m_sel), ((CListBoxH*)m_350)->ItemAt(m_350->m_sel));
+            ((CListBoxH*)m_pCourseList)->ItemAt(m_pCourseList->m_sel), ((CListBoxH*)m_pCourseList)->ItemAt(m_pCourseList->m_sel));
     strcpy(g_customMission, path);
     PrepareCareerStart();
     return CheckCareerStart() ? true : false;
@@ -232,11 +232,11 @@ int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
     case BUTTON_CHECKED:
         switch (id) {
         case 0x1900000a:
-            m_114 = false;
+            m_bVideo = false;
             g_examPassed[g_pGame->m_sim->m_gameInfo->m_examIdx] = false;
             break;
         case 0x19000004:
-            m_114 = true;
+            m_bVideo = true;
             g_examPassed[g_pGame->m_sim->m_gameInfo->m_examIdx] = true;
             break;
         }
@@ -247,35 +247,35 @@ int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
             Open(0x0b000000, 0);
             break;
         case 0x19000003:
-            if (m_10c > 0)
-                m_10c--;
-            m_324->m_current = m_10c;
-            if (m_10c == 0)
+            if (m_curPage > 0)
+                m_curPage--;
+            m_pPageImage->m_current = m_curPage;
+            if (m_curPage == 0)
                 m_prev->m_focusable = 0;
             m_next->m_focusable = 1;
             break;
         case 0x19000009: {
-            if (m_10c < m_108 - 1)
-                m_10c++;
-            if (m_10c == m_108 - 1)
+            if (m_curPage < m_nPages - 1)
+                m_curPage++;
+            if (m_curPage == m_nPages - 1)
                 m_next->m_focusable = 0;
             m_prev->m_focusable = 1;
-            m_324->m_current = m_10c;
+            m_pPageImage->m_current = m_curPage;
             break;
         }
         case 0x1900000d: {
             CMisUnitsConfig::SNetSlots* s = &g_pGame->m_sim->m_units->m_net;
             s->m_n2c24 = 0;
             s->m_nMaxPlayers = 1;
-            s->m_n2c20 = 0;
+            s->m_nServerSlot = 0;
             s->m_nLocalSlot = 0;
-            if (m_350->m_numItems != 0 && StartExam(g_pGame->m_sim->m_gameInfo->m_examIdx))
+            if (m_pCourseList->m_numItems != 0 && StartExam(g_pGame->m_sim->m_gameInfo->m_examIdx))
                 Open(0x6b000000, 0);
             break;
         }
         case 0x1900000e:
             sprintf(path, "data/NavalAcademy/%s/%s%s/%s.wmv", names[g_pGame->m_sim->m_gameInfo->m_examIdx],
-                    m_course, m_350->GetItem(m_350->m_sel), m_350->GetItem(m_350->m_sel));
+                    m_course, m_pCourseList->GetItem(m_pCourseList->m_sel), m_pCourseList->GetItem(m_pCourseList->m_sel));
             ShellExecuteA(NULL, "open", path, NULL, NULL, SW_SHOWDEFAULT);   // logic fix: sh3.exe 0x46eab0 push 0xa
             break;
         }
@@ -309,8 +309,8 @@ void CPageAcademy::ResetAlpha()
     MenuPage::ResetAlpha();
     (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;
     m_backHighlight->m_state = 0;
-    m_350->Clear();
-    g_pGame->m_7a0 = 0x19000000;
+    m_pCourseList->Clear();
+    g_pGame->m_returnPage = 0x19000000;
     int grade;
     if (g_AcademyResults[g_pGame->m_sim->m_gameInfo->m_examIdx] == -1.0f)
         grade = 0;
@@ -318,7 +318,7 @@ void CPageAcademy::ResetAlpha()
         grade = g_pGame->m_sim->m_gameInfo->GetExamGrade(g_pGame->m_sim->m_gameInfo->m_examIdx);
     char* fmt = g_MenuStrings.GetString(0x591);
     STAB_DO(char* s_ = g_MenuStrings.GetString(grade + 0x582); StabFmtCut(m_titleText, sizeof(m_titleText), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(m_titleText, fmt, g_MenuStrings.GetString(grade + 0x582)))   // UI-12
-    m_114 = g_examPassed[g_pGame->m_sim->m_gameInfo->m_examIdx];
+    m_bVideo = g_examPassed[g_pGame->m_sim->m_gameInfo->m_examIdx];
     char names[5][50] = {"Navigation", "Naval Artillery", "Flak Artillery", "Torpedoes", "Convoy Attack"};
     char key[20];
     char path[0x100];
@@ -335,16 +335,16 @@ void CPageAcademy::ResetAlpha()
     log->~CLogbook();
     ((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.Load(path, true);
     m_log = (CLogText*)((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.m_pFirst;
-    m_3c0 = ((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.m_nCount;
+    m_logCount = ((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.m_nCount;
     g_gameMode = 2;
     LoadPageImages(g_pGame->m_sim->m_gameInfo->m_examIdx);
-    InitLogText(&m_110, m_3c0, &m_10c, m_log, m_textItem, m_text, &m_108);
-    m_324->m_current = m_10c;
-    if (m_10c == 0)
+    InitLogText(&m_logStamp, m_logCount, &m_curPage, m_log, m_textItem, m_text, &m_nPages);
+    m_pPageImage->m_current = m_curPage;
+    if (m_curPage == 0)
         m_prev->m_focusable = 0;
     else
         m_prev->m_focusable = 1;
-    if (m_10c == m_108 - 1)
+    if (m_curPage == m_nPages - 1)
         m_next->m_focusable = 0;
     else
         m_next->m_focusable = 1;

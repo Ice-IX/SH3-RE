@@ -380,7 +380,7 @@ void BirdCtrl::Action(float dt)
                 m_pBirdObj[i] = (sObject *)bird->Clone();
                 m_pBirdObj[i]->ChangeParent(((sObject *)target)->parent, true);
                 m_pBirdObj[i]->visible = false;
-                m_pBirdObj[i]->_unk_0xb0 = 0;
+                m_pBirdObj[i]->inView = 0;
             }
         }
         m_pSound = (sVirtual *)((sObject *)target)->controllers->FindByID(0, 0x382A769F, 0);
@@ -408,7 +408,7 @@ void BirdCtrl::Action(float dt)
             VecCopy(m_Goal, BIRD_PLAYER()->local.t);
             for (i = 0; i < BIRD_COUNT; i++) {
                 m_pBirdObj[i]->visible = true;
-                m_pBirdObj[i]->_unk_0xb0 = 1;
+                m_pBirdObj[i]->inView = 1;
             }
         }
     }
@@ -424,7 +424,7 @@ void BirdCtrl::Action(float dt)
         }
         for (i = 0; i < BIRD_COUNT; i++) {
             m_pBirdObj[i]->visible = false;
-            m_pBirdObj[i]->_unk_0xb0 = 0;
+            m_pBirdObj[i]->inView = 0;
         }
         m_bActive = false;
         if (m_pSound)

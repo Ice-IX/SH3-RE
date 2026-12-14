@@ -29,20 +29,20 @@ public:
     bool StepClass(int dir);                    // 0x47a7e0
     void ShowContact(sUnitContact* c);  // 0x47a880 (name invented; called by Menu/PeriscopePage.cpp)
 
-    int m_108;                      // +0x108  number of sides
-    int m_10c;                      // +0x10c  current side (m_108: merchants)
+    int m_nSides;                   // +0x108  number of sides
+    int m_curSide;                  // +0x10c  current side (m_nSides: merchants)
     CCountry** m_classes;           // +0x110  (EngAlloc'ed)
     CPlatform* m_shown;             // +0x114  class shown
-    int m_118;                      // +0x118  its index in the current list
+    int m_shownIdx;                 // +0x118  its index in the current list
     int m_pageSize;                 // +0x11c  6  (despite the name: segments of the length scale)
-    int m_120;                      // +0x120  0x32  metres per scale segment
-    float m_124, m_128, m_12c, m_130;   // +0x124  silhouette box (x, y, w, h)
+    int m_metresPerSegment;         // +0x120  0x32  metres per scale segment
+    float m_silX, m_silY, m_silW, m_silH; // +0x124  silhouette box (x, y, w, h)
     MenuItem* m_134;                // +0x134  0x25050000
     MenuItem* m_138;                // +0x138  0x25040006
     MenuItem* m_13c;                // +0x13c  0x25020000
     MenuItem* m_140;                // +0x140  0x25020001
     MenuItem* m_144;                // +0x144  0x25060003
-    CZonesProps* m_148; char m_data[6][16];  // +0x148 the compartment names; +0x14c "0"
+    CZonesProps* m_pZonesProps; char m_data[6][16]; // +0x148 the compartment names; +0x14c "0"
     bool m_1ac;                     // +0x1ac
 };
 

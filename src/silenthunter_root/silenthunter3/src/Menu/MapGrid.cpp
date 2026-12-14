@@ -773,7 +773,7 @@ void CMapGrid::DrawSquare(float x0, float y0, float x1, float y1)
     DrawGridLine(x1, y0, x1, y1);
     DrawGridLine(x1, y1, x0, y1);
     DrawGridLine(x0, y1, x0, y0);
-    if (m_24)
+    if (m_subGrid)
         DrawSubGrid(9, 3, 3, 9, 3, 3, x0, y0, x1, y1, 0, 0, 0, 0);
 }
 
@@ -1083,7 +1083,7 @@ inline CMapGrid::CMapGrid()
     m_colors[1] = 0x32805a8c;
     m_colors[2] = 0x3c8a6450;
     m_colors[3] = 0x32805a8c;
-    m_24 = true;
+    m_subGrid = true;
     m_25 = true;
     m_prefix[0] = 0;
     m_prefix[1] = 0;
@@ -1310,7 +1310,7 @@ void CMapGrid::DrawPart_49d200()
     GridLineTo(-15.1f, 34.8f);
     GridLineTo(-24.7f, 34.8f);
     GridLineTo(-24.7f, 42.9f);
-    if (m_24)
+    if (m_subGrid)
         DrawSubGrid(8, 3, 2, 9, 3, 3, -24.56f, 42.9f, -15.1f, 34.8f, 0, 0, 0, 0);
 }
 
@@ -1325,7 +1325,7 @@ void CMapGrid::DrawPart_49d320()
     GridLineTo(3.0f, 34.8f);
     GridLineTo(-4.3f, 34.8f);
     GridLineTo(-4.3f, 42.9f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(6, 3, 3, 9, 3, 3, -4.3f, 42.9f, 3.0f, 34.8f, 0, 1, 0, 0);
         DrawSubGrid(3, 3, 3, 9, 3, 3, 3.0f, 43.8f, 6.5f, 35.7f, 0, 0, 0, 0);
     }
@@ -1342,7 +1342,7 @@ void CMapGrid::DrawPart_49d570()
     GridLineTo(6.5f, 44.7f);
     GridLineTo(10.1f, 44.7f);
     GridLineTo(10.1f, 45.6f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(3, 3, 3, 9, 3, 3, 6.5f, 44.7f, 10.1f, 36.6f, 0, 1, 0, 0);
         DrawSubGrid(6, 3, 3, 9, 3, 3, 10.1f, 45.6f, 17.3f, 37.5f, 0, 0, 0, 0);
     }
@@ -1355,7 +1355,7 @@ void CMapGrid::DrawPart_49d7c0()
     GridLineTo(28.1f, 37.5f);
     GridLineTo(17.3f, 37.5f);
     GridLineTo(17.3f, 45.6f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(9, 3, 3, 9, 3, 3, 17.3f, 45.6f, 28.1f, 37.5f, 0, 0, 0, 0);
     }
 }
@@ -1369,7 +1369,7 @@ void CMapGrid::DrawPart_49d8e0()
     GridLineTo(6.5f, 36.6f);
     GridLineTo(10.1f, 36.6f);
     GridLineTo(10.1f, 37.5f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(3, 3, 3, 8, 3, 2, 6.5f, 36.6f, 10.1f, 29.4f, 0, 1, 0, 0);
         DrawSubGrid(6, 3, 3, 9, 3, 3, 10.1f, 37.5f, 17.3f, 29.4f, 0, 0, 0, 0);
     }
@@ -1382,7 +1382,7 @@ void CMapGrid::DrawPart_49dab0()
     GridLineTo(28.1f, 29.4f);
     GridLineTo(17.3f, 29.4f);
     GridLineTo(17.3f, 37.5f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(9, 3, 3, 9, 3, 3, 17.3f, 37.5f, 28.1f, 29.4f, 0, 0, 0, 0);
     }
 }
@@ -1402,7 +1402,7 @@ void CMapGrid::DrawPart_49dbd0()
     GridLineTo(-0.7f, 42.9f);
     GridLineTo(-11.5f, 42.9f);
     GridLineTo(-11.5f, 51.0f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(6, 3, 3, 3, 3, 3, -11.5f, 51.0f, -2.5f, 48.3f, 0, 1, 0, 1);
         DrawSubGrid(3, 3, 3, 3, 3, 3, -11.5f, 48.3f, -7.0f, 45.6f, 0, 1, 0, 1);
         DrawSubGrid(4, 2, 2, 3, 3, 3, -7.0f, 48.3f, -1.0f, 45.6f, 0, 1, 0, 1);
@@ -1427,7 +1427,7 @@ void CMapGrid::DrawPart_49e020()
     GridLineTo(-67.0f, 56.4f);
     GridLineTo(-69.5f, 56.4f);
     GridLineTo(-69.5f, 59.1f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(9, 3, 3, 3, 3, 3, -69.5f, 59.1f, -53.5f, 56.4f, 0, 0, 0, 1);
         DrawSubGrid(9, 3, 3, 6, 3, 3, -67.0f, 56.4f, -53.5f, 51.0f, 0, 0, 0, 0);
     }
@@ -1442,7 +1442,7 @@ void CMapGrid::DrawPart_49e1f0()
     GridLineTo(-4e+01f, 51.0f);
     GridLineTo(-53.5f, 51.0f);
     GridLineTo(-53.5f, 59.1f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(9, 3, 3, 3, 3, 3, -53.5f, 59.1f, -37.2f, 56.4f, 0, 0, 0, 1);
         DrawSubGrid(9, 3, 3, 6, 3, 3, -53.5f, 56.4f, -4e+01f, 51.0f, 0, 0, 0, 0);
     }
@@ -1457,7 +1457,7 @@ void CMapGrid::DrawPart_49e3c0()
     GridLineTo(-4e+01f, 56.4f);
     GridLineTo(-37.2f, 56.4f);
     GridLineTo(-37.2f, 60.9f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(6, 2, 2, 5, 5, 5, -37.2f, 60.9f, -26.5f, 56.4f, 0, 0, 0, 1);
         DrawSubGrid(9, 3, 3, 6, 3, 3, -4e+01f, 56.4f, -26.5f, 51.0f, 0, 0, 0, 0);
     }
@@ -1472,7 +1472,7 @@ void CMapGrid::DrawPart_49e590()
     GridLineTo(-16.0f, 51.0f);
     GridLineTo(-26.5f, 51.0f);
     GridLineTo(-26.5f, 60.9f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(6, 2, 2, 5, 5, 5, -26.5f, 60.9f, -15.5f, 56.4f, 0, 0, 0, 1);
         DrawSubGrid(4, 2, 2, 6, 3, 3, -26.5f, 56.4f, -20.5f, 51.0f, 0, 1, 0, 0);
         DrawSubGrid(3, 3, 3, 6, 3, 3, -20.5f, 56.4f, -16.0f, 51.0f, 0, 0, 0, 0);
@@ -1492,7 +1492,7 @@ void CMapGrid::DrawPart_49e790()
     GridLineTo(-16.0f, 56.4f);
     GridLineTo(-15.5f, 56.4f);
     GridLineTo(-15.5f, 60.9f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(6, 2, 2, 5, 5, 5, -15.5f, 60.9f, -5.0f, 56.4f, 0, 0, 0, 1);
         DrawSubGrid(8, 3, 3, 1, 1, 1, -16.0f, 56.4f, -4.0f, 55.5f, 0, 0, 1, 0);
         DrawSubGrid(9, 3, 3, 2, 2, 0, -16.0f, 55.5f, -2.5f, 53.7f, 0, 0, 1, 0);
@@ -1515,7 +1515,7 @@ void CMapGrid::DrawPart_49eac0()
     GridLineTo(-4.0f, 56.4f);
     GridLineTo(-5.0f, 56.4f);
     GridLineTo(-5.0f, 60.9f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(2, 2, 2, 5, 5, 5, -5.0f, 60.9f, -1.37f, 56.4f, 0, 1, 0, 1);
         DrawSubGrid(5, 0, 0, 2, 2, 2, -1.37f, 60.9f, 7.7f, 59.1f, 0, 0, 0, 1);
         DrawSubGrid(6, 3, 3, 3, 3, 3, -1.37f, 59.1f, 9.5f, 56.4f, 0, 0, 0, 1);
@@ -1539,7 +1539,7 @@ void CMapGrid::DrawPart_49eec0()
     GridLineTo(9.5f, 59.1f);
     GridLineTo(7.7f, 59.1f);
     GridLineTo(7.7f, 60.9f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(9, 4, 4, 2, 2, 2, 7.7f, 60.9f, 23.9f, 59.1f, 0, 0, 0, 1);
         DrawSubGrid(8, 3, 3, 3, 3, 3, 9.5f, 59.1f, 23.9f, 56.4f, 0, 0, 0, 1);
         m_color = m_colors[1];
@@ -1571,7 +1571,7 @@ void CMapGrid::DrawPart_49f340()
     GridLineTo(-44.5f, 66.3f);
     GridLineTo(-37.7f, 66.3f);
     GridLineTo(-37.7f, 67.2f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(6, 3, 3, 1, 0, 0, -37.7f, 67.2f, -24.2f, 66.3f, 0, 0, 0, 1);
         DrawSubGrid(9, 3, 3, 6, 3, 3, -44.5f, 66.3f, -24.2f, 60.9f, 0, 0, 0, 0);
         DrawSubGrid(4, 0, 0, 2, 0, 0, -44.5f, 60.9f, -37.2f, 59.1f, 0, 0, 1, 0);
@@ -1585,7 +1585,7 @@ void CMapGrid::DrawPart_49f5c0()
     GridLineTo(-4.0f, 60.9f);
     GridLineTo(-24.2f, 60.9f);
     GridLineTo(-24.2f, 67.2f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(9, 3, 3, 7, 3, 1, -24.2f, 67.2f, -4.0f, 60.9f, 0, 0, 0, 0);
     }
 }
@@ -1597,7 +1597,7 @@ void CMapGrid::DrawPart_49f6e0()
     GridLineTo(16.2f, 60.9f);
     GridLineTo(-4.0f, 60.9f);
     GridLineTo(-4.0f, 67.2f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(9, 3, 3, 7, 3, 1, -4.0f, 67.2f, 16.2f, 60.9f, 0, 0, 0, 0);
     }
 }
@@ -1609,7 +1609,7 @@ void CMapGrid::DrawPart_49f800()
     GridLineTo(36.45f, 60.9f);
     GridLineTo(16.2f, 60.9f);
     GridLineTo(16.2f, 67.2f);
-    if (m_24) {
+    if (m_subGrid) {
         DrawSubGrid(9, 3, 3, 7, 3, 1, 16.2f, 67.2f, 36.45f, 60.9f, 0, 0, 0, 0);
     }
 }

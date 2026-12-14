@@ -35,7 +35,7 @@ public:
     void DrawPlayerNames(sCamera* cam);                              // 0x44ca50
     void LoadGame();                                                 // 0x44ccc0
 
-    int m_108;                  // +0x108  the command panel's page manager (MenuCmd; panel query 0x736dc21a)
-    bool m_10c, m_10d, m_10e, m_10f;    // +0x10c end-of-game command sent (multiplayer), +0x10d waiting at the start barrier, +0x10e barrier set up, +0x10f "connection lost" shown
-    int m_110;                  // +0x110  report flags object (library 0x2ab52f64), fetched once
+    int m_cmdPageMgr;           // +0x108  the command panel's page manager (MenuCmd; panel query 0x736dc21a)
+    bool m_endCmdSent, m_waitingBarrier, m_barrierSetUp, m_connLostShown; // +0x10c end-of-game command sent (multiplayer), +0x10d waiting at the start barrier, +0x10e barrier set up, +0x10f "connection lost" shown
+    int m_reportFlags;          // +0x110  report flags object (library 0x2ab52f64), fetched once
 };

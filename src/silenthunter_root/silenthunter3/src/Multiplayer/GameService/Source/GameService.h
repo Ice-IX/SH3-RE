@@ -36,23 +36,23 @@ public:
     void         *m_pServer;        // +0x44
     CGSAddress  m_TimerA;         // +0x48
     CGSAddress  m_TimerB;         // +0x74
-    bool          m_bA0;            // +0xA0
+    bool          m_bUdpAddr;       // +0xA0 the UDP address is set (OnUdpAddress)
     char         *m_pSendBuf;       // +0xA4
     SByteFifo    *m_pSendFifo;      // +0xA8
     char         *m_pRecvBuf;       // +0xAC
     SByteFifo    *m_pRecvFifo;      // +0xB0
-    int           m_nB4;            // +0xB4
-    int           m_nB8;            // +0xB8
+    int           m_nState;         // +0xB4 the connection state (above)
+    int           m_nLastState;     // +0xB8 the last non-zero state
     short         m_nId;            // +0xBC
     char          m_Name[0x12];     // +0xBE
-    int           m_nD0;            // +0xD0
-    int           m_nD4;            // +0xD4
-    int           m_D8[16];         // +0xD8
+    int           m_nLastRecv;      // +0xD0 the time of the last message received
+    int           m_nCreated;       // +0xD4 the creation time
+    int           m_Info[16];       // +0xD8 SetInfo's block
     SPlayerStats  m_Stats;          // +0x118
     CSimpleCrypt  m_QueueA;         // +0x128
     CSimpleCrypt  m_QueueB;         // +0x374
     CSimpleCrypt  m_QueueC;         // +0x5C0
-    bool          m_b80C;           // +0x80C
+    bool          m_bSpectator;     // +0x80C a spectator
     char          _pad80D[3];
 
     ServerPlayer(short id, int unused, void *server, int param);

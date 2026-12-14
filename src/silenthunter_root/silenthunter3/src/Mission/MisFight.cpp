@@ -258,8 +258,8 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
                                                  (EUnitSide)base->m_nSide, (EUnitCommander)0, -1, (ECargoType)-1,
                                                  to.m_dX + stepX, to.m_dZ + stepZ, from.m_fY, 0.0f,
                                                  def->m_fMaxSpeed * 0.8f, 1500, (ECrewRating)base->m_nCrewRating);
-        u->m_ba0 = true;
-        u->m_bb4 = false;
+        u->m_bDeleteOnLastWaypoint = true;
+        u->m_bEvolveFromEntryDate = false;
         u->m_nDate = m_nDate;
         g_pSim->m_mission->AddUnit(u);
         u->AddWaypoint(to.m_dX, to.m_dZ, 100.0f, u->m_waypoints.m_size, u);

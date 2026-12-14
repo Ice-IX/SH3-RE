@@ -256,7 +256,7 @@ void CMissionEngine::EvolveUnit(CUnit *unit, double dt)
             unit->m_pGroup->OffsetGroupUnitsPos(dx, dz, dy);
         else
             unit->OffsetWithMeters(dx, dz, dy);
-        if (unit->m_nCurWaypoint == unit->m_waypoints.size() - 1 && unit->m_ba0)
+        if (unit->m_nCurWaypoint == unit->m_waypoints.size() - 1 && unit->m_bDeleteOnLastWaypoint)
         {   // DeleteOnLastWaypoint (written out a second time, as in the original)
             if (unit->m_pGroup)
             {
@@ -454,7 +454,7 @@ void CMissionEngine::DoInitialEvolve()
         CUnit *unit = m_pMission->m_units[i];
         unit->UpdateRandomWaypoints();
         unit->RandomizeWithDistance(unit->m_fRandomRadius);
-        if (unit->m_bb4 && InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime)) {
+        if (unit->m_bEvolveFromEntryDate && InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime)) {
             long before = m_pMission->m_units.size();
             EvolveUnit(unit, MinutesBetweenDates(unit->m_nEntryDate, unit->m_nEntryTime, m_nDate, m_nTime) * 60);
             MIS28_STEP_BACK(m_pMission->m_units, before, i);   // MIS-28: removed at its last waypoint
@@ -466,7 +466,7 @@ void CMissionEngine::DoInitialEvolve()
         CUnit *unit = group->m_pLeader; STAB_DO(if (!unit) continue)   // MIS-08: a leaderless group is not evolved (EvolveGroup skips it too)
         unit->UpdateRandomWaypoints();
         unit->RandomizeWithDistance(unit->m_fRandomRadius);
-        if (unit->m_bb4 && InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime))
+        if (unit->m_bEvolveFromEntryDate && InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime))
         {
             long minutes = MinutesBetweenDates(unit->m_nEntryDate, unit->m_nEntryTime, m_nDate, m_nTime);
             long before = m_pMission->m_groups.size();

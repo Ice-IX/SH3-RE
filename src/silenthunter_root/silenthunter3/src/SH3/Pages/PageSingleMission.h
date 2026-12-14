@@ -32,6 +32,6 @@ public:
     MenuItem* m_2840;               // +0x2840  0x66000009
     MenuItem* m_realism;            // +0x2844  0x6600000a
     char m_realismText[0x34];       // +0x2848
-    MenuItem* m_287c;               // +0x287c  0x6600000b
+    MenuItem* m_realismButton;      // +0x287c  0x6600000b
     char m_path[0x104];             // +0x2880  data/SingleMissions/<language>/
 };

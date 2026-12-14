@@ -45,16 +45,16 @@ public:
 
     unsigned int m_dwColor40, m_dwColor44;  // +0x40 (0xFFFFFFFF), +0x44: shader constants c11, c10 (colours)
     float   m_vDir48[3];            // +0x48  a direction, rotated into the object space (c9)
-    int     m_n54;                  // +0x54  1
+    int     m_nTimeScale;           // +0x54  1: time compression (SEnvMgr)
     float   m_vWindDir[2];          // +0x58  sin/cos of the wind heading
-    float   m_f60;                  // +0x60
+    float   m_fWindSpeed;           // +0x60  m/s (SEnvMgr's current wind)
     float   m_fWindHeading;         // +0x64  degrees
     int     m_nChangeToWeather;     // +0x68  "ChangeToWeather"
     float   m_fTilingFactor;        // +0x6C  "CloudsTilingFactor"
     float   m_f70;                  // +0x70
     float   m_f74;                  // +0x74  0.9
     float   m_f78;                  // +0x78  0.95
-    float   m_f7c;                  // +0x7C  0.5
+    float   m_fRainDarkening;       // +0x7C  0.5: the rain darkening (0..0.5, c8.w)
     int     m_nCurrentWeather;      // +0x80  "CurrentWeather"
     char    m_szTransitionTexture[0x20];    // +0x84  "CloudsTransitionTextureName"
     char    m_szTextures[3][0x20];  // +0xA4  "CloudTextures"
@@ -67,13 +67,13 @@ public:
     sTexture *m_pTransitionTexture; // +0x144
     float   m_fScrollU;             // +0x148 texture scroll by the wind, wrapped to 0..1
     float   m_fScrollV;             // +0x14C
-    float   m_f150;                 // +0x150 angle of the scroll axes
+    float   m_fScrollAngle;         // +0x150 angle of the scroll axes
     bool    m_bChanging;            // +0x154 weather transition in progress
     int     m_nFromWeather;         // +0x158
     int     m_nToWeather;           // +0x15C
     float   m_fTransition;          // +0x160 0..1 between the current and the upcoming weather
     float   m_fWindAngle;           // +0x164 radians
-    sRuntimeInstance *m_p168;       // +0x168
+    sRuntimeInstance *m_pWaterReflection; // +0x168 the target's WaterReflection controller
 };
 
 class CloudsClass : public CRuntimeProps

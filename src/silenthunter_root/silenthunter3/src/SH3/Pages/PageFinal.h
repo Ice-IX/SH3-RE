@@ -22,12 +22,12 @@ public:
     MenuItem* m_subtitle;           // +0x114  0x20000008
     MenuItem* m_buttons[2];         // +0x118  0x20000003..
     char m_text[2][0x2000];         // +0x120
-    MenuItem* m_4120;               // +0x4120 0x20000020
-    char m_4124[0x200];             // +0x4124 crew text (0x20000020)
+    MenuItem* m_crewItem;           // +0x4120 0x20000020
+    char m_crewText[0x200];         // +0x4124 crew text (0x20000020)
     MenuItem* m_resultText[2];      // +0x4324 0x27d50001..
     MenuItem* m_432c[2];            // +0x432c 0x20000006..
-    MenuItem* m_4334;               // +0x4334 0x20000010
+    MenuItem* m_heading;            // +0x4334 0x20000010
     char m_results[2][0xc8];        // +0x4338
     int m_timeStopFrames;           // +0x44c8
-    char m_44cc[0x34];              // +0x44cc
+    char m_button1Text[0x34];       // +0x44cc
 };

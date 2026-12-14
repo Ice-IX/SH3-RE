@@ -11,8 +11,8 @@ typedef char size_check_CPageNetClassament[sizeof(CPageNetClassament) == 0x10c ?
 // A row of the classament: the totals of one player.
 struct CClassEntry {
     int m_player;               // +0x00  player id in the session (0..31)
-    int m_4;                    // +0x04  units of types 100..104 sunk (merchant types, per game/gameinfo.cpp)
-    int m_8;                    // +0x08  units of types 0..13 sunk (warship types)
+    int m_merchants;            // +0x04  units of types 100..104 sunk (merchant types, per game/gameinfo.cpp)
+    int m_warships;             // +0x08  units of types 0..13 sunk (warship types)
     float m_renown;             // +0x0c  renown of all units sunk (UnitRenown)
 };
 
@@ -57,7 +57,7 @@ void CPageNetClassament::Refresh()
 // FUNCTION: SH3 0x0048f0a0 std::fill<CClassEntry*, CClassEntry>
 // FUNCTION: SH3 0x0048f0e0 std::copy_backward<CClassEntry*>
 
-// Sort columns: 0 player name, 1 boat (CNetPlayerInfo::m_10), ascending; 2 merchants, 3 warships,
+// Sort columns: 0 player name, 1 boat (CNetPlayerInfo::m_boatName), ascending; 2 merchants, 3 warships,
 // 4 renown, descending.
 // FUNCTION: SH3 0x0048f120
 bool CNetClassModel::Compare(CClassEntry* a, CClassEntry* b, int col)
@@ -70,11 +70,11 @@ bool CNetClassModel::Compare(CClassEntry* a, CClassEntry* b, int col)
     switch (col) {
     case 0: break;              // compared after the switch
     case 1:
-        return strcmp(pa->m_10, pb->m_10) < 0;
+        return strcmp(pa->m_boatName, pb->m_boatName) < 0;
     case 2:
-        return a->m_4 > b->m_4;
+        return a->m_merchants > b->m_merchants;
     case 3:
-        return a->m_8 > b->m_8;
+        return a->m_warships > b->m_warships;
     case 4:
         return a->m_renown > b->m_renown;
     default: return false;
@@ -90,16 +90,16 @@ void CNetClassModel::FormatRow(CClassEntry* e, std::string& text)
     char str8[0x40];
     char buf[0x400];
     INetState* state = NetStateM(); STAB_DO(if (!state || !state->FindPlayer(e->m_player, 1)) { text = "?"; return; })   // GB-05: player not in the roster
-    if (!e->m_4)
+    if (!e->m_merchants)
         strcpy(str4, g_MenuStrings.GetString(0xc00));
     else
-        sprintf(str4, "%d", e->m_4);
-    if (!e->m_8)
+        sprintf(str4, "%d", e->m_merchants);
+    if (!e->m_warships)
         strcpy(str8, g_MenuStrings.GetString(0xc00));
     else
-        sprintf(str8, "%d", e->m_8);
+        sprintf(str8, "%d", e->m_warships);
     sprintf(buf, " `C0xffffffff`%s `T220`%s `T320`%s `T470`%s `T620`%.1f",
-            state->FindPlayer(e->m_player, 1)->m_name, state->FindPlayer(e->m_player, 1)->m_10,
+            state->FindPlayer(e->m_player, 1)->m_name, state->FindPlayer(e->m_player, 1)->m_boatName,
             str4, str8, e->m_renown);
     text = buf;
 }
@@ -135,16 +135,16 @@ void CNetClassModel::Fill()
         if (!state->FindPlayer(i, 1))
             continue;
         CClassEntry e;
-        e.m_4 = 0;
-        e.m_8 = 0;
+        e.m_merchants = 0;
+        e.m_warships = 0;
         e.m_renown = 0;
         e.m_player = i;
         for (CDestroyedUnit* u = MissionStateM()->m_playerDestroyed[i].m_pFirst; u; u = (CDestroyedUnit*)u->next) {
             e.m_renown += UnitRenown(u);
             if (u->m_eType >= 0 && u->m_eType <= 13)
-                e.m_8 += u->m_nTonnage;
+                e.m_warships += u->m_nTonnage;
             else if (u->m_eType >= 100 && u->m_eType <= 104)
-                e.m_4 += u->m_nTonnage;
+                e.m_merchants += u->m_nTonnage;
         }
         m_entries.push_back(e);
     }

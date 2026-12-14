@@ -9,7 +9,7 @@ class CMapGrid {
 public:
     char m_name[16];                // +0x04 last square name
     unsigned int m_colors[4];       // +0x14 line colour per grid level (0 = level not drawn)
-    bool m_24, m_25;                // +0x24
+    bool m_subGrid, m_25;           // +0x24 draw the 3x3 sub-squares (DrawSubGrid); m_25 unknown
     char m_prefix[2];               // +0x26 large square letters put in front of sub-square labels (flag 0x40)
     unsigned int m_color;           // +0x28 colour of the lines being drawn
     int m_2c;                       // +0x2c

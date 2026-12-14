@@ -13,7 +13,7 @@
         return m_bAnswer ? r : 0;
     }
 };
-#include "../game/GameSim.h"   // CGameSim: the root (m_pRoot); Action writes m_930, ActivateCamera m_bRestartRequested
+#include "../game/GameSim.h"   // CGameSim: the root (m_pRoot); Action writes m_opticalZoom, ActivateCamera m_bRestartRequested
 CCameraManager *CCameraManager::g_pCameraManager = 0;
 sPtrList *CCameraManager::g_pDummiesList = 0;
 CCameraManagerClass CameraManagerClass("CameraManager");
@@ -77,10 +77,10 @@ sRuntimeClass *CCameraManager::GetRuntimeClass()
 // FUNCTION: CAMERAMANAGER 0x10001240
 void CCameraManager::Action(float dt)   // per frame: copy the active behaviour's world transform onto the scene camera
 {
-    if (m_pRoot) {   // the root's m_930 = what the behaviour answers to 0xCE48E01E: the optical zoom factor (COptical), 1.0 if nothing answers
+    if (m_pRoot) {   // the root's m_opticalZoom = what the behaviour answers to 0xCE48E01E: the optical zoom factor (COptical), 1.0 if nothing answers
         int r = Message(0xCE48E01E, 0, 0);
         float f = *(float *)&r;
-        ((CGameSim *)m_pRoot)->m_930 = f != 0.0f ? f : 1.0f;
+        ((CGameSim *)m_pRoot)->m_opticalZoom = f != 0.0f ? f : 1.0f;
     }
     sObject *cam = (sObject *)m_Camera.Get();
     if (!cam || !target)
@@ -98,7 +98,7 @@ void CCameraManager::Action(float dt)   // per frame: copy the active behaviour'
     obj->local.flag = true;
     obj->UpdateMatrix(0);
     obj->ComputeCurrentSector(m_pRoot);
-    m_nStatus = (int)obj->_unk_0xa4;
+    m_nStatus = (int)obj->currentSector;
 }
 
 // FUNCTION: CAMERAMANAGER 0x10001370
@@ -149,7 +149,7 @@ void CCameraManager::Initialize(sObject *library)
     }
     cam->sortBias = -10000.0f;
     Assign(cam, 0, 0);
-    Link((sAutoList **)&cam->_unk_0xa0);
+    Link((sAutoList **)&cam->renderControllers);
     MoveToListEnd(this);
     sController *glare = (sController *)sRuntimeClass::Create("CCameraGlareEffect", (sRuntimeInstance **)&cam->controllers, (unsigned int)m_pRoot, 0);
     if (glare) {

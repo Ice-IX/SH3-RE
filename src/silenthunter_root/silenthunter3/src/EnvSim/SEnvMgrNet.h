@@ -74,13 +74,13 @@ inline CGameSim *EnvGameRoot(void *root) { return (CGameSim *)root; }
 typedef float EnvVec2[2];
 typedef float EnvVec3[3];
 #define ENV_MISSION(f)          (EnvGameRoot(m_pRoot)->m_mission->f)   // SimData's CMission
-#define ENV_OBJROOT(o)          (*(sObject **)&(o)->_unk_0xa4)         // sObject::_unk_0xa4: its hierarchy root
-#define ENV_OBJCTLS(o)          ((sRuntimeInstance *)(o)->_unk_0xa0)   // sObject::_unk_0xa0: its render controllers
+#define ENV_OBJROOT(o)          (*(sObject **)&(o)->currentSector)         // sObject::currentSector: the enclosing sector (Rain walks up to it)
+#define ENV_OBJCTLS(o)          ((sRuntimeInstance *)(o)->renderControllers)   // sObject::renderControllers
 
 // The weather state the master sends with CNSEnvMgrMsg (received into SEnvMgr::m_net).
 struct EnvNetWeather
 {
-    float m_f3d8, m_fMinWindSpeed, m_fMaxWindSpeed;     // +0x00
+    float m_fStormFactor, m_fMinWindSpeed, m_fMaxWindSpeed;     // +0x00
     int   m_nFog, m_nFogVar, m_nClouds, m_nCloudsVar, m_nPrecipitation, m_nPrecipitationVar;
     int   m_nWindHeading;           // +0x24
     float m_fWindSpeed;             // +0x28
@@ -92,7 +92,7 @@ struct EnvNetWeather
     float m_vRainCam[4];            // +0x50
     float m_vRainWind[5];           // +0x60
     int   m_nCloudsChange;          // +0x74
-    float m_fClouds70, m_fClouds7c; // +0x78
+    float m_fClouds70, m_fCloudsRainDarkening; // +0x78
     int   m_nCloudsCurrent;         // +0x80
     float m_fCloudsScrollU, m_fCloudsScrollV;   // +0x84
     bool  m_bCloudsChanging;        // +0x8C

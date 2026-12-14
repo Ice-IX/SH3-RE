@@ -61,7 +61,7 @@ struct CSoundFinder : public sVirtual
     virtual int Message(int msg, unsigned int p1, unsigned int p2)
     {
         sRuntimeInstance *s = (sRuntimeInstance *)p1;
-        if (s->IsKindOf(SOUNDSOURCE_CLASSID) && !strcmp(m_pszIdent, ((SoundSourceCtl *)s)->m_sz270))
+        if (s->IsKindOf(SOUNDSOURCE_CLASSID) && !strcmp(m_pszIdent, ((SoundSourceCtl *)s)->m_szIdentifier))
             return (int)s;
         if (s->IsKindOf(SDPLAYLIST_CLASSID) && !strcmp(m_pszIdent, ((SdPlaylist *)s)->m_szIdent))
             return (int)s;
@@ -88,7 +88,7 @@ struct CObjectSweep : public sVirtual
             return r;
         if ((m_nFlags & 8) && (r = (int)((sAutoList *)obj->controllers)->Sweep(m_pFinder, m_nParam)) != 0)
             return r;
-        if ((m_nFlags & 0x10) && (r = (int)((sAutoList *)obj->_unk_0xa0)->Sweep(m_pFinder, m_nParam)) != 0)
+        if ((m_nFlags & 0x10) && (r = (int)((sAutoList *)obj->renderControllers)->Sweep(m_pFinder, m_nParam)) != 0)
             return r;
         return 0;
     }

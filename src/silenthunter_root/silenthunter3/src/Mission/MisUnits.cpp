@@ -11,7 +11,7 @@
 #include "../Sim/Hydro.h"          // unit_Ship: a target's ship controller (ReportTarget)
 #include "MisNet.h"
 #include "../Stability/Stability.h"
-#include "../SH3/Timer.h"          // CGameSim::m_92c
+#include "../SH3/Timer.h"          // CGameSim::m_timer
 #include "../game/Terrain.h"        // CGameSim::m_terrain
 #include "../game/TerUtils.h"       // its height tiles
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
@@ -69,13 +69,13 @@ void CMisUnitsConfig::Reset()
     m_pEngine->Clear();
     m_pSimMan = 0;
     m_fLogicTimer = 0;
-    m_n20 = 20;
+    m_nRadioReportSteps = 20;
     m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
     m_pPlayerUnit = 0;
     memset(m_pPlayers, 0, sizeof(m_pPlayers));
-    m_d28 = 0.0;
-    m_b30 = false;
-    m_b84 = false;
+    m_dMinSpawnRadius = 0.0;
+    m_bObjectivesDone = false;
+    m_bShowAll = false;
     m_bGridReached = false;
     m_bGridDone = false;
     if (m_pszPatrolArea) {
@@ -99,9 +99,9 @@ void CMisUnitsConfig::Reset()
     m_nCampaignDay = 0;
     m_nCampaignMonth = 0;
     m_nCampaignYear = 0;
-    m_n78[0] = 0;
-    m_n78[1] = 0;
-    m_n78[2] = 0;
+    m_nCrewByGrade[0] = 0;
+    m_nCrewByGrade[1] = 0;
+    m_nCrewByGrade[2] = 0;
     m_log0.Clear();
     m_log1.Clear();
     m_log2.Clear();
@@ -201,11 +201,11 @@ CMisNetObject::~CMisNetObject()
         MsgNet::GetDefaultIDManager()->ReleaseID(m_id);
 }
 
-// A unit flagged to vanish at the end of its route (m_ba0) loses its 3D object at its last waypoint.
+// A unit flagged to vanish at the end of its route (m_bDeleteOnLastWaypoint) loses its 3D object at its last waypoint.
 // FUNCTION: SH3 0x004b9f60
 void CMisUnitsConfig::CheckLastWaypoint(CUnit* unit, int wp)
 {
-    if (wp == GetWaypointCount(unit) - 1 && unit->m_ba0)
+    if (wp == GetWaypointCount(unit) - 1 && unit->m_bDeleteOnLastWaypoint)
         ResetUnitObject(unit);
 }
 
@@ -455,11 +455,11 @@ CMisUnitsConfig::CMisUnitsConfig(CGameSim* sim)
     m_pPlayerUnit = 0;
     memset(m_pPlayers, 0, sizeof(m_pPlayers));
     m_fLogicTimer = 0;
-    m_n20 = 20;
+    m_nRadioReportSteps = 20;
     m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
-    m_b30 = false;
-    m_b84 = false;
-    m_d28 = 0.0;
+    m_bObjectivesDone = false;
+    m_bShowAll = false;
+    m_dMinSpawnRadius = 0.0;
     m_bGridReached = false;
     m_bGridDone = false;
     m_pszPatrolArea = 0;
@@ -505,9 +505,9 @@ void CMisUnitsConfig::Init(unsigned int flags)
     char path[0x400];
     if (!g_pSim || !g_pSim->m_mission)
         return;
-    m_bServer = m_net.m_n2c20 == m_net.m_nLocalSlot && (STAB_SEL(!GetMultiplayerMaster(), false) || (GetMultiplayerMaster()->GetMode() != 2
+    m_bServer = m_net.m_nServerSlot == m_net.m_nLocalSlot && (STAB_SEL(!GetMultiplayerMaster(), false) || (GetMultiplayerMaster()->GetMode() != 2
              && GetMultiplayerMaster()->GetMode() != 3));   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (the server)
-    unsigned char world = MsgNet::GetDefaultIDManager()->SetCrtWorld((unsigned char)m_net.m_n2c20);
+    unsigned char world = MsgNet::GetDefaultIDManager()->SetCrtWorld((unsigned char)m_net.m_nServerSlot);
     {
         MsgNet::SIDNet id = MsgNet::GetDefaultIDManager()->RegisterObject(this);
         m_id = id;
@@ -523,7 +523,7 @@ void CMisUnitsConfig::Init(unsigned int flags)
     m_nTime = m_pEngine->m_nTime;
     AssignPlayerSlots();
     CountCrewGrades((int*)&m_nCampaignDay, (int*)&m_nCampaignMonth, (int*)&m_nCampaignYear);
-    m_n20 = 20;
+    m_nRadioReportSteps = 20;
     m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
     g_StartDate.wYear = (WORD)g_pSim->m_mission->m_nStartYear;
     g_StartDate.wMonth = (WORD)g_pSim->m_mission->m_nStartMonth;
@@ -910,7 +910,7 @@ void CMisUnitsConfig::ReleaseDistantUnits()
 }
 
 // Spawn the units inside their time window that are closer than 34 km to a player and farther
-// than the minimum spawn radius m_d28 (console "minspawnradius"); player boats always.  The
+// than the minimum spawn radius m_dMinSpawnRadius (console "minspawnradius"); player boats always.  The
 // distance tests of loose units and groups are written differently (inclusive bounds for groups).
 // force: also on a client, without the network message (used at mission start, presumably).
 // FUNCTION: SH3 0x004bb3b0
@@ -929,7 +929,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
         if (STAB_FIX(FixSunkShipsReturn) && !force && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it)
             continue;
         double d = DistanceToPlayer(unit);
-        if ((d < 34000.0 && d > m_d28) || human) {
+        if ((d < 34000.0 && d > m_dMinSpawnRadius) || human) {
             if (!force) {
                 CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
                 msg->Init(m_id, unit);
@@ -944,7 +944,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
         if (!leader || leader->m_bPersistent || !IsInTimeWindow(leader))
             continue;
         double d = DistanceToPlayer(leader);
-        if (!(d > 34000.0) && !(d < m_d28)) {
+        if (!(d > 34000.0) && !(d < m_dMinSpawnRadius)) {
             if (STAB_FIX(FixSunkShipsReturn) && !force && DetachSunkMembers(group)) {   // AI-02: look at this index again (the group without its sunk units, or the next group)
                 i--;
                 continue;
@@ -1027,7 +1027,7 @@ void CMisUnitsConfig::UpdateUnits()
         if (STAB_FIX(FixSunkShipsReturn) && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it); behind H.sie's marker hook, which must see every unit (it ends its pass at index 0; audit4)
             continue;
         double d = DistanceToPlayer(unit);      // (DistanceToPlayer only reads)
-        if ((d < 34000.0 && d > m_d28) || human) {
+        if ((d < 34000.0 && d > m_dMinSpawnRadius) || human) {
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
             msg->Init(m_id, unit);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -1040,7 +1040,7 @@ void CMisUnitsConfig::UpdateUnits()
         if (!leader || leader->m_bPersistent || !IsInTimeWindow(leader))
             continue;
         double d = DistanceToPlayer(leader);
-        if (!(d > 34000.0) && !(d < m_d28)) {
+        if (!(d > 34000.0) && !(d < m_dMinSpawnRadius)) {
             if (STAB_FIX(FixSunkShipsReturn) && DetachSunkMembers(group)) {   // AI-02: look at this index again (the group without its sunk units, or the next group)
                 i--;
                 continue;
@@ -1064,19 +1064,19 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
     unsigned int seed = Random32();
     Random32();
     if (g_pSim)
-        g_pSim->m_92c->Update(g_pSim->m_92c->m_running | 0x1000);
+        g_pSim->m_timer->Update(g_pSim->m_timer->m_running | 0x1000);
     if (m_pEngine) {
         m_pEngine->m_nSeed = seed;
         m_pEngine->Evolve(dt);
     }
     if (g_pSim)
-        g_pSim->m_92c->Update(g_pSim->m_92c->m_running & ~0x1000);
+        g_pSim->m_timer->Update(g_pSim->m_timer->m_running & ~0x1000);
     m_nDate = m_pEngine->m_nDate;
     m_nTime = m_pEngine->m_nTime;
     if (g_pSim)
-        g_pSim->m_92c->Update(g_pSim->m_92c->m_running | 0x2000);
+        g_pSim->m_timer->Update(g_pSim->m_timer->m_running | 0x2000);
     RandomSeed(seed);
-    if (!g_pSim->m_mission->m_n08) {
+    if (!g_pSim->m_mission->m_nMissionDataType) {
         UpdateObjectives();
         UpdateTriggers();
         ResolveEventTriggers();
@@ -1085,8 +1085,8 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
         UpdatePatrolOrders();
     }
     m_pRadio->Update((int)g_pSim, (int)&m_log2, m_nDate, m_nTime);
-    if (AreObjectivesComplete() && !m_b30) {
-        m_b30 = true;
+    if (AreObjectivesComplete() && !m_bObjectivesDone) {
+        m_bObjectivesDone = true;
         if (g_pSim->m_mission->m_objectives.m_size > 0)
             AddOrdersLogEntry(g_pSim);
     }
@@ -1096,13 +1096,13 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
     UpdateAirStrikeOdds();
     UpdateAirStrikes();
     RandomSeed(seed);
-    if (m_b84)
+    if (m_bShowAll)
         ReportContacts();
     UpdateRadioReports(dt);
     RandomSeed(seed);
     g_pRadioReports->Update(g_pSim);
     if (g_pSim)
-        g_pSim->m_92c->Update(g_pSim->m_92c->m_running & ~0x2000);
+        g_pSim->m_timer->Update(g_pSim->m_timer->m_running & ~0x2000);
 }
 
 // Sends the periodic logic update every 91 seconds of game time (server only).  The message
@@ -1129,7 +1129,7 @@ void CMisUnitsConfig::UpdateLogic(float dt)
 CSonarStation::CSonarStation(sRuntimeInstance* boat)
 {
     m_pSonar = (SonarCtl*)boat->FindSubObjectByID(0, 0x387fddf8, 0);
-    m_pSensors = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)boat)->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
+    m_pSensors = (CSensorsCtl*)((sRuntimeInstance*)((sObject*)boat)->renderControllers)->FindByID(0, 0x3b180ecd, 3);
     m_nHydrophone = -1;
     m_nSonar = -1;
     m_bActive = false;

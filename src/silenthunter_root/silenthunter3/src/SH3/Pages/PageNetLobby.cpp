@@ -25,7 +25,7 @@ public:
         case 0:
             return a->m_ping < b->m_ping;
         case 1:
-            return a->m_198 < b->m_198;
+            return a->m_realism < b->m_realism;
         case 2:
             return a->m_gameType < b->m_gameType;
         }
@@ -227,7 +227,7 @@ int CPageNetLobby::Message(int msg, unsigned int a, unsigned int b)
             }
             INetState* state = (INetState*)GetSessionState(master);
             CNetRequest* r = state->NewLogin();
-            r->m_200 = s->m_id;
+            r->m_session = s->m_id;
             strcpy(r->m_name, g_pGame->m_net.m_lanName);
             strcpy(r->m_password, s->m_password);
             if (!state->Command(2, r)) {
@@ -275,7 +275,7 @@ inline void CNetLobbyModel::FormatRow(CNetSessionInfo* s, std::string& text)
 {
     char buf[0x400];
     if (!s->m_infoError) {
-        int i198 = s_198Str[STAB_SEL((unsigned int)s->m_198 < 4 ? s->m_198 : 0, s->m_198)]; char* str198 = g_MenuStrings.GetString(i198);
+        int i198 = s_198Str[STAB_SEL((unsigned int)s->m_realism < 4 ? s->m_realism : 0, s->m_realism)]; char* str198 = g_MenuStrings.GetString(i198);
         int it = s_gameTypeStr[STAB_SEL((unsigned int)s->m_gameType < 2 ? s->m_gameType : 0, s->m_gameType)]; char* type = g_MenuStrings.GetString(it);
         sprintf(buf, "%s `T300`%d/%d `T400`%s/%s `T650`%d", s->m_name, s->m_players, s->m_maxPlayers,
                 type, str198, s->m_ping);   // GB-02: the host's preset / type indices clamped to the 4- and 2-entry tables

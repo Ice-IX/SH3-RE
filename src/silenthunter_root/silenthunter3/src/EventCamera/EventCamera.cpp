@@ -21,7 +21,7 @@ float Clamp(float lo, float hi, float v)
     return v;
 }
 
-// Notified of the hits by the game's collision manager (CGameSim::m_818: its answer to 0x095BC8D4 is SH3Collisions'
+// Notified of the hits by the game's collision manager (CGameSim::m_colManager: its answer to 0x095BC8D4 is SH3Collisions'
 // IHitListeners): an IExplosive.
 #include "../SH3Collisions/Explosive.h"
 #include "../SH3Collisions/RayHit.h"
@@ -30,7 +30,7 @@ class CHitListener : public IExplosive { public: CEventCamera *m_pOwner;
 // The controllers the camera creates: camera's CameraParams and FollowPath.
 #include "../camera/CameraBehavior/CameraParams.h"
 #include "../camera/CameraBehavior/FollowPath.h"
-// The root is sh3.exe's scene, CGameSim (m_player, m_b4 the equipment library, m_818 the collision manager).
+// The root is sh3.exe's scene, CGameSim (m_player, m_equipmentLib the equipment library, m_colManager the collision manager).
 #include "../Sim/SimScene.h"
 // The camera's terrain collider: SH3Collisions' CTerrainCollider.
 #include "../SH3Collisions/TerrainCollider.h"
@@ -182,8 +182,8 @@ CEventCamera::CEventCamera(sRuntimeInstance **list, sObject *root)
     sController *collider = (sController *)sRuntimeClass::Create("TerrainCollider", (sRuntimeInstance **)&m_Camera.controllers, (unsigned int)m_pRoot, 0);
     if (collider) {
         ((CTerrainCollider *)collider)->m_fRadius = 0.1f;
-        ((CTerrainCollider *)collider)->m_n60 = (int)this;
-        ((CTerrainCollider *)collider)->m_n64 = -91;
+        ((CTerrainCollider *)collider)->m_nNotify = (int)this;
+        ((CTerrainCollider *)collider)->m_nNotifyMsg = -91;
         collider->Message(MSG_SET_MASK, 4, 0);
         collider->Assign(&m_Camera, 0, 0);
         collider->Reset();
@@ -275,7 +275,7 @@ void CEventCamera::Action(float dt)
 {
     if (!m_pRoot->IsKindOf(0x775ABC28)) return;
     if (!m_bInitialized) {
-        m_pWaypoints = FindChild(((CGameSim *)m_pRoot)->m_b4, "EventCamera_Waypoints");
+        m_pWaypoints = FindChild(((CGameSim *)m_pRoot)->m_equipmentLib, "EventCamera_Waypoints");
         if (m_pWaypoints) {
             for (sObject *o = m_pWaypoints->child; o; o = o->sibling) {
                 EventProps *props = (EventProps *)o->subObjects->FindByID(0, EVENTPROPS_CLASSID, 0);
@@ -283,7 +283,7 @@ void CEventCamera::Action(float dt)
             }
         }
         if (m_pListener) {
-            sVirtual *game = ((CGameSim *)m_pRoot)->m_818;
+            sVirtual *game = ((CGameSim *)m_pRoot)->m_colManager;
             if (game) {
                 IHitListeners *reg = (IHitListeners *)game->Message(0x095BC8D4, 0, 0);
                 if (reg)
@@ -313,7 +313,7 @@ void CEventCamera::Action(float dt)
 void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
 {
     if (event == MSG_EVENT_STOP && m_bActive) {
-        sController *ctl = (sController *)((sRuntimeInstance *)m_Camera._unk_0xa0)->FindByID(0, 0x1FEABC00, 0);
+        sController *ctl = (sController *)((sRuntimeInstance *)m_Camera.renderControllers)->FindByID(0, 0x1FEABC00, 0);
         if (ctl) {
             ctl->Stop(); delete ctl;
         }
@@ -360,7 +360,7 @@ void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
     }
     Attach(m_pCameraStart, camParent, 1, &camTr);
     Attach(m_pTargetStart, tgtParent, 1, &tgtTr);
-    sController *path = (sController *)sRuntimeClass::Create("FollowPath", (sRuntimeInstance **)&m_Camera._unk_0xa0, (unsigned int)m_pRoot, 0);
+    sController *path = (sController *)sRuntimeClass::Create("FollowPath", (sRuntimeInstance **)&m_Camera.renderControllers, (unsigned int)m_pRoot, 0);
     if (path) {
         path->Assign(&m_Camera, 0, 0);
         path->Reset();

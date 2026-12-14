@@ -83,7 +83,7 @@ void RunCrew(int n, void* vft)
         CCrewAI* ai = (CCrewAI*)calloc(1, sizeof(CCrewAI));
         ai->m_target.m_pOwner = ai;
         ai->m_pHandler = (SubCmd*)handler;
-        ai->m_n124 = 1;
+        ai->m_nEnemySide = 1;
         unsigned char* cs[NC];
         for (int i = 0; i < NC; i++)
             cs[i] = (unsigned char*)calloc(1, CONTACT_SIZE);
@@ -179,10 +179,10 @@ void RunCrew(int n, void* vft)
             cai_f(gun, 0x188, spread);
             cai_f(gun, 0x198, nearv);
             cai_f(gun, 0x1ac, farv);
-            g->m_n08 = 1;
+            g->m_nDeckTarget = 1;
             g->m_deck.m_nTarget = target;
-            g->m_fb4 = skill;
-            g->m_nac = (int)sw;
+            g->m_fDeckAccuracy = skill;
+            g->m_nRangefinder = (int)sw;
             RandomSeed(seed);
             dr_fpu_game();
             g->ComputeDeckGunAim(range);
@@ -190,19 +190,19 @@ void RunCrew(int n, void* vft)
             for (int i = 0; i < 9; i++)
                 dr_f(tb, m[i]);
             dr_f(tb, base); dr_f(tb, spread); dr_f(tb, nearv); dr_f(tb, farv);
-            dr_f(tb, g->m_f38); dr_f(tb, g->m_f3c); dr_f(tb, g->m_f40);
+            dr_f(tb, g->m_fDeckAimX); dr_f(tb, g->m_fDeckAimY); dr_f(tb, g->m_fDeckAimZ);
         }
         dr_close(tb);
         DrTable ta = dr_table("crew.RandomizeAimError", "I:seed F:range F:skill f:e0 f:e1 f:e2");
         for (int k = 0; k < n * 5; k++) {
             unsigned seed = r.u32();
             float range = dr_gridf(r, 100.0, 5000.0), skill = dr_gridf(r, 0.0, 1.0);
-            g->m_fb0 = skill;
+            g->m_fAAAccuracy = skill;
             RandomSeed(seed);
             dr_fpu_game();
             g->RandomizeAimError(range);
             dr_i(ta, (int)seed); dr_f(ta, range); dr_f(ta, skill);
-            dr_f(ta, g->m_f44); dr_f(ta, g->m_f48); dr_f(ta, g->m_f4c);
+            dr_f(ta, g->m_fAAAimX); dr_f(ta, g->m_fAAAimY); dr_f(ta, g->m_fAAAimZ);
         }
         dr_close(ta);
     }

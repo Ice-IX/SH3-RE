@@ -162,7 +162,7 @@ void HsieMove1WOToBridge()
     if (!g_cp.hsie.move1WOToBridge || !g_pGame)
         return;
     CPageBarracks* barracks = g_pGame->m_barracks;                  // page 0x67000000
-    MenuItem* button = barracks ? barracks->m_1d38[0] : 0;
+    MenuItem* button = barracks ? barracks->m_pOfficerPostFrames[0] : 0;
     if (!button)
         return;
     unsigned char cur = (unsigned char)button->m_state;            // its low byte, as the patch reads it
@@ -206,7 +206,7 @@ void UTankerDockFound(const char* baseName)
     s_dockBase = baseName;
 }
 
-// CPageFinal::ResetAlpha after its CountCrewGrades: dockText = the button text (m_44cc).  H.sie compares it
+// CPageFinal::ResetAlpha after its CountCrewGrades: dockText = the button text (m_button1Text).  H.sie compares it
 // with the English / German dock text; with FixUTankerDockText the base's own name is tested (any language),
 // as long as the button still shows the dock text (the save-and-quit text replaces it).
 void UTankerDockCheck(const char* dockText)
@@ -236,7 +236,7 @@ void UTankerContinueMission()
             core::Report(0, refusal, 0.0f);
         else if (sub) {
             // fuel (left, capacity; the Dials fuel gauge)
-            sub->m_358.m_dLeft = crew::UTankerFuelOf(sub->m_358.m_dLeft, sub->m_358.m_dCapacity,
+            sub->m_Fuel.m_dLeft = crew::UTankerFuelOf(sub->m_Fuel.m_dLeft, sub->m_Fuel.m_dCapacity,
                                                      g_cp.hsie.uTankerFuelFraction);
             // the second store: the world root sector's first controller, its +0x4c (max +0xb4, current
             // +0xb8; that object's class is not recovered)

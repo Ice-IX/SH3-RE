@@ -424,7 +424,7 @@ void ParticleGenerator::Action(float dt)
         s_fInvDt = 1.0f / dt; MatVec(m_WorldWind, obj->world.m, m_LocalWind); VecAdd(m_WorldWind, m_WorldWind, m_GlobalWind);
         VectorInverseRotate(m_LocalWindTotal, obj->world.m, m_GlobalWind); VecAdd(m_LocalWindTotal, m_LocalWindTotal, m_LocalWind);
         if (!m_bInit) {
-            sObject *&sector = *(sObject **)&obj->_unk_0xa4;
+            sObject *&sector = *(sObject **)&obj->currentSector;
             for (sector = obj; sector->parent && !sector->IsKindOf(9); sector = sector->parent)
                 ;
             m_LastPos[0] = obj->world.t[0]; m_LastPos[1] = obj->world.t[1]; m_LastPos[2] = obj->world.t[2];
@@ -841,7 +841,7 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         o->_unk_0xb1 |= 4;
         o->RecCloneSubHierarchy(d->m_Object);
         o->Link((sAutoList **)&p->obj);
-        p->obj->ChangeParent((sObject *)((sObject *)g->target)->_unk_0xa4, false);
+        p->obj->ChangeParent((sObject *)((sObject *)g->target)->currentSector, false);
         MatVec(p->dir, t.m, d->m_SpeedDirection);
         t.Rotate(1, Random(0, 6.283185f), 1);
         t.GetColumn(t.t, 0);

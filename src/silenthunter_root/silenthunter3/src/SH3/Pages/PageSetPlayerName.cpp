@@ -29,9 +29,9 @@ CPageSetPlayerName::CPageSetPlayerName(MenuItem* parent, const char* name)
     m_name->MoveTo(102.0f, 420.0f, 250.0f, 40.0f, 0);
     m_name->m_state = 0;
     m_name->m_focusable = 0;
-    m_10c = (MenuButton*)CreateMenuButton(this, 0x65000003, 0xc);
-    m_10c->MoveTo(206.0f, 390.0f, 64.0f, 64.0f, 0);
-    m_10c->m_state = 0;
+    m_acceptButton = (MenuButton*)CreateMenuButton(this, 0x65000003, 0xc);
+    m_acceptButton->MoveTo(206.0f, 390.0f, 64.0f, 64.0f, 0);
+    m_acceptButton->m_state = 0;
     m_110 = (MenuButton*)CreateMenuButtonB(this, 0x65000001, 0xce);
     m_110->MoveTo(88.0f, 450.0f, 500.0f, 40.0f, 0);
 }
@@ -41,7 +41,7 @@ void CPageSetPlayerName::SaveScrollOrigin()
 {
     m_name = (MenuEditBox*)FindByID(0x65000002, 0, 0);
     m_name->SetText(g_PlayerName);
-    m_name->m_100 = (int)s_charset;
+    m_name->m_charset = (int)s_charset;
 
 
     MenuItem::SetFocus(m_name, true);
@@ -50,7 +50,7 @@ void CPageSetPlayerName::SaveScrollOrigin()
     m_back = FindByID(0x6500001c, 0, 0);
     m_highlight = FindByID(0x6500001d, 0, 0);
     m_highlight->m_state = 0;
-    m_10c = (MenuButton*)FindByID(0x65000003, 0, 0);
+    m_acceptButton = (MenuButton*)FindByID(0x65000003, 0, 0);
     m_110 = (MenuButton*)FindByID(0x65000001, 0, 0);
     m_110->m_124 = 13;
     for (int i = 0; i < 2; i++) {
@@ -61,8 +61,8 @@ void CPageSetPlayerName::SaveScrollOrigin()
     m_list = (MenuListBox*)FindByID(0x6500000a, 0, 0);
     m_124 = (MenuButton*)FindByID(0x6500000c, 0, 0);
     m_124->m_124 = 13;
-    m_14ec = FindByID(0x65000006, 0, 0);
-    LinkMenuItemsV(3, true, m_10c, m_118[1], m_back);
+    m_titleText = FindByID(0x65000006, 0, 0);
+    LinkMenuItemsV(3, true, m_acceptButton, m_118[1], m_back);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -163,7 +163,7 @@ int CPageSetPlayerName::Message(int msg, unsigned int id, unsigned int p)
                 g_pGame->m_sim->m_gameInfo->m_curCareer = 0;
                 g_nbCareer = 1;
                 g_pGame->m_sim->m_gameInfo->m_curPatrol = 0;
-                g_pGame->m_sim->m_gameInfo->m_281838 = true;
+                g_pGame->m_sim->m_gameInfo->m_careerChangePending = true;
                 g_playerExperience = 0;
                 g_PlayerRank = 10;
                 strcpy(g_pGame->m_sim->m_gameInfo->m_e0[0], "NULL");
@@ -207,7 +207,7 @@ int CPageSetPlayerName::Message(int msg, unsigned int id, unsigned int p)
             strcpy(m_oldName, m_list->GetItem(m_list->m_sel));
             int rank = g_PlayerRank + 0xa0;
             sprintf(m_title, "%s: %s", g_MenuStrings.GetString(rank), m_oldName);
-            m_14ec->MenuText::SetText(m_title);
+            m_titleText->MenuText::SetText(m_title);
             strcpy(g_PlayerName, m_oldName);
             m_name->SetText(m_oldName);
         }
@@ -269,7 +269,7 @@ void CPageSetPlayerName::ResetAlpha()
     (*gameTitle)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_title, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
-    m_14ec->MenuText::SetText(m_title);
+    m_titleText->MenuText::SetText(m_title);
     m_name->SetText(g_PlayerName);
     m_list->Clear();
     m_list->m_sel = 0;

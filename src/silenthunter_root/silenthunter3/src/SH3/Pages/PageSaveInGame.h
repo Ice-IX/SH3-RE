@@ -27,14 +27,14 @@ public:
 
     MenuButton* m_slots[5];         // +0x108  0x1a010001..
     MenuEditBox* m_edit;            // +0x11c  0x1a020008
-    MenuButton* m_120;              // +0x120  0x1a020009
+    MenuButton* m_okButton;         // +0x120  0x1a020009
     MenuListBox* m_list;            // +0x124  0x1a02000a
     MenuItem* m_128;                // +0x128  0x1a02000c
-    MenuItem* m_12c;                // +0x12c  0x1a020000
+    MenuItem* m_saveGroup;          // +0x12c  0x1a020000
     char m_saveDir[0x400];          // +0x130
     char m_replayDir[0x400];        // +0x530
-    bool m_930;                     // +0x930  editing the name
-    int m_934;                      // +0x934  -1
+    bool m_editingName;             // +0x930  editing the name
+    int m_saveMode;                 // +0x934  -1
     char m_name[0x100];             // +0x938
     char m_names[50][0x100];        // +0xa38
 };

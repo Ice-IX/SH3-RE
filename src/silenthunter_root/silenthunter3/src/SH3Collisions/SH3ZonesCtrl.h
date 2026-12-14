@@ -198,7 +198,7 @@ class CZonesCtrl : public sRefTarget, public IRuntimeSwitch
 {
 public:
     CZonesMesh  *m_pMesh;           // +0x2C
-    int          m_n30;             // +0x30
+    int          m_nOwner;          // +0x30  (sObject *) the object the zones belong to (UpdateZones)
     int          m_nCargo;          // +0x34  the cargo choice (CZoneType::GetCargo's argument; 1 at start)
     CZoneState  *m_pStates;         // +0x38
     TListNode<CZonesCtrl> m_node;   // +0x3C

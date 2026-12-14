@@ -28,7 +28,7 @@ SoundSourceCtl *CreateSoundSource(sRuntimeInstance **list, void *target, unsigne
     if (file)
         strcpy(s->SoundInfo::name, file);
     if (ident)
-        strcpy(s->m_sz270, ident);
+        strcpy(s->m_szIdentifier, ident);
     if (priority >= 0) {
         s->m_nFlags = 0xFFFFEFFF;
         s->category = priority;

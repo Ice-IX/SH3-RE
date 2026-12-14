@@ -10,7 +10,7 @@
 // German), loaded by CMisUnitsConfig::Init and played by CRadioMessageList::Update in the 91 s
 // logic step; the line format is described above CRadioMessageList::Load.  sh3.exe.
 struct CCampaignRadioMsg {
-    int m_n04;                      // +04 1: kept and shown later if the radio reports are off (Update)
+    int m_nDeferred;                // +04 1: kept and shown later if the radio reports are off (Update)
     char* m_pszFrom;                // +08 text between '@' marks
     char* m_pszTitle;               // +0c text between '^' marks
     char* m_pszText;                // +10 message body ('|' = new line)
@@ -18,14 +18,14 @@ struct CCampaignRadioMsg {
     int m_nMonth;                   // +18
     int m_nDay;                     // +1c
     int m_nHour;                    // +20
-    int m_n24;                      // +24
-    int m_n28;                      // +28
+    int m_nLastDate;                // +24 date the message was last played (Update)
+    int m_nLastTime;                // +28 its time
     int m_nMinute;                  // +2c
     float m_fRange;                 // +30 chance in percent that the message is played (default 100)
 
     CCampaignRadioMsg()
     {
-        m_n04 = 0;
+        m_nDeferred = 0;
         m_pszFrom = 0;
         m_pszTitle = 0;
         m_pszText = 0;
@@ -33,12 +33,12 @@ struct CCampaignRadioMsg {
         m_nMonth = 0;
         m_nDay = 0;
         m_nHour = 0;
-        m_n24 = 0;
-        m_n28 = 0;
+        m_nLastDate = 0;
+        m_nLastTime = 0;
         m_nMinute = 1;
         m_fRange = 100.0f;
     }
-    CCampaignRadioMsg(int year, int month, int day, int hour, int n04, float range, int minute, char* text,
+    CCampaignRadioMsg(int year, int month, int day, int hour, int deferred, float range, int minute, char* text,
                       char* from, char* title);
     static void operator delete(void* p); static void operator delete(void *p, char const *, int) { EngFree(p); } virtual ~CCampaignRadioMsg()   // the class operator delete is defined at the end of CampaignRadioMessages.cpp
     {

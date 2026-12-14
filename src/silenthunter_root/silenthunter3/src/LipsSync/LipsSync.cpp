@@ -238,7 +238,7 @@ void LipsSync::Action(float dt)
                     continue;
                 if (i == 0) {
                     m_nNeutral = m_ppMorphs[i]->m_nNeutral;
-                    c->Assign(geom->vertices, (bool *)&geom->_unk_0xa4, 0);
+                    c->Assign(geom->vertices, (bool *)&geom->verticesChanged, 0);
                     c->Link((sAutoList **)&geom->controllers);
                     m_pCurrent = c;
                 }
@@ -276,15 +276,15 @@ void LipsSync::Action(float dt)
             m_Queue.pop_front();
             return;
         }
-        if (running && m_pCurrent->_unk_0x38 && !*(bool *)m_pCurrent->_unk_0x38)
+        if (running && m_pCurrent->enableFlag && !*(bool *)m_pCurrent->enableFlag)
             m_bFinished = true;
-        if (!m_pCurrent->running && m_pCurrent->_unk_0x38 && *(bool *)m_pCurrent->_unk_0x38 && m_bFinished
+        if (!m_pCurrent->running && m_pCurrent->enableFlag && *(bool *)m_pCurrent->enableFlag && m_bFinished
             && m_pCurrent->m_nKeys > 0) {
-            int done = m_pCurrent->_unk_0x38;
-            m_pCurrent->_unk_0x38 = 0;
+            int done = m_pCurrent->enableFlag;
+            m_pCurrent->enableFlag = 0;
             m_pCurrent->Reset();
             m_pCurrent->Action(m_pCurrent->m_pTimes[m_pCurrent->m_nKeys - 1]);
-            m_pCurrent->_unk_0x38 = done;
+            m_pCurrent->enableFlag = done;
             m_bFinished = false;
         }
     }

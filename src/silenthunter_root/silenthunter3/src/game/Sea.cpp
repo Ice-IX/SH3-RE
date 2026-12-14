@@ -48,26 +48,26 @@ float g_seaK_j4[SEA_N][SEA_N][2];                      // 0x623588 scaled wave v
 void CSeaWaves::SetDefaults()
 {
     m_heightScale = 4.0f;
-    m_18 = 4.0f;
-    m_14 = 0.08f;
+    m_scaleZ = 4.0f;
+    m_scaleY = 0.08f;
     m_1c = 1.0f;
-    m_20 = 27.0f;
-    m_24 = 33.0f;
+    m_bumpU = 27.0f;
+    m_bumpV = 33.0f;
     m_normalScale = 1.0f;
-    m_2c = 1.0f;
-    m_30 = 0.2647f;
-    m_34 = 0.5f;
-    m_38 = 0.54706f;
-    m_3c = 1.0f;
-    m_40 = 0.141176f;
-    m_44 = 0.3f;
-    m_48 = 0.364706f;
+    m_scaleNormal = 1.0f;
+    m_lightColorR = 0.2647f;
+    m_lightColorG = 0.5f;
+    m_lightColorB = 0.54706f;
+    m_lightColorA = 1.0f;
+    m_darkColorR = 0.141176f;
+    m_darkColorG = 0.3f;
+    m_darkColorB = 0.364706f;
     float &dispersion = m_dispersion; dispersion = 0.08f;   // through a reference: the store stays in place
-    m_4c = 1.0f;
-    m_5c = 337813.0f;
-    m_58 = 0xf8;
-    m_50 = 8.0f;
-    m_54 = 3.0f;
+    m_darkColorA = 1.0f;
+    m_earthRadius = 337813.0f;
+    m_waterOpacity = 0xf8;
+    m_fresnel = 8.0f;
+    m_fresnelUW = 3.0f;
     m_amplitude = 256.0f;
     m_windSpeed = 10.0f;
     m_smallWaves = 0.00005f;
@@ -78,10 +78,10 @@ void CSeaWaves::SetDefaults()
     m_cutoff = 3.0f;
     m_cutoffScale = 0.0f;
     m_timeScale = 1.0f;
-    m_60 = 1.0f;
-    m_64 = 0.0f;
-    m_68 = 1.0f;
-    m_6c = 5.0f;
+    m_reflIntensity = 1.0f;
+    m_reflBias = 0.0f;
+    m_reflDeformation = 1.0f;
+    m_bumpScrollSpeed = 5.0f;
 }
 
 // FUNCTION: SH3 0x00504800
@@ -179,7 +179,7 @@ void CSeaWaves::Update(float dt)
 
     float (*norms)[3] = m_mesh->normals;
     float (*verts)[3] = m_mesh->vertices;
-    float ny = m_heightScale * 3.0f / (m_normalScale * m_14);
+    float ny = m_heightScale * 3.0f / (m_normalScale * m_scaleY);
     for (z = 0; z <= SEA_N; z++) {
         int rz = g_seaBitRev_x5[z & 63];
         float fz = z * 0.046875f - 1.5f;

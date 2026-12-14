@@ -10,8 +10,8 @@
 
 struct ShipWakeVertexParams         // "LeftVertex" / "RightVertex", 0x10 bytes
 {
-    float   m_f0;
-    float   m_f4;
+    float   m_fU0;                  // +0x00  the texture U of the vertex (ShipWakeVertex u0, u1)
+    float   m_fU1;                  // +0x04
     float   m_vStartPosition[2];    // +0x08 "StartPosition" (X, Z)
 };
 
@@ -59,7 +59,7 @@ public:
     sObject *m_pObject;             // +0x50  the wake mesh (a child of the root's scene)
     ShipWakeStartParams m_start;    // +0x54 "StartParameters"
     bool    m_bInit;                // +0x74
-    void   *m_p78;                  // +0x78
+    void   *m_pLoaderRoot;          // +0x78  the game root's loader root (m_loader->root)
     char    m_szWakeTexture[0x20];  // +0x7C  "WakeTextureName"
     bool    m_bEmitting;                  // +0x9C
     float   m_fMinHeight;           // +0xA0  "MinHeight"

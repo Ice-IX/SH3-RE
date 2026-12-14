@@ -16,7 +16,7 @@ sMaterial g_fadeMaterial(0xffff0050, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);   // 0x54751
 // (CPageEffects::StartFade, inline in PageEffects.h)
 
 // FUNCTION: SH3 0x0046bc60
-void CPageEffects::Refresh() { m_mode = 0; m_timer = 0; m_130 = 0; MenuPage::Refresh(); }
+void CPageEffects::Refresh() { m_mode = 0; m_timer = 0; m_decayLeft = 0; MenuPage::Refresh(); }
 
 // FUNCTION: SH3 0x0046bc80
 // (IExplosive::`scalar deleting destructor')
@@ -25,17 +25,17 @@ void CPageEffects::Refresh() { m_mode = 0; m_timer = 0; m_130 = 0; MenuPage::Ref
 CPageEffects::CPageEffects(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x02000000)
 {
-    m_114 = 2.0f;
-    m_118 = 2.0f;
+    m_fadeTime23 = 2.0f;
+    m_decayTime = 2.0f;
     m_ctl = NULL;
     m_138 = NULL;
     m_camMgr = NULL;
     m_target = 0;
     m_mode = 0;
     m_timer = 0;
-    m_130 = 0;
+    m_decayLeft = 0;
     m_10c = 0.2f;
-    m_110 = 1.0f;
+    m_fadeTime12 = 1.0f;
 }
 
 // FUNCTION: SH3 0x0046bd40
@@ -60,7 +60,7 @@ void CPageEffects::OnOpen()
     SetVec3(&g_FadeQuad[2].x, (float)g_pGame->m_sim->m_camera.viewportRight, 0, g_pGame->m_sim->m_camera.zNear * 1.001f);
     SetVec3(&g_FadeQuad[3].x, 0, 0, g_pGame->m_sim->m_camera.zNear * 1.001f);
     m_timer = 0;
-    m_130 = 0;
+    m_decayLeft = 0;
     m_mode = 0;
     ResetAlpha();
     MenuPage::OnOpen();
@@ -79,9 +79,9 @@ void CPageEffects::OnClose()
     MenuGroup::OnClose();
 }
 
-// The effect sequence (m_mode): 1 -> 2 after the first timer (a fade of m_110 = 1 s), 2 -> 3
-// after it (a fade to 0xffffff00 over m_114 = 2 s), 3 -> 4, then 4 counts m_130 down from
-// m_118 = 2 s.  In modes 3 and 4 the simulation's event camera state is set (m_900 = 2,
+// The effect sequence (m_mode): 1 -> 2 after the first timer (a fade of m_fadeTime12 = 1 s), 2 -> 3
+// after it (a fade to 0xffffff00 over m_fadeTime23 = 2 s), 3 -> 4, then 4 counts m_decayLeft down from
+// m_decayTime = 2 s.  In modes 3 and 4 the simulation's event camera state is set (m_postEffectMode = 2,
 // m_904 = remaining fraction 1 -> 0).  The sequence is dropped when the camera manager's
 // target object changes.  Timers do not run while the time is stopped.
 // FUNCTION: SH3 0x0046bf80
@@ -100,7 +100,7 @@ void CPageEffects::Action(float dt)
         if (m_timer <= 0.0f) {
             m_mode = 2;
             float t = m_timer;
-            StartFade(-1, -1, m_110);
+            StartFade(-1, -1, m_fadeTime12);
             m_timer += t;
         }
         break;
@@ -108,28 +108,28 @@ void CPageEffects::Action(float dt)
         if (m_timer <= 0.0f) {
             m_mode = 3;
             float t = m_timer;
-            StartFade(-1, 0xffffff00, m_114);
+            StartFade(-1, 0xffffff00, m_fadeTime23);
             m_timer += t;
         }
         break;
     case 3:
         if (m_timer <= 0.0f) {
             m_mode = 4;
-            m_130 = m_118 + m_timer;
+            m_decayLeft = m_decayTime + m_timer;
         }
         sim->m_postEffect = 1.0f;
-        sim->m_900 = 2;
+        sim->m_postEffectMode = 2;
         break;
     case 4:
         if (!IsTimeStopped()) {
-            m_130 -= dt;
-            if (m_130 < 0.0f) {
+            m_decayLeft -= dt;
+            if (m_decayLeft < 0.0f) {
                 m_mode = 0;
-                m_130 = 0;
+                m_decayLeft = 0;
             }
         }
-        sim->m_postEffect = m_130 / m_118;
-        sim->m_900 = 2;
+        sim->m_postEffect = m_decayLeft / m_decayTime;
+        sim->m_postEffectMode = 2;
         break;
     }
     MenuPage::Action(dt);

@@ -130,7 +130,7 @@ static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
             WriteLog("The Ship %s has a zone of type %s which destroys the ship. This might cause application to crash!\n",
                 self->name ? self->name : "NO NAME", props->m_pTypeNames[type]);
     } else if (STAB_ZONETYPE(props->m_pTypes, zone->m_pZone->m_nType)->m_fFlotability > 0.0f) {   // A2-SIM-01: type -1
-        if (!(*(sRuntimeInstance **)&obj->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0))
+        if (!(*(sRuntimeInstance **)&obj->renderControllers)->FindByID(0, COLOBJECT_CLASSID, 0))
             WriteLog("The object %s on ship %s has a zone which affect flotability. This might be useles!\n",
                 obj->name ? obj->name : "NO NAME", self->name ? self->name : "NO NAME");
     }
@@ -355,7 +355,7 @@ void ColisionableObject::Break(float *pos)
                 imp[2] = ((CSimUnit *)body)->m_vCenter[2] * -10.0f;
                 ((CSimUnit *)body)->ApplyImpulse(pos, imp);
             }
-            sRuntimeInstance *col = (*(sRuntimeInstance **)&h->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0);
+            sRuntimeInstance *col = (*(sRuntimeInstance **)&h->renderControllers)->FindByID(0, COLOBJECT_CLASSID, 0);
             if (col) {
                 ((ColisionableObject *)col)->Reset();
                 ((ColisionableObject *)col)->Action(0);
@@ -426,12 +426,12 @@ bool ColisionableObject::Start()
                 if (!h)
                     continue;
                 h->visible = false;
-                ColisionableObject *col = (ColisionableObject *)(*(sRuntimeInstance **)&h->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0);
+                ColisionableObject *col = (ColisionableObject *)(*(sRuntimeInstance **)&h->renderControllers)->FindByID(0, COLOBJECT_CLASSID, 0);
                 if (!col) {
                     col = (ColisionableObject *)Clone();
                     col->m_fMaxHitPoints *= 0.5f;
                     col->m_fHitPoints *= 0.5f;
-                    col->Link((sAutoList **)&h->_unk_0xa0);
+                    col->Link((sAutoList **)&h->renderControllers);
                     col->Assign(h, 0, 0);
                 }
                 col->Stop();
@@ -1008,7 +1008,7 @@ bool ColisionableObject::HandleMessage(IBaseObject *sender)
         CZonesCtrl *zones = STAB_SEL(m_pZones ? ((CZonesCtrl *)m_pZones)->FindNearest(s_NetHit.m_vPoint, 0.0001f, &dist, &index, 1, 0) : 0, ((CZonesCtrl *)m_pZones)->FindNearest(s_NetHit.m_vPoint, 0.0001f, &dist, &index, 1, 0));   // COL-01: a ship without zones takes the no-zone path
         if (zones) {
             s_NetHit.m_pZone = &zones->m_pStates[index];
-            s_NetHit.m_pHit = (sObject *)zones->m_n30;
+            s_NetHit.m_pHit = (sObject *)zones->m_nOwner;
             goto found;
         }
         obj = 0;

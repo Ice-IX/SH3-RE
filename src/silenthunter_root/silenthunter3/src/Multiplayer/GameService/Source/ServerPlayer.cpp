@@ -6,11 +6,11 @@
 // One connected player on the server side: its TCP link, the server's UDP socket (m_pServer) and
 // the player's registered UDP address (m_TimerA), 10000-byte buffers for the incoming TCP stream
 // (Poll appends what arrives to m_pSendFifo despite the reconstructed name), the three ciphers,
-// name, id and statistics.  m_nB4 is the connection state read by the server: 1 accepted, 3
+// name, id and statistics.  m_nState is the connection state read by the server: 1 accepted, 3
 // registered (messages are posted to it from 3 on), 4 UDP confirmed (unreliable messages are
-// sent from 4 only); 0 dropped.  m_b80C marks a spectator.  Poll results: 0 data, 1 socket error,
+// sent from 4 only); 0 dropped.  m_bSpectator marks a spectator.  Poll results: 0 data, 1 socket error,
 // 2 closed by the peer, 3 buffer full.
-// Times (m_nD0, m_nD4) are the server timer's milliseconds: last message received and creation.
+// Times (m_nLastRecv, m_nCreated) are the server timer's milliseconds: last message received and creation.
 // Sending: reliable over the TCP link, unreliable as a UDP datagram to the registered address.
 // Every packet is encrypted with the player's cipher for its direction (CSimpleCrypt).
 
@@ -22,7 +22,7 @@ ServerPlayer::ServerPlayer(short id, int unused, void *server, int param)
     m_pLink = &m_Link;
     m_pServer = server;
     CopyName(m_Name, "<unknown>", 0x10);
-    m_nD0 = m_nD4 = param;
+    m_nLastRecv = m_nCreated = param;
     m_pSendBuf = (char *)EngAlloc(10000, __FILE__, __LINE__);
     m_pRecvBuf = (char *)EngAlloc(10000, __FILE__, __LINE__);
 
@@ -30,12 +30,12 @@ ServerPlayer::ServerPlayer(short id, int unused, void *server, int param)
     m_pRecvFifo = new(__FILE__, __LINE__) SByteFifo;
     m_pSendFifo->Init(m_pSendBuf, 10000);
     m_pRecvFifo->Init(m_pRecvBuf, 10000);
-    m_nB4 = 0;
-    m_nB8 = 0;
-    m_bA0 = false;
+    m_nState = 0;
+    m_nLastState = 0;
+    m_bUdpAddr = false;
     m_QueueA.Reset();
     m_QueueB.Reset();
-    memset(m_D8, 0, sizeof(m_D8));
+    memset(m_Info, 0, sizeof(m_Info));
     memset(&m_Stats, 0, sizeof(m_Stats));
 }
 
@@ -54,7 +54,7 @@ bool ServerPlayer::Send(char *data, int size, bool reliable)
         if (m_pLink)
             sent = m_pLink->Send(data, size);
     } else {
-        if (m_nB4 != 4)
+        if (m_nState != 4)
             return true;
         if (m_pServer)
             sent = ((CGSSocket *)m_pServer)->SendTo(data, size, &m_TimerA);
@@ -65,7 +65,7 @@ bool ServerPlayer::Send(char *data, int size, bool reliable)
 // FUNCTION: MULTIPLAYER 0x10045890
 bool ServerPlayer::Post(CStaticMessage *msg)
 {
-    if (m_nB4 < 3)
+    if (m_nState < 3)
         return true;
     int n;
     if (msg->m_bReliable)
@@ -86,15 +86,15 @@ void ServerPlayer::SetName(char *name)
 // FUNCTION: MULTIPLAYER 0x10045920
 void ServerPlayer::SetFlag(bool flag)
 {
-    m_b80C = flag;
+    m_bSpectator = flag;
 }
 
 // FUNCTION: MULTIPLAYER 0x10045930
 void ServerPlayer::SetState(int state)
 {
-    m_nB4 = state;
+    m_nState = state;
     if (state)
-        m_nB8 = state;
+        m_nLastState = state;
 }
 
 // FUNCTION: MULTIPLAYER 0x10045950
@@ -114,7 +114,7 @@ int ServerPlayer::Poll()
 void ServerPlayer::SetInfo(void *info)
 {
     if (info)
-        memcpy(m_D8, info, sizeof(m_D8));
+        memcpy(m_Info, info, sizeof(m_Info));
 }
 
 // FUNCTION: MULTIPLAYER 0x100459d0

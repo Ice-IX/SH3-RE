@@ -17,7 +17,7 @@
 class obj_Snorkel : public obj_Extensible
 {
 public:
-    bool m_bCC;                             // +0xCC  extends straight up (else it swings up)
+    bool m_bVertical;                       // +0xCC  extends straight up (else it swings up)
     union { int m_nD0; float m_fD0; };      // +0xD0  the submarine's +0x34C (snorkel depth) when retracted
 
     obj_Snorkel(sRuntimeInstance **list, sObject *owner) : obj_Extensible(list, owner)
@@ -77,21 +77,21 @@ class obj_Pendulum : public CSimAttached
 {
 public:
     union { int m_nAC; float m_fAC; };      // +0xAC  the stiffness (g / length)
-    float m_fB0;                            // +0xB0  0.05: the damping ratio, then the damping
-    float m_aB4[6];                         // +0xB4  the last position (metres), the angular velocity
-    bool  m_bCC;                            // +0xCC  first step
+    float m_fDamping;                       // +0xB0  0.05: the damping ratio, then the damping
+    float m_aPosVel[6];                     // +0xB4  the last position (metres), the angular velocity
+    bool  m_bFirstStep;                     // +0xCC
 
     obj_Pendulum(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
         m_nAC = 0;
-        m_bCC = false;
-        m_fB0 = 0.05f;
+        m_bFirstStep = false;
+        m_fDamping = 0.05f;
     }
     obj_Pendulum(obj_Pendulum &other) : CSimAttached(other)
     {
         m_nAC = other.m_nAC;
-        m_fB0 = other.m_fB0;
-        m_bCC = false;
+        m_fDamping = other.m_fDamping;
+        m_bFirstStep = false;
     }
     virtual unsigned int GetClassID() { return PENDULUM_CLASSID; }
     // (the chain skips CSimAttached's id)
@@ -174,7 +174,7 @@ void obj_Extensible::CreateNet()
 // The submarine keeps one slot per type at +0x4A0 (0 attack periscope, 1 observation periscope,
 // 2 sky periscope, 3 radio antenna, 4 radar antenna, 5 snorkel); it counts these parts in its
 // GetWetArea up to their current height (GetHeight(true), slot 28), so a raised mast adds to
-// the area the submarine shows between two heights.  m_pA4 (CSimAttached) points at the part's damage value 0..1.
+// the area the submarine shows between two heights.  m_pBoundDamage (CSimAttached) points at the part's damage value 0..1.
 // Register in the submarine (+0x4A0 by type), the speed from ext_time, the travel from max_height
 // (0: the geometry's height) and the retracted/extended heights in the submarine's frame.
 // FUNCTION: SH3SIM 0x1002e960
@@ -190,32 +190,32 @@ int obj_Extensible::Init()
     if (m_ppSelf)
         *m_ppSelf = this;
     m_fExtTime = 1.0f / (m_fExtTime > 0.001f ? m_fExtTime : 0.001f);
-    m_fBC = obj->local.t[1];
+    m_fRetractedY = obj->local.t[1];
     if (m_fMaxHeight != 0)
         m_fMaxHeight *= 0.1f;
     else
         m_fMaxHeight = SimGeomMax(obj)[1] - SimGeomMin(obj)[1];
-    m_fMaxHeight += m_fBC;
+    m_fMaxHeight += m_fRetractedY;
     float p[3];
     SimPosIn(p, obj, (sObject *)sub->target, 0);
-    m_fC4 = ((p[1] + SimGeomMax(obj)[1]) - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_f180;
-    m_fC8 = (m_fMaxHeight - m_fBC) * 10.0f + m_fC4;
+    m_fRetractedHeight = ((p[1] + SimGeomMax(obj)[1]) - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_fGCHeight;
+    m_fExtendedHeight = (m_fMaxHeight - m_fRetractedY) * 10.0f + m_fRetractedHeight;
     return 0;
 }
 
 // FUNCTION: SH3SIM 0x1002eab0
 void obj_Extensible::SetTarget(float f)
 {
-    m_fB4 = SimClamp(f, 0.0f, 1.0f);
+    m_fWanted = SimClamp(f, 0.0f, 1.0f);
     running = true;
 }
 
 // FUNCTION: SH3SIM 0x1002eb10
 float obj_Extensible::GetHeight(bool abs)
 {
-    float h = (m_fC8 - m_fC4) * m_fB8;
+    float h = (m_fExtendedHeight - m_fRetractedHeight) * m_fCurrent;
     if (abs)
-        h += m_fC4;
+        h += m_fRetractedHeight;
     return h;
 }
 
@@ -223,10 +223,10 @@ float obj_Extensible::GetHeight(bool abs)
 void obj_Extensible::SetHeight(float h, bool abs)
 {
     if (abs) {
-        SetTarget((SimClamp(h, m_fC4, m_fC8) - m_fC4) / (m_fC8 - m_fC4));
+        SetTarget((SimClamp(h, m_fRetractedHeight, m_fExtendedHeight) - m_fRetractedHeight) / (m_fExtendedHeight - m_fRetractedHeight));
         return;
     }
-    float d = m_fC8 - m_fC4;
+    float d = m_fExtendedHeight - m_fRetractedHeight;
     float v = SimClamp(h, 0.0f, d);
     SetTarget(v / d);
 }
@@ -236,15 +236,15 @@ void obj_Extensible::SetHeight(float h, bool abs)
 // FUNCTION: SH3SIM 0x1002ec10
 void obj_Extensible::Update(float dt)
 {
-    if (*m_pA4 == 1.0f) {
-        m_fB4 = m_fB8 = 0;
+    if (*m_pBoundDamage == 1.0f) {
+        m_fWanted = m_fCurrent = 0;
         if (target)
             SimSetVisible((sObject *)target, false);
         running = false;
     }
-    if (m_fB8 != m_fB4)
-        SimApproach(&m_fB8, m_fB4, (1.0f - *m_pA4) * m_fExtTime, dt);
-    ((sObject *)target)->local.t[1] = (m_fMaxHeight - m_fBC) * m_fB8 + m_fBC;
+    if (m_fCurrent != m_fWanted)
+        SimApproach(&m_fCurrent, m_fWanted, (1.0f - *m_pBoundDamage) * m_fExtTime, dt);
+    ((sObject *)target)->local.t[1] = (m_fMaxHeight - m_fRetractedY) * m_fCurrent + m_fRetractedY;
 }
 
 // ---------------------------------------------------------------- obj_Snorkel
@@ -273,51 +273,51 @@ int obj_Snorkel::Init()
     float p[3];
     SimPosIn(p, obj, (sObject *)sub->target, 0);
     m_fExtTime = 1.0f / (m_fExtTime > 0.001f ? m_fExtTime : 0.001f);
-    m_bCC = obj->local.m[1][1] > 0.9f;
-    if (m_bCC) {
-        m_fBC = obj->local.t[1];
+    m_bVertical = obj->local.m[1][1] > 0.9f;
+    if (m_bVertical) {
+        m_fRetractedY = obj->local.t[1];
         if (m_fMaxHeight != 0)
             m_fMaxHeight *= 0.1f;
         else
             m_fMaxHeight = SimGeomMax(obj)[1] - SimGeomMin(obj)[1];
-        m_fMaxHeight += m_fBC;
-        m_fC4 = ((p[1] + SimGeomMax(obj)[1]) - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_f180;
-        m_fC8 = (m_fMaxHeight - m_fBC) * 10.0f + m_fC4;
+        m_fMaxHeight += m_fRetractedY;
+        m_fRetractedHeight = ((p[1] + SimGeomMax(obj)[1]) - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_fGCHeight;
+        m_fExtendedHeight = (m_fMaxHeight - m_fRetractedY) * 10.0f + m_fRetractedHeight;
     } else {
-        m_fBC = SimAsin(obj->local.m[1][1]);
+        m_fRetractedY = SimAsin(obj->local.m[1][1]);
         m_fMaxHeight = 1.5707963f;
-        m_fC4 = (p[1] - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_f180;
-        m_fC8 = SimGeomMax(obj)[1] * 10.0f + m_fC4;
+        m_fRetractedHeight = (p[1] - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_fGCHeight;
+        m_fExtendedHeight = SimGeomMax(obj)[1] * 10.0f + m_fRetractedHeight;
     }
-    m_nD0 = *(int *)&((unit_Submarine *)sub)->m_f34C;
+    m_nD0 = *(int *)&((unit_Submarine *)sub)->m_fAirDepth;
     return 0;
 }
 
 // FUNCTION: SH3SIM 0x1002ee90
 void obj_Snorkel::SetTarget(float f)
 {
-    if (m_bCC) {
+    if (m_bVertical) {
         obj_Extensible::SetTarget(f);
         return;
     }
-    float v = f < m_fB8 ? 0.0f : (f > m_fB8 ? 1.0f : m_fB8);
-    m_fB4 = v;
-    running = v != m_fB8;
+    float v = f < m_fCurrent ? 0.0f : (f > m_fCurrent ? 1.0f : m_fCurrent);
+    m_fWanted = v;
+    running = v != m_fCurrent;
 }
 
-// Move to the wanted fraction (slower with damage, *m_pA4): straight up, or swung up through the
+// Move to the wanted fraction (slower with damage, *m_pBoundDamage): straight up, or swung up through the
 // rotation; the submarine's snorkel depth (+0x34C) is the head's height once out.
 // FUNCTION: SH3SIM 0x1002ef10
 void obj_Snorkel::Update(float dt)
 {
     sObject *obj = (sObject *)target;
     CSimUnit *sub = (CSimUnit *)m_Link.m_pTarget;
-    running = SimApproach(&m_fB8, m_fB4, (1.0f - *m_pA4) * m_fExtTime, dt);
-    float h = (m_fMaxHeight - m_fBC) * m_fB8 + m_fBC;
-    if (m_bCC) {
+    running = SimApproach(&m_fCurrent, m_fWanted, (1.0f - *m_pBoundDamage) * m_fExtTime, dt);
+    float h = (m_fMaxHeight - m_fRetractedY) * m_fCurrent + m_fRetractedY;
+    if (m_bVertical) {
         obj->local.t[1] = h;
-        if (m_fB8 == 0) {
-            ((unit_Submarine *)sub)->m_f34C = m_fD0;
+        if (m_fCurrent == 0) {
+            ((unit_Submarine *)sub)->m_fAirDepth = m_fD0;
             return;
         }
     } else {
@@ -325,13 +325,13 @@ void obj_Snorkel::Update(float dt)
         float c = fastcos(h);
         obj->local.m[2][1] = c;
         obj->local.m[1][2] = -c;
-        if (m_fB8 != 1.0f) {
-            ((unit_Submarine *)sub)->m_f34C = m_fD0;
+        if (m_fCurrent != 1.0f) {
+            ((unit_Submarine *)sub)->m_fAirDepth = m_fD0;
             return;
         }
     }
     float g = GetHeight(true);
-    ((unit_Submarine *)sub)->m_f34C = m_fD0 > g ? m_fD0 : g;
+    ((unit_Submarine *)sub)->m_fAirDepth = m_fD0 > g ? m_fD0 : g;
 }
 
 // ---------------------------------------------------------------- CSimRotLink, CSimRotAngle (SimParts.h)
@@ -394,15 +394,15 @@ int obj_Pendulum::Init()
             return 1;
     }
     sObject *obj = (sObject *)target;
-    m_aB4[0] = obj->local.t[0] * 10.0f;
-    m_aB4[1] = obj->local.t[1] * 10.0f;
-    m_aB4[2] = obj->local.t[2] * 10.0f;
-    h->GetPointVelocity(m_aB4, m_aB4);
-    m_aB4[3] = m_aB4[4] = m_aB4[5] = 0;
+    m_aPosVel[0] = obj->local.t[0] * 10.0f;
+    m_aPosVel[1] = obj->local.t[1] * 10.0f;
+    m_aPosVel[2] = obj->local.t[2] * 10.0f;
+    h->GetPointVelocity(m_aPosVel, m_aPosVel);
+    m_aPosVel[3] = m_aPosVel[4] = m_aPosVel[5] = 0;
     float k = SimRandom(1.0f, 2.0f) * 0.1f;
-    m_bCC = true;
+    m_bFirstStep = true;
     m_fAC = k / (float)fabs(SimGeomMin(obj)[1]);
-    m_fB0 = (float)sqrt(m_fAC) * m_fB0 * 2.0f;
+    m_fDamping = (float)sqrt(m_fAC) * m_fDamping * 2.0f;
     m_fAC *= 9.81f;
     return 0;
 }
@@ -415,13 +415,13 @@ void obj_Pendulum::Update(float dt)
 {
     CSimUnit *h = (CSimUnit *)m_Link.m_pTarget;
     sObject *obj = (sObject *)target;
-    if (dt <= 0.0005f || *(float *)&h->m_nF0 <= 0.0005f)    // (a NaN dt goes on, as 1.4b)
+    if (dt <= 0.0005f || *(float *)&h->m_nLastDt <= 0.0005f)    // (a NaN dt goes on, as 1.4b)
         return;
     float old[3];
-    old[1] = m_aB4[1];
-    old[0] = m_aB4[0];
-    old[2] = m_aB4[2];
-    float *v = m_aB4;
+    old[1] = m_aPosVel[1];
+    old[0] = m_aPosVel[0];
+    old[2] = m_aPosVel[2];
+    float *v = m_aPosVel;
     v[0] = obj->local.t[0] * 10.0f;
     v[1] = obj->local.t[1] * 10.0f;
     v[2] = obj->local.t[2] * 10.0f;
@@ -431,7 +431,7 @@ void obj_Pendulum::Update(float dt)
     a[1] = v[1] - old[1];
     a[2] = v[2] - old[2];
     VectorInverseRotate(a, h->m_Frame.r.m, a);
-    float k = 1.0f / (*(float *)&h->m_nF0 * 9.81f);
+    float k = 1.0f / (*(float *)&h->m_nLastDt * 9.81f);
     a[0] *= k;
     a[1] *= k;
     a[2] *= k;
@@ -448,27 +448,27 @@ void obj_Pendulum::Update(float dt)
     a[0] += h->m_Frame.r.m[1][0];
     a[1] += h->m_Frame.r.m[1][1];
     a[2] += h->m_Frame.r.m[1][2];
-    if (m_bCC) {
+    if (m_bFirstStep) {
         float z[3];
         z[0] = obj->local.m[0][2];
         z[1] = obj->local.m[1][2];
         z[2] = obj->local.m[2][2];
         GetMatrix(obj->local.m, a, z, (GetMatrixMode)3);
-        m_bCC = false;
+        m_bFirstStep = false;
         obj->local.flag = true;
         return;
     }
     MatrixTranspose(obj->local.m);
     float t = dt;
     if (t > 0.0005f) {
-        float *w = &m_aB4[3];
+        float *w = &m_aPosVel[3];
         float *y = obj->local.m[1];
         do {
             float s = t < 0.1f ? t : 0.1f;
             float c[3];
             VectorialProduct(c, *(float (*)[3])y, a);
             float kk = m_fAC;
-            float d = -m_fB0;
+            float d = -m_fDamping;
             c[0] = d * w[0] + c[0] * kk;
             c[1] = d * w[1] + kk * c[1];
             c[2] = d * w[2] + kk * c[2];

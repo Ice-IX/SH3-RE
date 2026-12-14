@@ -143,7 +143,7 @@ int SubCmd::AimTorpedo(unit_Submarine *sub, int index, float speed, float depth,
             return 3;
         ((amun_Torpedo *)entry->m_pTorpedo)->SetBC(depth);
         ((amun_Torpedo *)entry->m_pTorpedo)->m_vFC[0] = speed;
-        ((amun_Torpedo *)entry->m_pTorpedo)->m_fF4 = -gyro;
+        ((amun_Torpedo *)entry->m_pTorpedo)->m_fGyroAngle = -gyro;
         ((amun_Torpedo *)entry->m_pTorpedo)->m_fF8 = runTime;
         entry->m_fGyro = spread;
         return sub->m_pWeapons->vf32(index, false);
@@ -156,7 +156,7 @@ void SubCmd::ReleaseSelection()
 {
     wpn_Cannon *obj = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Get();
     if (obj)
-        obj->vf28(obj->m_n130 & ~2);
+        obj->vf28(obj->m_nMode & ~2);
     g_pSubWeapon->m_pTDC->m_target.Clear();
     m_gunCamera = -1;
 }
@@ -371,9 +371,9 @@ wpn_Cannon *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
 {
     wpn_Cannon *obj = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->target, index));
     if (obj) {
-        obj->vf28(obj->m_n130 | 2);
-        obj->m_Yaw.m_f8 = 0;     // +0xD4
-        obj->m_Pitch.m_f8 = 0;   // +0xF0
+        obj->vf28(obj->m_nMode | 2);
+        obj->m_Yaw.m_fRest = 0;     // +0xD4
+        obj->m_Pitch.m_fRest = 0;   // +0xF0
         m_gunCamera = index;
     }
     return obj;
@@ -381,7 +381,7 @@ wpn_Cannon *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
 
 // CMD_Fire_gun: asks the TDC's selected gun whether it can fire (vf37) and either raises the
 // interface's launch request or shows the reason it cannot (crew message strings 0x285..0x295,
-// deck gun or AA gun by m_n134; the exact mapping is in the text table).
+// deck gun or AA gun by m_nGunType; the exact mapping is in the text table).
 // FUNCTION: SH3 0x005113f0
 bool SubCmd::FireGun()
 {
@@ -389,23 +389,23 @@ bool SubCmd::FireGun()
     if (tube && *(float *)&tube->m_n16C == 0.0f) {   // the recoil countdown (a float in an int slot, as in SH3Sim)
         switch (tube->Fire(-1, 1, 0, 0)) {
         case 0:
-            if (tube->m_f184 == 0.0f) {
+            if (tube->m_fReloadLeft == 0.0f) {
                 GetCommandsSim()->m_gameInfo->m_bLaunchRequest = true;
                 return true;
             }
             ShowMessage(2, 0x292, -1, 0, true);
             return false;
         case 1:
-            ShowMessageText(2, 0x28f, -1, tube->m_n134 == 1 ? 0x286 : 0x285, true);
+            ShowMessageText(2, 0x28f, -1, tube->m_nGunType == 1 ? 0x286 : 0x285, true);
             return false;
         case 2:
-            ShowMessageText(2, 0x290, -1, tube->m_n134 == 1 ? 0x286 : 0x285, true);
+            ShowMessageText(2, 0x290, -1, tube->m_nGunType == 1 ? 0x286 : 0x285, true);
             return false;
         case 3:
-            ShowMessageText(2, 0x291, -1, tube->m_n134 == 1 ? 0x286 : 0x285, true);
+            ShowMessageText(2, 0x291, -1, tube->m_nGunType == 1 ? 0x286 : 0x285, true);
             return false;
         case 4:
-            ShowMessageText(2, tube->m_n134 == 1 ? 0x295 : 0x287, -1, tube->m_n134 == 1 ? 0 : 0x285, true);
+            ShowMessageText(2, tube->m_nGunType == 1 ? 0x295 : 0x287, -1, tube->m_nGunType == 1 ? 0 : 0x285, true);
             return false;
         case 5:
             ShowMessage(2, 0x28d, -1, 0, true);
@@ -414,7 +414,7 @@ bool SubCmd::FireGun()
             ShowMessage(2, 0x28e, -1, 0, true);
             return false;
         case 7:
-            ShowMessageText(2, 0x28c, -1, tube->m_n134 == 1 ? 0x286 : 0x285, true);
+            ShowMessageText(2, 0x28c, -1, tube->m_nGunType == 1 ? 0x286 : 0x285, true);
             return false;
         }
     }
@@ -472,8 +472,8 @@ void SubCmd::ReportTimeToTurn()
 {
     unit_Submarine *sub = m_sub;
     float range = 0;
-    if (sub && sub->m_358.m_dCapacity != 0.0 && sub->m_358.m_fUse > 0.1f)
-        range = (float)(fabsf(m_sub->m_v2A0.v[2]) * (m_sub->m_358.m_dLeft / m_sub->m_358.m_fUse) * 0.001);
+    if (sub && sub->m_Fuel.m_dCapacity != 0.0 && sub->m_Fuel.m_fUse > 0.1f)
+        range = (float)(fabsf(m_sub->m_vBodyVel.v[2]) * (m_sub->m_Fuel.m_dLeft / m_sub->m_Fuel.m_fUse) * 0.001);
     if (range <= 0.0f)
         ShowMessage2f(1, 0x126d, -1, 0, 0);
     else
@@ -513,7 +513,7 @@ void SubCmd::ReportTargetRange(bool precise, bool useSelectedOnly)
 // FUNCTION: SH3 0x00511990
 void SubCmd::SelectTubes(bool on, int tube)
 {
-    float clearance = m_sub->m_f180 - m_sub->m_Frame.t[1];
+    float clearance = m_sub->m_fGCHeight - m_sub->m_Frame.t[1];
     if (clearance >= GetOwnSubmarine()->m_fTorpLaunchMaxDepth) {
         ShowMessage(2, 0x11af, -1, 0, false);
         return;
@@ -602,7 +602,7 @@ bool SubCmd::FireTorpedo()
         if (wrongSide)
             return false;
     }
-    float clearance = m_sub->m_f180 - m_sub->m_Frame.t[1];
+    float clearance = m_sub->m_fGCHeight - m_sub->m_Frame.t[1];
     if (clearance >= GetOwnSubmarine()->m_fTorpLaunchMaxDepth) {
         ShowMessage(2, 0x11af, -1, 0, false);
         return false;
@@ -798,14 +798,14 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 m_sub->vf44(false);
                 break;
             case CMD_Propulsion_recharge:
-                if (m_sub->m_398.m_dLeft / m_sub->m_398.m_dCapacity < 0.99) {
+                if (m_sub->m_Battery.m_dLeft / m_sub->m_Battery.m_dCapacity < 0.99) {
                     ShowMessageValue(0, 0x1150, -1, 0);
                     m_sub->vf44(true);
                 } else
                     ShowMessageValue(0, 0x114d, -1, 100);
                 break;
             case CMD_Set_speed:
-                if (CP_SUBCMD_SPEED_ORDER(m_sub->OrderPropeller(*(float *)&p1 / m_sub->m_pRecs->m_pOwner->m_f18, -1)))
+                if (CP_SUBCMD_SPEED_ORDER(m_sub->OrderPropeller(*(float *)&p1 / m_sub->m_pRecs->m_pOwner->m_fMaxSpeed, -1)))
                     ShowMessage(0, 0x10ff, -1, 0, false);
                 break;
             case CMD_Set_throttle:
@@ -853,7 +853,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 SendCommand(CMD_Depth_changing, p1, 0, 0);
                 break;
             case CMD_Order_maintain_depth: {
-                float depth = m_sub->m_f180 - m_sub->m_Frame.t[1];
+                float depth = m_sub->m_fGCHeight - m_sub->m_Frame.t[1];
                 SendCommand(CMD_Maintain_current_depth | CMDF_CREW, *(int *)&depth, 0, 0);
                 break;
             }
@@ -874,7 +874,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Crash_dive:
                 *(float *)&p1 = settings ? settings->m_fCrashDepth : 70.0f;
-                if (*(float *)&p1 > m_sub->m_f180 - m_sub->m_Frame.t[1]) {
+                if (*(float *)&p1 > m_sub->m_fGCHeight - m_sub->m_Frame.t[1]) {
                     ExecuteCmd(CMD_Set_depth, p1, 1, p3);
                     ExecuteCmd(CMD_Ahead_flank, 0, 0, p3);
                 }
@@ -1055,7 +1055,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Rise_snorkel:
                 if (m_sub->m_pParts[5]) {
-                    m_sub->m_pParts[5]->SetHeight(m_sub->m_pParts[5]->m_fC8, false);
+                    m_sub->m_pParts[5]->SetHeight(m_sub->m_pParts[5]->m_fExtendedHeight, false);
                     ShowMessage(0, 0x113f, -1, 0, false);
                 } else
                     ShowMessage(0, 0x1141, -1, 0, false);
@@ -1069,7 +1069,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Toggle_snorkel: {
                 obj_Extensible *snorkel = m_sub->m_pParts[5];
-                SendCommand((snorkel && snorkel->m_fB8 != 0.0f && !(snorkel->m_fB4 < snorkel->m_fB8)
+                SendCommand((snorkel && snorkel->m_fCurrent != 0.0f && !(snorkel->m_fWanted < snorkel->m_fCurrent)
                              ? CMD_Lower_snorkel : CMD_Rise_snorkel) | CMDF_CREW, 0, 0, 0);
                 break;
             }
@@ -1215,5 +1215,5 @@ bool StabCrashDiveRefused()
         return false;
     CSubmarine *settings = GetOwnSubmarine();
     float depth = settings ? settings->m_fCrashDepth : 70.0f;
-    return !(depth > sub->m_f180 - sub->m_Frame.t[1]);
+    return !(depth > sub->m_fGCHeight - sub->m_Frame.t[1]);
 }

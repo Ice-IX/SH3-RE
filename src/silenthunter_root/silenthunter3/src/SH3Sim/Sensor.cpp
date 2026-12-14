@@ -42,7 +42,7 @@ obj_Sensor::obj_Sensor(sRuntimeInstance **list, sObject *owner) : CSimAttached(l
     m_fMaxElevation = 180.0f;
     m_fMinSurface = 0;
     m_fSensitivity = 0;
-    m_bD8 = true;
+    m_bSwitchedOn = true;
 }
 
 // FUNCTION: SH3SIM 0x1002fab0

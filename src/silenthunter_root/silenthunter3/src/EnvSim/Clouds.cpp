@@ -73,22 +73,22 @@ Clouds::Clouds(sRuntimeInstance **list, sRuntimeInstance *owner) : sRenderContro
 {
     m_bRendered = false;
     m_dwColor40 = 0xFFFFFFFF;
-    m_n54 = 1;
+    m_nTimeScale = 1;
     m_fScrollU = 0;
     m_fScrollV = 0;
-    m_f150 = 0;
+    m_fScrollAngle = 0;
     m_fSunLightScale = 0.3f;
     m_fTilingFactor = 1.0f;
     m_f70 = 0;
     m_f74 = 0.9f;
     m_f78 = 0.95f;
-    m_f7c = 0.5f;
+    m_fRainDarkening = 0.5f;
     m_bChanging = false;
     m_nFromWeather = 0;
     m_nToWeather = 0;
     m_fTransition = 0;
     m_fWindAngle = 0;
-    m_f60 = 0;
+    m_fWindSpeed = 0;
     m_vWindDir[0] = 1.0f;
     m_vWindDir[1] = 0;
     m_fWindHeading = 0;
@@ -106,7 +106,7 @@ Clouds::Clouds(sRuntimeInstance **list, sRuntimeInstance *owner) : sRenderContro
     m_pProgram = new(__FILE__, __LINE__) CloudsProgram("CloudsProgram", (unsigned char *)g_szCloudsProgram, strlen(g_szCloudsProgram), false);
     if (m_pProgram)
         m_pProgram->refcount++;
-    m_p168 = 0;
+    m_pWaterReflection = 0;
     m_pOwner = owner;
 }
 
@@ -121,10 +121,10 @@ Clouds::Clouds(Clouds &o) : sRenderController(o)
     m_dwColor40 = o.m_dwColor40; m_dwColor44 = o.m_dwColor44;
     for (i = 0; i < 3; i++)
         m_vDir48[i] = o.m_vDir48[i];
-    m_n54 = o.m_n54;
+    m_nTimeScale = o.m_nTimeScale;
     m_vWindDir[0] = o.m_vWindDir[0]; m_vWindDir[1] = o.m_vWindDir[1];
-    m_f60 = o.m_f60; m_fWindHeading = o.m_fWindHeading; m_nChangeToWeather = o.m_nChangeToWeather;
-    m_fTilingFactor = o.m_fTilingFactor; m_f70 = o.m_f70; m_f74 = o.m_f74; m_f78 = o.m_f78; m_f7c = o.m_f7c;
+    m_fWindSpeed = o.m_fWindSpeed; m_fWindHeading = o.m_fWindHeading; m_nChangeToWeather = o.m_nChangeToWeather;
+    m_fTilingFactor = o.m_fTilingFactor; m_f70 = o.m_f70; m_f74 = o.m_f74; m_f78 = o.m_f78; m_fRainDarkening = o.m_fRainDarkening;
     m_nCurrentWeather = o.m_nCurrentWeather;
     memcpy(m_szTransitionTexture, o.m_szTransitionTexture, sizeof(m_szTransitionTexture));
     memcpy(m_szTextures, o.m_szTextures, sizeof(m_szTextures));
@@ -136,10 +136,10 @@ Clouds::Clouds(Clouds &o) : sRenderController(o)
     }
     m_bRendered = false;
     m_pTransitionTexture = 0;
-    m_fScrollU = o.m_fScrollU; m_fScrollV = o.m_fScrollV; m_f150 = o.m_f150;
+    m_fScrollU = o.m_fScrollU; m_fScrollV = o.m_fScrollV; m_fScrollAngle = o.m_fScrollAngle;
     m_bChanging = o.m_bChanging; m_nFromWeather = o.m_nFromWeather; m_nToWeather = o.m_nToWeather;
     m_fTransition = o.m_fTransition; m_fWindAngle = o.m_fWindAngle;
-    m_p168 = 0;
+    m_pWaterReflection = 0;
     m_pProgram = new(__FILE__, __LINE__) CloudsProgram("CloudsProgram", (unsigned char *)g_szCloudsProgram, strlen(g_szCloudsProgram), false);
     if (m_pProgram)
         m_pProgram->refcount++;
@@ -174,8 +174,8 @@ void Clouds::AfterRender(sCamera *cam, Transform3D *tr, bool render)
     if (m_bRendered) {
         if (cam == sCamera::camlist && m_pOwner->Message(10, 0, 0))
             return;
-        if (m_p168)
-            m_p168->Message(0, 1, 0);
+        if (m_pWaterReflection)
+            m_pWaterReflection->Message(0, 1, 0);
         if (m_pProgram && !m_pProgram->errorText)
             sVertexProgram::Disable();
         sMaterial *mat = ((sObject *)target)->geometry->materials[0];
@@ -200,7 +200,7 @@ void Clouds::SetWindHeading(float heading)
 // Per tick: on the first tick load the textures; then scroll the clouds downwind by
 // time compression * wind speed (m/s) * 0.0005 texture widths per second, and run the weather
 // transition: m_fTransition goes from -0.5 to 1.5 at the same rate, after which the new weather
-// is current.  m_f7c (0..0.5) is the rain darkening while rain clouds come or go.
+// is current.  m_fRainDarkening (0..0.5) is the rain darkening while rain clouds come or go.
 // FUNCTION: ENVSIM 0x100017f0
 void Clouds::Action(float dt)
 {
@@ -215,7 +215,7 @@ void Clouds::Action(float dt)
                 m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, m_szTextures[i]);
                 if (m_pTextures[i]) {
                     m_pTextures[i]->refcount++;
-                    m_pTextures[i]->_unk_0x38 &= ~1;
+                    m_pTextures[i]->matFlags &= ~1;
                 }
             } else
                 m_pTextures[i] = 0;
@@ -234,8 +234,8 @@ void Clouds::Action(float dt)
             mat->textures[1]->DeleteMe();
             mat->textures[1] = 0;
         }
-        mat->_unk_0xa4 = false;
-        m_p168 = ((sRuntimeInstance *)((sObject *)target)->_unk_0xa0)->FindByID(0, 0x2F4496D7, 0);   // WaterReflection
+        mat->transparent = false;
+        m_pWaterReflection = ((sRuntimeInstance *)((sObject *)target)->renderControllers)->FindByID(0, 0x2F4496D7, 0);   // WaterReflection
         float h = m_fWindHeading;
         float a = (h + 180.0f) * 0.017453292f;
         m_vWindDir[1] = cosf(a);
@@ -246,9 +246,9 @@ void Clouds::Action(float dt)
         m_bRendered = true;
     }
     // scroll the clouds with the wind
-    float d = (float)m_n54 * m_f60 * g_f1001d074 * dt;
-    float c = cosf(m_f150);
-    float s = sinf(m_f150);
+    float d = (float)m_nTimeScale * m_fWindSpeed * g_f1001d074 * dt;
+    float c = cosf(m_fScrollAngle);
+    float s = sinf(m_fScrollAngle);
     float dir[2];
     dir[0] = c * m_vWindDir[0] + s * m_vWindDir[1];
     dir[1] = c * m_vWindDir[1] - s * m_vWindDir[0];
@@ -265,18 +265,18 @@ void Clouds::Action(float dt)
         m_fScrollV -= (float)floor(m_fScrollV);
     // the weather transition
     if (m_nCurrentWeather == 2) {
-        m_f7c = 0;
+        m_fRainDarkening = 0;
         if (m_bChanging) {
             float t = m_fTransition;
             if (t < 0)
                 t = 0;
             else if (t > 1.0f)
                 t = 1.0f;
-            m_f7c = t * 0.5f;
+            m_fRainDarkening = t * 0.5f;
         }
     }
     if (m_bChanging) {
-        float t = m_fTransition += (float)m_n54 * m_f60 * g_f1001d074 * dt;
+        float t = m_fTransition += (float)m_nTimeScale * m_fWindSpeed * g_f1001d074 * dt;
         if (t >= 1.5f) {
             m_bChanging = false;
             m_nCurrentWeather = m_nToWeather;
@@ -286,7 +286,7 @@ void Clouds::Action(float dt)
                 t = 0;
             else if (t > 1.0f)
                 t = 1.0f;
-            m_f7c = (1.0f - t) * 0.5f;
+            m_fRainDarkening = (1.0f - t) * 0.5f;
         }
         if (m_bChanging)
             return;
@@ -311,8 +311,8 @@ bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     sObject *obj = (sObject *)target;
     sMaterial *mat = obj->geometry->materials[0];
     mat->textures[0] = m_pTextures[m_nCurrentWeather];
-    float c = cosf(m_f150);
-    float s = sinf(m_f150);
+    float c = cosf(m_fScrollAngle);
+    float s = sinf(m_fScrollAngle);
     Transform3D tex(true);
     tex.m[0][0] = c * m_fTilingFactor;
     tex.m[0][1] = s * m_fTilingFactor;
@@ -353,7 +353,7 @@ bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         v[8][0] = 1.0f / (r * obj->geometry->radius);
         v[8][1] = m_f78 / r;
         v[8][2] = m_f70;
-        v[8][3] = m_f7c;
+        v[8][3] = m_fRainDarkening;
         VectorInverseRotate(*(float (*)[3])v[9], obj->world.m, m_vDir48);
         v[9][3] = 1.0f;
         ColorToVector(m_dwColor44, *(float (*)[3])v[10], true);
@@ -363,8 +363,8 @@ bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         if (sCamera::camlist != cam)
             v[11][3] = m_scene[m_nCurrentWeather].m_fReflection;
         v[10][3] = m_fSunLightScale;
-        if (m_p168)
-            m_p168->Message(0, 0, 0);
+        if (m_pWaterReflection)
+            m_pWaterReflection->Message(0, 0, 0);
         m_pProgram->Enable();
     }
     Transform3D tex2(true);

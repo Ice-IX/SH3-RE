@@ -33,13 +33,13 @@ static void TestHullMessage(CGameInfo *gi)
     gi->m_1fea6c = 5;
     gi->GetHullMessage(&out, 2, 1, 0);
     CHECK(out == 4 + 0x16);
-    CHECK(gi->m_1fea6c == 0 && gi->m_1fea70 == 0 && gi->m_1fea78 == 0);
+    CHECK(gi->m_1fea6c == 0 && gi->m_unreportedHits == 0 && gi->m_1fea78 == 0);
     gi->m_1fea68 = 1;
     gi->m_1fea6c = 7;
-    gi->m_1fea70 = 3;
+    gi->m_unreportedHits = 3;
     gi->GetHullMessage(&out, 1, 2, 0);
     CHECK(out == 2 + 2 + 0x16);
-    CHECK(gi->m_1fea70 == 2 && gi->m_1fea78 == 7);
+    CHECK(gi->m_unreportedHits == 2 && gi->m_1fea78 == 7);
     CHECK(!gi->HullChanged());
     gi->m_1fea6c = 8;
     CHECK(gi->HullChanged() && gi->m_1fea78 == 8);

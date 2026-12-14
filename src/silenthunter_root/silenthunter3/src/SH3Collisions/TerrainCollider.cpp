@@ -44,8 +44,8 @@ template <> CTerrainCollider::Base::RuntimeClass CTerrainCollider::Base::rtClass
 // FUNCTION: SH3COLLISIONS 0x10014b00
 CTerrainCollider::CTerrainCollider(sRuntimeInstance **list, sObject *owner) : Base(list, owner)
 {
-    m_n60 = 0;
-    m_n64 = 0;
+    m_nNotify = 0;
+    m_nNotifyMsg = 0;
     m_pColMgr = 0;
     m_pReference = 0;
     m_fRadius = 0.2f;
@@ -55,8 +55,8 @@ CTerrainCollider::CTerrainCollider(sRuntimeInstance **list, sObject *owner) : Ba
 // FUNCTION: SH3COLLISIONS 0x10014b90
 CTerrainCollider::CTerrainCollider(CTerrainCollider &other) : Base(other), CMoveConstraint(other)
 {
-    m_n60 = 0;
-    m_n64 = 0;
+    m_nNotify = 0;
+    m_nNotifyMsg = 0;
     m_fRadius = other.m_fRadius;
     m_nMask = other.m_nMask;
     m_pColMgr = 0;
@@ -280,8 +280,8 @@ void CTerrainCollider::Action(float dt)
         m_vOffset.y += m_pReference->world.t[1];
         m_vOffset.z += m_pReference->world.t[2];
     }
-    if (Collide() && m_n60)
-        ((sRuntimeInstance *)m_n60)->Message(m_n64, 0, 0);
+    if (Collide() && m_nNotify)
+        ((sRuntimeInstance *)m_nNotify)->Message(m_nNotifyMsg, 0, 0);
     if (m_pReference) {
         m_vOffset.x = obj->world.t[0] - m_pReference->world.t[0];
         m_vOffset.y = obj->world.t[1] - m_pReference->world.t[1];

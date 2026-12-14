@@ -120,7 +120,7 @@ int wpn_BoldsLauncher::Fire()
         v[0] += ax[0] * s;
         v[1] += ax[1] * s;
         v[2] += ax[2] * s;
-        double m = ((obj_Hydro *)bold)->m_f17C;
+        double m = ((obj_Hydro *)bold)->m_fMassKg;
         bold->m_vP[0] = (float)(m * v[0]);
         bold->m_vP[1] = (float)(m * v[1]);
         bold->m_vP[2] = (float)(m * v[2]);

@@ -20,11 +20,11 @@
 #define SIMBOMBNET_CLASSID      0x2DD7CC01
 #define AIRPLANE_CLASSID        0x393E3683
 
-// The game's hit/explosion manager (CGameSim::m_818): SH3Collisions' SH3ColManager (slot 14
+// The game's hit/explosion manager (CGameSim::m_colManager): SH3Collisions' SH3ColManager (slot 14
 // RayCollide, 16 Explode).
 #include "../SH3Collisions/SH3ColManager.h"
-#include "SimScene.h"   // CGameSim::m_818
-inline SH3ColManager *SimHitMgr(CGameSim *g) { return (SH3ColManager *)g->m_818; }
+#include "SimScene.h"   // CGameSim::m_colManager
+inline SH3ColManager *SimHitMgr(CGameSim *g) { return (SH3ColManager *)g->m_colManager; }
 
 // The radius of an object's geometry, or of its first child's.
 inline float SimRadius(sObject *o)
@@ -106,7 +106,7 @@ class amun_DepthCharge : public CSimAmmo
 {
 public:
     float    m_fFallSpeed;                  // +0xA8  "fall_speed"
-    float    m_fAC;                         // +0xAC  0.1; the hit radius (scene units, >= the geometry radius after Init)
+    float    m_fHitRadius;                  // +0xAC  0.1; the hit radius (scene units, >= the geometry radius after Init)
     float    m_fDetonateDepth;              // +0xB0  "detonate_depth"
     float    m_fPrecision;                  // +0xB4  "depth_precision"
     float    m_fRange;                      // +0xB8  "explosion_range"
@@ -117,8 +117,8 @@ public:
     sObject *m_pUnderExpl;                  // +0xCC  "under_explosion"
     sObject *m_pAboveExpl;                  // +0xD0  "above_explosion"
     float    m_vVel[3];                     // +0xD4  velocity (scene units/s), set by the launcher
-    float    m_vE0[3];                      // +0xE0  angular velocity (tumbling), damped in the water
-    bool     m_bEC;                         // +0xEC  true: keep the charge aligned with its velocity
+    float    m_vSpin[3];                    // +0xE0  angular velocity (tumbling), damped in the water
+    bool     m_bAlignToVel;                 // +0xEC  true: keep the charge aligned with its velocity
 
     amun_DepthCharge(sRuntimeInstance **list, sObject *owner);   // 0x1001f650
     amun_DepthCharge(amun_DepthCharge &other);       // 0x1001f6f0

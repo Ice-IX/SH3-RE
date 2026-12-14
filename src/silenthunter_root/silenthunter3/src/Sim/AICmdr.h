@@ -115,10 +115,10 @@ class CAIPoint : public sAutoList
 {
 public:
     int      m_nC;                          // +0x0C
-    union { int m_n10; float m_f10; };      // +0x10  time since the last sighting
+    union { int m_n10; float m_fUnseenTime; }; // +0x10  time since the last sighting
     union { void *m_p14; unsigned int m_nFlags; unsigned char m_cFlags; };  // +0x14  the link's notify slot; bits 0-3: seen by sensor type, 0x10 lost, 0x20 new (sh3.exe reads the low byte)
-    int      m_n18;                         // +0x18  the flags of the last pass
-    int      m_n1C;                         // +0x1C  the unit's kind
+    int      m_nLastFlags;                  // +0x18  the flags of the last pass
+    int      m_nKind;                       // +0x1C  the unit's kind
     CSimLink m_Link;                        // +0x20
     union {
         struct { int m_n64, m_n68, m_n6C, m_n70; };
@@ -139,8 +139,8 @@ public:
     {
         m_nC = 0;
         m_n10 = 0;
-        m_p14 = (void *)(m_n18 = 0);
-        m_n1C = 0;
+        m_p14 = (void *)(m_nLastFlags = 0);
+        m_nKind = 0;
         SimUnlink(&m_Link);
         memset(&m_n64, 0, 16);
     }
@@ -154,15 +154,15 @@ class cmdr_AIUnit : public CSimLinked
 {
 public:
     bool          m_b9C;                    // +0x9C
-    int           m_nA0;                    // +0xA0  scan marker: the fight commander that already holds this unit as a contact
+    int           m_nScanMark;              // +0xA0  scan marker: the fight commander that already holds this unit as a contact
     CUnit        *m_pRecord;                // +0xA4  the unit's mission record (its SSimFound::m_p)
     int           m_nKind;                  // +0xA8  from the group type (SimAIKind, AIUnit.cpp: 0..6)
     SSimAutoList  m_List;                   // +0xAC  m_nC: this; in the list of all commanders (s_p45988)
     float         m_fSkill;                 // +0xBC  1; the crew skill factor 0.2..1.0
-    float         m_fC0;                    // +0xC0  -500; the terrain height under the unit (m, negative: sea floor)
+    float         m_fTerrainHeight;         // +0xC0  -500; the terrain height under the unit (m, negative: sea floor)
     int           m_nC4;
     double        m_dHostile;               // +0xC8  seconds left (a neutral's attacker counts as hostile meanwhile)
-    int           m_nD0;                    // +0xD0  the number of ships attacking this unit (cmdr_AIShip::vf35)
+    int           m_nAttackers;             // +0xD0  the number of ships attacking this unit (cmdr_AIShip::vf35)
     int           m_nD4;
 
     cmdr_AIUnit(sRuntimeInstance **list, sObject *owner);                  // 0x1001de30
@@ -205,17 +205,17 @@ public:
 class cmdr_AIFight : public cmdr_AIUnit
 {
 public:
-    SSimArmament *m_pD8;                    // +0xD8  the unit's +0x178 interface
-    bool      m_bDC;                        // +0xDC  a target in a sensor's range
+    SSimArmament *m_pArmament;              // +0xD8  the unit's +0x178 interface
+    bool      m_bTargetInRange;             // +0xDC  a target in a sensor's range
     bool      m_bDD;                        // +0xDD  1
-    union { int m_nE0; float m_fE0; };      // +0xE0  the scan period
-    union { int m_nE4; float m_fE4; };      // +0xE4  the time since the last scan
+    union { int m_nE0; float m_fScanPeriod; }; // +0xE0  the scan period
+    union { int m_nE4; float m_fSinceScan; }; // +0xE4  the time since the last scan
     CAIPoint *m_pE8;                        // +0xE8  list
     CAIPoint *m_pEC;                        // +0xEC  list
     union { int m_nF0; SSimAutoList *m_pUnits; };   // +0xF0  the guns engaged (wpn_Cannon's +0x11C)
     float     m_fF4;                        // +0xF4  a timer
 
-    obj_Sensor *GetSensor(int type);        // sh3.exe's (0x4a50f0, Menu/NavMap.cpp): m_pD8's sensor of a type, or 0
+    obj_Sensor *GetSensor(int type);        // sh3.exe's (0x4a50f0, Menu/NavMap.cpp): m_pArmament's sensor of a type, or 0
     cmdr_AIFight(sRuntimeInstance **list, sObject *owner);                 // AIFight.cpp (inlined in 1.4b)
     cmdr_AIFight(cmdr_AIFight &other);                                     // AIFight.cpp (inlined in 1.4b)
     virtual ~cmdr_AIFight();                                               // AIFight.cpp (inlined in 1.4b)
@@ -294,19 +294,19 @@ class CAIShipGroup;   // AIShip.cpp
 class cmdr_AIShip : public cmdr_AIFight
 {
 public:
-    int           m_nF8;                    // +0xF8  the ship (CSimUnit) commanded
-    int           m_nFC;                    // +0xFC  the chosen target contact (CAIPoint *)
+    int           m_nShip;                  // +0xF8  the ship (CSimUnit) commanded
+    int           m_nTargetPoint;           // +0xFC  the chosen target contact (CAIPoint *)
     CSimCountLink m_Target;                 // +0x100 the target unit, counted as one attacker of it
-    int           m_n148;                   // +0x148 the incoming torpedo spotted last (vf30); nonzero: evading
-    sVirtual     *m_p14C;                   // +0x14C  owned; the order list (CAIShipOrder, AIShip.cpp)
+    int           m_nTorpedoSeen;           // +0x148 the incoming torpedo spotted last (vf30); nonzero: evading
+    sVirtual     *m_pOrders;                // +0x14C  owned; the order list (CAIShipOrder, AIShip.cpp)
     SSimAutoList  m_List2;                  // +0x150  m_nC: this; the entry in the followed group's members
-    sVirtual     *m_p160;                   // +0x160  owned; the groups this ship leads (CAIShipGroup)
-    CAIShipGroup *m_p164;                   // +0x164  the group this ship follows
-    float         m_f168;                   // +0x168  100 (500 from 1942 on): the deepest depth charge setting (m)
-    float         m_f16C, m_f170, m_f174;   // +0x16C  the station offset to the formation leader (side, -, along the course)
-    float         m_f178, m_f17C, m_f180;   // +0x178  the ship's heading vector
+    sVirtual     *m_pLedGroups;             // +0x160  owned; the groups this ship leads (CAIShipGroup)
+    CAIShipGroup *m_pFollowGroup;           // +0x164  the group this ship follows
+    float         m_fMaxDCDepth;            // +0x168  100 (500 from 1942 on): the deepest depth charge setting (m)
+    float         m_fStationSide, m_f170, m_fStationAlong; // +0x16C  the station offset to the formation leader (side, -, along the course)
+    float         m_fHeadingX, m_fHeadingY, m_fHeadingZ; // +0x178  the ship's heading vector
     int           m_n184;                   // +0x184
-    union { int m_n188; float m_f188; };    // +0x188  the time to the next vf39
+    union { int m_n188; float m_fNextVf39; }; // +0x188  the time to the next vf39
     int           m_n18C, m_n190;           // +0x18C
     int           m_n194;
 

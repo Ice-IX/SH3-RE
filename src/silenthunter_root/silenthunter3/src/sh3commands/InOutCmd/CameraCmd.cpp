@@ -25,7 +25,7 @@ inline bool IsViewLocked()
 // Inlined into CameraCmdClass::CreateInstance; the out-of-line copy was dropped by the linker.
 CameraCmd::CameraCmd(sRuntimeInstance **list)
     : InOutCmd(list), m_camera(0), m_moveSpeed(5.0f), m_rotSpeed(0.2f), m_slowFactor(0.1f),
-      m_lockedView(false), m_noAutoView(false), m_unk58(0), m_lastCamera(-1)
+      m_lockedView(false), m_noAutoView(false), m_cycleTarget(0), m_lastCamera(-1)
 {
 }
 
@@ -36,7 +36,7 @@ void CameraCmd::Reset()
     sController::Reset();
     m_lockedView = false;
     m_noAutoView = false;
-    m_unk58 = 0;
+    m_cycleTarget = 0;
 }
 
 // FUNCTION: SH3 0x00514de0
@@ -365,10 +365,10 @@ int CameraCmd::DoCommand(int cmd, int p1)
         next = true;
     case CMD_Camera_on_prev_unit:
         if (m_camera->Message(CAMMSG_GET_CAMERA, 0, 0) != 0xe)
-            m_unk58 = 0;
+            m_cycleTarget = 0;
         if (!GPS_NO_EXTERNAL_CAMS(GetGameplaySettings())) {
-            m_unk58 = (int)g_pSubWeapon->CycleTarget((void *)m_unk58, next);
-            msg.Set(0xe, (sRefTarget *)m_unk58, true);
+            m_cycleTarget = (int)g_pSubWeapon->CycleTarget((void *)m_cycleTarget, next);
+            msg.Set(0xe, (sRefTarget *)m_cycleTarget, true);
             m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
         }
         break;

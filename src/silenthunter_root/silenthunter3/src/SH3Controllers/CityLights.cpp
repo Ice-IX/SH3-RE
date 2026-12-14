@@ -48,7 +48,7 @@ void CityLights::Action(float dt)
             v = 255.0f;
         else if (v < 0.0f)
             v = 0.0f;
-        mat->_unk_0x80[0] = FtoB(v) | 1;
+        mat->texFactor[0] = FtoB(v) | 1;
     }
 }
 

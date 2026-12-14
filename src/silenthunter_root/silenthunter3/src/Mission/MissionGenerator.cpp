@@ -33,7 +33,7 @@ void CMissionGenerator::SetDefaults()
     m_nEscort = 3;
     m_nTraffic = 4;
     m_n24 = 1;
-    m_b28 = false;
+    m_bInAirCover = false;
     m_nDistance = 1;
     m_nEnabled = 8;
     m_n34 = 2;
@@ -480,8 +480,8 @@ void CMissionGenerator::AddPlayerSubs(CMission* mission, CUnitGroup* group, long
                                                        roster->m_szClassName, name, side, (EUnitCommander)1, -1,
                                                        (ECargoType)-1, 0.0, 0.0, -16.0f, 0.0f, 0.0f, 0,
                                                        (ECrewRating)3);
-            sub->m_ba0 = false;
-            sub->m_bb4 = false;
+            sub->m_bDeleteOnLastWaypoint = false;
+            sub->m_bEvolveFromEntryDate = false;
             sub->m_nDate = (mission->m_nStartYear * 100 + mission->m_nStartMonth) * 100 + mission->m_nStartDay;
             if (!sub->m_pszName)
                 sub->m_pszName = StrDup(roster->m_szDisplayName);
@@ -579,7 +579,7 @@ bool CMissionGenerator::Generate(const char* file)
             sprintf(path, "%s%s", s_szCampaignDir, "/Campaign_SCR.mis");
         mission->Deserialize(path);
     }
-    mission->m_n08 = 0;
+    mission->m_nMissionDataType = 0;
     mission->m_bMultiplayer = m_nEnabled != 1;
     mission->m_nStartMonth = m_nMonth;
     mission->m_nStartYear = m_nYear;
@@ -711,9 +711,9 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
         if (!IsGroupAcceptable(group, date))
             continue;
         bool inZone = IsInsideZone(*group->m_pLeader, airBases, airGroups);
-        if (m_b28 && !inZone)
+        if (m_bInAirCover && !inZone)
             continue;
-        if (!m_b28 && inZone)
+        if (!m_bInAirCover && inZone)
             continue;
         CUnit* route = group->m_pLeader;
         if (route->m_nCurWaypoint == route->m_waypoints.m_size - 1) {
@@ -747,8 +747,8 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
         for (int k = 0; k < rg->m_instances.size(); k++) {
             CRandomUnitGroupInst* inst = rg->m_instances[k];
             bool inZone = IsInsideZone(*inst, airBases, airGroups);
-            if (m_b28 && !inZone) continue;
-            if (!m_b28 && inZone) continue;
+            if (m_bInAirCover && !inZone) continue;
+            if (!m_bInAirCover && inZone) continue;
             if (inst->m_nCurWaypoint == inst->m_waypoints.m_size - 1) {
                 CEarthCoords* wp = inst->m_waypoints.m_data[inst->m_waypoints.m_size - 1];
                 double dx = inst->m_dX - wp->m_dX;

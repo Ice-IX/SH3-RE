@@ -120,15 +120,15 @@ void SoundMgr::GetStats(SoundStats *stats)
                 stats->nMemory += snd->m_nSize;
             if (s->is3D) {
                 stats->n3D++;
-                if (s->m_b2A2)
+                if (s->m_bUpdated)
                     stats->n3DPlaying++;
-                if (s->m_b290)
+                if (s->m_bPlaying)
                     stats->n3DLooped++;
             } else {
                 stats->n2D++;
-                if (s->m_b2A2)
+                if (s->m_bUpdated)
                     stats->n2DPlaying++;
-                if (s->m_b290)
+                if (s->m_bPlaying)
                     stats->n2DLooped++;
             }
         }

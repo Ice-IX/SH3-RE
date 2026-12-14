@@ -31,18 +31,18 @@ void CPageSaveInGame::SaveScrollOrigin()
             m_slots[i]->m_124 = 13;
     }
     LinkMenuItemsV(5, true, m_slots[0], m_slots[1], m_slots[2], m_slots[3], m_slots[4]);
-    m_12c = FindByID(0x1a020000, NULL, false);
+    m_saveGroup = FindByID(0x1a020000, NULL, false);
     m_edit = (MenuEditBox*)FindByID(0x1a020008, NULL, false);
     m_edit->SetText("");
-    m_edit->m_100 = (int)g_SaveNameChars;
+    m_edit->m_charset = (int)g_SaveNameChars;
     MenuItem::SetFocus(m_edit, true);
     m_edit->m_110 = false;
     m_edit->m_maxLen = 10;
     m_list = (MenuListBox*)FindByID(0x1a02000a, NULL, false);
     m_128 = FindByID(0x1a02000c, NULL, false);
-    m_120 = (MenuButton*)FindByID(0x1a020009, NULL, false);
-    m_120->m_124 = 13;
-    m_934 = -1;
+    m_okButton = (MenuButton*)FindByID(0x1a020009, NULL, false);
+    m_okButton->m_124 = 13;
+    m_saveMode = -1;
     m_name[0] = 0;
     MenuGroup::SaveScrollOrigin();
 }
@@ -88,10 +88,10 @@ void CPageSaveInGame::FillList(const char* ext)
         CareerK()->GetSavedFilesPerPatrol(cur);
         for (int i = 0; i < CareerK()->m_patrols[career][cur].m_nSaves; i++)
             m_list->AddItem(CareerK()->m_patrols[career][cur].m_saves[i]);
-        if (m_934 == 2 || m_934 == 1 || m_934 == 3)
-            m_120->SetTextID(0x5ab);
-        else if (m_934 == 0)
-            m_120->SetTextID(0x5aa);
+        if (m_saveMode == 2 || m_saveMode == 1 || m_saveMode == 3)
+            m_okButton->SetTextID(0x5ab);
+        else if (m_saveMode == 0)
+            m_okButton->SetTextID(0x5aa);
     } else {
         char dir[MAX_PATH];
         if (!strcmp(ext, "sav"))
@@ -99,10 +99,10 @@ void CPageSaveInGame::FillList(const char* ext)
         else
             sprintf(dir, "%s\\Replays", GetDataPath());
         ScanDir(dir, ext);
-        if (m_934 == 2 || m_934 == 1 || m_934 == 3)
-            m_120->SetTextID(0x5ab);
-        else if (m_934 == 0)
-            m_120->SetTextID(0x5aa);
+        if (m_saveMode == 2 || m_saveMode == 1 || m_saveMode == 3)
+            m_okButton->SetTextID(0x5ab);
+        else if (m_saveMode == 0)
+            m_okButton->SetTextID(0x5aa);
     }
     m_list->SetSelection(m_list->m_numItems - 1);
 }
@@ -165,23 +165,23 @@ void CPageSaveInGame::Action(float dt)
 // FUNCTION: SH3 0x0046f8c0
 void CPageSaveInGame::QuitGame()
 {
-    m_12c->m_state = 0;
+    m_saveGroup->m_state = 0;
     ShowGamePage(0x3d000000, false, 0.0f);
     if (g_gameMode == 1 || g_gameMode == 7) {
-        g_pGame->m_sim->m_gameInfo->m_1fea58 = 0x4d;
+        g_pGame->m_sim->m_gameInfo->m_reportState = 0x4d;
     } else {
         ShowCursor(FALSE);
         bool over = g_pGame->m_sim->m_gameInfo->m_1da484;
         if (!over && ((bool (*)())IsCampaignOver)())
             over = true;
-        g_pGame->m_sim->m_units->m_b30 = g_pGame->m_sim->m_units->AreObjectivesComplete();
+        g_pGame->m_sim->m_units->m_bObjectivesDone = g_pGame->m_sim->m_units->AreObjectivesComplete();
         bool patrolOver = g_pGame->m_sim->m_gameInfo->Get1fea8c();
         char text[256];
         if (over) {
             if (patrolOver) {
                 char* s = g_MenuStrings.GetString(0x236);
                 sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
-            } else if (!g_pGame->m_sim->m_units->m_b30) {
+            } else if (!g_pGame->m_sim->m_units->m_bObjectivesDone) {
                 char* s = g_MenuStrings.GetString(0x221);
                 sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
             } else {
@@ -195,11 +195,11 @@ void CPageSaveInGame::QuitGame()
         if (g_pExitPrompt_r3->Ask(0, text, 1) == 1)
             return;
         StopTime(false, false);
-        if (over && g_pGame->m_sim->m_units->m_b30 && !patrolOver) {
-            g_pGame->m_sim->m_gameInfo->m_1fea58 = 0x4d;
+        if (over && g_pGame->m_sim->m_units->m_bObjectivesDone && !patrolOver) {
+            g_pGame->m_sim->m_gameInfo->m_reportState = 0x4d;
             g_pGame->m_sim->m_gameInfo->m_1feaca = false;
         } else {
-            g_pGame->m_sim->m_gameInfo->m_1fea58 = 0x55;
+            g_pGame->m_sim->m_gameInfo->m_reportState = 0x55;
         }
         ((char*)g_pGame->m_pageGame)[0x10c] = 0;
     }
@@ -285,9 +285,9 @@ void CPageSaveInGame::ResetAlpha()
         m_slots[0]->m_state = 1;
     if (!SH3Commands::IsContextActive("ModalMsg")) {
         EnterContext("ModalMsg");
-        m_12c->m_state = 0;
+        m_saveGroup->m_state = 0;
     } else {
-        m_12c->m_state = 0;
+        m_saveGroup->m_state = 0;
     }
 }
 
@@ -389,7 +389,7 @@ void CPageSaveInGame::ShowDeleteResult(int ok)
     g_pExitPrompt_r3->ShowOK("", !ok ? MenuStr(0xbd1) : MenuStr(0xbd0));
 }
 
-// A3-G1-01 (B, FixSaveExitFlag): "Save and exit" (0x1a010004) sets CCareer::m_1da37c on the click, before any
+// A3-G1-01 (B, FixSaveExitFlag): "Save and exit" (0x1a010004) sets CCareer::m_quitAfterSave on the click, before any
 // name or save; nothing but "Exit patrol" cleared it, so a later death was shown as "Exit To Menu" and did not
 // end the patrol or the career (PageFinal.cpp), and a refused overwrite or a failed save still left the game.
 // With the fix the other buttons of this page clear the flag, and "Save and exit" only leaves after a save.
@@ -449,49 +449,49 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
     case BUTTON_RELEASED:
         switch (id) {
         case 0x1a010001:
-            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_1da37c = false;   // A3-G1-01
+            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_quitAfterSave = false;   // A3-G1-01
             m_edit->m_editing = false;
-            m_934 = 1;
+            m_saveMode = 1;
             m_edit->SetText("");
             m_edit->SetText("");
             MenuItem::SetFocus(m_edit, true);
             FillList("sav");
-            m_12c->m_state = 1;
+            m_saveGroup->m_state = 1;
             ShowGamePage(0x3d000000, false, 0.0f);
             break;
         case 0x1a010002:
-            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_1da37c = false;   // A3-G1-01
+            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_quitAfterSave = false;   // A3-G1-01
             Refresh();
             break;
         case 0x1a010003:
-            CareerK()->m_1da37c = false;
+            CareerK()->m_quitAfterSave = false;
             QuitGame();
             break;
         case 0x1a010004:
             m_edit->m_editing = false;
-            m_934 = 2;
-            CareerK()->m_1da37c = true;
-            m_12c->m_state = 1;
+            m_saveMode = 2;
+            CareerK()->m_quitAfterSave = true;
+            m_saveGroup->m_state = 1;
             FillList("sav");
             ShowGamePage(0x3d000000, false, 0.0f);
             break;
         case 0x1a010005:
-            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_1da37c = false;   // A3-G1-01
+            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_quitAfterSave = false;   // A3-G1-01
             ShowGamePage(0x3d000000, true, 0.0f);
-            m_12c->m_state = 0;
+            m_saveGroup->m_state = 0;
             break;
         case 0x1a020009: {
             strcpy(m_name, m_edit->m_text);
             int len = strlen(m_name);
             if (len != 0) {
                 sprintf(crew, "%s\\crew_config_%s.cfg", m_saveDir, m_name);
-                switch (m_934) {
+                switch (m_saveMode) {
                 case 3:
                     if (!AddName(0x7ff))
                         return MenuGroup::Message(msg, id, p);
                     if (g_gameMode != 1 && g_gameMode != 7) {
                         ShowDeleteResult(SaveReplay(true));
-                        m_12c->m_state = 0; break;
+                        m_saveGroup->m_state = 0; break;
                     } else {
                         int cur = CareerK()->m_curPatrol;
                         int career = CareerK()->GetCurrentCareer();
@@ -506,12 +506,12 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
                         sprintf(buf, "%s/%s.dte", STAB_FIX(CareerReplayPlayback) ? m_replayDir : m_saveDir, m_name);
                         date.Save(buf);
                         ShowDeleteResult(SaveReplay(false));
-                        m_12c->m_state = 0;
+                        m_saveGroup->m_state = 0;
                     }
                     break;
                 case 0:
                     LoadCrew(crew);
-                    m_12c->m_state = 0;
+                    m_saveGroup->m_state = 0;
                     break;
                 case 1:
                 case 2:
@@ -529,16 +529,16 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
                         // A3-G1-01 (B, FixSaveExitFlag): "Save and exit" without a save does not leave: after a
                         // refused overwrite the name panel stays (as AddName's refusal above), after a failed
                         // save the panel closes as before and the game goes on
-                        if (m_934 == 2 && s_stabCareerSave != 0 && STAB_FIX(FixSaveExitFlag)) {
+                        if (m_saveMode == 2 && s_stabCareerSave != 0 && STAB_FIX(FixSaveExitFlag)) {
                             if (s_stabCareerSave == 1)
                                 return MenuGroup::Message(msg, id, p);
-                            CareerK()->m_1da37c = false;
-                            m_12c->m_state = 0;
+                            CareerK()->m_quitAfterSave = false;
+                            m_saveGroup->m_state = 0;
                             break;
                         }
                     }
-                    m_12c->m_state = 0;
-                    if (m_934 == 2)
+                    m_saveGroup->m_state = 0;
+                    if (m_saveMode == 2)
                         QuitGame();
                     break;
                 }
@@ -558,10 +558,10 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
         break;
     case EDITBOX_BEGINEDIT:
         if (id == 0x1a020008)
-            m_930 = true;
+            m_editingName = true;
         break;
     case EDITBOX_ENDEDIT:
-        if (id == 0x1a020008 && m_930) {
+        if (id == 0x1a020008 && m_editingName) {
             char text[0x20];
             strcpy(text, m_edit->m_text);
             int len = strlen(text);
@@ -569,7 +569,7 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
                 MenuItem::SetFocus(m_edit, true);
                 g_pExitPrompt_r3->ShowOK(0, g_MenuStrings.GetString(0x6c2));
             } else {
-                m_930 = false;
+                m_editingName = false;
             }
         }
         break;

@@ -37,8 +37,8 @@ void CPeriscopePage::SaveScrollOrigin()
         m_keys->SaveScrollOrigin();
     MenuItem* zoom = FindByID(m_id + 0x60009, 0, true);
     if (zoom)
-        zoom->SetText(m_114);
-    strcpy(m_114, "x0");
+        zoom->SetText(m_zoomText);
+    strcpy(m_zoomText, "x0");
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -108,24 +108,24 @@ void CPeriscopePage::OnButton(unsigned int id)
     case 0x40052:
         if (!g_bRealismRecognition)
             return;
-        tdc->m_f70 = tdc->m_fObsRange;
-        m_view->m_1c4 = 1;
-        m_view->m_7c = -1e10f;
+        tdc->m_fEditValue = tdc->m_fObsRange;
+        m_view->m_editing = 1;
+        m_view->m_stadiAngle = -1e10f;
         return;
     case 0x40043:
     case 0x40053:
         if (!g_bRealismRecognition)
             return;
-        tdc->m_f70 = *(unsigned int*)&tdc->m_fObsAoB == TDC_UNSET ? 0.0f : tdc->m_fObsAoB;
-        m_view->m_1c4 = 2;
+        tdc->m_fEditValue = *(unsigned int*)&tdc->m_fObsAoB == TDC_UNSET ? 0.0f : tdc->m_fObsAoB;
+        m_view->m_editing = 2;
         return;
     case 0x40044:
     case 0x40054:
         if (!g_bRealismRecognition)
             return;
-        tdc->m_f70 = tdc->m_fObsSpeed;
-        m_view->m_1c4 = 3;
-        m_view->m_80 = -1e10f;
+        tdc->m_fEditValue = tdc->m_fObsSpeed;
+        m_view->m_editing = 3;
+        m_view->m_watchTime = -1e10f;
         return;
     case 0x80005:
         PostEvent(1000, 8, 1);
@@ -136,27 +136,27 @@ void CPeriscopePage::OnButton(unsigned int id)
         SH3Commands::PostCommand((m_view->m_14 && !*m_view->m_14) ? 0x71 : 0x72, 0, 0, 0);
         return;
     case 0xa0001:
-        switch (m_view->m_1c4) {
+        switch (m_view->m_editing) {
         case 1:
-            tdc->m_fObsRange = tdc->m_f70;
+            tdc->m_fObsRange = tdc->m_fEditValue;
             break;
         case 2:
-            tdc->m_fObsAoB = tdc->m_f70;
+            tdc->m_fObsAoB = tdc->m_fEditValue;
             break;
         case 3:
-            tdc->m_fObsSpeed = tdc->m_f70;
+            tdc->m_fObsSpeed = tdc->m_fEditValue;
             break;
         case 0:
             tdc->ApplyObservation(false, false);
             break;
         }
-        m_view->m_1c4 = 0;
+        m_view->m_editing = 0;
         memcpy(g_MenuFocus_p3->m_uv[2], g_MenuFocus_p3->m_uv[3], sizeof(g_MenuFocus_p3->m_uv[3]));
         return;
     case 0xa0002:
-        tdc->m_f70 = 0;
-        if (m_view->m_1c4) {
-            m_view->m_1c4 = 0;
+        tdc->m_fEditValue = 0;
+        if (m_view->m_editing) {
+            m_view->m_editing = 0;
         } else {
             float bearing;
             if (g_pGame->m_cameraManager) {
@@ -180,8 +180,8 @@ void CPeriscopePage::OnButton(unsigned int id)
         int tube = id - m_id - 0x50001;
         if (!m_view->m_tubeState[tube]) {
             if (CGameInfoTorpedo::s_current) {
-                g_pGuiDials->m_144 = false;
-                g_pGuiDials->m_140 = 0;
+                g_pGuiDials->m_stopwatchOn = false;
+                g_pGuiDials->m_stopwatch = 0;
             }
             CGameInfoTorpedo::s_current = 0;
             return;
@@ -271,7 +271,7 @@ CPeriscopePage::CPeriscopePage(MenuItem* parent, const char* name, unsigned int 
     m_id = id;
     m_view = new CPeriscopeView(this);
     m_keys = new CPeriscopeKeys(this);
-    m_114[0] = 0;
+    m_zoomText[0] = 0;
 }
 
 // FUNCTION: SH3 0x004ae920
@@ -366,7 +366,7 @@ void CPeriscopePage::DrawBack(void* cam)
     if (g_pGame->m_cameraManager) {
         int r = g_pGame->m_cameraManager->Query(0xce48e01e, 0, 0);
         zoom = *(float*)&r;
-        sprintf(m_114, "X%g", RoundToUInt(zoom * 10.0f) * 0.1f);
+        sprintf(m_zoomText, "X%g", RoundToUInt(zoom * 10.0f) * 0.1f);
     }
     m_view->DrawZoom(cam, zoom);
 }

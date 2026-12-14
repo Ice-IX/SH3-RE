@@ -85,13 +85,13 @@ CPeriscopeView::CPeriscopeView(CPeriscopePage* page)
     m_raiseDrag = false;
     m_raiseHandle = 0;
     m_zoomHandle = 0;
-    m_70 = 0;
-    m_6c = 0;
+    m_watchButton = 0;
+    m_stadiButton = 0;
     m_dragY = 0;
-    m_84 = 0;
-    m_80 = 0;
+    m_watchBearing = 0;
+    m_watchTime = 0;
     m_dragStart = 0;
-    m_7c = 0;
+    m_stadiAngle = 0;
     for (i = 0; i < 20; i++)
         m_ticks[i] = 0;
     m_cy = 0;
@@ -107,7 +107,7 @@ CPeriscopeView::CPeriscopeView(CPeriscopePage* page)
     m_recogShown = false;
     m_dialsLocked = false;
     m_200 = 0;
-    m_88 = 1.0f;
+    m_tickScale = 1.0f;
 }
 
 // Binds the page's items (ids relative to the page id) to the texts and fields above: the data text
@@ -150,7 +150,7 @@ void CPeriscopeView::SaveScrollOrigin()
         if ((it = m_page->FindByID(id + i + 0x90002, 0, false)) != 0)
             it->MenuText::SetText(m_digits[i]);
     }
-    m_1c4 = 0;
+    m_editing = 0;
     m_tubes[0] = m_page->FindByID(id + 0x40000, 0, false);
     m_tubes[1] = m_page->FindByID(id + 0xb0000, 0, false);
     m_tubes[2] = m_page->FindByID(id + 0xc0000, 0, false);
@@ -176,8 +176,8 @@ void CPeriscopeView::SaveScrollOrigin()
                 ((MenuControl*)it)->m_focusable = 0;
     m_zoomHandle = m_page->FindByID(id + 0xb0055, 0, false);
     m_raiseHandle = m_page->FindByID(id + 0xd0057, 0, false);
-    m_6c = m_page->FindByID(id + 0xb0004, 0, false);
-    m_70 = m_page->FindByID(id + 0xd0004, 0, false);
+    m_stadiButton = m_page->FindByID(id + 0xb0004, 0, false);
+    m_watchButton = m_page->FindByID(id + 0xd0004, 0, false);
     m_compass = m_page->FindByID(id + 4, 0, false);
     m_1e8 = m_page->FindByID(id + 0x120000, m_page, true);
     m_1ec = m_page->FindByID(id + 0x130000, m_page, true);
@@ -189,8 +189,8 @@ void CPeriscopeView::SaveScrollOrigin()
 void CPeriscopeView::Refresh()
 {
     m_recogShown = STAB_SEL(m_recog && m_recog->m_state == 1, m_recog->m_state == 1);   // UI-33: no recognition page
-    STAB_DO(if (!m_recog) { m_1c4 = 0; return; }) m_recog->m_state = 0;   // UI-33
-    m_1c4 = 0;
+    STAB_DO(if (!m_recog) { m_editing = 0; return; }) m_recog->m_state = 0;   // UI-33
+    m_editing = 0;
     Selection_Set(0, 1, 0);
 }
 
@@ -280,10 +280,10 @@ bool CPeriscopeView::ZoomOut()
     if (m_raiseDrag || !g_pSourceContact)
         return false;
     m_raiseDrag = true;
-    g_pGuiDials->m_144 = true;
-    g_pGuiDials->m_140 = 0;
-    m_80 = -1e10f;
-    m_84 = g_pSubWeapon->m_pTDC->m_fObsBearing;
+    g_pGuiDials->m_stopwatchOn = true;
+    g_pGuiDials->m_stopwatch = 0;
+    m_watchTime = -1e10f;
+    m_watchBearing = g_pSubWeapon->m_pTDC->m_fObsBearing;
     CGameInfoTorpedo::s_current = 0;
     g_MenuInput.SetModal(m_raiseHandle);
     m_dialsLocked = true;
@@ -368,24 +368,24 @@ MenuItem* CPeriscopeView::GetRecognitionItem()
 }
 
 // Binds the gauge items and fits its scale: the gauge item's name ends in "(x,y)(x,y)(x,y)", three
-// value / pixel pairs, and the quadratic through them (m_14, m_18, m_1c) maps a value to pixels.
+// value / pixel pairs, and the quadratic through them (m_quadA, m_quadB, m_quadC) maps a value to pixels.
 // FUNCTION: SH3 0x004b0ca0
 void CPeriscopeKeys::SaveScrollOrigin()
 {
     unsigned int id = m_page->ID[0];
-    m_08 = (int)m_page->FindByID(id + 0x70001, 0, false);
-    MenuItem* scale = (MenuItem*)m_08;
+    m_scale = (int)m_page->FindByID(id + 0x70001, 0, false);
+    MenuItem* scale = (MenuItem*)m_scale;
     if (scale && scale->name) {
         float m[3][3] = { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } };
         float y[3];
-        sscanf(((MenuItem*)m_08)->name, "%*[^(](%f,%f)(%f,%f)(%f,%f)", &m[0][1], &y[0], &m[1][1], &y[1], &m[2][1], &y[2]);
+        sscanf(((MenuItem*)m_scale)->name, "%*[^(](%f,%f)(%f,%f)(%f,%f)", &m[0][1], &y[0], &m[1][1], &y[1], &m[2][1], &y[2]);
         m[0][0] = m[0][1] * m[0][1];
         m[1][0] = m[1][1] * m[1][1];
         m[2][0] = m[2][1] * m[2][1];
-        utl::Solve3x3System(m, y, *(float(*)[3])&m_14);
+        utl::Solve3x3System(m, y, *(float(*)[3])&m_quadA);
     }
-    m_0c = m_08 ? (int)m_page->FindByID(id + 0x70002, 0, false) : 0;
-    m_10 = m_08 ? (int)m_page->FindByID(id + 0x70004, 0, false) : 0;
+    m_bottomMark = m_scale ? (int)m_page->FindByID(id + 0x70002, 0, false) : 0;
+    m_heightMark = m_scale ? (int)m_page->FindByID(id + 0x70004, 0, false) : 0;
     MenuItem* it = m_page->FindByID(id + 0x70003, 0, false);
     if (it && it->IsKindOf(MCID_STAT_BMP_ARR)) {
         ((MenuStatBmpArray*)it)->m_angle = 1.5707963f;
@@ -416,7 +416,7 @@ void CPeriscopeView::ResetAlpha()
 {
     m_raiseDrag = false;
     m_zoomDrag = false;
-    m_1c4 = 0;
+    m_editing = 0;
     SelectTube(0);
     for (int i = 0; i < 6; i++)
         if (m_lampB[i])
@@ -486,40 +486,40 @@ void CPeriscopeView::UpdateDisplay(float dt, bool active)
             g_pSubWeapon->SetObservedBearing(heading);
         strcpy(m_texts[0], dash);
     }
-    switch (m_1c4) {
+    switch (m_editing) {
     case 1:
         if (c && c->m_pDisplayInfo) {
             int n = (int)c->m_pDisplayInfo->m_pPlatform->m_fMast;
             sprintf(m_texts[4], "%d\t%s", n, g_MenuStrings.GetString(0xa8d));
         } else
             strcpy(m_texts[4], dash);
-        if (TDC_IS_UNSET(m_7c))
+        if (TDC_IS_UNSET(m_stadiAngle))
             strcpy(m_texts[5], dash);
         else
-            sprintf(m_texts[5], "%.1f\t%s", m_7c - 0.049f, g_MenuStrings.GetString(0xa95));
-        if (TDC_IS_UNSET(tdc->m_f70))
+            sprintf(m_texts[5], "%.1f\t%s", m_stadiAngle - 0.049f, g_MenuStrings.GetString(0xa95));
+        if (TDC_IS_UNSET(tdc->m_fEditValue))
             strcpy(m_texts[1], dash);
         else {
-            int n = (int)tdc->m_f70;
+            int n = (int)tdc->m_fEditValue;
             sprintf(m_texts[1], "%d\t%s", n, g_MenuStrings.GetString(0xa8d));
         }
         break;
     case 2:
-        if (TDC_IS_UNSET(tdc->m_f70))
+        if (TDC_IS_UNSET(tdc->m_fEditValue))
             strcpy(m_texts[2], dash);
         else
-            sprintf(m_texts[2], "%d\t%s", (int)(float)fabs(tdc->m_f70),
-                    g_MenuStrings.GetString(tdc->m_f70 < 0.0f ? 0xa90 : 0xa91));
+            sprintf(m_texts[2], "%d\t%s", (int)(float)fabs(tdc->m_fEditValue),
+                    g_MenuStrings.GetString(tdc->m_fEditValue < 0.0f ? 0xa90 : 0xa91));
         break;
     case 3:
-        if (TDC_IS_UNSET(tdc->m_f70))
+        if (TDC_IS_UNSET(tdc->m_fEditValue))
             strcpy(m_texts[3], dash);
         else
-            sprintf(m_texts[3], "%d\t%s", (int)(float)fabs(tdc->m_f70), g_MenuStrings.GetString(0xa8c));
-        if (TDC_IS_UNSET(m_80))
+            sprintf(m_texts[3], "%d\t%s", (int)(float)fabs(tdc->m_fEditValue), g_MenuStrings.GetString(0xa8c));
+        if (TDC_IS_UNSET(m_watchTime))
             strcpy(m_texts[6], dash);
         else
-            sprintf(m_texts[6], "%.0f\t%s", m_80, g_MenuStrings.GetString(0xa8b));
+            sprintf(m_texts[6], "%.0f\t%s", m_watchTime, g_MenuStrings.GetString(0xa8b));
         break;
     default:
         if (TDC_IS_UNSET(tdc->m_fObsRange))
@@ -618,7 +618,7 @@ bool CPeriscopeView::ZoomIn()
     g_MenuInput.SetModal(m_zoomHandle);
     m_dragStart = (float)m_ticks[4];
     m_dragY = (float)g_MenuInput.m_mouseY;
-    g_pSubWeapon->m_pTDC->m_f70 = -1e10f;
+    g_pSubWeapon->m_pTDC->m_fEditValue = -1e10f;
     return true;
 }
 
@@ -637,17 +637,17 @@ bool CPeriscopeView::CanZoomIn()
 }
 
 // The stadimeter, per frame while dragging: the line follows the mouse (0 .. the larger half size of
-// the viewport) and its angle above the horizon is m_7c = atan(y) in degrees.  On release the range
+// the viewport) and its angle above the horizon is m_stadiAngle = atan(y) in degrees.  On release the range
 // is mast height / tan(angle) -- the contact class's height field +0x20 -- at most 9000, written to the
 // TDC's edit value (+0x70) for confirmation.
 // FUNCTION: SH3 0x004b1710
 bool CPeriscopeView::CanRaise()
 {
     if (!m_zoomDrag) {
-        if (STAB_SEL(m_6c != 0, 1)) ((MenuStatBmpArray*)m_6c)->m_current = 0;   // UI-33: NULL when the menu ini lacks the item (page id + 0xb0004)
+        if (STAB_SEL(m_stadiButton != 0, 1)) ((MenuStatBmpArray*)m_stadiButton)->m_current = 0;   // UI-33: NULL when the menu ini lacks the item (page id + 0xb0004)
         return !CanZoomIn();
     }
-    if (STAB_SEL(m_6c != 0, 1)) ((MenuStatBmpArray*)m_6c)->m_current = 1;   // UI-33: NULL when the menu ini lacks the item (page id + 0xb0004)
+    if (STAB_SEL(m_stadiButton != 0, 1)) ((MenuStatBmpArray*)m_stadiButton)->m_current = 1;   // UI-33: NULL when the menu ini lacks the item (page id + 0xb0004)
     if (g_MenuInput.HasEvent(3))
         m_zoomDrag = false;
     else {
@@ -661,19 +661,19 @@ bool CPeriscopeView::CanRaise()
         v[1] = m_cy - c->viewportTop + m_dragStart;
         v[2] = 1.0f;
         c->ViewportTo3D(v, v);
-        m_7c = (float)(atan(v[1]) * 57.295784f);
+        m_stadiAngle = (float)(atan(v[1]) * 57.295784f);
         g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
     }
     if (!m_zoomDrag) {
-        g_pSubWeapon->m_pTDC->m_f70 = -1e10f;
+        g_pSubWeapon->m_pTDC->m_fEditValue = -1e10f;
         if (g_pSourceContact) {
             SPlatformInfo* target = g_pSourceContact->m_pDisplayInfo;
             if (target) {
-                float t = (float)tan(m_7c * 0.017453292f);
+                float t = (float)tan(m_stadiAngle * 0.017453292f);
                 t = __max(t, 0.0001f);
                 float range = target->m_pPlatform->m_fMast / t;
                 range = __min(range, 9000.0f);
-                g_pSubWeapon->m_pTDC->m_f70 = range;
+                g_pSubWeapon->m_pTDC->m_fEditValue = range;
             }
         }
     }
@@ -687,14 +687,14 @@ bool CPeriscopeView::CanLower()
     m_raiseDrag = false;
     if (g_MenuInput.m_modal == m_raiseHandle) {
         g_MenuInput.RestoreModal();
-        g_pGuiDials->m_144 = false;
+        g_pGuiDials->m_stopwatchOn = false;
         m_dialsLocked = false;
         return true;
     }
     return false;
 }
 
-// The speed measurement, per frame while held: m_80 = stopwatch time.  On release, if at least 5 s
+// The speed measurement, per frame while held: m_watchTime = stopwatch time.  On release, if at least 5 s
 // passed and the TDC has a range r and AoB: with b = the bearing change since the start and
 // c = 180 deg - AoB, the target moved dist = sqrt(e^2 + r^2 - 2 e r cos b), e = r sin c / sin(c - b)
 // (triangle of own boat and the two target positions); the speed is dist / time * 1.94175 (m/s to
@@ -704,21 +704,21 @@ bool CPeriscopeView::CanLower()
 bool CPeriscopeView::CanZoomOut()
 {
     if (!m_raiseDrag) {
-        if (STAB_SEL(m_70 != 0, 1)) ((MenuStatBmpArray*)m_70)->m_current = 0;   // UI-33: NULL when the menu ini lacks the item (page id + 0xd0004)
+        if (STAB_SEL(m_watchButton != 0, 1)) ((MenuStatBmpArray*)m_watchButton)->m_current = 0;   // UI-33: NULL when the menu ini lacks the item (page id + 0xd0004)
         return !CanLower();
     }
-    if (STAB_SEL(m_70 != 0, 1)) ((MenuStatBmpArray*)m_70)->m_current = 1;   // UI-33: NULL when the menu ini lacks the item (page id + 0xd0004)
+    if (STAB_SEL(m_watchButton != 0, 1)) ((MenuStatBmpArray*)m_watchButton)->m_current = 1;   // UI-33: NULL when the menu ini lacks the item (page id + 0xd0004)
     if (g_MenuInput.HasEvent(3))
         m_raiseDrag = false;
     else
-        m_80 = g_pGuiDials->m_140;
+        m_watchTime = g_pGuiDials->m_stopwatch;
     if (!m_raiseDrag && g_pSourceContact) {
         CTDC* tdc = g_pSubWeapon->m_pTDC;
-        tdc->m_f70 = -1e10f;
-        if (m_80 >= 5.0f && *(int*)&tdc->m_fObsRange != 0xd01502f9 && *(int*)&tdc->m_fObsAoB != 0xd01502f9) {
+        tdc->m_fEditValue = -1e10f;
+        if (m_watchTime >= 5.0f && *(int*)&tdc->m_fObsRange != 0xd01502f9 && *(int*)&tdc->m_fObsAoB != 0xd01502f9) {
             float aob = tdc->m_fObsAoB * 0.017453292f;
-            tdc->m_f70 = 0;
-            float b = (tdc->m_fObsBearing - m_84) * 0.017453292f;
+            tdc->m_fEditValue = 0;
+            float b = (tdc->m_fObsBearing - m_watchBearing) * 0.017453292f;
             if (b > 3.1415925f)
                 b -= 6.283185f;
             float c = 3.1415925f - aob;
@@ -728,7 +728,7 @@ bool CPeriscopeView::CanZoomOut()
                 float e = (float)(sin(c) / sin(d) * r);
                 float dist = (float)sqrt(fabs(e * e + r * r - cos(b) * e * r * 2));
                 float v = (float)-((g_pOwnContact ? g_pOwnContact->m_samples[0].m_fSpeed : 0.0f)
-                    * cos(m_84 * 0.017453292f - aob)); tdc->m_f70 = v + dist / m_80 * 1.94175f;
+                    * cos(m_watchBearing * 0.017453292f - aob)); tdc->m_fEditValue = v + dist / m_watchTime * 1.94175f;
             }
         }
     }
@@ -816,12 +816,12 @@ CPeriscopeKeys::CPeriscopeKeys(CPeriscopePage* page)
 {
     m_page = (MenuItem*)page;
     m_mode = 0;
-    m_10 = 0;
-    m_0c = 0;
-    m_08 = 0;
-    m_1c = 0;
-    m_18 = 0;
-    m_14 = 0;
+    m_heightMark = 0;
+    m_bottomMark = 0;
+    m_scale = 0;
+    m_quadC = 0;
+    m_quadB = 0;
+    m_quadA = 0;
     m_keys[0] = 0;
     m_keys[1] = 0;
     m_keys[2] = 0;
@@ -835,8 +835,8 @@ CPeriscopeKeys::CPeriscopeKeys(CPeriscopePage* page)
 #define PV_MIN(a, b) (((a) > (b)) ? (b) : (a))
 #define max(a, b) (((a) > (b)) ? (a) : (b))
 
-// Moves the gauge marks: m_0c spans from the scale origin to the sea bottom under the object (terrain
-// height * 4 minus the boat's depth), m_10 marks the object's height relative to the boat (* 10); both
+// Moves the gauge marks: m_bottomMark spans from the scale origin to the sea bottom under the object (terrain
+// height * 4 minus the boat's depth), m_heightMark marks the object's height relative to the boat (* 10); both
 // through the fitted quadratic, clamped to the gauge.
 // FUNCTION: SH3 0x004b2120
 void CPeriscopeKeys::Action(float dt)
@@ -845,19 +845,19 @@ void CPeriscopeKeys::Action(float dt)
     unit_Submarine* w = g_pSubWeapon->m_pSelection->m_pView;
     obj_Extensible* mast = w->m_pParts[m_mode];
     sObject* obj = mast ? (sObject*)mast->target : 0;   // the mast's object
-    float depth = w->m_Frame.t[1] - w->m_f180;
-    float lim = -(KEYS_F(m_18) / (KEYS_F(m_14) + KEYS_F(m_14)));
-    if (m_0c) {
-        KEYS_ITEM(m_0c)->m_y -= KEYS_ITEM(m_0c)->m_h;
+    float depth = w->m_Frame.t[1] - w->m_fGCHeight;
+    float lim = -(KEYS_F(m_quadB) / (KEYS_F(m_quadA) + KEYS_F(m_quadA)));
+    if (m_bottomMark) {
+        KEYS_ITEM(m_bottomMark)->m_y -= KEYS_ITEM(m_bottomMark)->m_h;
         float x = (obj ? terrain->GetHeight(obj->world.t[0], obj->world.t[2]) * 4.0f
                        : 0.0f) - depth;
         x = PV_MIN(x, lim);
-        float v = (x * KEYS_F(m_14) + KEYS_F(m_18)) * x + KEYS_F(m_1c);
-        v = max(0.0f, PV_MIN(v, KEYS_ITEM(m_08)->m_h));
-        KEYS_ITEM(m_0c)->m_y += v;
-        KEYS_ITEM(m_0c)->m_h = v;
+        float v = (x * KEYS_F(m_quadA) + KEYS_F(m_quadB)) * x + KEYS_F(m_quadC);
+        v = max(0.0f, PV_MIN(v, KEYS_ITEM(m_scale)->m_h));
+        KEYS_ITEM(m_bottomMark)->m_y += v;
+        KEYS_ITEM(m_bottomMark)->m_h = v;
     }
-    if (m_10 && obj) {
+    if (m_heightMark && obj) {
         float p[3];
         p[0] = obj->world.t[0];
         p[1] = obj->world.t[1];
@@ -866,9 +866,9 @@ void CPeriscopeKeys::Action(float dt)
         p[1] = obj->geometry->bboxMax[1] - boat->geometry->bboxMin[1] + p[1];
         VectorInverseTransform(p, boat->world, p);
         float x = PV_MIN(p[1] * 10.0f, lim);
-        float v = (x * KEYS_F(m_14) + KEYS_F(m_18)) * x + KEYS_F(m_1c);
-        v = max(0.0f, PV_MIN(v, KEYS_ITEM(m_08)->m_h));
-        KEYS_ITEM(m_10)->m_y = KEYS_ITEM(m_08)->m_y - KEYS_ITEM(m_08)->m_h + KEYS_ITEM(m_10)->m_h * 0.5f + v;
+        float v = (x * KEYS_F(m_quadA) + KEYS_F(m_quadB)) * x + KEYS_F(m_quadC);
+        v = max(0.0f, PV_MIN(v, KEYS_ITEM(m_scale)->m_h));
+        KEYS_ITEM(m_heightMark)->m_y = KEYS_ITEM(m_scale)->m_y - KEYS_ITEM(m_scale)->m_h + KEYS_ITEM(m_heightMark)->m_h * 0.5f + v;
     }
 }
 #undef PV_MIN
@@ -882,7 +882,7 @@ void CPeriscopeKeys::Draw(void* cam)
     obj_Extensible* mast;
     if (m_bar && g_pSubWeapon && g_pSubWeapon->m_pSelection && g_pSubWeapon->m_pSelection->m_pView
         && (mast = g_pSubWeapon->m_pSelection->m_pView->m_pParts[m_mode]) != 0)
-        f = mast->m_fB8 * 5.0f;
+        f = mast->m_fCurrent * 5.0f;
     else
         f = 0.0f;
     STAB_RET(!m_bar) if (f < 1.0f) {   // UI-33: no gauge bar item
@@ -901,7 +901,7 @@ bool CPeriscopeKeys::IsActive()
     obj_Extensible* mast;
     return m_bar && g_pSubWeapon && g_pSubWeapon->m_pSelection && g_pSubWeapon->m_pSelection->m_pView
         && (mast = g_pSubWeapon->m_pSelection->m_pView->m_pParts[m_mode]) != 0
-        && mast->m_fB8 * 5.0f > 0.5f;
+        && mast->m_fCurrent * 5.0f > 0.5f;
 
 
 }
@@ -912,7 +912,7 @@ bool CPeriscopeKeys::IsActive()
 // FUNCTION: SH3 0x004b2430
 void CPeriscopeView::Action(float dt, bool active)
 {
-    SelectTube(m_1c4);
+    SelectTube(m_editing);
     UpdateTubeFocus();
     UpdateDisplay(dt, active);
     UpdateTubeLamps(dt);
@@ -936,10 +936,10 @@ void CPeriscopeView::Action(float dt, bool active)
             }
         }
     }
-    if (!g_bRealismRecognition && m_1c4)
-        m_1c4 = 0;
+    if (!g_bRealismRecognition && m_editing)
+        m_editing = 0;
     STAB_DO(if (m_1f4 && m_recog) m_1f4->m_state = m_recog->m_state != 1) STAB_ORIG(m_1f4->m_state = m_recog->m_state != 1)   // UI-33
-    bool locked = g_pGuiDials && g_pGuiDials->m_144 || CGameInfoTorpedo::s_current;
+    bool locked = g_pGuiDials && g_pGuiDials->m_stopwatchOn || CGameInfoTorpedo::s_current;
     if (m_dialsLocked != locked)
         ((MenuGroup*)m_page)->PostEvent(1000, 7, locked ? 1 : 0);
     m_dialsLocked = locked;
@@ -951,7 +951,7 @@ void CPeriscopeView::Update(void* cam)
     if ((m_hw == 0.0f || m_hh == 0.0f) && g_pGame->m_cameraManager)
         UpdateViewport(cam);
     if (!m_ticks[0] && g_pGame->m_cameraManager)
-        UpdateTicks(cam, m_88);
+        UpdateTicks(cam, m_tickScale);
 }
 
 // Recolours the scale when the scope goes up or down, then draws the reticle.

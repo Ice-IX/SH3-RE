@@ -85,7 +85,7 @@ bool CGameServer::AcceptPeer()
 {
     if (m_Listener.IsReadable(&m_Accepted)) {
         Log(this, 1, "[--gsrv] Peer connection pending ...");
-        ServerPlayer *p = new(__FILE__, __LINE__) ServerPlayer(1, 0, &m_Udp, m_n576C);
+        ServerPlayer *p = new(__FILE__, __LINE__) ServerPlayer(1, 0, &m_Udp, m_nNow);
         if (!p) {
             Log(this, 1, "\n[--gsrv] Not enough memory for player object ...\n");
             return false;
@@ -120,7 +120,7 @@ void CGameServer::DisconnectAll(int reason)
         ServerPlayer *p = m_Players.m_Players[i];
         if (p) {
             Log(this, 1, "[--gsrv] Deleting %s\n", p->m_Name);
-            if (p->m_nB4)
+            if (p->m_nState)
                 Disconnect(p, reason);
             delete p;
         }
@@ -135,7 +135,7 @@ bool CGameServer::ReadPlayers()
 {
     for (int i = 0; i < m_Players.m_nCount; i++) {
         ServerPlayer *p = m_Players.m_Players[i];
-        if (p && p->m_nB4 && m_Listener.IsReadable(p->m_pLink)) {
+        if (p && p->m_nState && m_Listener.IsReadable(p->m_pLink)) {
             int r = p->Poll();
             if (r) {
                 switch (r) {
@@ -159,17 +159,17 @@ bool CGameServer::ReadPlayers()
 // FUNCTION: MULTIPLAYER 0x1003bb30
 bool CGameServer::SendLockState()
 {
-    if (m_b187D) {
+    if (m_bLockRequest) {
         m_Packer.PackLockSession(&m_MsgA, true);
         SendToAll(&m_MsgA);
         LockSession(true);
-        m_b187D = false;
+        m_bLockRequest = false;
     }
-    if (m_b187E) {
+    if (m_bUnlockRequest) {
         m_Packer.PackLockSession(&m_MsgA, false);
         SendToAll(&m_MsgA);
         LockSession(false);
-        m_b187E = false;
+        m_bUnlockRequest = false;
     }
     return true;
 }
@@ -177,33 +177,33 @@ bool CGameServer::SendLockState()
 // FUNCTION: MULTIPLAYER 0x1003bbb0
 bool CGameServer::CheckResults()
 {
-    if (m_n20 != 2)
+    if (m_nGameState != 2)
         return true;
     bool all = true;
     int n = m_List.m_nCount;
     for (int i = 0; i < n; i++) {
         CGSItemBig *it = m_List.Get(i);
-        if (it && it->m_b130) {
+        if (it && it->m_bResultPending) {
             all = false;
             break;
         }
     }
-    if (m_n576C - m_n24 > 30000)
+    if (m_nNow - m_nEndTick > 30000)
         Log(this, 1, "[--gsrv] Timeout waiting for results.\n");
     else if (!all)
         return true;
-    m_n20 = 0;
-    if ((unsigned short)m_n8 > 0) {
-        Log(this, 1, "[--gsrv] Announce new master about game available (i:%d, g:%d, b:%s)\n", m_b1A, 1,
-            GSBandwidthName(m_nAF4));
-        m_Packer.PackEnableMaster(&m_MsgA, m_b1A, true, m_nAF4);
-        SendToPlayer((unsigned short)m_n8, &m_MsgA);
+    m_nGameState = 0;
+    if ((unsigned short)m_nMasterId > 0) {
+        Log(this, 1, "[--gsrv] Announce new master about game available (i:%d, g:%d, b:%s)\n", m_bOptions, 1,
+            GSBandwidthName(m_nBandwidth));
+        m_Packer.PackEnableMaster(&m_MsgA, m_bOptions, true, m_nBandwidth);
+        SendToPlayer((unsigned short)m_nMasterId, &m_MsgA);
     }
     Log(this, 1, "[--gsrv] All results received. Proceeding with validation.\n");
     SGameResult *res = 0;
     for (int i = 0; i < n; i++) {
         CGSItemBig *it = m_List.Get(i);
-        if (it && it->m_b131) {
+        if (it && it->m_bHasResult) {
             if (!res)
                 res = &it->m_Result;
             else if (!res->Equals(&it->m_Result)) {
@@ -246,19 +246,19 @@ bool CGameServer::OnUdpConnect(CStaticMessage *msg, ServerPlayer *p, CGSAddress 
         Log(this, 1, "[--gsrv] Incorrect udpconnect message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Udpconnect is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
     }
     bool first = false;
-    if (p->m_nB4 < 4) {
+    if (p->m_nState < 4) {
         Log(this, 1, "[--gsrv] Storing UDP address for player %s (%s:%d)\n", p->m_Name, from->GetString(),
             from->GetPort());
         p->m_TimerA.Copy(from);
         first = true;
     }
-    p->m_nD0 = m_n576C;
+    p->m_nLastRecv = m_nNow;
     return UdpReady(p->m_nId, first);
 }
 
@@ -271,7 +271,7 @@ bool CGameServer::OnServerTime(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect servertime message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Servertime is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
@@ -287,13 +287,13 @@ bool CGameServer::OnLockSession(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect locksession message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Session lock is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
     }
-    if (p->m_nId != m_n8) {
-        Log(this, 1, "[--gsrv] Player %s cannot lock/unlock session. Master is %s\n", p->m_Name, m_szA);
+    if (p->m_nId != m_nMasterId) {
+        Log(this, 1, "[--gsrv] Player %s cannot lock/unlock session. Master is %s\n", p->m_Name, m_szMaster);
         return false;
     }
     return RequestLock(p->m_nId, lock);
@@ -302,12 +302,12 @@ bool CGameServer::OnLockSession(CStaticMessage *msg, ServerPlayer *p)
 // FUNCTION: MULTIPLAYER 0x1003c1e0
 bool CGameServer::OnForward(CStaticMessage *msg, ServerPlayer *p)
 {
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. User message is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
     }
-    if (p->m_nB4 < 4 && !msg->m_bReliable) {
+    if (p->m_nState < 4 && !msg->m_bReliable) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) does not have an UDP channel. User UDP message is nonsense.\n",
             p->m_Name, (unsigned short)p->m_nId);
         return false;
@@ -350,7 +350,7 @@ void CGameServer::SetInfo(const char *info)
 {
     if (m_bOpen) {
         Log(this, 1, "[--gsrv] Request new master ('%s')\n", info);
-        m_n1C = *info == 0;
+        m_nAutoMaster = *info == 0;
         SetMaster(info, 0);
     }
 }
@@ -374,16 +374,16 @@ bool CGameServer::OnKick(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect kick message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Kick is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
     }
-    if (p->m_nId != m_n8) {
-        Log(this, 1, "[--gsrv] Player %s cannot kick players. Master is %s\n", p->m_Name, m_szA);
+    if (p->m_nId != m_nMasterId) {
+        Log(this, 1, "[--gsrv] Player %s cannot kick players. Master is %s\n", p->m_Name, m_szMaster);
         return false;
     }
-    if (!m_b1A) {
+    if (!m_bOptions) {
         Log(this, 1, "[--gsrv] Player %s cannot kick players. Master options are limited\n", p->m_Name);
         return false;
     }
@@ -398,7 +398,7 @@ bool CGameServer::OnServerPing(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect ping message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Ping is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
@@ -422,9 +422,9 @@ inline const char *GameStateName(int s)      // our name (inlined in StartGame)
 bool CGameServer::StartGame(bool start)
 {
     if (start) {
-        if (m_n20 != 0) {
+        if (m_nGameState != 0) {
             Log(this, 1, "[--gsrv] Received game start but gamestate(%s) is not GAMESTATE_AVAILABLE\n",
-                GameStateName(m_n20));
+                GameStateName(m_nGameState));
             return false;
         }
         Log(this, 1, "[--gsrv] GAME STARTED.\n");
@@ -432,29 +432,29 @@ bool CGameServer::StartGame(bool start)
         int n = m_Players.m_nCount;
         for (int i = 0; i < n; i++) {
             ServerPlayer *p = m_Players.m_Players[i];
-            if (p && p->m_nB4 >= 3 && !p->m_b80C) {
+            if (p && p->m_nState >= 3 && !p->m_bSpectator) {
                 CGSItemBig *it = m_List.Add();
                 if (it) {
                     it->m_nId = (unsigned short)p->m_nId;
                     it->SetName(p->m_Name);
-                    it->m_b130 = true;
-                    it->m_b131 = false;
+                    it->m_bResultPending = true;
+                    it->m_bHasResult = false;
                     it->m_Result.Clear();
                 }
             }
         }
-        m_n20 = 1;
-        m_n28 = GSTime();
+        m_nGameState = 1;
+        m_nStartTime = GSTime();
     } else {
-        if (m_n20 != 1) {
+        if (m_nGameState != 1) {
             Log(this, 1, "[--gsrv] Received game end but gamestate(%d) is not GAMESTATE_STARTED\n",
-                GameStateName(m_n20));
+                GameStateName(m_nGameState));
             return false;
         }
         Log(this, 1, "[--gsrv] GAME ENDED.\n");
-        m_n20 = 2;
-        m_n24 = m_n576C;
-        m_n2C = GSTime();
+        m_nGameState = 2;
+        m_nEndTick = m_nNow;
+        m_nEndTime = GSTime();
     }
     vf12(start);
     if (m_pHandlerA)
@@ -477,13 +477,13 @@ bool CGameServer::OnConnectionInfo(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect playerconnectioninfo message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Player connection info is nonsense.\n",
             p->m_Name, (unsigned short)p->m_nId);
         return false;
     }
-    if (p->m_nId != m_n8) {
-        Log(this, 1, "[--gsrv] Player %s cannot send playerconnectioninfo. Master is %s\n", p->m_Name, m_szA);
+    if (p->m_nId != m_nMasterId) {
+        Log(this, 1, "[--gsrv] Player %s cannot send playerconnectioninfo. Master is %s\n", p->m_Name, m_szMaster);
         return false;
     }
     return SetConnectionInfo(p->m_nId, id, bps, sup);
@@ -513,15 +513,15 @@ CGameServer::CGameServer()
 // FUNCTION: MULTIPLAYER 0x1003cb10
 bool CGameServer::CheckPlayers()
 {
-    unsigned int now = m_n576C;
+    unsigned int now = m_nNow;
     ServerPlayer *dead[8];
     int n = 0;
     for (int i = 0; i < m_Players.m_nCount; i++) {
         ServerPlayer *p = m_Players.m_Players[i];
         if (p) {
-            if (p->m_nB4 && now - p->m_nD0 > 30000)
+            if (p->m_nState && now - p->m_nLastRecv > 30000)
                 DropPlayer(p);
-            if (!p->m_nB4) {
+            if (!p->m_nState) {
                 dead[n++] = p;
                 if (n >= 8)
                     break;
@@ -533,12 +533,12 @@ bool CGameServer::CheckPlayers()
         for (int k = 0; k < n; k++) {
             ServerPlayer *p = dead[k];
             Log(this, 1, "[--gsrv] (%s) is DEAD\n", p->m_Name);
-            if (p->m_nB8 >= 3) {
-                if (!p->m_b80C) {
-                    if (m_n20 == 1 || m_n20 == 2) {
+            if (p->m_nLastState >= 3) {
+                if (!p->m_bSpectator) {
+                    if (m_nGameState == 1 || m_nGameState == 2) {
                         CGSItemBig *it = m_List.Get(m_List.Find(p->m_Name));
                         if (it)
-                            it->m_b130 = false;
+                            it->m_bResultPending = false;
                     }
                     ended = true;
                 }
@@ -562,7 +562,7 @@ bool CGameServer::CheckPlayers()
         }
         if (m_bRegistered)
             g_GSRegistry.Update(&m_Queue);
-        if (m_b187C) {
+        if (m_bLocked) {
             if (m_Queue.m_nCountA)
                 return true;
             if (ended) {
@@ -574,9 +574,9 @@ bool CGameServer::CheckPlayers()
         if (m_Queue.m_nCountA)
             return true;
         bool counting = false;
-        if (m_bOpen && m_b4FF4)
-            counting = m_Queue.m_n220 != 0;
-        if (counting && (unsigned int)m_Queue.m_n220 < m_n576C + 30000) {
+        if (m_bOpen && m_bSessionCreated)
+            counting = m_Queue.m_nDeadline != 0;
+        if (counting && (unsigned int)m_Queue.m_nDeadline < m_nNow + 30000) {
             Log(this, 1, "[--gsrv] TIME -30: LAST PLAYER LEFT. SHUTDOWN.\n");
             return false;
         }
@@ -587,16 +587,16 @@ bool CGameServer::CheckPlayers()
         CheckResults();
         Log(this, 1, "[--gsrv] Auto reset game result data\n");
         m_List.Clear();
-        m_n20 = 0;
+        m_nGameState = 0;
         Log(this, 1, "[--gsrv] Auto reset player index and timers\n");
         unsigned int t = m_Timer.Elapsed();
         m_Timer.Reset();
         m_Players.ResetIds();
         counting = false;
-        if (m_bOpen && m_b4FF4)
-            counting = m_Queue.m_n220 != 0;
+        if (m_bOpen && m_bSessionCreated)
+            counting = m_Queue.m_nDeadline != 0;
         if (counting)
-            m_Queue.m_n220 += m_Timer.Elapsed() - t;
+            m_Queue.m_nDeadline += m_Timer.Elapsed() - t;
     }
     return true;
 }
@@ -618,13 +618,13 @@ bool CGameServer::OnRegister(CStaticMessage *msg, ServerPlayer *p)
         Disconnect(p, 8);
         return true;
     }
-    if (p->m_nB4 >= 2) {
+    if (p->m_nState >= 2) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is already registered. Register is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
     }
     if (!spectator) {
-        if (m_b187C) {
+        if (m_bLocked) {
             Log(this, 1, "[--gsrv] No more players allowed. Session is locked.\n");
             p->SetName(name);
             Disconnect(p, 2);
@@ -681,7 +681,7 @@ bool CGameServer::Stop()
 {
     if (!m_bOpen)
         return false;
-    if (m_b4FF4)
+    if (m_bSessionCreated)
         DestroySession();
     if (m_bRegistered) {
         if (!g_GSRegistry.Release())
@@ -708,21 +708,21 @@ bool CGameServer::OnSessionInfo(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect sessioninfo message\n");
         return false;
     }
-    if (p->m_nB4 < 3)
+    if (p->m_nState < 3)
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Session info is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
     else {
-        if (p->m_nId != m_n8) {
-            Log(this, 1, "[--gsrv] Player %s cannot change session information. Master is %s\n", p->m_Name, m_szA);
+        if (p->m_nId != m_nMasterId) {
+            Log(this, 1, "[--gsrv] Player %s cannot change session information. Master is %s\n", p->m_Name, m_szMaster);
             return false;
         }
-        if (!m_b1A) {
+        if (!m_bOptions) {
             Log(this, 1, "[--gsrv] Player %s cannot change session information. Master options are limited\n",
                 p->m_Name);
             return false;
         }
         Log(this, 1, "[--gsrv] Change session information request (master).\n");
-        if (p->m_nId != m_n8)
+        if (p->m_nId != m_nMasterId)
             return false;
         return SetSessionInfo(2, info);
     }
@@ -738,7 +738,7 @@ bool CGameServer::OnPlayerData(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect playerdata message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Player data is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
@@ -755,13 +755,13 @@ bool CGameServer::OnStartGame(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect gamestart/end message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Game start/end is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
     }
-    if (p->m_nId != m_n8) {
-        Log(this, 1, "[--gsrv] Player %s cannot send game start/end. Master is %s\n", p->m_Name, m_szA);
+    if (p->m_nId != m_nMasterId) {
+        Log(this, 1, "[--gsrv] Player %s cannot send game start/end. Master is %s\n", p->m_Name, m_szMaster);
         return false;
     }
     return StartGame(start);
@@ -775,7 +775,7 @@ bool CGameServer::SetGameResult(char *name, SGameResult *r)
         Log(this, 1, "[--gsrv] Player %s sent game result but is not allowed to send results.\n", name);
         return false;
     }
-    it->m_b130 = false;
+    it->m_bResultPending = false;
     int n = r->m_nCount;
     if (n > 8)
         return false;
@@ -817,7 +817,7 @@ bool CGameServer::SetGameResult(char *name, SGameResult *r)
         c->m_n8 = 1;
     }
     it->m_Result.Copy(r);
-    it->m_b131 = true;
+    it->m_bHasResult = true;
     return true;
 }
 
@@ -835,17 +835,17 @@ bool CGameServer::OnGameResult(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect gameresult message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. Game result is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
     }
-    if (p->m_b80C) {
+    if (p->m_bSpectator) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is a spectator. Game result is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
     }
-    if (m_n20 != 2) {
+    if (m_nGameState != 2) {
         Log(this, 1, "[--gsrv] Player %s sent game result but game is not ended.\n", p->m_Name);
         return false;
     }
@@ -866,7 +866,7 @@ bool CGameServer::HandleMessage(CStaticMessage *msg, ServerPlayer *p)
     }
     if (m_Ids.IsUsed(msg->m_nType))
         Log(this, 0, "[---msg] ->(%s)->%s\n", p->m_Name, msg->ToString());
-    p->m_nD0 = m_n576C;
+    p->m_nLastRecv = m_nNow;
     switch (msg->m_nType) {
     case 0xfa:
         OnRegister(msg, p);
@@ -968,7 +968,7 @@ bool CGameServer::ReadTcpMessages()
 // FUNCTION: MULTIPLAYER 0x1003ddb0
 bool CGameServer::Process()
 {
-    m_n576C = m_Timer.Elapsed();
+    m_nNow = m_Timer.Elapsed();
     if (!CheckTimeout())
         return false;
     SelectSockets();
@@ -1031,22 +1031,22 @@ template <> void TGSList<CGSItem>::Clear()
 void CGameServer::Reset()
 {
     m_Queue.Clear();
-    m_b4FF4 = false;
+    m_bSessionCreated = false;
     m_nConnections = 0;
     m_nMaxConnections = 0;
-    m_bAF2 = false;
-    m_nAF4 = 0;
-    m_b187C = false;
-    m_b187D = false;
-    m_b187E = false;
-    m_n1C = 0;
-    m_n8 = 0;
-    GSClearString(m_szA);
-    m_b1A = false;
-    m_n20 = 0;
-    m_n24 = 0;
-    m_n28 = 0;
-    m_n2C = 0;
+    m_bP2P = false;
+    m_nBandwidth = 0;
+    m_bLocked = false;
+    m_bLockRequest = false;
+    m_bUnlockRequest = false;
+    m_nAutoMaster = 0;
+    m_nMasterId = 0;
+    GSClearString(m_szMaster);
+    m_bOptions = false;
+    m_nGameState = 0;
+    m_nEndTick = 0;
+    m_nStartTime = 0;
+    m_nEndTime = 0;
     m_List.Clear();
 }
 
@@ -1144,7 +1144,7 @@ bool CGameServer::SendToOtherPlayers(unsigned int id, CStaticMessage *msg)
         Log(this, 0, "[---msg] <-(p#ID:%d)<-%s\n", id, msg->ToString());
     for (int i = 0; i < m_Players.m_nCount; i++) {
         ServerPlayer *q = m_Players.m_Players[i];
-        if (q && (unsigned short)q->m_nId != id && !q->m_b80C)
+        if (q && (unsigned short)q->m_nId != id && !q->m_bSpectator)
             q->Post((CStaticMessage *)msg);
     }
     return true;
@@ -1157,7 +1157,7 @@ bool CGameServer::SendToPlayers(CStaticMessage *msg)
         Log(this, 0, "[---msg] <-(pALL)<-%s\n", msg->ToString());
     for (int i = 0; i < m_Players.m_nCount; i++) {
         ServerPlayer *q = m_Players.m_Players[i];
-        if (q && !q->m_b80C)
+        if (q && !q->m_bSpectator)
             q->Post((CStaticMessage *)msg);
     }
     return true;
@@ -1170,7 +1170,7 @@ bool CGameServer::SendToSpectators(CStaticMessage *msg)
         Log(this, 0, "[---msg] <-(sALL)<-%s\n", msg->ToString());
     for (int i = 0; i < m_Players.m_nCount; i++) {
         ServerPlayer *q = m_Players.m_Players[i];
-        if (q && q->m_b80C)
+        if (q && q->m_bSpectator)
             q->Post((CStaticMessage *)msg);
     }
     return true;
@@ -1184,7 +1184,7 @@ bool CGameServer::SelectSockets()
     m_Listener.Add(&m_Udp, 1);
     for (int i = 0; i < m_Players.m_nCount; i++) {
         ServerPlayer *p = m_Players.m_Players[i];
-        if (p && p->m_nB4)
+        if (p && p->m_nState)
             m_Listener.Add(p->m_pLink, 1);
     }
     m_Listener.Select();
@@ -1195,9 +1195,9 @@ bool CGameServer::SelectSockets()
 bool CGameServer::LockSession(bool lock)
 {
     Log(this, 1, "[--gsrv] Session locked (%d)\n", lock);
-    m_b187C = lock;
+    m_bLocked = lock;
     if (m_bRegistered) {
-        m_Queue.m_b61 = lock;
+        m_Queue.m_bLocked = lock;
         m_Queue.m_nStart = GSTime();
         g_GSRegistry.Update(&m_Queue);
     }
@@ -1217,48 +1217,48 @@ bool CGameServer::RegisterPlayer(unsigned short id)
     if (!p)
         return false;
     p->SetState(3);
-    Log(this, 1, "[--gsrv] Registering player (%s:%d %d)\n", p->m_Name, (unsigned short)p->m_nId, p->m_b80C);
+    Log(this, 1, "[--gsrv] Registering player (%s:%d %d)\n", p->m_Name, (unsigned short)p->m_nId, p->m_bSpectator);
     m_Packer.PackRegister2(&m_MsgA, p->m_nId, p->m_Name, m_Queue.m_Name, m_Queue.m_nMaxPlayers,
-                           m_Queue.m_nMaxSpectators, (unsigned short)m_n8 > 0, m_bAF2);
+                           m_Queue.m_nMaxSpectators, (unsigned short)m_nMasterId > 0, m_bP2P);
     SendToPlayer((unsigned short)p->m_nId, &m_MsgA);
-    m_Packer.PackNewPlayer(&m_MsgA, p->m_nId, p->m_Name, p->m_b80C);
+    m_Packer.PackNewPlayer(&m_MsgA, p->m_nId, p->m_Name, p->m_bSpectator);
     SendToOthers((unsigned short)p->m_nId, &m_MsgA);
     for (int i = 0; i < m_Players.m_nCount; i++) {
         ServerPlayer *q = m_Players.m_Players[i];
-        if (q && q->m_nB4 >= 3 && (unsigned short)q->m_nId != (unsigned short)p->m_nId) {
-            m_Packer.PackNewPlayer(&m_MsgA, q->m_nId, q->m_Name, q->m_b80C);
+        if (q && q->m_nState >= 3 && (unsigned short)q->m_nId != (unsigned short)p->m_nId) {
+            m_Packer.PackNewPlayer(&m_MsgA, q->m_nId, q->m_Name, q->m_bSpectator);
             SendToPlayer((unsigned short)p->m_nId, &m_MsgA);
-            if (q->m_bA0) {
-                unsigned int ipE = m_bAF2 ? q->m_TimerA.GetIp() : 0;
-                unsigned short portE = m_bAF2 ? q->m_TimerA.GetPort() : 0;
-                unsigned int ipI = m_bAF2 ? q->m_TimerB.GetIp() : 0;
-                unsigned short portI = m_bAF2 ? q->m_TimerB.GetPort() : 0;
+            if (q->m_bUdpAddr) {
+                unsigned int ipE = m_bP2P ? q->m_TimerA.GetIp() : 0;
+                unsigned short portE = m_bP2P ? q->m_TimerA.GetPort() : 0;
+                unsigned int ipI = m_bP2P ? q->m_TimerB.GetIp() : 0;
+                unsigned short portI = m_bP2P ? q->m_TimerB.GetPort() : 0;
                 m_Packer.PackUdpAddress(&m_MsgA, q->m_nId, ipE, portE, ipI, portI);
                 SendToPlayer((unsigned short)p->m_nId, &m_MsgA);
             }
         }
     }
-    if ((unsigned short)m_n8 > 0) {
-        ServerPlayer *m = m_Players.Find((unsigned short)m_n8);
-        if (m && m->m_nB4 >= 3) {
-            m_Packer.PackNewMaster(&m_MsgA, m_n8);
+    if ((unsigned short)m_nMasterId > 0) {
+        ServerPlayer *m = m_Players.Find((unsigned short)m_nMasterId);
+        if (m && m->m_nState >= 3) {
+            m_Packer.PackNewMaster(&m_MsgA, m_nMasterId);
             SendToPlayer((unsigned short)p->m_nId, &m_MsgA);
         }
     }
-    m_Queue.AddPlayer(p->m_Name, &p->m_Stats, p->m_b80C);
+    m_Queue.AddPlayer(p->m_Name, &p->m_Stats, p->m_bSpectator);
     if (m_bRegistered)
         g_GSRegistry.Update(&m_Queue);
-    m_Packer.PackSessionInfo(&m_MsgA, 0, m_Queue.m_n220, m_Queue.m_Info);
+    m_Packer.PackSessionInfo(&m_MsgA, 0, m_Queue.m_nDeadline, m_Queue.m_Info);
     SendToPlayer((unsigned short)p->m_nId, &m_MsgA);
-    if (m_n20 == 1) {
+    if (m_nGameState == 1) {
         m_Packer.PackStartGame(&m_MsgA, true);
         SendToPlayer((unsigned short)p->m_nId, &m_MsgA);
     }
-    vf05(p->m_nId, p->m_Name, p->m_b80C);
+    vf05(p->m_nId, p->m_Name, p->m_bSpectator);
     if (m_pHandlerA)
-        m_pHandlerA->OnNewPlayer(p->m_nId, p->m_Name, p->m_b80C);
+        m_pHandlerA->OnNewPlayer(p->m_nId, p->m_Name, p->m_bSpectator);
     if (m_pHandlerB)
-        m_pHandlerB->OnNewPlayer(p->m_nId, p->m_Name, p->m_b80C);
+        m_pHandlerB->OnNewPlayer(p->m_nId, p->m_Name, p->m_bSpectator);
     return true;
 }
 
@@ -1297,14 +1297,14 @@ bool CGameServer::SendServerTime(unsigned short id, unsigned int t, unsigned sho
 // FUNCTION: MULTIPLAYER 0x1003abf0
 bool CGameServer::RequestLock(short id, bool lock)
 {
-    if (id != m_n8)
+    if (id != m_nMasterId)
         return false;
     if (lock) {
-        m_b187D = true;
-        m_b187E = false;
+        m_bLockRequest = true;
+        m_bUnlockRequest = false;
     } else {
-        m_b187E = true;
-        m_b187D = false;
+        m_bUnlockRequest = true;
+        m_bLockRequest = false;
     }
     return true;
 }
@@ -1341,8 +1341,8 @@ bool CGameServer::Route(SGSMsgHeader *msg)
 void CGameServer::SetMaster(const char *name, unsigned short id)
 {
     Log(this, 1, "[--gsrv] SetMaster ('%s', %d)\n", name, id);
-    m_n8 = id;
-    CopyName(m_szA, name, 0x10);
+    m_nMasterId = id;
+    CopyName(m_szMaster, name, 0x10);
     bool changed = false;
     if (GSStrCmp(name, m_Queue.m_Addr))
         changed = true;
@@ -1360,26 +1360,26 @@ void CGameServer::SetMaster(const char *name, unsigned short id)
             Log(this, 1, "[--gsrv] Announce new master to players (%s)\n", name);
             m_Packer.PackNewMaster(&m_MsgA, id);
             SendToAll(&m_MsgA);
-            bool g = m_n20 == 0;
-            Log(this, 1, "[--gsrv] Announce new master about his options (i:%d, g:%d, b:%s)\n", m_b1A, g,
-                GSBandwidthName(m_nAF4));
-            m_Packer.PackEnableMaster(&m_MsgA, m_b1A, g, m_nAF4);
-            SendToPlayer((unsigned short)m_n8, &m_MsgA);
+            bool g = m_nGameState == 0;
+            Log(this, 1, "[--gsrv] Announce new master about his options (i:%d, g:%d, b:%s)\n", m_bOptions, g,
+                GSBandwidthName(m_nBandwidth));
+            m_Packer.PackEnableMaster(&m_MsgA, m_bOptions, g, m_nBandwidth);
+            SendToPlayer((unsigned short)m_nMasterId, &m_MsgA);
         }
     }
 }
 
-// m_n1C 1 (no master name set, SetInfo("")): the first registered player that is not a spectator
-// (m_b80C) becomes master; m_n1C 0: only the player with the master name given to Create.
+// m_nAutoMaster 1 (no master name set, SetInfo("")): the first registered player that is not a spectator
+// (m_bSpectator) becomes master; m_nAutoMaster 0: only the player with the master name given to Create.
 // FUNCTION: MULTIPLAYER 0x1003ae70
 bool CGameServer::ChooseMaster()
 {
-    if (m_n8)
+    if (m_nMasterId)
         return true;
-    if (m_n1C == 1) {
+    if (m_nAutoMaster == 1) {
         for (int i = 0; i < m_Players.m_nCount; i++) {
             ServerPlayer *p = m_Players.m_Players[i];
-            if (p && p->m_nB4 >= 3 && !p->m_b80C) {
+            if (p && p->m_nState >= 3 && !p->m_bSpectator) {
                 Log(this, 1, "[--gsrv] New master (%s -AUTO-)\n", p->m_Name);
                 SetMaster(p->m_Name, p->m_nId);
                 break;
@@ -1387,10 +1387,10 @@ bool CGameServer::ChooseMaster()
         }
         return true;
     }
-    if (m_n1C == 0) {
+    if (m_nAutoMaster == 0) {
         for (int i = 0; i < m_Players.m_nCount; i++) {
             ServerPlayer *p = m_Players.m_Players[i];
-            if (p && p->m_nB4 >= 3 && !p->m_b80C && !GSStrCmp(m_szA, p->m_Name)) {
+            if (p && p->m_nState >= 3 && !p->m_bSpectator && !GSStrCmp(m_szMaster, p->m_Name)) {
                 Log(this, 1, "[--gsrv] New master (%s -FIXED-)\n", p->m_Name);
                 SetMaster(p->m_Name, p->m_nId);
                 break;
@@ -1408,7 +1408,7 @@ bool CGameServer::DropPlayer(ServerPlayer *p)
         p->m_pLink->Shutdown();
         p->m_pLink->Close();
         p->SetState(0);
-        if (p->m_nId == m_n8) {
+        if (p->m_nId == m_nMasterId) {
             Log(this, 1, "[--gsrv] Master left (%s)\n", p->m_Name);
             SetInfo("");
         }
@@ -1421,7 +1421,7 @@ bool CGameServer::Disconnect(ServerPlayer *p, int reason)
 {
     if (p) {
         Log(this, 1, "[--gsrv] Player %s disconnected by the server (%s)\n", p->m_Name, GSDisconnectReason(reason));
-        p->m_nB4 = 3;
+        p->m_nState = 3;
         m_Packer.PackDisconnect(&m_MsgA, reason);
         p->Post((CStaticMessage *)&m_MsgA);
         DropPlayer(p);
@@ -1438,12 +1438,12 @@ bool CGameServer::Create(char *name, int unused, char *master, bool options, int
 {
     m_Queue.Clear();
     m_Queue.m_nStart = GSTime();
-    m_Queue.m_n220 = 0;
+    m_Queue.m_nDeadline = 0;
     m_Queue.m_nEnd = 0;
     CopyName(m_Queue.m_Name, name, 0x21);
     CopyName(m_Queue.m_Addr, master, 0x10);
     SetInfo(master);
-    m_b1A = options;
+    m_bOptions = options;
     CopyName(m_Queue.m_Host, m_szAddr, 0x10);
     m_Queue.m_nPort = m_SockA.GetPort();
     m_Queue.m_nMaxPlayers = maxPlayers;
@@ -1452,23 +1452,23 @@ bool CGameServer::Create(char *name, int unused, char *master, bool options, int
     if (m_nMaxConnections > 8)
         return false;
     if (*password == 0) {
-        m_Queue.m_b60 = false;
+        m_Queue.m_bPassword = false;
         GSClearString(m_Queue.m_Key);
     } else {
-        m_Queue.m_b60 = true;
+        m_Queue.m_bPassword = true;
         CopyName(m_Queue.m_Key, password, 0x11);
     }
     CopyName(m_Queue.m_Info, info, 0x80);
     CopyName(m_Queue.m_Game, version, 0x21);
     if (m_bRegistered)
         g_GSRegistry.Add(&m_Queue);
-    m_bAF2 = p2p;
-    m_nAF4 = bandwidth;
-    m_b4FF4 = true;
-    m_n20 = 0;
-    m_n24 = 0;
-    m_n28 = 0;
-    m_n2C = 0;
+    m_bP2P = p2p;
+    m_nBandwidth = bandwidth;
+    m_bSessionCreated = true;
+    m_nGameState = 0;
+    m_nEndTick = 0;
+    m_nStartTime = 0;
+    m_nEndTime = 0;
     m_List.Clear();
     if (p2p)
         Log(this, 1, "[--gsrv] >> SESSION CREATED (PEER TO PEER): [%s] - MAXP/MAXS %d/%d BW %s\n", name, maxPlayers,
@@ -1476,7 +1476,7 @@ bool CGameServer::Create(char *name, int unused, char *master, bool options, int
     else
         Log(this, 1, "[--gsrv] >> SESSION CREATED (CLIENT SERVER): [%s] - MAXP/MAXS %d/%d BW %s\n", name, maxPlayers,
             maxSpectators, GSBandwidthName(bandwidth));
-    Log(this, 1, "[--gsrv]    Master [%s] PwdSet %d Version [%s]\n", master, m_Queue.m_b60, version);
+    Log(this, 1, "[--gsrv]    Master [%s] PwdSet %d Version [%s]\n", master, m_Queue.m_bPassword, version);
     Log(this, 1, "[--gsrv]    Will not start automatically\n");
     Log(this, 1, "[--gsrv]    Info: %s\n", info);
     return true;
@@ -1485,7 +1485,7 @@ bool CGameServer::Create(char *name, int unused, char *master, bool options, int
 // FUNCTION: MULTIPLAYER 0x1003b260
 bool CGameServer::Kick(short id, unsigned short kick)
 {
-    if (id != m_n8)
+    if (id != m_nMasterId)
         return false;
     ServerPlayer *p = m_Players.Find(kick);
     if (p) {
@@ -1516,7 +1516,7 @@ bool CGameServer::SetSessionInfo(unsigned short event, char *info)
     CopyName(m_Queue.m_Info, info, 0x80);
     if (m_bRegistered)
         g_GSRegistry.Update(&m_Queue);
-    m_Packer.PackSessionInfo(&m_MsgA, event, m_Queue.m_n220, info);
+    m_Packer.PackSessionInfo(&m_MsgA, event, m_Queue.m_nDeadline, info);
     SendToAll(&m_MsgA);
     vf11(info);
     if (m_pHandlerA)
@@ -1540,7 +1540,7 @@ bool CGameServer::OnUdpAddress(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect sender in udpaddress message\n");
         return false;
     }
-    if (p->m_nB4 < 3) {
+    if (p->m_nState < 3) {
         Log(this, 1, "[--gsrv] BOO: Player(%s:%d) is not registered. UDP address is nonsense.\n", p->m_Name,
             (unsigned short)p->m_nId);
         return false;
@@ -1549,20 +1549,20 @@ bool CGameServer::OnUdpAddress(CStaticMessage *msg, ServerPlayer *p)
         Log(this, 1, "[--gsrv] Incorrect address in udpaddress message\n");
         return false;
     }
-    if (!m_bAF2 && (ipI || portI)) {
+    if (!m_bP2P && (ipI || portI)) {
         Log(this, 1, "[--gsrv] Received valid udpaddress but mode not P2P\n");
         return false;
     }
-    if (p->m_bA0) {
+    if (p->m_bUdpAddr) {
         Log(this, 1, "[--gsrv] Received udpaddress message but address already set\n");
         return false;
     }
     CGSAddress *in = &p->m_TimerB;
     CGSAddress *ex = &p->m_TimerA;
     in->Set(ipI, portI);
-    p->m_bA0 = true;
-    ipE = m_bAF2 ? ex->GetIp() : 0;
-    portE = m_bAF2 ? ex->GetPort() : 0;
+    p->m_bUdpAddr = true;
+    ipE = m_bP2P ? ex->GetIp() : 0;
+    portE = m_bP2P ? ex->GetPort() : 0;
     unsigned short pid = p->m_nId;
     Log(this, 1, "[--gsrv] UDP address: P(%s:%d) E(%s:%d) I(%s:%d)\n", p->m_Name, pid,
         p->m_TimerA.GetString(), portE, in->GetString(), portI);
@@ -1620,19 +1620,19 @@ template <> CGSItemBig *TGSList<CGSItemBig>::Add()
 }
 
 // FUNCTION: MULTIPLAYER 0x1003b830
-// With a session deadline set (m_Queue.m_n220, ms): 30 s before it the session is locked, or the
+// With a session deadline set (m_Queue.m_nDeadline, ms): 30 s before it the session is locked, or the
 // server shuts down when nobody is connected.  The controllers never set a deadline (Create clears it).
 bool CGameServer::CheckTimeout()
 {
     bool counting = false;
-    if (m_bOpen && m_b4FF4)
-        counting = m_Queue.m_n220 != 0;
-    if (counting && (unsigned int)m_Queue.m_n220 < m_n576C + 30000) {
+    if (m_bOpen && m_bSessionCreated)
+        counting = m_Queue.m_nDeadline != 0;
+    if (counting && (unsigned int)m_Queue.m_nDeadline < m_nNow + 30000) {
         if (m_Queue.m_nCountA <= 0) {
             GSLog("[--gsrv] TIME -30: NO PLAYERS. SHUTDOWN.\n");
             return false;
         }
-        if (!m_b187C) {
+        if (!m_bLocked) {
             GSLog("[--gsrv] TIME -30: LOCK SESSION.\n");
             LockSession(true);
         }

@@ -6,7 +6,7 @@
 //
 // Objects are byte buffers at the SimData.h offsets: CUnit (0xC8; CMapPos +0x08 m_dX, +0x10 m_dZ, +0x18 m_fY;
 // CWaypointList at +0x20: TVector m_data +0x28, m_size +0x2C, m_nCurWaypoint +0x34; m_bSpawned +0x48;
-// m_nCommander +0x60; m_pGroup +0x74; m_fHeading +0x78; m_fSpeed +0x7C; m_fRandomRadius +0x9C; m_ba0 +0xA0;
+// m_nCommander +0x60; m_pGroup +0x74; m_fHeading +0x78; m_fSpeed +0x7C; m_fRandomRadius +0x9C; m_bDeleteOnLastWaypoint +0xA0;
 // entry / exit date and time +0xA4..+0xB0), CRandomUnitGroupInst (0x68; m_fHeading +0x50, m_fSpeed +0x54),
 // CRandomUnitGroup (0xB8; m_bDeleteAtLastWP +0xA0), CWaypoint (0x34; m_fSpeed +0x20, m_fRadius +0x24,
 // m_nJumpTo +0x28, m_nJumpChance +0x2C), CMissionEngine (0x58; m_nDate +0x34, m_nTime +0x38, m_nPrevDate /

@@ -28,7 +28,7 @@ void SdSpeechCtl::Action(float dt)
     for (int i = 2; i; i--, v++) {
         if (*v) {
             (*v)->Action(dt);
-            if (!(*v)->m_b290) {
+            if (!(*v)->m_bPlaying) {
                 if (*v)
                     delete *v;
                 *v = 0;

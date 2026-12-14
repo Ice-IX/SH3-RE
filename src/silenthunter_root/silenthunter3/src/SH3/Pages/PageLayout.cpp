@@ -124,12 +124,12 @@ inline int SumCrew(CLogText* n)
         sum += n->m_nC;
     return sum;
 }
-// (the crew bar's scroll state m_188 is a MenuSlider: "MsgSlider", 0x3f040003)
+// (the crew bar's scroll state m_pCrewSlider is a MenuSlider: "MsgSlider", 0x3f040003)
 
 // FUNCTION: SH3 0x0047b190
 bool CPageLayout::IsCrewBarShown()
 {
-    return m_148[0][0] && m_148[0][0]->m_parent && m_148[0][0]->m_parent->m_state;
+    return m_pCrewBar[0][0] && m_pCrewBar[0][0]->m_parent && m_pCrewBar[0][0]->m_parent->m_state;
 }
 
 // The game pointer behind an assertion (`__assume' in the release build; its text is not recoverable).
@@ -155,7 +155,7 @@ bool CPageLayout::FitCrewBar(int maxCount)
         }
         changed = true;
     }
-    m_188->m_100 = MaxInt(m_188->m_104 - UnitsCfgChecked()->m_log3.m_nCursor, 0);
+    m_pCrewSlider->m_value = MaxInt(m_pCrewSlider->m_max - UnitsCfgChecked()->m_log3.m_nCursor, 0);
     int i = UnitsCfgL()->m_log3.m_nCursor;
     UnitsCfgL()->m_log3.GetEntry(i++);
     UnitsCfgL()->m_log3.GetEntry(i++);
@@ -167,15 +167,15 @@ bool CPageLayout::FitCrewBar(int maxCount)
 // FUNCTION: SH3 0x0047b390
 void CPageLayout::SetStatus(char* text)
 {
-    if (!m_5b8)
+    if (!m_pStatusBox)
         return;
-    MenuItem* t = FindByID(0x3f220001, m_5b8, true);
+    MenuItem* t = FindByID(0x3f220001, m_pStatusBox, true);
     if (text && *text) {
-        m_5b8->ResetAlpha();
+        m_pStatusBox->ResetAlpha();
         t->SetText(text);
         g_MenuInput.ShowSystemCursor(false);
     } else {
-        m_5b8->Refresh();
+        m_pStatusBox->Refresh();
         t->SetText("");
     }
 }
@@ -196,17 +196,17 @@ void CPageLayout::OnCrewEvent(int what)
 // FUNCTION: SH3 0x0047b450
 void CPageLayout::UpdateFlash(float dt)
 {
-    if (m_654 > 0.0f) {
-        m_650->m_state = 1;
-        if ((m_654 -= dt) < 0.0f)
-            m_654 = 0;
-        if (m_654 > g_53cbf8 || !((dt = m_654 / g_53cbf8) < 1.0f))
+    if (m_fFlashTime > 0.0f) {
+        m_pFlashItem->m_state = 1;
+        if ((m_fFlashTime -= dt) < 0.0f)
+            m_fFlashTime = 0;
+        if (m_fFlashTime > g_53cbf8 || !((dt = m_fFlashTime / g_53cbf8) < 1.0f))
             dt = 1.0f;
-        if (m_650)
-            for (MenuItem* c = m_650->m_children; c; c = (MenuItem*)c->next)
+        if (m_pFlashItem)
+            for (MenuItem* c = m_pFlashItem->m_children; c; c = (MenuItem*)c->next)
                 c->m_tint[3] = dt;
     } else {
-        m_650->m_state = 0;
+        m_pFlashItem->m_state = 0;
     }
 }
 
@@ -298,41 +298,41 @@ CPageLayout::CPageLayout(MenuItem* parent, const char* name)
     m_118[1] = 0;
     m_120[1] = 0;
     m_128[1] = 0;
-    m_108 = 0;
-    m_114 = 0;
-    m_10c = 0;
-    m_174 = 0;
-    m_170 = 0;
+    m_pKeyHighlight = 0;
+    m_pRudderText = 0;
+    m_pOpenHighlight = 0;
+    m_pOpenCrewMenu = 0;
+    m_focusEntry = 0;
     m_5b4 = 0;
-    m_5b0 = 0;
-    m_16c = new MenuItem*[6];
-    m_16c[0] = 0;
-    m_16c[1] = 0;
-    m_16c[2] = 0;
-    m_16c[3] = 0;
-    m_16c[4] = 0;
-    m_16c[5] = 0;
-    m_178 = m_17c = -1;
+    m_pTcLimited = 0;
+    m_pLayoutButtons = new MenuItem*[6];
+    m_pLayoutButtons[0] = 0;
+    m_pLayoutButtons[1] = 0;
+    m_pLayoutButtons[2] = 0;
+    m_pLayoutButtons[3] = 0;
+    m_pLayoutButtons[4] = 0;
+    m_pLayoutButtons[5] = 0;
+    m_openButton = m_lastOpenButton = -1;
     m_110 = false;
-    m_590 = 0;
+    m_fCrewBarDelay = 0;
     m_594 = true;
-    m_5ac = 0;
+    m_fShade = 0;
     for (int i = 0; i < 3; i++) {
         // each pair is cleared by an inline memset
-        memset(m_148[i], 0, sizeof(m_148[i]));
+        memset(m_pCrewBar[i], 0, sizeof(m_pCrewBar[i]));
         m_160[i] = 0;
     }
-    m_5b8 = 0;
+    m_pStatusBox = 0;
     m_190[0] = 0;
-    m_5bc = 0;
+    m_pCrewMenuBox = 0;
     m_5c0 = 0;
     m_5c4 = 0;
     m_5c8 = 0;
-    m_650 = 0;
-    m_654 = 0;
-    m_658 = 0;
+    m_pFlashItem = 0;
+    m_fFlashTime = 0;
+    m_pTimeStopped = 0;
     *(short*)m_5cc = '-';
-    m_64c = 'F';
+    m_clockMinute = 'F';
 }
 
 // FUNCTION: SH3 0x0047b8a0
@@ -341,40 +341,40 @@ void CPageLayout::SaveScrollOrigin()
     int i;
     for (i = 0; i < 3; i++)
         m_160[i] = 0;
-    m_148[0][0] = FindByID(0x3f1a0000, 0, false);
-    m_148[0][1] = FindByID(0x3f1b0000, 0, false);
-    m_148[1][0] = FindByID(0x3f1d0000, 0, false);
-    m_148[1][1] = FindByID(0x3f1c0000, 0, false);
-    m_148[2][0] = FindByID(0x3f1e0000, 0, false);
-    m_148[2][1] = FindByID(0x3f1f0000, 0, false);
-    m_114 = FindByID(0x3f010016, 0, false);
-    m_16c[0] = FindByID(0x3f030001, 0, false);
-    m_16c[1] = FindByID(0x3f030002, 0, false);
-    m_16c[2] = FindByID(0x3f030003, 0, false);
-    m_16c[3] = FindByID(0x3f030005, 0, false);
-    m_16c[4] = FindByID(0x3f030004, 0, false);
-    m_16c[5] = FindByID(0x3f030006, 0, false);
-    m_108 = FindByID(0x3f000002, 0, false);
-    m_10c = FindByID(0x3f000003, 0, false);
-    m_188 = (MenuSlider*)FindByID(0x3f040003, 0, false);
+    m_pCrewBar[0][0] = FindByID(0x3f1a0000, 0, false);
+    m_pCrewBar[0][1] = FindByID(0x3f1b0000, 0, false);
+    m_pCrewBar[1][0] = FindByID(0x3f1d0000, 0, false);
+    m_pCrewBar[1][1] = FindByID(0x3f1c0000, 0, false);
+    m_pCrewBar[2][0] = FindByID(0x3f1e0000, 0, false);
+    m_pCrewBar[2][1] = FindByID(0x3f1f0000, 0, false);
+    m_pRudderText = FindByID(0x3f010016, 0, false);
+    m_pLayoutButtons[0] = FindByID(0x3f030001, 0, false);
+    m_pLayoutButtons[1] = FindByID(0x3f030002, 0, false);
+    m_pLayoutButtons[2] = FindByID(0x3f030003, 0, false);
+    m_pLayoutButtons[3] = FindByID(0x3f030005, 0, false);
+    m_pLayoutButtons[4] = FindByID(0x3f030004, 0, false);
+    m_pLayoutButtons[5] = FindByID(0x3f030006, 0, false);
+    m_pKeyHighlight = FindByID(0x3f000002, 0, false);
+    m_pOpenHighlight = FindByID(0x3f000003, 0, false);
+    m_pCrewSlider = (MenuSlider*)FindByID(0x3f040003, 0, false);
     for (i = 0; i < 2; i++)
-        m_180[i] = FindByID(i + 0x3f040004, 0, false);
+        m_pCrewScroll[i] = FindByID(i + 0x3f040004, 0, false);
     m_18c = FindByID(0x3f040002, 0, false);
     if (m_18c)
         m_18c->SetText(m_190);
     for (i = 0; i < 5; i++)
-        m_598[i] = FindByID(i + 0x3f380001, 0, false);
-    m_5b8 = FindByID(0x3f220000, this, true);
-    m_5bc = FindByID(0x3f330000, 0, false);
+        m_pZoomMarks[i] = FindByID(i + 0x3f380001, 0, false);
+    m_pStatusBox = FindByID(0x3f220000, this, true);
+    m_pCrewMenuBox = FindByID(0x3f330000, 0, false);
     m_5c0 = FindByID(0x3f340001, 0, false);
     if (m_5c0)
         m_5c4 = m_5c0->m_textID;
     m_5c8 = 0;
-    m_650 = FindByID(0x3f350000, 0, false);
-    m_658 = FindByID(0x30000000, m_parent, true);
-    if (m_658) {
-        m_658->ResetAlpha();
-        m_658->m_state = 0;
+    m_pFlashItem = FindByID(0x3f350000, 0, false);
+    m_pTimeStopped = FindByID(0x30000000, m_parent, true);
+    if (m_pTimeStopped) {
+        m_pTimeStopped->ResetAlpha();
+        m_pTimeStopped->m_state = 0;
     }
     MenuItem* item = FindByID(0x3f120002, 0, false);
     if (item)
@@ -428,68 +428,68 @@ void CPageLayout::UpdateCrewBar(CLogText* g, int sel, bool delayed, int lines)
     }
 }
 
-// Draws the page, the fade-in shade (m_5ac) and the highlight frames: m_108 around the
-// focused item with a menu key, m_10c around the open button and its focused entry.
+// Draws the page, the fade-in shade (m_fShade) and the highlight frames: m_pKeyHighlight around the
+// focused item with a menu key, m_pOpenHighlight around the open button and its focused entry.
 // FUNCTION: SH3 0x0047be40
 void CPageLayout::Draw(void* cam)
 {
     if (m_state == 1 && !g_b5449a8_y9) {
         MenuGroup::Draw(cam);
         sCamera* c = (sCamera*)cam;
-        if (m_658)
-            m_658->m_state = IsTimeStopped() ? 1 : 0;
+        if (m_pTimeStopped)
+            m_pTimeStopped->m_state = IsTimeStopped() ? 1 : 0;
         float x, y;
-        if (m_5ac != 0.0f || IsTimeStopped()) {
+        if (m_fShade != 0.0f || IsTimeStopped()) {
             // FUNCTION: SH3 0x0051c8f0 atexit destructor
             static sMaterial s_shade(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, NULL, NULL);
             x = (float)(c->viewportRight - c->viewportLeft);
             y = (float)(c->viewportBottom - c->viewportTop);
-            if (m_5ac != 0.0f) {
+            if (m_fShade != 0.0f) {
                 MOD_UI_NATIVE(c) c->BeginDrawPrimitive(&s_shade, 4, false);   // (modernization build: the whole screen, in screen pixels)
-                c->DrawBitmap(0, y, x, y, -1.0f, 0, 0, 0, m_5ac * 0.6666667f, 0, 0, 1.0f, 1.0f);
+                c->DrawBitmap(0, y, x, y, -1.0f, 0, 0, 0, m_fShade * 0.6666667f, 0, 0, 1.0f, 1.0f);
                 c->EndDrawPrimitive(); MOD_UI_REAPPLY(c)
             }
         }
-        if (m_108 && g_MenuFocus_p3 && g_MenuFocus_p3->name && FindMenuKey(g_MenuFocus_p3->name, 0)) {
-            m_108->m_state = 1;
+        if (m_pKeyHighlight && g_MenuFocus_p3 && g_MenuFocus_p3->name && FindMenuKey(g_MenuFocus_p3->name, 0)) {
+            m_pKeyHighlight->m_state = 1;
             g_MenuFocus_p3->GetAbsPos(&x, &y);
-            m_108->MoveTo(x, y, g_MenuFocus_p3->m_w, g_MenuFocus_p3->m_h, 0);
-            m_108->Draw(cam);
-            m_108->m_state = 0;
+            m_pKeyHighlight->MoveTo(x, y, g_MenuFocus_p3->m_w, g_MenuFocus_p3->m_h, 0);
+            m_pKeyHighlight->Draw(cam);
+            m_pKeyHighlight->m_state = 0;
         }
-        if (m_10c) {
-            if (m_178 != -1) {
-                m_10c->m_state = 1;
-                m_16c[m_178]->GetAbsPos(&x, &y);
-                m_10c->MoveTo(x, y, m_16c[m_178]->m_w, m_16c[m_178]->m_h, 0);
-                m_10c->Draw(cam);
-                m_10c->m_state = 0;
+        if (m_pOpenHighlight) {
+            if (m_openButton != -1) {
+                m_pOpenHighlight->m_state = 1;
+                m_pLayoutButtons[m_openButton]->GetAbsPos(&x, &y);
+                m_pOpenHighlight->MoveTo(x, y, m_pLayoutButtons[m_openButton]->m_w, m_pLayoutButtons[m_openButton]->m_h, 0);
+                m_pOpenHighlight->Draw(cam);
+                m_pOpenHighlight->m_state = 0;
             }
-            if (m_170) {
-                m_10c->m_state = 1;
-                ((MenuItem*)m_170)->GetAbsPos(&x, &y);
-                m_10c->MoveTo(x, y, ((MenuItem*)m_170)->m_w, ((MenuItem*)m_170)->m_h, 0);
-                m_10c->Draw(cam);
-                m_10c->m_state = 0;
+            if (m_focusEntry) {
+                m_pOpenHighlight->m_state = 1;
+                ((MenuItem*)m_focusEntry)->GetAbsPos(&x, &y);
+                m_pOpenHighlight->MoveTo(x, y, ((MenuItem*)m_focusEntry)->m_w, ((MenuItem*)m_focusEntry)->m_h, 0);
+                m_pOpenHighlight->Draw(cam);
+                m_pOpenHighlight->m_state = 0;
             }
         }
         return;
     }
-    m_658->m_state = 0;
+    m_pTimeStopped->m_state = 0;
 }
 
 // Shows the cursor when the mouse is over the layout's bar (0x3f000001).
 // FUNCTION: SH3 0x0047c130
 void CPageLayout::UpdateCursor()
 {
-    if ((g_MenuInput.m_events & 1) && !m_170) {
+    if ((g_MenuInput.m_events & 1) && !m_focusEntry) {
         MenuItem* bar = FindByID(0x3f000001, 0, false);
         if (bar && bar->m_state) {
             if (g_MenuInput.IsSystemCursorVisible()) {
                 g_MenuInput.ShowSystemCursor(false);
                 return;
             }
-            if (!g_MenuFocus_p3 && !m_174 && m_5b8->m_state != 1 && !g_MenuInput.m_modal) {
+            if (!g_MenuFocus_p3 && !m_pOpenCrewMenu && m_pStatusBox->m_state != 1 && !g_MenuInput.m_modal) {
                 float x, y;
                 bar->GetAbsPos(&x, &y);
                 float mx = (float)g_MenuInput.m_mouseX;
@@ -521,7 +521,7 @@ bool CPageLayout::OnScrollButton(unsigned int id)
         }
         break;
     case 0x3f010019:
-        if (m_148[0][0] && m_148[0][0]->m_parent && m_148[0][0]->m_parent->m_state) {
+        if (m_pCrewBar[0][0] && m_pCrewBar[0][0]->m_parent && m_pCrewBar[0][0]->m_parent->m_state) {
             if (++m_160[2] == 2)
                 m_160[2] = 0;
             return true;
@@ -558,7 +558,7 @@ void CPageLayout::Update47c380(float dt)
     if (m_110) {
         for (int k = 0; k < 3; k++) {
             for (int s = 0; s < 2; s++) {
-                MenuItem* it = m_148[k][s];
+                MenuItem* it = m_pCrewBar[k][s];
                 if (it) {
                     int on = s == m_160[k];
                     if (it->m_state != on) {
@@ -569,13 +569,13 @@ void CPageLayout::Update47c380(float dt)
             }
         }
         g_pGuiDials->Update(dt, 0x3f000000,
-                            !IsTimeStopped() && m_148[0][0] && m_148[0][0]->m_parent &&
-                            m_148[0][0]->m_parent->m_state && !g_MenuInput.IsSystemCursorVisible());
+                            !IsTimeStopped() && m_pCrewBar[0][0] && m_pCrewBar[0][0]->m_parent &&
+                            m_pCrewBar[0][0]->m_parent->m_state && !g_MenuInput.IsSystemCursorVisible());
         if (GetTimeComprManager()->IsLimited()) {
-            m_5b0->m_state = 1;
+            m_pTcLimited->m_state = 1;
             m_5b4->m_state = 0;
         } else {
-            m_5b0->m_state = 0;
+            m_pTcLimited->m_state = 0;
             m_5b4->m_state = 1;
         }
         sprintf(m_118, "%d", FloatBitsInt(GetTimeCompr((E_TimeCompr)0x12)));
@@ -585,7 +585,7 @@ void CPageLayout::Update47c380(float dt)
             sprintf(m_128, "%d", FloatBitsInt((float)fabs(g_pGuiDials->m_values[1] * 1.94175f)));
         if (g_pGuiDials->m_values[5] != 0.0f) {
             sprintf(m_130, "%d", FloatBitsInt((float)fabs(g_pGuiDials->m_values[5])));
-            m_114->SetText(g_pGuiDials->m_values[5] >= 0.0f ? g_MenuStrings.GetString(0xa90) : g_MenuStrings.GetString(0xa91));
+            m_pRudderText->SetText(g_pGuiDials->m_values[5] >= 0.0f ? g_MenuStrings.GetString(0xa90) : g_MenuStrings.GetString(0xa91));
         }
         if (g_pGuiDials) {
             float a = g_pGuiDials->m_values[8] - 0.5f;
@@ -601,7 +601,7 @@ void CPageLayout::Update47c380(float dt)
 }
 
 // The layout buttons: enabled while their crew slot is filled; the button menu under the
-// focus is opened (m_178 = its button, m_170 = the focused entry), and closed when the focus
+// focus is opened (m_openButton = its button, m_focusEntry = the focused entry), and closed when the focus
 // leaves it.
 // True when `it' or one of its parents has the same ID as `ref' (false without a `ref').  An inline of
 // the original (name invented): sh3.exe copies the walk's start before the `ref' test at the first
@@ -621,53 +621,53 @@ void CPageLayout::Update47c670()
 {
     for (int i = 0; i < 6; i++) {
         if (g_pGame->m_sim->m_gameInfo->IsCrewSlotFilled(i)) {
-            ((MenuControl*)m_16c[i])->m_focusable = 1;
+            ((MenuControl*)m_pLayoutButtons[i])->m_focusable = 1;
         } else {
-            ((MenuControl*)m_16c[i])->m_focusable = 0;
-            if (m_178 == i) {
+            ((MenuControl*)m_pLayoutButtons[i])->m_focusable = 0;
+            if (m_openButton == i) {
                 ShowLayoutItem(FindByID(0x3f0b0000, 0, false), false, true);
                 ShowLayoutItem(FindByID(0x3f030000, 0, false), false, true);
-                ShowLayoutItem(m_174, false, false);
-                m_170 = 0;
-                m_174 = 0;
-                m_178 = -1;
+                ShowLayoutItem(m_pOpenCrewMenu, false, false);
+                m_focusEntry = 0;
+                m_pOpenCrewMenu = 0;
+                m_openButton = -1;
             }
         }
     }
     if (g_MenuInput.m_events & 1) {
         MenuItem* focus = g_MenuFocus_p3;
         if (focus) {
-            if (m_178 != -1 && focus->m_parent && focus->m_parent->m_parent == m_16c[m_178]->m_parent) {
-                if (m_170 == (int)focus)
+            if (m_openButton != -1 && focus->m_parent && focus->m_parent->m_parent == m_pLayoutButtons[m_openButton]->m_parent) {
+                if (m_focusEntry == (int)focus)
                     return;
                 ShowLayoutItem(FindByID(0x3f0b0000, 0, false), false, true);
-                ShowLayoutItem(m_174, false, false);
-                m_170 = (int)g_MenuFocus_p3;
-                m_174 = 0;
+                ShowLayoutItem(m_pOpenCrewMenu, false, false);
+                m_focusEntry = (int)g_MenuFocus_p3;
+                m_pOpenCrewMenu = 0;
                 return;
             }
             int idx = GetLayoutButtonIndex(focus->ID[0]);
             if (idx != -1) {
-                if (focus != m_16c[m_178]) {     // (sic: m_178, not idx)
-                    if (IsUnderItemL(focus, m_174))
+                if (focus != m_pLayoutButtons[m_openButton]) {     // (sic: m_openButton, not idx)
+                    if (IsUnderItemL(focus, m_pOpenCrewMenu))
                         goto found;
                     ShowLayoutItem(FindByID(0x3f0b0000, 0, false), false, true);
                     ShowLayoutItem(FindByID(0x3f030000, 0, false), false, true);
-                    ShowLayoutItem(m_174, false, false);
-                    m_170 = 0;
-                    m_174 = 0;
+                    ShowLayoutItem(m_pOpenCrewMenu, false, false);
+                    m_focusEntry = 0;
+                    m_pOpenCrewMenu = 0;
                 }
             found:
-                m_178 = idx;
+                m_openButton = idx;
                 focus = g_MenuFocus_p3;
             }
         }
-        if (m_174) {
-            if (IsUnderItemL(g_MenuFocus_p3, m_174))
+        if (m_pOpenCrewMenu) {
+            if (IsUnderItemL(g_MenuFocus_p3, m_pOpenCrewMenu))
                 return;
-            ShowLayoutItem(m_174, false, false);
-            m_170 = 0;
-            m_174 = 0;
+            ShowLayoutItem(m_pOpenCrewMenu, false, false);
+            m_focusEntry = 0;
+            m_pOpenCrewMenu = 0;
         }
     }
 }
@@ -691,7 +691,7 @@ void CPageLayout::Update47cad0(float dt)
         n->m_nC = m_18c->m_font->ComputeLines(x, y, m_18c->m_w, m_18c->m_h, buf,
                                                          (unsigned short)m_18c->m_format, 1.0f, 1.0f);
         UnitsCfgL()->m_log3.m_nCursor = UnitsCfgL()->m_log3.m_nCount - 1;
-        m_590 = 5.0f;
+        m_fCrewBarDelay = 5.0f;
     }
     if (m_594) {
         int count = UnitsCfgL()->m_log3.m_nCount;
@@ -699,7 +699,7 @@ void CPageLayout::Update47cad0(float dt)
             return;
         if (count < 1)
             count = 1;
-        m_188->m_104 = count;
+        m_pCrewSlider->m_max = count;
         int sum = 0;
         for (int k = UnitsCfgL()->m_log3.m_nCount - 1; k >= 0; k--) {
             CLogText* g = (CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(k);
@@ -708,26 +708,26 @@ void CPageLayout::Update47cad0(float dt)
             sum += g->m_nC;
             if (sum > 4)
                 break;
-            m_188->m_104--;
+            m_pCrewSlider->m_max--;
         }
-        if (m_188->m_104 <= 0)
-            m_188->m_104 = 1;
+        if (m_pCrewSlider->m_max <= 0)
+            m_pCrewSlider->m_max = 1;
     }
-    if (m_590 > 0.0f) {
-        if ((m_590 -= dt) <= 0.0f) {
-            m_590 = 0;
+    if (m_fCrewBarDelay > 0.0f) {
+        if ((m_fCrewBarDelay -= dt) <= 0.0f) {
+            m_fCrewBarDelay = 0;
             m_594 = true;
         }
     }
     if (FitCrewBar(4))
         m_594 = true;
-    if (m_594 || m_178 != m_17c)
-        UpdateCrewBar((CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(UnitsCfgL()->m_log3.m_nCursor), m_178, m_590 > 0.0f, 4);
+    if (m_594 || m_openButton != m_lastOpenButton)
+        UpdateCrewBar((CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(UnitsCfgL()->m_log3.m_nCursor), m_openButton, m_fCrewBarDelay > 0.0f, 4);
     m_594 = false;
-    m_17c = m_178;
+    m_lastOpenButton = m_openButton;
 }
 
-// The zoom indicator (m_598[5], 0x53cbe0: the zoom factor of each mark, read once from the
+// The zoom indicator (m_pZoomMarks[5], 0x53cbe0: the zoom factor of each mark, read once from the
 // marks' names): every half second, lights the mark of the UZO / periscope zoom.
 // (The marks' group is shown only while the NoNoiseMeter realism switch, m_bSwitch[15], is
 // off, so this may rather be the noise meter: the value compared is 1/60 / the largest of four
@@ -735,14 +735,14 @@ void CPageLayout::Update47cad0(float dt)
 // FUNCTION: SH3 0x0047ce20
 void CPageLayout::Update47ce20(float dt)
 {
-    STAB_DO(if (m_598[0] && m_598[0]->m_parent) m_598[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0) STAB_ORIG(m_598[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0)   // GA-15: the loop below tests m_598[i]
+    STAB_DO(if (m_pZoomMarks[0] && m_pZoomMarks[0]->m_parent) m_pZoomMarks[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0) STAB_ORIG(m_pZoomMarks[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0)   // GA-15: the loop below tests m_pZoomMarks[i]
     if (g_layoutZoomTimer < 0.0f) {
         g_layoutZoomTimer = 0;
         for (int i = 0; i < 5; i++) {
-            if (m_598[i] && m_598[i]->name && atoi(m_598[i]->name)) {
-                g_layoutZoom[i] = (float)atoi(m_598[i]->name);
-                if (m_598[i])
-                    m_598[i]->m_state = 0;
+            if (m_pZoomMarks[i] && m_pZoomMarks[i]->name && atoi(m_pZoomMarks[i]->name)) {
+                g_layoutZoom[i] = (float)atoi(m_pZoomMarks[i]->name);
+                if (m_pZoomMarks[i])
+                    m_pZoomMarks[i]->m_state = 0;
             }
         }
     }
@@ -757,35 +757,35 @@ void CPageLayout::Update47ce20(float dt)
         else
             zoom = dt;
         CP_WEATHER_METER(zoom) int sel = -1;
-        if (m_598[0]) {
-            m_598[0]->m_state = 0;
+        if (m_pZoomMarks[0]) {
+            m_pZoomMarks[0]->m_state = 0;
             if (zoom <= g_layoutZoom[0])
                 sel = 0;
         }
-        if (m_598[1]) {
-            m_598[1]->m_state = 0;
+        if (m_pZoomMarks[1]) {
+            m_pZoomMarks[1]->m_state = 0;
             if (zoom <= g_layoutZoom[1])
                 sel = 1;
         }
-        if (m_598[2]) {
-            m_598[2]->m_state = 0;
+        if (m_pZoomMarks[2]) {
+            m_pZoomMarks[2]->m_state = 0;
             if (zoom <= g_layoutZoom[2])
                 sel = 2;
         }
-        if (m_598[3]) {
-            m_598[3]->m_state = 0;
+        if (m_pZoomMarks[3]) {
+            m_pZoomMarks[3]->m_state = 0;
             if (zoom <= g_layoutZoom[3])
                 sel = 3;
         }
-        if (m_598[4]) {
-            m_598[4]->m_state = 0;
+        if (m_pZoomMarks[4]) {
+            m_pZoomMarks[4]->m_state = 0;
             if (zoom <= g_layoutZoom[4])
                 sel = 4;
         }
         if (sel == -1)
             sel = 0;
-        if (m_598[sel])
-            m_598[sel]->m_state = 1;
+        if (m_pZoomMarks[sel])
+            m_pZoomMarks[sel]->m_state = 1;
     }
 }
 
@@ -799,27 +799,27 @@ void CPageLayout::CloseCrewMenu(int cmd)
     STAB_DO(g_stabCrewPromptContact = 0)   // GA-09
     if (m_5c8) {
         int cat = GetUnitCategory(*(int*)(m_5c8 + 0xfc));
-        MenuItem* always = FindByID(0x3f340005, m_5bc, true);
+        MenuItem* always = FindByID(0x3f340005, m_pCrewMenuBox, true);
         if (always)
             GetGameplaySettings()->m_nAutoTargeting[cat] = *((bool*)always + 0x100) ? cmd : 0;
         if (cmd)
             OnCrewEvent(cmd);
     }
     m_5c8 = 0;
-    m_5bc->Refresh();
+    m_pCrewMenuBox->Refresh();
 }
 
 // Shows a hint text for 5 seconds.
 // FUNCTION: SH3 0x0047d0c0
 void CPageLayout::ShowHint(int id)
 {
-    MenuItem* text = FindByID(0x3f350002, m_650, true);
-    MenuItem* back = FindByID(0x3f350001, m_650, true);
+    MenuItem* text = FindByID(0x3f350002, m_pFlashItem, true);
+    MenuItem* back = FindByID(0x3f350001, m_pFlashItem, true);
     if (text) {
         text->SetText(id <= 0 ? "" : g_MenuStrings.GetString(id));
         if (back && text->m_font)
             back->m_w = (float)text->m_font->GetTextWidth(text->m_text, 1.0f) + text->m_x - back->m_x + 3.0f;
-        m_654 = 5.0f;
+        m_fFlashTime = 5.0f;
     }
 }
 
@@ -838,7 +838,7 @@ static int StabDaysInMonth(int month, int year)
 void CPageLayout::UpdateClock(bool force)
 {
     SYSTEMTIME* t = &g_pGame->m_sim->m_time;
-    if (force || m_64c != t->wMinute) {
+    if (force || m_clockMinute != t->wMinute) {
         int hour = t->wHour;
         // A3-G1-46 (B, FixHudClockDate): the day follows the local hour (the hour was shifted to local time and
         // wrapped, the date stayed the game clock's: a day off for |offset| hours a day)
@@ -864,9 +864,9 @@ void CPageLayout::UpdateClock(bool force)
                     day = StabDaysInMonth(month, year);
                 }
             }
-            m_64c = t->wMinute;
+            m_clockMinute = t->wMinute;
         } else {
-            m_64c = 'F';
+            m_clockMinute = 'F';
         }
         FormatDate((unsigned short)day, (unsigned short)month, (unsigned short)year, m_5cc);
         int len = strlen(m_5cc);
@@ -876,14 +876,14 @@ void CPageLayout::UpdateClock(bool force)
 }
 
 // FUNCTION: SH3 0x0047d260 CPageLayout::`scalar deleting destructor'
-inline CPageLayout::~CPageLayout() { EngFree(m_16c); }
+inline CPageLayout::~CPageLayout() { EngFree(m_pLayoutButtons); }
 
 // FUNCTION: SH3 0x0047d2b0
 void CPageLayout::OnOpen()
 {
-    m_5b0 = FindByID(0x3f010011, 0, false);
-    if (m_5b0)
-        m_5b0->MenuText::SetText(m_118);
+    m_pTcLimited = FindByID(0x3f010011, 0, false);
+    if (m_pTcLimited)
+        m_pTcLimited->MenuText::SetText(m_118);
     m_5b4 = FindByID(0x3f010012, 0, false);
     if (m_5b4)
         m_5b4->MenuText::SetText(m_118);
@@ -902,13 +902,13 @@ void CPageLayout::OnOpen()
     t = FindByID(0x3f01000b, 0, false);
     if (t)
         t->MenuText::SetText(m_140);
-    m_590 = 0;
-    m_17c = -1;
+    m_fCrewBarDelay = 0;
+    m_lastOpenButton = -1;
     UnitsCfgL()->m_log3.m_nCursor = -1;
     m_594 = true;
     m_190[0] = 0;
-    m_188->m_100 = 1;
-    m_188->m_104 = 1;
+    m_pCrewSlider->m_value = 1;
+    m_pCrewSlider->m_max = 1;
     for (int i = 0; i < 3; i++)
         m_160[i] = 0;
     MenuControl* date = (MenuControl*)FindByID(0x3f01000c, 0, false);
@@ -932,15 +932,15 @@ void CPageLayout::ResetAlpha()
         bar->m_tint[3] = 0;
     ShowLayoutItem(FindByID(0x3f0b0000, 0, false), false, true);
     ShowLayoutItem(FindByID(0x3f030000, 0, false), false, true);
-    m_178 = -1;
-    m_174 = 0;
-    m_170 = 0;
-    if (m_108)
-        m_108->m_state = 0;
-    if (m_10c)
-        m_10c->m_state = 0;
+    m_openButton = -1;
+    m_pOpenCrewMenu = 0;
+    m_focusEntry = 0;
+    if (m_pKeyHighlight)
+        m_pKeyHighlight->m_state = 0;
+    if (m_pOpenHighlight)
+        m_pOpenHighlight->m_state = 0;
     g_pGuiDials->Reset(0x3f000000);
-    m_5ac = 1.5f;
+    m_fShade = 1.5f;
     CloseCrewMenu(0);
 }
 
@@ -949,26 +949,26 @@ void CPageLayout::Refresh()
 {
     CloseCrewMenu(0);
     MenuPage::Refresh();
-    ShowLayoutItem(m_174, false, false);
-    m_178 = -1;
-    if (m_108)
-        m_108->m_state = 0;
-    if (m_10c)
-        m_10c->m_state = 0;
+    ShowLayoutItem(m_pOpenCrewMenu, false, false);
+    m_openButton = -1;
+    if (m_pKeyHighlight)
+        m_pKeyHighlight->m_state = 0;
+    if (m_pOpenHighlight)
+        m_pOpenHighlight->m_state = 0;
     Show(false, 0, true);
     Back();
-    if (m_658)
-        m_658->m_state = 0;
+    if (m_pTimeStopped)
+        m_pTimeStopped->m_state = 0;
 }
 
 // Per frame while shown (frozen while the time is stopped and the console page 0x21000000 is
 // up): the cursor over the bar, the dials, the station buttons, the message log, the zoom
-// marks, the hint flash and the clock.  m_5ac is the 1.5 s dark fade drawn after opening.
+// marks, the hint flash and the clock.  m_fShade is the 1.5 s dark fade drawn after opening.
 // FUNCTION: SH3 0x0047d670
 void CPageLayout::Action(float dt)
 {
     if (m_state == 1) {
-        m_5ac = m_5ac <= 0.0f ? 0.0f : m_5ac - dt;
+        m_fShade = m_fShade <= 0.0f ? 0.0f : m_fShade - dt;
         if (IsTimeStopped() && IsPageActive(0x21000000))
             return;
         if (!g_b5449a8_y9)
@@ -980,7 +980,7 @@ void CPageLayout::Action(float dt)
         Update47ce20(dt);
         UpdateFlash(dt);
         UpdateClock(false);
-        if (m_5bc->m_state == 1 || m_5b8->m_state == 1)
+        if (m_pCrewMenuBox->m_state == 1 || m_pStatusBox->m_state == 1)
             g_MenuInput.ShowSystemCursor(false);
     }
 }
@@ -996,7 +996,7 @@ void CPageLayout::Action(float dt)
     int cmd = GetItemCommand(id);                                       \
     if (cmd) {                                                          \
         SH3Commands::PostCommand(cmd | 0x60000, 0, 0, 0);               \
-        m_170 = 0;                                                      \
+        m_focusEntry = 0;                                                      \
         EXIT;                                                           \
     }                                                                   \
     bool handled = false;                                               \
@@ -1014,7 +1014,7 @@ void CPageLayout::Action(float dt)
                 ShowLayoutItem(item, true, false);                      \
                 ShowLayoutItem(item, false, true);                      \
             }                                                           \
-            keep = m_178 != -1 && m_170 ? item : 0;                     \
+            keep = m_openButton != -1 && m_focusEntry ? item : 0;                     \
             if (item) {                                                 \
                                                                         \
                 while ((p = FindMenuKey(p, 1)) != NULL && *p) {         \
@@ -1033,20 +1033,20 @@ void CPageLayout::Action(float dt)
             p = FindMenuKey(item->name, 1);                             \
             if (p && *p && (item = FindItemByKeyName(p, (MenuItem*)g_pGame)) != NULL) { \
                 ShowLayoutItem(item, true, false);                      \
-                keep = m_178 != -1 && m_170 ? item : 0;                 \
+                keep = m_openButton != -1 && m_focusEntry ? item : 0;                 \
                 handled = true;                                         \
             }                                                           \
         }                                                               \
     }                                                                   \
-    if (m_174 && m_174 != keep) {                                       \
+    if (m_pOpenCrewMenu && m_pOpenCrewMenu != keep) {                                       \
         for (MenuItem* it = item; it; it = it->m_parent)                \
-            if (it->ID[0] == m_174->ID[0])                              \
+            if (it->ID[0] == m_pOpenCrewMenu->ID[0])                              \
                 goto done;                                              \
-        ShowLayoutItem(m_174, false, false);                            \
-        m_170 = 0;                                                      \
+        ShowLayoutItem(m_pOpenCrewMenu, false, false);                            \
+        m_focusEntry = 0;                                                      \
     }                                                                   \
 done:                                                                   \
-    m_174 = keep;                                                       \
+    m_pOpenCrewMenu = keep;                                                       \
     END;                                                                \
 }
 
@@ -1090,7 +1090,7 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
     if (!g_pGame->m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false)) {
         CGameInfo* career = CareerLayout();
         if (career->m_1da484 && g_gameMode != 2 && !unit->m_bRemoved) {
-            if (m_5bc->m_state == 1 || g_MenuInput.m_modal)
+            if (m_pCrewMenuBox->m_state == 1 || g_MenuInput.m_modal)
                 return false;
             int cat = GetUnitCategory(unit->m_type);
             if (cat == 4)
@@ -1124,10 +1124,10 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
                 EnterContext("ModalMsg");
             m_5c8 = (int)unit;
             STAB_DO(g_stabCrewPromptContact = (sUnitContact*)unit)   // GA-09: watched by ~sUnitContact
-            m_5bc->ResetAlpha();
+            m_pCrewMenuBox->ResetAlpha();
             m_5c0->SetTextID(m_5c4 + cat);
             g_MenuInput.ShowSystemCursor(false);
-            MenuItem* always = FindByID(0x3f340005, m_5bc, true);
+            MenuItem* always = FindByID(0x3f340005, m_pCrewMenuBox, true);
             if (always)
                 *((bool*)always + 0x100) = GetGameplaySettings()->m_nAutoTargeting[cat] != 0;
             return true; }
@@ -1154,7 +1154,7 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
 {
     switch (msg) {
     case SLIDER_UPDATE: {
-        int v = m_188->m_104 - m_188->m_100;
+        int v = m_pCrewSlider->m_max - m_pCrewSlider->m_value;
         CMisUnitsConfig* cfg = UnitsCfgL();
         v = v > 0 ? v : 0;
         cfg->m_log3.m_nCursor = v < cfg->m_log3.m_nCount - 1 ? v : cfg->m_log3.m_nCount - 1;
@@ -1211,10 +1211,10 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
         ShowLayoutItem(FindByID(0x3f120000, 0, false), ((a >> 5) & 1) ^ off, false);
         ShowLayoutItem(FindByID(0x3f0b0000, 0, false), false, true);
         ShowLayoutItem(FindByID(0x3f030000, 0, false), false, true);
-        ShowLayoutItem(m_174, false, false);
-        m_174 = 0;
-        m_170 = 0;
-        m_178 = m_17c = -1;
+        ShowLayoutItem(m_pOpenCrewMenu, false, false);
+        m_pOpenCrewMenu = 0;
+        m_focusEntry = 0;
+        m_openButton = m_lastOpenButton = -1;
         Update47ce20(0);
         bool silent = CareerLayout()->m_bSilentRunning;
         MenuItem* item = FindByID(0x3f120002, 0, false);
@@ -1227,13 +1227,13 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
         MenuItem* p2 = FindByID(0x1000000, (MenuItem*)g_pGame, false);
         if (!p1 || !p2)
             break;
-        bool show = m_174 != p1 && m_174 != p2;
+        bool show = m_pOpenCrewMenu != p1 && m_pOpenCrewMenu != p2;
         ShowLayoutItem(FindByID(0x3f0b0000, 0, false), false, true);
         ShowLayoutItem(FindByID(0x3f030000, 0, false), false, true);
-        ShowLayoutItem(m_174, false, false);
-        m_170 = 0;
-        m_174 = 0;
-        m_178 = -1;
+        ShowLayoutItem(m_pOpenCrewMenu, false, false);
+        m_focusEntry = 0;
+        m_pOpenCrewMenu = 0;
+        m_openButton = -1;
         if (show) {
             ShowLayoutItem(p1, true, false);
             g_MenuInput.ShowSystemCursor(false);
@@ -1258,12 +1258,12 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
     case 0xaaaa1002:
         ShowLayoutItem(FindByID(0x3f0b0000, 0, false), false, true);
         ShowLayoutItem(FindByID(0x3f030000, 0, false), false, true);
-        ShowLayoutItem(m_174, false, false);
-        m_174 = 0;
-        m_170 = 0;
-        m_178 = -1;
+        ShowLayoutItem(m_pOpenCrewMenu, false, false);
+        m_pOpenCrewMenu = 0;
+        m_focusEntry = 0;
+        m_openButton = -1;
         if (b) {
-            m_178 = a;
+            m_openButton = a;
             switch (a) {
             case 0:
                 OPEN_BUTTON_MENU(0x3f030001, break, ;, top0, done0);
@@ -1284,7 +1284,7 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
                 OPEN_BUTTON_MENU(0x3f030005, break, ;, top5, done5);
                 break;
             default:
-                m_178 = -1;
+                m_openButton = -1;
                 break;
             }
         }

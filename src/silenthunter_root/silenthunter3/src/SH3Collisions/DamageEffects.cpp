@@ -133,7 +133,7 @@ sController *FindController(unsigned int id, sObject *obj, bool running)
         if (!obj)
             return 0;
         sController *c;
-        for (c = *(sController **)&obj->_unk_0xa0; c; c = (sController *)c->next)
+        for (c = *(sController **)&obj->renderControllers; c; c = (sController *)c->next)
             if (c->IsKindOf(id)) {
                 if (!running)
                     return c;
@@ -167,7 +167,7 @@ void DamageEffects::Explode(CZone *zone)
     void *ct;
     if (!col || !m_pRoot || !(ct = col->target))
         return;
-    SH3ColManager *mgr = (SH3ColManager *)((CGameSim *)m_pRoot)->m_818;    // the collision manager the explosion goes to
+    SH3ColManager *mgr = (SH3ColManager *)((CGameSim *)m_pRoot)->m_colManager;    // the collision manager the explosion goes to
     if (!mgr)
         return;
     SCargoType *cargo = &g_pZonesProps->m_pCargo[(STAB_ZONETYPE(g_pZonesProps->m_pTypes, zone->m_nType))->GetCargo(m_pZones->m_nCargo)];   // A2-SIM-01: type -1
@@ -231,25 +231,25 @@ bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
     if (!p)
         return false;
     obj->ChangeParent(p, true);
-    sRuntimeInstance **list = s_pHydroClass->category == 1001 ? (sRuntimeInstance **)&obj->_unk_0xa0 : (sRuntimeInstance **)&obj->controllers;
+    sRuntimeInstance **list = s_pHydroClass->category == 1001 ? (sRuntimeInstance **)&obj->renderControllers : (sRuntimeInstance **)&obj->controllers;
     if (!(*list)->FindByID(0, ((sRuntimeInstance *)s_pHydroClass)->GetClassID(), 0)) {
         obj_Hydro *h = (obj_Hydro *)s_pHydroClass->CreateInstance(list, (unsigned int)m_pRoot, 0);
         h->m_List.Remove();
         h->Assign(obj, 0, 0);
         h->Reset();
         float mass = RandomRange(300.0f, 500.0f);
-        h->m_n294 = 4;
-        h->m_f17C = mass * 0.0009842064f;
-        h->m_f184 = 0.5f;
-        h->m_f180 = 0;
+        h->m_nPoints = 4;
+        h->m_fMassKg = mass * 0.0009842064f;
+        h->m_fFrRatio = 0.5f;
+        h->m_fGCHeight = 0;
         for (int i = 0; i < 2; i++) {
-            float *d = &h->m_Coef[i].m_f0;
+            float *d = &h->m_Coef[i].m_fDisplacement;
             for (int k = 0; k < 3; k++)
                 d[2 + k] = (float)(0.05f * (Random32() * 2.3283064365386963e-10)) + 0.05f;
             if (i == 0)
-                d[0] = h->m_f17C * 0.25f;
+                d[0] = h->m_fMassKg * 0.25f;
             else
-                d[0] = h->m_f17C * 0.5f;
+                d[0] = h->m_fMassKg * 0.5f;
         }
         h->Init();
         float *s = &h->m_I.m[0][0];        // (the inverse inertia's diagonal)
@@ -291,7 +291,7 @@ bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
         }
         h->ApplyImpulse(imp, c);
     }
-    list = s_pColObjectClass->category == 1001 ? (sRuntimeInstance **)&obj->_unk_0xa0 : (sRuntimeInstance **)&obj->controllers;
+    list = s_pColObjectClass->category == 1001 ? (sRuntimeInstance **)&obj->renderControllers : (sRuntimeInstance **)&obj->controllers;
     if (!(*list)->FindByID(0, ((sRuntimeInstance *)s_pColObjectClass)->GetClassID(), 0)) {
         sController *c = (sController *)s_pColObjectClass->CreateInstance(list, (unsigned int)m_pRoot, 0);
         c->Assign(obj, 0, 0);
@@ -382,7 +382,7 @@ DamageEffects::DamageEffects(sRuntimeInstance **list, unsigned int owner, int) :
     m_vDir[2] = 0;
     m_vDir[1] = 0;
     m_vDir[0] = 0;
-    m_nB0 = 0;
+    m_nSeed = 0;
     m_fSendTimer = 0;
     if (!s_pColObjectClass)
         s_pColObjectClass = sRuntimeClass::GetRuntimeClass("ColisionableObject");
@@ -416,7 +416,7 @@ DamageEffects::DamageEffects(DamageEffects &other) : sController(other), CDamage
     m_vDir[1] = 0;
     m_vDir[0] = 0;
     m_Flags |= 4;
-    m_nB0 = 0;
+    m_nSeed = 0;
     m_fSendTimer = 0;
     m_pOwner = this;
 }
@@ -524,7 +524,7 @@ bool DamageEffects::HandleMessage(IBaseObject *sender)
     switch (sender->GetObjectType()) {
     case 0x4B: {
         CDamageObjMessage *msg = (CDamageObjMessage *)sender;
-        m_nB0 = msg->m_nObject;
+        m_nSeed = msg->m_nObject;
         RandomSeed(msg->m_nObject);
         m_vDir[0] = *(float *)&msg->m_Pos.a;
         m_vDir[1] = *(float *)&msg->m_Pos.b;
@@ -665,7 +665,7 @@ void DamageEffects::Action(float dt)
         }
         m_pRemains = (CObjectRemains *)obj->subObjects->FindByID(0, OBJECTREMAINS_CLASSID, 0);
         if (!g_DamagePointer.Get() && m_pRoot->IsKindOf(0x775ABC28))
-            g_DamagePointer.Assign(((sRefTarget *)((CGameSim *)m_pRoot)->m_b4->child)->FindByName("&debris_water_explosion"), 0, 0, 0);
+            g_DamagePointer.Assign(((sRefTarget *)((CGameSim *)m_pRoot)->m_equipmentLib->child)->FindByName("&debris_water_explosion"), 0, 0, 0);
         SetStates(STAB_SEL((unsigned char)(n >= 256 && (n & 0xFF) < 128 ? 128 : n), (unsigned char)n)); STAB_DO(m_nStates = (unsigned char)n)   // COL-05: Flood writes up to state 127 (byte 383); the wire count stays n & 0xFF
         m_bStarted = true;
     }

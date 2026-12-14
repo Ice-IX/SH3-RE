@@ -58,8 +58,8 @@ struct sTri16
 
 // sGeometry's untyped buffers as the loader uses them
 #define GEO_TEXCOORDS(g)    (*(float (**)[2])&(g)->texCoords)
-#define GEO_COLORS(g)       (*(unsigned int **)&(g)->_unk_0x64)
-#define GEO_ORDER(g)        (*(unsigned short **)&(g)->_unk_0x6c)         // face -> sorted position
+#define GEO_COLORS(g)       (*(unsigned int **)&(g)->vertexColors)
+#define GEO_ORDER(g)        (*(unsigned short **)&(g)->faceOrder)         // face -> sorted position
 #define GEO_FLAGS(g)        ((g)->_unk_0xa5)
 
 // sMaterial: the colour of the chunk before the alpha was forced (+0x40)

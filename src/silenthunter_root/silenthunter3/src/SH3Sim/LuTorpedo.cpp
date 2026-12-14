@@ -5,10 +5,10 @@
 //
 // Image: SH3Sim.act.  In game terms: the LUT pattern-running torpedo.  It runs straight for
 // "straight_run" metres (default 2500; 0 means twice the torpedo's range, i.e. never), turns onto a
-// base course set by the player (m_f128, relative to the launch heading), and then zig-zags in legs
-// of m_f12C metres (default 800) whose courses are the base course +- m_f130 (default 90 deg), turning
-// with the tighter pattern radius m_f120 (105 m instead of the normal turn radius).  The steering is
-// vf29, called by amun_Torpedo::Update each sub-step; it only changes the gyro course m_fF4.
+// base course set by the player (m_fBaseCourse, relative to the launch heading), and then zig-zags in legs
+// of m_fLegLength metres (default 800) whose courses are the base course +- m_fLegAngle (default 90 deg), turning
+// with the tighter pattern radius m_fPatternRadius (105 m instead of the normal turn radius).  The steering is
+// vf29, called by amun_Torpedo::Update each sub-step; it only changes the gyro course m_fGyroAngle.
 #include "Torpedo.h"
 #include "SimMath.h"
 
@@ -38,14 +38,14 @@ ENG_ASSERT_OFFSET(amun_LuTorpedo, m_fStraightRun, 0x124);
 // FUNCTION: SH3SIM 0x10022f30 ??0amun_LuTorpedo@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
 amun_LuTorpedo::amun_LuTorpedo(sRuntimeInstance **list, sObject *owner) : amun_Torpedo(list, owner)
 {
-    m_f128 = 0;
-    m_n134 = 0;
-    m_f138 = 0;
+    m_fBaseCourse = 0;
+    m_nRunState = 0;
+    m_fLegStart = 0;
     m_nType = 7;
     m_fStraightRun = 2500.0f;
-    m_f120 = 105.0f;
-    m_f12C = 800.0f;
-    m_f130 = 90.0f;
+    m_fPatternRadius = 105.0f;
+    m_fLegLength = 800.0f;
+    m_fLegAngle = 90.0f;
 }
 
 // FUNCTION: SH3SIM 0x10022f90 ??_Gamun_LuTorpedo@@UAEPAXI@Z
@@ -54,12 +54,12 @@ amun_LuTorpedo::amun_LuTorpedo(sRuntimeInstance **list, sObject *owner) : amun_T
 amun_LuTorpedo::amun_LuTorpedo(amun_LuTorpedo &other) : amun_Torpedo(other)
 {
     m_fStraightRun = other.m_fStraightRun;
-    m_f120 = other.m_f120;
-    m_f128 = other.m_f128;
-    m_f12C = other.m_f12C;
-    m_f130 = other.m_f130;
-    m_n134 = other.m_n134;
-    m_f138 = 0;
+    m_fPatternRadius = other.m_fPatternRadius;
+    m_fBaseCourse = other.m_fBaseCourse;
+    m_fLegLength = other.m_fLegLength;
+    m_fLegAngle = other.m_fLegAngle;
+    m_nRunState = other.m_nRunState;
+    m_fLegStart = 0;
 }
 
 // FUNCTION: SH3SIM 0x10023030
@@ -79,48 +79,48 @@ int amun_LuTorpedo::Init()
     if (r)
         return r;
     m_fStraightRun = m_fStraightRun != 0 ? m_fStraightRun * 0.1f : m_vFC[1] + m_vFC[1];
-    m_f120 *= 0.1f;
-    m_f138 = 0;
-    m_f12C *= 0.1f;
-    float w = m_f130 * 0.017453292f;
-    m_f130 = w;
-    float a = (m_f128 = m_f108 - m_f128 * 0.017453292f) - m_fF4;
+    m_fPatternRadius *= 0.1f;
+    m_fLegStart = 0;
+    m_fLegLength *= 0.1f;
+    float w = m_fLegAngle * 0.017453292f;
+    m_fLegAngle = w;
+    float a = (m_fBaseCourse = m_fYaw - m_fBaseCourse * 0.017453292f) - m_fGyroAngle;
     SimWrap(&a, -3.1415925f, 3.1415925f);
-    float b = a + m_fF4;
-    m_f128 = b;
-    if (SimAngDist(b - w - m_fF4) > SimAngDist(b + w - m_fF4))
-        m_f130 = -w;
+    float b = a + m_fGyroAngle;
+    m_fBaseCourse = b;
+    if (SimAngDist(b - w - m_fGyroAngle) > SimAngDist(b + w - m_fGyroAngle))
+        m_fLegAngle = -w;
     return 0;
 }
 
-// The pattern state machine (m_n134): 0 straight run -> first turn (pattern turn rate from now
+// The pattern state machine (m_nRunState): 0 straight run -> first turn (pattern turn rate from now
 // on); 1/2 turning until the heading reaches the gyro course, then 3 = on a leg (the first leg
 // counts half its length, so the pattern is centred on the base course); at the end of a leg the
 // course flips to the other side of the base course.
 // FUNCTION: SH3SIM 0x100231a0
 void amun_LuTorpedo::vf29(float)
 {
-    switch (m_n134) {
+    switch (m_nRunState) {
     case 0:
         if (m_vFC[2] > m_fStraightRun) {
-            m_n134 = 1;
-            m_fF4 = m_f128 - m_f130;
-            m_f110 = m_vFC[0] / m_f120;
-            m_f130 = -m_f130;
+            m_nRunState = 1;
+            m_fGyroAngle = m_fBaseCourse - m_fLegAngle;
+            m_fTurnRate = m_vFC[0] / m_fPatternRadius;
+            m_fLegAngle = -m_fLegAngle;
         }
         break;
     case 1:
     case 2:
-        if (m_f108 == m_fF4) {
-            m_f138 = m_n134 == 1 ? m_vFC[2] - m_f12C * 0.5f : m_vFC[2];
-            m_n134 = 3;
+        if (m_fYaw == m_fGyroAngle) {
+            m_fLegStart = m_nRunState == 1 ? m_vFC[2] - m_fLegLength * 0.5f : m_vFC[2];
+            m_nRunState = 3;
         }
         break;
     case 3:
-        if (m_vFC[2] - m_f138 >= m_f12C) {
-            m_n134 = 2;
-            m_fF4 = m_f128 - m_f130;
-            m_f130 = -m_f130;
+        if (m_vFC[2] - m_fLegStart >= m_fLegLength) {
+            m_nRunState = 2;
+            m_fGyroAngle = m_fBaseCourse - m_fLegAngle;
+            m_fLegAngle = -m_fLegAngle;
         }
         break;
     }

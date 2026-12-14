@@ -10,7 +10,7 @@ CSunHalo::CSunHalo(sObject *sun, char *texture) : m_material((unsigned int)-2, 0
     m_material.textures[0] = LoadTgaTexture(texture, 0x28, 9, 0); if (m_material.textures[0]) m_material.textures[0]->refcount++;
     sTexture *bb = Tex.AddTexture("SunBackBuffer", 0, (MatFlag)0x20, (TexFormat)9, 0x20, 0x20, (DataFormat)3, (TexType)0, 1, true);
     m_bbMaterial = new(__FILE__, __LINE__) sMaterial((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 0, bb, 0);
-    m_bbMaterial->_unk_0xa7 = true;
+    m_bbMaterial->alphaTest = true;
     m_query = new(__FILE__, __LINE__) sOcclusionQuery;
     m_intensity = 0.0f;
 }
@@ -202,8 +202,8 @@ void CGameSim::ReleaseEffects()
 }
 
 
-// The effect: CGameSim::m_900 (0 none, 1 droplets, 2 blur, 3 glare) and its amount m_postEffect, drawn with the
-// full-screen material m_858: its stage-0 colour (_unk_0x80[0], the glare tint) and the stages' mip LOD bias
+// The effect: CGameSim::m_postEffectMode (0 none, 1 droplets, 2 blur, 3 glare) and its amount m_postEffect, drawn with the
+// full-screen material m_postEffectMat: its stage-0 colour (texFactor[0], the glare tint) and the stages' mip LOD bias
 // (lodBias[0]: the blur; lodBias[1]: the droplets' blur and the glare).
 
 #include "../Kernel/FastMath.h"   // FtoB
@@ -212,7 +212,7 @@ void CGameSim::ReleaseEffects()
 #define Clamp01(v) (__min(1.0f, __max(0.0f, (v))))
 
 // FUNCTION: SH3 0x00504170
-// Draws the back buffer copy in m_858 as a full-screen quad with the current effect.
+// Draws the back buffer copy in m_postEffectMat as a full-screen quad with the current effect.
 // The effect (CGameSim +0x900) and its strength (+0x904, a fading time fraction for droplets /
 // blur) are set by the CameraEffects camera behaviour (camera/CameraBehavior/CameraEffects.cpp).
 void CGameSim::RenderPostEffect()
@@ -226,58 +226,58 @@ void CGameSim::RenderPostEffect()
 
 
     sPoint *list[4] = { &pts[0], &pts[1], &pts[2], &pts[3] };
-    switch (m_900) {
+    switch (m_postEffectMode) {
     case 1: {
         // water droplets running down the screen (bump-env diffraction)
-        m_858.textures[1] = m_858.textures[0];
-        m_858.textures[0] = g_effects.m_droplets;
+        m_postEffectMat.textures[1] = m_postEffectMat.textures[0];
+        m_postEffectMat.textures[0] = g_effects.m_droplets;
         sMaterial::SetGlobalPixelShader((PixelShaderMode)1, &g_diffractionShader);
         float k = g_effects.m_dropletsDiffraction * m_postEffect;
         sMaterial::SetBumpEnvParams(1, k, 0.0f, 0.0f, k, 1.0f, 0.0f);
-        m_858.lodBias[1] = g_effects.m_dropletsMaxBlur * m_postEffect;
-        m_858.Update();
+        m_postEffectMat.lodBias[1] = g_effects.m_dropletsMaxBlur * m_postEffect;
+        m_postEffectMat.Update();
         pts[0].v = g_effects.m_dropletsSpeed * m_postEffect;
         pts[1].v = pts[0].v;
         pts[2].v = pts[0].v - g_effects.m_dropletsSpeed;
         pts[3].v = pts[0].v - g_effects.m_dropletsSpeed;
 
-        m_camera.BeginDrawPrimitive(&m_858, 4, false);
+        m_camera.BeginDrawPrimitive(&m_postEffectMat, 4, false);
         m_camera.DrawPrimitive(list, true);
         m_camera.EndDrawPrimitive();
-        m_858.textures[0] = m_858.textures[1];
-        m_858.textures[1] = 0;
-        m_858.lodBias[1] = 0.0f;
+        m_postEffectMat.textures[0] = m_postEffectMat.textures[1];
+        m_postEffectMat.textures[1] = 0;
+        m_postEffectMat.lodBias[1] = 0.0f;
         sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0);
         break;
     }
     case 2:
         // blur through the mip-map LOD bias
-        m_858.lodBias[0] = g_effects.m_blurMaxMip * m_postEffect;
-        m_858.Update();
-        m_camera.BeginDrawPrimitive(&m_858, 4, false);
+        m_postEffectMat.lodBias[0] = g_effects.m_blurMaxMip * m_postEffect;
+        m_postEffectMat.Update();
+        m_camera.BeginDrawPrimitive(&m_postEffectMat, 4, false);
         m_camera.DrawPrimitive(list, true);
         m_camera.EndDrawPrimitive();
-        m_858.lodBias[0] = 0.0f;
+        m_postEffectMat.lodBias[0] = 0.0f;
         break;
     case 3: {
         // glare: blend the sharp image with a blurred mip level
-        m_858.textures[1] = m_858.textures[0];
-        m_858.lodBias[1] = g_effects.m_glareLod1;
-        m_858.SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2, (RGBAOp)2,
+        m_postEffectMat.textures[1] = m_postEffectMat.textures[0];
+        m_postEffectMat.lodBias[1] = g_effects.m_glareLod1;
+        m_postEffectMat.SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2, (RGBAOp)2,
                                 (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1,
                                 (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
-        m_858.SetTexEnvFunction(1, (RGBAFunc)0xd, (RGBASource)0, (RGBASource)1, (RGBASource)3, (RGBAOp)2, (RGBAOp)0,
+        m_postEffectMat.SetTexEnvFunction(1, (RGBAFunc)0xd, (RGBASource)0, (RGBASource)1, (RGBASource)3, (RGBAOp)2, (RGBAOp)0,
                                 (RGBAOp)2, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1,
                                 (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         unsigned char hi = FtoB(Clamp01((g_effects.m_glareLod1Factor - 1.0f) * m_postEffect + 1.0f) * 255.0f);
-        m_858._unk_0x80[0] = hi * 0x1010100 + FtoB(Clamp01(g_effects.m_glareLod1Factor * m_postEffect) * 255.0f);
+        m_postEffectMat.texFactor[0] = hi * 0x1010100 + FtoB(Clamp01(g_effects.m_glareLod1Factor * m_postEffect) * 255.0f);
 
-        m_858.Update();
-        m_camera.BeginDrawPrimitive(&m_858, 4, false);
+        m_postEffectMat.Update();
+        m_camera.BeginDrawPrimitive(&m_postEffectMat, 4, false);
         m_camera.DrawPrimitive(list, true);
         m_camera.EndDrawPrimitive();
-        m_858.lodBias[1] = 0.0f;
-        m_858.textures[1] = 0;
+        m_postEffectMat.lodBias[1] = 0.0f;
+        m_postEffectMat.textures[1] = 0;
         break;
     }
     }

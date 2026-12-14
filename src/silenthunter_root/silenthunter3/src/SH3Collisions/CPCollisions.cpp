@@ -6,7 +6,7 @@
 // boat is multiplied by [HSie] CollisionDamageFactor before GetDamage's falloff and armor test.
 //
 // GWX recognises that call by the stack: [esp+0x1c0] == 0x004d741f (SH3ColManager::Action entered from
-// CGameSim::Action's m_818->Action) selects the frame chain SH3ColManager::Action -> listener call ->
+// CGameSim::Action's m_colManager->Action) selects the frame chain SH3ColManager::Action -> listener call ->
 // SH3CollisionEffects::OnCollision -> ColisionableObject::HitDamage (its hull GetDamage call, the only call
 // site at that depth), and edi (HitDamage's `this`) must be the player's ColisionableObject, reached as
 // g_pSim +0xc4 (m_loader) +0x2240 (World()) +0x24 (first controller) +0x4c.  Natively the same events are

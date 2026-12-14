@@ -609,7 +609,7 @@ CMenuAnimScroll::CMenuAnimScroll(MenuItem* parent, const char* name, unsigned in
     m_107c = 0;
     m_time = 0;
     m_spacing = 20;
-    m_1078 = 16;
+    m_margin = 16;
 }
 
 // FUNCTION: SH3 0x00449af0
@@ -620,7 +620,7 @@ CMenuAnimScroll::CMenuAnimScroll(CMenuAnimScroll& src, MenuItem* parent)
         m_lines[i] = "";
     m_numLines = 0;
     m_lineHeight = src.m_lineHeight;
-    m_1078 = src.m_1078;
+    m_margin = src.m_margin;
     m_time = src.m_time;
     m_lineHeight = 0;
     m_numLines = 0;
@@ -637,7 +637,7 @@ void CMenuAnimScroll::Restart()
 
 // The scroller (credits): position = m_speed * time in pixels; it shows m_lineHeight lines of
 // m_spacing pixels starting at line position / m_spacing, the first and last four lines faded
-// (the colour's low byte, the alpha of the 0xRRGGBBAA colours, scaled in steps of 0.25), and restarts after the last line.  m_1078 is the
+// (the colour's low byte, the alpha of the 0xRRGGBBAA colours, scaled in steps of 0.25), and restarts after the last line.  m_margin is the
 // inner margin in pixels.  Time wraps after 30000 s.
 // FUNCTION: SH3 0x00449bb0
 void CMenuAnimScroll::Action(float dt)
@@ -680,8 +680,8 @@ void CMenuAnimScroll::Draw(void* cam)
                 else
                     f = 1.0f;
                 float b = (float)(color & 0xff) * f; b += 8388608.0f;
-                m_font->Render((sCamera*)cam, x + m_1078, y + offset - m_1078 - i * m_spacing,
-                                             m_w - 2 * m_1078, (float)m_spacing, m_lines[line + i], (unsigned short)m_format,
+                m_font->Render((sCamera*)cam, x + m_margin, y + offset - m_margin - i * m_spacing,
+                                             m_w - 2 * m_margin, (float)m_spacing, m_lines[line + i], (unsigned short)m_format,
                                              (color & 0xffffff00) + *(unsigned char*)&b, 1.0f, 1.0f, false, 0, 0, 0);
             }
         }

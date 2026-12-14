@@ -83,31 +83,31 @@ unit_Ship::unit_Ship(sRuntimeInstance **list, sObject *owner) : obj_Hydro(list, 
     memset(&m_Rudders, 0, sizeof(m_Rudders));
     m_Rudders.m_f08[3] = 0.03f;
     m_Rudders.m_f08[4] = 0.05f;
-    memset(&m_300, 0, sizeof(m_300));
-    m_f17C = m_300.m_f10 = 2000.0f;
-    m_300.m_f18 = 10.0f;
-    m_300.m_f14 = 500.0f;
+    memset(&m_Engine, 0, sizeof(m_Engine));
+    m_fMassKg = m_Engine.m_fEngPower = 2000.0f;
+    m_Engine.m_fMaxSpeed = 10.0f;
+    m_Engine.m_fEngRpm = 500.0f;
     m_pRecs = 0;
     m_nRecs = 0;
-    m_n32C = 0;
-    m_n328 = 0;
-    m_f180 = 5.0f;
-    m_b190 = true;
-    m_n294 = 6;
-    m_Coef[0].m_f0 = 0;
-    m_Coef[0].m_f4 = 0;
-    m_Coef[1].m_f0 = 0;
-    m_Coef[1].m_f4 = 15.0f;
+    m_nMaxForce = 0;
+    m_nThrust = 0;
+    m_fGCHeight = 5.0f;
+    m_bPutOnWater = true;
+    m_nPoints = 6;
+    m_Coef[0].m_fDisplacement = 0;
+    m_Coef[0].m_fDraught = 0;
+    m_Coef[1].m_fDisplacement = 0;
+    m_Coef[1].m_fDraught = 15.0f;
     m_pRacks = 0;
     m_pKGuns = 0;
     m_pHedgehogs = 0;
-    m_f33C = 2238000.0f;
+    m_fRefPower = 2238000.0f;
     m_n340 = m_n344 = 0;
 }
 
 // FUNCTION: SH3SIM 0x10006ce0 ??_Gunit_Ship@@UAEPAXI@Z
 
-unit_Ship::unit_Ship(unit_Ship &other) : obj_Hydro(other), m_Rudders(other.m_Rudders), m_300(other.m_300)
+unit_Ship::unit_Ship(unit_Ship &other) : obj_Hydro(other), m_Rudders(other.m_Rudders), m_Engine(other.m_Engine)
 {
     m_nRecs = other.m_nRecs;
     unsigned int size = m_nRecs << 5;
@@ -117,13 +117,13 @@ unit_Ship::unit_Ship(unit_Ship &other) : obj_Hydro(other), m_Rudders(other.m_Rud
     } else
         m_pRecs = 0;
     for (int i = 0; i < m_nRecs; i++)
-        m_pRecs[i].m_pOwner = &m_300;
-    m_n328 = 0; STAB_DO(m_300.m_p8 = m_300.m_pC = 0)   // SIM-13: the copy must not share the engine's owned arrays
-    m_n32C = other.m_n32C;
+        m_pRecs[i].m_pOwner = &m_Engine;
+    m_nThrust = 0; STAB_DO(m_Engine.m_pRpmRatios = m_Engine.m_pPropDamage = 0)   // SIM-13: the copy must not share the engine's owned arrays
+    m_nMaxForce = other.m_nMaxForce;
     m_pRacks = 0;
     m_pKGuns = 0;
     m_pHedgehogs = 0;
-    m_f33C = other.m_f33C;
+    m_fRefPower = other.m_fRefPower;
     m_n340 = other.m_n340;
     m_n344 = other.m_n344;
 }
@@ -136,8 +136,8 @@ unit_Ship::~unit_Ship()
             if (m_Rudders.m_pObjects[i])
                 EngFree(m_Rudders.m_pObjects[i]);
         for (int j = 0; j < m_nRecs; j++)
-            if (m_pRecs[j].m_p10)
-                EngFree(m_pRecs[j].m_p10);
+            if (m_pRecs[j].m_pProp)
+                EngFree(m_pRecs[j].m_pProp);
     }
     if (m_pRecs)
         EngFree(m_pRecs);
@@ -155,7 +155,7 @@ void unit_Ship::CreateNet()
     new CSimShipNet(this);
 }
 
-#include "../Sim/SimScene.h"   // CGameSim: m_b4, m_water
+#include "../Sim/SimScene.h"   // CGameSim: m_equipmentLib, m_water
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // A control surface (rudders, diveplanes, wings): its named visual objects become rotating parts
@@ -183,7 +183,7 @@ void SAirWing::Attach(unit_Ship *unit, int a, int b)
     }
     m_fAngle = m_f20[0] = m_f20[1] = 0;
     m_f20[2] = 1.0f;
-    m_f08[3] *= unit->m_f17C;
+    m_f08[3] *= unit->m_fMassKg;
 }
 
 // An engine: the settings to SI units (hp -> W, rpm -> rad/s, kt -> m/s), the drag coefficient at
@@ -193,19 +193,19 @@ void SAirWing::Attach(unit_Ship *unit, int a, int b)
 // FUNCTION: SH3SIM 0x100070b0
 void SShip300::Init(unit_Ship *ship)
 {
-    float power = m_f10 * 746.0f;
-    m_f10 = power;
-    m_f14 *= 0.10471975f;
-    float speed = m_f18 * 0.51499933f;
-    m_f18 = speed;
+    float power = m_fEngPower * 746.0f;
+    m_fEngPower = power;
+    m_fEngRpm *= 0.10471975f;
+    float speed = m_fMaxSpeed * 0.51499933f;
+    m_fMaxSpeed = speed;
     if (power != 0 && speed != 0)
         *(float *)&m_n1C = power / SimDrag(speed, speed);
     if (ship->m_nRecs) {
-        m_p8 = EngAlloc(ship->m_nRecs * 4, 0, 0);
-        m_pC = EngAlloc(ship->m_nRecs * 4, 0, 0);
+        m_pRpmRatios = EngAlloc(ship->m_nRecs * 4, 0, 0);
+        m_pPropDamage = EngAlloc(ship->m_nRecs * 4, 0, 0);
         for (int i = 0; i < ship->m_nRecs; i++) {
-            ((int *)m_p8)[i] = 0;
-            ((float **)m_pC)[i] = &g_fSimNullRef;
+            ((int *)m_pRpmRatios)[i] = 0;
+            ((float **)m_pPropDamage)[i] = &g_fSimNullRef;
         }
     }
     m_pOn = &g_fSim108;
@@ -224,9 +224,9 @@ float unit_Ship::GetWetArea(float *dir, float lo, float hi)
     float area = 0;
     if (target) {
         sGeometry *g = ((sObject *)target)->geometry;
-        float top = (g->bboxMax[1] - g->bboxMin[1]) * 10.0f - m_Coef[1].m_f4;
+        float top = (g->bboxMax[1] - g->bboxMin[1]) * 10.0f - m_Coef[1].m_fDraught;
         if (top > 0) {
-            float bot = ((float *)&m_Frame)[10] - m_f180 + m_Coef[1].m_f4;
+            float bot = ((float *)&m_Frame)[10] - m_fGCHeight + m_Coef[1].m_fDraught;
             float t = bot + top;
             float a = t < lo ? lo : (t > hi ? hi : t);
             float b = bot < lo ? lo : (bot > hi ? hi : bot);
@@ -245,10 +245,10 @@ float unit_Ship::GetWetArea(float *dir, float lo, float hi)
 // A propeller's turn rate as a fraction of its engine's maximum.
 inline float ShipRpmRatio(unit_Ship *s, int i)
 {
-    return (float)fabs(s->m_pRecs[i].m_fEffRate) / s->m_pRecs[i].m_pOwner->m_f14;
+    return (float)fabs(s->m_pRecs[i].m_fEffRate) / s->m_pRecs[i].m_pOwner->m_fEngRpm;
 }
 
-// The propellers' load: sum over the propellers of (|rpm| / max)^3 * power, over n * m_f33C, + 1e-6.
+// The propellers' load: sum over the propellers of (|rpm| / max)^3 * power, over n * m_fRefPower, + 1e-6.
 // This is the unit's noise: cmdr_AIFight::Detect multiplies it by the sensor kind's Sim.cfg
 // "Noise factor" (AIFight.cpp).  CSimUnit::vf39 returns 1e-6 for units without engines.
 // FUNCTION: SH3SIM 0x100072f0
@@ -261,10 +261,10 @@ float unit_Ship::vf39()
             SShip300 *e = m_pRecs[i].m_pOwner;
             if (e) {
                 float r = ShipRpmRatio(this, i);
-                load += r * e->m_f10 * r * r;
+                load += r * e->m_fEngPower * r * r;
             }
         }
-        load /= n * m_f33C;
+        load /= n * m_fRefPower;
     }
     return load + 1e-6f;
 }
@@ -290,7 +290,7 @@ inline sRuntimeInstance *ShipFindAll(sObject *obj, unsigned int id)
         for (c = obj->subObjects; c; c = (sRuntimeInstance *)c->next)
             if (c->IsKindOf(id))
                 return c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+        for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
             if (c->IsKindOf(id))
                 return c;
         for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
@@ -317,27 +317,27 @@ int unit_Ship::Init()
     m_n340 = (int)SimFindCtl((sObject *)target, 0x2FF3EF98, false);
     m_n344 = (int)ShipFind((sObject *)m_pGame, 0x37C60C06);
     m_Rudders.Attach(this, 0, 2);
-    m_Rudders.m_f08[1] = m_Coef[0].m_f4 * 0.5f - m_f180;
-    m_300.Init(this);
-    if (*(float *)&m_300.m_n1C != 0)
-        m_Coef[1].m_f10 = m_Coef[0].m_f10 = *(float *)&m_300.m_n1C;
+    m_Rudders.m_f08[1] = m_Coef[0].m_fDraught * 0.5f - m_fGCHeight;
+    m_Engine.Init(this);
+    if (*(float *)&m_Engine.m_n1C != 0)
+        m_Coef[1].m_fDragLong = m_Coef[0].m_fDragLong = *(float *)&m_Engine.m_n1C;
     sObject *bubbles;
     sObject *fx;
-    if (!IsKindOf(0x393E3683) && (fx = m_pGame->m_b4) != 0)   // not an airplane; the game's equipment library
+    if (!IsKindOf(0x393E3683) && (fx = m_pGame->m_equipmentLib) != 0)   // not an airplane; the game's equipment library
         bubbles = SimFindByName(fx, "@helix_bubbles");
     else
         bubbles = 0;
     for (int i = 0; i < m_nRecs; i++) {
         SShipRec *rec = &m_pRecs[i];
-        char *name = (char *)rec->m_p10;
+        char *name = (char *)rec->m_pProp;
         sObject *obj = 0;
-        rec->m_p10 = 0;
+        rec->m_pProp = 0;
         if (target && name && *name)
             obj = SimFindByName((sObject *)target, name);
         float pos[3];
         SimPosIn(pos, obj, (sObject *)target, 0);
         int side = pos[0] > 0;
-        new CSimRotAngle((sObject *)this, (CSimAttached **)&rec->m_p10, obj, side, 1 - side, &rec->m_fAngle);
+        new CSimRotAngle((sObject *)this, (CSimAttached **)&rec->m_pProp, obj, side, 1 - side, &rec->m_fAngle);
         if (obj && bubbles) {
             sObject *b = (sObject *)bubbles->Clone();
             b->RecCloneSubHierarchy(bubbles);
@@ -349,14 +349,14 @@ int unit_Ship::Init()
             b->UpdateMatrix(1);
             ScalableParticleEffect *c = (ScalableParticleEffect *)SimFindCtlHere(b, SCALABLEPARTICLEEFFECT_CLASSID);
             if (c)
-                c->Bind(this, &m_pRecs[i].m_fEffRate, -1.0f, true, -1.0f / m_300.m_f14, true);
+                c->Bind(this, &m_pRecs[i].m_fEffRate, -1.0f, true, -1.0f / m_Engine.m_fEngRpm, true);
         }
         rec->m_fTarget = rec->m_fRate = rec->m_fEffRate = 0;
     }
     int n = m_nRecs;
     if (n)
-        *(float *)&m_n32C = m_f17C * 9.81f / n * *(float *)&m_n32C;
-    m_n328 = 0;
+        *(float *)&m_nMaxForce = m_fMassKg * 9.81f / n * *(float *)&m_nMaxForce;
+    m_nThrust = 0;
     sRuntimeInstance *gauges = ShipFindAll((sObject *)m_pGame, 0x346F3CD1);
     CZonesCtrl *src = (CZonesCtrl *)ShipFindAll((sObject *)target, ZONES_CLASSID);
     if (gauges && src) {
@@ -372,13 +372,13 @@ int unit_Ship::Init()
             case 0x9D:
             case 0xA2:
             case 0xBD: {
-                m_300.m_pDamage = &q->m_fFlood;
+                m_Engine.m_pDamage = &q->m_fFlood;
                 unsigned int j = *q->m_pZone->GetCenter() > 0;
-                if ((int)j >= m_nRecs || ((float **)m_300.m_pC)[j] != &g_fSimNullRef)
-                    for (j = 0; (int)j < m_nRecs && ((float **)m_300.m_pC)[j] != &g_fSimNullRef; j++)
+                if ((int)j >= m_nRecs || ((float **)m_Engine.m_pPropDamage)[j] != &g_fSimNullRef)
+                    for (j = 0; (int)j < m_nRecs && ((float **)m_Engine.m_pPropDamage)[j] != &g_fSimNullRef; j++)
                         ;
                 if ((int)j < m_nRecs)
-                    ((float **)m_300.m_pC)[j] = &q->m_fLevel;
+                    ((float **)m_Engine.m_pPropDamage)[j] = &q->m_fLevel;
                 break;
             }
             }
@@ -398,16 +398,16 @@ void SAirWing::Act(unit_Ship *unit, float speed, float dt)
         m_f20[1] = (float)sin(*a);
         m_f20[2] = (float)cos(*a);
     }
-    float k = 1.0f - *((CSimRotLink *)m_pObjects[0])->m_pA4;
+    float k = 1.0f - *((CSimRotLink *)m_pObjects[0])->m_pBoundDamage;
     if (m_pObjects[1])
-        k = (k + 1.0f - *((CSimRotLink *)m_pObjects[1])->m_pA4) * 0.5f;
+        k = (k + 1.0f - *((CSimRotLink *)m_pObjects[1])->m_pBoundDamage) * 0.5f;
     if (k != 0) {
         float *p = m_f08;
         float v[3];
-        VectorialProduct(v, unit->m_v2AC.v, *(float (*)[3])p);
-        v[0] += unit->m_v2A0.v[0];
-        v[1] += unit->m_v2A0.v[1];
-        v[2] += unit->m_v2A0.v[2];
+        VectorialProduct(v, unit->m_vBodyAngVel.v, *(float (*)[3])p);
+        v[0] += unit->m_vBodyVel.v[0];
+        v[1] += unit->m_vBodyVel.v[1];
+        v[2] += unit->m_vBodyVel.v[2];
         float n[3];
         n[2] = n[1] = n[0] = 0;
         n[((CSimRotLink *)m_pObjects[0])->m_nA] = m_f20[2];
@@ -417,8 +417,8 @@ void SAirWing::Act(unit_Ship *unit, float speed, float dt)
             unit->m_Frame.r.m[1][0] * p[0] + unit->m_Frame.t[1] > 0)
             c *= 0.00123f;
         float vn = -(v[2] * n[2] + v[1] * n[1] + v[0] * n[0]);
-        k *= ((vn < 0 ? -vn : vn) + 1) * vn * c + *(float *)&unit->m_n328 * m_f08[4] * m_f20[1];
-        if (c > unit->m_f17C) {
+        k *= ((vn < 0 ? -vn : vn) + 1) * vn * c + *(float *)&unit->m_nThrust * m_f08[4] * m_f20[1];
+        if (c > unit->m_fMassKg) {
             float m = unit->GetImpulseFactor(n, p) * 0.5f;
             m *= vn;
             if (fabs(k * dt) > fabs(m))
@@ -446,7 +446,7 @@ int unit_Ship::OrderPropeller(float order, int prop)
         if (prop == -1) {
             int r = 0;
             for (int i = 0; i < m_nRecs; i++)
-                if (!m_pRecs[i].m_b1C) {
+                if (!m_pRecs[i].m_bDeclutched) {
                     int e = OrderPropeller(order, i);
                     if (e)
                         r = e;
@@ -458,13 +458,13 @@ int unit_Ship::OrderPropeller(float order, int prop)
         rec->m_fOrder = o;
         SShip300 *e = rec->m_pOwner;
 #ifdef SH3SIM_CP     // stiebler.ship_speed_wind: slower in strong wind (CPSim.cpp)
-        float v = g_cpSim ? (float)CPSimShipSpeed(o * e->m_f18) : o * e->m_f18;
+        float v = g_cpSim ? (float)CPSimShipSpeed(o * e->m_fMaxSpeed) : o * e->m_fMaxSpeed;
 #else
-        float v = o * e->m_f18;
+        float v = o * e->m_fMaxSpeed;
 #endif
         float sg = v < 0 ? -1.0f : (v > 0 ? 1.0f : 0.0f);
         float a = v < 0 ? -v : v;
-        rec->m_fTarget = (float)pow((a + 1.0f) / e->m_f10 * *(float *)&e->m_n1C * v * v, 1.0f / 3) * e->m_f14 * sg;
+        rec->m_fTarget = (float)pow((a + 1.0f) / e->m_fEngPower * *(float *)&e->m_n1C * v * v, 1.0f / 3) * e->m_fEngRpm * sg;
         if (*e->m_pOn != 0)
             return 0;
         return 2;
@@ -484,13 +484,13 @@ int unit_Ship::OrderPropeller(float order, int prop)
 // FUNCTION: SH3SIM 0x10007d80
 void unit_Ship::vf42(float dt)
 {
-    *(float *)&m_n328 = 0;
+    *(float *)&m_nThrust = 0;
     bool ship = GetClassID() == SHIP_CLASSID;
     for (int i = 0; i < m_nRecs; i++) {
         SShipRec *r = &m_pRecs[i];
         SShip300 *e = r->m_pOwner;
         float order = *e->m_pOn != 0 ? r->m_fTarget : 0;
-        float *dmg = ((float **)e->m_pC)[i];
+        float *dmg = ((float **)e->m_pPropDamage)[i];
         if (*dmg != 0 || *e->m_pDamage != 0) {
             float k = (*e->m_pDamage - 0.2f) * 2;
             k = k < 0 ? 0 : (k > 1.0f ? 1.0f : k);
@@ -499,26 +499,26 @@ void unit_Ship::vf42(float dt)
             order = (1.0f - k) * order;
         }
         r->m_fRate += (order - r->m_fRate) * dt;
-        ((float *)e->m_p8)[i] = (float)fabs(r->m_fRate) / e->m_f14;
-        double rel = ((float *)r->m_pOwner->m_p8)[i];
-        float use = (float)(r->m_pOwner->m_f10 / m_nRecs * rel * rel * rel);
-        if (!r->m_b1C && ((CSimAttached *)r->m_p10)->target) {
+        ((float *)e->m_pRpmRatios)[i] = (float)fabs(r->m_fRate) / e->m_fEngRpm;
+        double rel = ((float *)r->m_pOwner->m_pRpmRatios)[i];
+        float use = (float)(r->m_pOwner->m_fEngPower / m_nRecs * rel * rel * rel);
+        if (!r->m_bDeclutched && ((CSimAttached *)r->m_pProp)->target) {
             float rpm = r->m_fRate;
             r->m_fEffRate = rpm;
             if (rpm != 0) {
                 float s = rpm >= 0 ? 1.0f : -0.9f;
-                float v = (float)fabs(m_v2A0.v[2]);
+                float v = (float)fabs(m_vBodyVel.v[2]);
                 if (!(v > 0.1f))
                     v = 0.1f;
-                use = (1.0f - *((CSimAttached *)r->m_p10)->m_pA4) / v * s * use;
-                if (*(float *)&m_n32C != 0 && fabs(use) > *(float *)&m_n32C)
-                    use = (use < 0 ? -1.0f : (use > 0 ? 1.0f : 0.0f)) * *(float *)&m_n32C;
+                use = (1.0f - *((CSimAttached *)r->m_pProp)->m_pBoundDamage) / v * s * use;
+                if (*(float *)&m_nMaxForce != 0 && fabs(use) > *(float *)&m_nMaxForce)
+                    use = (use < 0 ? -1.0f : (use > 0 ? 1.0f : 0.0f)) * *(float *)&m_nMaxForce;
                 if (ship) {
-                    float *w = ((sObject *)((CSimAttached *)r->m_p10)->target)->world.t;
+                    float *w = ((sObject *)((CSimAttached *)r->m_pProp)->target)->world.t;
                     if (((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1])
                         use = 0;
                 }
-                *(float *)&m_n328 += use;
+                *(float *)&m_nThrust += use;
             }
         } else
             r->m_fEffRate -= dt * r->m_fEffRate;
@@ -528,7 +528,7 @@ void unit_Ship::vf42(float dt)
         r->m_fAngle += da;
         SimWrap(&r->m_fAngle, 0, 6.283185f);
     }
-    m_vF[2] += *(float *)&m_n328;
+    m_vF[2] += *(float *)&m_nThrust;
 }
 
 // The ship's step: the hydro step, the engines (slot 42), the rudders, the light fading.
@@ -572,18 +572,18 @@ int unit_Ship::Message(int msg, unsigned int p1, unsigned int p2)
 // FUNCTION: SH3SIM 0x100081a0
 void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
 {
-    if (m_Rudders.m_f20[0] != 0 && fabs(m_v2A0.v[2]) > 0.05f && m_v2AC.v[1] != 0 &&
-        fabs(m_v2A0.v[2] / m_v2AC.v[1]) * 2 < 10000.0f) {
+    if (m_Rudders.m_f20[0] != 0 && fabs(m_vBodyVel.v[2]) > 0.05f && m_vBodyAngVel.v[1] != 0 &&
+        fabs(m_vBodyVel.v[2] / m_vBodyAngVel.v[1]) * 2 < 10000.0f) {
         float w = (float)fabs(m_vW[1]);
         sprintf(buf, "TCircle: %.1f m, %.1f deg, %.1f s", sqrt((double)(m_vV[0] * m_vV[0] + m_vV[2] * m_vV[2])) / w * 2,
-                atan2(m_v2A0.v[0], m_v2A0.v[2]) * 57.295784f, 6.283185f / w);
+                atan2(m_vBodyVel.v[0], m_vBodyVel.v[2]) * 57.295784f, 6.283185f / w);
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
     if (m_Rudders.m_f20[0] != 0) {
         sprintf(buf, "Rudders: %i deg", (int)(m_Rudders.m_f20[0] * 57.295784f));
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
-    sprintf(buf, "DragZ: %.4f", (m_nRecs ? *(float *)&m_pRecs->m_pOwner->m_n1C : m_Coef[0].m_f10) / m_f17C);
+    sprintf(buf, "DragZ: %.4f", (m_nRecs ? *(float *)&m_pRecs->m_pOwner->m_n1C : m_Coef[0].m_fDragLong) / m_fMassKg);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     sprintf(buf, "Speed: %.1f kt (%.2f)", sqrt(m_vV[0] * m_vV[0] + m_vV[2] * m_vV[2]) * 1.94175f,
             m_nRecs ? m_pRecs->m_fOrder : 0.0f);

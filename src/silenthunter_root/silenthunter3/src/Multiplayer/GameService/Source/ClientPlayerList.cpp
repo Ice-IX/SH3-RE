@@ -46,9 +46,9 @@ ClientPlayer *ClientPlayerList::AddNext()
 {
     if (!m_pPlayers)
         return 0;
-    if (m_n20 >= m_n1C)
+    if (m_nCount >= m_nCapacity)
         return 0;
-    return Add(&m_pPlayers[m_n20]);
+    return Add(&m_pPlayers[m_nCount]);
 }
 
 // FUNCTION: MULTIPLAYER 0x10040670

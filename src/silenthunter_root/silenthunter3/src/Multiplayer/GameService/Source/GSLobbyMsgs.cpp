@@ -56,7 +56,7 @@ short CGSLinkHandler::GetSessionNew(CGSLinkMsg *msg, CGSLobbyInfo *info)
     if (r < 0)
         return r;
     info->SetName(name);
-    r = msg->GetShort(1, &info->m_n42);
+    r = msg->GetShort(1, &info->m_nPort);
     if (r < 0)
         return r;
     r = msg->GetText(2, info->m_Host, sizeof(info->m_Host));
@@ -68,16 +68,16 @@ short CGSLinkHandler::GetSessionNew(CGSLinkMsg *msg, CGSLobbyInfo *info)
     r = msg->GetInt(4, &info->m_n58);
     if (r < 0)
         return r;
-    r = msg->GetInt(5, &info->m_n4C);
+    r = msg->GetInt(5, &info->m_nMaxPlayers);
     if (r < 0)
         return r;
-    r = msg->GetInt(6, &info->m_n50);
+    r = msg->GetInt(6, &info->m_nMaxSpectators);
     if (r < 0)
         return r;
-    r = msg->GetBool(7, &info->m_b6E);
+    r = msg->GetBool(7, &info->m_bPassword);
     if (r < 0)
         return r;
-    r = msg->GetBool(8, &info->m_b6D);
+    r = msg->GetBool(8, &info->m_bLocked);
     if (r < 0)
         return r;
     long now = GSTime();
@@ -85,7 +85,7 @@ short CGSLinkHandler::GetSessionNew(CGSLinkMsg *msg, CGSLobbyInfo *info)
     r = msg->GetInt(9, &t);
     if (r < 0)
         return r;
-    info->m_n70 = now - t;
+    info->m_nStart = now - t;
     bool timed;
     r = msg->GetBool(10, &timed);
     if (r < 0)
@@ -94,9 +94,9 @@ short CGSLinkHandler::GetSessionNew(CGSLinkMsg *msg, CGSLobbyInfo *info)
         r = msg->GetInt(11, &t);
         if (r < 0)
             return r;
-        info->m_n74 = now - t;
+        info->m_nEnd = now - t;
     } else
-        info->m_n74 = 0;
+        info->m_nEnd = 0;
     r = msg->GetText(12, info->m_Game, sizeof(info->m_Game));
     if (r < 0)
         return r;

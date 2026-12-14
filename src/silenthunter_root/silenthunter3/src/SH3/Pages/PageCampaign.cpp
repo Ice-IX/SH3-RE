@@ -35,12 +35,12 @@ void CPageCampaign::SaveScrollOrigin()
     m_realism = FindByID(0x18000001, NULL, false);
     m_realismText[0] = 0;
     m_realism->m_text = m_realismText;
-    m_2c68 = FindByID(0x18000004, NULL, false);
+    m_realismButton = FindByID(0x18000004, NULL, false);
     m_date = FindByID(0x18000006, NULL, false);
     m_dateText[0] = 0;
     m_date->m_text = m_dateText;
     m_edit->m_state = 0;
-    LinkMenuItemsH(3, true, m_start, m_2c68, m_backButton);
+    LinkMenuItemsH(3, true, m_start, m_realismButton, m_backButton);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -147,7 +147,7 @@ void CPageCampaign::NewPatrol()
     CAREER->m_patrols[career][idx].m_endLocation = CAREER->m_startLocation + 750;
     strcpy(CAREER->m_patrols[career][idx].m_subName, CAREER->m_subUnitName);
     CAREER->m_patrols[career][idx].m_flotilla = CAREER->m_flotList[CAREER->m_flotillaIdx];
-    CAREER->m_patrols[career][idx].m_5f44 = 100.0f;
+    CAREER->m_patrols[career][idx].m_hullIntegrity = 100.0f;
     CAREER->SavePatrolsSection(CAREER->m_curPatrol - 1, CAREER->GetCurrentCareer(), &g_patrolsIni, 0);
 }
 
@@ -191,11 +191,11 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
             Open(0x04000000, 0);
             break;
         case 0x18000007: {
-            if (CAREER->m_281838) {
+            if (CAREER->m_careerChangePending) {
                 CAREER->ReInitCareerFile(0);
                 CAREER->SaveCareer(CAREER->m_curPatrol, true);
                 CAREER->SaveAcademyResults();
-                CAREER->m_281838 = false;
+                CAREER->m_careerChangePending = false;
             }
             CAREER->ReInitPatrolsFile(0);
             NewPatrol();
@@ -269,8 +269,8 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
                     // ends in ReadCareerFile, which reads "Finished" / "WarOver" back from the file, so the two flags
                     // are set after it (set before, they were read back as false and the career was not closed)
                     CAREER->ReInitCareerFile(NULL);
-                    CAREER->m_careers[career][last].m_5c8 = true;
-                    CAREER->m_careers[career][last].m_5c9 = true;
+                    CAREER->m_careers[career][last].m_finished = true;
+                    CAREER->m_careers[career][last].m_warOver = true;
                     CAREER->SaveCareer(last, false);
                     ((MenuPage*)GetGameObject(0x9000000))->m_escPage = 0x63000000;
                     Open(0x9000000, 0);

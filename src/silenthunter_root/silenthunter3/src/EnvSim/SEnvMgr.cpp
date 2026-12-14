@@ -1212,7 +1212,7 @@ SEnvMgr::SEnvMgr(sCamera *cam, sRuntimeInstance *root)
     m_pCamera = cam;
     m_fUpdateTime = 60.0f;
     m_fSunReflectAngle = 60.0f;
-    m_p398 = 0;
+    m_pEnvData = 0;
     m_pAmbientLight = 0;
     m_pSunLight = 0;
     m_pSunReflection = 0;
@@ -1541,31 +1541,31 @@ void SEnvMgr::UpdateWaves(float dt)
     } else
         t = 0.0f;
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_heightScale = WaveLerp(m_waves[lo].m_vScale[0], m_waves[hi].m_vScale[0], t);
-    EnvGameRoot(m_pRoot)->m_water.m_sea.m_14 = WaveLerp(m_waves[lo].m_vScale[1], m_waves[hi].m_vScale[1], t);
-    EnvGameRoot(m_pRoot)->m_water.m_sea.m_18 = WaveLerp(m_waves[lo].m_vScale[2], m_waves[hi].m_vScale[2], t);
-    EnvGameRoot(m_pRoot)->m_water.m_sea.m_2c = WaveLerp(m_waves[lo].m_vScale[3], m_waves[hi].m_vScale[3], t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_scaleY = WaveLerp(m_waves[lo].m_vScale[1], m_waves[hi].m_vScale[1], t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_scaleZ = WaveLerp(m_waves[lo].m_vScale[2], m_waves[hi].m_vScale[2], t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_scaleNormal = WaveLerp(m_waves[lo].m_vScale[3], m_waves[hi].m_vScale[3], t);
     float lu = WaveLerp(m_waves[lo].m_vBumpScale[0], m_waves[hi].m_vBumpScale[0], t);
     float lv = WaveLerp(m_waves[lo].m_vBumpScale[1], m_waves[hi].m_vBumpScale[1], t);     // P4b: both before the floors (lv is kept as a float across the call, as the original)
     float bu = (float)floor(lu + 0.5f); float bv = (float)floor(lv + 0.5f);
     sRuntimeInstance *root = m_pRoot;
-    float d = bu - EnvGameRoot(root)->m_water.m_sea.m_20;
+    float d = bu - EnvGameRoot(root)->m_water.m_sea.m_bumpU;
     if (!(fabs(d) < dt * 0.1f)) {       // P4b: NaN tests as the original
         int s = -1;
         if (!(d < 0.0f))
             s = 1;
-        bu = (float)s * dt * 0.1f + EnvGameRoot(root)->m_water.m_sea.m_20;
+        bu = (float)s * dt * 0.1f + EnvGameRoot(root)->m_water.m_sea.m_bumpU;
     }
-    d = bv - EnvGameRoot(root)->m_water.m_sea.m_24;
+    d = bv - EnvGameRoot(root)->m_water.m_sea.m_bumpV;
     if (!(fabs(d) < dt * 0.1f)) {
         int s = -1;
         if (!(d < 0.0f))
             s = 1;
-        bv = (float)s * dt * 0.1f + EnvGameRoot(root)->m_water.m_sea.m_24;
+        bv = (float)s * dt * 0.1f + EnvGameRoot(root)->m_water.m_sea.m_bumpV;
     }
-    EnvGameRoot(root)->m_water.m_sea.m_20 = bu;
-    EnvGameRoot(m_pRoot)->m_water.m_sea.m_24 = bv;
+    EnvGameRoot(root)->m_water.m_sea.m_bumpU = bu;
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_bumpV = bv;
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_normalScale = WaveLerp(m_waves[lo].m_vBumpScale[2], m_waves[hi].m_vBumpScale[2], t);
-    STAB_DO(EnvGameRoot(m_pRoot)->m_water.m_sea.m_50 = (m_pClouds ? m_pClouds->GetFresnel() : 1.0f) * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t)) STAB_ORIG(EnvGameRoot(m_pRoot)->m_water.m_sea.m_50 = m_pClouds->GetFresnel() * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t))   // GC-07: no Clouds child
+    STAB_DO(EnvGameRoot(m_pRoot)->m_water.m_sea.m_fresnel = (m_pClouds ? m_pClouds->GetFresnel() : 1.0f) * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t)) STAB_ORIG(EnvGameRoot(m_pRoot)->m_water.m_sea.m_fresnel = m_pClouds->GetFresnel() * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t))   // GC-07: no Clouds child
     float harm = (float)m_waves[hi].m_nLargeWavesArmonics * t + (1.0f - t) * (float)m_waves[lo].m_nLargeWavesArmonics;
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_cutoffScale = WaveLerp(m_waves[lo].m_fLargeWavesCoef, m_waves[hi].m_fLargeWavesCoef, t);
     if (fabs(harm - EnvGameRoot(m_pRoot)->m_water.m_sea.m_cutoff) > 0.1f) {
@@ -1573,9 +1573,9 @@ void SEnvMgr::UpdateWaves(float dt)
         (&EnvGameRoot(m_pRoot)->m_water.m_sea)->Init();     // P4b fix: the waves are EMBEDDED (CWaterObject::m_sea), not a pointer; a virtual call (sh3.exe's)
     }
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_timeScale = WaveLerp(m_waves[lo].m_fSeaSpeed, m_waves[hi].m_fSeaSpeed, t);
-    STAB_DO(EnvGameRoot(m_pRoot)->m_water.m_sea.m_60 = (m_pClouds ? m_pClouds->GetReflectionIntensity() : 1.0f) * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t)) STAB_ORIG(EnvGameRoot(m_pRoot)->m_water.m_sea.m_60 = m_pClouds->GetReflectionIntensity() * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t))   // GC-07: no Clouds child
-    EnvGameRoot(m_pRoot)->m_water.m_sea.m_64 = WaveLerp(m_waves[lo].m_fReflBias, m_waves[hi].m_fReflBias, t);
-    EnvGameRoot(m_pRoot)->m_water.m_sea.m_6c = WaveLerp(m_waves[lo].m_fWindCoef, m_waves[hi].m_fWindCoef, t);
+    STAB_DO(EnvGameRoot(m_pRoot)->m_water.m_sea.m_reflIntensity = (m_pClouds ? m_pClouds->GetReflectionIntensity() : 1.0f) * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t)) STAB_ORIG(EnvGameRoot(m_pRoot)->m_water.m_sea.m_reflIntensity = m_pClouds->GetReflectionIntensity() * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t))   // GC-07: no Clouds child
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_reflBias = WaveLerp(m_waves[lo].m_fReflBias, m_waves[hi].m_fReflBias, t);
+    EnvGameRoot(m_pRoot)->m_water.m_sea.m_bumpScrollSpeed = WaveLerp(m_waves[lo].m_fWindCoef, m_waves[hi].m_fWindCoef, t);
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[0] = (float)sin((m_fStartWindHeading + 180.0f) * 0.017453292f);
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[1] = 0;
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[2] = (float)cos((m_fStartWindHeading + 180.0f) * 0.017453292f);
@@ -1591,7 +1591,7 @@ void SEnvMgr::FillWeatherMsg(double x, double z, unsigned int seed)
     ENV_MISSION(m_nCloudsRand) = 2;
     ENV_MISSION(m_nPrecipitationRand) = 2;
     ENV_MISSION(m_nFogRand) = 2;
-    m_pMsg->m_f3d8 = m_f3d8;
+    m_pMsg->m_fStormFactor = m_fStormFactor;
     m_pMsg->m_fMinWindSpeed = m_fMinWindSpeed;
     m_pMsg->m_fMaxWindSpeed = m_fMaxWindSpeed;
     m_pMsg->m_nFog = (char)ENV_MISSION(m_nFog);
@@ -1613,7 +1613,7 @@ void SEnvMgr::FillWeatherMsg(double x, double z, unsigned int seed)
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[0] = m_pRain->m_vCamPos[0];   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[1] = m_pRain->m_vCamPos[1];   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[2] = m_pRain->m_vCamPos[2];   // GC-07: no Rain / Clouds child
-    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[3] = m_pRain->m_ffa9c;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[3] = m_pRain->m_fTimeSinceDraw;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[0] = m_pRain->m_fWindSpeed;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[1] = m_pRain->m_fWindSpeedTarget;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[2] = m_pRain->m_fWindHeading;   // GC-07: no Rain / Clouds child
@@ -1621,7 +1621,7 @@ void SEnvMgr::FillWeatherMsg(double x, double z, unsigned int seed)
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[4] = m_pRain->m_fWindTimer;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_nCloudsChange = m_pClouds->m_nChangeToWeather;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fClouds70 = m_pClouds->m_f70;   // GC-07: no Rain / Clouds child
-    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fClouds7c = m_pClouds->m_f7c;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsRainDarkening = m_pClouds->m_fRainDarkening;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_nCloudsCurrent = m_pClouds->m_nCurrentWeather;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsScrollU = m_pClouds->m_fScrollU;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsScrollV = m_pClouds->m_fScrollV;   // GC-07: no Rain / Clouds child
@@ -1707,7 +1707,7 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
 #else
         m_fMinWindSpeed = 7.5f;
 #endif
-    m_f3d8 = (float)w;
+    m_fStormFactor = (float)w;
     m_fMaxWindSpeed = 15.0f;
 }
 
@@ -2013,7 +2013,7 @@ CNSEnvMgrMsg::CNSEnvMgrMsg(bool owned) : CMessage(owned)
 // FUNCTION: ENVSIM 0x1000bd90
 bool CNSEnvMgrMsg::OnReceive(IMessenger *messenger)
 { STAB_RETV(!m_pMgr, true)   // COL-28: a type-created copy has no manager
-    m_pMgr->m_net.m_f3d8 = m_f3d8;
+    m_pMgr->m_net.m_fStormFactor = m_fStormFactor;
     m_pMgr->m_net.m_fMinWindSpeed = m_fMinWindSpeed;
     m_pMgr->m_net.m_fMaxWindSpeed = m_fMaxWindSpeed;
     m_pMgr->m_net.m_nFog = m_nFog;
@@ -2043,7 +2043,7 @@ bool CNSEnvMgrMsg::OnReceive(IMessenger *messenger)
     m_pMgr->m_net.m_vRainWind[4] = m_vRainWind[4];
     m_pMgr->m_net.m_nCloudsChange = m_nCloudsChange;
     m_pMgr->m_net.m_fClouds70 = m_fClouds70;
-    m_pMgr->m_net.m_fClouds7c = m_fClouds7c;
+    m_pMgr->m_net.m_fCloudsRainDarkening = m_fCloudsRainDarkening;
     m_pMgr->m_net.m_nCloudsCurrent = m_nCloudsCurrent;
     m_pMgr->m_net.m_fCloudsScrollU = m_fCloudsScrollU;
     m_pMgr->m_net.m_fCloudsScrollV = m_fCloudsScrollV;
@@ -2103,7 +2103,7 @@ bool CNSEnvMgrDateTimeMsg::OnReceive(IMessenger *messenger)
 // Every colour comes from the EnvColors table, interpolated by the cloud weather (0..2) and the sun
 // altitude: cloud colour, ambient light, sun light and its reflection, ship wake colours, the
 // sea/underwater colours and fog of the game root.  Lightning is switched on under rain clouds
-// when the weather's storm factor (m_f3d8, the season value of RandomWeather) exceeds 0.5.
+// when the weather's storm factor (m_fStormFactor, the season value of RandomWeather) exceeds 0.5.
 // FUNCTION: ENVSIM 0x1000c400
 void SEnvMgr::Update()
 {
@@ -2118,7 +2118,7 @@ void SEnvMgr::Update()
     }
     Flash *flash = m_pFlash;
     if (flash && !flash->m_bDebug) {
-        if (m_f3d8 > 0.5) {         // P4b: a rainy weather below 2 clears the flag without testing it, as the original
+        if (m_fStormFactor > 0.5) {         // P4b: a rainy weather below 2 clears the flag without testing it, as the original
             if (w >= 2.0f) flash->m_bActive = true; else flash->m_bActive = false;
         } else if (flash->m_bActive)
             flash->m_bActive = false;
@@ -2152,8 +2152,8 @@ void SEnvMgr::Update()
         if (m_pColors) {
             unsigned int c10 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwWaterLight));
             unsigned int c14 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwWaterDark));
-            ColorToRGB(&EnvGameRoot(m_pRoot)->m_water.m_sea.m_30, c10);
-            ColorToRGB(&EnvGameRoot(m_pRoot)->m_water.m_sea.m_40, c14);
+            ColorToRGB(&EnvGameRoot(m_pRoot)->m_water.m_sea.m_lightColorR, c10);
+            ColorToRGB(&EnvGameRoot(m_pRoot)->m_water.m_sea.m_darkColorR, c14);
             unsigned int c18 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwUnderwaterUp));
             float f1c = m_pColors->GetFloat(w, m_fSunAltitude, offsetof(EnvColorSet, m_fUnderwaterUp));
             unsigned int c20 = m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwUnderwaterDown));
@@ -2169,7 +2169,7 @@ void SEnvMgr::Update()
             EnvGameRoot(m_pRoot)->m_water.m_reflColor = c8;
         }
         m_fog.GetRange(&EnvGameRoot(m_pRoot)->m_fogAbove.start, &EnvGameRoot(m_pRoot)->m_fogAbove.end);
-        m_fog.GetEF(&EnvGameRoot(m_pRoot)->m_water.m_338, &EnvGameRoot(m_pRoot)->m_water.m_33c);
+        m_fog.GetEF(&EnvGameRoot(m_pRoot)->m_water.m_fogStart, &EnvGameRoot(m_pRoot)->m_water.m_fogEnd);
         EnvGameRoot(m_pRoot)->m_water.m_foam->m_dayColor = g_dwShipWakeColor;
         EnvGameRoot(m_pRoot)->m_water.m_foam->m_nightColor = g_dwShipWakeColor2;
     }
@@ -2183,7 +2183,7 @@ void CNSEnvMgrMsg::Serialize(CMsgStream *s)
     CEnvMsgStream *st = (CEnvMsgStream *)s;
     st->SerializeByte(&m_To.machine);
     st->SerializeShort(&m_To.id);
-    ENV_MSG_INT(m_f3d8);
+    ENV_MSG_INT(m_fStormFactor);
     ENV_MSG_INT(m_fMinWindSpeed);
     ENV_MSG_INT(m_fMaxWindSpeed);
     st->SerializeByte((unsigned char *)&m_nFog);
@@ -2213,7 +2213,7 @@ void CNSEnvMgrMsg::Serialize(CMsgStream *s)
     ENV_MSG_INT(m_vRainWind[4]);
     ENV_MSG_INT(m_nCloudsChange);
     ENV_MSG_INT(m_fClouds70);
-    ENV_MSG_INT(m_fClouds7c);
+    ENV_MSG_INT(m_fCloudsRainDarkening);
     ENV_MSG_INT(m_nCloudsCurrent);
     ENV_MSG_INT(m_fCloudsScrollU);
     ENV_MSG_INT(m_fCloudsScrollV);
@@ -2357,7 +2357,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
             }
         }
     }
-    m_p398 = obj->subObjects->FindByID(0, 0x2C913C15, 0);
+    m_pEnvData = obj->subObjects->FindByID(0, 0x2C913C15, 0);
     m_pColors = (EnvColors *)obj->subObjects->FindByID(0, ENVCOLORS_CLASSID, 0);
     UpdateMoonPhase();
     Update();
@@ -2398,7 +2398,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     }
     if (m_pClouds) {
         m_pClouds->SetWindHeading(m_fStartWindHeading);
-        m_pClouds->m_f60 = m_fStartWindSpeed;
+        m_pClouds->m_fWindSpeed = m_fStartWindSpeed;
         m_fog.GetAB(&m_pClouds->m_f74, &m_pClouds->m_f78);
         m_pClouds->m_f70 = m_fog.GetG();
         if (!m_bUseControllersWeatherData) {
@@ -2412,23 +2412,23 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     }
     if (m_pRoot) {
         m_fog.GetRange(&EnvGameRoot(m_pRoot)->m_fogAbove.start, &EnvGameRoot(m_pRoot)->m_fogAbove.end);
-        EnvGameRoot(m_pRoot)->m_820 = (float)m_nPrecipitation * 0.5f;
+        EnvGameRoot(m_pRoot)->m_precipitation = (float)m_nPrecipitation * 0.5f;
         if (m_pRain) {
-            m_pRain->m_fIntensity = EnvGameRoot(m_pRoot)->m_820;
-            m_pRain->m_fTargetIntensity = EnvGameRoot(m_pRoot)->m_820;
+            m_pRain->m_fIntensity = EnvGameRoot(m_pRoot)->m_precipitation;
+            m_pRain->m_fTargetIntensity = EnvGameRoot(m_pRoot)->m_precipitation;
         }
-        m_fog.GetEF(&EnvGameRoot(m_pRoot)->m_water.m_338, &EnvGameRoot(m_pRoot)->m_water.m_33c);
+        m_fog.GetEF(&EnvGameRoot(m_pRoot)->m_water.m_fogStart, &EnvGameRoot(m_pRoot)->m_water.m_fogEnd);
     }
     UpdateWaves(0.0f);
     EnvGameRoot(m_pRoot)->m_water.m_foam->m_enabled = m_bFoamUseSlope;
-    EnvGameRoot(m_pRoot)->m_water.m_foam->m_04 = m_fFoamIncreaseSpeed;
-    EnvGameRoot(m_pRoot)->m_water.m_foam->m_08 = m_fFoamDecreaseSpeed;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_buildUpRate = m_fFoamIncreaseSpeed;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_decreaseRate = m_fFoamDecreaseSpeed;
     EnvGameRoot(m_pRoot)->m_water.m_foam->m_minSlope = m_fFoamIncreaseAngleMin;
     EnvGameRoot(m_pRoot)->m_water.m_foam->m_maxSlope = m_fFoamIncreaseAngleMax;
     EnvGameRoot(m_pRoot)->m_water.m_foam->m_dayColor = -1;
     EnvGameRoot(m_pRoot)->m_water.m_foam->m_nightColor = -1;
-    EnvGameRoot(m_pRoot)->m_water.m_foam->m_14 = m_fFoamTextureScale;
-    EnvGameRoot(m_pRoot)->m_water.m_foam->m_18 = m_fFoamMaskTextureScale;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_textureScale = m_fFoamTextureScale;
+    EnvGameRoot(m_pRoot)->m_water.m_foam->m_maskTextureScale = m_fFoamMaskTextureScale;
     EnvGameRoot(m_pRoot)->m_water.m_foam->m_scrollSpeed = m_fFoamWindSpeed;
     EnvGameRoot(m_pRoot)->m_water.m_foam->m_fps = m_fFoamAnimationSpeed;
     EnvGameRoot(m_pRoot)->m_water.m_foam->m_wind = m_fStartWindSpeed;
@@ -2456,7 +2456,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_dShipsX = 1e+38;
     m_dShipsZ = 1e+38;
     m_bMPMode3 = false;
-    m_f3d8 = 0;
+    m_fStormFactor = 0;
     m_nShips = 0;
     return m_pSunObj && m_pMoonObj;
 }
@@ -2567,8 +2567,8 @@ void SEnvMgr::Animate(float dt)
             }
             if (m_bNetTime) {
                 m_pOwner->m_nTimeScale = m_net.m_nTimeScale;
-                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_n54 = m_net.m_nTimeScale;   // COL-27: received weather: null test
-                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_n80 = m_net.m_nTimeScale;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nTimeScale = m_net.m_nTimeScale;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_nTimeScale = m_net.m_nTimeScale;   // COL-27: received weather: null test
                 m_bNetTime = false;
             }
         }
@@ -2661,7 +2661,7 @@ void SEnvMgr::Animate(float dt)
                 FillWeatherMsg(x, z, Random32());
                 MsgNet::GetDefaultMessenger()->Post(m_pMsg, 0, 0);
             } else {
-                m_f3d8 = m_net.m_f3d8;
+                m_fStormFactor = m_net.m_fStormFactor;
                 m_fMaxWindSpeed = m_net.m_fMaxWindSpeed;
                 m_fMinWindSpeed = m_net.m_fMinWindSpeed;
                 ENV_MISSION(m_nFog) = m_net.m_nFog;
@@ -2683,7 +2683,7 @@ void SEnvMgr::Animate(float dt)
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_vCamPos[0] = m_net.m_vRainCam[0];   // COL-27: received weather: null test
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_vCamPos[1] = m_net.m_vRainCam[1];   // COL-27: received weather: null test
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_vCamPos[0] = m_net.m_vRainCam[2];   // COL-27: received weather: null test
-                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_ffa9c = m_net.m_vRainCam[3];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fTimeSinceDraw = m_net.m_vRainCam[3];   // COL-27: received weather: null test
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindSpeed = m_net.m_vRainWind[0];   // COL-27: received weather: null test
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindSpeedTarget = m_net.m_vRainWind[1];   // COL-27: received weather: null test
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindHeading = m_net.m_vRainWind[2];   // COL-27: received weather: null test
@@ -2691,7 +2691,7 @@ void SEnvMgr::Animate(float dt)
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindTimer = m_net.m_vRainWind[4];   // COL-27: received weather: null test
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nChangeToWeather = STAB_SEL(StabClamp(m_net.m_nCloudsChange, 0, 2), m_net.m_nCloudsChange);   // COL-27: received weather: null test, index 0..2
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_f70 = m_net.m_fClouds70;   // COL-27: received weather: null test
-                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_f7c = m_net.m_fClouds7c;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fRainDarkening = m_net.m_fCloudsRainDarkening;   // COL-27: received weather: null test
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nCurrentWeather = STAB_SEL(StabClamp(m_net.m_nCloudsCurrent, 0, 2), m_net.m_nCloudsCurrent);   // COL-27: received weather: null test, index 0..2
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fScrollU = m_net.m_fCloudsScrollU;   // COL-27: received weather: null test
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fScrollV = m_net.m_fCloudsScrollV;   // COL-27: received weather: null test
@@ -2776,7 +2776,7 @@ void SEnvMgr::Animate(float dt)
         if (m_fStartWindSpeed > m_fMaxWindSpeed)
             m_fStartWindSpeed = m_fMaxWindSpeed;
         if (m_pClouds)
-            m_pClouds->m_f60 = m_fStartWindSpeed;
+            m_pClouds->m_fWindSpeed = m_fStartWindSpeed;
         UpdateWaves(dt);
         EnvGameRoot(m_pRoot)->m_water.m_foam->m_scrollSpeed = m_fFoamWindSpeed;
         EnvGameRoot(m_pRoot)->m_water.m_foam->m_wind = m_fStartWindSpeed;
@@ -2814,9 +2814,9 @@ void EnvSim::Action(float dt)
         m_mgr.Update();
     m_mgr.Animate(m_nTimeScale * dt);
     if (m_mgr.m_pClouds)
-        m_mgr.m_pClouds->m_n54 = m_nTimeScale;
+        m_mgr.m_pClouds->m_nTimeScale = m_nTimeScale;
     if (m_mgr.m_pRain)
-        m_mgr.m_pRain->m_n80 = m_nTimeScale;
+        m_mgr.m_pRain->m_nTimeScale = m_nTimeScale;
 }
 
 // In-class and template members:

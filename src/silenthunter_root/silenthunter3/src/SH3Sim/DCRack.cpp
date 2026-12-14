@@ -7,7 +7,7 @@
 // charge, and at the end of each cycle a depth charge object is cloned at the rack with the
 // velocity and spin the animation's last keys give it plus the ship's own motion, and set to the
 // ordered detonation depth (amun_DepthCharge then simulates it).  A rack with the mount value
-// *m_pA4 above 0.5 (by its use, the damage level) drops at most one more charge.  In multiplayer
+// *m_pBoundDamage above 0.5 (by its use, the damage level) drops at most one more charge.  In multiplayer
 // the master announces each pattern (message 0x975) and the clients replay it, queueing drops that
 // arrive while their rack is still busy.
 #include "SimAttached.h"
@@ -20,9 +20,9 @@
 class CSimDCRackNet : public CSimNetCtl
 {
 public:
-    int m_n84;                              // +0x84
+    int m_nWaitList;                        // +0x84  the drops waiting for the rack (SSimWaitMsg)
 
-    CSimDCRackNet(CSimController *ctl) : CSimNetCtl(ctl) { m_n84 = 0; }
+    CSimDCRackNet(CSimController *ctl) : CSimNetCtl(ctl) { m_nWaitList = 0; }
     virtual ~CSimDCRackNet() { Refresh(); }           // 0x1002a8f0
     virtual unsigned int GetClassID();                                      // 0x10029ac0
     virtual bool IsKindOf(unsigned int id);                                 // 0x10029ad0
@@ -61,14 +61,14 @@ static wpn_DCRackClass s_DCRackClass;
 wpn_DCRackClass::wpn_DCRackClass()
 {
     ExportClass("wpn_DCRack", "wpn_DCRack Render Controller.", (RuntimeCategory)1000,
-        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(wpn_DCRack, m_pB0),
+        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(wpn_DCRack, m_pBarrel),
         new CListProp("ammo_storage", "The cannon's ammo storage.", (void *)offsetof(wpn_DCRack, m_pRecs), (void *)offsetof(wpn_DCRack, m_nRecs), 8,
             new CGroupProp("", "", 0,
                 new CInstanceProp("type", "object->amun_DepthCharge", "The depth charge's type.", 0,
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
                 new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),0),0)));
 }
-ENG_ASSERT_OFFSET(wpn_DCRack, m_pB0, 0xb0);
+ENG_ASSERT_OFFSET(wpn_DCRack, m_pBarrel, 0xb0);
 ENG_ASSERT_OFFSET(wpn_DCRack, m_pRecs, 0xb8);
 ENG_ASSERT_OFFSET(wpn_DCRack, m_nRecs, 0xb4);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
@@ -98,22 +98,22 @@ int wpn_DCRack::Init()
     if (CSimController::Init())
         return 1;
     Bind();
-    m_nAC = (int)target;
-    sObject *o = SimFindNamed((sObject *)target, m_pB0);
-    m_pB0 = (char *)o;
+    m_nRackObj = (int)target;
+    sObject *o = SimFindNamed((sObject *)target, m_pBarrel);
+    m_pBarrel = (char *)o;
     if (!o)
         return 1;
     if ((self = o->controllers) != 0)
         self->self = this;
-    SimForAllCtls((sObject *)m_nAC, SimStopCtls, this, 0x12, false);
+    SimForAllCtls((sObject *)m_nRackObj, SimStopCtls, this, 0x12, false);
     running = false;
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
     m_List.m_nC = (int)this;
     m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pRacks);
-    float *v = m_vC0;
+    float *v = m_vReleaseVel;
     v[0] = v[1] = v[2] = 0;
-    float *w = m_vCC;
+    float *w = m_vReleaseSpin;
     w[0] = w[1] = w[2] = 0;
     sTransform3DController *a = (sTransform3DController *)self;   // the barrel's animation (class 0x17)
     if (a) {
@@ -122,7 +122,7 @@ int wpn_DCRack::Init()
 #define KN (k->keyCount)                // the track's key count, re-read at each use
 #define KT (k->keyTimes)                // its key times
             float d = STAB_SEL(KN >= 2 ? KT[KN - 1] - KT[KN - 2] : 0.0f, KT[KN - 1] - KT[KN - 2]);   // SIM-115: a track with fewer than 2 keys
-            m_fD8 = d;
+            m_fKeyInterval = d;
             if (d != 0) {
                 float *p = (float *)k->keyValues + 3 * (KN - 1);
                 float *q = (float *)k->keyValues + 3 * (KN - 2);
@@ -173,53 +173,53 @@ void wpn_DCRack::Drop(int rec, int n, float depth)
 {
     if (((sObject *)target)->world.t[1] < 0)
         return;
-    if (m_bMaster && *m_pA4 > 0.5f)
+    if (m_bMaster && *m_pBoundDamage > 0.5f)
         return;
     if (rec < 0 || rec >= m_nRecs)
         return;
     if (running)
         Update(0);
-    *(int *)&m_fE0 = rec;
-    int max = m_pRecs[rec].m_n4;
+    *(int *)&m_fDropRec = rec;
+    int max = m_pRecs[rec].m_nLeft;
     if (n < 0)
         n = 0;
     else if (n > max)
         n = max;
-    *(int *)&m_fDC = n;
-    m_fBC = depth > 20.0f ? depth : 20.0f;
+    *(int *)&m_fChargesLeft = n;
+    m_fDepth = depth > 20.0f ? depth : 20.0f;
     if (n && !(self && self->running)) {
-        SimForAllCtls((sObject *)m_nAC, SimRunCtls, this, 0x12, false);
+        SimForAllCtls((sObject *)m_nRackObj, SimRunCtls, this, 0x12, false);
         if (SimNetMaster(this))
             m_pNet->Message(0x975, 0, 0);
     }
 }
-// Each step drops one charge of the record (m_fE0 its index, m_fDC the charges left, both ints): a
-// copy of its object at the rack, with the rack object under it, its tumble (m_vCC) and speed
-// (m_vC0) turned into the rack's parent frame plus the boat's point velocity; then the rack
+// Each step drops one charge of the record (m_fDropRec its index, m_fChargesLeft the charges left, both ints): a
+// copy of its object at the rack, with the rack object under it, its tumble (m_vReleaseSpin) and speed
+// (m_vReleaseVel) turned into the rack's parent frame plus the boat's point velocity; then the rack
 // animation runs again.  Nothing to drop: the rack's controllers stop.
 // FUNCTION: SH3SIM 0x1000f1d0
 void wpn_DCRack::Update(float dt)
 {
-    if (!*(int *)&m_fDC) {
-        SimForAllCtls((sObject *)m_nAC, SimStopCtls, this, 0x12, false);
+    if (!*(int *)&m_fChargesLeft) {
+        SimForAllCtls((sObject *)m_nRackObj, SimStopCtls, this, 0x12, false);
         running = false;
         return;
     }
     if (!((sController *)m_Link.m_pTarget)->target)
         return;
-    SDCRackRec *r = &m_pRecs[*(int *)&m_fE0];
-    sObject *proto = (sObject *)r->m_n0;
+    SDCRackRec *r = &m_pRecs[*(int *)&m_fDropRec];
+    sObject *proto = (sObject *)r->m_nProto;
     if (proto) {
-        r->m_n4--;
+        r->m_nLeft--;
         CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;
         sObject *parent = ((sObject *)u->target)->parent;
         sObject *o = (sObject *)proto->Clone();
         o->RecCloneSubHierarchy(proto);
         o->ChangeParent(parent, false);
         o->UpdateMatrix(1);
-        o->local = ((sObject *)m_pB0)->world;
+        o->local = ((sObject *)m_pBarrel)->world;
         o->local.flag = true;
-        sObject *a = (sObject *)m_pB0;
+        sObject *a = (sObject *)m_pBarrel;
         sObject *c;
         if (!a)
             c = 0;
@@ -233,9 +233,9 @@ void wpn_DCRack::Update(float dt)
         c->local.Init(true, true);
         o->UpdateMatrix(1);
         amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(o, 0x30022BA9, 0); STAB_DO(if (!dc) goto stab_nodc)   // SIM-115: a charge object without its controller
-        SimMulM3(dc->m_vE0, *(SSimMat3 *)&((sObject *)m_pB0)->parent->world, m_vCC);
+        SimMulM3(dc->m_vSpin, *(SSimMat3 *)&((sObject *)m_pBarrel)->parent->world, m_vReleaseSpin);
         float *vel = dc->m_vVel;
-        SimMulM3(vel, *(SSimMat3 *)&((sObject *)m_pB0)->parent->world, m_vC0);
+        SimMulM3(vel, *(SSimMat3 *)&((sObject *)m_pBarrel)->parent->world, m_vReleaseVel);
         float v[3];
         v[0] = o->local.t[0] * 10.0f;
         v[1] = o->local.t[1] * 10.0f;
@@ -245,13 +245,13 @@ void wpn_DCRack::Update(float dt)
         vel[0] += v[0] * 0.1f;
         vel[1] += v[1] * 0.1f;
         vel[2] += v[2] * 0.1f;
-        dc->m_fDetonateDepth = m_fBC;
+        dc->m_fDetonateDepth = m_fDepth;
         dc->m_Link.Set(m_Link.m_pTarget);
         dc->m_bMaster = m_bMaster;
     }
-    STAB_DO(stab_nodc:) if (*m_pA4 > 0.5f)   // SIM-115
-        *(int *)&m_fDC = 1;
-    running = --*(int *)&m_fDC == 0;
+    STAB_DO(stab_nodc:) if (*m_pBoundDamage > 0.5f)   // SIM-115
+        *(int *)&m_fChargesLeft = 1;
+    running = --*(int *)&m_fChargesLeft == 0;
     if (!running && m_bMaster && m_pNet)
         m_pNet->Message(0x975, 0, 0);
     if (self) {
@@ -262,16 +262,16 @@ void wpn_DCRack::Update(float dt)
 
 // ---------------------------------------------------------------- CSimDCRackNet
 // Its members are TU 30's (SimNet.cpp range 0x10029ac0-0x10029aff, 0x1002a8d0-0x1002ad8f); written
-// here, where the class is declared.  m_n84 is the head of a list of received
-// drops that wait for the rack (SSimAutoList records, m_nC the message).
+// here, where the class is declared.  m_nWaitList is the head of a list of received
+// drops that wait for the rack (SSimAutoList records, m_nMsg the message).
 
 // SimSerIntI: Sim/SimSer.h.
 
 // SSimAutoList put into a list at once.
 struct SSimWaitMsg : public sAutoList
 {
-    int m_nC;
-    SSimWaitMsg(sAutoList **l, CSimMsg *m) : sAutoList(l) { m_nC = (int)m; }
+    int m_nMsg;
+    SSimWaitMsg(sAutoList **l, CSimMsg *m) : sAutoList(l) { m_nMsg = (int)m; }
 };
 
 // The compiler-generated members: the ??_G calls the dtor, which empties the wait list (Refresh's loop)
@@ -298,8 +298,8 @@ bool CSimDCRackNet::IsKindOf(unsigned int id)
 // FUNCTION: SH3SIM 0x1002a8d0
 void CSimDCRackNet::Refresh()
 {
-    while (m_n84)
-        delete (SSimAutoList *)m_n84;
+    while (m_nWaitList)
+        delete (SSimAutoList *)m_nWaitList;
 }
 
 // FUNCTION: SH3SIM 0x1002a970
@@ -308,8 +308,8 @@ int CSimDCRackNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     if (msg == 0x975) {
         wpn_DCRack *r = (wpn_DCRack *)m_pCtl;
         sDCRackFireMsg *m = new sDCRackFireMsg(false);
-        m->m_b38 = *(bool *)&r->m_fE0;
-        m->m_n3C = *(int *)&r->m_fBC;
+        m->m_nRec = *(bool *)&r->m_fDropRec;
+        m->m_nDepth = *(int *)&r->m_fDepth;
         SSimID id = m_ID;
         m->m_To.id = id.id;
         m->m_To.machine = id.machine;
@@ -324,12 +324,12 @@ int CSimDCRackNet::OnNetMessage(CSimMsg *msg)
 {
     if (msg->GetObjectType() == 0x975) {
         wpn_DCRack *r = (wpn_DCRack *)m_pCtl;
-        if (!*(int *)&r->m_fDC) {
-            r->Drop(*(signed char *)&((sDCRackFireMsg *)msg)->m_b38, 1, *(float *)&((sDCRackFireMsg *)msg)->m_n3C);
+        if (!*(int *)&r->m_fChargesLeft) {
+            r->Drop(*(signed char *)&((sDCRackFireMsg *)msg)->m_nRec, 1, *(float *)&((sDCRackFireMsg *)msg)->m_nDepth);
             return 1;
         }
         *((unsigned char *)msg + 8) = 1;
-        new SSimWaitMsg((sAutoList **)&m_n84, msg);
+        new SSimWaitMsg((sAutoList **)&m_nWaitList, msg);
         return 1;
     }
     return CSimNetCtl::OnNetMessage(msg);
@@ -339,11 +339,11 @@ int CSimDCRackNet::OnNetMessage(CSimMsg *msg)
 void CSimDCRackNet::Action(float)
 {
     wpn_DCRack *r = (wpn_DCRack *)m_pCtl;
-    if (!r->m_bMaster && m_n84 && !*(int *)&r->m_fDC) {
-        CSimMsg *msg = (CSimMsg *)((SSimAutoList *)m_n84)->m_nC;
+    if (!r->m_bMaster && m_nWaitList && !*(int *)&r->m_fChargesLeft) {
+        CSimMsg *msg = (CSimMsg *)((SSimAutoList *)m_nWaitList)->m_nC;
         OnNetMessage(msg);
-        if (m_n84)
-            delete (SSimAutoList *)m_n84;
+        if (m_nWaitList)
+            delete (SSimAutoList *)m_nWaitList;
         if (msg)
             delete msg;
     }
@@ -354,8 +354,8 @@ void CSimDCRackNet::SerializeState(CMsgStream *s)
 {
     wpn_DCRack *r = (wpn_DCRack *)m_pCtl;
     for (int i = 0; i < r->m_nRecs; i++)
-        SimSerIntI(s, &r->m_pRecs[i].m_n4);
-    SimSerIntI(s, &r->m_fBC);
-    SimSerIntI(s, &r->m_fDC);
-    SimSerIntI(s, &r->m_fE0); STAB_DO(if (!s->writing && (*(int *)&r->m_fE0 < 0 || *(int *)&r->m_fE0 >= r->m_nRecs)) { *(int *)&r->m_fE0 = 0; if (!r->m_nRecs) *(int *)&r->m_fDC = 0; })   // SIM-107: record index from the stream
+        SimSerIntI(s, &r->m_pRecs[i].m_nLeft);
+    SimSerIntI(s, &r->m_fDepth);
+    SimSerIntI(s, &r->m_fChargesLeft);
+    SimSerIntI(s, &r->m_fDropRec); STAB_DO(if (!s->writing && (*(int *)&r->m_fDropRec < 0 || *(int *)&r->m_fDropRec >= r->m_nRecs)) { *(int *)&r->m_fDropRec = 0; if (!r->m_nRecs) *(int *)&r->m_fChargesLeft = 0; })   // SIM-107: record index from the stream
 }

@@ -27,9 +27,9 @@ void CPageLogs::SaveScrollOrigin()
         *(int*)((char*)m_buttons[i] + 0x100) = -1;
     }
     m_120 = FindByID(0x06000008, NULL, false);
-    m_124 = FindByID(0x06000007, NULL, false);
-    m_128 = FindByID(0x0600000a, NULL, false);
-    m_128->m_state = 0;
+    m_backButton = FindByID(0x06000007, NULL, false);
+    m_backHighlight = FindByID(0x0600000a, NULL, false);
+    m_backHighlight->m_state = 0;
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -48,7 +48,7 @@ int CPageLogs::Message(int msg, unsigned int id, unsigned int p)
                     ((MenuStatBmpArray*)m_buttons[j])->m_current = -1;
                 for (j = i + 1; j < 6; j++)
                     ((MenuStatBmpArray*)m_buttons[j])->m_current = -1;
-                m_128->m_state = 0;
+                m_backHighlight->m_state = 0;
             } else if (id - 0x6000009 == 0) {
                 ((MenuStatBmpArray*)m_buttons[0])->m_current = -1;
                 ((MenuStatBmpArray*)m_buttons[1])->m_current = -1;
@@ -56,12 +56,12 @@ int CPageLogs::Message(int msg, unsigned int id, unsigned int p)
                 ((MenuStatBmpArray*)m_buttons[3])->m_current = -1;
                 ((MenuStatBmpArray*)m_buttons[4])->m_current = -1;
                 ((MenuStatBmpArray*)m_buttons[5])->m_current = -1;
-                m_128->m_state = 0;
+                m_backHighlight->m_state = 0;
             } else if (id - 0x6000007 == 0) {
-                m_128->m_state = 1;
+                m_backHighlight->m_state = 1;
                 float x, y;
-                m_124->GetAbsPos(&x, &y);
-                m_128->MoveTo(x - 2.0f, y + 2.0f, m_124->m_w + 4.0f, m_124->m_h + 4.0f, 0);
+                m_backButton->GetAbsPos(&x, &y);
+                m_backHighlight->MoveTo(x - 2.0f, y + 2.0f, m_backButton->m_w + 4.0f, m_backButton->m_h + 4.0f, 0);
             }
         }
         break;
@@ -104,7 +104,7 @@ int CPageLogs::Message(int msg, unsigned int id, unsigned int p)
 void CPageLogs::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x06000000;
+    g_pGame->m_returnPage = 0x06000000;
     (*(MenuItem**)((char*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0) + 0x108))->m_state = 0;
     if (g_pGame->m_sim->m_gameInfo->m_crtPort == -1) {
         m_buttons[2]->m_focusable = 0;

@@ -34,7 +34,7 @@ public:
     bool m_bManualSpeed;        // +34 manual mode: bow-tube salvos (SetManualMode); also blocks the auto-lock;
                                 //     FireTorpedo fires every selected tube, fanned
     int m_nTubeData[9];         // +38 [0] current salvo 1..8, [1..8] tube masks of the salvos
-    float m_f5c;                // +5c 0.0873 (5 degrees in radians) at start; settable in manual mode (the spread
+    float m_fSpreadAngle;       // +5c 0.0873 (5 degrees in radians) at start; settable in manual mode (the spread
                                 //     angle of a salvo)
     union {
         // The values from +60 are also read as an indexed array: NavMap's DrawAttackView (0x4a7190) and
@@ -45,7 +45,7 @@ public:
             float m_fObsRange;      // +64
             float m_fObsAoB;        // +68 observed angle on the bow
             float m_fObsSpeed;      // +6c
-            float m_f70;            // +70 value being edited
+            float m_fEditValue;     // +70 value being edited
             float m_fBearing;       // +74 solution inputs
             float m_fRange;         // +78 500 m at start
             float m_fAoB;           // +7c -180..180

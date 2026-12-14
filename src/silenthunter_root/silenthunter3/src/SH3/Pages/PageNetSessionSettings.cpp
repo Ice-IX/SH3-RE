@@ -27,15 +27,15 @@ int CPageNetSessionSettings::Message(int msg, unsigned int a, unsigned int b)
         switch (a) {
         case 0x57000019: {
             CNetSettings& net = g_pGame->m_net;
-            net.m_3c = 0;
+            net.m_sessionType = 0;
             net.m_25[0] = 0;
             strcpy(net.m_maxPlayers, "8");
-            net.m_40[0] = 1;
-            net.m_40[1] = 1;
-            net.m_40[2] = 1;
-            net.m_40[3] = 1;
-            net.m_40[4] = 1;
-            net.m_45[0] = 0;
+            net.m_options[0] = 1;
+            net.m_options[1] = 1;
+            net.m_options[2] = 1;
+            net.m_options[3] = 1;
+            net.m_options[4] = 1;
+            net.m_missionFile[0] = 0;
             net.LoadPort();
             break;
         }
@@ -43,7 +43,7 @@ int CPageNetSessionSettings::Message(int msg, unsigned int a, unsigned int b)
             Open(m_escPage, 0);
             break;
         case 0x57000023:
-            Open(g_pGame->m_net.m_3c ? 0x59000000 : 0x58000000, 0);
+            Open(g_pGame->m_net.m_sessionType ? 0x59000000 : 0x58000000, 0);
             break;
         }
     }
@@ -56,13 +56,13 @@ int CPageNetSessionSettings::Message(int msg, unsigned int a, unsigned int b)
 void CPageNetSessionSettings::SaveScrollOrigin()
 {
     CNetSettings* net = &g_pGame->m_net;
-    STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000005, 0, 0)) t->m_100 = (int)s_editDigits) STAB_ORIG(((MenuEditBox*)FindByID(0x57000005, 0, 0))->m_100 = (int)s_editDigits)   // GB-15 (the same ids are tested below)
+    STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000005, 0, 0)) t->m_charset = (int)s_editDigits) STAB_ORIG(((MenuEditBox*)FindByID(0x57000005, 0, 0))->m_charset = (int)s_editDigits)   // GB-15 (the same ids are tested below)
     MenuEditBox* edit = (MenuEditBox*)FindByID(0x57000002, 0, 0);
     if (edit)
         edit->SetBuffer(net->m_serverName, 0x21);
     MenuListBox* list = (MenuListBox*)FindByID(0x57000018, 0, 0);
     if (list)
-        new CListBinder((MenuHorizListBox*)list, s_sessionType, 2, &net->m_3c);
+        new CListBinder((MenuHorizListBox*)list, s_sessionType, 2, &net->m_sessionType);
     edit = (MenuEditBox*)FindByID(0x57000001, 0, 0);
     if (edit)
         edit->SetBuffer(net->m_25, 0x11);
@@ -71,19 +71,19 @@ void CPageNetSessionSettings::SaveScrollOrigin()
         edit->SetBuffer(net->m_maxPlayers, 3);
     list = (MenuListBox*)FindByID(0x5700000c, 0, 0);
     if (list)
-        new CListBinder((MenuHorizListBox*)list, s_difficulty, 4, &net->m_40[0]);
+        new CListBinder((MenuHorizListBox*)list, s_difficulty, 4, &net->m_options[0]);
     list = (MenuListBox*)FindByID(0x5700000e, 0, 0);
     if (list)
-        new CListBinder((MenuHorizListBox*)list, s_visibility, 2, &net->m_40[1]);
+        new CListBinder((MenuHorizListBox*)list, s_visibility, 2, &net->m_options[1]);
     list = (MenuListBox*)FindByID(0x5700000f, 0, 0);
     if (list)
-        new CListBinder((MenuHorizListBox*)list, s_offOn, 2, &net->m_40[2]);
+        new CListBinder((MenuHorizListBox*)list, s_offOn, 2, &net->m_options[2]);
     list = (MenuListBox*)FindByID(0x57000010, 0, 0);
     if (list)
-        new CListBinder((MenuHorizListBox*)list, s_offOn, 2, &net->m_40[3]);
+        new CListBinder((MenuHorizListBox*)list, s_offOn, 2, &net->m_options[3]);
     list = (MenuListBox*)FindByID(0x57000011, 0, 0);
     if (list)
-        new CListBinder((MenuHorizListBox*)list, s_offOn, 2, &net->m_40[4]);
+        new CListBinder((MenuHorizListBox*)list, s_offOn, 2, &net->m_options[4]);
     STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000001, 0, 0)) t->m_111 = true) STAB_ORIG(((MenuEditBox*)FindByID(0x57000001, 0, 0))->m_111 = true)   // GB-15
     MenuGroup::SaveScrollOrigin();
 }

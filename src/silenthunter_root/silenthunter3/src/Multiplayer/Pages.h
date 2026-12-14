@@ -23,7 +23,7 @@ struct SPagePlayer
     bool m_bLeft;               // +0x23
     bool m_b24;                 // +0x24
     char _pad25[3];
-    int  m_n28;                 // +0x28
+    int  m_nPing;               // +0x28
     int  m_nId;                 // +0x2C
     int  m_nOwner;              // +0x30
 
@@ -52,24 +52,24 @@ public:
     ~CPageRecord();
     bool Format();                                          // 0x1000bf30
     bool Parse();                                           // 0x1000bf70
-    int GetPort() { return m_n19C ? m_n19C : 0x4970; }      // 0x4970: the default game port
+    int GetPort() { return m_nPort ? m_nPort : 0x4970; }      // 0x4970: the default game port
 
     char m_szName[0x21];        // +0x000
     char m_szDesc[0x80];        // +0x021 ("%u %d %d $%s$%s$")
-    char m_szA1[0x81];          // +0x0A1
+    char m_szAddress[0x81];     // +0x0A1 the host address (CSession::m_Version, Connect's address)
     char m_szPassword[0x11];    // +0x122
     char m_sz133[0x40];         // +0x133
-    char m_sz173[0x10];         // +0x173
-    bool m_b183;                // +0x183
-    int  m_n184;                // +0x184
+    char m_szHostName[0x10];    // +0x173 the host player's name (Connect's player name, SRemoteSession::m_szHost)
+    bool m_bBadDesc;            // +0x183 the description did not parse
+    int  m_nFlags;              // +0x184
     int  m_nMaxPlayers;         // +0x188
     unsigned int m_n18C;        // +0x18C
     bool m_b190;                // +0x190
     bool m_b191;                // +0x191
-    int  m_n194;                // +0x194
-    int  m_n198;                // +0x198
-    int  m_n19C;                // +0x19C
-    int  m_n1A0;                // +0x1A0
+    int  m_nGameMode;           // +0x194 SGameData::m_nMode
+    int  m_nGameType;           // +0x198 SGameData::m_nType
+    int  m_nPort;               // +0x19C the game port (0: GetPort's default)
+    int  m_nPing;               // +0x1A0
     int  m_nId;                 // +0x1A4
 };
 

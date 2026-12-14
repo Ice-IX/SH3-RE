@@ -16,7 +16,7 @@ public:
     MenuItem* m_108;                // +0x108  0x12000009
     MenuItem* m_date;               // +0x10c  0x1200000c
     MenuItem* m_medals[6];          // +0x110  0x12000003..0x12000008
-    MenuItem* m_128;                // +0x128  0x1200000a
-    MenuItem* m_12c;                // +0x12c  0x1200000b
+    MenuItem* m_backButton;         // +0x128  0x1200000a
+    MenuItem* m_backHighlight;      // +0x12c  0x1200000b
     char m_dateText[0x34];          // +0x130
 };

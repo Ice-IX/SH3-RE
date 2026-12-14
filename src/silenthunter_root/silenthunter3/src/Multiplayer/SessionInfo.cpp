@@ -101,8 +101,8 @@ short CSession::Set(SGSSessionInfo *info)
     strcpy(m_Info, info->m_Game);
     m_nPort = info->m_nPort;
     m_nPing = info->m_n4C;
-    m_bStarted = info->m_b61;
-    m_bLocked = info->m_b60;
+    m_bStarted = info->m_bLocked;
+    m_bLocked = info->m_bPassword;
     m_nFlags = info->m_nCountA;
     m_nMaxPlayers = info->m_nMaxPlayers;
     m_nMode = info->m_nCountB;
@@ -125,7 +125,7 @@ void CSessionDesc::Clear()
     m_n1B0 = 0;
     m_n1B4 = 0;
     m_nState = 0;
-    m_n1BC = 0;
+    m_nStartTime = 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000aa10

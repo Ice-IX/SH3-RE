@@ -93,7 +93,7 @@ void CCameraEffects::Action(float dt)
         m_nEffect = 0;
     }
     if (m_bEnabled) {
-        CamScene(cam)->m_900 = m_nEffect;
+        CamScene(cam)->m_postEffectMode = m_nEffect;
         switch (m_nEffect) {
         case 1:
             CamScene(cam)->m_postEffect = m_fTime / m_fDropsDuration; break;
@@ -151,18 +151,18 @@ void CCameraGlareEffect::Action(float dt)
                 *(int *)&m_fGlare = 0x80800000;
         }
         if (m_fGlare < 0.0f) {
-            CamScene(cam)->m_900 = m_nSaved;
+            CamScene(cam)->m_postEffectMode = m_nSaved;
             CamScene(cam)->m_postEffect = 0;
             m_fGlare = 0;
             return;
         }
-        if (m_fGlare > 0.0f && CamScene(cam)->m_900 == 0) {
+        if (m_fGlare > 0.0f && CamScene(cam)->m_postEffectMode == 0) {
             m_nSaved = 0;
             float f = m_fGlare * 0.33333334f;
             if (1.0f < f)
                 f = 1.0f;
             CamScene(cam)->m_postEffect = f;
-            CamScene(cam)->m_900 = 3;
+            CamScene(cam)->m_postEffectMode = 3;
         }
     }
 }

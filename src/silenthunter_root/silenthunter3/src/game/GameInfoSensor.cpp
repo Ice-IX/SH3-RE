@@ -138,12 +138,12 @@ void CGameInfoMonitoringSensors::SetDetected()
 }
 
 // Per frame: find the unit's sensors node once, look for its detection of the player, set the
-// flags.  For submarine-type units also: a new fight commander (or one with guns, m_pD8->m_pWeapons) is recorded in
+// flags.  For submarine-type units also: a new fight commander (or one with guns, m_pArmament->m_pWeapons) is recorded in
 // CGameInfo, and the "active" state requires sensor 3 within its maximum range.
 // FUNCTION: SH3 0x00500f00
 void CGameInfoMonitoringSensors::Action(float dt)
 {
-    if (!target || !m_sim || m_sim->m_gameInfo->m_1fea58 >= 0x4e)
+    if (!target || !m_sim || m_sim->m_gameInfo->m_reportState >= 0x4e)
         return;
     if (!m_found)
     {
@@ -161,7 +161,7 @@ void CGameInfoMonitoringSensors::Action(float dt)
 
     if (m_isSub)
     {
-        if (!m_sensors->m_pD8->m_pWeapons)
+        if (!m_sensors->m_pArmament->m_pWeapons)
         {
             CGameInfo *gi = m_sim->m_gameInfo;
             if (!gi->m_1feac4 || (cmdr_AIFight *)gi->m_1feac4 != m_sensors)
@@ -187,9 +187,9 @@ void CGameInfoMonitoringSensors::Action(float dt)
     else
         m_detected = d->m_cFlags & 1;
 
-    if (m_detected || ((d->m_cFlags & 0x10 || d->m_f10 != 0.0f) && (d->m_n18 & 0xd)))
+    if (m_detected || ((d->m_cFlags & 0x10 || d->m_fUnseenTime != 0.0f) && (d->m_nLastFlags & 0xd)))
         SetDetected();
-    if (m_active || ((d->m_cFlags & 0x10 || d->m_f10 != 0.0f) && (d->m_n18 & 8)))
+    if (m_active || ((d->m_cFlags & 0x10 || d->m_fUnseenTime != 0.0f) && (d->m_nLastFlags & 8)))
     {
         m_sim->m_gameInfo->m_1fea94 = true;
         m_sim->m_gameInfo->m_1fead0 = true;
@@ -260,7 +260,7 @@ void CGameInfoTorpedo::Action(float dt)
     m_time += dt;
     if (g_pMonitorSim)
     {
-        if (g_pMonitorSim->m_gameInfo->m_1fea58 >= 0x4e)
+        if (g_pMonitorSim->m_gameInfo->m_reportState >= 0x4e)
             return;
         if (TargetRange(target) <= 0.0f && m_counted)
         {

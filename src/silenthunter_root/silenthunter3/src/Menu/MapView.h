@@ -64,24 +64,24 @@ public:
     int m_id;                           // +0x08
     float m_x, m_y;                     // +0x0c
     float m_w, m_h;                     // +0x14 viewport
-    float m_1c, m_20, m_24, m_28;       // +0x1c
+    float m_majorX, m_majorY, m_minorX, m_minorY; // +0x1c "MajorSqrs", "MinorSqrs"
     int m_width;                        // +0x2c
-    float m_30, m_34;                   // +0x30
+    float m_marginX, m_marginY;         // +0x30 the margins centring the grid in the viewport
     float m_scrLeft, m_scrTop, m_scrRight, m_scrBottom;         // +0x38 screen rect
     float m_mapLeft, m_mapTop, m_mapRight, m_mapBottom;         // +0x48 map rect
-    double m_58, m_60;                  // +0x58
+    double m_centerX, m_centerZ;        // +0x58 the view centre
     int m_zoom;                         // +0x68
     int m_nZooms;                       // +0x6c
     int* m_zooms;                       // +0x70
     int m_defZoom;                      // +0x74
-    int m_78, m_7c, m_80, m_84, m_88;   // +0x78
+    int m_symbolZoom, m_groupsZoom, m_cityZoom, m_kriegZoom, m_harborZoom; // +0x78 zoom indices of "SymbolZoom" .. "HarborZoom"
     float m_offX, m_offY;               // +0x8c map -> screen
     float m_scaleX, m_scaleY;           // +0x94
     float m_sOffX, m_sOffY;             // +0x9c screen -> map
     float m_sScaleX, m_sScaleY;         // +0xa4
-    bool m_ac;                          // +0xac
-    bool m_ad;                          // +0xad
-    float m_b0, m_b4;                   // +0xb0
+    bool m_noTool;                      // +0xac no map tool active
+    bool m_plotCourse;                  // +0xad CMD_Plot_course pending
+    float m_scrollX, m_scrollY;         // +0xb0 scroll speed for the next Action (px/s)
     CDrawing* m_drawing;                // +0xb8
     void FreeDrawing() { delete m_drawing; }   // the destructor's delete as an in-class inline (name is ours); same code in ~CMapView
     CDrawingLayer* m_bgLayer;           // +0xbc "Background"

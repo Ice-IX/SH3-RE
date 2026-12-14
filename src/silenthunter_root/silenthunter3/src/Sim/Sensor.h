@@ -27,7 +27,7 @@ public:
     float m_fMaxElevation;                  // +0xCC  "MaxElevation" 180 (after Init cos(MinElevation))
     float m_fMinSurface;                    // +0xD0  "MinSurface" (m2 of target area)
     float m_fSensitivity;                   // +0xD4  "Sensitivity" (0..1]; 0: Sim.cfg's
-    bool  m_bD8;                            // +0xD8  true by default: switched on (sh3.exe's map arcs and radar warning test it)
+    bool  m_bSwitchedOn;                    // +0xD8  true by default: switched on (sh3.exe's map arcs and radar warning test it)
 
     obj_Sensor(sRuntimeInstance **list, sObject *owner);   // 0x1002fdf0 (Sensor.cpp)
     obj_Sensor(obj_Sensor &other) : CSimAttached(other)
@@ -43,7 +43,7 @@ public:
         m_fMaxElevation = other.m_fMaxElevation;
         m_fMinSurface = other.m_fMinSurface;
         m_fSensitivity = other.m_fSensitivity;
-        m_bD8 = other.m_bD8;
+        m_bSwitchedOn = other.m_bSwitchedOn;
 #ifdef SH3SIM_CP     // stiebler.shallow_water_asdic: MinSurface for the sea depth (CPSim.cpp)
         if (g_cpSim)
             CPSimAsdic(&m_fMinSurface, &other.m_fMinSurface);

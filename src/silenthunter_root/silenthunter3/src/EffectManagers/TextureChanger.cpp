@@ -20,7 +20,7 @@ void CTextureChanger::Action(float dt)
         Trace("WARNING: A texture changer is assigned on object %s with no materials\n", obj->name);
     obj = (sObject *)target;
     Remove();
-    Link((sAutoList **)&obj->_unk_0xa0);
+    Link((sAutoList **)&obj->renderControllers);
     m_bFlag = true;
 }
 

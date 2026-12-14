@@ -354,14 +354,14 @@ void ReloadCareerState()
     RECS.m_warshipsTotalShipsSunk = 0;
     strcpy(RECS.m_name, g_PlayerName);
     RECS.m_rank = g_PlayerRank;
-    RECS.m_14c[0] = 0;
-    RECS.m_14c[1] = 0;
-    RECS.m_14c[2] = 0;
-    RECS.m_14c[3] = 0;
-    RECS.m_14c[4] = 0;
-    RECS.m_14c[5] = 0;
-    RECS.m_164 = 0;
-    RECS.m_168 = 0;
+    RECS.m_startCrtDate[0] = 0;
+    RECS.m_startCrtDate[1] = 0;
+    RECS.m_startCrtDate[2] = 0;
+    RECS.m_startCrtDate[3] = 0;
+    RECS.m_startCrtDate[4] = 0;
+    RECS.m_startCrtDate[5] = 0;
+    RECS.m_crtFlotilla = 0;
+    RECS.m_crtBase = 0;
     RECS.m_patrolCraftSunk = 0;
     RECS.m_corvetteSunk = 0;
     RECS.m_frigateSunk = 0;
@@ -376,25 +376,25 @@ void ReloadCareerState()
     RECS.m_battleShipSunk = 0;
     RECS.m_mineLayingShipSunk = 0;
     RECS.m_auxiliaryCruiserSunk = 0;
-    RECS.m_1b8 = 0;
-    RECS.m_1bc = 0;
-    RECS.m_1c0 = 0;
+    RECS.m_offDead = 0;
+    RECS.m_poDead = 0;
+    RECS.m_seamenDead = 0;
     RECS.m_planesDownNb = 0;
     for (int t = 0; t < 10; t++)
         RECS.m_flotillas[t].m_flotilla = 0;
     int n = 0;
     for (int i = 0; i < GIC()->m_curPatrol; i++) {
         if (i == 0) {
-            RECS.m_14c[0] = PATS(0).m_startMonth;
-            RECS.m_14c[1] = PATS(0).m_startDay;
-            RECS.m_14c[2] = PATS(0).m_startYear;
+            RECS.m_startCrtDate[0] = PATS(0).m_startMonth;
+            RECS.m_startCrtDate[1] = PATS(0).m_startDay;
+            RECS.m_startCrtDate[2] = PATS(0).m_startYear;
         }
         if (i == GIC()->m_curPatrol - 1) {
-            RECS.m_14c[3] = PATS(i).m_endMonth;
-            RECS.m_14c[4] = PATS(i).m_endDay;
-            RECS.m_14c[5] = PATS(i).m_endYear;
-            RECS.m_164 = PATS(i).m_flotilla;
-            RECS.m_168 = PATS(i).m_endLocation;
+            RECS.m_startCrtDate[3] = PATS(i).m_endMonth;
+            RECS.m_startCrtDate[4] = PATS(i).m_endDay;
+            RECS.m_startCrtDate[5] = PATS(i).m_endYear;
+            RECS.m_crtFlotilla = PATS(i).m_flotilla;
+            RECS.m_crtBase = PATS(i).m_endLocation;
         }
         RECS.m_tonnageSunk += PATS(i).m_tonnage;
         RECS.m_merchantTotalTonnage += PATS(i).m_merchantTonnageSunk;
@@ -402,27 +402,27 @@ void ReloadCareerState()
         RECS.m_shipsSunkNb += PATS(i).m_kills;
         RECS.m_merchantTotalShipsSunk += PATS(i).m_merchantShipsSunkNb;
         RECS.m_warshipsTotalShipsSunk += PATS(i).m_warShipsSunkNb;
-        RECS.m_patrolCraftSunk += PATS(i).m_088[0];
-        RECS.m_corvetteSunk += PATS(i).m_088[1];
-        RECS.m_frigateSunk += PATS(i).m_088[2];
-        RECS.m_destroyerEscortSunk += PATS(i).m_088[3];
-        RECS.m_destroyerSunk += PATS(i).m_088[4];
-        RECS.m_mineSweeperSunk += PATS(i).m_088[5];
-        RECS.m_lightCruiserSunk += PATS(i).m_088[6];
-        RECS.m_heavyCruiserSunk += PATS(i).m_088[7];
-        RECS.m_escortCarrierSunk += PATS(i).m_088[8];
-        RECS.m_aircraftCarrierSunk += PATS(i).m_088[9];
-        RECS.m_battleCruiserSunk += PATS(i).m_088[10];
-        RECS.m_battleShipSunk += PATS(i).m_088[11];
-        RECS.m_mineLayingShipSunk += PATS(i).m_088[12];
-        RECS.m_auxiliaryCruiserSunk += PATS(i).m_088[13];
-        RECS.m_planesDownNb += PATS(i).m_5f00[0];
-        RECS.m_1b8 += PATS(i).m_5f00[1];
-        RECS.m_1bc += PATS(i).m_5f00[2];
-        RECS.m_1c0 += PATS(i).m_5f00[3];
+        RECS.m_patrolCraftSunk += PATS(i).m_warShipsSunkByClass[0];
+        RECS.m_corvetteSunk += PATS(i).m_warShipsSunkByClass[1];
+        RECS.m_frigateSunk += PATS(i).m_warShipsSunkByClass[2];
+        RECS.m_destroyerEscortSunk += PATS(i).m_warShipsSunkByClass[3];
+        RECS.m_destroyerSunk += PATS(i).m_warShipsSunkByClass[4];
+        RECS.m_mineSweeperSunk += PATS(i).m_warShipsSunkByClass[5];
+        RECS.m_lightCruiserSunk += PATS(i).m_warShipsSunkByClass[6];
+        RECS.m_heavyCruiserSunk += PATS(i).m_warShipsSunkByClass[7];
+        RECS.m_escortCarrierSunk += PATS(i).m_warShipsSunkByClass[8];
+        RECS.m_aircraftCarrierSunk += PATS(i).m_warShipsSunkByClass[9];
+        RECS.m_battleCruiserSunk += PATS(i).m_warShipsSunkByClass[10];
+        RECS.m_battleShipSunk += PATS(i).m_warShipsSunkByClass[11];
+        RECS.m_mineLayingShipSunk += PATS(i).m_warShipsSunkByClass[12];
+        RECS.m_auxiliaryCruiserSunk += PATS(i).m_warShipsSunkByClass[13];
+        RECS.m_planesDownNb += PATS(i).m_planesDownAndCasualties[0];
+        RECS.m_offDead += PATS(i).m_planesDownAndCasualties[1];
+        RECS.m_poDead += PATS(i).m_planesDownAndCasualties[2];
+        RECS.m_seamenDead += PATS(i).m_planesDownAndCasualties[3];
         int j;
         // SH3A-09 (B, FixCareerFlotillaList): scan the n entries found so far, not i entries (from the
-        // 15th patrol on j ran past m_flotillas[10] into m_164, the last patrol's flotilla).
+        // 15th patrol on j ran past m_flotillas[10] into m_crtFlotilla, the last patrol's flotilla).
         int jEnd = STAB_FIX_SEL(FixCareerFlotillaList, n, i);
         for (j = 0; j < jEnd; j++)
             if (RECS.m_flotillas[j].m_flotilla == PATS(i).m_flotilla)
@@ -450,8 +450,8 @@ void ReloadCareerState()
     RECS.m_nbFlot = n;
     RECS.m_renown = g_PlayerRenown;
     RECS.m_experience = g_playerExperience;
-    RECS.m_1c4 = g_CampaignMode;
-    RECS.m_1c8 = g_subVersion;
+    RECS.m_subType = g_CampaignMode;
+    RECS.m_subVersion = g_subVersion;
     for (int e = 0; e < 2; e++)
         strcpy(RECS.m_e0[e], GIC()->m_e0[e]);
     RECS.m_z01[0] = GIC()->m_coningTower;
@@ -461,8 +461,8 @@ void ReloadCareerState()
         RECS.m_upg[u] = GIC()->m_upgrades[u];
     for (int v = 10; v < 12; v++)
         RECS.m_3cc[7 + v] = GIC()->m_upgrades[v];
-    RECS.m_170 = GIC()->m_departurePointLong;
-    RECS.m_178 = GIC()->m_departurePointLat;
+    RECS.m_departurePointLong = GIC()->m_departurePointLong;
+    RECS.m_departurePointLat = GIC()->m_departurePointLat;
     RECS.m_departurePointHeading = GIC()->m_departurePointHeading;
     StoreTubeConfig();
     GIC()->PlayerAwardMedals();
@@ -602,7 +602,7 @@ void CountRatingGrades(int* a, int* b, int* c)
 // (counted into *count) when he does not hold it yet (list[4 + idx] != idx) and has made a patrol.
 // Ungraded medals (`qualified' false) also flag the member in quals[idx]; the graded ones
 // (idx 1..3, the steps above the Iron Cross 2nd class) count only when every lower medal
-// 0..idx-1 is already held.  The medal order matches SPatrol::m_5f1c (see StartNewPatrol).
+// 0..idx-1 is already held.  The medal order matches SPatrol::m_nbMedals (see StartNewPatrol).
 // FUNCTION: SH3 0x00440390
 inline void CountNewSkill(int slot, int idx, int* count, bool qualified)   // inline: CountCrewQualifications' `false' calls are inlined (sh3.exe aligns the dead loop's label)
 {
@@ -995,23 +995,23 @@ void UpdateCareerStatus()
         int cur = GIC()->m_curPatrol;
         int career = GIC()->GetCurrentCareer();
         GIC()->m_patrols[career][cur].m_desc[0] = 0;
-        GIC()->m_careers[career][cur].m_16c = GIC()->m_crtPort;
+        GIC()->m_careers[career][cur].m_crtPort = GIC()->m_crtPort;
         GIC()->m_patrols[career][cur].m_endLocation = GIC()->m_startLocation + 750;
-        for (int k = 0; k < 2; k++)     // the two doubles m_170, m_178
-            (&GIC()->m_careers[career][cur].m_170)[k] = (&GIC()->m_departurePointLong)[k];
+        for (int k = 0; k < 2; k++)     // the two doubles m_departurePointLong, m_departurePointLat
+            (&GIC()->m_careers[career][cur].m_departurePointLong)[k] = (&GIC()->m_departurePointLong)[k];
         GIC()->m_careers[career][cur].m_departurePointHeading = GIC()->m_departurePointHeading;
-        if (GIC()->m_careers[career][cur].m_16c != GIC()->m_startLocation)
+        if (GIC()->m_careers[career][cur].m_crtPort != GIC()->m_startLocation)
             CP_CAREER_NULL_GRID(GIC()->m_patrolArea) strcpy(GIC()->m_patrolArea, "NULL");
-        char* pos = FormatPosition(GIC()->m_crtPort == -1 ? GIC()->m_careers[career][cur - 1].m_170
-                                                       : GIC()->m_careers[career][cur].m_170,
-                                   GIC()->m_crtPort == -1 ? GIC()->m_careers[career][cur - 1].m_178
-                                                       : GIC()->m_careers[career][cur].m_178,
+        char* pos = FormatPosition(GIC()->m_crtPort == -1 ? GIC()->m_careers[career][cur - 1].m_departurePointLong
+                                                       : GIC()->m_careers[career][cur].m_departurePointLong,
+                                   GIC()->m_crtPort == -1 ? GIC()->m_careers[career][cur - 1].m_departurePointLat
+                                                       : GIC()->m_careers[career][cur].m_departurePointLat,
                                    false);
         char* port;
         if (GIC()->m_crtPort == -1)
             port = GIC()->m_careers[career][cur - 1].m_portName;
         else {
-            int crt = GIC()->m_careers[career][cur].m_16c + 750;
+            int crt = GIC()->m_careers[career][cur].m_crtPort + 750;
             port = g_MenuStrings.GetString(crt);
         }
         float heading;
@@ -1085,21 +1085,21 @@ void SaveCareer()
     PATS(patrol).m_startLocation = GIC()->m_startLocation + 750;
     PATS(patrol).m_endLocation = GIC()->m_startLocation + 750;
     int loc = PATS(patrol).m_startLocation; strcpy(RECS.m_portName, g_MenuStrings.GetString(loc));
-    RECS.m_170 = GIC()->m_departurePointLong;
-    RECS.m_178 = GIC()->m_departurePointLat;
+    RECS.m_departurePointLong = GIC()->m_departurePointLong;
+    RECS.m_departurePointLat = GIC()->m_departurePointLat;
     RECS.m_departurePointHeading = GIC()->m_departurePointHeading;
     RECS.m_rank = g_PlayerRank;
     PATS(patrol).m_renown = g_PlayerRenown;
     strcpy(PATS(patrol).m_subName, GIC()->m_subUnitName);
     strcpy(PATS(patrol).m_patrolArea, GIC()->m_patrolArea);
     for (int m = 0; m < 7; m++)
-        PATS(patrol).m_5f1c[m] = GIC()->m_medalsInPatrol[m];
-    PATS(patrol).m_5f38 = GIC()->m_promotions;
-    PATS(patrol).m_5f40 = GIC()->m_assignQual;
-    PATS(patrol).m_5f00[6] = 0;
-    PATS(patrol).m_5f00[5] = 0;
-    PATS(patrol).m_5f00[4] = 0;
-    PATS(patrol).m_6dd4 = GIC()->m_nbDaysInBase;
+        PATS(patrol).m_nbMedals[m] = GIC()->m_medalsInPatrol[m];
+    PATS(patrol).m_promotionsNb = GIC()->m_promotions;
+    PATS(patrol).m_assignQual = GIC()->m_assignQual;
+    PATS(patrol).m_planesDownAndCasualties[6] = 0;
+    PATS(patrol).m_planesDownAndCasualties[5] = 0;
+    PATS(patrol).m_planesDownAndCasualties[4] = 0;
+    PATS(patrol).m_nbDaysInBase = GIC()->m_nbDaysInBase;
     MakeCareerDir(path);
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Patrols_0.cfg", GetUserPath(), g_PlayerName);
     g_subIni_8.Destroy();
@@ -1114,8 +1114,8 @@ void SaveCareer()
     strcpy(RECS.m_name, g_PlayerName);
     RECS.m_rank = g_PlayerRank;
     RECS.m_z01[0] = GIC()->m_coningTower;
-    RECS.m_168 = GIC()->m_startLocation + 750;
-    RECS.m_16c = GIC()->m_crtPort;
+    RECS.m_crtBase = GIC()->m_startLocation + 750;
+    RECS.m_crtPort = GIC()->m_crtPort;
     RECS.m_experience = g_playerExperience;
     RECS.m_renown = g_PlayerRenown;
     strcpy(RECS.m_e0[0], GIC()->m_e0[0]);
@@ -1393,7 +1393,7 @@ void CountRatingGrades(int* a, int* b, int* c); // 0x440290
 // Ends the current patrol: grows the patrol / career tables when full, fills in the patrol
 // record (dates, crew counts, medals, promotions), saves Patrols.cfg and the career.
 // The per-career patrol and career tables (111 careers) grow in steps of 25 records.
-// Crew medal budget of the patrol (SPatrol::m_5f1c, order 2nd class cross, 1st class cross,
+// Crew medal budget of the patrol (SPatrol::m_nbMedals, order 2nd class cross, 1st class cross,
 // German cross, Knight's cross, front clasp, U-boat badge, wounded badge), basic.cfg
 // [MEDALS_CREW]: U-boat badge <= renown / RenownStep; with T = warship + merchant tonnage (GRT):
 // front clasp <= T / SunkInPatrol, 2nd class <= T / RenownStep2ndClass, 1st class <=
@@ -1473,9 +1473,9 @@ void StartNewPatrol()
     {
         int a = 0, b = 0, c = 0;
         CountRatingGrades(&a, &b, &c);
-        PATS(patrol).m_5f00[1] = a;
-        PATS(patrol).m_5f00[2] = b;
-        PATS(patrol).m_5f00[3] = c;
+        PATS(patrol).m_planesDownAndCasualties[1] = a;
+        PATS(patrol).m_planesDownAndCasualties[2] = b;
+        PATS(patrol).m_planesDownAndCasualties[3] = c;
     }
     off = 0;
     po = 0;
@@ -1488,80 +1488,80 @@ void StartNewPatrol()
     q1 = 0;
     q0 = 0;
     CountCrewQualifications(&off, &po, &sea, &q8, &q7, &q6, &q3, &q2, &q1, &q0);
-    PATS(patrol).m_5f00[4] = off;
-    PATS(patrol).m_5f00[5] = po;
-    PATS(patrol).m_5f00[6] = sea;
-    PATS(patrol).m_5f1c[6] = q8;
-    PATS(patrol).m_5f1c[5] = q7;
-    PATS(patrol).m_5f1c[4] = q6;
-    PATS(patrol).m_5f1c[3] = q3;
-    PATS(patrol).m_5f1c[2] = q2;
-    PATS(patrol).m_5f1c[1] = q1;
-    PATS(patrol).m_5f1c[0] = q0;
+    PATS(patrol).m_planesDownAndCasualties[4] = off;
+    PATS(patrol).m_planesDownAndCasualties[5] = po;
+    PATS(patrol).m_planesDownAndCasualties[6] = sea;
+    PATS(patrol).m_nbMedals[6] = q8;
+    PATS(patrol).m_nbMedals[5] = q7;
+    PATS(patrol).m_nbMedals[4] = q6;
+    PATS(patrol).m_nbMedals[3] = q3;
+    PATS(patrol).m_nbMedals[2] = q2;
+    PATS(patrol).m_nbMedals[1] = q1;
+    PATS(patrol).m_nbMedals[0] = q0;
     strcpy(PATS(patrol).m_patrolArea, GIC()->m_patrolArea);
-    PATS(patrol).m_5f44 = g_lastHull / GIC()->m_hull * 100.0f;
+    PATS(patrol).m_hullIntegrity = g_lastHull / GIC()->m_hull * 100.0f;
     if (PATS(patrol).m_renown >= GIC()->m_renownStepCrew) {
-        if (PATS(patrol).m_5f1c[5] > (int)(PATS(patrol).m_renown / GIC()->m_renownStepCrew))
-            PATS(patrol).m_5f1c[5] = (int)(PATS(patrol).m_renown / GIC()->m_renownStepCrew);
+        if (PATS(patrol).m_nbMedals[5] > (int)(PATS(patrol).m_renown / GIC()->m_renownStepCrew))
+            PATS(patrol).m_nbMedals[5] = (int)(PATS(patrol).m_renown / GIC()->m_renownStepCrew);
     } else
-        PATS(patrol).m_5f1c[5] = 0;
+        PATS(patrol).m_nbMedals[5] = 0;
     if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_sunkInPatrol) {
-        if (PATS(patrol).m_5f1c[4] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol))
-            PATS(patrol).m_5f1c[4] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol);
+        if (PATS(patrol).m_nbMedals[4] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol))
+            PATS(patrol).m_nbMedals[4] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol);
     } else
-        PATS(patrol).m_5f1c[4] = 0;
+        PATS(patrol).m_nbMedals[4] = 0;
     if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_renownStep2ndClass) {
-        if (PATS(patrol).m_5f1c[0] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_renownStep2ndClass))
-            PATS(patrol).m_5f1c[0] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_renownStep2ndClass);
+        if (PATS(patrol).m_nbMedals[0] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_renownStep2ndClass))
+            PATS(patrol).m_nbMedals[0] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_renownStep2ndClass);
     } else
-        PATS(patrol).m_5f1c[0] = 0;
+        PATS(patrol).m_nbMedals[0] = 0;
     if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_sunkInPatrol1stClass) {
-        if (PATS(patrol).m_5f1c[1] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol1stClass))
-            PATS(patrol).m_5f1c[1] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol1stClass);
+        if (PATS(patrol).m_nbMedals[1] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol1stClass))
+            PATS(patrol).m_nbMedals[1] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol1stClass);
     } else
-        PATS(patrol).m_5f1c[1] = 0;
+        PATS(patrol).m_nbMedals[1] = 0;
     if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_sunkInPatrolGerman) {
-        if (PATS(patrol).m_5f1c[2] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolGerman))
-            PATS(patrol).m_5f1c[2] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolGerman);
+        if (PATS(patrol).m_nbMedals[2] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolGerman))
+            PATS(patrol).m_nbMedals[2] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolGerman);
     } else
-        PATS(patrol).m_5f1c[2] = 0;
+        PATS(patrol).m_nbMedals[2] = 0;
     if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_sunkInPatrolKnights) {
-        if (PATS(patrol).m_5f1c[3] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolKnights))
-            PATS(patrol).m_5f1c[3] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolKnights);
+        if (PATS(patrol).m_nbMedals[3] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolKnights))
+            PATS(patrol).m_nbMedals[3] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolKnights);
     } else
-        PATS(patrol).m_5f1c[3] = 0;
+        PATS(patrol).m_nbMedals[3] = 0;
     PATS(patrol).m_flotilla = GIC()->m_flotList[GIC()->m_flotillaIdx];
     if (PATS(patrol).m_renown >= GIC()->m_renownStep[3])
-        PATS(patrol).m_5f38 = 4;
+        PATS(patrol).m_promotionsNb = 4;
     else if (PATS(patrol).m_renown >= GIC()->m_renownStep[2])
-        PATS(patrol).m_5f38 = 3;
+        PATS(patrol).m_promotionsNb = 3;
     else if (PATS(patrol).m_renown >= GIC()->m_renownStep[1])
-        PATS(patrol).m_5f38 = 2;
+        PATS(patrol).m_promotionsNb = 2;
     else if (PATS(patrol).m_renown >= GIC()->m_renownStep[0])
-        PATS(patrol).m_5f38 = 1;
+        PATS(patrol).m_promotionsNb = 1;
     else
-        PATS(patrol).m_5f38 = 0;
+        PATS(patrol).m_promotionsNb = 0;
     int n = MarkPromotions();
-    if (n < PATS(patrol).m_5f38)
-        PATS(patrol).m_5f38 = n;
-    if (PATS(patrol).m_5f1c[5] > q7)
-        PATS(patrol).m_5f1c[5] = q7;
-    if (PATS(patrol).m_5f1c[4] > q6)
-        PATS(patrol).m_5f1c[4] = q6;
-    if (PATS(patrol).m_5f1c[3] > q3)
-        PATS(patrol).m_5f1c[3] = q3;
-    if (PATS(patrol).m_5f1c[2] > q2)
-        PATS(patrol).m_5f1c[2] = q2;
-    if (PATS(patrol).m_5f1c[1] > q1)
-        PATS(patrol).m_5f1c[1] = q1;
-    if (PATS(patrol).m_5f1c[0] > q0)
-        PATS(patrol).m_5f1c[0] = q0;
-    PATS(patrol).m_5f40 = (char)InitQualificationFlags() != 0;
-    GIC()->m_promotions = PATS(patrol).m_5f38;
-    GIC()->m_assignQual = PATS(patrol).m_5f40;
+    if (n < PATS(patrol).m_promotionsNb)
+        PATS(patrol).m_promotionsNb = n;
+    if (PATS(patrol).m_nbMedals[5] > q7)
+        PATS(patrol).m_nbMedals[5] = q7;
+    if (PATS(patrol).m_nbMedals[4] > q6)
+        PATS(patrol).m_nbMedals[4] = q6;
+    if (PATS(patrol).m_nbMedals[3] > q3)
+        PATS(patrol).m_nbMedals[3] = q3;
+    if (PATS(patrol).m_nbMedals[2] > q2)
+        PATS(patrol).m_nbMedals[2] = q2;
+    if (PATS(patrol).m_nbMedals[1] > q1)
+        PATS(patrol).m_nbMedals[1] = q1;
+    if (PATS(patrol).m_nbMedals[0] > q0)
+        PATS(patrol).m_nbMedals[0] = q0;
+    PATS(patrol).m_assignQual = (char)InitQualificationFlags() != 0;
+    GIC()->m_promotions = PATS(patrol).m_promotionsNb;
+    GIC()->m_assignQual = PATS(patrol).m_assignQual;
     for (int m = 0; m < 7; m++)
-        GIC()->m_medalsInPatrol[m] = PATS(patrol).m_5f1c[m];
-    PATS(patrol).m_6dd4 = g_daysAtBase;
+        GIC()->m_medalsInPatrol[m] = PATS(patrol).m_nbMedals[m];
+    PATS(patrol).m_nbDaysInBase = g_daysAtBase;
     GIC()->SavePatrolsSection(GIC()->m_curPatrol - 1, GIC()->GetCurrentCareer(), &g_patrolsIni, true);
     ReloadCareerState();
 }

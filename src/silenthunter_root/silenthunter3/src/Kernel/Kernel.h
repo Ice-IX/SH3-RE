@@ -476,13 +476,13 @@ struct KERNEL_API sObject : public sRefTarget
     sObject     *sibling;      // +0x34
     Transform3D  local;        // +0x38
     Transform3D  world;        // +0x6C
-    sController *_unk_0xa0;    // +0xA0  render controllers (sAutoList chain, category 1001)
-    sSector     *_unk_0xa4;    // +0xA4  current sector (ComputeCurrentSector)
+    sController *renderControllers; // +0xA0  sAutoList chain, category 1001
+    sSector     *currentSector; // +0xA4  ComputeCurrentSector; also the enclosing sector (kind 9) found by walking up
     float        sortBias;     // +0xA8  added to the sort depth (the renderer)
     short        depth;        // +0xAC  parent->depth + 1
     unsigned char _unk_0xae;   // +0xAE
     bool         visible;      // +0xAF  =1 in ctor
-    bool         _unk_0xb0;    // +0xB0  in view (WaterReflection, MeshAnimation, movietex read it; BirdCtrl sets it)
+    bool         inView;       // +0xB0  set by the renderer when drawn (WaterReflection, MeshAnimation, movietex read it; BirdCtrl sets it)
     unsigned char _unk_0xb1;   // +0xB1
 #ifndef KERNEL_EXPORTS
     char         _pad_0xb2[2];
@@ -632,9 +632,9 @@ struct KERNEL_API sGeometry : public sRefTarget
     unsigned char *faceFlags;  // +0x58  one byte per face (sh3.exe's water: new + memset 0)
     sMaterial **materials;     // +0x5C
     void  *texCoords;          // +0x60
-    void  *_unk_0x64;          // +0x64  4 bytes per vertex (sh3.exe's water allocates it)
+    void  *vertexColors;       // +0x64  a colour per vertex, 4 bytes (Load, the renderer; sh3.exe's water allocates it)
     void  *_unk_0x68;          // +0x68  4 bytes per vertex (sh3.exe's water allocates it)
-    void  *_unk_0x6c;          // +0x6C  (operator= 0x10002320 copies a dword)
+    void  *faceOrder;          // +0x6C  face -> sorted position (unsigned short[numFaces]; operator= 0x10002320 copies a dword)
     float  bboxMin[3];         // +0x70  ComputeBoundingBox (0x1000d110)
     float  bboxMax[3];         // +0x7C
     // (+0x88..+0x97: the DLL's operator= 0x10002320 copies them as one 16-byte block, i.e. a
@@ -644,7 +644,7 @@ struct KERNEL_API sGeometry : public sRefTarget
     sGeometry *source;         // +0x98  geometry this one was cloned from
     unsigned char *strips;     // +0x9C  CreateStrips' strip list
     sDrawListHeader *drawList; // +0xA0  CreateDrawList's list
-    unsigned char _unk_0xa4;   // +0xA4
+    unsigned char verticesChanged; // +0xA4  set by the vertex controllers (Assign), cleared by ComputeNormals
     unsigned char _unk_0xa5;   // +0xA5
     unsigned char sharedFlags; // +0xA6
     unsigned char texCoordDim; // +0xA7  floats per tex coord (2..4)
@@ -737,7 +737,7 @@ struct sTexture : public sRefTarget
     int   height;              // +0x2C
     int   depth;               // +0x30  slices of a volume texture (6: cube faces, 1: plain)
     unsigned int dataSize;     // +0x34
-    int   _unk_0x38;           // +0x38  MatFlag bits (1: alpha, 4: mipmaps, 8: linear filter,
+    int   matFlags;            // +0x38  MatFlag bits (1: alpha, 4: mipmaps, 8: linear filter,
                                //        0x20: clamp, 0x40: colour key, 0x80: anisotropic,
                                //        0x100: auto mipmaps)
     void *pixels;              // +0x3C  pixel buffer (ctor argument 2); sh3.exe's water object
@@ -871,27 +871,27 @@ struct KERNEL_API sMaterial : public sRefTarget
 #ifndef KERNEL_EXPORTS
     float      colorVec[3];    // +0x2C
     float      alpha;          // +0x38
-    int        _unk_0x3c; unsigned int selfColor; int _unk_0x44, _unk_0x48;   // +0x3C; +0x40 the packed self colour (SH3Controllers' SelfColor)
+    int        specColor; unsigned int selfColor; int specular, power;   // +0x3C the specular colour; +0x40 the packed self colour (SH3Controllers' SelfColor); +0x44 specular, +0x48 power (D3D material)
     float      _unk_0x4c;      // +0x4C  (sh3.exe PageInterior sets 0.5 on the screen material)
     sTexture  *textures[4];    // +0x50 (refcounted at +0x18)
-    unsigned int _unk_0x60[4][2]; int _unk_0x80[4]; float lodBias[4];   // +0x60 per stage (as the DLL view); +0x80 per stage a colour (EnvSim sets it); +0x90 per stage the mip LOD bias (game/SunHalo.cpp)
+    unsigned int _unk_0x60[4][2]; int texFactor[4]; float lodBias[4];   // +0x60 per stage (as the DLL view); +0x80 per stage the texture factor colour (D3DRS_TEXTUREFACTOR; EnvSim sets it); +0x90 per stage the mip LOD bias (game/SunHalo.cpp)
 #else
     // DLL view: one dword per member, as the exported implicit operator= (0x10002130) copies them.
     Quat       colorQ;         // +0x2C  r, g, b, a (the implicit operator= copies it as one Quat)
-    unsigned int _unk_0x3c; unsigned int selfColor; float _unk_0x44, _unk_0x48, _unk_0x4c;   // +0x3C the ctor's p2, +0x40 the packed self colour, +0x44.. its floats
+    unsigned int specColor; unsigned int selfColor; float specular, power, _unk_0x4c;   // +0x3C the ctor's p2 (specular colour), +0x40 the packed self colour, +0x44.. its floats (specular, power)
     sTexture  *textures[4];    // +0x50 (refcounted at +0x18)
     // +0x60..+0x9F: the ctor fills (0x284c00 / 0x284c01, 0x4c05) per stage, then zeroes two
     // blocks of 4; small arrays, so the implicit operator= copies them dword by dword (an
     // int[16] would be a loop)
     unsigned int _unk_0x60[4][2]; // +0x60  per stage
-    int        _unk_0x80[4];   // +0x80
+    int        texFactor[4];   // +0x80  per stage the texture factor colour
     float      lodBias[4];     // +0x90  per stage the mip LOD bias
 #endif
-    sRefTarget *_unk_0xa0;     // +0xA0 (refcounted)
-    bool       _unk_0xa4;      // +0xA4
-    bool       _unk_0xa5;      // +0xA5  flags bit 1
+    sRefTarget *pixelShader;   // +0xA0  sPixelShader (refcounted; ActivateMaterial)
+    bool       transparent;    // +0xA4  alpha blended and depth sorted (colour alpha < 0xFF or texture alpha)
+    bool       twoSided;       // +0xA5  flags bit 1: no back-face culling
     bool       _unk_0xa6;      // +0xA6  0
-    bool       _unk_0xa7;      // +0xA7  flags bit 6
+    bool       alphaTest;      // +0xA7  flags bit 6: D3DRS_ALPHATESTENABLE
 
     virtual ~sMaterial();
 #ifndef KERNEL_EXPORTS
@@ -940,7 +940,7 @@ ENG_ASSERT_SIZE(sMaterial, 0xA8);
 #ifndef KERNEL_EXPORTS
 ENG_ASSERT_OFFSET(sMaterial, alpha, 0x38);
 #endif
-ENG_ASSERT_OFFSET(sMaterial, _unk_0xa7, 0xA7);
+ENG_ASSERT_OFFSET(sMaterial, alphaTest, 0xA7);
 
 struct KERNEL_API sVertexProgram : public sRefTarget
 {
@@ -952,7 +952,7 @@ struct KERNEL_API sVertexProgram : public sRefTarget
     unsigned int codeSize;     // +0x2C
     void *shader;              // +0x30  device vertex shader object
     char *errorText;           // +0x34  assembler error text, 0 if loaded fine
-    bool _unk_0x38;            // +0x38
+    bool ownsCode;             // +0x38  delete[] the code with the object (the ctor's bool)
     bool loaded;               // +0x39
 #ifndef KERNEL_EXPORTS
     char _pad_0x3a[2];
@@ -996,7 +996,7 @@ struct KERNEL_API sPixelShader : public sRefTarget
     unsigned int codeSize;     // +0x2C
     struct IDirect3DPixelShader9 *shader;   // +0x30  the device pixel shader (Load)
     char *errorText;           // +0x34  assembler error text, 0 if loaded fine
-    bool _unk_0x38;            // +0x38
+    bool ownsCode;             // +0x38  delete[] the code with the object (the ctor's bool)
     bool loaded;               // +0x39  Load done
 #ifndef KERNEL_EXPORTS
     char _pad_0x3a[2];
@@ -1110,11 +1110,11 @@ struct KERNEL_API sCamera : public sObject
     sObject *worldObject;           // +0x108  SetWorld (0x1000fdd0) stores its argument here
     sLight *lights[20];             // +0x10C  lights affecting the view
     int nLights;                    // +0x15C
-    Quat _unk_0x160;                // +0x160
+    Quat unlitColor;                // +0x160  colour of unlit geometry without vertex colours (1,1,1,1)
     Quat planes[6];                 // +0x170  frustum planes (4 sides, near, far)
-    sMaterial *_unk_0x1d0;          // +0x1D0
+    sMaterial *drawMaterial;        // +0x1D0  BeginDrawPrimitive's material
     unsigned int lightState;        // +0x1D4  dLightState when the lights were updated
-    float _unk_0x1d8;               // +0x1D8
+    float minRenderDimScale;        // +0x1D8  1.0: scales the geometries' minRenderDim (the size cull)
 #ifndef KERNEL_EXPORTS
     virtual ~sCamera();
     virtual unsigned int GetClassID();
@@ -1429,8 +1429,8 @@ struct KERNEL_API sController : public sRefTarget
     sController *self;         // +0x28  points to itself unless shared
     void        *target;       // +0x2C
     float        speed;        // +0x30  1.0
-    int          _unk_0x34;    // +0x34
-    int          _unk_0x38;    // +0x38
+    int          changedFlag;  // +0x34  Assign's bool *: set when the controller changed the target
+    int          enableFlag;   // +0x38  Assign's bool *: the controller runs only while it is true (0: always)
     bool         running;      // +0x3C  Stop() clears it; sRefTarget::Action skips stopped ones
     // (implicit padding to 0x40: the implicit operator= 0x10001b90 copies no bytes after +0x3C)
 #ifndef KERNEL_EXPORTS
@@ -1447,7 +1447,7 @@ struct KERNEL_API sController : public sRefTarget
     virtual bool IsKindOf(unsigned int classID) { return classID == 0x11 || sRefTarget::IsKindOf(classID); }
     virtual void Reset() { running = true; }
     virtual void Stop() { running = false; }
-    virtual void Assign(void *t, bool *p34, bool *p38) { target = t; _unk_0x34 = (int)p34; _unk_0x38 = (int)p38; }
+    virtual void Assign(void *t, bool *p34, bool *p38) { target = t; changedFlag = (int)p34; enableFlag = (int)p38; }
 #endif
 
     sController(sRuntimeInstance **list);
@@ -1463,8 +1463,8 @@ struct KERNEL_API sController : public sRefTarget
         self = o.self;
         target = o.target;
         speed = o.speed;
-        _unk_0x34 = o._unk_0x34;
-        _unk_0x38 = o._unk_0x38;
+        changedFlag = o.changedFlag;
+        enableFlag = o.enableFlag;
         running = o.running;
         return *this;
     }
@@ -1791,7 +1791,7 @@ ENG_ASSERT_SIZE(sStdIDFinder, 0x10);
 struct KERNEL_API sHashTable
 {
     int   bits;                // +0x04  log2 of the bucket count
-    int   _unk_0x08;           // +0x08  key mode 0..3 (see sHashTable::Add)
+    int   keyMode;             // +0x08  key mode 0..3 (see sHashTable::Add)
     void *table;               // +0x0C  sRuntimeInstance *[1 << bits] bucket chains
 
 #ifndef KERNEL_EXPORTS

@@ -92,31 +92,31 @@ struct SGunSettings {
     int m_nMode;               // +00 deck: 0/1 (orders 0xf6/0xf7); AA: 0/1 (0x100/0x101)
     int m_nRange;              // +04 range index (ms_cannonRange / ms_aaGunsRange)
     int m_nTarget;             // +08 target selection
-    int m_n0c;                 // +0c
-    int m_n10;                 // +10
+    int m_nAirTarget;          // +0c AA: 0 fighters, 1 bombers, 2 any (orders 0x105-0x107, AAGuns_Aim_*)
+    int m_nAllTargets;         // +10 AA: 0 closing targets only, 1 any (0x108 / 0x109)
     SGunSettings() { Init(); }
-    void Init() { m_nMode = 1; m_nRange = 2; m_nTarget = 0; m_n0c = 2; m_n10 = 1; }
+    void Init() { m_nMode = 1; m_nRange = 2; m_nTarget = 0; m_nAirTarget = 2; m_nAllTargets = 1; }
 };
 
 // Deck/AA gun crews (class 0xf31bc0cc).
 class CGunCrewTask : public CCrewTask {
 public:
-    int m_n08;                 // +08
-    int m_n0c;                 // +0c
+    int m_nDeckTarget;         // +08 the deck gun's target (sUnitContact*, g_pDeckTarget)
+    int m_nAATarget;           // +0c the AA guns' target (sUnitContact*, g_pAAGunTarget)
     SGunSettings m_deck;       // +10 deck gun
     SGunSettings m_aa;         // +24 AA guns
-    float m_f38;               // +38
-    float m_f3c;               // +3c
-    float m_f40;               // +40
-    float m_f44;               // +44
-    float m_f48;               // +48
-    float m_f4c;               // +4c
+    float m_fDeckAimX;         // +38 deck gun aim offset (x, y, z; SetAimOffset)
+    float m_fDeckAimY;         // +3c
+    float m_fDeckAimZ;         // +40
+    float m_fAAAimX;           // +44 AA gun aim offset (x, y, z; random aim error)
+    float m_fAAAimY;           // +48
+    float m_fAAAimZ;           // +4c
     sAutoPointer m_target;     // +50 (sizeof == 0x2c)
     sAutoPointer m_target2;    // +7c
     struct CZoneState* m_pTargetObj;   // +a8  the zone the rangefinder's sweep found
-    int m_nac;                 // +ac
-    float m_fb0;               // +b0
-    float m_fb4;               // +b4
+    int m_nRangefinder;        // +ac the rangefinder (answer of object 0x346f3cd1 to 0x249855bf; FindRangefinder)
+    float m_fAAAccuracy;       // +b0 AA accuracy (>= 0.5; scales the AA aim error)
+    float m_fDeckAccuracy;     // +b4 deck gun accuracy (>= 0.5; scales the deck gun aim error)
 
     enum { CLASS_ID = 0xf31bc0cc };
     CGunCrewTask();
@@ -125,7 +125,7 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == CLASS_ID; }
     virtual void Update(float dt);
     virtual void Start();
-    virtual void Reset() { m_n08 = 0; m_n0c = 0; }
+    virtual void Reset() { m_nDeckTarget = 0; m_nAATarget = 0; }
     virtual int OnMessage(unsigned int msg, int a, int b, int c);
     void FindRangefinder();
     void DeckGunAim();
@@ -143,19 +143,19 @@ public:
 // Torpedo attack (shares the class id 0xf31bc0cc).
 class CAttackTask : public CCrewTask {
 public:
-    unsigned int m_n08;        // +08 current order (0xa8..0xab attack, 0x9d turn)
-    float m_n0c;               // +0c heading when the attack turn started
-    float m_n10;               // +10 heading to turn to
-    int m_n14;                 // +14 attack phase 0..2
-    float m_n18;               // +18 time in the attack
-    float m_n1c;               // +1c ordered depth
+    unsigned int m_nOrder;     // +08 current order (0xa8..0xab attack, 0x9d turn)
+    float m_fStartHeading;     // +0c heading when the attack turn started
+    float m_fTargetHeading;    // +10 heading to turn to
+    int m_nPhase;              // +14 attack phase 0..2
+    float m_fAttackTime;       // +18 time in the attack
+    float m_fDepth;            // +1c ordered depth
     enum { CLASS_ID = 0xf31bc0cc };
-    CAttackTask() { m_n08 = 0; m_n0c = 0; m_n10 = 0; m_n1c = 0; m_n14 = 0; m_n18 = 0; }
+    CAttackTask() { m_nOrder = 0; m_fStartHeading = 0; m_fTargetHeading = 0; m_fDepth = 0; m_nPhase = 0; m_fAttackTime = 0; }
     virtual unsigned int GetClassID() { return CLASS_ID; }
     virtual bool IsKindOf(unsigned int id) { return id == CLASS_ID; }
     virtual void Update(float dt);
     virtual void Start() { Reset(); }
-    virtual void Reset() { m_n08 = 0; m_n0c = 0; m_n10 = 0; m_n1c = 0; m_n14 = 0; m_n18 = 0; }
+    virtual void Reset() { m_nOrder = 0; m_fStartHeading = 0; m_fTargetHeading = 0; m_fDepth = 0; m_nPhase = 0; m_fAttackTime = 0; }
     virtual int OnMessage(unsigned int msg, int a, int b, int c);
     bool CanAttack();          // 0x4c1480
     void Attack(float dt);     // 0x4c2440
@@ -165,15 +165,15 @@ public:
 // Battle stations / alarm (class 0xf31bc0cb).
 class CAlertTask : public CCrewTask {
 public:
-    bool m_b08;                // +08
-    int m_n0c;                 // +0c
+    bool m_bStarted;           // +08 set after the first Update (the alarm sound plays from then on)
+    int m_nFollowCourse;       // +0c 1: follow the course (order 0xb4; FollowCourse)
     enum { CLASS_ID = 0xf31bc0cb };
-    CAlertTask() { m_n0c = 0; m_b08 = false; }
+    CAlertTask() { m_nFollowCourse = 0; m_bStarted = false; }
     virtual unsigned int GetClassID() { return CLASS_ID; }
     virtual bool IsKindOf(unsigned int id) { return id == CLASS_ID; }
     virtual void Update(float dt);
     virtual void Start() { Reset(); }
-    virtual void Reset() { m_n0c = 0; m_b08 = false; }
+    virtual void Reset() { m_nFollowCourse = 0; m_bStarted = false; }
     virtual int OnMessage(unsigned int msg, int a, int b, int c);
     void FollowCourse();
 };
@@ -199,9 +199,9 @@ public:
 class CSpeedTask : public CCrewTask {
 public:
     unsigned int m_nOrder;     // +08
-    float m_n0c;               // +0c re-target timer
+    float m_fRetargetTimer;    // +0c re-target timer
     enum { CLASS_ID = 0xf31bc0cf };
-    CSpeedTask() { m_nOrder = 0; m_n0c = 0; }
+    CSpeedTask() { m_nOrder = 0; m_fRetargetTimer = 0; }
     virtual unsigned int GetClassID() { return CLASS_ID; }
     virtual bool IsKindOf(unsigned int id) { return id == CLASS_ID; }
     virtual void Update(float dt);
@@ -222,9 +222,9 @@ public:
     CSpeedTask m_speed;            // +108
     SubCmd* m_pHandler;            // +118 (unit)
     class CGameSim* m_pSim;        // +11c
-    int m_n120;                    // +120
-    int m_n124;                    // +124
-    class CUnitInstance* m_p128;   // +128  the unit's instance (class 0x7c5c6cff)
+    int m_nOwnSide;            // +120 the unit's side
+    int m_nEnemySide;          // +124 the opposite side (the side the guns engage)
+    class CUnitInstance* m_pInstance; // +128  the unit's instance (class 0x7c5c6cff)
     CSensorsCtl* m_pWeapons;       // +12c  the unit's sensors controller
     CEarthCoords m_pos;            // +130
     unsigned long m_time;          // +150

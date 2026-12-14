@@ -36,7 +36,7 @@ public:    FloatClass();
 inline float FloatGetHeight(CWaterObject *w, float x, float z)
 {
     float sx = 1.0f / (w->m_sea.m_heightScale * 3.0f);
-    float sz = 1.0f / (w->m_sea.m_18 * 3.0f);
+    float sz = 1.0f / (w->m_sea.m_scaleZ * 3.0f);
     float u = x * sx + 0.5f;
     u = (float)((u - floor(u)) * 64.0f);   // P4b fix: floor of the STORED u, as the original (53-bit)
     float v = z * sz + 0.5f;
@@ -47,7 +47,7 @@ inline float FloatGetHeight(CWaterObject *w, float x, float z)
     float fz = v - iz;
     float (*p)[3] = &w->geometry->vertices[iz * 65 + ix];
     float (*q)[3] = &w->geometry->vertices[iz * 65 + ix + 65];
-    return (((1.0f - fx) * p[0][1] + fx * p[1][1]) * (1.0f - fz) + ((1.0f - fx) * q[0][1] + fx * q[1][1]) * fz) * w->m_sea.m_14;
+    return (((1.0f - fx) * p[0][1] + fx * p[1][1]) * (1.0f - fz) + ((1.0f - fx) * q[0][1] + fx * q[1][1]) * fz) * w->m_sea.m_scaleY;
 }
 
 #endif

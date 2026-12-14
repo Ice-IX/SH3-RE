@@ -54,10 +54,10 @@ struct STorpSpeed
 // state); the fields are described at its ctor in Torpedo.cpp.
 struct STorpSteer
 {
-    float m_f0, m_f4, m_f8, m_fC, m_f10, m_f14, m_f18, m_f1C, m_f20;
-    bool  m_b24;
-    int   m_n28;
-    float m_f2C;
+    float m_fArmDist, m_f4, m_f8, m_fC, m_f10, m_f14, m_f18, m_f1C, m_f20;
+    bool  m_bMagnetic;
+    int   m_nMaxSignal;
+    float m_fPrematureRate;
 
     STorpSteer(int type);
 };
@@ -68,10 +68,10 @@ class amun_Torpedo : public CSimAmmo
 public:
     int           m_nType;                  // +0xA8  "type" (enum T_I .. T_VII)
     SSimAutoList  m_List;                   // +0xAC  in the list of running torpedoes (CSimController::s_p44984)
-    float         m_fBC;                    // +0xBC  "depth" 5 (slot 28 clamps it to [1, 25]); running depth, m -> scene units in Init
-    float         m_fC0;                    // +0xC0  "max_dive_angle" 20 (deg -> rad in Init)
+    float         m_fDepth;                 // +0xBC  "depth" 5 (slot 28 clamps it to [1, 25]); running depth, m -> scene units in Init
+    float         m_fMaxDiveAngle;          // +0xC0  "max_dive_angle" 20 (deg -> rad in Init)
     int           m_nSpeeds;                // +0xC4  "Speeds" count
-    int           m_nC8;                    // +0xC8  the selected speed setting (index into m_pSpeeds)
+    int           m_nSpeedSel;              // +0xC8  the selected speed setting (index into m_pSpeeds)
     STorpSpeed   *m_pSpeeds;                // +0xCC  owned
     sObject      *m_pSplash;                // +0xD0  "splash"
     sObject      *m_pDud;                   // +0xD4  "dud_effect"
@@ -80,14 +80,14 @@ public:
     sObject      *m_pAboveExpl;             // +0xE0  "above_explosion"
     float         m_fImpulse;               // +0xE4  "Detonating/impulse" 2000
     STorpSteer   *m_pSteer;                 // +0xE8  owned; the pistol (0 after a dud)
-    float         m_fEC;                    // +0xEC  95: the turn radius (m; scene units after Init)
-    float         m_fF0;                    // +0xF0  "max_turn_angle" 135 (95 before May 1941): the gyro angle limit
-    float         m_fF4;                    // +0xF4  the gyro angle (radians); after Init the absolute course to steer
+    float         m_fTurnRadius;            // +0xEC  95: the turn radius (m; scene units after Init)
+    float         m_fMaxTurnAngle;          // +0xF0  "max_turn_angle" 135 (95 before May 1941): the gyro angle limit
+    float         m_fGyroAngle;             // +0xF4  the gyro angle (radians); after Init the absolute course to steer
     float         m_fF8;                    // +0xF8  a timer counted down to 0 each sub-step (use not identified)
     float         m_vFC[3];                 // +0xFC  set speed (units/s; 0 = engine stopped), range, distance run (units)
-    float         m_f108, m_f10C;           // +0x108 heading (yaw) and pitch (radians)
-    float         m_f110;                   // +0x110 turn rate (rad/s): speed / turn radius
-    float         m_v114[3];                // +0x114 velocity in the torpedo's own frame (units/s)
+    float         m_fYaw, m_fPitch;         // +0x108 heading (yaw) and pitch (radians)
+    float         m_fTurnRate;              // +0x110 turn rate (rad/s): speed / turn radius
+    float         m_vLocalVel[3];           // +0x114 velocity in the torpedo's own frame (units/s)
 
     amun_Torpedo(sRuntimeInstance **list, sObject *owner);   // 0x100215c0
     amun_Torpedo(amun_Torpedo &other);               // 0x100216d0
@@ -127,13 +127,13 @@ public:
 class amun_LuTorpedo : public amun_Torpedo
 {
 public:
-    float m_f120;                           // +0x120  105: the pattern turn radius (m)
+    float m_fPatternRadius;                 // +0x120  105: the pattern turn radius (m)
     float m_fStraightRun;                   // +0x124  "straight_run" 2500 (m)
-    float m_f128;                           // +0x128  the pattern's base course (deg relative to the launch; rad absolute after Init)
-    float m_f12C;                           // +0x12C  800: the leg length (m)
-    float m_f130;                           // +0x130  90: the legs' angle to the base course (deg; rad, signed after Init)
-    int   m_n134;                           // +0x134  the run state (0 straight, 1/2 turning, 3 leg)
-    float m_f138;                           // +0x138  where the leg started
+    float m_fBaseCourse;                    // +0x128  the pattern's base course (deg relative to the launch; rad absolute after Init)
+    float m_fLegLength;                     // +0x12C  800: the leg length (m)
+    float m_fLegAngle;                      // +0x130  90: the legs' angle to the base course (deg; rad, signed after Init)
+    int   m_nRunState;                      // +0x134  the run state (0 straight, 1/2 turning, 3 leg)
+    float m_fLegStart;                      // +0x138  where the leg started
 
     amun_LuTorpedo(sRuntimeInstance **list, sObject *owner); // 0x10022f30
     amun_LuTorpedo(amun_LuTorpedo &other);           // 0x10022fc0
@@ -146,12 +146,12 @@ public:
     virtual void vf29(float dt);                                           // 0x100231a0
     virtual float GetStraightRun() { return m_fStraightRun; }              // 30
     virtual void SetStraightRun(float v) { m_fStraightRun = v; }           // 31
-    virtual float Get128() { return m_f128; }                              // 32
-    virtual void Set128(float v) { m_f128 = v; }                           // 33
-    virtual float Get12C() { return m_f12C; }                              // 34
-    virtual void Set12C(float v) { m_f12C = v; }                           // 35
-    virtual float Get130() { return m_f130; }                              // 36
-    virtual void Set130(float v) { m_f130 = v; }                           // 37
+    virtual float Get128() { return m_fBaseCourse; }                       // 32
+    virtual void Set128(float v) { m_fBaseCourse = v; }                    // 33
+    virtual float Get12C() { return m_fLegLength; }                        // 34
+    virtual void Set12C(float v) { m_fLegLength = v; }                     // 35
+    virtual float Get130() { return m_fLegAngle; }                         // 36
+    virtual void Set130(float v) { m_fLegAngle = v; }                      // 37
 };
 
 class amun_LuTorpedoClass : public amun_TorpedoClass
@@ -184,9 +184,9 @@ public:
     virtual sRuntimeInstance *Clone() { return new amun_FaTorpedo(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x100234c0
     virtual int Load(char *data, int size);                                // 0x10023530
-    virtual void Set128(float v) { m_f128 = (v < 0 ? -1 : 1) * 90.0f; }
+    virtual void Set128(float v) { m_fBaseCourse = (v < 0 ? -1 : 1) * 90.0f; }
     virtual void Set12C(float v);                                          // 0x100234d0
-    virtual void Set130(float) { m_f130 = 90.0f; }
+    virtual void Set130(float) { m_fLegAngle = 90.0f; }
 };
 
 class amun_FaTorpedoClass : public amun_TorpedoClass
@@ -205,24 +205,24 @@ class amun_AcousticTorpedo : public amun_Torpedo
 {
 public:
     float m_fStraightRun;                   // +0x120  "straight_run" 400 (m, at least 400)
-    float m_f124;                           // +0x124  700; (3 / value)^2 after Init (role not identified)
-    float m_f128;                           // +0x128  0.1
-    float m_f12C;                           // +0x12C  0.2
-    float m_f130;                           // +0x130
+    float m_fAttenuation;                   // +0x124  700 (m); (3 / value)^2 after Init: the distance attenuation of a heard signal
+    float m_fOwnDirectivity;                // +0x128  0.1: the torpedo's directivity (0: all round, 1: only ahead)
+    float m_fSrcDirectivity;                // +0x12C  0.2: the heard ship's directivity
+    float m_fListenTimer;                   // +0x130  the time to the next listen (every 2 s)
 
     amun_AcousticTorpedo(sRuntimeInstance **list, sObject *owner) : amun_Torpedo(list, owner)
     {
         m_fStraightRun = 400.0f;
-        m_f124 = 700.0f;
-        m_f128 = 0.1f;
-        m_f12C = 0.2f;
+        m_fAttenuation = 700.0f;
+        m_fOwnDirectivity = 0.1f;
+        m_fSrcDirectivity = 0.2f;
     }
     amun_AcousticTorpedo(amun_AcousticTorpedo &other) : amun_Torpedo(other)
     {
         m_fStraightRun = other.m_fStraightRun;
-        m_f124 = other.m_f124;
-        m_f128 = other.m_f128;
-        m_f12C = other.m_f12C;
+        m_fAttenuation = other.m_fAttenuation;
+        m_fOwnDirectivity = other.m_fOwnDirectivity;
+        m_fSrcDirectivity = other.m_fSrcDirectivity;
     }
     virtual ~amun_AcousticTorpedo() {}
     virtual unsigned int GetClassID() { return ACOUSTICTORPEDO_CLASSID; }

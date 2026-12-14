@@ -41,10 +41,10 @@ public:
     CSeaWaves m_sea;                     // +0x0b4 wave simulation; its mesh is this object's geometry
     sCamera m_reflCamera;           // +0x150 reflection camera
     sVertexProgram *m_program;      // +0x32c
-    float m_330;                    // +0x330 LOD distance factor (default 1; set by the scene)
-    int m_334;                      // +0x334 tiles drawn in each direction around the camera (default 4)
-    float m_338;                    // +0x338 fog start while drawing the sea, fraction of zFar (Reset: 0)
-    float m_33c;                    // +0x33c fog end, fraction of zFar (Reset: 0.3)
+    float m_lodFactor;              // +0x330 LOD distance factor (EnvData LodFactor) (default 1; set by the scene)
+    int m_patches;                  // +0x334 EnvData Patches: tiles drawn in each direction around the camera (default 4)
+    float m_fogStart;               // +0x338 fog start while drawing the sea, fraction of zFar (Reset: 0)
+    float m_fogEnd;                 // +0x33c fog end, fraction of zFar (Reset: 0.3)
     unsigned int m_reflColor;       // +0x340 reflection clear colour
     float m_bumpScroll[3];          // +0x344 bump texture offset (x, z; [2] see Action)
     CSeaFoam *m_foam;               // +0x350

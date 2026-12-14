@@ -469,7 +469,7 @@ static void WriteRow(DrTable &t, int k, std::vector<Col> &cols, int sys, unsigne
 // The thresholds of a step, from the state before it (exactly, in doubles): the sea grid vertex each hydro point
 // reads in _SimMan::WaveHeight (the 2^23 round to nearest of (u - round(u) + 0.5) x 64, u = x / 300 m; cells: a
 // checksum of the indices) with the smallest distance of a point to a rounding boundary (m), and the submarine's
-// air intake target (depth < m_f34C) with depth - m_f34C (m).  When the two builds' trajectories differ, these
+// air intake target (depth < m_fAirDepth) with depth - m_fAirDepth (m).  When the two builds' trajectories differ, these
 // show at which step a decision first goes the other way and how close to its threshold the state was.
 static double RoundHalfEven(double x) { double r = floor(x + 0.5); if (r - x == 0.5 && fmod(r, 2.0) != 0) r -= 1; return r; }
 static void Decide(unsigned char *u, int kind, int &cells, float &cm, bool &air, float &am)
@@ -528,7 +528,7 @@ static void RunCase(const Spec &s, float dt, int steps, const char *tag)
         P(u, 0x48) = g_game;
         B(u, 0x50) = 1;
         I(u, 0xA4) = 1024;
-        F(u, 0xBC) = s.depth1 * 0.1f;               // m_fBC: the run depth
+        F(u, 0xBC) = s.depth1 * 0.1f;               // m_fDepth: the run depth
         F(u, 0xC0) = 20.0f * 0.017453292f;          // max dive angle
         F(u, 0xEC) = 9.5f;                          // turn radius 95 m
         F(u, 0xF0) = 135.0f * 0.017453292f;

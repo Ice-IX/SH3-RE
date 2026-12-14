@@ -676,7 +676,7 @@ short CGameClient::SendToReady(unsigned char type, char *data, short size, int m
     if (!m_Send.MakeMsg(m_nId, type, 7, 0, data, size, mode == 0))
         return GSERR_PACK;
     if (direct && m_bDirect && mode == 1) {
-        int n = m_Players.m_n20;
+        int n = m_Players.m_nCount;
         for (int i = 0; i < n; i++) {
             ClientPlayer *p = m_Players.GetChecked(i);
             if (p && p->m_bReady && p->m_nId != m_nId)
@@ -693,7 +693,7 @@ short CGameClient::SendToWaiting(unsigned char type, char *data, short size, int
     if (!m_Send.MakeMsg(m_nId, type, 8, 0, data, size, mode == 0))
         return GSERR_PACK;
     if (direct && m_bDirect && mode == 1) {
-        int n = m_Players.m_n20;
+        int n = m_Players.m_nCount;
         for (int i = 0; i < n; i++) {
             ClientPlayer *p = m_Players.GetChecked(i);
             if (p && !p->m_bReady && p->m_nId != m_nId)
@@ -710,7 +710,7 @@ short CGameClient::SendToNew(unsigned char type, char *data, short size, int mod
     if (!m_Send.MakeMsg(m_nId, type, 6, 0, data, size, mode == 0))
         return GSERR_PACK;
     if (direct && m_bDirect && mode == 1) {
-        int n = m_Players.m_n20;
+        int n = m_Players.m_nCount;
         for (int i = 0; i < n; i++) {
             ClientPlayer *p = m_Players.GetChecked(i);
             if (p && !p->m_bReady)
@@ -727,7 +727,7 @@ short CGameClient::SendToOthers(unsigned char type, char *data, short size, int 
     if (!m_Send.MakeMsg(m_nId, type, 1, 0, data, size, mode == 0))
         return GSERR_PACK;
     if (direct && m_bDirect && mode == 1) {
-        int n = m_Players.m_n20;
+        int n = m_Players.m_nCount;
         for (int i = 0; i < n; i++) {
             ClientPlayer *p = m_Players.GetChecked(i);
             if (p && p->m_nId != m_nId)
@@ -744,7 +744,7 @@ short CGameClient::SendToAll(unsigned char type, char *data, short size, int mod
     if (!m_Send.MakeMsg(m_nId, type, 5, 0, data, size, mode == 0))
         return GSERR_PACK;
     if (direct && m_bDirect && mode == 1) {
-        int n = m_Players.m_n20;
+        int n = m_Players.m_nCount;
         for (int i = 0; i < n; i++) {
             ClientPlayer *p = m_Players.GetChecked(i);
             if (p) {
@@ -816,7 +816,7 @@ short CGameClient::PollUdpAddress()
     if (m_bDirect && m_bUdp && m_bConnected && m_nId != 0
         && (m_nUdpCheckTime == 0 || (int)(m_nNow - m_nUdpCheckTime) >= 1000)) {
         m_nUdpCheckTime = m_nNow;
-        int n = m_Players.m_n20;
+        int n = m_Players.m_nCount;
         for (int i = 0; i < n; i++) {
             ClientPlayer *p = m_Players.GetChecked(i);
             if (!p)
@@ -850,7 +850,7 @@ short CGameClient::PollPing()
         Send(&m_Send);
         GSPutInt(data, m_nPingId);
         GSPutInt(data + 4, m_nPingTime);
-        int n = m_Players.m_n20;
+        int n = m_Players.m_nCount;
         for (int i = 0; i < n; i++) {
             ClientPlayer *p = m_Players.GetChecked(i);
             if (p && p->m_nId != m_nId && p->m_nUdp != 0)
@@ -867,7 +867,7 @@ short CGameClient::PollPing()
 // FUNCTION: MULTIPLAYER 0x10037340
 short CGameClient::PollTests()
 {
-    int n = m_Players.m_n20;
+    int n = m_Players.m_nCount;
     for (int i = 0; i < n; i++) {
         ClientPlayer *p = m_Players.GetChecked(i);
         unsigned int pct;               // the percentage, then the send quota

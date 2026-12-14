@@ -303,9 +303,9 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
             }
         }
     }
-    float width = (float)fabs(dir[0] * obj->m_Frame.r.m[2][2] - dir[2] * obj->m_Frame.r.m[0][2]) * obj->m_v124[2];
-    if (width < obj->m_v124[0])
-        width = obj->m_v124[0];
+    float width = (float)fabs(dir[0] * obj->m_Frame.r.m[2][2] - dir[2] * obj->m_Frame.r.m[0][2]) * obj->m_vBoxSize[2];
+    if (width < obj->m_vBoxSize[0])
+        width = obj->m_vBoxSize[0];
 
     // Target sub-only terms: GetDieselMaxSpeed (its diesels' top speed; it divides the enemy-speed factor),
     // the sub's own noise level, its speed in knots and the mean |speed| of its propellers.
@@ -315,7 +315,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
     float speed = 0.0f;                 // the target's speed (reported as the contact's speed)
     if (targetSub) {
         subMaxSpeed = SENSORS_MAX(0.001f, GetDieselMaxSpeed(targetSub));
-        subNoise = SENSORS_MAX(0.001f, targetSub->m_300.m_f14);
+        subNoise = SENSORS_MAX(0.001f, targetSub->m_Engine.m_fEngRpm);
         speed = GetSpeedKnots(targetSub);
         int n = targetSub->m_nRecs;
         if (n) {
@@ -367,7 +367,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
         if (s->m_nSensorType == SENSOR_RADIO_DF)
             continue;
         if (s->m_nSensorType == SENSOR_RADAR_WARNING && holder && holder->IsKindOf(AIFIGHT_CLASSID)) {
-            if (!holder->GetSensor(1) || !holder->GetSensor(1)->m_bD8)
+            if (!holder->GetSensor(1) || !holder->GetSensor(1)->m_bSwitchedOn)
                 continue;
         }
         if (dist > s->m_fMaxRange)
@@ -667,7 +667,7 @@ void CSensorsCtl::UpdateOmniscient()
 {
     CSensorsCtl* self = this;
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
-    float depth = m_pSub->m_Frame.t[1] - m_pSub->m_f180;
+    float depth = m_pSub->m_Frame.t[1] - m_pSub->m_fGCHeight;
     for (SSimAutoList* e = (SSimAutoList*)m_pSub->Get45988(); e; e = (SSimAutoList*)e->next) {
         cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nC;
         CUnit* u = h->m_pRecord;

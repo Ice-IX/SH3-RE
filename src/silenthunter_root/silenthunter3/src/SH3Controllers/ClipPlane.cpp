@@ -31,7 +31,7 @@ void ClipPlane::Action(float dt)
             continue;
         obj->geometry->materials[i]->textures[2] = tex;
         tex->refcount++;
-        obj->geometry->materials[i]->_unk_0xa7 = true;
+        obj->geometry->materials[i]->alphaTest = true;
         obj->geometry->materials[i]->SetTexEnvFunction(2, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1,
             (RGBAOp)2, (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1,
             (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);

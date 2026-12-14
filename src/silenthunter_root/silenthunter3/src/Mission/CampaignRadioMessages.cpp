@@ -10,10 +10,10 @@ char g_szRadioLine[0xffff];             // 0x554c80 line buffer of CRadioMessage
 double g_cr564c80 = 0, g_cr564c88 = 0; double *g_cr53d130 = &g_cr564c88, *g_cr53d134 = &g_cr564c80;   // unreferenced: two 8-byte .bss objects (0x564c80, 0x564c88) and two .data pointers to them (0x53d130, 0x53d134); names and types unknown
 // Copies of the three strings are made on the engine heap.
 // FUNCTION: SH3 0x004c85f0
-CCampaignRadioMsg::CCampaignRadioMsg(int year, int month, int day, int hour, int n04, float range, int minute,
+CCampaignRadioMsg::CCampaignRadioMsg(int year, int month, int day, int hour, int deferred, float range, int minute,
                                      char* text, char* from, char* title)
 {
-    m_n04 = n04;
+    m_nDeferred = deferred;
     int len = strlen(text);
     m_pszText = (char*)EngAlloc(len + 1, __FILE__, __LINE__);
     strncpy(m_pszText, text, len);
@@ -37,8 +37,8 @@ CCampaignRadioMsg::CCampaignRadioMsg(int year, int month, int day, int hour, int
     m_nYear = year;
     m_nMonth = month;
     m_nDay = day;
-    m_n24 = 0;
-    m_n28 = 0;
+    m_nLastDate = 0;
+    m_nLastTime = 0;
     m_nHour = hour;
     m_nMinute = minute;
     m_fRange = range;
@@ -80,7 +80,7 @@ void CRadioMessageList::Seek(int year, int month)
 // TVector<CCampaignRadioMsg*>::insert (lib/include/TVector.h)
 
 // File format: one message per line,
-//   year month day hour n04 range minute [@from@] [^title^] text   ('|' = new line, '#' = comment)
+//   year month day hour deferred range minute [@from@] [^title^] text   ('|' = new line, '#' = comment)
 // FUNCTION: SH3 0x004c8940
 void CRadioMessageList::Load(char* file)
 {
@@ -102,7 +102,7 @@ void CRadioMessageList::Load(char* file)
         }
         if (comment) continue;
         int n = sscanf(g_szRadioLine, "%d %d %d %d %d %f %d", &msg.m_nYear, &msg.m_nMonth, &msg.m_nDay,
-                       &msg.m_nHour, &msg.m_n04, &msg.m_fRange, &msg.m_nMinute);
+                       &msg.m_nHour, &msg.m_nDeferred, &msg.m_fRange, &msg.m_nMinute);
         if (n == 0 || n != 7)
             continue;
         char* text = 0;   // the text starts at the 8th token
@@ -189,7 +189,7 @@ void CRadioMessageList::Load(char* file)
                     text = &g_szRadioLine[titleEnd + 1];
                 }
             }
-            CCampaignRadioMsg* m = new(__FILE__, __LINE__) CCampaignRadioMsg(msg.m_nYear, msg.m_nMonth, msg.m_nDay, msg.m_nHour, msg.m_n04, msg.m_fRange, msg.m_nMinute, text, from, title);
+            CCampaignRadioMsg* m = new(__FILE__, __LINE__) CCampaignRadioMsg(msg.m_nYear, msg.m_nMonth, msg.m_nDay, msg.m_nHour, msg.m_nDeferred, msg.m_fRange, msg.m_nMinute, text, from, title);
             bool done = false;
             for (int k = 0; k < m_msgs.size(); k++) {
                 if (NotBefore(m_msgs[k], m)) {
@@ -229,8 +229,8 @@ struct SRadioKey {
     long m_nMonth;              // +18
     long m_nDay;                // +1c
     long m_nHour;               // +20
-    long m_n24;                 // +24
-    long m_n28;                 // +28
+    long m_nLastDate;           // +24
+    long m_nLastTime;           // +28
     long m_nMinute;             // +2c
     float m_fRange;             // +30
     bool IsBefore(CCampaignRadioMsg* m)
@@ -265,7 +265,7 @@ struct SRadioKey {
 #endif
 // Plays the messages that are due at (date, time): first the repeating ones queued earlier
 // (removed once they are more than five minutes late), then the next messages of the
-// date-ordered list.  m_nDay/m_nHour are the message's date/time key, m_n24/m_n28 the time it
+// date-ordered list.  m_nDay/m_nHour are the message's date/time key, m_nLastDate/m_nLastTime the time it
 // was last played and m_nMinute the repeat interval in minutes.
 // FUNCTION: SH3 0x004c8e10
 void CRadioMessageList::Update(int x, int y, long date, long time)
@@ -292,10 +292,10 @@ void CRadioMessageList::Update(int x, int y, long date, long time)
                 i--;                           // check it in this pass (m stays valid: erase only moves pointers)
         }
         long nextDate, nextTime;
-        AddMinutesToDateAndTime(m->m_n24, m->m_n28, m->m_nMinute, &nextDate, &nextTime);
+        AddMinutesToDateAndTime(m->m_nLastDate, m->m_nLastTime, m->m_nMinute, &nextDate, &nextTime);
         if (NotAfter(nextDate, nextTime, date, time) && !expired) {
-            m->m_n28 = time;
-            m->m_n24 = date;
+            m->m_nLastTime = time;
+            m->m_nLastDate = date;
             if (radio) {
                 g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle);
                 GetTimeComprManager()->SetTimeCompr(1, 1.0f);
@@ -319,12 +319,12 @@ void CRadioMessageList::Update(int x, int y, long date, long time)
         float r = (float)(100.0 * (Random32() * (1.0 / 4294967296.0)));   // float: sh3.exe compares with fcomp dword [m_fRange]
         bool hit = false; if (r <= m->m_fRange)
             hit = true;
-        if (m->m_n04 == 1) {
+        if (m->m_nDeferred == 1) {
             if (!hit)
                 continue;
             if (!radio) {
-                m->m_n24 = date;
-                m->m_n28 = time;
+                m->m_nLastDate = date;
+                m->m_nLastTime = time;
                 m_played.push_back(m);
                 continue;
             }   g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle); CP_WARNEWS_TC_STOP(); continue;
@@ -475,11 +475,11 @@ inline int RandomPercent()
 // FUNCTION: SH3 0x004c9550
 void CMisUnitsConfig::UpdateRadioReports(float dt)
 {
-    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3) || m_b84)   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3) || m_bShowAll)   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         return;
-    if (--m_n20 > 0)
+    if (--m_nRadioReportSteps > 0)
         return;
-    m_n20 = 20;
+    m_nRadioReportSteps = 20;
     float elapsed = dt * 20.0f;
     unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
     bool reports = g_pRadioReports->AreRadioReportsOn();

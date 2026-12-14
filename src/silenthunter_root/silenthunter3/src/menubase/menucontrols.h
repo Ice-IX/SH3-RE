@@ -212,7 +212,7 @@ public:
     float (*m_arrowUV)[4];          // +0x10c  = m_uv
     float (*m_barUV)[4];            // +0x110  = m_uv + 4
     bool m_114;                     // +0x114
-    float m_118;                    // +0x118  auto-scroll timer
+    float m_autoScrollTimer;        // +0x118  auto-scroll timer
     int m_11c;                      // +0x11c
     int m_firstLine;                // +0x120
     bool m_124;                     // +0x124
@@ -220,8 +220,8 @@ public:
     int m_textLine;                 // +0x12c
     bool m_130;                     // +0x130
     bool m_131;                     // +0x131
-    float m_134;                    // +0x134  opening animation time
-    float m_138;                    // +0x138  opening animation length (0: none)
+    float m_openTime;               // +0x134  opening animation time
+    float m_openLen;                // +0x138  opening animation length (0: none)
     MenuScrollText(MenuItem* parent, const char* name, unsigned int id);
     virtual ~MenuScrollText() {}
     MenuScrollText(MenuScrollText& src, MenuItem* parent);
@@ -300,11 +300,11 @@ public:
                       float u0, float v0, float u1, float v1);
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuSlider(*this, parent); }
-    int m_100;              // +0x100
-    int m_104;              // +0x104
-    bool m_108;             // +0x108
-    float m_10c;            // +0x10c  knob x (screen)
-    float m_110;            // +0x110  knob y (screen)
+    int m_value;            // +0x100  position (0..m_max; sent to the parent as message 0xaaaa0006)
+    int m_max;              // +0x104
+    bool m_vertical;        // +0x108
+    float m_knobX;          // +0x10c  knob x (screen)
+    float m_knobY;          // +0x110  knob y (screen)
     MenuMaterial** m_knobMats;  // +0x114 = m_mats
     MenuMaterial** m_barMats;   // +0x118 = m_mats + 4
     float (*m_knobUV)[4];       // +0x11c = m_uv
@@ -321,7 +321,7 @@ class MenuEditBox : public MenuControl {
 public:
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuEditBox(*this, parent); }
-    int m_100;              // +0x100
+    int m_charset;          // +0x100  the characters accepted (a char*; 0: any)
     bool m_editing;         // +0x104
     int m_maxLen;           // +0x108
     int m_cursor;           // +0x10c
@@ -365,11 +365,11 @@ public:
     int m_visible;              // +0x11c
     int m_top;                  // +0x120
     int m_numItems;             // +0x124
-    unsigned int m_128; int m_12c, m_130, m_134, m_138;  // +0x128 (m_128: text scramble state)
-    int m_13c, m_140; float m_144, m_148;   // +0x13c border, spacing, anim time/length
+    unsigned int m_scrambleState; int m_12c, m_130, m_134, m_138;  // +0x128 (m_scrambleState: text scramble state)
+    int m_border, m_spacing; float m_animTime, m_animLen;   // +0x13c
     int m_type;                 // +0x14c  0 pointers, 1 fixed buffers, 2 allocated copies
     int m_itemLen;              // +0x150
-    float m_154;                // +0x154 mouse-button hold time
+    float m_holdTime;           // +0x154 mouse-button hold time
     bool m_158;                 // +0x158
     bool m_159;                 // +0x159
     bool m_15a;                 // +0x15a

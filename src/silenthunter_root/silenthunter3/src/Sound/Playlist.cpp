@@ -60,11 +60,11 @@ void CPlaylist::PrepareSound(int i, int prefill)
             s->Copy(&data->info, 0xFFFFFFF2);
         s->m_nFlags = 0x40000000;
         s->SetVolume(m_fVolume);
-        s->m_n2A8 = m_bUseEq;
-        s->m_n2B0 = prefill;            // A3-KES-01: the original stores its second argument here (0x10001bf7 mov eax,[esp+0x18] / 0x10001c07 mov [esi+0x2b0],eax), not the track index: CSSource's prefill flag for files longer than 16 s
-        s->m_n2AC = m_bCanUseEq;
-        s->m_b299 = m_b3AC;
-        s->m_b29A = m_b3AD;
+        s->m_nEq = m_bUseEq;
+        s->m_nPrefill = prefill;            // A3-KES-01: the original stores its second argument here (0x10001bf7 mov eax,[esp+0x18] / 0x10001c07 mov [esi+0x2b0],eax), not the track index: CSSource's prefill flag for files longer than 16 s
+        s->m_nFx = m_bCanUseEq;
+        s->m_bTimeCompCancel = m_bTrackTimeCompCancel;
+        s->m_bPauseList = m_bTrackPauseList;
         s->Action(-1.0f);
         s->Play(false, false);
         s->Action(1e-5f);
@@ -88,7 +88,7 @@ int CPlaylist::IsLoaded(int i)
     if (m_nPreloadMode != 2)
         return 1;
     CSSource *snd = s->m_pSound;
-    STAB_RETV(!snd, 1) if (snd->m_n178 != 0 || snd->m_bStreamed)     // KRN-42: no CSSource with the sound system off
+    STAB_RETV(!snd, 1) if (snd->m_nFilled != 0 || snd->m_bStreamed)     // KRN-42: no CSSource with the sound system off
         return 1;
     CSoundFile *st = snd->m_pStream;
     STAB_RETV(!st, 1) float total = st->GetDecoded();     // KRN-42: a track whose file could not be opened
@@ -117,7 +117,7 @@ int CPlaylist::WaitLoaded(int i)
         return 1;
     }
     CSSource *snd = s->m_pSound;
-    STAB_RETV(!snd, 1) if (snd->m_n178 == 0 && m_nPreloadMode == 2 && !snd->m_bStreamed && m_nWaitMode) {     // KRN-42
+    STAB_RETV(!snd, 1) if (snd->m_nFilled == 0 && m_nPreloadMode == 2 && !snd->m_bStreamed && m_nWaitMode) {     // KRN-42
         CSoundFile *st = snd->m_pStream;
         STAB_RETV(!st, 1) float total = st->GetDecoded();     // KRN-42
         if (total != 0.0f) {
@@ -177,8 +177,8 @@ CPlaylist::CPlaylist(sRuntimeInstance **list, sObject *) : sController(list)
     m_nMsg8P2 = 0;
     m_nStatus = 1;
     m_fVolume = 100.0f;
-    m_b3AC = true;
-    m_b3AD = true;
+    m_bTrackTimeCompCancel = true;
+    m_bTrackPauseList = true;
     m_nCategory = 4;
 }
 
@@ -226,8 +226,8 @@ CPlaylist::CPlaylist(CPlaylist &o) : sController(o)
     } else
         m_pFiles = 0;
     m_ppSounds = 0;
-    m_b3AC = o.m_b3AC;
-    m_b3AD = o.m_b3AD;
+    m_bTrackTimeCompCancel = o.m_bTrackTimeCompCancel;
+    m_bTrackPauseList = o.m_bTrackPauseList;
     m_nCategory = 4;
 }
 
@@ -283,7 +283,7 @@ void CPlaylist::Update(float dt)
     m_ppSounds[m_nCurrent]->Action(dt);
     if (!m_ppSounds[m_nCurrent]->IsEnded()) {
         SoundSourceCtl *s = m_ppSounds[m_nCurrent];
-        if (s->m_pSound && (!s->m_b298 || !s->m_pSound->m_bStreamed))
+        if (s->m_pSound && (!s->m_bFarStopped || !s->m_pSound->m_bStreamed))
             return;
     }
     if (!m_nPlayMode) {

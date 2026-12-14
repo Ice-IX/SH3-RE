@@ -33,12 +33,12 @@ CPageGame::CPageGame(MenuItem* parent, const char* name)
     char value[0x100];
     strcpy(file, ".\\game.ini");
     GetPrivateProfileStringA(NULL, NULL, "", value, 0x100, file);
-    m_108 = 0;
-    m_10c = false;
-    m_10d = false;
-    m_10e = false;
-    m_10f = false;
-    m_110 = 0;
+    m_cmdPageMgr = 0;
+    m_endCmdSent = false;
+    m_waitingBarrier = false;
+    m_barrierSetUp = false;
+    m_connLostShown = false;
+    m_reportFlags = 0;
     m_state = 0;
 }
 
@@ -73,7 +73,7 @@ int CChildSweeper::Message(int msg, unsigned int p1, unsigned int p2)
         return r;
     if ((m_flags & 8) && (r = (int)((sAutoList*)obj->controllers)->Sweep(m_finder, m_msg)) != 0)
         return r;
-    if ((m_flags & 0x10) && (r = (int)((sAutoList*)obj->_unk_0xa0)->Sweep(m_finder, m_msg)) != 0)
+    if ((m_flags & 0x10) && (r = (int)((sAutoList*)obj->renderControllers)->Sweep(m_finder, m_msg)) != 0)
         return r;
     return 0;
 }
@@ -105,7 +105,7 @@ extern CUnitPicker* g_pUnitPicker;      // 0x5543e4
 void DestroyMapViews(); inline void PG_Req() { delete g_pGuiDials; delete g_pUnitList; delete g_pUnitPicker; }   // 0x4a8380.  PG_Req: a never-called inline (no code) that requests the deleting destructors of the three overlays here.
 void PauseSounds();                     // 0x402930 (Game.cpp)
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);    // 0x404400 (Game.cpp)
-#include "../../sh3commands/InOutCmd/MenuCmd.h"   // MenuCmd::ClosePage 0x50fc10; CPageGame::m_108
+#include "../../sh3commands/InOutCmd/MenuCmd.h"   // MenuCmd::ClosePage 0x50fc10; CPageGame::m_cmdPageMgr
 #include "../../Multiplayer/Client.h"   // IClientPlayers, IClientConnection, IClientBarriers (the local client's answers)
 
 // Leaving the game: releases every network ID, closes the in-game pages and overlays.
@@ -131,7 +131,7 @@ void CPageGame::Refresh()
         GetGameplaySettings()->LoadCurrentSettings();
     if (g_MenuEventSink)
         g_MenuEventSink->Message(1000, 0, 1);
-    ((MenuCmd*)m_108)->ClosePage();
+    ((MenuCmd*)m_cmdPageMgr)->ClosePage();
     ShowGamePage(0x23000000, false, 0);
     ShowGamePage(0x22000000, false, 0);
     ShowGamePage(0x3f000000, false, 0);
@@ -150,7 +150,7 @@ void CPageGame::Refresh()
     GetNetState()->Command(0, 0);
     Show(false, 0, true);
     m_state = 0;
-    m_10e = false;
+    m_barrierSetUp = false;
 }
 
 // ---- views used by Action (sh3.exe 0x44c460)
@@ -165,7 +165,7 @@ void StopTime(bool stop, bool force);           // 0x403f90 (Game.cpp)
 // player once), the start barrier, the report flags, and the in-game updates of the simulation and the
 // contacts while the time runs.
 // Time: the simulation gets the real frame time dt; the targeting and the gauges get dt * the time
-// compression.  When the patrol state (CGameInfo::m_1fea58) reaches 0x4d or more the game ends:
+// compression.  When the patrol state (CGameInfo::m_reportState) reaches 0x4d or more the game ends:
 // command 0x1b in single player, 0x1c (once) in a multiplayer game.
 // FUNCTION: SH3 0x0044c460
 void CPageGame::Action(float dt)
@@ -179,34 +179,34 @@ void CPageGame::Action(float dt)
     IClientConnection* conn = !local ? NULL : (IClientConnection*)local->Message(0xab0440ba, 0, 0);
     if (STAB_SEL(session && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         if (conn && conn->IsJoined())
-            m_10f = false;
+            m_connLostShown = false;
         else {
             StopTime(true, true);
-            if (!m_10f) {
-                m_10f = true;
+            if (!m_connLostShown) {
+                m_connLostShown = true;
                 g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xc16));
                 SH3Commands::PostCommand(0x1c, 0, 0, 0);
             }
         }
     }
-    if (!m_10e) {
-        m_10e = true;
+    if (!m_barrierSetUp) {
+        m_barrierSetUp = true;
         if (g_pGame->m_multiplayer) {
             IMultiplayerSession* s = GetMultiplayerMaster();
             sRuntimeInstance* l = s ? s->GetLocal() : NULL;
             IClientBarriers* barriers = !l ? NULL : (IClientBarriers*)l->Message(0xbac27c49, 0, 0);
             if (barriers) {
                 barriers->SetBarrier(2);
-                m_10d = true;
+                m_waitingBarrier = true;
             }
         }
     }
-    if (m_10d) {
+    if (m_waitingBarrier) {
         IMultiplayerSession* s = GetMultiplayerMaster();
         sRuntimeInstance* l = s ? s->GetLocal() : NULL;
         IClientBarriers* barriers = !l ? NULL : (IClientBarriers*)l->Message(0xbac27c49, 0, 0);
         if (!barriers) {
-            m_10d = false;
+            m_waitingBarrier = false;
             return;
         }
         if (barriers->IsBarrierSet(2)) {
@@ -216,18 +216,18 @@ void CPageGame::Action(float dt)
             Sleep(5);
             return;
         }
-        m_10d = false;
+        m_waitingBarrier = false;
     }
-    if (!m_110) {
+    if (!m_reportFlags) {
         sRefTarget* flags = GetLibrary(0x2ab52f64)->Get(0x226e57a4);
         if (flags)
             flags = (sRefTarget*)flags->Message(0x7dbc4114, 0, 0);
-        m_110 = (int)flags;
+        m_reportFlags = (int)flags;
     }
     MsgNet::IMessenger* messenger = MsgNet::GetDefaultMessenger();
     if (messenger)
         messenger->Update();
-    char* report = (char*)m_110;
+    char* report = (char*)m_reportFlags;
     if (report && !report[0] && report[1])
         SH3Commands::PostCommand(0xc, 0, 0, 0);
     if (g_bSceneDirty)
@@ -241,13 +241,13 @@ void CPageGame::Action(float dt)
         g_pContactsMgr->UpdateClosest();
     } else if (g_bSceneDirty)
         g_pGame->m_sim->Action(0.001f);
-    if (g_pGame->m_sim->m_gameInfo->m_1fea58 >= 0x4d) {
+    if (g_pGame->m_sim->m_gameInfo->m_reportState >= 0x4d) {
         if (STAB_SEL(!session || GetMultiplayerMaster()->GetMode() == 0, GetMultiplayerMaster()->GetMode() == 0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             SH3Commands::PostCommand(0x1b, 0, 0, 0);
-        else if (m_10c)
+        else if (m_endCmdSent)
             return;             // (sh3.exe: this path skips the messenger call below)
         else {
-            m_10c = true;
+            m_endCmdSent = true;
             SH3Commands::PostCommand(0x1c, 0, 0, 0);
         }
     }
@@ -400,7 +400,7 @@ void CPageGame::LoadGame()
         g_pGame->InitShellGuns();
     }
     if (g_pGame->m_sim->m_player && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
-        CMessageFinder finder(0x13403e63, (unsigned char)g_pGame->m_net.m_40[4], 0);
+        CMessageFinder finder(0x13403e63, (unsigned char)g_pGame->m_net.m_options[4], 0);
         SweepObjects(g_pGame->m_sim->m_player, &finder, 0, 0x1d);
     }
     if (loading) {
@@ -442,8 +442,8 @@ void CPageGame::ResetAlpha()
     IMultiplayerSession* session = GetMultiplayerMaster();
     if (session && session->GetMode() == 1)
         session->_v13();
-    m_10c = false;
-    m_10f = false;
+    m_endCmdSent = false;
+    m_connLostShown = false;
     StopTime(false, false);
     GetTimeComprManager()->Init();
     g_pGame->m_sim->m_gameInfo->RegisterIDs();
@@ -505,7 +505,7 @@ void CPageGame::ResetAlpha()
         ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ReleaseSunkCommanders();
     }
     if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_controlRoom ? 12 : 9, 0, 0, 0);
-    m_108 = g_pGame->m_panel ? (int)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;
+    m_cmdPageMgr = g_pGame->m_panel ? (int)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;
     Show(true, 0, true);
 }
 
@@ -515,8 +515,8 @@ void CPageGame::ResetAlpha()
 // FUNCTION: SH3 0x0044d470
 void CPageGame::Draw(void* cam)
 {
-    if (m_state == 1 && !m_10d) {
-        MenuItem* page = (MenuItem*)m_108;
+    if (m_state == 1 && !m_waitingBarrier) {
+        MenuItem* page = (MenuItem*)m_cmdPageMgr;
         if (page && (page = ((MenuCmd*)page)->m_page) != NULL) {
             switch (page->ID[0]) {
             case 0x31000000:

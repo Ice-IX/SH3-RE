@@ -1,7 +1,7 @@
 // PageNetSync.cpp -- the "Page net sync" menu page (id 0x53000000): the multiplayer chat
 // window, and the CPNSTextMessage network message carrying its lines.
 // TU name reconstructed; code 0x485420-0x48644f, .rdata 0x5256f4-0x525887, .data 0x53cc58.
-// Part of sh3.exe.  Chat range: unless the session option CNetSettings::m_40[1] is set, a line
+// Part of sh3.exe.  Chat range: unless the session option CNetSettings::m_options[1] is set, a line
 // is neither sent nor shown while the IsOutOfRange tests fail (see there).
 #if _MSC_VER >= 1900   // VS2022 (no PCH): the two opt-ins PageNetSync_pch.cpp defines for the VC7.1 build's /Yu
 #define NETSTREAM_OOL(body) ;
@@ -232,7 +232,7 @@ bool CPageNetSync::IsOutOfRangeA()
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x2e7a6593, false);
     if (!ctl)
         return true;
-    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(((unit_Submarine*)ctl)->m_f180 - ((unit_Submarine*)ctl)->m_Frame.t[1])
+    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(((unit_Submarine*)ctl)->m_fGCHeight - ((unit_Submarine*)ctl)->m_Frame.t[1])
         > ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fSurfaceDepth + 1.0f;   // GA-11: no own contact yet: in range
 }
 
@@ -242,7 +242,7 @@ bool CPageNetSync::IsOutOfRangeB()
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x2e7a6593, false);
     if (!ctl)
         return true;
-    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(((unit_Submarine*)ctl)->m_f180 - ((unit_Submarine*)ctl)->m_Frame.t[1])
+    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(((unit_Submarine*)ctl)->m_fGCHeight - ((unit_Submarine*)ctl)->m_Frame.t[1])
         > ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fPeriscopeDepth + 1.0f;   // GA-11: no own contact yet: in range
 }
 
@@ -256,7 +256,7 @@ bool CPageNetSync::IsOutOfRangeB()
 int CPageNetSync::Message(int msg, unsigned int a, unsigned int b)
 {
     if (msg == EDITBOX_ENDEDIT) {
-        if (!g_pGame->m_net.m_40[1] && IsOutOfRangeA())
+        if (!g_pGame->m_net.m_options[1] && IsOutOfRangeA())
             AddLine(g_MenuStrings.GetString(0xc17), 20.0f);
         else
             AddText(m_edit->m_text, true, 10.0f);
@@ -384,7 +384,7 @@ bool CPageNetSync::HandleMessage(IBaseObject* sender)
     if (sender->GetObjectType() != 0x1a45)
         return false;
     CPNSTextMessage* msg = (CPNSTextMessage*)sender;
-    if (g_pGame->m_net.m_40[1] || !IsOutOfRangeB()) {
+    if (g_pGame->m_net.m_options[1] || !IsOutOfRangeB()) {
         IClientPlayers* players = GetNetPlayers(); STAB_RETV(!players, true)   // SH3B-45: no master / local object (teardown)
         SPlayerId* p = players->FindPlayerBySlot(msg->m_world);
         char noPlayer[] = "NO_PLAYER";

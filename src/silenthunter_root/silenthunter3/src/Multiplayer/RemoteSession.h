@@ -11,10 +11,10 @@ struct SGameData
 {
     int m_nMode;                        // +0x0
     int m_nType;                        // +0x4
-    int m_n8;                           // +0x8
+    int m_bPassword;                    // +0x8 a password is set
     int m_nPort;                        // +0xC the host's game port (the ping socket is this - 3)
 
-    SGameData() { m_nType = 3; m_nMode = 0; m_n8 = 0; m_nPort = 0; }
+    SGameData() { m_nType = 3; m_nMode = 0; m_bPassword = 0; m_nPort = 0; }
 };
 
 // --- a session of the remote lobby (0x23c bytes; ctor 0x10005bc0) ---

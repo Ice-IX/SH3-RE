@@ -17,8 +17,8 @@ public:
     MenuItem* m_108;                // +0x108  0x08000008
     MenuItem* m_text;               // +0x10c  0x08000002
     char m_textBuf[0x1400];         // +0x110
-    MenuItem* m_1510;               // +0x1510 0x08000004
-    MenuItem* m_1514;               // +0x1514 0x08000005
+    MenuItem* m_backButton;         // +0x1510 0x08000004
+    MenuItem* m_backHighlight;      // +0x1514 0x08000005
     MenuListBox* m_patrols;         // +0x1518 0x08000003
     MenuControl* m_151c;            // +0x151c 0x08000007
     MenuItem* m_date;               // +0x1520 0x08000006

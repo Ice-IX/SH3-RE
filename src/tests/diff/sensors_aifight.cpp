@@ -10,16 +10,16 @@
 // (STAGE3_PLAN 3b) the VS2022 build's LTCG passes t in xmm3 instead (p, u on the stack, `ret 8`): the call loads
 // xmm3 with t as well (and still pushes it: esp is restored after the call either way).
 // The objects are byte buffers at the offsets of Sim/AICmdr.h, Sim/SimUnit.h, Sim/Sensor.h,
-// Kernel.h (cmdr_AIFight: m_pGame +48, m_Link.m_pTarget +84, m_pD8 +d8, m_bDC +dc; cmdr_AIUnit: +84 its unit,
+// Kernel.h (cmdr_AIFight: m_pGame +48, m_Link.m_pTarget +84, m_pArmament +d8, m_bTargetInRange +dc; cmdr_AIUnit: +84 its unit,
 // +a8 kind, +c8 hostile, +1e4 the human sub's warning point link; CSimUnit: target +2c, m_Frame +8c (r, t +b0),
 // m_vV +f4, box +10c / +118 / +124, the occluder widths +188 / +18c; obj_Sensor +ac..+d8; CAIPoint +0c..+a4;
 // sObject geometry +28 (top +80), local.t[1] +60), with the sim units' virtual GetWetArea (37), GetLight (38) and
 // vf39 (39, the noise) answered by this driver from stored values.  Globals poked: g_SimDetection (Sim.cfg's model,
-// GWX's values converted as SSimCfgLoader does, half the samples varied), s_pSimMan (m_fDB4 fog range, m_fWaves),
+// GWX's values converted as SSimCfgLoader does, half the samples varied), s_pSimMan (m_fFogRange fog range, m_fWaves),
 // s_p44980 (the units that may hide the target from the lookouts).  The generator is re-seeded (Kernel's RandomSeed)
 // before each call; the first draws after the seed are recorded so run_diff can give each flip its margin.
 // Outputs: the rate per sensor type (p->m_afRate, the detection chance per second), the flags (the decision: which
-// sensor types saw it), m_bDC, the range, and for a sighting the contact's position, direction, speed and angle.
+// sensor types saw it), m_bTargetInRange, the range, and for a sighting the contact's position, direction, speed and angle.
 #include <math.h>
 #include "drvcore.h"
 

@@ -107,7 +107,7 @@ public:
     float m_speed;                      // +0x106c
     int m_numLines;                     // +0x1070
     int m_spacing;                      // +0x1074  pixels per line
-    int m_1078;                         // +0x1078
+    int m_margin;                       // +0x1078
     int m_107c;                         // +0x107c
     float m_time;                       // +0x1080
     int m_lineHeight;                   // +0x1084  visible lines

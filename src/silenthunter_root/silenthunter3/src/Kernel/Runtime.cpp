@@ -356,8 +356,8 @@ sController::sController(sRuntimeInstance **list)
     self = 0;
     running = false;
     target = 0;
-    _unk_0x34 = 0;
-    _unk_0x38 = 0;
+    changedFlag = 0;
+    enableFlag = 0;
     speed = 1.0f;
 }
 
@@ -369,8 +369,8 @@ sController::sController(sController &other)
     running = other.running;
     target = 0;
     speed = other.speed;
-    _unk_0x34 = 0;
-    _unk_0x38 = 0;
+    changedFlag = 0;
+    enableFlag = 0;
 }
 
 // --------------------------------------------------------------------------- sHashTable
@@ -379,7 +379,7 @@ sHashTable::sHashTable(int b, int mode)
 {
     if (b >= 20)
         b = 20;
-    _unk_0x08 = mode;
+    keyMode = mode;
     bits = b;
     table = new(__FILE__, __LINE__) sRuntimeInstance *[1 << b];
     memset(table, 0, 4 << bits);
@@ -400,9 +400,9 @@ void sHashTable::Clean()
 void sHashTable::Add(unsigned int *id, sRuntimeInstance *inst)
 {
     sRuntimeInstance *e = new(__FILE__, __LINE__) sRuntimeInstance((sRuntimeInstance **)table + HashFunc(*id));
-    if (_unk_0x08 == 3)
+    if (keyMode == 3)
         e->ID[0] = (unsigned int)id;
-    switch (_unk_0x08) {
+    switch (keyMode) {
     case 1:
         e->ID[1] = id[1];
     case 0:
@@ -424,7 +424,7 @@ void sHashTable::Add(unsigned int *id, sRuntimeInstance *inst)
 sRuntimeInstance *sHashTable::Find(unsigned int *id)
 {
     sRuntimeInstance *e = ((sRuntimeInstance **)table)[HashFunc(*id)];
-    switch (_unk_0x08) {
+    switch (keyMode) {
     case 0:
         return e->FindByID(id[0], 0, 0);
     case 1:

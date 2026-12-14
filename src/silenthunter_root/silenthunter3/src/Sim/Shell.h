@@ -1,4 +1,4 @@
-// Shell.h - amun_Shell, a gun's shell (SH3Sim's Shell.cpp; our file name): wpn_Cannon fires it (m_vC0, m_fBC,
+// Shell.h - amun_Shell, a gun's shell (SH3Sim's Shell.cpp; our file name): wpn_Cannon fires it (m_vVel, m_fDrag,
 // m_fRange), SimNet sends it.
 #ifndef SIM_SHELL_H
 #define SIM_SHELL_H
@@ -15,8 +15,8 @@ public:
     sObject *m_pExplosion;                  // +0xB0  "explosion"
     sObject *m_pEffect;                     // +0xB4  "Detonation/effect"
     float    m_fRange;                      // +0xB8  "Detonation/range" (m; scene units after Init)
-    float    m_fBC;                         // +0xBC  air drag coefficient (1/s, linear in the velocity)
-    float    m_vC0[3];                      // +0xC0  velocity (scene units/s)
+    float    m_fDrag;                       // +0xBC  air drag coefficient (1/s, linear in the velocity)
+    float    m_vVel[3];                     // +0xC0  velocity (scene units/s)
 
     amun_Shell(sRuntimeInstance **list, sObject *owner);   // 0x10020530
     amun_Shell(amun_Shell &other);                   // 0x100205e0

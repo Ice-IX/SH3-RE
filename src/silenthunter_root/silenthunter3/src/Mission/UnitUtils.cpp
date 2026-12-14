@@ -18,8 +18,8 @@ void SetTdcSpreadAngle(float v)
 }
 
 // The unit helpers take SH3Sim's ship controller (unit_Ship; unit_Submarine for the motors): its CUnit
-// (SSimFound::m_p), position, body-frame velocity, engine and guns (m_pWeapons: wpn_Cannon, m_n134 0 deck gun /
-// 1 AA gun, m_n130 bit 0 manned, set through vf28).
+// (SSimFound::m_p), position, body-frame velocity, engine and guns (m_pWeapons: wpn_Cannon, m_nGunType 0 deck gun /
+// 1 AA gun, m_nMode bit 0 manned, set through vf28).
 #include "../Sim/Submarine.h"
 #include "../Sim/Cannon.h"
 
@@ -48,14 +48,14 @@ float GetSpeedKnots(unit_Ship* u)
 {
     if (!u)
         return 0.0f;
-    return u->m_v2A0.v[2] * 1.94175f;
+    return u->m_vBodyVel.v[2] * 1.94175f;
 }
 
 // FUNCTION: SH3 0x004b7fb0
 float GetDieselMaxSpeed(unit_Ship* u)
 {
     if (u && u->m_nRecs)
-        return u->m_nRecs * u->m_300.m_f18;
+        return u->m_nRecs * u->m_Engine.m_fMaxSpeed;
     return 0.0f;
 }
 
@@ -63,7 +63,7 @@ float GetDieselMaxSpeed(unit_Ship* u)
 float GetMotorMaxSpeed(unit_Submarine* u)
 {
     if (u && u->m_nRecs)
-        return u->m_nRecs * u->m_370.m_f18;
+        return u->m_nRecs * u->m_Motors.m_fMaxSpeed;
     return 0.0f;
 }
 
@@ -72,7 +72,7 @@ float GetUnitDepth(unit_Ship* u)
 {
     if (!u)
         return 0.0f;
-    return u->m_Frame.t[1] - u->m_f180;
+    return u->m_Frame.t[1] - u->m_fGCHeight;
 }
 
 // Name of the map grid square of a position ("AN 1234"); spaces removed unless raw.
@@ -108,8 +108,8 @@ void SetComponentsFlag0(unit_Ship* u)
         return;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
-        if (c->m_n134 == 0)
-            c->vf28(c->m_n130 | 1);
+        if (c->m_nGunType == 0)
+            c->vf28(c->m_nMode | 1);
     }
 }
 
@@ -120,8 +120,8 @@ void ClearComponentsFlag0(unit_Ship* u)
         return;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
-        if (c->m_n134 == 0)
-            c->vf28(c->m_n130 & ~1);
+        if (c->m_nGunType == 0)
+            c->vf28(c->m_nMode & ~1);
     }
 }
 
@@ -132,7 +132,7 @@ bool HasDeckGun(unit_Ship* u)
         return false;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
-        if (c->m_n134 == 0 && (c->m_n130 & 1))
+        if (c->m_nGunType == 0 && (c->m_nMode & 1))
             return true;
     }
     return false;
@@ -145,8 +145,8 @@ void SetComponentsFlag1(unit_Ship* u)
         return;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
-        if (c->m_n134 == 1)
-            c->vf28(c->m_n130 | 1);
+        if (c->m_nGunType == 1)
+            c->vf28(c->m_nMode | 1);
     }
 }
 
@@ -157,8 +157,8 @@ void ClearComponentsFlag1(unit_Ship* u)
         return;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
-        if (c->m_n134 == 1)
-            c->vf28(c->m_n130 & ~1);
+        if (c->m_nGunType == 1)
+            c->vf28(c->m_nMode & ~1);
     }
 }
 
@@ -169,7 +169,7 @@ bool HasAAGun(unit_Ship* u)
         return false;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
-        if (c->m_n134 == 1 && (c->m_n130 & 1))
+        if (c->m_nGunType == 1 && (c->m_nMode & 1))
             return true;
     }
     return false;

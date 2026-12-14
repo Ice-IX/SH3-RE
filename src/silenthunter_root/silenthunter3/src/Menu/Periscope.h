@@ -21,18 +21,18 @@ struct CPeriscopeView {
     bool m_raiseDrag;                   // +0x61  dragging the raise/lower handle
     MenuItem* m_zoomHandle;             // +0x64
     MenuItem* m_raiseHandle;            // +0x68
-    MenuItem* m_6c;                     // +0x6c
-    MenuItem* m_70;                     // +0x70
+    MenuItem* m_stadiButton;            // +0x6c  lit while the stadimeter drag runs (MenuStatBmpArray)
+    MenuItem* m_watchButton;            // +0x70  lit while the stopwatch runs
     float m_dragY;                      // +0x74  mouse y at the previous drag step
     float m_dragStart;                  // +0x78  stadimeter line offset from the centre [px]
-    float m_7c;                         // +0x7c  stadimeter angle [deg] (-1e10: none)
-    float m_80;                         // +0x80  speed measurement: stopwatch time [s] (-1e10: none)
-    float m_84;                         // +0x84  speed measurement: bearing at its start [deg]
-    float m_88;                         // +0x88  scale factor of the tick table
+    float m_stadiAngle;                 // +0x7c  stadimeter angle [deg] (-1e10: none)
+    float m_watchTime;                  // +0x80  speed measurement: stopwatch time [s] (-1e10: none)
+    float m_watchBearing;               // +0x84  speed measurement: bearing at its start [deg]
+    float m_tickScale;                  // +0x88  scale factor of the tick table
     int m_ticks[20];                    // +0x8c  pixel offsets of 1..20 degrees from the centre (m_ticks[4] = 5 deg, start of the stadimeter drag)
     char m_texts[7][0x20];              // +0xdc  the data texts: 0 target name, 1 range, 2 AoB, 3 speed, 4 mast height, 5 stadimeter angle, 6 stopwatch
     char m_digits[3][2];                // +0x1bc the three bearing digits
-    int m_1c4;                          // +0x1c4 value being edited: 0 none, 1 range, 2 AoB, 3 speed
+    int m_editing;                      // +0x1c4 value being edited: 0 none, 1 range, 2 AoB, 3 speed
     MenuItem* m_tubes[6];               // +0x1c8
     MenuItem* m_compass;                // +0x1e0
     bool m_bDayColor;                       // +0x1e4 the compass has its day colour (IsSunUp)
@@ -76,15 +76,15 @@ struct CPeriscopeView {
 };
 
 // The torpedo tube keys / tube readiness bar (0x34 bytes).  As the code uses it: a gauge whose scale is
-// the quadratic m_14 x^2 + m_18 x + m_1c (fitted in SaveScrollOrigin from three points written in the
-// gauge item's name), with two marks (m_0c: bottom depth under the object, m_10: the object's height)
+// the quadratic m_quadA x^2 + m_quadB x + m_quadC (fitted in SaveScrollOrigin from three points written in the
+// gauge item's name), with two marks (m_bottomMark: bottom depth under the object, m_heightMark: the object's height)
 // and a bar driven by the selected object's +0xb8 value; that fits a periscope mast's height gauge
 // better than the tube names given here (inferred).
 struct CPeriscopeKeys {
     MenuItem* m_page;                   // +0x00
     int m_mode;                         // +0x04  tube index
-    int m_08, m_0c, m_10;               // +0x08
-    int m_14, m_18, m_1c;               // +0x14
+    int m_scale, m_bottomMark, m_heightMark; // +0x08  the gauge's scale item, its two marks (MenuItem*)
+    int m_quadA, m_quadB, m_quadC;      // +0x14  the fitted quadratic (floats)
     int m_keys[3];                      // +0x20  string ids
     float m_barY;                       // +0x2c
     MenuItem* m_bar;                    // +0x30
@@ -119,5 +119,5 @@ public:
     unsigned int m_id;              // +0x108
     CPeriscopeView* m_view;         // +0x10c
     CPeriscopeKeys* m_keys;         // +0x110
-    char m_114[8];                  // +0x114  zoom text ("X%g")
+    char m_zoomText[8];             // +0x114  ("X%g")
 };

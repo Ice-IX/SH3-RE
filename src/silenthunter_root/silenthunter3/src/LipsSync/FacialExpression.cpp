@@ -242,7 +242,7 @@ void FacialExpression::Action(float dt)
                     continue;
                 if (i == 0) {
                     m_nNeutral = m_ppMorphs[i]->m_nNeutral;
-                    c->Assign(geom->vertices, (bool *)&geom->_unk_0xa4, 0);
+                    c->Assign(geom->vertices, (bool *)&geom->verticesChanged, 0);
                     c->Link((sAutoList **)&geom->controllers);
                     m_pCurrent = c;
                 }

@@ -42,7 +42,7 @@ void AddLoadError(); void ReportLoadErrors(char *what); void SetDefaultMaterial(
 // FUNCTION: SH3 0x004daba0
 CGameSim::CGameSim(char *(*arg)(int id))
     : sObject(0, 0, 0), m_camera(0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 1000.0f, 0.08f, 0.8f, 1.0f), m_water(0, 0),
-      m_858((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0)
+      m_postEffectMat((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0)
 {
     m_stats.Clear(false);
     local.flag = false;
@@ -54,7 +54,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_libObjects = 0;
     m_libGeometries = 0;
     m_libMaterials = 0;
-    m_b4 = 0;
+    m_equipmentLib = 0;
     m_camYaw = 0.0f;
     m_camPitch = 0.0f;
     m_loader = new CSceneLoader(0x65, this);
@@ -80,11 +80,11 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_radioRoom = 0;
     m_conningTower = 0;
     m_lights = 0;
-    m_818 = (sRefTarget *)sRuntimeClass::Create("SH3ColManager", &subObjects, (unsigned int)this, 0);
-    if (m_818)
-        m_818->refcount = 2;
+    m_colManager = (sRefTarget *)sRuntimeClass::Create("SH3ColManager", &subObjects, (unsigned int)this, 0);
+    if (m_colManager)
+        m_colManager->refcount = 2;
     m_sunHalo = 0;
-    m_820 = 0.0f;
+    m_precipitation = 0.0f;
     m_hours = 0.0f;
     m_seconds = 0.0f;
     ID[0] = 4;
@@ -104,20 +104,20 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_idManager->SetTraceFile(trace);
     m_messenger = MsgNet::GetDefaultMessenger();
     m_messenger->SetIDManager(m_idManager);
-    m_84c = 0.0f;
-    m_848 = 0.0f;
-    m_854 = 0;
-    m_850 = 0;
+    m_fadeLength = 0.0f;
+    m_fadeTime = 0.0f;
+    m_fadeColorTo = 0;
+    m_fadeColorFrom = 0;
     LoadEffects();
-    m_900 = 0;
+    m_postEffectMode = 0;
     m_postEffect = 0.0f;
-    m_92c = &g_Timer;
-    m_930 = 1.0f;
-    m_810 = 0;
+    m_timer = &g_Timer;
+    m_opticalZoom = 1.0f;
+    m_terrainNode = 0;
     m_bRestartRequested = false;
     m_getString = arg;
     sAssocTable::GlobalRepository.Set(0x656d6167, (unsigned int)this);    // "game"
-    m_814 = 0;
+    m_lastAction = 0;
     LoadTimeCompression(&g_MainCfg);
     g_bHideParticles = g_MainCfg.GetPrivateProfileYesNo("VIDEO", "HideParticlesNearView", false);
 }
@@ -148,8 +148,8 @@ void CGameSim::PlaceEquipment(sObject *node, CUnit *unit, sObject *root)
             else
             {
                 sStdNameFinder finder(equip);
-                if (m_b4->child)
-                    src = m_b4->child->HierarchySweep(&finder, 0, 2);
+                if (m_equipmentLib->child)
+                    src = m_equipmentLib->child->HierarchySweep(&finder, 0, 2);
             }
             if (src)
             {
@@ -161,14 +161,14 @@ void CGameSim::PlaceEquipment(sObject *node, CUnit *unit, sObject *root)
                 SetDefaultMaterial(clone, root->geometry->materials[tolower(node->name[4]) == 'm'], 1);
                 AppendToList((sAutoList **)&clone->subObjects, node->subObjects);
                 sController *c;
-                for (c = (sController *)node->_unk_0xa0; c; c = (sController *)c->next)
+                for (c = (sController *)node->renderControllers; c; c = (sController *)c->next)
                     c->Assign(clone, 0, 0);
-                LinkList((sAutoList **)&clone->_unk_0xa0, (sAutoList *)node->_unk_0xa0);
+                LinkList((sAutoList **)&clone->renderControllers, (sAutoList *)node->renderControllers);
                 for (c = node->controllers; c; c = (sController *)c->next)
                     c->Assign(clone, 0, 0);
                 LinkList((sAutoList **)&clone->controllers, node->controllers);
                 node->subObjects = 0;
-                node->_unk_0xa0 = 0;
+                node->renderControllers = 0;
                 node->controllers = 0;
                 if (tolower(node->name[4]) == 'k')
                 {
@@ -215,8 +215,8 @@ void CGameSim::PlaceEquipment(sObject *node, CUnit *unit, sObject *root)
                         node->geometry->materials[i]->textures[0] = LoadTgaTexture(tex, 0xc, 0x85, 0);
                     if (node->geometry->materials[i]->textures[0])
                     {
-                        if (node->geometry->materials[i]->textures[0]->_unk_0x38 & 0x40)
-                            node->geometry->materials[i]->_unk_0xa7 = true;
+                        if (node->geometry->materials[i]->textures[0]->matFlags & 0x40)
+                            node->geometry->materials[i]->alphaTest = true;
                         node->geometry->materials[i]->textures[0]->refcount++;
                     }
                     node->geometry->materials[i]->Action(0);
@@ -257,14 +257,14 @@ sObject *CGameSim::CreateUnitObject(CUnit *unit, char *cls)
         if (unit->m_nCommander == 1)
         {
             m_player = obj;
-            CSensorsCtl *sensors = new CSensorsCtl((sRuntimeInstance **)&obj->_unk_0xa0, (unsigned int)this);
+            CSensorsCtl *sensors = new CSensorsCtl((sRuntimeInstance **)&obj->renderControllers, (unsigned int)this);
             sensors->Assign(obj, 0, 0);
             sensors->Reset();
         }
         new CUnitInstance(&obj->subObjects, unit, this);
         sRuntimeInstance *sel = obj->subObjects->FindByID(0, 0x1d477b17, 0);
         if (sel)
-            *(int *)sel->Message(0x2714, 0, 0) = unit->m_n68;
+            *(int *)sel->Message(0x2714, 0, 0) = unit->m_nCargoInt;
     }
     m_units->OnUnitSpawned(unit, obj);
     return obj;
@@ -306,7 +306,7 @@ CGameSim::~CGameSim()
     SetFileCallback(0, 0);
     m_loader->Answer(0, 0, 0);
     sObject::RemoveChild(m_loader->World(), false, false);
-    m_b4->DeleteMe();
+    m_equipmentLib->DeleteMe();
     while (*m_loader->objectList)
         (*m_loader->objectList)->DeleteMe();
     delete m_loader;
@@ -317,8 +317,8 @@ CGameSim::~CGameSim()
     delete m_crewAI;
     delete m_mission;
     delete m_simData;
-    if (m_818)
-        m_818->DeleteMe();
+    if (m_colManager)
+        m_colManager->DeleteMe();
     delete m_gameInfo;
     ReleaseEffects();
 }
@@ -414,7 +414,7 @@ sObject *CGameSim::CreateFigure(char *headFile, char *headTex, char *bodyFile, c
         fig->m_rankTex = Tex.AddTexture(name, 0, (MatFlag)0x28, (TexFormat)5, 0x100, 0x20,
                                         (DataFormat)6, (TexType)0, 1, true);
         fig->m_body->geometry->ReplaceMaterial(1, (sMaterial *)fig->m_body->geometry->materials[1]->Clone());
-        fig->m_body->geometry->materials[1]->_unk_0xa7 = true;
+        fig->m_body->geometry->materials[1]->alphaTest = true;
         fig->m_body->geometry->materials[1]->textures[0] = fig->m_rankTex;
         fig->m_rankTex->refcount++;
     }
@@ -661,7 +661,7 @@ void CGameSim::LoadScene()
 
     // move the world origin by whole water tiles near the player
     float sizeX = m_water.m_sea.m_heightScale * 3.0f;
-    float sizeZ = m_water.m_sea.m_18 * 3.0f;
+    float sizeZ = m_water.m_sea.m_scaleZ * 3.0f;
     m_loader->World()->local.flag = false;
     m_loader->World()->world.flag = false;
     CUnit *player = m_units->m_pPlayerUnit;
@@ -711,10 +711,10 @@ void CGameSim::LoadScene()
     }
 
     LoadLoggedQuiet(m_loader, "data/IntroCam.dat");
-    m_814 = new CSiblingSwitch(m_loader->World(), true);
-    m_814 = new CSiblingSwitch(m_loader->World(), false);
-    m_814->name = new char[11];
-    strcpy(m_814->name, "LastAction");
+    m_lastAction = new CSiblingSwitch(m_loader->World(), true);
+    m_lastAction = new CSiblingSwitch(m_loader->World(), false);
+    m_lastAction->name = new char[11];
+    strcpy(m_lastAction->name, "LastAction");
 
     CSeaEnv env;
     LoadLoggedQuiet(m_loader, env.GetEnvColors(m_mission->m_bSeaType));
@@ -727,9 +727,9 @@ void CGameSim::LoadScene()
     m_crewAI->Start();
     m_loader->m_2255 = true;
     m_units->RegisterUsedNames();
-    m_units->m_d28 = 0.0;
+    m_units->m_dMinSpawnRadius = 0.0;
     m_units->SpawnUnits(true);
-    m_units->m_d28 = 20000.0;
+    m_units->m_dMinSpawnRadius = 20000.0;
 
     // start the camera at the player
     if (m_player)
@@ -754,21 +754,21 @@ void CGameSim::LoadScene()
     }
     if (shadow)
         shadow->name = shadowName;
-    if (!(m_848 > 0.0f))
+    if (!(m_fadeTime > 0.0f))
     {
-        m_848 = 3.0f;
-        m_84c = 3.0f;
-        m_850 = 0xff;
-        m_854 = 0;
+        m_fadeTime = 3.0f;
+        m_fadeLength = 3.0f;
+        m_fadeColorFrom = 0xff;
+        m_fadeColorTo = 0;
     }
 
     // the node under which the terrain sectors are placed, at the world origin
-    m_810 = new CSceneNode(m_loader->World());
-    float *dst = m_810->local.t, *src = m_loader->World()->local.t;
+    m_terrainNode = new CSceneNode(m_loader->World());
+    float *dst = m_terrainNode->local.t, *src = m_loader->World()->local.t;
     dst[0] = src[0] * -1.0f;
     dst[1] = src[1] * -1.0f; dst[2] = src[2] * -1.0f;
-    m_810->local.flag = true;
-    m_terrain->CreateSectors(m_810);
+    m_terrainNode->local.flag = true;
+    m_terrain->CreateSectors(m_terrainNode);
     m_terrain->Update(0);
     WriteLog("Game = 0x%08X\n", this);
     WriteLog("GlobalSector = 0x%08X\n", m_loader->World());
@@ -822,7 +822,7 @@ void CGameSim::LoadMuseumScene()
 
     // move the world origin by whole water tiles near the player
     float sizeX = m_water.m_sea.m_heightScale * 3.0f;
-    float sizeZ = m_water.m_sea.m_18 * 3.0f;
+    float sizeZ = m_water.m_sea.m_scaleZ * 3.0f;
     m_loader->World()->local.flag = false;
     m_loader->World()->world.flag = false;
     CUnit *player = m_units->m_pPlayerUnit;
@@ -839,9 +839,9 @@ void CGameSim::LoadMuseumScene()
     }
 
     LoadLoggedQuiet(m_loader, "data/IntroCam.dat");
-    m_814 = new CSceneNode(m_loader->World());
-    m_814->name = new char[11];
-    strcpy(m_814->name, "LastAction");
+    m_lastAction = new CSceneNode(m_loader->World());
+    m_lastAction->name = new char[11];
+    strcpy(m_lastAction->name, "LastAction");
 
     CSeaEnv env;
     LoadLoggedQuiet(m_loader, env.GetEnvColors(m_mission->m_bSeaType));
@@ -854,9 +854,9 @@ void CGameSim::LoadMuseumScene()
     m_crewAI->Start();
     m_loader->m_2255 = true;
     m_units->RegisterNationNames();
-    m_units->m_d28 = 0.0;
+    m_units->m_dMinSpawnRadius = 0.0;
     m_units->SpawnUnits(true);
-    m_units->m_d28 = 20000.0;
+    m_units->m_dMinSpawnRadius = 20000.0;
 
     // start the camera at the player
     if (m_player)
@@ -874,21 +874,21 @@ void CGameSim::LoadMuseumScene()
         ReportLoadErrors("Scene");
     if (shadow)
         shadow->name = shadowName;
-    if (!(m_848 > 0.0f))
+    if (!(m_fadeTime > 0.0f))
     {
-        m_848 = 0.8f;
-        m_84c = 0.8f;
-        m_850 = 0xff;
-        m_854 = 0;
+        m_fadeTime = 0.8f;
+        m_fadeLength = 0.8f;
+        m_fadeColorFrom = 0xff;
+        m_fadeColorTo = 0;
     }
 
     // the node under which the terrain sectors are placed, at the world origin
-    m_810 = new CSceneNode(m_loader->World());
-    float *dst = m_810->local.t, *src = m_loader->World()->local.t;
+    m_terrainNode = new CSceneNode(m_loader->World());
+    float *dst = m_terrainNode->local.t, *src = m_loader->World()->local.t;
     dst[0] = src[0] * -1.0f;
     dst[1] = src[1] * -1.0f; dst[2] = src[2] * -1.0f;
-    m_810->local.flag = true;
-    m_terrain->CreateSectors(m_810);
+    m_terrainNode->local.flag = true;
+    m_terrain->CreateSectors(m_terrainNode);
     m_terrain->Update(0);
     WriteLog("Game = 0x%08X\n", this);
     WriteLog("GlobalSector = 0x%08X\n", m_loader->World());
@@ -913,12 +913,12 @@ void CGameSim::DrawMuseum()
     int clearFlags = 7;
     float savedSea[3];
     savedSea[0] = m_water.m_sea.m_heightScale;
-    savedSea[1] = m_water.m_sea.m_14;
-    savedSea[2] = m_water.m_sea.m_18;
-    // the wave scale as a vector (x and z from m_930, y unchanged), read before m_930 is reset
+    savedSea[1] = m_water.m_sea.m_scaleY;
+    savedSea[2] = m_water.m_sea.m_scaleZ;
+    // the wave scale as a vector (x and z from m_opticalZoom, y unchanged), read before m_opticalZoom is reset
     float scale[3];
-    scale[0] = m_930; scale[1] = 1.0f; scale[2] = m_930;
-    m_930 = 1.0f;
+    scale[0] = m_opticalZoom; scale[1] = 1.0f; scale[2] = m_opticalZoom;
+    m_opticalZoom = 1.0f;
     ScaleVec(&m_water.m_sea.m_heightScale, &m_water.m_sea.m_heightScale, scale);
     if (m_camera.worldObject == this)
     {
@@ -926,15 +926,15 @@ void CGameSim::DrawMuseum()
         return;
     }
     // draw order: terrain node, sky, water last
-    m_loader->World()->RemoveChild(m_810, false, false);
-    m_loader->World()->AddChild(m_810);
+    m_loader->World()->RemoveChild(m_terrainNode, false, false);
+    m_loader->World()->AddChild(m_terrainNode);
     STAB_DO(if (m_lights) m_loader->World()->RemoveChild(m_lights, false, false)) STAB_ORIG(m_loader->World()->RemoveChild(m_lights, false, false))   // SIM-223: a scene without "Sky"
     STAB_DO(if (m_lights) m_loader->World()->AddChild(m_lights)) STAB_ORIG(m_loader->World()->AddChild(m_lights))
     m_loader->World()->RemoveChild(&m_water, false, false);
     m_loader->World()->AddChild(&m_water);
     sCamera *cam = &m_camera;
     m_water.ComputeHorizon(cam);
-    sCamera::EnableDepthTest(true); CP_SCENE_POST_EFFECT(&m_900, &m_postEffect, g_bUnderwater)
+    sCamera::EnableDepthTest(true); CP_SCENE_POST_EFFECT(&m_postEffectMode, &m_postEffect, g_bUnderwater)
     for (;;)
     {
         float zFar = g_bUnderwater ? m_fogUnder.end * m_fogDistance : m_fogDistance;
@@ -961,21 +961,21 @@ void CGameSim::DrawMuseum()
         sCamera::SetFog(1, fog.color, fog.start * 0.1f, fog.end * 0.1f, 1.0f);
         if (m_water.m_updateBump |= m_camera.worldObject == m_loader->World())
         {
-            CSkyController *sky = STAB_SEL(m_lights ? (CSkyController *)((sRuntimeInstance *)m_lights->_unk_0xa0)->FindByID(0, 0x623677ab, 0) : 0, (CSkyController *)((sRuntimeInstance *)m_lights->_unk_0xa0)->FindByID(0, 0x623677ab, 0));   // SIM-223
+            CSkyController *sky = STAB_SEL(m_lights ? (CSkyController *)((sRuntimeInstance *)m_lights->renderControllers)->FindByID(0, 0x623677ab, 0) : 0, (CSkyController *)((sRuntimeInstance *)m_lights->renderControllers)->FindByID(0, 0x623677ab, 0));   // SIM-223
             if (sky)
                 sky->BeforeRender(&m_camera, 0, true);
             m_water.RenderReflection(m_water.geometry->materials[0]->textures[1], &m_camera);
         }
-        if (m_postEffect > 0.0f && m_900)
+        if (m_postEffect > 0.0f && m_postEffectMode)
         {
-            if (!m_858.textures[0])
-                m_858.textures[0] = Tex.AddTexture("GameRenderTarget", 0, (MatFlag)300, (TexFormat)0x49, 0x400, 0x400,
+            if (!m_postEffectMat.textures[0])
+                m_postEffectMat.textures[0] = Tex.AddTexture("GameRenderTarget", 0, (MatFlag)300, (TexFormat)0x49, 0x400, 0x400,
                                                    (DataFormat)6, (TexType)0, 1, true);
-            if (m_858.textures[0])
+            if (m_postEffectMat.textures[0])
             {
                 int w, h;
                 GetViewport(w, h);
-                sTexture *t = m_858.textures[0];
+                sTexture *t = m_postEffectMat.textures[0];
                 m_camera.SetRenderTarget(t, 0, 0, 0.0f, 0.0f, 1.0f, 1.0f,
                                          MOD_RT_ASPECT((camParams[2] - camParams[0]) * t->height * w /
                                              ((camParams[3] - camParams[1]) * (t->width * h))));
@@ -1032,18 +1032,18 @@ void CGameSim::DrawMuseum()
         // second pass: the part of the screen above the water
         g_bUnderwater = false;
         clearFlags = 2;
-        if (m_postEffect > 0.0f && m_900 && m_858.textures[0])
+        if (m_postEffect > 0.0f && m_postEffectMode && m_postEffectMat.textures[0])
             cam->ReleaseRenderTarget();
         sObject::sFrame++;
     }
     sCamera::EnableDepthTest(false);
-    if (m_848 > 0.0f)
+    if (m_fadeTime > 0.0f)
     {
         // fade between two colours
-        float f = 1.0f - m_848 / m_84c;
+        float f = 1.0f - m_fadeTime / m_fadeLength;
         f = f * f * f;
-        ColorToQuat(m_850, QUAD_COLOR(0), true);
-        ColorToQuat(m_854, QUAD_COLOR(1), true);
+        ColorToQuat(m_fadeColorFrom, QUAD_COLOR(0), true);
+        ColorToQuat(m_fadeColorTo, QUAD_COLOR(1), true);
         s_quad[0].r = (s_quad[1].r - s_quad[0].r) * f + s_quad[0].r;
         s_quad[0].g = (s_quad[1].g - s_quad[0].g) * f + s_quad[0].g;
         s_quad[0].b = (s_quad[1].b - s_quad[0].b) * f + s_quad[0].b;
@@ -1064,23 +1064,23 @@ void CGameSim::DrawMuseum()
                       "%u RunningKeyCtls\n%u StdParticles\n%u FastParticle\n\n%4.4f %%MECH CPU\n",
                 m_stats.numObjects, m_stats.numControllers, m_stats.numType1, m_stats.numType2,
                 m_stats.numKeyCtl, m_stats.numKeyCtlRunning, m_stats.sizeType1, m_stats.sizeType2,
-                (double)(m_92c->GetSeconds(10) * 6000.0f));
+                (double)(m_timer->GetSeconds(10) * 6000.0f));
         cam->BeginDrawPrimitive(&s_statsBack, 4, false);
         cam->DrawBitmap(250.0f, (float)m_camera.viewportBottom - m_camera.viewportTop - 200.0f, 140.0f, 120.0f,
                         -1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f);
         cam->EndDrawPrimitive();
         cam->WriteText(250, m_camera.viewportBottom - m_camera.viewportTop - 210, -1, text, -1, -1);
     }
-    if (m_postEffect > 0.0f && m_900 && m_858.textures[0])
+    if (m_postEffect > 0.0f && m_postEffectMode && m_postEffectMat.textures[0])
     {
         m_camera.scaleY = 1.0f;
         cam->ReleaseRenderTarget();
         RenderPostEffect();
-        m_900 = 0;
+        m_postEffectMode = 0;
     }
     m_water.m_sea.m_heightScale = savedSea[0];
-    m_water.m_sea.m_14 = savedSea[1];
-    m_water.m_sea.m_18 = savedSea[2]; MOD_SCENE_END(&m_camera)
+    m_water.m_sea.m_scaleY = savedSea[1];
+    m_water.m_sea.m_scaleZ = savedSea[2]; MOD_SCENE_END(&m_camera)
 }
 
 // Loads the object library (data/Library: every unit file type) and the animations
@@ -1089,7 +1089,7 @@ void CGameSim::DrawMuseum()
 // FUNCTION: SH3 0x004d9c10
 void CGameSim::LoadObjectLibrary()
 {
-    m_loader->m_2254 = true;
+    m_loader->m_loadingLibrary = true;
     m_loader->m_2255 = true;
     CSceneLoader *ld = m_loader;
     g_bLoadErrors = false;
@@ -1131,9 +1131,9 @@ void CGameSim::LoadObjectLibrary()
             _findclose(h);
         }
     }
-    m_loader->m_2254 = false;
+    m_loader->m_loadingLibrary = false;
     m_loader->CreateClones(sObject::globallist);
-    m_b4 = child;
+    m_equipmentLib = child;
     RemoveChild(child, false, false);
     if (!err)
         chdir("../..");
@@ -1154,8 +1154,8 @@ void CGameSim::LoadObjectLibrary()
             m->Link((sAutoList **)&m_libMaterials);
         }
     }
-    if (m_b4)
-        m_b4->ID[0] = 3;
+    if (m_equipmentLib)
+        m_equipmentLib->ID[0] = 3;
     if (g_bLoadErrors)
         ReportLoadErrors("Library");
 }
@@ -1252,7 +1252,7 @@ void CGameSim::SetupSky()
     m_lights = (sObject *)((sRefTarget *)sObject::globallist)->FindByName("Sky");
     if (m_lights)
     {
-        CSkyController *ctl = new CSkyController((sRuntimeInstance **)&m_lights->_unk_0xa0, this);
+        CSkyController *ctl = new CSkyController((sRuntimeInstance **)&m_lights->renderControllers, this);
         ctl->Assign(m_lights, 0, 0);
         for (m_sun = m_lights->child; m_sun; m_sun = m_sun->sibling)
             if (!strcmpi(m_sun->name, "Sun"))
@@ -1266,13 +1266,13 @@ void CGameSim::SetupSky()
             VecCopy(&sea.m_heightScale, &env->m_fScaleX);   // the grid scale (x, height, z) as one vector: stores through the
                                                              // inline's pointer keep their order edges to the later stores,
                                                              // which holds the ColorToQuat load back behind the second one
-            sea.m_20 = env->m_fBumpU;
-            sea.m_24 = env->m_fBumpV;
+            sea.m_bumpU = env->m_fBumpU;
+            sea.m_bumpV = env->m_fBumpV;
             sea.m_normalScale = env->m_fBumpAmplitude;
-            sea.m_2c = env->m_fScaleNormal;
-            sea.m_5c = env->m_fEarthRadius;
-            ColorToQuat(env->m_LightColor, *(Quat *)&sea.m_30, true);
-            ColorToQuat(env->m_DarkColor, *(Quat *)&sea.m_40, true);
+            sea.m_scaleNormal = env->m_fScaleNormal;
+            sea.m_earthRadius = env->m_fEarthRadius;
+            ColorToQuat(env->m_LightColor, *(Quat *)&sea.m_lightColorR, true);
+            ColorToQuat(env->m_DarkColor, *(Quat *)&sea.m_darkColorR, true);
             m_water.geometry->radius = (float)(__max(env->m_fScaleX, env->m_fScaleZ) * (1.0f / sqrt(2.0f)) * 3.0f);
             sea.m_amplitude = env->m_fMaxWaveHeight;
             sea.m_windSpeed = env->m_fWindSpeed;
@@ -1281,15 +1281,15 @@ void CGameSim::SetupSky()
             sea.m_choppiness = env->m_fChoppyWave;
             sea.m_windDir[0] = env->m_fWindX;
             sea.m_windDir[2] = env->m_fWindZ;
-            sea.m_58 = env->m_nWaterOpacity;
-            sea.m_50 = env->m_fFresnel;
-            sea.m_54 = env->m_fFresnelUW;
+            sea.m_waterOpacity = env->m_nWaterOpacity;
+            sea.m_fresnel = env->m_fFresnel;
+            sea.m_fresnelUW = env->m_fFresnelUW;
             sea.m_cutoff = (float)env->m_nLargeWavesArmonics;
             sea.m_cutoffScale = env->m_fLargeWavesCoef;
-            sea.m_60 = env->m_fReflIntensity;
-            sea.m_64 = env->m_fReflBias;
-            sea.m_68 = env->m_fReflDeformation;
-            m_water.m_330 = env->m_fLodFactor;
+            sea.m_reflIntensity = env->m_fReflIntensity;
+            sea.m_reflBias = env->m_fReflBias;
+            sea.m_reflDeformation = env->m_fReflDeformation;
+            m_water.m_lodFactor = env->m_fLodFactor;
             m_fogDistance = env->m_fCamZMax;
             m_fogAbove.start = env->m_fFogZMin / m_fogDistance;
             m_fogAbove.end = env->m_fFogZMax / m_fogDistance;
@@ -1297,7 +1297,7 @@ void CGameSim::SetupSky()
             m_fogUnder.start = env->m_fUWFogZMin / m_fogDistance;
             m_fogUnder.end = env->m_fUWFogZMax / m_fogDistance;
             m_fogUnder.color = env->m_UWFogColor;
-            m_water.m_334 = env->m_nPatches;
+            m_water.m_patches = env->m_nPatches;
             ColorToVector(env->m_UpLightColor, m_waterColor0, true);
             m_waterAlpha0 = env->m_fUpLight;
             ColorToVector(env->m_DownLightColor, m_waterColor1, true);
@@ -1333,16 +1333,16 @@ void CGameSim::Action(float dt)
 { CP_SCENE_ACTION_BEGIN(dt)
     if (!g_bSceneDirty && dt != 0.0f && GetTimeCompr((E_TimeCompr)0x12) == GetTimeCompr((E_TimeCompr)0))
         CP_SCENE_ACTION_RETURN;
-    if (m_848 != 0.0f)
+    if (m_fadeTime != 0.0f)
     {
-        m_848 -= dt;
-        if (m_848 < 0.0f)
-            m_848 = 0.0f;
+        m_fadeTime -= dt;
+        if (m_fadeTime < 0.0f)
+            m_fadeTime = 0.0f;
     }
     if (m_player && dt != 0.0f)
     {
         float sizeX = m_water.m_sea.m_heightScale * 3.0f;
-        float sizeZ = m_water.m_sea.m_18 * 3.0f;
+        float sizeZ = m_water.m_sea.m_scaleZ * 3.0f;
         if (fabs(m_player->world.t[0]) > sizeX * 20.0f || fabs(m_player->world.t[2]) > sizeZ * 20.0f)
         {
             // move the world origin by whole water tiles under the player
@@ -1374,13 +1374,13 @@ void CGameSim::Action(float dt)
         }
         m_crewAI->Update(step);
         sObject *next;
-        for (sObject *o = STAB_SEL(m_814 ? m_814->sibling : 0, m_814->sibling); o; o = next)   // SIM-228: no top node between Answer type 0 and LoadScene
+        for (sObject *o = STAB_SEL(m_lastAction ? m_lastAction->sibling : 0, m_lastAction->sibling); o; o = next)   // SIM-228: no top node between Answer type 0 and LoadScene
         {
             next = o->sibling;
             o->Action(step);
         }
-        if (m_818)
-            m_818->Action(step);
+        if (m_colManager)
+            m_colManager->Action(step);
         m_units->UpdateLogic(step);
         m_gameInfo->CheckDepthReports(this, step);
         GetTimeComprManager()->vf11();
@@ -1411,7 +1411,7 @@ void CGameSim::Action(float dt)
     t.HighPart = 0;
     *(unsigned __int64 *)&ft += t.QuadPart * 10000;
     FileTimeToSystemTime(&ft, &m_time);
-    m_gameInfo->UpdateReports(&m_gameInfo->m_1fea58, this, done);
+    m_gameInfo->UpdateReports(&m_gameInfo->m_reportState, this, done);
 
     if (m_stats.enabled)
     {
@@ -1447,7 +1447,7 @@ bool CGameSim::IsInRange(sObject *obj, bool career)
     if (!obj)
         return false;
     float range = career ? m_mission->m_fWindSpeed : m_water.m_sea.m_windSpeed;
-    return CP_SCENE_ISINRANGE(range > ((float *)obj)[0xb0 / 4] || m_820 > ((float *)obj)[0xb4 / 4], obj, career, range, m_820, m_water.m_sea.m_windSpeed);
+    return CP_SCENE_ISINRANGE(range > ((float *)obj)[0xb0 / 4] || m_precipitation > ((float *)obj)[0xb4 / 4], obj, career, range, m_precipitation, m_water.m_sea.m_windSpeed);
 }
 
 
@@ -1523,7 +1523,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         {
         case 1:
         {
-            if (m_2254)
+            if (m_loadingLibrary)
             {
                 merging -= merging > 0;
                 sRuntimeInstance::SolveLateBindings(false);
@@ -1554,8 +1554,8 @@ int CSceneLoader::Answer(int type, int sub, int size)
             {
                 // a new scene: forget the old one
                 World()->RemoveChild(&m_sim->m_water, false, false);
-                while (m_sim->m_camera._unk_0xa0)
-                    delete (sVirtual *)m_sim->m_camera._unk_0xa0;
+                while (m_sim->m_camera.renderControllers)
+                    delete (sVirtual *)m_sim->m_camera.renderControllers;
                 while (m_sim->m_camera.controllers)
                     delete m_sim->m_camera.controllers;
                 while (m_sim->m_models)
@@ -1568,10 +1568,10 @@ int CSceneLoader::Answer(int type, int sub, int size)
                 m_sim->m_controlRoom = 0;
                 m_sim->m_radioRoom = 0;
                 m_sim->m_conningTower = 0;
-                m_sim->m_810 = 0;
+                m_sim->m_terrainNode = 0;
                 delete m_sim->m_sunHalo;
                 m_sim->m_sunHalo = 0;
-                m_sim->m_814 = 0;
+                m_sim->m_lastAction = 0;
             }
             ret = cEngAnswer::Answer(0, 0, size);
             if (merging == 1 && World()->GetClassID() != 10)

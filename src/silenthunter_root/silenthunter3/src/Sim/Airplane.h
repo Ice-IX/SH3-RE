@@ -29,8 +29,8 @@ public:
 
     unit_Airplane(sRuntimeInstance **list, sObject *owner) : unit_Ship(list, owner)
     {
-        m_n294 = 4;
-        m_b190 = false;
+        m_nPoints = 4;
+        m_bPutOnWater = false;
         m_fDrag = 1.0f;
         memset(m_Wings, 0, sizeof(m_Wings));
         m_nBombs = 0;

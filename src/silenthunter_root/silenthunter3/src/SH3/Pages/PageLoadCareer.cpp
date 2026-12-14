@@ -2,9 +2,9 @@
 // and the saved games of the current career, loading and deleting them.  TU and class
 // names reconstructed.  Image: sh3.exe.
 // The list holds one line per list entry (CCareerEntry, kept in m_entries in list order):
-// entry type m_10 = 0 a completed patrol (back in port), 2 the patrol that ended the career
+// entry type m_type = 0 a completed patrol (back in port), 2 the patrol that ended the career
 // (SCareer "Finished"), 6 the same when the war is over ("WarOver"), 1 a patrol in progress
-// (a section of Patrols_0.cfg) and 3 a save game of a patrol (m_14 = index of the save).
+// (a section of Patrols_0.cfg) and 3 a save game of a patrol (m_saveIdx = index of the save).
 // Buttons: load (0x17000005), delete (0x17000002: the entry and everything after it),
 // awards (0x17000007, -> "Page Awards") and patrol log (0x17000001, -> "Page captain log").
 // Save games live in <user>/data/Cfg/Careers/<player>/<patrol>/<name>.sav with a
@@ -156,7 +156,7 @@ void CPageLoadCareer::UpdateInfo()
     if (i != sel || !e)
         return;
     int idx = ((CCareerEntry*)e)->m_patrol;
-    if (!LC_FINISHED(((CCareerEntry*)e)->m_10)) {   // A3-G1-02
+    if (!LC_FINISHED(((CCareerEntry*)e)->m_type)) {   // A3-G1-02
         sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Patrols_0.cfg", GetUserPath(), g_PlayerName);
         g_subIni_8.Destroy();
         g_subIni_8.CreateIniData(path);
@@ -177,7 +177,7 @@ void CPageLoadCareer::UpdateInfo()
         char* sEnd = MenuStr(0x643);
         char* startMonth = MenuStr(g_subIni_8.GetPrivateProfileInt(section, "StartMonth", 0) + 0x2b2);
         char* sStart = MenuStr(0x641);
-        char* status = MenuStr(((CCareerEntry*)e)->m_10 + 0x6b5);
+        char* status = MenuStr(((CCareerEntry*)e)->m_type + 0x6b5);
         char* sStatus = MenuStr(0x6ac);
         char* rank = MenuStr(g_PlayerRank + 0xa0);
         char* sName = MenuStr(0x6a8);
@@ -197,8 +197,8 @@ void CPageLoadCareer::UpdateInfo()
         g_subIni_8.Destroy();
     } else {
         int status;
-        if (g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_5c8)
-            status = g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_5c9 ? 6 : 2;
+        if (g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_finished)
+            status = g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_warOver ? 6 : 2;
         else
             status = 0;
         char* sTonnage = MenuStr(0x6b0);
@@ -233,10 +233,10 @@ void CPageLoadCareer::UpdateInfo()
     }
 }
 
-// The list entry type of a patrol record: 0 normal, 2 / 6 (flags +0x5c8/+0x5c9).
+// The list entry type of a patrol record: 0 normal, 2 / 6 (m_finished / m_warOver).
 inline int PatrolStatus(SCareer* rec)
 {
-    return rec->m_5c8 ? (rec->m_5c9 != 0) * 4 + 2 : 0;
+    return rec->m_finished ? (rec->m_warOver != 0) * 4 + 2 : 0;
 }
 
 #define LOADCAREER_LINE_FORMAT " `T30`%s`T230`%s %d: %s %d, %d`T480`%s`T685`%s %d, %d, %02d:%02d"
@@ -335,7 +335,7 @@ void CPageLoadCareer::FillList()
             int cur = g_pGame->m_sim->m_gameInfo->m_curPatrol;
             int last = cur != 0 ? cur - 1 : 0;
             SCareer* rec = g_pGame->m_sim->m_gameInfo->m_careers[career];
-            if (!rec[last].m_5c8) {
+            if (!rec[last].m_finished) {
                 char* name = cur != 0 ? rec->m_name : g_PlayerName;
                 char* realMonth = g_MenuStrings.GetString(g_subIni_8.GetPrivateProfileInt(section, "RealMonth", 0) + 0x2b2);
                 char* sReal = g_MenuStrings.GetString(0x6b6);
@@ -441,7 +441,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
             int career = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
             CCareerEntry* e = (CCareerEntry*)m_entries.Get(m_list->m_sel);
             int k = e->m_patrol;
-            if (LC_FINISHED(e->m_10)) {   // A3-G1-02
+            if (LC_FINISHED(e->m_type)) {   // A3-G1-02
                 for (int m = 0; m < 10; m++)
                     g_PlayerMedals[m] = g_pGame->m_sim->m_gameInfo->m_careers[career][k].m_medals[m];
             }
@@ -467,8 +467,8 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                     if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x7a7), 1) == 1)
                         return MenuGroup::Message(0xaaaa0004, id, p);
                 }
-                if (e->m_10 != 0 && e->m_10 != 2 && e->m_10 != 6) {
-                    if (e->m_10 == 1 || e->m_10 == 3) {
+                if (e->m_type != 0 && e->m_type != 2 && e->m_type != 6) {
+                    if (e->m_type == 1 || e->m_type == 3) {
                         if (m_list->m_sel == 0) {
                             g_pGame->m_sim->m_gameInfo->DeleteCurrentCareer((int)g_PlayerName, true);
                             m_entries.Remove(m_list->m_sel);
@@ -477,7 +477,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                             m_load->m_focusable = 0;
                             m_145118->m_focusable = 0;
                         } else {
-                            int type = e->m_10;
+                            int type = e->m_type;
                             int i = e->m_patrol;
                             if (type != 3) {
                                 for (; i < g_pGame->m_sim->m_gameInfo->m_curPatrol; i++) {
@@ -487,14 +487,14 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                             } else {
                                 long date1, time1;
                                 sprintf(sav, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, i,
-                                        LC_SAVE(career, e->m_14));
+                                        LC_SAVE(career, e->m_saveIdx));
                                 HANDLE h = CreateFileA(sav, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                                        FILE_ATTRIBUTE_NORMAL, NULL);
                                 STAB_DO(if (!GetFileWriteTime(h, date, &date1, &time1)) { date1 = 0x7fffffff; time1 = 0x7fffffff; }) STAB_ORIG(GetFileWriteTime(h, date, &date1, &time1))   // SH3B-06: the selected save's date unreadable: no other save counts as newer
                                 CloseHandle(h);
                                 g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(e->m_patrol);
                                 for (int j = 0; j < g_pGame->m_sim->m_gameInfo->m_patrols[career][e->m_patrol].m_nSaves; j++) {
-                                    SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_14], pp[e->m_patrol].m_saves[j]) != 0) {
+                                    SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_saveIdx], pp[e->m_patrol].m_saves[j]) != 0) {
                                         long date2, time2;
                                         sprintf(sav, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName,
                                                 e->m_patrol, LC_SAVE(career, j));
@@ -512,10 +512,10 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                                     }
                                 }
                                 sprintf(path, "%s\\%d\\crew_config_%s.cfg", GetPlayerPath(), e->m_patrol,
-                                        LC_SAVE(career, e->m_14));
+                                        LC_SAVE(career, e->m_saveIdx));
                                 remove(path);
                                 sprintf(dirA, "%s\\%d", GetPlayerPath(), e->m_patrol);
-                                DeleteSaveFiles(dirA, LC_SAVE(career, e->m_14));
+                                DeleteSaveFiles(dirA, LC_SAVE(career, e->m_saveIdx));
                                 DeletePatrolFolders(g_pGame->m_sim->m_gameInfo->m_curPatrol == 0 ? 1 : g_pGame->m_sim->m_gameInfo->m_curPatrol + 1);
                             }
                             m_list->m_sel--;
@@ -525,7 +525,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                             g_pGame->m_sim->m_gameInfo->m_curPatrol = e->m_patrol;
                             g_pGame->m_sim->m_gameInfo->ResetPatrol(career, prev);
                             g_pGame->m_sim->m_gameInfo->ResetCareerRecord(career, prev);
-                            if (e->m_10 != 3) {
+                            if (e->m_type != 3) {
                                 sprintf(ini, "%s\\data\\cfg\\Careers\\%s\\Careers_0.cfg", GetUserPath(), g_PlayerName);
                                 g_careers0Ini_0j.Destroy();
                                 g_careers0Ini_0j.CreateIniData(ini);
@@ -558,19 +558,19 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                         sprintf(path, "%s\\data\\cfg\\Careers\\%s\\%d", GetUserPath(), g_PlayerName, i);
                         g_pGame->m_sim->m_gameInfo->DeleteFiles(path, 0);
                     }
-                    if (e->m_10 == 3) {
+                    if (e->m_type == 3) {
                         sprintf(path, "%s\\data\\cfg\\Careers\\%s\\%d", GetUserPath(), g_PlayerName, e->m_patrol);
                         g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(e->m_patrol);
-                        g_pGame->m_sim->m_gameInfo->DeleteFiles(path, LC_SAVE(career, e->m_14));
+                        g_pGame->m_sim->m_gameInfo->DeleteFiles(path, LC_SAVE(career, e->m_saveIdx));
                     }
                     int prev = g_pGame->m_sim->m_gameInfo->m_curPatrol;
                     g_pGame->m_sim->m_gameInfo->m_curPatrol = e->m_patrol;
                     m_list->m_sel--;
                     UpdateInfo();
                     for (int k = m_list->m_numItems - 1; k > m_list->m_sel; k--) {
-                        if (e->m_10 == 3) {
+                        if (e->m_type == 3) {
                             CCareerEntry* f = (CCareerEntry*)m_entries.Get(k);
-                            if (f->m_10 == 3 && e->m_patrol == f->m_patrol)
+                            if (f->m_type == 3 && e->m_patrol == f->m_patrol)
                                 continue;
                             m_list->RemoveItem(k);
                             m_entries.Remove(m_list->m_sel + 1);
@@ -626,7 +626,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
             MenuListBox* list = m_list;
             if (list->m_numItems != 0) {
                 CCareerEntry* e = (CCareerEntry*)m_entries.Get(list->m_sel);
-                if (LC_FINISHED(e->m_10)) {   // A3-G1-02
+                if (LC_FINISHED(e->m_type)) {   // A3-G1-02
                     g_pGame->m_sim->m_gameInfo->m_1d9e40 = e->m_patrol;
                     ((MenuPage*)GetGameObject(0x35000000))->m_escPage = 0x17000000;
                     Open(0x35000000, 0);
@@ -640,28 +640,28 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                 CCareer* c = g_pGame->m_sim->m_gameInfo;
                 int last = c->m_curPatrol - 1;
                 CCareerEntry* e = (CCareerEntry*)m_entries.Get(m_list->m_sel);
-                if (e->m_10 != 0 && e->m_10 != 2) {
+                if (e->m_type != 0 && e->m_type != 2) {
                     c->m_1d9cf7 = 0;
-                    if (e->m_10 == 6) {
+                    if (e->m_type == 6) {
                         g_pExitPrompt_r3->ShowOK(0, g_MenuStrings.GetString(0x7a5));
                         break;
                     }
                     if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x5e), 1) == 1)
                         return MenuGroup::Message(0xaaaa0004, id, p);
-                    STAB_DO(if (e->m_10 == 3) { char t[0x400]; g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(e->m_patrol); sprintf(t, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, e->m_patrol, LC_SAVE(career, e->m_14)); int ok = StabFileExists(t); if (ok) { sprintf(t, "%s/%d/crew_config_%s.cfg", GetPlayerPath(), e->m_patrol, LC_SAVE(career, e->m_14)); ok = StabFileExists(t); } if (!ok) { ShowLoadError(); break; } }) g_pGame->m_sim->m_gameInfo->LoadCareer(e->m_patrol, e->m_10);   // SH3B-08: the save's files checked before LoadCareer rolls the career back (it deletes the later patrol folders)
+                    STAB_DO(if (e->m_type == 3) { char t[0x400]; g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(e->m_patrol); sprintf(t, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, e->m_patrol, LC_SAVE(career, e->m_saveIdx)); int ok = StabFileExists(t); if (ok) { sprintf(t, "%s/%d/crew_config_%s.cfg", GetPlayerPath(), e->m_patrol, LC_SAVE(career, e->m_saveIdx)); ok = StabFileExists(t); } if (!ok) { ShowLoadError(); break; } }) g_pGame->m_sim->m_gameInfo->LoadCareer(e->m_patrol, e->m_type);   // SH3B-08: the save's files checked before LoadCareer rolls the career back (it deletes the later patrol folders)
                     ((CPageUboat*)GetGameObject(0x7000000))->InitBoatLoaded();   // A3-G1-38: InitBoat, without the pre-patrol resets when KeepPrePatrolPurchases is on
-                    if (e->m_10 == 3) {
+                    if (e->m_type == 3) {
                         long date1, time1;
                         SLoadSaveArgs args;
                         g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(e->m_patrol);
                         sprintf(sav, "%s\\%d\\crew_config_%s.cfg", GetPlayerPath(), e->m_patrol,
-                                LC_SAVE(career, e->m_14));
+                                LC_SAVE(career, e->m_saveIdx));
                         g_pGame->m_sim->m_gameInfo->LoadCrewFile(0, sav);
                         g_gameMode = 7;
                         IMultiplayerSession* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) { ShowLoadError(); break; })   // SH3A-15: no Multiplayer.Master (act not loaded): the load error, as a failed command 0xc9
                         sprintf(mpDir, "%s/%d", GetPlayerPath(), e->m_patrol);
                         args.dir = mpDir;
-                        args.name = LC_SAVE(career, e->m_14);
+                        args.name = LC_SAVE(career, e->m_saveIdx);
                         mp->SetHost(3);
                         if (!mp->GetState()->Command(0xc9, &args)) {
                             ShowLoadError();
@@ -669,13 +669,13 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                         }
                         g_gameMode = 7;
                         sprintf(path, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, e->m_patrol,
-                                LC_SAVE(career, e->m_14));
+                                LC_SAVE(career, e->m_saveIdx));
                         HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                                FILE_ATTRIBUTE_NORMAL, NULL);
                         STAB_DO(if (!GetFileWriteTime(h, date, &date1, &time1)) { date1 = 0x7fffffff; time1 = 0x7fffffff; }) STAB_ORIG(GetFileWriteTime(h, date, &date1, &time1))   // A2-EXE-16: as the delete arm: an unreadable date of the selected save makes no other save newer (SH3B-06 zeroes it)
                         CloseHandle(h);
                         for (int j = 0; j < g_pGame->m_sim->m_gameInfo->m_patrols[career][e->m_patrol].m_nSaves; j++) {
-                            SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_14], pp[e->m_patrol].m_saves[j]) != 0) {
+                            SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_saveIdx], pp[e->m_patrol].m_saves[j]) != 0) {
                                 long date2, time2;
                                 sprintf(path, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName,
                                         e->m_patrol, LC_SAVE(career, j));
@@ -698,7 +698,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                     }
                 } else {
                     c->m_1d9cf7 = 0;
-                    if (g_pGame->m_sim->m_gameInfo->m_careers[career][e->m_patrol].m_5c8) {
+                    if (g_pGame->m_sim->m_gameInfo->m_careers[career][e->m_patrol].m_finished) {
                         g_pExitPrompt_r3->ShowOK(0, g_MenuStrings.GetString(0x85));
                         g_pGame->m_sim->m_gameInfo->SetDatesForCareer(e->m_patrol, 0);
                         ((CPageUboat*)GetGameObject(0x7000000))->InitBoat();

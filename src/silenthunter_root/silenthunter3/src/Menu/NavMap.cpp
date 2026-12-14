@@ -113,7 +113,7 @@ char g_mapTime[] = "00:00";             // 0x53d070
 // Coordinates: map coordinates are metres (x east, z north), the engine's world units are 10 m
 // (positions are multiplied by 10), and the grid / degree scale uses 120 000 m per degree (the
 // constant 8.333333e-06 = 1 / 120000): the map is clamped to +-180 / +-90 degrees in Center.
-// Center keeps the view centre (m_58, m_60) and the two affine transforms map <-> screen
+// Center keeps the view centre (m_centerX, m_centerZ) and the two affine transforms map <-> screen
 // (m_offX/m_scaleX ..., m_sOffX/m_sScaleX ...).  m_zooms[m_zoom] is metres per pixel.
 //
 // Drawing (each frame): the background, terrain and location layers (DrawLib CDrawing layers built
@@ -207,16 +207,16 @@ int CMapView::OnCommand(unsigned int msg, unsigned int cmd)
         float v = STAB_FIX(FixMapKeyScrollSpeed) ? 400.0f : cmd * 5.0f;   // A3-G2-23: 5 x the command id = 375 / 390 / 405 / 420 px/s for left / right / up / down; fixed: 400 for all four
         switch (cmd) {
         case 0x4b:
-            m_b0 = -v;
+            m_scrollX = -v;
             break;
         case 0x4e:
-            m_b0 = v;
+            m_scrollX = v;
             break;
         case 0x51:
-            m_b4 = v;
+            m_scrollY = v;
             break;
         case 0x54:
-            m_b4 = -v;
+            m_scrollY = -v;
             break;
         }
     }
@@ -398,12 +398,12 @@ void CMapView::Action(float dt)
                 Center(dx * zoom, (g_prevCursorY - g_cursorY) * zoom, 0, 1);
             }
         }
-    } else if (m_b0 != 0.0f || m_b4 != 0.0f) {
+    } else if (m_scrollX != 0.0f || m_scrollY != 0.0f) {
         float zoom = (float)m_zooms[m_zoom];
-        Center(m_b0 * (zoom * dt), zoom * m_b4 * dt, 0, 1);
+        Center(m_scrollX * (zoom * dt), zoom * m_scrollY * dt, 0, 1);
     }
-    m_b4 = 0.0f;
-    m_b0 = 0.0f;
+    m_scrollY = 0.0f;
+    m_scrollX = 0.0f;
 }
 
 // FUNCTION: SH3 0x004a3e10
@@ -419,8 +419,8 @@ void CMapView::SetScreenRect(float l, float t, float r, float b)
 // FUNCTION: SH3 0x004a3e50
 void CMapView::Recenter()
 {
-    m_b4 = 0.0f;
-    m_b0 = 0.0f;
+    m_scrollY = 0.0f;
+    m_scrollX = 0.0f;
     if (g_pTerrainPal)
         g_pTerrainPal->SetZoom(m_zooms[m_zoom], true);
     Center(0.0, 0.0, 0, 1);
@@ -687,7 +687,7 @@ void CNavMapView::Action(float dt)   // cursor shape per tool, then the mouse / 
     float x = ScreenToMapX(g_cursorX);
     float y = ScreenToMapY(g_cursorY);
     if (m_tools->m_cur != -1) {
-        m_ac = false;
+        m_noTool = false;
         if (sInput::Input->keys[1] > sInput::Input->prevKeys[1]) {
             if (g_MenuFocus_p3) {
                 m_tools->CancelTool();
@@ -714,9 +714,9 @@ void CNavMapView::Action(float dt)   // cursor shape per tool, then the mouse / 
                 m_tools->HideTools(sInput::Input->keys[0x11] == 0.0f);
         }
     } else
-        m_ac = true;
-    if (m_ad) {
-        m_ad = false;
+        m_noTool = true;
+    if (m_plotCourse) {
+        m_plotCourse = false;
         m_tools->SetTool(1, 4);
     }
     CMapView::Action(dt);
@@ -744,7 +744,7 @@ int CNavMapView::OnCommand(unsigned int msg, unsigned int cmd)   // CMD_Plot_cou
     if (msg == 0xaaaa0022) {
         switch (cmd) {
         case 0xb3:
-            m_ad = true;
+            m_plotCourse = true;
             break;
         case 0xb5:
         case 0xb6:
@@ -788,7 +788,7 @@ void CMapView::DrawCoarseGrid(sCamera* cam)   // the naval grid in degrees (map 
     float l = (float)(m_mapLeft * 8.333333e-06f);
     float t = (float)(m_mapTop * 8.333333e-06f);
     float b = (float)(m_mapBottom * 8.333333e-06f);
-    int flags = m_zoom >= m_84 ? 0x30 : 0x40;
+    int flags = m_zoom >= m_kriegZoom ? 0x30 : 0x40;
     flags |= 0xf;
     float sx = (m_scrRight - m_scrLeft) / (r - l);
     float sy = (m_scrTop - m_scrBottom) / (t - b);
@@ -844,8 +844,8 @@ int GetTargetClassGroup(int cls)   // 0 warships 0-13, 1 submarines 100-104, 2 c
 // FUNCTION: SH3 0x004a50f0
 obj_Sensor* cmdr_AIFight::GetSensor(int type)
 {
-    if (m_pD8)
-        return m_pD8->m_apSensors[type];
+    if (m_pArmament)
+        return m_pArmament->m_apSensors[type];
     return 0;
 }
 
@@ -944,11 +944,11 @@ bool CMapView::LoadConfig(CIniFile* ini, int width)   // section Map<width> of M
     sprintf(key, "Map%d", width);
     sscanf(ini->GetPrivateProfileStringPtr(key, "Position", "1,1"), "%f,%f", &m_x, &m_y);
     sscanf(ini->GetPrivateProfileStringPtr(key, "Resolution", "1,1"), "%f,%f", &m_w, &m_h);
-    sscanf(ini->GetPrivateProfileStringPtr(key, "MajorSqrs", "1,1"), "%f,%f", &m_1c, &m_20);
-    sscanf(ini->GetPrivateProfileStringPtr(key, "MinorSqrs", "1,1"), "%f,%f", &m_24, &m_28);
+    sscanf(ini->GetPrivateProfileStringPtr(key, "MajorSqrs", "1,1"), "%f,%f", &m_majorX, &m_majorY);
+    sscanf(ini->GetPrivateProfileStringPtr(key, "MinorSqrs", "1,1"), "%f,%f", &m_minorX, &m_minorY);
     m_width = ini->GetPrivateProfileInt(key, "PixPerUnit", 1); STAB_DO(if (m_width <= 0) m_width = 1)   // GD-17: the default
-    m_30 = (m_w - m_width * m_1c * m_24) * 0.5f;
-    m_34 = (m_h - m_width * m_20 * m_28) * 0.5f;
+    m_marginX = (m_w - m_width * m_majorX * m_minorX) * 0.5f;
+    m_marginY = (m_h - m_width * m_majorY * m_minorY) * 0.5f;
     char* str = ini->GetPrivateProfileStringPtr(key, "ZoomLevels", "");
     int n = 0;
     char* p;
@@ -987,24 +987,24 @@ bool CMapView::LoadConfig(CIniFile* ini, int width)   // section Map<width> of M
         if (v <= m_zooms[m_defZoom])
             break;
     v = ini->GetPrivateProfileInt(key, "SymbolZoom", 0);
-    for (m_78 = 0; m_78 < m_nZooms - 1; m_78++)
-        if (v <= m_zooms[m_78])
+    for (m_symbolZoom = 0; m_symbolZoom < m_nZooms - 1; m_symbolZoom++)
+        if (v <= m_zooms[m_symbolZoom])
             break;
     v = ini->GetPrivateProfileInt(key, "GroupsZoom", 0);
-    for (m_7c = 0; m_7c < m_nZooms - 1; m_7c++)
-        if (v <= m_zooms[m_7c])
+    for (m_groupsZoom = 0; m_groupsZoom < m_nZooms - 1; m_groupsZoom++)
+        if (v <= m_zooms[m_groupsZoom])
             break;
     v = ini->GetPrivateProfileInt(key, "CityZoom", 0);
-    for (m_80 = 0; m_80 < m_nZooms - 1; m_80++)
-        if (v <= m_zooms[m_80])
+    for (m_cityZoom = 0; m_cityZoom < m_nZooms - 1; m_cityZoom++)
+        if (v <= m_zooms[m_cityZoom])
             break;
     v = ini->GetPrivateProfileInt(key, "KriegZoom", 0);
-    for (m_84 = 0; m_84 < m_nZooms - 1; m_84++)
-        if (v <= m_zooms[m_84])
+    for (m_kriegZoom = 0; m_kriegZoom < m_nZooms - 1; m_kriegZoom++)
+        if (v <= m_zooms[m_kriegZoom])
             break;
     v = ini->GetPrivateProfileInt(key, "HarborZoom", 0);
-    for (m_88 = 0; m_88 < m_nZooms - 1; m_88++)
-        if (v <= m_zooms[m_88])
+    for (m_harborZoom = 0; m_harborZoom < m_nZooms - 1; m_harborZoom++)
+        if (v <= m_zooms[m_harborZoom])
             break;
     return true;
 }
@@ -1338,7 +1338,7 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
 {
 
     bool anySource = false;
-    bool coarse = m_zoom >= m_78;
+    bool coarse = m_zoom >= m_symbolZoom;
     unsigned int now = SecondsBetween((struct _SYSTEMTIME*)&g_StartDate,
                                       &g_pSim->m_time);
     float ownX = 0.0f;
@@ -1522,7 +1522,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                 float d = AngleDiff(tracks[0].angle, course - turn);
                 if (d > AngleDiff(tracks[0].angle, turn + course))
                     turn = -turn;
-                tracks[1].radius = torp->m_f120 * 0.1f;
+                tracks[1].radius = torp->m_fPatternRadius * 0.1f;
                 float c = course - turn;
                 tracks[1].angle = side * 1.5707963f + c;
                 tracks[1].sign = (float)SignOf(fastsin(t0->angle - c)) * side;
@@ -1547,7 +1547,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                 STorpTrack* cur = &tracks[2];
                 for (int i = 0; i < 5; i++, cur++) {
                     STorpTrack* prev = cur - 1;
-                    cur->radius = torp->m_f120 * 0.1f;
+                    cur->radius = torp->m_fPatternRadius * 0.1f;
                     cur->angle = dt + prev->angle;
                     cur->sign = dt <= 0.0f ? 1.0f : -1.0f;
                     cur->a0 = off + prev->a1;
@@ -1636,7 +1636,7 @@ void CMapView::DrawSensorArcs(sCamera* cam, sUnitContact* c, float x, float y)  
         cam->BeginDrawPrimitive(g_pMapBackground[2], 4, false);
         for (int i = 0; i < 4; i++) {
             obj_Sensor* s = obj->GetSensor(i);
-            if (s && s->m_bD8 && (c->m_pDisplayInfo == c->m_pInfo || i == 0)) {
+            if (s && s->m_bSwitchedOn && (c->m_pDisplayInfo == c->m_pInfo || i == 0)) {
                 float r = s->m_fMaxRange / m_zooms[m_zoom];
                 float a0 = (float)acos(s->m_fMaxBearing);
                 float a1 = (float)acos(s->m_fMinBearing);
@@ -1650,7 +1650,7 @@ void CMapView::DrawSensorArcs(sCamera* cam, sUnitContact* c, float x, float y)  
                     line.DrawArc(cam, x, y, r, a0 + base, a1 + base, 0.08726646f, true);
                     line.DrawArc(cam, x, y, r, (base + 6.283185f) - a1, (base + 6.283185f) - a0, 0.08726646f, true);
                 }
-                if (obj->m_nFC && (((CAIPoint*)obj->m_nFC)->m_nFlags & (1 << i)) && s->m_fMaxRange < minRange)
+                if (obj->m_nTargetPoint && (((CAIPoint*)obj->m_nTargetPoint)->m_nFlags & (1 << i)) && s->m_fMaxRange < minRange)
                     minRange = s->m_fMaxRange;
             }
         }
@@ -1662,29 +1662,29 @@ void CMapView::DrawSensorArcs(sCamera* cam, sUnitContact* c, float x, float y)  
 //   inlined SetScreenRect, whose Center call stays virtual)
 CMapView::CMapView(int id, CIniFile* ini, int width)
 {
-    m_60 = 0.0;
-    m_58 = 0.0;
+    m_centerZ = 0.0;
+    m_centerX = 0.0;
     m_id = id;
     int w, h;
     MOD_UI_VIEWPORT(w, h);   // GetViewport (modernization build: the UI layout size; Maps.cfg pixels are layout pixels)
     m_w = (float)w;
     m_h = (float)h;
     m_x = m_y = 0.0f;
-    m_30 = m_34 = 0.0f;
-    m_1c = m_20 = m_24 = m_28 = 1.0f;
+    m_marginX = m_marginY = 0.0f;
+    m_majorX = m_majorY = m_minorX = m_minorY = 1.0f;
     m_width = h;
     m_nZooms = 1;
     m_zooms = (int*)EngAlloc(4, 0, 0); STAB_DO(if (m_zooms) m_zooms[0] = 1)   // UI-20: a map section without ZoomLevels
     m_zoom = 0;
-    m_defZoom = m_78 = m_7c = m_80 = m_84 = m_88 = 0;
+    m_defZoom = m_symbolZoom = m_groupsZoom = m_cityZoom = m_kriegZoom = m_harborZoom = 0;
     m_offX = m_offY = m_sOffX = m_sOffY = 0.0f;
     m_scaleX = m_scaleY = m_sScaleX = m_sScaleY = 1.0f;
-    m_ac = true;
+    m_noTool = true;
     InitLayers();
     LoadConfig(ini, width);
     m_y = h - m_y;
-    SetScreenRect(m_30 + m_x, m_y - m_34, m_x + m_w - m_30, m_y - m_h + m_34);
-    m_b0 = m_b4 = 0.0f;
+    SetScreenRect(m_marginX + m_x, m_y - m_marginY, m_x + m_w - m_marginX, m_y - m_h + m_marginY);
+    m_scrollX = m_scrollY = 0.0f;
 }
 
 // FUNCTION: SH3 0x004a8310
@@ -1784,7 +1784,7 @@ char* CAttackMapView::GetName()
 void CAttackMapView::Draw(void* cam)
 {
     bool click;
-    if (m_ac && GameInput()->keys[1] > GameInput()->prevKeys[1] && !GameInput()->m_dragging)
+    if (m_noTool && GameInput()->keys[1] > GameInput()->prevKeys[1] && !GameInput()->m_dragging)
         click = true;
     else
         click = false;
@@ -1802,12 +1802,12 @@ CNavMapView::CNavMapView(int id, CIniFile* ini, int width)
     : CMapView(id, ini, width)
 {
     m_tools = 0;
-    SetScreenRect(m_30 + m_x, m_y - m_34, m_x + m_w - m_30, m_y - m_h + m_34);
+    SetScreenRect(m_marginX + m_x, m_y - m_marginY, m_x + m_w - m_marginX, m_y - m_h + m_marginY);
     AddBitmap("data/menu/gui/StrTactMap.tga", m_x, m_y, m_x + m_w, m_y - m_h, 0.0f, 0.0f, 1.0f, 1.0f,
               0x20, 8, -2, 8.0f);
     AddMask(g_pTerrainPal ? g_pTerrainPal->m_material : 0, m_scrLeft, m_scrTop, m_scrRight, m_scrBottom, CP_TYCHO_PAPER(0, -0x80));
     ShowCursor(false);
-    m_ad = false;
+    m_plotCourse = false;
     m_tools = new CMapTools((int)&g_pOwnContact);
     m_e4 = false;
 }
@@ -1824,8 +1824,8 @@ static inline bool IsKindShown(sUnitContact* c, bool distant) { if (c->m_kind ==
 void CNavMapView::DrawUnits(sCamera* cam, bool click)
 {
     float dir[3];
-    bool coarse = m_zoom >= m_78;
-    bool distant = m_zoom >= m_7c;
+    bool coarse = m_zoom >= m_symbolZoom;
+    bool distant = m_zoom >= m_groupsZoom;
     unsigned int now = SecondsBetween((struct _SYSTEMTIME*)&g_StartDate,
                                       &g_pSim->m_time);
     float ownX = 0.0f;
@@ -1930,13 +1930,13 @@ void CNavMapView::Draw(void* cam)   // tool step = 5 grid cells (range * 5 metre
     m_terrainLayer->Render((sCamera*)cam, 0.0f, 0.0f);
     m_locLayer->Render((sCamera*)cam, 0.0f, 0.0f);
     bool click;
-    if (m_ac && GameInput()->keys[1] > GameInput()->prevKeys[1] && !GameInput()->m_dragging)
+    if (m_noTool && GameInput()->keys[1] > GameInput()->prevKeys[1] && !GameInput()->m_dragging)
         click = true;
     else
         click = false;
     long range = CNavMapView::GetRange();
     if (m_zoom <= 4) {
-        DrawGrid((sCamera*)cam, (float)range, m_width, m_24, m_28);
+        DrawGrid((sCamera*)cam, (float)range, m_width, m_minorX, m_minorY);
         m_tools->Draw((sCamera*)cam, g_cursorX, g_cursorY, &m_offX, &m_scaleX, (float)(range * 5));
         DrawUnits((sCamera*)cam, click);
         DrawScale((sCamera*)cam, range);
@@ -1965,7 +1965,7 @@ void CMapView::UpdateLayers(float l, float t, float r, float b)
         CMission* mission = scene->m_mission;
         CTerrain* terrain = scene->m_terrain;
         char* lastName = 0;
-        if (terrain && m_zoom < m_88) {
+        if (terrain && m_zoom < m_harborZoom) {
             LocationMap::iterator it = terrain->m_locations.begin();
             float x0 = (l - 5000.0f) * 8.333333e-06f;
             float y0 = (t + 5000.0f) * 8.333333e-06f;
@@ -2023,7 +2023,7 @@ void CMapView::UpdateLayers(float l, float t, float r, float b)
             hw = icon->width * 0.5f;
             hh = icon->height * 0.5f;
         }
-        if (m_zoom < m_80) {
+        if (m_zoom < m_cityZoom) {
             int date = (scene->m_time.wYear * 100 + scene->m_time.wMonth) * 100 + scene->m_time.wDay;
             int time = scene->m_time.wHour * 100 + scene->m_time.wMinute;
             for (int i = 0; i < mission->m_units.m_size; i++) {
@@ -2072,35 +2072,35 @@ void CMapView::UpdateLayers(float l, float t, float r, float b)
 void CMapView::Center(double x, double z, bool absolute, bool update)   // set / move the centre (metres), clamp to +-180 / +-90 degrees, rebuild the transforms; update: terrain + locations
 {
     if (absolute) {
-        m_58 = x;
-        m_60 = z;
+        m_centerX = x;
+        m_centerZ = z;
     } else {
-        m_58 += x;
-        m_60 += z;
+        m_centerX += x;
+        m_centerZ += z;
     }
     float zoom = (float)m_zooms[m_zoom];
     float w = m_scrRight - m_scrLeft;
     float hw = w * zoom * 0.5f;
     float h = m_scrTop - m_scrBottom;
     float hh = h * zoom * 0.5f;
-    if ((m_58 - hw) * 8.333333333333334e-06< -180.0)
-        m_58 = hw - 2.16e7f;
-    if ((hw + m_58) * 8.333333333333334e-06> 180.0)
-        m_58 = 2.16e7f - hw;
-    if ((m_58 - hw) * 8.333333333333334e-06<= -180.0 && (hw + m_58) * 8.333333333333334e-06>= 180.0)
-        m_58 = 0.0;
-    if ((hh + m_60) * 8.333333333333334e-06> 90.0)
-        m_60 = 1.08e7f - hh;
-    if ((m_60 - hh) * 8.333333333333334e-06< -90.0)
-        m_60 = hh - 1.08e7f;
-    if ((hh + m_60) * 8.333333333333334e-06>= 90.0 && (m_60 - hh) * 8.333333333333334e-06<= -90.0)
-        m_60 = 0.0;
-    float cx = (float)m_58;     // float copies of the centre: the double loads are consumed in place
+    if ((m_centerX - hw) * 8.333333333333334e-06< -180.0)
+        m_centerX = hw - 2.16e7f;
+    if ((hw + m_centerX) * 8.333333333333334e-06> 180.0)
+        m_centerX = 2.16e7f - hw;
+    if ((m_centerX - hw) * 8.333333333333334e-06<= -180.0 && (hw + m_centerX) * 8.333333333333334e-06>= 180.0)
+        m_centerX = 0.0;
+    if ((hh + m_centerZ) * 8.333333333333334e-06> 90.0)
+        m_centerZ = 1.08e7f - hh;
+    if ((m_centerZ - hh) * 8.333333333333334e-06< -90.0)
+        m_centerZ = hh - 1.08e7f;
+    if ((hh + m_centerZ) * 8.333333333333334e-06>= 90.0 && (m_centerZ - hh) * 8.333333333333334e-06<= -90.0)
+        m_centerZ = 0.0;
+    float cx = (float)m_centerX;     // float copies of the centre: the double loads are consumed in place
     float l = cx - hw;
     float r = cx + hw;
     m_mapLeft = l;
     m_mapRight = r;
-    float cz = (float)m_60; float t = cz + hh;
+    float cz = (float)m_centerZ; float t = cz + hh;
     float b = cz - hh;
     m_mapTop = t;
     m_mapBottom = b;

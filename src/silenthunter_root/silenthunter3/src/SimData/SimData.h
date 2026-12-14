@@ -721,7 +721,7 @@ class SIMDATA_API CMission
 public:
     // Layout from the DLL's ctor/Load/Save (ini keys in the comments); sizeof == 0x2844.
     long m_bMultiplayer;                        // +0x0004 MissionType
-    long m_n08;                                 // +0x0008 MissionDataType
+    long m_nMissionDataType;                    // +0x0008 MissionDataType
     char m_szTitle[0x40];                       // +0x000C Title
     char m_szBriefing[10000];                   // +0x004C Briefing
     long m_nFog;                        // +0x275C Fog (randomised by the mission generator)
@@ -1432,8 +1432,8 @@ public:
     char *m_pszName;             // +0x58
     long m_nSide;                // +0x5C
     long m_nCommander;           // +0x60 1 = human player, 2 = other human player
-    long m_n64;                  // +0x64 CargoExt (-1; flotilla for submarines)
-    long m_n68;                  // +0x68 CargoInt (ECargoType)
+    long m_nCargoExt;            // +0x64 CargoExt (-1; flotilla for submarines)
+    long m_nCargoInt;            // +0x68 CargoInt (ECargoType)
     long m_nDate;                // +0x6C yyyymmdd
     char *m_pszLoadout;          // +0x70 aircraft loadout name (sh3.exe 0x4bee70: StrDup'd)
     CUnitGroup *m_pGroup;        // +0x74
@@ -1445,12 +1445,12 @@ public:
     double m_dReportTimer;       // +0x90 seconds until the next report (+0x8C: alignment)
     long m_nCrewRating;          // +0x98 ECrewRating (MissionGenerator sets 4 for generated merchants)
     float m_fRandomRadius;       // +0x9C start position randomisation (MissionEngine.dll: RandomizeWithDistance)
-    bool m_ba0;                  // +0xA0 DeleteOnLastWaypoint: removed from the mission on reaching its last waypoint (MissionEngine.dll)
+    bool m_bDeleteOnLastWaypoint; // +0xA0 DeleteOnLastWaypoint: removed from the mission on reaching its last waypoint (MissionEngine.dll)
     long m_nEntryDate;           // +0xA4
     long m_nEntryTime;           // +0xA8
     long m_nExitDate;            // +0xAC last date the unit is in the mission (sh3.exe 0x4bb3b0)
     long m_nExitTime;            // +0xB0
-    bool m_bb4;                  // +0xB4 EvolveFromEntryDate: evolved to the current time when the mission starts (MissionEngine.dll)
+    bool m_bEvolveFromEntryDate; // +0xB4 EvolveFromEntryDate: evolved to the current time when the mission starts (MissionEngine.dll)
     bool m_bDockedShip;          // +0xB5 DockedShip
     bool m_bPersistent;          // +0xB6 In3D: removed through the unit remover instead of deleted
     long m_nPlayer;              // +0xB8 multiplayer slot

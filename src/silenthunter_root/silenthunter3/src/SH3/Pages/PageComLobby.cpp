@@ -10,7 +10,7 @@
 
 typedef char size_check_CPageComLobby[sizeof(CPageComLobby) == 0x1a0 ? 1 : -1];
 
-// Menu string ids of the session type (CNetSettings::m_3c) and of the realism preset (m_40[0]).
+// Menu string ids of the session type (CNetSettings::m_sessionType) and of the realism preset (m_options[0]).
 static const int s_gameTypeStr[2] = { 0xbf5, 0xbf6 };           // 0x52606c
 static const int s_difficultyStr[4] = { 0x8fe, 0x8ff, 0x900, 0x901 };   // 0x526074
 
@@ -292,7 +292,7 @@ int CPageComLobby::Message(int msg, unsigned int a, unsigned int b)
             }
             INetState* state = (INetState*)GetSessionState(master);
             CNetRequest* r = state->NewJoin();
-            r->m_200 = (int)s;
+            r->m_session = (int)s;
             strcpy(r->m_name, game->GetLocalPlayer()->m_name);
             strcpy(r->m_password, s->m_password);
             if (!state->Command(3, r)) {

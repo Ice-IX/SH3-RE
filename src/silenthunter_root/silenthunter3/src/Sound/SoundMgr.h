@@ -62,7 +62,7 @@ protected:
 };
 
 // Sound statistics filled by SoundMgr::GetStats: sound controllers by kind (2D/3D); "Playing"
-// counts those updated at least once (m_b2A2), "Looped" those whose sound is playing (m_b290):
+// counts those updated at least once (m_bUpdated), "Looped" those whose sound is playing (m_bPlaying):
 // the field names are guesses.  nMemory = bytes of the sound buffers that own their data.
 struct SoundStats
 {

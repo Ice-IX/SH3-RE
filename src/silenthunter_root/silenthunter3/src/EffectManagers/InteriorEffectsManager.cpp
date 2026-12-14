@@ -153,7 +153,7 @@ bool InteriorEffectsManager::PlayEffect(sObject *obj, int mode)
         Trace("WARNING: Trying to play invalid effect %s\n", obj->name);
         return false;
     } STAB_DO(if (!s_pPlaying) s_pPlaying = obj)   // COL-56
-    for (SParticleCtl *p = (SParticleCtl *)obj->_unk_0xa0; p; p = (SParticleCtl *)p->next) {
+    for (SParticleCtl *p = (SParticleCtl *)obj->renderControllers; p; p = (SParticleCtl *)p->next) {
         if (p->IsKindOf(PARTICLES_CLASSID)) {
             switch (mode) {
             case 0:
@@ -197,7 +197,7 @@ bool InteriorEffectsManager::PlayEffect(sObject *obj, int mode)
     // on its first frame, where the loop above never finds it again, so after that it is never switched on or
     // off with its effect (the changed texture sticks).  Found there too; `changer` stays set once one is found.
     if (STAB_FIX(FixInteriorTextureEffects))
-        for (sController *c = (sController *)obj->_unk_0xa0; c; c = (sController *)c->next)
+        for (sController *c = (sController *)obj->renderControllers; c; c = (sController *)c->next)
             if (c->IsKindOf(TEXTURECHANGER_CLASSID)) {
                 changer = true;
                 if (mode == 0)

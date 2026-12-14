@@ -106,7 +106,7 @@ bool  BarracksOxygenSurfaced();                 // UpdateWatch surfaced: true = 
 // CareerUtils.cpp / PageFinal.cpp (hsie.u_tanker)
 void  UTankerClearDock();                       // every CountCrewGrades
 void  UTankerDockFound(const char* baseName);  // ResetAlpha: the base the dock text (string 0x97) names
-void  UTankerDockCheck(const char* dockText);  // ResetAlpha, after its CountCrewGrades (dockText = m_44cc)
+void  UTankerDockCheck(const char* dockText);  // ResetAlpha, after its CountCrewGrades (dockText = m_button1Text)
 void  UTankerContinueMission();                 // CPageFinal::Message, "Continue mission"
 // PageFinal.cpp (stiebler.surrender, WP7's texts): the heading item's text to show; current = its text now
 const char* FinalHeadingText(const char* current);

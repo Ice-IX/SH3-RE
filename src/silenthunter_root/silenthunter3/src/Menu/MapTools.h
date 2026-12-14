@@ -39,7 +39,7 @@ public:
     CMapPoint* m_hover;                 // +0x28 point under the cursor
     CMapPoint* m_drag;                  // +0x2c point being moved
     int m_30;                           // +0x30
-    float m_34, m_38;                   // +0x34 8.0 (point marker size in pixels, presumably)
+    float m_markW, m_markH;             // +0x34 the point markers' half width / height in pixels (hit box, drawing)
     unsigned int m_color;               // +0x3c line / marker colour 0xRRGGBBAA
 
     CMapTool(const char* name)
@@ -50,8 +50,8 @@ public:
         m_hover = 0;
         m_points = 0;
         m_30 = 0;
-        m_34 = 8.0f;
-        m_38 = 8.0f;
+        m_markW = 8.0f;
+        m_markH = 8.0f;
         m_color = 0x55555588;
     }
     sAutoList** GetTail()
@@ -97,7 +97,7 @@ public:
 // The ruler tool (vtable 0x529520, 0x44 bytes): points in pairs.
 class CMapRuler : public CMapTool {
 public:
-    CMapPoint* m_40;                    // +0x40 first point of an unfinished line
+    CMapPoint* m_pending;               // +0x40 first point of an unfinished line
     CMapRuler(const char* name); virtual ~CMapRuler();           // out of line, empty: ??_G = 0x4abb40 (see MapTools.cpp)
     virtual void Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active);
     virtual CMapPoint* NewPoint(double x, double z, float y, bool a); // 0x4abe90
@@ -113,7 +113,7 @@ public:
 // shares with the ruler are identical code folded by /OPT:ICF.
 class CMapRange : public CMapTool {
 public:
-    CMapPoint* m_40;                    // +0x40
+    CMapPoint* m_pending;               // +0x40 the second point, following the mouse
     CMapRange(const char* name); virtual ~CMapRange();
     virtual void Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active);
     virtual CMapPoint* NewPoint(double x, double z, float y, bool a); // = 0x4abe90 (ICF)
@@ -128,8 +128,8 @@ public:
 // The angle tool (vtable 0x5295a0, 0x48 bytes): points in triples.
 class CMapAngle : public CMapTool {
 public:
-    CMapPoint* m_40;                    // +0x40
-    int m_44;                           // +0x44 points placed of the current angle
+    CMapPoint* m_pending;               // +0x40 the last point placed of an unfinished angle
+    int m_placed;                       // +0x44 points placed of the current angle
     CMapAngle(const char* name); virtual ~CMapAngle();
     virtual void Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active);
     virtual CMapPoint* NewPoint(double x, double z, float y, bool a); // 0x4ac310
@@ -156,9 +156,9 @@ class CUnit;
 
 class CMapWaypoint : public CMapTool {
 public:
-    sUnitContact** m_40;                // +0x40 &g_pOwnContact
-    bool m_44;                          // +0x44 attached to the unit
-    bool m_45;                          // +0x45 the map points are the newer copy
+    sUnitContact** m_contact;           // +0x40 &g_pOwnContact
+    bool m_attached;                    // +0x44 attached to the unit
+    bool m_mapNewer;                    // +0x45 the map points are the newer copy
     int m_nPatterns;                    // +0x48
     SWaypointPattern* m_patterns;       // +0x4c
     CMapWaypoint(const char* name, sUnitContact** contact);     // 0x4ace80

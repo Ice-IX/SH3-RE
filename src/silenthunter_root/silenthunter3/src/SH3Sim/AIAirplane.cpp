@@ -108,10 +108,10 @@ sRuntimeClass *cmdr_AIAirplane::GetRuntimeClass()
 // FUNCTION: SH3SIM 0x10015a00
 void cmdr_AIAirplane::vf37(float dt)
 {
-    CAIPoint *t = (CAIPoint *)m_nFC;
-    CSimUnit *u = (CSimUnit *)m_nF8;
+    CAIPoint *t = (CAIPoint *)m_nTargetPoint;
+    CSimUnit *u = (CSimUnit *)m_nShip;
     if (t && t->m_p14 && AP(u)->m_pBombs) {
-        float range = AP(u)->m_300.m_f18 * 25.0f;
+        float range = AP(u)->m_Engine.m_fMaxSpeed * 25.0f;
         CSimUnit *tu = (CSimUnit *)((CSimLinked *)t->m_Link.m_pTarget)->m_Link.m_pTarget;
         float hmax = (float)tan(0.26179937f) * range;
         float d[3];
@@ -127,46 +127,46 @@ void cmdr_AIAirplane::vf37(float dt)
             if (AP(u)->m_n340)
                 ((sVirtual *)AP(u)->m_n340)->Message(0x177C9549, 0, 0);
         } else if (dot > 0 && dist < range) {
-            t = (CAIPoint *)m_nFC;
+            t = (CAIPoint *)m_nTargetPoint;
             pos[0] = d[0] * range * 1.1f + t->m_f74;
             pos[1] = hmax;
             pos[2] = d[2] * range * 1.1f + t->m_f7C;
         } else if (range * 0.5f > dist) {
             float k = AP(u)->m_pBombs ? u->m_Frame.t[1] * 0.025f : dist * 0.0033333334f;
-            t = (CAIPoint *)m_nFC;
+            t = (CAIPoint *)m_nTargetPoint;
             k = (m_fSkill + 0.2f) * t->m_fSpeed * k;
             k = k + k;
             pos[0] = k * t->m_f8C + t->m_f74;
-            pos[1] = t->m_f78 + tu->m_v118[1] - (float)tan(0.026179938f) * dist;
+            pos[1] = t->m_f78 + tu->m_vBoxMax[1] - (float)tan(0.026179938f) * dist;
             pos[2] = k * t->m_f94 + t->m_f7C;
             if (AP(u)->m_n340)
                 ((sVirtual *)AP(u)->m_n340)->Message(0x177C9549, 0, 0);
         } else {
-            t = (CAIPoint *)m_nFC;
+            t = (CAIPoint *)m_nTargetPoint;
             pos[0] = t->m_f74;
             pos[1] = hmax;
             pos[2] = t->m_f7C;
         }
         if (m_bLevelBomber) {
-            CUnit *g = AP(m_nF8)->m_p;
+            CUnit *g = AP(m_nShip)->m_p;
             if (g->m_nCurWaypoint < g->m_waypoints.m_size)
-                pos[1] = AP(m_nF8)->m_p->m_waypoints.m_data[AP(m_nF8)->m_p->m_nCurWaypoint]->m_fY;
+                pos[1] = AP(m_nShip)->m_p->m_waypoints.m_data[AP(m_nShip)->m_p->m_nCurWaypoint]->m_fY;
             else
                 pos[1] = u->m_Frame.t[1];
         }
-        float sp = AP(u)->m_300.m_f18 * 1.2f;
+        float sp = AP(u)->m_Engine.m_fMaxSpeed * 1.2f;
         u->Message(2, (unsigned int)pos, *(unsigned int *)&sp);
         AP(u)->m_fMinHeight = m_fMinHeight > 50.0f ? m_fMinHeight : 50.0f;
-        t = (CAIPoint *)m_nFC;
+        t = (CAIPoint *)m_nTargetPoint;
         float ty = t->m_f78 > 0 ? t->m_f78 : 0;
-        t = (CAIPoint *)m_nFC;
+        t = (CAIPoint *)m_nTargetPoint;
         d[0] = t->m_f74 - u->m_Frame.t[0];
         d[1] = ty - u->m_Frame.t[1];
         d[2] = t->m_f7C - u->m_Frame.t[2];
         float fwd = d[0] * u->m_Frame.r.m[0][2] + d[2] * u->m_Frame.r.m[2][2];
         if (fwd > 1.0f && d[1] < -20.0f) {
             bool level = m_bLevelBomber;
-            if ((level || dist < SimMax(AP(u)->m_v2A0.v[2] * 3.0f, 250.0f)) && AP(u)->m_pBombs &&   // the distance (not fwd), as 1.4b
+            if ((level || dist < SimMax(AP(u)->m_vBodyVel.v[2] * 3.0f, 250.0f)) && AP(u)->m_pBombs &&   // the distance (not fwd), as 1.4b
                 fabs(d[0] * u->m_Frame.r.m[0][0] + d[2] * u->m_Frame.r.m[2][0]) < 50.0f - (1.0f - m_fSkill) * d[1] * 0.1f) {
                 float v = SimFastSqrt(u->m_vV[0] * u->m_vV[0] + u->m_vV[2] * u->m_vV[2]);
                 float fall = (SimFastSqrt(u->m_vV[1] * u->m_vV[1] + u->m_Frame.t[1] * 19.62f) + u->m_vV[1]) * v * 0.101936795f;
@@ -193,10 +193,10 @@ void cmdr_AIAirplane::vf37(float dt)
             }
         }
     } else {
-        CUnit *g = AP(m_nF8)->m_p;
+        CUnit *g = AP(m_nShip)->m_p;
         if (g->m_nCurWaypoint < g->m_waypoints.m_size) {
             AP(u)->m_fMinHeight = m_fMinHeight;
-            g = AP(m_nF8)->m_p;
+            g = AP(m_nShip)->m_p;
             CWaypoint *w = g->m_waypoints.m_data[g->m_nCurWaypoint];
             float *o = (m_pGame->m_loader->World())->local.t;
             float p[3];
@@ -206,7 +206,7 @@ void cmdr_AIAirplane::vf37(float dt)
             float dx = p[0] - u->m_Frame.t[0];
             float dz = p[2] - u->m_Frame.t[2];
             if (dx * dx + dz * dz < 90000.0f) {
-                g = AP(m_nF8)->m_p;
+                g = AP(m_nShip)->m_p;
                 if (g->m_nCurWaypoint < g->m_waypoints.m_size)
                     NextWaypoint();
                 else {
@@ -214,7 +214,7 @@ void cmdr_AIAirplane::vf37(float dt)
                     u->Message(2, 0, *(unsigned int *)&sp);
                 }
             } else {
-                float sp = AP(m_nF8)->m_p->m_fSpeed * 0.51499933f;
+                float sp = AP(m_nShip)->m_p->m_fSpeed * 0.51499933f;
                 u->Message(2, (unsigned int)p, *(unsigned int *)&sp);
             }
         }
@@ -222,25 +222,25 @@ void cmdr_AIAirplane::vf37(float dt)
 }
 
 // The airplane's damage state for vf39: the wings' parts (unit_Airplane::m_Wings, after Init each wing's
-// m_pObjects[0] is its CSimAttached part, the damage at *m_pA4) and the propeller records (unit_Ship::m_pRecs:
-// the engine's per-propeller damage table m_pC, the record's part m_p10).
-#include "SimAttached.h"   // CSimAttached::m_pA4
+// m_pObjects[0] is its CSimAttached part, the damage at *m_pBoundDamage) and the propeller records (unit_Ship::m_pRecs:
+// the engine's per-propeller damage table m_pPropDamage, the record's part m_pProp).
+#include "SimAttached.h"   // CSimAttached::m_pBoundDamage
 #define PS(u) ((unit_Airplane *)(u))
-inline float SimPartDamage(void *part) { return *((CSimAttached *)part)->m_pA4; }
+inline float SimPartDamage(void *part) { return *((CSimAttached *)part)->m_pBoundDamage; }
 
 // The airplane is lost (too low, a wing part broken, or the hull half destroyed): engines and
 // controls off, the commander leaves.
 // FUNCTION: SH3SIM 0x10016170
 void cmdr_AIAirplane::vf39()
 {
-    CSimUnit *u = (CSimUnit *)m_nF8;
+    CSimUnit *u = (CSimUnit *)m_nShip;
     if (u->m_Frame.t[1] < 2.0f || SimPartDamage(PS(u)->m_Wings[0].m_pObjects[0]) > 0.5f ||
         SimPartDamage(PS(u)->m_Wings[1].m_pObjects[0]) > 0.5f || SimPartDamage(PS(u)->m_Wings[2].m_pObjects[0]) > 0.5f) {
     } else {
         int n = PS(u)->m_nRecs;
         float sum = 0;
         for (int i = 0; i < PS(u)->m_nRecs; i++)
-            sum += 1.0f - (1.0f - *((float **)PS(u)->m_pRecs[i].m_pOwner->m_pC)[i]) * (1.0f - SimPartDamage(PS(u)->m_pRecs[i].m_p10));
+            sum += 1.0f - (1.0f - *((float **)PS(u)->m_pRecs[i].m_pOwner->m_pPropDamage)[i]) * (1.0f - SimPartDamage(PS(u)->m_pRecs[i].m_pProp));
         if (!(sum >= n * 0.5f))
             return;
     }

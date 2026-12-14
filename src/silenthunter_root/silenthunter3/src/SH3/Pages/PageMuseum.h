@@ -45,5 +45,5 @@ public:
     char _pad_166[0x178 - 0x166];
     bool m_subs;                    // +0x178  in list 0: true shows types 0..13, false types 100..104 (name kept from an earlier reading)
     char m_desc[0x617c - 0x179];    // +0x179
-    CSubTargeting* m_scene;               // +0x617c  (Mission/MisTargeting.cpp, as CGame::m_e0)
+    CSubTargeting* m_scene;               // +0x617c  (Mission/MisTargeting.cpp, as CGame::m_targeting)
 };

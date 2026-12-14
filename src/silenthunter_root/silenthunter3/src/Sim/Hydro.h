@@ -20,14 +20,14 @@ struct SHydroV3
 
 // Two sets of hydrodynamic coefficients (copied as one block).
 // [0] surfaced, [1] submerged (the property groups "Surfaced"/"Submerged" of obj_HydroClass):
-// m_f0 displacement (tons in the file, kg after Init), m_f4 draught (m), m_f8/m_fC/m_f10 the
+// m_fDisplacement displacement (tons in the file, kg after Init), m_fDraught draught (m), m_fDragSide/m_fDragVert/m_fDragLong the
 // drag coefficients left-right / up-down / front-rear (F = C v^2; multiplied by the mass in Init).
 struct SHydroCoef
 {
-    float m_f0, m_f4, m_f8, m_fC, m_f10;
+    float m_fDisplacement, m_fDraught, m_fDragSide, m_fDragVert, m_fDragLong;
 };
 
-// A flooding part of a floating body (obj_Hydro::m_p298; 20 bytes): built by Init from the zones with a
+// A flooding part of a floating body (obj_Hydro::m_pWet; 20 bytes): built by Init from the zones with a
 // flotability (unit_Submarine::Init adds its tanks).   // our names
 struct SHydroWet
 {
@@ -52,28 +52,28 @@ struct SHydroPoint
 class obj_Hydro : public CSimUnit, public SSimFound
 {
 public:
-    bool       m_b178, m_b179, m_b17A;      // +0x178  debug display: params, gravity center, submerged draught
-    float      m_f17C;                      // +0x17C  "mass": tons in the file, kg after Init (0: the surfaced displacement)
-    float      m_f180;                      // +0x180  "gc_height": gravity center above the keel (m)
-    float      m_f184;                      // +0x184  "fr_ratio": gravity center along the hull (1 front, 0.5 middle, 0 rear)
+    bool       m_bShowParams, m_bShowGC, m_bShowDraught; // +0x178  debug display: params, gravity center, submerged draught
+    float      m_fMassKg;                   // +0x17C  "mass": tons in the file, kg after Init (0: the surfaced displacement)
+    float      m_fGCHeight;                 // +0x180  "gc_height": gravity center above the keel (m)
+    float      m_fFrRatio;                  // +0x184  "fr_ratio": gravity center along the hull (1 front, 0.5 middle, 0 rear)
     union { int m_n188; float m_fLength; }; // +0x188  hull length (m)
     union { int m_n18C; float m_fBeam; };   // +0x18C  beam (m)
-    bool       m_b190;                      // +0x190  "put_on_water": start at the surfaced draught
+    bool       m_bPutOnWater;               // +0x190  "put_on_water": start at the surfaced draught
     SHydroCoef m_Coef[2];                   // +0x194
     SSimAutoList m_List;                    // +0x1BC  membership in the global list of floating units (s_p44980)
-    union { int m_n1CC[0x32]; SHydroPoint m_Points[10]; };   // +0x1CC  the hydro points (m_n294 used)
-    int        m_n294;                      // +0x294  number of hydro points (1, or an even count)
-    SHydroWet *m_p298;                      // +0x298  m_n29C flooding parts
-    int        m_n29C;                      // +0x29C
-    SHydroV3   m_v2A0;                      // +0x2A0  velocity in the body frame (m/s), set each step
-    SHydroV3   m_v2AC;                      // +0x2AC  angular velocity in the body frame (rad/s)
+    union { int m_n1CC[0x32]; SHydroPoint m_Points[10]; };   // +0x1CC  the hydro points (m_nPoints used)
+    int        m_nPoints;                   // +0x294  number of hydro points (1, or an even count)
+    SHydroWet *m_pWet;                      // +0x298  m_nWet flooding parts
+    int        m_nWet;                      // +0x29C
+    SHydroV3   m_vBodyVel;                  // +0x2A0  velocity in the body frame (m/s), set each step
+    SHydroV3   m_vBodyAngVel;               // +0x2AC  angular velocity in the body frame (rad/s)
 
     obj_Hydro(sRuntimeInstance **list, sObject *owner);
     obj_Hydro(obj_Hydro &other);
     virtual ~obj_Hydro()
     {
-        if (m_p298)
-            EngFree(m_p298);
+        if (m_pWet)
+            EngFree(m_pWet);
     }
     virtual unsigned int GetClassID();                                     // 0x10004780
     virtual bool IsKindOf(unsigned int id) { return id == HYDRO_CLASSID || CSimUnit::IsKindOf(id); }
@@ -125,16 +125,16 @@ struct SAirWing
 struct SShip300
 {
     float *m_pOn, *m_pDamage;               // +0x00  bound game values: engine on (non-zero = running), engine damage
-    void  *m_p8, *m_pC;                     // +0x08  owned: per propeller the rpm ratio, a pointer to its damage value
-    float  m_f10, m_f14, m_f18;             // +0x10  eng_power (bhp -> W), eng_rpm (rpm -> rad/s), max_speed (kt -> m/s)
+    void  *m_pRpmRatios, *m_pPropDamage;    // +0x08  owned: per propeller the rpm ratio, a pointer to its damage value
+    float  m_fEngPower, m_fEngRpm, m_fMaxSpeed; // +0x10  eng_power (bhp -> W), eng_rpm (rpm -> rad/s), max_speed (kt -> m/s)
     union { int m_n1C; float m_fDrag; };    // +0x1C  drag coefficient at which full power gives max_speed
     void Init(unit_Ship *ship);             // 0x100070b0 (Ship.cpp)   // our name
     ~SShip300()
     {
-        if (m_pC)
-            EngFree(m_pC);
-        if (m_p8)
-            EngFree(m_p8);
+        if (m_pPropDamage)
+            EngFree(m_pPropDamage);
+        if (m_pRpmRatios)
+            EngFree(m_pRpmRatios);
     }
 };
 // One propeller (the "Propellers" list).
@@ -143,9 +143,9 @@ struct SShipRec                             // 0x20 bytes
     float     m_fOrder;                     // +0x00  the order (-1..1)
     SShip300 *m_pOwner;                     // +0x04  its engine
     float     m_fTarget, m_fRate;           // +0x08  target shaft rate, current shaft rate (rad/s)
-    void     *m_p10;                        // +0x10  owned: the visual object's name, after Init its rotating part
+    void     *m_pProp;                      // +0x10  owned: the visual object's name, after Init its rotating part
     float     m_fEffRate, m_fAngle;         // +0x14  the effective shaft rate, the shaft angle (0..2 pi)
-    bool      m_b1C;                        // +0x1C  declutched (skipped by "all propellers" orders)
+    bool      m_bDeclutched;                // +0x1C  declutched (skipped by "all propellers" orders)
 };
 
 // unit_Ship: a floating unit with propellers, rudders and an engine (OrderPropeller/vf42); base of the
@@ -157,13 +157,13 @@ class unit_Ship : public obj_Hydro, public SSimArmament
 {
 public:
     SAirWing  m_Rudders;                    // +0x2D4  the rudders, a control surface: objects, "drag" +0x2E8, "prop_fact" +0x2EC, order +0x2F0
-    SShip300  m_300;                        // +0x300  the engine
+    SShip300  m_Engine;                     // +0x300  the engine
     SShipRec *m_pRecs;                      // +0x320  the propellers
     int       m_nRecs;                      // +0x324
-    int       m_n328, m_n32C;               // +0x328  (floats) this step's total thrust (N); "max_force" (documented as tons, but Init computes value x mass x 9.81 / propellers: the thrust cap per propeller, N)
+    int       m_nThrust, m_nMaxForce;       // +0x328  (floats) this step's total thrust (N); "max_force" (documented as tons, but Init computes value x mass x 9.81 / propellers: the thrust cap per propeller, N)
     SSimAutoList *m_pRacks, *m_pKGuns, *m_pHedgehogs;   // +0x330  the ship's depth-charge racks, K-guns and hedgehogs
                                             //         (their m_List; m_nC the weapon)
-    float     m_f33C;                       // +0x33C  reference power for vf39 (W; default 2,238,000 = 3000 hp)
+    float     m_fRefPower;                  // +0x33C  reference power for vf39 (W; default 2,238,000 = 3000 hp)
     int       m_n340, m_n344;               // +0x340  controllers found in Init (classes 0x2FF3EF98 on the target, 0x37C60C06 of the game; roles unknown)
 
     unit_Ship(sRuntimeInstance **list, sObject *owner);                    // 0x10006bc0

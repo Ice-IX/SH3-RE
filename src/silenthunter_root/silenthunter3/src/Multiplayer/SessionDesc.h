@@ -22,7 +22,7 @@ public:
     int  m_n1B0;                // +0x1B0
     int  m_n1B4;                // +0x1B4
     int  m_nState;              // +0x1B8
-    int  m_n1BC;                // +0x1BC
+    int  m_nStartTime;          // +0x1BC the start message's time (SStartInfo::m_nTime)
 
     CSessionDesc();                                         // 0x1000abe0
     ~CSessionDesc();                                        // empty (0x100085e0)

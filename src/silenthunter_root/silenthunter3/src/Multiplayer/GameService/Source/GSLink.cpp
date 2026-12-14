@@ -47,7 +47,7 @@ CGSLinkService::~CGSLinkService()
 void CGSLinkService::ResetState()
 {
     m_bConnected = false;
-    m_b25 = false;
+    m_bAuthenticated = false;
     m_nLastSend = 0;
     m_nLastRecv = 0;
     m_Fifo.Clear();
@@ -142,7 +142,7 @@ bool CGSLinkService::IsReady()
         return false;
     if (!m_bConnected)
         return false;
-    return m_b25;
+    return m_bAuthenticated;
 }
 
 // FUNCTION: MULTIPLAYER 0x100447e0

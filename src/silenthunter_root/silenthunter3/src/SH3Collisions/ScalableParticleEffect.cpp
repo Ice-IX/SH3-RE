@@ -158,9 +158,9 @@ void ScalableParticleEffect::Action(float dt)
 {
     sObject *obj = (sObject *)target;
     if (m_fInit == 0.0f) {
-        m_pGen = obj ? (ParticleGeneratorBase *)((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, PARTICLEGENERATOR_CLASSID, 0) : 0;
+        m_pGen = obj ? (ParticleGeneratorBase *)((sRuntimeInstance *)obj->renderControllers)->FindByID(0, PARTICLEGENERATOR_CLASSID, 0) : 0;
         if (!m_pGen)
-            m_pGen = obj ? (ParticleGeneratorBase *)((sRuntimeInstance *)obj->_unk_0xa0)->FindByID(0, FASTPARTICLEGENERATOR_CLASSID, 0) : 0;
+            m_pGen = obj ? (ParticleGeneratorBase *)((sRuntimeInstance *)obj->renderControllers)->FindByID(0, FASTPARTICLEGENERATOR_CLASSID, 0) : 0;
         if (!m_pGen) {
             Trace("The ScalableParticleEffect controller on %s is useless:There is no particle generator assigned on this object!",
                   obj && obj->name ? obj->name : "NO_NAME");

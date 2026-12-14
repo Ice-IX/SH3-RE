@@ -543,7 +543,7 @@ CZonesCtrl::CZonesCtrl(sRuntimeInstance **list, unsigned int owner, bool flag) :
     m_pDamage = 0;
     m_pStates = 0;
     m_nCargo = 1;
-    m_n30 = 0;
+    m_nOwner = 0;
     m_node.owner = this;
     if (list) {
         m_pMesh = &m_Mesh;
@@ -577,7 +577,7 @@ CZonesCtrl::CZonesCtrl(CZonesCtrl &other) : sRefTarget(other)
     m_pDamage = other.m_pDamage ? other.m_pDamage : &other;
     m_pMesh = other.m_pMesh;
     m_nCargo = other.m_nCargo;
-    m_n30 = 0;
+    m_nOwner = 0;
     m_node.owner = this;
     m_pStates = 0;
     int n;
@@ -683,7 +683,7 @@ void UpdateZones(sObject *obj)
     }
     CZonesCtrl *z = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
     if (z) {
-        z->m_n30 = (int)obj;     // COL-08: types >= the count are reset per zone below, as in the original; negative ones are left to the type-use guards (STAB_ZONETYPE, LinkZones)
+        z->m_nOwner = (int)obj;     // COL-08: types >= the count are reset per zone below, as in the original; negative ones are left to the type-use guards (STAB_ZONETYPE, LinkZones)
         z->m_node.Remove();
         if (s_pObjList && z->m_pMesh->m_pColSpheres)
             s_pObjList->Add(&z->m_node);
@@ -715,7 +715,7 @@ CZonesCtrl *CZonesCtrl::FindNearest(float *p, float r, float *dist, int *index, 
     CZonesCtrl *zc;
     if (!obj) {
         *dist = r;
-        obj = (sObject *)m_n30; STAB_RETV(!obj, 0)   // COL-01: zones not yet placed (UpdateZones)
+        obj = (sObject *)m_nOwner; STAB_RETV(!obj, 0)   // COL-01: zones not yet placed (UpdateZones)
         zc = this;
     } else
         zc = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);

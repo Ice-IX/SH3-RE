@@ -87,7 +87,7 @@ const unsigned kObjName = 0x1c, kObjLocalT = 0x38 + 0x24, kObjWorldM = 0x6c, kOb
 const unsigned kObjVisible = 0xaf;
 // the hull controller of a unit's object (class 0x3420f55b: SH3Collisions' ColisionableObject, m_fHitPoints / m_fMaxHitPoints / m_nDamageType)
 const unsigned kHullClass = 0x3420f55b, kHullMax = 0xb4, kHull = 0xb8, kHull170 = 0x170;
-// the player boat (g_pGuiDials->m_4, Submarine; Menu/Gui/Dials.cpp SDialsSubV)
+// the player boat (g_pGuiDials->m_sub, Submarine; Menu/Gui/Dials.cpp SDialsSubV)
 // EnvSim's render controller (EnvSim/SEnvMgr.h): its SEnvMgr at +0x40
 const unsigned kEnvSimClass = 0x31e14cee, kEnvMgr = 0x40;
 
@@ -582,7 +582,7 @@ void DumpBoat(void *sim)
         PutF(KI("boat", "dial", i), d->m_values[i]);
     for (int i = 0; i < 12; i++)
         PutF(KI("boat", "dialExtra", i), *(float *)&d->m_extra[i]);   // the int bits as before (dumps stay comparable)
-    const char *sub = (const char *)d->m_4;
+    const char *sub = (const char *)d->m_sub;
     PutB("boat.sub", sub != 0);
     if (!sub)
         return;

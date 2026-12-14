@@ -260,7 +260,7 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
     strcat(path, "\\");
     strcat(path, g_szZonesCfg);
     CIniFile ini(path, false);
-    sObject *objects = owner ? ((CGameSim *)owner)->m_b4 : 0;
+    sObject *objects = owner ? ((CGameSim *)owner)->m_equipmentLib : 0;
     char key[8], name[64];
     int n = -1;
     do {

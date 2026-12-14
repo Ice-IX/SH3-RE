@@ -47,7 +47,7 @@ class SEnvMgr;
 class CNSEnvMgrMsg : public CMessage
 {
     ENVMGR_MSG(CNSEnvMgrMsg, NSENVMGRMSG_NETTYPE)
-    float m_f3d8, m_fMinWindSpeed, m_fMaxWindSpeed;     // +0x2C  the weather state
+    float m_fStormFactor, m_fMinWindSpeed, m_fMaxWindSpeed;                                    // +0x2C  the weather state
     char  m_nFog, m_nFogVar, m_nClouds, m_nCloudsVar, m_nPrecipitation, m_nPrecipitationVar;   // +0x38
     int   m_nWindHeading;           // +0x40
     float m_fWindSpeed;             // +0x44
@@ -59,7 +59,7 @@ class CNSEnvMgrMsg : public CMessage
     float m_vRainCam[4];            // +0x68
     float m_vRainWind[5];           // +0x78
     int   m_nCloudsChange;          // +0x8C
-    float m_fClouds70, m_fClouds7c; // +0x90
+    float m_fClouds70, m_fCloudsRainDarkening; // +0x90
     int   m_nCloudsCurrent;         // +0x98
     float m_fCloudsScrollU, m_fCloudsScrollV;   // +0x9C
     bool  m_bCloudsChanging;        // +0xA4
@@ -232,7 +232,7 @@ public:
     Flash   *m_pFlash;              // +0x38C
     Rain    *m_pRain;               // +0x390
     sRuntimeInstance *m_pRoot;      // +0x394 the game root (class GAMEROOT_CLASSID)
-    sRuntimeInstance *m_p398;       // +0x398 class 0x2C913C15
+    sRuntimeInstance *m_pEnvData;   // +0x398 class 0x2C913C15 (ENVDATA_CLASSID)
     EnvColors *m_pColors;           // +0x39C
     sLight  *m_pAmbientLight;       // +0x3A0
     sLight  *m_pSunLight;           // +0x3A4 "SunLight"
@@ -248,7 +248,7 @@ public:
     float    m_fStartWindSpeed;     // +0x3CC
     float    m_fEndWindHeading;     // +0x3D0 the target wind
     float    m_fEndWindSpeed;       // +0x3D4
-    float    m_f3d8;                // +0x3D8
+    float    m_fStormFactor;        // +0x3D8 the season value of RandomWeather (lightning above 0.5)
     float    m_fMinWindSpeed;       // +0x3DC
     float    m_fMaxWindSpeed;       // +0x3E0
     float    m_fSeason;             // +0x3E4

@@ -287,7 +287,7 @@ void sKeyController::Action(float dt)
     float end = dt < 0 ? 0 : len;
     time += dt;
     dt = KMAX(0, KMIN(time, len));     // the clamped time
-    if (!_unk_0x38 || *(bool *)_unk_0x38) {
+    if (!enableFlag || *(bool *)enableFlag) {
         int last = keyCount - 1;
         int k = KMAX(0, KMIN(last, lastKey));
         for (;;) {
@@ -299,8 +299,8 @@ void sKeyController::Action(float dt)
                 { k--; STAB_DO(if (k < 0) { k = 0; break; }) }     // KRN-08: a time before the first key stops at key 0
         }
         bool r = ComputeValue(k, STAB_SEL(keyTimes[k + 1] - keyTimes[k] > 0 ? (dt <= keyTimes[k] ? 0.0f : (dt - keyTimes[k]) / (keyTimes[k + 1] - keyTimes[k])) : 1.0f, (dt - keyTimes[k]) / (keyTimes[k + 1] - keyTimes[k])));     // KRN-08: no 0/0 for equal key times
-        if (_unk_0x34)
-            *(bool *)_unk_0x34 = r;
+        if (changedFlag)
+            *(bool *)changedFlag = r;
         lastKey = k;
     }
     if (dt == end) {
@@ -691,7 +691,7 @@ void sTransform3DController::Action(float dt)
         c = n;
     }
     running = controllers ? controllers->running : false;
-    if ((!_unk_0x38 || *(bool *)_unk_0x38) && tr.flag) {
+    if ((!enableFlag || *(bool *)enableFlag) && tr.flag) {
         // the compiler may sum rows y/z of these two header inlines in another order than 1.4b (1 ulp
         // at 24-bit x87 precision); ActionOrder.cpp keeps 1.4b's order
 #ifndef KERNEL_K1_ACTION_ORDER
@@ -699,8 +699,8 @@ void sTransform3DController::Action(float dt)
 #else
         ActionComposeOriginal((Transform3D *)target, &pivot, &tr, &post);
 #endif
-        if (_unk_0x34)
-            *(bool *)_unk_0x34 = true;
+        if (changedFlag)
+            *(bool *)changedFlag = true;
     }
 }
 

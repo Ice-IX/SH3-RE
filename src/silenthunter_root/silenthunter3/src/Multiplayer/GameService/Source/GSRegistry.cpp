@@ -78,7 +78,7 @@ bool CGSRegistry::Add(CGSSession *s)
             return false;
     m_Sessions[m_nCount].Clear();
     m_Sessions[m_nCount].Copy(s);
-    m_Sessions[m_nCount].m_n238++;
+    m_Sessions[m_nCount].m_nRevision++;
     m_nCount++;
     return true;
 }
@@ -111,9 +111,9 @@ bool CGSRegistry::Update(CGSSession *s)
         if (GSStrCmp(m_Sessions[i].m_Name, s->m_Name) == 0)
             break;
     if (i < m_nCount) {
-        int n = m_Sessions[i].m_n238;
+        int n = m_Sessions[i].m_nRevision;
         m_Sessions[i].Copy(s);
-        m_Sessions[i].m_n238 = n + 1;
+        m_Sessions[i].m_nRevision = n + 1;
     }
     return true;
 }
@@ -325,7 +325,7 @@ void CGSPlayerTable::Purge()
     int i = 0;
     while (i < m_nCount) {
         ServerPlayer *p = m_Players[i];
-        if (p && p->m_nB4 == 0) {
+        if (p && p->m_nState == 0) {
             if (i < m_nCount - 1) {
                 m_Players[i] = m_Players[m_nCount - 1];
                 m_Players[m_nCount - 1] = 0;

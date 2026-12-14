@@ -55,20 +55,20 @@ int cmdr_AIHumanSub::Init()
     int r = cmdr_AIShip::Init();
     if (r)
         return r;
-    if (!((sRefTarget *)m_nF8)->IsKindOf(SUBMARINE_CLASSID))
-        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nC)->m_pA8 == &m_fSkill) ((CSimAttached *)w->m_nC)->m_pA8 = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
+    if (!((sRefTarget *)m_nShip)->IsKindOf(SUBMARINE_CLASSID))
+        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pArmament->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nC)->m_pA8 == &m_fSkill) ((CSimAttached *)w->m_nC)->m_pA8 = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
     CGameInfo *x = m_pGame->m_gameInfo;
-    unit_Submarine *sub = (unit_Submarine *)m_nF8;
+    unit_Submarine *sub = (unit_Submarine *)m_nShip;
     if (x) {     // the compartments' efficiencies: [4] the motors, [3] the diesels, [5] / [8] the torpedo rooms
-        sub->m_370.m_pOn = &x->m_compState[4];
-        sub->m_300.m_pOn = &x->m_compState[3];
+        sub->m_Motors.m_pOn = &x->m_compState[4];
+        sub->m_Engine.m_pOn = &x->m_compState[3];
         if (sub->m_pWeapons) {
-            sub->m_pWeapons->m_Banks[0].m_p10 = &x->m_compState[5];
-            sub->m_pWeapons->m_Banks[1].m_p10 = &x->m_compState[8];
+            sub->m_pWeapons->m_Banks[0].m_pCrew = &x->m_compState[5];
+            sub->m_pWeapons->m_Banks[1].m_pCrew = &x->m_compState[8];
         }
     }
     m_Point.Reset();
-    sub->m_f33C = sub->m_370.m_f10 / g_SimDetection[2].fSensitivity * 0.074087992f;
-    sub->m_f4B8 = g_SimDetection[2].fSensitivity * 1.3f;
+    sub->m_fRefPower = sub->m_Motors.m_fEngPower / g_SimDetection[2].fSensitivity * 0.074087992f;
+    sub->m_fExtraNoise = g_SimDetection[2].fSensitivity * 1.3f;
     return 0;
 }

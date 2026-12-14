@@ -75,7 +75,7 @@ void WaterReflection::Action(float dt)
     if (m_bFrustumTest) {
         for (sObject **p = &obj->parent; STAB_SEL(*p && !(*p)->IsKindOf(9), !(*p)->IsKindOf(9)); p = &obj->parent)
             obj = *p;
-        m_bVisible = STAB_SEL(obj->parent ? obj->_unk_0xb0 : true, obj->_unk_0xb0);   // COL-78 (A part): no kind-9 ancestor: the walk stops at NULL, visible
+        m_bVisible = STAB_SEL(obj->parent ? obj->inView : true, obj->inView);   // COL-78 (A part): no kind-9 ancestor: the walk stops at NULL, visible
     } else
         m_bVisible = true;
 }
@@ -97,13 +97,13 @@ void WaterReflection::AfterRender(sCamera *cam, Transform3D *tr, bool b)
             sGeometry *g = ((sObject *)target)->geometry;
             for (int i = 0; i < g->numMaterials; i++) {
                 bool had = m_pSaved && i < m_nSaved && m_pSaved[i].tex;
-                g->materials[i]->_unk_0xa7 = had ? m_pSaved[i].a7 : false;
+                g->materials[i]->alphaTest = had ? m_pSaved[i].a7 : false;
                 g->materials[i]->textures[2] = had ? m_pSaved[i].tex : 0;
             }
             m_bStage2Ours = false;
         } else
         for (int i = 0; i < ((sObject *)target)->geometry->numMaterials; i++) {
-            ((sObject *)target)->geometry->materials[i]->_unk_0xa7 = 0;
+            ((sObject *)target)->geometry->materials[i]->alphaTest = 0;
             ((sObject *)target)->geometry->materials[i]->textures[2] = 0;
         }
     }
@@ -211,12 +211,12 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
                     sMaterial *mt = obj->geometry->materials[i];
                     bool had = m_pTexture && mt->textures[2] == (sTexture *)m_pTexture;
                     m_pSaved[i].tex = had ? mt->textures[2] : 0;
-                    m_pSaved[i].a7 = had ? mt->_unk_0xa7 : false;
+                    m_pSaved[i].a7 = had ? mt->alphaTest : false;
                 }
             m_bStage2Ours = true;
         }
         for (int i = 0; i < obj->geometry->numMaterials; i++) {
-            obj->geometry->materials[i]->_unk_0xa7 = 1;
+            obj->geometry->materials[i]->alphaTest = 1;
             obj->geometry->materials[i]->textures[2] = (sTexture *)m_pTexture;
             obj->geometry->materials[i]->SetTexEnvFunction(2, (RGBAFunc)5, (RGBASource)0, (RGBASource)3,
                 (RGBASource)1, (RGBAOp)2, (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,

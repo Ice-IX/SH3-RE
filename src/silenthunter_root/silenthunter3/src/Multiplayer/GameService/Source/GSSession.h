@@ -37,8 +37,8 @@ struct SGSSessionInfo
     unsigned int     m_nMaxSpectators;      // +0x54
     unsigned int     m_nCountA;             // +0x58  the player count
     unsigned int     m_nCountB;             // +0x5C  the spectator count
-    bool             m_b60;                 // +0x60  a password is set
-    bool             m_b61;                 // +0x61  locked
+    bool             m_bPassword;           // +0x60
+    bool             m_bLocked;             // +0x61
     int              m_nAge;                // +0x64
     int              m_nLeft;               // +0x68
     bool             m_bTimed;              // +0x6C
@@ -52,10 +52,10 @@ class CGSSession : public SGSSessionInfo
 public:
     long          m_nStart;     // +0x218
     long          m_nEnd;       // +0x21C
-    int           m_n220;       // +0x220
+    int           m_nDeadline;  // +0x220 the session deadline (ms; 0: none)
     char          m_Key[0x11];  // +0x224 the password
-    int           m_n238;       // +0x238
-    int           m_n23C;       // +0x23C
+    int           m_nRevision;  // +0x238 bumped on every change
+    int           m_nLastSeen;  // +0x23C when the LAN lobby last heard of it
     bool          m_bValid;     // +0x240
     CGSBitStream  m_Stream;     // +0x244
 

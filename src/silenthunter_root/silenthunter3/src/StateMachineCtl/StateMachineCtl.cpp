@@ -84,7 +84,7 @@ void StateMachineCtl::Action(float dt)
         m_pObj = (sObject *)target;
         m_pWrapper = (StateMachineWrapper *)m_pObj->controllers->FindByID(0, STATEMACHINEWRAPPER_CLASSID, 0);
         if (!m_pWrapper) {
-            m_pWrapper = (StateMachineWrapper *)sRuntimeClass::Create("StateMachineWrapper", (sRuntimeInstance **)&m_pObj->_unk_0xa0, 0, 0);
+            m_pWrapper = (StateMachineWrapper *)sRuntimeClass::Create("StateMachineWrapper", (sRuntimeInstance **)&m_pObj->renderControllers, 0, 0);
             m_pWrapper->Assign(m_pObj, 0, 0);
         }
         if (m_pWrapper) {

@@ -78,7 +78,7 @@ CPageUZO::CPageUZO(MenuItem* parent, const char* name)
     delete m_keys;
     m_keys = 0;
     if (m_view)
-        m_view->m_88 = 7.0f;
+        m_view->m_tickScale = 7.0f;
     m_overlay = 0;
     m_alpha0 = 0;
     m_wet = 0;

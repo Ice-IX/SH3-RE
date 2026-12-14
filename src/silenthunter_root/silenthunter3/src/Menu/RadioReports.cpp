@@ -10,7 +10,7 @@ struct sUnitContact; class CGameSim; class CMission; class CLogbook;
 struct CDestroyedUnit;
 float AddAngles(float a, float b);                              // 0x4bc400 (MissionGenerator)
 
-// The weather / radio reports object (CGame::m_ec; methods 0x490db0.. below, declared in
+// The weather / radio reports object (CGame::m_radioReports; methods 0x490db0.. below, declared in
 // SH3/Pages/PagesF_ext.h).  Its ctor is this TU's first function and g_pRadioReports its .bss.
 #include "RadioReports.h"
 
@@ -165,7 +165,7 @@ void GetPatrolPortName(CGameSim* sim, char* out)
         strcpy(out, sim->m_gameInfo->m_careers[cur][patrol - 1].m_portName);
     else
     {
-        patrol = sim->m_gameInfo->m_careers[cur][patrol].m_16c + 0x2ee;
+        patrol = sim->m_gameInfo->m_careers[cur][patrol].m_crtPort + 0x2ee;
         strcpy(out, g_MenuStrings.GetString(patrol));
     }
 }
@@ -182,7 +182,7 @@ void CRadioReports::OnMissionStart(CGameSim* sim)
         char line[0x800];
         char text[0x1000];
         FormatDateTime(date, time, when);
-        if (sim->m_mission->m_n08 == 1) {
+        if (sim->m_mission->m_nMissionDataType == 1) {
             GetPatrolPortName(sim, port);
             int flot = sim->m_gameInfo->m_flotList[sim->m_gameInfo->m_flotillaIdx];
             char* fmt = g_MenuStrings.GetString(0x1036);
@@ -221,7 +221,7 @@ void CRadioReports::OnMissionStart(CGameSim* sim)
 // FUNCTION: SH3 0x00490db0
 void CRadioReports::OnPatrolEnd(CGameSim* sim)
 {
-    CountCrewGrades(&sim->m_units->m_n78[0], &sim->m_units->m_n78[1], &sim->m_units->m_n78[2]);
+    CountCrewGrades(&sim->m_units->m_nCrewByGrade[0], &sim->m_units->m_nCrewByGrade[1], &sim->m_units->m_nCrewByGrade[2]);
     long date, time;
     char crew[0x200];
     char line[0x200];
@@ -229,15 +229,15 @@ void CRadioReports::OnPatrolEnd(CGameSim* sim)
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     crew[0] = 0;
     CMisUnitsConfig* ms = sim->m_units;
-    if (ms->m_n78[1] == 0 && ms->m_n78[2] == 0)
+    if (ms->m_nCrewByGrade[1] == 0 && ms->m_nCrewByGrade[2] == 0)
         strcpy(crew, "0");
     else {
-        if (sim->m_units->m_n78[1] > 0) {
-            sprintf(line, "%d %s", sim->m_units->m_n78[1], g_MenuStrings.GetString(0x1041));
+        if (sim->m_units->m_nCrewByGrade[1] > 0) {
+            sprintf(line, "%d %s", sim->m_units->m_nCrewByGrade[1], g_MenuStrings.GetString(0x1041));
             strcat(crew, line);
         }
-        if (sim->m_units->m_n78[2] > 0) {
-            sprintf(line, "%d %s", sim->m_units->m_n78[2], g_MenuStrings.GetString(0x1042));
+        if (sim->m_units->m_nCrewByGrade[2] > 0) {
+            sprintf(line, "%d %s", sim->m_units->m_nCrewByGrade[2], g_MenuStrings.GetString(0x1042));
             if (strlen(crew) > 5)
                 strcat(crew, ", ");
             strcat(crew, line);
@@ -291,10 +291,10 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
     int torpedoes = 0;
     for (int i = 0; i < 2; i++) {
         int j;
-        for (j = 0; j < w->m_Banks[i].m_n0; j++)
+        for (j = 0; j < w->m_Banks[i].m_nSlots; j++)
             if (w->m_Banks[i].m_ppSlots[j])
                 torpedoes++;
-        for (j = 0; j < w->m_Pairs[i].m_n0; j++)
+        for (j = 0; j < w->m_Pairs[i].m_nPlaces; j++)
             if (((int*)w->m_Pairs[i].m_p4)[j])
                 torpedoes++;
     }
@@ -434,7 +434,7 @@ bool CRadioReports::AreRadioReportsOn()
     CGameSim* sim = GameSim();
     bool bad = true;
     if (sim->m_gameInfo->IsCrewSlotFilled(3) && !(g_gaugeRecord2[2] >= 0.6f) && !(g_gaugeRecord2[5] >= 0.6f)) {
-        unit_Submarine* ctl = sim->m_gameInfo->m_281830;
+        unit_Submarine* ctl = sim->m_gameInfo->m_playerSub;
         if (ctl)
             bad = GetUnitDepth((unit_Ship*)ctl) < -20.0f;
     }
@@ -601,7 +601,7 @@ void CRadioReports::AddContact(sUnitContact* c)
     int v[7];
     STAB_RET(!g_pOwnContact) buf[0] = 0;   // MIS-67: a contact before the first targeting update (the own position is read below)
     CGameSim* sim = GameSim();
-    unit_Ship* unit = (unit_Ship*)sim->m_gameInfo->m_281830;
+    unit_Ship* unit = (unit_Ship*)sim->m_gameInfo->m_playerSub;
     if (!unit) {
         unit = (unit_Ship*)((sRuntimeInstance*)sim->m_player)->FindSubObjectByID(0, 0x2dd99997, 0);
         if (!unit)

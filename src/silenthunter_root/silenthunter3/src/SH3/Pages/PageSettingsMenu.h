@@ -14,7 +14,7 @@ public:
     virtual void SaveScrollOrigin();
 
     MenuItem* m_gameplay;       // +0x108  0x5000024
-    MenuItem* m_10c;            // +0x10c  0x500000a
+    MenuItem* m_videoButton;    // +0x10c  0x500000a
     MenuItem* m_title;          // +0x110  0x5000009
     char m_titleText[0x100];    // +0x114
     MenuItem* m_214;            // +0x214  0x5000008

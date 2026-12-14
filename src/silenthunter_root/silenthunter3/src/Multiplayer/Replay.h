@@ -22,11 +22,11 @@ struct SReplayStream
     unsigned int   pos;         // +0x0C
     bool           writing;     // +0x10
     char           _pad11[3];
-    int            m_n14;       // +0x14
+    int            m_nDepth;    // +0x14  the nesting depth of Begin / End
     bool           error;       // +0x18
     char           _pad19[3];
-    int            m_n1C;       // +0x1C
-    bool           m_b20;       // +0x20 (the saved error flag)
+    int            m_nSavedPos; // +0x1C  the position saved by the outermost Begin
+    bool           m_bSavedError; // +0x20  the error flag saved by it
     char           _pad21[3];
 
     SReplayStream() { m_pOwner = 0; error = true; }
@@ -35,7 +35,7 @@ struct SReplayStream
         pos = 0;
         writing = true;
         error = false;
-        m_n14 = 0;
+        m_nDepth = 0;
     }
     void Init(void *b, unsigned int n, bool w)
     {
@@ -43,23 +43,23 @@ struct SReplayStream
         size = n;
         writing = w;
         pos = 0;
-        m_n14 = 0;
+        m_nDepth = 0;
         error = false;
     }
     // a nested read: the outermost one saves the position and the error flag ...
     void Begin()
     {
-        if (m_n14++ == 0) {
-            m_b20 = error;
-            m_n1C = pos;
+        if (m_nDepth++ == 0) {
+            m_bSavedError = error;
+            m_nSavedPos = pos;
         }
     }
     // ... and the end of the outermost one rolls back to them after an error
     void End()
     {
-        if (m_n14 && --m_n14 == 0 && error) {
-            error = m_b20;
-            pos = m_n1C;
+        if (m_nDepth && --m_nDepth == 0 && error) {
+            error = m_bSavedError;
+            pos = m_nSavedPos;
         }
     }
 };

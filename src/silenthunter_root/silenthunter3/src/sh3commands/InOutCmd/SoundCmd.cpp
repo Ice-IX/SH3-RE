@@ -47,7 +47,7 @@ bool SoundCmd::IsStationActive(int station)
     STAB_RETV(!g_pSubWeapon, false) unit_Submarine *stations = (unit_Submarine *)g_pSubWeapon->GetSelectionB();   // UI-26
     if (stations) {
         obj_Extensible *s = stations->m_pParts[station];
-        if (s && s->running && s->m_fB8 != s->m_fB4)
+        if (s && s->running && s->m_fCurrent != s->m_fWanted)
             return true;
     }
     return false;

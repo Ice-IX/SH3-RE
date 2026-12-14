@@ -57,7 +57,7 @@ void CPageNetLogin::SetLogin(char* session)
     if (m_login)
         state->FreeLogin(m_login);
     m_login = state->NewLogin();
-    m_login->m_200 = *(int*)(session + 0x1a4);
+    m_login->m_session = *(int*)(session + 0x1a4);
     strcpy(m_login->m_name, g_pGame->m_net.m_lanName);
     m_login->m_password[0] = 0;
 }
@@ -72,7 +72,7 @@ void CPageNetLogin::SetJoin(int id)
     if (m_join)
         state->FreeJoin(m_join);
     m_join = state->NewJoin();
-    m_join->m_200 = id;
+    m_join->m_session = id;
     strcpy(m_join->m_name, GetSessionGame()->GetLocalPlayer()->m_name);
     m_join->m_password[0] = 0;
 }

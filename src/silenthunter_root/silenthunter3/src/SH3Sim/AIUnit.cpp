@@ -39,26 +39,26 @@ cmdr_AIUnit::cmdr_AIUnit(sRuntimeInstance **list, sObject *owner) : CSimLinked(l
 {
     m_dHostile = 0;
     m_b9C = false;
-    m_nA0 = 0;
+    m_nScanMark = 0;
     m_pRecord = 0;
     m_nKind = 0;
-    m_nD0 = 0;
+    m_nAttackers = 0;
     m_List.m_nC = (int)this;
     m_fSkill = 1.0f;
-    m_fC0 = -500.0f;
+    m_fTerrainHeight = -500.0f;
 }
 
 cmdr_AIUnit::cmdr_AIUnit(cmdr_AIUnit &other) : CSimLinked(other)
 {
     m_b9C = other.m_b9C;
-    m_nA0 = 0;
+    m_nScanMark = 0;
     m_pRecord = 0;
     m_nKind = other.m_nKind;
     m_List.m_nC = (int)this;
     m_fSkill = other.m_fSkill;
-    m_fC0 = -500.0f;
+    m_fTerrainHeight = -500.0f;
     m_dHostile = other.m_dHostile;
-    m_nD0 = other.m_nD0;
+    m_nAttackers = other.m_nAttackers;
 }
 
 cmdr_AIUnit::~cmdr_AIUnit()
@@ -115,7 +115,7 @@ int cmdr_AIUnit::Init()
     }
     sObject *obj = (sObject *)unit->target;
     sRuntimeInstance *c;
-    for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+    for (c = (sRuntimeInstance *)obj->renderControllers; c; c = (sRuntimeInstance *)c->next)
         if (c->IsKindOf(0x37C6BADA))
             ((sController *)c)->Action(0);
     for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
@@ -133,7 +133,7 @@ int cmdr_AIUnit::Init()
     if (s >= 4)
         s = 4;
     m_fSkill = skill[s];
-    m_nA0 = 0;
+    m_nScanMark = 0;
     return 0;
 }
 
@@ -260,7 +260,7 @@ void cmdr_AIUnit::NextWaypoint()
     }
 }
 
-// Per frame (master only): the hostility timer, the terrain height under the unit (m_fC0), and the
+// Per frame (master only): the hostility timer, the terrain height under the unit (m_fTerrainHeight), and the
 // 25 km leash to the formation leader.
 // FUNCTION: SH3SIM 0x1001e5a0
 void cmdr_AIUnit::Update(float dt)
@@ -277,7 +277,7 @@ void cmdr_AIUnit::Update(float dt)
         if (t) {
             CEarthCoords pos;
             FromScene(&pos, ((CSimUnitBase *)m_Link.m_pTarget)->m_Frame.t);
-            m_fC0 = t->GetHeight(pos.m_dX, pos.m_dZ);
+            m_fTerrainHeight = t->GetHeight(pos.m_dX, pos.m_dZ);
         }
     }
     cmdr_AIUnit *lead = Leader();

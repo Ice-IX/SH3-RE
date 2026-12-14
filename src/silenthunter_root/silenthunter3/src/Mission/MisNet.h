@@ -211,11 +211,11 @@ class CMissLogicSaveMsg : public TNetMessage<TMisNetMsg<0x7a>, 2> {
     // while the creators call the out-of-line NAME(bool) one.
     CMissLogicSaveMsg() : Base(false) { m_Flags = 0; }
     // (CMisUnitsConfig's members of the same names; the ints are what Serialize writes)
-    bool m_b30, m_bGridReached, m_bGridDone;     // +28
+    bool m_bObjectivesDone, m_bGridReached, m_bGridDone;   // +28
     union { int m_n2c; float m_fTimeInGrid; };   // +2c
     union { int m_n30; float m_fLogicTimer; };   // +30
-    int m_n20;                                   // +34
-    double m_d28;                                // +38
+    int m_nRadioReportSteps;                     // +34
+    double m_dMinSpawnRadius;                    // +38
     union {
         int m_n40[12];                           // +40
         struct {

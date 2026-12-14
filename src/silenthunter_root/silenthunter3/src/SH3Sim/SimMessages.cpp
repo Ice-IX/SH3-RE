@@ -34,15 +34,15 @@ CSimObjMsg::CSimObjMsg() : m_ID()
 void sObjDestroyMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
-    SimSerByte(s, (unsigned char *)&m_b38);
+    SimSerByte(s, (unsigned char *)&m_bDetach);
 }
 
 // FUNCTION: SH3SIM 0x10025830
 sObjPosMsg::sObjPosMsg(bool)
 {
-    m_v60[0] = m_v60[1] = m_v60[2] = 0;
-    m_v6C[0] = m_v6C[1] = m_v6C[2] = 0;
-    m_v78[0] = m_v78[1] = m_v78[2] = 0;
+    m_vAngles[0] = m_vAngles[1] = m_vAngles[2] = 0;
+    m_vMomentum[0] = m_vMomentum[1] = m_vMomentum[2] = 0;
+    m_vAngMomentum[0] = m_vAngMomentum[1] = m_vAngMomentum[2] = 0;
 }
 
 // The body is 1.4b's call sequence (time, z, x, y, the three vectors; checked against the disassembly).
@@ -54,17 +54,17 @@ void sObjPosMsg::Serialize(CMsgStream *s)
     SimSerDouble(s, &m_Pos.m_dX);
     SimSerInt(s, &m_Pos.m_fY);
     if (s->writing)
-        SimWriteFloats(s, m_v60, 3);
+        SimWriteFloats(s, m_vAngles, 3);
     else
-        SimReadFloats(s, m_v60, 3);
+        SimReadFloats(s, m_vAngles, 3);
     if (s->writing)
-        SimWriteFloats(s, m_v6C, 3);
+        SimWriteFloats(s, m_vMomentum, 3);
     else
-        SimReadFloats(s, m_v6C, 3);
+        SimReadFloats(s, m_vMomentum, 3);
     if (s->writing)
-        SimWriteFloats(s, m_v78, 3);
+        SimWriteFloats(s, m_vAngMomentum, 3);
     else
-        SimReadFloats(s, m_v78, 3);
+        SimReadFloats(s, m_vAngMomentum, 3);
 }
 
 // FUNCTION: SH3SIM 0x100264a0
@@ -80,7 +80,7 @@ void sHydroStatMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
     SimSerInt(s, &m_TimePosted);
-    SimSerInt(s, &m_f40);
+    SimSerInt(s, &m_fMass);
 }
 
 // The Serialize bodies of sShipCmdMsg, sAirplaneCmdMsg, sSubDepthMsg, sCannonFireMsg, sBombFireMsg, sTorpedoPosMsg,
@@ -92,8 +92,8 @@ void sShipCmdMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
     SimSerInt(s, &m_fOrder);
-    SimSerByte(s, (unsigned char *)&m_b45);
-    for (int i = 0; i < *(signed char *)&m_b44; i++) {
+    SimSerByte(s, (unsigned char *)&m_nDeclutch);
+    for (int i = 0; i < *(signed char *)&m_nShafts; i++) {
         if (s->writing) {
             unsigned int x = (unsigned int)m_Data[i];
             if (s->error)
@@ -156,8 +156,8 @@ void sSubDepthMsg::Serialize(CMsgStream *s)
 void sTurretAnglesMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
-    SimSerInt(s, &m_f40);
-    SimSerInt(s, &m_f44);
+    SimSerInt(s, &m_fYaw);
+    SimSerInt(s, &m_fPitch);
 }
 
 // The shots: the time, a flag, a dword, the bit mask of the shots (signed byte +0x41) and per set bit
@@ -167,10 +167,10 @@ void sTurretAnglesMsg::Serialize(CMsgStream *s)
 void sCannonFireMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
-    SimSerByte(s, (unsigned char *)&m_b40);
-    SimSerInt(s, &m_f44);
-    SimSerByte(s, (unsigned char *)&m_b41);
-    int mask = *(signed char *)&m_b41;
+    SimSerByte(s, (unsigned char *)&m_nAmmoType);
+    SimSerInt(s, &m_fSpeed);
+    SimSerByte(s, (unsigned char *)&m_nBarrelMask);
+    int mask = *(signed char *)&m_nBarrelMask;
     float *v = (float *)m_Data;
     for (int k = 0; k < 8; k++) {
         if (!mask)
@@ -185,30 +185,30 @@ void sCannonFireMsg::Serialize(CMsgStream *s)
         v += 3;
     }
     if (s->writing)
-        m_b41 = false;
+        m_nBarrelMask = false;
 }
 
 void sSearchlightFireMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
-    SimSerByte(s, (unsigned char *)&m_b38);
+    SimSerByte(s, (unsigned char *)&m_bOn);
 }
 
 // FUNCTION: SH3SIM 0x10025cd0
 void sDCRackFireMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
-    SimSerByte(s, (unsigned char *)&m_b38);
-    SimSerInt(s, &m_n3C);
+    SimSerByte(s, (unsigned char *)&m_nRec);
+    SimSerInt(s, &m_nDepth);
 }
 
 // FUNCTION: SH3SIM 0x10025d10
 sKGunFireMsg::sKGunFireMsg(bool)
 {
     m_Flags |= 0x100;
-    m_b38 = false;
-    m_n3C = 0;
-    m_v40[0] = m_v40[1] = m_v40[2] = 0;
+    m_nRec = false;
+    m_nDetonateDepth = 0;
+    m_vVel[0] = m_vVel[1] = m_vVel[2] = 0;
 }
 
 // FUNCTION: SH3SIM 0x10025d50
@@ -216,35 +216,35 @@ void sKGunFireMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
     SimSerInt(s, &m_TimePosted);
-    SimSerByte(s, (unsigned char *)&m_b38);
-    SimSerInt(s, &m_n3C);
+    SimSerByte(s, (unsigned char *)&m_nRec);
+    SimSerInt(s, &m_nDetonateDepth);
     if (s->writing)
-        SimWriteFloats(s, m_v40, 3);
+        SimWriteFloats(s, m_vVel, 3);
     else
-        SimReadFloats(s, m_v40, 3);
+        SimReadFloats(s, m_vVel, 3);
 }
 
 // FUNCTION: SH3SIM 0x10025dd0
 sOpenTubeMsg::sOpenTubeMsg(bool)
 {
     m_Flags |= 0x100;
-    m_b38 = false;
-    m_b39 = false;
+    m_nTube = false;
+    m_bOpen = false;
 }
 
 // FUNCTION: SH3SIM 0x10025e50
 sFireTubeMsg::sFireTubeMsg(bool)
 {
     m_Flags |= 0x100;
-    m_b39 = false;
-    m_b38 = false;
+    m_nTorpType = false;
+    m_nTube = false;
     m_n3C = m_n40 = m_n44 = m_n48 = 0;
 }
 
 // FUNCTION: SH3SIM 0x10025f10
 sEndFireTubeMsg::sEndFireTubeMsg(bool)
 {
-    m_b38 = false;
+    m_nTube = false;
 }
 
 // FUNCTION: SH3SIM 0x10025fa0
@@ -257,8 +257,8 @@ void sHedgehogFireMsg::Serialize(CMsgStream *s)
 void sOpenTubeMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
-    SimSerByte(s, (unsigned char *)&m_b38);
-    SimSerByte(s, (unsigned char *)&m_b39);
+    SimSerByte(s, (unsigned char *)&m_nTube);
+    SimSerByte(s, (unsigned char *)&m_bOpen);
 }
 
 // FUNCTION: SH3SIM 0x10025ea0
@@ -266,8 +266,8 @@ void sFireTubeMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
     SimSerInt(s, &m_TimePosted);
-    SimSerByte(s, (unsigned char *)&m_b38);
-    SimSerByte(s, (unsigned char *)&m_b39);
+    SimSerByte(s, (unsigned char *)&m_nTube);
+    SimSerByte(s, (unsigned char *)&m_nTorpType);
     SimSerInt(s, &m_n3C);
     SimSerInt(s, &m_n40);
     SimSerInt(s, &m_n44);
@@ -277,7 +277,7 @@ void sFireTubeMsg::Serialize(CMsgStream *s)
 void sEndFireTubeMsg::Serialize(CMsgStream *s)
 {
     SimSerShort(s, &m_To.id);
-    SimSerByte(s, (unsigned char *)&m_b38);
+    SimSerByte(s, (unsigned char *)&m_nTube);
 }
 
 void sBoldFireMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
@@ -290,21 +290,21 @@ void sBombFireMsg::Serialize(CMsgStream *s)
     SimSerDouble(s, &m_Pos.m_dX);
     SimSerInt(s, &m_Pos.m_fY);
     if (s->writing)
-        SimWriteFloats(s, m_v58, 3);
+        SimWriteFloats(s, m_vAngles, 3);
     else
-        SimReadFloats(s, m_v58, 3);
+        SimReadFloats(s, m_vAngles, 3);
     if (s->writing)
-        SimWriteFloats(s, m_v64, 3);
+        SimWriteFloats(s, m_vVel, 3);
     else
-        SimReadFloats(s, m_v64, 3);
+        SimReadFloats(s, m_vVel, 3);
 }
 
 // FUNCTION: SH3SIM 0x10025fc0
 sBombFireMsg::sBombFireMsg(bool)
 {
     m_Flags |= 0x100;
-    m_v58[0] = m_v58[1] = m_v58[2] = 0;
-    m_v64[0] = m_v64[1] = m_v64[2] = 0;
+    m_vAngles[0] = m_vAngles[1] = m_vAngles[2] = 0;
+    m_vVel[0] = m_vVel[1] = m_vVel[2] = 0;
 }
 
 // FUNCTION: SH3SIM 0x10026160
@@ -328,7 +328,7 @@ void sTorpedoPosMsg::Serialize(CMsgStream *s)
 // FUNCTION: SH3SIM 0x100260d0
 sTorpedoPosMsg::sTorpedoPosMsg(bool)
 {
-    m_b34 = false;
+    m_bNeedsStart = false;
     m_v60[0] = m_v60[1] = 0;
     m_f68 = 0;
     m_v6C[0] = m_v6C[1] = 0;
@@ -354,7 +354,7 @@ sTorpedoExplMsg::sTorpedoExplMsg(bool)
 void sExtensiblePosMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
-    SimSerInt(s, &m_n40);
+    SimSerInt(s, &m_nTarget);
 }
 // FUNCTION: SH3SIM 0x10026340
 sContactMsg::sContactMsg(bool)

@@ -390,7 +390,7 @@ void CAnimatedTexture::Action(float dt)
             m_nYTiles = 1;
         m_fPeriod = m_nTiles / m_fSpeed;
     }
-    if (!obj->_unk_0xb0 || geom->numTexCoords < 4)
+    if (!obj->inView || geom->numTexCoords < 4)
         return;
     int n = m_nTiles;
     if (n <= 1)

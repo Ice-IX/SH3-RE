@@ -33,7 +33,7 @@ namespace
 {
 // Views at the offsets the patch uses (named in INVENTORY "H.sie C" conventions; our headers that declare
 // these objects need include paths of other projects).
-inline unit_Submarine* Sub()                // the player boat (g_pGuiDials->m_4)
+inline unit_Submarine* Sub()                // the player boat (g_pGuiDials->m_sub)
 {
     return cp::core::PlayerSub();
 }
@@ -62,7 +62,7 @@ int TorpedoPistol(int tube)
     STorpTube* tubes = ts->m_pTubes;
     amun_Torpedo* torp = tubes ? (amun_Torpedo*)tubes[tube].m_pTorpedo : 0;
     STorpSteer* steer = torp ? torp->m_pSteer : 0;          // the pistol
-    return steer ? (steer->m_b24 & 1) : 0;
+    return steer ? (steer->m_bMagnetic & 1) : 0;
 }
 // hsie.pistol_switch_all_tubes (cave 0x633fcc): the pistol of every selected tube (0..5: the patch assumes
 // six) of `tdc`: impact 0 / magnetic 1
@@ -84,7 +84,7 @@ void PistolAllSelectedTubesOf(CTDC* tdc, int v)
             continue;
         STorpSteer* steer = torp->m_pSteer;             // the pistol
         if (steer)
-            steer->m_b24 = v == 1;
+            steer->m_bMagnetic = v == 1;
     }
 }
 inline unsigned Bits(float f)
@@ -114,7 +114,7 @@ void HsieDieselDamage()
         if (Bits(s.curTel) == 0x3f800000u && Bits(s.prevTel) != 0x3f800000u)
             core::Report(0, 4894, 0.0f);                    // LI: flank acknowledged
         unit_Submarine* sub = Sub();
-        float** e = sub ? (float**)sub->m_300.m_pC : 0;     // the engine's per-propeller damage values (the two diesels)
+        float** e = sub ? (float**)sub->m_Engine.m_pPropDamage : 0;     // the engine's per-propeller damage values (the two diesels)
         if (Bits(tc->compr) == Bits(s.lastTC) && !(g_pGuiDials->m_values[2] + g_pGuiDials->m_values[3] < 0.0f)
             && e && e[0] && e[1]) {
             hsie::DieselParams p;
@@ -162,9 +162,9 @@ void HsieCrashDiveBlues()
     unit_Submarine* sub = Sub();
     if (!sub)
         return;
-    unsigned char now = sub->m_430.m_bBlowing;
+    unsigned char now = sub->m_DiveTank.m_bBlowing;
     if (hsie::CrashDiveEndOf(now, g_cps.hsie.crashDivePrev))
-        sub->m_430.m_f8 = 0.5f;
+        sub->m_DiveTank.m_fLevel = 0.5f;
     g_cps.hsie.crashDivePrev = now;
 }
 
@@ -205,9 +205,9 @@ void HsiePeriscopes()
     obj_Extensible* attack = sub->m_pParts[0];              // the attack periscope; the patch does not test it
     obj_Extensible* observation = sub->m_pParts[1];
     if (attack)
-        attack->m_fB4 = 0.0f;                               // the periscope's wanted height: lowered
+        attack->m_fWanted = 0.0f;                               // the periscope's wanted height: lowered
     if (observation)
-        observation->m_fB4 = 0.0f;
+        observation->m_fWanted = 0.0f;
 }
 
 // H.sie V16B1: hsie.snorkelling (dispatcher 0x63572c): after the delay the telegraph is capped by the wind

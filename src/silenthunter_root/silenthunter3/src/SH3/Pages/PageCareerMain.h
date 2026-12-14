@@ -1,6 +1,6 @@
 // PageCareerMain.h -- "Page career main" (id 0x64000000).
 // Image: sh3.exe.  New-career settings: name, start year, flotilla and base on the map.
-// m_248 / m_268 / m_288 / m_2b0 are indexed by flotilla (id - 0x386): bitmap (PosBitmap),
+// m_flotBitmap / m_flotLabel / m_flotBase / m_flotBoat are indexed by flotilla (id - 0x386): bitmap (PosBitmap),
 // flotilla label (PosFlot), base button (PosBase) and boat picture (PosSubm), flotillas.cfg.
 #pragma once
 #include "PagesC_ext.h"
@@ -31,12 +31,12 @@ public:
     MenuListBox* m_list234;     // +0x234  0x64000012
     MenuListBox* m_list238;     // +0x238  0x64000009
     MenuListBox* m_list23c;     // +0x23c  0x64000013
-    MenuItem* m_240;            // +0x240  0x64000007
-    MenuItem* m_244;            // +0x244  0x6400000a
-    MenuItem* m_248[8];         // +0x248  0x6400000d..f, 0x64000014..18 (flotilla id - 0x386)
-    MenuItem* m_268[8];         // +0x268  0x64000019..
-    MenuItem* m_288[8];         // +0x288  0x64000021..  flotilla buttons (flotilla id - 0x386)
-    MenuItem* m_2a8;            // +0x2a8  0x6400000b
-    MenuItem* m_2ac;            // +0x2ac  0x6400000c
-    MenuItem* m_2b0[8];         // +0x2b0  0x64000029..
+    MenuItem* m_backButton;     // +0x240  0x64000007
+    MenuItem* m_backHighlight;  // +0x244  0x6400000a
+    MenuItem* m_flotBitmap[8];  // +0x248  0x6400000d..f, 0x64000014..18 (flotilla id - 0x386)
+    MenuItem* m_flotLabel[8];   // +0x268  0x64000019..
+    MenuItem* m_flotBase[8];    // +0x288  0x64000021..  flotilla buttons (flotilla id - 0x386)
+    MenuItem* m_yearText;       // +0x2a8  0x6400000b
+    MenuItem* m_flotillaText;   // +0x2ac  0x6400000c
+    MenuItem* m_flotBoat[8];    // +0x2b0  0x64000029..
 };

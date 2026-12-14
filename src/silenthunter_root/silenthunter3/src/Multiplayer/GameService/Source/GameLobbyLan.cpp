@@ -171,7 +171,7 @@ short GameLobbyLan::OnSession(char *buf, int size, unsigned int time)
     CGSSessionList *list = &m_List;
     CGSSession *s = list->Find(m_Session.m_Name, from);
     if (s) {
-        if (m_Session.m_n238 != s->m_n238) {
+        if (m_Session.m_nRevision != s->m_nRevision) {
             GSClearString(m_Session.m_Key);
             m_Session.m_nId = s->m_nId;
             m_Session.m_n4C = ping;
@@ -182,7 +182,7 @@ short GameLobbyLan::OnSession(char *buf, int size, unsigned int time)
             s->m_n4C = ping;
             NotifyPlayers(s);
         }
-        s->m_n23C = time;
+        s->m_nLastSeen = time;
         return 0;
     }
     GSClearString(m_Session.m_Key);
@@ -191,7 +191,7 @@ short GameLobbyLan::OnSession(char *buf, int size, unsigned int time)
     m_Session.m_n4C = ping;
     m_Session.m_nAge = GSTime() - m_Session.m_nStart;
     GSLog("Session New(%s:%d) > %s\n", from, m_From.GetPort(), m_Session.m_Name);
-    m_Session.m_n23C = time;
+    m_Session.m_nLastSeen = time;
     STAB_RETV(list->m_nCount >= GS_SESSIONS, 0) NotifyNew(&m_Session);    // MP-205: a session the full list cannot hold (Add 0x10042b5c) is not announced (again and again); otherwise 1.4b's order
     list->Add(&m_Session);
     return 0;
@@ -205,7 +205,7 @@ short GameLobbyLan::Expire()
         unsigned int now = m_Timer.Elapsed();
         for (int i = 0; i < m_List.m_nCount; i++) {
             CGSSession *s = m_List.Get(i);
-            if (s && now - s->m_n23C > g_nGSSessionTimeout) {
+            if (s && now - s->m_nLastSeen > g_nGSSessionTimeout) {
                 GSLog("Session Removed > %s\n", s->m_Name);
                 NotifyGone(s);
                 s->m_bValid = false;

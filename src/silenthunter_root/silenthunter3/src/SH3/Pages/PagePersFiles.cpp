@@ -21,9 +21,9 @@ void CPagePersFiles::SaveScrollOrigin()
     m_108 = FindByID(0x14000008, NULL, false);
     m_text = FindByID(0x14000002, NULL, false);
     m_text->m_text = m_textBuf;
-    m_110 = FindByID(0x14000003, NULL, false);
-    m_114 = FindByID(0x14000004, NULL, false);
-    m_114->m_state = 0;
+    m_backButton = FindByID(0x14000003, NULL, false);
+    m_backHighlight = FindByID(0x14000004, NULL, false);
+    m_backHighlight->m_state = 0;
     for (int i = 0; i < 2; i++)
         m_518[i] = FindByID(0x14000000 + i, NULL, false);
     MenuGroup::SaveScrollOrigin();
@@ -37,12 +37,12 @@ int CPagePersFiles::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa0002:
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(0x407)) {
             if (id - 0x14000001 == 0) {
-                m_114->m_state = 0;
+                m_backHighlight->m_state = 0;
             } else if (id - 0x14000003 == 0) {
-                m_114->m_state = 1;
+                m_backHighlight->m_state = 1;
                 float x, y;
-                m_110->GetAbsPos(&x, &y);
-                m_114->MoveTo(x - 2.0f, y + 2.0f, m_110->m_w + 4.0f, m_110->m_h + 4.0f, 0);
+                m_backButton->GetAbsPos(&x, &y);
+                m_backHighlight->MoveTo(x - 2.0f, y + 2.0f, m_backButton->m_w + 4.0f, m_backButton->m_h + 4.0f, 0);
             }
         }
         break;
@@ -60,7 +60,7 @@ int CPagePersFiles::Message(int msg, unsigned int id, unsigned int p)
 void CPagePersFiles::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    g_pGame->m_7a0 = 0x14000000;
+    g_pGame->m_returnPage = 0x14000000;
     (*(MenuItem**)((char*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0) + 0x108))->m_state = 0;
     Show(true, 0.2f, true);
 }

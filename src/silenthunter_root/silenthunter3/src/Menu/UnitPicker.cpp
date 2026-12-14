@@ -31,7 +31,7 @@ extern CGame* g_pGame;                                          // 0x5449b0
 
 #define CREW_ORDER_CTL 0x367c55e0
 
-// (The crew-order controllers are in an object's controller list sObject::_unk_0xa0, sControllers linked
+// (The crew-order controllers are in an object's controller list sObject::renderControllers, sControllers linked
 // through next; the game queries go to CGame::m_cameraManager.)
 
 CUnitList* g_pUnitList;                                         // 0x5543e0 (this TU's .bss)
@@ -135,7 +135,7 @@ bool IsCrewOrderAccepted(int cmd, int category)
 
 inline sController* FindCtlIn(sObject* obj, unsigned int id)
 {
-    for (sController* p = (sController*)obj->_unk_0xa0; p; p = (sController*)p->next)
+    for (sController* p = (sController*)obj->renderControllers; p; p = (sController*)p->next)
         if (p->IsKindOf(id))
             return p;
     return 0;
@@ -182,7 +182,7 @@ CUnitPicker::CUnitPicker()
 {
     g_pUnitPicker = this;
     m_selected = 0;
-    m_4 = 0;
+    m_hovered = 0;
     m_timer = 0;
 }
 
@@ -195,7 +195,7 @@ CUnitPicker::~CUnitPicker()
 // FUNCTION: SH3 0x004a2c60
 void CUnitPicker::Reset()
 {
-    m_4 = 0;
+    m_hovered = 0;
 }
 
 // FUNCTION: SH3 0x004a2c70
@@ -230,7 +230,7 @@ bool CUnitPicker::IsSelectable(Focusable3DObj* u)
 // FUNCTION: SH3 0x004a2d50
 bool CUnitPicker::IsDragging()
 {
-    return m_4 || (m_selected && m_selected->m_pLink && IsSelectable(m_selected));
+    return m_hovered || (m_selected && m_selected->m_pLink && IsSelectable(m_selected));
 }
 
 // The tooltip under the cursor: the hovered object's name (string id) with a dark shadow, shown only
@@ -260,7 +260,7 @@ Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
     sObject* owner;
     sObject* o = cam && !g_MenuFocus_p3 ? MOD_CAM_PICK(cam, x, y, PickFilter) : 0;   // cam->Pick(x, y, 0, 0, 0, PickFilter) (modernization build: layout -> screen pixels)
     Focusable3DObj* u = (Focusable3DObj*)FindOrderCtl(o, CREW_ORDER_CTL, &owner);
-    if (u == m_4)
+    if (u == m_hovered)
         u = 0;
     // GD-13: a camera switched away from resets its zoom (CameraParams, 0xce48e004), so once the active camera
     // object (0xce48e009) differs from the one that got the zoom-in, no zoom-out is pending any more
@@ -268,8 +268,8 @@ Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
     void* camNow = STAB_FIX(FixCrewHoverZoom) && s_stabZoomCam ? (void*)g_pGame->m_cameraManager->Query(0xce48e009, 0, 0) : 0;
     if (s_stabZoomCam && camNow != s_stabZoomCam)
         s_stabZoomCam = 0;
-    if (u != m_4) {
-        bool was = m_4 && m_4->m_bAllowSelection;
+    if (u != m_hovered) {
+        bool was = m_hovered && m_hovered->m_bAllowSelection;
         bool is = u && u->m_bAllowSelection && IsSelectable(u);
         if (was != is) {
             if (!STAB_FIX(FixCrewHoverZoom))
@@ -284,18 +284,18 @@ Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
                 s_stabZoomCam = 0;
             }
         }
-        m_4 = is ? u : 0;
+        m_hovered = is ? u : 0;
     } else
         u = 0;
     if (!cam) {
         m_selected = 0;
-        m_4 = 0;
+        m_hovered = 0;
     } else if (m_selected && IsSelectable(m_selected)) {
         int cmd = SH3Commands::GetCommandID(m_selected->m_Command);
         if (cmd)
             SH3Commands::PostCommand(cmd, m_selected->m_nParam, 1, 0);
     }
-    g_pGame->m_cameraManager->Query(0xce48e007, m_4 ? (int)m_4->target : 0, 0);
+    g_pGame->m_cameraManager->Query(0xce48e007, m_hovered ? (int)m_hovered->target : 0, 0);
     return u;
 }
 

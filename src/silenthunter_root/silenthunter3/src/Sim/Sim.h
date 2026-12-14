@@ -203,9 +203,9 @@ public:
     CSimLink      m_aLights[50];            // +0x64  [0] the sun (+0xA8: "SunLight")
     float         m_fLight;                 // +0xDAC  mean luminance of the scene's lights (below 0.21: night for the AI)
     float         m_fDB0;                   // +0xDB0  a scene range (m) from CGameSim; presumably where the fog starts
-    float         m_fDB4;                   // +0xDB4  10000; the fog range (m) the sensors' Fog factor uses (AIFight.cpp)
+    float         m_fFogRange;              // +0xDB4  10000; the fog range (m) the sensors' Fog factor uses (AIFight.cpp)
     float         m_fWaves;                 // +0xDB8  1; the sea state: mean absolute wave height of the sea grid
-    bool          m_bDBC;                   // +0xDBC  set in the frame in which m_fLight crossed the night threshold
+    bool          m_bNightChanged;          // +0xDBC  set in the frame in which m_fLight crossed the night threshold
 
     _SimMan(sRuntimeInstance **list, sObject *owner);
     _SimMan(_SimMan &other);

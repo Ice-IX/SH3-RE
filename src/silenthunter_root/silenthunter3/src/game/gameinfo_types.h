@@ -19,7 +19,7 @@ class CGameInfo;
 class CGameSim;                         // (CGameInfo holds and takes it by pointer)
 #include "../Mission/Logging.h"     // CLogbook (CGameInfo::m_log, m_log2: by value)
 
-// The player boat's simulation controller (sub-object 0x2e7a6593 of CGameSim::m_player, CGameInfo::m_281830):
+// The player boat's simulation controller (sub-object 0x2e7a6593 of CGameSim::m_player, CGameInfo::m_playerSub):
 // SH3Sim's unit_Submarine (Sim/Submarine.h, through gameinfo_decls.h).
 class unit_Submarine;
 

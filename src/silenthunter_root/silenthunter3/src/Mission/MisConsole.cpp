@@ -1,7 +1,7 @@
 // MisConsole.cpp -- "showall"/"minspawnradius" developer console commands, created by
 // CMisConsole::Init on the "GameConsole" runtime instance.
 #include "MisConsole.h"
-#include "MisUnitsHelpers.h"   // CMisUnitsConfig (m_d28 minimum spawn radius, m_b84 "showall"); CGameSim
+#include "MisUnitsHelpers.h"   // CMisUnitsConfig (m_dMinSpawnRadius minimum spawn radius, m_bShowAll "showall"); CGameSim
 // FUNCTION: SH3 0x004c9940 -- CGameConsoleCommand::~CGameConsoleCommand (out of line)
 
 // FUNCTION: SH3 0x004c9980
@@ -18,7 +18,7 @@ int CShowAllCmd::Execute(int* argc, char** argv, IConsoleOutput* out)   // "show
         return -1;
     }
     if (g_pSim && g_pSim->m_units)
-        g_pSim->m_units->m_b84 = *argv[0] != '0';
+        g_pSim->m_units->m_bShowAll = *argv[0] != '0';
     return 1;
 }
 
@@ -31,7 +31,7 @@ int CMinSpawnRadiusCmd::Execute(int* argc, char** argv, IConsoleOutput* out)   /
     }
     int meters = atoi(argv[0]);
     if (g_pSim && g_pSim->m_units)
-        g_pSim->m_units->m_d28 = meters;
+        g_pSim->m_units->m_dMinSpawnRadius = meters;
     return 1;
 }
 

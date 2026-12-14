@@ -34,28 +34,28 @@ void CPageCareerMain::SaveScrollOrigin()
     m_list238 = (MenuListBox*)FindByID(0x64000009, 0, false);
     m_list23c = (MenuListBox*)FindByID(0x64000013, 0, false);
     m_list23c->m_state = 0;
-    m_240 = FindByID(0x64000007, 0, false);
-    m_244 = FindByID(0x6400000a, 0, false);
-    m_244->m_state = 0;
-    m_2a8 = FindByID(0x6400000b, 0, false);
-    m_2ac = FindByID(0x6400000c, 0, false);
+    m_backButton = FindByID(0x64000007, 0, false);
+    m_backHighlight = FindByID(0x6400000a, 0, false);
+    m_backHighlight->m_state = 0;
+    m_yearText = FindByID(0x6400000b, 0, false);
+    m_flotillaText = FindByID(0x6400000c, 0, false);
     for (i = 0; i < 3; i++)
-        m_248[i] = FindByID(0x6400000d + i, 0, false);
+        m_flotBitmap[i] = FindByID(0x6400000d + i, 0, false);
     for (i = 3; i < 8; i++)
-        m_248[i] = FindByID(0x64000011 + i, 0, false);
+        m_flotBitmap[i] = FindByID(0x64000011 + i, 0, false);
     for (i = 0; i < 8; i++) {
-        m_268[i] = FindByID(0x64000019 + i, 0, false);
-        ((MenuControl*)m_268[i])->m_focusable = 0;
-        m_288[i] = FindByID(0x64000021 + i, 0, false);
-        ((MenuControl*)m_288[i])->m_focusable = 0;
-        m_2b0[i] = FindByID(0x64000029 + i, 0, false);
+        m_flotLabel[i] = FindByID(0x64000019 + i, 0, false);
+        ((MenuControl*)m_flotLabel[i])->m_focusable = 0;
+        m_flotBase[i] = FindByID(0x64000021 + i, 0, false);
+        ((MenuControl*)m_flotBase[i])->m_focusable = 0;
+        m_flotBoat[i] = FindByID(0x64000029 + i, 0, false);
     }
     m_108 = (MenuButton*)FindByID(0x64000005, 0, false);
     m_108->m_124 = 0xd;
     m_buttons[0]->m_state = 0;
     m_buttons[3]->m_state = 0;
     m_name = FindByID(0x64000010, 0, false);
-    LinkMenuItemsH(2, true, m_108, m_240);
+    LinkMenuItemsH(2, true, m_108, m_backButton);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -100,18 +100,18 @@ void CPageCareerMain::HideDuplicateFlotillas()
     int sel;
     for (sel = 0; sel < 10; sel++) {
         if (g_pGame->m_sim->m_gameInfo->m_flotList[sel] != -1 &&
-            m_288[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386]->m_state == 1 &&
-            ((MenuControl*)m_288[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386])->m_sounds[0] == 0xdd5800ff)
+            m_flotBase[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386]->m_state == 1 &&
+            ((MenuControl*)m_flotBase[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386])->m_sounds[0] == 0xdd5800ff)
             break;
     }
     if (sel != 10) {
         for (int i = 0; i < 10; i++) {
             int id = g_pGame->m_sim->m_gameInfo->m_flotList[i];
-            if (id != -1 && m_288[id - 0x386]->m_state == 1 && sel != i &&
-                !strcmpi(m_288[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_text,
-                         m_288[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386]->m_text)) {
-                m_288[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_state = 0;
-                m_248[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_state = 0;
+            if (id != -1 && m_flotBase[id - 0x386]->m_state == 1 && sel != i &&
+                !strcmpi(m_flotBase[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_text,
+                         m_flotBase[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386]->m_text)) {
+                m_flotBase[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_state = 0;
+                m_flotBitmap[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_state = 0;
             }
         }
     }
@@ -131,37 +131,37 @@ void CPageCareerMain::PlaceFlotilla(int id, CIniFile* ini, int base)
         char* str = ini->GetPrivateProfileStringPtr(section, key, "");
         sscanf(str, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
         int idx = id - 0x386;
-        m_268[idx]->m_state = 1;
-        m_268[idx]->SetTextID(id);
-        int width = m_268[idx]->m_font->GetTextWidth(m_268[idx]->m_text, 1.0f) - 30;
-        m_268[idx]->MoveTo(pos[0], pos[1], (float)width, pos[3], 0);
+        m_flotLabel[idx]->m_state = 1;
+        m_flotLabel[idx]->SetTextID(id);
+        int width = m_flotLabel[idx]->m_font->GetTextWidth(m_flotLabel[idx]->m_text, 1.0f) - 30;
+        m_flotLabel[idx]->MoveTo(pos[0], pos[1], (float)width, pos[3], 0);
         if (idx == g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotillaIdx] - 0x386) {
-            ((MenuControl*)m_268[idx])->m_sounds[0] = 0xdd5800ff;
-            ((MenuControl*)m_288[idx])->m_sounds[0] = 0xdd5800ff;
-            ColorToQuat(0xdd5800ff, *(Quat*)m_248[idx]->m_tint, true);
+            ((MenuControl*)m_flotLabel[idx])->m_sounds[0] = 0xdd5800ff;
+            ((MenuControl*)m_flotBase[idx])->m_sounds[0] = 0xdd5800ff;
+            ColorToQuat(0xdd5800ff, *(Quat*)m_flotBitmap[idx]->m_tint, true);
         } else {
-            ((MenuControl*)m_268[idx])->m_sounds[0] = 0xffffffff;
-            ((MenuControl*)m_288[idx])->m_sounds[0] = 0xffffffff;
-            ColorToQuat(0xffffffff, *(Quat*)m_248[idx]->m_tint, true);
+            ((MenuControl*)m_flotLabel[idx])->m_sounds[0] = 0xffffffff;
+            ((MenuControl*)m_flotBase[idx])->m_sounds[0] = 0xffffffff;
+            ColorToQuat(0xffffffff, *(Quat*)m_flotBitmap[idx]->m_tint, true);
         }
         if (base != -1) {
             sprintf(key, "PosBase%d", base);
             str = ini->GetPrivateProfileStringPtr(section, key, "");
             sscanf(str, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
-            m_288[idx]->m_state = 1;
-            m_288[idx]->SetTextID(g_pGame->m_sim->m_gameInfo->m_flotillas[idx].m_base[base]);
-            width = FontOf(m_288[idx])->GetTextWidth(m_288[idx]->m_text, 1.0f) + 8;
-            m_288[idx]->MoveTo(pos[0], pos[1], (float)width, pos[3], 0);
+            m_flotBase[idx]->m_state = 1;
+            m_flotBase[idx]->SetTextID(g_pGame->m_sim->m_gameInfo->m_flotillas[idx].m_base[base]);
+            width = FontOf(m_flotBase[idx])->GetTextWidth(m_flotBase[idx]->m_text, 1.0f) + 8;
+            m_flotBase[idx]->MoveTo(pos[0], pos[1], (float)width, pos[3], 0);
             sprintf(key, "PosBitmap%d", base);
             str = ini->GetPrivateProfileStringPtr(section, key, "");
             sscanf(str, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
-            m_248[idx]->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
-            m_248[idx]->m_state = 1;
+            m_flotBitmap[idx]->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
+            m_flotBitmap[idx]->m_state = 1;
             sprintf(key, "PosSubm%d", base);
             str = ini->GetPrivateProfileStringPtr(section, key, "");
             sscanf(str, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
-            m_2b0[idx]->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
-            m_2b0[idx]->m_state = 1;
+            m_flotBoat[idx]->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
+            m_flotBoat[idx]->m_state = 1;
         }
     }
 }
@@ -225,10 +225,10 @@ void CPageCareerMain::UpdateFlotillas(bool fill)
     for (i = 0; i < 10; i++)
         g_pGame->m_sim->m_gameInfo->m_flotList[i] = -1;
     for (i = 0; i < 8; i++) {
-        m_268[i]->m_state = 0;
-        m_288[i]->m_state = 0;
-        m_248[i]->m_state = 0;
-        m_2b0[i]->m_state = 0;
+        m_flotLabel[i]->m_state = 0;
+        m_flotBase[i]->m_state = 0;
+        m_flotBitmap[i]->m_state = 0;
+        m_flotBoat[i]->m_state = 0;
     }
     CIniFile ini(NULL, false);
     char path[100];
@@ -260,8 +260,8 @@ void CPageCareerMain::UpdateFlotillas(bool fill)
             }
         }
     }
-    m_2a8->SetText(MenuStr(g_pGame->m_sim->m_gameInfo->m_yearIdx + 0x104));
-    m_2ac->SetText(MenuStr(
+    m_yearText->SetText(MenuStr(g_pGame->m_sim->m_gameInfo->m_yearIdx + 0x104));
+    m_flotillaText->SetText(MenuStr(
         g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotillaIdx] - 0x278));
 }
 
@@ -337,7 +337,7 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
             SetCampaignDate(0);
             CPageTorpedo* torp = (CPageTorpedo*)GetGameObject(0x40000000);
             torp->UpdateRoom();
-            torp->m_8c8 = -1;
+            torp->m_builtCfgIdx = -1;
             CPageUboat* uboat = (CPageUboat*)GetGameObject(0x7000000);
             uboat->InitBoat();
             uboat->PickBoatName();
@@ -348,7 +348,7 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
             if (!g_nbCareer) {
                 g_nbCareer++;
                 g_pGame->m_sim->m_gameInfo->m_curPatrol = 0;
-                g_pGame->m_sim->m_gameInfo->m_281838 = true;
+                g_pGame->m_sim->m_gameInfo->m_careerChangePending = true;
             }
             g_PlayerRenown = g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotillaIdx] - 0x386].m_playerStartRenown[y];
             g_pGame->m_sim->m_gameInfo->ApplyAcademyBonus();
@@ -375,13 +375,13 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa0002:
         if (id - 0x64000007 == 0) {
             float x, y;
-            m_244->m_state = 1;
-            m_240->GetAbsPos(&x, &y);
-            m_244->MoveTo(x - 2.0f, y + 2.0f, m_240->m_w + 4.0f, m_240->m_h + 4.0f, 0);
+            m_backHighlight->m_state = 1;
+            m_backButton->GetAbsPos(&x, &y);
+            m_backHighlight->MoveTo(x - 2.0f, y + 2.0f, m_backButton->m_w + 4.0f, m_backButton->m_h + 4.0f, 0);
         } else if (id - 0x64000008 == 0) {
-            m_244->m_state = 0;
+            m_backHighlight->m_state = 0;
         } else if (id - 0x64000031 == 0) {
-            m_244->m_state = 0;
+            m_backHighlight->m_state = 0;
         }
         break;
     case 0xaaaa000e:
@@ -450,7 +450,7 @@ void CPageCareerMain::ResetAlpha()
     ((MenuControl*)m_buttons[1])->m_focusable = 0;
     ((MenuControl*)m_buttons[2])->m_focusable = 0;
     ((MenuControl*)m_buttons[3])->m_focusable = 0;
-    m_244->m_state = 0;
+    m_backHighlight->m_state = 0;
     m_nameEdit->SetText(g_PlayerName);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_title, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);

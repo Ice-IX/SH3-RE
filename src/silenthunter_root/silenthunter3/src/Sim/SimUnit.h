@@ -79,7 +79,7 @@ public:
     float     m_vL[3];                      // +0xCC  angular momentum
     float     m_vF[3];                      // +0xD8  force
     float     m_vT[3];                      // +0xE4  torque
-    int       m_nF0;                        // +0xF0  the last frame's dt (s), stored as a float by Update
+    int       m_nLastDt;                    // +0xF0  the last frame's dt (s), stored as a float by Update
     float     m_vV[3];                      // +0xF4  velocity (m/s, world frame)
     float     m_vW[3];                      // +0x100 angular velocity (rad/s, world frame)
 
@@ -117,15 +117,15 @@ public:
 class CSimUnit : public CSimUnitBase
 {
 public:
-    float m_v10C[3];                        // +0x10C  box min
-    float m_v118[3];                        // +0x118  box max
-    float m_v124[3];                        // +0x124  box size
+    float m_vBoxMin[3];                     // +0x10C  box min
+    float m_vBoxMax[3];                     // +0x118  box max
+    float m_vBoxSize[3];                    // +0x124  box size
 
     CSimUnit(sRuntimeInstance **list, sObject *owner) : CSimUnitBase(list, owner)
     {
-        SimZero(m_v10C);
-        SimZero(m_v118);
-        SimZero(m_v124);
+        SimZero(m_vBoxMin);
+        SimZero(m_vBoxMax);
+        SimZero(m_vBoxSize);
     }
     CSimUnit(CSimUnit &other);
     virtual unsigned int GetClassID();                                     // 0x10030110

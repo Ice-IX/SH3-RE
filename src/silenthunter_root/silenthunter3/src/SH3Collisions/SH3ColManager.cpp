@@ -100,7 +100,7 @@ sObject *SphereHit(ColisionableObject *col, CStaticObject *so, float *p, float *
     for (sAutoList *n = col->m_pHead; n; n = n->next) {
         CZonesCtrl *zc = ((TListNode<CZonesCtrl> *)n)->owner;
         CZonesMesh *mesh = zc->m_pMesh;
-        sObject *obj = (sObject *)zc->m_n30;
+        sObject *obj = (sObject *)zc->m_nOwner;
         for (int i = 0; i < mesh->m_nColSpheres; i++) {
             CSphereZone *s = &mesh->m_pColSpheres[i];
             float sphere[4];
@@ -593,13 +593,13 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
     for (sAutoList *na = a->m_pHead; na; na = na->next) {
         CZonesCtrl *za = ((TListNode<CZonesCtrl> *)na)->owner;
         CZonesMesh *ma = za->m_pMesh;
-        sObject *oa = (sObject *)za->m_n30;
+        sObject *oa = (sObject *)za->m_nOwner;
         Transform3D ta;
         ColRelativeTransform(ta, oa, (sObject *)a->target, a->m_Local);
         for (sAutoList *nb = b->m_pHead; nb; nb = nb->next) {
             CZonesCtrl *zb = ((TListNode<CZonesCtrl> *)nb)->owner;
             CZonesMesh *mb = zb->m_pMesh;
-            sObject *ob = (sObject *)zb->m_n30;
+            sObject *ob = (sObject *)zb->m_nOwner;
             Transform3D rel, tb;
             ColRelativeTransform(tb, ob, (sObject *)b->target, b->m_Local);
             VectorInverseTransform(rel.t, oa->world, ob->world.t);
@@ -922,7 +922,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
                     for (sAutoList *z = col->m_pHead; z; z = z->next) {
                         CZonesCtrl *zc = ((TListNode<CZonesCtrl> *)z)->owner;
                         CZonesMesh *mesh = zc->m_pMesh;
-                        sObject *zo = (sObject *)zc->m_n30;
+                        sObject *zo = (sObject *)zc->m_nOwner;
                         RelativeTransform(tr, zo, obj, col->m_Local);
                         for (int i = 0; i < mesh->m_nColSpheres; i++) {
                             CSphereZone *s = &mesh->m_pColSpheres[i];
@@ -1142,7 +1142,7 @@ void SH3ColManager::Action(float dt)
             for (sAutoList *z = col->m_pHead; z; z = z->next) {
                 CZonesCtrl *zc = ((TListNode<CZonesCtrl> *)z)->owner;
                 CZonesMesh *mesh = zc->m_pMesh;
-                sObject *zo = (sObject *)zc->m_n30;
+                sObject *zo = (sObject *)zc->m_nOwner;
                 if (mesh && mesh->m_pColSpheres) {
                     for (int i = 0; i < mesh->m_nColSpheres; i++) {
                         CSphereZone *s = &mesh->m_pColSpheres[i];

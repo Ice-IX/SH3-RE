@@ -824,7 +824,7 @@ SPagePlayer::SPagePlayer()
     m_b20 = true;
     m_b21 = false;
     m_b22 = false;
-    m_n28 = 0;
+    m_nPing = 0;
     m_nId = -1;
     m_bLeft = false;
     m_b24 = false;
@@ -836,28 +836,28 @@ CPageRecord::CPageRecord()
 {
     m_szName[0] = 0;
     m_szDesc[0] = 0;
-    m_szA1[0] = 0;
-    m_sz173[0] = 0;
+    m_szAddress[0] = 0;
+    m_szHostName[0] = 0;
     m_szPassword[0] = 0;
     m_sz133[0] = 0;
-    m_b183 = false;
-    m_n184 = 0;
+    m_bBadDesc = false;
+    m_nFlags = 0;
     m_nMaxPlayers = 8;
     m_n18C = 0;
     m_b190 = false;
     m_b191 = false;
-    m_n194 = 0;
-    m_n198 = 0;
+    m_nGameMode = 0;
+    m_nGameType = 0;
     m_nId = -1;
-    m_n19C = 0;
-    m_n1A0 = 0;
+    m_nPort = 0;
+    m_nPing = 0;
 }
 
 // The session description string the lobby carries: "<u> <mode> <type> $<host name>$<text>$".
 // FUNCTION: MULTIPLAYER 0x1000bf30
 bool CPageRecord::Format()
 {
-    sprintf(m_szDesc, "%u %d %d $%s$%s$", m_n18C, m_n194, m_n198, m_sz173, m_sz133);
+    sprintf(m_szDesc, "%u %d %d $%s$%s$", m_n18C, m_nGameMode, m_nGameType, m_szHostName, m_sz133);
     return true;
 }
 
@@ -882,10 +882,10 @@ bool CPageRecord::Parse()
     if (!r)
         return false;
     *r = 0;
-    STAB_RETV(strlen(p) >= sizeof m_sz173 || strlen(q) >= sizeof m_sz133, false) m_n18C = a;    // MP-01: a field longer than its member marks the session bad
-    m_n194 = b;
-    m_n198 = c;
-    strcpy(m_sz173, p);
+    STAB_RETV(strlen(p) >= sizeof m_szHostName || strlen(q) >= sizeof m_sz133, false) m_n18C = a;    // MP-01: a field longer than its member marks the session bad
+    m_nGameMode = b;
+    m_nGameType = c;
+    strcpy(m_szHostName, p);
     strcpy(m_sz133, q);
     return true;
 }
