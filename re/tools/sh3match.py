@@ -115,7 +115,8 @@ def find_build_json(cpp):
 def to_build_path(path):
     """E:\\SH3\\src\\x -> E:\\ubi_projects\\x (the path the original compiler saw)."""
     ap = os.path.abspath(path)
-    if ap.lower().startswith(SRC_ROOT.lower()):
+    # only through an alias of THIS tree (a worktree's src must not be compiled through the main checkout's alias)
+    if ap.lower().startswith(SRC_ROOT.lower()) and os.path.realpath(BUILD_ROOT).lower() == os.path.realpath(SRC_ROOT).lower():
         return BUILD_ROOT + ap[len(SRC_ROOT):]
     return ap
 
