@@ -2131,6 +2131,13 @@ Views that stay in the DLLs:
   r + 0x38 / 0x58 / 0x50; the morale is still compared as an integer, as the patch does), StateDump.cpp's DumpCrew
   (the same keys and values), CPHsieCore.cpp's Saved() (&g_crew[1]; HsieSaved stays the documented H.sie layout over
   record 1). V1: PASS (no function changed). Suites CommunityPatches (test_cp_tycho as before) and Stability pass.
+- Left for C9b: gameinfo.cpp's grouped .bss sections (SH3_GI_BSS), which keep the 1.4b order of its globals. They
+  existed for the overlay; removing them moves the layout, so C9b first checks that no read runs past an object's
+  end into the next (the recruit pools' twenty-pool extent, g_crewIdentity, the H.sie block in crew record 1).
+
+**C6 done** apart from V3 and the user's in-game check of the crew screens (the after-C6 milestone). V3 compares the
+cleanup's start (build\v3_before, 665cc257) with the current build: a new career started the same way in both
+(the crew is generated through the random generator: RandomLog and the state dump's crew records cover it).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
