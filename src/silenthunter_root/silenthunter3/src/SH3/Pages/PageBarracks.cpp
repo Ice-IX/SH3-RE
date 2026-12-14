@@ -6232,7 +6232,7 @@ void CPageBarracks::RefreshCategory(int cat)
             m_pSlotFigures[i]->m_current = 12;
             m_pSlotRestMarks[i]->m_state = 0;
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive() && i < 15) {
-                if (m_nPendingWatch == 2 && ((bool (*)())IsCampaignOver)() || m_pCategoryFrames[cat]->m_state == 1)
+                if (m_nPendingWatch == 2 && ((bool (*)())IsPlayerHullAboveWater)() || m_pCategoryFrames[cat]->m_state == 1)
                     m_pSlotFigures[i]->m_state = 1;
                 else
                     m_pSlotFigures[i]->m_state = 0;
@@ -9807,7 +9807,7 @@ void CPageBarracks::InitCrewCounts()
     }
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
         RebalanceSpecial(true);
-        m_nPendingWatch = ((bool (*)())IsCampaignOver)() ? 2 : 1;
+        m_nPendingWatch = ((bool (*)())IsPlayerHullAboveWater)() ? 2 : 1;
         return;
     }
     RebalanceSpecial(false);
@@ -9915,7 +9915,7 @@ void CPageBarracks::UpdateCrew(float dt)
     float maxOther = 0.0f;
     float maxTube = 0.0f;
     float maxZ = 0.0f;
-    CareerInfo()->IsPlayerAtSurface(g_pGame->m_sim);
+    CareerInfo()->IsPlayerSubmerged(g_pGame->m_sim);
     for (SSimAutoList* n = m_pPlayerShip->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* rec = (wpn_Cannon*)n->m_nC;
         if (rec->m_nGunType == 1) {
@@ -10702,7 +10702,7 @@ void CPageBarracks::RefreshPage()
     BuildCrewPage();
     BuildQualPage();
     if (!m_bSerialized || g_gameMode != 6 && g_gameMode != 7) {
-        bool over = ((bool (*)())IsCampaignOver)();
+        bool over = ((bool (*)())IsPlayerHullAboveWater)();
         CareerB()->m_bSurfaced = over;
     }
     char* ms = (char*)g_pGame->m_sim->m_units;
@@ -11253,7 +11253,7 @@ void CPageBarracks::Action(float dt)
                         (&m_pInfoText)[j]->m_state = 1;
                     ShowCategoryInfo(i, true);
                 }
-            bool over = ((bool (*)())IsCampaignOver)();
+            bool over = ((bool (*)())IsPlayerHullAboveWater)();
             if (!IsTimeStopped()) {
                 int n;
                 switch (CareerB()->m_side) {

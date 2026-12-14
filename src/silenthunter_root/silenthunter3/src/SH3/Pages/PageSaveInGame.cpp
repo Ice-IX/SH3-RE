@@ -172,13 +172,13 @@ void CPageSaveInGame::QuitGame()
     } else {
         ShowCursor(FALSE);
         bool over = g_pGame->m_sim->m_gameInfo->m_bSurfaced;
-        if (!over && ((bool (*)())IsCampaignOver)())
+        if (!over && ((bool (*)())IsPlayerHullAboveWater)())
             over = true;
         g_pGame->m_sim->m_units->m_bObjectivesDone = g_pGame->m_sim->m_units->AreObjectivesComplete();
-        bool patrolOver = g_pGame->m_sim->m_gameInfo->Get1fea8c();
+        bool detected = g_pGame->m_sim->m_gameInfo->IsPlayerDetected();
         char text[256];
         if (over) {
-            if (patrolOver) {
+            if (detected) {
                 char* s = g_MenuStrings.GetString(0x236);
                 sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
             } else if (!g_pGame->m_sim->m_units->m_bObjectivesDone) {
@@ -195,7 +195,7 @@ void CPageSaveInGame::QuitGame()
         if (g_pExitPrompt_r3->Ask(0, text, 1) == 1)
             return;
         StopTime(false, false);
-        if (over && g_pGame->m_sim->m_units->m_bObjectivesDone && !patrolOver) {
+        if (over && g_pGame->m_sim->m_units->m_bObjectivesDone && !detected) {
             g_pGame->m_sim->m_gameInfo->m_reportState = 0x4d;
             g_pGame->m_sim->m_gameInfo->m_bContinueAfterFinal = false;
         } else {
@@ -271,10 +271,10 @@ void CPageSaveInGame::ResetAlpha()
     } else {
         m_slots[3]->m_state = 1;
         bool over = g_pGame->m_sim->m_gameInfo->m_bSurfaced;
-        if (!over && ((bool (*)())IsCampaignOver)())
+        if (!over && ((bool (*)())IsPlayerHullAboveWater)())
             over = true;
-        bool patrolOver = g_pGame->m_sim->m_gameInfo->Get1fea8c();
-        if (over && !patrolOver)
+        bool detected = g_pGame->m_sim->m_gameInfo->IsPlayerDetected();
+        if (over && !detected)
             m_slots[2]->m_focusable = 1;
         else
             m_slots[2]->m_focusable = 0;

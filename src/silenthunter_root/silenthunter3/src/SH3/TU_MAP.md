@@ -90,7 +90,7 @@ Notes on the boundaries:
       to keep it unsuffixed); `re/tools/sh3_bsslayout.py` shows the resulting layout.
     * Done and verified in the real TU:
       * .bss PODs 0x544998-0x5449b7: g_pMenuFonts, g_pExitPrompt_r3, g_p5449a0_x3,
-        g_pOverlay_e2, g_b5449a8_y9, g_bQuitGame, g_p5449ac, g_pGame.
+        g_pOverlay_e2, g_b5449a8_y9, g_bQuitGame, g_cmdStateColors, g_pGame.
       * .data 0x53b2d8-0x53bbab: the DMY name/type tables. They all fit with plain names and are
         defined with their original contents.
     * Solved with re/tools/clorder.py (renaming in re/experiments/clorder/game_renaming_verified.json):
@@ -252,7 +252,7 @@ headers of the A and C pages; g_pExitPrompt_r3 is `CPageMessage*` (PageMessage.h
 self-contained); SH3Commands::PostCommand (0x50f780), SetLanguage (0x50f850) and NotifyContextChanged
 (0x50f630) are in _pending_game_decls.h; GameShared.h has CCareer m_1d9e4c, m_academyCourse,
 m_281834, GetAcademyScore and CGameSim::m_7e4; g_541c5a is bool; IsTimeStopped returns bool;
-CGame's new virtuals are declared in vtable order (27 EnterGame .. 36 Get5449ac, checked
+CGame's new virtuals are declared in vtable order (27 EnterGame .. 36 GetCmdStateColors, checked
 against 0x51ef68; slot 33 CreateControl = 0x405b80); m_page2a is CPageStatus*;
 SH3Commands::GetCommandName (0x50f2f0); ICameraManager::Query (slot 3); CGameSim m_804, m_80c.
 IsPageActive (0x402b00) stays BOOL: its body returns eax=1 but F's callers test al (unresolved).
@@ -282,7 +282,7 @@ KERNEL32/USER32 candidates look like artifacts (see below).
 
 ## Shared view consolidation (worker V, 2026-10-28)
 * GameShared.h: `class CGameInfo` (typedef `CCareer`) is the one view of game/gameinfo.cpp's object
-  (CGameSim+0x83c), with gameinfo.h's method names/signatures (ReleaseIDs, Get1fea8c, GetExamGrade,
+  (CGameSim+0x83c), with gameinfo.h's method names/signatures (ReleaseIDs, IsPlayerDetected, GetExamGrade,
   SavePatrolsSection, LoadCareerEquipment, ResetCareerEquipment, ...) and the fields of the former
   CCareerB/C/D/E/I/K/M/S/U, CCareerFiles, CTorpCareer and the local CGameInfo views; also SPatrol,
   SCareer, SCareerFlotilla, SFlotilla, SEquipCat, CMsgList, CLogText, CLogbook. gameinfo.h itself
@@ -358,14 +358,14 @@ on the "" string COMDAT at 0x51da7c (needs a layout-side rebind).  Timer.cpp sti
     spelling, same behaviour.
   * **bool return types.** `IsPageActive` 0x402b00 is `bool` (every caller tests `al`, e.g. 0x40471c; the body `return obj &&
     obj->IsKindOf(0x403) && ((MenuPage*)obj)->IsActive();` still MATCHes with sh3.exe's `mov eax,1` / `xor eax,eax`; every other
-    TU already declared it bool, so the definition now has the decorated name the users reference). `IsCampaignOver` 0x43deb0
+    TU already declared it bool, so the definition now has the decorated name the users reference). `IsPlayerHullAboveWater` 0x43deb0
     is bool too (CareerUtils.cpp/.h; caller 0x4045f1 `test al,al`; MATCH with `return a + b > 0.1f;`). No behaviour change: both
     return 0/1 in eax.
 * A scan of all annotated int-returning functions whose sh3.exe callers test only `al` (build scratch boolscan) found
   nothing else with an effect (PageNavigationMap IsPeriscopeRaised: the caller already casts; MisUnitsConfig IsReloaded:
   its callers MATCH through a private bool view).
 * Measured, not kept: SetupSlot 0x403580 (SetLight per arm: 347 bytes, size +4 against sh3.exe's), AttachSlotModel
-  0x406530 (AttachModel per arm: worse), Update47c670 (PageLayout; zero/i ebx/ebp rank: +1/+2 calibration stores of i do not
+  0x406530 (AttachModel per arm: worse), UpdateCrewButtons (PageLayout; zero/i ebx/ebp rank: +1/+2 calibration stores of i do not
   flip it).
 
 ## 2026-11-11 fourteenth sweep (caller)

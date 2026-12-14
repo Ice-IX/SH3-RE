@@ -82,7 +82,7 @@ public:
     virtual MenuItem* CreateControl(int type, MenuItem* parent, const char* name, unsigned int id);   // slot 33 (+0x84) 0x405b80
     virtual int GetScrollSpeed();                          // slot 34 (+0x88) 0x403c50
     virtual void SetScrollSpeed(int value);                // slot 35 (+0x8c) 0x403c60
-    virtual void* Get5449ac();                             // slot 36 (+0x90) 0x4085c0
+    virtual void* GetCmdStateColors();                             // slot 36 (+0x90) 0x4085c0
 
     bool TakeRestartRequest();                             // 0x402a30
     bool CanClose();                                       // 0x402d70

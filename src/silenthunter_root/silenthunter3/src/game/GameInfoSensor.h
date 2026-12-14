@@ -68,14 +68,14 @@ public:
     bool      m_found;          // +0x44  m_sensors looked up
     cmdr_AIFight *m_sensors;    // +0x48  the unit's fight commander (its sensors)
     bool      m_detected, m_active; // +0x4c, +0x4d
-    bool      m_isSub;          // +0x4e  unit type 0..13 or 100..104
+    bool      m_isShip;          // +0x4e  unit type 0..13 or 100..104
     bool      m_flags[5];       // +0x4f
     CGameInfoMonitoringSensors(sRuntimeInstance **list, CGameSim *sim, int type);
     // WORKAROUND (__forceinline): cl declines to inline it into Clone() under /Ob1.
     inline CGameInfoMonitoringSensors(CGameInfoMonitoringSensors &o) : sController(o)
     {
         m_sim = o.m_sim;
-        m_isSub = o.m_isSub;    // read right after m_sim, as in sh3.exe (Clone 0x501170)
+        m_isShip = o.m_isShip;    // read right after m_sim, as in sh3.exe (Clone 0x501170)
         m_sensors = 0;
         m_found = false;
         m_detected = false;

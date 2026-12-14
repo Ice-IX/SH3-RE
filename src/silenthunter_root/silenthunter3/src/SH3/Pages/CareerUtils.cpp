@@ -34,7 +34,7 @@ extern int g_crewTotal;                            // 0x5fd91c  crew total
 // Tests whether the top of the player unit's bounding box (its geometry's bboxMax[1] plus its
 // world height world.t[1]) is above 0.1.  The name is a reconstruction.
 // FUNCTION: SH3 0x0043deb0
-bool IsCampaignOver()
+bool IsPlayerHullAboveWater()
 {
     sObject* unit = g_pGame->m_sim->m_player;
     return unit->geometry->bboxMax[1] + unit->world.t[1] > 0.1f;  // bool: every caller tests al (0x4045f1)

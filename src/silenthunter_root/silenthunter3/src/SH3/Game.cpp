@@ -151,12 +151,12 @@ float g_frameTime_q5;                   // 0x5449a0  dt of the last CGame::Updat
 sRenderController* g_pOverlay_e2;       // 0x5449a4 full-screen overlay (exclusive while running)
 bool g_b5449a8_y9;                      // 0x5449a8
 bool g_bQuitGame;                       // 0x5449a9
-void* g_p5449ac;                        // 0x5449ac
+void* g_cmdStateColors;                        // 0x5449ac
 CGame* g_pGame;                         // 0x5449b0
 bool g_bMenusFromIni;                          // 0x5449b4  the menus come from the menu ini
 extern bool g_bSceneDirty;   // 0x566644 (game/scene_decls.h)
 extern int g_gameMode;                    // 0x5fd914  game mode
-bool IsCampaignOver();                  // 0x43deb0 (bool: every caller tests al, e.g. 0x4045f1)
+bool IsPlayerHullAboveWater();                  // 0x43deb0 (bool: every caller tests al, e.g. 0x4045f1)
 
 // From other TUs (names reconstructed).
 extern CIniFile g_MainCfg;              // Main.cpp, 0x544698
@@ -352,8 +352,8 @@ CGame::~CGame()
     delete g_pMenuFonts;
     g_pMenuFonts = NULL;
     g_MenuInput.ReleaseCursors();
-    delete g_p5449ac;
-    g_p5449ac = NULL;
+    delete g_cmdStateColors;
+    g_cmdStateColors = NULL;
 }
 
 // FUNCTION: SH3 0x00408590
@@ -375,9 +375,9 @@ void CGame::SetShowFrames(bool show)
 }
 
 // FUNCTION: SH3 0x004085c0
-void* CGame::Get5449ac()
+void* CGame::GetCmdStateColors()
 {
-    return g_p5449ac;
+    return g_cmdStateColors;
 }
 
 // FUNCTION: SH3 0x00408620
@@ -1446,13 +1446,13 @@ void CGame::HandleEscape()
         } else if (g_pExitPrompt_r3->m_done == 1) {
             ShowCursor(FALSE);
             bool over = m_sim->m_gameInfo->m_bSurfaced;
-            if (!over && IsCampaignOver())
+            if (!over && IsPlayerHullAboveWater())
                 over = true;
             m_sim->m_units->m_bObjectivesDone = m_sim->m_units->AreObjectivesComplete();
-            bool patrolOver = m_sim->m_gameInfo->Get1fea8c();
+            bool detected = m_sim->m_gameInfo->IsPlayerDetected();
             char text[256];
             if (over) {
-                if (patrolOver) {
+                if (detected) {
                     char* s = g_MenuStrings.GetString(0x236);
                     sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
                 } else if (!m_sim->m_units->m_bObjectivesDone) {
@@ -1469,7 +1469,7 @@ void CGame::HandleEscape()
             if (g_pExitPrompt_r3->Ask(0, text, 1) == 1)
                 return;
             StopTime(false, false);
-            if (over && m_sim->m_units->m_bObjectivesDone && !patrolOver) {
+            if (over && m_sim->m_units->m_bObjectivesDone && !detected) {
                 m_sim->m_gameInfo->m_reportState = 0x4d;
                 m_sim->m_gameInfo->m_bContinueAfterFinal = false;
             } else {
@@ -1529,11 +1529,11 @@ bool CGame::LoadMenus()
     LoadFonts(false);
     bool fontIndex = menuIni->GetPrivateProfileInt(s_szFontsSection, "Fonts", -1) > 0;
     SetScrollSpeed(menuIni->GetPrivateProfileInt(s_szSettings, "SlidingSpeed", GetScrollSpeed()));
-    g_p5449ac = new int[4];
+    g_cmdStateColors = new int[4];
     for (int c = 0; c < 4; c++)
-        ((int*)g_p5449ac)[c] = -1;
+        ((int*)g_cmdStateColors)[c] = -1;
     sscanf(menuIni->GetPrivateProfileStringPtr(s_szSettings, "CmdStatesColors", ""), "0x%X,0x%X,0x%X,0x%X",
-           &((int*)g_p5449ac)[0], &((int*)g_p5449ac)[1], &((int*)g_p5449ac)[2], &((int*)g_p5449ac)[3]);
+           &((int*)g_cmdStateColors)[0], &((int*)g_cmdStateColors)[1], &((int*)g_cmdStateColors)[2], &((int*)g_cmdStateColors)[3]);
     int groups = menuIni->GetPrivateProfileInt(s_szMainGroups, "GroupsNo", 0);
     for (int g = 0; g < groups; g++) {
         char num[16];

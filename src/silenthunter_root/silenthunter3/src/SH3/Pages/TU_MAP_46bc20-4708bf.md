@@ -38,7 +38,7 @@ These are the unstarted pages from worker E's range. Shared declarations are in 
 * sh3match: a referenced inline COMDAT (MenuPage::Action) can bind to STUB addresses. Consider not binding it when an exact match exists elsewhere (menubase 0x4d6460).
 
 ## Worker R idioms
-* IsCampaignOver (declared `int`, CareerUtils.h) is tested with `test al,al` in SaveInGame: call it as `((bool (*)())IsCampaignOver)()`; the call target stays the same symbol.
+* IsPlayerHullAboveWater (declared `int`, CareerUtils.h) is tested with `test al,al` in SaveInGame: call it as `((bool (*)())IsPlayerHullAboveWater)()`; the call target stays the same symbol.
 * A local `CIniFile ini; CIniFile* cfg = &ini;` gives the vtable-dispatched calls (Academy LoadPageImages); calling `ini.X()` directly devirtualises (Academy ResetAlpha uses that form).
 * `key[20]` (not 12) gives the Academy ResetAlpha frame; locals in different blocks share slots (SaveCareerGame: the args struct in its own `{}` block).
 * `24.0 * (Random32() * 2.3283064365386963e-10)` keeps two fmuls; `Random32() * k * 24.0` folds the constants.

@@ -76,7 +76,7 @@ float AsdicMinSurfaceOf(float h, const float* bands, const float* minSurface, in
 // stiebler.weather_meter: the value the marks are selected by (50 none, 25 haze, 10 medium fog, 4 medium
 // fog and wind > 8 m/s, 1 heavy fog; 50 deeper than 20 m)
 float WeatherMeterZoomOf(float depth, int fog, int wind);
-// vanilla's mark rule (CPageLayout::Update47ce20): the last mark i with zoom <= limits[i], else 0
+// vanilla's mark rule (CPageLayout::UpdateZoomMarks): the last mark i with zoom <= limits[i], else 0
 int   LayoutMarkOf(float zoom, const float* limits);
 
 // stiebler.radar_on_turms (Type VII / IX): node "R?1?T..." hides its radar (unless its name has '2' at

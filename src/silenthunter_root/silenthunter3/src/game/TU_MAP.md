@@ -250,7 +250,7 @@ Terrain 32/38 are unchanged; tests pass; buildtus ok; progress.py has 0 CONFLICT
 * **Emission order.** Out of LCS (clemit explain --image, 0x4db650..0x5003a0): 35 -> 14. All 14 that are left are
   locator artefacts: operator new/delete "found" at 0x4db9a0 (the tail of ReleaseIDs); the ICF'd
   IExplosive::OnHit/OnCollision/OnImpact (0x4e1a10; was CGameEventListener::OnEvent/2/3) and ConfigObject/CGameInfoMsg::Serialize (located at 0x4e1a60, which is
-  the middle of IsPlayerAtSurface); ??_GCGameInfo located at 0x4e4280 (byte-identical to ??_GCGameInfoMsg; ours is at
+  the middle of IsPlayerSubmerged); ??_GCGameInfo located at 0x4e4280 (byte-identical to ??_GCGameInfoMsg; ours is at
   the right place, 0x4f0230). The four `this`-adjusting ??_E thunks are also out. Counted against the real annotation
   addresses (all 118 annotated code functions), only 5 are out of place: IExplosive::OnHit (was CGameEventListener::OnEvent) and the 4 thunks.
   * The original's phases, derived from the model (TakeAlarmFlags has no TU references, so it is in place and so is
@@ -494,7 +494,7 @@ sweep (re/experiments/gamelib/tie/possweep.py): "not a tie" means identical byte
 | TU | address | function | diff | ours/orig | cat. | diagnosis and what was tried | next idea |
 |---|---|---|---|---|---|---|---|
 | Env | 0x50b020 | CTerrainTypes::GetType | 18 (+2 reloc) | 169/169 | sched | First `fmul 0.001` issued before the m_dimX load in sh3.exe; reloc errors are the 0.001 constant placement. Ordinal sweep: not a tie (pass 8); 6 forms of the m_dimX load / `w` local (pass 8). | `(float)` cast or float-returning inline helper around the scaled term to stop folding/reordering (pass 5 idiom). |
-| GameInfoSensor | 0x501170 | CGameInfoMonitoringSensors::Clone | 0 | 94/94 | **MATCH (pass 12)** | `m_isSub = o.m_isSub;` right after `m_sim = o.m_sim;` in the inline copy ctor (GameInfoSensor.h, edited by the Menu agent): the byte is then loaded into cl right after the m_sim copy, as in sh3.exe (the `bool sub` local gave al). | - |
+| GameInfoSensor | 0x501170 | CGameInfoMonitoringSensors::Clone | 0 | 94/94 | **MATCH (pass 12)** | `m_isShip = o.m_isShip;` right after `m_sim = o.m_sim;` in the inline copy ctor (GameInfoSensor.h, edited by the Menu agent): the byte is then loaded into cl right after the m_sim copy, as in sh3.exe (the `bool sub` local gave al). | - |
 | Locations | 0x50b740 | CMineItem::Place | 70 (+3) | 612/612 | x87 | minDepth kept on the FPU (`fst`) instead of stored/reloaded; 8 bytes less frame. 5 forms (pass 10); ordinal sweep: not a tie. | Make minDepth a `double` or read it back through a pointer so cl keeps a stack home. |
 | Locations | 0x50c390 | CMineFields::AddLine | 342 (+8) | 794/802 | regalloc | Logic complete; owner not kept in edi, x87 slots differ. | Hoist `SimUnit *owner` into a local used at every site; check loop form (unrotated `while`, recipe item 6). |
 | Locations | 0x50c6c0 | CNets::Load | 775 (+28) | 983/1015 | regalloc | Logic complete; zero in edi, x87 stack use differs. Also absorbs the ??1logic_error binding by similarity (pass 8/9). | Per-loop counters (pass 6 idiom); zero via `int zero = 0` local is not original-like, try `NULL` vs `0` stores. |

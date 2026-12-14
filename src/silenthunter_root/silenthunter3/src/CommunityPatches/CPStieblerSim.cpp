@@ -290,7 +290,7 @@ char* RadarOnTurms(const char* key, char* r)
 }
 
 // ------------------------------------------------------------------ Stiebler 4C: stiebler.weather_meter
-// CPageLayout::Update47ce20 (cave 0x6390c0): the five marks show the visibility (H.sie's fog and wind copies,
+// CPageLayout::UpdateZoomMarks (cave 0x6390c0): the five marks show the visibility (H.sie's fog and wind copies,
 // CP_SHARED.missionFog / windSpeed of hsie.helper.weather_snapshot) instead of the zoom.
 float WeatherMeterZoom(float zoom)
 {

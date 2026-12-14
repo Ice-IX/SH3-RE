@@ -608,8 +608,8 @@ public:
     bool       m_launchRequestLatch; // +0x1feac9  m_bLaunchRequest latched
     bool       m_bContinueAfterFinal; // +0x1feaca  "Continue" chosen on the mission final page: no automatic final (0x4d)
     bool       m_bHullDamaged;      // +0x1feacb  hull damage reported ("Hull damaged!", CheckDamageStatus)
-    bool       m_periscopeDepthReported; // +0x1feacc  periscope depth reported
-    bool       m_atPeriscopeDepth;  // +0x1feacd  at periscope depth
+    bool       m_below15mReported; // +0x1feacc  its reported copy (report 0x202)
+    bool       m_below15m;  // +0x1feacd  hull top below -15
     bool       m_tooDeepReported;   // +0x1feace  m_tooDeep reported
     bool       m_tooDeep;           // +0x1feacf  deeper than 17 scene units ("We are diving too deep!", CheckDepthReports)
     bool       m_bDetectedByShip;   // +0x1fead0  detected by a ship (unit type 0..13 / 100..104) or pinged (report kind 1)
@@ -681,7 +681,7 @@ public:
     int  GetCurrentCareer();             // 0x4e06d0
     int  PopEarliest(int career, int idx, long *dates, long *times);    // 0x4e06e0
     void GetValue1feaa0(int *out);                  // 0x4e1a00
-    int  IsPlayerAtSurface(CGameSim *sim);                              // 0x4e1a20
+    int  IsPlayerSubmerged(CGameSim *sim);                              // 0x4e1a20
     void Classify(int a, int kind, int *out);                           // 0x4e1a70
     void UpdateGauge(float f, float f2, int idx, int *cntEq, int *cntLE, int *cntGT,
                      int a, int kind, int *out, int unused);            // 0x4e1ac0
@@ -690,7 +690,7 @@ public:
     void UpdateHull(CGameSim *sim, int *cntEq, int *cntGE, int *cntLT, int a, int *out, int unused); // 0x4e1c00
     bool HullChanged();                                                 // 0x4e1cd0
     bool UpdateEnemyContacts();                                         // 0x4e1cf0
-    bool Get1fea8c();                               // 0x4e1d70
+    bool IsPlayerDetected();                               // 0x4e1d70
     bool HasUnseenEnemyContacts();                                      // 0x4e1d80
     void CountDamage(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB);    // 0x4e1df0
     void GetHullMessage(int *out, int a, int b, int unused);            // 0x4e2170
@@ -706,8 +706,8 @@ public:
     bool IsFlagSet46a();                                                // 0x4e4180
     bool HasPendingFlags();                                             // 0x4e41a0
     // defined in SH3/Pages/PageLayout.cpp (thiscall: the callers load ecx = career)
-    bool IsAbove5fd854();                                               // 0x47b600
-    bool IsAbove5fd858();                                               // 0x47b620
+    bool IsGauge9Full();                                               // 0x47b600
+    bool IsGauge10Full();                                               // 0x47b620
     void QueueMessage(int cat, int idx, long date, long time);          // 0x4ef9e0
     void PostLogMessage(const char *text, int cat, CGameSim *sim, int idx, bool setVals, int *vals); // 0x4efb40
     bool TakeAlarmFlags();                                              // 0x4efd20

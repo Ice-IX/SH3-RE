@@ -112,9 +112,9 @@ CGameInfoMonitoringSensors::CGameInfoMonitoringSensors(sRuntimeInstance **list, 
     if (sim)
     {
         m_detected = false;
-        bool sub = (type >= 0 && type <= 13) || (type >= 100 && type <= 104);
+        bool ship = (type >= 0 && type <= 13) || (type >= 100 && type <= 104);
         m_active = false;
-        m_isSub = sub;
+        m_isShip = ship;
         for (int i = 0; i < 5; i++)
             m_flags[i] = false;
         running = true;
@@ -130,7 +130,7 @@ sRuntimeClass *CGameInfoMonitoringSensors::GetRuntimeClass()
 // FUNCTION: SH3 0x00500ec0
 void CGameInfoMonitoringSensors::SetDetected()
 {
-    if (m_isSub)
+    if (m_isShip)
         m_sim->m_gameInfo->m_bDetectedByShip = true;
     else
         m_sim->m_gameInfo->m_bDetectedByAircraft = true;
@@ -159,7 +159,7 @@ void CGameInfoMonitoringSensors::Action(float dt)
     if (!d)
         return;
 
-    if (m_isSub)
+    if (m_isShip)
     {
         if (!m_sensors->m_pArmament->m_pWeapons)
         {

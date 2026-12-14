@@ -40,7 +40,7 @@
 // 1 secondary; m_nState the result, string 0x243 + n).  The mission state is CGameSim::m_units (CMisUnitsConfig).
 
 // CareerUtils.cpp (bool, as CareerUtils.h; every caller tests al).
-bool IsCampaignOver();                          // 0x43deb0
+bool IsPlayerHullAboveWater();                          // 0x43deb0
 void CountCrewGrades(int* a, int* b, int* c);   // 0x440180
 
 // Career helpers (gameinfo.cpp; owner: the SH3 coordinator): CGameInfo and SCareer in ../GameShared.h.
@@ -202,7 +202,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 }
                 bool unused = false;
                 g_pGame->m_sim->m_gameInfo->CheckDamageStatus(&g_pGame->m_sim->m_gameInfo->m_reportState, g_pGame->m_sim,
-                    g_pGame->m_sim->m_gameInfo->IsPlayerAtSurface(g_pGame->m_sim), &unused);
+                    g_pGame->m_sim->m_gameInfo->IsPlayerSubmerged(g_pGame->m_sim), &unused);
                 int patrol = g_pGame->m_sim->m_gameInfo->m_curPatrol;
                 int cur = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
                 if (g_pGame->m_sim->m_gameInfo->m_careerChangePending) {
@@ -411,8 +411,8 @@ void CPageFinal::ResetAlpha()
     titles[4] = 0x19e;
     titles[5] = 0x232;
     titles[6] = 0x233;
-    if (IsCampaignOver())
-        titles[7] = g_pGame->m_sim->m_gameInfo->Get1fea8c() ? 0x238 : 0x222;
+    if (IsPlayerHullAboveWater())
+        titles[7] = g_pGame->m_sim->m_gameInfo->IsPlayerDetected() ? 0x238 : 0x222;
     else
         titles[7] = 0x239;
     int i;

@@ -2,13 +2,13 @@
 
 | TU file | code | .rdata/.data/.bss | anchor | evidence | status |
 |---|---|---|---|---|---|
-| CareerUtils.cpp (+ CareerUtils.h) | 0x43deb0-0x4445cf | .rdata 0x5207cc-0x52097f ("German", "English", "%s\\data\\cfg\\Careers...", CrtYear.., "No more flotillas available"); doubles 60.0/24.0/5.0 | 0x43deb0 (IsCampaignOver) | strings used only by this range; IsCampaignOver..StartNewPatrol (StartNewPatrol knows CountCrewQualifications: same object; pb25 split) | 32/34 (workers Z, AN, AS, BF, BG; pb21-pb25); all functions written |
+| CareerUtils.cpp (+ CareerUtils.h) | 0x43deb0-0x4445cf | .rdata 0x5207cc-0x52097f ("German", "English", "%s\\data\\cfg\\Careers...", CrtYear.., "No more flotillas available"); doubles 60.0/24.0/5.0 | 0x43deb0 (IsPlayerHullAboveWater) | strings used only by this range; IsPlayerHullAboveWater..StartNewPatrol (StartNewPatrol knows CountCrewQualifications: same object; pb25 split) | 32/34 (workers Z, AN, AS, BF, BG; pb21-pb25); all functions written |
 | CampaignUtils.cpp (name FITTED; CareerUtils.h) | 0x4445d0-0x44647f | .rdata 0x520980-0x520a23 (LoadPlayerSubmarine's "PatrolArea".."SubmarineType") | 0x4448b0 (ArrangeCrewForSide) | **split from CareerUtils (pb25)**: ArrangeCrewForSide reloads both range bounds after `call 0x4408a0` (FindFreeCrewSlot unknown to its object; byte-identical only with that callee outside the TU); LoadPlayerSubmarine/SetCampaignDate know FindCrewSlotForQual (an inline copy, folded to 0x43df60); boundary between 0x4434a0 and 0x4448b0, start at ResetCampaignState by caller grouping (see TU_MAP_41fe00-43d800.md "pb25 pass") | 8/8 |
 | MenuUtils.cpp (+ MenuUtils.h) | 0x446480-0x448d4f | .rdata 0x520a24-0x520aef; .bss 0x5471b8 (keys), 0x547268 (position text) kept extern | 0x446480 (LoadMenuKeySettings) | "Settings"/"HighlightChar"..., roman numerals, "%.*f%s", "NO GRID" | 32/33 (worker AG; +1 STUB DrawDial 0x4473e0) |
 | MenuMovie.cpp (MenuMovie.h) | 0x448d50-0x44aeef | .rdata 0x520af0-0x520f23: 0.25f, s_MenuTypeNames[20][16] at 0x520af8 (TU-static copy), vtables Movie 0x520c60, TextImg 0x520cf8, AnimScroll 0x520d90, MenuStaticBmp copy 0x520e28, ProgressBar 0x520eb8 | 0x448d50 (ResetMenuCursor) | GetClassID 0x40e/0x40f/0x412/0x413 | 51/53 (+2 STUB; MakeQuad matched by BF) |
 
 ## Functions
-* CareerUtils: IsCampaignOver 43deb0 (returns int 0/1), MapRankIndex 43def0, FindCrewSlotForQual 43df60,
+* CareerUtils: IsPlayerHullAboveWater 43deb0 (returns int 0/1), MapRankIndex 43def0, FindCrewSlotForQual 43df60,
   CheckEquipmentCrewSlot 43e050, MakeCareerDir 43e4d0, StoreTubeConfig 43e580, PatrolsFileExists 43e9e0,
   IsSpecialSlotKind 43ffa0, FindFreeCrewSlot 4408a0, GetYearPeriod 440b20/440ba0, SplitDate 440c10,
   CEarthCoords::DistanceTo 440c70 (sh3's own copy), SetTextLanguage 440cb0, UpdatePortDate 440d00,
@@ -75,7 +75,7 @@
 * Other TUs' invented declarations can now use CareerUtils.h / MenuUtils.h / MenuMovie.h:
   PagesF_ext.h DrawCross/DrawMarker/DrawDial (cam is sCamera*), PageLogText/CountLogPages/DrawLogText
   (real signatures in MenuMovie.h), PagesG_ext.h GetTorpedoName/ParseIntList (MenuUtils.h),
-  PageBarracks.cpp Func43deb0 / Game.cpp IsCampaignOver (returns int), PagesE_ext.h CMenuAnimScrollE
+  PageBarracks.cpp Func43deb0 / Game.cpp IsPlayerHullAboveWater (returns int), PagesE_ext.h CMenuAnimScrollE
   (use CMenuAnimScroll; m_1080 is float m_time).
 * CMenuProgressBar ctor parameters are now (r0,g0,b0, r1,g1,b1, value, bool horizontal, bool dir, text,
   tr,tg,tb, int border); Game.cpp's call still compiles to the same pushes (Game.cpp 322/328 unchanged).

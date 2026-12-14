@@ -15,7 +15,7 @@
 // sh3commands (SH3Commands.cpp); same declarations as SH3/_pending_game_decls.h.
 #include "../sh3commands/SH3Commands.h"   // SH3Commands
 
-extern void* g_p5449ac;                                     // 0x5449ac (Game.cpp) colour table
+extern void* g_cmdStateColors;                                     // 0x5449ac (Game.cpp) colour table
 
 // ---- views used by CMenu::Update (owners: SH3/Game.h, SH3/GameShared.h, game/, Mission/)
 class CGame;
@@ -160,7 +160,7 @@ void CMenu::SetCommandColor(int cmd, int color)
     if (item) {
         item->m_focusable = color;
         float alpha = item->m_tint[3];
-        ColorToQuat(((unsigned int *)g_p5449ac)[color], *(Quat *)item->m_tint, true);
+        ColorToQuat(((unsigned int *)g_cmdStateColors)[color], *(Quat *)item->m_tint, true);
         item->m_tint[3] = alpha;
     }
 }

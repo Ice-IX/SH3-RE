@@ -647,9 +647,9 @@ three functions already behaved as sh3.exe; only the source forms changed). Line
     sh3.exe); not attempted further. CareerUtils CountRatingGrades 0x440290: guarded do/while forms give identical code.
 
 ## 2026-11-11 tenth sweep (caller; helpers hA10 in Mission, hB10 in Menu/menubase)
-* **CareerUtils IsCampaignOver 0x43deb0 is `bool`** (CareerUtils.cpp/.h; still MATCH, `return a + b > 0.1f;`): every
+* **CareerUtils IsPlayerHullAboveWater 0x43deb0 is `bool`** (CareerUtils.cpp/.h; still MATCH, `return a + b > 0.1f;`): every
   caller tests `al`. With it and a per-arm ShowGamePage call, Game HandleEscape 0x404480 MATCHes (SH3/TU_MAP.md). The
-  PageBarracks / PageSaveInGame `((bool (*)())IsCampaignOver)()` casts and PageFinal's local bool declaration are now
+  PageBarracks / PageSaveInGame `((bool (*)())IsPlayerHullAboveWater)()` casts and PageFinal's local bool declaration are now
   consistent with the definition (code unchanged).
 * **CareerUtils UpdateCareerStatus 0x4412d0 563 -> 162** (STUB): the two double copies m_170/m_178 are a loop of two over
   the adjacent members (`for (int k = 0; k < 2; k++) (&rec.m_170)[k] = (&GIC()->m_1d9e50)[k];`, FITTED): sh3.exe 0x4413a7

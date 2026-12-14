@@ -1109,8 +1109,8 @@ void CGameInfo::ResetPatrolState()
     m_collisionCourse = false;
     m_shipClose = false;
     m_bHullDamaged = false;
-    m_atPeriscopeDepth = false;
-    m_periscopeDepthReported = false;
+    m_below15m = false;
+    m_below15mReported = false;
     m_tooDeep = false;
     m_tooDeepReported = false;
     for (i = 0; i < 6; i++)
@@ -1227,11 +1227,11 @@ void CGameInfo::GetValue1feaa0(int *out)
 // FUNCTION: SH3 0x004e1a10
 bool CGameInfo::OnCollision(SColPair *) { return false; } bool CGameInfo::OnImpact(STerrainHit *) { return false; }   // the listener's defaults overridden out of line; in sh3.exe OnImpact and PageEffects.obj's IExplosive::OnHit / OnCollision / OnImpact (vtable 0x523490) fold into OnCollision
 // FUNCTION: SH3 0x004e1a20
-int CGameInfo::IsPlayerAtSurface(CGameSim *sim)
+int CGameInfo::IsPlayerSubmerged(CGameSim *sim)
 {
     if (sim->m_gameInfo->m_bSurfaced)
         return 0;
-    if (!(PlayerUnit(sim)->geometry->bboxMax[1] + PlayerUnit(sim)->world.t[1] > 0.1f))   // surfaced: depth + m_94 not above 0.1 (scene units)
+    if (!(PlayerUnit(sim)->geometry->bboxMax[1] + PlayerUnit(sim)->world.t[1] > 0.1f))   // the hull top (bboxMax[1] + world.t[1]) not above 0.1
         return 1;
     return 0;
 }
@@ -1332,7 +1332,7 @@ bool CGameInfo::UpdateEnemyContacts()
 }
 
 // FUNCTION: SH3 0x004e1d70
-bool CGameInfo::Get1fea8c()
+bool CGameInfo::IsPlayerDetected()
 {
     return m_bPlayerDetected;
 }
@@ -5475,10 +5475,10 @@ void CGameInfo::ComputeCrewQualification()
 void CGameInfo::CheckDepthReports(CGameSim *sim, float)
 {
     sObject *p = PlayerUnit(sim);
-    m_atPeriscopeDepth = p->geometry->bboxMax[1] + p->world.t[1] < -15.0f;
-    m_atPeriscopeDepth && m_atPeriscopeDepth != m_periscopeDepthReported ? CrewReport(sim, 0x202, 0, m_atPeriscopeDepth, &m_periscopeDepthReported, 7, true)
+    m_below15m = p->geometry->bboxMax[1] + p->world.t[1] < -15.0f;
+    m_below15m && m_below15m != m_below15mReported ? CrewReport(sim, 0x202, 0, m_below15m, &m_below15mReported, 7, true)
         : (void)0;
-    m_periscopeDepthReported = m_atPeriscopeDepth;
+    m_below15mReported = m_below15m;
     m_tooDeep = p->geometry->bboxMax[1] + p->world.t[1] < -17.0f;
     m_tooDeep && m_tooDeep != m_tooDeepReported ? CrewReport(sim, 0x203, 0, m_tooDeep, &m_tooDeepReported, 8, true)
         : (void)0;
@@ -5548,7 +5548,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     s->SerializeInt(&m_nDamageReported);
     s->SerializeInt(&m_nTorpedoesOnTargetSeen);
     s->SerializeByte(&m_bHullDamaged);
-    s->SerializeByte(&m_periscopeDepthReported);
+    s->SerializeByte(&m_below15mReported);
     s->SerializeByte(&m_tooDeepReported);
     s->SerializeByte(&m_torpedoFiredLatch);
     s->SerializeByte(&m_launchRequestLatch);

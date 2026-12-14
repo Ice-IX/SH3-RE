@@ -242,13 +242,13 @@ inline CGameInfo* CareerLayout()
 }
 
 // FUNCTION: SH3 0x0047b600
-bool CGameInfo::IsAbove5fd854()
+bool CGameInfo::IsGauge9Full()
 {
     return g_gaugeRecord[9] > 0.99f;
 }
 
 // FUNCTION: SH3 0x0047b620
-bool CGameInfo::IsAbove5fd858()
+bool CGameInfo::IsGauge10Full()
 {
     return g_gaugeRecord[10] > 0.99f;
 }
@@ -553,7 +553,7 @@ inline int FloatBitsInt(float f)
 
 // The crew bar parts, the dials and the dial texts (time compression, speed, depth, ...).
 // FUNCTION: SH3 0x0047c380
-void CPageLayout::Update47c380(float dt)
+void CPageLayout::UpdateDials(float dt)
 {
     if (m_bBound) {
         for (int k = 0; k < 3; k++) {
@@ -617,7 +617,7 @@ inline bool IsUnderItemL(MenuItem* it, MenuItem* ref)
 }
 
 // FUNCTION: SH3 0x0047c670
-void CPageLayout::Update47c670()
+void CPageLayout::UpdateCrewButtons()
 {
     for (int i = 0; i < 6; i++) {
         if (g_pGame->m_sim->m_gameInfo->IsCrewSlotFilled(i)) {
@@ -675,7 +675,7 @@ void CPageLayout::Update47c670()
 // The crew group names (their line counts in the crew bar text are measured once) and the
 // crew bar refresh.
 // FUNCTION: SH3 0x0047cad0
-void CPageLayout::Update47cad0(float dt)
+void CPageLayout::UpdateCrewGroups(float dt)
 {
     for (int i = UnitsCfgL()->m_log3.m_nCount - 1; i >= 0; i--) {
         CLogText* n = (CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(i);
@@ -733,7 +733,7 @@ void CPageLayout::Update47cad0(float dt)
 // off, so this may rather be the noise meter: the value compared is 1/60 / the largest of four
 // ranges of the bridge object 0x3924fc6b.  The "zoom" reading is not confirmed.)
 // FUNCTION: SH3 0x0047ce20
-void CPageLayout::Update47ce20(float dt)
+void CPageLayout::UpdateZoomMarks(float dt)
 {
     STAB_DO(if (m_pZoomMarks[0] && m_pZoomMarks[0]->m_parent) m_pZoomMarks[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0) STAB_ORIG(m_pZoomMarks[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0)   // GA-15: the loop below tests m_pZoomMarks[i]
     if (g_layoutZoomTimer < 0.0f) {
@@ -974,10 +974,10 @@ void CPageLayout::Action(float dt)
         if (!g_b5449a8_y9)
             MenuPage::Action(dt);
         UpdateCursor();
-        Update47c380(dt);
-        Update47c670();
-        Update47cad0(dt);
-        Update47ce20(dt);
+        UpdateDials(dt);
+        UpdateCrewButtons();
+        UpdateCrewGroups(dt);
+        UpdateZoomMarks(dt);
         UpdateFlash(dt);
         UpdateClock(false);
         if (m_pCrewMenuBox->m_state == 1 || m_pStatusBox->m_state == 1)
@@ -1098,12 +1098,12 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
             if (cat == 3) {
                 if (!career->HasPendingFlags())
                     return true;
-                if (CareerLayout()->IsAbove5fd858())
+                if (CareerLayout()->IsGauge10Full())
                     return true;
             } else {
                 if (!career->IsFlagSet46a())
                     return true;
-                if (CareerLayout()->IsAbove5fd854())
+                if (CareerLayout()->IsGauge9Full())
                     return true;
             }
 
@@ -1215,7 +1215,7 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
         m_pOpenCrewMenu = 0;
         m_focusEntry = 0;
         m_openButton = m_lastOpenButton = -1;
-        Update47ce20(0);
+        UpdateZoomMarks(0);
         bool silent = CareerLayout()->m_bSilentRunning;
         MenuItem* item = FindByID(0x3f120002, 0, false);
         if (item)

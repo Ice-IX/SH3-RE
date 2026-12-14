@@ -34,16 +34,3 @@ enum MenuNotification {
     START_TRANSLATION = 0xaabb0009, END_TRANSLATION
 };
 
-// ---------------------------------------------------------------- game objects (other TUs)
-// Found by ID in the game's object tree; only the methods called here are known.
-struct CGameObj40000000 {           // id 0x40000000
-    int Method40c4b0();             // 0x40c4b0
-    int Method40abb0();             // 0x40abb0
-    void Method40ab90();            // 0x40ab90
-};
-struct CGameObj01000000 {           // id 0x01000000
-    int Method411190();             // 0x411190
-};
-struct CGameObj67000000 {           // id 0x67000000
-    void Method41baa0();            // 0x41baa0
-};
