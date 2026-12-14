@@ -9,7 +9,7 @@
 // owned by game/gameinfo.cpp), reached through GIC() = g_pGame->m_sim->m_gameInfo.
 // Dates are packed as yyyymmdd ints and times as hhmm (or hhmmss) ints throughout.
 #include "PagesC_ext.h"
-#include "../CrewData.h"      // CCrewRange, CCrewMode, CCrewData g_CrewData (PageBarracks_ext.h's too)
+#include "../CrewData.h"      // CCrewRange, g_CrewRanges, CCrewQuota
 #include "CareerUtils.h"
 #include "MenuUtils.h"
 #include "PageMessage.h"
@@ -26,18 +26,12 @@
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the radio log m_log2
 #line 18
 
-// ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew data are one object, g_CrewData (../GameShared.h)
-#define g_CampaignMode g_CrewData.campaignMode  // 0x5f603c  nation / campaign index
+// ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
 extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
-// g_CrewRanges stays its own object here, not g_CrewData.ranges: PrepareCareerStart 0x440a7d keeps the bound across the counter stores.
-extern CCrewRange g_CrewRanges[12];             // 0x56e720
-extern CCrewRange g_CrewRanges2[12];            // 0x56e6c0
 // Crew slots available per category and campaign (0x60 bytes per campaign).
 // CCrewQuota, SSlotPos, g_crewSlotPos 0x5fd6b0 (gameinfo.cpp): ../CrewData.h
 #define g_CrewQuota ((CCrewQuota*)&g_crewSlotPos[0][0].y)   // 0x5fd6b4.  FITTED (link name, fableL17): a view of gameinfo.cpp's object g_crewSlotPos[4][12] (0x5fd6b0, an {x, y} pair per campaign and crew category) from its first .y on; the "quota" is the .y column, and the original source presumably read g_crewSlotPos[mode][k].y.  Was an extern of its own that no object defines; same code (the relocation names g_crewSlotPos + 4).
 extern int g_5fd91c;                            // 0x5fd91c  crew total
-#define g_crew g_CrewData.recs                  // 0x5f6238  (GameShared.h's g_crew, a member of g_CrewData here)
-#define g_crewExperience g_CrewData.f_56f2f8    // 0x56f2f8  [CREW_%d] "Experience"
 // (the player unit: CGameSim::m_player, a Kernel sObject)
 
 
@@ -65,12 +59,6 @@ int MapRankIndex(int i)
     return map[i];
 }
 
-// Crew limits per submarine type: g_CrewData.modes (../GameShared.h CCrewMode, gameinfo's SSubmarineCfg fields);
-// sh3.exe reloads the mode and counters after record stores (0x440430, 0x43ea60): one object with the records.
-#define g_submarineCfg g_CrewData.modes         // 0x5fd330
-#define g_nOfficers g_CrewData.i_5fcdfc         // 0x5fcdfc  crew per grade (gameinfo); 0x1a1.. "Not enough officers!"
-#define g_nPettyOfficers g_CrewData.i_5fce00    // 0x5fce00
-#define g_nSeamen g_CrewData.i_5fce04           // 0x5fce04
 extern int g_startHour;                         // 0x5f5fc0
 extern int g_startMinute; struct SCareerMedals; extern SCareerMedals g_5f5fc8;   // 0x5f5fc4; 0x5f5fc8 (game/gameinfo.cpp: the days in base, then the awarded medals, one object)
 #define g_daysAtBase (*(int *)&g_5f5fc8)        // 0x5f5fc8
@@ -275,7 +263,7 @@ bool PatrolsFileExists()
 // needs room under NrMaxPO and enough seamen left over NrMinSeamen (slots 30..32 never qualify);
 // petty officer -> officer (grade 5 -> 6) the same with NrMinOff / NrMaxOff.  Grade 8 is the top.
 STAB_SWITCH(FixPromotionMarks, 1)   // SH3A-25 (the same switch in PageBarracks.cpp ShowQualPage)
-// FUNCTION: SH3 0x0043ea60 (the reloads of g_CrewRanges[k].last / mode / counters: the flag store through `crew' and g_CrewData; the per-arm experience tests: the merged `jmp' tail)
+// FUNCTION: SH3 0x0043ea60 (the reloads of g_CrewRanges[k].last / mode / counters: the flag store through `crew' and the former CrewData overlay; the per-arm experience tests: the merged `jmp' tail)
 int MarkPromotions()
 {
     int n = 0; SCrewRec* crew = g_crew;
@@ -586,7 +574,7 @@ void CountCrewGrades(int* a, int* b, int* c)
 // Counts the dead crew (kind 2) by class: officers (grade >= 6) -> *a, petty officers
 // (grades 3..5) -> *b, seamen (grades 0..2) -> *c.  StartNewPatrol stores the three counts in the
 // patrol record as OffDead / PODead / SeamenDead.
-// FUNCTION: SH3 0x00440290 (g_CampaignMode is re-read after the counter stores: g_CrewData; the officer test in two arms as CountCrewGrades)
+// FUNCTION: SH3 0x00440290 (g_CampaignMode is re-read after the counter stores: the former CrewData overlay; the officer test in two arms as CountCrewGrades)
 void CountRatingGrades(int* a, int* b, int* c)
 {
     *c = 0;
@@ -655,7 +643,7 @@ inline void CountNewSkill(int slot, int idx, int* count, bool qualified)   // in
 // off / po / sea: wounded (kind 1) officers / petty officers / seamen, who are also marked
 // WasWounded.  q0..q8: crew members eligible for crew medal 0..8 (the wounded badge q8 only for
 // the wounded; officer record 10 is skipped in campaign modes 0 and 3).
-// FUNCTION: SH3 0x00440430 (the unqualified checks are inlined CountNewSkill(.., false) calls: sh3.exe aligns the labels after them, which are the dead loop's; the mode reloads after the record stores come from g_CrewData)
+// FUNCTION: SH3 0x00440430 (the unqualified checks are inlined CountNewSkill(.., false) calls: sh3.exe aligns the labels after them, which are the dead loop's; the mode reloads after the record stores come from the former CrewData overlay)
 void CountCrewQualifications(int* off, int* po, int* sea, int* q8, int* q7, int* q6, int* q3, int* q2,
                              int* q1, int* q0)
 {

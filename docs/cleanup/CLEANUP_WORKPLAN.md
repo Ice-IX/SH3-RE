@@ -2089,6 +2089,29 @@ Views that stay in the DLLs:
   - The session seed (was read as *(unsigned int *)(GetSession() + 1)): PageNetSession.cpp reads
     CClient::FromSession(sd)->m_nStartParam (Client.h; GetSession returns &m_Session). V1: no change.
 
+**C6 report (in progress, 2026-12-13).** The CrewData overlay, step 1: the pages use gameinfo.cpp's crew globals.
+- SH3/CrewData.h's CCrewData (laid over 0x56e720-0x5fd91b: a link alias in the VC7.1 build, a view from g_CrewRanges
+  in VS2022), CFloat6 and CCrewMode go, with SH3CrewDataView and recipe.json's g_CrewData alias. Every member was one
+  of gameinfo.cpp's globals: PageBarracks.cpp's 537 address-named uses (g_56f100 .., g_5fcdfc .., g_Crew) are the
+  gameinfo names (game/gameinfo_decls.h, already in the Pages' GameShared.h); g_CrewData.modes is g_submarineCfg;
+  CFloat6's v[0..5] are SFatigueCoef's m_regular[2] / m_specific[2] / m_badWeather[2]; the view's f_56f2f8[10] is
+  g_crewExperience[9] (every [grade + 1] read is under grade < 8). CareerUtils.cpp / CampaignUtils.cpp lose their
+  #defines (the names were gameinfo's already). The two counters 0x5fd30c / 0x5fd310 had each other's names in
+  gameinfo.cpp ("sic"): g_crewWoundedCount / g_crewLostCount now (the page's m_28 / m_2c mirrors; gameinfo's one
+  read is their sum). g_5fd918 is g_CrewPoolSel (declared in CrewData.h with the pools); g_gaugeRecord2 is declared
+  in gameinfo_decls.h. CrewData.h keeps CCrewRange (+ g_CrewRanges / g_CrewRanges2, declared once), SSlotPos,
+  CCrewQuota, CCrewPool. The grouped .bss sections in gameinfo.cpp stay for now (step 2: are they still needed?).
+- V1: sh3.exe 73 functions changed, every one codegen-only (memacc.py: the same globals stored, as often, and read,
+  the crew globals compared by their offset in gameinfo's group; call_seq / float_ops read through): the counters,
+  campaign mode and ranges no longer reloaded after crew-record stores (PrepareCareerStart keeps the counts in
+  registers, no call in the loop; the same values stored as often); exclusive branches' calls merged or split
+  (CheckCareerStart / CheckCampaignDate's six message boxes, Action's BarracksShowSel ShowCrewDetails, UpdateCrew's
+  UpdateItem with `g_CampaignMode != 3 ? 0x40 : 0x7a`), MarkPromotions' cross-jumped experience tests laid out
+  differently (one test per record on every path); memory operands taken through a register or pointer (comiss
+  g_PlayerRenown, divss g_crewExperience, addss g_itemTrainTime); renumbered switch tables; UpdateCrew copies a
+  gauge float to g_gaugeRecord2 with an integer mov (the same 4 bytes). The other images: no change. Suites SH3,
+  game/*, Stability, sh3commands pass on both toolchains (test_cp_tycho as before).
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 

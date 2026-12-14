@@ -41,8 +41,8 @@ public:
     }
     void Register();                                                // 0x41fe70
 
-    int m_28;                   // +0x28  (page +0x130)  wounded crew count (TickRecovery; mirrored in g_5fd30c)
-    int m_2c;                   // +0x2c  lost crew count (RefreshCrew; mirrored in g_5fd310)
+    int m_28;                   // +0x28  (page +0x130)  wounded crew count (TickRecovery; mirrored in g_crewWoundedCount)
+    int m_2c;                   // +0x2c  lost crew count (RefreshCrew; mirrored in g_crewLostCount)
     int m_30;                   // +0x30  m_28 at the last morale update (Train)
     int m_34;                   // +0x34  m_2c at the last morale update
     float m_38[12];             // +0x38  (page +0x140)  per category: compartment damage 0..1 (>= 0.99: destroyed; SetGauge2, UpdateCompartment)
@@ -468,10 +468,10 @@ public:
     bool m_32b4[12];                            // +0x32b4
     bool m_32c0[12];                            // +0x32c0
     bool m_32cc[12];                            // +0x32cc
-    int m_32d8[12][16];                         // +0x32d8  per category: item ids (g_5fd860 index) [0..14], count at [15]
+    int m_32d8[12][16];                         // +0x32d8  per category: item ids (g_gaugeRecord2 index) [0..14], count at [15]
     int m_35d8;                                 // +0x35d8  boat configuration (g_subAmmoCfg index)
     char m_35dc[256];                           // +0x35dc  scratch buffer of the log entries
-    char m_36dc[44];                            // +0x36dc  per item (g_5fd860 index): its category (m_32d8)
+    char m_36dc[44];                            // +0x36dc  per item (g_gaugeRecord2 index): its category (m_32d8)
     bool m_3708;                                // +0x3708
     bool m_3709;                                // +0x3709
     bool m_370a;                                // +0x370a

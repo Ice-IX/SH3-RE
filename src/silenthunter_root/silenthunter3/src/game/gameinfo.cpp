@@ -1034,7 +1034,7 @@ void CGameInfo::LoadCrewFile(int, const char *file)
         g_crew[i].m_index = g_crewIni_a.GetPrivateProfileInt(sec, "Index", 0);
         g_crew[i].id = g_crewIni_a.GetPrivateProfileInt(sec, "NrComp", -1);
         g_crew[i].m_type = g_crewIni_a.GetPrivateProfileInt(sec, "Type", 0);
-        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(if (i != 1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13: Grad indexes the 9-entry g_CrewData tables; record 1 keeps its value as in the original (H.sie stores the BdU tonnage there, GROUNDWORK.md 2.5; SAVE_COMPAT_REVIEW.md)
+        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(if (i != 1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13: Grad indexes the 9-entry crew tables; record 1 keeps its value as in the original (H.sie stores the BdU tonnage there, GROUNDWORK.md 2.5; SAVE_COMPAT_REVIEW.md)
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;
@@ -5372,7 +5372,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
             sim->m_units->OnUnitDestroyed(ctl->m_p, (sObject *)ctl->target, 0);
         return;
     }
-    if (sim->m_units->m_nCampaignDay - g_5fd310 - g_5fd30c
+    if (sim->m_units->m_nCampaignDay - g_crewWoundedCount - g_crewLostCount
         < g_crewSlotPos[g_CampaignMode][3].y + g_crewSlotPos[g_CampaignMode][2].y * 2) {
         *state = 0x52;
         return;
@@ -6232,8 +6232,8 @@ int g_541c6c = 2;                                // 0x541c6c  (SH3/Pages/PageBar
 // CCrewPool: SH3/CrewData.h (the recruit pools, 0x6bd0 bytes)
 struct SCareerMedals { int m_daysAtBase; SAwardedMedal m_awarded[9]; };   // g_daysAtBase and g_awardedMedals[9] (72 bytes at an address that is not 8-aligned: cl aligns every object of 64 bytes or more, so the array is a member; the real extent of the enclosing object is not known, this is the smallest)
 #if _MSC_VER >= 1900   // VS2022 orders a TU's zero-initialised globals by its own hash, cl 13.10 by definition. The
-// group below must keep the definition order: SH3/CrewData.h's CCrewData lays over g_CrewRanges .. g_5fd918, i.e. the
-// VC7.1 build's layout. Each variable gets its own grouped section; the linker orders them by the name after the $
+// group below keeps the definition order, i.e. the VC7.1 build's layout (until cleanup C6, SH3/CrewData.h laid one
+// struct over g_CrewRanges .. g_CrewPoolSel). Each variable gets its own grouped section; the linker orders them by the name after the $
 #define SH3_GI_BSS(sec) __pragma(section(sec, read, write)) __declspec(allocate(sec))
 #else
 #define SH3_GI_BSS(sec)
@@ -6245,7 +6245,7 @@ SH3_GI_BSS(".bss$sh3gi004") int g_maxAmmoPerSlot[4] = {0};                   // 
 SH3_GI_BSS(".bss$sh3gi005") int g_shellSlots[12] = {0};                      // 0x566a3c  PageTorpedo_ext.h: g_566a3c
 SH3_GI_BSS(".bss$sh3gi006") SSubAmmoCfg g_subAmmoCfg[12] = {0};              // 0x566a70
 SH3_GI_BSS(".bss$sh3gi007") CCrewRange g_CrewRanges2[12] = {0};              // 0x56e6c0
-SH3_GI_BSS(".bss$sh3gi008") CCrewRange g_CrewRanges[12] = {0};               // 0x56e720  SH3/CrewData.h: g_CrewData is a view from here
+SH3_GI_BSS(".bss$sh3gi008") CCrewRange g_CrewRanges[12] = {0};               // 0x56e720
 SH3_GI_BSS(".bss$sh3gi009") int g_crewIdentity[4 * 0x79] = {0};              // 0x56e780
 SH3_GI_BSS(".bss$sh3gi010") SFatigueCoef g_fatigueCoef[12] = {0};            // 0x56ef10
 SH3_GI_BSS(".bss$sh3gi011") int g_compNumberOfCrew[13] = {0};                // 0x56f030
@@ -6297,8 +6297,8 @@ SH3_GI_BSS(".bss$sh3gi056") int g_nPettyOfficers = 0;                        // 
 SH3_GI_BSS(".bss$sh3gi057") int g_nSeamen = 0;                               // 0x5fce04
 SH3_GI_BSS(".bss$sh3gi058") char g_LastMission[1024] = {0};                  // 0x5fce08
 SH3_GI_BSS(".bss$sh3gi059") char g_customMission[260] = {0};                 // 0x5fd208
-SH3_GI_BSS(".bss$sh3gi060") int g_5fd310 = 0;                                // 0x5fd30c  sic: the two names are exchanged
-SH3_GI_BSS(".bss$sh3gi061") int g_5fd30c = 0;                                // 0x5fd310
+SH3_GI_BSS(".bss$sh3gi060") int g_crewWoundedCount = 0;                      // 0x5fd30c  (the barracks page's wounded counter)
+SH3_GI_BSS(".bss$sh3gi061") int g_crewLostCount = 0;                         // 0x5fd310  (its lost counter)
 SH3_GI_BSS(".bss$sh3gi062") float g_AcademyResults[5] = {0};                 // 0x5fd314
 SH3_GI_BSS(".bss$sh3gi063") bool g_examPassed[5] = {0};                      // 0x5fd328
 SH3_GI_BSS(".bss$sh3gi064") SSubmarineCfg g_submarineCfg[4] = {0};           // 0x5fd330  PageUboat: g_UboatTypes is a view from +0x18
@@ -6307,7 +6307,7 @@ SH3_GI_BSS(".bss$sh3gi066") float g_gaugeRecord[12] = {0};                   // 
 SH3_GI_BSS(".bss$sh3gi067") float g_gaugeRecord2[0x2c] = {0};                // 0x5fd860  Sensors: g_fHydrophoneRange [4], g_fRadarRange [6], g_fRadarWarningRange [40], g_fSonarRange [41]
 SH3_GI_BSS(".bss$sh3gi068") bool g_gameInfoInit = false;                     // 0x5fd910
 SH3_GI_BSS(".bss$sh3gi069") int g_gameMode = 0;                              // 0x5fd914
-SH3_GI_BSS(".bss$sh3gi070") int g_5fd918 = 0;                                // 0x5fd918
+SH3_GI_BSS(".bss$sh3gi070") int g_CrewPoolSel = 0;                                // 0x5fd918
 SH3_GI_BSS(".bss$sh3gi071") int g_5fd91c = 0;                                // 0x5fd91c
 SH3_GI_BSS(".bss$sh3gi072") int g_nbCareer = 0;                              // 0x5fd920  number of careers
 

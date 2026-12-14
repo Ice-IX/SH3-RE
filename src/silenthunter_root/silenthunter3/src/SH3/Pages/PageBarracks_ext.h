@@ -1,11 +1,11 @@
 // PageBarracks_ext.h -- declarations PageBarracks.cpp needs from code owned elsewhere.
 // Owned by worker B (0x41fe00-0x43d800).  Each block names its owner; move the
 // declarations to the owner's header once it exists (see TU_MAP_41fe00-43d800.md).
-// Image: sh3.exe.  Most crew globals here are views of g_CrewData (CrewData.h) through the
-// #defines at the end; their game meaning is noted in CrewData.h and PageBarracks.cpp.
+// Image: sh3.exe.  The crew globals are gameinfo.cpp's (game/gameinfo_decls.h, CrewData.h); their game
+// meaning is noted there and in PageBarracks.cpp.
 #pragma once
 #include "../GameShared.h"
-#include "../CrewData.h"      // CCrewRange, CFloat6, CCrewMode, CCrewData g_CrewData
+#include "../CrewData.h"      // CCrewRange, g_CrewRanges, CCrewQuota, CCrewPool, SSlotPos
 
 #include <windows.h>
 #include <string.h>
@@ -26,15 +26,12 @@ extern CPageMessage* g_pExitPrompt_r3;                  // 0x54499c
 inline CPageMessage* MessageBoxPage() { return g_pExitPrompt_r3; }
 // ---- owner unknown (0x495b80, cdecl): writes the messenger's queue to a save file.
 int SaveMessages(MsgNet::IMessenger* messenger, const char* file, const char* name);   // 0x495b80 (Menu/SaveMsgs.cpp; returns 1)
-extern int g_CampaignMode;                              // 0x5f603c
 // Dummy slot tables (Game.cpp, type CDummySlot declared there); 0x435b30 uses UZO elements.
 
 // ---- crew records: SCrewRec / g_crew are in ../GameShared.h (SH3 coordinator).
 
 // First/last crew record index per crew category (12 categories; CCrewRange in ../GameShared.h).  Owner unknown.
-extern CCrewRange g_CrewRanges[12];                     // 0x56e720
 extern int g_541c6c;                                    // 0x541c6c  (.data)  category the damage control team works in (-1: none)
-extern int g_5fd30c;
 extern char g_566960[];                                 // 0x566960  item -> special type (.bss)
 extern int g_5fce00;                                    // 0x5fce00  temporary crew count, grade > 2  (the petty officer count on board, by its uses)
 extern int g_5fce04;                                    // 0x5fce04  temporary crew count, grade <= 2  (the seaman count on board)
@@ -52,9 +49,9 @@ char* GetMenuString(int id);                // 0x403ed0
 void SaveCrewTemplate(const char* name);    // 0x4e15f0
 #include "../../SH3Collisions/SH3ZonesProps.h"   // CZonesProps (the player boat's zones), CZoneType
 #include "../../Mission/SubTargeting.h"
-// Crew slot positions per campaign mode (gameinfo.cpp names; the live table 0x5fd6b0 lies in g_CrewData).
+// Crew slot positions per campaign mode (gameinfo.cpp names).
 extern SSlotPos g_crewSlotPosDefault[4][12];                // 0x541ad8 (.data)
-extern SSlotPos g_crewSlotPos[4][12];                       // 0x5fd6b0 (.bss, gameinfo.cpp's object; fableL17: was a view into g_CrewData.  Every MATCH function is byte-identical with the real object; the DIFF Message 0x42f3e0 changes one register byte at +0x55fc, 18237 differing bytes before and after)
+extern SSlotPos g_crewSlotPos[4][12];                       // 0x5fd6b0 (.bss, gameinfo.cpp's object; fableL17: was a view into the former CrewData overlay.  Every MATCH function is byte-identical with the real object; the DIFF Message 0x42f3e0 changes one register byte at +0x55fc, 18237 differing bytes before and after)
 // Crew name tables (.data, still blob; probably this TU's own .data).  Names invented: no
 // unified names exist yet.  Used by the name generator 0x412890 (via the ctor) and 0x41e830.
 extern char g_CrewSurnamesA[][30];          // 0x53bbb0 "Akermann", ...
@@ -78,30 +75,10 @@ MenuItem* CreateMenuScrollTextB(MenuItem* parent, unsigned id, char* text);     
 #include "MenuMovie.h"                // CMenuProgressBar ("Progress bar", 0xfc bytes)
 #endif
 
-// A crew record: SCrewRec (../GameShared.h; the former CCrewRec view).  g_Crew is g_crew.
-#define g_Crew g_crew
+// A crew record: SCrewRec (../GameShared.h; the former CCrewRec view).
 
 // The recruit pools: CCrewPool, g_CrewPools (../CrewData.h).
-extern int g_CrewPoolSel;                               // 0x5fd918
 
-// Per-grade float tables (.data/.bss, owner unknown; CFloat6 in ../GameShared.h).
-extern CFloat6 g_56ef10[];                              // 0x56ef10
-extern float g_56f148[9];                               // 0x56f148
-extern float g_56f16c[9];                               // 0x56f16c
-extern float g_56f190[9];                               // 0x56f190
-extern float g_56f1d8[9];                               // 0x56f1d8
-extern float g_56f1fc[9];                               // 0x56f1fc
-extern float g_56f220[9];                               // 0x56f220
-extern int g_56f030[13];                                // 0x56f030
-extern float g_56f064[13];                              // 0x56f064
-extern float g_56f098[13];                              // 0x56f098
-extern float g_56f0cc[13];                              // 0x56f0cc
-extern float g_56f244[9];                               // 0x56f244
-extern float g_56f1b4[9];                               // 0x56f1b4
-extern float g_56f268[9];                               // 0x56f268
-extern float g_56f28c[9];                               // 0x56f28c
-extern float g_56f2b0[9];                               // 0x56f2b0
-extern float g_56f2d4[9];                               // 0x56f2d4
 
 // The career fields used here are in ../GameShared.h (CGameInfo = CCareer).
 inline CCareer* CareerB() { return g_pGame->m_sim->m_gameInfo; }
@@ -134,7 +111,6 @@ int RandomInt(int n);                                   // 0x417f30
 // Officer face names (0x100 bytes each, "Off011", ...), .data, owner unknown.
 extern char g_OfficerFaces[][256];                      // 0x53e6d8
 extern int g_5fcdfc;
-extern int g_5fd310;                                    // 0x5fd310
 
 extern bool g_547080;                                   // 0x547080  watch officers swapped (.data, owner unknown; set while the engine crews are in the diesel room, SwapWatch)
 // Crew record index of each dummy slot: Game.cpp's equipment type tables (.data; fableL4: the definer's names).
@@ -158,43 +134,10 @@ public:
     }
 };
 
-// Per-submarine-type crew limits (CCrewMode) and the crew data object g_CrewData: ../GameShared.h.
-#define g_CrewRanges g_CrewData.ranges
-#define g_5f5fac g_CrewData.f_5f5fac
-#define g_5fd860 g_CrewData.f_5fd860
-#define g_56ef10 g_CrewData.f_56ef10
-#define g_56f030 g_CrewData.i_56f030
-#define g_56f064 g_CrewData.f_56f064
-#define g_56f098 g_CrewData.f_56f098
-#define g_56f0cc g_CrewData.f_56f0cc
-#define g_CampaignMode g_CrewData.campaignMode
-#define g_crew g_CrewData.recs
-#define g_5fcdfc g_CrewData.i_5fcdfc
-#define g_5fce00 g_CrewData.i_5fce00
-#define g_5fce04 g_CrewData.i_5fce04
-#define g_5fd30c g_CrewData.i_5fd30c
-#define g_5fd310 g_CrewData.i_5fd310
-// 0x5fd6b4 is a separate object, not part of g_CrewData: UpdateCrewRanges 0x41b390 loads it
+// The crew globals are gameinfo.cpp's (declared in ../../game/gameinfo_decls.h and ../CrewData.h).
+// 0x5fd6b4 was kept apart from the former CrewData overlay: UpdateCrewRanges 0x41b390 loads it
 // above stores to g_CrewRanges (no aliasing), while the ranges do alias the crew records
 // (DismissTemporary 0x42e3d0 reloads .last after record stores).  Unified name from CareerUtils.cpp.
-#define g_CrewQuota ((CCrewQuota*)&g_crewSlotPos[0][0].y)   // 0x5fd6b4.  FITTED (link name, fableL17): a view of gameinfo.cpp's g_crewSlotPos (0x5fd6b0) from its first .y on, still an object apart from g_CrewData for cl's alias analysis (the note above holds); the original source presumably read g_crewSlotPos[mode][k].y
+#define g_CrewQuota ((CCrewQuota*)&g_crewSlotPos[0][0].y)   // 0x5fd6b4.  FITTED (link name, fableL17): a view of gameinfo.cpp's g_crewSlotPos (0x5fd6b0) from its first .y on, kept apart from the former CrewData overlay for cl's alias analysis (the note above holds); the original source presumably read g_crewSlotPos[mode][k].y
 #define g_CrewLimits ((CCrewRange*)g_CrewQuota)
-#define g_CrewPoolSel g_CrewData.poolSel
-#define g_56f148 g_CrewData.f_56f148
-#define g_56f16c g_CrewData.f_56f16c
-#define g_56f100 g_CrewData.f_56f100
-#define g_56f124 g_CrewData.f_56f124
-#define g_56f190 g_CrewData.f_56f190
-#define g_56f1b4 g_CrewData.f_56f1b4
-#define g_56f1d8 g_CrewData.f_56f1d8
-#define g_56f1fc g_CrewData.f_56f1fc
-#define g_56f220 g_CrewData.f_56f220
-#define g_56f244 g_CrewData.f_56f244
-#define g_56f268 g_CrewData.f_56f268
-#define g_56f28c g_CrewData.f_56f28c
-#define g_56f2b0 g_CrewData.f_56f2b0
-#define g_56f2d4 g_CrewData.f_56f2d4
-#define g_56f2f8 g_CrewData.f_56f2f8
-#undef g_Crew
-#define g_Crew g_CrewData.recs
 #endif

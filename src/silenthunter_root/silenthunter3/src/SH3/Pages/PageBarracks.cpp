@@ -102,13 +102,13 @@ inline float MedalHpBonus(const SCrewRec& r)
         b += CareerB()->m_hpStep;
     return b;
 }
-// The full hit points of a man: the grade's value (g_56f244), plus his medal bonus with the fix.
-#define PB_FULL_HP(r) (g_56f244[(r).m_grade] + (STAB_FIX(FixMedalHitPoints) ? MedalHpBonus(r) : 0.0f))
+// The full hit points of a man: the grade's value (g_crewHp), plus his medal bonus with the fix.
+#define PB_FULL_HP(r) (g_crewHp[(r).m_grade] + (STAB_FIX(FixMedalHitPoints) ? MedalHpBonus(r) : 0.0f))
 // A wounded man is fit again at his full value: `==' in the original (never for non-integer values).
-#define PB_HEALED(r) (STAB_FIX(FixMedalHitPoints) ? (r).m_hitPoints >= PB_FULL_HP(r) : (r).m_hitPoints == g_56f244[(r).m_grade])
+#define PB_HEALED(r) (STAB_FIX(FixMedalHitPoints) ? (r).m_hitPoints >= PB_FULL_HP(r) : (r).m_hitPoints == g_crewHp[(r).m_grade])
 
-inline SCrewRec& CrewRef(int i) { return g_Crew[i]; }
-inline SCrewRec* CrewPtr(int i) { return &g_Crew[i]; }
+inline SCrewRec& CrewRef(int i) { return g_crew[i]; }
+inline SCrewRec* CrewPtr(int i) { return &g_crew[i]; }
 
 // Officer slot (g_crew index) of a crew category, -1 for none.
 inline int OfficerSlot(int cat)
@@ -132,7 +132,7 @@ inline int OfficerSlot(int cat)
 struct SBarracksFigure {
     int m_0;                    // +0x00  surname (g_CrewSurnames*)
     int m_4;                    // +0x04  first name (g_CrewFirstNames)
-    int m_8;                    // +0x08  grade (g_56f244 index)
+    int m_8;                    // +0x08  grade (g_crewHp index)
     int m_c;
     float m_10;                 // +0x10  morale
     float m_14;                 // +0x14  fatigue
@@ -262,7 +262,7 @@ void BuildHeadPool(SHeadPool* out, int mode)
     if (mode == 0) FillHeadPool(CareerB()->m_headSets[0], &pool);   // pb20 (helper hP): a call per arm, the career read per arm below
     else FillHeadPool(CareerB()->m_headSets[1], &pool);
     for (int i = mode != 0 ? 13 : 0; i < (mode != 0 ? 121 : 13); i++) {
-        SCrewRec* r = &g_Crew[i];
+        SCrewRec* r = &g_crew[i];
         if (r->id != -1 || r->m_healthStatus == 2) {
             for (int k = 0; k < pool.m_n; k++) {
                 if (pool.m_nation[k] == r->m_head && pool.m_head[k] == r->m_headTga) {
@@ -299,7 +299,7 @@ inline CPageNetObject::CPageNetObject() : MsgNet::CMessage(true) {}   CPageBarra
 // FUNCTION: SH3 0x00412e60
 int CPageBarracks::FindCareerCrew(int idx, bool pool)
 {
-    SCrewRec* c = &g_Crew[idx + 13];
+    SCrewRec* c = &g_crew[idx + 13];
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
     int i = 0;
     if (pool) {
@@ -452,7 +452,7 @@ void CPageBarracks::LoadPoolFaces()
     for (i = n; i < 32; i++)
         m_614[i]->m_state = 0;
     m_134c = n;
-    m_1348 = g_5fcdfc;
+    m_1348 = g_nOfficers;
 }
 
 // Loads the large face pictures (ofaces/<face>.tga) into the portrait control m_1160: frames
@@ -468,7 +468,7 @@ void CPageBarracks::LoadOfficerFaces()
         m_1160->SetBitmapChecked(m_89c[i], buf, 1, 9, 0xfffffffe, 0.0f, 0.0f, 1.0f, 0.625f);
     }
     for (i = 0; i < 13; i++) {
-        m_91c[i] = g_Crew[i].m_index;
+        m_91c[i] = g_crew[i].m_index;
         sprintf(buf, "DATA/Menu/Data/ofaces/%s.tga", g_OfficerFaces[STAB_SEL(StabClamp(m_91c[i], 0, 51), m_91c[i])]);   // SH3A-46 (empty posts keep their last Index)
         m_1160->SetBitmapChecked(PB_OFFICER_FACE_FRAME(m_91c[i]), buf, 1, 9, 0xfffffffe, 0.0f, 0.0f, 1.0f, 0.625f);   // SH3A-48
     }
@@ -1436,7 +1436,7 @@ int CPageBarracks::GetCategoryUsed(int idx, int* count, int* cat)
             *count = 0;
             *cat = i == 0 ? 0 : i + 8;
             for (int j = idx + 13; j < g_CrewRanges[*cat].last; j++)
-                if (g_Crew[j].id != -1)
+                if (g_crew[j].id != -1)
                     (*count)++;
             return g_CrewRanges[*cat].last - 1;
         }
@@ -1450,7 +1450,7 @@ int CPageBarracks::GetCategoryUsed(int idx, int* count, int* cat)
                 i = 11;
             *cat = i;
             for (int j = idx + 13; j < g_CrewRanges[*cat].last; j++)
-                if (g_Crew[j].id != -1)
+                if (g_crew[j].id != -1)
                     (*count)++;
             return g_CrewRanges[*cat].last - 1;
         }
@@ -1523,7 +1523,7 @@ inline int CountUsedInl(int cat)
     int n = 0;
     int last = g_CrewRanges[cat].last - 1;
     for (int i = g_CrewRanges[cat].first; i <= last; i++)
-        if (g_Crew[i].id != -1)
+        if (g_crew[i].id != -1)
             n++;
     return n;
 }
@@ -1535,7 +1535,7 @@ int CPageBarracks::CountUsed(int cat)
     int n = 0;
     int last = g_CrewRanges[cat].last - 1;
     for (int i = g_CrewRanges[cat].first; i <= last; i++)
-        if (g_Crew[i].id != -1)
+        if (g_crew[i].id != -1)
             n++;
     return n;
 }
@@ -1547,7 +1547,7 @@ int CPageBarracks::CountCategory(int cat)
     int n = 0;
     int last = g_CrewRanges[cat].last - 1;
     for (int i = g_CrewRanges[cat].first; i <= last; i++)
-        if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2)
+        if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2)
             n++;
     return n;
 }
@@ -1562,7 +1562,7 @@ int CPageBarracks::FindEmpty(int cat, int* first, int* last, int, bool)
     *last = g_CrewRanges[cat].last - 1;
     int i;
     for (i = *first; i <= *last; i++)
-        if (g_Crew[i].id == -1)
+        if (g_crew[i].id == -1)
             break;
     if (i == *last + 1)
         i = -1;
@@ -1577,7 +1577,7 @@ int CPageBarracks::FindEmpty2(int cat, int* first, int* last, int)
     *last = g_CrewRanges[cat].last - 1;
     int i;
     for (i = *first; i <= *last; i++)
-        if (g_Crew[i].id == -1)
+        if (g_crew[i].id == -1)
             break;
     if (i == *last + 1)
         i = -1;
@@ -1591,7 +1591,7 @@ void CPageBarracks::ShowOfficerIcon(int i)
 {
     int k = g_CampaignMode * 13 + i;
     m_1358[i]->MoveTo(m_1d6c[k], m_1e3c[k], 32.0f, 40.0f, 0.0f);
-    m_138c[i]->m_state = g_Crew[i].m_ac != 0;
+    m_138c[i]->m_state = g_crew[i].m_ac != 0;
     m_1d38[i]->m_state = 0;
 }
 
@@ -1602,8 +1602,8 @@ int CPageBarracks::TakeMarked(int cat)
 {
     CCrewRange* r = &g_CrewRanges[cat];
     for (int i = r->first; i < r->last; i++) {
-        if (g_Crew[i].id != -1 && g_Crew[i].m_4c && g_Crew[i].m_healthStatus == 0) {
-            g_Crew[i].m_4c = false;
+        if (g_crew[i].id != -1 && g_crew[i].m_4c && g_crew[i].m_healthStatus == 0) {
+            g_crew[i].m_4c = false;
             return i;
         }
     }
@@ -1628,14 +1628,14 @@ int CPageBarracks::GetOfficerSlot(int cat)
     return OfficerSlot(cat);
 }
 
-// Clamps the fatigue of a crew record to its grade's maximum (g_56f1b4[grade], lowered by the
+// Clamps the fatigue of a crew record to its grade's maximum (g_crewFatigueMax[grade], lowered by the
 // career bonus m_1d9910 for list[12] == 8; 0 for the list[6] == 2 / list[7] == 3 cases).
 // list[4..12] hold the awarded medals (list[4 + k] == k for medals 0..3, list[6 + k] == k + 2
 // for medals 4..6; see the medal drop in Message): medals 2 and 3 cancel fatigue and keep
 // morale at 1, medal 5 raises the morale floor, medal 6 lowers the fatigue maximum.
 __forceinline void ClampFatigue(SCrewRec* r)
 {
-    float hi = g_56f1b4[r->m_grade];
+    float hi = g_crewFatigueMax[r->m_grade];
     if (r->m_medalIdx[8] == 8)
         hi = (1.0f - CareerB()->m_decreaseFatigueMax) * hi;
     if (r->m_medalIdx[2] == 2 || r->m_medalIdx[3] == 3) {
@@ -1650,27 +1650,27 @@ __forceinline void ClampFatigue(SCrewRec* r)
 // (m_28 against m_30, m_2c against m_34, a against m_2620, c against m_2624; m_28 / m_2c are the
 // wounded / lost crew counters of TickRecovery and RefreshCrew; a and c are the ships sunk and
 // torpedo hits passed by Action, by the basic.cfg [CREW_%d] key names of the factor tables)
-// adds its growth times the grade's factor ("Wounded" g_56f268, "Dead" g_56f28c, "SunkShips"
-// g_56f2b0, "TorpedoImpact" g_56f2d4), then morale is clamped to the grade's range
-// [g_56f148, g_56f16c] (the floor raised by [MEDALS_CREW] IncreaseMoraleMin, career m_1d9914,
+// adds its growth times the grade's factor ("Wounded" g_crewWounded, "Dead" g_crewDead, "SunkShips"
+// g_crewSunkShips, "TorpedoImpact" g_crewTorpedoImpact), then morale is clamped to the grade's range
+// [g_crewMoraleMin, g_crewMoraleMax] (the floor raised by [MEDALS_CREW] IncreaseMoraleMin, career m_1d9914,
 // for list[11] == 7).
 __forceinline void CPageBarracks::Train(SCrewRec* r, int a, int c)
 {
     if (r->m_healthStatus == 0) {
         if (m_28 > m_30)
-            r->m_morale += (m_28 - m_30) * g_56f268[r->m_grade];
+            r->m_morale += (m_28 - m_30) * g_crewWounded[r->m_grade];
         if (m_2c > m_34)
-            r->m_morale += (m_2c - m_34) * g_56f28c[r->m_grade];
+            r->m_morale += (m_2c - m_34) * g_crewDead[r->m_grade];
         if (a > m_2620)
-            r->m_morale += (a - m_2620) * g_56f2b0[r->m_grade];
+            r->m_morale += (a - m_2620) * g_crewSunkShips[r->m_grade];
         if (c > m_2624)
-            r->m_morale += (c - m_2624) * g_56f2d4[r->m_grade];
-        float lo = g_56f148[r->m_grade];
+            r->m_morale += (c - m_2624) * g_crewTorpedoImpact[r->m_grade];
+        float lo = g_crewMoraleMin[r->m_grade];
         if (r->m_medalIdx[7] == 7)
             lo = (CareerB()->m_increaseMoraleMin + 1.0f) * lo;
         if (r->m_morale < lo)
             r->m_morale = lo;
-        float hi = g_56f16c[r->m_grade];
+        float hi = g_crewMoraleMax[r->m_grade];
         if (r->m_medalIdx[2] == 2 || r->m_medalIdx[3] == 3) {
             r->m_morale = 1.0f;
             hi = 1.0f;
@@ -1685,7 +1685,7 @@ __forceinline void CPageBarracks::Train(SCrewRec* r, int a, int c)
 // FUNCTION: SH3 0x00418640
 void CPageBarracks::TrainCrew(int i, bool b, int a, int c)
 {
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     if (crew[i].id != -1)
         Train(&crew[i], a, c);
 }
@@ -1701,31 +1701,31 @@ void CPageBarracks::TrainAll(int a, int b)
         TrainCrew(i, false, a, b);
 }
 
-// One fatigue step for fit crew member i in category j (g_56ef10[j].v[0], the category's base
+// One fatigue step for fit crew member i in category j (g_fatigueCoef[j].m_regular[0], the category's base
 // rate), clamped to the grade maximum.  Used when crew is moved into a working station.
 // FUNCTION: SH3 0x00418800
 void CPageBarracks::AddFatigue(int i, int j)
 {
-    SCrewRec* crew = g_Crew; if (crew[i].m_healthStatus == 0) {
+    SCrewRec* crew = g_crew; if (crew[i].m_healthStatus == 0) {
         SCrewRec* r = &crew[i];
-        r->m_fatigue += g_56ef10[j].v[0];
+        r->m_fatigue += g_fatigueCoef[j].m_regular[0];
         ClampFatigue(r);
     }
 }
 
-// The periodic fatigue step of crew member i working in category j: g_56ef10[j].v[a + 4] +
-// v[b + 2] (the [FATIGUE_COEF] BadWeather and Specific factors chosen by the two flags a / b
+// The periodic fatigue step of crew member i working in category j: g_fatigueCoef[j].m_badWeather[a] +
+// m_specific[b] (the [FATIGUE_COEF] BadWeather and Specific factors chosen by the two flags a / b
 // passed by ShowWatchCrew), nothing while the compartment damage m_38[j] plus the Regular
-// factor v[b] is above 0.5; clamped as above.
+// factor m_regular[b] is above 0.5; clamped as above.
 // FUNCTION: SH3 0x004188a0
 void CPageBarracks::AddFatigue2(int i, int j, bool a, bool b)
 {
     float add;
-    if (m_38[j] + g_56ef10[j].v[b] > 0.5f)
+    if (m_38[j] + g_fatigueCoef[j].m_regular[b] > 0.5f)
         add = 0.0f;
     else
-        add = g_56ef10[j].v[a + 4] + g_56ef10[j].v[b + 2];
-    SCrewRec* crew = g_Crew; crew[i].m_fatigue += add;
+        add = g_fatigueCoef[j].m_badWeather[a] + g_fatigueCoef[j].m_specific[b];
+    SCrewRec* crew = g_crew; crew[i].m_fatigue += add;
     ClampFatigue(&crew[i]);
 }
 
@@ -1736,21 +1736,21 @@ __forceinline bool CPageBarracks::HasQual(int i)
 {
     if (!CareerB()->m_1fea64)
         return false;
-    if (g_Crew[i + 13].m_prom && m_1354 == 0)
+    if (g_crew[i + 13].m_prom && m_1354 == 0)
         return true;
     if (m_3d4 != -1 && m_1354 == 1) {
         int k = m_3d4 >= 4 ? m_3d4 + 2 : m_3d4;
         // m_3d4 is re-read at each use, no copy (ShowCrew: the original's eax/edx; TU map, tenth pass)
 
-        if (g_Crew[i + 13].m_medal[k])
+        if (g_crew[i + 13].m_medal[k])
             return true;
     }
-    if (m_3d8 != -1 && m_1354 == 2 && g_Crew[i + 13].m_qualFlag[m_3d8])
+    if (m_3d8 != -1 && m_1354 == 2 && g_crew[i + 13].m_qualFlag[m_3d8])
         return true;
     return false;
 }
 
-// Fatigue recovery per grade while off watch: g_56f124 = g_CrewData.f_56f124 (PageBarracks_ext.h).
+// Fatigue recovery per grade while off watch: g_crewFatigueStep (game/gameinfo.cpp).
 
 
 
@@ -1759,7 +1759,7 @@ __forceinline bool CPageBarracks::HasQual(int i)
 
 // FUNCTION: SH3 0x00418980
 // Per-tick crew fatigue update, skipped above the watch time compression: crew of categories 6
-// and 7 (and officers mapped to them) rest (fatigue falls by g_56f124[grade] down to the grade
+// and 7 (and officers mapped to them) rest (fatigue falls by g_crewFatigueStep[grade] down to the grade
 // minimum, 0 when wounded/ill); everybody else accumulates fatigue through AddFatigue2.
 void CPageBarracks::ShowWatchCrew(bool night, bool second)
 {
@@ -1770,29 +1770,29 @@ void CPageBarracks::ShowWatchCrew(bool night, bool second)
     for (int c = 0; c < 12; c++) {
         if (c == 6 || c == 7) {
             for (i = g_CrewRanges[c].first; i < g_CrewRanges[c].last; i++) {
-                if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus == 0) {
-                    g_Crew[i].m_fatigue -= g_56f124[g_Crew[i].m_grade];
-                    if (g_Crew[i].m_medalIdx[2] == 2 || g_Crew[i].m_medalIdx[3] == 3)
-                        g_Crew[i].m_fatigue = 0;
-                    if (g_Crew[i].m_fatigue < g_56f190[g_Crew[i].m_grade])
-                        g_Crew[i].m_fatigue = g_56f190[g_Crew[i].m_grade];
+                if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 0) {
+                    g_crew[i].m_fatigue -= g_crewFatigueStep[g_crew[i].m_grade];
+                    if (g_crew[i].m_medalIdx[2] == 2 || g_crew[i].m_medalIdx[3] == 3)
+                        g_crew[i].m_fatigue = 0;
+                    if (g_crew[i].m_fatigue < g_crewFatigueMin[g_crew[i].m_grade])
+                        g_crew[i].m_fatigue = g_crewFatigueMin[g_crew[i].m_grade];
                 }
             }
         } else {
             for (i = g_CrewRanges[c].first; i < g_CrewRanges[c].last; i++)
-                if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus == 0)
+                if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 0)
                     AddFatigue2(i, c, night, second);
         }
     }
     for (i = 0; i < 13; i++) {
-        if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus == 0) {
+        if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 0) {
             int cat = MapRankIndex(i);
             if (cat == 6 || cat == 7) {
-                g_Crew[i].m_fatigue -= g_56f124[g_Crew[i].m_grade];
-                if (g_Crew[i].m_medalIdx[2] == 2 || g_Crew[i].m_medalIdx[3] == 3)
-                    g_Crew[i].m_fatigue = 0;
-                if (g_Crew[i].m_fatigue < g_56f190[g_Crew[i].m_grade])
-                    g_Crew[i].m_fatigue = g_56f190[g_Crew[i].m_grade];
+                g_crew[i].m_fatigue -= g_crewFatigueStep[g_crew[i].m_grade];
+                if (g_crew[i].m_medalIdx[2] == 2 || g_crew[i].m_medalIdx[3] == 3)
+                    g_crew[i].m_fatigue = 0;
+                if (g_crew[i].m_fatigue < g_crewFatigueMin[g_crew[i].m_grade])
+                    g_crew[i].m_fatigue = g_crewFatigueMin[g_crew[i].m_grade];
             } else
                 AddFatigue2(i, cat, night, second);
         }
@@ -1804,12 +1804,12 @@ void CPageBarracks::ShowWatchCrew(bool night, bool second)
 // 13 / 14 when highlighted on the qualification view.
 // FUNCTION: SH3 0x00418b50 (no m_2108[i] local: the original reloads it after each store; HasQual re-reads m_3d4)
 void CPageBarracks::ShowCrew(int i)
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
 
     int st = m_2108[i]->m_current;
-    if (st != 1 && st != 3 && g_Crew[i + 13].m_healthStatus == 0) {
+    if (st != 1 && st != 3 && g_crew[i + 13].m_healthStatus == 0) {
         int v;
-        if (g_Crew[i + 13].m_grade >= 3) {
+        if (g_crew[i + 13].m_grade >= 3) {
             if (HasQual(i))
                 v = 13;
             else
@@ -1901,7 +1901,7 @@ bool CPageBarracks::CanUseSlot(int cat, int* slot)
         for (i = *slot; i < last; i++) {
             CCareer* c = CareerB();
             int first = g_CrewRanges[10].first;
-            if (!c->m_reported[GetSpecialType(i - first) + 3] && g_Crew[i].id == -1)
+            if (!c->m_reported[GetSpecialType(i - first) + 3] && g_crew[i].id == -1)
                 break;
         }
         if (i != last) {
@@ -1927,8 +1927,8 @@ bool CPageBarracks::MoveCrew(int cat, int idx, int* counts)
         return false;
     if (slot == -1)
         return false;
-    if (CanUseSlot(cat, &slot) && (cat != 11 || g_Crew[idx].m_healthStatus == 0)) {
-        SCrewRec* crew = g_Crew;
+    if (CanUseSlot(cat, &slot) && (cat != 11 || g_crew[idx].m_healthStatus == 0)) {
+        SCrewRec* crew = g_crew;
         crew[idx].id = -1;
         crew[slot] = crew[idx];
         crew[slot].id = cat;
@@ -1960,17 +1960,17 @@ void CPageBarracks::ClearSelection(int sel, int value)
     for (int c = 0; c < 12; c++) {
         for (int i = g_CrewRanges[c].first - 13; i < g_CrewRanges[c].last - 13; i++) {
             int st;
-            if ((g_Crew[i + 13].id != -1 && m_2108[i]->m_current == 1)
+            if ((g_crew[i + 13].id != -1 && m_2108[i]->m_current == 1)
                 || (st = m_2108[i]->m_current) == 3 || st == 5 || st == 7 || st == 9 || st == 11) {
                 if (HasQual(i))
-                    m_2108[i]->m_current = (g_Crew[i + 13].m_grade < 3) + 13;
+                    m_2108[i]->m_current = (g_crew[i + 13].m_grade < 3) + 13;
                 else
                     m_2108[i]->m_current--;
             }
         }
     }
     m_2108[sel]->m_current = HasQual(sel)
-        ? (g_Crew[sel + 13].m_grade < 3 ? 3 : 1)
+        ? (g_crew[sel + 13].m_grade < 3 ? 3 : 1)
         : value;
 
 }
@@ -1981,7 +1981,7 @@ int CPageBarracks::FindFreeSlot(int cat)
 {
     int last = g_CrewRanges[cat].last;
     for (int i = g_CrewRanges[cat].first; i < last; i++) {
-        if (g_Crew[i].id == -1) {
+        if (g_crew[i].id == -1) {
             if (cat != 9 && cat != 10)
                 return i;
             if (cat == 9 && !CareerB()->m_reported[0])
@@ -2002,7 +2002,7 @@ int CPageBarracks::FindBusy(int cat)
     int i = g_CrewRanges[cat].first;
     int last = g_CrewRanges[cat].last;
     for (; i < last; i++)
-        if (g_Crew[i].id != -1 && (g_Crew[i].m_healthStatus != 0 || g_Crew[i].m_ac))
+        if (g_crew[i].id != -1 && (g_crew[i].m_healthStatus != 0 || g_crew[i].m_ac))
             break;
     if (i == last)
         i = -1;
@@ -2011,7 +2011,7 @@ int CPageBarracks::FindBusy(int cat)
 
 // Swaps crew records a and b (drag and drop between two slots); b's category gets a's member
 // and vice versa, an empty b takes category `id`.  Damage control (11) refuses wounded crew.
-// FUNCTION: SH3 0x00419420 (pb20, helper hP: the records through `crew = g_Crew`, tmp copied before b's id is read)
+// FUNCTION: SH3 0x00419420 (pb20, helper hP: the records through `crew = g_crew`, tmp copied before b's id is read)
 bool CPageBarracks::SwapCrew(int a, int b, int id)
 {
     int cnt, cat;
@@ -2022,8 +2022,8 @@ bool CPageBarracks::SwapCrew(int a, int b, int id)
         GetCategoryUsed(b - 13, &cnt, &cat);
     } else
     GetCategoryUsed(b, &cnt, &cat);
-    if (cat != 11 || g_Crew[a].m_healthStatus == 0) {
-        SCrewRec* crew = g_Crew; cat = crew[a].id;
+    if (cat != 11 || g_crew[a].m_healthStatus == 0) {
+        SCrewRec* crew = g_crew; cat = crew[a].id;
         SCrewRec tmp = crew[a];
         int idb = crew[b].id;
         if (idb == -1) {
@@ -2057,7 +2057,7 @@ void CPageBarracks::Rebalance(int* cats, int* counts, int* targets)
             for (int i = g_CrewRanges[cats[n]].first; i < g_CrewRanges[cats[n]].last; i++) {
                 if (counts[cats[n]] == 0)
                     break;
-                if (g_Crew[i].id != -1) {
+                if (g_crew[i].id != -1) {
                     for (j = saved; j < 12; j++) {
                         int t = targets[j];
                         if (t != -1 && m_38[t] < 0.99f && m_68[t] < 0.99f && MoveCrew(t, i, counts)) {
@@ -2075,12 +2075,12 @@ void CPageBarracks::Rebalance(int* cats, int* counts, int* targets)
 }
 
 // Empties officer post i (hides its icon, shows the empty-post frame).  DismissOfficer also
-// lowers the officer count g_5fcdfc.
+// lowers the officer count g_nOfficers.
 // FUNCTION: SH3 0x00419610
 void CPageBarracks::RemoveOfficer(int i)
 {
     m_1358[i]->m_state = 0;
-    g_Crew[i].id = -1;
+    g_crew[i].id = -1;
     m_1d38[i]->m_state = 1;
 }
 
@@ -2088,10 +2088,10 @@ void CPageBarracks::RemoveOfficer(int i)
 void CPageBarracks::DismissOfficer(int i)
 {
     m_1358[i]->m_state = 0;
-    g_Crew[i].id = -1;
+    g_crew[i].id = -1;
     m_1d38[i]->m_state = 1;
-    g_5fcdfc--;
-    g_5fd310 = m_2c;
+    g_nOfficers--;
+    g_crewLostCount = m_2c;
 }
 
 // Clears the gun stations: the deck gun crew (9, boats with a deck gun) and the flak crew (10)
@@ -2140,8 +2140,8 @@ void CPageBarracks::CancelDrag()
     int i = m_133c;
     if (i != -1) {
         m_133c = -1;
-        if (m_1358[i]->m_current == g_Crew[i].m_healthStatus * 2 + 1)
-            m_1358[i]->m_current = g_Crew[i].m_healthStatus * 2;
+        if (m_1358[i]->m_current == g_crew[i].m_healthStatus * 2 + 1)
+            m_1358[i]->m_current = g_crew[i].m_healthStatus * 2;
     }
     i = m_1340;
     if (i != -1) {
@@ -2190,9 +2190,9 @@ int CPageBarracks::HitCrew(float x, float y, int cat)
     }
     for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
         if (cat == 10) {
-            if (g_Crew[i].id == -1 && !CareerB()->m_reported[GetSpecialType(i - g_CrewRanges[10].first) + 3])
+            if (g_crew[i].id == -1 && !CareerB()->m_reported[GetSpecialType(i - g_CrewRanges[10].first) + 3])
                 return i;
-        } else if (g_Crew[i].id == -1) {
+        } else if (g_crew[i].id == -1) {
             return i;
         }
     }
@@ -2325,7 +2325,7 @@ void CPageBarracks::ClearQualSelection()
         CareerB()->m_flags1da43c[k + 11] = false;
         int n = 0;
         for (int j = 0; j < m_32d8[k][15]; j++)
-            if (g_5fd860[m_32d8[k][j]] == 0.0f)
+            if (g_gaugeRecord2[m_32d8[k][j]] == 0.0f)
                 n++;
         if (m_38[k] == 0.0f && n == m_32d8[k][15])
             m_2714[k]->m_current = -1;
@@ -2521,14 +2521,14 @@ void CPageBarracks::PlaceQualButton(int i)
     m_a68[i]->MoveTo(m_a8c[i], m_ab0[i], 22.0f, 22.0f, 0.0f);
 }
 
-// Gives crew record i the starting values of its grade: fatigue g_56f190 (the minimum),
-// morale g_56f16c (the maximum) and m_a0 from g_56f244.
+// Gives crew record i the starting values of its grade: fatigue g_crewFatigueMin (the minimum),
+// morale g_crewMoraleMax (the maximum) and m_a0 from g_crewHp.
 // FUNCTION: SH3 0x0041add0
 void CPageBarracks::ResetCrewStats(int i)
 {
-    SCrewRec* crew = g_Crew;
-    crew[i].m_fatigue = g_56f190[crew[i].m_grade];
-    crew[i].m_morale = g_56f16c[crew[i].m_grade];
+    SCrewRec* crew = g_crew;
+    crew[i].m_fatigue = g_crewFatigueMin[crew[i].m_grade];
+    crew[i].m_morale = g_crewMoraleMax[crew[i].m_grade];
     crew[i].m_hitPoints = PB_FULL_HP(crew[i]);   // SH3A-54 (B, FixMedalHitPoints): a promoted man keeps his medal bonus
 }
 
@@ -2538,27 +2538,27 @@ void CPageBarracks::ResetCrewStats(int i)
 void CPageBarracks::ShowQualIcons2(int q)
 {
     int i, j;
-    SCrewRec* crew = g_Crew;    // local alias of the global (codegen-recipes item 27)
+    SCrewRec* crew = g_crew;    // local alias of the global (codegen-recipes item 27)
     for (i = 0; i < 13; i++) {
-        if (g_Crew[i].id != -1) {
-            if (g_Crew[i].m_patrols != 0) {
+        if (g_crew[i].id != -1) {
+            if (g_crew[i].m_patrols != 0) {
                 m_1358[i]->m_current = 0;
                 for (j = 0; j < 4; j++) {
                     int n = 0;
                     if (j == q && crew[i].m_medalIdx[j] != j) {
                         for (int k = 0; k < j; k++)
-                            if (g_Crew[i].m_medalIdx[k] == k)
+                            if (g_crew[i].m_medalIdx[k] == k)
                                 n++;
                         if (n == j)
                             m_1358[i]->m_current = 6;
                     }
                 }
                 for (j = 6; j < 9; j++)
-                    if (q + 2 == j && g_Crew[i].m_medalIdx[j] != j)
+                    if (q + 2 == j && g_crew[i].m_medalIdx[j] != j)
                         m_1358[i]->m_current = 6;
 
 
-                if (g_Crew[i].m_wasWounded) {
+                if (g_crew[i].m_wasWounded) {
                     if (q == 6)
                         m_1358[i]->m_current = 6;
                 } else if (q == 6)
@@ -2569,27 +2569,27 @@ void CPageBarracks::ShowQualIcons2(int q)
     }
     for (int c = 0; c < 12; c++) {
         for (i = g_CrewRanges[c].first; i < g_CrewRanges[c].last; i++) {
-            if (g_Crew[i].id != -1) {
-                if (g_Crew[i].m_patrols != 0) {
-                    if (g_Crew[i].m_grade >= 3) {
+            if (g_crew[i].id != -1) {
+                if (g_crew[i].m_patrols != 0) {
+                    if (g_crew[i].m_grade >= 3) {
                         m_2108[i - 13]->m_current = 0;
                         for (j = 0; j < 4; j++) {
                             if (j == q && crew[i].m_medalIdx[j] != j) {
                                 int n = 0;
                                 for (int k = 0; k < j; k++)
-                                    if (g_Crew[i].m_medalIdx[k] == k)
+                                    if (g_crew[i].m_medalIdx[k] == k)
                                         n++;
                                 if (n == j)
                                     m_2108[i - 13]->m_current = 0xd;
                             }
                         }
                         for (j = 6; j < 9; j++)
-                            if (q + 2 == j && g_Crew[i].m_medalIdx[j] != j)
+                            if (q + 2 == j && g_crew[i].m_medalIdx[j] != j)
                                 m_2108[i - 13]->m_current = 0xd;
 
 
 
-                        if (g_Crew[i].m_wasWounded) {
+                        if (g_crew[i].m_wasWounded) {
                             if (q == 6)
                                 m_2108[i - 13]->m_current = 0xd;
                         } else if (q == 6)
@@ -2600,26 +2600,26 @@ void CPageBarracks::ShowQualIcons2(int q)
                             if (j == q && crew[i].m_medalIdx[j] != j) {
                                 int n = 0;
                                 for (int k = 0; k < j; k++)
-                                    if (g_Crew[i].m_medalIdx[k] == k)
+                                    if (g_crew[i].m_medalIdx[k] == k)
                                         n++;
                                 if (n == j)
                                     m_2108[i - 13]->m_current = 0xe;
                             }
                         }
                         for (j = 6; j < 9; j++)
-                            if (q + 2 == j && g_Crew[i].m_medalIdx[j] != j)
+                            if (q + 2 == j && g_crew[i].m_medalIdx[j] != j)
                                 m_2108[i - 13]->m_current = 0xe;
 
 
 
-                        if (g_Crew[i].m_wasWounded) {
+                        if (g_crew[i].m_wasWounded) {
                             if (q == 6)
                                 m_2108[i - 13]->m_current = 0xe;
                         } else if (q == 6)
                             m_2108[i - 13]->m_current = 2;
                     }
                 } else
-                    m_2108[i - 13]->m_current = g_Crew[i].m_grade >= 3 ? 0 : 2;
+                    m_2108[i - 13]->m_current = g_crew[i].m_grade >= 3 ? 0 : 2;
             }
         }
     }
@@ -2629,7 +2629,7 @@ void CPageBarracks::ShowQualIcons2(int q)
 // FUNCTION: SH3 0x0041b1c0
 void CPageBarracks::ResetCrewIcons()
 {
-    int i; SCrewRec* crew = g_Crew;
+    int i; SCrewRec* crew = g_crew;
     for (i = 0; i < 13; i++)
         if (crew[i].id != -1)
             m_1358[i]->m_current = 0;
@@ -2646,7 +2646,7 @@ void CPageBarracks::ResetCrewIcons()
 // lack the course) and the crew of every category.  (name invented)
 // FUNCTION: SH3 0x0041b260
 void CPageBarracks::ShowCourseIcons(int course)
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
     int i;
     for (i = 0; i < 13; i++) {
         if (crew[i].id != -1) {
@@ -2729,14 +2729,14 @@ void CPageBarracks::UpdateCrewRanges()
 // promoted (m_d0), within the campaign mode's crew limits.  (name from the declaration)
 // FUNCTION: SH3 0x0041b510 (the grade 5 limit test is its own if with its own 0 store: one more item-pointer reference, esi; TU map, seventh pass)
 void CPageBarracks::ShowQualPage()
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
     if (!CareerB()->m_promotions)
         return;
     int i; for (i = 0; i < 13; i++) {
         if (crew[i].id != -1) {
             if (crew[i].m_patrols != 0) {
                 if (crew[i].m_grade < 8) {
-                    if (crew[i].m_exp >= g_56f2f8[crew[i].m_grade + 1] && crew[i].m_prom)
+                    if (crew[i].m_exp >= g_crewExperience[crew[i].m_grade + 1] && crew[i].m_prom)
                         m_1358[i]->m_current = 6;
                     else
                         m_1358[i]->m_current = 0;
@@ -2750,31 +2750,31 @@ void CPageBarracks::ShowQualPage()
         for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
             if (crew[i].id != -1 && crew[i].m_patrols != 0) {
                 if (crew[i].m_grade < 2) {
-                    if (crew[i].m_exp >= g_56f2f8[crew[i].m_grade + 1] && crew[i].m_prom)
+                    if (crew[i].m_exp >= g_crewExperience[crew[i].m_grade + 1] && crew[i].m_prom)
                         m_2108[i - 13]->m_current = 14;
                     else
                         m_2108[i - 13]->m_current = 2;
                 } else if (crew[i].m_grade == 2) {
                     if (i == 30 || i == 31 || i == 32)
                         m_2108[i - 13]->m_current = 2;
-                    else if (g_5fce00 + 1 > g_CrewData.modes[g_CampaignMode].m_nrMaxPO   // SH3A-25 (B, FixPromotionMarks): the minimum test was inverted
-                             || (STAB_FIX(FixPromotionMarks) ? g_5fce04 - 1 < g_CrewData.modes[g_CampaignMode].m_nrMinSeamen
-                                                             : g_5fce04 - 1 > g_CrewData.modes[g_CampaignMode].m_nrMinSeamen))
+                    else if (g_nPettyOfficers + 1 > g_submarineCfg[g_CampaignMode].m_nrMaxPO   // SH3A-25 (B, FixPromotionMarks): the minimum test was inverted
+                             || (STAB_FIX(FixPromotionMarks) ? g_nSeamen - 1 < g_submarineCfg[g_CampaignMode].m_nrMinSeamen
+                                                             : g_nSeamen - 1 > g_submarineCfg[g_CampaignMode].m_nrMinSeamen))
                         m_2108[i - 13]->m_current = 2;
-                    else if (crew[i].m_exp >= g_56f2f8[crew[i].m_grade + 1] && crew[i].m_prom)
+                    else if (crew[i].m_exp >= g_crewExperience[crew[i].m_grade + 1] && crew[i].m_prom)
                         m_2108[i - 13]->m_current = 14;
                     else
                         m_2108[i - 13]->m_current = 2;
                 } else if (crew[i].m_grade < 5) {
-                    if (crew[i].m_exp >= g_56f2f8[crew[i].m_grade + 1] && crew[i].m_prom)
+                    if (crew[i].m_exp >= g_crewExperience[crew[i].m_grade + 1] && crew[i].m_prom)
                         m_2108[i - 13]->m_current = 13;
                     else
                         m_2108[i - 13]->m_current = 0;
                 } else if (crew[i].m_grade == 5) {
-                    if ((STAB_FIX(FixPromotionMarks) ? g_5fce00 - 1 >= g_CrewData.modes[g_CampaignMode].m_nrMinPO   // SH3A-25 (B, FixPromotionMarks): NrMinPO, not NrMinOff inverted
-                                                     : g_5fce00 - 1 <= g_CrewData.modes[g_CampaignMode].m_nrMinOff)
-                        && g_5fcdfc + 1 <= g_CrewData.modes[g_CampaignMode].m_nrMaxOff) {
-                        if (crew[i].m_exp >= g_56f2f8[crew[i].m_grade + 1] && crew[i].m_prom)
+                    if ((STAB_FIX(FixPromotionMarks) ? g_nPettyOfficers - 1 >= g_submarineCfg[g_CampaignMode].m_nrMinPO   // SH3A-25 (B, FixPromotionMarks): NrMinPO, not NrMinOff inverted
+                                                     : g_nPettyOfficers - 1 <= g_submarineCfg[g_CampaignMode].m_nrMinOff)
+                        && g_nOfficers + 1 <= g_submarineCfg[g_CampaignMode].m_nrMaxOff) {
+                        if (crew[i].m_exp >= g_crewExperience[crew[i].m_grade + 1] && crew[i].m_prom)
                             m_2108[i - 13]->m_current = 13;
                         else
                             m_2108[i - 13]->m_current = 0;
@@ -2857,7 +2857,7 @@ void CPageBarracks::GetCrewTarget(int cat, int* out)
 // FUNCTION: SH3 0x0041bce0
 bool CPageBarracks::HasTarget(int i, int cat)
 {
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     int g = crew[i].m_grade;
     if (g >= 3 && g < 6 && crew[i].m_nQual != 0) {
         int t[3];
@@ -2869,7 +2869,7 @@ bool CPageBarracks::HasTarget(int i, int cat)
     return false;
 }
 
-// The specialisation bonus of an officer: *out = g_56f220[grade] when one of his
+// The specialisation bonus of an officer: *out = g_crewQualEffect[grade] when one of his
 // specialisations is t[0] (or, with one == 0, any of t[0..2]).  TargetBonuses stores it per
 // officer grade (8 -> out[0], 7 -> out[1], 6 -> out[2]); GetSkill applies the first bonus > 1.
 // FUNCTION: SH3 0x0041bd40
@@ -2877,14 +2877,14 @@ void CPageBarracks::TargetBonus(int i, int one, int* t, float* out)
 {
     int k;
     if (one != 0) {
-        for (k = 0; k < g_Crew[i].m_nQual; k++)
-            if (g_Crew[i].m_qual[k] == t[0])
-                *out = g_56f220[g_Crew[i].m_grade];
+        for (k = 0; k < g_crew[i].m_nQual; k++)
+            if (g_crew[i].m_qual[k] == t[0])
+                *out = g_crewQualEffect[g_crew[i].m_grade];
     } else {
-        for (k = 0; k < g_Crew[i].m_nQual; k++) {
-            int v = g_Crew[i].m_qual[k];
+        for (k = 0; k < g_crew[i].m_nQual; k++) {
+            int v = g_crew[i].m_qual[k];
             if (v == t[0] || v == t[1] || v == t[2])
-                *out = g_56f220[g_Crew[i].m_grade];
+                *out = g_crewQualEffect[g_crew[i].m_grade];
         }
     }
 }
@@ -2892,7 +2892,7 @@ void CPageBarracks::TargetBonus(int i, int one, int* t, float* out)
 // FUNCTION: SH3 0x0041be00
 void CPageBarracks::TargetBonuses(int i, float* out, int cat)
 {
-    SCrewRec* crew = g_Crew; if (crew[i].m_nQual != 0) {
+    SCrewRec* crew = g_crew; if (crew[i].m_nQual != 0) {
         int t[3];
         t[0] = 0;
         t[1] = 0;
@@ -2912,17 +2912,17 @@ void CPageBarracks::TargetBonuses(int i, float* out, int cat)
 // FUNCTION: SH3 0x0041bea0
 void CPageBarracks::UpdateRestMark(int i, float unused)
 {
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
 
-    float morale = g_56f16c[crew[i].m_grade];
+    float morale = g_crewMoraleMax[crew[i].m_grade];
     if (crew[i].m_medalIdx[2] == 2 || crew[i].m_medalIdx[3] == 3) {
         morale = 1.0f;
         crew[i].m_morale = 1.0f;
     }
-    float fat = g_56f1b4[crew[i].m_grade];
+    float fat = g_crewFatigueMax[crew[i].m_grade];
     if (crew[i].m_medalIdx[8] == 8)
         fat *= 1.0f - CareerB()->m_decreaseFatigueMax;
-    float low = g_56f148[crew[i].m_grade];
+    float low = g_crewMoraleMin[crew[i].m_grade];
     if (crew[i].m_medalIdx[7] == 7)
         low *= CareerB()->m_increaseMoraleMin + 1.0f;
     // A3-G1-16 (B): the floor plus a tenth (mirror of fat * 0.9); the range width is below the floor for grades 3..8.
@@ -2945,7 +2945,7 @@ void CPageBarracks::UpdateRestMark(int i, float unused)
 // FUNCTION: SH3 0x0041bfb0
 void CPageBarracks::ClearMark(int i)
 {
-    g_Crew[i].m_ac = false;
+    g_crew[i].m_ac = false;
     if (i < 13) {
         m_138c[i]->m_state = 0;
         return;
@@ -2955,24 +2955,24 @@ void CPageBarracks::ClearMark(int i)
 
 // Effectiveness of one fit crew member (0..1 before bonus):
 //   (1 - (1 - F[g]) * fatigue) * ((1 - M[g]) * morale + M[g])
-// with F = g_56f1fc and M = g_56f1d8 per grade g (the weight of fatigue and morale), times the
-// grade's specialisation bonus g_56f220[g] when HasTarget(i, cat).  0 for an empty or hurt record.
+// with F = g_crewCoefFatigue and M = g_crewCoefMorale per grade g (the weight of fatigue and morale), times the
+// grade's specialisation bonus g_crewQualEffect[g] when HasTarget(i, cat).  0 for an empty or hurt record.
 // FUNCTION: SH3 0x0041bff0
 float CPageBarracks::CrewSkill(int i, int cat)
 {
     float v = 0.0f;
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     if (crew[i].id != -1 && crew[i].m_healthStatus == 0) {
 
-        v = (1.0f - (1.0f - g_56f1fc[crew[i].m_grade]) * crew[i].m_fatigue) * ((1.0f - g_56f1d8[crew[i].m_grade]) * crew[i].m_morale + g_56f1d8[crew[i].m_grade]);
+        v = (1.0f - (1.0f - g_crewCoefFatigue[crew[i].m_grade]) * crew[i].m_fatigue) * ((1.0f - g_crewCoefMorale[crew[i].m_grade]) * crew[i].m_morale + g_crewCoefMorale[crew[i].m_grade]);
         if (HasTarget(i, cat))
-            v *= g_56f220[crew[i].m_grade];
+            v *= g_crewQualEffect[crew[i].m_grade];
     }
     return v;
 }
 
 // Skill level (0, 0.33, 0.66, 1) of the single crew post k (0, 1) of category 1, against the
-// quota thresholds for one man (g_56f064 / g_56f098 / g_56f0cc at the row whose g_56f030 is 1).
+// quota thresholds for one man (g_compInterval1 / g_compInterval2 / g_compInterval3 at the row whose g_compNumberOfCrew is 1).
 // GetSkill stores the two values in the career (+0x6c).  (name invented)
 // FUNCTION: SH3 0x0041c070
 float CPageBarracks::SonarSkill(int k)
@@ -2980,14 +2980,14 @@ float CPageBarracks::SonarSkill(int k)
     float v = CrewSkill(g_CrewRanges[1].first + k, 1);
     int j;
     for (j = 11; j < 13; j++)
-        if (g_56f030[j] == 1)
+        if (g_compNumberOfCrew[j] == 1)
             break;
-    if (!(v < g_56f064[j])) {
-        if (v < g_56f098[j])
+    if (!(v < g_compInterval1[j])) {
+        if (v < g_compInterval2[j])
             return 0.33f;
-        if (v < g_56f0cc[j])
+        if (v < g_compInterval3[j])
             return 0.66f;
-        if (v >= g_56f0cc[j])
+        if (v >= g_compInterval3[j])
             return 1.0f;
     }
     return 0.0f;
@@ -2997,16 +2997,16 @@ __forceinline bool CPageBarracks::HasQualAt(int r)
 {
     if (!CareerB()->m_1fea64)
         return false;
-    if (g_Crew[r].m_prom && m_1354 == 0)
+    if (g_crew[r].m_prom && m_1354 == 0)
         return true;
     int k = m_3d4;
     if (k != -1 && m_1354 == 1) {
         if (k >= 4)
             k += 2;
-        if (g_Crew[r].m_medal[k])
+        if (g_crew[r].m_medal[k])
             return true;
     }
-    if (m_3d8 != -1 && m_1354 == 2 && g_Crew[r].m_qualFlag[m_3d8])
+    if (m_3d8 != -1 && m_1354 == 2 && g_crew[r].m_qualFlag[m_3d8])
         return true;
     return false;
 }
@@ -3060,24 +3060,24 @@ float CPageBarracks::RadioSkill(int k)
     }
     int j;
     for (j = 11; j < 13; j++)
-        if (g_56f030[j] == n)
+        if (g_compNumberOfCrew[j] == n)
             break;
-    if (v < g_56f064[j])
+    if (v < g_compInterval1[j])
         return 0.0f;
-    if (v < g_56f098[j])
+    if (v < g_compInterval2[j])
         return 0.33f;
-    if (v < g_56f0cc[j])
+    if (v < g_compInterval3[j])
         return 0.66f;
-    if (v >= g_56f0cc[j])
+    if (v >= g_compInterval3[j])
         return 1.0f;
     return 0.0f;
 }
 
 // The skill value of a crew member (morale and fatigue against the grade tables).
-#define PB_SKILL(r) ((1.0f - (1.0f - g_56f1fc[(r).m_grade]) * (r).m_fatigue) * ((1.0f - g_56f1d8[(r).m_grade]) * (r).m_morale + g_56f1d8[(r).m_grade]))
+#define PB_SKILL(r) ((1.0f - (1.0f - g_crewCoefFatigue[(r).m_grade]) * (r).m_fatigue) * ((1.0f - g_crewCoefMorale[(r).m_grade]) * (r).m_morale + g_crewCoefMorale[(r).m_grade]))
 // Clears the rest mark of crew member i (ClearMark's body, written out where the original has it inline).
 #define PB_CLEARMARK(i) \
-    { g_Crew[i].m_ac = false; if ((i) < 13) m_138c[i]->m_state = 0; else m_22b8[(i) - 13]->m_state = 0; }
+    { g_crew[i].m_ac = false; if ((i) < 13) m_138c[i]->m_state = 0; else m_22b8[(i) - 13]->m_state = 0; }
 // Multiplies sum by the first target bonus above 1.
 #define PB_APPLYBONUS(sum, b) \
     { if ((b)[0] > 1.0f) sum *= (b)[0]; else if ((b)[1] > 1.0f) sum *= (b)[1]; else if ((b)[2] > 1.0f) sum *= (b)[2]; }
@@ -3089,7 +3089,7 @@ float CPageBarracks::RadioSkill(int k)
 // posts the "low skill" log messages of the watch (categories 3 and 4).  (name from the declaration)
 // FUNCTION: SH3 0x0041c310 (one PB_APPLYBONUS after the officer chain; per-arm `sum +=` in the crew loop; crew alias in the cat 2 loop and the cat 3-8 branch; TU map, eighth pass)
 float CPageBarracks::GetSkill(int cat, float* value)
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
     if (m_38[cat] >= 0.99f || m_68[cat] >= 0.99f) {
         *value = 0.0f;
         return 0.0f;
@@ -3109,20 +3109,20 @@ float CPageBarracks::GetSkill(int cat, float* value)
     }
     int i;
     for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
-        if (g_Crew[i].id != -1) {
-            if (g_Crew[i].m_healthStatus == 0) {
-                float v = PB_SKILL(g_Crew[i]);
+        if (g_crew[i].id != -1) {
+            if (g_crew[i].m_healthStatus == 0) {
+                float v = PB_SKILL(g_crew[i]);
                 UpdateRestMark(i, v);
                 if (HasTarget(i, cat))
-                    sum += v * g_56f220[g_Crew[i].m_grade];
+                    sum += v * g_crewQualEffect[g_crew[i].m_grade];
                 else sum += v;
             } else
                 PB_CLEARMARK(i)
         }
     }
-    if (cat < 2 && g_Crew[cat].id != -1) {
-        if (g_Crew[cat].m_healthStatus == 0) {
-            float v = PB_SKILL(g_Crew[cat]);
+    if (cat < 2 && g_crew[cat].id != -1) {
+        if (g_crew[cat].m_healthStatus == 0) {
+            float v = PB_SKILL(g_crew[cat]);
             UpdateRestMark(cat, v);
             sum += v;
             TargetBonuses(cat, bonus, cat);
@@ -3148,17 +3148,17 @@ float CPageBarracks::GetSkill(int cat, float* value)
             TargetBonuses(cat + 2, bonus, cat);
         } else
             ClearMark(cat + 2);
-    } else if ((cat == 9 || cat == 10) && g_Crew[0].id != -1) {
-        if (g_Crew[0].m_healthStatus == 0) {
-            float v = PB_SKILL(g_Crew[0]);
+    } else if ((cat == 9 || cat == 10) && g_crew[0].id != -1) {
+        if (g_crew[0].m_healthStatus == 0) {
+            float v = PB_SKILL(g_crew[0]);
             UpdateRestMark(0, v);
             sum += v;
             TargetBonuses(0, bonus, cat);
         } else
             PB_CLEARMARK(0)
-    } else if (cat == 11 && g_Crew[11].id != -1) {
-        if (g_Crew[11].m_healthStatus == 0) {
-            float v = PB_SKILL(g_Crew[11]);
+    } else if (cat == 11 && g_crew[11].id != -1) {
+        if (g_crew[11].m_healthStatus == 0) {
+            float v = PB_SKILL(g_crew[11]);
             UpdateRestMark(11, v);
             sum += v;
             TargetBonuses(11, bonus, 11);
@@ -3173,9 +3173,9 @@ float CPageBarracks::GetSkill(int cat, float* value)
         int q = g_CrewQuota[g_CampaignMode].cat[cat].count;
         int j;
         for (j = 0; j < 12; j++)
-            if (g_56f030[j] == q)
+            if (g_compNumberOfCrew[j] == q)
                 break;
-        if (sum < g_56f064[j]) {
+        if (sum < g_compInterval1[j]) {
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                 if (CareerUnitB()
                     && CareerUnitB()->m_pRecs[0].m_pOwner == &CareerUnitB()->m_300
@@ -3194,21 +3194,21 @@ float CPageBarracks::GetSkill(int cat, float* value)
                     CareerB()->PostLogMessage(m_35dc, 0, g_pGame->m_sim, 0, false, 0);
                 }
             }
-            *value = sum / g_56f0cc[j];
+            *value = sum / g_compInterval3[j];
             return 0.0f;
         }
         if (cat == 3)
             m_370b = true;
         else if (cat == 4)
             m_370a = true;
-        *value = sum / g_56f0cc[j];
+        *value = sum / g_compInterval3[j];
         if (*value >= 1.0f)
             *value = 1.0f;
-        if (sum < g_56f098[j])
+        if (sum < g_compInterval2[j])
             return 0.33f;
-        if (sum < g_56f0cc[j])
+        if (sum < g_compInterval3[j])
             return 0.66f;
-        if (sum >= g_56f0cc[j])
+        if (sum >= g_compInterval3[j])
             return 1.0f;
         *value = 0.0f; return 0.0f;     // its own copy: cl cross-jumps it into the final one below
     }
@@ -3323,12 +3323,12 @@ void CPageBarracks::ShowCrewDetails(SCrewRec* r, int frame, bool officer, bool p
     m_1160->m_state = m_1164->m_state;
     m_a40->m_state = officer == 0;
     m_a3c->m_state = m_a40->m_state;
-    float v = r->m_hitPoints / g_56f244[8];
+    float v = r->m_hitPoints / g_crewHp[8];
     if (v > 1.0f)
         v = 1.0f;
     m_3f0->m_value = v;
-    m_3f4->m_value = r->m_exp / g_56f2f8[r->m_grade == 8 ? 8 : r->m_grade + 1] > 1.0f
-        ? 1.0f : r->m_exp / g_56f2f8[r->m_grade == 8 ? 8 : r->m_grade + 1];
+    m_3f4->m_value = r->m_exp / g_crewExperience[r->m_grade == 8 ? 8 : r->m_grade + 1] > 1.0f
+        ? 1.0f : r->m_exp / g_crewExperience[r->m_grade == 8 ? 8 : r->m_grade + 1];
     m_1168->m_value = r->m_morale;
     m_116c->m_value = 1.0f - r->m_fatigue;
     if (!officer) {
@@ -3362,7 +3362,7 @@ void CPageBarracks::ShowCrewDetails(SCrewRec* r, int frame, bool officer, bool p
         m_1154->m_state = 0;
         m_10f0[2]->m_state = 0;
     }
-    sprintf(m_1170, "%0.f / %0.f", r->m_exp, g_56f2f8[r->m_grade == 8 ? 8 : r->m_grade + 1]);
+    sprintf(m_1170, "%0.f / %0.f", r->m_exp, g_crewExperience[r->m_grade == 8 ? 8 : r->m_grade + 1]);
     m_1144->MenuText::SetText(m_1170);
     m_1144->m_w = 100.0f;
     sprintf(m_11a2, "%d", r->m_patrols);
@@ -3508,17 +3508,17 @@ void CPageBarracks::ShowPoolRange(int n, int a, int mode)
 // FUNCTION: SH3 0x0041d7c0 (pin pass: MATCH with PB_UO_PINS on the brace line; without it ebx/edx are swapped for m_1358[i] and kind*2+1)
 void CPageBarracks::UpdateOfficer(int i)
 { PB_UO_PINS 
-    if (g_Crew[i].id != -1) {
+    if (g_crew[i].id != -1) {
         m_1358[i]->m_state = 1;
         m_1358[i]->m_barFrame = 2;
-        int v = g_Crew[i].m_healthStatus * 2;
+        int v = g_crew[i].m_healthStatus * 2;
         MenuStatBmpArray* b = m_1358[i];
         if (b->m_current != v + 1 || m_133c == -1) {
             if (HasQualAt(i))
                 v = 6;
             m_1358[i]->m_current = v;
         }
-        m_138c[i]->m_state = g_Crew[i].m_ac ? 1 : 0;
+        m_138c[i]->m_state = g_crew[i].m_ac ? 1 : 0;
     } else {
         if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()
             && (g_pGame->m_sim->m_gameInfo->m_1da484 || i != 0))
@@ -3530,19 +3530,19 @@ void CPageBarracks::UpdateOfficer(int i)
 }
 
 // Takes crew member i out of service for good: kind 2, morale and fatigue 0, m_a0 = -1, rest
-// mark cleared, the counter m_2c (mirrored in g_5fd310) incremented, and his 3D figure detached
+// mark cleared, the counter m_2c (mirrored in g_crewLostCount) incremented, and his 3D figure detached
 // from the boat's dummy slots (command room CH slots for category 2, RA slots for category 1,
 // the UZO / deck slots for categories 0, 9, 10).  Most likely the "killed" path (inferred).
 // FUNCTION: SH3 0x0041d950
 void CPageBarracks::RefreshCrew(int i)
 {
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     crew[i].m_hitPoints = -1.0f;
     crew[i].m_healthStatus = 2;
     crew[i].m_fatigue = 0;
     crew[i].m_morale = 0;
     crew[i].m_ac = false;
-    g_5fd310 = ++m_2c;
+    g_crewLostCount = ++m_2c;
     int k;
     if (crew[i].id == 2)
         for (k = 0; k < 6; k++)
@@ -3560,15 +3560,15 @@ void CPageBarracks::RefreshCrew(int i)
 }
 
 // Loses crew member i outright (RefreshCrew) unless he is already lost (health m_a0 < 0); a
-// wounded member (m_a0 exactly 0) also leaves the wounded counter m_28 / g_5fd30c.
+// wounded member (m_a0 exactly 0) also leaves the wounded counter m_28 / g_crewWoundedCount.
 // FUNCTION: SH3 0x0041da30
 void CPageBarracks::RefreshCrewIfDue(int i)
 {
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     if (crew[i].id != -1) {
         if (STAB_FIX(FixWoundedCounter)) {   // A3-G1-15 (B): a wounded man (kind 1) leaves the wounded counter whatever his health; a healing one has m_a0 >= 1
             if (crew[i].m_healthStatus == 1) {
-                g_5fd30c = --m_28;
+                g_crewWoundedCount = --m_28;
                 RefreshCrew(i);
             } else if (crew[i].m_healthStatus != 2 && crew[i].m_hitPoints >= 0.0f)
                 RefreshCrew(i);
@@ -3577,7 +3577,7 @@ void CPageBarracks::RefreshCrewIfDue(int i)
         if (crew[i].m_hitPoints > 0.0f)
             RefreshCrew(i);
         else if (crew[i].m_hitPoints == 0.0f) {
-            g_5fd30c = --m_28;
+            g_crewWoundedCount = --m_28;
             RefreshCrew(i);
         }
     }
@@ -3860,10 +3860,10 @@ void CPageBarracks::SetGaugeBar(float v, int* frame, int k, bool officer)
 void CPageBarracks::UpdateCategoryIcon(int cat)
 {
     for (int i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
-        SCrewRec* r = &g_Crew[i];
+        SCrewRec* r = &g_crew[i];
         if (r->id != -1 && r->m_healthStatus == 0) {
-            r->m_morale = g_56f100[r->m_grade] + r->m_morale;
-            float cap = g_56f16c[r->m_grade];
+            r->m_morale = g_crewMoraleStep[r->m_grade] + r->m_morale;
+            float cap = g_crewMoraleMax[r->m_grade];
             if (r->m_medalIdx[2] == 2 || r->m_medalIdx[3] == 3) {
                 r->m_morale = 1.0f;
                 cap = 1.0f;
@@ -3872,10 +3872,10 @@ void CPageBarracks::UpdateCategoryIcon(int cat)
                 r->m_morale = cap;
         }
     }
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     if (crew[cat + 2].id != -1 && crew[cat + 2].m_healthStatus == 0) {
-        crew[cat + 2].m_morale = g_56f100[crew[cat + 2].m_grade] + crew[cat + 2].m_morale;
-        float cap = g_56f16c[crew[cat + 2].m_grade];
+        crew[cat + 2].m_morale = g_crewMoraleStep[crew[cat + 2].m_grade] + crew[cat + 2].m_morale;
+        float cap = g_crewMoraleMax[crew[cat + 2].m_grade];
         if (crew[cat + 2].m_medalIdx[2] == 2 || crew[cat + 2].m_medalIdx[3] == 3) {
             crew[cat + 2].m_morale = 1.0f;
             cap = 1.0f;
@@ -3928,7 +3928,7 @@ void CPageBarracks::UpdateComponentFlags(int cat)
     int k = g_CrewRanges[cat].first;
     int end = g_CrewRanges[cat].last;
     for (; k < end; k++) {
-        if (g_Crew[k].id != -1 && g_Crew[k].m_healthStatus == 0) {
+        if (g_crew[k].id != -1 && g_crew[k].m_healthStatus == 0) {
             if (cat == 9)
                 SetComponentsFlag0(CareerUnitB());
             else
@@ -3985,7 +3985,7 @@ void ResetFigure(SBarracksFigure* f, int i, int unused)
 }
 
 // Fills the attributes of recruit figure i: a specialisations (b, c), renown d, experience e,
-// m_30 from the grade table g_56f244, morale g, fatigue h, m_58 = k.
+// m_30 from the grade table g_crewHp, morale g, fatigue h, m_58 = k.
 // FUNCTION: SH3 0x0041e760 (written f[i].x at every access: a pointer local gives imul esi / add esi instead of imul eax / lea esi,[eax+edx])
 void InitFigure(SBarracksFigure* f, int i, int a, int b, int c, float d, int e, float unused, float g, float h, int k)
 {
@@ -4000,7 +4000,7 @@ void InitFigure(SBarracksFigure* f, int i, int a, int b, int c, float d, int e, 
     f[i].m_34 = d;
     f[i].m_38 = e;
     ResetFigure(f, i, f[i].m_8);
-    f[i].m_30 = g_56f244[f[i].m_8];
+    f[i].m_30 = g_crewHp[f[i].m_8];
     f[i].m_10 = g;
     f[i].m_14 = h;
     f[i].m_58 = k;
@@ -4023,7 +4023,7 @@ void MatchFigureName(SBarracksFigure* f, int last, int* frame, int i, int mode)
     switch (mode) {
     case 0:
         for (mode = 0; mode < 13; mode++) {
-            SCrewRec* crew = g_Crew;
+            SCrewRec* crew = g_crew;
             if (crew[mode].id != -1 && strstr(crew[mode].name, g_CrewFirstNames[*frame])
                 && strstr(crew[mode].name, g_CrewSurnamesA[last]))
                 RandomFigureFrame(f, frame, i, &mode);
@@ -4031,7 +4031,7 @@ void MatchFigureName(SBarracksFigure* f, int last, int* frame, int i, int mode)
         break;
     case 1:
         for (mode = 13; mode < 121; mode++) {
-            SCrewRec* crew = g_Crew;
+            SCrewRec* crew = g_crew;
             if (crew[mode].id != -1 && strstr(crew[mode].name, g_CrewFirstNames[*frame])
                 && strstr(crew[mode].name, g_CrewSurnamesB[last]))
                 RandomFigureFrame(f, frame, i, &mode);
@@ -4039,7 +4039,7 @@ void MatchFigureName(SBarracksFigure* f, int last, int* frame, int i, int mode)
         break;
     case 2:
         for (mode = 13; mode < 121; mode++) {
-            SCrewRec* crew = g_Crew;
+            SCrewRec* crew = g_crew;
             if (crew[mode].id != -1 && strstr(crew[mode].name, g_CrewFirstNames[*frame])
                 && strstr(crew[mode].name, g_CrewSurnamesC[last]))
                 RandomFigureFrame(f, frame, i, &mode);
@@ -4180,7 +4180,7 @@ void CPageBarracks::ShowCrewPage()
         f[0].m_34 = 500.0f;
         f[0].m_38 = 500;
         ResetFigure(f, 0, g);
-        f[0].m_30 = g_56f244[f[0].m_8];
+        f[0].m_30 = g_crewHp[f[0].m_8];
         f[0].m_10 = 0.8f;
         f[0].m_14 = 0;
         f[0].m_58 = (int)RandomFloatInl(1.0f, 9.2f);
@@ -4195,7 +4195,7 @@ void CPageBarracks::ShowCrewPage()
         f[0].m_34 = 400.0f;
         f[0].m_38 = 400;
         ResetFigure(f, 0, g);
-        f[0].m_30 = g_56f244[f[0].m_8];
+        f[0].m_30 = g_crewHp[f[0].m_8];
         f[0].m_10 = 0.8f;
         f[0].m_14 = 0;
         f[0].m_58 = (int)RandomFloatInl(1.0f, 9.2f);
@@ -4223,7 +4223,7 @@ void CPageBarracks::ShowCrewPage()
             f[i].m_34 = 400.0f;
             f[i].m_38 = 400;
             ResetFigureInl(f, i);
-            f[i].m_30 = g_56f244[7];
+            f[i].m_30 = g_crewHp[7];
             f[i].m_10 = 0.8f;
             f[i].m_14 = 0;
             f[i].m_58 = (int)RandomFloatInl(1.0f, 9.2f);
@@ -4236,7 +4236,7 @@ void CPageBarracks::ShowCrewPage()
             f[i].m_34 = 0.0f;
             f[i].m_38 = 300;
             ResetFigureInl(f, i);
-            f[i].m_30 = g_56f244[6];
+            f[i].m_30 = g_crewHp[6];
             f[i].m_10 = 0.8f;
             f[i].m_14 = 0;
             f[i].m_58 = (int)RandomFloatInl(1.0f, 9.2f);
@@ -4271,7 +4271,7 @@ void CPageBarracks::ShowCrewPage()
     f[0].m_34 = 200.0f;
     f[0].m_38 = 200;
     ResetFigure(f, 0, 5);
-    f[0].m_30 = g_56f244[f[0].m_8];
+    f[0].m_30 = g_crewHp[f[0].m_8];
     f[0].m_10 = 0.7f;
     f[0].m_14 = 0;
     f[0].m_58 = (int)fa;
@@ -4308,7 +4308,7 @@ void CPageBarracks::ShowCrewPage()
             f[i].m_34 = 200.0f;
             f[i].m_38 = 200;
             ResetFigureInl(f, i);
-            f[i].m_30 = g_56f244[5];
+            f[i].m_30 = g_crewHp[5];
             f[i].m_10 = 0.7f;
             f[i].m_14 = 0;
             f[i].m_58 = (int)fa;
@@ -4321,7 +4321,7 @@ void CPageBarracks::ShowCrewPage()
                 f[i].m_34 = 150.0f;
                 f[i].m_38 = 150;
                 ResetFigureInl(f, i);
-                f[i].m_30 = g_56f244[4];
+                f[i].m_30 = g_crewHp[4];
                 f[i].m_10 = 0.7f;
                 f[i].m_14 = 0;
                 f[i].m_58 = (int)RandomFloatInl(1.0f, 9.2f);
@@ -4332,7 +4332,7 @@ void CPageBarracks::ShowCrewPage()
                 f[i].m_34 = 0.0f;
                 f[i].m_38 = 100;
                 ResetFigureInl(f, i);
-                f[i].m_30 = g_56f244[3];
+                f[i].m_30 = g_crewHp[3];
                 f[i].m_10 = 0.7f;
                 f[i].m_14 = 0;
                 f[i].m_58 = (int)RandomFloatInl(1.0f, 9.2f);
@@ -4376,7 +4376,7 @@ void CPageBarracks::ShowCrewPage()
             f[i].m_34 = 20.0f;
             f[i].m_38 = 20;
             ResetFigure(f, i, 1);
-            f[i].m_30 = g_56f244[f[i].m_8];
+            f[i].m_30 = g_crewHp[f[i].m_8];
             f[i].m_10 = 0.6f;
             f[i].m_14 = 0;
             f[i].m_58 = (int)RandomFloatInl(1.0f, 9.2f);
@@ -4387,7 +4387,7 @@ void CPageBarracks::ShowCrewPage()
             f[i].m_34 = 0.0f;
             f[i].m_38 = 0;
             ResetFigure(f, i, 0);
-            f[i].m_30 = g_56f244[f[i].m_8];
+            f[i].m_30 = g_crewHp[f[i].m_8];
             f[i].m_10 = 0.6f;
             f[i].m_14 = 0;
             f[i].m_58 = (int)RandomFloatInl(1.0f, 9.2f);
@@ -4433,8 +4433,8 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
     m_288c = 0; STAB_DO(m_2624 = 0)   // SH3A-45: never initialised (a negative heap value gave one morale jump)
     m_30c = 545.0f;
     m_310 = 280.0f;
-    g_5fd310 = 0;
-    g_5fd30c = 0;
+    g_crewLostCount = 0;
+    g_crewWoundedCount = 0;
     m_30 = 0;
     m_34 = 0;
     m_380 = -1;
@@ -5147,8 +5147,8 @@ void CPageBarracks::SetQualification(int a, int b)
 void CPageBarracks::MoveToCareer(int idx)
 {
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
-    bool high = g_Crew[idx + 13].m_grade >= 3;
-    SCrewRec* r = &g_Crew[idx];
+    bool high = g_crew[idx + 13].m_grade >= 3;
+    SCrewRec* r = &g_crew[idx];
     int pos = FindCareerCrew(idx, high);
     int i, k;
     if (high) {
@@ -5167,7 +5167,7 @@ void CPageBarracks::MoveToCareer(int idx)
         k = idx + 13;
         p->e[32 + pos] = r[13];
         p->e[32 + pos].id = -1;
-        g_5fce00--;
+        g_nPettyOfficers--;
         SetQualification(pos, p->nA);
     } else {
         int n = ++p->nB;
@@ -5183,15 +5183,15 @@ void CPageBarracks::MoveToCareer(int idx)
         k = idx + 13;
         p->e[62 + pos] = r[13];
         p->e[62 + pos].id = -1;
-        g_5fce04--;
+        g_nSeamen--;
         SetQualification(pos, p->nB);
     }
     int count, cat;
     int last = GetCategoryUsed(idx, &count, &cat);
     if (IsSpecialSlotKind(cat)) {
         for (i = k; i <= last - 1; i++)
-            g_Crew[i] = g_Crew[i + 1];
-        g_Crew[count + idx + 12].id = -1;
+            g_crew[i] = g_crew[i + 1];
+        g_crew[count + idx + 12].id = -1;
         m_2108[count + idx - 1]->m_current = 12;
     } else {
         m_2108[idx]->m_current = 12;
@@ -5203,13 +5203,13 @@ void CPageBarracks::MoveToCareer(int idx)
 
 // Returns the selected officer (m_133c) to the pool's officer list (at most 32 candidates),
 // sorted in by grade and renown, with his face and icon materials; the slider is updated.
-// (g_5fcdfc-- after the record copy: the records and g_nOfficers are one object, the pools are a separate one, so the store stays after the rep movsd)
+// (g_nOfficers-- after the record copy: the records and g_nOfficers are one object, the pools are a separate one, so the store stays after the rep movsd)
 // FUNCTION: SH3 0x00426300
 void CPageBarracks::ReturnOfficer()
 {
     MenuMaterial* tmp[7];
     char buf[256];
-    int m_grade = g_Crew[m_133c].m_grade;
+    int m_grade = g_crew[m_133c].m_grade;
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
     // SH3A-44 (B, FixReturnOfficerFull): the "pool full" refusal came after the officer had left his post
     // (id = -1, post icon shown empty) without reaching the pool; refuse first, he stays at his post
@@ -5217,12 +5217,12 @@ void CPageBarracks::ReturnOfficer()
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x67));
         return;
     }
-    g_Crew[m_133c].id = -1;
+    g_crew[m_133c].id = -1;
     int pos;
     for (pos = 0; pos < p->m_0; pos++) {
         if (p->e[pos].m_grade < m_grade)
             break;
-        if (p->e[pos].m_grade == m_grade && p->e[pos].m_renown <= g_Crew[m_133c].m_renown)
+        if (p->e[pos].m_grade == m_grade && p->e[pos].m_renown <= g_crew[m_133c].m_renown)
             break;
     }
     m_1d38[m_133c]->m_state = 1;
@@ -5245,8 +5245,8 @@ void CPageBarracks::ReturnOfficer()
     m_89c[pos] = m_91c[m_133c];
     sprintf(buf, "DATA/Menu/Data/ofaces/%s.tga", g_OfficerFaces[STAB_SEL(StabClamp(m_89c[pos], 0, 51), m_89c[pos])]);   // SH3A-46
     m_1160->SetBitmapChecked(m_89c[pos], buf, 1, 9, 0xfffffffe, 0.0f, 0.0f, 1.0f, 0.625f);
-    g_CrewPools[g_CrewPoolSel].e[pos] = g_Crew[m_133c];
-    g_5fcdfc--;
+    g_CrewPools[g_CrewPoolSel].e[pos] = g_crew[m_133c];
+    g_nOfficers--;
     for (j = 0; j < 7; j++) {
         m_614[pos]->m_mats[j] = m_1358[m_133c]->m_mats[j];
         m_1358[m_133c]->m_mats[j] = tmp[j];
@@ -5289,7 +5289,7 @@ void CPageBarracks::ReturnOfficer()
 
 // Hires the selected officer candidate (pool entry m_744) into officer post k: the record is
 // copied, its category set (MapRankIndex), the officer count raised and the candidate's renown
-// paid from the player's renown g_5f5fac; the pool list closes up.
+// paid from the player's renown g_PlayerRenown; the pool list closes up.
 // FUNCTION: SH3 0x004268d0
 void CPageBarracks::HireOfficer(int k)
 {
@@ -5302,13 +5302,13 @@ void CPageBarracks::HireOfficer(int k)
     }
     m_1358[k]->MoveTo(m_1d6c[g_CampaignMode * 13 + k], m_1e3c[g_CampaignMode * 13 + k], 32.0f, 40.0f, 0.0f);
     m_1348++;
-    g_Crew[k] = g_CrewPools[g_CrewPoolSel].e[m_744];
-    g_Crew[k].id = MapRankIndex(k);
-    g_5fcdfc++;
-    g_5f5fac -= g_CrewPools[g_CrewPoolSel].e[m_744].m_renown;
+    g_crew[k] = g_CrewPools[g_CrewPoolSel].e[m_744];
+    g_crew[k].id = MapRankIndex(k);
+    g_nOfficers++;
+    g_PlayerRenown -= g_CrewPools[g_CrewPoolSel].e[m_744].m_renown;
     m_1d38[k]->m_state = 0;
     m_91c[k] = m_89c[m_744];
-    g_Crew[k].m_index = m_91c[k];
+    g_crew[k].m_index = m_91c[k];
     sprintf(buf, "DATA/Menu/Data/ofaces/%s.tga", g_OfficerFaces[STAB_SEL(StabClamp(m_91c[k], 0, 51), m_91c[k])]);   // SH3A-46
     m_1160->SetBitmapChecked(PB_OFFICER_FACE_FRAME(m_91c[k]), buf, 1, 9, 0xfffffffe, 0.0f, 0.0f, 1.0f, 0.625f);   // SH3A-48
     for (int i = m_744; i < m_134c - 1; i++) {
@@ -5500,7 +5500,7 @@ int CPageBarracks::CountOfficers(int cat)
         WriteMessage("page_barracks->invalid officer index\n");
         return 0;
     }
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     if (cat != 2) {
         if (crew[slot].id != -1 && crew[slot].m_healthStatus != 2)
             n = 1;
@@ -5525,28 +5525,28 @@ int CPageBarracks::CountTotal(int cat)
 }
 
 // Hires pool entry idx (list A petty officers when `high`, list B seamen) into crew record
-// `slot` of category id: pays its renown from g_5f5fac, raises the petty officer / seaman
+// `slot` of category id: pays its renown from g_PlayerRenown, raises the petty officer / seaman
 // count and closes up the pool list.
-// FUNCTION: SH3 0x00427860 (pb20, helper hP: the copy through `crew = g_Crew`; the low arm shifts with `base` (= 62 there) as sh3.exe)
+// FUNCTION: SH3 0x00427860 (pb20, helper hP: the copy through `crew = g_crew`; the low arm shifts with `base` (= 62 there) as sh3.exe)
 void CPageBarracks::HireFromPool(int idx, int slot, int id, bool high)
 {
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
     int base = 32;
     if (!high)
         base = 62;
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     crew[slot] = p->e[base + idx];
     crew[slot].id = id;
 
-    g_5f5fac -= g_CrewPools[g_CrewPoolSel].e[base + idx].m_renown;
+    g_PlayerRenown -= g_CrewPools[g_CrewPoolSel].e[base + idx].m_renown;
     int i;
     if (high) {
-        g_5fce00++;
+        g_nPettyOfficers++;
         p->nA--;
         for (i = idx; i < p->nA; i++)
             p->e[32 + i] = p->e[33 + i];
     } else {
-        g_5fce04++;
+        g_nSeamen++;
         p->nB--;
         for (i = idx; i < p->nB; i++)
             p->e[base + i] = p->e[base + i + 1];
@@ -5571,20 +5571,20 @@ void CPageBarracks::ShowCrewIcons(int idx, int a, int b)
     m_2108[14]->m_state = 0;
 }
 
-// One hit on crew member i: his health counter m_a0 (initialised per grade from g_56f244)
-// drops by 1.  Reaching (-1, 0] wounds a fit member (kind 1, wounded counter m_28 / g_5fd30c +1,
+// One hit on crew member i: his health counter m_a0 (initialised per grade from g_crewHp)
+// drops by 1.  Reaching (-1, 0] wounds a fit member (kind 1, wounded counter m_28 / g_crewWoundedCount +1,
 // fatigue set to the grade maximum); at -1 or below he is lost (RefreshCrew, wounded -1).
 // FUNCTION: SH3 0x00427af0
 void CPageBarracks::TickRecovery(int i)
 {
-    SCrewRec* crew = g_Crew;
+    SCrewRec* crew = g_crew;
     float v = crew[i].m_hitPoints - 1.0f;
     crew[i].m_hitPoints = v;
     if (v <= 0.0f && v > -1.0f && crew[i].m_healthStatus == 0) {
         crew[i].m_healthStatus = 1;
         m_28++;
-        g_5fd30c = m_28;
-        float f = g_56f1b4[crew[i].m_grade];
+        g_crewWoundedCount = m_28;
+        float f = g_crewFatigueMax[crew[i].m_grade];
         if (crew[i].m_medalIdx[8] == 8)
             f = (1.0f - CareerB()->m_decreaseFatigueMax) * f;
         crew[i].m_fatigue = f;
@@ -5593,7 +5593,7 @@ void CPageBarracks::TickRecovery(int i)
     if (v <= -1.0f) {
         RefreshCrew(i);
         m_28--;
-        g_5fd30c = m_28;
+        g_crewWoundedCount = m_28;
     }
 }
 
@@ -5601,7 +5601,7 @@ void CPageBarracks::TickRecovery(int i)
 // its officer(s) and, when cat is the compartment damage control works in (g_541c6c), the
 // damage control team (records 0x6d.. and post 11): while n covers everybody each member takes
 // one TickRecovery, the remainder goes to random members.
-// FUNCTION: SH3 0x00427bc0 (pb20, helper hP: the officer records through `crew = g_Crew`; the 0x6d.. loop's start assigned before its bound `first + i`)
+// FUNCTION: SH3 0x00427bc0 (pb20, helper hP: the officer records through `crew = g_crew`; the 0x6d.. loop's start assigned before its bound `first + i`)
 void CPageBarracks::RecoverCrew(float n, int cat)
 {
     int count = 0;
@@ -5610,14 +5610,14 @@ void CPageBarracks::RecoverCrew(float n, int cat)
     if (n <= 0.0f)
         return;
     for (int i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++)   // own counter (counter_scope_search, codegen-recipes item 93): RecoverCrew 0x427bc0 708 -> 141, the original size
-        if (g_Crew[i].id != -1 && g_Crew[i].m_hitPoints >= 0.0f)
+        if (g_crew[i].id != -1 && g_crew[i].m_hitPoints >= 0.0f)
             list[STAB_SEL(count < 25 ? count++ : 24, count++)] = i;   // SH3A-38: list[25] (26+ fit men overwrote the return address)
     int slot = OfficerSlot(cat);
     if (slot == -1) {
         WriteMessage("page_barracks->invalid officer index\n");
         return;
     }
-    SCrewRec* crew = g_Crew;   // pb20 (helper hP): the officer records through `crew = g_Crew` (MoveToOfficer's idiom)
+    SCrewRec* crew = g_crew;   // pb20 (helper hP): the officer records through `crew = g_crew` (MoveToOfficer's idiom)
     if (cat != 9 && cat != 10) {
         if (crew[slot].id != -1 && crew[slot].m_hitPoints >= 0.0f)
             list[STAB_SEL(count < 25 ? count++ : 24, count++)] = slot;   // SH3A-38
@@ -5636,9 +5636,9 @@ void CPageBarracks::RecoverCrew(float n, int cat)
         // 0x6d skipped its first two men
         if (STAB_FIX(FixDamageControlCasualties)) { i = g_CrewRanges[11].first; last = g_CrewRanges[11].last; }
         for (; i < last; i++)
-            if (g_Crew[i].id != -1 && g_Crew[i].m_hitPoints >= 0.0f)
+            if (g_crew[i].id != -1 && g_crew[i].m_hitPoints >= 0.0f)
                 list[STAB_SEL(count < 25 ? count++ : 24, count++)] = i;   // SH3A-38
-        if (g_Crew[11].id != -1 && g_Crew[11].m_hitPoints >= 0.0f)
+        if (g_crew[11].id != -1 && g_crew[11].m_hitPoints >= 0.0f)
             list[STAB_SEL(count < 25 ? count++ : 24, count++)] = 11;   // SH3A-38
     }
     if (count == 0)
@@ -5646,10 +5646,10 @@ void CPageBarracks::RecoverCrew(float n, int cat)
     while (count <= n) {
         bool stabTicked = false;    // A2-EXE-11
         for (i = 0; i < count; i++) {
-            if (g_Crew[list[i]].m_hitPoints >= 0.0f) {
+            if (g_crew[list[i]].m_hitPoints >= 0.0f) {
                 stabTicked = true;
                 TickRecovery(list[i]);
-                if (g_Crew[list[i]].m_hitPoints <= -1.0f) {   // A2-EXE-11: the original test (SH3A-40 now ends the loops below instead)
+                if (g_crew[list[i]].m_hitPoints <= -1.0f) {   // A2-EXE-11: the original test (SH3A-40 now ends the loops below instead)
                     count--;
                     for (int j = i; j < count; j++)
                         list[j] = list[j + 1];
@@ -5666,13 +5666,13 @@ void CPageBarracks::RecoverCrew(float n, int cat)
             return;
         if (StabOn()) {         // SH3A-40 / A2-EXE-11: no member left with m_a0 >= 0: the original drew forever; otherwise the same draws
             int q = 0;
-            while (q < count && g_Crew[list[q]].m_hitPoints < 0.0f)
+            while (q < count && g_crew[list[q]].m_hitPoints < 0.0f)
                 q++;
             if (q == count)
                 return;
         }
         int k = (int)(count * (Random32() * 2.3283064365386963e-10));
-        if (g_Crew[list[k]].m_hitPoints >= 0.0f) {
+        if (g_crew[list[k]].m_hitPoints >= 0.0f) {
             TickRecovery(list[k]);
             count--;
             for (int j = k; j < count; j++)
@@ -5708,7 +5708,7 @@ int CPageBarracks::FindFreeCrew(int cat, bool low)
 // MoveCrew with the category's own occupancy: moves record idx into category cat if it has room;
 // with `update` also the fatigue step, the category's new skill level and, for records below
 // 17, the m_4c mark.  MoveToOfficer is the variant without the skill update.
-// FUNCTION: SH3 0x00428140 (pb20, helper hP: the record moves written through `crew = g_Crew` as MoveToOfficer)
+// FUNCTION: SH3 0x00428140 (pb20, helper hP: the record moves written through `crew = g_crew` as MoveToOfficer)
 bool CPageBarracks::MoveToCategory(int cat, int idx, bool update)
 { STAB_RETV(cat < 0, false)   // SH3A-49: no category (cats[] -1 entries)
     int first, slot;
@@ -5721,7 +5721,7 @@ bool CPageBarracks::MoveToCategory(int cat, int idx, bool update)
         return false;
     }
     if (CanUseSlot(cat, &slot)) {
-        SCrewRec* crew = g_Crew;   // pb20 (helper hP): MoveToOfficer's idiom
+        SCrewRec* crew = g_crew;   // pb20 (helper hP): MoveToOfficer's idiom
         crew[idx].id = -1;
         crew[slot] = crew[idx];
         crew[slot].id = cat;
@@ -5752,8 +5752,8 @@ bool CPageBarracks::MoveToOfficer(int cat, int idx)
         WriteMessage("iOff = -1\n");
         return false;
     }
-    if (CanUseSlot(cat, &slot) && (cat != 11 || g_Crew[idx].m_healthStatus == 0)) {
-        SCrewRec* crew = g_Crew;
+    if (CanUseSlot(cat, &slot) && (cat != 11 || g_crew[idx].m_healthStatus == 0)) {
+        SCrewRec* crew = g_crew;
         crew[idx].id = -1;
         crew[slot] = crew[idx];
         crew[slot].id = cat;
@@ -5779,7 +5779,7 @@ void CPageBarracks::AssignOfficer(int a, int b, bool quiet)
     m_1358[b]->m_state = 1;
     m_1d38[b]->m_state = 0;
     m_91c[b] = m_91c[a];
-    SCrewRec* crew = g_Crew; SCrewRec* dst = &crew[b];
+    SCrewRec* crew = g_crew; SCrewRec* dst = &crew[b];
     crew[b] = *CrewPtr(a);
     m_1358[a]->m_state = 0;
     CrewPtr(a)->id = -1;
@@ -5837,7 +5837,7 @@ void CPageBarracks::UpdateCategoryMark(int cat)
 // FUNCTION: SH3 0x00428710
 bool CPageBarracks::FillOfficer(int a, int cat)
 {
-    if (g_Crew[cat].id == -1) {
+    if (g_crew[cat].id == -1) {
         AssignOfficer(a, cat, 0);
         int k = MapRankIndex(cat);
         if (cat != 8 && cat != 9)
@@ -5866,30 +5866,30 @@ void CPageBarracks::BalanceSkills(int* cats, int* counts, int* targets, bool* ch
         if (cats[c] == -1)
             continue;
         for (int i = g_CrewRanges[cats[c]].first; i < g_CrewRanges[cats[c]].last; i++) {
-            if (g_Crew[i].id == -1 || g_Crew[i].m_grade < 3 || g_Crew[i].m_healthStatus != 0 || g_Crew[i].m_ac
-                || (cats[c] == 6 || cats[c] == 7) && g_Crew[i].m_qual[0] == 7)
+            if (g_crew[i].id == -1 || g_crew[i].m_grade < 3 || g_crew[i].m_healthStatus != 0 || g_crew[i].m_ac
+                || (cats[c] == 6 || cats[c] == 7) && g_crew[i].m_qual[0] == 7)
                 continue;
             for (int k = 0; k < 12; k++) {
                 int tg = targets[k];
                 if (tg == -1 || !(m_38[tg] < 0.99f) || !(m_68[tg] < 0.99f))
                     continue;
-                float eff = (1.0f - (1.0f - g_56f1fc[g_Crew[i].m_grade]) * g_Crew[i].m_fatigue)
-                          * ((1.0f - g_56f1d8[g_Crew[i].m_grade]) * g_Crew[i].m_morale + g_56f1d8[g_Crew[i].m_grade]);
+                float eff = (1.0f - (1.0f - g_crewCoefFatigue[g_crew[i].m_grade]) * g_crew[i].m_fatigue)
+                          * ((1.0f - g_crewCoefMorale[g_crew[i].m_grade]) * g_crew[i].m_morale + g_crewCoefMorale[g_crew[i].m_grade]);
                 int lim = g_CrewLimits[cats[c] + g_CampaignMode * 12].first;
                 int j;
                 for (j = 0; j < 12; j++)
-                    if (g_56f030[j] == lim)
+                    if (g_compNumberOfCrew[j] == lim)
                         break;
-                float need = g_pGame->m_sim->m_gameInfo->m_compSkill[cats[c]] * g_56f0cc[j];
+                float need = g_pGame->m_sim->m_gameInfo->m_compSkill[cats[c]] * g_compInterval3[j];
                 if (need > eff)
                     need -= eff;
                 else
                     need = 0.0f;
-                if (g_Crew[i].m_grade >= 3 && g_Crew[i].m_grade < 6 && g_Crew[i].m_nQual != 0) {
+                if (g_crew[i].m_grade >= 3 && g_crew[i].m_grade < 6 && g_crew[i].m_nQual != 0) {
                     int t[3];
                     t[0] = 0;
                     GetCrewTarget(tg, t);
-                    if (g_Crew[i].m_qual[0] == t[0] && (need == 0.0f || need > g_56f064[j] || tg == 0)) {
+                    if (g_crew[i].m_qual[0] == t[0] && (need == 0.0f || need > g_compInterval1[j] || tg == 0)) {
                         if (MoveCrew(tg, i, counts)) {
                             counts[cats[c]]--;
                             counts[targets[k]]++;
@@ -5917,7 +5917,7 @@ void CPageBarracks::BalanceSkills(int* cats, int* counts, int* targets, bool* ch
 // that stays in the quarters (BalanceAll passes 7).
 // FUNCTION: SH3 0x00428b00 (FITTED: the second arm's skill update reads targets[k] through a reference, which gives the original's scratch registers after GetSkill; TU map, eleventh pass)
 void CPageBarracks::BalanceGive(int* cats, int* counts, int* targets, bool low, int* t, bool* changed)
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
     int start = 0;
     for (int c = 0; c < 12; c++) {
         if (cats[c] == -1 || counts[cats[c]] == 0)
@@ -5978,12 +5978,12 @@ void CPageBarracks::BalanceGive(int* cats, int* counts, int* targets, bool low, 
 // to free bunks in the quarters 6 / 7 (!low).  Recomputes each target's skill level.
 // FUNCTION: SH3 0x00428eb0 (FITTED: the crew alias in the m_ac test and the else-branch id bases the j-loop pointer at .id; TU map, seventh pass)
 void CPageBarracks::BalanceTake(int* cats, int* counts, int* targets, bool low, int* t, bool* changed)
-{   SCrewRec* crew = g_Crew;
+{   SCrewRec* crew = g_crew;
     for (int k = 0; k < 12; k++) {
         if (targets[k] == -1 || !(m_38[targets[k]] < 0.99f))
             continue;
         for (int i = g_CrewRanges[targets[k]].first; i < g_CrewRanges[targets[k]].last; i++) {
-            if (g_Crew[i].id == -1 || g_Crew[i].m_healthStatus == 0 && !g_Crew[i].m_ac)
+            if (g_crew[i].id == -1 || g_crew[i].m_healthStatus == 0 && !g_crew[i].m_ac)
                 continue;
             bool done = false;
             for (int c = 0; c < 12; c++) {
@@ -5992,7 +5992,7 @@ void CPageBarracks::BalanceTake(int* cats, int* counts, int* targets, bool low, 
                     continue;
                 for (int j = g_CrewRanges[cat].first; j < g_CrewRanges[cat].last; j++) {
                     if (low) {
-                        if (g_Crew[j].id != -1 && g_Crew[j].m_grade < 3 && g_Crew[j].m_healthStatus == 0
+                        if (g_crew[j].id != -1 && g_crew[j].m_grade < 3 && g_crew[j].m_healthStatus == 0
                             && !crew[j].m_ac) {
                             if ((targets[k] != 9 && cat != 9 || !CareerB()->m_reported[0])
                                 && (targets[k] != 10
@@ -6110,7 +6110,7 @@ inline int FindEmptyInl(int cat)
     int last = g_CrewRanges[cat].last - 1;
     int i;
     for (i = g_CrewRanges[cat].first; i <= last; i++)
-        if (g_Crew[i].id == -1)
+        if (g_crew[i].id == -1)
             break;
     if (i == last + 1)
         i = -1;
@@ -6124,32 +6124,32 @@ inline int FindEmptyInl(int cat)
 void CPageBarracks::PlaceSpecialists()
 {
     int i;
-    if (g_Crew[11].id != -1) {
+    if (g_crew[11].id != -1) {
         for (i = 2; i < 8; i++) {
-            if (g_Crew[i].id == -1) {
-                SCrewRec* crew = g_Crew;
+            if (g_crew[i].id == -1) {
+                SCrewRec* crew = g_crew;
                 crew[i] = crew[11];
                 crew[i].id = MapRankIndex(i);
                 crew[11].id = -1;
                 goto done;
             }
         }
-        if (g_Crew[0].id == -1) {
-            g_Crew[0] = g_Crew[11];
-            g_Crew[0].id = MapRankIndex(0);
-            g_Crew[11].id = -1;
+        if (g_crew[0].id == -1) {
+            g_crew[0] = g_crew[11];
+            g_crew[0].id = MapRankIndex(0);
+            g_crew[11].id = -1;
         }
     }
 done:
     for (i = g_CrewRanges[11].first; i < g_CrewRanges[11].last; i++) {
-        if (g_Crew[i].id == -1)
+        if (g_crew[i].id == -1)
             continue;
         if (CountUsedInl(6) < g_CrewLimits[g_CampaignMode * 12 + 6].first) {
             int slot = FindEmptyInl(6);
             if (slot == -1) {
                 WriteMessage("iOff = -1\n");
             } else {
-                SCrewRec* crew = g_Crew;
+                SCrewRec* crew = g_crew;
                 crew[i].id = -1;
                 crew[slot] = crew[i];
                 crew[slot].id = 6;
@@ -6162,7 +6162,7 @@ done:
             if (slot == -1) {
                 WriteMessage("iOff = -1\n");
             } else {
-                SCrewRec* crew = g_Crew;
+                SCrewRec* crew = g_crew;
                 crew[i].id = -1;
                 crew[slot] = crew[i];
                 crew[slot].id = 7;
@@ -6176,7 +6176,7 @@ done:
             if (slot == -1) {
                 WriteMessage("iOff = -1\n");
             } else {
-                SCrewRec* crew = g_Crew;
+                SCrewRec* crew = g_crew;
                 crew[i].id = -1;
                 crew[slot] = crew[i];
                 crew[slot].id = 1;
@@ -6219,7 +6219,7 @@ void CPageBarracks::RefreshAll()
                 else if (g_crew[i].m_hitPoints > 0.0f)
                     RefreshCrew(i);
                 else if (g_crew[i].m_hitPoints == 0.0f) {
-                    g_5fd30c = --m_28;
+                    g_crewWoundedCount = --m_28;
                     RefreshCrew(i);
                 }
 
@@ -6233,7 +6233,7 @@ void CPageBarracks::RefreshAll()
             else if (g_crew[i].m_hitPoints > 0.0f)
                 RefreshCrew(i);
             else if (g_crew[i].m_hitPoints == 0.0f) {
-                g_5fd30c = --m_28;
+                g_crewWoundedCount = --m_28;
                 RefreshCrew(i);
             }
 
@@ -6443,7 +6443,7 @@ void CPageBarracks::TryTrainOfficer(float* p, int cat, float* acc, float* out)
 }
 
 // Repairs equipment item k of compartment cat: like TrainOfficer for the item's damage *p (also
-// published in g_5fd860 for the simulation); at 0 the item's "repaired" log entry is posted
+// published in g_gaugeRecord2 for the simulation); at 0 the item's "repaired" log entry is posted
 // (GetItemLogInfo gives the log slot and string).  TryTrainItem applies the same conditions as
 // TryTrainOfficer (deck subsystems: IsSpecialItem).
 // FUNCTION: SH3 0x0042a130
@@ -6451,7 +6451,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
 {
     if (item != -1) {
         // SH3A-59 (B, FixDuplicateItemRepair): the second of two identical units (item 0x12 / 0x14, see
-        // UpdateCrew): its own g_5fd860 slot and its own name in the "repaired" entry (the names as
+        // UpdateCrew): its own g_gaugeRecord2 slot and its own name in the "repaired" entry (the names as
         // UpdateCrew's "damaged" entry gives them)
         if (*acc >= 1.0f) {
             *acc = 0;
@@ -6460,7 +6460,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
             else
                 CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat], p);
             SetGauge(cat, *p);
-            g_5fd860[item] = *p;
+            g_gaugeRecord2[item] = *p;
             if (*p == 0.0f) {
                 long date, time;
                 GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
@@ -6486,7 +6486,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
             CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat], p);
         SetGauge(cat, *p);
         if (g_566960[k] != -1)
-            g_5fd860[g_566960[k]] = *p;
+            g_gaugeRecord2[g_566960[k]] = *p;
         if (*p == 0.0f) {
             long date, time;
             GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
@@ -6524,12 +6524,12 @@ void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
 }
 
 // Per-tick update of a damaged equipment item (its damage value at item->m_a4): copies it to
-// g_5fd860, accumulates repair work time, repairs it, updates the gauge and colour, and posts
+// g_gaugeRecord2, accumulates repair work time, repairs it, updates the gauge and colour, and posts
 // the "damaged" (0x279) / "destroyed" (0x27a, at 0.99) log entries once each (m_3244 / m_3270).
-// FUNCTION: SH3 0x0042a3e0 (the item index is its own local, defined after the g_5fd860 store, which comes first (the original loads *item->m_a4 above the g_itemTrainTime store); the last test reads item->m_a4 again (no jump threading); TU map, eleventh pass)
+// FUNCTION: SH3 0x0042a3e0 (the item index is its own local, defined after the g_gaugeRecord2 store, which comes first (the original loads *item->m_a4 above the g_itemTrainTime store); the last test reads item->m_a4 again (no jump threading); TU map, eleventh pass)
 void CPageBarracks::UpdateItem(CSimAttached* item, int k, int cat, int* count, int n, int base, float add, long date, long time)
 {
-    g_5fd860[n + k - base] = *item->m_pA4;
+    g_gaugeRecord2[n + k - base] = *item->m_pA4;
     g_itemTrainTime[g_566960[k]] += add;
     int idx = n + k - base;
     TryTrainItem(item->m_pA4, k, cat, &g_itemTrainTime[g_566960[k]]);
@@ -6607,13 +6607,13 @@ void CPageBarracks::UpdateCompartment(int comp, float* open, int cat, float* clo
             } else
             for (i = 0x6d; i < g_CrewLimits[g_CampaignMode * 12 + 11].first + 0x6d; i++)
                 RefreshCrewIfDue(i);
-            if (g_Crew[11].id != -1) {
+            if (g_crew[11].id != -1) {
                 if (STAB_FIX(FixWoundedCounter))   // A3-G1-15 (B): the test of RefreshCrewIfDue (wounded = kind 1)
                     RefreshCrewIfDue(11);
-                else if (g_Crew[11].m_hitPoints > 0.0f)
+                else if (g_crew[11].m_hitPoints > 0.0f)
                     RefreshCrew(11);
-                else if (g_Crew[11].m_hitPoints == 0.0f) {
-                    g_5fd30c = --m_28;
+                else if (g_crew[11].m_hitPoints == 0.0f) {
+                    g_crewWoundedCount = --m_28;
                     RefreshCrew(11);
                 }
             }
@@ -6621,7 +6621,7 @@ void CPageBarracks::UpdateCompartment(int comp, float* open, int cat, float* clo
 done:
         m_38[cat] = *open;
         for (i = 0; i < m_32d8[cat][15]; i++)
-            g_5fd860[m_32d8[cat][i]] = 1.0f;
+            g_gaugeRecord2[m_32d8[cat][i]] = 1.0f;
         m_68[cat] = *closed;
         SelectOfficer(cat);
     }
@@ -6678,12 +6678,12 @@ bool CPageBarracks::TransferCrew(int from, int to, bool* done, bool force, bool 
     }
     int i;
     for (i = g_CrewRanges[from].first; i < g_CrewRanges[from].last; i++)
-        if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2 && (g_Crew[i].m_qual[0] != 7 || from != 6 && from != 7)
-            && g_Crew[i].m_grade >= 3 && HasTarget(i, to) && (force || allow) && MoveToOfficer(to, i))
+        if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2 && (g_crew[i].m_qual[0] != 7 || from != 6 && from != 7)
+            && g_crew[i].m_grade >= 3 && HasTarget(i, to) && (force || allow) && MoveToOfficer(to, i))
             *done = true;
     for (i = g_CrewRanges[from].first; i < g_CrewRanges[from].last; i++)
-        if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2 && (g_Crew[i].m_qual[0] != 7 || from != 6 && from != 7)
-            && g_Crew[i].m_grade < 3 && (force || allow) && MoveToOfficer(to, i))
+        if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2 && (g_crew[i].m_qual[0] != 7 || from != 6 && from != 7)
+            && g_crew[i].m_grade < 3 && (force || allow) && MoveToOfficer(to, i))
             *done = true;
     return true;
 }
@@ -6696,7 +6696,7 @@ void CPageBarracks::TryPromote(int cat, bool* done, bool all)
     int i;
     if (!all) {
         for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].first + 8; i++) {
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2) {
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2) {
                 if (m_38[6] < 0.99f && m_68[6] < 0.99f && MoveToOfficer(6, i)) *done = true;
                 else if (m_38[7] < 0.99f && m_68[7] < 0.99f && MoveToOfficer(7, i))
                     *done = true;
@@ -6704,7 +6704,7 @@ void CPageBarracks::TryPromote(int cat, bool* done, bool all)
         }
     } else {
         i = g_CrewRanges[cat].first; if (i < g_CrewRanges[cat].last) { do {
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2) {
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2) {
                 if (m_38[6] < 0.99f && m_68[6] < 0.99f && MoveToOfficer(6, i)
                     || m_38[7] < 0.99f && m_68[7] < 0.99f && MoveToOfficer(7, i))
                     *done = true;
@@ -6717,7 +6717,7 @@ __forceinline void BkUpdateSkill(CPageBarracks* pg, const int& cat) { g_pGame->m
 // brings the first fit officer of those posts into post 2.
 // FUNCTION: SH3 0x0042aea0 (fableA6: both skill updates written out with the career read spelled g_pGame->m_sim->m_gameInfo and slots[i] named at each use; the BkUpdateSkill helper is DropCrew's only)
 void CPageBarracks::FillSecondOfficer()
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
     int slots[10] = { 8, 9, 5, 6, 7, 10, 11, 3, 4, 0 };
     if (crew[2].id != -1 && crew[2].m_healthStatus != 0) {
         int i;
@@ -6869,12 +6869,12 @@ void CPageBarracks::HireFromPoolAsk(int idx, bool officer)
         ShowPoolPage(idx);
         return;
     }
-    if (g_5fcdfc + 1 > g_CrewData.modes[g_CampaignMode].m_nrMaxOff) {
+    if (g_nOfficers + 1 > g_submarineCfg[g_CampaignMode].m_nrMaxOff) {
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x65));
         ShowPoolPage(idx);
         return;
     }
-    if ((g_5f5fac > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[idx].m_renown > 0.0f)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[idx].m_renown) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
+    if ((g_PlayerRenown > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[idx].m_renown > 0.0f)) && g_PlayerRenown < g_CrewPools[g_CrewPoolSel].e[idx].m_renown) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
         ShowPoolPage(idx);
         return;
@@ -6907,13 +6907,13 @@ void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
     int i;
     if (any) {
         for (i = g_CrewRanges[6].first; i <= g_CrewRanges[6].last - 1; i++)
-            if (g_Crew[i].id == -1) {
+            if (g_crew[i].id == -1) {
                 cat = 6;
                 found = true;
             }
         if (!found) {
             for (i = g_CrewRanges[7].first; i <= g_CrewRanges[7].last - 1; i++)
-                if (g_Crew[i].id == -1) {
+                if (g_crew[i].id == -1) {
                     cat = 7;
                     found = true;
                 }
@@ -6922,14 +6922,14 @@ void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
                 int c;
                 for (c = 0; c < 6; c++)
                     for (i = g_CrewRanges[c].first; i <= g_CrewRanges[c].last - 1; i++)
-                        if (g_Crew[i].id == -1) {
+                        if (g_crew[i].id == -1) {
                             cat = c;
                             found = true;
                         }
                 if (!found)
                     for (c = 8; c < 11; c++)
                         for (i = g_CrewRanges[c].first; i <= g_CrewRanges[c].last - 1; i++)
-                            if (g_Crew[i].id == -1)
+                            if (g_crew[i].id == -1)
                                 cat = c;
             }
         }
@@ -6940,22 +6940,22 @@ void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
         ShowPoolEntry(idx, high);
         return;
     }
-    if (g_5fce00 + 1 > g_CrewData.modes[g_CampaignMode].m_nrMaxPO && high) {
+    if (g_nPettyOfficers + 1 > g_submarineCfg[g_CampaignMode].m_nrMaxPO && high) {
         ShowPoolEntry(idx, high);
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6a));
         return;
     }
-    if ((g_5f5fac > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[32 + m_1330[1] + m_748].m_renown > 0.0f)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[32 + m_1330[1] + m_748].m_renown && high) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
+    if ((g_PlayerRenown > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[32 + m_1330[1] + m_748].m_renown > 0.0f)) && g_PlayerRenown < g_CrewPools[g_CrewPoolSel].e[32 + m_1330[1] + m_748].m_renown && high) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
         ShowPoolEntry(idx, high);
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
         return;
     }
-    if (g_5fce04 + 1 > g_CrewData.modes[g_CampaignMode].m_nrMaxSeamen && !high) {
+    if (g_nSeamen + 1 > g_submarineCfg[g_CampaignMode].m_nrMaxSeamen && !high) {
         ShowPoolEntry(idx, false);
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6c));
         return;
     }
-    if ((g_5f5fac > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[62 + m_1330[2] + m_74c].m_renown > 0.0f)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[62 + m_1330[2] + m_74c].m_renown && !high) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
+    if ((g_PlayerRenown > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[62 + m_1330[2] + m_74c].m_renown > 0.0f)) && g_PlayerRenown < g_CrewPools[g_CrewPoolSel].e[62 + m_1330[2] + m_74c].m_renown && !high) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
         ShowPoolEntry(idx, false);
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
         return;
@@ -6991,13 +6991,13 @@ void CPageBarracks::ApplySkill(int i, bool apply)
 
 // Healing tick of quarters cat (6 or 7): with a medic there (UpdateCategoryMark), every wounded
 // member (kind 1) and the officer gain 1 health (at least 1) and are fit again (kind 0, wounded
-// counter -1) when their health reaches the grade's full value g_56f244; fit members regain
+// counter -1) when their health reaches the grade's full value g_crewHp; fit members regain
 // 2 health per tick up to that value, medic or not.
 // FUNCTION: SH3 0x0042cdc0
 void CPageBarracks::TickCategory(int cat)
 {
     UpdateCategoryMark(cat);
-    int i; SCrewRec* crew = g_Crew;
+    int i; SCrewRec* crew = g_crew;
     if (m_384[cat - 6]) {
         for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
             if (crew[i].id != -1 && crew[i].m_healthStatus == 1) {
@@ -7005,7 +7005,7 @@ void CPageBarracks::TickCategory(int cat)
                     crew[i].m_hitPoints = 1.0f;
                 if (PB_HEALED(crew[i])) {   // SH3A-54
                     crew[i].m_healthStatus = 0;
-                    g_5fd30c = --m_28;
+                    g_crewWoundedCount = --m_28;
                 }
             }
         }
@@ -7014,7 +7014,7 @@ void CPageBarracks::TickCategory(int cat)
                 crew[cat + 2].m_hitPoints = 1.0f;
             if (PB_HEALED(crew[cat + 2])) {   // SH3A-54
                 crew[cat + 2].m_healthStatus = 0;
-                g_5fd30c = --m_28;
+                g_crewWoundedCount = --m_28;
             }
         }
     }
@@ -7046,9 +7046,9 @@ void CPageBarracks::FillSailors()
         RefreshCategory(10);
         return;
     }
-    int i, n; SCrewRec* crew = g_Crew;
+    int i, n; SCrewRec* crew = g_crew;
     for (i = 13; i < 28; i++)
-        if (g_Crew[i].id != -1)
+        if (g_crew[i].id != -1)
             return;
     bool touched[5];
     touched[0] = false;
@@ -7128,7 +7128,7 @@ void CPageBarracks::FillSailors()
 void CPageBarracks::DistributeSailors()
 {
     int i;
-    if (g_Crew[0].id != -1) {
+    if (g_crew[0].id != -1) {
         if (m_1d34 && m_380 == 0 && m_2658) {
             g_MenuInput.RestoreModal();
             m_1d34 = false;
@@ -7136,7 +7136,7 @@ void CPageBarracks::DistributeSailors()
         }
         int slots[11] = { 8, 9, 7, 10, 2, 3, 4, 6, 5, 11, 12 };
         for (i = 0; i < 11; i++) {
-            if (g_Crew[slots[i]].id == -1) {
+            if (g_crew[slots[i]].id == -1) {
                 if (STAB_FIX(FixDiveOfficerPost) && m_38[MapRankIndex(slots[i])] >= 0.99f)   // A3-G1-22 (B): a post in a destroyed compartment is refused by AssignOfficer (message 0x1a0 at every dive): take the next free one
                     continue;
                 int k = slots[i];
@@ -7152,7 +7152,7 @@ void CPageBarracks::DistributeSailors()
         touched[i] = false;
     int cats[5] = { 6, 7, 5, 3, 4 };
     for (i = 13; i < 28; i++) {
-        if (g_Crew[i].id != -1) {
+        if (g_crew[i].id != -1) {
             for (int t = 0; t < 5; t++) {
                 if (MoveToCategory(cats[t], i, true)) {
                     touched[cats[t]] = true;
@@ -7215,7 +7215,7 @@ void CPageBarracks::Promote(int idx, bool b)
 // member moves, a compacted source category closes up, both skill levels are refreshed.
 // FUNCTION: SH3 0x0042d6e0 (the destination slot is its own address-taken local dst; the two skill updates are the FITTED BkUpdateSkill; TU map, ninth and eleventh passes)
 void CPageBarracks::DropCrew(int cat, int idx, int* srcCat, int slot)
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
     *srcCat = -1;
     int hit = HitOfficer(false);
     if (hit != -1 && cat == hit) {
@@ -7304,7 +7304,7 @@ void CPageBarracks::Rebalance2(int* cats, int* counts, int* targets)
             continue;
         bool moved = false;
         for (int i = g_CrewRanges[cats[c]].first; i < g_CrewRanges[cats[c]].last; i++) {
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus == 0 && g_Crew[i].m_grade >= 3) {
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 0 && g_crew[i].m_grade >= 3) {
                 for (int t = 0; t < 12; t++) {
                     int k = targets[t];
                     if (k != -1 && m_38[k] < 0.99f && m_68[k] < 0.99f && HasTarget(i, k)
@@ -7335,7 +7335,7 @@ void CPageBarracks::RebalanceRecovering(int* cats, int* counts, int* targets)
         if (cats[c] == -1 || !(m_38[cats[c]] < 0.99f))
             continue;
         for (int i = g_CrewRanges[cats[c]].first; i < g_CrewRanges[cats[c]].last; i++) {
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus == 1) {
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 1) {
                 for (int t = 0; t < 12; t++) {
                     int k = targets[t];
                     if (k != -1 && m_38[k] < 0.99f && m_68[k] < 0.99f && MoveCrew(k, i, counts)) {
@@ -7368,8 +7368,8 @@ void CPageBarracks::Rebalance3(int* cats, int* counts, int* targets, bool skipMa
         for (i = g_CrewRanges[cats[c]].first; i < g_CrewRanges[cats[c]].last; i++) {
             if (counts[cats[c]] == 0)
                 break;
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus == 0 && (!skipMarked || !g_Crew[i].m_ac)
-                && g_Crew[i].m_grade < 3) {
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 0 && (!skipMarked || !g_crew[i].m_ac)
+                && g_crew[i].m_grade < 3) {
                 if (!(m_38[2] < 0.99f) || !(m_68[2] < 0.99f)
                     || counts[2] >= g_CrewLimits[2 + g_CampaignMode * 12].first - 1) {
                     for (t = start; t < 12; t++) {
@@ -7403,8 +7403,8 @@ void CPageBarracks::Rebalance3(int* cats, int* counts, int* targets, bool skipMa
         for (int j = g_CrewRanges[cats[c]].first; j < g_CrewRanges[cats[c]].last; j++) {
             if (counts[cats[c]] == 0)
                 break;
-            if (g_Crew[j].id != -1 && g_Crew[j].m_healthStatus == 0 && (!skipMarked || !g_Crew[j].m_ac)
-                && (g_Crew[j].m_qual[0] != 7 || cats[c] != 6 && cats[c] != 7) && g_Crew[j].m_grade >= 3) {
+            if (g_crew[j].id != -1 && g_crew[j].m_healthStatus == 0 && (!skipMarked || !g_crew[j].m_ac)
+                && (g_crew[j].m_qual[0] != 7 || cats[c] != 6 && cats[c] != 7) && g_crew[j].m_grade >= 3) {
                 for (t = start; t < 12; t++) {
                     int k = targets[t];
                     if (k != -1 && m_38[k] < 0.99f && m_68[k] < 0.99f && MoveCrew(k, j, counts)) {
@@ -7432,16 +7432,16 @@ void CPageBarracks::Rebalance3(int* cats, int* counts, int* targets, bool skipMa
 void CPageBarracks::DismissTemporary(int cat)
 {
     for (int i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
-        SCrewRec* r = &g_Crew[i];
+        SCrewRec* r = &g_crew[i];
         if (r->id != -1 && r->m_healthStatus == 2) {
             r->id = -1;
             if (r->m_grade > 2)
-                g_5fce00--;
+                g_nPettyOfficers--;
             else
-                g_5fce04--;
+                g_nSeamen--;
         }
     }
-    g_5fd310 = m_2c;
+    g_crewLostCount = m_2c;
     g_pGame->m_sim->m_gameInfo->m_compState[cat] = GetSkill(cat, &g_pGame->m_sim->m_gameInfo->m_compSkill[cat]);
     m_1300[cat]->m_value = g_pGame->m_sim->m_gameInfo->m_compSkill[cat];
     RefreshCategory(cat);
@@ -7463,7 +7463,7 @@ void CPageBarracks::DistributeRecruits(int cat)
                          mode == 0 || mode == 3 ? -1 : 9, 10, 11, -1 };
         int i, t;
         for (i = 13; i < 17; i++) {
-            if (g_Crew[i].id != -1) {
+            if (g_crew[i].id != -1) {
                 for (t = 0; t < 11; t++) {
                     if (STAB_SEL(cats[t] >= 0 && MoveToCategory(cats[t], i, true), MoveToCategory(cats[t], i, true))) {   // SH3A-49
                         moved[t] = true;
@@ -7502,7 +7502,7 @@ void CPageBarracks::RebalanceSpecial(bool needOfficer)
 }
 
 // The three-column info text of compartment cat (hover, or `full` on click): name and item
-// list, state (GetLevel5 of the damage m_38, GetLevel3 of each item's damage g_5fd860; red when
+// list, state (GetLevel5 of the damage m_38, GetLevel3 of each item's damage g_gaugeRecord2; red when
 // destroyed) and the repair time left (damage / work rate * 60 s, shown hh:mm, only when the
 // compartment has enough hands), plus the flooding pump-out time (m_68, mm:ss).  The aft torpedo
 // tube items (0x12, 0x20) are numbered after the bow tubes of the boat configuration.
@@ -7574,7 +7574,7 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
         } else if (full) {
             n = strlen(m_2c44); int id = 0x1c3 + m_32d8[cat][i]; sprintf(m_2c44 + n, "%s\n", MenuStr(id));
         }
-        int l = GetLevel3(g_5fd860[m_32d8[cat][i]]);
+        int l = GetLevel3(g_gaugeRecord2[m_32d8[cat][i]]);
         if (l == 3) {
             n = strlen(m_2e44);
             sprintf(m_2e44 + n, "`C0xAA0000FF`%s\n`C0x00000000`", MenuStr(0x22f));
@@ -7582,11 +7582,11 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
             n = strlen(m_2e44);
             sprintf(m_2e44 + n, "%s\n", MenuStr(l + 0x22c));
         }
-        if (g_5fd860[m_32d8[cat][i]] == 1.0f) {
+        if (g_gaugeRecord2[m_32d8[cat][i]] == 1.0f) {
             n = strlen(m_3044);
             sprintf(m_3044 + n, "%s\n", "");
-        } else if (g_5fd860[m_32d8[cat][i]] > 0.0f && rate > 0.0f && IsCategoryFull(cat)) {
-            CP_BARRACKS_ITEM_HOURS(FormatHours, g_5fd860[m_32d8[cat][i]] / rate * 60.0f, buf);
+        } else if (g_gaugeRecord2[m_32d8[cat][i]] > 0.0f && rate > 0.0f && IsCategoryFull(cat)) {
+            CP_BARRACKS_ITEM_HOURS(FormatHours, g_gaugeRecord2[m_32d8[cat][i]] / rate * 60.0f, buf);
             n = strlen(m_3044);
             sprintf(m_3044 + n, "%s\n", buf);
         } else {
@@ -7669,11 +7669,11 @@ balance:
         n7 = 0;
         if (counts[6] != 0)
             for (i = g_CrewRanges[6].first; i < g_CrewRanges[6].last; i++)
-                if (g_Crew[i].id != -1 && !HasTarget(i, 6))
+                if (g_crew[i].id != -1 && !HasTarget(i, 6))
                     n6++;
         if (counts[7] != 0)
             for (i = g_CrewRanges[7].first; i < g_CrewRanges[7].last; i++)
-                if (g_Crew[i].id != -1 && !HasTarget(i, 6))
+                if (g_crew[i].id != -1 && !HasTarget(i, 6))
                     n7++;
         if (n7 + n6 == 0) {
             g_pExitPrompt_r3->ShowOK(0, MenuStr(0x19c));
@@ -7714,7 +7714,7 @@ balance:
     || m_3d4 != -1 && m_1354 == 1 && (r).m_medal[m_3d4 >= 4 ? m_3d4 + 2 : m_3d4] \
     || m_3d8 != -1 && m_1354 == 2 && (r).m_qualFlag[m_3d8]))
 #define PB_CLEAR_ODD_CREW(x) { int rr; for (rr = 0; rr < 12; rr++) { int jj; \
-    for (jj = g_CrewRanges[rr].first - 13; jj < g_CrewRanges[rr].last - 13; jj++) if (g_Crew[jj + 13].id != -1 && m_2108[jj]->m_current % 2 == 1) m_2108[jj]->m_current--; } }
+    for (jj = g_CrewRanges[rr].first - 13; jj < g_CrewRanges[rr].last - 13; jj++) if (g_crew[jj + 13].id != -1 && m_2108[jj]->m_current % 2 == 1) m_2108[jj]->m_current--; } }
 
 // The page's message handler: hover hints, buttons, check boxes, radio buttons, drag and drop
 // of crew members between the compartments, the pool and the officer slots.
@@ -7785,7 +7785,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 if (m_13c0[k]->m_current == 1)
                     m_13c0[k]->m_current = 2;
             } else if ((k = a - 0x26550001) < 0xd && k >= 0) {
-                if (g_Crew[k].id == -1 || m_1d34)
+                if (g_crew[k].id == -1 || m_1d34)
                     break;
                 m_390->m_state = 1;
                 m_398->m_state = 0;
@@ -7794,9 +7794,9 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 m_390->MoveTo(x, y, 32.0f, 40.0f, 0);
             } else if ((k = a - 0x27700001) >= 0 && k < 0x6c) {
                 m_390->m_state = 0;
-                if (g_Crew[k + 13].id == -1 || m_1d34)
+                if (g_crew[k + 13].id == -1 || m_1d34)
                     break;
-                if (g_Crew[k + 13].m_grade >= 3) {
+                if (g_crew[k + 13].m_grade >= 3) {
                     m_398->m_state = 1;
                     m_394->m_state = 0;
                     float x, y; m_2108[k]->GetAbsPos(&x, &y);
@@ -7959,7 +7959,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             }
             int j;
             for (j = 0; j < 13; j++)
-                m_1358[j]->m_current = g_Crew[j].m_healthStatus * 2;
+                m_1358[j]->m_current = g_crew[j].m_healthStatus * 2;
             if (IsTimeStopped()) {
                 m_1358[k]->SetDragMoves(false);
                 break;
@@ -8007,7 +8007,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             for (ri = 0; ri < 12; ri++) {
                 int j;
                 for (j = g_CrewRanges[ri].first - 13; j < g_CrewRanges[ri].last - 13; j++)
-                    if (g_Crew[j + 13].id != -1 && m_2108[j]->m_current % 2 == 1)
+                    if (g_crew[j + 13].id != -1 && m_2108[j]->m_current % 2 == 1)
                         m_2108[j]->m_current--;
             }
             m_2468[k]->m_state = 0;
@@ -8091,7 +8091,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6e1));
                     break;
                 }
-                SCrewRec* r = &g_Crew[idx];
+                SCrewRec* r = &g_crew[idx];
                 if (r->m_patrols != 0) {
                 if (r->m_grade <= 2) {
                     PlaceQualButton(k);
@@ -8124,8 +8124,8 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     if (g_pExitPrompt_r3->Ask(0, MenuStr(0x64), 1) == 1)
                         break;
                     int j;
-                    for (j = 0; j < g_Crew[idx].m_nQual; j++)
-                        if (k == g_Crew[idx].m_qual[j]) {
+                    for (j = 0; j < g_crew[idx].m_nQual; j++)
+                        if (k == g_crew[idx].m_qual[j]) {
                             g_pExitPrompt_r3->ShowOK(0, MenuStr(0x7ab));
                             goto qualDone;
                         }
@@ -8133,10 +8133,10 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x7aa));
                         break;
                     }
-                    g_Crew[idx].m_qual[g_Crew[idx].m_nQual] = k;
-                    g_Crew[idx].m_nQual++;
+                    g_crew[idx].m_qual[g_crew[idx].m_nQual] = k;
+                    g_crew[idx].m_nQual++;
                     CareerB()->m_assignQual = false;
-                    g_Crew[idx].m_qualFlag[g_Crew[idx].m_qual[g_Crew[idx].m_nQual - 1]] = false;
+                    g_crew[idx].m_qualFlag[g_crew[idx].m_qual[g_crew[idx].m_nQual - 1]] = false;
                 }
                 ShowQualButtons();
                 UpdateSkill(m_133c, idx - 13);
@@ -8166,12 +8166,12 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     idx = m_1344 + 13;
                 if ((m_133c != -1 || m_1340 != -1 || m_1344 != -1)
                     && (STAB_FIX(FixWoundedBadge)   // A3-G1-28 (B): the medal's own slot only (for k = 6 list[10] == 6 is medal 4, not this one)
-                        ? (k <= 3 ? g_Crew[idx].m_medalIdx[k] != k : g_Crew[idx].m_medalIdx[k + 2] != k + 2)
-                        : g_Crew[idx].m_medalIdx[k] != k && g_Crew[idx].m_medalIdx[k + 2] != k + 2)) {
-                    // (sh3.exe indexes g_Crew[idx] at every access here: no record pointer)
-                    if (g_Crew[idx].m_patrols != 0) {
+                        ? (k <= 3 ? g_crew[idx].m_medalIdx[k] != k : g_crew[idx].m_medalIdx[k + 2] != k + 2)
+                        : g_crew[idx].m_medalIdx[k] != k && g_crew[idx].m_medalIdx[k + 2] != k + 2)) {
+                    // (sh3.exe indexes g_crew[idx] at every access here: no record pointer)
+                    if (g_crew[idx].m_patrols != 0) {
                         if (k <= 3) {
-                            if (k >= 1 && g_Crew[idx].m_medalIdx[k - 1] != k - 1) {
+                            if (k >= 1 && g_crew[idx].m_medalIdx[k - 1] != k - 1) {
                                 char* fmt = MenuStr(0x6e5);
                                 STAB_DO(StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(MenuStr(k + 0x149)), MenuStr(k + 0x149))) STAB_ORIG(sprintf(text, fmt, MenuStr(k + 0x149)))   // UI-12
                                 PlaceQualSlot(k);
@@ -8181,7 +8181,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                             PlaceQualSlot(k);
                             if (g_pExitPrompt_r3->Ask(0, MenuStr(0x64), 1) == 1)
                                 break;
-                            g_Crew[idx].m_medalIdx[k] = k;
+                            g_crew[idx].m_medalIdx[k] = k;
                             ((MenuStatBmpArray*)m_1120[k])->m_current = 0;
                             { int* m = CareerB()->m_medalsInPatrol; m[k]--; }
                             sprintf(m_1280[k], "%d", CareerB()->m_medalsInPatrol[k]);
@@ -8196,29 +8196,29 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                             // (the bonus first, the flag behind it: c2 threads k == 1 / k == 4 into a copy of the
                             // flag store and keeps k in its index, as sh3.exe 0x43090f does)
                             if (k == 1)
-                                g_Crew[idx].m_hitPoints += CareerB()->m_hpStep1stClass;
+                                g_crew[idx].m_hitPoints += CareerB()->m_hpStep1stClass;
                             else if (k == 0)
-                                g_Crew[idx].m_exp *= CareerB()->m_experienceCrew;
+                                g_crew[idx].m_exp *= CareerB()->m_experienceCrew;
                             if (STAB_FIX(FixMedalHighlight)) {
                                 // SH3A-57 (B, FixMedalHighlight): the medal just awarded is no longer open
                                 // (quals[k], the highlight's index for k <= 3); the next of the series opens as
                                 // before; no clear of quals[5] (an unrelated flag) for k == 3
-                                g_Crew[idx].m_medal[k] = false;
+                                g_crew[idx].m_medal[k] = false;
                                 if (k < 3)
-                                    g_Crew[idx].m_medal[k + 1] = true;
+                                    g_crew[idx].m_medal[k + 1] = true;
                             } else
                             if (k < 3)
-                                g_Crew[idx].m_medal[k + 1] = true;
+                                g_crew[idx].m_medal[k + 1] = true;
                             else if (k >= 4)
-                                g_Crew[idx].m_medal[k] = false;
+                                g_crew[idx].m_medal[k] = false;
                             else
-                                g_Crew[idx].m_medal[k + 2] = false;
+                                g_crew[idx].m_medal[k + 2] = false;
 
-                        } else if (k != 6 || g_Crew[idx].m_wasWounded) {
+                        } else if (k != 6 || g_crew[idx].m_wasWounded) {
                             PlaceQualSlot(k);
                             if (g_pExitPrompt_r3->Ask(0, MenuStr(0x64), 1) == 1)
                                 break;
-                            g_Crew[idx].m_medalIdx[k + 2] = k + 2;
+                            g_crew[idx].m_medalIdx[k + 2] = k + 2;
                             ((MenuStatBmpArray*)m_1120[k + 2])->m_current = 0;
                             { int* m = CareerB()->m_medalsInPatrol; m[k]--; }
                             sprintf(m_1280[k], "%d", CareerB()->m_medalsInPatrol[k]);
@@ -8231,12 +8231,12 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                             } else
                                 ShowQualIcons2(k);
                             if (k == 4)
-                                g_Crew[idx].m_hitPoints += CareerB()->m_hpStep;
+                                g_crew[idx].m_hitPoints += CareerB()->m_hpStep;
 
                             if (k >= 4)
-                                g_Crew[idx].m_medal[k + 2] = false;
+                                g_crew[idx].m_medal[k + 2] = false;
                             else
-                                g_Crew[idx].m_medal[k] = false;
+                                g_crew[idx].m_medal[k] = false;
                         } else {
                             PlaceQualSlot(6);
                             g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6e0));
@@ -8249,8 +8249,8 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6e3));
                     }
                 } else if (STAB_FIX(FixWoundedBadge)   // A3-G1-28 (B)
-                           ? (k <= 3 ? g_Crew[idx].m_medalIdx[k] == k : g_Crew[idx].m_medalIdx[k + 2] == k + 2)
-                           : g_Crew[idx].m_medalIdx[k] == k || g_Crew[idx].m_medalIdx[k + 2] == k + 2) {
+                           ? (k <= 3 ? g_crew[idx].m_medalIdx[k] == k : g_crew[idx].m_medalIdx[k + 2] == k + 2)
+                           : g_crew[idx].m_medalIdx[k] == k || g_crew[idx].m_medalIdx[k + 2] == k + 2) {
                     PlaceQualSlot(k);
                     g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6e4));
                 } else {
@@ -8281,35 +8281,35 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6eb));
                     break;
                 }
-                if (g_Crew[idx].m_patrols != 0) {
-                    SCrewRec* r = &g_Crew[idx];
+                if (g_crew[idx].m_patrols != 0) {
+                    SCrewRec* r = &g_crew[idx];
                     if (r->m_grade < 8) {
-                        if (r->m_exp >= g_56f2f8[r->m_grade + 1]) {
+                        if (r->m_exp >= g_crewExperience[r->m_grade + 1]) {
                             if (r->m_grade == 5) {
                                 // petty officer -> officer: needs a free officer slot
-                                if (g_5fcdfc + 1 <= g_CrewData.modes[g_CampaignMode].m_nrMaxOff) {
+                                if (g_nOfficers + 1 <= g_submarineCfg[g_CampaignMode].m_nrMaxOff) {
                                     int s;
                                     for (s = 0; s < 13; s++)
-                                        if (g_Crew[s].id == -1 && g_crewSlotPos[g_CampaignMode][MapRankIndex(s)].x != 0)
+                                        if (g_crew[s].id == -1 && g_crewSlotPos[g_CampaignMode][MapRankIndex(s)].x != 0)
                                             break;
                                     if (s == 13)
                                         goto dropEnd;
                                     PlaceCourse();
-                                    if (g_5fce00 - 1 < g_CrewData.modes[g_CampaignMode].m_nrMinPO)
+                                    if (g_nPettyOfficers - 1 < g_submarineCfg[g_CampaignMode].m_nrMinPO)
                                         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6f3));
                                     if (g_pExitPrompt_r3->Ask(0, MenuStr(0x64), 1) == 1)
                                         goto dropEnd;
                                     r->m_type++;
                                     r->m_grade++;
-                                    SCrewRec* d = &g_Crew[s];
+                                    SCrewRec* d = &g_crew[s];
                                     *d = *r;
                                     if (STAB_FIX(FixPromotedOfficerPost)) {   // SH3A-56 (B, FixPromotedOfficerPost): the post's tag, as when hiring an officer (he kept his old compartment's)
                                         d->id = MapRankIndex(s);
                                         d->m_prom = false;   // A3-G1-30: the copy kept the promotion mark (only the vacated record's was cleared)
                                     }
                                     r->id = -1;
-                                    g_5fcdfc++;
-                                    g_5fce00--;
+                                    g_nOfficers++;
+                                    g_nPettyOfficers--;
                                     m_1340 = -1;
                                     m_133c = s;
                                     ResetCrewStats(s);
@@ -8333,16 +8333,16 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                             } else if (r->m_grade == 2) {
                                 // seaman -> petty officer
                                 if (idx != 0x1e && idx != 0x1f && idx != 0x20) {
-                                    if (g_5fce00 + 1 <= g_CrewData.modes[g_CampaignMode].m_nrMaxPO) {
+                                    if (g_nPettyOfficers + 1 <= g_submarineCfg[g_CampaignMode].m_nrMaxPO) {
                                         PlaceCourse();
-                                        if (g_5fce04 - 1 < g_CrewData.modes[g_CampaignMode].m_nrMinSeamen)
+                                        if (g_nSeamen - 1 < g_submarineCfg[g_CampaignMode].m_nrMinSeamen)
                                             g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6f3));
                                         if (g_pExitPrompt_r3->Ask(0, MenuStr(0x64), 1) == 1)
                                             break;
                                         r->m_grade++;
                                         r->m_type++;
-                                        g_5fce00++;
-                                        g_5fce04--;
+                                        g_nPettyOfficers++;
+                                        g_nSeamen--;
                                         ResetCrewStats(idx);
                                         m_1340 = m_1344;
                                         m_1344 = -1;
@@ -8389,7 +8389,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         } else {
                             PlaceCourse();
                             char* fmt = MenuStr(0x6e7);
-                            STAB_DO(StabFmtCut(text, sizeof(text), fmt, "f", 0, (double)g_56f2f8[r->m_grade + 1])) STAB_ORIG(sprintf(text, fmt, (double)g_56f2f8[r->m_grade + 1]))   // UI-12
+                            STAB_DO(StabFmtCut(text, sizeof(text), fmt, "f", 0, (double)g_crewExperience[r->m_grade + 1])) STAB_ORIG(sprintf(text, fmt, (double)g_crewExperience[r->m_grade + 1]))   // UI-12
                             g_pExitPrompt_r3->ShowOK(0, text);
                         }
                     } else {
@@ -8429,7 +8429,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 m_13f4->m_current = 0;
                 ShowPoolPos(0);
                 ShowPoolRange(g_CrewPools[g_CrewPoolSel].m_0, m_1330[0], 0);
-                if (g_CrewData.modes[g_CampaignMode].m_nrMinOff >= g_5fcdfc) {
+                if (g_submarineCfg[g_CampaignMode].m_nrMinOff >= g_nOfficers) {
                     g_pExitPrompt_r3->ShowOK(0, MenuStr(0x7ac));
                     ShowOfficerIcon(k);
                     break;
@@ -8462,33 +8462,33 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             }
             int mk = MapRankIndex(k);
             // SH3A-53 (B, FixOfficerDropCompartment): dst is a post (0..12), not a category: the target's
-            // compartment is MapRankIndex(dst) and its occupant g_Crew[dst] (m_38[12] read m_68[0])
+            // compartment is MapRankIndex(dst) and its occupant g_crew[dst] (m_38[12] read m_68[0])
             if (STAB_FIX(FixOfficerDropCompartment)
-                    ? m_38[MapRankIndex(dst)] >= 0.99f || m_38[mk] >= 0.99f && g_Crew[dst].id != -1
-                    : m_38[dst] >= 0.99f || m_38[mk] >= 0.99f && g_Crew[GetOfficerSlot(dst)].id != -1) {
+                    ? m_38[MapRankIndex(dst)] >= 0.99f || m_38[mk] >= 0.99f && g_crew[dst].id != -1
+                    : m_38[dst] >= 0.99f || m_38[mk] >= 0.99f && g_crew[GetOfficerSlot(dst)].id != -1) {
                 ShowOfficerIcon(k);
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x1a0));
                 break;
             }
-            SCrewRec tmp = *(dst >= 0 ? &g_Crew[dst] : g_Crew);
+            SCrewRec tmp = *(dst >= 0 ? &g_crew[dst] : g_crew);
             // (sh3.exe: the dst == 0xb kind tests jump into the mk == 0xb arms' messages)
             if (dst == 0xb) {
-                if (g_Crew[k].m_healthStatus == 2)
+                if (g_crew[k].m_healthStatus == 2)
                     goto offKind2;
-                if (g_Crew[k].m_healthStatus == 1)
+                if (g_crew[k].m_healthStatus == 1)
                     goto offKind1;
             }
 
             if (mk == 0xb) {
 
 
-                if (g_Crew[dst].id != -1 && g_Crew[dst].m_healthStatus == 2) {
+                if (g_crew[dst].id != -1 && g_crew[dst].m_healthStatus == 2) {
                 offKind2:
                     ShowOfficerIcon(k);
                     g_pExitPrompt_r3->ShowOK(0, MenuStr(0x199));
                     break;
                 }
-                if (g_Crew[dst].id != -1 && g_Crew[dst].m_healthStatus == 1) {
+                if (g_crew[dst].id != -1 && g_crew[dst].m_healthStatus == 1) {
                 offKind1:
                     ShowOfficerIcon(k);
                     g_pExitPrompt_r3->ShowOK(0, MenuStr(0x19a));
@@ -8499,15 +8499,15 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             bool empty = false;
             m_1358[k]->MoveTo(m_1d6c[g_CampaignMode * 13 + k], m_1e3c[g_CampaignMode * 13 + k], 32.0f, 40.0f, 0);
             SwapOfficerIcons(k, dst);
-            SCrewRec* pd = &g_Crew[dst];
-            if (g_Crew[dst].id != -1)
+            SCrewRec* pd = &g_crew[dst];
+            if (g_crew[dst].id != -1)
                 tmp = *pd;
             else
                 empty = true;
             int t = m_91c[dst];
             m_91c[dst] = m_91c[k];
             m_91c[k] = t;
-            SCrewRec* pk = &g_Crew[k];
+            SCrewRec* pk = &g_crew[k];
             *pd = *pk;
             int md = MapRankIndex(dst);
             pd->id = md;
@@ -8559,13 +8559,13 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 m_74c = -1;
                 goto dropRestore;
             }
-            if (g_5fce04 + 1 > g_CrewData.modes[g_CampaignMode].m_nrMaxSeamen) {
+            if (g_nSeamen + 1 > g_submarineCfg[g_CampaignMode].m_nrMaxSeamen) {
                 ShowPoolEntry(k, false);
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6c));
                 m_74c = -1;
                 goto dropRestore;
             }
-            if ((g_5f5fac > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[m_1330[2] + k + 0x3e].m_renown > 0.0f)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[m_1330[2] + k + 0x3e].m_renown) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
+            if ((g_PlayerRenown > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[m_1330[2] + k + 0x3e].m_renown > 0.0f)) && g_PlayerRenown < g_CrewPools[g_CrewPoolSel].e[m_1330[2] + k + 0x3e].m_renown) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
                 ShowPoolEntry(k, false);
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
                 m_74c = -1;
@@ -8573,7 +8573,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             }
             int n = 0, i;
             for (i = g_CrewRanges[dst].first; i <= g_CrewRanges[dst].last - 1; i++)
-                if (g_Crew[i].id != -1)
+                if (g_crew[i].id != -1)
                     n++;
             if (n == g_CrewQuota[g_CampaignMode].cat[dst].count) {
                 ShowPoolEntry(k, false);
@@ -8622,7 +8622,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 switch (m_1350) {
                 case 2:
                     ShowPoolRange(g_CrewPools[g_CrewPoolSel].nB, m_1330[2], 2);
-                    if (g_CrewData.modes[cm].m_nrMinSeamen >= g_5fce04) {
+                    if (g_submarineCfg[cm].m_nrMinSeamen >= g_nSeamen) {
                         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x7ae));
                         ShowCrewIcons(k, c, s);
                         goto caseEnd;
@@ -8630,7 +8630,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     break;
                 case 1:
                     ShowPoolRange(g_CrewPools[g_CrewPoolSel].nA, m_1330[1], 1);
-                    if (g_CrewData.modes[cm].m_nrMinPO >= g_5fce00) {
+                    if (g_submarineCfg[cm].m_nrMinPO >= g_nPettyOfficers) {
                         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x7ad));
                         ShowCrewIcons(k, c, s);
                         goto caseEnd;
@@ -8678,7 +8678,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             int srcCat, used;
             GetCategoryUsed(k, &used, &srcCat);
             SCrewRec* dr;
-            if (m_38[dst] >= 0.99f || (dr = &g_Crew[hit])->id != -1 && m_38[srcCat] >= 0.99f) {
+            if (m_38[dst] >= 0.99f || (dr = &g_crew[hit])->id != -1 && m_38[srcCat] >= 0.99f) {
                 ShowCrewIcons(k, c2, s2);
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x1a0));
                 break;
@@ -8695,14 +8695,14 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x17d));
                 break;
             }
-            SCrewRec* sp = &g_Crew[self];
+            SCrewRec* sp = &g_crew[self];
             SCrewRec tmp = *sp;
             if (dst == 0xb) {
-                if (g_Crew[k + 13].m_healthStatus == 2)
+                if (g_crew[k + 13].m_healthStatus == 2)
                     goto crewKind2;     // (sh3.exe: into the srcCat arm's 0x199 message)
 
 
-                if (g_Crew[k + 13].m_healthStatus == 1) {
+                if (g_crew[k + 13].m_healthStatus == 1) {
                     ShowCrewIcons(k, c2, s2);
                     g_pExitPrompt_r3->ShowOK(0, MenuStr(0x19a));
                     break;
@@ -8734,7 +8734,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             *sp = *dr;
             int nid = dr->id != -1 ? STAB_FIX_SEL(FixCrewSwapCompartment, srcCat, dst) : -1;   // A3-G1-31 (B, FixCrewSwapCompartment): the man who comes back sits in the source category (the target's was stored: a wrong NrComp)
             *dr = tmp;
-            g_Crew[k + 13].id = nid;
+            g_crew[k + 13].id = nid;
             dr->id = dst;
             int v = m_2108[hit - 13]->m_current;
             m_2108[hit - 13]->m_current = m_2108[k]->m_current;
@@ -8748,7 +8748,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             m_2108[k]->MoveTo(m_1734[c2][s2], m_1a34[c2][s2], 16.0f, 40.0f, 0);
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive() && dst != srcCat) {
                 AddFatigue(hit, dst);
-                if (g_Crew[k + 13].id != -1)
+                if (g_crew[k + 13].id != -1)
                     AddFatigue(self, srcCat);
             }
             g_pGame->m_sim->m_gameInfo->m_compState[srcCat] = GetSkill(srcCat, &g_pGame->m_sim->m_gameInfo->m_compSkill[srcCat]);
@@ -8970,7 +8970,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
         if ((k = a - 0x26550001) < 0xd && k >= 0) {
             // an officer
             if (m_261c == -1) {
-                if (g_Crew[k].m_healthStatus == 2) {
+                if (g_crew[k].m_healthStatus == 2) {
                     if (!CareerB()->m_1da484)
                         goto noSpecial;
                     if (g_pExitPrompt_r3->Ask(0, GetMenuString(0x190), 1) == 1)
@@ -8982,12 +8982,12 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     if (r == 2) {
                         int j;
                         for (j = r; j < 5; j++)
-                            if (g_Crew[j].id != -1 && g_Crew[j].m_healthStatus == 2)
+                            if (g_crew[j].id != -1 && g_crew[j].m_healthStatus == 2)
                                 DismissOfficer(j);
                     }
                     break;
                 }
-                if (g_Crew[k].m_healthStatus != 1 || k == 8 || k == 9)
+                if (g_crew[k].m_healthStatus != 1 || k == 8 || k == 9)
                     goto sortMode;
                 CancelDrag();
                 if (m_1358[8]->m_state == 0) {
@@ -9038,7 +9038,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 break;
             }
             {
-                SCrewRec* o = &g_Crew[k];
+                SCrewRec* o = &g_crew[k];
                 if (o->id != -1 && o->m_healthStatus == 2)
                     goto kind2;
                 if (o->id != -1 && o->m_healthStatus == 1)
@@ -9053,7 +9053,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
         if (m_2108[k]->m_current == 0xc)
             break;
         if (m_261c == -1) {
-            if (g_Crew[k + 13].m_healthStatus == 2) {
+            if (g_crew[k + 13].m_healthStatus == 2) {
                 if (CareerB()->m_1da484) {
                 if (g_pExitPrompt_r3->Ask(0, GetMenuString(0x190), 1) == 1)
                     break;
@@ -9066,12 +9066,12 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     WriteMessage("page_barracks->invalid officer index\n");
                     break;
                 }
-                if (g_Crew[o].id != -1 && g_Crew[o].m_healthStatus == 2)
+                if (g_crew[o].id != -1 && g_crew[o].m_healthStatus == 2)
                     DismissOfficer(o);
                 if (cat == 2) {
                     int j;
                     for (j = o; j < o + 3; j++)
-                        if (g_Crew[j].id != -1 && g_Crew[j].m_healthStatus == 2)
+                        if (g_crew[j].id != -1 && g_crew[j].m_healthStatus == 2)
                             DismissOfficer(j);
                 }
                 break;
@@ -9080,7 +9080,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x195));
                 break;
             }
-            if (g_Crew[k + 13].m_healthStatus != 1)
+            if (g_crew[k + 13].m_healthStatus != 1)
                 goto sortMode;
             {
                 int src;
@@ -9094,12 +9094,12 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             break;
         }
         if (m_261c == 0xb) {
-            if (g_Crew[k + 13].id != -1 && g_Crew[k + 13].m_healthStatus == 2) {
+            if (g_crew[k + 13].id != -1 && g_crew[k + 13].m_healthStatus == 2) {
             kind2:
                 g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x199));
                 break;
             }
-            if (g_Crew[k + 13].id != -1 && g_Crew[k + 13].m_healthStatus == 1) {
+            if (g_crew[k + 13].id != -1 && g_crew[k + 13].m_healthStatus == 1) {
             kind1:
                 g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x19a));
                 break;
@@ -9374,7 +9374,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     CareerB()->m_flags1da43c[k + 11] = true;
                     int n = 0;
                     for (j = 0; j < m_32d8[k][15]; j++)
-                        if (g_5fd860[m_32d8[k][j]] == 0.0f)
+                        if (g_gaugeRecord2[m_32d8[k][j]] == 0.0f)
                             n++;
                     if (m_38[k] == 0.0f && n == m_32d8[k][15])
                         SetTitle(k);
@@ -9488,7 +9488,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 m_13f4->m_current = 0;
                 ShowPoolPos(0);
                 ShowPoolRange(g_CrewPools[g_CrewPoolSel].m_0, m_1330[0], 0);
-                if (g_CrewData.modes[g_CampaignMode].m_nrMinOff >= g_5fcdfc) {
+                if (g_submarineCfg[g_CampaignMode].m_nrMinOff >= g_nOfficers) {
                     g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x7ac));
                     ShowOfficerIcon(i);
                     break;
@@ -9529,7 +9529,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             switch (m_1350) {
             case 1:
                 ShowPoolRange(g_CrewPools[g_CrewPoolSel].nA, m_1330[1], 1);
-                if (g_CrewData.modes[cm].m_nrMinPO >= g_5fce00) {
+                if (g_submarineCfg[cm].m_nrMinPO >= g_nPettyOfficers) {
                     g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x7ad));
                     ShowCrewIcons(i, c, s);
                     return MenuPage::Message(msg, a, b);
@@ -9537,7 +9537,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 break;
             case 2:
                 ShowPoolRange(g_CrewPools[g_CrewPoolSel].nB, m_1330[2], 2);
-                if (g_CrewData.modes[cm].m_nrMinSeamen >= g_5fce04) {
+                if (g_submarineCfg[cm].m_nrMinSeamen >= g_nSeamen) {
                     g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x7ae));
                     ShowCrewIcons(i, c, s);
                     return MenuPage::Message(msg, a, b);
@@ -9579,7 +9579,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             if ((k = a - 0x27300001) >= 0 && k < 0xc) {
                 // a crew pool entry
                 for (j = 0; j < 13; j++)
-                    m_1358[j]->m_current = g_Crew[j].m_healthStatus * 2;
+                    m_1358[j]->m_current = g_crew[j].m_healthStatus * 2;
                 PB_CLEAR_ODD_CREW(0);
                 switch (m_95c[k]->m_current) {
                 case 0:
@@ -9632,7 +9632,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 if (m_2108[k]->m_current == 0xc)
                     break;
                 for (j = 0; j < 13; j++)
-                    m_1358[j]->m_current = PB_HIGHLIGHT(g_Crew[j]) ? 6 : g_Crew[j].m_healthStatus * 2;
+                    m_1358[j]->m_current = PB_HIGHLIGHT(g_crew[j]) ? 6 : g_crew[j].m_healthStatus * 2;
                 for (j = 0; j < 0x20; j++)
                     m_614[j]->m_current = 0;
                 for (j = 0; j < 12; j++)
@@ -9640,15 +9640,15 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         m_95c[j]->m_current--;
                 int cur = m_2108[k]->m_current;
                 if (cur % 2 == 1 && cur != 0xd) {
-                    if (PB_HIGHLIGHT(g_Crew[k + 13]))
-                        m_2108[k]->m_current = (g_Crew[k + 13].m_grade < 3) + 0xd;
+                    if (PB_HIGHLIGHT(g_crew[k + 13]))
+                        m_2108[k]->m_current = (g_crew[k + 13].m_grade < 3) + 0xd;
                     else
                         m_2108[k]->m_current--;
                     m_1344 = -1;
                     m_1340 = -1;
                 } else {
                     ClearSelection(k, cur + 1);
-                    if (g_Crew[k + 13].m_grade > 2) {
+                    if (g_crew[k + 13].m_grade > 2) {
                         m_1340 = k;
                         m_1344 = -1;
                     } else {
@@ -9668,33 +9668,33 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 int ri;
                 for (ri = 0; ri < 12; ri++) {
                     for (j = g_CrewRanges[ri].first - 13; j < g_CrewRanges[ri].last - 13; j++) {
-                        if (g_Crew[j + 13].id == -1)
+                        if (g_crew[j + 13].id == -1)
                             continue;
                         int c = m_2108[j]->m_current;
                         if (c % 2 != 1 || c == 0xd)
                             continue;
-                        if (PB_HIGHLIGHT(g_Crew[j + 13]))
-                            m_2108[j]->m_current = (g_Crew[j + 13].m_grade < 3) + 0xd;
+                        if (PB_HIGHLIGHT(g_crew[j + 13]))
+                            m_2108[j]->m_current = (g_crew[j + 13].m_grade < 3) + 0xd;
                         else
                             m_2108[j]->m_current--;
                     }
                 }
                 if (m_1358[k]->m_current % 2 == 0) {
                     m_133c = k;
-                    if (PB_HIGHLIGHT(g_Crew[k]))
+                    if (PB_HIGHLIGHT(g_crew[k]))
                         m_1358[k]->m_current = 1;
                     else
                         m_1358[k]->m_current++;
                 } else {
                     m_133c = -1;
-                    if (PB_HIGHLIGHT(g_Crew[k]))
+                    if (PB_HIGHLIGHT(g_crew[k]))
                         m_1358[k]->m_current = 6;
                     else
                         m_1358[k]->m_current--;
                 }
                 for (j = 0; j < 13; j++)
                     if (j != k)
-                        m_1358[j]->m_current = PB_HIGHLIGHT(g_Crew[j]) ? 6 : g_Crew[j].m_healthStatus * 2;
+                        m_1358[j]->m_current = PB_HIGHLIGHT(g_crew[j]) ? 6 : g_crew[j].m_healthStatus * 2;
                 for (j = 0; j < 12; j++)
                     m_95c[j]->m_current = m_1350 != 1 ? 2 : 0;
                 for (j = 0; j < 0x20; j++)
@@ -9723,7 +9723,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     break;
                 }
                 for (j = 0; j < 13; j++)
-                    m_1358[j]->m_current = g_Crew[j].m_healthStatus * 2;
+                    m_1358[j]->m_current = g_crew[j].m_healthStatus * 2;
                 PB_CLEAR_ODD_CREW(0);
                 m_748 = PbSel(true, -1, 0);
                 m_74c = -1;
@@ -9770,7 +9770,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
 // from the rank counters.  The casualty counters are reset.  (name invented)
 // FUNCTION: SH3 0x00435300
 void CPageBarracks::ResetCrewState()
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
     int cat = 0;
     int dummy;
     bool touched[11] = { false, false, false, false, false, false, false, false, false, false, false };
@@ -9810,8 +9810,8 @@ void CPageBarracks::ResetCrewState()
         if (crew[i].id == -1)
             continue;
         if (crew[i].m_healthStatus != 2) {
-            float f = g_56f16c[crew[i].m_grade];
-            crew[i].m_fatigue = g_56f190[crew[i].m_grade];
+            float f = g_crewMoraleMax[crew[i].m_grade];
+            crew[i].m_fatigue = g_crewFatigueMin[crew[i].m_grade];
             if (crew[i].m_medalIdx[2] == 2 || crew[i].m_medalIdx[3] == 3)
                 f = 1.0f;
             crew[i].m_hitPoints = PB_FULL_HP(crew[i]);   // SH3A-54 (B, FixMedalHitPoints): the medal bonus was wiped here at patrol start
@@ -9822,11 +9822,11 @@ void CPageBarracks::ResetCrewState()
         } else {
             crew[i].id = -1;
             if (crew[i].m_grade < 3)
-                g_5fce04--;
+                g_nSeamen--;
             else if (crew[i].m_grade < 6)
-                g_5fce00--;
+                g_nPettyOfficers--;
             else
-                g_5fcdfc--;
+                g_nOfficers--;
             if (i < 13)
                 cat = MapRankIndex(i);
             else
@@ -9842,8 +9842,8 @@ void CPageBarracks::ResetCrewState()
     m_30 = 0;
     m_2c = 0;
     m_28 = 0;
-    g_5fd310 = 0;
-    g_5fd30c = 0;
+    g_crewLostCount = 0;
+    g_crewWoundedCount = 0;
 }
 
 // Start-of-mission / page set-up: clears the casualty counters and the compartment damage /
@@ -9860,37 +9860,37 @@ void CPageBarracks::InitCrewCounts()
     m_30 = 0;
     m_2c = 0;
     m_28 = 0;
-    g_5fd310 = 0;
-    g_5fd30c = 0;
+    g_crewLostCount = 0;
+    g_crewWoundedCount = 0;
     for (i = 0; i < 12; i++) {
         m_38[i] = 0;
         m_68[i] = 0;
         g_pGame->m_sim->m_gameInfo->m_compState[i] = GetSkill(i, &g_pGame->m_sim->m_gameInfo->m_compSkill[i]);
         m_1300[i]->m_value = g_pGame->m_sim->m_gameInfo->m_compSkill[i];
     }
-    g_5fce04 = 0;
-    g_5fce00 = 0;
-    g_5fcdfc = 0;
+    g_nSeamen = 0;
+    g_nPettyOfficers = 0;
+    g_nOfficers = 0;
     for (c = 0; c < 12; c++) {
         for (i = g_CrewRanges[c].first; i < g_CrewRanges[c].last; i++) {
-            SCrewRec* r = &g_Crew[i];
+            SCrewRec* r = &g_crew[i];
             if (r->id != -1 && g_CrewLimits[c + g_CampaignMode * 12].first != 0) {
                 if (r->m_grade < 3)
-                    g_5fce04++;
+                    g_nSeamen++;
                 else if (r->m_grade < 6)
-                    g_5fce00++;
+                    g_nPettyOfficers++;
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                     r->m_wasWounded = false;
             }
         }
     }
     for (i = 0; i < 13; i++) {
-        SCrewRec* r = &g_Crew[i];
+        SCrewRec* r = &g_crew[i];
         if (r->id != -1 && r->m_grade >= 6) {
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                 r->m_wasWounded = false;
             if (g_CampaignMode != 0 && g_CampaignMode != 3 || i != 10)
-                g_5fcdfc++;
+                g_nOfficers++;
         }
     }
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
@@ -9924,7 +9924,7 @@ void CPageBarracks::ReloadOfficerFaces()
     m_308 = true;
     int i;
     for (i = 0; i < 13; i++) {
-        int face = g_Crew[i].m_index;
+        int face = g_crew[i].m_index;
         for (int j = 0; j < 7; j++) {
             sprintf(buf, "DATA/Menu/Data/ofaces/%s_0.tga", g_OfficerFaces[STAB_SEL(StabClamp(face, 0, 51), face)]);   // SH3A-46
             m_1358[i]->SetBitmapChecked(j, buf, 1, 5, 0xfffffffe, j * 0.125f, 0.0f, 0.125f, 0.625f);
@@ -10110,10 +10110,10 @@ void CPageBarracks::UpdateCrew(float dt)
                 *acc += dt;
                 c = z->m_pPoint->m_pLinks[i];
                 // SH3A-59 (B, FixDuplicateItemRepair): the remapped second unit (k = 0x12 / 0x14) repairs its own
-                // slot; TrainItem wrote g_5fd860[g_566960[id]] (the first unit's) and named the first unit
+                // slot; TrainItem wrote g_gaugeRecord2[g_566960[id]] (the first unit's) and named the first unit
                 TryTrainItem(&c->m_fLevel, c->m_pZone->m_nType, g_566898[type], acc,
                              STAB_FIX(FixDuplicateItemRepair) && k != g_566960[c->m_pZone->m_nType] ? k : -1);
-                g_5fd860[k] = z->m_pPoint->m_pLinks[i]->m_fLevel;
+                g_gaugeRecord2[k] = z->m_pPoint->m_pLinks[i]->m_fLevel;
                 CareerB()->m_flags1da43c[k + 22] = true;
                 if (maxZ < z->m_pPoint->m_pLinks[i]->m_fLevel && z->m_pPoint->m_pLinks[i]->m_fLevel < 0.99f)
                     maxZ = z->m_pPoint->m_pLinks[i]->m_fLevel;
@@ -10411,13 +10411,13 @@ void CPageBarracks::SwapWatch(bool on)
         moved = false;
         g_547080 = true;
         for (i = g_CrewRanges[4].first; i < g_CrewRanges[4].last; i++)
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2 && g_Crew[i].m_grade >= 3 && HasTarget(i, 3)
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2 && g_crew[i].m_grade >= 3 && HasTarget(i, 3)
                 && MoveToOfficer(3, i))
                 moved = true;
         for (i = g_CrewRanges[4].first; i < g_CrewRanges[4].last; i++)
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2 && g_Crew[i].m_grade < 3 && MoveToOfficer(3, i))
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2 && g_crew[i].m_grade < 3 && MoveToOfficer(3, i))
                 moved = true;
-        if (g_Crew[6].id != -1 && g_Crew[6].m_healthStatus == 0 && g_Crew[5].id == -1)
+        if (g_crew[6].id != -1 && g_crew[6].m_healthStatus == 0 && g_crew[5].id == -1)
             FillOfficer(6, 5);
     } else {
         if (!g_547080)
@@ -10425,13 +10425,13 @@ void CPageBarracks::SwapWatch(bool on)
         g_547080 = false;
         moved = false;
         for (i = g_CrewRanges[3].first; i < g_CrewRanges[3].last; i++)
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2 && g_Crew[i].m_grade >= 3 && HasTarget(i, 4)
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2 && g_crew[i].m_grade >= 3 && HasTarget(i, 4)
                 && MoveToOfficer(4, i))
                 moved = true;
         for (i = g_CrewRanges[3].first; i < g_CrewRanges[3].last; i++)
-            if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2 && g_Crew[i].m_grade < 3 && MoveToOfficer(4, i))
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2 && g_crew[i].m_grade < 3 && MoveToOfficer(4, i))
                 moved = true;
-        if (g_Crew[5].id != -1 && g_Crew[5].m_healthStatus == 0 && g_Crew[6].id == -1)
+        if (g_crew[5].id != -1 && g_crew[5].m_healthStatus == 0 && g_crew[6].id == -1)
             FillOfficer(5, 6);
     }
     if (moved) {
@@ -10449,7 +10449,7 @@ void CPageBarracks::SwapWatch(bool on)
 // compartment item lists m_32d8 (compacted from the career's int[11][15] at +0x1da0c8).
 // STUB: SH3 0x004378a0 (logic audited: calls/arguments/constants agree; the slot-8 state chains are sequential stores that re-read the previous item (the original reloads each) under `mode != 0 && mode != 3`; the GetSkill loop spells out g_pGame->m_sim->m_gameInfo as Action does (ninth pass); the original size since g_CrewQuota[mode] is indexed at each use and the m_1d38/m_138c/slot-11 positions index the tables without a k copy (tenth pass); left: 0 / 1 and the m_138c pointer swap ebx/ebp, and the slots[][] stores load 3 before 4)
 void CPageBarracks::SetCampaignMode(int mode)
-{ SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_crew;
     int i, k, c;
     UpdateCrewRanges();
     InitCrewCounts();
@@ -10572,7 +10572,7 @@ void CPageBarracks::SetCampaignMode(int mode)
         m_1300[10]->m_x = -100.0f;
     }
     for (i = 0; i < 10; i++)
-        m_1d38[i]->m_state = g_Crew[i].id == -1 && i != 0 || i == 0 && m_1404[0]->m_state == 1 && g_Crew[i].id == -1;
+        m_1d38[i]->m_state = g_crew[i].id == -1 && i != 0 || i == 0 && m_1404[0]->m_state == 1 && g_crew[i].id == -1;
     for (i = 0; i < 13; i++) {
         k = g_CampaignMode * 13 + i;
         m_1358[i]->MoveTo(m_1d6c[k], m_1e3c[k] - 1.0f, 32.0f, 40.0f, 0.0f);
@@ -10699,7 +10699,7 @@ void CPageBarracks::RefreshPage()
     m_370a = true;
     m_370b = true;
     InitCrewCounts();
-    g_5fd91c = g_5fcdfc + g_5fce00 + g_5fce04;
+    g_5fd91c = g_nOfficers + g_nPettyOfficers + g_nSeamen;
     SavePlayerSettings();
     sRuntimeInstance* inst = g_pGame->m_sim->m_player->HFindByID(0, 0x2e7a6593, 3, 0);
     STAB_DO(if (inst) CareerB()->m_side = ((unit_Ship*)inst)->m_p->m_nSide) STAB_ORIG(CareerB()->m_side = ((unit_Ship*)inst)->m_p->m_nSide)   // SH3A-60
@@ -10989,7 +10989,7 @@ void CPageBarracks::ResetAlpha()
     SetCampaignMode(g_CampaignMode);
     BuildCrewPage();
     fmt = MenuStr(0x56);
-    STAB_DO(StabFmtCut(m_314, sizeof(m_314), fmt, "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf(m_314, fmt, g_5f5fac))   // UI-12
+    STAB_DO(StabFmtCut(m_314, sizeof(m_314), fmt, "f", 0, (double)g_PlayerRenown)) STAB_ORIG(sprintf(m_314, fmt, g_PlayerRenown))   // UI-12
     if (g_pGame->m_sim->m_gameInfo->m_1fea64) {
         m_5ec[3]->m_state = 0;
         m_5ec[5]->m_state = 0;
@@ -11091,7 +11091,7 @@ void CPageBarracks::ResetAlpha()
         m_2c44[i * 512] = 0;
     }
     for (i = 0; i < 44; i++) {
-        g_5fd860[i] = 0;
+        g_gaugeRecord2[i] = 0;
         m_2664[i]->m_state = 0;
     }
     for (i = 0; i < 11; i++) {
@@ -11146,7 +11146,7 @@ inline int BarracksCountUsed(int cat)
     int n = 0;
     int last = g_CrewRanges[cat].last - 1;
     for (int i = g_CrewRanges[cat].first; i <= last; i++)
-        if (g_Crew[i].id != -1)
+        if (g_crew[i].id != -1)
             n++;
     return n;
 }
@@ -11155,7 +11155,7 @@ inline int BarracksCountValid(int cat)
     int n = 0;
     int last = g_CrewRanges[cat].last - 1;
     for (int i = g_CrewRanges[cat].first; i <= last; i++)
-        if (g_Crew[i].id != -1 && g_Crew[i].m_healthStatus != 2)
+        if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2)
             n++;
     return n;
 }
@@ -11163,7 +11163,7 @@ inline int BarracksCountValid(int cat)
 inline void BarracksShowSel(CPageBarracks* pg, int idx, bool officer)
 {
     pg->ResetCrewView(false);
-    CCrewPool* p = &g_CrewPools[g_CrewPoolSel]; SCrewRec* c = &g_Crew[idx];   // twelfth pass: the original forms &g_Crew[idx] before the tests in every caller block (Action at the original size)
+    CCrewPool* p = &g_CrewPools[g_CrewPoolSel]; SCrewRec* c = &g_crew[idx];   // twelfth pass: the original forms &g_crew[idx] before the tests in every caller block (Action at the original size)
     if (officer) {
         if (pg->m_744 == -1) {      // fableX12 / fableS11: the pool test negated with the crew arm first (Action at sh3.exe's 7488 bytes)
             if (pg->m_133c != -1) pg->ShowCrewDetails(c, PB_OFFICER_FACE_FRAME(pg->m_91c[pg->m_133c]), true, false);   // SH3A-48
@@ -11185,7 +11185,7 @@ inline void BarracksShowSel(CPageBarracks* pg, int idx, bool officer)
 // (UpdateWatch with m_3f8), and publishes the deck gun / flak manned flags to the boat
 // (UpdateComponentFlags).  In port it drives the qualification view's highlights.  The
 // selection details (ShowCrewDetails) and ApplySkills come last.
-// STUB: SH3 0x0043a2d0 (logic audited, 5413 -> 3532 bytes (medal checks read m_medalsInPatrol; date/time copied before the item log entry): register allocation and scheduling only; BarracksCrewMessage must be inlined, hence __forceinline; the skill updates spell out g_pGame->m_sim->m_gameInfo (CareerB() makes cl evaluate the m_30 address before the GetSkill call, the original reloads it after); the frame is the original's since buf is char[20] (eighth pass); the four inline crew messages match (ninth pass: their flag reset and message are inside the IsCrewSlotFilled test, the text is the helper's last argument); twelfth pass: the original size (MenuStr, g_CrewData.modes[mode] indexed, the BarracksShowSel record pointer, per-count captain terms); left: 1 / -1 cached in ebx / ebp where the original has the reverse, the count sums in edi (original eax), scheduling; pb18: CareerUnitB() written at each use in the SwapWatch test (the original reloads the unit after the test), which puts everything up to the officer BarracksShowSel copies at the original offsets: those copies were then 16 bytes over (7504 of 7488; the twelfth pass size match cancelled the 16 short SwapWatch block); fableX12 / fableS11: the officer arm of BarracksShowSel tests `m_744 == -1' first: sh3.exe's 7488 bytes, 1050 differing; left in the medal loop 0x19a0: sh3.exe has the career walk in ecx, the counter in edi and 3 in ebx with an unfused load of m_medalsInPatrol[i] in each arm (one colourer order))
+// STUB: SH3 0x0043a2d0 (logic audited, 5413 -> 3532 bytes (medal checks read m_medalsInPatrol; date/time copied before the item log entry): register allocation and scheduling only; BarracksCrewMessage must be inlined, hence __forceinline; the skill updates spell out g_pGame->m_sim->m_gameInfo (CareerB() makes cl evaluate the m_30 address before the GetSkill call, the original reloads it after); the frame is the original's since buf is char[20] (eighth pass); the four inline crew messages match (ninth pass: their flag reset and message are inside the IsCrewSlotFilled test, the text is the helper's last argument); twelfth pass: the original size (MenuStr, g_submarineCfg[mode] indexed, the BarracksShowSel record pointer, per-count captain terms); left: 1 / -1 cached in ebx / ebp where the original has the reverse, the count sums in edi (original eax), scheduling; pb18: CareerUnitB() written at each use in the SwapWatch test (the original reloads the unit after the test), which puts everything up to the officer BarracksShowSel copies at the original offsets: those copies were then 16 bytes over (7504 of 7488; the twelfth pass size match cancelled the 16 short SwapWatch block); fableX12 / fableS11: the officer arm of BarracksShowSel tests `m_744 == -1' first: sh3.exe's 7488 bytes, 1050 differing; left in the medal loop 0x19a0: sh3.exe has the career walk in ecx, the counter in edi and 3 in ebx with an unfused load of m_medalsInPatrol[i] in each arm (one colourer order))
 void CPageBarracks::Action(float dt)
 {
     int i, j;
@@ -11301,7 +11301,7 @@ void CPageBarracks::Action(float dt)
                     if (CareerB()->m_onBoard[i] == -1 || CareerB()->m_flags1da43c[i + 22])
                         continue;
                     SetItemColor(i, true, 1.0f);
-                    g_5fd860[i] = 1.0f;
+                    g_gaugeRecord2[i] = 1.0f;
                     if (!m_3270[i]) {
                         char* fmt = MenuStr(0x27a);
                         STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(i + 0x1c3)), MenuStr(i + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(i + 0x1c3))) long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map); UI-12
@@ -11446,8 +11446,8 @@ void CPageBarracks::Action(float dt)
                 for (i = 0; i < 9; i++)
                     counts[i] = BarracksCountUsed(i);
                 counts[11] = BarracksCountUsed(11);
-                { int n = BarracksCountValid(9); int v = 0; if (g_Crew[0].id != -1 && g_Crew[0].m_healthStatus != 2) v = 1; counts[9] = n + v; }
-                { int n = BarracksCountValid(10); int v = 0; if (g_Crew[0].id != -1 && g_Crew[0].m_healthStatus != 2) v = 1; counts[10] = n + v; }   // FITTED (twelfth pass): the captain term is evaluated after each count loop, as in the original
+                { int n = BarracksCountValid(9); int v = 0; if (g_crew[0].id != -1 && g_crew[0].m_healthStatus != 2) v = 1; counts[9] = n + v; }
+                { int n = BarracksCountValid(10); int v = 0; if (g_crew[0].id != -1 && g_crew[0].m_healthStatus != 2) v = 1; counts[10] = n + v; }   // FITTED (twelfth pass): the captain term is evaluated after each count loop, as in the original
                 Rebalance2(b, counts, a);
                 Rebalance3(b, counts, a, false);
                 for (i = 9; i < 11; i++) {
@@ -11518,23 +11518,23 @@ void CPageBarracks::Action(float dt)
         int mode = g_CampaignMode;
         if (mode >= 0 && mode < 4)
             sprintf(m_f50, "%s\n`T150`%d/%d\n`C0x00000000`%s\n`T150`%d/%d\n`C0x00000000`%s\n`T150`%d/%d\n`C0x00000000`",
-                    MenuStr(0x52), g_5fcdfc, g_CrewData.modes[mode].m_nrMaxOff,
-                    MenuStr(0x53), g_5fce00, g_CrewData.modes[mode].m_nrMaxPO,
-                    MenuStr(0x54), g_5fce04, g_CrewData.modes[mode].m_nrMaxSeamen);
-        // (the original indexes g_CrewData.modes[mode] at each use: no mode pointer)
-        PB_BAR(0)->m_rgb[1][0] = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 1.0f : 0.30588236451148987f;
-        PB_BAR(0)->m_rgb[1][1] = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 0.0f : 0.6901960968971252f;
-        PB_BAR(0)->m_rgb[1][2] = g_5fcdfc < g_CrewData.modes[mode].m_nrMinOff ? 0.0f : 0.45098039507865906f;
-        PB_BAR(0)->m_value = (float)g_5fcdfc / g_CrewData.modes[mode].m_nrMaxOff;
-        PB_BAR(1)->m_value = (float)g_5fce00 / g_CrewData.modes[mode].m_nrMaxPO;
-        PB_BAR(1)->m_rgb[1][0] = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 1.0f : 0.30588236451148987f;
-        PB_BAR(1)->m_rgb[1][1] = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 0.0f : 0.6901960968971252f;
-        PB_BAR(1)->m_rgb[1][2] = g_5fce00 < g_CrewData.modes[mode].m_nrMinPO ? 0.0f : 0.45098039507865906f;
-        PB_BAR(2)->m_value = (float)g_5fce04 / g_CrewData.modes[mode].m_nrMaxSeamen;
-        PB_BAR(2)->m_rgb[1][0] = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 1.0f : 0.30588236451148987f;
-        PB_BAR(2)->m_rgb[1][1] = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.6901960968971252f;
-        PB_BAR(2)->m_rgb[1][2] = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.45098039507865906f;
-        STAB_DO(StabFmtCut(m_314, sizeof(m_314), MenuStr(0x56), "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf(m_314, MenuStr(0x56), g_5f5fac))   // UI-12
+                    MenuStr(0x52), g_nOfficers, g_submarineCfg[mode].m_nrMaxOff,
+                    MenuStr(0x53), g_nPettyOfficers, g_submarineCfg[mode].m_nrMaxPO,
+                    MenuStr(0x54), g_nSeamen, g_submarineCfg[mode].m_nrMaxSeamen);
+        // (the original indexes g_submarineCfg[mode] at each use: no mode pointer)
+        PB_BAR(0)->m_rgb[1][0] = g_nOfficers < g_submarineCfg[mode].m_nrMinOff ? 1.0f : 0.30588236451148987f;
+        PB_BAR(0)->m_rgb[1][1] = g_nOfficers < g_submarineCfg[mode].m_nrMinOff ? 0.0f : 0.6901960968971252f;
+        PB_BAR(0)->m_rgb[1][2] = g_nOfficers < g_submarineCfg[mode].m_nrMinOff ? 0.0f : 0.45098039507865906f;
+        PB_BAR(0)->m_value = (float)g_nOfficers / g_submarineCfg[mode].m_nrMaxOff;
+        PB_BAR(1)->m_value = (float)g_nPettyOfficers / g_submarineCfg[mode].m_nrMaxPO;
+        PB_BAR(1)->m_rgb[1][0] = g_nPettyOfficers < g_submarineCfg[mode].m_nrMinPO ? 1.0f : 0.30588236451148987f;
+        PB_BAR(1)->m_rgb[1][1] = g_nPettyOfficers < g_submarineCfg[mode].m_nrMinPO ? 0.0f : 0.6901960968971252f;
+        PB_BAR(1)->m_rgb[1][2] = g_nPettyOfficers < g_submarineCfg[mode].m_nrMinPO ? 0.0f : 0.45098039507865906f;
+        PB_BAR(2)->m_value = (float)g_nSeamen / g_submarineCfg[mode].m_nrMaxSeamen;
+        PB_BAR(2)->m_rgb[1][0] = g_nSeamen < g_submarineCfg[mode].m_nrMinSeamen ? 1.0f : 0.30588236451148987f;
+        PB_BAR(2)->m_rgb[1][1] = g_nSeamen < g_submarineCfg[mode].m_nrMinSeamen ? 0.0f : 0.6901960968971252f;
+        PB_BAR(2)->m_rgb[1][2] = g_nSeamen < g_submarineCfg[mode].m_nrMinSeamen ? 0.0f : 0.45098039507865906f;
+        STAB_DO(StabFmtCut(m_314, sizeof(m_314), MenuStr(0x56), "f", 0, (double)g_PlayerRenown)) STAB_ORIG(sprintf(m_314, MenuStr(0x56), g_PlayerRenown))   // UI-12
     }
     if (m_state != 1)
         return;

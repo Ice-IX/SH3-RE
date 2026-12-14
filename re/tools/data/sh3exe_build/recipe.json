@@ -918,11 +918,6 @@
    "?Destroy@CTDC@@QAEXXZ",
    "??1CTargetPtr@@QAE@XZ",
    true
-  ],
-  [
-   "?g_CrewData@@3UCCrewData@@A",
-   "?g_CrewRanges@@3PAUCCrewRange@@A",
-   false
   ]
  ],
  "link_flags": [

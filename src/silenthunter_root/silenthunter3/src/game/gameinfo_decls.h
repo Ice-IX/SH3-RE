@@ -66,8 +66,8 @@ extern CDummySlot g_SlotsUZO14[14];     // 0x546a88
 #define g_546e70 g_SlotsUZO14[10].dummy     // 0x546e70  (boat type 8: stern)
 #define g_5468f8 g_SlotsUZO12_p[8].dummy    // 0x5468f8  (other boats: bow)
 #define g_54695c g_SlotsUZO12_p[9].dummy    // 0x54695c  (other boats: stern)
-extern int g_5fd310;                // 0x5fd310  (SH3/Pages/PageBarracks_ext.h)
-extern int g_5fd30c;                // 0x5fd30c
+extern int g_crewWoundedCount;      // 0x5fd30c  wounded crew (the barracks page's counter, PageBarracks.cpp)
+extern int g_crewLostCount;         // 0x5fd310  crew lost
 void UpdateCareerDate();            // 0x442a80 (SH3/Pages/CareerUtils.h)
 
 #include "GameSim.h"                // CGameSim (CGame::m_sim, CGame+0xd8)
@@ -213,6 +213,7 @@ struct SCareerMedals; extern SCareerMedals g_5f5fc8;    // 0x5f5fc8 (gameinfo.cp
 struct SEquipItem { int m_idx, m_idxVersion, m_cantity; };
 extern SEquipItem g_equipment[20];          // 0x5f6058 submarine.cfg [EQUIPMENT_%d]
 extern SEquipItem g_weapons[20];            // 0x5f6148 submarine.cfg [WEAPON_%d]
+extern float g_gaugeRecord2[0x2c];   // 0x5fd860 the boat equipment damage per gauge (Sensors.cpp, RadioReports.cpp; PageBarracks)
 extern bool  g_gameInfoInit;                // 0x5fd910 (set at the end of CGameInfo::Init)
 
 #include "gameinfo.h"
