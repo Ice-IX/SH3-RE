@@ -407,7 +407,7 @@ void obj_Turret::Update(float dt)
         return;
     float d = m_Yaw.m_f10 - m_Yaw.m_f14;
     if (d != 0) {
-        float ad = fabs(d);
+        float ad = (float)fabs(d);
         float sg = d < 0 ? -1.0f : 1.0f;
         if (ad > 3.1415925f) {
             sg = -sg;

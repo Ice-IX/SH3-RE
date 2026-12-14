@@ -509,7 +509,7 @@ void unit_Ship::vf42(float dt)
         r->m_fRate += (order - r->m_fRate) * dt;
         ((float *)e->m_p8)[i] = (float)fabs(r->m_fRate) / e->m_f14;
         double rel = ((float *)r->m_pOwner->m_p8)[i];
-        float use = r->m_pOwner->m_f10 / m_nRecs * rel * rel * rel;
+        float use = (float)(r->m_pOwner->m_f10 / m_nRecs * rel * rel * rel);
         if (!r->m_b1C && ((CSimAttached *)r->m_p10)->target) {
             float rpm = r->m_fRate;
             r->m_fEffRate = rpm;

@@ -120,8 +120,8 @@ inline void GetMapSquare(double x, double z, int* lonSq, int* latSq, int* subX, 
     double fz = floor(dz * 0.005);
     *subX = FastFloatToInt((float)fx);
     *subZ = FastFloatToInt((float)fz);
-    *offX = dx - fx * 200.0;
-    *offZ = dz - fz * 200.0;
+    *offX = (float)(dx - fx * 200.0);
+    *offZ = (float)(dz - fz * 200.0);
 }
 // Start hour by time of day: morning 5-8, day 9-17, evening 18-21, night 22-08; random minute.
 // FUNCTION: SH3 0x004bc5f0
@@ -586,7 +586,7 @@ void CMissionGenerator::AddPlayerSubs(CMission* mission, CUnitGroup* group, long
     }
 
     if (subs.size() == 1) {
-        float b = AddAngles(Rand01() * 90.0, -45.0f);
+        float b = AddAngles((float)(Rand01() * 90.0), -45.0f);
         b = AddAngles(b, group->m_pLeader->m_fHeading);
         PlaceNear(subs[0], b, center, radius);
         return;
@@ -742,11 +742,11 @@ bool CMissionGenerator::Generate(const char* file)
     mission->m_nFogRand = RandomScaled(3.0);
     mission->m_nWindHeading = RandomScaled(360.0);
     if (m_nSeaState == 0)
-        mission->m_fWindSpeed = RandomScaled(6.0);
+        mission->m_fWindSpeed = (float)RandomScaled(6.0);
     else if (m_nSeaState == 1)
-        mission->m_fWindSpeed = 6 - RandomScaled(-5.0);
+        mission->m_fWindSpeed = (float)(6 - RandomScaled(-5.0));
     else
-        mission->m_fWindSpeed = 10 - RandomScaled(-5.0);
+        mission->m_fWindSpeed = (float)(10 - RandomScaled(-5.0));
     mission->m_nWindRand = RandomScaled(3.0);
     mission->m_nWeatherInterval = 2 - RandomScaled(-94.0);
     mission->m_bSeaType = false;

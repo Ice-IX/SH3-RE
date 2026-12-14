@@ -114,10 +114,10 @@ CTerrainType::~CTerrainType()
 // FUNCTION: SH3 0x0050b020 (the original issues the first fmul 0.001 before the m_dimX load into edi, sh3.exe 0x50b059: the per-degree counts are float locals, fableB2)
 unsigned char CTerrainTypes::GetType(int x, int z)
 {
-    float fz = 10800000 - z, ky = m_dimY / 180;      // cells per degree as a float first: its copy is one more
+    float fz = (float)(10800000 - z), ky = (float)(m_dimY / 180);      // cells per degree as a float first: its copy is one more
     int row = (int)((float)(ky * 0.001) * fz * (-1.0 / 120.0));   // integer-unit node, which lets the fmul pass the m_dimX load
     int w = m_dimX;
-    float fx = x + 21600000, kx = w / 360;
+    float fx = (float)(x + 21600000), kx = (float)(w / 360);
     int col = (int)((float)(kx * 0.001) * fx * (1.0 / 120.0));
     STAB_RETV((unsigned)(col - row * w) >= (unsigned)(m_dimX * m_dimY), m_idx[(unsigned char)m_default]) return m_idx[m_map[col - row * w]]; // SIM-224: a cell outside the raster: the default type
 }

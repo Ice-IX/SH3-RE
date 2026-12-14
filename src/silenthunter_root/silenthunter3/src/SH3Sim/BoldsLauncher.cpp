@@ -121,9 +121,9 @@ int wpn_BoldsLauncher::Fire()
         v[1] += ax[1] * s;
         v[2] += ax[2] * s;
         double m = ((obj_Hydro *)bold)->m_f17C;
-        bold->m_vP[0] = m * v[0];
-        bold->m_vP[1] = m * v[1];
-        bold->m_vP[2] = m * v[2];
+        bold->m_vP[0] = (float)(m * v[0]);
+        bold->m_vP[1] = (float)(m * v[1]);
+        bold->m_vP[2] = (float)(m * v[2]);
         ((obj_Hydro *)bold)->m_p->m_eType = ((obj_Hydro *)u)->m_p->m_eType;
         ((obj_Hydro *)bold)->m_p->m_nSide = ((obj_Hydro *)u)->m_p->m_nSide;
     }

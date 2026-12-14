@@ -242,8 +242,8 @@ void CMissionEngine::EvolveUnit(CUnit *unit, double dt)
             dx *= scale;
             dz *= moved;
             dz *= scale;
-            dy *= moved;
-            dy *= scale;
+            dy = (float)(dy * moved);
+            dy = (float)(dy * scale);
             if (unit->m_pGroup)
                 unit->m_pGroup->OffsetGroupUnitsPos(dx, dz, dy);
             else
@@ -327,7 +327,7 @@ void CMissionEngine::EvolveRandomGroupInstance(CRandomUnitGroupInst *inst, CRand
             double scale = 1.0 / dist;
             inst->m_dX += (moved * dx) * scale;
             inst->m_dZ += (moved * dz) * scale;
-            inst->m_fY += (dy * moved) * scale;
+            inst->m_fY = (float)(inst->m_fY + (dy * moved) * scale);
             inst->NormalizeCoords();
             return;
         }

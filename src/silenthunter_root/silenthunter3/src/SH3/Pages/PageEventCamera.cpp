@@ -38,10 +38,10 @@ void CPageEventCamera::SaveScrollOrigin()
     MenuItem* view = FindByID(0x23010001, 0, 0);
     if (view) {
         view->GetAbsPos(&m_view[0], &m_view[1]);
-        m_view[0] = m_view[0] / MOD_MENUINI_W((int)g_pGame->m_width);
-        m_view[1] = (m_view[1] - view->m_h) / MOD_MENUINI_H((int)g_pGame->m_height);
-        m_view[2] = view->m_w / MOD_MENUINI_W((int)g_pGame->m_width) + m_view[0];
-        m_view[3] = view->m_h / MOD_MENUINI_H((int)g_pGame->m_height) + m_view[1];
+        m_view[0] = m_view[0] / MOD_MENUINI_W((float)(int)g_pGame->m_width);
+        m_view[1] = (m_view[1] - view->m_h) / MOD_MENUINI_H((float)(int)g_pGame->m_height);
+        m_view[2] = view->m_w / MOD_MENUINI_W((float)(int)g_pGame->m_width) + m_view[0];
+        m_view[3] = view->m_h / MOD_MENUINI_H((float)(int)g_pGame->m_height) + m_view[1];
     }
 }
 

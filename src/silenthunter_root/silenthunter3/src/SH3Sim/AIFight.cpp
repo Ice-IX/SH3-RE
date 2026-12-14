@@ -344,12 +344,12 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             pr = SimMin(SimFastSqrt(vis * det->fEnemySurfaceFactor), 5.0f) * pr;
         if (det->fEnemySpeedFactor != 0) {
             double k = det->fEnemySpeedFactor;
-            float x = AIDot(o->m_vV, o->m_vV) * k * k;
+            float x = (float)(AIDot(o->m_vV, o->m_vV) * k * k);
             pr = (2.0f - 1.0f / (x + 1.0f)) * pr;
         }
         if (det->fSpeedFactor != 0) {
             double k = det->fSpeedFactor;
-            float x = AIDot(me->m_vV, me->m_vV) * k * k;
+            float x = (float)(AIDot(me->m_vV, me->m_vV) * k * k);
             pr = pr / (x + 1.0f);
         }
         if (det->fNoiseFactor != 0)
@@ -738,9 +738,9 @@ void cmdr_AIFight::vf33()
         v[1] = tu->m_Frame.r.m[1][2];
         v[2] = tu->m_Frame.r.m[2][2];
         double r = SimRandom(tu->m_v10C[2], tu->m_v118[2]) * 0.45f;     // a double (codegen-recipes item 32)
-        v[0] *= r;
-        v[1] *= r;
-        v[2] *= r;
+        v[0] = (float)(v[0] * r);
+        v[1] = (float)(v[1] * r);
+        v[2] = (float)(v[2] * r);
         float nl = -tu->m_Frame.t[1];       // P10: chosen in the register, as the original
         float lo = !(nl > tu->m_v10C[1]) ? tu->m_v10C[1] : nl;
 

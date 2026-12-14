@@ -149,9 +149,9 @@ int wpn_DCRack::Init()
                 QuatProduct(c, r[KN - 1], c);
                 QuatToVersorAngle(c, c);
                 double s = c.w / dt;
-                w[0] = c.x * s;
-                w[1] = c.y * s;
-                w[2] = c.z * s;
+                w[0] = (float)(c.x * s);
+                w[1] = (float)(c.y * s);
+                w[2] = (float)(c.z * s);
                 SimMulM3(w, *(SSimMat3 *)a->pivot.m, w);
                 SimMulM3(w, *(SSimMat3 *)a->post.m, w);
             }

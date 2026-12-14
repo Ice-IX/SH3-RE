@@ -629,7 +629,7 @@ void CRadioReports::AddContact(sUnitContact* c)
     double dx = own->m_dX - pos->m_dX;
     double dz = own->m_dZ - pos->m_dZ;
     float dy = own->m_fY - pos->m_fY;
-    float dist = sqrt(dy * dy + dz * dz + dx * dx);
+    float dist = (float)sqrt(dy * dy + dz * dz + dx * dx);
     int range = 0x323;
     if (dist < 1000.0f)
         range = 0x321;

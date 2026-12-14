@@ -1429,7 +1429,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
         *rudder = (-side < 0 ? -1.0f : 1.0f) * 0.8f;
         v = 25.749968f;
     }
-    float lat = fabs(side) * dist;
+    float lat = (float)(fabs(side) * dist);
     float lon = fwd * dist;        // P10: the original tests the float in memory (rounded): 53-bit
 #define g (me->m_p164)                         // P10: read in the branches only, as the original
     if (lon <= -50.0f || dist > 600.0f) {
@@ -1460,7 +1460,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             }
             *rudder = 0;
         }
-        float along = fabs(fwd) * dist;   // P10: stored and reloaded, as the original
+        float along = (float)(fabs(fwd) * dist);   // P10: stored and reloaded, as the original
         if (along < 50.0f && lat < 150.0f) {
             float k = AIHydro((void *)me->m_nF8)->m_v2A0.v[2] * 0.04f;
             if (!(k < 2.0f))
@@ -1675,7 +1675,7 @@ void cmdr_AIShip::vf38()
                 float cr = rv[0] * dz - rv[2] * dx;
                 float a = AIHydroLen((void *)m_nF8) > AIHydroBeam((void *)m_nF8) ? AIHydroLen((void *)m_nF8) : AIHydroBeam((void *)m_nF8);
                 float b = AIHydroLen(o) > AIHydroBeam(o) ? AIHydroLen(o) : AIHydroBeam(o);
-                float m = (fabs(cr) * d - (b + a) * 0.5f) - 200.0f;
+                float m = (float)((fabs(cr) * d - (b + a) * 0.5f) - 200.0f);
                 if (m < 0) {
                     float sg = -1.0f;
                     if (!(cr < 0))
@@ -1687,10 +1687,10 @@ void cmdr_AIShip::vf38()
             }
             if (t <= bestT) {
                 s = (CSimUnit *)m_nF8;
-                float hs = fabs(dx * s->m_Frame.r.m[0][2] + dz * s->m_Frame.r.m[2][2]) * AIHydroLen(s) * 0.5f;
+                float hs = (float)(fabs(dx * s->m_Frame.r.m[0][2] + dz * s->m_Frame.r.m[2][2]) * AIHydroLen(s) * 0.5f);
                 if (hs < AIHydroBeam(s))
                     hs = AIHydroBeam(s) * 0.5f;
-                float ho = fabs(dx * o->m_Frame.r.m[0][2] + dz * o->m_Frame.r.m[2][2]) * AIHydroLen(o) * 0.5f;
+                float ho = (float)(fabs(dx * o->m_Frame.r.m[0][2] + dz * o->m_Frame.r.m[2][2]) * AIHydroLen(o) * 0.5f);
                 if (ho < AIHydroBeam(o))
                     ho = AIHydroBeam(o) * 0.5f;
                 if (!(close > 0))
@@ -1732,7 +1732,7 @@ void cmdr_AIShip::vf38()
                 p.dir[2] *= -1.0f;
             }
             p.tmin = 0;
-            p.tmax = (AIHydroLen(s) * 0.6f + fabs(AIHydro(s)->m_v2A0.v[2]) * 30.0f) * 0.1f;
+            p.tmax = (float)((AIHydroLen(s) * 0.6f + fabs(AIHydro(s)->m_v2A0.v[2]) * 30.0f) * 0.1f);
             p.org[2] = obj->world.t[2];
             p.org[0] = obj->world.t[0];
             p.filter = 0;

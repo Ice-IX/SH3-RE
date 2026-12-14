@@ -258,9 +258,9 @@ bool CMechShocksPendulum::OnHit(SRayHit *hit)
         if (s == 0)
             return false;
         double t = s * inv;         // sw2 pass: a double (codegen-recipes item 32: the scale stays on the x87 stack, popped after v[2])
-        v[0] *= t;
-        v[1] *= t;
-        v[2] *= t;
+        v[0] = (float)(v[0] * t);
+        v[1] = (float)(v[1] * t);
+        v[2] = (float)(v[2] * t);
         m_vForce[0] += v[0];
         m_vForce[1] += v[1];
         m_vForce[2] += v[2];

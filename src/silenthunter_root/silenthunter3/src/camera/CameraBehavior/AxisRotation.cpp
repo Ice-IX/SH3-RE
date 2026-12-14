@@ -225,7 +225,7 @@ void CAxisRotation::Action(float dt)
             v[2] = m_Tr.t[2] - obj->local.t[2];
             FastNormalize(v, v);
             double r = m_fRadius;   // double: kept on the x87 stack and popped (codegen-recipes item 32)
-            v[0] = r * v[0]; v[1] = r * v[1]; v[2] = r * v[2];
+            v[0] = (float)(r * v[0]); v[1] = (float)(r * v[1]); v[2] = (float)(r * v[2]);
             ArAdd(obj->local.t, v);
 
 

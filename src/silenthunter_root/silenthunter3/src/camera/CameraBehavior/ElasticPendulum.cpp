@@ -243,15 +243,15 @@ void CMechPendulum::Action(float dt)
         d[2] -= pos[2];
         VectorInverseRotate(d, ((CSimUnitBase *)m_pMech)->m_Frame.r.m, d);
         double s = 1.0f / (dt * 9.81f);   // double s, inv: kept on the x87 stack and popped (codegen-recipes item 32)
-        d[0] *= s;
-        d[1] *= s;
-        d[2] *= s;
+        d[0] = (float)(d[0] * s);
+        d[1] = (float)(d[1] * s);
+        d[2] = (float)(d[2] * s);
         float l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
         if (l > 1.0f) {
             double inv = InvSqrt(l);
-            d[0] *= inv;
-            d[1] *= inv;
-            d[2] *= inv;
+            d[0] = (float)(d[0] * inv);
+            d[1] = (float)(d[1] * inv);
+            d[2] = (float)(d[2] * inv);
         }
         float *up = ((CSimUnitBase *)m_pMech)->m_Frame.r.m[1];
         f[0] = d[0] + up[0];

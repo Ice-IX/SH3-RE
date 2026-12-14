@@ -1036,7 +1036,7 @@ char* GetContactLabels(sUnitContact* c, bool fill)   // the 5 label lines: class
     SetMapLabel(g_mapLabels[1], label, value);
     label = g_MenuStrings.GetString(0x837);
     // |speed| as the argument: the implicit narrowing goes through sh3.exe's stack temp (0x4a530f)
-    value = g_MenuStrings.GetString(g_ContactSettings.GetSpeedClass(fabs(c->m_samples[0].m_fSpeed), c->m_kind, c->m_type) + 0x84e);
+    value = g_MenuStrings.GetString(g_ContactSettings.GetSpeedClass((float)fabs(c->m_samples[0].m_fSpeed), c->m_kind, c->m_type) + 0x84e);
     SetMapLabel(g_mapLabels[2], label, value);
     label = g_MenuStrings.GetString(0x834);
     unsigned short minute = c->m_samples[0].m_minute;
@@ -2300,17 +2300,17 @@ void CMapView::Center(double x, double z, bool absolute, bool update)   // set /
     float a = r * m_scrLeft;
     float c = l * m_scrRight;
     float dx = r - l;
-    m_offX = (a - c) / (double)dx;
+    m_offX = (float)((a - c) / (double)dx);
     float e = t * m_scrBottom;
     float f = b * m_scrTop;
     float dy = t - b;
-    m_offY = (e - f) / (double)dy;
-    m_scaleX = w / (double)dx;
-    m_scaleY = h / (double)dy;
-    m_sOffX = (c - a) / (double)w;
-    m_sOffY = (f - e) / (double)h;
-    m_sScaleX = dx / (double)w;
-    m_sScaleY = dy / (double)h;
+    m_offY = (float)((e - f) / (double)dy);
+    m_scaleX = (float)(w / (double)dx);
+    m_scaleY = (float)(h / (double)dy);
+    m_sOffX = (float)((c - a) / (double)w);
+    m_sOffY = (float)((f - e) / (double)h);
+    m_sScaleX = (float)(dx / (double)w);
+    m_sScaleY = (float)(dy / (double)h);
     if (update && g_pTerrainPal) {
         g_pTerrainPal->Update(l, t, r, b, w, h);
         UpdateLayers(m_mapLeft, m_mapTop, m_mapRight, m_mapBottom);

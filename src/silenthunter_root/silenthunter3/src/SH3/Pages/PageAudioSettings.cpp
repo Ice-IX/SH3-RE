@@ -74,7 +74,7 @@ static float VolumeToAngle(int volume)
         volume = 20;
     else if (volume > 100)
         volume = 100;
-    return 4.8869219f * (1.010101f * (pow(10.0f, (volume - 100) * 0.050000001f) - 0.0099999998f)) - 2.4434609f;
+    return (float)(4.8869219f * (1.010101f * (pow(10.0f, (volume - 100) * 0.050000001f) - 0.0099999998f)) - 2.4434609f);
 }
 
 // FUNCTION: SH3 0x00453dd0

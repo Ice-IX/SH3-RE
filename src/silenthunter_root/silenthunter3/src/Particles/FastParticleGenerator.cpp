@@ -1123,7 +1123,7 @@ void InitParticle(FastParticle *p, FastBitmapParticle *b, FastParticleGenerator 
         p->m_Pos[2] = t.t[2];
     } else {
         float v[3];
-        t.Rotate(1, TWOPI * (Random32() * (1.0 / 4294967296.0)), 1);
+        t.Rotate(1, (float)(TWOPI * (Random32() * (1.0 / 4294967296.0))), 1);
         t.GetColumn(v, 0);
         float r = (float)(Random32() * (1.0 / 4294967296.0));
         float rr = r * g->m_EmissionArea[0];
@@ -1136,9 +1136,9 @@ void InitParticle(FastParticle *p, FastBitmapParticle *b, FastParticleGenerator 
         dir[1] *= c;
         dir[2] *= c;
         double s = fastsin(a);   // double: kept on the x87 stack and popped (codegen-recipes item 32)
-        dir[0] += v[0] * s;
-        dir[1] += v[1] * s;
-        dir[2] += v[2] * s;
+        dir[0] = (float)(dir[0] + v[0] * s);
+        dir[1] = (float)(dir[1] + v[1] * s);
+        dir[2] = (float)(dir[2] + v[2] * s);
     }
     p->m_fWeight = (Random(-b->m_Weight.Variation, b->m_Weight.Variation) + b->m_Weight.Value) * g->m_WeightScale;
     p->m_fVelocity = (Random(-b->m_Velocity.Variation, b->m_Velocity.Variation) + b->m_Velocity.Value) * g->m_VelocityScale;

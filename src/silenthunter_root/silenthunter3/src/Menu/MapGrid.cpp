@@ -801,9 +801,9 @@ void CMapGrid::DrawRow(int row, int n, float y0, float y1, float xmin, float xma
 void CMapGrid::DrawRowNames(int row, float a, float b)
 {
     float w = (float)g_gridRowStep[row] * 9.0f;
-    float x = w * 0.5f - g_gridRowTop[row];
+    float x = (float)(w * 0.5f - g_gridRowTop[row]);
     int n = g_gridRowCount[row];
-    float y = (row + 0.5) * (0.9f * 9.0) - 38.1f;
+    float y = (float)((row + 0.5) * (0.9f * 9.0) - 38.1f);
     for (int i = 0; i < n; i++) {
         g_pGridText(g_gridNames[row * 14 + i], x, y);
         x += w;
@@ -1686,7 +1686,7 @@ void CMapGrid::DrawPart_49f800()
 void CMapGrid::DrawSquareLabels(int row, int col)
 {
     float step = (float)g_gridRowStep[row];
-    DrawSubLabels9(col * step * 9.0f - g_gridRowTop[row], (double)(row + 1) * (9 * 0.9f) - 38.1f, step);
+    DrawSubLabels9((float)(col * step * 9.0f - g_gridRowTop[row]), (float)((double)(row + 1) * (9 * 0.9f) - 38.1f), step);
 }
 
 // The grid square name at a map position ("NO GRID" outside the grid): the band index is

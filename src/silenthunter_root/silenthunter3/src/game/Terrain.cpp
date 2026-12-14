@@ -273,7 +273,7 @@ void CTerrainSector::UpdateNormals(int n)
             float dx0 = l - c;
             unsigned int *shore = &((unsigned int *)geometry->_unk_0x68)[k];
             unsigned int *slope = &((unsigned int *)geometry->_unk_0x64)[k];
-            float g = __max(fabs(dx0) + fabs(dx1),fabs(u - c) + fabs(d - c)) * 0.0025f;
+            float g = (float)(__max(fabs(dx0) + fabs(dx1),fabs(u - c) + fabs(d - c)) * 0.0025f);
             int land = 0;
             if (l >= 0.0f) land++;
             if (r >= 0.0f) land++;
@@ -810,7 +810,7 @@ bool CTerrainSector::Render(sCamera *cam, Transform3D *tr, bool visible)
     ScaleVector(c[1], tr->m[1], proj->projY);
     c[1][3] = tr->t[1] * proj->projY;
     ScaleVector(c[2], tr->m[2], proj->projZ);
-    double z = proj->projZ; c[2][3] = z * tr->t[2] + proj->projZOffset;
+    double z = proj->projZ; c[2][3] = (float)(z * tr->t[2] + proj->projZOffset);
     c[3][0] = tr->m[2][0];
     c[3][1] = tr->m[2][1];
     c[3][2] = tr->m[2][2];

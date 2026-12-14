@@ -637,15 +637,15 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
         p->xf.t[0] = col[0] * rr + t.t[0];
         p->xf.t[1] = col[1] * rr + t.t[1];
         p->xf.t[2] = col[2] * rr + t.t[2];
-        float a = g->m_EmissionArea[1] * 0.017453292f * r;
+        float a = (float)(g->m_EmissionArea[1] * 0.017453292f * r);
         float cs = fastcos(a);
         p->dir[0] *= cs;
         p->dir[1] *= cs;
         p->dir[2] *= cs;
         double sn = fastsin(a);   // double (codegen-recipes item 32)
-        p->dir[0] += col[0] * sn;
-        p->dir[1] += col[1] * sn;
-        p->dir[2] += col[2] * sn;
+        p->dir[0] = (float)(p->dir[0] + col[0] * sn);
+        p->dir[1] = (float)(p->dir[1] + col[1] * sn);
+        p->dir[2] = (float)(p->dir[2] + col[2] * sn);
         switch (d->m_Alignement) {
         case 1:
             memcpy(p->xf.m, ((sObject *)g->target)->world.m, sizeof(p->xf.m));
@@ -706,15 +706,15 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             v[2] += ic * g->m_LocalVelocity[2];
             float *up = ((sObject *)g->target)->world.m[1];
             ic = -fall;
-            v[0] = ic * up[0] + a0;
-            v[1] = ic * up[1] + b1;
+            v[0] = (float)(ic * up[0] + a0);
+            v[1] = (float)(ic * up[1] + b1);
             v[2] += ic * up[2];
         } else {
             ic = d->m_InertiaCoef;
             double a0 = v[0] + wc * g->m_WorldWind[0];
             v[1] += wc * g->m_WorldWind[1];
             v[2] += wc * g->m_WorldWind[2];
-            v[0] = ic * g->m_Velocity[0] + a0;
+            v[0] = (float)(ic * g->m_Velocity[0] + a0);
             float v1 = v[1]; v[1] = v1 + ic * g->m_Velocity[1] - fall;   // P4: (v + ic * vel) - fall with v rounded to float, the original's order
             v[2] += ic * g->m_Velocity[2];
         }
@@ -856,15 +856,15 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         pos[1] = t.t[1] * rr + g->m_Pos[1];
         pos[2] = t.t[2] * rr + g->m_Pos[2];
         p->obj->world.flag = true;
-        float a = g->m_EmissionArea[1] * 0.017453292f * r;
+        float a = (float)(g->m_EmissionArea[1] * 0.017453292f * r);
         float cs = fastcos(a);
         p->dir[0] *= cs;
         p->dir[1] *= cs;
         p->dir[2] *= cs;
         double sn = fastsin(a);   // double (codegen-recipes item 32)
-        p->dir[0] += t.t[0] * sn;
-        p->dir[1] += t.t[1] * sn;
-        p->dir[2] += t.t[2] * sn;
+        p->dir[0] = (float)(p->dir[0] + t.t[0] * sn);
+        p->dir[1] = (float)(p->dir[1] + t.t[1] * sn);
+        p->dir[2] = (float)(p->dir[2] + t.t[2] * sn);
         switch (d->m_Alignement) {
         case 1:
             ((sObject *)g->target)->world.GetColumn(p->obj->local.m[0], 2);
@@ -900,8 +900,8 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         double a0 = p->dir[0] * vs; float v1 = p->dir[1] * vs, v2 = p->dir[2] * vs;   // P4: the
         a0 += wc * g->m_WorldWind[0]; double b1 = wc * g->m_WorldWind[1] + v1;   // original's roundings (v1, v2
         v[2] = wc * g->m_WorldWind[2] + v2;                                      // in memory); partial sums stay
-        v[0] = ic * g->m_Velocity[0] + a0;                                         // unrounded (x87)
-        v[1] = ic * g->m_Velocity[1] + b1;
+        v[0] = (float)(ic * g->m_Velocity[0] + a0);                                         // unrounded (x87)
+        v[1] = (float)(ic * g->m_Velocity[1] + b1);
         v[2] += ic * g->m_Velocity[2];
         v[1] -= p->fall += OverLife(p->age, d->m_Weight) * p->weight * dt;
         o->local.t[0] += v[0] * dt;

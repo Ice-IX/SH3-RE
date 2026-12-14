@@ -449,13 +449,13 @@ void _SimMan::Update(float dt)
         for (; p < s_aWavesPrev + 65 * 65; p++, v += 3) {
             s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * dt;
             *p = v[1];
-            m_fWaves += fabs(*p);
+            m_fWaves = (float)(m_fWaves + fabs(*p));
         }
     } else {
         s_fWavesTime = g->m_water.m_sea.m_cutoff;
         for (; p < s_aWavesPrev + 65 * 65; p++, v += 3) {
             *p = v[1];
-            m_fWaves += fabs(*p);
+            m_fWaves = (float)(m_fWaves + fabs(*p));
         }
     }
     m_fWaves = g->m_water.m_sea.m_14 * m_fWaves * 0.0023668639f;

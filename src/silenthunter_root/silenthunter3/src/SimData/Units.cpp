@@ -486,8 +486,8 @@ void CUnitGroup::PivotAroundLeader(float angle)
         u->m_fHeading = AddHeading(u->m_fHeading, angle);
         if (u != m_pLeader)
         {
-            float dx = m_pLeader->m_dX - u->m_dX;
-            float dz = m_pLeader->m_dZ - u->m_dZ;
+            float dx = (float)(m_pLeader->m_dX - u->m_dX);
+            float dz = (float)(m_pLeader->m_dZ - u->m_dZ);
             u->m_dX = dx * c + dz * s + m_pLeader->m_dX;
             u->m_dZ = dz * c - dx * s + m_pLeader->m_dZ;
         }
@@ -745,7 +745,7 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
             airStep = 6.283185f / nAir;
         float fr = (float)rows;
         float fc = (float)cols;
-        float radius = spacing * (sqrt(fr * fr + fc * fc) * 0.5f);
+        float radius = (float)(spacing * (sqrt(fr * fr + fc * fc) * 0.5f));
         for (i = 0; i < special.m_names.size(); i++)
         {
             CUnit *u = (CUnit *)special.m_names[i]->m_pData;

@@ -174,7 +174,7 @@ void BumpMap::Action(float dt)
             float d2 = uv2[k] - uv0[k];
             float d1 = uv1[k] - uv0[k];
             float t[3];
-            t[0] = -(u1 * d2 - u2 * d1);    // (p5) negated as the original: an exact cancellation gives -0
+            t[0] = (float)(-(u1 * d2 - u2 * d1));    // (p5) negated as the original: an exact cancellation gives -0
             t[1] = v2 * d1 - v1 * d2;
             t[2] = 0;
             if (m_Params.m_bInverse) {

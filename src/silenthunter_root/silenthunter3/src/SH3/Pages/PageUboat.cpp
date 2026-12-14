@@ -72,7 +72,7 @@ static inline float RandomRange(float lo, float hi)
 {
     if (lo >= hi)
         return hi;
-    return (hi - lo) * (Random32() * 2.3283064365386963e-10) + lo;
+    return (float)((hi - lo) * (Random32() * 2.3283064365386963e-10) + lo);
 }
 extern int g_subVersion;                    // 0x5f6040
 

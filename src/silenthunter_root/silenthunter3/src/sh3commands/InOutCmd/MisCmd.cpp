@@ -130,7 +130,7 @@ void MisCmd::ReportContact(sUnitContact *c, int category, int msg, int msgNone, 
             int type = c->m_type;
             bool submarine = type >= 100 && type <= 104;
             int typeMsg = 0x335 + (submarine ? 1 : 0);
-            int speedMsg = g_ContactSettings.GetSpeedClass(fabs(c->m_samples[0].m_fSpeed), c->m_kind, type) + 0x1090;
+            int speedMsg = g_ContactSettings.GetSpeedClass((float)fabs(c->m_samples[0].m_fSpeed), c->m_kind, type) + 0x1090;
             int rangeMsg = g_ContactSettings.GetRangeClass(dist) + 0x1334;
             CEarthCoords *ownPos = &g_pOwnContact->m_samples[0].m_pos;
             int aspectMsg = 0x348;
@@ -148,7 +148,7 @@ void MisCmd::ReportContact(sUnitContact *c, int category, int msg, int msgNone, 
             } else
             sprintf(buf, fmt, typeName, speedName, aspect, bearing, g_MenuStrings.GetString(rangeMsg));
         } else {
-            float hundreds = (int)(dist * 0.01f);
+            float hundreds = (float)(int)(dist * 0.01f);
             STAB_DO(StabFmt(buf, sizeof(buf), g_MenuStrings.GetString(msg), "ff", 0, (double)bearing, (double)CP_MISCMD_REPORT_RANGE(inKm ? hundreds * 0.1f : hundreds * 100.0f, hundreds, inKm))) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(msg), bearing, CP_MISCMD_REPORT_RANGE(inKm ? hundreds * 0.1f : hundreds * 100.0f, hundreds, inKm)))   // UI-12
         }
     } else {
@@ -237,7 +237,7 @@ inline unsigned int RoundedBits(float x)
 // FUNCTION: SH3 0x00513fc0
 void MisCmd::CheckSpeed()   // one `m_lastSpeed = speed` behind the inner if/else: c2 copies it into each arm, the else arm shares its load with the m_refSpeed store and `speed` stays in its frame slot (written once per arm it rides the x87 stack, 415 bytes)
 {
-    float speed = fabs(g_pGuiDials->m_values[0]);
+    float speed = (float)fabs(g_pGuiDials->m_values[0]);
     if (m_quietFrames > 0) {
         m_lastSpeed = speed;
         m_refSpeed = speed;

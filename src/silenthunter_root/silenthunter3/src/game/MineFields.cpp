@@ -108,9 +108,9 @@ void CMineItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
             // band).  Fixed: 0..100 % of the interval above Min (the same number of random draws: x / z unchanged).
             // (A3-REV-06: the switch-off arm is the original expression, so the draw stays on the x87 stack)
             if (STAB_FIX(FixMineDepthBand))
-                pos.m_fY = (RANDOM_PERCENT() + 50.0f) * depthRange * 0.01 + minDepth;
+                pos.m_fY = (float)((RANDOM_PERCENT() + 50.0f) * depthRange * 0.01 + minDepth);
             else
-                pos.m_fY = RANDOM_PERCENT() * depthRange * 0.01 + minDepth;
+                pos.m_fY = (float)(RANDOM_PERCENT() * depthRange * 0.01 + minDepth);
             if (!(sqrt(ddz * ddz + ddx * ddx) > m_radius * 1000.0))
             {
                 sObject *obj = (sObject *)proto->Clone();

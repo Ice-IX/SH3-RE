@@ -117,7 +117,7 @@ int unit_Submarine::Init()
     m_358.m_dLeft = v;
     double d = m_358.m_f0 * 1853.9948f;
     m_358.m_dCapacity = d;
-    m_358.m_dLeft = m_358.m_dCapacity = SimDrag(v, *(float *)&m_300.m_n1C) * d;
+    m_358.m_dLeft = m_358.m_dCapacity = SimDrag((float)v, *(float *)&m_300.m_n1C) * d;
     ((SShip300 *)&m_370)->Init(this);                                       // FITTED cast (the same engine record)
     m_398.m_p18 = &g_fSimNullRef;
     m_398.m_p14 = &g_fSimNullRef;
@@ -130,7 +130,7 @@ int unit_Submarine::Init()
     m_398.m_dLeft = bv;
     double bd = m_398.m_f0 * 1853.9948f;
     m_398.m_dCapacity = bd;
-    float p = bv * SimDrag(bv, *(float *)&m_370.m_n1C);
+    float p = (float)(bv * SimDrag((float)bv, *(float *)&m_370.m_n1C));
     m_398.m_dLeft = m_398.m_dCapacity = ((float)pow(p / m_370.m_f10, 1.0f / 3) + 1) * p / bv * bd;
     for (int i = 0; i < 2; i++)
         m_Planes[i].Attach(this, 1, 2);
@@ -405,7 +405,7 @@ void unit_Submarine::vf42(float dt)
                             }
                         } else if (m_398.m_dLeft < m_398.m_dCapacity) {
                             double b = m_398.m_dLeft / m_398.m_dCapacity;
-                            float c = (x - b * b) * (inv * m_370.m_f10) * x;
+                            float c = (float)((x - b * b) * (inv * m_370.m_f10) * x);
                             if (c > 0) {
                                 chg = c;
                                 m_398.m_fUse -= c;
@@ -600,8 +600,8 @@ void unit_Submarine::DepthCtl(float depth)
     m_430.m_fC = (k + 1.0f) * 0.5f;
     int i = m_v2A0.v[2] < 0;
     m_Planes[i].m_fAngle = (m_v2A0.v[2] < 0 ? -1 : 1) * SimClamp1(-0.25f * e - m_vV[1] * 3.8835f) * 0.52359873f;
-    m_Planes[i ^ 1].m_fAngle = SimClamp1((m_Frame.r.m[1][2] - sin(0.24434608f) * (m_v2A0.v[2] < 0 ? -1 : 1) * SimClamp1(e * -0.05f)) * 13.333333f +
-                                         m_v2AC.v[0] * 100.0f) * 0.52359873f;
+    m_Planes[i ^ 1].m_fAngle = SimClamp1((float)((m_Frame.r.m[1][2] - sin(0.24434608f) * (m_v2A0.v[2] < 0 ? -1 : 1) * SimClamp1(e * -0.05f)) * 13.333333f +
+                                         m_v2AC.v[0] * 100.0f)) * 0.52359873f;
 }
 
 // Order a depth (at least 0.1 m) and whether to dive fast: at periscope depth or above the main

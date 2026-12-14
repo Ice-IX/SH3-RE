@@ -381,7 +381,7 @@ int PointInsideExtendedTriangleQuad(float (&a)[3], float (&b)[3], float (&c)[3],
         float du = e0[u] - e1[u];
         float dv = e0[w] - e1[w];
         float f = (e0[ax[0]] - e1[ax[0]]) * p[ax[1]] - (e0[ax[1]] - e1[ax[1]]) * p[ax[0]] + e0[ax[1]] * e1[ax[0]] - e0[ax[0]] * e1[ax[1]];
-        f = fabs(f) * f + (du * du + dv * dv) * fabs(dist) * dist;
+        f = (float)(fabs(f) * f + (du * du + dv * dv) * fabs(dist) * dist);
         if (f != 0.0f && (f < 0.0f ? -1 : 1) != sign)
             return i;
     }
@@ -723,7 +723,7 @@ static inline float SinLookup(float f)
 float fastsin(float a)
 {
     int sign = *(int *)&a & 0x80000000;
-    a = SinLookup(fabs(a) * (512 / (PI * 2)) + 512.0f);
+    a = SinLookup((float)(fabs(a) * (512 / (PI * 2)) + 512.0f));
     if (sign)
         a = -a;
     return a;
@@ -732,7 +732,7 @@ float fastsin(float a)
 // FUNCTION: KERNEL 0x1000bd00
 float fastcos(float a)
 {
-    return SinLookup(fabs(a) * (512 / (PI * 2)) + 640.0f);
+    return SinLookup((float)(fabs(a) * (512 / (PI * 2)) + 640.0f));
 }
 
 // sBiCubicEvaluator's data (Kernel.h declares the members only; no client instantiates it):

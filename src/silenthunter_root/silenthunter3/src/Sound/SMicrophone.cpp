@@ -101,7 +101,7 @@ void SMicrophone::Action(float dt)
                 v[2] = obj->world.t[2] - m_vPos[2];
                 double k = 10.0f / dt;          // double: k is kept on the x87 stack and popped (codegen-recipes item 32)
                 for (int i = 0; i < 3; i++)
-                    v[i] *= k;
+                    v[i] = (float)(v[i] * k);
                 // FITTED (cps): the loop form (v[0], v[1] stored and reloaded; v[2] forwarded) is not attested
                 if (!m_bSecondary)
                     m_pListener->SetVelocity(v);

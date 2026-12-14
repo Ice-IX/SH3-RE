@@ -22,7 +22,7 @@ inline float Random(float a, float b)
 {
     if (a >= b)
         return b;
-    return a + (b - a) * (Random32() * (1.0 / 4294967296.0));
+    return (float)(a + (b - a) * (Random32() * (1.0 / 4294967296.0)));
 }
 
 #endif

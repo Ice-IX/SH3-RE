@@ -1410,7 +1410,7 @@ float RandomFloat(float lo, float hi)
 {
     if (lo >= hi)
         return hi;
-    return (hi - lo) * (Random32() * 2.3283064365386963e-10) + lo;
+    return (float)((hi - lo) * (Random32() * 2.3283064365386963e-10) + lo);
 }
 
 // Uniform random integer in [0, n).
@@ -4138,7 +4138,7 @@ inline float RandomFloatInl(float lo, float hi)
 {
     if (lo >= hi)
         return hi;
-    float r = (hi - lo) * BK_RND(); return r + lo;
+    float r = (float)((hi - lo) * BK_RND()); return r + lo;
 }
 inline void ResetFigureInl(SBarracksFigure* f, int i)
 {

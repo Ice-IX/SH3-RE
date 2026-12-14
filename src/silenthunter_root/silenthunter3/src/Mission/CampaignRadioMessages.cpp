@@ -461,7 +461,7 @@ void CRadioMessageList::Update(int x, int y, long date, long time)
         m_nNext++;
         if (late)
             continue;
-        float r = 100.0 * (Random32() * (1.0 / 4294967296.0));   // float: sh3.exe compares with fcomp dword [m_fRange]
+        float r = (float)(100.0 * (Random32() * (1.0 / 4294967296.0)));   // float: sh3.exe compares with fcomp dword [m_fRange]
         bool hit = false; if (r <= m->m_fRange)
             hit = true;
         if (m->m_n04 == 1) {

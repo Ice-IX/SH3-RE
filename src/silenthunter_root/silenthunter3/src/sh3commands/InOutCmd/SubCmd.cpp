@@ -38,7 +38,7 @@ inline float RandRange(float lo, float hi)
 {
     if (lo >= hi)
         return hi;
-    return (Random32() * 2.3283064365386963e-10) * (hi - lo) + lo;
+    return (float)((Random32() * 2.3283064365386963e-10) * (hi - lo) + lo);
 }
 
 #include "../../Kernel/FastMath.h"   // FastSqrt
@@ -448,7 +448,7 @@ bool SubCmd::GetRouteInfo(sUnitContact *unit, double *time, double *distance)
         double dx = wp->m_dX - prev->m_dX;
         double dy = wp->m_dZ - prev->m_dZ;
         float dz = wp->m_fY - prev->m_fY;
-        *distance += FastSqrt(dz * dz + dy * dy + dx * dx);
+        *distance += FastSqrt((float)(dz * dz + dy * dy + dx * dx));
         prev = wp;
     }
     if (unit->m_samples[0].m_fSpeed > 0.1f)
@@ -482,7 +482,7 @@ void SubCmd::ReportTimeToTurn()
     unit_Submarine *sub = m_sub;
     float range = 0;
     if (sub && sub->m_358.m_dCapacity != 0.0 && sub->m_358.m_fUse > 0.1f)
-        range = fabsf(m_sub->m_v2A0.v[2]) * (m_sub->m_358.m_dLeft / m_sub->m_358.m_fUse) * 0.001;
+        range = (float)(fabsf(m_sub->m_v2A0.v[2]) * (m_sub->m_358.m_dLeft / m_sub->m_358.m_fUse) * 0.001);
     if (range <= 0.0f)
         ShowMessage2f(1, 0x126d, -1, 0, 0);
     else

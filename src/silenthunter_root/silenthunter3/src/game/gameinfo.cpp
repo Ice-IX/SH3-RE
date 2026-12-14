@@ -1747,19 +1747,19 @@ void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
     m_patrols[career][patrol].m_5f00[0] = nPlanes;
     if (sim->m_units->m_bGridReached) {   // objective bonuses: reached the patrol grid, patrolled it, completed the patrol
         float bonus = realism * m_renownReachGridObjCompleted;
-        renown += bonus;
+        renown = (float)(renown + bonus);
         m_careers[career][patrol].m_experience += bonus;
     }
     m_patrols[career][patrol].m_reachGridObjCompleted = sim->m_units->m_bGridReached;
     if (sim->m_units->m_bGridDone) {
         double bonus = realism * m_renownPatrolGridObjCompleted;   // a double here (the two other blocks: float): sh3.exe adds it
-        renown += bonus;                                           // into renown in place (fxch / fadd st(1) / fxch, 0x4e2b11)
+        renown = (float)(renown + bonus);                                           // into renown in place (fxch / fadd st(1) / fxch, 0x4e2b11)
         m_careers[career][patrol].m_experience += (float)bonus;           // and stores m_experience without the lea'd address
     }
     m_patrols[career][patrol].m_patrolGridObjCompleted = sim->m_units->m_bGridDone;
     if (m_1da35c && (m_patrols[career][patrol].m_merchantShipsSunkNb || m_patrols[career][patrol].m_warShipsSunkNb || m_patrols[career][patrol].m_5f00[0])) {
         float bonus = realism * m_renownCompletedPatrol;
-        renown += bonus;
+        renown = (float)(renown + bonus);
         m_careers[career][patrol].m_experience += bonus;
     }
     m_patrols[career][patrol].m_2898 = m_1da35c;

@@ -43,9 +43,9 @@ CSunHalo::~CSunHalo()
 // three products and pops it afterwards; a float factor is consumed by the last product.)
 inline void ScaleColor(Quat &q, double s)
 {
-    q.x *= s;
-    q.y *= s;
-    q.z *= s;
+    q.x = (float)(q.x * s);
+    q.y = (float)(q.y * s);
+    q.z = (float)(q.z * s);
 }
 
 #define CAM_ASPECT(cam)     ((cam)->scaleY)

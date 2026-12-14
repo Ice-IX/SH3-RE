@@ -670,7 +670,7 @@ bool CWaterObject::Render(sCamera *cam, Transform3D *tr, bool b)
             float dist2 = d[2] * d[2] + d[1] * d[1] + d[0] * d[0];
             float lod;
             if (dist2 > 0.0f) {
-                lod = __max(1.0f, fabs(d[1])) * cam->projX * FastInvSqrt(dist2) * FastRcp(dist2) * lodScale;
+                lod = (float)(__max(1.0f, fabs(d[1])) * cam->projX * FastInvSqrt(dist2) * FastRcp(dist2) * lodScale);
             } else {
                 lod = 0.0f;
             }

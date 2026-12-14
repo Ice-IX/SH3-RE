@@ -1310,7 +1310,7 @@ void CGameSim::SetupSky()
             sea.m_5c = env->m_fEarthRadius;
             ColorToQuat(env->m_LightColor, *(Quat *)&sea.m_30, true);
             ColorToQuat(env->m_DarkColor, *(Quat *)&sea.m_40, true);
-            m_water.geometry->radius = __max(env->m_fScaleX, env->m_fScaleZ) * (1.0f / sqrt(2.0f)) * 3.0f;
+            m_water.geometry->radius = (float)(__max(env->m_fScaleX, env->m_fScaleZ) * (1.0f / sqrt(2.0f)) * 3.0f);
             sea.m_amplitude = env->m_fMaxWaveHeight;
             sea.m_windSpeed = env->m_fWindSpeed;
             sea.m_smallWaves = env->m_fSmallWaves;

@@ -278,9 +278,9 @@ void CMisSelection::Update(float a, float b)
                 float* pos = n->m_pObject->world.t;
                 float* off = n->m_pPoint->m_pZone->GetCenter();
                 float p[3];
-                { double t = pos[0]; p[0] = t + off[0]; }   // FITTED (hA2): a double copy of pos[k] is
-                { double t = pos[1]; p[1] = t + off[1]; }   // loaded first (cl commutes the float sum otherwise)
-                { double t = pos[2]; p[2] = t + off[2]; }
+                { double t = pos[0]; p[0] = (float)(t + off[0]); }   // FITTED (hA2): a double copy of pos[k] is
+                { double t = pos[1]; p[1] = (float)(t + off[1]); }   // loaded first (cl commutes the float sum otherwise)
+                { double t = pos[2]; p[2] = (float)(t + off[2]); }
                 p[0] -= myPos[0];
                 p[1] -= myPos[1];
                 p[2] -= myPos[2];

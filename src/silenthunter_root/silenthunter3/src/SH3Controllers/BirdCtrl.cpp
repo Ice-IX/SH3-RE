@@ -180,8 +180,8 @@ void BirdCtrl::UpdateFlock(float dt)
                     double ax = nx * inv;
                     float sy = (float)(ny * inv), sz = (float)(nz * inv);
                     double k = (1.0f - dist / r2) * 5.0f;
-                    float kf = k;
-                    float dx = k * ax, dy = sy * kf, dz = sz * kf;
+                    float kf = (float)k;
+                    float dx = (float)(k * ax), dy = sy * kf, dz = sz * kf;
                     v[0] = dx + v[0]; v[1] = dy + v[1]; v[2] = dz + v[2];
                 }
             }

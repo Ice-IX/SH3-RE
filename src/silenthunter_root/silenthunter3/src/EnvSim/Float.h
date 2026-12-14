@@ -40,9 +40,9 @@ inline float FloatGetHeight(CWaterObject *w, float x, float z)   // FITTED: __fo
     float sx = 1.0f / (w->m_sea.m_heightScale * 3.0f);
     float sz = 1.0f / (w->m_sea.m_18 * 3.0f);
     float u = x * sx + 0.5f;
-    u = (u - floor(u)) * 64.0f;   // P4b fix: floor of the STORED u, as the original (53-bit)
+    u = (float)((u - floor(u)) * 64.0f);   // P4b fix: floor of the STORED u, as the original (53-bit)
     float v = z * sz + 0.5f;
-    v = (v - floor(v)) * 64.0f;
+    v = (float)((v - floor(v)) * 64.0f);
     int ix = (int)u;
     float fx = u - ix;
     int iz = (int)v;

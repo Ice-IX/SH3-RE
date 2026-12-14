@@ -1710,7 +1710,7 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
         double dx = b->m_dX - a->m_dX;
         double dz = b->m_dZ - a->m_dZ;
         float dy = b->m_fY - a->m_fY;
-        float d = dx * dx + dz * dz + dy * dy;
+        float d = (float)(dx * dx + dz * dz + dy * dy);
         *(unsigned int*)&d = (*(unsigned int*)&d >> 1) + 0x1fbc4b00;
         dist += d;
         prev = p;
