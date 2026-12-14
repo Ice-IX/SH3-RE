@@ -6,7 +6,6 @@
 #include "MisFight.h"
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
-extern const float g_cs52a758 = -1000.0f;   // 0x52a758, read by no code (MisContacts.h's kContactUnknown in other objects)
 // Dynamic initializers (placed in the .CRT$XCU block) and the atexit destructor:
 // FUNCTION: SH3 0x0051b3e0
 CContactSettings g_ContactSettings;                 // 0x554aa0
@@ -86,7 +85,7 @@ void CContactSettings::Load()
     }
 }
 
-#include "MisFight_inlines.h"   // AirStrikeFoldPin, Zero3, ClampET
+#include "MisFight_inlines.h"   // Zero3, ClampET
 
 // Once every g_AirStrike.m_nStepsBetweenSessions logic steps: collects the air bases
 // (airfields and carriers) in range of the player and the possible targets, then for every

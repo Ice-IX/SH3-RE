@@ -1,7 +1,7 @@
 // MissionGenerator.cpp -- builds a random single mission (quick mission / "Random" campaign mission): loads the Campaign_*.mis layers, filters them by date, picks the player's submarine, a target group, escorts and air cover, and writes the result with CMission::Serialize.
 #include "MissionGenerator.h"
 #include "../Stability/Stability.h"
-extern const float g_mg52a340 = -1000.0f; extern const float g_mg52a344 = 0.0f; static const char s_szCampaignDir[] = "Data/Campaigns/Campaign";   // g_mg52a340 / g_mg52a344: -1000.0f and a zero dword at 0x52a340, read by no code (names unknown)
+static const char s_szCampaignDir[] = "Data/Campaigns/Campaign";
 static const char s_aszCampaignLayers[3][256] = {
     "/Campaign_RND.mis",
     "/Campaign_LND.mis",

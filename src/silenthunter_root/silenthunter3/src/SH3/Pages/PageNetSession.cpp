@@ -93,7 +93,7 @@ public: enum { ID = 0x8106 };
     static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }
     virtual ~TNetSessMsg();    // defined after GetInterface
 
-    virtual unsigned short GetObjectType/**/() { return ID; }
+    virtual unsigned short GetObjectType() { return ID; }
     virtual SIDNet& GetID() { return m_netID; }
     virtual void Serialize(CMsgStream* s) = 0;
 };
@@ -116,7 +116,7 @@ public: static void operator delete(void* p) { EngFree(p); } static void operato
     virtual unsigned short GetRole() { return 0; }
     virtual unsigned int GetPhysicalDest() { return DEST; }
 };
-class CGameSettingsMessage; namespace MsgNet { template <> inline void TObjectCreator<CGameSettingsMessage, 0x8106>::operator delete/**/(void* p) { EngFree(p); } template <> TObjectCreator<CGameSettingsMessage, 0x8106>::TObjectCreator(); template <> TObjectCreator<CGameSettingsMessage, 0x8106>::~TObjectCreator(); }  // IMessageNet.h body
+class CGameSettingsMessage; namespace MsgNet { template <> inline void TObjectCreator<CGameSettingsMessage, 0x8106>::operator delete(void* p) { EngFree(p); } template <> TObjectCreator<CGameSettingsMessage, 0x8106>::TObjectCreator(); template <> TObjectCreator<CGameSettingsMessage, 0x8106>::~TObjectCreator(); }  // IMessageNet.h body
 // The session settings sent by the host / the ready flags sent by the clients (0x8106).
 class CGameSettingsMessage : public TNetSessSend<TNetSessMsg<0x8106>, 1> {
 public:
@@ -193,14 +193,13 @@ CListBinder::CListBinder(MenuHorizListBox* list, const int* strIDs, int count, c
         list->SetSelection(m_sel);
     }
 }
-namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CGameSettingsMessage, 0x8106>::GetCreator/**/() { return &CGameSettingsMessage::s_creator; } template <> inline char const* TObjectCreator<CGameSettingsMessage, 0x8106>::GetName/**/() { return "CGameSettingsMessage"; } }
 // FUNCTION: SH3 0x00482500 CListBinder::GetClassID
 // FUNCTION: SH3 0x00482510 CListBinder::IsKindOf
 // FUNCTION: SH3 0x00482550 TObjectCreator<CGameSettingsMessage>::GetName
 // FUNCTION: SH3 0x00482540 TObjectCreator<CGameSettingsMessage>::GetCreator
 // FUNCTION: SH3 0x00482560
 void* CPageNetSession::GetInterface(unsigned int iid, unsigned short role)
-{   CGameSettingsMessage::s_creator.GetCreator(); CGameSettingsMessage::s_creator.GetName/**/();  // dead direct references (no code)
+{
     if (iid == 0x6905)
         return static_cast<CNetPageObject*>(this);
     return 0;
@@ -217,7 +216,7 @@ inline TNetSessMsg<0x8106>::TNetSessMsg(bool owned) : CMessage(owned) { } inline
 namespace MsgNet { template <> inline TObjectCreator<CGameSettingsMessage, 0x8106>::TObjectCreator() { Register(this); } template <> inline TObjectCreator<CGameSettingsMessage, 0x8106>::~TObjectCreator() { UnRegister(0x8106); } }  // IMessageNet.h bodies, defined here
 // FUNCTION: SH3 0x004825c0
 char* CListBoxH::GetSelText()
-{   CGameSettingsMessage::s_creator.GetName();  // dead direct reference (no code)
+{
     return ItemAt(m_sel);
 }
 

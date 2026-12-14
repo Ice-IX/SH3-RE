@@ -1,4 +1,4 @@
-typedef int SlePin0, SlePin1, SlePin2, SlePin3, SlePin4, SlePin5, SlePin6, SlePin7, SlePin8, SlePin9, SlePin10, SlePin11, SlePin12, SlePin13, SlePin14, SlePin15, SlePin16, SlePin17, SlePin18, SlePin19, SlePin20, SlePin21, SlePin22, SlePin23, SlePin24, SlePin25, SlePin26, SlePin27, SlePin28, SlePin29, SlePin30, SlePin31, SlePin32, SlePin33, SlePin34, SlePin35, SlePin36; // SearchLightEffect.cpp - "SearchLightEffect" (SH3Controllers.act).
+// SearchLightEffect.cpp - "SearchLightEffect" (SH3Controllers.act).
 #include "SearchLightEffect.h"
 
 sRefTarget *g_pSpotTexture;     // 0x1001f62c (shared, refcounted)

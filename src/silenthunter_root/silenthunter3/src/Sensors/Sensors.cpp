@@ -17,7 +17,6 @@
 #include <float.h>
 #include "Sensors.h"
 #include "../game/GameSim.h"          // CGameSim, g_pSim
-extern const float g_sn532ec0 = -1000.0f; extern const float g_sn532ec4 = 0.0f;   // 8 bytes of .rdata that no code reads (0x532ec0, 0x532ec4; Mission/MisContacts.h's kContactUnknown by value)
 #include "../Mission/MisContacts.h"     // sUnitContact, CContactsManager, g_pContactsMgr
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixSensorDivisions, 1)     // MP-25
@@ -38,7 +37,6 @@ float __cdecl Clamp(float v, float lo, float hi);                   // 0x4c0700 
 float __cdecl AddAngles(float a, float b);                          // 0x4bc400 (Mission/MissionGenerator.cpp)
 float __cdecl RandomFloat(float lo, float hi);                      // 0x417ee0
 inline float Dot3(float* a, float* b); inline void Sub3(float* o, float* a, float* b); inline int RealisticSensors(); inline SYSTEMTIME* SimTime();   // the four helpers are defined at the end of the file
-inline void SensorsArr() { sAutoPointer a[10]; }   // never called
 
 #include "../Sim/Sensor.h"        // obj_Sensor (the target's sensors: cmdr_AIFight::GetSensor)
 #include "../SH3Collisions/SH3ColManager.h"   // the terrain ray test (CGameSim +0x818)

@@ -2,7 +2,6 @@
 // CMisConsole::Init on the "GameConsole" runtime instance.
 #include "MisConsole.h"
 #include "MisUnitsHelpers.h"   // CMisUnitsConfig (m_d28 minimum spawn radius, m_b84 "showall"); CGameSim
-extern const float g_mc52c5a0 = -1000.0f; extern const float g_mc52c5a4 = -1000.0f;   // 0x52c5a0 / 0x52c5a4, read by no code (names unknown)
 // FUNCTION: SH3 0x004c9940 -- CGameConsoleCommand::~CGameConsoleCommand (out of line)
 
 // FUNCTION: SH3 0x004c9980

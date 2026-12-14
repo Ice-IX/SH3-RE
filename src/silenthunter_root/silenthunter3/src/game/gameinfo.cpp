@@ -1,8 +1,5 @@
 // gameinfo.cpp -- CGameInfo: careers, patrols, crew, renown, medals, crew messages
 // (sh3.exe 0x4db650-0x50039f).  Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
-// GameInfoFilePin and the GiPin typedefs are unused (not original source); nothing here is emitted.
-inline const char *GameInfoFilePin() { return __FILE__; }
-typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPin8, GiPin9, GiPin10, GiPin11, GiPin12, GiPin13, GiPin14, GiPin15, GiPin16;
 
 #include <stdio.h>
 #include <string.h>
@@ -87,7 +84,6 @@ static int StabPortParse(const char *s, int renown, int *out)
 // morale update" (CPageBarracks::m_2624), which is neither saved nor reset, so with a non-zero morale gain per hit
 // every load would pay the save's hits again.  With the fix on GetValue1feaa0 counts from the load.
 static int s_stabHitBase = 0;
-extern const float g_gi52dea4 = -1000.0f;   // 0x52dea4: a -1000.0f in front of CMsgRecord's vftable 0x52dea8 that no code reads
 // sh3.exe globals of other TUs used below
 extern char g_reportIdx[200];       // 0x566898  crew report -> message slot (-1: none; CheckTorpedoReports)
 extern int  g_startHour;            // 0x5f5fc0

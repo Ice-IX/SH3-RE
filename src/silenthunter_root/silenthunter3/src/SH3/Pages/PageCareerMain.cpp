@@ -5,8 +5,6 @@
 // flotilla with its base, laid out from data/menu/cfg/menu/flotillas.cfg.  The flotilla decides
 // the boat type and version (UpdateSubType) and the base (UpdateBase).  "Start" (0x64000005)
 // creates the career; "Back" (0x64000007) returns to "Page career new" (0x03000000).
-// CmOrdPin*: unused declarations (not original source; no code).
-typedef int CmOrdPin0,CmOrdPin1,CmOrdPin2,CmOrdPin3,CmOrdPin4,CmOrdPin5,CmOrdPin6,CmOrdPin7,CmOrdPin8,CmOrdPin9,CmOrdPin10,CmOrdPin11,CmOrdPin12,CmOrdPin13,CmOrdPin14,CmOrdPin15,CmOrdPin16,CmOrdPin17; class CMenuStrings; extern CMenuStrings g_MenuStrings; inline void CmLiteralPin(const char** p) { p[0] = "CareerMain"; p[1] = "%s: %s"; }
 #include "PageCareerMain.h"
 #include "../../Stability/Stability.h"
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)

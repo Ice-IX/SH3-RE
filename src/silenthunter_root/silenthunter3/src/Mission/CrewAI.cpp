@@ -5,7 +5,6 @@
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
 #include "../game/gameinfo_decls.h"     // CGameInfo (the sim's m_gameInfo: the gun crews' skills)
-extern const float g_ca52a948 = -1000.0f; extern const float g_ca52a94c = 3.0f; extern const float g_ca52a950 = 30.0f; extern const float g_ca52a954 = -1000.0f; // 0x52a948-0x52a957: four constants no code reads (the first is MisContacts.h's kContactUnknown; names and headers unknown)
 // Dynamic initializers (placed in the .CRT$XCU block) and the atexit destructor:
 // FUNCTION: SH3 0x0051b3f0
 // FUNCTION: SH3 0x0051ca60
@@ -19,7 +18,7 @@ float CCrewAIConfig::ms_torpedoRange = 2000.0f;
 float CCrewAIConfig::ms_deckGunsRange = 2000.0f;
 
 
-#include "MisFight_inlines.h"   // AirStrikeFoldPin, Zero3, ClampET
+#include "MisFight_inlines.h"   // Zero3, ClampET
 
 // Once every g_AirStrike.m_nStepsBetweenSessions logic steps: collects the air bases
 // (airfields and carriers) in range of the player and the possible targets, then for every

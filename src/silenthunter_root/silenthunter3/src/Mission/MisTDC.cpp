@@ -2,7 +2,7 @@
 // Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.
 // TU: 0x4b6050-0x4b793f, rdata 0x529e88-0x529ee7.  Name is ours (no __FILE__ string); split from MisEvTrigObj.cpp.
 #include "MisEvTrigObj.h"
-static const float s_fTdcUnset = -1e10f; extern const float g_tdc529e8c = 500.0f; extern const float g_tdc529e90 = 3.0f; extern const float g_tdc529e94 = 30.0f; extern const float g_tdc529e98 = -1000.0f; static const float s_fWideGyroMargin = 10.0f; extern const float g_tdc529ea0 = 300.0f; extern const float g_tdc529ea4 = 1000.0f; extern const float g_tdc529ea8 = -15.0f; extern const float g_tdc529eac = 15.0f; extern const float g_tdc529eb0 = 45.0f; extern const float g_tdc529eb4 = 100.0f;   // .rdata 0x529e88-0x529eb7: s_fTdcUnset 0x529e88 (SetObsBearing, IsInFiringEnvelope), s_fWideGyroMargin 0x529e9c (IsInFiringEnvelope); no code reads the other ten (names unknown)
+static const float s_fTdcUnset = -1e10f; static const float s_fWideGyroMargin = 10.0f;   // 0x529e88 (SetObsBearing, IsInFiringEnvelope), 0x529e9c (IsInFiringEnvelope)
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixTdcEmptyTubeSpeed, 1)   // MIS-72
 // FUNCTION: SH3 0x004b6050

@@ -17,7 +17,7 @@ public:
     static MsgNet::TObjectCreator<CPNSTextMessage, 0x1a45> s_creator;
     CPNSTextMessage(bool owned) : CMessage(owned) {}
     virtual ~CPNSTextMessage() {}
-    virtual unsigned short GetObjectType/**/();   // defined after Clear
+    virtual unsigned short GetObjectType();   // defined after Clear
     virtual unsigned int GetPhysicalDest() { return 1; }
     virtual void Serialize(CMsgStream* s);
 
@@ -85,7 +85,7 @@ void CPageNetSync::Clear()
     m_nextId = 0;
     m_dirty = true;
 }
-namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CPNSTextMessage, 0x1a45>::GetCreator/**/() { return &CPNSTextMessage::s_creator; } template <> inline char const* TObjectCreator<CPNSTextMessage, 0x1a45>::GetName/**/() { return "CPNSTextMessage"; } } inline MsgNet::SIDNet& CPageNetSync::GetID/**/() { return m_id; } inline void* CPageNetSync::GetInterface/**/(unsigned int iid, unsigned short role) { return 0; } inline unsigned short CPNSTextMessage::GetObjectType/**/() { return 0x1a45; }
+namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CPNSTextMessage, 0x1a45>::GetCreator() { return &CPNSTextMessage::s_creator; } template <> inline char const* TObjectCreator<CPNSTextMessage, 0x1a45>::GetName() { return "CPNSTextMessage"; } } inline MsgNet::SIDNet& CPageNetSync::GetID() { return m_id; } inline void* CPageNetSync::GetInterface(unsigned int iid, unsigned short role) { return 0; } inline unsigned short CPNSTextMessage::GetObjectType() { return 0x1a45; }
 // FUNCTION: SH3 0x00485610 TObjectCreator<CPNSTextMessage>::GetCreator
 // FUNCTION: SH3 0x00485620 TObjectCreator<CPNSTextMessage>::GetName
 // FUNCTION: SH3 0x00485630 CPageNetSync::GetID
@@ -96,7 +96,7 @@ namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CPNSTextMes
 // FUNCTION: SH3 0x004856b0 CNetStream::WriteBytes -- not called from this TU (callers SaveMsgs 0x495f4f.., MisContacts);
 //   emitted here through the `(void)&CNetStream::WriteBytes' reference in CPNSTextMessage::Serialize
 // FUNCTION: SH3 0x00485700 CPNSTextMessage::`scalar deleting destructor'
-inline bool CNetStream::Serialize/**/(MsgNet::SIDNet* id) { if (writing) { unsigned short v = id->id; if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned char* p = buffer + pos; p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; pos += 2; return true; } if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned short x = *(unsigned short*)(buffer + pos); ((unsigned char*)id)[1] = (unsigned char)x; ((unsigned char*)id)[0] = (unsigned char)(x >> 8); pos += 2; return true; }  // NetStream.h's body (NETSTREAM_OOL)
+inline bool CNetStream::Serialize(MsgNet::SIDNet* id) { if (writing) { unsigned short v = id->id; if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned char* p = buffer + pos; p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; pos += 2; return true; } if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned short x = *(unsigned short*)(buffer + pos); ((unsigned char*)id)[1] = (unsigned char)x; ((unsigned char*)id)[0] = (unsigned char)(x >> 8); pos += 2; return true; }  // NetStream.h's body (NETSTREAM_OOL)
 // FUNCTION: SH3 0x00485730
 CPageNetSync::CPageNetSync(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x53000000)

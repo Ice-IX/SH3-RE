@@ -51,7 +51,7 @@ sUnitContact* g_pOwnContact;         // 0x554698
 sUnitContact* g_pSelectedContact;       // 0x55469c
 CContactsManager* g_pContactsMgr;       // 0x5546a0
 char g_ContactName[32];                 /* 0x5546a4 */ struct SContactFlagName { int flag; char* name; }; SContactFlagName g_ContactFlagNames[] = { { 1, "V" }, { 2, "R" }, { 4, "S" }, { 8, "H" }, { 0x10, "W" }, { 0x20, "D" }, { 0x40, "M" } }; const float kContactTimerStep = 7.13f;   /* 0x529c7c: seconds between two sweeps of the contact list (CContactsManager::Action) */   // 0x53d088: {flag, letter} table no code reads
-namespace MsgNet { template <> IObjectCreator *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetCreator(); template <> char const *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetName(); template <> inline void TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::operator delete(void *p) { EngFree(p); } }  // specialisations declared here, defined at 0x4b2710/0x4b2720
+namespace MsgNet { template <> inline void TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::operator delete(void *p) { EngFree(p); } }  // specialised here
 // The creator's dynamic initializer (IObjectCreator::Register) and its atexit destructor:
 // FUNCTION: SH3 0x0051b3c0
 // FUNCTION: SH3 0x0051ca30
@@ -79,10 +79,8 @@ char* GetEmptyContactName()
     return g_ContactName;
 }
 
-// FUNCTION: SH3 0x004b2710
-namespace MsgNet { template <> inline IObjectCreator *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetCreator() { return &sUnitContact::s_creator; } }  // specialisation (body as IMessageNet.h)
-// FUNCTION: SH3 0x004b2720
-namespace MsgNet { template <> inline char const *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetName() { return "sUnitContact"; } }  // specialisation (IMessageNet.h returns GetStaticName())
+// FUNCTION: SH3 0x004b2710 TObjectCreator<sUnitContact>::GetCreator
+// FUNCTION: SH3 0x004b2720 TObjectCreator<sUnitContact>::GetName
 
 // Contact tracking the given unit, or 0.
 inline sUnitContact* LookupContact(CTypeID* unit)
@@ -265,7 +263,7 @@ sUnitContact* CContactsManager::UpdatePlayerContact(CTypeID* unit, unsigned long
 
 // FUNCTION: SH3 0x004b2730
 void sUnitContact::Init()
-{ sUnitContact::s_creator.GetCreator(); sUnitContact::s_creator.GetName();  // references only, no effect
+{
     m_nSamples = 0;
     m_pUnit = 0;
     m_pSubObj = 0;
@@ -502,7 +500,7 @@ inline unsigned short sUnitContact::GetObjectType() { return OBJECT_TYPE; }  // 
 // FUNCTION: SH3 0x004b2cf0
 sUnitContact::sUnitContact(bool remote)
     : sAutoList(0), MsgNet::CMessage(true)
-{ sUnitContact::GetObjectType();  // reference only, no effect
+{
     Init();
 }
 

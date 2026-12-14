@@ -42,7 +42,7 @@
 #define CP_CAM_STRIKE_END()
 #endif
 static inline bool IsEnemySide(int a, int b) { return a == 2 && b == 1 || a == 1 && b == 2; }   // sides 1 / 2 are at war (static: PageNetResults has an IsEnemySide of its own)
-#include "MisFight_inlines.h"   // AirStrikeFoldPin, Zero3, ClampET
+#include "MisFight_inlines.h"   // Zero3, ClampET
 
 // Once every g_AirStrike.m_nStepsBetweenSessions logic steps: collects the air bases
 // (airfields and carriers) in range of the player and the possible targets, then for every
@@ -53,7 +53,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
     CMisUnitsConfig* s = this;
     if (!s->m_bServer || g_pSim->m_mission->m_nFog > 1 || --s->m_nAirTimer > 0)
         return;
-    s->m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions; AirStrikeFoldPin(s, false);
+    s->m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;
     char dark = (char)IsAirWatchDark(this);
     int playerSide = GetAirBaseSide(this);
     float v = s->m_fEnemyOdds - g_AirStrike.m_fAttenuation;

@@ -74,7 +74,7 @@ void CLogbook::Load(const char* file, bool append)
         }
         n++;
         sprintf(section, s_szLogEntrySection, n);
-    } if (!n) return;
+    }
 }
 
 // FUNCTION: SH3 0x004b7ca0

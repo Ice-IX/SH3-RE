@@ -8,16 +8,7 @@
 #include "../Stability/Stability.h"
 // (TVector<void *> is instantiated for export in SimData.h: the PCH object emits its members)
 
-// Not recovered source: the FITTED_VOLUME_PIN(k) markers below expand to unused inline
-// functions that emit nothing (left over from the byte-matching build; MissionObjects_pins.inc).
-#include "MissionObjects_pins.inc"
-
 #include "SimDataIni.h"   // Ini
-
-// 0x1001a128: 8 bytes of plain .rdata ahead of MissionObjects.obj's literals (1000.0f, -1000.0f:
-// CMapZone's default MaxHeight/MinHeight).  Nothing references them; an unused table with external
-// linkage (as Mission.cpp's g_afMissionDefaults), name unknown.
-extern const float g_afZoneDepthDefaults[2] = { 1000.0f, -1000.0f };
 
 // FUNCTION: SIMDATA 0x10001000
 // operator delete (Kernel.h inline, emitted out of line: jmp [__imp_EngFree])
@@ -330,7 +321,6 @@ void CEarthCoords::OffsetWithMeters(double dx, double dz, float dy)
     NormalizeCoords();
 }
 
-FITTED_VOLUME_PIN(0)
 // FUNCTION: SIMDATA 0x10001950
 double CEarthCoords::DistanceTo(CEarthCoords &o)
 {
@@ -371,7 +361,6 @@ bool CMapPos::IsType(long id)
 // CTrigger and the trigger types (destructors / type ids)
 // ---------------------------------------------------------------------------------------
 
-FITTED_VOLUME_PIN(1)
 // FUNCTION: SIMDATA 0x10001ad0
 CTrigger::~CTrigger()
 {
@@ -413,7 +402,6 @@ bool CTrigReach::IsType(long id)
     return id == 0x20003002 || id == 0x20003000 || id == 0x10000000;
 }
 
-FITTED_VOLUME_PIN(2)
 // FUNCTION: SIMDATA 0x10001ca0
 // CTrigReach `vector deleting destructor'
 
@@ -427,7 +415,6 @@ CTrigTonnage::~CTrigTonnage()
 {
 }
 
-FITTED_VOLUME_PIN(3)
 // FUNCTION: SIMDATA 0x10001e20
 CTrigObjective::~CTrigObjective()
 {
@@ -447,7 +434,6 @@ bool CTrigObjective::IsType(long id)
     return id == 0x20003004 || id == 0x20003000 || id == 0x10000000;
 }
 
-FITTED_VOLUME_PIN(4)
 // FUNCTION: SIMDATA 0x10001ec0
 // CTrigObjective vector deleting destructor
 
@@ -470,7 +456,6 @@ bool CTrigUnitDestroyed::IsType(long id)
     return id == 0x20003006 || id == 0x20003000 || id == 0x10000000;
 }
 
-FITTED_VOLUME_PIN(5)
 // FUNCTION: SIMDATA 0x10002020
 // CTrigUnitDestroyed vector deleting destructor
 
@@ -522,7 +507,6 @@ bool CTrigClassDestroyed::IsType(long id)
 // FUNCTION: SIMDATA 0x100023d0
 // CTrigClassDestroyed
 
-FITTED_VOLUME_PIN(6)
 // Move the position by a random offset of up to `km` kilometres.
 // FUNCTION: SIMDATA 0x100023e0
 void CMapPos::RandomizeWithDistance(float km)

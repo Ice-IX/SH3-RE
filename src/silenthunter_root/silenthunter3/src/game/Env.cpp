@@ -3,28 +3,6 @@
 // TU_MAP: possibly two TUs (CTerrainTypes from 0x50afd0); kept together here.
 // Loads the global sea-type configuration (Env.cfg, read once through a static CIniFile) and the
 // terrain-type map + texture definitions (Terrain.cfg, TerrainTypes.raw); see Env.h.
-// EnvLiteralPin and the EnvPin typedefs are unused (not original source); nothing here is emitted.
-typedef int EnvPin0, EnvPin1, EnvPin2, EnvPin3, EnvPin4, EnvPin5, EnvPin6, EnvPin7, EnvPin8, EnvPin9, EnvPin10, EnvPin11;
-inline void EnvLiteralPin(const char **p)
-{
-    p[0] = "Data/Terrain/Terrain.cfg";
-    p[1] = "Terrain";
-    p[2] = "TerrTypesNo";
-    p[3] = "TypeImageDimX";
-    p[4] = "TypeImageDimY";
-    p[5] = "DefaultTerrType";
-    p[6] = "TexTilesPerKM";
-    p[7] = "DetailTextureTileFactor";
-    p[8] = "MaxHeightForTex01";
-    p[9] = "MinGradientValue";
-    p[10] = "MaxGradientValue";
-    p[11] = "TransparencyStart";
-    p[12] = "TransparencyEnd";
-    p[13] = "IDX %d";
-    p[14] = "IdxConversion";
-    p[15] = "TerrainTypeDef%02d";
-    p[16] = "Data/Terrain/TerrainTypes.raw";
-}
 
 #include <stdio.h>
 #include <string.h>

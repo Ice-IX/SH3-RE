@@ -929,8 +929,7 @@ CIniFile *CIniFile::GetIniFile(char const *file, bool crypted)
     return (CIniFile *)r->ID[0];
 }
 
-// The `GetIniFile(0, ...)` call does nothing (GetIniFile returns at once for a null file).
-inline CIniFileRef::CIniFileRef(sRuntimeInstance **l) : sRefTarget(l) { if (!l) CIniFile::GetIniFile(0, false); }
+inline CIniFileRef::CIniFileRef(sRuntimeInstance **l) : sRefTarget(l) { }
 
 // FUNCTION: FILEMANAGER 0x10006290
 CIniFile::CIniFile(char const *file, bool crypted)

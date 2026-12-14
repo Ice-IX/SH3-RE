@@ -1056,9 +1056,9 @@ bool ColHitListenersAlive(void *reg)
 
 // Register/Unregister are in-class virtuals (ColisionableObject.h).
 // FUNCTION: SH3COLLISIONS 0x10004620
-#define COL_BIND_UNREGISTER CHitListeners::Unregister( // binds the annotation above to the in-class body
+// CHitListeners::Unregister
 // FUNCTION: SH3COLLISIONS 0x100046d0
-#define COL_BIND_REGISTER CHitListeners::Register( // binds the annotation above to the in-class body
+// CHitListeners::Register
 
 // Defaults: armor 0, 120 hit points, rebound 0.45, crash depth 300 (multiplied by 0.1 in Start),
 // crash speed 1 hit point per second.  `owner` is the world: its SH3ZonesProps user data (the

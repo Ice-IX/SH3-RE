@@ -2821,7 +2821,7 @@ void EnvSim::Action(float dt)
 
 // In-class and template members:
 // FUNCTION: ENVSIM 0x10008140
-#define ENV_BIND_READINT CEnvMsgStream::ReadInt( // unused marker: the in-class body is in the header
+// CEnvMsgStream::ReadInt (in-class, in the header)
 // FUNCTION: ENVSIM 0x10008760
 // SEnvMgr::GetID
 // FUNCTION: ENVSIM 0x10009d20
@@ -2865,9 +2865,9 @@ void EnvSim::Action(float dt)
 // FUNCTION: ENVSIM 0x1000b460
 // ??_G TObjectCreator<CNSEnvMgrDateTimeMsg>
 // FUNCTION: ENVSIM 0x1000b4a0
-#define ENV_BIND_SERIALIZESHORT CEnvMsgStream::SerializeShort( // unused marker: the in-class body is in the header
+// CEnvMsgStream::SerializeShort (in-class, in the header)
 // FUNCTION: ENVSIM 0x1000b560
-#define ENV_BIND_WRITEINT CEnvMsgStream::WriteInt( // unused marker: the in-class body is in the header
+// CEnvMsgStream::WriteInt (in-class, in the header)
 // FUNCTION: ENVSIM 0x1000b5b0
 // EnvSimClass::CreateInstance
 // FUNCTION: ENVSIM 0x1000b5f0

@@ -2,7 +2,7 @@
 // TU: 0x4b7ef0-0x4b851f, its own object after Logging (sh3.exe: rdata 0x529fb0-0x529fbb, .data 0x53d0c4, .bss 0x5546d0-0x5547cf;
 // split from Logging.cpp: Logging's ??_G pair heads its end phase, so these in-place helpers are a second object).
 #include "MissionBase.h"
-static const float s_minTorpDepth = 1.5f; extern const float g_unitUtils529fb4 = 2.3561945f; extern const float g_unitUtils529fb8 = -1000.0f;   // our names (tc2 pass): plain .rdata 0x529fb0/b4/b8 (only the 1.5f is read, 0x4b82e3/0x4b8315)
+static const float s_minTorpDepth = 1.5f;   // 0x529fb0 (read at 0x4b82e3/0x4b8315)
 //------------------------------------------------------------------------------ Unit/sim helpers (callers all over sh3.exe).
 #include "../Stability/Stability.h"
 //------------------------------------------------------------------------------
