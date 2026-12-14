@@ -377,10 +377,6 @@ void CRandomUnitGroup::Load(void *f, char *sec)
             sprintf(key, "%s.RndUnit %d", sec, ++i);
         } while (Ini(f)->SectionExists(key));
     }
-    // Inline pin (emits no code), as in CPlatform::Load: the original inlines TVector::resize for
-    // m_instances below but not for m_units above, so a `for (init; cond; incr)` statement ended
-    // here (re/docs/codegen-recipes.md #12); any side-effect-free loop is removed by cl.
-    for (int k = 0; k < 0; k++) ;
     sprintf(key, "%s.RndInst %d", sec, 1);
     if (Ini(f)->SectionExists(key))
     {

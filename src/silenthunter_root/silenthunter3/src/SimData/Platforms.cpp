@@ -717,13 +717,6 @@ void CPlatform::Load(void *f, char *sec)
         } while (Ini(f)->SectionExists(key));
     }
 
-    // Inline pin (emits no code): cl 13.10 inlines TVector::resize into push_back only at call
-    // sites after the end of a `for (init; cond; incr)` statement (re/docs/codegen-recipes.md
-    // #12); the original inlines it for m_equipment/m_sensors but not for m_loadouts above.
-    // The statement of the original source that did this is not known (cl removes any
-    // side-effect-free loop, e.g. `for (k = 0; k < m_loadouts.size(); k++) ;`).
-    for (int k = 0; k < 0; k++)
-        ;
 
     char eqpFile[256];
     sprintf(eqpFile, "%s%s", m_szFile, ".eqp");

@@ -24,7 +24,7 @@ SeaFFT2DFunc g_seaFFT2D = SeaFFT2D;         // 0x541cb8
 
 // STUB: SH3 0x00505710 (670 of 672 bytes, 176/207: frame slots and x87 shape are sh3.exe's (fableB2: the im difference read back from d[j].im, the re difference in t.re, `j' a local); left: the operand order of the adds in the unrolled copies 2..4 (item 148's key lottery; +2 zero-trip loops give 672 / 187, not applied)
 void SeaFFT(int n, SeaComplex *d)
-{ for (int z0 = 0; z0 < 0; z0++) ; for (int z1 = 0; z1 < 0; z1++) ;   // FITTED: length device: 2 zero-trip loops (IL-local count; 670 -> 672 = sh3.exe)
+{
     n >>= 1;
     for (int i = 0; i < n; i++) {
         int j = n + i;

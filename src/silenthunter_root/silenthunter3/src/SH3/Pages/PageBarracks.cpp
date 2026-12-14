@@ -3271,13 +3271,13 @@ void CPageBarracks::ResetCrewView(bool on)
     }
     m_5ec[4]->m_state = s;
 }
-#define PB_SCD_PINS for (int zp0 = 0; zp0 < 0; zp0++) ; for (int zp1 = 0; zp1 < 0; zp1++) ; for (int zp2 = 0; zp2 < 0; zp2++) ; for (int zp3 = 0; zp3 < 0; zp3++) ; for (int zp4 = 0; zp4 < 0; zp4++) ; for (int zp5 = 0; zp5 < 0; zp5++) ; for (int zp6 = 0; zp6 < 0; zp6++) ; for (int zp7 = 0; zp7 < 0; zp7++) ; for (int zp8 = 0; zp8 < 0; zp8++) ; for (int zp9 = 0; zp9 < 0; zp9++) ; for (int zp10 = 0; zp10 < 0; zp10++) ; for (int zp11 = 0; zp11 < 0; zp11++) ; for (int zp12 = 0; zp12 < 0; zp12++) ; for (int zp13 = 0; zp13 < 0; zp13++) ; for (int zp14 = 0; zp14 < 0; zp14++) ; for (int zp15 = 0; zp15 < 0; zp15++) ; for (int zp16 = 0; zp16 < 0; zp16++) ; for (int zp17 = 0; zp17 < 0; zp17++) ; for (int zp18 = 0; zp18 < 0; zp18++) ; for (int zp19 = 0; zp19 < 0; zp19++) ; for (int zp20 = 0; zp20 < 0; zp20++) ; for (int zp21 = 0; zp21 < 0; zp21++) ; for (int zp22 = 0; zp22 < 0; zp22++) ; for (int zp23 = 0; zp23 < 0; zp23++) ; for (int zp24 = 0; zp24 < 0; zp24++) ; for (int zp25 = 0; zp25 < 0; zp25++) ; for (int zp26 = 0; zp26 < 0; zp26++) ; for (int zp27 = 0; zp27 < 0; zp27++) ;  // FITTED (pin pass): 28 zero-trip loops, each its own local: the IL-local count that ShowCrewDetails' eax/ecx, ebx/ebp and 0/-1 register ties read (codegen-recipes items 92, 94); no code
+// (PB_SCD_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
 // Fills the crew view (training page) with crew member r: name, grade, uniform frame,
 // specialisations, gauges and the qualification buttons.  `officer` selects the officer
 // layout (frame = its picture); `pool` the recruit-pool selection.  (name invented)
 // FUNCTION: SH3 0x0041cdc0 (pin pass: MATCH with PB_SCD_PINS on the brace line; without it: same size and block layout; register allocation: eax/ecx swapped in the early stores, sprintf pointer in ebx vs the original's ebp, constants 0/-1 of the clearing loop in ebx/edx swapped)
 void CPageBarracks::ShowCrewDetails(SCrewRec* r, int frame, bool officer, bool pool)
-{ PB_SCD_PINS 
+{
     if (m_2c38->m_state == 1) {
         m_2c38->m_state = 0;
         m_2c3c->m_state = 0;
@@ -3504,10 +3504,10 @@ void CPageBarracks::ShowPoolRange(int n, int a, int mode)
         }
     }
 }
-#define PB_UO_PINS for (int zp0 = 0; zp0 < 0; zp0++) ; for (int zp1 = 0; zp1 < 0; zp1++) ; for (int zp2 = 0; zp2 < 0; zp2++) ; for (int zp3 = 0; zp3 < 0; zp3++) ; for (int zp4 = 0; zp4 < 0; zp4++) ; for (int zp5 = 0; zp5 < 0; zp5++) ; for (int zp6 = 0; zp6 < 0; zp6++) ; for (int zp7 = 0; zp7 < 0; zp7++) ; for (int zp8 = 0; zp8 < 0; zp8++) ; for (int zp9 = 0; zp9 < 0; zp9++) ; for (int zp10 = 0; zp10 < 0; zp10++) ; for (int zp11 = 0; zp11 < 0; zp11++) ; for (int zp12 = 0; zp12 < 0; zp12++) ; for (int zp13 = 0; zp13 < 0; zp13++) ; for (int zp14 = 0; zp14 < 0; zp14++) ; for (int zp15 = 0; zp15 < 0; zp15++) ; for (int zp16 = 0; zp16 < 0; zp16++) ; for (int zp17 = 0; zp17 < 0; zp17++) ; for (int zp18 = 0; zp18 < 0; zp18++) ;  // FITTED (pin pass): 19 zero-trip loops, each its own local: the IL-local count that UpdateOfficer's ebx/edx tie reads (codegen-recipes items 92, 94); no code
+// (PB_UO_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
 // FUNCTION: SH3 0x0041d7c0 (pin pass: MATCH with PB_UO_PINS on the brace line; without it ebx/edx are swapped for m_1358[i] and kind*2+1)
 void CPageBarracks::UpdateOfficer(int i)
-{ PB_UO_PINS 
+{
     if (g_crew[i].id != -1) {
         m_1358[i]->m_state = 1;
         m_1358[i]->m_barFrame = 2;

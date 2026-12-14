@@ -965,10 +965,10 @@ void CMapGrid::DrawLabels_49c1b0(float x, float y, float w, int a, int nx, int n
         yy -= 0.9f;
     }
 }
-#define MG_DL_PINS for (int zp0 = 0; zp0 < 0; zp0++) ; for (int zp1 = 0; zp1 < 0; zp1++) ; for (int zp2 = 0; zp2 < 0; zp2++) ; for (int zp3 = 0; zp3 < 0; zp3++) ; for (int zp4 = 0; zp4 < 0; zp4++) ; for (int zp5 = 0; zp5 < 0; zp5++) ; for (int zp6 = 0; zp6 < 0; zp6++) ; for (int zp7 = 0; zp7 < 0; zp7++) ; for (int zp8 = 0; zp8 < 0; zp8++) ; for (int zp9 = 0; zp9 < 0; zp9++) ; for (int zp10 = 0; zp10 < 0; zp10++) ; for (int zp11 = 0; zp11 < 0; zp11++) ; for (int zp12 = 0; zp12 < 0; zp12++) ; for (int zp13 = 0; zp13 < 0; zp13++) ; for (int zp14 = 0; zp14 < 0; zp14++) ; for (int zp15 = 0; zp15 < 0; zp15++) ; for (int zp16 = 0; zp16 < 0; zp16++) ; for (int zp17 = 0; zp17 < 0; zp17++) ; for (int zp18 = 0; zp18 < 0; zp18++) ; for (int zp19 = 0; zp19 < 0; zp19++) ; for (int zp20 = 0; zp20 < 0; zp20++) ; for (int zp21 = 0; zp21 < 0; zp21++) ; for (int zp22 = 0; zp22 < 0; zp22++) ; for (int zp23 = 0; zp23 < 0; zp23++) ; for (int zp24 = 0; zp24 < 0; zp24++) ; for (int zp25 = 0; zp25 < 0; zp25++) ; for (int zp26 = 0; zp26 < 0; zp26++) ; for (int zp27 = 0; zp27 < 0; zp27++) ; for (int zp28 = 0; zp28 < 0; zp28++) ; for (int zp29 = 0; zp29 < 0; zp29++) ;  // FITTED (pin pass): 30 zero-trip loops, each its own local: the IL-local count that decides where cl schedules lea ecx,buf before the sprintf arguments (codegen-recipes items 92, 94); no code
+// (MG_DL_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
 // FUNCTION: SH3 0x0049c270 (pin pass: MATCH with MG_DL_PINS on the brace line; without it the original schedules `lea ecx,buf` before the sprintf arguments; not an ordinal tie (0..63 sweep), expression forms tried)
 void CMapGrid::DrawLabels_49c270()
-{ MG_DL_PINS 
+{
     char buf[8];
     float yy = 65.85f;
     for (int r = 3; r < 9; r++) {

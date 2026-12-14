@@ -475,7 +475,7 @@ void CTerrainTiles::Flush()
 // Polar ice: north of 85 N the whole tile becomes random heights of table index 56..71 (16..46 m); the 85 N tile gets a band of random depth (3..50 samples, changing every second column) from its north edge.  Seeded with m_id (repeatable), the global seed restored.
 // FUNCTION: SH3 0x005074b0 (pin pass: MATCH with the zero-trip pin on the brace line; without it sh3.exe adds m_data to m_sizeX * y before indexing with x and uses ecx/edx the other way round in the lat == 85 branch)
 void CTerrainTiles::AddPolarIce(CTerrainTile *tile)
-{ for (int zp0 = 0; zp0 < 0; zp0++) ;   // FITTED (pin pass): one zero-trip loop with its own local, code-free: the IL-local count that the m_data + m_sizeX * y operand order and the lat == 85 ecx/edx tie read (codegen-recipes items 82, 94)
+{
     if (tile->m_lat > 85)
     {
         unsigned int seed = Random32();

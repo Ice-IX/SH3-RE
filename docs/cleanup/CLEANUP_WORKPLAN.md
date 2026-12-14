@@ -2144,6 +2144,14 @@ after C7, at the end.
 
 ---
 
+**C7 report (in progress, 2026-12-13).** Step 1, the zero-trip loops and pin macros (all 11 sites): GI_SCS_PINS,
+GI_RCF_PINS (gameinfo.cpp), PB_SCD_PINS, PB_UO_PINS (PageBarracks), MG_DL_PINS (MapGrid), UA_FL_PINS (PageUboatAces),
+PA_SE_PINS (PageAcademy), SeaFFT.cpp's and TerUtils.cpp's brace-line loops, Platforms.cpp's and RandomUnits.cpp's
+inline pins. Each #define line is a one-line comment (line numbers kept). V1: 6 sites identical (the float ones:
+SeaFFT, TerUtils, MapGrid DrawLabels; SimData.dll unchanged); sh3.exe 3 functions, codegen-only: ReadCareerFile and
+SaveCareerSection (register and addressing choices, 1479 -> 1475 / 1600 -> 1604 instructions), StartExam (two
+registers); memacc, call_seq and float_ops the same. The FUNCTION: lines still narrate the pins: C9.
+
 ## 5. The VC7.1 build during and after the cleanup
 
 Until now this branch's VC7.1 build was the 1.4b reference of the suites and of `run_diff.py`. The cleanup removes

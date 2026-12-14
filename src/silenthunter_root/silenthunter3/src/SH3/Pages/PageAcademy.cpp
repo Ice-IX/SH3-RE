@@ -144,7 +144,7 @@ void CPageAcademy::Action(float dt)
 
 // Scalar deleting destructor (the destructor is an empty inline one):
 // FUNCTION: SH3 0x0046df30 CPageAcademy::`scalar deleting destructor'
-#define PA_SE_PINS for (int zp0 = 0; zp0 < 0; zp0++) ; for (int zp1 = 0; zp1 < 0; zp1++) ; for (int zp2 = 0; zp2 < 0; zp2++) ; for (int zp3 = 0; zp3 < 0; zp3++) ; for (int zp4 = 0; zp4 < 0; zp4++) ; for (int zp5 = 0; zp5 < 0; zp5++) ; for (int zp6 = 0; zp6 < 0; zp6++) ; for (int zp7 = 0; zp7 < 0; zp7++) ; for (int zp8 = 0; zp8 < 0; zp8++) ; for (int zp9 = 0; zp9 < 0; zp9++) ; for (int zp10 = 0; zp10 < 0; zp10++) ; for (int zp11 = 0; zp11 < 0; zp11++) ; for (int zp12 = 0; zp12 < 0; zp12++) ; for (int zp13 = 0; zp13 < 0; zp13++) ; for (int zp14 = 0; zp14 < 0; zp14++) ; for (int zp15 = 0; zp15 < 0; zp15++) ; for (int zp16 = 0; zp16 < 0; zp16++) ; for (int zp17 = 0; zp17 < 0; zp17++) ; for (int zp18 = 0; zp18 < 0; zp18++) ; for (int zp19 = 0; zp19 < 0; zp19++) ; for (int zp20 = 0; zp20 < 0; zp20++) ; for (int zp21 = 0; zp21 < 0; zp21++) ; for (int zp22 = 0; zp22 < 0; zp22++) ; for (int zp23 = 0; zp23 < 0; zp23++) ; for (int zp24 = 0; zp24 < 0; zp24++) ; for (int zp25 = 0; zp25 < 0; zp25++) ; for (int zp26 = 0; zp26 < 0; zp26++) ;  // FITTED (pin pass): 27 zero-trip loops, each its own local, at the head of the equipment loop body: the IL-local count that the [ebx+edx] / [off+career] operand-order ties read (codegen-recipes items 92, 94); only 27 works here; no code
+// (PA_SE_PINS: a zero-trip-loop pin for VC7.1's register allocation; removed in cleanup C7)
 // Prepares the exam mission: date 1 September 1939 with a random time, campaign 1 / version 0
 // with the 1939 equipment and crew, then strips the mounts the course does not use (course 1
 // keeps mount 1, course 2 keeps mount 2, the others none), writes the player submarine file and
@@ -195,7 +195,7 @@ bool CPageAcademy::StartExam(int course)
         break;
     }
     for (int i = 1; i < 7; i++) {
-        PA_SE_PINS if (CareerK()->m_guns[i] == -1) {
+        if (CareerK()->m_guns[i] == -1) {
             g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", keys[i], "NULL", 0);
             g_MainCfg.SetPrivateProfileInt("PLAYER", keys[i], -1, 0);
         } else if (CareerK()->m_guns[i] == -100) {
