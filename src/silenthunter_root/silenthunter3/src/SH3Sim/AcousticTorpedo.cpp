@@ -92,10 +92,10 @@ void amun_AcousticTorpedo::vf29(float dt)
                 float p0 = u->m_Frame.t[0] - k * u->m_Frame.r.m[0][2];
                 d[1] = u->m_Frame.t[1] - k * u->m_Frame.r.m[1][2];
                 d[2] = u->m_Frame.t[2] - k * u->m_Frame.r.m[2][2];
-                *(volatile float *)&d[0] = p0 - T.t[0] * 10.0f;
+                d[0] = p0 - T.t[0] * 10.0f;
                 d[1] -= T.t[1] * 10.0f;
                 d[2] -= T.t[2] * 10.0f;
-                float d2 = *(volatile float *)&d[0] * *(volatile float *)&d[0] + (d[1] * d[1] + d[2] * d[2]);
+                float d2 = d[0] * d[0] + (d[1] * d[1] + d[2] * d[2]);
                 float s = noise / (d2 * m_f124 + 1.0f);
                 if (s < best)
                     continue;
@@ -103,7 +103,7 @@ void amun_AcousticTorpedo::vf29(float dt)
                 // standard-convention call of SimRsqrt; our link knows the callee and would keep s and
                 // d[0] on the x87 stack, unrounded.  d[1] (the propellers' height) stays unrounded in
                 // ours, rounded in the original: a 53-bit-only difference, docs/dll-rebuild/P9.md)
-                volatile float sv = s;
+                float sv = s;
                 float r = SimRsqrt(d2);
                 d[0] *= r;
                 d[2] *= r;

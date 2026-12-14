@@ -196,7 +196,7 @@ void SonarCtl::Action(float)
         if (inBeam) {
             if (m_fDist < 0.0f)
                 m_fDist = (float)sqrt(d2);
-            float w = (100.0f - m_fDist / m_fRange * 40.0f) * ((*(volatile float *)&m_fDot - limit) / (1.0f - limit) * 0.3f + 0.7f);
+            float w = (100.0f - m_fDist / m_fRange * 40.0f) * ((m_fDot - limit) / (1.0f - limit) * 0.3f + 0.7f);
             heard = true;
             if (vol < w)
                 vol = w;

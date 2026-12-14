@@ -715,7 +715,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             v[1] += wc * g->m_WorldWind[1];
             v[2] += wc * g->m_WorldWind[2];
             v[0] = ic * g->m_Velocity[0] + a0;
-            volatile float v1 = v[1]; v[1] = v1 + ic * g->m_Velocity[1] - fall;   // P4: (v + ic * vel) - fall with v rounded to float, the original's order
+            float v1 = v[1]; v[1] = v1 + ic * g->m_Velocity[1] - fall;   // P4: (v + ic * vel) - fall with v rounded to float, the original's order
             v[2] += ic * g->m_Velocity[2];
         }
         p->xf.t[0] += v[0] * dt;
@@ -727,7 +727,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             float s = Random(d->m_Dispersion[0], d->m_Dispersion[1]) * g->m_VelocityScale;
             float rz = Random(-s, s);
             float ry = Random(-s, s);
-            volatile float rx = Random(-s, s);   // FUNC device (P4): the original rounds rx to float in memory before the add
+            float rx = Random(-s, s);   // FUNC device (P4): the original rounds rx to float in memory before the add
             p->dir[0] += rx;
             p->dir[1] += ry;
             p->dir[2] += rz;
@@ -897,7 +897,7 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         float vs = OverLife(p->age, d->m_Velocity) * p->velocity;
         float wc = d->m_WindCoef;
         float ic = d->m_InertiaCoef;
-        double a0 = p->dir[0] * vs; volatile float v1 = p->dir[1] * vs, v2 = p->dir[2] * vs;   // P4: the
+        double a0 = p->dir[0] * vs; float v1 = p->dir[1] * vs, v2 = p->dir[2] * vs;   // P4: the
         a0 += wc * g->m_WorldWind[0]; double b1 = wc * g->m_WorldWind[1] + v1;   // original's roundings (v1, v2
         v[2] = wc * g->m_WorldWind[2] + v2;                                      // in memory); partial sums stay
         v[0] = ic * g->m_Velocity[0] + a0;                                         // unrounded (x87)
@@ -1070,8 +1070,8 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             VectorInverseTransform(t.t, cam->world, t.t);
             if (t.t[2] + ((sObject *)target)->geometry->radius > cam->zNear) {
                 if (b->m_Alignement == 0) {
-                    volatile float sx = b->m_RefPoint[0] * p->corner[0][0];   // P4: the original rounds sx / sy
-                    volatile float sy = b->m_RefPoint[1] * p->corner[0][1];   // to float in memory (x87)
+                    float sx = b->m_RefPoint[0] * p->corner[0][0];   // P4: the original rounds sx / sy
+                    float sy = b->m_RefPoint[1] * p->corner[0][1];   // to float in memory (x87)
                     float l = -sx, top = p->corner[0][1] - sy, r = p->corner[0][0] - sx, bottom = -sy;
                     float c[4][3] = { { l, top, 0 }, { r, top, 0 }, { r, bottom, 0 }, { l, bottom, 0 } };
                     if (fabs(p->corner[0][2]) > 1e-4f) {

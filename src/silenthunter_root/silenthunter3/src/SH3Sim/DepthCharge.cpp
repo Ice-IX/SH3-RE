@@ -175,7 +175,7 @@ void amun_DepthCharge::Update(float dt)
         if (obj->local.t[1] > 0) {
             m_vVel[1] -= step * 0.98100007f;
         } else {
-            volatile float d[3];                // P9: volatile = the original's float stores of the drags (53-bit rounding)
+            float d[3];                // P9: volatile = the original's float stores of the drags (53-bit rounding)
             d[0] = SimDrag(m_vE0[0]) * 0.1f;
             d[1] = SimDrag(m_vE0[1]) * 0.1f;
             d[2] = SimDrag(m_vE0[2]) * 0.1f;
@@ -186,7 +186,7 @@ void amun_DepthCharge::Update(float dt)
             d[1] = SimDrag(m_vVel[1]);
             d[2] = SimDrag(m_vVel[2]);
             m_vVel[0] += -step * d[0];
-            volatile float v1 = m_vVel[1] + -step * d[1];   // P9: rounded to float before the fall speed (the original stores m_vVel[1] here)
+            float v1 = m_vVel[1] + -step * d[1];   // P9: rounded to float before the fall speed (the original stores m_vVel[1] here)
             m_vVel[2] += -step * d[2];
             m_vVel[1] = v1 - step * m_fFallSpeed;
             if (y0 > 0 && m_pSplash) {

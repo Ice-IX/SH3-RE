@@ -401,7 +401,7 @@ void obj_Hydro::vf35(float dt)
             if (fabs(m * q->m_fShare) < fabs(F[1] * dt))
                 F[1] = ((-1.0f / dt) * m) * q->m_fShare;
             F[2] = -(((((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * c[2]) * q->m_fShare) * v[2]);
-            volatile float m2 = v[2] * m_f17C;
+            float m2 = v[2] * m_f17C;
             if (fabs(m2 * q->m_fShare) < fabs(dt * F[2]))
                 F[2] = ((-1.0f / dt) * m2) * q->m_fShare;
             float b = disp * q->m_fShare * 9.81f;

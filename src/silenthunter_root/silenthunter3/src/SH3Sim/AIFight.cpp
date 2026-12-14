@@ -724,7 +724,7 @@ void cmdr_AIFight::vf33()
         if (kind == 2 && sub) {
             float e = (1.0f - m_fSkill) * 0.3f;
             float k = best->m_fDist * best->m_fSpeed * 0.0018181818f;
-            { volatile float *vv = v; const float *a = &best->m_f8C, *b = &best->m_f74; vv[0] = a[0] * k + b[0]; vv[1] = a[1] * k + b[1]; vv[2] = a[2] * k + b[2];
+            { float *vv = v; const float *a = &best->m_f8C, *b = &best->m_f74; vv[0] = a[0] * k + b[0]; vv[1] = a[1] * k + b[1]; vv[2] = a[2] * k + b[2];
               vv[0] = vv[0] - me->m_Frame.t[0]; vv[1] = vv[1] - me->m_Frame.t[1]; vv[2] = vv[2] - me->m_Frame.t[2]; }   // P10: each step stored, as the original
             float r = SimFastSqrt(v[1] * v[1] + v[0] * v[0] + v[2] * v[2]);   // P10: written so, compiled as the original's (v2 v2 + v0 v0) + v1 v1
             float depth = r > 200.0f ? r : 200.0f;

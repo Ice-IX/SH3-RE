@@ -2173,6 +2173,20 @@ through E:\ubi_projects (a junction to the main checkout); (2) src/tests/diff's 
 crewai_tdc / crewai_crew still used names C5 replaced (CSensorsObj, SSubController, CTorpedo, CTubeSystem, m_f8c ...):
 updated, the torpedo as a test-local view of amun_Torpedo's layout; crewai_extra.cpp now gives both compilers the
 AngleTo / BearingTo / DistanceTo bodies.
+Step 5, the volatile floats (x87 float32-rounding devices): 64 of 68 removed in 23 files. Kept: ActionOrder.cpp
+(section 3), the two inside stage-2 fixes (SEnvMgr's update loop, RestrictMovement COL-20: they make the loop end
+under x87, and VC7.1 still builds and runs the suites), BumpMap's cv = (float)cos(a) and SH3ColManager
+ImpulseBetween's j: without volatile VS2022 keeps the st(0) return on the x87 stack and multiplies there (fld /
+fmul / fstp), which can differ from the SSE path, so they stay. Under /arch:SSE2 /fp:precise (no contraction) every
+assignment to a float rounds, so the removal changes only memory traffic: V1 30 functions (EnvSim 4, Kernel 5,
+Particles 3, SH3Controllers 4, SH3Sim 13, SH3Sound 1); float ops as a multiset the same in 15 (reorders), the rest
+value-neutral by inspection: common subexpressions computed once (Float, SearchLightEffect, AIShip vf37, Ship vf40,
+BirdCtrl), constants as memory operands or kept in registers (DepthCharge, SetWind, BumpMap), xorps zeroing
+(Torpedo, BirdCtrl), Hydro's fabs before the widening, sVectorController::ComputeValue's 3-component loop unrolled
+(the same per-component sequence), Airplane's clamps as maxss / minss (operand order checked: a NaN takes the same
+value as the source's ?:). V2 quick exact: 276 functions bit-exact (it covers SetWind, RandomWeather, EvalY of these).
+Kernel suites pass on both toolchains (MSAA test_ms_query:104 fails as at 665cc257). The P4 / P8 / P10 comments on
+those lines still narrate the device: C9.
 
 ## 5. The VC7.1 build during and after the cleanup
 

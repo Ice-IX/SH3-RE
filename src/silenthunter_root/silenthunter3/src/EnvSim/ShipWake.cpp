@@ -487,7 +487,7 @@ void ShipWake::Action(float dt)
     } else {
         world = &obj->world;
         float v[3];
-        volatile float kv = 1.0f / dt; float k = kv;      // P4b fix: 1/dt rounded to float (the original multiplies by the stored k; 53-bit)
+        float kv = 1.0f / dt; float k = kv;      // P4b fix: 1/dt rounded to float (the original multiplies by the stored k; 53-bit)
         v[0] = (obj->world.t[0] - m_vPos[0]) * k;
         v[1] = (obj->world.t[1] - m_vPos[1]) * k;
         v[2] = k * (obj->world.t[2] - m_vPos[2]);
@@ -671,7 +671,7 @@ void ShipWake::Action(float dt)
                 float sx = sp.m_vStartPosition[0];
                 float ta = m_pVertices[idx].age / m_fTotalWakeTime; float sz = (m_fFollowShipDistance - sp.m_vStartPosition[1]) * (ta / m_fFollowShipV) + sp.m_vStartPosition[1];   // P4b fix: age / TotalWakeTime first, as the original
                 p[0] = sx; p[2] = sz;       // P4b fix: the original transforms the vector p = (sx, p[1], sz) in memory (sx, sz float-rounded)
-                volatile float *q = p;      // P4b: read back from memory (rounded), as the original's transform does
+                float *q = p;      // P4b: read back from memory (rounded), as the original's transform does
                 x = frame.m[0][2] * q[2] + frame.m[0][0] * q[0] + q[1] * frame.m[0][1] + frame.t[0];     // P4b fix: the original's sum orders
                 z = q[1] * frame.m[2][1] + frame.m[2][0] * q[0]; z = z + frame.m[2][2] * q[2] + frame.t[2];
                 m_pVertices[idx].x = x;

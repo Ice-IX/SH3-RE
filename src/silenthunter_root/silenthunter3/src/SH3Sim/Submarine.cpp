@@ -158,7 +158,7 @@ int unit_Submarine::Init()
         m_Trim[j].m_fC = 0.5f;
         m_Trim[j].m_f8 = 0.5f;
         m_Trim[j].m_f0 = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * f;
-        m_f17C -= *(volatile float *)&m_Trim[j].m_f0 * 0.5f;     // (P8: reloaded as a float, as the original)
+        m_f17C -= m_Trim[j].m_f0 * 0.5f;     // (P8: reloaded as a float, as the original)
     }
     e = &m_p298[m_n29C++];
     e->m_fShare = 1.0f;

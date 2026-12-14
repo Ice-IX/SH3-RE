@@ -435,7 +435,7 @@ void obj_Pendulum::Update(float dt)
     a[0] *= k;
     a[1] *= k;
     a[2] *= k;
-    volatile float *a2 = &a[2];             // (P8: a[2] squared from memory, as the original: not the x87 copy)
+    float *a2 = &a[2];             // (P8: a[2] squared from memory, as the original: not the x87 copy)
     float l2 = *a2 * *a2 + a[1] * a[1] + a[0] * a[0];
     if (l2 > 1.0f) {
         float y, l2m = l2;                  // (P8: the bit trick on a stored copy, l2 itself stays in the x87)

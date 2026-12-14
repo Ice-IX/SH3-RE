@@ -166,10 +166,10 @@ void BumpMap::Action(float dt)
             basis.t[0] = r0 * -1.0f; basis.t[1] = r1 * -1.0f; basis.t[2] = r2 * -1.0f;
             p1 = g->vertices[g->faceIndices[f][1]];   // FITTED (function, P5): u1/u2 stay on the x87 stack (double slots hold them exactly), v1/v2 are float32 slots
             double u1 = basis.m[0][1] * p1[1] + basis.m[0][0] * p1[0]; u1 = u1 + basis.m[0][2] * p1[2] + basis.t[0];
-            float s1 = basis.m[1][0] * p1[0] + basis.m[1][1] * p1[1]; volatile float v1 = s1 + basis.m[1][2] * p1[2] + basis.t[1];
+            float s1 = basis.m[1][0] * p1[0] + basis.m[1][1] * p1[1]; float v1 = s1 + basis.m[1][2] * p1[2] + basis.t[1];
             float *p2 = g->vertices[g->faceIndices[f][2]];
             double u2 = basis.m[0][1] * p2[1] + basis.m[0][0] * p2[0]; u2 = u2 + basis.m[0][2] * p2[2] + basis.t[0];
-            float s2 = basis.m[1][0] * p2[0] + basis.m[1][1] * p2[1]; volatile float v2 = s2 + basis.m[1][2] * p2[2] + basis.t[1];
+            float s2 = basis.m[1][0] * p2[0] + basis.m[1][1] * p2[1]; float v2 = s2 + basis.m[1][2] * p2[2] + basis.t[1];
             int k = m_Params.m_bUTangent;
             float d2 = uv2[k] - uv0[k];
             float d1 = uv1[k] - uv0[k];

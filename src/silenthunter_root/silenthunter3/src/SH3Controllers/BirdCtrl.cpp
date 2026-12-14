@@ -168,20 +168,20 @@ void BirdCtrl::UpdateFlock(float dt)
                     // FITTED (function, P5): `volatile` marks the values the original keeps as float32 stack
                     // slots (rounded) - x, z, the distance, the scaled y / z, k for y / z and the push; y, the
                     // scaled x and k for x stay on the x87 stack.  Without it the push differed (BirdCtrl in P5.md).
-                    volatile float nx = b.pos[0] - p[0];
+                    float nx = b.pos[0] - p[0];
                     double ny = b.pos[1] - p[1];    // (a double slot holds the x87 value exactly at 53/24-bit)
-                    double nzx = b.pos[2] - p[2]; volatile float nz = (float)nzx;   // eosB: z squared as z_x87 * z_float32 (fst; fmul)
+                    double nzx = b.pos[2] - p[2]; float nz = (float)nzx;   // eosB: z squared as z_x87 * z_float32 (fst; fmul)
                     double l2 = nzx * nz + ny * ny; l2 = l2 + nx * nx;
-                    volatile float dist = (float)sqrt(l2);
+                    float dist = (float)sqrt(l2);
                     float r2 = r + r;
                     if (r2 + 0.1f < dist)
                         continue;
                     double inv = 1.0f / dist;
                     double ax = nx * inv;
-                    volatile float sy = (float)(ny * inv), sz = (float)(nz * inv);
+                    float sy = (float)(ny * inv), sz = (float)(nz * inv);
                     double k = (1.0f - dist / r2) * 5.0f;
-                    volatile float kf = k;
-                    volatile float dx = k * ax, dy = sy * kf, dz = sz * kf;
+                    float kf = k;
+                    float dx = k * ax, dy = sy * kf, dz = sz * kf;
                     v[0] = dx + v[0]; v[1] = dy + v[1]; v[2] = dz + v[2];
                 }
             }
@@ -190,12 +190,12 @@ void BirdCtrl::UpdateFlock(float dt)
         if (y <= 2.1f) {
             // FITTED (function, P5): the sea push n = (0, y, 0) / y times k with the original's rounding points
             // (1 / y and k rounded to float32 slots, k unrounded for x; double slots hold x87 values exactly)
-            volatile float inv = 1.0f / y;
+            float inv = 1.0f / y;
             double n0 = 0.0f * inv;
-            volatile float n1 = b.pos[1] * inv, n2 = (float)n0;
+            float n1 = b.pos[1] * inv, n2 = (float)n0;
             double k = (1.0f - y * 0.5f) * 5.0f;
-            volatile float kf = (float)k;
-            volatile float d0 = (float)(k * n0), d1 = n1 * kf, d2 = n2 * kf;
+            float kf = (float)k;
+            float d0 = (float)(k * n0), d1 = n1 * kf, d2 = n2 * kf;
             v[0] = d0 + v[0]; v[1] = d1 + v[1]; v[2] = d2 + v[2];
         }
         if (b.pos[1] < 0.1f) {
@@ -500,7 +500,7 @@ circle:
         VecInit(b.dir, o->local.m[0][2], o->local.m[1][2], o->local.m[2][2]);
         // FITTED (function, P5): the original keeps the x step on the x87 stack (a double slot holds it exactly)
         // and the y / z steps as float32 slots (volatile)
-        double tx = b.dir[0] * step; volatile float ty = b.dir[1] * step, tz = b.dir[2] * step;
+        double tx = b.dir[0] * step; float ty = b.dir[1] * step, tz = b.dir[2] * step;
         b.pos[0] = (float)(tx + b.pos[0]); b.pos[1] = ty + b.pos[1]; b.pos[2] = tz + b.pos[2];
         VecCopy(m_pBirdObj[i]->local.t, b.pos);
         float m[3][3];

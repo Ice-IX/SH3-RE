@@ -1322,7 +1322,7 @@ void SimAIShipFollow(cmdr_AIShip *me, float *rudder, float *speed)
         }
         if (me->m_nFC) {
             CSimUnit *u = (CSimUnit *)me->m_nF8;
-            *speed = AIHydro(u)->m_v2A0.v[2] / AIShipOf(u)->m_300.m_f18 + (7.7249904f - *(volatile float *)&AIHydro(u)->m_v2A0.v[2]) * 0.970875f;   // P10: the speed reloaded, as the original
+            *speed = AIHydro(u)->m_v2A0.v[2] / AIShipOf(u)->m_300.m_f18 + (7.7249904f - AIHydro(u)->m_v2A0.v[2]) * 0.970875f;   // P10: the speed reloaded, as the original
             float d[3];
             d[0] = ((CAIPoint *)me->m_nFC)->m_f74 - ((CSimUnit *)me->m_nF8)->m_Frame.t[0];
             d[1] = 0;
@@ -1430,7 +1430,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
         v = 25.749968f;
     }
     float lat = fabs(side) * dist;
-    volatile float lon = fwd * dist;        // P10: the original tests the float in memory (rounded): 53-bit
+    float lon = fwd * dist;        // P10: the original tests the float in memory (rounded): 53-bit
 #define g (me->m_p164)                         // P10: read in the branches only, as the original
     if (lon <= -50.0f || dist > 600.0f) {
         if (STAB_SEL(g && g->m_Link.m_pTarget == me && g->m_Link.m_pTarget, g->m_Link.m_pTarget == me && g->m_Link.m_pTarget))   // SIM-05: no hunt group
@@ -1460,7 +1460,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             }
             *rudder = 0;
         }
-        volatile float along = fabs(fwd) * dist;   // P10: stored and reloaded, as the original
+        float along = fabs(fwd) * dist;   // P10: stored and reloaded, as the original
         if (along < 50.0f && lat < 150.0f) {
             float k = AIHydro((void *)me->m_nF8)->m_v2A0.v[2] * 0.04f;
             if (!(k < 2.0f))
@@ -1509,7 +1509,7 @@ void cmdr_AIShip::vf37(float dt)
             CWaypoint *w = g->m_waypoints.m_data[g->m_nCurWaypoint];
             sObject *o0 = m_pGame->m_loader->World();
             float d[3];
-            volatile float *vd = d; vd[0] = (float)(w->m_dX - o0->local.t[0] * 10.0f); vd[1] = w->m_fY - o0->local.t[1] * 10.0f;   // P10: the original's
+            float *vd = d; vd[0] = (float)(w->m_dX - o0->local.t[0] * 10.0f); vd[1] = w->m_fY - o0->local.t[1] * 10.0f;   // P10: the original's
             vd[2] = (float)(w->m_dZ - o0->local.t[2] * 10.0f); vd[0] = vd[0] - u->m_Frame.t[0]; vd[1] = vd[1] - u->m_Frame.t[1]; vd[2] = vd[2] - u->m_Frame.t[2];   // steps, each stored:
             vd[1] = 0;                              // the double minus the origin, then the ship
             float dist = Normalize(*(float (*)[3])d, *(float (*)[3])d);
@@ -1750,9 +1750,9 @@ void cmdr_AIShip::vf38()
             do {
                 CSimUnit *u = (CSimUnit *)m_nF8;
                 float k = side * AIHydroLen(u) * 0.65f;
-                volatile float px = u->m_Frame.r.m[0][2] * k + u->m_Frame.t[0]; px = u->m_vV[0] * 30.0f + px;   // P10: the
+                float px = u->m_Frame.r.m[0][2] * k + u->m_Frame.t[0]; px = u->m_vV[0] * 30.0f + px;   // P10: the
                 sObject *o0 = m_pGame->m_loader->World();   // original rounds the probe point to float,
-                float pz1 = u->m_Frame.r.m[2][2] * k + u->m_Frame.t[2]; volatile float pz = u->m_vV[2] * 30.0f + pz1;   // then
+                float pz1 = u->m_Frame.r.m[2][2] * k + u->m_Frame.t[2]; float pz = u->m_vV[2] * 30.0f + pz1;   // then
                 double wx = o0->local.t[0] * 10.0f + px;                           // the world position in the register
                 double wz = o0->local.t[2] * 10.0f + pz;                           // against double bounds
                 if (wx > 2.16e7)

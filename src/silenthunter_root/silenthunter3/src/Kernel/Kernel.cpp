@@ -376,7 +376,7 @@ bool sFloatController::ComputeValue(int key, float t)
             // before the call; cz = ((2 p0 - p1 - p1) + m0) + m1, rounded to float for cy and the sum
             float tt[2]; tt[0] = t * t; tt[1] = tt[0] * t;
             float m0, m1 = GetDefBezierTangents(v, keyCount, 1, key, &m0), p0 = v[key], p1 = v[key + 1];
-            volatile float cz = m1 + (2 * p0 - p1 - p1 + m0);
+            float cz = m1 + (2 * p0 - p1 - p1 + m0);
             *(float *)target = (p1 - p0 - m0 - cz) * tt[0] + cz * tt[1] + m0 * t + p0;
             break;
         }
@@ -467,7 +467,7 @@ bool sVectorController::ComputeValue(int key, float t)
                 // first: double rounding of cz); cz = ((2 p0 - p1 - p1) + m0) + m1 is spelled so,
                 // rounded to float (volatile) as the original's spill, for cy and the result
                 float m0, m1 = GetDefBezierTangents(v + i, keyCount, 3, key, &m0);
-                volatile float cz = m1 + (2 * p[0] - p[3] - p[3] + m0);
+                float cz = m1 + (2 * p[0] - p[3] - p[3] + m0);
                 ((float *)target)[i] = cz * t3 + (p[3] - p[0] - m0 - cz) * t2 + m0 * t + p[0];
             }
             break;

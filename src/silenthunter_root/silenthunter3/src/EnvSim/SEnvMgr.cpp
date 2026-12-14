@@ -1664,7 +1664,7 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
         year = 2.0f - year;
     // P4b: the flipped year.  The original flips the STORED float (a volatile copy: cl would take the register; restored
     // 2026-11-29, docs/stability/FLOAT_RESTORE.md; was the 53-bit exception of P4.md)
-    volatile float yearStored = year;
+    float yearStored = year;
     float yr = z < 0.0 ? 1.0f - yearStored : year;
     float d = (float)fabs(yr - 0.5f);
     float s = 1.0f - (d + d);

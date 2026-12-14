@@ -582,7 +582,7 @@ void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
 {
     if (m_Rudders.m_f20[0] != 0 && fabs(m_v2A0.v[2]) > 0.05f && m_v2AC.v[1] != 0 &&
         fabs(m_v2A0.v[2] / m_v2AC.v[1]) * 2 < 10000.0f) {
-        volatile float w = (float)fabs(m_vW[1]);   // (P8: a float in memory, divided twice as the original)
+        float w = (float)fabs(m_vW[1]);   // (P8: a float in memory, divided twice as the original)
         sprintf(buf, "TCircle: %.1f m, %.1f deg, %.1f s", sqrt((double)(m_vV[0] * m_vV[0] + m_vV[2] * m_vV[2])) / w * 2,
                 atan2(m_v2A0.v[0], m_v2A0.v[2]) * 57.295784f, 6.283185f / w);
         cam->WriteText(x, y += 10, 0, buf, -1, -1);

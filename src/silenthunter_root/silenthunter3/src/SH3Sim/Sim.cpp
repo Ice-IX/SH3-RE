@@ -445,9 +445,9 @@ void _SimMan::Update(float dt)
     float *p = s_aWavesPrev;
     m_fWaves = 0;
     if (dt != 0 && s_fWavesTime == g->m_water.m_sea.m_cutoff) {   // (m_cutoff: set from the environment, scene.cpp)
-        *(volatile float *)&dt = 1.0f / dt;     // (P8: the original keeps 1/dt as a float in dt's slot)
+        dt = 1.0f / dt;     // (P8: the original keeps 1/dt as a float in dt's slot)
         for (; p < s_aWavesPrev + 65 * 65; p++, v += 3) {
-            s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * *(volatile float *)&dt;
+            s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * dt;
             *p = v[1];
             m_fWaves += fabs(*p);
         }

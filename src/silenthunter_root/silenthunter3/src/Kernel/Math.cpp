@@ -800,8 +800,8 @@ void sBiCubicEvaluator::SetTriangle(float (&p0)[3], float (&p1)[3], float (&p2)[
 void sBiCubicEvaluator::EvalY(float x, float z, float *y, float (*n)[3])
 {
     sBiCubicData *d = (sBiCubicData *)this;
-    volatile float s = x * d->s[0] + z * d->s[1] + d->s[2];   // FITTED (function, K3): the original keeps s and t
-    volatile float t = x * d->t[0] + z * d->t[1] + d->t[2];   // as float32 stack slots read at every use (rounded)
+    float s = x * d->s[0] + z * d->s[1] + d->s[2];   // FITTED (function, K3): the original keeps s and t
+    float t = x * d->t[0] + z * d->t[1] + d->t[2];   // as float32 stack slots read at every use (rounded)
     // 3b (SSE2): the original computes every intermediate on the x87 stack at 64-bit precision (DoFrame sets PC 64);
     // double keeps them unrounded as there (float arithmetic would round each step)
     double ds = s, dt = t;
@@ -866,7 +866,7 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
             // slots (rounded at the store, reloaded at each use); the others stay on the x87 stack.
             float sx = 0.0f;
             float num = 0.0f;
-            volatile float sz = 0.0f;
+            float sz = 0.0f;
             int c;
             for (c = 0; c < 16; c++) {
                 unsigned short face = adj[i][c];
@@ -884,25 +884,25 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
                 float bz = v[b][2] - v[i][2];
                 float bx = v[i][0] - v[b][0];
                 float db = v[i][2] * v[b][0] - v[i][0] * v[b][2];
-                volatile float az = v[i][2] - v[a][2];
-                volatile float ax = v[a][0] - v[i][0];
-                volatile float da = v[i][0] * v[a][2] - v[i][2] * v[a][0];
-                volatile float ga = ((az * n[b][2] - ax * n[b][0]) + (v[a][1] - v[i][1]) * 24.0f
+                float az = v[i][2] - v[a][2];
+                float ax = v[a][0] - v[i][0];
+                float da = v[i][0] * v[a][2] - v[i][2] * v[a][0];
+                float ga = ((az * n[b][2] - ax * n[b][0]) + (v[a][1] - v[i][1]) * 24.0f
                                      - (az * n[a][2] - ax * n[a][0]) * 11.0f) * (1.0f / 14.0f);
-                volatile float gb = ((bx * n[a][0] - bz * n[a][2]) + (v[b][1] - v[i][1]) * 24.0f
+                float gb = ((bx * n[a][0] - bz * n[a][2]) + (v[b][1] - v[i][1]) * 24.0f
                                      - (bx * n[b][0] - bz * n[b][2]) * 11.0f) * (1.0f / 14.0f);
-                volatile float inv = -1.0f / (v[b][2] * v[a][0] + da + db - v[a][2] * v[b][0]);
-                volatile float tz = (bx * ga + gb * ax) * inv;
+                float inv = -1.0f / (v[b][2] * v[a][0] + da + db - v[a][2] * v[b][0]);
+                float tz = (bx * ga + gb * ax) * inv;
                 sx += (gb * az + bz * ga) * inv;
                 num += 1.0f;
                 sz += tz;
             }
             if (c) {
-                volatile float *ni = n[i];   // the original reloads the stored (rounded) n[i] for d
+                float *ni = n[i];   // the original reloads the stored (rounded) n[i] for d
                 float ox = ni[0];
                 float oy = ni[1];
                 float oz = ni[2];
-                volatile float r = 1.0f / num;
+                float r = 1.0f / num;
                 ni[1] = 1.0f;
                 ni[0] = r * sx;
                 ni[2] = sz * r;

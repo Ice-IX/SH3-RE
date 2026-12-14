@@ -478,7 +478,7 @@ void amun_Torpedo::Update(float dt)
             SimApproach(&m_v114[2], m_vFC[0], 0.51499933f, dt);
             m_vFC[2] += dt * m_v114[2];
         }
-        volatile float a[3];    // (volatile: the original stores the step as floats before SimXform)
+        float a[3];    // (volatile: the original stores the step as floats before SimXform)
         SimScale((float *)a, m_v114, dt);
         SimXform(obj->local.t, *T, (float *)a);
         if (a[1] != 0 && old.t[1] >= 0 && obj->local.t[1] <= 0 && m_pSplash) {
@@ -526,7 +526,7 @@ void amun_Torpedo::Update(float dt)
                 hit = mgr->RayCollide(from, to, 0, this);
                 if (hit && ((CSimController *)hit->m_pBody != (CSimController *)m_Link.m_pTarget || m_vFC[2] > 1.0f)) {
                     CSimUnitBase *u = (CSimUnitBase *)hit->m_pBody;
-                    volatile float uv[3];   // (volatile: stored as floats in the original)
+                    float uv[3];   // (volatile: stored as floats in the original)
                     if (u)
                         SimScale((float *)uv, u->m_vV, 0.1f);
                     else
@@ -571,11 +571,11 @@ void amun_Torpedo::Update(float dt)
                     }
                     float *h = hit->m_vDir;
                     m_fF4 = m_f108 - (h[2] * n[0] - h[0] * n[2]);
-                    volatile float e[3];    // (volatile: the original keeps the overshoot in memory, rounded)
+                    float e[3];    // (volatile: the original keeps the overshoot in memory, rounded)
                     e[0] = to[0] - hit->m_vPoint[0];
                     e[1] = to[1] - hit->m_vPoint[1];
                     e[2] = to[2] - hit->m_vPoint[2];
-                    volatile float *pos = obj->local.t;     // (and the position: re-read after each step)
+                    float *pos = obj->local.t;     // (and the position: re-read after each step)
                     pos[0] -= e[0];
                     pos[1] -= e[1];
                     pos[2] -= e[2];
