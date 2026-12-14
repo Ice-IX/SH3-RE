@@ -13,7 +13,7 @@ void TransformPoint(float *out, Transform3D *tr, float *v);
 
 // A cannon's gun controller (AimCannon, MoveCannon) is SH3Sim's wpn_Cannon (Sim/Cannon.h, CANNON_CLASSID): its
 // m_Link.m_pTarget is the unit (CSimUnitBase: its object, m_Frame), m_Yaw / m_nMode / m_pGunBarrel the bearing, the mode flags
-// and the barrel object; OrderYaw / OrderPitch (31 / 32) set the angles, vf33 / vf34 elevation <-> range.
+// and the barrel object; OrderYaw / OrderPitch (31 / 32) set the angles, ElevationFor / RangeAt elevation <-> range.
 
 // The game root (sh3.exe's CGameSim, CtlScene.h) that Flag, FloatingObject, ... are created for: its
 // sea object m_water (CWaterObject) gives the wave height (GetHeight, slot 17).

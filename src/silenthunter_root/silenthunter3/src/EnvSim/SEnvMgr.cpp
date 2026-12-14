@@ -2857,7 +2857,7 @@ void EnvSim::Action(float dt)
 // FUNCTION: ENVSIM 0x1000b3c0
 // TEnvMgrMsg<0xa92f>::GetObjectType
 // FUNCTION: ENVSIM 0x1000b3d0
-// TObjectCreator::vf03
+// TObjectCreator::OnUnRegister
 // FUNCTION: ENVSIM 0x1000b3e0
 // ??_G TObjectCreator<CNSEnvMgrMsg>
 // FUNCTION: ENVSIM 0x1000b420

@@ -293,11 +293,11 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
     return CSimUnit::GetWetArea(dir, lo, hi) + area;
 }
 
-// The submarine's noise: the propellers' load (unit_Ship::vf39) plus m_fExtraNoise unless m_bNoExtraNoise.
+// The submarine's noise: the propellers' load (unit_Ship::GetNoise) plus m_fExtraNoise unless m_bNoExtraNoise.
 // FUNCTION: SH3SIM 0x10009d50
-float unit_Submarine::vf39()
+float unit_Submarine::GetNoise()
 {
-    float r = unit_Ship::vf39();
+    float r = unit_Ship::GetNoise();
     if (!m_bNoExtraNoise)
         r += m_fExtraNoise;
     return r;
@@ -319,7 +319,7 @@ void unit_Submarine::SetEngines(SShip300 *e)
     STAB_DO(if (m_nRecs > 1) m_pRecs[1].m_fOrder = m_pRecs[0].m_fOrder) STAB_ORIG(m_pRecs[1].m_fOrder = m_pRecs[0].m_fOrder)   // SIM-11: one-screw boats
     for (int i = 0; i < m_nRecs; i++)
         m_pRecs[i].m_pOwner = e;
-    vf44(m_Battery.m_dLeft < m_Battery.m_dCapacity);
+    SetChargeMode(m_Battery.m_dLeft < m_Battery.m_dCapacity);
     if (m_n340)
         ((sRefTarget *)m_n340)->Message(6, e != &m_Engine, 0);
 }
@@ -327,7 +327,7 @@ void unit_Submarine::SetEngines(SShip300 *e)
 // The engine modes: every propeller on its engine with the order of the first; when charging,
 // the last diesel propeller that is not damaged charges, and the one before it is declutched.
 // FUNCTION: SH3SIM 0x10009e00
-void unit_Submarine::vf44(bool charge)
+void unit_Submarine::SetChargeMode(bool charge)
 {
     int i;
     for (i = 0; i < m_nRecs; i++) {
@@ -354,9 +354,9 @@ void unit_Submarine::vf44(bool charge)
 // while the propeller is in the water (limited by m_f32C), the shaft angle; then the fuel and
 // the battery used, both kept when the realism settings say so.
 // (GameplaySettings switch 0 off: the battery stays full; switch 3 off: the fuel stays full;
-// switch 1 off, in vf35: the compressed air stays full.  Thrust astern is x -0.6.)
+// switch 1 off, in ComputeForces: the compressed air stays full.  Thrust astern is x -0.6.)
 // FUNCTION: SH3SIM 0x10009f20
-void unit_Submarine::vf42(float dt)
+void unit_Submarine::UpdateEngines(float dt)
 {
     *(float *)&m_nThrust = 0;
     m_Battery.m_fUse = 0;
@@ -608,7 +608,7 @@ void unit_Submarine::DepthCtl(float depth)
 // ballast stays as it is; at the current depth the dive tank is trimmed; else the ballast is
 // ordered by the depth between the surfaced and 1.2 times the submerged draught.
 // FUNCTION: SH3SIM 0x1000abb0
-void unit_Submarine::vf43(float depth, bool on)
+void unit_Submarine::OrderDepth(float depth, bool on)
 {
     float d = depth > 0.1f ? depth : 0.1f;
     m_fOrderedDepth = d;
@@ -642,7 +642,7 @@ void unit_Submarine::vf43(float depth, bool on)
 // a hull end is below the submerged draught while the ballast is flooded (an alarm: which of
 // the two depends on the ordered depth), and 6 (p1 1: electric) on an engine switch.
 // FUNCTION: SH3SIM 0x1000ad20
-void unit_Submarine::vf35(float dt)
+void unit_Submarine::ComputeForces(float dt)
 {
     float depth = m_fGCHeight - m_Frame.t[1];
     if (m_fOrderedDepth != 0)
@@ -733,11 +733,11 @@ void unit_Submarine::vf35(float dt)
                 ((sRefTarget *)m_n340)->Message(5, 0, 0);
         }
     }
-    unit_Ship::vf35(dt);
+    unit_Ship::ComputeForces(dt);
 }
 
 // Orders: 1 diveplanes (p1 0 front / 1 rear, p2 the angle as float radians, +-30 deg);
-// 2 depth (p1 the depth in m as float, p2 non-zero: dive fast, see vf43); 3 an impulse (p2
+// 2 depth (p1 the depth in m as float, p2 non-zero: dive fast, see OrderDepth); 3 an impulse (p2
 // float[3]) on hull part p1; 0x900FDE93 sets m_bNoExtraNoise.
 // FUNCTION: SH3SIM 0x1000b370
 int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
@@ -748,7 +748,7 @@ int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
             m_Planes[p1].m_fAngle = SimClamp(*(float *)&p2, -0.52359873f, 0.52359873f);   // 0x3F060A91, 1.4b's
         return 1;
     case 2:
-        vf43(*(float *)&p1, p2 != 0);
+        OrderDepth(*(float *)&p1, p2 != 0);
         return 1;
     case 3:
         if (p1 < 6 && m_pParts[p1])
@@ -766,7 +766,7 @@ int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
 // and fuel with their endurance, the power and rpm per knot, then the ship's lines.  Raw offsets
 // of the submarine's state (+0x358..+0x480; SUB_F etc. above Init).
 // FUNCTION: SH3SIM 0x1000b450
-void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
+void unit_Submarine::DrawDebugText(sCamera *cam, int x, int y, char *buf)
 {
     static float s_fT;
     if (m_fOrderedDepth == 0)
@@ -826,7 +826,7 @@ void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
         sprintf(buf, "rpm/kt=%.1f", m_pRecs->m_fRate * 9.5492973f / (m_vBodyVel.v[2] * 1.94175f));
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
-    unit_Ship::vf40(cam, x, y, buf);
+    unit_Ship::DrawDebugText(cam, x, y, buf);
 }
 
 // Set a plane rotation (axes a, b) of a 3x3 matrix (called by

@@ -8,7 +8,7 @@
 // base course set by the player (m_fBaseCourse, relative to the launch heading), and then zig-zags in legs
 // of m_fLegLength metres (default 800) whose courses are the base course +- m_fLegAngle (default 90 deg), turning
 // with the tighter pattern radius m_fPatternRadius (105 m instead of the normal turn radius).  The steering is
-// vf29, called by amun_Torpedo::Update each sub-step; it only changes the gyro course m_fGyroAngle.
+// Steer, called by amun_Torpedo::Update each sub-step; it only changes the gyro course m_fGyroAngle.
 #include "Torpedo.h"
 #include "SimMath.h"
 
@@ -98,7 +98,7 @@ int amun_LuTorpedo::Init()
 // counts half its length, so the pattern is centred on the base course); at the end of a leg the
 // course flips to the other side of the base course.
 // FUNCTION: SH3SIM 0x100231a0
-void amun_LuTorpedo::vf29(float)
+void amun_LuTorpedo::Steer(float)
 {
     switch (m_nRunState) {
     case 0:

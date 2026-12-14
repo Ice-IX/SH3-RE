@@ -10,7 +10,7 @@
 
 // An airplane flown by the same rigid-body/hydro model as the ships: the hull's drag terms are
 // reused with air-density coefficients, the wings are control surfaces (SAirWing) giving lift,
-// and a simple autopilot (vf35) steers towards a point.  It floats like a hydro unit when it
+// and a simple autopilot (ComputeForces) steers towards a point.  It floats like a hydro unit when it
 // comes down on the water.
 class unit_Airplane : public unit_Ship
 {
@@ -69,8 +69,8 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Init();
     virtual void CreateNet();
-    virtual void vf35(float);
-    virtual void vf40(sCamera *cam, int x, int y, char *buf);
+    virtual void ComputeForces(float);
+    virtual void DrawDebugText(sCamera *cam, int x, int y, char *buf);
 };
 
 #endif // SIM_AIRPLANE_H

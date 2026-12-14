@@ -96,16 +96,16 @@ public:
     virtual bool Stop();                                    // 2: 0x1003d1b0
     virtual bool Poll();                                    // 3: the per-frame poll (registry, Process)
     virtual int Dispatch(char *name, bool spectator);       // 4: the name check (0 accept, 2 delay)
-    virtual void vf05(unsigned short id, char *name, bool spectator) {}     // 5..14: empty (ICF)
-    virtual void vf06(unsigned short a) {}
-    virtual void vf07(unsigned short a) {}
-    virtual void vf08(unsigned short a, void *b, void *c) {}
-    virtual void vf09(unsigned short id) {}
-    virtual void vf10(bool a) {}
-    virtual void vf11(char *info) {}
-    virtual void vf12(bool a) {}
+    virtual void OnNewPlayer(unsigned short id, char *name, bool spectator) {}     // 5..14: empty (ICF)
+    virtual void OnMaster(unsigned short a) {}
+    virtual void OnUdpReady(unsigned short a) {}
+    virtual void OnPlayerDataChanged(unsigned short a, void *b, void *c) {}
+    virtual void OnPlayerLeft(unsigned short id) {}
+    virtual void OnLock(bool a) {}
+    virtual void OnSessionInfoChanged(char *info) {}
+    virtual void OnGameStart(bool a) {}
     virtual void vf13(int a) {}
-    virtual void vf14(int start, int end, char *name, char *info, SGameResult *r) {}
+    virtual void OnResult(int start, int end, char *name, char *info, SGameResult *r) {}
     virtual bool Accepts(SGSMsgHeader *msg);                // 15
     virtual bool Process();                                 // 16: 0x1003ddb0
     virtual void SetInfo(const char *info);                 // 17: 0x1003c3b0
@@ -168,7 +168,7 @@ public:
     {
         char *info = m_Queue.m_Info, *name = m_Queue.m_Name;
         int end = m_nEndTime, start = m_nStartTime;
-        vf14(start, end, name, info, r);
+        OnResult(start, end, name, info, r);
         if (m_pHandlerA)
             m_pHandlerA->OnResult(start, end, name, info, r);
         if (m_pHandlerB)

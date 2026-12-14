@@ -2,7 +2,7 @@ r"""img_cases.py: the image-side cases of the differential-function harness (run
 
 Each case calls one function of a game image by address (imgdrv.cpp): Kernel.dll's exported math, EnvSim.act's
 time / sun / moon / star functions, GlobalWind::SetWind and the iterated SEnvMgr::UpdateTime, SH3Sim.act's TDC
-(wpn_SubTorpedoSys::vf33, the firing solution).  Inputs are made here from a seeded random.Random (both runs read
+(wpn_SubTorpedoSys::SolveTDC, the firing solution).  Inputs are made here from a seeded random.Random (both runs read
 the same cases.bin); a case names its outputs: (name, kind, where), kind f (float, ulp), d (double, ulp),
 i (int, equal), b (bool: low byte, equal), x (raw dword, equal); where ('eax',) ('st0f',) ('st0d',)
 ('buf', i, off) ('dump', j, off).  Every case also has the discrete outputs fault, control word after the call
@@ -459,12 +459,12 @@ def envsim_cases(names, n, seed, steps):
 
 # ------------------------------------------------------------------ SH3Sim.act: the TDC
 def sh3sim_cases(names, n, seed):
-    """wpn_SubTorpedoSys::vf33 (virtual, so the standard thiscall even under LTCG; SimTdcSolve itself gets a
+    """wpn_SubTorpedoSys::SolveTDC (virtual, so the standard thiscall even under LTCG; SimTdcSolve itself gets a
     custom register convention): the firing solution of both sides from m_n10C (target bearing, range, course,
     speed), m_f11C (torpedo speed), m_f144 (eject time), m_n124[4..5] (the launch points) and the boat's own
     velocity (m_Link.m_pTarget + 0x2a0; m_Link at +0x58, m_pTarget at +0x84, checked in the disassembly)."""
     rng = random.Random(seed * 7919 + 3)
-    sym = 'SH3Sim!' + find_symbol('?vf33@wpn_SubTorpedoSys@@', names)
+    sym = 'SH3Sim!' + find_symbol('?SolveTDC@wpn_SubTorpedoSys@@', names)
     cases = []
     for k in range(n):
         w = bytearray(0x150)
@@ -475,7 +475,7 @@ def sh3sim_cases(names, n, seed):
         struct.pack_into('<ff', w, 0x124 + 16, rnd_f(rng, 20, 35), rnd_f(rng, -35, -20))
         struct.pack_into('<f', w, 0x144, 1.2)
         struct.pack_into('<3f', tgt, 0x2a0, rnd_f(rng, -1, 1), 0.0, rnd_f(rng, -8, 8))
-        c = Case('wpn_SubTorpedoSys::vf33 (TDC)', sym, 't')
+        c = Case('wpn_SubTorpedoSys::SolveTDC (TDC)', sym, 't')
         c.this = c.buf(w)
         tb = c.buf(tgt)
         c.fix(c.this, 0x84, tb)

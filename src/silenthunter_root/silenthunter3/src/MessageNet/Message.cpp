@@ -793,7 +793,7 @@ bool IObjectCreator::UnRegister(unsigned short type)
 {
     CCreatorMap::iterator it = g_creators.find(type);
     if (it != g_creators.end()) {
-        it->second->vf03();
+        it->second->OnUnRegister();
         return true;
     }
     return false;

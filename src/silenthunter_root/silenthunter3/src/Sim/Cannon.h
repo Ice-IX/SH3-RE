@@ -20,7 +20,7 @@ class wpn_Cannon : public obj_Turret
 public:
     SSimAutoList m_List;                    // +0x11C  (+0x128: the owner) in the owner's weapons list
     int      m_nOwnerCtl;                   // +0x12C  the owner's controller found by Init; its first float is set to 1 on each shot (meaning not identified)
-    int      m_nMode;                       // +0x130  mode flags (vf28): bit 0 active/automatic, bit 1 manual (fire on the ordered angles)
+    int      m_nMode;                       // +0x130  mode flags (SetMode): bit 0 active/automatic, bit 1 manual (fire on the ordered angles)
     int      m_nGunType;                    // +0x134  "type": 0 Cannon, 1 AAGun
     int      m_nAmmoStore[8];               // +0x138  ammo_storage: (shell prototype, rounds left) for AP, HE, AA, SS
     char    *m_pGunBarrel;                  // +0x158  owned; the "barrel" object (name, then the sObject)
@@ -99,13 +99,13 @@ public:
     virtual int Init();                                                    // 0x1000d100
     virtual void Update(float dt);                                         // 0x1000df30
     virtual void CreateNet();                                              // 0x1000d0d0
-    virtual int vf28(int flags);                                           // 28 0x1000db40
+    virtual int SetMode(int flags);                                           // 28 0x1000db40
     virtual int SetTargetPoint(float *a, float *b);                              // 0x1000d4f0
     virtual void SetAimOffset(float *v);                                   // 0x1000d5c0
     virtual int OrderYaw(float d);                                        // 0x1000d600
     virtual int OrderPitch(float d);                                     // 0x1000d660
-    virtual float vf33(float dist, float height);                          // 0x1000d6c0 (elevation for a target)
-    virtual float vf34(float elev);                                        // 0x1000d9b0 (range at an elevation)
+    virtual float ElevationFor(float dist, float height);                          // 0x1000d6c0 (elevation for a target)
+    virtual float RangeAt(float elev);                                        // 0x1000d9b0 (range at an elevation)
     virtual int SelectAmmo(int type);                                     // 0x1000dc10
     virtual void SetFuze(float t) { *(float *)&m_n1C4 = t; }              // 36 0x1000c370 (the AA rounds' fuse distance)
     virtual int Fire(int type, int n, float delay, float interval);        // 37 0x1000dca0

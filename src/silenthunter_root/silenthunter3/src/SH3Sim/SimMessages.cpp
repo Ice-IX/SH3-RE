@@ -434,7 +434,7 @@ TSimCreator<sContactMsg, 0x981> sContactMsg::s_creator;
 // (0x10001000 GetID, 0x10001020 OnReceive and 0x10001060 GetPhysicalDest 2: Sim.cpp, the first object)
 // (0x10002c70 ~CSimObjMsg: annotated in Sim.cpp, whose object emits it first)
 // FUNCTION: SH3SIM 0x10002cd0 sHydroStatMsg::`scalar deleting destructor'
-// FUNCTION: SH3SIM 0x10026810 ?vf03@?$TSimCreator@VsObjDestroyMsg@@
+// FUNCTION: SH3SIM 0x10026810 ?OnUnRegister@?$TSimCreator@VsObjDestroyMsg@@
 // Creators: GetType (= the message's GetObjectType), GetName, CreateObject, scalar deleting dtor.
 // FUNCTION: SH3SIM 0x10026420 ?GetType@?$TSimCreator@VsObjDestroyMsg@@
 // FUNCTION: SH3SIM 0x100257e0 ?GetName@?$TSimCreator@VsObjDestroyMsg@@

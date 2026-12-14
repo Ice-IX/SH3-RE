@@ -1,7 +1,7 @@
 r"""x_motion.py: the SH3Sim motion steps (STAGE3A_WORKPLAN "6.3b results", target 2) for run_diff.py.
 
 drv_motion.cpp (built once by VS2022) runs the same eleven units in both builds of SH3Sim.act: an obj_Hydro body
-(in waves and on a flat sea), a ship (unit_Ship: engines vf42, rudder SAirWing::Act), a submarine (unit_Submarine:
+(in waves and on a flat sea), a ship (unit_Ship: engines UpdateEngines, rudder SAirWing::Act), a submarine (unit_Submarine:
 tanks, depth keeping DepthCtl, planes, motors / diesels, fuel and battery) and amun_Torpedo, each iterated N steps
 (10,000; --quick 1,000) at a fixed dt of 0.01 s and 1/30 s through the virtual Update.  Every 20th step (quick:
 every 2nd) the state is a row: "<case> (dt)" the kinematics (position m, velocity m/s, angular velocity rad/s,
@@ -39,8 +39,8 @@ R_FLIP = ('the trajectories part at a threshold flip (see the decisions table of
 R_CELL = ("_SimMan::WaveHeight reads the sea grid's nearest vertex (no interpolation: the 2^23 round to nearest), "
           'so a hydro point within float noise of a cell boundary reads the neighbouring vertex in one build, a '
           'step in the buoyancy of that point')
-R_AIR = ('unit_Submarine::vf35 air intake: SimApproach(air, depth < m_f34C, 0.125/s): a wave lifting the boat '
-         'across the snorkel depth one step earlier in one build changes the diesel power (vf42: order x (2 air - 1))')
+R_AIR = ('unit_Submarine::ComputeForces air intake: SimApproach(air, depth < m_f34C, 0.125/s): a wave lifting the boat '
+         'across the snorkel depth one step earlier in one build changes the diesel power (UpdateEngines: order x (2 air - 1))')
 R_GROW = ('the errors of a turning or wave-driven body grow with time (a heading difference becomes an along-track '
           'offset): polynomial, not exponential; growth 50->100 % of the steps up to the listed factor')
 
@@ -67,11 +67,11 @@ for dt in DTS:
                       ('torpedo 44 kn gyro 90 deep', '')):
         BUDGET[T(case)] = _b('', scale=2, why='amun_Torpedo::Update: SimXform / SetRotation of float temporaries; ' +
                                               R_TEMP + '; <= 1 scale ulp, <= 2e-6 scene units (2e-5 m), drift x1.00')
-    BUDGET[T('hydro body drop and roll flat')] = _b('', abs_=1e-5, growth=2.5, why='obj_Hydro::vf35 + '
+    BUDGET[T('hydro body drop and roll flat')] = _b('', abs_=1e-5, growth=2.5, why='obj_Hydro::ComputeForces + '
         'CSimUnitBase::Update on a flat sea: <= 2e-6 m, no growth; ' + R_TEMP)
     BUDGET[T('ship 0 kn full ahead')] = _b('', abs_=5e-4, growth=2.5, why='unit_Ship from rest to 15 kn: '
         '<= 1.3e-4 m after 100 / 333 s (2 float ulps of the position); ' + R_TEMP)
-    BUDGET[T('ship 0 kn full ahead', ' systems')] = _b('', scale=4000, growth=3, why='vf42 thrust = power / '
+    BUDGET[T('ship 0 kn full ahead', ' systems')] = _b('', scale=4000, growth=3, why='UpdateEngines thrust = power / '
         'max(|v|, 0.1): <= 0.75 N of 1e5 N; the 1/v at the 0.1 m/s floor amplifies the first steps; ' + R_TEMP)
     BUDGET[T('sub crash dive to 40 m')] = _b('', abs_=1e-3, growth=2.5, why='unit_Submarine crash dive on a flat '
         'sea: <= 3.1e-4 m; ' + R_TEMP)

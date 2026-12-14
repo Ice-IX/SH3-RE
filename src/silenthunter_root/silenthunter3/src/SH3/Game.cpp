@@ -276,7 +276,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
             g_MenuEventSink->Message(1000, 0, 1);
     }
     delete loading;
-    GetTimeComprManager()->vf12((int)(IGamePause*)this);   // registers the pause interface
+    GetTimeComprManager()->AddListener((int)(IGamePause*)this);   // registers the pause interface
 }
 
 // End of a frame (WinMain's loop): presents the back buffer.  While the window is in the
@@ -316,7 +316,7 @@ CGame::~CGame()
 {
     if (m_timerId)
         KillTimer(m_hWnd, m_timerId);
-    GetTimeComprManager()->vf13((int)(IGamePause*)this);
+    GetTimeComprManager()->RemoveListener((int)(IGamePause*)this);
     if (m_sound)
         delete m_sound;
     m_sound = NULL;
@@ -583,7 +583,7 @@ void NormalTimeCompression()
 {
     if (SH3Commands::IsContextActive("Pause"))
         SH3Commands::PopContext();
-    GetTimeComprManager()->vf06(1, 1.0f);
+    GetTimeComprManager()->DoCommand(1, 1.0f);
 }
 
 // FUNCTION: SH3 0x00402930
@@ -1301,7 +1301,7 @@ void StopTime(bool stop, bool force)
     IMultiplayerSession* session = GetMultiplayerMaster();
     if (session && session->GetMode() == 1 && !force)
         return;
-    GetTimeComprManager()->vf06(!stop, 1.0f);
+    GetTimeComprManager()->DoCommand(!stop, 1.0f);
 }
 
 // Time compression up / down (codes 16 / 17 of the time compression manager); disabled in a
@@ -1314,7 +1314,7 @@ void IncreaseTimeCompression()
     IMultiplayerSession* session = GetMultiplayerMaster();
     if (session && session->GetMode() == 1)
         return;
-    GetTimeComprManager()->vf06(16, 1.0f);
+    GetTimeComprManager()->DoCommand(16, 1.0f);
 }
 
 // FUNCTION: SH3 0x00404080
@@ -1325,7 +1325,7 @@ void ReduceTimeCompression()
     IMultiplayerSession* session = GetMultiplayerMaster();
     if (session && session->GetMode() == 1)
         return;
-    GetTimeComprManager()->vf06(17, 1.0f);
+    GetTimeComprManager()->DoCommand(17, 1.0f);
 }
 
 // The state object of the multiplayer session (slot 2: its kind, 5 = in game, 9 = joining).
@@ -1348,7 +1348,7 @@ inline INetState* GetMultiplayerState()
 // FUNCTION: SH3 0x004040f0
 void CGame::Action(float dt)
 {
-    GetTimeComprManager()->vf09(*(int*)&dt);
+    GetTimeComprManager()->SetFrameTime(*(int*)&dt);
     g_MenuInputFree = true;
     g_MenuInput.Update(dt);
     if (g_pOverlay_e2) {
@@ -2168,7 +2168,7 @@ void CGame::ReturnToGame(const char* context)
     if (g_pGame->m_sim) {
         IMultiplayerSession* session = GetMultiplayerMaster();
         if (!session || session->GetMode() != 1)
-            GetTimeComprManager()->vf06(1, 1.0f);
+            GetTimeComprManager()->DoCommand(1, 1.0f);
     }
     if (m_panel && !m_panel->running)
         m_panel->Reset();

@@ -173,7 +173,7 @@ void CPageGame::Action(float dt)
     MenuPage::Action(dt);
     if (m_state != 1)
         return;
-    GetTimeComprManager()->vf11();
+    GetTimeComprManager()->EndFrame();
     IMultiplayerSession* session = GetMultiplayerMaster();
     sRuntimeInstance* local = session ? session->GetLocal() : NULL;
     IClientConnection* conn = !local ? NULL : (IClientConnection*)local->Message(0xab0440ba, 0, 0);

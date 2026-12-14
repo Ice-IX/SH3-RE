@@ -19,7 +19,7 @@ void SetTdcSpreadAngle(float v)
 
 // The unit helpers take SH3Sim's ship controller (unit_Ship; unit_Submarine for the motors): its CUnit
 // (SSimFound::m_p), position, body-frame velocity, engine and guns (m_pWeapons: wpn_Cannon, m_nGunType 0 deck gun /
-// 1 AA gun, m_nMode bit 0 manned, set through vf28).
+// 1 AA gun, m_nMode bit 0 manned, set through SetMode).
 #include "../Sim/Submarine.h"
 #include "../Sim/Cannon.h"
 
@@ -109,7 +109,7 @@ void SetComponentsFlag0(unit_Ship* u)
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
         if (c->m_nGunType == 0)
-            c->vf28(c->m_nMode | 1);
+            c->SetMode(c->m_nMode | 1);
     }
 }
 
@@ -121,7 +121,7 @@ void ClearComponentsFlag0(unit_Ship* u)
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
         if (c->m_nGunType == 0)
-            c->vf28(c->m_nMode & ~1);
+            c->SetMode(c->m_nMode & ~1);
     }
 }
 
@@ -146,7 +146,7 @@ void SetComponentsFlag1(unit_Ship* u)
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
         if (c->m_nGunType == 1)
-            c->vf28(c->m_nMode | 1);
+            c->SetMode(c->m_nMode | 1);
     }
 }
 
@@ -158,7 +158,7 @@ void ClearComponentsFlag1(unit_Ship* u)
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
         wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
         if (c->m_nGunType == 1)
-            c->vf28(c->m_nMode & ~1);
+            c->SetMode(c->m_nMode & ~1);
     }
 }
 
@@ -196,7 +196,7 @@ int ComputeFiringSolution(wpn_SubTorpedoSys* s, float bearing, float range, floa
     s->m_fTorpSpeed = torpSpeed;
     s->m_fDepth = depth;
     s->m_fDepth = s_minTorpDepth > depth ? s_minTorpDepth : depth;
-    s->vf33();
+    s->SolveTDC();
     int result = 0;
     *gyro2 = 0.0f;
     *gyro = 0.0f;

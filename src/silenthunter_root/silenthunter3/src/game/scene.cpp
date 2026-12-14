@@ -1383,7 +1383,7 @@ void CGameSim::Action(float dt)
             m_colManager->Action(step);
         m_units->UpdateLogic(step);
         m_gameInfo->CheckDepthReports(this, step);
-        GetTimeComprManager()->vf11();
+        GetTimeComprManager()->EndFrame();
         if (messenger)
             messenger->Update();
         done += step;

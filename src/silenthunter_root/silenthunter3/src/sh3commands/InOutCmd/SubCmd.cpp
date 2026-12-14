@@ -146,7 +146,7 @@ int SubCmd::AimTorpedo(unit_Submarine *sub, int index, float speed, float depth,
         ((amun_Torpedo *)entry->m_pTorpedo)->m_fGyroAngle = -gyro;
         ((amun_Torpedo *)entry->m_pTorpedo)->m_fF8 = runTime;
         entry->m_fGyro = spread;
-        return sub->m_pWeapons->vf32(index, false);
+        return sub->m_pWeapons->FireTube(index, false);
     }
     return 1;
 }
@@ -156,7 +156,7 @@ void SubCmd::ReleaseSelection()
 {
     wpn_Cannon *obj = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Get();
     if (obj)
-        obj->vf28(obj->m_nMode & ~2);
+        obj->SetMode(obj->m_nMode & ~2);
     g_pSubWeapon->m_pTDC->m_target.Clear();
     m_gunCamera = -1;
 }
@@ -371,7 +371,7 @@ wpn_Cannon *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
 {
     wpn_Cannon *obj = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->target, index));
     if (obj) {
-        obj->vf28(obj->m_nMode | 2);
+        obj->SetMode(obj->m_nMode | 2);
         obj->m_Yaw.m_fRest = 0;     // +0xD4
         obj->m_Pitch.m_fRest = 0;   // +0xF0
         m_gunCamera = index;
@@ -379,7 +379,7 @@ wpn_Cannon *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
     return obj;
 }
 
-// CMD_Fire_gun: asks the TDC's selected gun whether it can fire (vf37) and either raises the
+// CMD_Fire_gun: asks the TDC's selected gun whether it can fire (Fire) and either raises the
 // interface's launch request or shows the reason it cannot (crew message strings 0x285..0x295,
 // deck gun or AA gun by m_nGunType; the exact mapping is in the text table).
 // FUNCTION: SH3 0x005113f0
@@ -795,12 +795,12 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
             CSubmarine *settings = GetOwnSubmarine();
             switch (CMD_ID(cmd)) {
             case CMD_Propulsion_standard:
-                m_sub->vf44(false);
+                m_sub->SetChargeMode(false);
                 break;
             case CMD_Propulsion_recharge:
                 if (m_sub->m_Battery.m_dLeft / m_sub->m_Battery.m_dCapacity < 0.99) {
                     ShowMessageValue(0, 0x1150, -1, 0);
-                    m_sub->vf44(true);
+                    m_sub->SetChargeMode(true);
                 } else
                     ShowMessageValue(0, 0x114d, -1, 100);
                 break;

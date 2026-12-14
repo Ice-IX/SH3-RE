@@ -2260,6 +2260,45 @@ global operators: making them out of line changes every allocation site), C4996 
 inet_addr: GameService, 3c), C5033 / C4244 in mpglib and LAME's headers (third-party). End of C8: VS2022 127 unique
 sites, none of them a kind C8 fixes; VC7.1 105.
 
+**C9 (names and comments), 2026-12-14.** Steps (V1 each; masked line numbers; renamed functions and globals paired
+by their decorated names):
+1. The line-number devices: 242 `#line`, 26 `@line` annotations, 6,697 `//` and 5,024 blank padding lines (ceb33081).
+   V1 948 functions, line immediates only.
+2. The matching narration in 712 files (b936c40b); `FUNCTION:` address lines kept (section 7 item 1). V1 line-only.
+3. Matching-only code that emits nothing: pins, `*_BIND_*` macros, unread constants, dead declarations (9265cf3f).
+   V1 GetIniFile's EH state and 14 funclets (codegen-only).
+4. / 5. / 7. Placeholder members renamed where the meaning is shown by the code or a comment: SH3Controllers 18
+   (85c9f1aa), 943 by six agents (202ef256), then a second look at the largest leftovers: CGameInfo 30, the page
+   classes and menucontrols 115 (955aad8b). About 330 stay placeholders: union views of named members, members
+   only zeroed / serialised, and those whose meaning would be a guess.
+6. / 8. The address-named functions and globals: CMapGrid's 55 (named after their large square), the globals
+   (g_zoneGaugeIdx, g_itemEquipIdx, g_dcCategory, ...; the alias macros removed), PageLayout's Update47c380 ..,
+   IsAbove5fd854 .., Get5449ac (fd14cfbc, 1826dc08). Names that said otherwise than the code corrected:
+   IsCampaignOver -> IsPlayerHullAboveWater, IsPlayerAtSurface -> IsPlayerSubmerged (it returns 1 submerged),
+   Get1fea8c -> IsPlayerDetected, m_atPeriscopeDepth -> m_below15m, GameInfoSensor m_isSub -> m_isShip,
+   CGameInfo m_1fea60 (commented "fatigue") -> m_oxygenUsed.
+9. The vfNN virtual slots named after the real method in that slot (the implementing class in our sources, slot
+   by slot; no 1.4b image exports or imports any of these names): CTimeComprManager (DoCommand, SetFrameTime,
+   EndFrame, Add / RemoveListener), CManagerInit / IInit, IObjectCreator::OnUnRegister, CGameServer's callbacks,
+   wpn_SubTorpedoSys (StartTransfer .. SolveTDC), wpn_Cannon, the SH3Sim unit hierarchy (ComputeForces,
+   UpdateEngines, GetNoise, ...), cmdr_AI* (Scan .. CheckDamage), CSMOwner (IStateMachine's order). Left: the
+   game-service SDK callback views (third party, empty bodies) and slots nothing shows the meaning of. re/'s
+   symbol lists (sh3.order, dll_check, func_eq, ut_icf_want, test_float_restore) follow the 131 decorated pairs.
+   V1 PASS with the pairs; vftables compared before / after (VC7.1, 545 TUs): no slot moved. V2's stored column
+   re-stored (its case blob holds the symbol names): every one of its 1,272,039 outputs equal to the old column.
+Section 6b's devices already carry their reason at each site. Kept: the unreferenced data g_53d2d0, g_528f68 /
+g_528f70 / g_528fc8 / g_528690 (they hold the 1.4b .data layout: C9b); the two CDial classes (Menu/Gui/Dials.h in
+sh3.exe, SH3Controllers/DialCore.h in the act: the same Ubisoft Gui code at two versions, never in one TU).
+Found on the way (names, not behaviour): CSession's m_bStarted / m_bLocked look exchanged; CPageCaptainLog's names
+look wrong; CPageLoadCareer's m_load is 0x17000002, which its header calls "delete"; g_itemEquipIdx (0x566960) is
+read in seven functions but no store to it was found in sh3.exe (by absolute address; the constructor's copy fills
+only the 200 bytes before it).
+The suites: the runners and re/tools compiled the main checkout's sources when run from a worktree (hardcoded
+paths, the toolpaths default, the E:\ubi_projects alias). Fixed (51974a50, 4c57f453, e17658cb, f57a64c9); the earlier
+"suites pass" lines of C1-C9 did not cover this branch for those modules (V1 / V2 did). Run on this tree they found
+the C7 step 6 regression (section 6 item 15) and three VC7.1-only rounding drifts, now counted as known and printed
+(K3 EvalY, K7 EvalY, K1 float-array Reset: 1.4b stores inv as a float at Kernel.dll 0x10005b97, as VS2022 does).
+
 ## 5. The VC7.1 build during and after the cleanup
 
 Until now this branch's VC7.1 build was the 1.4b reference of the suites and of `run_diff.py`. The cleanup removes
@@ -2330,6 +2369,11 @@ each item. The fixes are commits of their own (in C8 unless noted), each diff sh
     NumTMU - 1 it writes `pendingTex != 0` through an unset pointer; 1.4b writes to the address equal to the layer
     number (0x1000847a: esi = sub, then mov [esi], edx), a near-null write. It needs a device with very few
     texture units (any current GPU reports 8). **Noted only** (the user, 2026-12-14).
+
+15. ~~C7 step 6 (b4771e6c) let Kernel.h's client views of sTexture::SetData (no dataFormat), ~sAutoPointer (no
+    bindings = 0: a double delete) and sAutoList::Link (no null list) inline instead of calling Kernel.dll~~ fixed
+    (7d31bba3): declarations again, called as 1.4b calls them; every Kernel import 1.4b has that ours lack is now a
+    body identical in both views.
 
 ---
 

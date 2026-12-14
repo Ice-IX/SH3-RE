@@ -368,12 +368,12 @@ bool CTDC::SetLock(int mode)
 void CTDC::SetTubeDoors(bool v, int tube)
 {
     if (tube >= 0) {
-        m_pTubes->vf28(tube, v);
+        m_pTubes->SetTubeDoor(tube, v);
         return;
     }
     for (int t = 0; t < GetTubeCount(); t++)
         if (IsTubeSelected(t))
-            m_pTubes->vf28(t, v);
+            m_pTubes->SetTubeDoor(t, v);
 }
 
 // FUNCTION: SH3 0x004b60c0

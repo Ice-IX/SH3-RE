@@ -250,9 +250,9 @@ inline float ShipRpmRatio(unit_Ship *s, int i)
 
 // The propellers' load: sum over the propellers of (|rpm| / max)^3 * power, over n * m_fRefPower, + 1e-6.
 // This is the unit's noise: cmdr_AIFight::Detect multiplies it by the sensor kind's Sim.cfg
-// "Noise factor" (AIFight.cpp).  CSimUnit::vf39 returns 1e-6 for units without engines.
+// "Noise factor" (AIFight.cpp).  CSimUnit::GetNoise returns 1e-6 for units without engines.
 // FUNCTION: SH3SIM 0x100072f0
-float unit_Ship::vf39()
+float unit_Ship::GetNoise()
 {
     float load = 0;
     int n = m_nRecs;
@@ -438,7 +438,7 @@ void SAirWing::Act(unit_Ship *unit, float speed, float dt)
 // 1 for a bad index, 2 when the engine's value is zero (stopped).
 // Target shaft rate = sign(v) x rpm_max x cbrt((|v| + 1) v^2 x C / P), v = order x max_speed
 // (m/s), C the drag coefficient of SShip300::Init and P the power (W): the rate whose cubic
-// power curve (vf39) delivers the drag power at that speed.
+// power curve (GetNoise) delivers the drag power at that speed.
 // FUNCTION: SH3SIM 0x10007c10
 int unit_Ship::OrderPropeller(float order, int prop)
 {
@@ -482,7 +482,7 @@ int unit_Ship::OrderPropeller(float order, int prop)
 // max(|forward speed|, 0.1 m/s), x -0.9 astern, capped by max_force; the thrust acts along the
 // body's z axis (forward).
 // FUNCTION: SH3SIM 0x10007d80
-void unit_Ship::vf42(float dt)
+void unit_Ship::UpdateEngines(float dt)
 {
     *(float *)&m_nThrust = 0;
     bool ship = GetClassID() == SHIP_CLASSID;
@@ -535,10 +535,10 @@ void unit_Ship::vf42(float dt)
 // (m_nLight: an extra light on the unit added to GetLight, e.g. from a flare or fire - its
 // source is not in this file; it fades by 0.1 per second.)
 // FUNCTION: SH3SIM 0x10008070
-void unit_Ship::vf35(float dt)
+void unit_Ship::ComputeForces(float dt)
 {
-    obj_Hydro::vf35(dt);
-    vf42(dt);
+    obj_Hydro::ComputeForces(dt);
+    UpdateEngines(dt);
     m_Rudders.Act(this, 0.17453292f, dt);
     if (*(float *)&m_nLight != 0) {
         float l = *(float *)&m_nLight - dt * 0.1f;
@@ -549,7 +549,7 @@ void unit_Ship::vf35(float dt)
 }
 
 // Message 0 is the rudder order: p1 a float angle (radians), clamped to +-40 deg; the rudders
-// then turn towards it at 10 deg/s (vf35: 0.17453292 rad/s).  SIMMSG_QUERYKIND answers the
+// then turn towards it at 10 deg/s (ComputeForces: 0.17453292 rad/s).  SIMMSG_QUERYKIND answers the
 // ship's second base (0xBEFC9973) and the SSimFound interface.
 // FUNCTION: SH3SIM 0x100080e0
 int unit_Ship::Message(int msg, unsigned int p1, unsigned int p2)
@@ -570,7 +570,7 @@ int unit_Ship::Message(int msg, unsigned int p1, unsigned int p2)
 // The ship's debug text: the turning circle (diameter, drift angle, period) while the rudder
 // is over and the turn steady, the rudder, the drag and the speed, then the hull's lines.
 // FUNCTION: SH3SIM 0x100081a0
-void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
+void unit_Ship::DrawDebugText(sCamera *cam, int x, int y, char *buf)
 {
     if (m_Rudders.m_f20[0] != 0 && fabs(m_vBodyVel.v[2]) > 0.05f && m_vBodyAngVel.v[1] != 0 &&
         fabs(m_vBodyVel.v[2] / m_vBodyAngVel.v[1]) * 2 < 10000.0f) {
@@ -588,7 +588,7 @@ void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
     sprintf(buf, "Speed: %.1f kt (%.2f)", sqrt(m_vV[0] * m_vV[0] + m_vV[2] * m_vV[2]) * 1.94175f,
             m_nRecs ? m_pRecs->m_fOrder : 0.0f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
-    obj_Hydro::vf40(cam, x, y, buf);
+    obj_Hydro::DrawDebugText(cam, x, y, buf);
 }
 
 // Wrap *v into [lo, hi) by whole periods, through the float mantissa (24 callers: the turrets, the

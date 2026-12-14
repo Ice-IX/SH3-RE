@@ -5166,7 +5166,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
         GetTimeComprManager()->SetTimeCompr(0xe, 1.0f);
     for (int i = 0; i < 11; i++) {
         if (m_compState[i] < 0.33f) {
-            GetTimeComprManager()->vf06(7, 1.0f);
+            GetTimeComprManager()->DoCommand(7, 1.0f);
             break;
         }
     }

@@ -24,7 +24,7 @@ IManagerInit::~IManagerInit()
 struct SInitInfo
 {
     IInit *pObj;        // +0x10 in the tree node
-    bool   bInitialized;   // +0x14  Init() has succeeded (cleared again by vf02)
+    bool   bInitialized;   // +0x14  Init() has succeeded (cleared again by DeinitGroup)
     int    nTries;      // +0x18  failed Init() calls still allowed
 
     // The user-defined copy constructor gives the memberwise copy of _Node's constructor
@@ -40,11 +40,11 @@ class CManagerInit : public IManagerInit
 public:
     InitMap m_map; SH3_STL_PAD      // +0x04
 
-    ~CManagerInit() { vf03(true); }
+    ~CManagerInit() { Clear(true); }
     virtual bool Register(IInit *obj, unsigned int id, int tries);
-    virtual bool vf01(unsigned int id);
-    virtual bool vf02(unsigned int id);
-    virtual void vf03(bool release);
+    virtual bool InitGroup(unsigned int id);
+    virtual bool DeinitGroup(unsigned int id);
+    virtual void Clear(bool release);
 };
 
 // Initialises the group `id` in rounds: every object not yet initialised gets Init(); a
@@ -52,7 +52,7 @@ public:
 // lets objects that depend on others of the group succeed in a later round (presumably the
 // purpose).  Objects that run out of tries stay uninitialised; the result is always true.
 // FUNCTION: UTILS 0x100023c0
-bool CManagerInit::vf01(unsigned int id)
+bool CManagerInit::InitGroup(unsigned int id)
 {
     bool done;
     InitMap::iterator it;
@@ -74,7 +74,7 @@ bool CManagerInit::vf01(unsigned int id)
 }
 
 // FUNCTION: UTILS 0x10002490
-bool CManagerInit::vf02(unsigned int id)
+bool CManagerInit::DeinitGroup(unsigned int id)
 {
     InitMap::iterator it;
     for (it = m_map.find(id); it != m_map.end(); ++it)
@@ -83,7 +83,7 @@ bool CManagerInit::vf02(unsigned int id)
             break;
         if (it->second.bInitialized)
         {
-            it->second.pObj->vf01();
+            it->second.pObj->Deinit();
             it->second.bInitialized = false;
         }
     }
@@ -91,11 +91,11 @@ bool CManagerInit::vf02(unsigned int id)
 }
 
 // FUNCTION: UTILS 0x10002500
-void CManagerInit::vf03(bool release)
+void CManagerInit::Clear(bool release)
 {
     if (release)
         for (InitMap::iterator it = m_map.begin(); it != m_map.end(); ++it)
-            it->second.pObj->vf02();
+            it->second.pObj->OnRelease();
     m_map.clear();
 }
 
@@ -126,7 +126,7 @@ IManagerInit *IManagerInit::GetInitManager()
 
 // Compiler-generated / template members (std::multimap<unsigned, SInitInfo>, std exceptions):
 // FUNCTION: UTILS 0x10001a60
-// ?vf01@IInit@@UAE_NXZ
+// ?Deinit@IInit@@UAE_NXZ
 // FUNCTION: UTILS 0x10001a80
 // ?_Min@?$_Tree@...
 // FUNCTION: UTILS 0x10001aa0
@@ -152,7 +152,7 @@ IManagerInit *IManagerInit::GetInitManager()
 // FUNCTION: UTILS 0x10001d20
 // ?_Buynode (value)
 // FUNCTION: UTILS 0x10001dc0
-// ?find (vf01/vf02 call find, not lower_bound)
+// ?find (InitGroup/DeinitGroup call find, not lower_bound)
 // FUNCTION: UTILS 0x10001e30
 // ?_Insert
 // FUNCTION: UTILS 0x10001fc0

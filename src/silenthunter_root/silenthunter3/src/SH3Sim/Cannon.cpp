@@ -7,11 +7,11 @@
 // coastal batteries' guns).  The gun is a turret (obj_Turret) plus:
 // - ballistics: from "shell_speed" and the "Range" group (range reached at an elevation angle) Init
 //   solves for the shell's linear air-drag coefficient (bisection), which every shell fired gets;
-//   without a "Range" the shell flies in vacuum and the maximum range is v^2/g.  vf33 gives the
-//   elevation for a target at a distance and height, vf34 the range at an elevation;
+//   without a "Range" the shell flies in vacuum and the maximum range is v^2/g.  ElevationFor gives the
+//   elevation for a target at a distance and height, RangeAt the range at an elevation;
 // - aiming: in the automatic mode (m_nMode == 1) Update aims at the target point with lead (the
 //   target's velocity times the shell's flight time, minus the own unit's velocity);
-// - firing: salvos ordered by the AI (vf37: ammo type, rounds, first delay, interval), fired only
+// - firing: salvos ordered by the AI (Fire: ammo type, rounds, first delay, interval), fired only
 //   when the gun bears inside its fire sectors and within "trav_tolerance"/"elev_tolerance" of
 //   the ordered angles; clips of "clip_size" rounds with "reload_time" between clips (the reload
 //   runs slower with *m_pA8 < 1, by its use the crew efficiency); four ammunition kinds AP, HE, AA,
@@ -383,7 +383,7 @@ int wpn_Cannon::OrderPitch(float d)
 // trajectory height at that distance (y(x) with the logarithmic term of linear drag), to 0.01 deg.
 // Out of range: the maximum elevation.
 // FUNCTION: SH3SIM 0x1000d6c0
-float wpn_Cannon::vf33(float dist, float height)
+float wpn_Cannon::ElevationFor(float dist, float height)
 {
     dist *= 0.1f;
     height *= 0.1f;
@@ -432,7 +432,7 @@ float wpn_Cannon::vf33(float dist, float height)
 // The range (metres) at which a shell fired at elevation `elev` comes back to its launch height
 // (vacuum: v^2 sin 2a / g; with drag: bisection to 5 m).
 // FUNCTION: SH3SIM 0x1000d9b0
-float wpn_Cannon::vf34(float elev)
+float wpn_Cannon::RangeAt(float elev)
 {
     float s = fastsin(elev);
     float c = fastcos(elev);
@@ -465,7 +465,7 @@ float wpn_Cannon::vf34(float elev)
 // cancels the salvo; leaving the active mode returns the gun to its rest angles and restarts a
 // running reload.
 // FUNCTION: SH3SIM 0x1000db40
-int wpn_Cannon::vf28(int flags)
+int wpn_Cannon::SetMode(int flags)
 {
     if (m_nMode == flags)
         return 0;
@@ -582,7 +582,7 @@ void wpn_Cannon::Update(float dt)
         d[1] = 0;
         float len = Normalize(d, d);
         if (len >= 1.0f) {
-            float e = vf33(len, h);
+            float e = ElevationFor(len, h);
             d[1] = fastsin(e);
             float c = fastcos(e);
             d[0] *= c;

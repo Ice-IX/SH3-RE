@@ -6,8 +6,8 @@
 
 // ---------------------------------------------------------------------------
 // Interfaces implemented inside Utils.dll.  None of their virtuals is exported:
-// slot names are placeholders, argument counts come from the implementation's
-// `ret N` (see ENGINE_HEADERS.md).
+// slot names are ours (from the implementations), argument counts come from the
+// implementation's `ret N` (see ENGINE_HEADERS.md).
 // ---------------------------------------------------------------------------
 
 // Receives the time-stop / time-resume notifications of the time compression manager.
@@ -20,7 +20,7 @@ public:
 
 // Time compression manager (static instance, TimeCompr.cpp).  vtable: [0] ~ [1..13]
 // Return types other than float are void except IsLimited; sh3.exe ignores them.  The slots
-// sh3.exe calls by their placeholder names keep them (and their int arguments).
+// sh3.exe calls keep their int arguments.
 class ITimeComprManager
 {
 public:
@@ -30,14 +30,14 @@ public:
     virtual char const *GetComprName(int index) = 0;     // ini key of entry `index` (0..14)
     virtual void SetCompr(int index, float value) = 0;   // compression limit of entry `index`
     virtual float GetCompr(int index) = 0;
-    virtual void vf06(int cmd, float value) = 0;         // command: 0 stop, 1 real time, 16 double, 17 halve, 18 clamp; sh3.exe Game.cpp
+    virtual void DoCommand(int cmd, float value) = 0;         // command: 0 stop, 1 real time, 16 double, 17 halve, 18 clamp; sh3.exe Game.cpp
     virtual void SetTimeCompr(int mode, float factor) = 0;   // slot 7; sh3.exe MisEvTrigObj (1, 1.0f), MisContacts (5/10/11/12, 1.0f): drops time compression on events
     virtual int IsLimited() = 0;                         // compression below the current limit
-    virtual void vf09(int t) = 0;                        // sets the frame time (float bits; sh3.exe Game.cpp passes *(int *)&dt)
+    virtual void SetFrameTime(int t) = 0;                        // sets the frame time (float bits; sh3.exe Game.cpp passes *(int *)&dt)
     virtual float GetFrameTime() = 0;                    // slot 10; sh3.exe SubCmd reads the result as a float (fstp)
-    virtual void vf11() = 0;                             // per frame: notifies the listeners of a stop/resume
-    virtual void vf12(int listener) = 0;                 // adds an ITimeComprListener * (sh3.exe: IGamePause)
-    virtual void vf13(int listener) = 0;                 // removes it
+    virtual void EndFrame() = 0;                             // per frame: notifies the listeners of a stop/resume
+    virtual void AddListener(int listener) = 0;                 // adds an ITimeComprListener * (sh3.exe: IGamePause)
+    virtual void RemoveListener(int listener) = 0;                 // removes it
 };
 UTILS_API ITimeComprManager *GetTimeComprManager();
 UTILS_API float GetTimeCompr(E_TimeCompr which);
@@ -81,8 +81,8 @@ public:
     // slot 1 is `xor al,al; ret`).  Only ~IInit is exported (member-level export: no
     // vftable or implicit member of the class is in the export table).
     virtual bool Init() = 0;
-    virtual bool vf01() { return false; }
-    virtual void vf02() {}
+    virtual bool Deinit() { return false; }
+    virtual void OnRelease() {}
     UTILS_API ~IInit();
 };
 
@@ -92,9 +92,9 @@ class IManagerInit
 public:
     // ret 12; sh3.exe 0x51b600 (MisConsole).  `tries`: how often Init() may fail.
     virtual bool Register(IInit *obj, unsigned int id, int tries) = 0;
-    virtual bool vf01(unsigned int id) = 0;    // Init() every object registered under id until all succeeded
-    virtual bool vf02(unsigned int id) = 0;    // vf01() (de-init) the initialised objects under id
-    virtual void vf03(bool release) = 0;       // clear (calling vf02() on every object first)
+    virtual bool InitGroup(unsigned int id) = 0;    // Init() every object registered under id until all succeeded
+    virtual bool DeinitGroup(unsigned int id) = 0;    // Deinit() the initialised objects under id
+    virtual void Clear(bool release) = 0;       // clear (calling OnRelease() on every object first)
     UTILS_API ~IManagerInit();
     static UTILS_API IManagerInit *__cdecl GetInitManager();
 };

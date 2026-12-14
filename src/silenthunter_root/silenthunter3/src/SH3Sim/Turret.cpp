@@ -6,7 +6,7 @@
 // searchlight.  The weapon (or AI) asks for a bearing/elevation with TurnYaw/TurnPitch; Update
 // turns the "Train" object (yaw, about the vertical axis) and the "Barrel" object (pitch) towards
 // it at the "Traverse/speed" and "Elevation/speed" rates, inside the traverse and elevation limits
-// and never through a dead arc; vf26 answers whether a direction is inside the "Fire" sectors (the
+// and never through a dead arc; CanBear answers whether a direction is inside the "Fire" sectors (the
 // arcs where the gun may shoot, e.g. not into its own superstructure).  The mount stops working
 // when the bound value *m_pBoundDamage reaches 0.6 (by its use, presumably the damage level of the part).
 // Angles: the properties are in degrees; Init converts them to radians, yaw in [0, 2pi), pitch in
@@ -374,7 +374,7 @@ bool obj_Turret::CanBear(float yaw, float pitch)
 
 // Is the current aim inside a "Fire" sector (i.e. may the gun shoot now)?
 // FUNCTION: SH3SIM 0x100151e0
-bool obj_Turret::vf27()
+bool obj_Turret::IsAimInSector()
 {
     bool ok = m_nRecs == 0;
     for (int i = 0; !ok && i < m_nRecs; i++) {

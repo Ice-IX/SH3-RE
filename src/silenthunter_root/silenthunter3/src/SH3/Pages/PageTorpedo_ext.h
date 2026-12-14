@@ -27,8 +27,8 @@ extern int g_shellSlots[12];                // 0x566a3c  [SUBMARINE_AMMO%d] "She
 
 // ---- the torpedo room of the simulation: the player's wpn_SubTorpedoSys (SUBTORPEDOSYS_CLASSID), its tubes
 // (STorpTube), fore / aft rooms (STorpBank) and external reserves (STorpPair); the torpedoes are amun_Torpedo
-// (m_nType: the slot picture's frame).  Its slots: vf26 start a reserve transfer, vf27 stop one (-1, -1: all),
-// vf29 automatic reload, vf30 load a tube, vf31 unload a tube.
+// (m_nType: the slot picture's frame).  Its slots: StartTransfer (a reserve transfer), StopTransfer (-1, -1: all),
+// SetAutoReload automatic reload, ReloadTube load a tube, UnloadTube unload a tube.
 #include "../../Sim/SubTorpedoSys.h"
 #include "../../Sim/Torpedo.h"
 

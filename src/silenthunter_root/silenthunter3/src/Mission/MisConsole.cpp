@@ -36,7 +36,7 @@ int CMinSpawnRadiusCmd::Execute(int* argc, char** argv, IConsoleOutput* out)   /
 }
 
 // FUNCTION: SH3 0x004c9a40
-// IInit::vf01 (Utils.h, inline: return false)
+// IInit::Deinit (Utils.h, inline: return false)
 inline CMisConsole::CMisConsole() : m_pShowAll(0), m_pMinSpawn(0) { IManagerInit::GetInitManager()->Register(this, 0x544533b4, 1); }  inline CMisConsole::~CMisConsole() { delete m_pShowAll; delete m_pMinSpawn; }
 // FUNCTION: SH3 0x004c9a50
 bool CMisConsole::Shutdown(int)

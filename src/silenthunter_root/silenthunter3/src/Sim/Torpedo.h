@@ -105,7 +105,7 @@ public:
     virtual void CreateNet();                                              // 0x100219c0
     virtual void Hit(SRayHit *hit);                                  // 26 0x10022d80
     virtual void SetBC(float v);                                           // 28 0x10021d30
-    virtual void vf29(float) {}                                            // 29 (0x1002f190)  the course steering hook (pattern runners)
+    virtual void Steer(float) {}                                            // 29 (0x1002f190)  the course steering hook (pattern runners)
 
     void Dud();                                                            // 0x10021cd0
     void Explode(float *at);                                               // 0x10021ab0
@@ -143,7 +143,7 @@ public:
     virtual sRuntimeInstance *Clone() { return new amun_LuTorpedo(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10023030
     virtual int Init();                                                    // 0x10023040
-    virtual void vf29(float dt);                                           // 0x100231a0
+    virtual void Steer(float dt);                                           // 0x100231a0
     virtual float GetStraightRun() { return m_fStraightRun; }              // 30
     virtual void SetStraightRun(float v) { m_fStraightRun = v; }           // 31
     virtual float Get128() { return m_fBaseCourse; }                       // 32
@@ -230,7 +230,7 @@ public:
     virtual sRuntimeInstance *Clone() { return new amun_AcousticTorpedo(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10023620
     virtual int Init();                                                    // 0x10023630
-    virtual void vf29(float dt);                                           // 29 0x100236b0  the acoustic homing (AcousticTorpedo.cpp)
+    virtual void Steer(float dt);                                           // 29 0x100236b0  the acoustic homing (AcousticTorpedo.cpp)
 };
 
 class amun_AcousticTorpedoClass : public amun_TorpedoClass

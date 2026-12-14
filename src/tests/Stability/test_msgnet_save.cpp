@@ -91,7 +91,7 @@ class TestCreator : public IObjectCreator
 public:
     virtual unsigned short GetType() { return kType; }
     virtual IBaseObject *CreateObject() { return new TestMsg; }
-    virtual void vf03() {}
+    virtual void OnUnRegister() {}
 };
 
 // the handler of type 0x777: counts deliveries; with g_followUp set it posts a remote message (a reaction)

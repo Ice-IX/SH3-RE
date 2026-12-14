@@ -326,7 +326,7 @@ void ColisionableObject::Break(float *pos)
     }
     MsgNet::GetDefaultIDManager()->SetCrtWorld(world);
     if (m_pBody)
-        m_pBody->vf32(m_pHalves, 2);
+        m_pBody->BreakUp(m_pHalves, 2);
     if (m_bBreakable && !m_ID.IsNil()) {
         CShipBrakeMessage *msg = (CShipBrakeMessage *)IObjectCreator::Create(0x4F);
         if (msg) {

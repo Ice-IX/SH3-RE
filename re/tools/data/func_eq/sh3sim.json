@@ -173,7 +173,7 @@
    "P8 emucheck 2026-11-25: 40 runs (20 at fpcw 0x027f, 20 at 0x007f), 120 cases; at 24-bit (the game) all equal; at 53-bit 5 runs differ: the autopilot direction vector passed to FastNormalize in its last bits (precision exception, docs/dll-rebuild/P8.md); memory reads and call arguments compared, x87 value multiset not (nofpx: temporaries differ)",
    "eosB coverage 2026-11-25: 19 of the original's 31 conditional jumps taken both ways, 12 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 19/31; remaining one-way / unreached, eosB untaken.py: 3 of 12 untaken blocks the same normalised code on both sides, 6 differing and 3 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P8.md review classes"
   ],
-  "symbol": "?vf35@unit_Airplane@@UAEXM@Z"
+  "symbol": "?ComputeForces@unit_Airplane@@UAEXM@Z"
  },
  "100040a0": {
   "evidence": [
@@ -181,7 +181,7 @@
    "P8 emucheck 2026-11-25: 20 runs (10 at fpcw 0x027f, 10 at 0x007f), 60 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?vf40@unit_Airplane@@UAEXPAUsCamera@@HHPAD@Z"
+  "symbol": "?DrawDebugText@unit_Airplane@@UAEXPAUsCamera@@HHPAD@Z"
  },
  "10004750": {
   "evidence": [
@@ -229,7 +229,7 @@
    "P8 emucheck 2026-11-25: 32 runs (16 at fpcw 0x027f, 16 at 0x007f), 128 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: 17 of the original's 18 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 17/18"
   ],
-  "symbol": "?vf35@obj_Hydro@@UAEXM@Z"
+  "symbol": "?ComputeForces@obj_Hydro@@UAEXM@Z"
  },
  "100061a0": {
   "evidence": [
@@ -237,7 +237,7 @@
    "P8 emucheck 2026-11-25: 24 runs (12 at fpcw 0x027f, 12 at 0x007f), 72 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 7/9; remaining one-way / unreached, eosB untaken.py: 2 of 2 untaken blocks the same normalised code on both sides, 0 differing and 0 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P8.md review classes"
   ],
-  "symbol": "?vf32@obj_Hydro@@UAEXPAPAUsObject@@H@Z"
+  "symbol": "?BreakUp@obj_Hydro@@UAEXPAPAUsObject@@H@Z"
  },
  "10006710": {
   "evidence": [
@@ -333,7 +333,7 @@
    "P8 emucheck 2026-11-25: 32 runs (16 at fpcw 0x027f, 16 at 0x007f), 96 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: 14 of the original's 20 conditional jumps taken both ways, 5 one way only, 1 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 14/20; remaining one-way / unreached, eosB untaken.py: 7 of 7 untaken blocks the same normalised code on both sides, 0 differing and 0 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P8.md review classes"
   ],
-  "symbol": "?vf42@unit_Ship@@UAEXM@Z"
+  "symbol": "?UpdateEngines@unit_Ship@@UAEXM@Z"
  },
  "100080e0": {
   "evidence": [
@@ -349,7 +349,7 @@
    "P8 emucheck 2026-11-25: 20 runs (10 at fpcw 0x027f, 10 at 0x007f), 60 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: 4 of the original's 7 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 4/7; remaining one-way / unreached, eosB untaken.py: 3 of 3 untaken blocks the same normalised code on both sides, 0 differing and 0 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P8.md review classes"
   ],
-  "symbol": "?vf40@unit_Ship@@UAEXPAUsCamera@@HHPAD@Z"
+  "symbol": "?DrawDebugText@unit_Ship@@UAEXPAUsCamera@@HHPAD@Z"
  },
  "10008620": {
   "evidence": [
@@ -407,7 +407,7 @@
    "N2 OFF 2026-11-26 (build with SH3SIM_CP): p8sim runcases.py, interface absent 32 runs PASS (8 PASS-SPILL, as P8), interface present (every switch off) 32 runs PASS (22 PASS-SPILL: the helper's double argument)",
    "N2 ON 2026-11-26: against GWX's patched SH3Sim (hsie.battery_min_drain cave), n2sub.py (p8sim propeller worlds, engine power 1e3 / 1e5 / 1e7): 192 runs, all PASS; GWX cave 1 of 1 jcc both ways, our helper 3 of 3; negative controls 112 of 384 runs FAIL (780 cases: the worlds whose drain reaches 1 W)"
   ],
-  "symbol": "?vf42@unit_Submarine@@UAEXM@Z"
+  "symbol": "?UpdateEngines@unit_Submarine@@UAEXM@Z"
  },
  "1000a690": {
   "evidence": [
@@ -423,7 +423,7 @@
    "P8 emucheck 2026-11-25: 48 runs (24 at fpcw 0x027f, 24 at 0x007f), 144 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: 40 of the original's 50 conditional jumps taken both ways, 10 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 40/50"
   ],
-  "symbol": "?vf35@unit_Submarine@@UAEXM@Z"
+  "symbol": "?ComputeForces@unit_Submarine@@UAEXM@Z"
  },
  "1000b370": {
   "evidence": [
@@ -439,7 +439,7 @@
    "P8 emucheck 2026-11-25: 20 runs (10 at fpcw 0x027f, 10 at 0x007f), 60 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: 11 of the original's 20 conditional jumps taken both ways, 8 one way only, 1 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 11/20; remaining one-way / unreached, eosB untaken.py: 10 of 10 untaken blocks the same normalised code on both sides, 0 differing and 0 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P8.md review classes"
   ],
-  "symbol": "?vf40@unit_Submarine@@UAEXPAUsCamera@@HHPAD@Z"
+  "symbol": "?DrawDebugText@unit_Submarine@@UAEXPAUsCamera@@HHPAD@Z"
  },
  "1000bbf0": {
   "evidence": [
@@ -520,7 +520,7 @@
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
    "eosB coverage 2026-11-25: 9 of the original's 14 conditional jumps taken both ways, 5 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 9/14; remaining one-way / unreached, eosB untaken.py: 0 of 5 untaken blocks the same normalised code on both sides, 5 differing and 0 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P9.md review classes"
   ],
-  "symbol": "?vf33@wpn_Cannon@@UAEMMM@Z"
+  "symbol": "?ElevationFor@wpn_Cannon@@UAEMMM@Z"
  },
  "1000db40": {
   "evidence": [
@@ -528,7 +528,7 @@
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
    "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?vf28@wpn_Cannon@@UAEHH@Z"
+  "symbol": "?SetMode@wpn_Cannon@@UAEHH@Z"
  },
  "1000dd10": {
   "evidence": [
@@ -601,7 +601,7 @@
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
    "eosB coverage 2026-11-25: 15 of the original's 18 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 15/18"
   ],
-  "symbol": "?vf26@wpn_Hedgehog@@UAE_NXZ"
+  "symbol": "?LoadSpigots@wpn_Hedgehog@@UAE_NXZ"
  },
  "10010310": {
   "evidence": [
@@ -675,7 +675,7 @@
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
    "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?vf33@wpn_SubTorpedoSys@@UAEXXZ"
+  "symbol": "?SolveTDC@wpn_SubTorpedoSys@@UAEXXZ"
  },
  "10013050": {
   "evidence": [
@@ -768,7 +768,7 @@
    "eosB fpx 2026-11-25 (as vf26): the only one-sided entry is an extra stack temporary of the original (fst [esp+0x18]); --fpx off with EMUCHECK_READS=0: equal at both precisions (EOS1_eosB.md)",
    "eosB coverage 2026-11-25: 7 of the original's 7 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?vf27@obj_Turret@@UAE_NXZ"
+  "symbol": "?IsAimInSector@obj_Turret@@UAE_NXZ"
  },
  "100152c0": {
   "evidence": [
@@ -793,7 +793,7 @@
    "P10 note 2026-11-25: the evidence recorded before this date is superseded (our dive-bomb release tested fwd where the original tests dist; fixed in AIAirplane.cpp)",
    "eosB coverage 2026-11-25: 18 of the original's 36 conditional jumps taken both ways, 16 one way only, 2 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 18/36; remaining one-way / unreached, eosB untaken.py: 6 of 20 untaken blocks the same normalised code on both sides, 14 differing and 0 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
   ],
-  "symbol": "?vf37@cmdr_AIAirplane@@UAEXM@Z"
+  "symbol": "?Navigate@cmdr_AIAirplane@@UAEXM@Z"
  },
  "10016950": {
   "evidence": [
@@ -818,7 +818,7 @@
    "P10 coverage 2026-11-25: 49 of the original's 73 conditional jumps taken both ways in these runs, 19 one way only, 5 not reached (partial coverage: the rest by the side-by-side review classes of P10.md \"Branch coverage\")",
    "eosB coverage 2026-11-25: 49 of the original's 73 conditional jumps taken both ways, 19 one way only, 5 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 49/73; remaining one-way / unreached, eosB untaken.py: 27 of 29 untaken blocks the same normalised code on both sides, 2 differing and 0 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
   ],
-  "symbol": "?vf33@cmdr_AIFight@@UAEXXZ"
+  "symbol": "?FireControl@cmdr_AIFight@@UAEXXZ"
  },
  "10018af0": {
   "evidence": [
@@ -897,7 +897,7 @@
    "P10 coverage 2026-11-25: 13 of the original's 19 conditional jumps taken both ways in these runs, 4 one way only, 2 not reached (partial coverage: the rest by the side-by-side review classes of P10.md \"Branch coverage\")",
    "eosB coverage 2026-11-25: 13 of the original's 19 conditional jumps taken both ways, 4 one way only, 2 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 13/19; remaining one-way / unreached, eosB untaken.py: 8 of 8 untaken blocks the same normalised code on both sides, 0 differing and 0 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
   ],
-  "symbol": "?vf35@cmdr_AIShip@@UAEXXZ"
+  "symbol": "?ChooseTarget@cmdr_AIShip@@UAEXXZ"
  },
  "1001a490": {
   "evidence": [
@@ -905,7 +905,7 @@
    "P10 coverage 2026-11-25: 14 of the original's 20 conditional jumps taken both ways in these runs, 6 one way only, 0 not reached (partial coverage: the rest by the side-by-side review classes of P10.md \"Branch coverage\")",
    "eosB coverage 2026-11-25: 14 of the original's 20 conditional jumps taken both ways, 6 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 14/20; remaining one-way / unreached, eosB untaken.py: 6 of 6 untaken blocks the same normalised code on both sides, 0 differing and 0 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
   ],
-  "symbol": "?vf30@cmdr_AIShip@@UAEXM@Z"
+  "symbol": "?Scan@cmdr_AIShip@@UAEXM@Z"
  },
  "1001a830": {
   "evidence": [
@@ -913,7 +913,7 @@
    "P10 coverage 2026-11-25: 8 of the original's 18 conditional jumps taken both ways in these runs, 8 one way only, 2 not reached (partial coverage: the rest by the side-by-side review classes of P10.md \"Branch coverage\")",
    "eosB coverage 2026-11-25: 8 of the original's 18 conditional jumps taken both ways, 8 one way only, 2 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 8/18; remaining one-way / unreached, eosB untaken.py: 7 of 12 untaken blocks the same normalised code on both sides, 3 differing and 2 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
   ],
-  "symbol": "?vf36@cmdr_AIShip@@UAEXM@Z"
+  "symbol": "?RunGroups@cmdr_AIShip@@UAEXM@Z"
  },
  "1001aa60": {
   "evidence": [
@@ -930,7 +930,7 @@
    "P10 note 2026-11-25: the evidence recorded before this date is superseded (the role-4 go order speed constant was one ulp off; fixed)",
    "eosB coverage 2026-11-25: 56 of the original's 143 conditional jumps taken both ways, 65 one way only, 22 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 56/143; remaining one-way / unreached, eosB untaken.py: 36 of 109 untaken blocks the same normalised code on both sides, 68 differing and 5 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
   ],
-  "symbol": "?vf32@cmdr_AIShip@@UAE_NH@Z"
+  "symbol": "?ReportContact@cmdr_AIShip@@UAE_NH@Z"
  },
  "1001bc50": {
   "evidence": [
@@ -995,7 +995,7 @@
    "P10 coverage 2026-11-25: 15 of the original's 32 conditional jumps taken both ways in these runs, 10 one way only, 7 not reached (partial coverage: the rest by the side-by-side review classes of P10.md \"Branch coverage\")",
    "eosB coverage 2026-11-25: 15 of the original's 31 conditional jumps taken both ways, 10 one way only, 6 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 15/31; remaining one-way / unreached, eosB untaken.py: 13 of 22 untaken blocks the same normalised code on both sides, 5 differing and 4 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
   ],
-  "symbol": "?vf37@cmdr_AIShip@@UAEXM@Z"
+  "symbol": "?Navigate@cmdr_AIShip@@UAEXM@Z"
  },
  "1001d110": {
   "evidence": [
@@ -1007,7 +1007,7 @@
    "emucheck 2026-11-26: p10sim/cases.py adds 4 runs with a probe manager at game+0x818 (slot 17 real code returning an empty list) and the unit under way; runcases.py --only 1001d110: 18 runs, every output equal at both precisions (6 FPX-ONLY at 53-bit, the documented class); the pre-fix build FAILs all 4 new runs (original returns, ours faults)",
    "argaudit 2026-11-26 (re/experiments/eosA/argaudit.py, every FUNC-EQ function of every image, interface calls compared by argument bytes): this site was its only real FLAG; fixed build: no FLAG here"
   ],
-  "symbol": "?vf38@cmdr_AIShip@@UAEXXZ"
+  "symbol": "?AvoidCollisions@cmdr_AIShip@@UAEXXZ"
  },
  "1001da20": {
   "evidence": [
@@ -1015,7 +1015,7 @@
    "P10 coverage 2026-11-25: 8 of the original's 18 conditional jumps taken both ways in these runs, 6 one way only, 4 not reached (partial coverage: the rest by the side-by-side review classes of P10.md \"Branch coverage\")",
    "eosB coverage 2026-11-25: 8 of the original's 18 conditional jumps taken both ways, 6 one way only, 4 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 8/18; remaining one-way / unreached, eosB untaken.py: 4 of 14 untaken blocks the same normalised code on both sides, 7 differing and 3 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
   ],
-  "symbol": "?vf39@cmdr_AIShip@@UAEXXZ"
+  "symbol": "?CheckDamage@cmdr_AIShip@@UAEXXZ"
  },
  "1001df00": {
   "evidence": [
@@ -1299,7 +1299,7 @@
    "eosB fpx 2026-11-25 (P9 cases9.py on b2, --fpx, eosB/fptrace.py): the only one-sided entry is an extra stack temporary of the original (fstp [esp+0x20]); --fpx off: every case equal at both precisions (EOS1_eosB.md)",
    "eosB coverage 2026-11-25: 12 of the original's 12 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?vf29@amun_AcousticTorpedo@@UAEXM@Z"
+  "symbol": "?Steer@amun_AcousticTorpedo@@UAEXM@Z"
  },
  "10023950": {
   "evidence": [
@@ -2101,7 +2101,7 @@
    "P8 emucheck 2026-11-25: 4 runs (2 at fpcw 0x027f, 2 at 0x007f), 500 cases, all equal (0 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
    "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P8 / P10 runcases.py + P9 cases9.py)"
   ],
-  "symbol": "?vf27@CSimUnitBase@@UAEMPAM000@Z"
+  "symbol": "?GetPairImpulseFactor@CSimUnitBase@@UAEMPAM000@Z"
  },
  "10030920": {
   "evidence": [

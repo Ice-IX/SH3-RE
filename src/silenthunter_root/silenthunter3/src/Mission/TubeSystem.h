@@ -7,7 +7,7 @@
 #include "../Sim/SubTorpedoSys.h"
 #include "../Sim/Torpedo.h"
 
-// Fills the system's TDC fields and solves (vf33): the gyro angles of the bow / stern solutions.
+// Fills the system's TDC fields and solves (SolveTDC): the gyro angles of the bow / stern solutions.
 int ComputeFiringSolution(wpn_SubTorpedoSys* tubes, float bearing, float range, float aob, float speed,
                           float torpSpeed, float depth, float* gyro, float* gyro2);  // 0x4b82c0
 

@@ -49,7 +49,7 @@ EXE_ORIG = os.path.join(toolpaths.ROOT, 'vanilla', 'sh3.exe.vanilla')
 
 # (image, original address, original length, symbol)
 EQUAL = [
-    ('sh3sim', 0x1000d9b0, 0x190, '?vf34@wpn_Cannon@@UAEMM@Z'),
+    ('sh3sim', 0x1000d9b0, 0x190, '?RangeAt@wpn_Cannon@@UAEMM@Z'),
     ('sh3sim', 0x1002ae40, 0x2c0, '?OnNetMessage@CSimKGunNet@@UAEHPAVCSimMsg@@@Z'),
     ('sh3exe', 0x004c1480, 0x1c0, '?CanAttack@CAttackTask@@QAE_NXZ'),
     ('sh3exe', 0x004e1f00, 0x170, '?CheckShipsInRange@CGameInfo@@QAE_NPAUCGameSimView@@HPAH111@Z'),

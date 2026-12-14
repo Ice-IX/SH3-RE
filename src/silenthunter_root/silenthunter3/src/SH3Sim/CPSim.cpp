@@ -34,7 +34,7 @@ const CPInterface *g_cpSim = CPSimInit();
 // hsie.internal_reload (GWX cave 0x1004d102, hook Reload+0x188).  The depth: GWX tests g_pGuiDials+0x10, the
 // PLAYER boat's depth gauge (CGuiDials::Action), for every boat with a torpedo system; the exe publishes
 // &g_pGuiDials as CPLiveState::guiDials.  [HSie] FixReloadDepthOwnBoat = 1 uses the boat's own keel depth,
-// gc_height (+0x180) - y (+0xb4), as unit_Submarine::vf35 computes it.  With no gauge (guiDials or
+// gc_height (+0x180) - y (+0xb4), as unit_Submarine::ComputeForces computes it.  With no gauge (guiDials or
 // *guiDials 0, where GWX's cave would fault) the boat's own keel depth is used as well.
 // Called only with InternalTorpedoReload on (the caller tests it: F-CORE-02).  Returns true when the load is
 // paused: the caller then does not store the new value.  The caller keeps the step's arithmetic and its `<= 0`
@@ -134,9 +134,9 @@ float CPSimWolfpack(float pr, const float *maxRange, const void *target, float d
     return m == 2 || m == 4 || m == 8 ? 10000.0f : 0.0f;
 }
 
-// hsie.battery_min_drain (GWX cave 0x1004d20e, vf42+0x5e8): from 1 W on, at least BatteryMinDrainW (GWX
+// hsie.battery_min_drain (GWX cave 0x1004d20e, UpdateEngines+0x5e8): from 1 W on, at least BatteryMinDrainW (GWX
 // 22000 W); charging (negative) stays as it is.  A NaN drain stays NaN, as with the cave's fcmovb.  The code is
-// in the caller (Submarine.cpp, unit_Submarine::vf42), on the unrounded sum as in the cave (F-CORE-02).
+// in the caller (Submarine.cpp, unit_Submarine::UpdateEngines), on the unrounded sum as in the cave (F-CORE-02).
 
 // stiebler.ship_speed_wind (GWX cave 0x1004d519, OrderPropeller+0xc2): not the player's own engine order, ahead at 1.5 ..
 // 40 m/s: x0.85 from 10 m/s wind, x0.70 from 14 m/s (unsigned compares of the exe's rounded wind, as the cave).

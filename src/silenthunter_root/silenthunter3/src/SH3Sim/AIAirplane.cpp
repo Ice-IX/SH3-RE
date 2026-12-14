@@ -5,8 +5,8 @@
 // names are ours (Sim/AICmdr.h).
 //
 // Image: SH3Sim.act.  In game terms: the AI pilot of an aircraft.  It is a ship commander (so it
-// shares the detection, target choice and gunnery logic) with its own flying (vf37) and loss
-// rule (vf39).  With a target and bombs aboard it manoeuvres in range (25 s of cruise flight):
+// shares the detection, target choice and gunnery logic) with its own flying (Navigate) and loss
+// rule (CheckDamage).  With a target and bombs aboard it manoeuvres in range (25 s of cruise flight):
 // climbing away when it has overflown the target, running in at a shallow height, diving on it,
 // and releasing bombs when the target is ahead, at least 20 m below and nearly on the flight line
 // (the allowed side error grows with height and lack of skill).  The release point uses the bomb's
@@ -50,11 +50,11 @@ public:
     virtual int Init() { return cmdr_AIShip::Init(); }
     virtual void LeaveFormation() { cmdr_AIUnit::LeaveFormation(); }
     // slot 32 is cmdr_AIFight's `return true` (0x10001020) in 1.4b's table, not cmdr_AIShip's
-    // submarine-contact orders (vf32 0x1001aae0): an airplane takes no group orders.
-    virtual bool vf32(int) { return true; }                                // 32 (0x10001020)
-    virtual void vf37(float dt);                                           // 37 0x10015a00
-    virtual void vf38() {}                                                 // 38 (0x10026810)
-    virtual void vf39();                                                   // 39 0x10016170
+    // submarine-contact orders (ReportContact 0x1001aae0): an airplane takes no group orders.
+    virtual bool ReportContact(int) { return true; }                                // 32 (0x10001020)
+    virtual void Navigate(float dt);                                           // 37 0x10015a00
+    virtual void AvoidCollisions() {}                                                 // 38 (0x10026810)
+    virtual void CheckDamage();                                                   // 39 0x10016170
 };
 
 class cmdr_AIAirplaneClass : public cmdr_AIShipClass
@@ -106,7 +106,7 @@ sRuntimeClass *cmdr_AIAirplane::GetRuntimeClass()
 // spaced by its speed, a dive bomber one bomb at the computed release point); without one, fly
 // the group's waypoints.
 // FUNCTION: SH3SIM 0x10015a00
-void cmdr_AIAirplane::vf37(float dt)
+void cmdr_AIAirplane::Navigate(float dt)
 {
     CAIPoint *t = (CAIPoint *)m_nTargetPoint;
     CSimUnit *u = (CSimUnit *)m_nShip;
@@ -221,7 +221,7 @@ void cmdr_AIAirplane::vf37(float dt)
     }
 }
 
-// The airplane's damage state for vf39: the wings' parts (unit_Airplane::m_Wings, after Init each wing's
+// The airplane's damage state for CheckDamage: the wings' parts (unit_Airplane::m_Wings, after Init each wing's
 // m_pObjects[0] is its CSimAttached part, the damage at *m_pBoundDamage) and the propeller records (unit_Ship::m_pRecs:
 // the engine's per-propeller damage table m_pPropDamage, the record's part m_pProp).
 #include "SimAttached.h"   // CSimAttached::m_pBoundDamage
@@ -231,7 +231,7 @@ inline float SimPartDamage(void *part) { return *((CSimAttached *)part)->m_pBoun
 // The airplane is lost (too low, a wing part broken, or the hull half destroyed): engines and
 // controls off, the commander leaves.
 // FUNCTION: SH3SIM 0x10016170
-void cmdr_AIAirplane::vf39()
+void cmdr_AIAirplane::CheckDamage()
 {
     CSimUnit *u = (CSimUnit *)m_nShip;
     if (u->m_Frame.t[1] < 2.0f || SimPartDamage(PS(u)->m_Wings[0].m_pObjects[0]) > 0.5f ||

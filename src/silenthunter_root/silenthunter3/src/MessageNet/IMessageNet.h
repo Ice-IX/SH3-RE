@@ -231,7 +231,7 @@ public:
     virtual unsigned short GetType() = 0;
     virtual char const *GetName();
     virtual IBaseObject *CreateObject() = 0;
-    virtual void vf03() = 0;
+    virtual void OnUnRegister() = 0;
     virtual ~IObjectCreator();
 
     // (the exported default ctor is the implicit one: it lies with the other
@@ -252,7 +252,7 @@ ENG_ASSERT_SIZE(IObjectCreator, 4);
 //     TObjectCreator<sUnitContact, 0xC317> sUnitContact::s_creator;
 // statically initialised (vptr in .data), registered by its dynamic initializer, unregistered at atexit.
 // T provides `static const char *GetStaticName()`, `T(bool)`, a static `s_creator`. vtable (6 slots, 0x529D78):
-//   [0] GetType  [1] GetName  [2] CreateObject  [3] vf03 (empty)  [4] ~dtor  [5] GetCreator
+//   [0] GetType  [1] GetName  [2] CreateObject  [3] OnUnRegister (empty)  [4] ~dtor  [5] GetCreator
 // CreateObject allocates with operator new(size, file, line) (sh3.exe: line 285 of this header, ignored by EngAlloc):
 // Kernel.h, at instantiation; EngFree (non-dependent: two-phase lookup) is declared above MsgNet, as in Kernel.h.
 template <class T, unsigned short ID>
@@ -264,7 +264,7 @@ public:
     virtual unsigned short GetType() { return ID; }
     virtual char const *GetName() { return T::GetStaticName(); }
     virtual IBaseObject *CreateObject() { return new(__FILE__, __LINE__) T(false); }
-    virtual void vf03() {}
+    virtual void OnUnRegister() {}
     virtual IObjectCreator *GetCreator() { return &T::s_creator; }
     static void operator delete(void *p) { EngFree(p); } };
 // Message dispatcher.  17 pure virtuals + destructor; none is exported, the

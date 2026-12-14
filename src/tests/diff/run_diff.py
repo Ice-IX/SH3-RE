@@ -18,7 +18,7 @@ Two sides:
     VS2022: build_vs.cmd), loaded by one driver built once, functions called by their .map addresses: Kernel.dll's
     exported math (Math.cpp, the transforms, fastsin, Random32), EnvSim.act's time / sun / moon / stars
     (SEnvMgr.cpp), GlobalWind::SetWind, SEnvMgr::UpdateTime iterated at fixed dt, SH3Sim.act's TDC
-    (wpn_SubTorpedoSys::vf33).
+    (wpn_SubTorpedoSys::SolveTDC).
 
  3. the 6.3b targets (EXTRA: x_mission, x_motion, x_sensors, x_weather, x_crewai; STAGE3A_WORKPLAN "6.3b
     results"): typed drivers (drv_*.cpp on drvcore.h, built once by VS2022 and run on both builds' images) or test
@@ -134,7 +134,7 @@ BUDGET = {
     'SEnvMgr::UpdateTime (dt 1)': ({'abs': 0.003}, 'as dt 0.01'),
     'SEnvMgr::UpdateTime (dt 8)': ({'abs': 0.003}, 'as dt 0.01'),
     'SEnvMgr::UpdateTime (dt 0.0333333)': ({'abs': 0.003}, 'as dt 0.01'),
-    'wpn_SubTorpedoSys::vf33 (TDC)': ({'rel': 1e-3}, 'gyro angles <= 3.3e-5 rad (0.002 deg); run times <= 0.031 s '
+    'wpn_SubTorpedoSys::SolveTDC (TDC)': ({'rel': 1e-3}, 'gyro angles <= 3.3e-5 rad (0.002 deg); run times <= 0.031 s '
                                       'for run times below 3000 s, up to 3e-4 relative only in the degenerate '
                                       'random cases (torpedo barely faster than the closing target: 1 / a huge, '
                                       'run times of days); ' + R_TEMP),

@@ -5,7 +5,7 @@
 // not written).  The class is declared in Torpedo.h.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the acoustic homing torpedo (T_V).  The straight (unguided)
-// run is at least 400 m; after it the steering slot vf29 (0x100236b0) listens every 2 s for the
+// run is at least 400 m; after it the steering slot Steer (0x100236b0) listens every 2 s for the
 // loudest ship: m_fAttenuation (default 700 m) becomes (3 / m_fAttenuation)^2, the distance attenuation, and
 // m_fSrcDirectivity / m_fOwnDirectivity (0.2 / 0.1) are the source's / the torpedo's directivity (0: all round, 1:
 // only ahead).
@@ -15,7 +15,7 @@
 
 inline float SimSqr(float x) { return x * x; }
 
-// The engine's fast 1/sqrt with one Newton step; its only caller is vf29 below.   // our name
+// The engine's fast 1/sqrt with one Newton step; its only caller is Steer below.   // our name
 // FUNCTION: SH3SIM 0x10004330
 float SimRsqrt(float x)
 {
@@ -67,7 +67,7 @@ int amun_AcousticTorpedo::Init()
 // own heading); a signal must reach 0.1.  The gyro course m_fGyroAngle becomes the current heading turned
 // by -pi, 0 or +pi by the side the winner is on (as the original: a half turn, not a lead angle).
 // FUNCTION: SH3SIM 0x100236b0
-void amun_AcousticTorpedo::vf29(float dt)
+void amun_AcousticTorpedo::Steer(float dt)
 {
     if (m_vFC[2] > m_fStraightRun) {
         m_fListenTimer -= dt;

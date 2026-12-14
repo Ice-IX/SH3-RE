@@ -12,11 +12,12 @@ namespace font { class CFont; }   // defined by sh3.exe (font.cpp)
 class CLinePoint;                // DrawingObjects.cpp: one MoveTo/LineTo of a CDrawingLines
 
 #ifdef DRAWLIB_EXPORTS
-// font::CFont as DrawLib.dll calls it (the class is sh3.exe's; slot 2 draws a string).
+// font::CFont as DrawLib.dll calls it (the class is sh3.exe's, game/font.h: slot 0 the destructor, 1 Reload(char *),
+// 2 draws a string).
 struct IFontDraw
 {
     virtual void vf00();
-    virtual void vf01();
+    virtual void Reload();
     virtual void Draw(sCamera *cam, float x, float y, float w, float h, char *text, unsigned short flags,
                       unsigned int color, float sx, float sy, int, int, int, int);
 };

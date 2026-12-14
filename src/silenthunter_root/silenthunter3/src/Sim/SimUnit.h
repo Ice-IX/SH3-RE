@@ -93,26 +93,26 @@ public:
     virtual void Update(float dt);                    // 0x10030b50 (obj_Hydro::Update calls it)
     virtual void CreateNet();                                              // 0x10030490
     // 25-31: the physics interface.  r arguments are lever arms from the centre of mass (body
-    // frame); GetImpulseFactor / vf27 return the effective mass along a contact normal for one
+    // frame); GetImpulseFactor / GetPairImpulseFactor return the effective mass along a contact normal for one
     // body / a pair of bodies (used for collision impulses); AddDelayedImpulse queues an impulse
     // (e.g. a hit) to be applied after `delay` seconds.
     virtual float GetEnergy();                                             // 25 0x100305b0
     virtual void GetPointVelocity(float *out, float *r);                   // 26 0x10030610
-    virtual float vf27(float *, float *, float *, float *);                // 27 0x10030780
+    virtual float GetPairImpulseFactor(float *, float *, float *, float *);                // 27 0x10030780
     virtual float GetImpulseFactor(float *n, float *r);                    // 28 0x100306c0
     virtual void ApplyImpulse(float *j, float *r);                         // 29 0x10030920
     virtual void AddForce(float *f, float *r);                             // 30 0x10030a10
     virtual sController *AddDelayedImpulse(float *j, float *r, float delay); // 31 0x10030aa0
-    virtual void vf32(sObject **, int) {}                                         // 0x100043d0 (emitted with Airplane)
+    virtual void BreakUp(sObject **, int) {}                                         // 0x100043d0 (emitted with Airplane)
     virtual void MoveTo(float *pos, int);                                  // 33 0x10031060
     virtual void SetState(float *pos, SSimMat3 &rot, bool resetMotion, bool resetForces); // 34 0x100304f0
-    virtual void vf35(float) {}                                            // 0x1002f190  called at the start of every integration sub-step (dt): derived units add their forces here
+    virtual void ComputeForces(float) {}                                            // 0x1002f190  called at the start of every integration sub-step (dt): derived units add their forces here
     virtual void ToTarget(bool refresh);                                   // 36 0x10030f50
 };
 
 // A rigid body sized by the target geometry's bounding box (metres): the box gives the inertia
 // (a solid box); GetWetArea (the area seen from a direction within a height band), GetLight and
-// vf39 (noise) are what the AI sensors measure (cmdr_AIFight::Detect, AIFight.cpp).
+// GetNoise (noise) are what the AI sensors measure (cmdr_AIFight::Detect, AIFight.cpp).
 // vftable 0x10039598; copy ctor 0x100311f0.
 class CSimUnit : public CSimUnitBase
 {
@@ -134,7 +134,7 @@ public:
     virtual int Init();                                                    // 0x10031270
     virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x100313f0  box area seen along dir, for the slice of heights lo..hi
     virtual float GetLight(float *dir);               // 38 0x100314c0 (unit_Ship::GetLight calls it)  light falling on the side dir
-    virtual float vf39() { return 1e-6f; }                                 // 0x10004410 (emitted with Airplane)  the unit's noise (sensors' Noise factor)
+    virtual float GetNoise() { return 1e-6f; }                                 // 0x10004410 (emitted with Airplane)  the unit's noise (sensors' Noise factor)
 
     void SetBox(float *box);
 };

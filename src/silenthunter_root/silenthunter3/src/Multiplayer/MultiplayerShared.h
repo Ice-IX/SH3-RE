@@ -45,7 +45,7 @@ public:
     virtual unsigned short GetType() { return ID; }
     virtual char const *GetName() { return T::GetStaticName(); }
     virtual MsgNet::IBaseObject *CreateObject() { return new T(false); }
-    virtual void vf03() {}
+    virtual void OnUnRegister() {}
     virtual MsgNet::IObjectCreator *GetCreator() { return &T::s_creator; }
     static void operator delete(void *p) { EngFree(p); }
 };

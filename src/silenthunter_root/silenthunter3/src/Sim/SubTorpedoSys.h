@@ -120,15 +120,15 @@ public:
     virtual int Init();                                                    // 0x100120e0
     virtual void Update(float dt);                                         // 0x10013a00
     virtual void CreateNet();                                              // 0x100120a0
-    virtual int vf26(int side, int k);                                     // 26 0x10012660  start an external transfer
-    virtual int vf27(int side, int k);                                     // 0x10012770  stop one (k < 0: all)
-    virtual int vf28(int i, bool open);                                    // 0x10012950  the tube door
-    virtual void vf29(bool on);                                            // 0x10012af0  automatic reload
-    virtual int vf30(int i, int k);                                        // 0x10012b10  load a tube (k < 0: the last stored)
-    virtual int vf31(int i);                                               // 0x10012c40  unload a tube
-    virtual int vf32(int i, bool aim);                                     // 0x10012e10  fire a tube
-    virtual void vf33();                                                   // 0x10013000
-    virtual void vf34(STorpTube *t, int type);                             // 34 0x10012900
+    virtual int StartTransfer(int side, int k);                                     // 26 0x10012660  start an external transfer
+    virtual int StopTransfer(int side, int k);                                     // 0x10012770  stop one (k < 0: all)
+    virtual int SetTubeDoor(int i, bool open);                                    // 0x10012950  the tube door
+    virtual void SetAutoReload(bool on);                                            // 0x10012af0  automatic reload
+    virtual int ReloadTube(int i, int k);                                        // 0x10012b10  load a tube (k < 0: the last stored)
+    virtual int UnloadTube(int i);                                               // 0x10012c40  unload a tube
+    virtual int FireTube(int i, bool aim);                                     // 0x10012e10  fire a tube
+    virtual void SolveTDC();                                                   // 0x10013000
+    virtual void SetTubeTorpedo(STorpTube *t, int type);                             // 34 0x10012900
 
     void LoadTube(STorpTube *t, amun_Torpedo *type);                       // 0x10012830
     void Reload(float dt);                                                 // 0x10013360

@@ -32,7 +32,7 @@ int CPSimExtReloadMode(float *slot);
 // the WP_Visual sensor (MaxRange 29999); `fight` is the cmdr_AIFight (its m_pGame, +0x48).
 float CPSimWolfpack(float pr, const float *maxRange, const void *target, float dist,
                                          const void *fight);
-// (hsie.battery_min_drain, unit_Submarine::vf42: in the caller, Submarine.cpp.)
+// (hsie.battery_min_drain, unit_Submarine::UpdateEngines: in the caller, Submarine.cpp.)
 // stiebler.ship_speed_wind, unit_Ship::OrderPropeller: the ordered speed (m/s) in the wind.
 double CPSimShipSpeed(double v);
 // stiebler.shallow_water_asdic, the obj_Sensor copy constructor: MinSurface for the sea depth.

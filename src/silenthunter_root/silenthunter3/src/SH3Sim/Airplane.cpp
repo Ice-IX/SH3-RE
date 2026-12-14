@@ -81,7 +81,7 @@ static unit_AirplaneClass s_AirplaneClass;
 // FUNCTION: SH3SIM 0x100043d0 CTypeID::Load
 // FUNCTION: SH3SIM 0x100043e0 ??_GCTypeID@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x10004400 CTypeID::GetTypeID
-// CSimUnit::vf39 (0x10004410, in this object's range) is annotated in CostalDefense.cpp
+// CSimUnit::GetNoise (0x10004410, in this object's range) is annotated in CostalDefense.cpp
 
 // FUNCTION: SH3SIM 0x100035c0
 sRuntimeClass *unit_Airplane::GetRuntimeClass()
@@ -182,9 +182,9 @@ int unit_Airplane::Init()
 // it is behind) and the drift; the elevator from the climb angle to the point; the orders as
 // the ship's propeller order and the wing messages.
 // FUNCTION: SH3SIM 0x10003990
-void unit_Airplane::vf35(float dt)
+void unit_Airplane::ComputeForces(float dt)
 {
-    unit_Ship::vf35(dt);
+    unit_Ship::ComputeForces(dt);
     for (int i = 0; i < 3; i++)
         m_Wings[i].Act(this, 0.17453292f, dt);
     if (m_fOrderSpeed != 0) {
@@ -307,7 +307,7 @@ int unit_Airplane::Message(int msg, unsigned int p1, unsigned int p2)
 // The airplane's debug text: the roll, the wings' angles, the engine's rpm and power, then the
 // ship's lines.
 // FUNCTION: SH3SIM 0x100040a0
-void unit_Airplane::vf40(sCamera *cam, int x, int y, char *buf)
+void unit_Airplane::DrawDebugText(sCamera *cam, int x, int y, char *buf)
 {
     sprintf(buf, "Ang: r=%.1f", asin(m_Frame.r.m[1][2]) * 57.295784f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
@@ -318,10 +318,10 @@ void unit_Airplane::vf40(sCamera *cam, int x, int y, char *buf)
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     sprintf(buf, "Hp: %.1f", m_Engine.m_fEngPower * 0.0013404826f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
-    unit_Ship::vf40(cam, x, y, buf);
+    unit_Ship::DrawDebugText(cam, x, y, buf);
 }
 
-// out = base + dir * k (out of line; cmdr_AIShip's vf30 and vf37 call it, it lies in this
+// out = base + dir * k (out of line; cmdr_AIShip's Scan and Navigate call it, it lies in this
 // object's range).   // our name
 // FUNCTION: SH3SIM 0x10004300
 void SimMadV(float *out, const float *base, const float *dir, float k)

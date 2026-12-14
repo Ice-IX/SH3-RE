@@ -87,7 +87,7 @@ void TstTimeCompr()
 {
     if (TstIsFlag(TstFlagData))
         TstApply();
-    GetTimeComprManager()->vf06(1, 1.0f);
+    GetTimeComprManager()->DoCommand(1, 1.0f);
 }
 
 // --- 0x401650: IManagerInit slot 2 (+8) ----------------------------------------
@@ -99,10 +99,10 @@ struct TstInit
 };
 void TstInit::Shutdown()
 {
-    IManagerInit::GetInitManager()->vf02(0x544533B4);
+    IManagerInit::GetInitManager()->DeinitGroup(0x544533B4);
     if (m_nCount)
         EngFree(m_pData);
-    IManagerInit::GetInitManager()->vf02(0xC7E74714);
+    IManagerInit::GetInitManager()->DeinitGroup(0xC7E74714);
 }
 
 // --- 0x4d7620: reads the time-compression table from an ini file ----------------

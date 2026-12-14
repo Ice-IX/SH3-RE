@@ -1170,7 +1170,7 @@ void CPageTorpedo::Action(float dt)
                 }
             }
             if (!g_pGame->m_sim->m_gameInfo->m_bSurfaced) {
-                m_pTorpSys->vf27(-1, -1);
+                m_pTorpSys->StopTransfer(-1, -1);
                 for (i = 0; i < g_subAmmoCfg[m_boatCfgIdx].m_aftResExtern; i++)
                     if (m_pExtTorp[i]->m_current != 13)
                         m_pExtTorp[i]->m_current = (m_slotType[i] >= 3) + 11;
@@ -1407,7 +1407,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 m_pDragImage->m_uv[0][2] = -m_pDragImage->m_uv[0][2];
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (HitTube(x, y))
-                        m_pTorpSys->vf26(0, m_dragIdx - 4);
+                        m_pTorpSys->StartTransfer(0, m_dragIdx - 4);
                 } else if ((h = HomeHitSlot(x, y, 0, m_nForeInternal)) != -1) {
                     k = a - 0x40030011;
                     if (k >= 4 && k < 12) {
@@ -1481,7 +1481,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 }
             } else if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                 if (m_dragIdx >= 0 && m_dragIdx < 4 && HitReserve(x, y))
-                    m_pTorpSys->vf26(1, m_dragIdx);
+                    m_pTorpSys->StartTransfer(1, m_dragIdx);
             } else if (((h = HomeHitReserve(x, y, 2, m_nAftInternal + 2)) != -1 ? h : (h = HomeHitReserve(x, y, 0, m_nAftInternal))) != -1) {
                 k = a - 0x40030011;
                 if (k >= 0 && k < 4) {
@@ -1548,7 +1548,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 h = HitSlot(x, y, 0x11, m_nForeTubes + 0x11, false);
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (h != -1 && m_pForeTorp[h]->m_current == 13) {
-                        m_pTorpSys->vf30(h - 0x11, m_dragIdx);
+                        m_pTorpSys->ReloadTube(h - 0x11, m_dragIdx);
                     } else {
                         h = HitSlot(x, y, 0, m_nForeInternal, true);
                         if (h != -1) {
@@ -1640,7 +1640,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
             } else {
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (HitTube(x, y) && m_pForeTorp[m_dragIdx]->m_barFill == 0.0f)
-                        m_pTorpSys->vf31(m_dragIdx - 0x11);
+                        m_pTorpSys->UnloadTube(m_dragIdx - 0x11);
                 } else if ((h = HomeHitSlot(x, y, 0, m_nForeInternal)) != -1) {
                     k = a - 0x40040031;
                     if (k >= 0x11 && k < m_nForeTubes + 0x11) {
@@ -1755,7 +1755,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 h = HitReserveAt(x, y, 0, STAB_FIX_SEL(AftReloadDragSlot, m_nAftTubes, m_nAftInternal));
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (h != -1 && m_pAftTorp[h]->m_current == 13)
-                        m_pTorpSys->vf30(m_nForeTubes + h, STAB_FIX_SEL(AftReloadDragSlot, m_dragIdx - 2, h));
+                        m_pTorpSys->ReloadTube(m_nForeTubes + h, STAB_FIX_SEL(AftReloadDragSlot, m_dragIdx - 2, h));
                 } else if (((h = HomeHitReserve(x, y, 0, m_nAftTubes)) != -1 ? h : (h = HomeHitReserve(x, y, 2, m_nAftTubes + 2))) != -1) {
                     k = a - 0x40050011;
                     if (k >= 2 && k < 4) {
@@ -1815,7 +1815,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 }
             } else if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                 if (HitReserve(x, y) && m_pAftTorp[m_dragIdx]->m_barFill == 0.0f)
-                    m_pTorpSys->vf31(m_nForeTubes + m_dragIdx);
+                    m_pTorpSys->UnloadTube(m_nForeTubes + m_dragIdx);
             } else {
                 // no `else` after the first test (original)
                 if ((h = HomeHitReserve(x, y, 0, m_nAftTubes)) != -1) {
@@ -1962,7 +1962,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
         break;
     case 0xaaaa0005:
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(MCID_CHECK_BOX) && a - 0x40000007 == 0) {
-            m_pTorpSys->vf29(m_pAutoReloadBox->m_checked);
+            m_pTorpSys->SetAutoReload(m_pAutoReloadBox->m_checked);
             m_bAutoReload = m_pAutoReloadBox->m_checked;
         }
         break;

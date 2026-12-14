@@ -5,7 +5,7 @@
 // usage: sensors_aifight <image dir> <syms.txt> <out dir> <samples> <ltcg|thiscall>
 //
 // Detect(p, u, t) is called by address.  The VC7.1 build's LTCG gives it a custom convention (p in eax; this, u, t on
-// the stack; `ret 0Ch`: the call in cmdr_AIFight::vf30, SH3Sim 0x1001bd0c), the VS2022 build the standard thiscall
+// the stack; `ret 0Ch`: the call in cmdr_AIFight::Scan, SH3Sim 0x1001bd0c), the VS2022 build the standard thiscall
 // (this in ecx; p, u, t on the stack; `ret 0Ch`): the fifth argument names it (ltcg / thiscall).  Since /arch:SSE2
 // (STAGE3_PLAN 3b) the VS2022 build's LTCG passes t in xmm3 instead (p, u on the stack, `ret 8`): the call loads
 // xmm3 with t as well (and still pushes it: esp is restored after the call either way).
@@ -14,7 +14,7 @@
 // +a8 kind, +c8 hostile, +1e4 the human sub's warning point link; CSimUnit: target +2c, m_Frame +8c (r, t +b0),
 // m_vV +f4, box +10c / +118 / +124, the occluder widths +188 / +18c; obj_Sensor +ac..+d8; CAIPoint +0c..+a4;
 // sObject geometry +28 (top +80), local.t[1] +60), with the sim units' virtual GetWetArea (37), GetLight (38) and
-// vf39 (39, the noise) answered by this driver from stored values.  Globals poked: g_SimDetection (Sim.cfg's model,
+// GetNoise (39, the noise) answered by this driver from stored values.  Globals poked: g_SimDetection (Sim.cfg's model,
 // GWX's values converted as SSimCfgLoader does, half the samples varied), s_pSimMan (m_fFogRange fog range, m_fWaves),
 // s_p44980 (the units that may hide the target from the lookouts).  The generator is re-seeded (Kernel's RandomSeed)
 // before each call; the first draws after the seed are recorded so run_diff can give each flip its margin.
@@ -205,7 +205,7 @@ int main(int argc, char **argv)
             b.F(0x18c) = Uni(r, 0.0f, 20.0f);
             b.F(0x500) = (r.u32() & 7) ? Uni(r, 0.0f, 3000.0f) : 0.0f;     // GetWetArea
             b.F(0x504) = Uni(r, 0.0f, 1.5f);                             // GetLight
-            b.F(0x508) = Uni(r, 0.0f, 2.0f);                             // vf39
+            b.F(0x508) = Uni(r, 0.0f, 2.0f);                             // GetNoise
         }
         // ---- the units that may stand between (s_p44980)
         int nOcc = r.range(0, 3);

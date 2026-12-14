@@ -5,7 +5,7 @@
 //
 // Image: SH3Sim.act.  In game terms: the AI's eyes and guns, shared by ships, coastal defenses and
 // aircraft.  It holds:
-// - detection (Detect, vf30): about once a second (every ~10 s when nothing is within any sensor's
+// - detection (Detect, Scan): about once a second (every ~10 s when nothing is within any sensor's
 //   range) each of the unit's sensors (obj_Sensor: lookout, radar, hydrophone, sonar) tests each
 //   enemy unit against its coverage and the [Visual]/[Radar]/[Hydrophone]/[Sonar] model of
 //   Data/Cfg/Sim.cfg (range fall-off, sensitivity, target height, fog, light, waves, target area,
@@ -13,8 +13,8 @@
 //   random exponential draw against rate * elapsed time decides the detection; other units on the
 //   line of sight block lookouts.  Contacts (CAIPoint) keep position, heading and speed; a contact
 //   no longer detected stays "lost" for [AI detection] "Lost contact time" and is dead-reckoned;
-// - contact sharing (vf31) with idle friendly commanders of the formation or leaders within 20 km;
-// - fire control (vf33): each free gun takes the best visually seen contact by the priority table
+// - contact sharing (ShareContact) with idle friendly commanders of the formation or leaders within 20 km;
+// - fire control (FireControl): each free gun takes the best visually seen contact by the priority table
 //   g_aAIFirePrio, then the smallest turn, then the nearest; it picks the ammunition (AA rounds
 //   with a time fuse against aircraft), adds a random aim point on the target's hull, an aim error
 //   and a fire delay that shrink with the crew skill, and fires bursts within [AI Cannons] /
@@ -172,7 +172,7 @@ void cmdr_AIFight::Activate(CAIPoint *p)
     p->Link((sAutoList **)&m_pE8);
 }
 
-// Copy a contact (another commander's, vf31; the player's warning point, Detect).
+// Copy a contact (another commander's, ShareContact; the player's warning point, Detect).
 // FUNCTION: SH3SIM 0x10016a50
 CAIPoint &CAIPoint::CopyFrom(CAIPoint *src)
 {
@@ -353,7 +353,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             pr = pr / (x + 1.0f);
         }
         if (det->fNoiseFactor != 0)
-            pr = SimClamp(o->vf39() * det->fNoiseFactor, 0.0f, 1.0f) * pr;
+            pr = SimClamp(o->GetNoise() * det->fNoiseFactor, 0.0f, 1.0f) * pr;
         pr = (pr < 1.0f ? pr : 1.0f) - sens;
         if (!(pr <= 0)) {
             seen = true;
@@ -469,7 +469,7 @@ void cmdr_AIFight::ClearPoints()
 // contact missed for less than 3 s keeps its flags, then it is "lost" (0x10) until
 // g_fLostContactTime; a lost contact's speed decays by 0.1545 m/s per second.
 // FUNCTION: SH3SIM 0x10017a30
-void cmdr_AIFight::vf30(float dt)
+void cmdr_AIFight::Scan(float dt)
 {
     m_fSinceScan += dt;
     if (m_fSinceScan >= m_fScanPeriod) {
@@ -555,7 +555,7 @@ void cmdr_AIFight::vf30(float dt)
 // Share the first contact with an idle fight commander of the side: the formation's (same
 // leader), or a leader within 20 km, which is told through slot 32.
 // FUNCTION: SH3SIM 0x10017e80
-void cmdr_AIFight::vf31()
+void cmdr_AIFight::ShareContact()
 {
     if (!m_bDD || !m_pE8)
         return;
@@ -586,7 +586,7 @@ void cmdr_AIFight::vf31()
         p->CopyFrom(m_pE8);
         p->m_nFlags = 0;
         if (ol != lead)
-            ((cmdr_AIFight *)ol)->vf32((int)p);
+            ((cmdr_AIFight *)ol)->ReportContact((int)p);
         return;
     }
 }
@@ -597,13 +597,13 @@ void cmdr_AIFight::ReleaseUnits()
 {
     SSimAutoList *it;
     for (it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next)
-        ((wpn_Cannon *)it->m_nC)->vf28(0);
+        ((wpn_Cannon *)it->m_nC)->SetMode(0);
     while (m_pUnits) {
         wpn_Cannon *g = (wpn_Cannon *)m_pUnits->m_nC;
         g->m_bDropOutOfSector = true;
         g->m_List.Remove();
         g->m_List.Link((sAutoList **)&m_pArmament->m_pWeapons);
-        g->vf28(0);
+        g->SetMode(0);
     }
     for (it = m_pArmament->m_pLights; it; it = (SSimAutoList *)it->next) {
         wpn_Searchlight *l = (wpn_Searchlight *)it->m_nC;
@@ -617,7 +617,7 @@ void cmdr_AIFight::ReleaseUnits()
 void cmdr_AIFight::Assign(wpn_Cannon *g, float yaw, float pitch, float range, float delay)
 {
     g->m_bDropOutOfSector = false;
-    g->vf28(1);
+    g->SetMode(1);
     g->OrderYaw(yaw);
     g->OrderPitch(pitch);
     g->SetTargetPoint(0, 0);
@@ -640,7 +640,7 @@ void cmdr_AIFight::Assign(wpn_Cannon *g, float yaw, float pitch, float range, fl
 // pitch; fire delay: ((1 - skill) + 0.2) * U(0, "Max fire wait") plus the reload delay; bursts of
 // at most 10 rounds.
 // FUNCTION: SH3SIM 0x10018170
-void cmdr_AIFight::vf33()
+void cmdr_AIFight::FireControl()
 {
     SSimAutoList *it, *next;
     for (it = m_pUnits; it; it = next) {
@@ -650,7 +650,7 @@ void cmdr_AIFight::vf33()
             g->m_bDropOutOfSector = true;
             g->m_List.Remove();
             g->m_List.Link((sAutoList **)&m_pArmament->m_pWeapons);
-            g->vf28(0);
+            g->SetMode(0);
         }
     }
     if (!m_bDD)
@@ -694,10 +694,10 @@ void cmdr_AIFight::vf33()
             }
         }
         if (!best) {
-            g->vf28(0);
+            g->SetMode(0);
             continue;
         }
-        g->vf28(1);
+        g->SetMode(1);
         float v[3];                             // one vector for the lead, the depth and the offset
         SimScale(v, &best->m_f8C, best->m_fSpeed);
         g->SetTargetPoint(&best->m_f74, v);
@@ -845,7 +845,7 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
     for (SSimAutoList *it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next) {
         wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
         if (!(g->m_nMode & 2) && g->m_nAmmoStore[7]) {
-            float pitch = g->vf33(dist, range);
+            float pitch = g->ElevationFor(dist, range);
             if (g->CanBear(yaw, pitch)) {
                 Assign(g, yaw, pitch, SimFastSqrt(dist * dist + range * range), delay);
                 return true;
@@ -856,7 +856,7 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
 }
 
 // FUNCTION: SH3SIM 0x10018d00
-void cmdr_AIFight::vf34(float dt)
+void cmdr_AIFight::CountDownTimer(float dt)
 {
     if (m_fF4 != 0.0f) {
         m_fF4 -= dt;

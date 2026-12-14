@@ -103,7 +103,7 @@ public:
     virtual int Init();                                                    // 0x1001ecc0
     virtual void Update(float dt);                                         // 0x1001edb0
     virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x1001ec50
-    virtual float vf39();                                                  // 0x1001eca0
+    virtual float GetNoise();                                                  // 0x1001eca0
 };
 
 class amun_BoldClass : public CRuntimeProps
@@ -185,7 +185,7 @@ float amun_Bold::GetWetArea(float *dir, float lo, float hi)
 
 // The unit's radiated noise as hydrophones hear it (slot 39; never exactly 0).
 // FUNCTION: SH3SIM 0x1001eca0
-float amun_Bold::vf39()
+float amun_Bold::GetNoise()
 {
     return SimMax(m_fNoise, 1e-6f);
 }

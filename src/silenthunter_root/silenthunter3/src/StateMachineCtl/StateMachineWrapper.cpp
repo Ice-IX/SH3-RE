@@ -44,13 +44,13 @@ public:
     CDummyGeometry() : sGeometry(0) {}
 };
 
-// Console interfaces (GameConsole, Message(0x3918B496)); names reconstructed.
+// Console interfaces (GameConsole, Message(0x3918B496)); names reconstructed (IConsole slot 1 as Mission/GameConsole.h).
 class IConsoleCmd;
 class IConsole
 {
 public:
     virtual void vf00() = 0;
-    virtual void vf01() = 0;
+    virtual void GetBuffer() = 0;
     virtual void Register(char *name, IConsoleCmd *cmd) = 0;
     virtual void Unregister(char *name, IConsoleCmd *cmd) = 0;
 };
@@ -418,9 +418,9 @@ CConsoleInit g_ConsoleInit;
 // FUNCTION: STATEMACHINECTL 0x10003fe0
 // ?IsKindOf@StateMachineClassInst
 // FUNCTION: STATEMACHINECTL 0x10004060
-// ?vf01@IInit
+// ?Deinit@IInit
 // FUNCTION: STATEMACHINECTL 0x10004070
-// ?vf02@IInit
+// ?OnRelease@IInit
 // FUNCTION: STATEMACHINECTL 0x10004080
 // ?Uninit@CConsoleInit
 // FUNCTION: STATEMACHINECTL 0x100040b0

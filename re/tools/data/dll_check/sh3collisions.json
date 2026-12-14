@@ -893,7 +893,7 @@
 "?GetType@?$TColCreator@VCSaveDamageMessage@@$0FD@@@UAEGXZ"
 ],
 "10015b60": [
-"?vf03@?$TColCreator@VCDamageMessage@@$0EK@@@UAEXXZ"
+"?OnUnRegister@?$TColCreator@VCDamageMessage@@$0EK@@@UAEXXZ"
 ],
 "10015b70": [
 "??_G?$TColCreator@VCDamageMessage@@$0EK@@@UAEPAXI@Z"

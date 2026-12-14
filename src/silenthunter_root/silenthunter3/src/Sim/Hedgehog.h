@@ -55,7 +55,7 @@ public:
     virtual int Init();                                                    // 0x1000f970
     virtual void Update(float dt);                                         // 0x1000fe20
     virtual void CreateNet();                                              // 0x1000f930
-    virtual bool vf26();                                                   // 26 0x1000fab0  load the spigots
+    virtual bool LoadSpigots();                                                   // 26 0x1000fab0  load the spigots
     virtual void Fire(int n, float a, float b);                                     // 27 0x1000fda0
 };
 

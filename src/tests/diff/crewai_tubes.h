@@ -1,6 +1,6 @@
 // crewai_tubes.h - the torpedo system of the x_crewai tests: a real SH3Sim wpn_SubTorpedoSys of the build under
-// test (a zeroed buffer with SH3Sim's vftable, so slot +0x84, CTubeSystem::Solve, is that build's vf33) with the
-// fields sh3.exe's CTDC view reads (MisEvTrigObj.h: tubes +0xac, count +0xb0) and the ones vf33 reads (the boat's
+// test (a zeroed buffer with SH3Sim's vftable, so slot +0x84, CTubeSystem::Solve, is that build's SolveTDC) with the
+// fields sh3.exe's CTDC view reads (MisEvTrigObj.h: tubes +0xac, count +0xb0) and the ones SolveTDC reads (the boat's
 // velocity through m_Link.m_pTarget +0x84 -> +0x2a0, the launch points +0x134 / +0x138, the eject time +0x144;
 // as img_cases.py's TDC cases).  Byte offsets only, no game header.
 #ifndef CREWAI_TUBES_H

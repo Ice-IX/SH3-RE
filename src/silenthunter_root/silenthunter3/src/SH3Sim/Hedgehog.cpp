@@ -107,7 +107,7 @@ int wpn_Hedgehog::Init()
     if (m_nBombProto && m_nLaunches > 0) {
         STAB_DO(if (((sObject *)m_nBombProto)->geometry) ((sObject *)m_nBombProto)->geometry->minRenderDim = 1.0f) STAB_ORIG(((sObject *)m_nBombProto)->geometry->minRenderDim = 1.0f)   // SIM-115: no geometry
         SimForAllCtls((sObject *)m_nBombProto, SimStopCtls, 0, 0, true);
-        vf26();
+        LoadSpigots();
     }
     running = false;
     return 0;
@@ -134,7 +134,7 @@ inline sObject *SimHedgeClone(sObject *a, sObject *parent)
 // each pair's two charges side by side, set to the elevation that reaches its point at the
 // launch speed m_fLaunchSpeed (45 degrees when out of reach) and turned towards it.
 // FUNCTION: SH3SIM 0x1000fab0
-bool wpn_Hedgehog::vf26()
+bool wpn_Hedgehog::LoadSpigots()
 {
     if (!m_nBombProto || m_nLaunches <= 0)
         return false;
@@ -211,7 +211,7 @@ void wpn_Hedgehog::Update(float dt)
             if (!(*(float *)&m_nReloadLeft <= 0))
                 return;
             *(float *)&m_nReloadLeft = 0;
-            if (vf26()) {
+            if (LoadSpigots()) {
                 m_fSalvoWait -= m_fReloadTime;
                 return;
             }
@@ -326,7 +326,7 @@ int CSimHedgehogNet::OnNetMessage(CSimMsg *msg)
             w->Update(w->m_fRippleTimer);
         if (*(float *)&w->m_nReloadLeft != 0.0f) {
             w->m_nReloadLeft = 0;
-            w->vf26();
+            w->LoadSpigots();
         }
         *(int *)&w->m_fSalvosOrdered = 1;
         w->running = true;

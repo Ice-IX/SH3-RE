@@ -540,7 +540,7 @@ void ImpulseBetween(CSimUnit *a, CSimUnit *b, float rebound, float *pa, float *p
         // on x86 (a float returned in st(0) would otherwise stay unrounded); not needed on x64.
         float k[1];
         float &tl = k[0];
-        volatile float j = -((rebound + 1.0f) * a->vf27(n, pa, (float *)b, pb) * vn);
+        volatile float j = -((rebound + 1.0f) * a->GetPairImpulseFactor(n, pa, (float *)b, pb) * vn);
         float imp[3], t[3];
         imp[0] = n[0] * j;
         imp[1] = n[1] * j;
@@ -552,7 +552,7 @@ void ImpulseBetween(CSimUnit *a, CSimUnit *b, float rebound, float *pa, float *p
         t[1] = vb[1] - va[1];
         t[2] = vb[2] - va[2];
         tl = Normalize(t, t);
-        tl = a->vf27(t, pa, (float *)b, pb) * tl;
+        tl = a->GetPairImpulseFactor(t, pa, (float *)b, pb) * tl;
         float f = j * 0.4f;
         tl *= 0.1f;
         if (f > tl)

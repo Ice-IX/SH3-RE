@@ -7,9 +7,9 @@
 // Sim/Hydro.h, SH3Sim/Submarine.cpp, Sim/Torpedo.h, Sim/Amun.h) and the image's own vftable at +0, set up as the
 // Init members would (obj_Hydro::Init, unit_Ship::Init, SShip300::Init, SAirWing::Attach, unit_Submarine::Init,
 // amun_Torpedo::Init: the same formulas, computed here once, so both builds start from the same bits).  Orders go
-// through the units' virtual entry points (Message 0 rudder, vf41 propeller order, vf43 ordered depth); each step
-// is the virtual Update (slot 23): obj_Hydro::Update -> CSimUnitBase::Update -> vf35 (obj_Hydro / unit_Ship /
-// unit_Submarine: hydro forces, vf42 engines, SAirWing::Act rudders and planes, tanks, depth keeping) -> the
+// through the units' virtual entry points (Message 0 rudder, OrderPropeller, OrderDepth); each step
+// is the virtual Update (slot 23): obj_Hydro::Update -> CSimUnitBase::Update -> ComputeForces (obj_Hydro / unit_Ship /
+// unit_Submarine: hydro forces, UpdateEngines, SAirWing::Act rudders and planes, tanks, depth keeping) -> the
 // integrator -> ToTarget -> FromScene into the game record; amun_Torpedo::Update for the torpedo.
 //
 // The engine objects are the driver's: a CGameSim (+0xC4 scene -> +0x2240 world root with the floating origin,
@@ -178,7 +178,7 @@ static void CallRudder(void *obj, float a)
     ((FnMsg)Slot(obj, 3))(obj, 0, 0, u, 0);
 }
 static void CallOrder(void *obj, float o) { DrvFpu(); ((FnVf41)Slot(obj, 41))(obj, 0, o, -1); }
-static float g_dive;   // the second argument of vf43
+static float g_dive;   // the second argument of OrderDepth
 static void CallDepth(void *obj, float d) { DrvFpu(); ((FnVf43)Slot(obj, 43))(obj, 0, d, g_dive != 0); }
 
 // ---------------------------------------------------------------- the units
@@ -191,7 +191,7 @@ struct Spec {
     float rudder;           // rudder order (deg)
     int steady;             // shafts start at the ordered rate
     float depth0, depth1;   // submarine: start keel depth (m, 0 surfaced) and the ordered depth (0 none); torpedo: start / run depth (m)
-    int fast;               // vf43's fast dive
+    int fast;               // OrderDepth's fast dive
     float gyro;             // torpedo: the gyro angle (deg)
     float heave, roll;      // hydro body: start offset (m) above the waterline, roll (deg)
 };

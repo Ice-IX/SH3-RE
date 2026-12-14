@@ -72,7 +72,7 @@ static char g_StartDir[256];   // 0x543b10, the first byte of sh3.exe's .bss (th
 CActLoader::CActLoader()
 {
     m_count = 0;
-    IManagerInit::GetInitManager()->vf01(0xc7e74714);
+    IManagerInit::GetInitManager()->InitGroup(0xc7e74714);
     getcwd(g_StartDir, 256);
     for (unsigned i = 0; i < 2; i++) {
         if (*g_ActDirs[i]) chdir(g_ActDirs[i]);
@@ -90,12 +90,12 @@ CActLoader::CActLoader()
         }
         if (*g_ActDirs[i]) chdir(g_StartDir);
     }
-    IManagerInit::GetInitManager()->vf01(0x544533b4);
+    IManagerInit::GetInitManager()->InitGroup(0x544533b4);
 }
 // What the loader does: every *.act file (a plain DLL; the plugins register their runtime
 // classes from DllMain / static constructors) is loaded with LoadLibrary and stays loaded for
-// the game's lifetime; nothing calls FreeLibrary.  The two vf01 calls around the scan (and the
-// vf02 calls in the destructor) bracket it for the engine's init manager; the two hashes are
+// the game's lifetime; nothing calls FreeLibrary.  The two InitGroup calls around the scan (and the
+// DeinitGroup calls in the destructor) bracket it for the engine's init manager; the two hashes are
 // ids whose meaning is not known.  Note (as in the original): m_count / m_modules are
 // overwritten per directory, so with plugins in both directories the first array is lost.
 
@@ -305,8 +305,8 @@ void CGameInput::PutChar(int c)
 // FUNCTION: SH3 0x00401650
 CActLoader::~CActLoader()
 {
-    IManagerInit::GetInitManager()->vf02(0x544533b4);
+    IManagerInit::GetInitManager()->DeinitGroup(0x544533b4);
     if (m_count)
         EngFree(m_modules);
-    IManagerInit::GetInitManager()->vf02(0xc7e74714);
+    IManagerInit::GetInitManager()->DeinitGroup(0xc7e74714);
 }

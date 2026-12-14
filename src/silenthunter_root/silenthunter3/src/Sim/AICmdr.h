@@ -34,7 +34,7 @@ class wpn_Cannon;
 // and unit_CostalDefense's (+0x178).  The attached weapons and sensors register in it.
 struct SSimArmament
 {
-    int           m_nLight;                 // +0x00  (float) an extra light on the unit, added by unit_Ship::GetLight and fading (vf35)
+    int           m_nLight;                 // +0x00  (float) an extra light on the unit, added by unit_Ship::GetLight and fading (ComputeForces)
     SSimAutoList *m_pWeapons;               // +0x04  the guns (m_nC: a wpn_Cannon)
     SSimAutoList *m_pLights;                // +0x08  the searchlights (m_nC: a wpn_Searchlight)
     obj_Sensor   *m_apSensors[4];           // +0x0C
@@ -135,7 +135,7 @@ public:
     CAIPoint(sAutoList **list);
     virtual ~CAIPoint() { Reset(); }
     void Reset();
-    inline void Clear()                                             // Reset's body (inlined in cmdr_AIFight::vf30)
+    inline void Clear()                                             // Reset's body (inlined in cmdr_AIFight::Scan)
     {
         m_nC = 0;
         m_n10 = 0;
@@ -162,7 +162,7 @@ public:
     float         m_fTerrainHeight;         // +0xC0  -500; the terrain height under the unit (m, negative: sea floor)
     int           m_nC4;
     double        m_dHostile;               // +0xC8  seconds left (a neutral's attacker counts as hostile meanwhile)
-    int           m_nAttackers;             // +0xD0  the number of ships attacking this unit (cmdr_AIShip::vf35)
+    int           m_nAttackers;             // +0xD0  the number of ships attacking this unit (cmdr_AIShip::ChooseTarget)
     int           m_nD4;
 
     cmdr_AIUnit(sRuntimeInstance **list, sObject *owner);                  // 0x1001de30
@@ -230,10 +230,10 @@ public:
         cmdr_AIUnit::Update(dt);
         if (running) {
             m_bDD = false;
-            vf30(dt);
-            vf31();
-            vf33();
-            vf34(dt);
+            Scan(dt);
+            ShareContact();
+            FireControl();
+            CountDownTimer(dt);
         }
     }
     virtual void CreateNet();                                              // 0x10016b80
@@ -245,11 +245,11 @@ public:
         return m_pEC;
     }
     virtual void ClearPoints();                                            // 29 0x100179d0
-    virtual void vf30(float dt);                                           // 30 0x10017a30
-    virtual void vf31();                                                   // 31 0x10017e80
-    virtual bool vf32(int) { return true; }                                // 32 (0x10001020)
-    virtual void vf33();                                                   // 33 0x10018170
-    virtual void vf34(float dt);                                           // 34 0x10018d00
+    virtual void Scan(float dt);                                           // 30 0x10017a30
+    virtual void ShareContact();                                                   // 31 0x10017e80
+    virtual bool ReportContact(int) { return true; }                                // 32 (0x10001020)
+    virtual void FireControl();                                                   // 33 0x10018170
+    virtual void CountDownTimer(float dt);                                           // 34 0x10018d00
 
     void ReleaseUnits();                              // 0x10018010
     void Detect(CAIPoint *p, cmdr_AIUnit *u, float t);                     // 0x10016d40 (our name)
@@ -297,7 +297,7 @@ public:
     int           m_nShip;                  // +0xF8  the ship (CSimUnit) commanded
     int           m_nTargetPoint;           // +0xFC  the chosen target contact (CAIPoint *)
     CSimCountLink m_Target;                 // +0x100 the target unit, counted as one attacker of it
-    int           m_nTorpedoSeen;           // +0x148 the incoming torpedo spotted last (vf30); nonzero: evading
+    int           m_nTorpedoSeen;           // +0x148 the incoming torpedo spotted last (Scan); nonzero: evading
     sVirtual     *m_pOrders;                // +0x14C  owned; the order list (CAIShipOrder, AIShip.cpp)
     SSimAutoList  m_List2;                  // +0x150  m_nC: this; the entry in the followed group's members
     sVirtual     *m_pLedGroups;             // +0x160  owned; the groups this ship leads (CAIShipGroup)
@@ -306,7 +306,7 @@ public:
     float         m_fStationSide, m_f170, m_fStationAlong; // +0x16C  the station offset to the formation leader (side, -, along the course)
     float         m_fHeadingX, m_fHeadingY, m_fHeadingZ; // +0x178  the ship's heading vector
     int           m_n184;                   // +0x184
-    union { int m_n188; float m_fNextVf39; }; // +0x188  the time to the next vf39
+    union { int m_n188; float m_fNextDamageCheck; }; // +0x188  the time to the next CheckDamage
     int           m_n18C, m_n190;           // +0x18C
     int           m_n194;
 
@@ -325,13 +325,13 @@ public:
     virtual void LeaveFormation();                                         // 27 0x10019df0
     virtual CAIPoint *NewPoint();                                          // 28 0x1001a220
     virtual void ClearPoints();                                            // 29 0x1001a420
-    virtual void vf30(float dt);                                           // 30 0x1001a490
-    virtual bool vf32(int);                                                // 32 0x1001aae0
-    virtual void vf35();                                                   // 35 0x1001a2b0
-    virtual void vf36(float dt);                                           // 36 0x1001a830
-    virtual void vf37(float dt);                                           // 37 0x1001cab0
-    virtual void vf38();                                                   // 38 0x1001d110
-    virtual void vf39();                                                   // 39 0x1001da20
+    virtual void Scan(float dt);                                           // 30 0x1001a490
+    virtual bool ReportContact(int);                                                // 32 0x1001aae0
+    virtual void ChooseTarget();                                                   // 35 0x1001a2b0
+    virtual void RunGroups(float dt);                                           // 36 0x1001a830
+    virtual void Navigate(float dt);                                           // 37 0x1001cab0
+    virtual void AvoidCollisions();                                                   // 38 0x1001d110
+    virtual void CheckDamage();                                                   // 39 0x1001da20
     void ReshiftWaypoints();                                               // AI-01 (new)
 
     void Unfollow();                                                       // 0x100190d0 (our name)

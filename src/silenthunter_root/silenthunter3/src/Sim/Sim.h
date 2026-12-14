@@ -281,7 +281,7 @@ void SimUpdateMatrices(sObject *obj, int flags, bool act);
 struct SSimAutoList : public sAutoList
 {
     union { int m_nC; CSimController *m_pCtl; };    // +0x0C  the member (a unit list: its controller)
-    SSimAutoList() : sAutoList(0) { m_nC = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nC = c; }   // (cmdr_AIShip::vf32's role lists)
+    SSimAutoList() : sAutoList(0) { m_nC = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nC = c; }   // (cmdr_AIShip::ReportContact's role lists)
 };
 
 // Clear a link: detach from the target and notify the owner (CSimLink's inline pattern; AICmdr.h and

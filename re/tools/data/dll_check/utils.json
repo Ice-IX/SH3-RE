@@ -32,7 +32,7 @@
 "??_GCIniFile@@UAEPAXI@Z"
 ],
 "10001a60": [
-"?vf01@IInit@@UAE_NXZ"
+"?Deinit@IInit@@UAE_NXZ"
 ],
 "10001ac0": [
 "?what@logic_error@std@@UBEPBDXZ"
@@ -56,13 +56,13 @@
 "??0length_error@std@@QAE@ABV01@@Z"
 ],
 "100023c0": [
-"?vf01@CManagerInit@@UAE_NI@Z"
+"?InitGroup@CManagerInit@@UAE_NI@Z"
 ],
 "10002490": [
-"?vf02@CManagerInit@@UAE_NI@Z"
+"?DeinitGroup@CManagerInit@@UAE_NI@Z"
 ],
 "10002500": [
-"?vf03@CManagerInit@@UAEX_N@Z"
+"?Clear@CManagerInit@@UAEX_N@Z"
 ],
 "10002690": [
 "?Register@CManagerInit@@UAE_NPAVIInit@@IH@Z"
@@ -137,7 +137,7 @@
 "?GetCompr@CTimeComprManager@@UAEMH@Z"
 ],
 "10006500": [
-"?vf06@CTimeComprManager@@UAEXHM@Z"
+"?DoCommand@CTimeComprManager@@UAEXHM@Z"
 ],
 "10006620": [
 "?SetTimeCompr@CTimeComprManager@@UAEXHM@Z"
@@ -146,7 +146,7 @@
 "?IsLimited@CTimeComprManager@@UAEHXZ"
 ],
 "100066a0": [
-"?vf09@CTimeComprManager@@UAEXH@Z"
+"?SetFrameTime@CTimeComprManager@@UAEXH@Z"
 ],
 "100066b0": [
 "?GetFrameTime@CTimeComprManager@@UAEMXZ"
@@ -161,7 +161,7 @@
 "?Serialize@CTimeComprManager@@UAEXPAUCMsgStream@MsgNet@@@Z"
 ],
 "10006930": [
-"?vf11@CTimeComprManager@@UAEXXZ"
+"?EndFrame@CTimeComprManager@@UAEXXZ"
 ],
 "10006af0": [
 "?GetObjectType@CTimeComprManager@@UAEGXZ"
@@ -179,14 +179,14 @@
 "??_ECTimeComprManager@@WCE@AEPAXI@Z"
 ],
 "10006b40": [
-"?vf13@CTimeComprManager@@UAEXH@Z"
+"?RemoveListener@CTimeComprManager@@UAEXH@Z"
 ],
 "10006be0": [
 "??_ECTimeComprManager@@UAEPAXI@Z",
 "??_GCTimeComprManager@@UAEPAXI@Z"
 ],
 "10006c00": [
-"?vf12@CTimeComprManager@@UAEXH@Z"
+"?AddListener@CTimeComprManager@@UAEXH@Z"
 ],
 "10006c40": [
 "?Trace@@YAXPBDZZ",

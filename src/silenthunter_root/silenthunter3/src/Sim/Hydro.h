@@ -86,9 +86,9 @@ public:
     // returned in st(0) would otherwise stay unrounded); not needed on x64.
     __declspec(noinline) virtual void Update(float dt);
     virtual void CreateNet();                                              // 0x10005180
-    virtual void vf32(sObject **parts, int n);                             // 0x100061a0  break up into n floating pieces (sObject *[n])
-    virtual void vf35(float);                         // 0x10005b00 (unit_Ship::vf35 calls it)  gravity, buoyancy, drag
-    virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 40 0x100063c0 (debug text)
+    virtual void BreakUp(sObject **parts, int n);                             // 0x100061a0  break up into n floating pieces (sObject *[n])
+    virtual void ComputeForces(float);                         // 0x10005b00 (unit_Ship::ComputeForces calls it)  gravity, buoyancy, drag
+    virtual void DrawDebugText(sCamera *cam, int x, int y, char *buf);            // 40 0x100063c0 (debug text)
 };
 
 // The runtime class of obj_Hydro (ctor 0x100047c0); unit_ShipClass derives
@@ -148,7 +148,7 @@ struct SShipRec                             // 0x20 bytes
     bool      m_bDeclutched;                // +0x1C  declutched (skipped by "all propellers" orders)
 };
 
-// unit_Ship: a floating unit with propellers, rudders and an engine (OrderPropeller/vf42); base of the
+// unit_Ship: a floating unit with propellers, rudders and an engine (OrderPropeller/UpdateEngines); base of the
 // submarine and the airplane.  Member meanings are mostly unknown (our names by offset).
 // vftable 0x10034590 (43 slots), 0x348 bytes.
 // unit_Ship's second base (+0x2B8, constructed before unit_Ship's vptr is stored) is the unit's armament
@@ -163,7 +163,7 @@ public:
     int       m_nThrust, m_nMaxForce;       // +0x328  (floats) this step's total thrust (N); "max_force" (documented as tons, but Init computes value x mass x 9.81 / propellers: the thrust cap per propeller, N)
     SSimAutoList *m_pRacks, *m_pKGuns, *m_pHedgehogs;   // +0x330  the ship's depth-charge racks, K-guns and hedgehogs
                                             //         (their m_List; m_nC the weapon)
-    float     m_fRefPower;                  // +0x33C  reference power for vf39 (W; default 2,238,000 = 3000 hp)
+    float     m_fRefPower;                  // +0x33C  reference power for GetNoise (W; default 2,238,000 = 3000 hp)
     int       m_n340, m_n344;               // +0x340  controllers found in Init (classes 0x2FF3EF98 on the target, 0x37C60C06 of the game; roles unknown)
 
     unit_Ship(sRuntimeInstance **list, sObject *owner);                    // 0x10006bc0
@@ -177,13 +177,13 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10006f00
     virtual int Init();                                                    // 0x10007450
     virtual void CreateNet();                                              // 0x10006f10
-    virtual void vf35(float);                                              // 0x10008070
+    virtual void ComputeForces(float);                                              // 0x10008070
     virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x100071d0
     virtual float GetLight(float *dir);                                    // 38 0x100071b0
-    virtual float vf39();                              // 0x100072f0 (unit_Submarine::vf39 calls it)
-    virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 0x100081a0
+    virtual float GetNoise();                              // 0x100072f0 (unit_Submarine::GetNoise calls it)
+    virtual void DrawDebugText(sCamera *cam, int x, int y, char *buf);            // 0x100081a0
     virtual int OrderPropeller(float order, int prop);                               // 41 0x10007c10 (a propeller order: 0, 1 bad index, 2 engine stopped; ret 8)
-    virtual void vf42(float dt);                                           // 42 0x10007d80 (called by vf35 with dt)
+    virtual void UpdateEngines(float dt);                                           // 42 0x10007d80 (called by ComputeForces with dt)
 };
 
 // The runtime class of unit_Ship (ctor 0x10006800); unit_AirplaneClass

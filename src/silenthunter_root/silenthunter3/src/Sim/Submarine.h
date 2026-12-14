@@ -102,7 +102,7 @@ struct SSub478
 //   +0x478 compressed air: volume, max pressure (205 atm), pressure, bottle flow
 //   +0x488 compressor: -> damage, (205), rate
 //   +0x49C the hull part's controller, +0x4A0 six further hull parts (wet area, impulses)
-//   +0x4B8 extra noise added to vf39 (the noise the enemy's hydrophones hear) unless +0x4BC is
+//   +0x4B8 extra noise added to GetNoise (the noise the enemy's hydrophones hear) unless +0x4BC is
 //          set (message 0x900FDE93); AIHumanSub.cpp sets it from the hydrophone sensitivity
 // Pressure: 1 + depth x 0.09677637 atm (10.33 m of sea water per atmosphere).
 // vftable 0x10034988 (45 slots), 0x4c0 bytes.
@@ -234,13 +234,13 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x100091f0
     virtual int Init();                                                    // 0x10009230
     virtual void CreateNet();                                              // 0x10009200
-    virtual void vf35(float);                                              // 0x1000ad20
+    virtual void ComputeForces(float);                                              // 0x1000ad20
     virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x10009b20
-    virtual float vf39();                                                  // 0x10009d50
-    virtual void vf40(sCamera *cam, int x, int y, char *buf);            // 0x1000b450
-    virtual void vf42(float dt);                                           // 0x10009f20
-    virtual void vf43(float depth, bool on);                               // 43 0x1000abb0 (the ordered depth)
-    virtual void vf44(bool charge);                                        // 44 0x10009e00
+    virtual float GetNoise();                                                  // 0x10009d50
+    virtual void DrawDebugText(sCamera *cam, int x, int y, char *buf);            // 0x1000b450
+    virtual void UpdateEngines(float dt);                                           // 0x10009f20
+    virtual void OrderDepth(float depth, bool on);                               // 43 0x1000abb0 (the ordered depth)
+    virtual void SetChargeMode(bool charge);                                        // 44 0x10009e00
 
     void SetEngines(SShip300 *e);                                          // 0x10009d70   // our name
     float Vent(SSub41C *t, float p, float dt);                             // 0x1000a830   // our name

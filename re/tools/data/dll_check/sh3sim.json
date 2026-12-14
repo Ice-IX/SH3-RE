@@ -192,13 +192,13 @@
 "?Init@unit_Airplane@@UAEHXZ"
 ],
 "10003990": [
-"?vf35@unit_Airplane@@UAEXM@Z"
+"?ComputeForces@unit_Airplane@@UAEXM@Z"
 ],
 "10003f80": [
 "?Message@unit_Airplane@@UAEHHII@Z"
 ],
 "100040a0": [
-"?vf40@unit_Airplane@@UAEXPAUsCamera@@HHPAD@Z"
+"?DrawDebugText@unit_Airplane@@UAEXPAUsCamera@@HHPAD@Z"
 ],
 "100041f0": [
 "??_ECSimHydroNet@@WEA@AEPAXI@Z"
@@ -324,16 +324,16 @@
 "?Update@obj_Hydro@@UAEXM@Z"
 ],
 "10005b00": [
-"?vf35@obj_Hydro@@UAEXM@Z"
+"?ComputeForces@obj_Hydro@@UAEXM@Z"
 ],
 "10006160": [
 "?Destroy@obj_Hydro@@UAEX_N@Z"
 ],
 "100061a0": [
-"?vf32@obj_Hydro@@UAEXPAPAUsObject@@H@Z"
+"?BreakUp@obj_Hydro@@UAEXPAPAUsObject@@H@Z"
 ],
 "100063c0": [
-"?vf40@obj_Hydro@@UAEXPAUsCamera@@HHPAD@Z"
+"?DrawDebugText@obj_Hydro@@UAEXPAUsCamera@@HHPAD@Z"
 ],
 "10006570": [
 "?IsKindOf@CSimAttached@@UAE_NI@Z"
@@ -381,7 +381,7 @@
 "?GetWetArea@unit_Ship@@UAEMPAMMM@Z"
 ],
 "100072f0": [
-"?vf39@unit_Ship@@UAEMXZ"
+"?GetNoise@unit_Ship@@UAEMXZ"
 ],
 "10007450": [
 "?Init@unit_Ship@@UAEHXZ"
@@ -390,16 +390,16 @@
 "?OrderPropeller@unit_Ship@@UAEHMH@Z"
 ],
 "10007d80": [
-"?vf42@unit_Ship@@UAEXM@Z"
+"?UpdateEngines@unit_Ship@@UAEXM@Z"
 ],
 "10008070": [
-"?vf35@unit_Ship@@UAEXM@Z"
+"?ComputeForces@unit_Ship@@UAEXM@Z"
 ],
 "100080e0": [
 "?Message@unit_Ship@@UAEHHII@Z"
 ],
 "100081a0": [
-"?vf40@unit_Ship@@UAEXPAUsCamera@@HHPAD@Z"
+"?DrawDebugText@unit_Ship@@UAEXPAUsCamera@@HHPAD@Z"
 ],
 "100083d0": [
 "??_ECSimShipNet@@WEA@AEPAXI@Z"
@@ -454,25 +454,25 @@
 "?GetWetArea@unit_Submarine@@UAEMPAMMM@Z"
 ],
 "10009d50": [
-"?vf39@unit_Submarine@@UAEMXZ"
+"?GetNoise@unit_Submarine@@UAEMXZ"
 ],
 "10009e00": [
-"?vf44@unit_Submarine@@UAEX_N@Z"
+"?SetChargeMode@unit_Submarine@@UAEX_N@Z"
 ],
 "10009f20": [
-"?vf42@unit_Submarine@@UAEXM@Z"
+"?UpdateEngines@unit_Submarine@@UAEXM@Z"
 ],
 "1000abb0": [
-"?vf43@unit_Submarine@@UAEXM_N@Z"
+"?OrderDepth@unit_Submarine@@UAEXM_N@Z"
 ],
 "1000ad20": [
-"?vf35@unit_Submarine@@UAEXM@Z"
+"?ComputeForces@unit_Submarine@@UAEXM@Z"
 ],
 "1000b370": [
 "?Message@unit_Submarine@@UAEHHII@Z"
 ],
 "1000b450": [
-"?vf40@unit_Submarine@@UAEXPAUsCamera@@HHPAD@Z"
+"?DrawDebugText@unit_Submarine@@UAEXPAUsCamera@@HHPAD@Z"
 ],
 "1000ba50": [
 "??_ECSimSubNet@@WEA@AEPAXI@Z"
@@ -584,13 +584,13 @@
 "?OrderPitch@wpn_Cannon@@UAEHM@Z"
 ],
 "1000d6c0": [
-"?vf33@wpn_Cannon@@UAEMMM@Z"
+"?ElevationFor@wpn_Cannon@@UAEMMM@Z"
 ],
 "1000d9b0": [
-"?vf34@wpn_Cannon@@UAEMM@Z"
+"?RangeAt@wpn_Cannon@@UAEMM@Z"
 ],
 "1000db40": [
-"?vf28@wpn_Cannon@@UAEHH@Z"
+"?SetMode@wpn_Cannon@@UAEHH@Z"
 ],
 "1000dc10": [
 "?SelectAmmo@wpn_Cannon@@UAEHH@Z"
@@ -687,7 +687,7 @@
 "?Init@wpn_Hedgehog@@UAEHXZ"
 ],
 "1000fab0": [
-"?vf26@wpn_Hedgehog@@UAE_NXZ"
+"?LoadSpigots@wpn_Hedgehog@@UAE_NXZ"
 ],
 "1000fda0": [
 "?Fire@wpn_Hedgehog@@UAEXHMM@Z"
@@ -804,31 +804,31 @@
 "?Init@wpn_SubTorpedoSys@@UAEHXZ"
 ],
 "10012660": [
-"?vf26@wpn_SubTorpedoSys@@UAEHHH@Z"
+"?StartTransfer@wpn_SubTorpedoSys@@UAEHHH@Z"
 ],
 "10012770": [
-"?vf27@wpn_SubTorpedoSys@@UAEHHH@Z"
+"?StopTransfer@wpn_SubTorpedoSys@@UAEHHH@Z"
 ],
 "10012900": [
-"?vf34@wpn_SubTorpedoSys@@UAEXPAUSTorpTube@@H@Z"
+"?SetTubeTorpedo@wpn_SubTorpedoSys@@UAEXPAUSTorpTube@@H@Z"
 ],
 "10012950": [
-"?vf28@wpn_SubTorpedoSys@@UAEHH_N@Z"
+"?SetTubeDoor@wpn_SubTorpedoSys@@UAEHH_N@Z"
 ],
 "10012af0": [
-"?vf29@wpn_SubTorpedoSys@@UAEX_N@Z"
+"?SetAutoReload@wpn_SubTorpedoSys@@UAEX_N@Z"
 ],
 "10012b10": [
-"?vf30@wpn_SubTorpedoSys@@UAEHHH@Z"
+"?ReloadTube@wpn_SubTorpedoSys@@UAEHHH@Z"
 ],
 "10012c40": [
-"?vf31@wpn_SubTorpedoSys@@UAEHH@Z"
+"?UnloadTube@wpn_SubTorpedoSys@@UAEHH@Z"
 ],
 "10012e10": [
-"?vf32@wpn_SubTorpedoSys@@UAEHH_N@Z"
+"?FireTube@wpn_SubTorpedoSys@@UAEHH_N@Z"
 ],
 "10013000": [
-"?vf33@wpn_SubTorpedoSys@@UAEXXZ"
+"?SolveTDC@wpn_SubTorpedoSys@@UAEXXZ"
 ],
 "10013a00": [
 "?Update@wpn_SubTorpedoSys@@UAEXM@Z"
@@ -860,7 +860,7 @@
 "?CanBear@obj_Turret@@UAE_NMM@Z"
 ],
 "100151e0": [
-"?vf27@obj_Turret@@UAE_NXZ"
+"?IsAimInSector@obj_Turret@@UAE_NXZ"
 ],
 "100152c0": [
 "?Update@obj_Turret@@UAEXM@Z"
@@ -901,10 +901,10 @@
 "?Init@cmdr_AIAirplane@@UAEHXZ"
 ],
 "10015a00": [
-"?vf37@cmdr_AIAirplane@@UAEXM@Z"
+"?Navigate@cmdr_AIAirplane@@UAEXM@Z"
 ],
 "10016170": [
-"?vf39@cmdr_AIAirplane@@UAEXXZ"
+"?CheckDamage@cmdr_AIAirplane@@UAEXXZ"
 ],
 "10016320": [
 "?NewPoint@cmdr_AIFight@@UAEPAVCAIPoint@@XZ"
@@ -980,16 +980,16 @@
 "?ClearPoints@cmdr_AIFight@@UAEXXZ"
 ],
 "10017a30": [
-"?vf30@cmdr_AIFight@@UAEXM@Z"
+"?Scan@cmdr_AIFight@@UAEXM@Z"
 ],
 "10017e80": [
-"?vf31@cmdr_AIFight@@UAEXXZ"
+"?ShareContact@cmdr_AIFight@@UAEXXZ"
 ],
 "10018170": [
-"?vf33@cmdr_AIFight@@UAEXXZ"
+"?FireControl@cmdr_AIFight@@UAEXXZ"
 ],
 "10018d00": [
-"?vf34@cmdr_AIFight@@UAEXM@Z"
+"?CountDownTimer@cmdr_AIFight@@UAEXM@Z"
 ],
 "10018d40": [
 "?IsKindOf@cmdr_AIHumanSub@@UAE_NI@Z"
@@ -1078,28 +1078,28 @@
 "?NewPoint@cmdr_AIShip@@UAEPAVCAIPoint@@XZ"
 ],
 "1001a2b0": [
-"?vf35@cmdr_AIShip@@UAEXXZ"
+"?ChooseTarget@cmdr_AIShip@@UAEXXZ"
 ],
 "1001a420": [
 "?ClearPoints@cmdr_AIShip@@UAEXXZ"
 ],
 "1001a490": [
-"?vf30@cmdr_AIShip@@UAEXM@Z"
+"?Scan@cmdr_AIShip@@UAEXM@Z"
 ],
 "1001a830": [
-"?vf36@cmdr_AIShip@@UAEXM@Z"
+"?RunGroups@cmdr_AIShip@@UAEXM@Z"
 ],
 "1001aae0": [
-"?vf32@cmdr_AIShip@@UAE_NH@Z"
+"?ReportContact@cmdr_AIShip@@UAE_NH@Z"
 ],
 "1001cab0": [
-"?vf37@cmdr_AIShip@@UAEXM@Z"
+"?Navigate@cmdr_AIShip@@UAEXM@Z"
 ],
 "1001d110": [
-"?vf38@cmdr_AIShip@@UAEXXZ"
+"?AvoidCollisions@cmdr_AIShip@@UAEXXZ"
 ],
 "1001da20": [
-"?vf39@cmdr_AIShip@@UAEXXZ"
+"?CheckDamage@cmdr_AIShip@@UAEXXZ"
 ],
 "1001dd50": [
 "??_ECSimCountLink@@UAEPAXI@Z",
@@ -1179,7 +1179,7 @@
 "?GetWetArea@amun_Bold@@UAEMPAMMM@Z"
 ],
 "1001eca0": [
-"?vf39@amun_Bold@@UAEMXZ"
+"?GetNoise@amun_Bold@@UAEMXZ"
 ],
 "1001ecc0": [
 "?Init@amun_Bold@@UAEHXZ"
@@ -1418,7 +1418,7 @@
 "?Init@amun_LuTorpedo@@UAEHXZ"
 ],
 "100231a0": [
-"?vf29@amun_LuTorpedo@@UAEXM@Z"
+"?Steer@amun_LuTorpedo@@UAEXM@Z"
 ],
 "10023400": [
 "??_Eamun_FaTorpedo@@UAEPAXI@Z",
@@ -1712,27 +1712,27 @@
 "?CreateObject@?$TSimCreator@VsDCRackFireMsg@@$0JHF@@@UAEPAVIBaseObject@MsgNet@@XZ"
 ],
 "10026810": [
-"?vf03@?$TSimCreator@VsAirplaneCmdMsg@@$0JHA@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsBoldFireMsg@@$0JHL@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsBombFireMsg@@$0JHM@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsCannonFireMsg@@$0JHD@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsContactMsg@@$0JIB@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsDCRackFireMsg@@$0JHF@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsEndFireTubeMsg@@$0JHK@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsExtensiblePosMsg@@$0JIA@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsFireTubeMsg@@$0JHJ@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsHedgehogFireMsg@@$0JHH@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsHydroStatMsg@@$0JGO@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsKGunFireMsg@@$0JHG@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsObjDestroyMsg@@$0JGM@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsObjPosMsg@@$0JGN@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsOpenTubeMsg@@$0JHI@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsSearchlightFireMsg@@$0JHE@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsShipCmdMsg@@$0JGP@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsSubDepthMsg@@$0JHB@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsTorpedoExplMsg@@$0JHP@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsTorpedoPosMsg@@$0JHN@@@UAEXXZ",
-"?vf03@?$TSimCreator@VsTurretAnglesMsg@@$0JHC@@@UAEXXZ"
+"?OnUnRegister@?$TSimCreator@VsAirplaneCmdMsg@@$0JHA@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsBoldFireMsg@@$0JHL@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsBombFireMsg@@$0JHM@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsCannonFireMsg@@$0JHD@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsContactMsg@@$0JIB@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsDCRackFireMsg@@$0JHF@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsEndFireTubeMsg@@$0JHK@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsExtensiblePosMsg@@$0JIA@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsFireTubeMsg@@$0JHJ@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsHedgehogFireMsg@@$0JHH@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsHydroStatMsg@@$0JGO@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsKGunFireMsg@@$0JHG@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsObjDestroyMsg@@$0JGM@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsObjPosMsg@@$0JGN@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsOpenTubeMsg@@$0JHI@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsSearchlightFireMsg@@$0JHE@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsShipCmdMsg@@$0JGP@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsSubDepthMsg@@$0JHB@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsTorpedoExplMsg@@$0JHP@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsTorpedoPosMsg@@$0JHN@@@UAEXXZ",
+"?OnUnRegister@?$TSimCreator@VsTurretAnglesMsg@@$0JHC@@@UAEXXZ"
 ],
 "10026820": [
 "?GetObjectType@sKGunFireMsg@@UAEGXZ",
@@ -2315,7 +2315,7 @@
 "?GetImpulseFactor@CSimUnitBase@@UAEMPAM0@Z"
 ],
 "10030780": [
-"?vf27@CSimUnitBase@@UAEMPAM000@Z"
+"?GetPairImpulseFactor@CSimUnitBase@@UAEMPAM000@Z"
 ],
 "10030920": [
 "?ApplyImpulse@CSimUnitBase@@UAEXPAM0@Z"

@@ -91,7 +91,7 @@ class AtkCreator : public IObjectCreator
 public:
     virtual unsigned short GetType() { return LASTATTACKER_NETTYPE; }
     virtual IBaseObject *CreateObject() { return new AtkMsg; }
-    virtual void vf03() {}
+    virtual void OnUnRegister() {}
 };
 
 // --- an ordinary message of the save (the stand-in for the mission's own 0x7B-0x7D): the net id and one int ---
@@ -122,7 +122,7 @@ class NextCreator : public IObjectCreator
 public:
     virtual unsigned short GetType() { return kNextType; }
     virtual IBaseObject *CreateObject() { return new NextMsg; }
-    virtual void vf03() {}
+    virtual void OnUnRegister() {}
 };
 
 static unsigned int Word(const Bytes &b, unsigned int at) { return (b[at] << 8) | b[at + 1]; }

@@ -67,7 +67,7 @@ MoveCannon::MoveCannon(MoveCannon &other) : sController(other)
 
 #include <math.h>
 #include "../Utils/utlObject.h"
-// The gun controller: SH3Sim's wpn_Cannon (SH3CtlCommon.h): vf33 the elevation for a range, vf34 the range for an
+// The gun controller: SH3Sim's wpn_Cannon (SH3CtlCommon.h): ElevationFor the elevation for a range, RangeAt the range for an
 // elevation, m_Yaw.m_fAngle the bearing, the unit's frame (m_Link.m_pTarget), m_nMode the mode flags, m_pGunBarrel the barrel.
 #include "../Sim/Cannon.h"
 #include "../Sim/SimUnit.h"
@@ -183,8 +183,8 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
         if (g) {
             float col[3];
             ((sObject *)g->m_pGunBarrel)->world.GetColumn(col, 2);
-            m_fRange = g->vf34(SafeAsin(col[1]));
-            m_fElevation = g->vf33(m_fRange, 0);
+            m_fRange = g->RangeAt(SafeAsin(col[1]));
+            m_fElevation = g->ElevationFor(m_fRange, 0);
         }
         break;
     case (int)0xCE48E012:
@@ -194,7 +194,7 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
             float r = (float)sign * m_fRangeStep * v + m_fRange;
             // clamped with the CRT macros (__max is expanded twice: r is compared again)
             m_fRange = __min(__max(r, m_fMinRange), m_fMaxRange);
-            m_fElevation = g->vf33(m_fRange, 0);
+            m_fElevation = g->ElevationFor(m_fRange, 0);
             m_bRangeChanged = true;
             return 1;
         }

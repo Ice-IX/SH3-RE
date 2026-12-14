@@ -7,7 +7,7 @@ build.json flags + the stage-2 defines, against MSVCR71; VS2022: the 3a settings
 ftol_compat), each with the test (crewai_main.cpp, crewai_tdc.cpp, crewai_crew.cpp, crewai_extra.cpp,
 crewai_tubes.h) into one test program per build.  The program links the import libraries of the same build's images
 (Kernel: Random32 / RandomSeed / Transform3D::GetColumn ...) and runs in that build's image folder; the torpedo system is a real wpn_SubTorpedoSys of that build's SH3Sim.act (a byte
-buffer whose vftable is SH3Sim's, so CTubeSystem::Solve is SH3Sim's solution, vf33).  Every other external the TUs
+buffer whose vftable is SH3Sim's, so CTubeSystem::Solve is SH3Sim's solution, SolveTDC).  Every other external the TUs
 name is bound to an aborting stub (/ALTERNATENAME on the linker's unresolved list, for both linkers); the game
 globals the tested functions read are defined by the test.  crewai_extra.cpp holds copies of four small sh3.exe
 functions from TUs not built here (RandomFloat of PageBarracks.cpp, AddAngles of MissionGenerator.cpp,
@@ -45,7 +45,7 @@ R_X87 = ('VC7.1 keeps float temporaries and named float locals in x87 registers 
 BUDGET = {
     'tdc.RelativeBearing': ({'scale_ulp': 4}, '(float)atan2(dx, dz) * 57.295776f is used unrounded by VC7.1 in the '
                             '+360 wrap and AddAngles; <= 2 scale ulp (3.05e-5 deg); ' + R_X87),
-    'tdc.ComputeFiringSolution': ({'rel': 1e-3}, "SH3Sim's wpn_SubTorpedoSys::vf33 underneath (6.3: SimTdcIntercept's "
+    'tdc.ComputeFiringSolution': ({'rel': 1e-3}, "SH3Sim's wpn_SubTorpedoSys::SolveTDC underneath (6.3: SimTdcIntercept's "
                                   '1 / a and sqrt(b^2 - ac) with float temporaries): gyro angles <= 2.0e-5 rad '
                                   '(0.0012 deg), run times <= 0.034 s below 3000 s (1.0e-4 relative), 53 s only on run '
                                   'times of days (torpedo barely faster than the target); the result bits equal; '

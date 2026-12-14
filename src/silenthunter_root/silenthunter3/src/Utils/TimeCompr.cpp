@@ -50,7 +50,7 @@ public:
 // The causes that can limit time compression; index = m_aCompr slot.  The names are the
 // keys sh3.exe uses when it loads the limits (GetComprName/SetCompr).  0 TimeStop and
 // 1 RealTime are presumably the "no compression" levels; 14 "Maximum" is the overall cap,
-// restored as the current limit every frame (vf11).
+// restored as the current limit every frame (EndFrame).
 struct SComprName
 {
     int         id;
@@ -82,7 +82,7 @@ public:
     float m_fPrevMax;               // +0x30  limit of the last Update
     float m_fMax;                   // +0x34  current limit (lowest limit of this frame's causes)
     float m_aCompr[NUM_COMPR];      // +0x38  limit per cause (time factor; 1.0 by default)
-    float m_fFrameTime;             // +0x74  set by sh3.exe each frame (vf09); unit not visible here
+    float m_fFrameTime;             // +0x74  set by sh3.exe each frame (SetFrameTime); unit not visible here
     SComprID m_ID;                  // +0x78
 
     std::list<ITimeComprListener *> m_listeners; SH3_STL_PAD                 // +0x7C
@@ -107,14 +107,14 @@ public:
     virtual char const *GetComprName(int index);
     virtual void SetCompr(int index, float value);
     virtual float GetCompr(int index);
-    virtual void vf06(int cmd, float value);
+    virtual void DoCommand(int cmd, float value);
     virtual void SetTimeCompr(int mode, float factor);
     virtual int IsLimited();
-    virtual void vf09(int t);
+    virtual void SetFrameTime(int t);
     virtual float GetFrameTime();
-    virtual void vf11();
-    virtual void vf12(int listener);
-    virtual void vf13(int listener);
+    virtual void EndFrame();
+    virtual void AddListener(int listener);
+    virtual void RemoveListener(int listener);
 };
 
 static CTimeComprManager s_TimeComprManager(true);
@@ -171,7 +171,7 @@ float CTimeComprManager::GetCompr(int index)
 // halving 1 gives 0, i.e. a time stop).  Doubling is capped by the current limit.  Command
 // 18 computes min(0, max(compr, value)) as compiled, which never exceeds 0.
 // FUNCTION: UTILS 0x10006500
-void CTimeComprManager::vf06(int cmd, float value)
+void CTimeComprManager::DoCommand(int cmd, float value)
 {
     switch (cmd)
     {
@@ -197,7 +197,7 @@ void CTimeComprManager::vf06(int cmd, float value)
 
 // Applies a cause for this frame: the limit drops to that cause's limit (mode 0..14) or to
 // `factor` (mode 18), and the compression is clamped to it.  Limits only go down until the
-// next vf11 resets them to "Maximum".
+// next EndFrame resets them to "Maximum".
 // FUNCTION: UTILS 0x10006620
 void CTimeComprManager::SetTimeCompr(int mode, float factor)
 {
@@ -215,7 +215,7 @@ int CTimeComprManager::IsLimited()
 }
 
 // FUNCTION: UTILS 0x100066a0
-void CTimeComprManager::vf09(int t)
+void CTimeComprManager::SetFrameTime(int t)
 {
     *(int *)&m_fFrameTime = t;
 }
@@ -275,7 +275,7 @@ void CTimeComprManager::Serialize(MsgNet::CMsgStream *stream)
 // End of frame: tells the listeners when the compression went to 0 (OnTimeStop) or left 0
 // (OnTimeResume), remembers this frame's values and resets the limit to "Maximum".
 // FUNCTION: UTILS 0x10006930
-void CTimeComprManager::vf11()
+void CTimeComprManager::EndFrame()
 {
     if (m_fPrevCompr != m_fCompr && (m_fPrevCompr == 0.0f || m_fCompr == 0.0f))
     {
@@ -293,7 +293,7 @@ void CTimeComprManager::vf11()
 }
 
 // FUNCTION: UTILS 0x10006b40
-void CTimeComprManager::vf13(int listener)
+void CTimeComprManager::RemoveListener(int listener)
 {
     m_listeners.remove(*(ITimeComprListener **)&listener);
 }
@@ -309,7 +309,7 @@ CTimeComprManager::CTimeComprManager(bool bStatic) : MsgNet::CMessage(bStatic)
 }
 
 // FUNCTION: UTILS 0x10006c00
-void CTimeComprManager::vf12(int listener)
+void CTimeComprManager::AddListener(int listener)
 {
     m_listeners.push_back(*(ITimeComprListener **)&listener);
 }

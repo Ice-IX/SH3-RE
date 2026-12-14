@@ -8,8 +8,8 @@
 // - steers: the group's waypoints, or a station in the formation (the offset to the leader kept
 //   in the leader's heading frame), or the current order of its order list (go to, hold/search,
 //   turn away, wait, zigzag, follow, station, attack), plus collision and shallow-water avoidance
-//   (vf38);
-// - spots incoming torpedoes (vf30): the "noise sources" it scans are the running torpedoes
+//   (AvoidCollisions);
+// - spots incoming torpedoes (Scan): the "noise sources" it scans are the running torpedoes
 //   (CSimController::s_p44984, filled by amun_Torpedo::Init) of types 0, 1 and 7 (the T_I family,
 //   by the type enum; presumably because of their visible wake), within the visibility range
 //   clamped to 10-600 m; a spotted torpedo makes the ship evade and, if it has no contact yet,
@@ -20,7 +20,7 @@
 //   or search groups of the free escorts (CAIShipGroup; roles drawn at random), and the members
 //   run attack runs with depth charge racks, K-guns and hedgehogs (SimAIShipAttack), star shells
 //   at night;
-// - watches its own damage and flooding (vf39): the first damage breaks a ship out of its
+// - watches its own damage and flooding (CheckDamage): the first damage breaks a ship out of its
 //   formation; 80% damage or a list past 60 degrees makes the commander leave the ship (the AI
 //   stops controlling it).
 // The detailed rules and constants are at each function below.
@@ -69,7 +69,7 @@ public:
     bool Update(float dt);                  // 0x10019210
 };
 
-// The orders of a ship (cmdr_AIShip +0x14C, run in order by vf37/vf38): 1 go to a position, 2 hold
+// The orders of a ship (cmdr_AIShip +0x14C, run in order by Navigate/AvoidCollisions): 1 go to a position, 2 hold
 // a position (search), 3 turn away, 4 wait, 5 zigzag.  Their dtors are trivial (??_G 0x10019320,
 // the ICF survivor of the SSimAutoList family).   // our names
 class CAIShipOrder : public sAutoList
@@ -121,7 +121,7 @@ public:
     float  m_fSpeed;                        // +0x24
     float  m_fSide;                         // +0x28  the turn side (its sign)
     CAIShipGo();       // 0x100192e0
-    inline CAIShipGo(int) { m_nType = 1; m_fRadius = 300.0f; m_fSpeed = 7.7249904f; m_fSide = 0; }   // the inline form used by vf32
+    inline CAIShipGo(int) { m_nType = 1; m_fRadius = 300.0f; m_fSpeed = 7.7249904f; m_fSide = 0; }   // the inline form used by ReportContact
 };
 
 // SimRandom with constant bounds, inline.
@@ -318,7 +318,7 @@ void cmdr_AIShip::DropFollowers()
         delete m_pLedGroups;
 }
 
-// The fire priority of a target kind for the commander kind (vf35).   // our name
+// The fire priority of a target kind for the commander kind (ChooseTarget).   // our name
 int g_aAIShipPrio[7][7] = {
     { 0, 0, 0, 0, 0, 0, 0 },
     { 0, 2, 2, 3, 4, 0, 0 },
@@ -523,23 +523,23 @@ void cmdr_AIShip::Update(float dt)
     if (!running)
         return;
     m_bDD = false;
-    vf30(dt);
-    vf31();
-    vf33();
-    vf34(dt);
+    Scan(dt);
+    ShareContact();
+    FireControl();
+    CountDownTimer(dt);
     if (!running)
         return;
     CSimUnit *s = (CSimUnit *)m_nShip;
     m_fHeadingZ = s->m_Frame.r.m[2][2];
     m_fHeadingX = s->m_Frame.r.m[0][2];
     m_fHeadingY = 0;
-    vf35();
-    vf36(dt);
-    vf37(dt);
-    vf38();
-    if ((m_fNextVf39 -= dt) <= 0) {
-        m_fNextVf39 = SimRandomI(0.9f, 1.1f);
-        vf39();
+    ChooseTarget();
+    RunGroups(dt);
+    Navigate(dt);
+    AvoidCollisions();
+    if ((m_fNextDamageCheck -= dt) <= 0) {
+        m_fNextDamageCheck = SimRandomI(0.9f, 1.1f);
+        CheckDamage();
     }
 }
 
@@ -606,7 +606,7 @@ int cmdr_AIShip::Message(int msg, unsigned int p1, unsigned int p2)
                 SimMad3(&p->m_f74, v, dist, ((CSimUnit *)m_nShip)->m_Frame.t);
                 p->m_n9C = 0;
                 Activate(p);
-                if (!vf32((int)p) && s_pSimMan->m_fLight < 0.21f)
+                if (!ReportContact((int)p) && s_pSimMan->m_fLight < 0.21f)
                     Engage(&p->m_f74, 0, 0);
             }
         }
@@ -718,10 +718,10 @@ void SimMadV(float *out, const float *base, const float *dir, float k);   // 0x1
 // (The "noise sources" are the running torpedoes, kinds = torpedo types 0, 1, 7: in game terms a
 // lookout spotting a torpedo wake; mean spotting time ~ 30 * dist / range / light * (waves + 1).)
 // FUNCTION: SH3SIM 0x1001a490
-void cmdr_AIShip::vf30(float dt)
+void cmdr_AIShip::Scan(float dt)
 {
     float t = dt + m_fSinceScan;
-    cmdr_AIFight::vf30(dt);
+    cmdr_AIFight::Scan(dt);
     if (m_fSinceScan != 0)
         return;
     int old = m_nTorpedoSeen;
@@ -802,7 +802,7 @@ void SimAIShipAppend(cmdr_AIShip *s, sAutoList *o)
     o->Link(pp);
 }
 
-// The same, inlined in vf32.
+// The same, inlined in ReportContact.
 inline void SimAIShipAdd(cmdr_AIShip *s, sAutoList *o)
 {
     sAutoList **pp = (sAutoList **)&s->m_pOrders;
@@ -876,12 +876,12 @@ inline void SimAIShipTurnAway(cmdr_AIShip *me, cmdr_AIShip *c)
 // 3 search (p unconfirmed), 4 a night search ahead of the convoy (only when p is near and ahead);
 // the chosen role's group gets the ships, their points and their orders.
 // FUNCTION: SH3SIM 0x1001aae0
-bool cmdr_AIShip::vf32(int pp)
+bool cmdr_AIShip::ReportContact(int pp)
 {
     CAIPoint *p = (CAIPoint *)pp;
     CUnitGroup *f = m_pRecord->m_pGroup;
     if (f && f->m_pLeader && f->m_pLeader != m_pRecord && STAB_SEL(SimUnitCmdr(f->m_pLeader) && SimUnitCmdr(f->m_pLeader) != this && SimUnitCmdr(f->m_pLeader)->IsKindOf(AIFIGHT_CLASSID), SimUnitCmdr(f->m_pLeader) != this))   // SIM-04 / SIM-16: no or a non-fight leader commander
-        return ((cmdr_AIFight *)Leader())->vf32(pp);
+        return ((cmdr_AIFight *)Leader())->ReportContact(pp);
     if (p->m_nKind != 1)
         return false;
     if (!m_pOrders) {
@@ -1138,7 +1138,7 @@ found:
 // every contact (slot 32), keep the followed ship's; count this ship as an attacker of it; the
 // master sends sContactMsg.
 // FUNCTION: SH3SIM 0x1001a2b0
-void cmdr_AIShip::vf35()
+void cmdr_AIShip::ChooseTarget()
 {
     if (!m_bDD)
         return;
@@ -1163,7 +1163,7 @@ void cmdr_AIShip::vf35()
         } while (p);
         p = m_pE8;
         do {
-            STAB_DO(cmdr_AIUnit *ld = Leader(); if (ld && ld->IsKindOf(AIFIGHT_CLASSID)) ((cmdr_AIFight *)ld)->vf32((int)p)) STAB_ORIG(((cmdr_AIFight *)Leader())->vf32((int)p))   // SIM-04 / SIM-16
+            STAB_DO(cmdr_AIUnit *ld = Leader(); if (ld && ld->IsKindOf(AIFIGHT_CLASSID)) ((cmdr_AIFight *)ld)->ReportContact((int)p)) STAB_ORIG(((cmdr_AIFight *)Leader())->ReportContact((int)p))   // SIM-04 / SIM-16
             if (m_pFollowGroup && p->m_Link.m_pTarget == m_pFollowGroup->m_Point.m_Link.m_pTarget)
                 m_nTargetPoint = (int)p;
             p = (CAIPoint *)p->next;
@@ -1181,7 +1181,7 @@ void cmdr_AIShip::vf35()
 // kind-4 group at night sends its members' search orders 1 km out.  A follower at night may fire
 // a star shell (Engage) 1-2.5 km towards its group's contact.
 // FUNCTION: SH3SIM 0x1001a830
-void cmdr_AIShip::vf36(float dt)
+void cmdr_AIShip::RunGroups(float dt)
 {
     CAIShipGroup *next;
     for (CAIShipGroup *g = (CAIShipGroup *)m_pLedGroups; g; g = next) {
@@ -1492,7 +1492,7 @@ done:
 // on a sweep), else the current order; slot 3 of the ship sets the rudder, slot 41 the throttle
 // (less while flooding).  Evading (+0x148) turns hard away at full speed.
 // FUNCTION: SH3SIM 0x1001cab0
-void cmdr_AIShip::vf37(float dt)
+void cmdr_AIShip::Navigate(float dt)
 {
     CAIShipOrder *o = (CAIShipOrder *)m_pOrders;
     float rudder = 0;
@@ -1627,7 +1627,7 @@ bool SimAIHostile(cmdr_AIUnit *me, cmdr_AIUnit *u);   // 0x1001e310 (AIUnit.cpp)
 // distance) and slow down or back off before the earliest collision; back off before a collider
 // ahead (hit manager probe) and from shallow water on either side.
 // FUNCTION: SH3SIM 0x1001d110
-void cmdr_AIShip::vf38()
+void cmdr_AIShip::AvoidCollisions()
 {
     float rec0 = AIShipOf((void *)m_nShip)->m_pRecs->m_fOrder;
     float speed = 3.402823466e+38f;
@@ -1777,7 +1777,7 @@ void cmdr_AIShip::vf38()
 // propellers' engine and part damage, the flooded parts' shares) and the flooding (+0x190, weighted).  The first damage in a formation makes the ship leave it; 80% damage or a
 // list past 60 degrees makes the commander leave the ship.
 // FUNCTION: SH3SIM 0x1001da20
-void cmdr_AIShip::vf39()
+void cmdr_AIShip::CheckDamage()
 {
     float old = *(float *)&m_n18C;
     unit_Ship *s = AIShipOf(m_nShip);

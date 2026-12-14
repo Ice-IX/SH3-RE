@@ -456,7 +456,7 @@ bool CGameServer::StartGame(bool start)
         m_nEndTick = m_nNow;
         m_nEndTime = GSTime();
     }
-    vf12(start);
+    OnGameStart(start);
     if (m_pHandlerA)
         m_pHandlerA->OnGameStart(start);
     if (m_pHandlerB)
@@ -542,7 +542,7 @@ bool CGameServer::CheckPlayers()
                     }
                     ended = true;
                 }
-                vf09(p->m_nId);
+                OnPlayerLeft(p->m_nId);
                 if (m_pHandlerA)
                     m_pHandlerA->OnPlayerLeft(p->m_nId);
                 if (m_pHandlerB)
@@ -1201,7 +1201,7 @@ bool CGameServer::LockSession(bool lock)
         m_Queue.m_nStart = GSTime();
         g_GSRegistry.Update(&m_Queue);
     }
-    vf10(lock);
+    OnLock(lock);
     if (m_pHandlerA)
         m_pHandlerA->OnLock(lock);
     if (m_pHandlerB)
@@ -1254,7 +1254,7 @@ bool CGameServer::RegisterPlayer(unsigned short id)
         m_Packer.PackStartGame(&m_MsgA, true);
         SendToPlayer((unsigned short)p->m_nId, &m_MsgA);
     }
-    vf05(p->m_nId, p->m_Name, p->m_bSpectator);
+    OnNewPlayer(p->m_nId, p->m_Name, p->m_bSpectator);
     if (m_pHandlerA)
         m_pHandlerA->OnNewPlayer(p->m_nId, p->m_Name, p->m_bSpectator);
     if (m_pHandlerB)
@@ -1272,7 +1272,7 @@ bool CGameServer::UdpReady(unsigned short id, bool first)
     Log(this, 0, "[--gsrv] Player %s has the UDP channel ready\n", p->m_Name);
     m_Packer.PackUdpConnect(&m_MsgA);
     SendToPlayer(id, &m_MsgA);
-    vf07(p->m_nId);
+    OnUdpReady(p->m_nId);
     if (first) {
         if (m_pHandlerA)
             m_pHandlerA->OnUdpReady(p->m_nId);
@@ -1355,7 +1355,7 @@ void CGameServer::SetMaster(const char *name, unsigned short id)
             m_pHandlerA->OnMaster(id);
         if (m_pHandlerB)
             m_pHandlerB->OnMaster(id);
-        vf06(id);
+        OnMaster(id);
         if (id) {
             Log(this, 1, "[--gsrv] Announce new master to players (%s)\n", name);
             m_Packer.PackNewMaster(&m_MsgA, id);
@@ -1518,7 +1518,7 @@ bool CGameServer::SetSessionInfo(unsigned short event, char *info)
         g_GSRegistry.Update(&m_Queue);
     m_Packer.PackSessionInfo(&m_MsgA, event, m_Queue.m_nDeadline, info);
     SendToAll(&m_MsgA);
-    vf11(info);
+    OnSessionInfoChanged(info);
     if (m_pHandlerA)
         m_pHandlerA->OnSessionInfo(info);
     if (m_pHandlerB)
@@ -1582,7 +1582,7 @@ bool CGameServer::SetPlayerData(unsigned short id, void *stats, void *data)
     m_Queue.SetPlayerData(p->m_Name, &p->m_Stats);
     if (m_bRegistered)
         g_GSRegistry.Update(&m_Queue);
-    vf08(id, stats, data);
+    OnPlayerDataChanged(id, stats, data);
     if (m_pHandlerA)
         m_pHandlerA->OnPlayerData(id, stats, data);
     if (m_pHandlerB)

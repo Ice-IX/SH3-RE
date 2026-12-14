@@ -299,10 +299,10 @@
 "?Load@StateMachineClassInst@@UAEHPADH@Z"
 ],
 "10004060": [
-"?vf01@IInit@@UAE_NXZ"
+"?Deinit@IInit@@UAE_NXZ"
 ],
 "10004070": [
-"?vf02@IInit@@UAEXXZ"
+"?OnRelease@IInit@@UAEXXZ"
 ],
 "10004080": [
 "?Uninit@CConsoleInit@@UAE_NH@Z"

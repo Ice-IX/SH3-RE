@@ -619,7 +619,7 @@ void CPageMuseum::Action(float dt)
 {
     MenuPage::Action(dt);
     if (m_state == 1) {
-        GetTimeComprManager()->vf11();
+        GetTimeComprManager()->EndFrame();
         g_pGame->m_sim->Action(dt);
         UpdateCursor();
     }

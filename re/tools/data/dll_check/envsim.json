@@ -380,7 +380,7 @@
 "?GetObjectType@CNSEnvMgrTimeMsg@@UAEGXZ"
 ],
 "1000b3d0": [
-"?vf03@?$TObjectCreator@VCNSEnvMgrMsg@@$0KJCO@@MsgNet@@UAEXXZ"
+"?OnUnRegister@?$TObjectCreator@VCNSEnvMgrMsg@@$0KJCO@@MsgNet@@UAEXXZ"
 ],
 "1000b3e0": [
 "??_G?$TObjectCreator@VCNSEnvMgrMsg@@$0KJCO@@MsgNet@@UAEPAXI@Z"

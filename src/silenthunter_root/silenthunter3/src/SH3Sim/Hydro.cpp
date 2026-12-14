@@ -162,7 +162,7 @@ inline void HydroToWorld(float *out, Transform3D &f, float *p)
     out[1] = f.m[1][0] * p[0] + f.m[1][1] * p[1] + f.m[1][2] * p[2] + f.t[1];
 }
 
-// The same for vf35's points in 1.4b's groupings: (m20 p0 + m22 p2) + m21 p1, (m01 p1 + m00 p0)
+// The same for ComputeForces's points in 1.4b's groupings: (m20 p0 + m22 p2) + m21 p1, (m01 p1 + m00 p0)
 // + m02 p2, (m10 p0 + m12 p2) + m11 p1, each + t
 inline void HydroToWorldPt(float *out, SSimFrame &f, float *p)
 {
@@ -237,7 +237,7 @@ int obj_Hydro::Init()
         m_Frame.t[1] = m_fGCHeight - m_Coef[0].m_fDraught;
     if (m_nPoints == 1) {
         // SIM-14 (B, FixSinglePointBuoyancy): the original leaves the point's submerged draught m_fDraught at 0 (the
-        // memset), so vf35 jumps from the surfaced to the full submerged buoyancy; the fix sets it as the
+        // memset), so ComputeForces jumps from the surfaced to the full submerged buoyancy; the fix sets it as the
         // n > 1 branch does, so buoyancy and drag blend between the two draughts.
         if (STAB_FIX(FixSinglePointBuoyancy))
             m_Points[0].m_fDraught = m_Coef[1].m_fDraught;
@@ -330,7 +330,7 @@ void obj_Hydro::Update(float dt)
 //         immersed part.
 // Gravity is mass x 9.81; a flooded part adds (submerged - surfaced displacement) x level x share.
 // FUNCTION: SH3SIM 0x10005b00
-void obj_Hydro::vf35(float dt)
+void obj_Hydro::ComputeForces(float dt)
 {
     VectorInverseRotate(m_vBodyVel.v, m_Frame.r.m, m_vV);
     VectorInverseRotate(m_vBodyAngVel.v, m_Frame.r.m, m_vW);
@@ -441,7 +441,7 @@ void obj_Hydro::Destroy(bool detach)
 // replicated to the other machines through m_pNet.  0.0009842064 = 1 / 1016.047, kg back to
 // tons, since the piece's Init converts again.)
 // FUNCTION: SH3SIM 0x100061a0
-void obj_Hydro::vf32(sObject **parts, int n)
+void obj_Hydro::BreakUp(sObject **parts, int n)
 {
     sObject *t = (sObject *)target;
     if (t) {
@@ -483,7 +483,7 @@ void obj_Hydro::vf32(sObject **parts, int n)
 // The debug text of a floating unit: its depth and position under the caller's lines, over a
 // dark bar (slot 40; unit_Ship, unit_Submarine and unit_Airplane extend it).
 // FUNCTION: SH3SIM 0x100063c0
-void obj_Hydro::vf40(sCamera *cam, int x, int y, char *buf)
+void obj_Hydro::DrawDebugText(sCamera *cam, int x, int y, char *buf)
 {
     sprintf(buf, "Depth: %.1f m", m_fGCHeight - m_Frame.t[1]);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);

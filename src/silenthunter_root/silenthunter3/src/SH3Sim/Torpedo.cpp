@@ -431,7 +431,7 @@ inline float SimDampStep(float v, float dt)
 inline float SimDot(const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
 // The run, in sub-steps of at most 0.05 s (m_vLocalVel: velocity in the torpedo's own frame):
-// - the master copy first lets the derived class steer (vf29: pattern/ladder/homing course);
+// - the master copy first lets the derived class steer (Steer: pattern/ladder/homing course);
 // - out of the water (above the wave height) only gravity acts; in the water the sideways and
 //   vertical velocity is damped, the forward speed approaches the set speed at 0.515 units/s^2,
 //   and with the engine stopped the torpedo sinks towards 3 m/s;
@@ -458,7 +458,7 @@ void amun_Torpedo::Update(float dt)
             m_fF8 = 0;
         Transform3D old = obj->local;
         if (m_bMaster)
-            vf29(dt);
+            Steer(dt);
         if (obj->local.t[1] > -0.1f
             && obj->local.t[1] - m_pGame->m_water.GetHeight(obj->local.t[0], obj->local.t[2]) >= 0) {
             float g = dt * -0.98100007f;

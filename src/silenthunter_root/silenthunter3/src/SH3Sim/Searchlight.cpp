@@ -153,7 +153,7 @@ void wpn_Searchlight::Update(float dt)
     }
     obj_Turret::Update(dt);
     if (m_pBeam)
-        ((sObject *)m_pBeam)->visible = vf27();
+        ((sObject *)m_pBeam)->visible = IsAimInSector();
 }
 // The net side's members are TU 30's (SimNet.cpp range 0x10029ce0-0x10029df0); written here, where
 // the class is declared.

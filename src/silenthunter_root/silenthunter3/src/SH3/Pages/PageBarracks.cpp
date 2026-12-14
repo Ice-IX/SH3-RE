@@ -10268,7 +10268,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
         RebalanceRecovering(cats, counts, targets);
         for (i = 1; i < 9; i++)
             if (m_fCompFlooding[i] > 0.0f)
-                GetTimeComprManager()->vf06(6, 1.0f);
+                GetTimeComprManager()->DoCommand(6, 1.0f);
     }
 }
 

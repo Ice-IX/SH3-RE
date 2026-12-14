@@ -181,7 +181,7 @@ float CSimUnitBase::GetImpulseFactor(float *n, float *r)
 // 1 / (m + mo + (R^T n . (I^-1 (r x R^T n)) x r) m + (the same for o) mo), each body's terms in
 // its own frame.   // our reading and parameter names
 // FUNCTION: SH3SIM 0x10030780
-float CSimUnitBase::vf27(float *n, float *r, float *other, float *ro)
+float CSimUnitBase::GetPairImpulseFactor(float *n, float *r, float *other, float *ro)
 {
     float k = m_fMass + ((CSimUnitBase *)other)->m_fMass;
     CSimUnitBase *o = (CSimUnitBase *)other;
@@ -251,7 +251,7 @@ int CSimUnitBase::Init()
     return 0;
 }
 
-// The rigid-body integrator: in steps of at most 1/30 s, the forces (vf35), the momenta from the
+// The rigid-body integrator: in steps of at most 1/30 s, the forces (ComputeForces), the momenta from the
 // body-frame force and torque, the velocities (m_fMass is the inverse mass, m_I the inverse
 // inertia), the position and the re-orthonormalised rotation; then the target (ToTarget).
 // Explicit (semi-implicit) Euler: p += F dt, v = p m^-1, L += T dt, w = R I^-1 R^T L m^-1,
@@ -264,7 +264,7 @@ void CSimUnitBase::Update(float dt)
     for (float rem = dt; rem > 0.0005f; rem -= dt) {
         float (&m)[3][3] = m_Frame.r.m;
         dt = rem < 0.033333335f ? rem : 0.033333335f;
-        vf35(dt);
+        ComputeForces(dt);
         float f[3];
         f[0] = dt * m_vF[0];
         f[1] = dt * m_vF[1];

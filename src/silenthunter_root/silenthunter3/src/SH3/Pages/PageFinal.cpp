@@ -484,7 +484,7 @@ void CPageFinal::ResetAlpha()
     for (i = 0; i < 2; i++)
         FormatStats(m_text[i], g_pGame->m_sim, !i, m_crewText);
     Show(true, 0, true);
-    GetTimeComprManager()->vf06(1, 1.0f);
+    GetTimeComprManager()->DoCommand(1, 1.0f);
     SendGameMessage(0x3f000000, 0xaaaa1001, 0xff, 0, 0);
     SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, 0, 0);
     SendGameMessage(0x3f000000, 0xaaaa1003, 0x200, 0, 0);
