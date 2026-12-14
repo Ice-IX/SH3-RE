@@ -225,9 +225,9 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
 void CWaterObject::Action(float dt)
 {
     m_sea.Update(dt);
-    // Bump map scroll step.  The third component is never set (sh3.exe adds an
-    // uninitialised stack value to m_bumpScroll[2]).
-    float d[3];
+    // Bump map scroll step.  The third component: 1.4b adds an uninitialised stack slot (0x501f65); it reaches
+    // only c11.z, which neither water shader reads (oT0.xy, oT3.xy), so 0 (section 6 item 2).
+    float d[3]; d[2] = 0.0f;
     d[0] = m_sea.m_windDir[0] * m_sea.m_windSpeed * dt * m_sea.m_6c / (m_sea.m_20 * m_sea.m_heightScale * 3.0f);
     d[1] = m_sea.m_windDir[2] * m_sea.m_windSpeed * dt * m_sea.m_6c / (m_sea.m_24 * m_sea.m_18 * 3.0f);
     float *s = m_bumpScroll;   // added through a pointer: the wrap loops below reload each value
