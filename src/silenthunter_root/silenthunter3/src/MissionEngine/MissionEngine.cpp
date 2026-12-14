@@ -214,7 +214,7 @@ void CMissionEngine::EvolveUnit(CUnit *unit, double dt)
     }
     if (!InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime))
         return;
-    volatile int stabZeroLegs = -1; while (dt > 0.0 && unit->m_fSpeed != 0.0f)   // MIS-11: no-progress legs since the last progress or random transition, minus 1; used only with STAB_ENABLED (volatile and -1, not 0: the registers stay 1.4b's, Random32 in ebx)
+    int stabZeroLegs = -1; while (dt > 0.0 && unit->m_fSpeed != 0.0f)   // MIS-11: no-progress legs since the last progress or random transition, minus 1; used only with STAB_ENABLED
     {
         if (unit->m_waypoints.size() == 0 || unit->m_nCurWaypoint >= unit->m_waypoints.size())
         {   // no waypoint left: straight on along the heading (degrees, 0 = +Z)
@@ -306,7 +306,7 @@ void CMissionEngine::EvolveRandomGroupInstance(CRandomUnitGroupInst *inst, CRand
 {
     if (!inst->m_bSpawned)
         return;
-    volatile int stabZeroLegs = -1; while (dt > 0.0 && inst->m_fSpeed != 0.0f)   // MIS-11 (see EvolveUnit)
+    int stabZeroLegs = -1; while (dt > 0.0 && inst->m_fSpeed != 0.0f)   // MIS-11 (see EvolveUnit)
     {
         if (inst->m_waypoints.size() == 0 || inst->m_nCurWaypoint >= inst->m_waypoints.size())
         {

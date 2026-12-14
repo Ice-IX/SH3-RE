@@ -2187,6 +2187,10 @@ BirdCtrl), constants as memory operands or kept in registers (DepthCharge, SetWi
 value as the source's ?:). V2 quick exact: 276 functions bit-exact (it covers SetWind, RandomWeather, EvalY of these).
 Kernel suites pass on both toolchains (MSAA test_ms_query:104 fails as at 665cc257). The P4 / P8 / P10 comments on
 those lines still narrate the device: C9.
+Step 5b, the integer volatile devices left: MissionEngine's MIS-11 counter (twice; `volatile` only kept 1.4b's
+registers), AIFight Detect's two s_pSimMan re-reads, AIShip vf37's ordered m_p14C read. V1: MissionEngine 2, SH3Sim 3
+functions; float ops the same (Detect compares with a 0.0 constant instead of a zeroed register), calls the same;
+the pointer is read once instead of twice (the same value). Mission suite passes.
 
 ## 5. The VC7.1 build during and after the cleanup
 

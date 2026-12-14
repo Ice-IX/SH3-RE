@@ -330,8 +330,8 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             float k = (SimClamp(y, s->m_fMinHeight, s->m_fMaxHeight) - lim) * det->fHeightFactor;
             pr = (1.0f - 1.0f / (k * k + 1.0f)) * pr;
         }
-        if (det->fFogFactor != 0 && (*(_SimMan * volatile *)&s_pSimMan)->m_fDB4 < s->m_fMaxRange) {   // P10: read after the
-            float q = (*(_SimMan * volatile *)&s_pSimMan)->m_fDB4 / s->m_fMaxRange;                   // factor test, as the original
+        if (det->fFogFactor != 0 && s_pSimMan->m_fDB4 < s->m_fMaxRange) {   // P10: read after the
+            float q = s_pSimMan->m_fDB4 / s->m_fMaxRange;                   // factor test, as the original
             pr = SimMax(1.0f - (1.0f - sens) * (dist / s_pSimMan->m_fDB4) * (1.0f - q * q), 0.0f) * pr;
         }
         if (det->fLightFactor != 0)

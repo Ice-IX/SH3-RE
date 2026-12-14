@@ -1314,7 +1314,7 @@ float __stdcall SimAIShipKeep(cmdr_AIShip *me, cmdr_AIShip *lead, float *off, fl
 // FUNCTION: SH3SIM 0x1001c930
 void SimAIShipFollow(cmdr_AIShip *me, float *rudder, float *speed)
 {
-    CAIShipPos *o = (CAIShipPos *)*(sVirtual * volatile *)&me->m_p14C; cmdr_AIShip *l = (cmdr_AIShip *)me->m_p164->m_Link.m_pTarget;   // P10: the order read first, as the original
+    CAIShipPos *o = (CAIShipPos *)me->m_p14C; cmdr_AIShip *l = (cmdr_AIShip *)me->m_p164->m_Link.m_pTarget;   // P10: the order read first, as the original
     if (l) {
         if (me != l) {
             SimAIShipKeep(me, l, &o->m_f10, speed, rudder);
