@@ -2126,6 +2126,11 @@ Views that stay in the DLLs:
   V1: sh3.exe 9 functions, names and addresses only (g_5f5fc8 -> g_daysAtBase; the group's later globals moved by
   4 / 8 bytes: the medal array aligned on its own); memacc --by-symbol with the two aliases: the same globals
   stored and read. Suites SH3, game/*, Stability, sh3commands pass on both toolchains.
+- Step 3, the crew records by member: SCrewRec and g_crew move from game/gameinfo_decls.h into game/CrewRec.h (it
+  includes it), so the patch and debug code can name the fields: CPStieblerCmd.cpp's CountSurrenderExcluded (was
+  r + 0x38 / 0x58 / 0x50; the morale is still compared as an integer, as the patch does), StateDump.cpp's DumpCrew
+  (the same keys and values), CPHsieCore.cpp's Saved() (&g_crew[1]; HsieSaved stays the documented H.sie layout over
+  record 1). V1: PASS (no function changed). Suites CommunityPatches (test_cp_tycho as before) and Stability pass.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

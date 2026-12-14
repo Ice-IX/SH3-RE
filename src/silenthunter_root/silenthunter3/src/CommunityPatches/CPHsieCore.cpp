@@ -32,8 +32,7 @@ namespace
 }
 struct sUnitContact;
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.h)
-struct SCrewRec;
-extern SCrewRec g_crew[];                   // 0x5f6238 (SH3/GameShared.h; 0xe4 bytes each)
+#include "../game/CrewRec.h"             // SCrewRec, g_crew
 extern int g_CampaignMode;                  // 0x5f603c (game/gameinfo_decls.h)
 float RandomFloat(float lo, float hi);      // 0x417ee0 (SH3/Pages/PageBarracks.cpp)
 #include "../sh3commands/InOutCmd/AI_SM_Actions.h"   // OrdersQueue::Report 0x516b20
@@ -138,7 +137,7 @@ int BoatClass()
 
 HsieSaved* Saved()
 {
-    return (HsieSaved*)((char*)g_crew + 1 * sizeof(HsieSaved));
+    return (HsieSaved*)&g_crew[1];   // H.sie's data over crew record 1 (CommunityPatchState.h)
 }
 
 TimeComprState* TimeCompr()

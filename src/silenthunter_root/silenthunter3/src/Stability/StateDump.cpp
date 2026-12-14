@@ -37,8 +37,7 @@
 #include "../Modernization/ModCalc.h"
 #endif
 
-struct SCrewRec;
-extern SCrewRec g_crew[];               // 0x5f6238 (game/gameinfo_decls.h; 121 records of 0xe4 bytes)
+#include "../game/CrewRec.h"         // SCrewRec, g_crew
 extern int g_CampaignMode;              // 0x5f603c (game/gameinfo_decls.h): 0 II, 1 VII, 2 IX, 3 XXI
 void StopTime(bool stop, bool force);   // 0x403f90 (SH3/Game.cpp): the pause key's time stop
 
@@ -606,22 +605,21 @@ void DumpBoat(void *sim)
 void DumpCrew()
 {
     PutI("career.campaignMode", g_CampaignMode);
-    const char *crew = (const char *)g_crew;
     for (int i = 0; i < 121; i++) {
-        const char *r = crew + i * 0xe4;
-        if (!r[0] && At<int>(r, 0x38) == -1)
+        const SCrewRec &r = g_crew[i];
+        if (!r.name[0] && r.id == -1)
             continue;
         char p[32];
         _snprintf(p, sizeof(p) - 1, "crew%d", i);
         p[sizeof(p) - 1] = 0;
-        PutS(K(p, "name"), r, 0x34);
-        PutI(K(p, "index"), At<int>(r, 0x34)); PutI(K(p, "compartment"), At<int>(r, 0x38));
-        PutF(K(p, "renown"), At<float>(r, 0x3c)); PutI(K(p, "patrols"), At<int>(r, 0x40));
-        PutI(K(p, "type"), At<int>(r, 0x44)); PutI(K(p, "grade"), At<int>(r, 0x48));
-        PutF(K(p, "morale"), At<float>(r, 0x50)); PutF(K(p, "fatigue"), At<float>(r, 0x54));
-        PutI(K(p, "health"), At<int>(r, 0x58)); PutB(K(p, "wasWounded"), At<bool>(r, 0x5c));
-        PutF(K(p, "experience"), At<float>(r, 0x60)); PutI(K(p, "rank"), At<int>(r, 0x64));
-        PutI(K(p, "qualifications"), At<int>(r, 0x68)); PutF(K(p, "hitPoints"), At<float>(r, 0xa0));
+        PutS(K(p, "name"), r.name, 0x34);
+        PutI(K(p, "index"), r.m_index); PutI(K(p, "compartment"), r.id);
+        PutF(K(p, "renown"), r.m_renown); PutI(K(p, "patrols"), r.m_patrols);
+        PutI(K(p, "type"), r.m_type); PutI(K(p, "grade"), r.m_grade);
+        PutF(K(p, "morale"), r.m_morale); PutF(K(p, "fatigue"), r.m_fatigue);
+        PutI(K(p, "health"), r.m_healthStatus); PutB(K(p, "wasWounded"), r.m_wasWounded);
+        PutF(K(p, "experience"), r.m_exp); PutI(K(p, "rank"), r.m_rank);
+        PutI(K(p, "qualifications"), r.m_nQual); PutF(K(p, "hitPoints"), r.m_hitPoints);
     }
 }
 

@@ -34,8 +34,7 @@ extern CRadioReports* g_pRadioReports;      // 0x55408c
 #include "../game/GameInfoSensor.h"        // CGameInfoTorpedo::s_current, the torpedo the stopwatch follows
 #include "../menubase/menuruntime.h"     // CMenuInput (m_modal)
 extern CMenuInput g_MenuInput;              // 0x565560
-struct SCrewRec;
-extern SCrewRec g_crew[];                   // 0x5f6238 (121 records of 0xe4 bytes)
+#include "../game/CrewRec.h"             // SCrewRec, g_crew
 
 namespace
 {
@@ -69,17 +68,17 @@ const char kDestroyed[] = "U-boat destroyed ";          // 17 characters
 const char kSavedByAllies[] = "Saved by Allies";
 const char kSavedByUboat[] = "Saved by U-boat";
 
-// Stiebler 4C: CountCrew (0x63868a): crew records with a name, a compartment and Morale (+0x50) == 0 (as
-// an integer).  FixSurrenderCrewTest: instead the men already lost before the surrender, HealthStatus (+0x58)
-// == 2 (SCrewRec::kind, game/gameinfo_decls.h m_58; 0 fit, 1 wounded, 2 lost as in CountCrewGrades), so that
+// Stiebler 4C: CountCrew (0x63868a): crew records with a name, a compartment and Morale == 0 (as an integer:
+// the patch compares the float's bits).  FixSurrenderCrewTest: instead the men already lost before the surrender,
+// m_healthStatus == 2 (0 fit, 1 wounded, 2 lost as in CountCrewGrades), so that
 // only living crew (fit or wounded) can survive.  Counted when the sequence starts (the patrol report).
 int CountSurrenderExcluded()
 {
     int n = 0;
     for (int i = 0; i < 121; i++) {
-        const char* r = (const char*)g_crew + i * 0xe4;
-        if (cp::stiebler::SurrenderCrewExcludedOf(g_cp.stiebler.fixSurrenderCrewTest, i, r[0],
-                *(const int*)(r + 0x38), *(const int*)(r + 0x58), *(const int*)(r + 0x50)))
+        const SCrewRec& r = g_crew[i];
+        if (cp::stiebler::SurrenderCrewExcludedOf(g_cp.stiebler.fixSurrenderCrewTest, i, r.name[0],
+                r.id, r.m_healthStatus, *(const int*)&r.m_morale))
             n++;
     }
     return n;
