@@ -2,11 +2,11 @@
 #include <stdarg.h>
 #include <winsock2.h>          // CGSAddress::SetPort is windows.h's SetPortA, as in GSAddress.cpp and Master.cpp
 #include "GameService.h"
-#if _MSC_VER >= 1900    // UCRT: vsprintf is an inline of <stdio.h>, not a CRT export (lines packed: line 10 stays line 10)
-#include <stdio.h>
-#else                   // The CRT's vsprintf, called through its import thunk (0x10041d60): a plain declaration (FITTED).
-extern "C" int __cdecl vsprintf(char *buf, const char *fmt, va_list args);
-#endif
+#include <stdio.h>      // vsprintf
+
+
+
+
 void CopyName(char *dst, const char *src, int size);       // 0x10041c10 (GSItem.h)
 void GSLog(const char *fmt, ...);                           // 0x10041430 (GSTrace.cpp)
 long GSTime();                                              // 0x10042260 (GSTimerBase.cpp)

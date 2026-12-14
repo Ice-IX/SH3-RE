@@ -7,17 +7,8 @@
 #include <stdarg.h>
 #include "GameService.h"
 #include "../../../Stability/Stability.h"
-#if _MSC_VER >= 1900    // UCRT: vsprintf / printf / fprintf / _cprintf are inlines of the headers, not CRT exports
-#include <stdio.h>      // (FILE is struct _iobuf there too)
-#include <conio.h>
-#else
-struct _iobuf;
-extern "C" int __cdecl vsprintf(char *buf, const char *fmt, va_list args);
-extern "C" __declspec(dllimport) int __cdecl printf(const char *fmt, ...);
-extern "C" __declspec(dllimport) int __cdecl _cprintf(const char *fmt, ...);
-extern "C" __declspec(dllimport) int __cdecl fprintf(_iobuf *f, const char *fmt, ...);
-extern "C" __declspec(dllimport) int __cdecl fflush(_iobuf *f);
-#endif
+#include <stdio.h>      // vsprintf, printf, fprintf, fflush (FILE is struct _iobuf)
+#include <conio.h>      // _cprintf
 
 bool g_bGSConsole = 0;         // 0x1006c045 (.bss after SimpleCrypt.cpp's; FITTED: defined here)
 
