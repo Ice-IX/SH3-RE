@@ -878,7 +878,7 @@ short CGameClient::PollTests()
         unsigned int pct;               // FITTED: one variable for the percentage and the send quota (frame slots)
         if (!p)
             continue;
-        if (p->m_bTest && m_nNow > p->m_nTestEnd + 1000) {
+        if (p->m_bTest && m_nNow > (unsigned int)(p->m_nTestEnd + 1000)) {
             p->m_bTest = false;
             unsigned int sent = p->m_nTestSent;
             pct = 0;

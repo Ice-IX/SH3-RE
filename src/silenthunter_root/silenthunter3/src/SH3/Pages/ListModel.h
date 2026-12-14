@@ -49,7 +49,7 @@ public:
     virtual int GetRowCount() { return m_rows.size(); }                 // [0]
     virtual const char* GetRowText(int i)                               // [1]
     {
-        if (i >= 0 && i < m_rows.size()) {
+        if (i >= 0 && (unsigned int)i < m_rows.size()) {
             FormatRow(m_rows[i].m_item, m_rows[i].m_text);
             return m_rows[i].m_text.c_str();
         }

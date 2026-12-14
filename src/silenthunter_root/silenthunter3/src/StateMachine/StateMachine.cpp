@@ -1040,7 +1040,7 @@ int CStateMachineClass::AddTransition(int state, int target, char *cond, char *a
     int i = 0;
     std::vector<CTransition *>::iterator ti;
     for (ti = s->m_transitions.begin(); ti != s->m_transitions.end(); ++ti, ++i)
-        if (prio == 1 ? (*ti)->m_nPriority >= mode : mode < (*ti)->m_nPriority)
+        if (prio == 1 ? (*ti)->m_nPriority >= (unsigned int)mode : (unsigned int)mode < (*ti)->m_nPriority)
         {
             tr->m_nID = i;
             s->m_transitions.insert(ti, tr);

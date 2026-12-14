@@ -113,7 +113,7 @@ void CNetClassModel::FormatRow(CClassEntry* e, std::string& text)
 // FUNCTION: SH3 0x0048f6f0
 CClassEntry* CNetClassModel::GetItem(int i)
 {
-    if (i < m_entries.size()) return &m_entries[i];
+    if ((unsigned int)i < m_entries.size()) return &m_entries[i];   // (a negative index is rejected too)
     return 0;
 }
 // FUNCTION: SH3 0x0048f720 std::vector<CClassEntry>::_Ucopy

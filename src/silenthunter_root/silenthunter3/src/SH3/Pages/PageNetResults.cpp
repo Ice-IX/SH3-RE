@@ -139,7 +139,7 @@ void CNetResultsModel::FormatRow(CResultEntry* e, std::string& text)
 // FUNCTION: SH3 0x0048de20
 CResultEntry* CNetResultsModel::GetItem(int i)
 {
-    if (i < m_entries.size()) return &m_entries[i];
+    if ((unsigned int)i < m_entries.size()) return &m_entries[i];   // (a negative index is rejected too)
     return 0;
 }
 // FUNCTION: SH3 0x0048de60 std::vector<CResultEntry>::_Ucopy
