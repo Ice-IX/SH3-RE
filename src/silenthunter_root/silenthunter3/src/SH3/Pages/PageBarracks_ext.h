@@ -5,7 +5,7 @@
 // meaning is noted there and in PageBarracks.cpp.
 #pragma once
 #include "../GameShared.h"
-#include "../CrewData.h"      // CCrewRange, g_CrewRanges, CCrewQuota, CCrewPool, SSlotPos
+#include "../CrewData.h"      // CCrewRange, g_CrewRanges, SSlotPos / g_crewSlotPos, CCrewPool
 
 #include <windows.h>
 #include <string.h>
@@ -35,7 +35,6 @@ extern int g_541c6c;                                    // 0x541c6c  (.data)  ca
 extern char g_566960[];                                 // 0x566960  item -> special type (.bss)
 extern int g_5fce00;                                    // 0x5fce00  temporary crew count, grade > 2  (the petty officer count on board, by its uses)
 extern int g_5fce04;                                    // 0x5fce04  temporary crew count, grade <= 2  (the seaman count on board)
-extern CCrewRange g_CrewLimits[];                      // 0x5fd6b4  [mode * 12 + cat].first: maximum                                    // 0x5fd30c
 
 // ---- CGameSim / CCareer (the game info at +0x83c): ../GameShared.h.
 
@@ -135,9 +134,4 @@ public:
 };
 
 // The crew globals are gameinfo.cpp's (declared in ../../game/gameinfo_decls.h and ../CrewData.h).
-// 0x5fd6b4 was kept apart from the former CrewData overlay: UpdateCrewRanges 0x41b390 loads it
-// above stores to g_CrewRanges (no aliasing), while the ranges do alias the crew records
-// (DismissTemporary 0x42e3d0 reloads .last after record stores).  Unified name from CareerUtils.cpp.
-#define g_CrewQuota ((CCrewQuota*)&g_crewSlotPos[0][0].y)   // 0x5fd6b4.  FITTED (link name, fableL17): a view of gameinfo.cpp's g_crewSlotPos (0x5fd6b0) from its first .y on, kept apart from the former CrewData overlay for cl's alias analysis (the note above holds); the original source presumably read g_crewSlotPos[mode][k].y
-#define g_CrewLimits ((CCrewRange*)g_CrewQuota)
 #endif

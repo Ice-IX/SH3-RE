@@ -1914,14 +1914,14 @@ bool CPageBarracks::CanUseSlot(int cat, int* slot)
 }
 
 // Moves record idx into the first free slot of category cat if the category is below its limit
-// for the boat class (g_CrewLimits) and accepts the member (damage control 11 takes only fit
+// for the boat class (g_crewSlotPos[mode][cat].y) and accepts the member (damage control 11 takes only fit
 // crew); counts[] is the caller's running occupancy.  Leaving the quarters (6, 7) costs one
 // fatigue step.  Returns false when nothing moved.
 // FUNCTION: SH3 0x00419000
 bool CPageBarracks::MoveCrew(int cat, int idx, int* counts)
 {
     int first, slot;
-    if (counts[cat] < g_CrewLimits[cat + g_CampaignMode * 12].first)
+    if (counts[cat] < g_crewSlotPos[g_CampaignMode][cat].y)
         slot = FindEmpty2(cat, &first, &slot, idx - 13);
     else
         return false;
@@ -2696,32 +2696,32 @@ void CPageBarracks::UpdateCrewRanges()
 {
     int mode = g_CampaignMode;
     g_CrewRanges[0].first = m_20dc + 13;
-    g_CrewRanges[0].last = g_CrewLimits[mode * 12 + 0].first + g_CrewRanges[0].first;
+    g_CrewRanges[0].last = g_crewSlotPos[mode][0].y + g_CrewRanges[0].first;
     g_CrewRanges[1].first = m_20e0 + 13;
-    g_CrewRanges[1].last = g_CrewLimits[mode * 12 + 1].first + g_CrewRanges[1].first;
+    g_CrewRanges[1].last = g_crewSlotPos[mode][1].y + g_CrewRanges[1].first;
     g_CrewRanges[2].first = m_20e4 + 13;
-    g_CrewRanges[2].last = g_CrewLimits[mode * 12 + 2].first + g_CrewRanges[2].first;
+    g_CrewRanges[2].last = g_crewSlotPos[mode][2].y + g_CrewRanges[2].first;
     g_CrewRanges[3].first = m_20e8 + 13;
-    g_CrewRanges[3].last = g_CrewLimits[mode * 12 + 3].first + g_CrewRanges[3].first;
+    g_CrewRanges[3].last = g_crewSlotPos[mode][3].y + g_CrewRanges[3].first;
     g_CrewRanges[4].first = m_20ec[0] + 13;
-    g_CrewRanges[4].last = g_CrewLimits[mode * 12 + 4].first + g_CrewRanges[4].first;
+    g_CrewRanges[4].last = g_crewSlotPos[mode][4].y + g_CrewRanges[4].first;
     g_CrewRanges[5].first = m_20ec[1] + 13;
-    g_CrewRanges[5].last = g_CrewLimits[mode * 12 + 5].first + g_CrewRanges[5].first;
+    g_CrewRanges[5].last = g_crewSlotPos[mode][5].y + g_CrewRanges[5].first;
     g_CrewRanges[6].first = m_20ec[2] + 13;
-    g_CrewRanges[6].last = g_CrewLimits[mode * 12 + 6].first + g_CrewRanges[6].first;
+    g_CrewRanges[6].last = g_crewSlotPos[mode][6].y + g_CrewRanges[6].first;
     g_CrewRanges[7].first = m_20ec[3] + 13;
-    g_CrewRanges[7].last = g_CrewLimits[mode * 12 + 7].first + g_CrewRanges[7].first;
+    g_CrewRanges[7].last = g_crewSlotPos[mode][7].y + g_CrewRanges[7].first;
     g_CrewRanges[8].first = m_20ec[4] + 13;
-    g_CrewRanges[8].last = g_CrewLimits[mode * 12 + 8].first + g_CrewRanges[8].first;
+    g_CrewRanges[8].last = g_crewSlotPos[mode][8].y + g_CrewRanges[8].first;
     if (g_CampaignMode == 0 || g_CampaignMode == 3)
         g_CrewRanges[9].last = 20;
     else
-        g_CrewRanges[9].last = g_CrewLimits[g_CampaignMode * 12 + 9].first + 17;
+        g_CrewRanges[9].last = g_crewSlotPos[g_CampaignMode][9].y + 17;
     g_CrewRanges[10].first = 20;
     g_CrewRanges[9].first = 17;
-    g_CrewRanges[10].last = g_CrewLimits[g_CampaignMode * 12 + 10].first + 20;
+    g_CrewRanges[10].last = g_crewSlotPos[g_CampaignMode][10].y + 20;
     g_CrewRanges[11].first = m_2100 + 13;
-    g_CrewRanges[11].last = g_CrewLimits[g_CampaignMode * 12 + 11].first + g_CrewRanges[11].first;
+    g_CrewRanges[11].last = g_crewSlotPos[g_CampaignMode][11].y + g_CrewRanges[11].first;
 }
 
 // Shows the promotion marks of the qualification page: officers (frame 6) and crew (14 for
@@ -3170,7 +3170,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
     // call TargetBonuses`, which the cat == 2 loop joins after the call).
     PB_APPLYBONUS(sum, bonus)
     if (cat != 7 && cat != 6) {
-        int q = g_CrewQuota[g_CampaignMode].cat[cat].count;
+        int q = g_crewSlotPos[g_CampaignMode][cat].y;
         int j;
         for (j = 0; j < 12; j++)
             if (g_compNumberOfCrew[j] == q)
@@ -5631,7 +5631,7 @@ void CPageBarracks::RecoverCrew(float n, int cat)
     }
     if (g_541c6c == cat) {
         i = 0x6d;
-        int last = g_CrewLimits[g_CampaignMode * 12 + 11].first + i;
+        int last = g_crewSlotPos[g_CampaignMode][11].y + i;
         // SH3A-39 (B, FixDamageControlCasualties): the team is records 107 .. 107 + quota (g_CrewRanges[11]);
         // 0x6d skipped its first two men
         if (STAB_FIX(FixDamageControlCasualties)) { i = g_CrewRanges[11].first; last = g_CrewRanges[11].last; }
@@ -5712,7 +5712,7 @@ int CPageBarracks::FindFreeCrew(int cat, bool low)
 bool CPageBarracks::MoveToCategory(int cat, int idx, bool update)
 { STAB_RETV(cat < 0, false)   // SH3A-49: no category (cats[] -1 entries)
     int first, slot;
-    if (CountUsed(cat) < g_CrewLimits[cat + g_CampaignMode * 12].first)
+    if (CountUsed(cat) < g_crewSlotPos[g_CampaignMode][cat].y)
         slot = FindEmpty2(cat, &first, &slot, idx - 13);
     else
         return false;
@@ -5744,7 +5744,7 @@ bool CPageBarracks::MoveToCategory(int cat, int idx, bool update)
 bool CPageBarracks::MoveToOfficer(int cat, int idx)
 {
     int first, slot;
-    if (CountUsed(cat) < g_CrewLimits[cat + g_CampaignMode * 12].first)
+    if (CountUsed(cat) < g_crewSlotPos[g_CampaignMode][cat].y)
         slot = FindEmpty2(cat, &first, &slot, idx - 13);
     else
         return false;
@@ -5875,7 +5875,7 @@ void CPageBarracks::BalanceSkills(int* cats, int* counts, int* targets, bool* ch
                     continue;
                 float eff = (1.0f - (1.0f - g_crewCoefFatigue[g_crew[i].m_grade]) * g_crew[i].m_fatigue)
                           * ((1.0f - g_crewCoefMorale[g_crew[i].m_grade]) * g_crew[i].m_morale + g_crewCoefMorale[g_crew[i].m_grade]);
-                int lim = g_CrewLimits[cats[c] + g_CampaignMode * 12].first;
+                int lim = g_crewSlotPos[g_CampaignMode][cats[c]].y;
                 int j;
                 for (j = 0; j < 12; j++)
                     if (g_compNumberOfCrew[j] == lim)
@@ -6144,7 +6144,7 @@ done:
     for (i = g_CrewRanges[11].first; i < g_CrewRanges[11].last; i++) {
         if (g_crew[i].id == -1)
             continue;
-        if (CountUsedInl(6) < g_CrewLimits[g_CampaignMode * 12 + 6].first) {
+        if (CountUsedInl(6) < g_crewSlotPos[g_CampaignMode][6].y) {
             int slot = FindEmptyInl(6);
             if (slot == -1) {
                 WriteMessage("iOff = -1\n");
@@ -6157,7 +6157,7 @@ done:
                 continue;
             }
         }
-        if (CountUsedInl(7) < g_CrewLimits[g_CampaignMode * 12 + 7].first) {
+        if (CountUsedInl(7) < g_crewSlotPos[g_CampaignMode][7].y) {
             int slot = FindEmptyInl(7);
             if (slot == -1) {
                 WriteMessage("iOff = -1\n");
@@ -6170,7 +6170,7 @@ done:
                 continue;
             }
         }
-        if (CountUsedInl(1) < g_CrewLimits[g_CampaignMode * 12 + 1].first) {
+        if (CountUsedInl(1) < g_crewSlotPos[g_CampaignMode][1].y) {
             int first, last;
             int slot = FindEmpty2(1, &first, &last, i - 13);
             if (slot == -1) {
@@ -6605,7 +6605,7 @@ void CPageBarracks::UpdateCompartment(int comp, float* open, int cat, float* clo
                 for (i = g_CrewRanges[11].first; i < g_CrewRanges[11].last; i++)
                     RefreshCrewIfDue(i);
             } else
-            for (i = 0x6d; i < g_CrewLimits[g_CampaignMode * 12 + 11].first + 0x6d; i++)
+            for (i = 0x6d; i < g_crewSlotPos[g_CampaignMode][11].y + 0x6d; i++)
                 RefreshCrewIfDue(i);
             if (g_crew[11].id != -1) {
                 if (STAB_FIX(FixWoundedCounter))   // A3-G1-15 (B): the test of RefreshCrewIfDue (wounded = kind 1)
@@ -6671,7 +6671,7 @@ bool CPageBarracks::TransferCrew(int from, int to, bool* done, bool force, bool 
             g_pExitPrompt_r3->ShowOK(0, MenuStr(0x19b));
             return false;
         }
-        if (CountUsed(to) == g_CrewLimits[to + g_CampaignMode * 12].first) {
+        if (CountUsed(to) == g_crewSlotPos[g_CampaignMode][to].y) {
             g_pExitPrompt_r3->ShowOK(0, MenuStr(0x196));
             return false;
         }
@@ -6960,7 +6960,7 @@ void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
         return;
     }
-    if (CountUsedInl(cat) == g_CrewLimits[cat + g_CampaignMode * 12].first) {
+    if (CountUsedInl(cat) == g_crewSlotPos[g_CampaignMode][cat].y) {
         ShowPoolEntry(idx, high);
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6b));
         return;
@@ -7241,18 +7241,17 @@ void CPageBarracks::DropCrew(int cat, int idx, int* srcCat, int slot)
         return;
     }
     if (cat == 6 || cat == 7) {
-        int mode = g_CampaignMode * 12;
-        if (CountUsed(cat) == g_CrewLimits[cat + mode].first) {
+        if (CountUsed(cat) == g_crewSlotPos[g_CampaignMode][cat].y) {
             if (cat == 6)
                 cat = 7;
             else if (cat == 7)
                 cat = 6;
         }
-        if (CountUsed(cat) == g_CrewLimits[mode + cat].first) {
+        if (CountUsed(cat) == g_crewSlotPos[g_CampaignMode][cat].y) {
             g_pExitPrompt_r3->ShowOK(0, MenuStr(0x191));
             return;
         }
-    } else if (CountUsed(cat) == g_CrewLimits[cat + g_CampaignMode * 12].first) {
+    } else if (CountUsed(cat) == g_crewSlotPos[g_CampaignMode][cat].y) {
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x196));
         return;
     }
@@ -7371,7 +7370,7 @@ void CPageBarracks::Rebalance3(int* cats, int* counts, int* targets, bool skipMa
             if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 0 && (!skipMarked || !g_crew[i].m_ac)
                 && g_crew[i].m_grade < 3) {
                 if (!(m_38[2] < 0.99f) || !(m_68[2] < 0.99f)
-                    || counts[2] >= g_CrewLimits[2 + g_CampaignMode * 12].first - 1) {
+                    || counts[2] >= g_crewSlotPos[g_CampaignMode][2].y - 1) {
                     for (t = start; t < 12; t++) {
                         int k = targets[t];
                         if (k != -1 && m_38[k] < 0.99f && m_68[k] < 0.99f && MoveCrew(k, i, counts)) {
@@ -8575,7 +8574,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             for (i = g_CrewRanges[dst].first; i <= g_CrewRanges[dst].last - 1; i++)
                 if (g_crew[i].id != -1)
                     n++;
-            if (n == g_CrewQuota[g_CampaignMode].cat[dst].count) {
+            if (n == g_crewSlotPos[g_CampaignMode][dst].y) {
                 ShowPoolEntry(k, false);
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6b));
                 m_74c = -1;
@@ -8859,8 +8858,8 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x19b));
                 break;
             }
-            if (CountUsed(6) == g_CrewQuota[g_CampaignMode].cat[6].count
-                && CountUsed(7) == g_CrewQuota[g_CampaignMode].cat[7].count) {
+            if (CountUsed(6) == g_crewSlotPos[g_CampaignMode][6].y
+                && CountUsed(7) == g_crewSlotPos[g_CampaignMode][7].y) {
                 g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x198));
                 break;
             }
@@ -9874,7 +9873,7 @@ void CPageBarracks::InitCrewCounts()
     for (c = 0; c < 12; c++) {
         for (i = g_CrewRanges[c].first; i < g_CrewRanges[c].last; i++) {
             SCrewRec* r = &g_crew[i];
-            if (r->id != -1 && g_CrewLimits[c + g_CampaignMode * 12].first != 0) {
+            if (r->id != -1 && g_crewSlotPos[g_CampaignMode][c].y != 0) {
                 if (r->m_grade < 3)
                     g_nSeamen++;
                 else if (r->m_grade < 6)
@@ -10447,7 +10446,7 @@ void CPageBarracks::SwapWatch(bool on)
 // gun and flak quotas from the installed guns (career m_guns, m_1d9e70..), the per-class slot
 // splits and box positions (m_1434.. / m_1d6c..), the check-box widths per language and the
 // compartment item lists m_32d8 (compacted from the career's int[11][15] at +0x1da0c8).
-// STUB: SH3 0x004378a0 (logic audited: calls/arguments/constants agree; the slot-8 state chains are sequential stores that re-read the previous item (the original reloads each) under `mode != 0 && mode != 3`; the GetSkill loop spells out g_pGame->m_sim->m_gameInfo as Action does (ninth pass); the original size since g_CrewQuota[mode] is indexed at each use and the m_1d38/m_138c/slot-11 positions index the tables without a k copy (tenth pass); left: 0 / 1 and the m_138c pointer swap ebx/ebp, and the slots[][] stores load 3 before 4)
+// STUB: SH3 0x004378a0 (logic audited: calls/arguments/constants agree; the slot-8 state chains are sequential stores that re-read the previous item (the original reloads each) under `mode != 0 && mode != 3`; the GetSkill loop spells out g_pGame->m_sim->m_gameInfo as Action does (ninth pass); the original size since the quota table g_crewSlotPos[mode] is indexed at each use and the m_1d38/m_138c/slot-11 positions index the tables without a k copy (tenth pass); left: 0 / 1 and the m_138c pointer swap ebx/ebp, and the slots[][] stores load 3 before 4)
 void CPageBarracks::SetCampaignMode(int mode)
 { SCrewRec* crew = g_crew;
     int i, k, c;
@@ -10456,24 +10455,24 @@ void CPageBarracks::SetCampaignMode(int mode)
     m_2660->m_current = g_CampaignMode;
     int order[12] = {0, 8, 4, 3, 7, 2, 1, 6, 5, 10, 9, 11};
     if (CareerB()->m_guns[1] < 0)
-        g_CrewQuota[g_CampaignMode].cat[9].count = 0;
-    m_15b4[g_CampaignMode * 12 + 9] = (float)(g_CrewQuota[g_CampaignMode].cat[9].count
-        ? (g_CrewQuota[g_CampaignMode].cat[9].count * 5 + 5) * 4 : 0);
-    g_CrewRanges[9].last = g_CrewQuota[g_CampaignMode].cat[9].count + g_CrewRanges[9].first;
-    g_CrewQuota[g_CampaignMode].cat[10].count = 0;
+        g_crewSlotPos[g_CampaignMode][9].y = 0;
+    m_15b4[g_CampaignMode * 12 + 9] = (float)(g_crewSlotPos[g_CampaignMode][9].y
+        ? (g_crewSlotPos[g_CampaignMode][9].y * 5 + 5) * 4 : 0);
+    g_CrewRanges[9].last = g_crewSlotPos[g_CampaignMode][9].y + g_CrewRanges[9].first;
+    g_crewSlotPos[g_CampaignMode][10].y = 0;
     if (CareerB()->m_guns[2] > 0)
-        g_CrewQuota[g_CampaignMode].cat[10].count++;
+        g_crewSlotPos[g_CampaignMode][10].y++;
     if (CareerB()->m_guns[3] > 0)
-        g_CrewQuota[g_CampaignMode].cat[10].count++;
+        g_crewSlotPos[g_CampaignMode][10].y++;
     if (CareerB()->m_guns[4] > 0)
-        g_CrewQuota[g_CampaignMode].cat[10].count += 2;
+        g_crewSlotPos[g_CampaignMode][10].y += 2;
     if (CareerB()->m_guns[5] > 0)
-        g_CrewQuota[g_CampaignMode].cat[10].count += 2;
+        g_crewSlotPos[g_CampaignMode][10].y += 2;
     if (CareerB()->m_guns[6] > 0)
-        g_CrewQuota[g_CampaignMode].cat[10].count += 2;
-    m_15b4[g_CampaignMode * 12 + 10] = (float)(g_CrewQuota[g_CampaignMode].cat[10].count
-        ? (g_CrewQuota[g_CampaignMode].cat[10].count * 5 + 5) * 4 : 0);
-    g_CrewRanges[10].last = g_CrewQuota[g_CampaignMode].cat[10].count + g_CrewRanges[10].first;
+        g_crewSlotPos[g_CampaignMode][10].y += 2;
+    m_15b4[g_CampaignMode * 12 + 10] = (float)(g_crewSlotPos[g_CampaignMode][10].y
+        ? (g_crewSlotPos[g_CampaignMode][10].y * 5 + 5) * 4 : 0);
+    g_CrewRanges[10].last = g_crewSlotPos[g_CampaignMode][10].y + g_CrewRanges[10].first;
     int tmp[12][16];                                    // 12 rows (the original frame), 11 used
     for (c = 0; c < 11; c++) {
         m_32d8[c][15] = 0;
@@ -10562,12 +10561,12 @@ void CPageBarracks::SetCampaignMode(int mode)
         m_20ac[i]->MoveTo(x + 23.0f, m_14f4[g_CampaignMode * 12 + i] + 40.0f, widths[i], 38.0f, 0.0f);
         m_2628[i]->MoveTo(x, m_14f4[g_CampaignMode * 12 + i] + 35.0f, 22.0f, 22.0f, 0.0f);
     }
-    // g_CrewQuota[mode] is indexed at each use: the original folds the table address into every access (no pointer local)
-    if (g_CrewQuota[mode].cat[9].count == 0) {
+    // g_crewSlotPos[mode] is indexed at each use: the original folds the table address into every access (no pointer local)
+    if (g_crewSlotPos[mode][9].y == 0) {
         m_1300[9]->m_h = 0;
         m_1300[9]->m_x = -100.0f;
     }
-    if (g_CrewQuota[mode].cat[10].count == 0) {
+    if (g_crewSlotPos[mode][10].y == 0) {
         m_1300[10]->m_h = 0;
         m_1300[10]->m_x = -100.0f;
     }
@@ -10579,11 +10578,11 @@ void CPageBarracks::SetCampaignMode(int mode)
 
         m_138c[i]->MoveTo(m_1d6c[g_CampaignMode * 13 + i] + 32.0f - 6.0f, m_1e3c[g_CampaignMode * 13 + i] - 1.0f, 6.0f, 20.0f, 0.0f);
     }
-    PlaceCrewSlots(0, 0, g_CrewQuota[mode].cat[0].count, m_1434[g_CampaignMode * 12], m_14f4[g_CampaignMode * 12], 0, 1, true);
+    PlaceCrewSlots(0, 0, g_crewSlotPos[mode][0].y, m_1434[g_CampaignMode * 12], m_14f4[g_CampaignMode * 12], 0, 1, true);
     if (mode == 1 || mode == 2)
-        PlaceCrewSlots(0, g_CrewQuota[mode].cat[0].count, g_CrewQuota[mode].cat[9].count + g_CrewQuota[mode].cat[0].count,
+        PlaceCrewSlots(0, g_crewSlotPos[mode][0].y, g_crewSlotPos[mode][9].y + g_crewSlotPos[mode][0].y,
                        m_1434[g_CampaignMode * 12 + 9], m_14f4[g_CampaignMode * 12 + 9], 0, 1, false);
-    PlaceCrewSlots(0, g_CrewQuota[mode].cat[0].count + 3, g_CrewQuota[mode].cat[0].count + g_CrewQuota[mode].cat[10].count + 3,
+    PlaceCrewSlots(0, g_crewSlotPos[mode][0].y + 3, g_crewSlotPos[mode][0].y + g_crewSlotPos[mode][10].y + 3,
                    m_1434[g_CampaignMode * 12 + 10], m_14f4[g_CampaignMode * 12 + 10], 0, 1, false);
     int slots[4][9] = {{0, -1, 2, 2, 2, 0, 1, 6, 4},
                        {0, 3, 3, 3, 3, 0, 1, 4, 4},
@@ -10599,7 +10598,7 @@ void CPageBarracks::SetCampaignMode(int mode)
             k = g_CampaignMode * 12 + order[1 + i];
             PlaceCrewSlots(order[1 + i], 0, n, m_1434[k], m_14f4[k], base, 2, order[1 + i] != 1);
             k = g_CampaignMode * 12 + order[1 + i];
-            PlaceCrewSlots(order[1 + i], n, g_CrewQuota[mode].cat[order[1 + i]].count,
+            PlaceCrewSlots(order[1 + i], n, g_crewSlotPos[mode][order[1 + i]].y,
                            m_1434[k], m_14f4[k] - m_1674[k] * 0.5f, base, 2, false);
         }
     }
@@ -10608,7 +10607,7 @@ void CPageBarracks::SetCampaignMode(int mode)
         if (g_CampaignMode == 0) {
             PlaceCrewSlots(order[7 + i], 0, s[7 + i], m_1434[order[7 + i]], m_14f4[order[7 + i]], base, 2, order[7 + i] != 1);
             k = g_CampaignMode * 12 + order[7 + i];
-            PlaceCrewSlots(order[7 + i], s[7 + i], g_CrewQuota[mode].cat[order[7 + i]].count,
+            PlaceCrewSlots(order[7 + i], s[7 + i], g_crewSlotPos[mode][order[7 + i]].y,
                            m_1434[k], m_14f4[k] - m_1674[k] * 0.5f, base, 2, false);
         } else {
             int n = s[7 + i];
@@ -10617,12 +10616,12 @@ void CPageBarracks::SetCampaignMode(int mode)
             k = g_CampaignMode * 12 + order[7 + i];
             PlaceCrewSlots(order[7 + i], n, n + 6, m_1434[k], m_14f4[k] - m_1674[k] * 0.33333334f, base, 3, false);
             k = g_CampaignMode * 12 + order[7 + i];
-            PlaceCrewSlots(order[7 + i], n + 6, g_CrewQuota[mode].cat[order[7 + i]].count, m_1434[k], m_14f4[k] - m_1674[k] * 0.6666667f, base, 3, false);
+            PlaceCrewSlots(order[7 + i], n + 6, g_crewSlotPos[mode][order[7 + i]].y, m_1434[k], m_14f4[k] - m_1674[k] * 0.6666667f, base, 3, false);
         }
     }
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
 
-        PlaceCrewSlots(11, 0, g_CrewQuota[mode].cat[11].count, m_1434[g_CampaignMode * 12 + 11] + 30.0f, m_14f4[g_CampaignMode * 12 + 11], g_CrewRanges[11].first - 13, 1, true);
+        PlaceCrewSlots(11, 0, g_crewSlotPos[mode][11].y, m_1434[g_CampaignMode * 12 + 11] + 30.0f, m_14f4[g_CampaignMode * 12 + 11], g_CrewRanges[11].first - 13, 1, true);
         m_1404[11]->m_state = 1;
         m_1300[11]->m_state = 1;
         m_20ac[11]->m_state = 1;
@@ -10636,7 +10635,7 @@ void CPageBarracks::SetCampaignMode(int mode)
         }
         return;
     }
-    for (i = m_2100; i < g_CrewQuota[mode].cat[11].count + m_2100; i++) {
+    for (i = m_2100; i < g_crewSlotPos[mode][11].y + m_2100; i++) {
         // SH3A-50: a damage control man PlaceSpecialists could not place (quarters 6 / 7, category 1, posts 0 / 3 / 4 / 5
         // full) was deleted here; first the posts it does not try (2, and 8 on boats that show it, RebalanceAll's
         // order).  Empty records (everyone placed): unchanged.
@@ -11239,7 +11238,7 @@ void CPageBarracks::Action(float dt)
         dt *= GetTimeCompr((E_TimeCompr)0x12);
         if (!IsTimeStopped()) {
             m_2104 += dt;
-            if (m_state == 1 && CountUsed(2) != g_CrewQuota[g_CampaignMode].cat[2].count) {
+            if (m_state == 1 && CountUsed(2) != g_crewSlotPos[g_CampaignMode][2].y) {
                 b[0] = 2;
                 b[1] = -1;
                 b[2] = -1;

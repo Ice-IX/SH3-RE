@@ -6,7 +6,7 @@
 // advancing the date in port, and loading the year's standard equipment.
 // The declarations block below repeats CareerUtils.cpp's (same globals, same views).
 #include "PagesC_ext.h"
-#include "../CrewData.h"      // CCrewRange, g_CrewRanges, CCrewQuota
+#include "../CrewData.h"      // CCrewRange, g_CrewRanges, g_crewSlotPos
 #include "CareerUtils.h"
 #include "MenuUtils.h"
 #include "PageMessage.h"
@@ -15,9 +15,7 @@
 #include "../../Stability/Stability.h"
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
 extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
-// Crew slots available per category and campaign (0x60 bytes per campaign).
-// CCrewQuota, SSlotPos, g_crewSlotPos 0x5fd6b0 (gameinfo.cpp): ../CrewData.h
-#define g_CrewQuota ((CCrewQuota*)&g_crewSlotPos[0][0].y)   // 0x5fd6b4.  FITTED (link name, fableL17): a view of gameinfo.cpp's object g_crewSlotPos[4][12] (0x5fd6b0, an {x, y} pair per campaign and crew category) from its first .y on; the "quota" is the .y column, and the original source presumably read g_crewSlotPos[mode][k].y.  Was an extern of its own that no object defines; same code (the relocation names g_crewSlotPos + 4).
+// The crew slots per category and campaign: g_crewSlotPos[mode][cat].y (gameinfo.cpp, ../CrewData.h).
 extern int g_5fd91c;                            // 0x5fd91c  crew total
 
 extern int g_startHour;                         // 0x5f5fc0
@@ -144,8 +142,6 @@ bool CheckCareerStart()
 
 
 inline int MapRankIndexI(int i) { int map[14] = { 0, 1, 2, 2, 2, 3, 4, 5, 6, 7, 8, 11, 11 }; return map[i]; }   // MapRankIndex as ArrangeCrewForSide inlines it (13 values: an explicit 14th 0 lets cl hoist the stores out of the loop)
-// The crew quota table as an int array: [side*12 + k][0..1] (0x5fd6b0; g_CrewQuota is [..][1]).
-#define QUOTAZ(s12, k, f) (((int*)g_CrewQuota)[((s12) + (k)) * 2 + (f) - 1])
 
 // Moves the crew records into the slot ranges of submarine type `side` (when changing boats);
 // a member that does not fit gets a free slot, or the "no room" message.
@@ -154,14 +150,14 @@ void ArrangeCrewForSide(int side)
 {
     SCrewRec tmp;
     int s12 = side * 12;
-    g_CrewRanges2[0].last = QUOTAZ(s12, 0, 1) + 13;
-    g_CrewRanges2[1].last = QUOTAZ(s12, 1, 1) + 28;
-    g_CrewRanges2[2].last = QUOTAZ(s12, 2, 1) + 30;
-    g_CrewRanges2[3].last = QUOTAZ(s12, 3, 1) + 33;
-    g_CrewRanges2[4].last = QUOTAZ(s12, 4, 1) + 43;
-    g_CrewRanges2[5].last = QUOTAZ(s12, 5, 1) + 53;
-    g_CrewRanges2[6].last = QUOTAZ(s12, 6, 1) + 67;
-    g_CrewRanges2[7].last = QUOTAZ(s12, 7, 1) + 83;
+    g_CrewRanges2[0].last = g_crewSlotPos[side][0].y + 13;
+    g_CrewRanges2[1].last = g_crewSlotPos[side][1].y + 28;
+    g_CrewRanges2[2].last = g_crewSlotPos[side][2].y + 30;
+    g_CrewRanges2[3].last = g_crewSlotPos[side][3].y + 33;
+    g_CrewRanges2[4].last = g_crewSlotPos[side][4].y + 43;
+    g_CrewRanges2[5].last = g_crewSlotPos[side][5].y + 53;
+    g_CrewRanges2[6].last = g_crewSlotPos[side][6].y + 67;
+    g_CrewRanges2[7].last = g_crewSlotPos[side][7].y + 83;
     g_CrewRanges2[0].first = 13;
     g_CrewRanges2[1].first = 28;
     g_CrewRanges2[2].first = 30;
@@ -171,20 +167,20 @@ void ArrangeCrewForSide(int side)
     g_CrewRanges2[6].first = 67;
     g_CrewRanges2[7].first = 83;
     g_CrewRanges2[8].first = 99;
-    g_CrewRanges2[8].last = QUOTAZ(s12, 8, 1) + 99;
+    g_CrewRanges2[8].last = g_crewSlotPos[side][8].y + 99;
     if (side == 0 || side == 3)
         g_CrewRanges2[9].last = 20;
     else
-        g_CrewRanges2[9].last = g_CrewQuota[side].cat[9].count + 17;
+        g_CrewRanges2[9].last = g_crewSlotPos[side][9].y + 17;
     g_CrewRanges2[10].first = 20;
     g_CrewRanges2[9].first = 17;
-    g_CrewRanges2[10].last = g_CrewQuota[side].cat[10].count + 20;
+    g_CrewRanges2[10].last = g_crewSlotPos[side][10].y + 20;
     g_CrewRanges2[11].first = 107;
-    g_CrewRanges2[11].last = g_CrewQuota[side].cat[11].count + 107;
+    g_CrewRanges2[11].last = g_crewSlotPos[side][11].y + 107;
     if (side == 0 || side == 3) {
         for (int i = 0; i < 12; i++) {
             int r = MapRankIndexI(i);
-            if (g_crew[i].id == -1 && QUOTAZ(s12, r, 0)) {
+            if (g_crew[i].id == -1 && g_crewSlotPos[side][r].x) {
                 tmp = g_crew[i];
                 g_crew[i] = g_crew[10];
                 g_crew[10] = tmp;
@@ -193,7 +189,7 @@ void ArrangeCrewForSide(int side)
     }
     for (int k = 0; k < 12; k++) {
         for (int j = g_CrewRanges2[k].last; j < g_CrewRanges[k].last; j++) {
-            if (g_crew[j].id != -1 && g_CrewQuota[g_CampaignMode].cat[k].count) {
+            if (g_crew[j].id != -1 && g_crewSlotPos[g_CampaignMode][k].y) {
                 int f = FindFreeCrewSlot(side);
                 if (f == -1) {
                     g_pMessageBox->ShowOK(NULL, g_MenuStrings.GetString(0x61));
@@ -205,7 +201,7 @@ void ArrangeCrewForSide(int side)
             }
         }
         for (int j = g_CrewRanges[k].last; j < g_CrewRanges2[k].last; j++) {
-            if (g_crew[j].id != -1 && g_CrewQuota[g_CampaignMode].cat[k].count) {
+            if (g_crew[j].id != -1 && g_crewSlotPos[g_CampaignMode][k].y) {
                 int f = FindFreeCrewSlot(side);
                 if (f == -1) {
                     g_pMessageBox->ShowOK(NULL, g_MenuStrings.GetString(0x61));

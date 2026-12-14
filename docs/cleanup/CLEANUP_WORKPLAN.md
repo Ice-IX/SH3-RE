@@ -2111,6 +2111,12 @@ Views that stay in the DLLs:
   g_PlayerRenown, divss g_crewExperience, addss g_itemTrainTime); renumbered switch tables; UpdateCrew copies a
   gauge float to g_gaugeRecord2 with an integer mov (the same 4 bytes). The other images: no change. Suites SH3,
   game/*, Stability, sh3commands pass on both toolchains (test_cp_tycho as before).
+- Step 2a, the quota views: g_CrewQuota[m].cat[k].count, g_CrewLimits[m * 12 + k].first and CampaignUtils's QUOTAZ(s12, k, 1)
+  are all g_crewSlotPos[m][k].y (94 sites; the views read the table from its first .y on, 0x5fd6b4); QUOTAZ(s12, r, 0)
+  read one int before it, g_crewSlotPos[side][r].x (kept: the original reads .x there). CCrewQuota and the defines go.
+  V1: sh3.exe 3 functions, codegen-only: ArrangeCrewForSide reads the same entries through a base register (side *
+  0x60) and stores its constant g_CrewRanges2 bounds earlier (independent stores, no call between), FindFreeCrewSlot
+  the same indexing, HireCrewAsk adds its two terms the other way round.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

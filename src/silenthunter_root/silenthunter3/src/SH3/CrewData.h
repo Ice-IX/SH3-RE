@@ -16,11 +16,11 @@ struct CCrewRange { int first; int last; };
 extern CCrewRange g_CrewRanges[12];             // 0x56e720
 extern CCrewRange g_CrewRanges2[12];            // 0x56e6c0
 
-// The crew panel slot positions per crew mode (gameinfo.cpp's object 0x5fd6b0; defaults 0x541ad8).  The pages
-// read the .y column from 0x5fd6b4 on as the crew quotas (CCrewQuota, PageBarracks_ext.h's g_CrewQuota).
+// The crew panel slots per crew mode and category (gameinfo.cpp's object 0x5fd6b0; defaults 0x541ad8): .y is the
+// category's number of slots, the crew quota the pages read (g_crewSlotPos[mode][cat].y; until cleanup C6 through
+// the views g_CrewQuota / g_CrewLimits from 0x5fd6b4).  ArrangeCrewForSide (CampaignUtils.cpp) reads one .x.
 struct SSlotPos { int x, y; };
 extern SSlotPos g_crewSlotPos[4][12];           // 0x5fd6b0
-struct CCrewQuota { struct { int count; int _4; } cat[12]; };
 
 // The recruit pools (selected by g_CrewPoolSel, PageBarracks), 0x6bd0 bytes each.  Defined in gameinfo.cpp: the
 // original's .bss from 0x56f320 to g_PlayerName 0x5f5f60 holds 552000 bytes, twenty pools; [0] and [1] are used.

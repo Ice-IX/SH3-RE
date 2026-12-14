@@ -9,7 +9,7 @@
 // owned by game/gameinfo.cpp), reached through GIC() = g_pGame->m_sim->m_gameInfo.
 // Dates are packed as yyyymmdd ints and times as hhmm (or hhmmss) ints throughout.
 #include "PagesC_ext.h"
-#include "../CrewData.h"      // CCrewRange, g_CrewRanges, CCrewQuota
+#include "../CrewData.h"      // CCrewRange, g_CrewRanges, g_crewSlotPos
 #include "CareerUtils.h"
 #include "MenuUtils.h"
 #include "PageMessage.h"
@@ -28,9 +28,7 @@
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
 extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
-// Crew slots available per category and campaign (0x60 bytes per campaign).
-// CCrewQuota, SSlotPos, g_crewSlotPos 0x5fd6b0 (gameinfo.cpp): ../CrewData.h
-#define g_CrewQuota ((CCrewQuota*)&g_crewSlotPos[0][0].y)   // 0x5fd6b4.  FITTED (link name, fableL17): a view of gameinfo.cpp's object g_crewSlotPos[4][12] (0x5fd6b0, an {x, y} pair per campaign and crew category) from its first .y on; the "quota" is the .y column, and the original source presumably read g_crewSlotPos[mode][k].y.  Was an extern of its own that no object defines; same code (the relocation names g_crewSlotPos + 4).
+// The crew slots per category and campaign: g_crewSlotPos[mode][cat].y (gameinfo.cpp, ../CrewData.h).
 extern int g_5fd91c;                            // 0x5fd91c  crew total
 // (the player unit: CGameSim::m_player, a Kernel sObject)
 
@@ -498,14 +496,14 @@ bool IsSpecialSlotKind(int kind)
 // FUNCTION: SH3 0x00440020
 void InitCrewRanges()
 {
-    g_CrewRanges[0].last = g_CrewQuota[g_CampaignMode].cat[0].count + 13;
-    g_CrewRanges[1].last = g_CrewQuota[g_CampaignMode].cat[1].count + 28;
-    g_CrewRanges[2].last = g_CrewQuota[g_CampaignMode].cat[2].count + 30;
-    g_CrewRanges[3].last = g_CrewQuota[g_CampaignMode].cat[3].count + 33;
-    g_CrewRanges[4].last = g_CrewQuota[g_CampaignMode].cat[4].count + 43;
-    g_CrewRanges[5].last = g_CrewQuota[g_CampaignMode].cat[5].count + 53;
-    g_CrewRanges[6].last = g_CrewQuota[g_CampaignMode].cat[6].count + 67;
-    g_CrewRanges[7].last = g_CrewQuota[g_CampaignMode].cat[7].count + 83;
+    g_CrewRanges[0].last = g_crewSlotPos[g_CampaignMode][0].y + 13;
+    g_CrewRanges[1].last = g_crewSlotPos[g_CampaignMode][1].y + 28;
+    g_CrewRanges[2].last = g_crewSlotPos[g_CampaignMode][2].y + 30;
+    g_CrewRanges[3].last = g_crewSlotPos[g_CampaignMode][3].y + 33;
+    g_CrewRanges[4].last = g_crewSlotPos[g_CampaignMode][4].y + 43;
+    g_CrewRanges[5].last = g_crewSlotPos[g_CampaignMode][5].y + 53;
+    g_CrewRanges[6].last = g_crewSlotPos[g_CampaignMode][6].y + 67;
+    g_CrewRanges[7].last = g_crewSlotPos[g_CampaignMode][7].y + 83;
     g_CrewRanges[0].first = 13;
     g_CrewRanges[1].first = 28;
     g_CrewRanges[2].first = 30;
@@ -515,16 +513,16 @@ void InitCrewRanges()
     g_CrewRanges[6].first = 67;
     g_CrewRanges[7].first = 83;
     g_CrewRanges[8].first = 99;
-    g_CrewRanges[8].last = g_CrewQuota[g_CampaignMode].cat[8].count + 99;
+    g_CrewRanges[8].last = g_crewSlotPos[g_CampaignMode][8].y + 99;
     int mode = g_CampaignMode; if (mode == 0 || mode == 3)
         g_CrewRanges[9].last = 20;
     else
-        g_CrewRanges[9].last = g_CrewQuota[mode].cat[9].count + 17;
+        g_CrewRanges[9].last = g_crewSlotPos[mode][9].y + 17;
     g_CrewRanges[10].first = 20;
     g_CrewRanges[9].first = 17;
-    g_CrewRanges[10].last = g_CrewQuota[mode].cat[10].count + 20;
+    g_CrewRanges[10].last = g_crewSlotPos[mode][10].y + 20;
     g_CrewRanges[11].first = 107;
-    g_CrewRanges[11].last = g_CrewQuota[mode].cat[11].count + 107;
+    g_CrewRanges[11].last = g_crewSlotPos[mode][11].y + 107;
 }
 
 // Counts the crew on board by SCrewRec::kind, the health status (0 -> *a, 1 -> *b, 2 -> *c; by the
@@ -541,7 +539,7 @@ void CountCrewGrades(int* a, int* b, int* c)
     int k;
     for (k = 0; k < 12; k++) {
         for (int i = g_CrewRanges[k].first; i < g_CrewRanges[k].last; i++) {
-            if (g_crew[i].id != -1 && g_CrewQuota[g_CampaignMode].cat[k].count) {
+            if (g_crew[i].id != -1 && g_crewSlotPos[g_CampaignMode][k].y) {
                 switch (g_crew[i].m_healthStatus) {
                 case 0: (*a)++; break;
                 case 1: (*b)++; break;
@@ -583,7 +581,7 @@ void CountRatingGrades(int* a, int* b, int* c)
     int k;
     for (k = 0; k < 12; k++) {
         for (int i = g_CrewRanges[k].first; i < g_CrewRanges[k].last; i++) {
-            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 2 && g_CrewQuota[g_CampaignMode].cat[k].count) {
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 2 && g_crewSlotPos[g_CampaignMode][k].y) {
                 switch (g_crew[i].m_grade) {
                 case 0:
                 case 1:
@@ -657,7 +655,7 @@ void CountCrewQualifications(int* off, int* po, int* sea, int* q8, int* q7, int*
             if (g_crew[j].id == -1)
                 continue;
             g_crew[j].m_patrols++;
-            if (!g_CrewQuota[g_CampaignMode].cat[k].count)
+            if (!g_crewSlotPos[g_CampaignMode][k].y)
                 continue;
             if (g_crew[j].m_healthStatus == 1) {
                 g_crew[j].m_wasWounded = true;
@@ -744,7 +742,7 @@ int FindFreeCrewSlot(int side)
 {
     for (int k = 0; k < 12; k++) {
         for (int i = g_CrewRanges2[k].first; i < g_CrewRanges2[k].last; i++) {
-            if (g_crew[i].id == -1 && g_CrewQuota[side].cat[k].count)
+            if (g_crew[i].id == -1 && g_crewSlotPos[side][k].y)
                 return i;
         }
     }
@@ -758,14 +756,14 @@ void PrepareCareerStart()
     g_nOfficers = 0;
     g_nPettyOfficers = 0;
     g_nSeamen = 0;
-    g_CrewRanges[0].last = g_CrewQuota[g_CampaignMode].cat[0].count + 13;
-    g_CrewRanges[1].last = g_CrewQuota[g_CampaignMode].cat[1].count + 28;
-    g_CrewRanges[2].last = g_CrewQuota[g_CampaignMode].cat[2].count + 30;
-    g_CrewRanges[3].last = g_CrewQuota[g_CampaignMode].cat[3].count + 33;
-    g_CrewRanges[4].last = g_CrewQuota[g_CampaignMode].cat[4].count + 43;
-    g_CrewRanges[5].last = g_CrewQuota[g_CampaignMode].cat[5].count + 53;
-    g_CrewRanges[6].last = g_CrewQuota[g_CampaignMode].cat[6].count + 67;
-    g_CrewRanges[7].last = g_CrewQuota[g_CampaignMode].cat[7].count + 83;
+    g_CrewRanges[0].last = g_crewSlotPos[g_CampaignMode][0].y + 13;
+    g_CrewRanges[1].last = g_crewSlotPos[g_CampaignMode][1].y + 28;
+    g_CrewRanges[2].last = g_crewSlotPos[g_CampaignMode][2].y + 30;
+    g_CrewRanges[3].last = g_crewSlotPos[g_CampaignMode][3].y + 33;
+    g_CrewRanges[4].last = g_crewSlotPos[g_CampaignMode][4].y + 43;
+    g_CrewRanges[5].last = g_crewSlotPos[g_CampaignMode][5].y + 53;
+    g_CrewRanges[6].last = g_crewSlotPos[g_CampaignMode][6].y + 67;
+    g_CrewRanges[7].last = g_crewSlotPos[g_CampaignMode][7].y + 83;
     g_CrewRanges[0].first = 13;
     g_CrewRanges[1].first = 28;
     g_CrewRanges[2].first = 30;
@@ -775,20 +773,20 @@ void PrepareCareerStart()
     g_CrewRanges[6].first = 67;
     g_CrewRanges[7].first = 83;
     g_CrewRanges[8].first = 99;
-    g_CrewRanges[8].last = g_CrewQuota[g_CampaignMode].cat[8].count + 99;
+    g_CrewRanges[8].last = g_crewSlotPos[g_CampaignMode][8].y + 99;
     int mode = g_CampaignMode; if (mode == 0 || mode == 3)
         g_CrewRanges[9].last = 20;
     else
-        g_CrewRanges[9].last = g_CrewQuota[mode].cat[9].count + 17;
+        g_CrewRanges[9].last = g_crewSlotPos[mode][9].y + 17;
     g_CrewRanges[10].first = 20;
     g_CrewRanges[9].first = 17;
-    g_CrewRanges[10].last = g_CrewQuota[mode].cat[10].count + 20;
+    g_CrewRanges[10].last = g_crewSlotPos[mode][10].y + 20;
     g_CrewRanges[11].first = 107;
-    g_CrewRanges[11].last = g_CrewQuota[mode].cat[11].count + 107;
+    g_CrewRanges[11].last = g_crewSlotPos[mode][11].y + 107;
     int n = mode * 12;
     for (int k = 0; k < 12; k++, n++) {
         for (int j = g_CrewRanges[k].first; j < g_CrewRanges[k].last; j++) {
-            if (g_crew[j].id != -1 && g_CrewQuota[0].cat[n].count) {
+            if (g_crew[j].id != -1 && g_crewSlotPos[0][n].y) {
                 if (g_crew[j].m_grade >= 3)
                     g_nPettyOfficers++;
                 else if (g_crew[j].m_grade >= 0)
