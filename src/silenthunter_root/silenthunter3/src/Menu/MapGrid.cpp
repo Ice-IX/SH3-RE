@@ -7,7 +7,7 @@
 // large squares (two letters, table g_gridNames, 14 per row) lie in bands of rows; each band has its
 // own row height (g_gridRowStep, 0.9 .. 2.25 map units) and every large square is split 3 x 3 into
 // 9 sub-squares numbered by the g_sub* tables (and further for the digits of the full name).  Odd
-// coastal areas are handled by the many DrawRow* / DrawPart_* / AppendSub_* functions, each covering
+// coastal areas are handled by the many DrawRow* / DrawSquareXX / AppendSubXX functions (XX = the large square), each covering
 // one region with its own constants.  All output goes through the function pointers g_pGridMoveTo /
 // g_pGridLineTo / g_pGridText / g_pGridLabel, so the same code draws on the screen (sCamera 2D lines
 // and text) or into an 8-bit bitmap file (BmpMoveTo / BmpLineTo write pixels with fseek / fwrite).
@@ -242,7 +242,7 @@ void CMapGrid::AppendSubSquare(int square, double y)
         strcat(m_name, _itoa(v, buf, 10));
 }
 
-// GD-20 (B, FixGridSquareNumbers): the AppendSub_* tables are indexed by the distance into the square without a
+// GD-20 (B, FixGridSquareNumbers): the AppendSubXX tables are indexed by the distance into the square without a
 // bound; at the edges of some irregular squares (and the long eastern strips) the index runs past the table and
 // the original reads a neighbour's number or garbage.  With the fix an index outside the table takes its nearest
 // (first / last) valid number.  The bound is the table's real number of entries: the local tables' first word is
@@ -259,10 +259,10 @@ static int GridSubPick(const int* vals, int n, int i)
 #define GD20_G(g, i) GridSubPick((g), 9, (i))                                           // g_sub0..8
 #define GD20_T(g, i) GridSubPick((g), 6, (i))                                           // g_t5288a0..g_t528910
 
-// The AppendSub_* functions below are the special cases of AppendSubSquare for irregular squares:
+// The AppendSubXX functions below (XX = the large square, set by AppendIrregularSquareA / BC) are the special cases of AppendSubSquare for irregular squares:
 // each maps a position to a sub-square number through its own small tables (first entry = count).
 // FUNCTION: SH3 0x004979d0
-void CMapGrid::AppendSub_4979d0(int square, double y)
+void CMapGrid::AppendSubAD(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int t0[5] = { 5, 0x5f, 0x60, 0x61, 0x62 };
@@ -291,7 +291,7 @@ void CMapGrid::AppendSub_4979d0(int square, double y)
 }
 
 // FUNCTION: SH3 0x00497e60
-void CMapGrid::AppendSub_497e60(int square, double y)
+void CMapGrid::AppendSubAEtoAG(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -309,7 +309,7 @@ void CMapGrid::AppendSub_497e60(int square, double y)
 }
 
 // FUNCTION: SH3 0x00497fa0
-void CMapGrid::AppendSub_497fa0(int square, double y)
+void CMapGrid::AppendSubAHAJ(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -329,7 +329,7 @@ void CMapGrid::AppendSub_497fa0(int square, double y)
 }
 
 // FUNCTION: SH3 0x00498120
-void CMapGrid::AppendSub_498120(int square, double y)
+void CMapGrid::AppendSubAKAM(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -351,7 +351,7 @@ void CMapGrid::AppendSub_498120(int square, double y)
 }
 
 // FUNCTION: SH3 0x004982e0
-void CMapGrid::AppendSub_4982e0(int square, double y)
+void CMapGrid::AppendSubAL(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -379,7 +379,7 @@ void CMapGrid::AppendSub_4982e0(int square, double y)
 }
 
 // FUNCTION: SH3 0x00498670
-void CMapGrid::AppendSub_498670(int square, double y)
+void CMapGrid::AppendSubAN(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -412,7 +412,7 @@ void CMapGrid::AppendSub_498670(int square, double y)
 }
 
 // FUNCTION: SH3 0x00498c10
-void CMapGrid::AppendSub_498c10(int square, double y)
+void CMapGrid::AppendSubAO(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -438,7 +438,7 @@ void CMapGrid::AppendSub_498c10(int square, double y)
 }
 
 // FUNCTION: SH3 0x00498ff0
-void CMapGrid::AppendSub_498ff0(int square, double y)
+void CMapGrid::AppendSubBF(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -461,7 +461,7 @@ void CMapGrid::AppendSub_498ff0(int square, double y)
 }
 
 // FUNCTION: SH3 0x00499280
-void CMapGrid::AppendSub_499280(int square, double y)
+void CMapGrid::AppendSubBG(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 5)
     int tA[3] = { 0x2, 0xb, 0xc };
@@ -490,7 +490,7 @@ void CMapGrid::AppendSub_499280(int square, double y)
 }
 
 // FUNCTION: SH3 0x00499640
-void CMapGrid::AppendSub_499640(int square, double y)
+void CMapGrid::AppendSubBH(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -519,7 +519,7 @@ void CMapGrid::AppendSub_499640(int square, double y)
 }
 
 // FUNCTION: SH3 0x00499b80
-void CMapGrid::AppendSub_499b80(int square, double y)
+void CMapGrid::AppendSubCF(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -548,7 +548,7 @@ void CMapGrid::AppendSub_499b80(int square, double y)
 }
 
 // FUNCTION: SH3 0x0049a030
-void CMapGrid::AppendSub_49a030(int square, double y)
+void CMapGrid::AppendSubCG(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -568,7 +568,7 @@ void CMapGrid::AppendSub_49a030(int square, double y)
 }
 
 // FUNCTION: SH3 0x0049a1b0
-void CMapGrid::AppendSub_49a1b0(int square, double y)
+void CMapGrid::AppendSubCK(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -588,7 +588,7 @@ void CMapGrid::AppendSub_49a1b0(int square, double y)
 }
 
 // FUNCTION: SH3 0x0049a330
-void CMapGrid::AppendSub_49a330(int square, double y)
+void CMapGrid::AppendSubCO(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
@@ -608,7 +608,7 @@ void CMapGrid::AppendSub_49a330(int square, double y)
 }
 
 // FUNCTION: SH3 0x0049a4b0
-void CMapGrid::AppendSub_49a4b0(int square, double y)
+void CMapGrid::AppendSubCH(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 5)
     int v = 0;
@@ -639,7 +639,7 @@ void CMapGrid::AppendSub_49a4b0(int square, double y)
 }
 
 // FUNCTION: SH3 0x0049aa00
-void CMapGrid::AppendSub_49aa00(int square, double y)
+void CMapGrid::AppendSubCJ(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 5)
     int v = 0;
@@ -670,7 +670,7 @@ void CMapGrid::AppendSub_49aa00(int square, double y)
 }
 
 // FUNCTION: SH3 0x0049af50
-void CMapGrid::AppendSub_49af50(int square, double y)
+void CMapGrid::AppendSubCN(int square, double y)
 {
     char buf[16];   // GD-20: room for any int (was 8)
     int t[7] = { 6, 0x15, 0x16, 0x17, 0x1f, 0x20, 0x21 };
@@ -691,7 +691,7 @@ void CMapGrid::AppendSub_49af50(int square, double y)
 }
 
 // FUNCTION: SH3 0x0049b110
-void CMapGrid::DrawPart_49b110()
+void CMapGrid::DrawSquareBG()
 {
     DrawGridLine(3.5f, 51.0f, 6.5f, 51.0f);
     GridLineTo(6.5f, 47.4f);
@@ -716,7 +716,7 @@ void CMapGrid::DrawPart_49b110()
 }
 
 // FUNCTION: SH3 0x0049b5f0
-void CMapGrid::DrawPart_49b5f0()
+void CMapGrid::DrawSquareBH()
 {
     DrawGridLine(17.0f, 53.7f, 21.5f, 53.7f);
     GridLineTo(21.5f, 45.6f);
@@ -820,7 +820,7 @@ void CMapGrid::DrawSubLabels9(float x, float y, float w)
 }
 
 // FUNCTION: SH3 0x0049bc00
-void CMapGrid::DrawLabels_49bc00(float x, float y, float w)
+void CMapGrid::DrawSubLabels9x3(float x, float y, float w)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -836,7 +836,7 @@ void CMapGrid::DrawLabels_49bc00(float x, float y, float w)
 }
 
 // FUNCTION: SH3 0x0049bcb0
-void CMapGrid::DrawLabels_49bcb0(float x, float y, float w)
+void CMapGrid::DrawSubLabels9x6(float x, float y, float w)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -852,7 +852,7 @@ void CMapGrid::DrawLabels_49bcb0(float x, float y, float w)
 }
 
 // FUNCTION: SH3 0x0049bd80
-void CMapGrid::DrawLabels_49bd80(float x, float y, float w)
+void CMapGrid::DrawSubLabels6x5(float x, float y, float w)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -872,7 +872,7 @@ void CMapGrid::DrawLabels_49bd80(float x, float y, float w)
 }
 
 // FUNCTION: SH3 0x0049be60
-void CMapGrid::DrawLabels_49be60(float x, float y, float w)
+void CMapGrid::DrawSubLabels9x7(float x, float y, float w)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -888,7 +888,7 @@ void CMapGrid::DrawLabels_49be60(float x, float y, float w)
 }
 
 // FUNCTION: SH3 0x0049bf30
-void CMapGrid::DrawLabels_49bf30(float x, float y, float w, int a, int nx, int ny)
+void CMapGrid::DrawSubLabelsBlock3(float x, float y, float w, int a, int nx, int ny)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -904,7 +904,7 @@ void CMapGrid::DrawLabels_49bf30(float x, float y, float w, int a, int nx, int n
 }
 
 // FUNCTION: SH3 0x0049bff0
-void CMapGrid::DrawLabels_49bff0(float x, float y, float w, int a, int nx, int ny)
+void CMapGrid::DrawSubLabelsBlock2(float x, float y, float w, int a, int nx, int ny)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -924,7 +924,7 @@ void CMapGrid::DrawLabels_49bff0(float x, float y, float w, int a, int nx, int n
 }
 
 // FUNCTION: SH3 0x0049c0d0
-void CMapGrid::DrawLabels_49c0d0(float x, float y, float w, int a, int nx, int ny)
+void CMapGrid::DrawSubLabelsBlock5(float x, float y, float w, int a, int nx, int ny)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -944,7 +944,7 @@ void CMapGrid::DrawLabels_49c0d0(float x, float y, float w, int a, int nx, int n
 }
 
 // FUNCTION: SH3 0x0049c1b0
-void CMapGrid::DrawLabels_49c1b0(float x, float y, float w, int a, int nx, int ny)
+void CMapGrid::DrawSubLabelsBlock4(float x, float y, float w, int a, int nx, int ny)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -959,7 +959,7 @@ void CMapGrid::DrawLabels_49c1b0(float x, float y, float w, int a, int nx, int n
     }
 }
 // FUNCTION: SH3 0x0049c270
-void CMapGrid::DrawLabels_49c270()
+void CMapGrid::DrawLabelsAD()
 {
     char buf[8];
     float yy = 65.85f;
@@ -978,18 +978,18 @@ void CMapGrid::DrawLabels_49c270()
     g_pGridLabel("27", -29.775f, 66.75f);
     g_pGridLabel("28", -27.525f, 66.75f);
     g_pGridLabel("29", -25.275f, 66.75f);
-    DrawLabels_49c1b0(-44.4f, 60.9f, 1.8f, 9, 4, 2);
+    DrawSubLabelsBlock4(-44.4f, 60.9f, 1.8f, 9, 4, 2);
 }
 
 // FUNCTION: SH3 0x0049c3d0
-void CMapGrid::DrawLabels_49c3d0()
+void CMapGrid::DrawLabelsAM()
 {
-    DrawLabels_49bd80(-15.5f, 60.9f, 1.8f);
-    DrawLabels_49bf30(-16.0f, 56.4f, 1.5f, 4, 3, 3);
-    DrawLabels_49bf30(-11.5f, 56.4f, 1.5f, 5, 3, 3);
-    DrawLabels_49bf30(-16.0f, 53.7f, 1.5f, 7, 3, 3);
-    DrawLabels_49bf30(-11.5f, 53.7f, 1.5f, 8, 3, 3);
-    DrawLabels_49bf30(-7.0f, 53.7f, 1.5f, 9, 3, 3);
+    DrawSubLabels6x5(-15.5f, 60.9f, 1.8f);
+    DrawSubLabelsBlock3(-16.0f, 56.4f, 1.5f, 4, 3, 3);
+    DrawSubLabelsBlock3(-11.5f, 56.4f, 1.5f, 5, 3, 3);
+    DrawSubLabelsBlock3(-16.0f, 53.7f, 1.5f, 7, 3, 3);
+    DrawSubLabelsBlock3(-11.5f, 53.7f, 1.5f, 8, 3, 3);
+    DrawSubLabelsBlock3(-7.0f, 53.7f, 1.5f, 9, 3, 3);
     g_pGridLabel("61", -6.25f, 55.95f);
     g_pGridLabel("62", -4.75f, 55.95f);
     g_pGridLabel("64", -6.25f, 55.05f);
@@ -1001,30 +1001,30 @@ void CMapGrid::DrawLabels_49c3d0()
 }
 
 // FUNCTION: SH3 0x0049c530
-void CMapGrid::DrawLabels_49c530()
+void CMapGrid::DrawLabelsAN()
 {
-    DrawLabels_49bff0(-5.0f, 60.9f, 1.8f, 1, 2, 5);
-    DrawLabels_49c0d0(-1.4f, 60.9f, 1.8f, 2, 5, 2);
-    DrawLabels_49bf30(-1.4f, 59.1f, 1.8f, 4, 3, 3);
-    DrawLabels_49bf30(4.0f, 59.1f, 1.8f, 3, 3, 3);
-    DrawLabels_49bf30(-2.5f, 56.4f, 1.5f, 5, 3, 3);
-    DrawLabels_49bf30(2.0f, 56.4f, 1.5f, 6, 3, 3);
-    DrawLabels_49bf30(-2.5f, 53.7f, 1.5f, 7, 3, 3);
-    DrawLabels_49bf30(2.0f, 53.7f, 1.5f, 8, 3, 3);
-    DrawLabels_49bff0(6.5f, 56.4f, 1.5f, 9, 2, 5);
+    DrawSubLabelsBlock2(-5.0f, 60.9f, 1.8f, 1, 2, 5);
+    DrawSubLabelsBlock5(-1.4f, 60.9f, 1.8f, 2, 5, 2);
+    DrawSubLabelsBlock3(-1.4f, 59.1f, 1.8f, 4, 3, 3);
+    DrawSubLabelsBlock3(4.0f, 59.1f, 1.8f, 3, 3, 3);
+    DrawSubLabelsBlock3(-2.5f, 56.4f, 1.5f, 5, 3, 3);
+    DrawSubLabelsBlock3(2.0f, 56.4f, 1.5f, 6, 3, 3);
+    DrawSubLabelsBlock3(-2.5f, 53.7f, 1.5f, 7, 3, 3);
+    DrawSubLabelsBlock3(2.0f, 53.7f, 1.5f, 8, 3, 3);
+    DrawSubLabelsBlock2(6.5f, 56.4f, 1.5f, 9, 2, 5);
     g_pGridLabel("05", -3.25f, 55.95f);
 }
 
 // FUNCTION: SH3 0x0049c650
-void CMapGrid::DrawLabels_49c650()
+void CMapGrid::DrawLabelsAO()
 {
-    DrawLabels_49c1b0(7.7f, 60.9f, 1.8f, 1, 4, 2);
-    DrawLabels_49c0d0(14.9f, 60.9f, 1.8f, 2, 5, 2);
-    DrawLabels_49bf30(9.5f, 59.1f, 1.8f, 4, 3, 3);
-    DrawLabels_49bf30(14.9f, 59.1f, 1.8f, 5, 3, 3);
-    DrawLabels_49bf30(20.3f, 59.1f, 1.8f, 6, 2, 3);
-    DrawLabels_49bf30(9.5f, 56.4f, 1.5f, 7, 3, 3);
-    DrawLabels_49bf30(17.0f, 56.4f, 1.5f, 9, 3, 3);
+    DrawSubLabelsBlock4(7.7f, 60.9f, 1.8f, 1, 4, 2);
+    DrawSubLabelsBlock5(14.9f, 60.9f, 1.8f, 2, 5, 2);
+    DrawSubLabelsBlock3(9.5f, 59.1f, 1.8f, 4, 3, 3);
+    DrawSubLabelsBlock3(14.9f, 59.1f, 1.8f, 5, 3, 3);
+    DrawSubLabelsBlock3(20.3f, 59.1f, 1.8f, 6, 2, 3);
+    DrawSubLabelsBlock3(9.5f, 56.4f, 1.5f, 7, 3, 3);
+    DrawSubLabelsBlock3(17.0f, 56.4f, 1.5f, 9, 3, 3);
     g_pGridLabel("81", 14.75f, 55.95f);
     g_pGridLabel("82", 16.25f, 55.95f);
     g_pGridLabel("83", 14.75f, 55.05f);
@@ -1039,16 +1039,16 @@ void CMapGrid::DrawLabels_49c650()
 }
 
 // FUNCTION: SH3 0x0049c810
-void CMapGrid::DrawLabels_49c810()
+void CMapGrid::DrawLabelsBF()
 {
-    DrawLabels_49bf30(-11.5f, 51.0f, 1.5f, 1, 3, 3);
-    DrawLabels_49bf30(-7.0f, 51.0f, 1.5f, 2, 3, 3);
-    DrawLabels_49bf30(-11.5f, 48.3f, 1.5f, 4, 3, 3);
-    DrawLabels_49bf30(-7.0f, 48.3f, 1.5f, 5, 2, 3);
-    DrawLabels_49bf30(-4.0f, 48.3f, 1.5f, 6, 2, 3);
-    DrawLabels_49bf30(-11.5f, 45.6f, 1.2f, 7, 3, 3);
-    DrawLabels_49bf30(-7.9f, 45.6f, 1.2f, 8, 3, 3);
-    DrawLabels_49bf30(-4.3f, 45.6f, 1.2f, 9, 3, 3);
+    DrawSubLabelsBlock3(-11.5f, 51.0f, 1.5f, 1, 3, 3);
+    DrawSubLabelsBlock3(-7.0f, 51.0f, 1.5f, 2, 3, 3);
+    DrawSubLabelsBlock3(-11.5f, 48.3f, 1.5f, 4, 3, 3);
+    DrawSubLabelsBlock3(-7.0f, 48.3f, 1.5f, 5, 2, 3);
+    DrawSubLabelsBlock3(-4.0f, 48.3f, 1.5f, 6, 2, 3);
+    DrawSubLabelsBlock3(-11.5f, 45.6f, 1.2f, 7, 3, 3);
+    DrawSubLabelsBlock3(-7.9f, 45.6f, 1.2f, 8, 3, 3);
+    DrawSubLabelsBlock3(-4.3f, 45.6f, 1.2f, 9, 3, 3);
     g_pGridLabel("31", -1.75f, 50.55f);
     g_pGridLabel("32", -0.25f, 50.55f);
     g_pGridLabel("33", 1.25f, 50.55f);
@@ -1061,7 +1061,7 @@ void CMapGrid::DrawLabels_49c810()
 }
 
 // FUNCTION: SH3 0x0049c9c0
-void CMapGrid::DrawLabels_49c9c0(float x, float y, float w, int a)
+void CMapGrid::DrawSubLabelsBlockRight2(float x, float y, float w, int a)
 {
     char buf[8];
     float yy = y - 0.45f;
@@ -1108,7 +1108,7 @@ extern const SGridBand g_gridBandsA[][8];  // 0x527070
 extern const SGridBand g_gridBandsB[][9];  // 0x527c70
 
 // FUNCTION: SH3 0x0049ca80
-void CMapGrid::AppendSub_49ca80(int square, double y)
+void CMapGrid::AppendIrregularSquareBC(int square, double y)
 {
     bool found = false;
     int id = 0;
@@ -1130,43 +1130,43 @@ void CMapGrid::AppendSub_49ca80(int square, double y)
             switch (id) {
             case 0x11:
                 strcpy(m_name, "BF ");
-                AppendSub_498ff0(square, d);
+                AppendSubBF(square, d);
                 return;
             case 0x12:
                 strcpy(m_name, "BG ");
-                AppendSub_499280(square, d);
+                AppendSubBG(square, d);
                 return;
             case 0x13:
                 strcpy(m_name, "BH ");
-                AppendSub_499640(square, d);
+                AppendSubBH(square, d);
                 return;
             case 0x19:
                 strcpy(m_name, "CF ");
-                AppendSub_499b80(square, d);
+                AppendSubCF(square, d);
                 return;
             case 0x1a:
                 strcpy(m_name, "CG ");
-                AppendSub_49a030(square, d);
+                AppendSubCG(square, d);
                 return;
             case 0x1b:
                 strcpy(m_name, "CH ");
-                AppendSub_49a4b0(square, d);
+                AppendSubCH(square, d);
                 return;
             case 0x1c:
                 strcpy(m_name, "CJ ");
-                AppendSub_49aa00(square, d);
+                AppendSubCJ(square, d);
                 return;
             case 0x1d:
                 strcpy(m_name, "CK ");
-                AppendSub_49a1b0(square, d);
+                AppendSubCK(square, d);
                 return;
             case 0x1e:
                 strcpy(m_name, "CN ");
-                AppendSub_49af50(square, d);
+                AppendSubCN(square, d);
                 return;
             case 0x1f:
                 strcpy(m_name, "CO ");
-                AppendSub_49a330(square, d);
+                AppendSubCO(square, d);
                 return;
             }
         }
@@ -1174,7 +1174,7 @@ void CMapGrid::AppendSub_49ca80(int square, double y)
 }
 
 // FUNCTION: SH3 0x0049cd30
-void CMapGrid::AppendSub_49cd30(int square, double y)
+void CMapGrid::AppendIrregularSquareA(int square, double y)
 {
     bool found = false;
     int id = 0;
@@ -1196,51 +1196,51 @@ void CMapGrid::AppendSub_49cd30(int square, double y)
             switch (id) {
             case 0x1:
                 strcpy(m_name, "AD ");
-                AppendSub_4979d0(square, d);
+                AppendSubAD(square, d);
                 return;
             case 0x2:
                 strcpy(m_name, "AE ");
-                AppendSub_497e60(square, d);
+                AppendSubAEtoAG(square, d);
                 return;
             case 0x3:
                 strcpy(m_name, "AF ");
-                AppendSub_497e60(square, d);
+                AppendSubAEtoAG(square, d);
                 return;
             case 0x4:
                 strcpy(m_name, "AG ");
-                AppendSub_497e60(square, d);
+                AppendSubAEtoAG(square, d);
                 return;
             case 0x5:
                 strcpy(m_name, "AH ");
-                AppendSub_497fa0(square, d);
+                AppendSubAHAJ(square, d);
                 return;
             case 0x6:
                 strcpy(m_name, "AJ ");
-                AppendSub_497fa0(square, d);
+                AppendSubAHAJ(square, d);
                 return;
             case 0x7:
                 strcpy(m_name, "AK ");
-                AppendSub_498120(square, d);
+                AppendSubAKAM(square, d);
                 return;
             case 0x8:
                 strcpy(m_name, "AL ");
-                AppendSub_4982e0(square, d);
+                AppendSubAL(square, d);
                 return;
             case 0x9:
                 strcpy(m_name, "AM ");
-                AppendSub_498120(square, d);
+                AppendSubAKAM(square, d);
                 return;
             case 0xa:
                 strcpy(m_name, "AN ");
-                AppendSub_498670(square, d);
+                AppendSubAN(square, d);
                 return;
             case 0xb:
                 strcpy(m_name, "AO ");
-                AppendSub_498c10(square, d);
+                AppendSubAO(square, d);
                 return;
             case 0x13:
                 strcpy(m_name, "BH ");
-                AppendSub_499640(square, d);
+                AppendSubBH(square, d);
                 return;
             }
         }
@@ -1304,7 +1304,7 @@ void CMapGrid::DrawRow8(double xmin, double xmax)
 }
 
 // FUNCTION: SH3 0x0049d200
-void CMapGrid::DrawPart_49d200()
+void CMapGrid::DrawSquareCF()
 {
     DrawGridLine(-24.7f, 42.9f, -15.1f, 42.9f);
     GridLineTo(-15.1f, 34.8f);
@@ -1315,7 +1315,7 @@ void CMapGrid::DrawPart_49d200()
 }
 
 // FUNCTION: SH3 0x0049d320
-void CMapGrid::DrawPart_49d320()
+void CMapGrid::DrawSquareCH()
 {
     DrawGridLine(-4.3f, 42.9f, 3.0f, 42.9f);
     GridLineTo(3.0f, 43.8f);
@@ -1332,7 +1332,7 @@ void CMapGrid::DrawPart_49d320()
 }
 
 // FUNCTION: SH3 0x0049d570
-void CMapGrid::DrawPart_49d570()
+void CMapGrid::DrawSquareCJ()
 {
     DrawGridLine(10.1f, 45.6f, 17.3f, 45.6f);
     GridLineTo(17.3f, 37.5f);
@@ -1349,7 +1349,7 @@ void CMapGrid::DrawPart_49d570()
 }
 
 // FUNCTION: SH3 0x0049d7c0
-void CMapGrid::DrawPart_49d7c0()
+void CMapGrid::DrawSquareCK()
 {
     DrawGridLine(17.3f, 45.6f, 28.1f, 45.6f);
     GridLineTo(28.1f, 37.5f);
@@ -1361,7 +1361,7 @@ void CMapGrid::DrawPart_49d7c0()
 }
 
 // FUNCTION: SH3 0x0049d8e0
-void CMapGrid::DrawPart_49d8e0()
+void CMapGrid::DrawSquareCN()
 {
     DrawGridLine(10.1f, 37.5f, 17.3f, 37.5f);
     GridLineTo(17.3f, 29.4f);
@@ -1376,7 +1376,7 @@ void CMapGrid::DrawPart_49d8e0()
 }
 
 // FUNCTION: SH3 0x0049dab0
-void CMapGrid::DrawPart_49dab0()
+void CMapGrid::DrawSquareCO()
 {
     DrawGridLine(17.3f, 37.5f, 28.1f, 37.5f);
     GridLineTo(28.1f, 29.4f);
@@ -1388,7 +1388,7 @@ void CMapGrid::DrawPart_49dab0()
 }
 
 // FUNCTION: SH3 0x0049dbd0
-void CMapGrid::DrawPart_49dbd0()
+void CMapGrid::DrawSquareBF()
 {
     DrawGridLine(-11.5f, 51.0f, 3.5f, 51.0f);
     GridLineTo(3.5f, 50.1f);
@@ -1419,7 +1419,7 @@ void CMapGrid::DrawPart_49dbd0()
 }
 
 // FUNCTION: SH3 0x0049e020
-void CMapGrid::DrawPart_49e020()
+void CMapGrid::DrawSquareAH()
 {
     DrawGridLine(-69.5f, 59.1f, -53.5f, 59.1f);
     GridLineTo(-53.5f, 51.0f);
@@ -1434,7 +1434,7 @@ void CMapGrid::DrawPart_49e020()
 }
 
 // FUNCTION: SH3 0x0049e1f0
-void CMapGrid::DrawPart_49e1f0()
+void CMapGrid::DrawSquareAJ()
 {
     DrawGridLine(-53.5f, 59.1f, -37.2f, 59.1f);
     GridLineTo(-37.2f, 56.4f);
@@ -1449,7 +1449,7 @@ void CMapGrid::DrawPart_49e1f0()
 }
 
 // FUNCTION: SH3 0x0049e3c0
-void CMapGrid::DrawPart_49e3c0()
+void CMapGrid::DrawSquareAK()
 {
     DrawGridLine(-37.2f, 60.9f, -26.5f, 60.9f);
     GridLineTo(-26.5f, 51.0f);
@@ -1464,7 +1464,7 @@ void CMapGrid::DrawPart_49e3c0()
 }
 
 // FUNCTION: SH3 0x0049e590
-void CMapGrid::DrawPart_49e590()
+void CMapGrid::DrawSquareAL()
 {
     DrawGridLine(-26.5f, 60.9f, -15.5f, 60.9f);
     GridLineTo(-15.5f, 56.4f);
@@ -1480,7 +1480,7 @@ void CMapGrid::DrawPart_49e590()
 }
 
 // FUNCTION: SH3 0x0049e790
-void CMapGrid::DrawPart_49e790()
+void CMapGrid::DrawSquareAM()
 {
     DrawGridLine(-15.5f, 60.9f, -5.0f, 60.9f);
     GridLineTo(-5.0f, 56.4f);
@@ -1501,7 +1501,7 @@ void CMapGrid::DrawPart_49e790()
 }
 
 // FUNCTION: SH3 0x0049eac0
-void CMapGrid::DrawPart_49eac0()
+void CMapGrid::DrawSquareAN()
 {
     DrawGridLine(-5.0f, 60.9f, 7.7f, 60.9f);
     GridLineTo(7.7f, 59.1f);
@@ -1527,7 +1527,7 @@ void CMapGrid::DrawPart_49eac0()
 }
 
 // FUNCTION: SH3 0x0049eec0
-void CMapGrid::DrawPart_49eec0()
+void CMapGrid::DrawSquareAO()
 {
     DrawGridLine(7.7f, 60.9f, 23.9f, 60.9f);
     GridLineTo(23.9f, 56.4f);
@@ -1561,7 +1561,7 @@ void CMapGrid::DrawPart_49eec0()
 }
 
 // FUNCTION: SH3 0x0049f340
-void CMapGrid::DrawPart_49f340()
+void CMapGrid::DrawSquareAD()
 {
     DrawGridLine(-37.7f, 67.2f, -24.2f, 67.2f);
     GridLineTo(-24.2f, 60.9f);
@@ -1579,7 +1579,7 @@ void CMapGrid::DrawPart_49f340()
 }
 
 // FUNCTION: SH3 0x0049f5c0
-void CMapGrid::DrawPart_49f5c0()
+void CMapGrid::DrawSquareAE()
 {
     DrawGridLine(-24.2f, 67.2f, -4.0f, 67.2f);
     GridLineTo(-4.0f, 60.9f);
@@ -1591,7 +1591,7 @@ void CMapGrid::DrawPart_49f5c0()
 }
 
 // FUNCTION: SH3 0x0049f6e0
-void CMapGrid::DrawPart_49f6e0()
+void CMapGrid::DrawSquareAF()
 {
     DrawGridLine(-4.0f, 67.2f, 16.2f, 67.2f);
     GridLineTo(16.2f, 60.9f);
@@ -1603,7 +1603,7 @@ void CMapGrid::DrawPart_49f6e0()
 }
 
 // FUNCTION: SH3 0x0049f800
-void CMapGrid::DrawPart_49f800()
+void CMapGrid::DrawSquareAG()
 {
     DrawGridLine(16.2f, 67.2f, 36.45f, 67.2f);
     GridLineTo(36.45f, 60.9f);
@@ -1623,7 +1623,7 @@ void CMapGrid::DrawSquareLabels(int row, int col)
 
 // The grid square name at a map position ("NO GRID" outside the grid): the band index is
 // (y - (-38.1)) / 0.9; the regular bands go to AppendSubSquare, the northern / irregular ones to
-// AppendSub_49ca80 / AppendSub_49cd30.  (Its callers outside this file are not reconstructed by
+// AppendIrregularSquareBC / AppendIrregularSquareA.  (Its callers outside this file are not reconstructed by
 // name; Draw uses it for the label prefix.)
 // FUNCTION: SH3 0x0049f980
 char* CMapGrid::GetName(double x, double y)
@@ -1640,9 +1640,9 @@ char* CMapGrid::GetName(double x, double y)
         AppendSubSquare(n, lon);
 
     else if (n < 99)
-        { STAB_RETV(n < 75, name) AppendSub_49ca80(n, lon); }   // UI-24: bands 72-74 read g_gridBandsA[-3..-1]; "NO GRID" as the original result
+        { STAB_RETV(n < 75, name) AppendIrregularSquareBC(n, lon); }   // UI-24: bands 72-74 read g_gridBandsA[-3..-1]; "NO GRID" as the original result
     else
-        AppendSub_49cd30(n, lon);
+        AppendIrregularSquareA(n, lon);
     return name;
 }
 
@@ -1724,98 +1724,98 @@ void CMapGrid::DrawNames(double x0, double y0, double x1, double y1)
         }
         switch (GetSquareIndex(m_prefix)) {
         case 1:
-            DrawLabels_49c270();
+            DrawLabelsAD();
             return;
         case 2:
-            DrawLabels_49be60(-24.2f, 67.2f, 2.25f);
+            DrawSubLabels9x7(-24.2f, 67.2f, 2.25f);
             return;
         case 3:
-            DrawLabels_49be60(-4.0f, 67.2f, 2.25f);
+            DrawSubLabels9x7(-4.0f, 67.2f, 2.25f);
             return;
         case 4:
-            DrawLabels_49be60(16.2f, 67.2f, 2.25f);
+            DrawSubLabels9x7(16.2f, 67.2f, 2.25f);
             return;
         case 5:
-            DrawLabels_49bc00(-69.5f, 59.1f, 1.8f);
-            DrawLabels_49bcb0(-67.0f, 56.4f, 1.5f);
+            DrawSubLabels9x3(-69.5f, 59.1f, 1.8f);
+            DrawSubLabels9x6(-67.0f, 56.4f, 1.5f);
             return;
         case 6:
-            DrawLabels_49bc00(-53.5f, 59.1f, 1.8f);
-            DrawLabels_49bcb0(-53.5f, 56.4f, 1.5f);
+            DrawSubLabels9x3(-53.5f, 59.1f, 1.8f);
+            DrawSubLabels9x6(-53.5f, 56.4f, 1.5f);
             return;
         case 7:
-            DrawLabels_49bd80(-37.2f, 60.9f, 1.8f);
-            DrawLabels_49bcb0(-40.0f, 56.4f, 1.5f);
+            DrawSubLabels6x5(-37.2f, 60.9f, 1.8f);
+            DrawSubLabels9x6(-40.0f, 56.4f, 1.5f);
             return;
         case 8:
-            DrawLabels_49bd80(-26.5f, 60.9f, 1.8f);
-            DrawLabels_49bf30(-26.5f, 56.4f, 1.5f, 4, 2, 3);
-            DrawLabels_49bf30(-23.5f, 56.4f, 1.5f, 5, 2, 3);
-            DrawLabels_49bf30(-20.5f, 56.4f, 1.5f, 6, 3, 3);
-            DrawLabels_49bf30(-26.5f, 53.7f, 1.5f, 7, 2, 3);
-            DrawLabels_49bf30(-23.5f, 53.7f, 1.5f, 8, 2, 3);
-            DrawLabels_49bf30(-20.5f, 53.7f, 1.5f, 9, 3, 3);
+            DrawSubLabels6x5(-26.5f, 60.9f, 1.8f);
+            DrawSubLabelsBlock3(-26.5f, 56.4f, 1.5f, 4, 2, 3);
+            DrawSubLabelsBlock3(-23.5f, 56.4f, 1.5f, 5, 2, 3);
+            DrawSubLabelsBlock3(-20.5f, 56.4f, 1.5f, 6, 3, 3);
+            DrawSubLabelsBlock3(-26.5f, 53.7f, 1.5f, 7, 2, 3);
+            DrawSubLabelsBlock3(-23.5f, 53.7f, 1.5f, 8, 2, 3);
+            DrawSubLabelsBlock3(-20.5f, 53.7f, 1.5f, 9, 3, 3);
             return;
         case 9:
-            DrawLabels_49c3d0();
+            DrawLabelsAM();
             return;
         case 10:
-            DrawLabels_49c530();
+            DrawLabelsAN();
             return;
         case 0xb:
-            DrawLabels_49c650();
+            DrawLabelsAO();
             return;
         case 0x11:
-            DrawLabels_49c810();
+            DrawLabelsBF();
             return;
         case 0x19:
-            DrawLabels_49bf30(-22.3f, 42.9f, 1.2f, 2, 3, 3);
-            DrawLabels_49bf30(-18.7f, 42.9f, 1.2f, 3, 3, 3);
-            DrawLabels_49bf30(-22.3f, 40.2f, 1.2f, 5, 3, 3);
-            DrawLabels_49bf30(-18.7f, 40.2f, 1.2f, 6, 3, 3);
-            DrawLabels_49bf30(-22.3f, 37.5f, 1.2f, 8, 3, 3);
-            DrawLabels_49bf30(-18.7f, 37.5f, 1.2f, 9, 3, 3);
-            DrawLabels_49c9c0(-24.7f, 42.9f, 1.2f, 1);
-            DrawLabels_49c9c0(-24.7f, 40.2f, 1.2f, 4);
-            DrawLabels_49c9c0(-24.7f, 37.5f, 1.2f, 7);
+            DrawSubLabelsBlock3(-22.3f, 42.9f, 1.2f, 2, 3, 3);
+            DrawSubLabelsBlock3(-18.7f, 42.9f, 1.2f, 3, 3, 3);
+            DrawSubLabelsBlock3(-22.3f, 40.2f, 1.2f, 5, 3, 3);
+            DrawSubLabelsBlock3(-18.7f, 40.2f, 1.2f, 6, 3, 3);
+            DrawSubLabelsBlock3(-22.3f, 37.5f, 1.2f, 8, 3, 3);
+            DrawSubLabelsBlock3(-18.7f, 37.5f, 1.2f, 9, 3, 3);
+            DrawSubLabelsBlockRight2(-24.7f, 42.9f, 1.2f, 1);
+            DrawSubLabelsBlockRight2(-24.7f, 40.2f, 1.2f, 4);
+            DrawSubLabelsBlockRight2(-24.7f, 37.5f, 1.2f, 7);
             return;
         case 0x1a:
             DrawSubLabels9(-15.1f, 42.9f, 1.2f);
             return;
         case 0x1b:
-            DrawLabels_49bf30(-4.3f, 42.9f, 1.2f, 1, 3, 3);
-            DrawLabels_49bf30(-0.7f, 42.9f, 1.2f, 2, 3, 3);
-            DrawLabels_49bf30(2.9f, 43.8f, 1.2f, 3, 3, 3);
-            DrawLabels_49bf30(-4.3f, 40.2f, 1.2f, 4, 3, 3);
-            DrawLabels_49bf30(-0.7f, 40.2f, 1.2f, 5, 3, 3);
-            DrawLabels_49bf30(2.9f, 41.1f, 1.2f, 6, 3, 3);
-            DrawLabels_49bf30(-4.3f, 37.5f, 1.2f, 7, 3, 3);
-            DrawLabels_49bf30(-0.7f, 37.5f, 1.2f, 8, 3, 3);
-            DrawLabels_49bf30(2.9f, 38.4f, 1.2f, 9, 3, 3);
+            DrawSubLabelsBlock3(-4.3f, 42.9f, 1.2f, 1, 3, 3);
+            DrawSubLabelsBlock3(-0.7f, 42.9f, 1.2f, 2, 3, 3);
+            DrawSubLabelsBlock3(2.9f, 43.8f, 1.2f, 3, 3, 3);
+            DrawSubLabelsBlock3(-4.3f, 40.2f, 1.2f, 4, 3, 3);
+            DrawSubLabelsBlock3(-0.7f, 40.2f, 1.2f, 5, 3, 3);
+            DrawSubLabelsBlock3(2.9f, 41.1f, 1.2f, 6, 3, 3);
+            DrawSubLabelsBlock3(-4.3f, 37.5f, 1.2f, 7, 3, 3);
+            DrawSubLabelsBlock3(-0.7f, 37.5f, 1.2f, 8, 3, 3);
+            DrawSubLabelsBlock3(2.9f, 38.4f, 1.2f, 9, 3, 3);
             return;
         case 0x1c:
-            DrawLabels_49bf30(6.5f, 44.7f, 1.2f, 1, 3, 3);
-            DrawLabels_49bf30(10.1f, 45.6f, 1.2f, 2, 3, 3);
-            DrawLabels_49bf30(13.7f, 45.6f, 1.2f, 3, 3, 3);
-            DrawLabels_49bf30(6.5f, 42.0f, 1.2f, 4, 3, 3);
-            DrawLabels_49bf30(10.1f, 42.9f, 1.2f, 5, 3, 3);
-            DrawLabels_49bf30(13.7f, 42.9f, 1.2f, 6, 3, 3);
-            DrawLabels_49bf30(6.5f, 39.3f, 1.2f, 7, 3, 3);
-            DrawLabels_49bf30(10.1f, 40.2f, 1.2f, 8, 3, 3);
-            DrawLabels_49bf30(13.7f, 40.2f, 1.2f, 9, 3, 3);
+            DrawSubLabelsBlock3(6.5f, 44.7f, 1.2f, 1, 3, 3);
+            DrawSubLabelsBlock3(10.1f, 45.6f, 1.2f, 2, 3, 3);
+            DrawSubLabelsBlock3(13.7f, 45.6f, 1.2f, 3, 3, 3);
+            DrawSubLabelsBlock3(6.5f, 42.0f, 1.2f, 4, 3, 3);
+            DrawSubLabelsBlock3(10.1f, 42.9f, 1.2f, 5, 3, 3);
+            DrawSubLabelsBlock3(13.7f, 42.9f, 1.2f, 6, 3, 3);
+            DrawSubLabelsBlock3(6.5f, 39.3f, 1.2f, 7, 3, 3);
+            DrawSubLabelsBlock3(10.1f, 40.2f, 1.2f, 8, 3, 3);
+            DrawSubLabelsBlock3(13.7f, 40.2f, 1.2f, 9, 3, 3);
             return;
         case 0x1d:
             DrawSubLabels9(17.3f, 45.6f, 1.2f);
             return;
         case 0x1e:
-            DrawLabels_49bf30(10.1f, 37.5f, 1.2f, 2, 3, 3);
-            DrawLabels_49bf30(13.7f, 37.5f, 1.2f, 3, 3, 3);
-            DrawLabels_49bf30(6.5f, 34.8f, 1.2f, 4, 3, 3);
-            DrawLabels_49bf30(10.1f, 34.8f, 1.2f, 5, 3, 3);
-            DrawLabels_49bf30(13.7f, 34.8f, 1.2f, 6, 3, 3);
-            DrawLabels_49bf30(6.5f, 32.1f, 1.2f, 7, 3, 3);
-            DrawLabels_49bf30(10.1f, 32.1f, 1.2f, 8, 3, 3);
-            DrawLabels_49bf30(13.7f, 32.1f, 1.2f, 9, 3, 3);
+            DrawSubLabelsBlock3(10.1f, 37.5f, 1.2f, 2, 3, 3);
+            DrawSubLabelsBlock3(13.7f, 37.5f, 1.2f, 3, 3, 3);
+            DrawSubLabelsBlock3(6.5f, 34.8f, 1.2f, 4, 3, 3);
+            DrawSubLabelsBlock3(10.1f, 34.8f, 1.2f, 5, 3, 3);
+            DrawSubLabelsBlock3(13.7f, 34.8f, 1.2f, 6, 3, 3);
+            DrawSubLabelsBlock3(6.5f, 32.1f, 1.2f, 7, 3, 3);
+            DrawSubLabelsBlock3(10.1f, 32.1f, 1.2f, 8, 3, 3);
+            DrawSubLabelsBlock3(13.7f, 32.1f, 1.2f, 9, 3, 3);
             return;
         case 0x1f:
             DrawSubLabels9(17.3f, 37.5f, 1.2f);
@@ -1830,7 +1830,7 @@ void CMapGrid::DrawRow9(double xmin, double xmax)
 {
     DrawRow(9, 5, 34.8f, 42.9f, (float)xmin, (float)xmax);
     if (xmin < -15.1f && xmax > -24.7f)
-        DrawPart_49d200();
+        DrawSquareCF();
     if (xmin < -4.1f && xmax > -15.1f)
         DrawSquare(-15.1f, 42.9f, -4.3f, 34.8f);
 }
@@ -1840,35 +1840,35 @@ void CMapGrid::DrawRow10(double xmin, double xmax)
 {
     DrawRow(10, 5, 42.9f, 51.0f, (float)xmin, (float)xmax);
     if (xmin < 3.7f && xmax > -11.3f)
-        DrawPart_49dbd0();
+        DrawSquareBF();
     if (xmin < 11.3f && xmax > -0.8f)
-        DrawPart_49b110();
+        DrawSquareBG();
 }
 
 // FUNCTION: SH3 0x004a0820
-void CMapGrid::DrawRegion_4a0820(double xmin, double xmax)
+void CMapGrid::DrawRegionAKtoAO(double xmin, double xmax)
 {
     if (xmin < -26.5 && xmax > -40.0)
-        DrawPart_49e3c0();
+        DrawSquareAK();
     if (xmin < -15.5 && xmax > -26.5)
-        DrawPart_49e590();
+        DrawSquareAL();
     if (xmin < -2.5 && xmax > -16.0)
-        DrawPart_49e790();
+        DrawSquareAM();
     if (xmin < 9.5 && xmax > -5.0)
-        DrawPart_49eac0();
+        DrawSquareAN();
     if (xmin < 30.0 && xmax > 7.7f)
-        DrawPart_49eec0();
+        DrawSquareAO();
 }
 
 // FUNCTION: SH3 0x004a0900
-void CMapGrid::DrawRegion_4a0900(double xmin, double xmax)
+void CMapGrid::DrawRegionAEtoAG(double xmin, double xmax)
 {
     if (xmin < -4.0 && xmax > -24.2f)
-        DrawPart_49f5c0();
+        DrawSquareAE();
     if (xmin < 16.2f && xmax > -4.0)
-        DrawPart_49f6e0();
+        DrawSquareAF();
     if (xmin < 36.45f && xmax > 16.2f)
-        DrawPart_49f800();
+        DrawSquareAG();
 }
 
 // The grid lines of the visible part, band by band (bands of 8.1 units from -38.1 up to 51, then the
@@ -1907,59 +1907,59 @@ void CMapGrid::DrawGrid(double x0, double y0, double x1, double y1)
     if ((y1 < 34.8) && (y0 > 26.7)) {
       DrawRow8(x0, x1);
       if (x1 > 6.5) {
-        DrawPart_49d8e0();
+        DrawSquareCN();
       }
       if (x1 > 17.5) {
-        DrawPart_49dab0();
+        DrawSquareCO();
       }
     }
     if ((y1 < 42.9) && (y0 > 34.8)) {
       DrawRow9(x0, x1);
       if (x1 > -4.3) {
-        DrawPart_49d320();
+        DrawSquareCH();
       }
       if (x1 > 6.5) {
-        DrawPart_49d570();
-        DrawPart_49d8e0();
+        DrawSquareCJ();
+        DrawSquareCN();
       }
       if (x1 > 17.5) {
-        DrawPart_49d7c0();
-        DrawPart_49dab0();
+        DrawSquareCK();
+        DrawSquareCO();
       }
     }
     if ((y1 < 51.0) && (y0 > 42.9)) {
       DrawRow10(x0, x1);
       if (x1 > 6.5) {
-        DrawPart_49d570();
-        DrawPart_49b5f0();
+        DrawSquareCJ();
+        DrawSquareBH();
       }
       if (x1 > 17.5) {
-        DrawPart_49d7c0();
+        DrawSquareCK();
       }
     }
     if (y0 > 51.0) {
       if (y1 < 59.1) {
         if (x0 < -53.5) {
-          DrawPart_49e020();
+          DrawSquareAH();
         }
         if ((x0 < -40.0) && (x1 > -53.5)) {
-          DrawPart_49e1f0();
+          DrawSquareAJ();
         }
       }
       if (y1 < 60.9) {
-        DrawRegion_4a0820(x0, x1);
+        DrawRegionAKtoAO(x0, x1);
         if (x1 > 6.5) {
-          DrawPart_49b5f0();
+          DrawSquareBH();
         }
         if ((y0 > 59.1) && (x0 < -40.0)) {
-          DrawPart_49f340();
+          DrawSquareAD();
         }
       }
     }
     if (y0 > 60.9) {
-      DrawRegion_4a0900(x0, x1);
+      DrawRegionAEtoAG(x0, x1);
       if (x0 < -24.2) {
-        DrawPart_49f340();
+        DrawSquareAD();
       }
     }
     g_pGridCam->EndLines();

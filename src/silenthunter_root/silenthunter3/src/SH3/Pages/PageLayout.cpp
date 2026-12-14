@@ -24,7 +24,7 @@ extern sUnitContact* g_stabCrewPromptContact;        // GA-09 (Mission/MisContac
 // (0x5fd854 = g_gaugeRecord[9], 0x5fd858 = g_gaugeRecord[10])
 static float g_layoutZoom[5] = { 1000.0f, 30.0f, 15.0f, 5.0f, 3.0f };   // 0x53cbe0
 static float g_layoutZoomTimer = -1.0f;                     // 0x53cbf4
-static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash fade time
+static float s_flashFadeTime = 1.0f;                               // 0x53cbf8  flash fade time
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Mission/Logging.h"      // CLogbook, CLogText (the crew groups)
@@ -200,7 +200,7 @@ void CPageLayout::UpdateFlash(float dt)
         m_pFlashItem->m_state = 1;
         if ((m_fFlashTime -= dt) < 0.0f)
             m_fFlashTime = 0;
-        if (m_fFlashTime > g_53cbf8 || !((dt = m_fFlashTime / g_53cbf8) < 1.0f))
+        if (m_fFlashTime > s_flashFadeTime || !((dt = m_fFlashTime / s_flashFadeTime) < 1.0f))
             dt = 1.0f;
         if (m_pFlashItem)
             for (MenuItem* c = m_pFlashItem->m_children; c; c = (MenuItem*)c->next)

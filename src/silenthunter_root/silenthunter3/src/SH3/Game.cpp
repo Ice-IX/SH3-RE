@@ -153,7 +153,7 @@ bool g_b5449a8_y9;                      // 0x5449a8
 bool g_bQuitGame;                       // 0x5449a9
 void* g_p5449ac;                        // 0x5449ac
 CGame* g_pGame;                         // 0x5449b0
-bool g_5449b4;                          // 0x5449b4  the menus come from the menu ini
+bool g_bMenusFromIni;                          // 0x5449b4  the menus come from the menu ini
 extern bool g_bSceneDirty;   // 0x566644 (game/scene_decls.h)
 extern int g_gameMode;                    // 0x5fd914  game mode
 bool IsCampaignOver();                  // 0x43deb0 (bool: every caller tests al, e.g. 0x4045f1)
@@ -1525,7 +1525,7 @@ bool CGame::LoadMenus()
     menuIni->CreateIniData(path);
     if (!menuIni->GetPrivateProfileYesNo(s_szMenuEditor, "Saved", false))
         return false;
-    g_5449b4 = true;
+    g_bMenusFromIni = true;
     LoadFonts(false);
     bool fontIndex = menuIni->GetPrivateProfileInt(s_szFontsSection, "Fonts", -1) > 0;
     SetScrollSpeed(menuIni->GetPrivateProfileInt(s_szSettings, "SlidingSpeed", GetScrollSpeed()));

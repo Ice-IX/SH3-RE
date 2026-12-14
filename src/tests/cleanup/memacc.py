@@ -1,5 +1,5 @@
 """memacc.py BEFORE_DIR AFTER_DIR IMAGE V1LOG (v1_compare.py --show 1000 output): per V1-changed function, the global stores (multiset, in order) and
-the set of global reads, before against after; gameinfo.cpp's group (g_reportIdx .. g_nbCareer) as GI+offset.
+the set of global reads, before against after; gameinfo.cpp's group (g_zoneGaugeIdx .. g_nbCareer) as GI+offset.
 --by-symbol: every global by symbol + offset (when the group's layout changed); --alias OLD+OFF=NEW (repeatable): in
 the BEFORE image, OLD+x for x >= OFF is NEW+(x-OFF) (an object split into two).  Symbols by their map names."""
 import sys, os, re, bisect, collections
@@ -20,7 +20,7 @@ def setup(d, before=False):
     img = v.Image(os.path.join(d, name))
     syms = sorted(img.syms)
     rv = [r for r, _ in syms]
-    g0 = next(r for r, n in syms if n == '?g_reportIdx@@3PADA'); g1 = next(r for r, n in syms if n == '?g_nbCareer@@3HA') + 4
+    g0 = next(r for r, n in syms if n == '?g_zoneGaugeIdx@@3PADA'); g1 = next(r for r, n in syms if n == '?g_nbCareer@@3HA') + 4
     def label(va):
         r = va - img.base
         if g0 <= r < g1 and not BYSYM: return 'GI+%x' % (r - g0)

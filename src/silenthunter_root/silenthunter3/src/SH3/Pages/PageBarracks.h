@@ -211,7 +211,7 @@ public:
     void UpdateRankSkill(int rank);                                 // 0x428480
     void TrainOfficer(float* p, int cat, float* acc, float* out);   // 0x429e20
     void TryTrainOfficer(float* p, int cat, float* acc, float* out);    // 0x42a020
-    void TrainItem(float* p, int k, int cat, float* acc, int item = -1);      // 0x42a130 (SH3A-59: item = the unit's own index, -1: g_566960[k])
+    void TrainItem(float* p, int k, int cat, float* acc, int item = -1);      // 0x42a130 (SH3A-59: item = the unit's own index, -1: g_itemEquipIdx[k])
     void TryTrainItem(float* p, int k, int cat, float* acc, int item = -1);   // 0x42a2d0
     void ClickCategory(int cat, bool quiet);                        // 0x42ef40
     void ResetGauges(int k, MenuStatBmpArray** items);              // 0x419d20

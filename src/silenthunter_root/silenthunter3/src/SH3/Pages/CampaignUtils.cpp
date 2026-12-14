@@ -16,7 +16,7 @@
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
 extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
 // The crew slots per category and campaign: g_crewSlotPos[mode][cat].y (gameinfo.cpp, ../CrewData.h).
-extern int g_5fd91c;                            // 0x5fd91c  crew total
+extern int g_crewTotal;                            // 0x5fd91c  crew total
 
 extern int g_startHour;                         // 0x5f5fc0
 extern int g_startMinute;                       // 0x5f5fc4

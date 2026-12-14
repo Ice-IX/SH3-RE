@@ -128,7 +128,7 @@ CPageFinal::CPageFinal(MenuItem* parent, const char* name)
         m_results[k][0] = 0;
     }
     m_crewText[0] = 0;
-    if (g_5449b4)
+    if (g_bMenusFromIni)
         return;
     m_title = CreateMenuTextLarge(this, 0x20000005, -1);
     m_title->MoveTo(50.0f, 673.0f, 800.0f, 38.0f, 0);

@@ -38,7 +38,7 @@ CPageNetMain::CPageNetMain(MenuItem* parent, const char* name)
     m_connect = 0;
     m_shutdown = true;
     m_lanGroup = 0;
-    if (!g_5449b4) {
+    if (!g_bMenusFromIni) {
         CreateButtonColumn(this, 3, m_buttons, 0x50000001, 0xbb9, 64.0f, 320.0f, 256.0f, 0, 46.0f);
         MenuItem* text = CreateMenuTextID(this, 0x50000004, 5);
         ColorToQuat(0xe26522ff, *(Quat*)text->m_tint, true);

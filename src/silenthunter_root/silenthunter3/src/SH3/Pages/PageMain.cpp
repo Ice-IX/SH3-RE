@@ -22,7 +22,7 @@ CPageMain::CPageMain(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x63000000)
 {
     m_closeOnFadeOut = true;
-    if (g_5449b4)
+    if (g_bMenusFromIni)
         return;
     CreateMenuButtonColumn(this, 10, m_buttons, 0x63000001, 1, 70.0f, 526.0f, 400.0f, 0, 0, 0);
     m_buttons[0]->m_format = 4;

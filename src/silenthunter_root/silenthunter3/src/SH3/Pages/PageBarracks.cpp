@@ -19,7 +19,7 @@
 #define PAGEBARRACKS_DTOR virtual ~CPageBarracks(); static void operator delete(void* p) { ::operator delete(p); }   // the destructor out of class (defined after the crew-name generator); the class operator delete (::operator delete's code)
 #define SH3_PAGEBARRACKS_TU
 #include "PageBarracks.h"
-bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern g_547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order
+bool g_bDieselsInUse = false; int g_crewSkillsLoaded = 0; static bool s_bSortByWatch = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern g_547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order
 #include "CareerUtils.h"
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
 #include "../../CommunityPatches/CPHsieCrew.h"
@@ -2215,7 +2215,7 @@ void CPageBarracks::ShowQualIcons(int k, MenuStatBmpArray** items, bool sel)
         return;
     if (sel) {
         items[k]->m_current = CareerB()->m_flags1da43c[k] * 3;
-        if (g_541c6c == k)
+        if (g_dcCategory == k)
             items[k]->m_current++;
     } else if (!CareerB()->m_flags1da43c[k + 11])
         items[k]->m_current = CareerB()->m_flags1da43c[k] * 3;
@@ -3648,7 +3648,7 @@ void CPageBarracks::ShowItemGauge(float v, int i, float a, float b, float extra)
         m_2c10[i - 1]->m_state = 1;
         CCareer* c = g_pGame->m_sim->m_gameInfo;
         float t = c->m_compSkill[i];
-        if (g_541c6c == i)
+        if (g_dcCategory == i)
             t += c->m_compSkill[11];
         float rate = FatigueRate(t);
         if (rate > 0.0f) {
@@ -3713,7 +3713,7 @@ void CPageBarracks::Decay(float dt, float* v)
     }
 }
 
-// Log entry of special item k (g_566960 type): the slot/kind and the string id.
+// Log entry of special item k (g_itemEquipIdx type): the slot/kind and the string id.
 // FUNCTION: SH3 0x0041dfe0
 void CPageBarracks::GetItemLogInfo(int k, int* slot, int* text)
 {
@@ -3762,7 +3762,7 @@ void CPageBarracks::GetItemLogInfo(int k, int* slot, int* text)
     t[41] = 4;
     t[42] = 2;
     t[43] = 4;
-    *slot = t[g_566960[k]];
+    *slot = t[g_itemEquipIdx[k]];
     t[0] = 0x2c4;
     t[1] = 0x2c4;
     t[2] = 0x2c4;
@@ -3807,11 +3807,11 @@ void CPageBarracks::GetItemLogInfo(int k, int* slot, int* text)
     t[41] = 0x2c4;
     t[42] = 0x2c4;
     t[43] = 0x2c3;
-    *text = t[g_566960[k]];
+    *text = t[g_itemEquipIdx[k]];
 }
 
 // Gauge frame of a skill value: 2/5/8 by thresholds (0.5/0.9 for crew, 0.6/0.99 for officers),
-// +2 when the category is qualified (crew) or is the selected officer (g_541c6c).  (name invented)
+// +2 when the category is qualified (crew) or is the selected officer (g_dcCategory).  (name invented)
 // FUNCTION: SH3 0x0041e1f0
 void CPageBarracks::SetGaugeBar(float v, int* frame, int k, bool officer)
 {
@@ -3832,7 +3832,7 @@ void CPageBarracks::SetGaugeBar(float v, int* frame, int k, bool officer)
                 *frame = 5;
             else if (v >= 0.99f)
                 *frame = 8;
-            if (k == g_541c6c)
+            if (k == g_dcCategory)
                 *frame += 2;
         }
     }
@@ -3869,11 +3869,11 @@ void CPageBarracks::UpdateCategoryIcon(int cat)
     }
 }
 
-// Sets the crew sort mode (s_547088: sorted by watch) and the frames of the six sort buttons.
+// Sets the crew sort mode (s_bSortByWatch: sorted by watch) and the frames of the six sort buttons.
 // FUNCTION: SH3 0x0041e3f0
 void CPageBarracks::SetSortMode(bool b)
 {
-    s_547088 = b;
+    s_bSortByWatch = b;
     m_13c0[0]->m_current = 1;
     m_13c0[1]->m_current = m_13c0[2]->m_current = !b;
     m_13c0[3]->m_current = m_13c0[4]->m_current = m_13c0[5]->m_current = b != 0;
@@ -4395,7 +4395,7 @@ void CPageNetObject::Register()
 }
 
 // The page constructor: creates and lays out every control of the page (unless the menus come
-// from the menu ini, g_5449b4), builds the per-campaign-mode position tables and initialises
+// from the menu ini, g_bMenusFromIni), builds the per-campaign-mode position tables and initialises
 // the members.  Body complete (every call, string, constant and member store transcribed in
 // order from the disassembly); not compared in detail yet.
 // PB_COMP (spelling aid, not original): the eleven frames of a compartment bitmap, frame k at
@@ -4506,7 +4506,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
             }
         }
     }
-    if (!g_5449b4) {
+    if (!g_bMenusFromIni) {
         char sea[256];
         char deco[256];
         char buf[256];
@@ -5566,7 +5566,7 @@ void CPageBarracks::TickRecovery(int i)
 }
 
 // Distributes n hits (casualties, despite the invented name) among the crew of category cat,
-// its officer(s) and, when cat is the compartment damage control works in (g_541c6c), the
+// its officer(s) and, when cat is the compartment damage control works in (g_dcCategory), the
 // damage control team (records 0x6d.. and post 11): while n covers everybody each member takes
 // one TickRecovery, the remainder goes to random members.
 // FUNCTION: SH3 0x00427bc0
@@ -5597,7 +5597,7 @@ void CPageBarracks::RecoverCrew(float n, int cat)
         if (crew[k + 1].id != -1 && crew[k + 1].m_hitPoints >= 0.0f)
             list[STAB_SEL(count < 25 ? count++ : 24, count++)] = k + 1;   // SH3A-38
     }
-    if (g_541c6c == cat) {
+    if (g_dcCategory == cat) {
         i = 0x6d;
         int last = g_crewSlotPos[g_CampaignMode][11].y + i;
         // SH3A-39 (B, FixDamageControlCasualties): the team is records 107 .. 107 + quota (g_CrewRanges[11]);
@@ -6264,7 +6264,7 @@ void CPageBarracks::ApplySkills()
 void CPageBarracks::SelectOfficer(int cat)
 {
     RefreshCategory(cat);
-    if (g_541c6c == cat) {
+    if (g_dcCategory == cat) {
         RefreshCategory(11);
         UpdateOfficer(11);
     }
@@ -6311,7 +6311,7 @@ void CPageBarracks::SetGauge(int i, float v)
                 *p = 5;
             else if (v >= 0.99f)
                 *p = 8;
-            if (i == g_541c6c)
+            if (i == g_dcCategory)
                 *p += 2;
         }
     }
@@ -6330,7 +6330,7 @@ void CPageBarracks::SetGauge2(float v, int i)
                 *p = 5;
             else if (v >= 0.99f)
                 *p = 8;
-            if (i == g_541c6c)
+            if (i == g_dcCategory)
                 *p += 2;
         }
         m_fCompDamage[i] = v;
@@ -6340,7 +6340,7 @@ void CPageBarracks::SetGauge2(float v, int i)
 // Repairs (despite the invented name "Train"): the damage-control functions 0x429e20..0x42a770.
 // TrainOfficer: once the work accumulator *acc reaches 1, the compartment's damage m_fCompDamage[cat] and
 // *out are lowered at the work rate of the compartment's crew strength (career m_compSkill[cat], plus
-// the damage control team's m_compSkill[11] when it works there, g_541c6c); when the damage reaches 0
+// the damage control team's m_compSkill[11] when it works there, g_dcCategory); when the damage reaches 0
 // a "repaired" entry (string 0x2c3) goes to the patrol log.
 // FUNCTION: SH3 0x00429e20
 void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
@@ -6348,7 +6348,7 @@ void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
     float s = g_pGame->m_sim->m_gameInfo->m_compSkill[cat];
     if (*acc >= 1.0f) {
         *acc = 0;
-        if (g_541c6c == cat)
+        if (g_dcCategory == cat)
             s += g_pGame->m_sim->m_gameInfo->m_compSkill[11];
         DecayMorale(s, cat);
         Decay(s, out);
@@ -6370,7 +6370,7 @@ bool CPageBarracks::IsCategoryFull(int cat)
 {
     int c = CountCategory(cat);
     int n = CountOfficers(cat) + c;
-    if (g_541c6c == cat) {
+    if (g_dcCategory == cat) {
         int k = CountCategory(11);
         int m = 0;
         if (g_crew[11].id != -1 && g_crew[11].m_healthStatus != 2)
@@ -6393,7 +6393,7 @@ void CPageBarracks::TryTrainOfficer(float* p, int cat, float* acc, float* out)
     if (m_fCompDamage[cat] < 0.99f && m_fCompDamage[cat] > 0.0f) {
         CCareer* c = CareerB();
         if (g_pGame->m_sim->m_gameInfo->m_compSkill[cat] != 0.0f
-            || g_541c6c == cat && g_pGame->m_sim->m_gameInfo->m_compSkill[11] != 0.0f) {
+            || g_dcCategory == cat && g_pGame->m_sim->m_gameInfo->m_compSkill[11] != 0.0f) {
             if (IsOfficerCat(cat)) {
                 if (c->m_reported[6] && IsCategoryFull(cat)) {
                     TrainOfficer(p, cat, acc, out);
@@ -6423,7 +6423,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
         // UpdateCrew's "damaged" entry gives them)
         if (*acc >= 1.0f) {
             *acc = 0;
-            if (g_541c6c == cat)
+            if (g_dcCategory == cat)
                 CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11], p);
             else
                 CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat], p);
@@ -6448,18 +6448,18 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
     }
     if (*acc >= 1.0f) {
         *acc = 0;
-        if (g_541c6c == cat)
+        if (g_dcCategory == cat)
             CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11], p);
         else
             CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat], p);
         SetGauge(cat, *p);
-        if (g_566960[k] != -1)
-            g_gaugeRecord2[g_566960[k]] = *p;
+        if (g_itemEquipIdx[k] != -1)
+            g_gaugeRecord2[g_itemEquipIdx[k]] = *p;
         if (*p == 0.0f) {
             long date, time;
             GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
             int slot, text;
-            GetItemLogInfo(k, &slot, &text); int id = g_566960[k] + 0x1c3;
+            GetItemLogInfo(k, &slot, &text); int id = g_itemEquipIdx[k] + 0x1c3;
             char* fmt = MenuStr(text);
             STAB_DO(StabFmtCut(m_szLogBuf, sizeof(m_szLogBuf), fmt, "s", StabSLen(MenuStr(id)), MenuStr(id))) STAB_ORIG(sprintf(m_szLogBuf, fmt, MenuStr(id))) int s = slot; long t = time; long d = date;  // UI-12
             if (s != -1 && CareerInfo()->IsCrewSlotFilled(s))
@@ -6474,8 +6474,8 @@ void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
     if (*v < 1.0f && *v > 0.0f) {
         CCareer* c = CareerB();
         if (g_pGame->m_sim->m_gameInfo->m_compSkill[cat] != 0.0f
-            || g_541c6c == cat && g_pGame->m_sim->m_gameInfo->m_compSkill[11] != 0.0f) {
-            if (IsSpecialItem(g_566960[k])) {   // (SH3A-59: the unit's kind, the same for both units)
+            || g_dcCategory == cat && g_pGame->m_sim->m_gameInfo->m_compSkill[11] != 0.0f) {
+            if (IsSpecialItem(g_itemEquipIdx[k])) {   // (SH3A-59: the unit's kind, the same for both units)
                 if (c->m_reported[6] && IsCategoryFull(cat)) {
                     TrainItem(v, k, cat, out, item);
                     return;
@@ -6498,17 +6498,17 @@ void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
 void CPageBarracks::UpdateItem(CSimAttached* item, int k, int cat, int* count, int n, int base, float add, long date, long time)
 {
     g_gaugeRecord2[n + k - base] = *item->m_pBoundDamage;
-    g_itemTrainTime[g_566960[k]] += add;
+    g_itemTrainTime[g_itemEquipIdx[k]] += add;
     int idx = n + k - base;
-    TryTrainItem(item->m_pBoundDamage, k, cat, &g_itemTrainTime[g_566960[k]]);
-    CareerB()->m_flags1da43c[g_566960[k] + 22] = true;
+    TryTrainItem(item->m_pBoundDamage, k, cat, &g_itemTrainTime[g_itemEquipIdx[k]]);
+    CareerB()->m_flags1da43c[g_itemEquipIdx[k] + 22] = true;
     SetGauge(cat, *item->m_pBoundDamage);
     if (cat == 10)
         CareerB()->m_reported[GetSpecialType(k - base) + 3] = false;
     else
         CareerB()->m_flags1da43c[cat * 3 - base + k + 39] = 0;
     if (*item->m_pBoundDamage != 0.0f) {
-        SetItemColor(g_566960[k], true, *item->m_pBoundDamage);
+        SetItemColor(g_itemEquipIdx[k], true, *item->m_pBoundDamage);
         (*count)++;
         float* v = item->m_pBoundDamage;
         if (*v < 0.99f && !m_bDamagedLogged[idx]) {
@@ -6526,15 +6526,15 @@ void CPageBarracks::UpdateItem(CSimAttached* item, int k, int cat, int* count, i
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_szLogBuf, 0, 2, date, time, 0));
             m_bDestroyedLogged[idx] = true;
             CareerB()->m_flags1da43c[cat * 3 - base + k + 39] = 1;
-            CareerB()->m_flags1da43c[g_566960[k] + 22] = false;
+            CareerB()->m_flags1da43c[g_itemEquipIdx[k] + 22] = false;
             return;
         }
         if (*item->m_pBoundDamage >= 0.99f)
-            CareerB()->m_flags1da43c[g_566960[k] + 22] = false;
+            CareerB()->m_flags1da43c[g_itemEquipIdx[k] + 22] = false;
     } else {
         m_bDamagedLogged[idx] = false;
         m_bDestroyedLogged[idx] = false;
-        int t = g_566960[k];
+        int t = g_itemEquipIdx[k];
         m_pItemPictures[t]->m_state = 0;
         ColorToQuat(0xffffffff, *(Quat*)m_pItemPictures[t]->m_tint, true);
     }
@@ -6568,7 +6568,7 @@ void CPageBarracks::UpdateCompartment(int comp, float* open, int cat, float* clo
         if (cat == 2)
             for (int j = 1; j < 3; j++)
                 RefreshCrewIfDue(j + slot);
-        if (g_541c6c == cat) {
+        if (g_dcCategory == cat) {
             if (STAB_FIX(FixDamageControlCasualties)) {   // SH3A-39 (B, FixDamageControlCasualties): the whole team (107 ..), not 0x6d ..
                 for (i = g_CrewRanges[11].first; i < g_CrewRanges[11].last; i++)
                     RefreshCrewIfDue(i);
@@ -7462,7 +7462,7 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
     }
     CGameInfo* c = g_pGame->m_sim->m_gameInfo;
     float v = c->m_compSkill[cat];
-    if (g_541c6c == cat)
+    if (g_dcCategory == cat)
         v += c->m_compSkill[11];
     float rate = FatigueRate(v);
     int lvl = GetLevel5(m_fCompDamage[cat]);
@@ -9273,11 +9273,11 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     if ((g_CampaignMode == 0 || g_CampaignMode == 3) && (k == 8 || k == 9))
                         break;
                     int j;
-                    if (g_541c6c == k) {
+                    if (g_dcCategory == k) {
                         for (j = 0; j < 3; j++)
                             PB_SCROLL(j)->m_state = 0;
                         CareerB()->m_flags1da43c[k + 11] = false;
-                        g_541c6c = -1;
+                        g_dcCategory = -1;
                         m_pDamageIcons[k]->m_current = -1;
                         m_pDamageGauges[k]->m_current = -1;
                         break;
@@ -9286,7 +9286,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         g_pExitPrompt_r3->ShowOK(0, GetMenuString(0x6d));
                         break;
                     }
-                    g_541c6c = k;
+                    g_dcCategory = k;
                     CareerB()->m_flags1da43c[k + 11] = true;
                     int n = 0;
                     for (j = 0; j < m_nCatItems[k][15]; j++)
@@ -9855,11 +9855,11 @@ void CPageBarracks::TrainSkill(float* p, int cat, float* acc)
 {
     if (*p < 0.99f && *p > 0.0f) {
         if (g_pGame->m_sim->m_gameInfo->m_compSkill[cat] != 0.0f
-            || g_541c6c == cat && g_pGame->m_sim->m_gameInfo->m_compSkill[11] != 0.0f) {
+            || g_dcCategory == cat && g_pGame->m_sim->m_gameInfo->m_compSkill[11] != 0.0f) {
             if (*acc >= 1.0f) {
                 *acc = 0;
                 if (IsCategoryFull(cat)) {
-                    if (g_541c6c == cat)
+                    if (g_dcCategory == cat)
                         DecaySkill(g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11], cat, p);
                     else
                         DecaySkill(g_pGame->m_sim->m_gameInfo->m_compSkill[cat], cat, p);
@@ -9872,13 +9872,12 @@ void CPageBarracks::TrainSkill(float* p, int cat, float* acc)
 }
 
 // ---- UpdateCrew (0x435b30) declarations.  The objects are the ones CGameInfo::CheckDamageStatus reads (unit_Ship's wpn_Cannons, SelNode / CZoneState), with the members this function needs in addition (zone virtuals, node +0xc).
-extern char g_reportIdx[];                  // 0x566898  zone type -> gauge index (-1: none) (gameinfo.cpp's name)
-#define g_566898 g_reportIdx
+extern char g_zoneGaugeIdx[];                  // 0x566898  zone type -> gauge index (-1: none)
 // The torpedo tube objects are the `dummy' pointers of four of Game.cpp's UZO slots (GameShared.h)
-#define g_546da8 g_SlotsUZO14[8].dummy      // 0x546da8  torpedo tubes (boat type 8: bow)
-#define g_546e70 g_SlotsUZO14[10].dummy     // 0x546e70  (boat type 8: stern)
-#define g_5468f8 g_SlotsUZO12_p[8].dummy    // 0x5468f8  (other boats: bow)
-#define g_54695c g_SlotsUZO12_p[9].dummy    // 0x54695c  (other boats: stern)
+#define g_bowTubesType8 g_SlotsUZO14[8].dummy      // 0x546da8  torpedo tubes (boat type 8: bow)
+#define g_sternTubesType8 g_SlotsUZO14[10].dummy     // 0x546e70  (boat type 8: stern)
+#define g_bowTubes g_SlotsUZO12_p[8].dummy    // 0x5468f8  (other boats: bow)
+#define g_sternTubes g_SlotsUZO12_p[9].dummy    // 0x54695c  (other boats: stern)
 extern sAutoList* g_FullSelNodes;           // 0x5547d4  (Mission/MisSelection.cpp)
 extern float g_officerTrainTime[];          // 0x54708c  officer training accumulators (.bss, used only here)
 extern float g_skillTrainTime[];            // 0x5470b8  skill training accumulators (.bss, used only here)
@@ -9921,10 +9920,10 @@ void CPageBarracks::UpdateCrew(float dt)
         wpn_Cannon* rec = (wpn_Cannon*)n->m_nC;
         if (rec->m_nGunType == 1) {
             if (CareerB()->m_coningTower == 8) {
-                if (BkOnParentChain(g_546da8, rec)) {
+                if (BkOnParentChain(g_bowTubesType8, rec)) {
                     rec->m_pA8 = &CareerB()->m_radioSkill[0];
                     item = 0x40;
-                } else if (BkOnParentChain(g_546e70, rec)) {
+                } else if (BkOnParentChain(g_sternTubesType8, rec)) {
                     item = 0x41;
                     rec->m_pA8 = &CareerB()->m_radioSkill[1];
                 } else {
@@ -9936,10 +9935,10 @@ void CPageBarracks::UpdateCrew(float dt)
                 if (maxTube < *v && *v < 0.99f)
                     maxTube = *v;
             } else if (CareerB()->m_coningTower == 9 && g_CampaignMode == 2 && g_subVersion == 0) {
-                if (BkOnParentChain(g_5468f8, rec)) {
+                if (BkOnParentChain(g_bowTubes, rec)) {
                     rec->m_pA8 = &CareerB()->m_radioSkill[0];
                     item = 0x40;
-                } else if (BkOnParentChain(g_54695c, rec)) {
+                } else if (BkOnParentChain(g_sternTubes, rec)) {
                     item = 0x42;
                     rec->m_pA8 = &CareerB()->m_radioSkill[1];
                 }
@@ -9948,13 +9947,13 @@ void CPageBarracks::UpdateCrew(float dt)
                 if (maxTube < *v && *v < 0.99f)
                     maxTube = *v;
             } else {
-                if (BkOnParentChain(g_5468f8, rec)) {
+                if (BkOnParentChain(g_bowTubes, rec)) {
                     if (g_CampaignMode != 3) {
                         rec->m_pA8 = &CareerB()->m_radioSkill[0];
                         item = 0x40;
                     } else
                         item = 0x7a;
-                } else if (BkOnParentChain(g_54695c, rec)) {
+                } else if (BkOnParentChain(g_sternTubes, rec)) {
                     if (g_CampaignMode != 3) {
                         rec->m_pA8 = &CareerB()->m_radioSkill[1];
                         item = 0x41;
@@ -9984,31 +9983,31 @@ void CPageBarracks::UpdateCrew(float dt)
     SelNode* z = (SelNode*)g_FullSelNodes;
     while (z) {
         int type = z->m_pPoint->m_pZone->m_nType;
-        if (STAB_SEL(type < 0 || type >= 200 || g_566898[type] == -1, g_566898[type] == -1)) {   // SH3A-58 (1): zone ids >= 200 read past g_reportIdx[200]
+        if (STAB_SEL(type < 0 || type >= 200 || g_zoneGaugeIdx[type] == -1, g_zoneGaugeIdx[type] == -1)) {   // SH3A-58 (1): zone ids >= 200 read past g_zoneGaugeIdx[200]
             SelNode* next = (SelNode*)z->next;
             delete z->m_pOwner;
             z = next;
             continue;
         }
         if (type < 200)
-            UpdateCompartment(type, &z->m_pPoint->m_fLevel, g_566898[type], &z->m_pPoint->m_fFlood);
+            UpdateCompartment(type, &z->m_pPoint->m_fLevel, g_zoneGaugeIdx[type], &z->m_pPoint->m_fFlood);
         int nShown = 0;
-        SetGauge2(z->m_pPoint->m_fLevel, g_566898[type]);
+        SetGauge2(z->m_pPoint->m_fLevel, g_zoneGaugeIdx[type]);
         if (z->m_pPoint->m_nLinks) {
             maxZ = 0.0f;
             int cnt = 0;
             for (int i = 0; i < z->m_pPoint->m_nLinks; i++) {
                 CZoneState* c = z->m_pPoint->m_pLinks[i];
                 if (c) {
-                int k = g_566960[c->m_pZone->m_nType];
+                int k = g_itemEquipIdx[c->m_pZone->m_nType];
                 if (k != -1) {
-                char cat = g_566898[type];
+                char cat = g_zoneGaugeIdx[type];
                 if (cat == 10 || cat == 9) {
                     if (c->m_fLevel >= 0.999f)
                         cnt++;
                     if (cnt == z->m_pPoint->m_nLinks)
                         z->m_pPoint->SetDamage(0.99f, !CareerB()->m_1da484, 1, 0);
-                    if ((cat = g_566898[type]) != 9 || k != 0x19)
+                    if ((cat = g_zoneGaugeIdx[type]) != 9 || k != 0x19)
                         continue;
                 }
                 if (k == 2) {
@@ -10021,9 +10020,9 @@ void CPageBarracks::UpdateCrew(float dt)
                 *acc += dt;
                 c = z->m_pPoint->m_pLinks[i];
                 // SH3A-59 (B, FixDuplicateItemRepair): the remapped second unit (k = 0x12 / 0x14) repairs its own
-                // slot; TrainItem wrote g_gaugeRecord2[g_566960[id]] (the first unit's) and named the first unit
-                TryTrainItem(&c->m_fLevel, c->m_pZone->m_nType, g_566898[type], acc,
-                             STAB_FIX(FixDuplicateItemRepair) && k != g_566960[c->m_pZone->m_nType] ? k : -1);
+                // slot; TrainItem wrote g_gaugeRecord2[g_itemEquipIdx[id]] (the first unit's) and named the first unit
+                TryTrainItem(&c->m_fLevel, c->m_pZone->m_nType, g_zoneGaugeIdx[type], acc,
+                             STAB_FIX(FixDuplicateItemRepair) && k != g_itemEquipIdx[c->m_pZone->m_nType] ? k : -1);
                 g_gaugeRecord2[k] = z->m_pPoint->m_pLinks[i]->m_fLevel;
                 CareerB()->m_flags1da43c[k + 22] = true;
                 if (maxZ < z->m_pPoint->m_pLinks[i]->m_fLevel && z->m_pPoint->m_pLinks[i]->m_fLevel < 0.99f)
@@ -10063,21 +10062,21 @@ void CPageBarracks::UpdateCrew(float dt)
                     ColorToQuat(0xffffffff, *(Quat*)m_pItemPictures[k]->m_tint, true);
                 }
                 }
-                } else if ((g_566898[type] == 10 || g_566898[type] == 9) && ++cnt == z->m_pPoint->m_nLinks)
+                } else if ((g_zoneGaugeIdx[type] == 10 || g_zoneGaugeIdx[type] == 9) && ++cnt == z->m_pPoint->m_nLinks)
                     z->m_pPoint->SetDamage(0.99f, !CareerB()->m_1da484, 1, 0);
             }
         }
-        int cat = g_566898[type];
+        int cat = g_zoneGaugeIdx[type];
         g_officerTrainTime[cat] += dt;
         TryTrainOfficer(&z->m_pPoint->m_fLevel, cat, &g_officerTrainTime[cat], &z->m_pPoint->m_fWater);
         if (maxZ < z->m_pPoint->m_fLevel && z->m_pPoint->m_fLevel < 0.99f)
             maxZ = z->m_pPoint->m_fLevel;
-        char c9 = g_566898[type];
+        char c9 = g_zoneGaugeIdx[type];
         if (c9 == 9 && maxZ < maxOther)
             maxZ = maxOther;
-        if (g_566898[type] == 10 && maxZ < maxTube)  // re-read: the original tests == 10 also after the == 9 arm
+        if (g_zoneGaugeIdx[type] == 10 && maxZ < maxTube)  // re-read: the original tests == 10 also after the == 9 arm
             maxZ = maxTube;
-        if (g_541c6c != -1 && g_541c6c == c9) {
+        if (g_dcCategory != -1 && g_dcCategory == c9) {
             if (maxZ > 0.0f) {
                 CCareer* cr = CareerB();
                 float s = cr->m_compSkill[c9] + cr->m_compSkill[11];
@@ -10091,81 +10090,81 @@ void CPageBarracks::UpdateCrew(float dt)
                     m_pHammer->m_state = 0;
                     m_pTitle->m_state = 0;
                 } else {
-                    if (IsCategoryFull(g_566898[type])) {
+                    if (IsCategoryFull(g_zoneGaugeIdx[type])) {
                         m_pHammer->m_state = 1;
                         m_pTitle->m_state = 1;
                     }
-                    STAB_DO(StabFmtCut(m_szTitle, sizeof(m_szTitle), MenuStr(g_566898[type] + 0xf5), "", 0)) STAB_ORIG(sprintf(m_szTitle, MenuStr(g_566898[type] + 0xf5)))   // UI-12
+                    STAB_DO(StabFmtCut(m_szTitle, sizeof(m_szTitle), MenuStr(g_zoneGaugeIdx[type] + 0xf5), "", 0)) STAB_ORIG(sprintf(m_szTitle, MenuStr(g_zoneGaugeIdx[type] + 0xf5)))   // UI-12
                 }
             } else {
                 m_pHammer->m_state = 0;
                 m_pTitle->m_state = 0;
                 m_pTitle->m_state = 1;
-                char* name = MenuStr(g_566898[type] + 0xf5);
+                char* name = MenuStr(g_zoneGaugeIdx[type] + 0xf5);
                 sprintf(m_szTitle, "%s`T125`%s", name, MenuStr(0x29));
             }
         }
-        if (g_566898[type] >= 1 && g_566898[type] <= 8) {
-            ShowItemGauge(z->m_pPoint->m_fFlood, g_566898[type], z->m_pPoint->GetType()->m_fCriticFlotation, z->m_pPoint->m_fLevel, z->m_pPoint->GetTimeToSink());
-            int ci = g_566898[type];
+        if (g_zoneGaugeIdx[type] >= 1 && g_zoneGaugeIdx[type] <= 8) {
+            ShowItemGauge(z->m_pPoint->m_fFlood, g_zoneGaugeIdx[type], z->m_pPoint->GetType()->m_fCriticFlotation, z->m_pPoint->m_fLevel, z->m_pPoint->GetTimeToSink());
+            int ci = g_zoneGaugeIdx[type];
             g_skillTrainTime[ci] += dt;
             TrainSkill(&z->m_pPoint->m_fFlood, ci, &g_skillTrainTime[ci]);
         }
-        if (nShown == 0 && z->m_pPoint->m_fLevel == 0.0f && z->m_pPoint->m_fFlood == 0.0f && g_566898[type] != 10 && g_566898[type] != 9
-            || nTubes == 0 && z->m_pPoint->m_fLevel == 0.0f && g_566898[type] == 10
-            || nOther == 0 && z->m_pPoint->m_fLevel == 0.0f && g_566898[type] == 9) {
-            CareerB()->m_flags1da43c[g_566898[type]] = false;
-            int* p = &m_pDamageGauges[g_566898[type]]->m_current;
+        if (nShown == 0 && z->m_pPoint->m_fLevel == 0.0f && z->m_pPoint->m_fFlood == 0.0f && g_zoneGaugeIdx[type] != 10 && g_zoneGaugeIdx[type] != 9
+            || nTubes == 0 && z->m_pPoint->m_fLevel == 0.0f && g_zoneGaugeIdx[type] == 10
+            || nOther == 0 && z->m_pPoint->m_fLevel == 0.0f && g_zoneGaugeIdx[type] == 9) {
+            CareerB()->m_flags1da43c[g_zoneGaugeIdx[type]] = false;
+            int* p = &m_pDamageGauges[g_zoneGaugeIdx[type]]->m_current;
             if (*p == 4)
                 *p = 1;
             else if (*p == 2)
                 *p = -1;
-            p = &m_pDamageIcons[g_566898[type]]->m_current;
+            p = &m_pDamageIcons[g_zoneGaugeIdx[type]]->m_current;
             if (*p == 4)
                 *p = 1;
             else if (*p == 2)
                 *p = -1;
         } else
-            CareerB()->m_flags1da43c[g_566898[type]] = true;
+            CareerB()->m_flags1da43c[g_zoneGaugeIdx[type]] = true;
         if (z->m_pPoint->m_fLevel != 0.0f) {
-            if (z->m_pPoint->m_fLevel < 0.99f && !m_bCompDamagedLogged[g_566898[type]]) {
-                BkFmt(m_szLogBuf, 0x279, g_566898[type] + 0x27c);
+            if (z->m_pPoint->m_fLevel < 0.99f && !m_bCompDamagedLogged[g_zoneGaugeIdx[type]]) {
+                BkFmt(m_szLogBuf, 0x279, g_zoneGaugeIdx[type] + 0x27c);
                 BkLog(m_szLogBuf, 0, date, time);
 
 
-                m_bCompDamagedLogged[g_566898[type]] = true;
-            } else if (z->m_pPoint->m_fLevel >= 0.99f && !m_bCompDestroyedLogged[g_566898[type]]) {
-                BkFmt(m_szLogBuf, 0x27a, g_566898[type] + 0x27c);
+                m_bCompDamagedLogged[g_zoneGaugeIdx[type]] = true;
+            } else if (z->m_pPoint->m_fLevel >= 0.99f && !m_bCompDestroyedLogged[g_zoneGaugeIdx[type]]) {
+                BkFmt(m_szLogBuf, 0x27a, g_zoneGaugeIdx[type] + 0x27c);
                 BkLog(m_szLogBuf, 0, date, time);
 
 
-                m_bCompDestroyedLogged[g_566898[type]] = true;
+                m_bCompDestroyedLogged[g_zoneGaugeIdx[type]] = true;
             }
         } else {
-            m_bCompDestroyedLogged[g_566898[type]] = false;
-            m_bCompDamagedLogged[g_566898[type]] = false;
+            m_bCompDestroyedLogged[g_zoneGaugeIdx[type]] = false;
+            m_bCompDamagedLogged[g_zoneGaugeIdx[type]] = false;
         }
         if (z->m_pPoint->m_fFlood != 0.0f) {
             if (z->m_pPoint->m_fFlood < 0.35f) {
                 // (the flag address in the call)
-                BkZoneMsg(&m_bFloodLightLogged[g_566898[type]], m_szLogBuf, 0x250, 5, date, time);
+                BkZoneMsg(&m_bFloodLightLogged[g_zoneGaugeIdx[type]], m_szLogBuf, 0x250, 5, date, time);
 
             } else if (z->m_pPoint->m_fFlood < 0.6f) {
-                m_bFloodLightLogged[g_566898[type]] = false;
+                m_bFloodLightLogged[g_zoneGaugeIdx[type]] = false;
                 // (the flag address in the call)
-                BkZoneMsg(&m_bFloodMediumLogged[g_566898[type]], m_szLogBuf, 0x251, 4, date, time);
+                BkZoneMsg(&m_bFloodMediumLogged[g_zoneGaugeIdx[type]], m_szLogBuf, 0x251, 4, date, time);
 
             } else if (z->m_pPoint->m_fFlood >= 0.6f) {
-                m_bFloodLightLogged[g_566898[type]] = false;
-                m_bFloodMediumLogged[g_566898[type]] = false;
+                m_bFloodLightLogged[g_zoneGaugeIdx[type]] = false;
+                m_bFloodMediumLogged[g_zoneGaugeIdx[type]] = false;
                 // (the flag address in the call)
-                BkZoneMsg(&m_bFloodHeavyLogged[g_566898[type]], m_szLogBuf, 0x252, 3, date, time);
+                BkZoneMsg(&m_bFloodHeavyLogged[g_zoneGaugeIdx[type]], m_szLogBuf, 0x252, 3, date, time);
 
             }
         } else {
-            m_bFloodLightLogged[g_566898[type]] = false;
-            m_bFloodMediumLogged[g_566898[type]] = false;
-            m_bFloodHeavyLogged[g_566898[type]] = false;
+            m_bFloodLightLogged[g_zoneGaugeIdx[type]] = false;
+            m_bFloodMediumLogged[g_zoneGaugeIdx[type]] = false;
+            m_bFloodHeavyLogged[g_zoneGaugeIdx[type]] = false;
         }
         z = (SelNode*)z->next;
     }
@@ -10192,7 +10191,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
         FillSailors();
         m_nPendingWatch = 0;
         g_pGame->m_sim->m_gameInfo->m_1da484 = true;
-        g_547080 = !g_pGame->m_sim->m_gameInfo->m_1da484;
+        g_bDieselsInUse = !g_pGame->m_sim->m_gameInfo->m_1da484;
     } else if (mode == 3 || mode == 1) {
         ShowOfficerButtons(false);
         if (!m_2658 && m_nDragSlot >= 0 && m_nDragSlot < m_20e0) {
@@ -10201,7 +10200,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
         }
         DistributeSailors();
         g_pGame->m_sim->m_gameInfo->m_1da484 = false;
-        g_547080 = !g_pGame->m_sim->m_gameInfo->m_1da484;
+        g_bDieselsInUse = !g_pGame->m_sim->m_gameInfo->m_1da484;
         m_nPendingWatch = 0;
     }
     if (g_pGame->m_sim->m_hours != m_fLastDay || m_fLastTime + 600.0f <= g_pGame->m_sim->m_seconds) {
@@ -10291,7 +10290,7 @@ void CPageBarracks::RebalanceCareer(int cat)
 
 // Engine room swap on surfacing (on) / diving (!on): moves the crew of category 4 into category
 // 3 (or back), suitable petty officers first, and the officer of post 6 to post 5 (or back);
-// g_547080 remembers the state.  By this and the surface test of GetSkill's log messages,
+// g_bDieselsInUse remembers the state.  By this and the surface test of GetSkill's log messages,
 // category 3 is the diesel room and 4 the electric motor room.
 // FUNCTION: SH3 0x00437690
 void CPageBarracks::SwapWatch(bool on)
@@ -10299,10 +10298,10 @@ void CPageBarracks::SwapWatch(bool on)
     bool moved;
     int i;
     if (on) {
-        if (g_547080)
+        if (g_bDieselsInUse)
             return;
         moved = false;
-        g_547080 = true;
+        g_bDieselsInUse = true;
         for (i = g_CrewRanges[4].first; i < g_CrewRanges[4].last; i++)
             if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2 && g_crew[i].m_grade >= 3 && HasTarget(i, 3)
                 && MoveToOfficer(3, i))
@@ -10313,9 +10312,9 @@ void CPageBarracks::SwapWatch(bool on)
         if (g_crew[6].id != -1 && g_crew[6].m_healthStatus == 0 && g_crew[5].id == -1)
             FillOfficer(6, 5);
     } else {
-        if (!g_547080)
+        if (!g_bDieselsInUse)
             return;
-        g_547080 = false;
+        g_bDieselsInUse = false;
         moved = false;
         for (i = g_CrewRanges[3].first; i < g_CrewRanges[3].last; i++)
             if (g_crew[i].id != -1 && g_crew[i].m_healthStatus != 2 && g_crew[i].m_grade >= 3 && HasTarget(i, 4)
@@ -10550,12 +10549,12 @@ void CPageBarracks::SetCampaignMode(int mode)
 
 extern int g_gameMode;                                 // 0x5fd914  0..7 (gameinfo.cpp)
 extern int g_subVersion;                                // 0x5f6040
-extern int g_5fd91c;                                    // 0x5fd91c  crew total (CareerUtils.cpp)
+extern int g_crewTotal;                                    // 0x5fd91c  crew total (CareerUtils.cpp)
 void SavePlayerSettings();                              // 0x4e1270 (game/gameinfo.cpp)
 
 // Full re-initialisation when a mission or the port screen starts: default slot positions,
-// visibility of the port-only buttons per game mode, the boat's item -> type table g_566960
-// (career +0x281510 per class), crew counts and total (g_5fd91c), the damage view gauges, the
+// visibility of the port-only buttons per game mode, the boat's item -> type table g_itemEquipIdx
+// (career +0x281510 per class), crew counts and total (g_crewTotal), the damage view gauges, the
 // boat picture, SetCampaignMode, and the list of equipment on board (career m_onBoard), with the
 // academy missions (g_gameMode 2) removing the items their course does not use.
 // FUNCTION: SH3 0x00438c10
@@ -10588,11 +10587,11 @@ void CPageBarracks::RefreshPage()
         m_pStartDate->m_state = 1;
     m_escPage = 0;
     for (i = 0; i < 200; i++)
-        g_566960[i] = *((char*)CareerB() + 0x281510 + g_CampaignMode * 200 + i);
+        g_itemEquipIdx[i] = *((char*)CareerB() + 0x281510 + g_CampaignMode * 200 + i);
     m_370a = true;
     m_370b = true;
     InitCrewCounts();
-    g_5fd91c = g_nOfficers + g_nPettyOfficers + g_nSeamen;
+    g_crewTotal = g_nOfficers + g_nPettyOfficers + g_nSeamen;
     SavePlayerSettings();
     sRuntimeInstance* inst = g_pGame->m_sim->m_player->HFindByID(0, 0x2e7a6593, 3, 0);
     STAB_DO(if (inst) CareerB()->m_side = ((unit_Ship*)inst)->m_p->m_nSide) STAB_ORIG(CareerB()->m_side = ((unit_Ship*)inst)->m_p->m_nSide)   // SH3A-60
@@ -10633,7 +10632,7 @@ void CPageBarracks::RefreshPage()
     m_pDamageIcons[11]->m_state = 1;
     m_pDamageIcons[11]->m_text = (char*)&m_pDamageIcons[12];
     *(char*)&m_pDamageIcons[12] = 0;
-    g_541c6c = -1;
+    g_dcCategory = -1;
     m_pHammer->m_state = 0;
     m_n2c34 = 0;
     m_pRepairPicture->m_state = 1;
@@ -11015,7 +11014,6 @@ extern int g_startMonth;                    // 0x5f5fb8
 extern int g_startDay;                      // 0x5f5fbc
 extern float g_lastHull;                    // 0x566a28 (game/gameinfo.cpp)
 extern "C" double __cdecl fabs(double);    // CRT intrinsic (math.h is not included by this TU)
-#define g_crewSkillsLoaded g_547084         // 0x547084  crew skills initialised (.bss, used only here): the object defined at the head of the file
 // The three crew-count bars m_724[]: CMenuProgressBars (their full colour m_rgb[1] and m_value).
 #define PB_BAR(k) ((CMenuProgressBar*)m_724[k])
 
@@ -11109,7 +11107,7 @@ void CPageBarracks::Action(float dt)
         if (CareerB()->m_1da484) {
             ShowOfficerButtons(true);
             FillSailors();
-            g_547080 = !CareerB()->m_1da484;
+            g_bDieselsInUse = !CareerB()->m_1da484;
         } else {
             ShowOfficerButtons(false);
             if (!m_2658 && m_nDragSlot >= 0 && m_nDragSlot < m_20e0) {
@@ -11117,7 +11115,7 @@ void CPageBarracks::Action(float dt)
                 m_pSlotFigures[14]->m_state = 0;
             }
             DistributeSailors();
-            g_547080 = !CareerB()->m_1da484;
+            g_bDieselsInUse = !CareerB()->m_1da484;
         }
         m_nPendingWatch = 0;
         m_bSerialized = false;
@@ -11181,7 +11179,7 @@ void CPageBarracks::Action(float dt)
                     }
                 } else
                     UpdateCrew(dt);
-                if (g_541c6c == -1) {
+                if (g_dcCategory == -1) {
                     m_pHammer->m_state = 0;
                     m_pTitle->m_state = 0;
                 }
@@ -11352,8 +11350,8 @@ void CPageBarracks::Action(float dt)
                     UpdateWatch(2, over);
             } else
                 UpdateWatch(m_nPendingWatch, over);
-            if (!CareerB()->m_1da484 && (g_541c6c == 0 || g_541c6c == 9 || g_541c6c == 10))
-                g_541c6c = -1;
+            if (!CareerB()->m_1da484 && (g_dcCategory == 0 || g_dcCategory == 9 || g_dcCategory == 10))
+                g_dcCategory = -1;
             if (m_pCategoryFrames[0]->m_state == 1) {
                 int n9 = 0;
                 if (g_CampaignMode != 0 && g_CampaignMode != 3)
@@ -11432,7 +11430,7 @@ void CPageBarracks::Action(float dt)
         sprintf(buf, "%d %%", (int)(g_lastHull / CareerB()->m_hull * 100.0f));
         STAB_DO(StabFmtCut(m_2790, sizeof(m_2790), MenuStr(0x24d), "s", StabSLen(buf), buf)) STAB_ORIG(sprintf(m_2790, MenuStr(0x24d), buf))   // UI-12
         bool sort = CareerB()->m_1da484 && m_pCategoryFrames[0]->m_state == 1;
-        if (sort != s_547088)
+        if (sort != s_bSortByWatch)
             SetSortMode(sort);
     } else if (CareerB()->m_1fea64) {
         for (i = 0; i < 3; i++) {
@@ -11468,7 +11466,7 @@ void CPageBarracks::Action(float dt)
         n[1] = g_CrewPools[g_CrewPoolSel].nA;
         n[2] = g_CrewPools[g_CrewPoolSel].nB;
         ShowPoolRange(n[m_nPoolTab], m_nPoolScroll[m_nPoolTab], m_nPoolTab);
-        s_547088 = true;
+        s_bSortByWatch = true;
         g_crewSkillsLoaded = 0;
         for (i = 0; i < 3; i++) {
             if (m_nPoolTab == i) {
@@ -11867,7 +11865,7 @@ char g_CrewFirstNames[85][20] = {                        // 0x53c408
     "Walter", "Werner", "Wilhelm", "Willi", "Wolf",
 };
 // Repair work accumulators (the *acc arguments of the repair functions; "Train" names invented):
-// 11 and 12 entries indexed by compartment / category, 52 by equipment type (g_566960 value).
+// 11 and 12 entries indexed by compartment / category, 52 by equipment type (g_itemEquipIdx value).
 float g_officerTrainTime[11] = {0};                 // 0x54708c
 float g_skillTrainTime[12] = {0};                   // 0x5470b8
 float g_itemTrainTime[52] = {0};                    // 0x5470e8

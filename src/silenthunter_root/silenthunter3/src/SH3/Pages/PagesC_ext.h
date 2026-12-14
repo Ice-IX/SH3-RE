@@ -22,7 +22,7 @@ extern CMenuFontList* g_pMenuFonts;                                             
 extern float g_frameTime_q5;                                                     // 0x5449a0
 
 // ---- owner unknown (byte referenced by Game.cpp and most page constructors)
-extern bool g_5449b4;                   // 0x5449b4  true when the menus were built from the menu ini (CGame::LoadMenus); the pages then skip creating their own default controls
+extern bool g_bMenusFromIni;                   // 0x5449b4  true when the menus were built from the menu ini (CGame::LoadMenus); the pages then skip creating their own default controls
 
 // ---- menubase: MenuButton's bitmap setter is folded (ICF) with MenuEditBox::SetPartBitmap
 // (0x4d1820, same body).  Request: declare it on MenuButton in menucontrols.h.

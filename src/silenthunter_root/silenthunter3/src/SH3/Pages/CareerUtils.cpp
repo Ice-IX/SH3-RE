@@ -28,7 +28,7 @@
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
 extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
 // The crew slots per category and campaign: g_crewSlotPos[mode][cat].y (gameinfo.cpp, ../CrewData.h).
-extern int g_5fd91c;                            // 0x5fd91c  crew total
+extern int g_crewTotal;                            // 0x5fd91c  crew total
 // (the player unit: CGameSim::m_player, a Kernel sObject)
 
 // Tests whether the top of the player unit's bounding box (its geometry's bboxMax[1] plus its
@@ -520,7 +520,7 @@ void InitCrewRanges()
 // Counts the crew on board by SCrewRec::kind, the health status (0 -> *a, 1 -> *b, 2 -> *c; by the
 // patrol report's use 1 is wounded and 2 dead): category ranges with a non-zero quota plus the
 // officers (records 0..12 of grade >= 6; record 10 is skipped in campaign modes 0 and 3).  When
-// the stored crew total g_5fd91c is larger, the remainder goes to *c.
+// the stored crew total g_crewTotal is larger, the remainder goes to *c.
 // FUNCTION: SH3 0x00440180
 void CountCrewGrades(int* a, int* b, int* c)
 {
@@ -557,8 +557,8 @@ void CountCrewGrades(int* a, int* b, int* c)
             }
         }
     }
-    if (g_5fd91c > *a + *b + *c)
-        *c = g_5fd91c - *a - *b;
+    if (g_crewTotal > *a + *b + *c)
+        *c = g_crewTotal - *a - *b;
 }
 
 // Counts the dead crew (kind 2) by class: officers (grade >= 6) -> *a, petty officers
@@ -794,7 +794,7 @@ void PrepareCareerStart()
                 g_nOfficers++;
         }
     }
-    g_5fd91c = g_nSeamen + g_nPettyOfficers + g_nOfficers;
+    g_crewTotal = g_nSeamen + g_nPettyOfficers + g_nOfficers;
 }
 
 // The war period of the career start year: 1 for 1939-40, 2 for 1941-42, 3 for 1943-45, 0 otherwise.

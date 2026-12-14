@@ -15,7 +15,7 @@
 sRuntimeInstance* GetGameObject(unsigned id);                                    // 0x4028a0
 int GetSessionState(IMultiplayerSession* session);                              // 0x403f40
 void TraceMenuMessage(const char* who, unsigned msg, unsigned p1, unsigned p2);   // 0x402d40
-extern bool g_5449b4;                                                           // 0x5449b4 (owner unknown)
+extern bool g_bMenusFromIni;                                                           // 0x5449b4 (owner unknown)
 
 // ---- Game.cpp: the shared message box page.
 #include "PageMessage.h"

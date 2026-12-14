@@ -65,7 +65,7 @@ static inline sRuntimeInstance* FindGameObjectG(unsigned id)
 // (slot 15); Game.cpp types it int.
 int GetSessionState(IMultiplayerSession* session);                              // 0x403f40
 void TraceMenuMessage(const char* who, unsigned msg, unsigned p1, unsigned p2);   // 0x402d40
-extern bool g_5449b4;                                                           // 0x5449b4 (owner unknown)
+extern bool g_bMenusFromIni;                                                           // 0x5449b4 (owner unknown)
 extern CIniFile g_MainCfg;                                                      // Main.cpp 0x544698; Connect gets m_szFileName (0x54469c)
 
 // ---- menu item factories (TU at 0x4966d0.., owner unknown)

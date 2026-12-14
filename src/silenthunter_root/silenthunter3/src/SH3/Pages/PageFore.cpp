@@ -16,7 +16,7 @@ CPageFore::CPageFore(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x62000000)
 {
     m_closeOnFadeOut = true;
-    if (!g_5449b4)
+    if (!g_bMenusFromIni)
         m_title = CreateMenuTitle(this, 0x62000014, 13);
 }
 

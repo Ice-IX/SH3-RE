@@ -183,7 +183,7 @@ CPageCareerMain::CPageCareerMain(MenuItem* parent, const char* name)
 {
     m_escPage = 0x03000000;
     m_closeOnFadeOut = true;
-    if (g_5449b4)
+    if (g_bMenusFromIni)
         return;
     CreateMenuButtonColumn(this, 5, m_buttons, 0x64000001, 0xc8, 80.0f, 446.0f, 413.0f, 0, 0, 0);
     m_buttons[0]->m_format = 4;

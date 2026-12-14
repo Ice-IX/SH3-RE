@@ -61,7 +61,7 @@ call structure).  549 functions in total.
 | SoundSM.cpp | 16/16 | worker BJ: IsBaseFar 0x494be0.  Worker BH: CUboatStateAction::Execute 0x494d00 (music state tests). .bss = g_soundSMUnused 0x5540a0 (first plain .bss item, written only by CGame's ctor), g_SoundSMRegister 0x5540a4 + three function-local static char[MAX_PATH] (recipe 9) |
 | SaveMsgs.cpp | 55/55 | also owns the initializers 0x51b350/0x51b370/0x51b390 and atexit dtors 0x51c970/0x51c9a0/0x51c9d0 |
 | MenuCtlFactory.cpp | 21/22 | 22 functions (skeleton missed starts 0x496430 and 0x496bd0); 0x496f30 99% (scheduling) |
-| MapGrid.cpp | 84/89 | worker BN: AppendSub 0x499280/0x49a4b0/0x49aa00 (`char buf[5]`).  Worker BD: AppendSub 0x4979d0/0x4982e0/0x498670/0x498c10/0x498ff0/0x499640/0x499b80, DrawNames 0x49fa90 (STUBs 0x499280/0x49a4b0/0x49aa00, see worker BD).  0x4a0000 is not a function (row loop / switch head inside 0x49fa90; its STUB annotation was removed).  0x49cfe0 is not a function (tail of 0x49cd30's switch); .bss/.data still extern except g_MapGrid.  AT: the sub-square label painters 0x49bb30-0x49c9c0 and the DrawLabels_49c3d0..49c810 parts; 0x49c270 95% (STUB) |
+| MapGrid.cpp | 84/89 | worker BN: AppendSub 0x499280/0x49a4b0/0x49aa00 (`char buf[5]`).  Worker BD: AppendSub 0x4979d0/0x4982e0/0x498670/0x498c10/0x498ff0/0x499640/0x499b80, DrawNames 0x49fa90 (STUBs 0x499280/0x49a4b0/0x49aa00, see worker BD).  0x4a0000 is not a function (row loop / switch head inside 0x49fa90; its STUB annotation was removed).  0x49cfe0 is not a function (tail of 0x49cd30's switch); .bss/.data still extern except g_MapGrid.  AT: the sub-square label painters 0x49bb30-0x49c9c0 and the DrawLabelsAM / AN / AO / BF (0x49c3d0..0x49c810) parts; 0x49c270 95% (STUB) |
 | Gui/Dials.cpp | 18/18 | logic-audit worker: CDial::SetAngle 0x4a14a0, CDial::Load 0x4a1790 (see "Logic audit").  Worker BE: CGuiDials::Action 0x4a1c40, CDial::Init 0x4a1270.  CGuiDials ctor 0x4a28b0: `m_values` cleared by a 64-iteration loop (cl turns it into `rep stosd` with `lea edi` first; memset puts `mov ecx` first).  Dials.h (EngAlloc lines 153/221) holds 7 of the matched functions |
 | UnitPicker.cpp | 20/20 | no evidence for a split at 0x4a2b60/0x4a2c30: the picker calls FindOrderCtl 0x4a2b60/PickFilter 0x4a2bc0 directly and all 20 match as one TU |
 | NavMap.cpp | 78/90 | worker BN: DrawContacts 0x4a6c20, DrawUnits 0x4a8990 (GetCursorX/Y), CMapView ctor 0x4a81b0 (`m_width = h`).  Worker BF-2: std::_Tree::_Min 0x4a4ff0, ??_GCDrawingPrimitive 0x4a9a20, ??_GCDrawingText 0x4a9a40 (with UpdateLayers 0x4a9190, STUB); every NavMap function now has a complete body.  Worker AX: 0x4a4a20, DrawSensorArcs 0x4a7ec0; worker AW: DrawGrid 0x4a4620, LoadConfig 0x4a5560, DrawRuler 0x4a5f20.  Map views; CMapView/CAttackMapView/CNavMapView layouts (+0xbc..0xdc drawing layers, +0xe0 Transform3D / CMapTools*), ctors 0x4a86a0/0x4a8840, their ??_G 0x4a8df0/0x4a8fa0/0x4a8fc0, Action/Draw, AddMask, contact labels 0x4a5110.  0x4a5210 is not a function (the fill path of 0x4a51f0, 75%).  0x4a81b0 CMapView ctor 90% (ebx regalloc) |
@@ -133,7 +133,7 @@ the **MapTools** member (it used to be attributed to NavMap).
   else sprintf("%d%d", a, n);` (0x49bff0/0x49c0d0/0x49bd80) - the original computes n first.
 * `lea [edi+esi]` operand order of `r + c` with a strength-reduced r: write `r * 3 + 1 + c` over
   r = 0..2 (0x49c9c0), not `r + c` over r = 1, 4, 7.
-* MapGrid DrawLabels_49c270 (STUB, 95%): one `lea ecx,buf` scheduled earlier in the original;
+* MapGrid DrawLabelsAD (STUB, 95%): one `lea ecx,buf` scheduled earlier in the original;
   not an ordinal tie (0..63 typedef sweep in a harness), expression forms tried.
 * NavMap: CNavMapView::OnCommand 0x4a4dd0 is a `switch (cmd) { case 0xb3: ... case 0xb5: case
   0xb6: case 0xb7: ... }` (an if-chain lays the 0xb3 block out first).  CNavMapView::Action
@@ -277,7 +277,7 @@ the **MapTools** member (it used to be attributed to NavMap).
   0x4a4480 (98%, two stack slots swapped), DrawTorpedoes 0x4a4820 (90%, was `DrawCompass`: it
   draws CGameInfoTorpedo::s_head, origin = scene +0xc4 -> +0x2240 root sector local.t), Center
   0x4a9a60 (~85%, x87 stack use; Center/Zoom now take `bool` (the original reads bytes; callers
-  unchanged)), MapGrid AppendSub_49ca80/49cd30 (~35%, band tables g_gridBandsA/B at
+  unchanged)), MapGrid AppendIrregularSquareBC / AppendIrregularSquareA (0x49ca80 / 0x49cd30) (~35%, band tables g_gridBandsA/B at
   0x527070/0x527c70, extern), MapTools CMapRuler::Draw 0x4ab710 (~55%, frame/slots),
   RadioReports CRadioReports::Report 0x491be0 (~95%, weather report; eax vs ecx/edx).
 * Not ordinal ties (sh3_ordsweep 0..63 flat): 0x4a4820, 0x4a4480, 0x4a5560 (before the
@@ -1156,7 +1156,7 @@ losses. No header changed, no logic change.
   the data into the TU's .rdata ahead of s_colorUp (3 functions lost their reloc match): the original is a literal.
 * Measured, not kept: NavMap Center 0x4a9a60 (280): sh3.exe keeps m_58 / m_60 as consumable CSE temps on the x87 stack (`fadd
   [hw]` consumes cx for r; `fld st(0)` / `fsub st(1)` for t/b); a named `double` is never consumed by cl, and without it cl
-  reloads the member (no CSE): nocx, comma, operand orders, an inline span helper (280-306). MapGrid DrawLabels_49c270 (16):
+  reloads the member (no CSE): nocx, comma, operand orders, an inline span helper (280-306). MapGrid DrawLabelsAD (16):
   argument forms of the sprintf (8 spellings) compile identically. MapTools CMapWaypoint::Draw 0x4ad050 (32): `dist = 0`
   before sx and `prev = p` before `dist += d` (sh3.exe's store slots): no / worse. PageLoading LoadPath 0x493a10 (270): out/
   prev/cur as scalar pairs: no.
@@ -1177,7 +1177,7 @@ hash-checked. Measured dead ends (do not repeat):
   beyond the map (many interacting block scopes).
 * frame_map overview of the largest DIFFs (accesses at the original offset): DrawShape 10/137, AddBitmap 67/86 (pos/crop
   SPLIT: candidates for item 64), UpdateLayers 109/122 (c/pts SPLIT), DrawSymbol 51/58, RadioReports AddContact 7/17,
-  SendContactReport 5/5, MapGrid AppendSub_49cd30 17/17 and AppendSub_49ca80 15/15 (their differences are not in the
+  SendContactReport 5/5, MapGrid AppendIrregularSquareA 17/17 and AppendIrregularSquareBC 15/15 (their differences are not in the
   frame), MapRuler Draw 99/107.
 
 ## 2026-11-11 tenth sweep (caller): PeriscopeView emission order (measured, open)
@@ -1280,7 +1280,7 @@ logic change in NavMap, TU line count and annotation lines unchanged. RadioRepor
   operand order were not attacked.
 
 ## 2026-11-11 thirteenth sweep (helper hB13)
-MapGrid 84 -> 86/89 (GetName 0x49f980, AppendSub_49cd30 0x49cd30 MATCH), AppendSub_49ca80 451 -> 160, DrawSubGrid 209 -> 133
+MapGrid 84 -> 86/89 (GetName 0x49f980, AppendIrregularSquareA 0x49cd30 MATCH), AppendIrregularSquareBC 451 -> 160, DrawSubGrid 209 -> 133
 (both now at the original size). sh3recheck MapGrid before and after each kept change: 0 lost; vftable_check on a fresh MapGrid
 object: 0 mismatched slots. No header changed, no logic change; TU line count (2124, CRLF) and annotation lines unchanged (the
 shorter loops are padded with blank lines). Only MapGrid.cpp changed in Menu\.
@@ -1288,7 +1288,7 @@ shorter loops are padded with blank lines). Only MapGrid.cpp changed in Menu\.
   (...) A; else if (n < 99) B; else C;`): cl merges the second arm into the first, which then sits right after the `n < 72`
   test (sh3.exe 0x49fa05). The old `goto append` form placed the block after the last test; `if (n < 72 || ...)` (70) and
   two `{ A; return name; }` blocks (65) do not. FITTED (identical arms, item 63's merge).
-* **AppendSub_49cd30 0x49cd30 MATCH (510 -> 0) / AppendSub_49ca80 0x49ca80 451 -> 160:** the seven/eight band tests are a loop
+* **AppendIrregularSquareA 0x49cd30 MATCH (510 -> 0) / AppendIrregularSquareBC 0x49ca80 451 -> 160:** the seven/eight band tests are a loop
   over one row index, `int r = square - 0x4b; for (int i = 1; i < 8; i++) if (y > g_gridBandsA[r][i].top && !found) { id =
   ..[r][i - 1].id; d = ..[r][i - 1].top - y; found = true; }` (sh3.exe 0x49cab2: `shl edx,7 / fcomp [edx+tbl+0x10] / add
   edx,0x10`, one strength-reduced offset for every unrolled test). The loop needs the `int r` local: indexing with
@@ -1307,7 +1307,7 @@ shorter loops are padded with blank lines). Only MapGrid.cpp changed in Menu\.
   * CreateMapViews 0x4a8e40 (6): case order, per-arm stores, id/string locals, if/else, `v = 0`, an `&ini` pointer (worse),
     key/v in the loop block, `for (int i`, `!= 0`, `> 0`, a key pointer, `new CMapView*[n]`: identical or worse.
   * CSubTypeList::Fill 0x4a9d50 (12): ctor argument forms (`*start + k`, a name local, `k + ..`, `!unit ?`): identical or worse.
-  * DrawLabels_49c270 (16): six more sprintf spellings (`+ 1 + c % 3`, swapped sums, `char* p = buf`, `&buf[0]`, an `n`
+  * DrawLabelsAD (16): six more sprintf spellings (`+ 1 + c % 3`, swapped sums, `char* p = buf`, `&buf[0]`, an `n`
     local): identical (item 72's lea tie).
   * PageLoading LoadPath 0x493a10 (270): the original frame is 8 bytes larger with t2 spilled (`fst [esp+0x3c]`) between cur
     and q, len in str's argument slot; len as if/else / adx-ady locals / no lim; t2 double, t3 forms, arrays p[2]/p[3] (cl
@@ -1319,13 +1319,13 @@ shorter loops are padded with blank lines). Only MapGrid.cpp changed in Menu\.
   * MenuHorizListBox::Draw/Action, CreateMenuButtonRow: not re-attacked (earlier dead-end lists stand).
 
 ## 2026-11-11 fourteenth sweep (caller + helper hB14)
-MapGrid 86 -> **87/89** (AppendSub_49ca80 0x49ca80 MATCH), RadioReports and NavMap unchanged (sh3recheck 0 losses).
+MapGrid 86 -> **87/89** (AppendIrregularSquareBC 0x49ca80 MATCH), RadioReports and NavMap unchanged (sh3recheck 0 losses).
 * **MapGrid .data defined from sh3.exe's bytes (codegen-recipes item 86):** the three references to 0x53cd40 are MapGrid code
   (0x4978eb, 0x49baf8, 0x49ffd1). `char* g_gridNames[154]` on the former extern line (one line), and the rest of the run
   0x53cd28-0x53d017 in order (g_gridScaleX/Y, the pen/text pointers = CamMoveTo/CamLineTo/NoGridText, `g_pMapGrid =
   &g_MapGrid`, `g_grid53cfb0[7]` (FITTED name, no code references) before g_MapGrid). g_gridRowTop stays extern: in sh3.exe it
   follows the folded g_MapGrid, which only another folded initializer can do. The table's literals give sh3.exe's .rdata order
-  and the "CF "/"CG " dword loads (AppendSub_49ca80 MATCH); Draw 0x4a0e60 then needs `m_prefix[0] = 0;` (FITTED) for the
+  and the "CF "/"CG " dword loads (AppendIrregularSquareBC MATCH); Draw 0x4a0e60 then needs `m_prefix[0] = 0;` (FITTED) for the
   tainted `""`. Line count 2124 CRLF unchanged.
 * **RadioReports AddContact 0x491f70 (hB14): 2208 -> 2200 bytes (sh3.exe 2192), exact 502 -> 511:** the radio report's own
   `long date, time` (sh3.exe's second GetDateTimeFromSystemTime writes the dead `this` slot and F+8, 0x492716/0x4927ab), and
@@ -1344,7 +1344,7 @@ Dead ends (hB14): AddContact declaration moves of op/aspect/speed/type (identica
   s_bearingColors exactly; UpdateDisplay's `dash = s_dash`. 35/35 MATCH.
 
 ## 2026-11-11 pin pass (counter_scope_search.py pinsweep, codegen-recipes item 94)
-* **MapGrid DrawLabels_49c270 0x49c270 MATCH** (339 bytes, 16 -> 0): the `lea ecx,buf` scheduling before the sprintf arguments
+* **MapGrid DrawLabelsAD 0x49c270 MATCH** (339 bytes, 16 -> 0): the `lea ecx,buf` scheduling before the sprintf arguments
   follows the IL-local count: 4..6, 15..22, 25..40 zero-trip pins at the top, end or brace (measured alone). Kept MG_DL_PINS (30, FITTED
   `#define` on the blank line above the function, macro on the brace line; listed in re/tools/data/pinned_matches/sh3exe.json).
   MapGrid 87 -> 88/89. DrawSubGrid 0x49b860: one outcome for every count.

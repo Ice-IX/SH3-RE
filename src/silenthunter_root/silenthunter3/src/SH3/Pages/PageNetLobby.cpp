@@ -77,7 +77,7 @@ MenuListBox* CreateArrowListBox(MenuItem* parent, unsigned int id, int maxItems,
     return list;
 }
 
-// When g_5449b4 is clear (the flag's meaning is unknown) the constructor creates the page's
+// When g_bMenusFromIni is clear (the flag's meaning is unknown) the constructor creates the page's
 // controls in code: create / join buttons, the header and a label, the session list.
 // FUNCTION: SH3 0x00481170
 CPageNetLobby::CPageNetLobby(MenuItem* parent, const char* name)
@@ -89,7 +89,7 @@ CPageNetLobby::CPageNetLobby(MenuItem* parent, const char* name)
     m_model = 0;
     m_header[0] = 0;
     m_status = 0;
-    if (!g_5449b4) {
+    if (!g_bMenusFromIni) {
         MenuItem* item = CreateMenuButtonB(this, 0x51000001, 0xbc3);
         ColorToQuat(0xe26522ff, *(Quat*)item->m_tint, true);
         m_create = item;

@@ -22,7 +22,7 @@ void CPageBackground::Refresh()
 {
     Show(false, 0.1f, true);
     MenuPage::Refresh();
-    if (!g_5449b4 && m_movie) {
+    if (!g_bMenusFromIni && m_movie) {
         delete m_movie;
         m_movie = 0;
     }
@@ -55,7 +55,7 @@ CPageBackground::CPageBackground(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0xf0000000)
 {
     m_closeOnFadeOut = true;
-    if (!g_5449b4) {
+    if (!g_bMenusFromIni) {
         m_mask = new MenuStaticBmp(this, NULL, 0xf0000001);
         if (m_mask) {
             m_mask->SetBitmap(0, g_maskFile, 1, 9, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
@@ -69,7 +69,7 @@ CPageBackground::CPageBackground(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x0044b120
 void CPageBackground::ResetAlpha()
 {
-    if (!g_5449b4) {
+    if (!g_bMenusFromIni) {
         m_movie = new CMenuMovie(this, NULL, 0xf0000002);
         if (m_movie) {
             m_movie->Load(0, "DATA/MOVIES/BACKGRND/back1.bik", 0, 0, -64);

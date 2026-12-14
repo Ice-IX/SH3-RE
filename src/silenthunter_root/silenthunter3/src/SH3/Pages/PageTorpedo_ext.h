@@ -21,11 +21,6 @@ extern int g_startYear;                     // 0x5f5fb4 (game/gameinfo.cpp)
 // g_<address> names are this page's views of their elements.
 extern int g_maxAmmoPerSlot[4];             // 0x566a2c  [SUBMARINE_AMMOLIMITS%d] "MaxAmmoPerSlot"
 extern int g_shellSlots[12];                // 0x566a3c  [SUBMARINE_AMMO%d] "ShellSlots": first unused shell slot per room config
-#define g_566a2c g_maxAmmoPerSlot[0]        // 0x566a2c
-#define g_566a30 g_maxAmmoPerSlot[1]        // 0x566a30
-#define g_566a34 g_maxAmmoPerSlot[2]        // 0x566a34
-#define g_566a38 g_maxAmmoPerSlot[3]        // 0x566a38
-#define g_566a3c g_shellSlots               // 0x566a3c
 
 // ---- the page 0x3f000000 (CPageLayout): its m_pOpenCrewMenu is the open crew menu / room page.
 #include "PageLayout.h"

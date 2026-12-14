@@ -12,7 +12,7 @@ MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex);   void 
 MenuItem* CreateMenuText(MenuItem* parent, unsigned id, char* text);   MenuItem* CreateMenuTextID(MenuItem* parent, unsigned id, int strIndex);   // (0x4968c0, 0x496930)
 // The career object reached through g_pGame->m_sim (layout from sh3.exe).
 // (CCareer: ../GameShared.h)
-extern bool g_5449b4;   // 0x5449b4 (PagesD_ext.h)
+extern bool g_bMenusFromIni;   // 0x5449b4 (PagesD_ext.h)
 
 
 inline CCareer* CareerD()
@@ -28,7 +28,7 @@ CPageSettings::CPageSettings(MenuItem* parent, const char* name)
     m_closeOnFadeOut = true;
     m_210 = 0;
     CareerD()->m_281834 = 0;
-    if (!g_5449b4) {
+    if (!g_bMenusFromIni) {
         m_title = CreateMenuText(this, 0x6c000003, "");
         m_title->MoveTo(0, 760.0f, 456.0f, 30.0f, 0);
         m_subtitle = CreateMenuTextID(this, 0x6c000004, 7);

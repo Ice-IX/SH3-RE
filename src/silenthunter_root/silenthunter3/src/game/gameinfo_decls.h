@@ -31,9 +31,8 @@ bool IsBowAspect(class CEarthCoords *pos, float *dir, CEarthCoords *target, floa
 #include "../SH3Collisions/SH3ZonesCtrl.h"
 #include "../SH3Collisions/ColisionableObject.h"
 extern sAutoList *g_FullSelNodes;   // 0x5547d4 (Mission/MisSelection.cpp; SelNodes)
-extern char g_reportIdx[200];       // 0x566898  zone type -> g_gaugeRecord index (-1: none); gameinfo.cpp's own name for it
-#define g_566898 g_reportIdx
-extern char g_566960[];             // 0x566960  equipment item -> g_gaugeRecord2 index (-1: none)
+extern char g_zoneGaugeIdx[200];       // 0x566898  zone type -> g_gaugeRecord index (-1: none)
+extern char g_itemEquipIdx[];             // 0x566960  equipment item -> g_gaugeRecord2 index (-1: none); no store to it found in sh3.exe
 // The torpedo tube objects are the `dummy' pointers (the first member) of four of SH3/Game.cpp's UZO slot records
 // A slot of a model attached to a DMY_Soclu_* dummy (0x64 bytes).
 struct CDummySlot {
@@ -60,10 +59,10 @@ struct CDummySlot {
 };
 extern CDummySlot g_SlotsUZO12_p[12];   // 0x5465d8
 extern CDummySlot g_SlotsUZO14[14];     // 0x546a88
-#define g_546da8 g_SlotsUZO14[8].dummy      // 0x546da8  torpedo tube objects (boat type 8: bow)
-#define g_546e70 g_SlotsUZO14[10].dummy     // 0x546e70  (boat type 8: stern)
-#define g_5468f8 g_SlotsUZO12_p[8].dummy    // 0x5468f8  (other boats: bow)
-#define g_54695c g_SlotsUZO12_p[9].dummy    // 0x54695c  (other boats: stern)
+#define g_bowTubesType8 g_SlotsUZO14[8].dummy      // 0x546da8  torpedo tube objects (boat type 8: bow)
+#define g_sternTubesType8 g_SlotsUZO14[10].dummy     // 0x546e70  (boat type 8: stern)
+#define g_bowTubes g_SlotsUZO12_p[8].dummy    // 0x5468f8  (other boats: bow)
+#define g_sternTubes g_SlotsUZO12_p[9].dummy    // 0x54695c  (other boats: stern)
 extern int g_crewWoundedCount;      // 0x5fd30c  wounded crew (the barracks page's counter, PageBarracks.cpp)
 extern int g_crewLostCount;         // 0x5fd310  crew lost
 void UpdateCareerDate();            // 0x442a80 (SH3/Pages/CareerUtils.h)

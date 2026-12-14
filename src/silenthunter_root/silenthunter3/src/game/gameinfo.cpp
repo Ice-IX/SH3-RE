@@ -85,7 +85,7 @@ static int StabPortParse(const char *s, int renown, int *out)
 // every load would pay the save's hits again.  With the fix on GetValue1feaa0 counts from the load.
 static int s_stabHitBase = 0;
 // sh3.exe globals of other TUs used below
-extern char g_reportIdx[200];       // 0x566898  crew report -> message slot (-1: none; CheckTorpedoReports)
+extern char g_zoneGaugeIdx[200];       // 0x566898  zone type -> damage gauge index (-1: none; CheckDamageStatus)
 extern int  g_startHour;            // 0x5f5fc0
 extern int  g_startMinute;          // 0x5f5fc4
 extern bool  g_voiceCommand;        // 0x541c58
@@ -487,7 +487,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
         m_030[i] = 0;
         m_074[i] = 0;
     }
-    // Crew report id -> message template slot (-1: the report has no queued message).
+    // Zone type -> damage gauge index (-1: the zone has no gauge).
     char reports[200] = {
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
         -1, -1, -1, -1, -1, -1, -1, -1,  6,  7, -1, -1, -1,  3,  4,  0,
@@ -503,7 +503,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
         -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
         -1, -1, -1, -1, -1, -1, -1, -1,
     };
-    memcpy(g_reportIdx, reports, sizeof(reports));
+    memcpy(g_zoneGaugeIdx, reports, sizeof(reports));
     // No flotilla / year / base chosen yet, no guns, upgrades or torpedo tube loads (-1).
     m_1fea7c = 0;
     m_1fea68 = 0;
@@ -4867,43 +4867,43 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
             wpn_Cannon *rec = (wpn_Cannon *)n->m_pCtl;
             if (rec->m_nGunType == 1) {
                 if (m_coningTower == 8) {
-                    if (IsOnParentChain(g_546da8, rec))
+                    if (IsOnParentChain(g_bowTubesType8, rec))
                         item = g_CampaignMode != 3 ? 0x40 : 0x7a;
-                    else if (IsOnParentChain(g_546e70, rec))
+                    else if (IsOnParentChain(g_sternTubesType8, rec))
                         item = g_CampaignMode != 3 ? 0x41 : 0x7b;
                     else if (g_CampaignMode != 3)
                         item = 0x42;
-                    UpdateGauge2(*rec->m_pBoundDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg); } else {
-                    if (IsOnParentChain(g_5468f8, rec))
+                    UpdateGauge2(*rec->m_pBoundDamage, g_itemEquipIdx[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg); } else {
+                    if (IsOnParentChain(g_bowTubes, rec))
                         item = g_CampaignMode != 3 ? 0x40 : 0x7a;
-                    else if (IsOnParentChain(g_54695c, rec))
+                    else if (IsOnParentChain(g_sternTubes, rec))
                         item = g_CampaignMode != 3 ? 0x41 : 0x7b;
                     else
                         item = g_CampaignMode != 3 ? 0x42 : 0x7b;
-                    UpdateGauge2(*rec->m_pBoundDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
+                    UpdateGauge2(*rec->m_pBoundDamage, g_itemEquipIdx[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
                 }
             } else if (rec->m_nGunType == 0) {
                 item = 0x3e;
-                UpdateGauge2(*rec->m_pBoundDamage, g_566960[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
+                UpdateGauge2(*rec->m_pBoundDamage, g_itemEquipIdx[item], &nIntact, &nDamaged, &nWorse, &nTubes, atSurface, 1, msg);
             }
         }
     }
     for (SelNode *z = (SelNode *)g_FullSelNodes; z; z = (SelNode *)z->next) {
         int type = z->m_pPoint->m_pZone->m_nType;
-        if (g_566898[type] != -1) {
+        if (g_zoneGaugeIdx[type] != -1) {
             if (z->m_pPoint->m_nLinks) {
                 for (i = 0; i < z->m_pPoint->m_nLinks; i++) {
-                    if (g_566898[type] != 10 && g_566898[type] != 9) {
+                    if (g_zoneGaugeIdx[type] != 10 && g_zoneGaugeIdx[type] != 9) {
 
-                        if (z->m_pPoint->m_pLinks[i] && g_566960[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType] != -1) {
+                        if (z->m_pPoint->m_pLinks[i] && g_itemEquipIdx[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType] != -1) {
 
-                            UpdateGauge2(z->m_pPoint->m_pLinks[i]->m_fLevel, g_566960[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType], &nIntact, &nDamaged, &nWorse, &nTubes,
+                            UpdateGauge2(z->m_pPoint->m_pLinks[i]->m_fLevel, g_itemEquipIdx[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType], &nIntact, &nDamaged, &nWorse, &nTubes,
                                          atSurface, z->m_pPoint->m_pLinks[i]->m_nType, msg);
                         }
                     }
                 }
             }
-            UpdateGauge(z->m_pPoint->m_fLevel, z->m_pPoint->m_fFlood, g_566898[type], &nIntact, &nDamaged, &nWorse,
+            UpdateGauge(z->m_pPoint->m_fLevel, z->m_pPoint->m_fFlood, g_zoneGaugeIdx[type], &nIntact, &nDamaged, &nWorse,
                         atSurface, z->m_pPoint->m_nType, msg, (int)unused);
         }
     }
@@ -5783,7 +5783,7 @@ bool g_EventCamera = true;                           // 0x541c5e
 int g_crewConfigIdx = 1;                         // 0x541c60
 bool g_TextureResHigh = true;                    // 0x541c64
 float g_ParticleDensity = 100.0f;                // 0x541c68
-int g_541c6c = 2;                                // 0x541c6c  (SH3/Pages/PageBarracks_ext.h)
+int g_dcCategory = 2;                                // 0x541c6c  (SH3/Pages/PageBarracks_ext.h)
 // CCrewRange: SH3/CrewData.h (included at the top)
 // CCrewPool: SH3/CrewData.h (the recruit pools, 0x6bd0 bytes)
 // g_daysAtBase and g_awardedMedals[9] were one struct (SCareerMedals, g_5f5fc8) until cleanup C6: two globals now
@@ -5794,11 +5794,11 @@ int g_541c6c = 2;                                // 0x541c6c  (SH3/Pages/PageBar
 #else
 #define SH3_GI_BSS(sec)
 #endif
-SH3_GI_BSS(".bss$sh3gi001") char g_reportIdx[200] = {0};                     // 0x566898
-SH3_GI_BSS(".bss$sh3gi002") char g_566960[200] = {0};                        // 0x566960
+SH3_GI_BSS(".bss$sh3gi001") char g_zoneGaugeIdx[200] = {0};                     // 0x566898
+SH3_GI_BSS(".bss$sh3gi002") char g_itemEquipIdx[200] = {0};                        // 0x566960
 SH3_GI_BSS(".bss$sh3gi003") float g_lastHull = 0;                            // 0x566a28
-SH3_GI_BSS(".bss$sh3gi004") int g_maxAmmoPerSlot[4] = {0};                   // 0x566a2c  PageTorpedo_ext.h: g_566a2c .. g_566a38
-SH3_GI_BSS(".bss$sh3gi005") int g_shellSlots[12] = {0};                      // 0x566a3c  PageTorpedo_ext.h: g_566a3c
+SH3_GI_BSS(".bss$sh3gi004") int g_maxAmmoPerSlot[4] = {0};                   // 0x566a2c
+SH3_GI_BSS(".bss$sh3gi005") int g_shellSlots[12] = {0};                      // 0x566a3c
 SH3_GI_BSS(".bss$sh3gi006") SSubAmmoCfg g_subAmmoCfg[12] = {0};              // 0x566a70
 SH3_GI_BSS(".bss$sh3gi007") CCrewRange g_CrewRanges2[12] = {0};              // 0x56e6c0
 SH3_GI_BSS(".bss$sh3gi008") CCrewRange g_CrewRanges[12] = {0};               // 0x56e720
@@ -5864,7 +5864,7 @@ SH3_GI_BSS(".bss$sh3gi067") float g_gaugeRecord2[0x2c] = {0};                // 
 SH3_GI_BSS(".bss$sh3gi068") bool g_gameInfoInit = false;                     // 0x5fd910
 SH3_GI_BSS(".bss$sh3gi069") int g_gameMode = 0;                              // 0x5fd914
 SH3_GI_BSS(".bss$sh3gi070") int g_CrewPoolSel = 0;                                // 0x5fd918
-SH3_GI_BSS(".bss$sh3gi071") int g_5fd91c = 0;                                // 0x5fd91c
+SH3_GI_BSS(".bss$sh3gi071") int g_crewTotal = 0;                                // 0x5fd91c
 SH3_GI_BSS(".bss$sh3gi072") int g_nbCareer = 0;                              // 0x5fd920  number of careers
 
 // FUNCTION: SH3 0x004e45c0

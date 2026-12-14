@@ -32,7 +32,7 @@ static inline sRuntimeInstance* FindGameObject(unsigned id)
 }
 
 // ---- owner unknown (byte referenced by Game.cpp and most page constructors)
-extern bool g_5449b4;                   // 0x5449b4  menus built from the menu ini (see PagesC_ext.h)
+extern bool g_bMenusFromIni;                   // 0x5449b4  menus built from the menu ini (see PagesC_ext.h)
 
 // ---- menu item factories (TU at 0x4966d0.., owner unknown)
 MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex);         // 0x4966d0

@@ -183,7 +183,7 @@ void CPageMessage::Action(float dt)
 CPageMessage::CPageMessage(MenuItem* parent, const char* name)
     : MenuGroup(parent, name, 0x10000000)
 {
-    if (g_5449b4)
+    if (g_bMenusFromIni)
         return;
     MoveTo(320.0f, 300.0f, 0, 0, 0);
     m_title = new MenuStaticText(this, NULL, 0x10000001);

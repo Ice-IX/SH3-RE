@@ -188,15 +188,15 @@ void CPageShell::OnOpen()
         if (g_subAmmoCfg[i].m_type == mode && g_subAmmoCfg[i].m_version == flag)
             break;
     m_roomCfgIdx = i;
-    for (i = g_566a3c[m_roomCfgIdx]; i < 16; i++)
+    for (i = g_shellSlots[m_roomCfgIdx]; i < 16; i++)
         m_pShellIcons[i]->m_state = 0;
     for (i = 0; i < 16; i++)
         m_iconSlots[i].m_type = -1;
     for (i = 0; i < 4; i++)
         for (j = 0; j < 4; j++)
             m_stocks[i].m_count[j] = 0;
-    int max[11] = { g_566a2c, g_566a30, g_566a34, g_566a34, g_566a34, g_566a38,
-                    g_566a38, g_566a38, g_566a38, g_566a38, g_566a38 };
+    int max[11] = { g_maxAmmoPerSlot[0], g_maxAmmoPerSlot[1], g_maxAmmoPerSlot[2], g_maxAmmoPerSlot[2], g_maxAmmoPerSlot[2], g_maxAmmoPerSlot[3],
+                    g_maxAmmoPerSlot[3], g_maxAmmoPerSlot[3], g_maxAmmoPerSlot[3], g_maxAmmoPerSlot[3], g_maxAmmoPerSlot[3] };
     for (i = 0; i < 11; i++) {
         for (j = 0; j < 4; j++) {
             m_gunTotals[i].m_count[j] = 0;
@@ -451,7 +451,7 @@ void CPageShell::Action(float dt)
             m_iconSlots[i].m_type = -1;
         for (i = 0; i < STAB_SEL(6, 4); i++)   // SH3B-39: mounts 4 and 5 reset too (they kept an earlier boat's or uninitialised types)
             m_stocks[i].m_type = -1;
-        for (i = 0; i < g_566a3c[m_roomCfgIdx]; i++) {
+        for (i = 0; i < g_shellSlots[m_roomCfgIdx]; i++) {
             if (m_pShellIcons[i]->m_state == 0) {
                 float x, y;
                 m_pShellIcons[i]->GetAbsPos(&x, &y);
@@ -520,7 +520,7 @@ void CPageShell::Action(float dt)
                 break;
             }
         }
-        for (i = 0; i < g_566a3c[m_roomCfgIdx]; i++)
+        for (i = 0; i < g_shellSlots[m_roomCfgIdx]; i++)
             m_pShellIcons[i]->m_current = 5;
         for (i = 0; i < 4; i++) {
             m_pStockButtons[i]->m_current = m_stocks[i].m_type;
@@ -590,7 +590,7 @@ void CPageShell::Action(float dt)
                     m_iconSlots[slot].m_kind = j;
                     m_iconSlots[slot].m_group = kind[i];
                     m_iconSlots[slot].m_shells = (k < n - 1 || rem == 0) ? m_gunTotals[i].m_max : rem;
-                    if (++slot == g_566a3c[m_roomCfgIdx]) {
+                    if (++slot == g_shellSlots[m_roomCfgIdx]) {
                         MenuPage::Action(dt);
                         return;
                     }

@@ -1122,7 +1122,7 @@ variant, byte-identical to the TU), objects compared per call (ours minus sh3.ex
     (local optimum). Zero-trip pins before the flotilla loop (1..4) and flotilla-index spellings (`(&..)->`, `+ i`, int view,
     `(n + base)->`, unsigned, own block, nf limit) did not touch the careers-loop flotilla association before the reference fix (which removed it).
 * **CheckDamageStatus 0x4f91d0: 953 -> 572** (1515 of 1506 bytes). sh3.exe reloads `z->m_zone->m_children[i]` and the
-  `g_566960[..m_type->m_id]` lookup for the UpdateGauge2 call (0x4f9489): the source reads `z->m_zone->m_children[i]` at every
+  `g_itemEquipIdx[..m_type->m_id]` lookup for the UpdateGauge2 call (0x4f9489): the source reads `z->m_zone->m_children[i]` at every
   use, no `SDamageZone *c` local (the `c = ..` re-assignment form was CSE'd; nested ifs or a second local `c2` are too). Calls
   4..14 now at sh3.exe's offsets. Left: the loop head's node reload (-4, `mov ecx,[esp+0x28]` in sh3.exe), the report tail
   (+18: ours keeps `this` in esi across the first QueueMessage and spills &m_1fea90; sh3.exe reloads this and recomputes

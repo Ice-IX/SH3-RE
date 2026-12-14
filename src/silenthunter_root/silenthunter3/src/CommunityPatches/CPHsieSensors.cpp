@@ -18,7 +18,7 @@
 #include "CPHsieSensors.h"
 
 // ---- game data the features read (declared as the game's own headers do) ----
-extern bool g_547080;                       // 0x547080 (SH3/Pages/PageBarracks.cpp): the diesel-room watch layout (surface, diesels in use)
+extern bool g_bDieselsInUse;                       // 0x547080 (SH3/Pages/PageBarracks.cpp): the diesel-room watch layout (surface, diesels in use)
 extern float g_sunDirection[3];             // 0x541cec (game/Terrain.cpp); [1] = the sun's height
 #include "../Mission/MisContacts.h"        // sUnitContact
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.cpp)
@@ -110,7 +110,7 @@ void HsieDieselDamage()
         return;
     CommunityPatchState::Hsie& s = g_cps.hsie;
     core::TimeComprState* tc = core::TimeCompr();
-    if (g_547080) {
+    if (g_bDieselsInUse) {
         if (Bits(s.curTel) == 0x3f800000u && Bits(s.prevTel) != 0x3f800000u)
             core::Report(0, 4894, 0.0f);                    // LI: flank acknowledged
         unit_Submarine* sub = Sub();
@@ -149,7 +149,7 @@ void HsieHydrophone()
 {
     if (!g_cp.hsie.hydrophoneFix)
         return;
-    hsie::HydrophoneStepOf(core::Depth(), core::BoatClass(), g_547080, g_cps.hsie.curTel, &g_cps.hsie.hydCount,
+    hsie::HydrophoneStepOf(core::Depth(), core::BoatClass(), g_bDieselsInUse, g_cps.hsie.curTel, &g_cps.hsie.hydCount,
                            &g_cps.hsie.hydDeaf);
 }
 
@@ -216,7 +216,7 @@ void HsieSnorkelling()
     const CommunityPatchOptions::Hsie& o = g_cp.hsie;
     if (!o.snorkellingFix)
         return;
-    if (hsie::SnorkelStepOf(g_547080, core::Depth(), &g_cps.hsie.snorkelCount, (unsigned)o.snorkelDelaySeconds))
+    if (hsie::SnorkelStepOf(g_bDieselsInUse, core::Depth(), &g_cps.hsie.snorkelCount, (unsigned)o.snorkelDelaySeconds))
         core::CapTelegraph(hsie::SnorkelCapOf(g_cps.hsie.windSpeed, o.snorkelSlowWind, o.snorkelStopWind));
 }
 

@@ -23,7 +23,7 @@ CPageSetPlayerName::CPageSetPlayerName(MenuItem* parent, const char* name)
 {
     m_closeOnFadeOut = true;
     m_escPage = 0x63000000;
-    if (g_5449b4)
+    if (g_bMenusFromIni)
         return;
     m_name = (MenuEditBox*)CreateMenuEditBox(this, 0x65000002, "");
     m_name->MoveTo(102.0f, 420.0f, 250.0f, 40.0f, 0);

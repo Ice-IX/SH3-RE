@@ -87,7 +87,7 @@ void CPageCareer::Refresh()
 }
 
 // Builds the controls in code (positions in the 1024 x 768 menu space) unless the menus were
-// loaded from data/menu/menu_<w>_<h>.ini (g_5449b4, CGame::LoadMenus); SaveScrollOrigin then
+// loaded from data/menu/menu_<w>_<h>.ini (g_bMenusFromIni, CGame::LoadMenus); SaveScrollOrigin then
 // re-binds the members by item id.  (The same pattern recurs in every page constructor.)
 // FUNCTION: SH3 0x0044df30
 CPageCareer::CPageCareer(MenuItem* parent, const char* name)
@@ -98,7 +98,7 @@ CPageCareer::CPageCareer(MenuItem* parent, const char* name)
     m_closeOnFadeOut = true;
     m_row = 0;
     m_column = 1;
-    if (g_5449b4)
+    if (g_bMenusFromIni)
         return;
     int i;
     for (i = 0; i < 3; i++) {

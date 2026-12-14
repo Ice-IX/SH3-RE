@@ -108,7 +108,7 @@ float WatchOfficerRangeOf(float hundreds, bool inKm, bool fixKm);
 // the class depth (depth >= table); shallower it is kept.
 bool  RadarClearMannedOf(float depth, int boatClass);
 // hsie.hydrophone_fix, the per-second step (dispatcher 0x635212): count / deaf are g_cps.hsie.hydCount /
-// hydDeaf.  Noisy = at or above the class depth, or the diesels in use (g_547080) and |tel| > 0.01.
+// hydDeaf.  Noisy = at or above the class depth, or the diesels in use (g_bDieselsInUse) and |tel| > 0.01.
 void  HydrophoneStepOf(float depth, int boatClass, bool diesels, float tel, int* count, int* deaf);
 // hsie.diesel_damage (dispatcher 0x635073)
 struct DieselParams { float pdso, threshold, factor[3], exponent[3]; };

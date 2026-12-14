@@ -30,10 +30,8 @@ int SaveMessages(MsgNet::IMessenger* messenger, const char* file, const char* na
 // ---- crew records: SCrewRec / g_crew are in ../GameShared.h (SH3 coordinator).
 
 // First/last crew record index per crew category (12 categories; CCrewRange in ../GameShared.h).  Owner unknown.
-extern int g_541c6c;                                    // 0x541c6c  (.data)  category the damage control team works in (-1: none)
-extern char g_566960[];                                 // 0x566960  item -> special type (.bss)
-extern int g_5fce00;                                    // 0x5fce00  temporary crew count, grade > 2  (the petty officer count on board, by its uses)
-extern int g_5fce04;                                    // 0x5fce04  temporary crew count, grade <= 2  (the seaman count on board)
+extern int g_dcCategory;                                    // 0x541c6c  (.data)  category the damage control team works in (-1: none)
+extern char g_itemEquipIdx[];                                 // 0x566960  item -> special type (.bss)
 
 // ---- CGameSim / CCareer (the game info at +0x83c): ../GameShared.h.
 
@@ -57,7 +55,7 @@ extern char g_CrewSurnamesB[][30];          // 0x53bec0 "Altmeier", ...
 extern char g_CrewSurnamesC[][30];          // 0x53c118 "Abel", ...
 extern char g_CrewFirstNames[][20];         // 0x53c408 "Albert", ...
 // ---- used by the constructor 0x41fee0.
-extern bool g_5449b4;                       // 0x5449b4 (Game.cpp: the menus come from the menu ini)
+extern bool g_bMenusFromIni;                       // 0x5449b4 (Game.cpp: the menus come from the menu ini)
 extern CMenuFontList* g_pMenuFonts;         // 0x544998 (Game.cpp)
 // Menu/MenuCtlFactory.cpp (owner: Menu).
 MenuItem* CreateMenuTextA(MenuItem* parent, unsigned id, int strIndex);         // 0x496a10
@@ -108,9 +106,8 @@ int RandomInt(int n);                                   // 0x417f30
 
 // Officer face names (0x100 bytes each, "Off011", ...), .data, owner unknown.
 extern char g_OfficerFaces[][256];                      // 0x53e6d8
-extern int g_5fcdfc;
 
-extern bool g_547080;                                   // 0x547080  watch officers swapped (.data, owner unknown; set while the engine crews are in the diesel room, SwapWatch)
+extern bool g_bDieselsInUse;                                   // 0x547080  watch officers swapped (.data, owner unknown; set while the engine crews are in the diesel room, SwapWatch)
 // Crew record index of each dummy slot: Game.cpp's equipment type tables (.data; the definer's names).
 extern int g_TypesCH[6];                                // 0x53b3ac  CH slots
 extern int g_TypesRA[2];                                // 0x53b410  RA slots
