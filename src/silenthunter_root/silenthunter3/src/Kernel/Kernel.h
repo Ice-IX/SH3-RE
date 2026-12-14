@@ -310,7 +310,7 @@ struct KERNEL_API sAutoList : public sVirtual
     virtual sAutoList *SweepSubObjects(sVirtual *finder, unsigned int flags);
 
     sAutoList(sAutoList **list);
-    void Link(sAutoList **list) { next = *list; if (next) next->pprev = &next; pprev = list; *list = this; }
+    void Link(sAutoList **list);   // Kernel.dll's (it also takes a null list), as 1.4b calls it
 #else
     virtual ~sAutoList() { Remove(); }
     virtual unsigned int GetClassID() { return 2; }
@@ -750,7 +750,7 @@ struct sTexture : public sRefTarget
     bool  _unk_0x51;           // +0x51
 
 #if !defined(KERNEL_EXPORTS) && !defined(KERNEL_NO_CLIENT_INLINE_BODIES)
-    void SetData(char *data, DataFormat fmt) { pixels = data; }
+    void SetData(char *data, DataFormat fmt);   // Kernel.dll's (it also stores the format), as 1.4b calls it
     void Release();
     void Update(int, int, int, int, int, int, int, int, int);
     void UpdateMipMap();
@@ -1725,7 +1725,7 @@ struct KERNEL_API sAutoPointer : public sRefTarget
                                //        Assign, or by default this->bindings (+0x14)
 
 #ifndef KERNEL_EXPORTS
-    virtual ~sAutoPointer() {}
+    virtual ~sAutoPointer();   // Kernel.dll's: it clears bindings so ~sRuntimeInstance keeps the target
 #else
     // the target stored in +0x14 must not be deleted by ~sRuntimeInstance
     virtual ~sAutoPointer() { bindings = 0; }
