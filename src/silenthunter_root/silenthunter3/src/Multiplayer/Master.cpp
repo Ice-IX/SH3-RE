@@ -703,7 +703,7 @@ short Master::CreateServer(SServerInfo *info, int arg)
         return MPERR_NOMEM;
     if (info->port)
         m_pServer->SetPort((unsigned short)info->port);
-    bool ok = m_pServer->Init(1, arg)
+    bool ok = m_pServer->Init(1, arg != 0)
         && m_pServer->Create(info->version, 0, info->game, 1, info->maxPlayers, info->flags, info->info,
                              info->name, info->password, 0, 0);
     if (!ok) {

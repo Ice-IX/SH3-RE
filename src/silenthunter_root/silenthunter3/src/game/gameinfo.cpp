@@ -1861,9 +1861,9 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
 // FUNCTION: SH3 0x004e3290
 void CGameInfo::EvolvePlayerRank(bool inCareer)
 {
-    // FITTED: the `& 0xffff` (no effect on a bool) keeps this test apart from the two below: sh3.exe tests
-    // inCareer twice in a row (0x4e3295 / 0x4e32a8) and threads only the second and third test
-    int career = (inCareer & 0xffff) ? m_curCareer : 0;
+    // the current career's player, else career 0's
+
+    int career = inCareer ? m_curCareer : 0;
     int patrol = inCareer ? m_curPatrol - 1 : 0;
     if (inCareer)
         CheckIndex(career, patrol, "EvolvePlayerRank");

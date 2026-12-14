@@ -36,7 +36,7 @@ void GSPutInt(char *p, unsigned int v)
 // FUNCTION: MULTIPLAYER 0x10041840
 unsigned int GSGetInt(char *p)
 {
-    return (((((unsigned char)p[0] << 8) + (unsigned char)p[1]) << 8) + (unsigned char)p[2] << 8) + (unsigned char)p[3];
+    return ((((((unsigned char)p[0] << 8) + (unsigned char)p[1]) << 8) + (unsigned char)p[2]) << 8) + (unsigned char)p[3];
 }
 
 // FUNCTION: MULTIPLAYER 0x10041870

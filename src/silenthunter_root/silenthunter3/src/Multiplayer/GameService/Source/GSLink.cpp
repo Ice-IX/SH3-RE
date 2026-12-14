@@ -213,7 +213,7 @@ short CGSLinkService::Dispatch()
                 m_pCallback->OnMessage(this, msg);
         }
     }
-done:
+
     return 0;
 fail:
     if (m_pCallback)

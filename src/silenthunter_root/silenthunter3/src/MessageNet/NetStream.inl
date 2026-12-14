@@ -21,7 +21,7 @@ template <class T> bool CNetStream::Serialize(T &v)
             m_buf[m_pos] = (unsigned char)c;
         } else {
             unsigned char *p = m_buf + m_pos;
-            p[0] = (unsigned char)(c >> 8);
+            p[0] = (unsigned char)((unsigned int)c >> 8);
             p[1] = (unsigned char)c;
         }
         m_pos += sizeof(T);

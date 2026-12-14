@@ -539,7 +539,7 @@ void DrawScrambledText(sCamera* cam, char* text, CFont* font, float x, float y, 
         if (left < 0)
             *state = 0;
         else
-            *state = ((phase << 8) + shift << 8) + left;
+            *state = (((phase << 8) + shift) << 8) + left;
     }
 }
 

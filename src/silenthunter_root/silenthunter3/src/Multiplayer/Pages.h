@@ -266,7 +266,7 @@ class CPageModeB : public CPageBase
 public:
     CPageModeB();
     virtual ~CPageModeB();
-    virtual void Poll(int dt) { switch (GetC()) {} }
+    virtual void Poll(int dt) { GetC(); }
     virtual bool OnMessage(int msg, int arg);
     PAGE_LOCAL_SLOTS(1)
     bool Cancel(int arg);                                   // 0x1000f200
@@ -297,7 +297,7 @@ class CPageModeC : public CPageBase
 public:
     CPageModeC();
     virtual ~CPageModeC();
-    virtual void Poll(int dt) { switch (GetC()) {} }
+    virtual void Poll(int dt) { GetC(); }
     virtual bool OnMessage(int msg, int arg);
     PAGE_LOCAL_SLOTS(1)
     bool Cancel(int arg);                                   // 0x1000fa80

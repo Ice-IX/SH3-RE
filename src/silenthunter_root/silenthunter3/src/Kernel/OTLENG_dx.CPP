@@ -431,8 +431,8 @@ fail:
     sCamera::DepthBits = 0;
     sCamera::StencilBits = 0;
 depth_done:
-    sMaterial::TexEnvCaps = (((DeviceCaps.TextureOpCaps & 0x18) != 0) << 1 | (DeviceCaps.TextureOpCaps & 0xa) != 0) << 1 |
-                            (DeviceCaps.TextureOpCaps & 7) != 0;
+    sMaterial::TexEnvCaps = ((((DeviceCaps.TextureOpCaps & 0x18) != 0) << 1 | ((DeviceCaps.TextureOpCaps & 0xa) != 0)) << 1) |
+                            ((DeviceCaps.TextureOpCaps & 7) != 0);
     if (DeviceCaps.RasterCaps & D3DPRASTERCAPS_MIPMAPLODBIAS)
         sMaterial::fMaxLODBias = (float)Log2(sTexture::maxdimensions);
     else
@@ -1014,7 +1014,7 @@ void ActivateMaterial(sMaterial *m, bool)
                 env = 0xc6000800c6i64;
             SetStageState(i, m, env, mask);
         }
-        if (m->_unk_0xa7 != bAlphaTest) {
+        if ((unsigned char)m->_unk_0xa7 != bAlphaTest) {
             bAlphaTest = m->_unk_0xa7;
             pD3DDevice->SetRenderState(D3DRS_ALPHATESTENABLE, bAlphaTest);
         }
@@ -1455,7 +1455,7 @@ void sCamera::LowRender(sObject *obj, int flags)
                     }
                 LoadModelViewMatrix(&tr);
                 bWorldIdentity = false;
-                CACHED_RS(bLighting, D3DRS_LIGHTING, bObjectLit);
+                CACHED_RS(bLighting, D3DRS_LIGHTING, (unsigned char)bObjectLit);
                 unsigned char cv = (((unsigned char *)g->_unk_0x64) && bObjectLit) ? 1 : 0;
                 if (cv != bColorVertex) {
                     bColorVertex = cv;

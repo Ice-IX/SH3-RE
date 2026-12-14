@@ -291,7 +291,7 @@ bool CNetChat::OnReceive(IMessenger* messenger)   // a chat message arrived: sho
     INetState* state = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetState() : 0, GetMultiplayerMaster()->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): as without a state
     CNetPlayerInfo* p;
     if (state && (p = state->FindPlayer(m_world, 0)) != 0)
-        sprintf(buf, "(%s): %s", p, m_text);
+        sprintf(buf, "(%s): %s", p->m_name, m_text);
     else
         sprintf(buf, ": %s", m_text);
     AddLine(buf, m_time);

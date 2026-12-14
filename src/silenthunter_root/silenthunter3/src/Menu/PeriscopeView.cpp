@@ -846,7 +846,7 @@ CPeriscopeKeys::CPeriscopeKeys(CPeriscopePage* page)
 #line 935
 #define KEYS_F(o) (*(float*)&(o))
 #define KEYS_ITEM(o) ((MenuItem*)(o))
-#define min(a, b) (((a) > (b)) ? (b) : (a))
+#define PV_MIN(a, b) (((a) > (b)) ? (b) : (a))
 #define max(a, b) (((a) > (b)) ? (a) : (b))
 
 // Moves the gauge marks: m_0c spans from the scale origin to the sea bottom under the object (terrain
@@ -865,9 +865,9 @@ void CPeriscopeKeys::Action(float dt)
         KEYS_ITEM(m_0c)->m_y -= KEYS_ITEM(m_0c)->m_h;
         float x = (obj ? terrain->GetHeight(obj->world.t[0], obj->world.t[2]) * 4.0f
                        : 0.0f) - depth;
-        x = min(x, lim);
+        x = PV_MIN(x, lim);
         float v = (x * KEYS_F(m_14) + KEYS_F(m_18)) * x + KEYS_F(m_1c);
-        v = max(0.0f, min(v, KEYS_ITEM(m_08)->m_h));
+        v = max(0.0f, PV_MIN(v, KEYS_ITEM(m_08)->m_h));
         KEYS_ITEM(m_0c)->m_y += v;
         KEYS_ITEM(m_0c)->m_h = v;
     }
@@ -879,13 +879,13 @@ void CPeriscopeKeys::Action(float dt)
         sObject* boat = (sObject*)w->target;   // the boat's object
         p[1] = obj->geometry->bboxMax[1] - boat->geometry->bboxMin[1] + p[1];
         VectorInverseTransform(p, boat->world, p);
-        float x = min(p[1] * 10.0f, lim);
+        float x = PV_MIN(p[1] * 10.0f, lim);
         float v = (x * KEYS_F(m_14) + KEYS_F(m_18)) * x + KEYS_F(m_1c);
-        v = max(0.0f, min(v, KEYS_ITEM(m_08)->m_h));
+        v = max(0.0f, PV_MIN(v, KEYS_ITEM(m_08)->m_h));
         KEYS_ITEM(m_10)->m_y = KEYS_ITEM(m_08)->m_y - KEYS_ITEM(m_08)->m_h + KEYS_ITEM(m_10)->m_h * 0.5f + v;
     }
 }
-#undef min
+#undef PV_MIN
 #undef max
 
 // Draws the bar shifted by the object's +0xb8 value * 5 (hidden once that reaches 1).

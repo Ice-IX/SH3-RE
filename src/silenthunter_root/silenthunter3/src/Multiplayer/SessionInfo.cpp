@@ -134,9 +134,9 @@ void CSessionDesc::Pack()
     memset(m_Packed, 0, sizeof(m_Packed));
     CGSBitStream bs;
     bs.SetWriteBuffer(m_Packed, sizeof(m_Packed));
-    unsigned char n = strlen(m_Title);
+    unsigned char n = (unsigned char)strlen(m_Title);
     if (bs.WriteByte(n + 1) && bs.WriteString(m_Title, n)) {
-        unsigned char m = strlen(m_Text);
+        unsigned char m = (unsigned char)strlen(m_Text);
         if (bs.WriteByte(m + 1) && bs.WriteString(m_Text, m))
             return;
     }

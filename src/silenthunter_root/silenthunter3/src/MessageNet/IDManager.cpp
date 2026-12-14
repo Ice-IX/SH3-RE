@@ -210,7 +210,7 @@ unsigned short CIDManager::GetMaxID(unsigned char world)
 {
     if (world == 0xFF)
         world = m_crtWorld;
-    STAB_RETV(world >= m_tables.size(), 0xFFFF) return m_tables[world]->capacity() - 1;    // MP-15
+    STAB_RETV(world >= m_tables.size(), 0xFFFF) return (unsigned short)(m_tables[world]->capacity() - 1);    // MP-15
 }
 
 // Iterate the IDs in use: the first used slot after `id` (0xFFFF starts), 0xFFFF at the end.

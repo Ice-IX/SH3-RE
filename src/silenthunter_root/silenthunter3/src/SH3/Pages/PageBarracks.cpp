@@ -6618,7 +6618,7 @@ void CPageBarracks::UpdateCompartment(int comp, float* open, int cat, float* clo
                 }
             }
         }
-done:
+
         m_38[cat] = *open;
         for (i = 0; i < m_32d8[cat][15]; i++)
             g_gaugeRecord2[m_32d8[cat][i]] = 1.0f;

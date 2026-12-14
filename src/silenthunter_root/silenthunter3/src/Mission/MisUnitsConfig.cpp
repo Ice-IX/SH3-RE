@@ -144,7 +144,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
         else if (IsLandType(type))
             sprintf(g_UnitSkin, "Data/Markings/CRM_%sMrk.tga", unit->m_pszCountry);
         else
-            sprintf(g_UnitSkin, "NULL", unit->m_pszCountry);
+            sprintf(g_UnitSkin, "NULL");
         return g_UnitSkin;
     }
     if (!_strnicmp(key, "FLS", 3)) {
@@ -154,7 +154,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
         else if (IsSubmarineType(type))
             sprintf(g_UnitSkin, "%s_FLSC", unit->m_pszCountry);
         else
-            sprintf(g_UnitSkin, "NULL", unit->m_pszCountry);
+            sprintf(g_UnitSkin, "NULL");
         return g_UnitSkin;
     }
     {
