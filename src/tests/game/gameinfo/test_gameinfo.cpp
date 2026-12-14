@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "gameinfo.h"
+#include "gameinfo_decls.h"   // gameinfo.h and gameinfo.cpp's globals (g_AcademyResults, g_CampaignMode, g_crew); gameinfo.h no longer includes it
 
 // The globals the tested functions read (g_AcademyResults, g_examPassed, g_CampaignMode, g_crew) are gameinfo.cpp's
 // own since the TU took over its .bss (they were defined here while they belonged to other objects).
@@ -50,7 +50,7 @@ static void TestPopEarliest(CGameInfo *gi)
     static SPatrol patrol;
     SPatrol *patrols = &patrol;
     gi->m_patrols[0] = patrols;
-    patrol.m_nEvents = 3;
+    patrol.m_nSaves = 3;
     long dates[3] = { 19400105, 19400101, 19400101 };
     long times[3] = { 100, 1200, 800 };
     CHECK(gi->PopEarliest(0, 0, dates, times) == 2);
@@ -79,9 +79,9 @@ static void TestCrewSlots(CGameInfo *gi)
         g_crew[i].id = -1;
     CHECK(!gi->IsCrewSlotFilled(0));
     g_crew[2].id = 7;
-    g_crew[2].m_58 = 1;
+    g_crew[2].m_healthStatus = 1;
     CHECK(gi->IsCrewSlotFilled(0));
-    g_crew[2].m_58 = 2;
+    g_crew[2].m_healthStatus = 2;
     CHECK(!gi->IsCrewSlotFilled(0));
     g_crew[29].id = 1;
     CHECK(gi->IsCrewSlotFilled(3));     // slot table { 2, 3, 4, 29, 28, 0 }

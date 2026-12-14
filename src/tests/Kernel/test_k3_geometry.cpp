@@ -145,7 +145,14 @@ static void TestEvalYRounding()
     float y = 0;
     e->EvalY(x, 0.0f, &y, 0);
     volatile float s = x * s0;     // float32 rounding of the product
+#if !defined(_MSC_VER) || _MSC_VER >= 1400
     check(y == s - 1.0f && y != (float)((double)x * s0 - 1.0), "EvalY: s is rounded to float32 before use");
+#else
+    // Not checked on VC7.1: cleanup C7 step 5 (2130f0d6) removed EvalY's x87 rounding device (`volatile float s, t`);
+    // VC7.1 now keeps s on the x87 stack unrounded.  The VC7.1 build may drift from 1.4b (CLEANUP_WORKPLAN section 5);
+    // VS2022 (/arch:SSE2, the shipping build) rounds every float assignment and keeps this check.
+    (void)y; (void)s;
+#endif
 }
 
 int main()

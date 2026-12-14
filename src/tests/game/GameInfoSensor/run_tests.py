@@ -11,7 +11,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, r'E:\SH3\re\tools')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+import thistree  # noqa: E402,F401  this checkout's re\tools first; SH3_UBI -> this checkout's src
 import sh3match as S  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 from coff import CoffObject  # noqa: E402
@@ -27,6 +28,9 @@ REAL = {
     '__imp_?WriteMessage@@3P6AXPAD@ZA': '_stub_pWriteMessageVar',
     '__imp_??0sRuntimeClass@@QAE@PADGW4RuntimeCategory@@@Z': '_stub_pNop12',
     '__imp_??1sRuntimeClass@@UAE@XZ': '_stub_pNop0',
+    # since cleanup C7 step 6 (b4771e6c, the noinline devices go) VC7.1 inlines ~sRuntimeClass / ~sAutoList at the
+    # static runtime classes' exit-time destructors: the header body calls the imported sAutoList::Remove
+    '__imp_?Remove@sAutoList@@QAEXXZ': '_stub_pNop0',
     '__imp_?Register@IObjectCreator@MsgNet@@SA_NPAV12@@Z': '_stub_pNopC',
     '__imp_?UnRegister@IObjectCreator@MsgNet@@SA_NG@Z': '_stub_pNopC',
     '__imp_??1IObjectCreator@MsgNet@@UAE@XZ': '_stub_pNop0',

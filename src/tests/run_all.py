@@ -22,6 +22,8 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 TOOLS = os.path.join(REPO, 're', 'tools')
+sys.path.insert(0, HERE)
+import thistree  # noqa: E402,F401  SH3_UBI -> this checkout's src (inherited by build_kernel.py and every runner)
 
 # name, runner (relative to src\tests), extra arguments, mode: 'tc' = once per toolchain (--vs2022 for VS2022),
 # 'both' = a differential of both toolchains, run once

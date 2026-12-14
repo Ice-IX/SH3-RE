@@ -39,6 +39,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 TOOLS = os.path.join(ROOT, 're', 'tools')
+sys.path.insert(0, os.path.dirname(HERE))
+import thistree  # noqa: E402,F401  SH3_UBI -> this checkout's src (build_kernel.py compiles through it)
 sys.path.insert(0, TOOLS)
 import toolpaths  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
@@ -116,7 +118,11 @@ VS_ATOL = 1e-5
 # reason); compared with the wider bound, counted separately ("known") and printed, never silently passed.
 # (2026-11-20: sBiCubicEvaluator::EvalY differed in the last bits in an earlier build of the day, about 1e-5
 # relative in 3 of 5 cases; a fresh build of the later sources compares exact in 40 of 40, so it is empty.)
-KNOWN = {}
+KNOWN = {
+    # VC7.1 only: cleanup C7 step 5 (2130f0d6) removed EvalY's volatile s / t; VC7.1 keeps them in x87 registers
+    # (the VC7.1 build may drift from 1.4b: CLEANUP_WORKPLAN section 5); VS2022 compares exact.
+    'sBiCubicEvaluator::EvalY': (2e-5, 'cleanup C7 step 5: x87 s / t no longer rounded to float (VC7.1)'),
+}
 
 
 def log(*a):

@@ -13,7 +13,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, r'E:\SH3\re\tools')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+import thistree  # noqa: E402,F401  this checkout's re\tools first; SH3_UBI -> this checkout's src
 import sh3match as S  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 from coff import CoffObject  # noqa: E402
@@ -107,7 +108,7 @@ def main():
                         os.path.join(HERE, 'test_gameinfo.cpp')], env=env)
     run([cl] + flags + ['/Fo' + os.path.join(OUT, 'stubs.obj'), stub_c], env=env)
     exe = os.path.join(OUT, 'test_gameinfo.exe')
-    run([os.path.join(VC, 'bin', 'link.exe'), '/nologo', '/subsystem:console', '/out:' + exe,
+    run([os.path.join(VC, 'bin', 'link.exe'), '/nologo', '/subsystem:console', '/nodefaultlib:msvcprt.lib', '/out:' + exe,
          os.path.join(OUT, 'test_gameinfo.obj')] + objs + [os.path.join(OUT, 'stubs.obj'),
          'msvcrt.lib', 'kernel32.lib'], env=env)
     r = subprocess.run([exe], env=env, capture_output=True, text=True)
