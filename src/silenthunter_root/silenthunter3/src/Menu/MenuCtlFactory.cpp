@@ -127,7 +127,7 @@ MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex)
     button->m_sounds[0] = 0x8b8989ff;
     button->m_128 = 0;
     button->m_frame = 0;
-    button->m_124 = 0xd;
+    button->m_hotKey = 0xd;
     return button;
 }
 
@@ -144,7 +144,7 @@ MenuItem* CreateMenuButtonB(MenuItem* parent, unsigned id, int strIndex)
     button->m_sounds[0] = 0x8b8989ff;
     button->m_128 = 0;
     button->m_frame = 0;
-    button->m_124 = 0xd;
+    button->m_hotKey = 0xd;
     return button;
 }
 
@@ -369,6 +369,6 @@ MenuListBox* CreateMenuListBox(MenuItem* parent, unsigned id, int lines)
     list->m_sounds[3] = 0xff0000ff;
     list->m_frame = 3;
     list->m_15c = 1;
-    list->m_160 = true;
+    list->m_wrap = true;
     return list;
 }

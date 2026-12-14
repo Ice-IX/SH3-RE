@@ -162,13 +162,13 @@ void CPageComMain::SaveScrollOrigin()
         edit->SetBuffer(m_newAcc.m_email, 0x81);
     edit = (MenuEditBox*)FindByID(0x29010003, 0, 0);
     if (edit)
-        edit->m_111 = true;
+        edit->m_password = true;
     edit = (MenuEditBox*)FindByID(0x29010006, 0, 0);
     if (edit)
-        edit->m_111 = true;
+        edit->m_password = true;
     edit = (MenuEditBox*)FindByID(0x29020003, 0, 0);
     if (edit)
-        edit->m_111 = true;
+        edit->m_password = true;
     edit = (MenuEditBox*)FindByID(0x29020004, 0, 0);
     if (edit)
         edit->m_charset = (int)s_szLoginChars;

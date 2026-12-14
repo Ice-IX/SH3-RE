@@ -122,8 +122,8 @@ int SdSubCtl::Message(int msg, unsigned int p1, unsigned int)
         m_bEngineChange = true;
         m_nEngine = p1 != 0;
         return 0;
-    case 7:                         // dive sequence (if the game state flag at +0x1DA484 allows it), p1: with the siren for 10 s
-        if (SdScene(m_pOwner)->m_gameInfo->m_1da484) {
+    case 7:                         // dive sequence (only while surfaced, CGameInfo::m_bSurfaced), p1: with the siren for 10 s
+        if (SdScene(m_pOwner)->m_gameInfo->m_bSurfaced) {
             SoundPlay(m_pDiveSequence, true, false);
             if (p1) {
                 SoundPlay(m_pDiveSiren, true, true);

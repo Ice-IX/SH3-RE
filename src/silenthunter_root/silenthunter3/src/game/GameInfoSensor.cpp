@@ -5,7 +5,7 @@
 // Part of sh3.exe (game library).  Two controllers that feed CGameInfo (the career / game-state
 // object, gameinfo.cpp) with what happens in the simulation:
 //  - CGameInfoTorpedo rides on every torpedo: counts the torpedoes in the water (CGameInfo
-//    +0x1fea68), those still heading for a known target (+0x1fea6c, its peak in +0x1fea78), and
+//    +0x1fea68), those still heading for a known target (+0x1fea6c, its last seen value in +0x1fea78), and
 //    keeps a list of live torpedoes ordered by target range (s_head; s_current = the one shown).
 //  - CGameInfoMonitoringSensors is attached to other units: when the unit's sensors node has a
 //    detection of the player boat it raises CGameInfo's "player detected" flags (detection bits:
@@ -41,9 +41,9 @@ void CGameInfoTorpedo::Init()
 {
     if (g_pMonitorSim)
     {
-        g_pMonitorSim->m_gameInfo->m_1fea68++;
-        g_pMonitorSim->m_gameInfo->m_1fea6c++;
-        g_pMonitorSim->m_gameInfo->m_1fea78 = g_pMonitorSim->m_gameInfo->m_1fea6c;
+        g_pMonitorSim->m_gameInfo->m_nTorpedoesRunning++;
+        g_pMonitorSim->m_gameInfo->m_nTorpedoesOnTarget++;
+        g_pMonitorSim->m_gameInfo->m_nTorpedoesOnTargetSeen = g_pMonitorSim->m_gameInfo->m_nTorpedoesOnTarget;
     }
     m_time = 0;
     m_next = 0;
@@ -131,10 +131,10 @@ sRuntimeClass *CGameInfoMonitoringSensors::GetRuntimeClass()
 void CGameInfoMonitoringSensors::SetDetected()
 {
     if (m_isSub)
-        m_sim->m_gameInfo->m_1fead0 = true;
+        m_sim->m_gameInfo->m_bDetectedByShip = true;
     else
-        m_sim->m_gameInfo->m_1fead1 = true;
-    m_sim->m_gameInfo->m_1fea8c = true;
+        m_sim->m_gameInfo->m_bDetectedByAircraft = true;
+    m_sim->m_gameInfo->m_bPlayerDetected = true;
 }
 
 // Per frame: find the unit's sensors node once, look for its detection of the player, set the
@@ -164,17 +164,17 @@ void CGameInfoMonitoringSensors::Action(float dt)
         if (!m_sensors->m_pArmament->m_pWeapons)
         {
             CGameInfo *gi = m_sim->m_gameInfo;
-            if (!gi->m_1feac4 || (cmdr_AIFight *)gi->m_1feac4 != m_sensors)
+            if (!gi->m_lastDetector || (cmdr_AIFight *)gi->m_lastDetector != m_sensors)
             {
-                gi->m_1feab4 = true;
-                m_sim->m_gameInfo->m_1feac4 = (int)m_sensors;
+                gi->m_bMayBeDetected = true;
+                m_sim->m_gameInfo->m_lastDetector = (int)m_sensors;
             }
         }
         else
-            m_sim->m_gameInfo->m_1feab5 = true;
+            m_sim->m_gameInfo->m_bEngaged = true;
         m_detected = (d->m_cFlags & 0xd) != 0;
         if (m_detected)
-            m_sim->m_gameInfo->m_1fead5 = true;
+            m_sim->m_gameInfo->m_bShipDetectsNow = true;
         m_active = (d->m_cFlags & 8) && m_sensors->GetSensor(3);
         if (m_active)
         {
@@ -191,8 +191,8 @@ void CGameInfoMonitoringSensors::Action(float dt)
         SetDetected();
     if (m_active || ((d->m_cFlags & 0x10 || d->m_fUnseenTime != 0.0f) && (d->m_nLastFlags & 8)))
     {
-        m_sim->m_gameInfo->m_1fea94 = true;
-        m_sim->m_gameInfo->m_1fead0 = true;
+        m_sim->m_gameInfo->m_bPinged = true;
+        m_sim->m_gameInfo->m_bDetectedByShip = true;
     }
 }
 
@@ -214,14 +214,14 @@ CGameInfoTorpedo::~CGameInfoTorpedo()
     Unlink();
     if (g_pMonitorSim)
     {
-        g_pMonitorSim->m_gameInfo->m_1fea68--;
-        if (g_pMonitorSim->m_gameInfo->m_1fea68 == 0)
+        g_pMonitorSim->m_gameInfo->m_nTorpedoesRunning--;
+        if (g_pMonitorSim->m_gameInfo->m_nTorpedoesRunning == 0)
         {
-            g_pMonitorSim->m_gameInfo->m_1fea6c = 0;
-            g_pMonitorSim->m_gameInfo->m_1fea78 = 0;
+            g_pMonitorSim->m_gameInfo->m_nTorpedoesOnTarget = 0;
+            g_pMonitorSim->m_gameInfo->m_nTorpedoesOnTargetSeen = 0;
         }
         if (m_counted)
-            g_pMonitorSim->m_gameInfo->m_1fea6c--;
+            g_pMonitorSim->m_gameInfo->m_nTorpedoesOnTarget--;
     }
 }
 
@@ -264,7 +264,7 @@ void CGameInfoTorpedo::Action(float dt)
             return;
         if (TargetRange(target) <= 0.0f && m_counted)
         {
-            g_pMonitorSim->m_gameInfo->m_1fea6c--;
+            g_pMonitorSim->m_gameInfo->m_nTorpedoesOnTarget--;
             m_counted = false;
         }
     }

@@ -3,7 +3,7 @@
 // TU name reconstructed; code 0x475e00-0x4766e0, .rdata 0x5245e8-0x524697.
 // Back is the ICF-folded copy at 0x477500 (PageRadioMessages.cpp).  Image: sh3.exe.
 // In game it shows the running mission's log; from the menus (patrol report / load page) the
-// saved Log_<patrol>.cfg of patrol CCareer::m_1d9e40.  Buttons: 0x35000002 first page,
+// saved Log_<patrol>.cfg of patrol CCareer::m_selPatrol.  Buttons: 0x35000002 first page,
 // 0x35000003 previous, 0x35000004 next, 0x35000005 last, 0x35000006 opens the edit line (up to
 // 0x3f6 characters; OK 0x35010003 adds it with the current game date, 0x35010004 cancels).
 #include "PagesF_ext.h"
@@ -116,8 +116,8 @@ void CPageCaptainLog::ResetAlpha()
         g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
         if (g_pGame->m_sim->m_gameInfo->m_log.m_nCount == 0) {
             char path[0x100];
-            STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_gameInfo->m_1d9e40); g_pGame->m_sim->m_gameInfo->m_log.Load(big, true)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
-                    g_pGame->m_sim->m_gameInfo->m_1d9e40))   // SH3A-18: the path built in 0x400 bytes (user path + player name overflowed 0x100)
+            STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_gameInfo->m_selPatrol); g_pGame->m_sim->m_gameInfo->m_log.Load(big, true)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
+                    g_pGame->m_sim->m_gameInfo->m_selPatrol))   // SH3A-18: the path built in 0x400 bytes (user path + player name overflowed 0x100)
             STAB_ORIG(g_pGame->m_sim->m_gameInfo->m_log.Load(path, true))
         }
         m_log = (CLogText*)g_pGame->m_sim->m_gameInfo->m_log.m_pFirst;

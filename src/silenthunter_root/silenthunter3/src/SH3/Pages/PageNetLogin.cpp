@@ -18,7 +18,7 @@ CPageNetLogin::CPageNetLogin(MenuItem* parent, const char* name)
 void CPageNetLogin::SaveScrollOrigin()
 {
     m_password = (MenuEditBox*)FindByID(0x56000004, 0, 0);
-    STAB_DO(if (m_password) m_password->m_111 = true) STAB_ORIG(m_password->m_111 = true)   // GB-15
+    STAB_DO(if (m_password) m_password->m_password = true) STAB_ORIG(m_password->m_password = true)   // GB-15
     STAB_DO(if (m_password) m_password->SetText("")) STAB_ORIG(m_password->SetText(""))   // GB-15
     MenuGroup::SaveScrollOrigin();
 }

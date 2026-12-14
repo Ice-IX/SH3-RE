@@ -211,15 +211,15 @@ public:
     int m_lineSpacing;              // +0x108
     float (*m_arrowUV)[4];          // +0x10c  = m_uv
     float (*m_barUV)[4];            // +0x110  = m_uv + 4
-    bool m_114;                     // +0x114
+    bool m_autoScroll;              // +0x114  auto-scroll (a line every 2 s, back to the top after 5; no arrows)
     float m_autoScrollTimer;        // +0x118  auto-scroll timer
-    int m_11c;                      // +0x11c
+    int m_autoScrollSteps;          // +0x11c  auto-scroll steps since the top
     int m_firstLine;                // +0x120
-    bool m_124;                     // +0x124
+    bool m_noArrows;                // +0x124  no scroll arrows
     int m_numLines;                 // +0x128
     int m_textLine;                 // +0x12c
-    bool m_130;                     // +0x130
-    bool m_131;                     // +0x131
+    bool m_upPressed;               // +0x130  up arrow held
+    bool m_downPressed;             // +0x131  down arrow held
     float m_openTime;               // +0x134  opening animation time
     float m_openLen;                // +0x138  opening animation length (0: none)
     MenuScrollText(MenuItem* parent, const char* name, unsigned int id);
@@ -241,9 +241,9 @@ public:
     int m_stateFrame[4];    // +0x100
     int m_stateFrame2[4];   // +0x110
     int m_120;              // +0x120
-    int m_124;              // +0x124
+    int m_hotKey;           // +0x124  key (g_MenuInput) that presses the button while it has the focus (0: none)
     int m_128, m_12c, m_130, m_134;
-    int m_138;              // +0x138
+    int m_fixedFrame;       // +0x138  bitmap frame drawn (-1: by m_focusable)
     MenuButton(MenuItem* parent, const char* name, unsigned int id, int focusable, int p5, int drawMode);
     virtual ~MenuButton() {}
     MenuButton(MenuButton& src, MenuItem* parent);
@@ -266,7 +266,7 @@ public:
     int m_frameA[4];        // +0x10c
     int m_frameB[4];        // +0x11c
     int m_12c;              // +0x12c
-    int m_130;              // +0x130
+    int m_checkGroup;       // +0x130  checking one box unchecks the others of its group
     bool m_134;             // +0x134
     MenuCheckBox(MenuItem* parent, const char* name, unsigned int id, int focusable, bool checked,
                  int drawMode, int p7, bool p8);
@@ -326,7 +326,7 @@ public:
     int m_maxLen;           // +0x108
     int m_cursor;           // +0x10c
     bool m_110;             // +0x110
-    bool m_111;             // +0x111
+    bool m_password;        // +0x111  drawn as '*'
     int m_ownsBuffer;       // +0x114
     MenuEditBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxLen, int p6, bool p7);
     MenuEditBox(MenuEditBox& src, MenuItem* parent);
@@ -360,19 +360,19 @@ public:
     MenuMaterial** m_mats2;     // +0x108
     char** m_items;             // +0x10c
     int m_sel;                  // +0x110
-    int m_114;                  // +0x114
+    int m_prevSel;              // +0x114  selection before the last step (Refresh restores it)
     int m_maxItems;             // +0x118
     int m_visible;              // +0x11c
     int m_top;                  // +0x120
     int m_numItems;             // +0x124
-    unsigned int m_scrambleState; int m_12c, m_130, m_134, m_138;  // +0x128 (m_scrambleState: text scramble state)
+    unsigned int m_scrambleState; int m_12c, m_130, m_clickX, m_clickY;  // +0x128 (m_scrambleState: text scramble state; m_clickX / Y: mouse position of the click on an item)
     int m_border, m_spacing; float m_animTime, m_animLen;   // +0x13c
     int m_type;                 // +0x14c  0 pointers, 1 fixed buffers, 2 allocated copies
     int m_itemLen;              // +0x150
     float m_holdTime;           // +0x154 mouse-button hold time
     bool m_158;                 // +0x158
-    bool m_159;                 // +0x159
-    bool m_15a;                 // +0x15a
+    bool m_prevPressed;         // +0x159  up / left arrow held
+    bool m_nextPressed;         // +0x15a  down / right arrow held
     MenuListBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxItems,
                 int visible, int type, int itemLen, bool p9);
     MenuListBox(MenuListBox& src, MenuItem* parent);
@@ -399,7 +399,7 @@ public:
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuHorizListBox(*this, parent); }
     int m_15c;              // +0x15c
-    bool m_160;             // +0x160
+    bool m_wrap;            // +0x160  the arrows wrap around
     int m_164;              // +0x164
     MenuHorizListBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxItems,
                      int type, int itemLen);

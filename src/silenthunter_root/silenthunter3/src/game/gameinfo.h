@@ -135,7 +135,7 @@ struct SPatrol
         };
     };
     int   m_warShipsSunkByClass[14];    // +0x088  warships sunk per class (PatrolCraftSunkNb .. AuxiliaryCruiserSunkNb)
-    int   m_0c0[14][20];            // +0x0c0  -100  WarShipsSide%d_%d
+    int   m_warShipsSide[14][20];   // +0x0c0  -100  WarShipsSide%d_%d (the side of each warship sunk, index of m_sideRenown)
     PAD(0x520, 0x570);
     char  m_classNameWarShips[14][20][30];  // +0x570  ClassNameWarShips%d_%d
     PAD(0x2640, 0x2898);
@@ -496,7 +496,7 @@ public:
     int        m_curCareer;         // +0x1d9ce8
     bool       m_1d9cec;            // +0x1d9cec  (true after the constructor)
     char       m_patrolArea[10];    // +0x1d9ced  PatrolArea of the current patrol
-    bool       m_1d9cf7;            // +0x1d9cf7
+    bool       m_bAnimateCalendar;  // +0x1d9cf7  the career menu animates the calendar up to the new date (set when days pass)
     float      m_renownReachGridObjCompleted;   // +0x1d9cf8  [RENOWN] "RenownReachGridObjCompleted"
     float      m_renownPatrolGridObjCompleted;  // +0x1d9cfc  "RenownPatrolGridObjCompleted"
     float      m_renownCompletedPatrol;         // +0x1d9d00  "CompletedPatrol"
@@ -514,7 +514,7 @@ public:
     int        m_aftResIntern[2];         // +0x1d9e24  (SCareer +0x500)
     int        m_aftResExtern[4];         // +0x1d9e2c  (SCareer +0x508)
     int        m_flotillaIdx;       // +0x1d9e3c  index of the career's flotilla in m_flotList
-    int        m_1d9e40;            // +0x1d9e40
+    int        m_selPatrol;         // +0x1d9e40  patrol selected in the patrol history (Log_<n>.cfg of the captain's log)
     int        m_yearIdx;            // +0x1d9e44  g_startYear - 1939 (0x40ac20)
     int        m_startLocation;           // +0x1d9e48  CrtBase - 750
     int        m_crtPort;              // +0x1d9e4c  CrtPort
@@ -526,7 +526,7 @@ public:
     union {
         struct {
             int m_upgrades[12];     // +0x1d9e90  the 10 *Upg keys, then ALB, TAR (SCareer::m_3cc[7..18])
-            int m_1d9ec0;           // +0x1d9ec0
+            int m_emblemType;       // +0x1d9ec0  the boat emblem bought on the boat page (CPageUboat::InstallEquip group 2)
             int m_1d9ec4;           // +0x1d9ec4
         };
         struct {
@@ -541,7 +541,7 @@ public:
     char      *m_reportFlags;       // +0x1da360  flags of library object 0x226e57a4 ([0]: no reports, [1]: report now)
     bool       m_reportFlagsFound;  // +0x1da364  m_reportFlags looked up
     PAD(0x1da365, 0x1da368);
-    IObjectLibrary *m_1da368;       // +0x1da368  GetLibrary(0x2ab52f64)
+    IObjectLibrary *m_pDefaultLib;  // +0x1da368  GetLibrary(0x2ab52f64), the default object library
     CLogbook   m_log2;              // +0x1da36c
     bool       m_quitAfterSave;     // +0x1da37c  quitting after the save (the save pages)
     PAD(0x1da37d, 0x1da380);
@@ -550,7 +550,8 @@ public:
 
     bool       m_flags1da43c[0x42]; // +0x1da43c  mission / event flags
     bool       m_reported[6];       // +0x1da47e  flag events already reported (reset per patrol)
-    bool       m_1da484;            // +0x1da484  forces "not at the surface" in the depth tests (meaning unknown)
+    bool       m_bSurfaced;         // +0x1da484  the boat is surfaced (CPageBarracks::UpdateWatch: set on surfacing, cleared on
+                                    //            diving; deck cameras, dive sequence, Emergency_surface off)
     PAD(0x1da485, 0x1da488);
     int        m_nAces;             // +0x1da488  UboatAces.cfg [INIT] Nb (the historical aces' tonnage tallies, LoadAces)
     char       m_aceName[40][256];  // +0x1da48c
@@ -569,53 +570,54 @@ public:
     int        m_reportState;       // +0x1fea58  crew report state of UpdateReports (driven per frame by scene.cpp; >= 0x4e: boat lost, patrol over; also picks sound variants, Menu/SoundSM.cpp)
     bool       m_bSilentRunning;    // +0x1fea5c  rigged for silent running (MenuCmd / SubCmd; fatigue, orders)
     PAD(0x1fea5d, 0x1fea60);
-    float      m_1fea60;            // +0x1fea60  patrol log fatigue accumulator (Serialize: a float)
-    bool       m_1fea64;            // +0x1fea64
+    float      m_oxygenUsed;        // +0x1fea60  oxygen used while submerged, 0..1 (CPageBarracks::UpdateWatch; at 1 "No more
+                                    //            oxygen!" and the crew is lost; 0 again on surfacing)
+    bool       m_bQualView;         // +0x1fea64  the barracks show the qualification view (crew files, the view button)
     PAD(0x1fea65, 0x1fea68);
-    int        m_1fea68;            // +0x1fea68
-    int        m_1fea6c;            // +0x1fea6c
+    int        m_nTorpedoesRunning; // +0x1fea68  torpedoes in the water (CGameInfoTorpedo constructor / destructor)
+    int        m_nTorpedoesOnTarget;    // +0x1fea6c  of them, those still running at a known target (CGameInfoTorpedo)
     int        m_unreportedHits;    // +0x1fea70  hits on enemy units not yet reported (OnHit; GetHullMessage counts down)
     bool       m_bTorpedoFired;     // +0x1fea74  a torpedo left a tube (SubCmd Fire_torpedo; TakeAlarmFlags)
     bool       m_bLaunchRequest;    // +0x1fea75  a launch ordered on a flooded tube (SubCmd; TakeAlarmFlags)
     PAD(0x1fea76, 0x1fea78);
-    int        m_1fea78;            // +0x1fea78
-    int        m_1fea7c;            // +0x1fea7c
-    int        m_1fea80;            // +0x1fea80
+    int        m_nTorpedoesOnTargetSeen; // +0x1fea78  m_nTorpedoesOnTarget when last looked at (HullChanged, GetHullMessage)
+    int        m_nPlayerShells;     // +0x1fea7c  the player's shells in flight (ShellCounter)
+    int        m_bPingedLastTick;   // +0x1fea80  m_bPinged of the previous report tick
     int        m_1fea84;            // +0x1fea84
     int        m_enemyContacts;     // +0x1fea88  number of enemy contacts last seen
-    bool       m_1fea8c;            // +0x1fea8c
+    bool       m_bPlayerDetected;   // +0x1fea8c  an enemy unit detects the player (CGameInfoMonitoringSensors; per report tick)
     PAD(0x1fea8d, 0x1fea90);
-    int        m_1fea90;            // +0x1fea90
-    bool       m_1fea94;            // +0x1fea94
+    int        m_nDamageReported;   // +0x1fea90  worsened damage count last reported ("We're taking damage!")
+    bool       m_bPinged;           // +0x1fea94  an enemy active sonar has the player in range ("Enemy is pinging us!")
     PAD(0x1fea95, 0x1fea98);
-    int        m_1fea98;            // +0x1fea98
-    int        m_1fea9c;            // +0x1fea9c
+    int        m_nShotsAtPlayer;    // +0x1fea98  hostile ammunition fired at the player this report tick (ShellCounter)
+    int        m_nDepthChargesAtPlayer; // +0x1fea9c  of them, depth charges ("Depth charges in the water!")
     int        m_patrolHits;        // +0x1feaa0  hits on enemy units in the patrol (OnHit)
     int        m_1feaa4;            // +0x1feaa4
     int        m_1feaa8;            // +0x1feaa8
     int        m_1feaac;            // +0x1feaac
     int        m_1feab0;            // +0x1feab0
-    bool       m_1feab4;            // +0x1feab4
-    bool       m_1feab5;            // +0x1feab5
+    bool       m_bMayBeDetected;    // +0x1feab4  a new unarmed ship tracks the player ("We may have been detected")
+    bool       m_bEngaged;          // +0x1feab5  an armed ship tracks the player ("Enemy ship / aircraft engaging us!")
     PAD(0x1feab6, 0x1feab8);
     int        m_side;              // +0x1feab8  the player's side (1 / 2: enemies are the other one)
     float      m_hull;              // +0x1feabc  maximum hull integrity of the player's boat (200 until known)
-    int        m_1feac0;            // +0x1feac0
-    int        m_1feac4;            // +0x1feac4
+    int        m_reportTimer;       // +0x1feac0  (a float) seconds since the last report tick of UpdateReports (10 s)
+    int        m_lastDetector;      // +0x1feac4  (cmdr_AIFight *) the unarmed ship that raised m_bMayBeDetected last
     bool       m_torpedoFiredLatch; // +0x1feac8  m_bTorpedoFired latched (TakeAlarmFlags)
     bool       m_launchRequestLatch; // +0x1feac9  m_bLaunchRequest latched
-    bool       m_1feaca;            // +0x1feaca
-    bool       m_1feacb;            // +0x1feacb
+    bool       m_bContinueAfterFinal; // +0x1feaca  "Continue" chosen on the mission final page: no automatic final (0x4d)
+    bool       m_bHullDamaged;      // +0x1feacb  hull damage reported ("Hull damaged!", CheckDamageStatus)
     bool       m_periscopeDepthReported; // +0x1feacc  periscope depth reported
     bool       m_atPeriscopeDepth;  // +0x1feacd  at periscope depth
-    bool       m_1feace;            // +0x1feace
-    bool       m_1feacf;            // +0x1feacf
-    bool       m_1fead0;            // +0x1fead0
-    bool       m_1fead1;            // +0x1fead1
+    bool       m_tooDeepReported;   // +0x1feace  m_tooDeep reported
+    bool       m_tooDeep;           // +0x1feacf  deeper than 17 scene units ("We are diving too deep!", CheckDepthReports)
+    bool       m_bDetectedByShip;   // +0x1fead0  detected by a ship (unit type 0..13 / 100..104) or pinged (report kind 1)
+    bool       m_bDetectedByAircraft; // +0x1fead1  detected by another unit (report kind 2: "Enemy aircraft engaging us!")
     bool       m_warshipClose;      // +0x1fead2  a warship within 250 m at periscope depth (CheckContactsInRange)
-    bool       m_1fead3;            // +0x1fead3
+    bool       m_collisionCourse;   // +0x1fead3  "Enemy ship on collision course!" (only ever cleared)
     bool       m_shipClose;         // +0x1fead4  a ship within 150 m, bow on (CheckContactsInRange)
-    bool       m_1fead5;            // +0x1fead5
+    bool       m_bShipDetectsNow;   // +0x1fead5  a ship's sensors detect the player right now (detection bits 0xd)
     PAD(0x1fead6, 0x1fead8);
     int        m_examIdx;           // +0x1fead8  naval academy exam being taken (g_AcademyResults index)
     int        m_medalsInPatrol[7]; // +0x1feadc  SPatrol::m_nbMedals of the current patrol

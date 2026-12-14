@@ -12,7 +12,7 @@
 #endif
 #include <windows.h>          // SYSTEMTIME (CGameSim::m_time)
 #include "../game/GameSim.h"
-#include "../game/gameinfo.h"          // CGameInfo (SdMusic: m_reportState; SdSubCtl: m_1da484)
+#include "../game/gameinfo.h"          // CGameInfo (SdMusic: m_reportState; SdSubCtl: m_bSurfaced)
 #include "../EnvSim/SEnvMgr.h"         // EnvSim: the weather below the sky (ENVSIM_CLASSID; m_mgr.m_nPrecipitation)
 #include "../EnvSim/GeneratorControl.h"   // FastGenHeightControl / FastGenSpeedControl (SdSplashWave)
 

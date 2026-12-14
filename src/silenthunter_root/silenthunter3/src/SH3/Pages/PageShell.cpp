@@ -45,28 +45,28 @@ void CPageShell::SaveScrollOrigin()
 {
     int i;
     m_pTorpedoButton = FindByID(0x1000003, 0, false);
-    m_10c = (MenuStatBmpArray*)FindByID(0x1000002, 0, false);
+    m_pBoatImage = (MenuStatBmpArray*)FindByID(0x1000002, 0, false);
     for (i = 0; i < 7; i++) {
-        m_534[i] = FindByID(0x1000005 + i, 0, false);
-        m_534[i]->m_state = 0;
+        m_pTowerAndGuns[i] = FindByID(0x1000005 + i, 0, false);
+        m_pTowerAndGuns[i]->m_state = 0;
     }
-    m_110 = FindByID(0x1010003, 0, false);
-    if (m_110)
-        m_110->m_state = 0;
-    m_114 = (MenuStatBmpArray*)FindByID(0x1010002, 0, false);
-    if (m_114)
-        m_114->m_state = 0;
-    m_118 = FindByID(0x1010001, 0, false);
-    if (m_118)
-        m_118->m_state = 0;
-    m_11c = FindByID(0x1000004, 0, false);
-    if (m_11c)
-        m_11c->m_state = 0;
+    m_pInfoText = FindByID(0x1010003, 0, false);
+    if (m_pInfoText)
+        m_pInfoText->m_state = 0;
+    m_pInfoPicture = (MenuStatBmpArray*)FindByID(0x1010002, 0, false);
+    if (m_pInfoPicture)
+        m_pInfoPicture->m_state = 0;
+    m_pInfoBack = FindByID(0x1010001, 0, false);
+    if (m_pInfoBack)
+        m_pInfoBack->m_state = 0;
+    m_pSelFrame = FindByID(0x1000004, 0, false);
+    if (m_pSelFrame)
+        m_pSelFrame->m_state = 0;
     for (i = 0; i < 16; i++)
         m_pShellIcons[i] = (MenuStatBmpArray*)FindByID(0x1020001 + i, 0, false);
     for (i = 0; i < 4; i++) {
         m_pStockButtons[i] = (MenuStatBmpArray*)FindByID(0x1030001 + i, 0, false);
-        m_120[i] = FindByID(0x1030005 + i, 0, false);
+        m_pStockBacks[i] = FindByID(0x1030005 + i, 0, false);
     }
     m_pBoat = 0;
 }
@@ -104,15 +104,15 @@ void CPageShell::LoadLayout()
     sscanf(str, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
     CPageBarracks* barracks =
         g_pGame ? (CPageBarracks*)g_pGame->m_children->sRuntimeInstance::FindByID(0x67000000, 0, 0) : 0;
-    m_10c->GetAbsPos(&x, &y);
-    barracks->m_2660->GetAbsPos(&bx, &by);
+    m_pBoatImage->GetAbsPos(&x, &y);
+    barracks->m_pBoatPicture->GetAbsPos(&bx, &by);
     pos[0] = (pos[0] - bx) * 0.7f + x;
     pos[1] = (pos[1] - by) * 0.7f + y;
     pos[2] = pos[2] * 0.7f;
     pos[3] = pos[3] * 0.7f;
-    m_534[0]->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
-    m_534[0]->Free();
-    m_534[0]->Alloc(1);
+    m_pTowerAndGuns[0]->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
+    m_pTowerAndGuns[0]->Free();
+    m_pTowerAndGuns[0]->Alloc(1);
     for (int m = 0; m < 1; m++) {
         sprintf(key, "Mat %d", m);
         cfg->GetPrivateProfileString(section, key, "", buf, 0xff);
@@ -126,11 +126,11 @@ void CPageShell::LoadLayout()
         } else {
             sscanf(str, "%g,%g,%g,%g", &uv[0], &uv[1], &uv[2], &uv[3]);
         }
-        m_534[0]->SetBitmap(m, buf, 1, 5, 0xfffffffe, uv[0], uv[1], uv[2], uv[3]);
+        m_pTowerAndGuns[0]->SetBitmap(m, buf, 1, 5, 0xfffffffe, uv[0], uv[1], uv[2], uv[3]);
     }
-    m_534[0]->m_state = 1;
+    m_pTowerAndGuns[0]->m_state = 1;
     for (int s = 1; s < 7; s++)   // the gun slots stay hidden until the loop below finds them
-        m_534[s]->m_state = 0;
+        m_pTowerAndGuns[s]->m_state = 0;
     char names[7][5] = { "", "M01", "A01", "A02", "S01", "S02", "S03" };
     for (int k = 0; k < 6; k++) {
         sprintf(section, names[k + 1]);
@@ -151,9 +151,9 @@ void CPageShell::LoadLayout()
             gpos[1] = (gpos[1] - by) * 0.7f + y;
             gpos[2] = gpos[2] * 0.7f;
             gpos[3] = gpos[3] * 0.7f;
-            m_534[k + 1]->MoveTo(gpos[0], gpos[1], gpos[2], gpos[3], 0);
-            m_534[k + 1]->Free();
-            m_534[k + 1]->Alloc(1);
+            m_pTowerAndGuns[k + 1]->MoveTo(gpos[0], gpos[1], gpos[2], gpos[3], 0);
+            m_pTowerAndGuns[k + 1]->Free();
+            m_pTowerAndGuns[k + 1]->Alloc(1);
             for (int m = 0; m < 1; m++) {
                 sprintf(key, "Mat%d %d", j, m);
                 cfg->GetPrivateProfileString(section, key, "", buf, 0xff);
@@ -167,9 +167,9 @@ void CPageShell::LoadLayout()
                 } else {
                     sscanf(str, "%g,%g,%g,%g", &guv[0], &guv[1], &guv[2], &guv[3]);
                 }
-                m_534[k + 1]->SetBitmap(m, buf, 1, 5, 0xfffffffe, guv[0], guv[1], guv[2], guv[3]);
+                m_pTowerAndGuns[k + 1]->SetBitmap(m, buf, 1, 5, 0xfffffffe, guv[0], guv[1], guv[2], guv[3]);
             }
-            m_534[k + 1]->m_state = 1;
+            m_pTowerAndGuns[k + 1]->m_state = 1;
         }
     }
 }
@@ -204,8 +204,8 @@ void CPageShell::OnOpen()
         }
     }
     m_infoText[0] = 0;
-    m_110->m_text = m_infoText;
-    m_10c->m_current = g_CampaignMode;
+    m_pInfoText->m_text = m_infoText;
+    m_pBoatImage->m_current = g_CampaignMode;
     LoadLayout();
     MenuPage::OnOpen();
 }
@@ -404,10 +404,10 @@ void CPageShell::InitGuns()
 // FUNCTION: SH3 0x004118d0
 void CPageShell::HideInfo()
 {
-    m_110->m_state = 0;
-    m_114->m_state = 0;
-    m_118->m_state = 0;
-    m_11c->m_state = 0;
+    m_pInfoText->m_state = 0;
+    m_pInfoPicture->m_state = 0;
+    m_pInfoBack->m_state = 0;
+    m_pSelFrame->m_state = 0;
 }
 
 // FUNCTION: SH3 0x00411910 CPageShell::`scalar deleting destructor'
@@ -416,10 +416,10 @@ void CPageShell::HideInfo()
 void CPageShell::Refresh()
 {
     MenuPage::Refresh();
-    m_110->m_state = 0;
-    m_114->m_state = 0;
-    m_118->m_state = 0;
-    m_11c->m_state = 0;
+    m_pInfoText->m_state = 0;
+    m_pInfoPicture->m_state = 0;
+    m_pInfoBack->m_state = 0;
+    m_pSelFrame->m_state = 0;
     Show(false, 0, true);
     Back();
 }
@@ -455,18 +455,18 @@ void CPageShell::Action(float dt)
             if (m_pShellIcons[i]->m_state == 0) {
                 float x, y;
                 m_pShellIcons[i]->GetAbsPos(&x, &y);
-                if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
-                    m_110->m_state = 0;
-                    m_114->m_state = 0;
-                    m_118->m_state = 0;
-                    m_11c->m_state = 0;
+                if (m_pSelFrame->m_state == 1 && x == m_pSelFrame->m_x + 2.0f && y == m_pSelFrame->m_y - 2.0f) {
+                    m_pInfoText->m_state = 0;
+                    m_pInfoPicture->m_state = 0;
+                    m_pInfoBack->m_state = 0;
+                    m_pSelFrame->m_state = 0;
                 }
             }
             m_pShellIcons[i]->m_state = 0;
         }
         for (i = 0; i < 4; i++) {
             m_pStockButtons[i]->m_state = 0;
-            m_120[i]->m_state = 0;
+            m_pStockBacks[i]->m_state = 0;
         }
         for (SSimAutoList* node = m_pBoat->m_pWeapons; node; node = (SSimAutoList*)node->next) {
             wpn_Cannon* gun = (wpn_Cannon*)node->m_pCtl;
@@ -526,16 +526,16 @@ void CPageShell::Action(float dt)
             m_pStockButtons[i]->m_current = m_stocks[i].m_type;
             if (m_pStockButtons[i]->m_current >= 0) {
                 m_pStockButtons[i]->m_state = 1;
-                m_120[i]->m_state = 1;
+                m_pStockBacks[i]->m_state = 1;
             } else {
                 float x, y;
                 m_pStockButtons[i]->GetAbsPos(&x, &y);
-                if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
+                if (m_pSelFrame->m_state == 1 && x == m_pSelFrame->m_x + 2.0f && y == m_pSelFrame->m_y - 2.0f) {
                     if (g_pGame->m_sim->m_gameInfo->m_coningTower != 8 || i != 1 && i != 2) {
-                        m_110->m_state = 0;
-                        m_114->m_state = 0;
-                        m_118->m_state = 0;
-                        m_11c->m_state = 0;
+                        m_pInfoText->m_state = 0;
+                        m_pInfoPicture->m_state = 0;
+                        m_pInfoBack->m_state = 0;
+                        m_pSelFrame->m_state = 0;
                     }
                 }
             }
@@ -545,15 +545,15 @@ void CPageShell::Action(float dt)
                 m_pStockButtons[i]->m_current = m_stocks[i + 3].m_type - 2;
                 if (m_pStockButtons[i]->m_current >= 0) {
                     m_pStockButtons[i]->m_state = 1;
-                    m_120[i]->m_state = 1;
+                    m_pStockBacks[i]->m_state = 1;
                 } else {
                     float x, y;
                     m_pStockButtons[i]->GetAbsPos(&x, &y);
-                    if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
-                        m_110->m_state = 0;
-                        m_114->m_state = 0;
-                        m_118->m_state = 0;
-                        m_11c->m_state = 0;
+                    if (m_pSelFrame->m_state == 1 && x == m_pSelFrame->m_x + 2.0f && y == m_pSelFrame->m_y - 2.0f) {
+                        m_pInfoText->m_state = 0;
+                        m_pInfoPicture->m_state = 0;
+                        m_pInfoBack->m_state = 0;
+                        m_pSelFrame->m_state = 0;
                     }
                 }
             } else
@@ -563,15 +563,15 @@ void CPageShell::Action(float dt)
             m_pStockButtons[i]->m_current = STAB_SEL(-1, m_stocks[i + 3].m_type) - 2;   // SH3B-39: i == 3 here: m_stocks[6] is m_gunTotals[0], never written (no gun of its own: none)
             if (m_pStockButtons[i]->m_current >= 0) {
                 m_pStockButtons[i]->m_state = 1;
-                m_120[i]->m_state = 1;
+                m_pStockBacks[i]->m_state = 1;
             } else {
                 float x, y;
                 m_pStockButtons[i]->GetAbsPos(&x, &y);
-                if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
-                    m_110->m_state = 0;
-                    m_114->m_state = 0;
-                    m_118->m_state = 0;
-                    m_11c->m_state = 0;
+                if (m_pSelFrame->m_state == 1 && x == m_pSelFrame->m_x + 2.0f && y == m_pSelFrame->m_y - 2.0f) {
+                    m_pInfoText->m_state = 0;
+                    m_pInfoPicture->m_state = 0;
+                    m_pInfoBack->m_state = 0;
+                    m_pSelFrame->m_state = 0;
                 }
             }
         } else
@@ -612,12 +612,12 @@ void CPageShell::ShowInfo(MenuStatBmpArray* item, int type, bool stock, int a4, 
         return;
     float x, y;
     item->GetAbsPos(&x, &y);
-    if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
+    if (m_pSelFrame->m_state == 1 && x == m_pSelFrame->m_x + 2.0f && y == m_pSelFrame->m_y - 2.0f) {
         HideInfo();
         return;
     }
-    m_11c->m_state = 1;
-    m_11c->MoveTo(x - 2.0f, y + 2.0f, item->m_w + 4.0f, item->m_h + 4.0f, 0);
+    m_pSelFrame->m_state = 1;
+    m_pSelFrame->MoveTo(x - 2.0f, y + 2.0f, item->m_w + 4.0f, item->m_h + 4.0f, 0);
     if (!stock) {
         char* fmt = g_MenuStrings.GetString(a5 + 0x29b);
         STAB_DO(char* s_ = g_MenuStrings.GetString(a4 + 0x29f); StabFmtCut(m_infoText, sizeof(m_infoText), fmt, "sd", StabSLen(s_), s_, a6)) STAB_ORIG(sprintf(m_infoText, fmt, g_MenuStrings.GetString(a4 + 0x29f), a6))   // UI-12
@@ -628,12 +628,12 @@ void CPageShell::ShowInfo(MenuStatBmpArray* item, int type, bool stock, int a4, 
         char* fmt = g_MenuStrings.GetString(0x2a7);
         STAB_DO(char* s_ = g_MenuStrings.GetString(id); StabFmtCut(m_infoText, sizeof(m_infoText), fmt, "sssss", StabSLen(name, s_), name, s_, " ", " ", " ")) STAB_ORIG(sprintf(m_infoText, fmt, name, g_MenuStrings.GetString(id), " ", " ", " "))   // UI-12
     }
-    m_110->m_state = 1;
-    m_114->m_state = 1;
-    m_118->m_state = 1;
-    m_114->m_current = type;
+    m_pInfoText->m_state = 1;
+    m_pInfoPicture->m_state = 1;
+    m_pInfoBack->m_state = 1;
+    m_pInfoPicture->m_current = type;
     if (stock)
-        m_114->m_state = 0;
+        m_pInfoPicture->m_state = 0;
 }
 
 // 0xaaaa0004 (click): an icon or stock button shows its info; button 0x01000003 switches to the

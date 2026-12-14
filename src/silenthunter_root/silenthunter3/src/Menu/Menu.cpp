@@ -202,7 +202,7 @@ void CMenu::Update()
 
     CSubTargeting *sub = g_pSubWeapon;
     unit_Submarine *own = (unit_Submarine *)sub->GetSelectionB();
-    SetCommandColor(0xae, (sim->m_gameInfo->m_1da484 || own->m_Air.m_fPressure / own->m_Air.m_fMaxPressure < 0.01f) ? 0 : 1);   // Emergency_surface: off below 1% of the air's max pressure
+    SetCommandColor(0xae, (sim->m_gameInfo->m_bSurfaced || own->m_Air.m_fPressure / own->m_Air.m_fMaxPressure < 0.01f) ? 0 : 1);   // Emergency_surface: off below 1% of the air's max pressure
     SetCommandColor(0xac, (own->m_pDecoys && own->m_pDecoys->m_nBolds > 0) ? 1 : 0);   // Deploy_decoys: while decoys are left
     // Propulsion_standard / _recharge (0x87 / 0x88), Silent running on / off (0x8c / 0x8d),
     // Rise / Lower snorkel (0x89 / 0x8a: only with a snorkel, m_pParts[5])
@@ -334,10 +334,10 @@ void CMenu::Update()
     int aa = (sub->m_pSonarStation && sub->m_pSonarStation->IsSonarOn()) ? 1 : 0;
     SetCommandColor(0x127, aa);
     SetCommandColor(0x128, aa);
-    SetCommandColor(0x11, sim->m_gameInfo->m_1da484 != 0);                // Conning_deck_camera
+    SetCommandColor(0x11, sim->m_gameInfo->m_bSurfaced != 0);                // Conning_deck_camera
     SetCommandColor(0x0a, GetGameplaySettings()->m_bSwitch[13] == 0);   // User_free_camera
-    SetCommandColor(0x16, sim->m_gameInfo->m_1da484 ? nav : 0);           // Deckgun_camera
-    SetCommandColor(0x1a, sim->m_gameInfo->m_1da484 ? weap : 0);          // Cycle_flak_cam
+    SetCommandColor(0x16, sim->m_gameInfo->m_bSurfaced ? nav : 0);           // Deckgun_camera
+    SetCommandColor(0x1a, sim->m_gameInfo->m_bSurfaced ? weap : 0);          // Cycle_flak_cam
 }
 
 // FUNCTION: SH3 0x004ae030

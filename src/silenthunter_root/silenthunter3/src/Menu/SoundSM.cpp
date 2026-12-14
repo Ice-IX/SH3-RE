@@ -138,7 +138,7 @@ void SetSoundVariant(char *name)
                 s_name[strlen(name) - 2] = 'P';
     }
     if (GameInfo()->m_reportState == 61) {
-        if (GameInfo()->m_1da484)
+        if (GameInfo()->m_bSurfaced)
             s_name[strlen(name) - 2] = 'K';
         else
             s_name[strlen(name) - 2] = 'S';
@@ -334,9 +334,9 @@ extern float g_lastHull;            // 0x566a28 (game/gameinfo.cpp)
 // FUNCTION: SH3 0x00494d00
 bool CUboatStateAction::Execute(void *owner, char *args)
 {
-    if (PLAYER_DEPTH < -15.0f && !CAREER->m_1da484 && g_lastHull == CAREER->m_hull && !strcmpi(args, "ReadyForShake"))
+    if (PLAYER_DEPTH < -15.0f && !CAREER->m_bSurfaced && g_lastHull == CAREER->m_hull && !strcmpi(args, "ReadyForShake"))
         return true;
-    if (PLAYER_DEPTH < -15.0f && !CAREER->m_1da484 && g_lastHull < CAREER->m_hull && (!strcmpi(args, "TakingDamage") || !strcmpi(args, "OnCollision")))
+    if (PLAYER_DEPTH < -15.0f && !CAREER->m_bSurfaced && g_lastHull < CAREER->m_hull && (!strcmpi(args, "TakingDamage") || !strcmpi(args, "OnCollision")))
         return true;
     if (STATE >= 1 && STATE <= 3 && !strcmpi(args, "Stalker") && !(PLAYER_DEPTH < -15.0f))
         return true;
@@ -356,9 +356,9 @@ bool CUboatStateAction::Execute(void *owner, char *args)
         return true;
     if (STATE >= 57 && STATE <= 61 && !strcmpi(args, "Prey") && !(PLAYER_DEPTH < -15.0f))
         return true;
-    if ((STATE == 63 || STATE == 65 || STATE == 66 && !CAREER->m_1da484) && !strcmpi(args, "ReadyForShake"))
+    if ((STATE == 63 || STATE == 65 || STATE == 66 && !CAREER->m_bSurfaced) && !strcmpi(args, "ReadyForShake"))
         return true;
-    if ((STATE == 62 || STATE == 64 || STATE == 66 && CAREER->m_1da484) && !strcmpi(args, "ReadyForShakeSurface"))
+    if ((STATE == 62 || STATE == 64 || STATE == 66 && CAREER->m_bSurfaced) && !strcmpi(args, "ReadyForShakeSurface"))
         return true;
     if (STATE >= 32 && STATE <= 46 && !strcmpi(args, "Silent_Hunter"))
         return true;

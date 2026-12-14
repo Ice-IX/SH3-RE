@@ -19,7 +19,7 @@ void CPageNetFinal::SaveScrollOrigin()
     MenuGroup::SaveScrollOrigin();
 }
 
-// Continue: leaves the "Final" command context, sets a career flag (m_1feaca, meaning unknown)
+// Continue: leaves the "Final" command context, sets CGameInfo::m_bContinueAfterFinal
 // and posts game command 0x1d; quit: leaves the multiplayer game.
 // FUNCTION: SH3 0x004864d0
 int CPageNetFinal::Message(int msg, unsigned int a, unsigned int b)
@@ -29,7 +29,7 @@ int CPageNetFinal::Message(int msg, unsigned int a, unsigned int b)
         case 0x54000001:
             if (SH3Commands::IsContextActive("Final"))
                 SH3Commands::PopContext();
-            g_pGame->m_sim->m_gameInfo->m_1feaca = true;
+            g_pGame->m_sim->m_gameInfo->m_bContinueAfterFinal = true;
             SH3Commands::PostCommand(0x1d, 0, 0, 0);
             break;
         case 0x54000002:

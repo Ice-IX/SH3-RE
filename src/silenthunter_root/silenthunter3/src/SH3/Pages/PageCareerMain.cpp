@@ -51,7 +51,7 @@ void CPageCareerMain::SaveScrollOrigin()
         m_flotBoat[i] = FindByID(0x64000029 + i, 0, false);
     }
     m_108 = (MenuButton*)FindByID(0x64000005, 0, false);
-    m_108->m_124 = 0xd;
+    m_108->m_hotKey = 0xd;
     m_buttons[0]->m_state = 0;
     m_buttons[3]->m_state = 0;
     m_name = FindByID(0x64000010, 0, false);

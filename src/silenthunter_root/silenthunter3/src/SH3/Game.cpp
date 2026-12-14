@@ -1445,7 +1445,7 @@ void CGame::HandleEscape()
             if (IsPageActive(0x1a000000)) ShowGamePage(0x1a000000, false, 0.0f); else ShowGamePage(0x1a000000, true, 0.0f);
         } else if (g_pExitPrompt_r3->m_done == 1) {
             ShowCursor(FALSE);
-            bool over = m_sim->m_gameInfo->m_1da484;
+            bool over = m_sim->m_gameInfo->m_bSurfaced;
             if (!over && IsCampaignOver())
                 over = true;
             m_sim->m_units->m_bObjectivesDone = m_sim->m_units->AreObjectivesComplete();
@@ -1471,7 +1471,7 @@ void CGame::HandleEscape()
             StopTime(false, false);
             if (over && m_sim->m_units->m_bObjectivesDone && !patrolOver) {
                 m_sim->m_gameInfo->m_reportState = 0x4d;
-                m_sim->m_gameInfo->m_1feaca = false;
+                m_sim->m_gameInfo->m_bContinueAfterFinal = false;
             } else {
                 m_sim->m_gameInfo->m_reportState = 0x55;
             }

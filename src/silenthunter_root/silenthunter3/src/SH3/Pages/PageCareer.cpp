@@ -21,16 +21,16 @@
 void CPageCareer::UpdateButtons()
 {
     if (m_row != 0) {
-        m_28c->m_state = 0;
+        m_pBoatPicture->m_state = 0;
         m_290->m_state = 0;
         m_294->m_state = 0;
     } else {
         if (m_column != 0 && m_column == 1) {
-            m_28c->m_state = 1;
+            m_pBoatPicture->m_state = 1;
             m_290->m_state = 1;
             m_294->m_state = 1;
         } else {
-            m_28c->m_state = 0;
+            m_pBoatPicture->m_state = 0;
             m_290->m_state = 0;
             m_294->m_state = 0;
         }
@@ -80,7 +80,7 @@ void CPageCareer::UpdateTabs()
 void CPageCareer::Refresh()
 {
     MenuPage::Refresh();
-    m_28c->Show(false, 0, true);
+    m_pBoatPicture->Show(false, 0, true);
     m_290->Show(false, 0, true);
     m_294->Show(false, 0, true);
     Show(false, 0.1f, true);
@@ -140,17 +140,17 @@ CPageCareer::CPageCareer(MenuItem* parent, const char* name)
     m_name->MoveTo(0, 760.0f, 456.0f, 30.0f, 0);
     m_renown = CreateMenuTextB(this, 0x69000010, -1);
     m_renown->MoveTo(592.0f, 756.0f, 356.0f, 30.0f, 0);
-    m_114 = CreateMenuTextID(this, 0x6900001f, 0x1c2);
-    m_114->MoveTo(50.0f, 450.0f, 300.0f, 30.0f, 0);
+    m_pUnderConstruction = CreateMenuTextID(this, 0x6900001f, 0x1c2);
+    m_pUnderConstruction->MoveTo(50.0f, 450.0f, 300.0f, 30.0f, 0);
 
-    m_28c = new MenuStatBmpArray(this, NULL, 0x27b50001, 4, false, 0, 0, false, false, 0, 0, 0, true, false);
-    m_28c->MoveTo(405.0f, 418.0f, 512.0f, 138.0f, 0);
+    m_pBoatPicture = new MenuStatBmpArray(this, NULL, 0x27b50001, 4, false, 0, 0, false, false, 0, 0, 0, true, false);
+    m_pBoatPicture->MoveTo(405.0f, 418.0f, 512.0f, 138.0f, 0);
     for (i = 0; i < 4; i++) {
         sprintf(file, "DATA/Menu/Data/Damage/Typ7.tga");
-        m_28c->SetBitmapChecked(i, file, 1, 9, (unsigned int)-2, 0, 0, 1.0f, 0.5390625f);
+        m_pBoatPicture->SetBitmapChecked(i, file, 1, 9, (unsigned int)-2, 0, 0, 1.0f, 0.5390625f);
     }
-    m_28c->m_current = 0;
-    m_28c->m_state = 1;
+    m_pBoatPicture->m_current = 0;
+    m_pBoatPicture->m_state = 1;
     m_290 = new MenuStatBmpArray(this, NULL, 0x27c50001, 10, false, 0, 0, false, false, 0, 0, 0, true, false);
     m_290->MoveTo(400.0f, 412.0f, 64.0f, 32.0f, 0);
     for (i = 0; i < 10; i++) {
@@ -220,9 +220,9 @@ void CPageCareer::SaveScrollOrigin()
     m_name = FindByID(0x6900000f, 0, 0);
     m_110 = FindByID(0x6900000e, 0, 0);
     m_renown = FindByID(0x69000010, 0, 0);
-    m_114 = FindByID(0x6900001f, 0, 0);
-    m_28c = (MenuStatBmpArray*)FindByID(0x27b50001, 0, 0);
-    m_28c->m_current = 0;
+    m_pUnderConstruction = FindByID(0x6900001f, 0, 0);
+    m_pBoatPicture = (MenuStatBmpArray*)FindByID(0x27b50001, 0, 0);
+    m_pBoatPicture->m_current = 0;
     m_290 = (MenuStatBmpArray*)FindByID(0x27c50001, 0, 0);
     m_290->m_current = 0;
     m_294 = FindByID(0x69000030, 0, 0);
@@ -260,9 +260,9 @@ void CPageCareer::Action(float dt)
     sprintf(m_renownText, "Renown: %f", g_PlayerRenown);
     m_renown->MenuText::SetText(m_renownText);
     if (m_row == 0 && m_column == 1)
-        m_114->m_state = 0;
+        m_pUnderConstruction->m_state = 0;
     else
-        m_114->m_state = 1;
+        m_pUnderConstruction->m_state = 1;
     MenuPage::Action(dt);
 }
 

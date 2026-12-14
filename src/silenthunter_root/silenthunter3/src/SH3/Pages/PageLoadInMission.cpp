@@ -65,7 +65,7 @@ void CPageLoadInMission::SaveScrollOrigin()
     m_backHighlight->m_state = 0;
     m_110 = FindByID(0x1c000008, NULL, false);
     m_load = (MenuButton*)FindByID(0x1c000002, NULL, false);
-    m_load->m_124 = 13;
+    m_load->m_hotKey = 13;
     m_load->m_stateFrame2[0] += 2;
     m_load->m_stateFrame2[1] += 2;
     m_load->m_stateFrame2[2] += 2;
@@ -75,7 +75,7 @@ void CPageLoadInMission::SaveScrollOrigin()
     m_delete->m_stateFrame2[1] += 2;
     m_delete->m_stateFrame2[2] += 2;
     m_delete->m_stateFrame2[3] += 2;
-    m_delete->m_124 = 13;
+    m_delete->m_hotKey = 13;
     m_listBox = (MenuListBox*)FindByID(0x1c000004, NULL, false);
     m_listBox->m_state = 0;
     LinkMenuItemsH(3, true, m_load, m_delete, m_backButton);

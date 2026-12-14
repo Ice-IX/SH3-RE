@@ -43,9 +43,9 @@ void CPageSelMission::SaveScrollOrigin()
     m_backHighlight = FindByID(0x1f00001d, NULL, false);
     m_backHighlight->m_state = 0;
     m_singleMission = (MenuButton*)FindByID(0x1f000005, NULL, false);
-    m_singleMission->m_124 = 13;
+    m_singleMission->m_hotKey = 13;
     m_career = (MenuButton*)FindByID(0x1f000002, NULL, false);
-    m_career->m_124 = 13;
+    m_career->m_hotKey = 13;
     LinkMenuItemsV(3, true, m_singleMission, m_career, m_backButton);
     m_title = FindByID(0x1f000003, NULL, false);
     m_218 = FindByID(0x1f000004, NULL, false);

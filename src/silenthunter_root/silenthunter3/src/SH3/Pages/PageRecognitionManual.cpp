@@ -42,12 +42,12 @@ CPageRecognitionManual::CPageRecognitionManual(MenuItem* parent, const char* nam
     m_silW = 0;
     m_silY = 0;
     m_silX = 0;
-    m_134 = 0;
-    m_138 = 0;
+    m_pSideList = 0;
+    m_pIdentifyBox = 0;
     m_pZonesProps = 0;
-    m_144 = 0;
-    m_140 = 0;
-    m_13c = 0;
+    m_pSilhouette = 0;
+    m_pUnitPosBox = 0;
+    m_pCompartments = 0;
     m_1ac = false;
     m_pageSize = 6;
     m_metresPerSegment = 0x32;
@@ -60,11 +60,11 @@ CPageRecognitionManual::CPageRecognitionManual(MenuItem* parent, const char* nam
 void CPageRecognitionManual::SaveScrollOrigin()
 {
     MenuGroup::SaveScrollOrigin();
-    m_134 = FindByID(0x25050000, 0, false);
-    m_138 = FindByID(0x25040006, 0, false);
-    m_144 = FindByID(0x25060003, 0, false);
-    m_13c = FindByID(0x25020000, 0, false);
-    m_140 = FindByID(0x25020001, 0, false);
+    m_pSideList = FindByID(0x25050000, 0, false);
+    m_pIdentifyBox = FindByID(0x25040006, 0, false);
+    m_pSilhouette = FindByID(0x25060003, 0, false);
+    m_pCompartments = FindByID(0x25020000, 0, false);
+    m_pUnitPosBox = FindByID(0x25020001, 0, false);
     MenuItem* box = FindByID(0x25060004, 0, false);
     if (box) {
         box->GetAbsPos(&m_silX, &m_silY);
@@ -101,26 +101,26 @@ bool CPageRecognitionManual::IsTargetShown()
 // FUNCTION: SH3 0x004795f0
 void CPageRecognitionManual::LayoutCompartments(CIniFile* ini)
 {
-    if (m_pZonesProps && m_13c && ini) {
+    if (m_pZonesProps && m_pCompartments && ini) {
         char section[] = "2DCompartments";
         char key[32];
-        if (m_140) {
+        if (m_pUnitPosBox) {
             float x, y, w, h;
             sscanf(ini->GetPrivateProfileStringPtr(section, "UnitPos", ""), "%f,%f,%f,%f", &x, &y, &w, &h);
-            m_140->MoveTo(x, y - m_13c->m_h + h, w, h, 0);
+            m_pUnitPosBox->MoveTo(x, y - m_pCompartments->m_h + h, w, h, 0);
         }
-        for (MenuItem* c = m_13c->m_children; c; c = (MenuItem*)c->next)
+        for (MenuItem* c = m_pCompartments->m_children; c; c = (MenuItem*)c->next)
             c->m_state = 0;
         for (int i = 1; i <= 14; i++) {
             sprintf(key, "Name%d", i);
             int idx = m_pZonesProps->FindCompartment(ini->GetPrivateProfileStringPtr(section, key, ""));
             if (idx != -1) {
-                for (MenuItem* c = m_13c->m_children; c; c = (MenuItem*)c->next) {
+                for (MenuItem* c = m_pCompartments->m_children; c; c = (MenuItem*)c->next) {
                     if (m_pZonesProps->FindCompartment(c->name) == idx) {
                         float x, y, w, h;
                         sprintf(key, "Area%d", i);
                         sscanf(ini->GetPrivateProfileStringPtr(section, key, ""), "%f,%f,%f,%f", &x, &y, &w, &h);
-                        c->MoveTo(x, y - m_13c->m_h + h, w, h, 0);
+                        c->MoveTo(x, y - m_pCompartments->m_h + h, w, h, 0);
                         c->m_state = 1;
                         break;
                     }
@@ -141,9 +141,9 @@ inline sRuntimeInstance* SimRootR()
 void CPageRecognitionManual::UpdateSelection()
 {
     CMisSelection* lock = g_pSubWeapon->m_pSelection;
-    if (m_pZonesProps && m_13c && m_13c->m_state) {
+    if (m_pZonesProps && m_pCompartments && m_pCompartments->m_state) {
         char* name = m_pZonesProps->GetCompartmentName(lock->GetPart());
-        for (MenuItem* c = m_13c->m_children; c; c = (MenuItem*)c->next) {
+        for (MenuItem* c = m_pCompartments->m_children; c; c = (MenuItem*)c->next) {
             if (c->m_state && c->IsKindOf(0x407))
                 ((MenuStatBmpArray*)c)->m_current = name && !strcmpi(c->name, name) ? 1 : 0;
         }
@@ -183,7 +183,7 @@ bool CPageRecognitionManual::LoadClasses()
 void CPageRecognitionManual::ResetAlpha()
 {
     LoadClasses();
-    MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_134, true);
+    MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_pSideList, true);
     if (list) {
         m_curSide = 0;
         list->m_current = 0;
@@ -196,10 +196,10 @@ void CPageRecognitionManual::ResetAlpha()
     m_pZonesProps = SimRootR()->FindByID(0, 0x346f3cd1, 0)
                 ? (CZonesProps*)SimRootR()->FindByID(0, 0x346f3cd1, 0)->Message(0x1b58, 0, 0)
                 : 0;
-    if (m_140)
-        m_140->m_state = 0;
-    if (m_13c)
-        m_13c->m_state = 0;
+    if (m_pUnitPosBox)
+        m_pUnitPosBox->m_state = 0;
+    if (m_pCompartments)
+        m_pCompartments->m_state = 0;
 }
 
 // Per frame: the identify check box shows whether the class shown is the target's; the
@@ -214,16 +214,16 @@ void CPageRecognitionManual::Action(float dt)
     }
     m_1ac = true;
     MenuPage::Action(dt);
-    if (m_138)
-        ((MenuCheckBox*)m_138)->m_checked = m_shown && g_pSourceContact && g_pSourceContact->m_pDisplayInfo &&
+    if (m_pIdentifyBox)
+        ((MenuCheckBox*)m_pIdentifyBox)->m_checked = m_shown && g_pSourceContact && g_pSourceContact->m_pDisplayInfo &&
                                    g_pSourceContact->m_pDisplayInfo->m_pPlatform == m_shown;
     bool sel = m_shown && g_pSourceContact && g_pSourceContact->m_pDisplayInfo &&
                g_pSourceContact->m_pDisplayInfo->m_pPlatform == m_shown &&
-               g_pSubWeapon->LockTDC() && m_144 && !((MenuStatBmpArray*)m_144)->m_current;
-    if (m_140)
-        m_140->m_state = 0;
-    if (m_13c)
-        m_13c->m_state = sel != 0;
+               g_pSubWeapon->LockTDC() && m_pSilhouette && !((MenuStatBmpArray*)m_pSilhouette)->m_current;
+    if (m_pUnitPosBox)
+        m_pUnitPosBox->m_state = 0;
+    if (m_pCompartments)
+        m_pCompartments->m_state = sel != 0;
     UpdateSelection();
 }
 
@@ -509,7 +509,7 @@ inline CPageRecognitionManual::~CPageRecognitionManual() { if (m_classes) EngFre
 // FUNCTION: SH3 0x0047a6e0
 void CPageRecognitionManual::Draw(void* cam)
 {
-    if (m_state == 1 && m_134) {
+    if (m_state == 1 && m_pSideList) {
         float saved[4];
         float* tint = saved;
         MenuItem* focus = g_MenuFocus_p3;
@@ -521,7 +521,7 @@ void CPageRecognitionManual::Draw(void* cam)
         MenuGroup::Draw(cam);
         if (tint)
             *(Quat*)g_MenuFocus_p3->m_tint = *(Quat*)tint;
-        if (!m_134 || !m_134->m_state)
+        if (!m_pSideList || !m_pSideList->m_state)
             DrawScale((sCamera*)cam, m_silX, m_silY, m_silW, m_silH, m_pageSize, m_metresPerSegment);
     }
 }
@@ -601,14 +601,14 @@ void CPageRecognitionManual::ShowContact(sUnitContact* contact)
         } while (m_shownIdx != first);
         if (m_shownIdx != -1) {
             m_state = 1;
-            if (m_134) {
-                m_134->m_state = !found;
-                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_134, true);
+            if (m_pSideList) {
+                m_pSideList->m_state = !found;
+                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_pSideList, true);
                 if (list)
                     list->m_current = m_curSide;
             }
-            if (m_144)
-                ((MenuStatBmpArray*)m_144)->m_current = 0;
+            if (m_pSilhouette)
+                ((MenuStatBmpArray*)m_pSilhouette)->m_current = 0;
             if (found)
                 ShowClass(m_shown);
         }
@@ -632,10 +632,10 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
                 if (g_pSubWeapon->m_pSelection->GetPart() == idx)
                     g_pSubWeapon->m_pSelection->SelectPart(-1, 0, 0);
                 else {
-                    MenuItem* focus = g_MenuFocus_p3; STAB_DO(if (!m_140) break)   // GA-15
-                    float dx = (focus->m_w * 0.5f + focus->m_x) - (m_140->m_w * 0.5f + m_140->m_x);
-                    float dy = (focus->m_h * 0.5f + focus->m_y) - (m_140->m_h + m_140->m_y);
-                    float scale = m_shown && m_140->m_w != 0.0f ? m_shown->m_fLength / m_140->m_w : 0.0f;
+                    MenuItem* focus = g_MenuFocus_p3; STAB_DO(if (!m_pUnitPosBox) break)   // GA-15
+                    float dx = (focus->m_w * 0.5f + focus->m_x) - (m_pUnitPosBox->m_w * 0.5f + m_pUnitPosBox->m_x);
+                    float dy = (focus->m_h * 0.5f + focus->m_y) - (m_pUnitPosBox->m_h + m_pUnitPosBox->m_y);
+                    float scale = m_shown && m_pUnitPosBox->m_w != 0.0f ? m_shown->m_fLength / m_pUnitPosBox->m_w : 0.0f;
                     g_pSubWeapon->m_pSelection->SelectPart(idx, scale * dx, dy * scale);
                 }
             }
@@ -645,8 +645,8 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
         if (g_MenuFocus_p3) {
             switch (a) {
             case 0x25040005:
-                if (m_134)
-                    m_134->m_state = 1;
+                if (m_pSideList)
+                    m_pSideList->m_state = 1;
                 break;
             case 0x25040002: {
                 MenuStatBmpArray* sil = (MenuStatBmpArray*)FindByID(0x25060003, 0, false);
@@ -674,10 +674,10 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
             case 0x25050001:
             case 0x25050002:
                 if (StepClass(0)) {
-                    if (m_134)
-                        m_134->m_state = 0;
-                    if (m_144)
-                        ((MenuStatBmpArray*)m_144)->m_current = 0;
+                    if (m_pSideList)
+                        m_pSideList->m_state = 0;
+                    if (m_pSilhouette)
+                        ((MenuStatBmpArray*)m_pSilhouette)->m_current = 0;
                 }
                 break;
             case 0x25040001:
@@ -688,14 +688,14 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
                 break;
             case 0x25050004: {
                 m_curSide = m_curSide == m_nSides ? 0 : m_curSide + 1;
-                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_134, true);
+                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_pSideList, true);
                 if (list)
                     list->m_current = m_curSide;
                 break;
             }
             case 0x25050003: {
                 m_curSide = m_curSide == 0 ? m_nSides : m_curSide - 1;
-                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_134, true);
+                MenuStatBmpArray* list = (MenuStatBmpArray*)FindByID(0x25050002, m_pSideList, true);
                 if (list)
                     list->m_current = m_curSide;
                 break;

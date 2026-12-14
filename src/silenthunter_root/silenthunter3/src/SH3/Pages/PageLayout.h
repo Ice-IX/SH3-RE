@@ -39,31 +39,32 @@ public:
 
     MenuItem* m_pKeyHighlight;      // +0x108
     MenuItem* m_pOpenHighlight;     // +0x10c
-    bool m_110;                     // +0x110
+    bool m_bBound;                  // +0x110  SaveScrollOrigin has found the controls (Update47c380 runs only then)
     MenuItem* m_pRudderText;        // +0x114  rudder direction text
-    char m_118[8], m_120[8], m_128[8], m_130[8], m_138[8], m_140[8];   // +0x118  "0"
+    char m_szTimeCompr[8], m_szDepth[8], m_szSpeed[8], m_szRudder[8], m_szHour[8], m_szMinute[8];   // +0x118  "0"
+                                    //         dial texts (Update47c380): time compression, depth, speed (kn), rudder, hour, minute
     MenuItem* m_pCrewBar[3][2];     // +0x148  crew bar parts (two states each)
-    int m_160[3];                   // +0x160
+    int m_nCrewBarState[3];         // +0x160  per crew bar: which of its two parts is shown (toggled by the scroll buttons)
     MenuItem** m_pLayoutButtons;    // +0x16c  [6] the layout buttons 0x3f030001..6
     int m_focusEntry;               // +0x170
     MenuItem* m_pOpenCrewMenu;      // +0x174  the open crew menu
     int m_openButton, m_lastOpenButton; // +0x178  -1
     MenuItem* m_pCrewScroll[2];     // +0x180  0x3f040004/5 (crew group scroll buttons)
-    MenuSlider* m_pCrewSlider; // +0x188  the crew bar's scroll state
-    MenuItem* m_18c;                // +0x18c  0x3f040002
-    char m_190[0x400];              // +0x190  its text
+    MenuSlider* m_pCrewSlider;      // +0x188  the crew bar's scroll state
+    MenuItem* m_pCrewBarText;       // +0x18c  0x3f040002 the crew bar text
+    char m_szCrewBarText[0x400];    // +0x190  its text (UpdateCrewBar)
     float m_fCrewBarDelay;          // +0x590  crew bar refresh delay
-    bool m_594;                     // +0x594
+    bool m_bCrewBarDirty;           // +0x594  rebuild the crew bar text on the next Update47cad0
     MenuItem* m_pZoomMarks[5];      // +0x598  zoom marks
     float m_fShade;                 // +0x5ac
     MenuItem* m_pTcLimited;         // +0x5b0  time compression limited
-    MenuItem* m_5b4;                // +0x5b4
+    MenuItem* m_pTcText;            // +0x5b4  0x3f010012 time compression, shown when not limited (text m_szTimeCompr)
     MenuItem* m_pStatusBox;         // +0x5b8  the status box (0x3f220001: its text)
     MenuItem* m_pCrewMenuBox;       // +0x5bc  the crew menu box
-    MenuItem* m_5c0;                // +0x5c0  0x3f340001
-    int m_5c4;                      // +0x5c4  its text id
-    int m_5c8;                      // +0x5c8
-    char m_5cc[0x80];               // +0x5cc  "-"
+    MenuItem* m_pCrewMenuText;      // +0x5c0  0x3f340001 the crew menu prompt (text id m_nCrewMenuTextID + unit category)
+    int m_nCrewMenuTextID;          // +0x5c4  its base text id
+    int m_nCrewMenuUnit;            // +0x5c8  the unit (sUnitContact*) the crew menu is open for; target of the engage order
+    char m_szClock[0x80];           // +0x5cc  "-"; the clock box text: date and local time (UpdateClock)
     unsigned short m_clockMinute;   // +0x64c  minute of the shown clock ('F': none)
     MenuItem* m_pFlashItem;         // +0x650  flashing item
     float m_fFlashTime;             // +0x654  flash time left

@@ -153,7 +153,8 @@ public:
     MenuScrollText* m_pInfoText; // +0x204  0x40010001
     MenuStatBmpArray* m_pInfoPicture; // +0x208  0x40010003
     MenuItem* m_pInfoCaption;   // +0x20c  0x40010002
-    MenuItem* m_210[6];         // +0x210
+    MenuItem* m_pGroupCaptions[6]; // +0x210  group captions, shown when the group has places (UpdateRoom): [0] external, [1] aft tubes,
+                                //         [2] fore tubes, [3] aft external, [4] fore internal, [5] extra reserves
     // Slot frames (m_pExtFrame / m_pForeFrame / m_pAftFrame) and the torpedo pictures in them:
     MenuItem* m_pExtFrame[12];  // +0x228  0x40030001..
     MenuItem* m_pForeFrame[23]; // +0x258  0x40040001..
@@ -161,9 +162,9 @@ public:
     MenuStatBmpArray* m_pExtTorp[12]; // +0x2c4  0x40030011..  [0..3] aft, [4..11] fore external containers
     MenuStatBmpArray* m_pForeTorp[23]; // +0x2f4  0x40040031..  [0..16] fore room, [17..22] fore tubes
     MenuStatBmpArray* m_pAftTorp[4]; // +0x350  0x40050011..  [0..1] aft tubes, [2..3] aft room
-    MenuItem* m_360;            // +0x360  0x40000004
-    MenuItem* m_364;            // +0x364  0x40000005
-    MenuItem* m_368;            // +0x368  0x40000006
+    MenuItem* m_pSelFrame;      // +0x360  0x40000004 frame around the slot shown in the info box (ShowInfo)
+    MenuItem* m_pDragImage;     // +0x364  0x40000005 the dragged torpedo (ShowDragAt)
+    MenuItem* m_pFocusFrame;    // +0x368  0x40000006 frame around the slot under the mouse (FOCUS_RECEIVED)
     MenuItem* m_36c;            // +0x36c  0x40000001
     char m_slotText[18][0x32];  // +0x370  slot texts (rows 0..17; 1.4b's UpdateGroupSlot also uses rows 18/19, see m_rowX)
     char* SlotRowFixed(int slot) { return (unsigned)(slot - 18) < 2 ? m_rowX[slot - 18] : m_slotText[slot]; }   // GA-05 part 2 (with StabOn(): the fixed row of a slot)
@@ -184,7 +185,7 @@ public:
     int m_builtCfgIdx;          // +0x8c8  the index the room was built for
     int m_builtYearIdx;         // +0x8cc  the year index it was built for
     MenuStatBmpArray* m_pTubeLamps[8]; // +0x8d0  tube lamps: [0..5] fore, [6..7] aft
-    MenuItem* m_8f0;            // +0x8f0  0x40040000
+    MenuItem* m_pForeGroup;     // +0x8f0  0x40040000 the group of the fore room slots 0x40040001.. (placed by the U-boat page)
     MenuItem* m_pTowerAndGuns[7]; // +0x8f4  0x40000015..  [0] tower picture, [1..6] gun mounts
     char m_rowX[2][0x32];       // +0x910  stage-2 GA-05 part 2: rows 18/19 of the fore external containers 7/8 (slot idx + 8, 1.4b 0x40ddc4), which 1.4b writes over m_bDragging.. and m_pos1
 };

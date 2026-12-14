@@ -84,7 +84,7 @@ void CPageNetSessionSettings::SaveScrollOrigin()
     list = (MenuListBox*)FindByID(0x57000011, 0, 0);
     if (list)
         new CListBinder((MenuHorizListBox*)list, s_offOn, 2, &net->m_options[4]);
-    STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000001, 0, 0)) t->m_111 = true) STAB_ORIG(((MenuEditBox*)FindByID(0x57000001, 0, 0))->m_111 = true)   // GB-15
+    STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000001, 0, 0)) t->m_password = true) STAB_ORIG(((MenuEditBox*)FindByID(0x57000001, 0, 0))->m_password = true)   // GB-15
     MenuGroup::SaveScrollOrigin();
 }
 

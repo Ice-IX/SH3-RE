@@ -52,15 +52,15 @@ void CPageSetPlayerName::SaveScrollOrigin()
     m_highlight->m_state = 0;
     m_acceptButton = (MenuButton*)FindByID(0x65000003, 0, 0);
     m_110 = (MenuButton*)FindByID(0x65000001, 0, 0);
-    m_110->m_124 = 13;
+    m_110->m_hotKey = 13;
     for (int i = 0; i < 2; i++) {
         m_118[i] = (MenuButton*)FindByID(0x65000004 + i, 0, 0);
-        m_118[i]->m_124 = 13;
+        m_118[i]->m_hotKey = 13;
         m_118[i]->m_state = 0;
     }
     m_list = (MenuListBox*)FindByID(0x6500000a, 0, 0);
     m_124 = (MenuButton*)FindByID(0x6500000c, 0, 0);
-    m_124->m_124 = 13;
+    m_124->m_hotKey = 13;
     m_titleText = FindByID(0x65000006, 0, 0);
     LinkMenuItemsV(3, true, m_acceptButton, m_118[1], m_back);
     MenuGroup::SaveScrollOrigin();

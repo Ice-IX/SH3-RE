@@ -23,9 +23,9 @@ void CPageSettingsMenu::SaveScrollOrigin()
     m_highlight = FindByID(0x500001d, 0, 0);
     STAB_DO(if (m_highlight) m_highlight->m_state = 0) STAB_ORIG(m_highlight->m_state = 0)   // GB-15
     m_gameplay = FindByID(0x5000024, 0, 0);
-    STAB_DO(if (m_gameplay) ((MenuButton*)m_gameplay)->m_124 = 13) STAB_ORIG(((MenuButton*)m_gameplay)->m_124 = 13)   // GB-15
+    STAB_DO(if (m_gameplay) ((MenuButton*)m_gameplay)->m_hotKey = 13) STAB_ORIG(((MenuButton*)m_gameplay)->m_hotKey = 13)   // GB-15
     m_videoButton = FindByID(0x500000a, 0, 0);
-    STAB_DO(if (m_videoButton) ((MenuButton*)m_videoButton)->m_124 = 13) STAB_ORIG(((MenuButton*)m_videoButton)->m_124 = 13)   // GB-15
+    STAB_DO(if (m_videoButton) ((MenuButton*)m_videoButton)->m_hotKey = 13) STAB_ORIG(((MenuButton*)m_videoButton)->m_hotKey = 13)   // GB-15
     m_title = FindByID(0x5000009, 0, 0);
     m_214 = FindByID(0x5000008, 0, 0);
     LinkMenuItemsV(3, true, m_gameplay, m_videoButton, m_back);

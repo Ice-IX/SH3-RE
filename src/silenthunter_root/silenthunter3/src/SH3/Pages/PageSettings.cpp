@@ -36,7 +36,7 @@ CPageSettings::CPageSettings(MenuItem* parent, const char* name)
         ColorToQuat(0xe26522ff, *(Quat*)m_subtitle->m_tint, true);
         m_logo = CreateMenuButton(this, 0x6c000023, 0xc);
         m_logo->MoveTo(88.0f, 150.0f, 64.0f, 64.0f, 0);
-        ((MenuButton*)m_logo)->m_124 = 13;
+        ((MenuButton*)m_logo)->m_hotKey = 13;
         m_logo->m_state = 0;
     }
 }
@@ -64,7 +64,7 @@ void CPageSettings::SaveScrollOrigin()
     m_logo = FindByID(0x6c000023, NULL, false);
     m_22c = FindByID(0x6c000024, NULL, false);
     m_230 = FindByID(0x6c00000a, NULL, false);
-    STAB_DO(if (m_logo) ((MenuButton*)m_logo)->m_124 = 13) STAB_ORIG(((MenuButton*)m_logo)->m_124 = 13)   // GB-15
+    STAB_DO(if (m_logo) ((MenuButton*)m_logo)->m_hotKey = 13) STAB_ORIG(((MenuButton*)m_logo)->m_hotKey = 13)   // GB-15
     MenuGroup::SaveScrollOrigin();
 }
 

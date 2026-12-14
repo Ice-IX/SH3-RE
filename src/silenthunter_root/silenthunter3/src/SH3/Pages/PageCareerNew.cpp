@@ -30,10 +30,10 @@ void CPageCareerNew::SaveScrollOrigin()
     m_highlight->m_state = 0;
     for (int i = 0; i < 2; i++) {
         m_buttons[i] = (MenuButton*)FindByID(0x3000001 + i, 0, 0);
-        m_buttons[i]->m_124 = 13;
+        m_buttons[i]->m_hotKey = 13;
     }
     m_110 = (MenuButton*)FindByID(0x3000005, 0, 0);
-    m_110->m_124 = 13;
+    m_110->m_hotKey = 13;
     m_110->m_state = 0;
     m_title = FindByID(0x3000003, 0, 0);
     m_21c = FindByID(0x3000004, 0, 0);
@@ -128,7 +128,7 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
                 }
             }
             CareerC()->m_1d9cec = true;
-            CareerC()->m_1d9cf7 = false;
+            CareerC()->m_bAnimateCalendar = false;
             if (CareerC()->m_careers[career][patrol - 1].m_finished) {
                 g_pMessageBox->ShowOK(0, g_MenuStrings.GetString(0x85));
                 CareerC()->SetDatesForCareer(patrol - 1, 0);

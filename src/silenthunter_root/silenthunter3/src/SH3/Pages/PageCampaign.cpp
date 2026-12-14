@@ -236,7 +236,7 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
             UpdateCareerRank();
             UpdateDescription();
             CAREER->EvolvePlayerRank(true);
-            CAREER->m_1d9cf7 = true;
+            CAREER->m_bAnimateCalendar = true;
             break;
         }
         case 0x18000002:

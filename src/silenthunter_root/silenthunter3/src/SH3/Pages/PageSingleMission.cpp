@@ -34,7 +34,7 @@ CPageSingleMission::CPageSingleMission(MenuItem* parent, const char* name)
 void CPageSingleMission::SaveScrollOrigin()
 {
     m_start = FindByID(0x66000002, NULL, false);
-    ((MenuButton*)m_start)->m_124 = 13;
+    ((MenuButton*)m_start)->m_hotKey = 13;
     m_281c = FindByID(0x66000007, NULL, false);
     m_281c->m_state = 0;
     m_descText = FindByID(0x66000003, NULL, false);

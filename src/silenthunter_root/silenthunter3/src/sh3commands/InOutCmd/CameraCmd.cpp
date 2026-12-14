@@ -9,7 +9,7 @@ int g_CameraCmdLink;
 // FUNCTION: SH3 0x0051cf20  atexit destructor
 CameraCmdClass g_CameraCmdClass;
 
-// Byte flag deep inside the player unit state; set while the outside views stay on the current view.
+// CGameInfo::m_bSurfaced (the boat is surfaced); set while the outside views stay on the current view.
 // FUNCTION: SH3 0x00514d40
 inline bool IsViewLocked()
 {
@@ -18,7 +18,7 @@ inline bool IsViewLocked()
     if (SH3Commands::s_pSH3Commands
         && (sim = (CGameSim *)SH3Commands::s_pSH3Commands->target) != 0
         && (info = sim->m_gameInfo) != 0)
-        return info->m_1da484;
+        return info->m_bSurfaced;
     return false;
 }
 

@@ -458,7 +458,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     m_curCareer = 0;
     m_flotillaIdx = -1;
     m_yearIdx = -1;
-    m_1d9e40 = 0;
+    m_selPatrol = 0;
     m_patrolArea[0] = 0;
     Init();
     // Patrol counters; m_sim is the owner (the game sim view); listens to the game event source.
@@ -468,7 +468,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     m_promotions = 0;
     m_sim = (CGameSim *)owner;
     m_reportFlagsFound = false;
-    m_1da368 = GetLibrary(0x2ab52f64);
+    m_pDefaultLib = GetLibrary(0x2ab52f64);
     m_reportFlags = 0;
     m_281834 = 0;
     strcpy(m_e0[0], "NULL");
@@ -505,8 +505,8 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     };
     memcpy(g_zoneGaugeIdx, reports, sizeof(reports));
     // No flotilla / year / base chosen yet, no guns, upgrades or torpedo tube loads (-1).
-    m_1fea7c = 0;
-    m_1fea68 = 0;
+    m_nPlayerShells = 0;
+    m_nTorpedoesRunning = 0;
     for (i = 0; i < 11; i++) {
         m_flags1da43c[i] = false;
         m_flags1da43c[i + 11] = false;
@@ -526,7 +526,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     m_savedBoatType = -1;
     m_upgrades[10] = -1;
     m_upgrades[11] = -1;
-    m_1d9ec0 = -1;
+    m_emblemType = -1;
     m_1d9ec4 = -1;
     for (i = 0; i < 7; i++)
         m_tubeCounts[i] = 0;
@@ -613,7 +613,7 @@ void CGameInfo::SavePatrolsSection(int idx, int career, CIniFile *ini, bool keep
         ini->SetPrivateProfileInt(section, warKeys[i], warSunk[i], 0);
         for (j = 0; j < STAB_SEL(StabClamp(warSunk[i], 0, 20), warSunk[i]); j++) {   // SIM-214: [14][20] lists
             sprintf(key, "WarShipsSide%d_%d", i, j);
-            ini->SetPrivateProfileInt(section, key, m_patrols[career][idx].m_0c0[i][j], 0);
+            ini->SetPrivateProfileInt(section, key, m_patrols[career][idx].m_warShipsSide[i][j], 0);
             sprintf(key, "ClassNameWarShips%d_%d", i, j);
             ini->SetPrivateProfileString(section, key, m_patrols[career][idx].m_classNameWarShips[i][j], 0);
         }
@@ -812,7 +812,7 @@ void CGameInfo::ResetPatrol(int career, int idx)
     m_patrols[career][idx].m_warShipsSunkByClass[13] = 0;
     for (i = 0; i < 14; i++)
         for (j = 0; j < 20; j++)
-            m_patrols[career][idx].m_0c0[i][j] = -100;
+            m_patrols[career][idx].m_warShipsSide[i][j] = -100;
     for (i = 0; i < 4; i++)
         m_patrols[career][idx].m_merchantShipsSunkByClass[i] = 0;
     for (i = 0; i < 7; i++)
@@ -1068,51 +1068,51 @@ void CGameInfo::SaveCrewFile(int, const char *file)
 void CGameInfo::ResetPatrolState()
 {
     m_playerSub = 0;
-    m_1d9cf7 = false;
-    m_1fea64 = false;
+    m_bAnimateCalendar = false;
+    m_bQualView = false;
     g_lastHull = 200.0f;
     memset(g_gaugeRecord, 0, 8 * sizeof(float));
     int i;
     memset(g_gaugeRecord2, 0, 0x2c * sizeof(float));
     m_hull = 200.0f;
-    m_1fea6c = 0;
-    m_1fea78 = 0;
-    m_1fea60 = 0;
+    m_nTorpedoesOnTarget = 0;
+    m_nTorpedoesOnTargetSeen = 0;
+    m_oxygenUsed = 0;
     m_patrolCompleted = false;
     m_unreportedHits = 0;
     m_patrolHits = 0; s_stabHitBase = 0;   // A3-G1-17
     m_1fea84 = 0;
     m_enemyContacts = 0;
-    m_1fea8c = false;
-    m_1fead5 = false;
-    m_1fea94 = false;
-    m_1fea80 = 0;
-    m_1feab4 = false;
-    m_1feab5 = false;
-    m_1feac4 = 0;
+    m_bPlayerDetected = false;
+    m_bShipDetectsNow = false;
+    m_bPinged = false;
+    m_bPingedLastTick = 0;
+    m_bMayBeDetected = false;
+    m_bEngaged = false;
+    m_lastDetector = 0;
     m_bTorpedoFired = false;
     m_bLaunchRequest = false;
     m_torpedoFiredLatch = false;
     m_launchRequestLatch = false;
-    m_1fea98 = 0;
-    m_1fea9c = 0;
-    m_1feac0 = 0;
-    m_1fea90 = 0;
-    m_1feaca = false;
+    m_nShotsAtPlayer = 0;
+    m_nDepthChargesAtPlayer = 0;
+    m_reportTimer = 0;
+    m_nDamageReported = 0;
+    m_bContinueAfterFinal = false;
     m_1feaa4 = 0;
     m_1feaa8 = 0;
     m_1feaac = 0;
     m_1feab0 = 0;
-    m_1fead0 = false;
-    m_1fead1 = false;
+    m_bDetectedByShip = false;
+    m_bDetectedByAircraft = false;
     m_warshipClose = false;
-    m_1fead3 = false;
+    m_collisionCourse = false;
     m_shipClose = false;
-    m_1feacb = false;
+    m_bHullDamaged = false;
     m_atPeriscopeDepth = false;
     m_periscopeDepthReported = false;
-    m_1feacf = false;
-    m_1feace = false;
+    m_tooDeep = false;
+    m_tooDeepReported = false;
     for (i = 0; i < 6; i++)
         m_reported[i] = false;
     for (i = 0; i < 4; i++)
@@ -1229,7 +1229,7 @@ bool CGameInfo::OnCollision(SColPair *) { return false; } bool CGameInfo::OnImpa
 // FUNCTION: SH3 0x004e1a20
 int CGameInfo::IsPlayerAtSurface(CGameSim *sim)
 {
-    if (sim->m_gameInfo->m_1da484)
+    if (sim->m_gameInfo->m_bSurfaced)
         return 0;
     if (!(PlayerUnit(sim)->geometry->bboxMax[1] + PlayerUnit(sim)->world.t[1] > 0.1f))   // surfaced: depth + m_94 not above 0.1 (scene units)
         return 1;
@@ -1302,12 +1302,12 @@ void CGameInfo::UpdateHull(CGameSim *sim, int *cntEq, int *cntGE, int *cntLT, in
     }
     g_lastHull = hull->m_fMaxHitPoints;
 }
-// True once per change of the hull report counter m_1fea6c.
+// True once per change of m_nTorpedoesOnTarget (a torpedo lost its target or is gone).
 // FUNCTION: SH3 0x004e1cd0
 bool CGameInfo::HullChanged()
 {
-    if (m_1fea78 != m_1fea6c) {
-        m_1fea78 = m_1fea6c;
+    if (m_nTorpedoesOnTargetSeen != m_nTorpedoesOnTarget) {
+        m_nTorpedoesOnTargetSeen = m_nTorpedoesOnTarget;
         return true;
     }
     return false;
@@ -1334,7 +1334,7 @@ bool CGameInfo::UpdateEnemyContacts()
 // FUNCTION: SH3 0x004e1d70
 bool CGameInfo::Get1fea8c()
 {
-    return m_1fea8c;
+    return m_bPlayerDetected;
 }
 // True if a sensor-reported enemy contact that is not removed is in the list.
 // FUNCTION: SH3 0x004e1d80
@@ -1438,14 +1438,14 @@ void CGameInfo::GetHullMessage(int *out, int a, int b, int)
 {
     int k = (a == 2 && b == 1) ? 4 : b + a * 2;
     *out = k + 0x16;
-    if (m_1fea68 == 0) {
+    if (m_nTorpedoesRunning == 0) {
         m_unreportedHits = 0;
-        m_1fea6c = 0;
-        m_1fea78 = 0;
+        m_nTorpedoesOnTarget = 0;
+        m_nTorpedoesOnTargetSeen = 0;
         return;
     }
     m_unreportedHits--;
-    m_1fea78 = m_1fea6c;
+    m_nTorpedoesOnTargetSeen = m_nTorpedoesOnTarget;
 }
 // Periscope depth: the boat's m_74 depth value + m_94 above -1.2.
 // FUNCTION: SH3 0x004e21d0
@@ -1701,10 +1701,10 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
         for (wi = 0; wi < n; wi++) {
             CPlatform *pl = sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameWarShips[w][wi]);
             if (pl) {
-                renown += m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_fRenown;
+                renown += m_sideRenown[m_patrols[career][patrol].m_warShipsSide[w][wi]] * pl->m_fRenown;
                 m_patrols[career][patrol].m_warshipTonnageSunk += pl->m_fDisplacement;
-                if (m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_fRenown > 0)
-                    m_careers[career][patrol].m_experience += m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_fRenown;
+                if (m_sideRenown[m_patrols[career][patrol].m_warShipsSide[w][wi]] * pl->m_fRenown > 0)
+                    m_careers[career][patrol].m_experience += m_sideRenown[m_patrols[career][patrol].m_warShipsSide[w][wi]] * pl->m_fRenown;
             }
         }
     }
@@ -2213,7 +2213,7 @@ void CGameInfo::LoadCareer(int idx, int mode)
     char crewFile[1024];
     int career = m_curCareer;
     CheckIndex(career, idx, "LoadCareer");
-    m_1d9cf7 = false;
+    m_bAnimateCalendar = false;
     ReInitPatrolsFile(0);
     ReInitCareerFile(0);
     int i;
@@ -2438,7 +2438,7 @@ void CGameInfo::SetDatesForCareer(int idx, int)
     char file[1024];
     int career = m_curCareer;
     CheckIndex(career, idx, "SetDatesForCareer");
-    m_1d9cf7 = 0;
+    m_bAnimateCalendar = 0;
     ReInitPatrolsFile(0);
     ReInitCareerFile(0);
     int nPatrols = idx + 1;
@@ -3024,7 +3024,7 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
         for (i = 0; i < 14; i++) {
             for (j = 0; j < STAB_SEL(StabClamp(warSunk[i], 0, 20), warSunk[i]); j++) {   // SIM-214
                 sprintf(key, "WarShipsSide%d_%d", i, j);
-                m_patrols[career][idx].m_0c0[i][j] = g_patrolsIni.GetPrivateProfileInt(section, key, 0);
+                m_patrols[career][idx].m_warShipsSide[i][j] = g_patrolsIni.GetPrivateProfileInt(section, key, 0);
                 sprintf(key, "ClassNameWarShips%d_%d", i, j);
                 g_patrolsIni.GetPrivateProfileString(section, key, "", m_patrols[career][idx].m_classNameWarShips[i][j], 0x1d);
             }
@@ -3885,7 +3885,7 @@ void CGameInfo::Init()
             for (int i = 0; i < 14; i++) {
                 for (int j = 0; j < STAB_SEL(StabClamp(warships[i], 0, 20), warships[i]); j++) {   // SIM-214
                     sprintf(key, "WarShipsSide%d_%d", i, j);
-                    m_patrols[career][n].m_0c0[i][j] = g_patrolsIni.GetPrivateProfileInt(sec, key, 0);
+                    m_patrols[career][n].m_warShipsSide[i][j] = g_patrolsIni.GetPrivateProfileInt(sec, key, 0);
                     sprintf(key, "ClassNameWarShips%d_%d", i, j);
                     g_patrolsIni.GetPrivateProfileString(sec, key, "", m_patrols[career][n].m_classNameWarShips[i][j], 0x1d);
                 }
@@ -4916,15 +4916,15 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
     }
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
-    if (hullDamaged != m_1feacb)
-        WatchReport(this, sim, 0x253, 0, 6, date, time, hullDamaged, &m_1feacb, false);
+    if (hullDamaged != m_bHullDamaged)
+        WatchReport(this, sim, 0x253, 0, 6, date, time, hullDamaged, &m_bHullDamaged, false);
     if (nWorse) {
-        if (nWorse > m_1fea90)
-            WatchReport(this, sim, 0x25c, 0, 2, date, time, nWorse, &m_1fea90, false);
+        if (nWorse > m_nDamageReported)
+            WatchReport(this, sim, 0x25c, 0, 2, date, time, nWorse, &m_nDamageReported, false);
         if (nWorse > 0)
             return 1;
     } else
-        m_1fea90 = 0;
+        m_nDamageReported = 0;
     return nDamaged > 0 ? 2 : 0;
 }
 
@@ -4969,23 +4969,23 @@ void CGameInfo::CheckDamageReports(int kind, int side, CGameSim *sim, bool flag)
         else if (PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f) {
             if (m_shipClose)
                 DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
-            else if (m_1fead3)
+            else if (m_collisionCourse)
                 DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
-            else if (m_1fea94)
+            else if (m_bPinged)
                 DatedCrewReport(this, sim, 0x256, 4, 2, date, time);
             else if (flag)
                 DatedCrewReport(this, sim, 0x259, 2, 9, date, time);
-        } else if (m_1fea94)
+        } else if (m_bPinged)
             DatedCrewReport(this, sim, 0x256, 4, 2, date, time);
         else if (flag)
             DatedCrewReport(this, sim, 0x259, 2, 9, date, time);
     } else if (m_shipClose)
         DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
-    else if (m_1fead3)
+    else if (m_collisionCourse)
         DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
-    else if (m_1feab4)
+    else if (m_bMayBeDetected)
         DatedCrewReport(this, sim, 0x254, 2, 0xa, date, time);
-    else if (m_1feab5 && flag) {
+    else if (m_bEngaged && flag) {
         if (kind == 1)
             DatedCrewReport(this, sim, 0x257, 4, 3, date, time);
         else if (kind == 2)
@@ -5018,17 +5018,17 @@ void CGameInfo::CheckHullReports(int side, CGameSim *sim, bool flag)
         if (PlayerUnit(sim)->geometry->bboxMin[1] + PlayerUnit(sim)->world.t[1] > -1.2f) {
             if (m_shipClose) {
                 DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
-            } else if (m_1fead3) {
+            } else if (m_collisionCourse) {
                 DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
-            } else if (m_1fea9c) {
+            } else if (m_nDepthChargesAtPlayer) {
                 CP_DATED_REPORT_25B(this, sim, 0x25b, 4, 0, date, time);   // (community-patch build: stiebler.air_torpedo_fido)
             }
-        } else if (m_1fea9c) {
+        } else if (m_nDepthChargesAtPlayer) {
             CP_DATED_REPORT_25B(this, sim, 0x25b, 4, 0, date, time);       // (both: one call site in sh3.exe)
         }
     } else if (m_shipClose) {
         DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
-    } else if (m_1fead3) {
+    } else if (m_collisionCourse) {
         DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
     } else if (flag) {
         DatedCrewReport(this, sim, 0x25a, 2, 8, date, time);
@@ -5056,17 +5056,17 @@ void CGameInfo::UpdateMonitoring(int *msg, CGameSim *sim, bool damage, int a3, i
     dmgB = 0;
     type = 0;
     CheckContactsInRange(sim, side); CP_FIDO_AFTER_CONTACTS()   // (community-patch build: stiebler.air_torpedo_fido)
-    if (m_1fea8c) {
-        if (m_1fea98 > 0) {
+    if (m_bPlayerDetected) {
+        if (m_nShotsAtPlayer > 0) {
             if (*msg < 0x3e || *msg > 0x42)
                 CheckHullReports(side, sim, true);
             *msg = 0x3e + ReportVariant(a3, side);
         } else {
-            int kind = m_1fead0 ? 1 : (m_1fead1 ? 2 : 0);
-            if (*msg < 0x39 || (*msg > 0x3d && m_1fead5))
-                CP_FIDO_KIND(kind) CheckDamageReports(kind, side, sim, m_1fead5);   // (community-patch build: stiebler.air_torpedo_fido)
-            else if (side && m_1fea94 && !m_1fea80)
-                CP_FIDO_KIND(kind) CheckDamageReports(kind, side, sim, m_1fead5);   // (both calls: one call site in sh3.exe)
+            int kind = m_bDetectedByShip ? 1 : (m_bDetectedByAircraft ? 2 : 0);
+            if (*msg < 0x39 || (*msg > 0x3d && m_bShipDetectsNow))
+                CP_FIDO_KIND(kind) CheckDamageReports(kind, side, sim, m_bShipDetectsNow);   // (community-patch build: stiebler.air_torpedo_fido)
+            else if (side && m_bPinged && !m_bPingedLastTick)
+                CP_FIDO_KIND(kind) CheckDamageReports(kind, side, sim, m_bShipDetectsNow);   // (both calls: one call site in sh3.exe)
             *msg = 0x39 + ReportVariant(a3, side);
         }
     } else if (!HasUnseenEnemyContacts()) {
@@ -5081,12 +5081,12 @@ void CGameInfo::UpdateMonitoring(int *msg, CGameSim *sim, bool damage, int a3, i
             if (!TakeAlarmFlags()) {
                 if (damage) {
                     if (*msg < 0x39 || *msg > 0x3d)
-                        CheckDamageReports(type, side, sim, m_1fead5);
-                    else if (side && m_1fea94 && !m_1fea80)
-                        CheckDamageReports(type, side, sim, m_1fead5);
+                        CheckDamageReports(type, side, sim, m_bShipDetectsNow);
+                    else if (side && m_bPinged && !m_bPingedLastTick)
+                        CheckDamageReports(type, side, sim, m_bShipDetectsNow);
                     base = 0x39;
                 } else
-                    base = m_1fead1 && side ? 4 : 7;
+                    base = m_bDetectedByAircraft && side ? 4 : 7;
                 *msg = base + ReportVariant(a3, side);
             } else
                 *msg = 0xc + ReportVariant(a3, side);
@@ -5098,12 +5098,12 @@ void CGameInfo::UpdateMonitoring(int *msg, CGameSim *sim, bool damage, int a3, i
                     CheckDamageReports(type, side, sim, false);
                 base = 0x39;
             } else
-                base = m_1fead1 && side ? 4 : 7;
+                base = m_bDetectedByAircraft && side ? 4 : 7;
             *msg = base + ReportVariant(a3, side);
         }
     }
-    m_1fea98 = 0;
-    m_1fea9c = 0;
+    m_nShotsAtPlayer = 0;
+    m_nDepthChargesAtPlayer = 0;
     m_bLaunchRequest = false;
     m_bTorpedoFired = false;
 }
@@ -5141,9 +5141,9 @@ void CGameInfo::UpdateExamScore(CGameSim *sim, bool ships)
 // FUNCTION: SH3 0x004fa9f0
 void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
 {
-    float &timer = *(float *)&m_1feac0;
+    float &timer = *(float *)&m_reportTimer;
     if (!m_reportFlagsFound) {
-        void *p = m_1da368->Get(0x226e57a4);
+        void *p = m_pDefaultLib->Get(0x226e57a4);
         if (p)
             p = (void *)((sRefTarget *)p)->Message(0x7dbc4114, 0, 0);   // the report flags (camera/CameraBehavior/ReportCamera.h REPORTFLAGS_ID)
         m_reportFlags = (char *)p;
@@ -5173,7 +5173,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     timer += dt;
     if (timer < 10.0f) {
         if (timer < 10.0f - dt)
-            m_1fead5 = false;
+            m_bShipDetectsNow = false;
         return;
     }
     timer = 0;
@@ -5188,7 +5188,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
         UpdateCareerDate();
     }
     int atSurface;
-    if (sim->m_gameInfo->m_1da484 || PlayerUnit(sim)->geometry->bboxMax[1] + PlayerUnit(sim)->world.t[1] > 0.1f)
+    if (sim->m_gameInfo->m_bSurfaced || PlayerUnit(sim)->geometry->bboxMax[1] + PlayerUnit(sim)->world.t[1] > 0.1f)
         atSurface = 0;
     else
         atSurface = 1;
@@ -5207,7 +5207,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
         *state = 0x52;
         return;
     }
-    if ((g_gameMode == 0 || g_gameMode == 6) && !m_1feaca && sim->m_units->m_bObjectivesDone && !atSurface && !m_1fea8c)
+    if ((g_gameMode == 0 || g_gameMode == 6) && !m_bContinueAfterFinal && sim->m_units->m_bObjectivesDone && !atSurface && !m_bPlayerDetected)
         *state = 0x4d;
     if (m_unreportedHits > 0)   // priority: hits on the enemy, new enemy contacts, then the per-state monitoring below
         GetHullMessage(state, damage, atSurface, (int)sim);
@@ -5246,9 +5246,9 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
         case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
             if (!HasUnseenEnemyContacts())
                 *state = damage + 1;
-            else if (m_1fea6c > 0)
+            else if (m_nTorpedoesOnTarget > 0)
                 *state = 0x11 + ReportVariant(damage, atSurface);
-            else if (m_1fea68 > 0) {
+            else if (m_nTorpedoesRunning > 0) {
                 if (!HullChanged())
                     *state = 0x11 + ReportVariant(damage, atSurface);
             } else {
@@ -5261,7 +5261,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
             break;
         case 0x16: case 0x17: case 0x18: case 0x19: case 0x1a:
         case 0x1b: case 0x1c: case 0x1d: case 0x1e: case 0x1f:
-            if (m_1fea68 > 0 && HasUnseenEnemyContacts())
+            if (m_nTorpedoesRunning > 0 && HasUnseenEnemyContacts())
                 *state = 0x11 + ReportVariant(damage, atSurface);
             else
                 UpdateMonitoring(state, sim, false, damage, atSurface, false, true, 0);
@@ -5272,16 +5272,16 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
             break;
         }
     }
-    m_1fea8c = false;
-    m_1fead5 = false;
-    m_1fea80 = m_1fea94;
-    m_1fea94 = false;
-    m_1feab4 = false;
-    m_1feab5 = false;
-    m_1fead0 = false;
-    m_1fead1 = false;
+    m_bPlayerDetected = false;
+    m_bShipDetectsNow = false;
+    m_bPingedLastTick = m_bPinged;
+    m_bPinged = false;
+    m_bMayBeDetected = false;
+    m_bEngaged = false;
+    m_bDetectedByShip = false;
+    m_bDetectedByAircraft = false;
     m_warshipClose = false;
-    m_1fead3 = false;
+    m_collisionCourse = false;
     m_shipClose = false;
 }
 inline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bool *pFlag,
@@ -5479,10 +5479,10 @@ void CGameInfo::CheckDepthReports(CGameSim *sim, float)
     m_atPeriscopeDepth && m_atPeriscopeDepth != m_periscopeDepthReported ? CrewReport(sim, 0x202, 0, m_atPeriscopeDepth, &m_periscopeDepthReported, 7, true)
         : (void)0;
     m_periscopeDepthReported = m_atPeriscopeDepth;
-    m_1feacf = p->geometry->bboxMax[1] + p->world.t[1] < -17.0f;
-    m_1feacf && m_1feacf != m_1feace ? CrewReport(sim, 0x203, 0, m_1feacf, &m_1feace, 8, true)
+    m_tooDeep = p->geometry->bboxMax[1] + p->world.t[1] < -17.0f;
+    m_tooDeep && m_tooDeep != m_tooDeepReported ? CrewReport(sim, 0x203, 0, m_tooDeep, &m_tooDeepReported, 8, true)
         : (void)0;
-    m_1feace = m_1feacf;
+    m_tooDeepReported = m_tooDeep;
 }
 
 // The MessageNet stream helpers as this TU sees them (inline in the MessageNet headers):
@@ -5531,10 +5531,10 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
         s->SerializeByte(&m_flags1da43c[22 + i]);
     for (i = 0; i < 6; i++)
         s->SerializeByte(&m_reported[i]);
-    s->SerializeByte(&m_1da484);
+    s->SerializeByte(&m_bSurfaced);
     s->SerializeInt(&m_reportState);
     s->SerializeByte(&m_bSilentRunning);
-    s->SerializeFloat(&m_1fea60);
+    s->SerializeFloat(&m_oxygenUsed);
     s->SerializeFloat(&g_lastHull);
     s->SerializeFloat(&m_hull);
     for (i = 0; i < 44; i++)
@@ -5542,31 +5542,31 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     for (i = 0; i < 11; i++)
         s->SerializeFloat(&g_gaugeRecord[i]);
 
-    s->SerializeInt(&m_1fea80);
+    s->SerializeInt(&m_bPingedLastTick);
     s->SerializeInt(&m_1fea84);
     s->SerializeInt(&m_enemyContacts);
-    s->SerializeInt(&m_1fea90);
-    s->SerializeInt(&m_1fea78);
-    s->SerializeByte(&m_1feacb);
+    s->SerializeInt(&m_nDamageReported);
+    s->SerializeInt(&m_nTorpedoesOnTargetSeen);
+    s->SerializeByte(&m_bHullDamaged);
     s->SerializeByte(&m_periscopeDepthReported);
-    s->SerializeByte(&m_1feace);
+    s->SerializeByte(&m_tooDeepReported);
     s->SerializeByte(&m_torpedoFiredLatch);
     s->SerializeByte(&m_launchRequestLatch);
-    s->SerializeInt(&m_1fea6c);
+    s->SerializeInt(&m_nTorpedoesOnTarget);
     s->SerializeByte(&m_bLaunchRequest);
-    s->SerializeInt(&m_1fea7c);
-    s->SerializeInt(&m_1fea98);
-    s->SerializeInt(&m_1fea9c);
-    s->SerializeByte(&m_1feab5);
-    s->SerializeByte(&m_1fead5);
-    s->SerializeByte(&m_1feab4);
-    s->SerializeByte(&m_1fea8c);
-    s->SerializeByte(&m_1fea94);
+    s->SerializeInt(&m_nPlayerShells);
+    s->SerializeInt(&m_nShotsAtPlayer);
+    s->SerializeInt(&m_nDepthChargesAtPlayer);
+    s->SerializeByte(&m_bEngaged);
+    s->SerializeByte(&m_bShipDetectsNow);
+    s->SerializeByte(&m_bMayBeDetected);
+    s->SerializeByte(&m_bPlayerDetected);
+    s->SerializeByte(&m_bPinged);
     { int was = m_patrolHits; s->SerializeInt(&m_patrolHits); if (m_patrolHits != was) s_stabHitBase = m_patrolHits; }   // A3-G1-17: a read (a loaded save) that changed the counter: the barracks counts from here
     s->SerializeInt(&m_unreportedHits);
-    s->SerializeByte(&m_1feaca);
-    s->SerializeByte(&m_1fead0);
-    s->SerializeByte(&m_1fead1);
+    s->SerializeByte(&m_bContinueAfterFinal);
+    s->SerializeByte(&m_bDetectedByShip);
+    s->SerializeByte(&m_bDetectedByAircraft);
     s->SerializeInt(&g_startYear);
     s->SerializeInt(&g_CampaignMode); STAB_DO(if ((unsigned)g_CampaignMode > 3) g_CampaignMode = 0)   // SIM-211: m_comps[4]
     s->SerializeInt(&g_subVersion);

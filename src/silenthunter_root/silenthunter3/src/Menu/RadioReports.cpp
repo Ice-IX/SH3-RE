@@ -448,7 +448,7 @@ bool CRadioReports::HasPendingReport()
 {
     CGameSim* sim = GameSim();
     bool bad = true;
-    if (sim->m_gameInfo->m_1da484 && sim->m_gameInfo->IsCrewSlotFilled(3)
+    if (sim->m_gameInfo->m_bSurfaced && sim->m_gameInfo->IsCrewSlotFilled(3)
         && !(g_gaugeRecord2[2] >= 0.6f))
         bad = g_gaugeRecord2[5] >= 0.6f;
     if (bad)

@@ -39,11 +39,11 @@ public:
     char m_patrolLines[100][0x100]; // +0x118  list texts: the patrol records
     char m_curLines[100][0x100];    // +0x6518  the patrol in progress (Patrols_0.cfg)
     char m_saveLines[100][50][0x100];   // +0xc918  the saves of each patrol
-    MenuButton* m_145118;           // +0x145118  0x17000005
+    MenuButton* m_loadSaveButton;   // +0x145118  0x17000005 loads the selected save (Message)
     char m_infoText[0x1400];        // +0x14511c
     MenuItem* m_info;               // +0x14651c  0x1700000c
-    MenuControl* m_146520;          // +0x146520  0x17000007
-    MenuControl* m_146524;          // +0x146524  0x17000001
+    MenuControl* m_awardsButton;    // +0x146520  0x17000007 -> "Page Awards" (0x12000000)
+    MenuControl* m_logButton;       // +0x146524  0x17000001 -> the patrol log (0x35000000)
     MenuButton* m_load;             // +0x146528  0x17000002
     CReplayList m_entries;          // +0x14652c
     MenuItem* m_date;               // +0x146534  0x17000003

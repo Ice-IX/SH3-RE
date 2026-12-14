@@ -128,7 +128,7 @@ bool BarracksOxygenTick(float* air, int mode, int crew)
 }
 
 // The surfaced / air-unlimited branch (cave 0x633414): the renewable air is restored, the bottled air used
-// (career m_1fea60) stays (H.sie: the bottles are not refilled during the patrol).
+// (career m_oxygenUsed) stays (H.sie: the bottles are not refilled during the patrol).
 bool BarracksOxygenSurfaced()
 {
     if (!g_cp.hsie.oxygenSupply)

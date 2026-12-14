@@ -184,7 +184,7 @@ CListBinder::CListBinder(MenuHorizListBox* list, const int* strIDs, int count, c
     Assign(list, 0, 0);
     Reset();
     list->SetType(0, 0);
-    list->m_160 = true;
+    list->m_wrap = true;
     list->Clear();
     for (int i = 0; i < count; i++)
         list->AddItemID(strIDs[i]);

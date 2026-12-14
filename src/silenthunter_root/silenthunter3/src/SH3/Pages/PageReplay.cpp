@@ -36,11 +36,11 @@ void CPageReplay::SaveScrollOrigin()
     m_backHighlight->m_state = 0;
     m_110 = FindByID(0x1b000008, NULL, false);
     m_play = (MenuButton*)FindByID(0x1b000002, NULL, false);
-    m_play->m_124 = 13;
+    m_play->m_hotKey = 13;
     m_listBox = (MenuListBox*)FindByID(0x1b000004, NULL, false);
     m_listBox->m_state = 0;
     m_delete = (MenuButton*)FindByID(0x1b000001, NULL, false);
-    m_delete->m_124 = 13;
+    m_delete->m_hotKey = 13;
     LinkMenuItemsH(3, true, m_play, m_delete, m_backButton);
     MenuGroup::SaveScrollOrigin();
 }

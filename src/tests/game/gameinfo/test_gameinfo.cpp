@@ -29,20 +29,20 @@ static void TestClassify(CGameInfo *gi)
 static void TestHullMessage(CGameInfo *gi)
 {
     int out = 0;
-    gi->m_1fea68 = 0;
-    gi->m_1fea6c = 5;
+    gi->m_nTorpedoesRunning = 0;
+    gi->m_nTorpedoesOnTarget = 5;
     gi->GetHullMessage(&out, 2, 1, 0);
     CHECK(out == 4 + 0x16);
-    CHECK(gi->m_1fea6c == 0 && gi->m_unreportedHits == 0 && gi->m_1fea78 == 0);
-    gi->m_1fea68 = 1;
-    gi->m_1fea6c = 7;
+    CHECK(gi->m_nTorpedoesOnTarget == 0 && gi->m_unreportedHits == 0 && gi->m_nTorpedoesOnTargetSeen == 0);
+    gi->m_nTorpedoesRunning = 1;
+    gi->m_nTorpedoesOnTarget = 7;
     gi->m_unreportedHits = 3;
     gi->GetHullMessage(&out, 1, 2, 0);
     CHECK(out == 2 + 2 + 0x16);
-    CHECK(gi->m_unreportedHits == 2 && gi->m_1fea78 == 7);
+    CHECK(gi->m_unreportedHits == 2 && gi->m_nTorpedoesOnTargetSeen == 7);
     CHECK(!gi->HullChanged());
-    gi->m_1fea6c = 8;
-    CHECK(gi->HullChanged() && gi->m_1fea78 == 8);
+    gi->m_nTorpedoesOnTarget = 8;
+    CHECK(gi->HullChanged() && gi->m_nTorpedoesOnTargetSeen == 8);
 }
 
 static void TestPopEarliest(CGameInfo *gi)

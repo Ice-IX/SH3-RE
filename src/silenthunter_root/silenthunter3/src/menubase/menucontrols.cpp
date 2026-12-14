@@ -1346,7 +1346,7 @@ void MenuScrollText::Draw(void* camera)
         aw = 0;
         ah = 0;
     }
-    if (m_124) {
+    if (m_noArrows) {
         aw = 0;
         ah = 0;
     }
@@ -1361,7 +1361,7 @@ void MenuScrollText::Draw(void* camera)
     CFont* font = m_font;
     if (font) {
         if (m_openLen == 0) {
-            if (!m_114)
+            if (!m_autoScroll)
                 font->Render(cam, (float)m_lineSpacing + x, y - (float)m_lineSpacing,
                                                      (m_w - aw) - (float)m_lineSpacing,
                                                      m_h - (float)(m_lineSpacing * 2), m_text,
@@ -1385,9 +1385,9 @@ void MenuScrollText::Draw(void* camera)
                                                  1.0f, 1.0f, 0, &m_textLine, &m_numLines, m_firstLine);
         }
     }
-    if (m_openLen == 0 && !m_114 && !m_124) {
+    if (m_openLen == 0 && !m_autoScroll && !m_noArrows) {
         if (m_firstLine < m_textLine - m_numLines) {
-            if (m_131)
+            if (m_downPressed)
                 cam->BeginDrawPrimitive(m_barMats[3], 4, false);   // down arrow, pressed
             else
                 cam->BeginDrawPrimitive(m_barMats[2], 4, false);
@@ -1396,7 +1396,7 @@ void MenuScrollText::Draw(void* camera)
             cam->EndDrawPrimitive();
         }
         if (m_firstLine > 0) {
-            if (m_130)
+            if (m_upPressed)
                 cam->BeginDrawPrimitive(m_barMats[1], 4, false);   // up arrow, pressed
             else
                 cam->BeginDrawPrimitive(m_barMats[0], 4, false);
@@ -1422,13 +1422,13 @@ void MenuScrollText::Action(float dt)
     }
     // auto-scroll: one line every 2 seconds, back to the top after 5 steps
     m_autoScrollTimer += dt;
-    if (m_114 && m_autoScrollTimer >= 2.0f) {
-        m_131 = true;
+    if (m_autoScroll && m_autoScrollTimer >= 2.0f) {
+        m_downPressed = true;
         if (m_firstLine < m_textLine - m_numLines)
             m_firstLine++;
-        if (++m_11c == 5) {
+        if (++m_autoScrollSteps == 5) {
             m_firstLine = 0;
-            m_11c = 0;
+            m_autoScrollSteps = 0;
         }
         m_autoScrollTimer = 0;
     }
@@ -1461,13 +1461,13 @@ void MenuScrollText::Action(float dt)
             if (MenuLClicked()) {
                 switch (hit) {
                 case 1:
-                    m_130 = true;
+                    m_upPressed = true;
                     if (m_firstLine > 0)
                         m_firstLine--;
                     m_parent->Message(0xaaaa0025, ID[0], 0);
                     break;
                 case 2:
-                    m_131 = true;
+                    m_downPressed = true;
                     if (m_firstLine < m_textLine - m_numLines)
                         m_firstLine++;
                     m_parent->Message(0xaaaa0024, ID[0], 0);
@@ -1477,10 +1477,10 @@ void MenuScrollText::Action(float dt)
             } else if (MenuLReleased()) {
                 switch (hit) {
                 case 1:
-                    m_130 = false;
+                    m_upPressed = false;
                     break;
                 case 2:
-                    m_131 = false;
+                    m_downPressed = false;
                     break;
                 }
                 g_MenuInputCaptured_g3 = true;
@@ -1495,8 +1495,8 @@ void MenuScrollText::Refresh()
 {
     m_focusable = 2;
     m_firstLine = 0;
-    m_130 = false;
-    m_131 = false;
+    m_upPressed = false;
+    m_downPressed = false;
 }
 
 // FUNCTION: SH3 0x004d0010
@@ -1513,7 +1513,7 @@ void MenuButton::Draw(void* cam)
     }
     if (g_MenuFocus_p3 == this && m_focusable == 1 && m_state == 1)
         m_focusable = 2;
-    int frame = m_138 == -1 ? m_focusable : m_138;
+    int frame = m_fixedFrame == -1 ? m_focusable : m_fixedFrame;
     DrawMenuBitmap((sCamera*)cam, m_mats[frame], m_frame, x, y, m_w, m_h,
                    m_tint[0], m_tint[1], m_tint[2], m_tint[3] * m_alpha, 0, 0, m_uv[frame], 0);
     if (m_font && m_text) {
@@ -1539,12 +1539,12 @@ void MenuButton::Action(float dt)
     if (g_MenuFocus_p3 == this && m_focusable == 1 && m_state == 1)
         m_focusable = 2;
     // hot key
-    if (m_124 && g_MenuInput.m_pressed[m_124] && g_MenuFocus_p3 == this) {
-        g_MenuInput.ClearPressed(m_124);
+    if (m_hotKey && g_MenuInput.m_pressed[m_hotKey] && g_MenuFocus_p3 == this) {
+        g_MenuInput.ClearPressed(m_hotKey);
         Press();
     }
-    if (m_124 && g_MenuInput.m_released[m_124] && g_MenuFocus_p3 == this) {
-        g_MenuInput.ClearReleased(m_124);
+    if (m_hotKey && g_MenuInput.m_released[m_hotKey] && g_MenuFocus_p3 == this) {
+        g_MenuInput.ClearReleased(m_hotKey);
         m_focusable = 2;
         m_parent->Message(0xaaaa0004, ID[0], 0);
     }
@@ -1623,12 +1623,12 @@ MenuScrollText::MenuScrollText(MenuItem* parent, const char* name, unsigned int 
     m_numLines = 0;
     m_openTime = 0;
     m_openLen = 0;
-    m_130 = false;
-    m_131 = false;
-    m_114 = false;
+    m_upPressed = false;
+    m_downPressed = false;
+    m_autoScroll = false;
     m_autoScrollTimer = 0;
-    m_11c = 0;
-    m_124 = false;
+    m_autoScrollSteps = 0;
+    m_noArrows = false;
     m_textLine = -1;
     m_lineSpacing = 10;
     m_focusable = 1;
@@ -1664,12 +1664,12 @@ MenuScrollText::MenuScrollText(MenuScrollText& src, MenuItem* parent)
     m_frame = src.m_frame;
     m_openTime = src.m_openTime;
     m_openLen = src.m_openLen;
-    m_130 = false;
-    m_131 = false;
-    m_114 = false;
+    m_upPressed = false;
+    m_downPressed = false;
+    m_autoScroll = false;
     m_autoScrollTimer = 0;
-    m_11c = 0;
-    m_124 = false;
+    m_autoScrollSteps = 0;
+    m_noArrows = false;
 }
 
 // FUNCTION: SH3 0x004d5010
@@ -1687,9 +1687,9 @@ MenuButton::MenuButton(MenuItem* parent, const char* name, unsigned int id, int 
     m_focusable = focusable;
     m_sounds[0] = 0xb0b0b0ff;
     m_sounds[1] = 0xff;
-    m_124 = p5;
+    m_hotKey = p5;
     m_frame = drawMode;
-    m_138 = -1;
+    m_fixedFrame = -1;
 }
 
 // FUNCTION: SH3 0x004d50e0
@@ -1708,9 +1708,9 @@ MenuButton::MenuButton(MenuButton& src, MenuItem* parent)
         m_sounds[i] = src.m_sounds[i];
     }
     m_focusable = src.m_focusable;
-    m_124 = src.m_124;
+    m_hotKey = src.m_hotKey;
     m_frame = src.m_frame;
-    m_138 = src.m_138;
+    m_fixedFrame = src.m_fixedFrame;
 }
 
 // FUNCTION: SH3 0x004d5250
@@ -1733,7 +1733,7 @@ MenuCheckBox::MenuCheckBox(MenuItem* parent, const char* name, unsigned int id, 
     m_104 = 0;
     m_108 = 0;
     m_frame = drawMode;
-    m_130 = p7;
+    m_checkGroup = p7;
     m_134 = p8;
 }
 
@@ -1760,7 +1760,7 @@ MenuCheckBox::MenuCheckBox(MenuCheckBox& src, MenuItem* parent)
     m_104 = src.m_104;
     m_108 = src.m_108;
     m_frame = src.m_frame;
-    m_130 = src.m_130;
+    m_checkGroup = src.m_checkGroup;
     m_134 = src.m_134;
 }
 
@@ -1922,10 +1922,10 @@ void MenuCheckBox::Action(float dt)
         if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this) && g_MenuInput.HasEvent(3)) {
             m_checked = !m_checked;
             if (!m_108 && m_checked) {
-                // check boxes of the same group (m_130) behave like radio buttons
+                // check boxes of the same group (m_checkGroup) behave like radio buttons
                 for (MenuCheckBox* c = (MenuCheckBox*)((sRuntimeInstance*)m_parent->m_children)->FindByID(0, MCID_CHECK_BOX, 0);
                      c; c = (MenuCheckBox*)((sRuntimeInstance*)c->next)->FindByID(0, MCID_CHECK_BOX, 0)) {
-                    if (c != this && c->m_checked && c->m_130 == m_130) {
+                    if (c != this && c->m_checked && c->m_checkGroup == m_checkGroup) {
                         c->m_checked = false;
                         c->m_focusable = 1;
                     }
@@ -2151,7 +2151,7 @@ MenuEditBox::MenuEditBox(MenuItem* parent, const char* name, unsigned int id, in
     m_text = (char*)EngAlloc(maxLen + 1, __FILE__, __LINE__);
     *m_text = 0;
     m_cursor = 0;
-    m_charset = p6; m_110 = p7; m_111 = false;
+    m_charset = p6; m_110 = p7; m_password = false;
     m_frame = 3;
 }
 
@@ -2170,7 +2170,7 @@ MenuEditBox::MenuEditBox(MenuEditBox& src, MenuItem* parent)
     m_cursor = 0;
     m_charset = src.m_charset;
     m_110 = src.m_110;
-    m_111 = false;
+    m_password = false;
     m_frame = src.m_frame;
 }
 
@@ -2253,7 +2253,7 @@ void MenuEditBox::Draw(void* cam)      // box, text ('*' for passwords) and care
     GetAbsPos(&x, &y);
     float a = m_tint[3] * m_alpha;
     char* saved = 0;                // the real text while a password is drawn as '*'
-    if (m_111 && m_text) {
+    if (m_password && m_text) {
 
         saved = (char*)EngAlloc(strlen(m_text) + 1, __FILE__, __LINE__);
         strcpy(saved, m_text);
@@ -2453,14 +2453,14 @@ MenuListBox::MenuListBox(MenuItem* parent, const char* name, unsigned int id, in
         }
     }
     m_sel = 0;
-    m_114 = 0;
+    m_prevSel = 0;
     m_top = 0;
     m_numItems = 0;
     m_animTime = 0;
     m_animLen = 0;
     m_scrambleState = 0;
-    m_159 = false;
-    m_15a = false;
+    m_prevPressed = false;
+    m_nextPressed = false;
     m_130 = 0;
     m_12c = 0;
     m_holdTime = 0;
@@ -2500,7 +2500,7 @@ MenuListBox::MenuListBox(MenuListBox& src, MenuItem* parent)
     }
     m_focusable = src.m_focusable;
     m_sel = src.m_sel;
-    m_114 = src.m_114;
+    m_prevSel = src.m_prevSel;
     m_top = src.m_top;
     m_numItems = src.m_numItems;
     m_border = src.m_border;
@@ -2509,8 +2509,8 @@ MenuListBox::MenuListBox(MenuListBox& src, MenuItem* parent)
     m_animTime = 0;
     m_animLen = src.m_animLen;
     m_scrambleState = src.m_scrambleState;
-    m_159 = false;
-    m_15a = false;
+    m_prevPressed = false;
+    m_nextPressed = false;
     m_130 = src.m_130;
     m_12c = src.m_12c;
     m_holdTime = 0;
@@ -2719,7 +2719,7 @@ void MenuListBox::Clear()
         }
     }
     m_sel = 0;
-    m_114 = 0;
+    m_prevSel = 0;
     m_top = 0;
     m_numItems = 0;
 }
@@ -2743,8 +2743,8 @@ void MenuListBox::Draw(void* camera)
         GetAbsPos(&x, &y);
         if (m_focusable == 2 && g_MenuFocus_p3 != this && m_state == 1) {
             m_focusable = 1;
-            m_159 = false;
-            m_15a = false;
+            m_prevPressed = false;
+            m_nextPressed = false;
         }
         float a = m_tint[3] * m_alpha;
         DrawMenuBitmap(cam, m_mats0[m_focusable], m_frame, x, y, m_w, m_h, m_tint[0], m_tint[1],
@@ -2779,8 +2779,8 @@ void MenuListBox::Draw(void* camera)
                     int c;
                     if (!m_focusable)
                         c = 0;
-                    else if ((float)m_134 >= left && (float)m_134 <= left + itemW
-                             && (float)m_138 >= rowY - itemH && (float)m_138 <= rowY)
+                    else if ((float)m_clickX >= left && (float)m_clickX <= left + itemW
+                             && (float)m_clickY >= rowY - itemH && (float)m_clickY <= rowY)
                         c = 3;
                     else
                         c = 1;
@@ -2790,8 +2790,8 @@ void MenuListBox::Draw(void* camera)
                     int c;
                     if (!m_focusable)
                         c = 0;
-                    else if ((float)m_134 >= left && (float)m_134 <= left + itemW
-                             && (float)m_138 >= rowY - itemH && (float)m_138 <= rowY)
+                    else if ((float)m_clickX >= left && (float)m_clickX <= left + itemW
+                             && (float)m_clickY >= rowY - itemH && (float)m_clickY <= rowY)
                         c = 3;
                     else
                         c = 1;
@@ -2802,11 +2802,11 @@ void MenuListBox::Draw(void* camera)
             }
         }
         if (arrowW != 0 || arrowH != 0) {
-            if (m_15a) cam->BeginDrawPrimitive(m_mats2[3], 4, false); else cam->BeginDrawPrimitive(m_mats2[2], 4, false);
+            if (m_nextPressed) cam->BeginDrawPrimitive(m_mats2[3], 4, false); else cam->BeginDrawPrimitive(m_mats2[2], 4, false);
             cam->DrawBitmap(x + m_w - arrowW, y - m_h + arrowH, arrowW, arrowH, -1.0f,
                             m_tint[0], m_tint[1], m_tint[2], a, 0, 0, 1.0f, 1.0f);
             cam->EndDrawPrimitive();
-            if (m_159) cam->BeginDrawPrimitive(m_mats2[1], 4, false); else cam->BeginDrawPrimitive(m_mats2[0], 4, false);
+            if (m_prevPressed) cam->BeginDrawPrimitive(m_mats2[1], 4, false); else cam->BeginDrawPrimitive(m_mats2[0], 4, false);
             cam->DrawBitmap(x + m_w - arrowW, y, arrowW, arrowH, -1.0f,
                             m_tint[0], m_tint[1], m_tint[2], a, 0, 0, 1.0f, 1.0f);
             cam->EndDrawPrimitive();
@@ -2849,12 +2849,12 @@ void MenuListBox::Action(float dt)
     m_holdTime = dt + m_holdTime;
     if (m_focusable == 2 && g_MenuFocus_p3 != this && m_state == 1) {
         m_focusable = 1;
-        m_159 = false;
-        m_15a = false;
+        m_prevPressed = false;
+        m_nextPressed = false;
     }
     if (g_MenuFocus_p3 != this) {
-        m_138 = 0;
-        m_134 = 0;
+        m_clickY = 0;
+        m_clickX = 0;
     }
     if (m_animLen != 0)
         m_animTime = dt + m_animTime;
@@ -2868,7 +2868,7 @@ void MenuListBox::Action(float dt)
             m_focusable = 2;
         if (g_MenuInput.m_pressed[VK_DOWN]) {
             g_MenuInput.ClearPressed(VK_DOWN);
-            m_15a = true;
+            m_nextPressed = true;
             if (m_sel < m_numItems - 1) {
                 m_sel++;
                 if (m_sel >= m_top + m_visible)
@@ -2878,7 +2878,7 @@ void MenuListBox::Action(float dt)
         }
         if (g_MenuInput.m_pressed[VK_UP]) {
             g_MenuInput.ClearPressed(VK_UP);
-            m_159 = true;
+            m_prevPressed = true;
             if (m_sel > 0) {
                 m_sel--;
                 if (m_top > m_sel)
@@ -2892,11 +2892,11 @@ void MenuListBox::Action(float dt)
             m_parent->Message(0xaaaa0010, ID[0], 0);
         if (g_MenuInput.m_released[VK_DOWN]) {
             g_MenuInput.ClearReleased(VK_DOWN);
-            m_15a = false;
+            m_nextPressed = false;
         }
         if (g_MenuInput.m_released[VK_UP]) {
             g_MenuInput.ClearReleased(VK_UP);
-            m_159 = false;
+            m_prevPressed = false;
         }
         if (g_MenuInput.m_released[VK_PRIOR]) {
             g_MenuInput.ClearReleased(VK_PRIOR);
@@ -2963,23 +2963,23 @@ void MenuListBox::Action(float dt)
                     float mx = (float)g_MenuInput.m_mouseX;
                     if (mx >= left && mx <= left + itemW && (float)g_MenuInput.m_mouseY <= rowY
                         && (float)g_MenuInput.m_mouseY >= rowY - itemH) {
-                        m_134 = g_MenuInput.m_mouseX;
-                        m_138 = g_MenuInput.m_mouseY;
+                        m_clickX = g_MenuInput.m_mouseX;
+                        m_clickY = g_MenuInput.m_mouseY;
                         if (m_158 && sInput::Input->keys[6] != 0)
                             m_parent->Message(0xaaaa0023, ID[0], m_sel);
                         hit = 3;
                         break;
                     }
-                    m_138 = 0;
-                    m_134 = 0;
+                    m_clickY = 0;
+                    m_clickX = 0;
                 }
             }
             if (g_MenuInput.HasEvent(0) || (g_MenuInput.m_lButton && m_holdTime > 0.1f)) {
                 switch (hit) {
                 case 1:
-                    m_159 = true;
+                    m_prevPressed = true;
                     if (m_sel > 0) {
-                        m_114 = m_sel;
+                        m_prevSel = m_sel;
                         m_sel--;
                         if (m_top > m_sel)
                             m_top = m_sel;
@@ -2987,9 +2987,9 @@ void MenuListBox::Action(float dt)
                     }
                     break;
                 case 2:
-                    m_15a = true;
+                    m_nextPressed = true;
                     if (m_sel < m_numItems - 1) {
-                        m_114 = m_sel;
+                        m_prevSel = m_sel;
                         m_sel++;
                         if (m_sel >= m_top + m_visible)
                             m_top = m_sel - m_visible + 1;
@@ -3003,16 +3003,16 @@ void MenuListBox::Action(float dt)
             } else if (g_MenuInput.HasEvent(3)) {
                 switch (hit) {
                 case 1:
-                    m_159 = false;
+                    m_prevPressed = false;
                     break;
                 case 2:
-                    m_15a = false;
+                    m_nextPressed = false;
                     break;
                 case 3:
-                    m_114 = m_sel;
+                    m_prevSel = m_sel;
                     if (i == m_sel) {
-                        m_159 = false;
-                        m_15a = false;
+                        m_prevPressed = false;
+                        m_nextPressed = false;
                         m_focusable = 2;
                         m_parent->Message(0xaaaa000c, ID[0], m_sel);
                     } else {
@@ -3033,8 +3033,8 @@ void MenuListBox::Action(float dt)
 // FUNCTION: SH3 0x004d38e0
 void MenuListBox::Refresh()
 {
-    m_sel = m_114;
-    m_top = m_114;
+    m_sel = m_prevSel;
+    m_top = m_prevSel;
     m_focusable = 2;
     m_parent->Message(0xaaaa000d, ID[0], 0);
 }
@@ -3046,7 +3046,7 @@ MenuHorizListBox::MenuHorizListBox(MenuItem* parent, const char* name, unsigned 
 {
     m_15c = 1;
     m_164 = 0;
-    m_160 = false;
+    m_wrap = false;
 }
 
 // FUNCTION: SH3 0x004d5e30
@@ -3062,7 +3062,7 @@ MenuHorizListBox::MenuHorizListBox(MenuHorizListBox& src, MenuItem* parent)
 {
     m_15c = src.m_15c;
     m_164 = src.m_164;
-    m_160 = src.m_160;
+    m_wrap = src.m_wrap;
 }
 
 // Changes how the items are stored (0: pointers to the caller's strings, 1: buffers of
@@ -3229,15 +3229,15 @@ CMenuRuntimeClass* CMenuRuntimeClass::Find(unsigned int id)
 
 // ---------------------------------------------------------------- list box drawing/input
 
-// Left/right keys and the two arrow buttons step the selection (wrapping when m_160 is
+// Left/right keys and the two arrow buttons step the selection (wrapping when m_wrap is
 // set); m_148/m_144 run the open animation.
 // FUNCTION: SH3 0x004d3a30
 void MenuHorizListBox::Action(float dt)
 {
     if (m_focusable == 2 && g_MenuFocus_p3 != this && m_state == 1) {
         m_focusable = 1;
-        m_159 = false;
-        m_15a = false;
+        m_prevPressed = false;
+        m_nextPressed = false;
     }
     if (m_animLen != 0)
         m_animTime = dt + m_animTime;
@@ -3251,41 +3251,41 @@ void MenuHorizListBox::Action(float dt)
             m_focusable = 2;
         if (g_MenuInput.m_released[VK_RETURN]) {
             g_MenuInput.ClearReleased(VK_RETURN);
-            m_159 = false;
-            m_15a = false;
+            m_prevPressed = false;
+            m_nextPressed = false;
             m_focusable = 2;
             m_parent->Message(0xaaaa000c, ID[0], m_sel);
         }
         if (g_MenuInput.m_pressed[VK_RIGHT]) {
             g_MenuInput.ClearPressed(VK_RIGHT);
-            m_15a = true;
-            m_114 = m_sel;
+            m_nextPressed = true;
+            m_prevSel = m_sel;
             int sel = m_sel;
             if (sel < m_numItems - 1) {
                 m_sel = ++sel;
                 m_parent->Message(0xaaaa000e, ID[0], sel);
-            } else if (m_160 && m_numItems > 1) {
+            } else if (m_wrap && m_numItems > 1) {
                 m_sel = 0;
                 m_parent->Message(0xaaaa000e, ID[0], 0);
             }
         }
         if (g_MenuInput.m_pressed[VK_LEFT]) {
             g_MenuInput.ClearPressed(VK_LEFT);
-            m_159 = true;
-            m_114 = m_sel;
+            m_prevPressed = true;
+            m_prevSel = m_sel;
             int sel = m_sel;
-            if (sel > 0 || (m_160 && (sel = m_numItems) > 1)) {
+            if (sel > 0 || (m_wrap && (sel = m_numItems) > 1)) {
                 m_sel = --sel;
                 m_parent->Message(0xaaaa000e, ID[0], sel);
             }
         }
         if (g_MenuInput.m_released[VK_RIGHT]) {
             g_MenuInput.ClearReleased(VK_RIGHT);
-            m_15a = false;
+            m_nextPressed = false;
         }
         if (g_MenuInput.m_released[VK_LEFT]) {
             g_MenuInput.ClearReleased(VK_LEFT);
-            m_159 = false;
+            m_prevPressed = false;
         }
         if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this)) {
             int hit = 0;
@@ -3314,23 +3314,23 @@ void MenuHorizListBox::Action(float dt)
                 if (g_MenuInput.HasEvent(0) || sInput::Input->keys[6] != 0) {
                     switch (hit) {
                     case 1: {
-                        m_159 = true;
-                        m_114 = m_sel;
+                        m_prevPressed = true;
+                        m_prevSel = m_sel;
                         int sel = m_sel;
-                        if (sel > 0 || (m_160 && (sel = m_numItems) > 1)) {
+                        if (sel > 0 || (m_wrap && (sel = m_numItems) > 1)) {
                             m_sel = --sel;
                             m_parent->Message(0xaaaa000e, ID[0], sel);
                         }
                         break;
                     }
                     case 2:
-                        m_15a = true;
-                        m_114 = m_sel;
+                        m_nextPressed = true;
+                        m_prevSel = m_sel;
                         int sel = m_sel;
                         if (sel < m_numItems - 1) {
                             m_sel = ++sel;
                             m_parent->Message(0xaaaa000e, ID[0], sel);
-                        } else if (m_160 && m_numItems > 1) {
+                        } else if (m_wrap && m_numItems > 1) {
                             m_sel = 0;
                             m_parent->Message(0xaaaa000e, ID[0], 0);
                         }
@@ -3341,10 +3341,10 @@ void MenuHorizListBox::Action(float dt)
                 if (g_MenuInput.HasEvent(3)) {
                     switch (hit) {
                     case 1:
-                        m_159 = false;
+                        m_prevPressed = false;
                         break;
                     case 2:
-                        m_15a = false;
+                        m_nextPressed = false;
                         break;
                     }
                     g_MenuInputCaptured_g3 = true;
@@ -3374,8 +3374,8 @@ void MenuHorizListBox::Draw(void* camera)
         GetAbsPos(&x, &y);
         if (m_focusable == 2 && g_MenuFocus_p3 != this && m_state == 1) {
             m_focusable = 1;
-            m_159 = false;
-            m_15a = false;
+            m_prevPressed = false;
+            m_nextPressed = false;
         }
         float a = m_tint[3] * m_alpha;
         DrawMenuBitmap(cam, m_mats0[m_focusable], m_frame, x, y, m_w, m_h, m_tint[0], m_tint[1],
@@ -3393,12 +3393,12 @@ void MenuHorizListBox::Draw(void* camera)
                                        0, 0, 0, 0);
             if ((m_15c == 1 || (m_15c == 2 && g_MenuFocus_p3 == this)) && m_animLen == 0
                 && (arrowW != 0 || arrowH != 0)) {
-                if (m_15a) cam->BeginDrawPrimitive(m_mats2[3], 4, false); else cam->BeginDrawPrimitive(m_mats2[2], 4, false);
+                if (m_nextPressed) cam->BeginDrawPrimitive(m_mats2[3], 4, false); else cam->BeginDrawPrimitive(m_mats2[2], 4, false);
                 float aw = (float)m_mats2[0]->textures[0]->width;
                 cam->DrawBitmap((x + m_w) - aw, y - (m_h - arrowH) * 0.5f, aw, arrowH, -1.0f,
                                 m_tint[0], m_tint[1], m_tint[2], a, 0, 0, 1.0f, 1.0f);
                 cam->EndDrawPrimitive();
-                if (m_159) cam->BeginDrawPrimitive(m_mats2[1], 4, false); else cam->BeginDrawPrimitive(m_mats2[0], 4, false);
+                if (m_prevPressed) cam->BeginDrawPrimitive(m_mats2[1], 4, false); else cam->BeginDrawPrimitive(m_mats2[0], 4, false);
                 cam->DrawBitmap(x, y - (m_h - arrowH) * 0.5f, (float)m_mats2[0]->textures[0]->width,
                                 arrowH, -1.0f, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, 1.0f, 1.0f);
                 cam->EndDrawPrimitive();

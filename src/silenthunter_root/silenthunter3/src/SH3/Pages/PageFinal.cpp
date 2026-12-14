@@ -77,7 +77,7 @@ void CPageFinal::SaveScrollOrigin()
         m_resultText[i]->m_text = NULL;
         m_432c[i] = FindByID(0x20000006 + i, NULL, false);
         m_buttons[i] = FindByID(0x20000003 + i, NULL, false);
-        ((MenuButton*)m_buttons[i])->m_124 = 13;
+        ((MenuButton*)m_buttons[i])->m_hotKey = 13;
     }
     m_heading = FindByID(0x20000010, NULL, false);
     m_lines[1]->m_format = 2;
@@ -147,7 +147,7 @@ CPageFinal::CPageFinal(MenuItem* parent, const char* name)
         m_buttons[i]->m_format = 4;
         ((MenuButton*)m_buttons[i])->m_sounds[2] = 0xdd5800ff;
         ((MenuButton*)m_buttons[i])->m_sounds[3] = 0xdd5800ff;
-        ((MenuButton*)m_buttons[i])->m_124 = 13;
+        ((MenuButton*)m_buttons[i])->m_hotKey = 13;
         m_432c[i] = CreateMenuTextOrange(this, 0x20000006 + i, 0x241 + i);
         m_432c[i]->MoveTo(50.0f, (float)(603 - i * 115), 520.0f, 24.0f, 0);
         m_resultText[i] = CreateMenuScrollText(this, 0x27d50001 + i, "");
@@ -223,8 +223,8 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 g_pGame->m_sim->m_gameInfo->UpdateRenownInPatrol(g_pGame->m_sim);
                 g_pGame->m_sim->m_gameInfo->EvolveCrewExperience();
                 StartNewPatrol();
-                g_pGame->m_sim->m_gameInfo->m_1d9e40 = g_pGame->m_sim->m_gameInfo->m_curPatrol - 1;
-                ((CPagePatrolHist*)GetGameObject(0x8000000))->m_patrols->m_sel = g_pGame->m_sim->m_gameInfo->m_1d9e40;
+                g_pGame->m_sim->m_gameInfo->m_selPatrol = g_pGame->m_sim->m_gameInfo->m_curPatrol - 1;
+                ((CPagePatrolHist*)GetGameObject(0x8000000))->m_patrols->m_sel = g_pGame->m_sim->m_gameInfo->m_selPatrol;
                 CUnit* base = FindNearbyBase(g_pGame->m_sim->m_units->m_pPlayerUnit, g_pGame->m_sim->m_mission,
                                                   g_pGame->m_sim->m_units->m_nDate,
                                                   g_pGame->m_sim->m_units->m_nTime, 25000.0f);
@@ -285,7 +285,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 ReloadCareerState();
                 UpdateCareerRank();
                 g_pGame->m_sim->m_gameInfo->EvolvePlayerRank(true);
-                g_pGame->m_sim->m_gameInfo->m_1d9cf7 = true;
+                g_pGame->m_sim->m_gameInfo->m_bAnimateCalendar = true;
                 if (g_gameMode == 7)
                     g_gameMode = 1;
                 SYSTEMTIME* st = &g_pGame->m_sim->m_time;
@@ -324,7 +324,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
             if (SH3Commands::IsContextActive("Final"))
                 SH3Commands::PopContext();
             SH3Commands::PostCommand(12, 0, 0, 0);
-            g_pGame->m_sim->m_gameInfo->m_1feaca = true;
+            g_pGame->m_sim->m_gameInfo->m_bContinueAfterFinal = true;
             break;
         }
     }

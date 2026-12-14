@@ -53,7 +53,7 @@ struct O2State {
     int   activity;                 // activity level 0..3 (g_cps.hsie.o2Activity)
 };
 // One UpdateWatch tick under water (vanilla: limited O2 on, level < 1).  *air is the career air counter
-// (m_1fea60: bottled O2 used, 0..1).  Returns the message to report (0 none, 4815 "Oxygen: %02.0f
+// (m_oxygenUsed: bottled O2 used, 0..1).  Returns the message to report (0 none, 4815 "Oxygen: %02.0f
 // Percent." with *pct, 4817 "Oxygen too low. Using oxygen supply."); *resetTC = the time compression
 // must drop to 1.  Returns -1 (nothing done) for a boat class outside 0..3.
 int   OxygenTickOf(O2State* s, float* air, int mode, int crew, float renewableFactor, float bottledFactor,

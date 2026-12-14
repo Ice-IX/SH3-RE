@@ -47,12 +47,12 @@ public:
     void ShowInfo(MenuStatBmpArray* item, int type, bool stock, int a4, int a5, int a6);  // 0x412560
 
     MenuItem* m_pTorpedoButton; // +0x108  0x01000003
-    MenuStatBmpArray* m_10c;    // +0x10c  0x01000002
-    MenuItem* m_110;            // +0x110  0x01010003
-    MenuStatBmpArray* m_114;    // +0x114  0x01010002
-    MenuItem* m_118;            // +0x118  0x01010001
-    MenuItem* m_11c;            // +0x11c  0x01000004
-    MenuItem* m_120[4];         // +0x120  0x01030005..
+    MenuStatBmpArray* m_pBoatImage;// +0x10c  0x01000002 the boat picture (frame = campaign)
+    MenuItem* m_pInfoText;      // +0x110  0x01010003 info box text (m_infoText)
+    MenuStatBmpArray* m_pInfoPicture;// +0x114  0x01010002 info box picture (frame = type; hidden for a stock button)
+    MenuItem* m_pInfoBack;      // +0x118  0x01010001 info box background (shown / hidden with the box)
+    MenuItem* m_pSelFrame;      // +0x11c  0x01000004 frame around the icon shown in the info box (ShowInfo)
+    MenuItem* m_pStockBacks[4]; // +0x120  0x01030005.. shown with m_pStockButtons[i] when that stock has a gun
     MenuStatBmpArray* m_pShellIcons[16]; // +0x130  0x01020001..
     CShellSlot m_iconSlots[16]; // +0x170
     MenuStatBmpArray* m_pStockButtons[4]; // +0x270  0x01030001..
@@ -61,5 +61,5 @@ public:
     CShellStock m_stocks[6];    // +0x288  per mount type 0..5
     CShellRow m_gunTotals[11];  // +0x300
     char m_infoText[0x100];     // +0x434  info text
-    MenuItem* m_534[7];         // +0x534  0x01000005..
+    MenuItem* m_pTowerAndGuns[7];// +0x534  0x01000005.. LoadLayout: [0] conning tower picture ([CT]), [1..6] gun mounts
 };

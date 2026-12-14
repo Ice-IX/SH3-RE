@@ -83,7 +83,7 @@ int OxygenTickOf(O2State* s, float* air, int mode, int crew, float renewableFact
 }
 
 // H.sie V16B1: hsie.oxygen_supply, the surfaced branch (cave 0x633414): the deficit and the last percent are
-// tested as integers (bit patterns), as the patch does.  The bottled air used (career m_1fea60) is kept.
+// tested as integers (bit patterns), as the patch does.  The bottled air used (career m_oxygenUsed) is kept.
 int OxygenSurfacedOf(O2State* s)
 {
     s->bottledLatch = 0;

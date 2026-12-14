@@ -243,7 +243,7 @@ int CPagePatrolHist::Message(int msg, unsigned int id, unsigned int p)
             if (id - 0x8000004 == 0)
                 Open(0x6000000, 0);
         } else if (id - 0x8000007 == 0) {
-            g_pGame->m_sim->m_gameInfo->m_1d9e40 = m_patrols->m_sel;
+            g_pGame->m_sim->m_gameInfo->m_selPatrol = m_patrols->m_sel;
             ((MenuPage*)FindGameObject(0x35000000))->m_escPage = 0x8000000;
             Open(0x35000000, 0);
         }
@@ -256,7 +256,7 @@ int CPagePatrolHist::Message(int msg, unsigned int id, unsigned int p)
     return MenuGroup::Message(msg, id, p);
 }
 
-// One line per patrol made; the selection CCareer::m_1d9e40 is kept between visits (clamped to
+// One line per patrol made; the selection CCareer::m_selPatrol is kept between visits (clamped to
 // the last patrol).
 // FUNCTION: SH3 0x00463760
 void CPagePatrolHist::FillPatrolList()
@@ -273,9 +273,9 @@ void CPagePatrolHist::FillPatrolList()
         m_patrols->m_state = 1;
     else
         m_patrols->m_state = 0;
-    if (g_pGame->m_sim->m_gameInfo->m_1d9e40 >= m_patrols->m_numItems || g_pGame->m_sim->m_gameInfo->m_1d9e40 == -1)
-        g_pGame->m_sim->m_gameInfo->m_1d9e40 = m_patrols->m_numItems - 1;
-    m_patrols->m_sel = g_pGame->m_sim->m_gameInfo->m_1d9e40;
+    if (g_pGame->m_sim->m_gameInfo->m_selPatrol >= m_patrols->m_numItems || g_pGame->m_sim->m_gameInfo->m_selPatrol == -1)
+        g_pGame->m_sim->m_gameInfo->m_selPatrol = m_patrols->m_numItems - 1;
+    m_patrols->m_sel = g_pGame->m_sim->m_gameInfo->m_selPatrol;
     m_patrols->SetSelection(m_patrols->m_sel);
 }
 

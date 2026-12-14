@@ -98,7 +98,7 @@ void CPageMain::SaveScrollOrigin()
     for (int i = 0; i < 10; i++) {
         m_buttons[i] = FindByID(0x63000001 + i, 0, 1);
         if (m_buttons[i])
-            ((MenuButton*)m_buttons[i])->m_124 = 13;
+            ((MenuButton*)m_buttons[i])->m_hotKey = 13;
     }
     LinkMenuItemsV(7, true, m_buttons[1], m_buttons[2], m_buttons[3], m_buttons[4], m_buttons[5],
                    m_buttons[6], m_buttons[8], m_buttons[9]);

@@ -90,7 +90,7 @@ int CPageCareerMenu::Message(int msg, unsigned int id, unsigned int p)
                 Open(0x7000000, 0);
                 break;
             case 0x4000002:
-                CareerC()->m_1fea64 = false;
+                CareerC()->m_bQualView = false;
                 ((MenuPage*)GetGameObject(0x67000000))->m_escPage = 0x4000000;
                 Open(0x67000000, 0);
                 break;
@@ -201,11 +201,11 @@ void CPageCareerMenu::Refresh()
         return;
     MenuPage::Refresh();
     Show(false, 0.001f, true);
-    CareerC()->m_1d9cf7 = true;
+    CareerC()->m_bAnimateCalendar = true;
     SaveCareer();
 }
 
-// The calendar animation: while CCareer::m_1d9cf7 is set, the shown date advances one day every
+// The calendar animation: while CCareer::m_bAnimateCalendar is set, the shown date advances one day every
 // 0.1 s (no leap years in the month table) until it reaches the career date; otherwise it shows
 // the career date directly.  Weekday names are menu strings 0x578 + day of week, months 0x2b2 + m.
 STAB_SWITCH(FixCalendarLeapDay, 1)      // SH3A-11
@@ -215,7 +215,7 @@ void CPageCareerMenu::Action(float dt)
     MenuPage::Action(dt);
     if (m_state != 1)
         return;
-    if (!CareerC()->m_1d9cf7) {
+    if (!CareerC()->m_bAnimateCalendar) {
         m_day = g_startDay;
         m_month = g_startMonth;
         m_year = g_startYear;

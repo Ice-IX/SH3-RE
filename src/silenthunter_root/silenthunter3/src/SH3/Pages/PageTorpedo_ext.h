@@ -7,7 +7,7 @@
 #include "../../Mission/SubTargeting.h"
 
 // ---- Game.cpp / simulation: CGameSim and the career (CCareer = game/gameinfo.h CGameInfo: m_compState,
-// m_tubeCounts, m_coningTower, m_guns, m_1da484) come through ../GameShared.h.
+// m_tubeCounts, m_coningTower, m_guns, m_bSurfaced) come through ../GameShared.h.
 #include "../GameShared.h"
 
 extern int g_gameMode;                      // 0x5fd914

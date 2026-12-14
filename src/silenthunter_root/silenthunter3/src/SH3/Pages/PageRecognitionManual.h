@@ -37,11 +37,11 @@ public:
     int m_pageSize;                 // +0x11c  6  (despite the name: segments of the length scale)
     int m_metresPerSegment;         // +0x120  0x32  metres per scale segment
     float m_silX, m_silY, m_silW, m_silH; // +0x124  silhouette box (x, y, w, h)
-    MenuItem* m_134;                // +0x134  0x25050000
-    MenuItem* m_138;                // +0x138  0x25040006
-    MenuItem* m_13c;                // +0x13c  0x25020000
-    MenuItem* m_140;                // +0x140  0x25020001
-    MenuItem* m_144;                // +0x144  0x25060003
+    MenuItem* m_pSideList;          // +0x134  0x25050000 the side list (opened by 0x25040005; holds the list 0x25050002)
+    MenuItem* m_pIdentifyBox;       // +0x138  0x25040006 the identify check box (MenuCheckBox)
+    MenuItem* m_pCompartments;      // +0x13c  0x25020000 group of the compartment buttons (LayoutCompartments)
+    MenuItem* m_pUnitPosBox;        // +0x140  0x25020001 the silhouette box ("UnitPos"; centre / bottom of the part offsets)
+    MenuItem* m_pSilhouette;        // +0x144  0x25060003 the silhouette (MenuStatBmpArray; 0x25040002 steps its frame)
     CZonesProps* m_pZonesProps; char m_data[6][16]; // +0x148 the compartment names; +0x14c "0"
     bool m_1ac;                     // +0x1ac
 };

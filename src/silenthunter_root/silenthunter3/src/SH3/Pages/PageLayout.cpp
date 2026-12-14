@@ -185,7 +185,7 @@ void CPageLayout::OnCrewEvent(int what)
 {
     switch (what) {
     case 2:
-        SendCommand(0x20111, m_5c8, 0, 0);
+        SendCommand(0x20111, m_nCrewMenuUnit, 0, 0);
         break;
     case 3:
         SendCommand(0x200a6, 0, 0, 0);
@@ -286,24 +286,24 @@ inline int GetUnitCategory(int type)
 CPageLayout::CPageLayout(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x3f000000)
 {
-    m_138[0] = '0';
-    m_140[0] = '0';
-    m_130[0] = '0';
-    m_118[0] = '0';
-    m_120[0] = '0';
-    m_128[0] = '0';
-    m_138[1] = 0;
-    m_140[1] = 0;
-    m_130[1] = 0;
-    m_118[1] = 0;
-    m_120[1] = 0;
-    m_128[1] = 0;
+    m_szHour[0] = '0';
+    m_szMinute[0] = '0';
+    m_szRudder[0] = '0';
+    m_szTimeCompr[0] = '0';
+    m_szDepth[0] = '0';
+    m_szSpeed[0] = '0';
+    m_szHour[1] = 0;
+    m_szMinute[1] = 0;
+    m_szRudder[1] = 0;
+    m_szTimeCompr[1] = 0;
+    m_szDepth[1] = 0;
+    m_szSpeed[1] = 0;
     m_pKeyHighlight = 0;
     m_pRudderText = 0;
     m_pOpenHighlight = 0;
     m_pOpenCrewMenu = 0;
     m_focusEntry = 0;
-    m_5b4 = 0;
+    m_pTcText = 0;
     m_pTcLimited = 0;
     m_pLayoutButtons = new MenuItem*[6];
     m_pLayoutButtons[0] = 0;
@@ -313,25 +313,25 @@ CPageLayout::CPageLayout(MenuItem* parent, const char* name)
     m_pLayoutButtons[4] = 0;
     m_pLayoutButtons[5] = 0;
     m_openButton = m_lastOpenButton = -1;
-    m_110 = false;
+    m_bBound = false;
     m_fCrewBarDelay = 0;
-    m_594 = true;
+    m_bCrewBarDirty = true;
     m_fShade = 0;
     for (int i = 0; i < 3; i++) {
         // each pair is cleared by an inline memset
         memset(m_pCrewBar[i], 0, sizeof(m_pCrewBar[i]));
-        m_160[i] = 0;
+        m_nCrewBarState[i] = 0;
     }
     m_pStatusBox = 0;
-    m_190[0] = 0;
+    m_szCrewBarText[0] = 0;
     m_pCrewMenuBox = 0;
-    m_5c0 = 0;
-    m_5c4 = 0;
-    m_5c8 = 0;
+    m_pCrewMenuText = 0;
+    m_nCrewMenuTextID = 0;
+    m_nCrewMenuUnit = 0;
     m_pFlashItem = 0;
     m_fFlashTime = 0;
     m_pTimeStopped = 0;
-    *(short*)m_5cc = '-';
+    *(short*)m_szClock = '-';
     m_clockMinute = 'F';
 }
 
@@ -340,7 +340,7 @@ void CPageLayout::SaveScrollOrigin()
 {
     int i;
     for (i = 0; i < 3; i++)
-        m_160[i] = 0;
+        m_nCrewBarState[i] = 0;
     m_pCrewBar[0][0] = FindByID(0x3f1a0000, 0, false);
     m_pCrewBar[0][1] = FindByID(0x3f1b0000, 0, false);
     m_pCrewBar[1][0] = FindByID(0x3f1d0000, 0, false);
@@ -359,17 +359,17 @@ void CPageLayout::SaveScrollOrigin()
     m_pCrewSlider = (MenuSlider*)FindByID(0x3f040003, 0, false);
     for (i = 0; i < 2; i++)
         m_pCrewScroll[i] = FindByID(i + 0x3f040004, 0, false);
-    m_18c = FindByID(0x3f040002, 0, false);
-    if (m_18c)
-        m_18c->SetText(m_190);
+    m_pCrewBarText = FindByID(0x3f040002, 0, false);
+    if (m_pCrewBarText)
+        m_pCrewBarText->SetText(m_szCrewBarText);
     for (i = 0; i < 5; i++)
         m_pZoomMarks[i] = FindByID(i + 0x3f380001, 0, false);
     m_pStatusBox = FindByID(0x3f220000, this, true);
     m_pCrewMenuBox = FindByID(0x3f330000, 0, false);
-    m_5c0 = FindByID(0x3f340001, 0, false);
-    if (m_5c0)
-        m_5c4 = m_5c0->m_textID;
-    m_5c8 = 0;
+    m_pCrewMenuText = FindByID(0x3f340001, 0, false);
+    if (m_pCrewMenuText)
+        m_nCrewMenuTextID = m_pCrewMenuText->m_textID;
+    m_nCrewMenuUnit = 0;
     m_pFlashItem = FindByID(0x3f350000, 0, false);
     m_pTimeStopped = FindByID(0x30000000, m_parent, true);
     if (m_pTimeStopped) {
@@ -379,7 +379,7 @@ void CPageLayout::SaveScrollOrigin()
     MenuItem* item = FindByID(0x3f120002, 0, false);
     if (item)
         item->m_state = 0;
-    m_110 = true;
+    m_bBound = true;
 }
 
 // FUNCTION: SH3 0x0047bb40
@@ -388,12 +388,12 @@ void CPageLayout::OnClose()
     SetStatus("");
 }
 
-// The crew bar text (m_190): per group its time, its current order and its name; `sel`
+// The crew bar text (m_szCrewBarText): per group its time, its current order and its name; `sel`
 // highlights the order of the selected button, `delayed` the last group.
 // FUNCTION: SH3 0x0047bb50
 void CPageLayout::UpdateCrewBar(CLogText* g, int sel, bool delayed, int lines)
 {
-    char* text = m_190;
+    char* text = m_szCrewBarText;
     *text = 0;
     int left = 0x400;
     int n = 0;
@@ -508,35 +508,35 @@ bool CPageLayout::OnScrollButton(unsigned int id)
     switch (id) {
     case 0x3f010018:
         if (IsCrewBarShown()) {
-            if (++m_160[1] == 2)
-                m_160[1] = 0;
+            if (++m_nCrewBarState[1] == 2)
+                m_nCrewBarState[1] = 0;
             return true;
         }
         break;
     case 0x3f010017:
         if (IsCrewBarShown()) {
-            if (++m_160[0] == 2)
-                m_160[0] = 0;
+            if (++m_nCrewBarState[0] == 2)
+                m_nCrewBarState[0] = 0;
             return true;
         }
         break;
     case 0x3f010019:
         if (m_pCrewBar[0][0] && m_pCrewBar[0][0]->m_parent && m_pCrewBar[0][0]->m_parent->m_state) {
-            if (++m_160[2] == 2)
-                m_160[2] = 0;
+            if (++m_nCrewBarState[2] == 2)
+                m_nCrewBarState[2] = 0;
             return true;
         }
         break;
     case 0x3f040005:
         CrewLogNext(&UnitsCfgL()->m_log3);
-        m_594 = true;
+        m_bCrewBarDirty = true;
         return true;
     case 0x3f040004: {
         int* cur = &UnitsCfgL()->m_log3.m_nCursor;
         if (*cur > 0)
             (*cur)--;
         }
-        m_594 = true;
+        m_bCrewBarDirty = true;
         return true;
     }
     return false;
@@ -555,12 +555,12 @@ inline int FloatBitsInt(float f)
 // FUNCTION: SH3 0x0047c380
 void CPageLayout::Update47c380(float dt)
 {
-    if (m_110) {
+    if (m_bBound) {
         for (int k = 0; k < 3; k++) {
             for (int s = 0; s < 2; s++) {
                 MenuItem* it = m_pCrewBar[k][s];
                 if (it) {
-                    int on = s == m_160[k];
+                    int on = s == m_nCrewBarState[k];
                     if (it->m_state != on) {
                         ShowLayoutItem(it, on == 1, false);
                         g_pGuiDials->Reset(0x3f000000);
@@ -573,29 +573,29 @@ void CPageLayout::Update47c380(float dt)
                             m_pCrewBar[0][0]->m_parent->m_state && !g_MenuInput.IsSystemCursorVisible());
         if (GetTimeComprManager()->IsLimited()) {
             m_pTcLimited->m_state = 1;
-            m_5b4->m_state = 0;
+            m_pTcText->m_state = 0;
         } else {
             m_pTcLimited->m_state = 0;
-            m_5b4->m_state = 1;
+            m_pTcText->m_state = 1;
         }
-        sprintf(m_118, "%d", FloatBitsInt(GetTimeCompr((E_TimeCompr)0x12)));
+        sprintf(m_szTimeCompr, "%d", FloatBitsInt(GetTimeCompr((E_TimeCompr)0x12)));
         if (g_pGuiDials->m_values[0] != 0.0f)
-            sprintf(m_120, "%d", FloatBitsInt((float)fabs(g_pGuiDials->m_values[0])));
+            sprintf(m_szDepth, "%d", FloatBitsInt((float)fabs(g_pGuiDials->m_values[0])));
         if (g_pGuiDials->m_values[1] != 0.0f)   // m/s shown in knots (1.94175 kn per m/s)
-            sprintf(m_128, "%d", FloatBitsInt((float)fabs(g_pGuiDials->m_values[1] * 1.94175f)));
+            sprintf(m_szSpeed, "%d", FloatBitsInt((float)fabs(g_pGuiDials->m_values[1] * 1.94175f)));
         if (g_pGuiDials->m_values[5] != 0.0f) {
-            sprintf(m_130, "%d", FloatBitsInt((float)fabs(g_pGuiDials->m_values[5])));
+            sprintf(m_szRudder, "%d", FloatBitsInt((float)fabs(g_pGuiDials->m_values[5])));
             m_pRudderText->SetText(g_pGuiDials->m_values[5] >= 0.0f ? g_MenuStrings.GetString(0xa90) : g_MenuStrings.GetString(0xa91));
         }
         if (g_pGuiDials) {
             float a = g_pGuiDials->m_values[8] - 0.5f;
             if (0.0f > a)
                 a = 0.0f;
-            sprintf(m_138, "%02.0f", a);
+            sprintf(m_szHour, "%02.0f", a);
             a = g_pGuiDials->m_values[9] - 0.5f;
             if (0.0f > a)
                 a = 0.0f;
-            sprintf(m_140, "%02.0f", a);
+            sprintf(m_szMinute, "%02.0f", a);
         }
     }
 }
@@ -681,19 +681,19 @@ void CPageLayout::Update47cad0(float dt)
         CLogText* n = (CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(i);
         if (!n || n->m_nC)
             break;
-        m_594 = true;
+        m_bCrewBarDirty = true;
         char buf[0x200] = " `T68`";
         char* name = n->m_pszText;
         if (strlen(name) + strlen(buf) < 0x1ff)
             strcat(buf, name);
         float x = 0, y = 0;
-        m_18c->GetAbsPos(&x, &y);
-        n->m_nC = m_18c->m_font->ComputeLines(x, y, m_18c->m_w, m_18c->m_h, buf,
-                                                         (unsigned short)m_18c->m_format, 1.0f, 1.0f);
+        m_pCrewBarText->GetAbsPos(&x, &y);
+        n->m_nC = m_pCrewBarText->m_font->ComputeLines(x, y, m_pCrewBarText->m_w, m_pCrewBarText->m_h, buf,
+                                                         (unsigned short)m_pCrewBarText->m_format, 1.0f, 1.0f);
         UnitsCfgL()->m_log3.m_nCursor = UnitsCfgL()->m_log3.m_nCount - 1;
         m_fCrewBarDelay = 5.0f;
     }
-    if (m_594) {
+    if (m_bCrewBarDirty) {
         int count = UnitsCfgL()->m_log3.m_nCount;
         if (count == 0)
             return;
@@ -716,14 +716,14 @@ void CPageLayout::Update47cad0(float dt)
     if (m_fCrewBarDelay > 0.0f) {
         if ((m_fCrewBarDelay -= dt) <= 0.0f) {
             m_fCrewBarDelay = 0;
-            m_594 = true;
+            m_bCrewBarDirty = true;
         }
     }
     if (FitCrewBar(4))
-        m_594 = true;
-    if (m_594 || m_openButton != m_lastOpenButton)
+        m_bCrewBarDirty = true;
+    if (m_bCrewBarDirty || m_openButton != m_lastOpenButton)
         UpdateCrewBar((CLogText*)g_pGame->m_sim->m_units->m_log3.GetEntry(UnitsCfgL()->m_log3.m_nCursor), m_openButton, m_fCrewBarDelay > 0.0f, 4);
-    m_594 = false;
+    m_bCrewBarDirty = false;
     m_lastOpenButton = m_openButton;
 }
 
@@ -795,17 +795,17 @@ void CPageLayout::CloseCrewMenu(int cmd)
 {
     if (SH3Commands::IsContextActive("ModalMsg"))
         SH3Commands::PopContext();
-    STAB_DO(if (m_5c8 && (sUnitContact*)m_5c8 != g_stabCrewPromptContact) m_5c8 = 0)   // GA-09: the contact was freed while the prompt was open: no category read, no gun target
+    STAB_DO(if (m_nCrewMenuUnit && (sUnitContact*)m_nCrewMenuUnit != g_stabCrewPromptContact) m_nCrewMenuUnit = 0)   // GA-09: the contact was freed while the prompt was open: no category read, no gun target
     STAB_DO(g_stabCrewPromptContact = 0)   // GA-09
-    if (m_5c8) {
-        int cat = GetUnitCategory(*(int*)(m_5c8 + 0xfc));
+    if (m_nCrewMenuUnit) {
+        int cat = GetUnitCategory(*(int*)(m_nCrewMenuUnit + 0xfc));
         MenuItem* always = FindByID(0x3f340005, m_pCrewMenuBox, true);
         if (always)
             GetGameplaySettings()->m_nAutoTargeting[cat] = *((bool*)always + 0x100) ? cmd : 0;
         if (cmd)
             OnCrewEvent(cmd);
     }
-    m_5c8 = 0;
+    m_nCrewMenuUnit = 0;
     m_pCrewMenuBox->Refresh();
 }
 
@@ -868,10 +868,10 @@ void CPageLayout::UpdateClock(bool force)
         } else {
             m_clockMinute = 'F';
         }
-        FormatDate((unsigned short)day, (unsigned short)month, (unsigned short)year, m_5cc);
-        int len = strlen(m_5cc);
+        FormatDate((unsigned short)day, (unsigned short)month, (unsigned short)year, m_szClock);
+        int len = strlen(m_szClock);
         char* fmt = g_MenuStrings.GetString(0xa8f);
-        STAB_DO(StabFmtCut(m_5cc + len, len < (int)sizeof(m_5cc) ? sizeof(m_5cc) - len : 0, fmt, "dd", 0, hour, (int)t->wMinute)) STAB_ORIG(sprintf(m_5cc + len, fmt, hour, t->wMinute))   // UI-12: the clock after the date, cut to m_5cc[0x80]
+        STAB_DO(StabFmtCut(m_szClock + len, len < (int)sizeof(m_szClock) ? sizeof(m_szClock) - len : 0, fmt, "dd", 0, hour, (int)t->wMinute)) STAB_ORIG(sprintf(m_szClock + len, fmt, hour, t->wMinute))   // UI-12: the clock after the date, cut to m_szClock[0x80]
     }
 }
 
@@ -883,37 +883,37 @@ void CPageLayout::OnOpen()
 {
     m_pTcLimited = FindByID(0x3f010011, 0, false);
     if (m_pTcLimited)
-        m_pTcLimited->MenuText::SetText(m_118);
-    m_5b4 = FindByID(0x3f010012, 0, false);
-    if (m_5b4)
-        m_5b4->MenuText::SetText(m_118);
+        m_pTcLimited->MenuText::SetText(m_szTimeCompr);
+    m_pTcText = FindByID(0x3f010012, 0, false);
+    if (m_pTcText)
+        m_pTcText->MenuText::SetText(m_szTimeCompr);
     MenuItem* t = FindByID(0x3f010013, 0, false);
     if (t)
-        t->MenuText::SetText(m_120);
+        t->MenuText::SetText(m_szDepth);
     t = FindByID(0x3f010014, 0, false);
     if (t)
-        t->MenuText::SetText(m_128);
+        t->MenuText::SetText(m_szSpeed);
     t = FindByID(0x3f010015, 0, false);
     if (t)
-        t->MenuText::SetText(m_130);
+        t->MenuText::SetText(m_szRudder);
     t = FindByID(0x3f01000a, 0, false);
     if (t)
-        t->MenuText::SetText(m_138);
+        t->MenuText::SetText(m_szHour);
     t = FindByID(0x3f01000b, 0, false);
     if (t)
-        t->MenuText::SetText(m_140);
+        t->MenuText::SetText(m_szMinute);
     m_fCrewBarDelay = 0;
     m_lastOpenButton = -1;
     UnitsCfgL()->m_log3.m_nCursor = -1;
-    m_594 = true;
-    m_190[0] = 0;
+    m_bCrewBarDirty = true;
+    m_szCrewBarText[0] = 0;
     m_pCrewSlider->m_value = 1;
     m_pCrewSlider->m_max = 1;
     for (int i = 0; i < 3; i++)
-        m_160[i] = 0;
+        m_nCrewBarState[i] = 0;
     MenuControl* date = (MenuControl*)FindByID(0x3f01000c, 0, false);
     if (date)
-        date->SetLabelText(m_5cc, false);
+        date->SetLabelText(m_szClock, false);
     UpdateClock(true);
     MenuPage::OnOpen();
 }
@@ -1075,7 +1075,7 @@ bool CPageLayout::OnLayoutButton(unsigned int id)
 
 // Opens the crew order menu for a unit, or gives the "always" order of its category.
 // Only outside the condition CGameSim::IsInRange(player platform), in a career-flagged game
-// (m_1da484) that is not game mode 2, and only for unit categories whose crew flags allow it
+// (m_bSurfaced) that is not game mode 2, and only for unit categories whose crew flags allow it
 // (category 4 never, category 3 / others gated by the career's flags and g_gaugeRecord[10] /
 // [9] below 0.99).  The answer chosen with "always" checked is stored per category in the
 // gameplay settings (m_nAutoTargeting) and given automatically from then on.
@@ -1089,7 +1089,7 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
     }
     if (!g_pGame->m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false)) {
         CGameInfo* career = CareerLayout();
-        if (career->m_1da484 && g_gameMode != 2 && !unit->m_bRemoved) {
+        if (career->m_bSurfaced && g_gameMode != 2 && !unit->m_bRemoved) {
             if (m_pCrewMenuBox->m_state == 1 || g_MenuInput.m_modal)
                 return false;
             int cat = GetUnitCategory(unit->m_type);
@@ -1109,23 +1109,23 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
 
             if (GetGameplaySettings()->m_nAutoTargeting[cat]) {
                 // GA-01 (B, AutoEngageDefault): the default order is given for this contact, as when it is chosen
-                // by hand (OnCrewEvent(2) sends the engage order with m_5c8 as the target; the original called it
-                // with m_5c8 == 0, so the gun crew was never ordered)
+                // by hand (OnCrewEvent(2) sends the engage order with m_nCrewMenuUnit as the target; the original called it
+                // with m_nCrewMenuUnit == 0, so the gun crew was never ordered)
                 if (STAB_FIX(AutoEngageDefault)) {
-                    int prev = m_5c8;
-                    m_5c8 = (int)unit;
+                    int prev = m_nCrewMenuUnit;
+                    m_nCrewMenuUnit = (int)unit;
                     OnCrewEvent(GetGameplaySettings()->m_nAutoTargeting[cat]);
-                    m_5c8 = prev;
+                    m_nCrewMenuUnit = prev;
                 } else
                     OnCrewEvent(GetGameplaySettings()->m_nAutoTargeting[cat]);
                 return true;
             }
             if (!SH3Commands::IsContextActive("ModalMsg"))
                 EnterContext("ModalMsg");
-            m_5c8 = (int)unit;
+            m_nCrewMenuUnit = (int)unit;
             STAB_DO(g_stabCrewPromptContact = (sUnitContact*)unit)   // GA-09: watched by ~sUnitContact
             m_pCrewMenuBox->ResetAlpha();
-            m_5c0->SetTextID(m_5c4 + cat);
+            m_pCrewMenuText->SetTextID(m_nCrewMenuTextID + cat);
             g_MenuInput.ShowSystemCursor(false);
             MenuItem* always = FindByID(0x3f340005, m_pCrewMenuBox, true);
             if (always)
@@ -1158,7 +1158,7 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
         CMisUnitsConfig* cfg = UnitsCfgL();
         v = v > 0 ? v : 0;
         cfg->m_log3.m_nCursor = v < cfg->m_log3.m_nCount - 1 ? v : cfg->m_log3.m_nCount - 1;
-        m_594 = true;
+        m_bCrewBarDirty = true;
         return 1;
     }
     case BUTTON_PRESSED:

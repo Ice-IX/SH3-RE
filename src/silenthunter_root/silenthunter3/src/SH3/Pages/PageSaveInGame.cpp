@@ -28,7 +28,7 @@ void CPageSaveInGame::SaveScrollOrigin()
     for (int i = 0; i < 5; i++) {
         m_slots[i] = (MenuButton*)FindByID(0x1a010001 + i, NULL, true);
         if (m_slots[i])
-            m_slots[i]->m_124 = 13;
+            m_slots[i]->m_hotKey = 13;
     }
     LinkMenuItemsV(5, true, m_slots[0], m_slots[1], m_slots[2], m_slots[3], m_slots[4]);
     m_saveGroup = FindByID(0x1a020000, NULL, false);
@@ -41,7 +41,7 @@ void CPageSaveInGame::SaveScrollOrigin()
     m_list = (MenuListBox*)FindByID(0x1a02000a, NULL, false);
     m_128 = FindByID(0x1a02000c, NULL, false);
     m_okButton = (MenuButton*)FindByID(0x1a020009, NULL, false);
-    m_okButton->m_124 = 13;
+    m_okButton->m_hotKey = 13;
     m_saveMode = -1;
     m_name[0] = 0;
     MenuGroup::SaveScrollOrigin();
@@ -171,7 +171,7 @@ void CPageSaveInGame::QuitGame()
         g_pGame->m_sim->m_gameInfo->m_reportState = 0x4d;
     } else {
         ShowCursor(FALSE);
-        bool over = g_pGame->m_sim->m_gameInfo->m_1da484;
+        bool over = g_pGame->m_sim->m_gameInfo->m_bSurfaced;
         if (!over && ((bool (*)())IsCampaignOver)())
             over = true;
         g_pGame->m_sim->m_units->m_bObjectivesDone = g_pGame->m_sim->m_units->AreObjectivesComplete();
@@ -197,7 +197,7 @@ void CPageSaveInGame::QuitGame()
         StopTime(false, false);
         if (over && g_pGame->m_sim->m_units->m_bObjectivesDone && !patrolOver) {
             g_pGame->m_sim->m_gameInfo->m_reportState = 0x4d;
-            g_pGame->m_sim->m_gameInfo->m_1feaca = false;
+            g_pGame->m_sim->m_gameInfo->m_bContinueAfterFinal = false;
         } else {
             g_pGame->m_sim->m_gameInfo->m_reportState = 0x55;
         }
@@ -270,7 +270,7 @@ void CPageSaveInGame::ResetAlpha()
         m_slots[3]->m_state = 0;
     } else {
         m_slots[3]->m_state = 1;
-        bool over = g_pGame->m_sim->m_gameInfo->m_1da484;
+        bool over = g_pGame->m_sim->m_gameInfo->m_bSurfaced;
         if (!over && ((bool (*)())IsCampaignOver)())
             over = true;
         bool patrolOver = g_pGame->m_sim->m_gameInfo->Get1fea8c();

@@ -197,7 +197,7 @@ void CPageTorpedo::SaveScrollOrigin()
     if (m_pInfoText) {
         m_pInfoText->m_state = 0;
         ColorToQuat(0xff, *(Quat*)m_pInfoText->m_tint, true);
-        m_pInfoText->m_124 = false;
+        m_pInfoText->m_noArrows = false;
         m_pInfoText->m_format = 0x10;
     }
     m_pInfoPicture = (MenuStatBmpArray*)FindByID(0x40010003, 0, false);
@@ -206,11 +206,11 @@ void CPageTorpedo::SaveScrollOrigin()
     m_pInfoCaption = FindByID(0x40010002, 0, false);
     if (m_pInfoCaption)
         m_pInfoCaption->m_state = 0;
-    m_8f0 = FindByID(0x40040000, 0, false);
+    m_pForeGroup = FindByID(0x40040000, 0, false);
     {
         unsigned int ids[6] = { 0x40020001, 0x40050005, 0x4004001e, 0x40020004, 0x4004001f, 0x40040020 };
         for (i = 0; i < 6; i++)
-            m_210[i] = FindByID(ids[i], 0, false);
+            m_pGroupCaptions[i] = FindByID(ids[i], 0, false);
     }
     for (i = 0; i < 12; i++) {
         m_pExtFrame[i] = FindByID(0x40030001 + i, 0, false);
@@ -230,14 +230,14 @@ void CPageTorpedo::SaveScrollOrigin()
         m_pos3[i][0] = m_pAftTorp[i]->m_x;
         m_pos3[i][1] = m_pAftTorp[i]->m_y;
     }
-    m_360 = FindByID(0x40000004, 0, false);
-    if (m_360)
-        m_360->m_state = 0;
-    m_364 = FindByID(0x40000005, 0, false);
-    m_364->m_state = 0;
-    m_368 = FindByID(0x40000006, 0, false);
-    if (m_368)
-        m_368->m_state = 0;
+    m_pSelFrame = FindByID(0x40000004, 0, false);
+    if (m_pSelFrame)
+        m_pSelFrame->m_state = 0;
+    m_pDragImage = FindByID(0x40000005, 0, false);
+    m_pDragImage->m_state = 0;
+    m_pFocusFrame = FindByID(0x40000006, 0, false);
+    if (m_pFocusFrame)
+        m_pFocusFrame->m_state = 0;
     m_pAutoReloadBox = (MenuCheckBox*)FindByID(0x40000007, 0, false);
     m_pAutoReloadBox->m_checked = true;
     m_bAutoReload = true;
@@ -350,31 +350,31 @@ void CPageTorpedo::UpdateRoom()
     g_pGame->m_sim->m_gameInfo->m_tubeCounts[3] = g_subAmmoCfg[m_boatCfgIdx].m_foreResExtern;
     g_pGame->m_sim->m_gameInfo->m_tubeCounts[6] = g_subAmmoCfg[m_boatCfgIdx].m_aftResExtern;
     if (m_nAftTubes == 0)
-        m_210[1]->m_state = 0;
+        m_pGroupCaptions[1]->m_state = 0;
     else
-        m_210[1]->m_state = 1;
+        m_pGroupCaptions[1]->m_state = 1;
     if (m_nForeTubes == 0)
-        m_210[2]->m_state = 0;
+        m_pGroupCaptions[2]->m_state = 0;
     else
-        m_210[2]->m_state = 1;
+        m_pGroupCaptions[2]->m_state = 1;
     if (m_roomCounts[0] == 0)
-        m_210[0]->m_state = 0;
+        m_pGroupCaptions[0]->m_state = 0;
     else
-        m_210[0]->m_state = 1;
+        m_pGroupCaptions[0]->m_state = 1;
     if (m_nAftExternal == 0)
-        m_210[3]->m_state = 0;
+        m_pGroupCaptions[3]->m_state = 0;
     else
-        m_210[3]->m_state = 1;
+        m_pGroupCaptions[3]->m_state = 1;
     if (g_subAmmoCfg[m_boatCfgIdx].m_foreResIntern == 0)
-        m_210[4]->m_state = 0;
+        m_pGroupCaptions[4]->m_state = 0;
     else
-        m_210[4]->m_state = 1;
+        m_pGroupCaptions[4]->m_state = 1;
     if (g_subAmmoCfg[m_boatCfgIdx].m_foreResExtra == 0)
-        m_210[5]->m_state = 0;
+        m_pGroupCaptions[5]->m_state = 0;
     else if (STAB_FIX(ExtraReservesCaption))
-        m_210[5]->m_state = 1;      // SH3B-37 (B, ExtraReservesCaption): show the "extra reserves" caption again
+        m_pGroupCaptions[5]->m_state = 1;      // SH3B-37 (B, ExtraReservesCaption): show the "extra reserves" caption again
     else
-        m_210[6]->m_state = 0;      // sic: the original writes m_pExtFrame[0]
+        m_pGroupCaptions[6]->m_state = 0;      // sic: the original writes m_pExtFrame[0]
     int y = g_subAmmoCfg[m_boatCfgIdx].m_year[k] - g_subAmmoCfg[m_boatCfgIdx].m_year[0];
 
     // aft external reserve: m_pExtTorp[0..3]
@@ -506,7 +506,7 @@ void CPageTorpedo::LoadLayout()
     CPageBarracks* barracks =
         g_pGame ? (CPageBarracks*)g_pGame->m_children->sRuntimeInstance::FindByID(0x67000000, 0, 0) : 0;
     m_pBoatImage->GetAbsPos(&x, &y);
-    barracks->m_2660->GetAbsPos(&bx, &by);
+    barracks->m_pBoatPicture->GetAbsPos(&bx, &by);
     pos[0] = (pos[0] - bx) * 0.7f + x;
     pos[1] = (pos[1] - by) * 0.7f + y;
     pos[2] = pos[2] * 0.7f;
@@ -889,12 +889,12 @@ int CPageTorpedo::HitReserveAt(float x, float y, int first, int last)
 // FUNCTION: SH3 0x0040d280
 void CPageTorpedo::ShowDragAt(int idx, MenuItem* item)
 {
-    m_364->MoveTo(item->m_parent->m_x + m_pos1[idx][0], item->m_parent->m_y + m_pos1[idx][1], item->m_w,
+    m_pDragImage->MoveTo(item->m_parent->m_x + m_pos1[idx][0], item->m_parent->m_y + m_pos1[idx][1], item->m_w,
                   item->m_h, 0);
-    m_364->m_state = 1;
+    m_pDragImage->m_state = 1;
     if ((m_dragGroup == 0 && m_dragIdx >= 4 && m_dragIdx < 12) || m_dragGroup == 1) {
-        m_364->m_uv[0][0] += m_364->m_uv[0][2];
-        m_364->m_uv[0][2] = -m_364->m_uv[0][2];
+        m_pDragImage->m_uv[0][0] += m_pDragImage->m_uv[0][2];
+        m_pDragImage->m_uv[0][2] = -m_pDragImage->m_uv[0][2];
     }
 }
 
@@ -916,23 +916,23 @@ bool CPageTorpedo::IsFull(MenuStatBmpArray* item)
 void CPageTorpedo::ReturnTube()
 {
     m_pExtTorp[m_dragIdx]->MoveTo(m_pos1[m_dragIdx][0], m_pos1[m_dragIdx][1], m_pExtTorp[m_dragIdx]->m_w, m_pExtTorp[m_dragIdx]->m_h, 0);
-    m_364->m_state = 0;
+    m_pDragImage->m_state = 0;
 }
 
 // FUNCTION: SH3 0x0040d3a0
 void CPageTorpedo::ReturnSlot()
 {
     m_pForeTorp[m_dragIdx]->MoveTo(m_pos2[m_dragIdx][0], m_pos2[m_dragIdx][1], m_pForeTorp[m_dragIdx]->m_w, m_pForeTorp[m_dragIdx]->m_h, 0);
-    m_364->m_state = 0;
-    m_364->m_uv[0][0] += m_364->m_uv[0][2];
-    m_364->m_uv[0][2] = -m_364->m_uv[0][2];
+    m_pDragImage->m_state = 0;
+    m_pDragImage->m_uv[0][0] += m_pDragImage->m_uv[0][2];
+    m_pDragImage->m_uv[0][2] = -m_pDragImage->m_uv[0][2];
 }
 
 // FUNCTION: SH3 0x0040d410
 void CPageTorpedo::ReturnReserve()
 {
     m_pAftTorp[m_dragIdx]->MoveTo(m_pos3[m_dragIdx][0], m_pos3[m_dragIdx][1], m_pAftTorp[m_dragIdx]->m_w, m_pAftTorp[m_dragIdx]->m_h, 0);
-    m_364->m_state = 0;
+    m_pDragImage->m_state = 0;
 }
 
 // Adjustor thunks of the scalar deleting destructors (compiler generated):
@@ -1010,7 +1010,7 @@ void CPageTorpedo::OnOpen()
     STAB_DO(if (m_36c) m_36c->m_state = 1) STAB_ORIG(m_36c->m_state = 1)   // GA-15
     STAB_DO(if (m_pBoatImage) m_pBoatImage->m_current = g_CampaignMode) STAB_ORIG(m_pBoatImage->m_current = g_CampaignMode)   // GA-15
     LoadLayout();
-    m_368->m_state = 0;
+    m_pFocusFrame->m_state = 0;
     if (m_pTubeLamps[0])
         m_pTubeLamps[0]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 0;
     if (m_pTubeLamps[1])
@@ -1121,13 +1121,13 @@ void CPageTorpedo::HideButtons()
     m_pInfoCaption->m_state = 0;
     m_infoSlot = -1;
     m_infoGroup = -1;
-    m_360->m_state = 0;
+    m_pSelFrame->m_state = 0;
 }
 inline void TorpFoldPin(bool b) { if (b) g_subVersion = 0; } inline bool TorpInGame() { return g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive(); } inline bool TorpNetMode() { return g_gameMode == 6 || g_gameMode == 7 || g_gameMode == 4 || g_gameMode == 5; }  // TorpFoldPin(false): no code.  TorpInGame / TorpNetMode: predicates used only by Action
 // Per frame at sea: binds the room in network games, updates the tube lamps, every internal
 // position, every external container (with its transfer timer) and every tube (fore tubes
 // while m_14 > 0, else aft), lets the room run its auto reload (unless the career flag
-// m_1da484 is set), and puts the fore / aft tubes on their placeholder frames while the room's
+// m_bSurfaced is set), and puts the fore / aft tubes on their placeholder frames while the room's
 // m_50 is set and the group's m_14 value is above 0.6 (meaning not identified).
 // The menu animation is frozen while game time is stopped.
 // FUNCTION: SH3 0x0040de40
@@ -1169,7 +1169,7 @@ void CPageTorpedo::Action(float dt)
                                     m_pTorpSys->m_pTubes[i].m_bLoading, m_pTorpSys->m_pTubes[i].m_fLoad, m_pTorpSys->m_Banks[1].m_fLoadTime, false);
                 }
             }
-            if (!g_pGame->m_sim->m_gameInfo->m_1da484) {
+            if (!g_pGame->m_sim->m_gameInfo->m_bSurfaced) {
                 m_pTorpSys->vf27(-1, -1);
                 for (i = 0; i < g_subAmmoCfg[m_boatCfgIdx].m_aftResExtern; i++)
                     if (m_pExtTorp[i]->m_current != 13)
@@ -1199,7 +1199,7 @@ void CPageTorpedo::Action(float dt)
                         m_pInfoCaption->m_state = 0;
                         m_infoSlot = -1;
                         m_infoGroup = -1;
-                        m_360->m_state = 0;
+                        m_pSelFrame->m_state = 0;
                     }
                     break; case 1:
                     if (m_pForeTorp[m_infoSlot]->m_current == 13) {
@@ -1208,7 +1208,7 @@ void CPageTorpedo::Action(float dt)
                         m_pInfoCaption->m_state = 0;
                         m_infoSlot = -1;
                         m_infoGroup = -1;
-                        m_360->m_state = 0;
+                        m_pSelFrame->m_state = 0;
                     }
                     break; case 2:
                     if (m_pAftTorp[m_infoSlot]->m_current == 13) {
@@ -1217,7 +1217,7 @@ void CPageTorpedo::Action(float dt)
                         m_pInfoCaption->m_state = 0;
                         m_infoGroup = -1;
                         m_infoSlot = -1;
-                        m_360->m_state = 0;
+                        m_pSelFrame->m_state = 0;
                     }
                 }
             }
@@ -1239,13 +1239,13 @@ void CPageTorpedo::ShowInfo(MenuItem* item, MenuStatBmpArray* bmp, int type)
     float x, y;
     item->GetAbsPos(&x, &y);
     float px, py;
-    m_360->GetAbsPos(&px, &py);
-    if (m_360->m_state == 1 && x == px + 2.0f && y == py - 2.0f) {
+    m_pSelFrame->GetAbsPos(&px, &py);
+    if (m_pSelFrame->m_state == 1 && x == px + 2.0f && y == py - 2.0f) {
         HideButtons();
         return;
     }
-    m_360->m_state = 1;
-    m_360->MoveTo(x - m_360->m_parent->m_x - 2.0f, y - m_360->m_parent->m_y + 2.0f, item->m_w + 4.0f,
+    m_pSelFrame->m_state = 1;
+    m_pSelFrame->MoveTo(x - m_pSelFrame->m_parent->m_x - 2.0f, y - m_pSelFrame->m_parent->m_y + 2.0f, item->m_w + 4.0f,
                   item->m_h + 4.0f, 0);
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
         m_pInfoText->MenuText::SetTextIDEx(type + 0x26e, g_pMenuFonts->GetFont(4), 0x10);
@@ -1279,12 +1279,12 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
     int h, k, t;
     switch (msg) {
     case 0xaaaa0024:
-        m_pInfoText->m_131 = true;
+        m_pInfoText->m_downPressed = true;
         if (m_pInfoText->m_firstLine < m_pInfoText->m_textLine - m_pInfoText->m_numLines)
             m_pInfoText->m_firstLine++;
         break;
     case 0xaaaa0025:
-        m_pInfoText->m_130 = true;
+        m_pInfoText->m_upPressed = true;
         if (m_pInfoText->m_firstLine > 0)
             m_pInfoText->m_firstLine--;
         break;
@@ -1298,34 +1298,34 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
             if (i >= 0 && i < 12) {
                 m_pExtTorp[i]->SetLabelText("", true);
                 m_pExtFrame[i]->GetAbsPos(&x, &y);
-                m_368->GetAbsPos(&px, &py);
-                m_368->m_state = 1;
+                m_pFocusFrame->GetAbsPos(&px, &py);
+                m_pFocusFrame->m_state = 1;
                 item = m_pExtFrame[i];
-                m_368->MoveTo(x - m_368->m_parent->m_x - 2.0f, y - m_368->m_parent->m_y + 2.0f, item->m_w + 4.0f,
+                m_pFocusFrame->MoveTo(x - m_pFocusFrame->m_parent->m_x - 2.0f, y - m_pFocusFrame->m_parent->m_y + 2.0f, item->m_w + 4.0f,
                               item->m_h + 4.0f, 0);
             } else {
                 i = a - 0x40040031;
                 if (i >= 0 && i < 23) {
                     m_pForeTorp[i]->SetLabelText("", true);
                     m_pForeFrame[i]->GetAbsPos(&x, &y);
-                    m_368->GetAbsPos(&px, &py);
-                    m_368->m_state = 1;
+                    m_pFocusFrame->GetAbsPos(&px, &py);
+                    m_pFocusFrame->m_state = 1;
                     item = m_pForeFrame[i];
-                    m_368->MoveTo(x - m_368->m_parent->m_x - 2.0f, y - m_368->m_parent->m_y + 2.0f, item->m_w + 4.0f,
+                    m_pFocusFrame->MoveTo(x - m_pFocusFrame->m_parent->m_x - 2.0f, y - m_pFocusFrame->m_parent->m_y + 2.0f, item->m_w + 4.0f,
                                   item->m_h + 4.0f, 0);
                 } else {
                     i = a - 0x40050011;
                     if (i >= 0 && i < 4) {
                         m_pAftTorp[i]->SetLabelText("", true);
                         m_pAftFrame[i]->GetAbsPos(&x, &y);
-                        m_368->GetAbsPos(&px, &py);
-                        m_368->m_state = 1;
+                        m_pFocusFrame->GetAbsPos(&px, &py);
+                        m_pFocusFrame->m_state = 1;
                         item = m_pAftFrame[i];
-                        m_368->MoveTo(x - m_368->m_parent->m_x - 2.0f, y - m_368->m_parent->m_y + 2.0f, item->m_w + 4.0f,
+                        m_pFocusFrame->MoveTo(x - m_pFocusFrame->m_parent->m_x - 2.0f, y - m_pFocusFrame->m_parent->m_y + 2.0f, item->m_w + 4.0f,
                                       item->m_h + 4.0f, 0);
                     } else {
                         if (a - 0x40000001 == 0)
-                            m_368->m_state = 0;
+                            m_pFocusFrame->m_state = 0;
                         break;
                     }
                 }
@@ -1396,15 +1396,15 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
         m_pInfoText->m_state = 0;
         m_pInfoPicture->m_state = 0;
         m_pInfoCaption->m_state = 0;
-        m_360->m_state = 0;
+        m_pSelFrame->m_state = 0;
         float x = (float)g_MenuInput.m_mouseX;
         float y = (float)g_MenuInput.m_mouseY;
         switch (m_dragGroup) {
         case 0:
             // a rack torpedo
             if (m_dragIdx >= 4 && m_dragIdx < 12) {
-                m_364->m_uv[0][0] += m_364->m_uv[0][2];
-                m_364->m_uv[0][2] = -m_364->m_uv[0][2];
+                m_pDragImage->m_uv[0][0] += m_pDragImage->m_uv[0][2];
+                m_pDragImage->m_uv[0][2] = -m_pDragImage->m_uv[0][2];
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (HitTube(x, y))
                         m_pTorpSys->vf26(0, m_dragIdx - 4);
@@ -1540,7 +1540,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 }
             }
             m_pExtTorp[m_dragIdx]->MoveTo(m_pos1[m_dragIdx][0], m_pos1[m_dragIdx][1], m_pExtTorp[m_dragIdx]->m_w, m_pExtTorp[m_dragIdx]->m_h, 0);
-            m_364->m_state = 0;
+            m_pDragImage->m_state = 0;
             break;
         case 1:
             // a stored torpedo (m_bDragTube false) or a fore tube
@@ -1634,9 +1634,9 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                     }
                 }
                 m_pForeTorp[m_dragIdx]->MoveTo(m_pos2[m_dragIdx][0], m_pos2[m_dragIdx][1], m_pForeTorp[m_dragIdx]->m_w, m_pForeTorp[m_dragIdx]->m_h, 0);
-                m_364->m_state = 0;
-                m_364->m_uv[0][0] += m_364->m_uv[0][2];
-                m_364->m_uv[0][2] = -m_364->m_uv[0][2];    // case tail written in both m_bDragTube branches
+                m_pDragImage->m_state = 0;
+                m_pDragImage->m_uv[0][0] += m_pDragImage->m_uv[0][2];
+                m_pDragImage->m_uv[0][2] = -m_pDragImage->m_uv[0][2];    // case tail written in both m_bDragTube branches
             } else {
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (HitTube(x, y) && m_pForeTorp[m_dragIdx]->m_barFill == 0.0f)
@@ -1741,9 +1741,9 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                     }
                 }
                 m_pForeTorp[m_dragIdx]->MoveTo(m_pos2[m_dragIdx][0], m_pos2[m_dragIdx][1], m_pForeTorp[m_dragIdx]->m_w, m_pForeTorp[m_dragIdx]->m_h, 0);
-                m_364->m_state = 0;
-                m_364->m_uv[0][0] += m_364->m_uv[0][2];
-                m_364->m_uv[0][2] = -m_364->m_uv[0][2];
+                m_pDragImage->m_state = 0;
+                m_pDragImage->m_uv[0][0] += m_pDragImage->m_uv[0][2];
+                m_pDragImage->m_uv[0][2] = -m_pDragImage->m_uv[0][2];
             }
             break;
         case 2:
@@ -1906,7 +1906,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                 }
             }
             m_pAftTorp[m_dragIdx]->MoveTo(m_pos3[m_dragIdx][0], m_pos3[m_dragIdx][1], m_pAftTorp[m_dragIdx]->m_w, m_pAftTorp[m_dragIdx]->m_h, 0);
-            m_364->m_state = 0;
+            m_pDragImage->m_state = 0;
             break;
         }
         if (!(g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) && STAB_FIX(FixPortDropSelection)) {
@@ -1983,7 +1983,7 @@ void CPageTorpedo::Refresh()
     m_pInfoText->m_state = 0;
     m_pInfoPicture->m_state = 0;
     m_pInfoCaption->m_state = 0;
-    m_360->m_state = 0;
+    m_pSelFrame->m_state = 0;
     m_bDragTube = true;
     m_70c = true;
     m_dragIdx = -1;

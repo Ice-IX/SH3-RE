@@ -144,7 +144,7 @@ extern sUnitContact* g_pOwnContact;                             // 0x554698 (Mis
 
 // The game sim object (CGuiDials::m_root) is the CGameSim; the player submarine (m_sub) is SH3Sim's unit_Submarine.
 #include "../../game/GameSim.h"                               // CGameSim (m_loader, m_water, m_player, m_time, m_gameInfo)
-#include "../../game/gameinfo_decls.h"                              // CGameInfo::m_1fea60
+#include "../../game/gameinfo_decls.h"                              // CGameInfo::m_oxygenUsed
 #include "../../Sim/Submarine.h"                             // unit_Submarine: the player's boat (m_sub)
 #include "../../Mission/MisContacts.h"                         // sUnitContact::m_pInfo
 #include "../../Mission/PlatformsInfo.h"
@@ -237,7 +237,7 @@ void CGuiDials::Action(float dt)
     m_values[37] = (float)((1.0f - *DIALS_SUB->m_Battery.m_pDamage) * (DIALS_SUB->m_Battery.m_dLeft / DIALS_SUB->m_Battery.m_dCapacity));
     m_values[38] = (float)((1.0f - *DIALS_SUB->m_Battery.m_pDamage2) * (DIALS_SUB->m_Battery.m_dLeft / DIALS_SUB->m_Battery.m_dCapacity));
     m_values[36] = (m_values[38] + m_values[37]) * 0.5f;
-    m_values[39] = DIALS_SIM->m_gameInfo->m_1fea60;
+    m_values[39] = DIALS_SIM->m_gameInfo->m_oxygenUsed;
     m_values[42] = tdc->m_fEditValue;
     m_values[40] = m_values[13];
     m_values[41] = m_values[14];

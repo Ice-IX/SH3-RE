@@ -192,13 +192,13 @@ public:
     // and emblem (see the Message comment in PageUboat.cpp).
     // Slot / equipment button bitmap frames (m_current): 0 normal, 1 hover, 2 selected, 3 empty
     // or not installed.
-    MenuItem* m_108;                        // +0x108  0x07000106
+    MenuItem* m_pCloseButton;               // +0x108  0x07000106 the close button of the enlarged torpedo page (tab 3)
     MenuRadio* m_tabs[6];                   // +0x10c  0x07000002..
     char _pad_124[0x224 - 0x124];
     char m_itemLines[0x10][0x32];           // +0x224
     char _pad_544[0x60c - 0x544];
     MenuStatBmpArray* m_pCampaignPic;       // +0x60c  0x07000001 the campaign picture
-    MenuItem* m_610;                        // +0x610  0x07000009
+    MenuItem* m_pTorpBack;                  // +0x610  0x07000009 backdrop shown behind the torpedo page in tab 3
     MenuItem* m_groups[6];                  // +0x614  0x07010000..0x07060000
     MenuListBox* m_list;                    // +0x62c  0x0700000a
     MenuListBox* m_list2;                   // +0x630  0x0700000c
@@ -215,32 +215,32 @@ public:
     MenuStatBmpArray* m_equip[8];           // +0x690  0x07000014.., [7] 0x0700001b  equipment buttons
     MenuItem* m_backButton;                 // +0x6b0  0x0700001c
     MenuItem* m_backHighlight;              // +0x6b4  0x0700001d
-    MenuItem* m_6b8;                        // +0x6b8  0x07000119
-    char m_6bc[0x200];                      // +0x6bc  its text
+    MenuItem* m_pCareerText;                // +0x6b8  0x07000119 the career panel text (Action)
+    char m_szCareerText[0x200];             // +0x6bc  its text
     float m_pctA[8][5];                     // +0x8bc  equip_%d.cfg "Pct%d"
     float m_pctB[8][5];                     // +0x95c
-    char m_9fc[0x64];                       // +0x9fc  text of m_a74
-    char m_a60[0x14];                       // +0xa60  text of m_bfc
-    MenuItem* m_a74;                        // +0xa74  0x07000026
+    char m_szBoatTitle[0x64];               // +0x9fc  text of m_pBoatTitle
+    char m_szClassTitle[0x14];              // +0xa60  boat class title ("Type" + class), set into m_pInfoTitle
+    MenuItem* m_pBoatTitle;                 // +0xa74  0x07000026 the boat title (Action)
     MenuItem* m_priceText;                  // +0xa78  0x07000030
     MenuControl* m_pEmblem;                 // +0xa7c  0x07000024 the emblem
     MenuItem* m_pctMarkers[8];              // +0xa80  0x07000027..
-    MenuItem* m_aa0;                        // +0xaa0  0x07000040
-    MenuItem* m_aa4;                        // +0xaa4  0x07000041
-    MenuItem* m_aa8;                        // +0xaa8  0x07000042
+    MenuItem* m_pRadarPic;                  // +0xaa0  0x07000040 installed radar picture (UpdateEquip 4, [RadarAntenna])
+    MenuItem* m_pRwrPic;                    // +0xaa4  0x07000041 installed radar warning receiver picture (UpdateEquip 5)
+    MenuItem* m_pSnorkelPic;                // +0xaa8  0x07000042 installed snorkel picture (UpdateEquip 7, [Snorkel])
     char m_priceStr[0x100];                 // +0xaac  text of m_priceText
     // m_equipOffers: equipment offered per equipment group.  The code indexes it 0..7; sh3.exe declared
     // 7 entries, so its m_equipOffers[7] was the same memory as m_coatingOffers[0].  SH3B-35: 8 entries, every later
     // member moves by 8 bytes (offsets below are sh3.exe's; add 8 from m_coatingOffers on).
     TNodeList<CUboatEquip> m_equipOffers[8]; // +0xbac
     TNodeList<CUboatEquip> m_coatingOffers[3]; // +0xbe4 (sh3.exe)  tab 5: two coating groups, [2] emblems
-    MenuItem* m_bfc;                        // +0xbfc  0x0700001f
+    MenuItem* m_pInfoTitle;                 // +0xbfc  0x0700001f title of the info box (type / class name)
     MenuControl* m_pGunPicture;             // +0xc00  0x0700001e the gun picture
     MenuScrollText* m_pGunText;             // +0xc04  0x07000021 the gun text
     int m_classListSel;                     // +0xc08  selected line of the boat class list
     bool m_bTowerBought;                    // +0xc0c  a tower type was bought (keep its slots)
-    MenuItem* m_c10[2];                     // +0xc10  0x07000022..
-    MenuItem* m_c18;                        // +0xc18  0x07000025
-    char m_c1c[0x34];                       // +0xc1c  its text
+    MenuItem* m_pEquipPics[2];              // +0xc10  0x07000022.. ShowEquipCfg: [0] slot picture, [1] the installed item
+    MenuItem* m_pDateText;                  // +0xc18  0x07000025 the date line (Action)
+    char m_szDate[0x34];                    // +0xc1c  its text
 };
 typedef char CPageUboat_size_check[sizeof(CPageUboat) == 0xc50 + 8 ? 1 : -1];   // sh3.exe 0xc50, + m_equipOffers[7] (SH3B-35)

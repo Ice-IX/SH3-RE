@@ -4,7 +4,7 @@
 // uboat page TU uses too; they are not reconstructed yet.  Image: sh3.exe.
 // The career logs hub (from the career menu): patrol reports (0x06000001, -> "Page PatrolHist"),
 // career summary (0x06000002, -> "Page CareerHist"), awards (0x06000003), U-boat aces
-// (0x06000004), crew files (0x06000005, the barracks in display mode, m_1fea64 = true) and
+// (0x06000004), crew files (0x06000005, the barracks in display mode, m_bQualView = true) and
 // transfer request (0x06000006, -> "Page Transfer").  Awards, crew files and transfer are
 // disabled before the first patrol (CCareer::m_base == -1).
 #include "PagesE_ext.h"   // not PagesD_ext.h
@@ -82,7 +82,7 @@ int CPageLogs::Message(int msg, unsigned int id, unsigned int p)
                 Open(0x13000000, 0);
                 break;
             case 0x6000005:
-                g_pGame->m_sim->m_gameInfo->m_1fea64 = true;
+                g_pGame->m_sim->m_gameInfo->m_bQualView = true;
                 ((MenuPage*)GetGameObject(0x67000000))->m_escPage = 0x6000000;
                 Open(0x67000000, 0);
                 break;

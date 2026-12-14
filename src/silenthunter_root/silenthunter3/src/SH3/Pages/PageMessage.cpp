@@ -19,7 +19,7 @@ void CPageMessage::SaveScrollOrigin()
             m_buttons[i]->SetNavigation(0, 0, 9, 7);
         else
             m_buttons[i]->SetNavigation(0, 0, i + 6, i + 8);
-        m_buttons[i]->m_124 = 13;
+        m_buttons[i]->m_hotKey = 13;
     }
     m_back = (MenuStaticBmp*)FindByID(0x10000002, 0, 0);
     m_numButtons = 4;
@@ -205,7 +205,7 @@ CPageMessage::CPageMessage(MenuItem* parent, const char* name)
         m_buttons[i]->m_sounds[2] = 0x676767ff;
         m_buttons[i]->m_sounds[0] = 0x676767ff;
         m_buttons[i]->m_state = 0;
-        m_buttons[i]->m_124 = 13;
+        m_buttons[i]->m_hotKey = 13;
         if (i == 0)
             m_buttons[i]->SetNavigation(0, 0, 10, 8);
         else if (i == 3)

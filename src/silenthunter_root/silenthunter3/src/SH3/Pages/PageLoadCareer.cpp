@@ -38,16 +38,16 @@ void CPageLoadCareer::SaveScrollOrigin()
     m_backHighlight->m_state = 0;
     m_110 = FindByID(0x17000008, NULL, false);
     m_list = (MenuListBox*)FindByID(0x1700000a, NULL, false);
-    m_145118 = (MenuButton*)FindByID(0x17000005, NULL, false);
-    m_145118->m_stateFrame2[0] += 2;
-    m_145118->m_stateFrame2[1] += 2;
-    m_145118->m_stateFrame2[2] += 2;
-    m_145118->m_stateFrame2[3] += 2;
+    m_loadSaveButton = (MenuButton*)FindByID(0x17000005, NULL, false);
+    m_loadSaveButton->m_stateFrame2[0] += 2;
+    m_loadSaveButton->m_stateFrame2[1] += 2;
+    m_loadSaveButton->m_stateFrame2[2] += 2;
+    m_loadSaveButton->m_stateFrame2[3] += 2;
     m_info = FindByID(0x1700000c, NULL, false);
     m_infoText[0] = 0;
     m_info->m_text = m_infoText;
-    m_146520 = (MenuControl*)FindByID(0x17000007, NULL, false);
-    m_146524 = (MenuControl*)FindByID(0x17000001, NULL, false);
+    m_awardsButton = (MenuControl*)FindByID(0x17000007, NULL, false);
+    m_logButton = (MenuControl*)FindByID(0x17000001, NULL, false);
     m_load = (MenuButton*)FindByID(0x17000002, NULL, false);
     m_load->m_stateFrame2[0] += 2;
     m_load->m_stateFrame2[1] += 2;
@@ -57,9 +57,9 @@ void CPageLoadCareer::SaveScrollOrigin()
     m_dateText[0] = 0;
     m_date->m_text = m_dateText;
     m_date->m_state = 0;
-    LinkMenuItemsH(2, true, m_146520, m_146524);
-    LinkMenuItemsH(2, true, m_load, m_145118);
-    LinkMenuItemsV(3, true, m_146520, m_load, m_backButton);
+    LinkMenuItemsH(2, true, m_awardsButton, m_logButton);
+    LinkMenuItemsH(2, true, m_load, m_loadSaveButton);
+    LinkMenuItemsV(3, true, m_awardsButton, m_load, m_backButton);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -192,8 +192,8 @@ void CPageLoadCareer::UpdateInfo()
                 sPatrols, idx, sKills, 0,
                 sRenown, (double)g_subIni_8.GetPrivateProfileFloat(section, "DeltaRenown", 0),
                 MenuStr(0x6b0), 0.0);
-        m_146520->m_focusable = 0;
-        m_146524->m_focusable = 0;
+        m_awardsButton->m_focusable = 0;
+        m_logButton->m_focusable = 0;
         g_subIni_8.Destroy();
     } else {
         int status;
@@ -228,8 +228,8 @@ void CPageLoadCareer::UpdateInfo()
                 sFlotilla, flotilla, sLocation, location,
                 sPatrols, g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_patrols, sKills, pat->m_kills,
                 sRenown, (double)g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_renown, sTonnage, (double)pat->m_tonnage);
-        m_146520->m_focusable = 1;
-        m_146524->m_focusable = 1;
+        m_awardsButton->m_focusable = 1;
+        m_logButton->m_focusable = 1;
     }
 }
 
@@ -281,7 +281,7 @@ void CPageLoadCareer::FillList()
             m_list->AddItem(m_curLines[i]);
             g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(i);
             for (int j = 0; j < g_pGame->m_sim->m_gameInfo->m_patrols[career][i].m_nSaves; j++) {
-                STAB_DO(if (i * 50 + j >= 100 * 50) break) m_saveLines[i][j][0] = 0;   // SH3B-05: past m_saveLines[100][50] (patrol 99, 51+ saves: m_145118 and the control pointers)
+                STAB_DO(if (i * 50 + j >= 100 * 50) break) m_saveLines[i][j][0] = 0;   // SH3B-05: past m_saveLines[100][50] (patrol 99, 51+ saves: m_loadSaveButton and the control pointers)
                 sprintf(file, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, i,
                         g_pGame->m_sim->m_gameInfo->m_patrols[career][i].m_saves[j]);
                 HANDLE h = CreateFileA(file, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
@@ -391,7 +391,7 @@ void CPageLoadCareer::ResetAlpha()
     m_list->SetSelection(m_list->m_numItems - 1);
     UpdateInfo();
     m_load->m_focusable = 1;
-    m_145118->m_focusable = 1;
+    m_loadSaveButton->m_focusable = 1;
     char* month = g_MenuStrings.GetString(g_startMonth + 0x2b2);
     sprintf(m_dateText, "%s %d, %d", month, g_startDay, g_startYear);
     MenuPage::ResetAlpha();
@@ -475,7 +475,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                             m_infoText[0] = 0;
                             m_list->Clear();
                             m_load->m_focusable = 0;
-                            m_145118->m_focusable = 0;
+                            m_loadSaveButton->m_focusable = 0;
                         } else {
                             int type = e->m_type;
                             int i = e->m_patrol;
@@ -627,7 +627,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
             if (list->m_numItems != 0) {
                 CCareerEntry* e = (CCareerEntry*)m_entries.Get(list->m_sel);
                 if (LC_FINISHED(e->m_type)) {   // A3-G1-02
-                    g_pGame->m_sim->m_gameInfo->m_1d9e40 = e->m_patrol;
+                    g_pGame->m_sim->m_gameInfo->m_selPatrol = e->m_patrol;
                     ((MenuPage*)GetGameObject(0x35000000))->m_escPage = 0x17000000;
                     Open(0x35000000, 0);
                 }
@@ -641,7 +641,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                 int last = c->m_curPatrol - 1;
                 CCareerEntry* e = (CCareerEntry*)m_entries.Get(m_list->m_sel);
                 if (e->m_type != 0 && e->m_type != 2) {
-                    c->m_1d9cf7 = 0;
+                    c->m_bAnimateCalendar = 0;
                     if (e->m_type == 6) {
                         g_pExitPrompt_r3->ShowOK(0, g_MenuStrings.GetString(0x7a5));
                         break;
@@ -697,7 +697,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                         break;
                     }
                 } else {
-                    c->m_1d9cf7 = 0;
+                    c->m_bAnimateCalendar = 0;
                     if (g_pGame->m_sim->m_gameInfo->m_careers[career][e->m_patrol].m_finished) {
                         g_pExitPrompt_r3->ShowOK(0, g_MenuStrings.GetString(0x85));
                         g_pGame->m_sim->m_gameInfo->SetDatesForCareer(e->m_patrol, 0);

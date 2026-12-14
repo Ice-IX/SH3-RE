@@ -51,7 +51,7 @@ void CPageNavalAcademy::SaveScrollOrigin()
         m_courseLabels[i] = FindByID(0xb000016 + i, NULL, false);
         m_courseNames[i][0] = 0;
         m_courseLabels[i]->m_text = m_courseNames[i];
-        m_courses[i]->m_124 = 13;
+        m_courses[i]->m_hotKey = 13;
     }
     LinkMenuItemsV(6, true, m_courses[0], m_courses[1], m_courses[2], m_courses[3], m_courses[4], m_backButton);
     MenuGroup::SaveScrollOrigin();
