@@ -3,7 +3,7 @@ r"""Where the toolchain and the repository live (one place; docs/BUILDING.md).
 Environment variables (each optional; the defaults are this project's own machine layout):
   SH3_TOOLS   the tooling folder: vc71\, psdk2003\, netsdk11\, vs2003\ (build.ps1's setup stage lays it out)
               default E:\tools
-  SH3_ROOT    the repository root (src\, re\, build\)                       default E:\SH3
+  SH3_ROOT    the repository root (src\, re\, build\)                       default: this checkout
   SH3_UBI     the path the original build compiled from, the source tree's alias: __FILE__ strings of
               headers found next to their includer are absolute and start with it   default E:\ubi_projects
   SH3_THIRD_PARTY      the extracted third-party sources (re/tools/third_party.py)   default <SH3_ROOT>\third_party
@@ -12,7 +12,7 @@ Environment variables (each optional; the defaults are this project's own machin
 import os
 
 TOOLS = os.environ.get('SH3_TOOLS') or r'E:\tools'
-ROOT = os.environ.get('SH3_ROOT') or r'E:\SH3'
+ROOT = os.environ.get('SH3_ROOT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))   # this checkout
 UBI = os.environ.get('SH3_UBI') or r'E:\ubi_projects'
 
 VC71 = os.environ.get('SH3_VC71') or os.path.join(TOOLS, 'vc71')                 # cl 13.10.3077, link 7.10.3077
@@ -27,7 +27,7 @@ CVTRES = os.path.join(PSDK_ROOT, 'bin', 'win64', 'cvtres.exe')   # 7.10.2240 (an
 SRC = os.path.join(ROOT, 'src')
 BUILD = os.path.join(ROOT, 'build')
 PROGRESS = os.path.join(ROOT, 're', 'progress')
-VANILLA = os.path.join(ROOT, 'vanilla')
+VANILLA = os.path.join(ROOT, 'vanilla') if os.path.isdir(os.path.join(ROOT, 'vanilla')) else r'E:\SH3\vanilla'   # worktrees have none
 GWX = os.path.join(ROOT, 'GWX')
 
 _DEFAULT_TOOLS = r'E:\tools'
