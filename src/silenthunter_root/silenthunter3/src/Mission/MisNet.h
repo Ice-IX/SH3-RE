@@ -75,7 +75,7 @@ class TMisNetMsg : public CMessage {
 public:
     SIDNet m_netID;                              // +24
     TMisNetMsg(bool owned) : CMessage(owned) {}
-    static void operator delete(void* p) { EngFree(p); }
+    static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }
     virtual ~TMisNetMsg()
     {
         if (!m_netID.IsNil())

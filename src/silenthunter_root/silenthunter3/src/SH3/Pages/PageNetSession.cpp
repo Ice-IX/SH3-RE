@@ -142,7 +142,7 @@ template <> class TNetSessMsg<0x8106> : public CMessage {
 public: enum { ID = 0x8106 };
     SIDNet m_netID;                              // +24
     TNetSessMsg(bool owned);   // defined after GetInterface (FITTED)
-    static void operator delete(void* p) { EngFree(p); }  // FITTED (emission order, codegen-recipes item 108; no code)
+    static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }  // FITTED (emission order, codegen-recipes item 108; no code)
     virtual ~TNetSessMsg();    // defined after GetInterface (FITTED)
 
 
@@ -155,7 +155,7 @@ public: enum { ID = 0x8106 };
 
 template <class BASE, unsigned int DEST>
 class TNetSessSend : public BASE {
-public: static void operator delete(void* p) { EngFree(p); }  // FITTED (emission order, codegen-recipes item 108; no code)
+public: static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }  // FITTED (emission order, codegen-recipes item 108; no code)
     TNetSessSend(bool owned) : BASE(owned) {}
     virtual ~TNetSessSend()
     {
@@ -178,7 +178,7 @@ public:
     typedef TNetSessSend<TNetSessMsg<0x8106>, 1> Base;
     static const char* GetStaticName() { return "CGameSettingsMessage"; }
     static MsgNet::TObjectCreator<CGameSettingsMessage, 0x8106> s_creator;
-    CGameSettingsMessage(bool owned);   CGameSettingsMessage();  static void operator delete(void* p) { EngFree(p); }  // the creator's ctor / the page's (FITTED, see SendSettings); operator delete: FITTED (emission order, no code)
+    CGameSettingsMessage(bool owned);   CGameSettingsMessage();  static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }  // the creator's ctor / the page's (FITTED, see SendSettings); operator delete: FITTED (emission order, no code)
     // (implicit virtual destructor, as in sh3.exe: ??_GCGameSettingsMessage is then byte-identical to TNetSessSend's and ICF-folded into 0x4832b0, which both vftables reach through the one thunk 0x482f00)
     virtual void Serialize(CMsgStream* s);
 

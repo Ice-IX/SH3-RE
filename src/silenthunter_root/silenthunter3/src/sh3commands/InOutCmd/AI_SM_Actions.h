@@ -15,7 +15,7 @@
 // State machine actions (vtables 0x532bfc..0x532c88).  Execute(owner, args)
 // returns whether the action's condition holds.
 // ---------------------------------------------------------------------------
-#define DECLARE_SM_ACTION(Name)                                                     class Name : public SME::CAction                                                {                                                                               public:                                                                             void operator delete(void *p) { ::operator delete(p); } virtual void DeleteMe() { delete this; }                                    virtual bool Execute(void *owner, char *args);                              };
+#define DECLARE_SM_ACTION(Name)                                                     class Name : public SME::CAction                                                {                                                                               public:                                                                             void operator delete(void *p) { ::operator delete(p); } void operator delete(void *p, char const *f, int l) { ::operator delete(p, f, l); } virtual void DeleteMe() { delete this; }                                    virtual bool Execute(void *owner, char *args);                              };
 
 DECLARE_SM_ACTION(COrderAction)             // "Order": an order is queued for the owner
 DECLARE_SM_ACTION(CCameraAction)            // "Camera" on / off / on_off

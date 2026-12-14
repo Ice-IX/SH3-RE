@@ -732,7 +732,7 @@ public:
     static MsgNet::TObjectCreator<CUnitAttackerISMsg, LASTATTACKER_NETTYPE> s_creator;
     CUnitAttackerISMsg(bool owned);
     virtual ~CUnitAttackerISMsg();
-    static void operator delete(void* p) { EngFree(p); }
+    static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }
     virtual unsigned short GetObjectType() { return LASTATTACKER_NETTYPE; }
     virtual SIDNet& GetID() { return m_netID; }
     virtual void* GetInterface(unsigned int iid, unsigned short cls)

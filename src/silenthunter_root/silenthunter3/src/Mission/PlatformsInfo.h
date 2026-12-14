@@ -30,7 +30,7 @@ struct SPlatformInfo {
         if (m_pExtra)
             delete m_pExtra;
     }
-    static void operator delete(void* p) { EngFree(p); }
+    static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }
 };
 
 class CPlatformsInfo {

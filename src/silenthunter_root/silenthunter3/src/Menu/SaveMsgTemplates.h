@@ -11,7 +11,7 @@ class TSaveMsg : public CMessage {
 public:
     SIDNet m_netID;                              // +24
     TSaveMsg(bool owned) : CMessage(owned) {}
-    static void operator delete(void* p) { EngFree(p); }  // FITTED: empty late inline (emission order, codegen-recipes item 108)
+    static void operator delete(void* p) { EngFree(p); } static void operator delete(void *p, char const *, int) { EngFree(p); }  // FITTED: empty late inline (emission order, codegen-recipes item 108)
     virtual ~TSaveMsg()
     {
         if (!m_netID.IsNil())

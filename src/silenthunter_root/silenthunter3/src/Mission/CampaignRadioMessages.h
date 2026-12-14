@@ -40,7 +40,7 @@ struct CCampaignRadioMsg {
     }
     CCampaignRadioMsg(int year, int month, int day, int hour, int n04, float range, int minute, char* text,
                       char* from, char* title);
-    static void operator delete(void* p); virtual ~CCampaignRadioMsg()   // FITTED (emission order, fableL12): the class operator delete is defined on the last line of CampaignRadioMessages.cpp, see there (no other TU deletes a message)
+    static void operator delete(void* p); static void operator delete(void *p, char const *, int) { EngFree(p); } virtual ~CCampaignRadioMsg()   // FITTED (emission order, fableL12): the class operator delete is defined on the last line of CampaignRadioMessages.cpp, see there (no other TU deletes a message)
     {
         if (m_pszText)
             EngFree(m_pszText);
