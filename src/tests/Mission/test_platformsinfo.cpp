@@ -14,37 +14,37 @@ void* fake_LoadTgaTexture = (void*)FakeLoadTga;
 void* fake_unused = 0;
 }
 
-static SPlatformData MakePlatform(char* cls)
+// SimData's CPlatform and CSimData, zero-filled (no constructor runs: only the fields CPlatformsInfo reads are set).
+static CPlatform* MakePlatform(char* cls)
 {
-    SPlatformData p;
-    memset(&p, 0, sizeof(p));
-    p.m_szClass = cls;
-    p.m_szIcon = cls;
+    CPlatform* p = (CPlatform*)calloc(1, sizeof(CPlatform));
+    p->m_szClassName = cls;
+    p->m_szFile = cls;
     return p;
 }
 
 int test_platformsinfo()
 {
-    SPlatformData a = MakePlatform("NKSub"), b = MakePlatform("KDDestroyer"), c = MakePlatform("Blohm");
-    CPlatform* ships[1] = { (CPlatform*)&b };
-    CPlatform* subs[1] = { (CPlatform*)&a };
-    CPlatform* air[1] = { (CPlatform*)&c };
-    SPlatformLists lists;
-    memset(&lists, 0, sizeof(lists));
-    lists.m_ppShips = ships; lists.m_nShips = 1;
-    lists.m_ppSubs = subs; lists.m_nSubs = 1;
-    lists.m_ppAircraft = air; lists.m_nAircraft = 1;
+    CPlatform *a = MakePlatform("NKSub"), *b = MakePlatform("KDDestroyer"), *c = MakePlatform("Blohm");
+    void* ships[1] = { b };
+    void* subs[1] = { a };
+    void* air[1] = { c };
+    CSimData* lib = (CSimData*)calloc(1, sizeof(CSimData));
+    lib->m_platforms.m_sea.m_data = ships; lib->m_platforms.m_sea.m_size = 1;
+    lib->m_platforms.m_submarines.m_data = subs; lib->m_platforms.m_submarines.m_size = 1;
+    lib->m_platforms.m_air.m_data = air; lib->m_platforms.m_air.m_size = 1;
 
     int fails = 0;
     {
-        CPlatformsInfo info(&lists);
+        CPlatformsInfo info(lib);
         if (info.m_nInfo != 3) fails++;
         // order: ships, subs, aircraft, land
-        if (info.m_ppInfo[0]->m_pPlatform != &b || info.m_ppInfo[1]->m_pPlatform != &a) fails++;
-        if (!info.Find("Blohm") || info.Find("Blohm")->m_pPlatform != &c) fails++;
+        if (info.m_ppInfo[0]->m_pPlatform != b || info.m_ppInfo[1]->m_pPlatform != a) fails++;
+        if (!info.Find("Blohm") || info.Find("Blohm")->m_pPlatform != c) fails++;
         if (info.Find("Nope") != 0) fails++;
         if (info.m_ppInfo[2]->m_pIcon != 0 || info.m_ppInfo[2]->m_pExtra != 0) fails++;   // no texture -> no icon
     }
     if (s_allocs != 4 || s_frees != 4) fails++;   // array + 3 infos
+    free(lib); free(a); free(b); free(c);
     return fails;
 }

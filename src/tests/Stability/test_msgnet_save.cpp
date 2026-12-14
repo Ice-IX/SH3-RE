@@ -41,14 +41,15 @@ public:
     std::vector<unsigned char> cur;
     TestTransport() : receives(0) {}
     virtual float GetTime() { return 1.0f; }
-    virtual void Send(void *buf, unsigned int size, bool reliable, unsigned char)
+    virtual int SendNetChunk(void *buf, unsigned int size, bool reliable, unsigned char)
     {
         Packet p;
         p.b.assign((unsigned char *)buf, (unsigned char *)buf + size);
         p.reliable = reliable;
         sent.push_back(p);
+        return 1;
     }
-    virtual void Receive(void **buf, unsigned int *size, bool *reliable)
+    virtual void GetChunk(void **buf, unsigned int *size, unsigned char *machine)
     {
         receives++;
         *buf = 0;
@@ -59,7 +60,7 @@ public:
         inbox.erase(inbox.begin());
         *buf = &cur[0];
         *size = (unsigned int)cur.size();
-        *reliable = true;
+        *machine = 0;
     }
 };
 

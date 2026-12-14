@@ -42,11 +42,12 @@ public:
     std::vector<Bytes> sent, inbox;
     Bytes cur;
     virtual float GetTime() { return 1.0f; }
-    virtual void Send(void *buf, unsigned int size, bool, unsigned char)
+    virtual int SendNetChunk(void *buf, unsigned int size, bool, unsigned char)
     {
         sent.push_back(Bytes((unsigned char *)buf, (unsigned char *)buf + size));
+        return 1;
     }
-    virtual void Receive(void **buf, unsigned int *size, bool *reliable)
+    virtual void GetChunk(void **buf, unsigned int *size, unsigned char *machine)
     {
         *buf = 0;
         *size = 0;
@@ -56,7 +57,7 @@ public:
         inbox.erase(inbox.begin());
         *buf = &cur[0];
         *size = (unsigned int)cur.size();
-        *reliable = true;
+        *machine = 0;
     }
 };
 
