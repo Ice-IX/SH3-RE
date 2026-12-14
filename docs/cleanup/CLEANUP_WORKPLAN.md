@@ -2156,6 +2156,13 @@ dead stores in Serialize), ResetPatrolState's memset local none[6] (back to the 
 Serialize identical; 2 functions codegen-only: CPageUboat::Message (addressing registers), ResetPatrolState
 (m_reported cleared from eax, zeroed by the xor at the top, instead of an immediate 0); memacc, call_seq, float_ops
 the same.
+Step 3, the pinned matches: ten of the twelve went with steps 1 and 2. CMapRuler::OnClick's search loop (written as a
+first step plus a flag loop so that c2 merged it late) is a plain while loop. V1: 1 function, codegen-only: the loop
+is rotated and the `a != 0` test before the deletes is dropped (the loop has already read a->next, in both builds);
+the exits go to the same places. The last pinned match, CTargetTask::SelectAttackTarget, is step 4 (the CrewAI
+copies). re/tools/data/pinned_matches/sh3exe.json is matching tooling: C10.
+Found on the way, for a step at the end of C7: 15 `goto top` loops in 10 files (codegen-recipes item 6), some in
+float code (Spherical, MisTDC, Sim).
 
 ## 5. The VC7.1 build during and after the cleanup
 

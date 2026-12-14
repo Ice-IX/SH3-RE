@@ -430,9 +430,7 @@ CMapRange::CMapRange(const char* name) : CMapTool(name)
 
 // Ruler / range: points come in pairs (one line each); clicking a point deletes its whole pair.
 // FUNCTION: SH3 0x004aa800
-//   FITTED (pinned_matches): sh3.exe's search loop is top-tested, ends in `jmp head' and its head is NOT aligned, i.e. c2 knew
-//   no loop there when it aligned: the back jump is the late merge of a second copy of the test (codegen-recipes item 182).
-//   The first step is written out and the rest is a flag loop; c2 threads the flag away and merges the loop into the first step.
+//   Finds the point pair being dragged and deletes it.
 bool CMapRuler::OnClick()
 {
     m_hover = 0;
@@ -440,16 +438,8 @@ bool CMapRuler::OnClick()
         return false;
     CMapPoint* a = m_points;
     CMapPoint* b;
-    if ((b = (CMapPoint*)a->next) != 0 && a != m_drag && b != m_drag) {
+    while ((b = (CMapPoint*)a->next) != 0 && a != m_drag && b != m_drag)
         a = (CMapPoint*)b->next;
-        bool more = true;
-        while (more) {
-            if ((b = (CMapPoint*)a->next) != 0 && a != m_drag && b != m_drag)
-                a = (CMapPoint*)b->next;
-            else
-                more = false;
-        }
-    }
     if (a && b) {
         delete a;
         delete b;
