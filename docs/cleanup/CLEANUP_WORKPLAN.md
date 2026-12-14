@@ -1883,6 +1883,23 @@ listed here and in the commit):
 ("Duplicate out-of-line bodies" above; 136 names now, the same kinds). For V3, the 665cc257 build (the cleanup's
 start; build\cleanup_base\images has been advanced commit by commit) was rebuilt into build\v3_before (images and
 maps, 2026-12-13); the after build is build\vs2022\Release at 17b05fa8.
+
+**V3 for C1-C5 (the after-C5 milestone, 2026-12-13): nothing observable moved.** The user played the same new
+single mission in both builds (StateDump=1, MessageLog=1, RandomLog=1); v3_compare.py before after:
+- statedump_1.txt, statedump_ini.txt, RandomLog.log: identical.
+- MessageNet.log: 2,605 of 2,982 lines differ, every one in the messenger time stamp: payload field 0 (+4), and
+  sHydroStatMsg's +6, are the same value as the line's t= (a live run: the clock follows the frames; the --no-time
+  case). With t='s value masked in the payloads all 2,983 lines are equal.
+- SimDataIDs.log: 49,214 / 43,520 lines. From the mission's load (the first ret SimData+19848) both have 43,468
+  lines and they are equal (ret= / obj= dropped). The 5,694 extra lines of the before run come first: the
+  single-mission list loads each mission it shows (object 0 loaded and freed again at the same address), i.e.
+  more browsing in that run's menu.
+- compare_image.py, before against after with both maps: 28 of 28 images OK (exports, imports, vftables).
+- Native suites (run_all.py, both toolchains): Mission and Stability had stopped building in C5 (the tests are
+  not in V1): test_platformsinfo used the removed SPlatformLists / SPlatformData views, and test_msgnet_save /
+  test_last_attacker the transport's old Send / Receive names. Fixed in fcd581a1; both pass on both. Failing as
+  at 665cc257 (the same assertions, checked there): test_cp_tycho:138/140 (the screenshot folder is not created
+  on this machine) and Kernel MSAA test_ms_query:104 (the device's render target). Every other suite passes.
 - SH3Sim's position views go: Sim.h's SSimPos and SimMessages.h's CSimNetVal / CSimNetPos are SimData's
   CTypeID / CEarthCoords (class ids 0x10000000 / 0x20000000, the same slots: GetTypeID, IsType, Load, Save,
   the destructor; vf2 / vf3 = Load / Save). ToScene / FromScene / ToSceneScaled / FromSceneScaled /
