@@ -2277,6 +2277,24 @@ each item. The fixes are commits of their own (in C8 unless noted), each diff sh
 
 ---
 
+## 6b. To revisit later (noted 2026-12-14, no plan change)
+
+The rounding devices C7 kept, by what would let them go:
+
+* **When the VC7.1 build is dropped:** the two `volatile float`s inside stage-2 fixes (EnvSim/SEnvMgr.cpp's update
+  loop, SH3Collisions/RestrictMovement.cpp COL-20). They make the no-progress test fire under x87; under SSE2 the
+  float is rounded anyway.
+* **Not needed on x64 (3c); still needed on VS2022 x86:** SH3Controllers/BumpMap.cpp's `volatile float cv`,
+  SH3Collisions/SH3ColManager.cpp ImpulseBetween's `volatile float j`, `__forceinline` ClampET
+  (Mission/MisFight_inlines.h), `noinline` SdAmbient::SetVolume (SH3Sound/SdAmbient.h) and obj_Hydro::Update
+  (Sim/Hydro.h). The x86 convention returns floats in st(0) and /fp:precise lets the compiler chain arithmetic on it
+  unrounded; x64 returns them in xmm0. If an x86 build stays, they stay (or become an explicit rounding helper), or
+  the small x86 difference is accepted (a behaviour change: the user's decision).
+* **Permanent (behaviour on any compiler):** Kernel/ActionOrder.cpp's `volatile double`s and Kernel/Object.cpp's
+  `#pragma inline_depth` pair (summation order).
+
+C9 rewrites their comments to say this at each site.
+
 ## 7. Decisions (2026-12-08, the user, on Claude's recommendations)
 
 1. The `// FUNCTION: <image> 0x...` address lines (11,091): **kept in the source.** They tie each function to its
