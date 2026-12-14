@@ -1039,16 +1039,16 @@ void CPageLayout::Action(float dt)
             }                                                           \
             keep = m_178 != -1 && m_170 ? item : 0;                     \
             if (item) {                                                 \
-            top:                                                        \
+                                                                        \
                 while ((p = FindMenuKey(p, 1)) != NULL && *p) {         \
                     n = 0;                                              \
                     COPY_KEY(buf, p, n);                                \
                     buf[n] = 0;                                         \
                     MenuItem* sub = FindItemByKeyName(buf, item);       \
                     if (!sub)                                           \
-                        goto top;                                       \
+                        continue;                                        \
                     ShowLayoutItem(sub, true, false);                   \
-                    goto top;                                           \
+                                                                        \
                 }                                                       \
             }                                                           \
             EngFree(buf);                                               \

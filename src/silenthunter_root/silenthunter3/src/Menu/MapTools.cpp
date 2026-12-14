@@ -451,17 +451,17 @@ bool CMapRuler::OnClick()
 
 // Range: dragging the centre moves the whole circle (the end point follows), dragging the end changes the radius.
 // FUNCTION: SH3 0x004aa860
-//   (top-tested loop: `goto top' from the body, codegen-recipes item 6; `m_drag == a' operand order)
+//   (finds the dragged point pair, then moves it)
 bool CMapRange::OnMove(double x, double y)
 {
     if (!m_drag)
         return false;
     CMapPoint* a = m_points;
     CMapPoint* b;
-top:
+
     while ((b = (CMapPoint*)a->next) != 0 && a != m_drag && b != m_drag) {
         a = (CMapPoint*)b->next;
-        goto top;
+
     }
     if (m_drag == a && b) {
         b->m_obj->m_dX += x - m_drag->m_obj->m_dX;
@@ -709,12 +709,12 @@ void CMapTools::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
 {
     int i = 0;
     if (m_tools) {
-top:
+
         while (i < MAP_TOOL_COUNT) {
             if (m_tools[i])
                 m_tools[i]->Draw(cam, x, y, off, scale, size, i == m_cur || m_cur == 6);
             i++;
-            goto top;
+
         }
     }
 }

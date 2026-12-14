@@ -906,14 +906,14 @@ short CGameClient::PollTests()
             if (t > 60000)
                 t = 0;
             pct = (unsigned int)p->m_nTestRate * 75 / 100 * t / 1000;     // the quota
-        top:                            // FITTED form: item 6, the top-tested send loop
+
             while (p->m_nTestSent * size < pct) {
                 p->m_nTestSent++;
                 GSPutInt(m_Test, m_nNow);
                 for (unsigned int k = 4; k < p->m_nTestSize; k++)
                     m_Test[k] = (char)rand();
                 SendToPlayer(p->m_nId, 0xce, m_Test, p->m_nTestSize, 1, true);
-                goto top;
+
             }
         }
     }
@@ -1219,7 +1219,7 @@ short CGameClient::Poll_ReadTCPMessages()
         GSLog("CGameClient::Poll_ReadTCPMessages (): Not enough memory.\n");
         STAB_DO(Disconnect(); if (m_pCallback) m_pCallback->OnDisconnected()) return GSERR_NOMEM;    // MP-203: the stream has lost bytes: drop the connection (Process returned here every frame, without timeout)
     }
-top:                                // FITTED form: item 6, the top-tested loop
+
     for (;;) {
         n = m_Recv.ReadMsg(m_Fifo.GetBuffer(), m_Fifo.GetCount(), true, (CSimpleCrypt *)&m_CryptB);
         if (n < 0) {
@@ -1231,7 +1231,7 @@ top:                                // FITTED form: item 6, the top-tested loop
             break;
         ProcessMessage(&m_Recv);
         m_Fifo.Read(0, n);
-        goto top;
+
     }
     return 0;
 }

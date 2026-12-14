@@ -80,7 +80,7 @@ CActLoader::CActLoader()
         _finddata_t fd;
         intptr_t h = _findfirst("*.act", &fd);
         if (h != -1) {
-            m_count = 1; top: while (_findnext(h, &fd) == 0) { m_count++; goto top; } m_modules = new(__FILE__, __LINE__) HMODULE[m_count];
+            m_count = 1; while (_findnext(h, &fd) == 0) m_count++; m_modules = new(__FILE__, __LINE__) HMODULE[m_count];
             _findclose(h);
             h = _findfirst("*.act", &fd);
             int k = 0;

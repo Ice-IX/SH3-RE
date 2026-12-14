@@ -439,11 +439,9 @@ bool CPageNetSession::Request4(SPageEntry *e)
     IClientPlayers *pl = (IClientPlayers *)GetClientInterface(0);
     int i = 0;
     if (pl) {
-top:     // FITTED: the goto keeps the wait loop top-tested (codegen-recipes item 6)
         while (pl->GetMe()->m_nId == 0 && !pl->GetMaster() && i < 32) {
             ((sController *)GetMasterInstance())->Action(0);
             i++;
-            goto top;
         }
     }
     SetB(0x29a);

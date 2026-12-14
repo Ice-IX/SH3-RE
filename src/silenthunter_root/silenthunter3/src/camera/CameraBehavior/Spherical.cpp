@@ -41,12 +41,10 @@ void CSphericalMove::Init()
     if (!obj)
         return;
     sObject *o = obj;
-top:
     while (!o->geometry) {
         o = o->parent;
         if (!o)
             return;
-        goto top;
     }
     o->UpdateMatrix(1);
     utl::ComputeBoundingSphere(o, m_vCenter, m_fMinRadius);

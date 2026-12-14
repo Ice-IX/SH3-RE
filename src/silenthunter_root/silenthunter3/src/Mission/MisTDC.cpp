@@ -390,10 +390,10 @@ int CTDC::FindSpeedIndex(float speed)
     amun_Torpedo* torp = GetTorpedo(GetNextTube(-1));
     int i = 0;
     if (torp) {
-top:    while (i < torp->m_nSpeeds) {
+        while (i < torp->m_nSpeeds) {
             if (torp->m_pSpeeds[i].m_fSpeed >= speed)
                 return i;
-            i++; goto top;
+            i++;
         }
     }
     return 0;

@@ -194,7 +194,6 @@ short CGSLinkService::Dispatch()
     if (!m_bConnected)
         return 0;
     {
-    top:
         for (;;) {
             int n = m_Fifo.GetCount();
             if (n < 0)
@@ -212,7 +211,6 @@ short CGSLinkService::Dispatch()
             CGSLinkMsg *msg = &m_Msg;      // FITTED: the message pointer in edi
             if (msg->m_nType != 1 && m_pCallback)
                 m_pCallback->OnMessage(this, msg);
-            goto top;
         }
     }
 done:

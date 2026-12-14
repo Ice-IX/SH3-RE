@@ -2205,6 +2205,17 @@ except vf33 (SimTdcSolve inlined, the same four fmul-then-round sequences) and m
 its result rounded to float as in the inlined copies; SelectAttack / SelectInSights out of line); the others are
 jump-table bytes after a ret. V2 quick exact: 276 bit-exact. All suites on both toolchains (test_cp_tycho:140 and
 Kernel MSAA as at 665cc257).
+Step 7, the `goto top` loop devices (codegen-recipes item 6: a top-tested loop whose body ends in a jump back to
+the label before the loop): 14 of 15 written as plain loops (Spherical, MapTools 2, MisTDC, FileTransfer,
+GameClient 2, GSLink, PageNetSession, PageLayout's macro (the mid-body jump is a continue), Language, input.cpp).
+The jump re-tests the loop condition, so it is the loop's own next iteration. SH3Sim/Sim.cpp's is real control
+flow (a goto search over the object and its parents) and stays. Files with __LINE__ users keep their line count.
+V1: 10 identical, 5 functions changed (CSphericalMove::Message, CGSLinkService::Dispatch,
+CGameClient::Poll_ReadTCPMessages, IEngLoader::MergeDatFiles, CMapRange::OnMove): float ops and the called
+functions the same, the loops laid out differently.
+
+**C7 done** apart from V3 (the after-C7 milestone: from a savegame at sea, see the C6 run's start-time note).
+V2 quick exact after every float-bearing step: 276 bit-exact.
 
 ## 5. The VC7.1 build during and after the cleanup
 

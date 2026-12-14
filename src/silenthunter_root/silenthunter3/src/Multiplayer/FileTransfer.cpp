@@ -56,10 +56,8 @@ char *BuildPath(char *name, SPlayerId *player, unsigned char slot)
     unsigned int len = strlen(name);
     if (n + len + 1 >= 0x500)
         return 0;
-top:
     while (name[len] != '.') { STAB_RETV(len == 0, 0)    // MP-109: no '.' in the name (the caller skips the path)
         len--;
-        goto top;
     }
     int id = slot != 0xff ? slot : 0;
     strncpy(p, name, len);
