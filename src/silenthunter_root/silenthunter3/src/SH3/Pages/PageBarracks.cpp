@@ -7600,7 +7600,7 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
         n = strlen(m_2e44);
         sprintf(m_2e44 + n, "\n\n%s sec\n", buf);
         n = strlen(m_3044);
-        sprintf(m_3044 + n, "\n\n\n", buf);
+        sprintf(m_3044 + n, "\n\n\n");   // (the third column only pads the rows)
     }
 }
 

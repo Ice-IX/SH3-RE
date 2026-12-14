@@ -819,7 +819,7 @@ void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
     float a = m_v2A0.v[2];
-    sprintf(buf, "Power: %.1f%, %.1f", m_358.m_fUse * 0.0013404826f,
+    sprintf(buf, "Power: %.1f, %.1f", m_358.m_fUse * 0.0013404826f,
             ((a < 0 ? -a : a) + 1.0f) * *(float *)&m_pRecs->m_pOwner->m_n1C * m_v2A0.v[2] * a * 0.0013404826f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     if (m_v2A0.v[2] > 0.1f) {

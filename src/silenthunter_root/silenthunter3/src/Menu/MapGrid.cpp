@@ -111,7 +111,7 @@ void BmpLineTo(float fx, float fy, unsigned int color)
     }
     if (g_gridPenX != x && g_gridPenY != y) {
         char buf[256];
-        sprintf(buf, "Not a horizontal or vertical line! DX=%.1f DY=%.1f\n", x - g_gridPenX, y - g_gridPenY);
+        sprintf(buf, "Not a horizontal or vertical line! DX=%.1f DY=%.1f\n", (double)(x - g_gridPenX), (double)(y - g_gridPenY));
         OutputDebugStringA(buf);
     }
     if (g_gridPenX == x) {

@@ -242,7 +242,7 @@ static LONG WINAPI TopLevelFilter(struct _EXCEPTION_POINTERS *pExceptionInfo)
                     case IDCANCEL:
                         break;
                     default:
-                        sprintf(szScratch, "DialogBox returned %d (hWndApp=%p, hInstApp=%p)", GetLastError(), NULL,
+                        sprintf(szScratch, "DialogBox returned %d (hWndApp=%p, hInstApp=%p)", GetLastError(), (void *)0,
                                 g_hInstance);
                         szResult = szScratch;
                         break;
