@@ -1886,7 +1886,8 @@ maps, 2026-12-13); the after build is build\vs2022\Release at 17b05fa8.
 
 **V3 for C1-C5 (the after-C5 milestone, 2026-12-13): nothing observable moved.** The user played the same new
 single mission in both builds (StateDump=1, MessageLog=1, RandomLog=1); v3_compare.py before after:
-- statedump_1.txt, statedump_ini.txt, RandomLog.log: identical.
+- statedump_1.txt, statedump_ini.txt, RandomLog.log: identical. (RandomLog=N logs at most N lines, so with N = 1
+  this compared the WinMain seed line only; found at the C7 V3, which uses N = 2,000,000.)
 - MessageNet.log: 2,605 of 2,982 lines differ, every one in the messenger time stamp: payload field 0 (+4), and
   sHydroStatMsg's +6, are the same value as the line's t= (a live run: the clock follows the frames; the --no-time
   case). With t='s value masked in the payloads all 2,983 lines are equal.
@@ -2214,7 +2215,20 @@ V1: 10 identical, 5 functions changed (CSphericalMove::Message, CGSLinkService::
 CGameClient::Poll_ReadTCPMessages, IEngLoader::MergeDatFiles, CMapRange::OnMove): float ops and the called
 functions the same, the loops laid out differently.
 
-**C7 done** apart from V3 (the after-C7 milestone: from a savegame at sea, see the C6 run's start-time note).
+**C7 done.** V3 (2026-12-14, the user: the same savegame at sea loaded in both builds, StateDump=1, MessageLog=1,
+RandomLog=2000000; 6,000 fixed frames to the dump): every difference traces to a real-time input, none to C7.
+- statedump_1.txt: equal but for the generator's next value and three units / groups whose waypoint and position
+  differ (MissionEngine EvolveUnit's random Loop draw).
+- RandomLog.log: from StateDump's fixed re-seed (Multiplayer.act) 1,241,753 draws equal in value and module (the
+  offsets are each build's layout; before the re-seed the menu screens draw a real-time-dependent number). Then
+  Sound.act CPlaylist::PlayNext (the music playlist, which picks the next track when the playing one ends by the
+  sound card's play position) takes the draw on another frame; 71 picks in both. Every later draw shifts by one.
+- MessageNet.log: received and delivered lines identical; sent lines equal but for the post time (the messenger
+  clock runs from before the load, so it carries the load's real length: -0.49 ms in the second run), and from
+  67.7 s the order of the periodic sends whose due time falls in that gap.
+- SimDataIDs.log: identical with the heap addresses and return offsets masked.
+Optional (the user's decision): StateDump could also fix the messenger clock at the end of the load and hold the
+music playlist, so later V3 runs compare bit for bit.
 V2 quick exact after every float-bearing step: 276 bit-exact.
 
 ## 5. The VC7.1 build during and after the cleanup
