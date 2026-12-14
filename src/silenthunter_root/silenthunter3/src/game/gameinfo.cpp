@@ -1210,8 +1210,8 @@ void CGameInfo::ResetPatrolState()
     m_1feacc = false;
     m_1feacf = false;
     m_1feace = false;
-    bool none[6]; memset(none, 0, sizeof(none));   // FITTED (pinned, codegen-recipes item 190): m_reported's zero must be a colourer variable (a local cleared by memset, unknown to
-    *(int *)&m_reported[0] = *(int *)&none[0]; *(short *)&m_reported[4] = *(short *)&none[4];   // the optimizer), not a rotation temp; was `for (i = 0; i < 6; i++) m_reported[i] = false;`
+    for (i = 0; i < 6; i++)
+        m_reported[i] = false;
     for (i = 0; i < 4; i++)
         for (int j = 0; j < 12; j++) {
             g_crewSlotPos[i][j].x = g_crewSlotPosDefault[i][j].x;
@@ -5907,11 +5907,11 @@ public:
     void SerializeInt(void *v);
     void SerializeString(char *s);
 };
-#define GI_P1(n) z = 0;
-#define GI_P10(n) GI_P1(n##0) GI_P1(n##1) GI_P1(n##2) GI_P1(n##3) GI_P1(n##4) GI_P1(n##5) GI_P1(n##6) GI_P1(n##7) GI_P1(n##8) GI_P1(n##9)
-#define GI_P100(n) GI_P10(n##0) GI_P10(n##1) GI_P10(n##2) GI_P10(n##3) GI_P10(n##4) GI_P10(n##5) GI_P10(n##6) GI_P10(n##7) GI_P10(n##8) GI_P10(n##9)
-__forceinline void GiPadA() { int z; GI_P100(a00) GI_P100(a01) GI_P100(a02) GI_P100(a03) GI_P100(a04) GI_P100(a05) GI_P100(a06) GI_P100(a07) GI_P100(a08) GI_P100(a09) GI_P100(a10) GI_P100(a11) GI_P100(a12) GI_P100(a13) GI_P100(a14) GI_P100(a15) GI_P100(a16) GI_P100(a17) GI_P100(a18) GI_P100(a19) GI_P100(a20) GI_P100(a21) GI_P100(a22) GI_P100(a23) GI_P100(a24) GI_P100(a25) GI_P100(a26) GI_P100(a27) GI_P100(a28) GI_P100(a29) GI_P10(a300) GI_P10(a301) GI_P10(a302) GI_P10(a303) }   // FITTED weight (fableS14 / fableS15; no code; listed in pinned_matches): 3040 dead stores to one local = 3040 IL tuples in front of the first site.  c2 refuses ReadInt once the caller's tuple count passes 9000 (item 200); sh3.exe's count at g_startYear is that much higher than the sites give (window 2985 .. 3104).  Dead stores, not dead locals: thousands of extra symbols change the optimizer's code (item 204)
-__forceinline void GiPadB() { int z; GI_P100(b0) GI_P100(b1) GI_P100(b2) GI_P100(b3) GI_P100(b4) GI_P10(b50) GI_P10(b51) GI_P10(b52) GI_P10(b53) }   // FITTED weight (the same): 540 tuples in front of m_tubeCounts[0], where sh3.exe's WriteInt cut stands (at least 501 there)
+// GiPadA / GiPadB (dead stores weighting VC7.1's register allocation in Serialize) were removed in cleanup C7
+
+
+
+
 // FUNCTION: SH3 0x004fb440 (fableS14 / fableS15, codegen-recipes items 203 / 204; MATCH with the two FITTED weights above, pinned.  The float members go through WriteFloat(float) by value; the loops are plain loops (c2 unrolls 12 floats as 2 x 6, 3 as 3 straight copies, 44 as 11 x 4, 11 as 8 + a loop of 3, 6 bytes as 2 x 3); m_60[3] is one loop: its three sites have the loops' slot for the read arm's `x'; the helpers are inline candidates and the two cuts are c2's with the two weights)
 // IMessage::Serialize: the save-game / network state of CGameInfo (one routine for both
 // directions: each Serialize* helper reads or writes depending on the stream): compartment
@@ -5921,7 +5921,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
 {
     CGameInfoStream *s = (CGameInfoStream *)stream;
     int i, j;
-    GiPadA();
+
     for (i = 0; i < 12; i++)
         s->SerializeFloat(&m_compState[i]);
     for (i = 0; i < 3; i++)
@@ -6025,7 +6025,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
         s->SerializeInt(&m_1d9e90[i]);
     for (i = 0; i < 4; i++)
         s->SerializeInt(&m_1d9eb8[i]);
-    GiPadB(); s->SerializeInt(&m_tubeCounts[0]);
+    s->SerializeInt(&m_tubeCounts[0]);
     s->SerializeInt(&m_tubeCounts[1]);
     s->SerializeInt(&m_tubeCounts[2]);
     s->SerializeInt(&m_tubeCounts[3]);

@@ -2151,6 +2151,11 @@ inline pins. Each #define line is a one-line comment (line numbers kept). V1: 6 
 SeaFFT, TerUtils, MapGrid DrawLabels; SimData.dll unchanged); sh3.exe 3 functions, codegen-only: ReadCareerFile and
 SaveCareerSection (register and addressing choices, 1479 -> 1475 / 1600 -> 1604 instructions), StartExam (two
 registers); memacc, call_seq and float_ops the same. The FUNCTION: lines still narrate the pins: C9.
+Step 2, the dead locals and stores: PageUboat Message's 620 dead locals, gameinfo.cpp's GiPadA / GiPadB (3,580
+dead stores in Serialize), ResetPatrolState's memset local  (back to the loop that clears m_reported). V1:
+Serialize identical; 2 functions codegen-only: CPageUboat::Message (addressing registers), ResetPatrolState
+(m_reported cleared from eax, zeroed by the xor at the top, instead of an immediate 0); memacc, call_seq, float_ops
+the same.
 
 ## 5. The VC7.1 build during and after the cleanup
 
