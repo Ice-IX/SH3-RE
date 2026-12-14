@@ -157,7 +157,7 @@ void CLobbyLan::Process(float dt)
 
 // LobbyRemote.cpp's CMPStream::ReadInt (0x10005a40) as an inline this TU sees (the link keeps
 // LobbyRemote.obj's copy).
-MP_READINT_INLINE bool CMPStream::ReadInt(void *v)
+inline bool CMPStream::ReadInt(void *v)
 {
     if (error)
         return false;

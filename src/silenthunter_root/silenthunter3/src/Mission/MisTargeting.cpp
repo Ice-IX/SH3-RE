@@ -605,6 +605,4 @@ void CSubTargeting::Update(float dt)
     m_pSonarStation->Update(dt);
     m_pRadarStation->Update(dt);
 }
-#if _MSC_VER >= 1900   // VS2022: CTDC::Destroy gets its own definition (VC7.1 binds the name to ~CTargetPtr, the same code, sh3.exe 0x4b6f80)
 void CTDC::Destroy() { m_target.~CTargetPtr(); }   // the TDC's only member with a destructor (~CTargetPtr: MisTDC.cpp)
-#endif

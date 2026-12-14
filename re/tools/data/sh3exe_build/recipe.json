@@ -913,13 +913,7 @@
    "??_E?$TMisNetMsg@$0HD@@@W3AEPAXI@Z"
   ]
  },
- "aliases": [
-  [
-   "?Destroy@CTDC@@QAEXXZ",
-   "??1CTargetPtr@@QAE@XZ",
-   true
-  ]
- ],
+ "aliases": [],
  "link_flags": [
   "/nologo",
   "/SUBSYSTEM:WINDOWS",
