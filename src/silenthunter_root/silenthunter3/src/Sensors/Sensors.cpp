@@ -240,7 +240,7 @@ void CSensorsCtl::UpdateSensorStates(float dt)
             break;
         }
 
-        if (s->m_fSweepArc > 0.0f && (s->m_nFlags & 1) && s->m_b4C && *eff > 0.0f && *range < 0.6f) {
+        if (s->m_fSweepArc > 0.0f && (s->m_nFlags & 1) && s->m_bManned && *eff > 0.0f && *range < 0.6f) {
             s->Rotate(0, dt);
             s->UpdateObject();
         }
@@ -347,7 +347,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
             continue;
         CSensorData* s = (CSensorData*)m_sensors[i].Get();
         SSensorParams* prm = GetSensorParams(s->m_nSensorType);
-        if (!s->m_b4C || !(s->m_nFlags & 2))
+        if (!s->m_bManned || !(s->m_nFlags & 2))
             continue;
         // Which sensor types can see which target class group (GetTargetClassGroup): groups 0/1
         // any; 3 all but sonar/hydrophone (0x33); 4 visual and RWR/DF only (0x31); 2 all but radar

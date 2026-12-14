@@ -10,23 +10,23 @@
 struct BumpParams
 {
     float        m_fHrzAngle, m_fVerAngle;          // +0x00  "LightDirection": 0, 90
-    float        m_f08;             // +0x08  10
+    float        m_fLightDirZ;      // +0x08  10: LightDirection not converted yet; then its z (Action)
     unsigned int m_AmbientColor;    // +0x0C  0x20202080
     unsigned int m_ParallelColor;   // +0x10  0xFFFFFFFF
     float        m_fAmbientScale, m_fParallelScale; // +0x14  1, 1
     float        m_fSpecularExp;    // +0x1C  8
     float        m_fSpecularColor;  // +0x20  0
     float        m_fBackLight;      // +0x24  0
-    int          m_n28;             // +0x28  saved geometry+0x64 (BeforeRender), restored by AfterRender
+    int          m_nSavedColors;    // +0x28  saved geometry+0x64 (BeforeRender), restored by AfterRender
     bool         m_bInverse, m_bUTangent;           // +0x2C  false, true
-    bool         m_b2E;             // +0x2E  true
+    bool         m_bShader;         // +0x2E  true: the shader path (BeforeRender / AfterRender)
 };
 
 class BumpMap : public sRenderController
 {
 public:
     BumpParams m_Params;            // +0x40
-    bool       m_b70;               // +0x70  false
+    bool       m_bTangentsBuilt;    // +0x70  Action stored the tangent frames in the vertex colours
     BumpMap(sRuntimeInstance **list, unsigned int id);   // 0x10003810
     BumpMap(BumpMap &other);                             // 0x100038c0
     virtual unsigned int GetClassID() { return BUMPMAP_CLASSID; }

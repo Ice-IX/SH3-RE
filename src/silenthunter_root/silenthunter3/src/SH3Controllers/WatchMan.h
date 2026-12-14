@@ -35,7 +35,7 @@ public:
     float m_fLeft, m_fRight;        // +0x48  "LeftLimit", "RightLimit"
     float m_fIniAngle;              // +0x50  "IniAngle"
     bool  m_bActive;                // +0x54  "Active"
-    int   m_n58;                    // +0x58  1
+    int   m_nDir;                   // +0x58  the sweep direction: 1 or -1
     float m_fAngle;                 // +0x5C
     float m_fTarget;                // +0x60  -1: none
     float m_fRest;                  // +0x64

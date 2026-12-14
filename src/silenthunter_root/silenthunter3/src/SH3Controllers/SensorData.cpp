@@ -101,7 +101,7 @@ static inline float AngleDiff(float a, float b)
 }
 
 // CSensorData (SensorData.h): its constructors and destructor
-inline CSensorData::CSensorData(sRuntimeInstance **list, sObject *owner) : SensorDataBase(list, owner), m_nSensorType(1), m_b4C(true),
+inline CSensorData::CSensorData(sRuntimeInstance **list, sObject *owner) : SensorDataBase(list, owner), m_nSensorType(1), m_bManned(true),
         m_fPreciseRange(0), m_fMaxRange(0), m_fMinHeight(0), m_fMaxHeight(0), m_fMinSensorHeight(0),
         m_fMaxSensorHeight(0), m_fSurface(0), m_fRPMDetLevel(0), m_fSweepPeriod(0), m_fSweepArc(0),
         m_fProbInsideArc(0), m_bRevolving(false), m_bSkipSweep(true), m_n80(0), m_fAngle(0), m_fPrev(0), m_fStep(0),
@@ -115,7 +115,7 @@ inline CSensorData::CSensorData(sRuntimeInstance **list, sObject *owner) : Senso
 inline CSensorData::CSensorData(CSensorData &o) : SensorDataBase(o)
     {
         m_nSensorType = o.m_nSensorType;
-        m_b4C = o.m_b4C;
+        m_bManned = o.m_bManned;
         m_fPreciseRange = o.m_fPreciseRange;
         m_fMaxRange = o.m_fMaxRange;
         m_fMinHeight = o.m_fMinHeight;

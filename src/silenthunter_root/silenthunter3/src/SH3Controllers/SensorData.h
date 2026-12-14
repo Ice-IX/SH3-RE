@@ -17,7 +17,8 @@ class CSensorData : public SensorDataBase
 {
 public:
     int   m_nSensorType;            // +0x48  "SensorType" (Action makes it a mask)
-    bool  m_b4C;                    // +0x4C
+    bool  m_bManned;                // +0x4C  switched on / manned (true; the crew AI sets and toggles it, the sensors
+                                    //        controller sweeps and detects only while it is set)
     float m_fPreciseRange;          // +0x50  "PreciseRange"
     float m_fMaxRange;              // +0x54  "MaxRange"
     float m_fMinHeight;             // +0x58  "MinHeight"

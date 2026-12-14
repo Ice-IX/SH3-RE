@@ -82,13 +82,13 @@ sRuntimeClass *BumpMap::GetRuntimeClass() { return &g_BumpMapClass; }
 // FUNCTION: SH3CONTROLLERS 0x100036f0
 void BumpMap::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 {
-    if (m_Params.m_b2E) {
+    if (m_Params.m_bShader) {
         sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0);
         sVertexProgram::Disable();
     } else {
         sGeometry *geo = ((sObject *)target)->geometry;
         geo->_unk_0xa5 |= 4;
-        *(int *)&((sObject *)target)->geometry->_unk_0x64 = m_Params.m_n28;
+        *(int *)&((sObject *)target)->geometry->_unk_0x64 = m_Params.m_nSavedColors;
         sCamera::AutoNormalizeNormals(false);
     }
 }
@@ -115,14 +115,14 @@ void TransformPoint(float *out, Transform3D *tr, float *v)
 
 // FUNCTION: SH3CONTROLLERS 0x10003810
 BumpMap::BumpMap(sRuntimeInstance **list, unsigned int id) : sRenderController(list) {
-    m_Params.m_fHrzAngle = 0; m_Params.m_fVerAngle = 90.0f; m_Params.m_f08 = 10.0f; m_Params.m_bInverse = false; m_b70 = false; m_Params.m_fSpecularColor = 0; m_Params.m_fBackLight = 0; m_Params.m_fAmbientScale = 1.0f; m_Params.m_fParallelScale = 1.0f;
-    m_Params.m_bUTangent = true; m_Params.m_AmbientColor = 0x20202080; m_Params.m_ParallelColor = 0xFFFFFFFF; m_Params.m_fSpecularExp = 8.0f; m_Params.m_b2E = true;
+    m_Params.m_fHrzAngle = 0; m_Params.m_fVerAngle = 90.0f; m_Params.m_fLightDirZ = 10.0f; m_Params.m_bInverse = false; m_bTangentsBuilt = false; m_Params.m_fSpecularColor = 0; m_Params.m_fBackLight = 0; m_Params.m_fAmbientScale = 1.0f; m_Params.m_fParallelScale = 1.0f;
+    m_Params.m_bUTangent = true; m_Params.m_AmbientColor = 0x20202080; m_Params.m_ParallelColor = 0xFFFFFFFF; m_Params.m_fSpecularExp = 8.0f; m_Params.m_bShader = true;
 }
 // FUNCTION: SH3CONTROLLERS 0x100038c0
 BumpMap::BumpMap(BumpMap &other) : sRenderController(other) {
-    m_Params.m_fHrzAngle = other.m_Params.m_fHrzAngle; m_Params.m_fVerAngle = other.m_Params.m_fVerAngle; m_Params.m_f08 = other.m_Params.m_f08; m_Params.m_bInverse = other.m_Params.m_bInverse; m_Params.m_bUTangent = other.m_Params.m_bUTangent; m_b70 = false;
+    m_Params.m_fHrzAngle = other.m_Params.m_fHrzAngle; m_Params.m_fVerAngle = other.m_Params.m_fVerAngle; m_Params.m_fLightDirZ = other.m_Params.m_fLightDirZ; m_Params.m_bInverse = other.m_Params.m_bInverse; m_Params.m_bUTangent = other.m_Params.m_bUTangent; m_bTangentsBuilt = false;
     m_Params.m_AmbientColor = other.m_Params.m_AmbientColor; m_Params.m_ParallelColor = other.m_Params.m_ParallelColor; m_Params.m_fSpecularColor = other.m_Params.m_fSpecularColor; m_Params.m_fSpecularExp = other.m_Params.m_fSpecularExp;
-    m_Params.m_fBackLight = other.m_Params.m_fBackLight; m_Params.m_fAmbientScale = other.m_Params.m_fAmbientScale; m_Params.m_fParallelScale = other.m_Params.m_fParallelScale; m_Params.m_b2E = other.m_Params.m_b2E;
+    m_Params.m_fBackLight = other.m_Params.m_fBackLight; m_Params.m_fAmbientScale = other.m_Params.m_fAmbientScale; m_Params.m_fParallelScale = other.m_Params.m_fParallelScale; m_Params.m_bShader = other.m_Params.m_bShader;
 }
 
 static inline unsigned char BumpByte(float f) { f += 8388608.0f; return *(unsigned char *)&f; }   // our name (CityLights' FtoB)
@@ -131,7 +131,7 @@ void BumpMap::Action(float dt)
 {
     Transform3D basis(false), unused(false);
     sObject *obj = (sObject *)target; sGeometry *g = obj->geometry;
-    if (!m_b70) {
+    if (!m_bTangentsBuilt) {
         if (!g->_unk_0x64) g->_unk_0x64 = EngAlloc(g->numVertices * 4, __FILE__, __LINE__);
         for (int v = 0; v < g->numVertices; v++) {
             int f;
@@ -200,21 +200,21 @@ void BumpMap::Action(float dt)
             g->materials[i]->SetTexEnvFunction(1, (RGBAFunc)6, (RGBASource)3, (RGBASource)3, (RGBASource)1, (RGBAOp)2, (RGBAOp)2,
                 (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         }
-        m_b70 = true;
+        m_bTangentsBuilt = true;
     }
-    if (m_Params.m_f08 == 10.0f) {
+    if (m_Params.m_fLightDirZ == 10.0f) {
         float a = m_Params.m_fVerAngle * 0.017453292f;
         volatile float cv = (float)cos(a);   // keeps 1.4b's float rounding on x86 (a float returned in st(0) would otherwise stay unrounded); not needed on x64
         m_Params.m_fVerAngle = (float)sin(a);
         float h = m_Params.m_fHrzAngle * 0.017453292f;
-        m_Params.m_f08 = (float)sin(h) * cv;
+        m_Params.m_fLightDirZ = (float)sin(h) * cv;
         m_Params.m_fHrzAngle = (float)cos(h) * cv;
     }
 }
 
 // (Action, above, also converts LightDirection once from its two angles into a unit vector kept
-// in the same three floats; m_f08 == 10 marks "not converted yet".)
-// Shader path (m_b2E, always set by the constructors): pixel shader constants c0..c2 = ambient,
+// in the same three floats; m_fLightDirZ == 10 marks "not converted yet".)
+// Shader path (m_bShader, always set by the constructors): pixel shader constants c0..c2 = ambient,
 // parallel and back light colours (scaled, and multiplied by the colours of the camera's lights
 // of class 0xE / 0xD when present; a light of class 0xE also gives the light direction), vertex
 // program constants c0..c3 the transform, c4 the light direction in object space, c5 the
@@ -225,7 +225,7 @@ bool BumpMap::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     sObject *obj = (sObject *)target;
     sRuntimeInstance *amb = 0, *par = 0;
-    if (m_Params.m_b2E) {
+    if (m_Params.m_bShader) {
         float pc[3][4];
         ColorToVector(m_Params.m_AmbientColor, *(float (*)[3])pc[0], true);
         pc[0][3] = 0.5f;
@@ -289,7 +289,7 @@ bool BumpMap::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         return true;
     }
     obj->geometry->_unk_0xa5 &= ~4;
-    m_Params.m_n28 = (int)obj->geometry->_unk_0x64;
+    m_Params.m_nSavedColors = (int)obj->geometry->_unk_0x64;
     obj->geometry->_unk_0x64 = 0;
     sCamera::AutoNormalizeNormals(true);
     return true;

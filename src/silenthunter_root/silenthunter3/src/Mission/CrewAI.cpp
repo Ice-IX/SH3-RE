@@ -136,8 +136,8 @@ int CSpeedTask::OnMessage(unsigned int msg, int a, int b, int c)
 #include "../CommunityPatches/CPHsieSensors.h"
 #else                                       // community patches off: the vanilla behaviour
 #define CP_CREWAI_SPEEDTASK(order)
-#define CP_CREWAI_MANNED(w)                     w->m_b4C
-#define CP_CREWAI_UNMAN(w)                      w->m_b4C = false
+#define CP_CREWAI_MANNED(w)                     w->m_bManned
+#define CP_CREWAI_UNMAN(w)                      w->m_bManned = false
 #endif
 // FUNCTION: SH3 0x004c3e80
 void CSpeedTask::Update(float dt)
@@ -481,7 +481,7 @@ void CRadarStation::ToggleRadar()
     if (m_nRadar != -1) {
         CSensorData* w = (CSensorData*)m_pSensors->m_sensors[m_nRadar].Get();
         if (w)
-            w->m_b4C = !w->m_b4C;
+            w->m_bManned = !w->m_bManned;
     }
 }
 
@@ -1680,7 +1680,7 @@ void CManGunsTask::ManGuns()
         if (w->m_nSensorType == 2 && (w->m_nFlags & 2)) {
             m_nOrder = 0x117;
             m_fTimer = w->m_fSweepPeriod;
-            w->m_b4C = true;
+            w->m_bManned = true;
         }
     }
 }
@@ -1698,7 +1698,7 @@ void CManGunsTask::UnmanGuns()
             continue;
         CSensorData* w = StationSensor(m_pOwner->m_pWeapons, i);
         if (w->m_nSensorType == 2 && (w->m_nFlags & 2))
-            w->m_b4C = false;
+            w->m_bManned = false;
     }
 }
 

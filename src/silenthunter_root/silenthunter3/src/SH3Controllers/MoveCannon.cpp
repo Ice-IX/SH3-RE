@@ -38,11 +38,11 @@ MoveCannon::MoveCannon(sRuntimeInstance **list, unsigned int id) : sController(l
 {
     m_bFound = false;
     m_pSight = 0;
-    m_f78 = 0;
-    m_f74 = 0;
+    m_fElevation = 0;
+    m_fTravRate = 0;
     m_bLookAtHorizon = true;
     m_fMinRange = 500.0f;
-    m_b7D = false;
+    m_bRangeChanged = false;
     m_fMaxRange = 20000.0f;
     m_fRange = 500.0f;
     m_fRangeStep = 10.0f;
@@ -54,15 +54,15 @@ MoveCannon::MoveCannon(MoveCannon &other) : sController(other)
 {
     m_bFound = false;
     m_pSight = 0;
-    m_f78 = 0;
-    m_f74 = 0;
+    m_fElevation = 0;
+    m_fTravRate = 0;
     m_bLookAtHorizon = other.m_bLookAtHorizon;
     m_fMinRange = other.m_fMinRange;
     m_fMaxRange = other.m_fMaxRange;
     m_fRange = other.m_fRange;
     m_fRangeStep = other.m_fRangeStep;
     m_fTravInert = other.m_fTravInert;
-    m_b7D = false;
+    m_bRangeChanged = false;
 }
 
 #include <math.h>
@@ -77,7 +77,7 @@ float SafeAsin(float x);    // MipMapBias.cpp (0x1000b820)
 void MoveCannon::Action(float dt)
 {
     sObject *obj = (sObject *)target;
-    m_b7D = false;
+    m_bRangeChanged = false;
     if (!m_bFound) {
         m_fRange = m_fMinRange;
         sRuntimeInstance *gun = 0;
@@ -100,7 +100,7 @@ void MoveCannon::Action(float dt)
         running = false;
         return;
     }
-    g->OrderYaw(m_f74 + g->m_Yaw.m_f14);
+    g->OrderYaw(m_fTravRate + g->m_Yaw.m_f14);
     float v[3];
     v[0] = fastsin(g->m_Yaw.m_f14);
     v[1] = 0.0f;
@@ -110,10 +110,10 @@ void MoveCannon::Action(float dt)
     float r1 = v[2] * m[5] + v[1] * m[4]; r1 = r1 + v[0] * m[3];
     float r2 = v[2] * m[8] + v[1] * m[7]; r2 = r2 + v[0] * m[6];
     v[2] = r2; v[0] = r0; v[1] = r1;
-    float ce = fastcos(m_f78);
+    float ce = fastcos(m_fElevation);
     v[0] = v[0] * ce;
     v[2] = ce * v[2];
-    v[1] = fastsin(m_f78);
+    v[1] = fastsin(m_fElevation);
     VectorInverseRotate(v, *(float (*)[3][3])m, v);
     float e;
     if (v[1] >= 1.0f)               // SafeAsin's clamp (MipMapBias.cpp), inline: NaN reaches asin
@@ -126,14 +126,14 @@ void MoveCannon::Action(float dt)
     g->Action(dt);
     ((sObject *)g->target)->UpdateMatrix(1);
     int sign = -1;
-    if (!(m_f74 < 0.0f))
+    if (!(m_fTravRate < 0.0f))
         sign = 1;
     float step = (float)(sign * 10) * dt;
-    if (fabs(step) > fabs(m_f74))
+    if (fabs(step) > fabs(m_fTravRate))
         step = 0.0f;
     else
-        step = m_f74 - step;
-    m_f74 = step;
+        step = m_fTravRate - step;
+    m_fTravRate = step;
     if (STAB_SEL(m_bLookAtHorizon && (g->m_n130 & 1) && obj->parent, m_bLookAtHorizon && (g->m_n130 & 1))) {
         float up[3], col[3];
         up[0] = 0.0f;
@@ -159,14 +159,14 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
     case (int)0xCE48E00F:
         sign = -1;
     case (int)0xCE48E010: {
-        float t = (float)sign * m_fTravInert * v + m_f74;
-        m_f74 = t;
+        float t = (float)sign * m_fTravInert * v + m_fTravRate;
+        m_fTravRate = t;
         if (t > -1.5707963f) {
             if (!(t < 1.5707963f))
                 t = 1.5707963f;
         } else
             t = -1.5707963f;
-        m_f74 = t;
+        m_fTravRate = t;
         return 1;
     }
     case (int)0xCE48E004:   // the sight is reset (and run once) while this controller stops
@@ -184,18 +184,18 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
             float col[3];
             ((sObject *)g->m_p158)->world.GetColumn(col, 2);
             m_fRange = g->vf34(SafeAsin(col[1]));
-            m_f78 = g->vf33(m_fRange, 0);
+            m_fElevation = g->vf33(m_fRange, 0);
         }
         break;
     case (int)0xCE48E012:
         sign = -1;
     case (int)0xCE48E011:
-        if (g && (g->m_n130 & 1) && !m_b7D) {
+        if (g && (g->m_n130 & 1) && !m_bRangeChanged) {
             float r = (float)sign * m_fRangeStep * v + m_fRange;
             // clamped with the CRT macros (__max is expanded twice: r is compared again)
             m_fRange = __min(__max(r, m_fMinRange), m_fMaxRange);
-            m_f78 = g->vf33(m_fRange, 0);
-            m_b7D = true;
+            m_fElevation = g->vf33(m_fRange, 0);
+            m_bRangeChanged = true;
             return 1;
         }
         break;

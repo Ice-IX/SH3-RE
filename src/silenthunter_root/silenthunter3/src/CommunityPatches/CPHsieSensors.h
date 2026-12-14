@@ -35,8 +35,8 @@
 #define CP_MISCMD_TC_MODE(category)             cp::hooks::ReduceShipSightedMode(category)
 // Mission/CrewAI.cpp
 //   CRadarStation::Aim (hsie.radar_fix): the station's manned flag as Aim tests it; the off path's value
-#define CP_CREWAI_MANNED(w)                     cp::hooks::RadarStationManned(&w->m_b4C)
-#define CP_CREWAI_UNMAN(w)                      w->m_b4C = cp::hooks::RadarStationOff(w->m_b4C)
+#define CP_CREWAI_MANNED(w)                     cp::hooks::RadarStationManned(&w->m_bManned)
+#define CP_CREWAI_UNMAN(w)                      w->m_bManned = cp::hooks::RadarStationOff(w->m_bManned)
 //   CSpeedTask::Update (hsie.hydrophone_fix): follow orders are cancelled while the hydrophone is deaf
 #define CP_CREWAI_SPEEDTASK(order)              order = cp::hooks::HydrophoneFollowOrder(order);
 // Mission/MisUnits.cpp

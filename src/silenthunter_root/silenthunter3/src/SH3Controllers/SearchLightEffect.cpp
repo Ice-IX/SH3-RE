@@ -48,7 +48,7 @@ SearchLightEffect::SearchLightEffect(sRuntimeInstance **list, unsigned int id) :
     m_fRange = 200.0f;
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
     m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;
-    m_p16C = 0;
+    m_pHalo = 0;
     m_pLight = 0;
     m_fA = 5.0f;
     m_fB = 1.0f;
@@ -64,7 +64,7 @@ SearchLightEffect::SearchLightEffect(SearchLightEffect &other) : sRenderControll
     m_bInit = false;
     m_pSea = other.m_pSea;
     m_fRange = other.m_fRange;
-    m_p16C = 0;
+    m_pHalo = 0;
     m_pLight = 0;
     m_fA = other.m_fA;
     m_fB = other.m_fB;
@@ -86,8 +86,8 @@ SearchLightEffect::~SearchLightEffect()
         }
     }
     ReleaseSpotMaterial(m_pSpotMat);    // COL-95
-    if (m_p16C)
-        delete m_p16C;
+    if (m_pHalo)
+        delete m_pHalo;
     if (m_pLight && m_pLight->parent)
         m_pLight->parent->RemoveChild(m_pLight, false, true);
     if (m_pLight)
@@ -237,7 +237,7 @@ void SearchLightEffect::Action(float dt)
         *(Quat *)&m_Spot[2].r = *c;
         *(Quat *)&m_Spot[1].r = *c;
         if (m_pSea && &((CGameSim *)m_pSea)->m_water)   // (sic) the member's address, never null
-            m_p16C = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)&((CGameSim *)m_pSea)->m_water._unk_0xa0, this);
+            m_pHalo = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)&((CGameSim *)m_pSea)->m_water._unk_0xa0, this);
         m_pLight = new(__FILE__, __LINE__) sConicLight(0, 0, m_Color, 1.0f, m_fRange, m_fAngle, 0);
         m_pLight->refcount++;
         m_pLight->local.Rotate(0, 1.5707963f, 1);

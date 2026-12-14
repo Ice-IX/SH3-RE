@@ -39,7 +39,7 @@ WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(oth
 {
     struct WRPlane { float v[4]; };     // the plane (normal, clip) is copied as one 16-byte struct
     *(WRPlane *)m_vNormal = *(WRPlane *)other.m_vNormal;
-    m_b68 = false;
+    m_bInit = false;
     m_bReflection = other.m_bReflection;
     m_bRefraction = other.m_bRefraction;
     m_bFrustumTest = other.m_bFrustumTest;
@@ -63,7 +63,7 @@ unsigned int g_nWaterState;         // 0x1001f9a0  1: transparency set, 2: texge
 void WaterReflection::Action(float dt)
 {
     sObject *obj = (sObject *)target;
-    if (!m_b68) {
+    if (!m_bInit) {
         m_fScale = 1.0f / (m_fMaxVisDim - m_fMinVisDim);
         if (obj->geometry && obj->geometry->numFaces && m_fClipHeight > -20.0f) {
             m_pTexture = Tex.AddTexture("ClipPlane", (char *)g_WaterClipTexels, (MatFlag)0x20, (TexFormat)9, 1, 2,
@@ -71,7 +71,7 @@ void WaterReflection::Action(float dt)
             m_pTexture->refcount++;
         }
     }
-    m_b68 = true;
+    m_bInit = true;
     if (m_bFrustumTest) {
         for (sObject **p = &obj->parent; STAB_SEL(*p && !(*p)->IsKindOf(9), !(*p)->IsKindOf(9)); p = &obj->parent)
             obj = *p;
@@ -129,7 +129,7 @@ WaterReflection::WaterReflection(sRuntimeInstance **list, unsigned int id) : sRe
     n[1] = 1.0f;
     n[2] = 0;
     m_fClip = 0;
-    m_b68 = false;
+    m_bInit = false;
     m_bReflection = true;
     m_bRefraction = true;
     m_bFrustumTest = true;
@@ -151,7 +151,7 @@ void VecScale(float *out, float *v, float s);   // BirdCtrl.cpp (0x100012e0)
 bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     g_nWaterState = 0;
-    if (!m_b68)
+    if (!m_bInit)
         return false;
     if (cam == sCamera::camlist)
         return true;

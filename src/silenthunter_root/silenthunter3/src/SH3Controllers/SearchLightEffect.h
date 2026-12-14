@@ -15,7 +15,7 @@ public:
     sPoint m_Spot[4];               // +0x074  the light spot quad on the water
     unsigned int m_Color;           // +0x164  "Color"
     sRuntimeInstance *m_pSea;       // +0x168
-    sVirtual *m_p16C;               // +0x16C
+    sVirtual *m_pHalo;              // +0x16C  the SearchLightHalo on the sea's render list
     float m_fRange;                 // +0x170  "Range"
     float m_fA, m_fB; float m_fHaloSize;    // +0x174  "Atenuation", +0x17C "HaloSize"
     sObject *m_pLight;              // +0x180

@@ -16,7 +16,7 @@ public:
     float m_fMaxVisDim;             // +0x58  "MaxVisDim"
     float m_fScale; sRuntimeInstance *m_pSea;   // +0x5C  1 / (MaxVisDim - MinVisDim); the sea (id of the creation)
     sRefTarget *m_pTexture;         // +0x64  the clip plane texture
-    bool  m_b68;                    // +0x68
+    bool  m_bInit;                  // +0x68  the first Action ran
     bool  m_bReflection;            // +0x69  "Reflection"
     bool  m_bRefraction;            // +0x6A  "Refraction"
     bool  m_bFrustumTest;           // +0x6B  "FrustumTest"

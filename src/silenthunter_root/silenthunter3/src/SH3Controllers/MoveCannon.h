@@ -11,8 +11,8 @@ class MoveCannon : public sController
 public:
     bool         m_bFound;          // +0x40
     sAutoPointer m_Gun;             // +0x44
-    sController *m_pSight; float m_f74, m_f78;  // +0x70  the sight controller (0xC0253AB7), bearing offset, elevation
-    bool         m_bLookAtHorizon, m_b7D;           // +0x7C  "LookAtHorizon"
+    sController *m_pSight; float m_fTravRate, m_fElevation;  // +0x70  the sight controller (0xC0253AB7), traverse rate (bearing offset), elevation
+    bool         m_bLookAtHorizon, m_bRangeChanged;   // +0x7C  "LookAtHorizon", the range was changed this frame
     float        m_fRange;                          // +0x80  current range
     float        m_fMinRange, m_fMaxRange;          // +0x84  "MinRange", "MaxRange"
     float        m_fRangeStep, m_fTravInert;        // +0x8C  "RangeStep", "TravInert"
@@ -35,8 +35,8 @@ public:
     virtual unsigned int GetClassID() { return MOVECANNON_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
 // The runtime class "MoveCannon" (category 1000); properties and input are described in
-// MoveCannon.cpp.  m_f74 is the current traverse rate (rad per frame), m_f78 the elevation
-// for the current range (rad), m_b7D "range already changed this frame".
+// MoveCannon.cpp.  m_fTravRate is the current traverse rate (rad per frame), m_fElevation the elevation
+// for the current range (rad), m_bRangeChanged "range already changed this frame".
     { return new(__FILE__, __LINE__) MoveCannon(list, id); }
 };
 

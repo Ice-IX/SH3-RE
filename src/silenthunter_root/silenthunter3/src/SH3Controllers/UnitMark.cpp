@@ -58,7 +58,7 @@ void CUnitMark::Action(float dt)
     sInput *in = sInput::Input;
     if (in->keys[0x6E] > in->prevKeys[0x6E] && in->keys[0x11] != 0.0f && m_pOwner
         && CtlScene(m_pOwner)->m_player == target)
-        m_b160 = !m_b160;
+        m_bShow = !m_bShow;
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10011970
@@ -70,7 +70,7 @@ CUnitMark::CUnitMark(sRuntimeInstance **list, sObject *owner) : UnitMarkBase(lis
     m_fWaterY = 0;
     m_fDepth = 0;
     m_pMaterial = 0;
-    m_b160 = true;
+    m_bShow = true;
     m_fDepthW = m_fXDimW = m_fYDimW = 0;    // COL-88
 }
 
@@ -82,7 +82,7 @@ CUnitMark::CUnitMark(CUnitMark &other) : UnitMarkBase(other)
     m_fYDim = other.m_fYDim;
     m_fDepth = other.m_fDepth;
     m_fWaterY = other.m_fWaterY;
-    m_b160 = other.m_b160;
+    m_bShow = other.m_bShow;
     m_pMaterial = 0;
     m_fDepthW = m_fXDimW = m_fYDimW = 0;    // COL-88: converted again by the clone's first Action
 }
@@ -91,7 +91,7 @@ CUnitMark::CUnitMark(CUnitMark &other) : UnitMarkBase(other)
 bool CUnitMark::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     sObject *obj;
-    if (!m_b160 || !m_pMaterial || !(obj = (sObject *)target) || !m_pOwner)
+    if (!m_bShow || !m_pMaterial || !(obj = (sObject *)target) || !m_pOwner)
         return true;
     const float depth = STAB_SEL(m_fDepthW, m_fDepth), xdim = STAB_SEL(m_fXDimW, m_fXDim),
                 ydim = STAB_SEL(m_fYDimW, m_fYDim);     // COL-88

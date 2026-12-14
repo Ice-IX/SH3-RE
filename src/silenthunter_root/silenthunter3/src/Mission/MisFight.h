@@ -33,7 +33,7 @@ inline bool IsStationManned(CSensorsCtl* s, int i)
 {
     if (s->m_bSensorActive[i]) {
         CSensorData* w = StationSensor(s, i);
-        if (w && w->m_b4C)
+        if (w && w->m_bManned)
             return true;
     }
     return false;

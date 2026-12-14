@@ -18,7 +18,7 @@ public:
     float m_fDepth;                 // +0x154  "Depth"
     float m_fWaterY;                // +0x158  highest sea height seen under the unit
     sMaterial *m_pMaterial;         // +0x15C
-    bool  m_b160;                   // +0x160
+    bool  m_bShow;                  // +0x160  the mark is drawn (true; key 0x6E with key 0x11 held toggles it on the player's unit)
     // COL-88: the converted Depth / XDim / YDim (x 0.1, x 0.05, x 0.05) with the fixes on; the original converts
     // the properties in place, so a clone of a running mark (the copy clears m_bFlag) shrank them again
     float m_fDepthW, m_fXDimW, m_fYDimW;

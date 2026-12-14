@@ -20,17 +20,17 @@ void CCrewFigure::SetLight(ConfigureBumpMap *lights)
 {
     BumpMap *ctl;
     ctl = STAB_SEL(m_body ? (BumpMap *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
-    if (ctl) { if (lights) { ctl->m_Params = lights->m_Body; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
+    if (ctl) { if (lights) { ctl->m_Params = lights->m_Body; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
     ctl = STAB_SEL(m_head ? (BumpMap *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
-    if (ctl) { if (lights) { ctl->m_Params = lights->m_Head; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
+    if (ctl) { if (lights) { ctl->m_Params = lights->m_Head; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
     ctl = STAB_SEL(m_headPart1 ? (BumpMap *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
-    if (ctl) { if (lights) { ctl->m_Params = lights->m_Eyes; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
+    if (ctl) { if (lights) { ctl->m_Params = lights->m_Eyes; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
     ctl = STAB_SEL(m_headPart2 ? (BumpMap *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0) : 0, (BumpMap *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0));   // SIM-217: a figure part that is missing
-    if (ctl) { if (lights) { ctl->m_Params = lights->m_Eyes; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
+    if (ctl) { if (lights) { ctl->m_Params = lights->m_Eyes; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
     if (m_extra)
     {
         ctl = (BumpMap *)((sRuntimeInstance *)m_extra->_unk_0xa0)->FindByID(0, BUMPMAP_CLASSID, 0);
-        if (ctl) { if (lights) { ctl->m_Params = lights->m_Helm; ctl->m_Params.m_b2E = true; } else ctl->m_Params.m_b2E = false; }
+        if (ctl) { if (lights) { ctl->m_Params = lights->m_Helm; ctl->m_Params.m_bShader = true; } else ctl->m_Params.m_bShader = false; }
     }
 }
 // rank -1 only clears the target.  "RANK n": SDim / SCropN = source size / origin in the rank texture (0..1), DDim / DCrop = destination in the figure texture (0..1), Rot = quarter turns.

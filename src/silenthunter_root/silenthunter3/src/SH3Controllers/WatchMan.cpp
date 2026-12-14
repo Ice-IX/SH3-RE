@@ -44,7 +44,7 @@ WatchMan::WatchMan(WatchMan &other) : sController(other)
     m_fRight = other.m_fRight;
     m_fIniAngle = other.m_fIniAngle;
     m_bActive = other.m_bActive;
-    m_n58 = other.m_n58;
+    m_nDir = other.m_nDir;
     m_fAngle = other.m_fAngle;
     m_fTarget = other.m_fTarget;
     m_fRest = other.m_fRest;
@@ -119,7 +119,7 @@ WatchMan::WatchMan(sRuntimeInstance **list, unsigned int id) : sController(list)
     m_fRight(0),
     m_fIniAngle(0),
     m_bActive(true),
-    m_n58(1),
+    m_nDir(1),
     m_fAngle(0),
     m_fTarget(-1.0f),
     m_fRest(0)
@@ -155,7 +155,7 @@ void WatchMan::Turn(float dt)
             m_bTargetSet = false;
         }
     } else
-        m_fAngle = m_n58 * m_fRotSpeed * dt + m_fAngle;
+        m_fAngle = m_nDir * m_fRotSpeed * dt + m_fAngle;
     m_vAngles[1] = m_fAngle;
     m_Rest.SetRotation(m_vAngles[0], -m_fAngle, m_vAngles[2], (AxisMode)3);
     TransformPoint(obj->world.t, &m_pRef->world, m_Rest.t);
@@ -217,11 +217,11 @@ void WatchMan::Action(float dt)
     }
     if (m_fAngle <= m_fRight) {
         if (m_fAngle < m_fLeft)
-            m_n58 = 1;
+            m_nDir = 1;
         Turn(dt);
         return;
     }
-    m_n58 = -1;
+    m_nDir = -1;
     Turn(dt);
 }
 

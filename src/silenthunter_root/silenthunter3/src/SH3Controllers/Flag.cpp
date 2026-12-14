@@ -105,25 +105,25 @@ void Flag::Action(float dt)
             d[0] = obj->world.t[0] - vp[0];
             d[1] = obj->world.t[1] - vp[1];
             d[2] = obj->world.t[2] - vp[2];
-            if (m_f44 > 9.9e7f) {
-                m_f44 = d[0];
-                m_f48 = d[1];
-                m_f4C = d[2];
+            if (m_fPrevX > 9.9e7f) {
+                m_fPrevX = d[0];
+                m_fPrevY = d[1];
+                m_fPrevZ = d[2];
             }
             float v[3];
-            v[0] = m_f44 - d[0];
-            v[1] = m_f48 - d[1];
-            v[2] = m_f4C - d[2];
-            m_f48 = d[1];
-            m_f4C = d[2];
-            m_f44 = d[0];
+            v[0] = m_fPrevX - d[0];
+            v[1] = m_fPrevY - d[1];
+            v[2] = m_fPrevZ - d[2];
+            m_fPrevY = d[1];
+            m_fPrevZ = d[2];
+            m_fPrevX = d[0];
             float inv = dt;
             *(int *)&inv = 0x7EF0D000 - *(int *)&inv;
             v[0] = inv * v[0];
             v[1] = v[1] * inv;
             v[2] = v[2] * inv;
             float k = 1.0f < dt ? 1.0f : dt;
-            float *p = &m_f50;
+            float *p = &m_fMoveWindX;
             VecLerp(p, p, v, k);
             VecMulAdd(v, p, CtlScene(m_pSea)->m_water.m_sea.m_windDir, CtlScene(m_pSea)->m_water.m_sea.m_windSpeed * 0.1f);
             if (v[2] * v[2] + v[1] * v[1] + v[0] * v[0] > 1e-15f) {
@@ -194,10 +194,10 @@ Flag::Flag(sRuntimeInstance **list, unsigned int id) : sController(list)
 {
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
     m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;
-    m_f48 = 0;
-    m_f4C = 0;
-    m_f44 = 1.0e8f;
-    float *v = &m_f50; v[2] = 0;
+    m_fPrevY = 0;
+    m_fPrevZ = 0;
+    m_fPrevX = 1.0e8f;
+    float *v = &m_fMoveWindX; v[2] = 0;
     v[1] = 0;
     v[0] = 0;
 }
