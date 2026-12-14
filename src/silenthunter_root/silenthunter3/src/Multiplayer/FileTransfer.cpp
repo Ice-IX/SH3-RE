@@ -25,9 +25,6 @@
 #include "MultiplayerShared.h"
 #include "MPStream.h"
 #include "../Stability/Stability.h"
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 // --- the client TU ---
 #include "Client.h"            // SPlayerId, IClientPlayers
 
@@ -154,7 +151,7 @@ TMPCreator<CFileMessage, 0x1F5> CFileMessage::s_creator;      // 0x100580d8 (dyn
 // or not needed; IsComplete waits for 4).  m_pfnPath builds the per-player file name.
 class CFileEntry : public std::vector<int>
 {
-public: SH3_STL_PAD
+public:
     PathBuilder m_pfnPath;      // +0x10
 
     CFileEntry(unsigned int n, long state);
@@ -167,8 +164,8 @@ class CGSDownload : public IGSDownload, public TMPObject<0x1F6>
 {
 public:
     IClientPlayers *m_pPlayers;             // +0x0C
-    CFileMap        m_Files; SH3_STL_PAD                // +0x10
-    std::vector<CFileMessage *> m_Pending; SH3_STL_PAD  // +0x1C
+    CFileMap        m_Files;                            // +0x10
+    std::vector<CFileMessage *> m_Pending;              // +0x1C
     bool            m_bSlot[8];             // +0x2C
     int             m_nSlots;               // +0x34
     int             m_nPlayers;             // +0x38

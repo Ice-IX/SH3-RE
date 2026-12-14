@@ -34,7 +34,7 @@ public:
 
     void Fill();                                    // 0x48e3b0
 
-    std::vector<CResultEntry> m_entries; SH3_STL_PAD    // +0x24
+    std::vector<CResultEntry> m_entries;                // +0x24
     int m_34;                   // +0x34  (only cleared)
     int m_38;                   // +0x38  (only cleared)
     int m_sourceVersion;        // +0x3c  bumped by Fill

@@ -6,9 +6,6 @@
 #include "../Kernel/Kernel.h"
 #include <map>
 #include "UtilsInterfaces.h"
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 // FUNCTION: UTILS 0x10001a50
 IInit::~IInit()
@@ -38,7 +35,7 @@ typedef std::multimap<unsigned int, SInitInfo> InitMap;
 class CManagerInit : public IManagerInit
 {
 public:
-    InitMap m_map; SH3_STL_PAD      // +0x04
+    InitMap m_map;                  // +0x04
 
     ~CManagerInit() { Clear(true); }
     virtual bool Register(IInit *obj, unsigned int id, int tries);

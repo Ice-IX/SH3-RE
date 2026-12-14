@@ -14,9 +14,6 @@
 #include "../Kernel/Kernel.h"
 #include <map>
 #include "../Stability/Stability.h"
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 // Size in bytes of a plain disk file (0 if it does not exist); no folder mapping.
 // FUNCTION: FILEMANAGER 0x100011b0
 long GetFileSize(char *file)
@@ -181,7 +178,7 @@ class CBigFileManager : public CIBigFileManager
 public:
     int           m_nArchives;    // +0x04
     SBigArchive **m_ppArchives;   // +0x08  grown by one per OpenBigFile
-    TBigFileMap   m_Files; SH3_STL_PAD        // +0x0C  BigFileHash(name) -> entry, all archives
+    TBigFileMap   m_Files;                    // +0x0C  BigFileHash(name) -> entry, all archives
 
     CBigFileManager()
     {

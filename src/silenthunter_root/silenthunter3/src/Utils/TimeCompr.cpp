@@ -7,9 +7,6 @@
 #include <list>
 #include "../MessageNet/IMessageNet.h"
 #include "UtilsInterfaces.h"
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 #define COMPR_MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define COMPR_MAX(a, b) (((a) > (b)) ? (a) : (b))
@@ -85,7 +82,7 @@ public:
     float m_fFrameTime;             // +0x74  set by sh3.exe each frame (SetFrameTime); unit not visible here
     SComprID m_ID;                  // +0x78
 
-    std::list<ITimeComprListener *> m_listeners; SH3_STL_PAD                 // +0x7C
+    std::list<ITimeComprListener *> m_listeners;                             // +0x7C
 
     CTimeComprManager(bool bStatic);
     virtual ~CTimeComprManager()

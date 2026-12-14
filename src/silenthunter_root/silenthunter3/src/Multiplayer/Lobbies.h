@@ -8,9 +8,6 @@
 
 #include <string>
 #include <vector>
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 #define LOBBY_OK            666         // the "no error" code of the lobbies
 #define LOBBY_ERR_STATE     667
@@ -50,7 +47,7 @@ typedef std::vector<SRemoteSession> CRemoteSessionVector;
 // the session list
 class CRemoteSessions : public CRemoteSessionVector
 {
-public: SH3_STL_PAD
+public:
     void Reset() { CRemoteSessionVector().swap(*this); }    // elements destroyed, storage freed, the three pointers 0
 };
 
@@ -69,7 +66,7 @@ typedef std::vector<SLanSession> CLanSessionVector;
 
 class CLanSessions : public CLanSessionVector
 {
-public: SH3_STL_PAD
+public:
     void Reset() { CLanSessionVector().swap(*this); }       // as CRemoteSessions::Reset
 };
 
@@ -196,7 +193,7 @@ public:
     int             m_nSocket;          // +0x38C non-blocking UDP socket for the session pings
     CLobbyLan      *m_pLan;             // +0x390 the hosting/joining helper lobby while one runs
     CRemoteSessions m_Sessions;         // +0x394 sessions of the last refresh
-    std::string     m_URL; SH3_STL_PAD              // +0x3A4 the gsconnect URL with user and game filled in
+    std::string     m_URL;                          // +0x3A4 the gsconnect URL with user and game filled in
     SRemoteSession  m_Session;          // +0x3C0 the session being joined / hosted
 
     CLobbyRemote(char *ini);

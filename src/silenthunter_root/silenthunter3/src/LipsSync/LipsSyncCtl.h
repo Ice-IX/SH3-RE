@@ -11,9 +11,6 @@
 #include <list>
 #include <string>
 #include "LipsSync.h"
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 #define LIPSSYNC_CLASSID        0x7BE57436
 #define LIPSSYNC_INTERFACE      0x41456409  // Message(LIPSSYNC_INTERFACE) -> ILipsSync *
@@ -85,7 +82,7 @@ public:
         }
     }
 
-    std::list<std::string> m_Queue; SH3_STL_PAD // +0x44  phrases to say
+    std::list<std::string> m_Queue;             // +0x44  phrases to say
     int          m_nVariant;        // +0x50  voice variant (-1: not known yet)
     SPhraseKey  *m_pPhrases;        // +0x54  "Phrases"
     int          m_nPhrases;        // +0x58

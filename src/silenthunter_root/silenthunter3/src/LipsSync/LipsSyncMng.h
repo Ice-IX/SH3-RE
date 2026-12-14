@@ -5,9 +5,6 @@
 #define LIPSSYNC_LIPSSYNCMNG_H
 
 #include "LipsSyncCtl.h"
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 // One mouth key of a phrase.
 struct SMouthKey
@@ -39,7 +36,7 @@ public:
     virtual int GetPhrase(char *name, SMouthKey **keys);   // 9
     void Clear();
 
-    std::map<std::string, CPhrase *> m_Phrases; SH3_STL_PAD   // +0x18
+    std::map<std::string, CPhrase *> m_Phrases;               // +0x18
 };
 
 class LipsSyncMngClass : public sRuntimeClass

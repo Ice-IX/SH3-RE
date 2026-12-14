@@ -110,9 +110,6 @@ IInStream *CreateMemInStream(void *data, unsigned int size)
 #include <string>
 #include <map>
 #include <vector>
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 namespace SME {
 
@@ -130,7 +127,7 @@ struct SActionCall
 {
     int         m_nAction;    // +0x00 index into the action vector, -1 = unresolved
     char       *m_pArgs;      // +0x04
-    std::string m_name; SH3_STL_PAD       // +0x08
+    std::string m_name;                   // +0x08
 
     SActionCall(int action, char *args, std::string name);
     ~SActionCall();
@@ -143,7 +140,7 @@ class CTransition : public CGraphElem
 {
 public:
     SActionCall                m_cond;       // +0x0C
-    std::vector<SActionCall *> m_actions; SH3_STL_PAD    // +0x30
+    std::vector<SActionCall *> m_actions;                // +0x30
     CState                    *m_pTarget;    // +0x40
     unsigned int               m_nPriority;  // +0x44
 
@@ -155,7 +152,7 @@ public:
 class CStateMachineClass : public IStateMachineClass
 {
 public:
-    std::vector<CState *> m_states; SH3_STL_PAD     // +0x0C
+    std::vector<CState *> m_states;                 // +0x0C
     CState              *m_pInitial;    // +0x1C
     int                  m_nInitial;    // +0x20
     CStateMachineClass **m_ppHandle;    // +0x24
@@ -209,7 +206,7 @@ static int s_nNextClassID = 1;              // 0x10010050
 class CState : public CGraphElem
 {
 public:
-    std::vector<CTransition *> m_transitions; SH3_STL_PAD   // +0x0C
+    std::vector<CTransition *> m_transitions;               // +0x0C
     void                      *m_pData;         // +0x1C
 
     CState();

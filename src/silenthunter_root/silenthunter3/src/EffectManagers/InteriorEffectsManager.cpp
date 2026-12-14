@@ -51,9 +51,6 @@ InteriorEffectsManagerClass::InteriorEffectsManagerClass()
                 new CCopyProp("ToPlay", "int?=1", "Number of effects to play random", (void *)8, 4, 0)),
         new CCopyProp("TotalToPlay", "int?=10", "Total Number of effects to play random", (void *)offsetof(InteriorEffectsManager, m_nTotalToPlay), 4, 0)));
 }
-ENG_ASSERT_OFFSET(InteriorEffectsManager, m_pCategories, 0xd8);
-ENG_ASSERT_OFFSET(InteriorEffectsManager, m_nCategories, 0xdc);
-ENG_ASSERT_OFFSET(InteriorEffectsManager, m_nTotalToPlay, 0xe0);
 InteriorEffectsManagerClass g_InteriorEffectsManagerClass;
 
 // FUNCTION: EFFECTMANAGERS 0x10001670

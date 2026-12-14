@@ -13,9 +13,6 @@
 #include "../StateMachine/StateMachine.h"
 #include "../Utils/Utils.h"
 #include "../Utils/TRuntime.h"
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 #define EFFECTLAUNCHER_CLASSID          0x38B464A5
 #define INTERIOREFFECTSMANAGER_CLASSID  0x38978F5F
@@ -33,7 +30,7 @@
 class CTimers
 {
 public:
-    std::map<std::string, float> m_Timers; SH3_STL_PAD   // +0x04
+    std::map<std::string, float> m_Timers;               // +0x04
 
     CTimers();
     ~CTimers();
@@ -73,7 +70,7 @@ public:
     CInteriorTimers  m_Timers;                              // +0x40
     sObject         *m_Effects[MAX_INTERIOR_EFFECTS];       // +0x50  the "$Gen*" objects
     int              m_nEffects;                            // +0xC8
-    std::map<std::string, sObject *> m_ByName; SH3_STL_PAD              // +0xCC
+    std::map<std::string, sObject *> m_ByName;                          // +0xCC
     SEffectCategory *m_pCategories;                         // +0xD8 "Categories"
     int              m_nCategories;                         // +0xDC
     int              m_nTotalToPlay;                        // +0xE0 "TotalToPlay"

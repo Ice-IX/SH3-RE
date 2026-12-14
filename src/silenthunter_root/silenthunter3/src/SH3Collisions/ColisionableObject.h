@@ -5,9 +5,6 @@
 #include "../Kernel/Kernel.h"
 #include <vector>
 #include "SH3ColMessages.h"
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 #define COLOBJECT_CLASSID   0x3420F55B
 
@@ -23,7 +20,7 @@ bool ColHitListenersAlive(void *reg);
 class CHitListeners : public IHitListeners
 {
 public:
-    std::vector<IExplosive *> m_List; SH3_STL_PAD   // +0x04
+    std::vector<IExplosive *> m_List;               // +0x04
 
     CHitListeners() { m_List.reserve(10); ColTrackHitListeners(this, true); }    // COL-12
     virtual ~CHitListeners() { ColTrackHitListeners(this, false); }               // COL-12

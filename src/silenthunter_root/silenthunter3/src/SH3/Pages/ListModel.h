@@ -18,9 +18,6 @@
 #include <vector>
 #include <string>
 #include <algorithm>
-#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
-#define SH3_STL_PAD
-#endif
 
 template <class T>
 class TListModel {
@@ -28,7 +25,7 @@ public:
     struct Row {
         int m_index;            // +0x00  index in the source
         T m_item;               // +0x04
-        std::string m_text; SH3_STL_PAD     // +0x08
+        std::string m_text;                 // +0x08
         // (no code: ??_GRow inlines it)
         static void operator delete(void* p) { ::operator delete(p); }
     };
@@ -125,7 +122,7 @@ public:
         }
     }
 
-    std::vector<Row> m_rows; SH3_STL_PAD    // +0x04
+    std::vector<Row> m_rows;                // +0x04
     int m_sortCol;              // +0x14  -1: unsorted
     int m_sel;                  // +0x18  selected row or -1
     int m_selKey;               // +0x1c  GetKey() of the selected row
