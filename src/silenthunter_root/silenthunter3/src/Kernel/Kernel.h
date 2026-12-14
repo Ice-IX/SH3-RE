@@ -208,6 +208,9 @@ KERNEL_API void *operator new[](unsigned int size, char const *file, int line);
 // scope, cl 13.10's ??_E call the scalar operator delete on the vector path as well.
 inline void __cdecl operator delete(void *p) { EngFree(p); }
 void __cdecl operator delete[](void *p);
+// The placement deletes that match new(size, __FILE__, __LINE__): called only when a constructor throws.
+inline void __cdecl operator delete(void *p, char const *, int) { EngFree(p); }
+inline void __cdecl operator delete[](void *p, char const *, int) { EngFree(p); }
 #else
 // sh3.exe imports no operator new/delete at all: every `new` in it is an inline
 // call EngAlloc(size, 0, 0) (or EngAlloc(size, __FILE__, __LINE__) for the

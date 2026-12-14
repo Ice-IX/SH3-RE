@@ -18,6 +18,9 @@ KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file
 inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
 inline void __cdecl operator delete(void *p) { EngFree(p); }
 inline void __cdecl operator delete[](void *p) { EngFree(p); }
+// The placement deletes that match new(size, __FILE__, __LINE__): called only when a constructor throws.
+inline void __cdecl operator delete(void *p, char const *, int) { EngFree(p); }
+inline void __cdecl operator delete[](void *p, char const *, int) { EngFree(p); }
 #endif
 
 #endif // KERNEL_ENGOPERATORS_H
