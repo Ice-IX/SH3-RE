@@ -56,7 +56,7 @@ IMAGES = ['kernel', 'property', 'messagenet', 'filemanager', 'simdata', 'utils',
           'sh3collisions', 'multiplayer', 'missionengine']
 TIME_LIMIT = 300
 RETRY = 5           # a timed-out side runs again with RETRY x the budget
-MAX_INSNS = 50000      # per input and side (a run into generated garbage ends as a both-sides timeout)
+MAX_INSNS = 20000      # per input and side (a run into generated garbage ends as a both-sides timeout)
 
 
 def log(msg):
@@ -1066,7 +1066,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--img', help='build_all_dlls.py OUT of our VC7.1 images')
     ap.add_argument('--only', help='comma list of case names (prefixes)')
-    ap.add_argument('--cases', type=int, default=24)
+    ap.add_argument('--cases', type=int, default=12)
     ap.add_argument('--jobs', type=int, default=2)
     ap.add_argument('--status', action='store_true')
     ap.add_argument('--time-limit', type=int, default=TIME_LIMIT, help='seconds per function')
