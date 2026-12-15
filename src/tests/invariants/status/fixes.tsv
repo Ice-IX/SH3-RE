@@ -219,9 +219,14 @@ MIS-33	open		Mission/MisFight.cpp:288-289 CreateAirStrike: dist == 0 exactly giv
 MIS-34	open		Mission/SM_Mission.cpp:59 FindContactInSector returns false without g_pContactsMgr / g_pOwnContact
 MIS-35	open		Mission/Logging.cpp:90,128 CLogbook Load/Save: the modal MessageBox per unknown entry is dropped (entry skipped as before; no log call, so no new import)
 MIS-39	open		StateMachine/StateMachine.cpp:720,742,744,750,757 TAG_STATENAME index bounds-checked; ints set to -1 before each Read so a short read gives a rejected index (th
-MIS-40	open		StateMachine/StateMachine.cpp:682,1056,1059 negative state/transition rejected in AddAction and SetTransitionTarget
-MIS-41	open		StateMachine/StateMachine.cpp:75,83,90 ReadString keeps at most max-1 chars + NUL inside dst, skips the rest of an over-long string; no dst[-1], end-of-data kee
-MIS-42	open		StateMachine/StateMachine.cpp:544,561 Assign: StabCopy into the 256-byte static; the 41st word ends the parse (*p = 0)
+MIS-40	differential	src/tests/Stability/t7cases_fixb.py CStateMachineClass::SetTransitionTarget	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CStateMachineClass::SetTransitionTarget)
+MIS-40	test	src/tests/Stability/t7cases_fixb.py CStateMachineClass::SetTransitionTarget	trigger: a negative transition gives false
+MIS-40	differential	src/tests/Stability/t7cases_fixb.py CStateMachineClass::AddAction	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CStateMachineClass::AddAction)
+MIS-40	test	src/tests/Stability/t7cases_fixb.py CStateMachineClass::AddAction	trigger: a negative state or transition gives false
+MIS-41	differential	src/tests/Stability/t7cases_fixb.py CMemInStream::ReadString	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CMemInStream::ReadString)
+MIS-41	test	src/tests/Stability/t7cases_fixb.py CMemInStream::ReadString	trigger: an over-long string, a max-character string and no data: nothing written outside dst[0..max-1]
+MIS-42	differential	src/tests/Stability/t7cases_fixb.py CArgsParser::Assign	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CArgsParser::Assign)
+MIS-42	test	src/tests/Stability/t7cases_fixb.py CArgsParser::Assign	trigger: 300 characters / 45 words stay inside the buffer and the 40 slots
 MIS-43	open		StateMachineCtl/StateMachineWrapper.cpp:373,375 reload uses argv[i] (strcmp-equal to the freed class name) as the map key
 MIS-44	open		StateMachineCtl/SMActionInst.cpp:39,144 CQueuedAnim::m_szName and wrapper m_szState copied with StabCopy (63 chars)
 MIS-45	open		StateMachineCtl/FakeActionCtl.cpp:175,177 a refused registration stores NULL in the local map; entries with a NULL action add no condition
@@ -230,7 +235,8 @@ MIS-47	open		StateMachine/StateMachine.cpp:837 ~CStateMachineClass clears the sh
 MIS-48	open		StateMachineCtl/StateMachineCtl.cpp:112 later frames bind the wrapper's machine to the SMActionInst when it had none
 MIS-49	open		StateMachineCtl/StateMachineCtl.cpp:56 SayNumber: STAB_DO(strncpy(name, prefix, 0x40 - 6); name[0x40 - 6] = 0) STAB_ORIG(strncpy(name, prefix, 0x40))
 MIS-50	open		StateMachineCtl/StateMachineWrapper.cpp:268, FakeActionCtl.cpp:31 key codes outside 0..255 skipped (no toggle / condition false)
-MIS-51	open		StateMachine/StateMachine.cpp:970 AddStates rejects count > 65536 (and the short-read -1 from MIS-39)
+MIS-51	differential	src/tests/Stability/t7cases_fixb.py CStateMachineClass::AddStates	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CStateMachineClass::AddStates)
+MIS-51	test	src/tests/Stability/t7cases_fixb.py CStateMachineClass::AddStates	trigger: a count above 65536 gives -1 (AddStates part; Load's short-read -1 is MIS-39)
 MIS-56	open		StateMachine/StateMachine.cpp:617-628: StateMachine.dll gets its own DllMain (it had the CRT's default stub). On DLL_PROCESS_DETACH with lpReserved != NULL (pro
 MIS-57	open		Mission/MisContacts.cpp:403 UpdateContact: no recursive group contact when the reporter group's leader data (m_pData) is 0
 MIS-58	open		Mission/MisContacts.cpp:543 Action: g_pHighlighted cleared when its contact is deleted (done at the delete in Action, not in Selection_OnContactRemoved: MisSele
@@ -442,7 +448,8 @@ UI-24	open		Menu/MapGrid.cpp:1807 bands 72-74 return "NO GRID" before AppendSub_
 UI-25	open		sh3commands/InOutCmd/SubCmd.cpp:277 ctor sets m_gunCamera = -1; :783 the loop also ends after one round of 9-10-11 when the start value is outside the cycle (no
 UI-26	differential	src/tests/Stability/t7cases.py SoundCmd::IsStationActive	Enabled=0 = the emulated 1.4b
 UI-26	test	src/tests/Stability/t7cases.py SoundCmd::IsStationActive	trigger: no CSubTargeting (g_pSubWeapon NULL) gives false
-UI-27	open		Menu/SoundSM.cpp:154 SetSoundVariant returns for NULL / < 2 / >= MAX_PATH names; :200 PlayExtMsg stops the parameter loop without controller/prefix/suffix (the
+UI-27	differential	src/tests/Stability/t7cases_fixb.py SetSoundVariant	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (SetSoundVariant)
+UI-27	test	src/tests/Stability/t7cases_fixb.py SetSoundVariant	trigger: a NULL, one-character or over-long name returns unchanged (SetSoundVariant part of UI-27)
 UI-29	open		Menu/RadioReports.cpp:1008 the contact-line loop stops when the next line would not fit text[0x2000]
 UI-30	open		Menu/SaveMsgs.cpp:445,471 when the read overran (stream error) Serialize refills the payload from the current settings (the message's own OnSend), so OnReceive
 UI-32	open		menubase/menubase.cpp:471 HitTest uses this->GetAbsPos (callers always pass the focus: identical)
@@ -473,8 +480,9 @@ A2-CPK-06	open		BezierWaypoint/BezierWaypoint.cpp:295 `STAB_RETV(size < 17, 0)` 
 A2-CPK-07	open		fixed (with A3-FIX-03: a 30 s safety cut-off is back); SH3Sound/SdMusic.cpp:283-300 (~SdMusic): waits for m_bLoaded, and stops when the object's own loader thread has ended (handle m_StabLoad, :71, :522) or the obje
 A2-CPK-08	open		anim/ExtAnim.h:86 `if (StabOn()) m_Ref.Assign(ctl, NULL, NULL, 0)`
 A2-CPK-09	open		CommunityPatches: CPWolfpack.cpp:73 `(StabOn() && !IsMissionUnit(u))`; RadarTurmsOf (CPStieblerSimCalc.cpp:114, caller CPStieblerSim.cpp:330), PickGridOf (CPPat
-A2-CPK-10	open		StateMachine/StateMachine.cpp:83 `STAB_SEL(dst[n ? n - 1 : 0], dst[n - 1]) = 0`
-A2-CPK-12	open		Utils/Geometry.cpp:113 `const float *gb[2] = { bboxMin, bboxMax }` (GE-18's B path); StateMachine/StateMachine.cpp:876 `CTransition *stabTr = *it` taken before
+A2-CPK-10	differential	src/tests/Stability/t7cases_fixb.py CMemInStream::ReadString	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CMemInStream::ReadString)
+A2-CPK-10	test	src/tests/Stability/t7cases_fixb.py CMemInStream::ReadString	trigger: an over-long string, a max-character string and no data: nothing written outside dst[0..max-1]
+A2-CPK-12	test	src/tests/Stability/t7cases.py CBBoxFinder::Message	GE-18 part (gb[2] of bboxMin / bboxMax): the on check of FixCollisionBoxRotation transforms exactly the eight corners of the box (run_t7.py)
 A2-CPK-13	test	src/tests/Stability/test_stab_switch.cpp	StabSwitchValue: which values turn a switch off
 A2-CPK-14	reason		comment-only change: no behaviour to test
 A2-CPK-15	open		fixed (partly: entries are still never cleared); Modernization/Modernization.cpp:44 kMaxViewCams 16 (was 4); :80, :836 a new camera takes the least recently used entry (a `used` stamp) instead of round-robin
@@ -588,13 +596,14 @@ A3-G2-21	reason	src/silenthunter_root/silenthunter3/src/sh3commands/InOutCmd/Sou
 A3-G2-22	differential	src/tests/Stability/t7cases.py MenuLabel::GetTipAlpha	category B (FixToolTipFadeIn): off (Enabled=0) = the emulated 1.4b MenuLabel::GetTipAlpha on inputs that reach the switch (run_t7.py, VC7.1 build)
 A3-G2-22	test	src/tests/Stability/t7cases.py MenuLabel::GetTipAlpha	category B (FixToolTipFadeIn): on: the fade-in runs 0..1 over the fade time after the delay (A3-G2-22)
 A3-G2-23	open		category B: switches.tsv FixMapKeyScrollSpeed
-A3-G2-25	open		category B: switches.tsv FixCrewSoundVariant6
+A3-G2-25	differential	src/tests/Stability/t7cases_fixb.py SetSoundVariant	category B (FixCrewSoundVariant6): off (Enabled=0) = the emulated 1.4b SetSoundVariant on inputs that reach the switch (run_t7_fixb.py, VC7.1 build)
+A3-G2-25	test	src/tests/Stability/t7cases_fixb.py SetSoundVariant	category B (FixCrewSoundVariant6): on: report state 6 gives the variant letter K (A3-G2-25)
 A3-KES-01	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
 A3-KES-02	open		fixed (our own code; not gated); Kernel/KernelImpl_D3D.h:156 MS_PRESENT also runs while the target is active; Kernel/MultiSample.cpp:314-322 MS_Frame resolves, then destroys the target when the
 A3-KES-03	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
 A3-REV-02	open		fixed (2026-11-28: the first version set the flags before ReInitCareerFile, whose ReadCareerFile read them back as false; now the file is re-opened first and the flags set after it); SH3/Pages/PageCampaign.cpp:~266-275 ReInitCareerFile(NULL), then Finished / WarOver, then SaveCareer
 A3-REV-05	open		SH3Sim/SubTorpedoSys.cpp:1107 the 0x97A receiver returns when the peer's tube index is below 0 or not below m_nTubes, as the 0x978 / 0x979 arms (SIM-106)
-A3-REV-06	open		game/MineFields.cpp:120-121 the switch-off arm is the original expression, so the random draw stays on the x87 stack
+A3-REV-06	differential	src/tests/Stability/t7cases.py CMineItem::Place	the FixMineDepthBand-off arm (the original expression, the random draw on the x87 stack) with Enabled=0 = the emulated 1.4b CMineItem::Place, six random draws (run_t7.py case of A3-G2-05)
 A3-REV-10	reason		comment-only change: no behaviour to test
 A3-SIDE-01	open		Multiplayer/Client.cpp:799 the MP-101 fix only clears m_bConnected; :1407 the -666 parking removed, so Action sets reason 5 as the original
 A3-SIDE-02	open		EnvSim/VisualDamage.cpp:186 limits 256 materials / 65536 vertices and three Random32() draws before the refusal returns
