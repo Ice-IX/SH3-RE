@@ -149,8 +149,12 @@ GE-21	open		Kernel/OTLENG_dx.CPP:2499,2583 OptimizeIndices skipped for a batch o
 GE-22	open		Kernel/OTLENG_dx.CPP:813 stage argument source codes > 4 map to D3DTA_CURRENT (ArgModifier index left: not checked)
 GE-24	open		Kernel/tga.cpp:156,176,178 the colour map and pixel allocations are tested and the pixel size is computed in 64 bits and capped at 1 GB (every TGA texture: the
 GE-25	reason		FIX_STATUS: "kept as is": no fix in the code to test
-GE-27	open		Kernel/Math.cpp:316 COLORBYTE: NaN -> 0
-GE-28	open		partly fixed; Kernel/Math.cpp:592 (MatrixToQuat sqrt argument >= 0), :429 (PointProjectionOnLine returns 0 for a == b). NOT done: FastNormalize's else branch (r stays unwritt
+GE-27	differential	src/tests/Stability/t7cases_fixa.py QuatToColor	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-27	test	src/tests/Stability/t7cases_fixa.py QuatToColor	trigger: COLORBYTE(NaN) is 0, the other bytes as 1.4b
+GE-28	differential	src/tests/Stability/t7cases_fixa.py PointProjectionOnLine	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-28	test	src/tests/Stability/t7cases_fixa.py PointProjectionOnLine	trigger: PointProjectionOnLine(a, a, p, false) is 0
+GE-28	differential	src/tests/Stability/t7cases_fixa.py MatrixToQuat	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-28	test	src/tests/Stability/t7cases_fixa.py MatrixToQuat	trigger: mirrored / sheared matrices (trace <= 0): finite and = 1.4b (the guard is never taken: finding FA-GE28); finding FA-1: the MatrixToQuat guard is never taken for a finite matrix (its argument is >= 1 when trace <= 0)
 K-ComputeNormals	open		Kernel/Object.cpp:176,185 the vertex-normal sum and normalise passes need `normals`
 K-Controllers	open		(A part) Kernel/Kernel.cpp:50 FaInvScale: inv 0 instead of +inf for a flat frame, so no NaN reaches the short conversion (1.4b converts through _ftol2 0x1004784
 K-SetRenderTarget	open		Kernel/OTLENG_dx.CPP:2371,2376 return for t / t->data NULL; the kind-6 branch needs d->tex
@@ -168,7 +172,8 @@ KRN-08	open		Kernel/Kernel.cpp:315,317 the key search stops at key 0; t = 0 at/b
 KRN-09	differential	src/tests/Stability/t7cases.py sFloatController::Reset	Enabled=0 = the emulated 1.4b
 KRN-09	test	src/tests/Stability/t7cases.py sFloatController::Reset	trigger: sFloatController::Reset without keys returns (sByte / sVector / sRGBA Reset not tested)
 KRN-10	open		partly fixed; Kernel/Object.cpp:19 EngAlloc: no _msize(NULL) when malloc fails (returns NULL). PARTIAL: size 0 still returns NULL (a 1-byte block would change callers that te
-KRN-12	open		Utils/Geometry.cpp:549 IntersectSphereMesh returns false for a geometry without faceIndices or vertices (numFaces kept: the entry's safer variant)
+KRN-12	differential	src/tests/Stability/t7cases_fixa.py IntersectSphereMesh	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal input: a mesh without vertices / faces (the loops write unnamed statics whose addresses differ)
+KRN-12	test	src/tests/Stability/t7cases_fixa.py IntersectSphereMesh	trigger: a geometry without faceIndices / vertices gives false
 KRN-13	open		earlier batch (see the Progress table of STABILITY_FIXES.md); superseded 2026-12-02: the table is gone, queries count on the back buffer (Kernel/MultiSample.cpp
 KRN-14	open		Kernel/cServer/cServer.cpp:218 an empty chunk frees and clears `data` (still dispatched: begin/end chunks reach Answer) + Kernel/Load.cpp:117 Answer returns 0 f
 KRN-20	test	src/tests/FileManager/test_fm_inifile_parser.cpp	FindSection checks the name among equal hashes
@@ -176,7 +181,8 @@ KRN-21	open		FileManager/IniFile.cpp:662 FindSection successor shortcut: STAB_SE
 KRN-22	test	src/tests/FileManager/test_fm_inifile_stab.cpp	the crypted-object early return closes the file
 KRN-23	open		FileManager/BigFile.cpp:215 FindFile also compares the entry's normalised name (a colliding name is "not found" instead of another file; the map type is unchang
 KRN-30	reason		FIX_STATUS: "moved to category B": no fix in the code to test
-KRN-32	open		Utils/CString.cpp:81 CString(NULL) gives "" (operator=(const char *) already tests NULL; operator=(CString) copies m_nSize bytes, safe)
+KRN-32	differential	src/tests/Stability/t7cases_fixa.py CString::CString(const char *)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-32	test	src/tests/Stability/t7cases_fixa.py CString::CString(const char *)	trigger: CString(NULL) is ""
 KRN-40	open		Sound/Sound.cpp:579 m_pEntry = 0 after the failure-path Remove (no second Remove / double free in ~CSSource); Duplicate / CreateBuffer(0, src) paths checked: no
 KRN-41	open		Sound/Playlist.cpp:532 CPL_THREAD (PreloadMode 1) prepares synchronously as CPL_IMMEDIATELY (the entry's "simplest overall fix"; stock never uses mode 1)
 KRN-42	open		Sound/Playlist.cpp:107,110,136,138,700,787,803 IsLoaded/WaitLoaded return 1 for a NULL m_pSound / m_pStream; message 5 skips slot 0/-1; the Action 0x80 branch a
@@ -259,8 +265,14 @@ MP-09	open		Multiplayer/Replay.cpp:271 CReplayMux::Write's walk stops on a faile
 MP-10	open		Multiplayer/PageModes.cpp:256 Sync stops its fast-forward when the head chunk's time is NaN (bit test, no _finite import); +inf behaves as before. No "no progre
 MP-13	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixSaveWindowMessages): on: messages held in the save window (MP-13); off: test_msgnet_save_off.cpp
 MP-14	open		partly fixed; Not done: an unbounded wait; ~Master still releases the client/server/recorder after a timed-out StopThread. Done: Multiplayer/Master.cpp:511,546 StopThread sti
-MP-15	open		MessageNet/IDManager.cpp:205,213,237 FindObject returns 0 for a world/id outside the tables; GetMaxID 0xFFFF, GetNumIDs 0 for an invalid world
-MP-16	open		MessageNet/IDManager.cpp:188 ReleaseID ignores an out-of-range world/id and a slot not in use (next != 0xFFFE): no double release, no free-list cut, no count un
+MP-15	differential	src/tests/Stability/t7cases_fixa.py CIDManager::FindObject	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-15	test	src/tests/Stability/t7cases_fixa.py CIDManager::FindObject	trigger: an id or world outside the tables gives NULL
+MP-15	differential	src/tests/Stability/t7cases_fixa.py CIDManager::GetMaxID	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-15	test	src/tests/Stability/t7cases_fixa.py CIDManager::GetMaxID	trigger: an invalid world gives 0xFFFF
+MP-15	differential	src/tests/Stability/t7cases_fixa.py CIDManager::GetNumIDs	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-15	test	src/tests/Stability/t7cases_fixa.py CIDManager::GetNumIDs	trigger: an invalid world gives 0
+MP-16	differential	src/tests/Stability/t7cases_fixa.py CIDManager::ReleaseID	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-16	test	src/tests/Stability/t7cases_fixa.py CIDManager::ReleaseID	trigger: an id out of range or not in use is ignored
 MP-17	open		MessageNet/Message.cpp:617 Send drops a message whose destination machine has no stream (dest >= m_numMachines)
 MP-18	open		MessageNet/Message.cpp:833 a received packet is always parsed, also when the queue holds m_maxQueue messages (the limit still applies to Post). Deviation from t
 MP-19	open		MessageNet/Message.cpp:824,939 Update re-entry guard: any nested Update (in practice Post on a full queue from a handler) returns the queue size without doing a
@@ -374,8 +386,12 @@ SIM-02	open		SH3Sim/Sim.cpp:378 WaveHeight grid indices clamped to 0..64 (finite
 SIM-03	open		SH3Sim/Airplane.cpp:335 autopilot roll NaN (0/0 at zero speed) becomes 0 after the clamp (finite values bit-identical)
 SIM-04	open		SH3Sim/AIShip.cpp:908 (vf32), :1191 (vf35), :1553 (vf37) null leader commander tested at the three call sites (Leader() untouched)
 SIM-05	open		SH3Sim/AIShip.cpp:1470,1472 SimAIShipAttack skips both group-link branches when me->m_p164 is 0
-SIM-09	open		SH3Sim/Extensible.cpp:184,265 obj_Extensible / obj_Snorkel Init return 1 for a type outside 0..5
-SIM-10	open		SH3Sim/Sensor.cpp:83 obj_Sensor Init returns 1 for a type outside 0..3
+SIM-09	differential	src/tests/Stability/t7cases_fixa.py obj_Extensible::Init	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-09	test	src/tests/Stability/t7cases_fixa.py obj_Extensible::Init	trigger: a mast type outside 0..5 fails Init (1)
+SIM-09	differential	src/tests/Stability/t7cases_fixa.py obj_Snorkel::Init	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-09	test	src/tests/Stability/t7cases_fixa.py obj_Snorkel::Init	trigger: a snorkel type outside 0..5 fails Init (1)
+SIM-10	differential	src/tests/Stability/t7cases_fixa.py obj_Sensor::Init	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-10	test	src/tests/Stability/t7cases_fixa.py obj_Sensor::Init	trigger: a sensor type outside 0..3 fails Init (1)
 SIM-11	open		SH3Sim/Submarine.cpp:605,847-848,943,949 SetEngines writes rec[1] only with 2+ records; Vent sums only existing records; vf35 skips the engine switch with 0 rec
 SIM-12	open		SH3Sim/Funnel.cpp:176 after 1.4b's clamp of the shaft index: no smoke binding (Init returns 1) for i < 0 or for i > 0 with a NULL m_p8. kind3a 2026-11-30: i ==
 SIM-13	open		SH3Sim/Ship.cpp:123, SH3Sim/Submarine.cpp:188 copy ctors zero the copied engine arrays (m_300 / m_370 m_p8, m_pC)
@@ -396,8 +412,12 @@ SIM-201	open		game/gameinfo.cpp:440,451 [INIT] Size missing/0 -> 75; :2605/2611/
 SIM-202	open		game/Terrain.cpp:98 LoadSceneFile returns 0 when the file loaded nothing; :356 CForest keeps m_object = 0 (strrchr part not done: the only caller appends ".dat"
 SIM-203	differential	src/tests/Stability/t7cases.py CTerrainTiles::GetSample	Enabled=0 = the emulated 1.4b
 SIM-203	test	src/tests/Stability/t7cases.py CTerrainTiles::GetSample	trigger: a sample of a missing tile gives -16 (the sea floor)
-SIM-204	open		game/TerUtils.cpp:20,43-44 RleDecode8/16 return -1 (LoadTile's error path) for a run past the source or the tile size (126*126 / 601*601) and for the -128 / -32
-SIM-205	open		game/Env.cpp:171 Find falls back to the first type when neither the type nor the default type exists (remaining: a Terrain.cfg with no TerrainTypeDef at all sti
+SIM-204	differential	src/tests/Stability/t7cases_fixa.py RleDecode8	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-204	test	src/tests/Stability/t7cases_fixa.py RleDecode8	trigger: a cut run, the -128 count and runs past the tile give -1 (LoadTile's error path)
+SIM-204	differential	src/tests/Stability/t7cases_fixa.py RleDecode16	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the 601 x 601 total bound not run (beyond the emulator write limit)
+SIM-204	test	src/tests/Stability/t7cases_fixa.py RleDecode16	trigger: a cut count / run and the -32768 count give -1 (the 601 x 601 bound not run)
+SIM-205	differential	src/tests/Stability/t7cases_fixa.py CTerrainTypes::Find	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-205	test	src/tests/Stability/t7cases_fixa.py CTerrainTypes::Find	trigger: no matching and no default type gives the first type
 SIM-206	open		game/gameinfo.cpp:2852 LoadCareerList stores a name only for a counted folder (one per folder), at most 100 names of < 50 characters (a counted folder beyond th
 SIM-207	open		(A part) game/gameinfo.cpp ~CMsgList frees the leftover message nodes; RemoveAll (on reload) left as is, freeing there would make swallowed messages reappear; t
 SIM-210	open		game/gameinfo.cpp:323 MsgOgg count <= 7; :880,884 aces <= 40 / values <= 100; :3934-3935 NbFlotilla clamped 0..8 (see SH3A-36); :3948,3952 NbDate/NbBases 0..10;
@@ -412,7 +432,8 @@ SIM-218	open		game/gameinfo.cpp:1936-1955 FindHeadModels: cwd restored on the er
 SIM-220	open		game/ConfigureMan.cpp:50 DrawRank(-1) releases the render target before returning; :72 Rot normalised to 0..3; :111 InitRanks' WriteMessage test covers both siz
 SIM-222	open		game/WaterObject.cpp:550 ComputeHorizon skips a triangle's three CLIP_EDGEs once m_horizonCount > 30 (m_horizon[32], pairs complete)
 SIM-223	open		game/scene.cpp:959-960, 992, 1062-1063 DrawMuseum tests m_lights and m_sunHalo (scene part)
-SIM-224	open		game/Env.cpp:122 GetType returns the default type's index for a cell outside the raster; Env.cpp:215 a TerrainTypes.raw smaller than dimX*dimY is dropped so the
+SIM-224	differential	src/tests/Stability/t7cases_fixa.py CTerrainTypes::GetType	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); GetType only: the TerrainTypes.raw size test (Env.cpp CTerrainTypes ctor) and LoadFilePart's fopen test (TerUtils.cpp) need the files: not run
+SIM-224	test	src/tests/Stability/t7cases_fixa.py CTerrainTypes::GetType	trigger: a cell outside the raster gives the default type's index (GetType part)
 SIM-225	open		game/Terrain.cpp:674,708 PlaceMines / PlaceNets return when "Dummy"/"NavalMine" or "AntiSubNetDummy"/"Col_AntiSubNet" are missing from the library
 SIM-227	open		game/Terrain.cpp:435 PurgeForests re-tests index i after an erase
 SIM-228	open		partly fixed; game/scene.cpp:1421 the object loop starts at 0 when m_814 is null (the m_814 part; the dangling-`next` part not done: no trigger shown and it needs deferred de
