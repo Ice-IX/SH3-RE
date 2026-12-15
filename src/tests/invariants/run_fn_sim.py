@@ -135,7 +135,8 @@ DATA_ALIASES = {
                       (0x100205a0, 'fn_sim_s_Quad:0x100215a0'), (0x100205d0, 'fn_sim_s_RayHit:0x100215d0'),
                       (0x100206e0, 'fn_sim_s_pCandidates:0x100217d8'),       # StaticObject.cpp
                       (0x10020208, '?g_nCubeCorners@@3PAY02HA'),
-                      (0x10020518, '?s_pEffects@CCollisionFx@@2PAPAUsObject@@A')],    # (CCellGrid::CCellGrid: [ebp - 4], ebp = +4)
+                      (0x10020518, '?s_pEffects@CCollisionFx@@2PAPAUsObject@@A')],
+    'sh3sim': [(0x1003c448, '?g_aAIShipPrio@@3PAY06HA')],      # (cmdr_AIShip::ChooseTarget)    # (CCellGrid::CCellGrid: [ebp - 4], ebp = +4)
 }
 
 

@@ -260,7 +260,11 @@ CASES = [
             '0x1001d88e / 0x1001d8b5 / 0x1001d8d0; ours keeps them in st, so the doubles passed to the terrain '
             'height lookup differ in the low bits, or overflow to inf only in 1.4b)?'),
     C('cmdr_AIShip::CheckDamage', 'SH3Sim!cmdr_AIShip::CheckDamage', '?CheckDamage@cmdr_AIShip@@UAEXXZ', 0x1001da20, 'manual'),
-    C('cmdr_AIShip::ChooseTarget', 'SH3Sim!cmdr_AIShip::ChooseTarget', '?ChooseTarget@cmdr_AIShip@@UAEXXZ', 0x1001a2b0, 'vtable'),
+    C('cmdr_AIShip::ChooseTarget', 'SH3Sim!cmdr_AIShip::ChooseTarget', '?ChooseTarget@cmdr_AIShip@@UAEXXZ', 0x1001a2b0, 'vtable',
+      fields=[('ecx', 0xa8, struct.pack('<I', 2)), ('ecx', 0xe8, struct.pack('<I', 0x31000000)),
+              ('abs', 0x31000004, bytes(4)), ('abs', 0x3100001c, struct.pack('<I', 3)),
+              ('abs', 0x3100004c, bytes(4)), ('abs', 0x31000098, struct.pack('<f', 1.0))],
+      note='one contact, its priority class and ours in g_aAIShipPrio\'s range'),
     C('cmdr_AIShip::LeaveFormation', 'SH3Sim!cmdr_AIShip::LeaveFormation', '?LeaveFormation@cmdr_AIShip@@UAEXXZ', 0x10019df0, 'name'),
     C('cmdr_AIShip::Message', 'SH3Sim!cmdr_AIShip::Message', '?Message@cmdr_AIShip@@UAEHHII@Z', 0x10019ad0, 'name'),
     C('cmdr_AIShip::Navigate', 'SH3Sim!cmdr_AIShip::Navigate', '?Navigate@cmdr_AIShip@@UAEXM@Z', 0x1001cab0, 'manual'),
