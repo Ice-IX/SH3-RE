@@ -3622,3 +3622,90 @@ def _gin_trigger(pair, f):
 
 acase2('CGameInfo::Init', 'sh3exe', 0x004f0c60, GIN_SYM, 'void', 'SH3B-38', _gin_normal, _gin_trigger,
        'trigger: no MaxAmmoPerSlot')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::CGameInfo (SH3A-23)
+GCT_SYM = '??0CGameInfo@@QAE@PAX_N@Z'
+GCT_INT = LCC_INT
+GCT_EXIST = 'imp:filemanager.dll!?FileExist@CIniFile@@QAE_NPBD@Z'
+# 1.4b calls the (imported) SIDNet constructor of m_sid, ours has it inline: silent code
+GCT_SIDNET = 'imp:messagenet.dll!??0SIDNet@MsgNet@@QAE@XZ'
+GCT_SIDNET_CODE = bytes.fromhex('66C701FFFF' 'C64102FF' '8BC1' 'C3')     # (as ours' inline one: the 3 bytes -1)
+GCT_CNT = obj(0x42)         # call counters and answers
+GCT_NAMES = ((0x00544698, '?g_MainCfg@@3VCIniFile@@A'), (0x00566898, '?g_zoneGaugeIdx@@3PADA'),
+             (0x005f5f60, '?g_PlayerName@@3PADA'), (0x005fd920, '?g_nbCareer@@3HA'),
+             (0x005fdde8, '?g_patrolsIni@@3VCIniFile@@A'), (0x005fe048, '?g_careersIni@@3VCIniFile@@A'),
+             (0x004dfe60, '?ResetPatrol@CGameInfo@@QAEXHH@Z'), (0x004eece0, '?ResetCareerRecord@CGameInfo@@QAEXHH@Z'),
+             (0x004f0c60, GIN_SYM), (0x004e3a30, '?LoadCrewHeads@@YAXPAUSHeadSet@@_N@Z'),
+             (0x004e41f0, '??0CGameInfoMsg@@QAE@PAVCGameInfo@@_N@Z'), (0x005237a4, '??_7CLogbook@@6B@'), LCC_NAMES[-1],
+             (0x0052dea8, '??_7CMsgRecord@@6B@'), (0x0052debc, '??_7CMsgList@@6B@'),
+             (0x0052ed78, '??_7CGameInfo@@6BISaveLoad@MsgNet@@@'), (0x0052ed84, '??_7CGameInfo@@6BIExplosive@@@'),
+             (0x0052ed98, '??_7CGameInfo@@6BIMessage@MsgNet@@@'), (0x0052ee04, '??_7CGameInfo@@6BIBaseObject@MsgNet@@@'))
+
+
+def _gct_code(k, ret):
+    """thiscall code answering, call n (counter GCT_CNT + 8k), the dword GCT_CNT + 0x10 + 0x10k + 4n."""
+    c, t = GCT_CNT + 8 * k, GCT_CNT + 0x10 + 0x10 * k
+    return b'\xa1' + P(c) + b'\xff\x05' + P(c) + b'\x8b\x04\x85' + P(t) + b'\xc2' + struct.pack('<H', ret)
+
+
+def _gct_intr(on):
+    import emucheck
+    # (ResetPatrol / ResetCareerRecord: silent counters at obj(0x44) / +4: 111 x 75 calls pass the call limit)
+    for key, code, silent in ((GCT_INT, _gct_code(0, 12), False), (GCT_EXIST, _gct_code(1, 4), False),
+                              (GCT_SIDNET, GCT_SIDNET_CODE, True),
+                              ('?ResetPatrol@CGameInfo@@QAEXHH@Z', b'\xff\x05' + P(obj(0x44)) + b'\xc2\x08\x00', True),
+                              ('?ResetCareerRecord@CGameInfo@@QAEXHH@Z', b'\xff\x05' + P(obj(0x44) + 4) + b'\xc2\x08\x00',
+                               True)):
+        if on:
+            emucheck.INTRINSICS[key] = code
+        else:
+            emucheck.INTRINSICS.pop(key, None)
+        if silent:
+            (emucheck.SILENT.add if on else emucheck.SILENT.discard)(key)
+
+
+def _gct(patrols, careers):
+    """the CGameInfo obj(0x30) built (zero); Patrols.cfg / Careers.cfg exist when their Size (INIT) is given (else
+    None: no file); new answers obj(0x40); the rest stubs (Init, the record resets, the crew heads)."""
+    gi = obj(0x30)
+    sizes = [s for s in (patrols, careers) if s is not None]
+    ov = {gi: bytes(0x1000), gi + 0x1d9000: bytes(0x27000), obj(0x40): bytes(0x100), obj(0x44): bytes(8),
+          GCT_CNT: bytes(0x40), GCT_CNT + 0x10: b''.join(P(s) for s in sizes),
+          GCT_CNT + 0x20: P(patrols is not None) + P(careers is not None)}
+    return (regs(ecx=gi), [obj(0x41), 0] + [0] * 10, ov,
+            {'imp:kernel.dll!??2@YAPAXIPBDH@Z': obj(0x40), 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': 0,
+             'imp:utils.dll!?GetLibrary@@YAPAVIObjectLibrary@@I@Z': obj(0x43)}, [])
+
+
+def _gct_normal(pair):
+    for va, sym in GCT_NAMES:
+        name_func(pair, va, sym)
+    _gct_intr(True)
+    return [_gct(2, 2), _gct(1, 3)]
+
+
+def _gct_trigger(pair, f):
+    gi = obj(0x30)
+    out = []
+    try:
+        for p, c, want, text in ((0, 2, (75, 75), 'Patrols.cfg Size 0: 75 patrol records, 75 career records'),
+                                 (2, 0, (2, 75), 'Careers.cfg Size 0: 75 career records'),
+                                 (3, 1, (3, 3), 'Careers.cfg Size 1 < Patrols.cfg Size 3: 3 career records'),
+                                 (None, None, (75, 75), None)):
+            if text is None:
+                continue
+            ro, r = run2(pair, f, _gct(p, c))
+            got = lambda x: tuple(struct.unpack('<i', written(x, a, 4) or P(0))[0]
+                                  for a in (gi + 0x1d9b04, gi + 0x1d9ce4, obj(0x44), obj(0x44) + 4))
+            out.append(('%s, each reset in all 111 careers (1.4b: sizes %s, %d / %d records reset)'
+                        % ((text, got(ro)[:2]) + got(ro)[2:]), returned(r) and got(r) == want + (111 * want[0], 111 * want[1]) and
+                        got(ro)[:2] != want))
+    finally:
+        _gct_intr(False)
+    return out
+
+
+acase2('CGameInfo::CGameInfo', 'sh3exe', 0x004fdda0, GCT_SYM, 'void', 'SH3A-23', _gct_normal, _gct_trigger,
+       'trigger: Size 0 in Patrols.cfg / Careers.cfg, fewer career than patrol slots',
+       own_reads=[(0x0051d7b4, 0x0051d7b8)])      # (1.4b's SIDNet constructor iat slot)
