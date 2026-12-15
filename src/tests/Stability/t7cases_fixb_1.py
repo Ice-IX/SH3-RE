@@ -3019,3 +3019,47 @@ acase('UpdateCareerDate', 'sh3exe', 0x00442a80, '?UpdateCareerDate@@YAXXZ', 'voi
              no_obj_writes(r, obj(0x30) + 0x1fe9dc, obj(0x30) + 0x1fe9fc) and
              written(o, obj(0x30) + 0x1fe9dc, 4) == P(M))]),
       'trigger: a career date past every flotilla keeps the flotilla list', module=MOD)
+
+
+# --------------------------------------------------------------------------- SH3B-04: a replay that fails to start
+RP_GET = '?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z'
+RP_W = obj(0x2a)     # the mission writer (vtable obj(0x2b): Write slot 2)
+
+
+def _rplay(n=1, wfail=False, cmd=1, id_=0x1b000002, type_=0):
+    """CPageReplay::Message(0xaaaa0004, id_, 0) on obj(0): the list box +0x11c obj(1) (n items, sel 0), the entry
+    obj(5) (dir +0xc, name +0x40c, type +0x50c 0); the multiplayer master (mp(): GetMode 1) whose state's GetWriter
+    (slot 23) answers RP_W (Write answers wfail), Command answers cmd; g_pGame obj(0x30) -> sim obj(0x31) -> units
+    obj(0x32); g_gameMode 1."""
+    ov, rets = mp(mode=1, rets={slot(obj(0x27), 23): RP_W, slot(obj(0x2b), 2): int(wfail), slot(obj(0x27), 4): cmd,
+                                RP_GET: obj(5), '?Load@SSaveDate@@QAE_NPBD@Z': 0})
+    ov.update({obj(0) + 0x11c: P(obj(1)), obj(1) + 0x110: P(0), obj(1) + 0x124: P(n), obj(5) + 0xc: b'r\0',
+               obj(5) + 0x40c: b'n\0', obj(5) + 0x50c: P(type_), RP_W: P(obj(0x2b)), obj(0x30) + 0xd8: P(obj(0x31)),
+               obj(0x31) + 0x7ec: P(obj(0x32))})
+    ov.update(fake_vtable(obj(0x2b), 4))
+    return regs(ecx=obj(0)), [0xaaaa0004, id_, 0] + [0] * 9, ov, rets, \
+        [G_PGAME + (P(obj(0x30)),), (0x005fd914, '?g_gameMode@@3HA', P(1))]
+
+
+ours_va_gm = [0]
+
+
+def _sethosts(r):
+    return [c['args'][:1] for c in calls_to(r, slot(obj(0x25), 32))]
+
+
+acase('CPageReplay::Message (SH3B-04)', 'sh3exe', 0x00470e10, '?Message@CPageReplay@@UAEHHII@Z', 'int', 'SH3B-04',
+      lambda pair: (name_func(pair, 0x00471420, RP_GET), name_func(pair, 0x004aa340, '?Load@SSaveDate@@QAE_NPBD@Z'),
+                    name_func(pair, 0x004aa220, '??0SSaveDate@@QAE@XZ'), name_func(pair, 0x004c4d80, '??1SSaveDate@@QAE@XZ'),
+                    ours_va_gm.__setitem__(0, pair.new.by_name['?g_gameMode@@3HA']),
+                    [_rplay(0), _rplay(0, id_=0x1b000001)])[-1],
+      trig([('the mission file cannot be written (Write fails): the master back in its mode 1 (SetHost 2, then 1; '
+             '1.4b left host mode 2)', _rplay(wfail=True), lambda r, o: returned(r) and
+             _sethosts(r) == [[2], [1]] and _sethosts(o) == [[2]]),
+            ('a career replay whose .dte cannot be read: host mode 1 again (1.4b: host 2)', _rplay(type_=1),
+             lambda r, o: returned(r) and _sethosts(r) == [[2], [1]] and _sethosts(o) == [[2]]),
+            ('the load command 0x65 fails: host mode 1 and g_gameMode 1 again (1.4b: host 2, game mode 4)',
+             _rplay(cmd=0), lambda r, o: returned(r) and _sethosts(r) == [[2], [1]] and _sethosts(o) == [[2]] and
+             written(r, ours_va_gm[0], 4) == P(1) and written(o, 0x005fd914, 4) == P(4))]),
+      'trigger: a replay that fails to start leaves the master and the game mode as they were', module=MOD,
+      follow=[(None, GMM)], pops={**MP_POPS, obj(0x2b) + 0x800 + 16 * 2: 8})
