@@ -1828,3 +1828,56 @@ acase('CPageSingleMission::Message', 'sh3exe', 0x00454900, '?Message@CPageSingle
              not calls_to(r, 'GetYearPeriod') and len(calls_to(r, 'Message@MenuGroup')) == 1 and
              o['outcome'] != 'return')]),
       'trigger: an empty unit selection skips the year text', module=MOD, pops={obj(3) + 0x800 + 16 * 2: 4})
+
+
+# --------------------------------------------------------------------------- SH3B-44: the chat lines' count and display time
+NSYNC = obj(0) + 0x10c     # (the CPageNetSync message-handler base: the page at -0x10c, the line list's base at -4)
+ADDLINE = '?AddLine@CPageNetSync@@QAEHPBDM@Z'
+
+
+def _nsync(time, count=3):
+    """CPageNetSync::HandleMessage(msg obj(20)) on NSYNC: the message's type (vtable obj(21) slot 1) 0x1a45, sender
+    slot +0x124 2, text +0x24, display time +0x128; g_pGame obj(19) with the range option +0x14d on; the players
+    reached through GetRuntimeClass obj(1) -> slot 5 obj(3) -> slot 3 obj(5) -> slot 9 obj(7) -> slot 3 obj(9)
+    (FindPlayerBySlot slot 6: none); the line list (vtable obj(12) at NSYNC - 4: RemoveLine slot 1) m_head +0x18 obj(13),
+    m_count +0x20."""
+    ov = {obj(20): P(obj(21)), obj(20) + 0x24: b'hello\0', obj(20) + 0x124: b'\x02', obj(20) + 0x128: P(time),
+          obj(19) + 0x14d: b'\x01', obj(1): P(obj(2)), obj(3): P(obj(4)), obj(5): P(obj(6)), obj(7): P(obj(8)),
+          obj(9): P(obj(10)), NSYNC - 4: P(obj(12)), NSYNC + 0x18: P(obj(13)) + P(0) + P(count), obj(13) + 4: P(5)}
+    for v in (obj(2), obj(4), obj(6), obj(8), obj(10), obj(12), obj(21)):
+        ov.update(fake_vtable(v, 20))
+    return regs(ecx=NSYNC), [obj(20)] + [0] * 11, ov, {
+        slot(obj(21), 1): 0x1a45, GETRTCLASS: obj(1), slot(obj(2), 5): obj(3), slot(obj(4), 3): obj(5),
+        slot(obj(6), 9): obj(7), slot(obj(8), 3): obj(9), slot(obj(10), 6): 0}, [G_PGAME + (P(obj(19)),)]
+
+
+def _nsync_on(on):
+    """RemoveLine (slot 1 of obj(12)) for real enough: the head line removed (m_head +0x1c from its this)."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[slot(obj(12), 1)] = bytes.fromhex('C7411C00000000C20400')
+    else:
+        emucheck.INTRINSICS.pop(slot(obj(12), 1), None)
+
+
+def _addline_t(r):
+    c = calls_to(r, 'AddLine@CPageNetSync')
+    return c[0]['args'][1] if len(c) == 1 else None
+
+
+acase('CPageNetSync::HandleMessage', 'sh3exe', 0x00486270, '?HandleMessage@CPageNetSync@@UAE_NPAVIBaseObject@MsgNet@@@Z',
+      'bool', 'SH3B-44',
+      lambda pair: (name_func(pair, 0x00485a60, ADDLINE), name_func(pair, 0x00485cb0, '?IsOutOfRangeB@CPageNetSync@@QAE_NXZ'),
+                    _nsync_on(1), [_nsync(f32_(5.0)), _nsync(f32_(60.0)), _nsync(f32_(0.5), 63)])[-1],
+      then(trig([('a peer\'s display time %s: the stock 10 s (1.4b: kept)' % d, _nsync(t),
+                  lambda r, o, t=t: returned(r) and _addline_t(r) == f32_(10.0) and _addline_t(o) == t)
+                 for d, t in (('0', 0), ('NaN', 0x7fc00000), ('1e9', f32_(1e9)), ('-5', f32_(-5.0)))] +
+                [('64 lines shown: the oldest removed before the new one (1.4b: no limit)', _nsync(f32_(5.0), 64),
+                  lambda r, o: returned(r) and len(calls_to(r, slot(obj(12), 1))) == 1 and
+                  not calls_to(o, slot(obj(12), 1)) and _addline_t(r) == f32_(5.0))]),
+           lambda: _nsync_on(0)),
+      'trigger: at most 64 lines; a display time outside (0, 60] becomes 10 s', module=MOD,
+      follow=[(None, '?GetNetPlayers@@YAPAVIClientPlayers@@XZ'), (None, '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')],
+      pops={obj(2) + 0x800 + 16 * 5: 12, obj(4) + 0x800 + 16 * 3: 12, obj(6) + 0x800 + 16 * 9: 0,
+            obj(8) + 0x800 + 16 * 3: 12, obj(10) + 0x800 + 16 * 6: 4, obj(21) + 0x800 + 16: 0},
+      own_reads=[(NSYNC + 0x18, NSYNC + 0x24)])
