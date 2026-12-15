@@ -725,3 +725,133 @@ CASES += [
      'fix_spec': 'trigger: a free camera reference without geometry: the bounding-box height counts 0 (1.4b: '
                  'NULL->geometry)'},
 ]
+
+
+# =========================================================================== CameraBehavior.act: sAutoPointer-followed senders / targets (GD-07, GD-24)
+MARK = obj(9)
+MARK_RET4 = b'\xc7\x05' + P(MARK) + P(1) + b'\xc2\x04\x00'     # mov dword [MARK], 1; ret 4
+MARK_RET = b'\xc7\x05' + P(MARK) + P(1) + b'\xc3'
+
+
+def _fpm(arg=b'On\0', live=True, mon=True):
+    """CFPMFreezeAction / CFPMGoNowAction::Execute(owner, args): m_pMon +0x0C -> the monitor obj(1) (m_pFP +0x58
+    -> obj(2), an IFollowPath whose Freeze / GoNow (code, vtable obj(4)) set MARK; m_FPRef +0x5C: its ref +0x84 ->
+    the slot obj(3) = obj(2), or 0 once the sender was deleted)."""
+    vov, code = _vt(obj(4), [MARK_RET4, MARK_RET, b'\xc2\x04\x00'])
+    ov = {obj(0) + 0xc: P(obj(1) if mon else 0), obj(1) + 0x58: P(obj(2)), obj(1) + 0x84: P(obj(3)),
+          obj(3): P(obj(2) if live else 0), obj(2): P(obj(4)), obj(5): arg, MARK: bytes(4)}
+    ov.update(vov)
+    return regs(ecx=obj(0)), args(obj(6), obj(5)), ov, [code]
+
+
+def _fpm_in(spec):
+    def run(pair):
+        out = []
+        for kw in spec:
+            rg, a, ov, code = _fpm(**kw)
+            pair.follow_code(code)
+            out.append((rg, a, ov))
+        return out
+    return run
+
+
+def _fpm_trig(pair, f):
+    rg, a, ov, code = _fpm(live=False)
+    pair.follow_code(code)
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, (), True)
+    called = lambda r: written(r, MARK) == P(1)      # noqa: E731
+    return [('the sender was deleted (m_FPRef cleared): returns false, the path not called (1.4b: %s)' % (
+        'called through the stale pointer' if called(ro) else ro['outcome']),
+        returned(rn) and rn['regs']['eax'] & 0xff == 0 and not called(rn))]
+
+
+def _rs(live=True, tgt=True):
+    """CRotSpring::Action(dt): m_pTarget +0x78 -> obj(2); m_TargetRef's ref +0xB0 -> slot obj(3) (= obj(2), or 0
+    once the target was deleted); the camera object obj(1) (target +0x2C, parent obj(5))."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: fbytes(20.0, 10.0), obj(0) + 0x78: P(obj(2) if tgt else 0) +
+          fbytes(0, 0, 1), obj(0) + 0xb0: P(obj(3)), obj(3): P(obj(2) if live else 0),
+          obj(1) + 0x2c: P(obj(5)), obj(1) + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),
+          obj(2) + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 5), obj(5) + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1)}
+    return regs(ecx=obj(0)), args(f32_(0.1)), ov
+
+
+def _assign_rows(msg_in, slot_desc, adj=0):
+    """Message cases: Enabled=0 = 1.4b in the off step; here Enabled=1 calls sAutoPointer::Assign with the sender"""
+    def run(pair, f):
+        import emucheck
+        emucheck.INTRINSICS.pop(ENGALLOC, None)
+        out = []
+        for p, desc in slot_desc:
+            rg, a, ov = msg_in(p)
+            rn = pair.run_new(f, rg, a, ov, (), True)
+            hit = [c for c in rn['calls'] if any('Assign@sAutoPointer' in n for n in c['callee'])]
+            want = p - adj if p else 0
+            out.append(('Enabled=1, %s: sAutoPointer::Assign(%#x)' % (desc, want),
+                        returned(rn) and len(hit) == 1 and hit[0]['args'][:1] == [want]))
+        return out
+    return run
+
+
+def _fpm_msg(p):
+    import emucheck
+    emucheck.INTRINSICS[ENGALLOC] = BUMP        # (the images' __LINE__ arguments differ; removed by the trigger)
+    return regs(ecx=obj(0)), args(FP_EVENT, obj(5), p), {obj(0) + 0x48: P(0), obj(5): b'ev\0', ALLOC_CUR: P(obj(7))}
+
+
+def _rs_msg_off():
+    return [(regs(ecx=obj(0)), args(0xCE48E008, obj(2), 0), {}), (regs(ecx=obj(0)), args(0, obj(2), 0), {})]
+
+
+def _rs_msg_same(pair, f):
+    """0xCE48E007 itself: 1.4b's SendToHierarchy builds its sweeper through the Kernel imports sVirtual::sVirtual /
+    ~sVirtual, ours inline (no import calls): compared here on the members written, not the call list"""
+    out = []
+    for p in (obj(2), 0):
+        rg, a, ov = _rs_msg(p)
+        ro = pair.run_orig(f, rg, a, ov)
+        ok = True
+        for en in (False, True):
+            rn = pair.run_new(f, rg, a, ov, (), en)
+            ok = ok and returned(rn) and _mem(rn, ov, obj(0) + 0x40, obj(0) + 0x88) == _mem(ro, ov, obj(0) + 0x40, obj(0) + 0x88)
+        out.append(('Enabled=0 and 1, target %#x: m_pTarget and the zeroed velocity as 1.4b' % p, ok))
+    return out
+
+
+def _rs_msg(p):
+    return regs(ecx=obj(0)), args(0xCE48E007, p, 0), {obj(0) + 0x2c: P(obj(1))}
+
+
+CASES += [
+    {'name': 'CFPMFreezeAction::Execute', 'image': 'camerabehavior', 'ova': 0x10006230,
+     'sym': '?Execute@CFPMFreezeAction@@UAE_NPAXPAD@Z', 'ret': 'bool', 'switches': [], 'fixes': ['GD-07'], 'entry': 'GD-07',
+     'own_reads': [(obj(1) + 0x84, obj(1) + 0x88), (obj(3), obj(3) + 4)],     # (m_FPRef.Get())
+     'off': _fpm_in([{}, {'arg': b'Off\0'}, {'mon': False}]), 'trigger': _fpm_trig,
+     'fix_spec': 'trigger: Freeze after the sending FollowPath was deleted: not called (1.4b: through the stale '
+                 'm_pFP)'},
+    {'name': 'CFPMGoNowAction::Execute', 'image': 'camerabehavior', 'ova': 0x10006280,
+     'sym': '?Execute@CFPMGoNowAction@@UAE_NPAXPAD@Z', 'ret': 'bool', 'switches': [], 'fixes': ['GD-07'], 'entry': 'GD-07',
+     'own_reads': [(obj(1) + 0x84, obj(1) + 0x88), (obj(3), obj(3) + 4)],
+     'off': _fpm_in([{}, {'mon': False}]), 'trigger': _fpm_trig,
+     'fix_spec': 'trigger: GoNow after the sending FollowPath was deleted: not called (1.4b: through the stale m_pFP)'},
+    {'name': 'CFollowPathMonitor::Message', 'image': 'camerabehavior', 'ova': 0x100063e0,
+     'sym': '?Message@CFollowPathMonitor@@UAEHHII@Z', 'ret': 'int', 'switches': [], 'fixes': [], 'entry': 'GD-07',
+     'off': lambda: [_fpm_msg(obj(2) + 0x40), _fpm_msg(0)],
+     'trigger': _assign_rows(_fpm_msg, [(obj(2) + 0x40, 'an event from a FollowPath (its IFollowPath at +0x40)')], 0x40),
+     'fix_spec': 'trigger: the event\'s sender is followed by m_FPRef (by design an extra Kernel call with the fixes '
+                 'on: no Enabled=1 comparison)'},
+    {'name': 'CRotSpring::Action', 'image': 'camerabehavior', 'ova': 0x1000ac90, 'sym': '?Action@CRotSpring@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-24'], 'entry': 'GD-24',
+     'own_reads': [(obj(0) + 0xb0, obj(0) + 0xb4), (obj(3), obj(3) + 4)],
+     'off': lambda: [_rs(), _rs(tgt=False)],
+     'trigger': _rows(_noflt('the locked target was deleted (m_TargetRef cleared): returns, nothing written',
+                             _rs(live=False), lambda rn: not rn['writes'] and not rn['calls'])),
+     'fix_spec': 'trigger: a spring whose target was deleted while locked keeps the last view (1.4b: reads the '
+                 'freed object)'},
+    {'name': 'CRotSpring::Message', 'image': 'camerabehavior', 'ova': 0x1000ad70, 'sym': '?Message@CRotSpring@@UAEHHII@Z',
+     'ret': 'int', 'switches': [], 'fixes': [], 'entry': 'GD-24',
+     'off': _rs_msg_off,
+     'trigger': lambda pair, f: _rs_msg_same(pair, f) + _assign_rows(_rs_msg, [(obj(2), 'a target'), (0, 'no target (unlinks)')])(pair, f),
+     'fix_spec': 'trigger: m_TargetRef follows every 0xCE48E007 target (by design an extra Kernel call with the fixes '
+                 'on: no Enabled=1 comparison)'},
+]
