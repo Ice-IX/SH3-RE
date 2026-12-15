@@ -130,4 +130,69 @@ static void RoundTripType(unsigned short type)
     }
 }
 
+
+// The same for any class with a Serialize(S *) over a CMsgStream-shaped stream S (helper structs, managers, the
+// Multiplayer CMPStream classes): `make` creates one; `fill`, when given, sets plausible fields (strings, counts) and
+// the input is that object's own written form, else the input is random bytes as above.
+template <class T, class S> static void RoundTripObj(const char *name, T *(*make)(), void (*fill)(T *, int))
+{
+    g_classes++;
+    unsigned char r[1024], w1[1024], w2[1024], w3[1024];
+    for (int pass = 0; pass < 8; pass++) {
+        CMsgStream s;
+        unsigned nIn = sizeof r;
+        if (fill) {
+            T *src = make();
+            fill(src, pass);
+            Stream(s, r, sizeof r, true);
+            src->Serialize((S *)&s);
+            CHECK(!s.error);
+            nIn = s.pos;
+            delete src;
+        } else
+            for (unsigned i = 0; i < sizeof r; i++)
+                r[i] = Rand8();
+        T *a = make();
+        Stream(s, r, nIn, false);
+        a->Serialize((S *)&s);
+        unsigned nRead = s.pos;
+        CHECK(!s.error);
+        if (fill)
+            CHECK(nRead == nIn);
+        Stream(s, w1, sizeof w1, true);
+        a->Serialize((S *)&s);
+        unsigned nWrite = s.pos;
+        CHECK(!s.error);
+        if (nRead != nWrite || memcmp(r, w1, nRead)) {
+            g_fail++;
+            printf("FAIL %s: read %u bytes, wrote %u, %s\n", name, nRead, nWrite,
+                   nRead == nWrite ? "different bytes" : "different lengths");
+        }
+        T *b = make();
+        Stream(s, w1, nWrite, false);
+        b->Serialize((S *)&s);
+        CHECK(!s.error && s.pos == nWrite);
+        Stream(s, w2, sizeof w2, true);
+        b->Serialize((S *)&s);
+        CHECK(!s.error && s.pos == nWrite && memcmp(w1, w2, nWrite) == 0);
+        if (nWrite > 0) {
+            T *c = make();
+            Stream(s, w1, nWrite - 1, false);
+            c->Serialize((S *)&s);
+            CHECK(s.error);
+            delete c;
+            w1[nWrite - 1] ^= 0x01;
+            T *d = make();
+            Stream(s, w1, nWrite, false);
+            d->Serialize((S *)&s);
+            Stream(s, w3, sizeof w3, true);
+            d->Serialize((S *)&s);
+            CHECK(memcmp(w2, w3, nWrite) != 0);
+            delete d;
+        }
+        delete a;
+        delete b;
+    }
+}
+
 #endif

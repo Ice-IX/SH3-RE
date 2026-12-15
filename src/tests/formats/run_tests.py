@@ -19,6 +19,8 @@ The programs (PROGRAMS below):
                saved, loaded and saved again into the run folder, every file byte-identical
   fmt_gameplay Utils.dll's GameplaySettings.cfg (presets, [Current], percentages, AlwaysAutotargeting, Init)
   fmt_files    FileManager's WriteBinaryFile / ReadBinaryFile and sh3.exe's save date record (.dte)
+  fmt_envmsg   EnvSim's weather / time messages and Utils' time compression manager, the same round trip
+  fmt_mpmsg    Multiplayer's session records (SPlayerId, SStartInfo) and the network tester's message, the same round trip
   fmt_misnet   sh3.exe's 15 mission messages (MisNet.cpp; four of them are the instant save's), the same round trip
   fmt_msgstream  the message stream (MessageNet CNetStream: the body of every .sav / .isf chunk and network packet) and
                SH3Sim.act's 21 network messages (SimMessages.cpp): read -> write -> read -> write, byte-identical;
@@ -88,6 +90,13 @@ PROGRAMS = {
     'fmt_files': (['FileManager\\FileManager.cpp', 'FileManager\\LocalProto.cpp', 'FileManager\\fmutil.cpp', 'Menu\\MapTools.cpp'],
                   'test_fmt_files.cpp', dict(ENG), ['Menu', 'MessageNet', 'Utils', 'game', 'menubase',
                                                     '..\\..\\lib\\include']),
+    'fmt_envmsg': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
+                    'MessageNet\\DefaultIDManager.cpp', 'EnvSim\\SEnvMgr.cpp', 'Utils\\TimeCompr.cpp'],
+                   'test_fmt_envmsg.cpp', dict(ENG), ['.', 'MessageNet']),   # (not EnvSim/: its Float.h hides <float.h>)
+    'fmt_mpmsg': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
+                   'MessageNet\\DefaultIDManager.cpp', 'Multiplayer\\SessionInfo.cpp', 'Multiplayer\\Client.cpp',
+                   'Multiplayer\\NetworkTester.cpp', 'Multiplayer\\FileTransfer.cpp', 'Multiplayer\\LobbyRemote.cpp'],
+                  'test_fmt_mpmsg.cpp', dict(ENG), ['Multiplayer', 'MessageNet']),
     'fmt_misnet': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
                     'MessageNet\\DefaultIDManager.cpp', 'Mission\\MisNet.cpp',
                     'SH3\\Pages\\PageBarracks.cpp', 'SH3\\Pages\\PageTorpedo.cpp', 'Mission\\MisContacts.cpp',
@@ -119,6 +128,14 @@ void *stub_pDtorNop = (void *)DtorNop;
 /* CRuntimeProps::ExportClass(char *, char *, RuntimeCategory, CProperty *): the controllers' runtime classes */
 static void __fastcall Nop4(void *self, void *edx, void *a, void *b, int c, void *d) { (void)self; (void)edx; (void)a; (void)b; (void)c; (void)d; }
 void *stub_pThisNop4 = (void *)Nop4;
+/* the property tables' constructors CProperty / CGroupProp / ...(char *, char *, void *, CProperty *, CProperty *):
+   a __thiscall popping five arguments, returning this (they only build the editor's property lists) */
+static void *__fastcall PropCtor5(void *self, void *edx, void *a, void *b, void *c, void *d, void *e) { (void)edx; (void)a; (void)b; (void)c; (void)d; (void)e; return self; }
+void *stub_pPropCtor5 = (void *)PropCtor5;
+static void *__fastcall PropCtor7(void *self, void *edx, void *a, void *b, void *c, int d, int e, void *f, void *g) { (void)edx; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; return self; }
+void *stub_pPropCtor7 = (void *)PropCtor7;
+static void *__fastcall PropCtor6(void *self, void *edx, void *a, void *b, void *c, void *d, int e, void *f) { (void)edx; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return self; }
+void *stub_pPropCtor6 = (void *)PropCtor6;   /* CCopyProp(char *, char *, char *, void *, unsigned, CProperty *) */   /* CArrayProp(char *, char *, void *, unsigned, unsigned, CProperty *, CProperty *) */
 /* set by the test program (test_fmt_*.cpp) when it needs the function */
 void *(*fmt_GetDefaultIDManager)(void) = 0;
 static void *GetDefaultIDManagerStub(void) { if (!fmt_GetDefaultIDManager) { printf("unexpected engine call: GetDefaultIDManager\n"); exit(2); } return fmt_GetDefaultIDManager(); }
@@ -208,6 +225,15 @@ def build_and_run(name, out_root, prog=None, test_dir=None):
                     continue
                 if re.match(r'__imp_\?\?0[\w@]+@@QAE@XZ$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pCtorThis' % n)
+                    continue
+                if re.match(r'__imp_\?\?0\w+@@QAE@PAD0PAXPAV(CProperty@@|0@)2@Z$', n):
+                    alt.append('/ALTERNATENAME:%s=_stub_pPropCtor5' % n)
+                    continue
+                if re.match(r'__imp_\?\?0\w+@@QAE@PAD0PAXIIPAVCProperty@@2@Z$', n):
+                    alt.append('/ALTERNATENAME:%s=_stub_pPropCtor7' % n)
+                    continue
+                if re.match(r'__imp_\?\?0\w+@@QAE@PAD00PAXIPAVCProperty@@@Z$', n):
+                    alt.append('/ALTERNATENAME:%s=_stub_pPropCtor6' % n)
                     continue
                 if re.match(r'__imp_\?\?1[\w@]+@@[QU]AE@XZ$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pDtorNop' % n)
