@@ -1313,3 +1313,28 @@ CASES.append({'name': 'CGameInfo::CheckContactDistance', 'image': 'sh3exe', 'ova
               'partial': 'CheckContactDistance (the selected target); CheckShipsInRange (the same test over the live '
                          'contacts list, 0x170 bytes, with CountDamage) not run',
               'spec': 'the danger test uses the damage sums (*dmgA, *dmgB), not the always-set pointers'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageInterior::OnClose (GA-17)
+def _onclose(scr):
+    """m_screen +0x108, m_screenObj +0x10c, m_screenTex +0x110 (our layout = 1.4b's), m_screensReady +0x114;
+    MenuGroup::OnClose (the tail jump) a stub."""
+    return regs(ecx=obj(0)), [0] * 12, {obj(0) + 0x108: P(scr[0]) + P(scr[1]) + P(scr[2]) + b'\x01'}
+
+
+def onclose_trigger(pair, f):
+    rg, args, ov = _onclose((obj(1), obj(2), obj(3)))
+    ro = pair.run_orig(f, rg, args, ov)
+    rn = pair.run_new(f, rg, args, ov, (), True)
+    return [('a closed page with a screen: m_screen / m_screenObj / m_screenTex cleared (1.4b keeps them: %s)' % (
+        wint(ro, obj(0) + 0x108)), returned(rn) and all(wint(rn, obj(0) + o) == 0 for o in (0x108, 0x10c, 0x110)))]
+
+
+CASES.append({'name': 'CPageInterior::OnClose', 'image': 'sh3exe', 'ova': 0x00474750,
+              'sym': '?OnClose@CPageInterior@@UAEXXZ', 'ret': 'void', 'switches': [], 'fixes': ['GA-17'],
+              'entry': 'GA-17', 'off': lambda: [_onclose((obj(1), obj(2), obj(3))), _onclose((0, 0, 0))],
+              'normal': lambda: [_onclose((0, 0, 0))], 'trigger': onclose_trigger,
+              'follow': [(0x004c4d80, '?OnClose@MenuGroup@@UAEXXZ')],     # (the empty MenuGroup::OnClose: run on both sides)
+              'own_reads': [(obj(0) + 0x108, obj(0) + 0x114)],    # (our clears that store the member's own 0)
+              'fix_spec': 'trigger: OnClose clears the screen pointers (a page without a screen, the only input where the '
+                          'unconditional clears store nothing new, is the normal input)'})
