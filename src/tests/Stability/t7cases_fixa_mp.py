@@ -216,3 +216,166 @@ CASES += [
      'trigger': lambda pair, f: a_trigger(_onstart_trigger())(pair, f),
      'fix_spec': 'trigger: 8 players without this machine: k clamped into m_Players[8] (the eighth to m_Players[7])'},
 ]
+
+
+# =========================================================================== Client.cpp: the library callbacks
+# (the IGSClientCallback methods take this + 0x28, the IClientBarriers ones this + 0x2C: CClient's bases
+# sRuntimeInstance, IClientPlayers +0x18, IClientConnection +0x1C, IClientMessages +0x20, INetTransport +0x24,
+# IGSClientCallback +0x28, IClientBarriers +0x2C)
+CB, BAR = 0x28, 0x2c
+
+
+def _client(n=3, master=None, name_ids=(0x500, 0x501, 0x502, 0x503)):
+    """CClient: m_Barriers[3] +0x44, m_Players[8] +0xCC (m_nId +0, m_Name +3, m_bMaster +0x1C), m_nPlayers +0x1CC,
+    m_Session (CSessionDesc) +0x1D0 (m_Name +0, m_Packed +0x21), m_bConnected +0x394, m_bChanged +0x398,
+    m_nStabWaitStart[3] +0x3A4 (ours only)."""
+    this = obj(0)
+    pl = b''
+    for i in range(8):
+        r = bytearray(0x20)
+        if i < n:
+            r[0:2] = struct.pack('<H', name_ids[i])
+            r[3:5] = b'P%d' % i
+            if master == i:
+                r[0x1c:0x20] = P(1)
+        pl += bytes(r)
+    ov = {this: b'\x5a' * 0x400, this + 0x44: bytes(0x2c * 3), this + 0xcc: pl + P(n),
+          this + 0x394: b'\x01\x01\x00\x00' + P(0) + P(666) + b'\x01\x00\x00\x00' + bytes(12)}
+    return this, ov
+
+
+def _left(i, master=None):
+    this, ov = _client(master=master)
+    return regs(ecx=this + CB), args(0x500 + i), ov
+
+
+def _left_trigger():
+    this = obj(0)
+    return [('the host (player 1, m_bMaster) leaves: m_bConnected false, no Disconnect from inside the library '
+             'callback (1.4b calls Disconnect there, which deletes the library client it is called from)',
+             *_left(1, master=1), lambda rn, ro: returned(rn) and written(rn, this + 0x394, 1) == b'\x00' and
+             not [c for c in rn['calls'] if any('Disconnect' in n for n in c['callee'])])]
+
+
+def _delbar(body):
+    this, ov = _client()
+    ov = dict(ov)
+    ov[obj(1)] = body
+    return regs(ecx=this), args(7, 0x67, obj(1), len(body)), ov
+
+
+def _delbar_trigger():
+    this = obj(0)
+    return [('a body with an id of 1000 and no time: only traced (1.4b clears m_Barriers[1000], 44 KB past the '
+             'object)', *_delbar(_be(1000)), lambda rn, ro: returned(rn) and no_writes(rn)),
+            ('a 2-byte body (no id): only traced (1.4b clears m_Barriers[the uninitialised id])', *_delbar(b'\x00\x01'),
+             lambda rn, ro: returned(rn) and no_writes(rn))]
+
+
+def _strings(fn_args):
+    return fn_args
+
+
+def _newplayer(name):
+    this, ov = _client(n=2)
+    ov = dict(ov)
+    ov[obj(1)] = name + b'\0'
+    return regs(ecx=this + CB), args(0x510, obj(1), 0), ov
+
+
+def _register(name, sess):
+    this, ov = _client(n=1)
+    ov = dict(ov)
+    ov[obj(1)] = name + b'\0'
+    ov[obj(2)] = sess + b'\0'
+    return regs(ecx=this + CB), args(0x500, obj(2), 3, 4, obj(1), 0, 1), ov
+
+
+def _sessinfo(data):
+    this, ov = _client(n=2)
+    ov = dict(ov)
+    ov[obj(1)] = data + b'\0'
+    return regs(ecx=this + CB), args(1, 0, obj(1)), ov
+
+
+def _str_trigger():
+    this = obj(0)
+    pl2 = this + 0xcc + 2 * 0x20
+    return [('OnReceive_NewPlayer, a 60-character name: cut to 16 characters inside m_Name[0x11] (1.4b copies 61 '
+             'bytes over the record and the next player)', *_newplayer(b'N' * 60),
+             lambda rn, ro: returned(rn) and written(rn, pl2 + 3 + 16, 1) == b'\0' and no_writes(rn, pl2 + 0x14, pl2 + 0x18)
+             and no_writes(rn, pl2 + 0x1c, pl2 + 0x60)),
+            ('OnRegister, a 60-character player name and a 100-character session name: cut inside m_Name[0x11] / '
+             'm_Session.m_Name[0x21]', *_register(b'N' * 60, b'S' * 100),
+             lambda rn, ro: returned(rn) and written(rn, this + 0xcc + 3 + 16, 1) == b'\0' and
+             no_writes(rn, this + 0xcc + 0x14, this + 0xcc + 0x20) and written(rn, this + 0x1d0 + 0x20, 1) == b'\0'),
+            ('OnReceive_SessionInfo, 300 bytes of session data: cut inside m_Session.m_Packed[0x80]',
+             *_sessinfo(b'D' * 300), lambda rn, ro: returned(rn) and written(rn, this + 0x1d0 + 0x21 + 0x7f, 1) == b'\0'
+             and no_writes(rn, this + 0x1d0 + 0xa1, this + 0x1d0 + 0x130))]
+
+
+TICK = 'imp:kernel32.dll!GetTickCount'
+
+
+def _isbar(bid, waitstart, bset=1, tick=1000):
+    this, ov = _client()
+    ov = dict(ov)
+    b = bytearray(0x2c * 3)
+    b[0x2c * bid] = bset
+    ov[this + 0x44] = bytes(b)
+    ov[this + 0x3a4] = P(waitstart) * 3
+    return regs(ecx=this + BAR), args(bid), ov, {TICK: tick}
+
+
+def _isbar_trigger(pair, f):
+    this = obj(0)
+    return with_rets({TICK: 10000000}, lambda: a_trigger([
+        ('barrier 1 set, this machine waiting since tick 1 (now 10000000): false, m_bConnected false (a lost '
+         'connection; 1.4b waits for ever)', *_isbar(1, 1, tick=10000000)[:3],
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and written(rn, this + 0x394, 1) == b'\x00')])(pair, f))
+
+
+CASES += [
+    {'name': 'CClient::OnReceive_PlayerLeft', 'image': 'multiplayer', 'ova': 0x10001920,
+     'sym': '?OnReceive_PlayerLeft@CClient@@UAEXG@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-101'],
+     'entry': 'MP-101', 'off': a_normal([_left(1), _left(2), _left(0), _left(7), _left(2, master=1)]),
+     'normal': a_normal([_left(1), _left(2), _left(0), _left(7)]),
+     'trigger': lambda pair, f: a_trigger(_left_trigger())(pair, f),
+     'partial': 'OnReceive_PlayerLeft (CClient::Action\'s disconnect after Process is the next frame\'s, with the '
+                'library client: not run)',
+     'fix_spec': 'trigger: the host leaving marks the client disconnected without calling Disconnect'},
+    {'name': 'CClient::OnDeleteBarrier', 'image': 'multiplayer', 'ova': 0x10002bd0,
+     'sym': '?OnDeleteBarrier@CClient@@QAEXGEPAXF@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-104'],
+     'entry': 'MP-104', 'follow': BITSTREAM_READ,
+     'off': a_normal([_delbar(_be(1) + _be(5000)), _delbar(_be(2) + _be(0)), _delbar(_be(7) + _be(1)),
+                      _delbar(_be(0) + b'\x00')]),
+     'trigger': lambda pair, f: a_trigger(_delbar_trigger())(pair, f),
+     'fix_spec': 'trigger: a body without a valid id is only traced (no Clear)'},
+    {'name': 'CClient::OnReceive_NewPlayer', 'image': 'multiplayer', 'ova': 0x10001890,
+     'sym': '?OnReceive_NewPlayer@CClient@@UAEXGPAD_N@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-117'],
+     'entry': 'MP-117', 'off': a_normal([_newplayer(b'Kaleun'), _newplayer(b''), _newplayer(b'P' * 15)]),
+     'trigger': lambda pair, f: a_trigger(_str_trigger()[:1])(pair, f),
+     'partial': 'OnRegister / OnReceive_NewPlayer / OnReceive_SessionInfo (CLobbyRemote::OnSession\'s copies: a '
+                'separate case)',
+     'fix_spec': 'trigger: a too long player name is cut to the field'},
+    {'name': 'CClient::OnRegister', 'image': 'multiplayer', 'ova': 0x10001810,
+     'sym': '?OnRegister@CClient@@UAEXGPADII0_N1@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-117'],
+     'entry': 'MP-117', 'off': a_normal([_register(b'Kaleun', b'Wolfpack'), _register(b'P' * 15, b'S' * 31)]),
+     'trigger': lambda pair, f: a_trigger(_str_trigger()[1:2])(pair, f),
+     'fix_spec': 'trigger: a too long player / session name is cut to its field'},
+    {'name': 'CClient::OnReceive_SessionInfo', 'image': 'multiplayer', 'ova': 0x10001b60,
+     'sym': '?OnReceive_SessionInfo@CClient@@UAEXGIPAD@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-117'],
+     'entry': 'MP-117', 'off': a_normal([_sessinfo(b'title\ttext'), _sessinfo(b''), _sessinfo(b'D' * 126)]),
+     'trigger': lambda pair, f: a_trigger(_str_trigger()[2:])(pair, f),
+     'fix_spec': 'trigger: too long session data are cut to m_Packed[0x80]'},
+    {'name': 'CClient::IsBarrierSet', 'image': 'multiplayer', 'ova': 0x10002040,
+     'sym': '?IsBarrierSet@CClient@@UAE_NH@Z', 'ret': 'bool', 'switches': [], 'fixes': ['MP-106'],
+     'entry': 'MP-106', 'follow': [(None, '?StabBarrierExpired@CClient@@QAE_NH@Z'), (None, '?StabBarrierDone@CClient@@QAEXH@Z')],
+     'own_reads': [(obj(0) + 0x3a4, obj(0) + 0x3b0)],
+     'off': lambda: [_isbar(1, 0), _isbar(0, 0, 0), _isbar(2, 0)],
+     'normal': lambda: [_isbar(1, 0), _isbar(0, 0, 0), _isbar(2, 0)],     # (a wait in progress also reads the clock)
+     'trigger': _isbar_trigger,
+     'partial': 'IsBarrierSet\'s expiry (StabBarrierExpired); normal inputs without a wait in progress (one in '
+                'progress makes the same decisions with one more GetTickCount call)',
+     'fix_spec': 'trigger: a barrier held past its limit ends as a lost connection (false, m_bConnected false)'},
+]
