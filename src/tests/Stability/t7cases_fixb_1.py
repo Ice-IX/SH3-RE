@@ -2455,3 +2455,32 @@ acase('CPageNetGameSettings::Message', 'sh3exe', 0x00487680, '?Message@CPageNetG
       follow=[(0x004825c0, '?GetSelText@CListBoxH@@QAEPADXZ')],     # (inline in 1.4b)
       own_reads=[(obj(0) + 0x2920, obj(0) + 0x2930), (obj(3), obj(3) + 8), (obj(0x20) + 0x254, obj(0x20) + 0x255)])
 #                (GA-12's length test of the path parts; its terminator of m_missionFile)
+
+
+# --------------------------------------------------------------------------- SH3B-46: the local player's record from a peer not in the roster
+NSES = obj(0) + 0x108     # (the CPageNetSession message-handler base: the page at -0x108)
+
+
+def _nses_hm(src, opt3=0):
+    """CPageNetSession::HandleMessage(msg obj(1): type +0x28 2, value +0x2c 3 = the local id) on NSES: the session
+    chain of mp() (the state's GetLocalID slot 15 = 3; GetSessionState answers MP_STATE: FindPlayer = the peer's
+    record obj(2) (boat +0x?, side) or none, GetLocalPlayer MP_PLAYER); g_pGame obj(0x30)'s m_options[2] / [3]
+    (+0x14e / +0x14f) 1 / opt3."""
+    ov, rets = mp(rets={slot(obj(0x27), 15): 3, slot(obj(0x27), 13): obj(2) if src else 0,
+                        '?GetSessionState@@YAHPAUIMultiplayerSession@@@Z': MP_STATE})
+    ov.update({obj(1) + 0x28: P(2) + P(3), obj(0x30) + 0x14e: bytes([1, opt3]), obj(2): bytes(0x40)})
+    return regs(ecx=NSES), [obj(1)] + [0] * 11, ov, rets, [G_PGAME + (P(obj(0x30)),)]
+
+
+acase('CPageNetSession::HandleMessage', 'sh3exe', 0x004830a0,
+      '?HandleMessage@CPageNetSession@@UAE_NPAVIBaseObject@MsgNet@@@Z', 'bool', 'SH3B-46',
+      lambda pair: (name_func(pair, 0x00403f40, '?GetSessionState@@YAHPAUIMultiplayerSession@@@Z'),
+                    name_func(pair, 0x00482f10, '?SendSettings@CPageNetSession@@QAEXH@Z'),
+                    [_nses_hm(1), _nses_hm(1, 1)])[-1],
+      trig([('the local player\'s record arrives from a peer the roster does not hold: ignored (1.4b copied the '
+             'side from the null record)', _nses_hm(0), lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1 and
+             not calls_to(r, 'SendSettings') and o['outcome'] != 'return')]),
+      'trigger: no adoption from a record that is not there', module=MOD,
+      follow=[(None, GMM), (None, '?GetMultiplayerState@@YAPAUINetState@@XZ')],
+      pops={obj(0x21) + 0x800 + 16 * 5: 12, obj(0x23) + 0x800 + 16 * 3: 12, obj(0x25) + 0x800 + 16 * 15: 0,
+            obj(0x27) + 0x800 + 16 * 15: 4, obj(0x27) + 0x800 + 16 * 13: 8, obj(0x27) + 0x800 + 16 * 14: 0})
