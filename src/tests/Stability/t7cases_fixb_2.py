@@ -3457,3 +3457,51 @@ def _trm_trigger(pair, f):
 
 acase2('CPageTransfer::Message', 'sh3exe', 0x004664f0, TRM_SYM, 'int', 'SH3B-23', _trm_normal, _trm_trigger,
        'trigger: transfer to a flotilla whose base is active')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTorpedo::InitRoom (SH3B-36)
+INR_SYM = '?InitRoom@CPageTorpedo@@QAEXXZ'
+INR_FIND = 'imp:kernel.dll!?FindSubObjectByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+INR_EXTRA = 0x1d9e1c        # CGameInfo::m_foreResExtra[2]; m_aftResIntern[2] follows (+0x1d9e24)
+
+
+def _inr(intern, extra):
+    """the torpedo page obj(0) (m_pTorpSys +0x848 none, m_slotType +0x130: fore reserve [12 + i] = 1 + i, the rest
+    0); FindSubObjectByID answers the torpedo room obj(10) (m_Banks[0].m_ppSlots +0xb8 -> obj(11)); g_subAmmoCfg[0]
+    the boat (type g_CampaignMode 0, version g_subVersion 7) with fore reserve intern / extra, no other slots;
+    g_gameMode 0; the career (_game) zero."""
+    pg = bytearray(0x900)
+    for i in range(27):
+        pg[0x130 + 4 * (12 + i):0x134 + 4 * (12 + i)] = P(1 + i % 10)
+    cfg = bytearray(0xa5c)
+    cfg[4:8] = P(7)
+    cfg[0x10:0x14] = P(intern)
+    cfg[0x18:0x1c] = P(extra)
+    from t7cases_fixb import _game
+    ov, data = _game({0: bytes(0x100), 0x1d9c00: bytes(0x400), 0x1fead8: P(5)})
+    ov.update({obj(0): bytes(pg), obj(10): bytes(0xb8) + P(obj(11)) + bytes(0x100), obj(11): bytes(0x100)})
+    return (regs(ecx=obj(0)), [0] * 12, ov, {INR_FIND: obj(10)},
+            data + [(0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A', bytes(cfg)),
+                    (0x005f603c, '?g_CampaignMode@@3HA', P(0)), (0x005f6040, '?g_subVersion@@3HA', P(7)),
+                    (0x005fd914, '?g_gameMode@@3HA', P(0))])
+
+
+def _inr_normal(pair):
+    for va, sym in ((0x0040ac20, '?UpdateRoom@CPageTorpedo@@QAEXXZ'), (0x0040c1e0, '?UpdateUpgrades@CPageTorpedo@@QAEXXZ'),
+                    (0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A'), (0x005f603c, '?g_CampaignMode@@3HA'),
+                    (0x005f6040, '?g_subVersion@@3HA'), (0x005fd914, '?g_gameMode@@3HA')):
+        name_func(pair, va, sym)
+    return [_inr(1, 1), _inr(2, 0), _inr(0, 2)]
+
+
+def _inr_trigger(pair, f):
+    ro, r = run2(pair, f, _inr(0, 4))
+    gi = obj(0x30)
+    return [('fore reserve 0 intern + 4 extra: m_foreResExtra[0..1] = slots 1, 2, nothing written past it (1.4b '
+             'writes slots 3, 4 over m_aftResIntern: %r)' % (written(ro, gi + INR_EXTRA + 8, 8),),
+             returned(r) and written(r, gi + INR_EXTRA, 8) == P(1) + P(2) and
+             written(r, gi + INR_EXTRA + 8, 8) is None and written(ro, gi + INR_EXTRA + 8, 8) == P(3) + P(4))]
+
+
+acase2('CPageTorpedo::InitRoom', 'sh3exe', 0x0040c4b0, INR_SYM, 'void', 'SH3B-36', _inr_normal, _inr_trigger,
+       'trigger: more than 2 extra fore reserve slots')
