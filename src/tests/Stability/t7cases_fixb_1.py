@@ -2783,3 +2783,70 @@ acase('CDial::Load', 'sh3exe', 0x004a1790, '?Load@CDial@@QAEXPAMHPAVCIniFile@@@Z
       'trigger: the sound name keeps to its buffer; missing values have defaults', module=MOD,
       pops={obj(2) + 0x800 + 16 * 10: 12, obj(2) + 0x800 + 16 * 8: 12, obj(2) + 0x800 + 16 * 16: 12,
             obj(2) + 0x800 + 16 * 12: 12})
+
+
+# --------------------------------------------------------------------------- SH3A-02: SetCampaignDate with a crew station missing
+FCSQ = '?FindCrewSlotForQual@@YAXPAH0H@Z'
+# FindCrewSlotForQual(comp, slot, q): qualifications 4 and 6 at compartment 0 slot 1, every other one missing (-1 / -1)
+FCSQ_CODE = bytes.fromhex('8B4424048B4C24088B54240C83FA04741283FA06740D') + \
+    bytes.fromhex('C700FFFFFFFFC701FFFFFFFFC3') + bytes.fromhex('C70000000000C70101000000C3')
+
+
+def _follow_orig(pair, ova):
+    """The original's function ova runs for real (ours has it inline)."""
+    import emucheck
+    emucheck.FOLLOW_RANGES.setdefault(pair.orig.label, []).append((ova, pair.orig.extent(ova)))
+
+
+FCSQ_ALL = bytes.fromhex('8B4424048B4C2408C70000000000C70101000000C3')     # every qualification at compartment 0 slot 1
+SCD_OWN = []
+
+
+def _scd(missing=False):
+    """SetCampaignDate(0): campaign mode 0, version 0, year 0, game mode 0 (no flotilla), g_subAmmoCfg[0] of type 0 /
+    version 0 with one year row (all upgrades level 0); the game info obj(0x30) zero."""
+    import emucheck
+    emucheck.INTRINSICS[FCSQ] = FCSQ_CODE if missing else FCSQ_ALL
+    cfg = bytearray(12 * 0xa5c)
+    for i in range(1, 12):
+        cfg[i * 0xa5c:i * 0xa5c + 8] = P(9) + P(9)
+    return regs(), [0] * 12, {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(obj(0x30)),
+                              obj(0x30) + 0x1cc000: bytes(0x6b000)}, {}, \
+        [G_PGAME + (P(obj(0x20)),), AMMOCFG + (bytes(cfg),), (0x005f603c, '?g_CampaignMode@@3HA', P(0)),
+         (0x005f6040, '?g_subVersion@@3HA', P(0)), (0x005f5fb4, '?g_startYear@@3HA', P(0)),
+         (0x005fd914, '?g_gameMode@@3HA', P(0))]
+
+
+def _scd_own(pair):
+    """g_subAmmoCfg[0].m_nbYears (ours: SH3A-20's row test) and the original CheckEquipmentCrewSlot's jump table."""
+    a = pair.new.by_name[AMMOCFG[1]] + 0x24
+    t = _jump_table(pair, '?CheckEquipmentCrewSlot@@YAXH@Z')
+    SCD_OWN[:] = [(a, a + 4), (0x0043e47c, 0x0043e47c + 0x18), (t, t + 0x18)]
+
+
+def _jump_table(pair, sym):
+    """The table address of our function sym's first jmp [reg*4 + table]."""
+    import capstone
+    va = pair.new.by_name[sym]
+    b = pair.new.image_bytes[va - pair.new.lo:va - pair.new.lo + 0x400]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    for i in md.disasm(b, va):
+        if i.mnemonic == 'jmp' and i.operands[0].type == capstone.x86.X86_OP_MEM and i.operands[0].mem.scale == 4:
+            return i.operands[0].mem.disp & 0xffffffff
+    raise KeyError(sym)
+
+
+def _scd_off():
+    __import__('emucheck').INTRINSICS.pop(FCSQ, None)
+
+
+acase('SetCampaignDate', 'sh3exe', 0x00445b60, '?SetCampaignDate@@YAXH@Z', 'void', 'SH3A-02',
+      lambda pair: (name_func(pair, 0x0043df60, FCSQ), name_func(pair, 0x00444e80, '?LoadPlayerSubmarine@@YAX_N@Z'),
+                    _scd_off(), _scd_own(pair), [_scd()])[-1],
+      then(trig([('qualification stations 0x2b and 3 missing (FindCrewSlotForQual -1 / -1): nothing stored at '
+                  'm_compCrew[-1][-1] (1.4b wrote 0x2b / 3 there, 64 bytes before the table)', lambda: _scd(True),
+                  lambda r, o: returned(r) and written(o, obj(0x30) + 0x1da088, 4) in (P(0x2b), P(3)) and
+                  written(r, obj(0x30) + 0x1da088, 4) is None)]), _scd_off),
+      'trigger: a missing crew station is not written at index -1', module=MOD,
+      follow=[(0x0043e050, '?CheckEquipmentCrewSlot@@YAXH@Z')], own_reads=SCD_OWN)
