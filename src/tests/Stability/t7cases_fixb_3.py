@@ -1208,3 +1208,53 @@ acase('CPageLoadInMission::ScanSaves (SH3B-49)', 'sh3exe', 0x004714d0, '?ScanSav
                                                         (b'notes.txt', 0), (b'Long patrol 1941.sav', 0)])])[2]),
       _lsv_on, 'Enabled=1: only names ending in .sav that fit the 256-byte buffer are listed', module=MOD,
       pops={obj(2) + 0x800 + 16 * 39: 4}, own_reads=_LSV_OWN)     # (the strstr IAT slots)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageNetSession::SendSettings (GB-04)
+SS_MSGR = 'imp:MessageNet.dll!?GetDefaultMessenger@MsgNet@@YAPAVIMessenger@1@XZ'
+SS_SESS, SS_STATE, SS_PLAYER = obj(0x24), obj(0x26), obj(0x28)
+
+
+def _sset(type_, player=True):
+    """this obj(0) (m_netID +0x10c); GetRuntimeClass("Multiplayer.Master") -> obj(0x20)
+    (vtable obj(0x21): CreateInstance slot 5 -> obj(0x22), vtable obj(0x23): Message slot 3 -> the session SS_SESS,
+    vtable obj(0x25): GetState slot 15 -> SS_STATE, vtable obj(0x27): GetLocalPlayer slot 14 -> SS_PLAYER or 0
+    (m_id +0x2c = 3); the messenger obj(0x2a) (vtable obj(0x2b): Post slot 1)"""
+    ov = {obj(0x20): P(obj(0x21)), obj(0x22): P(obj(0x23)), SS_SESS: P(obj(0x25)), SS_STATE: P(obj(0x27)),
+          SS_PLAYER + 0x20: bytes(12) + P(3), obj(0x2a): P(obj(0x2b)), obj(0) + 0x10c: b'\x01\x02\x03\0'}
+    for v in (0x21, 0x23, 0x25, 0x27, 0x2b):
+        ov.update(fake_vtable(obj(v), 34))
+    r = {GRC: obj(0x20), slot(obj(0x21), 5): obj(0x22), slot(obj(0x23), 3): SS_SESS, slot(obj(0x25), 15): SS_STATE,
+         slot(obj(0x27), 14): SS_PLAYER if player else 0, SS_MSGR: obj(0x2a),
+         '?GetMultiplayerState@@YAPAUINetState@@XZ': SS_STATE}     # (our out-of-line GetNetState; 1.4b inlines it)
+    return regs(ecx=obj(0)), [type_] + [0] * 11, ov, r
+
+
+def _sset_names(pair):
+    name_func(pair, 0x00525624, '??_7CGameSettingsMessage@@6BIBaseObject@MsgNet@@@')
+    name_func(pair, 0x005255b8, '??_7CGameSettingsMessage@@6BIMessage@MsgNet@@@')
+
+
+def _sset_id(r):
+    """the m_value (+0x2c) of the posted message (Post gets its IMessage part, +4)"""
+    post = [c for c in r['calls'] if slot(obj(0x2b), 1) in c['callee']]
+    return post and wint(r, post[0]['args'][0] + 0x28)
+
+
+def _sset_on(pair, f):
+    out = []
+    for t in (2, 3):
+        ro, r = run2(pair, f, _sset(t, False))
+        out.append(('settings message type %d without a local player (GetLocalPlayer NULL): not sent, nothing read through '
+                    'NULL (1.4b: %s)' % (t, ro['outcome']), returned(r) and not calls_to(r, 'GetDefaultMessenger')))
+    ro, r = run2(pair, f, _sset(3))
+    out.append(('type 3 with a local player: sent with its id, the player marked ready, as 1.4b',
+                returned(r) and len(calls_to(r, 'GetDefaultMessenger')) == 1 and r['writes'].get(SS_PLAYER + 0x22) == 1
+                and _sset_id(r) == 3 and _sset_id(ro) == 3))
+    return out
+
+
+acase('CPageNetSession::SendSettings (GB-04)', 'sh3exe', 0x00482f10, '?SendSettings@CPageNetSession@@QAEXH@Z',
+      'void', 'GB-04', lambda pair: (_sset_names(pair), [_sset(0), _sset(1), _sset(4)])[1], _sset_on,
+      'Enabled=1: no local player: the ready / player settings message is not sent', module=MOD,
+      pops={obj(0x21) + 0x800 + 16 * 5: 12, obj(0x23) + 0x800 + 16 * 3: 12, obj(0x2b) + 0x800 + 16: 12})
