@@ -55,8 +55,12 @@ FLAGS = '/nologo /O2 /MD /W3 /DWIN32 /DNDEBUG /D_WINDOWS'.split()
 BUF, OFS = 256, 64             # argument buffer size and pointer offset (test_kernel_calls.cpp)
 
 # ------------------------------------------------------------------ differential case specifications
-# name (test_kernel_calls.cpp's wrapper) -> (decorated-name prefix, this spec, argument specs)
-# b = 256-byte buffer, b? = buffer or null, f = float in +-[0.125, 8), B = bool, i:LO:HI, x = dword, h = word
+# name (test_kernel_calls.cpp's wrapper) -> (decorated-name prefix, this spec, argument specs[, fixed cases])
+# b = 256-byte buffer, b? = buffer or null, f = float in +-[0.125, 8), B = bool, i:LO:HI, x = dword, h = word,
+# r:LO:HI = float32 uniform in [LO, HI], l:LO:HI = float32 log-uniform in [LO, HI] (0 < LO < HI: realistic magnitudes
+# such as a far plane in the thousands); the buffer kinds of BUFFERS (c, cam, pt, px: the sCamera cases of
+# run_cam_tests.py).  Fixed cases: a list of {argument index: float value, or a generator key such as 'zn'}; case k
+# (k < len(fixed)) uses entry k over the generated values (exact cases such as znear 0.03 / zfar 2200).
 SPECS = {
     'MatrixTranspose': ('?MatrixTranspose@@', None, ['b']),
     'MatrixProduct': ('?MatrixProduct@@', None, ['b', 'b', 'b']),
@@ -231,10 +235,28 @@ def find_symbol(prefix, names):
     return hits[0]
 
 
+def f32(v):
+    """The float32 bits of a Python float (round to nearest)."""
+    return struct.unpack('<I', struct.pack('<f', v))[0]
+
+
+def gen_float(rng, spec):
+    """r:LO:HI (uniform) or l:LO:HI (log-uniform) as a Python float, not yet rounded to float32."""
+    kind, lo, hi = spec[0], float(spec[2:].split(':')[0]), float(spec[2:].split(':')[1])
+    if kind == 'r':
+        return rng.uniform(lo, hi)
+    if kind == 'l':
+        import math
+        return math.exp(rng.uniform(math.log(lo), math.log(hi)))
+    raise ValueError(spec)
+
+
 def gen_scalar(rng, spec):
     import emucheck
     if spec == 'f':
         return emucheck.pval(rng)
+    if spec[:2] in ('r:', 'l:'):
+        return f32(gen_float(rng, spec))
     if spec == 'B':
         return rng.randint(0, 1)
     if spec == 'x':
@@ -247,37 +269,121 @@ def gen_scalar(rng, spec):
     raise ValueError(spec)
 
 
+# ------------------------------------------------------------------ buffer kinds
+# kind -> (size in bytes, generator or None).  The pointer is buffer + OFS; the bytes are the emulator's generated
+# page content (random floats), and a generator's fields are laid over them (emucheck.OVERLAYS, so that the emulated
+# functions read the same bytes the native run gets).  A generator gets (rng, fixed, ctx) and returns {offset from the
+# pointer: bytes}; ctx is shared by the buffers of one case (the camera's near / far planes and viewport for the point
+# generators).  The sCamera layout is Kernel.h's (sCamera, ENG_ASSERT_SIZE 0x1DC; SetParameters writes up to +0x1D0).
+CAMBUF = OFS + 0x200
+
+
+def _fx(fixed, key, value):
+    return fixed[key] if key in fixed else value
+
+
+def gen_camera(rng, fixed, ctx):
+    """A camera in a realistic projection state (as SetParameters leaves it, computed here in double): near plane
+    0.01-2, far plane 1-20000 (above 1.5 x near), a screen of a common size, a viewport of fractions of it, x scale
+    0.1-3, centre offset 0 or +-0.5."""
+    zn = _fx(fixed, 'zn', gen_float(rng, 'l:0.01:2'))
+    zf = _fx(fixed, 'zf', gen_float(rng, 'l:1:20000'))
+    if 'zf' not in fixed and zf < 1.5 * zn:
+        zf = zn * (1.5 + 10 * rng.random())
+    zn, zf = struct.unpack('<ff', struct.pack('<ff', zn, zf))
+    w, h = rng.choice(((800, 600), (1024, 768), (1280, 1024), (1600, 1200), (1920, 1080), (2560, 1440)))
+    l, t = rng.choice((0.0, rng.uniform(0, 0.45))), rng.choice((0.0, rng.uniform(0, 0.45)))
+    r, b = rng.choice((1.0, rng.uniform(0.55, 1))), rng.choice((1.0, rng.uniform(0.55, 1)))
+    vl, vt, vr, vb = int(l * w), int(t * h), int(r * w), int(b * h)
+    sx = gen_float(rng, 'l:0.1:3')
+    sy = gen_float(rng, 'l:0.1:3')
+    asp = (b - t) * h * sx / ((r - l) * w * sy)
+    cx = rng.choice((0.0, rng.uniform(-0.5, 0.5)))
+    cy = rng.choice((0.0, rng.uniform(-0.5, 0.5)))
+    q = zf / (zf - zn)
+    ctx.update(zn=zn, zf=zf, vw=vr - vl, vh=vb - vt)
+    fl = struct.pack('<4f', l, t, r, b) + struct.pack('<4i', vl, vt, vr, vb) + \
+        struct.pack('<13f', zf, cx, cy, zn, sx, asp, sy, 1 / sx, 1 / asp, q, (1 - q) * zf, 1.0 / (vr - vl),
+                    1.0 / (vb - vt))
+    return {0xb4: fl}
+
+
+def gen_point(rng, fixed, ctx):
+    """A camera-space point: z mostly between the camera's planes (log-uniform), some in front of the near plane,
+    beyond the far plane, exactly on either, or (without a camera) at z <= 0; x, y within +-1.5 z."""
+    zn, zf = ctx.get('zn'), ctx.get('zf')
+    u = rng.random()
+    if zn is None:
+        z = gen_float(rng, 'l:0.01:20000') if u < 0.85 else (0.0 if u < 0.9 else -gen_float(rng, 'l:0.01:100'))
+    elif u < 0.6:
+        z = gen_float(rng, 'l:%r:%r' % (zn, zf))
+    elif u < 0.75:
+        z = zn * rng.uniform(0.1, 1)
+    elif u < 0.9:
+        z = zf * rng.uniform(1, 3)
+    else:
+        z = zn if u < 0.95 else zf
+    z = _fx(fixed, 'pz', z)
+    if z == 'zn':
+        z = zn
+    elif z == 'zf':
+        z = zf
+    m = max(abs(z), 1e-3)
+    return {0: struct.pack('<3f', rng.uniform(-1.5, 1.5) * m, rng.uniform(-1.5, 1.5) * m, z)}
+
+
+def gen_pixel(rng, fixed, ctx):
+    """A viewport point (pixels of the camera's viewport, some outside it) and a depth between the planes."""
+    vw, vh = ctx.get('vw', 1024), ctx.get('vh', 768)
+    z = gen_float(rng, 'l:%r:%r' % (ctx.get('zn', 0.01), ctx.get('zf', 20000)))
+    return {0: struct.pack('<3f', rng.uniform(-0.1, 1.1) * vw, rng.uniform(-0.1, 1.1) * vh, z)}
+
+
+BUFFERS = {'b': (BUF, None), 'b?': (BUF, None), 'c': (CAMBUF, None), 'cam': (CAMBUF, gen_camera),
+           'pt': (BUF, gen_point), 'px': (BUF, gen_pixel)}
+
+
 def make_case(spec, seed, case):
     """(regs, stack args, tokens for the case file, windows {address: (index, bytes)})."""
     import emucheck
     this_spec, arg_specs = spec[1], spec[2]
+    fixed = spec[3][case] if len(spec) > 3 and case < len(spec[3]) else {}
     regs, _ = emucheck.make_inputs(seed, case, '', '')
     rng = random.Random(seed * 104729 + case)
+    grng = random.Random(seed * 15485863 + case)        # the buffer generators' (the K7 cases' inputs unchanged)
     windows = {}
+    ctx = {}
+    emucheck.OVERLAYS.clear()
 
-    def buffer(index):
+    def buffer(index, kind):
+        size, gen = BUFFERS[kind]
         page = 0x20000000 + (index + 2) * 0x10000      # one page per argument: no aliasing
-        content = emucheck.page_content(seed, case, page, 'floats')
         addr = page + 0x100
-        data = content[0x100 - OFS:0x100 - OFS + BUF]
+        if gen:
+            for o, b in gen(grng, fixed, ctx).items():
+                emucheck.OVERLAYS[addr + o] = b
+        content = emucheck.page_content(seed, case, page, 'floats')
+        data = content[0x100 - OFS:0x100 - OFS + size]
         windows[addr] = (index, data)
         return addr, 'b' + data.hex()
 
     this_tok = '-'
     if this_spec:
-        regs['ecx'], this_tok = buffer(-1)
+        regs['ecx'], this_tok = buffer(-1, this_spec)
     args, toks = [], []
     for i, s in enumerate(arg_specs):
-        if s in ('b', 'b?'):
+        if s in BUFFERS:
             if s == 'b?' and rng.random() < 0.3:
                 args.append(0)
                 toks.append('n')
             else:
-                a, t = buffer(i)
+                a, t = buffer(i, s)
                 args.append(a)
                 toks.append(t)
         else:
             v = gen_scalar(rng, s) & 0xffffffff
+            if i in fixed:
+                v = f32(fixed[i])
             args.append(v)
             toks.append('v%08x' % v)
     while len(args) < emucheck.NARGS:
@@ -293,7 +399,7 @@ def expected_from(res, windows, kind):
     out = {a: bytearray(d) for a, (i, d) in windows.items()}
     for addr, byte in res['writes'].items():
         for a, d in out.items():
-            if a - OFS <= addr < a - OFS + BUF:
+            if a - OFS <= addr < a - OFS + len(d):
                 d[addr - (a - OFS)] = byte
                 break
         else:
@@ -349,7 +455,7 @@ def cmp_dwords(a, b, known_tol=None):
     return worst, rel
 
 
-def build_cases(dll, orig_copy, cases, seed):
+def build_cases(dll, orig_copy, cases, seed, specs=None):
     import emucheck
     import check_dll  # noqa: F401
     sides = {}
@@ -370,7 +476,7 @@ def build_cases(dll, orig_copy, cases, seed):
     opts = {'fill': 'floats', 'max_insns': 200000, 'pops': {}, 'fpcw': 0x027f}
     lines, expect, info = [], {}, {}
     names_orig = list(sides['original'].by_name)
-    for fname, spec in SPECS.items():
+    for fname, spec in (specs or SPECS).items():
         sym = find_symbol(spec[0], names_orig)
         kind = emucheck.name_info(sym)[0]
         ova, nva = sides['original'].by_name[sym], sides['new'].by_name.get(sym)
@@ -391,6 +497,7 @@ def build_cases(dll, orig_copy, cases, seed):
             info[fname]['cases'] += 1
         if calls:
             info[fname]['skipped'] = 'the original calls %s (emulated as a stub)' % ', '.join(sorted(calls))
+    emucheck.OVERLAYS.clear()
     return lines, expect, info
 
 
@@ -436,6 +543,31 @@ def compare_cases(results_path, expect, info):
                         break
             st['examples'].append('%s: %s%s' % (cid, '; '.join(oprobs) + ' ' if oprobs else '', ' | '.join(where)))
     return per
+
+
+def print_differential(per, info, specs):
+    """The table of compare_cases' verdicts; returns the number of differing cases."""
+    dfail = 0
+    log('differential: our function run natively vs the original emulated (ownemu = native equals our '
+        'emulated function)')
+    if VS2022:
+        log('  (3a = beyond "close" but within the stage-3a bound: relative %g or absolute %g, VS_RTOL / VS_ATOL)'
+            % (VS_RTOL, VS_ATOL))
+    log('  %-32s %6s %6s %6s %s%6s %6s %9s' % ('function', 'exact', 'close', 'known', '%6s ' % '3a' if VS2022 else '',
+                                              'diff', 'ownemu', 'max rel'))
+    for fname in specs:
+        st, inf = per[fname], info[fname]
+        if inf['skipped']:
+            log('  %-32s not compared: %s' % (fname, inf['skipped']))
+            continue
+        note = ('  known: ' + KNOWN[fname][1]) if st['known'] else ''
+        log('  %-32s %6d %6d %6d %s%6d %6d %9.2g%s' % (fname, st['exact'], st['close'], st['known'],
+                                                      '%6d ' % st['3a'] if VS2022 else '', st['diff'],
+                                                      st['new_emu_exact'], st['max_rel'], note))
+        dfail += st['diff']
+        for e in st['examples']:
+            log('      ' + e)
+    return dfail
 
 
 # ------------------------------------------------------------------ main
@@ -532,25 +664,7 @@ def main(argv=None):
     dfail = 0
     if expect:
         per = compare_cases(res_path, expect, info)
-        log('differential: our function run natively vs the original emulated (ownemu = native equals our '
-            'emulated function)')
-        if VS2022:
-            log('  (3a = beyond "close" but within the stage-3a bound: relative %g or absolute %g, VS_RTOL / VS_ATOL)'
-                % (VS_RTOL, VS_ATOL))
-        log('  %-32s %6s %6s %6s %s%6s %6s %9s' % ('function', 'exact', 'close', 'known', '%6s ' % '3a' if VS2022 else '',
-                                                  'diff', 'ownemu', 'max rel'))
-        for fname in SPECS:
-            st, inf = per[fname], info[fname]
-            if inf['skipped']:
-                log('  %-32s not compared: %s' % (fname, inf['skipped']))
-                continue
-            note = ('  known: ' + KNOWN[fname][1]) if st['known'] else ''
-            log('  %-32s %6d %6d %6d %s%6d %6d %9.2g%s' % (fname, st['exact'], st['close'], st['known'],
-                                                          '%6d ' % st['3a'] if VS2022 else '', st['diff'],
-                                                          st['new_emu_exact'], st['max_rel'], note))
-            dfail += st['diff']
-            for e in st['examples']:
-                log('      ' + e)
+        dfail = print_differential(per, info, SPECS)
         summary['differential'] = {f: dict(per[f], **info[f]) for f in SPECS}
         summary['differential_not_run'] = NOT_DIFFERENTIAL
     summary['differential_failures'] = dfail

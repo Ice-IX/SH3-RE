@@ -10,9 +10,11 @@
 //  2. differential cases (argv[1]): run_tests.py emulated the ORIGINAL function (a copy of the
 //     original DLL, re/tools/emucheck.py's emulator) on generated inputs; this program runs OUR
 //     function natively on the same inputs and writes the results (argv[2]) for run_tests.py to
-//     compare.  Case line: "<id> <function> <this> <n> <arg>..." with this/arg = "b<512 hex digits>"
-//     (a 256-byte buffer, the pointer is buffer + 64), "n" (null pointer) or "v<8 hex digits>" (a
-//     dword); "-" = no this.  Result line: "<id> <return dword> <this buffer> <buffer>..." in hex.
+//     compare.  Case line: "<id> <function> <this> <n> <arg>..." with this/arg = "b<hex digits>"
+//     (a buffer of 64 to 1024 bytes, usually 256; the pointer is buffer + 64), "n" (null pointer) or
+//     "v<8 hex digits>" (a dword); "-" = no this.  Result line: "<id> <return dword> <this buffer>
+//     <buffer>..." in hex.  The sCamera cases (run_cam_tests.py) run the projection members on a camera
+//     buffer of 0x240 bytes (sCamera is 0x1DC bytes; members called directly, never virtually).
 //
 // Usage: test_kernel_calls.exe [CASES OUT]   exit status = number of failed hand tests (+ case errors)
 #include <windows.h>
@@ -880,6 +882,16 @@ static unsigned int w_SetTriangle(void *s, unsigned int *a)
     return 0;
 }
 static unsigned int w_EvalY(void *s, unsigned int *a) { ((sBiCubicEvaluator *)s)->EvalY(bf(a[0]), bf(a[1]), (float *)a[2], PV3(a[3])); return 0; }
+#define CAM(x) ((sCamera *)(x))
+static unsigned int w_SetParameters(void *s, unsigned int *a)
+{
+    CAM(s)->SetParameters(bf(a[0]), bf(a[1]), bf(a[2]), bf(a[3]), bf(a[4]), bf(a[5]), bf(a[6]), bf(a[7]), bf(a[8]), bf(a[9]));
+    return 0;
+}
+static unsigned int w_SetZRange(void *s, unsigned int *a) { CAM(s)->SetZRange(bf(a[0]), bf(a[1])); return 0; }
+static unsigned int w_ProjectToViewport(void *s, unsigned int *a) { return (unsigned int)CAM(s)->ProjectToViewport((float *)a[0], V3(a[1])); }
+static unsigned int w_ViewportTo3D(void *s, unsigned int *a) { CAM(s)->ViewportTo3D(V3(a[0]), V3(a[1])); return 0; }
+static unsigned int w_Projection(void *s, unsigned int *a) { CAM(s)->Projection((float *)a[0], (float *)a[1], *(float *)a[2]); return 0; }
 
 static const struct { const char *name; Wrap fn; } wraps[] = {
 #define W(n) { #n, w_##n }
@@ -893,10 +905,13 @@ static const struct { const char *name; Wrap fn; } wraps[] = {
     { "Transform3D::Init", w_Init }, { "Transform3D::Rotate", w_Rotate }, { "Transform3D::ToRadAngles", w_ToRadAngles },
     { "Transform3D::SetRotation", w_SetRotation }, { "Transform3D::Inverse", w_Inverse },
     { "sBiCubicEvaluator::SetTriangle", w_SetTriangle }, { "sBiCubicEvaluator::EvalY", w_EvalY },
+    { "sCamera::SetParameters", w_SetParameters }, { "sCamera::SetZRange", w_SetZRange },
+    { "sCamera::ProjectToViewport", w_ProjectToViewport }, { "sCamera::ViewportTo3D", w_ViewportTo3D },
+    { "sCamera::Projection", w_Projection },
 #undef W
 };
 
-enum { BUF = 256, OFS = 64, MAXARGS = 12 };
+enum { BUFMAX = 1024, OFS = 64, MAXARGS = 12 };
 
 static bool unhex(const char *s, unsigned char *out, int n)
 {
@@ -924,7 +939,8 @@ static int run_cases(const char *in, const char *outp)
         return 1;
     }
     static char line[16384];
-    static unsigned char bufs[MAXARGS + 1][BUF];
+    static unsigned char bufs[MAXARGS + 1][BUFMAX];
+    int blen[MAXARGS + 1];
     int ncases = 0, errors = 0;
     while (fgets(line, sizeof(line), fi)) {
         char *tok[MAXARGS + 4];
@@ -951,7 +967,9 @@ static int run_cases(const char *in, const char *outp)
             const char *t = i < 0 ? tok[2] : tok[4 + i];
             unsigned char *b = bufs[i + 1];
             if (t[0] == 'b') {
-                ok &= unhex(t + 1, b, BUF);
+                int n = (int)strlen(t + 1) / 2;
+                ok &= n > OFS && n <= BUFMAX && unhex(t + 1, b, n);
+                blen[i + 1] = n;
                 isbuf[i + 1] = true;
                 if (i < 0)
                     self = b + OFS;
@@ -973,7 +991,7 @@ static int run_cases(const char *in, const char *outp)
         fprintf(fo, "%s %08x", tok[0], r);
         for (int i = 0; i <= nargs; i++)
             if (isbuf[i])
-                puthex(fo, bufs[i], BUF);
+                puthex(fo, bufs[i], blen[i]);
             else
                 fputs(" -", fo);
         fputc('\n', fo);

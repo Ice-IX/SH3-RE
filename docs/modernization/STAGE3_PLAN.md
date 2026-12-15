@@ -152,6 +152,29 @@ comparison run, after the cleanup and before 3c. Its parts:
   sea-grid cells, the weather timers) and iterated motion steps. The method: compute the expression in `double` and
   round to float only where the original stored to a float slot (the `volatile` FITTED notes, else the original's
   code), as done for `EvalY`, `AtLeastOnceOf`, `sFloatArrayController::Reset` and `JulianDay`.
+  **First case from play (2026-12-15, 66a611bd):** M (radio room) from the periscope froze the VS2022 screen.
+  `sCamera::SetParameters`' z offset `(1 - q) * zfar`, q = zfar / (zfar - znear), with q rounded to float: at
+  znear 0.03 / zfar 2200 (the periscope's optics restoring the scene camera) -0.03016 instead of 1.4b's -0.0300004,
+  more than the margin `DrawBitmap` keeps its 2D quads in front of the near plane (zNear * 1.0015), so every menu
+  quad was clipped. Fixed with q in double. Why no test saw it: the K7 differential harness covered only free math
+  functions with inputs in +-[0.125, 8), V1 compares VS2022 with itself, V2 VC7.1 with 1.4b, V3 never changes views.
+  **Audit of the pattern (2026-12-15):** the near / far users (sh3.exe, EnvSim, Particles, SH3Controllers, camera,
+  Kernel), the `(1 - x) * y` and `x / (a - b)` forms and the float equality tests against non-zero constants in
+  the rendering, menu and simulation code. Only the projection offset amplifies an SSE2 rounding past a margin. The
+  other near-plane margins (`PageEffects` and scene fade quads, `Hydro` bitmap at zNear * 1.001, `WaterObject` at
+  1.0015) only depend on that offset and are fixed with it; the shader projections built from `projZ` /
+  `projZOffset` (Clouds, ShipWakeRender, FastParticleGenerator, BumpMap, WaterObject; Terrain already in double as
+  1.4b) sum to about t - znear, cancelling only at the near plane (last-bit depth); the interpolations divide
+  differences of loaded floats (exact in both); the equality tests compare values set or snapped exactly (tank levels
+  to their order, `m_hullIntegrity` lastHull / hull * 100 = 100 exactly when undamaged).
+  **Tests (2026-12-15):** src/tests/Kernel/run_cam_tests.py (run_all rows `Kernel CAM`, `Kernel CAM inv`): the
+  original's `SetParameters`, `SetZRange`, `ProjectToViewport`, `ViewportTo3D` and `Projection` emulated against
+  ours on realistic cameras (znear 0.01..2, zfar 1..20000 log-uniform, 0.03 / 2200 and 0.0225 / 15 fixed), and
+  invariants over 845 (znear, zfar) points: the 2D-quad depth (zNear * 1.0015) in front of the near plane, zFar's
+  depth at most 1, projZ / projZOffset within 4 ulps of the double reference, the viewport round trip; the pre-fix
+  formula must fail them (it does: 763 of 845 points, and the real revert fails the differential in 70 of 150
+  cases). They found `SetZRange` (same form, 1.4b keeps b on the x87 stack; no caller in the game's images) off the
+  same way (0.03 / 2200: -0.03016): b in double too. Limit: the original is emulated at the 53-bit x87 setting.
 
 ## 3c: x86_64
 

@@ -8,8 +8,9 @@ to OUT\<toolchain>\<suite>.log (default OUT = src\tests\build\all, ignored by gi
 end a table: suite, VC7.1 result, VS2022 result.  Rows marked "both" are differentials that build and run both
 toolchains themselves (VC7.1 + msvcr71 against VS2022 + UCRT): they run once and their result is shown in both
 columns.  Kernel.dll is built once per toolchain (build_kernel.py for VC7.1, build_vs.cmd -Project Kernel for VS2022,
-into OUT\<toolchain>\kernel_dll) and handed to the four Kernel runners with --dll; their outputs go to
-OUT\<toolchain>\kernel_<x>.  Exit status 0 = every suite run passed.
+into OUT\<toolchain>\kernel_dll) and handed to the Kernel runners with --dll (K7, K1, K3, MSAA and the two parts of
+run_cam_tests.py: the sCamera differential and invariants); their outputs go to OUT\<toolchain>\kernel_<x>.
+Exit status 0 = every suite run passed.
 """
 import argparse
 import os
@@ -40,6 +41,8 @@ SUITES = [
     ('Kernel K1', r'Kernel\run_k1_tests.py', ['@kernel', 'k1'], 'tc'),
     ('Kernel K3', r'Kernel\run_k3_tests.py', ['@kernel', 'k3'], 'tc'),
     ('Kernel MSAA', r'Kernel\run_ms_tests.py', ['@kernel', 'ms'], 'tc'),
+    ('Kernel CAM', r'Kernel\run_cam_tests.py', ['@kernel', 'cam', '--diff-only'], 'tc'),
+    ('Kernel CAM inv', r'Kernel\run_cam_tests.py', ['@kernel', 'caminv', '--inv-only'], 'tc'),
     ('menubase', r'menubase\run_tests.py', [], 'tc'),
     ('Mission', r'Mission\run_tests.py', [], 'tc'),
     ('Modernization', r'Modernization\run_tests.py', [], 'tc'),
@@ -84,7 +87,7 @@ def run_suite(name, runner, extra, tc, out, kernel):
     if extra[:1] == ['@kernel']:
         if kernel.get(tc) is None:
             return name, tc, 'FAIL', 0.0, 'no Kernel.dll'
-        args = ['--dll', kernel[tc], '--out', os.path.join(out, tc, 'kernel_' + extra[1])]
+        args = ['--dll', kernel[tc], '--out', os.path.join(out, tc, 'kernel_' + extra[1])] + list(extra[2:])
     else:
         args = list(extra)
     if tc == 'vs2022':
