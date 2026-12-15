@@ -198,7 +198,7 @@ def narrow_args(name):
         return None
 
 
-def install_narrow_compare():
+def install_narrow_compare(ltcg_static=False, in_regs=()):
     """emucheck.compare with the narrow arguments of the recorded calls masked on both sides (a VC7.1 codegen
     difference without effect: e.g. RayHit's `(flags & 4) != 0` pushed as setne al + push eax by ours, as push 0 /
     push 1 by the original)."""
@@ -223,7 +223,12 @@ def install_narrow_compare():
         return dict(res, calls=calls)
 
     def compare(t, ra, rb, ret_kind, ftol):
-        return base(t, mask(ra), mask(rb), ret_kind, ftol)
+        diffs, n = base(t, mask(ra), mask(rb), ret_kind, ftol)
+        if ltcg_static:     # (a global function of the image: LTCG picks its callee-pop count, ret 4 / ret)
+            diffs = [d for d in diffs if not d.startswith('esp after return')]
+        # (a callee-saved register that carries an argument in our build's LTCG convention: not restored)
+        diffs = [d for d in diffs if not any(d.startswith(r + ' after return') for r in in_regs)]
+        return diffs, n
     E.compare = compare
 
 
@@ -282,6 +287,131 @@ def emucheck_stack(v):
     return emucheck.STACK_LO <= v < emucheck.STACK_HI
 
 
+class SitePops(dict):
+    """opts['pops'] for emucheck: the callee-pop count of an INDIRECT call (a virtual through generated memory,
+    which emucheck cannot size: 0 assumed, so a thiscall virtual with arguments left esp 4n too low and the rest
+    of the run read the wrong stack slots, differently on both sides) from its call site: the dwords pushed
+    before the call in its basic block (counted backwards from the call to the block's start, a previous call,
+    an esp adjustment or the function's prologue), 0 when the caller cleans up after the call (add esp / pop
+    ecx).  The call site is the return address of emucheck's stub_for frame.  A case's own pops win."""
+
+    def __init__(self, fixed):
+        super().__init__(fixed)
+        self.cache = {}
+
+    def __contains__(self, va):
+        return dict.__contains__(self, va) or self._site() is not None
+
+    def get(self, va, default=None):
+        if dict.__contains__(self, va):
+            return dict.get(self, va)
+        n = self._site()
+        return default if n is None else n
+
+    def _site(self):
+        f = sys._getframe(2)
+        loc = f.f_locals
+        if 'ret_addr' not in loc or 'side' not in loc:
+            return None
+        side, ret = loc['side'], loc['ret_addr']
+        key = (side.label, ret)
+        if key not in self.cache:
+            self.cache[key] = site_pushes(side, ret)
+        return self.cache[key]
+
+
+def site_pushes(side, ret):
+    import bisect
+    import capstone
+    i = bisect.bisect_right(side.code_starts, ret - 1) - 1
+    if i < 0 or not side.in_image(ret):
+        return None
+    start = side.code_starts[i]
+    if ret - start > 0x4000:
+        return None
+    code = side.pe.read(start, ret - start + 8) or b''
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    ins = list(md.disasm(code, start))
+    k = next((j for j, x in enumerate(ins) if x.address + x.size == ret), None)
+    if k is None or ins[k].mnemonic != 'call':
+        return None
+    after = ins[k + 1] if k + 1 < len(ins) else None
+    if after is not None and ((after.mnemonic == 'add' and after.op_str.startswith('esp,')) or
+                              (after.mnemonic == 'pop' and after.op_str == 'ecx')):
+        return 0
+    # the prologue: the leading pushes of callee-saved registers / sub esp / mov ebp, esp
+    pro = 0
+    while pro < len(ins) and (ins[pro].mnemonic == 'push' and ins[pro].op_str in ('ebp', 'ebx', 'esi', 'edi')
+                              or ins[pro].mnemonic == 'sub' and ins[pro].op_str.startswith('esp,')
+                              or ins[pro].mnemonic == 'mov' and ins[pro].op_str in ('ebp, esp',)):
+        pro += 1
+    targets = set()
+    for x in ins[:k]:
+        if x.mnemonic.startswith('j') and x.op_str.startswith('0x'):
+            targets.add(int(x.op_str, 16))
+    n = 0
+    for j in range(k - 1, -1, -1):
+        x = ins[j]
+        if j < pro or x.mnemonic in ('call', 'ret') or x.mnemonic.startswith('j') or \
+                (x.mnemonic in ('add', 'sub') and x.op_str.startswith('esp,')):
+            break
+        if x.mnemonic == 'push':
+            n += 1
+        elif x.mnemonic == 'pop':
+            n -= 1
+        if x.address in targets:
+            break
+    return 4 * max(n, 0)
+
+
+def own_helpers(pair, keep=()):
+    """Our functions without a 1.4b counterpart, to be run for real on our side (t7emu follow, our side only):
+    VC7.1 left an out-of-line copy of an inline helper (SimRandExp, SimDampStep, SimSerPosD / I,
+    SimAIShipTurnAway, Extreme, ...) where 1.4b has the code inlined in its callers, so the call is ours only.
+    A function counts as ours only when the original has no name for it (after add_aliases) and no function of
+    the original called anywhere has its first 32 bytes (relocations masked); `keep` (the function under test)
+    is never followed."""
+    orig, new = pair.orig, pair.new
+    sigs = set()
+    for name, va, vsize, ch, rawp, rawn in orig.pe.sections:
+        if not ch & 0x20000000:
+            continue
+        code = orig.pe.raw[rawp:rawp + min(rawn, vsize)]
+        for m in re.finditer(b'\xe8', code):
+            i = m.start()
+            if i + 5 > len(code):
+                continue
+            t = (va + i + 5 + struct.unpack_from('<i', code, i + 1)[0]) & 0xffffffff
+            if orig.pe.is_code(t):
+                sigs.add(orig.signature(t, 32))
+    out = []
+    for va in new.code_starts:
+        names = new.pe.names.get(va, ())
+        if not names or any(n in orig.by_name or n in keep for n in names):
+            continue
+        if not all(n.startswith('?') for n in names) or any(re.search(r'Stab|^\?CP|cp@@|^\?\?_|@std@@', n) for n in names):
+            continue
+        if new.signature(va, 32) in sigs:
+            continue
+        out.append((None, sorted(names)[0]))
+    return out
+
+
+# Kernel.dll accessors 1.4b's images import where our headers inline them (Kernel.h, KERNEL_EXPORTS off): run as
+# real code and left out of the call trace (emucheck INTRINSICS / SILENT), so the original's call and our inlined
+# read compare as the same read
+INLINED_IMPORTS = {
+    'imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ': bytes.fromhex('8B4128' '8B00' 'C3'),  # return *ref
+}
+
+
+def install_inlined_imports():
+    import emucheck
+    for n, code in INLINED_IMPORTS.items():
+        emucheck.INTRINSICS[n] = code
+        emucheck.SILENT.add(n)
+
+
 def worker(img_dir, name, ncases):
     """One function: prints one JSON line {name, equal, different, fault, timeout, examples}."""
     import t7emu
@@ -295,20 +425,35 @@ def worker(img_dir, name, ncases):
     try:
         emucheck.DLL_DIRS[:] = [img_dir]
         add_aliases(p, c['image'])
+        install_inlined_imports()
         try:
             emucheck.pair_statics(p.orig, p.new, c['image'])     # (the reports' MATCH functions: unnamed statics)
         except Exception:                                       # (no re/progress reports: names only)
             pass
         p.orig._ident.clear()
-        install_narrow_compare()
+        install_narrow_compare(bool(re.match(r'\?\w+@@Y[AG]', c['sym'])),
+                               [r for r in c.get('new_regs', {}) if r in ('ebx', 'esi', 'edi', 'ebp')])
         p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
         f = p.func(c['ova'], c['sym'])
-        p.follow(c.get('follow', []))
-        p.opts['pops'] = dict(c.get('pops', {}))
+        p.follow(c.get('follow', []) + (own_helpers(p, {c['sym']}) if c.get('follow_own', True) else []))
+        if c.get('site_pops', os.environ.get('FN_SIM_SITE_POPS', '1') == '1'):
+            p.opts['pops'] = SitePops(c.get('pops', {}))
+        else:
+            p.opts['pops'] = dict(c.get('pops', {}))
         p.opts['max_insns'] = c.get('max_insns', int(os.environ.get('FN_SIM_MAX_INSNS', MAX_INSNS)))
+        if c.get('new_regs'):       # LTCG register conventions that differ: our register <- the original's
+            base_new, rmap = p.run_new, c['new_regs']
+
+            def run_new(f_, regs, *a, **k):
+                r2 = dict(regs)
+                for dst, src in rmap.items():
+                    r2[dst] = regs[src]
+                return base_new(f_, r2, *a, **k)
+            p.run_new = run_new
         cases = t7emu.random_cases(c.get('cases', ncases), seed=c.get('seed', 1), args_spec=c.get('args', ''),
                                    ecx_spec=c.get('ecx', ''), overlays=c.get('overlays'))
-        res = p.off_check(f, c.get('ret') or emucheck.name_info(c['sym'])[0], cases, [], ftol=c.get('ftol', 0.0))
+        res = p.off_check(f, c.get('ret') or emucheck.name_info(c['sym'])[0], cases, [], ftol=c.get('ftol', 0.0),
+                          own_zero_reads=c.get('own_zero_reads', True))
     finally:
         p.close()
     print('RESULT ' + json.dumps({'name': name, 'equal': res['equal'], 'different': res['different'],
@@ -399,9 +544,9 @@ def main(argv=None):
                 rows.append('%s\ttest\tinvariants/run_fn_sim.py %s\tours only (no 1.4b counterpart): %d checks of its '
                             'specification on our VC7.1 build' % (c['id'], c['name'], len(d['checks'])))
             elif a.status:
-                rows.append('%s\ttest\tinvariants/run_fn_sim.py %s\temulated against the original 1.4b (0x%08x): '
+                rows.append('%s\ttest\tinvariants/run_fn_sim.py %s\t%semulated against the original 1.4b (0x%08x): '
                             '%d generated inputs equal (VC7.1 build, fixes off)' % (
-                                c['id'], c['name'], c['ova'], d['equal']))
+                                c['id'], c['name'], c['note'] + ': ' if c.get('note') else '', c['ova'], d['equal']))
     if a.status:
         for r in rows:
             print('STATUS\t' + r)

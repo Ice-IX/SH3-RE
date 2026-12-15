@@ -14,6 +14,9 @@ options: args / ecx (emucheck value classes), cases, seed, ret, ftol, follow, po
 """
 
 
+IN = 'inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller'
+
+
 def C(name, fid, sym, ova, how, **kw):
     d = {'name': name, 'id': fid, 'sym': sym, 'ova': ova, 'how': how,
          'image': {'SH3Sim': 'sh3sim', 'SH3Collisions': 'sh3collisions', 'SimData': 'simdata',
@@ -44,7 +47,7 @@ CASES = [
     C('RayHit', 'SH3Collisions!RayHit', '?RayHit@@YAHPAUsObject@@IPAPAUCZoneState@@PAM@Z', 0x1000ab20, 'name'),
     C('CSimController::FromScene', 'SH3Sim!CSimController::FromScene', '?FromScene@CSimController@@QAEXPAVCEarthCoords@@PAM@Z', 0x10001270, 'retyped'),
     C('obj_Turret::TurnYaw', 'SH3Sim!obj_Turret::TurnYaw', '?TurnYaw@obj_Turret@@QAEXM@Z', 0x10014fa0, 'name'),
-    C('SimAIShipNearest', 'SH3Sim!SimAIShipNearest', '?SimAIShipNearest@@YAPAVcmdr_AIShip@@PAUSSimAutoList@@PAM1M@Z', 0x1001aa60, 'name'),
+    C('SimAIShipNearest', 'SH3Sim!SimAIShipNearest', '?SimAIShipNearest@@YAPAVcmdr_AIShip@@PAUSSimAutoList@@PAM1M@Z', 0x1001aa60, 'name', new_regs={'edx': 'eax'}),
     C('MsgNet::CMessenger::Dequeue', 'MessageNet!MsgNet::CMessenger::Dequeue', '?Dequeue@CMessenger@MsgNet@@IAE?AViterator@?$list@PAVIMessage@MsgNet@@V?$allocator@PAVIMessage@MsgNet@@@std@@@std@@V345@@Z', 0x10003e60, 'name'),
     C('ColisionableObject::ApplyDamage', 'SH3Collisions!ColisionableObject::ApplyDamage', '?ApplyDamage@ColisionableObject@@QAEHPAUsRuntimeInstance@@0PAUSRayHit@@_N@Z', 0x10003d60, 'name'),
     C('ColisionableObject::GetArmor', 'SH3Collisions!ColisionableObject::GetArmor', '?GetArmor@ColisionableObject@@QAEMPAVCZone@@PAVCZoneType@@@Z', 0x100018f0, 'manual'),
@@ -62,7 +65,7 @@ CASES = [
     C('SimLightSweep', 'SH3Sim!SimLightSweep', '?SimLightSweep@@YGXPAVwpn_Searchlight@@PAMMM@Z', 0x10011160, 'name'),
     C('SimMadV', 'SH3Sim!SimMadV', '?SimMadV@@YAXPAMPBM1M@Z', 0x10004300, 'name'),
     C('SimPosIn', 'SH3Sim!SimPosIn', '?SimPosIn@@YAXPAMPAUsObject@@10@Z', 0x10002b60, 'name'),
-    C('SSub41C::Blow', 'SH3Sim!SSub41C::Blow', '?Blow@SSub41C@@QAE_NPAVunit_Submarine@@MMM@Z', 0x1000a690, 'name'),
+    C('SSub41C::Blow', 'SH3Sim!SSub41C::Blow', '?Blow@SSub41C@@QAE_NPAVunit_Submarine@@MMM@Z', 0x1000a690, 'name', new_regs={'ecx': 'edx', 'edx': 'ecx'}),
     C('wpn_SubTorpedoSys::LoadTube', 'SH3Sim!wpn_SubTorpedoSys::LoadTube', '?LoadTube@wpn_SubTorpedoSys@@QAEXPAUSTorpTube@@PAVamun_Torpedo@@@Z', 0x10012830, 'name'),
     C('CUnitGroup::PivotAroundLeader', 'SimData!CUnitGroup::PivotAroundLeader', '?PivotAroundLeader@CUnitGroup@@QAEXM@Z', 0x100186e0, 'name'),
     C('ME:CEarthCoords::OffsetWithMeters', 'MissionEngine!CEarthCoords::OffsetWithMeters', '?OffsetWithMeters@CEarthCoords@@QAEXNNM@Z', 0x10001190, 'name'),
@@ -139,8 +142,8 @@ CASES = [
     C('cmdr_AIFight::Message', 'SH3Sim!cmdr_AIFight::Message', '?Message@cmdr_AIFight@@UAEHHII@Z', 0x10016ca0, 'name'),
     C('cmdr_AIFight::Scan', 'SH3Sim!cmdr_AIFight::Scan', '?Scan@cmdr_AIFight@@UAEXM@Z', 0x10017a30, 'vtable'),
     C('cmdr_AIShip::Init', 'SH3Sim!cmdr_AIShip::Init', '?Init@cmdr_AIShip@@UAEHXZ', 0x10019740, 'name'),
-    C('CSimController::ToScene', 'SH3Sim!CSimController::ToScene', '?ToScene@CSimController@@QAEXPAMPAVCEarthCoords@@@Z', 0x10001230, 'retyped'),
-    C('CSimController::ToSceneScaled', 'SH3Sim!CSimController::ToSceneScaled', '?ToSceneScaled@CSimController@@QAEXPAMPAVCEarthCoords@@@Z', 0x100012c0, 'retyped'),
+    C('CSimController::ToScene', 'SH3Sim!CSimController::ToScene', '?ToScene@CSimController@@QAEXPAMPAVCEarthCoords@@@Z', 0x10001230, 'retyped', new_regs={'ecx': 'edx', 'edx': 'ecx'}),
+    C('CSimController::ToSceneScaled', 'SH3Sim!CSimController::ToSceneScaled', '?ToSceneScaled@CSimController@@QAEXPAMPAVCEarthCoords@@@Z', 0x100012c0, 'retyped', new_regs={'ecx': 'edx', 'edx': 'ecx'}),
     C('CSimShipNet::Action', 'SH3Sim!CSimShipNet::Action', '?Action@CSimShipNet@@UAEXM@Z', 0x100278c0, 'name'),
     C('CSimUnit::GetLight', 'SH3Sim!CSimUnit::GetLight', '?GetLight@CSimUnit@@UAEMPAM@Z', 0x100314c0, 'name'),
     C('CSimUnitBase::Init', 'SH3Sim!CSimUnitBase::Init', '?Init@CSimUnitBase@@UAEHXZ', 0x10030ae0, 'name'),
@@ -150,7 +153,7 @@ CASES = [
     C('obj_Hydro::DrawDebugText', 'SH3Sim!obj_Hydro::DrawDebugText', '?DrawDebugText@obj_Hydro@@UAEXPAUsCamera@@HHPAD@Z', 0x100063c0, 'vtable'),
     C('obj_Hydro::Update', 'SH3Sim!obj_Hydro::Update', '?Update@obj_Hydro@@UAEXM@Z', 0x10005a50, 'name'),
     C('SimAIShipAttack', 'SH3Sim!SimAIShipAttack', '?SimAIShipAttack@@YGXPAVcmdr_AIShip@@PAVCAIPoint@@PAM22M@Z', 0x1001bfa0, 'name'),
-    C('SimAIShipFollow', 'SH3Sim!SimAIShipFollow', '?SimAIShipFollow@@YAXPAVcmdr_AIShip@@PAM1@Z', 0x1001c930, 'name'),
+    C('SimAIShipFollow', 'SH3Sim!SimAIShipFollow', '?SimAIShipFollow@@YAXPAVcmdr_AIShip@@PAM1@Z', 0x1001c930, 'name', new_regs={'edx': 'ecx'}),
     C('SimAIShipStation', 'SH3Sim!SimAIShipStation', '?SimAIShipStation@@YGXPAVcmdr_AIShip@@PAVCAIPoint@@PAM2M@Z', 0x1001bea0, 'name'),
     C('SimAngDist2', 'SH3Sim!SimAngDist2', '?SimAngDist2@@YAMMM@Z', 0x1000e8f0, 'name'),
     C('SimRsqrt', 'SH3Sim!SimRsqrt', '?SimRsqrt@@YAMM@Z', 0x10004330, 'name'),
@@ -161,7 +164,7 @@ CASES = [
     C('unit_Ship::ComputeForces', 'SH3Sim!unit_Ship::ComputeForces', '?ComputeForces@unit_Ship@@UAEXM@Z', 0x10008070, 'vtable'),
     C('unit_Ship::GetNoise', 'SH3Sim!unit_Ship::GetNoise', '?GetNoise@unit_Ship@@UAEMXZ', 0x100072f0, 'vtable'),
     C('unit_Submarine::DepthCtl', 'SH3Sim!unit_Submarine::DepthCtl', '?DepthCtl@unit_Submarine@@QAEXM@Z', 0x1000a8d0, 'name'),
-    C('unit_Submarine::Vent', 'SH3Sim!unit_Submarine::Vent', '?Vent@unit_Submarine@@QAEMPAUSSub41C@@MM@Z', 0x1000a830, 'name'),
+    C('unit_Submarine::Vent', 'SH3Sim!unit_Submarine::Vent', '?Vent@unit_Submarine@@QAEMPAUSSub41C@@MM@Z', 0x1000a830, 'name', new_regs={'esi': 'edx'}),
     C('wpn_SubTorpedoSys::Launch', 'SH3Sim!wpn_SubTorpedoSys::Launch', '?Launch@wpn_SubTorpedoSys@@QAEXM@Z', 0x10013690, 'name'),
     C('wpn_SubTorpedoSys::Reload', 'SH3Sim!wpn_SubTorpedoSys::Reload', '?Reload@wpn_SubTorpedoSys@@QAEXM@Z', 0x10013360, 'name'),
     C('AddHeading', 'SimData!AddHeading', '?AddHeading@@YAMMM@Z', 0x10018280, 'name'),
@@ -339,6 +342,29 @@ CASES = [
     C('CUnitGroup::ComputeCenterPoint', 'SimData!CUnitGroup::ComputeCenterPoint', '?ComputeCenterPoint@CUnitGroup@@QAEXAAVCEarthCoords@@AAN@Z', 0x100188e0, 'name'),
     C('CWaypointList::ComputeTravelTimeToLastWP', 'SimData!CWaypointList::ComputeTravelTimeToLastWP', '?ComputeTravelTimeToLastWP@CWaypointList@@QAENPAVCMapPos@@M@Z', 0x10002bf0, 'name'),
     C('PseudoRandom', 'SimData!PseudoRandom', '?PseudoRandom@@YAIPADI@Z', 0x10013840, 'name'),
+    # VC7.1 folded / kept these copies of ours; 1.4b has the same function under its own name (same code, by the
+    # first 32 bytes of the callers' call targets): KGunNetRandom / SimRandomI = SimRandom (COMDAT-folded),
+    # KGunNetMul = SimMulM3, TransformPointInline = TransformPoint
+    C('KGunNetRandom', 'SH3Sim!KGunNetRandom', '?KGunNetRandom@@YAMMM@Z', 0x1000e8a0, 'manual',
+      note="the same code as 1.4b's SimRandom (VC7.1 folded the two copies)"),
+    C('SimRandomI', 'SH3Sim!SimRandomI', '?SimRandomI@@YAMMM@Z', 0x1000e8a0, 'manual',
+      note="the same code as 1.4b's SimRandom (VC7.1 folded the two copies)"),
+    C('KGunNetMul', 'SH3Sim!KGunNetMul', '?KGunNetMul@@YAXPAMAAUSSimMat3@@0@Z', 0x10006520, 'manual',
+      note="the same code as 1.4b's SimMulM3"),
+    C('TransformPointInline', 'SH3Collisions!TransformPointInline', '?TransformPointInline@@YAXPAM00@Z', 0x100016a0,
+      'manual', note="the same code as 1.4b's TransformPoint"),
+    # callers outside the functions list that run an inline helper of the list (1.4b: inlined; ours: followed)
+    C('caller:CSimAIFightNet::SerializeState', 'SH3Sim!SimSerPosD',
+      '?SerializeState@CSimAIFightNet@@UAEXPAUCMsgStream@MsgNet@@@Z', 0x10024760, 'name', note=IN),
+    C('caller:CSimAirplaneNet::SerializeState', 'SH3Sim!SimSerPosI',
+      '?SerializeState@CSimAirplaneNet@@UAEXPAUCMsgStream@MsgNet@@@Z', 0x10027f30, 'name', note=IN),
+    C('caller:CCellGrid::GetRange', 'SH3Collisions!Extreme', '?GetRange@CCellGrid@@QAEXPAUsObject@@PAH111@Z',
+      0x100135c0, 'name', note=IN),
+    C('caller:cmdr_AIAirplane::Navigate', 'SH3Sim!SimRandExp', '?Navigate@cmdr_AIAirplane@@UAEXM@Z', 0x10015a00, 'manual',
+      note=IN),
+    C('caller:amun_Torpedo::Update', 'SH3Sim!SimDampStep', '?Update@amun_Torpedo@@UAEXM@Z', 0x10021fc0, 'name', note=IN),
+    C('caller:cmdr_AIShip::ReportContact', 'SH3Sim!SimAIShipTurnAway', '?ReportContact@cmdr_AIShip@@UAE_NH@Z', 0x1001aae0,
+      'manual', note=IN),
 ]
 BY_NAME = {c['name']: c for c in CASES}
 assert len(BY_NAME) == len(CASES)
