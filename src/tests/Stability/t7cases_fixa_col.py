@@ -2255,3 +2255,33 @@ CASES += [
                           and sum(1 for c in ro['calls'] if called({'calls': [c]}, 'ProjectToViewport')) == 2002)])(pair, f),
      'fix_spec': 'trigger: at most 2000 drops drawn'},
 ]
+
+
+# =========================================================================== SH3Collisions: CZonesMesh::Validate (COL-10)
+def _zvalid(bad_box=None):
+    """CZonesMesh::Validate(report obj(3) (vtable obj(13): Report [0]), remove false): this obj(0), m_pSpheres +0x04
+    obj(1) (2 spheres of 0x2C, type 0, centre 0, radius 1), m_pBoxes +0x08 obj(2) (2 boxes of 0x34, type 0, min -1,
+    max 1; box bad_box with min 5e6), m_nSpheres +0x0C 2, m_nBoxes +0x10 2."""
+    ov = fake_vtable(obj(13))
+    ov.update({obj(0) + 4: P(obj(1)) + P(obj(2)) + P(2) + P(2), obj(3): P(obj(13))})
+    for k in range(2):
+        ov[obj(1) + 0x2c * k + 8] = P(0) + bytes(4)
+        ov[obj(1) + 0x2c * k + 0x1c] = fbytes(0, 0, 0, 1.0)
+        ov[obj(2) + 0x34 * k + 8] = P(0) + bytes(4)
+        ov[obj(2) + 0x34 * k + 0x1c] = fbytes(5e6 if k == bad_box else -1.0, -1, -1, 1, 1, 1)
+    return regs(ecx=obj(0)), args(obj(3), 0), ov
+
+
+REPORT = slot(obj(13), 0)
+
+CASES += [
+    {'name': 'CZonesMesh::Validate', 'image': 'sh3collisions', 'ova': 0x1000e260,
+     'sym': '?Validate@CZonesMesh@@UAE_NPAUIZoneReport@@_N@Z', 'ret': 'bool', 'switches': [], 'fixes': ['COL-10'],
+     'entry': 'COL-10', 'follow': [(0x1000e1d0, '?InRange@@YA_NPAMM@Z')], 'pops': {obj(13) + 0x800: 4},
+     'off': a_normal([_zvalid()]),
+     'trigger': trig([('box 1 out of range: the report names the box (&m_pBoxes[1]) (1.4b names sphere 1, '
+                       '&m_pSpheres[1]: the logged zone is the wrong one)', *_zvalid(1),
+                       lambda rn, ro: returned(rn) and [c['args'][:1] for c in rn['calls'] if REPORT in c['callee']] ==
+                       [[obj(2) + 0x34]] and [c['args'][:1] for c in ro['calls'] if REPORT in c['callee']] == [[obj(1) + 0x2c]])]),
+     'fix_spec': 'trigger: the bad box is reported'},
+]
