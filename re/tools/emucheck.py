@@ -207,6 +207,8 @@ SETS = []            # --set NAME[+OFF]=VALUE[:SIZE]: initial image data on both
 NAMES = []           # --name NAME=ORIGVA,NEWVA: an unnamed static named on both sides [(name, ova, nva)]
 FIXED_REGS = {}      # --reg R=SPEC: an input register's value class (or a number) {register: spec}
 RET_OF = {}          # --ret-of NAME=V, --com ret:NAME=IFACE: a callee's return value in eax {name: value}
+IMP_DATA = {}        # {dll!name: bytes}: initial contents of an imported variable (e.g. a Kernel static pointer)
+INDIRECT_POP = None  # f(side, return address) -> callee-pop bytes of a call to a generated address, or None
 FOLLOW_SYMS = []     # --follow SYM (or ORIGVA=NEWVA): callees executed for real, each side its own copy
                      # (k3emu.py has its own FOLLOW dict and patch; both work)
 FOLLOW_RANGES = {}   # set by run(): side label -> [(lo, hi)] of the followed callees
@@ -833,6 +835,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     uc.mem_write(side.lo, img)
     for lo, hi in MAPPED:
         uc.mem_map(lo, hi - lo)
+    for name, data in IMP_DATA.items():      # an imported variable's contents (its fake import target)
+        uc.mem_write(imp_target(name), data)
     uc.mem_write(RET_ADDR, b'\xf4' * PAGE)
     intr_at = {}
     off = 0
@@ -897,6 +901,10 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         else:
             pop = opts['pops'].get(callee_va, 0)
             known = callee_va in opts['pops']
+            if not known and INDIRECT_POP is not None:      # a harness's call-site rule (None: 0 assumed)
+                p_ = INDIRECT_POP(side, ret_addr)
+                if p_ is not None:
+                    pop, known = p_, True
         nargs, counted, src = arg_count(side, uc, callee_va, names, conv, pop, known, ret_addr, opts)
         a = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(nargs)]
         rec = {'callee': ident, 'args': a, 'counted': counted, 'argsrc': src}

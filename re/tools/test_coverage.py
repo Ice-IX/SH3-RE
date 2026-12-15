@@ -383,6 +383,23 @@ def _spec_prefixes(path, var):
     return out
 
 
+def _emu_spec_targets(path):
+    node = _dict_literal(path, 'EMU_SPECS')
+    out = []
+    if isinstance(node, ast.Dict):
+        for v in node.values:
+            if not (isinstance(v, ast.Tuple) and v.elts and isinstance(v.elts[0], ast.Constant)):
+                continue
+            reach = []
+            opts = v.elts[3] if len(v.elts) > 3 else None
+            if isinstance(opts, ast.Dict):
+                for k, x in zip(opts.keys, opts.values):
+                    if isinstance(k, ast.Constant) and k.value == 'reach' and isinstance(x, (ast.List, ast.Tuple)):
+                        reach = [e.value for e in x.elts if isinstance(e, ast.Constant)]
+            out += reach or [v.elts[0].value]
+    return out
+
+
 def differential_sources():
     """[(where, image, decorated-name prefix)] of every differential that compares a function."""
     out = []
@@ -417,9 +434,10 @@ def differential_sources():
         for image, p in items:
             out.append((where, image, p))
     # the emulator differentials of sh3.exe against the original 1.4b (src/tests/invariants/run_fn_*.py EMU_SPECS:
-    # dict values are tuples whose first element is our decorated name)
+    # dict values are tuples whose first element is our decorated name; a spec whose options name 'reach' compares
+    # a caller to test the functions of ours listed there, inline in 1.4b: those are the compared functions)
     for path in sorted(glob.glob(os.path.join(TESTS, 'invariants', 'run_fn_*.py'))):
-        for p in _spec_prefixes(path, 'EMU_SPECS'):
+        for p in _emu_spec_targets(path):
             out.append(('invariants/' + os.path.basename(path), 'sh3', p))
     return out
 

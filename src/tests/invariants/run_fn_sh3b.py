@@ -108,6 +108,50 @@ _decorated_import_pop()
 # f(case, rng) -> dict), 'follow' ([(original address, our symbol)] run for real on both sides), 'shift'
 # ([(lo, hi, delta)]: our members lo..hi of `this` moved by delta, 'base' names another base: an argument index),
 # 'ret' (the return kind, default from the decorated name), 'ftol'.
+# CPageUboat from m_coatingOffers (+0xbe4) to the end (0xc50) is 8 bytes further on in ours (SH3B-35, PageUboat.h);
+# InstallEquip: MatchTypeName(int *i) as code, *i = 1 (mov eax, [esp + 4]; mov [eax], 1; ret 4): a stub leaves *i
+# as the stack's leftovers, an index far outside m_coatingOffers[3]
+MATCH_TYPE_1 = '8B442404' 'C70001000000' 'C20400'
+UBOAT = {'shift': [(0xbe4, 0xc50, 8)]}
+# g_subAmmoCfg[12] (0x566a70, 0xa5c bytes each) with a record for every boat version of type 1 (VII, records 0..3)
+# type 0 (II, 4..5), type 2 (IX, 6..9) and type 3 (XXI, 10): the image's zeros match no boat, which since SH3A-20 (always on, FIX_STATUS.md) ends
+# SwitchCampaign where 1.4b read past the table
+AMMO_SETS = [(0x566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A', struct.pack('<ii', t, v), 0xa5c * r)
+             for r, (t, v) in enumerate([(1, 0), (1, 1), (1, 2), (1, 3), (0, 0), (0, 1), (2, 0), (2, 1), (2, 2), (2, 3), (3, 0)])]
+# SwitchCampaign: the list line "IXB" (MenuListBox::GetItem's stub return; strstr's stub finds every type in it, so
+# the VII, II, IX and XXI arms all run: versions 1, 1, 0, 0) and the menu string "%d"
+SWITCH_CAMPAIGN = dict(UBOAT, sets=AMMO_SETS,
+                       ret_of={'?GetString@CMenuStrings@@UAEPADH@Z': 0x3e7f0000, '?GetItem@MenuListBox@@QAEPADH@Z': 0x3e7f0010},
+                       overlays={0x3e7f0000: b'%d\0', 0x3e7f0010: b'IXB\0'})
+# a menu string: "%d" at a fixed generated address (CMenuStrings::GetString's stub return)
+MENU_STR = {'ret_of': {'?GetString@CMenuStrings@@UAEPADH@Z': 0x3e7f0000}, 'overlays': {0x3e7f0000: b'%d\0'}}
+
+# the FFT buffers, unnamed in the original's reports (SeaFFT.cpp's address comments; 16-aligned in ours, so a
+# translation from a neighbouring name would be off by 8)
+SEA_STATICS = [(0x62f590, '?g_seaTmp0_g7@@3PAUSeaComplex@@A'), (0x62f790, '?g_seaTmp1_m2@@3PAUSeaComplex@@A'),
+               (0x62f990, '?g_seaTwiddle_p0@@3PAUSeaComplex@@A'), (0x62fb90, '?g_seaBitRev_x5@@3PAIA'),
+               (0x541cb0, '?g_seaFFT@@3P6AXHPAUSeaComplex@@@ZA'), (0x541cb4, '?g_seaFFTInv@@3P6AXHPAUSeaComplex@@@ZA'),
+               (0x541cb8, '?g_seaFFT2D@@3P6AXHPAUSeaComplex@@P6AXH0@Z@ZA')]
+
+# sCamera::ProjectToViewport(out, p) as code: out = (200, 150), returns true (mov eax, [esp + 4]; mov [eax], 200.0;
+# mov [eax + 4], 150.0; mov eax, 1; ret 8): a stub leaves out as the stack's leftovers, which differ by frame layout
+PROJECT_200_150 = '8B442404' 'C70000004843' 'C7400400001643' 'B801000000' 'C20800'
+
+# A crew task whose unit's target is the player's (CGunCrewTask::SelectTargetInSights, CTargetTask::
+# SelectAttackTarget: this->m_pOwner (+4) ->m_pHandler (+0x118) ->m_sub (+0x84) ->target (+0x2c) ==
+# SH3Commands::s_pSH3Commands->target (+0x2c) ->m_player (+0x7f8)), so the code past that test runs; the rest is
+# generated.
+def _pk(v):
+    return struct.pack('<I', v)
+
+
+CREW_ON_PLAYER = {
+    'regs': {'ecx': 0x3e500000},
+    'sets': [(0x6307b8, '?s_pSH3Commands@SH3Commands@@2PAV1@A', 0x3e560000)],
+    'overlays': {0x3e500004: _pk(0x3e510000), 0x3e510118: _pk(0x3e520000), 0x3e520084: _pk(0x3e530000),
+                 0x3e53002c: _pk(0x3e540000), 0x3e56002c: _pk(0x3e570000), 0x3e5707f8: _pk(0x3e540000)},
+}
+
 EMU_SPECS = {
     'sh3!CPageNetSync::IsOutOfRangeA': ('?IsOutOfRangeA@CPageNetSync@@QAE_NXZ', '', '', {}),
     'sh3!CPageNetSync::IsOutOfRangeB': ('?IsOutOfRangeB@CPageNetSync@@QAE_NXZ', '', '', {}),
@@ -116,13 +160,18 @@ EMU_SPECS = {
     'sh3!CPageRadioMessages::Message': ('?Message@CPageRadioMessages@@UAEHHII@Z', '', '', {}),
     'sh3!CPageRecognitionManual::LayoutCompartments': ('?LayoutCompartments@CPageRecognitionManual@@QAEXPAVCIniFile@@@Z', '', '', {}),
     'sh3!CPageRecognitionManual::Message': ('?Message@CPageRecognitionManual@@UAEHHII@Z', '', '', {}),
+    'sh3!CPageRecognitionManual::ShowClass': ('?ShowClass@CPageRecognitionManual@@QAE_NPAVCPlatform@@@Z', '', '', {'ova': 0x00479eb0}),
     'sh3!CPageReplay::Message': ('?Message@CPageReplay@@UAEHHII@Z', '', '', {}),
     'sh3!CPageSelMission::Message': ('?Message@CPageSelMission@@UAEHHII@Z', '', '', {}),
     'sh3!CPageSetPlayerName::Message': ('?Message@CPageSetPlayerName@@UAEHHII@Z', '', '', {}),
+    'sh3!CPageSettings::Message': ('?Message@CPageSettings@@UAEHHII@Z', '', '', {}),
     'sh3!CPageSettingsMenu::Message': ('?Message@CPageSettingsMenu@@UAEHHII@Z', '', '', {}),
+    'sh3!CPageSettingsMenu::ResetAlpha': ('?ResetAlpha@CPageSettingsMenu@@UAEXXZ', '', '', {}),
     'sh3!CPageShell::Action': ('?Action@CPageShell@@UAEXM@Z', '', '', {}),
+    'sh3!CPageShell::ShowInfo': ('?ShowInfo@CPageShell@@QAEXPAVMenuStatBmpArray@@H_NHHH@Z', '', '', {}),
     'sh3!CPageSingleMission::Message': ('?Message@CPageSingleMission@@UAEHHII@Z', '', '', {}),
     'sh3!CPageTorpedo::FormatReloadTime': ('?FormatReloadTime@CPageTorpedo@@QAEXMMHH@Z', '', '', {}),
+    'sh3!CPageTorpedo::HitReserve': ('?HitReserve@CPageTorpedo@@QAE_NMM@Z', '', '', {}),
     'sh3!CPageTorpedo::HitReserveAt': ('?HitReserveAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
     'sh3!CPageTorpedo::HitSlot': ('?HitSlot@CPageTorpedo@@QAEHMMHH_N@Z', '', '', {}),
     'sh3!CPageTorpedo::HitSlotAt': ('?HitSlotAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
@@ -134,15 +183,29 @@ EMU_SPECS = {
     'sh3!CPageTorpedo::Message': ('?Message@CPageTorpedo@@UAEHHII@Z', '', '', {}),
     'sh3!CPageTorpedo::ReturnSlot': ('?ReturnSlot@CPageTorpedo@@QAEXXZ', '', '', {}),
     'sh3!CPageTorpedo::ShowDragAt': ('?ShowDragAt@CPageTorpedo@@QAEXHPAVMenuItem@@@Z', '', '', {}),
+    'sh3!CPageTorpedo::ShowInfo': ('?ShowInfo@CPageTorpedo@@QAEXPAVMenuItem@@PAVMenuStatBmpArray@@H@Z', '', '', {}),
+    'sh3!CPageTorpedo::UpdateSlot': ('?UpdateSlot@CPageTorpedo@@QAEXHHHH_NMMHHPAVMenuStatBmpArray@@00PAVamun_Torpedo@@@Z', '', '', {'ova': 0x0040dc00}),
     'sh3!CPageTransfer::Message': ('?Message@CPageTransfer@@UAEHHII@Z', '', '', {}),
     'sh3!CPageUZO::Action': ('?Action@CPageUZO@@UAEXM@Z', '', '', {}),
     'sh3!CPageUZO::SaveScrollOrigin': ('?SaveScrollOrigin@CPageUZO@@UAEXXZ', '', '', {}),
+    'sh3!CPageUboat::BuyBoat': ('?BuyBoat@CPageUboat@@QAEXXZ', '', '', UBOAT),
+    'sh3!CPageUboat::BuyEquip': ('?BuyEquip@CPageUboat@@QAEXXZ', '', '', UBOAT),
     'sh3!CPageUboat::DrawSlots': ('?DrawSlots@CPageUboat@@QAEXPAX@Z', '', '', {}),
+    'sh3!CPageUboat::FillTorpedoStock': ('?FillTorpedoStock@CPageUboat@@QAEXXZ', '', '', dict(UBOAT, regs={'ecx': 0x3e500000}, overlays={0x3e50064c: b'\0\0\0\0', 0x3e7f0000: b'%d\0'}, ret_of=MENU_STR['ret_of'], new_data=[(1, 12)])),
+    'sh3!CPageUboat::InstallEquip': ('?InstallEquip@CPageUboat@@QAEXXZ', '', '', dict(UBOAT, intrinsics={'?MatchTypeName@CPageUboat@@QAEXPAH@Z': MATCH_TYPE_1})),
     'sh3!CPageUboat::InstallGun': ('?InstallGun@CPageUboat@@QAEXXZ', '', '', {}),
+    'sh3!CPageUboat::LoadTorpedo': ('?LoadTorpedo@CPageUboat@@QAEXXZ', '', '', {}),
     'sh3!CPageUboat::Message': ('?Message@CPageUboat@@UAEHHII@Z', '', '', {}),
+    'sh3!CPageUboat::PickBoatName': ('?PickBoatName@CPageUboat@@QAEXXZ', '', '', {}),
+    'sh3!CPageUboat::ShowBoatType': ('?ShowBoatType@CPageUboat@@QAEXHHH@Z', '', '', dict(UBOAT, **MENU_STR)),
+    'sh3!CPageUboat::ShowGun': ('?ShowGun@CPageUboat@@QAEXH@Z', '', '', UBOAT),
+    'sh3!CPageUboat::ShowTorpedo': ('?ShowTorpedo@CPageUboat@@QAEXH@Z', '', '', UBOAT),
+    'sh3!CPageUboat::SwitchCampaign': ('?SwitchCampaign@CPageUboat@@QAEXH@Z', '', '', SWITCH_CAMPAIGN),
     'sh3!CPageUboatAces::Message': ('?Message@CPageUboatAces@@UAEHHII@Z', '', '', {}),
     'sh3!CPageUboatUpgr::Message': ('?Message@CPageUboatUpgr@@UAEHHII@Z', '', '', {}),
+    'sh3!CPageVideosettings::Message': ('?Message@CPageVideosettings@@UAEHHII@Z', '', '', {}),
     'sh3!CPeriscopeKeys::Action': ('?Action@CPeriscopeKeys@@QAEXM@Z', '', '', {}),
+    'sh3!CPeriscopeKeys::Draw': ('?Draw@CPeriscopeKeys@@QAEXPAX@Z', '', '', {}),
     'sh3!CPeriscopeKeys::IsActive': ('?IsActive@CPeriscopeKeys@@QAE_NXZ', '', '', {}),
     'sh3!CPeriscopeKeys::SaveScrollOrigin': ('?SaveScrollOrigin@CPeriscopeKeys@@QAEXXZ', '', '', {}),
     'sh3!CPeriscopePage::DrawBack': ('?DrawBack@CPeriscopePage@@UAEXPAX@Z', '', '', {}),
@@ -153,11 +216,18 @@ EMU_SPECS = {
     'sh3!CPeriscopeView::UpdateDisplay': ('?UpdateDisplay@CPeriscopeView@@QAEXM_N@Z', '', '', {}),
     'sh3!CRadarStation::DetectContact': ('?DetectContact@CRadarStation@@QAE_NPAVCSensorData@@PAUsController@@PAUsUnitContact@@PAVCUnit@@PAM4@Z', '', '', {'ova': 0x004c07a0}),
     'sh3!CRadioMessageList::Update': ('?Update@CRadioMessageList@@QAEXHHJJ@Z', '', '', {}),
+    'sh3!CRadioReports::AddContact': ('?AddContact@CRadioReports@@QAEXPAUsUnitContact@@@Z', '', '', {}),
+    'sh3!CSceneLoader::Answer': ('?Answer@CSceneLoader@@UAEHHHH@Z', '', '', {}),
     'sh3!CSeaFoam::Update': ('?Update@CSeaFoam@@QAEXPAUsGeometry@@M_NM@Z', '', '', {'ova': 0x00505240}),
     'sh3!CSeaWaves::Gauss': ('?Gauss@CSeaWaves@@QAEMXZ', '', '', {}),
+    'sh3!CSonarStation::SetActive': ('?SetActive@CSonarStation@@QAEX_N@Z', '', '', {'ova': 0x004bbd90}),
+    'sh3!CSpeedTask::Execute': ('?Execute@CSpeedTask@@QAEXM_N@Z', '', '', {}),
     'sh3!CSunHalo::Render': ('?Render@CSunHalo@@QAEXPAUsCamera@@@Z', '', '', {}),
     'sh3!CSunHalo::Update': ('?Update@CSunHalo@@QAEXPAUsCamera@@@Z', '', '', {}),
+    'sh3!CTDC::CTDC': ('??0CTDC@@QAE@PAVwpn_SubTorpedoSys@@@Z', '', '', {'ova': 0x004b77d0}),
+    'sh3!CTDC::Observe': ('?Observe@CTDC@@QAEXPAUsUnitContact@@0_N1@Z', '', '', {'ova': 0x004b7600}),
     'sh3!CTDC::SelectTubeKey': ('?SelectTubeKey@CTDC@@QAEXH@Z', '', '', {}),
+    'sh3!CTDC::Solve': ('?Solve@CTDC@@QAE_N_N@Z', '', '', {}),
     'sh3!CTerrain::IsFlat': ('?IsFlat@CTerrain@@QAE_NHHHM@Z', '', '', {}),
     'sh3!CTerrainMap::ReadRaw': ('?ReadRaw@CTerrainMap@@QAE_NPADHHHHHHHPAH1@Z', '', '', {}),
     'sh3!CTerrainPal::Update': ('?Update@CTerrainPal@@QAEXMMMMMM@Z', '', '', {}),
@@ -170,59 +240,105 @@ EMU_SPECS = {
     'sh3!CTerrainTypes::GetType': ('?GetType@CTerrainTypes@@QAEEHH@Z', '', '', {}),
     'sh3!CTextCursor::ParseTag': ('?ParseTag@CTextCursor@@QAEHXZ', '', '', {}),
     'sh3!CThickLine::Continue': ('?Continue@CThickLine@@QAEPAPAUsPoint@@MMM@Z', '', '', {}),
+    'sh3!CThickLine::DrawArc': ('?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM@Z', '', '', {}),
+    'sh3!CThickLine::DrawCircle': ('?DrawCircle@CThickLine@@QAEXPAUsCamera@@MMMM@Z', '', '', {}),
     'sh3!CThickLine::Init': ('?Init@CThickLine@@QAEXMMMMMM@Z', '', '', {}),
     'sh3!CThickLine::Segment': ('?Segment@CThickLine@@QAEPAPAUsPoint@@MMMMMM@Z', '', '', {}),
+    'sh3!CTimer::CTimer': ('??0CTimer@@QAE@XZ', '', '', {}),
     'sh3!CTimer::GetSeconds': ('?GetSeconds@CTimer@@UAEMH@Z', '', '', {}),
     'sh3!CUboatStateAction::Execute': ('?Execute@CUboatStateAction@@UAE_NPAXPAD@Z', '', '', {}),
     'sh3!CUboatStateAction::IsBaseFar': ('?IsBaseFar@CUboatStateAction@@QAE_NN@Z', '', '', {}),
     'sh3!CUnitPicker::DrawName': ('?DrawName@CUnitPicker@@QAEXPAXMMMM@Z', '', '', {}),
     'sh3!CUnitPicker::Update': ('?Update@CUnitPicker@@QAEXM@Z', '', '', {}),
+    'sh3!CWaterObject::Action': ('?Action@CWaterObject@@UAEXM@Z', '', '', {}),
     'sh3!CWaterObject::ComputeHorizon': ('?ComputeHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {}),
     'sh3!CWaterObject::GetHeight': ('?GetHeight@CWaterObject@@UAEMMM@Z', '', '', {}),
+    'sh3!CWaterObject::RenderHorizon': ('?RenderHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {}),
+    'sh3!CWaterObject::RenderTile': ('?RenderTile@CWaterObject@@QAEXPAUsCamera@@HHM@Z', '', '', {}),
     'sh3!CameraCmd::DoCommand': ('?DoCommand@CameraCmd@@QAEHHH@Z', '', '', {}),
     'sh3!CameraCmd::SendZoomed': ('?SendZoomed@CameraCmd@@QAEHIII@Z', '', '', {}),
     'sh3!CanAAGunsAim': ('?CanAAGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z', '', '', {'ova': 0x004c3190}),
     'sh3!CanDeckGunsAim': ('?CanDeckGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z', '', '', {'ova': 0x004c2f20}),
+    'sh3!CheckGunTarget': ('?CheckGunTarget@@YA_NPAUsController@@PAUsUnitContact@@HPAH@Z', '', '', {}),
     'sh3!ContactSample::GetRenderPos': ('?GetRenderPos@ContactSample@@QAEXPAM@Z', '', '', {}),
+    'sh3!CreateButtonColumn': ('?CreateButtonColumn@@YAXPAVMenuItem@@HPAPAV1@IHMMMMM@Z', '', '', {}),
+    'sh3!CreateMenuButtonColumn': ('?CreateMenuButtonColumn@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {}),
     'sh3!CreateMenuButtonRow': ('?CreateMenuButtonRow@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {}),
+    'sh3!CreateMenuRadioRow': ('?CreateMenuRadioRow@@YAPAVMenuRadio@@PAVMenuItem@@IHHPADH@Z', '', '', {}),
+    'sh3!CreateMoveController': ('?CreateMoveController@@YAPAUsVectorController@@PAY03MHMMMH@Z', '', '', {}),
     'sh3!DialExp': ('?DialExp@@YAMMM@Z', '', '', {}),
     'sh3!DialLog': ('?DialLog@@YAMMM@Z', '', '', {}),
+    'sh3!DrawArcLine': ('?DrawArcLine@@YAXPAUsCamera@@MMMMMIM@Z', '', '', {}),
+    'sh3!DrawArrow': ('?DrawArrow@@YAXPAUsCamera@@MMMMIM@Z', '', '', {}),
+    'sh3!DrawBitmapCentered': ('?DrawBitmapCentered@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapNineSlice': ('?DrawBitmapNineSlice@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapOpening': ('?DrawBitmapOpening@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMMM@Z', '', '', {}),
+    'sh3!DrawBitmapRotated': ('?DrawBitmapRotated@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMMPAM@Z', '', '', {}),
+    'sh3!DrawBitmapStretched': ('?DrawBitmapStretched@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapThreeSlice': ('?DrawBitmapThreeSlice@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
+    'sh3!DrawCircle': ('?DrawCircle@@YAXPAUsCamera@@MMMIM@Z', '', '', {}),
     'sh3!DrawClock': ('?DrawClock@@YAXPAUsCamera@@HMMII@Z', '', '', {}),
+    'sh3!DrawCross': ('?DrawCross@@YAXPAUsCamera@@MMMMI@Z', '', '', {}),
+    'sh3!DrawCrossMark': ('?DrawCrossMark@@YAXPAUsCamera@@MMMI_N@Z', '', '', {}),
     'sh3!DrawDial': ('?DrawDial@@YAXPAUsCamera@@PAVMenuItem@@MMM@Z', '', '', {}),
+    'sh3!DrawDiamond': ('?DrawDiamond@@YAXPAUsCamera@@MMMI@Z', '', '', {}),
+    'sh3!DrawFlag': ('?DrawFlag@@YAXPAUsCamera@@MMMMI@Z', '', '', {}),
+    'sh3!DrawGridLabel': ('?DrawGridLabel@@YAXPADMM@Z', '', '', {'cp': [0x111111ff]}),
+    'sh3!DrawGridLabel2': ('?DrawGridLabel2@@YAXPADMM@Z', '', '', {'cp': [0x333333aa]}),
     'sh3!DrawGridLine': ('?DrawGridLine@@YAXMMMM@Z', '', '', {}),
     'sh3!DrawLabel': ('?DrawLabel@@YAXPAUsCamera@@PADMMII@Z', '', '', {}),
     'sh3!DrawLogText': ('?DrawLogText@@YAXPAXHHPAVMenuItem@@PAVCLogText@@PAD@Z', '', '', {'ova': 0x004498c0}),
+    'sh3!DrawMarker': ('?DrawMarker@@YAXPAUsCamera@@MMMIH_N@Z', '', '', {}),
     'sh3!DrawMenuBitmap': ('?DrawMenuBitmap@@YAXPAUsCamera@@PAUsMaterial@@IMMMMMMMMMMPAMM@Z', '', '', {}),
+    'sh3!DrawPlayerName': ('?DrawPlayerName@@YAXPAUsCamera@@PAUsController@@PAVCUnit@@IM@Z', '', '', {'ova': 0x44c860, 'intrinsics': {'imp:kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAMAAY02M@Z': PROJECT_200_150}}),
+    'sh3!DrawRotatedSprite': ('?DrawRotatedSprite@@YAXPAUsCamera@@PAUsMaterial@@MMMMPAUQuat@@@Z', '', '', {}),
+    'sh3!DrawSquareLabel': ('?DrawSquareLabel@@YAXPADMM@Z', '', '', {'cp': [0x333333aa]}),
+    'sh3!DrawValue': ('?DrawValue@@YAXPAUsCamera@@MMMIIPADH@Z', '', '', {}),
+    'sh3!Ease': ('?Ease@@YAMM@Z', 'f:0:1', '', {}),
     'sh3!EditLocations': ('?EditLocations@@YA_NPAUsCamera@@PAVCTerrainSector@@@Z', '', '', {}),
     'sh3!ElevationTo': ('?ElevationTo@@YAMPAVCEarthCoords@@M0@Z', '', '', {}),
+    'sh3!EncodeField': ('?EncodeField@@YAXPAD0@Z', '', '', {}),
+    'sh3!FastDistance': ('?CheckContactDistance@CGameInfo@@QAE_NPAVCGameSim@@HPAH11@Z', '', '', {'ova': 0x4e2070, 'follow': [(None, '?FastDistance@@YAMPBM0@Z')], 'reach': ['?FastDistance@@YAMPBM0@Z'], 'sets': [(0x5547ec, '?g_pSourceContact@@3PAUsUnitContact@@A', 0x3e400000)]}),
     'sh3!FindContactInSector': ('?FindContactInSector@@YA_NPAUsRefTarget@@MMM@Z', '', '', {}),
     'sh3!FindNearbyBase': ('?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z', '', '', {'ova': 0x00444ca0}),
     'sh3!FindStep': ('?FindStep@@YAHMPAVCSubmarine@@@Z', '', '', {'ova': 0x004b8400}),
+    'sh3!FormatPosition': ('?FormatPosition@@YAPADNN_N@Z', '', '', {}),
     'sh3!GetCompassName': ('?GetCompassName@@YAPADM@Z', '', '', {}),
     'sh3!GetDieselMaxSpeed': ('?GetDieselMaxSpeed@@YAMPAVunit_Ship@@@Z', '', '', {'ova': 0x004b7fb0}),
+    'sh3!GetGridName': ('?GetGridName@@YAPADPAVCEarthCoords@@_N@Z', '', '', {}),
     'sh3!GetMapSquare': ('?GetMapSquare@@YAXNNPAH000PAM1@Z', '', '', {}),
     'sh3!GetMotorMaxSpeed': ('?GetMotorMaxSpeed@@YAMPAVunit_Submarine@@@Z', '', '', {'ova': 0x004b7fe0}),
+    'sh3!GetObjectHeading': ('?GetObjectHeading@@YAMPAUsController@@@Z', '', '', {'ova': 0x004b7f40}),
     'sh3!GetPlayerPos': ('?GetPlayerPos@@YAXPAVCGameSim@@PAH1@Z', '', '', {}),
     'sh3!GetSideColor': ('?GetSideColor@@YAPAUSMapColor@@HM@Z', '', '', {}),
     'sh3!GetSpeedKnots': ('?GetSpeedKnots@@YAMPAVunit_Ship@@@Z', '', '', {'ova': 0x004b7f90}),
     'sh3!GetUnitColor': ('?GetUnitColor@@YAPAUSMapColor@@HM@Z', '', '', {}),
     'sh3!GetUnitDepth': ('?GetUnitDepth@@YAMPAVunit_Ship@@@Z', '', '', {'ova': 0x004b8010}),
+    'sh3!InitSeaFFT': ('?InitSeaFFT@@YAHXZ', '', '', {'insns': 400000, 'statics': SEA_STATICS}),
+    'sh3!IsAircraftApproaching': ('?IsAircraftApproaching@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z', '', '', {'ova': 0x4c3220, 'follow': [(None, '?AnyGunCanAim@@YA_NPAUSSimAutoList@@HM@Z')]}),
     'sh3!IsAngleBetween': ('?IsAngleBetween@@YA_NMMM@Z', '', '', {}),
     'sh3!IsBowAspect': ('?IsBowAspect@@YA_NPAVCEarthCoords@@PAM0M@Z', '', '', {}),
+    'sh3!IsInRange': ('?IsInRange@@YA_NPAUsController@@PAUsUnitContact@@M@Z', '', '', {'ova': 0x4c23e0}),
     'sh3!IsPlayerHullAboveWater': ('?IsPlayerHullAboveWater@@YA_NXZ', '', '', {'ova': 0x0043deb0}),
     'sh3!IsSternAspect': ('?IsSternAspect@@YA_NPAVCEarthCoords@@PAM0M@Z', '', '', {}),
     'sh3!KeyCmd::Update': ('?Update@KeyCmd@@UAEXXZ', '', '', {}),
     'sh3!LerpVector': ('?LerpVector@@YAXPAM00M@Z', '', '', {}),
     'sh3!MenuButton::Draw': ('?Draw@MenuButton@@UAEXPAX@Z', '', '', {}),
+    'sh3!MenuCheckBox::Draw': ('?Draw@MenuCheckBox@@UAEXPAX@Z', '', '', {}),
+    'sh3!MenuCmd::HandleCommand': ('?HandleCommand@MenuCmd@@QAEHHHH@Z', '', '', {}),
+    'sh3!MenuControl::Navigate': ('?Navigate@MenuControl@@QAEXXZ', '', '', {}),
+    'sh3!MenuEditBox::Draw': ('?Draw@MenuEditBox@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuGroup::IsMouseInside': ('?IsMouseInside@MenuGroup@@QAE_NXZ', '', '', {}),
     'sh3!MenuGroup::UpdateScroll': ('?UpdateScroll@MenuGroup@@QAEXM@Z', '', '', {}),
     'sh3!MenuHorizListBox::Action': ('?Action@MenuHorizListBox@@UAEXM@Z', '', '', {}),
     'sh3!MenuHorizListBox::Draw': ('?Draw@MenuHorizListBox@@UAEXPAX@Z', '', '', {}),
+    'sh3!MenuItem::Action': ('?Action@MenuItem@@UAEXM@Z', '', '', {}),
+    'sh3!MenuItem::DrawFrame': ('?DrawFrame@MenuItem@@UAEXPAXIHH@Z', '', '', {}),
     'sh3!MenuItem::GetAbsPos': ('?GetAbsPos@MenuItem@@UAEXPAM0@Z', '', '', {}),
+    'sh3!MenuItem::HitTest': ('?HitTest@MenuItem@@UAE_NPAMMMM_N@Z', '', '', {}),
     'sh3!MenuItem::MoveTo': ('?MoveTo@MenuItem@@UAEXMMMMM@Z', '', '', {}),
+    'sh3!MenuItem::SetAnimation': ('?SetAnimation@MenuItem@@QAEXHPAUsKeyController@@M@Z', '', '', {}),
+    'sh3!MenuItem::SetFocus': ('?SetFocus@MenuItem@@SAXPAV1@_N@Z', '', '', {'imp_data': {'Kernel.dll!?Input@sInput@@2PAU1@A': 0x3e5a0000}}),
     'sh3!MenuItem::SetParent': ('?SetParent@MenuItem@@UAE_NPAV1@_N@Z', '', '', {}),
     'sh3!MenuItem::Show': ('?Show@MenuItem@@UAEX_NM0@Z', '', '', {}),
     'sh3!MenuLabel::GetTipAlpha': ('?GetTipAlpha@MenuLabel@@QAEMXZ', '', '', {}),
@@ -241,9 +357,11 @@ EMU_SPECS = {
     'sh3!MenuStaticBmp::Action': ('?Action@MenuStaticBmp@@UAEXM@Z', '', '', {}),
     'sh3!MenuStaticBmp::Draw': ('?Draw@MenuStaticBmp@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuTimerController::Action': ('?Action@MenuTimerController@@UAEXM@Z', '', '', {}),
+    'sh3!MisCmd::AnnounceWeather': ('?AnnounceWeather@MisCmd@@QAEXHMHHHH@Z', '', '', {}),
     'sh3!MisCmd::CheckSpeed': ('?CheckSpeed@MisCmd@@QAEXXZ', '', '', {}),
     'sh3!MisCmd::CheckWeather': ('?CheckWeather@MisCmd@@QAEXXZ', '', '', {}),
     'sh3!MisCmd::FindNearestContact': ('?FindNearestContact@MisCmd@@QAEPAUsUnitContact@@IP6A_NH@Z@Z', '', '', {}),
+    'sh3!MisCmd::ReportContact': ('?ReportContact@MisCmd@@QAEXPAUsUnitContact@@HHH_N1@Z', '', '', {}),
     'sh3!OrdersQueue::PeekOrder': ('?PeekOrder@OrdersQueue@@SA_NPADPAXPAH22@Z', '', '', {}),
     'sh3!OrdersQueue::PopOrder': ('?PopOrder@OrdersQueue@@SAHHPAH@Z', '', '', {}),
     'sh3!PickCrewHead': ('?PickCrewHead@@YAX_NUSHeadSet@@PAUSHeadPool@@PAH333PA_N33@Z', '', '', {'ova': 0x0041eb40}),
@@ -254,6 +372,15 @@ EMU_SPECS = {
     'sh3!RayBoxDistance': ('?RayBoxDistance@@YAMPAM00@Z', '', '', {}),
     'sh3!RelativeBearing': ('?RelativeBearing@@YAMPAVCEarthCoords@@M0@Z', '', '', {}),
     'sh3!ReloadCareerState': ('?ReloadCareerState@@YAXXZ', '', '', {}),
+    'sh3!ResetCampaignState': ('?ResetCampaignState@@YAXXZ', '', '', {}),
+    'sh3!SH3Commands::Action': ('?Action@SH3Commands@@UAEXM@Z', '', '', {}),
+    'sh3!SWaypointPattern::Load': ('?Load@SWaypointPattern@@QAEXPBD@Z', '', '', {}),
+    'sh3!SeaFFT': ('?SeaFFT@@YAXHPAUSeaComplex@@@Z', 'i:2:16,p', '', {'statics': SEA_STATICS}),
+    'sh3!SeaFFTInv': ('?SeaFFTInv@@YAXHPAUSeaComplex@@@Z', 'i:2:16,p', '', {'statics': SEA_STATICS}),
+    'sh3!SeaFFTInv_SSE': ('?SeaFFTInv_SSE@@YAXHPAUSeaComplex@@@Z', 'k:16,k:0x3e000000', '', {'statics': SEA_STATICS}),
+    'sh3!SeaFFT_SSE': ('?SeaFFT_SSE@@YAXHPAUSeaComplex@@@Z', 'k:16,k:0x3e000000', '', {'statics': SEA_STATICS}),
+    'sh3!SelectAttack': ('?SelectAttackTarget@CTargetTask@@QAEXXZ', '', '', {'ova': 0x4c4490, 'follow': [(None, '?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z')], 'reach': ['?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z'], 'new_reads': ['?g_pSubWeapon@@3PAUCSubTargeting@@A'], **dict(CREW_ON_PLAYER, sets=CREW_ON_PLAYER['sets'] + [(0x554694, '?g_pContactList@@3PAUsUnitContact@@A', 0x3e580000)])}),
+    'sh3!SelectInSights': ('?SelectTargetInSights@CGunCrewTask@@QAEXXZ', '', '', {'ova': 0x4c2ab0, 'follow': [(None, '?SelectInSights@@YAXPAVCGunCrewTask@@PAVCCrewAI@@PAVunit_Ship@@@Z')], 'reach': ['?SelectInSights@@YAXPAVCGunCrewTask@@PAVCCrewAI@@PAVunit_Ship@@@Z'], **CREW_ON_PLAYER}),
     'sh3!Selection_GetWorldPos': ('?Selection_GetWorldPos@@YA_NPAVCEarthCoords@@@Z', '', '', {}),
     'sh3!SoundCmd::ExecuteCmd': ('?ExecuteCmd@SoundCmd@@QAEHHM@Z', '', '', {}),
     'sh3!SplitDegrees': ('?SplitDegrees@@YAXMPAH00@Z', '', '', {}),
@@ -262,9 +389,14 @@ EMU_SPECS = {
     'sh3!SubCmd::FireTorpedo': ('?FireTorpedo@SubCmd@@QAE_NXZ', '', '', {}),
     'sh3!SubCmd::GetRouteInfo': ('?GetRouteInfo@SubCmd@@QAE_NPAUsUnitContact@@PAN1@Z', '', '', {'ova': 0x005115c0}),
     'sh3!SubCmd::ReportDepthUnderKeel': ('?ReportDepthUnderKeel@SubCmd@@QAEMXZ', '', '', {}),
+    'sh3!SubCmd::ReportRangeToCourseEnd': ('?ReportRangeToCourseEnd@SubCmd@@QAEXXZ', '', '', {}),
+    'sh3!SubCmd::ReportTargetRange': ('?ReportTargetRange@SubCmd@@QAEX_N0@Z', '', '', {}),
+    'sh3!SubCmd::ReportTimeToCourseEnd': ('?ReportTimeToCourseEnd@SubCmd@@QAEXXZ', '', '', {}),
     'sh3!SubCmd::ReportTimeToTurn': ('?ReportTimeToTurn@SubCmd@@QAEXXZ', '', '', {}),
+    'sh3!SubCmd::SelectTubes': ('?SelectTubes@SubCmd@@QAEX_NH@Z', '', '', {}),
     'sh3!SubCmd::Update': ('?Update@SubCmd@@UAEXXZ', '', '', {}),
     'sh3!TransformPoint': ('?TransformPoint@@YAXPAMPAUTransform3D@@0@Z', '', '', {}),
+    'sh3!UpdateCareerRank': ('?UpdateCareerRank@@YAXXZ', '', '', {}),
     'sh3!UpdateMenuTooltip': ('?UpdateMenuTooltip@@YAXMPAVMenuControl@@MM@Z', '', '', {}),
     'sh3!UpdatePortDate': ('?UpdatePortDate@@YAXXZ', '', '', {}),
     'sh3!VecAdd': ('?VecAdd@@YAXPAM00@Z', '', '', {}),
@@ -298,12 +430,17 @@ def build(exe_path):
 
 # Our objects whose functions run for real on our side (they are not in 1.4b): the modernization's hooks
 # (Modernization.obj: with the module unconfigured, as the zero statics of the image say, each returns its vanilla
-# argument or does nothing) and the community patches' hook TUs (every option 0: the vanilla value).  Stubbing them
+# argument or does nothing), the community patches' hook TUs (every option 0: the vanilla value) and the state
+# dump's command log (StateDump.obj: CmdLogOn() is false with the log unconfigured).  Stubbing them
 # instead would give a generated return value and shift every later callee's generated return value.
-OWN_OBJECTS = re.compile(r'^(Modernization|ModCalc|CP\w+|CommunityPatches)\.obj$', re.I)
+OWN_OBJECTS = re.compile(r'^(Modernization|ModCalc|CP\w+|CommunityPatches|StateDump)\.obj$', re.I)
 
 # callee names of the original's reports that are the same function under our (renamed) name
 CALLEE_ALIASES = {
+    # renamed in our source after the reports were written (the same original address in our FUNCTION annotation)
+    '?ReportTarget@CGunTargeting@@QAEXXZ': '?ReportTarget@CSonarStation@@QAEXXZ',     # 0x4bbf30
+    '?SetTubesSpeed@CTDC@@QAEX_NH@Z': '?SetTubeDoors@CTDC@@QAEX_NH@Z',              # 0x4b6d90
+    'code:0x0051760c': '_atexit',       # the original's CRT atexit (unnamed; push [esp+4]; call _onexit; ...)
     '?SetTextIDEx@MenuText@@UAEXHPAVMenuFont@@H@Z': '?SetTextIDEx@MenuText@@UAEXHPAVCFont@@H@Z',
     '?SetSlotText@CPageTorpedo@@QAEXPAVMenuStatBmpArray@@HHH_N11PAUCTorpSlotInfo@@@Z':
         '?SetSlotText@CPageTorpedo@@QAEXPAVMenuStatBmpArray@@HHH_N11PAVamun_Torpedo@@@Z',
@@ -353,6 +490,326 @@ def install_leaf_imports(pair):
             emucheck.SILENT.add(k)
             out.append(k)
     return out
+
+
+def _abs_operands(ins, side):
+    """The image addresses an instruction names: immediates and memory displacements inside the side's image."""
+    from capstone import x86 as CX
+    out = []
+    for op in ins.operands:
+        v = None
+        if op.type == CX.X86_OP_IMM:
+            v = op.imm & 0xffffffff
+        elif op.type == CX.X86_OP_MEM and op.mem.base == 0:
+            v = op.mem.disp & 0xffffffff
+        if v is not None and side.in_image(v) and ins.mnemonic not in ('call', 'jmp') and \
+                not ins.mnemonic.startswith('j'):
+            out.append(v)
+    return out
+
+
+def _refs_span(pair, lo, hi, dlo, dhi):
+    """(first, last) address of our instructions in lo..hi that name an address in dlo..dhi."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    hits = [i.address for i in md.disasm(pair.new.pe.read(lo, hi - lo) or b'', lo)
+            if any(dlo <= v < dhi for v in _abs_operands(i, pair.new))]
+    return (min(hits), max(hits)) if hits else (0, -1)
+
+
+def _shape(ins):
+    return ins.mnemonic + ' ' + re.sub(r'0x[0-9a-f]+', 'N', ins.op_str)
+
+
+def align_statics(pair, f):
+    """Name the original's unnamed statics and code addresses (function-local statics, their guard bits, the
+    atexit destructor thunks, unnamed tables) after ours: the two functions' instruction streams are aligned
+    (difflib on the instruction shapes, numbers left out) and every image address the original's instruction
+    uses that does not translate to the address ours uses at the same place is given our name (or a common
+    st_<original address> when ours is unnamed too).  Only exact instruction matches pair; returns the count."""
+    import capstone
+    import difflib
+    done = pair.__dict__.setdefault('_aligned', set())
+    if f[0] in done:
+        return 0
+    done.add(f[0])
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    io = list(md.disasm(pair.orig.pe.read(f[0], f[1] - f[0]) or b'', f[0]))
+    inn = list(md.disasm(pair.new.pe.read(f[2], f[3] - f[2]) or b'', f[2]))
+    sm = difflib.SequenceMatcher(None, [_shape(i) for i in io], [_shape(i) for i in inn], autojunk=False)
+    sv = set(pair.enabled_vars).union(*pair.switch_vars.values()) if pair.switch_vars else set(pair.enabled_vars)
+    n = 0
+    for a, b, size in sm.get_matching_blocks():
+        for k in range(size):
+            vo, vn = _abs_operands(io[a + k], pair.orig), _abs_operands(inn[b + k], pair.new)
+            if len(vo) != len(vn):
+                continue
+            for x, y in zip(vo, vn):
+                if pair.t.orig_to_new(x) == y or y in sv or any(lo <= y < hi for lo, hi in pair.new_only):
+                    continue        # (our switch variables and our additions have no counterpart)
+                # our name when it names y alone; else a common st_<original address> (an ambiguous name such as
+                # a TU's _$E2, which the original's reports also infer, translated to another TU's)
+                names = [nm for nm in sorted(pair.new.pe.names.get(y) or ()) if pair.new.by_name.get(nm) == y]
+                name = names[0] if names else 'st_%08x' % x
+                if not names:
+                    pair.new.pe.names[y] = {name}
+                    pair.new.pe._sorted = None
+                    pair.new.by_name[name] = y
+                pair.orig.pe.names[x] = {name}         # (replaces a misleading inferred name)
+                pair.orig.pe._sorted = None
+                pair.orig.by_name[name] = x
+                n += 1
+    return n
+
+
+_SITE_POPS = {}
+
+
+def _call_pop(side, ins):
+    """Callee-pop bytes of a direct call / an import call (0 when unknown)."""
+    op = ins.op_str
+    if op.startswith('0x'):
+        t = int(op, 16)
+        if side.in_image(t):
+            b = side.pe.read(t, 6) or b''
+            if len(b) == 6 and b[:2] == b'\xff\x25':        # an import thunk
+                key = side.pe.iat.get(struct.unpack('<I', b[2:])[0])
+                return (emucheck.import_pop(key) or 0) if key else 0
+            return side.callee_pop(t) or 0
+        return 0
+    m = re.fullmatch(r'dword ptr \[(0x[0-9a-f]+)\]', op)
+    if m:
+        key = side.pe.iat.get(int(m.group(1), 16))
+        if key:
+            if key.lower().startswith('msvcr'):
+                return 0
+            return emucheck.import_pop(key) or 0
+    return None                         # indirect
+
+
+_SAVED = ('ebx', 'esi', 'edi', 'ebp')
+
+
+def _prologue_level(side, start, md):
+    """esp between statements relative to the entry: the prologue's register saves (push ebx / esi / edi / ebp, push
+    ecx as a local slot) and local allocation (sub esp, N), with the register moves VC interleaves; and the set of
+    registers it saves (a frame pointer's push ebp included: it is popped at the end like a saved register)."""
+    esp, regs = 0, set()
+    for i in md.disasm(side.pe.read(start, 64) or b'', start):
+        mn, op = i.mnemonic, i.op_str
+        if mn == 'push' and op in _SAVED + ('ecx',):
+            esp -= 4
+            regs.add(op)
+        elif mn == 'sub' and op.startswith('esp, '):
+            try:
+                esp -= int(op[5:], 0)
+            except ValueError:
+                break
+        elif (mn == 'mov' and op == 'ebp, esp') or (mn == 'and' and op.startswith('esp, ')):
+            pass                            # (a frame pointer, the stack aligned: the levels stay relative)
+        elif mn == 'mov' and re.fullmatch(r'e(?:[a-d]x|[sd]i|bp), (?:e(?:[a-d]x|[sd]i|bp)|dword ptr \[e[sb]p \+ 0x[0-9a-f]+\])', op):
+            pass                            # (mov esi, ecx / mov eax, [esp + N] between the saves)
+        else:
+            break
+    return esp, regs - {'ecx'}
+
+
+def _body_level(side, start, md):
+    """esp between statements relative to the entry, from the function's first epilogue (pops and add esp, N
+    before its ret: the saved registers and the locals); None for a frame-pointer epilogue (mov esp, ebp)."""
+    ins = []
+    for i in md.disasm(side.pe.read(start, 0x8000) or b'', start):
+        ins.append(i)
+        if i.mnemonic == 'ret' or i.mnemonic == 'int3':
+            break
+    if not ins or ins[-1].mnemonic != 'ret':
+        return None, set()
+    # (the epilogue proper starts at the last branch target: pops before it belong to one path, the late saves;
+    # an add esp, N right after a call is that call's argument cleanup)
+    targets = set()
+    for i in md.disasm(side.pe.read(start, 0x8000) or b'', start):
+        if i.mnemonic == 'int3':
+            break
+        if i.mnemonic.startswith('j') and i.op_str.startswith('0x'):
+            targets.add(int(i.op_str, 16))
+    n, regs = 0, set()
+    body = ins[:-1]
+    for k, i in reversed(list(enumerate(body))):
+        if i.mnemonic == 'add' and i.op_str.startswith('esp, ') and k and body[k - 1].mnemonic == 'call':
+            break
+        if i.mnemonic == 'pop':
+            n += 4
+            regs.add(i.op_str)
+        elif i.mnemonic == 'add' and i.op_str.startswith('esp, '):
+            try:
+                n += int(i.op_str[5:], 0)
+            except ValueError:
+                return None, set()
+        elif i.mnemonic == 'mov' and i.op_str == 'esp, ebp' or i.mnemonic == 'leave':
+            return None, set()
+        else:
+            break
+        if i.address in targets:
+            break
+    return -n, regs
+
+
+def _caller_cleans(side, md, at, nbytes):
+    """An `add esp, N` after a call that removes its argument bytes (N >= them + the bytes pushed since), before
+    a branch: a cdecl call (through a register or a pointer) whose arguments the caller removes, possibly after
+    further cdecl calls (VC merges the cleanup of consecutive sprintf calls)."""
+    pushed = 0
+    for k, i in enumerate(md.disasm(side.pe.read(at, 96) or b'', at)):
+        if k > 24:
+            break
+        if i.mnemonic == 'add' and i.op_str.startswith('esp, '):
+            try:
+                return int(i.op_str[5:], 0) >= nbytes + pushed
+            except ValueError:
+                return False
+        if i.mnemonic == 'push':
+            pushed += 4
+        elif i.mnemonic == 'pop' or i.mnemonic == 'ret' or i.mnemonic.startswith('j') or \
+                (i.mnemonic == 'sub' and i.op_str.startswith('esp, ')):
+            return False
+        elif i.mnemonic == 'call':
+            p_ = _call_pop(side, i)
+            if p_:                          # (a callee that pops: its pushes are gone)
+                pushed -= p_
+    return False
+
+
+def indirect_pop(side, ret_addr):
+    """Callee-pop bytes of an indirect call (a virtual method, a function pointer) whose target is a generated
+    address, from the call site (emucheck.INDIRECT_POP; emucheck alone assumes 0, which leaves a thiscall
+    method's arguments on the stack and sends the caller's epilogue to a generated address).  The caller is
+    walked from its entry tracking esp (push / pop, sub / add esp, the callees' own pops, branch targets taking
+    the esp of their jump): MSVC keeps esp at one level between statements, so the call's arguments are the
+    bytes below that level (the level after the prologue); a caller `add esp, N` right after the call means the
+    caller cleans up (0).  None when the call site is not found."""
+    key = (side.label, ret_addr)
+    if key in _SITE_POPS:
+        return _SITE_POPS[key]
+    import capstone
+    pop = None
+    names, d = side.pe.containing(ret_addr)
+    start = ret_addr - d
+    if names and side.pe.is_code(start) and d < 0x8000:
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        ins = list(md.disasm(side.pe.read(start, d + 16) or b'', start))
+        esp, at = 0, {}
+        base, epi = _prologue_level(side, start, md)
+        lazy = []
+        # registers saved late: popped somewhere in the function but not saved by its prologue
+        late = set()
+        whole = list(md.disasm(side.pe.read(start, 0x8000) or b'', start))
+        for k2, i2 in enumerate(whole):
+            if i2.mnemonic == 'int3' and k2 and whole[k2 - 1].mnemonic == 'ret':
+                break
+            if i2.mnemonic == 'pop' and i2.op_str in _SAVED:
+                late.add(i2.op_str)
+        late -= epi
+        for k, i in enumerate(ins):
+            if i.address in at:                 # (a branch target: the state of its first jump)
+                esp, base, lazy = at[i.address][0], at[i.address][1], list(at[i.address][2])
+            if i.address + i.size == ret_addr and i.mnemonic == 'call':
+                if base is not None and base - esp >= 0:
+                    pop = 0 if _caller_cleans(side, md, ret_addr, base - esp) else base - esp
+                break
+            mn, op = i.mnemonic, i.op_str
+            nx = ins[k + 1] if k + 1 < len(ins) else None
+            if mn == 'push' and base is not None and op in _SAVED and op not in epi and op not in lazy and (
+                    op in late or (nx is not None and nx.mnemonic in ('mov', 'lea', 'xor') and
+                                   nx.op_str.startswith(op + ','))):
+                base -= 4                       # a callee-saved register saved late (VC: push edi; mov edi, ..)
+                lazy.append(op)
+                esp -= 4
+            elif mn == 'pop' and op in lazy:
+                lazy.remove(op)
+                base += 4
+                esp += 4
+            elif mn == 'push':
+                esp -= 4
+            elif mn == 'pop':
+                esp += 4
+            elif mn in ('sub', 'add') and op.startswith('esp, '):
+                try:
+                    v = int(op[5:], 0)
+                    esp += -v if mn == 'sub' else v
+                except ValueError:
+                    pass
+            elif mn == 'call':
+                p_ = _call_pop(side, i)
+                if p_ is None:
+                    p_ = base - esp if base is not None and base > esp else 0
+                    if p_ and _caller_cleans(side, md, i.address + i.size, p_):
+                        p_ = 0
+                esp += p_
+            elif mn.startswith('j') and op.startswith('0x'):
+                at.setdefault(int(op, 16), (esp, base, tuple(lazy)))
+            elif mn == 'ret':
+                pass                            # (the next instruction is a branch target, or dead)
+    _SITE_POPS[key] = pop
+    return pop
+
+
+emucheck.INDIRECT_POP = indirect_pop
+
+
+_DECL = re.compile(r'^[A-Za-z_][^;/(]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])*\s*(?:=[^;]*)?;\s*//\s*(0x[0-9a-fA-F]{6})\b')
+
+
+def source_statics(pair):
+    """Name the original's statics its reports leave unnamed from our source's address comments: a global
+    definition `T name[..] = ..;   // 0x53d224` gives the original's 0x53d224 our ?name@@3.. symbol (only where
+    the name is unique in our map and the original's address is data without a name of its own).  Without it a
+    read of such a static translates from the nearest named neighbour, which is off by our layout's alignment.
+    Returns the count."""
+    if getattr(pair, '_source_statics', None) is not None:
+        return pair._source_statics
+    globs = {}
+    for nm in pair.new.by_name:
+        m = re.match(r'\?(\w+)@@3', nm)
+        if m:
+            globs.setdefault(m.group(1), []).append(nm)
+    n = 0
+    root = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src')
+    for dp, _, fs in os.walk(root):
+        for fn in fs:
+            if not fn.endswith('.cpp'):
+                continue
+            for line in open(os.path.join(dp, fn), encoding='latin-1'):
+                m = _DECL.match(line)
+                if not m or len(globs.get(m.group(1), ())) != 1:
+                    continue
+                va = int(m.group(2), 16)
+                nm = globs[m.group(1)][0]
+                if not pair.orig.in_image(va) or pair.orig.pe.is_code(va) or pair.orig.pe.names.get(va):
+                    continue
+                pair.orig.pe.names[va] = {nm}
+                pair.orig.pe._sorted = None
+                pair.orig.by_name[nm] = va
+                n += 1
+    pair._source_statics = n
+    return n
+
+
+def own_data(pair):
+    """Our objects' data (OWN_OBJECTS' statics, the option struct g_cp): [(lo, hi)].  Their reads by our side have
+    no counterpart in 1.4b (an option, the command log's counters) and are not compared."""
+    if getattr(pair, '_own_data', None) is None:
+        syms = []
+        for line in open(pair.map_path, errors='replace'):
+            m = re.match(r'\s*000[2-9]:[0-9a-f]+\s+(\S+)\s+([0-9a-f]{8})\s+(?:\S+:)?(\S+)\s*$', line)
+            if m:
+                syms.append((int(m.group(2), 16), bool(OWN_OBJECTS.match(m.group(3)))))
+        syms.sort()
+        # (up to the next symbol of the map)
+        pair._own_data = [(va, syms[i + 1][0] if i + 1 < len(syms) else va + 4)
+                          for i, (va, own) in enumerate(syms) if own]
+    return pair._own_data
 
 
 def own_ranges(pair):
@@ -436,21 +893,30 @@ def normalize(pair, ra, rb, opts, base):
     # a stored vtable pointer: the same table when its first slots are the same functions (the original's
     # vftables are unnamed, so emucheck cannot translate the pointer by name)
     for a in sorted({k & ~3 for k in ra['writes'] if isinstance(k, int)}):
-        if not all(a + i in ra['writes'] and a + i in rb['writes'] for i in range(4)):
+        b = pair.t.orig_to_new(a) if pair.orig.in_image(a) else a     # (a static of the image: our address)
+        if b is None or not all(a + i in ra['writes'] and b + i in rb['writes'] for i in range(4)):
             continue
         xa = struct.unpack('<I', bytes(ra['writes'][a + i] for i in range(4)))[0]
-        xb = struct.unpack('<I', bytes(rb['writes'][a + i] for i in range(4)))[0]
-        if xa != xb and pair.orig.in_image(xa) and pair.new.in_image(xb) and _same_table(pair, xa, xb):
+        xb = struct.unpack('<I', bytes(rb['writes'][b + i] for i in range(4)))[0]
+        # (a vtable, or a code pointer such as a function pointer variable)
+        if xa != xb and pair.orig.in_image(xa) and pair.new.in_image(xb) and (
+                _same_table(pair, xa, xb) or (pair.orig.pe.is_code(xa) and pair.t.orig_to_new(xa) == xb)):
             for i in range(4):
-                ra['writes'][a + i] = rb['writes'][a + i]
+                ra['writes'][a + i] = rb['writes'][b + i]
     # string arguments: a literal our linker pooled elsewhere (the same text) is the same argument
+    # (in the counted arguments and in the stack window emucheck compares for a callee of unknown argument count)
     for x, y in zip(ra['calls'], rb['calls']):
-        for j in range(min(len(x['args']), len(y['args']))):
-            u, w = x['args'][j], y['args'][j]
-            if u != w:
+        xs = [v for v in (x['args'], x.get('stack')) if v is not None]
+        ys = [v for v in (y['args'], y.get('stack')) if v is not None]
+        for j in range(max(len(v) for v in xs + ys)):
+            u = next((v[j] for v in xs if j < len(v)), None)
+            w = next((v[j] for v in ys if j < len(v)), None)
+            if u is not None and w is not None and u != w:
                 su, sw = _cstr(pair.orig, u), _cstr(pair.new, w)
                 if su is not None and su == sw:
-                    x['args'][j] = y['args'][j] = 0x57520000 + j     # (a value outside both images)
+                    for v in xs + ys:
+                        if j < len(v):
+                            v[j] = 0x57520000 + j     # (a value outside both images)
     # a member block moved by our layout (SH3B-35 and the like): 'shift': [(lo, hi, delta)] relative to `base`
     for lo, hi, d in opts.get('shift', ()):
         a0, a1 = base + lo + d, base + hi + d
@@ -459,6 +925,10 @@ def normalize(pair, ra, rb, opts, base):
             return a - d if a0 <= a < a1 else a
         rb['writes'] = {mv(a): v for a, v in rb['writes'].items()}
         rb['reads'] = {(mv(k[0]),) + tuple(k[1:]): v for k, v in rb['reads'].items()}
+        for y in rb['calls']:              # (a member of the block as a callee's this / argument)
+            if 'ecx' in y:
+                y['ecx'] = mv(y['ecx'])
+            y['args'] = [mv(v) for v in y['args']]
 
 
 def mirror(seed, case, ov, base, shifts):
@@ -489,7 +959,18 @@ def differential(pair, fid, spec, ncases, seed):
     if ova is None:
         return False, 'no original address for %s' % sym
     f = pair.func(ova, sym)
+    source_statics(pair)
+    for va, nm in opts.get('statics', ()):     # 'statics': [(original address, our symbol)] the reports leave unnamed
+        y = pair.new.by_name[nm]
+        pair.orig.pe.names[va] = {nm}
+        pair.orig.pe._sorted = None
+        pair.orig.by_name[nm] = va
+    align_statics(pair, f)
     pair.opts['fpcw'] = opts.get('fpcw', 0x027f)
+    pair.opts['max_insns'] = opts.get('insns', 50000)
+    global GUARD_US
+    guard = GUARD_US
+    GUARD_US = max(guard, opts.get('insns', 0) * 40)      # (about 25 k instructions a second under the hooks)
     pair.opts['pops'] = dict(opts.get('pops', {}))
     pair.follow([(o, s) for o, s in opts.get('follow', ())])
     for r in own_ranges(pair):
@@ -501,6 +982,52 @@ def differential(pair, fid, spec, ncases, seed):
     sv = set(pair.enabled_vars).union(*pair.switch_vars.values()) if pair.switch_vars else set(pair.enabled_vars)
     res = {'equal': 0, 'different': 0, 'fault': 0, 'timeout': 0, 'stopped': 0}
     examples = []
+    # 'reach': our functions (followed, the code under test inside a caller's differential) that must run in at
+    # least one case (a read by their code), so that the comparison covers them
+    reach_rng = [(pair.new.by_name[n], pair.new.extent(pair.new.by_name[n])) for n in opts.get('reach', ())]
+    reached = 0
+    base_new = pair.base_new
+    base_orig = pair.orig.image_bytes
+    if opts.get('sets'):
+        # 'sets': [(original address, our symbol, value)] a static's initial value on both sides (a pointer into
+        # generated memory where the image has 0, so the code behind the null test runs)
+        bo, bn = bytearray(base_orig), bytearray(base_new)
+        for e in opts['sets']:          # (va, name, value) or (va, name, value, offset); value int or bytes
+            va, nm, v = e[:3]
+            off = e[3] if len(e) > 3 else 0
+            b = v if isinstance(v, bytes) else struct.pack('<I', v & 0xffffffff)
+            bo[va + off - pair.orig.lo:va + off - pair.orig.lo + len(b)] = b
+            y = pair.new.by_name[nm] + off
+            bn[y - pair.new.lo:y - pair.new.lo + len(b)] = b
+        pair.orig.image_bytes, base_new_set = bytes(bo), bytes(bn)
+        pair.base_new = base_new_set
+    # 'imp_data': {kernel.dll!name: value} an imported variable's value (0 in the emulator: e.g. sInput::Input,
+    # which the original dereferences unchecked and our null-checking code would skip)
+    # 'intrinsics': {callee: x86 code} a callee run as the given code on both sides (e.g. one that fills an out
+    # parameter the function reads afterwards: a stub leaves it as the stack's leftovers, which differ by frame)
+    saved_intr = dict(emucheck.INTRINSICS)
+    # 'ret_of': {callee: eax} a stub's return value (e.g. a menu string: a generated pointer would make sprintf
+    # format generated bytes)
+    saved_ret = dict(emucheck.RET_OF)
+    emucheck.RET_OF.update(opts.get('ret_of', {}))
+    for k, v in opts.get('intrinsics', {}).items():
+        emucheck.INTRINSICS[k] = bytes.fromhex(v)
+    emucheck.IMP_DATA.clear()
+    for k, v in opts.get('imp_data', {}).items():
+        emucheck.IMP_DATA[k] = struct.pack('<I', v)
+    if opts.get('cp'):
+        # 'cp': the 1.4b values of the community patch options the function reads (g_cp is filled from the
+        # option table's vanilla column at start-up; in the image it is 0): in the order of the function's g_cp
+        # operands
+        lo = pair.new.by_name['?g_cp@@3UCommunityPatchOptions@@A']
+        ops = []
+        for va in pair.mem_operands(sym, 0x1000):
+            if lo <= va < lo + 0x4000 and va not in ops:
+                ops.append(va)
+        buf = bytearray(pair.base_new)
+        for va, v in zip(ops, opts['cp']):
+            buf[va - pair.new.lo:va - pair.new.lo + 4] = struct.pack('<I', v & 0xffffffff)
+        pair.base_new = bytes(buf)
     for i, (regs, a, ov) in enumerate(cases):
         base = regs['ecx'] if opts.get('base', 'ecx') == 'ecx' else a[opts['base']]
         WALL_HITS[0] = 0
@@ -510,9 +1037,40 @@ def differential(pair, fid, spec, ncases, seed):
         if WALL_HITS[0]:
             res['stopped'] += 1
             continue
+        if reach_rng and any(lo <= pc < hi for pc in (rb.get('read_pcs') or {}).values() for lo, hi in reach_rng):
+            reached += 1
         for r_, side in ((ra, pair.orig), (rb, pair.new)):
+            keep = {a: v for a, v in r_['writes'].items() if isinstance(a, int) and side.in_image(a)}
             pair._drop_noop_writes(r_, side)
-        for k in [k for k in rb['reads'] if k[0] in sv]:
+            # a dword of the image's data with a byte changed stays whole (a code pointer's unchanged high bytes
+            # would be dropped on one side only: the two images' initial values differ)
+            for a, v in keep.items():
+                if any((a & ~3) + i in r_['writes'] for i in range(4)):
+                    r_['writes'][a] = v
+        od = own_data(pair)
+        # 'new_data': [(k, size)] our bookkeeping statics (written whatever the switches, read only with a fix on): their
+        # writes, and the new-only reads of the statement that fills them, are not compared
+        for k_op, size in opts.get('new_data', ()):        # (the k-th absolute operand of ours, its size: a
+            y = pair.mem_operands(sym, 0x1000)[k_op]       # TU-static the map does not list)
+            ext = y + size
+            for a in [a for a in rb['writes'] if isinstance(a, int) and y <= a < ext]:
+                del rb['writes'][a]
+            lo_pc, hi_pc = _refs_span(pair, f[2], f[3], y, ext)
+            pcs = rb.get('read_pcs') or {}
+            lo_pc -= 0x18                   # (with the loads of the statement's first value)
+            seen = {(pair.t.orig_to_new(q[0]) if isinstance(q[0], int) and pair.orig.in_image(q[0]) else q[0])
+                    for q in ra['reads']}
+            for k in [k for k in rb['reads'] if k[0] not in seen and lo_pc <= pcs.get(k, -1) <= hi_pc]:
+                del rb['reads'][k]
+        # 'new_reads': statics our code loads earlier than the original (codegen: a load hoisted above a test),
+        # so it reads them in cases where the original returns first; a read only, not compared
+        for nm in opts.get('new_reads', ()):
+            y = pair.new.by_name[nm]
+            for k in [k for k in rb['reads'] if k[0] == y and k not in ra['reads'] and
+                      not any(pair.t.orig_to_new(q[0]) == y for q in ra['reads'] if isinstance(q[0], int))]:
+                del rb['reads'][k]
+        for k in [k for k in rb['reads'] if k[0] in sv or
+                  (isinstance(k[0], int) and any(lo <= k[0] < hi for lo, hi in od))]:
             del rb['reads'][k]
         normalize(pair, ra, rb, opts, base)
         diffs, _ = emucheck.compare(pair.t, ra, rb, ret, opts.get('ftol', 0.0))
@@ -526,11 +1084,21 @@ def differential(pair, fid, spec, ncases, seed):
             res['fault'] += 1
         else:
             res['equal'] += 1
-    ok = res['different'] == 0 and res['equal'] > 0
+    GUARD_US = guard
+    pair.base_new = base_new
+    pair.orig.image_bytes = base_orig
+    emucheck.IMP_DATA.clear()
+    emucheck.INTRINSICS.clear()
+    emucheck.INTRINSICS.update(saved_intr)
+    emucheck.RET_OF.clear()
+    emucheck.RET_OF.update(saved_ret)
+    ok = res['different'] == 0 and res['equal'] > 0 and (not reach_rng or reached > 0)
     text = '%d cases: %d equal, %d both faulted, %d both timed out, %d different' % (
         len(cases), res['equal'], res['fault'], res['timeout'], res['different'])
     if res['stopped']:
         text += ', %d stopped by the guard' % res['stopped']
+    if reach_rng:
+        text += ', %s reached in %d' % ('/'.join(opts['reach']), reached)
     if examples:
         text += '\n       ' + '\n       '.join(examples)
     return ok, text
@@ -606,7 +1174,7 @@ def u32(v):
     return struct.pack('<I', v & 0xffffffff)
 
 
-def run_ours(pair, sym, args=(), ecx=0, ov=None, data=(), case=0):
+def run_ours(pair, sym, args=(), ecx=0, ov=None, data=(), case=0, regs=None):
     """Our function alone (no original), every [Stability] / option static 0 unless `data` sets it:
     data = [(address, bytes)] written into our image for this run."""
     nva = pair.new.by_name[sym]
@@ -618,7 +1186,7 @@ def run_ours(pair, sym, args=(), ecx=0, ov=None, data=(), case=0):
     pair.opts['fpcw'] = 0x027f
     pair.data = [(None, a, b) for a, b in data]
     try:
-        regs = dict(ZREGS, ecx=ecx)
+        regs = dict(ZREGS, ecx=ecx, **(regs or {}))
         args = list(args) + [0] * (12 - len(args))
         return pair.run_new(f, regs, args, ov or {}, case=case)
     finally:
@@ -890,6 +1458,46 @@ def _t_clamp_fatigue(pair, ncases, seed):
 
 
 OWN_TESTS.update({'sh3!MedalHpBonus': _t_medal_hp_bonus, 'sh3!ClampFatigue': _t_clamp_fatigue})
+
+
+def _t_can_attack_stab(pair, ncases, seed):
+    """MIS-77's CanAttackStab(u) (the fixes on) against 1.4b's CAttackTask::CanAttack (0x4c1480, this->m_pOwner
+    (+4) ->m_pHandler (+0x118) ->m_sub (+0x84) = u) on the same generated submarine (m_nRecs +0x324 = 1..6, the
+    record array +0x320, m_Motors.m_pPropDamage +0x37c, the rudders +0x2d4 / +0x2d8; every pointer valid): the
+    same answer.  Then the fix's own cases: m_nRecs 0 (1.4b: 1/0 -> NaN, every test false -> attack allowed) and a
+    record without a propeller damage pointer (1.4b reads through 0) both allow the attack without a fault."""
+    sym = '?CanAttackStab@@YA_NPAVunit_Submarine@@@Z'      # (a static function: VC passes u in edx)
+    this, owner, handler, u = OBJ(0), OBJ(1), OBJ(2), OBJ(3)
+    chain = {this + 4: u32(owner), owner + 0x118: u32(handler), handler + 0x84: u32(u)}
+    out = []
+    n = max(ncases, 24)
+    same, allowed = 0, 0
+    for i in range(n):
+        ov = dict(chain)
+        ov[u + 0x324] = u32(1 + i % 6)
+        ro = run_orig(pair, 0x4c1480, ecx=this, ov=ov, case=i)
+        rn = run_ours(pair, sym, ov=ov, case=i, regs={'edx': u})
+        if returned(ro) and returned(rn) and (ro['regs']['eax'] & 0xff) == (rn['regs']['eax'] & 0xff):
+            same += 1
+            allowed += ro['regs']['eax'] & 0xff
+    out.append(('%d generated submarines (1..6 propellers): CanAttackStab = 1.4b CanAttack in %d (attack allowed in '
+                '%d)' % (n, same, allowed), same == n and 0 < allowed < n))
+    ov = dict(chain)
+    ov[u + 0x324] = u32(0)
+    rn = run_ours(pair, sym, ov=ov, regs={'edx': u})
+    ro = run_orig(pair, 0x4c1480, ecx=this, ov=ov)
+    out.append(('m_nRecs 0: allowed (1.4b %s, al %d)' % (ro['outcome'], ro['regs']['eax'] & 0xff),
+                returned(rn) and rn['regs']['eax'] & 0xff == 1 and returned(ro) and ro['regs']['eax'] & 0xff == 1))
+    ov = dict(chain)
+    ov[u + 0x324] = u32(1)
+    ov[OBJ(4)] = u32(0)                                 # m_pPropDamage[0] = 0
+    ov[u + 0x37c] = u32(OBJ(4))
+    rn = run_ours(pair, sym, ov=ov, regs={'edx': u})
+    out.append(('a record without its propeller damage pointer: skipped, returns', returned(rn)))
+    return out
+
+
+OWN_TESTS.update({'sh3!CanAttackStab': _t_can_attack_stab})
 
 
 # ------------------------------------------------------------------ invariants
