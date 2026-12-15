@@ -571,3 +571,57 @@ def _ccc_trigger(pair, f):
 acase2('MisCmd::CheckClosestContacts', 'sh3exe', 0x005139f0, '?CheckClosestContacts@MisCmd@@QAEXXZ', 'void',
        'SH3A-32', _ccc_normal, _ccc_trigger,
        'trigger: a message the panel did not take clears no closest contact', pops={obj(3) + 0x800 + 16 * 7: 8})
+
+
+# --------------------------------------------------------------------------- StateMachineCtl: SMActionInst::PlayAnim (MIS-44)
+FIND_BY_ID_SMC = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+
+def _playanim(name):
+    """SMActionInst obj(0): vtable obj(1) (GetAnimCtl slot 28 answers obj(3), IsAnimating slot 23 answers 0),
+    m_pMachine +0x4c = obj(5) (vtable obj(6): GetClass slot 12 answers obj(7), GetNextStateIndex slot 9 answers 2),
+    m_pObj +0x50 = obj(2) (renderControllers +0xa0 = obj(9)); FindByID answers the wrapper obj(10) (m_szState
+    +0x90); the class obj(7) (vtable obj(8): GetStateData slot 11 answers 1); the control obj(3) (vtable obj(4):
+    Message slot 3); the name at obj(11)."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x4c: P(obj(5)) + P(obj(2)), obj(2) + 0xa0: P(obj(9)), obj(3): P(obj(4)),
+          obj(5): P(obj(6)), obj(7): P(obj(8)), obj(10): bytes(0x200), obj(11): name + b'\0'}
+    for v in (1, 4, 6, 8):
+        ov.update(fake_vtable(obj(v), 32))
+    return (regs(ecx=obj(0)), [obj(11), f32_(1.0), 0] + [0] * 9, ov,
+            {FIND_BY_ID_SMC: obj(10), slot(obj(1), 28): obj(3), slot(obj(1), 23): 0, slot(obj(6), 12): obj(7),
+             slot(obj(6), 9): 2, slot(obj(8), 11): 1})
+
+
+GET_TC = 'imp:utils.dll!?GetTimeCompr@@YAMW4E_TimeCompr@@@Z'
+
+
+def _pa_normal():
+    """GetTimeCompr runs as code answering 1.0 (fld1): TimeStopped is false on both sides."""
+    import emucheck
+    emucheck.INTRINSICS[GET_TC] = b'\xd9\xe8\xc3'
+    return [_playanim(b'Idle'), _playanim(b''), _playanim(b'b' * 63)]
+
+
+def _pa_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS[GET_TC] = b'\xd9\xe8\xc3'
+    try:
+        ro, r = run2(pair, f, _playanim(b'a' * 100))
+    finally:
+        emucheck.INTRINSICS.pop(GET_TC, None)
+    st = obj(10) + 0x90
+    return [('an animation name of 100 characters: 63 of them and the terminator in the 64-byte debug text, nothing '
+             'past it (1.4b: %d bytes past it; %s)' % (sum(1 for a in ro['writes'] if st + 64 <= a < st + 0x100),
+                                                        ro['outcome']),
+             returned(r) and written(r, st + 63, 1) == b'\0' and written(r, st, 63) == b'a' * 63 and
+             not any(st + 64 <= a < st + 0x100 for a in r['writes']) and
+             any(st + 64 <= a < st + 0x100 for a in ro['writes']))]
+
+
+acase2('SMActionInst::PlayAnim', 'statemachinectl', 0x10002ee0, '?PlayAnim@SMActionInst@@UAE_NPADM_N@Z', 'bool',
+       'MIS-44', _pa_normal, _pa_trigger,
+       'trigger: the wrapper\'s debug state text takes 63 characters at most',
+       pops={obj(4) + 0x800 + 16 * 3: 12, obj(8) + 0x800 + 16 * 11: 4},
+       own_reads=[(obj(11) + 63, obj(11) + 64)],     # (a 63-character name: ours stops at the limit, not at its NUL)
+       partial='CQueuedAnim\'s constructor (0x10002cf0: the queued name, the same copy): it stores the class vtable '
+               'address, which differs between 1.4b and our image, so off = 1.4b cannot compare it in the emulator')
