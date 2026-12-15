@@ -77,6 +77,8 @@ KNOWN = [
      'bookkeeping; our source paths differ)'),
     (r'read of iat kernel\.dll!(\?\?0Transform3D@@QAE@_N@Z|\?\?[01]sStdNameFinder@@|\?Get@sAutoPointer@@|\?\?0sVirtual@@QAE@XZ)',
      'the original reads the import slot of a Kernel function ours has inline (kernel_inlines)'),
+    (r'read of iat messagenet\.dll!(\?IsNil@SIDNet@|\?SetNil@SIDNet@|\?\?4SIDNet@)',
+     'the original reads the import slot of a MessageNet SIDNet member ours has inline (kernel_inlines)'),
     (r'call \d+ imp:kernel\.dll!\?EngAlloc@@YAPAXIPBDH@Z arg 2: ',
      'EngAlloc(size, file, line): the third argument is the allocation\'s source line (Kernel\'s allocation '
      'bookkeeping), which moves with every edit of our source'),
@@ -228,6 +230,22 @@ def kernel_inlines():
             if v in by_va and not k.is_code(v):
                 struct.pack_into('<I', code, i, emucheck.imp_target('kernel.dll!' + by_va[v]))
         out['imp:kernel.dll!' + name] = bytes(code)
+    # MessageNet's SIDNet members (IMessageNet.h: inline in our sh3.exe, imported by 1.4b): the original
+    # MessageNet.dll's bodies (no calls, no absolute addresses), up to the int3 padding
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    m = check_dll.PE(dll_recipes.RECIPES['messagenet']['original'])
+    mex = {n: va for n, (_, va) in m.exports.items()}
+    for name in ('?IsNil@SIDNet@MsgNet@@QAE_NXZ', '?SetNil@SIDNet@MsgNet@@QAEXXZ',
+                 '??4SIDNet@MsgNet@@QAEAAU01@ABU01@@Z'):
+        raw = m.read(mex[name], 0x40)
+        n = 0
+        for i in md.disasm(raw, mex[name]):
+            if i.mnemonic == 'int3':
+                break
+            assert i.mnemonic != 'call' and not re.search(r'0x1[0-9a-f]{7}\]', i.op_str), (name, i.op_str)
+            n = i.address + i.size - mex[name]
+        out['imp:messagenet.dll!' + name] = bytes(raw[:n])
     # Transform3D::Transform3D(bool init) = Kernel 0x100010b0: flag (+0x30) = false; if (init) Init(true, true)
     ctor = k.read(ex['??0Transform3D@@QAE@_N@Z'], 0x1a)
     assert ctor.hex() == '8a44240484c0c64130007409' '6a016a01e8db910000' '8bc1c20400', ctor.hex()
@@ -383,7 +401,8 @@ def _read_value_key_text(t, side, size, v):
     string constant such as "id_" = 0x005f6469 read as a dword) by its raw value, not as an image pointer: such a
     value falls inside sh3.exe's address range by chance and was translated as one (a real pointer that reads
     like this compares raw, which can only fail, never pass falsely: the two images differ)."""
-    if isinstance(v, int) and size == 4 and v >> 24 == 0 and all(32 <= (v >> s_) & 0xff < 127 for s_ in (0, 8, 16)):
+    if isinstance(v, int) and size == 4 and v >> 24 == 0 and not (side.in_image(v) and side.pe.is_code(v)) and \
+            not (t.orig.in_image(v) and t.orig.pe.is_code(v)) and not (t.new.in_image(v) and t.new.pe.is_code(v)) and all(32 <= (v >> s_) & 0xff < 127 for s_ in (0, 8, 16)):
         return ('text', v)
     return _read_value_key(t, side, size, v)
 
@@ -491,7 +510,7 @@ def own_helpers(pair, nva, c, depth=3):
             if any((emucheck.STAB_CALLS.search(n) and '@cp@@' not in n) or n in c.get('stub', ())
                    or n in c.get('intrinsics', {}) for n in names):
                 continue
-            if any(n in pair.new.lib_names for n in names):
+            if any(n in pair.new.lib_names for n in names) and not any(n.startswith('?Mod_') for n in names):   # (Modernization's hooks: run, their default config is vanilla)
                 continue
             out.append((None, sorted(names)[0]))
             if d + 1 < depth:
@@ -520,8 +539,20 @@ def orig_helpers(pair, ova, ours):
         ns = pair.orig.pe.names.get(t, set())
         if not pair.orig.pe.is_code(t) or not ns or ns & names or pair.orig.pe.thunk_import(t):
             continue
-        out.append((t, pair.orig.extent(t)))
+        end = pair.orig.extent(t)
+        if end - t > 0x80 or _has_loop(pair.orig, t, end):
+            continue        # (header inline bodies are small and straight: a bigger callee stays a stub)
+        out.append((t, end))
     return out
+
+
+def _has_loop(side, va, end):
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    for i in md.disasm(side.image_bytes[va - side.lo:end - side.lo], va):
+        if i.mnemonic.startswith('j') and i.op_str.startswith('0x') and int(i.op_str, 16) <= i.address:
+            return True
+    return False
 
 
 def site_pops(side, va):
@@ -556,7 +587,12 @@ def site_pops(side, va):
             if x.mnemonic in ('call', 'ret', 'jmp') or x.mnemonic.startswith('j'):
                 break
             if x.mnemonic == 'push':
-                n += 4
+                # (a register saved for later, not an argument: it is overwritten before the call)
+                r = x.op_str
+                saved = r in ('ebx', 'esi', 'edi', 'ebp') and any(
+                    y.op_str.split(',')[0].strip() == r and y.mnemonic not in ('cmp', 'test', 'push')
+                    for y in ins[j + 1:k])
+                n += 0 if saved else 4
             elif x.mnemonic == 'pop':
                 n -= 4
             elif x.mnemonic in ('sub', 'add') and x.op_str.startswith('esp, ') and \
@@ -619,7 +655,7 @@ def run_case(pair, c):
     pops.sites = {}
     for side, vas in ((pair.orig, [f[0]] + [lo for lo, _ in emucheck.FOLLOW_RANGES.get(pair.orig.label, ())]),
                       (pair.new, [f[2]] + [lo for lo, _ in emucheck.FOLLOW_RANGES.get(pair.new.label, ())])):
-        for va in vas:
+        for va in vas if c.get('site_pops') else ():     # (opt-in: a call [reg + n] may be a cdecl pointer member)
             pops.sites.update({(side.label, a): n for a, n in site_pops(side, va).items()})
     pair.opts['pops'] = pops
     pops.update(c.get('code_pops', {}))                # fake code addresses of a case's generator: their pops

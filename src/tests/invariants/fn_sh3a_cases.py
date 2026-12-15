@@ -195,8 +195,19 @@ def gen_chain(pair, c):
                 base = node(key)
             v = values[k % len(values)]
             ov[base + path[-1]] = fbytes(float(v[2:])) if isinstance(v, str) else P(v)
-        out.append((regs, args, ov, {}, list(c.get('data', ()))))
+        for a, b in c.get('fixed', ()):         # fixed bytes anywhere (an object's member)
+            ov[a] = b
+        for root, slot_pops in c.get('vobjects', ()):      # objects with a vtable of fake code (VPOPS)
+            o = obj(root)
+            ov[o] = P(o + 0x400)
+            ov[o + 0x400] = b''.join(P(o + 0x800 + 16 * i) for i in range(64))
+        out.append((regs, args, ov, dict(c.get('rets', {})), list(c.get('data', ()))))
     return out
+
+
+def vpops(root, slot_pops):
+    """code_pops of vobjects' fake methods: {slot: bytes popped}."""
+    return {obj(root) + 0x800 + 16 * sl: n for sl, n in slot_pops.items()}
 
 
 # PB_FULL_HP (PageBarracks.cpp): our build loads g_pGame once before a crew loop for MedalHpBonus, which only the
@@ -317,7 +328,7 @@ CASES = [
     {'id': 'sh3!CLoadingPage::AddSegment', 'sym': '?AddSegment@CLoadingPage@@QAEXMMMM@Z'},
     {'id': 'sh3!CLoadingPage::Draw', 'sym': '?Draw@CLoadingPage@@UAEXPAX@Z'},
     {'id': 'sh3!CLoadingPage::LoadPath', 'sym': '?LoadPath@CLoadingPage@@QAEXPAD@Z'},
-    {'id': 'sh3!CLoadingPage::Start', 'sym': '?Start@CLoadingPage@@QAEXPAD@Z'},
+    {'id': 'sh3!CLoadingPage::Start', 'sym': '?Start@CLoadingPage@@QAEXPAD@Z', 'max_insns': 400000},
     {'id': 'sh3!CLoadingPage::UpdateProgress', 'sym': '?UpdateProgress@CLoadingPage@@QAE_NXZ'},
     {'id': 'sh3!CLocations::Load', 'sym': '?Load@CLocations@@QAEXPAD@Z'},
     {'id': 'sh3!CManGunsTask::Update', 'sym': '?Update@CManGunsTask@@UAEXM@Z'},
@@ -387,7 +398,7 @@ CASES = [
     {'id': 'sh3!CMapGrid::DrawSubLabelsBlockRight2', 'sym': '?DrawSubLabelsBlockRight2@CMapGrid@@QAEXMMMH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::GetName', 'sym': '?GetName@CMapGrid@@QAEPADNN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapMark::Draw', 'sym': '?Draw@CMapMark@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
-    {'id': 'sh3!CMapRange::Draw', 'sym': '?Draw@CMapRange@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
+    {'id': 'sh3!CMapRange::Draw', 'sym': '?Draw@CMapRange@@UAEXPAUsCamera@@MMPAM1M_N@Z', 'site_pops': True},     # (its virtual calls pop their arguments)
     {'id': 'sh3!CMapRange::OnMove', 'sym': '?OnMove@CMapRange@@UAE_NNN@Z'},
     {'id': 'sh3!CMapRuler::Draw', 'sym': '?Draw@CMapRuler@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
     {'id': 'sh3!CMapView::Action', 'sym': '?Action@CMapView@@UAEXM@Z'},
@@ -397,7 +408,12 @@ CASES = [
     {'id': 'sh3!CMapView::Center', 'sym': '?Center@CMapView@@UAEXNN_N0@Z'},
     {'id': 'sh3!CMapView::DrawCoarseGrid', 'sym': '?DrawCoarseGrid@CMapView@@QAEXPAUsCamera@@@Z'},
     {'id': 'sh3!CMapView::DrawContacts', 'sym': '?DrawContacts@CMapView@@QAEXPAUsCamera@@_N@Z'},
-    {'id': 'sh3!CMapView::DrawGrid', 'sym': '?DrawGrid@CMapView@@QAEXPAUsCamera@@MHMM@Z'},
+    {'id': 'sh3!CMapView::DrawGrid', 'sym': '?DrawGrid@CMapView@@QAEXPAUsCamera@@MHMM@Z',
+     # a cell of 100 m or more (GD-17's zero cell loops forever on both sides), a map rect (+0x48: left, top,
+     # right, bottom) of a few km
+     'args': 'p,f:100:5000,i:10:100,f:2:10,f:2:10', 'gen': 'gen_chain',
+     'chain': [('this', (0x48,), ['f:-3000', 'f:1200', 'f:-500', 'f:8000']), ('this', (0x4c,), ['f:2500', 'f:9000']),
+               ('this', (0x50,), ['f:4000', 'f:5200', 'f:2500', 'f:15000']), ('this', (0x54,), ['f:-2500', 'f:3000'])]},
     {'id': 'sh3!CMapView::DrawMarker', 'sym': '?DrawMarker@CMapView@@QAE_NPAUsCamera@@MMPAM_N@Z'},
     {'id': 'sh3!CMapView::DrawRuler', 'sym': '?DrawRuler@CMapView@@QAEXPAUsCamera@@JH@Z'},
     {'id': 'sh3!CMapView::DrawScale', 'sym': '?DrawScale@CMapView@@QAEXPAUsCamera@@J@Z'},
@@ -593,7 +609,16 @@ CASES = [
     {'id': 'sh3!CPageLoadInMission::Message', 'sym': '?Message@CPageLoadInMission@@UAEHHII@Z'},
     {'id': 'sh3!CPageLoadMenu::UpdateBar', 'sym': '?UpdateBar@CPageLoadMenu@@QAE_NXZ'},
     {'id': 'sh3!CPageLogs::Message', 'sym': '?Message@CPageLogs@@UAEHHII@Z'},
-    {'id': 'sh3!CPageMain::ResetAlpha', 'sym': '?ResetAlpha@CPageMain@@UAEXXZ'},
+    {'id': 'sh3!CPageMain::ResetAlpha', 'sym': '?ResetAlpha@CPageMain@@UAEXXZ',
+     # a player name set: with g_PlayerName empty ours copies string 0x60 through StabCopy with a NULL test
+     # (SH3B-52, made unconditional by cleanup C9b: two MenuStr calls, at most 0x30 characters) where 1.4b
+     # strcpy'd it; that deliberate change is not compared here
+     'gen': 'gen_chain', 'data': [(0x5f5f60, '?g_PlayerName@@3PADA', b'Kaleun\0')],
+     # the game page FindByID returns: obj(2), its m_title (+0x108) obj(3), a MenuItem whose MoveTo (slot 14)
+     # pops five arguments
+     'rets': {'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(2)},
+     'fixed': [(obj(2) + 0x108, P(obj(3)))], 'vobjects': [(3, {14: 20})], 'code_pops': vpops(3, {14: 20}),
+     'vtable': 1, 'vpops': {13: 12}},     # (this: Show(bool, int, bool), slot 13)
     {'id': 'sh3!CPageMessage::CPageMessage', 'sym': '??0CPageMessage@@QAE@PAVMenuItem@@PBD@Z'},
     {'id': 'sh3!CPageMissionOrder::DrawObjectiveStates', 'sym': '?DrawObjectiveStates@CPageMissionOrder@@QAEHHPAX@Z'},
     {'id': 'sh3!CPageMissionOrder::DrawObjectives', 'sym': '?DrawObjectives@CPageMissionOrder@@QAEHHPAX@Z'},
