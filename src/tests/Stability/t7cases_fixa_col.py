@@ -830,3 +830,28 @@ CASES += [
      'partial': 'BirdCtrl::Action / FindBirdGroup (the same NULL tests of g_pBirdRoot / the player) are not run',
      'fix_spec': 'trigger: no player unit or sim controller gives false'},
 ]
+
+
+# =========================================================================== BezierWaypoint: BezierWP::ClearLink (COL-94)
+# With the fix on every relink clears the cached next waypoint (by design), so this case has no Enabled=1 equality
+# check ('fixes' empty): off = 1.4b, then the trigger; build/fixa/dec_manual_col.tsv names it for COL-94.
+def _clearlink(found=True):
+    """ClearLink(): this obj(0) (m_Link +0x48 (7, 9), m_bComputed +0x68 1, m_pNext +0x70 obj(3)); sObject::globallist
+    (a Kernel data import) FindByID (a stub) answers obj(1) or NULL; FindSubObjectByID (a stub) answers obj(2)
+    (m_Link +0x48 (0, 0): its tangent +0x58 is cleared)."""
+    ov = {obj(0) + 0x48: P(7) + P(9), obj(0) + 0x68: bytes([1, 0, 0, 0]) + P(0) + P(obj(3)), obj(2) + 0x48: P(0) + P(0),
+          obj(2) + 0x58: fbytes(1.0, 2.0, 3.0)}
+    rets = {'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(1) if found else 0,
+            'imp:kernel.dll!?FindSubObjectByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(2)}
+    return regs(ecx=obj(0) + 0x40), NOARGS, ov, rets      # (ClearLink is a method of the base at +0x40)
+
+
+CASES += [
+    {'name': 'BezierWP::ClearLink', 'image': 'bezierwaypoint', 'ova': 0x10002060, 'sym': '?ClearLink@BezierWP@@UAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': [], 'entry': 'COL-94', 'off': lambda: [_clearlink(), _clearlink(False)],
+     'trigger': trig([('a cleared link: m_pNext 0 and m_bComputed false, so the next UpdateBezier resolves the new '
+                       'link (1.4b keeps the cached next waypoint)', *_clearlink()[:3],
+                       lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x70) == 0 and
+                       written(rn, obj(0) + 0x68, 1) == b'\0' and written(ro, obj(0) + 0x70) is None, _clearlink()[3])]),
+     'fix_spec': 'trigger: ClearLink drops the cached next waypoint'},
+]
