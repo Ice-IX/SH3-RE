@@ -1127,3 +1127,90 @@ acase('CPageNetSession::UpdateInfo', 'sh3exe', 0x004827c0, '?UpdateInfo@CPageNet
       lambda pair: (name_func(pair, 0x004ca800, GETSTR), [_uinfo(a, b, c) for a in (0, 3) for b in (0, 1)
                                                          for c in (0, 1)])[-1], _uinfo_trigger,
       'trigger: the host\'s option bytes outside their tables give the first entry\'s string', module=MOD)
+
+
+# --------------------------------------------------------------------------- SH3B-02: CPageReplay::LoadList empties the entry list first
+RL_CLEAR = '?Clear@CReplayList@@QAEXXZ'
+
+
+def _rlist(entries):
+    """CPageReplay obj(0): m_listBox +0x11c = obj(1) (vtable obj(2): Clear slot 41; m_numItems +0x124 = 0), m_entries
+    +0x120 (count, head: the entry obj(5) or none; obj(5)'s deleting dtor, vtable obj(6) slot 0, unlinks it)."""
+    ov = {obj(0) + 0x11c: P(obj(1)) + P(entries) + P(obj(5) if entries else 0), obj(1): P(obj(2)),
+          obj(1) + 0x124: P(0), obj(5): P(obj(6))}
+    ov.update(fake_vtable(obj(2), 44))
+    ov.update(fake_vtable(obj(6), 2))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+def _rlist_n(pair):
+    import emucheck
+    name_func(pair, 0x00470ae0, '?ScanDir@CPageReplay@@QAEXPBDHH@Z')
+    # (obj(5)'s deleting destructor: mov dword [obj(0)+0x124], 0; ret 4 -- it unlinks itself)
+    emucheck.INTRINSICS[slot(obj(6), 0)] = b'\xc7\x05' + P(obj(0) + 0x124) + P(0) + b'\xc2\x04\x00'
+    return [_rlist(0)]
+
+
+acase('CPageReplay::LoadList', 'sh3exe', 0x00470cb0, '?LoadList@CPageReplay@@QAEXXZ', 'void', 'SH3B-02', _rlist_n,
+      then(trig([('a rescan with one entry listed (after a delete): the old entry deleted, the count 0 before the scan '
+                  '(1.4b appended to it)', _rlist(1),
+                  lambda r, o: returned(r) and wint(r, obj(0) + 0x120) == 0 and wint(r, obj(0) + 0x124) == 0 and
+                  not written(o, obj(0) + 0x120, 4))]),
+           lambda: __import__('emucheck').INTRINSICS.pop(slot(obj(6), 0), None)),
+      'trigger: the replay list is emptied before the rescan', module=MOD, follow=[(None, RL_CLEAR)],
+      pops={obj(2) + 0x800 + 16 * 41: 0}, own_reads=[(obj(0) + 0x120, obj(0) + 0x128)])
+
+
+# --------------------------------------------------------------------------- SH3B-18: CPageMuseum::LoadSides frees the previous table
+def _msides(prev):
+    """CPageMuseum obj(0): m_sides +0x128 = prev; g_pGame obj(1) -> m_sim +0xd8 = obj(2) -> m_simData +0x7e8 = obj(3)
+    (the countries vector +0x9c / +0xa0: none); EngAlloc answers obj(8)."""
+    ov = {obj(0) + 0x128: P(prev), obj(1) + 0xd8: P(obj(2)), obj(2) + 0x7e8: P(obj(3)), obj(3) + 0x9c: P(obj(4)) + P(0)}
+    return regs(ecx=obj(0)), [0] * 12, ov, {ENGALLOC: obj(8)}, [G_PGAME + (P(obj(1)),)]
+
+
+acase('CPageMuseum::LoadSides', 'sh3exe', 0x00467480, '?LoadSides@CPageMuseum@@QAEXXZ', 'void', 'SH3B-18',
+      lambda: [_msides(0)],
+      trig([('a second visit: the previous table freed before the new one (1.4b leaked it)', _msides(obj(7)),
+             lambda r, o: returned(r) and any(c['args'][:1] == [obj(7)] for c in calls_to(r, 'EngFree')) and
+             wint(r, obj(0) + 0x128) == obj(8))]),
+      'trigger: the previous visit\'s side table is freed', module=MOD,
+      own_reads=[(obj(0) + 0x128, obj(0) + 0x12c)])     # (the fix's test of the old pointer)
+
+
+# --------------------------------------------------------------------------- SH3B-52: grade / course strings cut to their rows
+ACAD = (0x005fd314, '?g_AcademyResults@@3PAMA')
+
+
+def _fcourse(text):
+    """FillCourseNames: no exam taken (g_AcademyResults all -1: grade 0), string 0x582 (GetString, an intrinsic) at
+    obj(3) = text; this obj(0): m_courseNames[5][50] at +0x1a4."""
+    ov = {obj(3): text, obj(0) + 0x1a4: b'\x55' * 250}
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [ACAD + (P(f32_(-1.0)) * 5,)]
+
+
+def _fcourse_n(pair):
+    name_func(pair, 0x004ca800, GETSTR)
+    _quiet_getstr(obj(3))
+    return [_fcourse(b'Exam passed\0'), _fcourse(b'\0')]
+
+
+def _fc_t(text, val=obj(3)):
+    def inp():
+        _quiet_getstr(val)
+        return _fcourse(text)
+    return inp
+
+
+acase('CPageNavalAcademy::FillCourseNames', 'sh3exe', 0x00466f00, '?FillCourseNames@CPageNavalAcademy@@QAEXXZ', 'void',
+      'SH3B-52', _fcourse_n,
+      then(trig([('a 70-character grade string: each row cut to 49 characters (1.4b: strcpy over the next rows and '
+                  'past the table)', _fc_t(b'G' * 70 + b'\0'),
+                  lambda r, o: returned(r) and all(written(r, obj(0) + 0x1a4 + 50 * i, 50) == b'G' * 49 + b'\0'
+                                                   for i in range(5)) and
+                  not any(obj(0) + 0x1a4 + 250 <= a < obj(0) + 0x300 for a in r['writes'])),
+                 ('a missing string (NULL): empty rows (1.4b: strcpy from NULL)', _fc_t(b'', 0),
+                  lambda r, o: returned(r) and all(written(r, obj(0) + 0x1a4 + 50 * i, 1) == b'\0' for i in range(5)))]),
+           lambda: _quiet_getstr(None)),
+      'trigger: the course strings are bounded to their 50-byte rows, a missing one empty', module=MOD,
+      follow=[(None, STABCOPY)])
