@@ -1878,3 +1878,41 @@ acase('MenuSlider::Action (UI-16)', 'sh3exe', 0x004d10f0, '?Action@MenuSlider@@U
              and wint(r, obj(0) + 0x100) == 4)]),
       'Enabled=1: a vertical slider clears the Down key it handled', module=MOD,
       pops={obj(1) + 0x800 + 16 * 15: 8, obj(4) + 0x800 + 16 * 3: 12}, own_reads=_MSA_OWN)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::RecoverCrew (A2-EXE-11, SH3A-40)
+_RCC_NEW = {}     # our addresses of g_CrewRanges / g_crew (set by the normal inputs, which get the pair)
+
+
+def _rcc_names(pair):
+    for n in ('?g_CrewRanges@@3PAUCCrewRange@@A', '?g_crew@@3PAUSCrewRec@@A'):
+        _RCC_NEW[n] = pair.new.by_name[n]
+
+
+def _rcc(n, hps):
+    """RecoverCrew(n, cat 9) of this obj(0): g_CrewRanges[9] = records 20 .. 20 + len(hps) (g_crew 0x5f6238, 0xe4 a
+    record: id +0x38, grade +0x48, medal indices +0x7c (none), hit points +0xa0); cat 9's officer is not listed;
+    damage control elsewhere (g_dcCategory -1); Random32 answers 0; TickRecovery runs for real on both sides"""
+    recs = bytearray()
+    for i, hp in enumerate(hps):
+        r = bytearray(0xe4)
+        r[0x38:0x3c] = P(30 + i)
+        r[0x48:0x4c] = P(2)
+        r[0x7c:0xa0] = P(M) * 9
+        r[0xa0:0xa4] = struct.pack('<f', hp)
+        recs += r
+    return (regs(ecx=obj(0)), [f32_(n), 9] + [0] * 10, {obj(0): bytes(0x200)}, {'imp:Kernel.dll!?Random32@@YAIXZ': 0},
+            [(0x0056e720 + 9 * 8, _RCC_NEW['?g_CrewRanges@@3PAUCCrewRange@@A'] + 9 * 8, P(20) + P(20 + len(hps))),
+             (0x005f6238 + 20 * 0xe4, _RCC_NEW['?g_crew@@3PAUSCrewRec@@A'] + 20 * 0xe4, bytes(recs)),
+             (0x00541c6c, '?g_dcCategory@@3HA', P(M))])
+
+
+acase('CPageBarracks::RecoverCrew (A2-EXE-11, SH3A-40)', 'sh3exe', 0x00427bc0, '?RecoverCrew@CPageBarracks@@QAEXMH@Z',
+      'void', ('A2-EXE-11', 'SH3A-40'),
+      lambda pair: (_rcc_names(pair), [_rcc(2.0, [3.0, 2.0]), _rcc(1.5, [3.0, 2.0]), _rcc(1.0, [0.0])])[1],
+      trig([('one crew member with 0.5 hit points and 3 hits to place: he takes one (-0.5, wounded), then nobody '
+             'left with hit points >= 0: the distribution ends (1.4b loops forever)', lambda: _rcc(3.0, [0.5]),
+             lambda r, o: returned(r) and written(r, _RCC_NEW['?g_crew@@3PAUSCrewRec@@A'] + 20 * 0xe4 + 0xa0, 4) ==
+             struct.pack('<f', -0.5))]),
+      'Enabled=1: hit points in (-1, 0) do not stall the casualty distribution', module=MOD,
+      follow=[(0x00427af0, '?TickRecovery@CPageBarracks@@QAEXH@Z')])
