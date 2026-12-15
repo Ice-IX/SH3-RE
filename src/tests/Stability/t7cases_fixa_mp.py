@@ -6,7 +6,7 @@ Object layouts are those of our headers (named in each helper); the off check ve
 import struct
 
 from t7emu import obj, wint, written
-from t7cases import P, regs, a_trigger, a_normal, returned
+from t7cases import P, regs, a_trigger, a_normal, returned, fake_vtable, slot
 from t7cases_fixa import args, no_writes, with_rets
 
 
@@ -378,4 +378,147 @@ CASES += [
      'partial': 'IsBarrierSet\'s expiry (StabBarrierExpired); normal inputs without a wait in progress (one in '
                 'progress makes the same decisions with one more GetTickCount call)',
      'fix_spec': 'trigger: a barrier held past its limit ends as a lost connection (false, m_bConnected false)'},
+]
+
+
+# =========================================================================== LobbyRemote.cpp: CLobbyRemote::OnSession
+def _onsession(slen):
+    """CLobbyRemote::OnSession(lobby, id, type, name, e, host, g, h, version, info, data, size, maxPlayers, c0,
+    players, c4, addr, altAddr, s) (the library callback; ecx as passed): m_nState at ecx + 0x120 (7: refreshing);
+    the strings obj(1..6), the 16-byte game data obj(7); the SRemoteSession is a stack local."""
+    this = obj(0)
+    ov = {this: bytes(0x120) + P(7) + bytes(0x100), obj(7): bytes(16)}
+    for i in range(1, 7):
+        ov[obj(i)] = (b'%d' % i) * slen + b'\0'
+    return regs(ecx=this), list((3, 77, 6, obj(1), 0, obj(2), 0, 0, obj(3), obj(4), obj(7), 16, 8, 0,
+                                2, 0, obj(5), obj(6), 0)), ov
+
+
+def _onsession_trigger():
+    return [('1024-character name, host, version, info and addresses from a server: copied cut to their fields, '
+             'the function returns (1.4b copies them whole over its stack frame and return address)',
+             *_onsession(1024), lambda rn, ro: returned(rn))]
+
+
+CASES += [
+    {'name': 'CLobbyRemote::OnSession', 'image': 'multiplayer', 'ova': 0x10006a40,
+     'sym': '?OnSession@CLobbyRemote@@UAEXHHFPADH0HH00PAXIHHHH00H@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['MP-117'], 'entry': 'MP-117', 'off': a_normal([_onsession(3), _onsession(1)]),
+     'trigger': lambda pair, f: a_trigger(_onsession_trigger())(pair, f),
+     'fix_spec': 'trigger: too long server strings are cut to the session record\'s fields'},
+]
+
+
+# =========================================================================== LobbyRemote.cpp: CLobbyRemote::StartLan
+LAN_CTOR = '??0CLobbyLan@@QAE@PAVCGSConnectInfo@@PAUSRemoteSession@@@Z'
+ENGALLOC = 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _startlan(old):
+    """CLobbyRemote::StartLan(s): vtable +0 (slot 9 GetConnectInfo: a fake), m_nState +0x380, m_pLan +0x390,
+    m_Session +0x3C0 (0x8F dwords copied from the new helper's +0x168); the old helper obj(6) (its vtable obj(7):
+    slot 0 the deleting destructor); EngAlloc / the CLobbyLan constructor answer the new helper obj(5)."""
+    this = obj(0)
+    ov = {this: P(obj(4)) + bytes(0x37c) + P(5) + bytes(12) + P(obj(6) if old else 0) + bytes(0x300),
+          obj(5): bytes(0x400), obj(6): P(obj(7)) + bytes(0x3c0)}
+    ov.update(fake_vtable(obj(4)))
+    ov.update(fake_vtable(obj(7)))
+    rets = {ENGALLOC: obj(5), LAN_CTOR: obj(5), slot(obj(4), 9): obj(8)}
+    return regs(ecx=this), args(obj(9)), ov, rets
+
+
+def _startlan_trigger(pair, f):
+    rg, a, ov, rets = _startlan(True)
+    return with_rets(rets, lambda: a_trigger([
+        ('a second StartLan while a helper lobby exists: the old helper is stopped and deleted before the new one '
+         'is stored (1.4b overwrites m_pLan: the old helper and its socket leak and keep running)', rg, a, ov,
+         lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x390) == obj(5) and
+         [c for c in rn['calls'] if any('Stop@CLobbyLan' in n for n in c['callee'])] and
+         [c for c in rn['calls'] if any(n == slot(obj(7), 0) for n in c['callee'])])])(pair, f))
+
+
+CASES += [
+    {'name': 'CLobbyRemote::StartLan', 'image': 'multiplayer', 'ova': 0x10005b00,
+     'sym': '?StartLan@CLobbyRemote@@UAEHPAUSRemoteSession@@@Z', 'ret': 'int', 'switches': [], 'fixes': ['MP-115'],
+     'entry': 'MP-115', 'own_reads': [(obj(0) + 0x390, obj(0) + 0x394)],     # (the fix's test of m_pLan)
+     'pops': {obj(4) + 0x800 + 16 * 9: 0, obj(7) + 0x800: 4},
+     'off': lambda: [_startlan(False)], 'trigger': _startlan_trigger,
+     'fix_spec': 'trigger: an existing helper lobby is stopped and deleted first'},
+]
+
+
+# =========================================================================== LobbyRemote.cpp: CLobbyRemote::Download
+def _wininet():
+    import emucheck
+    for n, pop in (('wininet.dll!InternetOpenA', 20), ('wininet.dll!InternetOpenUrlA', 24),
+                   ('wininet.dll!InternetReadFile', 16), ('wininet.dll!InternetCloseHandle', 4)):
+        emucheck.IMPORT_POP.setdefault(n, pop)
+
+
+NET, URLH = 0x77000010, 0x77000020
+OPEN, OPENURL, READ = 'imp:wininet.dll!InternetOpenA', 'imp:wininet.dll!InternetOpenUrlA', 'imp:wininet.dll!InternetReadFile'
+FOPEN = 'imp:msvcr71.dll!fopen'
+
+
+def _empty_literal(pair, ova, sym):
+    """InternetOpenA's first argument is the literal "" (no characters: emucheck's literal matching needs 2): the
+    first pushed read-only address of each side's function that holds a NUL byte, entered in the translator."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    found = []
+    for side, va in ((pair.orig, ova), (pair.new, pair.new.by_name[sym])):
+        b = side.image_bytes[va - side.lo:va - side.lo + 0x200]
+        for ins in md.disasm(b, va):
+            if ins.mnemonic == 'push' and ins.op_str.startswith('0x'):
+                v = int(ins.op_str, 16)
+                if side.in_image(v) and side.pe.read(v, 1) == b'\0':
+                    found.append(v)
+                    break
+    if len(found) == 2:
+        pair.t.__dict__.setdefault('_lits', {})[found[0]] = found[1]
+
+
+def _download(url_ok=True, file_ok=True):
+    """CLobbyRemote::Download(url): m_nState +0x380, m_nError +0x384; WinINet and fopen are stubs (the handles NET /
+    URLH, fopen obj(3) or NULL, InternetReadFile 0: nothing to read)."""
+    _wininet()
+    this = obj(0)
+    ov = {this: bytes(0x400), obj(1): b'http://gsconnect/gsinit.php?user=a&dp=SH3\0'}
+    rets = {OPEN: NET, OPENURL: URLH if url_ok else 0, READ: 0, FOPEN: obj(3) if file_ok else 0}
+    return regs(ecx=this), args(obj(1)), ov, rets
+
+
+def _closes(r):
+    return [c['args'][0] for c in r['calls'] if any('InternetCloseHandle' in n for n in c['callee'])]
+
+
+def _download_trigger(pair, f):
+    rg, a, ov, rets = _download(True, False)
+    return with_rets(rets, lambda: a_trigger([
+        ('GSDownload.ini cannot be created (fopen NULL): both WinINet handles closed, nothing read or written, 0 '
+         '(1.4b reads into fwrite(NULL) and leaks the URL handle)', rg, a, ov,
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and sorted(_closes(rn)) == [NET, URLH] and
+         not [c for c in rn['calls'] if any(('InternetReadFile' in n or 'fwrite' in n or 'LoadServers' in n)
+                                            for n in c['callee'])])])(pair, f))
+
+
+def _download_on(pair, f):
+    rg, a, ov, rets = _download(True, True)
+    rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    return [('a fetched URL: the URL handle is closed as well as the session handle (1.4b closes only the session: '
+             'the leak MP-114 fixes; so this input is not among the normal ones)',
+             returned(rn) and sorted(_closes(rn)) == [NET, URLH])]
+
+
+CASES += [
+    {'name': 'CLobbyRemote::Download', 'image': 'multiplayer', 'ova': 0x10005460, 'sym': '?Download@CLobbyRemote@@QAEHPAD@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['MP-114'], 'entry': 'MP-114',
+     'off': lambda pair: _empty_literal(pair, 0x10005460, '?Download@CLobbyRemote@@QAEHPAD@Z') or
+     [_download(True, True), _download(False, True)],
+     'normal': lambda: [_download(False, True)],
+     'on': _download_on, 'trigger': _download_trigger,
+     'partial': 'Download (normal input: the URL cannot be opened; with a fetched URL ours closes the URL handle too, '
+                'by design); the constructor\'s m_nSocket = -1: a separate case',
+     'fix_spec': 'trigger: an unwritable GSDownload.ini closes both handles and reads nothing; on: a fetched URL\'s '
+                 'handle is closed'},
 ]
