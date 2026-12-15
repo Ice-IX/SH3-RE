@@ -467,6 +467,20 @@ class SitePops(dict):
         return self.cache[key]
 
 
+def overwritten_after(after, reg):
+    """reg is loaded after the call before anything reads it (push esi; call [eax + 0x14]; mov esi, eax): the
+    push saved it, it was no argument."""
+    for x in after:
+        if x.mnemonic in ('call', 'ret') or x.mnemonic.startswith('j'):
+            return False
+        dst, _, src = x.op_str.partition(',')
+        if x.mnemonic in ('mov', 'lea') and dst.strip() == reg and reg not in src:
+            return True
+        if reg in x.op_str:
+            return False
+    return False
+
+
 def site_pushes(side, ret):
     import bisect
     import capstone
@@ -486,9 +500,10 @@ def site_pushes(side, ret):
     if after is not None and ((after.mnemonic == 'add' and after.op_str.startswith('esp,')) or
                               (after.mnemonic == 'pop' and after.op_str == 'ecx')):
         return 0
-    # the prologue: the leading pushes of callee-saved registers / sub esp / mov ebp, esp
+    # the prologue: the leading pushes of callee-saved registers / push ecx (room for a local) / sub esp /
+    # mov ebp, esp
     pro = 0
-    while pro < len(ins) and (ins[pro].mnemonic == 'push' and ins[pro].op_str in ('ebp', 'ebx', 'esi', 'edi')
+    while pro < len(ins) and (ins[pro].mnemonic == 'push' and ins[pro].op_str in ('ebp', 'ebx', 'esi', 'edi', 'ecx')
                               or ins[pro].mnemonic == 'sub' and ins[pro].op_str.startswith('esp,')
                               or ins[pro].mnemonic == 'mov' and ins[pro].op_str in ('ebp, esp',)):
         pro += 1
@@ -509,7 +524,12 @@ def site_pushes(side, ret):
                 pass
             break
         if x.mnemonic == 'push':
-            n += 1
+            nxt = ins[j + 1] if j + 1 < len(ins) else None
+            # (a callee-saved register saved late, then loaded: push edi; mov edi, [esi + 0x2c] - no argument)
+            if not (x.op_str in ('ebx', 'esi', 'edi', 'ebp') and (
+                    nxt is not None and nxt.mnemonic == 'mov' and nxt.op_str.startswith(x.op_str + ',') or
+                    overwritten_after(ins[k + 1:k + 8], x.op_str))):
+                n += 1
         elif x.mnemonic == 'pop':
             n -= 1
         if x.address in targets:

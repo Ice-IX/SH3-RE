@@ -196,7 +196,8 @@ CASES = [
     C('CBoxZone::SetHalfSize', 'SH3Collisions!CBoxZone::SetHalfSize', '?SetHalfSize@CBoxZone@@UAEXMH@Z', 0x1000e820, 'name'),
     C('CBoxZone::Translate', 'SH3Collisions!CBoxZone::Translate', '?Translate@CBoxZone@@UAEXPAM@Z', 0x1000e650, 'name'),
     C('CMoveConstraint::Clear', 'SH3Collisions!CMoveConstraint::Clear', '?Clear@CMoveConstraint@@UAEXPAM@Z', 0x100051f0, 'name'),
-    C('CMoveConstraint::Constrain', 'SH3Collisions!CMoveConstraint::Constrain', '?Constrain@CMoveConstraint@@UAEXAAY02M0@Z', 0x100050b0, 'name'),
+    C('CMoveConstraint::Constrain', 'SH3Collisions!CMoveConstraint::Constrain', '?Constrain@CMoveConstraint@@UAEXAAY02M0@Z', 0x100050b0, 'name',
+      ftol=1e-6, note='to[1] of the d < 0 branch within 1 ulp (finding FNSIM-2: 1.4b rounds t[1] to float there, ours keeps it in st)'),
     C('ColisionableObject::Action', 'SH3Collisions!ColisionableObject::Action', '?Action@ColisionableObject@@UAEXM@Z', 0x10003a40, 'name'),
     C('ColisionableObject::Message', 'SH3Collisions!ColisionableObject::Message', '?Message@ColisionableObject@@UAEHHII@Z', 0x10002a60, 'name'),
     C('ColisionableObject::Sink', 'SH3Collisions!ColisionableObject::Sink', '?Sink@ColisionableObject@@UAEXXZ', 0x10003100, 'name'),
@@ -484,11 +485,69 @@ def int_reload_paused(pair, f):
     return out
 
 
+def _wdouble(res, a):
+    w = res['writes']
+    if not all(a + i in w for i in range(8)):
+        return None
+    return struct.unpack('<d', bytes(w[a + i] for i in range(8)))[0]
+
+
+def reshift_waypoints(pair, f):
+    """cmdr_AIShip::ReshiftWaypoints() (AI-01 FixAIAfterLoad, AIShip.cpp): a follower's waypoints get Init's
+    sideways shift once more: waypoint i moves by m_fStationSide (+0x16C) perpendicular to its leg from the
+    previous (unshifted) waypoint, the first leg starting at the leader's position (record +0x74 group, +0x34
+    leader, its +8 / +0x10 m_dX / m_dZ, x0.1 minus the world origin m_pGame +0xC4 loader +0x2240 world, +0x5C /
+    +0x64, x10); the length comes from the fast inverse square root (magic 0x5F3485BD) with one Newton step (within 0.5 %; 0.3 % seen).
+    Nothing moves without a group, without a leader or for the leader itself."""
+    out = []
+    me, rec, grp, lead, game, ldr, world, ship, unit, arr = (OBJ + k * 0x1000 for k in range(10))
+    wps = [(100.0, 50.0), (400.0, 50.0), (400.0, -250.0), (100.0, 150.0)]
+    W = [OBJ + 0x10000 + 0x40 * i for i in range(len(wps))]
+
+    def objs(side, has_group=True, has_leader=True, leader_is_me=False):
+        ov = {me: bytes(0x48) + _u(game) + bytes(0xa4 - 0x4c) + _u(rec) + bytes(0xf8 - 0xa8) + _u(ship) +
+              bytes(0x16c - 0xfc) + _f(side)}
+        ov[rec] = bytes(0x74) + _u(grp if has_group else 0)
+        ov[grp] = bytes(0x34) + _u(rec if leader_is_me else (lead if has_leader else 0))
+        ov[lead] = bytes(8) + struct.pack('<dd', 2000.0, 900.0)        # x0.1 - origin (190, 95): (10, -5) x10
+        ov[game] = bytes(0xc4) + _u(ldr)
+        ov[ldr] = bytes(0x2240) + _u(world)
+        ov[world] = bytes(0x5c) + _f(190.0) + _f(0.0) + _f(95.0)
+        ov[ship] = bytes(0x130) + _u(unit)
+        ov[unit] = bytes(0x28) + _u(arr) + _u(len(wps))
+        ov[arr] = b''.join(_u(w) for w in W)
+        for w, (x, z) in zip(W, wps):
+            ov[w] = bytes(8) + struct.pack('<dd', x, z)
+        return ov
+    for side in (30.0, -45.0):
+        r = pair.run_new(f, dict(ZERO, ecx=me), [0] * 12, objs(side))
+        px, pz = 100.0, -50.0
+        for i, (w, (x, z)) in enumerate(zip(W, wps)):
+            nx, nz = _wdouble(r, w + 8), _wdouble(r, w + 0x10)
+            dx, dz = x - px, z - pz
+            ln = (dx * dx + dz * dz) ** 0.5
+            sx, sz = (nx - x, nz - z) if nx is not None and nz is not None else (0.0, 0.0)
+            want = (side * dz / ln, -side * dx / ln)
+            ok = r['outcome'] == 'return' and nx is not None and \
+                abs(sx - want[0]) <= 0.005 * abs(side) and abs(sz - want[1]) <= 0.005 * abs(side)
+            out.append(('ReshiftWaypoints, station side %g: waypoint %d (%g, %g) moved by (%.3f, %.3f), want (%.3f, %.3f)'
+                        % (side, i, x, z, sx, sz, want[0], want[1]), ok))
+            px, pz = x, z
+    for what, kw in (('no group', dict(has_group=False)), ('no leader', dict(has_leader=False)),
+                     ('the leader itself', dict(leader_is_me=True))):
+        r = pair.run_new(f, dict(ZERO, ecx=me), [0] * 12, objs(30.0, **kw))
+        moved = [w for w in W if any(w + k in r['writes'] for k in range(8, 0x18))]
+        out.append(('ReshiftWaypoints, %s: no waypoint written' % what, r['outcome'] == 'return' and not moved))
+    return out
+
+
 OWN = {
     'own:CShipDamageState::ReportCollision': ('SH3Collisions!CShipDamageState::ReportCollision',
                                               '?ReportCollision@CShipDamageState@@QAEXM@Z', 'sh3collisions',
                                               report_collision),
     'own:CPSimShipSpeed': ('SH3Sim!CPSimShipSpeed', '?CPSimShipSpeed@@YANN@Z', 'sh3sim', ship_speed),
+    'own:cmdr_AIShip::ReshiftWaypoints': ('SH3Sim!cmdr_AIShip::ReshiftWaypoints', '?ReshiftWaypoints@cmdr_AIShip@@QAEXXZ',
+                                          'sh3sim', reshift_waypoints),
     'own:CPSimIntReloadPaused': ('SH3Sim!CPSimIntReloadPaused', '?CPSimIntReloadPaused@@YA_NPBX@Z', 'sh3sim',
                                  int_reload_paused),
 }
