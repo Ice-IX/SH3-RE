@@ -1,0 +1,19 @@
+# SH3 state dump (communitypatches.ini [Debug] StateDump; docs/modernization/WP8_STATEDUMP.md)
+# fixture of src/tests/invariants/run_fields.py: every key with a sane value (not a game run)
+meta.ini s "C:\\Game\\communitypatches.ini"
+file.present b 0
+cp.compiled b 0
+cp.fileFound b 0
+cp.warnings i 1
+cp.warning[0] s "x"
+cp.General.Enabled b 1
+Stability.Enabled b 0
+Stability.FixCalendarLeapDay.switch b 0
+Stability.FixCalendarLeapDay b 0
+Display.warnings u 0x00000001
+Display.Width i 1
+Debug.StateDump b 0
+Debug.StateDumpSeconds i 1800
+Debug.StateDumpPause b 0
+raw.Debug.StateDump s "x"
+end

@@ -1,4 +1,4 @@
-r"""statedump_compare.py A B [--tol GLOB=REL,ABS ...] [--ignore GLOB ...] [--all] [--max N]
+r"""statedump_compare.py A [B] [--tol GLOB=REL,ABS ...] [--ignore GLOB ...] [--all] [--max N] [--no-rules]
 
 Compares two dumps of communitypatches.ini [Debug] StateDump=1 (sh3.exe, Stability/StateDump.cpp; the user
 guide is docs/modernization/WP8_STATEDUMP.md): statedump_<n>.txt (the world after StateDumpSeconds of game
@@ -18,14 +18,26 @@ same infinity.  The first matching rule wins: the --tol rules given (in order), 
     *                                                  REL 1e-4, ABS 1e-6
 
 Prints every difference (key, both values, the absolute and relative difference), then a summary.  --all
-also lists the floats that differ in their bits but are within tolerance.  Exit code 0: equal within
-tolerance; 1: a difference, a missing key or an error line; 2: a file could not be read.
+also lists the floats that differ in their bits but are within tolerance.
+
+Sanity rules (TEST_PLAN.md T3, the `fields` list; statedump_rules.py): every key of every dump given (A, and B when
+comparing) is checked against its rule, whose limits come from evidence in the 1.4b original: no NaN or infinity,
+the ranges and enum sets the original's clamps and data give, cross-field rules (fuel <= capacity, a dead
+crewman's hit points, an orthonormal unit matrix, ...), and every key must have a rule.  With A alone the dump is
+only checked.  A violation prints a `RULE` line.  --no-rules skips them (a plain compare).
+
+Exit code 0: equal within tolerance and no rule broken; 1: a difference, a missing key, an error line or a rule
+violation; 2: a file could not be read.
 """
 import argparse
 import fnmatch
 import math
+import os
 import struct
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import statedump_rules  # noqa: E402
 
 DEFAULT_RULES = [
     (('*.pos.*', '*.local.*', 'boat.pos.*', 'env.worldOffset*'), 0.0, 0.001),
@@ -161,36 +173,55 @@ def parse_tol(spec):
     return ((glob,), float(rel), float(ab or 0.0))
 
 
+def check_rules(name, entries, out=None, limit=0):
+    """Prints the rule violations of one dump; returns their number."""
+    out = out or sys.stdout
+    v = statedump_rules.check_entries(entries)
+    for i, t in enumerate(v):
+        if not limit or i < limit:
+            out.write('RULE    %s: %s\n' % (name, t))
+    if limit and len(v) > limit:
+        out.write('... %d more rule violations in %s (--max)\n' % (len(v) - limit, name))
+    return len(v)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[1], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('a')
-    ap.add_argument('b')
+    ap.add_argument('b', nargs='?')
     ap.add_argument('--tol', action='append', default=[], metavar='GLOB=REL,ABS',
                     help='a tolerance rule for the keys matching GLOB (tried before the built-in rules)')
     ap.add_argument('--ignore', action='append', default=None, metavar='GLOB',
                     help='keys not compared (default: meta.*; give it to replace the default)')
     ap.add_argument('--all', action='store_true', help='also list the floats within tolerance that are not bit-equal')
     ap.add_argument('--max', type=int, default=0, help='print at most N difference lines')
+    ap.add_argument('--no-rules', action='store_true', help='do not check the sanity rules (statedump_rules.py)')
     args = ap.parse_args(argv)
     try:
         a, ea = parse(args.a)
-        b, eb = parse(args.b)
+        b, eb = parse(args.b) if args.b else ({}, [])
     except (OSError, ValueError) as e:
         print('cannot read: %s' % e)
         return 2
-    rules = [parse_tol(t) for t in args.tol] + DEFAULT_RULES
-    ignore = args.ignore if args.ignore is not None else ['meta.*']
+    nrules = 0
+    if not args.no_rules:
+        nrules = check_rules('A', a, limit=args.max) + (check_rules('B', b, limit=args.max) if args.b else 0)
     for e in ea + eb:
         print('ERROR   ' + e)
+    if not args.b:
+        print('summary: %d keys; %d rule violation(s)' % (len(a), nrules))
+        return 1 if nrules or ea else 0
+    rules = [parse_tol(t) for t in args.tol] + DEFAULT_RULES
+    ignore = args.ignore if args.ignore is not None else ['meta.*']
     for name, d in (('A', a), ('B', b)):
         for k in ('meta.compiler', 'meta.run', 'meta.start', 'meta.seconds', 'meta.written'):
             if k in d:
                 print('%s %s = %s' % (name, k, d[k][2]))
     diffs, near = compare(a, b, rules, ignore, args.all, limit=args.max)
     floats = sum(1 for k, v in a.items() if v[0] in 'fd' and k in b)
-    print('summary: %d keys in A, %d in B; %d differences; %d of %d floats within tolerance but not bit-equal'
-          % (len(a), len(b), diffs, near, floats))
-    return 1 if diffs or ea or eb else 0
+    print('summary: %d keys in A, %d in B; %d differences; %d of %d floats within tolerance but not bit-equal; '
+          '%d rule violation(s)' % (len(a), len(b), diffs, near, floats, nrules))
+    return 1 if diffs or ea or eb or nrules else 0
 
 
 if __name__ == '__main__':

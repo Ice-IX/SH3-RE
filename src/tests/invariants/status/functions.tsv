@@ -1,0 +1,1774 @@
+id	status	where	note
+anim!ExtAnimCtl::Action	open		
+anim!ExtAnimCtl::SetValue	open		
+anim!ExtAnimCtl::Update	open		
+anim!MngExtAnim::Action	open		
+anim!MngExtAnim::SetValue	open		
+BezierWaypoint!BezierWP::DrawPath	open		
+BezierWaypoint!BezierWP::SetLink	open		
+BezierWaypoint!BezierWP::UpdateBezier	open		
+BezierWaypoint!Rotate	open		
+BezierWaypoint!sBezier::Draw	open		
+BezierWaypoint!sBezier::GetLength	open		
+BezierWaypoint!sBezier::GetPoint	open		
+BezierWaypoint!sBezier::GetTangent	open		
+BezierWaypoint!Sub	open		
+CameraBehavior!AxisRender::Action	open		
+CameraBehavior!AxisRender::Render	open		
+CameraBehavior!CAxisRotation::Action	open		
+CameraBehavior!CAxisRotation::GetData	open		
+CameraBehavior!CAxisRotation::Load	open		
+CameraBehavior!CAxisRotation::Message	open		
+CameraBehavior!CAxisRotation::Reset	open		
+CameraBehavior!CCameraEffects::Action	open		
+CameraBehavior!CCameraGlareEffect::Action	open		
+CameraBehavior!CCameraParams::Action	open		
+CameraBehavior!CCameraParams::Apply	open		
+CameraBehavior!CCameraParams::Message	open		
+CameraBehavior!CElasticPendulum::Action	open		
+CameraBehavior!CElasticPendulum::Init	open		
+CameraBehavior!CFollowPath::Action	open		
+CameraBehavior!CFollowPath::ActionMove	open		
+CameraBehavior!CFreeMove::Action	open		
+CameraBehavior!CFreeMove::Initialize	open		
+CameraBehavior!CFreeMove::Message	open		
+CameraBehavior!CMechPendulum::Action	open		
+CameraBehavior!CMechShocksPendulum::Action	open		
+CameraBehavior!CMechShocksPendulum::OnHit	open		
+CameraBehavior!CMechShocksPendulum::OnImpact	open		
+CameraBehavior!COptical::Message	open		
+CameraBehavior!COptical::SetZoom	open		
+CameraBehavior!CReportCamera::Render	open		
+CameraBehavior!CRestrictedRotation::Action	open		
+CameraBehavior!CRestrictedRotation::Init	open		
+CameraBehavior!CRestrictedRotation::Message	open		
+CameraBehavior!CRotSpring::Action	open		
+CameraBehavior!CShocksCollision::Action	open		
+CameraBehavior!CShocksCollision::OnHit	open		
+CameraBehavior!CSphericalMove::Action	open		
+CameraBehavior!CSphericalMove::Init	open		
+CameraBehavior!CSpring::Action	open		
+CameraBehavior!InvSqrt	open		
+CameraBehavior!RotatePoint	open		
+CameraBehavior!ScaleVector	open		
+CameraBehavior!TransformPoint	open		
+DrawLib!CDrawingBitmap::Render	open		
+DrawLib!CDrawingLines::Ellipse	open		
+DrawLib!CDrawingLines::EllipseArc	open		
+DrawLib!CDrawingLines::RenderLines	open		
+DrawLib!CDrawingPrimitive::Render	open		
+DrawLib!CDrawingText::Render	open		
+DrawLib!TransformPoint	open		
+EffectManagers!CLightEffect::Action	open		
+EffectManagers!CTimers::Update	open		
+EffectManagers!EffectLauncher::Action	open		
+EffectManagers!HullIntegrity::Execute	open		
+EffectManagers!InteriorEffectsManager::PlayRandom	open		
+EffectManagers!InteriorEffectsManager::PlayRandomEffects	open		
+EffectManagers!RandomInt	open		
+EffectManagers!TransformPoint	open		
+EnvSim!Clouds::Action	open		
+EnvSim!Clouds::BeforeRender	open		
+EnvSim!Clouds::GetFresnel	open		
+EnvSim!Clouds::GetReflectionIntensity	open		
+EnvSim!Clouds::GetWeather	open		
+EnvSim!Clouds::SetWindHeading	open		
+EnvSim!ColorToRGB	differential	diff/img_cases.py	
+EnvSim!ColorToRGB	invariant	invariants/run_env_inv.py ColorToRGB	out[i] = byte / 255; teeth: the / 255 left out
+EnvSim!CPEnvSim_NightFar	open		
+EnvSim!CPEnvSim_StieblerWind	open		
+EnvSim!CPEnvSim_WeatherCycle	open		
+EnvSim!CPEnvSim_WeatherTimer	open		
+EnvSim!DayFraction	differential	diff/img_cases.py	
+EnvSim!DeltaT	differential	diff/img_cases.py	
+EnvSim!DrawStars	open		
+EnvSim!EnvColors::FindWeather	open		
+EnvSim!EnvColors::GetColorAt	open		
+EnvSim!EnvColors::GetFloat	open		
+EnvSim!EnvColors::GetFloatAt	open		
+EnvSim!EnvDate::GetTime	differential	diff/img_cases.py	
+EnvSim!EnvDate::JulianDay	differential	diff/img_cases.py	
+EnvSim!EnvDate::MoveToLongitude	differential	diff/img_cases.py	
+EnvSim!EnvDate::SetTime	differential	diff/img_cases.py	
+EnvSim!EnvDate::SetZone	differential	diff/img_cases.py	
+EnvSim!EnvDate::SetZoneFromLongitude	differential	diff/img_cases.py	
+EnvSim!EnvSim::Action	open		
+EnvSim!EnvSim::BeforeRender	open		
+EnvSim!FastGenSpeedControl::Action	open		
+EnvSim!FindSkyEntries	open		
+EnvSim!FindSkyTextures	open		
+EnvSim!Flash::Action	open		
+EnvSim!Float::Action	open		
+EnvSim!FloatGetHeight	open		
+EnvSim!FogTable::GetAB	open		
+EnvSim!FogTable::GetEF	open		
+EnvSim!FogTable::GetG	open		
+EnvSim!FogTable::GetRange	open		
+EnvSim!FogTable::Update	open		
+EnvSim!GlobalWind::SetWind	differential	diff/img_cases.py	
+EnvSim!GlobalWind::SetWind	differential	diff/x_weather.py	
+EnvSim!GreenwichSiderealTime	differential	diff/img_cases.py	
+EnvSim!GreenwichSiderealTime	invariant	invariants/run_env_inv.py GreenwichSiderealTime	an angle in [0, 2 pi); teeth: the floor wrap left out (VS2022 side skipped: calls UCRT floor)
+EnvSim!HorizontalCoords	differential	diff/img_cases.py	
+EnvSim!InitStarBrightness	open		
+EnvSim!LerpColor	open		
+EnvSim!Moon::SetSunAltitude	open		
+EnvSim!MoonEquatorial	differential	diff/img_cases.py	
+EnvSim!MoonHorizontal	differential	diff/img_cases.py	
+EnvSim!MoonLatitudeTerms	open		
+EnvSim!MoonLongitudeTerms	open		
+EnvSim!Nutation	differential	diff/img_cases.py	
+EnvSim!Rain::Action	open		
+EnvSim!Rain::BeforeRender	open		
+EnvSim!Rain::InitDrops	open		
+EnvSim!Rain::Wrap	open		
+EnvSim!RandomBetween	open		
+EnvSim!RandomRange	open		
+EnvSim!SEnvMgr::Animate	differential	diff/x_weather.py	
+EnvSim!SEnvMgr::Init	open		
+EnvSim!SEnvMgr::RandomWeather	differential	diff/x_weather.py	
+EnvSim!SEnvMgr::SEnvMgr	open		
+EnvSim!SEnvMgr::SetTime	open		
+EnvSim!SEnvMgr::UpdateMoon	open		
+EnvSim!SEnvMgr::UpdateMoonPhase	open		
+EnvSim!SEnvMgr::UpdateSun	open		
+EnvSim!SEnvMgr::UpdateTime	differential	diff/img_cases.py	
+EnvSim!SEnvMgr::UpdateTime	differential	diff/x_weather.py	
+EnvSim!SEnvMgr::UpdateWaves	differential	diff/x_weather.py	
+EnvSim!ShipWake::Action	open		
+EnvSim!ShipWake::Message	open		
+EnvSim!ShipWakeRender::Action	open		
+EnvSim!ShipWakeRender::BeforeRender	open		
+EnvSim!Sky::BeforeRender	open		
+EnvSim!SphericalToCartesian	differential	diff/img_cases.py	
+EnvSim!SphericalToCartesian	invariant	invariants/run_env_inv.py SphericalToCartesian	|out| = |r|, out[1] = r sin b; teeth: cos b and sin b swapped (VS2022 side skipped: calls _lm_cosf)
+EnvSim!StabAnyFaceInRange	open		
+EnvSim!StarPositions	differential	diff/img_cases.py	
+EnvSim!Sun::AfterRender	open		
+EnvSim!Sun::BeforeRender	open		
+EnvSim!SunEquatorial	open		
+EnvSim!SunHorizontal	differential	diff/img_cases.py	
+EnvSim!VectorLerp	open		
+EnvSim!VectorTransform	open		
+EnvSim!VisualDamage::Action	open		
+EnvSim!VisualDamage::AfterRender	open		
+EnvSim!VisualDamage::OnHit	open		
+EventCamera!CEventCamera::Action	open		
+EventCamera!CEventCamera::CEventCamera	open		
+EventCamera!CEventCamera::GetEventSetup	open		
+EventCamera!CEventCamera::Message	open		
+EventCamera!EvLaunchBomb::Action	open		
+EventCamera!EvLaunchDepthCharge::Action	open		
+EventCamera!EvLaunchPlane::Action	open		
+EventCamera!EvLaunchTorpedo::Action	open		
+EventCamera!EvLaunchTorpedo::~EvLaunchTorpedo	open		
+EventCamera!sCameraShake::Apply	open		
+EventCamera!sCameraShake::Start	open		
+EventCamera!sCameraShake::Update	open		
+EventCamera!ShakeAxis	open		
+EventCamera!Sub3	open		
+Kernel!ActionComposeOriginal	open		
+Kernel!ActivateLight	open		
+Kernel!ActivateMaterial	open		
+Kernel!c_D3DXMatrixAffineTransformation	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixDeterminant	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixInverse	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixMultiply	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixMultiplyTranspose	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixReflect	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixRotationAxis	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixRotationQuaternion	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixRotationX	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixRotationY	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixRotationZ	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixShadow	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXMatrixTransformation	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXPlaneFromPointNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXPlaneFromPoints	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXPlaneIntersectLine	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXPlaneNormalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXPlaneTransform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXPlaneTransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXPSGPTessellateNPatch	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXPSGPUpdateSkinnedMesh	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionBaryCentric	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionExp	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionInverse	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionLn	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionMultiply	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionNormalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionRotationAxis	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionRotationMatrix	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionRotationYawPitchRoll	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionSlerp	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionSquad	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionSquadSetup	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXQuaternionToAxisAngle	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2BaryCentric	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2CatmullRom	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2Hermite	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2Normalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2TransformCoord	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2TransformCoordArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2TransformNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec2TransformNormalArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3BaryCentric	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3CatmullRom	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3Hermite	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3Normalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3Project	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3ProjectArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3TransformCoord	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3TransformCoordArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3TransformNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3TransformNormalArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3Unproject	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec3UnprojectArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec4BaryCentric	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec4CatmullRom	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec4Cross	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec4Hermite	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec4Normalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec4Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!c_D3DXVec4TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!CalculateEdgeControlPoint	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!cEngAnswer::CreateClones	open		
+Kernel!ChooseFormat	open		
+Kernel!ColorToQuat	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!ColorToQuat	differential	diff/img_cases.py	
+Kernel!ColorToVector	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!ColorToVector	differential	diff/img_cases.py	
+Kernel!ComposeTransform	open		
+Kernel!ComputeFaceNormal	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!ComputeFaceNormal	differential	diff/img_cases.py	
+Kernel!ConnectFaces	open		
+Kernel!D3DXShader::CAssembler::Production	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CBlt::BltBox2D	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CBlt::BltBox3D	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CBlt::BltLinear2D	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CBlt::BltLinear3D	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CBlt::BltTriangle2D	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CBlt::BltTriangle3D	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec::CCodec	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec::Convert	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec::DecodeGamma22	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec::EncodeGamma22	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A16B16G16R16::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A16B16G16R16::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A1R5G5B5::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A1R5G5B5::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A2B10G10R10::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A2B10G10R10::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A2R10G10B10::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A2R10G10B10::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A2W10V10U10::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A2W10V10U10::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A4L4::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A4L4::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A4R4G4B4::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A4R4G4B4::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8B8G8R8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8B8G8R8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8L8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8L8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8P8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8P8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8R3G3B2::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8R3G3B2::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8R8G8B8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_A8R8G8B8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_CxV8U8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_CxV8U8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_D16_LOCKABLE::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_D16_LOCKABLE::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_D3DX_A16L16::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_D3DX_A16L16::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_D3DX_R16G16B16::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_D3DX_R16G16B16::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_G16R16::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_G16R16::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_L16::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_L16::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_L6V5U5::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_L6V5U5::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_L8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_L8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_P8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_Q16W16V16U16::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_Q16W16V16U16::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_Q8W8V8U8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_Q8W8V8U8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_R3G3B2::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_R3G3B2::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_R5G6B5::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_R5G6B5::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_R8G8B8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_R8G8B8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_V16U16::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_V16U16::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_V8U8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_V8U8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X1R5G5B5::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X1R5G5B5::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X4R4G4B4::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X4R4G4B4::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X8B8G8R8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X8B8G8R8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X8L8V8U8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X8L8V8U8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X8R8G8B8::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodec_X8R8G8B8::Encode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodecDXT::Decode	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodecDXT::QuantizeColorKey	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodecYUV::Commit	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::CCodecYUV::Fetch	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::D3DXDecodeDXT1	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::D3DXDecodeDXT3	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::D3DXDecodeDXT5	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::D3DXEncodeDXT1	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::D3DXEncodeDXT3	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::D3DXEncodeDXT5	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::Decode565	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::DecodePremult	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::Encode565	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::EncodeDXT1	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::EncodePremult	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::LF_SetupLinear	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::OptimizeAlpha	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::OptimizeRGB	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::TableDecodeGamma22	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::TableEncodeGamma22	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!D3DXTex::TF_SetupTriangle	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!fastcos	differential	diff/img_cases.py	
+Kernel!FastNormalize	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!FastNormalize	differential	diff/img_cases.py	
+Kernel!fastsin	differential	diff/img_cases.py	
+Kernel!GetBezierCoefs	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!GetBezierCoefs	differential	diff/img_cases.py	
+Kernel!GetBezierCoefs	invariant	Kernel/run_math_inv.py GetBezierCoefs	end points, end tangents; teeth: y = p1 - p0 - t0 + z
+Kernel!GetDefBezierTangents	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!GetDefBezierTangents	differential	diff/img_cases.py	
+Kernel!GetDefBezierTangents	invariant	Kernel/run_math_inv.py GetDefBezierTangents	linear data; teeth: the end formula's factors 0.5 / 1.5 swapped
+Kernel!GetLineFrom2Points	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!GetLineFrom2Points	differential	diff/img_cases.py	
+Kernel!GetReflexionTransform	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!GetReflexionTransform	differential	diff/img_cases.py	
+Kernel!GetReflexionTransform	invariant	Kernel/run_math_inv.py GetReflexionTransform	orthonormal, reflection, fixes the plane; teeth: k = -n instead of -2n
+Kernel!Init3DEngine	open		
+Kernel!InitSinTable	open		
+Kernel!MatrixProduct	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!MatrixProduct	differential	diff/img_cases.py	
+Kernel!MatrixProduct	invariant	Kernel/run_math_inv.py MatrixProduct	orthonormal, composition; teeth: a b instead of b a
+Kernel!MatrixProductWithTranspose	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!MatrixProductWithTranspose	differential	diff/img_cases.py	
+Kernel!MatrixProductWithTranspose	invariant	Kernel/run_math_inv.py MatrixProductWithTranspose	orthonormal, composition; teeth: b a instead of b^T a
+Kernel!MatrixToQuat	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!MatrixToQuat	differential	diff/img_cases.py	
+Kernel!MatrixToQuat	invariant	Kernel/run_math_inv.py MatrixToQuat	unit, round trip; teeth: the quaternion of M^T
+Kernel!Normalize	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!Normalize	differential	diff/img_cases.py	
+Kernel!Normalize	invariant	Kernel/run_math_inv.py Normalize	length 1, direction, returns |v|; teeth: the square root forgotten (r = v / |v|^2)
+Kernel!PointInsideEqPolygon	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!PointInsideEqPolygon	differential	diff/img_cases.py	
+Kernel!PointInsideEqPolyhedron	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!PointInsideEqPolyhedron	differential	diff/img_cases.py	
+Kernel!PointInsideExtendedTriangleQuad	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!PointInsideExtendedTriangleQuad	differential	diff/img_cases.py	
+Kernel!PointInsideTriangleQuad	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!PointInsideTriangleQuad	differential	diff/img_cases.py	
+Kernel!PointProjectionOnLine	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!PointProjectionOnLine	differential	diff/img_cases.py	
+Kernel!QuatProduct	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!QuatProduct	differential	diff/img_cases.py	
+Kernel!QuatProduct	invariant	Kernel/run_math_inv.py QuatProduct	norm, rotation product; teeth: one term's sign flipped in x
+Kernel!QuatToColor	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!QuatToColor	differential	diff/img_cases.py	
+Kernel!QuatToMatrix	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!QuatToMatrix	differential	diff/img_cases.py	
+Kernel!QuatToMatrix	invariant	Kernel/run_math_inv.py QuatToMatrix	orthonormal, rotation; teeth: m01 = zw - xy (a sign flipped)
+Kernel!QuatToVersorAngle	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!QuatToVersorAngle	differential	diff/img_cases.py	
+Kernel!QuatToVersorAngle	invariant	Kernel/run_math_inv.py QuatToVersorAngle	unit axis, angle range, half angle; teeth: the angle not doubled
+Kernel!Reflect	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!Reflect	differential	diff/img_cases.py	
+Kernel!Reflect	invariant	Kernel/run_math_inv.py Reflect	norm, mirror; teeth: the 2 forgotten
+Kernel!RelativeTransform	open		
+Kernel!sBiCubicEvaluator::ComputeMeshNormals	open		
+Kernel!sBiCubicEvaluator::EvalY	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!sBiCubicEvaluator::EvalY	differential	diff/img_cases.py	
+Kernel!sBiCubicEvaluator::EvalY	invariant	Kernel/run_math_inv.py sBiCubicEvaluator::EvalY	corner height, normal y; teeth: s and t swapped
+Kernel!sBiCubicEvaluator::SetTriangle	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!sBiCubicEvaluator::SetTriangle	differential	diff/img_cases.py	
+Kernel!sBiCubicEvaluator::SetTriangle	invariant	Kernel/run_math_inv.py sBiCubicEvaluator::SetTriangle	corner heights, barycentric; teeth: c[2] with the wrong sign
+Kernel!sCamera::DrawBitmap	open		
+Kernel!sCamera::DrawPrimitive	open		
+Kernel!sCamera::EnableTexGen	open		
+Kernel!sCamera::LineTo2D	open		
+Kernel!sCamera::LoadModelViewMatrix	open		
+Kernel!sCamera::LowRender	open		
+Kernel!sCamera::Pick	open		
+Kernel!sCamera::Projection	differential	Kernel/run_cam_tests.py CAM_SPECS	
+Kernel!sCamera::ProjectToViewport	differential	Kernel/run_cam_tests.py CAM_SPECS	
+Kernel!sCamera::RenderStripList	open		
+Kernel!sCamera::SetAlphaFunc	open		
+Kernel!sCamera::SetGlobalTransparencyFactor	open		
+Kernel!sCamera::SetParameters	differential	Kernel/run_cam_tests.py CAM_SPECS	
+Kernel!sCamera::SetZRange	differential	Kernel/run_cam_tests.py CAM_SPECS	
+Kernel!sCamera::ViewportTo3D	differential	Kernel/run_cam_tests.py CAM_SPECS	
+Kernel!sCamera::WriteText	open		
+Kernel!sConicLight::Affect	open		
+Kernel!sConicLight::sConicLight	open		
+Kernel!sFloatArrayController::ComputeValue	open		
+Kernel!sFloatArrayController::Reset	open		
+Kernel!sFloatController::ComputeValue	open		
+Kernel!sGeometry::ComputeBoundingBox	open		
+Kernel!sGeometry::ComputeNormals	open		
+Kernel!sGeometry::RayIntersect	open		
+Kernel!sKeyController::Action	open		
+Kernel!sLight::sLight	open		
+Kernel!sLight::UpdateColor	open		
+Kernel!sMaterial::SetColor	open		
+Kernel!sMaterial::sMaterial	open		
+Kernel!sObject::Load	open		
+Kernel!sObject::RayIntersect	open		
+Kernel!sQuatController::ComputeValue	open		
+Kernel!sQuatController::InitCacheData	open		
+Kernel!sQuatController::Reset	open		
+Kernel!sRGBAController::ComputeValue	open		
+Kernel!sRGBAController::Load	open		
+Kernel!sse2_D3DXFloat16To32Array	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXMatrixDeterminant	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXMatrixInverse	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXMatrixMultiply	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXMatrixMultiplyTranspose	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXMatrixReflect	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXMatrixShadow	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXPlaneFromPoints	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXPlaneNormalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXQuaternionRotationMatrix	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXQuaternionRotationYawPitchRoll	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec2TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec2TransformCoordArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec2TransformNormalArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec3Normalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec3Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec3TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec3TransformCoord	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec3TransformCoordArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec3TransformNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec3TransformNormalArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec4Cross	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec4Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_D3DXVec4TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse2_SinCos4	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXFloat16To32Array	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXMatrixDeterminant	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXMatrixInverse	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXMatrixMultiply	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXMatrixMultiplyTranspose	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXMatrixReflect	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXMatrixShadow	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXPlaneFromPoints	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXPlaneIntersectLine	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXPlaneNormalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXPSGPUpdateSkinnedMesh	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXQuaternionInverse	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXQuaternionMultiply	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXQuaternionNormalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXQuaternionRotationMatrix	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXQuaternionRotationYawPitchRoll	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2BaryCentric	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2CatmullRom	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2Hermite	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2TransformCoord	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2TransformCoordArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2TransformNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec2TransformNormalArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3BaryCentric	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3CatmullRom	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3Hermite	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3Normalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3TransformCoord	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3TransformCoordArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3TransformNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec3TransformNormalArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec4BaryCentric	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec4CatmullRom	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec4Cross	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec4Hermite	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec4Normalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec4Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_D3DXVec4TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sse_SinCos4	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sSectorAlignedBox::InSector	open		
+Kernel!SSEFloat16Conversion8	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!sSphericalLight::Affect	open		
+Kernel!sTextureManager::MakeActive	open		
+Kernel!sTransform3DController::Action	open		
+Kernel!sVectorController::ComputeValue	open		
+Kernel!TableInvSqrt	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!Transform3D::Inverse	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!Transform3D::Inverse	differential	diff/img_cases.py	
+Kernel!Transform3D::Inverse	invariant	Kernel/run_math_inv.py Transform3D::Inverse	transpose, undoes T; teeth: t' = -t instead of -M^T t
+Kernel!Transform3D::Rotate	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!Transform3D::Rotate	differential	diff/img_cases.py	
+Kernel!Transform3D::SetRotation	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!Transform3D::SetRotation	differential	diff/img_cases.py	
+Kernel!Transform3D::SetRotation	invariant	Kernel/run_math_inv.py Transform3D::SetRotation	orthonormal, rotation; teeth: a row scaled by 1.001
+Kernel!Transform3D::ToRadAngles	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!Transform3D::ToRadAngles	differential	diff/img_cases.py	
+Kernel!TransformLoop	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!TransformPoint	open		
+Kernel!VectorialProduct	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!VectorialProduct	differential	diff/img_cases.py	
+Kernel!VectorialProduct	invariant	Kernel/run_math_inv.py VectorialProduct	orthogonal, Lagrange, orientation; teeth: one component's sign flipped
+Kernel!VectorInverseRotate	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!VectorInverseRotate	differential	diff/img_cases.py	
+Kernel!VectorInverseRotate	invariant	Kernel/run_math_inv.py VectorInverseRotate	round trip, norm; teeth: M instead of M^T
+Kernel!VectorInverseTransform	differential	Kernel/run_tests.py SPECS (K7)	
+Kernel!VectorInverseTransform	differential	diff/img_cases.py	
+Kernel!VectorInverseTransform	invariant	Kernel/run_math_inv.py VectorInverseTransform	round trip; teeth: t not subtracted
+Kernel!VectorMulAdd	open		
+Kernel!VectorRotate	open		
+Kernel!VersorAngleToQuat	differential	diff/img_cases.py	
+Kernel!WithinEpsilon	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!x86_D3DXMatrixMultiply	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!x86_D3DXMatrixMultiplyTranspose	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!x86_D3DXVec2Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!x86_D3DXVec2TransformNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!x86_D3DXVec3Normalize	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!x86_D3DXVec3Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!x86_D3DXVec3TransformNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+Kernel!x86_D3DXVec4Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
+LipsSync!EyeBall::Action	open		
+LipsSync!FacialExpression::ChangeSet	open		
+LipsSync!TransformPoint	open		
+LipsSync!VectorLerp	open		
+LipsSync!VectorSub	open		
+MessageNet!MsgNet::CIDManager::RegisterObject	open		
+MessageNet!MsgNet::CMessenger::Dequeue	open		
+MessageNet!MsgNet::CMessenger::Post	open		
+MissionEngine!CEarthCoords::AngleTo	open		
+MissionEngine!CEarthCoords::NormalizeCoords	open		
+MissionEngine!CEarthCoords::OffsetWithMeters	open		
+MissionEngine!CMissionEngine::AdvanceTime	open		
+MissionEngine!CMissionEngine::DoInitialEvolve	open		
+MissionEngine!CMissionEngine::EvolveRandomGroup	open		
+MissionEngine!CMissionEngine::EvolveRandomGroupInstance	differential	diff/x_mission.py	
+MissionEngine!CMissionEngine::EvolveUnit	differential	diff/x_mission.py	
+MissionEngine!CMissionEngine::GetInGameTime	open		
+MissionEngine!HeadingDiff	open		
+MissionEngine!RandomInt	open		
+movietex!CAnimatedTexture::Action	open		
+movietex!movietex::Action	open		
+Multiplayer!CClient::GetTime	open		
+Multiplayer!CGSLinkHandler::GetName	open		
+Multiplayer!CLobbyRemote::Action	open		
+Multiplayer!CPageNetSession::OnMessage	open		
+Multiplayer!CPageNetSession::Poll	open		
+Multiplayer!CReplayReader::Advance	open		
+Multiplayer!CReplayReader::GetTime	open		
+Multiplayer!CReplayWriter::Advance	open		
+Multiplayer!Master::Action	open		
+Multiplayer!NetworkMonitor::DrawBar	open		
+Multiplayer!NetworkMonitor::DrawGraph	open		
+Multiplayer!NetworkTester::Action	open		
+Multiplayer!NetworkTester::BeforeRender	open		
+Multiplayer!NetworkTester::DrawBar	open		
+Multiplayer!NetworkTester::DrawLevel	open		
+Multiplayer!NetworkTester::LerpColor	open		
+Particles!ColorOverLife	open		
+Particles!FastParticleGenerator::Action	open		
+Particles!FastParticleGenerator::BeforeRender	open		
+Particles!FastParticleGenerator::Message	open		
+Particles!FastParticleGenerator::Update	open		
+Particles!InitParticle	open		
+Particles!MatVec	open		
+Particles!OverLife	open		
+Particles!ParticleGenerator::Action	open		
+Particles!ParticleGenerator::BeforeRender	open		
+Particles!ParticleGenerator::CreateParticles	open		
+Particles!ParticleGenerator::Message	open		
+Particles!Random	open		
+Particles!UpdateBitmapParticle	open		
+Particles!UpdateObjectParticle	open		
+sh3!AddAngles	open		
+sh3!AimDeckGunAtTarget	open		
+sh3!AimDeckGunAtTarget1	open		
+sh3!AngleDiff	open		
+sh3!AngleDifference	open		
+sh3!AngleToVolume	open		
+sh3!BearingTo	open		
+sh3!BezierPatch	open		
+sh3!BmpLineTo	open		
+sh3!BmpMoveTo	open		
+sh3!CAirStrikeSettings::Load	open		
+sh3!CameraCmd::DoCommand	open		
+sh3!CameraCmd::SendZoomed	open		
+sh3!CanAAGunsAim	open		
+sh3!CanAttackStab	open		
+sh3!CanDeckGunsAim	open		
+sh3!CAttackMapView::CAttackMapView	open		
+sh3!CAttackMapView::DrawAttackView	open		
+sh3!CAttackMapView::Project	open		
+sh3!CAttackTask::Attack	open		
+sh3!CAttackTask::CanAttack	open		
+sh3!CAttackTask::Turn	open		
+sh3!CContactsManager::Action	open		
+sh3!CContactsManager::FindNearest	open		
+sh3!CContactsManager::FindNearestEx	open		
+sh3!CContactsManager::UpdateContact	open		
+sh3!CCrewFigure::DrawRank	open		
+sh3!CDial::GetValue	open		
+sh3!CDial::Init	open		
+sh3!CDial::SetAngle	open		
+sh3!CDial::Update	open		
+sh3!CEarthCoords::AngleTo	open		
+sh3!CEarthCoords::DistanceTo	open		
+sh3!CEarthCoords::FastDistanceTo	open		
+sh3!CEarthCoords::NormalizeCoords	open		
+sh3!CFontBase::ComputeLines	open		
+sh3!CFontBase::DrawString	open		
+sh3!CFontBase::GetLineHeight	open		
+sh3!CFontBase::GetLinesFit	open		
+sh3!CFontBase::GetTextWidth	open		
+sh3!CFontBase::GetWordWidth	open		
+sh3!CFontBase::Render	open		
+sh3!CGame::CreateControl	open		
+sh3!CGame::Update	open		
+sh3!CGameInfo::ApplyAcademyBonus	open		
+sh3!CGameInfo::CheckContactDistance	open		
+sh3!CGameInfo::CheckDamageReports	open		
+sh3!CGameInfo::CheckDepthReports	open		
+sh3!CGameInfo::CheckHullReports	open		
+sh3!CGameInfo::ComputeCrewQualification	open		
+sh3!CGameInfo::EvolveCrewExperience	open		
+sh3!CGameInfo::Init	open		
+sh3!CGameInfo::IsPeriscopeDepth	open		
+sh3!CGameInfo::IsPlayerSubmerged	open		
+sh3!CGameInfo::PlayerAwardMedals	open		
+sh3!CGameInfo::UpdateExamScore	open		
+sh3!CGameInfo::UpdateRenownForTest	open		
+sh3!CGameInfo::UpdateRenownInPatrol	open		
+sh3!CGameInfo::UpdateReports	open		
+sh3!CGameInfoTorpedo::Action	open		
+sh3!CGameInput::Update	open		
+sh3!CGameSim::Action	open		
+sh3!CGameSim::CGameSim	open		
+sh3!CGameSim::CreateUnitObject	open		
+sh3!CGameSim::DrawMuseum	open		
+sh3!CGameSim::LoadMuseumScene	open		
+sh3!CGameSim::LoadScene	open		
+sh3!CGameSim::RenderPostEffect	open		
+sh3!CGameSim::SetupSky	open		
+sh3!CGroupComStatus::Action	open		
+sh3!CGuiDials::Action	open		
+sh3!CGunCrewTask::AAGunAim	open		
+sh3!CGunCrewTask::AAGunFire	open		
+sh3!CGunCrewTask::ComputeDeckGunAim	differential	diff/x_crewai.py	
+sh3!CGunCrewTask::DeckGunAim	open		
+sh3!CGunCrewTask::DeckGunFire	open		
+sh3!CGunCrewTask::RandomizeAimError	differential	diff/x_crewai.py	
+sh3!CGunSight::Draw	open		
+sh3!CGunSight::Init	open		
+sh3!CheckGunTarget	open		
+sh3!ClampFatigue	open		
+sh3!CLoadingPage::AddSegment	open		
+sh3!CLoadingPage::Draw	open		
+sh3!CLoadingPage::LoadPath	open		
+sh3!CLoadingPage::Start	open		
+sh3!CLoadingPage::UpdateProgress	open		
+sh3!CLocations::Load	open		
+sh3!CManGunsTask::Update	open		
+sh3!CMapAngle::Draw	open		
+sh3!CMapGrid::AppendIrregularSquareA	open		
+sh3!CMapGrid::AppendIrregularSquareBC	open		
+sh3!CMapGrid::AppendSubAD	open		
+sh3!CMapGrid::AppendSubAEtoAG	open		
+sh3!CMapGrid::AppendSubAHAJ	open		
+sh3!CMapGrid::AppendSubAKAM	open		
+sh3!CMapGrid::AppendSubAL	open		
+sh3!CMapGrid::AppendSubAN	open		
+sh3!CMapGrid::AppendSubAO	open		
+sh3!CMapGrid::AppendSubBF	open		
+sh3!CMapGrid::AppendSubBG	open		
+sh3!CMapGrid::AppendSubBH	open		
+sh3!CMapGrid::AppendSubCF	open		
+sh3!CMapGrid::AppendSubCG	open		
+sh3!CMapGrid::AppendSubCH	open		
+sh3!CMapGrid::AppendSubCJ	open		
+sh3!CMapGrid::AppendSubCK	open		
+sh3!CMapGrid::AppendSubCN	open		
+sh3!CMapGrid::AppendSubCO	open		
+sh3!CMapGrid::AppendSubSquare	open		
+sh3!CMapGrid::Draw	open		
+sh3!CMapGrid::DrawLabelsAD	open		
+sh3!CMapGrid::DrawRow	open		
+sh3!CMapGrid::DrawRowNames	open		
+sh3!CMapGrid::DrawSquareAD	open		
+sh3!CMapGrid::DrawSquareAE	open		
+sh3!CMapGrid::DrawSquareAF	open		
+sh3!CMapGrid::DrawSquareAG	open		
+sh3!CMapGrid::DrawSquareAH	open		
+sh3!CMapGrid::DrawSquareAJ	open		
+sh3!CMapGrid::DrawSquareAK	open		
+sh3!CMapGrid::DrawSquareAL	open		
+sh3!CMapGrid::DrawSquareAM	open		
+sh3!CMapGrid::DrawSquareAN	open		
+sh3!CMapGrid::DrawSquareAO	open		
+sh3!CMapGrid::DrawSquareBF	open		
+sh3!CMapGrid::DrawSquareBG	open		
+sh3!CMapGrid::DrawSquareBH	open		
+sh3!CMapGrid::DrawSquareCF	open		
+sh3!CMapGrid::DrawSquareCH	open		
+sh3!CMapGrid::DrawSquareCJ	open		
+sh3!CMapGrid::DrawSquareCK	open		
+sh3!CMapGrid::DrawSquareCN	open		
+sh3!CMapGrid::DrawSquareCO	open		
+sh3!CMapGrid::DrawSquareLabels	open		
+sh3!CMapGrid::DrawSubGrid	open		
+sh3!CMapGrid::DrawSubLabels6x5	open		
+sh3!CMapGrid::DrawSubLabels9	open		
+sh3!CMapGrid::DrawSubLabels9x3	open		
+sh3!CMapGrid::DrawSubLabels9x6	open		
+sh3!CMapGrid::DrawSubLabels9x7	open		
+sh3!CMapGrid::DrawSubLabelsBlock2	open		
+sh3!CMapGrid::DrawSubLabelsBlock3	open		
+sh3!CMapGrid::DrawSubLabelsBlock4	open		
+sh3!CMapGrid::DrawSubLabelsBlock5	open		
+sh3!CMapGrid::DrawSubLabelsBlockRight2	open		
+sh3!CMapGrid::GetName	open		
+sh3!CMapMark::Draw	open		
+sh3!CMapRange::Draw	open		
+sh3!CMapRange::OnMove	open		
+sh3!CMapRuler::Draw	open		
+sh3!CMapView::Action	open		
+sh3!CMapView::AddBitmap	open		
+sh3!CMapView::AddMask	open		
+sh3!CMapView::Center	open		
+sh3!CMapView::CMapView	open		
+sh3!CMapView::DrawCoarseGrid	open		
+sh3!CMapView::DrawContacts	open		
+sh3!CMapView::DrawGrid	open		
+sh3!CMapView::DrawMarker	open		
+sh3!CMapView::DrawRuler	open		
+sh3!CMapView::DrawScale	open		
+sh3!CMapView::DrawSensorArcs	open		
+sh3!CMapView::DrawShape	open		
+sh3!CMapView::DrawSymbol	open		
+sh3!CMapView::DrawTerrain	open		
+sh3!CMapView::DrawTorpedoes	open		
+sh3!CMapView::DrawVector	open		
+sh3!CMapView::LoadConfig	open		
+sh3!CMapView::MapToScreenX	open		
+sh3!CMapView::MapToScreenY	open		
+sh3!CMapView::OnCommand	open		
+sh3!CMapView::ScreenToMapX	open		
+sh3!CMapView::ScreenToMapY	open		
+sh3!CMapView::SetCursor	open		
+sh3!CMapView::SetZoom	open		
+sh3!CMapView::UpdateLayers	open		
+sh3!CMapWaypoint::AddPattern	open		
+sh3!CMapWaypoint::Draw	open		
+sh3!CMenu::Update	open		
+sh3!CMenuAnimScroll::Action	open		
+sh3!CMenuAnimScroll::Draw	open		
+sh3!CMenuInput::IsMouseOver	open		
+sh3!CMenuInput::Update	open		
+sh3!CMenuMovie::Draw	open		
+sh3!CMenuProgressBar::Draw	open		
+sh3!CMenuTextImg::DrawPage	open		
+sh3!CMineFields::AddLine	open		
+sh3!CMineItem::Place	open		
+sh3!CMisSelection::Update	open		
+sh3!CMissionGenerator::AddEscorts	open		
+sh3!CMissionGenerator::AddPlayerSubs	open		
+sh3!CMissionGenerator::Generate	open		
+sh3!CMissionGenerator::GetStartTime	open		
+sh3!CMissionGenerator::IsInsideZone	open		
+sh3!CMissionGenerator::IsNearShallows	open		
+sh3!CMissionGenerator::PickTargetGroup	open		
+sh3!CMissionGenerator::PlaceNear	open		
+sh3!CMisUnitsConfig::CreateAirStrike	open		
+sh3!CMisUnitsConfig::DistanceToPlayer	open		
+sh3!CMisUnitsConfig::IsInPlayerRange	open		
+sh3!CMisUnitsConfig::OnContactReported	open		
+sh3!CMisUnitsConfig::OnRadioMessageSent	open		
+sh3!CMisUnitsConfig::RegisterKill	open		
+sh3!CMisUnitsConfig::ReportGroup	open		
+sh3!CMisUnitsConfig::ReportRandomGroup	open		
+sh3!CMisUnitsConfig::ReportUnit	open		
+sh3!CMisUnitsConfig::UpdateAirStrikeOdds	open		
+sh3!CMisUnitsConfig::UpdateAirStrikes	open		
+sh3!CMisUnitsConfig::UpdateLogic	open		
+sh3!CMisUnitsConfig::UpdatePatrolOrders	open		
+sh3!CMisUnitsConfig::UpdateRadioReports	open		
+sh3!CNavMapView::CNavMapView	open		
+sh3!CNavMapView::DrawUnits	open		
+sh3!CNetChat::Action	open		
+sh3!CNetClassModel::Fill	open		
+sh3!CNetItem::Place	open		
+sh3!CNetResultsModel::Fill	open		
+sh3!CNetResultsModel::FormatRow	open		
+sh3!CNets::Load	open		
+sh3!CommunityPatches::ParseFloat	open		
+sh3!ContactSample::GetRenderPos	open		
+sh3!cp::core::AtLeastOnceOf	differential	diff/t_cp.cpp	
+sh3!cp::core::InRangeOf	differential	diff/t_cp.cpp	
+sh3!cp::core::NightFactorOf	differential	diff/t_cp.cpp	
+sh3!cp::core::PerSecondStep	differential	diff/t_cp.cpp	
+sh3!cp::core::RangeRoundOf	differential	diff/t_cp.cpp	
+sh3!cp::core::RoundNearestEven	differential	diff/t_cp.cpp	
+sh3!cp::crew::OxygenTickOf	differential	diff/t_cp.cpp	
+sh3!cp::crew::RepairHoursOf	differential	diff/t_cp.cpp	
+sh3!cp::crew::RepairStepOf	differential	diff/t_cp.cpp	
+sh3!cp::crew::UTankerFuelOf	differential	diff/t_cp.cpp	
+sh3!cp::crew::UTankerStoreOf	differential	diff/t_cp.cpp	
+sh3!cp::hooks::HsieDieselDamage	open		
+sh3!cp::hooks::MouseScale	open		
+sh3!cp::hooks::SensorNightFog	open		
+sh3!cp::hooks::StieblerCmdSceneFrame	open		
+sh3!cp::hooks::SurrenderPatrolReport	open		
+sh3!cp::hooks::WatchOfficerRange	open		
+sh3!cp::hsie::DieselDamageOf	differential	diff/t_cp.cpp	
+sh3!cp::hsie::DieselProbabilityOf	differential	diff/t_cp.cpp	
+sh3!cp::hsie::DiveWaitMinutesOf	differential	diff/t_cp.cpp	
+sh3!cp::hsie::DudProbabilityOf	differential	diff/t_cp.cpp	
+sh3!cp::hsie::ExtReloadStepOf	open		
+sh3!cp::hsie::FogWarningOf	differential	diff/t_cp.cpp	
+sh3!cp::hsie::PeriscopesOf	differential	diff/t_cp.cpp	
+sh3!cp::hsie::WatchOfficerRangeOf	differential	diff/t_cp.cpp	
+sh3!cp::stiebler::FidoHitOf	differential	diff/t_cp.cpp	
+sh3!cp::stiebler::FidoHullAfterHitOf	differential	diff/t_cp.cpp	
+sh3!cp::stiebler::GridDenyOf	differential	diff/t_cp.cpp	
+sh3!cp::stiebler::GridRequestOf	differential	diff/t_cp.cpp	
+sh3!cp::stiebler::SavedByUboatOf	differential	diff/t_cp.cpp	
+sh3!cp::stiebler::ScuttleDueByTimeOf	differential	diff/t_cp.cpp	
+sh3!cp::stiebler::SilentRunningStepOf	differential	diff/t_cp.cpp	
+sh3!cp::stiebler::SurvivorSplitOf	differential	diff/t_cp.cpp	
+sh3!cp::wolfpack::PackBearingsOf	differential	diff/t_cp.cpp	
+sh3!cp::wolfpack::PlaceOneOf	differential	diff/t_cp.cpp	
+sh3!CPageAcademy::Message	open		
+sh3!CPageAcademy::StartExam	open		
+sh3!CPageAttackMap::Message	open		
+sh3!CPageAttackMap::UpdateMarker	open		
+sh3!CPageAudioSettings::Message	open		
+sh3!CPageAwards::Message	open		
+sh3!CPageBarracks::Action	open		
+sh3!CPageBarracks::AddFatigue	open		
+sh3!CPageBarracks::AddFatigue2	open		
+sh3!CPageBarracks::BalanceSkills	open		
+sh3!CPageBarracks::CPageBarracks	open		
+sh3!CPageBarracks::CrewSkill	open		
+sh3!CPageBarracks::Decay	open		
+sh3!CPageBarracks::DecayMorale	open		
+sh3!CPageBarracks::DecaySkill	open		
+sh3!CPageBarracks::FatigueRate	open		
+sh3!CPageBarracks::FormatHours	open		
+sh3!CPageBarracks::FormatTime	open		
+sh3!CPageBarracks::GetSkill	open		
+sh3!CPageBarracks::HireFromPool	open		
+sh3!CPageBarracks::HireOfficer	open		
+sh3!CPageBarracks::HitCrew	open		
+sh3!CPageBarracks::HitOfficer	open		
+sh3!CPageBarracks::LoadPoolFaces	open		
+sh3!CPageBarracks::Message	open		
+sh3!CPageBarracks::PlaceCourse	open		
+sh3!CPageBarracks::PlaceCrewSlots	open		
+sh3!CPageBarracks::PlaceQualSlot	open		
+sh3!CPageBarracks::RadioSkill	open		
+sh3!CPageBarracks::RecoverCrew	open		
+sh3!CPageBarracks::ReloadOfficerFaces	open		
+sh3!CPageBarracks::ResetCrewState	open		
+sh3!CPageBarracks::ResetCrewStats	open		
+sh3!CPageBarracks::SaveScrollOrigin	open		
+sh3!CPageBarracks::SetCampaignMode	open		
+sh3!CPageBarracks::SetPoolOrigin	open		
+sh3!CPageBarracks::ShowCategoryInfo	open		
+sh3!CPageBarracks::ShowCrewDetails	open		
+sh3!CPageBarracks::ShowCrewPage	open		
+sh3!CPageBarracks::ShowItemGauge	open		
+sh3!CPageBarracks::ShowPoolEntry	open		
+sh3!CPageBarracks::ShowWatchCrew	open		
+sh3!CPageBarracks::TickCategory	open		
+sh3!CPageBarracks::TickRecovery	open		
+sh3!CPageBarracks::Train	open		
+sh3!CPageBarracks::TrainItem	open		
+sh3!CPageBarracks::TrainOfficer	open		
+sh3!CPageBarracks::TrainSkill	open		
+sh3!CPageBarracks::UpdateCategoryIcon	open		
+sh3!CPageBarracks::UpdateCompartment	open		
+sh3!CPageBarracks::UpdateCrew	open		
+sh3!CPageBarracks::UpdateItem	open		
+sh3!CPageBarracks::UpdateRestMark	open		
+sh3!CPageBarracks::UpdateWatch	open		
+sh3!CPageBinocular::Draw	open		
+sh3!CPageBinocular::DrawBearing	open		
+sh3!CPageBinocular::DrawTargetMark	open		
+sh3!CPageCampaign::Message	open		
+sh3!CPageCaptainLog::Message	open		
+sh3!CPageCareerHist::Message	open		
+sh3!CPageCareerMain::Message	open		
+sh3!CPageCareerMenu::Action	open		
+sh3!CPageCareerMenu::Message	open		
+sh3!CPageCareerNew::Message	open		
+sh3!CPageCareerNew::ResetAlpha	open		
+sh3!CPageCredits::Message	open		
+sh3!CPageDeckgun::Draw	open		
+sh3!CPageDeckgun::DrawRangeScale	open		
+sh3!CPageEffects::Action	open		
+sh3!CPageEffects::OnHit	open		
+sh3!CPageEffects::OnOpen	open		
+sh3!CPageEventCamera::Action	open		
+sh3!CPageEventCamera::SaveScrollOrigin	open		
+sh3!CPageFore::Message	open		
+sh3!CPageFore::ResetAlpha	open		
+sh3!CPageGame::Action	open		
+sh3!CPageGameplaySettings::Message	open		
+sh3!CPageLayout::Action	open		
+sh3!CPageLayout::Draw	open		
+sh3!CPageLayout::HitButton	open		
+sh3!CPageLayout::ShowHint	open		
+sh3!CPageLayout::UpdateClock	open		
+sh3!CPageLayout::UpdateCrewGroups	open		
+sh3!CPageLayout::UpdateCursor	open		
+sh3!CPageLayout::UpdateDials	open		
+sh3!CPageLayout::UpdateFlash	open		
+sh3!CPageLayout::UpdateZoomMarks	open		
+sh3!CPageLoadCareer::Message	open		
+sh3!CPageLoadInMission::Message	open		
+sh3!CPageLoadMenu::UpdateBar	open		
+sh3!CPageLogs::Message	open		
+sh3!CPageMain::ResetAlpha	open		
+sh3!CPageMessage::CPageMessage	open		
+sh3!CPageMissionOrder::DrawObjectives	open		
+sh3!CPageMissionOrder::DrawObjectiveStates	open		
+sh3!CPageMissionOrder::DrawOrders	open		
+sh3!CPageMuseum::Message	open		
+sh3!CPageMuseum::ShowUnit	open		
+sh3!CPageMuseum::UpdateCursor	open		
+sh3!CPageNavalAcademy::Message	open		
+sh3!CPageNavigationMap::UpdateTips	open		
+sh3!CPageNetSync::Action	open		
+sh3!CPageNetSync::IsOutOfRangeA	open		
+sh3!CPageNetSync::IsOutOfRangeB	open		
+sh3!CPagePatrolHist::Message	open		
+sh3!CPagePersFiles::Message	open		
+sh3!CPageRadioMessages::Message	open		
+sh3!CPageRecognitionManual::DrawScale	open		
+sh3!CPageRecognitionManual::LayoutCompartments	open		
+sh3!CPageRecognitionManual::Message	open		
+sh3!CPageRecognitionManual::ShowClass	open		
+sh3!CPageReplay::Message	open		
+sh3!CPageSelMission::Message	open		
+sh3!CPageSelMission::ResetAlpha	open		
+sh3!CPageSetPlayerName::Message	open		
+sh3!CPageSetPlayerName::ResetAlpha	open		
+sh3!CPageSettings::Message	open		
+sh3!CPageSettings::ResetAlpha	open		
+sh3!CPageSettingsMenu::Message	open		
+sh3!CPageSettingsMenu::ResetAlpha	open		
+sh3!CPageShell::Action	open		
+sh3!CPageShell::LoadLayout	open		
+sh3!CPageShell::ShowInfo	open		
+sh3!CPageSingleMission::Message	open		
+sh3!CPageTorpedo::FormatReloadTime	open		
+sh3!CPageTorpedo::HitReserve	open		
+sh3!CPageTorpedo::HitReserveAt	open		
+sh3!CPageTorpedo::HitSlot	open		
+sh3!CPageTorpedo::HitSlotAt	open		
+sh3!CPageTorpedo::HitTube	open		
+sh3!CPageTorpedo::HomeHitReserve	open		
+sh3!CPageTorpedo::HomeHitSlot	open		
+sh3!CPageTorpedo::HomeHitTube	open		
+sh3!CPageTorpedo::HomeHitTubeAft	open		
+sh3!CPageTorpedo::LoadLayout	open		
+sh3!CPageTorpedo::Message	open		
+sh3!CPageTorpedo::ReturnSlot	open		
+sh3!CPageTorpedo::ShowDragAt	open		
+sh3!CPageTorpedo::ShowInfo	open		
+sh3!CPageTorpedo::UpdateSlot	open		
+sh3!CPageTransfer::Message	open		
+sh3!CPageUboat::BuyBoat	open		
+sh3!CPageUboat::BuyEquip	open		
+sh3!CPageUboat::DrawSlots	open		
+sh3!CPageUboat::FillTorpedoStock	open		
+sh3!CPageUboat::InstallEquip	open		
+sh3!CPageUboat::InstallGun	open		
+sh3!CPageUboat::LoadTorpedo	open		
+sh3!CPageUboat::Message	open		
+sh3!CPageUboat::PickBoatName	open		
+sh3!CPageUboat::ShowBoatType	open		
+sh3!CPageUboat::ShowGun	open		
+sh3!CPageUboat::ShowTorpedo	open		
+sh3!CPageUboat::SwitchCampaign	open		
+sh3!CPageUboatAces::FillList	open		
+sh3!CPageUboatAces::Message	open		
+sh3!CPageUboatUpgr::Message	open		
+sh3!CPageUZO::Action	open		
+sh3!CPageUZO::SaveScrollOrigin	open		
+sh3!CPageVideosettings::Message	open		
+sh3!CPageVideosettings::ResetAlpha	open		
+sh3!CPeriscopeKeys::Action	open		
+sh3!CPeriscopeKeys::Draw	open		
+sh3!CPeriscopeKeys::IsActive	open		
+sh3!CPeriscopeKeys::SaveScrollOrigin	open		
+sh3!CPeriscopePage::DrawBack	open		
+sh3!CPeriscopePage::OnButton	open		
+sh3!CPeriscopeView::CanRaise	open		
+sh3!CPeriscopeView::CanZoomOut	open		
+sh3!CPeriscopeView::DrawCompass	open		
+sh3!CPeriscopeView::DrawScale	open		
+sh3!CPeriscopeView::DrawTargetMarker	open		
+sh3!CPeriscopeView::UpdateDisplay	open		
+sh3!CPeriscopeView::UpdateTicks	open		
+sh3!CPeriscopeView::UpdateViewport	open		
+sh3!CRadarStation::DetectContact	open		
+sh3!CRadioMessageList::Update	open		
+sh3!CRadioReports::AddContact	open		
+sh3!CRadioReports::FormatContactReport	open		
+sh3!CreateButtonColumn	open		
+sh3!CreateMenuButtonColumn	open		
+sh3!CreateMenuButtonRow	open		
+sh3!CreateMenuRadioRow	open		
+sh3!CreateMoveController	open		
+sh3!CSceneLoader::Answer	open		
+sh3!CSeaFoam::Update	open		
+sh3!CSeaWaves::Gauss	open		
+sh3!CSeaWaves::Init	open		
+sh3!CSeaWaves::Update	open		
+sh3!CSensorsCtl::Action	differential	diff/x_sensors.py	
+sh3!CSensorsCtl::Detect	differential	diff/x_sensors.py	
+sh3!CSensorsCtl::UpdateOmniscient	open		
+sh3!CSensorsCtl::UpdateSensorStates	differential	diff/x_sensors.py	
+sh3!CSonarStation::FindSensors	open		
+sh3!CSonarStation::SetActive	open		
+sh3!CSpeedTask::Execute	open		
+sh3!CSubTargeting::IsAreaVisible	open		
+sh3!CSubTargeting::Update	open		
+sh3!CSunHalo::Render	open		
+sh3!CSunHalo::Update	open		
+sh3!CTDC::ApplyObservation	differential	diff/x_crewai.py	
+sh3!CTDC::CTDC	open		
+sh3!CTDC::IsInFiringEnvelope	differential	diff/x_crewai.py	
+sh3!CTDC::Observe	open		
+sh3!CTDC::SelectTubeKey	open		
+sh3!CTDC::SetBearing	differential	diff/x_crewai.py	
+sh3!CTDC::SetObsBearing	differential	diff/x_crewai.py	
+sh3!CTDC::Solve	open		
+sh3!CTerrain::IsFlat	open		
+sh3!CTerrain::Update	open		
+sh3!CTerrainMap::ReadRaw	open		
+sh3!CTerrainPal::Update	open		
+sh3!CTerrainSector::AddForestObjects	open		
+sh3!CTerrainSector::CTerrainSector	open		
+sh3!CTerrainSector::PlaceLocations	open		
+sh3!CTerrainSector::Render	open		
+sh3!CTerrainSector::UpdateHeights	open		
+sh3!CTerrainSector::UpdateNormals	open		
+sh3!CTerrainTiles::AddPolarIce	open		
+sh3!CTerrainTiles::GetHeight	open		
+sh3!CTerrainTypes::GetType	open		
+sh3!CTextCursor::ParseTag	open		
+sh3!CThickLine::Continue	open		
+sh3!CThickLine::DrawArc	open		
+sh3!CThickLine::DrawCircle	open		
+sh3!CThickLine::Init	open		
+sh3!CThickLine::Segment	open		
+sh3!CTimer::CTimer	open		
+sh3!CTimer::GetSeconds	open		
+sh3!CUboatStateAction::Execute	open		
+sh3!CUboatStateAction::IsBaseFar	open		
+sh3!CUnitPicker::DrawName	open		
+sh3!CUnitPicker::Update	open		
+sh3!CWaterObject::Action	open		
+sh3!CWaterObject::ComputeHorizon	open		
+sh3!CWaterObject::CWaterObject	open		
+sh3!CWaterObject::GetHeight	open		
+sh3!CWaterObject::Render	open		
+sh3!CWaterObject::RenderHorizon	open		
+sh3!CWaterObject::RenderReflection	open		
+sh3!CWaterObject::RenderTile	open		
+sh3!CWaterObject::SetupShaders	open		
+sh3!DialExp	open		
+sh3!DialLog	open		
+sh3!DoFrame	open		
+sh3!DrawArcLine	open		
+sh3!DrawArrow	open		
+sh3!DrawBitmapCentered	open		
+sh3!DrawBitmapNineSlice	open		
+sh3!DrawBitmapOpening	open		
+sh3!DrawBitmapRotated	open		
+sh3!DrawBitmapStretched	open		
+sh3!DrawBitmapThreeSlice	open		
+sh3!DrawCircle	open		
+sh3!DrawClock	open		
+sh3!DrawCross	open		
+sh3!DrawCrossMark	open		
+sh3!DrawDial	open		
+sh3!DrawDiamond	open		
+sh3!DrawFlag	open		
+sh3!DrawGridLabel	open		
+sh3!DrawGridLabel2	open		
+sh3!DrawGridLine	open		
+sh3!DrawLabel	open		
+sh3!DrawLogText	open		
+sh3!DrawMarker	open		
+sh3!DrawMenuBitmap	open		
+sh3!DrawPlayerName	open		
+sh3!DrawRotatedSprite	open		
+sh3!DrawSquareLabel	open		
+sh3!DrawValue	open		
+sh3!Ease	open		
+sh3!EditLocations	open		
+sh3!ElevationTo	open		
+sh3!EncodeField	open		
+sh3!FastDistance	open		
+sh3!FindContactInSector	open		
+sh3!FindNearbyBase	open		
+sh3!FindStep	open		
+sh3!FormatPosition	open		
+sh3!GetCompassName	open		
+sh3!GetDieselMaxSpeed	open		
+sh3!GetGridName	open		
+sh3!GetMapSquare	open		
+sh3!GetMotorMaxSpeed	open		
+sh3!GetObjectHeading	open		
+sh3!GetPlayerPos	open		
+sh3!GetSideColor	open		
+sh3!GetSpeedKnots	open		
+sh3!GetUnitColor	open		
+sh3!GetUnitDepth	open		
+sh3!InitSeaFFT	open		
+sh3!IsAircraftApproaching	open		
+sh3!IsAngleBetween	open		
+sh3!IsBowAspect	open		
+sh3!IsInRange	open		
+sh3!IsPlayerHullAboveWater	open		
+sh3!IsSternAspect	open		
+sh3!KeyCmd::Update	open		
+sh3!LerpVector	open		
+sh3!MedalHpBonus	open		
+sh3!MenuButton::Draw	open		
+sh3!MenuCheckBox::Draw	open		
+sh3!MenuCmd::HandleCommand	open		
+sh3!MenuControl::Navigate	open		
+sh3!MenuEditBox::Draw	open		
+sh3!MenuGroup::IsMouseInside	open		
+sh3!MenuGroup::UpdateScroll	open		
+sh3!MenuHorizListBox::Action	open		
+sh3!MenuHorizListBox::Draw	open		
+sh3!MenuItem::Action	open		
+sh3!MenuItem::DrawFrame	open		
+sh3!MenuItem::GetAbsPos	open		
+sh3!MenuItem::HitTest	open		
+sh3!MenuItem::MoveTo	open		
+sh3!MenuItem::SetAnimation	open		
+sh3!MenuItem::SetFocus	open		
+sh3!MenuItem::SetParent	open		
+sh3!MenuItem::Show	open		
+sh3!MenuLabel::GetTipAlpha	open		
+sh3!MenuLabel::GetWidth	open		
+sh3!MenuLabel::Layout	open		
+sh3!MenuLabel::Place	open		
+sh3!MenuListBox::Action	open		
+sh3!MenuListBox::Draw	open		
+sh3!MenuPage::Action	open		
+sh3!MenuScrollText::Action	open		
+sh3!MenuScrollText::Draw	open		
+sh3!MenuSlider::Action	open		
+sh3!MenuSlider::Draw	open		
+sh3!MenuStatBmpArray::Action	open		
+sh3!MenuStatBmpArray::Draw	open		
+sh3!MenuStaticBmp::Action	open		
+sh3!MenuStaticBmp::Draw	open		
+sh3!MenuTimerController::Action	open		
+sh3!MisCmd::AnnounceWeather	open		
+sh3!MisCmd::CheckSpeed	open		
+sh3!MisCmd::CheckWeather	open		
+sh3!MisCmd::FindNearestContact	open		
+sh3!MisCmd::ReportContact	open		
+sh3!mod::ComputeUiTransform	open		
+sh3!mod::ComputeView	open		
+sh3!mod::LayoutToScreen	open		
+sh3!mod::LayoutViewportRect	open		
+sh3!mod::RoundToInt	open		
+sh3!mod::ScreenToLayout	open		
+sh3!mod::UiCameraFields	open		
+sh3!mod::ViewAspect	open		
+sh3!Mod_AfterDevice	open		
+sh3!Mod_MenuIniH	open		
+sh3!Mod_MenuIniW	open		
+sh3!Mod_RenderTargetAspect	open		
+sh3!Mod_UiNative	open		
+sh3!Mod_ViewEnterLayout	open		
+sh3!OrdersQueue::PeekOrder	open		
+sh3!OrdersQueue::PopOrder	open		
+sh3!PickCrewHead	open		
+sh3!PickFigureName	open		
+sh3!RandomFigureFrame	open		
+sh3!RandomFloat	open		
+sh3!RandomInt	open		
+sh3!RayBoxDistance	open		
+sh3!RelativeBearing	open		
+sh3!ReloadCareerState	open		
+sh3!ResetCampaignState	open		
+sh3!SeaFFT	open		
+sh3!SeaFFT_SSE	open		
+sh3!SeaFFTInv	open		
+sh3!SeaFFTInv_SSE	open		
+sh3!SelectAttack	open		
+sh3!SelectInSights	open		
+sh3!Selection_GetWorldPos	open		
+sh3!SetCampaignDate	open		
+sh3!SH3Commands::Action	open		
+sh3!SoundCmd::ExecuteCmd	open		
+sh3!SplitDegrees	open		
+sh3!StabCrashDiveRefused	open		
+sh3!StabPortRenown	open		
+sh3!StartNewPatrol	open		
+sh3!StateDumpScene	open		
+sh3!SubCmd::ExecuteCmd	open		
+sh3!SubCmd::FireTorpedo	open		
+sh3!SubCmd::GetRouteInfo	open		
+sh3!SubCmd::ReportDepthUnderKeel	open		
+sh3!SubCmd::ReportRangeToCourseEnd	open		
+sh3!SubCmd::ReportTargetRange	open		
+sh3!SubCmd::ReportTimeToCourseEnd	open		
+sh3!SubCmd::ReportTimeToTurn	open		
+sh3!SubCmd::SelectTubes	open		
+sh3!SubCmd::Update	open		
+sh3!sUnitContact::DistanceTo	open		
+sh3!SWaypointPattern::Load	open		
+sh3!TransformPoint	open		
+sh3!UpdateCareerRank	open		
+sh3!UpdateMenuTooltip	open		
+sh3!UpdatePortDate	open		
+sh3!VecAdd	open		
+sh3!VecScale	open		
+sh3!VecSub	open		
+sh3!VoiceCmd::Update	open		
+sh3!VolumeToAngle	open		
+sh3!WrapAngle	open		
+sh3!WrapMapPosition	open		
+sh3!{anon}::DumpUnit::operator()	open		
+sh3!{anon}::FuelLow	open		
+sh3!{anon}::HullLow	open		
+SH3Collisions!CBoxZone::Distance2	open		
+SH3Collisions!CBoxZone::GetCenter	open		
+SH3Collisions!CBoxZone::GetHalfSize	open		
+SH3Collisions!CBoxZone::GetSize	open		
+SH3Collisions!CBoxZone::Grow	open		
+SH3Collisions!CBoxZone::SetCenter	open		
+SH3Collisions!CBoxZone::SetExtents	open		
+SH3Collisions!CBoxZone::SetHalfSize	open		
+SH3Collisions!CBoxZone::Translate	open		
+SH3Collisions!CCellGrid::CCellGrid	open		
+SH3Collisions!CCellGrid::Locate	open		
+SH3Collisions!CCollisionFx::Launch	open		
+SH3Collisions!CCollisionFx::Update	open		
+SH3Collisions!CExplossive::Explode	open		
+SH3Collisions!CMoveConstraint::Clear	open		
+SH3Collisions!CMoveConstraint::Constrain	open		
+SH3Collisions!ColisionableObject::Action	open		
+SH3Collisions!ColisionableObject::AddBreak	open		
+SH3Collisions!ColisionableObject::ApplyDamage	open		
+SH3Collisions!ColisionableObject::Break	open		
+SH3Collisions!ColisionableObject::CanBreak	open		
+SH3Collisions!ColisionableObject::CrashDamage	open		
+SH3Collisions!ColisionableObject::GetArmor	open		
+SH3Collisions!ColisionableObject::HitDamage	open		
+SH3Collisions!ColisionableObject::Message	open		
+SH3Collisions!ColisionableObject::Sink	open		
+SH3Collisions!ColisionableObject::Start	open		
+SH3Collisions!ColisionableObject::UpdateCenter	open		
+SH3Collisions!ColisionableObject::ZoneDamage	open		
+SH3Collisions!CollidePair	open		
+SH3Collisions!CShipDamageState::Action	open		
+SH3Collisions!CShipDamageState::OnCollision	open		
+SH3Collisions!CShipDamageState::ReportCollision	open		
+SH3Collisions!CSinkingEffects::Action	open		
+SH3Collisions!CSinkSweep::Message	open		
+SH3Collisions!CSphereZone::Contains	open		
+SH3Collisions!CSphereZone::Distance2	open		
+SH3Collisions!CSphereZone::GetSize	open		
+SH3Collisions!CSphereZone::Grow	open		
+SH3Collisions!CSphereZone::Translate	open		
+SH3Collisions!CStaticObject::BeforeRender	open		
+SH3Collisions!CStaticObject::BuildGrid	open		
+SH3Collisions!CStaticObject::Collide	open		
+SH3Collisions!CStaticObject::Collide2	open		
+SH3Collisions!CTerrainCollider::Action	open		
+SH3Collisions!CTerrainCollider::Collide	open		
+SH3Collisions!CTerrainCollider::Message	open		
+SH3Collisions!CZonesCtrl::FindNearest	open		
+SH3Collisions!CZonesMesh::RayIntersect	open		
+SH3Collisions!CZonesMesh::SplitBox	open		
+SH3Collisions!CZonesMesh::SplitSphere	open		
+SH3Collisions!CZonesPropsData::CZonesPropsData	open		
+SH3Collisions!CZonesPropsData::SaveConfig	open		
+SH3Collisions!CZoneState::GetTimeToSink	open		
+SH3Collisions!CZoneState::SetDamage	open		
+SH3Collisions!CZoneState::Update	open		
+SH3Collisions!DamageEffects::Action	open		
+SH3Collisions!DamageEffects::Explode	open		
+SH3Collisions!DamageEffects::Flood	open		
+SH3Collisions!DamageEffects::Sink	open		
+SH3Collisions!DamageEffects::StartEffect	open		
+SH3Collisions!Debris::Action	open		
+SH3Collisions!Debris::Start	open		
+SH3Collisions!Extreme	open		
+SH3Collisions!ImpulseBetween	open		
+SH3Collisions!ImpulseOnSurface	open		
+SH3Collisions!IsSubmerged	open		
+SH3Collisions!LinePlane	open		
+SH3Collisions!RandomRange	open		
+SH3Collisions!RayBoxExit	open		
+SH3Collisions!RayHit	open		
+SH3Collisions!RestrictMovement::Action	open		
+SH3Collisions!RestrictMovement::Push	open		
+SH3Collisions!RotateVector	open		
+SH3Collisions!sAmmoDamageInfo::GetDamage	open		
+SH3Collisions!sAmmoDamageInfo::GetData	open		
+SH3Collisions!sAmmoDamageInfo::Load	open		
+SH3Collisions!sAmmoDamageInfo::Penetrates	open		
+SH3Collisions!sAmmoDamageInfo::Randomize	open		
+SH3Collisions!ScalableParticleEffect::Action	open		
+SH3Collisions!ScaleVector	open		
+SH3Collisions!SH3CollisionEffects::OnCollision	open		
+SH3Collisions!SH3CollisionEffects::OnImpact	open		
+SH3Collisions!SH3ColManager::Action	open		
+SH3Collisions!SH3ColManager::Explode	open		
+SH3Collisions!SH3ColManager::RayCollide	open		
+SH3Collisions!SH3ColManager::TerrainCollide	open		
+SH3Collisions!SphereHit	open		
+SH3Collisions!SphereObjectHit	open		
+SH3Collisions!SphereOverlap	open		
+SH3Collisions!SweptSphere	open		
+SH3Collisions!SZoneNet::Apply	open		
+SH3Collisions!TerrainCell	open		
+SH3Collisions!TerrainLocate	open		
+SH3Collisions!TransformPoint	open		
+SH3Collisions!TransformPointInline	open		
+SH3Collisions!VectorLerp	open		
+SH3Controllers!AcquireSpotMaterial	open		
+SH3Controllers!AimCannon::Action	open		
+SH3Controllers!BirdCtrl::Action	open		
+SH3Controllers!BirdCtrl::BirdAhead	open		
+SH3Controllers!BirdCtrl::FindBirdGroup	open		
+SH3Controllers!BirdCtrl::FindBirdUnit	open		
+SH3Controllers!BirdCtrl::GetCenter	open		
+SH3Controllers!BirdCtrl::Message	open		
+SH3Controllers!BirdCtrl::Scatter	open		
+SH3Controllers!BirdCtrl::UpdateFlock	open		
+SH3Controllers!BumpMap::Action	open		
+SH3Controllers!BumpMap::BeforeRender	open		
+SH3Controllers!Caustics::Action	open		
+SH3Controllers!CDial::GetValue	open		
+SH3Controllers!CDial::Init	open		
+SH3Controllers!CDial::SetAngle	open		
+SH3Controllers!CityLights::Action	open		
+SH3Controllers!ClipPlane::BeforeRender	open		
+SH3Controllers!CRadarView::DrawProfile	open		
+SH3Controllers!CRadarView::DrawScale	open		
+SH3Controllers!CRadarView::DrawScales	open		
+SH3Controllers!CRadarView::Init	open		
+SH3Controllers!CRadarView::Update	open		
+SH3Controllers!CSensorData::Action	open		
+SH3Controllers!CSensorData::Rotate	open		
+SH3Controllers!CSensorData::RotateToTarget	open		
+SH3Controllers!CSensorData::SetAngle	open		
+SH3Controllers!CSensorData::SetTarget	open		
+SH3Controllers!CSensorData::Sweep	open		
+SH3Controllers!CSensorData::UpdateObject	open		
+SH3Controllers!CUnitMark::Action	open		
+SH3Controllers!CUnitMark::BeforeRender	open		
+SH3Controllers!Dial::Message	open		
+SH3Controllers!Dial::Setup	open		
+SH3Controllers!DialExp	open		
+SH3Controllers!DialLog	open		
+SH3Controllers!EffectChoices::Action	open		
+SH3Controllers!Environment::BeforeRender	open		
+SH3Controllers!FadeObject::Action	open		
+SH3Controllers!FadeObject::BeforeRender	open		
+SH3Controllers!Flag::Action	open		
+SH3Controllers!Focusable3DObj::HitTest	open		
+SH3Controllers!FollowParent::Action	open		
+SH3Controllers!GenSpeedControl::Action	open		
+SH3Controllers!Inv	open		
+SH3Controllers!Lod::BeforeRender	open		
+SH3Controllers!MeshAnimation::ComputeNormals	open		
+SH3Controllers!MoveCannon::Action	open		
+SH3Controllers!MoveCannon::Message	open		
+SH3Controllers!RayPlane	open		
+SH3Controllers!RayTracedHalo::BeforeRender	open		
+SH3Controllers!RotatePoint	open		
+SH3Controllers!SearchLightEffect::Action	open		
+SH3Controllers!SearchLightEffect::AfterRender	open		
+SH3Controllers!ShiftTexture::Action	open		
+SH3Controllers!SpotKey	open		
+SH3Controllers!Sqr	open		
+SH3Controllers!TransformPoint	open		
+SH3Controllers!UnderWaterFloatingObject::Action	open		
+SH3Controllers!VecLerp	open		
+SH3Controllers!VecMulAdd	open		
+SH3Controllers!VecScale	open		
+SH3Controllers!WatchMan::Action	open		
+SH3Controllers!WatchMan::RotateToTarget	open		
+SH3Controllers!WatchMan::SetSector	open		
+SH3Controllers!WatchMan::StartRotate	open		
+SH3Controllers!WatchMan::Turn	open		
+SH3Controllers!WaterInteraction::Action	open		
+SH3Controllers!WaterReflection::Action	open		
+SH3Controllers!WaterReflection::BeforeRender	open		
+SH3Controllers!WrapAngle	open		
+SH3Sim!_SimMan::Update	open		
+SH3Sim!_SimMan::WaveHeight	differential	diff/x_motion.py	
+SH3Sim!amun_AcousticTorpedo::Init	open		
+SH3Sim!amun_AcousticTorpedo::Steer	open		
+SH3Sim!amun_Bold::Init	open		
+SH3Sim!amun_Bold::Update	open		
+SH3Sim!amun_Bomb::Update	open		
+SH3Sim!amun_DepthCharge::Hit	open		
+SH3Sim!amun_DepthCharge::Init	open		
+SH3Sim!amun_DepthCharge::Update	open		
+SH3Sim!amun_FaTorpedo::Set128	open		
+SH3Sim!amun_FaTorpedo::Set12C	open		
+SH3Sim!amun_LuTorpedo::Init	open		
+SH3Sim!amun_LuTorpedo::Steer	open		
+SH3Sim!amun_Shell::Init	open		
+SH3Sim!amun_Shell::Update	open		
+SH3Sim!amun_Torpedo::Explode	open		
+SH3Sim!amun_Torpedo::Hit	open		
+SH3Sim!amun_Torpedo::Init	open		
+SH3Sim!amun_Torpedo::Update	open		
+SH3Sim!CAIShipGroup::Merge	open		
+SH3Sim!CAIShipGroup::Update	open		
+SH3Sim!cmdr_AIAirplane::CheckDamage	open		
+SH3Sim!cmdr_AIAirplane::Navigate	open		
+SH3Sim!cmdr_AIFight::CountDownTimer	open		
+SH3Sim!cmdr_AIFight::Detect	differential	diff/x_sensors.py	
+SH3Sim!cmdr_AIFight::Engage	open		
+SH3Sim!cmdr_AIFight::FireControl	open		
+SH3Sim!cmdr_AIFight::Message	open		
+SH3Sim!cmdr_AIFight::Scan	open		
+SH3Sim!cmdr_AIFight::ShareContact	open		
+SH3Sim!cmdr_AIHumanSub::Init	open		
+SH3Sim!cmdr_AIShip::AvoidCollisions	open		
+SH3Sim!cmdr_AIShip::CheckDamage	open		
+SH3Sim!cmdr_AIShip::ChooseTarget	open		
+SH3Sim!cmdr_AIShip::Init	open		
+SH3Sim!cmdr_AIShip::LeaveFormation	open		
+SH3Sim!cmdr_AIShip::Message	open		
+SH3Sim!cmdr_AIShip::Navigate	open		
+SH3Sim!cmdr_AIShip::ReportContact	open		
+SH3Sim!cmdr_AIShip::ReshiftWaypoints	open		
+SH3Sim!cmdr_AIShip::RunGroups	open		
+SH3Sim!cmdr_AIShip::Scan	open		
+SH3Sim!cmdr_AIShip::Update	open		
+SH3Sim!cmdr_AIUnit::NextWaypoint	open		
+SH3Sim!cmdr_AIUnit::Update	open		
+SH3Sim!CPSimIntReloadPaused	open		
+SH3Sim!CPSimShipSpeed	open		
+SH3Sim!CSimAirplaneNet::Action	open		
+SH3Sim!CSimAirplaneNet::OnNetMessage	open		
+SH3Sim!CSimBombNet::OnNetMessage	open		
+SH3Sim!CSimBombNet::SendNetMessage	open		
+SH3Sim!CSimCannonNet::OnNetMessage	open		
+SH3Sim!CSimCannonNet::SerializeState	open		
+SH3Sim!CSimController::FromScene	open		
+SH3Sim!CSimController::FromSceneScaled	open		
+SH3Sim!CSimController::SimWrapPos	open		
+SH3Sim!CSimController::ToScene	open		
+SH3Sim!CSimController::ToSceneScaled	open		
+SH3Sim!CSimHydroNet::Action	open		
+SH3Sim!CSimImpulse::Action	open		
+SH3Sim!CSimKGunNet::OnNetMessage	open		
+SH3Sim!CSimShipNet::Action	open		
+SH3Sim!CSimSubNet::Action	open		
+SH3Sim!CSimSubTorpedoNet::OnNetMessage	open		
+SH3Sim!CSimTorpedoNet::Action	open		
+SH3Sim!CSimTorpedoNet::OnNetMessage	open		
+SH3Sim!CSimTorpedoNet::SendNetMessage	open		
+SH3Sim!CSimUnit::GetLight	open		
+SH3Sim!CSimUnit::GetWetArea	open		
+SH3Sim!CSimUnit::Init	open		
+SH3Sim!CSimUnit::SetBox	open		
+SH3Sim!CSimUnitBase::AddForce	open		
+SH3Sim!CSimUnitBase::ApplyImpulse	open		
+SH3Sim!CSimUnitBase::GetEnergy	open		
+SH3Sim!CSimUnitBase::GetImpulseFactor	open		
+SH3Sim!CSimUnitBase::GetPairImpulseFactor	open		
+SH3Sim!CSimUnitBase::GetPointVelocity	open		
+SH3Sim!CSimUnitBase::Init	open		
+SH3Sim!CSimUnitBase::Message	open		
+SH3Sim!CSimUnitBase::MoveTo	open		
+SH3Sim!CSimUnitBase::ToTarget	open		
+SH3Sim!CSimUnitBase::Update	open		
+SH3Sim!CSimUnitNet::Action	open		
+SH3Sim!CSimUnitNet::OnNetMessage	open		
+SH3Sim!KGunNetMul	open		
+SH3Sim!KGunNetRandom	open		
+SH3Sim!obj_Extensible::GetHeight	open		
+SH3Sim!obj_Extensible::Init	open		
+SH3Sim!obj_Extensible::SetHeight	open		
+SH3Sim!obj_Extensible::Update	open		
+SH3Sim!obj_Funnel::DeleteMe	open		
+SH3Sim!obj_Funnel::Init	open		
+SH3Sim!obj_Hydro::BreakUp	open		
+SH3Sim!obj_Hydro::ComputeForces	open		
+SH3Sim!obj_Hydro::DrawDebugText	open		
+SH3Sim!obj_Hydro::Init	open		
+SH3Sim!obj_Hydro::Update	open		
+SH3Sim!obj_Pendulum::Init	open		
+SH3Sim!obj_Pendulum::Update	open		
+SH3Sim!obj_Sensor::Init	open		
+SH3Sim!obj_Snorkel::Init	open		
+SH3Sim!obj_Snorkel::Update	open		
+SH3Sim!obj_Turret::Init	open		
+SH3Sim!obj_Turret::TurnPitch	open		
+SH3Sim!obj_Turret::TurnYaw	open		
+SH3Sim!obj_Turret::Update	open		
+SH3Sim!SAirWing::Act	open		
+SH3Sim!SAirWing::Attach	open		
+SH3Sim!SimAIShipAttack	open		
+SH3Sim!SimAIShipCenter	open		
+SH3Sim!SimAIShipDir	open		
+SH3Sim!SimAIShipFollow	open		
+SH3Sim!SimAIShipKeep	open		
+SH3Sim!SimAIShipNearest	open		
+SH3Sim!SimAIShipStation	open		
+SH3Sim!SimAIShipTurnAway	open		
+SH3Sim!SimAngDist2	open		
+SH3Sim!SimApproach	open		
+SH3Sim!SimClampAngle	open		
+SH3Sim!SimDampStep	open		
+SH3Sim!SimLightSweep	open		
+SH3Sim!SimMadV	open		
+SH3Sim!SimMulM3	open		
+SH3Sim!SimNetDue	open		
+SH3Sim!SimPosIn	open		
+SH3Sim!SimRandExp	open		
+SH3Sim!SimRandom	open		
+SH3Sim!SimRandomI	open		
+SH3Sim!SimRound	open		
+SH3Sim!SimRsqrt	open		
+SH3Sim!SimSerPos	open		
+SH3Sim!SimSerPosD	open		
+SH3Sim!SimSerPosI	open		
+SH3Sim!SimTdcIntercept	open		
+SH3Sim!SimTdcSolve	open		
+SH3Sim!SimWrap	open		
+SH3Sim!SimXformPt	open		
+SH3Sim!SShip300::Init	open		
+SH3Sim!SSimCfgLoader::SSimCfgLoader	open		
+SH3Sim!SSub41C::Blow	open		
+SH3Sim!SSub41C::Flood	open		
+SH3Sim!SSub41C::Pump	open		
+SH3Sim!STorpSteer::STorpSteer	open		
+SH3Sim!unit_Airplane::ComputeForces	open		
+SH3Sim!unit_Airplane::DrawDebugText	open		
+SH3Sim!unit_Airplane::Init	open		
+SH3Sim!unit_Airplane::Message	open		
+SH3Sim!unit_Ship::ComputeForces	open		
+SH3Sim!unit_Ship::DrawDebugText	open		
+SH3Sim!unit_Ship::GetLight	open		
+SH3Sim!unit_Ship::GetNoise	open		
+SH3Sim!unit_Ship::GetWetArea	open		
+SH3Sim!unit_Ship::Init	open		
+SH3Sim!unit_Ship::OrderPropeller	open		
+SH3Sim!unit_Ship::UpdateEngines	open		
+SH3Sim!unit_Submarine::ComputeForces	open		
+SH3Sim!unit_Submarine::DepthCtl	open		
+SH3Sim!unit_Submarine::DrawDebugText	open		
+SH3Sim!unit_Submarine::GetNoise	open		
+SH3Sim!unit_Submarine::GetWetArea	open		
+SH3Sim!unit_Submarine::Init	open		
+SH3Sim!unit_Submarine::OrderDepth	open		
+SH3Sim!unit_Submarine::UpdateEngines	open		
+SH3Sim!unit_Submarine::Vent	open		
+SH3Sim!wpn_BoldsLauncher::Fire	open		
+SH3Sim!wpn_Cannon::ElevationFor	open		
+SH3Sim!wpn_Cannon::Init	open		
+SH3Sim!wpn_Cannon::Message	open		
+SH3Sim!wpn_Cannon::RangeAt	open		
+SH3Sim!wpn_Cannon::Shoot	open		
+SH3Sim!wpn_Cannon::Update	open		
+SH3Sim!wpn_DCRack::Init	open		
+SH3Sim!wpn_DCRack::Update	open		
+SH3Sim!wpn_Hedgehog::Init	open		
+SH3Sim!wpn_Hedgehog::LoadSpigots	open		
+SH3Sim!wpn_Hedgehog::Update	open		
+SH3Sim!wpn_KGun::Fire	open		
+SH3Sim!wpn_KGun::Update	open		
+SH3Sim!wpn_Searchlight::Update	open		
+SH3Sim!wpn_SubTorpedoSys::FireTube	open		
+SH3Sim!wpn_SubTorpedoSys::Init	open		
+SH3Sim!wpn_SubTorpedoSys::Launch	open		
+SH3Sim!wpn_SubTorpedoSys::LoadTube	open		
+SH3Sim!wpn_SubTorpedoSys::Reload	open		
+SH3Sim!wpn_SubTorpedoSys::ReloadTube	open		
+SH3Sim!wpn_SubTorpedoSys::UnloadTube	open		
+SH3Sim!wpn_SubTorpedoSys::Update	open		
+SH3Sound!FadeCurve	open		
+SH3Sound!Gust::Get	open		
+SH3Sound!Gust::Init	open		
+SH3Sound!Gust::Update	open		
+SH3Sound!InSphere	open		
+SH3Sound!IsSubmerged	open		
+SH3Sound!Map	open		
+SH3Sound!RandomRange	open		
+SH3Sound!RotateVector	open		
+SH3Sound!SdAirplane::Action	open		
+SH3Sound!SdAmbient::Action	open		
+SH3Sound!SdAmbient::BeforeRender	open		
+SH3Sound!SdAmbient::SetVolume	open		
+SH3Sound!SdAmbientVol::Action	open		
+SH3Sound!SdDetect::Action	open		
+SH3Sound!SdDetect::Ping	open		
+SH3Sound!SdDetect::Recalc	open		
+SH3Sound!SdMusic::Action	open		
+SH3Sound!SdMusic::StartLoad	open		
+SH3Sound!SdMusic::UpdateFades	open		
+SH3Sound!SdProxyStop::Action	open		
+SH3Sound!SdProxyStop::BeforeRender	open		
+SH3Sound!SdShipCtl::Action	open		
+SH3Sound!SdShipCtl::BeforeRender	open		
+SH3Sound!SdShipCtl::Init	open		
+SH3Sound!SdSplashWave::Action	open		
+SH3Sound!SdSubCtl::Action	open		
+SH3Sound!SHSound::Action	open		
+SH3Sound!SonarCtl::Action	open		
+SH3Sound!SonarCtl::BeforeRender	open		
+SH3Sound!SonarCtl::Turn	open		
+SH3Sound!TransformPoint	open		
+SimData!AddHeading	open		
+SimData!CEarthCoords::AngleTo	open		
+SimData!CEarthCoords::DistanceTo	open		
+SimData!CEarthCoords::FastDistanceTo	open		
+SimData!CEarthCoords::NormalizeCoords	open		
+SimData!CEarthCoords::OffsetWithKM	open		
+SimData!CEarthCoords::OffsetWithMeters	open		
+SimData!CEarthCoords::VertAngleTo	open		
+SimData!CMapPos::RandomizeWithDistance	differential	diff/x_mission.py	
+SimData!CMission::AddUnitsToGroupFromRandomEntry	open		
+SimData!CMission::CreateGroupFromRndGroupInst	open		
+SimData!CMission::UpdateUnitsConfiguration	open		
+SimData!CUnitGroup::ArrangeGroupUnits	open		
+SimData!CUnitGroup::AutoArrangeGroupUnits	open		
+SimData!CUnitGroup::ComputeCenterPoint	open		
+SimData!CUnitGroup::OffsetGroupUnitsPos	open		
+SimData!CUnitGroup::PivotAroundLeader	open		
+SimData!CWaypointList::ComputeTravelTimeToLastWP	open		
+SimData!PseudoRandom	open		
+Sound!01class	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!accumulate_fit	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!attenuate_curve	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!bark_noise_hybridmp	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!book_maptype1_quantvals	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!book_unquantize	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!CMp3File::Decode	open		
+Sound!couple_lossless	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!CPlaylist::Action	open		
+Sound!CPlaylist::IsLoaded	open		
+Sound!CPlaylist::PlayNext	open		
+Sound!CPlaylist::Update	open		
+Sound!CPlaylist::WaitLoaded	open		
+Sound!CSoundFile::GetDecoded	open		
+Sound!CSoundFile::GetPlayed	open		
+Sound!CSSource::GetPlayPos	open		
+Sound!CSSource::GetPlaySize	open		
+Sound!CSSource::SetPitch	open		
+Sound!CSSource::SetVolume	open		
+Sound!dct12	open		
+Sound!dct36	open		
+Sound!dct64_1	open		
+Sound!dipole_hypot	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!dradf2	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!dradf4	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!dradfg	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!drfti1	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!fetch_and_process_packet	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!fit_line	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!floor0_inverse1	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!floor0_look	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!floor0_map_lazy_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!floor1_encode	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!floor1_inverse2	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!get_gain	open		
+Sound!III_antialias	open		
+Sound!III_i_stereo	open		
+Sound!init_layer2	open		
+Sound!init_layer3	open		
+Sound!inspect_error	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!local_book_besterror	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!make_decode_tables	open		
+Sound!mapping0_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mapping0_inverse	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_backward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_bitreverse	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_butterfly_16	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_butterfly_32	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_butterfly_8	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_butterfly_first	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_butterfly_generic	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mdct_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!mpstr::do_layer3	open		
+Sound!mpstr::II_step_two	open		
+Sound!mpstr::III_dequantize_sample	open		
+Sound!ov_read	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!RandInt	open		
+Sound!RandRange	open		
+Sound!render_line	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!res0_look	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!res1_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!res2_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!round_hypot	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!SdPlaylist::Action	open		
+Sound!seed_curve	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!seed_loop	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!setup_tone_curves	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!SMicrophone::Action	open		
+Sound!SMicrophone::Message	open		
+Sound!SoundMgr::GetCatVolume	open		
+Sound!SoundSourceCtl::Action	open		
+Sound!SoundSourceCtl::ApplyVolume	open		
+Sound!SoundSourceCtl::Create	open		
+Sound!SoundSourceCtl::Message	open		
+Sound!synth_window	open		
+Sound!TransformPoint	open		
+Sound!vorbis_apply_window	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vorbis_book_decodev_add	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vorbis_book_decodevs_add	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vorbis_book_decodevv_add	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vorbis_lsp_to_curve	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vorbis_synthesis_blockin	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vorbis_window	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vp_couple	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vp_noise_normalize	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vp_noisemask	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vp_offset_and_mix	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vp_psy_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vp_remove_floor	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vp_tonemask	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+StateMachineCtl!RandomAction::Execute	open		
+StateMachineCtl!SMActionInst::WaitUntilElapsed	open		
+Utils!CBSphereFinder::Message	open		
+Utils!TransformPoint	open		
+Utils!utl::GetDistance	open		
+Utils!utl::IntersectBBwithBB	open		
+Utils!utl::IntersectSphereMesh	open		
+Utils!utl::IntersectSphereWithBB	open		
+Utils!utl::Solve3x3System	open		
+Utils!VectorMAdd	open		
