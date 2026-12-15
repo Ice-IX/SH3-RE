@@ -36,7 +36,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SH3A-10](#sh3a-10) | Late-war career: pressing "Start patrol" quits the game to the desktop | confirmed | `[Stability] FixLateWarQuit` | 1 |
 | [SH3A-11](#sh3a-11) | Career hub calendar spins forever on 29 February | confirmed | `[Stability] FixCalendarLeapDay` | 1 |
 | [SH3A-19](#sh3a-19) | Mods: wrong patrol start position when the home base is missing from the flotilla's base list | milder than the entry | `[Stability] FixDepartureBaseLookup` | 1 |
-| [SH3A-20](#sh3a-20) | Mods: boat equipment and guns become random when Basic.cfg has no equipment table for the boat or year | confirmed | `[Stability] FixMissingAmmoTable` | 1 |
+| [SH3A-20](#sh3a-20) | Mods: boat equipment and guns become random when Basic.cfg has no equipment table for the boat or year | confirmed | none since cleanup C9b: always on (was `FixMissingAmmoTable`) | - |
 | [SH3A-21](#sh3a-21) | Mods: wrong radar (or none that works) fitted when the radar's entry does not list the boat type | confirmed | `[Stability] FixRadarModelLookup` | 1 |
 | [SH3A-22](#sh3a-22) | Mods: a new career starts with the date, renown or boat of another starting entry than the one shown | confirmed | `[Stability] FixCareerStartEntry` | 1 |
 | [SH3A-25](#sh3a-25) | Seamen and petty officers rarely show the "can be promoted" mark | milder than the entry | `[Stability] FixPromotionMarks` | 1 |

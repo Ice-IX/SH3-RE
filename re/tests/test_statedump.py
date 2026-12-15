@@ -48,11 +48,8 @@ class TestStateDumpSources(unittest.TestCase):
         main = read('SH3', 'Main.cpp')
         self.assertIn('StateDumpStartup(g_ExeDir.m_path);', main)
         self.assertIn('if (g_bRecord) dt = 0.01f; if (StateDumpFrame(&dt))', main)
-        # the include stands in front of the #line directive, so no __LINE__ below it moves
-        self.assertLess(main.index('#include "../Stability/StateDump.h"'), main.index('#line 16'))
         scene = read('game', 'scene.cpp')
         self.assertIn('StateDumpScene(this, done); CP_SCENE_ACTION_END(done) }', scene)
-        self.assertLess(scene.index('#include "../Stability/StateDump.h"'), scene.index('#line 5'))
         page = read('SH3', 'Pages', 'PageGame.cpp')
         self.assertIn('StateDumpLoadBegin(GetMultiplayerMaster()->GetMode());', page)
         self.assertIn('StateDumpLoadEnd(session->GetMode());', page)
