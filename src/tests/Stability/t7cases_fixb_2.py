@@ -1382,3 +1382,43 @@ acase2('CContactsManager::Action (MIS-58)', 'sh3exe', 0x004b2920, '?Action@CCont
                         for r in [run2(pair, f, _cma58(1))[1]]],
        'trigger: deleting an expired contact clears the highlight that pointed to it',
        pops={obj(3) + 0x800: 4}, own_zero_reads=True, own_statics=[HIGHLIGHT], own_reads=_cma58_own)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks face indices (SH3A-46)
+FACES = (0x0053e6d8, '?g_OfficerFaces@@3PAY0BAA@DA')     # char[52][256]
+POOLS = (0x0056f320, '?g_CrewPools@@3PAUCCrewPool@@A')
+POOL_SEL = (0x005fd918, '?g_CrewPoolSel@@3HA')
+N_OFFICERS = (0x005fcdfc, '?g_nOfficers@@3HA')
+LPF_SYM = '?LoadPoolFaces@CPageBarracks@@QAEXXZ'
+
+
+def _lpf(face):
+    """CPageBarracks obj(0): the pool icons +0x614 (32, all obj(1)), m_nPoolFace +0x89c; pool 0 (g_CrewPoolSel 0)
+    with one officer candidate whose face index is `face`."""
+    ov = {obj(0) + 0x614: P(obj(1)) * 32}
+    return (regs(ecx=obj(0)), [0] * 12, ov, {},
+            [POOL_SEL + (P(0),), POOLS + (P(1) + bytes(0x3c) + P(face & M),), N_OFFICERS + (P(4),)])
+
+
+def _lpf_normal(pair):
+    name_strings(pair, 0x004135a0, LPF_SYM)
+    name_callees(pair, 0x004135a0, LPF_SYM)
+    name_func(pair, FACES[0], FACES[1])
+    return [_lpf(0), _lpf(3), _lpf(51)]
+
+
+def _lpf_trigger(pair, f):
+    out = []
+    base = ours(pair, FACES[1])[0]
+    for face, want in ((99, 51), (-5, 0)):
+        ro, r = run2(pair, f, _lpf(face))
+        got = [c['stack'][2] for c in calls_to(r, 'sprintf')]     # (varargs: from the stack)
+        gor = [c['stack'][2] for c in calls_to(ro, 'sprintf')]
+        out.append(('a pool officer with face index %d (crew file): the name of face %d (1.4b: g_OfficerFaces + '
+                    '0x%x, outside the 52 names)' % (face, want, (gor[0] - FACES[0]) & M if gor else 0),
+                    returned(r) and len(got) == 7 and all(g == base + 256 * want for g in got)))
+    return out
+
+
+acase2('CPageBarracks::LoadPoolFaces', 'sh3exe', 0x004135a0, LPF_SYM, 'void', 'SH3A-46', _lpf_normal, _lpf_trigger,
+       'trigger: a face index outside the 52 faces names face 0 or 51')
