@@ -2443,3 +2443,66 @@ def _lcr_trigger(pair, f):
 
 acase2('CPageCredits::LoadCredits', 'sh3exe', 0x004725d0, LCR_SYM, 'void', 'SH3A-26', _lcr_normal, _lcr_trigger,
        'trigger: an unknown text language loads the English credits')
+
+
+# --------------------------------------------------------------------------- sh3.exe: LoadMapMaterials (UI-43)
+LMM_SYM = '?LoadMapMaterials@@YA_NPAVCIniFile@@@Z'
+SSCANF_IMP = 'imp:msvcr71.dll!sscanf'
+
+
+def _lmm(mat=True):
+    """the ini obj(1) (vtable obj(2): GetPrivateProfileStringPtr slot 8 answers obj(3)); LoadMapMaterial's texture
+    obj(6) or 0, its material obj(5)."""
+    ov = {obj(1): P(obj(2)), obj(3): b'0x10,0x10,map.tga\0', obj(5): bytes(0x40)}
+    ov.update(fake_vtable(obj(2), 12))
+    return (regs(), [obj(1)] + [0] * 11, ov,
+            {'imp:kernel.dll!??0sMaterial@@QAE@IIMMMIPAUsTexture@@PAPAUsRuntimeInstance@@@Z': obj(5),
+             'imp:filemanager.dll!?LoadTgaTexture@@YAPAUsTexture@@PADII0@Z': obj(6) if mat else 0})
+
+
+LMM_ALLOC = ('imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z', 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z')
+
+
+def _lmm_intr(on, scanf=True):
+    """sscanf a silent stub answering 3; EngAlloc (LoadMapMaterial, inlined) answering obj(5)."""
+    import emucheck
+    for k, code in ([(SSCANF_IMP, b'\xb8\x03\x00\x00\x00\xc3')] if scanf else []) + [(a, b'\xb8' + P(obj(5)) + b'\xc3')
+                                                                                    for a in LMM_ALLOC]:
+        if on:
+            emucheck.INTRINSICS[k] = code
+            if k == SSCANF_IMP:
+                emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _lmm_normal(pair):
+    name_callees(pair, 0x004a8400, LMM_SYM)
+    name_strings(pair, 0x004a8400, LMM_SYM)
+    name_func(pair, 0x005543f0, '?g_mapIcons@@3PAY03PAUsMaterial@@A')
+    name_func(pair, 0x00554440, '?g_pMapBackground@@3PAPAUsMaterial@@A')
+    pair.orig.pe.names[0x00554440].discard('?g_mapIcons@@3PAY03PAUsMaterial@@A')    # (paired by order there)
+    pair.orig.by_name['?g_mapIcons@@3PAY03PAUsMaterial@@A'] = 0x005543f0
+    name_func(pair, 0x00526640, '??_SsMaterial@@6B@')
+    name_func(pair, 0x0051da7c, '??_C@_00CNPNBAHC@?$AA@')     # ("")
+    _lmm_intr(True)
+    return [_lmm(), _lmm(False)]
+
+
+def _lmm_trigger(pair, f):
+    _lmm_intr(False)
+    _lmm_intr(True, False)
+    try:
+        ro, r = run2(pair, f, _lmm())
+    finally:
+        _lmm_intr(False)
+    fm = set(_cstr(pair.new, _cargs(c)[1]) for c in calls_to(r, 'sscanf'))
+    fo = set(_cstr(pair.orig, _cargs(c)[1]) for c in calls_to(ro, 'sscanf'))
+    return [('the 29 Maps.cfg material entries: read with "0x%%x,0x%%x,%%259s" into tga[260] (1.4b: %s, no bound)'
+             % sorted(fo), returned(r) and fm == {b'0x%x,0x%x,%259s'} and len(calls_to(r, 'sscanf')) == 29)]
+
+
+acase2('LoadMapMaterials', 'sh3exe', 0x004a8400, LMM_SYM, 'bool', 'UI-43', _lmm_normal, _lmm_trigger,
+       'trigger: the material file name is read with a bound', pops={obj(2) + 0x800 + 16 * 8: 12},
+       partial='sscanf does not run in the emulator: the bound is checked as the format given to it')
