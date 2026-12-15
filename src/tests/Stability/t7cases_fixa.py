@@ -655,3 +655,33 @@ CASES += [
      'partial': 'Add only (TGSList::Get\'s i < m_nCount not run: an inline template)',
      'fix_spec': 'trigger: Add refuses a ninth player'},
 ]
+
+
+# =========================================================================== BezierWaypoint.act: BezierWP::Load
+def _bwp(block):
+    """BezierWP::Load(data, size): m_Link[2] +0x48, m_fSpeed +0x50, m_Tangent +0x58, m_nFlags +0x64 (the old fixed
+    24-byte record: link ids, tangent, speed; a record named "BezierWP" at +8 goes to the class's property loader)."""
+    this = obj(0)
+    ov = {this + 0x44: bytes(0x30), obj(1): block + b'\0' * 8}
+    return regs(ecx=this), args(obj(1), len(block)), ov
+
+
+BWP_OLD = struct.pack('<II', 7, 1) + fbytes(1.0, 0.0, -1.0, 12.5)
+
+
+def _bwp_trigger():
+    return [('a 12-byte block: 0, nothing read past it or stored (1.4b reads 24 bytes)', *_bwp(BWP_OLD[:12]),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and no_writes(rn, obj(0), obj(0) + 0x100)),
+            ('a 20-byte block (not the BezierWP record): 0, no link stored', *_bwp(BWP_OLD[:20]),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and no_writes(rn, obj(0), obj(0) + 0x100))]
+
+
+CASES += [
+    {'name': 'BezierWP::Load', 'image': 'bezierwaypoint', 'ova': 0x100017a0, 'sym': '?Load@BezierWP@@UAEHPADH@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['COL-100'], 'entry': 'COL-100',
+     'off': a_normal([_bwp(BWP_OLD), _bwp(BWP_OLD + b'\0' * 8)]),
+     'trigger': lambda pair, f: a_trigger(_bwp_trigger())(pair, f),
+     'partial': 'Load\'s block size part (the no-parent identity rotation of UpdateBezier and GetEventCoef / '
+                'GetEventName\'s index test not run)',
+     'fix_spec': 'trigger: a block too short for the fixed record gives 0'},
+]
