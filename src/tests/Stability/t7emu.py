@@ -156,13 +156,25 @@ class Pair:
             emucheck.FOLLOW_RANGES.setdefault(self.orig.label, []).append((ova, self.orig.extent(ova)))
             emucheck.FOLLOW_RANGES.setdefault(self.new.label, []).append((nva, self.new.extent(nva)))
 
+    data = ()       # [(original address, our symbol, bytes)]: image data both sides start with (set per run)
+
+    def _patch(self, side, buf):
+        for ova, sym, b in self.data:
+            va = ova if side is self.orig else self.new.by_name[sym]
+            buf[va - side.lo:va - side.lo + len(b)] = b
+        return bytes(buf)
+
     def _emulate(self, side, va, end, regs, args, seed, case, overlays):
         emucheck.OVERLAYS.clear()
         emucheck.OVERLAYS.update(overlays or {})
+        keep = side.image_bytes
+        if self.data:
+            side.image_bytes = self._patch(side, bytearray(keep))
         try:
             return emucheck.emulate(side, va, end, dict(regs), list(args), seed, case, self.opts)
         finally:
             emucheck.OVERLAYS.clear()
+            side.image_bytes = keep
 
     def run_orig(self, f, regs, args, overlays=None, seed=1, case=0):
         return self._emulate(self.orig, f[0], f[1], regs, args, seed, case, overlays)
@@ -174,30 +186,49 @@ class Pair:
         finally:
             self.new.image_bytes = self.base_new
 
+    @staticmethod
+    def _drop_noop_writes(res, side):
+        """Writes into the image that leave a byte as it was are invisible (e.g. our own bookkeeping static set to
+        the 0 it holds with the fixes off, input.cpp's s_stabUp): not compared, on both sides alike."""
+        img = side.image_bytes
+        for a in [a for a, v in res['writes'].items() if side.lo <= a < side.hi and img[a - side.lo] == v]:
+            del res['writes'][a]
+
     def reached(self, res, switch):
         vas = self.switch_vars.get(switch, set())
         return any(a in vas for a, _ in res['reads'])
 
-    def off_check(self, f, ret_kind, cases, switches, ftol=0.0):
+    def data_ranges(self):
+        """Our image's writable data sections (zero reads there by our side only: see off_check's own_zero_reads)."""
+        return [(va, va + vsize) for name, va, vsize, ch, rawp, rawn in self.new.pe.sections if ch & 0x80000000]
+
+    def off_check(self, f, ret_kind, cases, switches, ftol=0.0, own_zero_reads=False, teeth=False):
         """cases: [(regs, args, overlays)]; returns {'equal', 'different', 'reached': {switch: n}, 'examples'}."""
         out = {'equal': 0, 'different': 0, 'fault': 0, 'timeout': 0, 'reached': {s: 0 for s in switches},
                'examples': []}
         emucheck.STAB_OFF = True
-        emucheck.NEW_ONLY_RANGES[:] = self.new_only
+        emucheck.NEW_ONLY_RANGES[:] = self.new_only + (self.data_ranges() if own_zero_reads else [])
         for i, c in enumerate(cases):
             regs, args, ov = c[:3]
             rets = c[3] if len(c) > 3 else {}       # stubbed callees' return values (emucheck RET_OF)
+            self.data = c[4] if len(c) > 4 else ()  # image data (globals) of both sides
             emucheck.RET_OF.update(rets)
             try:
                 ra = self.run_orig(f, regs, args, ov, case=i)
-                rb = self.run_new(f, regs, args, ov, case=i)
+                rb = self.run_new(f, regs, args, ov, switches if teeth else (), teeth, case=i)   # teeth: the fix on
             finally:
                 for n in rets:
                     emucheck.RET_OF.pop(n, None)
-            diffs, _ = emucheck.compare(self.t, ra, rb, ret_kind, ftol)
+            self.data = ()
+            for res, side in ((ra, self.orig), (rb, self.new)):
+                self._drop_noop_writes(res, side)
             for s in switches:
                 if self.reached(rb, s):
                     out['reached'][s] += 1
+            sv = set(self.enabled_vars).union(*self.switch_vars.values()) if self.switch_vars else set(self.enabled_vars)
+            for k in [k for k in rb['reads'] if k[0] in sv]:    # the switch tests themselves (teeth: nonzero)
+                del rb['reads'][k]
+            diffs, _ = emucheck.compare(self.t, ra, rb, ret_kind, ftol)
             if diffs:
                 out['different'] += 1
                 if len(out['examples']) < 3:

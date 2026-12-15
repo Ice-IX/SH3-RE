@@ -586,13 +586,15 @@ V-01	open		SH3/Pages/CareerUtils.cpp:1217-1242 helpers, :1269-1281 UpdateCareerA
 V-02	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
 V-03	open		category B: switches.tsv FixSaveKeepsCourse
 COL-13	open		category B: switches.tsv FixCollisionCrewReaction
-COL-14	open		category B: switches.tsv FixAnyCompartmentFlooding
+COL-14	differential	src/tests/Stability/t7cases.py CShipDamageState::HasFlooding	Enabled=0 = the emulated 1.4b
 COL-23	open		category B: switches.tsv FixZoneLinkRelink
 COL-29	open		category B: switches.tsv FixFoggyStormsMonthWrap, FixFoggyStormsRainTime
 COL-60	open		category B: switches.tsv FixSensorStationCount
-COL-83	open		category B: switches.tsv FixAnimationEndDetection
+COL-83	differential	src/tests/Stability/t7cases.py AnimationControl::IsPlaying	category B (FixAnimationEndDetection): off (Enabled=0) = the emulated 1.4b AnimationControl::IsPlaying on inputs that reach the switch (run_t7.py, VC7.1 build)
+COL-83	test	src/tests/Stability/t7cases.py AnimationControl::IsPlaying	category B (FixAnimationEndDetection): on: an animation without parts is not playing (COL-83)
 COL-85	open		category B: switches.tsv FixLookoutSweepSpeed
-COL-89	open		category B: switches.tsv FixSubMarkerHeight
+COL-89	differential	src/tests/Stability/t7cases.py CUnitMark::Action	category B (FixSubMarkerHeight): off (Enabled=0) = the emulated 1.4b CUnitMark::Action on inputs that reach the switch (run_t7.py, VC7.1 build)
+COL-89	test	src/tests/Stability/t7cases.py CUnitMark::Action	category B (FixSubMarkerHeight): on: the stored sea height decays by 0.05 units per second (COL-89)
 COL-91	open		category B: switches.tsv FixInteriorTextureEffects
 COL-93	open		category B: switches.tsv FixIndicatorLamps
 GA-01	open		category B: switches.tsv AutoEngageDefault
@@ -600,9 +602,11 @@ GA-02	open		category B: switches.tsv PortTorpedoSwapRecord
 GA-03	open		category B: switches.tsv AftReloadDragSlot
 GA-04	open		category B: switches.tsv DamagedRoomTubeIcons
 GB-12	open		category B: switches.tsv FixNetMissionLine
-GC-02	open		category B: switches.tsv FixGlobalWindOnEffects
+GC-02	differential	src/tests/Stability/t7cases.py GlobalWind::Action	category B (FixGlobalWindOnEffects): off (Enabled=0) = the emulated 1.4b GlobalWind::Action on inputs that reach the switch (run_t7.py, VC7.1 build)
+GC-02	test	src/tests/Stability/t7cases.py GlobalWind::Action	category B (FixGlobalWindOnEffects): on: every controller of the wind receiver family gets the wind (GC-02)
 GC-04	open		category B: switches.tsv FixSpraySpeedRamp
-GC-06	open		category B: switches.tsv FixSunDeclination
+GC-06	differential	src/tests/Stability/t7cases.py SunHorizontal	category B (FixSunDeclination): off (Enabled=0) = the emulated 1.4b SunHorizontal on inputs that reach the switch (run_t7.py, VC7.1 build)
+GC-06	test	src/tests/Stability/t7cases.py SunHorizontal	category B (FixSunDeclination): on: the declination angle, not its sine, goes to HorizontalCoords (GC-06)
 GC-16	open		category B: switches.tsv FixEnvDateAfterLoad
 GD-08	open		category B: switches.tsv FixInteriorSwayInit
 GD-12	open		category B: switches.tsv FixAxisRotationReset
@@ -615,7 +619,8 @@ GE-18	open		category B: switches.tsv FixCollisionBoxRotation
 KRN-61	open		category B: switches.tsv FixSpeechVoicePrefix
 KRN-70	open		category B: switches.tsv FixDeviceResetRetry
 MIS-17	open		category B: switches.tsv FixMpGeneratorScriptedLayer
-MIS-18	open		category B: switches.tsv FixMissionTimeTrigger
+MIS-18	differential	src/tests/Stability/t7cases.py CMisUnitsConfig::CheckTimeTrigger	category B (FixMissionTimeTrigger): off (Enabled=0) = the emulated 1.4b CMisUnitsConfig::CheckTimeTrigger on inputs that reach the switch (run_t7.py, VC7.1 build)
+MIS-18	test	src/tests/Stability/t7cases.py CMisUnitsConfig::CheckTimeTrigger	category B (FixMissionTimeTrigger): on: a timed event fires once the mission time is past its date and time (MIS-18)
 MIS-21	open		category B: switches.tsv FixRadioFileLastLine
 MIS-28	open		category B: switches.tsv FixTrafficSkipAfterRemoval
 MIS-31	open		category B: switches.tsv FixRadioQueueSkip
@@ -630,13 +635,15 @@ SH3A-08	open		category B: switches.tsv FixCareerSummaryShips
 CAREER-STATUS	open		category B: switches.tsv FixCareerStatusText
 SH3A-09	open		category B: switches.tsv FixCareerFlotillaList
 SH3A-10	open		category B: switches.tsv FixLateWarQuit
-SH3A-11	open		category B: switches.tsv FixCalendarLeapDay
+SH3A-11	differential	src/tests/Stability/t7cases.py CPageCareerMenu::Action	category B (FixCalendarLeapDay): off (Enabled=0) = the emulated 1.4b CPageCareerMenu::Action on inputs that reach the switch (run_t7.py, VC7.1 build)
+SH3A-11	test	src/tests/Stability/t7cases.py CPageCareerMenu::Action	category B (FixCalendarLeapDay): on: February has 29 days in a leap year (SH3A-11)
 SH3A-19	open		category B: switches.tsv FixDepartureBaseLookup
 SH3A-20	open		fixed (always since cleanup C9b; was B: FixMissingAmmoTable, default 1); Mods: boat equipment and guns become random when Basic.cfg has no equipment table for the boat or year: SH3/Pages/CampaignUtils.cpp:350,401,575,599,640. Entry:
 SH3A-21	open		category B: switches.tsv FixRadarModelLookup
 SH3A-22	open		category B: switches.tsv FixCareerStartEntry
 SH3A-25	open		category B: switches.tsv FixPromotionMarks
-SH3A-31	open		category B: switches.tsv FixMediaKeyMouseLook
+SH3A-31	differential	src/tests/Stability/t7cases.py CGameInput::SetKey	category B (FixMediaKeyMouseLook): off (Enabled=0) = the emulated 1.4b CGameInput::SetKey on inputs that reach the switch (run_t7.py, VC7.1 build)
+SH3A-31	test	src/tests/Stability/t7cases.py CGameInput::SetKey	category B (FixMediaKeyMouseLook): on: keys 0xB0 / 0xB1 (media next / previous track) are ignored (SH3A-31)
 SH3A-33	open		category B: switches.tsv FixMenuBarDir
 SH3A-34	open		category B: switches.tsv FixRefusedPortDays
 SH3A-35	open		category B: switches.tsv FixFlotillaBaseDocking

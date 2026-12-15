@@ -211,6 +211,132 @@ def flood_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- SH3Controllers.act
+def _mark(water):
+    this = obj(0)
+    return this, {this + 0x40: P(0), this + 0x44: bytes([1, 0, 0, 0]), this + 0x158: fbytes(water)}
+
+
+MARK_DT = (0.5, 0.0, 2.0, -1.0)
+
+
+def mark_off():
+    out = []
+    for dt in MARK_DT:
+        this, ov = _mark(2.0)
+        out.append((regs(ecx=this), [f32_(dt)] + [0] * 11, ov))
+    return out
+
+
+def mark_on(pair, f):
+    out = []
+    for dt in MARK_DT:
+        this, ov = _mark(2.0)
+        r = pair.run_new(f, regs(ecx=this), [f32_(dt)] + [0] * 11, ov, ['FixSubMarkerHeight'], True)
+        got = wfloat(r, this + 0x158)
+        want = struct.unpack('<f', struct.pack('<f', 2.0 - 0.05 * dt))[0] if dt > 0 else None   # None: untouched
+        out.append(('dt %g: stored sea height %s' % (dt, 'decays by 0.05 / s' if dt > 0 else 'unchanged'),
+                    r['outcome'] == 'return' and (got == want if want is not None else got in (None, 2.0))))
+    return out
+
+
+# --------------------------------------------------------------------------- sh3.exe
+G_PGAME, G_START_YEAR, G_START_MONTH, G_START_DAY = 0x005449b0, 0x005f5fb4, 0x005f5fb8, 0x005f5fbc   # 1.4b
+
+
+def _calendar(day, month, year, start=(5, 3, 1940)):
+    """CPageCareerMenu::Action while the calendar animates (CareerC()->m_bAnimateCalendar) from day.month.year
+    towards the career date `start`; the timer is past 0.1 s, so one day is stepped."""
+    this, game, sim, gi = obj(0), obj(1), obj(2), obj(3)
+    ov = {this + 0x8c: P(1), this + 0x4d0: ibytes(day, month, year), this + 0x4dc: fbytes(0.2),
+          game + 0xd8: P(sim), sim + 0x83c: P(gi), gi + 0x1d9cf7: bytes([1])}
+    data = [(G_PGAME, '?g_pGame@@3PAVCGame@@A', P(game)), (G_START_YEAR, '?g_startYear@@3HA', ibytes(start[2])),
+            (G_START_MONTH, '?g_startMonth@@3HA', ibytes(start[1])), (G_START_DAY, '?g_startDay@@3HA', ibytes(start[0]))]
+    return this, ov, data
+
+
+CAL_DATES = [(28, 2, 1940, 29), (28, 2, 1941, 1), (28, 2, 1944, 29), (29, 2, 1940, 1), (30, 4, 1940, 1),
+             (15, 2, 1940, 16)]
+
+
+def calendar_off():
+    out = []
+    for d, m, y, _ in CAL_DATES:
+        this, ov, data = _calendar(d, m, y)
+        out.append((regs(ecx=this), [f32_(0.05)] + [0] * 11, ov, {}, data))
+    return out
+
+
+def calendar_on(pair, f):
+    out = []
+    for d, m, y, want in CAL_DATES:
+        this, ov, data = _calendar(d, m, y)
+        pair.data = data
+        try:
+            r = pair.run_new(f, regs(ecx=this), [f32_(0.05)] + [0] * 11, ov, ['FixCalendarLeapDay'], True)
+        finally:
+            pair.data = ()
+        got = wint(r, this + 0x4d0)
+        out.append(('%d.%d.%d: next day %d' % (d, m, y, want), r['outcome'] == 'return' and got == want))
+    return out
+
+
+def _timetrig(now, trig):
+    """CMisUnitsConfig::CheckTimeTrigger: engine (this+0x0C) date / time now, the trigger's computed date / time."""
+    this, eng, t = obj(0), obj(1), obj(2)
+    ov = {this + 0x0c: P(eng), eng + 0x34: ibytes(now[0], now[1]), t + 0x1c: bytes([0, 0, 0, 0]),
+          t + 0x24: ibytes(trig[1], trig[0])}
+    return this, t, ov
+
+
+# (now, trigger, fires with the fix)
+TIMETRIG = [((19400105, 1200), (19400106, 300), False),      # next day: 1.4b fires at once
+            ((19400106, 400), (19400105, 2300), True),       # missed at midnight: 1.4b never fires
+            ((19400105, 1200), (19400105, 1100), True),
+            ((19400105, 1200), (19400105, 1300), False),
+            ((19410101, 0), (19401231, 2359), True)]
+
+
+def timetrig_off():
+    out = []
+    for now, trig, _ in TIMETRIG:
+        this, t, ov = _timetrig(now, trig)
+        out.append((regs(ecx=this), [t] + [0] * 11, ov))
+    return out
+
+
+def timetrig_on(pair, f):
+    out = []
+    for now, trig, want in TIMETRIG:
+        this, t, ov = _timetrig(now, trig)
+        r = pair.run_new(f, regs(ecx=this), [t] + [0] * 11, ov, ['FixMissionTimeTrigger'], True)
+        b = written(r, t + 0x1c, 1)
+        got = bool(b and b[0])
+        out.append(('now %d %04d, trigger %d %04d: %s' % (now[0], now[1], trig[0], trig[1],
+                                                       'fires' if want else 'waits'),
+                    r['outcome'] == 'return' and got == want))
+    return out
+
+
+KEYS = 0x404
+
+
+def setkey_off():
+    this = obj(0)
+    return [(regs(ecx=this), [k, f32_(v)] + [0] * 10, {}) for k in (0xb0, 0xb1, 0x41, 0xaf) for v in (1.0, 0.0)]
+
+
+def setkey_on(pair, f):
+    this = obj(0)
+    out = []
+    for k, want in ((0xb0, False), (0xb1, False), (0x41, True), (0xb2, True)):
+        r = pair.run_new(f, regs(ecx=this), [k, f32_(1.0)] + [0] * 10, {}, ['FixMediaKeyMouseLook'], True)
+        got = wfloat(r, this + KEYS + 4 * k)
+        out.append(('key 0x%02x: %s' % (k, 'stored' if want else 'ignored'),
+                    r['outcome'] == 'return' and (got == 1.0 if want else got is None)))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -230,4 +356,18 @@ CASES = [
      'sym': '?HasFlooding@CShipDamageState@@UAE_NXZ', 'ret': 'bool', 'switches': ['FixAnyCompartmentFlooding'],
      'fixes': ['COL-14'], 'entry': 'COL-14', 'off': flood_off, 'on': flood_on,
      'spec': 'true when any zone floods; false without zones (no NULL read)'},
+    {'name': 'CUnitMark::Action', 'image': 'sh3controllers', 'ova': 0x10011800, 'sym': '?Action@CUnitMark@@UAEXM@Z',
+     'ret': 'void', 'switches': ['FixSubMarkerHeight'], 'entry': 'COL-89', 'off': mark_off, 'on': mark_on,
+     'spec': 'the stored sea height decays by 0.05 units per second'},
+    {'name': 'CPageCareerMenu::Action', 'image': 'sh3exe', 'ova': 0x00451a00, 'sym': '?Action@CPageCareerMenu@@UAEXM@Z',
+     'ret': 'void', 'switches': ['FixCalendarLeapDay'], 'entry': 'SH3A-11', 'off': calendar_off, 'on': calendar_on,
+     'spec': 'February has 29 days in a leap year'},
+    {'name': 'CMisUnitsConfig::CheckTimeTrigger', 'image': 'sh3exe', 'ova': 0x004b5a30,
+     'sym': '?CheckTimeTrigger@CMisUnitsConfig@@QAEXPAVCTimeTrigger@@@Z', 'ret': 'void',
+     'switches': ['FixMissionTimeTrigger'], 'entry': 'MIS-18', 'off': timetrig_off, 'on': timetrig_on,
+     'spec': 'a timed event fires once the mission time is past its date and time'},
+    {'name': 'CGameInput::SetKey', 'image': 'sh3exe', 'ova': 0x004013b0, 'sym': '?SetKey@CGameInput@@QAEXHM@Z',
+     'ret': 'void', 'switches': ['FixMediaKeyMouseLook'], 'entry': 'SH3A-31', 'off': setkey_off, 'on': setkey_on,
+     'own_zero_reads': 'A3-G1-10 / A3-G1-11 bookkeeping: s_stabDown[key] is read (always 0 with the fixes off)',
+     'spec': 'keys 0xB0 / 0xB1 (media next / previous track) are ignored'},
 ]

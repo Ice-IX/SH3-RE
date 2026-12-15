@@ -76,10 +76,13 @@ def run_case(pair, c):
     pair.opts['pops'] = dict(c.get('pops', {}))
     off = c['off']
     cases = off(pair) if off.__code__.co_argcount else off()
-    r = pair.off_check(f, c['ret'], cases, c['switches'])
+    r = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')))
     ok = r['different'] == 0 and r['equal'] > 0
     res.append(('off = 1.4b: %d cases, %d equal, %d both faulted, %d both timed out, %d different' % (
         len(cases), r['equal'], r['fault'], r['timeout'], r['different']), ok, '\n'.join(r['examples'])))
+    t = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), teeth=True)
+    res.append(('teeth: with the switch on, %d of the off cases differ from 1.4b' % t['different'],
+                t['different'] > 0, ''))
     for s, n in r['reached'].items():
         res.append(('off: %s reached in %d case(s)' % (s, n), n > 0, ''))
     if c.get('on'):
