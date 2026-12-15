@@ -1107,3 +1107,51 @@ CASES += [
      'off': lambda: [_hydro(), _hydro((0.0, 0.0), (0.0, 0.0)), _hydro((20.0, 5.0), (40.0, 4.0))], 'trigger': _hydro_trigger,
      'fix_spec': 'teeth / trigger: with the switch the single point gets the submerged draught (1.4b leaves 0)'},
 ]
+
+
+# =========================================================================== SH3Sim.act: amun_Torpedo::Update dud effect (SIM-113, category B)
+# A running master torpedo (m_bMaster +0x50 1, vtable TORP_VT: Steer slot 29) 10 m deep (target obj(1): geometry +0x28
+# (radius +0x94), parent +0x2C, local.m +0x38 identity, local.t +0x5C (0, -10, 0)); m_pGame +0x48 (m_colManager
+# +0x818: vtable MGR_VT, RayCollide slot 14 answers the hit obj(8) every time); m_Link.m_pTarget +0x84 (the launcher,
+# not the unit hit); m_fDepth / m_fMaxDiveAngle +0xBC / +0xC0, m_pSplash +0xD0 0, m_pDud +0xD4 (obj(3), vtable
+# DUD_VT: Clone slot 5 answers obj(4)), m_pSteer +0xE8 0, m_fGyroAngle +0xF4, m_fF8 +0xF8, m_vFC +0xFC (speed, range,
+# run), m_fYaw / m_fPitch / m_fTurnRate +0x108, m_vLocalVel +0x114.  The hit (SRayHit): point, normal +0x18 (across
+# the run), dir +0x24, m_pBody +0x58 (the unit obj(10): m_vV +0xF4 0).  dt 0.1 is two sub-steps of 0.05 s, both
+# touching the hull: 1.4b spawns the dud effect in each, the fix once.  The hull's normal is across the run (no hard
+# dud: Dud is not called, and the positions stay exact in float).  SimApproach, SimDampStep and
+# SimSpawn run for real (the last two inline in 1.4b).
+TORP_VT, MGR_VT, DUD_VT = obj(20), obj(21), obj(22)
+
+
+def _torp(dud=True, run=50.0):
+    this, t = obj(0), obj(1)
+    ov = {this: P(TORP_VT), this + 0x2c: P(t), this + 0x48: P(obj(2)), this + 0x50: bytes([1]), this + 0x84: P(obj(9)),
+          this + 0xbc: fbytes(10.0, 0.3), this + 0xd0: P(0) + P(obj(3) if dud else 0), this + 0xe8: P(0),
+          this + 0xf4: fbytes(0, 0, 10.0, 1000.0, run, 0, 0, 0.1, 0, 0, 10.0),
+          t + 0x28: P(obj(5)) + P(0) + P(obj(6)), t + 0x38: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, 0), obj(5) + 0x94: fbytes(0.5),
+          obj(2) + 0x818: P(obj(7)), obj(7): P(MGR_VT), obj(3): P(DUD_VT), obj(4) + 0x38: bytes(0x34),
+          obj(8): fbytes(0, -10, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0), obj(8) + 0x58: P(obj(10)), obj(10) + 0xf4: fbytes(0, 0, 0)}
+    for vt in (TORP_VT, MGR_VT, DUD_VT):
+        ov.update(fake_vtable(vt, 40))
+    return regs(ecx=this), args(f32_(0.1)), ov, {slot(MGR_VT, 14): obj(8), slot(DUD_VT, 5): obj(4)}
+
+
+def _torp_trigger(pair, f):
+    rg, a, ov, rets = _torp()
+    spawns = lambda r: sum(1 for c in r['calls'] if slot(DUD_VT, 5) in c['callee'])
+    ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+    off = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    on = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, ('FixDudEffectRepeat',), True))
+    return [('two sub-steps on the hull: FixDudEffectRepeat on spawns the dud effect once (on %d, off %d, 1.4b %d)' % (
+        spawns(on), spawns(off), spawns(ro)), returned(on) and spawns(on) == 1 and spawns(off) == 2 and spawns(ro) == 2)]
+
+
+CASES += [
+    {'name': 'amun_Torpedo::Update dud effect (SIM-113)', 'image': 'sh3sim', 'ova': 0x10021fc0, 'sym': '?Update@amun_Torpedo@@UAEXM@Z',
+     'ret': 'void', 'switches': ['FixDudEffectRepeat'], 'fixes': [], 'entry': 'SIM-113',
+     'follow': [(0x100084c0, '?SimApproach@@YA_NPAMMMM@Z'), (None, '?SimDampStep@@YAMMM@Z'),
+                (None, '?SimSpawn@@YAPAUsObject@@PAU1@0PBM@Z')],
+     'pops': {TORP_VT + 0x800 + 16 * 29: 4, MGR_VT + 0x800 + 16 * 14: 16},
+     'off': lambda: [_torp(), _torp(False)], 'trigger': _torp_trigger,
+     'fix_spec': 'teeth / trigger: with the switch the dud effect is spawned once, not in every sub-step on the hull'},
+]
