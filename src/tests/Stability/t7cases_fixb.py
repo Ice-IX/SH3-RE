@@ -2965,3 +2965,70 @@ CASES.append({'name': 'CFontBase::ComputeLines', 'image': 'sh3exe', 'ova': 0x005
               'follow': [(0x0050d960, '?GetLength@CTextCursor@@QAEDXZ'), (None, '?VisibleLength@@YAHPBD@Z')],
               'spec': 'a FONT_ONELINE text of 128 or more characters ends its line at its last character '
                       '(the one-line part of GAMEPLAY_FIXES.md FixLongOneLineText)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::PoolPageUp (FixPoolListBounds, SH3A-47)
+POOL_DATA = ((0x0056f320, '?g_CrewPools@@3PAUCCrewPool@@A'), (0x005fd918, '?g_CrewPoolSel@@3HA'))
+POOL_ICON = lambda i: obj(0x10 + i)     # noqa: E731  m_pPoolOfficerIcons[32] at +0x614
+POOL_BADGE = lambda i: obj(0x40 + i)    # noqa: E731  m_694[12] (grade badges) at +0x694, right after the icons
+POOL_VT, POOL_TXT_VT = obj(0x70), obj(0x71)
+
+
+def _pool(scroll, n):
+    """page obj(0): slider +0x730 = obj(1) (m_value +0x100 0 < m_max +0x104 5), page up / down +0x734 / +0x738 =
+    obj(2); m_nPoolScroll[0] +0x1330 = scroll + 1 (the call scrolls up by one); the officer icons obj(0x10..0x2f),
+    badges obj(0x40..0x4b), crew icons +0x95c obj(0x50..), row names +0x5e0 / text items +0x5ec obj(0x60..) (their
+    SetTextID sub-object +0x3c, vtable obj(0x71)); icon positions m_fPoolIconX / Y +0x754 / +0x7d4; the pool 0 with n
+    officers (grade 7).  PoolPageUp(n, 0, 0)."""
+    this = obj(0)
+    ov = {this + 0x5e0: b''.join(P(obj(0x60 + i)) for i in range(3)) + b''.join(P(obj(0x63 + i)) for i in range(3)),
+          this + 0x614: b''.join(P(POOL_ICON(i)) for i in range(32)) + b''.join(P(POOL_BADGE(i)) for i in range(12)),
+          this + 0x730: P(obj(1)) + P(obj(2)) + P(obj(2)),
+          this + 0x754: struct.pack('<12f', *[10.0 * i for i in range(12)]) + bytes(0x50) +
+          struct.pack('<12f', *[5.0 * i for i in range(12)]),
+          this + 0x95c: b''.join(P(obj(0x50 + i)) for i in range(12)), this + 0x1330: P(scroll + 1) + bytes(8),
+          obj(1) + 0x100: P(0) + P(5)}
+    for o in [POOL_ICON(i) for i in range(32)] + [POOL_BADGE(i) for i in range(12)] + [obj(0x50 + i) for i in range(12)]:
+        ov[o] = P(POOL_VT)
+    for i in range(6):
+        ov[obj(0x60 + i) + 0x3c] = P(POOL_TXT_VT)
+    ov.update(fake_vtable(POOL_VT, 16))
+    ov.update(fake_vtable(POOL_TXT_VT, 4))
+    pool = bytearray(0x6bd0)
+    for k in range(32):
+        pool[k * 0xe4 + 0x54:k * 0xe4 + 0x58] = P(7)
+    data = [(POOL_DATA[0][0], POOL_DATA[0][1], bytes(pool)), (POOL_DATA[1][0], POOL_DATA[1][1], P(0))]
+    return regs(ecx=this), [n, 0, 0] + [0] * 9, ov, {}, data
+
+
+POOL_SETS = [(0, 12), (3, 20), (9, 32), (15, 32), (20, 32)]       # (scroll + 12 <= 32: the icons only)
+POOL_TEETH = [(21, 32), (25, 32), (28, 32)]                       # (1.4b: icon indices 32.. are the badges)
+
+
+def _pool_on(pair, f):
+    out = []
+    for scroll, n in POOL_SETS[-1:] + POOL_TEETH:
+        rg, args, ov, rets, data = _pool(scroll, n)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixPoolListBounds'], True)
+        finally:
+            pair.data = []
+        moved = [c.get('ecx') for c in r['calls'] if slot(POOL_VT, 14) in c['callee']]
+        badge_moved = [m for m in moved if m in [POOL_BADGE(i) for i in range(12)]]
+        hidden = [i for i in range(12) if scroll + i >= 32]
+        st = [wint(r, POOL_BADGE(i) + 0x8c) for i in hidden]
+        out.append(('the pool list scrolled to %d: icon indices 32.. are not touched; badges %s hidden (state %s), '
+                    'no badge moved as an icon (%d MoveTo calls on badges; 1.4b: m_pPoolOfficerIcons[32..] '
+                    'is m_694[])' % (scroll, hidden, st, len(badge_moved)),
+                    returned(r) and not badge_moved and all(s == 0 for s in st) and len(moved) == 12 - len(hidden)))
+    return out
+
+
+CASES.append({'name': 'CPageBarracks::PoolPageUp', 'image': 'sh3exe', 'ova': 0x00426e20,
+              'sym': '?PoolPageUp@CPageBarracks@@QAEXHHH@Z', 'ret': 'void', 'switches': ['FixPoolListBounds'],
+              'entry': 'SH3A-47', 'off': lambda: [_pool(*s) for s in POOL_SETS],
+              'teeth_cases': lambda: [_pool(*s) for s in POOL_TEETH], 'on': _pool_on,
+              'pops': {POOL_VT + 0x800 + 16 * 14: 20, POOL_TXT_VT + 0x800 + 16 * 2: 4},
+              'spec': 'the pool list shows icons 0..31 only: a row past them hides its grade badge '
+                      '(GAMEPLAY_FIXES.md FixPoolListBounds)'})
