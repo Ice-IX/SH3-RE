@@ -20,6 +20,21 @@ def low_reads(r):
     return [k[0] for k in r['read_pcs'] if k[0] < 0x10000]
 
 
+def switch_tables(pair, sym):
+    """the tables of our function's switch jumps (jmp [reg*4 + table])."""
+    import capstone
+    va = pair.new.by_name[sym]
+    b = pair.new.image_bytes[va - pair.new.lo:pair.new.extent(va) - pair.new.lo]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out = []
+    for i in md.disasm(b, va):
+        if i.mnemonic == 'jmp' and i.operands and i.operands[0].type == capstone.x86.X86_OP_MEM and \
+                i.operands[0].mem.index and i.operands[0].mem.scale == 4:
+            out.append(i.operands[0].mem.disp & 0xffffffff)
+    return out
+
+
 def calls_to(r, s):
     return [c for c in r['calls'] if any(s in x for x in c['callee'])]
 
@@ -372,3 +387,96 @@ acase2('CUsedNamesMap::GetNextAvailableName (MIS-16)', 'simdata', 0x1000c9c0, GN
               lambda r, o: returned(r) and r['regs']['eax'] == 0 and not r['calls'] and not low_reads(r))]),
        'trigger: GetNextAvailableName answers no name without a roster',
        own_reads=[(obj(2), obj(2) + 0x400), (obj(1) + 0x18, obj(1) + 0x1c)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: menu navigation and pages (UI-35)
+NAV_KEY = (0x00566194, '?g_MenuLastNavKey@@3HA')
+MENU_FOCUS = (0x00565554, '?g_MenuFocus_p3@@3PAVMenuItem@@A')
+GET_NAV = '?GetNavTarget@MenuControl@@QAEIHPAV1@@Z'
+FIND_BY_ID_EXE = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+
+def _nav(found, state=1, control=1, key=0x28):
+    """MenuControl obj(0): m_parent +0x54 = obj(1) (m_children +0x50 = obj(2)); FindByID answers `found` (obj(3): a
+    control, state +0x8c, m_nav +0xc8..+0xd4 = 7; obj(4): the focus; or 0); both have the vtable obj(5) (IsKindOf
+    slot 2 answers `control`); GetNavTarget answers 7."""
+    ov = {obj(0) + 0x54: P(obj(1)), obj(1) + 0x50: P(obj(2)), obj(3): P(obj(5)), obj(3) + 0x8c: P(state),
+          obj(3) + 0xc8: P(7) * 4, obj(4): P(obj(5))}
+    ov.update(fake_vtable(obj(5), 8))
+    return (regs(ecx=obj(0)), [0] * 12, ov, {FIND_BY_ID_EXE: found, GET_NAV: 7, slot(obj(5), 2): control},
+            [NAV_KEY + (P(key),), MENU_FOCUS + (P(obj(4)),)])
+
+
+NAV_OWN = [(obj(3) + 0xc8, obj(3) + 0xd8), (0x004ce474, 0x004ce484)]     # (filled in with our jump table)
+
+
+def _nav_normal(pair):
+    va = pair.new.by_name['?Navigate@MenuControl@@QAEXXZ']
+    NAV_OWN[2:] = [(a, a + 16) for a in switch_tables(pair, '?Navigate@MenuControl@@QAEXXZ')]
+    name_func(pair, 0x004ce2a0, GET_NAV)
+    name_func(pair, 0x004cb730, '?SetFocus@MenuItem@@SAXPAV1@_N@Z')
+    return [_nav(obj(3)), _nav(0), _nav(obj(4)), _nav(obj(3), 1, 0, 0x26)]
+
+
+acase2('MenuControl::Navigate', 'sh3exe', 0x004ce380, '?Navigate@MenuControl@@QAEXXZ', 'void', 'UI-35',
+       _nav_normal,
+       trig([('a navigation cycle of controls none of which can take the focus: the walk ends after 64 steps',
+              _nav(obj(3), 0), lambda r, o: returned(r) and len(calls_to(r, 'FindByID')) == 64 and
+              len(calls_to(o, 'FindByID')) > 1000),     # (1.4b: endless, until the emulator gives up)
+             ('a navigation target that is not a control: no m_nav read from it, the walk ends',
+              _nav(obj(3), 0, 0), lambda r, o: returned(r) and len(calls_to(r, 'FindByID')) == 1 and
+              not any(obj(3) + 0xc8 <= k[0] < obj(3) + 0xd8 for k in r['read_pcs']))]),
+       'trigger: the navigation walk is bounded and reads m_nav only from controls',
+       pops={obj(5) + 0x800 + 16 * 2: 4},
+       own_reads=NAV_OWN)     # (1.4b reads the next m_nav and its switch table
+#        after the focus was set; ours returns there)
+
+
+def _page(prev, found, delay=0.0, state_delay=0.0):
+    """MenuPage obj(0): m_parent +0x54 = obj(1) (m_children +0x50 = obj(2)), m_prevPage; FindByID answers `found`
+    (the previous page obj(3) or 0)."""
+    ov = {obj(0) + 0x54: P(obj(1)), obj(1) + 0x50: P(obj(2)), obj(0): P(obj(5)), obj(3): P(obj(5))}
+    ov.update(fake_vtable(obj(5), 40))
+    return (regs(ecx=obj(0)), [prev, f32_(delay)] + [0] * 10, ov, {FIND_BY_ID_EXE: found},
+            [MENU_FOCUS + (P(obj(4)),)])
+
+
+def _page_normal():
+    """FindByID runs as code answering obj(3), out of the call trace: ours looks the page up twice when it is
+    found (a lookup without effects); both reset by the trigger."""
+    import emucheck
+    emucheck.INTRINSICS[FIND_BY_ID_EXE] = b'\xb8' + P(obj(3)) + b'\xc2\x0c\x00'
+    emucheck.SILENT.add(FIND_BY_ID_EXE)
+    return [_page(5, obj(3), 2.5), _page(0, obj(3), 1.0), _page(5, obj(3), 0.0)]
+
+
+def _page_open_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS.pop(FIND_BY_ID_EXE, None)
+    emucheck.SILENT.discard(FIND_BY_ID_EXE)
+    ro, r = run2(pair, f, _page(5, 0, 2.5))
+    return [('a previous page id that names no page: no delay stored through NULL, the page opens (1.4b: %s)' %
+             ro['outcome'], returned(r) and written(r, obj(0) + 0x8c) == P(1) and not low_reads(r) and
+             not any(a < 0x10000 for a in r['writes']))]
+
+
+_fbi_wrap, _fbi_own = own_global_reads(['__imp_?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'],
+                                       [(0x0051d5f8, 0x0051d5fc)])
+acase2('MenuPage::Open', 'sh3exe', 0x004ceb80, '?Open@MenuPage@@QAEXIM@Z', 'void', 'UI-35',
+       _fbi_wrap(_page_normal), _page_open_trigger,
+       'trigger: Open skips the delay of a previous page that does not exist', pops={obj(5) + 0x800 + 16 * 24: 0},
+       own_reads=_fbi_own)
+
+
+def _page_back(prev, found, delay):
+    rg, args, ov, rets, data = _page(0, found)
+    ov[obj(0) + 0xec] = P(prev)
+    ov[obj(3) + 0xf4] = P(f32_(delay))
+    return rg, args, ov, rets, data
+
+
+acase2('MenuPage::Back', 'sh3exe', 0x004cebe0, '?Back@MenuPage@@UAEXXZ', 'void', 'UI-35',
+       lambda: [_page_back(5, obj(3), 0.0), _page_back(5, obj(3), 1.5), _page_back(0, obj(3), 0.0)],
+       trig([('a previous page id that names no page: returns, nothing read through NULL', _page_back(5, 0, 0.0),
+              lambda r, o: returned(r) and not low_reads(r) and not calls_to(r, slot(obj(5), 23)))]),
+       'trigger: Back returns when the previous page does not exist', pops={obj(5) + 0x800 + 16 * 23: 0})
