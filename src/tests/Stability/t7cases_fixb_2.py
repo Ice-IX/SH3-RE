@@ -1422,3 +1422,43 @@ def _lpf_trigger(pair, f):
 
 acase2('CPageBarracks::LoadPoolFaces', 'sh3exe', 0x004135a0, LPF_SYM, 'void', 'SH3A-46', _lpf_normal, _lpf_trigger,
        'trigger: a face index outside the 52 faces names face 0 or 51')
+
+
+LOF_SYM = '?LoadOfficerFaces@CPageBarracks@@QAEXXZ'
+CREW = (0x005f6238, '?g_crew@@3PAUSCrewRec@@A')     # SCrewRec[13], 0xe4 each, m_index +0x34
+
+
+def _lof(faces, pool=()):
+    """CPageBarracks obj(0) (the portrait +0x1160 = obj(1)); pool 0 with the candidates' faces m_nPoolFace +0x89c
+    = pool; the 13 crew records' face indices `faces`."""
+    crew = bytearray(13 * 0xe4)
+    for i, fc in enumerate(faces):
+        crew[i * 0xe4 + 0x34:i * 0xe4 + 0x38] = P(fc & M)
+    ov = {obj(0) + 0x1160: P(obj(1)), obj(0) + 0x89c: b''.join(P(x & M) for x in pool) + bytes(4)}
+    return (regs(ecx=obj(0)), [0] * 12, ov, {},
+            [POOL_SEL + (P(0),), POOLS + (P(len(pool)),), CREW + (bytes(crew),)])
+
+
+def _lof_normal(pair):
+    name_strings(pair, 0x00413710, LOF_SYM)
+    name_callees(pair, 0x00413710, LOF_SYM)
+    name_func(pair, FACES[0], FACES[1])
+    return [_lof(range(13)), _lof([51] * 13, (4, 7)), _lof([0] * 13, (51,))]
+
+
+def _lof_trigger(pair, f):
+    out = []
+    base = ours(pair, FACES[1])[0]
+    for crew, pool, what, want in (([60] + [1] * 12, (), 'the commander with face index 60', 51),
+                                   ([1] * 13, (-3,), 'a pool candidate with face index -3', 0)):
+        ro, r = run2(pair, f, _lof(crew, pool))
+        got = [c['stack'][2] for c in calls_to(r, 'sprintf')]
+        gor = [c['stack'][2] for c in calls_to(ro, 'sprintf')]
+        out.append(('%s (crew file): the name of face %d (1.4b: g_OfficerFaces + 0x%x)'
+                    % (what, want, (gor[0] - FACES[0]) & M if gor else 0),
+                    returned(r) and len(got) == 13 + len(pool) and got[0] == base + 256 * want))
+    return out
+
+
+acase2('CPageBarracks::LoadOfficerFaces', 'sh3exe', 0x00413710, LOF_SYM, 'void', 'SH3A-46', _lof_normal,
+       _lof_trigger, 'trigger: a face index outside the 52 faces names face 0 or 51')
