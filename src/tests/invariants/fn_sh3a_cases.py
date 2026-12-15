@@ -531,7 +531,12 @@ CASES = [
      'names': [(0x51dab8, '??_C@_0BD@JDHJCLK@Multiplayer?4Master?$AA@')]},
     {'id': 'sh3!CNets::Load', 'sym': '?Load@CNets@@QAEXPAVCMission@@@Z'},
     {'id': 'sh3!CPageAcademy::Message', 'sym': '?Message@CPageAcademy@@UAEHHII@Z'},
-    {'id': 'sh3!CPageAcademy::StartExam', 'sym': '?StartExam@CPageAcademy@@QAE_NH@Z'},
+    {'id': 'sh3!CPageAcademy::StartExam', 'sym': '?StartExam@CPageAcademy@@QAE_NH@Z', 'args': 'i:0:4',
+     # the career (g_pGame->m_sim->m_gameInfo, at obj(0x200)): its guns M01 .. S03 set (5) and two guns per section
+     'gen': 'gen_chain', 'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))],
+     'fixed': [(obj(5) + 0xd8, P(obj(6))), (obj(6) + 0x83c, P(obj(0x200)))]
+              + [(obj(0x200) + 0x1d9e68 + 4 * i, P(5)) for i in range(1, 7)]
+              + [(obj(0x200) + 0x1ffaf0 + 0x440 * i, P(2)) for i in range(7)]},
     {'id': 'sh3!CPageAttackMap::Message', 'sym': '?Message@CPageAttackMap@@UAEHHII@Z'},
     {'id': 'sh3!CPageAttackMap::UpdateMarker', 'sym': '?UpdateMarker@CPageAttackMap@@QAEXXZ'},
     {'id': 'sh3!CPageAudioSettings::Message', 'sym': '?Message@CPageAudioSettings@@UAEHHII@Z'},
@@ -544,7 +549,7 @@ CASES = [
     {'id': 'sh3!CPageBarracks::BalanceSkills', 'sym': '?BalanceSkills@CPageBarracks@@QAEXPAH00PA_N@Z',
      # cats[12] / targets[12]: category numbers or -1, counts[12] small counts
      'gen': 'gen_chain', 'chain': int_array(0, 12, -1, 11) + int_array(1, 12, 0, 5, 7) + int_array(2, 12, -1, 11, 5)},
-    {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z'},
+    {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z', 'max_insns': 1500000},
     {'id': 'sh3!CPageBarracks::CrewSkill', 'sym': '?CrewSkill@CPageBarracks@@QAEMHH@Z',
      'args': 'i:0:120,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::Decay', 'sym': '?Decay@CPageBarracks@@QAEXMPAM@Z'},
@@ -630,6 +635,7 @@ CASES = [
     {'id': 'sh3!CPageBinocular::Draw', 'sym': '?Draw@CPageBinocular@@UAEXPAX@Z'},
     {'id': 'sh3!CPageBinocular::DrawBearing', 'sym': '?DrawBearing@CPageBinocular@@QAEXPAX@Z'},
     {'id': 'sh3!CPageBinocular::DrawTargetMark', 'sym': '?DrawTargetMark@CPageBinocular@@QAEXPAUsCamera@@PAUsUnitContact@@MIHPAVMenuItem@@@Z', 'ova': 0x00475bb0,
+     'args': 'p,p,f:1:50,i,i:1:4,k:0',   # (no label: its Draw would be a fake object's random method)
      # (g_pGame->m_cameraManager->Query pops three arguments)
      'gen': 'gen_chain', 'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))], 'fixed': [(obj(5) + 0xe4, P(obj(6)))],
      'vobjects': [(6, {3: 12})], 'code_pops': vpops(6, {3: 12})},

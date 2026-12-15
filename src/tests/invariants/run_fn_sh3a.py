@@ -314,6 +314,27 @@ def unify_names(pair):
             pair.orig.pe.add_name(ova, nm)
             pair.orig.by_name[nm] = ova
             n += 1
+    # string literals: our ??_C@ constant's bytes found once in the original image (at a string start) and nowhere
+    # named there: the same literal (`data/NavalAcademy/%s/...' at 0x5237c4)
+    ob = pair.orig.image_bytes
+    for nm, va in list(pair.new.by_name.items()):
+        if not nm.startswith('??_C@_0') or nm in pair.orig.by_name:
+            continue
+        nb = pair.new.image_bytes
+        o = va - pair.new.lo
+        e = nb.find(b'\0', o)
+        if e < 0 or e - o < 4 or e - o > 200:
+            continue
+        lit = nb[o:e + 1]
+        k = ob.find(lit)
+        if k < 0 or ob.find(lit, k + 1) >= 0 or (k and ob[k - 1] != 0):
+            continue
+        ova = pair.orig.lo + k
+        if pair.orig.pe.names.get(ova) or pair.orig.pe.is_code(ova):
+            continue
+        pair.orig.pe.add_name(ova, nm)
+        pair.orig.by_name[nm] = ova
+        n += 1
     pair.orig._ident.clear()
     return n
 
