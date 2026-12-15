@@ -2942,3 +2942,41 @@ acase('CPageTorpedo::InitRoom', 'sh3exe', 0x0040c4b0, '?InitRoom@CPageTorpedo@@Q
              written(r, GI_AFTTUBES, 4) == P(3) and written(r, GI_AFTTUBES + 16, 4) is None and
              written(o, GI_AFTTUBES + 16, 4) == P(3) and written(o, GI_AFTTUBES, 4) is None)]),
       'trigger: an aft tube\'s type is stored at its own index', module=MOD)
+
+
+# --------------------------------------------------------------------------- SH3A-50: a man of 111..120 with no room in the quarters
+MOVETOCAT = '?MoveToCategory@CPageBarracks@@QAE_NHH_N@Z'
+MOVETOCAT_1 = bytes.fromhex('8B44240483F8010F94C00FB6C0C20C00')     # room in category 1 only
+
+
+def _rcs(man=True):
+    """CPageBarracks::ResetCrewState on obj(0): g_crew all absent except record 111 (when man); MoveToCategory finds
+    room only in category 1 (the quarters 6 / 7 / 5 / 3 / 4 are full)."""
+    __import__('emucheck').INTRINSICS[MOVETOCAT] = MOVETOCAT_1
+    b = bytearray(140 * 0xe4)
+    for i in range(140):
+        b[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    if man:
+        b[111 * 0xe4 + 0x38:111 * 0xe4 + 0x3c] = P(5)
+    return regs(ecx=obj(0)), [0] * 12, {obj(0): bytes(0x2000)}, {}, \
+        [GCREW + (bytes(b),), (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A', P(obj(8)))]
+
+
+RCS_OWN = []
+
+
+def _rcs_own(pair):
+    a = pair.new.by_name[G_PGAME[1]]
+    RCS_OWN[:] = [(a, a + 4)]     # (ours loads g_pGame before the loop that needs it: codegen)
+
+
+acase('CPageBarracks::ResetCrewState (SH3A-50)', 'sh3exe', 0x00435300, '?ResetCrewState@CPageBarracks@@QAEXXZ', 'void', 'SH3A-50',
+      lambda pair: (name_func(pair, 0x00428140, MOVETOCAT), name_func(pair, 0x0043dd20, '?ShowOK@CPageMessage@@QAEXPAD0@Z'),
+                    name_func(pair, 0x004ca800, GETSTR), _rcs_own(pair), [_rcs(False)])[-1],
+      then(trig([('man 111 fits none of the quarters 6 / 7 / 5 / 3 / 4 but category 1 has room: moved there, no '
+                  '"no room" message (1.4b: message and the man deleted)', _rcs,
+                  lambda r, o: returned(r) and not calls_to(r, 'ShowOK') and calls_to(o, 'ShowOK') and
+                  len(calls_to(r, MOVETOCAT)) == 6 == len(calls_to(o, MOVETOCAT)) + 1)]),
+           lambda: __import__('emucheck').INTRINSICS.pop(MOVETOCAT, None)),
+      'trigger: a man of the deck team is moved to a post with room before he is deleted', module=MOD,
+      own_reads=RCS_OWN)
