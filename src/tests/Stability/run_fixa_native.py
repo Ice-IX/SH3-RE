@@ -3,7 +3,8 @@ ours, built with the stability fixes on (STAB_ENABLED) by the original toolchain
 --vs2022, by the pinned VS2022 toolset with the 3a flags (../vs2022.py), as Stability/run_tests.py does.
 
 Usage: python run_fixa_native.py [--vs2022]
-TESTS: test file -> the sources it links (relative to src/silenthunter_root/silenthunter3/src).
+TESTS: test file -> the sources it links (relative to src/silenthunter_root/silenthunter3/src); INCLUDES: a test's extra
+include folders (the same base; the linked TU's build.json includes).
 """
 import os
 import shutil
@@ -18,6 +19,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', '..', 'silenthunter_root', 'silenthunter3', 'src')
 TESTS = {
     'test_fixa_speech.cpp': [r'SH3Sound\CPSound.cpp'],      # KRN-61 (FixSpeechVoicePrefix)
+    'test_fixa_wolfpack.cpp': [r'SH3Sim\CPSim.cpp'],         # cp.tsv hsie.wolfpack_sensor (CPSimWolfpack)
+}
+INCLUDES = {
+    'test_fixa_wolfpack.cpp': ['Utils', 'Sim', 'MessageNet'],
 }
 
 
@@ -45,7 +50,8 @@ def main(argv=()):
     for test, srcs in TESTS.items():
         stem = os.path.splitext(test)[0]
         exe = os.path.join(out, stem + '.exe')
-        cmd = [cl] + flags + ['/Fo' + out + '\\', '/Fe' + exe, os.path.join(HERE, test)] + \
+        incs = [a for i in INCLUDES.get(test, []) for a in ('/I', os.path.normpath(os.path.join(SRC, i)))]
+        cmd = [cl] + flags + incs + ['/Fo' + out + '\\', '/Fe' + exe, os.path.join(HERE, test)] + \
             [os.path.normpath(os.path.join(SRC, s)) for s in srcs] + extra + ['kernel32.lib']
         r = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=out)
         if r.returncode:

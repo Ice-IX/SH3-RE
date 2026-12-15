@@ -1,10 +1,10 @@
 id	status	where	note
 Display.parse	test	src/tests/Modernization/test_mod_calc.cpp	TestParse / TestShippedIni; fallbacks: src/tests/CommunityPatches/run_ini_fallback.py (finding F5)
 Display.Width/Height	test	src/tests/Modernization/test_mod_calc.cpp	ResolveSize, limits 640x480..7680x4320
-Display.WindowMode.Borderless	open	-	window creation and the display-mode switch need a desktop; no test
-Display.WindowMode.Fullscreen	open	-	exclusive mode change needs a device; no test
-Display.WindowMode.Windowed	open	-	window creation; no test
-Display.RefreshRate	open	-	applied to the display mode; no test
+Display.WindowMode.Borderless	reason	-	the value is parsed by ModCalc's ParseWindowMode (test_mod_calc.cpp, Display.parse); Modernization.cpp's start-up (g.mode, line ~288) then resizes the game's window to the desktop and HasDisplayMode asks EnumDisplaySettings: a real window on a desktop is needed, and the result (a borderless window covering the screen) is only visible there
+Display.WindowMode.Fullscreen	reason	-	parsed as Display.parse (test_mod_calc.cpp); applied by Modernization.cpp as the game's FullScreen flag of the Direct3D device (exclusive mode) with HasDisplayMode's EnumDisplaySettings check: needs a display device and changes the screen mode, not done by a test
+Display.WindowMode.Windowed	reason	-	parsed as Display.parse (test_mod_calc.cpp); applied by Modernization.cpp as a windowed Direct3D device in the game's own window: needs a desktop window and a device; the visible result has no output a test can read
+Display.RefreshRate	reason	-	parsed and range-checked by ModCalc (test_mod_calc.cpp: an invalid value warns, kKeyRefreshRate); Modernization.cpp drops a rate the display does not list (HasDisplayMode, EnumDisplaySettings) and passes the rest as dmDisplayFrequency / the device's refresh rate: depends on the machine's monitor modes, not testable reproducibly
 UI scaling: Stretch	test	src/tests/Modernization/run_layout.py	every shipped menu element on screen, Stretch factor Sw/Lw : Sh/Lh; TestTransform
 UI scaling: Fit	test	src/tests/Modernization/run_layout.py	every shipped menu element on screen and in its aspect, centred; TestTransform
 UI scaling: Native	test	src/tests/Modernization/run_layout.py	identity at the layout size
@@ -14,9 +14,9 @@ UI camera fields (UiCameraFields)	test	src/tests/Modernization/test_mod_calc.cpp
 UILayoutSize	test	src/tests/Modernization/run_layout.py	agrees with the menu file's page rectangles (Steam 1024x768, GWX and OneAlex 1920x1080)
 LoadingLayoutSize / loading route	test	src/tests/Modernization/run_layout.py	every media.cfg route on screen; TestLoadingRoute
 EventCameraLayoutSize	test	src/tests/Modernization/test_mod_calc.cpp	TestParse (Auto, sizes, clamps)
-UIFilter	open	-	the sampler state of the scaled interface; needs a device
+UIFilter	reason	-	parsed by ModCalc (test_mod_calc.cpp: Linear / Point); Modernization.cpp sets the interface materials' sampler flag (MatFlag 8, bilinear) of the scaled UI: the result is the rendered menu's filtering, out of reach (TEST_PLAN T3, rendering output)
 FOVMode HorPlus / calibrated views	test	src/tests/Modernization/test_mod_calc.cpp	TestFullScreenViews (ComputeView, LayoutViewportRect, ViewAspect)
-menu_<W>_<H>.ini selection	open	-	CGame::LoadMenus path choice (MOD_MENU_INI_PATH); no test
+menu_<W>_<H>.ini selection	reason	-	Modernization.cpp Mod_MenuIniFallback (MOD_MENU_INI_PATH in CGame::LoadMenus): with a scaled layout and a size other than 1024 x 768, a menu_<W>_<H>.ini that GetFileAttributesA does not find is replaced by data/menu/menu_1024_768.ini and the size kept for Mod_MenuIniW / H. The function is in Modernization.cpp (the render hooks' TU, not linked by test_mod_calc) and reads the game's data folder: a native test would need that TU's whole state (g, Layout()); not done this round
 MSAA (AntiAliasing)	test	src/tests/Kernel/run_ms_tests.py	test_ms_query / test_ms_select (our Kernel.dll); finding F5 for 1 and 17
 Sun halo (SunHaloBrightness)	test	src/tests/Modernization/test_mod_calc.cpp	parse and clamp; the multiplier MOD_SUN_HALO is one line in SunHalo.cpp; finding F5 for -1
 Float state (MXCSR, x87 PC)	test	re/tests/test_float_state.py	DoFrame resets MXCSR; test_float_restore.py
