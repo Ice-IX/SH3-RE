@@ -1202,3 +1202,114 @@ CASES.append({'name': 'CPageBarracks::ResetCrewStats', 'image': 'sh3exe', 'ova':
                          'TickCategory (the healed test) use the same PB_FULL_HP / PB_HEALED macros on the page\'s crew walk',
               'spec': 'the extra hit points of the medals are kept: full hit points = the grade\'s value + the medal '
                       'bonus (GAMEPLAY_FIXES.md#sh3a-54)'})
+
+
+# --------------------------------------------------------------------------- CameraBehavior: CCameraParams::Action (ClampCameraZoom, GD-13)
+CAMLIST = (0x1000c0e8, '__imp_?camlist@sCamera@@2PAU1@A')
+
+
+def _zoom(zoom, scale, dt):
+    """m_fZoom +0x80 (the pending zoom); sCamera::camlist -> the camera obj(1) (scaleX +0xe4, the viewport and
+    z planes +0xb4..+0xe0); SetParameters is a stub whose fov argument is compared."""
+    cam = bytearray(0x100)
+    for k, off in enumerate(range(0xb4, 0xc4, 4)):
+        cam[off:off + 4] = struct.pack('<f', [0.0, 0.0, 1.0, 1.0][k])
+    cam[0xd4:0xd8] = struct.pack('<f', 5000.0)
+    cam[0xe0:0xe4] = struct.pack('<f', 1.0)
+    cam[0xe4:0xe8] = struct.pack('<f', scale)
+    ov = {obj(0) + 0x80: struct.pack('<f', zoom), obj(1): bytes(cam), obj(7): P(obj(1))}
+    return regs(ecx=obj(0)), [struct.unpack('<I', struct.pack('<f', dt))[0]] + [0] * 11, ov, {}, [CAMLIST + (P(obj(7)),)]
+
+
+ZOOM_SETS = [(0.15, 1.0, 0.05), (-0.15, 1.0, 0.05), (0.15, 0.06, 0.05), (-0.15, 2.98, 0.05), (0.0, 1.0, 0.05),
+             (0.02, 0.5, 0.05), (-0.02, 0.5, 0.05), (0.15, 0.03, 0.05), (-0.15, 3.5, 0.05), (0.15, 0.04, 0.2)]
+
+
+def zoom_cases():
+    return [_zoom(*s) for s in ZOOM_SETS]
+
+
+def _fov(r):
+    for c in r['calls']:
+        if any('SetParameters' in x for x in c['callee']):
+            return struct.unpack('<f', P(c['args'][6]))[0]
+    return None
+
+
+def zoom_on(pair, f):
+    out = []
+    for z, s, dt in ZOOM_SETS:
+        rg, args, ov, rets, data = _zoom(z, s, dt)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['ClampCameraZoom'], True)
+        finally:
+            pair.data = ()
+        if z == 0.0:
+            out.append(('no pending zoom: nothing set', returned(r) and _fov(r) is None))
+            continue
+        step = (min(dt, -z) if z < 0 else -min(dt, z))
+        raw = struct.unpack('<f', struct.pack('<f', s + step))[0]
+        want = max(raw, min(s, 0.05)) if step < 0 else min(raw, max(s, 3.0))
+        got = _fov(r)
+        out.append(('tan(fov/2) %g, zoom step %+g: %g (kept in 0.05..3 in the step\'s direction)' % (s, step, want),
+                    returned(r) and got is not None and abs(got - want) < 1e-5))
+    return out
+
+
+CASES.append({'name': 'CCameraParams::Action', 'image': 'camerabehavior', 'ova': 0x10003050,
+              'sym': '?Action@CCameraParams@@UAEXM@Z', 'ret': 'void', 'switches': ['ClampCameraZoom'],
+              'entry': 'GD-13', 'off': zoom_cases, 'on': zoom_on,
+              'spec': 'the zoom keeps tan(fov / 2) inside 0.05..3 in the step\'s direction; a camera already outside '
+                      'is not snapped (GAMEPLAY_FIXES.md#gd-13)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::CheckContactDistance (FixDangerStateTest, SIM-209)
+def _danger(flood, comps, dmg_a, dmg_b, dist_units):
+    """g_pSourceContact obj(1) -> m_pSubObj (+0xf8) obj(2) -> m_selTarget (+0x2c) obj(3) -> m_pObject (+0x28) obj(4)
+    (world.t +0x90); the sim obj(6) -> the player unit (+0x7f8) obj(5) at the origin; the target dist_units scene
+    units (x 10 m) away; compartments obj(7), *dmgA obj(8), *dmgB obj(9)."""
+    ov = {obj(1) + 0xf8: P(obj(2)), obj(2) + 0x2c: P(obj(3)), obj(3) + 0x28: P(obj(4)),
+          obj(4) + 0x90: struct.pack('<3f', float(dist_units), 0.0, 0.0), obj(6) + 0x7f8: P(obj(5)),
+          obj(5) + 0x90: struct.pack('<3f', 0.0, 0.0, 0.0), obj(7): P(comps[0]) + P(comps[1]), obj(8): P(dmg_a),
+          obj(9): P(dmg_b)}
+    return (regs(ecx=obj(0)), [obj(6), flood, obj(7), obj(8), obj(9)] + [0] * 7, ov, {},
+            [(0x005547ec, '?g_pSourceContact@@3PAUsUnitContact@@A', P(obj(1)))])
+
+
+DANGER_SETS = [(f, c, a, b, d) for f in (0, 1) for c in ((0, 0), (1, 0)) for a, b in ((0, 0), (3, 0), (0, 2), (1, 1))
+               for d in (50, 300, 600)]
+
+
+def danger_cases():
+    return [_danger(*s) for s in DANGER_SETS]
+
+
+def danger_on(pair, f):
+    out = []
+    for flood, comps, a, b, d in DANGER_SETS:
+        rg, args, ov, rets, data = _danger(flood, comps, a, b, d)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixDangerStateTest'], True)
+        finally:
+            pair.data = ()
+        anyc = comps[0] or comps[1]
+        dist = d * 10.0                     # (FastSqrt is within a few percent; the distances are far from the limits)
+        if not anyc and not a and b:
+            want = False
+        else:
+            want = (not flood and (a != 0 or (b != 0 and dist < 1000.0))) or (bool(anyc) and dist < 4500.0)
+        out.append(('flood %d, compartments %s, damage A %d / B %d, %d m: %s' % (
+            flood, comps, a, b, int(dist), 'danger' if want else 'no danger'),
+            returned(r) and bool(r['regs']['eax'] & 0xff) == want))
+    return out
+
+
+CASES.append({'name': 'CGameInfo::CheckContactDistance', 'image': 'sh3exe', 'ova': 0x004e2070,
+              'sym': '?CheckContactDistance@CGameInfo@@QAE_NPAVCGameSim@@HPAH11@Z', 'ret': 'bool',
+              'switches': ['FixDangerStateTest'], 'entry': 'SIM-209', 'off': danger_cases, 'on': danger_on,
+              'follow': [(None, '?FastDistance@@YAMPBM0@Z')],
+              'partial': 'CheckContactDistance (the selected target); CheckShipsInRange (the same test over the live '
+                         'contacts list, 0x170 bytes, with CountDamage) not run',
+              'spec': 'the danger test uses the damage sums (*dmgA, *dmgB), not the always-set pointers'})
