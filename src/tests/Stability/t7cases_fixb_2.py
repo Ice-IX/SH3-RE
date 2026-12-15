@@ -1025,3 +1025,67 @@ acase2('CPageNetSync::Refresh', 'sh3exe', 0x00485420, '?Refresh@CPageNetSync@@UA
               written(r, obj(0) + 0x116, 3) == b'\xff\xff\xff' and written(o, obj(0) + 0x116, 3) is None)]),
        'trigger: Refresh clears the ID it released', own_reads=[(obj(0) + 0x116, obj(0) + 0x119)],
        pops={obj(1) + 0x800 + 16 * 13: 12, obj(3) + 0x800: 4, obj(3) + 0x800 + 16 * 5: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageMuseum, an empty unit list (SH3B-16)
+def _museum(nunits, unit=0, date=19410315):
+    """CPageMuseum obj(0): m_yearList +0x11c = obj(5) (vtable obj(6): AddItem slot 39), m_sides +0x128 -> obj(1)
+    (side 0 = obj(2)), m_curSide +0x12c 0, m_category +0x134 1, m_unit +0x138; the side's rosters +0x14 + 16 cat
+    (data, size): data obj(3) -> rosters obj(4) (appearance date +0x10)."""
+    ov = {obj(0) + 0x11c: P(obj(5)), obj(0) + 0x128: P(obj(1)) + P(0), obj(0) + 0x134: P(1) + P(unit & M),
+          obj(1): P(obj(2)), obj(2) + 0x24: P(obj(3)) + P(nunits), obj(3): P(obj(4)) * 4, obj(4) + 0x10: P(date),
+          obj(5): P(obj(6))}
+    ov.update(fake_vtable(obj(6), 48))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+def _museum_normal(pair):
+    name_func(pair, 0x0051e67c, '??_C@_02DPKJAMEF@?$CFd?$AA@')
+    return [_museum(1), _museum(4, 3, 19380101), _museum(2, 1, 19450101)]
+
+
+acase2('CPageMuseum::FillYears', 'sh3exe', 0x00468060, '?FillYears@CPageMuseum@@QAEXXZ', 'void', 'SH3B-16',
+       _museum_normal,
+       trig([('a side without units in the selected list (m_unit 0, size 0): no years, nothing read past the list',
+              _museum(0), lambda r, o: returned(r) and not r['calls'] and o['calls'] and
+              not any(obj(3) <= k[0] < obj(3) + 0x10 for k in r['read_pcs'])),
+             ('m_unit -1: nothing', _museum(2, -1), lambda r, o: returned(r) and not r['calls'])]),
+       'trigger: FillYears does nothing without a selected unit in the list',
+       own_reads=[(obj(2) + 0x28, obj(2) + 0x2c)], pops={obj(6) + 0x800 + 16 * 39: 4},
+       partial='ShowUnit (0x467b40, 0x3f0 bytes): the same bounds test at its start, before it copies a mission '
+               'template unit (FindPlatform, the unit constructors, the scene); a fake for that path is far larger '
+               'than the test it reaches')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTorpedo::Refresh (GA-16)
+DROP_CLEARS = b'\xc6\x81\xf4\x06\x00\x00\x00\xc2\x0c\x00'     # the drop handler: m_bDragging = 0, ret 0xc
+
+
+def _torp_ref(drag):
+    """CPageTorpedo obj(0): vtable obj(1) (Message slot 3: the drop handler; Show slot 13, Back slot 31), the info
+    items +0x204 / +0x208 / +0x20c / +0x360 = obj(2), m_bDragging +0x6f4."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x204: P(obj(2)) * 3, obj(0) + 0x360: P(obj(2)), obj(0) + 0x6f4: bytes([drag])}
+    ov.update(fake_vtable(obj(1), 40))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+def _torp_normal():
+    """the drop handler (Message slot 3) runs as code that clears the flag, as the stock handler does when it
+    finishes the drop; the trigger's handler is a stub that leaves it (reset there)."""
+    import emucheck
+    emucheck.INTRINSICS[slot(obj(1), 3)] = DROP_CLEARS
+    return [_torp_ref(0), _torp_ref(1)]
+
+
+def _torp_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS.pop(slot(obj(1), 3), None)
+    ro, r = run2(pair, f, _torp_ref(1))
+    return [('closed while dragging, the drop handler leaves the flag set: it is cleared (1.4b: left set)',
+             returned(r) and written(r, obj(0) + 0x6f4, 1) == b'\0' and written(ro, obj(0) + 0x6f4, 1) is None)]
+
+
+acase2('CPageTorpedo::Refresh', 'sh3exe', 0x00410000, '?Refresh@CPageTorpedo@@UAEXXZ', 'void', 'GA-16',
+       lambda pair: (name_func(pair, 0x004ceb50, '?Refresh@MenuPage@@UAEXXZ'), _torp_normal())[1], _torp_trigger,
+       'trigger: Refresh ends a drag even when the drop handler did not',
+       pops={obj(1) + 0x800 + 16 * 3: 12, obj(1) + 0x800 + 16 * 13: 12})
