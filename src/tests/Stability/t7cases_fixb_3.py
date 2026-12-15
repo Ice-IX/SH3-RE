@@ -2125,3 +2125,47 @@ acase('sObject::Load (A3-SIDE-13, KRN-05)', 'kernel', 0x10009600, '?Load@sObject
       follow=[(0x1000a320, '?Rotate@Transform3D@@QAEXIMH@Z'), (0x1000a930, '?MatrixProduct@@YAXAAY122M00@Z'),
               (None, '?InitTransform@@YAXAAUTransform3D@@_N1@Z'), (None, '?Init@Transform3D@@QAEX_N0@Z'),
               (None, '?EngAlloc@@YAPAXIPBDH@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCampaign::Message (A3-REV-02)
+PC_GI = obj(0x200)
+PC_MSG = '?Message@CPageCampaign@@UAEHHII@Z'
+
+
+def _pcm(year, month, day, patrol):
+    """"Start patrol" (BUTTON_RELEASED 0x18000002) on this obj(0) (the page: every field 0); g_pGame obj(1) ->
+    m_sim +0xd8 obj(2) -> m_gameInfo +0x83c PC_GI (m_curPatrol +0x1d9b00 = patrol, m_careers[0] +0x1d9b28 -> the
+    0x5d0-byte patrol records obj(8): Finished +0x5c8, WarOver +0x5c9); the career date year-month-day;
+    GetGameObject answers obj(6); g_pExitPrompt_r3 obj(7); GetString obj(9); every callee a stub"""
+    ov = {obj(0): bytes(0x400), obj(1) + 0xd8: P(obj(2)), obj(2) + 0x83c: P(PC_GI), PC_GI + 0x1d9b00: P(patrol),
+          PC_GI + 0x1d9b28: P(obj(8)), obj(8): bytes(0x1800),
+          obj(6): bytes(0x400), obj(7): bytes(0x400), obj(9): b'Krieg\0'}
+    return (regs(ecx=obj(0)), [0xaaaa0004, 0x18000002, 0] + [0] * 9, ov,
+            {'?GetGameObject@@YAPAUsRuntimeInstance@@I@Z': obj(6), GETSTR: obj(9), GCC: 0, '?CheckCareerStart@@YA_NXZ': 0},
+            [G_PGAME + (P(obj(1)),), (0x005f5fb4, '?g_startYear@@3HA', P(year)),
+             (0x005f5fb8, '?g_startMonth@@3HA', P(month)), (0x005f5fbc, '?g_startDay@@3HA', P(day)),
+             (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A', P(obj(7)))])
+
+
+def _pcm_order(r):
+    keep = ('ReInitCareerFile', 'SaveCareer@CGameInfo', 'Open@MenuPage', 'ShowOK')
+    return [n.split('@')[0][1:] for c in r['calls'] for n in sorted(c['callee'])[:1] if any(k in n for k in keep)]
+
+
+def _pcm_on(pair, f):
+    ro, r = run2(pair, f, _pcm(1945, 6, 10, 3), switches=('FixLateWarQuit',))
+    ro2, r2 = run2(pair, f, _pcm(1945, 6, 10, 0), switches=('FixLateWarQuit',))
+    return [('FixLateWarQuit on, a career in port on 10 June 1945 (past the war, 3 patrols done), "Start patrol": the '
+             'box, then Careers.cfg re-opened BEFORE the closing SaveCareer(2) of the last patrol, its Finished / '
+             'WarOver set, then the summary (1.4b only shows the box: %s)' % _pcm_order(ro), returned(r) and _pcm_order(ro) == ['ShowOK'] and
+             _pcm_order(r) == ['ShowOK', 'ReInitCareerFile', 'SaveCareer', 'Open'] and
+             [(c['args'][0], c['args'][1] & 0xff) for c in r['calls'] if 'SaveCareer@CGameInfo' in sorted(c['callee'])[0]] == [(2, 0)]
+             and written(r, obj(8) + 2 * 0x5d0 + 0x5c8, 2) == b'\x01\x01'),
+            ('FixLateWarQuit on, the same with no patrol done: only the box, as 1.4b',
+             returned(r2) and _pcm_order(r2) == _pcm_order(ro2) == ['ShowOK'])]
+
+
+acase('CPageCampaign::Message (A3-REV-02)', 'sh3exe', 0x0046cd10, PC_MSG, 'int', 'A3-REV-02',
+      lambda pair: (name_callees3(pair, 0x0046cd10, PC_MSG), [_pcm(1943, 3, 1, 2), _pcm(1945, 6, 10, 0)])[1],
+      _pcm_on,
+      'FixLateWarQuit on: a career past the war is closed, the file re-read before the flags are set', module=MOD)
