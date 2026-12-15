@@ -1526,3 +1526,77 @@ CASES += [
           lambda rn, ro: returned(rn) and not rn['calls'])])(pair, f),
      'fix_spec': 'trigger: a NULL texture, NULL data or a failed target is skipped'},
 ]
+
+
+# =========================================================================== Sound.act: SoundDataLib::Serialize, the load (GE-04)
+SDL_STREAM = obj(14)          # [read position, end] of the file's bytes (obj(13))
+SDL_HEAP = obj(12)            # [the next free block] of the EngAlloc intrinsic (blocks in obj(11))
+ENGALLOC_IMP = 'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _fread_stream_code():
+    """A cdecl fread(buf, size, n, f) over the bytes [SDL_STREAM] .. [SDL_STREAM + 4]: copies size * n bytes and
+    returns n, or returns 0 (nothing copied) when fewer are left."""
+    s, e = struct.pack('<I', SDL_STREAM), struct.pack('<I', SDL_STREAM + 4)
+    return (b'\x56\x57\x8b\x7c\x24\x0c\x8b\x44\x24\x10\x0f\xaf\x44\x24\x14' +
+            b'\x8b\x35' + s + b'\x8b\x15' + e + b'\x29\xf2\x39\xd0\x77\x11' +
+            b'\x89\xc1\xf3\xa4\x89\x35' + s + b'\x8b\x44\x24\x14\x5f\x5e\xc3' +
+            b'\x31\xc0\x5f\x5e\xc3')
+
+
+def _bump_alloc_code():
+    """EngAlloc as an intrinsic: a new 0x240-byte block of obj(11) per call (its __LINE__ argument differs between
+    the builds; an intrinsic's arguments are not compared)."""
+    h = struct.pack('<I', SDL_HEAP)
+    return b'\xa1' + h + b'\x81\x05' + h + b'\x40\x02\x00\x00\xc3'
+
+
+def _sdl_intrinsics(on):
+    import emucheck
+    _no_fread_intrinsic(code={FREAD: _fread_stream_code()} if on else {})
+    if on:
+        emucheck.INTRINSICS[ENGALLOC_IMP] = _bump_alloc_code()
+    else:
+        emucheck.INTRINSICS.pop(ENGALLOC_IMP, None)
+
+
+SDL_DATA = [(0x10032eec, '?pData@SoundDataLib@@2PAUSSourceData@@A', P(0)),
+            (0x10033010, 0x10033f30, P(obj(10)))]      # g_SoundInfoProp.m_pProp (ours: g_SoundInfoProp + 4)
+
+
+def _sdl(lengths):
+    """SoundDataLib::Serialize("lib\\x.sdl", true): the file is one record per length (u16 length, then that many
+    bytes of 0x41); fopen answers obj(2)."""
+    body = b''.join(struct.pack('<H', n) + b'\x41' * n for n in lengths)
+    ov = {obj(1): b'lib\\x.sdl\0', obj(13): body + bytes(16), SDL_STREAM: P(obj(13)) + P(obj(13) + len(body)),
+          SDL_HEAP: P(obj(11)), obj(11): bytes(0x1000), obj(10): bytes(0x40)}
+    return regs(), args(obj(1), 1), ov, {'imp:msvcr71.dll!fopen': obj(2)}
+
+
+def _sdl_engallocs(r):
+    return [c for c in r['calls'] if ENGALLOC_IMP[4:] in str(c['callee']) or 'EngAlloc' in str(c['callee'])]
+
+
+def _sdl_trigger(pair, f):
+    _sdl_intrinsics(True)
+    try:
+        return _rows_with_rets([
+            ('a record of 0x4000 bytes (longer than buf[16000]) after a 20-byte one: the load ends there, true, the '
+             'first record kept (1.4b: fread writes 0x4000 bytes into the 16000-byte stack buffer)',
+             *_sdl([20, 0x4000, 20]),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 1 and
+             wint(rn, SDL_HEAP) == obj(11) + 0x240 and not (returned(ro) and wint(ro, SDL_HEAP) == obj(11) + 0x240))])(
+            _DataPair(pair, SDL_DATA), f)
+    finally:
+        _sdl_intrinsics(False)
+
+
+CASES += [
+    {'name': 'SoundDataLib::Serialize (load)', 'image': 'sound', 'ova': 0x10008bf0,
+     'sym': '?Serialize@SoundDataLib@@SA_NPBD_N@Z', 'ret': 'bool', 'switches': [], 'fixes': ['GE-04'], 'entry': 'GE-04',
+     'follow': [(0x10007250, '??0SoundInfo@@QAE@XZ'), (0x100079e0, '?Load@SoundInfoProp@@QAEHPAUSoundInfo@@PADH@Z')],
+     'off': lambda: _sdl_intrinsics(True) or [c[:3] + (c[3], SDL_DATA) for c in
+                                             (_sdl([20, 30]), _sdl([]), _sdl([16000, 5]), _sdl([20, 30])[:3] + ({},))],
+     'trigger': _sdl_trigger,
+     'fix_spec': 'trigger: a record longer than the 16000-byte buffer ends the load'},
+]
