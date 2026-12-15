@@ -665,3 +665,49 @@ acase('CGame::AttachModel (SH3A-14)', 'sh3exe', 0x00403490, '?AttachModel@CGame@
       'Enabled=1: a missing dummy leaves the model unattached', module=MOD, pops=AM_POPS,
       own_reads=[(0x0051d5d8, 0x0051d5dc), (0x0051d5e0, 0x0051d5e4), (0x0053f58c, 0x0053f590)])     # (1.4b's IAT slots of
       # the finder ctor / dtor, ours of its vtable)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CNetLobbyModel::FormatRow (GB-02)
+GETSTR = '?GetString@CMenuStrings@@UAEPADH@Z'
+
+
+def _nlr(realism, gtype, err=0):
+    """the session obj(1): m_infoError +0x183, m_name +0 ..., m_players +0x184, m_maxPlayers +0x188, m_gameType
+    +0x194, m_realism +0x198, m_ping +0x1a0; the string obj(2); GetString a stub (obj(5))"""
+    ov = {obj(1): b'Wolfpack\0', obj(1) + 0x183: bytes([err]) + P(3) + P(8), obj(1) + 0x194: P(gtype & M) +
+          P(realism & M), obj(1) + 0x1a0: P(55)}
+    return regs(ecx=obj(0)), [obj(1), obj(2)] + [0] * 10, ov, {GETSTR: obj(5)}
+
+
+STR_ASSIGN = {'imp:MSVCP71.dll!??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z':
+              b'\x8b\xc1\xc2\x04\x00'}     # (std::string = const char*: thiscall, its pops unknown to the emulator)
+
+
+def _nlr_assign(on):
+    import emucheck
+    for k, v in STR_ASSIGN.items():
+        if on:
+            emucheck.INTRINSICS[k] = v
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+
+
+def _nlr_on(pair, f):
+    _nlr_assign(True)
+    out = []
+    for r_, t_, want in ((4, 0, (0x8fe, 0xbf5)), (-1, 2, (0x8fe, 0xbf5)), (2, 7, (0x900, 0xbf5))):
+        ro, r = run2(pair, f, _nlr(r_, t_))
+        ids = sorted(c['args'][0] for c in calls_to(r, 'GetString'))
+        oids = [hex(c['args'][0]) for c in calls_to(ro, 'GetString')]
+        out.append(('a host announcing realism %d / game type %d (tables of 4 / 2): the first entry used (1.4b asks '
+                    'for strings %s)' % (r_, t_, ', '.join(oids)), returned(r) and ids == sorted(want)))
+    _nlr_assign(False)
+    return out
+
+
+acase('CNetLobbyModel::FormatRow (GB-02)', 'sh3exe', 0x00482220,
+      '?FormatRow@CNetLobbyModel@@UAEXPAUCNetSessionInfo@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z',
+      'void', 'GB-02', lambda pair: (name_func(pair, 0x004ca800, GETSTR), _nlr_assign(True),
+                                     [_nlr(r_, t_) for r_ in range(4) for t_ in range(2)] + [_nlr(9, 9, 1)])[2],
+      _nlr_on, 'Enabled=1: a session row from a host with unknown preset / type indices shows the first names',
+      module=MOD)
