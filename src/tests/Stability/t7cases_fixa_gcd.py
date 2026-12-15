@@ -615,3 +615,45 @@ CASES += [
                       _noflt('neither', _wmsg(False, False))),
      'fix_spec': 'trigger: without a Rain / Clouds child FillWeatherMsg skips their fields (1.4b: NULL reads)'},
 ]
+
+
+# =========================================================================== EnvSim.act: Sky::BeforeRender (GC-10)
+def _sky(w, h, tex=True, init=True):
+    """Sky obj(0) (target +0x2C -> obj(1), m_fAlpha / m_pOwner / m_bInit / m_fBlend / m_nTile0 / m_nTile1 +0x40,
+    m_pTexture / m_pReflTexture +0x8C) drawn by a camera obj(5) that is not sCamera::camlist (a reflection: no
+    owner Message, texture 1); the object's geometry obj(2) -> materials obj(3) -> material obj(6); the atlas
+    obj(4) (width +0x28, height +0x2C)."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: fbytes(0.8) + P(obj(7)) + bytes([1 if init else 0, 0, 0, 0]) +
+          fbytes(0.25) + P(5) + P(6), obj(0) + 0x8c: P(obj(8)) + P(obj(4) if tex else 0),
+          obj(1) + 0x28: P(obj(2)), obj(2) + 0x5c: P(obj(3)), obj(3): P(obj(6)), obj(4) + 0x28: P(w) + P(h)}
+    return regs(ecx=obj(0)), args(obj(5), 0, 1), ov
+
+
+def _sky_same(w, h):
+    def row(pair, f):
+        rg, a, ov = _sky(w, h)
+        res = []
+        for en in (False, True):
+            ro = pair.run_orig(f, rg, a, ov)
+            rn = pair.run_new(f, rg, a, ov, (), en)
+            res.append(returned(rn) and returned(ro) and rn['regs']['eax'] & 0xff == ro['regs']['eax'] & 0xff == 1 and
+                       written(rn, obj(6) + 0x50, 8) == written(ro, obj(6) + 0x50, 8) == P(obj(4)) * 2)
+        return ('a %d x %d atlas, Enabled=0 and 1: returns true with the reflection texture on stages 0 and 1, as 1.4b'
+                % (w, h), all(res))
+    return row
+
+
+CASES += [
+    {'name': 'Sky::BeforeRender', 'image': 'envsim', 'ova': 0x10011d50,
+     'sym': '?BeforeRender@Sky@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['GC-10'], 'entry': 'GC-10',
+     'off': lambda: [_sky(512, 512, init=False)],
+     'trigger': _rows(*[_sky_same(w, h) for w, h in ((512, 512), (1024, 256), (128, 128), (256, 1))], *[_noflt('%s: returns false' % d, i, lambda rn: rn['regs']['eax'] & 0xff == 0) for d, i in (
+         ('no reflection texture', _sky(0, 0, tex=False)), ('a 64 px wide atlas', _sky(64, 512)),
+         ('a 0 px wide atlas', _sky(0, 512)), ('a 0 px high atlas', _sky(512, 0)))]),
+     'partial': 'the drawing path (an initialised sky) is compared in the trigger step (return value, the '
+                'material\'s textures), not by the off step: 1.4b calls the Kernel import Transform3D::Transform3D(true), '
+                'ours its inline body (the import Init): a different call list, both stubs here',
+     'fix_spec': 'trigger: a missing atlas, one narrower than 128 px or 0 px high: BeforeRender returns false '
+                 '(the sky not drawn by that camera; 1.4b: a NULL read / an integer divide by zero)'},
+]
