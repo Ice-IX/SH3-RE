@@ -80,9 +80,14 @@ def _norm_calls(res, side):
 _compare = emucheck.compare
 
 
+FREE_IAT_READS = [False]     # a case's free_iat_reads: no IAT slot read compared (an import address kept in a register
+                             # across calls: which one is codegen; the calls themselves are compared)
+
+
 def _drop_inline_iat_reads(res, side):
     """the reads of the import slots of KERNEL_INLINES (the original's calls; our build inlines the body)"""
-    slots = {a for a, n in side.pe.iat.items() if n.partition('!')[2] in KERNEL_INLINES + MESSAGENET_INLINES + INLINE_CALLEES}
+    slots = {a for a, n in side.pe.iat.items() if n.partition('!')[2] in KERNEL_INLINES + MESSAGENET_INLINES + INLINE_CALLEES
+             or FREE_IAT_READS[0]}
     if not slots:
         return res
     return dict(res, reads={k: v for k, v in res['reads'].items() if k[0] not in slots})
@@ -308,6 +313,10 @@ def pair_operands(pair, f):
 def prepare_pair(pair, image):
     """The statics that the MATCH functions of the image refer to, named on both sides (emucheck --pair-statics)."""
     emucheck.pair_statics(pair.orig, pair.new, image)
+    # (the Kernel imports that the installed inline bodies call, e.g. Transform3D::Init from the constructor's: named
+    # on the original side too, which may not import them itself)
+    for n in INLINE_CALLEES:
+        pair.orig.imp_at.setdefault(emucheck.imp_target('kernel.dll!' + n), 'imp:kernel.dll!' + n)
     for s in (pair.orig, pair.new):
         s._ident.clear()
     pair.t = emucheck.Translator(pair.orig, pair.new)
@@ -389,6 +398,7 @@ def main(argv=None):
                             emucheck.FOLLOW_RANGES.setdefault(pair.orig.label, []).append(
                                 (ova, pair.orig.extent(ova)))
                     pair.follow = follow
+                FREE_IAT_READS[0] = bool(c.get('free_iat_reads'))
                 own = {k: v for k, v in c.get('intrinsics', {}).items() if k not in emucheck.INTRINSICS}
                 emucheck.INTRINSICS.update(own)     # (a case's model callees: code run for real on both sides)
                 emucheck.SILENT.update(own)
@@ -401,6 +411,7 @@ def main(argv=None):
                     pair.__dict__.pop('run_new', None)
                     pair.__dict__.pop('off_check', None)
                     pair.__dict__.pop('follow', None)
+                    FREE_IAT_READS[0] = False
             for desc, good in (c['checks'](pair, None) if c.get('checks') else ()):
                 res.append(('check: %s' % desc, bool(good), ''))
         except (SystemExit, Exception) as e:    # a broken case fails, the others still run

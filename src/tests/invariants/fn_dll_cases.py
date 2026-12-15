@@ -1810,4 +1810,171 @@ CASES += [
     D('SH3Controllers!GenSpeedControl::Action', 'sh3controllers', 0x10009c00, '?Action@GenSpeedControl@@UAEXM@Z'),
     D('SH3Controllers!MoveCannon::Action', 'sh3controllers', 0x1000bb20, '?Action@MoveCannon@@UAEXM@Z'),
 ]
+
+
+def eyeball_off(pair):
+    """EyeBall::Action: target +0x2c obj(1) (parent +0x2c obj(3); 0 in case 0), m_pTarget +0x44 a fake sObject obj(4)
+    (or 0; IsKindOf(12): a camera), m_vDir / m_fTimer +0x48..+0x54, m_bInit +0x58, m_bMouse +0x90, the limits
+    +0x94..+0xa0"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2600 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        r['ecx'] = THIS
+        ov = fake_sobject(pair, obj(4), obj(10))
+        ov[obj(1) + 0x2c] = P(obj(3) if k else 0)
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x44] = P(obj(4) if k != 1 else 0) + b''.join(F(rng.uniform(-1, 1)) for _ in range(3)) + \
+            F(rng.choice((0.0, 0.3))) + bytes([k != 2])
+        ov[THIS + 0x90] = bytes([rng.randrange(2)]) + bytes(3) + b''.join(F(rng.uniform(0, 40)) for _ in range(3)) + \
+            F(rng.choice((0.0, 0.5)))
+        out.append((r, a, ov, {vslot(obj(10), 2): rng.randrange(2)}))
+    return out
+
+
+CASES += [
+    D('LipsSync!EyeBall::Action', 'lipssync', 0x100014cf, '?Action@EyeBall@@UAEXM@Z', off=eyeball_off),
+]
+CASES += [
+    # (the lookup tables and their flag: unnamed statics, at the same addresses on both sides; the
+    # import address 1.4b keeps in a register is another than ours)
+    D('movietex!movietex::Action', 'movietex', 0x10001c30, '?Action@movietex@@UAEXM@Z',
+      names=[('s_bInitTables', 0x10005020, 0x10005020), ('s_Alpha', 0x10005038, 0x10005038),
+             ('s_Expand', 0x10005138, 0x10005138)], free_iat_reads=True),
+]
+
+
+# a fake IExtAnim (anim/ExtAnim.h; an ExtAnimCtl's second base at +0x40): [0] SetValue(v, i) true, [4] GetMin /
+# [5] GetMax the floats at +4 / +8
+IEXTANIM_CODE = [bytes.fromhex('b001c20800'), RET(), RET(), RET(), bytes.fromhex('d94104c3'), bytes.fromhex('d94108c3')]
+
+
+def mngextanim_off(pair):
+    """MngExtAnim::SetValue(value, index) (`this` its IExtAnim base at +0x40: m_fMin / m_fMax at +4 / +8, m_pLinks
+    +0x20): a chain of links obj(2) -> obj(3) (next +4, m_pCtl +0xc) to fake controllers obj(5) / obj(6) (their
+    IExtAnim at +0x40: a code fake with their range); index -1 or 0..1"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2700 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [struct.unpack('<I', F(rng.uniform(-5, 15)))[0], rng.choice((-1, 0, 1)) & 0xffffffff] + [0] * 10
+        ov = code_vtable(pair, obj(10), IEXTANIM_CODE)
+        ov[THIS + 4] = F(rng.uniform(-2, 2)) + F(rng.uniform(3, 10))
+        ov[THIS + 0x20] = P(obj(2) if k else 0)
+        ov[obj(2) + 4] = P(obj(3) if k > 1 else 0)
+        ov[obj(2) + 0xc] = P(obj(5))
+        ov[obj(3) + 4] = P(0)
+        ov[obj(3) + 0xc] = P(obj(6))
+        for c in (obj(5), obj(6)):
+            ov[c + 0x40] = P(obj(10)) + F(rng.uniform(-1, 1)) + F(rng.uniform(1, 4))
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('anim!MngExtAnim::SetValue', 'anim', 0x10002790, '?SetValue@MngExtAnim@@UAE_NMH@Z', off=mngextanim_off),
+]
+
+
+def extanimctl_off(pair):
+    """ExtAnimCtl::SetValue(value, index) (`this` its IExtAnim base at +0x40: m_fMin / m_fMax / m_fValue at +4..+0xc,
+    m_fLength +0x14; Update(t), slot 3, a code fake: true); max > min, or equal in case 0"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2800 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [struct.unpack('<I', F(rng.uniform(-5, 15)))[0], 0xffffffff] + [0] * 10
+        lo = rng.uniform(-2, 2)
+        ov = code_vtable(pair, obj(10), [RET(8), RET(), RET(), bytes.fromhex('b001c20400')])
+        ov[THIS] = P(obj(10))
+        ov[THIS + 4] = F(lo) + F(lo if k == 0 else rng.uniform(3, 10)) + F(0) + P(0) + F(rng.uniform(0, 5))
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('anim!ExtAnimCtl::SetValue', 'anim', 0x100021f0, '?SetValue@ExtAnimCtl@@UAE_NMH@Z', off=extanimctl_off),
+]
+
+
+def musicfades_off(pair):
+    """SdMusic::UpdateFades: m_fFadeTime +0x50, the tracks / gramophone / noise +0x60..+0x6c fake controllers obj(2)
+    (some 0), the fade timers +0x7c..+0x84, m_bFade / m_bFadeGramophone +0x8c / +0x8d"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2900 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        ov = fake_controller(pair, obj(2), obj(7))
+        ov[THIS + 0x50] = F(rng.choice((3.0, 0.5)))
+        ov[THIS + 0x60] = b''.join(P(obj(2) if rng.random() < 0.8 else 0) for _ in range(4))
+        ov[THIS + 0x7c] = b''.join(F(rng.uniform(0, 3)) for _ in range(3))
+        ov[THIS + 0x8c] = bytes([k & 1, k >> 1 & 1])
+        out.append((r, [0] * 12, ov))
+    return out
+
+
+CASES += [
+    D('SH3Sound!SdMusic::UpdateFades', 'sh3sound', 0x10004080, '?UpdateFades@SdMusic@@QAEXXZ', off=musicfades_off),
+]
+
+
+def ambient_before_off(pair):
+    """SdAmbient::BeforeRender (the wind debug plot): m_pOwner +0x40 a fake controller obj(4) (IsKindOf: the game
+    root, not in case 0), the gust m_Gust +0x74 (m_fTime, 16 keys, m_fPitch, m_nKeys 1..16, m_nKey 0)"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(3000 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        ov = fake_controller(pair, obj(4), obj(10))
+        ov[THIS + 0x40] = P(obj(4))
+        ov[THIS + 0x74] = P(1) + F(rng.choice((0.0, -1.0, 1000.0))) + \
+            b''.join(F(rng.uniform(0.3, 3)) + F(rng.uniform(0.5, 1.2)) for _ in range(16)) + F(rng.uniform(0.5, 1.5)) + \
+            P(rng.randrange(1, 17)) + P(0)
+        out.append((r, [obj(2), obj(11), 1] + [0] * 9, ov, {vslot(obj(10), 2): int(k != 0)}))
+    return out
+
+
+CASES += [
+    D('SH3Sound!SdAmbient::BeforeRender', 'sh3sound', 0x100029c0,
+      '?BeforeRender@SdAmbient@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', off=ambient_before_off,
+      follow=[(0x100020a0, '?Get@Gust@@QAEMXZ')]),
+]
+
+
+def ambientvol_off(pair):
+    """SdAmbientVol::Action: target +0x2c obj(1) (world y +0x94 about the water line), m_bFlag +0x44 (0 in case 0: the
+    sources looked up), m_ObjectWaterLevel +0x48, the entries m_pSounds +0x4c obj(3) (0x58 each, m_nSounds +0x50
+    0..3), m_bDirty / m_bAbove +0x54 / +0x55, m_ppSources +0x58 obj(5) (fake controllers obj(2) or 0), m_nFrame +0x5c"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(3100 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        if k == 1:
+            a[0] = 0
+        r['ecx'] = THIS
+        ov = fake_controller(pair, obj(2), obj(7))
+        ov.update(fake_sobject(pair, obj(1), obj(12)))     # (HierarchySweep, slot 16: the sound found)
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x44] = bytes([k != 0]) + bytes(3) + F(rng.uniform(-1, 1)) + P(obj(3)) + P(rng.randrange(4)) + \
+            bytes([rng.randrange(2), rng.randrange(2)]) + bytes(2) + P(obj(5) if rng.random() < 0.9 else 0) + \
+            P(rng.randrange(3))
+        ov[obj(1) + 0x94] = F(rng.uniform(-2, 2))
+        ov[obj(3)] = b''.join(bytes(0x40) + b''.join(F(rng.uniform(0, 1)) for _ in range(6)) for _ in range(3))
+        ov[obj(5)] = b''.join(P(obj(2) if rng.random() < 0.8 else 0) for _ in range(3))
+        out.append((r, a, ov, {GETRTCLASS: obj(2), vslot(obj(12), 16): rng.choice((0, obj(2)))}))
+    return out
+
+
+FINDSRC = '?FindSoundSource@@YAPAVSoundSourceCtl@@PAUsObject@@PAD@Z'
+
+CASES += [
+    D('SH3Sound!SdAmbientVol::Action', 'sh3sound', 0x10002e40, '?Action@SdAmbientVol@@UAEXM@Z', off=ambientvol_off,
+      follow=[(0x10006f20, FINDSRC)], intrinsics=SVIRTUAL_INLINE),     # (both sides' copies take their arguments in other registers: run them)
+]
 CASES += _simple()
