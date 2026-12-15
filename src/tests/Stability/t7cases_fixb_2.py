@@ -2770,3 +2770,62 @@ def _sti_trigger(pair, f):
 acase2('CSubTargeting::Init', 'sh3exe', 0x004b4200, STI_SYM, 'void', 'MIS-64', _sti_normal, _sti_trigger,
        'trigger: a unit without a selection holder is skipped',
        pops={obj(4) + 0x800 + 16 * 17: 0, obj(13) + 0x800 + 16 * 2: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::GetSavedFilesPerPatrol (A2-EXE-05)
+GSF_SYM = '?GetSavedFilesPerPatrol@CGameInfo@@QAEXH@Z'
+GSF_CLEAN = '?StabCleanSaveLeftovers@@YAXXZ'
+# strstr (cdecl) as code
+STRSTR_CODE = bytes.fromhex('5657' '8B74240C' '8B7C2410' '8BC6' '8A0F' '84C9' '7410' '3808' '7504' '40' '47' 'EBF2'
+                            '803E00' '7408' '46' 'EBE4' '8BC6' '5F5E' 'C3' '33C0' '5F5E' 'C3')
+FIND_FILE_CODE = FIND_CODE.replace(b'\xc7\x01\x10\x00\x00\x00', b'\xc7\x01\x20\x00\x00\x00')   # (plain files)
+GSF_SAVES = obj(50) + 0x6dd8 + 0x614c       # patrol 1's m_saves[100][0x20] (career 0's patrols at obj(50))
+
+
+def _gsf(names):
+    """CGameInfo obj(0) (career 0 +0x1d9ce8; its patrols +0x1d9944 -> obj(50), 0x6dd8 each); patrol 1; the
+    directory's files `names` (the FIND_FILE_CODE table at obj(21)); chdir succeeds; m_saves prefilled with 0xee."""
+    tab = b''.join(n + bytes(0x140 - len(n)) for n in names) + bytes(0x140)
+    ov = {obj(0) + 0x1d9944: P(obj(50)), obj(0) + 0x1d9ce8: P(0), obj(50) + 0x6dd8 + 0x6000: b'\xee' * 0xe00,
+          obj(20): P(obj(21)), obj(21): tab, obj(7): b'C:\\u\0'}
+    return (regs(ecx=obj(0)), [1] + [0] * 11, ov,
+            {'imp:filemanager.dll!?GetUserPath@@YAPADXZ': obj(7), 'imp:msvcr71.dll!_chdir': 0,
+             'imp:msvcr71.dll!_getcwd': 0, 'imp:msvcr71.dll!_stricmp': 0},
+            [(0x005f5f60, '?g_PlayerName@@3PADA', b'P\0')])
+
+
+def _gsf_intr(on):
+    import emucheck
+    for k, code in ([(a, FIND_FILE_CODE) for a in FIND_KEYS] + [('imp:msvcr71.dll!strstr', STRSTR_CODE),
+                    ('imp:msvcr71.dll!strlen', __import__('t7cases_fixb').CRT_CODE['strlen']), (GSF_CLEAN, b'\xc3')]):
+        if on:
+            emucheck.INTRINSICS[k] = code
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+    (emucheck.SILENT.add if on else emucheck.SILENT.discard)(GSF_CLEAN)
+
+
+def _gsf_normal(pair):
+    name_callees(pair, 0x004f8f80, GSF_SYM, skip=(None,))
+    name_strings(pair, 0x004f8f80, GSF_SYM)
+    _gsf_intr(True)
+    # (no .cfg: every save listed differs by design -- 1.4b leaves the file name's tail behind the name in its slot,
+    # and an empty folder takes the GW-GetSavedFilesPerPatrol exit)
+    return [_gsf([b'readme.txt', b'notes.txt'])]
+
+
+def _gsf_trigger(pair, f):
+    nm = b'crew_config_' + b'N' * 31 + b'.cfg'          # 47 characters: the name (31) fits its 32-byte slot
+    try:
+        ro, r = run2(pair, f, _gsf([nm]))
+    finally:
+        _gsf_intr(False)
+    return [('a save crew_config_<31 characters>.cfg: m_saves[0] = the name, m_saves[1] untouched (1.4b: the whole '
+             'file name copied into the 32-byte slot first, 16 bytes into m_saves[1]: %r)'
+             % (written(ro, GSF_SAVES + 0x20, 16),),
+             returned(r) and written(r, GSF_SAVES, 32) == b'N' * 31 + b'\0' and
+             not written(r, GSF_SAVES + 0x20, 1) and written(ro, GSF_SAVES + 0x20, 1))]
+
+
+acase2('CGameInfo::GetSavedFilesPerPatrol', 'sh3exe', 0x004f8f80, GSF_SYM, 'void', 'A2-EXE-05', _gsf_normal,
+       _gsf_trigger, 'trigger: the save name is cut from the file name, not through its slot')
