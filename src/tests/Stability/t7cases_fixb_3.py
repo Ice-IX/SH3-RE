@@ -1540,3 +1540,78 @@ acase('CMissionEngine::EvolveRandomGroup (MIS-01)', 'missionengine', 0x10001a90,
              lambda: _erg(0, 120),
              lambda r, o: returned(r) and wint(r, obj(1) + 0x7c) == 1 and not calls_to(r, 'EngAlloc'))]),
       'Enabled=1: a random group with spawn interval 0 does not divide by zero', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::ScanEmblems (SH3B-34, A3-G1-44)
+STRRCHR = bytes.fromhex('56' '8B742408' '8A54240C' '33C0' '8A0E' '3ACA' '7502' '8BC6' '84C9' '7403' '46' 'EBF1' '5E' 'C3')
+PLAYER_EXP = (0x005f5fa8, '?g_playerExperience@@3MA')
+SE_GI = obj(0x200)       # the career (m_firstRankRenown +0x1d9d10, m_secondRankRenown +0x1d9d14, the flotilla index
+SE_FLOT = 0x340          # +0x1d9e3c -> m_flotIdx[] +0x1fe9dc; its emblem at flot * 0x7800 - 0x1836c98)
+SE_EMBLEM = SE_GI + SE_FLOT * 0x7800 - 0x1836c98
+
+
+def _se_on(on):
+    import emucheck
+    _fd_on(on)
+    for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+        k = 'imp:%s!strrchr' % dll
+        if on:
+            emucheck.INTRINSICS[k] = STRRCHR
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+    if on:
+        crt_real(('strcpy', 'strlen'))
+    else:
+        for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+            for n in ('strcpy', 'strlen'):
+                emucheck.INTRINSICS.pop('imp:%s!%s' % (dll, n), None)
+
+
+def _sem(renown, emblem, files=()):
+    """this obj(0) (m_coatingOffers[2] count / head as the page has them); g_pGame obj(1) -> +0xd8 obj(2) ->
+    m_gameInfo +0x83c = SE_GI (thresholds 100 / 500); g_playerExperience = renown; the flotilla emblem path `emblem`;
+    the emblem folder files (the fake directory); CUboatEquip's constructor a stub"""
+    ov = {obj(2) + 0x83c: P(SE_GI), obj(1) + 0xd8: P(obj(2)), SE_GI + 0x1d9d10: struct.pack('<ff', 100.0, 500.0),
+          SE_GI + 0x1d9e3c: P(0), SE_GI + 0x1fe9dc: P(SE_FLOT), SE_EMBLEM: emblem + b'\0', FD_STATE: P(0) + P(len(files)),
+          FD_LIST: b''.join(P(0) + bytes(16) + n + bytes(260 - len(n)) for n in files) or b'\0'}
+    return (regs(ecx=obj(0)), [0] * 12, ov, {'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(3)},
+            [G_PGAME + (P(obj(1)),), PLAYER_EXP + (struct.pack('<f', renown),)])
+
+
+def _sem_names(pair):
+    name_func(pair, 0x00456ff0, '??0CUboatEquip@@QAE@PBDHPAPAUsAutoList@@@Z')
+    name_func(pair, 0x004b7950, '?GetListTail@@YAPAPAUsAutoList@@PAPAU1@@Z')
+    _se_on(True)
+
+
+def _sem_on(pair, f):
+    import emucheck
+    out = []
+    for k in FD_SILENT:
+        emucheck.SILENT.discard(k)
+    try:
+        # (our page keeps m_equipOffers[7] as its own list (SH3B-35): m_coatingOffers[2] is at +0xbfc, 1.4b's at
+        # +0xbf4, so the runs that list emblems are compared here by their constructor calls)
+        ro, r = run2(pair, f, _sem(200.0, b'data/emblems/Flot1.tga'))
+        n, no = (len([c for c in x['calls'] if 'CUboatEquip' in ' '.join(c['callee'])]) for x in (r, ro))
+        out.append(('renown between the two thresholds: the flotilla emblem only, as 1.4b (%d)' % no,
+                    returned(r) and returned(ro) and n == no == 1 and not calls_to(r, '_findfirst')))
+        ro, r = run2(pair, f, _sem(200.0, b'Flot1.tga'))
+        out.append(('a flotilla emblem path without "/" (a mod\'s flotilla line): one emblem listed, no fault (1.4b: %s)'
+                    % ro['outcome'], returned(r) and len([c for c in r['calls'] if 'CUboatEquip' in
+                                                          ' '.join(c['callee'])]) == 1))
+        ro, r = run2(pair, f, _sem(900.0, b'data/emblems/Flot1.tga', (b'A.tga', b'B.tgax', b'C.tga')))
+        n, no = (len([c for c in x['calls'] if 'CUboatEquip' in ' '.join(c['callee'])]) for x in (r, ro))
+        out.append(('the emblem folder with "B.tgax" (a 5-character extension matched through its 8.3 alias): '
+                    'skipped, %d emblems (1.4b %d)' % (n, no), returned(r) and n == 3))
+        out.append(('the emblem folder search handle is closed after the scan (A3-G1-44: 1.4b %d _findclose)'
+                    % len(calls_to(ro, '_findclose')), returned(r) and len(calls_to(r, '_findclose')) == 1))
+    finally:
+        _se_on(False)
+    return out
+
+
+acase('CPageUboat::ScanEmblems (SH3B-34, A3-G1-44)', 'sh3exe', 0x0045a320, '?ScanEmblems@CPageUboat@@QAEXXZ', 'void',
+      ('SH3B-34', 'A3-G1-44'), lambda pair: (_sem_names(pair), [_sem(50.0, b'data/emblems/Flot1.tga')])[1], _sem_on,
+      'Enabled=1: odd emblem names are skipped or cut, the search handle closed', module=MOD,
+      own_reads=[(FD_LIST, FD_LIST + 0x1000)])
