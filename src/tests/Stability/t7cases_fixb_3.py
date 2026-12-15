@@ -465,3 +465,117 @@ acase('CMapLabelPoint::CMapLabelPoint (UI-23)', 'sh3exe', 0x004ac6d0,
       lambda pair: (_mlp_setup(pair), [_mlp(b'Mark %d'), _mlp(b''), _mlp(b'x' * 19)])[1], _mlp_trigger,
       'Enabled=1: the map label (20 bytes) is printed through a checked format and cut to fit', module=MOD,
       follow=[(None, '?StabFmtNeed@@YAIPBD0I@Z')], own_reads=[(0x0049451c, 0x00494570)])     # (its switch table)
+
+
+# --------------------------------------------------------------------------- sh3.exe: the crew's nearest-enemy picks (MIS-66)
+def _sne_names(pair):
+    name_func(pair, 0x004b3190, '?FindNearest@CContactsManager@@QAEPAUsUnitContact@@PAVCEarthCoords@@HIMP6A_NH@Z@Z')
+    name_func(pair, 0x004b8bf0, '?Selection_Set@@YAXPAUsUnitContact@@HH@Z')
+
+
+def _sne(cmds, kind=1, mine=True):
+    """this obj(0): m_pOwner +4 = obj(1) (m_pHandler +0x118 -> obj(2), m_sub +0x84 -> obj(3), target +0x2c);
+    FindNearest answers the contact obj(4) (m_kind +0x11c); SH3Commands::s_pSH3Commands obj(5) (target +0x2c = the
+    sim obj(6), m_player +0x7f8)"""
+    ov = {obj(0) + 4: P(obj(1)), obj(1) + 0x118: P(obj(2)), obj(2) + 0x84: P(obj(3)),
+          obj(3) + 0x2c: P(obj(7) if mine else obj(8)), obj(4) + 0x11c: P(kind), obj(5) + 0x2c: P(obj(6)),
+          obj(6) + 0x7f8: P(obj(7))}
+    return (regs(ecx=obj(0)), [obj(10)] + [0] * 11, ov,
+            {'?FindNearest@CContactsManager@@QAEPAUsUnitContact@@PAVCEarthCoords@@HIMP6A_NH@Z@Z': obj(4)},
+            [(0x005546a0, '?g_pContactsMgr@@3PAUCContactsManager@@A', P(obj(9))),
+             (0x006307b8, '?s_pSH3Commands@SH3Commands@@2PAV1@A', P(obj(5) if cmds else 0))])
+
+
+for _n, _va, _s in (('CTargetTask::SelectNearestEnemy', 0x004c29b0, '?SelectNearestEnemy@CTargetTask@@QAEXP6A_NH@Z@Z'),
+                    ('CGunCrewTask::SelectNearestEnemyForGuns', 0x004c2a30,
+                     '?SelectNearestEnemyForGuns@CGunCrewTask@@QAEXP6A_NH@Z@Z')):
+    acase(_n + ' (MIS-66)', 'sh3exe', _va, _s, 'void', 'MIS-66',
+          lambda pair: (_sne_names(pair), [_sne(1), _sne(1, 0), _sne(1, 3), _sne(1, 2, False)])[1],
+          trig([('no commands controller (no sim; 1.4b reads its player through NULL): nothing selected', _sne(0),
+                 lambda r, o: returned(r) and not calls_to(r, 'Selection_Set'))]),
+          'Enabled=1: without a sim the crew order selects nothing', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3sound: SdMusic::~SdMusic (A2-CPK-07)
+SLEEP = 'imp:kernel32.dll!Sleep'
+WFSO = 'imp:kernel32.dll!WaitForSingleObject'
+
+
+def _sdm(loaded, h=0, wait=0, states=0):
+    """this obj(0): m_nStates +0x58, m_pStates +0x5c (obj(1): 0x4c-byte states), m_bLoaded +0x1a8, our m_StabLoad.h
+    +0x1c4 (past 1.4b's object)"""
+    ov = {obj(0): bytes(0x1d0), obj(0) + 0x58: P(states) + P(obj(1)), obj(0) + 0x1a8: bytes([loaded]),
+          obj(0) + 0x1c4: P(h), obj(1): bytes(0x4c * max(states, 1))}
+    return regs(ecx=obj(0)), [0] * 12, ov, {WFSO: wait}
+
+
+def _sdm_sleeps(r):
+    return len(calls_to(r, '!Sleep'))
+
+
+def _sdm_dtor(pair):
+    """SdMusic::~SdMusic, checked here (its normal inputs cannot pass the differential: our loop loads the
+    WaitForSingleObject IAT slot at the raw address where 1.4b's loads Sleep's): Enabled=0 = 1.4b's wait (200 x
+    15 ms for a load that never ends), Enabled=1 = the fix."""
+    import emucheck
+    f = pair.func(0x10003e30, '??1SdMusic@@UAE@XZ')
+    name_func(pair, 0x1000bb30, '??_7SdMusic@@6B@')
+    out = []
+    for loaded in (1, 0):
+        rg, args, ov, rets = _sdm(loaded)
+        emucheck.RET_OF.update(rets)
+        try:
+            ro, roff = pair.run_orig(f, rg, args, ov), pair.run_new(f, rg, args, ov, [], False)
+        finally:
+            emucheck.RET_OF.pop(WFSO, None)
+        out.append(('~SdMusic, Enabled=0, m_bLoaded %d: as 1.4b (%d sleeps, ours %d; EngFree of the states)' % (
+            loaded, _sdm_sleeps(ro), _sdm_sleeps(roff)), returned(roff) and returned(ro) and
+            _sdm_sleeps(ro) == _sdm_sleeps(roff) == (0 if loaded else 200) and not calls_to(roff, 'CloseHandle') and
+            len(calls_to(ro, 'EngFree')) == len(calls_to(roff, 'EngFree'))))
+    for desc, inp, want_sleeps, want_close in (
+            ('a copy made during a load (no loader thread, m_bLoaded never set): no wait', _sdm(0), 0, False),
+            ('a loader thread that has ended without setting m_bLoaded (handle signalled): no wait, handle closed',
+             _sdm(0, 0x1234), 0, True),
+            ('a loader still running: waits up to 2000 x 15 ms (1.4b: 200), then the handle is closed',
+             _sdm(0, 0x1234, 0x102), 2000, True)):
+        ro, r = run2(pair, f, inp)
+        cl = calls_to(r, 'CloseHandle')
+        out.append(('~SdMusic, Enabled=1: %s (1.4b: %d sleeps)' % (desc, _sdm_sleeps(ro)), returned(r) and
+                    _sdm_sleeps(r) == want_sleeps and bool(cl) == want_close and
+                    (not cl or cl[0]['args'][:1] == [0x1234])))
+    return out
+
+
+def _sdl(same):
+    """SdMusic::StartLoad: this obj(0) loaded; one state obj(1) (m_nTracks +0x44 = 1, m_pTracks +0x48 -> obj(2):
+    256-byte names); the current track obj(3) (waveName +0x140): the same name (no load) or another one"""
+    rg, args, ov, rets = _sdm(1, 0, 0, 1)
+    ov[obj(0) + 0x60] = P(obj(3))
+    ov[obj(0) + 0x1ac] = P(0)
+    ov[obj(1) + 0x44] = P(1) + P(obj(2))
+    ov[obj(2)] = b'Track1.ogg\0'
+    ov[obj(3) + 0x140] = (b'Track1.ogg' if same else b'Track2.ogg') + b'\0'
+    rets['imp:kernel32.dll!CreateThread'] = 0x1234
+    return rg, args, ov, rets
+
+
+def _sdl_on(pair, f):
+    out = []
+    ro, r = run2(pair, f, _sdl(False))
+    out.append(('StartLoad, Enabled=1: the loader thread\'s handle is kept in the object for the destructor (1.4b: '
+                'closed, %d CloseHandle)' % len(calls_to(ro, 'CloseHandle')), returned(r) and
+                calls_to(r, 'CreateThread') and not calls_to(r, 'CloseHandle') and wint(r, obj(0) + 0x1c4) == 0x1234))
+    rg, args, ov, rets = _sdl(False)
+    ov[obj(0) + 0x1c4] = P(0x777)
+    ro, r = run2(pair, f, (rg, args, ov, rets))
+    cl = calls_to(r, 'CloseHandle')
+    out.append(('StartLoad, Enabled=1: a previous loader handle is closed when the new one is kept', returned(r) and
+                len(cl) == 1 and cl[0]['args'][:1] == [0x777] and wint(r, obj(0) + 0x1c4) == 0x1234))
+    return out + _sdm_dtor(pair)
+
+
+acase('SdMusic::StartLoad + ~SdMusic (A2-CPK-07)', 'sh3sound', 0x10004540, '?StartLoad@SdMusic@@QAEXXZ', 'void',
+      'A2-CPK-07', lambda: [_sdl(True)], _sdl_on,
+      'Enabled=1: the music object keeps its loader thread\'s handle and the destructor does not wait for a loader '
+      'that does not exist or has ended', module=MOD,
+      own_reads=[(obj(0) + 0x58, obj(0) + 0x5c), (obj(1) + 0x44, obj(1) + 0x48)])     # (KRN-45's state checks)
