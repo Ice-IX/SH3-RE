@@ -3361,3 +3361,49 @@ def _ral_trigger(pair, f):
 acase2('CPageBarracks::ResetAlpha', 'sh3exe', 0x00439860, RAL_SYM, 'void', 'SH3A-60', _ral_normal,
        _ral_trigger, 'trigger: a missing game object', pops={obj(2) + 0x800 + 16 * 13: 12},
        own_reads=RAL_OWN)     # (the sprintf iat slots)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::RefreshPage (SH3A-60)
+RFP_SYM = '?RefreshPage@CPageBarracks@@QAEXXZ'
+RFP_HFIND = 'imp:kernel.dll!?HFindByID@sObject@@QAEPAUsRuntimeInstance@@IIEH@Z'
+# the page's menu item pointers RefreshPage uses (1.4b's this-relative loads)
+RFP_ITEMS = (0xf4c, 0xf0, 0xafc, 0xaf8, 0x72c, 0x728, 0x724, 0x610, 0x60c, 0x608, 0x604, 0x600, 0x5fc, 0x5f8, 0x5dc,
+             0x39c, 0x388, 0x37c, 0x378, 0x310, 0x30c, 0x2884, 0x2850, 0x284c, 0x27f4, 0x2760, 0x2104, 0x13fc, 0x10ec,
+             0x10e8, 0x10e4, 0x20d8, 0x261c, 0x2664, 0x278c, 0x2790, 0x2888, 0x2890, 0x2a80, 0x2c30, 0x2c34, 0x2c38,
+             0x950, 0x958)
+
+
+def _rfp(ship=True):
+    """the barracks page obj(0) (its item pointers RFP_ITEMS -> the blank menu item obj(6), vtable obj(7)); the
+    career (_game) zero; HFindByID answers the boat obj(10) (m_p +? -> obj(11)) or none."""
+    ov = {obj(0): bytes(0x4000), obj(6): P(obj(7)) + bytes(0x3fc), obj(10): P(obj(11)) * 0x100,
+          obj(11): bytes(0x400)}
+    for o in RFP_ITEMS:
+        ov[obj(0) + o] = P(obj(6))
+    ov.update(fake_vtable(obj(7), 40))
+    from t7cases_fixb import _game
+    g, data = _game({0: bytes(0x1000), 0x281510: bytes(0x400)})
+    ov.update(g)
+    return (regs(ecx=obj(0)), [0] * 12, ov, {RFP_HFIND: obj(10) if ship else 0},
+            data + [(0x005f603c, '?g_CampaignMode@@3HA', P(0))])
+
+
+def _rfp_normal(pair):
+    name_callees(pair, 0x00438c10, RFP_SYM, skip=(None,))
+    for va, sym in ((0x00541ad8, '?g_crewSlotPosDefault@@3PAY0M@USSlotPos@@A'),
+                    (0x005fd6b0, '?g_crewSlotPos@@3PAY0M@USSlotPos@@A'), (0x00566960, '?g_itemEquipIdx@@3PADA'),
+                    (0x005f603c, '?g_CampaignMode@@3HA'), (0x005fcdfc, '?g_nOfficers@@3HA'),
+                    (0x005fce00, '?g_nPettyOfficers@@3HA'), (0x005fce04, '?g_nSeamen@@3HA'),
+                    (0x005fd914, '?g_gameMode@@3HA'), (0x005fd91c, '?g_crewTotal@@3HA'),
+                    (0x00541c6c, '?g_dcCategory@@3HA')):
+        name_func(pair, va, sym)
+    return [_rfp()]
+
+
+acase2('CPageBarracks::RefreshPage', 'sh3exe', 0x00438c10, RFP_SYM, 'void', 'SH3A-60', _rfp_normal,
+       # (the first 64 KB mapped: the blank page's items left unset are written at NULL + offset on both sides)
+       seh_trigger(lambda pair, f: (lambda ro, r: [
+           ('the player has no boat object (HFindByID none): the side is not set, the page goes on (1.4b reads '
+            'through none: %s)' % sorted(set(low_reads(ro)) - set(low_reads(r))),
+            returned(r) and set(low_reads(ro)) - set(low_reads(r)))])(*run2(pair, f, _rfp(False)))),
+       'trigger: no boat object', pops={obj(7) + 0x800 + 16 * 14: 20})
