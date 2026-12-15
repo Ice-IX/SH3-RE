@@ -1722,3 +1722,47 @@ CASES += [
          pair, f)),
      'fix_spec': 'trigger: a NULL CreateSoundSource result is skipped'},
 ]
+
+
+# =========================================================================== SH3Sound.act: SdAmbient::Action, the local rain (GE-13)
+AMB_FOLLOW = [(0x10001100, '?Clamp@@YAMMMM@Z'), (0x10001710, '?Update@Gust@@QAEPAU1@M@Z'),
+              (0x100020a0, '?Get@Gust@@QAEMXZ'), (0x10001e20, '?InRainArea@@YA_NPAMPAUsObject@@@Z')]
+
+
+def _amb(player=True):
+    """SdAmbient::Action(dt) on obj(0) in a cross-fade (m_nFade 2: SetVolume, a call in the image, not run) above
+    water (g_nAmbientEnv 1) while it rains (m_pSky obj(5): m_mgr.m_nPrecipitation +0x404 = 1): target set, the owner
+    obj(1) (an SdScene: vtable the fake obj(2), IsKindOf [2] 1; wind +0x3D0 3.0; m_player +0x7F8 obj(6), a unit
+    without geometry, or 0), the camera mode object obj(3) (vtable obj(4): Message [3] answers 3, exterior), the gust
+    over (m_fTime 1000, 6 keys: Update / Get / Clamp / InRainArea run in the image), no sounds."""
+    tb = bytearray(0x110)
+    struct.pack_into('<I', tb, 0x2c, obj(7))
+    struct.pack_into('<I', tb, 0x40, obj(1))
+    tb[0x44] = 1
+    struct.pack_into('<I', tb, 0x6c, obj(3))
+    struct.pack_into('<f', tb, 0x74 + 4, 1000.0)
+    struct.pack_into('<f', tb, 0x74 + 0x88, 1.0)
+    struct.pack_into('<i', tb, 0x74 + 0x8c, 6)
+    struct.pack_into('<iI', tb, 0x108, 2, obj(5))
+    ob = bytearray(0x800)
+    struct.pack_into('<I', ob, 0, obj(2))
+    struct.pack_into('<f', ob, 0x3d0, 3.0)
+    struct.pack_into('<I', ob, 0x7f8, obj(6) if player else 0)
+    ov = {obj(0): bytes(tb), obj(1): bytes(ob), obj(3): P(obj(4)), obj(5): bytes(0x404) + P(1), obj(6): bytes(0x100)}
+    ov.update(fake_vtable(obj(2)))
+    ov.update(fake_vtable(obj(4)))
+    data = [(0x1000f964, '?g_nAmbientEnv@@3HA', P(1)), (0x1000f968, '?g_nAmbientEnvOld@@3HA', P(1))]
+    return regs(ecx=obj(0)), args(f32_(0.05)), ov, {slot(obj(2), 2): 1, slot(obj(4), 3): 3}, data
+
+
+CASES += [
+    {'name': 'SdAmbient::Action', 'image': 'sh3sound', 'ova': 0x10002330, 'sym': '?Action@SdAmbient@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GE-13'], 'entry': 'GE-13', 'follow': AMB_FOLLOW,
+     'pops': {obj(2) + 0x800 + 16 * 2: 4, obj(4) + 0x800 + 16 * 3: 12},
+     'off': lambda: [_amb()],
+     'trigger': lambda pair, f: _rows_with_rets([
+         ('raining above water with no player unit (the museum, the menus: m_player 0): no rain test, the rain '
+          'loop off (1.4b: InRainArea reads NULL->geometry)', *_amb(player=False)[:4],
+          lambda rn, ro: returned(rn) and not returned(ro))])(_DataPair(pair, _amb()[4]), f),
+     'fix_spec': 'trigger: no player unit skips the local rain test'},
+]
