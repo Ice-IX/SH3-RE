@@ -711,3 +711,36 @@ acase('CNetLobbyModel::FormatRow (GB-02)', 'sh3exe', 0x00482220,
                                      [_nlr(r_, t_) for r_ in range(4) for t_ in range(2)] + [_nlr(9, 9, 1)])[2],
       _nlr_on, 'Enabled=1: a session row from a host with unknown preset / type indices shows the first names',
       module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CContactsManager::Action (MIS-59)
+def _cma_names(pair):
+    name_func(pair, 0x004b83b0, '?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z')
+    name_func(pair, 0x004b8650, '?Selection_OnContactRemoved@@YAXPAUsUnitContact@@@Z')
+
+
+def _cma(closest, expire=True):
+    """this obj(0): m_pClosest[5] +0x70 (slot `closest` -> the contact obj(2), the others obj(9)), m_fTimer +0x84
+    (0.5; dt 1); the contact list g_pContactList -> obj(2) (vtable obj(3): the deleting dtor slot 0; m_bRemoved +0x110,
+    first sample time +0x34 = 0, m_lifetime +0x124: 10 (expired at now = 1000) or 5000); g_pSim obj(1)"""
+    cl = [obj(2) if k == closest else obj(9) for k in range(5)]
+    ov = {obj(0) + 0x70: b''.join(P(x) for x in cl) + P(f32_(0.5)), obj(2): P(obj(3)) + P(0), obj(2) + 0x34: P(0),
+          obj(2) + 0x110: b'\0', obj(2) + 0x124: P(10 if expire else 5000)}
+    ov.update(fake_vtable(obj(3), 4))
+    return (regs(ecx=obj(0)), [f32_(1.0)] + [0] * 11, ov, {'?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z': 1000},
+            [(0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(2))),
+             (0x0055469c, '?g_pSelectedContact@@3PAUsUnitContact@@A', P(obj(12))),
+             (0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(1)))])
+
+
+acase('CContactsManager::Action (MIS-59)', 'sh3exe', 0x004b2920, '?Action@CContactsManager@@UAEXM@Z', 'void', 'MIS-59',
+      lambda pair: (_cma_names(pair), [_cma(-1), _cma(-1, False), _cma(2, False)])[1],
+      trig([('an expired contact that is the closest new contact of class %d: the slot cleared with it (1.4b keeps '
+             'the deleted pointer)' % k, _cma(k), (lambda k: lambda r, o: returned(r) and
+                                                   wint(r, obj(0) + 0x70 + 4 * k) == 0 and
+                                                   no_obj_writes(r, obj(0) + 0x70, obj(0) + 0x70 + 4 * k) and
+                                                   no_obj_writes(r, obj(0) + 0x74 + 4 * k, obj(0) + 0x84))(k))
+            for k in (0, 4)]),
+      'Enabled=1: deleting an expired contact also clears the closest-contact slots that held it', module=MOD,
+      pops={obj(3) + 0x800: 4}, own_zero_reads=True,
+      own_reads=[(obj(0) + 0x70, obj(0) + 0x84), (0x0051daac, 0x0051dab0)])     # (1.4b's 0.0f constant: our compare has none)
