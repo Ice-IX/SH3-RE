@@ -677,4 +677,54 @@ CASES += [
       max_insns=400000, pair_ops=False,
       names=[('?FontBits@@3PAIA', 0x10068178, '?FontBits@@3PAIA')]),   # (the original's copy of the table, by content)
 ]
+
+
+VT = obj(13)
+
+
+def class_vtable(pair, cls, at=VT):
+    """A fake vtable at `at` for an object of our class `cls`: slot i is a stub ('indirect:...') that pops what our
+    cls::vftable[i] pops (its `ret n`), so a virtual call on the object keeps the stack.  Returns the overlay; the
+    pops go into pair.opts (call it from an `off(pair)`)."""
+    vt = pair.new.by_name['??_7%s@@6B@' % cls]
+    ov = fake_vtable(at, 64)
+    for i in range(64):
+        fn = struct.unpack('<I', pair.new.image_bytes[vt + 4 * i - pair.new.lo:vt + 4 * i + 4 - pair.new.lo])[0]
+        if not pair.new.pe.is_code(fn):
+            break
+        pair.opts['pops'][at + 0x800 + 16 * i] = pair.new.callee_pop(fn) or 0
+    return ov
+
+
+def vt_cases(cls, n=8, args='', seed=1, extra=None):
+    """generated inputs with `this` (ecx) an object of cls with a fake vtable of the right pops; extra(k, this) -> more
+    overlay bytes"""
+    def off(pair):
+        out = []
+        for k in range(n):
+            r, a = emucheck.make_inputs(seed, k, args, '')
+            this = obj(12)
+            r['ecx'] = this
+            ov = class_vtable(pair, cls)
+            ov[this] = P(VT)
+            if extra:
+                ov.update(extra(k, this))
+            out.append((r, a, ov))
+        return out
+    return off
+def _keys(k, this):
+    """sKeyController: self +0x28 (0, or the object itself: Reset / Action through the fake vtable), lastKey +0x48,
+    keyCount +0x4c (2..5), keyTimes +0x50 (ascending, from 0)"""
+    n = 2 + k % 4
+    times = [0.0] + [0.5 * (i + 1) + 0.25 * (k % 3) for i in range(n - 1)]
+    return {this + 0x28: P(this if k % 2 else 0), this + 0x48: P(k % n) + P(n) + P(obj(11)),
+            obj(11): b''.join(F(t) for t in times)}
+
+
+CASES += [
+    D('Kernel!sFloatArrayController::Reset', 'kernel', 0x10005ab0, '?Reset@sFloatArrayController@@UAEXXZ',
+      off=vt_cases('sFloatArrayController')),
+    D('Kernel!sKeyController::Action', 'kernel', 0x10004690, '?Action@sKeyController@@UAEXM@Z', n=10,
+      off=vt_cases('sFloatController', n=10, args='f:-2:6', extra=_keys)),   # (a concrete class: ComputeValue pops 8)
+]
 CASES += _simple()
