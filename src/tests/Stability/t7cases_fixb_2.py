@@ -3129,3 +3129,58 @@ acase2('CContactsManager::UpdateContact (MIS-57)', 'sh3exe', 0x004b3710, UCT_SYM
               'leader)', _uct(False), lambda r, o: returned(r) and r['regs']['eax'] == obj(3) and
               not calls_to(r, 'UpdateContact') and not o['outcome'].startswith('return'))]),
        'trigger: a leaderless group gets no group contact', pops={obj(2) + 0x800: 0, obj(2) + 0x810: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::LoadCrewConfig (A2-EXE-02)
+LCC_SYM = '?LoadCrewConfig@CGameInfo@@QAEXXZ'
+LCC_INT = 'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z'
+# GetPrivateProfileIntA (thiscall: section, key, default) as code: "Grad.." -> the dword at obj(31), "NrComp" -> -1
+# (every post empty), any other key its default
+LCC_INT_CODE = (b'\x8b\x44\x24\x08' b'\x80\x38\x47' b'\x74\x0d' b'\x80\x78\x02\x43' b'\x74\x0f' b'\x8b\x44\x24\x0c'
+                b'\xc2\x0c\x00' b'\xa1' + P(obj(31)) + b'\xc2\x0c\x00' b'\x83\xc8\xff' b'\xc2\x0c\x00')
+LCC_NAMES = ((0x005f6238, '?g_crew@@3PAUSCrewRec@@A'), (0x005fcdfc, '?g_nOfficers@@3HA'),
+             (0x005fce00, '?g_nPettyOfficers@@3HA'), (0x005fce04, '?g_nSeamen@@3HA'),
+             (0x005fd928, '?g_crewIni_a@@3VCIniFile@@A'), (0x0051da7c, '??_C@_00CNPNBAHC@?$AA@'))
+
+
+def _lcc(grade):
+    """CGameInfo obj(0); the crew ini answers Grad = grade for every CREW_MEMBER, NrComp -1 (every post empty),
+    other numbers their defaults (no qualifications, no medals); g_crew's 121 records zero."""
+    return (regs(ecx=obj(0)), [0] * 12, {obj(0): bytes(0x100), obj(31): P(grade)}, {},
+            [CREW + (bytes(121 * 0xe4),)])
+
+
+def _lcc_intr(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[LCC_INT] = LCC_INT_CODE
+    else:
+        emucheck.INTRINSICS.pop(LCC_INT, None)
+
+
+def _lcc_normal(pair):
+    for va, sym in LCC_NAMES:
+        name_func(pair, va, sym)
+    _lcc_intr(True)
+    return [_lcc(6), _lcc(7), _lcc(8)]     # (grades 3 and 1 fault in 1.4b with this empty game info)
+
+
+def _lcc_grade(pair, x, side, i):
+    base = CREW[0] if side == 'o' else pair.new.by_name[CREW[1]]
+    b = written(x, base + i * 0xe4 + 0x48, 4)
+    return struct.unpack('<i', b)[0] if b else None
+
+
+def _lcc_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _lcc(12))
+    finally:
+        _lcc_intr(False)
+    return [('Grad 12 in every crew record, every post empty: record 1 keeps 12 as 1.4b (H.sie\'s BdU tonnage); '
+             'records 0 and 2 are clamped to 8 (1.4b: %s)' % [_lcc_grade(pair, ro, 'o', i) for i in range(3)],
+             returned(r) and [_lcc_grade(pair, r, 'n', i) for i in range(3)] == [8, 12, 8] and
+             _lcc_grade(pair, ro, 'o', 1) == 12)]
+
+
+acase2('CGameInfo::LoadCrewConfig', 'sh3exe', 0x004ef450, LCC_SYM, 'void', 'A2-EXE-02', _lcc_normal, _lcc_trigger,
+       'trigger: an empty record 1 keeps its grade value')
