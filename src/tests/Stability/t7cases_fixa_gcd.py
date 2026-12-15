@@ -657,3 +657,71 @@ CASES += [
      'fix_spec': 'trigger: a missing atlas, one narrower than 128 px or 0 px high: BeforeRender returns false '
                  '(the sky not drawn by that camera; 1.4b: a NULL read / an integer divide by zero)'},
 ]
+
+
+# =========================================================================== CameraBehavior.act: one-function guards (GD-06, GD-10, GD-14, GD-16)
+FP_EVENT = 0xC1525E07
+
+
+def _rcmsg(name, ev=b'Escape\0'):
+    """CReportCamera::Message(FOLLOWPATH_EVENT, event name obj(2), path): m_szEscapeEvent +0x5C -> obj(1)."""
+    ov = {obj(0) + 0x5c: P(obj(1) if name is not None else 0), obj(2): ev}
+    if name is not None:
+        ov[obj(1)] = name
+    return regs(ecx=obj(0)), args(FP_EVENT, obj(2), obj(3)), ov
+
+
+def _sph(parent=True, geom=True):
+    """CSphericalMove::Action(dt): the target obj(1) (+0x2C of the controller): parent +0x2C -> obj(2) (geometry
+    +0x28)."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(1) + 0x2c: P(obj(2) if parent else 0), obj(2) + 0x28: P(obj(3) if geom else 0),
+          obj(1) + 0x38: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 2, 3) + bytes(4)}
+    return regs(ecx=obj(0)), args(f32_(0.1)), ov
+
+
+def _opt(zoom):
+    """COptical::Message(0xCE48E01F, zoom): m_fZoom +0x4C."""
+    return regs(ecx=obj(0)), args(0xCE48E01F, f32_(zoom), 0), {obj(0) + 0x4c: fbytes(3.0)}
+
+
+def _fm(geom=True):
+    """CFreeMove::Initialize: m_pRef +0x9C -> obj(1) (geometry +0x28 -> obj(2): bboxMax[1] +0x80 = 4; world.t
+    (2, 10, 3)); the target obj(3) without parent."""
+    ov = {obj(0) + 0x2c: P(obj(3)), obj(0) + 0x9c: P(obj(1)), obj(1) + 0x28: P(obj(2) if geom else 0),
+          obj(1) + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 10, 3), obj(2) + 0x80: fbytes(4.0), obj(3) + 0x2c: P(0)}
+    return regs(ecx=obj(0)), [0] * 4, ov
+
+
+def _f32w(rn, addr, want):
+    return written(rn, addr) == fbytes(want)
+
+
+CASES += [
+    {'name': 'CReportCamera::Message', 'image': 'camerabehavior', 'ova': 0x10008830, 'sym': '?Message@CReportCamera@@UAEHHII@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['GD-06'], 'entry': 'GD-06',
+     'off': lambda: [_rcmsg(b'Escape\0'), _rcmsg(b'Other\0'), _rcmsg(b'\0'), _rcmsg(b'Escape\0', b'\0')],
+     'trigger': _rows(_noflt('no EscapeEventName: no strcmp, returns 1, no escape', _rcmsg(None),
+                             lambda rn: rn['regs']['eax'] == 1 and not rn['calls'])),
+     'fix_spec': 'trigger: a report camera without EscapeEventName: the follow-path event is not compared (1.4b: '
+                 'strcmp(NULL))'},
+    {'name': 'CSphericalMove::Action', 'image': 'camerabehavior', 'ova': 0x1000a6a0, 'sym': '?Action@CSphericalMove@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-10'], 'entry': 'GD-10',
+     'off': lambda: [_sph(), _sph(geom=False)],
+     'trigger': _rows(_noflt('a camera object without parent: returns, nothing written', _sph(parent=False),
+                             lambda rn: not rn['writes'] and not rn['calls'])),
+     'fix_spec': 'trigger: a spherical camera whose object has no parent returns (1.4b: NULL->geometry)'},
+    {'name': 'COptical::Message', 'image': 'camerabehavior', 'ova': 0x100081f0, 'sym': '?Message@COptical@@UAEHHII@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['GD-14'], 'entry': 'GD-14',
+     'off': lambda: [_opt(z) for z in (1.0, 2.5, 6.0, 0.25, 0.0, -2.0, float('nan'))],
+     'normal': lambda: [_opt(z) for z in (1.0, 2.5, 6.0, 0.25, 1e-6)],
+     'trigger': _rows(*[_noflt('zoom %s: m_fZoom = 1.0' % z, _opt(z), lambda rn: _f32w(rn, obj(0) + 0x4c, 1.0))
+                        for z in (0.0, -2.0, float('nan'))]),
+     'fix_spec': 'trigger: a zoom message with 0, a negative value or NaN sets zoom 1.0 (1.4b: the value as sent)'},
+    {'name': 'CFreeMove::Initialize', 'image': 'camerabehavior', 'ova': 0x10006e70, 'sym': '?Initialize@CFreeMove@@QAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-16'], 'entry': 'GD-16',
+     'off': lambda: [_fm()],
+     'trigger': _rows(_noflt('a reference object without geometry: height term 0, m_vPos[1] = 10 + 0.3',
+                             _fm(geom=False), lambda rn: _f32w(rn, obj(0) + 0x88, 10.3))),
+     'fix_spec': 'trigger: a free camera reference without geometry: the bounding-box height counts 0 (1.4b: '
+                 'NULL->geometry)'},
+]
