@@ -1541,3 +1541,55 @@ acase2('CSubTargeting::CycleTarget', 'sh3exe', 0x004b4430, CT_SYM, 'ptr', 'MIS-6
              ('a current object and no next contact in 100 tries: returns 0 (1.4b reads through NULL)',
               _ct(0x5000, nxt=False), lambda r, o: returned(r) and r['regs']['eax'] == 0 and not low_reads(r))]),
        'trigger: the camera cycle with no contact to go to returns 0')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageMuseum::GetCategory (SH3B-19)
+GC_SYM = '?GetCategory@CPageMuseum@@QAEHH@Z'
+STRCMPI_IMP = 'imp:msvcr71.dll!_strcmpi'
+# strcmp (the tests' names differ in more than case): the two sides compare from different buffers
+STRCMP_CODE = bytes.fromhex('8b4c24048b5424088a013a02750941428 4c075f433c0c31bc083c801c3'.replace(' ', ''))
+MS_NAMES = (b'Ships', b'Aircraft', b'Submarines', b'Land units')     # strings 0x59b..0x59e at obj(10) + 0x40 * k
+LONG4 = b'Land units, in a long translation'
+
+
+def _gs_code():
+    """g_MenuStrings.GetString(id) answering obj(10) + (id - 0x59b) * 0x40."""
+    return bytes.fromhex('8b4424042d9b050000c1e006') + b'\x05' + P(obj(10)) + b'\xc2\x04\x00'
+
+
+def _gc(item, sel=1, names=MS_NAMES):
+    """CPageMuseum obj(0): the category list +0x114 = obj(1) (items +0x10c = obj(2) or 0, selection +0x110);
+    the selected item obj(3) = `item`; m_subs +0x178 = 0x55."""
+    ov = {obj(0) + 0x114: P(obj(1)), obj(0) + 0x178: b'\x55', obj(1) + 0x10c: P(obj(2) if item is not None else 0)
+          + P(sel), obj(2): P(0) * sel + P(obj(3)), obj(3): (item or b'') + b'\0'}
+    for k, s in enumerate(names):
+        ov[obj(10) + 0x40 * k] = s + b'\0'
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+def _gc_normal(pair):
+    import emucheck
+    name_callees(pair, 0x00467380, GC_SYM)
+    for k, code in ((STRCMPI_IMP, STRCMP_CODE), (GETSTR_KEY, _gs_code())):
+        emucheck.INTRINSICS[k] = code
+    return [_gc(s) for s in MS_NAMES] + [_gc(b'Other'), _gc(None), _gc(b''), _gc(b'Submarines', 0)]
+
+
+def _gc_trigger(pair, f):
+    import emucheck
+    try:
+        ro, r = run2(pair, f, _gc(LONG4, names=MS_NAMES[:3] + (LONG4,)))
+        r2 = run2(pair, f, _gc(b'An unknown category with a long name'))[1]
+    finally:
+        for k in (STRCMPI_IMP, GETSTR_KEY):
+            emucheck.INTRINSICS.pop(k, None)
+    return [('a category name of 33 characters (a translation) equal to string 0x59e: 2 (1.4b copies it into '
+             'name[20] over its return address: %s)' % ro['outcome'], returned(r) and r['regs']['eax'] == 2),
+            ('an unknown category name of 36 characters: 0, m_subs false', returned(r2) and r2['regs']['eax'] == 0
+             and written(r2, obj(0) + 0x178, 1) == b'\0')]
+
+
+GETSTR_KEY = '?GetString@CMenuStrings@@UAEPADH@Z'
+acase2('CPageMuseum::GetCategory', 'sh3exe', 0x00467380, GC_SYM, 'int', 'SH3B-19', _gc_normal, _gc_trigger,
+       'trigger: a category name longer than 19 characters is compared in place',
+       own_reads=[(obj(3), obj(3) + 0x40)])     # (1.4b's strcpy reads the whole item; the fix stops at a difference)
