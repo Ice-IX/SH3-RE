@@ -169,6 +169,17 @@ def install_kernel_inlines():
 
 install_kernel_inlines()
 
+_own_writes = run_t7.own_writes
+
+
+def _own_writes_and_members(pair, c):
+    """run_t7's own_statics, and c['own_members']: [(lo, hi)] members of our class only (stage-2 bookkeeping, not in
+    the original layout), whose writes by our side alone are not compared"""
+    return _own_writes(pair, c) + list(c.get('own_members', ()))
+
+
+run_t7.own_writes = _own_writes_and_members
+
 
 def apply_names(pair, c):
     """c['names']: [(name, original address, our address, our symbol or (our function, k): its k-th absolute operand)]:
@@ -294,6 +305,9 @@ def main(argv=None):
         log('%s (%s)' % (c['name'], c['sym']))
         try:
             res = []
+            if c.get('gates'):      # [(our static, size)]: a community-patch gate (zero, off) read by our side only
+                c = dict(c, own_reads=list(c.get('own_reads', ())) + [
+                    (pair.new.by_name[g], pair.new.by_name[g] + n) for g, n in c['gates']])
             if c.get('ova') is not None:        # (None: a function of ours only, checked against its spec)
                 if c.get('pair_ops', True):
                     pair_operands(pair, pair.func(c['ova'], c['sym']))

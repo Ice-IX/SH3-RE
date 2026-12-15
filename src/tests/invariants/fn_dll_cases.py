@@ -408,6 +408,18 @@ CameraBehavior!InvSqrt camerabehavior 10004830 ?InvSqrt@@YAMM@Z
 CameraBehavior!RotatePoint camerabehavior 100018c0 ?RotatePoint@@YAXPAMPAUTransform3D@@0@Z
 CameraBehavior!ScaleVector camerabehavior 100019b0 ?ScaleVector@@YAXPAM0M@Z
 CameraBehavior!TransformPoint camerabehavior 100010c0 ?TransformPoint@@YAXPAMPAUTransform3D@@0@Z
+DrawLib!CDrawingBitmap::Render drawlib 10001c90 ?Render@CDrawingBitmap@@UAEXPAUsCamera@@MM@Z
+DrawLib!CDrawingLines::Ellipse drawlib 10002200 ?Ellipse@CDrawingLines@@QAEXMMMMM@Z
+DrawLib!CDrawingLines::EllipseArc drawlib 10002350 ?EllipseArc@CDrawingLines@@QAEXMMMMMMM_N@Z
+DrawLib!CDrawingLines::RenderLines drawlib 10001f70 ?RenderLines@CDrawingLines@@QAEXPAUsCamera@@MM@Z
+DrawLib!CDrawingPrimitive::Render drawlib 10002810 ?Render@CDrawingPrimitive@@UAEXPAUsCamera@@MM@Z
+DrawLib!CDrawingText::Render drawlib 10001e40 ?Render@CDrawingText@@UAEXPAUsCamera@@MM@Z
+DrawLib!TransformPoint drawlib 10001de0 ?TransformPoint@@YAXPAUsPoint@@AAUTransform3D@@0@Z
+EffectManagers!EffectLauncher::Action effectmanagers 100012f0 ?Action@EffectLauncher@@UAEXM@Z
+EffectManagers!HullIntegrity::Execute effectmanagers 10003c50 ?Execute@HullIntegrity@@UAE_NPAXPAD@Z
+EffectManagers!InteriorEffectsManager::PlayRandom effectmanagers 100016c0 ?PlayRandom@InteriorEffectsManager@@UAEXH@Z
+EffectManagers!RandomInt effectmanagers 10001690 ?RandomInt@@YAHH@Z
+EffectManagers!TransformPoint effectmanagers 10001070 ?TransformPoint@@YAXAAY02MAAUTransform3D@@0@Z
 EnvSim!Clouds::Action envsim 100017f0 ?Action@Clouds@@UAEXM@Z
 EnvSim!Clouds::GetFresnel envsim 10002260 ?GetFresnel@Clouds@@QAEMXZ
 EnvSim!Clouds::GetReflectionIntensity envsim 100021f0 ?GetReflectionIntensity@Clouds@@QAEMXZ
@@ -448,6 +460,11 @@ EnvSim!SunEquatorial envsim 10007660 ?SunEquatorial@@YAXNPAN0@Z
 EnvSim!VectorLerp envsim 10004380 ?VectorLerp@@YAXAAY02M00M@Z
 EnvSim!VectorTransform envsim 10003630 ?VectorTransform@@YAXAAY02MAAUTransform3D@@0@Z
 EnvSim!VisualDamage::Action envsim 10013820 ?Action@VisualDamage@@UAEXM@Z
+EventCamera!ShakeAxis eventcamera 10001340 ?ShakeAxis@@YAXPAUTransform3D@@HMM@Z
+EventCamera!Sub3 eventcamera 10001020 ?Sub3@@YAXPAM00@Z
+EventCamera!sCameraShake::Apply eventcamera 100013c0 ?Apply@sCameraShake@@QAEXAAUTransform3D@@@Z
+EventCamera!sCameraShake::Start eventcamera 10001440 ?Start@sCameraShake@@QAEXMMM@Z
+EventCamera!sCameraShake::Update eventcamera 100016c0 ?Update@sCameraShake@@QAEXM@Z
 Kernel!ActivateMaterial kernel 10011d10 ?ActivateMaterial@@YAXPAUsMaterial@@_N@Z
 Kernel!ChooseFormat kernel 1001b010 ?ChooseFormat@@YA?AW4_D3DFORMAT@@W41@K_NW4_D3DRESOURCETYPE@@@Z
 Kernel!ComposeTransform kernel 10001180 ?ComposeTransform@@YAXAAUTransform3D@@00@Z
@@ -484,6 +501,8 @@ Kernel!sRGBAController::Load kernel 10004fe0 ?Load@sRGBAController@@UAEHPADH@Z
 Kernel!sSectorAlignedBox::InSector kernel 1000f0d0 ?InSector@sSectorAlignedBox@@UAE_NAAY02M@Z
 Kernel!sSphericalLight::Affect kernel 10006730 ?Affect@sSphericalLight@@UAE_NPAUsObject@@@Z
 Kernel!sVectorController::ComputeValue kernel 10004b80 ?ComputeValue@sVectorController@@UAE_NHM@Z
+LipsSync!VectorLerp lipssync 10001258 ?VectorLerp@@YAXAAY02M00M@Z
+LipsSync!VectorSub lipssync 10001233 ?VectorSub@@YAXAAY02M00@Z
 Particles!ColorOverLife particles 10006960 ?ColorOverLife@@YAXMPAUColorKey@@HAAY02M@Z
 Particles!FastParticleGenerator::Message particles 100033d0 ?Message@FastParticleGenerator@@UAEHHII@Z
 Particles!FastParticleGenerator::Update particles 10003930 ?Update@FastParticleGenerator@@QAEXPAUFastBitmapParticle@@HM@Z
@@ -586,6 +605,7 @@ Utils!TransformPoint utils 10002a30 ?TransformPoint@@YAXPAMPAUTransform3D@@0@Z
 Utils!VectorMAdd utils 10003ff0 ?VectorMAdd@@YAXPAM00M@Z
 Utils!utl::GetDistance utils 10004290 ?GetDistance@utl@@YAMAAY02M00000PAUQuat@@@Z
 Utils!utl::GetDistance utils 10004150 ?GetDistance@utl@@YAMAAY02M000PAY02M@Z
+Utils!utl::IntersectBBwithBB utils 10004850 ?IntersectBBwithBB@utl@@YA_NAAUTransform3D@@AAY112M01@Z
 Utils!utl::IntersectSphereWithBB utils 100050d0 ?IntersectSphereWithBB@utl@@YA_NAAY02MMAAY112M0@Z
 Utils!utl::Solve3x3System utils 10004030 ?Solve3x3System@utl@@YA_NAAY122MAAY02M1@Z
 anim!ExtAnimCtl::Action anim 10001ff0 ?Action@ExtAnimCtl@@UAEXM@Z
@@ -726,5 +746,77 @@ CASES += [
       off=vt_cases('sFloatArrayController')),
     D('Kernel!sKeyController::Action', 'kernel', 0x10004690, '?Action@sKeyController@@UAEXM@Z', n=10,
       off=vt_cases('sFloatController', n=10, args='f:-2:6', extra=_keys)),   # (a concrete class: ComputeValue pops 8)
+]
+
+
+THIS = obj(12)
+
+
+def M(entry, image, ova, sym, own, n=8, args='', **kw):
+    """D() with `this` fixed at THIS (its members generated memory) and own = [(offset from ecx, size)]: members of
+    our class only (stage-2 bookkeeping beyond the original layout, or a member a switch's test reads first), whose
+    reads / writes by our side alone are not compared"""
+    return D(entry, image, ova, sym, n=n, args=args, ecx='k:%d' % THIS,
+             own_reads=[(THIS + o, THIS + o + s) for o, s in own],
+             own_members=[(THIS + o, THIS + o + s) for o, s in own], **kw)
+
+
+CASES += [
+    M('SH3Controllers!WatchMan::Turn', 'sh3controllers', 0x10012880, '?Turn@WatchMan@@QAEXM@Z', [(0xac, 2)], args='f'),
+    M('SH3Controllers!WatchMan::SetSector', 'sh3controllers', 0x10012400, '?SetSector@WatchMan@@UAEXMM@Z', [(0x6c, 2)],
+      args='f,f'),
+    M('SH3Controllers!WatchMan::StartRotate', 'sh3controllers', 0x100124a0, '?StartRotate@WatchMan@@UAEXM_N@Z', [(0x6c, 2)],
+      args='f,i:0:1'),   # (a virtual of the base at +0x40: m_bTargetSet / m_nRadMask at ecx+0x6c),
+    M('Particles!ParticleGenerator::CreateParticles', 'particles', 0x10008380,
+      '?CreateParticles@ParticleGenerator@@QAEXPAUParticleDesc@@HMP6AXPAUParticle@@0PAV1@M@ZHH@Z', [(0x10f, 1)],
+      args='p,i:0:6,f,x,i:0:3,i:0:3'),
+]
+CASES += [
+    # (the community-patch gates are zero here, as with the Steam exe: our side alone reads them)
+    D('EnvSim!FogTable::GetRange', 'envsim', 0x10003bc0, '?GetRange@FogTable@@QAEXPAM0@Z',
+      gates=[('?g_cpEnvSim@@3UCPEnvSimGate@@A', 1)]),
+    D('CameraBehavior!CCameraEffects::Action', 'camerabehavior', 0x100025f0, '?Action@CCameraEffects@@UAEXM@Z', args='f',
+      gates=[('?g_cpCamVibration@@3PBHB', 4)]),
+]
+CASES += [
+    # (our Map is run for real: LTCG keeps m_fRpm / the top rpm in edx / ecx across the call, which Map leaves alone)
+    D('SH3Sound!SdAirplane::Action', 'sh3sound', 0x100013e0, '?Action@SdAirplane@@UAEXM@Z', args='f',
+      follow=[(0x100011c0, '?Map@@YAMMMMMMMM@Z')]),
+]
+CASES += [
+    # (SetVolume run for real: an LTCG convention, its environment in a register)
+    # (m_nFade +0x108 within 0..4: it indexes g_afFade; SoundVolume's parameter type is named differently in the
+    # original's reports)
+    D('SH3Sound!SdAmbient::Action', 'sh3sound', 0x10002330, '?Action@SdAmbient@@UAEXM@Z',
+      off=lambda: random_cases(8, 1, 'f', 'k:%d' % THIS, overlays=lambda c, r: {THIS + 0x108: P(c % 5)}),
+      follow=[(0x100022b0, '?SetVolume@SdAmbient@@QAEXHM@Z')],
+      names=[('?SoundVolume@@YAXPAVSoundSourceCtl@@M@Z', 0x10001c80, '?SoundVolume@@YAXPAVSoundSourceCtl@@M@Z')]),
+]
+
+
+GETVARS = 'imp:utils.dll!?GetLocalVarsFrom@@YAPAVIVariables@@PAUsRefTarget@@@Z'
+
+
+def vars_off(args='', n=8, bearing=(0.0, 45.0, -10.0, 0.0, 359.0, 0.0, 1.5, 0.0)):
+    """the target's variable set (GetLocalVarsFrom) a fake IVariables at obj(6) (none in case 0): GetFloat (slot 2)
+    pops its name and returns the bearings in turn, IsEqual (slot 3) pops 8"""
+    def off(pair):
+        vt = obj(7)
+        pair.opts['pops'].update({vt + 0x800 + 16 * i: p for i, p in ((0, 0), (1, 8), (2, 4), (3, 8), (4, 12), (5, 4))})
+        out = []
+        for k in range(n):
+            r, a = emucheck.make_inputs(1, k, args, '')
+            r['ecx'] = THIS
+            v = obj(6) if k else 0
+            ov = dict(fake_vtable(vt, 6))
+            ov[obj(6)] = P(vt)
+            out.append((r, a, ov, {GETVARS: v, vslot(vt, 2): struct.unpack('<I', F(bearing[k % len(bearing)]))[0]}))
+        return out
+    return off
+
+
+CASES += [
+    M('SH3Controllers!WatchMan::RotateToTarget', 'sh3controllers', 0x100124f0, '?RotateToTarget@WatchMan@@UAEXXZ',
+      [(0x6c, 2)], off=vars_off()),
 ]
 CASES += _simple()
