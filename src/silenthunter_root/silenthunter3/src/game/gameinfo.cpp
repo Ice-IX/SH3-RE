@@ -937,7 +937,7 @@ void CGameInfo::LoadCrewFile(int, const char *file)
         g_crew[i].m_index = g_crewIni_a.GetPrivateProfileInt(sec, "Index", 0);
         g_crew[i].id = g_crewIni_a.GetPrivateProfileInt(sec, "NrComp", -1);
         g_crew[i].m_type = g_crewIni_a.GetPrivateProfileInt(sec, "Type", 0);
-        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(if (i != 1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13: Grad indexes the 9-entry crew tables; record 1 keeps its value as in the original (H.sie stores the BdU tonnage there, GROUNDWORK.md 2.5; SAVE_COMPAT_REVIEW.md)
+        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); if (i != 1 || g_crew[i].id != -1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8);   // SH3A-46/SH3A-13 (C9b: always): Grad indexes the 9-entry crew tables; record 1 keeps its value while its post is empty, as in the original (H.sie stores the BdU tonnage there, GROUNDWORK.md 2.5; SAVE_COMPAT_REVIEW.md)
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;
@@ -949,7 +949,7 @@ void CGameInfo::LoadCrewFile(int, const char *file)
         g_crew[i].m_hitPoints = g_crewIni_a.GetPrivateProfileFloat(sec, "HitPoints", 0);
         g_crew[i].m_exp = g_crewIni_a.GetPrivateProfileFloat(sec, "Experience", 0);
         g_crew[i].m_rank = g_crewIni_a.GetPrivateProfileInt(sec, "Rank", 0);
-        g_crew[i].m_nQual = STAB_SEL(StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0), 0, 3), g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0));   // GW-LoadCrewFile: crew-file values bounded
+        g_crew[i].m_nQual = StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0), 0, 3);   // GW-LoadCrewFile: crew-file values bounded (m_qual[3]; C9b: always)
         for (k = 0; k < g_crew[i].m_nQual; k++) {
             if (g_crew[i].m_type) {
                 sprintf(key, "Qualification%d", k);
@@ -1269,17 +1269,21 @@ void CGameInfo::UpdateGauge(float f, float f2, int idx, int *cntEq, int *cntLE, 
 void CGameInfo::UpdateGauge2(float f, int idx, int *cntEq, int *cntLE, int *cntGT, int *cnt,
                              int a, int kind, int *out)
 {
+    // C9b: idx -1 (an item the boat does not have, e.g. a XXI's tower-8 tubes) used g_gaugeRecord2[-1], which is
+    // g_gaugeRecord[11]: no zone has gauge 11 and it is not saved, so it was these items' shared record; by name now.
+    // g_itemEquipIdx holds -1..0x2b only (CPageBarracks::RefreshPage).
+    float *rec = idx == -1 ? &g_gaugeRecord[11] : &g_gaugeRecord2[idx];
     if (f > 0.99f && (idx == 22 || idx == 23)) {
         if (++*cnt == 2)
             Classify(a, kind, out);
     }
     if (f == 0.0f)
         ++*cntEq;
-    else if (f <= g_gaugeRecord2[idx])
+    else if (f <= *rec)
         ++*cntLE;
     else
         ++*cntGT;
-    g_gaugeRecord2[idx] = f;
+    *rec = f;
 }
 // Hull integrity of the player's boat (model object 0x3420f55b) compared with last frame's (g_lastHull).
 // FUNCTION: SH3 0x004e1c00
@@ -2260,7 +2264,7 @@ void CGameInfo::LoadCareer(int idx, int mode)
         m_patrols[career][idx].m_renown = g_subIni_8.GetPrivateProfileFloat(section, "DeltaRenown", 0);
         g_PlayerRenown = m_patrols[career][idx].m_renown;
         m_startLocation -= 750;   // base location ids are stored with an offset of 750; m_startLocation is the base index
-        g_CampaignMode = g_subIni_8.GetPrivateProfileInt(section, "SubType", 0);
+        g_CampaignMode = g_subIni_8.GetPrivateProfileInt(section, "SubType", 0); if ((unsigned)g_CampaignMode > 3) g_CampaignMode = 0;   // C9b: a type outside 0..3 indexes past the per-type tables: Type II
         g_subVersion = g_subIni_8.GetPrivateProfileInt(section, "SubVersion", 0);
         m_patrols[career][idx].m_nbMedals[6] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsWounded", 0);
         m_patrols[career][idx].m_nbMedals[5] = g_subIni_8.GetPrivateProfileInt(section, "NbMedalsUboat", 0);
@@ -2493,7 +2497,7 @@ void CGameInfo::SetDatesForCareer(int idx, int)
         int slot;
         for (slot = 0; slot < 2; slot++)
             strcpy(m_e0[slot], m_careers[career][idx].m_e0[slot]);
-        g_CampaignMode = m_careers[career][idx].m_subType;
+        g_CampaignMode = m_careers[career][idx].m_subType; if ((unsigned)g_CampaignMode > 3) g_CampaignMode = 0;   // C9b (a cleared entry holds -1)
         g_subVersion = m_careers[career][idx].m_subVersion;
         for (i = 0; i < 7; i++)
             m_medalsInPatrol[i] = m_patrols[career][idx].m_nbMedals[i];
@@ -3607,7 +3611,7 @@ void CGameInfo::Init()
     g_playerShipsSunk = g_MainCfg.GetPrivateProfileInt("PLAYER", "ShipsSunk", 0);
     g_playerTorpedoes = g_MainCfg.GetPrivateProfileInt("PLAYER", "TorpedoesFired", 0);
     g_playerTonnage = g_MainCfg.GetPrivateProfileInt("PLAYER", "TotalTonnage", 0);
-    g_CampaignMode = g_MainCfg.GetPrivateProfileInt("PLAYER", "SubmarineType", 0);
+    g_CampaignMode = g_MainCfg.GetPrivateProfileInt("PLAYER", "SubmarineType", 0); if ((unsigned)g_CampaignMode > 3) g_CampaignMode = 0;   // C9b
     g_subVersion = g_MainCfg.GetPrivateProfileInt("PLAYER", "SubmarineVersion", 0);
     LoadAcademyResults();
     m_coningTower = g_MainCfg.GetPrivateProfileInt("PLAYER", "ConingTower", -1);
@@ -4155,7 +4159,7 @@ void CGameInfo::Init()
         g_submarineCfg[cnt].m_nrMaxPO = g_careerIni_e.GetPrivateProfileInt(name, "NrMaxPO", 0);
         g_submarineCfg[cnt].m_nrMinSeamen = g_careerIni_e.GetPrivateProfileInt(name, "NrMinSeamen", 0);
         g_submarineCfg[cnt].m_nrMaxSeamen = g_careerIni_e.GetPrivateProfileInt(name, "NrMaxSeamen", 0);
-        g_submarineCfg[cnt].m_nbVersion = g_careerIni_e.GetPrivateProfileInt(name, "NbVersion", 0);
+        g_submarineCfg[cnt].m_nbVersion = StabClamp(g_careerIni_e.GetPrivateProfileInt(name, "NbVersion", 0), 0, 6);   // C9b: m_version / m_name / m_year / m_month hold 6; more versions are ignored
         g_submarineCfg[cnt].m_daysSpentInBase = g_careerIni_e.GetPrivateProfileInt(name, "DaysSpentInBase", 0);
         for (int i = 0; i < g_submarineCfg[cnt].m_nbVersion; i++) {
             sprintf(key, "Version%d", i);
@@ -4731,7 +4735,7 @@ void CGameInfo::LoadCrewConfig()
         g_crew[i].m_index = g_crewIni_a.GetPrivateProfileInt(sec, "Index", 0);
         g_crew[i].id = g_crewIni_a.GetPrivateProfileInt(sec, "NrComp", -1);
         g_crew[i].m_type = g_crewIni_a.GetPrivateProfileInt(sec, "Type", 0);
-        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(if (i != 1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13; A2-EXE-02: record 1 keeps its value, as in LoadCrewFile (H.sie stores the BdU tonnage there; this runs on every barracks close with the career crew file loaded)
+        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); if (i != 1 || g_crew[i].id != -1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8);   // SH3A-46/SH3A-13 (C9b: always); A2-EXE-02: record 1 keeps its value while its post is empty, as in LoadCrewFile (H.sie stores the BdU tonnage there; this runs on every barracks close with the career crew file loaded)
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;
@@ -4762,7 +4766,7 @@ void CGameInfo::LoadCrewConfig()
         g_crew[i].m_hitPoints = g_crewIni_a.GetPrivateProfileFloat(sec, "HitPoints", 0);
         g_crew[i].m_exp = g_crewIni_a.GetPrivateProfileFloat(sec, "Experience", 0);
         g_crew[i].m_rank = g_crewIni_a.GetPrivateProfileInt(sec, "Rank", 0);
-        g_crew[i].m_nQual = STAB_SEL(StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0), 0, 3), g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0));   // GW-LoadCrewFile: crew-file values bounded
+        g_crew[i].m_nQual = StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0), 0, 3);   // GW-LoadCrewFile: crew-file values bounded (m_qual[3]; C9b: always)
         for (k = 0; k < g_crew[i].m_nQual; k++) {
             if (g_crew[i].m_type) {
                 sprintf(key, "Qualification%d", k);
@@ -4890,12 +4894,13 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
     }
     for (SelNode *z = (SelNode *)g_FullSelNodes; z; z = (SelNode *)z->next) {
         int type = z->m_pPoint->m_pZone->m_nType;
-        if (g_zoneGaugeIdx[type] != -1) {
+        if ((unsigned)type < 200 && g_zoneGaugeIdx[type] != -1) {   // C9b: a zone type past the table has no gauge
             if (z->m_pPoint->m_nLinks) {
                 for (i = 0; i < z->m_pPoint->m_nLinks; i++) {
                     if (g_zoneGaugeIdx[type] != 10 && g_zoneGaugeIdx[type] != 9) {
 
-                        if (z->m_pPoint->m_pLinks[i] && g_itemEquipIdx[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType] != -1) {
+                        if (z->m_pPoint->m_pLinks[i] && (unsigned)z->m_pPoint->m_pLinks[i]->m_pZone->m_nType < 200   // C9b: as the zone type
+                            && g_itemEquipIdx[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType] != -1) {
 
                             UpdateGauge2(z->m_pPoint->m_pLinks[i]->m_fLevel, g_itemEquipIdx[z->m_pPoint->m_pLinks[i]->m_pZone->m_nType], &nIntact, &nDamaged, &nWorse, &nTubes,
                                          atSurface, z->m_pPoint->m_pLinks[i]->m_nType, msg);
@@ -5568,7 +5573,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     s->SerializeByte(&m_bDetectedByShip);
     s->SerializeByte(&m_bDetectedByAircraft);
     s->SerializeInt(&g_startYear);
-    s->SerializeInt(&g_CampaignMode); STAB_DO(if ((unsigned)g_CampaignMode > 3) g_CampaignMode = 0)   // SIM-211: m_comps[4]
+    s->SerializeInt(&g_CampaignMode); if ((unsigned)g_CampaignMode > 3) g_CampaignMode = 0;   // SIM-211: m_comps[4] (C9b: always)
     s->SerializeInt(&g_subVersion);
     s->SerializeString(m_subClassName);
 

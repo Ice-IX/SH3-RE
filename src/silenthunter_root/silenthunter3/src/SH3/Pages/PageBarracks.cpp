@@ -2971,6 +2971,8 @@ float CPageBarracks::SonarSkill(int k)
     for (j = 11; j < 13; j++)
         if (g_compNumberOfCrew[j] == 1)
             break;
+    if (j == 13)   // C9b: no row for this crew count: the last row, as the other searches
+        j = 12;
     if (!(v < g_compInterval1[j])) {
         if (v < g_compInterval2[j])
             return 0.33f;
@@ -3051,6 +3053,8 @@ float CPageBarracks::RadioSkill(int k)
     for (j = 11; j < 13; j++)
         if (g_compNumberOfCrew[j] == n)
             break;
+    if (j == 13)   // C9b: as SonarSkill
+        j = 12;
     if (v < g_compInterval1[j])
         return 0.0f;
     if (v < g_compInterval2[j])
@@ -5935,7 +5939,7 @@ void CPageBarracks::BalanceGive(int* cats, int* counts, int* targets, bool low, 
                     }
                 }
             }
-            if (StabOn() && cats[c] == -1)   // A3-G1-20 (A): the source category was emptied: the scan went on with g_CrewRanges[-1] and counts[-1]--
+            if (cats[c] == -1)   // A3-G1-20 (A; C9b: always): the source category was emptied: the scan went on with g_CrewRanges[-1] and counts[-1]--
                 break;
         }
     }
@@ -6497,6 +6501,8 @@ void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
 // FUNCTION: SH3 0x0042a3e0
 void CPageBarracks::UpdateItem(CSimAttached* item, int k, int cat, int* count, int n, int base, float add, long date, long time)
 {
+    if ((unsigned)(n + k - base) >= 0x2c)   // C9b: no gauge for this item (tower 8 on a XXI): not updated
+        return;
     g_gaugeRecord2[n + k - base] = *item->m_pBoundDamage;
     g_itemTrainTime[g_itemEquipIdx[k]] += add;
     int idx = n + k - base;
@@ -7493,7 +7499,7 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
             if (full) {
                 n = strlen(m_szInfoText);
                 int id = 0x1c3 + m_nCatItems[cat][i]; char* name = MenuStr(id);
-                sprintf(m_szInfoText + n, "%s %d\n", name, STAB_SEL(m_nBoatCfg >= 0 && m_nBoatCfg < 12 ? g_subAmmoCfg[m_nBoatCfg].m_foreTubes : 0, g_subAmmoCfg[m_nBoatCfg].m_foreTubes) + (m_nCatItems[cat][i] == 0x20) + 1);   // SH3A-58 (2): no g_subAmmoCfg entry: index 12
+                sprintf(m_szInfoText + n, "%s %d\n", name, (m_nBoatCfg >= 0 && m_nBoatCfg < 12 ? g_subAmmoCfg[m_nBoatCfg].m_foreTubes : 0) + (m_nCatItems[cat][i] == 0x20) + 1);   // SH3A-58 (2): no g_subAmmoCfg entry: index 12 (C9b: always)
             }
         } else if (full) {
             n = strlen(m_szInfoText); int id = 0x1c3 + m_nCatItems[cat][i]; sprintf(m_szInfoText + n, "%s\n", MenuStr(id));
@@ -8381,7 +8387,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             // compartment is MapRankIndex(dst) and its occupant g_crew[dst] (m_fCompDamage[12] read m_fCompFlooding[0])
             if (STAB_FIX(FixOfficerDropCompartment)
                     ? m_fCompDamage[MapRankIndex(dst)] >= 0.99f || m_fCompDamage[mk] >= 0.99f && g_crew[dst].id != -1
-                    : m_fCompDamage[dst] >= 0.99f || m_fCompDamage[mk] >= 0.99f && g_crew[GetOfficerSlot(dst)].id != -1) {
+                    : m_fCompDamage[dst] >= 0.99f || m_fCompDamage[mk] >= 0.99f && GetOfficerSlot(dst) >= 0 && g_crew[GetOfficerSlot(dst)].id != -1) {   // C9b: post 12 has no officer slot (-1)
                 ShowOfficerIcon(k);
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x1a0));
                 break;
@@ -9983,7 +9989,7 @@ void CPageBarracks::UpdateCrew(float dt)
     SelNode* z = (SelNode*)g_FullSelNodes;
     while (z) {
         int type = z->m_pPoint->m_pZone->m_nType;
-        if (STAB_SEL(type < 0 || type >= 200 || g_zoneGaugeIdx[type] == -1, g_zoneGaugeIdx[type] == -1)) {   // SH3A-58 (1): zone ids >= 200 read past g_zoneGaugeIdx[200]
+        if (type < 0 || type >= 200 || g_zoneGaugeIdx[type] == -1) {   // SH3A-58 (1; C9b: always): zone ids >= 200 read past g_zoneGaugeIdx[200]
             SelNode* next = (SelNode*)z->next;
             delete z->m_pOwner;
             z = next;
@@ -9999,7 +10005,7 @@ void CPageBarracks::UpdateCrew(float dt)
             for (int i = 0; i < z->m_pPoint->m_nLinks; i++) {
                 CZoneState* c = z->m_pPoint->m_pLinks[i];
                 if (c) {
-                int k = g_itemEquipIdx[c->m_pZone->m_nType];
+                int k = (unsigned)c->m_pZone->m_nType < 200 ? g_itemEquipIdx[c->m_pZone->m_nType] : -1;   // C9b: a link zone type past the table: no item
                 if (k != -1) {
                 char cat = g_zoneGaugeIdx[type];
                 if (cat == 10 || cat == 9) {
@@ -10587,7 +10593,7 @@ void CPageBarracks::RefreshPage()
         m_pStartDate->m_state = 1;
     m_escPage = 0;
     for (i = 0; i < 200; i++)
-        g_itemEquipIdx[i] = *((char*)CareerB() + 0x281510 + g_CampaignMode * 200 + i);
+        { char e = *((char*)CareerB() + 0x281510 + g_CampaignMode * 200 + i); g_itemEquipIdx[i] = e >= -1 && e < 0x2c ? e : -1; }   // C9b: a basic.cfg index past g_gaugeRecord2[0x2c]: no item
     m_bElectricCrewMsgDue = true;
     m_bDieselCrewMsgDue = true;
     InitCrewCounts();

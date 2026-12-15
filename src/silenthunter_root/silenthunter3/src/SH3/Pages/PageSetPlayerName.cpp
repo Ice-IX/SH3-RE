@@ -93,7 +93,7 @@ int CPageSetPlayerName::ListCareers()
     do {
         if (strcmp(fd.name, ".") && strcmp(fd.name, "..") && (fd.attrib & _A_SUBDIR)
             && strcmpi(g_PlayerName, fd.name)) {
-            STAB_DO(if (n >= 100 || strlen(fd.name) >= 0x31) continue) strcpy(m_names[n++], fd.name);   // SH3B-14: m_names[100][0x32]; longer names cannot be careers (g_PlayerName 0x31)
+            if (n >= 100 || strlen(fd.name) >= 0x31) continue; strcpy(m_names[n++], fd.name);   // SH3B-14 (C9b: always): m_names[100][0x32]; longer names cannot be careers (g_PlayerName 0x31)
 
         }
     } while (_findnext(h, &fd) == 0);

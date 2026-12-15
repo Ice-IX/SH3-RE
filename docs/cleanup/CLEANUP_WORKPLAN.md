@@ -2299,6 +2299,28 @@ paths, the toolpaths default, the E:\ubi_projects alias). Fixed (51974a50, 4c57f
 the C7 step 6 regression (section 6 item 15) and three VC7.1-only rounding drifts, now counted as known and printed
 (K3 EvalY, K7 EvalY, K1 float-array Reset: 1.4b stores inv as a float at Kernel.dll 0x10005b97, as VS2022 does).
 
+**C9b (the VS2022-only devices), 2026-12-14.**
+1. The `#if _MSC_VER` blocks (77): three were VC7.1-only matching devices and now use one form on both toolchains
+   (5be502f4): CTDC::Destroy defined on both (recipe.json's alias to ~CTargetPtr goes), the lobbies' Reset by
+   vector swap, MPStream's MP_READINT_INLINE. The rest are real toolchain differences and stay while VC7.1 compiles
+   (section 5): brace-initialised static member specialisations (VC7.1 has no `{}`), ENG_NO_IMPLICIT_MOVE, the CRT
+   print formats (MSVCR71's text in data files), SSE2 rounding, ATL 14's missing atlrx.h, the CRT init section,
+   D3D SDK constants, SeaFFT's movaps alignment, the PCH opt-ins, `_MSC_VER > 1000` include guards.
+2. The SH3_STL_PAD pads (35 uses, 21 files) removed (57444357): an audit of every padded class and every class
+   containing or deriving from one found no fixed-offset, view, literal-size, property-table or serialisation
+   dependency left. V1 443 functions, all displacement shifts by multiples of 4 or the codegen they bring
+   (TListModel's Row 0x24 -> 0x20); V2 276 exact; suites as before. The `// +0xNN` comments keep the 1.4b layout.
+   V3 still to do.
+3. The port's link devices: already gone from the VS2022 projects (gen_projects.py leaves out the .def files,
+   /FORCE:MULTIPLE, the alias filler, the implibdata libraries and the Placeholder*.cpp TUs); what is left of them
+   is VC7.1 recipe data in re/ (C10).
+4. Layout-holding data (the user's decision, 2026-12-14: no out-of-range reads, then no layout to hold). An audit of
+   the 74 grouped globals found 21 accesses that could leave their array (most with modded or broken data; BalanceGive
+   and the officer drop on post 12 also in play). Step 3 bounds them all (the Stability fixes among them now always
+   on; FixMissingAmmoTable retired, its 0 was the overread); step 4 drops gameinfo.cpp's SH3_GI_BSS group and the
+   unreferenced g_53d2d0 / g_528f68 / g_528f70 / g_528fc8 / g_528690 (g_gridRowStep is never read at [-1]).
+   V1: the edited sites, plus end-pointer symbol names; V2 276 exact; suites as before. V3 with step 2's.
+
 ## 5. The VC7.1 build during and after the cleanup
 
 Until now this branch's VC7.1 build was the 1.4b reference of the suites and of `run_diff.py`. The cleanup removes

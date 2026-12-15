@@ -85,7 +85,7 @@ void CPageCareerMain::UpdateSubType()
             break;
     CareerSubType(g_pGame->m_sim->m_gameInfo) =
         g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotillaIdx] - 0x386].m_subs[i].m_typeSub;
-    g_CampaignMode = CareerSubType(g_pGame->m_sim->m_gameInfo);
+    g_CampaignMode = CareerSubType(g_pGame->m_sim->m_gameInfo); if ((unsigned)g_CampaignMode > 3) g_CampaignMode = 0;   // C9b: a flotilla file's type outside 0..3: Type II
     CareerSubVersion(g_pGame->m_sim->m_gameInfo) =
         g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotillaIdx] - 0x386].m_subs[i].m_versionSub;
     g_subVersion = CareerSubVersion(g_pGame->m_sim->m_gameInfo);

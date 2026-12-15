@@ -497,9 +497,9 @@ void CPageUboat::UpdateBoatType(bool reset)
 {
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
-    int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26: boat not in g_subAmmoCfg: keep the current values
+    int cfg = FindRoomCfg(); if (cfg < 0) return;   // SH3B-26: boat not in g_subAmmoCfg: keep the current values (C9b: always)
     if (reset)
-        GIU()->m_coningTower = g_subAmmoCfg[cfg].m_guns[STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9), year - g_subAmmoCfg[cfg].m_year[0])][0];   // SH3B-26: year row clamped to the table's 10 rows (rows past NbYears read as 1.4b)
+        GIU()->m_coningTower = g_subAmmoCfg[cfg].m_guns[StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9)][0];   // SH3B-26: year row clamped to the table's 10 rows (rows past NbYears read as 1.4b) (C9b: always)
     UCareer()->m_savedBoatType = GIU()->m_coningTower;
     m_boatType = GIU()->m_coningTower;
 }
@@ -534,7 +534,7 @@ void CPageUboat::FillTypeList()
                         if (GIU()->m_coningTower == UCareer()->m_coningTypes[i].m_idx)
                             m_list->SetSelection(n);
                     } else {
-                        if (STAB_SEL(cfg >= 0 && (unsigned int)(UCareer()->m_coningTypes[i].m_year - 1939) < 10, true) && g_subAmmoCfg[cfg].m_guns[UCareer()->m_coningTypes[i].m_year - 1939][0] == UCareer()->m_coningTypes[i].m_idx)   // SH3B-26
+                        if (cfg >= 0 && (unsigned int)(UCareer()->m_coningTypes[i].m_year - 1939) < 10 && g_subAmmoCfg[cfg].m_guns[UCareer()->m_coningTypes[i].m_year - 1939][0] == UCareer()->m_coningTypes[i].m_idx)   // SH3B-26 (C9b: always)
                             m_list->SetSelection(n);
                     }
                     UCareer()->m_typeList[n] = UCareer()->m_coningTypes[i].m_idx;
@@ -572,14 +572,14 @@ void CPageUboat::FindCrewValue(int* a, int* b, int value)
 // FUNCTION: SH3 0x00458670
 void CPageUboat::ResetEquipDefaults()
 {
-    int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26
+    int cfg = FindRoomCfg(); if (cfg < 0) return;   // SH3B-26 (C9b: always)
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
     GIU()->m_1d9eb8[0] = -100;
     GIU()->m_1d9eb8[1] = -100;
     GIU()->m_1d9eb8[2] = -100;
     GIU()->m_1d9eb8[3] = -100;
-    int y = STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9), year - g_subAmmoCfg[cfg].m_year[0]);   // SH3B-26
+    int y = StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9);   // SH3B-26 (C9b: always)
     if (g_subAmmoCfg[cfg].m_upgrades[y][8] >= 0)
         GIU()->m_1d9eb8[0] = g_subAmmoCfg[cfg].m_upgrades[y][8];
     else
@@ -598,7 +598,7 @@ void CPageUboat::ResetEquipDefaults()
 // FUNCTION: SH3 0x004587a0
 void CPageUboat::ResetCrewSlots()
 {
-    int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26
+    int cfg = FindRoomCfg(); if (cfg < 0) return;   // SH3B-26 (C9b: always)
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
     int c, j;
@@ -608,7 +608,7 @@ void CPageUboat::ResetCrewSlots()
         for (j = 0; j < GIU()->m_comps[campaign][c].m_count; j++)
             GIU()->m_compCrew[c][j] = GIU()->m_comps[campaign][GIU()->m_comps[campaign][c].m_type].m_slots[j];
     }
-    int y = STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9), year - g_subAmmoCfg[cfg].m_year[0]);   // SH3B-26
+    int y = StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9);   // SH3B-26 (C9b: always)
     if (g_subAmmoCfg[cfg].m_upgrades[y][0] >= 0)
         GIU()->m_upgrades[0] = g_subAmmoCfg[cfg].m_upgrades[y][0];
     else
@@ -1498,7 +1498,7 @@ void CPageUboat::SetCampaign(int campaign, int version)
     m_pGunText->SetText(g_MenuStrings.GetString(i + 0x352));
     m_pGunText->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    STAB_DO(if (i < 12) StabFmtCut(m_priceStr, sizeof(m_priceStr), fmt, "f", 0, (double)g_subAmmoCfg[i].m_renown[StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, 9)]); else m_priceStr[0] = 0) STAB_ORIG(sprintf(m_priceStr, fmt, g_subAmmoCfg[i].m_renown[g_startYear - g_subAmmoCfg[i].m_year[0]]))   // SH3B-26, UI-12
+    if (i < 12) StabFmtCut(m_priceStr, sizeof(m_priceStr), fmt, "f", 0, (double)g_subAmmoCfg[i].m_renown[StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, 9)]); else m_priceStr[0] = 0;   // SH3B-26, UI-12 (C9b: always)
     m_priceText->SetText(m_priceStr);
 }
 
@@ -1987,11 +1987,11 @@ void CPageUboat::FillEquipList()
 // FUNCTION: SH3 0x0045d7c0
 void CPageUboat::ResetGuns()
 {
-    int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26
+    int cfg = FindRoomCfg(); if (cfg < 0) return;   // SH3B-26 (C9b: always)
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
     int i;
-    int y = STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9), year - g_subAmmoCfg[cfg].m_year[0]);   // SH3B-26
+    int y = StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9);   // SH3B-26 (C9b: always)
     if (GIU()->m_coningTower == g_subAmmoCfg[cfg].m_guns[y][0]) {
         for (i = 1; i < 7; i++) {
             GIU()->m_guns[i] = g_subAmmoCfg[cfg].m_guns[y][i];
@@ -2361,7 +2361,7 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
         if (g_subAmmoCfg[rc].m_type == mode && g_subAmmoCfg[rc].m_version == ver)
             break;
     }
-    STAB_RET(rc == 12) int y = STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[rc].m_year[0], 0, 9), g_startYear - g_subAmmoCfg[rc].m_year[0]);   // SH3B-26
+    if (rc == 12) return; int y = StabClamp(g_startYear - g_subAmmoCfg[rc].m_year[0], 0, 9);   // SH3B-26 (C9b: always)
     // SH3B-28 (B, TowerDefaultGuns): the mounts of the fitted tower (m_coningTypes[m_boatType]), not of entry rc
     int defT = STAB_FIX_SEL(TowerDefaultGuns, (unsigned int)GIU()->m_coningTower < 13 ? GIU()->m_coningTower : rc, rc);
     if (!keep) {
@@ -2394,7 +2394,7 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
             if (g_subAmmoCfg[rc].m_type == campaign && g_subAmmoCfg[rc].m_version == version)
                 break;
         }
-        STAB_RET(rc == 12) y = STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[rc].m_year[0], 0, 9), g_startYear - g_subAmmoCfg[rc].m_year[0]);   // SH3B-26
+        if (rc == 12) return; y = StabClamp(g_startYear - g_subAmmoCfg[rc].m_year[0], 0, 9);   // SH3B-26 (C9b: always)
         LoadEquipPictures(campaign);
         for (i = 0; i < 8; i++) {
             if (!keep) {
@@ -2557,7 +2557,7 @@ void CPageUboat::SelectBoat(int campaign, int version, bool keep)
         if (g_subAmmoCfg[i].m_type == campaign && g_subAmmoCfg[i].m_version == version)
             break;
     }
-    STAB_RET(i == 12) int type = g_subAmmoCfg[i].m_guns[STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, 9), g_startYear - g_subAmmoCfg[i].m_year[0])][0];   // SH3B-26
+    if (i == 12) return; int type = g_subAmmoCfg[i].m_guns[StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, 9)][0];   // SH3B-26 (C9b: always)
     if (type != GIU()->m_coningTower && GIU()->m_curPatrol != 0)
         type = GIU()->m_coningTower;
     if (!keep)
@@ -2605,6 +2605,8 @@ void CPageUboat::SwitchCampaign(int line)
             if (g_subAmmoCfg[i].m_type == 1 && g_subAmmoCfg[i].m_version == m_boatVersion)
                 break;
         }
+        if (i >= 12)   // C9b: no [SUBMARINE_AMMO] entry for this boat: it cannot be bought
+            return;
         if (g_CampaignMode == 1 && g_subVersion == m_boatVersion) {
             g_pExitPrompt_r3->ShowOK(NULL, MenuString(0x6f4));
             return;
@@ -2637,6 +2639,8 @@ void CPageUboat::SwitchCampaign(int line)
             if (g_subAmmoCfg[i].m_type == 0 && g_subAmmoCfg[i].m_version == m_boatVersion)
                 break;
         }
+        if (i >= 12)   // C9b: no [SUBMARINE_AMMO] entry for this boat: it cannot be bought
+            return;
         if (g_CampaignMode == 0 && g_subVersion == m_boatVersion) {
             g_pExitPrompt_r3->ShowOK(NULL, MenuString(0x6f4));
             return;
@@ -2667,6 +2671,8 @@ void CPageUboat::SwitchCampaign(int line)
             if (g_subAmmoCfg[i].m_type == 2 && g_subAmmoCfg[i].m_version == m_boatVersion)
                 break;
         }
+        if (i >= 12)   // C9b: no [SUBMARINE_AMMO] entry for this boat: it cannot be bought
+            return;
         if (g_CampaignMode == 2 && g_subVersion == m_boatVersion) {
             g_pExitPrompt_r3->ShowOK(NULL, MenuString(0x6f4));
             return;
@@ -2690,6 +2696,8 @@ void CPageUboat::SwitchCampaign(int line)
             if (g_subAmmoCfg[i].m_type == 3 && g_subAmmoCfg[i].m_version == m_boatVersion)
                 break;
         }
+        if (i >= 12)   // C9b: no [SUBMARINE_AMMO] entry for this boat: it cannot be bought
+            return;
         if (g_CampaignMode == 3 && g_subVersion == m_boatVersion) {
             g_pExitPrompt_r3->ShowOK(NULL, MenuString(0x6f4));
             return;
@@ -2726,7 +2734,8 @@ void CPageUboat::SwitchCampaign(int line)
         if (g_subAmmoCfg[i].m_type == c && g_subAmmoCfg[i].m_version == v)
             break;
     }
-    g_PlayerRenown -= g_subAmmoCfg[i].m_renown[g_startYear - g_subAmmoCfg[i].m_year[0]];
+    if (i < 12)   // C9b: no entry, no price
+        g_PlayerRenown -= g_subAmmoCfg[i].m_renown[StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, 9)];
     m_bNothingBought = false;
     for (int k = 0; k < 8; k++) {
         m_equip[k]->m_state = 0;
@@ -2784,7 +2793,7 @@ inline void CPageUboat::ShowCampaign(int campaign, int version)
     m_pGunText->SetText(g_MenuStrings.GetString(n + 0x352));
     m_pGunText->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    STAB_DO(if (n < 12) StabFmtCut(m_priceStr, sizeof(m_priceStr), fmt, "f", 0, (double)g_subAmmoCfg[n].m_renown[StabClamp(g_startYear - g_subAmmoCfg[n].m_year[0], 0, 9)]); else m_priceStr[0] = 0) STAB_ORIG(sprintf(m_priceStr, fmt, g_subAmmoCfg[n].m_renown[g_startYear - g_subAmmoCfg[n].m_year[0]]))   // UI-12; A2-EXE-14: SetCampaign's SH3B-26 guard (no row: no price; the year clamped to the 10 rows)
+    if (n < 12) StabFmtCut(m_priceStr, sizeof(m_priceStr), fmt, "f", 0, (double)g_subAmmoCfg[n].m_renown[StabClamp(g_startYear - g_subAmmoCfg[n].m_year[0], 0, 9)]); else m_priceStr[0] = 0;   // UI-12; A2-EXE-14: SetCampaign's SH3B-26 guard (no row: no price; the year clamped to the 10 rows) (C9b: always)
     m_priceText->SetText(m_priceStr);
 }
 

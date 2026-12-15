@@ -303,6 +303,8 @@ void CPageTorpedo::UpdateRoom()
         if (g_subAmmoCfg[i].m_type == g_CampaignMode && g_subAmmoCfg[i].m_version == ver)
             break;
     }
+    if (i >= 12)   // C9b: no [SUBMARINE_AMMO] entry for the boat: no room is built
+        return;
     g_pGame->m_sim->m_gameInfo->m_yearIdx = g_startYear - 1939;
     // A3-G1-39 (B, FixPortTorpedoLoadout): in a career in port.  A loaded career rebuilds the room once; before a
     // rebuild the arrangement the page shows for this patrol is kept, to be put back in below.
@@ -646,6 +648,10 @@ void CPageTorpedo::InitRoom()
     for (i = 0; i < 12; i++)
         if (g_subAmmoCfg[i].m_type == g_CampaignMode && g_subAmmoCfg[i].m_version == ver)
             break;
+    if (i >= 12) {   // C9b: no [SUBMARINE_AMMO] entry for the boat: no torpedo room (as GA-06 in a network game)
+        m_pTorpSys = 0;
+        return;
+    }
     m_boatCfgIdx = i;
     UpdateRoom();
     if (STAB_FIX(FixPortTorpedoLoadout)) {      // A3-G1-39: the port arrangement goes to sea; from here the page shows the boat's room
@@ -981,6 +987,8 @@ void CPageTorpedo::ResetAlpha()
     STAB_DO(if (m_36c) m_36c->m_state = 0) STAB_ORIG(m_36c->m_state = 0)   // GA-15
     UpdateRoom();
     UpdateUpgrades();
+    if ((unsigned)m_boatCfgIdx >= 12)   // C9b: no room (no [SUBMARINE_AMMO] entry for the boat)
+        return;
     STAB_DO(if (m_pTowerAndGuns[0]) m_pTowerAndGuns[0]->m_state = 0) STAB_ORIG(m_pTowerAndGuns[0]->m_state = 0)   // GA-15
     STAB_DO(if (m_pTowerAndGuns[1]) m_pTowerAndGuns[1]->m_state = 0) STAB_ORIG(m_pTowerAndGuns[1]->m_state = 0)
     STAB_DO(if (m_pTowerAndGuns[2]) m_pTowerAndGuns[2]->m_state = 0) STAB_ORIG(m_pTowerAndGuns[2]->m_state = 0)
@@ -1144,10 +1152,10 @@ void CPageTorpedo::Action(float dt)
                     break;
             TorpFoldPin(false);  // no code
             m_boatCfgIdx = i;
-            if (STAB_SEL(i < 12, 1)) UpdateRoom(); else m_pTorpSys = 0;   // GA-06: no g_subAmmoCfg entry for the boat (i = 12, 0x40dee6): 1.4b reads g_subAmmoCfg[12] (the crew tables after it) here and below; as no torpedo room yet (tried again next frame)
+            if (i < 12) UpdateRoom(); else m_pTorpSys = 0;   // GA-06: no g_subAmmoCfg entry for the boat (i = 12, 0x40dee6): 1.4b reads g_subAmmoCfg[12] (the crew tables after it) here and below; as no torpedo room yet (tried again next frame) (C9b: always)
             UpdateUpgrades();
         }
-        if (STAB_SEL(m_state == 1 && m_pTorpSys, m_state == 1)) {   // GA-06: no torpedo room yet in a network game (InitRoom exits instead)
+        if (m_state == 1 && m_pTorpSys) {   // GA-06: no torpedo room yet in a network game (InitRoom exits instead) (C9b: always)
             UpdateTubes(dt);
             for (i = 0; i < 2; i++) {
                 for (j = 0; j < m_pTorpSys->m_Banks[i].m_nSlots; j++) {

@@ -309,7 +309,7 @@ bool InitQualificationFlags()
         if (g_crew[i].id != -1 && g_crew[i].m_nQual < 3) {
             memset(crew[i].m_qualFlag, 1, 9);
             for (int j = 0; j < g_crew[i].m_nQual; j++)
-                { STAB_DO(if ((unsigned int)g_crew[i].m_qual[j] < 9) g_crew[i].m_qualFlag[g_crew[i].m_qual[j]] = false) STAB_ORIG(g_crew[i].m_qualFlag[g_crew[i].m_qual[j]] = false) }   // SH3A-12: a crew-file qualification outside 0..8 cleared a byte elsewhere
+                if ((unsigned int)g_crew[i].m_qual[j] < 9) g_crew[i].m_qualFlag[g_crew[i].m_qual[j]] = false;   // SH3A-12 (C9b: always): a crew-file qualification outside 0..8 cleared a byte elsewhere
             any = true;
         }
     }
@@ -320,7 +320,7 @@ bool InitQualificationFlags()
                 if (crew[j].m_nQual == 0)
                     any = true;
                 else
-                    { STAB_DO(if ((unsigned int)crew[j].m_qual[0] < 9) crew[j].m_qualFlag[crew[j].m_qual[0]] = false) STAB_ORIG(crew[j].m_qualFlag[crew[j].m_qual[0]] = false) }   // SH3A-12
+                    if ((unsigned int)crew[j].m_qual[0] < 9) crew[j].m_qualFlag[crew[j].m_qual[0]] = false;   // SH3A-12 (C9b: always)
             }
         }
     }

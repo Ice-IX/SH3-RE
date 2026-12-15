@@ -250,7 +250,7 @@ void CPageMain::ResetAlpha()
                       - t->m_font->GetTextWidth(t->m_text + 1, 1.0f));
     (*title)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     if (!g_PlayerName[0])
-        { STAB_DO(StabCopy(g_PlayerName, MenuStr(0x60) ? MenuStr(0x60) : "", 0x31)) STAB_ORIG(strcpy(g_PlayerName, MenuStr(0x60))) }   // SH3B-52: string 0x60 missing (NULL); g_PlayerName is 0x31 bytes
+        StabCopy(g_PlayerName, MenuStr(0x60) ? MenuStr(0x60) : "", 0x31);   // SH3B-52 (C9b: always): string 0x60 missing (NULL); g_PlayerName is 0x31 bytes
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_nameText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
     m_name->MenuText::SetText(m_nameText);

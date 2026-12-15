@@ -263,7 +263,6 @@ extern CIniFile g_MainCfg;                      // Main.cpp, 0x544698
 // written only when the boat has the crew station for it (FindCrewSlotForQual) and the upgrade is
 // fitted; "NULL" otherwise.  In career modes the patrol area and the departure point are written too.
 STAB_SWITCH(FixDepartureBaseLookup, 1)  // SH3A-19
-STAB_SWITCH(FixMissingAmmoTable, 1)     // SH3A-20
 STAB_SWITCH(FixRadarModelLookup, 1)     // SH3A-21
 // FUNCTION: SH3 0x00444e80
 void LoadPlayerSubmarine(bool a)
@@ -314,8 +313,8 @@ void LoadPlayerSubmarine(bool a)
             for (idx = 0; idx < 12; idx++)
                 if (g_subAmmoCfg[idx].m_type == mode && g_subAmmoCfg[idx].m_version == ver)
                     break;
-            // SH3A-20 (B, FixMissingAmmoTable): no [SUBMARINE_AMMO] entry for the boat (idx 12): no SNK_MASK
-            if (idx < 12 || !STAB_FIX(FixMissingAmmoTable))
+            // SH3A-20 (C9b: always, the switch FixMissingAmmoTable retired): no [SUBMARINE_AMMO] entry for the boat (idx 12): no SNK_MASK
+            if (idx < 12)
                 g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "SNK_MASK", g_subAmmoCfg[idx].m_snkMask, NULL);
         }
     }
@@ -485,12 +484,11 @@ void SetCampaignDate(int a)
         for (s = 0; s < GIC()->m_comps[g_CampaignMode][c].m_count; s++)
             GIC()->m_compCrew[c][s] = GIC()->m_comps[g_CampaignMode][GIC()->m_comps[g_CampaignMode][c].m_type].m_slots[s];
     }
-    // SH3A-20 (B, FixMissingAmmoTable): no [SUBMARINE_AMMO] entry for the boat (idx 12) or no row for the
+    // SH3A-20 (C9b: always): no [SUBMARINE_AMMO] entry for the boat (idx 12) or no row for the
     // year: keep the previous engine, hull, special equipment, tower and mounts (their crew stations are
     // set again as usual) instead of reading past the tables.
-    bool noRow = STAB_FIX(FixMissingAmmoTable)
-              && (idx >= 12 || year - g_subAmmoCfg[idx].m_year[0] < 0
-                  || year - g_subAmmoCfg[idx].m_year[0] >= StabClamp(g_subAmmoCfg[idx].m_nbYears, 1, 10));
+    bool noRow = idx >= 12 || year - g_subAmmoCfg[idx].m_year[0] < 0
+                 || year - g_subAmmoCfg[idx].m_year[0] >= StabClamp(g_subAmmoCfg[idx].m_nbYears, 1, 10);
     int keepUpg[10];
     int keepGuns[7];
     if (noRow) {
