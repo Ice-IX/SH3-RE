@@ -3063,3 +3063,54 @@ acase('CPageReplay::Message (SH3B-04)', 'sh3exe', 0x00470e10, '?Message@CPageRep
              written(r, ours_va_gm[0], 4) == P(1) and written(o, 0x005fd914, 4) == P(4))]),
       'trigger: a replay that fails to start leaves the master and the game mode as they were', module=MOD,
       follow=[(None, GMM)], pops={**MP_POPS, obj(0x2b) + 0x800 + 16 * 2: 8})
+
+
+# --------------------------------------------------------------------------- A2-EXE-17: Start with no local player
+NS_LOC, NS_GAME, NS_PEER = obj(0x2c), obj(0x2e), obj(0x29)
+NS_SILENT = ((GRC, MP_CLS, 0), (slot(obj(0x21), 5), MP_INST, 12), (slot(obj(0x23), 3), MP_SESS, 12),
+             (slot(obj(0x25), 9), NS_LOC, 0), (slot(obj(0x2d), 3), NS_GAME, 12))     # (key, answer, bytes popped)
+
+
+def _nsstart_off():
+    import emucheck
+    for k, v, n in NS_SILENT + ((slot(obj(0x27), 14), 0, 0),):
+        emucheck.INTRINSICS.pop(k, None)
+        emucheck.SILENT.discard(k)
+
+
+def _nsstart(local=True, ready=1, btn=obj(3)):
+    """CPageNetSession::Message(button released, 0x52010023 Start, 0) on obj(0) (m_startButton +0x118 obj(3)): mp()'s
+    session; its GetLocal (slot 9) NS_LOC (vtable obj(0x2d): Message slot 3 answers the game NS_GAME, vtable obj(0x2f):
+    IsMaster slot 11 yes, StartGame 6); the state lists one player NS_PEER (id 4, ready) (GetPlayerCount 11,
+    GetPlayer 12) and the local player MP_PLAYER (GetLocalPlayer 14) or none."""
+    import emucheck
+    # GetLocalPlayer and the GetLocalObject chain (inline in 1.4b, ours asks them once more for GB-04 / A2-EXE-17's
+    # tests): silent intrinsics
+    for k, v, n in NS_SILENT + ((slot(obj(0x27), 14), MP_PLAYER if local else 0, 0),):
+        emucheck.INTRINSICS[k] = b'\xb8' + P(v) + (b'\xc2' + struct.pack('<H', n) if n else b'\xc3')
+        emucheck.SILENT.add(k)
+    ov, rets = mp(rets={slot(obj(0x25), 9): NS_LOC, slot(obj(0x2d), 3): NS_GAME, slot(obj(0x2f), 11): 1,
+                        slot(obj(0x27), 11): 1, slot(obj(0x27), 12): NS_PEER})
+    ov.update({NS_LOC: P(obj(0x2d)), NS_GAME: P(obj(0x2f)), NS_PEER + 0x22: bytes([ready]), NS_PEER + 0x2c: P(4),
+               obj(0) + 0x118: P(btn), obj(0) + 0xb40: b'\x01', obj(0): P(obj(4))})
+    for v in (0x2d, 0x2f, 4):
+        ov.update(fake_vtable(obj(v), 40))
+    return regs(ecx=obj(0)), [0xaaaa0004, 0x52010023, 0] + [0] * 9, ov, rets
+
+
+acase('CPageNetSession::Message (A2-EXE-17)', 'sh3exe', 0x00483910, '?Message@CPageNetSession@@UAEHHII@Z', 'int',
+      'A2-EXE-17', lambda pair: (name_func(pair, 0x0043dd20, '?ShowOK@CPageMessage@@QAEXPAD0@Z'),
+                                 name_func(pair, 0x004ca800, GETSTR),
+                                 name_static(pair, 'NetSession::Message ""', 0x0051da7c,
+                                             (0x00483910, None, pair.new.by_name['?Message@CPageNetSession@@UAEHHII@Z'])),
+                                 [_nsstart(), _nsstart(ready=0)])[-1],
+      then(trig([('Start with a peer in the roster and no local player record: no start, 0 (1.4b read the null local '
+             'player\'s id)', lambda: _nsstart(False), lambda r, o: returned(r) and r['regs']['eax'] == 0 and
+             not calls_to(r, slot(obj(0x2f), 6)) and o['outcome'] != 'return'),
+                 ('Start on a page without its Start button (m_startButton null): the game starts, the button store '
+                  'skipped (1.4b wrote through null)', lambda: _nsstart(btn=0), lambda r, o: returned(r) and
+                  calls_to(r, slot(obj(0x2f), 6)) and o['outcome'] != 'return')]), _nsstart_off),
+      'trigger: Start without a local player record does nothing', module=MOD,
+      follow=[(None, '?GetLocalObjectF@@YAPAUsRuntimeInstance@@I@Z')],
+      pops={**MP_POPS, obj(0x2d) + 0x800 + 16 * 3: 12, obj(0x2f) + 0x800 + 16 * 6: 8, obj(0x27) + 0x800 + 16 * 11: 4,
+            obj(0x27) + 0x800 + 16 * 12: 8})
