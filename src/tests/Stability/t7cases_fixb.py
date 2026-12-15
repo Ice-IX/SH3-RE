@@ -2616,3 +2616,93 @@ CASES.append({'name': 'Flag::Action', 'image': 'sh3controllers', 'ova': 0x10007a
               'pops': {obj(5) + 0x800 + 16 * 9: 4, obj(5) + 0x800 + 16 * 12: 12},
               'spec': "every flag's root geometry is registered and stepped once per frame, not only the first "
                       'model (GAMEPLAY_FIXES.md FixAllFlagModels)'})
+
+
+# --------------------------------------------------------------------------- SH3Controllers: SearchLightEffect::Action (FixSearchlightFalloff, COL-95)
+SPOT_GLOBALS = ((0x1001f62c, '?g_pSpotTexture@@3PAUsRefTarget@@A'), (0x1001f630, '?g_pHaloTexture@@3PAUsRefTarget@@A'))
+SPOT_GETTEX = 'imp:Kernel.dll!?GetTexture@sTextureManager@@QAEPAUsTexture@@PAD@Z'
+SPOT_ADDTEX = 'AddTexture@sTextureManager'
+
+
+def _spot(rng, a, b, init=0):
+    """The first frame (m_bInit +0x184 0) of a searchlight obj(0): Range +0x170, Atenuation A +0x174 / B +0x178,
+    no sea (+0x168), target +0x2c obj(1); the shared spot / halo materials exist (g_pSpotTexture obj(2),
+    g_pHaloTexture obj(3)); Tex.GetTexture finds no texture of the name."""
+    ov = {obj(0): bytes(0x1a0), obj(0) + 0x170: struct.pack('<3f', rng, a, b), obj(0) + 0x184: bytes([init, 0]),
+          obj(0) + 0x2c: P(obj(1)), obj(1): bytes(0x100), obj(2): bytes(0x40), obj(3): bytes(0x40),
+          obj(6): bytes(0x200)}
+    data = [(va, sym, P(obj(2 + i))) for i, (va, sym) in enumerate(SPOT_GLOBALS)]
+    return regs(ecx=obj(0)), [f32_(0.05)] + [0] * 11, ov, {SPOT_GETTEX: 0}, data
+
+
+SPOT_SETS = [(100.0, 1.0, 0.5), (100.0, 0.0, 0.5), (100.0, -1.0, 0.5), (50.0, 2.0, 0.01), (300.0, 0.5, 0.0),
+             (100.0, 1.0, 0.5, 1)]
+
+
+SPOT_ALLOC = 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _spot_names(pair):
+    """(the original's globals and sConicLight vtable are unnamed: compared by our names; EngAlloc answers the
+    buffer obj(6) without a trace: its __LINE__ argument moved with the fix's code above Action)"""
+    import emucheck
+    for va, sym in SPOT_GLOBALS + ((0x10019858, '??_SsConicLight@@6B@'),):
+        name_func(pair, va, sym)
+    emucheck.INTRINSICS[SPOT_ALLOC] = b'\xb8' + P(obj(6)) + b'\xc3'
+    emucheck.SILENT.add(SPOT_ALLOC)
+
+
+def _spot_off(pair):
+    _spot_names(pair)
+    return [_spot(*s) for s in SPOT_SETS]
+
+
+def _ramp(a, b, rng):
+    k = b * rng
+    out = []
+    for i in range(128):
+        v = struct.unpack('<f', struct.pack('<f', a / (i * k * 0.0078125 + a)))[0]
+        v = min(v, 1.0)
+        out.append(round(v * 255.0) & 0xff)
+    return out
+
+
+def _spot_on(pair, f):
+    import emucheck
+    out = []
+    _spot_names(pair)
+    emucheck.DEREF = 128
+    try:
+        for rng, a, b in ((100.0, 1.0, 0.5), (50.0, 2.0, 0.01), (100.0, -1.0, 0.5)):
+            rg, args, ov, rets, data = _spot(rng, a, b)
+            pair.data = data
+            emucheck_ret(rets)
+            try:
+                r = pair.run_new(f, rg, args, ov, ['FixSearchlightFalloff'], True)
+            finally:
+                emucheck_ret({k: None for k in rets})
+                pair.data = []
+            aa = a if a > 0 else 1.0
+            adds = [c for c in r['calls'] if any(SPOT_ADDTEX in x for x in c['callee'])]
+            texels = list(adds[0].get('deref', {}).get(1, b''))[:128] if adds else []
+            want = _ramp(aa, b, rng)
+            mat = wint(r, obj(0) + 0x188)
+            out.append(('a light with Range %g, A %g, B %g: its own spot material (m_pSpotMat %s), the falloff ramp '
+                        'texture from its own A / B / Range (first texels %s; 1.4b: the first light\'s ramp for all)' % (
+                            rng, a, b, None if mat is None else hex(mat & 0xffffffff), texels[:4]),
+                        returned(r) and mat not in (None, 0) and len(adds) == 1 and
+                        all(abs(x - y) <= 1 for x, y in zip(texels, want)) and len(texels) == 128))
+    finally:
+        emucheck.DEREF = 0
+        emucheck.INTRINSICS.pop(SPOT_ALLOC, None)
+        emucheck.SILENT.discard(SPOT_ALLOC)
+    return out
+
+
+CASES.append({'name': 'SearchLightEffect::Action', 'image': 'sh3controllers', 'ova': 0x1000dd40,
+              'sym': '?Action@SearchLightEffect@@UAEXM@Z', 'ret': 'void', 'switches': ['FixSearchlightFalloff'],
+              'entry': 'COL-95', 'off': _spot_off, 'on': _spot_on,
+              'follow': [(None, '?AcquireSpotMaterial@@YAPAUsRefTarget@@MMM@Z')],
+              'own_reads': [(obj(0) + 0x188, obj(0) + 0x18c)],      # (m_pSpotMat: ours)
+              'spec': "each searchlight's spot uses a falloff ramp from its own Atenuation and Range (shared by "
+                      'lights with the same B x Range / A) (GAMEPLAY_FIXES.md FixSearchlightFalloff)'})
