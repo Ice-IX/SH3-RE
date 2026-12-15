@@ -549,7 +549,7 @@ CASES = [
     {'id': 'sh3!CPageBarracks::BalanceSkills', 'sym': '?BalanceSkills@CPageBarracks@@QAEXPAH00PA_N@Z',
      # cats[12] / targets[12]: category numbers or -1, counts[12] small counts
      'gen': 'gen_chain', 'chain': int_array(0, 12, -1, 11) + int_array(1, 12, 0, 5, 7) + int_array(2, 12, -1, 11, 5)},
-    {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z', 'max_insns': 1500000},
+    {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z', 'max_insns': 1500000, 'site_pops': True},
     {'id': 'sh3!CPageBarracks::CrewSkill', 'sym': '?CrewSkill@CPageBarracks@@QAEMHH@Z',
      'args': 'i:0:120,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::Decay', 'sym': '?Decay@CPageBarracks@@QAEXMPAM@Z'},
@@ -589,8 +589,11 @@ CASES = [
      'args': 'i:0:3'},     # (campaign mode 0..3: g_crewSlotPos[4])
     {'id': 'sh3!CPageBarracks::SetPoolOrigin', 'sym': '?SetPoolOrigin@CPageBarracks@@QAEXMM@Z'},
     {'id': 'sh3!CPageBarracks::ShowCategoryInfo', 'sym': '?ShowCategoryInfo@CPageBarracks@@QAEXH_N@Z'},
-    {'id': 'sh3!CPageBarracks::ShowCrewDetails', 'sym': '?ShowCrewDetails@CPageBarracks@@QAEXPAUSCrewRec@@H_N1@Z'},
-    {'id': 'sh3!CPageBarracks::ShowCrewPage', 'sym': '?ShowCrewPage@CPageBarracks@@SAXXZ'},
+    {'id': 'sh3!CPageBarracks::ShowCrewDetails', 'sym': '?ShowCrewDetails@CPageBarracks@@QAEXPAUSCrewRec@@H_N1@Z', 'args': 'p,i:0:12,i:0:1,i:0:1', 'gen': 'gen_chain',
+     # (the crew record: every dword 1, 5 or 8 (a grade within g_crewExperience, texts of one character);
+     #  random bytes made sprintf copy megabytes and the grade index read outside the table)
+     'strings': {0: [b'\x01\0\0\0' * 512, b'\x05\0\0\0' * 512, b'\x08\0\0\0' * 512]}, 'site_pops': True},
+    {'id': 'sh3!CPageBarracks::ShowCrewPage', 'sym': '?ShowCrewPage@CPageBarracks@@SAXXZ', 'max_insns': 300000, 'n': 3},
     {'id': 'sh3!CPageBarracks::ShowItemGauge', 'sym': '?ShowItemGauge@CPageBarracks@@QAEXMHMMM@Z'},
     {'id': 'sh3!CPageBarracks::ShowPoolEntry', 'sym': '?ShowPoolEntry@CPageBarracks@@QAEXH_N@Z',
      'args': 'i:0:29,i:0:1',
