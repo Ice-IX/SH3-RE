@@ -2277,3 +2277,42 @@ acase('CPageSaveInGame::ScanDir', 'sh3exe', 0x0046f320, '?ScanDir@CPageSaveInGam
            lambda: _scan_on(None)),
       'trigger: at most 50 names, a base name of 256+ characters skipped', module=MOD,
       pops={obj(3) + 0x800 + 16 * 39: 4})
+
+
+# --------------------------------------------------------------------------- MIS-39: a state machine description cut short
+MEMIN_READ = bytes.fromhex('5657' '8B442410' '8B5108' '3BD0' '7218' '8B7104' '8B7C240C' '51' '8BC8' 'F3A4' '59' '897104'
+                           '294108' '5F5EC20800' '33C05F5EC20800')     # Read(buf, n): n bytes from the cursor +4, or 0
+
+
+def _sml(data):
+    """CStateMachineClass::Load(data, size) on obj(0) (m_states +0x10 = [obj(5)], the state's vtable obj(6): SetName
+    slot 2): CreateMemInStream answers the stream obj(1) (vtable obj(2): Release 0, Read 1 for real from obj(3),
+    ReadString 2 reads nothing)."""
+    ov = {obj(0) + 0x10: P(obj(7)) + P(obj(7) + 4), obj(7): P(obj(5)), obj(5): P(obj(6)),
+          obj(1): P(obj(2)) + P(obj(3)) + P(len(data)), obj(3): data}
+    ov.update(fake_vtable(obj(2), 8))
+    ov.update(fake_vtable(obj(6), 8))
+    return regs(ecx=obj(0)), [obj(3), len(data)] + [0] * 10, ov, {'?CreateMemInStream@@YAPAVIInStream@@PAXI@Z': obj(1),
+                                                                   slot(obj(2), 2): 0}
+
+
+def _sml_on(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[slot(obj(2), 1)] = MEMIN_READ
+    else:
+        emucheck.INTRINSICS.pop(slot(obj(2), 1), None)
+
+
+STATENAME = P(0x6cf46e74)
+acase('CStateMachineClass::Load', 'statemachine', 0x10002030, '?Load@CStateMachineClass@SME@@UAE_NPAXI@Z', 'bool',
+      'MIS-39', lambda pair: (name_func(pair, 0x100010f0, '?CreateMemInStream@@YAPAVIInStream@@PAXI@Z'), _sml_on(1),
+                              [_sml(STATENAME + P(0)), _sml(b''), _sml(P(0x12345678))])[-1],
+      then(trig([('a state-name chunk cut after its tag: no state named (1.4b indexed m_states with the uninitialised '
+                  'index)', _sml(STATENAME), lambda r, o: returned(r) and not calls_to(r, slot(obj(6), 2)) and
+                  (o['outcome'] != 'return' or calls_to(o, slot(obj(6), 2)))),
+                 ('a state-name chunk with index 1 of 1 state: not named (1.4b: read past m_states)',
+                  _sml(STATENAME + P(1)), lambda r, o: returned(r) and not calls_to(r, slot(obj(6), 2)) and
+                  o['outcome'] != 'return')]), lambda: _sml_on(0)),
+      'trigger: a state index that was not read or is out of range names no state', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 2: 8, obj(6) + 0x800 + 16 * 2: 4}, own_reads=[(obj(0) + 0x14, obj(0) + 0x18)])
