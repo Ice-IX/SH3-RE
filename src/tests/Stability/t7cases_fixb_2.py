@@ -318,3 +318,57 @@ acase2('CMenuProgressBar::SetText', 'sh3exe', 0x0044a270, '?SetText@CMenuProgres
        partial='the two constructors (0x449fe0, 0x44a1a0: the same sizing; a NULL caption, the copy: m_border): '
                'they store the class vtable addresses, which differ between 1.4b and our image, so off = 1.4b '
                'cannot compare them in the emulator; SetText carries the same size expression')
+
+
+# --------------------------------------------------------------------------- MIS-16: a unit class without roster
+from t7cases_fixb import _def, FIND_ROSTER, SIMDATA_PTR, DEF_SETS  # noqa: E402
+
+FIND_COUNTRY = '?FindCountryByName@CUnitsRoster@@QAEPAVCCountry@@PAD@Z'
+
+
+def _def16(roster=1, cls=1, country=0):
+    """IsDefAvailable with one escort (type 0), in service 1939..1945, year 1942: FindUnitRoster answers obj(6) or
+    0; cls 0: the unit names no class (the type-only branch: FindCountryByName answers 0 or obj(9), whose first
+    roster vector +? is never reached here)."""
+    rg, args, ov, rets, data = _def([0], 1939, 1945, 1942)
+    rets = dict(rets)
+    rets[FIND_ROSTER] = obj(6) if roster else 0
+    for d in ('SimData.dll', 'simdata.dll'):
+        rets['imp:%s!%s' % (d, FIND_COUNTRY)] = obj(9) if country else 0
+    if not cls:
+        ov[obj(3) + 0x10] = P(0)
+    return rg, args, ov, rets, data
+
+
+acase2('CMissionGenerator::IsDefAvailable (MIS-16)', 'sh3exe', 0x004bc730,
+       '?IsDefAvailable@CMissionGenerator@@QAE_NPAVCRandomUnitGroup@@J@Z', 'bool', 'MIS-16',
+       lambda: [_def(*s) for s in DEF_SETS],
+       trig([('an escort class without roster: not available, nothing read through it', _def16(0),
+              lambda r, o: returned(r) and r['regs']['eax'] & 0xff == 0 and not low_reads(r)),
+             ('an escort without class whose country is unknown: not available, nothing read through it',
+              _def16(1, 0), lambda r, o: returned(r) and r['regs']['eax'] & 0xff == 0 and not low_reads(r))]),
+       'trigger: a class without roster or a country without entry is not available',
+       partial='AddEscorts (0x4bcd60, 0x760 bytes) and the generator (MissionGenerator.cpp:621): the same "no roster: '
+               'no name / no mission" test sits after Rand01-driven loops that copy CUnits (new, the CUnit copy '
+               'constructor, StrDup, vector growth, DeleteUnit) or after a CMissionEngine built and evolved; a fake '
+               'for that is far larger than the one test it reaches. The name side of it, GetNextAvailableName '
+               'without a roster, is the SimData case below')
+
+
+GNAN_SYM = '?GetNextAvailableName@CUsedNamesMap@@QAEPADPAVCClassRoster@@J@Z'
+
+
+def _gnan16(roster, date=19410101):
+    """the roster obj(1) or 0: appearance +0x10, disappearance +0x14, m_szDisplayName +0x18 -> obj(2)."""
+    return (regs(ecx=obj(0)), [obj(1) if roster else 0, date] + [0] * 10,
+            {obj(1) + 0x10: P(19390101) + P(19450101) + P(obj(2)), obj(2): b'Type VIIC\0'})
+
+
+acase2('CUsedNamesMap::GetNextAvailableName (MIS-16)', 'simdata', 0x1000c9c0, GNAN_SYM, 'ptr', 'MIS-16',
+       lambda pair: (name_func(pair, 0x1000c860, '?GetUnitAvailableName@CUsedNamesMap@@QAEXPAVCClassRoster@@PAD@Z'),
+                     name_static(pair, 's_szName@UnitNames', 0x100260c8, pair.func(0x1000c9c0, GNAN_SYM)),
+                     [_gnan16(1), _gnan16(1, 19380101)])[2],
+       trig([('no roster (an unknown class): no name, nothing read through it', _gnan16(0),
+              lambda r, o: returned(r) and r['regs']['eax'] == 0 and not r['calls'] and not low_reads(r))]),
+       'trigger: GetNextAvailableName answers no name without a roster',
+       own_reads=[(obj(2), obj(2) + 0x400), (obj(1) + 0x18, obj(1) + 0x1c)])
