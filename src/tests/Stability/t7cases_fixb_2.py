@@ -2324,3 +2324,54 @@ acase2('CPageBarracks::FillSecondOfficer', 'sh3exe', 0x0042aea0, FSO_SYM, 'void'
               lambda r, o: returned(r) and len(calls_to(r, 'AssignOfficer')) == 1 and
               len(calls_to(o, 'AssignOfficer')) == 2)]),
        'trigger: a refused move keeps the hurt second officer')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageSetPlayerName::ListCareers (SH3B-14)
+LCA_SYM = '?ListCareers@CPageSetPlayerName@@QAEHXZ'
+FIND_KEYS = ('imp:msvcr71.dll!_findfirst', 'imp:msvcr71.dll!_findnext')
+# _findfirst / _findnext as code: the next directory name of the table at obj(21) (0x140 bytes each, its pointer
+# at obj(20)) into fd->name (+0x14), attrib (+0) _A_SUBDIR; -1 at the table's end (an empty name)
+FIND_CODE = (b'\x8b\x4c\x24\x08\x8b\x15' + P(obj(20)) + b'\x80\x3a\x00\x74\x20\xc7\x01\x10\x00\x00\x00\x8d\x49\x14'
+             b'\x8a\x02\x88\x01\x42\x41\x84\xc0\x75\xf6\x81\x05' + P(obj(20)) + P(0x140) + b'\x33\xc0\xc3'
+             b'\x83\xc8\xff\xc3')
+
+
+def _lca(names):
+    """CPageSetPlayerName obj(0): m_list +0x120 = obj(1) (vtable obj(2): AddItem slot 39), m_names[100][0x32]
+    +0x128; no player name; the directories `names`."""
+    tab = b''.join(n + bytes(0x140 - len(n)) for n in names) + bytes(0x140)
+    ov = {obj(0) + 0x120: P(obj(1)), obj(1): P(obj(2)), obj(20): P(obj(21)), obj(21): tab, obj(7): b'C:\\u\0'}
+    ov.update(fake_vtable(obj(2), 48))
+    return (regs(ecx=obj(0)), [0] * 12, ov,
+            {'imp:filemanager.dll!?GetUserPath@@YAPADXZ': obj(7), 'imp:msvcr71.dll!_chdir': 0,
+             'imp:msvcr71.dll!_mkdir': 0, 'imp:msvcr71.dll!_strcmpi': 1, 'imp:msvcr71.dll!_getcwd': 0},
+            [(0x005f5f60, '?g_PlayerName@@3PADA', b'\0')])
+
+
+def _lca_intr(on):
+    import emucheck
+    for k in FIND_KEYS:
+        if on:
+            emucheck.INTRINSICS[k] = FIND_CODE
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+
+
+def _lca_normal(pair):
+    name_strings(pair, 0x004527f0, LCA_SYM)
+    _lca_intr(True)
+    return [_lca([b'.', b'..', b'Alpha', b'Beta']), _lca([b'n' * 48])]     # (none at all: SH3B-15's exit)
+
+
+def _lca_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _lca([b'.', b'L' * 60, b'Gamma']))
+    finally:
+        _lca_intr(False)
+    return [('a career directory with a 60-character name (m_names rows hold 0x32 bytes): skipped, Gamma listed '
+             'from its own row (1.4b: copied over the next row; %s)' % ro['outcome'],
+             returned(r) and r['regs']['eax'] == 1 and written(r, obj(0) + 0x128, 6) == b'Gamma\0')]
+
+
+acase2('CPageSetPlayerName::ListCareers', 'sh3exe', 0x004527f0, LCA_SYM, 'int', 'SH3B-14', _lca_normal, _lca_trigger,
+       'trigger: a career name that does not fit its row is skipped', pops={obj(2) + 0x800 + 16 * 39: 4})
