@@ -2484,3 +2484,22 @@ acase('CPageNetSession::HandleMessage', 'sh3exe', 0x004830a0,
       follow=[(None, GMM), (None, '?GetMultiplayerState@@YAPAUINetState@@XZ')],
       pops={obj(0x21) + 0x800 + 16 * 5: 12, obj(0x23) + 0x800 + 16 * 3: 12, obj(0x25) + 0x800 + 16 * 15: 0,
             obj(0x27) + 0x800 + 16 * 15: 4, obj(0x27) + 0x800 + 16 * 13: 8, obj(0x27) + 0x800 + 16 * 14: 0})
+
+
+# --------------------------------------------------------------------------- MIS-02: ColumnsNo 0 / fewer convoy ships than columns
+def _agu(cols, cat=1):
+    """CUnitGroup::ArrangeGroupUnits(special obj(5), convoy obj(6) (both empty), cols, 500) on obj(0): category +0x1c,
+    two units +0x28 / +0x2c (obj(2), obj(3)), the leader +0x34 obj(2) (x +8 1000.0, z +0x10 2000.0)."""
+    ov = {obj(0) + 0x1c: P(cat), obj(0) + 0x28: P(obj(1)) + P(2) + P(2) + P(obj(2)), obj(1): P(obj(2)) + P(obj(3)),
+          obj(2) + 8: struct.pack('<dd', 1000.0, 2000.0), obj(3) + 8: struct.pack('<dd', 0.0, 0.0),
+          obj(2) + 0x78: P(0), obj(3) + 0x78: P(0), obj(5): bytes(0x40), obj(6): bytes(0x40)}
+    return regs(ecx=obj(0)), [obj(5), obj(6), cols & M, 500] + [0] * 8, ov
+
+
+acase('CUnitGroup::ArrangeGroupUnits', 'simdata', 0x10018ed0,
+      '?ArrangeGroupUnits@CUnitGroup@@QAEXAAVCUnitNamesList@@0HH@Z', 'void', 'MIS-02',
+      lambda pair: (name_func(pair, 0x100186e0, '?PivotAroundLeader@CUnitGroup@@QAEXM@Z'),
+                    [_agu(c, k) for c in (1, 2, 3) for k in (1, 2)])[-1],
+      trig([('ColumnsNo 0 (category %d): laid out as one column (1.4b divided by zero)' % k, _agu(0, k),
+             lambda r, o: returned(r) and o['outcome'] != 'return') for k in (1, 2)]),
+      'trigger: a group with ColumnsNo 0 is arranged in one column', module=MOD)
