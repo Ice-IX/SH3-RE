@@ -674,3 +674,253 @@ CASES += [
                 'std::string, the socket opened; the URL download a stub)',
      'fix_spec': 'trigger: no ini leaves m_nSocket -1'},
 ]
+
+
+# =========================================================================== FileTransfer.cpp
+STRN = '?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@'
+LBOUND = ('?_Lbound@?$_Tree@V?$_Tmap_traits@V' + STRN + 'PAVCFileEntry@@U?$less@V' + STRN + '@2@V?$allocator@U?$pair@$$CBV'
+          + STRN + 'PAVCFileEntry@@@std@@@2@$0A@@std@@@std@@IBEPAU_Node@?$_Tree_nod@V?$_Tmap_traits@V' + STRN
+          + 'PAVCFileEntry@@U?$less@V' + STRN + '@2@V?$allocator@U?$pair@$$CBV' + STRN
+          + 'PAVCFileEntry@@@std@@@2@$0A@@std@@@2@ABV' + STRN[:-6] + '@2@@Z')
+
+
+def _ft_setup(pair):
+    """The original's map lookup (0x100033a0, unnamed) under our _Lbound's name; the msvcp71 string imports."""
+    _msvcp()
+    import emucheck
+    for n, pop in (('??0' + STRN + 'QAE@PBD@Z', 4), ('??1' + STRN + 'QAE@XZ', 0), (LESS[len('imp:msvcp71.dll!'):], 0)):
+        emucheck.IMPORT_POP.setdefault('msvcp71.dll!' + n, pop)
+    pair.orig.identity(0x100033a0)
+    pair.orig._ident[0x100033a0] = frozenset([LBOUND])
+
+
+def _files(slot_vals):
+    """CGSDownload's m_Files (this +0x10: +0x14 the head node obj(0)+0x200): one node obj(5) (key +0xC, the
+    CFileEntry* +0x28 = obj(6): a vector, +4 first obj(7), +8 last); the cases' rets: _Lbound answers obj(5), the
+    key compare (operator<) 0: found."""
+    this = obj(0)
+    first = obj(7)
+    vals = b''.join(P(v) for v in slot_vals)
+    ov = {this: bytes(0x14) + P(this + 0x200) + bytes(0x2e8), obj(5): bytes(0x28) + P(obj(6)) + bytes(8),
+          obj(6): P(0) + P(first) + P(first + 4 * len(slot_vals)) + P(first + 4 * len(slot_vals)),
+          first: vals + P(1) * 8, obj(1): b'Data/Cfg/themap.map\0'}
+    return this, ov
+
+
+LESS = 'imp:msvcp71.dll!??$?MDU?$char_traits@D@std@@V?$allocator@D@1@@std@@YA_NABV' + STRN[:-6] + '@0@0@Z'
+
+
+SIDNET_SET = 'imp:messagenet.dll!??4SIDNet@MsgNet@@QAEAAU01@ABU01@@Z'
+
+
+def _sidnet_copy(on):
+    """The original's OnFile calls MessageNet's SIDNet::operator= (msg->m_Owner = m_ID); ours copies the 3 bytes
+    inline (a codegen-only difference): while OnFile's checks run, the import is an unrecorded intrinsic doing that
+    copy (id word and machine byte; returns this, ret 4).  Set by the case's off, cleared after
+    its trigger."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[SIDNET_SET] = bytes.fromhex('8B442404' '668B10' '668911' '8A5002' '885102' '8BC1' 'C20400')
+        emucheck.SILENT.add(SIDNET_SET)
+    else:
+        emucheck.INTRINSICS.pop(SIDNET_SET, None)
+        emucheck.SILENT.discard(SIDNET_SET)
+
+
+def _setstatus(slot, nslots=2):
+    this, ov = _files([1] * nslots)
+    rets = {LBOUND: obj(5), LESS: 0}
+    return regs(ecx=this), args(obj(1), slot, 3), ov, rets
+
+
+def _onfile(slot, nslots=2, per_player=1):
+    """OnFile(msg): msg (as the original addresses it) obj(2): m_Owner +0x34, m_Name +0x38, the sender's slot
+    (m_ID.machine) +0x26, m_bPerPlayer +0x29."""
+    this, ov = _files([1] * nslots)
+    rets = {LBOUND: obj(5), LESS: 0}
+    m = bytearray(0x100)
+    m[0x26] = slot
+    m[0x29] = per_player
+    m[0x38:0x38 + 20] = b'Data/Cfg/themap.map\0'
+    ov[obj(2)] = bytes(m)
+    return regs(ecx=this), args(obj(2)), ov, rets
+
+
+def _ft_trigger(mk, what, ret=None):
+    def run(pair, f):
+        rg, a, ov, rets = mk(5)
+        return with_rets(rets, lambda: a_trigger([
+            (what, rg, a, ov, lambda rn, ro: returned(rn) and no_writes(rn, obj(7), obj(7) + 0x40) and
+             (ret is None or rn['regs']['eax'] & 0xffff == ret))])(pair, f))
+    return run
+
+
+CASES += [
+    {'name': 'CGSDownload::SetStatus', 'image': 'multiplayer', 'ova': 0x10004100, 'sym': '?SetStatus@CGSDownload@@QAEXPADHH@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['MP-111'], 'entry': 'MP-111',
+     'own_reads': [(obj(6) + 8, obj(6) + 12)],   # (the fix's size test: the vector's end)
+     'off': lambda pair: _ft_setup(pair) or [_setstatus(0), _setstatus(1)],
+     'trigger': _ft_trigger(_setstatus, 'slot 5 of a 2-slot file entry: nothing written (1.4b writes past the vector)'),
+     'fix_spec': 'trigger: a slot past the entry\'s vector is ignored'},
+    {'name': 'CGSDownload::OnFile', 'image': 'multiplayer', 'ova': 0x10004190, 'sym': '?OnFile@CGSDownload@@QAEFPAVCFileMessage@@@Z',
+     'ret': 'short', 'switches': [], 'fixes': ['MP-111'], 'entry': 'MP-111',
+     'own_reads': [(0x1004e210, 0x1004e214),     # (the original's IAT slot of SIDNet::operator=: see _sidnet_copy)
+                   (obj(6) + 8, obj(6) + 12)],   # (the fix's size test: the vector's end)
+     'off': lambda pair: _ft_setup(pair) or _sidnet_copy(True) or [_onfile(0), _onfile(1), _onfile(1, 2, 0)],
+     'trigger': lambda pair, f: (_ft_trigger(_onfile, 'a file announced by slot 5 of a 2-slot entry: 3, nothing written '
+                                             '(1.4b reads and writes past the vector)', 3)(pair, f), _sidnet_copy(False))[0],
+     'fix_spec': 'trigger: a sender slot past the entry\'s vector answers 3'},
+]
+
+
+# CFileMessage::OnSend / OnReceive: the owner found through the default ID manager
+IDMAN = 'imp:messagenet.dll!?GetDefaultIDManager@MsgNet@@YAPAV?$TIDManager@VIBaseObject@MsgNet@@@1@XZ'
+ISNIL = 'imp:messagenet.dll!?IsNil@SIDNet@MsgNet@@QAE_NXZ'
+MAN, MANVT, OWN, OWNVT = obj(4), obj(7), obj(5), obj(8)
+FM_POPS = {MANVT + 0x800 + 16 * 21: 4, MANVT + 0x800 + 16 * 5: 4, MANVT + 0x800 + 16 * 19: 8,
+           OWNVT + 0x800 + 16 * 1: 0}
+
+
+def _filemsg_calls(on):
+    """While OnReceive's checks run: SIDNet::operator= as _sidnet_copy; the original imports SIDNet::IsNil, ours
+    inlines the header's body (id == 0xFFFF || machine == 0xFF): an unrecorded intrinsic of that body; our
+    FileNameIsTransferred (MP-108's list of the two exchanged files) is not compared, like the Stab helpers."""
+    import re
+    import emucheck
+    _sidnet_copy(on)
+    if on:
+        emucheck.INTRINSICS[ISNIL] = bytes.fromhex('33C0' '668339FF' '7406' '807902FF' '7502' 'B001' 'C3')
+        emucheck.SILENT.add(ISNIL)
+        _filemsg_calls.saved = emucheck.STAB_CALLS
+        emucheck.STAB_CALLS = re.compile(emucheck.STAB_CALLS.pattern + '|FileNameIsTransferred')
+    else:
+        emucheck.INTRINSICS.pop(ISNIL, None)
+        emucheck.SILENT.discard(ISNIL)
+        emucheck.STAB_CALLS = getattr(_filemsg_calls, 'saved', emucheck.STAB_CALLS)
+
+
+def _filemsg(name, owner_type=None, isnil=0):
+    """CFileMessage: m_Flags +0x1C, m_ID +0x20, m_nStatus +0x24, m_bPerPlayer +0x25, m_Owner +0x30, m_Name +0x34,
+    m_Path +0x134, m_nSent +0x638, the sender m_From.machine +0xC; GetDefaultIDManager answers MAN (vtable MANVT:
+    slot 21 FindObject answers the owner's IBaseObject OWN + 4 or NULL, slot 5 SetCrtWorld, slot 19 RegisterObject);
+    the owner's vtable OWNVT (slot 1 GetObjectType answers owner_type); isnil: m_ID is nil (the first packet)."""
+    import emucheck
+    emucheck.IMPORT_POP.setdefault('messagenet.dll!?IsNil@SIDNet@MsgNet@@QAE_NXZ', 0)
+    emucheck.IMPORT_POP.setdefault('messagenet.dll!?GetDefaultIDManager@MsgNet@@YAPAV?$TIDManager@VIBaseObject@MsgNet@@@1@XZ', 0)
+    for n, pop in (('filemanager.dll!?GetUserPath@@YAPADXZ', 0), ('filemanager.dll!?RemoveFile@@YA_NPAD@Z', 0)):
+        emucheck.IMPORT_POP.setdefault(n, pop)
+    this = obj(0)
+    m = bytearray(0x700)
+    m[0xc] = 1
+    m[0x20:0x24] = b'\xff\xff\xff\x00' if isnil else b'\x07\x00\x01\x00'
+    m[0x24] = 2
+    m[0x30:0x34] = b'\x09\x00\x00\x00'
+    m[0x34:0x34 + len(name) + 1] = name + b'\0'
+    ov = {this: bytes(m), OWN: P(0) + P(OWNVT) + bytes(0x80), obj(9): b'C:/Users/me/Documents/SH3\0'}
+    ov.update(fake_vtable(MANVT))
+    ov.update(fake_vtable(OWNVT))
+    rets = {IDMAN: MAN, slot(MANVT, 21): OWN + 4 if owner_type is not None else 0, slot(MANVT, 5): 0,
+            slot(MANVT, 19): 0x00010022, 'imp:filemanager.dll!?GetUserPath@@YAPADXZ': obj(9),
+            'imp:filemanager.dll!?RemoveFile@@YA_NPAD@Z': 1}
+    if owner_type is not None:
+        rets[slot(OWNVT, 1)] = owner_type
+    ov[MAN] = P(MANVT)
+    return regs(ecx=this), args(obj(6)), ov, rets
+
+
+def _called(r, part):
+    return [c for c in r['calls'] if any(part in n for n in c['callee'])]
+
+
+def _fm_trigger(kind):
+    def run(pair, f):
+        out = []
+        tests = [('the message\'s owner ID names an object of another type (0x1F5): it is not used as the download '
+                  'manager, no SetStatus (1.4b casts it and calls SetStatus on it)', b'Data/Cfg/themap.map', 0x1f5, 0,
+                  lambda rn: not _called(rn, 'SetStatus@CGSDownload'))]
+        if kind == 'receive':
+            for nm, what in ((b'../../sh3.exe', 'a name leaving the user folder (../../sh3.exe)'),
+                             (b'C:/Windows/win.ini', 'an absolute name (C:/Windows/win.ini)'),
+                             (b'Data/Cfg/Main.cfg', 'a name the game never transfers (Data/Cfg/Main.cfg)')):
+                tests.append(('the first packet of a file named %s: ignored (true), nothing registered, no file removed '
+                              '(1.4b deletes and then writes that path)' % what, nm, None, 1,
+                              lambda rn: not _called(rn, 'RemoveFile') and not _called(rn, slot(MANVT, 19))))
+        for what, nm, ot, isnil, ok in tests:
+            rg, a, ov, rets = _filemsg(nm, ot, isnil)
+            out += with_rets(rets, lambda: a_trigger([
+                (what, rg, a, ov, lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 1 and ok(rn))])(pair, f))
+        return out
+    return run
+
+
+def _fm_on(pair, f):
+    rg, a, ov, rets = _filemsg(b'Data/Cfg/themap.map', 0x1f6, 0)
+    rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    return [('the owner is the download manager (type 0x1F6): SetStatus is called on it (as 1.4b; the type test\'s '
+             'extra GetObjectType call keeps this input out of the normal ones)',
+             returned(rn) and len(_called(rn, 'SetStatus@CGSDownload')) == 1)]
+
+
+CASES += [
+    {'name': 'CFileMessage::OnSend', 'image': 'multiplayer', 'ova': 0x10004720,
+     'sym': '?OnSend@CFileMessage@@UAE_NPAVIMessenger@MsgNet@@@Z', 'ret': 'bool', 'switches': [], 'fixes': ['MP-112'],
+     'entry': 'MP-112', 'pops': FM_POPS,
+     'off': lambda: [_filemsg(b'Data/Cfg/themap.map'), _filemsg(b'Data/Cfg/themap.map', 0x1f6)],
+     'normal': lambda: [_filemsg(b'Data/Cfg/themap.map')], 'on': _fm_on, 'trigger': _fm_trigger('send'),
+     'fix_spec': 'trigger: an owner of another type is not used; on: the download manager is'},
+    {'name': 'CFileMessage::OnReceive', 'image': 'multiplayer', 'ova': 0x10004780,
+     'sym': '?OnReceive@CFileMessage@@UAE_NPAVIMessenger@MsgNet@@@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['MP-112', 'MP-108'], 'entry': 'MP-108', 'pops': FM_POPS,
+     'follow': [(None, '?FileNameIsTransferred@@YA_NPBD@Z'), (None, '?StabIEq@@YAHPBD0@Z')],
+     'own_reads': [(obj(0) + 0x34, obj(0) + 0x134),     # (MP-108's test of the name)
+                   (0x1004e210, 0x1004e214), (0x1004e22c, 0x1004e230)],    # (the IAT slots: _filemsg_calls)
+     'off': lambda: _filemsg_calls(True) or [_filemsg(b'Data/Cfg/themap.map'), _filemsg(b'Data/Cfg/themap.map', 0x1f6),
+                                          _filemsg(b'Data/Cfg/PlayerSettings.cfg', None, 1),
+                                          _filemsg(b'Data/Cfg/themap.map', None, 1)],
+     'normal': lambda: [_filemsg(b'Data/Cfg/themap.map'), _filemsg(b'Data/Cfg/PlayerSettings.cfg', None, 1),
+                        _filemsg(b'Data/Cfg/themap.map', None, 1)],
+     'on': _fm_on,
+     'trigger': lambda pair, f: (_fm_trigger('receive')(pair, f), _filemsg_calls(False))[0],
+     'fix_spec': 'trigger: an owner of another type is not used (MP-112), a peer\'s unsafe or unexpected file name is '
+                 'ignored (MP-108); on: the download manager is'},
+]
+
+
+# CFileMessage::Serialize: a received chunk
+WRITEBIN = 'imp:filemanager.dll!?WriteBinaryFile@@YA_NPAD0H_N@Z'
+
+
+def _fmser(n, have=None):
+    """CFileMessage::Serialize(stream) reading phase 2: the stream (STREAM, data at obj(3)) holds the status byte 2,
+    the 16-bit length n (big-endian) and `have` bytes (default n); WriteBinaryFile a stub."""
+    import emucheck
+    emucheck.IMPORT_POP.setdefault('filemanager.dll!?WriteBinaryFile@@YA_NPAD0H_N@Z', 0)
+    have = n if have is None else have
+    this = obj(0)
+    m = bytearray(0x700)
+    m[0x24] = 2
+    m[0x134:0x134 + 12] = b'Data/x.map\0\0'
+    ov = {this: bytes(m)}
+    ov.update(_stream(b'\x02' + struct.pack('>H', n) + bytes((i * 7) & 0xff for i in range(have))))
+    return regs(ecx=this), args(STREAM), ov, {WRITEBIN: 1}
+
+
+def _fmser_trigger(pair, f):
+    out = []
+    for n, have, what in ((0x800, 0x800, 'a 2048-byte chunk (more than buf[0x400])'),
+                          (0x100, 0x10, 'a 256-byte length with 16 bytes left in the packet')):
+        rg, a, ov, rets = _fmser(n, have)
+        out += with_rets(rets, lambda: a_trigger([
+            ('%s: nothing read into buf or appended to the file (1.4b reads it over its stack frame / appends what '
+             'the buffer held)' % what, rg, a, ov,
+             lambda rn, ro: returned(rn) and not _called(rn, 'WriteBinaryFile'))])(pair, f))
+    return out
+
+
+CASES += [
+    {'name': 'CFileMessage::Serialize', 'image': 'multiplayer', 'ova': 0x10003f50,
+     'sym': '?Serialize@CFileMessage@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-110'],
+     'entry': 'MP-110', 'follow': MPSTREAM_READ, 'own_reads': [(STREAM + 8, STREAM + 0x10)],  # (the fix's size test)
+     'off': lambda: [_fmser(0x10), _fmser(0x400), _fmser(0)], 'trigger': _fmser_trigger,
+     'fix_spec': 'trigger: a chunk longer than buf or than the rest of the packet is neither read nor written'},
+]
