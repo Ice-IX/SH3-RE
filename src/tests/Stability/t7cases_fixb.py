@@ -2551,3 +2551,68 @@ CASES.append({'name': 'CMissionEngine::EvolveObjects', 'image': 'missionengine',
               'spec': 'a unit removed by its own evolve step does not make the loop skip the next unit (the units '
                       'loop; the groups / random groups loops and DoInitialEvolve use the same step-back macro) '
                       '(GAMEPLAY_FIXES.md FixTrafficSkipAfterRemoval)'})
+
+
+# --------------------------------------------------------------------------- SH3Controllers: Flag::Action (FixAllFlagModels, COL-75)
+FLAG_GEOM = (0x1001f3bc, '?g_pFlagGeom@@3PAUsGeometry@@A')
+FLAG_FRAME = (0x1001f120, '?g_nFlagFrame@@3IA')
+FLAG_LINK = 'Link@sAutoList'
+
+
+def _flag(root_b, listed, frame):
+    """The flag controller obj(0) (next +4 0, pprev +8 = &obj->controllers, target +0x2c obj(1), m_pSea +0x40 0); the
+    object obj(1): geometry +0x28 = obj(2) (its draw list +0xa0 built) over the root obj(3 + root_b) (source +0x98);
+    g_pFlagGeom = the root obj(3) (A) with next +4 = obj(4) (B) when `listed`; the roots' vtable obj(5) (Action
+    slot 9, UpdateDrawList slot 12), verticesChanged +0xa4 0; g_nFlagFrame `frame` (the current frame is the
+    import's value)."""
+    ov = {obj(0) + 4: P(0) + P(obj(1) + 0x24), obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: P(0),
+          obj(1) + 0x28: P(obj(2)), obj(1) + 0xa0: P(0), obj(2) + 0x98: P(obj(3 + root_b)), obj(2) + 0xa0: P(1),
+          obj(3): P(obj(5)) + P(obj(4) if listed else 0), obj(3) + 0x98: P(0), obj(3) + 0xa4: b'\x00',
+          obj(4): P(obj(5)) + P(0), obj(4) + 0x98: P(0), obj(4) + 0xa4: b'\x00'}
+    ov.update(fake_vtable(obj(5), 16))
+    data = [(FLAG_GEOM[0], FLAG_GEOM[1], P(obj(3))), (FLAG_FRAME[0], FLAG_FRAME[1], P(frame))]
+    return regs(ecx=obj(0)), [f32_(0.05)] + [0] * 11, ov, {}, data
+
+
+FLAG_SETS = [(b, l, fr) for b in (0, 1) for l in (0, 1) for fr in (0x7fff1234, 0)]
+
+
+def _flag_names(pair):
+    for va, sym in (FLAG_GEOM, FLAG_FRAME):     # (the original's globals are unnamed: compared by our names)
+        name_func(pair, va, sym)
+
+
+def _flag_off(pair):
+    _flag_names(pair)
+    return [_flag(*s) for s in FLAG_SETS]
+
+
+def _flag_on(pair, f):
+    out = []
+    _flag_names(pair)
+    for b, listed, what, want_link in ((1, 0, 'a flag over a second model B (only A registered)', True),
+                                       (1, 1, 'B already registered after A', False),
+                                       (0, 0, 'a flag over the registered model A', False)):
+        rg, args, ov, rets, data = _flag(b, listed, 0x7fff1234)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixAllFlagModels'], True)
+        finally:
+            pair.data = []
+        links = [c.get('ecx') for c in r['calls'] if any(FLAG_LINK in x for x in c['callee'])]
+        acts = [c for c in r['calls'] if slot(obj(5), 9) in c['callee']]
+        out.append(('%s: its root %s registered in g_pFlagGeom (Link %s), every registered root stepped (%d Action '
+                    'calls; 1.4b: only the first root)' % (what, 'is' if want_link else 'is not again', links, len(acts)),
+                    returned(r) and (links == [obj(4)] if want_link else not links) and
+                    len(acts) == (2 if listed else 1)))
+    return out
+
+
+# (our COL-75 category A part tests g_pFlagGeom before the frame: a read by our side only)
+_flag_wrap, _flag_own = own_global_reads([FLAG_GEOM[1]], [(FLAG_GEOM[0], FLAG_GEOM[0] + 4)])
+CASES.append({'name': 'Flag::Action', 'image': 'sh3controllers', 'ova': 0x10007a60,
+              'sym': '?Action@Flag@@UAEXM@Z', 'ret': 'void', 'switches': ['FixAllFlagModels'],
+              'entry': 'COL-75', 'off': _flag_wrap(_flag_off), 'on': _flag_on, 'own_reads': _flag_own,
+              'pops': {obj(5) + 0x800 + 16 * 9: 4, obj(5) + 0x800 + 16 * 12: 12},
+              'spec': "every flag's root geometry is registered and stepped once per frame, not only the first "
+                      'model (GAMEPLAY_FIXES.md FixAllFlagModels)'})
