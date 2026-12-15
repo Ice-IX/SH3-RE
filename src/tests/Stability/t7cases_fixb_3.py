@@ -579,3 +579,57 @@ acase('SdMusic::StartLoad + ~SdMusic (A2-CPK-07)', 'sh3sound', 0x10004540, '?Sta
       'Enabled=1: the music object keeps its loader thread\'s handle and the destructor does not wait for a loader '
       'that does not exist or has ended', module=MOD,
       own_reads=[(obj(0) + 0x58, obj(0) + 0x5c), (obj(1) + 0x44, obj(1) + 0x48)])     # (KRN-45's state checks)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::SetCrewConfig (GB-08)
+G_CAMPAIGN = (0x005f603c, '?g_CampaignMode@@3HA')
+G_CREWIDX = (0x00541c60, '?g_crewConfigIdx@@3HA')
+
+
+def _scc(mode, n=2):
+    return regs(ecx=obj(0)), [n] + [0] * 11, {}, {}, [G_CAMPAIGN + (P(mode & M),), G_CREWIDX + (P(7),)]
+
+
+def _scc_on(pair, f):
+    out = []
+    for mode in (4, -1):
+        ro, r = run2(pair, f, _scc(mode))
+        out.append(('g_CampaignMode %d (outside 0..3; 1.4b: %s, %d calls with an uninitialised path): nothing loaded, '
+                    'the index kept' % (mode, ro['outcome'], len(ro['calls'])), returned(r) and not r['calls'] and
+                    not written(r, pair.new.by_name[G_CREWIDX[1]], 4)))
+    return out
+
+
+acase('CGameInfo::SetCrewConfig (GB-08)', 'sh3exe', 0x004f8af0, '?SetCrewConfig@CGameInfo@@QAEXH@Z', 'void', 'GB-08',
+      lambda pair: (name_func(pair, 0x004ef450, '?LoadCrewConfig@CGameInfo@@QAEXXZ'),
+                    [_scc(m, n) for m in range(4) for n in (0, 3)])[1], _scc_on,
+      'Enabled=1: a campaign mode outside 0..3 loads no crew configuration', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUZO::ResetAlpha (GB-17)
+def _uzo_names(pair):
+    name_func(pair, 0x004ae0c0, '?ResetAlpha@CPeriscopePage@@UAEXXZ')
+    name_func(pair, 0x004b4110, '?GetSelectionB@CSubTargeting@@QAEPAXXZ')
+    name_func(pair, 0x0050ed08, '?Sweep@FullHSweep@utl@@SAPAUsRuntimeInstance@@PAUsObject@@PAUsVirtual@@IH@Z')
+
+
+def _uzo(sw, sel=True, data=True):
+    """this obj(0) (m_wetness +0x128); g_pSubWeapon obj(1) or NULL; GetSelectionB answers obj(2) (vtable obj(4):
+    GetData slot 16 = obj(5)) or 0; g_pGame obj(3) (m_sim +0xd8 -> obj(6), m_player +0x7f8)"""
+    ov = {obj(0) + 0x128: P(0x1111), obj(2): P(obj(4)), obj(3) + 0xd8: P(obj(6)), obj(6) + 0x7f8: P(obj(7))}
+    ov.update(fake_vtable(obj(4), 20))
+    return (regs(ecx=obj(0)), [0] * 12, ov,
+            {'?GetSelectionB@CSubTargeting@@QAEPAXXZ': obj(2) if sel else 0, slot(obj(4), 16): obj(5) if data else 0},
+            [SUBWEAPON + (P(obj(1) if sw else 0),), G_PGAME + (P(obj(3)),)])
+
+
+# (finding, reported: our CPageUZO::ResetAlpha does not call Kernel's sVirtual ctor / dtor for the stack
+# CMessageFinder, 1.4b does (vtable stores only); kept out of the trace here)
+SVIRT = {'imp:Kernel.dll!??0sVirtual@@QAE@XZ': b'\x8b\xc1\xc3', 'imp:Kernel.dll!??1sVirtual@@UAE@XZ': b'\xc3'}
+acase('CPageUZO::ResetAlpha (GB-17)', 'sh3exe', 0x004755f0, '?ResetAlpha@CPageUZO@@UAEXXZ', 'void', 'GB-17',
+      lambda pair: (_uzo_names(pair), _silent(SVIRT, True), [_uzo(1), _uzo(1, False), _uzo(1, True, False)])[2],
+      lambda pair, f: (_silent(SVIRT, False), [])[1] + trig([('no sub weapon (g_pSubWeapon NULL; 1.4b calls GetSelectionB on NULL): no wetness, the page set up',
+             _uzo(0), lambda r, o: returned(r) and wint(r, obj(0) + 0x128) == 0 and
+             not calls_to(r, 'GetSelectionB') and calls_to(r, 'Sweep@FullHSweep'))])(pair, f),
+      'Enabled=1: the UZO page opens without a weapons controller', module=MOD,
+      own_reads=[(0x0051d540, 0x0051d548)])     # (1.4b's IAT slots of the sVirtual ctor / dtor: the finding above)
