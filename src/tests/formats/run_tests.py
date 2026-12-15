@@ -13,6 +13,8 @@ The programs (PROGRAMS below):
                record 1 included) and NavalAcademy.log through gameinfo.cpp's writers and readers and FileManager's
                real CIniFile
   fmt_colmsg   SH3Collisions.act's 8 damage messages (DamageMessages.cpp), the same round trip
+  fmt_mission  SimData.dll's mission files (.mis: campaign layers, single / multiplayer missions, patrol patterns):
+               CMission::Deserialize -> Serialize -> Deserialize -> Serialize on every shipped .mis, byte-identical
   fmt_misnet   sh3.exe's 15 mission messages (MisNet.cpp; four of them are the instant save's), the same round trip
   fmt_msgstream  the message stream (MessageNet CNetStream: the body of every .sav / .isf chunk and network packet) and
                SH3Sim.act's 21 network messages (SimMessages.cpp): read -> write -> read -> write, byte-identical;
@@ -64,6 +66,12 @@ PROGRAMS = {
                     'MessageNet\\DefaultIDManager.cpp', 'SH3Collisions\\DamageMessages.cpp',
                     'SH3Collisions\\DamageEffects.cpp'],
                    'test_fmt_colmsg.cpp', dict(ENG), ['SH3Collisions', 'MessageNet', 'Utils']),
+    'fmt_mission': (['SimData\\' + t for t in ('SimData.cpp', 'Mission.cpp', 'MissionObjects.cpp', 'Units.cpp',
+                                                    'UnitNames.cpp', 'Sides.cpp', 'Platforms.cpp', 'RandomUnits.cpp',
+                                                    'Equipment.cpp', 'OrdnanceUnit.cpp', 'UnitsRoster.cpp')] +
+                    ['FileManager\\IniFile.cpp', 'FileManager\\CfgCrypt.cpp', 'MessageNet\\IDManager.cpp',
+                     'MessageNet\\DefaultIDManager.cpp'],
+                    'test_fmt_mission.cpp', dict(ENG), ['SimData', '..\\..\\lib\\include']),
     'fmt_misnet': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
                     'MessageNet\\DefaultIDManager.cpp', 'Mission\\MisNet.cpp',
                     'SH3\\Pages\\PageBarracks.cpp', 'SH3\\Pages\\PageTorpedo.cpp', 'Mission\\MisContacts.cpp',
