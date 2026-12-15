@@ -3167,3 +3167,73 @@ CASES.append({'name': 'CPSnd_SpeechName', 'image': 'sh3sound', 'ova': None, 'sym
               'ret': 'ptr', 'switches': ['FixSpeechVoicePrefix'], 'entry': 'KRN-61', 'on': _speech_on,
               'spec': "Stiebler's speech substitutions also match a crew voice folder of two or three digits "
                       '(GAMEPLAY_FIXES.md FixSpeechVoicePrefix)'})
+
+
+# --------------------------------------------------------------------------- SH3Sim: obj_Hydro::Init (FixSinglePointBuoyancy, SIM-14)
+HY_NAMES = ((0x10031270, '?Init@CSimUnit@@UAEHXZ'), (0x10004420, '?Find@SSimFound@@QAEXPAUsRefTarget@@@Z'),
+            (0x100304f0, '?SetState@CSimUnitBase@@UAEXPAMAAUSSimMat3@@_N2@Z'),
+            (0x100312f0, '?SetBox@CSimUnit@@QAEXPAM@Z'),
+            (0x10002610, '?HydroFind@@YAPAUsRuntimeInstance@@PAUsObject@@I@Z'),
+            (0x10002120, '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z'))
+HY_DRAUGHT0 = 0x1cc      # m_Points[0].m_fDraught (m_vPos +0x1d0, m_fShare +0x1dc)
+
+
+def _hy_names(pair):
+    for va, sym in HY_NAMES:
+        name_func(pair, va, sym)
+
+
+def _hydro(npts, draught1, gch=2.0):
+    """obj_Hydro obj(0) (vtable obj(9)): target +0x2c obj(1) (geometry +0x28 obj(2): bbox -5..5 x -1..3 x -40..40),
+    the game record +0x130 obj(3), +0x48 obj(4) (no value sources); m_fGCHeight +0x180, m_fFrRatio, the surfaced /
+    submerged coefficients (draught m_Coef[1] +0x1ac = draught1), m_nPoints +0x294; CSimUnit::Init answers 0, the
+    flooding parts' value sources none (HydroFind, run for real, finds none)."""
+    this = bytearray(0x2c0)
+    this[0:4] = P(obj(9))
+    this[0x2c:0x30] = P(obj(1))
+    this[0x48:0x4c] = P(obj(4))
+    this[0x130:0x134] = P(obj(3))
+    this[0x180:0x184] = struct.pack('<f', gch)
+    this[0x18c:0x190] = struct.pack('<f', 0.5)          # (m_fFrRatio region; read as a float only)
+    this[0x194:0x198] = struct.pack('<f', 1000.0)       # m_Coef[0].m_fDisplacement
+    this[0x198:0x19c] = struct.pack('<f', 4.0)          # m_Coef[0].m_fDraught
+    this[0x1ac:0x1b0] = struct.pack('<f', draught1)     # m_Coef[1].m_fDraught
+    this[0x294:0x298] = P(npts)
+    ov = {obj(0): bytes(this), obj(1): bytes(0x28) + P(obj(2)) + bytes(0xd4), obj(1) + 0x38: struct.pack('<12f', 1, 0, 0, 0, 1, 0, 0, 0, 1,
+                                                                                         0, 0, 0),
+          obj(2) + 0x70: struct.pack('<6f', -5, -1, -40, 5, 3, 40), obj(3): bytes(0x100), obj(4): bytes(0x100)}
+    ov.update(fake_vtable(obj(9), 40))
+    return regs(ecx=obj(0)), [0] * 12, ov, {'?Init@CSimUnit@@UAEHXZ': 0}
+
+
+HY_SETS = [(1, 8.0), (1, 12.0), (1, 0.0), (2, 8.0), (4, 10.0), (3, 6.0)]
+
+
+def _hy_off(pair):
+    _hy_names(pair)
+    return [_hydro(*s) for s in HY_SETS]
+
+
+def _hy_on(pair, f):
+    out = []
+    _hy_names(pair)
+    for draught in (8.0, 12.0):
+        rg, args, ov, rets = _hydro(1, draught)
+        emucheck_ret(rets)
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixSinglePointBuoyancy'], True)
+        finally:
+            emucheck_ret({k: None for k in rets})
+        d = wfloat(r, obj(0) + HY_DRAUGHT0)
+        out.append(('one hydro point, submerged draught %g: the point\'s draught = %s (the n > 1 branch\'s value; '
+                    '1.4b leaves the memset 0)' % (draught, d), returned(r) and d == draught))
+    return out
+
+
+CASES.append({'name': 'obj_Hydro::Init', 'image': 'sh3sim', 'ova': 0x100051e0, 'sym': '?Init@obj_Hydro@@UAEHXZ',
+              'ret': 'int', 'switches': ['FixSinglePointBuoyancy'], 'entry': 'SIM-14', 'off': _hy_off, 'on': _hy_on,
+              'pops': {obj(9) + 0x800 + 16 * 36: 4},
+              'follow': [(0x10002610, '?HydroFind@@YAPAUsRuntimeInstance@@PAUsObject@@I@Z')],
+              'own_reads': [(obj(4) + 0x20, obj(4) + 0x24)],      # (the original inlines HydroFind's first look)
+              'spec': "a unit with one hydro point gets that point's submerged draught, so its buoyancy blends "
+                      'between the surfaced and the submerged draught (GAMEPLAY_FIXES.md FixSinglePointBuoyancy)'})
