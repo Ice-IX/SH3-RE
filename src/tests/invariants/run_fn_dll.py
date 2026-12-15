@@ -138,7 +138,8 @@ KERNEL_INLINES = ['??0Transform3D@@QAE@_N@Z', '?Get@sAutoPointer@@QAEPAUsRefTarg
 # MessageNet's likewise (MsgNet::SIDNet's constructor: the invalid id 0xffff / 0xff)
 MESSAGENET_INLINES = ['??0SIDNet@MsgNet@@QAE@XZ']
 # (and the import Transform3D's constructor calls: our inlined body reads its slot, the original's runs the call above)
-INLINE_CALLEES = ['?Init@Transform3D@@QAEX_N0@Z']
+INLINE_CALLEES = ['?Init@Transform3D@@QAEX_N0@Z',
+                  '??0sAutoPointer@@QAE@XZ']   # (the constructor of a member of ours only: a case's intrinsic)
 
 
 def _leaf_code(pe, va):
@@ -186,11 +187,12 @@ def _relayout(pair, layout):
 
     def run_new(f, regs, args, overlays=None, *a, **kw):
         ov = dict(overlays or {})
-        blob = ov.pop(base, b'')
-        mine = bytearray(size)
-        for o, n, k in ranges:
-            mine[n:n + k] = blob[o:o + k].ljust(k, b'\0')
-        ov[base] = bytes(mine)
+        if base in ov:      # (no object bytes at base: the same generated memory, the members in place)
+            blob = ov.pop(base)
+            mine = bytearray(size)
+            for o, n, k in ranges:
+                mine[n:n + k] = blob[o:o + k].ljust(k, b'\0')
+            ov[base] = bytes(mine)
         r = run(f, regs, args, ov, *a, **kw)
         r['writes'] = {to_orig(x): y for x, y in r['writes'].items()}
         r['reads'] = {(to_orig(x[0]),) + tuple(x[1:]): y for x, y in r['reads'].items()}
