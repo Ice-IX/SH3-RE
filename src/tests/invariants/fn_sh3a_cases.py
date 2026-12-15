@@ -339,7 +339,12 @@ CASES = [
      #  vtable slots (indirect:0x8) write through random heap pointers that differ by the sides' stub sequences)
      'skip_inputs': [5]},
     {'id': 'sh3!CGameSim::CreateUnitObject', 'sym': '?CreateUnitObject@CGameSim@@UAEPAUsObject@@PAVCUnit@@PAD@Z'},
-    {'id': 'sh3!CGameSim::DrawMuseum', 'sym': '?DrawMuseum@CGameSim@@QAEXXZ', 'names': [(0x51760c, '_atexit')]},
+    {'id': 'sh3!CGameSim::DrawMuseum', 'sym': '?DrawMuseum@CGameSim@@QAEXXZ', 'names': [(0x51760c, '_atexit'), (0x51ccd0, 'DrawMuseum dtor 1', 0x53e050), (0x51ccc0, 'DrawMuseum dtor 2', 0x53e040)],
+     # (m_loader's world (this+0xc4, +0x2240): its slots 11 (one argument) and 12 (three) pop their arguments)
+     'gen': 'gen_chain', 'this_bytes': [(0xc4, P(obj(2)).hex())], 'fixed': [(obj(2) + 0x2240, P(obj(3)))],
+     'vobjects': [(3, {11: 4, 12: 12})], 'code_pops': vpops(3, {11: 4, 12: 12}),
+     # (input 4: both sides end up executing at address 0, a random method of another fake object with unknown pops)
+     'skip_inputs': [4]},
     {'id': 'sh3!CGameSim::LoadMuseumScene', 'sym': '?LoadMuseumScene@CGameSim@@QAEXXZ'},
     {'id': 'sh3!CGameSim::LoadScene', 'sym': '?LoadScene@CGameSim@@QAEXXZ',
      # CP_SCENE_LOAD: cp::hooks::SceneLoad resets the community patches' own per-scene state (g_cps, CP_SHARED),
@@ -618,7 +623,13 @@ CASES = [
     {'id': 'sh3!CPageCareerMenu::Action', 'sym': '?Action@CPageCareerMenu@@UAEXM@Z'},
     {'id': 'sh3!CPageCareerMenu::Message', 'sym': '?Message@CPageCareerMenu@@UAEHHII@Z'},
     {'id': 'sh3!CPageCareerNew::Message', 'sym': '?Message@CPageCareerNew@@UAEHHII@Z'},
-    {'id': 'sh3!CPageCareerNew::ResetAlpha', 'sym': '?ResetAlpha@CPageCareerNew@@UAEXXZ'},
+    {'id': 'sh3!CPageCareerNew::ResetAlpha', 'sym': '?ResetAlpha@CPageCareerNew@@UAEXXZ',
+     # (as CPageMain::ResetAlpha: the game page's m_title MoveTo pops five arguments, this->Show three)
+     'gen': 'gen_chain', 'rets': {'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(2)},
+     'fixed': [(obj(2) + 0x108, P(obj(3)))], 'vobjects': [(3, {14: 20})], 'code_pops': vpops(3, {14: 20}),
+     'vtable': 1, 'vpops': {13: 12},
+     # (input 4: both sides end up executing at address 0, a random method of another fake object)
+     'skip_inputs': [4]},
     {'id': 'sh3!CPageCredits::Message', 'sym': '?Message@CPageCredits@@UAEHHII@Z'},
     {'id': 'sh3!CPageDeckgun::Draw', 'sym': '?Draw@CPageDeckgun@@UAEXPAX@Z'},
     {'id': 'sh3!CPageDeckgun::DrawRangeScale', 'sym': '?DrawRangeScale@CPageDeckgun@@QAEXPAUsCamera@@MHMMMMHHHMMMM@Z'},
@@ -626,9 +637,17 @@ CASES = [
     {'id': 'sh3!CPageEffects::OnHit', 'sym': '?OnHit@CPageEffects@@UAE_NPAUSRayHit@@@Z'},
     {'id': 'sh3!CPageEffects::OnOpen', 'sym': '?OnOpen@CPageEffects@@UAEXXZ'},
     {'id': 'sh3!CPageEventCamera::Action', 'sym': '?Action@CPageEventCamera@@UAEXM@Z'},
-    {'id': 'sh3!CPageEventCamera::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageEventCamera@@UAEXXZ'},
+    {'id': 'sh3!CPageEventCamera::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageEventCamera@@UAEXXZ',
+     # (this->FindChild (slot 21) pops three arguments; the scroll origin goes through Mod_MenuIniW / H, whose float
+     #  argument rounds the x87 intermediate: 1 ulp, codegen)
+     'gen': 'gen_chain', 'vtable': 1, 'vpops': {21: 12}, 'site_pops': True, 'ftol': 1e-6,
+     # (inputs 1, 4: m_origin.y = y / h + (ry - y) / h cancels to ~1e-16 there, which amplifies that 1-ulp
+     #  rounding of (ry - y) to a different result; codegen, not compared)
+     'skip_inputs': [1, 4]},
     {'id': 'sh3!CPageFore::Message', 'sym': '?Message@CPageFore@@UAEHHII@Z'},
-    {'id': 'sh3!CPageFore::ResetAlpha', 'sym': '?ResetAlpha@CPageFore@@UAEXXZ'},
+    {'id': 'sh3!CPageFore::ResetAlpha', 'sym': '?ResetAlpha@CPageFore@@UAEXXZ',
+     # (input 1: both sides end up executing at address 0, a random method of another fake object)
+     'skip_inputs': [1]},
     {'id': 'sh3!CPageGame::Action', 'sym': '?Action@CPageGame@@UAEXM@Z'},
     {'id': 'sh3!CPageGameplaySettings::Message', 'sym': '?Message@CPageGameplaySettings@@UAEHHII@Z'},
     {'id': 'sh3!CPageLayout::Action', 'sym': '?Action@CPageLayout@@UAEXM@Z'},
@@ -655,7 +674,9 @@ CASES = [
      'rets': {'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(2)},
      'fixed': [(obj(2) + 0x108, P(obj(3)))], 'vobjects': [(3, {14: 20})], 'code_pops': vpops(3, {14: 20}),
      'vtable': 1, 'vpops': {13: 12}},     # (this: Show(bool, int, bool), slot 13)
-    {'id': 'sh3!CPageMessage::CPageMessage', 'sym': '??0CPageMessage@@QAE@PAVMenuItem@@PBD@Z'},
+    {'id': 'sh3!CPageMessage::CPageMessage', 'sym': '??0CPageMessage@@QAE@PAVMenuItem@@PBD@Z',
+     # (SH3B-41: m_stabLabels, +0x130, a member only ours has, set to 0)
+     'gen': 'gen_chain', 'this_bytes': [(0x130, '00000000')], 'own_reads': [(obj(0) + 0x130, obj(0) + 0x134)]},
     {'id': 'sh3!CPageMissionOrder::DrawObjectiveStates', 'sym': '?DrawObjectiveStates@CPageMissionOrder@@QAEHHPAX@Z'},
     {'id': 'sh3!CPageMissionOrder::DrawObjectives', 'sym': '?DrawObjectives@CPageMissionOrder@@QAEHHPAX@Z'},
     {'id': 'sh3!CPageMissionOrder::DrawOrders', 'sym': '?DrawOrders@CPageMissionOrder@@QAEHHPAX@Z'},

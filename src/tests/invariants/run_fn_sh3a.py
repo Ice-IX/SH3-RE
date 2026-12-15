@@ -659,10 +659,17 @@ def run_case(pair, c):
         return False, 'no original address for %s' % sym, []
     f = pair.func(ova, c['run'] if c.get('run') else sym)
     # an original function ICF folded under another name ('names'), and the globals a case sets ('data'): ours
-    for va, nm in list(c.get('names', ())) + [(o, n) for o, n, _ in c.get('data', ()) if o and isinstance(n, str)]:
+    for t in c.get('names', ()):        # (original, name, our address): a name for an address pair (no unique name)
+        if len(t) == 3:
+            pair.new.pe.add_name(t[2], t[1])
+            pair.new.by_name[t[1]] = t[2]
+            pair.new._ident[t[2]] = frozenset([t[1]])
+    for va, nm in [t[:2] for t in c.get('names', ())] + [(o, n) for o, n, _ in c.get('data', ()) if o and isinstance(n, str)]:
         pair.orig.pe.add_name(va, nm)
-        pair.orig.by_name.setdefault(nm, va)
+        pair.orig.by_name[nm] = va
         pair.orig._ident.pop(va, None)
+    for va, nm in [t[:2] for t in c.get('names', ())]:   # (a case's name is a fact: no library-signature check, e.g. 1.4b's _atexit)
+        pair.orig._ident[va] = frozenset([nm])
     pair_operands(pair, f[0], f[2])
     for o, s in c.get('follow', []):
         if o is not None:
@@ -722,7 +729,7 @@ def run_case(pair, c):
         emucheck.INTRINSICS[n] = bytes.fromhex(h)
         emucheck.SILENT.add(n)
     try:
-        r = pair.off_check(f, c.get('ret', 'auto'), cases, [], ftol=0.0,
+        r = pair.off_check(f, c.get('ret', 'auto'), cases, [], ftol=c.get('ftol', 0.0),
                            own_reads=list(c.get('own_reads', ())) + [CP_RANGE] + OWN_RANGES)
     finally:
         pair.run_orig, pair.run_new = run_o, run_n
