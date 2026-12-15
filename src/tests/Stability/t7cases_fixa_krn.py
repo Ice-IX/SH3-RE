@@ -1766,3 +1766,53 @@ CASES += [
           lambda rn, ro: returned(rn) and not returned(ro))])(_DataPair(pair, _amb()[4]), f),
      'fix_spec': 'trigger: no player unit skips the local rain test'},
 ]
+
+
+# =========================================================================== Kernel.dll: sVertexProgram::Load, a failed assembly (GE-20)
+VSP_ERR = obj(14)      # the errors buffer the D3DXAssembleShader intrinsic hands back (0: none)
+
+
+def _vsp_assemble_code():
+    """D3DXAssembleShader (stdcall, 7 arguments) failing: *ppErrorMsgs = [VSP_ERR], E_FAIL."""
+    return (b'\x8b\x44\x24\x1c\x8b\x15' + struct.pack('<I', VSP_ERR) + b'\x89\x10' +
+            b'\xb8\x05\x40\x00\x80\xc2\x1c\x00')
+
+
+VSP_ASM = ('code:0x10020400', '_D3DXAssembleShader@28')
+
+
+def _vsp_intrinsic(on):
+    """(1.4b's static D3DX code is unnamed: our import thunk is aliased to its address.)"""
+    import emucheck
+    emucheck.ALIASES[VSP_ASM[1]] = VSP_ASM[0]
+    for n in VSP_ASM:
+        if on:
+            emucheck.INTRINSICS[n] = _vsp_assemble_code()
+        else:
+            emucheck.INTRINSICS.pop(n, None)
+
+
+def _vsp(errors=True):
+    """sVertexProgram::Load() on obj(0) (loaded +0x39 0, code +0x28 obj(1), codeSize +0x2C, errorText +0x34 0);
+    bAvailable 1; the assembly fails, its error buffer obj(8) (vtable the fake obj(9): GetBufferPointer [3] answers
+    the text obj(10)) or none."""
+    tb = bytearray(0x40)
+    struct.pack_into('<II', tb, 0x28, obj(1), 16)
+    ov = {obj(0): bytes(tb), obj(1): bytes(16), obj(8): P(obj(9)), obj(10): b'error X1234\0', VSP_ERR: P(obj(8) if errors else 0),
+          obj(11): bytes(64)}
+    ov.update(fake_vtable(obj(9)))
+    data = [(0x10077538, '?bAvailable@sVertexProgram@@2_NA', b'\x01'), (0x10077598, '?VSCode@@3PAUID3DXBuffer@@A', P(0))]
+    return regs(ecx=obj(0)), args(), ov, {slot(obj(9), 3): obj(10), 'imp:msvcr71.dll!malloc': obj(11)}, data
+
+
+CASES += [
+    {'name': 'sVertexProgram::Load', 'image': 'kernel', 'ova': 0x10016c60, 'sym': '?Load@sVertexProgram@@AAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['GE-20'], 'entry': 'GE-20', 'pops': {obj(9) + 0x800 + 16 * 3: 4},
+     'follow': [(None, ENGALLOC_IN)],     # (1.4b inlines EngAlloc: malloc, _msize, the statistics)
+     'off': lambda: _vsp_intrinsic(True) or [_vsp()],
+     'trigger': lambda pair, f: _rows_with_rets([
+         ('the assembly fails without an error buffer (D3DX leaves it NULL): errorText "D3DXAssembleShader failed" '
+          '(1.4b: NULL->GetBufferPointer)', *_vsp(errors=False)[:4],
+          lambda rn, ro: returned(rn) and not returned(ro))])(_DataPair(pair, _vsp()[4]), f),
+     'fix_spec': 'trigger: a failed assembly without an error buffer gives a fixed text'},
+]
