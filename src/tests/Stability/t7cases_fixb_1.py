@@ -2361,3 +2361,23 @@ acase('CMisUnitsConfig::UpdateAirStrikes (air base)', 'sh3exe', 0x004bf4d0, '?Up
            lambda: _quiet_alloc(False)),
       'trigger: the crew rating is clamped to the five modifiers; a base without a platform is skipped', module=MOD,
       follow=[(0x004bc3c0, TVEC_UNIT)], own_reads=[(obj(4) + 0x5c, obj(4) + 0x60)])
+
+
+# --------------------------------------------------------------------------- SH3B-22: a transfer with no flotilla selected
+def _xfer(sel):
+    """CPageTransfer::Message(0xaaaa0004, 0x15000013 (Transfer), 0) on obj(0): CanTransfer answers yes; m_sel +0x318;
+    the career (gi) m_flotillaIdx +0x1d9e3c 2, m_status[] +0x72c (obj(3) each)."""
+    ov, data = _game({0x1d9e3c: P(2)})
+    ov.update({obj(0) + 0x318: P(sel & M), obj(0) + 0x72c: P(obj(3)) * 16})
+    return regs(ecx=obj(0)), [0xaaaa0004, 0x15000013, 0] + [0] * 9, ov, {'?CanTransfer@CPageTransfer@@QAE_NXZ': 1}, data
+
+
+acase('CPageTransfer::Message', 'sh3exe', 0x004664f0, '?Message@CPageTransfer@@UAEHHII@Z', 'int', 'SH3B-22',
+      lambda pair: (name_func(pair, 0x00465da0, '?CanTransfer@CPageTransfer@@QAE_NXZ'),
+                    name_func(pair, 0x004ce840, '?Message@MenuGroup@@UAEHHII@Z'),
+                    [_xfer(-1)[:3] + ({'?CanTransfer@CPageTransfer@@QAE_NXZ': 0},) + _xfer(-1)[4:]])[-1],
+      trig([('Transfer with no flotilla selected (m_sel -1): nothing changed, the message passed on (1.4b saved -1 as '
+             'the career\'s flotilla)', _xfer(-1), lambda r, o: returned(r) and not r['writes'] and
+             len(calls_to(r, 'Message@MenuGroup')) == 1 and
+             (o['outcome'] != 'return' or wint(o, obj(0x30) + 0x1d9e3c) == M))]),
+      'trigger: a transfer needs a selected flotilla', module=MOD, own_reads=[(obj(0) + 0x318, obj(0) + 0x31c)])
