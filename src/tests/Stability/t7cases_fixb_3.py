@@ -804,3 +804,48 @@ acase('CUsedNamesMap::FillFromMissionWithOrdnance (MIS-09)', 'simdata', 0x1000cc
              not calls_to(r, 'EngAlloc') and not calls_to(r, 'insert@'))]),
       'Enabled=1: ordnance of an unknown class adds no used name', module=MOD,
       follow=[(None, '?AddUnit@CUnitNamesMap@@QAEXPAD0PAVCClassRoster@@W4EUnitType@@PAX@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: GetFileWriteTime (SH3B-06)
+GFT = 'imp:kernel32.dll!GetFileTime'
+
+
+def _gfwt(ok, outs=True):
+    """out obj(1) (64 bytes of 'x'), date obj(2), time obj(3) (both 0x55555555); GetFileTime answers ok"""
+    ov = {obj(1): b'x' * 64, obj(2): P(0x55555555), obj(3): P(0x55555555)}
+    return (regs(), [0x1234, obj(1), obj(2) if outs else 0, obj(3) if outs else 0] + [0] * 8, ov, {GFT: ok})
+
+
+acase('GetFileWriteTime (SH3B-06)', 'sh3exe', 0x004415e0, '?GetFileWriteTime@@YA_NPAXPADPAJ2@Z', 'bool', 'SH3B-06',
+      lambda pair: (name_func(pair, 0x004ca800, GETSTR), [_gfwt(1), _gfwt(1, False)])[1],
+      trig([('no file time (GetFileTime fails; 1.4b leaves the outputs as they were): false, the text empty, date and '
+             'time 0', _gfwt(0), lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 0 and
+             r['writes'].get(obj(1)) == 0 and wint(r, obj(2)) == 0 and wint(r, obj(3)) == 0),
+            ('no file time, no date / time outputs: only the text emptied', _gfwt(0, False),
+             lambda r, o: returned(r) and r['writes'].get(obj(1)) == 0 and no_obj_writes(r, obj(2), obj(4)))]),
+      'Enabled=1: a failed file-time query leaves defined outputs', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTorpedo::FormatReloadTime (GA-05)
+def _frt(slot, comp=1.0):
+    """this obj(0) (m_slotText[18][0x32] +0x370, our m_rowX[2] +0x910); g_pGame obj(1) -> m_sim +0xd8 -> obj(2) ->
+    m_gameInfo +0x83c -> obj(3) (m_compState[type] +0x30 + 4 type, type 5)"""
+    ov = {obj(1) + 0xd8: P(obj(2)), obj(2) + 0x83c: P(obj(3)), obj(3) + 0x30 + 20: P(f32_(comp))}
+    return (regs(ecx=obj(0)), [f32_(0.5), f32_(600.0), 5, slot] + [0] * 8, ov, {}, [G_PGAME + (P(obj(1)),)])
+
+
+def _frt_on(pair, f):
+    out = []
+    for slot, row in ((18, 0x910), (19, 0x942)):
+        ro, r = run2(pair, f, _frt(slot))
+        sp = calls_to(r, 'sprintf')
+        osp = calls_to(ro, 'sprintf')
+        out.append(('slot %d (a fore external container: 1.4b prints into this+0x%x, past m_slotText): the text goes '
+                    'to its own row this+0x%x' % (slot, osp[0]['args'][0] - obj(0) if osp else 0, row),
+                    returned(r) and len(sp) == 1 and sp[0]['args'][0] == obj(0) + row))
+    return out
+
+
+acase('CPageTorpedo::FormatReloadTime (GA-05)', 'sh3exe', 0x0040d9e0, '?FormatReloadTime@CPageTorpedo@@QAEXMMHH@Z',
+      'void', 'GA-05', lambda pair: (name_func(pair, 0x00517824, '__ftol2'), [_frt(s) for s in (0, 5, 17)])[1],
+      _frt_on, 'Enabled=1: the reload times of slots 18 / 19 are printed into their own rows', module=MOD)
