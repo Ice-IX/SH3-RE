@@ -1063,3 +1063,47 @@ CASES += [
      'trigger': _cinit_trigger(AIHSUB_BASE),
      'fix_spec': 'trigger: Init fails: the weapons no longer point into the commander'},
 ]
+
+
+# =========================================================================== SH3Sim.act: obj_Hydro::Init single point (SIM-14, category B)
+# A unit with one hydro point (m_nPoints +0x294 1): CSimUnit::Init answers 0; target +0x2C (obj(1): geometry +0x28,
+# local +0x38 (identity, t 0), subObjects +0x20 the sub-object obj(4), vtable SUB_VT: every slot answers 0, so no
+# zone source; FindByID finds no unit instance); m_pGame +0x48 (obj(3)).  SimFindCtl runs for real (no controllers).  The box: x +-5,
+# y 0..4, z +-20.  m_fGCHeight +0x180 2, m_fFrRatio +0x184 0.5, m_fMassKg +0x17C 100, m_Coef[2] +0x194 (displacement,
+# draught (surfaced / submerged), drags).  The fix sets m_Points[0].m_fDraught (+0x1CC) to the submerged draught.
+SUB_VT, HYD_VT = obj(20), obj(21)
+
+
+def _hydro(coef0=(50.0, 1.5), coef1=(80.0, 3.0)):
+    this, t, geo = obj(0), obj(1), obj(2)
+    ov = {this: P(HYD_VT), this + 0x2c: P(t), this + 0x48: P(obj(3)), this + 0x17c: fbytes(100.0, 2.0, 0.5, 0, 0) + bytes(4),
+          this + 0x194: fbytes(coef0[0], coef0[1], 1, 1, 1, coef1[0], coef1[1], 1, 1, 1), this + 0x1cc: bytes(0xc8) + P(1),
+          t + 0x20: P(obj(4)) + P(0), t + 0x28: P(geo), t + 0x38: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),
+          geo + 0x70: fbytes(-5, 0, -20, 5, 4, 20), obj(3) + 0x20: P(0) + P(0), obj(4): P(SUB_VT), obj(4) + 4: P(0),
+          t + 0xa0: P(0), obj(3) + 0xa0: P(0)}
+    ov.update(fake_vtable(SUB_VT, 32))
+    ov.update(fake_vtable(HYD_VT, 64))
+    rets = {slot(SUB_VT, i): 0 for i in range(32)}
+    rets.update({'?Init@CSimUnit@@UAEHXZ': 0, 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': 0})
+    return regs(ecx=this), args(), ov, rets
+
+
+def _hydro_trigger(pair, f):
+    rg, a, ov, rets = _hydro()
+    ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+    off = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    on = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, ('FixSinglePointBuoyancy',), True))
+    d = lambda r: struct.unpack('<f', written(r, obj(0) + 0x1cc, 4))[0] if written(r, obj(0) + 0x1cc, 4) else None
+    return [('FixSinglePointBuoyancy on: the point\'s draught is the submerged draught 3 (off: %s, 1.4b: %s, left at 0)' % (d(off), d(ro)),
+             returned(on) and d(on) == 3.0 and d(off) in (None, 0.0) and d(ro) in (None, 0.0) and returned(ro))]
+
+
+CASES += [
+    {'name': 'obj_Hydro::Init single point (SIM-14)', 'image': 'sh3sim', 'ova': 0x100051e0, 'sym': '?Init@obj_Hydro@@UAEHXZ',
+     'ret': 'int', 'switches': ['FixSinglePointBuoyancy'], 'fixes': [], 'entry': 'SIM-14',
+     'pops': {SUB_VT + 0x800 + 16 * 2: 4, HYD_VT + 0x800 + 16 * 36: 4},      # (IsKindOf, ToTarget)
+     'follow': [(None, '?HydroFind@@YAPAUsRuntimeInstance@@PAUsObject@@I@Z'),     # (inline in 1.4b)
+                (0x10002610, '?SimFindCtl@@YAPAUsRuntimeInstance@@PAUsObject@@I_N@Z')],
+     'off': lambda: [_hydro(), _hydro((0.0, 0.0), (0.0, 0.0)), _hydro((20.0, 5.0), (40.0, 4.0))], 'trigger': _hydro_trigger,
+     'fix_spec': 'teeth / trigger: with the switch the single point gets the submerged draught (1.4b leaves 0)'},
+]
