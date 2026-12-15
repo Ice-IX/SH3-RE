@@ -552,7 +552,6 @@ SH3Controllers!Caustics::Action sh3controllers 100045c0 ?Action@Caustics@@UAEXM@
 SH3Controllers!CityLights::Action sh3controllers 10004d90 ?Action@CityLights@@UAEXM@Z
 SH3Controllers!ClipPlane::BeforeRender sh3controllers 10005090 ?BeforeRender@ClipPlane@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
 SH3Controllers!Dial::Message sh3controllers 10005f90 ?Message@Dial@@UAEHHII@Z
-SH3Controllers!Dial::Setup sh3controllers 10005860 ?Setup@Dial@@QAE_NXZ
 SH3Controllers!DialExp sh3controllers 100059e0 ?DialExp@@YAMMM@Z
 SH3Controllers!DialLog sh3controllers 10005960 ?DialLog@@YAMMM@Z
 SH3Controllers!EffectChoices::Action sh3controllers 10006360 ?Action@EffectChoices@@UAEXM@Z
@@ -1101,5 +1100,44 @@ CASES += [
 CASES += [
     # (ftol: finding FN-DLL-01, the y / z steps of the birds' positions are not rounded to float as in 1.4b)
     D('SH3Controllers!BirdCtrl::Action', 'sh3controllers', 0x10002960, '?Action@BirdCtrl@@UAEXM@Z', ftol=1e-4, seed=2),   # (1e-4: a difference of positions near 0)
+]
+CASES += [
+    # (1.4b's g_pDialValues, 0x1001f308, falls inside g_ConfigureBumpMapClass in its reports' names)
+    D('SH3Controllers!Dial::Setup', 'sh3controllers', 0x10005860, '?Setup@Dial@@QAE_NXZ',
+      names=[('?g_pDialValues@@3PAMA', 0x1001f308, '?g_pDialValues@@3PAMA')]),
+]
+CASES += [
+    D('EnvSim!Rain::InitDrops', 'envsim', 0x100057d0, '?InitDrops@Rain@@QAEXXZ', n=3, max_insns=3000000),
+    D('Sound!init_layer3', 'sound', 0x1000acd0, '?init_layer3@@YAXXZ', n=2, max_insns=3000000),
+]
+
+
+TREE_INC_MF = ('?_Inc@const_iterator@?$_Tree@V?$_Tmap_traits@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@'
+               'MU?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$'
+               'basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@M@std@@@2@$0A@@std@@@std@@QAEXXZ')
+
+
+def timers_off():
+    """CTimers::Update: m_Timers (+4; its head node +8) a std::map<string, float> (VC7.1 _Tree nodes: left +0, parent
+    +4, right +8, the pair +0xc, the float +0x28, isnil +0x2d) of 0..3 timers, a right chain under the head obj(1),
+    the times -1, 0, 0.5, 2"""
+    out = []
+    for k in range(6):
+        r, a = emucheck.make_inputs(1, k, 'f:0:1', '')
+        r['ecx'] = THIS
+        n = k % 4
+        h, nodes = obj(1), [obj(2 + i) for i in range(n)]
+        ov = {THIS + 8: P(h)}
+        ov[h] = P(nodes[0] if n else h) + P(nodes[0] if n else h) + P(nodes[-1] if n else h) + bytes(0x21) + b'\1\1'
+        for i, nd in enumerate(nodes):
+            ov[nd] = (P(h) + P(nodes[i - 1] if i else h) + P(nodes[i + 1] if i + 1 < n else h) + bytes(0x1c) +
+                      F((-1.0, 0.0, 0.5, 2.0)[(i + k) % 4]) + b'\1\0')
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('EffectManagers!CTimers::Update', 'effectmanagers', 0x100021c0, '?Update@CTimers@@UAEXM@Z', off=timers_off,
+      follow=[(0x10001b10, TREE_INC_MF)]),
 ]
 CASES += _simple()
