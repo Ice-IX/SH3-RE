@@ -379,7 +379,9 @@ CASES = [
     {'id': 'sh3!CGunCrewTask::AAGunFire', 'sym': '?AAGunFire@CGunCrewTask@@QAEXXZ'},
     {'id': 'sh3!CGunCrewTask::DeckGunAim', 'sym': '?DeckGunAim@CGunCrewTask@@QAEXXZ'},
     {'id': 'sh3!CGunCrewTask::DeckGunFire', 'sym': '?DeckGunFire@CGunCrewTask@@QAEXXZ'},
-    {'id': 'sh3!CGunSight::Draw', 'sym': '?Draw@CGunSight@@QAEXPAX0@Z'},
+    {'id': 'sh3!CGunSight::Draw', 'sym': '?Draw@CGunSight@@QAEXPAX0@Z',
+     # (m_count, +0: 0 .. 6 items; random counts ran the alpha loop over megabytes)
+     'gen': 'gen_chain', 'chain': [('this', (0,), [0, 2, 6, 3])]},
     {'id': 'sh3!CGunSight::Init', 'sym': '?Init@CGunSight@@QAEXI@Z'},
     {'id': 'sh3!CLoadingPage::AddSegment', 'sym': '?AddSegment@CLoadingPage@@QAEXMMMM@Z'},
     {'id': 'sh3!CLoadingPage::Draw', 'sym': '?Draw@CLoadingPage@@UAEXPAX@Z'},

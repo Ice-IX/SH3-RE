@@ -335,6 +335,7 @@ def unify_names(pair):
                 n += 1
             k = ob.find(lit, k + 1)
     pair.orig._ident.clear()
+    pair.orig._ident[0x51760c] = frozenset(['_atexit'])
     return n
 
 
@@ -811,6 +812,12 @@ def main(argv=None):
     for n, va in pair.new.by_name.items():
         if re.match(r'\?s_on@\?A0x[0-9a-f]+@@3_NA$', n):
             OWN_RANGES.append((va, va + 1))
+    # _atexit (a function-local static's destructor registration; 1.4b's CRT copy differs from ours, so its
+    # library name is not taken): returns 0 on both sides, its calls not compared (their argument is a
+    # compiler-made destructor stub of each image)
+    pair.orig.pe.add_name(0x51760c, '_atexit')
+    emucheck.INTRINSICS['_atexit'] = bytes.fromhex('31c0c3')
+    emucheck.SILENT.add('_atexit')
     # (std::string::operator=(const char *): a thiscall of msvcp71 with one argument)
     emucheck.IMPORT_POP['msvcp71.dll!??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z'] = 4
     for n, code in kernel_inlines().items():
@@ -819,6 +826,7 @@ def main(argv=None):
     log('%d unnamed statics paired by the MATCH functions, %d function names unified, %d vtables paired, '
         '%d trivial functions' % (emucheck.pair_statics(pair.orig, pair.new, 'sh3exe'), unify_names(pair),
                                   pair_vtables(pair), name_trivial(pair)))
+    pair.orig._ident[0x51760c] = frozenset(['_atexit'])     # (after the name passes, which clear the cache)
     bad = 0
     try:
         for c in cases:
