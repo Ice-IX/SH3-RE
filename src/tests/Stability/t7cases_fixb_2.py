@@ -2568,3 +2568,65 @@ def _kcl_trigger(pair, f):
 acase2('KeyCmd::LoadConfig', 'sh3exe', 0x00516210, KCL_SYM, 'void', 'UI-04', _kcl_normal, _kcl_trigger,
        'trigger: the key table holds MaxKeyCommandsNb keys at most',
        pops={obj(2) + 0x800 + 16 * 8: 12, obj(2) + 0x800 + 16 * 10: 12})
+
+
+# --------------------------------------------------------------------------- StateMachineCtl: CReloadCmd::Execute (MIS-43)
+RLD_SYM = '?Execute@CReloadCmd@@UAEHAAHPAPADPAVIConsoleOut@@@Z'
+STR_CTOR = 'imp:msvcp71.dll!??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@PBD@Z'
+RLD_ALLOC = ('imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z', 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z')
+# EngAlloc as code: a bump allocator from obj(40) (its pointer at obj(39)), 0x40 bytes each
+RLD_BUMP = b'\xa1' + P(obj(39)) + b'\x83\x05' + P(obj(39)) + b'\x40\xc3'
+
+
+def _rld(argc, inst=True, name=b'g'):
+    """CReloadCmd obj(0) (vtable obj(1)); argc obj(15), argv obj(16) = ["x.grf", "g"]; out obj(2) (vtable obj(3));
+    the game (GetPtr 'emag') obj(12) (vtable obj(13): Message slot 3); globallist -> obj(11) when inst; FindByID
+    answers the class instance obj(4) (vtable obj(9): deleting dtor slot 0; next +4 none; m_pClass +0x18 obj(5),
+    vtable obj(6): GetName slot 3 obj(7) = name, DetachInstances slot 14 the handle obj(8), vtable obj(14): GetName
+    slot 3 obj(7)); EngAlloc a bump allocator."""
+    ov = {obj(0): P(obj(1)), obj(2): P(obj(3)), obj(12): P(obj(13)), obj(4): P(obj(9)) + P(0), obj(4) + 0x18: P(obj(5)),
+          obj(5): P(obj(6)), obj(8): P(obj(14)), obj(7): name + b'\0', obj(15): P(argc),
+          obj(16): P(obj(17)) + P(obj(18)), obj(17): b'x.grf\0', obj(18): b'g\0', obj(10): P(obj(11) if inst else 0),
+          obj(39): P(obj(40)), obj(40): bytes(0x400)}
+    for v in (1, 3, 6, 9, 13, 14):
+        ov.update(fake_vtable(obj(v), 20))
+    return (regs(ecx=obj(0)), [obj(15), obj(16), obj(2)] + [0] * 9, ov,
+            {'imp:kernel.dll!?GetPtr@sAssocTable@@QAEPAUsVirtual@@I@Z': obj(12),
+             'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(4),
+             slot(obj(6), 3): obj(7), slot(obj(6), 14): obj(8), slot(obj(14), 3): obj(7)},
+            [(0x100060d8, '__imp_?globallist@sRuntimeInstance@@2PAU1@A', P(obj(10)))])
+
+
+def _rld_intr(on):
+    import emucheck
+    bs = 'msvcp71.dll!??%s?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@%s'
+    emucheck.IMPORT_POP.update({bs % ('0', 'PBD@Z'): 4, bs % ('1', 'XZ'): 0, bs % ('0', 'ABV01@@Z'): 4})  # (thiscall)
+    for k in RLD_ALLOC:
+        if on:
+            emucheck.INTRINSICS[k] = RLD_BUMP
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+
+
+def _rld_normal(pair):
+    name_callees(pair, 0x10004d90, RLD_SYM)
+    _rld_intr(True)
+    return [_rld(1), _rld(2, False), _rld(2, name=b'h')]
+
+
+def _rld_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _rld(2))
+    finally:
+        _rld_intr(False)
+    a = [c['args'][0] for c in calls_to(r, STR_CTOR)]
+    ao = [c['args'][0] for c in calls_to(ro, STR_CTOR)]
+    return [('"reload x.grf g" with the class g loaded: the map key is made from argv[1], not from the deleted class\'s '
+             'name (keys from %s; 1.4b: %s)' % ([hex(x) for x in a], [hex(x) for x in ao]),
+             returned(r) and a and set(a) == {obj(18)} and obj(7) in ao)]
+
+
+acase2('CReloadCmd::Execute', 'statemachinectl', 0x10004d90, RLD_SYM, 'int', 'MIS-43', _rld_normal, _rld_trigger,
+       'trigger: the reloaded graph\'s key is the argument string',
+       pops={obj(1) + 0x800 + 16 * 2: 0, obj(3) + 0x800 + 16 * 1: 4, obj(13) + 0x800 + 16 * 3: 12,
+             obj(9) + 0x800: 4, obj(6) + 0x800 + 16 * 15: 4})
