@@ -1282,3 +1282,57 @@ acase('CRadioReports::FormatContactReport (MIS-67)', 'sh3exe', 0x00491d00,
              'the own position through NULL)', lambda: _fcr(0, obj(6)),
              lambda r, o: returned(r) and r['regs']['eax'] == 0 and not r['writes'])]),
       'Enabled=1: no own contact yet: no contact report text', module=MOD, own_reads=_FCR_OWN)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameSettingsMessage::Serialize (GB-01)
+def _gsm(name, writing=False):
+    """this obj(0) (the IMessage part: m_To +6, type +0x24, value +0x28); the stream obj(1) (buffer obj(2), size,
+    pos, writing +0x10, error +0x18): a type-2 record of player 3 with the boat name `name`, side 1, ready 1;
+    GetMultiplayerState -> the state SS_STATE (vtable obj(0x27): FindPlayer slot 13 -> SS_PLAYER: m_boatName +0x10
+    "Old", m_side +0x20, m_ready +0x22, then guard bytes)"""
+    rec = b'\x00\x07\x01' + P(2)[::-1] + P(3)[::-1] + bytes([len(name)]) + name + b'\x01\x01'
+    ov = {obj(0): bytes(6) + b'\x00\x07\x01\0' + bytes(0x1a) + P(2) + P(3),
+          obj(1): P(0) + P(obj(2)) + P(0x200) + P(0) + bytes([writing]) + bytes(7) + b'\0',
+          obj(2): rec + bytes(0x200 - len(rec)), SS_STATE: P(obj(0x27)),
+          SS_PLAYER: bytes(0x10) + b'Old\0' + bytes(12) + b'\0\0\0\0' + b'\x99' * 0x40,
+          obj(0x20): P(obj(0x21)), obj(0x22): P(obj(0x23)), SS_SESS: P(obj(0x25))}
+    for v in (0x21, 0x23, 0x25, 0x27):
+        ov.update(fake_vtable(obj(v), 34))
+    r = {GRC: obj(0x20), slot(obj(0x21), 5): obj(0x22), slot(obj(0x23), 3): SS_SESS, slot(obj(0x25), 15): SS_STATE,
+         slot(obj(0x27), 13): SS_PLAYER}
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, r
+
+
+# the stream helpers run for real on both sides (1.4b and our build split them differently: 1.4b's Read/Write
+# pairs, our Serialize* wrappers and the out-of-line GetNetState)
+GSM_ORIG = (0x483890, 0x4838d0, 0x409510, 0x409550, 0x429230, 0x409430, 0x409660, 0x4096f0)
+GSM_OURS = ('?Serialize@CNetStream@@QAE_NPAUSIDNet@MsgNet@@@Z', '?SerializeByte@CNetStream@@QAE_NPAX@Z',
+            '?WriteInt@CNetStream@@QAE_NI@Z', '?ReadInt@CNetStream@@QAE_NPAX@Z', '?WriteString@CNetStream@@QAE_NPBD@Z',
+            '?ReadString@CNetStream@@QAE_NPAD@Z', '?GetMultiplayerState@@YAPAUINetState@@XZ',
+            '?WriteByte@CNetStream@@QAE_NE@Z', '?ReadByte@CNetStream@@QAE_NPAX@Z')
+
+
+def _gsm_follow(pair):
+    import emucheck
+    for a in GSM_ORIG:
+        emucheck.FOLLOW_RANGES.setdefault(pair.orig.label, []).append((a, pair.orig.extent(a)))
+    for n in GSM_OURS:
+        a = pair.new.by_name[n]
+        emucheck.FOLLOW_RANGES.setdefault(pair.new.label, []).append((a, pair.new.extent(a)))
+
+
+def _gsm_on(pair, f):
+    _gsm_follow(pair)
+    ro, r = run2(pair, f, _gsm(b'U-' + b'9' * 38))
+    return [('a player record whose boat name has 40 characters (m_boatName[0x10]): cut to 15 + the terminator, side '
+             'and ready read as sent (1.4b writes %d bytes past the field)'
+             % len([a for a in ro['writes'] if SS_PLAYER + 0x20 <= a < SS_PLAYER + 0x60]),
+             returned(r) and r['writes'].get(SS_PLAYER + 0x1f) == 0 and r['writes'].get(SS_PLAYER + 0x20) == 1
+             and r['writes'].get(SS_PLAYER + 0x22) == 1 and no_obj_writes(r, SS_PLAYER + 0x23, SS_PLAYER + 0x60))]
+
+
+acase('CGameSettingsMessage::Serialize (GB-01)', 'sh3exe', 0x004836d0,
+      '?Serialize@CGameSettingsMessage@@UAEXPAUCMsgStream@MsgNet@@@Z', 'void', 'GB-01',
+      lambda pair: (_gsm_follow(pair), [_gsm(b'U-47'), _gsm(b'U-47', True)])[1], _gsm_on,
+      'Enabled=1: a received boat name is cut to the 16-byte field', module=MOD,
+      pops={obj(0x21) + 0x800 + 16 * 5: 12, obj(0x23) + 0x800 + 16 * 3: 12, obj(0x27) + 0x800 + 16 * 13: 8})
