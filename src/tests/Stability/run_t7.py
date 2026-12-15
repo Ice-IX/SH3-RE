@@ -80,14 +80,32 @@ def run_case(pair, c):
     ok = r['different'] == 0 and r['equal'] > 0
     res.append(('off = 1.4b: %d cases, %d equal, %d both faulted, %d both timed out, %d different' % (
         len(cases), r['equal'], r['fault'], r['timeout'], r['different']), ok, '\n'.join(r['examples'])))
-    t = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), teeth=True)
-    res.append(('teeth: with the switch on, %d of the off cases differ from 1.4b' % t['different'],
-                t['different'] > 0, ''))
+    if c['switches']:
+        t = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')),
+                           teeth=True)
+        res.append(('teeth: with the switch on, %d of the off cases differ from 1.4b' % t['different'],
+                    t['different'] > 0, ''))
     for s, n in r['reached'].items():
         res.append(('off: %s reached in %d case(s)' % (s, n), n > 0, ''))
+    if c.get('fixes'):
+        # category A: with Enabled=1 (the fixes on, the switches off) normal inputs still give 1.4b's results
+        normal = c.get('normal') or off
+        ncases = normal(pair) if normal.__code__.co_argcount else normal()
+        e = pair.off_check(f, c['ret'], ncases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')),
+                           enabled=True)
+        res.append(('Enabled=1, normal inputs = 1.4b (%s): %d cases, %d equal, %d different' % (
+            ', '.join(c['fixes']), len(ncases), e['equal'], e['different']),
+            e['different'] == 0 and e['equal'] > 0, chr(10).join(e['examples'])))
     if c.get('on'):
         for desc, good in c['on'](pair, f):
             res.append(('on (%s): %s' % (c['entry'], desc), bool(good), ''))
+    if c.get('trigger'):
+        emucheck.NULL_FAULT = True          # as on Windows: the first 64 KB are not mapped
+        try:
+            for desc, good in c['trigger'](pair, f):
+                res.append(('trigger (%s): %s' % (', '.join(c['fixes']), desc), bool(good), ''))
+        finally:
+            emucheck.NULL_FAULT = False
     return res
 
 
@@ -112,8 +130,10 @@ def main(argv=None):
     pairs, failed, checks = {}, 0, 0
     for c in cases:
         if c['image'] not in pairs:
-            pairs[c['image']] = t7emu.Pair(c['image'], *paths(c['image'], img_dir, exe_path))
+            pairs[c['image']] = t7emu.Pair(c['image'], *paths(c['image'], img_dir, exe_path), dll_dirs=[img_dir])
         log('%s (%s: %s)' % (c['name'], c['entry'], ', '.join(c['switches'])))
+        import emucheck as _e
+        _e.DLL_DIRS[:] = [img_dir]
         try:
             res = run_case(pairs[c['image']], c)
         except (SystemExit, Exception) as e:    # a broken case fails, the others still run

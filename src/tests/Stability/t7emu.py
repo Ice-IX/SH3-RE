@@ -59,8 +59,10 @@ def ibytes(*vs):
 class Pair:
     """The original image and our build of one image, ready for emulate()."""
 
-    def __init__(self, image, orig_path, new_path):
+    def __init__(self, image, orig_path, new_path, dll_dirs=None):
         self.image = image
+        # the callee pops of imports from the other game DLLs: our builds of them (emucheck --dlls)
+        emucheck.DLL_DIRS[:] = list(dll_dirs or [os.path.dirname(os.path.dirname(os.path.abspath(new_path)))])
         self.tmp = tempfile.mkdtemp(prefix='t7emu_')
         copy = os.path.join(self.tmp, os.path.basename(orig_path))
         shutil.copyfile(orig_path, copy)            # the original is used only through this copy
@@ -202,7 +204,7 @@ class Pair:
         """Our image's writable data sections (zero reads there by our side only: see off_check's own_zero_reads)."""
         return [(va, va + vsize) for name, va, vsize, ch, rawp, rawn in self.new.pe.sections if ch & 0x80000000]
 
-    def off_check(self, f, ret_kind, cases, switches, ftol=0.0, own_zero_reads=False, teeth=False):
+    def off_check(self, f, ret_kind, cases, switches, ftol=0.0, own_zero_reads=False, teeth=False, enabled=False):
         """cases: [(regs, args, overlays)]; returns {'equal', 'different', 'reached': {switch: n}, 'examples'}."""
         out = {'equal': 0, 'different': 0, 'fault': 0, 'timeout': 0, 'reached': {s: 0 for s in switches},
                'examples': []}
@@ -215,7 +217,7 @@ class Pair:
             emucheck.RET_OF.update(rets)
             try:
                 ra = self.run_orig(f, regs, args, ov, case=i)
-                rb = self.run_new(f, regs, args, ov, switches if teeth else (), teeth, case=i)   # teeth: the fix on
+                rb = self.run_new(f, regs, args, ov, switches if teeth else (), teeth or enabled, case=i)   # teeth: the fix on; enabled: Enabled=1 (category A fixes on), the switches off
             finally:
                 for n in rets:
                     emucheck.RET_OF.pop(n, None)

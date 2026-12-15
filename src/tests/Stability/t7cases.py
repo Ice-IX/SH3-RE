@@ -337,6 +337,79 @@ def setkey_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- Utils.dll
+BB_MIN, BB_MAX = (1.0, 2.0, 3.0), (4.0, 5.0, 6.0)
+
+
+def _bbox(visible=1, faces=4):
+    """CBBoxFinder::Message(msg, obj, p2): a visible sub-object (+0xAF) with a geometry (+0x28) of `faces` faces
+    (+0x2C) and the box BB_MIN (+0x70) .. BB_MAX (+0x7C); the finder's root at this+4."""
+    this, o, g, root = obj(0), obj(1), obj(2), obj(3)
+    ov = {this + 4: P(root), o + 0x28: P(g), o + 0xaf: bytes([visible]), g + 0x2c: P(faces),
+          g + 0x70: fbytes(*(BB_MIN + BB_MAX))}
+    return this, o, g, ov
+
+
+def bbox_off():
+    out = []
+    for vis, faces in ((1, 4), (0, 4), (1, 0)):
+        this, o, g, ov = _bbox(vis, faces)
+        out.append((regs(ecx=this), [0, o, 0] + [0] * 9, ov))
+    return out
+
+
+def bbox_on(pair, f):
+    import emucheck
+    this, o, g, ov = _bbox()
+    emucheck.DEREF = 12          # the corner each TransformPoint gets (a stack array)
+    try:
+        r = pair.run_new(f, regs(ecx=this), [0, o, 0] + [0] * 9, ov, ['FixCollisionBoxRotation'], True)
+    finally:
+        emucheck.DEREF = 0
+    corners = set()
+    for c in r['calls']:
+        if any('TransformPoint' in n for n in c['callee']):
+            b = (c.get('deref') or {}).get(2)
+            if b:
+                corners.add(struct.unpack('<3f', b))
+    want = {(x, y, z) for x in (BB_MIN[0], BB_MAX[0]) for y in (BB_MIN[1], BB_MAX[1]) for z in (BB_MIN[2], BB_MAX[2])}
+    return [('the eight corners of the sub-object\'s box are transformed', r['outcome'] == 'return' and corners == want)]
+
+
+# --------------------------------------------------------------------------- category A: anim.act
+FIND_BY_NAME = 'imp:Kernel.dll!?FindByName@sRefTarget@@QAEPAU1@PAD@Z'
+
+
+def _findanim(found, nodes=1):
+    """AnimationControl::FindAnim(name, &playing): FindByName answers `found` (an Animation with or without parts at
+    +0x28, or 0 for an unknown name)."""
+    this, anims, a, name, playing = obj(0), obj(1), obj(2), obj(3), obj(4)
+    ov = {this + 0x40: P(anims), a + 0x28: P(obj(5) if nodes else 0), name: b'Anim\0', playing: b'\x55'}
+    return this, playing, [name, playing] + [0] * 10, ov, {FIND_BY_NAME: a if found else 0}
+
+
+def findanim_normal():
+    return [(regs(ecx=_findanim(1, n)[0]),) + _findanim(1, n)[2:] for n in (0, 1)]
+
+
+def findanim_trigger(pair, f):
+    import emucheck
+    out = []
+    this, playing, args, ov, rets = _findanim(0)
+    emucheck.RET_OF.update(rets)
+    try:
+        ro = pair.run_orig(f, regs(ecx=this), args, ov)
+        rn = pair.run_new(f, regs(ecx=this), args, ov, (), True)
+    finally:
+        for n in rets:
+            emucheck.RET_OF.pop(n, None)
+    b = written(rn, playing, 1)
+    out.append(('unknown animation name: 1.4b %s; ours returns NULL with *playing = false' % (
+        'faults' if ro['outcome'].startswith('fault') else 'does not fault (' + ro['outcome'] + ')'),
+        rn['outcome'] == 'return' and rn['regs']['eax'] == 0 and b == b'\0'))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -370,4 +443,11 @@ CASES = [
      'ret': 'void', 'switches': ['FixMediaKeyMouseLook'], 'entry': 'SH3A-31', 'off': setkey_off, 'on': setkey_on,
      'own_zero_reads': 'A3-G1-10 / A3-G1-11 bookkeeping: s_stabDown[key] is read (always 0 with the fixes off)',
      'spec': 'keys 0xB0 / 0xB1 (media next / previous track) are ignored'},
+    {'name': 'CBBoxFinder::Message', 'image': 'utils', 'ova': 0x10003f70, 'sym': '?Message@CBBoxFinder@@UAEHHII@Z',
+     'ret': 'int', 'switches': ['FixCollisionBoxRotation'], 'entry': 'GE-18', 'off': bbox_off, 'on': bbox_on,
+     'spec': 'all eight corners of a sub-object\'s box grow the bounding box'},
+    {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
+     'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
+     'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,
+     'fix_spec': 'trigger: an unknown name gives NULL and *playing false, no NULL read'},
 ]
