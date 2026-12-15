@@ -993,3 +993,24 @@ acase('CStateMachineClass::~CStateMachineClass (MIS-47)', 'statemachine', 0x1000
       lambda pair: (_smc_names(pair), [_smc(0), _smc(0, 2)])[1], _smc_on,
       'Enabled=1: a deleted state machine class leaves its instances a NULL class cell', module=MOD,
       own_reads=[(obj(0) + 0x24, obj(0) + 0x28)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CLogbook::Save (MIS-35)
+def _lbs(kinds):
+    """this obj(0): m_pFirst +0xc -> entries obj(10 + i) (next +4); an entry of kind 0 (text: vtable obj(1), GetClassID
+    slot 1 answers 0; its text / title pointers -> obj(3)) or another kind (vtable obj(2): 7)"""
+    ov = {obj(0) + 0xc: P(obj(10) if kinds else 0), obj(3): b'Log\0'}
+    for i, k in enumerate(kinds):
+        ov[obj(10 + i)] = P(obj(1) if k == 0 else obj(2)) + P(obj(11 + i) if i + 1 < len(kinds) else 0) + P(obj(3)) * 16
+    ov.update(fake_vtable(obj(1), 4))
+    ov.update(fake_vtable(obj(2), 4))
+    return regs(ecx=obj(0)), [obj(4)] + [0] * 11, ov, {slot(obj(1), 1): 0, slot(obj(2), 1): 7}
+
+
+acase('CLogbook::Save (MIS-35)', 'sh3exe', 0x004b7ca0, '?Save@CLogbook@@UAEXPBD@Z', 'void', 'MIS-35',
+      lambda: [_lbs([]), _lbs([0]), _lbs([0, 0, 0])],
+      trig([('an entry of a kind the log book cannot save (GetClassID 7, among text entries): skipped without a '
+             'message box (1.4b: a modal "Don\'t know how to save" box per entry, hidden behind the game)',
+             _lbs([0, 7, 0]), lambda r, o: returned(r) and not calls_to(r, 'MessageBox') and
+             len(calls_to(r, 'SaveFileAs')) == 1)]),
+      'Enabled=1: no MessageBox for an unknown log entry', module=MOD)
