@@ -671,3 +671,224 @@ for _c in LB_CASES:
     CASES.append({'name': _c['name'], 'image': 'sh3exe', 'ova': _c['ova'], 'sym': _c['sym'], 'ret': 'auto',
                   'switches': [], 'fixes': _c['fixes'], 'entry': _c['fixes'][0], 'off': lb_off(_c.get('off', _c['normal'])),
                   'normal': lb_off(_c['normal']), 'trigger': lb_trigger(_c['trigger']), 'fix_spec': _c['spec']})
+
+
+# --------------------------------------------------------------------------- sh3.exe: MenuEditBox setters (UI-08)
+EB_MAX = 8
+EB_BUF = obj(2)
+GET_STRING = '?GetString@CMenuStrings@@UAEPADH@Z'
+
+
+def _eb(owned, by_id, text):
+    """MenuEditBox: m_text +0x0C (obj(2), 0x40 bytes, zero), m_maxLen +0xCC = 8, m_ownsBuffer +0xD8 (the build's offsets); the text at
+    obj(3) (by_id: GetString's result)."""
+    this = obj(0)
+    ov = {this + 0x0c: P(EB_BUF), this + 0xcc: P(EB_MAX), this + 0xd8: P(owned), EB_BUF: bytes(0x40),
+          obj(3): text + b'\0'}
+    args = [7, obj(5), 3] if by_id else [obj(3), obj(5), 3]
+    return regs(ecx=this), args + [0] * 9, ov, ({GET_STRING: obj(3)} if by_id else {})
+
+
+def eb_cases(by_id, texts):
+    def run():
+        crt_real()
+        return [_eb(o, by_id, t) for o in (1, 0) for t in texts]
+    return run
+
+
+def eb_trigger(by_id):
+    def run(pair, f):
+        crt_real()
+        out = []
+        for owned in (1, 0):
+            rg, args, ov, rets = _eb(owned, by_id, b'ABCDEFGHIJKLMNOP')
+            import emucheck
+            emucheck.RET_OF.update(rets)
+            try:
+                ro = pair.run_orig(f, rg, args, ov)
+                rn = pair.run_new(f, rg, args, ov, (), True)
+            finally:
+                for n in rets:
+                    emucheck.RET_OF.pop(n, None)
+            at = EB_MAX if owned else EB_MAX - 1
+            out.append(('%s buffer, a 16-character text, maxLen 8: m_text[%d] = 0 (1.4b leaves it unterminated: %s)' % (
+                'an owned' if owned else 'a SetBuffer', at, ro['writes'].get(EB_BUF + at)),
+                returned(rn) and rn['writes'].get(EB_BUF + at) == 0 and not any(
+                    EB_BUF + at < a < EB_BUF + 0x40 for a in rn['writes'])))
+        return out
+    return run
+
+
+EB_TEXTS = [b'abc', b'', b'abcdefg']
+EB_OWN = [(EB_BUF + EB_MAX - 1, EB_BUF + EB_MAX + 1), (obj(0) + 0xd8, obj(0) + 0xdc)]     # (the terminator our side stores over a 0 already there)
+for _n, _a, _s, _id in (('SetText', 0x004d1600, '?SetText@MenuEditBox@@UAEXPAD@Z', 0),
+                        ('SetTextID', 0x004d1640, '?SetTextID@MenuEditBox@@UAEXH@Z', 1),
+                        ('SetTextEx', 0x004d1690, '?SetTextEx@MenuEditBox@@UAEXPADPAVCFont@@H@Z', 0),
+                        ('SetTextIDEx', 0x004d16e0, '?SetTextIDEx@MenuEditBox@@UAEXHPAVCFont@@H@Z', 1)):
+    CASES.append({'name': 'MenuEditBox::' + _n, 'image': 'sh3exe', 'ova': _a, 'sym': _s, 'ret': 'void', 'switches': [],
+                  'fixes': ['UI-08'], 'entry': 'UI-08', 'off': eb_cases(_id, EB_TEXTS), 'normal': eb_cases(_id, EB_TEXTS),
+                  'own_reads': EB_OWN, 'trigger': eb_trigger(_id),
+                  'fix_spec': 'trigger: a text longer than m_maxLen is terminated inside the buffer (owned: m_text[maxLen], '
+                              'SetBuffer: m_text[maxLen - 1])'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: SubCmd::NextGunCamera (UI-25)
+FIND_TUBE = '?FindTubeSystem@@YAPAUsRuntimeInstance@@PAU1@@Z'
+
+
+def gun_cases(sets):
+    """SubCmd::NextGunCamera: m_gunCamera +0x80, m_sub +0x84 (UpdateSub a stub); FindTubeSystem answers `found`."""
+    out = []
+    for cam, found in sets:
+        this = obj(0)
+        ov = {this + 0x80: P(cam & M) + P(obj(1))}
+        out.append((regs(ecx=this), [0] * 12, ov, {FIND_TUBE: obj(2) if found else 0, GET_SEL_B: obj(1)},
+                    [(0x005546c4, '?g_pSubWeapon@@3PAUCSubTargeting@@A', P(obj(3)))]))
+    return out
+
+
+GET_SEL_B = '?GetSelectionB@CSubTargeting@@QAEPAXXZ'    # (UpdateSub, inline: m_sub = g_pSubWeapon->GetSelectionB())
+
+
+GUN_NORMAL = [(9, 1), (10, 1), (11, 1), (-1, 1), (7, 1), (9, 0), (11, 0), (-1, 0)]
+
+
+def gun_trigger(pair, f):
+    import emucheck
+    out = []
+    for cam in (5, 12):
+        rg, args, ov, rets, data = gun_cases([(cam, 0)])[0]
+        emucheck.RET_OF.update(rets)
+        pair.data = data
+        try:
+            ro = pair.run_orig(f, rg, args, ov)
+            rn = pair.run_new(f, rg, args, ov, (), True)
+        finally:
+            pair.data = ()
+            for n in rets:
+                emucheck.RET_OF.pop(n, None)
+        n_find = sum(1 for c in rn['calls'] if any('FindTubeSystem' in x for x in c['callee']))
+        out.append(('m_gunCamera %d (outside 9..11), no gun found: one round of 9-10-11, then returns (1.4b: %s)' % (
+            cam, ro['outcome']), returned(rn) and n_find == 3))
+    return out
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapGrid::GetName (UI-24)
+def _gn(band, x):
+    y = -38.1 + (band + 0.5) * 0.9
+    return regs(ecx=obj(0)), list(struct.unpack('<II', struct.pack('<d', x))) + list(struct.unpack('<II', struct.pack('<d', y))) + [0] * 8, {}
+
+
+GN_NORMAL = [(10, 5.0), (71, -20.0), (75, 5.0), (80, -5.0), (95, 5.0), (100, 5.0), (73, -20.0), (60, 50.0)]
+
+
+def gn_names(pair):
+    """The original's stale report names of the two irregular-square appenders get ours."""
+    name_func(pair, 0x0049ca80, '?AppendIrregularSquareBC@CMapGrid@@QAEXHN@Z')
+    name_func(pair, 0x0049cd30, '?AppendIrregularSquareA@CMapGrid@@QAEXHN@Z')
+
+
+def gn_cases(pair, sets):
+    gn_names(pair)
+    return [_gn(*x) for x in sets]
+
+
+def gn_trigger(pair, f):
+    gn_names(pair)
+    out = []
+    for band in (72, 73, 74):
+        rg, args, ov = _gn(band, 10.0)
+        ro = pair.run_orig(f, rg, args, ov)
+        rn = pair.run_new(f, rg, args, ov, (), True)
+        bc = [c for c in ro['calls'] if any('IrregularSquareBC' in x for x in c['callee'])]
+        out.append(('band %d west of the line (lon -10): "NO GRID" (m_name), no AppendIrregularSquareBC (1.4b calls it: %d)' % (
+            band, len(bc)), returned(rn) and not any('IrregularSquare' in x for c in rn['calls'] for x in c['callee'])
+                    and rn['regs']['eax'] == ro['regs']['eax']))
+    return out
+
+
+CASES += [
+    {'name': 'SubCmd::NextGunCamera', 'image': 'sh3exe', 'ova': 0x00512470, 'sym': '?NextGunCamera@SubCmd@@QAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['UI-25'], 'entry': 'UI-25', 'off': lambda: gun_cases(GUN_NORMAL),
+     'normal': lambda: gun_cases(GUN_NORMAL), 'trigger': gun_trigger,
+     'fix_spec': 'trigger: a start value outside 9-10-11 with no gun found ends after one round (NextGunCamera part; '
+                 'the constructor\'s m_gunCamera = -1 not run)'},
+    {'name': 'CMapGrid::GetName', 'image': 'sh3exe', 'ova': 0x0049f980, 'sym': '?GetName@CMapGrid@@QAEPADNN@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['UI-24'], 'entry': 'UI-24', 'off': lambda pair: gn_cases(pair, GN_NORMAL),
+     'normal': lambda pair: gn_cases(pair, GN_NORMAL), 'trigger': gn_trigger,
+     'fix_spec': 'trigger: bands 72-74 outside the regular squares give "NO GRID" without AppendIrregularSquareBC'},
+]
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapGrid::AppendSubXX (T7-F1)
+# Round 1's finding T7-F1 (AppendSubAD): with FixGridSquareNumbers off, an index outside a LOCAL table reads the
+# neighbouring words of the stack frame, laid out differently in our build.  Every AppendSubXX of MapGrid.cpp is a
+# case here, parsed from the source: in-range indices must equal 1.4b (off); out-of-range indices are the finding
+# (reported, not failing); the teeth check (the switch on differs from 1.4b there) runs on them.
+def _mapgrid_cases():
+    import os
+    import re
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'silenthunter_root', 'silenthunter3',
+                       'src', 'Menu', 'MapGrid.cpp')
+    lines = open(src, 'rb').read().decode('latin-1').split('\n')
+    funcs, cur = [], None
+    for k, ln in enumerate(lines):
+        m = re.match(r'// FUNCTION: SH3 (0x[0-9a-f]+)', ln)
+        if m and k + 1 < len(lines):
+            n = re.match(r'void CMapGrid::(AppendSub\w+)\(int square, double y\)', lines[k + 1])
+            cur = {'ova': int(m.group(1), 16), 'name': n.group(1), 'tables': {}, 'cases': []} if n else None
+            if cur:
+                funcs.append(cur)
+            continue
+        if cur is None:
+            continue
+        m = re.match(r'\s*int (t\w*)\[(\d+)\] = \{([^}]*)\}', ln)
+        if m:
+            cur['tables'][m.group(1)] = [int(x, 0) for x in m.group(3).split(',')]
+        m = re.match(r'\s*case (0x[0-9a-f]+): v = GD20_([LGT])\((\w+), -\(int\)\(y / -([0-9.]+)f\)\); break;', ln)
+        if m:
+            sq, kind, tab, div = int(m.group(1), 16), m.group(2), m.group(3), float(m.group(4))
+            n = len(cur['tables'][tab]) - 1 if kind == 'L' else 9 if kind == 'G' else 6
+            cur['cases'].append((sq, kind, tab, div, n))
+    return [f for f in funcs if f['cases']]
+
+
+MAPGRID = _mapgrid_cases()
+
+
+def _grid_y(i, div):
+    return (i + 0.5) * div if i >= 0 else (i - 0.5) * div
+
+
+def grid_fn_cases(fn, inside):
+    out = []
+    for sq, kind, tab, div, n in fn['cases']:
+        idx = (0, n - 1) if inside else (-1, n, n + 2)
+        for i in idx:
+            out.append((regs(ecx=obj(0)), _dargs(sq, _grid_y(i, div)), {obj(0): bytes(16)}))
+    return out
+
+
+def _dargs(*vals):
+    out = []
+    for v in vals:
+        if isinstance(v, float):
+            out += list(struct.unpack('<II', struct.pack('<d', v)))
+        else:
+            out.append(v & 0xffffffff)
+    return out + [0] * (12 - len(out))
+
+
+for _fn in MAPGRID:
+    if _fn['name'] == 'AppendSubAD':
+        continue                    # (round 1's case in t7cases.py)
+    _local = any(c[1] == 'L' for c in _fn['cases'])
+    CASES.append({'name': 'CMapGrid::%s (T7-F1)' % _fn['name'], 'image': 'sh3exe', 'ova': _fn['ova'],
+                  'sym': '?%s@CMapGrid@@QAEXHN@Z' % _fn['name'], 'ret': 'void', 'switches': ['FixGridSquareNumbers'],
+                  'entry': 'GD-20', 'off': (lambda fn: lambda: grid_fn_cases(fn, True))(_fn),
+                  'finding': (lambda fn: lambda: grid_fn_cases(fn, False))(_fn), 'finding_id': 'T7-F1',
+                  'teeth_cases': (lambda fn: lambda: grid_fn_cases(fn, False))(_fn),
+                  'follow': [(None, '?GridSubPick@@YAHPBHHH@Z')],
+                  'partial': '%s: off = 1.4b for indices inside its %s tables; outside them: finding T7-F1' % (
+                      _fn['name'], 'local' if _local else 'global'),
+                  'spec': 'an index outside the table takes the nearest valid number'})
