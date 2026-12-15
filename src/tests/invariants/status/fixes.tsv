@@ -35,7 +35,8 @@ COL-56	open		EffectManagers/InteriorEffectsManager.cpp:148,151 s_pPlaying is ass
 COL-58	open		EffectManagers/InteriorEffectsManager.cpp:109,116 category < 1 rejected (same warning); NULL objects skipped; at most MAX_INTERIOR_EFFECTS collected
 COL-59	open		Particles/FastParticleGenerator.cpp:535 a description with MaxParticles <= 0 emits nothing (no expiry/spawn on index -1)
 COL-61	open		SH3Controllers/SensorData.cpp:442 the copy ctor copies m_nSensorType (note: if stock interiors clone stations, the keep/remove decision becomes deterministic in
-COL-62	open		SH3Controllers/SensorData.cpp:22,268,357 SweepPeriod <= 0 (or NaN) gives step 0 in Rotate and no RotateToTarget sweep; WrapAngle folds /r/ > 720 (and inf/NaN ->
+COL-62	differential	src/tests/Stability/t7cases_fixa.py WrapAngle	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); WrapAngle only (the SweepPeriod <= 0 step in Rotate / RotateToTarget not run)
+COL-62	test	src/tests/Stability/t7cases_fixa.py WrapAngle	trigger: +-inf give 0, huge angles end inside [0, 360] (1.4b loops for ever)
 COL-63	open		SH3Controllers/RadarView.cpp:201 copy ctor: m_nRangeSteps copied, m_nProfile/m_pProfile zeroed
 COL-64	open		SH3Controllers/RadarView.cpp:220 + RadarView.h:60,74 Update returns (contacts cleared) without ranges/profile; NextRange does nothing without ranges; InRange re
 COL-65	differential	src/tests/Stability/t7cases.py CRadarView::AddContact	Enabled=0 = the emulated 1.4b
@@ -44,7 +45,8 @@ COL-66	open		Particles/ParticleGenerator.cpp:497,503 the report sprintfs use %.1
 COL-68	open		Particles/FastParticleGenerator.cpp:630,738,741,872 + ParticleGenerator.cpp:419,488,491 a NULL m_pOwner counts as "not hidden"; a parentless generator ends thro
 COL-69	open		Particles/ParticleGenerator.cpp:321,324 x clamped to [0, 2^22] before FtoB (count >= 5 then, or MaxParticles); a failed pool allocation gets a one-element pool
 COL-70	open		fixed (2026-11-28 COL-70b: CArrayProp also stops at an element size past the array, GWX/OneAlex particles.dat Oil_spot; COL-70c: the list count keeps that last element, as the original); property/property.cpp:157,269,274,307 CProperty::Load tests n > size - 4 (no wrap); CArrayProp passes min(record size, bytes left); CAllocListProp's count stops
-COL-71	open		property/property.cpp:394 CStrProp::LoadValue: an empty value stores "" (if m_nSize) and returns
+COL-71	differential	src/tests/Stability/t7cases_fixa.py CStrProp::LoadValue	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-71	test	src/tests/Stability/t7cases_fixa.py CStrProp::LoadValue	trigger: an empty value stores ""
 COL-72	open		partly fixed; property/property.cpp:666 an unterminated name in the copied reference block is cut at the block's last byte. Not done: the leak of never-resolved binds (CInsta
 COL-73	open		SH3Controllers/MeshAnimation.cpp:13,58 Action returns before the private copy when the source lacks faces/vertices/normals; ComputeNormals returns without norma
 COL-74	open		SH3Controllers/Caustics.cpp:44,45,47 the class ctor keeps m_pData NULL (caustics off) for a file < 18 bytes, a failed read, no image, or an image that is not 8-
@@ -55,7 +57,8 @@ COL-78	open		(A part) SH3Controllers/WaterReflection.cpp:69,71 the frustum walk 
 COL-79	open		(SH3Controllers part) AimCannon.cpp:41 (no parent / barrel controller), GenControl.cpp:91 (GenHeightControl: no parent->parent), CityLights.cpp:42,46 (no owner
 COL-80	open		EffectManagers/InteriorSMProxy.cpp:88 CompName: bounded copy (StabCopy, 63 chars), NULL args -> "" (never reached: every caller tests args first)
 COL-81	open		SH3Controllers/Label.cpp:86 the new LabelEntry is named after m_szLabel (EngAlloc'd copy, freed by ~sRuntimeInstance), so the cache is found (the only caller pa
-COL-82	open		SH3Controllers/Focusable3DObj.cpp:83 a character mismatch is allowed only between ' ' and '_'
+COL-82	differential	src/tests/Stability/t7cases_fixa.py CmdMatch	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-82	test	src/tests/Stability/t7cases_fixa.py CmdMatch	trigger: different letters do not match; blank / underscore do; finding FA-2: a behaviour change, not a crash fix (1.4b matches any two names of equal length)
 COL-84	differential	src/tests/Stability/t7cases.py AnimationControl::SetSpeed	Enabled=0 = the emulated 1.4b
 COL-84	test	src/tests/Stability/t7cases.py AnimationControl::SetSpeed	trigger: animName NULL sets the speed of every running animation (the controller has a name)
 COL-86	reason		FIX_STATUS: "moved to category B": no fix in the code to test
@@ -68,7 +71,10 @@ COL-95	reason		FIX_STATUS: "moved to category B": no fix in the code to test
 COL-96	open		(A part) anim/ExtAnim.cpp:268,313 NULL AnimList entries / names (P7); the ExtAnimLink links now hold an sAutoPointer to their controller and skip dead ones (B5)
 COL-97	open		anim/Anim.cpp:35,85 Load: a block < 5 bytes or without a terminated name gets an empty name (inline scan, no memchr import); Play's record walk ends at a record
 COL-98	open		Particles/FastParticleGenerator.cpp:860 c[44][4] zeroed before it is filled
-COL-99	open		SH3Controllers/Dial.cpp:55,112,132 Setup returns false (dial inactive) for a Type outside 0..63 (the table is CGuiDials::m_values[64], Menu/Gui/GuiDials.h:15);
+COL-99	differential	src/tests/Stability/t7cases_fixa.py CDial::GetValue	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); GetValue / SetAngle (Dial::Setup's Type 0..63 test not run)
+COL-99	test	src/tests/Stability/t7cases_fixa.py CDial::GetValue	trigger: an empty value range gives the dial minimum
+COL-99	differential	src/tests/Stability/t7cases_fixa.py CDial::SetAngle	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-99	test	src/tests/Stability/t7cases_fixa.py CDial::SetAngle	trigger: an empty angle range gives the value minimum
 COL-100	open		BezierWaypoint/BezierWaypoint.cpp:113,126,127,132,276,278,295 zero offset: no Normalize (zero tangent); no parent: identity rotation; Load returns 0 for a block
 GA-05	open		(part 1) PageTorpedo.cpp FormatReloadTime / SetSlotText: row texts cut to the 50-byte row (formatted in a local first). (part 2, premod-kind4, 2026-11-30) rows
 GA-06	open		PageTorpedo.cpp Action skips the room update while m_848 is NULL; (premod-kind4, 2026-11-30) the m_8c4 == 12 part: no g_subAmmoCfg entry matches (1.4b 0x40dee6
@@ -105,7 +111,10 @@ GC-03	open		SH3Controllers/RayTracedHalo.cpp:35 + RayTracedHalo.h:24 the ctor ze
 GC-05	open		EnvSim/GeneratorControl.cpp:231 FastGenSpeedControl counts i for a stopped fast generator too (identical when all share the same stopped state); include: commen
 GC-07	open		EnvSim/SEnvMgr.cpp:1410,1480,1571,1572,1615-1635 UpdateSun returns false for a geometry-less "Sun"; UpdateMoonPhase needs a geometry with >= 4 texcoords; Update
 GC-08	open		EnvSim/SEnvMgr.cpp:1382 UpdateTime's catch-up loop: the sum is stored as a float (as 1.4b stores and reloads it); when it does not grow (UpdateTime <= 0, or pos
-GC-09	open		EnvSim/SEnvMgr.cpp:1177,1181,1193,1195 FindSkyTextures/FindSkyEntries: hi clamped to 12 (lo <= hi follows), t = 0 for a zero denominator
+GC-09	differential	src/tests/Stability/t7cases_fixa.py FindSkyTextures	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-09	test	src/tests/Stability/t7cases_fixa.py FindSkyTextures	trigger: a sun below every entry keeps hi at 12; equal angles give t = 0
+GC-09	differential	src/tests/Stability/t7cases_fixa.py FindSkyEntries	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-09	test	src/tests/Stability/t7cases_fixa.py FindSkyEntries	trigger: a sun below every entry keeps hi at 12; equal angles give t = 0
 GC-10	open		EnvSim/Sky.cpp:143 BeforeRender returns false (sky not drawn by that camera) for a missing texture or one narrower than 128 px / zero height
 GC-11	differential	src/tests/Stability/t7cases.py EnvColors::GetColor	Enabled=0 = the emulated 1.4b
 GC-11	differential	src/tests/Stability/t7cases.py EnvColors::GetFloat	Enabled=0 = the emulated 1.4b

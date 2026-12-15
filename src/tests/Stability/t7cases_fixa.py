@@ -424,3 +424,165 @@ CASES += [
      'ret': 'int', 'switches': [], 'fixes': ['SIM-10'], 'entry': 'SIM-10', 'off': _mast_cases((0, 1, 2, 3)),
      'trigger': _mast_trigger(4, 3), 'fix_spec': 'trigger: a sensor type outside 0..3 fails Init (1)'},
 ]
+
+
+# =========================================================================== SH3Controllers.act: WrapAngle, CDial, CmdMatch
+def _wrap(a, d):
+    return regs(), args(f32_(a), f32_(d)), {}
+
+
+WRAP_OK = [(10.0, 20.0), (350.0, 20.0), (-30.0, 5.0), (720.5, 0.0), (0.0, 0.0), (-1000.0, -3.0), (360.0, 0.0)]
+
+
+def _wrap_trigger():
+    out = [('+inf (a sweep step of SweepPeriod 0): 0 (1.4b loops for ever)', *_wrap(float('inf'), 0.0),
+            lambda rn, ro: returned(rn) and st0(rn) == 0.0),
+           ('-inf: 0', *_wrap(float('-inf'), 0.0), lambda rn, ro: returned(rn) and st0(rn) == 0.0),
+           ('1e10 (r - 360 == r as a float): ends inside [0, 360]', *_wrap(1e10, 0.0),
+            lambda rn, ro: returned(rn) and 0.0 <= st0(rn) <= 360.0),
+           ('-3e12: ends inside [0, 360]', *_wrap(-3e12, 0.0), lambda rn, ro: returned(rn) and 0.0 <= st0(rn) <= 360.0)]
+    return out
+
+
+def _dial(value, vmin, vmax, amin=0.0, amax=6.0, flags=0):
+    """CDial (DialCore.h, 0x48 bytes): m_value +0x04, m_cmd +0x08, m_min +0x0C, m_max +0x10, m_valMin +0x14, m_valMax
+    +0x18, m_flags +0x1C, m_logBase +0x20, m_lastAngle +0x24, ..., m_sndCount +0x34, m_wrap +0x40."""
+    this = obj(0)
+    ov = {this: P(0) + P(obj(1)) + P(7) + fbytes(amin, amax, vmin, vmax) + P(flags) + fbytes(0, 0, 0, 0, 0) + P(0) +
+          P(0) + P(0) + fbytes(0.0) + bytes(4), obj(1): fbytes(value), obj(2): fbytes(value)}
+    return this, ov
+
+
+def _getvalue_cases():
+    return [(regs(ecx=_dial(*s)[0]), args(0), _dial(*s)[1]) for s in ((5.0, 0.0, 10.0), (-1.0, 0.0, 10.0),
+                                                                     (3.0, 2.0, 2.5), (20.0, 0.0, 10.0))]
+
+
+def _setangle_cases():
+    return [(regs(ecx=_dial(*s)[0]), args(obj(2), obj(3), 0), _dial(*s)[1]) for s in
+            ((1.0, 0.0, 10.0), (7.0, 0.0, 10.0, 0.0, 6.0), (2.0, 5.0, 9.0, 1.0, 3.0))]
+
+
+def _getvalue_trigger():
+    this, ov = _dial(3.0, 3.0, 3.0, 1.5, 4.0)
+    return [('an empty value range at its value (valMin = valMax = 3): the dial minimum 1.5 (1.4b 0/0)',
+             regs(ecx=this), args(0), ov, lambda rn, ro: returned(rn) and st0(rn) == 1.5)]
+
+
+def _setangle_trigger():
+    this, ov = _dial(2.0, 4.0, 8.0, 2.0, 2.0)
+    return [('an empty angle range (min = max = 2): the value minimum 4 (1.4b 0/0)', regs(ecx=this),
+             args(obj(2), obj(3), 0), ov, lambda rn, ro: returned(rn) and st0(rn) == 4.0)]
+
+
+TOLOWER = bytes.fromhex('8B442404' '83F841' '7C08' '83F85A' '7F03' '83C020' 'C3')
+
+
+def _intrinsics():
+    import emucheck
+    emucheck.INTRINSICS.setdefault('imp:msvcr71.dll!tolower', TOLOWER)     # (cdecl tolower for ASCII)
+
+
+def _cmd(a, b):
+    return regs(), args(obj(0), obj(1)), {obj(0): a + b'\0', obj(1): b + b'\0'}
+
+
+CMD_OK = [(b'Periscope', b'periscope'), (b'Attack scope', b'attack_scope'), (b'abc', b'abcd'), (b'', b''),
+          (b'Hydrophone', b'Hydrophone')]
+
+
+def _cmd_off():
+    _intrinsics()
+    return [_cmd(a, b) for a, b in CMD_OK]
+
+
+def _cmd_trigger(pair, f):
+    _intrinsics()
+    return a_trigger([('"Radar" / "Sonar" (equal length, other letters): no match (1.4b: a match)', *_cmd(b'Radar', b'Sonar'),
+                       lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0),
+                      ('"a_b" / "a b": a match (blank and underscore)', *_cmd(b'a_b', b'a b'),
+                       lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 1)])(pair, f)
+
+
+# =========================================================================== property.act: CStrProp::LoadValue
+def _strprop(size, data, n):
+    """CStrProp::LoadValue(inst, base, data, size): m_nSize +0x1C; GetAddr (virtual: a stub of the fake vtable obj(4))
+    answers the destination obj(1)."""
+    this, vt = obj(0), obj(4)
+    ov = {this: P(vt), this + 0x1c: P(size), obj(1): b'\x77' * 16, obj(2): data}
+    ov.update(fake_vtable(vt))
+    rets = {slot(vt, i): obj(1) for i in range(24)}
+    return regs(ecx=this), args(obj(5), obj(6), obj(2), n), ov, rets
+
+
+def _strprop_cases():
+    return [_strprop(16, b'hello\0', 6), _strprop(4, b'hello\0', 6), _strprop(16, b'x\0', 2), _strprop(16, b'', 0)]
+
+
+def _strprop_trigger(pair, f):
+    rg, a, ov, rets = _strprop(16, b'', 0)
+    return with_rets(rets, lambda: a_trigger([
+        ('an empty value (size 0): "" stored, no 4 GB copy (1.4b: memcpy of 0xFFFFFFFF bytes)', rg, a, ov,
+         lambda rn, ro: returned(rn) and written(rn, obj(1), 1) == b'\0' and
+         not [c for c in rn['calls'] if any('memcpy' in n for n in c['callee'])])])(pair, f))
+
+
+# =========================================================================== EnvSim.act: FindSkyTextures / FindSkyEntries
+def _sky(angles, tex=None):
+    """EnvSkyParams (0xC bytes): m_fSunAltitudeAngle +0, m_fSunRelativeSize +4, m_nSkyTextureIndex +8; 13 entries."""
+    tex = tex or [i for i in range(len(angles))]
+    return b''.join(fbytes(a, 1.0) + P(t) for a, t in zip(angles, tex))
+
+
+SKY = [90, 60, 45, 30, 20, 10, 5, 2, 0, -2, -5, -10, -18]
+SKY_EQ = [90, 60, 45, 30, 30, 10, 5, 2, 0, -2, -5, -10, -18]
+
+
+def _skyc(alt, angles=SKY, tex=None):
+    return regs(), args(obj(0), obj(0) + 4, obj(0) + 8, obj(1), f32_(alt)), {obj(1): _sky(angles, tex)}
+
+
+SKY_OK = [_skyc(a) for a in (1.5, 0.5, -0.01, 0.2)] + [_skyc(0.3, tex=[0, -1, -1, 3, 4, -1, 6, 7, 8, 9, 10, 11, 12])]
+
+
+def _sky_trigger():
+    return [('the sun below every entry (-1.0 rad < -18 deg): hi stays 12, t finite (1.4b reads m_sky[13])',
+             *_skyc(-1.0), lambda rn, ro: returned(rn) and wint(rn, obj(0) + 4) == 12 and isfinite32(written(rn, obj(0) + 8))),
+            ('two entries at the same angle around the sun: t = 0, not 0/0', *_skyc(0.5236, SKY_EQ),
+             lambda rn, ro: returned(rn) and isfinite32(written(rn, obj(0) + 8)))]
+
+
+CASES += [
+    {'name': 'WrapAngle', 'image': 'sh3controllers', 'ova': 0x1000ef00, 'sym': '?WrapAngle@@YAMMM@Z', 'ret': 'float',
+     'switches': [], 'fixes': ['COL-62'], 'entry': 'COL-62', 'off': a_normal([_wrap(*w) for w in WRAP_OK]),
+     'trigger': lambda pair, f: a_trigger(_wrap_trigger())(pair, f),
+     'partial': 'WrapAngle only (the SweepPeriod <= 0 step in Rotate / RotateToTarget not run)',
+     'fix_spec': 'trigger: +-inf give 0, huge angles end inside [0, 360] (1.4b loops for ever)'},
+    {'name': 'CDial::GetValue', 'image': 'sh3controllers', 'ova': 0x10005a70, 'sym': '?GetValue@CDial@@QAEMPAH@Z',
+     'ret': 'float', 'switches': [], 'fixes': ['COL-99'], 'entry': 'COL-99', 'off': _getvalue_cases,
+     'trigger': lambda pair, f: a_trigger(_getvalue_trigger())(pair, f),
+     'partial': 'GetValue / SetAngle (Dial::Setup\'s Type 0..63 test not run)',
+     'fix_spec': 'trigger: an empty value range gives the dial minimum'},
+    {'name': 'CDial::SetAngle', 'image': 'sh3controllers', 'ova': 0x10005ba0, 'sym': '?SetAngle@CDial@@QAEMPAMPAH_N@Z',
+     'ret': 'float', 'switches': [], 'fixes': ['COL-99'], 'entry': 'COL-99', 'off': _setangle_cases,
+     'trigger': lambda pair, f: a_trigger(_setangle_trigger())(pair, f),
+     'fix_spec': 'trigger: an empty angle range gives the value minimum'},
+    {'name': 'CmdMatch', 'image': 'sh3controllers', 'ova': 0x10008340, 'sym': '?CmdMatch@@YA_NPAD0@Z', 'ret': 'bool',
+     'switches': [], 'fixes': ['COL-82'], 'entry': 'COL-82', 'off': _cmd_off, 'trigger': _cmd_trigger,
+     'note': 'finding FA-2: a behaviour change, not a crash fix (1.4b matches any two names of equal length)',
+     'fix_spec': 'trigger: different letters do not match; blank / underscore do'},
+    {'name': 'CStrProp::LoadValue', 'image': 'property', 'ova': 0x10002140,
+     'sym': '?LoadValue@CStrProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['COL-71'], 'entry': 'COL-71', 'off': _strprop_cases,
+     'pops': {obj(4) + 0x800 + 16 * i: 8 for i in range(24)},      # (GetAddr(inst, base): thiscall, ret 8)
+     'normal': lambda: _strprop_cases()[:3],
+     'trigger': _strprop_trigger, 'fix_spec': 'trigger: an empty value stores ""'},
+    {'name': 'FindSkyTextures', 'image': 'envsim', 'ova': 0x10008280,
+     'sym': '?FindSkyTextures@@YAXPAH0PAMPAUEnvSkyParams@@M@Z', 'ret': 'void', 'switches': [], 'fixes': ['GC-09'],
+     'entry': 'GC-09', 'off': a_normal(SKY_OK), 'trigger': lambda pair, f: a_trigger(_sky_trigger())(pair, f),
+     'fix_spec': 'trigger: a sun below every entry keeps hi at 12; equal angles give t = 0'},
+    {'name': 'FindSkyEntries', 'image': 'envsim', 'ova': 0x100083b0,
+     'sym': '?FindSkyEntries@@YAXPAH0PAMPAUEnvSkyParams@@M@Z', 'ret': 'void', 'switches': [], 'fixes': ['GC-09'],
+     'entry': 'GC-09', 'off': a_normal(SKY_OK), 'trigger': lambda pair, f: a_trigger(_sky_trigger())(pair, f),
+     'fix_spec': 'trigger: a sun below every entry keeps hi at 12; equal angles give t = 0'},
+]
