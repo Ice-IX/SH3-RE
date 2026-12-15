@@ -2199,3 +2199,59 @@ CASES += [
      'partial': 'the master branch (no COL-27 site) is run only as far as the client takes it',
      'fix_spec': 'trigger: no Rain / Clouds, indices out of range'},
 ]
+
+
+# =========================================================================== EnvSim: Rain (COL-30)
+RAIN_WRAP = '?Wrap@Rain@@QAE_NPAURainDrop@@PAM@Z'
+
+
+def _rain(drops, intensity=1.0):
+    """Rain::Action(0.1) after its first run (m_bInit +0xFAB0 1): this obj(0), m_nDrops +0x58, m_fIntensity /
+    m_fTargetIntensity +0x74 = intensity, m_fHalfHeight +0xFAA8 0.2, the wind timer +0xFAC4 5 (no new random wind),
+    m_pRoot +0xFAC8 NULL; the drops +0x84 (2000 of 0x20 bytes) zero.  Wrap: a stub (true: no new size)."""
+    ov = {obj(0) + 0x58: P(drops), obj(0) + 0x74: fbytes(intensity, intensity, 1.0) + P(1),
+          obj(0) + 0x84: bytes(0x20 * 2000), obj(0) + 0xfa84: fbytes(7, 7, 7), obj(0) + 0xfaa8: fbytes(0.2, 0.4),
+          obj(0) + 0xfab0: bytes([1, 0, 0, 0]) + fbytes(0, 0, 0, 0, 5.0) + P(0)}
+    return regs(ecx=obj(0)), args(f32_(0.1)), ov, {RAIN_WRAP: 1}
+
+
+CASES += [
+    {'name': 'Rain::Action', 'image': 'envsim', 'ova': 0x10005a20, 'sym': '?Action@Rain@@UAEXM@Z', 'ret': 'void',
+     'switches': [], 'fixes': ['COL-30'], 'entry': 'COL-30', 'off': lambda: [_rain(3), _rain(0), _rain(-5), _rain(3, 0.0)],
+     'own_reads': [(0x100150b4, 0x100150b8)],   # (1.4b loads the Random32 IAT slot early; codegen)
+     'trigger': lambda pair, f: _nofault(trig([_it('DropsNumber 2002: the drop loop stops at the array\'s 2000 (1.4b moves drops 2000 and 2001, '
+                          'the bytes after the array: m_vWind, m_vCamPos)', _rain(2002),
+                          lambda rn, ro: returned(rn) and not wrote_any(rn, obj(0) + 0xfa84, obj(0) + 0xfa90) and
+                          (faults(ro) or wrote_any(ro, obj(0) + 0xfa84, obj(0) + 0xfa90)))]), pair, f),
+     'fix_spec': 'trigger: at most 2000 drops (NULL_FAULT off: sCamera::camlist, an import, reads as NULL here)'},
+]
+
+
+def _rainbr(drops, intensity=1.0):
+    """Rain::BeforeRender(cam obj(1), tr 0, true): this obj(0) as _rain, m_pRoot NULL; the camera's methods are
+    imports (stubs: ProjectToViewport 0, so no line is drawn)."""
+    x = _rain(drops, intensity)
+    return regs(ecx=obj(0)), args(obj(1), 0, 1), x[2], {PTV: 0}
+
+
+PTV = 'imp:kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAM0@Z'
+
+
+def _rainbr_off(pair):
+    """the function statics s_pos, s_dir, s_view and the guard mapped; Transform3D(bool) as in _cpart_on"""
+    import emucheck
+    _map_range(pair, 0x10020188, 0x1002224c, 0x50)
+    emucheck.INTRINSICS[T3D_CTOR] = b'\x8a\x44\x24\x04\x88\x41\x30\x8b\xc1\xc2\x04\x00'
+    emucheck.SILENT.add(T3D_CTOR)
+    return [_rainbr(3), _rainbr(0), _rainbr(4, 0.5)]
+CASES += [
+    {'name': 'Rain::BeforeRender', 'image': 'envsim', 'ova': 0x10005510,
+     'sym': '?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['COL-30'], 'entry': 'COL-30', 'off': _rainbr_off,
+     'own_reads': [(0x1001508c, 0x10015090)],       # (1.4b's IAT slot of Transform3D(bool), inline in ours)
+     'trigger': lambda pair, f: _rainbr_off(pair) and trig([_it('DropsNumber 2002 at full intensity: 2000 drops projected (1.4b projects 2002, the last two '
+                          'from the bytes after the array)', _rainbr(2002),
+                          lambda rn, ro: returned(rn) and sum(1 for c in rn['calls'] if called({'calls': [c]}, 'ProjectToViewport')) == 2000
+                          and sum(1 for c in ro['calls'] if called({'calls': [c]}, 'ProjectToViewport')) == 2002)])(pair, f),
+     'fix_spec': 'trigger: at most 2000 drops drawn'},
+]
