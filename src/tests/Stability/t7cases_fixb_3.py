@@ -1705,3 +1705,32 @@ acase('CPageCareerMenu::ResetAlpha (A3-G1-06)', 'sh3exe', 0x004516c0, '?ResetAlp
       'A3-G1-06', lambda pair: (_crm_names(pair), [_crm((15, 6, 1941)), _crm((3, 1, 1940), (3, 1, 1940))])[1], _crm_on,
       'Enabled=1: the day, month and year texts show the shown date', module=MOD,
       pops={obj(7) + 0x800 + 16 * 13: 0})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::ReInitPatrolsFile (A3-G2-19)
+RPF_NAMES = ((0x004dfdf0, '?CheckIndex@CGameInfo@@QAEXHHPBD@Z'), (0x004dfe60, '?ResetPatrol@CGameInfo@@QAEXHH@Z'),
+             (0x004e7090, '?ReadPatrolsFile@CGameInfo@@QAEXH_N@Z'), (0x004eece0, '?ResetCareerRecord@CGameInfo@@QAEXHH@Z'))
+
+
+def _rpf(player, exists):
+    """this obj(0) (m_curPatrol +0x1d9b00 = 4, m_nPatrols +0x1d9b04 = 30, m_curCareer +0x1d9ce8 = 2); player obj(1) "Kapitan" or NULL;
+    g_patrolsIni.FileExist answers exists, its GetPrivateProfileInt 2 (< m_nPatrols: no growth); GetUserPath obj(2)"""
+    gi = obj(0)
+    ov = {gi + 0x1d9b00: P(4) + P(30), gi + 0x1d9ce8: P(2), obj(1): b'Kapitan\0', obj(2): b'C:/SH3\0'}
+    return (regs(ecx=gi), [obj(1) if player else 0] + [0] * 11, ov,
+            {'imp:FileManager.dll!?FileExist@CIniFile@@QAE_NPBD@Z': exists,
+             'imp:FileManager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z': 2,
+             'imp:FileManager.dll!?GetUserPath@@YAPADXZ': obj(2)})
+
+
+def _rpf_resets(r):
+    return [c['args'][:2] for c in r['calls'] if '?ResetPatrol@CGameInfo@@QAEXHH@Z' in c['callee']]
+
+
+acase('CGameInfo::ReInitPatrolsFile (A3-G2-19)', 'sh3exe', 0x004f05c0, '?ReInitPatrolsFile@CGameInfo@@QAEXPBD@Z',
+      'void', 'A3-G2-19', lambda pair: ([name_func(pair, a, n) for a, n in RPF_NAMES], [_rpf(1, 1), _rpf(0, 1),
+                                                                                     _rpf(0, 0)])[1],
+      trig([('the career-list scan of a named profile without Patrols.cfg: its patrol record 0 is reset as well as the '
+             'career record (1.4b keeps what the slot held)', lambda: _rpf(1, 0),
+             lambda r, o: returned(r) and _rpf_resets(r) == [[2, 0]] and not _rpf_resets(o))]),
+      'Enabled=1: a named profile without Patrols.cfg gets a clean patrol record 0', module=MOD)
