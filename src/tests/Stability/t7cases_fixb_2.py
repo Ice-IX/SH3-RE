@@ -3709,3 +3709,76 @@ def _gct_trigger(pair, f):
 acase2('CGameInfo::CGameInfo', 'sh3exe', 0x004fdda0, GCT_SYM, 'void', 'SH3A-23', _gct_normal, _gct_trigger,
        'trigger: Size 0 in Patrols.cfg / Careers.cfg, fewer career than patrol slots',
        own_reads=[(0x0051d7b4, 0x0051d7b8)])      # (1.4b's SIDNet constructor iat slot)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageShell::Action (SH3B-39)
+SHA_SYM = '?Action@CPageShell@@UAEXM@Z'
+SHA_IDS = {0: 0, 1: 1, 2: 2, 3: 5, 4: 6, 5: 7}       # gun id of the mount types' guns
+
+
+def _sha(types, known=True, stale=9):
+    """the shell page obj(0) shown (m_state +0x8c 1): its boat obj(10) (m_pWeapons +0x2bc: one node obj(0x70 + k)
+    per gun, gun obj(0x80 + k) with 1 shell of each kind, its model obj(0x90 + k) whose first controller obj(0xa0 + k)
+    (IsKindOf true: vtable obj(0xb0)) holds the mount type types[k]); the stock buttons obj(0x60 + i), every other item
+    obj(6) (hidden, vtable obj(7)); room 0 with 16 shell slots, boxes of 1 shell; m_stocks[4..5].m_type and the
+    m_stocks[6] slot (+0x310) left at `stale`; the career's gun lists [type + 1] name each gun id SHA_IDS[type]
+    (stricmp: equal when known)."""
+    pg = bytearray(0x400)
+    pg[0x8c:0x90] = P(1)
+    pg[0x110:0x130] = P(obj(6)) * 8
+    pg[0x130:0x170] = P(obj(6)) * 16
+    for i in range(4):
+        pg[0x270 + 4 * i:0x274 + 4 * i] = P(obj(0x60 + i))
+    pg[0x284:0x288] = P(obj(10))
+    for i in range(6):
+        pg[0x298 + 0x14 * i:0x29c + 0x14 * i] = P(stale)
+    pg[0x310:0x314] = P(stale)
+    for i in range(11):
+        pg[0x318 + 0x1c * i:0x31c + 0x1c * i] = P(1)
+    ov = {obj(0): bytes(pg), obj(6): P(obj(7)) + bytes(0x1fc), obj(10): bytes(0x2bc) + P(obj(0x70) if types else 0),
+          obj(0xc0): b'gun\0', obj(0x20) + 0xf0: P(obj(0x22)), obj(0x20) + 0xd8: P(obj(0x21)),
+          obj(0x21) + 0x83c: P(obj(0x30))}
+    ov.update(fake_vtable(obj(7), 20))
+    ov.update(fake_vtable(obj(0xb0), 4))
+    for i in range(4):
+        ov[obj(0x60 + i)] = P(obj(7)) + bytes(0x1fc)
+    gi = obj(0x30)
+    for k, t in enumerate(types):
+        ov[obj(0x70 + k)] = bytes(4) + P(obj(0x71 + k) if k + 1 < len(types) else 0) + bytes(4) + P(obj(0x80 + k))
+        ov[obj(0x80 + k)] = bytes(0x2c) + P(obj(0x90 + k)) + bytes(0x108) + (P(0) + P(1)) * 4
+        ov[obj(0x90 + k)] = bytes(0x1c) + P(obj(0xc0)) + P(obj(0xa0 + k)) + bytes(0x20)
+        ov[obj(0xa0 + k)] = P(obj(0xb0)) + bytes(0x3c) + P(t)
+        ov[gi + 0x1ffaf0 + 0x440 * (t + 1)] = P(1) + P(0) + P(SHA_IDS[t])
+    return (regs(ecx=obj(0)), [0] * 12, ov,
+            {'?IsActive@MenuPage@@QAE_NXZ': 1, slot(obj(0xb0), 2): 1, 'imp:msvcr71.dll!_stricmp': 0 if known else 1},
+            [G_PGAME + (P(obj(0x20)),), (0x00566a3c, '?g_shellSlots@@3PAHA', P(16))])
+
+
+def _sha_normal(pair):
+    for va, sym in ((0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ'), (0x004028d0, '?Action@MenuPage@@UAEXM@Z'),
+                    (0x004107c0, '?FindShellValue@@YAHPAUsObject@@@Z'), (0x00566a3c, '?g_shellSlots@@3PAHA')):
+        name_func(pair, va, sym)
+    return [_sha([0, 1, 2, 3, 4, 5]), _sha([5, 4, 3, 2, 1, 0], stale=-1)]
+
+
+def _sha_trigger(pair, f):
+    out = []
+    cur = lambda x, i: struct.unpack('<i', written(x, obj(0x60 + i) + 0x100, 4) or P(0x7fffffff))[0]
+    ro, r = run2(pair, f, _sha([0, 3]))
+    out.append(('guns of mounts 0 and 3 only: mounts 4 / 5 reset, stock button 1 (mount 1, else 4) hidden '
+                '(1.4b shows the stale gun id 9 of mount 4: frame %d)' % cur(ro, 1),
+                returned(r) and cur(r, 1) < 0 and written(r, obj(0) + 0x2e8, 4) == P(-1) and cur(ro, 1) == 7))
+    ro, r = run2(pair, f, _sha([0, 1, 2]))
+    out.append(('no gun of mount 3: stock button 3 hidden (1.4b reads m_stocks[6] = the m_gunTotals[0] slot +0x310 '
+                '(9): frame %d)' % cur(ro, 3), returned(r) and cur(r, 3) < 0 and cur(ro, 3) == 7))
+    ro, r = run2(pair, f, _sha([0], known=False))
+    out.append(('a deck gun model not in the career\'s gun list (id -1): its shells are not added before '
+                'm_gunTotals[0] (1.4b adds them into +0x2e4..0x2f3: %r)' % written(ro, obj(0) + 0x2e4, 16),
+                returned(r) and written(r, obj(0) + 0x2e4, 4) is None and written(r, obj(0) + 0x2ec, 8) is None and
+                written(ro, obj(0) + 0x2e4, 16) == P(1) + P(10) + P(1) + P(1)))
+    return out
+
+
+acase2('CPageShell::Action', 'sh3exe', 0x004119a0, SHA_SYM, 'void', 'SH3B-39', _sha_normal, _sha_trigger,
+       'trigger: no gun on mounts 3..5, a gun model not in the gun list',
+       pops={obj(7) + 0x800 + 16 * 15: 8, obj(0xb0) + 0x800 + 16 * 2: 4})
