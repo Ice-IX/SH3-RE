@@ -17,6 +17,8 @@
 //   SIM-207 (A part): ~CMsgList frees the node FixMessageQueueOverflow's 1.4b path hides past m_count;
 //   SIM-206: LoadCareerList stores a name only for a counted career folder;
 //   SIM-210 (LoadMessageTemplates, LoadAces): Param%d <= 7, aces <= 40 with <= 100 values;
+//   SIM-211: Serialize of a corrupt state (campaign mode, an undefined compartment, too many tube values);
+//   SIM-218: CollectTgaFiles / FindHeadFiles / LoadCrewHeads over a fixture Data/Crew tree;
 // Built and run by run_fixa_native.py.
 // LINK:
 // INCLUDE: ../../lib/include MessageNet Menubase game
@@ -82,6 +84,20 @@ bool GetFileWriteTime(HANDLE, char *text, long *date, long *time)
         *date = 0;
     if (time)
         *time = 0;
+    return true;
+}
+
+// MisContacts.cpp's CNetStream::ReadBytes (sh3.exe 0x4b36b0): n bytes, the sticky error past the end
+bool CNetStream::ReadBytes(void *data, unsigned int n)
+{
+    if (error)
+        return false;
+    if (pos + n > size) {
+        error = true;
+        return false;
+    }
+    memcpy(data, buffer + pos, n);
+    pos += n;
     return true;
 }
 
@@ -492,6 +508,134 @@ static void TestTemplates()
           && !strcmp(o[1][0], "Schepke") && o[0][1][0] && o[1][1][0], "SIM-210: an ordinary aces file is read the same on and off");
 }
 
+// SIM-211: CGameInfo::Serialize reading a corrupt state: g_CampaignMode 5 -> 0, an undefined compartment
+// (m_count -1) no write at m_compCrew[i][-1], 12 fore tubes / 3 aft tubes consumed into the last slot and the counts
+// clamped (the rest of the stream stays aligned).  The stream is written by Serialize itself with the fixes off from a
+// donor whose arrays run over into their neighbours (1.4b's write path).
+static void TestSerialize()
+{
+    static unsigned char buf[0x4000];
+    CGameInfo *donor = NewInfo();
+    donor->m_tubeCounts[0] = 12, donor->m_tubeCounts[1] = 3;
+    for (int i = 0; i < 10; i++)
+        donor->m_foreTube[i] = 100 + i;
+    donor->m_aftTubes[0] = 201, donor->m_aftTubes[1] = 202, donor->m_foreResIntern[0] = 300;
+    donor->m_yearIdx = 7;
+    g_startYear = 1941, g_CampaignMode = 5;
+    MsgNet::CMsgStream ws;
+    memset(&ws, 0, sizeof ws);
+    ws.buffer = buf, ws.size = sizeof buf, ws.writing = true;
+    s_stabEnabled = 0;
+    donor->CGameInfo::Serialize(&ws);     // (qualified: the calloc'd object has no vtable)
+    Check(!ws.error && g_CampaignMode == 0, "SIM-211: the donor stream written (12 + 3 tube values, campaign mode 5)");
+    int sentinel[2], fore9[2], aft[2][2], res0[2], counts[2][2], year[2], idx[2];
+    for (int on = 0; on < 2; on++) {
+        s_stabEnabled = on;
+        CGameInfo *gi = NewInfo();
+        gi->m_comps[0][0].m_count = -1;
+        memset(&gi->m_e0[1][0xfc], 'Z', 4);     // m_compCrew[0][-1]
+        g_startYear = 0, g_CampaignMode = 0;
+        MsgNet::CMsgStream rs;
+        memset(&rs, 0, sizeof rs);
+        rs.buffer = buf, rs.size = ws.pos;
+        gi->CGameInfo::Serialize(&rs);
+        memcpy(&sentinel[on], &gi->m_e0[1][0xfc], 4);
+        fore9[on] = gi->m_foreTube[9], aft[on][0] = gi->m_aftTubes[0], aft[on][1] = gi->m_aftTubes[1];
+        res0[on] = gi->m_foreResIntern[0], counts[on][0] = gi->m_tubeCounts[0], counts[on][1] = gi->m_tubeCounts[1];
+        year[on] = g_startYear, idx[on] = gi->m_yearIdx;
+        Check(g_CampaignMode == 0 && !rs.error && rs.pos == ws.pos, on ? "SIM-211 on: campaign mode 5 read as 0, the whole stream read"
+                                                                         : "SIM-211 off: campaign mode 5 read as 0 (C9b: always), the whole stream read");
+        free(gi);
+    }
+    Check(sentinel[1] == 0x5a5a5a5a && fore9[1] == 202 && aft[1][0] == 201 && aft[1][1] == 300 && res0[1] == 0 && counts[1][0] == 10
+          && counts[1][1] == 2 && year[1] == 1941 && idx[1] == 7,
+          "SIM-211 on: no write at m_compCrew[0][-1]; fore tubes 11, 12 into slot 9, aft tube 3 into slot 1, counts 10 / 2, the date after them read");
+    Check(sentinel[0] == -1 && res0[0] == 300 && counts[0][0] == 12 && year[0] == 1941,
+          "SIM-211 off (1.4b): m_compCrew[0][-1] = -1, the third aft tube lands in m_foreResIntern[0], counts kept");
+    free(donor);
+}
+
+// SIM-218: the crew head / body folder scans (fixture tree data/Crew/... under the run folder's "heads")
+static void TestHeads()
+{
+    char home[MAX_PATH], cwd[MAX_PATH];
+    _getcwd(home, sizeof home);
+    // CollectTgaFiles: 12 textures and a *_B.tga; m_tga[kind] holds 10
+    _mkdir("tga");
+    for (int i = 0; i < 12; i++) {
+        char n[32];
+        sprintf(n, "tga/t%02d.tga", i);
+        Touch(n);
+    }
+    Touch("tga/t_B.tga");
+    _chdir("tga");
+    static char names[2][16][100];
+    int count[2];
+    for (int on = 0; on < 2; on++) {
+        s_stabEnabled = on;
+        count[on] = 0;
+        CollectTgaFiles("tga", names[on], &count[on]);   // (a 16-slot buffer: room for 1.4b's 12)
+    }
+    _chdir(home);
+    Check(count[1] == 10 && count[0] == 12 && !strcmp(names[1][9], names[0][9]),
+          "SIM-218 CollectTgaFiles: 12 textures: on 10 (m_tga[kind][10]), off (1.4b) 12; the first 10 the same");
+    // FindHeadFiles: a name that does not fit the 100-byte slot is skipped (on); a short one found both ways
+    _mkdir("hf");
+    Touch("hf/head.dat");
+    char longName[120];
+    strcpy(longName, "hf/");
+    memset(longName + 3, 'n', 90);
+    strcpy(longName + 93, ".tga");
+    Touch(longName);
+    _chdir("hf");
+    char dat[2][300], tga[2][300];
+    for (int on = 0; on < 2; on++) {
+        s_stabEnabled = on;
+        dat[on][0] = tga[on][0] = 0;
+        FindHeadFiles("data/Crew/Head/POS/Germany/HPhones", dat[on], tga[on]);
+    }
+    _chdir(home);
+    Check(!strcmp(dat[1], dat[0]) && strstr(dat[1], "/head.dat") && tga[1][0] == 0 && strlen(tga[0]) > 100,
+          "SIM-218 FindHeadFiles: a 94-character texture name under a 34-character folder: on skipped, off (1.4b) writes 129 bytes");
+    // LoadCrewHeads: 21 nation folders (20 kept), a body folder without a model (no stale name), 12 body textures (10),
+    // the working directory back
+    _mkdir("heads");
+    _chdir("heads");
+    const char *dirs[] = {"data", "data/Crew", "data/Crew/Head", "data/Crew/Head/POS", "data/Crew/HPhones", "data/Crew/Helmet",
+                          "data/Crew/Helmet/POS", "data/Crew/Body", "data/Crew/Body/Body01", "data/Crew/Body/Body01/POS_TGA",
+                          "data/Crew/Body/Body02"};
+    for (int i = 0; i < 11; i++)
+        _mkdir(dirs[i]);
+    for (int i = 0; i < 21; i++) {
+        char n[64];
+        sprintf(n, "data/Crew/Head/POS/N%02d", i);
+        _mkdir(n);
+        sprintf(n, "data/Crew/Head/POS/N%02d/h.tga", i);
+        Touch(n);
+        sprintf(n, "data/Crew/Head/POS/N%02d/h.dat", i);
+        Touch(n);
+    }
+    Touch("data/Crew/Body/Body01/body.dat");
+    for (int i = 0; i < 12; i++) {
+        char n[64];
+        sprintf(n, "data/Crew/Body/Body01/POS_TGA/b%02d.tga", i);
+        Touch(n);
+    }
+    char here[MAX_PATH];
+    _getcwd(here, sizeof here);
+    s_stabEnabled = 1;
+    SHeadSet *set = (SHeadSet *)calloc(1, sizeof(SHeadSet));
+    strcpy(set->m_dat[1], "stale.dat");
+    LoadCrewHeads(set, false);
+    _getcwd(cwd, sizeof cwd);
+    Check(set->m_nNations == 20 && set->m_nHeadTga[19] == 1 && !strcmp(set->m_headDat[0], "data/Crew/Head/POS/N00/h.dat"),
+          "SIM-218 LoadCrewHeads on: 21 nation folders: 20 kept (m_headTga[20]), each with its model and texture");
+    Check(set->m_nTga[0] == 10 && !strcmp(set->m_dat[0], "data/Crew/Body/Body01/body.dat") && set->m_dat[1][0] == 0 && !strcmp(cwd, here),
+          "SIM-218 LoadCrewHeads on: 12 body textures: 10; Body02 without a model: no stale name; the working directory back");
+    free(set);
+    _chdir(home);
+}
+
 static LONG WINAPI Crash(EXCEPTION_POINTERS *e)
 {
     printf("crash at %p\n", e->ExceptionRecord->ExceptionAddress);
@@ -515,6 +659,8 @@ int main()
     TestMsgListDtor();
     TestCareerList();
     TestTemplates();
+    TestSerialize();
+    TestHeads();
     printf("test_fixa_gameinfo: %d checks, %d failed\n", s_run, s_failed);
     return s_failed ? 1 : 0;
 }
