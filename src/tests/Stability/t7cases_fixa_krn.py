@@ -1850,3 +1850,35 @@ CASES += [
          _DataPair(pair, _stage(5)[4]), f),
      'fix_spec': 'trigger: an argument source above 4 maps to D3DTA_CURRENT'},
 ]
+
+
+# =========================================================================== Kernel.dll: sCamera::LowRender, the light list (GE-01)
+def _lowrender(n):
+    """sCamera::LowRender(obj, 0) on the camera obj(0) holding n lights (lights[20] +0x10C, nLights +0x15C); obj the
+    light obj(1) (vtable the fake obj(2): IsKindOf [2] answers 1; _unk_0xae 3: a light, kept for its subtree; no
+    geometry: nothing drawn; its other bytes 0xFF, so its slot is -1: LIGHT_OFF touches no device)."""
+    cam = bytearray(0x200)
+    for i in range(n):
+        struct.pack_into('<I', cam, 0x10c + 4 * i, obj(1))
+    struct.pack_into('<i', cam, 0x15c, n)
+    lt = bytearray(b'\xff' * 0x200)
+    struct.pack_into('<II', lt, 0, obj(2), 0)
+    struct.pack_into('<I', lt, 0x28, 0)
+    lt[0xae] = 3
+    ov = {obj(0): bytes(cam), obj(1): bytes(lt)}
+    ov.update(fake_vtable(obj(2)))
+    return regs(ecx=obj(0)), args(obj(1), 0), ov, {slot(obj(2), 2): 1}
+
+
+CASES += [
+    {'name': 'sCamera::LowRender (lights)', 'image': 'kernel', 'ova': 0x10012c90,
+     'sym': '?LowRender@sCamera@@QAEXPAUsObject@@H@Z', 'ret': 'void', 'switches': [], 'fixes': ['GE-01'],
+     'entry': 'GE-01', 'pops': {obj(2) + 0x800 + 16 * 2: 4},
+     'off': lambda: [_lowrender(0), _lowrender(5), _lowrender(19)],
+     'trigger': lambda pair, f: _rows_with_rets([
+         ('a 21st light (20 already in lights[20]): not added, nLights stays 20 (1.4b: lights[20] is nLights: the '
+          'light\'s address written into the count, then the count walked down from there)', *_lowrender(20),
+          lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x15c) in (None, 20) and
+          not (returned(ro) and wint(ro, obj(0) + 0x15c) in (None, 20)))])(pair, f),
+     'fix_spec': 'trigger: a light past the 20 slots is not added'},
+]
