@@ -1271,10 +1271,96 @@ CASES += [
      'sym': '?GetType@CZoneState@@UAEPAVCZoneType@@XZ', 'ret': 'ptr', 'switches': [], 'fixes': ['A2-SIM-01'],
      'entry': 'A2-SIM-01', 'off': _zs_cases, 'trigger': _zs_trigger(True),
      'partial': 'the type -1 sites through GetType / GetFlood; the ZoneDamage / ApplyDamage / Start copies of the same '
-                'STAB_ZONETYPE and the no-zone-properties hit (ColisionableObject.cpp:898) not run',
+                'STAB_ZONETYPE share the macro; the no-zone-properties hit (ColisionableObject.cpp:898) has no case',
      'fix_spec': 'trigger: type -1 gives the neutral record'},
     {'name': 'CZoneState::GetFlood (A2-SIM-01)', 'image': 'sh3collisions', 'ova': 0x100073f0,
      'sym': '?GetFlood@CZoneState@@UAEMXZ', 'ret': 'float', 'switches': [], 'fixes': ['A2-SIM-01'],
      'entry': 'A2-SIM-01', 'off': _zs_cases, 'trigger': _zs_trigger(False),
      'fix_spec': 'trigger: type -1 reads the neutral record, not the heap in front of the type array'},
+]
+
+
+# =========================================================================== sh3.exe: LoadSceneFile (SIM-202)
+# LoadSceneFile(file, loader): loader->World() (+0x2240: the world, its first child +0x30) before and after the two
+# LoadFile calls (an intrinsic: one that loads an object (makes obj(9) the world's first child) or one that loads
+# nothing); strrchr answers the file name's '.' (obj(3) + 4).  A loaded object obj(9) is detached from its parent
+# (obj(10), vtable SCN_VT: RemoveChild slot 12).
+SCN_VT = obj(20)
+LOADFILE = '?LoadFile@CSceneLoader@@QAEXPAD@Z'
+
+
+def _lsf(loads):
+    import emucheck
+    emucheck.INTRINSICS[LOADFILE] = (bytes.fromhex('8B8140220000' 'C74030') + P(obj(9)) if loads else b'') + bytes.fromhex('C20400')
+    ov = {obj(1) + 0x2240: P(obj(2)), obj(2) + 0x30: P(obj(8)), obj(3): b'a.dat\0\0\0', obj(9) + 0x2c: P(obj(10)),
+          obj(10): P(SCN_VT)}
+    ov.update(fake_vtable(SCN_VT, 16))
+    return regs(), args(obj(3), obj(1)), ov, {'imp:msvcr71.dll!strrchr': obj(3) + 1}
+
+
+def _lsf_trigger(pair, f):
+    import emucheck
+    try:
+        rg, a, ov, rets = _lsf(False)
+        ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    finally:
+        emucheck.INTRINSICS.pop(LOADFILE, None)
+    return [('a file that loads nothing: 0, nothing detached (1.4b: %s)' % ro['outcome'],
+             returned(rn) and rn['regs']['eax'] == 0 and not any(slot(SCN_VT, 12) in c['callee'] for c in rn['calls'])
+             and ro['outcome'] != 'return')]
+
+
+def _lsf_off():
+    return [_lsf(True)]
+
+
+CASES += [
+    {'name': 'LoadSceneFile (SIM-202)', 'image': 'sh3exe', 'ova': 0x005081b0, 'sym': '?LoadSceneFile@@YAPAUsObject@@PADPAVCSceneLoader@@@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['SIM-202'], 'entry': 'SIM-202', 'pops': {SCN_VT + 0x800 + 16 * 12: 12},
+     'off': _lsf_off, 'trigger': _lsf_trigger,
+     'fix_spec': 'trigger: nothing loaded: 0, no detach of a NULL object'},
+]
+
+
+# =========================================================================== sh3.exe: CTerrain::PurgeForests (SIM-227)
+# this: m_sectors +0x00 (sector pointers: m_forest +0xD18), m_numSectors +0x04, m_forests (TVector) data +0x54, size
+# +0x58.  A forest (CForest): m_tex[4] +0x04, m_object +0x14 (all 0 here); delete is a stub; memmove runs as an
+# intrinsic (forwards).
+MEMMOVE = bytes.fromhex('5657' '8B7C240C' '8B742410' '8B4C2414' 'F3A4' '8B44240C' '5F5E' 'C3')
+FORESTS = [obj(10), obj(11), obj(12), obj(13)]
+
+
+def _purge(forests, used):
+    import emucheck
+    emucheck.INTRINSICS['imp:msvcr71.dll!memmove'] = MEMMOVE
+    this, secs = obj(0), obj(1)
+    ov = {this: P(secs) + P(len(used)), this + 0x54: P(obj(2)) + P(len(forests)), obj(2): b''.join(P(f) for f in forests) + bytes(8),
+          secs: b''.join(P(obj(4 + i)) for i in range(len(used)))}
+    for i, u in enumerate(used):
+        ov[obj(4 + i) + 0xd18] = P(u)
+    for f in FORESTS:
+        ov[f] = bytes(0x18)
+    return regs(ecx=this), args(), ov
+
+
+def _purge_trigger(pair, f):
+    out = []
+    for desc, forests, used in (('two unused forests side by side', FORESTS[:2], []),
+                                ('unused, unused, used', FORESTS[:3], [FORESTS[2]])):
+        rg, a, ov = _purge(forests, used)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        out.append(('%s: every unused forest freed (%d left; 1.4b keeps %d)' % (desc, wint(rn, obj(0) + 0x58), wint(ro, obj(0) + 0x58)),
+                    returned(rn) and wint(rn, obj(0) + 0x58) == len(used) and wint(ro, obj(0) + 0x58) == len(used) + 1))
+    return out
+
+
+CASES += [
+    {'name': 'CTerrain::PurgeForests (SIM-227)', 'image': 'sh3exe', 'ova': 0x005090d0, 'sym': '?PurgeForests@CTerrain@@QAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-227'], 'entry': 'SIM-227',
+     'off': lambda: [_purge(FORESTS[:2], [FORESTS[0]]), _purge(FORESTS[:1], []), _purge(FORESTS[:3], [FORESTS[0], FORESTS[1]]),
+                     _purge(FORESTS[:2], FORESTS[:2])],
+     'trigger': _purge_trigger,
+     'fix_spec': 'trigger: the forest moved into an erased slot is tested too'},
 ]
