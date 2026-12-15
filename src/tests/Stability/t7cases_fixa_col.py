@@ -2285,3 +2285,52 @@ CASES += [
                        [[obj(2) + 0x34]] and [c['args'][:1] for c in ro['calls'] if REPORT in c['callee']] == [[obj(1) + 0x2c]])]),
      'fix_spec': 'trigger: the bad box is reported'},
 ]
+
+
+# =========================================================================== Particles: ~ParticleGenerator's report (COL-66)
+SPRINTF_P = 'imp:msvcr71.dll!sprintf'
+
+
+def _pgdtor(nbmp, nobj, report=0, init=1):
+    """~ParticleGenerator: this obj(0) (target +0x2C obj(1), name +0x1C obj(5) "Gen"; m_pBitmapParticles +0x98 obj(3)
+    / count +0x9C, m_pObjectParticles +0xA0 obj(4) / count +0xA4, m_bInit +0x10C); each description: m_Name +4
+    ("BMPk" / "OBJk"), m_nMaxUsed +0x184 7, m_Report +0x18A, m_pParticles +0x18 NULL.  sprintf: a stub (the report
+    stays empty, so WriteMessage is not called)."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(1) + 0x1c: P(obj(5)), obj(5): b'Gen\0',
+          obj(0) + 0x98: P(obj(3)) + P(nbmp) + P(obj(4)) + P(nobj), obj(0) + 0x10c: bytes([init, 0, 0, 0])}
+    for base, size, n, tag in ((obj(3), 0x264, max(nbmp, 1), b'BMP'), (obj(4), 0x190, nobj, b'OBJ')):
+        for k in range(n):
+            d = base + size * k
+            ov[d + 4] = tag + bytes([0x30 + k]) + b'\0'
+            ov[d + 0x18] = P(0)
+            ov[d + 0x184] = P(7) + bytes([0, 0, report, 0])
+    return regs(ecx=obj(0)), NOARGS, ov
+
+
+def _pgdtor_trig(pair, f):
+    sp = lambda r: [c['args'] for c in r['calls'] if SPRINTF_P in c['callee']]
+    fmt = lambda pe, a: (pe.read(a, 64) or b'').split(b'\0')[0]
+    out = []
+    rg, a, ov = _pgdtor(0, 1, 1)
+    ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+    out.append(('COL-66: an object description with Report: the report names the object description and bounds the '
+                'names (1.4b: the bitmap description at the same index, here past an empty list, and unbounded %s)',
+                returned(rn) and len(sp(rn)) == 1 and sp(rn)[0][3] == obj(4) + 4 and
+                fmt(pair.new.pe, sp(rn)[0][1]) == b'Generator:%.150s, Particle:%.16s, MaxParticles:%d' and
+                len(sp(ro)) == 1 and sp(ro)[0][3] == obj(3) + 4))
+    rg, a, ov = _pgdtor(1, 0, 1)
+    ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+    out.append(('COL-66: a bitmap description with Report: the same arguments, the bounded format (1.4b: %s)',
+                returned(rn) and len(sp(rn)) == 1 and sp(rn)[0][2:5] == sp(ro)[0][2:5] and
+                fmt(pair.new.pe, sp(rn)[0][1]) == b'Generator:%.150s, Particle:%.16s, MaxParticles:%d' and
+                fmt(pair.orig.pe, sp(ro)[0][1]) == b'Generator:%s, Particle:%s, MaxParticles:%d'))
+    return out
+
+
+CASES += [
+    {'name': 'ParticleGenerator::~ParticleGenerator', 'image': 'particles', 'ova': 0x10006680,
+     'sym': '??1ParticleGenerator@@UAE@XZ', 'ret': 'void', 'switches': [], 'fixes': ['COL-66'], 'entry': 'COL-66',
+     'off': lambda pair: _map_range(pair, 0x1000c390, 0x1000d3c0, 4) or [_pgdtor(1, 1), _pgdtor(2, 0), _pgdtor(1, 2, 1, 0)],
+     'trigger': _pgdtor_trig,     # (the vtable ParticleGenerator's destructor stores: mapped)
+     'fix_spec': 'trigger: the report\'s format and description (sprintf\'s arguments)'},
+]
