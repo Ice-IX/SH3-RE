@@ -76,7 +76,10 @@ GA-07	open		PageTorpedo.cpp:2028 CTorpedoNet::Serialize: slot types outside -1..
 GA-08	open		PageRecognitionManual.cpp:487 LastUnit mode 0 returns -1 when entry 0 is not a warship (no m_items[-1])
 GA-09	open		Mission/MisContacts.cpp:683 + SH3/Pages/PageLayout.cpp (OpenCrewMenu / CloseCrewMenu) new global g_stabCrewPromptContact (defined in MisContacts.cpp) set when t
 GA-10	open		SH3/Pages/PageNetSync.cpp:44 Refresh: STAB_DO(m_id.SetNil()) after ReleaseID (SetNil is the in-class noinline body sh3.exe already has)
-GA-11	open		PageNetSync.cpp:231,241 IsOutOfRangeA / B return "in range" without g_pOwnContact (or its m_114)
+GA-11	differential	src/tests/Stability/t7cases_fixb.py CPageNetSync::IsOutOfRangeA	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CPageNetSync::IsOutOfRangeA)
+GA-11	test	src/tests/Stability/t7cases_fixb.py CPageNetSync::IsOutOfRangeA	trigger: no own contact (or its info / platform) gives "in range"
+GA-11	differential	src/tests/Stability/t7cases_fixb.py CPageNetSync::IsOutOfRangeB	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CPageNetSync::IsOutOfRangeB)
+GA-11	test	src/tests/Stability/t7cases_fixb.py CPageNetSync::IsOutOfRangeB	trigger: no own contact (or its info / platform) gives "in range"
 GA-12	open		PageNetGameSettings.cpp:72,123,134 the mission path is built only when it fits path[] (UpdateMission keeps the old text; OK shows the start-error box); m_45 ter
 GA-13	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
 GA-14	differential	src/tests/Stability/t7cases.py GetCompassName	Enabled=0 = the emulated 1.4b
@@ -216,7 +219,8 @@ MIS-29	open		(MissionEngine part) MissionEngine/MissionEngine.cpp:132 AdvanceTim
 MIS-30	open		UnitNames.cpp:204 CUnitNamesMap::IsUnitInList, :214 RemoveUnit walk the equal-hash range to the entry with that name (find() is lower_bound in this STL, so a no
 MIS-32	open		Mission/MisFight.cpp:171 UpdateAirStrikes: crew rating clamped to 0..4 for the modifier lookup
 MIS-33	open		Mission/MisFight.cpp:288-289 CreateAirStrike: dist == 0 exactly gives the offset (41000, 0) instead of NaN
-MIS-34	open		Mission/SM_Mission.cpp:59 FindContactInSector returns false without g_pContactsMgr / g_pOwnContact
+MIS-34	differential	src/tests/Stability/t7cases_fixb.py FindContactInSector	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (FindContactInSector)
+MIS-34	test	src/tests/Stability/t7cases_fixb.py FindContactInSector	trigger: no own contact / no contacts manager gives false
 MIS-35	open		Mission/Logging.cpp:90,128 CLogbook Load/Save: the modal MessageBox per unknown entry is dropped (entry skipped as before; no log call, so no new import)
 MIS-39	open		StateMachine/StateMachine.cpp:720,742,744,750,757 TAG_STATENAME index bounds-checked; ints set to -1 before each Read so a short read gives a rejected index (th
 MIS-40	differential	src/tests/Stability/t7cases_fixb.py CStateMachineClass::SetTransitionTarget	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CStateMachineClass::SetTransitionTarget)
@@ -426,13 +430,24 @@ UI-01	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
 UI-02	open		movietex/movietex.cpp:179 a .bik movie in a PRELOAD mode is switched to NO_PRELOAD_LOOP before the texture is sized (streamed; the dtor then also closes the Bin
 UI-03	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
 UI-04	open		sh3commands/InOutCmd/KeyCmd.cpp:79 (orig 78) the bound is tested before every key write (message + return, as the per-command test); :36 negative MaxKeyCommands
-UI-05	open		menubase/menucontrols.cpp:2818,2822 InsertItem shift starts at m_numItems; pos < 0 rejected
+UI-05	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::InsertItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::InsertItem)
+UI-05	test	src/tests/Stability/t7cases_fixb.py MenuListBox::InsertItem	trigger: InsertItem pos < 0 returns, the shift starts at m_numItems, NULL / long texts as SetItem
 UI-06	open		menubase/menumanagers.cpp:293 DrawCursor returns for m_curCursor out of range / NULL material / NULL texture; :101,:104 the sprintf formats bounded with precisi
-UI-07	open		menubase/menubase.cpp:35 Ease: the key index k as 1.4b computes it (0x4cc292-0x4cc2a0, -1 clamped to 0); returns 0 (end of the move) only when k > 3, outside th
+UI-07	differential	src/tests/Stability/t7cases_fixb.py Ease	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (Ease)
+UI-07	test	src/tests/Stability/t7cases_fixb.py Ease	trigger: an overshoot (key index past 3) gives 0 without reading past the 5-key table
 UI-08	open		menubase/menucontrols.cpp:2347,2355,2359,2368 MenuEditBox setters terminate m_text (owned buffer: at m_maxLen, it has maxLen+1 bytes; SetBuffer buffer: at m_max
 UI-09	open		PageCaptainLog.cpp:83 m_edit->SetMaxLength(0x3f6) instead of the raw m_maxLen store (no-op with the stock ini)
-UI-10	open		menubase/menucontrols.cpp:532,2777,2803,2834,2839,2869 (a) DrawScrambledText copy cut to 51 chars; (b) every type-1 strncpy (SetItem/AddItem/InsertItem shift+in
-UI-11	open		menubase/menucontrols.cpp:2763,2788,2818 (NULL text -> "" for types 1/2), :2857 (RemoveItem EngFrees the removed type-2 copy), :2893 (Grow returns before EngAll
+UI-10	test	src/tests/Stability/t7cases_fixb.py MenuListBox::SetItem	part (b) = UI-10b: every type-1 strncpy terminated at m_itemLen - 1 (SetItem, AddItem, InsertItem, RemoveItem cases)
+UI-10	reason		part (a) = UI-10a: DrawScrambledText's 51-character cut; dead code in sh3.exe (no caller), see UI-10a
+UI-11	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::SetItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::SetItem)
+UI-11	test	src/tests/Stability/t7cases_fixb.py MenuListBox::SetItem	trigger: SetItem with a NULL text (type 1) gives "", a long text is terminated at m_itemLen - 1
+UI-11	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::AddItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::AddItem)
+UI-11	test	src/tests/Stability/t7cases_fixb.py MenuListBox::AddItem	trigger: AddItem with a NULL text (type 1) adds "", a long text is terminated at m_itemLen - 1
+UI-11	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::InsertItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::InsertItem)
+UI-11	test	src/tests/Stability/t7cases_fixb.py MenuListBox::InsertItem	trigger: InsertItem pos < 0 returns, the shift starts at m_numItems, NULL / long texts as SetItem
+UI-11	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::RemoveItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::RemoveItem)
+UI-11	test	src/tests/Stability/t7cases_fixb.py MenuListBox::RemoveItem	trigger: RemoveItem frees the removed type-2 copy; type-1 shifts are terminated
+UI-11	reason		the Grow part (0x4d2900, STAB_RET(n <= 0) before EngAlloc): every call of Grow passes EngAlloc / new __FILE__ and __LINE__ of the source, which differ between our build and 1.4b, so the call traces of the two cannot be compared; the fix is a return before the allocation (no block for n <= 0), read in the source
 UI-12	test	src/tests/sh3commands/test_commands.cpp	StabFmt.h's checked format call (the call sites in the menus: not tested)
 UI-12	test	src/tests/sh3commands/test_stabfmt.cpp	StabFmt.h printf model property test
 UI-13	open		menubase/menubase.cpp:803 ~MenuItem also clears g_MenuHover_m5, g_MenuTipControl_z5 (== this), modal (RestoreModal) / prevModal
@@ -450,6 +465,7 @@ UI-26	differential	src/tests/Stability/t7cases.py SoundCmd::IsStationActive	Enab
 UI-26	test	src/tests/Stability/t7cases.py SoundCmd::IsStationActive	trigger: no CSubTargeting (g_pSubWeapon NULL) gives false
 UI-27	differential	src/tests/Stability/t7cases_fixb.py SetSoundVariant	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (SetSoundVariant)
 UI-27	test	src/tests/Stability/t7cases_fixb.py SetSoundVariant	trigger: a NULL, one-character or over-long name returns unchanged (SetSoundVariant part of UI-27)
+UI-27	reason		the PlayExtMsg / PlayMsg (0x4945c0 / 0x494750) and CPlayNumberAction::Execute (0x494970) parts: they speak the oldest active crew message of a unit's category through its ISpeechCtl, read from CGameInfo's CMsgList records (GetActive) and the m_ogg[7][7] sound table; the parameter loop's stop and the flat index bound need a record with parameters and a speech controller of a crew figure, which only a running mission has (SetSoundVariant part: the test rows)
 UI-29	open		Menu/RadioReports.cpp:1008 the contact-line loop stops when the next line would not fit text[0x2000]
 UI-30	open		Menu/SaveMsgs.cpp:445,471 when the read overran (stream error) Serialize refills the payload from the current settings (the message's own OnSend), so OnReceive
 UI-32	open		menubase/menubase.cpp:471 HitTest uses this->GetAbsPos (callers always pass the focus: identical)
@@ -464,7 +480,10 @@ UI-42	open		Menu/NavMap.cpp:420 StabMapIcon, used at :1948, :1966, :2478: g_mapI
 UI-43	open		Menu/NavMap.cpp:2357,2369 %259s in both sscanf (the stale-value behaviour kept)
 UI-44	open		Menu/PageLoading.cpp:426,433,440 bounded copies of g_LastMission / g_customMission into path[0x200]; :447 media.cfg appended only when it fits
 UI-45	open		sh3commands/InOutCmd/AI_SM_Actions.cpp:184 the re-post keeps p2/p3
-UI-46	open		sh3commands/SH3Commands.cpp:38 GetCrewGroup bounded copy (StabCopy); :219 GetCommandID stops at 127 chars; :223 isalnum/isspace get unsigned char
+UI-46	differential	src/tests/Stability/t7cases_fixb.py GetCrewGroup	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (GetCrewGroup)
+UI-46	test	src/tests/Stability/t7cases_fixb.py GetCrewGroup	trigger: GetCrewGroup with a 300-character name returns (bounded copy)
+UI-46	differential	src/tests/Stability/t7cases_fixb.py SH3Commands::GetCommandID	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (SH3Commands::GetCommandID)
+UI-46	test	src/tests/Stability/t7cases_fixb.py SH3Commands::GetCommandID	trigger: GetCommandID with a 300-character name or a byte above 0x7F returns
 UI-48	open		menubase/menumanagers.cpp:630 on a reload the old section list is detached before Destroy (kept alive, a bounded leak of one text file per language change) so R
 A2-B-01	reason	src/silenthunter_root/silenthunter3/src/SH3/Pages/PageCareerHist.cpp	category B (FixCareerSummaryShips): live engine objects: 0x53d2d8 (SH3/Pages/PageCareerHist.cpp:75); the site uses g_BoatNames, g_startYear, g_startMonth, g_startDay, g_pGame. It is a menu page handler: it runs on the page's MenuControl tree (built by the page's Init from the menu .ini files and the localized string tables) and on the career / crew records of CGameInfo; the emulator would have to rebuild that whole page object graph, so it needs the running game's menus
 A2-B-02	reason	src/silenthunter_root/silenthunter3/src/SH3/Pages/PageBarracks.cpp	category B (FixFreeHiring): live engine objects: CPageBarracks::HireFromPoolAsk (SH3/Pages/PageBarracks.cpp:6808, 624 bytes); CPageBarracks::HireCrewAsk (SH3/Pages/PageBarracks.cpp:6879, 1104 bytes); CPageBarracks::Message (SH3/Pages/PageBarracks.cpp:8490, 25264 bytes); the site uses m_pOfficerIcons, g_pExitPrompt_r3, g_nOfficers, g_submarineCfg, g_CampaignMode, g_PlayerRenown, g_nPettyOfficers, g_CrewPools, m_pPoolCrewIcons, m_pPoolSpecIcons, m_pPoolGradeBadges, g_nSeamen. It is a menu page handler: it runs on the page's MenuControl tree (built by the page's Init from the menu .ini files and the localized string tables) and on the career / crew records of CGameInfo; the emulator would have to rebuild that whole page object graph, so it needs the running game's menus
@@ -503,7 +522,8 @@ A2-EXE-14	open		SH3/Pages/PageUboat.cpp:2872 ShowCampaign uses SetCampaign's SH3
 A2-EXE-15	open		SH3/Pages/PageTDC.cpp:219 UpdateMode: `STAB_RET(!g_pSubWeapon \|\|!g_pSubWeapon->m_pTDC)` moved to the top, before the IsManualSpeed call; the later copy remove
 A2-EXE-16	open		SH3/Pages/PageLoadCareer.cpp:679 Load arm (save type 3): a failed GetFileWriteTime sets date1 = time1 = 0x7fffffff, as the delete arm does, so no other save cou
 A2-EXE-17	open		SH3/Pages/PageNetSession.cpp:625 the chat list is filled only when it exists; :739 the Start arm returns without net state (GB-04's line; 1.4b dereferences it a
-A2-EXE-18	open		game/TerUtils.cpp:44 RleDecode16: `STAB_RETV(len < 2, -1)` stands before the count is read
+A2-EXE-18	differential	src/tests/Stability/t7cases_fixb.py RleDecode16	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (RleDecode16)
+A2-EXE-18	test	src/tests/Stability/t7cases_fixb.py RleDecode16	trigger: a cut count (fewer than 2 bytes left) gives -1 before the count is read
 A2-EXE-19	open		Menu/UnitPicker.cpp:335-336,346-347 Pick: the active-camera query (0xce48e009) runs only while a zoom-out is pending or just before a zoom-in is issued
 A2-EXE-20	open		SH3/Game.cpp:2240 CNetText::Serialize: after the first 1000 bytes the rest of an over-long peer text is skipped in the stream, or the stream error is set when i
 A2-MP-01	test	src/tests/Stability/test_stab_file.cpp	the commit / rollback of the save set
@@ -719,8 +739,15 @@ AI-01	reason	src/silenthunter_root/silenthunter3/src/Mission/MisUnits.cpp	catego
 AI-02	reason	src/silenthunter_root/silenthunter3/src/Mission/CampaignRadioMessages.cpp	category B (FixSunkShipsReturn): live engine objects: CMisUnitsConfig::ReportUnit (Mission/CampaignRadioMessages.cpp:352, 176 bytes); CMisUnitsConfig::ReportGroup (Mission/CampaignRadioMessages.cpp:379, 256 bytes); CMisUnitsConfig::OnWaypointReached (Mission/MisUnits.cpp:675, 144 bytes); the site uses g_pContactsMgr, g_ContactSettings, m_pLeader, g_pSim, m_pPlayerUnit. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
 AI-03	test	src/tests/Stability/test_last_attacker.cpp	category B (FixSaveLastAttacker): on: the 0x7E entry written and read back; off: test_last_attacker_off.cpp (nothing written)
 SIM-226	open		category B: switches.tsv FixMapZoomSort
-UI-10a	open		menubase/menucontrols.cpp:525 DrawScrambledText: the copy length is cut to 51 characters (part (a) of UI-10; dead code in sh3.exe)
-UI-10b	open		menubase/menucontrols.cpp:2770,2796,2827,2832,2862 every type-1 strncpy (SetItem, AddItem, the InsertItem shift and insert, the RemoveItem shift) is terminated
+UI-10a	reason		DrawScrambledText (0x4ce060) has no caller in sh3.exe (dead code, FIX_STATUS): the 51-character cut of its copy can never run in the game; the function draws through CFont / DrawLib only, so no result exists to test
+UI-10b	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::SetItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::SetItem)
+UI-10b	test	src/tests/Stability/t7cases_fixb.py MenuListBox::SetItem	trigger: SetItem with a NULL text (type 1) gives "", a long text is terminated at m_itemLen - 1
+UI-10b	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::AddItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::AddItem)
+UI-10b	test	src/tests/Stability/t7cases_fixb.py MenuListBox::AddItem	trigger: AddItem with a NULL text (type 1) adds "", a long text is terminated at m_itemLen - 1
+UI-10b	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::InsertItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::InsertItem)
+UI-10b	test	src/tests/Stability/t7cases_fixb.py MenuListBox::InsertItem	trigger: InsertItem pos < 0 returns, the shift starts at m_numItems, NULL / long texts as SetItem
+UI-10b	differential	src/tests/Stability/t7cases_fixb.py MenuListBox::RemoveItem	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuListBox::RemoveItem)
+UI-10b	test	src/tests/Stability/t7cases_fixb.py MenuListBox::RemoveItem	trigger: RemoveItem frees the removed type-2 copy; type-1 shifts are terminated
 UI-34	reason	src/silenthunter_root/silenthunter3/src/Menu/PeriscopeView.cpp	category B (PeriscopeNameLength): live engine objects: CPeriscopeView::UpdateDisplay (Menu/PeriscopeView.cpp:478, 1248 bytes); the site uses g_pGame, g_pSourceContact, g_pSubWeapon, m_pDisplayInfo, m_pPlatform, m_pInfo. It is render path: it runs inside the D3D frame (the device, render states and the camera of the frame); the emulator has no Direct3D device
 UI-39	reason	src/silenthunter_root/silenthunter3/src/Menu/MapTools.cpp	category B (MissionBoatPreselect): live engine objects: CSubTypeList::Fill (Menu/MapTools.cpp:127, 1312 bytes); the site uses g_subAmmoCfg, m_pszName, m_pszClass. It is a menu page handler: it runs on the page's MenuControl tree (built by the page's Init from the menu .ini files and the localized string tables) and on the career / crew records of CGameInfo; the emulator would have to rebuild that whole page object graph, so it needs the running game's menus
 GW-CMsgList	open		game/gameinfo.cpp:2298, :2301 (CMsgList::Load): NbParam and Param%d clamped to 0..7

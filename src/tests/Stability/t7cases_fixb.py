@@ -69,6 +69,24 @@ def seh_trigger(fn):
     return run
 
 
+# Real x86 bodies of the CRT string functions (cdecl) for the cases that need their effect (the emulator's stubs
+# do not write): strncpy (with the zero padding), strcpy, strlen.
+CRT_CODE = {
+    'strncpy': bytes.fromhex('5657' '8B7C240C' '8B742410' '8B4C2414' '85C9' '7418' '8A06' '8807' '47' '49' '84C0' '7403'
+                             '46' 'EBEF' '85C9' '7407' 'C60700' '47' '49' 'EBF5' '8B44240C' '5F' '5E' 'C3'),
+    'strcpy': bytes.fromhex('5657' '8B7C240C' '8B742410' '8A06' '8807' '46' '47' '84C0' '75F6' '8B44240C' '5F' '5E' 'C3'),
+    'strlen': bytes.fromhex('8B4C2404' '33C0' '803C0100' '7403' '40' 'EBF7' 'C3'),
+}
+
+
+def crt_real(names=('strncpy', 'strcpy', 'strlen')):
+    """The CRT string functions named run for real (emucheck INTRINSICS) on both sides."""
+    import emucheck
+    for n in names:
+        for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+            emucheck.INTRINSICS['imp:%s!%s' % (dll, n)] = CRT_CODE[n]
+
+
 M = 0xffffffff
 G_PGAME = (0x005449b0,'?g_pGame@@3PAVCGame@@A')     # 1.4b / our symbol
 
@@ -338,3 +356,318 @@ CASES += [
      'switches': [], 'fixes': ['MIS-42'], 'entry': 'MIS-42', 'off': args_normal, 'normal': args_normal,
      'trigger': args_trigger, 'fix_spec': 'trigger: 300 characters / 45 words stay inside the buffer and the 40 slots'},
 ]
+
+
+# --------------------------------------------------------------------------- sh3.exe: small free functions
+def G(pair, sym):
+    """(the original's address, our symbol) of a named global."""
+    return pair.orig.by_name[sym], sym
+
+
+def with_rets(rets, fn):
+    """fn(pair, f) with stubbed callees' return values set (emucheck RET_OF)."""
+    def run(pair, f):
+        import emucheck
+        emucheck.RET_OF.update(rets)
+        try:
+            return fn(pair, f)
+        finally:
+            for n in rets:
+                emucheck.RET_OF.pop(n, None)
+    return run
+
+
+EASE_T = [0.0, 0.1, 0.3, 0.5, 0.74, 0.8, 0.9, 0.95]
+
+
+def ease_normal():
+    return [(regs(), [f32_(t)] + [0] * 11, {}) for t in EASE_T]
+
+
+def ease_trigger(pair, f):
+    out = []
+    for t in (2.0, 30.0, 63.5):
+        ro = pair.run_orig(f, regs(), [f32_(t)] + [0] * 11, {})
+        rn = pair.run_new(f, regs(), [f32_(t)] + [0] * 11, {}, (), True)
+        out.append(('t = %g (key index %d): 0, no Bezier call on keys past the 5-key table (1.4b: %d calls)' % (
+            t, int(t * 4 + 0.499) - 1 if t < 64 else 0, len(ro['calls'])), returned(rn) and st0(rn) == 0.0 and not rn['calls']))
+    return out
+
+
+def _rle(stream, ln):
+    dst, src = obj(0), obj(1)
+    return regs(), [dst, src, ln] + [0] * 9, {src: stream + b'\0' * 8}
+
+
+def rle_runs(*runs):
+    b = b''
+    for r in runs:
+        if isinstance(r, tuple):
+            b += struct.pack('<h', r[0]) + bytes([r[1]])
+        else:
+            b += struct.pack('<h', -len(r)) + r
+    return b
+
+
+RLE_OK = [rle_runs((5, 7)), rle_runs(b'abc'), rle_runs((3, 1), b'xy', (2, 9)), b'']
+
+
+def rle_normal():
+    return [_rle(s, len(s)) for s in RLE_OK]
+
+
+def rle_trigger(pair, f):
+    out = []
+    for s, ln, desc in ((rle_runs((5, 7)) + b'\x03', len(rle_runs((5, 7))) + 1, 'a stream whose last count is cut (1 byte left)'),
+                        (b'\x05', 1, 'a one-byte stream')):
+        rg, args, ov = _rle(s, ln)
+        ro = pair.run_orig(f, rg, args, ov)
+        rn = pair.run_new(f, rg, args, ov, (), True)
+        out.append(('%s: -1 (1.4b: %s, returns 0x%x)' % (desc, ro['outcome'], ro['regs']['eax']),
+                    returned(rn) and rn['regs']['eax'] == 0xffffffff))
+    return out
+
+
+def crew_cases(names):
+    return [(regs(), [obj(1)] + [0] * 11, {obj(1): n + b'\0'}) for n in names]
+
+
+CREW_NAMES = [b'Watch_crew', b'Navigation_officer', b'x', b'']
+
+
+def crew_trigger(pair, f):
+    rg, args, ov = crew_cases([b'Q' * 300])[0]
+    ro = pair.run_orig(f, rg, args, ov)
+    rn = pair.run_new(f, rg, args, ov, (), True)
+    return [('a 300-character group name: returns (1.4b copies it into buf[128]: %s)' % ro['outcome'], returned(rn))]
+
+
+def cmdid_cases(pair, names):
+    nva = name_static(pair, 's_cmdNames@SH3Commands', pair.orig.by_name.get('?s_cmdNames@@3PAPADA', 0) or
+                      abs_operands(pair.orig, 0x0050f1c0)[0], pair.func(0x0050f1c0, '?GetCommandID@SH3Commands@@SAHPBD@Z'))
+    data = [(pair.orig.by_name['s_cmdNames@SH3Commands'], nva, P(obj(5)))]
+    return [(regs(), [obj(1)] + [0] * 11, {obj(1): n + b'\0', obj(5): b'Cmd\0'}, {}, data) for n in names]
+
+
+def cmdid_trigger(pair, f):
+    out = []
+    for n, desc in ((b'Q' * 300, 'a 300-character command name'), (b'Rise_UZO\xe4x', 'a name with the byte 0xE4')):
+        rg, args, ov, _, data = cmdid_cases(pair, [n])[0]
+        pair.data = data
+        try:
+            ro = pair.run_orig(f, rg, args, ov)
+            rn = pair.run_new(f, rg, args, ov, (), True)
+        finally:
+            pair.data = ()
+        out.append(('%s: returns (1.4b: %s)' % (desc, ro['outcome']), returned(rn)))
+    return out
+
+
+SECTOR_SYMS = ('?g_pContactsMgr@@3PAUCContactsManager@@A', '?g_pOwnContact@@3PAUsUnitContact@@A',
+               '?g_pContactList@@3PAUsUnitContact@@A')
+
+
+def sector_cases(pair, sets):
+    """FindContactInSector(obj, lo, hi, subs): g_pContactsMgr (+0x6C new flags), g_pOwnContact (+0x108 side),
+    g_pContactList (empty)."""
+    out = []
+    for mgr, own, flags, subs in sets:
+        ov = {obj(2) + 0x6c: P(flags), obj(1) + 0x108: P(1)}
+        data = [G(pair, SECTOR_SYMS[0]) + (P(obj(2) if mgr else 0),), G(pair, SECTOR_SYMS[1]) + (P(obj(1) if own else 0),),
+                G(pair, SECTOR_SYMS[2]) + (P(0),)]
+        out.append((regs(), [obj(0), f32_(0.5), f32_(1.0), f32_(subs)] + [0] * 8, ov, {}, data))
+    return out
+
+
+SECTOR_NORMAL = [(1, 1, 0, 0.0), (1, 1, 1, 0.0), (1, 1, 1, 1.0), (1, 1, 2, 1.0)]
+
+
+def sector_trigger(pair, f):
+    out = []
+    for mgr, own, desc in ((1, 0, 'no own contact (g_pOwnContact NULL)'), (0, 0, 'no contacts manager either')):
+        rg, args, ov, _, data = sector_cases(pair, [(mgr, own, 1, 0.0)])[0]
+        pair.data = data
+        try:
+            ro = pair.run_orig(f, rg, args, ov)
+            rn = pair.run_new(f, rg, args, ov, (), True)
+        finally:
+            pair.data = ()
+        out.append(('%s: false (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and rn['regs']['eax'] & 0xff == 0))
+    return out
+
+
+FIND_CTL = '?FindCtl@utl@@YAPAUsController@@PAUsObject@@I_N@Z'
+RANGE_RETS = {FIND_CTL: obj(6)}
+
+
+def range_cases(pair, own_sets):
+    out = []
+    for own, info, plat in own_sets:
+        ov = {obj(1) + 0x114: P(obj(2) if info else 0), obj(2): P(obj(3) if plat else 0)}
+        ov.update(_game({})[0])
+        data = _game({})[1] + [G(pair, SECTOR_SYMS[1]) + (P(obj(1) if own else 0),)]
+        out.append((regs(ecx=obj(0)), [0] * 12, ov, RANGE_RETS, data))
+    return out
+
+
+def range_trigger(pair, f):
+    out = []
+    for s, desc in (((0, 1, 1), 'no own contact'), ((1, 0, 1), 'an own contact without info'),
+                    ((1, 1, 0), 'info without platform')):
+        rg, args, ov, rets, data = range_cases(pair, [s])[0]
+        pair.data = data
+        try:
+            ro = pair.run_orig(f, rg, args, ov)
+            rn = pair.run_new(f, rg, args, ov, (), True)
+        finally:
+            pair.data = ()
+        out.append(('%s: in range, false (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and rn['regs']['eax'] & 0xff == 0))
+    return out
+
+
+CASES += [
+    {'name': 'Ease', 'image': 'sh3exe', 'ova': 0x004cc270, 'sym': '?Ease@@YAMM@Z', 'ret': 'float', 'switches': [],
+     'fixes': ['UI-07'], 'entry': 'UI-07', 'off': ease_normal, 'normal': ease_normal, 'trigger': ease_trigger,
+     'fix_spec': 'trigger: an overshoot (key index past 3) gives 0 without reading past the 5-key table'},
+    {'name': 'RleDecode16', 'image': 'sh3exe', 'ova': 0x00506da0, 'sym': '?RleDecode16@@YAHPAD0H@Z', 'ret': 'int',
+     'switches': [], 'fixes': ['A2-EXE-18'], 'entry': 'A2-EXE-18', 'off': rle_normal, 'normal': rle_normal,
+     'trigger': rle_trigger, 'fix_spec': 'trigger: a cut count (fewer than 2 bytes left) gives -1 before the count is read'},
+    {'name': 'GetCrewGroup', 'image': 'sh3exe', 'ova': 0x0050ed50, 'sym': '?GetCrewGroup@@YAHPBD@Z', 'ret': 'int',
+     'switches': [], 'fixes': ['UI-46'], 'entry': 'UI-46', 'off': lambda: crew_cases(CREW_NAMES),
+     'normal': lambda: crew_cases(CREW_NAMES), 'trigger': crew_trigger,
+     'fix_spec': 'trigger: GetCrewGroup with a 300-character name returns (bounded copy)'},
+    {'name': 'SH3Commands::GetCommandID', 'image': 'sh3exe', 'ova': 0x0050f1c0,
+     'sym': '?GetCommandID@SH3Commands@@SAHPBD@Z', 'ret': 'int', 'switches': [], 'fixes': ['UI-46'], 'entry': 'UI-46',
+     'off': lambda pair: cmdid_cases(pair, [b'Rise_UZO', b'Crew', b'a b', b'x-y']),
+     'normal': lambda pair: cmdid_cases(pair, [b'Rise_UZO', b'Crew', b'a b', b'x-y']), 'trigger': cmdid_trigger,
+     'fix_spec': 'trigger: GetCommandID with a 300-character name or a byte above 0x7F returns'},
+    {'name': 'FindContactInSector', 'image': 'sh3exe', 'ova': 0x004c9c60,
+     'sym': '?FindContactInSector@@YA_NPAUsRefTarget@@MMM@Z', 'ret': 'bool', 'switches': [], 'fixes': ['MIS-34'],
+     'entry': 'MIS-34', 'off': lambda pair: sector_cases(pair, SECTOR_NORMAL),
+     'normal': lambda pair: sector_cases(pair, SECTOR_NORMAL), 'trigger': sector_trigger,
+     'fix_spec': 'trigger: no own contact / no contacts manager gives false'},
+    {'name': 'CPageNetSync::IsOutOfRangeA', 'image': 'sh3exe', 'ova': 0x00485c40,
+     'sym': '?IsOutOfRangeA@CPageNetSync@@QAE_NXZ', 'ret': 'bool', 'switches': [], 'fixes': ['GA-11'], 'entry': 'GA-11',
+     'off': lambda pair: range_cases(pair, [(1, 1, 1)] * 3), 'normal': lambda pair: range_cases(pair, [(1, 1, 1)] * 3),
+     'trigger': with_rets(RANGE_RETS, range_trigger),
+     'fix_spec': 'trigger: no own contact (or its info / platform) gives "in range"'},
+    {'name': 'CPageNetSync::IsOutOfRangeB', 'image': 'sh3exe', 'ova': 0x00485cb0,
+     'sym': '?IsOutOfRangeB@CPageNetSync@@QAE_NXZ', 'ret': 'bool', 'switches': [], 'fixes': ['GA-11'], 'entry': 'GA-11',
+     'off': lambda pair: range_cases(pair, [(1, 1, 1)] * 3), 'normal': lambda pair: range_cases(pair, [(1, 1, 1)] * 3),
+     'trigger': with_rets(RANGE_RETS, range_trigger),
+     'fix_spec': 'trigger: no own contact (or its info / platform) gives "in range"'},
+]
+
+
+# --------------------------------------------------------------------------- sh3.exe: MenuListBox (menucontrols.cpp)
+LB_LEN = 16
+
+
+def _lb(typ, num, mx=4, sel=1):
+    """MenuListBox: m_items +0x10C (obj(1), mx slots and one past), m_sel +0x110, m_maxItems +0x118, m_numItems
+    +0x124, m_type +0x14C, m_itemLen +0x150 (16); type 1: fixed buffers obj(2) + 0x20 i, type 2: strings obj(3) +
+    0x20 i, type 0: pointers to them; the slot past the array is 0x5A5A5A5A."""
+    this, it = obj(0), obj(1)
+    ov = {this + 0x10c: P(it) + P(sel), this + 0x118: P(mx), this + 0x124: P(num), this + 0x14c: P(typ) + P(LB_LEN)}
+    ptrs = []
+    for i in range(mx):
+        if typ == 1:
+            b = obj(2) + 0x20 * i
+            ov[b] = (b'item%d' % i if i < num else b'').ljust(0x20, b'\0')
+        else:
+            b = obj(3) + 0x20 * i
+            ov[b] = (b'item%d' % i).ljust(0x20, b'\0')
+        ptrs.append(b if (typ == 1 or i < num) else 0)
+    ov[it] = b''.join(P(p) for p in ptrs) + P(0x5a5a5a5a)
+    ov[obj(4)] = b'new\0'
+    ov[obj(4) + 0x40] = b'0123456789abcdefghij\0'       # longer than m_itemLen
+    return this, ov
+
+
+TXT, LONG = obj(4), obj(4) + 0x40
+
+
+def lb_cases(sets):
+    """sets: (type, numItems, args)"""
+    out = []
+    for typ, num, args in sets:
+        this, ov = _lb(typ, num)
+        out.append((regs(ecx=this), [a & M for a in args] + [0] * (12 - len(args)), ov))
+    return out
+
+
+def lb_run(pair, f, typ, num, args):
+    rg, a, ov = lb_cases([(typ, num, args)])[0]
+    return pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+
+
+def lb_trigger(items):
+    """items: (description, type, numItems, args, check(ours, original))"""
+    def run(pair, f):
+        crt_real()
+        out = []
+        for desc, typ, num, args, chk in items:
+            ro, rn = lb_run(pair, f, typ, num, args)
+            out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and bool(chk(rn, ro))))
+        return out
+    return run
+
+
+def lb_off(sets):
+    def run():
+        crt_real()
+        return lb_cases(sets)
+    return run
+
+
+def term_at(r, buf):
+    return r['writes'].get(buf + LB_LEN - 1) == 0
+
+
+def no_write_past(r):
+    return not any(obj(1) + 16 <= a < obj(1) + 20 for a in r['writes'])
+
+
+SETITEM_N = [(0, 3, [TXT, 1]), (1, 3, [TXT, 1]), (1, 3, [TXT, 5]), (0, 3, [0, 2])]
+ADDITEM_N = [(0, 2, [TXT]), (1, 2, [TXT]), (0, 3, [0])]
+INSERT_N = [(0, 2, [TXT, 0]), (1, 2, [TXT, 1]), (0, 2, [TXT, 3]), (1, 1, [TXT, 0])]
+REMOVE_N = [(0, 3, [0]), (1, 3, [1]), (0, 3, [5]), (1, 2, [1])]
+
+LB_CASES = [
+    {'name': 'MenuListBox::SetItem', 'ova': 0x004d2400, 'sym': '?SetItem@MenuListBox@@UAEXPADH@Z', 'fixes': ['UI-11', 'UI-10b'],
+     'normal': SETITEM_N, 'trigger': [
+         ('type 1, a NULL text: the item becomes ""', 1, 3, [0, 1], lambda rn, ro: rn['writes'].get(obj(2) + 0x20) == 0),
+         ('type 1, a text longer than m_itemLen: the item ends at m_itemLen - 1', 1, 3, [LONG, 1],
+          lambda rn, ro: term_at(rn, obj(2) + 0x20))],
+     'spec': 'trigger: SetItem with a NULL text (type 1) gives "", a long text is terminated at m_itemLen - 1'},
+    {'name': 'MenuListBox::AddItem', 'ova': 0x004d2500, 'sym': '?AddItem@MenuListBox@@UAEHPAD@Z', 'fixes': ['UI-11', 'UI-10b'],
+     'normal': ADDITEM_N, 'trigger': [
+         ('type 1, a NULL text: a "" item is added', 1, 2, [0], lambda rn, ro: rn['regs']['eax'] == 2 and rn['writes'].get(obj(2) + 0x40) == 0),
+         ('type 1, a long text: terminated at m_itemLen - 1', 1, 2, [LONG], lambda rn, ro: term_at(rn, obj(2) + 0x40))],
+     'spec': 'trigger: AddItem with a NULL text (type 1) adds "", a long text is terminated at m_itemLen - 1'},
+    {'name': 'MenuListBox::InsertItem', 'ova': 0x004d2620, 'sym': '?InsertItem@MenuListBox@@UAEXPADH@Z',
+     # (normal: an insert that shifts always differs: 1.4b's first shift copies m_items[n] into the unused slot n + 1,
+     # which is the UI-05 write itself; those inputs are the trigger's)
+     'off': INSERT_N, 'fixes': ['UI-05', 'UI-11', 'UI-10b'], 'normal': [x for x in INSERT_N if x[2][1] >= x[1]] + [(1, 2, [TXT, 2])], 'trigger': [
+         ('type 0, 2 of 4 items, insert at 0: the items shift by one, slot 3 untouched (1.4b copies slot 2 there)',
+          0, 2, [TXT, 0], lambda rn, ro: wint(rn, obj(1)) == TXT and wint(rn, obj(1) + 4) == obj(3) and
+          wint(rn, obj(1) + 8) == obj(3) + 0x20 and obj(1) + 12 not in rn['writes']),
+         ('pos -1: nothing inserted, nothing written', 0, 2, [TXT, -1], lambda rn, ro: not obj_writes(rn)),
+         ('type 0, 3 of 4 items: the shift writes no slot past the array (1.4b writes m_items[4])', 0, 3, [TXT, 0],
+          lambda rn, ro: no_write_past(rn) and wint(rn, obj(0) + 0x124) == 4),
+         ('type 1, a NULL text at pos 0: inserted as ""', 1, 2, [0, 0], lambda rn, ro: rn['writes'].get(obj(2)) == 0),
+         ('type 1, a long text: terminated at m_itemLen - 1', 1, 2, [LONG, 0], lambda rn, ro: term_at(rn, obj(2)))],
+     'spec': 'trigger: InsertItem pos < 0 returns, the shift starts at m_numItems, NULL / long texts as SetItem'},
+    {'name': 'MenuListBox::RemoveItem', 'ova': 0x004d2790, 'sym': '?RemoveItem@MenuListBox@@UAEXH@Z',
+     'fixes': ['UI-11', 'UI-10b'], 'normal': REMOVE_N, 'trigger': [
+         ('type 2: the removed copy is freed', 2, 3, [1],
+          lambda rn, ro: any('EngFree' in n for c in rn['calls'] for n in c['callee']) and not any(
+              'EngFree' in n for c in ro['calls'] for n in c['callee'])),
+         ('type 1, the shift of an unterminated item: terminated at m_itemLen - 1', 1, 3, [0],
+          lambda rn, ro: term_at(rn, obj(2)))],
+     'spec': 'trigger: RemoveItem frees the removed type-2 copy; type-1 shifts are terminated'},
+]
+for _c in LB_CASES:
+    CASES.append({'name': _c['name'], 'image': 'sh3exe', 'ova': _c['ova'], 'sym': _c['sym'], 'ret': 'auto',
+                  'switches': [], 'fixes': _c['fixes'], 'entry': _c['fixes'][0], 'off': lb_off(_c.get('off', _c['normal'])),
+                  'normal': lb_off(_c['normal']), 'trigger': lb_trigger(_c['trigger']), 'fix_spec': _c['spec']})
