@@ -2030,3 +2030,105 @@ acase('CNetText::Serialize', 'sh3exe', 0x004093c0, '?Serialize@CNetText@@UAE_NPA
              lambda r, o: returned(r) and written(r, obj(0) + 8, 1) == b'\0')]),
       'trigger: the peer\'s length bounded by m_text[1000], the text terminated (SH3A-03); the rest of an over-long '
       'text skipped, or the error the full read sets (A2-EXE-20)', follow=NT_FOLLOW, own_reads=[(obj(0) + 8, obj(0) + 0x3f0)])
+
+
+# --------------------------------------------------------------------------- EnvSim: FastGenSpeedControl::Action (FixSpraySpeedRamp, GC-04)
+INV_ROTATE = 'imp:Kernel.dll!?VectorInverseRotate@@YAXAAY02MAAY122M0@Z'
+# VectorInverseRotate(out, m, in) as an identity rotation (cdecl): out = in, so the boat's forward speed is the
+# generator's velocity z
+COPY3 = bytes.fromhex('8b4424048b4c240c8b118910' '8b5104895004' '8b5108895008' 'c3')
+
+
+def _spray(speed, smoothed, vmin=2.0, vmax_minus_min=8.0):
+    """this obj(0) (initialised: m_bInit +0x40; m_fMin +0x44, m_fMax +0x48 = Max - Min as the init leaves it, one
+    saved generator m_nSaved +0x4c, m_pSaved +0x50 = obj(5), m_Params +0x54.., m_fSmoothedSpeed +0x84); target +0x2c
+    = obj(1) (renderControllers +0xa0 = the generator obj(2): vtable obj(3) IsKindOf slot 2 answers 1, next +4 none,
+    m_bStopped +0x8d, m_Velocity +0xc0 = (0, 0, speed)); dt 0.05."""
+    import emucheck
+    emucheck.INTRINSICS[INV_ROTATE] = COPY3
+    saved = struct.pack('<9f', 3.0, 2.0, 1.5, 0.8, 4.0, 5.0, 1.0, 0.0, 2.0)
+    params = struct.pack('<9f', 1.0, 1.0, 1.0, 0.5, 1.0, 1.0, 0.0, 0.0, 1.0)
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: b'\x01', obj(0) + 0x44: struct.pack('<2f', vmin, vmax_minus_min) +
+          P(1) + P(obj(5)) + params + struct.pack('<3f', 0, 0, 0), obj(0) + 0x84: struct.pack('<2f', smoothed, 0.0),
+          obj(1) + 0xa0: P(obj(2)), obj(2): P(obj(3)) + P(0), obj(2) + 0x8d: b'\x00',
+          obj(2) + 0xc0: struct.pack('<3f', 0.0, 0.0, speed), obj(5): saved}
+    ov.update(fake_vtable(obj(3), 8))
+    return regs(ecx=obj(0)), [f32_(0.05)] + [0] * 11, ov, {slot(obj(3), 2): 1}
+
+
+SPRAY_CASES = [(s, s) for s in (0.0, 1.0, 2.0, 3.0, 5.0, 6.0, 8.0, 9.0, 12.0, 20.0)] + [(10.0, 4.0), (0.0, 7.0)]
+
+
+def _spray_on(pair, f):
+    out = []
+    for speed, sm in ((5.0, 5.0), (7.0, 7.0), (10.0, 10.0), (12.0, 12.0)):
+        rg, args, ov, rets = _spray(speed, sm)
+        emucheck_ret(rets)
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixSpraySpeedRamp'], True)
+        finally:
+            emucheck_ret({k: None for k in rets})
+        s = wfloat(r, obj(0) + 0x84)
+        t = wfloat(r, obj(0) + 0x88)
+        want = min(max((s - 2.0) / 8.0, 0.0), 1.0) if s is not None else None
+        out.append(('speed %g (Min 2, Max 10): spray factor %s = (speed - Min) / (Max - Min) = %s, full at the authored '
+                    'Max (1.4b: / (Max - 2 Min))' % (speed, t, want),
+                    returned(r) and t is not None and abs(t - want) < 1e-5))
+    import emucheck
+    emucheck.INTRINSICS.pop(INV_ROTATE, None)     # (set by _spray for this case's runs only)
+    return out
+
+
+def emucheck_ret(d):
+    import emucheck
+    for k, v in d.items():
+        if v is None:
+            emucheck.RET_OF.pop(k, None)
+        else:
+            emucheck.RET_OF[k] = v
+
+
+def _spray_off():
+    return [_spray(*s) for s in SPRAY_CASES]
+
+
+CASES.append({'name': 'FastGenSpeedControl::Action', 'image': 'envsim', 'ova': 0x10004670,
+              'sym': '?Action@FastGenSpeedControl@@UAEXM@Z', 'ret': 'void', 'switches': ['FixSpraySpeedRamp'],
+              'entry': 'GC-04', 'off': _spray_off, 'on': _spray_on,
+              'follow': [(0x10004380, '?VectorLerp@@YAXAAY02M00M@Z')], 'pops': {obj(3) + 0x800 + 16 * 2: 4},
+              'spec': 'the spray ramps from MinSpeed to full at the authored MaxSpeed: (speed - Min) / (Max - Min) '
+                      '(GAMEPLAY_FIXES.md FixSpraySpeedRamp)'})
+
+
+# --------------------------------------------------------------------------- SH3Controllers: WaterInteraction::Action (FixWaterCrossingDepth, COL-77)
+def _water(h, last, depth, moved=0):
+    """this obj(0): target +0x2c = obj(1); m_fLastY +0x44, m_fDepth +0x48, m_bStopAllParticles +0x4c, the create
+    object / world link / DeleteMe after it all 0 (a crossing does nothing but the store); the object obj(1): parent
+    +0x2c = obj(2) (world.flag +0x9c, world.m[1] row +0x78, world.t[1] +0x94 = 0), local.t +0x5c, local.flag +0x68,
+    world.t[1] +0x94 = h."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: bytes(4) + struct.pack('<2f', last, depth) + bytes(0x20),
+          obj(1) + 0x2c: P(obj(2)), obj(1) + 0x5c: struct.pack('<3f', 0, h, 0), obj(1) + 0x68: bytes([moved]),
+          obj(1) + 0x94: struct.pack('<f', h), obj(2) + 0x78: struct.pack('<3f', 0, 1, 0), obj(2) + 0x94: P(0),
+          obj(2) + 0x9c: b'\x00', obj(1) + 0xa0: P(0)}
+    return regs(ecx=obj(0)), [f32_(0.05)] + [0] * 11, ov
+
+
+WATER_CASES = [(h, last, d, mv) for h in (-3.0, -0.5, 0.0, 0.5, 4.0) for last in (-1.0, 2.0) for d in (0.0, 1.5)
+               for mv in (0, 1)]
+
+
+def _water_on(pair, f):
+    out = []
+    for h, d in ((4.0, 1.5), (-3.0, 2.0), (1.0, 1.0)):
+        r = pair.run_new(f, *_water(h, 7.0, d), switches=['FixWaterCrossingDepth'], enabled=True)
+        y = wfloat(r, obj(0) + 0x44)
+        out.append(('an unmoved object at height %g, Depth %g: crossing height %s = height - Depth (1.4b: the plain '
+                    'height on this path)' % (h, d, y), returned(r) and y == h - d))
+    return out
+
+
+CASES.append({'name': 'WaterInteraction::Action', 'image': 'sh3controllers', 'ova': 0x10012ef0,
+              'sym': '?Action@WaterInteraction@@UAEXM@Z', 'ret': 'void', 'switches': ['FixWaterCrossingDepth'],
+              'entry': 'COL-77', 'off': lambda: [_water(*s) for s in WATER_CASES], 'on': _water_on,
+              'spec': 'an object whose transform did not change this frame compares height - Depth with the surface, '
+                      'as a moved one does (GAMEPLAY_FIXES.md FixWaterCrossingDepth)'})
