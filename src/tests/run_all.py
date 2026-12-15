@@ -30,7 +30,10 @@ import thistree  # noqa: E402,F401  SH3_UBI -> this checkout's src (inherited by
 # 'both' = a differential of both toolchains, run once
 SUITES = [
     ('CommunityPatches', r'CommunityPatches\run_tests.py', [], 'tc'),
+    ('CP ini fallback', r'CommunityPatches\run_ini_fallback.py', [], 'tc'),
+    ('CP data', r'CommunityPatches\run_cp_data.py', [], 'tc'),
     ('FileManager', r'FileManager\run_tests.py', [], 'tc'),
+    ('invariants T7 lists', r'invariants\t7_lists.py', [], 'both'),
     ('FileManager --stability', r'FileManager\run_tests.py', ['--stability'], 'tc'),
     ('formats', r'formats\run_tests.py', [], 'tc'),
     ('layout', r'layout\run_tests.py', [], 'tc'),
@@ -52,6 +55,7 @@ SUITES = [
     ('menubase', r'menubase\run_tests.py', [], 'tc'),
     ('Mission', r'Mission\run_tests.py', [], 'tc'),
     ('Modernization', r'Modernization\run_tests.py', [], 'tc'),
+    ('Modernization layout', r'Modernization\run_layout.py', [], 'tc'),
     ('SH3', r'SH3\run_tests.py', ['--no-diff'], 'tc'),
     ('SH3 com_rules', r'SH3\run_com_rules.py', [], 'both'),
     ('SH3 crt_parse --print', r'SH3\run_crt_parse.py', ['--print'], 'both'),

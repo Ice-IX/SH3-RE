@@ -1,0 +1,443 @@
+id	status	where	note
+General.Enabled	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+General.SkipActs	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+General.ReloadOnMissionLoad	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+General.LogFile	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stability.Enabled	open	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixAIAfterLoad	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSunkShipsReturn	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixLargeMessages	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSaveWindowMessages	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixPortTorpedoLoadout	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSaveLastAttacker	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixLateWarQuit	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixNewCareerCancel	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSaveExitFlag	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCalendarLeapDay	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDeviceResetRetry	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.KeepPrePatrolPurchases	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSaveKeepsCourse	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMessageQueueOverflow	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixReturnOfficerFull	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDismissToPool	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSavedCrewReports	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixPlayerRankEvolution	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixFlotillaLastDay	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixFreeHiring	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FlakPairRenownCheck	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.EmblemRenownCheck	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.TowerDefaultGuns	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixStartYearBoatType	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.SnorkelRefitTime	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMedalHitPoints	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixTorpedoHitMorale	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixAftRoomCasualties	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDamageControlCasualties	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixWoundedToBunks	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSwapCrewCategory	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixWatchPlanFlakCheck	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixHireOfficerPost	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixBridgeDoubleClick	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCrewSwapCompartment	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDiveOfficerPost	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixOfficerDropCompartment	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixRestMarkMorale	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixWoundedBadge	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixWoundedCounter	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixPromotionMarks	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixPromotedOfficerPost	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMedalHighlight	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixGunCrewFriendlyTargets	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.AutoEngageDefault	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixGunLockKeepsType	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.PortTorpedoSwapRecord	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.AftReloadDragSlot	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixPortDropSelection	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSonarPingRanking	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixTdcEmptyTubeSpeed	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixContactAspectStern	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixLookoutSweepSpeed	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixLookoutDeadAhead	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSinkingShipHydrophone	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixShallowWaterLookAhead	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCrewReportTimeout	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSensorDivisions	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.DamagedRoomTubeIcons	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixZoneLinkRelink	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMedalExperienceSum	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMineDepthBand	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixZonesForceMultiplier	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixAswWaitAndListen	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixStarShellFlareCheck	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDangerStateTest	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixTorpedoStockReroll	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixRefusedPortDays	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixFlotillaBaseDocking	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixContactRangeNoise	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSunDeclination	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixEnvDateAfterLoad	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMissionTimeTrigger	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixTrafficSkipAfterRemoval	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixRadioQueueSkip	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixRadioFileLastLine	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixNetMultiBarrelShots	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixNetMissionLine	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMpGeneratorScriptedLayer	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMpGeneratorServiceDates	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMpGeneratorShallowTest	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCareerSummaryShips	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCareerStatusText	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixWarOverCareerInfo	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCareerFlotillaList	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixPatrolReportRank	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixProfileScanKeepsRank	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixGridSquareNumbers	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixScopeTargetPointer	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixOneFrameClick	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixFastSecondClick	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixRealismEscape	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMediaKeyMouseLook	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.MissionBoatPreselect	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixBarracksDisplay	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixPoolListBounds	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDuplicateItemRepair	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCoatingDisplay	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixTorpedoStockLines	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.BoatInfoVariant	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.TowerListHighlight	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.ExtraReservesCaption	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSnorkelPicture	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.DeleteWarningText	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.CareerReplayPlayback	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCameraCycleSensorOnly	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixHudClockDate	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMapGridDarkLines	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMapKeyScrollSpeed	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixToolTipFadeIn	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixLongOneLineText	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixGlobalWindOnEffects	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSpraySpeedRamp	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSearchlightFalloff	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCollisionCrewReaction	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixAnyCompartmentFlooding	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDudEffectRepeat	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCrashDiveAlarm	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCrewSoundVariant6	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSinglePointBuoyancy	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSubMarkerHeight	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSensorStationCount	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixInteriorTextureEffects	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCrewHoverZoom	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixInteriorSwayInit	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixAxisRotationReset	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.ClampCameraZoom	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDegenerateCollisionFaces	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixOrbitCameraCentre	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCollisionBoxRotation	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.IniParserFix	open	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixCareerStartEntry	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixDepartureBaseLookup	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixRadarModelLookup	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixSensorArcWrap	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixAnimationEndDetection	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixAllFlagModels	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixWaterCrossingDepth	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixExtAnimEmptyRange	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixKernelControllers	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixIndicatorLamps	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMapZoomSort	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.PeriscopeNameLength	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixMenuBarDir	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixReflectionClipRestore	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Stability.FixStateMachineVarBetween	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+HSie.RealisticRepair	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.RepairFactor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.WORangeInaccuracy	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.WPRangeInaccuracy	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.SnorkellingFix	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.SnorkelSlowWind	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.SnorkelStopWind	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.SnorkelDelaySeconds	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.PeriscopesFix	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.PeriscopeBlurKnots	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.PeriscopeLowerKnots	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.HydrophoneFix	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FogWarning	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FogWarningMaxTC	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.CrashDiveBluesFix	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.ExternalTorpedoReload	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.ExtReloadSpeedCap	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.InternalTorpedoReload	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.InternalReloadMinDepth	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.Move1WOToBridge	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.OxygenSupply	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.O2RenewableFactor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.O2BottledFactor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.UTankerResupply	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.UTankerMinDays	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.UTankerFuelFraction	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.UTankerMaxTorpedoes	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.BdUMessages	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.BdUHullMessageId	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.WarNewsNoTCDrop	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.RadarFix	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.WolfpackMod	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.WolfpackLessReports	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_radio.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.TorpedoFailure	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DudImpactPre1940	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DudImpactPre1942	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DudImpactLate	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DudMagneticPre1940	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DudMagneticPre1942	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DudMagneticLate	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DudShowMessage	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselDamageFix	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselPdso	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselPThreshold	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselFactor0	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselFactor1	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselFactor2	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselExponent0	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselExponent1	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.DieselExponent2	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.NightVisionFix	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.NightVisionFactor	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.NightVisionInExe	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.BadWeatherFix	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.BadWeatherMaxFogPeriods	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.BadWeatherMaxStormPeriods	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.RandomFirstWeatherPeriod	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.CollisionDamageFactor	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.BatteryFullDrain	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.BatteryMinDrainW	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+HSie.PistolSwitchAllTubes	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.VersionLabel	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.VersionLabelSuffix	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FixWOKmRounding	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FixReloadLockoutIndex	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FixWolfpackDuplicateMarkers	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FixBdUHullMessage	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FixUTankerDockText	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FixWolfpackForcedLaunch	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FixWolfpackFirstReportAbort	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+HSie.FixReloadDepthOwnBoat	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.CAMShip	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.CAMShipFreeStrikes	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.CAMShipRangeMarkerKm	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.SurrenderOption	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.SurrenderScuttleMinutes	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.SmokeOnHorizon	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.SmokeOnHorizonIntervalHours	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.SilentRunningSink	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ShallowWaterAsdic	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.AsdicDepthBands	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.AsdicMinSurface	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ReduceShipSighted	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ReduceShipSightedHours	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ChangePatrolGrid	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ChangePatrolGridMaxDepth	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ChangePatrolGridMinFuel	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ChangePatrolGridDenyChance	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ChangePatrolGridReplyHours	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.MinimumTC	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.MinimumTCValue	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.BdUMessageImprovement	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.NullGridFix	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.WeatherMeter	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.AirTorpedoFido	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.RadarOnTurms	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.ShipSpeedWind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsWeather	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsVariant	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsChangeHours	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsMinWind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsPolarMinWind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsRainFogHours	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsResetWind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsRainFogChanges	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsCalmWindMax	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FoggyStormsRerollWindMax	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixPatrolGridReplyTiming	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_patrolgrid.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixPatrolGridOncePerPatrol	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixPatrolGridDialogTitle	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixMinimumTCGate	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixRadarOnTurmsPointer	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixSurrenderCrewTest	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_stieblercmd.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixHotKeysInTextEntry	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixLanguageIndependentText	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixPatrolGridTableTypo	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_patrolgrid.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixNullGridPatrolData	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixSurrenderTimer	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixFidoMidnightWindow	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixSpeechRepeat	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixSpeechVoicePrefix	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixFoggyStormsMonthWrap	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixFoggyStormsRainTime	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Stiebler.FixFoggyStormsCycleRewind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Tycho.MapBorderColor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.MapScaleLineColors	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.MapScaleTextColors	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.EquatorColor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.GreenwichColor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.GridLineColors	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_tycho.cpp	missing / empty / invalid / out of range fall back as documented
+Tycho.GridLabelColors	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.ToolDrawColors	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.ToolDrawnColors	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.ToolHighlightColor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.CourseHighlightColor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.MapPaperOpacity	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.LongLabelColor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.LongLabelPos	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.LatLabelColor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.LatLabelSetup	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.LatLabelPos	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.ToolDecimals	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.RulerRhombs	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.ToolMarkSizes	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.MapRenderLimit	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.NavMapNeedlessElement	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.ScopeReticleWidths	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.SeaFoamMinWind	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.UpgradeNoneStringId	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Tycho.MouseSlowdown	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Misc.ScreenshotFolder	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Misc.LoadingPathDefault	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_tycho.cpp	missing / empty / invalid / out of range fall back as documented
+Misc.StopwatchActivationId	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Misc.UserFolderName	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
+Display.Width	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.Height	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.WindowMode	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.RefreshRate	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.UIScaleMode	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.UILayoutSize	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.LoadingLayoutSize	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.EventCameraLayoutSize	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.UIFilter	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.FOVMode	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
+Display.AntiAliasing	open	src/tests/CommunityPatches/run_ini_fallback.py	F5: out of range keeps the default (RESOLUTION.md: clamped)
+Display.SunHaloBrightness	open	src/tests/CommunityPatches/run_ini_fallback.py	F5: out of range keeps the default (RESOLUTION.md: clamped)
+Debug.MessageLog	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default; F2: SimData reads it with atoi ("on" leaves SimDataIDs.log off)
+Debug.RandomLog	open	src/tests/CommunityPatches/run_ini_fallback.py	F3: read with atol; F4: documented 0..4294967295, above 2147483647 VC7.1 turns the log off, VS2022 saturates
+Debug.FtolLog	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Debug.StateDump	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Debug.StateDumpSeconds	open	src/tests/CommunityPatches/run_ini_fallback.py	F3: read with atoi: "1.5" gives 1, not the default
+Debug.StateDumpPause	open	src/tests/CommunityPatches/run_ini_fallback.py	F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default
+Debug.CommandLog	open	src/tests/CommunityPatches/run_ini_fallback.py	F3: read with atoi: "1.5" gives 1, not the default
+hsie.act	test	src/tests/CommunityPatches/run_cp_data.py	replaced by the native plugin; hsie.ini read by run_cp_data.py
+hsie.realistic_repair	test	src/tests/CommunityPatches/test_cp_crew.cpp	TestRepair
+hsie.wo_range_inaccuracy	open	src/tests/CommunityPatches/test_cp_loader.cpp	option parsed (loader); the range error itself has no test
+hsie.wp_range_inaccuracy	open	src/tests/CommunityPatches/test_cp_loader.cpp	option parsed (loader); the range error itself has no test
+hsie.snorkelling	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestTables / TestRanges
+hsie.periscopes	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestTables / TestRanges
+hsie.periscope_vibration	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestNumbers
+hsie.hydrophone_fix	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestHydrophone
+hsie.fog_warning	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	fog warning ranges
+hsie.crashdive_blues	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestDive
+hsie.external_torpedo_reload	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestReload
+hsie.internal_torpedo_reload	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestReload
+hsie.move_1wo_to_bridge	test	src/tests/CommunityPatches/test_cp_crew.cpp	TestMove1WO
+hsie.oxygen_supply	test	src/tests/CommunityPatches/test_cp_crew.cpp	TestOxygen
+hsie.u_tanker	test	src/tests/CommunityPatches/test_cp_crew.cpp	TestUTanker
+hsie.bdu_messages	test	src/tests/CommunityPatches/test_cp_radio.cpp	TestBdU; the en_menu.txt strings: run_cp_data.py
+hsie.war_news	test	src/tests/CommunityPatches/test_cp_interface.cpp	war news switch; strings 2919-2925: run_cp_data.py
+hsie.radar_fix	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestRadar
+hsie.wolfpack	test	src/tests/CommunityPatches/test_cp_radio.cpp	TestWolfpackTables / TestWolfpackStep; Campaign_SCR.mis units: run_cp_data.py
+hsie.wolfpack_sensor	open	src/tests/CommunityPatches/test_cp_radio.cpp	the WP_Visual sensor (AI_Sensors_WP.dat) is read by the game, not tested
+hsie.wolfpack_less_reports	test	src/tests/CommunityPatches/test_cp_radio.cpp	TestWolfpackStep
+hsie.torpedo_failure	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestDud
+hsie.diesel_damage	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestDiesel
+hsie.night_vision	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestNightVisionInExe; core TestNightFactor
+hsie.bad_weather	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestWeatherParams
+hsie.weather_timer_random	open	src/tests/CommunityPatches/test_cp_loader.cpp	option parsed (loader); the random timer has no test
+hsie.battery_min_drain	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestNumbers
+hsie.collision_damage	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestNumbers
+hsie.pistol_switch_all_tubes	open	src/tests/CommunityPatches/test_cp_loader.cpp	option parsed (loader); the switch has no test
+hsie.version_string	test	src/tests/CommunityPatches/test_cp_crew.cpp	TestVersion
+hsie.large_address_aware	reason	-	a PE header flag of the linked sh3.exe; no runtime code to test
+hsie.act_ini_loader	test	src/tests/CommunityPatches/run_cp_data.py	hsie.ini of GWX and OneAlex parsed (cp_data_hsie.cpp), values = the profiles
+stiebler.cam_ship	test	src/tests/CommunityPatches/test_cp_stiebler_sim.cpp	TestCam
+stiebler.surrender	test	src/tests/CommunityPatches/test_cp_stieblercmd.cpp	TestSurrenderRolls / TestSurrenderCrewTest
+stiebler.smoke_on_horizon	test	src/tests/CommunityPatches/test_cp_stiebler_sim.cpp	TestSmoke
+stiebler.silent_running	test	src/tests/CommunityPatches/test_cp_stiebler_sim.cpp	TestSilentRunning
+stiebler.shallow_water_asdic	test	src/tests/CommunityPatches/test_cp_stiebler_sim.cpp	TestAsdic
+stiebler.reduce_ship_sighted	test	src/tests/CommunityPatches/test_cp_stiebler_sim.cpp	TestReduceShipSighted
+stiebler.change_patrol_grid	test	src/tests/CommunityPatches/test_cp_patrolgrid.cpp	TestArea / TestPick / TestRequest / TestReply; menu item and command: run_cp_data.py (OneAlex: Shift+M only)
+stiebler.minimum_tc	test	src/tests/CommunityPatches/test_cp_stieblercmd.cpp	TestMinimumTC
+stiebler.bdu_message_improvement	test	src/tests/CommunityPatches/test_cp_radio.cpp	TestBdU
+stiebler.null_grid_fix	test	src/tests/CommunityPatches/test_cp_patrolgrid.cpp	TestNullGrid
+stiebler.weather_meter	test	src/tests/CommunityPatches/test_cp_stiebler_sim.cpp	TestWeatherMeter
+stiebler.air_torpedo_fido	test	src/tests/CommunityPatches/test_cp_stiebler_sim.cpp	TestFido
+stiebler.radar_on_turms	test	src/tests/CommunityPatches/test_cp_stiebler_sim.cpp	TestRadarTurms
+stiebler.ship_speed_wind	test	src/tests/CommunityPatches/test_cp_interface.cpp	ShipSpeedWind
+stiebler.envsim_weather	test	src/tests/CommunityPatches/test_cp_interface.cpp	EnvSim weather
+hsie.helper.report	test	src/tests/CommunityPatches/test_cp_radio.cpp	TestCategory
+hsie.helper.day_number	test	src/tests/CommunityPatches/test_cp_core.cpp	TestDayNumber
+hsie.helper.random	test	src/tests/CommunityPatches/test_cp_core.cpp	TestRandom
+hsie.helper.range_round	test	src/tests/CommunityPatches/test_cp_core.cpp	TestRounding
+hsie.helper.weather_snapshot	test	src/tests/CommunityPatches/test_cp_core.cpp	TestNightFactor / weather
+hsie.helper.state_init	test	src/tests/CommunityPatches/test_cp_core.cpp	TestReset
+hsie.helper.marker_units	test	src/tests/CommunityPatches/test_cp_core.cpp	TestMarkers
+hsie.helper.savegame_store	test	src/tests/CommunityPatches/test_cp_crew.cpp	crew record store (TestVersion, TestUTanker)
+hsie.helper.per_second_gate	test	src/tests/CommunityPatches/test_cp_core.cpp	TestPerSecondGate
+hsie.helper.dispatcher	test	src/tests/CommunityPatches/test_cp_core.cpp	TestPerSecondGate / TestHourKey
+hsie.helper.telegraph_cap	test	src/tests/CommunityPatches/test_cp_core.cpp	TestTelegraphCap
+hsie.helper.pow	test	src/tests/CommunityPatches/test_cp_core.cpp	TestProbability
+hsie.hydrophone	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestHydrophone
+stiebler.helper.show_ok_dialog	open	-	draws a game dialog: needs the live interface, no test
+stiebler.helper.bdu_radio_message	test	src/tests/CommunityPatches/test_cp_radio.cpp	TestBdU
+stiebler.helper.mission_reset	test	src/tests/CommunityPatches/test_cp_loader.cpp	TestLiveStateCleared; core TestReset
+stiebler.helper.game_hour_key	test	src/tests/CommunityPatches/test_cp_core.cpp	TestHourKey
+stiebler.surrender_option	test	src/tests/CommunityPatches/test_cp_stieblercmd.cpp	TestSurrenderRolls; strings: run_cp_data.py
+stiebler.ship_speed	test	src/tests/CommunityPatches/test_cp_interface.cpp	ship speed switches
+stiebler.helper.per_second_dispatch	test	src/tests/CommunityPatches/test_cp_core.cpp	TestPerSecondGate
+hsie.ini	test	src/tests/CommunityPatches/run_cp_data.py	GWX, OneAlex: Val1..24 without fallback, equal to the profiles
+hsie.helper.sh3sim_base	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestInterface
+hsie.internal_reload	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestReload
+hsie.external_reload	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestReload
+stiebler.smoke_on_horizon_speech	open	src/tests/CommunityPatches/run_cp_data.py	finding: OneAlex ships WaO_K_Smoke_Horizon.ogg, the code asks for WaO_K_SmokeHorizon (1.4b + OneAlex's SH3Sound.act miss it too)
+stiebler.fido_incoming_torpedo_speech	test	src/tests/CommunityPatches/run_cp_data.py	SoM_K_IncomingTorpedo.ogg present in GWX and OneAlex
+gwx.filemanager_userfolder	test	src/tests/CommunityPatches/test_cp_loader.cpp	TestUserFolderName (also interface)
+gwx.filemanager_newsection_fix	test	src/tests/CommunityPatches/test_cp_interface.cpp	new-section switch; run_cp_data.py parses every file with IniParserFix 1 and 0
+tycho.map_border_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_scale_lines_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_scale_text_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_equator_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_greenwich_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_grid_colors	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_grid_label_colors	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_tool_draw_colors	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_tool_drawn_colors	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_tool_highlight_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_course_highlight_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_paper_opacity	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_long_label_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_long_label_pos	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_lat_label_color	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_lat_label_setup	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_lat_label_pos	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_tool_decimals	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_ruler_no_rhombs	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_tool_mark_sizes	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_render_limit_2048	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.map_needless_element	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.scope_reticle	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.sea_foam_min_wind	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.upgrade_none_string_id	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
+tycho.mouse_sensitivity	open	src/tests/CommunityPatches/test_cp_loader.cpp	option parsed (loader); the mouse scaling has no test
+gwx.screenshot_folder	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestFolderCreation
+gwx.loading_map_path_y	test	src/tests/Modernization/run_layout.py	routes of every media.cfg and LoadingPathDefault on screen at 26 sizes
+gwx.stopwatch_activation	test	src/tests/CommunityPatches/test_cp_loader.cpp	option parsed (loader)
+gwx.sea_foam	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile
+communitypatches.ini	test	src/tests/CommunityPatches/run_ini_fallback.py	every key missing / empty / invalid / out of range; findings F1-F5 on the keys
+communitypatches_onealex.ini	test	src/tests/CommunityPatches/test_cp_loader.cpp	TestOneAlexProfile
+data\Menu\en_menu.txt	test	src/tests/CommunityPatches/run_cp_data.py	every string id the patches use, IniParserFix 1 and 0; 4834 missing as documented; IniParserFix=0 keeps trailing blanks in 5 strings
+data\Menu\menu_1024_768.ini	test	src/tests/CommunityPatches/run_cp_data.py	the patch items (0x3F29..., 0x3F38..., 0x3F31..., 0x3FF0...); layout: run_layout.py; OneAlex has no 0x3F290006 (note)
+data\Cfg\Commands_en.cfg	test	src/tests/CommunityPatches/run_cp_data.py	Request_New_grid, Report_nearest_radio_contact (OneAlex: no Request_New_grid, note)
+data\Campaigns\Campaign\Campaign_SCR.mis	test	src/tests/CommunityPatches/run_cp_data.py	the Wolfpack marker units parked at (-1e7, 7e6); OneAlex has 36, 12 used (note)
+data\Sound\Speech\WaO_K_SmokeHorizon.ogg	open	src/tests/CommunityPatches/run_cp_data.py	finding: missing in OneAlex (it ships WaO_K_Smoke_Horizon.ogg); 1.4b with OneAlex's own DLLs misses it too
+data\Sound\Speech\SoM_K_IncomingTorpedo.ogg	test	src/tests/CommunityPatches/run_cp_data.py	present in GWX and OneAlex
+data\Library\AI_Sensors_WP.dat	reason	-	read by the game's sim loader, not a plugin (hsie.wolfpack_sensor depends on it)
+data\Cfg\Contacts.cfg	reason	-	read by the game; its size classes decide smoke on horizon (0x63f002)
+data\Cfg\Message_WA.cfg	reason	-	read by the game; the speech lines of smoke on horizon
+data\...\Flotilla.cfg	reason	-	read by the game; the patrol grid works on the loaded flotilla (test_cp_patrolgrid fixtures)
+data\...\media.cfg	test	src/tests/Modernization/run_layout.py	every [Loading] Path of Steam, GWX, OneAlex on screen at 26 sizes
