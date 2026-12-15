@@ -1402,3 +1402,157 @@ CASES += [
      'trigger': _sstates_trigger,
      'fix_spec': 'trigger: without crew data the sensor efficiencies stay'},
 ]
+
+
+# =========================================================================== Replay.cpp: CPageRecord::Parse (MP-01)
+STRCHR = 'imp:msvcr71.dll!strchr'
+SSCANF = 'imp:msvcr71.dll!sscanf'
+
+
+def _strchr(on):
+    """msvcr71's strchr as an intrinsic while Parse's checks run (Parse calls it three times with different answers;
+    a stub has one): the C loop, cdecl (mov eax,[esp+4]; mov dl,[esp+8]; scan to dl or NUL)."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[STRCHR] = bytes.fromhex('8B442404' '8A542408' '8A08' '38D1' '7407' '84C9' '7404' '40' 'EBF3'
+                                                   'C3' '33C0' 'C3')
+    else:
+        emucheck.INTRINSICS.pop(STRCHR, None)
+
+
+def _parse(desc, scanned=3):
+    """CPageRecord::Parse(): m_szDesc +0x21 (desc), m_sz133[0x40] +0x133, m_szHostName[0x10] +0x173, m_n18C +0x18C,
+    m_nGameMode +0x194, m_nGameType +0x198; sscanf answers `scanned` (it writes nothing: the inputs that reach the
+    member writes are the on / trigger checks)."""
+    this = obj(0)
+    m = bytearray(0x200)
+    m[0x21:0x21 + len(desc) + 1] = desc + b'\0'
+    return regs(ecx=this), args(), {this: bytes(m)}, {SSCANF: scanned}
+
+
+def _parse_on(pair, f):
+    rg, a, ov, rets = _parse(b'7 1 2 $Kaleun$Wolfpack$')
+    rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    return [('fields that fit: copied (host "Kaleun", "Wolfpack"), true',
+             returned(rn) and rn['regs']['eax'] & 0xff == 1 and written(rn, obj(0) + 0x173, 7) == b'Kaleun\0' and
+             written(rn, obj(0) + 0x133, 9) == b'Wolfpack\0')]
+
+
+def _parse_trigger(pair, f):
+    out = []
+    for d, what in ((b'7 1 2 $' + b'H' * 20 + b'$x$', 'host name has 20 characters (field 16)'),
+                    (b'7 1 2 $h$' + b'Q' * 70 + b'$', 'second field has 70 characters (field 64)')):
+        rg, a, ov, rets = _parse(d)
+        out += with_rets(rets, lambda: a_trigger([
+            ('a session record whose %s: false (the session marked bad), no member written (1.4b copies it over the '
+             'record\'s next members)' % what, rg, a, ov,
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and no_writes(rn, obj(0) + 0x133, obj(0) + 0x1a0))])(pair, f))
+    _strchr(False)
+    return out
+
+
+CASES += [
+    {'name': 'CPageRecord::Parse', 'image': 'multiplayer', 'ova': 0x1000bf70, 'sym': '?Parse@CPageRecord@@QAE_NXZ',
+     'ret': 'bool', 'switches': [], 'fixes': ['MP-01'], 'entry': 'MP-01',
+     'off': lambda: _strchr(True) or [_parse(b'7 1 2 $Kaleun$Wolfpack$', 2), _parse(b'7 1 2 Kaleun'),
+                                     _parse(b'7 1 2 $Kaleun'), _parse(b'7 1 2 $Kaleun$Wolfpack')],
+     'on': _parse_on, 'trigger': _parse_trigger,
+     'partial': 'normal inputs: the records Parse refuses before its writes (sscanf is a stub that writes no numbers, '
+                'so a whole record would store stack bytes that differ between the two builds); the copy of a whole '
+                'record is the on check',
+     'fix_spec': 'trigger: a too long field fails the record before any member is written'},
+]
+
+
+# CReplayWriter::Save (MP-03)
+def _rwsave(f, opened):
+    """CReplayWriter::Save(f): m_pFile +0xC (obj(2) or NULL); f obj(1) or NULL."""
+    return regs(ecx=obj(0)), args(f), {obj(0): bytes(0xc) + P(obj(2) if opened else 0) + bytes(0x200)}
+
+
+CASES += [
+    {'name': 'CReplayWriter::Save', 'image': 'multiplayer', 'ova': 0x1000b980, 'sym': '?Save@CReplayWriter@@UAE_NPAU_iobuf@@@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['MP-03'], 'entry': 'MP-03', 'off': lambda: [_rwsave(0, True), _rwsave(0, False)],
+     'trigger': lambda pair, f: a_trigger([
+         ('a writer without an open file asked to copy into a save: false, nothing touched (1.4b answers true for the '
+          'empty .sav SaveAs has truncated)', *_rwsave(obj(1), False),
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and not rn['calls'])])(pair, f),
+     'partial': 'normal inputs: no target file (both refuse at once); past the file test ours also checks the log\'s '
+                'state (A2-MP-02, ferror on the file), so a copy with an open file is A2-MP-02\'s path',
+     'fix_spec': 'trigger: a writer without a file refuses the save'},
+]
+
+
+# CReplayWriter::SendNetChunk (A2-MP-02: a dropped chunk marks the log lost)
+FWRITE = 'imp:msvcr71.dll!fwrite'
+
+
+def _rwchunk(closed, opened, wrote):
+    """CReplayWriter::SendNetChunk(data, size, reliable, machine 3): m_pFile +0xC, m_Stream +0x8110 (error +0x8128),
+    m_bClosed +0x8134, m_bStabLost +0x8135 (ours: A2-MP-02); SChunkData::Serialize a stub, fwrite answers wrote."""
+    this = obj(0)
+    m = bytearray(0x8200)
+    m[0xc:0x10] = P(obj(2) if opened else 0)
+    m[0x8134] = int(closed)
+    return regs(ecx=this), args(obj(1), 0x20, 1, 3), {this: bytes(m), obj(1): bytes(0x20)}, {FWRITE: wrote}
+
+
+def _rwchunk_trigger(pair, f):
+    out = []
+    for closed, opened, wrote, what in ((False, True, 0, 'the chunk\'s fwrite fails'),
+                                        (True, True, 1, 'the writer is already closed'),
+                                        (False, False, 1, 'the writer has no file')):
+        rg, a, ov, rets = _rwchunk(closed, opened, wrote)
+        out += with_rets(rets, lambda: a_trigger([
+            ('%s: 0 and the log is marked lost (m_bStabLost: StabState 2, so CPageModeC::Save refuses a copy with a '
+             'hole; 1.4b keeps no such mark and saves the incomplete log)' % what, rg, a, ov,
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and written(rn, obj(0) + 0x8135, 1) == b'\x01')])(pair, f))
+    return out
+
+
+CASES += [
+    {'name': 'CReplayWriter::SendNetChunk', 'image': 'multiplayer', 'ova': 0x1000bc20,
+     'sym': '?SendNetChunk@CReplayWriter@@UAEHPAXI_NE@Z', 'ret': 'int', 'switches': [], 'fixes': ['A2-MP-02'],
+     'entry': 'A2-MP-02', 'own_zero_reads': True,      # (A2-MP-04's capture writer: our static, NULL)
+     'off': lambda: [_rwchunk(False, True, 1)], 'trigger': _rwchunk_trigger,
+     'partial': 'the writer\'s lost mark (normal input: a chunk written; a dropped chunk sets the mark, by design); '
+                'CPageModeC::Save\'s refusal on it runs the three replay writers, the save set (StabFile) and the '
+                'master: a reason in reasons_mp.txt',
+     'fix_spec': 'trigger: a dropped chunk marks the writer lost'},
+]
+
+
+# =========================================================================== Replay.cpp: CReplayMux::Write's chunk walk (MP-09)
+MUX_FOLLOW = [(0x10003870, '?SerializeByte@CMPStream@@QAE_NPAE@Z'), (0x10003210, '?WriteBytes@CMPStream@@QAE_NPADI@Z')]
+GETDEST = 'imp:messagenet.dll!?GetMessageDest@MsgNet@@YAGG@Z'
+
+
+def _mux(msgs, tail=b''):
+    """CReplayMux::Write(data, size, a, machine, b 1, c 0, d 0): the chunk obj(1) = header byte + messages (each a
+    big-endian word with the length in the low 10 bits, then its bytes) + tail; GetMessageDest answers 1 (to A);
+    the sources +0x4094.. NULL (nothing sent)."""
+    import emucheck
+    emucheck.IMPORT_POP.setdefault('messagenet.dll!?GetMessageDest@MsgNet@@YAGG@Z', 0)
+    data = b'\x07' + b''.join(struct.pack('>H', n) + bytes(k & 0xff for k in range(1, max(n - 2, 0) + 1)) for n in msgs) + tail
+    return regs(ecx=obj(0)), args(obj(1), len(data), 1, 3, 1, 0, 0), {obj(0): bytes(0x40b0), obj(1): data + bytes(0x400)}, {GETDEST: 1}
+
+
+def _mux_trigger(pair, f):
+    out = []
+    for msgs, tail, what in (((0,), b'\x00' * 8, 'a message of length 0 (1.4b walks on the same offset for ever)'),
+                             ((), b'\x02\x00abc', 'a message of 512 bytes in a 6-byte chunk (1.4b copies 507 bytes '
+                                                   'from past the chunk into the stream)'),
+                             ((1,), b'\x00' * 6, 'a message of length 1 (1.4b walks on inside the message)')):
+        rg, a, ov, rets = _mux(msgs, tail)
+        out += with_rets(rets, lambda: a_trigger([
+            ('%s: the walk ends, nothing copied to stream A' % what, rg, a, ov,
+             lambda rn, ro: returned(rn) and no_writes(rn, obj(0) + 5, obj(0) + 0x1004))])(pair, f))
+    return out
+
+
+CASES += [
+    {'name': 'CReplayMux::Write', 'image': 'multiplayer', 'ova': 0x1000adb0, 'sym': '?Write@CReplayMux@@UAEHHH_NE000@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['MP-09'], 'entry': 'MP-09', 'follow': MUX_FOLLOW,
+     'off': lambda: [_mux((4, 6)), _mux((2,)), _mux((0x3fe,)), _mux(())], 'trigger': _mux_trigger,
+     'fix_spec': 'trigger: a bad message length ends the chunk walk'},
+]
