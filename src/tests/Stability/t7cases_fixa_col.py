@@ -469,3 +469,53 @@ CASES += [
                         'flag +0x580 is not compared (1.4b calls Kernel\'s Transform3D(bool), a stub here; ours has '
                         'the inline header constructor, which writes the flag)', ignore=(0x580,)),
 ]
+
+
+# =========================================================================== SH3Controllers: WatchMan::Action
+def _watch(mask=3, parent=True, ref=False):
+    """WatchMan::Action, the first run (m_pRef +0xA8 NULL): m_fRotSpeed +0x44, m_fLeft / m_fRight +0x48, m_fIniAngle
+    +0x50, m_bActive +0x54, m_nRadMask +0xAD (ours only: SetSector / StartRotate set 2 / 1); target +0x2C sObject
+    obj(1) (parent +0x2C: obj(2), fake vtable obj(3): IsKindOf answers 1, so the walk ends there)."""
+    this, o = obj(0), obj(1)
+    ov = {this + 0x2c: P(o), this + 0x44: fbytes(0.0035, -1.2, 1.4, 0.5) + bytes([1, 0, 0, 0]),
+          this + 0xa8: P(obj(5) if ref else 0) + bytes([0, mask]), o + 0x2c: P(obj(2) if parent else 0),
+          obj(2): P(obj(3))}
+    ov.update(fake_vtable(obj(3)))
+    return regs(ecx=this), args(f32_(0.1)), ov, {slot(obj(3), i): 1 for i in range(24)}
+
+
+def _own_member(pair, name, addr):
+    """Name the address of a member of ours only (past the original layout) so 'own_statics' leaves its writes by
+    our side out of the comparison (bookkeeping only the fixes read)."""
+    pair.new.by_name[name] = addr
+
+
+def _watch_trig(pair, f):
+    out = []
+    for desc, inp, enabled, sw, chk in (
+            ('FixLookoutSweepSpeed=1, RotSpeed and Left / Right set in radians by StartRotate / SetSector (mask 3): '
+             'only IniAngle is converted', _watch(3), True, 1,
+             lambda rn, ro: written(rn, obj(0) + 0x44) is None and written(rn, obj(0) + 0x48) is None and
+             abs(wfloat(rn, obj(0) + 0x50) - 0.5 * 0.017453292) < 1e-7 and written(ro, obj(0) + 0x44) is not None),
+            ('no kind-9 ancestor (parent NULL): the walk stops (1.4b reads NULL->IsKindOf)', _watch(0, parent=False),
+             True, 0, lambda rn, ro: True)):
+        rg, a, ov, rets = inp
+        import emucheck
+        emucheck.RET_OF.update(rets)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, ('FixLookoutSweepSpeed',) if sw else (), enabled)
+        out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and chk(rn, ro)))
+    return out
+
+
+CASES += [
+    {'name': 'WatchMan::Action', 'image': 'sh3controllers', 'ova': 0x10012a20, 'sym': '?Action@WatchMan@@UAEXM@Z',
+     'ret': 'void', 'switches': ['FixLookoutSweepSpeed'], 'fixes': ['COL-79'], 'entry': 'COL-85',
+     'pops': {obj(3) + 0x800 + 16 * i: 4 for i in range(24)},
+     'off': lambda pair: _own_member(pair, '__col_WatchMan_m_nRadMask', obj(0) + 0xad) or
+                         [_watch(0), _watch(3), _watch(3, ref=True)],
+     'own_statics': ['__col_WatchMan_m_nRadMask'],     # (a stage-2 member past the original layout: ours only)
+     'trigger': _watch_trig,
+     'fix_spec': 'trigger: with FixLookoutSweepSpeed the members set in radians are not converted again; a parent '
+                 'chain without a kind-9 ancestor ends the walk'},
+]
