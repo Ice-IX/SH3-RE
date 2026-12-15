@@ -1167,3 +1167,110 @@ class _DataPair:
             return self.p.run_new(*a, **k)
         finally:
             self.p.data = ()
+
+
+# =========================================================================== SH3Sound.dll: SdMusic::StartLoad (KRN-45, KRN-46)
+SDM_RETS = {'imp:kernel.dll!?Random32@@YAIXZ': 0, 'imp:kernel32.dll!CreateThread': 0x1234}
+
+
+def _sdm(states=True, state=0, ntracks=2, playing=b't0.mp3'):
+    """SdMusic: m_nStates +0x58 (1), m_pStates +0x5C -> obj(1) (MusicState: m_nTracks +0x44, m_pTracks +0x48 ->
+    obj(2): 't0.mp3', 't1.mp3'), m_pTrack +0x60 -> obj(3) (waveName +0x140), m_Load +0x98, m_bLoaded +0x1A8 1
+    (the previous load done), m_nState +0x1AC.  Random32 0: track 0."""
+    this = obj(0)
+    mb = bytearray(0x50)
+    struct.pack_into('<iI', mb, 0x44, ntracks, obj(2) if ntracks else 0)
+    ov = {this: bytes(0x1d0), this + 0x58: P(1) + P(obj(1) if states else 0) + P(obj(3)), this + 0x1a8: P(1) + P(state),
+          obj(1): bytes(mb), obj(2): b't0.mp3'.ljust(0x100, b'\0') + b't1.mp3'.ljust(0x100, b'\0'),
+          obj(3): bytes(0x140) + playing + b'\0'}
+    return regs(ecx=this), args(), ov
+
+
+CASES += [
+    {'name': 'SdMusic::StartLoad', 'image': 'sh3sound', 'ova': 0x10004540, 'sym': '?StartLoad@SdMusic@@QAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['KRN-45', 'KRN-46'], 'entry': 'KRN-45',
+     'own_reads': [(obj(0) + 0x58, obj(0) + 0x5c)],     # (the fix's m_nStates bound)
+     'off': lambda: [c + (SDM_RETS,) for c in (_sdm(), _sdm(ntracks=1))],
+     'trigger': lambda pair, f: _rows_with_rets([
+         ('no states (music.cfg missing): returns, m_bLoaded stays 1 (1.4b: reads NULL[state])', *_sdm(states=False),
+          SDM_RETS, lambda rn, ro: returned(rn) and rn['writes'].get(obj(0) + 0x1a8, 1) == 1 and not calls_to(rn, 'Random32')),
+         ('state 5 of 1: returns (1.4b: reads past the states)', *_sdm(state=5), SDM_RETS,
+          lambda rn, ro: returned(rn) and not calls_to(rn, 'Random32')),
+         ('a state with no tracks: returns (1.4b: track 0 of none, strcmp through NULL)', *_sdm(ntracks=0), SDM_RETS,
+          lambda rn, ro: returned(rn) and not calls_to(rn, 'Random32')),
+         ('a new track whose loader thread cannot be created (CreateThread 0): m_bLoaded 1 (KRN-46; 1.4b: 0, '
+          'the next StartLoad waits forever)', *_sdm(playing=b'other.mp3'),
+          _upd(SDM_RETS, {'imp:kernel32.dll!CreateThread': 0}),
+          lambda rn, ro: returned(rn) and rn['writes'].get(obj(0) + 0x1a8) == 1 and
+          ro['writes'].get(obj(0) + 0x1a8) == 0)])(pair, f),
+     'partial': 'StartLoad (Switch\'s same-track test: the case SdMusic::Switch)',
+     'fix_spec': 'trigger: no / missing / empty state returns; a failed CreateThread sets m_bLoaded'},
+]
+
+
+def _sdsw(state=0, playing=b't0.mp3', track=0, new=1):
+    """SdMusic::Switch(true) with m_bNewTrack +0x79 `new`, m_pTrack obj(3) (a SoundSourceCtl: fake vtable obj(5) at
+    +0, waveName +0x140), m_nTrack +0x74, m_Load (+0x98) not owned (Switch returns after the replace)."""
+    rg, a, ov = _sdm(state=state, playing=playing)
+    ov[obj(3)] = P(obj(5)) + bytes(0x13c) + playing + b'\0'
+    ov[obj(0) + 0x74] = P(track) + bytes([0, new])
+    ov.update(fake_vtable(obj(5), 32))
+    return rg, args(1), ov
+
+
+SDSW_POPS = _upd({obj(5) + 0x800 + 16 * i: 0 for i in range(32)},
+                 {obj(5) + 0x800: 4, obj(5) + 0x830: 12, obj(5) + 0x890: 4})     # (dtor, Message, Action)
+
+CASES += [
+    {'name': 'SdMusic::Switch', 'image': 'sh3sound', 'ova': 0x10004160, 'sym': '?Switch@SdMusic@@QAEX_N@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['KRN-45'], 'entry': 'KRN-45', 'pops': SDSW_POPS,
+     'own_reads': [(obj(0) + 0x58, obj(0) + 0x60), (obj(0) + 0x1ac, obj(0) + 0x1b0), (obj(0) + 0x74, obj(0) + 0x78),
+                   (obj(1) + 0x44, obj(1) + 0x48)],
+     'off': lambda: [_sdsw(), _sdsw(playing=b'other.mp3'), _sdsw(track=1, playing=b't1.mp3'), _sdsw(new=0)],
+     'trigger': lambda pair, f: a_trigger([
+         ('a new track while m_nState is 5 of 1 state: no same-track test, the track replaced (1.4b: reads '
+          'm_pStates[5])', *_sdsw(state=5),
+          lambda rn, ro: returned(rn) and calls_to(rn, 'indirect:0x%08x' % (obj(5) + 0x800)) and
+          not calls_to(rn, 'indirect:0x%08x' % (obj(5) + 0x890))),
+         ('a new track with m_nTrack 7 of 2: no same-track test (1.4b: reads past the track names)',
+          *_sdsw(track=7), lambda rn, ro: returned(rn) and not calls_to(rn, 'indirect:0x%08x' % (obj(5) + 0x890)))])(pair, f),
+     'fix_spec': 'trigger: the same-track test only with a valid state and track index'},
+]
+
+
+# =========================================================================== LipsSync.dll: LipsSync::Play (KRN-50)
+LSMNG = (0x100070f8, 0x10007108)     # the static g_pLipsSyncMng (LipsSync.cpp; both found as Play's first load)
+
+
+def _lsplay(nkeys, morph0=True, speech=True, phrase=b'hello'):
+    """LipsSync::Play(phrase): m_pSpeech +0x68 -> obj(3) (vtable obj(4): Speak [14], 1 arg), m_ppMorphs +0x6C ->
+    obj(1) (set 0: obj(2) or NULL), m_bFinished +0x78; g_pLipsSyncMng -> obj(5) (vtable obj(6): GetPhrase [9],
+    2 args, answering nkeys)."""
+    this = obj(0)
+    ov = {this: bytes(0x80), this + 0x68: P(obj(3) if speech else 0) + P(obj(1)), obj(1): P(obj(2) if morph0 else 0),
+          obj(2): bytes(0x40), obj(3): P(obj(4)), obj(5): P(obj(6)), obj(7): phrase + b'\0'}
+    ov.update(fake_vtable(obj(4), 32))
+    ov.update(fake_vtable(obj(6), 32))
+    return (regs(ecx=this), args(obj(7)), ov, {slot(obj(6), 9): nkeys}, [(LSMNG[0], LSMNG[1], P(obj(5)))])
+
+
+LS_POPS = _upd(_upd({obj(4) + 0x800 + 16 * i: 0 for i in range(32)}, {obj(4) + 0x800 + 16 * 14: 4}),
+               _upd({obj(6) + 0x800 + 16 * i: 0 for i in range(32)}, {obj(6) + 0x800 + 16 * 9: 8}))
+
+CASES += [
+    {'name': 'LipsSync::Play', 'image': 'lipssync', 'ova': 0x100022e4, 'sym': '?Play@LipsSync@@UAE_NPAD@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['KRN-50'], 'entry': 'KRN-50', 'pops': LS_POPS,
+     'off': lambda: [_lsplay(0), _lsplay(0, morph0=False)],
+     'trigger': lambda pair, f: _rows_with_rets([
+         ('a phrase of 3 keys while the morph set 0 was dropped (NULL): the voice speaks it, 1, no morph access '
+          '(1.4b: NULL->m_nNeutral)', *_lsplay(3, morph0=False)[:3], _lsplay(3)[3],
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 1 and
+          len(calls_to(rn, slot(obj(4), 14))) == 1 and not returned(ro)),
+         ('"sil" in the same state: 1, no Speak (strcmp: an import, scripted 0)', *_lsplay(3, morph0=False, phrase=b'sil')[:3],
+          _upd(_lsplay(3)[3], {'imp:msvcr71.dll!strcmp': 0}),
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 1 and not calls_to(rn, slot(obj(4), 14)))])(
+         _DataPair(pair, [(LSMNG[0], LSMNG[1], P(obj(5)))]), f),
+     'partial': 'LipsSync::Play (the normal inputs: phrases not found; a found phrase reads the keys GetPhrase '
+                'returns through its out parameter, which a stub cannot write)',
+     'fix_spec': 'trigger: a missing morph set 0 plays the voice only'},
+]
