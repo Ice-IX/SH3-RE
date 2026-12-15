@@ -770,3 +770,37 @@ acase('CTerrainPal::Update (UI-36)', 'sh3exe', 0x004aff00, '?Update@CTerrainPal@
              not calls_to(r, 'Update@CTerrainMaps'))]),
       'Enabled=1: the map terrain is not coloured without a full palette', module=MOD,
       own_reads=[(obj(0) + 8, obj(0) + 12)])
+
+
+# --------------------------------------------------------------------------- simdata: CUsedNamesMap::FillFromMissionWithOrdnance (MIS-09)
+FOUR = '?FindOrdnanceUnitRoster@CUnitsRoster@@QAEPAVCClassRoster@@PAVCOrdnanceUnit@@@Z'
+
+
+def _ffo_names(pair):
+    name_func(pair, 0x1000ca70, '?FillFromMission@CUsedNamesMap@@QAEXPAVCMission@@@Z')
+    name_func(pair, 0x10012880, FOUR)
+    name_func(pair, 0x1000baa0, '??0sNameInfo@@QAE@PAD0PAVCClassRoster@@W4EUnitType@@PAX@Z')
+    ins = [n for n in pair.new.by_name if n.startswith('?insert@?$_Tree@V?$_Tmap_traits@JPAUsNameInfo@@')]
+    name_func(pair, 0x1000c950, ins[0])
+
+
+def _ffo(found, n=1):
+    """this obj(0) (m_pMap +0 -> obj(9)); the mission obj(1): m_ordnance +0x2820 -> obj(2) (n units obj(3)),
+    size +0x2824; the unit's name +0x44, type +0x38; FindOrdnanceUnitRoster answers obj(4) (class name +8) or 0;
+    EngAlloc answers obj(5); CSimData::ms_pstSimData -> obj(6)"""
+    ov = {obj(0): P(obj(9)), obj(1) + 0x2820: P(obj(2)) + P(n), obj(2): P(obj(3)) * n, obj(3) + 0x38: P(2),
+          obj(3) + 0x44: P(obj(7)), obj(4) + 8: P(obj(8)), obj(5): bytes(0x20)}
+    return (regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {FOUR: obj(4) if found else 0,
+                                                       'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(5)},
+            [(0x100262c8, '?ms_pstSimData@CSimData@@2PAV1@A', P(obj(6)))])
+
+
+acase('CUsedNamesMap::FillFromMissionWithOrdnance (MIS-09)', 'simdata', 0x1000ccf0,
+      '?FillFromMissionWithOrdnance@CUsedNamesMap@@QAEXPAVCMission@@@Z', 'void', 'MIS-09',
+      lambda pair: (_ffo_names(pair), [_ffo(1), _ffo(1, 0), _ffo(1, 3)])[1],
+      trig([('an ordnance unit of a class the roster does not know (FindOrdnanceUnitRoster 0; 1.4b reads its class '
+             'name through NULL): skipped, nothing added', _ffo(0, 2),
+             lambda r, o: returned(r) and len(calls_to(r, 'FindOrdnanceUnitRoster')) == 2 and
+             not calls_to(r, 'EngAlloc') and not calls_to(r, 'insert@'))]),
+      'Enabled=1: ordnance of an unknown class adds no used name', module=MOD,
+      follow=[(None, '?AddUnit@CUnitNamesMap@@QAEXPAD0PAVCClassRoster@@W4EUnitType@@PAX@Z')])
