@@ -3114,3 +3114,44 @@ acase('CPageNetSession::Message (A2-EXE-17)', 'sh3exe', 0x00483910, '?Message@CP
       follow=[(None, '?GetLocalObjectF@@YAPAUsRuntimeInstance@@I@Z')],
       pops={**MP_POPS, obj(0x2d) + 0x800 + 16 * 3: 12, obj(0x2f) + 0x800 + 16 * 6: 8, obj(0x27) + 0x800 + 16 * 11: 4,
             obj(0x27) + 0x800 + 16 * 12: 8})
+
+
+# --------------------------------------------------------------------------- GB-16: Kick looks the selection up by its key
+def _nskick(found=True):
+    """CPageNetSession::Message(button released, 0x52010005 Kick, 0): as _nsstart; the player model +0x130 obj(6)
+    (rows +8 obj(7): row 0's item +4 the record obj(0x3a), id +0x2c 7; m_sel +0x18 0, m_selKey +0x1c 7); the state's
+    FindPlayer(7) (slot 13) answers the record (found) or none (the player left: the record freed); the game's
+    GetMasterId (slot 9) 1, Kick slot 18."""
+    r = _nsstart()
+    ov, rets = dict(r[2]), dict(r[3])
+    ov.update({obj(0) + 0x130: P(obj(6)), obj(6) + 8: P(obj(7)) + P(obj(7) + 0x24) + P(obj(7) + 0x24),
+               obj(6) + 0x18: P(0) + P(7), obj(7): P(0) + P(obj(0x3a)), obj(0x3a) + 0x2c: P(7)})
+    rets.update({slot(obj(0x2f), 9): 1})
+    import emucheck     # (FindPlayer: ours only (the fix's lookup), silent; ret 8)
+    emucheck.INTRINSICS[slot(obj(0x27), 13)] = b'\xb8' + P(obj(0x3a) if found else 0) + b'\xc2\x08\x00'
+    emucheck.SILENT.add(slot(obj(0x27), 13))
+    return r[0], [0xaaaa0004, 0x52010005, 0] + [0] * 9, ov, rets
+
+
+def _nskick_off():
+    import emucheck
+    _nsstart_off()
+    emucheck.INTRINSICS.pop(slot(obj(0x27), 13), None)
+    emucheck.SILENT.discard(slot(obj(0x27), 13))
+
+
+def _kicks(r):
+    return [c['args'][:1] for c in calls_to(r, slot(obj(0x2f), 18))]
+
+
+acase('CPageNetSession::Message (GB-16)', 'sh3exe', 0x00483910, '?Message@CPageNetSession@@UAEHHII@Z', 'int',
+      'GB-16', lambda: [_nskick()],
+      then(trig([('Kick while the selected player has just left (FindPlayer by the selection\'s key finds none): no '
+                  'kick (1.4b kicked the freed record\'s id)', lambda: _nskick(False),
+                  lambda r, o: returned(r) and not _kicks(r) and _kicks(o) == [[7]])]), _nskick_off),
+      'trigger: Kick acts on the player the selection\'s key finds, not on a freed record', module=MOD,
+      follow=[(None, '?GetLocalObjectF@@YAPAUsRuntimeInstance@@I@Z'),
+              (None, '?GetSelectedItem@?$TListModel@PAUCNetPlayerInfo@@@@QAEPAUCNetPlayerInfo@@XZ')],     # (inline in 1.4b)
+      pops={**MP_POPS, obj(0x2f) + 0x800 + 16 * 18: 4},
+      own_reads=[(obj(6) + 8, obj(6) + 0x20), (obj(7), obj(7) + 8), (obj(0x26), obj(0x26) + 4),
+                 (obj(0x27) + 0x34, obj(0x27) + 0x38)])     # (1.4b's selected row, ours: the key and FindPlayer)
