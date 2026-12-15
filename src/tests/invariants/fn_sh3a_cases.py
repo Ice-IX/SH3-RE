@@ -234,6 +234,21 @@ def vpops(root, slot_pops):
 
 # PB_FULL_HP (PageBarracks.cpp): our build loads g_pGame once before a crew loop for MedalHpBonus, which only the
 # FixMedalHitPoints fix (SH3A-54) calls: a load whose value is unused with the fix off
+# CPageMissionOrder's objective lists: the mission (g_pGame +0xd8 +0x7e4) with three objectives of types 0, 1, 0 and
+# states 0, 1, 2 (g_ObjectiveColors has three); the menu strings one text
+MO_TEXTS = {   # this's m_objectivesText / m_statesText (+0x6110 / +0x6114: GetAbsPos, slot 15, pops two arguments) and
+               # their font (+0x40: Render, slot 2, pops fourteen; GetLineHeight, slot 4, one)
+    'this_bytes': [(0x6110, (P(obj(12)) + P(obj(13))).hex())],
+    'vobjects': [(12, {15: 8}), (13, {15: 8}), (14, {2: 56, 4: 4})],
+    'code_pops': {**vpops(12, {15: 8}), **vpops(13, {15: 8}), **vpops(14, {2: 56, 4: 4})}}
+MO_TEXT_FONTS = [(obj(12) + 0x40, P(obj(14))), (obj(13) + 0x40, P(obj(14)))]
+MO_OBJECTIVES = dict(MO_TEXTS, **{
+    'args': 'i:0:20,p', 'gen': 'gen_chain', 'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))],
+    'fixed': [(obj(5) + 0xd8, P(obj(6))), (obj(6) + 0x7e4, P(obj(7))), (obj(7) + 0x27f4, P(3)),
+              (obj(7) + 0x27f0, P(obj(8))), (obj(8), P(obj(9)) + P(obj(10)) + P(obj(11))), (obj(7) + 0x300, b'Orders\0')]
+             + [(obj(9 + k) + 0x1c, P(k % 2) + P(k)) for k in range(3)] + MO_TEXT_FONTS,
+    'rets': {'?GetString@CMenuStrings@@UAEPADH@Z': obj(7) + 0x300}})
+
 HOISTED_GAME = {'known': [r'read of \?g_pGame@@3PAVCGame@@A\+0x0 by the new only'],
                 'note': 'g_pGame loaded before the crew loop for MedalHpBonus (FixMedalHitPoints, SH3A-54 only): '
                         'unused with the fix off'}
@@ -703,9 +718,16 @@ CASES = [
     {'id': 'sh3!CPageMessage::CPageMessage', 'sym': '??0CPageMessage@@QAE@PAVMenuItem@@PBD@Z',
      # (SH3B-41: m_stabLabels, +0x130, a member only ours has, set to 0)
      'gen': 'gen_chain', 'this_bytes': [(0x130, '00000000')], 'own_reads': [(obj(0) + 0x130, obj(0) + 0x134)]},
-    {'id': 'sh3!CPageMissionOrder::DrawObjectiveStates', 'sym': '?DrawObjectiveStates@CPageMissionOrder@@QAEHHPAX@Z'},
-    {'id': 'sh3!CPageMissionOrder::DrawObjectives', 'sym': '?DrawObjectives@CPageMissionOrder@@QAEHHPAX@Z'},
-    {'id': 'sh3!CPageMissionOrder::DrawOrders', 'sym': '?DrawOrders@CPageMissionOrder@@QAEHHPAX@Z'},
+    dict({'id': 'sh3!CPageMissionOrder::DrawObjectiveStates', 'sym': '?DrawObjectiveStates@CPageMissionOrder@@QAEHHPAX@Z'},
+         **MO_OBJECTIVES),
+    dict({'id': 'sh3!CPageMissionOrder::DrawObjectives', 'sym': '?DrawObjectives@CPageMissionOrder@@QAEHHPAX@Z'},
+         **MO_OBJECTIVES),
+    dict({'id': 'sh3!CPageMissionOrder::DrawOrders', 'sym': '?DrawOrders@CPageMissionOrder@@QAEHHPAX@Z',
+     # the mission (g_pGame +0xd8 +0x7ec) with its patrol grid's name; the menu strings one `%s' format
+     'args': 'i:0:20,p', 'gen': 'gen_chain', 'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))],
+     'fixed': [(obj(5) + 0xd8, P(obj(6))), (obj(6) + 0x7ec, P(obj(7))), (obj(7) + 0x64, P(obj(7) + 0x200)),
+               (obj(7) + 0x200, b'AN 54\0'), (obj(7) + 0x300, b'Grid %s\0')] + MO_TEXT_FONTS,
+     'rets': {'?GetString@CMenuStrings@@UAEPADH@Z': obj(7) + 0x300}}, **MO_TEXTS),
     {'id': 'sh3!CPageMuseum::Message', 'sym': '?Message@CPageMuseum@@UAEHHII@Z'},
     {'id': 'sh3!CPageMuseum::ShowUnit', 'sym': '?ShowUnit@CPageMuseum@@QAEXXZ'},
     {'id': 'sh3!CPageMuseum::UpdateCursor', 'sym': '?UpdateCursor@CPageMuseum@@QAEXXZ'},
