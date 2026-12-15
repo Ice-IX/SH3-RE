@@ -3348,3 +3348,70 @@ acase('sUnitContact::Serialize', 'sh3exe', 0x004b3c10, '?Serialize@sUnitContact@
            _uc_off),
       'trigger: a name the stream did not deliver is no name', module=MOD,
       own_reads=[(a, a + 4) for a in (0x0051d76c, 0x0051d7b4, 0x0051d7d0)])     # (1.4b's SIDNet IAT slots)
+
+
+# --------------------------------------------------------------------------- A2-EXE-16: loading a save whose date is unreadable
+LC_GFWT = '?GetFileWriteTime@@YA_NPAXPADPAJ2@Z'
+LC_STAB_EXISTS = '_StabFileExists'
+
+
+def _gfwt(first_ok):
+    """GetFileWriteTime(h, text, &date, &time): the first call (the selected save) fails (writes nothing) unless
+    first_ok (date / time 5); later calls (the other saves) answer date / time 1."""
+    ctr = obj(0x5d)
+    ok = lambda v: bytes.fromhex('8B44240CC700') + P(v) + bytes.fromhex('8B442410C700') + P(v) + bytes.fromhex('B001C3')
+    first = ok(5) if first_ok else bytes.fromhex('32C0C3')
+    return b'\xa1' + P(ctr) + b'\xff\x05' + P(ctr) + b'\x85\xc0\x75' + bytes([len(first)]) + first + ok(1)
+
+
+LC_PATHS = obj(0x5c)
+LC_QUIET = [('imp:%s!%s' % (d, n), b'\xb8' + P(LC_PATHS) + b'\xc3') for d in ('filemanager.dll', 'FileManager.dll')
+            for n in ('?GetUserPath@@YAPADXZ', '?GetPlayerPath@@YAPADXZ')] + \
+           [('imp:%s!sprintf' % d, _sprintf_a(3)) for d in ('msvcr71.dll', 'MSVCR71.dll')] + \
+           [('?GetSavedFilesPerPatrol@CGameInfo@@QAEXH@Z', b'\xc2\x04\x00')]
+
+
+def _lcload(first_ok=False):
+    """CPageLoadCareer::Message(0xaaaa0004, 0x17000005) on obj(0): the list +0x114 obj(1) (one item, m_sel 0), the
+    entry (m_entries' Get answers obj(3)): patrol 0, type 3 (a save), save 0; career 0 (GetCurrentCareer 0), the game
+    info obj(0x30) (m_curPatrol 1, m_patrols[0] obj(0x40): patrol 0 with the saves "a", "b"); Ask answers no; the
+    multiplayer master's Command 0xc9 succeeds; GetFileWriteTime (_gfwt) silent and counted."""
+    import emucheck
+    emucheck.INTRINSICS[LC_GFWT] = _gfwt(first_ok)
+    emucheck.SILENT.add(LC_GFWT)
+    for k, code in [(LC_STAB_EXISTS, b'\xb0\x01\xc3')] + LC_QUIET:
+        # (the paths, their sprintf and GetSavedFilesPerPatrol out of both traces: our SH3B-08 test of the save's
+        # files before LoadCareer makes these calls once more)
+        emucheck.INTRINSICS[k] = code
+        emucheck.SILENT.add(k)
+    mo, mr = mp(rets={slot(obj(0x27), 4): 1})
+    ov = {obj(0) + 0x114: P(obj(1)), obj(1) + 0x110: P(0), obj(1) + 0x124: P(1),
+          obj(3): bytes(0xc) + P(0) + P(3) + P(0), obj(0x5d): P(0),
+          obj(0x32) + 0xd8: P(obj(0x31)), obj(0x31) + 0x83c: P(obj(0x30)),
+          obj(0x30) + 0x1d9944: P(obj(0x40)), obj(0x30) + 0x1d9b00: P(1),
+          obj(0x40) + 0x614c: b'a'.ljust(0x20, b'\0') + b'b'.ljust(0x20, b'\0'), obj(0x40) + 0x6dcc: P(2),
+          LC_PATHS: b'u\0'}
+    ov.update(mo)
+    rets = {'?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z': obj(3), '?Ask@CPageMessage@@QAEHPAD0H@Z': 0,
+            '?GetCurrentCareer@CGameInfo@@QAEHXZ': 0}
+    rets.update(mr)
+    return regs(ecx=obj(0)), [0xaaaa0004, 0x17000005, 0] + [0] * 9, ov, rets, [G_PGAME + (P(obj(0x32)),)]
+
+
+def _lcload_off():
+    import emucheck
+    for k in [LC_GFWT, LC_STAB_EXISTS] + [k for k, _ in LC_QUIET]:
+        emucheck.INTRINSICS.pop(k, None)
+        emucheck.SILENT.discard(k)
+
+
+acase('CPageLoadCareer::Message', 'sh3exe', 0x0046a400, '?Message@CPageLoadCareer@@UAEHHII@Z', 'int', 'A2-EXE-16',
+      lambda pair: (name_func(pair, pair.orig.by_name['?InitBoat@CPageUboat@@QAEXXZ'], '?InitBoatLoaded@CPageUboat@@QAEXXZ'),
+                    [_lcload(True)])[-1],
+      then(trig([('the selected save\'s date unreadable (GetFileWriteTime false): it counts as the newest, no other '
+                  'save of the patrol deleted (1.4b compared the uninitialised date1: here 0, so save "b" dated 1 was '
+                  'deleted)', lambda: _lcload(False), lambda r, o: returned(r) and not calls_to(r, 'remove') and
+                  not calls_to(r, 'DeleteSaveFiles') and calls_to(o, 'remove') and calls_to(o, 'DeleteSaveFiles'))]),
+           _lcload_off),
+      'trigger: an unreadable date of the save being loaded deletes nothing', module=MOD, pops=MP_POPS,
+      follow=[(None, GMM)])
