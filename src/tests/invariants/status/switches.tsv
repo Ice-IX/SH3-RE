@@ -153,7 +153,8 @@ FixMapGridDarkLines	open		A3-G2-15, [Stability] default 1; Menu/NavMap.cpp
 FixContactRangeNoise	open		A3-G2-16, [Stability] default 0; Mission/MisContacts.cpp
 FixProfileScanKeepsRank	open		A3-G2-18, [Stability] default 1; game/gameinfo.cpp
 FixCrashDiveAlarm	open		A3-G2-21, [Stability] default 1; sh3commands/InOutCmd/SoundCmd.cpp
-FixToolTipFadeIn	open		A3-G2-22, [Stability] default 1; menubase/menucontrols.cpp
+FixToolTipFadeIn	differential	src/tests/Stability/t7cases.py MenuLabel::GetTipAlpha	off (Enabled=0) = the emulated 1.4b MenuLabel::GetTipAlpha on inputs that reach the switch (run_t7.py, VC7.1 build)
+FixToolTipFadeIn	test	src/tests/Stability/t7cases.py MenuLabel::GetTipAlpha	on: the fade-in runs 0..1 over the fade time after the delay (A3-G2-22)
 FixMapKeyScrollSpeed	open		A3-G2-23, [Stability] default 1; Menu/NavMap.cpp
 FixCrewSoundVariant6	open		A3-G2-25, [Stability] default 1; Menu/SoundSM.cpp
 FixZonesForceMultiplier	open		A3-COL-02, [Stability] default 0; SH3Collisions/SH3ZonesProps.cpp

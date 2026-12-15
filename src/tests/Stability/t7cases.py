@@ -538,6 +538,43 @@ def colpair_on(pair, f):
     return out
 
 
+# MenuLabel::GetTipAlpha: the tool-tip globals (1.4b: End 0x53d240, Delay 0x53d244, Fade 0x53d248, timer 0x56619c)
+TIP_TIMES = [0.3, 0.55, 0.6, 0.65, 0.69, 1.0, 7.4, 7.6]
+
+
+def _tip(t):
+    this = obj(0)
+    ov = {this: P(obj(1)), this + 8: P(obj(2))}     # text, left
+    data = [(0x53d240, '?g_MenuTipEnd@@3MA', fbytes(7.5)), (0x53d244, '?g_MenuTipDelay@@3MA', fbytes(0.5)),
+            (0x53d248, '?g_MenuTipFade@@3MA', fbytes(0.2)), (0x56619c, '?g_MenuTipTimer_g9@@3MA', fbytes(t))]
+    return this, ov, data
+
+
+def tip_off():
+    out = []
+    for t in TIP_TIMES:
+        this, ov, data = _tip(t)
+        out.append((regs(ecx=this), [0] * 12, ov, {}, data))
+    return out
+
+
+def tip_on(pair, f):
+    out = []
+    for t in TIP_TIMES:
+        this, ov, data = _tip(t)
+        pair.data = data
+        try:
+            r = pair.run_new(f, regs(ecx=this), [0] * 12, ov, ['FixToolTipFadeIn'], True)
+        finally:
+            pair.data = ()
+        f32t = struct.unpack('<f', struct.pack('<f', t))[0]
+        want = 0.0 if t <= 0.5 or t >= 7.5 else (f32t - 0.5) / 0.2 if t < 0.7 else (7.5 - f32t) / 0.2 if t > 7.3 else 1.0
+        got = r.get('st0')
+        out.append(('timer %g: alpha %.3f' % (t, want), r['outcome'] == 'return' and got is not None
+                    and abs(got - want) < 1e-5))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -592,6 +629,9 @@ CASES = [
      'partial': 'OnCollision only (Action\'s and OnImpact\'s sites not tested)',
      'follow': [(None, '?ReportCollision@CShipDamageState@@QAEXM@Z')],
      'spec': 'only a collision of our own boat above the dust-effect energy counts'},
+    {'name': 'MenuLabel::GetTipAlpha', 'image': 'sh3exe', 'ova': 0x004ce1c0, 'sym': '?GetTipAlpha@MenuLabel@@QAEMXZ',
+     'ret': 'float', 'switches': ['FixToolTipFadeIn'], 'entry': 'A3-G2-22', 'off': tip_off, 'on': tip_on,
+     'spec': 'the fade-in runs 0..1 over the fade time after the delay'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,

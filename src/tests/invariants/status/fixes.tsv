@@ -568,7 +568,8 @@ A3-G2-17	open		game/gameinfo.cpp:3201-3203 ReadPatrolsFile: STAB_SEL(g_patrolsIn
 A3-G2-18	open		category B: switches.tsv FixProfileScanKeepsRank
 A3-G2-19	open		fixed (partly: the named-profile calls only; the in-career call with a missing Patrols.cfg is the original); game/gameinfo.cpp:2823-2826 ReInitPatrolsFile: STAB_DO(if (player != 0) ResetPatrol(career, 0)) after m_curPatrol = 0
 A3-G2-21	open		category B: switches.tsv FixCrashDiveAlarm
-A3-G2-22	open		category B: switches.tsv FixToolTipFadeIn
+A3-G2-22	differential	src/tests/Stability/t7cases.py MenuLabel::GetTipAlpha	category B (FixToolTipFadeIn): off (Enabled=0) = the emulated 1.4b MenuLabel::GetTipAlpha on inputs that reach the switch (run_t7.py, VC7.1 build)
+A3-G2-22	test	src/tests/Stability/t7cases.py MenuLabel::GetTipAlpha	category B (FixToolTipFadeIn): on: the fade-in runs 0..1 over the fade time after the delay (A3-G2-22)
 A3-G2-23	open		category B: switches.tsv FixMapKeyScrollSpeed
 A3-G2-25	open		category B: switches.tsv FixCrewSoundVariant6
 A3-KES-01	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
