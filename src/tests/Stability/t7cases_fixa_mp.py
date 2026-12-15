@@ -1556,3 +1556,210 @@ CASES += [
      'off': lambda: [_mux((4, 6)), _mux((2,)), _mux((0x3fe,)), _mux(())], 'trigger': _mux_trigger,
      'fix_spec': 'trigger: a bad message length ends the chunk walk'},
 ]
+
+
+# =========================================================================== PageModes.cpp: CPageModeB::Sync (MP-10)
+MAS, MASVT, MSGR, MSGRVT, RDR, RDRVT, CHUNK = obj(1), obj(2), obj(3), obj(4), obj(5), obj(6), obj(7)
+GETMSGR = 'imp:messagenet.dll!?GetDefaultMessenger@MsgNet@@YAPAVIMessenger@1@XZ'
+# CReplayReader::GetChunkTime (virtual, slot 14) as an intrinsic on the fake reader: Fill a no-op; m_pChunk +4;
+# *a = *b = m_pChunk->m_Data.m_fStart (+8); true, or false without a chunk (thiscall, ret 8)
+CHUNKTIME_CODE = bytes.fromhex('8B4104' '85C0' '741C' '8B542404' '85D2' '7405' '8B4808' '890A' '8B542408' '85D2' '7405'
+                               '8B4808' '890A' 'B001' 'C20800' '32C0' 'C20800')
+
+
+# IMessenger::Update (slot 5) on the fake messenger: consumes the reader's head chunk (RDR->m_pChunk = NULL), 0
+UPDATE_CODE = bytes.fromhex('C705') + struct.pack('<I', RDR + 4) + bytes.fromhex('00000000' '33C0' 'C3')
+
+
+def _chunktime(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[slot(RDRVT, 14)] = CHUNKTIME_CODE
+        emucheck.INTRINSICS[slot(MSGRVT, 5)] = UPDATE_CODE
+    else:
+        emucheck.INTRINSICS.pop(slot(RDRVT, 14), None)
+        emucheck.INTRINSICS.pop(slot(MSGRVT, 5), None)
+
+
+def _sync(t):
+    """CPageModeB::Sync(m, r): the master MAS (vtable MASVT: every slot answers 0, so no Has*), the reader RDR
+    (vtable RDRVT, slot 14 GetChunkTime the intrinsic above) whose head chunk CHUNK has the time t (None: no chunk);
+    the default messenger MSGR (vtable MSGRVT: Update the intrinsic that consumes the chunk)."""
+    import emucheck
+    emucheck.IMPORT_POP.setdefault(GETMSGR[4:], 0)
+    ov = {obj(0): bytes(0x40), MAS: P(MASVT), MSGR: P(MSGRVT),
+          RDR: P(RDRVT) + P(CHUNK if t is not None else 0) + bytes(0x10),
+          CHUNK: bytes(8) + (P(t) if isinstance(t, int) else struct.pack('<f', t or 0.0)) + bytes(8)}
+    for vt in (MASVT, MSGRVT, RDRVT):
+        ov.update(fake_vtable(vt, 30))
+    rets = {slot(MASVT, k): 0 for k in range(30)}
+    rets[GETMSGR] = MSGR
+    return regs(ecx=obj(0)), args(MAS, RDR), ov, rets
+
+
+def _sync_trigger(pair, f):
+    out = []
+    for t, what in ((0x7fc00000, 'a quiet NaN'), (0xffc00001, 'a negative NaN')):
+        rg, a, ov, rets = _sync(t)
+        out += with_rets(rets, lambda: a_trigger([
+            ('a head chunk whose time is %s: Sync stops (true) without dispatching it (1.4b dispatches the chunk '
+             'with the NaN time; in the game the NaN is never consumed and the load spins)' % what, rg, a, ov,
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 1 and
+             not _called(rn, slot(MSGRVT, 5)) and len(_called(ro, slot(MSGRVT, 5))) == 1)])(pair, f))
+    _chunktime(False)
+    return out
+
+
+CASES += [
+    {'name': 'CPageModeB::Sync', 'image': 'multiplayer', 'ova': 0x1000f230, 'sym': '?Sync@CPageModeB@@QAE_NPAVIMaster@@PAVCReplayReader@@@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['MP-10'], 'entry': 'MP-10',
+     'pops': {RDRVT + 0x800 + 16 * 11: 0},
+     'off': lambda: _chunktime(True) or [_sync(None), _sync(12.5), _sync(-3.0)], 'trigger': _sync_trigger,
+     'fix_spec': 'trigger: a NaN chunk time ends the fast-forward'},
+]
+
+
+# =========================================================================== PageNetSession.cpp (MP-28)
+GETRC = 'imp:kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
+PGVT, RC, RCVT, INST, INSTVT, MST, MSTVT, CLI, CLIVT, CONN, CONNVT = (obj(1), obj(2), obj(3), obj(4), obj(5), obj(6),
+                                                                      obj(7), obj(8), obj(9), obj(10), obj(11))
+# IClientConnection::GetDisconnectReason (slot 9) on the fake connection: *code = 0x1390 (thiscall, ret 8)
+DISCREASON_CODE = bytes.fromhex('8B442404' 'C70090130000' 'C20800')
+PG_POPS = {RCVT + 0x800 + 16 * 5: 12, INSTVT + 0x800 + 16 * 3: 12, CLIVT + 0x800 + 16 * 3: 12, PGVT + 0x800 + 16 * 25: 4,
+           PGVT + 0x800 + 16 * 4: 8}
+
+
+# Pages.h's inline Query* (the original inlines them; ours has out-of-line copies): followed on our side
+QUERY_FOLLOW = [(None, '?QueryBarriers@@YAPAVIClientBarriers@@XZ'), (None, '?QueryConnection@@YAPAVIClientConnection@@XZ'),
+                (None, '?QueryMaster@@YAPAVIMaster@@XZ'), (None, '?QueryPlayers@@YAPAVIClientPlayers@@XZ')]
+
+
+def _discreason(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[slot(CONNVT, 9)] = DISCREASON_CODE
+    else:
+        emucheck.INTRINSICS.pop(slot(CONNVT, 9), None)
+
+
+def _master_chain(master=True):
+    """The page obj(0) (vtable PGVT: slot 25 SetB, slot 4 OnMessage); QueryMaster / QueryConnection / QueryPlayers
+    (Pages.h, inline): sRuntimeClass::GetRuntimeClass answers RC (or NULL: no master), its CreateInstance (slot 5)
+    INST, whose Message (slot 3) the master MST; GetClient (slot 9) the client CLI, whose Message (slot 3) CONN for
+    the connection and the players alike (vtable CONNVT: slot 4 IsConnected 0)."""
+    ov = {obj(0): P(PGVT) + bytes(0x4100), RC: P(RCVT), INST: P(INSTVT), MST: P(MSTVT), CLI: P(CLIVT), CONN: P(CONNVT)}
+    for vt in (PGVT, RCVT, INSTVT, MSTVT, CLIVT, CONNVT):
+        ov.update(fake_vtable(vt, 40))
+    rets = {GETRC: RC if master else 0, slot(RCVT, 5): INST, slot(INSTVT, 3): MST, slot(MSTVT, 9): CLI,
+            slot(CLIVT, 3): CONN, slot(CONNVT, 4): 0}
+    return ov, rets
+
+
+def _polllobby(master):
+    ov, rets = _master_chain(master)
+    return regs(ecx=obj(0)), args(16), ov, rets
+
+
+def _polllobby_trigger(pair, f):
+    rg, a, ov, rets = _polllobby(False)
+    out = with_rets(rets, lambda: a_trigger([
+        ('no master (so no client connection): the page reports "connection lost" (SetB(0x1393)) and leaves through '
+         'OnMessage (1.4b asks the NULL connection for its disconnect reason)', rg, a, ov,
+         lambda rn, ro: returned(rn) and [c['args'][:1] for c in _called(rn, slot(PGVT, 25))] == [[0x1393]] and
+         len(_called(rn, slot(PGVT, 4))) == 1)])(pair, f))
+    _discreason(False)
+    return out
+
+
+CASES += [
+    {'name': 'CPageNetSession::PollLobby', 'image': 'multiplayer', 'ova': 0x1000cad0, 'sym': '?PollLobby@CPageNetSession@@QAEXH@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['MP-28'], 'entry': 'MP-28', 'pops': PG_POPS, 'follow': QUERY_FOLLOW,
+     'off': lambda: _discreason(True) or [_polllobby(True)], 'trigger': _polllobby_trigger,
+     'partial': 'PollLobby (normal input: a client that is not connected, so its own disconnect reason is reported); '
+                'Request5 / Request6 / the leave paths are separate cases',
+     'fix_spec': 'trigger: without a client the page reports a lost connection'},
+]
+
+
+def _request5(rec=True, fmt=1):
+    """CPageNetSession::Request5(e): the record obj(12) (CPageRecord::Format answers fmt); the master chain, the
+    master's GetRemoteLobby (slot 12) NULL; CPageBase::InitNet answers 1."""
+    ov, rets = _master_chain(True)
+    ov[obj(12)] = bytes(0x200)
+    rets.update({slot(MSTVT, 12): 0, '?Format@CPageRecord@@QAE_NXZ': fmt, '?InitNet@CPageBase@@QAE_NEE_N@Z': 1})
+    return regs(ecx=obj(0)), args(obj(12) if rec else 0), ov, rets
+
+
+def _request6(c=5, sp=True):
+    """CPageNetSession::Request6(e): GetC (page slot 2) answers c; the start parameters obj(12) or NULL; the master
+    chain with GetClient (slot 9) NULL: no client, so QueryPlayers / QueryBarriers answer NULL."""
+    ov, rets = _master_chain(True)
+    ov[obj(12)] = bytes(0x20)
+    rets.update({slot(PGVT, 2): c, slot(MSTVT, 9): 0})
+    return regs(ecx=obj(0)), args(obj(12) if sp else 0), ov, rets
+
+
+def _req_trigger(mk, what):
+    def run(pair, f):
+        rg, a, ov, rets = mk()
+        return with_rets(rets, lambda: a_trigger([
+            (what, rg, a, ov, lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and
+             [c['args'][:1] for c in _called(rn, slot(PGVT, 25))] == [[0x29b]])])(pair, f))
+    return run
+
+
+CASES += [
+    {'name': 'CPageNetSession::Request5', 'image': 'multiplayer', 'ova': 0x1000e4b0,
+     'sym': '?Request5@CPageNetSession@@QAE_NPAUSPageEntry@@@Z', 'ret': 'bool', 'switches': [], 'fixes': ['MP-28'],
+     'entry': 'MP-28', 'pops': PG_POPS, 'follow': QUERY_FOLLOW, 'off': lambda: [_request5(False), _request5(True, 0)],
+     'trigger': _req_trigger(_request5, 'hosting through the lobby while the master has no remote lobby: SetB(0x29b), '
+                                        'false (1.4b asks the NULL lobby for its state)'),
+     'fix_spec': 'trigger: no remote lobby fails the request'},
+    {'name': 'CPageNetSession::Request6', 'image': 'multiplayer', 'ova': 0x1000e860,
+     'sym': '?Request6@CPageNetSession@@QAE_NPAUSPageEntry@@@Z', 'ret': 'bool', 'switches': [], 'fixes': ['MP-28'],
+     'entry': 'MP-28', 'pops': PG_POPS, 'follow': QUERY_FOLLOW, 'off': lambda: [_request6(4), _request6(5, False)],
+     'trigger': _req_trigger(_request6, 'starting the game while the master has no client: SetB(0x29b), false (1.4b '
+                                        'asks the NULL players interface for the session)'),
+     'fix_spec': 'trigger: no client fails the request'},
+]
+
+
+LOB, LOBVT, LSES, PREC = obj(13), obj(14), obj(15), obj(16)
+
+
+def _pollconn(name):
+    """CPageNetSession::PollConnecting(dt): m_Sessions +0x10, m_nSessions +0x4010 (0: no records yet); the master
+    chain, the master's GetLobby (slot 3: the same slot as the instance's Message, so INST answers ... see below)
+    LOB (vtable LOBVT: slot 10 IsChanged 1, 8 GetSessionCount 1, 9 GetSession LSES); the session LSES: m_Name +4
+    (0x31 bytes), m_Version +0x35, m_Address +0xB6, m_Info +0x136 "SH3PC1.4", m_bStarted +0x160; EngAlloc answers
+    the record PREC (its constructor and Parse stubs)."""
+    ov, rets = _master_chain(True)
+    rets[slot(MSTVT, 3)] = LOB        # (IMaster::GetLobby)
+    ls = bytearray(0x200)
+    ls[4:4 + len(name) + 1] = name + b'\0'
+    ls[0x35:0x35 + 12] = b'192.168.1.5\0'
+    ls[0xb6:0xb6 + 20] = b'7 1 2 $Kaleun$Wolf$\0'
+    ls[0x136:0x136 + 9] = b'SH3PC1.4\0'
+    ov.update({LOB: P(LOBVT), LSES: bytes(ls), PREC: bytes(0x1b0)})
+    ov.update(fake_vtable(LOBVT, 30))
+    rets.update({slot(LOBVT, 10): 1, slot(LOBVT, 8): 1, slot(LOBVT, 9): LSES, ENGALLOC: PREC,
+                 '??0CPageRecord@@QAE@XZ': PREC, '?Parse@CPageRecord@@QAE_NXZ': 1})
+    return regs(ecx=obj(0)), args(16), ov, rets
+
+
+def _pollconn_trigger(pair, f):
+    rg, a, ov, rets = _pollconn(b'N' * 48)
+    return with_rets(rets, lambda: a_trigger([
+        ('a lobby session named with 48 characters: the record\'s m_szName[0x21] holds 32 of them, its description '
+         'after it stays (1.4b copies 49 bytes over the description it has just stored)', rg, a, ov,
+         lambda rn, ro: returned(rn) and written(rn, PREC + 0x20, 1) == b'\0' and
+         written(rn, PREC + 0x21, 20) == b'7 1 2 $Kaleun$Wolf$\0')])(pair, f))
+
+
+CASES += [
+    {'name': 'CPageNetSession::PollConnecting', 'image': 'multiplayer', 'ova': 0x1000d8f0,
+     'sym': '?PollConnecting@CPageNetSession@@QAEXH@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-02'],
+     'entry': 'MP-02', 'follow': QUERY_FOLLOW, 'pops': {**PG_POPS, LOBVT + 0x800 + 16 * 11: 4, LOBVT + 0x800 + 16 * 9: 4},
+     'off': lambda: [_pollconn(b'Wolfpack 7'), _pollconn(b'W' * 31)], 'trigger': _pollconn_trigger,
+     'fix_spec': 'trigger: a long lobby session name is cut to the record\'s field'},
+]
