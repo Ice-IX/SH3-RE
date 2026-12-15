@@ -1274,3 +1274,40 @@ CASES += [
                 'returns through its out parameter, which a stub cannot write)',
      'fix_spec': 'trigger: a missing morph set 0 plays the voice only'},
 ]
+
+
+# =========================================================================== Kernel.dll: sFloatArrayController::Reset (K-Controllers, A part)
+def _fareset(vals, mask=None):
+    """sFloatArrayController::Reset with flags +0x58 0x80 (re-encode the current frame): vtable +0 obj(4)
+    (ComputeValue [14], 2 args), target +0x2C -> obj(1) (the floats), keyValues +0x54 -> obj(2) (frame index 0),
+    frames +0x5C -> obj(3) (per frame: scale, mid, width shorts), mask +0x60 (obj(5) or 0), width +0x64."""
+    this = obj(0)
+    width = bin(mask).count('1') if mask else len(vals)
+    ov = {this: P(obj(4)) + bytes(0x80), this + 0x2c: P(obj(1)), this + 0x54: P(obj(2)) + b'\x80\0\0\0' +
+          P(obj(3)) + P(obj(5) if mask else 0) + P(width) + P(1), obj(1): fbytes(*vals), obj(2): bytes(4),
+          obj(3): bytes(64), obj(5): bytes([mask or 0, 0])}
+    ov.update(fake_vtable(obj(4)))
+    return regs(ecx=this), args(), ov
+
+
+def _fa_shorts(r, n):
+    return [struct.unpack('<h', bytes(r['writes'].get(obj(3) + 8 + 2 * i + k, 0x55) for k in range(2)))[0]
+            for i in range(n)]
+
+
+CASES += [
+    {'name': 'sFloatArrayController::Reset', 'image': 'kernel', 'ova': 0x10005ab0,
+     'sym': '?Reset@sFloatArrayController@@UAEXXZ', 'ret': 'void', 'switches': [], 'fixes': ['K-Controllers'],
+     'entry': 'K-Controllers', 'pops': {obj(4) + 0x800 + 16 * 14: 8},
+     'off': a_normal([_fareset([1, 2, 3]), _fareset([-4, 0.5, 9, 2]), _fareset([1, 1, 1, 1], mask=0b1011)]),
+     # (a masked frame with a range: FA-krn-1, its last short 1 LSB off 1.4b also with the fixes off: not in the inputs)
+     'trigger': lambda pair, f: a_trigger([
+         ('a flat frame (all 5.0: scale 0): inv 0, the shorts 0, written exactly as 1.4b\'s (+inf, NaN through _ftol2: '
+          '0): nothing visible changes', *_fareset([5, 5, 5]),
+          lambda rn, ro: returned(rn) and _fa_shorts(rn, 3) == [0, 0, 0] and rn['writes'] == ro['writes']),
+         ('a flat masked frame: the same', *_fareset([5, 5, 5, 5], mask=0b0101),
+          lambda rn, ro: returned(rn) and _fa_shorts(rn, 2) == [0, 0] and rn['writes'] == ro['writes'])])(pair, f),
+     'partial': 'K-Controllers (A part: FaInvScale; the step interpolation is category B FixKernelControllers)',
+     'fix_spec': 'trigger: a flat frame encodes as 1.4b (no observable difference: the A part removes the +inf / '
+                 'NaN intermediate only)'},
+]
