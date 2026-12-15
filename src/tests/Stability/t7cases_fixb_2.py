@@ -1593,3 +1593,53 @@ GETSTR_KEY = '?GetString@CMenuStrings@@UAEPADH@Z'
 acase2('CPageMuseum::GetCategory', 'sh3exe', 0x00467380, GC_SYM, 'int', 'SH3B-19', _gc_normal, _gc_trigger,
        'trigger: a category name longer than 19 characters is compared in place',
        own_reads=[(obj(3), obj(3) + 0x40)])     # (1.4b's strcpy reads the whole item; the fix stops at a difference)
+
+
+# --------------------------------------------------------------------------- CameraManager: CCameraManager::Message (UI-19)
+CMM_SYM = '?Message@CCameraManager@@UAEHHII@Z'
+
+
+def _cmm(msg, p1, n=3, prev=0x7000, beh=(0x1000, 0x2000, 0x3000, 0x7000)):
+    """CCameraManager obj(0): m_Camera +0x50 (its pointer +0x78 -> obj(5): 0), m_nCameras +0x44, the camera table
+    +0x48 = obj(2) (0x30 each, behaviour +0x2c; the entry past the n cameras holds beh[n]), m_nCurrent +0x4c 1,
+    m_Previous +0x7c (pointer +0xa4 -> obj(6): `prev`); each entry's m_Target pointer +0x28 -> obj(7) (0x4444)."""
+    tab = bytearray(0x30 * len(beh))
+    for i, b in enumerate(beh):
+        tab[0x30 * i + 0x28:0x30 * i + 0x30] = P(obj(7)) + P(b)
+    ov = {obj(0) + 0x44: P(n) + P(obj(2)) + P(1), obj(0) + 0x78: P(obj(5)), obj(0) + 0xa4: P(obj(6)),
+          obj(5): P(0), obj(6): P(prev), obj(7): P(0x4444), obj(2): bytes(tab)}
+    return regs(ecx=obj(0)), [msg, p1, 0] + [0] * 9, ov
+
+
+def _cmm_normal(pair):
+    import emucheck
+    name_callees(pair, 0x10001a00, CMM_SYM)
+    emucheck.INTRINSICS[GET_AP] = GET_AP_CODE
+    emucheck.SILENT.add(GET_AP)
+    return ([_cmm(0xCE48E008, k) for k in (0, 2, -1 & M, 9)] + [_cmm(0xCE48E009, 0), _cmm(0xCE48E00A, 0)] +
+            [_cmm(0xCE48E004, 1, prev=p) for p in (0, 0x2000, 0x9000)] + [_cmm(0xCE48E004, 0)])
+
+
+def _cmm_trigger(pair, f):
+    import emucheck
+    try:
+        ro, r = run2(pair, f, _cmm(0xCE48E008, 3))
+        ro2, r2 = run2(pair, f, _cmm(0xCE48E004, 1))
+    finally:
+        emucheck.INTRINSICS.pop(GET_AP, None)
+        emucheck.SILENT.discard(GET_AP)
+    act = calls_to(r2, 'ActivateCamera')
+    acto = calls_to(ro2, 'ActivateCamera')
+    return [('the camera behaviour of index 3 = m_nCameras: 0 (1.4b: 0x%x from the entry past the table)'
+             % (ro['regs']['eax'],), returned(r) and r['regs']['eax'] == 0),
+            ('activating with a previous camera that only the entry past the 3 cameras holds: not found, '
+             'ActivateCamera(-1, prev) (1.4b: ActivateCamera(%s))' % (acto[0]['args'][:1] if acto else '?'),
+             returned(r2) and len(act) == 1 and act[0]['args'][:2] == [M, 0x7000])]
+
+
+acase2('CCameraManager::Message', 'cameramanager', 0x10001a00, CMM_SYM, 'int', 'UI-19', _cmm_normal, _cmm_trigger,
+       'trigger: camera index m_nCameras is outside the table',
+       # 1.4b's unused m_Camera.Get() at the top (ours drops it: a read with no effect)
+       # and the fix's own: the entry past the 3 cameras (behaviour +0xbc) no longer read
+       own_reads=[(obj(0) + 0x78, obj(0) + 0x7c), (obj(5), obj(5) + 4), (0x10003084, 0x10003088),
+                  (obj(2) + 0xbc, obj(2) + 0xc0)])
