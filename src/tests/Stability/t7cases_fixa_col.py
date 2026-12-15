@@ -405,3 +405,67 @@ CASES += [
                        not vcalled(rn, obj(6)), _effch(parent=False)[3])]),
      'fix_spec': 'trigger: a parentless object gets the deferred delete flags and no alternative clone'},
 ]
+
+
+# =========================================================================== SH3Controllers: clones (copy constructors)
+# The images' vtable pointers and operator new's __FILE__ / __LINE__ differ, so these use t7cases_fixa_gcd's
+# allocating-function case: the trigger step compares the clone's members past the vtable with 1.4b (Enabled=0 for a
+# running source; Enabled=0 and 1 for a source whose reset members already match) and checks the fix's members.
+from t7cases_fixa_gcd import _alloc_case
+
+
+def _station_src(t, fresh):
+    ov = {obj(0) + 0x40: P(0) + P(0) + P(t)}
+    if fresh:
+        ov[obj(1) + 0x48] = P(t)
+    return ov
+
+
+def _radar_src(fresh):
+    o = obj(0)
+    ov = {o + 0x48: P(256) + P(4) + P(7) + P(2) + P(obj(2)) + P(1) + fbytes(2.0), o + 0x6c: b'radar.tga\0',
+          o + 0x1cc: P(64) + P(obj(3)), obj(2): ibytes(100, 50, 1000, 500)}
+    if fresh:
+        ov[obj(1) + 0x50] = P(7)
+        ov[obj(1) + 0x1cc] = bytes(8)
+    return ov
+
+
+BIRD_RESET = [(0x4a0, bytes(40)), (0x4f0, bytes(8)), (0x524, bytes(4)), (0x584, bytes(1)), (0x594, bytes(4)),
+              (0x59c, bytes(4)), (0x5a4, bytes(1))]
+
+
+def _bird_src(fresh):
+    o = obj(0)
+    ov = {o + 0x4a0: b''.join(P(obj(4 + i)) for i in range(10)), o + 0x4f0: P(2) + P(obj(3)), o + 0x524: fbytes(3.0),
+          o + 0x584: bytes([1]), o + 0x594: fbytes(4.0), o + 0x598: bytes([1, 0, 0, 0]) + P(obj(2)) + fbytes(5.0) +
+          bytes([0 if fresh else 1]), o + 0x528: bytes([1])}
+    if fresh:
+        for off, b in BIRD_RESET:
+            ov[obj(1) + off] = b
+    return ov
+
+
+CASES += [
+    _alloc_case('TRuntime<CSensorStation>::Clone', 'sh3controllers', 0x100101e0,
+                '?Clone@?$TRuntime@VCSensorStation@@$0?DJLFFJOJ@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ',
+                'COL-61', [], regs(ecx=obj(0)), [0] * 12, _station_src(3, False), _station_src(3, True), 0x4c,
+                [(0x48, P(3))], ('a clone of a station (SensorType 3)', 'a clone whose allocation already holds it',
+                                 'the clone\'s SensorType is the source\'s (1.4b leaves the allocation\'s garbage)')),
+    _alloc_case('TRuntime<CRadarView>::Clone', 'sh3controllers', 0x1000ce90,
+                '?Clone@?$TRuntime@VCRadarView@@$0?EOJJHHDJ@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ',
+                'COL-63', [(0x1000cc40, '??0CRadarView@@QAE@AAV0@@Z')], regs(ecx=obj(0)), [0] * 12, _radar_src(False),
+                _radar_src(True), 0x1d8, [(0x50, P(7)), (0x1cc, bytes(8))],
+                ('a clone of a radar view with a profile', 'a clone whose allocation already holds the reset values',
+                 'm_nRangeSteps copied, m_nProfile / m_pProfile 0 (1.4b leaves the allocation\'s garbage, the profile '
+                 'pointer then freed twice)'), skip=()),
+    _alloc_case('BirdCtrl::Clone', 'sh3controllers', 0x10003260, '?Clone@BirdCtrl@@UAEPAUsRuntimeInstance@@XZ',
+                'COL-52', [(0x10002760, '??0BirdCtrl@@QAE@AAV0@@Z')], regs(ecx=obj(0)), [0] * 12, _bird_src(False),
+                _bird_src(True), 0x5a8, BIRD_RESET,
+                ('a clone of a running flock', 'a clone of a fresh flock whose allocation holds the reset values',
+                 'm_bInit false, the bird / sound / unit pointers and the mode fields 0 (1.4b copies m_bInit and leaves '
+                 'the bird pointers of the allocation)'),
+                partial='m_Tr\'s rotation (Transform3D::SetRotation, a Kernel import) is a stub: not compared; m_Tr\'s '
+                        'flag +0x580 is not compared (1.4b calls Kernel\'s Transform3D(bool), a stub here; ours has '
+                        'the inline header constructor, which writes the flag)', ignore=(0x580,)),
+]
