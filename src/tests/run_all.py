@@ -33,6 +33,7 @@ SUITES = [
     ('FileManager', r'FileManager\run_tests.py', [], 'tc'),
     ('FileManager --stability', r'FileManager\run_tests.py', ['--stability'], 'tc'),
     ('formats', r'formats\run_tests.py', [], 'tc'),
+    ('layout', r'layout\run_tests.py', [], 'tc'),
     ('game/font', r'game\font\run_tests.py', [], 'tc'),
     ('game/gameinfo', r'game\gameinfo\run_tests.py', [], 'tc'),
     ('game/GameInfoSensor', r'game\GameInfoSensor\run_tests.py', [], 'tc'),

@@ -135,8 +135,10 @@ def compile_c(src, obj, includes, out):
     must(run([cl()] + flags + ['/Fo' + obj, src], out), 'compile %s' % os.path.basename(src))
 
 
-def build_and_run(name, out_root):
-    tus, test, real, incs = PROGRAMS[name]
+def build_and_run(name, out_root, prog=None, test_dir=None):
+    """Builds and runs one program (PROGRAMS[name], or `prog` with its test source in `test_dir`: the layout runner's
+    blocker test); returns True when it failed."""
+    tus, test, real, incs = prog or PROGRAMS[name]
     out = os.path.join(out_root, name)
     os.makedirs(out, exist_ok=True)
     objs = []
@@ -153,7 +155,7 @@ def build_and_run(name, out_root):
     stub = os.path.join(out, 'stubs.c')
     with open(stub, 'w', newline='\n') as f:
         f.write(STUB_C + (vs2022.VS_IMPLICIT_STUBS if VS else ''))
-    for src in (os.path.join(HERE, test), stub):
+    for src in (os.path.join(test_dir or HERE, test), stub):
         obj = os.path.join(out, os.path.splitext(os.path.basename(src))[0] + '.obj')
         compile_c(src, obj, includes, out)
         objs.append(obj)

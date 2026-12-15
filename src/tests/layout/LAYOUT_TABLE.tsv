@@ -1,0 +1,297 @@
+header	type	member	x86	x64	category
+BezierWaypoint/BezierWaypoint.h	BezierWP		0x80	n/c	dll
+CommunityPatches/CPInterface.h	CPInterface		0x10	n/c	mod
+CommunityPatches/CPInterface.h	CPInterface	live	0xc	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState		0x2000	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState	asdicMinSurface	0x103b	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState	fidoSpeechPending	0x108a	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState	guiDials	0x8	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState	periscopeVibration	0x138	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState	sh3simTorpedoes	0x4	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState	smokeSpeechPending	0x1002	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState	windSpeed	0x104	n/c	mod
+CommunityPatches/CPInterface.h	CPLiveState	wolfpackTargets	0x174	n/c	mod
+CommunityPatches/CPInterface.h	CPPluginOptions		0x64	n/c	mod
+DrawLib/DrawingBase.h	CDrawing		0xc	n/c	dll
+DrawLib/DrawingBase.h	CDrawingLayer		0x1c	n/c	dll
+DrawLib/DrawingObjects.h	CDrawingBitmap		0x50	n/c	dll
+DrawLib/DrawingObjects.h	CDrawingLines		0x40	n/c	dll
+DrawLib/DrawingObjects.h	CDrawingObject		0x2c	n/c	dll
+DrawLib/DrawingObjects.h	CDrawingPrimitive		0xc8	n/c	dll
+DrawLib/DrawingObjects.h	CDrawingText		0x38	n/c	dll
+EventCamera/EventCamera.h	CEventCamera		0x4cc	n/c	dll
+EventCamera/EventCamera.h	EventProps		0x68	n/c	dll
+FileManager/FileManager.h	CCfgCrypt		0x14	0x18	dll
+FileManager/FileManager.h	CFolderManager		0x18208	0x18210	dll
+FileManager/FileManager.h	CFolderManager	m_nMaps	0x18204	0x18208	dll
+FileManager/FileManager.h	CIniFile		0x12c	0x148	dll
+FileManager/FileManager.h	CIniFile	m_Crypt	0x118	0x130	dll
+FileManager/FileManager.h	CStdFile		0x518	0x920	dll
+FileManager/FileManager.h	CStdFile	m_bExtBuffer	0x414	0x818	dll
+FileManager/FileManager.h	CStdFile	m_nBlocks	0x404	0x808	dll
+FileManager/FileManager.h	CStdFile	m_szName	0x415	0x819	dll
+FileManager/FileManager.h	CTextFile		0x2b0	0x358	dll
+FileManager/FileManager.h	CTextFile	m_pFile	0x2a4	0x348	dll
+FileManager/FileManager.h	SArchive		0x10c	0x118	dll
+FileManager/FileManager.h	SArchiveFile		0x2c	0x2c	dll
+Kernel/Kernel.h	Quat		0x10	n/c	dll
+Kernel/Kernel.h	Transform3D		0x34	n/c	dll
+Kernel/Kernel.h	cAnswer		0x201c	n/c	dll
+Kernel/Kernel.h	cEngAnswer		0x2250	n/c	dll
+Kernel/Kernel.h	sAmbientLight		0xe4	n/c	dll
+Kernel/Kernel.h	sAutoList		0xc	n/c	dll
+Kernel/Kernel.h	sAutoPointer		0x2c	n/c	dll
+Kernel/Kernel.h	sByteController		0x5c	n/c	dll
+Kernel/Kernel.h	sCamera		0x1dc	n/c	dll
+Kernel/Kernel.h	sCamera	worldObject	0x108	n/c	dll
+Kernel/Kernel.h	sCamera	zNear	0xe0	n/c	dll
+Kernel/Kernel.h	sConicLight		0xec	n/c	dll
+Kernel/Kernel.h	sController		0x40	n/c	dll
+Kernel/Kernel.h	sFloatArrayController		0x6c	n/c	dll
+Kernel/Kernel.h	sFloatController		0x5c	n/c	dll
+Kernel/Kernel.h	sGeometry		0xac	n/c	dll
+Kernel/Kernel.h	sGeometry	faceFlags	0x58	n/c	dll
+Kernel/Kernel.h	sGeometry	radius	0x94	n/c	dll
+Kernel/Kernel.h	sGeometry	texCoordDim	0xa7	n/c	dll
+Kernel/Kernel.h	sHashTable		0x10	n/c	dll
+Kernel/Kernel.h	sInput		0x80c	n/c	dll
+Kernel/Kernel.h	sKeyController		0x5c	n/c	dll
+Kernel/Kernel.h	sLight		0xe4	n/c	dll
+Kernel/Kernel.h	sMaterial		0xa8	n/c	dll
+Kernel/Kernel.h	sMaterial	alpha	0x38	n/c	dll
+Kernel/Kernel.h	sMaterial	alphaTest	0xa7	n/c	dll
+Kernel/Kernel.h	sObject		0xb4	n/c	dll
+Kernel/Kernel.h	sObject	depth	0xac	n/c	dll
+Kernel/Kernel.h	sObject	local	0x38	n/c	dll
+Kernel/Kernel.h	sObject	world	0x6c	n/c	dll
+Kernel/Kernel.h	sOcclusionQuery		0x30	n/c	dll
+Kernel/Kernel.h	sParallelLight		0xe4	n/c	dll
+Kernel/Kernel.h	sPixelShader		0x3c	n/c	dll
+Kernel/Kernel.h	sPoint		0x3c	n/c	dll
+Kernel/Kernel.h	sPointSpriteGeometry		0xc8	n/c	dll
+Kernel/Kernel.h	sQuatController		0x60	n/c	dll
+Kernel/Kernel.h	sRGBAController		0x5c	n/c	dll
+Kernel/Kernel.h	sRefTarget		0x28	n/c	dll
+Kernel/Kernel.h	sRenderController		0x40	n/c	dll
+Kernel/Kernel.h	sRuntimeClass		0x14	n/c	dll
+Kernel/Kernel.h	sRuntimeInstance		0x18	n/c	dll
+Kernel/Kernel.h	sSector		0xb8	n/c	dll
+Kernel/Kernel.h	sSectorAlignedBox		0xd0	n/c	dll
+Kernel/Kernel.h	sSphericalLight		0xe8	n/c	dll
+Kernel/Kernel.h	sStdIDFinder		0x10	n/c	dll
+Kernel/Kernel.h	sStdNameFinder		0x8	n/c	dll
+Kernel/Kernel.h	sTexture		0x54	n/c	dll
+Kernel/Kernel.h	sTexture	pixels	0x3c	n/c	dll
+Kernel/Kernel.h	sTransform3DController		0xfc	n/c	dll
+Kernel/Kernel.h	sTransform3DController	length	0xf8	n/c	dll
+Kernel/Kernel.h	sVectorController		0x5c	n/c	dll
+Kernel/Kernel.h	sVertexProgram		0x3c	n/c	dll
+Kernel/Kernel.h	sVertexProgram	errorText	0x34	n/c	dll
+Kernel/Kernel.h	sVirtual		0x4	n/c	dll
+Menu/SaveDate.h	SSaveDate		0x14	0x14	save
+Menu/SaveDate.h	SSaveDate	m_minute	0x10	0x10	save
+MessageNet/IMessageNet.h	CMessage		0x24	0x30	dll+net
+MessageNet/IMessageNet.h	CMessage	m_Flags	0x20	0x28	dll+net
+MessageNet/IMessageNet.h	CMessage	m_To	0xa	0x12	dll+net
+MessageNet/IMessageNet.h	CMessage	m_bStatic	0x8	0x10	dll+net
+MessageNet/IMessageNet.h	IBaseObject		0x4	0x8	dll+net
+MessageNet/IMessageNet.h	IIDManager		0x4	0x8	dll+net
+MessageNet/IMessageNet.h	IMessage		0x4	0x8	dll+net
+MessageNet/IMessageNet.h	IMessenger		0x4	0x8	dll+net
+MessageNet/IMessageNet.h	IObjectCreator		0x4	0x8	dll+net
+MessageNet/IMessageNet.h	ISaveLoad		0x4	0x8	dll+net
+MessageNet/IMessageNet.h	SIDNet		0x4	0x4	dll+net
+Mission/MisContacts.h	ContactSample		0x40	n/c	save+net
+Mission/MisContacts.h	ContactSample	m_dir	0x28	n/c	save+net
+Mission/MisContacts.h	ContactSample	m_fHeading	0x34	n/c	save+net
+Mission/MisContacts.h	ContactSample	m_fSpeed	0x38	n/c	save+net
+Mission/MisContacts.h	ContactSample	m_pos	0x8	n/c	save+net
+Mission/MisContacts.h	ContactSample	m_time	0x4	n/c	save+net
+MissionEngine/MissionEngine.h	CMissionEngine		0x58	0x68	dll
+MissionEngine/MissionEngine.h	CMissionEngine	m_dTime	0x48	0x50	dll
+MissionEngine/MissionEngine.h	CMissionEngine	m_nDate	0x34	0x38	dll
+MissionEngine/MissionEngine.h	CMissionEngine	m_pMission	0x8	0x8	dll
+MissionEngine/MissionEngine.h	CMissionEngine	m_pfnUnitRemoved	0x54	0x60	dll
+MissionEngine/MissionEngine.h	CMissionEngine	m_stCurrent	0x24	0x28	dll
+Multiplayer/Replay.h	CReplayWriter	m_bClosed	0x8134	0x8148	save
+Multiplayer/Replay.h	SReplayStream		0x24	0x30	save
+Multiplayer/Replay.h	SReplayStream	error	0x18	0x20	save
+Particles/FastParticleGenerator.h	FastBitmapParticle		0x190	n/c	dll
+Particles/FastParticleGenerator.h	FastBitmapParticle	m_Color	0x154	n/c	dll
+Particles/FastParticleGenerator.h	FastBitmapParticle	m_Material	0xf0	n/c	dll
+Particles/FastParticleGenerator.h	FastBitmapParticle	m_Report	0xdc	n/c	dll
+Particles/FastParticleGenerator.h	FastBitmapParticle	m_nParticles	0xd0	n/c	dll
+Particles/FastParticleGenerator.h	FastParticleGenerator		0x100	n/c	dll
+Particles/FastParticleGenerator.h	FastParticleGenerator	m_bInit	0xf0	n/c	dll
+Particles/FastParticleGenerator.h	FastParticleGenerator	m_fTime	0xfc	n/c	dll
+Particles/ParticleGenerator.h	BitmapParticle		0x264	n/c	dll
+Particles/ParticleGenerator.h	BitmapParticle	m_Color	0x22c	n/c	dll
+Particles/ParticleGenerator.h	BitmapParticle	m_Material	0x1b4	n/c	dll
+Particles/ParticleGenerator.h	ObjectParticle		0x190	n/c	dll
+Particles/ParticleGenerator.h	ParticleDesc		0x18c	n/c	dll
+Particles/ParticleGenerator.h	ParticleDesc	m_Report	0x18a	n/c	dll
+Particles/ParticleGenerator.h	ParticleDesc	m_Spin	0xdc	n/c	dll
+Particles/ParticleGenerator.h	ParticleDesc	m_nParticles	0x180	n/c	dll
+Particles/ParticleGenerator.h	ParticleGenerator		0x110	n/c	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_LastPos	0xf4	n/c	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_bHidden	0x10d	n/c	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_bInit	0x10c	n/c	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_pObjectParticles	0xa0	n/c	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_pOwner	0xc0	n/c	dll
+Particles/ParticleGenerator.h	ParticleGeneratorBase		0x98	n/c	dll
+Particles/ParticleGenerator.h	ParticleGeneratorBase	m_fDensity	0x90	n/c	dll
+SH3/Pages/PageBarracks.h	CPageBarracks	m_27f8	0x27f8	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_3e8	0x3e8	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_3ec	0x3ec	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bDieselCrewMsgDue	0x370b	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bElectricCrewMsgDue	0x370a	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bLostMsgDue	0x3708	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bWoundedMsgDue	0x3709	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pExpBar	0x3f4	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pFatigueLabel	0x3e0	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pHitPointsBar	0x3f0	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pHitPointsLabel	0x3e4	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pMoraleLabel	0x3dc	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pOfficerFocus	0x390	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pPettyFocus	0x398	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pSeamanFocus	0x394	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pStartDate	0x39c	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_szExp	0x1170	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_szPatrols	0x11a2	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_szRenown	0x11d4	n/c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_szStartDate	0x3a0	n/c	save
+Sim/SubTorpedoSys.h	STorpBank		0x20	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpBank	m_nLoadingTube	0x18	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpBank	m_pCrew	0x10	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpPair		0xc	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube		0x38	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube	m_fLaunch	0x30	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube	m_fLoad	0x28	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube	m_n04	0x4	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube	m_n20	0x20	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube	m_pBlocked	0x8	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube	m_pNext	0x24	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube	m_pRoom	0x20	n/c	x64-blocker
+Sim/SubTorpedoSys.h	STorpTube	m_vPos	0xc	n/c	x64-blocker
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys		0x14c	n/c	x64-blocker
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_Banks	0xb4	n/c	x64-blocker
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_Pairs	0xf4	n/c	x64-blocker
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_n10C	0x10c	n/c	x64-blocker
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_nPending	0x148	n/c	x64-blocker
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_pTubes	0xac	n/c	x64-blocker
+SimData/SimData.h	CClassRoster		0x38	0x60	dll
+SimData/SimData.h	CCountry		0x60	0x98	dll
+SimData/SimData.h	CEarthCoords		0x20	0x28	dll
+SimData/SimData.h	CEvent		0x40	0x70	dll
+SimData/SimData.h	CEvent	m_triggerNames	0x1c	0x38	dll
+SimData/SimData.h	CEvent	m_triggers	0x30	0x58	dll
+SimData/SimData.h	CMapPos		0x20	0x28	dll
+SimData/SimData.h	CMapZone	m_fMinDepth	0x2c	0x38	dll
+SimData/SimData.h	CMapZone	m_fRadius	0x24	0x30	dll
+SimData/SimData.h	CMissEngineObj		0x8	0x10	dll
+SimData/SimData.h	CMissObjID		0xc	0x18	dll
+SimData/SimData.h	CMission		0x2844	0x28a0	dll
+SimData/SimData.h	CMission	m_editorParams	0x2834	0x2888	dll
+SimData/SimData.h	CMission	m_groups	0x279c	0x27a0	dll
+SimData/SimData.h	CMission	m_nFog	0x275c	0x2760	dll
+SimData/SimData.h	CMission	m_nStartHour	0x2788	0x278c	dll
+SimData/SimData.h	CMission	m_objectives	0x27ec	0x2818	dll
+SimData/SimData.h	CMission	m_ordnance	0x281c	0x2860	dll
+SimData/SimData.h	CMission	m_szBriefing	0x4c	0x50	dll
+SimData/SimData.h	CMission	m_usedNames	0x282c	0x2878	dll
+SimData/SimData.h	CObjective	m_nState	0x20	0x38	dll
+SimData/SimData.h	COrdnanceUnit		0x78	0xa0	dll
+SimData/SimData.h	COrdnanceUnit	m_fDensity	0x64	0x8c	dll
+SimData/SimData.h	CRandomUnit		0x38	0x58	dll
+SimData/SimData.h	CRandomUnitGroup		0xb8	0x100	dll
+SimData/SimData.h	CRandomUnitGroup	m_bDeleteAtLastWP	0xa0	0xe4	dll
+SimData/SimData.h	CRandomUnitGroup	m_nExitTime	0xb4	0xf8	dll
+SimData/SimData.h	CRandomUnitGroup	m_nSpawnInterval	0x7c	0xc0	dll
+SimData/SimData.h	CRandomUnitGroupInst		0x68	0x98	dll
+SimData/SimData.h	CRandomUnitGroupInst	m_nSpawnIndex	0x4c	0x78	dll
+SimData/SimData.h	CSimData		0xc4	0x140	dll
+SimData/SimData.h	CSimData	m_names	0xa8	0x108	dll
+SimData/SimData.h	CSimData	m_roster	0x94	0xe8	dll
+SimData/SimData.h	CTrigger	m_bTriggered	0x1c	0x34	dll
+SimData/SimData.h	CTypeID		0x8	0x10	dll
+SimData/SimData.h	CUnit		0xc8	0x118	dll
+SimData/SimData.h	CUnit	m_bSpawned	0x48	0x70	dll
+SimData/SimData.h	CUnit	m_dReportTimer	0x90	0xd8	dll
+SimData/SimData.h	CUnit	m_eType	0x4c	0x78	dll
+SimData/SimData.h	CUnit	m_fRandomRadius	0x9c	0xe4	dll
+SimData/SimData.h	CUnit	m_nCrewRating	0x98	0xe0	dll
+SimData/SimData.h	CUnit	m_nCurWaypoint	0x34	0x48	dll
+SimData/SimData.h	CUnit	m_nDate	0x6c	0xa8	dll
+SimData/SimData.h	CUnit	m_nEntryDate	0xa4	0xec	dll
+SimData/SimData.h	CUnit	m_pObject	0xbc	0x108	dll
+SimData/SimData.h	CUnit	m_waypoints	0x24	0x30	dll
+SimData/SimData.h	CUnitGroup		0x44	0x78	dll
+SimData/SimData.h	CUnitGroup	m_bEvolve	0x41	0x75	dll
+SimData/SimData.h	CUnitGroup	m_pszLeaderName	0x38	0x68	dll
+SimData/SimData.h	CUnitGroup	m_units	0x24	0x48	dll
+SimData/SimData.h	CUnitNamesList		0x18	0x28	dll
+SimData/SimData.h	CWaypoint	m_fSpeed	0x20	0x28	dll
+SimData/SimData.h	CWaypoint	m_nJumpChance	0x2c	0x34	dll
+SimData/SimData.h	CWaypointList		0x18	0x28	dll
+SimData/SimData.h	CWaypointList	m_waypoints	0x4	0x8	dll
+SimData/SimData.h	sNameInfo		0x1c	0x30	dll
+StateMachine/StateMachine.h	CActionRegister		0x4	0x4	dll
+StateMachine/StateMachine.h	CArgsParser		0xa4	0x148	dll
+StateMachine/StateMachine.h	CGraphElem		0xc	0x18	dll
+Utils/GameplaySettings.h	GameplaySettings		0xb4	0xb4	dll
+Utils/utlString.h	CString		0xc	0x18	dll
+camera/CameraManager.h	CCameraManager		0xb0	n/c	dll
+camera/GameCameras.h	CCamUserData		0x54	n/c	dll
+game/CrewRec.h	SCrewRec		0xe4	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_grade	0x48	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_head	0xb0	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_healthStatus	0x58	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_medal	0xd1	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_patrols	0x40	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_qualFlag	0xda	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_rank	0x64	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_renown	0x3c	n/c	save+mod
+game/CrewRec.h	SCrewRec	m_type	0x44	n/c	save+mod
+game/CrewRec.h	SCrewRec	name	0x0	n/c	save+mod
+game/GameSim.h	CGameSim	m_gameInfo	0x83c	n/c	mod
+game/GameSim.h	CGameSim	m_lights	0x808	n/c	mod
+game/GameSim.h	CGameSim	m_postEffectMat	0x858	n/c	mod
+game/GameSim.h	CGameSim	m_terrain	0x79c	n/c	mod
+game/GameSim.h	CGameSim	m_water	0x2a8	n/c	mod
+game/GameSim.h	CSceneLoader		0x235c	n/c	mod
+game/gameinfo.h	CGameInfo	m_academyBonus	0x1d98c4	n/c	save
+game/gameinfo.h	CGameInfo	m_aceTonnage	0x1e88ac	n/c	save
+game/gameinfo.h	CGameInfo	m_ammoTypes	0x1ff910	n/c	save
+game/gameinfo.h	CGameInfo	m_colors	0x1feb0c	n/c	save
+game/gameinfo.h	CGameInfo	m_compCrew	0x1da0c8	n/c	save
+game/gameinfo.h	CGameInfo	m_departurePointLong	0x1d9e50	n/c	save
+game/gameinfo.h	CGameInfo	m_equip	0x2029b0	n/c	save
+game/gameinfo.h	CGameInfo	m_examLimits	0x1d9d1c	n/c	save
+game/gameinfo.h	CGameInfo	m_flotillas	0x236358	n/c	save
+game/gameinfo.h	CGameInfo	m_flotillasByYear	0x281358	n/c	save
+game/gameinfo.h	CGameInfo	m_gunCfg	0x1ffaf0	n/c	save
+game/gameinfo.h	CGameInfo	m_hull	0x1feabc	n/c	save
+game/gameinfo.h	CGameInfo	m_id	0x28183a	n/c	save
+game/gameinfo.h	CGameInfo	m_lineColors	0x1da380	n/c	save
+game/gameinfo.h	CGameInfo	m_msgTemplates	0xec	n/c	save
+game/gameinfo.h	CGameInfo	m_openComp	0x1fe9d0	n/c	save
+game/gameinfo.h	CGameInfo	m_patrols	0x1d9944	n/c	save
+game/gameinfo.h	CGameInfo	m_playerSub	0x281830	n/c	save
+game/gameinfo.h	CGameInfo	m_renownStep	0x1d9b08	n/c	save
+game/gameinfo.h	CGameInfo	m_special	0x225000	n/c	save
+game/gameinfo.h	CGameInfo	m_subClassName	0x236328	n/c	save
+game/gameinfo.h	CGameInfo	m_subCrewSlots	0x281510	n/c	save
+game/gameinfo.h	CGameInfo	m_transferFlotilla	0x1d9900	n/c	save
+game/gameinfo.h	CGameInfo	m_usedHeads	0x1cc294	n/c	save
+game/gameinfo.h	CMsgRecord		0xbd8	n/c	save
+game/gameinfo.h	SCareer		0x5d0	n/c	save
+game/gameinfo.h	SCompartmentCfg		0x370	n/c	save
+game/gameinfo.h	SConingType		0xdc	n/c	save
+game/gameinfo.h	SEquipCfg		0x3708	n/c	save
+game/gameinfo.h	SFlotillaCfg		0x7800	n/c	save
+game/gameinfo.h	SGunCfg		0x440	n/c	save
+game/gameinfo.h	SHeadPool		0x3cc	n/c	save
+game/gameinfo.h	SHeadSet		0x7fb4	n/c	save
+game/gameinfo.h	SPatrol		0x6dd8	n/c	save
+movietex/movietex.h	CAnimatedTexture		0xa4	n/c	dll
+movietex/movietex.h	movietex		0x94	n/c	dll
