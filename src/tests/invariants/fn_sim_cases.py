@@ -255,7 +255,10 @@ CASES = [
     C('cmdr_AIFight::FireControl', 'SH3Sim!cmdr_AIFight::FireControl', '?FireControl@cmdr_AIFight@@UAEXXZ', 0x10018170, 'vtable'),
     C('cmdr_AIFight::ShareContact', 'SH3Sim!cmdr_AIFight::ShareContact', '?ShareContact@cmdr_AIFight@@UAEXXZ', 0x10017e80, 'vtable'),
     C('cmdr_AIHumanSub::Init', 'SH3Sim!cmdr_AIHumanSub::Init', '?Init@cmdr_AIHumanSub@@UAEHXZ', 0x10018ea0, 'name'),
-    C('cmdr_AIShip::AvoidCollisions', 'SH3Sim!cmdr_AIShip::AvoidCollisions', '?AvoidCollisions@cmdr_AIShip@@UAEXXZ', 0x1001d110, 'manual'),
+    C('cmdr_AIShip::AvoidCollisions', 'SH3Sim!cmdr_AIShip::AvoidCollisions', '?AvoidCollisions@cmdr_AIShip@@UAEXXZ', 0x1001d110, 'manual',
+      known='FNSIM-3: restore 1.4b\'s float rounding of the terrain probe point (px, pz spilled to float at '
+            '0x1001d88e / 0x1001d8b5 / 0x1001d8d0; ours keeps them in st, so the doubles passed to the terrain '
+            'height lookup differ in the low bits, or overflow to inf only in 1.4b)?'),
     C('cmdr_AIShip::CheckDamage', 'SH3Sim!cmdr_AIShip::CheckDamage', '?CheckDamage@cmdr_AIShip@@UAEXXZ', 0x1001da20, 'manual'),
     C('cmdr_AIShip::ChooseTarget', 'SH3Sim!cmdr_AIShip::ChooseTarget', '?ChooseTarget@cmdr_AIShip@@UAEXXZ', 0x1001a2b0, 'vtable'),
     C('cmdr_AIShip::LeaveFormation', 'SH3Sim!cmdr_AIShip::LeaveFormation', '?LeaveFormation@cmdr_AIShip@@UAEXXZ', 0x10019df0, 'name'),

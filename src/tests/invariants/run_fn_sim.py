@@ -1001,9 +1001,10 @@ def main(argv=None):
         failed += teeth(img_dir, a.time_limit)
     if a.status:
         for c in known:
-            rows.append('%s\treason\t\tdiffers from the original 1.4b (0x%08x) in the emulator differential '
-                        'invariants/run_fn_sim.py %s --known (VC7.1 build, fixes off): %s' % (
-                            c['id'], c['ova'], c['name'], c['known']))
+            # (open: whether to restore 1.4b's behaviour is the user's decision; known = 'FINDING-ID: question')
+            rows.append('%s\topen\tinvariants/run_fn_sim.py %s --known\tUSER: %s (differs from the original 1.4b '
+                        '0x%08x in the emulator differential, VC7.1 build, fixes off)' % (
+                            c['id'], c['name'], c['known'], c['ova']))
         for r in rows:
             print('STATUS\t' + r)
     log('run_fn_sim: %d functions, %d failed (%.0f s)' % (len(cases), failed, time.time() - t0))
