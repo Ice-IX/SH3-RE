@@ -479,7 +479,14 @@ CASES = [
     {'id': 'sh3!CMapView::DrawTerrain', 'sym': '?DrawTerrain@CMapView@@QAEXPAUsCamera@@@Z', 'site_pops': True},
     {'id': 'sh3!CMapView::DrawTorpedoes', 'sym': '?DrawTorpedoes@CMapView@@QAEXPAUsCamera@@@Z'},
     {'id': 'sh3!CMapView::DrawVector', 'sym': '?DrawVector@CMapView@@QAEXPAUsCamera@@MMMMPAMM@Z'},
-    {'id': 'sh3!CMapView::LoadConfig', 'sym': '?LoadConfig@CMapView@@QAE_NPAVCIniFile@@H@Z'},
+    {'id': 'sh3!CMapView::LoadConfig', 'sym': '?LoadConfig@CMapView@@QAE_NPAVCIniFile@@H@Z',
+     # the ini (obj(8)): GetPrivateProfileStringPtr (slot 8) returns "1,2,4,8", GetPrivateProfileInt (slot 10) a
+     # random value; both pop three arguments
+     'args': 'k:%d,i:600:1600' % obj(8), 'gen': 'gen_chain', 'fixed': [(obj(9), b'1,2,4,8\0')],
+     'vobjects': [(8, {8: 12, 10: 12})], 'code_pops': vpops(8, {8: 12, 10: 12}),
+     'rets': {'indirect:0x%08x' % (obj(8) + 0x800 + 16 * 8): obj(9)},
+     # atof: 0.0 at the end of the text, else 1.0 (the zoom list loop stops at the end)
+     'intrinsics': {'imp:msvcr71.dll!atof': '8b442404' '803800' 'd9ee' '7404' 'ddd8' 'd9e8' 'c3'}},
     {'id': 'sh3!CMapView::MapToScreenX', 'sym': '?MapToScreenX@CMapView@@UAEMN@Z'},
     {'id': 'sh3!CMapView::MapToScreenY', 'sym': '?MapToScreenY@CMapView@@UAEMN@Z'},
     {'id': 'sh3!CMapView::OnCommand', 'sym': '?OnCommand@CMapView@@UAEHII@Z'},
