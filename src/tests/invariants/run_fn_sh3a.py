@@ -75,7 +75,7 @@ KNOWN = [
     (r'call \d+ imp:kernel\.dll!\?EngAlloc@@YAPAXIPBDH@Z arg 1: ',
      'EngAlloc(size, file, line): the second argument is the allocation\'s source file name (Kernel\'s allocation '
      'bookkeeping; our source paths differ)'),
-    (r'read of iat kernel\.dll!(\?\?0Transform3D@@QAE@_N@Z|\?\?[01]sStdNameFinder@@|\?Get@sAutoPointer@@)',
+    (r'read of iat kernel\.dll!(\?\?0Transform3D@@QAE@_N@Z|\?\?[01]sStdNameFinder@@|\?Get@sAutoPointer@@|\?\?0sVirtual@@QAE@XZ)',
      'the original reads the import slot of a Kernel function ours has inline (kernel_inlines)'),
     (r'call \d+ imp:kernel\.dll!\?EngAlloc@@YAPAXIPBDH@Z arg 2: ',
      'EngAlloc(size, file, line): the third argument is the allocation\'s source line (Kernel\'s allocation '
@@ -203,7 +203,7 @@ def cp_vanilla(pair):
 
 
 def kernel_inlines():
-    """The four Kernel.dll functions 1.4b's sh3.exe calls through its imports and our sh3.exe has inline (Kernel.h's
+    """The five Kernel.dll functions 1.4b's sh3.exe calls through its imports and our sh3.exe has inline (Kernel.h's
     client inline bodies, docs/ENGINE_HEADERS.md): on the original's side the import runs the ORIGINAL Kernel.dll's
     code (read from the Steam Kernel.dll, the reference of 1.4b) instead of a stub, so both sides do the same work
     and the call is not recorded (as ours makes none).  Kernel's own addresses in that code become what our inline
@@ -219,9 +219,9 @@ def kernel_inlines():
         by_va.setdefault(va, n)
     out = {}
     for name in ('?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ', '??0sStdNameFinder@@QAE@PAD@Z',
-                 '??1sStdNameFinder@@UAE@XZ'):
+                 '??1sStdNameFinder@@UAE@XZ', '??0sVirtual@@QAE@XZ'):
         code = bytearray(k.read(ex[name], 0x20))
-        code = code[:code.index(0xc3) + 1] if name.startswith('?Get') or name.startswith('??1') else \
+        code = code[:code.index(0xc3) + 1] if not name.startswith('??0sStd') else \
             code[:code.index(b'\xc2\x04\x00') + 3]
         for i in range(len(code) - 3):          # exported data addresses (the vftables) -> our import slot's value
             v = struct.unpack_from('<I', code, i)[0]
@@ -281,6 +281,103 @@ def unify_names(pair):
                     n += 1
     pair.orig._ident.clear()
     return n
+
+
+def pair_vtables(pair):
+    """Our vtables (??_7...) named in the original: the original's run of code pointers at which most of our
+    vtable's entries are functions of the same names (after unify_names; an import thunk by its import), at least
+    two and at least half of them (identical code folding merges different functions on the two sides, so a few
+    entries differ); only a unique best match is taken.  A constructor's stored vtable then compares by name."""
+    import bisect
+    import struct
+    orig, new = pair.orig, pair.new
+    ob = orig.image_bytes
+    at = {}
+    for i in range(0, len(ob) - 3, 4):
+        v = struct.unpack_from('<I', ob, i)[0]
+        if orig.lo <= v < orig.hi:
+            at.setdefault(v, []).append(orig.lo + i)
+
+    def ident(side, v):
+        t = side.pe.thunk_import(v)
+        return {t} if t else set(side.pe.names.get(v, ()))
+    n = 0
+    for nm, va in list(new.by_name.items()):
+        if not nm.startswith('??_7') or nm in orig.by_name:
+            continue
+        cls = '@' + nm[4:nm.index('@@')] + '@@'
+        ents = []
+        sn = new.pe.sorted_named()          # (no RTTI: vtables follow each other; ours ends at the next name)
+        nxt = sn[bisect.bisect_right(sn, va)] if bisect.bisect_right(sn, va) < len(sn) else va + 0x100
+        while len(ents) < 64 and va + 4 * len(ents) < nxt:
+            v = struct.unpack('<I', new.pe.read(va + 4 * len(ents), 4))[0]
+            if not new.pe.is_code(v):
+                break
+            ents.append(ident(new, v))
+        if len(ents) < 2:
+            continue
+        cands = set()
+        for k, e in enumerate(ents):
+            for x in e:
+                if x in orig.by_name:
+                    cands.update(p - 4 * k for p in at.get(orig.by_name[x], ()))
+                elif x.startswith('imp:'):
+                    pass
+        score = {}
+        for c in cands:
+            sc = 0
+            for k, e in enumerate(ents):
+                v = struct.unpack('<I', orig.pe.read(c + 4 * k, 4) or b'\0' * 4)[0]
+                if not orig.pe.is_code(v):
+                    sc = -1
+                    break
+                sc += bool(ident(orig, v) & e)
+            if sc >= max(2, (len(ents) + 1) // 2):
+                # (ties: the run whose functions carry the class's own name most often, e.g. CAlertTask's and
+                # CGunCrewTask's vtables share most of their identically folded functions)
+                own = sum(any(cls in x for x in ident(orig, struct.unpack('<I', orig.pe.read(c + 4 * k, 4))[0]))
+                          for k in range(len(ents)))
+                score[c] = (sc, own)
+        if not score:
+            continue
+        best = max(score.values())
+        good = [c for c, v in score.items() if v == best]
+        if len(good) == 1 and not orig.pe.names.get(good[0]):
+            orig.pe.add_name(good[0], nm)
+            orig.by_name[nm] = good[0]
+            n += 1
+    return n
+
+
+_read_value_key = emucheck.read_value_key
+
+
+def _read_value_key_text(t, side, size, v):
+    """emucheck's key of a 4-byte value read, but a value whose bytes are 3 printable characters and a NUL (a
+    string constant such as "id_" = 0x005f6469 read as a dword) by its raw value, not as an image pointer: such a
+    value falls inside sh3.exe's address range by chance and was translated as one (a real pointer that reads
+    like this compares raw, which can only fail, never pass falsely: the two images differ)."""
+    if isinstance(v, int) and size == 4 and v >> 24 == 0 and all(32 <= (v >> s_) & 0xff < 127 for s_ in (0, 8, 16)):
+        return ('text', v)
+    return _read_value_key(t, side, size, v)
+
+
+emucheck.read_value_key = _read_value_key_text
+_orig_to_new = emucheck.Translator.orig_to_new
+
+
+def _orig_to_new_vt(self, va):
+    """emucheck's translation, but a vtable (??_7, pair_vtables) by its name before the literal guess (a vtable's
+    first code address such as 0x004d7760 reads as the string "`wM")."""
+    if self.orig.in_image(va):
+        names, d = self.orig.pe.containing(va)
+        for n in sorted(names):
+            if n.startswith('??_7') and n in self.new.by_name and d < 0x100:
+                return self.new.by_name[n] + d
+    return _orig_to_new(self, va)
+
+
+emucheck.Translator.orig_to_new = _orig_to_new_vt
 
 
 def pair_operands(pair, ova, nva):
@@ -586,8 +683,8 @@ def main(argv=None):
     for n, code in kernel_inlines().items():
         emucheck.INTRINSICS[n] = code
         emucheck.SILENT.add(n)
-    log('%d unnamed statics paired by the MATCH functions, %d function names unified' % (
-        emucheck.pair_statics(pair.orig, pair.new, 'sh3exe'), unify_names(pair)))
+    log('%d unnamed statics paired by the MATCH functions, %d function names unified, %d vtables paired' % (
+        emucheck.pair_statics(pair.orig, pair.new, 'sh3exe'), unify_names(pair), pair_vtables(pair)))
     bad = 0
     try:
         for c in cases:
