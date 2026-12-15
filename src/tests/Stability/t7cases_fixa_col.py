@@ -2742,3 +2742,62 @@ CASES += [
              written(rn, obj(8), 4) == b'abc\0' and written(ro, obj(8), 8) == b'abcdXYZ\0')])(pair, f),
      'fix_spec': 'trigger: an unterminated name'},
 ]
+
+
+# =========================================================================== SH3Collisions: CZoneState::FindLinkObject (COL-23, B)
+APGET = 'imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ'
+
+
+def _flink(linked=True, found=True, alive=True):
+    """CZoneState::FindLinkObject(obj obj(1)): this obj(0) (m_pZone +0x10 obj(2): m_pLinkTo +0x14 obj(3), ID[0] +0xC
+    77; m_pLinkObj +0x50 obj(5) (vtable obj(15): the deleting destructor [0]) or NULL); sAutoPointer::Get -> obj(7)
+    (parent +0x2C obj(8), vtable obj(18): RemoveChild [12]) or NULL (ours inline: obj(5) +0x28 -> obj(6) -> it);
+    utl::FindSubObjectByInstance -> obj(9) or NULL.
+    new: the bump allocator."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    ov = {obj(0) + 0x10: P(obj(2)), obj(2) + 0x14: P(obj(3)), obj(3) + 0xc: P(77), obj(0) + 0x50: P(obj(5) if linked else 0),
+          obj(5): P(obj(15)), obj(5) + 0x28: P(obj(6)), obj(6): P(obj(7) if alive else 0),
+          obj(7) + 0x2c: P(obj(8)), obj(8): P(obj(18)), ALLOC_CUR: P(obj(10))}
+    ov.update(fake_vtable(obj(15)))
+    ov.update(fake_vtable(obj(18)))
+    return regs(ecx=obj(0)), args(obj(1)), ov, {FSOBI: obj(9) if found else 0}
+
+
+FSOBI = 'imp:utils.dll!?FindSubObjectByInstance@utl@@YAPAUsObject@@PAU2@I@Z'
+FLINK_POPS = {obj(15) + 0x800: 4, obj(18) + 0x800 + 16 * 12: 12}
+
+
+def _flink_on(pair, f):
+    sw = ['FixZoneLinkRelink']
+    out = []
+    for desc, x, check in (
+            ('a second set-up, the linked part found again under the new root: the link is re-made to it, the old '
+             'part is not removed from its parent (switch off / 1.4b: RemoveChild and the link dropped)',
+             _flink(), lambda r: not called(r, slot(obj(18), 12)) and called(r, 'Assign@sAutoPointer') and
+             wint(r, obj(0) + 0x50) == obj(10)),
+            ('a second set-up, the linked part not found: the old link is kept (nothing removed, m_pLinkObj kept)',
+             _flink(found=False), lambda r: not called(r, slot(obj(18), 12)) and written(r, obj(0) + 0x50) is None),
+            ('the first set-up (no link yet): linked as with the switch off', _flink(False),
+             lambda r: called(r, 'Assign@sAutoPointer') and wint(r, obj(0) + 0x50) == obj(10))):
+        import emucheck
+        emucheck.RET_OF.update(x[3])
+        r = pair.run_new(f, *x[:3], sw, True)
+        out.append((desc, returned(r) and check(r)))
+    return out
+
+
+CASES += [
+    {'name': 'CZoneState::FindLinkObject', 'image': 'sh3collisions', 'ova': 0x10007430,
+     'sym': '?FindLinkObject@CZoneState@@QAEXPAUsObject@@@Z', 'ret': 'void', 'switches': ['FixZoneLinkRelink'],
+     'entry': 'COL-23', 'pops': FLINK_POPS,
+     'own_reads': [(obj(5) + 0x28, obj(5) + 0x2c), (obj(6), obj(6) + 4), (0x100190c4, 0x100190c8)],   # (sAutoPointer::Get: inline in ours, an import in 1.4b)
+     'off': lambda pair: _map_range(pair, 0x1001a530, 0x1001af74, 4) or _bump_on() or _get_on() or [_flink(), _flink(found=False), _flink(alive=False), _flink(False), _flink(False, False)],
+     'on': lambda pair, f: _bump_on() or _get_on() or _flink_on(pair, f),
+     'fix_spec': 'on: the relink with FixZoneLinkRelink'},
+]
+
+
+def _silent(name):
+    """a stub not compared as a call (inline in one image)"""
+    import emucheck
+    emucheck.SILENT.add(name)
