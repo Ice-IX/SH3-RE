@@ -487,7 +487,12 @@ CASES = [
     {'id': 'sh3!CPageBarracks::HireFromPool', 'sym': '?HireFromPool@CPageBarracks@@QAEXHHH_N@Z',
      'args': 'i:0:29,i:13:120,i:0:200,i:0:1'},     # (pool entry 0..29, crew record 13..120)
     {'id': 'sh3!CPageBarracks::HireOfficer', 'sym': '?HireOfficer@CPageBarracks@@QAEXH@Z',
-     'args': 'i:0:9'},     # (officer pool entry 0..9)
+     'args': 'i:0:9',
+     # the pool: m_nSelPoolOfficer (+0x744) below m_nPoolOfficers (+0x134c, at most 32), scroll m_nPoolScroll[0]
+     # (+0x1330), the faces m_nPoolFace[32] (+0x89c) 0..51
+     'gen': 'gen_chain', 'chain': [('this', (0x744,), [0, 3, 7, 1]), ('this', (0x134c,), [1, 5, 12, 2]),
+                                   ('this', (0x1330,), [0, 2, 0, 1])] +
+                                  [('this', (0x89c + 4 * e,), [(e * 5 + n) % 52 for n in range(4)]) for e in range(32)]},     # (officer pool entry 0..9)
     {'id': 'sh3!CPageBarracks::HitCrew', 'sym': '?HitCrew@CPageBarracks@@QAEHMMH@Z',
      'args': 'f:0:1024,f:0:768,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::HitOfficer', 'sym': '?HitOfficer@CPageBarracks@@QAEH_N@Z'},
@@ -532,7 +537,11 @@ CASES = [
     {'id': 'sh3!CPageBarracks::UpdateCategoryIcon', 'sym': '?UpdateCategoryIcon@CPageBarracks@@QAEXH@Z',
      'args': 'i:0:11'},     # (category 0..11)
     {'id': 'sh3!CPageBarracks::UpdateCompartment', 'sym': '?UpdateCompartment@CPageBarracks@@QAEXHPAMH0@Z',
-     'args': 'i:0:11,p,i:0:11,p'},     # (compartment / category 0..11)
+     'args': 'i:0:11,p,i:0:11,p',
+     # m_nCatItems[12][16] (+0x32d8): per category up to 3 item ids 0..43 (g_gaugeRecord2[44]), the count at [15]
+     'gen': 'gen_chain', 'chain': [('this', (0x32d8 + 64 * k + 60,), [0, 1, 3, 2]) for k in range(12)] +
+                                  [('this', (0x32d8 + 64 * k + 4 * e,), [(k * 7 + e * 11 + n) % 44 for n in range(4)])
+                                   for k in range(12) for e in range(3)]},     # (compartment / category 0..11)
     {'id': 'sh3!CPageBarracks::UpdateCrew', 'sym': '?UpdateCrew@CPageBarracks@@QAEXM@Z'},
     {'id': 'sh3!CPageBarracks::UpdateItem', 'sym': '?UpdateItem@CPageBarracks@@QAEXPAVCSimAttached@@HHPAHHHMJJ@Z',
      'args': 'p,i:0:10,i:0:11,p,i:0:30,k:0,f:0:1,i:0:100000,i:0:100000',
