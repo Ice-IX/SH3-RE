@@ -2367,6 +2367,15 @@ the C7 step 6 regression (section 6 item 15) and three VC7.1-only rounding drift
    * test_statedump.py and test_stab_switches.py had failed since C9 / C9b step 3 (#line asserts; SH3A-20's
      retired switch still in GAMEPLAY_FIXES.md's table): fixed in b40bc9c0. They are not in run_all.py.
 
+**Closing the cleanup (2026-12-14).** The 3a comparisons rerun after the cleanup (STAGE3_PLAN.md 3b), full size
+(200,000 samples, 2,000 cases), the images of 8f85c1f7 (C10 changed no VS2022 image):
+* against 1.4b (the frozen VC7.1 column build\vc71_ref\full, the 3a / 3b pass rules): 276 functions, 270 PASS (155
+  listed exceptions), 6 KNOWN DIFF, 0 FAIL, as at the cleanup's start (b52efa6f);
+* against the cleanup's start (build\cleanup_base\diff_full, --exact): 276 PASS, bit-exact.
+The stored full columns (and vc71_ref\quick) still had the case hash from before C9 step 9; the case blob regenerated
+with the old ?vf33@wpn_SubTorpedoSys@@ name hashes to the stored value, so their outputs stand and the manifests
+take the new hash (the old one kept in ref.json). Left: V3 against build\v3_before (665cc257), the end milestone.
+
 ## 5. The VC7.1 build during and after the cleanup
 
 Until now this branch's VC7.1 build was the 1.4b reference of the suites and of `run_diff.py`. The cleanup removes
