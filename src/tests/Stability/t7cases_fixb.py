@@ -2278,3 +2278,70 @@ CASES.append({'name': 'CGameInfo::PlayerAwardMedals', 'image': 'sh3exe', 'ova': 
               'entry': 'A3-G2-03', 'off': lambda: [_medal(s) for s in MEDAL_SETS], 'on': _medal_on,
               'spec': "the renown medals compare the last patrol's experience (already the career's running total) "
                       'with the thresholds, not the sum of all patrol totals (GAMEPLAY_FIXES.md FixMedalExperienceSum)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMissionGenerator::IsNearShallows (FixMpGeneratorShallowTest, A3-G2-09)
+# m_pTerrain (+0xb8) = obj(1), vtable obj(3); GetHeight (slot 1, thiscall (double x, double z)) is an intrinsic: deep
+# water (-100 m), shallow (0 m) inside the case's box (x0, x1, z0, z1) at obj(5)
+def _assemble_height():
+    """x0 <= x <= x1 and z0 <= z <= z1 (the doubles at obj(5), the case's overlay): 0 m, else -100 m."""
+    hdr, test, shallow = 5, 12, 5
+    deep_at = hdr + 4 * test + shallow
+    parts = [b'\xba' + P(obj(5))]                       # mov edx, obj(5)
+    for k, (argoff, jcc) in enumerate(((4, 0x72), (4, 0x77), (12, 0x72), (12, 0x77))):
+        end = hdr + (k + 1) * test
+        parts.append(bytes([0xdd, 0x44, 0x24, argoff, 0xdc, 0x5a, 8 * k, 0xdf, 0xe0, 0x9e, jcc, deep_at - end]))
+    parts.append(bytes.fromhex('d9eec21000'))                # fldz; ret 16
+    parts.append(bytes.fromhex('680000c8c2d9042458c21000'))  # push -100.0; fld [esp]; pop eax; ret 16
+    return b''.join(parts)
+
+
+SHALLOW_SLOT = 'indirect:0x%08x' % (obj(3) + 0x800 + 16)
+
+
+def _shallows(cx, cz, box=None):
+    import emucheck
+    emucheck.INTRINSICS[SHALLOW_SLOT] = _assemble_height()
+    ov = {obj(0) + 0xb8: P(obj(1)), obj(1): P(obj(3)), obj(5): struct.pack('<4d', *(box or (1, 0, 1, 0)))}
+    ov.update(fake_vtable(obj(3), 4))
+    coords = [0x5264e4, 0] + list(struct.unpack('<4I', struct.pack('<2d', cx, cz))) + [0, 0]
+    return regs(ecx=obj(0)), coords + [0] * 4, ov
+
+
+SHALLOW_PTS = ((1000000.0, 5000000.0), (-3200.0, 6400000.0), (21595000.0, -10795000.0))
+SHALLOW_SETS = [(x, z, b) for x, z in SHALLOW_PTS for b in (None, 'at', 'nw', 'se')]
+
+
+def _shallow_box(x, z, b):
+    return {None: None, 'at': (x - 300, x + 300, z - 300, z + 300), 'nw': (x - 9000, x - 8000, z + 12000, z + 13000),
+            'se': (x + 5000, x + 6000, z - 6000, z - 5000)}[b]
+
+
+def _shallows_off():
+    return [_shallows(x, z, _shallow_box(x, z, b)) for x, z, b in SHALLOW_SETS]
+
+
+def _shallows_on(pair, f):
+    import emucheck
+    out = []
+    for x, z in SHALLOW_PTS[:2]:
+        for b, want, what in (('at', 1, 'shallow water at the point itself'),
+                              ('se', 1, 'shallow water 5-6 km south-east of the point'),
+                              ('nw', 0, 'shallow water only 12-13 km north (outside the square)'),
+                              (None, 0, 'deep water everywhere')):
+            r = pair.run_new(f, *_shallows(x, z, _shallow_box(x, z, b)), switches=['FixMpGeneratorShallowTest'],
+                             enabled=True)
+            got = r['regs'].get('eax', 0) & 0xff if returned(r) else None
+            out.append(('point (%g, %g), %s: near shallows = %s (the 20 km square centred on the point; 1.4b tests the '
+                        'square north-west of the point)' % (x, z, what, got), got == want))
+    emucheck.INTRINSICS.pop(SHALLOW_SLOT, None)
+    return out
+
+
+CASES.append({'name': 'CMissionGenerator::IsNearShallows', 'image': 'sh3exe', 'ova': 0x004bcbb0,
+              'sym': '?IsNearShallows@CMissionGenerator@@QAE_NVCEarthCoords@@@Z', 'ret': 'bool',
+              'switches': ['FixMpGeneratorShallowTest'], 'entry': 'A3-G2-09', 'off': _shallows_off, 'on': _shallows_on,
+              'follow': [(0x004ab1e0, '?NormalizeCoords@CEarthCoords@@QAEXXZ'),
+                         (0x004bc480, '?GetMapSquare@@YAXNNPAH000PAM1@Z')],
+              'spec': 'the shallow-water test samples the 20 km square centred on the point '
+                      '(GAMEPLAY_FIXES.md FixMpGeneratorShallowTest)'})
