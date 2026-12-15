@@ -649,8 +649,17 @@ def _simple():
     for line in SIMPLE.strip().splitlines():
         fid, image, ova, sym = line.split()
         seen[fid] = seen.get(fid, 0) + 1
-        out.append(D(fid if seen[fid] == 1 else '%s#%d' % (fid, seen[fid]), image, int(ova, 16), sym))
+        out.append(D(fid if seen[fid] == 1 else '%s#%d' % (fid, seen[fid]), image, int(ova, 16), sym,
+                     **SIMPLE_KW.get(fid, {})))
     return out
+
+
+# options of some SIMPLE entries: Kernel's vector helpers that write the caller's locals modelled (a stub leaves
+# them as stack garbage, different on the two sides once a wild call returns through the nop page)
+SIMPLE_KW = {
+    'EnvSim!ShipWake::Action': {'seed': 2, 'intrinsics': {'imp:kernel.dll!?VectorInverseRotate@@YAXAAY02MAAY122M0@Z': bytes.fromhex(
+        '8b4424048b4c240c8b118910 8b5104895004 8b5108895008c3'.replace(' ', ''))}},
+}
 
 
 CASES = [
@@ -2230,5 +2239,483 @@ CASES += [
       off=updateflock_off, own_reads=[(0x1002120c, 0x10021210)],     # (a stability gate of ours)
       intrinsics={'imp:kernel.dll!?Normalize@@YAMAAY02M0@Z': VECTOR_MODELS['imp:kernel.dll!?Normalize@@YAMAAY02M0@Z'],
                   VECTORIAL: VECTORIAL_MODEL}),
+]
+
+
+def lighteffect_off(pair):
+    """CLightEffect::Action: target +0x2c the light obj(1) (IsKindOf, slot 2, a code fake: the byte at +0x40; false
+    in case 0: the error path, Remove and DeleteMe (slot 10 of a stub vtable obj(10) of `this`); intensity +0xd8,
+    dirty +0xe0), m_pSets +0x48 obj(2) (3 sets of {steps, count}: steps obj(3 + i), {value, time} each), m_nSets
+    +0x4c, m_nSetToPlay +0x50, m_nStep +0x54, m_fSaved +0x58, m_fTime +0x5c"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(3900 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.6', '')
+        r['ecx'] = THIS
+        ov = code_vtable(pair, obj(11), [RET(), RET(), bytes.fromhex('8a4140c20400')])
+        ov.update(fake_vtable(obj(10), 11))
+        ov[THIS] = P(obj(10))
+        ov[THIS + 0x2c] = P(obj(1) if k != 1 else 0)
+        ov[obj(1)] = P(obj(11))
+        ov[obj(1) + 0x40] = bytes([k != 0])
+        ov[obj(1) + 0xd8] = F(rng.uniform(0, 2))
+        ov[obj(2)] = b''.join(P(obj(3 + i)) + P(rng.randrange(5)) for i in range(3))
+        for i in range(3):
+            ov[obj(3 + i)] = b''.join(F(rng.uniform(0, 2)) + F(rng.uniform(0, 0.5)) for _ in range(5))
+        ov[THIS + 0x48] = P(obj(2)) + P(rng.randrange(4)) + P(rng.randrange(-1, 4) & 0xffffffff) + \
+            P(rng.randrange(-1, 4) & 0xffffffff) + F(rng.uniform(0, 2)) + F(rng.uniform(0, 0.5))
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('EffectManagers!CLightEffect::Action', 'effectmanagers', 0x10004220, '?Action@CLightEffect@@UAEXM@Z',
+      off=lighteffect_off),
+]
+
+
+def playrandomfx_off(pair):
+    """InteriorEffectsManager::PlayRandomEffects(category, count): m_pCategories +0xd8 obj(1) (3 categories of
+    {objects, count, -}: objects obj(2 + i), up to 12 effect objects obj(8)..obj(19) with refcount +0x18 1 or 2),
+    m_nCategories +0xdc; PlayEffect is slot 14 of a stub vtable obj(10) of `this`; Random32 a random value per case"""
+    import random
+    vt = obj(10)
+    pair.opts['pops'][vt + 0x800 + 16 * 14] = 8
+    out = []
+    for k in range(8):
+        rng = random.Random(4000 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [rng.choice((1, 2, 3, 3, 4)), rng.randrange(6)] + [0] * 10
+        ov = dict(fake_vtable(vt, 15))
+        ov[THIS] = P(vt)
+        ov[THIS + 0xd8] = P(obj(1)) + P(3)
+        ov[obj(1)] = b''.join(P(obj(2 + i)) + P(rng.randrange(13)) + P(0) for i in range(3))
+        for i in range(3):
+            ov[obj(2 + i)] = b''.join(P(obj(8 + j)) for j in range(12))
+        for j in range(12):
+            ov[obj(8 + j) + 0x18] = P(rng.randrange(1, 3))
+        out.append((r, a, ov, {'imp:kernel.dll!?Random32@@YAIXZ': rng.randrange(1 << 32)}))
+    return out
+
+
+CASES += [
+    D('EffectManagers!InteriorEffectsManager::PlayRandomEffects', 'effectmanagers', 0x10001890,
+      '?PlayRandomEffects@InteriorEffectsManager@@UAE_NHH@Z', off=playrandomfx_off,
+      names=[(TRACE, 0x10004f5c, TRACE)]),
+]
+
+
+def rain_before_off(pair):
+    """Rain::BeforeRender(cam, tr, render): m_nDrops +0x58 (0..6, or 40 in case 7),
+    m_fIntensity +0x74, the colours +0x64 / +0x68, the drops +0x84 (0x20 bytes each), m_fRadius +0xfaa0, m_pRoot
+    +0xfac8 obj(3) (Message, slot 3 of a stub vtable obj(10): a random answer; or 0); the camera obj(1) (world +0x6c,
+    zNear +0xe0); ProjectToViewport answers at random; VectorInverseTransform modelled (a copy)"""
+    import random
+    pair.opts['pops'][obj(10) + 0x800 + 16 * 3] = 12
+    out = []
+    for k in range(8):
+        rng = random.Random(4100 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [obj(1), 0, 1] + [0] * 9
+        nd = 40 if k == 7 else rng.randrange(7)
+        ov = dict(fake_vtable(obj(10), 4))
+        ov[THIS + 0x58] = P(nd)
+        ov[THIS + 0x64] = P(rng.randrange(1 << 32)) + P(rng.randrange(1 << 32))
+        ov[THIS + 0x74] = F(rng.choice((1.0, rng.uniform(0, 1))))
+        ov[THIS + 0x84] = b''.join(F(rng.uniform(-0.3, 0.3)) for _ in range(8 * 8))
+        ov[THIS + 0xfaa0] = F(rng.uniform(0.1, 1))
+        ov[THIS + 0xfac8] = P(rng.choice((0, obj(3), obj(3))))
+        ov[obj(3)] = P(obj(10))
+        ov[obj(1) + 0x6c] = b''.join(F(rng.uniform(-1, 1)) for _ in range(9)) + \
+            b''.join(F(rng.uniform(-100, 100)) for _ in range(3))
+        ov[obj(1) + 0xe0] = F(rng.uniform(0.1, 1))
+        out.append((r, a, ov, {vslot(obj(10), 3): rng.choice((0, 0, 1)), PROJECT: rng.randrange(2)}))
+    return out
+
+
+PROJECT = 'imp:kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAMAAY02M@Z'
+
+CASES += [
+    D('EnvSim!Rain::BeforeRender', 'envsim', 0x10005510, '?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z',
+      off=rain_before_off, own_reads=[(0x1002222c, 0x10022230)],      # (a stability gate of ours)
+      intrinsics={'imp:kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z':
+                  VECTOR_MODELS['imp:kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z']},
+      # (BeforeRender's static locals s_pos / s_dir / s_view and the guard: unnamed on both sides)
+      names=[('s_pos', 0x10020188, 0x1002224c), ('s_dir', 0x10020194, 0x10022258), ('s_view', 0x100201a0, 0x10022264),
+             ('s_guard', 0x100201d4, 0x10022298)]),
+]
+
+
+ENV_CHILD_NAMES = [b'SkyColor', b'Sun', b'Moon', b'Clouds', b'Flash', b'Rain', b'SunLight', b'SunReflection', b'Other']
+GETIDMGR = 'imp:messagenet.dll!?GetDefaultIDManager@MsgNet@@YAPAV?$TIDManager@VIBaseObject@MsgNet@@@1@XZ'
+
+
+def envmgr_init_off(pair):
+    """SEnvMgr::Init(obj, time, date, lon, lat): sObject::globallist (a data import) obj(17) (FindByName returns
+    obj(18) or 0); obj obj(1) (a code vtable obj(11): GetClassID, slot 1, the dword at +0x44; IsKindOf, slot 2, the
+    byte at +0x40; parent +0x2c obj(7) (kind 9) or 0; subObjects +0x20; children +0x30 obj(30)..: name +0x1c (the
+    sky's names, at random), sibling +0x34, renderControllers +0xa0 (FindByID returns obj(20): the sky, sun, moon,
+    clouds, flash and rain); m_bUseControllersWeatherData +0x60; m_pRoot +0x394 obj(2) (CGameSim: mission +0x7e4
+    obj(3) or 0, loader +0xc4 obj(4) (+0x2240 the loader root obj(5)), player +0x7f8 obj(6), foam +0x5f8 obj(8));
+    MsgNet's ID manager obj(21) (a code vtable obj(22): SetCrtWorld, slot 5, stores the world's byte (the
+    original passes it in a stack dword whose upper bytes are stale) and answers 3; IsServer 18 at random;
+    RegisterObject 19 writes an id and stores the object), the
+    messages' memory obj(14) (EngAlloc), GetRuntimeClass returns obj(15) (a stub vtable obj(16): CreateInstance 5,
+    FindByID 3, GetMode 31); the sky's local helpers (sun and moon positions, the fog, the waves) are stubs"""
+    import random
+    pair.opts['pops'].update({obj(16) + 0x800 + 16 * i: n for i, n in ((3, 12), (5, 12), (31, 0))})
+    out = []
+    for k in range(8):
+        rng = random.Random(4200 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [obj(1), rng.randrange(2400), rng.randrange(19380101, 19451231), 0, 0] + [0] * 7
+        a[3], a[4] = struct.unpack('<2I', F(rng.uniform(-30, 30)) + F(rng.uniform(-60, 60)))
+        ov = code_vtable(pair, obj(11), [RET(), bytes.fromhex('8b4144c3'), bytes.fromhex('8a4140c20400')])
+        mgr = [RET()] * 20
+        mgr[5] = bytes.fromhex('8a442404a2') + P(obj(25) + 0x20) + bytes.fromhex('b803000000c20400')    # SetCrtWorld
+        mgr[18] = bytes([0xb0, rng.randrange(2), 0xc3])                                               # IsServer
+        mgr[19] = bytes.fromhex('8b442404c70034120a008b4c2408890d') + P(obj(25) + 0x24) + bytes.fromhex('c20800')
+        ov.update(code_vtable(pair, obj(22), mgr))
+        ov.update(fake_vtable(obj(16), 32))
+        ov[emucheck.imp_target('kernel.dll!?globallist@sObject@@2PAU1@A')] = P(obj(17))
+        ov[THIS] = bytes(rng.randrange(256) for _ in range(0x500))
+        ov[THIS + 0x60] = bytes([k % 3 == 2])
+        for o in range(0x37c, 0x3ac, 4):
+            ov[THIS + o] = P(0)
+        ov[THIS + 0x394] = P(obj(2))
+        ov[obj(21)] = P(obj(22))
+        ov[obj(15)] = P(obj(16))
+        ov[obj(1)] = P(obj(11))
+        ov[obj(1) + 0x20] = P(obj(9))
+        ov[obj(1) + 0x2c] = P(rng.choice((0, obj(7))))
+        n = rng.randrange(len(ENV_CHILD_NAMES) + 1)
+        ov[obj(1) + 0x30] = P(obj(30) if n else 0)
+        ov[obj(7)] = P(obj(11))
+        ov[obj(7) + 0x40] = b'\x01'
+        for i in range(n):
+            c = obj(30 + i)
+            ov[c] = P(obj(11))
+            ov[c + 0x1c] = P(c + 0x200)
+            ov[c + 0x200] = rng.choice(ENV_CHILD_NAMES) + b'\0'
+            ov[c + 0x34] = P(obj(31 + i) if i + 1 < n else 0)
+            ov[c + 0x40] = b'\x00'
+            ov[c + 0x44] = P(rng.choice((0xd, 0xe, 3)))
+            ov[c + 0xa0] = P(obj(19))
+        ov[obj(2) + 0x7e4] = P(rng.choice((0, obj(3), obj(3))))
+        ov[obj(2) + 0xc4] = P(obj(4))
+        ov[obj(2) + 0x7f8] = P(obj(6))
+        ov[obj(2) + 0x5f8] = P(obj(8))
+        ov[obj(2) + 0x820] = F(rng.uniform(0, 1))
+        ov[obj(4) + 0x2240] = P(obj(5))
+        for o in (5, 6):
+            ov[obj(o) + 0x5c] = b''.join(F(rng.uniform(-1e5, 1e5)) for _ in range(3))
+        ov[obj(3) + 0x275c] = P(rng.randrange(5)) + P(0) + P(rng.randrange(3)) + P(0) + P(rng.randrange(3)) + \
+            P(0) + P(rng.randrange(360)) + F(rng.uniform(0, 15))
+        ov[obj(3) + 0x2788] = P(rng.randrange(24)) + P(rng.randrange(60)) + P(rng.randrange(1938, 1946)) + \
+            P(rng.randrange(1, 13)) + P(rng.randrange(1, 29))
+        out.append((r, a, ov, {GETIDMGR: obj(21), ENGALLOC_IMP: obj(14), GETRTCLASS: obj(15),
+                               'imp:kernel.dll!?FindByName@sRefTarget@@QAEPAU1@PAD@Z': rng.choice((0, obj(18), obj(18))),
+                               FINDBYID_IMP: obj(20), '??0CNSEnvMgrMsg@@QAE@_N@Z': obj(14), '??0CNSEnvMgrTimeMsg@@QAE@_N@Z': obj(14),
+                               '??0CNSEnvMgrDateTimeMsg@@QAE@_N@Z': obj(14), vslot(obj(16), 5): obj(15), vslot(obj(16), 3): obj(15),
+                               vslot(obj(16), 31): rng.randrange(2)}))
+    return out
+
+
+def args_to(at, n):
+    """a cdecl fake that stores its n stack arguments at The AT command has been deprecated. Please use schtasks.exe instead.
+
+The binding handle is invalid. (compared as memory on both sides)"""
+    return b''.join(bytes([0x8b, 0x44, 0x24, 4 + 4 * i, 0xa3]) + P(at + 4 * i) for i in range(n)) + b'\xc3'
+
+
+ENGALLOC_IMP = 'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+FINDBYID_IMP = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+CASES += [
+    D('EnvSim!SEnvMgr::Init', 'envsim', 0x1000cdf0, '?Init@SEnvMgr@@UAE_NPAUsObject@@HHMM@Z', off=envmgr_init_off,
+      # (the original's SunHorizontal never reads its sixth argument, ours spills into it: the counts by the slots
+      # read differ, 5 / 6, though both callers push 6; a fake that stores the six arguments compares them)
+      intrinsics={'?SunHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z': args_to(obj(25), 6)}),
+]
+
+
+# III_i_stereo's tables (static, filled by init_layer3; unnamed on both sides): pow1_1, pow2_1, pow1_2, pow2_2
+# (2 x 16 floats each), tan1_1, tan2_1, tan1_2, tan2_2 (16 floats each), and the constant bandInfo
+ISTEREO_TABLES = [('pow1_1', 0x100383a8, 0x100392c8, 0x100), ('pow2_1', 0x100384a8, 0x100393c8, 0x100),
+                  ('pow1_2', 0x100385a8, 0x100394c8, 0x100), ('pow2_2', 0x100386a8, 0x100395c8, 0x100),
+                  ('tan1_1', 0x100387a8, 0x100396c8, 0x80), ('tan2_1', 0x10038828, 0x10039748, 0x80),
+                  ('tan1_2', 0x100388a8, 0x100397c8, 0x80), ('tan2_2', 0x10038928, 0x10039848, 0x80)]
+
+
+def istereo_off(pair):
+    """III_i_stereo(xr, scalefac, gr_info, sfreq, ms_stereo, lsf) (both builds: xr in ecx, sfreq in eax,
+    ms_stereo in edx, the others on the stack): xr obj(1) (2 x 576 floats), scalefac obj(2)
+    (39 ints: 0..15, 7 and some negative or > 31), gr_info obj(3) (scalefac_compress +0xc, block_type +0x14 (2 or
+    not), mixed_block_flag +0x18, maxband +0x28, maxbandl +0x34), sfreq 0..8; the tables random per case"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(4300 + k)
+        r = dict(ZERO_REGS, ecx=obj(1), eax=rng.randrange(9), edx=rng.randrange(2))
+        a = [obj(2), obj(3), (k >> 1) & 1] + [0] * 9
+        ov = {obj(1): b''.join(F(rng.uniform(-1, 1)) for _ in range(1152)),
+              obj(2): b''.join(P(rng.choice((rng.randrange(16), 7, -1 & 0xffffffff, 40))) for _ in range(40)),
+              obj(3) + 0xc: P(rng.randrange(512)) + P(0) + P(2 if k & 1 else rng.randrange(2)) + P(rng.randrange(2)),
+              obj(3) + 0x28: b''.join(P(rng.randrange(3, 13)) for _ in range(3)) + P(rng.randrange(22))}
+        data = [(ova, nva, b''.join(F(rng.uniform(0, 1.5)) for _ in range(n // 4))) for _, ova, nva, n in ISTEREO_TABLES]
+        out.append((r, a, ov, {}, data))
+    return out
+
+
+CASES += [
+    D('Sound!III_i_stereo', 'sound', 0x1000cbd0, '?III_i_stereo@@YAXQAY1CA@BC@MPAHPAUgr_info_s@@HHH@Z', off=istereo_off,
+      names=[(n, ova, nva) for n, ova, nva, _ in ISTEREO_TABLES] + [('bandInfo', 0x10021b90, 0x10024c38)]),
+]
+
+
+# III_dequantize_sample's tables (static; unnamed on both sides): filled by init_layer3 (map, mapend, ispow,
+# gainpow2, shortLimit, longLimit: set per case) or constant (ht, htc, pretab1 / pretab2)
+DEQ_TABLES = [('map', 0x10039618, 0x1003a538, 0x6c), ('mapend', 0x100395a8, 0x1003a4c8, 0x6c),
+              ('ispow', 0x1003d960, 0x1003e880, 8207 * 4), ('gainpow2', 0x1003cd98, 0x1003dcb8, 378 * 4),
+              ('shortLimit', 0x1003c808, 0x1003d728, 9 * 14 * 4), ('longLimit', 0x1003ca00, 0x1003d920, 9 * 23 * 4)]
+DEQ_CONST = [('ht', 0x1002b5d0, 0x1002c4e0), ('htc', 0x10023764, 0x10024c2c), ('pretab1', 0x100220a0, 0x10025148),
+             ('pretab2', 0x100220f8, 0x100251a0)]
+# (the Huffman tables ht / htc point to: tab0..tab24, tab_c0 / tab_c1, by the pointers in both images)
+DEQ_CONST += [('htab_%x' % o, o, n) for o, n in (
+    (0x10022150, 0x10023618), (0x10022154, 0x1002361c), (0x10022164, 0x1002362c), (0x10022188, 0x10023650),
+    (0x100221ac, 0x10023674), (0x100221ec, 0x100236b4), (0x10022230, 0x100236f8), (0x100222c0, 0x10023788),
+    (0x10022350, 0x10023818), (0x100223e0, 0x100238a8), (0x100224e0, 0x100239a8), (0x100225e0, 0x10023aa8),
+    (0x100226e0, 0x10023ba8), (0x10022ae0, 0x10023fa8), (0x10022ee0, 0x100243a8), (0x100232e0, 0x100247a8),
+    (0x100236e0, 0x10024ba8), (0x10023720, 0x10024be8))]
+
+
+def dequantize_off(pair):
+    """mpstr::III_dequantize_sample(xr, scf, gr_info, sfreq, part2bits): this (the bit reader: bitbuf +0, bitcnt +4,
+    the frame wordpointer +8 obj(6) (random bytes), inpos / insize +0xc / +0x10, the ring +0x3580, bsrem / bspos
+    +0xb580 / +0xb584; get1bit / getbits run for real), xr obj(1), scf obj(2) (39 small ints), gr_info obj(3)
+    (part2_3_length, big_values, block_type 2 or not, mixed, table_select, regions, preflag, scalefac_scale,
+    count1table_select, subblock_gain, global_gain); the tables: map[s][j] -> obj(5) + 0x1000 j (short: {count,
+    xr offset, window, band} groups, long: {count, band}), mapend after 8 groups, ispow / gainpow2 random,
+    the limits small"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(4400 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        sfreq = rng.randrange(9)
+        a = [obj(1), obj(2), obj(3), sfreq, rng.randrange(0, 60)] + [0] * 7
+        short = k % 2 == 0
+        ov = {THIS: P(rng.randrange(1 << 32)) + P(rng.randrange(33)) + P(obj(6)) + P(0) + P(rng.randrange(100, 700)),
+              THIS + 0x3580: bytes(rng.randrange(256) for _ in range(0x400)),
+              THIS + 0xb580: P(rng.choice((0, 0, 40))) + P(rng.randrange(0x400)),
+              obj(6): bytes(rng.randrange(256) for _ in range(0x400)),
+              obj(1): bytes(4 * 576),
+              obj(2): b''.join(P(rng.randrange(6)) for _ in range(40)),
+              obj(3) + 4: P(rng.randrange(60, 3000)) + P(rng.randrange(0, 289)) + P(rng.randrange(512)) + P(0) +
+              P(2 if short else rng.randrange(2)) + P(rng.randrange(2)) +
+              b''.join(P(rng.randrange(32)) for _ in range(3)),
+              obj(3) + 0x3c: P(rng.randrange(0, 200)) + P(rng.randrange(100, 300)) + P(0) + P(0) +
+              P(rng.randrange(2)) + P(rng.randrange(2)) + P(rng.randrange(2)) + b''.join(P(rng.randrange(8)) for _ in range(3)) +
+              P(rng.randrange(150, 260))}
+        for j in range(2):
+            ov[obj(5) + 0x1000 * j] = b''.join(P(rng.randrange(1, 9)) + P(rng.randrange(0, 560)) + P(rng.choice((0, 1, 2, 3))) +
+                                               P(rng.randrange(13)) for _ in range(8))
+        ov[obj(5) + 0x2000] = b''.join(P(rng.randrange(1, 30)) + P(rng.randrange(22)) for _ in range(30))
+        mp = b''.join(P(obj(5) + 0x1000 * j) for _ in range(9) for j in range(3))
+        me = b''.join(P(obj(5) + 0x1000 * j + 0x80) for _ in range(9) for j in range(3))
+        vals = {'map': mp, 'mapend': me,
+                'ispow': b''.join(F(rng.uniform(0, 100)) for _ in range(8207)),
+                'gainpow2': b''.join(F(rng.uniform(0, 2)) for _ in range(378)),
+                'shortLimit': b''.join(P(rng.randrange(32)) for _ in range(9 * 14)),
+                'longLimit': b''.join(P(rng.randrange(32)) for _ in range(9 * 23))}
+        data = [(ova, nva, vals[n]) for n, ova, nva, _ in DEQ_TABLES]
+        out.append((r, a, ov, {}, data))
+    return out
+
+
+CASES += [
+    D('Sound!mpstr::III_dequantize_sample', 'sound', 0x1000bee0, '?III_dequantize_sample@mpstr@@QAEHQAY0BC@MPAHPAUgr_info_s@@HH@Z',
+      off=dequantize_off, max_insns=2000000,
+      follow=[(0x100093a0, '?get1bit@mpstr@@QAEIXZ'), (0x10009490, '?getbits@mpstr@@QAEII@Z')],
+      names=[(n, ova, nva) for n, ova, nva, _ in DEQ_TABLES] + DEQ_CONST),
+]
+
+
+# II_step_two's tables (unnamed on both sides): muls and the grp tables (filled by init_layer2: set per case), the
+# two static local arrays of grp table pointers (constant)
+STEP2_TABLES = [('muls', 0x10033020, 0x10033f40, 27 * 64 * 4), ('grp_3tab', 0x10034b20, 0x10035a40, 32 * 3 * 4),
+                ('grp_5tab', 0x10034ca0, 0x10035bc0, 128 * 3 * 4), ('grp_9tab', 0x100352a0, 0x100361c0, 1024 * 3 * 4)]
+STEP2_CONST = [('table_1', 0x1002b594, 0x1002c4a4), ('table_2', 0x1002b56c, 0x1002c47c)]
+
+
+def step_two_off(pair):
+    """mpstr::II_step_two(bit_alloc, fraction, scale, fr, x1): this the bit reader (as III_dequantize_sample's:
+    getbits runs for real over the frame obj(6)), bit_alloc obj(1) (indices below 1 << step), fraction obj(2),
+    scale obj(3) (< 64), fr obj(4) (stereo 1 / 2, jsbound, II_sblimit +0x40 <= 32, alloc +0x44 obj(5): per subband
+    a {step, 0} entry and its (1 << step) - 1 {bits, d} entries: d < 0, or 3 / 5 / 9 with bits that keep the
+    group index in its table), x1 0..2"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(4500 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        stereo = 1 + (k & 1)
+        sbl = rng.randrange(4, 33)
+        js = rng.randrange(0, sbl + 1)
+        alloc, steps = b'', []
+        for _ in range(32):
+            st = rng.randrange(2, 5)
+            steps.append(st)
+            alloc += struct.pack('<hh', st, 0)
+            for _ in range((1 << st) - 1):
+                d = rng.choice((-1, -3, -7, 3, 5, 9))
+                bits = {3: rng.randrange(2, 6), 5: rng.randrange(2, 8), 9: rng.randrange(2, 11)}.get(d, rng.randrange(2, 17))
+                alloc += struct.pack('<hh', bits, d)
+        # (bit_alloc: stereo entries per subband below jsbound, two from there on; each below 1 << step)
+        bita = b''.join(P(rng.randrange(1 << steps[i]) if rng.randrange(4) else 0)
+                        for i in range(32) for _ in range(stereo if i < js else 2))
+        a = [obj(1), obj(2), obj(3), obj(4), rng.randrange(3)] + [0] * 7
+        ov = {THIS: P(rng.randrange(1 << 32)) + P(rng.randrange(33)) + P(obj(6)) + P(0) + P(0x400),
+              THIS + 0xb580: P(0) + P(0),
+              obj(6): bytes(rng.randrange(256) for _ in range(0x400)),
+              obj(1): bita, obj(2): bytes(2 * 4 * 32 * 4),
+              obj(3): b''.join(P(rng.randrange(64)) for _ in range(32 * 6 + 8)),
+              obj(4): P(stereo) + P(js), obj(4) + 0x40: P(sbl) + P(obj(5)), obj(5): alloc}
+        vals = {'muls': b''.join(F(rng.uniform(-2, 2)) for _ in range(27 * 64)),
+                'grp_3tab': b''.join(P(rng.randrange(27)) for _ in range(96)),
+                'grp_5tab': b''.join(P(rng.randrange(27)) for _ in range(384)),
+                'grp_9tab': b''.join(P(rng.randrange(27)) for _ in range(3072))}
+        data = [(ova, nva, vals[n]) for n, ova, nva, _ in STEP2_TABLES]
+        out.append((r, a, ov, {}, data))
+    return out
+
+
+CASES += [
+    D('Sound!mpstr::II_step_two', 'sound', 0x1000a700, '?II_step_two@mpstr@@QAEHPAIQAY13CA@MPAHPAUframe@@H@Z',
+      off=step_two_off, max_insns=1000000,
+      follow=[(0x100093a0, '?get1bit@mpstr@@QAEIXZ'), (0x10009490, '?getbits@mpstr@@QAEII@Z')],
+      names=[(n, ova, nva) for n, ova, nva, _ in STEP2_TABLES] + STEP2_CONST),
+]
+
+
+def playlist_update_off(pair):
+    """CPlaylist::Update: m_ppSounds +0x374 obj(1) (or 0 in case 0) of fake sounds obj(2)..obj(5) (a code vtable
+    obj(10): Action 9 a ret 4, GetPlayPos 25 / GetPlaySize 26 the floats at +8 / +4, IsEnded 27 the byte at +0xc;
+    m_bFarStopped +0x298, m_pSound +0x2bc obj(6) or 0 (m_bStreamed +0x150)), m_nCurrent +0x378 0..3,
+    m_nPlayMode +0x340 0 or 1; Stop / PlayNext stubs"""
+    import random
+    codes = [RET()] * 28
+    codes[9] = RET(4)
+    codes[25] = bytes.fromhex('d94108c3')
+    codes[26] = bytes.fromhex('d94104c3')
+    codes[27] = bytes.fromhex('8a410cc3')
+    out = []
+    for k in range(8):
+        rng = random.Random(4600 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        r['ecx'] = THIS
+        ov = code_vtable(pair, obj(10), codes)
+        ov[THIS + 0x340] = P(rng.randrange(2))
+        ov[THIS + 0x374] = P(obj(1) if k else 0) + P(rng.randrange(4))
+        ov[obj(1)] = b''.join(P(obj(2 + i)) for i in range(4))
+        for i in range(4):
+            s = obj(2 + i)
+            ov[s] = P(obj(10)) + F(rng.uniform(0, 60)) + F(rng.uniform(0, 60)) + bytes([rng.randrange(2)])
+            ov[s + 0x298] = bytes([rng.randrange(2)])
+            ov[s + 0x2bc] = P(rng.choice((0, obj(6))))
+        ov[obj(6) + 0x150] = bytes([rng.randrange(2)])
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('Sound!CPlaylist::Update', 'sound', 0x100032c0, '?Update@CPlaylist@@QAEXM@Z', off=playlist_update_off),
+]
+
+
+def sobject_load_off(pair):
+    """sObject::Load(data, size): the chunk obj(1) (IDs, flags +0x18 / +0x19, position, three angles, the material
+    count and {pointer, -} pairs (fake materials obj(10)..obj(13), refcount +0x18, DeleteMe slot 10 of a stub vtable
+    obj(9)), the colour count and colours); `this` geometry +0x28 obj(2) or 0 (numVertices +0x28, numFaces +0x2c,
+    numMaterials +0x34, faceFlags +0x58 obj(3), materials +0x5c (old ones obj(4) or 0), colours +0x64 obj(5) or 0,
+    source +0x98, strips +0x9c, drawList +0xa0, flags +0xa5: values that skip CreateStrips / CreateDrawList and the
+    release of the source arrays (those are Kernel's own functions, checked on their own)); malloc returns obj(20),
+    allocsize large (no "Memory OK"), WriteMessage 0"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(4700 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [obj(1), 0x200] + [0] * 10
+        nm = rng.randrange(1, 4)
+        nc = rng.randrange(0, 6)
+        chunk = P(rng.randrange(1 << 32)) + P(rng.randrange(1 << 32)) + bytes(0x10) + bytes([rng.randrange(4), rng.randrange(2)]) + \
+            b''.join(F(rng.uniform(-100, 100)) for _ in range(3)) + b''.join(F(rng.uniform(-3, 3)) for _ in range(3)) + \
+            P(nm) + b''.join(P(obj(10 + i)) + P(0) for i in range(nm)) + P(nc) + \
+            b''.join(P(rng.randrange(1 << 32)) for _ in range(nc))
+        ov = dict(fake_vtable(obj(9), 11))
+        ov[obj(1)] = chunk
+        ov[THIS + 0x28] = P(obj(2) if k else 0)
+        nf = 0 if k == 1 else rng.randrange(1, 5)
+        ov[obj(2) + 0x28] = P(rng.randrange(0, 5)) + P(nf) + P(0) + P(rng.randrange(1, 3))
+        ov[obj(2) + 0x58] = P(obj(3)) + P(rng.choice((0, obj(4)))) + bytes(4) + P(rng.choice((0, obj(5))))
+        ov[obj(2) + 0x98] = P(obj(6)) + P(obj(7)) + P(obj(8))
+        ov[obj(2) + 0xa5] = bytes([rng.choice((0, 1, 2, 3, 4))])
+        ov[obj(3)] = bytes(rng.randrange(nm + 1) for _ in range(8))
+        ov[obj(4)] = b''.join(P(obj(10 + i)) for i in range(4))
+        for i in range(4):
+            ov[obj(10 + i)] = P(obj(9))
+        data = [(0x10077518, '?allocsize@@3HA', P(0x100000)), (0x10077510, '?WriteMessage@@3P6AXPAD@ZA', P(0))]
+        out.append((r, a, ov, {'imp:msvcr71.dll!malloc': obj(20), 'imp:msvcr71.dll!_msize': 16}, data))
+    return out
+
+
+CASES += [
+    D('Kernel!sObject::Load', 'kernel', 0x10009600, '?Load@sObject@@UAEHPADH@Z', off=sobject_load_off,
+      # (ours inlines Rotate and calls InitTransform and Init; 1.4b inlines InitTransform, its Rotate Init: all run
+      # for real; InitTransform has no copy in 1.4b, its pair entry names Init's)
+      follow=[(0x1000a320, '?Rotate@Transform3D@@QAEXIMH@Z'), (0x1000a2a0, '?Init@Transform3D@@QAEX_N0@Z'),
+              (0x1000a2a0, '?InitTransform@@YAXAAUTransform3D@@_N1@Z'),
+              (0x1000c5b0, ENGALLOC), (0x10001000, '?EngFree@@YAXPAX@Z')],    # (1.4b inlines EngAlloc / EngFree here)
+      names=[('?allocsize@@3HA', 0x10077518, '?allocsize@@3HA'),
+             ('?WriteMessage@@3P6AXPAD@ZA', 0x10077510, '?WriteMessage@@3P6AXPAD@ZA')]),
+]
+
+
+def lowrender_off(pair):
+    """sCamera::LowRender(obj, flags) over a hierarchy without drawable geometry (geometry +0x28 0, or visible +0xaf
+    false: the drawing path runs Kernel's renderer, checked on its own): obj(1) with children +0x30 / siblings +0x34
+    among obj(2)..obj(6) (a random tree), light flags +0xae (bit 0: a light, bit 1: keep it on), +0xb1 bit 0 (skip
+    the children), IsKindOf (slot 2 of a code vtable obj(11): the byte at +0x40), slot +0xdc -1; the camera's
+    lights +0x10c and nLights +0x15c (0..3 lights already on)"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(4800 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [obj(1), rng.randrange(4)] + [0] * 10
+        ov = code_vtable(pair, obj(11), [RET(), RET(), bytes.fromhex('8a4140c20400')])
+        nl = rng.randrange(4)
+        ov[THIS + 0x10c] = b''.join(P(obj(20 + i)) for i in range(nl))
+        ov[THIS + 0x15c] = P(nl)
+        for i in range(1, 7):
+            o = obj(i)
+            ov[o] = P(obj(11))
+            ov[o + 0x28] = P(rng.choice((0, obj(9))))
+            ov[o + 0x30] = P(obj(i + 1 + rng.randrange(2)) if i < 5 and rng.randrange(3) else 0)
+            ov[o + 0x34] = P(obj(i + 1) if i < 6 and rng.randrange(2) else 0)
+            ov[o + 0x40] = bytes([rng.randrange(2)])
+            ov[o + 0xae] = bytes([rng.randrange(4), 0, 0, rng.randrange(2)])
+            ov[o + 0xdc] = P(0xffffffff)
+        ov[obj(9) + 0x2c] = P(4)
+        for i in range(nl):
+            ov[obj(20 + i) + 0xdc] = P(0xffffffff)
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('Kernel!sCamera::LowRender', 'kernel', 0x10012c90, '?LowRender@sCamera@@QAEXPAUsObject@@H@Z', off=lowrender_off),
 ]
 CASES += _simple()

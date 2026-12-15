@@ -141,7 +141,7 @@ KERNEL_INLINES = ['??0Transform3D@@QAE@_N@Z', '?Get@sAutoPointer@@QAEPAUsRefTarg
 
 
 # MessageNet's likewise (MsgNet::SIDNet's constructor: the invalid id 0xffff / 0xff)
-MESSAGENET_INLINES = ['??0SIDNet@MsgNet@@QAE@XZ']
+MESSAGENET_INLINES = ['??0SIDNet@MsgNet@@QAE@XZ', '??4SIDNet@MsgNet@@QAEAAU01@ABU01@@Z']
 # (and the import Transform3D's constructor calls: our inlined body reads its slot, the original's runs the call above)
 INLINE_CALLEES = ['?Init@Transform3D@@QAEX_N0@Z',
                   '??0sAutoPointer@@QAE@XZ',   # (the constructor of a member of ours only: a case's intrinsic)
