@@ -860,3 +860,50 @@ CASES += [
      'off': lambda: [_bombser(0), _bombser(0, 0.5), _bombser(1, 2.0, 0)], 'trigger': _bombser_trigger,
      'fix_spec': 'trigger: the writer does not release the bomb again'},
 ]
+
+
+# =========================================================================== SH3Sim.act: CSimAIFightNet::SerializeState (SIM-104)
+# Reading (writing +0x10 0): the stream s (CMsgStream: buffer +0x04, size +0x08, pos +0x0C, error +0x18) holds the
+# point block's length (big-endian) and then the points; SimReadInt runs for real.  this: m_pCtl +0x80 (the fight
+# commander f: vtable AIF_VT, NewPoint slot 28 answers the point obj(5)).  The point readers run for real, the
+# serializers of the head (CSimAIUnitNet, SimSerByte / SimSerInt) are stubs.
+AIF_VT = obj(20)
+
+
+def _aifser(block_len, data):
+    this, f, s, buf = obj(0), obj(1), obj(2), obj(3)
+    body = struct.pack('>I', block_len) + data
+    ov = {this + 0x80: P(f), f: P(AIF_VT), f + 0x48: P(obj(6)), obj(6) + 0xc4: P(obj(7)), obj(7) + 0x2240: P(obj(8)),
+          obj(8) + 0x5c: fbytes(0, 0, 0), buf: body,     # (f's game -> scene origin: ToScene)
+          s: P(0) + P(buf) + P(len(body)) + P(0) + bytes(8) + bytes(1)}
+    ov.update(fake_vtable(AIF_VT, 32))
+    return regs(ecx=this), args(s), ov, {slot(AIF_VT, 28): obj(5)}
+
+
+def _aif_cases():
+    pt = b'\xff\xff\xff' + bytes(96)      # a point without a unit (0xFFFF / 0xFF) and its 96 bytes of values
+    return [_aifser(4, b''), _aifser(4 + len(pt), pt), _aifser(4 + 2 * len(pt), pt + pt)]
+
+
+def _aif_trigger(pair, f):
+    rg, a, ov, rets = _aifser(0x400, b'\xff\xff\xff')      # a block of 1 KB in a stream of 7 bytes
+    ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+    rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    n = sum(1 for c in rn['calls'] if slot(AIF_VT, 28) in c['callee'])
+    return [('a block longer than the stream: the reader stops at the stream error (%d point(s) made; 1.4b: %s)' % (n, ro['outcome']),
+             returned(rn) and n <= 2 and ro['outcome'] == 'timeout')]
+
+
+CASES += [
+    {'name': 'CSimAIFightNet::SerializeState reader (SIM-104)', 'image': 'sh3sim', 'ova': 0x10024760,
+     'sym': '?SerializeState@CSimAIFightNet@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['SIM-104'],
+     'entry': 'SIM-104', 'follow': [(0x10024580, '?SimReadInt@@YA_NPAUCMsgStream@MsgNet@@PAX@Z'),
+                                    (0x10024510, '?SimReadFloats@@YA_NPAUCMsgStream@MsgNet@@PAMI@Z'),
+                                    (0x100254e0, '?SimSerDouble@@YA_NPAUCMsgStream@MsgNet@@PAN@Z'),
+                                    (0x10002060, '?SimWrapPos@CSimController@@SAXPAVCEarthCoords@@@Z'),
+                                    (None, '?SimSerPosD@@YAXPAUCMsgStream@MsgNet@@PAVCSimController@@PAM@Z'),
+                                    (None, '?SimSerIntI@@YAXPAUCMsgStream@MsgNet@@PAX@Z')],    # (the last two inline in 1.4b)
+     'pops': {AIF_VT + 0x800 + 16 * 28: 0}, 'own_reads': [(obj(2) + 0x18, obj(2) + 0x19)],
+     'off': _aif_cases, 'trigger': _aif_trigger,
+     'fix_spec': 'trigger: a block longer than the stream: the loop ends at the stream error (1.4b makes points for ever)'},
+]
