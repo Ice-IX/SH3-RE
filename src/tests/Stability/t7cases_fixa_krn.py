@@ -572,7 +572,12 @@ def _ans_trigger(pair, f):
         ('a sub-object controller (category 1002) whose class creation fails (Create 0): 0, no ID copied to NULL',
          _ans(10, 9, P(0x31) + P(0x32) + P(0x41) + P(0x42) + b'\x00' + b'Unknown\0'),
          _upd(ANS_RETS, {FINDBYID: Seq(obj(9), 0), RC_CREATE: 0}),
-         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not any(a < 0x10000 for a in rn['writes']))]
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not any(a < 0x10000 for a in rn['writes'])),
+        ('texture data (cmd 3) to save (not from a file) while tex/ cannot be written (fopen 0 twice) and no '
+         'WriteMessage callback is set: 0, no fwrite / fclose on NULL (KRN-04)',
+         _ans(3, 0, P(1) * 8, pending=obj(8), from_file=0), _upd(ANS_RETS, {'imp:msvcr71.dll!fopen': 0}),
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not calls_to(rn, 'fwrite') and
+         calls_to(ro, 'fwrite'))]
     out = []
     for desc, case, rets, check in items:
         ok, oo = _ans_run(pair, f, case, rets, check, d3d_data if case is tex3 else ())
@@ -582,7 +587,7 @@ def _ans_trigger(pair, f):
 
 CASES += [
     {'name': 'cEngAnswer::Answer', 'image': 'kernel', 'ova': 0x100078a0, 'sym': '?Answer@cEngAnswer@@UAEHHHH@Z',
-     'ret': 'int', 'switches': [], 'fixes': ['KRN-14', 'KRN-02', 'KRN-05', 'KRN-06'], 'entry': 'KRN-14',
+     'ret': 'int', 'switches': [], 'fixes': ['KRN-14', 'KRN-02', 'KRN-05', 'KRN-06', 'KRN-04'], 'entry': 'KRN-14',
      'follow': [(0x1000c5b0, ENGALLOC_IN), (None, NEWTEX), (0x10001790, FINDBYPID)], 'pops': ANS_POPS, 'off': _ans_cases, 'trigger': _ans_trigger,
      'own_reads': [(obj(0) + 0x2010, obj(0) + 0x2014)],
      'fix_spec': 'trigger: a data-less chunk returns 0; a failed NewTexture clears pendingTex; material / sector '
@@ -745,3 +750,51 @@ CASES += [
      'off': a_normal(GCOPY_OK), 'trigger': lambda pair, f: a_trigger(_gcopy_trigger())(pair, f),
      'fix_spec': 'trigger: the texture coordinates of a vertex-sharing clone are copied as numTexCoords * 8 bytes'},
 ]
+
+
+# =========================================================================== Kernel.dll: cEngAnswer::CreateTexture (KRN-04)
+GETTEX = '?GetTexture@sTextureManager@@QAEPAUsTexture@@PAD@Z'
+CTEX_RETS = {'imp:msvcr71.dll!strchr': 0, GETTEX: 0, 'imp:msvcr71.dll!_stat': 0, 'imp:msvcr71.dll!fopen': obj(2),
+             'imp:msvcr71.dll!ftell': 16, MALLOC: obj(5), MSIZE: 16}
+
+
+def _ctex(name, rets=None, fmt=0x101):
+    """cEngAnswer::CreateTexture(name, time, format): path +0x2020 (0x200 bytes); a texture found by GetTexture,
+    else _stat / fopen / ftell / fread of the file and a new sTexture (its ctor a stub)."""
+    this = obj(0)
+    ov = {this + 0x2020: bytes(0x210), obj(1): name + b'\0', obj(5): bytes(32)}
+    return regs(ecx=this), args(obj(1), 1000, fmt), ov, _upd(CTEX_RETS, rets or {})
+
+
+def _rows_with_rets(rows):
+    """a_trigger for rows (desc, regs, args, ov, rets, check): each row run with its stub returns."""
+    def run(pair, f):
+        out = []
+        for desc, rg, a, ov, rets, check in rows:
+            out += with_rets(rets, lambda: a_trigger([(desc, rg, a, ov, check)])(pair, f))
+        return out
+    return run
+
+
+CTEX_OK = [_ctex(b'a.tga', {GETTEX: obj(9)}), _ctex(b'a.tga', {'imp:msvcr71.dll!_stat': 0xffffffff}), _ctex(b'a.tga'),
+           _ctex(b'x' * 0x1fb, {GETTEX: obj(9)})]
+
+
+def _ctex_trigger():
+    return [('a 0x1FC-character name (path "tex/" + name + NUL: 0x201 bytes): 0, nothing looked up (1.4b: strcat '
+             'past path[0x200])', *_ctex(b'x' * 0x1fc, {GETTEX: obj(9)}),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not calls_to(rn, 'GetTexture')),
+            ('_stat finds the file, fopen fails (a locked file): 0, no fseek / ftell / fread on NULL',
+             *_ctex(b'a.tga', {'imp:msvcr71.dll!fopen': 0}),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not calls_to(rn, 'fseek') and
+             not calls_to(rn, 'fread') and calls_to(ro, 'fseek'))]
+
+
+CASES += [
+    {'name': 'cEngAnswer::CreateTexture', 'image': 'kernel', 'ova': 0x10007690,
+     'sym': '?CreateTexture@cEngAnswer@@QAEPAUsTexture@@PADII@Z', 'ret': 'ptr', 'switches': [], 'fixes': ['KRN-04'],
+     'entry': 'KRN-04', 'follow': [(0x1000c5b0, ENGALLOC_IN), (None, NEWTEX)], 'off': lambda: CTEX_OK,
+     'trigger': lambda pair, f: _rows_with_rets(_ctex_trigger())(pair, f),
+     'fix_spec': 'trigger: a name too long for path[0x200] gives 0; a failed fopen gives 0'},
+]
+
