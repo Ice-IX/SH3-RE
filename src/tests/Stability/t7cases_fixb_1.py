@@ -1471,3 +1471,26 @@ acase('CPageTDC::LoadSalvos', 'sh3exe', 0x0047fce0, '?LoadSalvos@CPageTDC@@QAEXX
            lambda: (_set_crt('sprintf', None), __import__('emucheck').INTRINSICS.pop(PARSEINT, None))),
       'trigger: an empty salvo caption is not cut (no write at index -2)', module=MOD,
       pops={obj(10) + 0x800 + 16 * 21: 12})
+
+
+# --------------------------------------------------------------------------- MIS-03: a random group's CommandEntry outside its unit list
+UPDCONTACT = '?UpdateContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@KPAVCEarthCoords@@PAMMMIHHH@Z'
+
+
+def _rrg(entry, typ=3):
+    """ReportRandomGroup(group obj(1): m_units +0x58 / +0x5c = [obj(3), obj(4)], m_nCommandEntry +0x74; 2, inst
+    obj(2), 100): g_pContactsMgr obj(9); the units' type +8 (typ), side +0x14."""
+    ov = {obj(1) + 0x58: P(obj(5)) + P(2), obj(1) + 0x74: P(entry), obj(5): P(obj(3)) + P(obj(4)),
+          obj(3) + 8: P(typ), obj(4) + 8: P(20), obj(3) + 0x14: P(1), obj(4) + 0x14: P(2)}
+    return regs(ecx=obj(0)), [obj(1), 2, obj(2), 100] + [0] * 8, ov, {DTP: 0}, \
+        [(0x005546a0, '?g_pContactsMgr@@3PAUCContactsManager@@A', P(obj(9)))]
+
+
+acase('CMisUnitsConfig::ReportRandomGroup', 'sh3exe', 0x004c9280,
+      '?ReportRandomGroup@CMisUnitsConfig@@QAEXPAVCRandomUnitGroup@@HPAVCRandomUnitGroupInst@@K@Z', 'void', 'MIS-03',
+      lambda pair: (name_func(pair, 0x004b9c20, DTP), name_func(pair, 0x004b3710, UPDCONTACT),
+                    [_rrg(0), _rrg(1), _rrg(0, 20)])[-1],
+      trig([('CommandEntry %d of 2 units: no report, no read past the list' % e, _rrg(e),
+             lambda r, o: returned(r) and not r['calls']) for e in (2, 7, M)]),
+      'trigger: a CommandEntry outside the unit list reports nothing', module=MOD,
+      own_reads=[(obj(1) + 0x5c, obj(1) + 0x60)])     # (the fix's size test)
