@@ -1256,3 +1256,26 @@ def _evtrig_trigger(pair, f):
 acase2('CMisUnitsConfig::UpdateEventTriggers', 'sh3exe', 0x004b5f50,
        '?UpdateEventTriggers@CMisUnitsConfig@@QAE_NPAVCEvent@@@Z', 'bool', 'MIS-20', _evtrig_normal, _evtrig_trigger,
        'trigger: an event whose trigger names do not all resolve does not grow its trigger list every step')
+
+
+# --------------------------------------------------------------------------- sh3.exe: OrdersQueue::Execute (UI-45)
+OQ_SYM = '?Execute@OrdersQueue@@UAEXHHHH@Z'
+
+
+def _oq(accepted, p2=0, p3=0, station=-1):
+    return (regs(ecx=obj(0)), [0x20000 | 0x123, 4, p2, p3] + [0] * 8, {},
+            {'?GetCrewMemberOfCommand@@YAHI@Z': 2, '?IsCrewOrderAccepted@@YA_NHH@Z': accepted,
+             '?GetStation@OrdersQueue@@SAHH@Z': station & M})
+
+
+def _oq_normal(pair):
+    name_callees(pair, 0x00516be0, OQ_SYM)
+    return [_oq(0), _oq(1), _oq(1, 5, 7), _oq(0, 0, 0)]
+
+
+acase2('OrdersQueue::Execute', 'sh3exe', 0x00516be0, OQ_SYM, 'void', 'UI-45', _oq_normal,
+       trig([('a crew order that is not accepted, with parameters 4, 5, 7: posted with all of them (1.4b: 4, 0, 0)',
+              _oq(0, 5, 7), lambda r, o: returned(r) and calls_to(r, 'PostCommand') and
+              calls_to(r, 'PostCommand')[0]['args'][:4] == [0x123, 4, 5, 7] and
+              calls_to(o, 'PostCommand')[0]['args'][:4] == [0x123, 4, 0, 0])]),
+       'trigger: a refused crew order is posted on with its parameters')
