@@ -1364,3 +1364,44 @@ CASES += [
      'trigger': _purge_trigger,
      'fix_spec': 'trigger: the forest moved into an erased slot is tested too'},
 ]
+
+
+# =========================================================================== sh3.exe: CGame::AttachSlotModel (SIM-217)
+# AttachSlotModel(index 0, slots obj(1) (CDummySlot 0x64: dummy +0x00, object +0x2C, model +0x30), library obj(2),
+# name obj(3), mode 0, types obj(4) ({0}), officer 0, flag 0): RequestSlot answers 1; g_crew[0] (1.4b 0x5F6238, 0xE4
+# bytes: id +0x38, health +0x58); m_sim +0xD8 (obj(5): m_gameInfo +0x83C obj(6)).  CreateFigure answers 0 (no body
+# model).  Past a created figure our build inlines sAutoPointer::Get (a Kernel import in 1.4b), so the normal inputs
+# are those that return before CreateFigure: an occupied slot, an empty crew record (id -1), a man not modelled
+# (health 2), RequestSlot refusing.
+G_CREW = 0x5f6238
+
+
+def _slot(fig, occupied=0, cid=0, health=0, request=1):
+    this = obj(0)
+    crew = b'Hans\0'.ljust(0x38, b'\0') + P(cid) + bytes(0x1c) + P(health) + bytes(0xe4 - 0x5c)
+    ov = {this + 0xd8: P(obj(5)), obj(5) + 0x83c: P(obj(6)), obj(1): bytes(0x2c) + P(occupied) + bytes(0x34), obj(3): b'DMY\0',
+          obj(4): P(0)}
+    rets = {'?RequestSlot@CGame@@QAE_NHPAUCDummySlot@@PAUISlotRequester@@HH_N@Z': request,
+            '?CreateFigure@CGameSim@@QAEPAUsObject@@PAD00000@Z': fig}
+    return regs(ecx=this), args(0, obj(1), obj(2), obj(3), 0, obj(4), 0, 0), ov, rets, [(G_CREW, '?g_crew@@3PAUSCrewRec@@A', crew)]
+
+
+def _slot_trigger(pair, f):
+    rg, a, ov, rets, data = _slot(0)
+    ro = with_rets(rets, lambda: _with_data(pair, data, lambda: pair.run_orig(f, rg, a, ov)))
+    rn = with_rets(rets, lambda: _with_data(pair, data, lambda: pair.run_new(f, rg, a, ov, (), True)))
+    made = lambda r: any('CreateFigure' in n for c in r['calls'] for n in c['callee'])
+    return [('CreateFigure gives no figure (no body model): the slot is skipped (object 0, no model name; 1.4b: %s)' % ro['outcome'],
+             returned(rn) and made(rn) and not any(obj(1) + 0x30 <= x < obj(1) + 0x64 for x in rn['writes'])
+             and wint(rn, obj(1) + 0x2c) in (None, 0) and ro['outcome'] != 'return')]
+
+
+CASES += [
+    {'name': 'CGame::AttachSlotModel (SIM-217)', 'image': 'sh3exe', 'ova': 0x00406530,
+     'sym': '?AttachSlotModel@CGame@@QAEXHPAUCDummySlot@@PAUsObject@@PAY0CD@DHPAH_N4@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['SIM-217'], 'entry': 'SIM-217',
+     'off': lambda: [_slot(obj(7), occupied=obj(9)), _slot(obj(7), cid=-1), _slot(obj(7), health=2), _slot(obj(7), request=0)],
+     'trigger': _slot_trigger,
+     'partial': 'the slot-skip of AttachSlotModel; CreateFigure\'s and CCrewFigure::SetLight\'s SIM-217 tests have no case',
+     'fix_spec': 'trigger: no figure: the slot is skipped'},
+]
