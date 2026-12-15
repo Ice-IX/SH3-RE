@@ -3283,3 +3283,68 @@ acase('movietex::Action', 'movietex', 0x10001c30, '?Action@movietex@@UAEXM@Z', '
              _mtex('m' * 600), lambda r, o: returned(r) and calls_to(r, 'GetTexture') and o['outcome'] != 'return')]),
       'trigger: a nameless controller is no match; a long file name keeps to the buffer', module=MOD,
       pops={})
+
+
+# --------------------------------------------------------------------------- MIS-69: a short read of a contact's platform names
+RS_KEY = '?ReadStr@CNetStream@@QAE_NPAD@Z'
+RS_CTR = obj(0x5e)
+
+
+def _readstr(second_ok):
+    """ReadStr: the first call reads "abc" (true); the second reads "xy" (second_ok) or nothing (false: the stream
+    ran short)."""
+    second = (bytes.fromhex('8B442404C70078790000B801000000C20400') if second_ok else
+              bytes.fromhex('33C0C20400'))
+    first = bytes.fromhex('8B442404C70061626300B801000000C20400')
+    return (b'\xa1' + P(RS_CTR) + b'\xff\x05' + P(RS_CTR) + b'\x85\xc0\x75' + bytes([len(first)]) + first + second)
+
+
+UC_SIDNET = [('imp:MessageNet.dll!??0SIDNet@MsgNet@@QAE@XZ', b'\x8b\xc1\xc3'),
+             ('imp:MessageNet.dll!?SetNil@SIDNet@MsgNet@@QAEXXZ', bytes.fromhex('66C701FFFFC6410200C3')),
+             ('imp:MessageNet.dll!?IsNil@SIDNet@MsgNet@@QAE_NXZ', bytes.fromhex('668339FF7409807902FF740332C0C3B001C3'))]
+
+
+def _uc_off():
+    import emucheck
+    emucheck.INTRINSICS.pop(RS_KEY, None)
+    for k, code in UC_SIDNET:
+        emucheck.INTRINSICS.pop(k, None)
+        emucheck.SILENT.discard(k)
+
+
+def _uc_ser(second_ok=True):
+    """sUnitContact::Serialize(stream obj(1), reading: +0x10 0) on obj(0): the CNetStream helpers are stubs but
+    ReadStr (_readstr); g_pContactsMgr obj(3) with the platform list +0x68 obj(4) (Find answers obj(5))."""
+    import emucheck
+    emucheck.INTRINSICS[RS_KEY] = _readstr(second_ok)
+    for k, code in UC_SIDNET:     # (1.4b's out-of-line SIDNet constructor / SetNil, inline in ours: silent)
+        emucheck.INTRINSICS[k] = code
+        emucheck.SILENT.add(k)
+    ov = {obj(1): bytes(0x20), obj(0): bytes(0x120), obj(3) + 0x68: P(obj(4)), RS_CTR: P(0)}
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {'?Find@CPlatformsInfo@@QAEPAUSPlatformInfo@@PBD@Z': obj(5)}, \
+        [(0x005546a0, '?g_pContactsMgr@@3PAUCContactsManager@@A', P(obj(3)))]
+
+
+def _uc_names(pair):
+    for va, n in ((0x00485d50, '?Serialize@CNetStream@@QAE_NPAUSIDNet@MsgNet@@@Z'),
+                  (0x004856b0, '?WriteBytes@CNetStream@@QAE_NPBXI@Z'), (0x004b36b0, '?ReadBytes@CNetStream@@QAE_NPAXI@Z'),
+                  (0x00429230, '?WriteInt@CNetStream@@QAE_NI@Z'), (0x00409430, '?ReadInt@CNetStream@@QAE_NPAX@Z'),
+                  (0x004100a0, '?SerializeUChar@CNetStream@@QAE_NPAE@Z'),
+                  (0x00409660, '?WriteString@CNetStream@@QAE_NPBD@Z'), (0x004096f0, '?ReadString@CNetStream@@QAE_NPAD@Z'),
+                  (0x00486390, RS_KEY), (0x004b52b0, '?Find@CPlatformsInfo@@QAEPAUSPlatformInfo@@PBD@Z')):
+        name_func(pair, va, n)
+
+
+def _finds(r):
+    return len(calls_to(r, '?Find@CPlatformsInfo'))
+
+
+acase('sUnitContact::Serialize', 'sh3exe', 0x004b3c10, '?Serialize@sUnitContact@@UAEXPAUCMsgStream@MsgNet@@@Z', 'void',
+      'MIS-69', lambda pair: (_uc_names(pair), [_uc_ser()])[-1],
+      then(trig([('the stream runs short at the display name (ReadStr false, nothing read): no platform for it '
+                  '(m_pDisplayInfo +0x108 0; 1.4b looked the previous name "abc" up again)', lambda: _uc_ser(False),
+                  lambda r, o: returned(r) and _finds(r) == 1 and _finds(o) == 2 and
+                  written(r, obj(0) + 0x108, 4) == P(0) and written(o, obj(0) + 0x108, 4) == P(obj(5)))]),
+           _uc_off),
+      'trigger: a name the stream did not deliver is no name', module=MOD,
+      own_reads=[(a, a + 4) for a in (0x0051d76c, 0x0051d7b4, 0x0051d7d0)])     # (1.4b's SIDNet IAT slots)
