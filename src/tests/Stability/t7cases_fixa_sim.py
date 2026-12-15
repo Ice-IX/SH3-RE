@@ -690,3 +690,102 @@ CASES += [
      'off': _kg_cases, 'trigger': _kg_trigger,
      'fix_spec': 'trigger: a record index from the peer outside the records, or a charge without its controller: 1, nothing done'},
 ]
+
+
+# =========================================================================== SH3Sim.act: CSimSubTorpedoNet::OnNetMessage (SIM-106)
+# msg (vtable TMSG_VT: GetObjectType slot 1): m_nTube +0x38, m_bOpen / m_nTorpType +0x39.  this: m_pCtl +0x80 (the
+# wpn_SubTorpedoSys w: vtable TS_VT (SetTubeTorpedo slot 34, a stub), m_pTubes +0xAC (STorpTube, 0x38 bytes:
+# m_pTorpedo +0x00, m_bOpen +0x04, the doors m_p18 / m_p1C 0), m_nTubes +0xB0).  The tubes start at obj(3) + 0x38
+# (zeroed memory around them).
+TMSG_VT, TS_VT = obj(20), obj(21)
+
+
+def _tmsg(kind, tube, ntubes=6, torp=True):
+    this, w, msg, tubes = obj(0), obj(1), obj(2), obj(3)
+    t = bytearray(0x38 * 10)
+    for i in range(10):
+        t[0x38 * i:0x38 * i + 4] = P(obj(4) if torp else 0)
+    ov = {this + 0x80: P(w), w: P(TS_VT), w + 0xac: P(tubes + 0x38) + P(ntubes), msg: P(TMSG_VT),
+          msg + 0x38: bytes([tube & 0xff, 1]), tubes: bytes(t)}
+    ov.update(fake_vtable(TMSG_VT, 4))
+    ov.update(fake_vtable(TS_VT, 40))
+    return regs(ecx=this), args(msg), ov, {slot(TMSG_VT, 1): kind}
+
+
+def _tmsg_trigger(pair, f):
+    out = []
+    tubes = obj(3)
+    for desc, inp in (('open message, tube 7 of 6', (0x978, 7)), ('open message, tube -1', (0x978, -1)),
+                      ('fire message, tube 9 of 6', (0x979, 9)), ('fire message, a tube without a torpedo of that type', (0x979, 2, 6, False))):
+        rg, a, ov, rets = _tmsg(*inp)
+        ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        wr = lambda r: sorted('+0x%x' % (x - tubes) for x in r['writes'] if tubes <= x < tubes + 0x38 * 10)
+        if inp[0] == 0x978:
+            good = returned(rn) and rn['regs']['eax'] == 1 and not wr(rn) and bool(wr(ro))
+            what = 'no tube written (1.4b writes %s)' % ', '.join(wr(ro))
+        else:
+            good = returned(rn) and rn['regs']['eax'] == 1 and len(rn['calls']) <= 1 + (len(inp) > 2) and ro['outcome'] != 'return' or (
+                returned(rn) and rn['regs']['eax'] == 1 and not wr(rn) and not any(x >= obj(4) and x < obj(4) + 0x10000 for x in rn['writes']))
+            what = 'nothing launched (1.4b: %s)' % ro['outcome']
+        out.append(('%s: 1, %s' % (desc, what), good))
+    return out
+
+
+CASES += [
+    {'name': 'CSimSubTorpedoNet::OnNetMessage tubes (SIM-106)', 'image': 'sh3sim', 'ova': 0x1002b8f0,
+     'sym': '?OnNetMessage@CSimSubTorpedoNet@@UAEHPAVCSimMsg@@@Z', 'ret': 'int', 'switches': [], 'fixes': ['SIM-106'],
+     'entry': 'SIM-106', 'own_reads': [(obj(1) + 0xb0, obj(1) + 0xb4)],
+     'pops': {TMSG_VT + 0x800 + 16: 0, TS_VT + 0x800 + 16 * 34: 8},
+     'off': lambda: [_tmsg(0x978, t) for t in (0, 3, 5)], 'trigger': _tmsg_trigger,
+     'fix_spec': 'trigger: a tube index from the peer outside the tubes, or no torpedo of the type: 1, nothing written'},
+]
+
+
+# =========================================================================== SH3Sim.act: wpn_Hedgehog::Update (SIM-117)
+# A salvo in progress: m_Link.m_pTarget (the unit u: target +0x2C (its parent +0x2C), vtable HU_VT: GetPointVelocity
+# slot 26) +0x84, m_bMaster +0x50 (0), target (world.t +0x90) +0x2C, m_nFireEffect +0xB0 (0), m_nBombs[12][2] +0xD0,
+# m_nReloadLeft +0x134 (0), m_fSalvoWait +0x13C (0), m_fRippleTime +0x140 (1), m_fRippleTimer +0x144 (a little: it
+# runs out in this step, so all 12 pairs fire), m_fSalvosOrdered +0x14C (1).  A charge (amun_DepthCharge): target
+# +0x2C (its sObject: local.m +0x38), m_vVel +0xD4.  CSimLink::Set runs for real.
+HU_VT = obj(20)
+
+
+def _hh(pairs):
+    this, u = obj(0), obj(1)
+    bombs = bytearray(96)
+    for i, (a, b) in enumerate(pairs):
+        bombs[8 * i:8 * i + 8] = P(a) + P(b)
+    ov = {this + 0x84: P(u), this + 0x50: bytes(1), this + 0x2c: P(obj(3)), obj(3) + 0x90: fbytes(1, 2, 3),
+          this + 0xb0: P(0) + P(1), this + 0xd0: bytes(bombs), this + 0x134: fbytes(0, 0, 0, 1, 1e-6, 0, 1),
+          u: P(HU_VT), u + 0x2c: P(obj(2)), obj(2) + 0x2c: P(obj(4))}
+    for i in range(4):
+        c = obj(10 + i)
+        ov[c + 0x2c] = P(obj(14 + i))
+        ov[obj(14 + i) + 0x38] = fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0)
+    ov.update(fake_vtable(HU_VT, 32))
+    return regs(ecx=this), args(f32_(1.0)), ov
+
+
+def _hh_trigger(pair, f):
+    out = []
+    for desc, pairs in (('the second charge of a pair missing', [(obj(10), 0)]),
+                        ('a full pair, then half a pair', [(obj(10), obj(11)), (obj(12), 0)])):
+        rg, a, ov = _hh(pairs)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        fired = [i for i in range(4) if obj(10 + i) + 0xd4 in rn['writes']]
+        out.append(('%s: the present charges fire (%s), the empty half is skipped (1.4b: %s)' % (
+            desc, ', '.join('obj(%d)' % (10 + i) for i in fired), ro['outcome']),
+            returned(rn) and fired == [i for i in range(4) if any(obj(10 + i) in p for p in pairs)] and ro['outcome'] != 'return'))
+    return out
+
+
+CASES += [
+    {'name': 'wpn_Hedgehog::Update pairs (SIM-117)', 'image': 'sh3sim', 'ova': 0x1000fe20, 'sym': '?Update@wpn_Hedgehog@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-117'], 'entry': 'SIM-117',
+     'follow': [(0x10002120, '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z')], 'pops': {HU_VT + 0x800 + 16 * 26: 8},
+     'off': lambda: [_hh([(obj(10), obj(11))]), _hh([(obj(10), obj(11)), (0, 0), (obj(12), obj(13))])],
+     'trigger': _hh_trigger,
+     'fix_spec': 'trigger: half a pair: the missing charge is skipped, the other fires'},
+]
