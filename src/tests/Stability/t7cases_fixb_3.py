@@ -1984,3 +1984,85 @@ acase('CPageUboatAces::FillList (SH3B-13)', 'sh3exe', 0x00465130, '?FillList@CPa
       'SH3B-13', lambda pair: (_ual_setup(pair), [_ual(0), _ual(3), _ual(39)])[1], _ual_on,
       'Enabled=1: 40 aces do not push the player row past the ace tables', module=MOD,
       follow=[(0x00465060, '?TakeBest@CPageUboatAces@@QAEXPAM0PAH@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageFinal::ResetAlpha (SH3A-06)
+def _direct_calls3(side, va):
+    import capstone
+    b = side.image_bytes[va - side.lo:side.extent(va) - side.lo]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    return [int(i.op_str, 16) for i in md.disasm(b, va) if i.mnemonic == 'call' and i.op_str.startswith('0x')]
+
+
+def name_callees3(pair, ova, sym, skip=()):
+    """1.4b's direct callees of ova get our names, pairwise in first-call order (ours without skip)."""
+    names = {}
+    for n, a in pair.new.by_name.items():
+        names.setdefault(a, n)
+    uniq = lambda xs: [x for i, x in enumerate(xs) if x not in xs[:i]]
+    mine = uniq([a for a in _direct_calls3(pair.new, pair.new.by_name[sym]) if names.get(a) not in skip])
+    theirs = uniq(_direct_calls3(pair.orig, ova))
+    assert len(mine) == len(theirs), (sym, [names.get(a) for a in mine], [hex(a) for a in theirs])
+    for o, n in zip(theirs, mine):
+        if n in names:
+            name_func(pair, o, names[n])
+
+
+# the community-patch hooks of our image (pass-through with the patches off) as silent intrinsics
+PF_HOOKS = {'?SurrenderFinalText@hooks@cp@@YAPBDHPBD@Z': bytes.fromhex('8B442408C3'),
+            '?FinalHeadingText@hooks@cp@@YAPBDPBD@Z': bytes.fromhex('8B442404C3'),
+            '?UTankerDockFound@hooks@cp@@YAXPBD@Z': b'\xc3', '?UTankerDockCheck@hooks@cp@@YAXPBD@Z': b'\xc3',
+            # (and FormatStats, silent: its bool argument goes as a byte, 1.4b's upper bytes are register garbage)
+            '?FormatStats@CPageFinal@@QAEXPADPAVCGameSim@@_N0@Z': b'\xc2\x10\x00'}
+PF_SKIP = tuple(k for k in PF_HOOKS if 'hooks@cp' in k) + ('?StabSLen@@YAIPBD000@Z', '?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z')
+PF_GI = obj(0x200)
+
+
+def _pfa_hooks(on):
+    import emucheck
+    for k, v in PF_HOOKS.items():
+        if on:
+            emucheck.INTRINSICS[k] = v
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _pfa(state, mode=1):
+    """this obj(0): every field -> obj(5) (a generic menu item: vtable obj(1)); g_pGame obj(2): every field -> obj(3)
+    (m_sim; m_barracks ...), obj(3): every field -> PF_GI (m_gameInfo, m_units, m_mission); m_reportState +0x1fea58
+    = state; g_gameMode = mode (1: career); GetString answers obj(9); the callees stubs"""
+    ov = {obj(0): P(obj(1)) + P(obj(5)) * 0x1400, obj(5): P(obj(1)) + bytes(0x200), obj(2): P(obj(3)) * 0x400,
+          obj(3): P(PF_GI) * 0x400, PF_GI + 0x1fea58: P(state), obj(9): b'Ende\0'}
+    ov.update(fake_vtable(obj(1), 40))
+    return (regs(ecx=obj(0)), [0] * 12, ov, {GETSTR: obj(9)},
+            [G_PGAME + (P(obj(2)),), (0x005fd914, '?g_gameMode@@3HA', P(mode))])
+
+
+def _pfa_ids(r):
+    return [c['args'][0] for c in r['calls'] if GETSTR in c['callee']]
+
+
+def _pfa_on(pair, f):
+    try:
+        out = []
+        for st in (0x60, 0x40):
+            ro, r = run2(pair, f, _pfa(st))
+            out.append(('a career end state 0x%x from a damaged save: the title is string 0x239 (1.4b asks for '
+                        'string %s: titles[%d] past the 8-entry table)' % (st, _pfa_ids(ro)[:1], st - 0x4e) if st > 0x4d else
+                        'state 0x40 (below the titles, career): no title, as 1.4b', returned(r) and
+                        (_pfa_ids(r)[:1] == [0x239] if st > 0x4d else _pfa_ids(r)[:1] == _pfa_ids(ro)[:1])))
+        ro, r = run2(pair, f, _pfa(0x10, 0))
+        out.append(('a single mission ending with state 0x10 (below the table): the title is string 0x239 (1.4b asks '
+                    'for string %s: titles[%d])' % (_pfa_ids(ro)[:1], 0x10 - 0x4e),
+                    returned(r) and _pfa_ids(r)[:1] == [0x239]))
+        return out
+    finally:
+        _pfa_hooks(False)
+
+
+acase('CPageFinal::ResetAlpha (SH3A-06)', 'sh3exe', 0x00455f60, '?ResetAlpha@CPageFinal@@UAEXXZ', 'void', 'SH3A-06',
+      lambda pair: (name_callees3(pair, 0x00455f60, '?ResetAlpha@CPageFinal@@UAEXXZ', PF_SKIP), _pfa_hooks(True),
+                    [_pfa(0x4e), _pfa(0x52), _pfa(0x55)])[2], _pfa_on,
+      'Enabled=1: an end state past the title table gets the generic title', module=MOD)
