@@ -414,3 +414,54 @@ acase('CMenuTextImg::CountPages (SH3A-01)', 'sh3exe', 0x004496a0, '?CountPages@C
              _ctp_pages(1))])(pair, f),
       'Enabled=1: page counting ends for tall or invalid messages', pops={obj(1) + 0x820: 4, obj(2) + 0x820: 4},
       module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapLabelPoint ctor (UI-23)
+from t7cases_fixb import SPRINTF, SPRINTF_PLAIN  # noqa: E402
+
+
+def _mlp_setup(pair, silent=True):
+    """sprintf runs as SPRINTF_PLAIN (the format copied, '%%' -> '%') on both sides; silent for the normal inputs
+    (1.4b prints into m_label, ours into a stack buffer then copies: the same label)"""
+    import emucheck
+    name_func(pair, 0x004ab2b0, '??0CMapPoint@@QAE@PAPAUsAutoList@@NNM@Z')
+    name_func(pair, 0x004ca800, '?GetString@CMenuStrings@@UAEPADH@Z')
+    name_func(pair, 0x005296c4, '??_7CMapLabelPoint@@6B@')
+    emucheck.INTRINSICS[SPRINTF] = SPRINTF_PLAIN
+    if silent:
+        emucheck.SILENT.add(SPRINTF)
+    else:
+        emucheck.SILENT.discard(SPRINTF)
+
+
+def _mlp(fmt):
+    """this obj(0) (m_label +0x14, 0x14 bytes; obj(0) + 0x28 on: a guard); the menu string obj(5)"""
+    return (regs(ecx=obj(0)), [obj(1)] + list(struct.unpack('<4I', struct.pack('<dd', 10.0, 20.0))) + [f32_(1.0)] +
+            [0] * 6, {obj(0): bytes(0x40), obj(5): fmt + b'\0'},
+            {'?GetString@CMenuStrings@@UAEPADH@Z': obj(5)}, [(0x00554530, '?g_mapToolCount@@3HA', P(4))])
+
+
+def _mlp_trigger(pair, f):
+    import emucheck
+    _mlp_setup(pair, False)
+    out = []
+    try:
+        for desc, fmt, want in (('a label format of 40 characters: the label cut to 19 + NUL inside m_label',
+                                 b'Navigation mark number %d of the map', b'Navigation mark num\0'),
+                                ('a format with "%s %s" (a bad translation): printed as plain text, no sprintf',
+                                 b'%s%s', None)):
+            ro, r = run2(pair, f, _mlp(fmt))
+            lab = written(r, obj(0) + 0x14, 0x14)
+            out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), returned(r) and no_obj_writes(r, obj(0) + 0x28,
+                        obj(0) + 0x40) and (lab == want if want else not calls_to(r, 'sprintf'))))
+    finally:
+        emucheck.INTRINSICS.pop(SPRINTF, None)
+        emucheck.SILENT.discard(SPRINTF)
+    return out
+
+
+acase('CMapLabelPoint::CMapLabelPoint (UI-23)', 'sh3exe', 0x004ac6d0,
+      '??0CMapLabelPoint@@QAE@PAPAUsAutoList@@NNM@Z', 'ptr', 'UI-23',
+      lambda pair: (_mlp_setup(pair), [_mlp(b'Mark %d'), _mlp(b''), _mlp(b'x' * 19)])[1], _mlp_trigger,
+      'Enabled=1: the map label (20 bytes) is printed through a checked format and cut to fit', module=MOD,
+      follow=[(None, '?StabFmtNeed@@YAIPBD0I@Z')], own_reads=[(0x0049451c, 0x00494570)])     # (its switch table)
