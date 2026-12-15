@@ -1,0 +1,225 @@
+r"""t7cases_fixa_col.py: emulator cases (run_t7_fixa.py) of fix_a's COL entries (SH3Collisions, SH3Controllers, EnvSim
+effects, Particles, property, anim, EffectManagers): category A, run_t7.py's shape (off = 1.4b with Enabled=0, Enabled=1
+on normal inputs = 1.4b, the trigger input of the FIX_STATUS row: no fault and the documented fallback).
+
+Objects are faked with obj(n) overlays (offsets from our headers, named in each helper); the calls that fetch other
+objects are stubbed (emucheck.RET_OF) or point into fake vtables (t7cases.fake_vtable / slot)."""
+import struct
+
+from t7emu import obj, fbytes, ibytes, wint, wfloat, written
+from t7cases import P, regs, returned, st0, f32_, fake_vtable, slot, a_normal
+from t7cases_fixa import args, with_rets, no_writes, NOARGS
+
+
+def trig(items):
+    """[(description, regs, args, overlays, check(ours, 1.4b)[, rets[, data]])]: a_trigger with stub return values
+    (emucheck.RET_OF) and image data (pair.data) per item."""
+    def run(pair, f):
+        import emucheck
+        out = []
+        for it in items(pair) if callable(items) else items:
+            desc, rg, a, ov, check = it[:5]
+            rets = it[5] if len(it) > 5 else {}
+            pair.data = it[6] if len(it) > 6 else ()
+            emucheck.RET_OF.update(rets)
+            try:
+                ro = pair.run_orig(f, rg, a, ov)
+                rn = pair.run_new(f, rg, a, ov, (), True)
+            finally:
+                for n in rets:
+                    emucheck.RET_OF.pop(n, None)
+                pair.data = ()
+            out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), bool(check(rn, ro))))
+        return out
+    return run
+
+
+def faults(r):
+    return r['outcome'] != 'return'
+
+
+def wrote_any(r, lo, hi):
+    return any(lo <= a < hi for a in r['writes'])
+
+
+# =========================================================================== SH3Controllers: BirdCtrl
+MSG_ORIGIN_SHIFT = 0x4A342CBD
+
+
+def _bird_msg(birds=True):
+    """BirdCtrl::Message(MSG_ORIGIN_SHIFT, 0, d): m_pBirdObj[10] +0x4A0, m_Goal +0x4C8, m_Home +0x52C; sObject local.t."""
+    this = obj(0)
+    ov = {this + 0x4a0: b''.join(P(obj(2 + i) if birds else 0) for i in range(10)),
+          obj(1): fbytes(1.5, -2.0, 0.25)}
+    return regs(ecx=this), args(MSG_ORIGIN_SHIFT, 0, obj(1)), ov
+
+
+CASES = [
+    {'name': 'BirdCtrl::Message', 'image': 'sh3controllers', 'ova': 0x100013a0, 'sym': '?Message@BirdCtrl@@UAEHHII@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['COL-51'], 'entry': 'COL-51',
+     'off': lambda: [_bird_msg(), (regs(ecx=obj(0)), args(5, 0, 0), {})],
+     'trigger': trig([('no Pescarus model (every bird NULL): the origin shift moves home and goal, no fault',
+                       *_bird_msg(False), lambda rn, ro: returned(rn) and wrote_any(rn, obj(0) + 0x4c8, obj(0) + 0x4d4)
+                       and wrote_any(rn, obj(0) + 0x52c, obj(0) + 0x538))]),
+     'partial': 'Message (the copy constructor / SyncPositions zeroing of m_pBirdObj is COL-52)',
+     'fix_spec': 'trigger: MSG_ORIGIN_SHIFT with NULL birds shifts m_Home / m_Goal only'},
+]
+
+
+def called(r, part):
+    return any(any(part in n for n in c['callee']) for c in r['calls'])
+
+
+def vcalled(r, vt):
+    """a call through the fake vtable at vt (fake_vtable)"""
+    return any(any(n.startswith('indirect:') and vt + 0x800 <= int(n[9:], 16) < vt + 0x1000 for n in c['callee'])
+               for c in r['calls'])
+
+
+def call_args(r, part):
+    return [c['args'] for c in r['calls'] if any(part in n for n in c['callee'])]
+
+
+# =========================================================================== SH3Controllers: FadeObject
+def _fade(time, left, started, deleteme=1, parent=True):
+    """FadeObject: target +0x2C (sObject: parent +0x2C, _unk_0xae +0xAE), m_fTime +0x40, m_bDeleteMe +0x44,
+    m_fLeft +0x48, m_bStarted +0x4C."""
+    this, o = obj(0), obj(1)
+    ov = {this + 0x2c: P(o), this + 0x40: fbytes(time) + bytes([deleteme, 0, 0, 0]) + fbytes(left) +
+          bytes([started, 0, 0, 0]), o + 0x2c: P(obj(2) if parent else 0), o + 0xac: bytes(4), o: P(obj(5)),
+          obj(2): P(obj(6))}
+    ov.update(fake_vtable(obj(5)))
+    ov.update(fake_vtable(obj(6)))
+    return regs(ecx=this), args(f32_(0.25)), ov
+
+
+FADE_OK = [(0.5, 0.0, 0), (0.5, 0.4, 1), (0.5, 0.1, 1), (0.5, 0.1, 1, 0), (0.5, 0.2, 1, 1, False)]
+
+
+def _fade_before(time, left):
+    this, o = obj(0), obj(1)
+    ov = {this + 0x2c: P(o), this + 0x40: fbytes(time) + bytes(4) + fbytes(left), o + 0xb1: bytes([1])}
+    return regs(ecx=this), args(obj(3), obj(4), 1), ov
+
+
+CASES += [
+    {'name': 'FadeObject::Action', 'image': 'sh3controllers', 'ova': 0x10007470, 'sym': '?Action@FadeObject@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-90', 'COL-76'], 'entry': 'COL-90',
+     'off': lambda: [_fade(*s) for s in FADE_OK],
+     'trigger': trig([
+         ('Time 0 (not started): the fade ends at once, the object is removed from its parent (1.4b: never ends)',
+          *_fade(0.0, -1.0, 0), lambda rn, ro: returned(rn) and vcalled(rn, obj(6)) and not vcalled(ro, obj(6))),
+         ('a parentless object at the end of its fade: the deferred delete flags 0x18, no DeleteMe inside its own '
+          'controller loop', *_fade(0.5, 0.1, 1, 1, False),
+          lambda rn, ro: returned(rn) and (written(rn, obj(1) + 0xae, 1) or b'\0')[0] & 0x18 == 0x18 and
+          not vcalled(rn, obj(5)) and vcalled(ro, obj(5)))]),
+     'normal': lambda: [_fade(*s) for s in FADE_OK if not (len(s) > 4 and not s[4])],
+     'fix_spec': 'trigger: Time 0 ends the fade at once (COL-90); a parentless object gets the deferred delete flags '
+                 'instead of DeleteMe (COL-76)'},
+    {'name': 'FadeObject::BeforeRender', 'image': 'sh3controllers', 'ova': 0x100074f0,
+     'sym': '?BeforeRender@FadeObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['COL-90'], 'entry': 'COL-90', 'off': lambda: [_fade_before(0.5, 0.25), _fade_before(2.0, 1.5)],
+     'trigger': trig([('Time 0: the transparency factor 0 (1.4b: 0/0 = NaN)', *_fade_before(0.0, 0.0),
+                       lambda rn, ro: returned(rn) and
+                       call_args(rn, 'SetGlobalTransparencyFactor')[:1] == [[0] + call_args(rn, 'SetGlobalTransparencyFactor')[0][1:]])]),
+     'fix_spec': 'trigger: Time 0 gives the factor 0, not 0/0'},
+]
+
+
+# =========================================================================== SH3Controllers: WaterInteraction
+def _water(parent=True, clone=True, lasty=1.0, worldy=-2.0, create=True, deleteme=0, anc9=True):
+    """WaterInteraction::Action: target +0x2C (sObject obj(1): parent +0x2C, local +0x38 (t +0x24, flag +0x30),
+    world +0x6C, renderControllers +0xA0); m_pCreateObject +0x40 (obj(3): fake vtable obj(4), Clone answers obj(5) or 0),
+    m_fLastY +0x44, m_fDepth +0x48, m_bStopAllParticles +0x4C, m_bWorldLink +0x4D, m_bDeleteMe +0x4E.
+    The parent obj(2) (fake vtable obj(6): IsKindOf answers anc9); the clone obj(5) (fake vtable obj(7))."""
+    this, o, par, co, cl = obj(0), obj(1), obj(2), obj(3), obj(5)
+    ov = {this + 0x2c: P(o), this + 0x40: P(co if create else 0) + fbytes(lasty, 0.0) + bytes([0, 1, deleteme, 0]),
+          o + 0x2c: P(par if parent else 0), o + 0x38 + 0x30: bytes([0]), o + 0x6c + 0x24: fbytes(0.0, worldy, 0.0),
+          o + 0xa0: P(0), par: P(obj(6)), par + 0x2c: P(0), par + 0x6c + 0x30: bytes([0]), co: P(obj(4)),
+          cl: P(obj(7)), cl + 0x2c: P(par)}
+    for v in (4, 6, 7):
+        ov.update(fake_vtable(obj(v)))
+    rets = {slot(obj(4), i): (cl if clone else 0) for i in range(24)}
+    rets.update({slot(obj(6), i): (1 if anc9 else 0) for i in range(24)})
+    rets.update({slot(obj(7), i): 0 for i in range(24)})
+    return regs(ecx=this), args(f32_(0.1)), ov, rets
+
+
+WATER_OK = [dict(), dict(lasty=-1.0), dict(worldy=3.0), dict(create=False, deleteme=1), dict(deleteme=1)]
+
+
+def _water_cases():
+    return [_water(**k) for k in WATER_OK]
+
+
+# =========================================================================== SH3Controllers: ShellCounter
+def _shell(root=True, unit=0, report=0, running=1, link=True, target=0x4321, player=0x777):
+    """ShellCounter::Action: m_pRoot +0x40 (CGameSim obj(1): m_player +0x7F8, m_gameInfo +0x83C -> CGameInfo whose
+    m_reportState +0x1FEA58 is obj(9)), m_pUnit +0x44, m_nUnitId +0x48; target +0x2C. HFindByID (a stub) answers the
+    CSimAmmo obj(5) (running +0x3C, m_Link.m_pTarget +0x84; fake vtable obj(6): IsKindOf 0) for the shell and, for
+    the firing unit's commander, obj(5) again (m_pE8 +0xE8 = 0: no point)."""
+    this, rt, gi, ctl, u = obj(0), obj(1), obj(9) - 0x1fea58, obj(5), obj(7)
+    ov = {this: P(obj(8)), this + 0x2c: P(obj(4)), this + 0x40: P(rt if root else 0) + P(unit) + P(0),
+          rt + 0x7f8: P(player), rt + 0x83c: P(gi), obj(9): P(report),
+          ctl: P(obj(6)), ctl + 0x3c: bytes([running, 0, 0, 0]), ctl + 0x84: P(u if link else 0), ctl + 0xe8: P(0),
+          u + 0x2c: P(target)}
+    ov.update(fake_vtable(obj(6)))
+    ov.update(fake_vtable(obj(8)))
+    rets = {slot(obj(6), i): 0 for i in range(24)}
+    rets.update({slot(obj(8), i): 0 for i in range(24)})
+    rets['imp:kernel.dll!?HFindByID@sObject@@QAEPAUsRuntimeInstance@@IIEH@Z'] = ctl
+    return regs(ecx=this), args(f32_(0.1)), ov, rets
+
+
+SHELL_OK = [dict(root=False), dict(unit=0x1234), dict(report=0x4e), dict(running=0), dict(link=False)]
+
+
+# =========================================================================== SH3Controllers: MeshAnimation
+def _mesh(shared, src=True, faces=True, verts=True, normals=True, drawlist=True):
+    """MeshAnimation::Action: target +0x2C (sObject obj(1): geometry +0x28 -> sGeometry obj(2): numVertices +0x28,
+    numFaces +0x2C, vertices +0x38, normals +0x3C, faces +0x44, source +0x98, drawList +0xA0, sharedFlags +0xA6;
+    the source obj(3))."""
+    this, o, g, s = obj(0), obj(1), obj(2), obj(3)
+    ov = {this + 0x2c: P(o), o + 0x28: P(g), g + 0x28: P(3) + P(1), g + 0x98: P(s if src else 0),
+          g + 0xa0: P(obj(6) if drawlist else 0), g + 0xa6: bytes([shared]), g + 0x24: P(0), o + 0xb0: bytes([0]),
+          s + 0x38: P(obj(4) if verts else 0) + P(obj(5) if normals else 0), s + 0x44: P(obj(7) if faces else 0)}
+    return regs(ecx=this), args(f32_(0.1)), ov
+
+
+CASES += [
+    {'name': 'WaterInteraction::Action', 'image': 'sh3controllers', 'ova': 0x10012ef0,
+     'sym': '?Action@WaterInteraction@@UAEXM@Z', 'ret': 'void', 'switches': [], 'fixes': ['COL-77'], 'entry': 'COL-77',
+     'pops': {obj(6) + 0x800 + 16 * i: 4 for i in range(24)},     # (IsKindOf(id): thiscall, ret 4)
+     'off': _water_cases,
+     'trigger': trig([
+         ('a parentless object: returns (1.4b reads parent->world)', *_water(parent=False)[:3],
+          lambda rn, ro: returned(rn) and not rn['calls'], _water(parent=False)[3]),
+         ('Clone() returns NULL at a crossing: no clone work, no fault', *_water(clone=False)[:3],
+          lambda rn, ro: returned(rn), _water(clone=False)[3]),
+         ('no kind-9 ancestor (WorldLink walks to the root): the clone goes under the object\'s own parent',
+          *_water(anc9=False)[:3], lambda rn, ro: returned(rn) and call_args(rn, 'ChangeParent')[0][0] == obj(2) and call_args(ro, 'ChangeParent')[0][0] == 0,
+          _water(anc9=False)[3])]),
+     'fix_spec': 'trigger: a parentless object returns; a NULL clone is skipped; without a kind-9 ancestor the clone '
+                 'is parented to the object\'s parent'},
+    {'name': 'ShellCounter::Action', 'image': 'sh3controllers', 'ova': 0x10010320, 'sym': '?Action@ShellCounter@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-92'], 'entry': 'COL-92',
+     'pops': {obj(6) + 0x800 + 16 * i: 4 for i in range(24)},     # (IsKindOf(id))
+     'off': lambda: [_shell(**k) for k in SHELL_OK],
+     'trigger': trig([('a shell of another unit (not counted): m_nUnitId 0, so the destructor does not decrement '
+                       '(1.4b keeps the unit id)', *_shell()[:3],
+                       lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x48) == 0 and wint(ro, obj(0) + 0x48) == 0x4321,
+                       _shell()[3])]),
+     'note': 'normal inputs: the paths that return before the count; a shell of a non-player unit takes the fix by '
+             'design (m_nUnitId 0 instead of the unit id)',
+     'fix_spec': 'trigger: an uncounted shell leaves m_nUnitId 0'},
+    {'name': 'MeshAnimation::Action', 'image': 'sh3controllers', 'ova': 0x1000b480, 'sym': '?Action@MeshAnimation@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-73'], 'entry': 'COL-73',
+     'off': a_normal([_mesh(1), (regs(ecx=obj(0)), args(f32_(0.1)), {obj(0) + 0x2c: P(obj(1)), obj(1) + 0x28: P(0)})]),
+     'trigger': trig([('a clone whose source has no %s: returns before the private copy (1.4b memcpy from NULL)' % w,
+                       *_mesh(0, **{k: False}), lambda rn, ro: returned(rn) and no_writes(rn, obj(2), obj(2) + 0x100))
+                      for w, k in (('faces', 'faces'), ('vertices', 'verts'), ('normals', 'normals'))] +
+                     [('a clone without a source: returns', *_mesh(0, src=False),
+                       lambda rn, ro: returned(rn) and no_writes(rn, obj(2), obj(2) + 0x100))]),
+     'partial': 'Action\'s guard (ComputeNormals\' normals / faces / faceIndices test not run)',
+     'fix_spec': 'trigger: a clone whose source lacks faces / vertices / normals returns'},
+]
