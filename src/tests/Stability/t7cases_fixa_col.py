@@ -1678,3 +1678,89 @@ CASES += [
      'off': _zprops_off, 'trigger': _zprops_trig,
      'fix_spec': 'trigger: a negative Default is 0'},
 ]
+
+
+# =========================================================================== SH3Collisions: COL-01
+def _applydmg(ammo, hit):
+    """ColisionableObject::ApplyDamage(ammo, expl obj(5), hit, false): this obj(0); ammo obj(4) (vtable obj(6))."""
+    ov = fake_vtable(obj(6))
+    ov[obj(4)] = P(obj(6))
+    return regs(ecx=obj(0)), args(ammo, obj(5), hit, 0), ov
+
+
+def _findnear(owner):
+    """CZonesCtrl::FindNearest(p obj(1), 0.5, &dist obj(2), &index obj(2) + 4, flags 0 (no hierarchy), obj 0): this obj(0) (vtable obj(6),
+    GetZoneCount [11] 0; m_nOwner +0x30 owner)."""
+    ov = fake_vtable(obj(6))
+    ov.update({obj(0): P(obj(6)), obj(0) + 0x30: P(owner), obj(1): fbytes(1, 2, 3)})
+    return regs(ecx=obj(0)), args(obj(1), f32_(0.5), obj(2), obj(2) + 4, 0, 0), ov, {slot(obj(6), 11): 0}
+
+
+VIT = 'VectorInverseTransform'
+
+CASES += [
+    {'name': 'ColisionableObject::ApplyDamage', 'image': 'sh3collisions', 'ova': 0x10003d60,
+     'sym': '?ApplyDamage@ColisionableObject@@QAEHPAUsRuntimeInstance@@0PAUSRayHit@@_N@Z', 'ret': 'int', 'switches': [],
+     'fixes': ['COL-01'], 'entry': 'COL-01', 'off': a_normal([_applydmg(obj(4), 0), _applydmg(0, 0)]),
+     'trigger': trig([('no AmmoDamageInfo (a shooter gone): 0 (1.4b calls ammo->Randomize() through NULL)',
+                       *_applydmg(0, obj(7)), lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and faults(ro))]),
+     'partial': 'the damage path with a hit (zones, listeners, the network message) is not run',
+     'fix_spec': 'trigger: no ammo returns 0'},
+    {'name': 'CZonesCtrl::FindNearest', 'image': 'sh3collisions', 'ova': 0x1000ff30,
+     'sym': '?FindNearest@CZonesCtrl@@QAEPAV1@PAMM0PAHIPAUsObject@@@Z', 'ret': 'ptr', 'switches': [],
+     'fixes': ['COL-01'], 'entry': 'COL-01', 'pops': {obj(6) + 0x800 + 16 * 11: 0},
+     'off': lambda: [_findnear(obj(3))],
+     'trigger': trig([_it('zones not placed yet (m_nOwner 0): NULL at once (1.4b transforms the point by NULL->world, '
+                          'the address 0x6C)', _findnear(0),
+                          lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not called(rn, VIT) and
+                          any(VIT in n and c['args'][1:2] == [0x6c] for c in ro['calls'] for n in c['callee']))]),
+     'fix_spec': 'trigger: no owner returns NULL'},
+]
+
+
+def _colmsg(zones=True, body=True, shooter=True, flags=0):
+    """ColisionableObject::HandleMessage(sender obj(20)) on its message interface (this = obj(0) + 0x48): m_bStarted
+    this+0x13C 1, target this-0x1C obj(1), m_pBody this+0x80 obj(4) (vtable obj(6): Get44988 [19] -> the shooter
+    obj(7) (target +0x2C obj(8), subObjects +0x20; FindByID: obj(9)) or NULL), m_pZones this+0x88 obj(3) or NULL
+    (FindNearest: a stub, NULL); the sender: vtable obj(21) (GetObjectType [1] 0x50, a CAmmoDamageMessage), shooter
+    +0x28 5, seed +0x2C, flags +0x30, position +0x34, attacker +0x40.  ApplyDamage / TransformPoint: stubs."""
+    t = obj(0) + 0x48
+    ov = fake_vtable(obj(6))
+    ov.update(fake_vtable(obj(21)))
+    ov.update({t + 0x13c: bytes([1, 0, 0, 0]), t - 0x1c: P(obj(1)), t + 0x80: P(obj(4) if body else 0),
+               t + 0x88: P(obj(3) if zones else 0), obj(4): P(obj(6)), obj(7) + 0x2c: P(obj(8)), obj(8) + 0x20: P(obj(10)),
+               obj(20): P(obj(21)), obj(20) + 0x28: P(5) + P(1234) + P(flags) + fbytes(1, 2, 3) + P(7)})
+    rets = {slot(obj(21), 1): 0x50, slot(obj(6), 19): obj(7) if shooter else 0, FINDBYID: obj(9)}
+    return regs(ecx=t), args(obj(20)), ov, rets
+
+
+def _colmsg_off(pair):
+    _map_range(pair, 0x10020330, 0x10021398, 0x60)     # (s_NetHit, a function static)
+    return [_colmsg(), _colmsg(flags=2), _colmsg(zones=True, shooter=True, flags=3)]
+
+
+APPLYDMG = '?ApplyDamage@ColisionableObject@@QAEHPAUsRuntimeInstance@@0PAUSRayHit@@_N@Z'
+
+
+def _colmsg_trig(pair, f):
+    _colmsg_off(pair)
+    ad = lambda r: [c['args'] for c in r['calls'] if APPLYDMG in c['callee']]
+    return trig([
+        _it('a ship without zones (m_pZones NULL): the no-zone path, no FindNearest (1.4b calls it on NULL)',
+            _colmsg(zones=False), lambda rn, ro: returned(rn) and not called(rn, 'FindNearest') and called(ro, 'FindNearest')),
+        _it('no hydro controller (m_pBody NULL): true, no shooter lookup (1.4b calls through NULL)', _colmsg(body=False),
+            lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 1 and not ad(rn) and faults(ro)),
+        _it('the shooter gone here: replayed with g_DefaultAmmoInfo (1.4b passes ammo NULL to ApplyDamage)',
+            _colmsg(shooter=False),
+            lambda rn, ro: returned(rn) and ad(rn) and ad(rn)[0][0] == 0x10021340 and ad(ro) and ad(ro)[0][0] == 0),
+    ])(pair, f)
+
+
+CASES += [
+    {'name': 'ColisionableObject::HandleMessage', 'image': 'sh3collisions', 'ova': 0x100041e0,
+     'sym': '?HandleMessage@ColisionableObject@@UAE_NPAVIBaseObject@MsgNet@@@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['COL-01'], 'entry': 'COL-01', 'pops': {obj(21) + 0x800 + 16: 0, obj(6) + 0x800 + 16 * 19: 4},
+     'off': _colmsg_off, 'trigger': _colmsg_trig,
+     'partial': 'the message types other than 0x50 (ammo damage) are not run',
+     'fix_spec': 'trigger: no zones / no body / no shooter'},
+]
