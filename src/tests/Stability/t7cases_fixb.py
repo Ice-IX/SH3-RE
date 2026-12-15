@@ -1338,3 +1338,228 @@ CASES.append({'name': 'CPageInterior::OnClose', 'image': 'sh3exe', 'ova': 0x0047
               'own_reads': [(obj(0) + 0x108, obj(0) + 0x114)],    # (our clears that store the member's own 0)
               'fix_spec': 'trigger: OnClose clears the screen pointers (a page without a screen, the only input where the '
                           'unconditional clears store nothing new, is the normal input)'})
+
+
+# --------------------------------------------------------------------------- helpers for the per-entry cases below
+def run2(pair, f, inp, switches=()):
+    """(1.4b run, our run with Enabled=1 [+ switches]) of one input (regs, args, ov[, rets[, data]])."""
+    import emucheck
+    rg, args, ov = inp[:3]
+    rets = inp[3] if len(inp) > 3 else {}
+    emucheck.RET_OF.update(rets)
+    pair.data = inp[4] if len(inp) > 4 else ()
+    try:
+        return pair.run_orig(f, rg, args, ov), pair.run_new(f, rg, args, ov, list(switches), True)
+    finally:
+        pair.data = ()
+        for n in rets:
+            emucheck.RET_OF.pop(n, None)
+
+
+def trig(items):
+    """items: [(description, input, check(ours, original) -> bool)]."""
+    def run(pair, f):
+        out = []
+        for desc, inp, check in items:
+            ro, rn = run2(pair, f, inp() if callable(inp) else inp)
+            out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), bool(check(rn, ro))))
+        return out
+    return run
+
+
+def acase(name, image, ova, sym, ret, fix, normal, trigger, spec, **kw):
+    c = {'name': name, 'image': image, 'ova': ova, 'sym': sym, 'ret': ret, 'switches': [], 'fixes': [fix] if
+         isinstance(fix, str) else list(fix), 'entry': fix if isinstance(fix, str) else fix[0], 'off': normal,
+         'normal': normal, 'trigger': trigger, 'fix_spec': spec}
+    c.update(kw)
+    CASES.append(c)
+
+
+def no_obj_writes(r, lo, hi):
+    return not any(lo <= a < hi for a in r['writes'])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGunSight::Select (UI-41)
+def _gs(ammo, cur, count=4, stores=(5, 5, 5, 5, 5, 5, 5, 5)):
+    """this: m_count +0, m_items +4 (obj(1): count item pointers obj(2+i)); gun obj(10): vtable obj(11) (SelectAmmo
+    slot 35, a stub: the type stays), the stores +0x13c + 8 i, m_nAmmoType +0x1a0."""
+    ov = {obj(0): P(count) + P(obj(1)), obj(1): b''.join(P(obj(2 + i)) for i in range(count)),
+          obj(10): P(obj(11)), obj(10) + 0x13c: b''.join(P(s) + P(0) for s in stores), obj(10) + 0x1a0: P(cur & M)}
+    for i in range(count):
+        ov[obj(2 + i) + 0x100] = P(9)
+    ov.update(fake_vtable(obj(11), 40))
+    return regs(ecx=obj(0)), [obj(10), ammo & M] + [0] * 10, ov
+
+
+GS_NORMAL = [(0, 0), (2, 2), (3, 3), (-1, 1), (1, 1, 4, (5, 0, 5, 5)), (4, 0), (0, 0, 4, (0, 5, 5, 5))]
+acase('CGunSight::Select', 'sh3exe', 0x004aee10, '?Select@CGunSight@@QAE_NPAXH@Z', 'bool', 'UI-41',
+      lambda: [_gs(*s) for s in GS_NORMAL],
+      trig([('ammo -1 and the gun has no current ammo (-1): false, no button written', _gs(-1, -1),
+             lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 0 and not r['writes']),
+            ('a gun whose current type (6) has no button (4 buttons): no store past m_items', _gs(2, 6, 4, (5,) * 8),
+             lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1 and
+             no_obj_writes(r, obj(1) + 16, obj(1) + 0x1000) and not any(a < obj(1) for a in r['writes']))]),
+      'trigger: no current ammo returns false; the selected-button store only for a type below m_count',
+      pops={obj(11) + 0x800 + 16 * 35: 4})     # (SelectAmmo: thiscall, one argument)
+
+
+# --------------------------------------------------------------------------- sh3.exe: FillHeadPool (A3-G1-18)
+def _heads(counts):
+    """FillHeadPool(SHeadSet t (0x7fb4 bytes by value: m_nNations +0, m_nHeadTga[] +4), SHeadPool* pool (obj(0):
+    m_nation[] +0, m_head[] +0x1e4, m_n +0x3c8; 0x3cc bytes))."""
+    t = [len(counts)] + list(counts)
+    args = t + [0] * (0x7fb4 // 4 - len(t)) + [obj(0)]
+    return regs(), args, {obj(0): bytes(0x1000)}
+
+
+HEADS_NORMAL = [(10, 20), (60, 61), (1,), (0, 5, 7), (121,)]
+acase('FillHeadPool', 'sh3exe', 0x00412ae0, '?FillHeadPool@@YAXUSHeadSet@@PAUSHeadPool@@@Z', 'void', 'A3-G1-18',
+      lambda: [_heads(s) for s in HEADS_NORMAL],
+      trig([('two nations of 100 heads: the pool stops at 121 pairs, nothing written past it (0x3cc bytes)',
+             _heads((100, 100)), lambda r, o: returned(r) and wint(r, obj(0) + 0x3c8) == 121 and
+             no_obj_writes(r, obj(0) + 0x3cc, obj(0) + 0x1000))]),
+      'trigger: a head set of more than 121 pairs fills 121 and returns')
+
+
+# --------------------------------------------------------------------------- sh3.exe: LastUnit (GA-08)
+def _last(mode, types, n1=2):
+    """LastUnit(mode, side obj(0): m_rosters[0] data +0x14 / size +0x18, [1] +0x24 / +0x28; rosters obj(2+i): type
+    +0xc, platform +0x1c = obj(0x20+i)), desc at obj(1)."""
+    ov = {obj(0) + 0x14: P(obj(0x10)) + P(len(types)), obj(0) + 0x24: P(obj(0x11)) + P(n1),
+          obj(0x10): b''.join(P(obj(2 + i)) for i in range(len(types))),
+          obj(0x11): b''.join(P(obj(0x18 + i)) for i in range(n1)), obj(1): P(0x77)}
+    for i, t in enumerate(types):
+        ov[obj(2 + i) + 0xc] = P(t & M)
+        ov[obj(2 + i) + 0x1c] = P(obj(0x20 + i))
+    for i in range(n1):
+        ov[obj(0x18 + i) + 0x1c] = P(obj(0x30 + i))
+    ov[obj(0x10) - 4] = P(obj(0x3f))        # (the word before the table: what 1.4b's m_items[-1] reads)
+    ov[obj(0x3f) + 0x1c] = P(0x5a5a5a5a)
+    return regs(), [mode, obj(0), obj(1)] + [0] * 9, ov
+
+
+LAST_NORMAL = [(0, (1, 5, 13, 50)), (0, (0,)), (0, (3, 4)), (0, ()), (2, (1,)), (2, (1,), 0), (4, (1,)), (7, (1,))]
+acase('LastUnit', 'sh3exe', 0x0047a2e0, '?LastUnit@@YAHHPAVCCountry@@PAPAVCPlatform@@@Z', 'int', 'GA-08',
+      lambda: [_last(*s) for s in LAST_NORMAL],
+      trig([('mode 0, entry 0 not a warship (type 50): -1, *desc stays 0 (no m_items[-1])', _last(0, (50, 3)),
+             lambda r, o: returned(r) and r['regs']['eax'] == M and wint(r, obj(1)) == 0)]),
+      'trigger: mode 0 with no warship first returns -1')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageAttackMap::UpdateTubeNames (SH3A-27)
+SUBWEAPON = (0x005546c4, '?g_pSubWeapon@@3PAUCSubTargeting@@A')
+
+
+def _tubes(n, tdc=True):
+    """g_pSubWeapon obj(1) -> m_pTDC (+0) obj(2); GetTubeCount answers n, GetTorpedo 0 (the "-" row); sprintf is
+    a stub: the calls and their row pointers (page +0x150 + 0x40 i) are compared."""
+    return (regs(ecx=obj(0)), [0] * 12, {obj(1): P(obj(2) if tdc else 0)},
+            {'?GetTubeCount@CTDC@@QAEHXZ': n & M, '?GetTorpedo@CTDC@@QAEPAVamun_Torpedo@@H@Z': 0,
+             '?GetTorpedo@CTDC@@QAEPAVCTorpedo@@H@Z': 0},       # (1.4b's report name)
+            [SUBWEAPON + (P(obj(1)),)])
+
+
+def _ncalls(r, s):
+    return sum(1 for c in r['calls'] if any(s in x for x in c['callee']))
+
+
+acase('CPageAttackMap::UpdateTubeNames', 'sh3exe', 0x00474550, '?UpdateTubeNames@CPageAttackMap@@QAEXXZ', 'void',
+      'SH3A-27', lambda pair: (name_func(pair, 0x004b6310, '?GetTorpedo@CTDC@@QAEPAVamun_Torpedo@@H@Z'),
+                               [_tubes(n) for n in (1, 4, 6)])[1],   # (0 tubes: our sprintf IAT load is hoisted: codegen)
+      trig([('a boat with %d tubes: 6 rows named (m_tubeNames has 6), nothing past them' % n, _tubes(n),
+             lambda r, o: returned(r) and _ncalls(r, 'GetTorpedo') == 6) for n in (7, 10)] +
+           [('a negative tube count: no row', _tubes(-3), lambda r, o: returned(r) and _ncalls(r, 'GetTorpedo') == 0)]),
+      'trigger: more than 6 tubes name 6 rows')
+
+
+# --------------------------------------------------------------------------- StateMachineCtl: StateMachineWrapper::Action (MIS-50)
+def _smw(key, cur=1.0, prev=0.0):
+    """this obj(0): +0x44 > 0, the child list +0x24 empty, +0x40 loaded, +0x49 not paused, m_pMachine +0x8c none,
+    m_nDebugKey +0xdc; sInput::Input -> obj(5) (keys +4 + 4 k, prevKeys +0x404 + 4 k: 1.4b's reads); the word
+    past the key table 0xCC."""
+    inp = bytearray(b'\xcc' * 0x1000)
+    for k in range(256):
+        inp[4 + 4 * k:8 + 4 * k] = struct.pack('<f', cur if k == (key & 0xff) else 0.0)
+        inp[0x404 + 4 * k:0x408 + 4 * k] = struct.pack('<f', prev if k == (key & 0xff) else 0.0)
+    ov = {obj(0) + 0x24: P(0), obj(0) + 0x40: b'\x01', obj(0) + 0x44: P(1), obj(0) + 0x49: b'\x00', obj(0) + 0x8c: P(0),
+          obj(0) + 0xdc: P(key & M), obj(0) + 0xe0: b'\x00\x00', obj(5): bytes(inp), obj(6): P(obj(5))}
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [(0x1000603c, '__imp_?Input@sInput@@2PAU1@A', P(obj(6)))]
+
+
+SMW_NORMAL = [(7, 1.0, 0.0), (7, 1.0, 1.0), (7, 0.0, 0.0), (255, 1.0, 0.0), (0, 0.5, 0.0)]
+acase('StateMachineWrapper::Action', 'statemachinectl', 0x10004410, '?Action@StateMachineWrapper@@UAEXM@Z', 'void',
+      'MIS-50', lambda: [_smw(*s) for s in SMW_NORMAL],
+      trig([('debug key %d (outside 0..255): no key read, no toggle' % k, _smw(k),
+             lambda r, o: returned(r) and not r['writes']) for k in (256, 0x7fffffff, -1)]),
+      'trigger: a debug key outside 0..255 is not looked up (StateMachineWrapper part; FakeActionCtl\'s CFakeCond::'
+      'IsActive has the same bound)', follow=[(0x10003ef0, '?ToggleDebug@StateMachineWrapper@@QAEXXZ')],
+)
+
+
+# --------------------------------------------------------------------------- sh3.exe: UpdateMenuTooltip (UI-14)
+def _tip(text):
+    """focus obj(0) = g_MenuTipControl_z5 already (no switch of control); m_label: text +0xec, flags +0xf0 (0: no
+    fade), left +0xf4 = obj(1) (its text object +0x3c with the vtable obj(2): SetText slot 3), right +0xf8 none."""
+    ov = {obj(0) + 0xec: P(obj(3) if text is not None else 0) + P(0) + P(obj(1)) + P(0), obj(1) + 0x3c: P(obj(2)),
+          obj(3): (text or b'') + b'\0'}
+    ov.update(fake_vtable(obj(2)))
+    return (regs(), [struct.unpack('<I', struct.pack('<f', 0.1))[0], obj(0), 0, 0] + [0] * 8, ov, {},
+            [(0x005661a0, '?g_MenuTipControl_z5@@3PAVMenuControl@@A', P(obj(0)))])
+
+
+acase('UpdateMenuTooltip', 'sh3exe', 0x004d6220, '?UpdateMenuTooltip@@YAXMPAVMenuControl@@MM@Z', 'void', 'UI-14',
+      lambda: [_tip(b'Periscope'), _tip(b'')],
+      trig([('a focused control whose tip text is NULL: nothing shown, no read through it',
+             _tip(None), lambda r, o: returned(r) and not r['calls'])]),
+      'trigger: a NULL tip string is skipped', pops={obj(2) + 0x800 + 16 * 3: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPeriscopeView::Refresh / OnClose (UI-33)
+def _peri(recog, state=1):
+    """m_recog +0x1f8 (obj(1), m_state +0x8c, vtable obj(2)), m_editing +0x1c4, m_recogShown +0x1f0; Selection_Set
+    a stub."""
+    ov = {obj(0) + 0x1c4: P(5), obj(0) + 0x1f0: b'\x07', obj(0) + 0x1f8: P(obj(1) if recog else 0),
+          obj(1): P(obj(2)), obj(1) + 0x8c: P(state)}
+    ov.update(fake_vtable(obj(2), 32))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+PERI_SPEC = ('trigger: a periscope page without the recognition item (m_recog NULL) %s; the six other UI-33 functions '
+             '(OnOpen, ResetAlpha, CanRaise, CanZoomOut, CPeriscopeKeys::Draw, Action) have the same NULL tests of '
+             'menu items and are not run')
+acase('CPeriscopeView::Refresh', 'sh3exe', 0x004b05f0, '?Refresh@CPeriscopeView@@QAEXXZ', 'void', 'UI-33',
+      lambda: [_peri(1, 1), _peri(1, 0)],
+      trig([('no recognition item: m_editing = 0, nothing read through it', _peri(0),
+             lambda r, o: returned(r) and wint(r, obj(0) + 0x1c4) == 0)]),
+      PERI_SPEC % 'returns with m_editing = 0 from Refresh', partial='Refresh and OnClose of the 8 UI-33 functions')
+acase('CPeriscopeView::OnClose', 'sh3exe', 0x004b0790, '?OnClose@CPeriscopeView@@QAEXXZ', 'void', 'UI-33',
+      lambda: [_peri(1)],
+      trig([('no recognition item: OnClose does nothing', _peri(0), lambda r, o: returned(r) and not r['calls'])]),
+      PERI_SPEC % 'is a no-op in OnClose', partial='Refresh and OnClose of the 8 UI-33 functions')
+
+
+# --------------------------------------------------------------------------- StateMachineCtl: CFakeAction::Execute (MIS-50, CFakeCond::IsActive)
+def _fake(conds, args=0):
+    """action obj(0): m_pConds +0xc -> conditions obj(1+i) (next +4, m_nKey +0xc, m_szParam +0x10, m_nEventType +0x50);
+    sInput::Input -> obj(9), every key 1.0 at +4 and 0.0 at +0x404 except as given; args NULL (always matches)."""
+    inp = bytearray(b'\xcc' * 0x1000)
+    for k in range(256):
+        inp[4 + 4 * k:8 + 4 * k] = struct.pack('<f', 1.0)
+        inp[0x404 + 4 * k:0x408 + 4 * k] = struct.pack('<f', 1.0 if k == 9 else 0.0)
+    ov = {obj(0) + 0xc: P(obj(1) if conds else 0), obj(9): bytes(inp), obj(10): P(obj(9))}
+    for i, (key, typ) in enumerate(conds):
+        ov[obj(1 + i) + 4] = P(obj(2 + i) if i + 1 < len(conds) else 0)
+        ov[obj(1 + i) + 0xc] = P(key & M) + b'\0' * 0x40 + P(typ)
+    return regs(ecx=obj(0)), [0, args] + [0] * 10, ov, {}, [(0x1000603c, '__imp_?Input@sInput@@2PAU1@A', P(obj(10)))]
+
+
+FAKE_NORMAL = [[], [(5, 0)], [(9, 0)], [(5, 1), (9, 2)], [(9, 1), (255, 0)], [(0, 2)], [(3, 7)]]
+acase('CFakeAction::Execute', 'statemachinectl', 0x100010a0, '?Execute@CFakeAction@@UAE_NPAXPAD@Z', 'bool', 'MIS-50',
+      lambda: [_fake(c) for c in FAKE_NORMAL],
+      trig([('a condition with key %d (outside 0..255), then key 9: no read of the key table outside it, the '
+             'next condition decides' % k, _fake([(k, 0), (9, 0)]),
+             lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1) for k in (256, 0x40000000, -1)]),
+      'trigger: a key outside 0..255 is an inactive condition (CFakeCond::IsActive, inline here; '
+      'StateMachineWrapper::Action has the same bound)',
+      follow=[(None, '?IsActive@CFakeCond@@QAE_NXZ'), (None, '?IsParam@CFakeCond@@QAE_NPAD@Z')],   # (inline in 1.4b)
+      own_reads=[(obj(1) + 0xc, obj(1) + 0x10)])     # (the fix's bound reads m_nKey also for an event type 1.4b ignores)
