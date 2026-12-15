@@ -349,3 +349,88 @@ CASES += [
      'partial': 'gliReadTGA (the Caustics.cpp img->pixels test is COL-74\'s)',
      'fix_spec': 'trigger: a pixel block over 1 GB and failed colour-map / pixel allocations give NULL'},
 ]
+
+
+# =========================================================================== Kernel.dll: sGeometry::Load (KRN-05, K-TMAP)
+def _geo_chunk(verts, faces, tcs=(), blocks=b'', nv=None, nf=None, ntc=None):
+    """A sGeometry chunk: ID (8), flags (1), numVertices + 12-byte vertices, numFaces + 13-byte faces (3 vertex
+    indices, 3 texture-coordinate indices as shorts, the material byte), numTexCoords + 8-byte coordinates, then the
+    TMAP / NORM blocks.  The allocations (new: EngAlloc) are stubs answering pointers of their own (the same on both
+    sides); ComputeNormals / ComputeBoundingBox are stubs."""
+    b = P(0x1234) + P(0x5678) + b'\x02' + P(len(verts) if nv is None else nv) + fbytes(*[c for v in verts for c in v])
+    b += P(len(faces) if nf is None else nf) + b''.join(struct.pack('<6HB', *f) for f in faces)
+    b += P(len(tcs) if ntc is None else ntc) + fbytes(*[c for t in tcs for c in t]) + blocks
+    return b
+
+
+def _geo(chunk, size=None):
+    this = obj(0)
+    ov = {this + 0x28: bytes(0x80), obj(1): chunk + bytes(16)}
+    return regs(ecx=this), args(obj(1), len(chunk) if size is None else size), ov
+
+
+TRI = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+F1 = [(0, 1, 2, 0, 1, 2, 0)]
+F2 = [(0, 1, 2, 0, 1, 2, 1), (2, 1, 0, 2, 1, 0, 0)]
+TC3 = [(0, 0), (1, 0), (0, 1)]
+
+
+def _tmap(sets):
+    return b'TMAP' + bytes([len(sets)]) + b''.join(bytes([k]) + d for k, d in sets)
+
+
+GEO_OK = [_geo(_geo_chunk(TRI, F1, TC3)), _geo(_geo_chunk(TRI, F2, TC3)), _geo(_geo_chunk(TRI, F1)),
+          _geo(_geo_chunk(TRI, F2, TC3, _tmap([(2, struct.pack('<6H', 0, 1, 2, 2, 1, 0))]))),
+          _geo(_geo_chunk(TRI, F1, TC3, b'NORM' + fbytes(0, 0, 1, 0, 0, 1, 0, 0, 1))),
+          _geo(_geo_chunk([], []))]
+
+
+def _alloc_calls(r):
+    return [c for c in r['calls'] if any('??2' in n or '??_U' in n or 'EngAlloc' in n for n in c['callee'])]
+
+
+def _geo_trigger():
+    this = obj(0)
+    big_v = _geo_chunk(TRI, F1, TC3, nv=0x10000000)
+    big_f = _geo_chunk(TRI, F1, TC3, nf=0x7ffffff)
+    bad_ix = _geo_chunk(TRI, [(0, 9, 2, 0, 1, 2, 0)], TC3)
+    set0 = _geo_chunk(TRI, F1, TC3, _tmap([(0, struct.pack('<3H', 0, 1, 2))]))
+    cut_set = _geo_chunk(TRI, F2, TC3, b'TMAP\x02\x02' + struct.pack('<6H', 0, 1, 2, 2, 1, 0))
+    cut_norm = _geo_chunk(TRI, F1, TC3, b'NORM' + fbytes(0, 0, 1))
+
+    def faces_block_untouched(rn):
+        fb = wint(rn, this + 0x44)
+        fb = fb & 0xffffffff if fb is not None else None
+        return fb is not None and not any(fb <= a < fb + 16 for a in rn['writes'])
+
+    def fi0(rn):
+        p = wint(rn, this + 0x40)
+        p = p & 0xffffffff if p is not None else None
+        return p is not None and [wint(rn, p + 4 * i) for i in range(3)]
+
+    return [('numVertices 0x10000000 in a 0x60-byte chunk: 0, numVertices 0, nothing allocated (1.4b: a 3 GB block '
+             'and its copy)', *_geo(big_v),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and wint(rn, this + 0x28) == 0 and not _alloc_calls(rn)),
+            ('numFaces 0x7FFFFFF: 0, numFaces 0', *_geo(big_f),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and wint(rn, this + 0x2c) == 0),
+            ('a face naming vertex 9 of 3: that index becomes 0', *_geo(bad_ix),
+             lambda rn, ro: returned(rn) and fi0(rn) == [0, 0, 2]),
+            ('a TMAP set byte 0 (set -1): skipped, the faces block (tcIndex[-1]) not written', *_geo(set0),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == len(set0) and faces_block_untouched(rn)),
+            ('a TMAP header announcing 2 sets with the data of one: the load ends at the chunk end (n = size)',
+             *_geo(cut_set), lambda rn, ro: returned(rn) and rn['regs']['eax'] == len(cut_set)),
+            ('a NORM block shorter than numVertices normals: ends at the chunk end, the block not copied',
+             *_geo(cut_norm), lambda rn, ro: returned(rn) and rn['regs']['eax'] == len(cut_norm) and
+             not calls_to(rn, 'memcpy')[2:])]
+
+
+CASES += [
+    {'name': 'sGeometry::Load', 'image': 'kernel', 'ova': 0x10009d60, 'sym': '?Load@sGeometry@@UAEHPADH@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['KRN-05', 'K-TMAP'], 'entry': 'KRN-05', 'off': a_normal(GEO_OK),
+     'follow': [(0x1000c5b0, ENGALLOC_IN)],
+     'trigger': lambda pair, f: a_trigger(_geo_trigger())(pair, f),
+     'partial': 'sGeometry::Load (the sObject::Load colours and cEngAnswer::Answer\'s material / sector IDs are the '
+                'cases sObject::Load and cEngAnswer::Answer)',
+     'fix_spec': 'trigger: vertex / face counts past the chunk give 0; a vertex index past the vertices becomes 0; '
+                 'TMAP set 0 is skipped; TMAP / NORM data past the chunk end the load'},
+]
