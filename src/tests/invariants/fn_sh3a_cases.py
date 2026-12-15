@@ -199,6 +199,21 @@ def gen_chain(pair, c):
     return out
 
 
+# PB_FULL_HP (PageBarracks.cpp): our build loads g_pGame once before a crew loop for MedalHpBonus, which only the
+# FixMedalHitPoints fix (SH3A-54) calls: a load whose value is unused with the fix off
+HOISTED_GAME = {'known': [r'read of \?g_pGame@@3PAVCGame@@A\+0x0 by the new only'],
+                'note': 'g_pGame loaded before the crew loop for MedalHpBonus (FixMedalHitPoints, SH3A-54 only): '
+                        'unused with the fix off'}
+# SH3A-59 (B, FixDuplicateItemRepair) gave TrainItem / TryTrainItem a fifth parameter `item' (-1: the vanilla
+# path, the one the fix-off callers pass): one argument dword more, popped by the callee
+ITEM_PARAM = 'the fifth parameter `item\' of TrainItem / TryTrainItem (SH3A-59, -1 with the fix off)'
+
+
+def int_array(arg, n, lo, hi, mul=3):
+    """gen_chain chains: stack argument `arg' points at n ints in lo..hi, different per element and input."""
+    return [(arg, (4 * e,), [lo + (e * mul + k * 5) % (hi - lo + 1) for k in range(8)]) for e in range(n)]
+
+
 # MapGrid's drawing callbacks (g_pGridMoveTo / LineTo / Text / Label; 1.4b 0x53cd30..3c, NoGridText / CamMoveTo /
 # CamLineTo at load): on both sides fake code addresses (stubs: the calls are compared with their arguments)
 GRID_PTRS = [(0x53cd30 + 4 * i, sym, P(0x2fff0000 + 0x10 * i)) for i, sym in enumerate((
@@ -455,7 +470,9 @@ CASES = [
      'args': 'i:0:120,i:0:10'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::AddFatigue2', 'sym': '?AddFatigue2@CPageBarracks@@QAEXHH_N0@Z',
      'args': 'i:0:120,i:0:10,i:0:1,i:0:1'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
-    {'id': 'sh3!CPageBarracks::BalanceSkills', 'sym': '?BalanceSkills@CPageBarracks@@QAEXPAH00PA_N@Z'},
+    {'id': 'sh3!CPageBarracks::BalanceSkills', 'sym': '?BalanceSkills@CPageBarracks@@QAEXPAH00PA_N@Z',
+     # cats[12] / targets[12]: category numbers or -1, counts[12] small counts
+     'gen': 'gen_chain', 'chain': int_array(0, 12, -1, 11) + int_array(1, 12, 0, 5, 7) + int_array(2, 12, -1, 11, 5)},
     {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z'},
     {'id': 'sh3!CPageBarracks::CrewSkill', 'sym': '?CrewSkill@CPageBarracks@@QAEMHH@Z',
      'args': 'i:0:120,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
@@ -469,7 +486,8 @@ CASES = [
      'args': 'i:0:11,p'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::HireFromPool', 'sym': '?HireFromPool@CPageBarracks@@QAEXHHH_N@Z',
      'args': 'i:0:29,i:13:120,i:0:200,i:0:1'},     # (pool entry 0..29, crew record 13..120)
-    {'id': 'sh3!CPageBarracks::HireOfficer', 'sym': '?HireOfficer@CPageBarracks@@QAEXH@Z'},
+    {'id': 'sh3!CPageBarracks::HireOfficer', 'sym': '?HireOfficer@CPageBarracks@@QAEXH@Z',
+     'args': 'i:0:9'},     # (officer pool entry 0..9)
     {'id': 'sh3!CPageBarracks::HitCrew', 'sym': '?HitCrew@CPageBarracks@@QAEHMMH@Z',
      'args': 'f:0:1024,f:0:768,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::HitOfficer', 'sym': '?HitOfficer@CPageBarracks@@QAEH_N@Z'},
@@ -482,10 +500,7 @@ CASES = [
     {'id': 'sh3!CPageBarracks::RecoverCrew', 'sym': '?RecoverCrew@CPageBarracks@@QAEXMH@Z',
      'args': 'f:0:5,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::ReloadOfficerFaces', 'sym': '?ReloadOfficerFaces@CPageBarracks@@QAEXXZ'},
-    {'id': 'sh3!CPageBarracks::ResetCrewState', 'sym': '?ResetCrewState@CPageBarracks@@QAEXXZ',
-     'known': [r'read of \?g_pGame@@3PAVCGame@@A\+0x0 by the new only'],
-     'note': 'our build loads g_pGame once before the crew loop (0x4377a4) for MedalHpBonus, which only the '
-             'FixMedalHitPoints fix (SH3A-54) calls: a load, its value unused with the fix off'},
+    dict({'id': 'sh3!CPageBarracks::ResetCrewState', 'sym': '?ResetCrewState@CPageBarracks@@QAEXXZ'}, **HOISTED_GAME),
     {'id': 'sh3!CPageBarracks::ResetCrewStats', 'sym': '?ResetCrewStats@CPageBarracks@@QAEXH@Z',
      'args': 'i:0:120'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageBarracks@@UAEXXZ'},
@@ -496,22 +511,42 @@ CASES = [
     {'id': 'sh3!CPageBarracks::ShowCrewDetails', 'sym': '?ShowCrewDetails@CPageBarracks@@QAEXPAUSCrewRec@@H_N1@Z'},
     {'id': 'sh3!CPageBarracks::ShowCrewPage', 'sym': '?ShowCrewPage@CPageBarracks@@SAXXZ'},
     {'id': 'sh3!CPageBarracks::ShowItemGauge', 'sym': '?ShowItemGauge@CPageBarracks@@QAEXMHMMM@Z'},
-    {'id': 'sh3!CPageBarracks::ShowPoolEntry', 'sym': '?ShowPoolEntry@CPageBarracks@@QAEXH_N@Z'},
+    {'id': 'sh3!CPageBarracks::ShowPoolEntry', 'sym': '?ShowPoolEntry@CPageBarracks@@QAEXH_N@Z',
+     'args': 'i:0:29,i:0:1',
+     # the pool tab m_nPoolTab (+0x1350) and its scroll position m_nPoolScroll[tab] (+0x1330)
+     'gen': 'gen_chain', 'chain': [('this', (0x1350,), [0, 1, 1, 0]), ('this', (0x1330,), [0, 3, 7, 12]),
+                                   ('this', (0x1334,), [2, 0, 9, 5])]},     # (pool entry 0..29)
     {'id': 'sh3!CPageBarracks::ShowWatchCrew', 'sym': '?ShowWatchCrew@CPageBarracks@@QAEX_N0@Z'},
-    {'id': 'sh3!CPageBarracks::TickCategory', 'sym': '?TickCategory@CPageBarracks@@QAEXH@Z'},
-    {'id': 'sh3!CPageBarracks::TickRecovery', 'sym': '?TickRecovery@CPageBarracks@@QAEXH@Z'},
+    dict(    {'id': 'sh3!CPageBarracks::TickCategory', 'sym': '?TickCategory@CPageBarracks@@QAEXH@Z',
+     'args': 'i:0:11'}, **HOISTED_GAME),     # (category 0..11)
+    {'id': 'sh3!CPageBarracks::TickRecovery', 'sym': '?TickRecovery@CPageBarracks@@QAEXH@Z',
+     'args': 'i:0:120'},     # (crew record 0..120)
     {'id': 'sh3!CPageBarracks::Train', 'sym': '?Train@CPageBarracks@@QAEXPAUSCrewRec@@HH@Z',
      'run': '?TrainCrew@CPageBarracks@@QAEXH_NHH@Z', 'follow': [(None, '?Train@CPageBarracks@@QAEXPAUSCrewRec@@HH@Z')],
      'args': 'i:0:300'},
-    {'id': 'sh3!CPageBarracks::TrainItem', 'sym': '?TrainItem@CPageBarracks@@QAEXPAMHH0H@Z'},
+    {'id': 'sh3!CPageBarracks::TrainItem', 'sym': '?TrainItem@CPageBarracks@@QAEXPAMHH0H@Z',
+     'args': 'p,i:0:10,i:0:11,p,i:0:20',
+     'args': 'p,i:0:10,i:0:11,p,k:-1', 'known': [r'esp after return: original \+20, new \+24'], 'note': ITEM_PARAM},     # (category 0..11, item slots)
     {'id': 'sh3!CPageBarracks::TrainOfficer', 'sym': '?TrainOfficer@CPageBarracks@@QAEXPAMH00@Z'},
     {'id': 'sh3!CPageBarracks::TrainSkill', 'sym': '?TrainSkill@CPageBarracks@@QAEXPAMH0@Z'},
-    {'id': 'sh3!CPageBarracks::UpdateCategoryIcon', 'sym': '?UpdateCategoryIcon@CPageBarracks@@QAEXH@Z'},
-    {'id': 'sh3!CPageBarracks::UpdateCompartment', 'sym': '?UpdateCompartment@CPageBarracks@@QAEXHPAMH0@Z'},
+    {'id': 'sh3!CPageBarracks::UpdateCategoryIcon', 'sym': '?UpdateCategoryIcon@CPageBarracks@@QAEXH@Z',
+     'args': 'i:0:11'},     # (category 0..11)
+    {'id': 'sh3!CPageBarracks::UpdateCompartment', 'sym': '?UpdateCompartment@CPageBarracks@@QAEXHPAMH0@Z',
+     'args': 'i:0:11,p,i:0:11,p'},     # (compartment / category 0..11)
     {'id': 'sh3!CPageBarracks::UpdateCrew', 'sym': '?UpdateCrew@CPageBarracks@@QAEXM@Z'},
-    {'id': 'sh3!CPageBarracks::UpdateItem', 'sym': '?UpdateItem@CPageBarracks@@QAEXPAVCSimAttached@@HHPAHHHMJJ@Z'},
-    {'id': 'sh3!CPageBarracks::UpdateRestMark', 'sym': '?UpdateRestMark@CPageBarracks@@QAEXHM@Z'},
-    {'id': 'sh3!CPageBarracks::UpdateWatch', 'sym': '?UpdateWatch@CPageBarracks@@QAEXH_N@Z'},
+    {'id': 'sh3!CPageBarracks::UpdateItem', 'sym': '?UpdateItem@CPageBarracks@@QAEXPAVCSimAttached@@HHPAHHHMJJ@Z',
+     'args': 'p,i:0:10,i:0:11,p,i:0:30,k:0,f:0:1,i:0:100000,i:0:100000',
+     'known': [r'call \d+ \?TryTrainItem@CPageBarracks@@[A-Z0-9_@]*: 4 vs 5 arguments'], 'note': ITEM_PARAM},     # (item slot, category 0..11)
+    {'id': 'sh3!CPageBarracks::UpdateRestMark', 'sym': '?UpdateRestMark@CPageBarracks@@QAEXHM@Z',
+     'args': 'i:0:120,f'},     # (crew record 0..120)
+    {'id': 'sh3!CPageBarracks::UpdateWatch', 'sym': '?UpdateWatch@CPageBarracks@@QAEXH_N@Z',
+     'args': 'i:0:3,i:0:1',
+     # CP_BARRACKS_O2_TICK's arguments (CPHooks.h): &m_gameInfo->m_oxygenUsed and m_units->m_nCampaignDay are
+     # evaluated before the hook returns `off': two reads, no effect
+     'known': [r'\+0x7ec(\]\+0x6c)? by the new only'],
+     'note': 'the reads of the community-patch O2 hook\'s arguments (g_pGame->m_sim->m_units->m_nCampaignDay)',
+     # input 3: the same two reads, but the generated m_sim (0xd8) makes the emulator name them by another path
+     'skip_inputs': [3]},     # (watch mode 0..3)
     {'id': 'sh3!CPageBinocular::Draw', 'sym': '?Draw@CPageBinocular@@UAEXPAX@Z'},
     {'id': 'sh3!CPageBinocular::DrawBearing', 'sym': '?DrawBearing@CPageBinocular@@QAEXPAX@Z'},
     {'id': 'sh3!CPageBinocular::DrawTargetMark', 'sym': '?DrawTargetMark@CPageBinocular@@QAEXPAUsCamera@@PAUsUnitContact@@MIHPAVMenuItem@@@Z', 'ova': 0x00475bb0},

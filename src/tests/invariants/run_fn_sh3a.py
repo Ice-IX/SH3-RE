@@ -525,8 +525,7 @@ def orig_helpers(pair, ova, ours):
 
 
 def site_pops(side, va):
-    """{return address: callee pop}: the indirect calls of the function at va (virtual calls, function pointers)
-    whose callee pops its arguments (no `add esp, N` after the call): the bytes pushed for them, counted back from
+    """{return address: callee pop}: the virtual calls of the function at va whose callee pops its arguments (no `add esp, N` after the call): the bytes pushed for them, counted back from
     the call (push 4, sub esp N, pop -4, add esp -N) to the previous call, jump, return or jump target."""
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -542,7 +541,11 @@ def site_pops(side, va):
         pro += 1
     out = {}
     for k, i in enumerate(ins):
-        if i.mnemonic != 'call' or i.op_str.startswith('0x') or k <= pro:
+        if i.mnemonic != 'call' or k <= pro:
+            continue
+        # only a virtual call (call [reg + slot]: thiscall, the callee pops); a function pointer in a global
+        # (call [abs]) or a register is cdecl here (MapGrid's g_pGridLabel: its caller cleans up later)
+        if not re.match(r'dword ptr \[e[a-z]{2}( \+ 0x[0-9a-f]+)?\]$', i.op_str):
             continue
         nxt = ins[k + 1] if k + 1 < len(ins) else None
         if nxt is not None and nxt.mnemonic == 'add' and nxt.op_str.startswith('esp, '):
