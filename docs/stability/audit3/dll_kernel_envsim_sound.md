@@ -70,7 +70,7 @@ or a NaN-only compare form.**
   - Expected symptom: a hitch when the first music track starts, and different wait states of playlists. The
     audio data itself is not wrong.
 - **Why it was missed:** `Playlist.h:128` ("the second argument is never read"), `Playlist.cpp:533`,
-  `re/docs/sound.md:345` and `docs/dll-rebuild/P11.md:165` all record that belief and list the function as
+  `re/archive/docs/sound.md:345` and `docs/dll-rebuild/P11.md:165` all record that belief and list the function as
   functionally equal.
 - **Fix shape:** name the parameter and store it (`s->m_n2B0 = threaded;`).
 - **Confidence:** high. Read independently twice on the original's listing.
@@ -117,7 +117,7 @@ calibration draw (Kernel uses FVF only, no vertex declarations, so `GetFVF` / `S
 - **Ours:** `return pos == size;` compiled to `fucompp / fnstsw ax / test ah,0x44 / jp`.
 - **Effect:** differs only for NaN and for +0 against -0. A NaN pair needs a file with `m_nBytesPerSec == 0` and
   size 0; then the original's playlist advances and ours waits on that track for ever. Not reachable with a
-  valid file. Already noted in `re/docs/sound.md:93`.
+  valid file. Already noted in `re/archive/docs/sound.md:93`.
 - **Confidence:** high that it differs, low practical impact.
 
 ### A3-KES-04: sObject::RecCloneSubHierarchy sums the child translation in another order
@@ -133,7 +133,7 @@ calibration draw (Kernel uses FVF only, no vertex declarations, so `GetFVF` / `S
 - **Effect:** none expected. `local` is untouched and `local.flag` is set, so the next matrix update should
   overwrite the value (not traced).
 - **Documentation:** the call instead of the inline is a documented FITTED choice (`docs/dll-rebuild/K3.md:69`,
-  `re/docs/kernel.md:166`), but K3.md calls the result "bit-exact world transforms", which does not hold at 24 bit.
+  `re/archive/docs/kernel.md:166`), but K3.md calls the result "bit-exact world transforms", which does not hold at 24 bit.
 - **Confidence:** high.
 
 ### A3-KES-05: sCamera::LowRender sums the mirror determinant in another order

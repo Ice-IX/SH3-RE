@@ -1,6 +1,6 @@
 """The committed inputs of the public sh3.exe build (re/tools/data/sh3exe_build, docs/BUILDING.md).
 
-Checks recipe.json against the source tree, the implib specs, sh3.order and tools.sha256, that no
+Checks recipe.json against the source tree, the implib specs and tools.sha256, that no
 private (C:\\Users / AppData) path is committed, toolpaths.tool_path, the regeneration of four
 import libraries (implibdata.py; only where build/implib exists), msiextract's long-name parser and
 ZIP self-extractor reader, and the Kernel build's DirectX SDK manifest (re/tools/data/kernel_build).
@@ -41,10 +41,7 @@ class BuildData(unittest.TestCase):
             if 'implib' in lib:
                 spec = json.load(open(os.path.join(DATA, 'implib', lib['implib'] + '.json')))
                 self.assertIn(spec['kind'], ('def', 'base'))
-        order = open(os.path.join(DATA, 'sh3.order')).read().split()
-        self.assertGreater(len(order), 8000)
         self.assertTrue(all(re.match(r'^[0-9a-f]{64} \*\S', x) for x in open(os.path.join(DATA, 'tools.sha256'))))
-        self.assertIn('/SECTION:.rsrc,R', self.recipe['link_flags'])
 
     def test_no_private_paths(self):
         for d, ds, fs in os.walk(DATA):

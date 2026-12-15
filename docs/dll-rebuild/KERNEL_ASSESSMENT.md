@@ -29,7 +29,7 @@ functions, to turn the trial link into a committed build tool with checks, and a
 
 ## 1. How the numbers were taken
 
-* `re/tools/ltcgmatch.py` over all ten /GL TUs together (the real LTCG codegen, cross-TU inlining
+* `re/archive/tools/ltcgmatch.py` over all ten /GL TUs together (the real LTCG codegen, cross-TU inlining
   included), with `SH3MATCH_PROGRESS` pointing at a private copy of the reports, so the shared reports were
   not touched. cServer (non-/GL) from its existing sh3match report.
 * The function list: every start in the Ghidra export (`re/analysis/Kernel/functions.jsonl`, 1,204
@@ -268,7 +268,7 @@ Item by item:
 
 ## 4. Build design
 
-### 4.1 How the hybrid relink works now (`re/layouts/kernel.py`, test `re/tests/test_relink_kernel.py`)
+### 4.1 How the hybrid relink works now (`re/archive/layouts/kernel.py`, test `re/archive/tests/test_relink_kernel.py`)
 
 * `KERNEL_COMPILED=none`: every game TU is a blob piece of original bytes with COFF relocations recovered from
   `.reloc` and refs.tsv; D3DX and cServer are blob library members; `korder.obj` forces the import/CRT load
@@ -437,7 +437,7 @@ the essentials:
   global pointers are compared by name; list walkers (FindSubObjectByID, sHashTable::Find, ...) time out
   on generated memory and need hand-made inputs. First FUNC-EQ entry: `GetBezierCoefs` (200 cases equal).
 * Status: `--record` (only for a DIFF function, only when it passes) adds an emucheck evidence line to
-  `re/tools/data/func_eq/kernel.json`; review packages add their written verdict to the same entry
+  `re/archive/tools/data/func_eq/kernel.json`; review packages add their written verdict to the same entry
   (`"evidence": ["review ...", "emucheck ..."]`). `progress.py kernel` reports those functions on a
   **FUNC-EQ** line, separately from MATCH. FUNC-EQ needs a review verdict and/or an emucheck pass with
   inputs that reach the function's paths (check the written-bytes / calls figures it prints: a run that
@@ -493,7 +493,7 @@ State of 2026-11-20 after K0-K7 ([K1](K1.md), [K2](K2.md), [K3](K3.md), [K4](K4.
 |---|---|---|
 | annotated | 574 (569 + the 5 K6 annotations) | 108,347 |
 | MATCH (byte-identical under the real LTCG codegen) | 503 | 58,522 |
-| DIFF, recorded FUNC-EQ (`re/tools/data/func_eq/kernel.json`) | 71 of 71 | 49,825 |
+| DIFF, recorded FUNC-EQ (`re/archive/tools/data/func_eq/kernel.json`) | 71 of 71 | 49,825 |
 | **MATCH + FUNC-EQ** | **574 / 574** | |
 | not yet | 0 | |
 
@@ -514,7 +514,7 @@ Side by side with the original in the functional build (`kcompose`, 2026-11-21):
 `??_H` and TransformPoint are the original's instructions; **ComposeTransform was not** (rows y / z
 associated differently, section 12.5). Fixed in section 13; all four x87 copies now emulate bit-identically.
 
-**Named data (K6).** `re/experiments/kbool/datacmp.py OUR\Kernel.dll` compares the 218 named data items
+**Named data (K6).** `re/archive/experiments/kbool/datacmp.py OUR\Kernel.dll` compares the 218 named data items
 known on both sides. Of the three items flagged in section 3, **`TexFormats` was a real difference**:
 entries 18-20 (D24X8, D24X4S4, D24S8 in the original) were in another order in our source, while the
 parallel FormatDepthBits / FormatStencilBits tables have the original's order, so FindDepthFormat would
@@ -540,11 +540,11 @@ k1emu with the helper executed (`--follow-new`), 4 x 300 cases at 53- and 24-bit
 ### 9.3 Bool / flag re-verification
 
 K3 found that generic inputs make every bool true. For all 71 FUNC-EQ functions the evidence was re-run
-with `re/experiments/kbool/sitecustomize.py` on PYTHONPATH (records every executed block edge of both
+with `re/archive/experiments/kbool/sitecustomize.py` on PYTHONPATH (records every executed block edge of both
 images in every harness: k1emu, k2emu/cases.py, k3emu/evidence.py, k4emu/cases.sh, test_texmgr_emu.py),
 and `branchcov.py` lists for each function every conditional jump of the original and of ours that went
 one way only. Each one-sided jump was read: the test of a bool / flag / small-enum argument, member or
-global was then given its other value(s) in `re/experiments/kbool/runs.sh` (about 70 extra runs, all
+global was then given its other value(s) in `re/archive/experiments/kbool/runs.sh` (about 70 extra runs, all
 equal); the rest are documented below.
 
 New inputs (all equal on both sides; **no behaviour difference found**): float-array masks with empty
@@ -644,7 +644,7 @@ both sides, so it did not stand out either.
 ### 10.2 The tool change: memory reads are compared
 
 `re/tools/emucheck.py` ("memory reads" section; used by k1emu, k2emu, k3emu unchanged, by the K4 copy
-`emucheck_k4.py` through `install_read_hooks` / `compare_reads`, and by `re/tests/texmgr_emu.py` /
+`emucheck_k4.py` through `install_read_hooks` / `compare_reads`, and by `re/archive/tests/texmgr_emu.py` /
 `test_texmgr_emu.py` for the call-tree runs):
 
 * **What is recorded:** every read outside the stack (UC_HOOK_MEM_READ; the stubs, intrinsics, return page
@@ -680,7 +680,7 @@ both sides, so it did not stand out either.
   read of Tex+0x8 by the original only ... read of [Tex+0x4]+0x0 by the new only"), and the fixed build
   PASSes.
 
-### 10.3 Static check: how each function addresses every global (`re/tools/kernel_addrmode.py`)
+### 10.3 Static check: how each function addresses every global (`re/archive/tools/kernel_addrmode.py`)
 
 For all 574 annotated functions (the ltcgmatch reports plus cServer) both copies are disassembled and
 every relocated data operand is classified by its use: `direct:Wn` ([G]), `index*S:Wn` ([G + reg*S]),
@@ -715,7 +715,7 @@ fixed one. **No other instance found.**
 
 ### 10.5 Re-verification of the 71 FUNC-EQ entries with reads compared
 
-`re/experiments/kread/reverify.sh OUT` runs every evidence run behind the 71 entries with
+`re/archive/experiments/kread/reverify.sh OUT` runs every evidence run behind the 71 entries with
 `EMUCHECK_READS=1`: K1 (emucheck / k1emu, seeds 1 and 7 and 24-bit precision, 300 cases each, Action with
 its followed helper), K2 (`k2emu/cases.py all`: 431 layouts; the sLight ctor), K3 (`k3emu/evidence.py`, 34
 runs), K4 (`k4emu/cases.sh`), K5 (`test_texmgr_emu.py`, 6,100 call-tree cases, also with
@@ -731,7 +731,7 @@ older emucheck). GetPixels' FUNC-EQ rests on the call-tree cases and K5's readin
 counters: 0 width-tolerated and 0 one-sided constants in every run; the only failures seen while bringing
 the check up were the two harness artefacts above (unnamed / shifted statics, the out-of-range light slot),
 both fixed in the tool, not in the source. **No further behaviour difference was found**: the 71 entries
-stay FUNC-EQ (each got a "kread 2026-11-21" evidence line in `re/tools/data/func_eq/kernel.json`;
+stay FUNC-EQ (each got a "kread 2026-11-21" evidence line in `re/archive/tools/data/func_eq/kernel.json`;
 InitRenderStates' line records the fix), none went back to DIFF. ltcgmatch over the ten /GL TUs (private
 report directory) after the fix: 503/574 MATCH, unchanged; MATCH + FUNC-EQ 574/574.
 
@@ -791,7 +791,7 @@ statement. That takes its IL out of the link. Its `AntiAlias` is then not static
 precautions: MultiSample.cpp does not reference `bInScene`, because a reference from a native object
 changes LTCG's store order in InitRenderStates; and it does not use a /GS-protected local buffer.
 
-**Evidence, every function compared.** `re/experiments/kmsaa/fncmp.py` disassembles both builds'
+**Evidence, every function compared.** `re/archive/experiments/kmsaa/fncmp.py` disassembles both builds'
 functions from the maps, with relocated operands and branch targets replaced by symbol + offset and jump
 tables as offsets. It compared the KERNEL_MSAA build against `build_base.py`'s build of the same sources
 without it. That build equals build 3: 0 of 654 game functions differ. Result: **9 functions differ, all intended.**
@@ -804,7 +804,7 @@ without it. That build equals build 3: 0 of 654 game functions differ. Result: *
 
 ### 11.3 Re-verification with no request (memory reads compared)
 
-`re/experiments/kmsaa/cases.sh OUT` runs `msemu.py`, which is K4's `emuk4.py` (fake IDirect3DDevice9)
+`re/archive/experiments/kmsaa/cases.sh OUT` runs `msemu.py`, which is K4's `emuk4.py` (fake IDirect3DDevice9)
 with three additions: PresentFrame's user32 imports stubbed, `--poke-static`, and the read tolerance
 below. It covers each of the nine functions:
 
@@ -959,7 +959,7 @@ the slot) had children and took neither the RemoveChild path nor a DeleteMe that
 `python re\tools\build_kernel.py build\kernel_msaa2`: link rc 0, 0 unresolved, check PASS (637 / 639
 exports, 2 allowed additions, 93 / 93 imports, 38 vftables / 458 slots, 71 data items), gwx collision check
 PASS. SHA-256 `3598b06201261ad3d0b75a8bc0d5cb46cfb4bef4c95d1a4f557faf32c6cdd678`.
-`python re\tools\build_cp.py build\cp_mod_msaa2 --mode cp+mod --icon sh3.ico`: reference 9914dace...
+`python re\archive\tools\build_cp.py build\cp_mod_msaa2 --mode cp+mod --icon sh3.ico`: reference 9914dace...
 IDENTICAL, sh3.exe SHA-256 `944c27e88d1134f1037f361713fc735574e10e9620381afbb0435e3131838978`,
 communitypatches.ini copied; check_cp_compat 0 failed. objhash over all 524 TUs without the defines: no
 sh3.exe TU differs from `build/objbase.json` (only CommunityPatches, Modernization and the Kernel TUs of the
@@ -1045,7 +1045,7 @@ before). Why it does not drift:
 
 ### 13.3 Evidence (memory reads compared)
 
-`re/experiments/kcompose/cases.sh OUT`, on `kernel_msaa3`, every run PASS, at fpcw 0x027f and 0x007f, seeds 1
+`re/archive/experiments/kcompose/cases.sh OUT`, on `kernel_msaa3`, every run PASS, at fpcw 0x027f and 0x007f, seeds 1
 and 7:
 
 * emucheck ComposeTransform, RelativeTransform, TransformPoint: 1,000 cases each (`--fill floats`), all

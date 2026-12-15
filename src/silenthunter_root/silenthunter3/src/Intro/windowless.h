@@ -1,5 +1,5 @@
 // windowless.h - Intro.dll's movie player (Windowless.cpp): declarations.  The player is the
-// DirectX 9 SDK sample VMR9\Windowless cut down for the game (re/docs/intro.md); names follow
+// DirectX 9 SDK sample VMR9\Windowless cut down for the game (re/archive/docs/intro.md); names follow
 // the sample.
 #ifndef INTRO_WINDOWLESS_H
 #define INTRO_WINDOWLESS_H

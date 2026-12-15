@@ -1,5 +1,5 @@
 // DCRack.cpp - wpn_DCRack, the depth charge rack (our file name; the runtime class name
-// "wpn_DCRack" and its description are attested).  TU 9 of the map in re/docs/sh3sim.md:
+// "wpn_DCRack" and its description are attested).  TU 9 of the map in re/archive/docs/sh3sim.md:
 // 0x1000e960-0x1000f43f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a stern depth charge rack of an escort.  The ship's AI orders

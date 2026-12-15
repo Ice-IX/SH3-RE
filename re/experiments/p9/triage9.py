@@ -14,9 +14,9 @@ TUS = ('BoldsLauncher Cannon DCRack Hedgehog KGun Searchlight SubTorpedoSys Turr
 
 
 def diff_functions():
-    import progress
+    import check_dll
     out = []
-    for p, rep in progress.select_reports('sh3sim'):
+    for p, rep in check_dll.select_reports('sh3sim'):
         tu = os.path.basename(p).split('.')[0]
         if tu not in TUS:
             continue

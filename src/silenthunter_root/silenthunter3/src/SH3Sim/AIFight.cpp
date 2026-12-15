@@ -1,5 +1,5 @@
 // AIFight.cpp - cmdr_AIFight, the fighting AI commander (our file name; the runtime class name
-// "cmdr_AIFight" and its description are attested).  TU 17 of the map in re/docs/sh3sim.md:
+// "cmdr_AIFight" and its description are attested).  TU 17 of the map in re/archive/docs/sh3sim.md:
 // 0x10016600-0x10018d3f.  It opens with the class-definition inlines of the commanders' net
 // classes and of CAIPoint.  Member names are ours (Sim/AICmdr.h).
 //

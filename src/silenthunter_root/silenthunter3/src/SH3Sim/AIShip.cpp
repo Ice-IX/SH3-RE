@@ -1,5 +1,5 @@
 // AIShip.cpp - cmdr_AIShip, the ship AI commander (our file name; the runtime class name
-// "cmdr_AIShip" and its description are attested).  TU 19 of the map in re/docs/sh3sim.md:
+// "cmdr_AIShip" and its description are attested).  TU 19 of the map in re/archive/docs/sh3sim.md:
 // about 0x10018f60-0x1001ddbf (the class ctor 0x10019340 is the anchor).  Member names are ours
 // (Sim/AICmdr.h).
 //

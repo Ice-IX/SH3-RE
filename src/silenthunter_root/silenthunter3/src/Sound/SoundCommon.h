@@ -1,5 +1,5 @@
 // SoundCommon.h - declarations shared by the Sound.act translation units (name not attested: no
-// __FILE__, no EngAlloc).  re/docs/sound.md.
+// __FILE__, no EngAlloc).  re/archive/docs/sound.md.
 // Sound.act is the engine's low-level sound plugin: DirectSound 8 output with EAX 2.0 reverb,
 // wave/Ogg Vorbis/MP3 readers, the sound library and the "SoundSource" controller that game
 // objects carry.  The game-specific sounds are SH3Sound.act's (src/SH3Sound).

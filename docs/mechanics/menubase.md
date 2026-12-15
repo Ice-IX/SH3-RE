@@ -82,7 +82,7 @@ passes `m_sounds[state]` to `DrawText` as the colour (`menucontrols.cpp`; one co
 defaults 0xb0b0b0ff and 0xff). The menu ini's `StatesColors` key and `Menu/MenuCtlFactory.cpp`
 fill it the same way ([menu.md](menu.md#smaller-parts)). The header comment is deliberately left
 unedited: in this TU the length of comments changes the compiled objects (see
-`re/docs/cl-emission-order.md`), so the name and comment stay as they are and this note stands in
+`re/archive/docs/cl-emission-order.md`), so the name and comment stay as they are and this note stands in
 for a correction.
 
 **`MenuStatBmpArray` in detail.** This is the class that most of the game's screens are built

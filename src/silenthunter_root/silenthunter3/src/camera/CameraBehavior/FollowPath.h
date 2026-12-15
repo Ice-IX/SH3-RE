@@ -1,7 +1,7 @@
 // FollowPath.h - CFollowPath, the exported render controller that moves its object along a chain of
 // Bezier waypoints (name attested by __FILE__).  IsKindOf and SetSpeedCoef are
 // exported inline members (from 0x100052a0).
-// re/docs/camerabehavior.md.
+// re/archive/docs/camerabehavior.md.
 #ifndef CAMERABEHAVIOR_FOLLOWPATH_H
 #define CAMERABEHAVIOR_FOLLOWPATH_H
 #include "CBCommon.h"

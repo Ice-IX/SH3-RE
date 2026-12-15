@@ -10,7 +10,7 @@ the sound modules; the other docs here list each class's properties. sh3.exe its
 import it.
 
 Source: `src/silenthunter_root/silenthunter3/src/property/property.h` and `property.cpp`.
-Notes: `re/docs/property.md`.
+Notes: `re/archive/docs/property.md`.
 
 ## Node types
 

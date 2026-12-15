@@ -31,7 +31,7 @@ sh3.exe: in place 0x4caf10 .. 0x4cc210 (MenuTexName ctor / IsKindOf, MenuMateria
 controllers' members, MenuTimerController::Reset), then `??_GMenuTexName` 0x4cc230, Ease, SetBitmap, Free, MenuItem::Action,
 SetAnimation, `??_GMenuMoveController` 0x4cc900, the MenuItem ctor, GetClassID, IsKindOf, the copy ctor, the destructor,
 `??_GMenuItem`. menubase.cpp compiles to exactly that order now (43/43, sh3match prints no order note; before: breaks at
-0x4cafb0, 0x4cb090, 0x4cba10). It is two end sweeps over a deferred list in definition order (re/docs/cl-emission-order.md,
+0x4cafb0, 0x4cb090, 0x4cba10). It is two end sweeps over a deferred list in definition order (re/archive/docs/cl-emission-order.md,
 "Reading an end phase back: menubase.cpp"):
 * **Sweep 1** = Ease, SetBitmap, Free, Action, SetAnimation, `??_GMenuMoveController`, in definition order. So Ease is defined
   in front of SetBitmap (the top of the file, with its two globals, sh3.exe's first `.data` items), Free and Action between
@@ -79,7 +79,7 @@ CIniFile with a destructor).
 
 ## .bss / .data names
 cl lays out a TU's .bss/.data in symbol-hash order. The globals are therefore plain
-(non-member) variables, and their names were chosen with re/tools/sh3_hashchain.py so
+(non-member) variables, and their names were chosen with re/archive/tools/sh3_hashchain.py so
 that the order reproduces sh3.exe. Where a readable name doesn't fit, it carries a short
 suffix (`g_MenuFocus_p3`). sh3match verifies the layout of every section:
 * menumanagers.cpp .bss 0x564d38: g_MenuInputLocked, g_MenuKeyMap, g_MenuOverControl_v4,
@@ -115,7 +115,7 @@ re-planned.
   0x4d2340-0x4d23c0) and the ScrollText/Slider bitmap setters sit in the padding gap
   before the EditBox code.
 
-menucontrols.cpp is padded only with `menubase_ctl_pad.py` and `re/tools/menubase_ctl_cpad.txt`.
+menucontrols.cpp is padded only with `menubase_ctl_pad.py` and `re/archive/tools/menubase_ctl_cpad.txt`.
 Do not run `menubase_pad.py` on it: that tool collapses every blank run in the file.
 
 ## Changes made by the SH3 agent (counts unchanged: menumanagers 34/37, menubase 34/43, menucontrols 154/185)
@@ -138,7 +138,7 @@ Do not run `menubase_pad.py` on it: that tool collapses every blank run in the f
 
 ## Logic audit (2026-11-04, worker MW; menubase.cpp and menucontrols.cpp)
 
-Method as in Mission/TU_MAP.md "Logic audit" (`re/tools/sh3_audit.py`, then the disassembly by
+Method as in Mission/TU_MAP.md "Logic audit" (`re/archive/tools/sh3_audit.py`, then the disassembly by
 hand). `literal_scan.py sh3exe`: 0 suspects, 0 informational in both TUs (before and after).
 
 ### Behaviour fixes
@@ -461,5 +461,5 @@ the loop variable, FITTED). codegen-recipes items 154 / 155. menubase.cpp's emis
 
 fableB8 pass (2026-11-15): menubase.cpp's emission order is sh3.exe's (section "menubase.cpp: sh3.exe's order read back into the
 definition order" above; 43/43 kept, fullcheck row G.menubase_menubase OK). MenuTexName's ctor / IsKindOf 0x4caf10 / 0x4caf80 are
-menubase.obj's first two COMDATs (the member starts at 0x4caf10 in re/layouts/sh3exe.py), not menumanagers' tail as the table
+menubase.obj's first two COMDATs (the member starts at 0x4caf10 in re/archive/layouts/sh3exe.py), not menumanagers' tail as the table
 above says. menubase.h: `MENUBASE_CPP` guards (FITTED form, token-neutral for the other includers).

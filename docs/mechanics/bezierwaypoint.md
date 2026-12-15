@@ -9,7 +9,7 @@ Which game code walks these paths is not established from this module alone.
 `IBezierWaypoint` is our own name for the interface.
 
 Source: `src/silenthunter_root/silenthunter3/src/BezierWaypoint/BezierWaypoint.h` and
-`BezierWaypoint.cpp`. Notes: `re/docs/bezierwaypoint.md`.
+`BezierWaypoint.cpp`. Notes: `re/archive/docs/bezierwaypoint.md`.
 
 ## Classes
 

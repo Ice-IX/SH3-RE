@@ -273,8 +273,8 @@ def build_lib(name, objdir, out_lib, root=None, log=print):
             incs.append(os.path.join(package_dir(pkg, root), rel))
         else:
             incs.append(os.path.join(src_dir, i))
-    import sh3match
-    env = dict(os.environ, INCLUDE=os.pathsep.join(sh3match.SYSTEM_INCLUDES),
+    import cc
+    env = dict(os.environ, INCLUDE=os.pathsep.join(cc.SYSTEM_INCLUDES),
                PATH=os.path.join(toolpaths.VC71, 'bin') + os.pathsep + os.environ.get('PATH', ''))
     os.makedirs(objdir, exist_ok=True)
     flags = lib['flags'].split() + ['/D' + d for d in lib.get('defines', [])]

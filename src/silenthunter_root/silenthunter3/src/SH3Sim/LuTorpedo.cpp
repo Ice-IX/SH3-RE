@@ -1,6 +1,6 @@
 // LuTorpedo.cpp - amun_LuTorpedo, the pattern-running torpedo (our file name; the runtime
 // class name "amun_LuTorpedo", its description and the property name are attested).  TU 26 of
-// the map in re/docs/sh3sim.md: 0x10022ec0-0x100232af.  The class is declared in Torpedo.h (its
+// the map in re/archive/docs/sh3sim.md: 0x10022ec0-0x100232af.  The class is declared in Torpedo.h (its
 // inline members are emitted with the Torpedo object).  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the LUT pattern-running torpedo.  It runs straight for

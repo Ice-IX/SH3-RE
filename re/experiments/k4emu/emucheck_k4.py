@@ -717,11 +717,11 @@ def compare(t, ra, rb, ret_kind, ftol):
 # --------------------------------------------------------------------------- driver
 def find_function(func, orig, new, image):
     """(original va, our va, symbol, report status) for FUNC (symbol or original address)."""
-    import progress
+    import check_dll
     want_va = None
     if re.fullmatch(r'(0x)?[0-9a-fA-F]{6,8}', func):
         want_va = int(func, 16)
-    for p, rep in progress.select_reports(image):
+    for p, rep in check_dll.select_reports(image):
         for f in rep['functions']:
             names = [f.get('symbol')] + list(f.get('aliases') or [])
             va = int(f['address'], 16)

@@ -13,7 +13,7 @@ It talks to `sh3.exe` through the game's scene root object (fields at fixed offs
 written with `ENV_AT`).
 
 * Source: `src/silenthunter_root/silenthunter3/src/EnvSim/`.
-* Reverse-engineering notes: `re/docs/envsim.md`.
+* Reverse-engineering notes: `re/archive/docs/envsim.md`.
 * Class and member names are mostly reconstructions (FITTED). The editor names and help texts of
   the properties are original, and the property names below are those strings.
 

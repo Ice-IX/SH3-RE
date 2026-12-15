@@ -1,6 +1,6 @@
 // SubTorpedoSys.cpp - wpn_SubTorpedoSys, the submarine's torpedo tubes (our file name; the
 // runtime class name "wpn_SubTorpedoSys" and its description are attested).  TU 13 of the map in
-// re/docs/sh3sim.md: 0x10011450-0x10013b0f.  Member names are ours.
+// re/archive/docs/sh3sim.md: 0x10011450-0x10013b0f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the U-boat's torpedo room(s) and tubes, driven by the player's
 // commands and the crew (sh3.exe calls the vf* slots).  It models:

@@ -1,5 +1,5 @@
 // Ship.cpp - unit_Ship, the surface ship (our file name; the runtime class name "unit_Ship" is
-// attested).  TU 5 of the map in re/docs/sh3sim.md: 0x10006570-0x100086ff (its first functions
+// attested).  TU 5 of the map in re/archive/docs/sh3sim.md: 0x10006570-0x100086ff (its first functions
 // are the net classes' inline members).  unit_Ship (Hydro.h) is the base of unit_Airplane and
 // unit_Submarine.  Member names are ours.
 #include <stdio.h>

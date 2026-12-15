@@ -6,7 +6,7 @@
 
 #define M_PI 3.14159265358979323846
 
-// .bss in the original's order (explicit zero initialisers: definition order, re/docs/cl-data-order.md)
+// .bss in the original's order (explicit zero initialisers: definition order, re/archive/docs/cl-data-order.md)
 static real cos4[1] = { 0 }, cos8[2] = { 0 }, cos16[4] = { 0 }, cos32[8] = { 0 }, cos64[16] = { 0 };
 real decwin[512 + 32] = { 0 };
 real *pnts[] = { cos64, cos32, cos16, cos8, cos4 };

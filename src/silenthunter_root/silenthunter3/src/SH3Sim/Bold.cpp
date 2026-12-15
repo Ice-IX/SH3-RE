@@ -1,6 +1,6 @@
 // Bold.cpp - amun_Bold, the submarine's decoy (our file name; the runtime class name
 // "amun_Bold", its description and the property names are attested).  TU 21 of the map in
-// re/docs/sh3sim.md: 0x1001e700-0x1001ee1f.  It opens with the ammunition base's out-of-line
+// re/archive/docs/sh3sim.md: 0x1001e700-0x1001ee1f.  It opens with the ammunition base's out-of-line
 // members (Amun.h).  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the "Bold" (Pillenwerfer) sonar decoy ejected by a U-boat.

@@ -1,4 +1,4 @@
-// SSource.cpp - the sound source controller "SoundSource" (Sound.act).  re/docs/sound.md.
+// SSource.cpp - the sound source controller "SoundSource" (Sound.act).  re/archive/docs/sound.md.
 #include "SoundMgr.h"
 #include "SSource.h"
 #include "../Stability/Stability.h"

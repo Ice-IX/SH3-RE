@@ -63,13 +63,13 @@ the implementation followed and are kept as a record.
 - Exe features must work without the GWX plugins: a value a plugin would write into `CP_SHARED` is 0 with
   the Steam plugins, and the feature must treat 0 as "no information" (e.g. no reload message), never crash.
 - One feature (or one helper) per commit-sized change; update INVENTORY.md's "status" as you go.
-- Checks per WP: `python re\tools\build_cp.py OUT --icon ICO` (exit 0: byte-identical reference, 0 shifted
+- Checks per WP: `python re\archive\tools\build_cp.py OUT --icon ICO` (exit 0: byte-identical reference, 0 shifted
   symbols, imports identical), `python re\tools\check_cp_compat.py OUT`, objhash of all TUs without
   `CP_ENABLED` (0 differing), the unit tests of the WP's TUs (src/tests/CommunityPatches style) and
   `src/tests/CommunityPatches/run_tests.py`.
 
-## 1. Build mode (WP0, done): `re/tools/build_cp.py`
-The byte-identical build (`re/tools/build_sh3exe.py`: recorded link, `/ORDER:@sh3.order`, pull references,
+## 1. Build mode (WP0, done): `re/archive/tools/build_cp.py`
+The byte-identical build (`re/archive/tools/build_sh3exe.py`: recorded link, `/ORDER:@sh3.order`, pull references,
 mid-`.text` import thunks, `/FORCE:MULTIPLE`, Rich post-step, timestamp) is kept unchanged; the community-patch
 build reuses it and keeps its layout, so every address GWX's plugins use stays valid:
 1. Byte-identical build into `OUT\ref` (objects `OUT\tus`); its SHA-256 must equal the recorded reference.
@@ -138,7 +138,7 @@ the call, the feature owner fills the stub. So after WP3 the other WPs run in pa
 
 | WP | content (features: INVENTORY ids) | existing files owned | new files | order |
 |---|---|---|---|---|
-| WP1 (done) | loader, options, GWX block, CActLoader skip, startup hook | SH3/input.h; CommunityPatches/CommunityPatches.*, GwxCompat.*, build.json; dist/; re/tools/build_cp.py, check_cp_compat.py; src/tests/CommunityPatches/run_tests.py, test_cp_loader.cpp | - | - |
+| WP1 (done) | loader, options, GWX block, CActLoader skip, startup hook | SH3/input.h; CommunityPatches/CommunityPatches.*, GwxCompat.*, build.json; dist/; re/archive/tools/build_cp.py, check_cp_compat.py; src/tests/CommunityPatches/run_tests.py, test_cp_loader.cpp | - | - |
 | WP3 | H.sie infrastructure: weather snapshot (IsInRange -> `CP_SHARED.windSpeed/...`), state reset in LoadScene, the per-second gate and dispatcher in CGameSim::Action (calling every dispatcher feature of WP4/5/7/8 through CPHooks.h), the minimum-TC enforcement call at the end of Action (WP7's function), periscope vibration post-effect and night-vision render fog in the scene (calls into WP5), helpers (report, day number, random, range rounding, telegraph cap, marker units), persistent state in crew record 1, `CommunityPatchState`. **CGameSim::Action must make the `m_818->Action(dt)` call through `cp_gwx_SceneActionCall`** (build_cp.py KEPT_SITES; `__asm` call with ecx = m_818, eax = its vtable, dt pushed) so SH3Collisions still sees 0x4d741f (since 2026-11-21 through the naked wrapper of CPGwxSceneAction.cpp, at the original's stack depth) | game/scene.cpp | CPHooks.h, CommunityPatchState.h, CPHsieCore.cpp (+ the stub TUs below, created with stub bodies and then owned by their WP) | first, alone |
 | WP2 | Tycho constants and GWX literal edits (all `tycho.*`, gwx.screenshot_folder, gwx.loading_map_path_y, gwx.sea_foam) | Menu/NavMap.cpp, Menu/MapTools.cpp, Menu/MapGrid.cpp, Menu/PeriscopeView.cpp, Menu/PageLoading.cpp, game/SeaFoam.cpp, game/Terrain.cpp, SH3/Pages/PageNavigationMap.cpp, SH3/Pages/PageUboat.cpp, SH3/Main.cpp | CPTycho.cpp | after WP3 (parallel) |
 | WP4 | H.sie crew / career: realistic_repair, oxygen_supply (barracks part; the activity feed is a dispatcher entry), move_1wo_to_bridge (dispatcher entry), u_tanker, version_string | SH3/Pages/PageBarracks.cpp, SH3/Pages/CareerUtils.cpp (hosts WP7's null-grid hook in UpdateCareerStatus), SH3/Pages/PageFinal.cpp, SH3/Pages/PageMain.cpp | CPHsieCrew.cpp | after WP3 |
@@ -195,7 +195,7 @@ ship-speed guard (WP8; SubCmd.cpp), Fido (WP8; gameinfo.cpp), CAM counter (WP8; 
   options at startup (what hsie.act did with hsie.ini).
 - `CP_SHARED` (GwxCompat.h): the live state the exe features exchange with the plugins. Its type is the fixed
   `.pdata` layout; the native interface replaces it with a plain struct the exe exports.
-- `re/tools/build_cp.py`: the `.gwx$a` pad and the two-pass link that put the block at 0x63c000, and
+- `re/archive/tools/build_cp.py`: the `.gwx$a` pad and the two-pass link that put the block at 0x63c000, and
   `KEPT_SITES` (the call at 0x4d741c kept in CGameSim::Action's filler, followed by `jmp
   _cp_gwx_SceneActionBack` since 2026-11-21).
 - `CommunityPatches/CPGwxSceneAction.cpp` (2026-11-21; was in CPHsieCore.cpp): `cp::gwx::SceneActionCall`

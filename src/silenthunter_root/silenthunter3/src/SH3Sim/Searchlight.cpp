@@ -1,6 +1,6 @@
 // Searchlight.cpp - wpn_Searchlight, the searchlight turret (our file name; the runtime class
 // name "wpn_Searchlight", its description and the property name are attested).  TU 12 of the
-// map in re/docs/sh3sim.md: 0x10010da0-0x1001144f.  Member names are ours.
+// map in re/archive/docs/sh3sim.md: 0x10010da0-0x1001144f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a ship's or coastal searchlight.  It is a turret (obj_Turret)
 // that the fight commander switches on at night (SetOn) and points at a target position, optionally

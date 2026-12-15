@@ -8,7 +8,7 @@ time is `MissionEngine.dll`'s and `sh3.exe`'s job.
 
 * Source: `src/silenthunter_root/silenthunter3/src/SimData/`. `SimData.h` is the public header;
   `TU_MAP.md` gives the per-file address ranges.
-* Reverse-engineering notes: `re/docs/simdata.md`.
+* Reverse-engineering notes: `re/archive/docs/simdata.md`.
 * All files are read through FileManager.dll's `CIniFile`. Sections and keys are listed below in
   the form the code uses.
 

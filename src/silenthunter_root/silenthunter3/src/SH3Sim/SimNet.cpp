@@ -1,6 +1,6 @@
 // SimNet.cpp - TU 30 of SH3Sim.act (0x10027170-0x1002e45f, code only: no runtime class, no
 // initializer): the network controllers.  our file name; class and member names are ours
-// (re/docs/sh3sim.md, "SimNet.cpp").
+// (re/archive/docs/sh3sim.md, "SimNet.cpp").
 //
 // CSimNetCtl (Sim.h) is a controller of the controller it serves (it sits in that controller's
 // own controllers list), a message with a registered ID (CSimObjMsg) and a save/load object.

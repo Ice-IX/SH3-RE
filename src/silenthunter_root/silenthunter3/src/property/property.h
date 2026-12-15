@@ -27,7 +27,7 @@ class CProperty;
 // destructor.  The plugins (BezierWaypoint.act, ...) call the imported constructors
 // (`call [__imp_??0CCopyProp...]`, then store a locally emitted vftable whose ??_G calls
 // [__imp_??1CCopyProp]) and their local vftables point at the import thunks of GetAddr,
-// LoadValue, Find, GetElemAddr, ... (re/docs/bezierwaypoint.md).
+// LoadValue, Find, GetElemAddr, ... (re/archive/docs/bezierwaypoint.md).
 
 // The class descriptor: an sRuntimeClass whose category is 1 and whose properties are
 // the tree m_pProps (a CGroupProp named "class", see ExportClass).

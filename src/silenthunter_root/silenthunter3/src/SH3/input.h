@@ -9,7 +9,7 @@
 #include "../Intro/Intro.h"
 
 // Community-patch hooks (branch SH3-Community-Patches, docs/community-patches/PLAN.md).  Only the
-// community-patch build (re/tools/build_cp.py) defines CP_ENABLED; without it the hooks expand to the
+// community-patch build (re/archive/tools/build_cp.py) defines CP_ENABLED; without it the hooks expand to the
 // vanilla code.
 #ifdef CP_ENABLED
 #include "../CommunityPatches/CommunityPatches.h"

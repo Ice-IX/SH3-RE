@@ -1,5 +1,5 @@
 // SimMath.h - small out-of-line math helpers shared by several objects (file, class and
-// function names are ours).  re/docs/sh3sim.md.
+// function names are ours).  re/archive/docs/sh3sim.md.
 #ifndef SIM_SIMMATH_H
 #define SIM_SIMMATH_H
 

@@ -1,6 +1,6 @@
 // Math.cpp - Kernel.dll's math TU (real name unknown; chosen name): Transform3D, the matrix /
 // vector / quaternion helpers, Random*, fastsin/fastcos and sBiCubicEvaluator, 0x1000a250-0x1000c5af.
-// (1.4b inlines Random32 into sRuntimeInstance's copy constructor.)  Status: re/docs/kernel.md.
+// (1.4b inlines Random32 into sRuntimeInstance's copy constructor.)  Status: re/archive/docs/kernel.md.
 
 #include <math.h>
 #include "KernelImpl.h"

@@ -1,5 +1,5 @@
 // NetStream.h -- the MessageNet stream helpers of sh3.exe: one class for every TU that reads or writes a message body
-// (IMessage::Serialize gets a MsgNet::CMsgStream*).  The class name CNetStream is INVENTED (no decorated name survives): sh3.exe has one out-of-line copy of each helper, so the original had one class; the per-TU views (CNetSyncStream, CContactArchive, CNetArchive, CSensorArchive, CTorpStream, CChatStream) were unified onto it (re/docs/alias-decisions.md "Archive helpers").  Needs MsgNet::CMsgStream (IMessageNet.h) and strlen (<string.h>) declared first.
+// (IMessage::Serialize gets a MsgNet::CMsgStream*).  The class name CNetStream is INVENTED (no decorated name survives): sh3.exe has one out-of-line copy of each helper, so the original had one class; the per-TU views (CNetSyncStream, CContactArchive, CNetArchive, CSensorArchive, CTorpStream, CChatStream) were unified onto it (re/archive/docs/alias-decisions.md "Archive helpers").  Needs MsgNet::CMsgStream (IMessageNet.h) and strlen (<string.h>) declared first.
 #pragma once
 #ifndef NETSTREAM_OOL   // opt-in: PageNetSync.cpp's PCH source defines it
 #define NETSTREAM_OOL(body) body   // as `;`: Serialize(SIDNet*) and ReadStr are then only declared here and defined in that

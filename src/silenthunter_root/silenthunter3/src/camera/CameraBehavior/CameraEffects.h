@@ -1,5 +1,5 @@
 // CameraEffects.h - the camera water effects (name not attested: no __FILE__; the Clone and
-// CreateInstance allocations are TRuntime.h's).  re/docs/camerabehavior.md.
+// CreateInstance allocations are TRuntime.h's).  re/archive/docs/camerabehavior.md.
 #ifndef CAMERABEHAVIOR_CAMERAEFFECTS_H
 #define CAMERABEHAVIOR_CAMERAEFFECTS_H
 #include "CBCommon.h"

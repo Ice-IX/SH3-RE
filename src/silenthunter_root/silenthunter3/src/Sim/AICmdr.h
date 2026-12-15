@@ -4,7 +4,7 @@
 // cmdr_AIHumanSub (TU 18); cmdr_AICostalDefense (TU 16) derives from cmdr_AIFight.  The base ctors
 // live in the later TUs (AIUnit 0x1001de30/0x1001df00, AIShip 0x100193b0/0x100194e0), so the first
 // commander objects call them out of line.  Every member, slot and helper name is ours;
-// re/docs/sh3sim.md.
+// re/archive/docs/sh3sim.md.
 //
 // Image: SH3Sim.act.  In game terms the AI of every computer-controlled unit: cmdr_AIUnit (group,
 // waypoints, formation, hostility), cmdr_AIFight (sensors, contacts, gunnery, searchlights),

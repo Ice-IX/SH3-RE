@@ -113,7 +113,7 @@ tools/data/func_eq/<IMAGE>.json once the run passes (FUNC-EQ needs a written rev
 
 Exit status 0 when no case differs (and at least one case returned on both sides), 1 on a difference,
 2 on a usage error.  --record (only for a DIFF function, only on exit 0) adds an emucheck evidence entry
-to tools/data/func_eq/<IMAGE>.json (FUNC-EQ status, progress.py).  Library use: run(...) -> dict.
+to tools/data/func_eq/<IMAGE>.json (FUNC-EQ status).  Library use: run(...) -> dict.
 Pipeline role: verification tool for the functional DLL rebuild (review packages K1-K5).
 """
 import argparse
@@ -357,13 +357,12 @@ def pair_statics(orig, new, image):
     """Name the original's unnamed data that MATCH functions refer to by the name of ours at the same
     operand ('st_<orig va>' on both sides when ours is unnamed too): byte-identical functions have their
     relocated operands at the same offsets.  Returns the number of pairs."""
-    import progress
     pairs = {}
     count = {}
     for va_, ns_ in new.pe.names.items():
         for n_ in ns_:
             count[n_] = count.get(n_, 0) + 1
-    for p, rep in progress.select_reports(image):
+    for p, rep in check_dll.select_reports(image):
         for f in rep['functions']:
             if f.get('status') != 'MATCH' or not f.get('size'):
                 continue
@@ -1024,7 +1023,7 @@ def cleanup_count(b):
 # used to be the only source: cl /O2 often DEFERS that cleanup (one `add esp` for several calls, or none
 # before the epilogue), and such calls were recorded with NO arguments, so their arguments were never
 # compared (found by package p4: FastParticleGenerator::BeforeRender's SetBlendFunction, ColorToVector,
-# LoadVParameters; re/experiments/p4/p4emu.py had a local fix).  arg_count() now sizes every call, for
+# LoadVParameters; re/archive/experiments/p4/p4emu.py had a local fix).  arg_count() now sizes every call, for
 # direct, import-thunk, IAT-indirect (`call [__imp_X]`) and register-indirect (`call ebp` holding a cached
 # import pointer) calls alike (the callee is identified by the address executed, so all four are the same
 # case), in this order:
@@ -2190,11 +2189,10 @@ def compare(t, ra, rb, ret_kind, ftol):
 # --------------------------------------------------------------------------- driver
 def find_function(func, orig, new, image):
     """(original va, our va, symbol, report status) for FUNC (symbol or original address)."""
-    import progress
     want_va = None
     if re.fullmatch(r'(0x)?[0-9a-fA-F]{6,8}', func):
         want_va = int(func, 16)
-    for p, rep in progress.select_reports(image):
+    for p, rep in check_dll.select_reports(image):
         for f in rep['functions']:
             names = [f.get('symbol')] + list(f.get('aliases') or [])
             va = int(f['address'], 16)
@@ -2374,7 +2372,8 @@ def _argc_note(res):
 
 
 def record(image, res, note):
-    path = os.path.join(HERE, 'data', 'func_eq', image + '.json')
+    path = os.path.join(HERE, 'data', 'func_eq', image + '.json')   # (the reconstruction's are in re/archive)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     data = json.load(open(path)) if os.path.exists(path) else {}
     e = data.setdefault(res['original'], {'symbol': res['function'], 'evidence': []})
     e['evidence'] = [x for x in e.get('evidence', []) if not x.startswith('emucheck')]

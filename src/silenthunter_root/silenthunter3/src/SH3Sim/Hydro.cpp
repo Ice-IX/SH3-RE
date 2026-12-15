@@ -1,5 +1,5 @@
 // Hydro.cpp - obj_Hydro, the floating unit base (our file name; the runtime class name
-// "obj_Hydro" is attested).  TU 4 of the map in re/docs/sh3sim.md: 0x10004750-0x1000656f.
+// "obj_Hydro" is attested).  TU 4 of the map in re/archive/docs/sh3sim.md: 0x10004750-0x1000656f.
 // obj_Hydro (Hydro.h) is the base of unit_Ship, unit_Airplane and amun_Bold.  Member names are ours.
 #include <stdio.h>
 #include <math.h>

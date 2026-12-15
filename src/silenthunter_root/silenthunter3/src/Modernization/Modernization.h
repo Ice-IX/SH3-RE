@@ -1,7 +1,7 @@
 // Modernization.h -- native resolution and automatic UI scaling in sh3.exe (branch SH3-Premodernization;
 // docs/modernization/RESOLUTION_DESIGN.md, user guide docs/modernization/RESOLUTION.md).
 //
-// Only the modernization build (re/tools/build_cp.py --mode mod / cp+mod) defines MOD_ENABLED.  A host TU
+// Only the modernization build (re/archive/tools/build_cp.py --mode mod / cp+mod) defines MOD_ENABLED.  A host TU
 // includes this header only under `#ifdef MOD_ENABLED` and defines the vanilla forms of the MOD_* macros it
 // uses in its `#else` branch: each vanilla form expands to exactly the original tokens (or to nothing).
 //

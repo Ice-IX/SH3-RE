@@ -2,7 +2,7 @@
 // the image has no __FILE__ strings, so the file name is a reconstruction).  It keeps its object
 // away from the walls of a collision model ("Model") using a bounding sphere ("Radius").
 // Every function is reconstructed, the collision code (RotateVector, Push, Action) included
-// (re/docs/sh3collisions.md, seventh pass).
+// (re/archive/docs/sh3collisions.md, seventh pass).
 #include <string.h>
 #include <math.h>
 #include "../Kernel/Kernel.h"

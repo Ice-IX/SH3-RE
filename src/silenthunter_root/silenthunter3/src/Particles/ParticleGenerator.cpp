@@ -1,6 +1,6 @@
 // ParticleGenerator.cpp - Particles.act (__FILE__ .\ParticleGenerator.cpp): the generator base
 // class and the "ParticleGenerator" render controller (bitmap and object particles).
-// See ParticleGenerator.h and re/docs/particles.md.  EngAlloc lines 75-218 (the property tree),
+// See ParticleGenerator.h and re/archive/docs/particles.md.  EngAlloc lines 75-218 (the property tree),
 // 241, 245, 320, 435, 438: keep them.
 #include <math.h>
 #include <stdio.h>
@@ -66,7 +66,7 @@ ParticleGeneratorBase::ParticleGeneratorBase(ParticleGeneratorBase &other) : sRe
 }
 
 // The "ParticleGenerator" property tree: the parameters the controller's saved data can set
-// (names, types, defaults and help texts as the editor shows them).  Generated from the binary (re/tools/pt_props.py / pt_gen.py).
+// (names, types, defaults and help texts as the editor shows them).  Generated from the binary (re/archive/tools/pt_props.py / pt_gen.py).
 // FUNCTION: PARTICLES 0x100046c0
 ParticleGeneratorClass::ParticleGeneratorClass()
 {

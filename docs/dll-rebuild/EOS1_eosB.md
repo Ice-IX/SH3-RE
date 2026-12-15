@@ -2,7 +2,7 @@
 
 Package eosB of the end-of-stage-1 checks: audits 3 (float constants), 4 (branch coverage of every FUNC-EQ record)
 and 5 (P10's partial-coverage records, P5's `--fpx` multisets), over all 27 images (Kernel.dll included).
-Tools in `re/experiments/eosB/`; private scratch `build\eosB\` (deleted at the end).
+Tools in `re/archive/experiments/eosB/`; private scratch `build\eosB\` (deleted at the end).
 
 ## Builds
 

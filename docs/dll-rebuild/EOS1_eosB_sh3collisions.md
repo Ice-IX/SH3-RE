@@ -69,7 +69,7 @@ aligner pairing neighbouring sites. The rest is reviewed at class level only, no
 
 The per-record counts are in `notes.json`.
 
-Tools (`re/experiments/eosB`):
+Tools (`re/archive/experiments/eosB`):
 - `p6each.sh`: P6 one function per process.
 - `f_p6gen.sh`: P6 with the generic recorder.
 - `f_cases6.py`: P6's cases6.py plus eosB generators.

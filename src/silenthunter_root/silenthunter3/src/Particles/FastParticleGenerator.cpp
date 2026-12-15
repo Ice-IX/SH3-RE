@@ -1,6 +1,6 @@
 // FastParticleGenerator.cpp - Particles.act (__FILE__ .\FastParticleGenerator.cpp): the
 // "FastParticleGenerator" render controller (point sprites animated by a vertex program).
-// See FastParticleGenerator.h and re/docs/particles.md.  EngAlloc lines 337-408 (the property
+// See FastParticleGenerator.h and re/archive/docs/particles.md.  EngAlloc lines 337-408 (the property
 // tree), 439, 659-682: keep them.
 #include <string.h>
 #include "FastParticleGenerator.h"

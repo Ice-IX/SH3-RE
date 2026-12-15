@@ -1,4 +1,4 @@
-// Anim.cpp - anim.act (__FILE__ .\Anim.cpp), see anim.h, re/docs/anim.md.
+// Anim.cpp - anim.act (__FILE__ .\Anim.cpp), see anim.h, re/archive/docs/anim.md.
 #include <string.h>
 #include "anim.h"
 AnimationObjectClass g_AnimationObjectFactory("AnimationObject");
@@ -49,7 +49,7 @@ AnimationControl::AnimationControl(sRuntimeInstance **list) : sController(list) 
 // Play builds an Animation on first use: each record {ID[2], name} of the AnimationObject names a
 // template controller (by ID) that is cloned onto the sub-object whose name contains "<name>".
 // Then every controller of the animation is restarted, resolving overlaps with running ones.
-// Play(name, flags, speed): see re/docs/anim.md (flags 1 loop, 2 stop overlapping, 4 keep link)
+// Play(name, flags, speed): see re/archive/docs/anim.md (flags 1 loop, 2 stop overlapping, 4 keep link)
 // FUNCTION: ANIM 0x10001760
 int AnimationControl::Play(char *name, int flags, float speed)
 {

@@ -1,6 +1,6 @@
 // AIAirplane.cpp - cmdr_AIAirplane, the airplane AI commander (our file name; the runtime class
 // name "cmdr_AIAirplane", its description and the property names are attested).  TU 15 of the
-// map in re/docs/sh3sim.md: 0x10015710-0x1001631f.  It opens with the IsKindOf chain of its
+// map in re/archive/docs/sh3sim.md: 0x10015710-0x1001631f.  It opens with the IsKindOf chain of its
 // bases (cmdr_AIUnit, cmdr_AIFight, cmdr_AIShip), which this object references first.  Member
 // names are ours (Sim/AICmdr.h).
 //

@@ -109,6 +109,7 @@ patch kept it.
 | `dist\sh3cmdr\` | The SH3 Commander patch (`patch_sh3cmdr.py`) and its sources. |
 | `re\tools\` | Build, check and analysis tools (`build_exe.py`, `build_kernel.py`, `build_all_dlls.py`, `check_dll.py`, ...). |
 | `re\tests\` | Tooling tests: `python -m pytest re/tests`. |
+| `re\archive\` | The reconstruction's matching tools, layouts, tests and notes (kept for reading; tag `v1.3` runs them). |
 | `docs\` | The documentation. |
 
 ## Credits

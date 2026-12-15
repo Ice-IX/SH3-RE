@@ -8,7 +8,7 @@ tooling, loaded through `sRuntimeInstance::Load`).
 
 Source: `src/silenthunter_root/silenthunter3/src/Particles/` -
 `ParticleGenerator.h/.cpp` (base class and the CPU generator), `FastParticleGenerator.h/.cpp`
-(the vertex-program generator). Reverse-engineering notes: `re/docs/particles.md`.
+(the vertex-program generator). Reverse-engineering notes: `re/archive/docs/particles.md`.
 
 ## Classes
 

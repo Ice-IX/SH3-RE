@@ -1,6 +1,6 @@
 // Funnel.cpp - obj_Funnel, a ship's funnel with its smoke effect (our file name; the runtime
 // class name "obj_Funnel", its description and the property names are attested).  TU 36 of the
-// map in re/docs/sh3sim.md: 0x1002f670-0x1002faaf.  Its inline members (GetClassID, IsKindOf,
+// map in re/archive/docs/sh3sim.md: 0x1002f670-0x1002faaf.  Its inline members (GetClassID, IsKindOf,
 // Clone, CreateInstance) lie in TU 31's class-definition block in the original
 // (0x1002e240-0x1002e2ef); defined here.  Member names are ours.
 #include "SimAttached.h"

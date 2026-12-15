@@ -1,7 +1,7 @@
 // SimUnitNet.h - the network controllers of the units (file, class and member names are ours).
 // Their out-of-line members are TU 30 (SimNet.cpp, 0x10027170-0x1002cd8f); their ctors,
 // GetClassID/IsKindOf and dtors are inline COMDATs emitted with the first unit object that uses
-// them (Airplane, 0x10002cf0-0x10002fff).  re/docs/sh3sim.md.
+// them (Airplane, 0x10002cf0-0x10002fff).  re/archive/docs/sh3sim.md.
 #ifndef SIM_SIMUNITNET_H
 #define SIM_SIMUNITNET_H
 #include "Sim.h"

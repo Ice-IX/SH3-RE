@@ -1,5 +1,5 @@
 // Cannon.cpp - wpn_Cannon, the deck and AA guns (our file name; the runtime class name
-// "wpn_Cannon" and the property names are attested).  TU 8 of the map in re/docs/sh3sim.md:
+// "wpn_Cannon" and the property names are attested).  TU 8 of the map in re/archive/docs/sh3sim.md:
 // 0x1000c0b0-0x1000e95f.  It opens with the turret's and the cannon's net classes and
 // obj_Turret's IsKindOf (Turret.h), the first object that uses them.  Member names are ours.
 //

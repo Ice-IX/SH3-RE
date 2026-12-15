@@ -1,9 +1,8 @@
-r"""build_kernel.py OUT [--jobs N] [--audit] [--no-check] [--original DLL] [--keep-objs] [--no-gwx-collision]:
+r"""build_kernel.py OUT [--jobs N] [--no-check] [--original DLL] [--keep-objs] [--no-gwx-collision]:
 build Kernel.dll from source alone (functional build; docs/dll-rebuild/KERNEL_ASSESSMENT.md section 4.2).
 
-Since 2026-11-21 (package s1a) this is `build_dll.py kernel OUT ...`: the machinery (compile exactly as
-ltcgmatch.py / sh3match.py, link 7.10 /LTCG with the SDK and CRT libraries, check_dll.py, --audit =
-kernel_audit.py) and the recipe (dll_recipes.RECIPES['kernel']) live there, for every game DLL.  This file
+Since 2026-11-21 (package s1a) this is `build_dll.py kernel OUT ...`: the machinery (compile with
+buildlib.py, link 7.10 /LTCG with the SDK and CRT libraries, check_dll.py) and the recipe (dll_recipes.RECIPES['kernel']) live there, for every game DLL.  This file
 keeps the old command line and the old library names (RECIPES, build, compile_one, compile_all, link,
 map_address) for build.ps1, the tests and the K* harnesses.  (The TEMPORARY GWX-collision layout device,
 gwx_layout / write_pad_obj / PAD_SYMBOL / check_gwx_collision.py, was removed on 2026-11-27 with the
@@ -32,7 +31,6 @@ def main(argv):
     ap.add_argument('out')
     ap.add_argument('--recipe', default='kernel', choices=sorted(RECIPES))
     ap.add_argument('--jobs', type=int, default=2)
-    ap.add_argument('--audit', action='store_true', help='also run the logic audit on the result')
     ap.add_argument('--no-check', action='store_true', help='build only, no comparison with the original')
     ap.add_argument('--original', help='the original DLL to check against (default: the recipe\'s)')
     ap.add_argument('--keep-objs', action='store_true', help='reuse objects already in OUT\\obj')
@@ -46,7 +44,7 @@ def main(argv):
     a = ap.parse_args(argv)
     a.stability = not a.no_stability
     args = [a.recipe, a.out, '--jobs', str(a.jobs)]
-    for flag, on in (('--audit', a.audit), ('--no-check', a.no_check), ('--keep-objs', a.keep_objs),
+    for flag, on in (('--no-check', a.no_check), ('--keep-objs', a.keep_objs),
                      ('--no-stability', a.no_stability)):
         if on:
             args.append(flag)

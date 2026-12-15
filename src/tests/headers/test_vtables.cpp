@@ -3,7 +3,7 @@
 // of the engine headers: each function must compile to the bytes of the original.
 //
 //   python E:\SH3\re\tools\cc.py test_vtables.cpp -o %TEMP%\test_vtables.obj
-//   python E:\SH3\re\tools\match.py E:\SH3\vanilla\sh3.exe.vanilla nul %TEMP%\test_vtables.obj ^
+//   python E:\SH3\re\archive\tools\match.py E:\SH3\vanilla\sh3.exe.vanilla nul %TEMP%\test_vtables.obj ^
 //       --at ?InstantSave@TstMsgE@@UAEHPAVIMessenger@MsgNet@@QBD1@Z=40a660 ^
 //       --at ??_GTstMsgE@@UAEPAXI@Z=40d5b0  --at ??_GTstMsgA@@UAEPAXI@Z=482e30 ^
 //       --at ?TstTimeCompr@@YAXXZ=402900   --at ?Shutdown@TstInit@@QAEXXZ=401650 ^

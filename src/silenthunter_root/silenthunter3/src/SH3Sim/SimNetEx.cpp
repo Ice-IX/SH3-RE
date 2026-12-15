@@ -3,7 +3,7 @@
 // the units and weapons (amun_Bomb's 0x10023990-, amun_Torpedo's 0x10023cf0-, the AI commanders'
 // 0x100246b0-0x100254df, obj_Extensible's 0x10025600-) and the byte-stream helpers of Serialize
 // (0x100243f0-0x100246af, 0x100254e0-0x100255ff).  The unit and weapon nets' members are TU 30
-// (SimNet.cpp).  re/docs/sh3sim.md.
+// (SimNet.cpp).  re/archive/docs/sh3sim.md.
 #include <string.h>
 #include "Extensible.h"
 #include "Torpedo.h"

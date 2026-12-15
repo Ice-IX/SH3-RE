@@ -1,7 +1,7 @@
 // sh3.rc - resources of sh3.exe: the application icon (group 101) and the version block (no company, copyright,
 // file-version or product-version strings since 2026-11-28, user decision: this build is not Ubisoft's release).
 // sh3.ico is an asset, not source: re/tools/sh3_icon.py writes it from the game's sh3.exe into a build
-// directory, which rc.exe finds through /i.  Compiled with rc.exe and cvtres (re/tools/fullarray.py --rc).
+// directory, which rc.exe finds through /i.  Compiled with rc.exe and cvtres (re/archive/tools/fullarray.py --rc).
 #include <windows.h>
 
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US

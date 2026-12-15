@@ -8,7 +8,7 @@ reconstructions.
 
 Source: `src/silenthunter_root/silenthunter3/src/LipsSync/` - `EyeBall.h/.cpp`,
 `FacialExpression.h/.cpp`, `LipsSyncCtl.h`, `LipsSyncMng.h`, `LipsSync.cpp`, `Morph.cpp`,
-`LipsSync.h` (shared). Notes: `re/docs/lipssync.md`.
+`LipsSync.h` (shared). Notes: `re/archive/docs/lipssync.md`.
 
 The controllers are driven by the crew state machines (StateMachineCtl.act actions such as
 EyeballSetTarget, FacialChangeSet, StopFacial, PlayPhrase, IsTalking, LipsChangeSet, StopLips).

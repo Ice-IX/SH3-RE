@@ -1,7 +1,7 @@
 // Amun.h - the ammunition of SH3Sim: the common base of the depth charges, bombs, shells and
 // torpedoes, and amun_DepthCharge (file, class and member names are ours; the runtime class names
 // "amun_DepthCharge" .. "amun_AcousticTorpedo", descriptions and property names are attested).
-// TUs 21-28 of the map in re/docs/sh3sim.md (0x1001e700-).  amun_Bold derives from obj_Hydro,
+// TUs 21-28 of the map in re/archive/docs/sh3sim.md (0x1001e700-).  amun_Bold derives from obj_Hydro,
 // not from CSimAmmo.
 //
 // Image: SH3Sim.act.  All ammunition are controllers attached to a scene object that is cloned

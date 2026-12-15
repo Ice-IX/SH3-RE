@@ -1,6 +1,6 @@
 // Torpedo.cpp - amun_Torpedo, the torpedo (our file name; the runtime class name
 // "amun_Torpedo", its description and the property names are attested).  TU 25 of the map in
-// re/docs/sh3sim.md: 0x10020b10-0x10022ebf.  It opens with the torpedo net class and the
+// re/archive/docs/sh3sim.md: 0x10020b10-0x10022ebf.  It opens with the torpedo net class and the
 // class-definition block of Torpedo.h (the inline members of all four torpedo classes).  Member
 // names are ours.
 //

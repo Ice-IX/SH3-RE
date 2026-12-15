@@ -1,5 +1,5 @@
 // EffectManagers.h - classes of EffectManagers.act (original header name unknown; the image has no
-// __FILE__ strings, re/docs/effectmanagers.md).
+// __FILE__ strings, re/archive/docs/effectmanagers.md).
 //
 // EffectLauncher (clones an effect object into place after a delay), InteriorEffectsManager (plays
 // the "$Gen*" effect objects of the submarine interior, driven by the state machine actions of

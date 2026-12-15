@@ -12,7 +12,7 @@ places:
   (`Evolve(86400)`) at a time, until it finds a suitable target group.
 
 Source: `src/silenthunter_root/silenthunter3/src/MissionEngine/MissionEngine.h` and
-`MissionEngine.cpp`. Notes: `re/docs/missionengine.md`. The unit, group and waypoint fields
+`MissionEngine.cpp`. Notes: `re/archive/docs/missionengine.md`. The unit, group and waypoint fields
 are declared in `SimData/SimData.h`.
 
 ## Units and constants

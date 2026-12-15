@@ -5,7 +5,7 @@ Date: 2026-11-27. Base: tag `v1.3` against the SH3-Premodernization working tree
 
 What was reviewed:
 
-* the 264 hunks that `python re\tools\savefmt_review.py` lists (save/load functions, ini Get/Set/SaveFile, fread/fwrite,
+* the 264 hunks that `python re\archive\tools\savefmt_review.py` lists (save/load functions, ini Get/Set/SaveFile, fread/fwrite,
   stream operators), each read in `git diff v1.3` and in the current file, with its STABILITY_FIXES.md entry;
 * whole-file diffs of the save writers and readers the script does not see by name: FileManager/IniFile.cpp (the ini writer
   every save uses), Stability/StabFile.h, Multiplayer/PageModes.cpp and Replay.cpp (`.sav .rsf .psc .isf`),

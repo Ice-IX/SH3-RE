@@ -13,9 +13,9 @@ player-facing descriptions below are paraphrased from the patch documentation; t
 come from static analysis of the binaries (nothing was executed).
 
 ## How this was produced
-- Layers: `re/patches/sh3exe_layers.json` (vanilla -> H.sie V16B1 output, `re/tools/mkpatchlayers_sh3exe.py`)
+- Layers: `re/patches/sh3exe_layers.json` (vanilla -> H.sie V16B1 output, `re/archive/tools/mkpatchlayers_sh3exe.py`)
   and `re/patches/sh3exe_layers_full.json` (H.sie -> Stiebler 4C -> Tycho v3 -> GWX,
-  `re/tools/mkpatchlayers_full.py`); see re/docs/STATUS.md "GWX exe patch layers". Both files are git-ignored
+  `re/archive/tools/mkpatchlayers_full.py`); see re/archive/docs/STATUS.md "GWX exe patch layers". Both files are git-ignored
   (game bytes).
 - Every changed `.text` run was disassembled against vanilla and every cave routine reached from it was walked
   (recursive descent over `.pcode` 0x633000-0x63bfff, `.text` slack 0x51cf8a-0x51cfff); only 0.2 KB of cave

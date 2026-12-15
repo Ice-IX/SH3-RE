@@ -2,9 +2,9 @@ r"""Make the test runners build THIS checkout (main or a worktree), whichever ch
 
     import thistree   (with src\tests on sys.path) -- before anything from re\tools is imported
 
-* puts this checkout's re\tools first on sys.path (cc, sh3match, coff, toolpaths come from here, not E:\SH3);
+* puts this checkout's re\tools first on sys.path (cc, buildlib, coff, toolpaths come from here, not E:\SH3);
 * points SH3_UBI at this checkout's src\ when the build-path alias (SH3_UBI, default the E:\ubi_projects
-  junction) leads to another checkout.  sh3match.compile_tu runs cl in to_build_path(project) = SH3_UBI + the
+  junction) leads to another checkout.  buildlib.compile_tu runs cl in to_build_path(project) = SH3_UBI + the
   path below SH3_ROOT\src, so in a worktree the junction (-> E:\SH3\src) compiled the MAIN checkout's sources
   (the VC7.1 Kernel.dll of run_all was the main checkout's Kernel).  Unchanged in the main checkout, where the
   junction is this tree.  Child processes inherit the variable.

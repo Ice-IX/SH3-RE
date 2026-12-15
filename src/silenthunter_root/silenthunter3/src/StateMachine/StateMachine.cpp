@@ -1,7 +1,7 @@
 // StateMachine.cpp - StateMachine.dll (namespace SME): graph elements, the registry of
 // scripted actions and their argument parser, and the state machine engine (classes
 // of states with prioritised transitions; a transition fires when its condition action
-// returns true and then runs its actions).  See re/docs/statemachine.md.
+// returns true and then runs its actions).  See re/archive/docs/statemachine.md.
 //
 // Image: StateMachine.dll (build.json "image": "statemachine").  The DLL knows nothing about
 // the game: sh3.exe and StateMachineCtl.act register the condition and execution actions
@@ -116,7 +116,7 @@ namespace SME {
 // --------------------------------------------------------------------- engine classes
 // The order of the class definitions and of the action registry globals below fixes the
 // order in which the vector/map templates are instantiated, and with it the order of the
-// STL code in the end phase and the ICF survivors (re/docs/statemachine.md).
+// STL code in the end phase and the ICF survivors (re/archive/docs/statemachine.md).
 class CState;
 class CStateMachineClass;
 class CTransition;
@@ -306,7 +306,7 @@ int CAction::RegisterManual()
 }
 
 // Several definitions below precede their callees on purpose: cl defers a function that
-// calls a not-yet-compiled one to the end of the object (re/docs/statemachine.md).
+// calls a not-yet-compiled one to the end of the object (re/archive/docs/statemachine.md).
 
 // FUNCTION: STATEMACHINE 0x10001830
 IStateMachineClass::~IStateMachineClass()

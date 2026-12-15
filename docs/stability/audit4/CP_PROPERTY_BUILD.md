@@ -4,7 +4,7 @@ Read-only audit, 2026-11-28, of every change since 6947a4d in: `EnvSim/CPEnvSim.
 `CommunityPatches/CPInterface.cpp/.h`, `CommunityPatches/CommunityPatches.cpp/.h`, `property/property.cpp`,
 the four relative-include sources, `camera/build.json`, `build.ps1`, `re/tools/cltmp.py`, the two
 CommunityPatches tests, `dist/communitypatches.ini`, `dist/communitypatches_onealex.ini`, and
-`re/experiments/cpdll/envsim/wx_caves.py` / `wx_init.py`.
+`re/archive/experiments/cpdll/envsim/wx_caves.py` / `wx_init.py`.
 
 Nothing was built and the game was not run. What was run: `re/tests/test_no_absolute_includes.py` (2 passed),
 a disassembly of OneAlex's `EnvSim.act` caves (read only), and scripts comparing the two inis with each other
@@ -18,7 +18,7 @@ one confirmed defect is in the build: a clone or output path that contains a spa
 
 ### 1. A clone / output / tooling path with a space breaks every link (build; confirmed by reading, not run)
 
-`re/tools/relink.py:298-300` (`run_link`), used by `build_exe.py:119`, `build_dll.py:271` and the Kernel build:
+`re/archive/tools/relink.py:298-300` (`run_link`), used by `build_exe.py:119`, `build_dll.py:271` and the Kernel build:
 
 ```python
 f.write('"%s"\n' % x if ' ' in x and not x.startswith('/') else x + '\n')
@@ -43,7 +43,7 @@ Smallest fix: quote every response-file line that contains a space, whatever it 
 
 ### 2. The shipped OneAlex configuration runs two code paths that no harness or test exercises (coverage; confirmed by reading)
 
-`re/experiments/cpdll/envsim/wx_caves.py`:
+`re/archive/experiments/cpdll/envsim/wx_caves.py`:
 
 * `run_onealex(..., month_wrap=0)` has the parameter, but `main` (line 320) never passes it, so every run uses
   Stiebler's packed stamp. `dist/communitypatches_onealex.ini` ships `FixFoggyStormsMonthWrap=1`: the cycle on

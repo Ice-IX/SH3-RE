@@ -3,7 +3,7 @@
 //
 // Original header name unknown.  DrawLib.dll is built from DrawingBase.cpp,
 // DrawingLayer.cpp and DrawingObjects.cpp (their __FILE__ strings are in the DLL);
-// see re/docs/drawlib.md.
+// see re/archive/docs/drawlib.md.
 //
 // Imported by sh3.exe with __declspec(dllimport); the thunks to CDrawing* virtuals
 // come only from the vtables of sh3.exe classes derived from them.  The small

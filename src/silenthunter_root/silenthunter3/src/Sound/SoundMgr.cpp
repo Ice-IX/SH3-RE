@@ -1,6 +1,6 @@
 // SoundMgr.cpp - the sound manager (Sound.act).  The TU has no __FILE__ of its own (its only
 // EngAlloc is SoundMgr.h's New); it lies between SoundList.cpp and SSource.cpp in link order.
-// re/docs/sound.md.
+// re/archive/docs/sound.md.
 #include "SoundMgr.h"
 #include "SSource.h"
 

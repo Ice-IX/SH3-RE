@@ -1,4 +1,4 @@
-"""Import library for binkw32.dll as movietex.act's link saw it (re/docs/movietex.md).
+"""Import library for binkw32.dll as movietex.act's link saw it (re/archive/docs/movietex.md).
 
 binkw32.dll exports __stdcall names with their decoration (`_BinkOpen@8`), and movietex.act
 imports exactly those names (IMPORT_OBJECT_NAME).  link /lib /def turns a def entry

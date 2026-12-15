@@ -14,7 +14,7 @@ Source:
   header `StateMachine.h`, which sh3.exe also includes.
 * `src/silenthunter_root/silenthunter3/src/StateMachineCtl/`.
 
-Build and matching notes are in `re/docs/statemachine.md` and `re/docs/statemachinectl.md`.
+Build and matching notes are in `re/archive/docs/statemachine.md` and `re/archive/docs/statemachinectl.md`.
 
 ## The model (StateMachine.dll, namespace `SME`)
 

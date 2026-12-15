@@ -59,7 +59,7 @@ CRT's `_DllMainCRTStartup` (which runs that table).
 x87 instruction stream against 1.4b's (fpcmp.py / show.py: memory operands normalised; `x87 equal` means the
 streams are identical). Emulation: re/tools/emucheck.py `--stab-off --fpcw std` (0x037f, 0x027f, 0x007f, each
 precision a run of its own; the switches off on our side) of the original against ours, with the stage-1
-harness named (re/experiments/...) or emucheck's generated inputs.
+harness named (re/archive/experiments/...) or emucheck's generated inputs.
 
 The last five rows (2026-11-30, branch premod-fp-collide) are stage-1 residue that the float measurement of
 2026-11-30 ranked worth a rebuild: "before" = 8183f91. Their proof is the measurement's own harness, now
@@ -168,7 +168,7 @@ in any case, at each of the three precisions.
   the switch helpers and the cp::hooks calls of an older build return 0 and are dropped from the call traces);
   sh3.exe functions can be emulated (`--image sh3exe --original vanilla\sh3.exe.vanilla`: the stub regions
   move above the image).
-* The FUNC-EQ harnesses (re/experiments/p1 .. p12, kcompose, eosB, cpdll): every list of precisions that was
+* The FUNC-EQ harnesses (re/archive/experiments/p1 .. p12, kcompose, eosB, cpdll): every list of precisions that was
   0x027f / 0x007f is 0x037f / 0x027f / 0x007f (their `both` now means the three). A harness that runs
   emucheck's default precision is re-run at 64-bit with `EMUCHECK_FPCW=0x037f` (or `std`), and on the
   functional build with `EMUCHECK_STAB_OFF=1`.

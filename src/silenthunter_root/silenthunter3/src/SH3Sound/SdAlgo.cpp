@@ -1,5 +1,5 @@
 // SdAlgo.cpp - small shared helpers of SH3Sound.act (file name not attested: no __FILE__).
-// Evidence for a separate object between SdAirplane.obj and SdAmbient.obj (re/docs/sh3sound.md):
+// Evidence for a separate object between SdAirplane.obj and SdAmbient.obj (re/archive/docs/sh3sound.md):
 // the Rich header counts 15 C++ objects (13 TUs + one CRT object + one empty object) and these
 // four functions sit between SdAirplane's and SdAmbient's code although SdAirplane uses none of
 // them; their .data (the frame counter, the music volume and the cross-fade table) is the first

@@ -4,7 +4,7 @@
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"
 #include "SimIdLog.h"     // [Debug] MessageLog: SimDataIDs.log (stage 3a WP8)
-// Explicitly zero-initialised: cl lays these out in definition order (re/docs/cl-data-order.md).
+// Explicitly zero-initialised: cl lays these out in definition order (re/archive/docs/cl-data-order.md).
 CSimData *CSimData::ms_pstSimData = NULL;   // 0x100262c8
 static bool s_bAttached = false;            // 0x100262cc
 static char s_szDateTime[64] = { 0 };       // 0x100262d0

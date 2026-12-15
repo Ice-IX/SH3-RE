@@ -310,14 +310,42 @@ def original_names(img, image):
     return n, 're/progress/%s' % image if image else 'exports only', None
 
 
+PROGRESS = None     # the reports' root (None: toolpaths.PROGRESS; the tests point it at an empty folder)
+
+
+def select_reports(image):
+    """[(path, report)] of the reconstruction's match reports of `image` (re/progress/<image>, if this
+    checkout has them; the matching tools that write them are in re/archive): a report whose TU no longer
+    exists is skipped, and a TU with an .ltcg.json report counts by that one."""
+    import glob
+    import toolpaths
+    root = PROGRESS or toolpaths.PROGRESS
+    src = os.path.join(toolpaths.SRC, 'silenthunter_root')
+    paths = sorted(glob.glob(os.path.join(root, image, '**', '*.json'), recursive=True))
+    have = {p.lower() for p in paths}
+    out = []
+    for p in paths:
+        try:
+            rep = json.load(open(p))
+        except ValueError:
+            continue
+        if not isinstance(rep, dict) or 'functions' not in rep or 'tu' not in rep:
+            continue
+        if not os.path.exists(os.path.join(src, rep['tu'])):
+            continue
+        if not p.lower().endswith('.ltcg.json') and (p[:-len('.json')] + '.ltcg.json').lower() in have:
+            continue
+        out.append((p, rep))
+    return out
+
+
 def name_original(img, image):
     """Add the names the re/progress/<image> reports give the original's addresses (all of them: the
     emulator uses this; check() uses original_names, which prefers the committed reference data)."""
     if not image:
         return 0
-    import progress
     n = 0
-    for p, rep in progress.select_reports(image):
+    for p, rep in select_reports(image):
         for f in rep['functions']:
             try:
                 va = int(f.get('address') or '', 16)

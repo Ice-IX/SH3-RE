@@ -4,7 +4,7 @@ FileManager.dll is the file layer every other image uses: path helpers, the "fol
 (virtual folders mapped to directories or archives), two archive formats, the ini/config file
 class (plain or scrambled), a buffered file class, a text tokenizer and the per-user paths.
 Source: `src/silenthunter_root/silenthunter3/src/FileManager/` (public header `FileManager.h`;
-reconstruction notes in `TU_MAP.md` and `re/docs/filemanager.md`). The reference binary is
+reconstruction notes in `TU_MAP.md` and `re/archive/docs/filemanager.md`). The reference binary is
 the Steam `FileManager.dll` (the GWX copy is patched).
 
 | Source file | Contents |

@@ -1,7 +1,7 @@
 # Engine DLL public headers (for sh3.exe)
 
 Headers that let sh3.exe sources call the engine DLLs exactly as the original did.
-Verify with `python E:\SH3\re\tools\check_imports.py`; it exits non-zero on any mismatch.
+Verify with `python E:\SH3\re\archive\tools\check_imports.py`; it exits non-zero on any mismatch.
 
 - **Import check:** 477/477 engine imports of sh3.exe are declared and verified. The other 174 of the 651 imports come from system and CRT DLLs and are out of scope.
 - **vtable check:** 26/26 virtual-call slot tests pass, and 5/5 real sh3.exe functions match byte for byte.
@@ -128,12 +128,12 @@ has no static_assert.
 
 **MissionEngine.h** (CMissionEngine): vtable is [0] Evolve and the dtor is non-virtual. Size 0x58. The vfptr is padded to 8 bytes because of the double at +0x48.
 
-**movietex.h**: derives from sController; size 0x94 (EngAlloc in sh3.exe). Members named from movietex.act (re/docs/movietex.md).
+**movietex.h**: derives from sController; size 0x94 (EngAlloc in sh3.exe). Members named from movietex.act (re/archive/docs/movietex.md).
 
 **TVector.h**: reconstructed from SimData's exported `TVector<void*>` bodies. Fields: m_grow +0, m_data +4, m_size +8, m_capacity +0xC. Defaults are grow 16 and capacity 64. Not yet byte-matched against sh3.exe instances.
 
 ## Verification
-- `E:\SH3\re\tools\check_imports.py` (no args) checks all DLLs and then runs the vtable tests. Run `check_imports.py Kernel.dll` for a single DLL, or `check_imports.py vtables` for the vtable tests only.
+- `E:\SH3\re\archive\tools\check_imports.py` (no args) checks all DLLs and then runs the vtable tests. Run `check_imports.py Kernel.dll` for a single DLL, or `check_imports.py vtables` for the vtable tests only.
   - It compiles `E:\SH3\src\tests\headers\test_<dll>.cpp` with the original compiler.
   - It requires `__imp_X` for imports that sh3.exe reaches through `[__imp_X]`.
   - It requires plain `X` (and no `__imp_`) for imports that sh3.exe reaches only through thunk calls.
@@ -189,7 +189,7 @@ Changes made to the shared headers (check_imports.py still 477/477 and 5/5):
 - **Utils.h:**
   - `ITimeComprManager` slot 7 is `SetTimeCompr(int, float)`.
   - From the MisConsole/SM_Mission work: inline IInit slots, `IManagerInit::Register(IInit*, unsigned, int)` and `IVariables::SetFloat`.
-- **Known binding artefact:** Kernel.h's inline global `operator delete` is emitted out of line (`jmp [__imp_EngFree]`, 6 bytes). sh3match.py's greedy binder can bind it to another 6-byte `jmp [__imp_X]` stub. `re/tools/mission_match.py` now penalises import-slot mismatches when binding.
+- **Known binding artefact:** Kernel.h's inline global `operator delete` is emitted out of line (`jmp [__imp_EngFree]`, 6 bytes). sh3match.py's greedy binder can bind it to another 6-byte `jmp [__imp_X]` stub. `re/archive/tools/mission_match.py` now penalises import-slot mismatches when binding.
 - **Round 2 changes, from the menubase agent's findings; each checked against Kernel.dll:**
   - **`sRefTarget` +0x20 / +0x24.** The two names were swapped.
     - +0x24 is now `controllers`. `sRefTarget::Action` (0x10018cf0) walks the +0x24 chain and calls `Action` on each entry whose +0x3c flag is set. The copy constructor (0x10018920) clones the +0x24 entries with refcount++.
@@ -479,7 +479,7 @@ Measured with sh3match over every TU (181) before/after and the relink tests; ch
   CAllocListProp, CListProp, CCopyProp, CAllocCopyProp, CStrProp, CAllocStrProp; CProperty::GetAddr/
   LoadValue/StoreValue; CArrayProp::Find/GetElemAddr; CAllocListProp::GetAddr/GetElemAddr/GetCountAddr;
   CCopyProp::LoadValue/StoreValue), and every class declares its exported virtual destructor.
-  Evidence (BezierWaypoint.act, re/docs/bezierwaypoint.md): `new CCopyProp(...)` calls
+  Evidence (BezierWaypoint.act, re/archive/docs/bezierwaypoint.md): `new CCopyProp(...)` calls
   `[__imp_??0CCopyProp...]` and then stores a locally emitted vftable whose slots are the import thunks
   of GetAddr/LoadValue/Find/..., and whose ??_G calls `[__imp_??1CCopyProp]`. The PROPERTY_EXPORTS view
   is unchanged (property.dll: 84/86, relink residue unchanged).
@@ -492,7 +492,7 @@ Measured with sh3match over every TU (181) before/after and the relink tests; ch
   before adopting).
 - Kernel.h unchanged; check_imports 477/477, 5/5.
 
-## movietex.act (2026-10-28; re/docs/movietex.md)
+## movietex.act (2026-10-28; re/archive/docs/movietex.md)
 - **Kernel.h:** `sController::operator=(const sController&)` declared (exported by Kernel.dll as an
   implicit member; movietex's implicit `operator=` calls `[__imp_??4sController]`).
 - **Kernel.h:** client `sTexture::SetData` is a `__declspec(noinline)` in-class body (codegen-recipes
@@ -522,7 +522,7 @@ Measured with sh3match over every TU (181) before/after and the relink tests; ch
   So the tie depends on Kernel.h line numbers, not only on the set of inline functions; recheck
   gameinfo 0x4ef9e0 (and Env 0x50b2b0) after any edit to Kernel.h that adds or removes lines.
 
-## anim.act (2026-10-28; re/docs/anim.md)
+## anim.act (2026-10-28; re/archive/docs/anim.md)
 - **property.h (client view):** the CListProp constructor is a `__declspec(noinline)` in-class body
   (like CCopyProp/CAllocStrProp). The client's `??_GCListProp` then gets its IL with the class, ahead of
   `??_GCCopyProp`, which is anim.act's end-phase order (ExtAnim.cpp: ??_G CListProp, CCopyProp,
@@ -542,7 +542,7 @@ Measured with sh3match over every TU (181) before/after and the relink tests; ch
   defined late, because `KERNEL_API inline` there lowers .reloc VirtualSize by 4 and moves ICF
   survivors, movietex.md; DrawLib, property.cpp, SH3 Main.cpp: plain inline, relinks exact/unchanged).
 
-## CameraManager.act / EventCamera.act (2026-10-28; re/docs/cameramanager.md, eventcamera.md)
+## CameraManager.act / EventCamera.act (2026-10-28; re/archive/docs/cameramanager.md, eventcamera.md)
 - **Utils/TRuntime.h rewritten** (note for the Utils owner): the real template is
   `TRuntime<class T, int CLASSID, class BASE, class RTBASE>` with members m_pOwner (+0x40) and a
   bool (+0x44), GetClassID/IsKindOf/Clone (EngAlloc line 28)/GetRuntimeClass, the nested
@@ -567,7 +567,7 @@ Measured with sh3match over every TU (181) before/after and the relink tests; ch
   (EventCamera.act: right after ??_GCCopyProp, before EventPropsClass::GetClassID). Default unchanged.
   header_guard 2026-10-28: no regression from it (the only REGRESSION line, layout kernel, came from
   concurrent Kernel.h/Object.cpp/kernel layout edits; Kernel does not include property.h);
-  check_imports 477/477, 5/5. re/docs/eventcamera.md.
+  check_imports 477/477, 5/5. re/archive/docs/eventcamera.md.
 - sRenderController slot 14 is called `Render` (CCameraManager::Render export); Kernel.h keeps
   `BeforeRender`, CameraManager.h renames it locally with a #define around the include.
 - header_guard after these edits: see the final report of that session (no regression apart from a
@@ -575,7 +575,7 @@ Measured with sh3match over every TU (181) before/after and the relink tests; ch
 
 ## sh3match cross-TU ownership (SimData adjustor thunks; 2026-10-28)
 
-sh3match's cross-TU rules (re/tools/sh3match.py): `foreign_owners` = symbols another TU of the same
+sh3match's cross-TU rules (re/archive/tools/sh3match.py): `foreign_owners` = symbols another TU of the same
 image MATCHes at an address it annotates; such a symbol is bound here only exactly (similarity 1.0)
 or at the owner's address, and a reference to it resolves to the owner's address. `foreign_twins` =
 compiled functions identical (relocations aside) to the original at another TU's annotated address;
@@ -611,7 +611,7 @@ bindings, no ownership rule.) The two DIFFs below were caused by the old rule an
   unresolvable without those annotations). progress.py CONFLICTs over the A/B trees: 10 -> 4 (gen. 1)
   -> 2 (gen. 2, the two Kernel ones); live after rerunning the SimData TUs: simdata 8 -> 0.
 
-## Utils/TRuntime.h `TRUNTIME_PLAIN_NEW` (2026-10-28; EffectManagers.act, re/docs/effectmanagers.md)
+## Utils/TRuntime.h `TRUNTIME_PLAIN_NEW` (2026-10-28; EffectManagers.act, re/archive/docs/effectmanagers.md)
 - Note for the Utils owner (menubase agent): opt-in define. `Clone()` (line 28) and
   `RuntimeClass::CreateInstance()` (line 38) now use `TRUNTIME_NEW`, which is
   `new(__FILE__, __LINE__)` by default and plain `new` (inline `EngAlloc(size, 0, 0)`) when
@@ -626,7 +626,7 @@ bindings, no ownership rule.) The two DIFFs below were caused by the old rule an
   437560 to 542097 during the run. TRuntime.h is not part of Kernel, so another concurrent change
   probably caused it.
 
-## MessageNet/IMessageNet.h `SIDNet::operator=` in the DLL view (2026-10-28; re/docs/messagenet.md, third pass)
+## MessageNet/IMessageNet.h `SIDNet::operator=` in the DLL view (2026-10-28; re/archive/docs/messagenet.md, third pass)
 - Under `MESSAGENET_EXPORTS` the DLL view now has the same in-class memberwise body as the
   client view, without `__declspec(noinline)`. The original's exported `??4SIDNet` (StdAfx.obj,
   0x10005ac0) copies `id`/`machine` member by member, while an implicit operator= copies a dword.
@@ -635,7 +635,7 @@ bindings, no ownership rule.) The two DIFFs below were caused by the old rule an
   `TObjectCreator::CreateObject` stays on line 285.
 - header_guard.py: `--save` before the edit, plain run after (see messagenet.md for the result).
 
-## SimData.h / SimExternalData.h DLL-view changes (SimData fourth pass, 2026-10-29; re/docs/simdata.md)
+## SimData.h / SimExternalData.h DLL-view changes (SimData fourth pass, 2026-10-29; re/archive/docs/simdata.md)
 - SimData.h, `SIMDATA_EXPORTS` view only: `CEvent::m_triggerNames`/`m_triggers` and
   `CWaypointList::m_waypoints` are `TVector<void *>` (the client view keeps `TVector<char *>`,
   `TVector<CTrigger *>`, `TVector<CWaypoint *>` under `#else`).  MissionObjects.obj must define the
@@ -649,7 +649,7 @@ bindings, no ownership rule.) The two DIFFs below were caused by the old rule an
   (simdata 104236 -> 103104 within this pass; all relink tests OK; check_imports 477/477; the
   sh3.exe sensitive TUs unchanged).
 
-## Utils/TRuntime.h `TRUNTIME_ACCEPT_EXPR` (2026-11-03; CameraBehavior.act, re/docs/camerabehavior.md)
+## Utils/TRuntime.h `TRUNTIME_ACCEPT_EXPR` (2026-11-03; CameraBehavior.act, re/archive/docs/camerabehavior.md)
 - Opt-in define, set only by `camera/CameraBehavior/build.json`. With it,
   `TConfiguratorCtl::Accept` is the single expression `return !m_nOccurrence || occurrence == m_nOccurrence;`.
   This builds the result in eax (`xor eax,eax` / `mov eax,1`), as CameraBehavior's configurators
@@ -682,7 +682,7 @@ bindings, no ownership rule.) The two DIFFs below were caused by the old rule an
   No member, offset or declaration changed. Evidence: in a /Yu TU the ??_E / adjustor-thunk
   generator walks the PCH classes in definition order; MissionObjects.obj's end group then
   matches the original's (TypeID, MapNote, MapZone, Waypoint, WaypointList, Objective..) and the
-  fitted IL-volume pin in front of the Trigger steps shrinks (re/docs/simdata.md "Eighth pass").
+  fitted IL-volume pin in front of the Trigger steps shrinks (re/archive/docs/simdata.md "Eighth pass").
 - SimData.dll residue 97,266 -> 87,268 (with the pin and ICF refits).
 - header_guard.py: `--save` before, plain run after: **no regressions**.
 
@@ -692,7 +692,7 @@ bindings, no ownership rule.) The two DIFFs below were caused by the old rule an
   MissionObjects.cpp no longer defines the empty body. Evidence: the original's copy at
   0x10004160 sits between ??_ECObjReach and ??_ECObjTonnage, where c1xx generates an implicit
   destructor (right before the ??_E that needs it); with it the CObjective/CObjTonnage and the
-  ??_ECEarthCoords/??_ECMapPos ICF groups get the original's survivors (re/docs/simdata.md "Ninth
+  ??_ECEarthCoords/??_ECMapPos ICF groups get the original's survivors (re/archive/docs/simdata.md "Ninth
   pass"). The MissionObjects volume pin 1 was refitted (1376 -> 1380).
 - SimData.dll residue 87,268 -> 86,990.
 - header_guard.py: `--save` before, plain run after: **no regressions**.

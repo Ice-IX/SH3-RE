@@ -2,8 +2,8 @@
 
 These TUs come from the same static library (piece G) as Game.cpp. They are compiled with
 SH3/build.json (`/O2 /Ob1 /MD /W3`, `/I ../Menubase/`, no /GS, no /EH). Put sources in
-`SH3/Pages/` (build.json is found by walking up). Read `re/docs/decomp-guide.md` and
-`re/docs/codegen-recipes.md` first.
+`SH3/Pages/` (build.json is found by walking up). Read `re/archive/docs/decomp-guide.md` and
+`re/archive/docs/codegen-recipes.md` first.
 
 ## Ownership
 * Each worker owns the TUs whose *anchor* lies in its range: the page constructor (see
@@ -25,10 +25,10 @@ SH3/build.json (`/O2 /Ob1 /MD /W3`, `/I ../Menubase/`, no /GS, no /EH). Put sour
 
 ## Method
 * Annotate every function with `// FUNCTION: SH3 0x...` (or `// STUB:` plus a reason), in source
-  order. Use `python re/tools/sh3match.py <file>` (global binder) and require a full-length MATCH.
+  order. Use `python re/archive/tools/sh3match.py <file>` (global binder) and require a full-length MATCH.
 * Breadth first: match as many functions as you can, and don't spend hours on one.
 * Globals defined by a TU must reproduce its .bss/.data layout (cl orders by name hash:
-  `re/tools/sh3_hashchain.py`, `re/tools/sh3_bsslayout.py`). If that blocks you, keep them extern
+  `re/archive/tools/sh3_hashchain.py`, `re/archive/tools/sh3_bsslayout.py`). If that blocks you, keep them extern
   and note it.
 * Write files with the Write/Edit tools. Don't commit.
 
@@ -74,7 +74,7 @@ ctor address, page name, TMenuRuntimeClass vtable:
   foreign declarations go in your `<TU>_ext.h` / `PagesX_ext.h`, which only .cpp files include.
   Existing `PagesC_ext.h` .. `PagesG_ext.h` and `PageGame.h` (CMessageFinder, sweep/math helpers)
   can be reused; don't edit another worker's ext header, copy what you need.
-* CRT spellings come from the relink's OLDNAME_IMPORTS (re/layouts/sh3exe.py): use `cprintf`,
+* CRT spellings come from the relink's OLDNAME_IMPORTS (re/archive/layouts/sh3exe.py): use `cprintf`,
   `stricmp`, `strcmpi`, `getcwd` (old names) but `_chdir`, `_mkdir`, `_itoa` (underscored).
 * Idioms that worked (see the per-range TU maps for more): `if (id - X == 0)` for lea/test in
   Message handlers, which `break` to one `return MenuGroup::Message(...)`; `int rank =
@@ -87,23 +87,23 @@ ctor address, page name, TMenuRuntimeClass vtable:
 ## Mandatory: shared engine header guard (decomp-guide.md, "Shared engine headers: mandatory guard")
 Before editing any shared engine header (Kernel.h, Utils.h, IMessageNet.h, SimData.h,
 FileManager.h, property.h, menucontrols.h, gameinfo.h), run
-`python E:\SH3\re\tools\header_guard.py --save`; after the edit run it again without arguments
+`python E:\SH3\re\archive\tools\header_guard.py --save`; after the edit run it again without arguments
 (about 4 minutes). It must report no REGRESSION, otherwise revert the edit. (An unguarded
 inline added to Kernel.h cost SimData 7.5 KB of matches.)  SH3's own GameShared.h / Game.h /
 MenuPages.h edits additionally need the full SH3 sh3match comparison described above.
 
 ## Mandatory: relink test before reporting a Pages change as done
-Run `python E:\SH3\re\tests\test_relink_sh3exe.py` (from E:\SH3; unittest, about 1 minute) and confirm it is OK
+Run `python E:\SH3\re\archive\tests\test_relink_sh3exe.py` (from E:\SH3; unittest, about 1 minute) and confirm it is OK
 (expected failures=1) at <= 951 differing bytes (or whatever the coordinator's current baseline
 is).  Any new extern you introduce must resolve to a symbol another TU defines, under its
-unified name (E:\SH3\re\docs\alias-decisions.md); never invent address-named globals
+unified name (E:\SH3\re\archive\docs\alias-decisions.md); never invent address-named globals
 (`g_5fcdfc`) for data that already has a name.
 (2026-10-28 update) The header_guard baseline (re/progress/header_guard.json) was re-saved: the
 Kernel layout is guarded in its all-blob form (4,511 differing bytes); the compiled Kernel
 residue it also prints is informational and never a regression.  Usage unchanged: `--save`
 before a shared-header edit, plain run after.
 * Globals that no compiled TU defines (blob .bss/.data) are named for the relink in
-  E:\SH3\re\layouts\sh3exe.py DATA_NAMES (address -> decorated name; e.g.
+  E:\SH3\re\archive\layouts\sh3exe.py DATA_NAMES (address -> decorated name; e.g.
   0x5fcdfc ?g_nOfficers@@3HA).  If your TU needs such a global under its unified name and the
   relink reports it unresolved, add one line there (address and exact decorated name) and
   rerun the relink test; never reference such a global under an invented name.
@@ -134,4 +134,4 @@ PageNetResults/PageNetClassament and changes no other user's order (Pages TU_MAP
 * Add a TU to the users only when the PCH reproduces its original emission order and every match is
   kept (`python E:\SH3\build\sh3recheck.py SH3`).
 * Under /Yu, `??_G` and every function that uses a PCH inline come after the TU's other functions.
-  See re/docs/cl-emission-order.md "??_G and late callees" and the PCH section of the TU maps.
+  See re/archive/docs/cl-emission-order.md "??_G and late callees" and the PCH section of the TU maps.

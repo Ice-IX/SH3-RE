@@ -63,7 +63,7 @@
     inlined copy of its body exists in NetSync.
   * So sh3.exe's NetSync compiled a header stream inline standalone, unused, and the linker kept that
     copy for the later callers by name.
-  * **Resolved 2026-11-10** with the archive-helper unification (re/docs/alias-decisions.md "Archive
+  * **Resolved 2026-11-10** with the archive-helper unification (re/archive/docs/alias-decisions.md "Archive
     helpers"): the helpers are one class, `CNetStream` (Pages/NetStream.h, invented name), WriteBytes
     is an in-class noinline body there, and NetSync emits it through `(void)&CNetStream::WriteBytes;`
     in CPNSTextMessage::Serialize (**FITTED**: no real reference found). 0x4856b0 MATCHes; NetSync is
@@ -100,7 +100,7 @@
       * Serialize(SIDNet*) and ReadStr in the end phase;
       * the mid-end-phase ??_G TObjectCreator / ??_G CPageNetSync.
   * **Richer-PCH trial (2026-11-10, measurement only, rejected).** All 83 Pages TUs were compiled as
-    /Yu users under five PCH compositions; details and numbers are in re/docs/pch-survey.md
+    /Yu users under five PCH compositions; details and numbers are in re/archive/docs/pch-survey.md
     "Pages richer-PCH trial".
     * C1 (+ PageNetSync_ext.h) and C2 (+ MenuPages.h) break 21 and 37 compiles respectively.
     * Under Cm/C1b, the 23 current users are unchanged; NetSync improves 9 -> 7 inversions.
@@ -841,7 +841,7 @@ in `E:\SH3\build\hB15\specs`).
 
 ## 2026-11-11 pin pass (counter_scope_search.py pinsweep, codegen-recipes item 94)
 * **PageUboatAces FillList 0x465130 MATCH** (1639 bytes, 48 -> 0): top pins 59..104 except counts = 2 mod 4 (measured alone). Kept
-  UA_FL_PINS (64; FITTED `#define` above the function, macro on the brace line; listed in re/tools/data/pinned_matches/sh3exe.json).
+  UA_FL_PINS (64; FITTED `#define` above the function, macro on the brace line; listed in re/archive/tools/data/pinned_matches/sh3exe.json).
   PageUboatAces 8/8.
 * **PageAcademy StartExam 0x46df70 MATCH** (1756 bytes, 592 -> 0): top pins 24..27 aligned the whole function to 16 bytes; the end is
   `return CheckCareerStart() ? true : false;` (FITTED: sh3.exe `test al,al / setne al` 0x46e62c; `!= 0`, `!!`, casts and locals give
@@ -925,5 +925,5 @@ in `E:\SH3\build\hB15\specs`).
   the tube loop (codegen-recipes item 148, c2-internals.md "Commutative operand sort").
 * PageTorpedo `LoadLayout` 0x40bba0 and PageShell `LoadLayout` 0x4109f0 MATCH (PageShell 11 -> 12/13): TORP_LL_PINS / SHELL_LL_PINS
   (7 zero-trip loops; FITTED `#define` on the comment line above the annotation, macro on the brace line; window 6..8; listed in
-  re/tools/data/pinned_matches/sh3exe.json). Same mechanism: the gun loop's two induction temps sort the other way round once the
+  re/archive/tools/data/pinned_matches/sh3exe.json). Same mechanism: the gun loop's two induction temps sort the other way round once the
   later one wraps past temp number 1024. Line counts of both files unchanged (anncheck 0 mismatches).

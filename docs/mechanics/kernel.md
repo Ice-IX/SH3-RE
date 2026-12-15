@@ -12,7 +12,7 @@
 The game (`sh3.exe`) and every plug-in (`*.act`, the DLLs in this repository) are built on it.
 
 * Source: `src/silenthunter_root/silenthunter3/src/Kernel/`. `Kernel.h` is the public header.
-* Reverse-engineering notes: `re/docs/kernel.md` and `re/docs/ltcg.md`. The game code was built
+* Reverse-engineering notes: `re/archive/docs/kernel.md` and `re/archive/docs/ltcg.md`. The game code was built
   with link-time code generation, which explains much of how the source is laid out.
 * The engine banner in the binary reads "3D-GDS Engine".
 

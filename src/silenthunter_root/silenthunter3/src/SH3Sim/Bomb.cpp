@@ -1,6 +1,6 @@
 // Bomb.cpp - amun_Bomb, an airplane's bomb: a depth charge carried in the airplane's bomb bay
 // until it is released (our file name; the runtime class name "amun_Bomb" and its description
-// are attested).  TU 22 of the map in re/docs/sh3sim.md: 0x1001ee20-0x1001f2cf (its class
+// are attested).  TU 22 of the map in re/archive/docs/sh3sim.md: 0x1001ee20-0x1001f2cf (its class
 // definition block opens with CSimBombNet's and amun_DepthCharge's inline members).  Member
 // names are ours.
 //

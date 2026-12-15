@@ -1,4 +1,4 @@
-// ExtAnim.cpp - anim.act (__FILE__ .\ExtAnim.cpp): ExtAnimCtl and MngExtAnim, see ExtAnim.h and re/docs/anim.md.
+// ExtAnim.cpp - anim.act (__FILE__ .\ExtAnim.cpp): ExtAnimCtl and MngExtAnim, see ExtAnim.h and re/archive/docs/anim.md.
 #include "../Stability/Stability.h"
 #include <string.h>
 #include "ExtAnim.h"

@@ -63,7 +63,7 @@ InOutCmd\<TU>_decls.h.  Unit tests: E:\SH3\src\tests\sh3commands\run_tests.py (3
 ## Remaining STUBs (status after pass 11)
 
 Consolidated view (2026-10-28) of every `// STUB: SH3 0x...` annotation in sh3commands\**\*.cpp, measured with
-`python E:\SH3\re\tools\sh3match.py <TU>.cpp` run serially from each TU's directory. No `// FUNCTION:` annotation
+`python E:\SH3\re\archive\tools\sh3match.py <TU>.cpp` run serially from each TU's directory. No `// FUNCTION:` annotation
 currently DIFFs. Counts: SH3Commands 24/26, MenuCmd 19/19, SubCmd 42/45, MisCmd 17/19, SoundCmd 15/15, CameraCmd 14/15,
 VoiceCmd 12/12, KeyCmd 11/12, AI_SM_Actions 30/33; total **184/196** (12 STUBs, all DIFF).
 
@@ -74,7 +74,7 @@ annotation, *recon* = body not (fully) reconstructed. No ordinal sweep has been 
 
 | TU | address | function | diff | ours/orig | cat. | diagnosis and what was tried | next idea |
 |---|---|---|---|---|---|---|---|
-| SH3Commands | 0x50fa50 | SH3Commands ctor | 4 (+1 reloc; code identical since hA2, the vftable placement waits for the dtor) | 319/319 | sched | vptr store vs `xor ebx,ebx` and memset scheduling. re/docs/codegen-recipes.md item 2 (NOT SOLVED): /G3../G7, /Ob0-2, /Os /O1, /Oy- /Oi- /Ow /Oa /Op, /Zi, /EHsc /GX /GS /GR /Gy-, cl 13.10.3052, NULL vs 0, hoisted `int i`, dtor position, init-list base ctor: all still DIFF. A standalone copy does order the vptr first. | 0..63 ordinal sweep (never run here); game pass 11 static-global trick for the bss globals stored in the ctor. |
+| SH3Commands | 0x50fa50 | SH3Commands ctor | 4 (+1 reloc; code identical since hA2, the vftable placement waits for the dtor) | 319/319 | sched | vptr store vs `xor ebx,ebx` and memset scheduling. re/archive/docs/codegen-recipes.md item 2 (NOT SOLVED): /G3../G7, /Ob0-2, /Os /O1, /Oy- /Oi- /Ow /Oa /Op, /Zi, /EHsc /GX /GS /GR /Gy-, cl 13.10.3052, NULL vs 0, hoisted `int i`, dtor position, init-list base ctor: all still DIFF. A standalone copy does order the vptr first. | 0..63 ordinal sweep (never run here); game pass 11 static-global trick for the bss globals stored in the ctor. |
 | SH3Commands | 0x50f6d0 | ~SH3Commands | 4 (+1) | 161/161 | sched | sh3.exe stores the vptr before `xor ebx,ebx`; same experiments as the ctor (recipes item 2). Stop() is auto-inlined (plain /O2). | Same as ctor. |
 | SubCmd | 0x5117b0 | SubCmd::ReportTimeToTurn | 28 (+1) | 139/139 | sched | Block order only: sh3.exe falls through to the 0x126d report and jumps (jp) to the 0x126c one. | Invert the x87 comparison so the jp/jnp sense matches (game pass 5 recipe: `if (a > b)` form). |
 | SubCmd | 0x511ba0 | SubCmd::FireTorpedo | 125 (+3 reloc) | 153/2256 | recon | Measured 2026-10-28 with an `#if 0` name marker `FireTorpedo()` under the annotation (sh3match had bound the inline UpdateSub). The 125 diffs cover only our 153 bytes: the body is a short placeholder (depth check, AimGun), not the salvo spread / GameInfoTorpedo creation / failure reports 0x288-0x299 of the original. | Write the body out (largest remaining gap after ExecuteCmd). |

@@ -10,7 +10,7 @@ WEAK records 31 -> 25. Every added run PASSes (1,792 runs incl. one repeated Act
 **Multiplayer:** 15 records, 127 jccs: 119 both, 8 one way, 0 never; no WEAK record. The 8 one-way are reviewed
 below.
 
-Tools (re/experiments/eosB):
+Tools (re/archive/experiments/eosB):
 * `c_sound.py`: SoundSourceCtl::Action (two sets), the CPlaylist track table, LoadDirectory, the volume
   products, the one-jcc records, SoundDataLib::Serialize.
 * `c_file.py`: COggFile::Open with a matching cache. `c_ss.py`: the CSSource constructor's file types.

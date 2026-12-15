@@ -9,7 +9,7 @@ Each question has a recommendation. Background: [KERNEL_ASSESSMENT.md](KERNEL_AS
   original (exports, behaviour, data formats, interfaces / vtables), not byte-identical. Toolchain stays
   cl 13.10.3077 / link 7.10, LTCG on as in the original (Q3: on).
 * **Q1: yes.** A DIFF function that is functionally reviewed and, where feasible, emulation-tested counts
-  as done, with the new status **FUNC-EQ** (recorded in `re/tools/data/func_eq/<image>.json`, reported by
+  as done, with the new status **FUNC-EQ** (recorded in `re/archive/tools/data/func_eq/<image>.json`, reported by
   `progress.py` separately from MATCH).
 * **Q2: yes.** The build links the SDK's `d3dx9.lib` (the original's own library). The later toolchain
   question stays open.

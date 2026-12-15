@@ -11,7 +11,7 @@ Source: `src/silenthunter_root/silenthunter3/src/DrawLib/`:
 * `DrawingLayer.cpp` (`CDrawingLayer`);
 * `DrawingObjects.h/.cpp` (the objects).
 
-Notes: `re/docs/drawlib.md`.
+Notes: `re/archive/docs/drawlib.md`.
 
 ## Structure
 

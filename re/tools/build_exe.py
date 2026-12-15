@@ -7,16 +7,16 @@ continues on SH3-Premodernization-Precrashfix).
 
  1. compile: the recipe's 159 member TUs (re/tools/data/sh3exe_build/recipe.json) plus every .cpp of
     CommunityPatches (--mode cp / cp+mod), Modernization (mod / cp+mod) and Stability, with CP_ENABLED /
-    MOD_ENABLED, STAB_ENABLED and STAB_EXE (build_cp.compile_cp, objects in OUT\tus_cp)
- 2. link inputs: the objects; the resources (SH3/sh3.rc, build_sh3exe.compile_rc); import libraries: the toolchain's for
+    MOD_ENABLED, STAB_ENABLED and STAB_EXE (buildlib.compile_many, objects in OUT\tus_cp)
+ 2. link inputs: the objects; the resources (SH3/sh3.rc, buildlib.compile_rc); import libraries: the toolchain's for
     Windows and the C/C++ runtime (so a fix may call any API), the recipe's (implibdata) for the game DLLs,
     whose exports re/tools/check_dll.py keeps stable
  3. link 7.10: /OPT:REF /OPT:ICF /LARGEADDRESSAWARE (H.sie's "4GB patch"; --no-laa leaves it out) and
     /SECTION:.rsrc,R
  4. checks: the exports are CP_GetInterface (with the community patches), SH3_StabilityEnabled and
     SH3_StabilitySwitch; the imported DLLs are the original's; imports the original lacks are listed (allowed, not an error)
-Writes OUT\sh3.exe, sh3.map, link.rsp, link.log and a copy of dist\communitypatches.ini.  Environment: as build_sh3exe.py (SH3_TOOLS, SH3_UBI);
-BUILDTUS_OUT is set to OUT\tus, SH3MATCH_TMP to OUT\tmp.  --reuse keeps existing objects (link iteration).
+Writes OUT\sh3.exe, sh3.map, link.rsp, link.log and a copy of dist\communitypatches.ini.  Environment: SH3_TOOLS,
+SH3_UBI (toolpaths.py); SH3MATCH_TMP is set to OUT\tmp if unset.  --reuse keeps existing objects (link iteration).
 """
 import json
 import os
@@ -50,8 +50,8 @@ def log(msg):
 
 def tus(mode):
     recipe = json.load(open(os.path.join(DATA, 'recipe.json')))
-    import buildtus
-    members = [os.path.join(buildtus.SRC, *m['cpp'].split('/')) for m in recipe['members']]
+    import buildlib
+    members = [os.path.join(buildlib.SRC, *m['cpp'].split('/')) for m in recipe['members']]
     extra = []
     for d, on in (('CommunityPatches', 'cp' in mode.split('+')), ('Modernization', 'mod' in mode.split('+')),
                   ('Stability', True)):
@@ -59,6 +59,25 @@ def tus(mode):
             p = os.path.join(SRC3, d)
             extra += sorted(os.path.join(p, f) for f in os.listdir(p) if f.lower().endswith('.cpp'))
     return recipe, members + extra
+
+
+def compile_rc(icon, objdir):
+    """SH3/sh3.rc as a resource object: with sh3.ico from `icon`, or without an icon (a copy of sh3.rc without its
+    ICON statement)."""
+    import buildlib
+    import shutil
+    rc = os.path.join(SRC3, 'SH3', 'sh3.rc')
+    if icon:
+        d = os.path.join(objdir, 'icon')
+        os.makedirs(d, exist_ok=True)
+        shutil.copyfile(icon, os.path.join(d, 'sh3.ico'))
+        return buildlib.compile_rc(rc, objdir, [d])
+    d = os.path.join(objdir, 'noicon')
+    os.makedirs(d, exist_ok=True)
+    src = open(rc, 'rb').read()
+    with open(os.path.join(d, 'sh3.rc'), 'wb') as f:
+        f.write(b'\n'.join(x for x in src.split(b'\n') if not x.lstrip().startswith(b'101 ICON')))
+    return buildlib.compile_rc(os.path.join(d, 'sh3.rc'), objdir)
 
 
 def main(argv):
@@ -77,24 +96,21 @@ def main(argv):
     else:
         raise SystemExit('give --icon sh3.ico (tools/sh3_icon.py from your sh3.exe) or --no-icon')
     os.makedirs(out, exist_ok=True)
-    os.environ['BUILDTUS_OUT'] = os.path.join(out, 'tus')
     os.environ.setdefault('SH3MATCH_TMP', os.path.join(out, 'tmp'))
-    import build_cp
-    import build_sh3exe
+    import buildlib
     import implibdata
-    import relink
 
     defines = (['CP_ENABLED'] if 'cp' in mode.split('+') else []) + \
         (['MOD_ENABLED'] if 'mod' in mode.split('+') else []) + ['STAB_ENABLED', 'STAB_EXE']
     recipe, cpps = tus(mode)
     log('== compile (%s): %d TUs' % (' '.join(defines), len(cpps)))
     reuse = set(cpps) if '--reuse' in argv else ()
-    objs = build_cp.compile_cp(cpps, os.path.join(out, 'tus_cp'), defines, jobs, reuse)
+    objs = buildlib.compile_many(cpps, os.path.join(out, 'tus_cp'), defines, jobs, reuse)
 
     objdir = os.path.join(out, 'obj')
     os.makedirs(objdir, exist_ok=True)
     inputs = [objs[c] for c in cpps]
-    inputs.append(build_sh3exe.compile_rc(icon, objdir))
+    inputs.append(compile_rc(icon, objdir))
     impdir = os.path.join(objdir, 'implib')
     os.makedirs(impdir, exist_ok=True)
     for lib in recipe['libs']:
@@ -113,7 +129,7 @@ def main(argv):
     if '--no-laa' not in argv:
         flags.append('/LARGEADDRESSAWARE')
     log('== link: %d inputs' % len(inputs))
-    rc, text = relink.run_link(inputs, exe, flags, out)
+    rc, text = buildlib.run_link(inputs, exe, flags, out)
     with open(os.path.join(out, 'link.log'), 'w', encoding='latin1', errors='replace') as f:
         f.write(text)
     errors = [x for x in text.splitlines() if (' error ' in x or 'fatal' in x)]

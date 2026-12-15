@@ -166,63 +166,63 @@ One page per subsystem, read from the reconstructed source. Start with
 | [mechanics/multiplayer.md](mechanics/multiplayer.md) | Multiplayer (Multiplayer.act): sessions, lobbies, networking, replays |
 | [mechanics/multiplayer-pages.md](mechanics/multiplayer-pages.md) | Multiplayer front end: the menu pages and messages of sh3.exe |
 
-## re/docs/
+## re/archive/docs/
 
 These are the working notes of the reconstruction: technical and dense, written while the work was
-done. The newest entries are at the top of each log.
+done. Cleanup C10 moved them, with the matching tools they describe, to `re/archive/` (tag `v1.3` runs the tools). The newest entries are at the top of each log.
 
 ### Status and method
 
 | file | contents |
 |---|---|
-| [STATUS.md](../re/docs/STATUS.md) | The project log: one dated "Done" entry per working pass, newest first. |
-| [decomp-guide.md](../re/docs/decomp-guide.md) | The decompilation guide (for humans and agents): goal and target of record, toolchain, source tree, the workflow per function, matching tips, established findings, working rules and tool gotchas. |
-| [codegen-recipes.md](../re/docs/codegen-recipes.md) | Numbered codegen recipes for cl 13.10.3077: minimal experiments, each checked byte for byte against `sh3.exe`, that show which source form gives which code. |
-| [alias-decisions.md](../re/docs/alias-decisions.md) | ALIAS unification log for `sh3.exe`: which name and type were chosen when one address was known under several names, and why. |
-| [pch-survey.md](../re/docs/pch-survey.md) | Precompiled-header survey: which projects were built with a `/Yc` / `/Yu` PCH, and why it matters for emission order. |
+| [STATUS.md](../re/archive/docs/STATUS.md) | The project log: one dated "Done" entry per working pass, newest first. |
+| [decomp-guide.md](../re/archive/docs/decomp-guide.md) | The decompilation guide (for humans and agents): goal and target of record, toolchain, source tree, the workflow per function, matching tips, established findings, working rules and tool gotchas. |
+| [codegen-recipes.md](../re/archive/docs/codegen-recipes.md) | Numbered codegen recipes for cl 13.10.3077: minimal experiments, each checked byte for byte against `sh3.exe`, that show which source form gives which code. |
+| [alias-decisions.md](../re/archive/docs/alias-decisions.md) | ALIAS unification log for `sh3.exe`: which name and type were chosen when one address was known under several names, and why. |
+| [pch-survey.md](../re/archive/docs/pch-survey.md) | Precompiled-header survey: which projects were built with a `/Yc` / `/Yu` PCH, and why it matters for emission order. |
 
 ### Compiler and linker internals
 
 | file | contents |
 |---|---|
-| [c2-internals.md](../re/docs/c2-internals.md) | c2.dll (the code generator) internals: the scratch-register decision, the local allocator and colourer, read directly under a debugger. |
-| [il-oracle.md](../re/docs/il-oracle.md) | The IL oracle: editing c2's IL, or one decision, under the debugger to find out which compiler decision a DIFF needs. |
-| [cl-emission-order.md](../re/docs/cl-emission-order.md) | How cl 13.10.3077 orders the functions of an object file (model `re/tools/clemit.py`). |
-| [cl-data-order.md](../re/docs/cl-data-order.md) | How cl 13.10.3077 orders a TU's global data in `.bss` / `.data` (model `re/tools/clorder.py`). |
-| [ltcg.md](../re/docs/ltcg.md) | What `/GL` + `/LTCG` changes in VC 7.1, and the LTCG matcher `re/tools/ltcgmatch.py`. |
-| [link710-icf.md](../re/docs/link710-icf.md) | link 7.10.3077 identical-COMDAT folding (`/OPT:ICF`): the model `re/tools/linkicf.py` and its checks. |
-| [icf-rule.md](../re/docs/icf-rule.md) | The ICF survivor rule and what it means for linking `sh3.exe` from whole objects; how the survivors are steered. |
-| [link710-search-order.md](../re/docs/link710-search-order.md) | link 7.10.3077 library search order and IAT order (model `re/tools/linkorder.py`). |
+| [c2-internals.md](../re/archive/docs/c2-internals.md) | c2.dll (the code generator) internals: the scratch-register decision, the local allocator and colourer, read directly under a debugger. |
+| [il-oracle.md](../re/archive/docs/il-oracle.md) | The IL oracle: editing c2's IL, or one decision, under the debugger to find out which compiler decision a DIFF needs. |
+| [cl-emission-order.md](../re/archive/docs/cl-emission-order.md) | How cl 13.10.3077 orders the functions of an object file (model `re/archive/tools/clemit.py`). |
+| [cl-data-order.md](../re/archive/docs/cl-data-order.md) | How cl 13.10.3077 orders a TU's global data in `.bss` / `.data` (model `re/archive/tools/clorder.py`). |
+| [ltcg.md](../re/archive/docs/ltcg.md) | What `/GL` + `/LTCG` changes in VC 7.1, and the LTCG matcher `re/archive/tools/ltcgmatch.py`. |
+| [link710-icf.md](../re/archive/docs/link710-icf.md) | link 7.10.3077 identical-COMDAT folding (`/OPT:ICF`): the model `re/archive/tools/linkicf.py` and its checks. |
+| [icf-rule.md](../re/archive/docs/icf-rule.md) | The ICF survivor rule and what it means for linking `sh3.exe` from whole objects; how the survivors are steered. |
+| [link710-search-order.md](../re/archive/docs/link710-search-order.md) | link 7.10.3077 library search order and IAT order (model `re/archive/tools/linkorder.py`). |
 
 ### Per image
 
 | file | contents |
 |---|---|
-| [sh3exe-link.md](../re/docs/sh3exe-link.md) | `sh3.exe`: the recovered link structure and the link-level handovers, among them the from-source build (opus-build1) and the `.rdata` from source (rdataA). |
-| [act-plugins.md](../re/docs/act-plugins.md) | Survey of the `.act` plugins (sizes, function counts, objects, exports, imports, GWX patches) and the reconstruction order. |
-| [kernel.md](../re/docs/kernel.md) | Kernel.dll: plan and state of the whole-file rebuild (engine core, LTCG objects). |
-| [simdata.md](../re/docs/simdata.md) | SimData.dll: whole-file rebuild from source (not yet byte-identical). |
-| [filemanager.md](../re/docs/filemanager.md) | FileManager.dll: whole-file rebuild from source (not yet byte-identical). |
-| [messagenet.md](../re/docs/messagenet.md) | MessageNet.dll: whole-file rebuild from source. |
-| [missionengine.md](../re/docs/missionengine.md) | MissionEngine.dll: whole-file rebuild from source, the pilot of the engine-DLL phase. |
-| [drawlib.md](../re/docs/drawlib.md) | DrawLib.dll: whole-file rebuild from source, byte for byte. |
-| [property.md](../re/docs/property.md) | property.dll: whole-file rebuild from source. |
-| [statemachine.md](../re/docs/statemachine.md) | StateMachine.dll: whole-file rebuild from source. |
-| [utils.md](../re/docs/utils.md) | Utils.dll: whole-file rebuild from source. |
-| [anim.md](../re/docs/anim.md) | anim.act: whole-file rebuild from source. |
-| [bezierwaypoint.md](../re/docs/bezierwaypoint.md) | BezierWaypoint.act: whole-file rebuild from source (the first plugin done). |
-| [cameramanager.md](../re/docs/cameramanager.md) | CameraManager.act: whole-file rebuild from source (the first plugin built on `TRuntime.h`). |
-| [camerabehavior.md](../re/docs/camerabehavior.md) | CameraBehavior.act: the hybrid and the from-source links. |
-| [effectmanagers.md](../re/docs/effectmanagers.md) | EffectManagers.act: rebuild from source. |
-| [envsim.md](../re/docs/envsim.md) | EnvSim.act: the hybrid and the from-source links. |
-| [eventcamera.md](../re/docs/eventcamera.md) | EventCamera.act: rebuild from source. |
-| [lipssync.md](../re/docs/lipssync.md) | LipsSync.act: rebuild from source. |
-| [movietex.md](../re/docs/movietex.md) | movietex.act: whole-file rebuild from source. |
-| [multiplayer.md](../re/docs/multiplayer.md) | Multiplayer.act: hybrid relink and from-source link (the largest plugin; the ubi.com SDK). |
-| [particles.md](../re/docs/particles.md) | Particles.act: whole-file rebuild from source. |
-| [sh3collisions.md](../re/docs/sh3collisions.md) | SH3Collisions.act: hybrid relink and from-source link. |
-| [sh3controllers.md](../re/docs/sh3controllers.md) | SH3Controllers.act: the hybrid and the from-source links. |
-| [sh3sim.md](../re/docs/sh3sim.md) | SH3Sim.act: the hybrid relinks and the LTCG passes. |
-| [sh3sound.md](../re/docs/sh3sound.md) | SH3Sound.act: whole-file rebuild from source. |
-| [sound.md](../re/docs/sound.md) | Sound.act: hybrid relink (contains third-party VC6 libraries). |
-| [statemachinectl.md](../re/docs/statemachinectl.md) | StateMachineCtl.act: rebuild from source. |
+| [sh3exe-link.md](../re/archive/docs/sh3exe-link.md) | `sh3.exe`: the recovered link structure and the link-level handovers, among them the from-source build (opus-build1) and the `.rdata` from source (rdataA). |
+| [act-plugins.md](../re/archive/docs/act-plugins.md) | Survey of the `.act` plugins (sizes, function counts, objects, exports, imports, GWX patches) and the reconstruction order. |
+| [kernel.md](../re/archive/docs/kernel.md) | Kernel.dll: plan and state of the whole-file rebuild (engine core, LTCG objects). |
+| [simdata.md](../re/archive/docs/simdata.md) | SimData.dll: whole-file rebuild from source (not yet byte-identical). |
+| [filemanager.md](../re/archive/docs/filemanager.md) | FileManager.dll: whole-file rebuild from source (not yet byte-identical). |
+| [messagenet.md](../re/archive/docs/messagenet.md) | MessageNet.dll: whole-file rebuild from source. |
+| [missionengine.md](../re/archive/docs/missionengine.md) | MissionEngine.dll: whole-file rebuild from source, the pilot of the engine-DLL phase. |
+| [drawlib.md](../re/archive/docs/drawlib.md) | DrawLib.dll: whole-file rebuild from source, byte for byte. |
+| [property.md](../re/archive/docs/property.md) | property.dll: whole-file rebuild from source. |
+| [statemachine.md](../re/archive/docs/statemachine.md) | StateMachine.dll: whole-file rebuild from source. |
+| [utils.md](../re/archive/docs/utils.md) | Utils.dll: whole-file rebuild from source. |
+| [anim.md](../re/archive/docs/anim.md) | anim.act: whole-file rebuild from source. |
+| [bezierwaypoint.md](../re/archive/docs/bezierwaypoint.md) | BezierWaypoint.act: whole-file rebuild from source (the first plugin done). |
+| [cameramanager.md](../re/archive/docs/cameramanager.md) | CameraManager.act: whole-file rebuild from source (the first plugin built on `TRuntime.h`). |
+| [camerabehavior.md](../re/archive/docs/camerabehavior.md) | CameraBehavior.act: the hybrid and the from-source links. |
+| [effectmanagers.md](../re/archive/docs/effectmanagers.md) | EffectManagers.act: rebuild from source. |
+| [envsim.md](../re/archive/docs/envsim.md) | EnvSim.act: the hybrid and the from-source links. |
+| [eventcamera.md](../re/archive/docs/eventcamera.md) | EventCamera.act: rebuild from source. |
+| [lipssync.md](../re/archive/docs/lipssync.md) | LipsSync.act: rebuild from source. |
+| [movietex.md](../re/archive/docs/movietex.md) | movietex.act: whole-file rebuild from source. |
+| [multiplayer.md](../re/archive/docs/multiplayer.md) | Multiplayer.act: hybrid relink and from-source link (the largest plugin; the ubi.com SDK). |
+| [particles.md](../re/archive/docs/particles.md) | Particles.act: whole-file rebuild from source. |
+| [sh3collisions.md](../re/archive/docs/sh3collisions.md) | SH3Collisions.act: hybrid relink and from-source link. |
+| [sh3controllers.md](../re/archive/docs/sh3controllers.md) | SH3Controllers.act: the hybrid and the from-source links. |
+| [sh3sim.md](../re/archive/docs/sh3sim.md) | SH3Sim.act: the hybrid relinks and the LTCG passes. |
+| [sh3sound.md](../re/archive/docs/sh3sound.md) | SH3Sound.act: whole-file rebuild from source. |
+| [sound.md](../re/archive/docs/sound.md) | Sound.act: hybrid relink (contains third-party VC6 libraries). |
+| [statemachinectl.md](../re/archive/docs/statemachinectl.md) | StateMachineCtl.act: rebuild from source. |

@@ -1,6 +1,6 @@
 // Extensible.h - obj_Extensible, the extensible parts of a submarine, and its net side (the file
 // name is ours; the runtime class name, description, property names and type enum are attested).
-// Members: Extensible.cpp (TU 32) and, for the net side, SimNetEx.cpp.  re/docs/sh3sim.md.
+// Members: Extensible.cpp (TU 32) and, for the net side, SimNetEx.cpp.  re/archive/docs/sh3sim.md.
 #ifndef SIM_EXTENSIBLE_H
 #define SIM_EXTENSIBLE_H
 #include "SimParts.h"

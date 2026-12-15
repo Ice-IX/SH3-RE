@@ -1,6 +1,6 @@
 {
  "image": "movietex",
- "comment": "movietex.act: one TU, movietex.cpp (__FILE__ .\\movietex.cpp) with its header movietex.h (__FILE__ e:\\ubi_projects\\...\\src\\movietex\\movietex.h, included relative to the TU), plus Placeholder.cpp (Rich header only). Exports come from __declspec(dllexport) on movietex. Whole-file rebuild: re/layouts/movietex.py, re/docs/movietex.md.",
+ "comment": "movietex.act: one TU, movietex.cpp (__FILE__ .\\movietex.cpp) with its header movietex.h (__FILE__ e:\\ubi_projects\\...\\src\\movietex\\movietex.h, included relative to the TU), plus Placeholder.cpp (Rich header only). Exports come from __declspec(dllexport) on movietex. Whole-file rebuild: re/archive/layouts/movietex.py, re/archive/docs/movietex.md.",
  "flags": "/nologo /c /O2 /MD /W3",
  "defines": [
   "WIN32",

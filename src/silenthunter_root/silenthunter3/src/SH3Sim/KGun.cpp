@@ -1,6 +1,6 @@
 // KGun.cpp - wpn_KGun, the K-gun depth charge thrower (our file name; the runtime class name
 // "wpn_KGun" and its description "KGunCtrl Render Controller." are attested).  TU 11 of the map
-// in re/docs/sh3sim.md: 0x10010220-0x10010d9f.  Member names are ours.
+// in re/archive/docs/sh3sim.md: 0x10010220-0x10010d9f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a K-gun (or Y-gun) side thrower of an escort.  The ship's AI
 // asks for charges thrown to a distance; the thrower picks the nearest entry of its "ranges" list

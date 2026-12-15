@@ -1,5 +1,5 @@
 // Shell.cpp - amun_Shell, a gun's shell (our file name; the runtime class name "amun_Shell",
-// its description and the property names are attested).  TU 24 of the map in re/docs/sh3sim.md:
+// its description and the property names are attested).  TU 24 of the map in re/archive/docs/sh3sim.md:
 // 0x100202a0-0x10020b0f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a gun round in flight (deck gun, flak, ship guns, coastal

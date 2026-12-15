@@ -3,7 +3,7 @@
 // CMissionEngine::Evolve).  Built with a precompiled header (StdAfx.cpp /Yc, this
 // file /Yu): the compiler-generated copy constructor and operator= of the exported
 // class are then emitted into StdAfx.obj, which is why they come last in the DLL.
-// Exports come from __declspec(dllexport); see re/docs/missionengine.md.
+// Exports come from __declspec(dllexport); see re/archive/docs/missionengine.md.
 #include "StdAfx.h"
 #include "../Stability/Stability.h"
 HANDLE g_hModule;

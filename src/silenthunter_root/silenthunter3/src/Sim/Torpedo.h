@@ -2,7 +2,7 @@
 // amun_FaTorpedo (TU 27) and amun_AcousticTorpedo (TU 28) (file and member names are ours; the
 // runtime class names, descriptions and property names are attested).  The inline members of all
 // four classes are emitted in the Torpedo object's class-definition block (0x10020bc0-0x10021010).
-// re/docs/sh3sim.md.
+// re/archive/docs/sh3sim.md.
 //
 // Image: SH3Sim.act.  The run, depth keeping and pistol logic are in SH3Sim/Torpedo.cpp; the
 // pattern (LUT), ladder (FAT) and acoustic variants only add steering or settings.  Simulation

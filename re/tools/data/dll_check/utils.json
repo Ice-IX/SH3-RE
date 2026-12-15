@@ -1,5 +1,5 @@
 {
-"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"_comment": "check_dll.py reference data, written by re/archive/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
 "data": {},
 "dll": "Utils.dll",
 "image": "utils",

@@ -1,4 +1,4 @@
-// Playlist.cpp - the playlist controller "SoundPlaylist2" (Sound.act).  re/docs/sound.md.
+// Playlist.cpp - the playlist controller "SoundPlaylist2" (Sound.act).  re/archive/docs/sound.md.
 #include <windows.h>
 #include <io.h>
 #include "Playlist.h"

@@ -1,6 +1,6 @@
 {
  "image": "drawlib",
- "comment": "DrawLib.dll: DrawingBase.cpp, DrawingLayer.cpp, DrawingObjects.cpp (+ Placeholder.cpp, Rich header only). No precompiled header. Whole-file rebuild: re/layouts/drawlib.py.",
+ "comment": "DrawLib.dll: DrawingBase.cpp, DrawingLayer.cpp, DrawingObjects.cpp (+ Placeholder.cpp, Rich header only). No precompiled header. Whole-file rebuild: re/archive/layouts/drawlib.py.",
  "flags": "/nologo /c /O2 /MD /W3",
  "defines": [
   "WIN32",

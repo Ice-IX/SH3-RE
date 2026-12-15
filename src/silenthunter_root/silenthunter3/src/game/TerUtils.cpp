@@ -223,7 +223,7 @@ void BezierPatch(float *ctrl, float *out, int n)
     int k = 0;
     for (int i = 0; i <= n; i++)
     {
-        float t[3];     // t, t^2, t^3 as one frame object (re/docs/c2-internals.md "Frame slots")
+        float t[3];     // t, t^2, t^3 as one frame object (re/archive/docs/c2-internals.md "Frame slots")
         t[0] = (float)i / (float)n;
         t[1] = t[0] * t[0]; t[2] = t[1] * t[0];
         p[0] = c0.z * t[2] + c0.y * t[1] + c0.x * t[0] + c0.w;

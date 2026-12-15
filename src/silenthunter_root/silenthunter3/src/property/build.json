@@ -1,6 +1,6 @@
 {
  "image": "property",
- "comment": "property.dll: one TU, property.cpp (__FILE__ .\\property.cpp). Exports come from __declspec(dllexport). Whole-file rebuild: re/layouts/property.py, re/docs/property.md.",
+ "comment": "property.dll: one TU, property.cpp (__FILE__ .\\property.cpp). Exports come from __declspec(dllexport). Whole-file rebuild: re/archive/layouts/property.py, re/archive/docs/property.md.",
  "flags": "/nologo /c /O2 /MD /W3",
  "defines": [
   "WIN32",

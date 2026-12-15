@@ -2,7 +2,7 @@
 // sensors (file, class and member names are ours; class id 0x37c6bada, vftable 0x10038f38,
 // 0xac bytes).  Its out-of-line members (copy ctor 0x1002e4e0, the attaching ctor 0x1002e570,
 // Bind 0x1002e650, Init 0x1002e6c0, DeleteMe 0x1002e6e0) are in TU 31 (SimLabel.cpp).
-// re/docs/sh3sim.md.
+// re/archive/docs/sh3sim.md.
 #ifndef SIM_SIMATTACHED_H
 #define SIM_SIMATTACHED_H
 #include "Sim.h"

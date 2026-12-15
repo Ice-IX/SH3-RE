@@ -6,7 +6,7 @@ damaged ship floods, breaks, sinks and leaves debris. Everything here lives in t
 the weapons) call into it through runtime classes and messages.
 
 Source: `src/silenthunter_root/silenthunter3/src/SH3Collisions/`. Reverse-engineering notes:
-`re/docs/sh3collisions.md`. The image has no `__FILE__` strings, so every file name and most member
+`re/archive/docs/sh3collisions.md`. The image has no `__FILE__` strings, so every file name and most member
 names are reconstructions. Where this text names a member, it uses the name in the source.
 
 ## Units

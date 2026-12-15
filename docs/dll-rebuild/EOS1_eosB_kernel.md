@@ -14,7 +14,7 @@ WriteSurface and gliReadTGA. Kernel's total is now 1,234 real jccs (was 1,252).
 never 217 -> 143. Answer moved jccs from "never" to "one way": it is emulated for the first time. WEAK records
 26 -> 22. **No run gave a difference, and no real difference was found.**
 
-**Added runs** (`re/experiments/eosB/runs_D.txt`, `runs_D2.txt`, `runs_D3.txt` through `extra.py`; edges in
+**Added runs** (`re/archive/experiments/eosB/runs_D.txt`, `runs_D2.txt`, `runs_D3.txt` through `extra.py`; edges in
 `build\eosB\cov\extra_kernel.jsonl`; both precisions each, --fpx, memory reads compared):
 
 | record | added | both / one / never, before -> after |

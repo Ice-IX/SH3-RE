@@ -1,5 +1,5 @@
 // Sensor.h - obj_Sensor (our file name; moved from Sensor.cpp because the fight commander
-// creates and reads sensors, AIFight.cpp).  re/docs/sh3sim.md.
+// creates and reads sensors, AIFight.cpp).  re/archive/docs/sh3sim.md.
 #ifndef SIM_SENSOR_H
 #define SIM_SENSOR_H
 #include "SimAttached.h"

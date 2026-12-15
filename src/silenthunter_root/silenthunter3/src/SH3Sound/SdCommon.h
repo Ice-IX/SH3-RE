@@ -5,7 +5,7 @@
 //   Message(1, play, loop)        start (play != 0) / stop
 //   Message(2, (uint)&volume, 0)  volume (0..100)
 //   Message(3, (uint)&pitch, 0)   pitch factor
-// re/docs/sh3sound.md.
+// re/archive/docs/sh3sound.md.
 #ifndef SH3SOUND_SDCOMMON_H
 #define SH3SOUND_SDCOMMON_H
 #include <string.h>

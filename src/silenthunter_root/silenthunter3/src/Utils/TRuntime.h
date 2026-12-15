@@ -2,7 +2,7 @@
 // "../Utils/TRuntime.h" (EventCamera, SH3Sound, ...) and as "e:\ubi_projects\silenthunter_root\silenthunter3\src\utils\TRuntime.H"
 // (CameraManager, CameraBehavior); EngAlloc lines 28 (Clone) and 38 (RuntimeClass::CreateInstance) occur in those images:
 // keep both lines in place.  The exports name the instances: TRuntime<class T, int id, class Base, class RuntimeBase>::rtClass
-// (re/docs/cameramanager.md, eventcamera.md).  RuntimeClass's constructor is specialised per instance (class name and
+// (re/archive/docs/cameramanager.md, eventcamera.md).  RuntimeClass's constructor is specialised per instance (class name and
 // description).  TConfiguratorCtl copies its data to the controllers of its class below its object.  Not used by sh3.exe or
 // Utils.dll.  T: the final class; CLASSID: its class ID; BASE: sController or sRenderController; RTBASE: the runtime class base.
 #ifndef UTILS_TRUNTIME_H

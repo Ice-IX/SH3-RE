@@ -1,7 +1,7 @@
 // FollowPathMsgMonitor.cpp - "FollowPathMsgMonitor" (CameraBehavior.act).  No __FILE__ of its own:
 // its allocations are FollowPathMsgMonitor.h's.  The TU is inferred from the Rich header (23 C++
 // objects), the alphabetical link order (between FollowPathMonitor and FreeMove) and its out-of-line
-// constructor, which FollowPath.cpp calls (re/docs/camerabehavior.md).
+// constructor, which FollowPath.cpp calls (re/archive/docs/camerabehavior.md).
 #include "FollowPathMsgMonitor.h"
 #include "FollowPath.h"
 

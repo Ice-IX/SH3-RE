@@ -67,7 +67,7 @@ SH3-Premodernization-Precrashfix still build it.
 
 ## The features (scope = the byte audit, INVENTORY.md "Coverage": every changed byte of GWX's six plugins)
 
-`re/experiments/cpdll/gwxdiff.py` diffs GWX's six plugins against the Steam originals. Its 27 ranges are
+`re/archive/experiments/cpdll/gwxdiff.py` diffs GWX's six plugins against the Steam originals. Its 27 ranges are
 exactly INVENTORY.md's DLL coverage table, with no unattributed bytes. The behaviour of each feature is in
 INVENTORY.md "DLL" section 2 (per feature: the hook, the cave, the constants, the fixed addresses).
 
@@ -111,7 +111,7 @@ Per plugin, on a fresh build:
 
 * **Off (no interface, and interface with every switch off):** the hooked functions emulate equal to the
   ORIGINAL (the existing func_eq evidence re-run, EMUCHECK at both precisions), fncmp shows only the hooked
-  functions changed, check_dll PASS, the call-argument audit (`re/experiments/eosA/argaudit.py`) clean.
+  functions changed, check_dll PASS, the call-argument audit (`re/archive/experiments/eosA/argaudit.py`) clean.
 * **On:** the hooked functions emulate equal to **GWX's patched function** (emucheck with GWX's DLL as the
   "original", the exe-side fixed addresses mapped to the harness's stand-ins for `live`/`options`), with the
   feature's own test worlds covering the cave's branches.

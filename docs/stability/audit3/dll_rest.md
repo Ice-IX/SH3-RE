@@ -73,7 +73,7 @@ without stage-2 (`STAB_*`) code; line numbers are `v1.3` line numbers.
    maps to one original address in every function that uses it. The only names with two addresses are
    same-named statics of different translation units, compiler-generated `$E` thunks, and `g_nGSSessionHead` /
    `g_nGSSessionPlayers`, swapped inside one commutative sum (GSRegistry.cpp:234, 0xe1 + 0x108).
-5. **Emulation at 64-bit x87 precision**: the evidence harnesses of the packages (re/experiments/p1, p2, p3,
+5. **Emulation at 64-bit x87 precision**: the evidence harnesses of the packages (re/archive/experiments/p1, p2, p3,
    p4: emucheck.py runs the original's and our function in unicorn and compares written memory, reads and call
    arguments) were re-run with control word 0x037f on copies of the `eos_final` DLLs in the scratch directory.
    The packages had run them at 0x027f (53-bit) and 0x007f (24-bit) only. No game, build or toolchain was run.

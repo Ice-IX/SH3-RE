@@ -19,43 +19,15 @@
 /re/*
 !/re/tools/
 !/re/tests/
-!/re/layouts/
-!/re/docs/
-# the Kernel.dll FUNC-EQ evidence harnesses (docs/dll-rebuild/); the other experiments stay local
+# the harnesses re/tests/test_float_restore.py (docs/stability/FLOAT_RESTORE.md) and test_emucheck.py run
 !/re/experiments/
 /re/experiments/*
-!/re/experiments/k1emu/
-!/re/experiments/k2emu/
-!/re/experiments/k3emu/
-!/re/experiments/k4emu/
-!/re/experiments/kbool/
-!/re/experiments/kread/
-!/re/experiments/kmsaa/
-!/re/experiments/kcompose/
-# stage 1 phase-B FUNC-EQ evidence harnesses (docs/dll-rebuild/P1..P7.md)
-!/re/experiments/p1/
-!/re/experiments/p2/
-!/re/experiments/p3/
-!/re/experiments/p4/
-!/re/experiments/p5/
-!/re/experiments/p6col/
-!/re/experiments/p7col/
-# stage 1 phase-B wave 2 evidence harnesses (docs/dll-rebuild/P8..P13.md, CALLCHECK.md)
-!/re/experiments/p8sim/
-!/re/experiments/p9/
-!/re/experiments/p10sim/
-!/re/experiments/p11/
-!/re/experiments/p12/
-!/re/experiments/p13/
-!/re/experiments/callcheck/
-# end-of-stage-1 audit tools (docs/dll-rebuild/EOS1_*.md)
-!/re/experiments/eosA/
-!/re/experiments/eosB/
-!/re/experiments/mpcheck/
-# native community-patch plugins: the GWX byte audit and the packages' harnesses (docs/community-patches/NATIVE_DLLS.md)
-!/re/experiments/cpdll/
-# the float measurement harness (docs/stability/FLOAT_RESTORE.md; re/tests/test_float_restore.py runs it)
 !/re/experiments/fpmeasure/
+!/re/experiments/p9/
+!/re/experiments/k1emu/
+!/re/experiments/k4emu/
+# the reconstruction's matching tools, layouts, tests, docs and evidence harnesses (cleanup C10; tag v1.3 runs them)
+!/re/archive/
 
 # build outputs and caches anywhere
 build/

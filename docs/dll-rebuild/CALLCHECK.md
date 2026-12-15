@@ -12,7 +12,7 @@ the problem, because it names the original's addresses with the same inferred na
 
 ## The checker
 
-`re/experiments/callcheck/callcheck.py IMAGE [--new DLL | --out DIR] [--status MATCH|FUNCEQ|BOTH|ALL]
+`re/archive/experiments/callcheck/callcheck.py IMAGE [--new DLL | --out DIR] [--status MATCH|FUNCEQ|BOTH|ALL]
 [--addr A,B] [-v] [--json F] [--wdump] [--pair VO VN]`.
 IMAGE is a dll_recipes key. NEW is our linked build (default `DIR\<image>\<dll>`, DIR = build_all_dlls.py
 output, default `E:\SH3\build\callcheck\out`) with its map. The original (recipe `original`) is copied to a
@@ -84,8 +84,8 @@ address, for binder reshuffles among twins), `fncmp_dll.py` (copy of kmsaa/fncmp
 
 ### Usage for p8-p12
 
-    python re/experiments/callcheck/callcheck.py sh3sim --new OUT\sh3sim\SH3Sim.act --json res.json
-    python re/experiments/callcheck/callcheck.py multiplayer --new OUT\multiplayer\Multiplayer.act -v
+    python re/archive/experiments/callcheck/callcheck.py sh3sim --new OUT\sh3sim\SH3Sim.act --json res.json
+    python re/archive/experiments/callcheck/callcheck.py multiplayer --new OUT\multiplayer\Multiplayer.act -v
 
 Read the FAIL lines first. Each names the function, the operand offset and the chain of target pairs down
 to the bytes that differ. `--pair VO VN` explains one pair. Then read the DATA CONFLICT lines, the

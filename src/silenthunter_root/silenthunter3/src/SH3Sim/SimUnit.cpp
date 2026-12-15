@@ -1,5 +1,5 @@
 // SimUnit.cpp - the unit base controllers CSimUnitBase and CSimUnit and the delayed impulse
-// CSimImpulse (our file, class and member names).  TU 38 of the map in re/docs/sh3sim.md,
+// CSimImpulse (our file, class and member names).  TU 38 of the map in re/archive/docs/sh3sim.md,
 // the last /GL object: 0x10030030-0x1003168e (code only: no runtime class, no initializer).
 #include <math.h>
 #include "SimUnit.h"

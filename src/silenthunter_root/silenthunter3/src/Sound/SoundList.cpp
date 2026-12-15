@@ -1,5 +1,5 @@
 // SoundList.cpp - "Sound.SoundList": the list of the playing sounds, paused and resumed as a whole
-// (Sound.act). re/docs/sound.md.
+// (Sound.act). re/archive/docs/sound.md.
 #include "SoundList.h"
 
 // FUNCTION: SOUND 0x10006950

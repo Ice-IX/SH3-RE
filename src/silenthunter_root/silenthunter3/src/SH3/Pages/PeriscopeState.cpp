@@ -2,7 +2,7 @@
 // PageNavigationMap.  TU name invented (no __FILE__ or data survives); code 0x473850-0x47388f,
 // no .rdata/.data of its own.  Its only caller is CPageNavigationMap::Draw 0x4739b0, which tests the
 // low byte only (it saw another declaration); PeriscopeView inlines the same body three times.
-// Evidence: re/docs/sh3exe-link.md (IsPeriscopeRaised 0x473850, its former name), TU_MAP_473d00-47f800.md.
+// Evidence: re/archive/docs/sh3exe-link.md (IsPeriscopeRaised 0x473850, its former name), TU_MAP_473d00-47f800.md.
 // (The TU name came from the old reading of the function; the function is the sun test.)
 #include "../Game.h"
 #include "../../game/GameSim.h"

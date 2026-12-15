@@ -1,5 +1,5 @@
 // SoundFile.h - the sound file readers of SoundFile.cpp, used by Sound.cpp's CSSource (the header
-// name and every class name except MemoryFileCache are not attested).  re/docs/sound.md.
+// name and every class name except MemoryFileCache are not attested).  re/archive/docs/sound.md.
 #ifndef SOUND_SOUNDFILE_H
 #define SOUND_SOUNDFILE_H
 #include <windows.h>

@@ -1,4 +1,4 @@
-r"""build_dll.py IMAGE OUT [--jobs N] [--audit] [--no-check] [--original DLL] [--keep-objs] [--implib-dir DIR ...]
+r"""build_dll.py IMAGE OUT [--jobs N] [--no-check] [--original DLL] [--keep-objs] [--implib-dir DIR ...]
              [--no-gwx-collision] [--json F]:
 build one game DLL / plugin from source alone (the functional build, docs/dll-rebuild/DLL_OVERVIEW.md
 "Build tooling"; Kernel.dll: KERNEL_ASSESSMENT.md section 4.2 / 8).  IMAGE is a recipe key of
@@ -8,10 +8,9 @@ Inputs: the committed sources, the toolchain and the SDK libraries only (toolpat
 E:\tools; SH3_UBI for the original build path the compiler must see).  No byte of any original image is
 linked; the original is read (as data) only by the check step.
 
- 1. compile: every TU of the recipe, /GL TUs (`gl_tus`) exactly as ltcgmatch.py compiles them (build.json
-    `flags` + `ltcg_flags`), the others (`plain_tus`) with their build.json exactly as sh3match.py does,
-    a precompiled header's /Yc TU first, then its /Yu users (`pch`); the recipe's `defines` are added to
-    every TU (the functional-build switches the byte-level tools leave off).  --jobs N (default 2).
+ 1. compile (buildlib.py): every TU of the recipe, /GL TUs (`gl_tus`) with build.json `flags` + `ltcg_flags`,
+    the others (`plain_tus`) with their build.json, a precompiled header's /Yc TU first, then its /Yu users
+    (`pch`); the recipe's `defines` are added to every TU.  --jobs N (default 2).
     A resource script (`rc`) goes through rc.exe and cvtres.exe.
  2. libraries: `dll:NAME` is the import library of OUR build of that game DLL: found in an --implib-dir
     (DIR\NAME.lib or DIR\<image>\NAME.lib, e.g. build_all_dlls.py's OUT), else that image is built first
@@ -25,9 +24,7 @@ linked; the original is read (as data) only by the check step.
     TEMPORARY GWX-collision layout device, KERNEL_ASSESSMENT.md section 12, was removed on 2026-11-27 with
     the GWX-compatible build; it is on tag v1.3.  --no-gwx-collision is still accepted and does nothing.)
  4. unless --no-check: check_dll.py against the recipe's original (exports + ordinals, imports, exported
-    vftables slot by slot, exported data, sections, base; allow-lists check_dll.ALLOWED_NEW_EXPORTS);
-    --audit runs the recipe's audit tool (Kernel:
-    kernel_audit.py) on the result.
+    vftables slot by slot, exported data, sections, base; allow-lists check_dll.ALLOWED_NEW_EXPORTS).
 
 An image the recipe marks `missing` (Sound.act's third-party libraries, Multiplayer.act's ubi.com SDK,
 Intro.dll) is not built: its existing TUs are compiled, a trial link (/FORCE:UNRESOLVED, into
@@ -80,23 +77,22 @@ def log(msg):
 
 # --------------------------------------------------------------------------- compile
 def compile_one(cpp, out_obj, gl, defines=(), pch=None, pch_file=None):
-    """One TU: /GL as ltcgmatch compiles it, or the project's flags as they stand (sh3match); `defines`
+    """One TU: /GL (buildlib.compile_gl), or the project's flags as they stand (buildlib.compile_tu); `defines`
     (the recipe's functional-build switches and the entry's own) are added to the project's; `pch`
-    'create' / 'use' with (header, pch_file) adds /Yc / /Yu as the layouts do."""
-    import sh3match
+    'create' / 'use' with (header, pch_file) adds /Yc / /Yu."""
+    import buildlib
     if gl:
-        import ltcgmatch
-        ltcgmatch.compile_gl(cpp, out_obj, defines)
+        buildlib.compile_gl(cpp, out_obj, defines)
     else:
-        proj_dir, cfg = sh3match.find_build_json(cpp)
+        proj_dir, cfg = buildlib.find_build_json(cpp)
         cfg = dict(cfg)
         if defines:
             cfg['defines'] = list(cfg.get('defines') or []) + list(defines)
         if pch:
             mode, header = pch
-            cfg['flags'] = cfg.get('flags', sh3match.DEFAULT_FLAGS) + ' %s%s /Fp%s' % (
+            cfg['flags'] = cfg.get('flags', buildlib.DEFAULT_FLAGS) + ' %s%s /Fp%s' % (
                 '/Yc' if mode == 'create' else '/Yu', header, pch_file)
-        sh3match.compile_tu(cpp, proj_dir, cfg, out_obj)
+        buildlib.compile_tu(cpp, proj_dir, cfg, out_obj)
     return out_obj
 
 
@@ -105,10 +101,10 @@ def compile_all(recipe, objdir, jobs, reuse=False):
     entries = dll_recipes.tu_entries(recipe)
     # a build.json include `tp:<package>/<folder>` (third_party.py's derived files, e.g. Sound's LAME mpglib
     # excerpts): the package must verify first, else a clear error instead of a missing-header compile error
-    import sh3match
+    import buildlib
     tp_pkgs = set()
     for e, gl in entries:
-        for inc in sh3match.find_build_json(os.path.join(recipe['project'], e['cpp']))[1].get('includes', []):
+        for inc in buildlib.find_build_json(os.path.join(recipe['project'], e['cpp']))[1].get('includes', []):
             if inc.startswith('tp:'):
                 tp_pkgs.add(inc[3:].split('/', 1)[0])
     if tp_pkgs:
@@ -143,7 +139,7 @@ def compile_all(recipe, objdir, jobs, reuse=False):
         try:
             compile_one(cpp, obj, gl, defines, pch, pch_file)
             return cpp, None
-        except BaseException as e:      # sh3match raises SystemExit on a compile error
+        except BaseException as e:      # buildlib raises SystemExit on a compile error
             return cpp, str(e) or e.__class__.__name__
     results = [one(x) for x in first]
     if jobs <= 1 or len(rest) <= 1:
@@ -162,16 +158,9 @@ def compile_all(recipe, objdir, jobs, reuse=False):
 
 
 def compile_rc(rc, objdir):
-    """rc.exe + cvtres.exe -> a COFF resource object (no @comp.id patch: Q6)."""
-    import sh3match
-    base = os.path.join(objdir, os.path.splitext(os.path.basename(rc))[0])
-    env = dict(os.environ, INCLUDE=os.pathsep.join(sh3match.SYSTEM_INCLUDES))
-    for cmd in ([toolpaths.RC, '/l', '0x409', '/d', 'NDEBUG', '/fo', base + '.res', os.path.basename(rc)],
-                [toolpaths.CVTRES, '/nologo', '/machine:ix86', '/out:' + base + '_res.obj', base + '.res']):
-        r = subprocess.run(cmd, cwd=os.path.dirname(rc), env=env, capture_output=True, text=True)
-        if r.returncode:
-            raise RuntimeError('resource compile failed: %s' % (r.stdout + r.stderr))
-    return base + '_res.obj'
+    """rc.exe + cvtres.exe -> a COFF resource object."""
+    import buildlib
+    return buildlib.compile_rc(rc, objdir)
 
 
 # --------------------------------------------------------------------------- libraries
@@ -256,14 +245,14 @@ def link_flags(recipe, dll, extra=()):
 def link(recipe, objs, out_dir, extra=(), libs=None, dll_name=None):
     """Run link 7.10; returns (rc, log text, dll path).  `libs`: resolved library paths (default: the
     recipe's `libs`, which must then be paths, as Kernel's are)."""
-    import relink
+    import buildlib
     dll = os.path.join(out_dir, dll_name or recipe['dll'])
     libs = list(recipe['libs']) if libs is None else list(libs)
     for lib in libs:
         if not os.path.exists(lib):
             raise RuntimeError('library missing: %s' % lib)
     extra = list(extra)
-    rc, text = relink.run_link(objs + libs, dll, link_flags(recipe, dll, extra), out_dir)
+    rc, text = buildlib.run_link(objs + libs, dll, link_flags(recipe, dll, extra), out_dir)
     with open(os.path.join(out_dir, 'link.log'), 'w', encoding='latin1', errors='replace') as f:
         f.write(text)
     return rc, text, dll
@@ -360,7 +349,6 @@ def main(argv):
     ap.add_argument('out', nargs='?')
     ap.add_argument('--list', action='store_true', help='print the recipes and exit')
     ap.add_argument('--jobs', type=int, default=2)
-    ap.add_argument('--audit', action='store_true', help='also run the recipe\'s logic audit on the result')
     ap.add_argument('--no-check', action='store_true', help='build only, no comparison with the original')
     ap.add_argument('--original', help='the original DLL to check against (default: the recipe\'s)')
     ap.add_argument('--keep-objs', action='store_true', help='keep AND REUSE the objects already in OUT\\obj (any non-empty .obj is reused; the sources are '
@@ -444,11 +432,6 @@ def main(argv):
         summary['counts'] = res['counts']
         if res['failures']:
             status = 1
-    if a.audit and recipe.get('audit'):
-        log('audit: %s' % os.path.basename(recipe['audit']))
-        r = subprocess.run([sys.executable, recipe['audit'], dll])
-        if r.returncode:
-            log('  audit exit %d' % r.returncode)
     write_summary()
     return status
 

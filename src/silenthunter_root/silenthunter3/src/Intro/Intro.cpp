@@ -1,6 +1,6 @@
 // Intro.cpp - Intro.dll, first object (0x10001000-0x10001049; name not attested): the DLL entry
 // point and the export PlayIntro.  The player itself is Windowless.cpp (the DirectX 9 SDK sample
-// VMR9\Windowless, cut down; re/docs/intro.md).
+// VMR9\Windowless, cut down; re/archive/docs/intro.md).
 #include "Windowless_pch.h"         // dshow.h, stdio.h, tchar.h, atlbase.h, d3d9.h, vmr9.h (/Yu)
 #include "Intro.h"
 #include "windowless.h"

@@ -1,6 +1,6 @@
 // SubFolow.h - keeps its object at the submarine's position, at a given height (name not
 // attested: no __FILE__; the Clone and CreateInstance allocations are TRuntime.h's).
-// re/docs/camerabehavior.md.
+// re/archive/docs/camerabehavior.md.
 #ifndef CAMERABEHAVIOR_SUBFOLOW_H
 #define CAMERABEHAVIOR_SUBFOLOW_H
 #include "CBCommon.h"

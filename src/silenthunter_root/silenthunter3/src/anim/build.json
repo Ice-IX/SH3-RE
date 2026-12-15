@@ -1,6 +1,6 @@
 {
  "image": "anim",
- "comment": "anim.act: two TUs, Anim.cpp and ExtAnim.cpp (__FILE__ .\\Anim.cpp, .\\ExtAnim.cpp) with their headers anim.h and ExtAnim.h (__FILE__ e:\\ubi_projects\\...\\src\\anim\\*.h, included relative to the TU), plus Placeholder.cpp (Rich header only). No exports. Whole-file rebuild: re/layouts/anim.py, re/docs/anim.md.",
+ "comment": "anim.act: two TUs, Anim.cpp and ExtAnim.cpp (__FILE__ .\\Anim.cpp, .\\ExtAnim.cpp) with their headers anim.h and ExtAnim.h (__FILE__ e:\\ubi_projects\\...\\src\\anim\\*.h, included relative to the TU), plus Placeholder.cpp (Rich header only). No exports. Whole-file rebuild: re/archive/layouts/anim.py, re/archive/docs/anim.md.",
  "flags": "/nologo /c /O2 /Ob2 /MD /W3",
  "defines": [
   "WIN32",

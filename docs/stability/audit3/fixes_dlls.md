@@ -28,7 +28,7 @@ function was disassembled from that scratch object. The original images were rea
 - Changed: `Sound/Playlist.cpp:54` (`int prefill`), `:80` (`s->m_n2B0 = prefill;`), `:533` (comment);
   `Sound/Playlist.h:128` (parameter name and comment). Object code checked: `mov edx,[esp+0x18]` /
   `mov [esi+0x2b0],edx`.
-- Docs corrected: `re/docs/sound.md` (lines 216, 345, 353-354), `docs/dll-rebuild/P11.md` (:165 and item 9
+- Docs corrected: `re/archive/docs/sound.md` (lines 216, 345, 353-354), `docs/dll-rebuild/P11.md` (:165 and item 9
   at :203-204, which said the callee ignores the argument).
 
 ### A3-COL-01: `OnImpact` stores the terrain normal in `m_vDir`

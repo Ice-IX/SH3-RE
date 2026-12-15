@@ -1,6 +1,6 @@
 // SMicrophone.cpp - the sound listener controller "Receiver" (Sound.act).
 // The first microphone owns the DirectSound listener (Sound.cpp); the others only track their
-// position relative to it.  re/docs/sound.md.
+// position relative to it.  re/archive/docs/sound.md.
 #include "SMicrophone.h"
 
 ReceiverClass g_ReceiverClass;

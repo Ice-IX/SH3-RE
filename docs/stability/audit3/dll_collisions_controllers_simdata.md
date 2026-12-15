@@ -26,7 +26,7 @@ summation order, NaN arms).
 
 ## Method
 
-* Export of `v1.3` (`git archive v1.3 src re/tools re/layouts`) to a scratch directory; every TU of the three DLLs
+* Export of `v1.3` (`git archive v1.3 src re/tools re/archive/layouts`) to a scratch directory; every TU of the three DLLs
   compiled there with `sh3match.py --show` (reports, objects and temp files outside the repository).
 * Per DIFF function a listing with the original's disassembly (import / function / constant names resolved from the
   image and the progress reports), our compiled code with its relocation names, and a token diff (calls, constants,

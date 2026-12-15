@@ -1,5 +1,5 @@
 // Turret.cpp - obj_Turret, the rotating gun mount (our file name; the runtime class name
-// "obj_Turret" is attested).  TU 14 of the map in re/docs/sh3sim.md: 0x10013b10-0x100156ff.  The
+// "obj_Turret" is attested).  TU 14 of the map in re/archive/docs/sh3sim.md: 0x10013b10-0x100156ff.  The
 // class is declared in Turret.h (the gun weapons derive from it).  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the traversing and elevating mount of a gun, AA gun or

@@ -1,4 +1,4 @@
-// Sound.cpp - the DirectSound layer of Sound.act: the device (DirectSound8, primary buffer), the listener (CSListener) and the low-level sound CSSource ("CSSource" in its messages), with the EAX property sets.  The file readers it uses are SoundFile.cpp's.  Names other than CSSource are not attested.  Many members follow 1.4b's control flow only roughly (re/docs/sound.md).
+// Sound.cpp - the DirectSound layer of Sound.act: the device (DirectSound8, primary buffer), the listener (CSListener) and the low-level sound CSSource ("CSSource" in its messages), with the EAX property sets.  The file readers it uses are SoundFile.cpp's.  Names other than CSSource are not attested.  Many members follow 1.4b's control flow only roughly (re/archive/docs/sound.md).
 #include "../Stability/Stability.h"
 #include <windows.h>
 #include <mmsystem.h>

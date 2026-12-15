@@ -14,7 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 import thistree  # noqa: E402,F401  this checkout's re\tools first; SH3_UBI -> this checkout's src
-import sh3match as S  # noqa: E402
+import buildlib as S  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 from coff import CoffObject  # noqa: E402
 

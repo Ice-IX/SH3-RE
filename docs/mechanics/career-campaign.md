@@ -204,7 +204,7 @@ and takes over the new flotilla's departure point and a random patrol area.
 
 Source note: `PageTransfer.cpp` and `PageSaveInGame.cpp` keep the comments they had before the
 documentation pass. In these two TUs cl's function emission order depends on the source text
-itself (comment length included, see re/docs/cl-emission-order.md), so added comments changed
+itself (comment length included, see re/archive/docs/cl-emission-order.md), so added comments changed
 the compiled objects; this section and "Loading and saving" stand in for them.
 
 ## History pages

@@ -1,7 +1,7 @@
 // Sim.h - the base controllers of SH3Sim.act and the simulation manager _SimMan.  The file name
 // is attested (__FILE__ "../Sim/Sim.h": the EngAlloc calls of _SimMan's Clone and of its runtime
 // class's CreateInstance).  Every class, member
-// and constant name below is ours unless a comment says otherwise; re/docs/sh3sim.md.
+// and constant name below is ours unless a comment says otherwise; re/archive/docs/sh3sim.md.
 //
 // The first /GL object of SH3Sim (Sim.cpp) emits the header inlines of this file
 // (0x10001000-0x100021ff); every controller TU includes it.

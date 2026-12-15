@@ -5,7 +5,7 @@ Utils.dll collects services shared by sh3.exe and the plugins: time compression,
 deferred-initialisation manager, memory streams, scene-graph and collision-geometry helpers,
 the crash handler, and a small string class. Source:
 `src/silenthunter_root/silenthunter3/src/Utils/` (umbrella header `Utils.h`; reconstruction
-notes in `re/docs/utils.md`). sh3.exe calls the exports through plain import thunks (no
+notes in `re/archive/docs/utils.md`). sh3.exe calls the exports through plain import thunks (no
 `dllimport`). Logging (`WriteLog`, `Trace`) is compiled out in the shipped DLL: both are empty.
 
 | Source file | Contents |

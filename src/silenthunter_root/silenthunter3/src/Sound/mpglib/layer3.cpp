@@ -40,7 +40,7 @@ static                               // the scale factor bands (LAME's mpglib, L
 // The tables, in the original's .bss order (ascending addresses; mpglib's declaration order reversed) and
 // contiguous: the dequantizer reads ispow[x] with a negative x when a huffman walk runs out of bits (an
 // original bug kept, III_dequantize_sample), so what lies below ispow must be the original's neighbours.  The
-// explicit zero initialisers make cl place them in definition order (re/docs/cl-data-order.md).
+// explicit zero initialisers make cl place them in definition order (re/archive/docs/cl-data-order.md).
 static real pow2_2[2][32] = { 0 }, pow1_2[2][32] = { 0 }, pow2_1[2][32] = { 0 }, pow1_1[2][32] = { 0 };
 static real tan2_2[32] = { 0 }, tan1_2[32] = { 0 }, tan2_1[32] = { 0 }, tan1_1[32] = { 0 };
 static unsigned int i_slen2[256] = { 0 };   // MPEG 2.0 slen for intensity stereo

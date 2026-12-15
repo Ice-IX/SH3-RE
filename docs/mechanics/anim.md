@@ -12,7 +12,7 @@ number. It has four runtime classes:
 | MngExtAnim | 0xA42D1514 | drives several ExtAnimCtl with one value |
 
 Source: `src/silenthunter_root/silenthunter3/src/anim/anim.h`, `Anim.cpp`, `ExtAnim.h`,
-`ExtAnim.cpp`. Notes: `re/docs/anim.md`.
+`ExtAnim.cpp`. Notes: `re/archive/docs/anim.md`.
 
 ## Clip data (AnimationObject)
 

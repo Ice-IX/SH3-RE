@@ -1,6 +1,6 @@
 {
  "image": "statemachine",
- "comment": "StateMachine.dll: statically linked CRT (/MT: libcmt + libcpmt), C++ exceptions (/EHsc), STL map/vector/string. No engine DLL imports. No __FILE__ strings. See re/docs/statemachine.md.",
+ "comment": "StateMachine.dll: statically linked CRT (/MT: libcmt + libcpmt), C++ exceptions (/EHsc), STL map/vector/string. No engine DLL imports. No __FILE__ strings. See re/archive/docs/statemachine.md.",
  "flags": "/nologo /c /O2 /Ob1 /MT /EHsc /GS /W3",
  "defines": ["WIN32", "NDEBUG", "_WINDOWS", "_USRDLL", "STATEMACHINE_EXPORTS"],
  "includes": [],

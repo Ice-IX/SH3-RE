@@ -1,4 +1,4 @@
-// Mp3Stream.cpp - the MP3 frame reader of Sound.act (0x10001000-0x10001670, the first game TU in link order).  The TU has no __FILE__ (no EngAlloc), so its name is not attested.  It reads an MP3 file through a 32 KB buffer and finds the frames for mpglib (decode_header, the C library linked after the game TUs).  The exported implicit members of SSource.h's classes (operator=, copy constructors, ...) are first emitted here, as are CSoundFile::GetDecoded/GetPlayed.  re/docs/sound.md.
+// Mp3Stream.cpp - the MP3 frame reader of Sound.act (0x10001000-0x10001670, the first game TU in link order).  The TU has no __FILE__ (no EngAlloc), so its name is not attested.  It reads an MP3 file through a 32 KB buffer and finds the frames for mpglib (decode_header, the C library linked after the game TUs).  The exported implicit members of SSource.h's classes (operator=, copy constructors, ...) are first emitted here, as are CSoundFile::GetDecoded/GetPlayed.  re/archive/docs/sound.md.
 #include "../Stability/Stability.h"
 #include <stdio.h>
 #include <string.h>

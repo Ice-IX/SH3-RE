@@ -4,8 +4,8 @@ Source directory: `silenthunter3/src/game/`. The `__FILE__` string
 `e:\ubi_projects\silenthunter_root\silenthunter3\src\game\GameInfoSensor.h` puts the project
 here. `.cpp` strings are relative (`.\gameinfo.cpp`), so `source_prefix` is `.\`.
 
-Reconnaissance tools: `re/tools/game_tu.py <a.asm> funcs|vtables|strings|rrefs|drefs|xcu|eh` and
-`re/tools/game_xref.py`. `a.asm` is the output of `sh3commands_dis.py 4d68f0 50ecb4`.
+Reconnaissance tools: `re/archive/tools/game_tu.py <a.asm> funcs|vtables|strings|rrefs|drefs|xcu|eh` and
+`re/archive/tools/game_xref.py`. `a.asm` is the output of `sh3commands_dis.py 4d68f0 50ecb4`.
 
 ## Build flags (`build.json`): `/nologo /c /O2 /Ob1 /MD /W3`, no `/GS`, no `/EHsc`
 
@@ -47,7 +47,7 @@ Reconnaissance tools: `re/tools/game_tu.py <a.asm> funcs|vtables|strings|rrefs|d
 * **CRT old names.** The original link includes OLDNAMES.lib, and the code calls MSVCR71 by
   its old POSIX names. Use `stricmp`, `strcmpi`, `getcwd`, `chdir`, `cprintf` (and possibly
   `itoa`, `mkdir`, `strlwr`, `strnicmp`, `strdup`), not the underscore names. See
-  `re/docs/sh3exe-link.md`.
+  `re/archive/docs/sh3exe-link.md`.
 
 ## Partition corrections (layouts/sh3exe_partition.json is slightly off for A)
 
@@ -76,7 +76,7 @@ they are approximate. "EH" means C++ EH frames.
 | 9 | `TerUtils.cpp` | 0x506e40-0x5081af | 18 / 5.0 KB | 0x530ef8 (sAutoList-derived, ctor 0x5073f0, ??_G 0x507a80), 0x530f0c (3 slots) | 0x530ac0-0x53117e (0x400-byte table at 0x530ac0) | .bss 0x62fcb8-0x62fdb7 | none | no | `.\TerUtils.cpp` (8 EngAlloc sites). Tile names N%03d/S/E/W, height-data decompression, tile load errors. |
 | 10 | `Terrain.cpp` (**guess**) | 0x5081b0-0x50ad9f | 32 / 11.2 KB | terrain object (0x531908 ??_G 0x509670; 0x531968 ??_G 0x5096c0), forests, locations placement, mines/anti-sub nets | 0x531180-0x531abf (shader texts first; XCU names at the end) | .data 0x541ce0-0x541d23 (0x541cec-0x541d08 also used by Env 0x50b2b0); .bss 0x62fdb8-0x630687 | XCU 0x53b268-0x53b270 (TerrainProgram/Shader/ReflectionShader), yc 0x51baa0-0x51bb5f, yd 0x51cea0-0x51cecf | no | TVector.h EngAlloc (0x508f30). Calls the std::map TU heavily. |
 | 11 | `Env.cpp` (**guess**) | 0x50ada0-0x50b65f | 9 / 2.2 KB | 0x531bac (1 slot, dtor 0x50afd0) | 0x531ac0-0x531d2b | .bss 0x630688-0x6307b7 (`CIniFile` "Data/Env/Env.cfg") | XCU 0x53b274, yc 0x51bb60, yd 0x51ced0 | no | Sea types, EnvColors, SkyColors, TerrainTypes.raw, Terrain.cfg, TVector.h. Possibly 2 TUs (TerrainTypes from 0x50afd0). |
-| 12 | `Locations.cpp` (**guess**) | 0x50b660-0x50d7df | 40 / 8.6 KB | 0x531d2c (??_G 0x50b660 + ICF 0x481010); std::map / _Tree instantiations; std::string (msvcp71) | 0x531d2c-0x531e53 | .data 0x541d24-0x541d47 (`std::out_of_range` TypeDescriptor) | none | **yes** (STL try/catch only, no /EHsc) | Data/Terrain/Locations.cfg, MaxObjSlope...; SimExternalData.h inline (0x50d420) and TVector.h (0x50d770). Template code: order and ICF are irregular. **fableL11: two objects.** `MineFields.cpp` (**name guessed**; CNetItem / CMineItem / CMineFields / CNets, 0x50b660-0x50cd3f, 27/27) and `Locations.cpp` (CLocationObj / CLocations, 0x50cd40-0x50d7df, 17/17): sh3.exe has the shape "in-place functions, the trees' template members, end phase" twice (re/docs/cl-emission-order.md, fableL11). |
+| 12 | `Locations.cpp` (**guess**) | 0x50b660-0x50d7df | 40 / 8.6 KB | 0x531d2c (??_G 0x50b660 + ICF 0x481010); std::map / _Tree instantiations; std::string (msvcp71) | 0x531d2c-0x531e53 | .data 0x541d24-0x541d47 (`std::out_of_range` TypeDescriptor) | none | **yes** (STL try/catch only, no /EHsc) | Data/Terrain/Locations.cfg, MaxObjSlope...; SimExternalData.h inline (0x50d420) and TVector.h (0x50d770). Template code: order and ICF are irregular. **fableL11: two objects.** `MineFields.cpp` (**name guessed**; CNetItem / CMineItem / CMineFields / CNets, 0x50b660-0x50cd3f, 27/27) and `Locations.cpp` (CLocationObj / CLocations, 0x50cd40-0x50d7df, 17/17): sh3.exe has the shape "in-place functions, the trees' template members, end phase" twice (re/archive/docs/cl-emission-order.md, fableL11). |
 | 13 | `font.cpp` | 0x50d7e0-0x50ecb3 | 20 / 5.3 KB | CFontBase (0x531e60, slot 1 = `_purecall`, dtor 0x50d990, ??_G 0x50ddb0), CFont (0x531e74, ??_G 0x50de30), 0x531e5c (??_G 0x50dd90) | 0x531e54-0x531e93 | none | none | no | `.\font.cpp` (3 EngAlloc sites). Markup parser 0x50d7e0 (backtick codes `C0x..` colour, `T..`). |
 
 ### ICF-folded and shared code referenced from A's vtables
@@ -153,7 +153,7 @@ scene, the Sensor TU and sh3commands), `GameInfoSensor.h`, `WaterObject.h`, `Sun
 | TU | match | notes |
 |----|-------|-------|
 | scene.cpp | 43/47 | pass 11: LoadScene/LoadMuseumScene match (`static bool g_bLoadErrors`, see Pass 11); all STUB bodies written; CGameSim ctor (0x4daba0, ctor takes one int at +0x948) and PlaceEquipment (0x4db080) match; 0x4d88a0/0x4d9130 were not function starts (DrawMuseum 0x4d90f0 replaces them); pass 5: Action (stats reset through `SSceneStats *stats = &m_stats`) and CreateUnitObject ((float) casts on the SetPosition arguments; context-sensitive tie, see pass 5) and LoadObjectLibrary (`while` + `goto next` keeps the extension loop top-tested; `CSceneLoader *ld = m_loader; g_bLoadErrors = false; ld->SetWorld(this)`) match; remaining: SetupSky (101 B: ColorToQuat IAT load and default-fog block scheduling), Message (11 B: case 11 float store after `pop edi`), CSceneLoader::Answer, LoadScene/LoadMuseumScene/DrawMuseum (register use, frame) (superseded: LoadScene/LoadMuseumScene match since pass 11, see Remaining STUBs); ??_GCSceneSector 0x4dab80 matches again (Kernel.h client view: implicit ~sSectorAlignedBox, pass 4) |
-| gameinfo.cpp | 134/156 | (pass 6: emission order + 2 near-misses, see "Pass 6"; QueueMessage 0x4ef9e0 is nondeterministic, so 133 or 134) (pass 5: unchanged count, see below) fourth pass: no placeholders left. Match: SavePatrolsSection 0x4dbfa0 (idx, career, ini, keepStartDate), ReadPatrolsFile, LoadCareerEquipment 0x4dd990 / SaveCareerEquipment(career, idx) 0x4deba0 / ResetCareerEquipment 0x4eda80 (renamed: the old names had read/write swapped), UpdateReports, the constructor (#line 417/434/445), LoadCareer(idx, int mode), QueueMessage. Written but STUB: UpdateRenownInPatrol(sim) (x87 order of one bonus block), UpdateRenownForTest(sim) (stack slots), SaveCareerSection (regalloc), ReadCareerSectionFile(idx, ini) (3 spill slots permuted), ReadCareerFile (2 spill slots swapped), CheckDamageStatus 0x4f91d0 (was CheckTorpedoReports; 44-slot loop unrolled 4x by our cl), Serialize (regalloc, 11152 vs 10592 bytes; superseded: inline budget, 11104 B, see Remaining STUBs), Init 0x4f0c60 (was LoadGameInfoConfigs; 32 KB config loader, __LINE__ sites 2771/2774/2966/2969 set by the layout tool since pass 8, approximate), SetDatesForCareer (1 byte); plus the earlier STUBs. __LINE__ layout: re/tools/game_gameinfo_layout.py (pads, or emits `#line N  // layout` where the code is longer than the original; run after every edit). Pass 5: SMedalGroup/SMedalCfg/CompSlots() merged into `SCompartmentCfg m_comps[4][15]` (+0x1cca84, basic.cfg Comp%d records; m_type, m_subs, m_slots, m_count, m_timeRecovery). |
+| gameinfo.cpp | 134/156 | (pass 6: emission order + 2 near-misses, see "Pass 6"; QueueMessage 0x4ef9e0 is nondeterministic, so 133 or 134) (pass 5: unchanged count, see below) fourth pass: no placeholders left. Match: SavePatrolsSection 0x4dbfa0 (idx, career, ini, keepStartDate), ReadPatrolsFile, LoadCareerEquipment 0x4dd990 / SaveCareerEquipment(career, idx) 0x4deba0 / ResetCareerEquipment 0x4eda80 (renamed: the old names had read/write swapped), UpdateReports, the constructor (#line 417/434/445), LoadCareer(idx, int mode), QueueMessage. Written but STUB: UpdateRenownInPatrol(sim) (x87 order of one bonus block), UpdateRenownForTest(sim) (stack slots), SaveCareerSection (regalloc), ReadCareerSectionFile(idx, ini) (3 spill slots permuted), ReadCareerFile (2 spill slots swapped), CheckDamageStatus 0x4f91d0 (was CheckTorpedoReports; 44-slot loop unrolled 4x by our cl), Serialize (regalloc, 11152 vs 10592 bytes; superseded: inline budget, 11104 B, see Remaining STUBs), Init 0x4f0c60 (was LoadGameInfoConfigs; 32 KB config loader, __LINE__ sites 2771/2774/2966/2969 set by the layout tool since pass 8, approximate), SetDatesForCareer (1 byte); plus the earlier STUBs. __LINE__ layout: re/archive/tools/game_gameinfo_layout.py (pads, or emits `#line N  // layout` where the code is longer than the original; run after every edit). Pass 5: SMedalGroup/SMedalCfg/CompSlots() merged into `SCompartmentCfg m_comps[4][15]` (+0x1cca84, basic.cfg Comp%d records; m_type, m_subs, m_slots, m_count, m_timeRecovery). |
 | ConfigureMan.cpp | 5/5 | InitRanks matches (pass 5: `sMaterial *&m = s_rankMaterial; m->refcount++`) |
 | GameInfoSensor.cpp | 35/36 | uses gameinfo.h + scene.h; Clone register choice |
 | WaterObject.cpp | 22/26 | all bodies written; 0x502ac0 is not a function (removed); atexit thunk 0x51ce80 matches; pass 5: RenderTile, GetHeight, Action, RenderHorizon match (bodies corrected from the asm); RenderReflection 0x502180 matches (Kernel.h now gives sMaterial::SetGlobalPixelShader a `__declspec(noinline)` in-class body; annotation changed STUB -> FUNCTION in pass 8, 64/64 residues); SetupShaders 323 B (one `float c[13][4]` for ps c0..c1 + vs c2..c12; specular ?: copied through the FPU in sh3.exe), Render 400 B (dist2 stack home), ComputeHorizon, ctor |
@@ -276,7 +276,7 @@ Terrain 32/38 are unchanged; tests pass; buildtus ok; progress.py has 0 CONFLICT
     tests: dllimport/plain bases, in-class/out-of-line dtor, delete/new/new[] users after the dtor). The original has
     them right after the vftable-only virtuals. Open.
   * Extern declarations that used to sit between functions are now one block at the top of gameinfo.cpp.
-  * re/tools/game_gameinfo_layout.py now keeps the file's function order and only pads or inserts `#line` in front of
+  * re/archive/tools/game_gameinfo_layout.py now keeps the file's function order and only pads or inserts `#line` in front of
     the site units (ctor 417, Load 617, CrewReport 4639, QueueMessage 4650, PostLogMessage 4693). It checks all 12
     sites, including Init's 2771/2774/2966/2969.
 * **`#line` directives now:** `#line 606  // layout` before CMsgList::Load. Source order needs about 1700 lines of
@@ -320,7 +320,7 @@ tests pass. `#line` directives unchanged (`#line 606` before CMsgList::Load; Ini
   then m_careers[career]); 11 more forms (subscript operand swaps, &/->, while, ++fl, unsigned, scoped counter) give
   the same bytes.
 
-## Pass 7: symbol-ordinal ties (see re/docs/codegen-recipes.md item 11)
+## Pass 7: symbol-ordinal ties (see re/archive/docs/codegen-recipes.md item 11)
 
 The "fragile" matches noted in pass 4 (Env 0x50b2b0), pass 5 (scene CreateUnitObject) and pass 6
 (gameinfo QueueMessage 0x4ef9e0) are not random: cl ties depend on c1xx symbol ordinals mod 64
@@ -362,7 +362,7 @@ the m_dimX load / `w` local); AddForestObjects x/z/angle forms (7, none closer).
 * gameinfo Init `#line 2771/2774/2966/2969`: an ordinal pin cannot replace them (they set __LINE__, pins set
   symbol ordinals). They are replaced by the layout mechanism instead: the four copy loops of each grow block are
   written one per line (2771..2774 and 2966..2969 follow from the line spacing, presumably the original
-  layout), and re/tools/game_gameinfo_layout.py now treats Init as a site unit (`#line 2690  // layout` in
+  layout), and re/archive/tools/game_gameinfo_layout.py now treats Init as a site unit (`#line 2690  // layout` in
   front of Init, like `#line 606` before CMsgList::Load) plus 14 padding lines inside Init before the 2966
   block. One directive instead of four manual ones; the remaining one is unavoidable while Init's source
   order (end-sweep phase, see Pass 6) puts it after ~3500 lines. The layout tool also no longer adds a blank
@@ -478,7 +478,7 @@ fvar.py builds a vr.py variants file whose anchor is a whole function, mk.py swa
 ## Remaining STUBs (status after pass 11)
 
 Consolidated view (2026-10-28) of every `// STUB: SH3 0x...` annotation in game\*.cpp, measured with
-`python E:\SH3\re\tools\sh3match.py <TU>.cpp` run serially from the game directory. No `// FUNCTION:`
+`python E:\SH3\re\archive\tools\sh3match.py <TU>.cpp` run serially from the game directory. No `// FUNCTION:`
 annotation currently DIFFs: every non-matching function is a STUB, and the counts are scene 43/47, gameinfo 134/156,
 ConfigureMan 5/5, GameInfoSensor 35/36, WaterObject 22/26, SunHalo 10/12, Sea 11/16, TerrainMaps 7/10, TerUtils 16/20,
 Terrain 32/38, Env 10/11, Locations 38/42, font 18/20 (381/439). This table supersedes the per-pass "left:" notes above.
@@ -586,7 +586,7 @@ copies). The written-out blocks or a macro let cl share the values and merge the
 
 * 2026-11-03 (uncovered-functions pass): Locations.cpp 0x50b700 is the std::_Tree_nod<map<int, CMineItem*>>::_Node constructor, already emitted by the TU; now annotated (MATCH, end of file).
 
-Literal scan (2026-11-04, re/tools/literal_scan.py over all 13 game TUs): 15 suspects in STUBs, none in MATCHes.
+Literal scan (2026-11-04, re/archive/tools/literal_scan.py over all 13 game TUs): 15 suspects in STUBs, none in MATCHes.
 Fixed (counts unchanged, all still STUBs):
 * scene CSceneLoader::Answer 0x4da190: the CLONE warning lost its "(WARNING)" suffix (real behaviour bug in the text).
 * Locations CNets::Load 0x50c6c0: divides by the float 86.3f widened (1/86.30000305), not by the double 86.3

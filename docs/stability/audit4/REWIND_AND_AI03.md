@@ -74,7 +74,7 @@ an oversight. Confirmed. Smallest fix if the strict rule is wanted: `STAB_FIX(Fi
   wire format and length 28; a reader without a creator for 0x7E skips the entry and reads the messages around
   it; damaged, short, long and truncated entries give no record and do not disturb the next message; the
   kind and resolve rules.
-* `re/experiments/cpdll/envsim/wx_caves.py:139-142`: game time only moves forward there, so the 24,000 steps show
+* `re/archive/experiments/cpdll/envsim/wx_caves.py:139-142`: game time only moves forward there, so the 24,000 steps show
   that the switch changes nothing in a forward run; the new branch itself (`now < lastChange`) is never executed.
 
 Smallest fix: one rewind step in the weather harness (set the state's `lastChange` above the stamp, expect no

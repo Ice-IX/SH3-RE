@@ -1,6 +1,6 @@
 // Hydro.h - obj_Hydro, the floating unit (hydrostatics) and unit_Ship (our file name and
 // member names; the class names are the attested runtime names).  Code: obj_Hydro is TU 4
-// (0x10004750-), unit_Ship TU 5 (0x10006790-) of the map in re/docs/sh3sim.md.  Their IsKindOf
+// (0x10004750-), unit_Ship TU 5 (0x10006790-) of the map in re/archive/docs/sh3sim.md.  Their IsKindOf
 // are inline.
 #ifndef SIM_HYDRO_H
 #define SIM_HYDRO_H

@@ -1,7 +1,7 @@
 // Turret.h - obj_Turret, the rotating mount of the guns (file and member names are ours; the class
 // name "obj_Turret" and the property names are attested).  Its out-of-line members are TU 14
 // (Turret.cpp, 0x10013b10-); wpn_Cannon (and the other gun weapons) derive from it, and its
-// IsKindOf is emitted with Cannon, the first object that uses it.  re/docs/sh3sim.md.
+// IsKindOf is emitted with Cannon, the first object that uses it.  re/archive/docs/sh3sim.md.
 //
 // Image: SH3Sim.act.  In game terms the traverse/elevation mechanics of every gun mount (deck
 // guns, flak, ship and coastal guns, searchlights); see SH3Sim/Turret.cpp.

@@ -1,6 +1,6 @@
 // Submarine.cpp - unit_Submarine, the submarine (our file name; the runtime class name
 // "unit_Submarine", its description and the property names are attested).  TU 6 of the map in
-// re/docs/sh3sim.md: 0x10008530-0x1000bbbf.  It opens with CSimSubNet's inline members
+// re/archive/docs/sh3sim.md: 0x10008530-0x1000bbbf.  It opens with CSimSubNet's inline members
 // (SimUnitNet.h), the first object that uses them.  Member names are ours.
 #include <stdio.h>
 #include <string.h>

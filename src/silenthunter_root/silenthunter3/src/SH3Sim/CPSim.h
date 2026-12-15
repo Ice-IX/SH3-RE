@@ -14,7 +14,7 @@
 
 struct CPInterface;
 // Our exe's interface (CPFindInterface at DLL load), else 0.  The emulation harness sets it
-// (re/experiments/cpdll/n2).
+// (re/archive/experiments/cpdll/n2).
 extern const CPInterface *g_cpSim;
 
 // hsie.internal_reload, wpn_SubTorpedoSys::Reload, called only with InternalTorpedoReload on: true = the load

@@ -325,16 +325,16 @@ when the Windows SDK or ATL is missing; and `toolchain_check.h` stops every comp
 also outside MSBuild. To move the pin, change the `SH3Pin*` values and the fallback in `toolchain_check.h` in one
 commit.
 
-**What the projects leave out.** The byte-matching devices of the VC7.1 build are not in the projects: the
-`Placeholder*.cpp` TUs, precompiled headers, the name-only `.def` files, `/OPT:WIN98`, `/NODEFAULTLIB`, the
-implibdata import libraries (the projects link each other's real import libraries through ProjectReference),
-sh3.exe's alias filler and `/FORCE:MULTIPLE`. The list per image is in
-[modernization/STAGE3A_WORKPLAN.md](modernization/STAGE3A_WORKPLAN.md) section 5.
+**What the projects leave out.** What only the VC7.1 build needs is not in the projects: precompiled headers,
+`/NODEFAULTLIB`, the VC7.1 CRT libraries and the implibdata import libraries (the projects link each other's real import libraries through
+ProjectReference); `python vs\gen_projects.py --report` lists it per image. (The byte-matching devices the first
+projects also left out, the `Placeholder*.cpp` TUs, the name-only `.def` files, `/OPT:WIN98`, sh3.exe's alias
+filler and `/FORCE:MULTIPLE`, are gone from the VC7.1 build too since cleanup C10.)
 
 ## Tests
 
 ```
-python -m pytest re/tests                         (tooling tests; about 3 minutes)
+python -m pytest re/tests                         (tests of the build tools and the build data)
 python src\tests\<folder>\run_tests.py             (native unit tests with the original toolchain, per folder:
                                                     Stability, CommunityPatches, Kernel, FileManager, sh3commands, ...)
 python src\tests\Kernel\run_tests.py --vs2022      (the same tests built with the pinned VS2022 toolset: Kernel

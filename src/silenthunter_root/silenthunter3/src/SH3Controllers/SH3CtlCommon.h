@@ -1,5 +1,5 @@
 // SH3CtlCommon.h - declarations shared by the SH3Controllers.act translation units (name not
-// attested: it has no __FILE__ and no EngAlloc).  re/docs/sh3controllers.md.
+// attested: it has no __FILE__ and no EngAlloc).  re/archive/docs/sh3controllers.md.
 #ifndef SH3CONTROLLERS_SH3CTLCOMMON_H
 #define SH3CONTROLLERS_SH3CTLCOMMON_H
 #include <string.h>

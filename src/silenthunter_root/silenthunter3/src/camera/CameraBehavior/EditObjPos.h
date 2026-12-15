@@ -1,6 +1,6 @@
 // EditObjPos.h - keeps (or sets) the local position of its object while it is edited, with a
 // configurator (name not attested: no __FILE__; the Clone and CreateInstance allocations are
-// TRuntime.h's).  re/docs/camerabehavior.md.
+// TRuntime.h's).  re/archive/docs/camerabehavior.md.
 #ifndef CAMERABEHAVIOR_EDITOBJPOS_H
 #define CAMERABEHAVIOR_EDITOBJPOS_H
 #include "CBCommon.h"

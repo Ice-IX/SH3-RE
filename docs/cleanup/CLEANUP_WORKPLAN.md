@@ -2321,6 +2321,49 @@ the C7 step 6 regression (section 6 item 15) and three VC7.1-only rounding drift
    unreferenced g_53d2d0 / g_528f68 / g_528f70 / g_528fc8 / g_528690 (g_gridRowStep is never read at [-1]).
    V1: the edited sites, plus end-pointer symbol names; V2 276 exact; suites as before. V3 with step 2's.
 
+**C10 (the re/ tooling), 2026-12-14.**
+1. The VC7.1 recipes' devices (5669305c). The 29 `Placeholder*.cpp` files (31 recipe entries), the name-only
+   `.def` (4 .act), `/OPT:WIN98` (4 DLLs), sh3.exe's empty alias filler and `/FORCE:MULTIPLE` are gone from the
+   tree and the VC7.1 recipes. A full VC7.1 sh3.exe link without `/FORCE:MULTIPLE` shows no LNK2005 and no warning.
+   **Differs from section 2 / 2.4**, which kept the import-keeping Placeholders (`g_GSSdkKeep`, CameraBehavior
+   Placeholder2) for DLL load order. All 27 VC7.1 DLLs were built at HEAD and after, and no image gains or loses
+   an imported module. Only Multiplayer.act loses 12 names from DLLs it still imports (MSVCR71, WS2_32), so load
+   and init order cannot change. CameraBehavior's CameraManager.act import comes from real code. The VS2022 images
+   never had the Placeholders. GameServiceSDK's GSRealloc, GSCopyString, GSFatal and GSParseSection, which only
+   the table referred to, are now unreferenced in both builds (dead code, left in place).
+2. The build library and the archive. `re/tools/buildlib.py` holds the compile and link steps the builds took
+   from the matching tools: sh3match's TU compile (find_build_json, tu_flags, compile_tu), ltcgmatch.compile_gl,
+   build_cp's parallel compile (compile_many), the resource compile and relink.run_link. build_exe, build_dll,
+   build_kernel, third_party and the native suites (src/tests, vs2022.py) use it. Other changes:
+   * build_all_dlls's MATCH / FUNC-EQ / DIFF columns go (progress.py; no re/progress on this branch).
+   * check_dll keeps the report reader (select_reports) for emucheck and the harnesses.
+   * build_dll's `--audit` goes (kernel_audit.py stays as the k4emu harness's library).
+   * sh3.exe's resource object loses the @comp.id patch (Rich header only).
+   * recipe.json keeps only members, cmdline and libs: the recorded link's section order, flags, timestamp and
+     Rich data go, with sh3.order, thunks.txt, pull_refs.json and expected.json, to the archive.
+
+   Moved to `re/archive/` (git mv, about 1,020 files): re/docs, re/layouts, re/experiments except fpmeasure, p9, k1emu
+   and k4emu (test_float_restore and test_emucheck run them), 72 of the 88 re/tests files, 445 of the
+   471 re/tools files outside data/ (the old README among them), and the data pinned_matches, func_eq, bogus_starts and extra_starts. 27 tools stay
+   (re/tools/README.md, new). re/archive/README.md points to tag v1.3 for running the archived tools. Path
+   mentions of moved files are rewritten in the rest of the tree: comments in 170 source files (no code), the
+   docs and .gitignore. This workplan keeps its paths as written.
+
+   Checks:
+   * VS2022: the projects did not change (gen_projects --check), so V1 has nothing to compare.
+   * VC7.1: sh3.exe built through buildlib has the same size and imports as before. All 27 DLLs built, with the
+     same check_dll results as after step 1.
+   * re/tests: all 90 kept tests collect; the quick ones pass.
+   * Suites (both toolchains): 41 runs, 1 failure, the known test_cp_tycho. V2 (quick, exact): 276 PASS.
+3. Found:
+   * **build.ps1's DLL step fails at HEAD, since C3.** 20 of the 26 DLLs FAIL check_dll on imports alone, and
+     build.ps1 stops on any FAIL. The cause is Kernel / property import drift: the cleanup's removed defines
+     change which inline members are imported, e.g. `??_7sAutoList@@6B@` extra, `??0Transform3D@@QAE@_N@Z`
+     missing. No export changed (the steps' checks). A decision for the user: accept import differences between
+     builds of our own DLLs in check_dll, or refresh the reference.
+   * test_statedump.py and test_stab_switches.py had failed since C9 / C9b step 3 (#line asserts; SH3A-20's
+     retired switch still in GAMEPLAY_FIXES.md's table): fixed in b40bc9c0. They are not in run_all.py.
+
 ## 5. The VC7.1 build during and after the cleanup
 
 Until now this branch's VC7.1 build was the 1.4b reference of the suites and of `run_diff.py`. The cleanup removes

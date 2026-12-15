@@ -27,7 +27,7 @@ imports, exported vftables slot by slot, exported data, sections, base). Not bui
   report addresses, padding excluded). Mostly compiler-emitted code (STL instantiations, implicit
   members) or third-party libraries; named where known.
 * **pure-source link**: a layout that links compiled source only. "yes" = the image's main layout has no
-  blob (`re/layouts/<image>.py`); "_src" = a separate `<image>_src.py` exists next to a hybrid relink; the
+  blob (`re/archive/layouts/<image>.py`); "_src" = a separate `<image>_src.py` exists next to a hybrid relink; the
   number is its last recorded differing-byte count (positional, not a quality measure).
 * **GWX patched**: GWX ships a patched copy of the image (H.sie / Stiebler). A rebuilt vanilla image
   replaces those DLL-side features, so with GWX it must come together with the native features
@@ -91,7 +91,7 @@ they equal the table except SH3Controllers 575 annotations at 573 addresses and 
   SH3Sim: compiled as ltcgmatch does, linked /LTCG), precompiled headers (/Yc first, then the /Yu users),
   per-TU defines (SimData's Placeholder.cpp three times), resource scripts (Utils.rc), libraries, extra
   link flags, the module-name .def, the original to check against, and `missing`. They follow the
-  from-source layouts (`re/layouts/<image>_src.py`, else `<image>.py`) minus every byte-identity device
+  from-source layouts (`re/archive/layouts/<image>_src.py`, else `<image>.py`) minus every byte-identity device
   (Q6): no blob, no POST, no hint-patched import library, no import-order / phantom-stub / ballast object,
   no filler, no LateLib. The FITTED `Placeholder*.cpp` TUs stay: they are source (dead code /OPT:REF drops)
   and reproduce the original's import set. Libraries: `dll:X` = the import library of **our** build of X
@@ -140,7 +140,7 @@ they equal the table except SH3Controllers 575 annotations at 573 addresses and 
   at arg0+0x4 + k*0x190 (a per-particle flag) that ours does not read.
 * **`progress.py --all`**: one line per image counted **by address** (several annotations of one address,
   ICF folds, count once); `progress.py IMAGE` adds a "by address" line where they differ. Per-image FUNC-EQ
-  files `re/tools/data/func_eq/<image>.json` are read for every image (only kernel.json exists so far);
+  files `re/archive/tools/data/func_eq/<image>.json` are read for every image (only kernel.json exists so far);
   `emucheck.py --record --image X` writes X's. Stale reports: none left except the 7 plain Kernel reports of
   /GL TUs, which progress.py already skips (they are sh3match's non-/GL view, not stale TUs; kept).
 * Test: `re/tests/test_build_dll.py` (recipes cover every project .cpp, dependency order, the DrawLib build
@@ -188,8 +188,8 @@ behaviour of the 665 DIFF functions is the phase-B review.
 
 ### Phase B wave 1 results (`build_all_dlls.py`, 2026-11-24; by address)
 
-P1-P7 are finished (package docs P1.md-P7.md, evidence in `re/experiments/p1` .. `p7col`, FUNC-EQ records in
-`re/tools/data/func_eq/<image>.json`). Every image of wave 1 is at **DIFF 0** and passes check_dll; sh3.exe is
+P1-P7 are finished (package docs P1.md-P7.md, evidence in `re/archive/experiments/p1` .. `p7col`, FUNC-EQ records in
+`re/archive/tools/data/func_eq/<image>.json`). Every image of wave 1 is at **DIFF 0** and passes check_dll; sh3.exe is
 still byte-identical (302e838e) and Kernel.dll unchanged (fncmp 0 against the phase-A build).
 
 | image | functions | MATCH | FUNC-EQ | DIFF left | package |
@@ -230,7 +230,7 @@ outputs equal.
 ### Phase B wave 2 results: every image built from source (`build_all_dlls.py`, 2026-11-25)
 
 P8, P9 / P9b / P9c, P10 (SH3Sim), P11 (Sound), P12 (Multiplayer), P13 (Intro) and callcheck are finished
-(docs P8.md-P13.md, CALLCHECK.md; harnesses re/experiments/p8sim, p9, p10sim, p11, p12, p13, callcheck).
+(docs P8.md-P13.md, CALLCHECK.md; harnesses re/archive/experiments/p8sim, p9, p10sim, p11, p12, p13, callcheck).
 **All 27 images build from source alone and pass check_dll, at DIFF 0.** sh3.exe is still byte-identical
 (302e838e); Kernel.dll is unchanged since phase A (fncmp 0, rebuilt from both commits' own sources).
 

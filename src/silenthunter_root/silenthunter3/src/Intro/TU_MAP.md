@@ -3,8 +3,8 @@
 Image: `E:\SH3\vanilla\steam\Intro.dll` (Steam original, == the GWX copy; 73,728 bytes, base 0x10000000,
 TimeDateStamp 0x41f8e704, `.text` 0x10001000-0x1000b73a, one export `?PlayIntro@@YAJPAD0PAUHINSTANCE__@@PAUHWND__@@@Z`).
 sh3match image key `intro`; annotations `// FUNCTION: INTRO 0x1000xxxx`. No Ghidra export (re/analysis/Intro has the
-export list only); the one function start sh3match cannot infer is in `re/tools/data/extra_starts/intro.json`.
-Imported by sh3.exe only (Main.cpp: logo movie, then intro movie). Docs: `re/docs/intro.md`.
+export list only); the one function start sh3match cannot infer is in `re/archive/tools/data/extra_starts/intro.json`.
+Imported by sh3.exe only (Main.cpp: logo movie, then intro movie). Docs: `re/archive/docs/intro.md`.
 
 ## Build (build.json)
 * cl 13.10.3077 `/O2 /MT /W3 /GS /EHsc`, `WIN32 NDEBUG _WINDOWS _USRDLL INTRO_EXPORTS _MBCS _WIN32_WINNT=0x400`.
@@ -56,7 +56,7 @@ Imported by sh3.exe only (Main.cpp: logo movie, then intro movie). Docs: `re/doc
 | 0x10002040 | PlayMovieInWindow | Windowless.cpp |
 | 0x100023d0 | PlayIntroMovie (name not attested) | Windowless.cpp |
 
-Compiler-emitted, not annotated, compared in the linked image (re/docs/intro.md "Checks"): the EH unwind funclets and
+Compiler-emitted, not annotated, compared in the linked image (re/archive/docs/intro.md "Checks"): the EH unwind funclets and
 `__ehhandler$` stubs of the three CComPtr functions (.text$x, original 0x1000b6a0-0x1000b701) and their FuncInfo /
 unwind maps (.rdata).
 

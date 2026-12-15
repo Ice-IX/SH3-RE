@@ -1,6 +1,6 @@
 // BezierWaypoint.cpp - BezierWaypoint.act: "BezierWP", a controller that turns a chain of
 // waypoint objects into cubic curves (sBezier, exported) for the camera path code.
-// Reconstructed from the shipped BezierWaypoint.act (re/docs/bezierwaypoint.md).
+// Reconstructed from the shipped BezierWaypoint.act (re/archive/docs/bezierwaypoint.md).
 #include "../Stability/Stability.h"
 #include <string.h>
 #include <math.h>

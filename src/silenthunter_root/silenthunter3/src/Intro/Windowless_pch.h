@@ -1,7 +1,7 @@
 // Windowless_pch.h - the system headers of the sample's windowless.cpp (in its order), the
 // precompiled header of Intro.cpp and Windowless.cpp.  The sample's project builds with an
 // automatic precompiled header (/YX); here as an explicit /Yc (Windowless_pch.cpp) / /Yu pair.
-// Evidence (re/docs/intro.md): Intro.dll's atlconv.h / atlcore.h helpers sit between PlayIntro and
+// Evidence (re/archive/docs/intro.md): Intro.dll's atlconv.h / atlcore.h helpers sit between PlayIntro and
 // the player, i.e. in an object of their own linked there (the PCH object), and the player's header
 // inlines (AtlW2AHelper, CComPtr's destructor) come out behind its in-place functions, as PCH
 // inlines of a /Yu object do.

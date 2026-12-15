@@ -1,5 +1,5 @@
 // PageNetSession_pch.h -- the precompiled header of PageNetSession.cpp (SH3/build.json "tu_options"; created by
-// PageNetSession_pch.cpp).  Evidence for its two properties (re/docs/sh3exe-link.md):
+// PageNetSession_pch.cpp).  Evidence for its two properties (re/archive/docs/sh3exe-link.md):
 //  * <stdexcept> / <xstring> are inside it (through <vector>): the session model's vftable 0x525654 holds
 //    TListModel<T>::GetRowText 0x48c810, the body that calls basic_string::c_str through the msvcp71 import.  cl emits
 //    that form only when basic_string is a precompiled class; with it in the TU's text c_str is expanded and the TU

@@ -10,7 +10,7 @@ sh3.exe also creates `movietex` controllers directly. It imports the constructor
 `SH3/Pages/MenuMovie.cpp` uses the class.
 
 Source: `src/silenthunter_root/silenthunter3/src/movietex/movietex.h`, `movietex.cpp`, `bink.h`
-(a minimal Bink declaration set, not RAD's header). Notes: `re/docs/movietex.md`.
+(a minimal Bink declaration set, not RAD's header). Notes: `re/archive/docs/movietex.md`.
 
 ## movietex (class ID 0x13D4C399, category 1004)
 

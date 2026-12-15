@@ -1,6 +1,6 @@
 {
  "image": "utils",
- "comment": "Utils.dll. Whole-file rebuild: re/layouts/utils.py, re/docs/utils.md.",
+ "comment": "Utils.dll. Whole-file rebuild: re/archive/layouts/utils.py, re/archive/docs/utils.md.",
  "flags": "/nologo /c /O2 /MD /W3",
  "defines": [
   "WIN32",

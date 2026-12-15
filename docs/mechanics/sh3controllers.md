@@ -7,7 +7,7 @@ them. The plugin also contains a few *user data* classes, which only carry param
 code reads.
 
 **Source:** `src/silenthunter_root/silenthunter3/src/SH3Controllers/` (one `.cpp` per controller,
-with a header). See `re/docs/sh3controllers.md` for the reconstruction status. Several
+with a header). See `re/archive/docs/sh3controllers.md` for the reconstruction status. Several
 functions are still DIFF or STUB quality there, but their behaviour is as written in the
 source.
 

@@ -2,7 +2,7 @@
 // units/groups over time).  Original header name unknown (source: MissionEngine.cpp,
 // whose __FILE__ ".\MissionEngine.cpp" is in the DLL).
 // Imported by sh3.exe with __declspec(dllimport); MissionEngine.cpp builds the DLL with
-// MISSIONENGINE_EXPORTS.  The whole DLL is reconstructed: see re/docs/missionengine.md.
+// MISSIONENGINE_EXPORTS.  The whole DLL is reconstructed: see re/archive/docs/missionengine.md.
 #ifndef MISSIONENGINE_MISSIONENGINE_H
 #define MISSIONENGINE_MISSIONENGINE_H
 

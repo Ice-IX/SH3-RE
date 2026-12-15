@@ -1,6 +1,6 @@
 // SdPlaylist.h - the playlist render controller "SoundPlaylist" of Sound.act (name attested by
 // __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SdPlaylist.h").  Class and
-// member names are not attested.  re/docs/sound.md.
+// member names are not attested.  re/archive/docs/sound.md.
 #ifndef SOUND_SDPLAYLIST_H
 #define SOUND_SDPLAYLIST_H
 #include "SSource.h"

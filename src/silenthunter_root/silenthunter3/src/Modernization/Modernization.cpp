@@ -7,7 +7,7 @@
 // the MOD-only and the MOD+CP builds read [Display] the same way, once).  [Display] does not follow
 // [General] Enabled: the resolution works with the patches off.  No file: sh3.exe 1.4b, every hook inert.
 //
-// Rules this file keeps (the build mode re/tools/build_cp.py checks the first two):
+// Rules this file keeps (the build mode re/archive/tools/build_cp.py checks the first two):
 //  * only functions sh3.exe already imports (no new import-table entry): Kernel's GetViewport and the
 //    sCamera members, user32 / kernel32 calls WinMain and CWindow already make (GetPrivateProfileStringA,
 //    GetFileAttributesA, GetModuleFileNameA, ...), and msvcr71's fopen / fwrite / fclose / sprintf; OUR

@@ -3,7 +3,7 @@
 Code range owned by this project: `0x4b26b0 - 0x4c9f3f` (0x4c9f40-0x4ca48f turned out to be menumanagers.cpp's head) (the next TU, `.\menumanagers.cpp`,
 starts at `0x4ca490` and belongs to the menu project).
 
-Function starts: `python re/tools/mission_funcs.py <lo> <hi>` (Ghidra entries + 16-aligned
+Function starts: `python re/archive/tools/mission_funcs.py <lo> <hi>` (Ghidra entries + 16-aligned
 starts after int3 padding / switch tables; Ghidra misses ~190 functions in this range, mostly
 vtable-only methods, adjustor thunks and MessageNet object creators).
 
@@ -84,7 +84,7 @@ Tools (E:\SH3\re\tools, one owner each: the Mission project)
 
 ## Behaviour fixes (wrong constants corrected, 2026-11-04)
 
-Found by re/tools/literal_scan.py (constants of STUB bodies, which sh3match does not compare) and
+Found by re/archive/tools/literal_scan.py (constants of STUB bodies, which sh3match does not compare) and
 checked against the constants each original function loads:
 * MisEvTrigObj CTDC::Solve 0x4b63d0: knots factor 0.51499999f -> 0.51499933f (original 0x529184 =
   3f03d6ff), 2*pi 6.2831855f -> 6.283185f (0x520a6c = 40c90fda), rad->deg 57.29578f -> 57.295784f
@@ -100,7 +100,7 @@ double 3.0 (the original loads 3.0f) -- fixed in the logic audit below.
 
 ## Logic audit (2026-11-04, worker MW)
 
-Method: `re/tools/sh3_audit.py <TU.cpp>` (new; kernel_audit's fingerprints for sh3.exe TUs) compiles
+Method: `re/archive/tools/sh3_audit.py <TU.cpp>` (new; kernel_audit's fingerprints for sh3.exe TUs) compiles
 the TU and compares every non-MATCH annotation with the original: call targets (also cross-checked
 by aligning the call/data operands of the two listings, so a wrong callee shows up even under another
 name), jcc kinds, x87 compare masks, immediates, field displacements, loaded float constants by value

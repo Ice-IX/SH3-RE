@@ -13,7 +13,7 @@ WEAK records 85 -> 77. P10's 108 records: 1278 jccs, 696 / 483 / 99 before, 698 
 figures 1281 / 698 / 483 / 100 on its build; the 3-jcc difference is cov.py no longer decoding jump tables as
 code). **No added run differed; no real difference found.**
 
-Tools (re/experiments/eosB): `e8cases.py` + `e8run.py` (P8's runner with an eosB cases module: ec.py, both
+Tools (re/archive/experiments/eosB): `e8cases.py` + `e8run.py` (P8's runner with an eosB cases module: ec.py, both
 precisions, --fpx with PASS-SPILL), `ut_batch.py` (untaken.py over many records with the logs loaded once),
 `fe_sites.py` (untaken verdicts per record / package, the differing blocks listed), `fe_notes.py` (the notes).
 Edge logs: `build\eosB\cov\extra_sh3sim_e8*` (the class-constructor runs with the generic recorder: the kbool

@@ -147,7 +147,7 @@ asks for a restart.
   texture size while it renders to a texture. `ReleaseRenderTarget` `0x10015880` restores them. So
   `PresentParams` is the engine's "current target size".
 
-**How much of Kernel is rebuildable** (re/docs/kernel.md, docs/PROJECT_STATUS.md): 754/1,009
+**How much of Kernel is rebuildable** (re/archive/docs/kernel.md, docs/PROJECT_STATUS.md): 754/1,009
 functions MATCH. The game code was compiled with `/GL` and linked with `/LTCG`. A hybrid relink
 reproduces the image (410 bytes off). There is no runnable from-source Kernel.dll. In
 OTLENG_dx.CPP, `Init3DEngine` is "written, far" (50%); `PresentFrame`, `ResetDevice`, `DrawPrimitive`

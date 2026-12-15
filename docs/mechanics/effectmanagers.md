@@ -8,7 +8,7 @@ the names below are reconstructions.
 Source: `src/silenthunter_root/silenthunter3/src/EffectManagers/` - `EffectManagers.h` (shared
 classes), `EffectLauncher.cpp`, `InteriorEffectsManager.cpp`, `InteriorActions.cpp`,
 `InteriorSMProxy.cpp`, `LightEffect.cpp`, `TextureChanger.cpp`, `Timers.cpp`. Notes:
-`re/docs/effectmanagers.md`.
+`re/archive/docs/effectmanagers.md`.
 
 The interior is driven by a state machine (StateMachine.dll); this DLL registers state machine
 actions (commands, type 1) and conditions (type 0) that the state machine scripts can use. The

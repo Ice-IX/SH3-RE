@@ -1,6 +1,6 @@
 {
  "image": "multiplayer",
- "comment": "Multiplayer.act: the ubi.com game-service SDK, linked after the controllers and the Kernel/property thunks (0x100100e0-0x10035000) and as the late object after the CRT (0x10046884-0x1004d6e0).  FITTED directory name.  Built WITH /GS: these objects are the only ones that reference ___security_cookie (GSConfig.cpp's GSGetServer 0x10010130 has a cookie and a 0x11c-byte frame); the .\\Source objects (GameService/) are not /GS.  No /EHsc.  Spliced TUs are listed in re/layouts/multiplayer.py SPLICE_TUS (docs/multiplayer.md, ninth pass).",
+ "comment": "Multiplayer.act: the ubi.com game-service SDK, linked after the controllers and the Kernel/property thunks (0x100100e0-0x10035000) and as the late object after the CRT (0x10046884-0x1004d6e0).  FITTED directory name.  Built WITH /GS: these objects are the only ones that reference ___security_cookie (GSConfig.cpp's GSGetServer 0x10010130 has a cookie and a 0x11c-byte frame); the .\\Source objects (GameService/) are not /GS.  No /EHsc.  Spliced TUs are listed in re/archive/layouts/multiplayer.py SPLICE_TUS (docs/multiplayer.md, ninth pass).",
  "flags": "/nologo /c /O2 /Ob1 /MD /W3 /GS",
  "defines": [
   "WIN32",

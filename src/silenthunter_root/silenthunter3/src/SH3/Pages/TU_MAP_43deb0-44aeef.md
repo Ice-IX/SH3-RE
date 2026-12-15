@@ -110,7 +110,7 @@
   0x444e80 (99%, 23 bytes: g_pGame in ebx vs edi in the departure-base search), SetCampaignDate 0x445b60 (86% aligned).
 * ResetCampaignState 9 -> 4 bytes (`m_310 = m_310 * (F * F * F)`; remaining fmul/fmulp order resists every spelling).
 * Not written: ReloadCareerState 0x43eca0, SaveCareer 0x4416c0, 0x4434a0 (each 0x10a0-0x1300 bytes).
-* Not ordinal-sensitive (new tool re/tools/sh3_ordsweep.py, 64-residue typedef sweep on line 1): UpdateCareerRank,
+* Not ordinal-sensitive (new tool re/archive/tools/sh3_ordsweep.py, 64-residue typedef sweep on line 1): UpdateCareerRank,
   ResetCampaignState, GetFileDate, CountCrewQualifications, LoadPlayerSubmarine.
 * Idioms: `int ver = g_subVersion; int mode = g_CampaignMode;` before the 12-entry g_TorpRoomCfg search fixes its
   edx/edi (also in LoadPlayerSubmarine); `int slot = -1; int comp = -1;` (reverse order) for the FindCrewSlotForQual
@@ -362,4 +362,4 @@ Checked by worker BF against the previous source (git snapshot 7224d81) and the 
   source is in class order with the members that sh3.exe emits in the end phase written through PCH inlines (`new char[n]` /
   `delete[]`, FastFtoi, the base class's IsKindOf) or in front of the functions they call. MenuMovie.h: CloneItem declared first,
   `CMenuProgressBar::Action` and the destructors of CMenuProgressBar / CMenuAnimScroll defined in the .cpp.
-  Mechanism and measurements: re/docs/cl-emission-order.md "A mid-TU block of inline virtuals", codegen-recipes item 172.
+  Mechanism and measurements: re/archive/docs/cl-emission-order.md "A mid-TU block of inline virtuals", codegen-recipes item 172.

@@ -1,6 +1,6 @@
 // Airplane.cpp - unit_Airplane, the airplane unit (our file name; the runtime class name
 // "unit_Airplane", its description and the property names are attested).  TU 2 of the map in
-// re/docs/sh3sim.md: 0x10002c70-0x1000441f.  It is the first object that uses the units' net
+// re/archive/docs/sh3sim.md: 0x10002c70-0x1000441f.  It is the first object that uses the units' net
 // classes and the unit IsKindOf chains, so their inline members are emitted here
 // (0x10002cf0-0x100030ff), as are the property classes' ??_G and CTypeID's / CEarthCoords' members.
 // Member names are ours.

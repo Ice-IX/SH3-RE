@@ -12,7 +12,7 @@ are in [lipssync.md](lipssync.md)):
   Source: `src/silenthunter_root/silenthunter3/src/SH3Sound/`.
 
 Neither lives in sh3.exe; sh3.exe drives them through messages (see "Messages" below). The
-reverse-engineering notes are `re/docs/sound.md` and `re/docs/sh3sound.md`. Everything below is
+reverse-engineering notes are `re/archive/docs/sound.md` and `re/archive/docs/sh3sound.md`. Everything below is
 read from the reconstructed code; points marked *(uncertain)* are inferences.
 
 ## Units and conventions

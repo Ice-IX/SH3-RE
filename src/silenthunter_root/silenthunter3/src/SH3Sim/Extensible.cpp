@@ -1,7 +1,7 @@
 // Extensible.cpp - obj_Extensible, the extensible parts of a submarine (periscopes, antennas, the
 // snorkel), and the parts that share its object in the map: obj_Snorkel, obj_ConningTower and
 // obj_Pendulum (our file name; the runtime class names, their descriptions, the property names
-// and the type enum are attested).  TU 32 (33-35) of the map in re/docs/sh3sim.md:
+// and the type enum are attested).  TU 32 (33-35) of the map in re/archive/docs/sh3sim.md:
 // 0x1002e730-0x1002f66f.  Whether Snorkel, ConningTower and Pendulum were separate objects is not
 // known (their initializers are XCU slots 52-54).  The inline members (GetClassID, IsKindOf,
 // Clone, CreateInstance) lie in TU 31's class-definition block in the original

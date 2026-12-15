@@ -1,5 +1,5 @@
 {
- "note": "written by tools/build_sh3exe_record.py; replayed by tools/build_sh3exe.py (docs/BUILDING.md)",
+ "note": "sh3.exe's TUs (members; cmdline: the ones the original link named, the rest came from libraries) and libraries; written by the reconstruction's build_sh3exe_record.py (re/archive). build_exe.py compiles the members, vs/gen_projects.py makes sh3.vcxproj (docs/BUILDING.md)",
  "members": [
   {
    "member": "E.input",
@@ -894,42 +894,5 @@
   {
    "tool": "vs2003/atlmfc/lib/atls.lib"
   }
- ],
- "section_order": {
-  "G.Mission_MisNet": [
-   "??_E?$TMisNetMsg@$0HH@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HB@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HA@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HM@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HC@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HL@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HI@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HN@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HG@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HJ@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HF@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HE@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HK@@@W3AEPAXI@Z",
-   "??_E?$TMisNetMsg@$0HD@@@W3AEPAXI@Z"
-  ]
- },
- "aliases": [],
- "link_flags": [
-  "/nologo",
-  "/SUBSYSTEM:WINDOWS",
-  "/MACHINE:X86",
-  "/INCREMENTAL:NO",
-  "/FIXED",
-  "/NODEFAULTLIB",
-  "/OPT:REF",
-  "/VERBOSE",
-  "/FORCE:MULTIPLE",
-  "/SECTION:.rsrc,R"
- ],
- "timestamp": "0x42ae9b3e",
- "rich": {
-  "entries": [[105, 2067, 7], [15, 3077, 6], [95, 3077, 15], [25, 9210, 2], [93, 2067, 2], [93, 2179, 8],
-              [93, 3077, 25], [1, 0, 712], [96, 3077, 172], [94, 3052, 1], [90, 3077, 1]],
-  "reserved": 14
- }
+ ]
 }

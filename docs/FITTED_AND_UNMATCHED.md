@@ -8,10 +8,10 @@ match:
 * (c) the link-level FITTED devices of the from-source `sh3.exe`;
 * (d) the other images.
 
-State of 2026-11-20. Sources: `re/tools/data/pinned_matches/sh3exe.json`, the `FITTED` markers in
+State of 2026-11-20. Sources: `re/archive/tools/data/pinned_matches/sh3exe.json`, the `FITTED` markers in
 `src/`, the sh3match reports in `re/progress/` (not tracked), `re/progress/diff_classes.md` (not
-tracked; summarised in (b)), `re/docs/sh3exe-link.md`, `re/layouts/sh3exe.py` and
-`re/tools/fullarray.py`.
+tracked; summarised in (b)), `re/archive/docs/sh3exe-link.md`, `re/archive/layouts/sh3exe.py` and
+`re/archive/tools/fullarray.py`.
 
 ## What FITTED means
 
@@ -35,7 +35,7 @@ The project's rule is that a MATCH must come from believable source. Errors that
 are not allowed, and no `volatile` may be invented to make a function match. Every code-neutral
 steering device is marked `// FITTED: <why>` in the source. The user decided on 2026-11-11 that
 *large* devices are allowed, but each one must be listed in
-`re/tools/data/pinned_matches/<image>.json`, and `progress.py` reports those matches on a separate
+`re/archive/tools/data/pinned_matches/<image>.json`, and `progress.py` reports those matches on a separate
 line. An entry is removed when a natural form replaces it. The user also decided, on 2026-11-19,
 that the remaining unmatched `sh3.exe` functions may use FITTED *length devices* (some of them
 `volatile` locals) to reach the original's exact length. Those functions stay DIFF and are listed in
@@ -49,7 +49,7 @@ header layout) that produced the same compiler decision.
 
 ### Pinned matches (large devices)
 
-These are the 12 entries of `re/tools/data/pinned_matches/sh3exe.json`: 45,588 bytes of MATCH code.
+These are the 12 entries of `re/archive/tools/data/pinned_matches/sh3exe.json`: 45,588 bytes of MATCH code.
 No other image has a pinned-match list.
 
 | address | function | source file | device | compiler decision it steers |
@@ -67,7 +67,7 @@ No other image has a pinned-match list.
 | 0x4fb440 | `CGameInfo::Serialize` | game/gameinfo.cpp | `GiPadA` / `GiPadB`: 3,040 + 540 dead stores to one local in two `__forceinline` helpers | These IL tuples put c2's two inline cuts where sh3.exe has them (items 200 / 203 / 204). |
 | 0x4c4490 | `CTargetTask::SelectAttackTarget` | Mission/CrewAI.cpp | In-TU inline COMDAT copies with the real bodies of `BearingTo`, `RelativeBearing`, `CEarthCoords::DistanceTo` and `AngleTo` (byte-identical to sh3.exe's out-of-line copies), placed before the function | c2 then knows that the callees do not keep `&pos`, so one load gets alias class 5 (no store edge). At link level the duplicates resolve to the first definer (see (c)). |
 
-The "item" numbers refer to `re/docs/codegen-recipes.md`.
+The "item" numbers refer to `re/archive/docs/codegen-recipes.md`.
 
 ### Smaller FITTED markers in sh3.exe source
 
@@ -83,7 +83,7 @@ source, not as a proof that a function needs its marker: some markers describe a
 some note a device that is already retired. The common kinds are:
 
 * **emission order**: an empty `inline` defined late in the TU, a dead reference, or a PCH set.
-  These move the function's place in the object, not its bytes (`re/docs/cl-emission-order.md`).
+  These move the function's place in the object, not its bytes (`re/archive/docs/cl-emission-order.md`).
 * **length device**: a code-neutral form that sets the code size or the loop alignment.
 * **count device**: zero-trip loops or dead locals that set c2's IL numbering.
 * **inline form**: `__forceinline` / `inline` / an in-TU copy of a helper.
@@ -253,17 +253,17 @@ source** is the number of non-address bytes that differ inside the function in t
 | 0x507670 | `UpsampleHeights` | game/TerUtils.cpp | 1,035 | 938 | 953 | Register and frame allocation: sh3.exe keeps k / dim / out / stride in ebp / edi / esi / ebx and spills two of the four row pointers. Length device: the four row pointers per row as locals, three of them `volatile` (same addresses read in the same order). | The 4 calls (two `operator new` with the same sizes, `BezierPatch`, `delete[]`) the same in order and arguments; the same guards and loops; the 16 control loads from the same addresses in the same order; the same copy loop. |
 
 A player test of the from-source build should cover the code paths of these functions first. The
-list is in `re/docs/sh3exe-link.md` (opus-build1, "Test readiness").
+list is in `re/archive/docs/sh3exe-link.md` (opus-build1, "Test readiness").
 
 ## (c) Link-level FITTED devices of the from-source build
 
 The from-source `sh3.exe` (see [PROJECT_STATUS.md](PROJECT_STATUS.md#the-from-source-sh3exe)) is
-linked by `re/tools/fullarray.py` with options that are all off by default. No device puts an
+linked by `re/archive/tools/fullarray.py` with options that are all off by default. No device puts an
 original byte into the image. Each one either orders sections, renames or re-marks sections in a
 private *linked copy* of an object, or generates a small object. The compiled objects themselves are
 never modified.
 
-**The `/ORDER` file** (`re/tools/fromsource_order.py`, `fromsource_rdata_order.py`). link 7.10 lays
+**The `/ORDER` file** (`re/archive/tools/fromsource_order.py`, `fromsource_rdata_order.py`). link 7.10 lays
 out COMDATs that an order file names in front of all unordered contributions to the section, in
 order-file order. The generated file (8,240 entries in the rdataA build) lists every function below
 0x517586 (the game code in front of the import thunks, msvcrt, atls.lib and the CRT tail) in
@@ -298,9 +298,9 @@ On the command line, `/INCLUDE` would load the library member at the start of th
 the import order. Bytes, relocations and the symbol order are unchanged. Together with the order
 file this makes the `.rdata` group byte-identical (55,544 differing bytes before, 0 after).
 
-**`--pull-refs`** (`fullarray.pull_refs`, data from `re/tools/fromsource_pull.py`). link pulls
+**`--pull-refs`** (`fullarray.pull_refs`, data from `re/archive/tools/fromsource_pull.py`). link pulls
 library members in the order of an object's undefined externals in its symbol table
-(`re/docs/link710-search-order.md`). In 36 places the pull order differed from sh3.exe's, because
+(`re/archive/docs/link710-search-order.md`). In 36 places the pull order differed from sh3.exe's, because
 `thunks.obj` is read with the command line and some of our objects reference a name first in
 another place. The device moves or adds 73 undefined names in 10 linked copies (thunks.obj, nine
 members and one oldnames alias), without relocations. This makes the hint/name table identical and
@@ -309,10 +309,10 @@ are unchanged. The IAT / INT slot order (538 bytes) is still not reproduced. It 
 imports that the original link pulled and then discarded, and on 18 null thunks, and sh3.exe's
 image does not record either.
 
-**`FITTED_ICF_NODES`** (`re/layouts/sh3exe.py`, generated by `re/tools/icf_steer.py`; used by the
+**`FITTED_ICF_NODES`** (`re/archive/layouts/sh3exe.py`, generated by `re/archive/tools/icf_steer.py`; used by the
 *hybrid* relink, not by the from-source build). link's `/OPT:ICF` keeps, of each group of identical
 COMDATs, the copy that comes first after an unstable qsort of *all* code COMDATs by (relocation
-count, size), discarded ones included (`re/docs/icf-rule.md`). Every full member added to the hybrid
+count, size), discarded ones included (`re/archive/docs/icf-rule.md`). Every full member added to the hybrid
 link therefore redraws the survivors of all 13 fold groups. The device emits eight dead `0xCC`
 COMDATs, of which only the sort keys matter, in front of chosen blob members' own COMDATs. Together
 they stand for the discarded COMDATs of the objects that are still blobs, which the image does not
@@ -322,14 +322,14 @@ Game.cpp. A fingerprint test (`test_fitted_icf_nodes_match_the_array`) fails lou
 ICF key sequence changes and the nodes must be searched again. `SH3_FITTED_ICF=0` links without
 them. In the from-source build, `/ORDER` takes over this job.
 
-**The section-order device** (`FULL_SECTION_ORDER` in `re/layouts/sh3exe.py`, applied by both the
+**The section-order device** (`FULL_SECTION_ORDER` in `re/archive/layouts/sh3exe.py`, applied by both the
 hybrid and the from-source link via `section_ordered`). cl writes MisNet.obj's fourteen
 `TMisNetMsg<N>` adjustor thunks into consecutive section slots. Their order is a hash of c1xx heap
-addresses (399 neutral paddings gave 399 orders; `re/docs/cl-emission-order.md`), and link lays out
+addresses (399 neutral paddings gave 399 orders; `re/archive/docs/cl-emission-order.md`), and link lays out
 an object's COMDATs in section-table order. The linked copy of MisNet.obj therefore has the 40-byte
 headers of those fourteen sections permuted among their own slots into sh3.exe's order. Bytes,
 relocations, symbol table and file length stay the compiled object's (checked by
-`re/tools/permsec.py` and `re/tests/test_section_order.py`). `SH3_SECTION_ORDER=0` turns it off.
+`re/archive/tools/permsec.py` and `re/archive/tests/test_section_order.py`). `SH3_SECTION_ORDER=0` turns it off.
 
 **Home aliases.** Two mechanisms cover names that no compiled object defines.
 
@@ -342,7 +342,7 @@ relocations, symbol table and file length stay the compiled object's (checked by
   `g_CrewRanges` (0x56e720).
 
 These aliases add no bytes, but they are a source-level naming debt: one address still has two names
-in the source (`re/docs/alias-decisions.md`).
+in the source (`re/archive/docs/alias-decisions.md`).
 
 ## (d) The other images
 
@@ -379,8 +379,8 @@ and the number of functions (MATCH / DIFF), counted the same way as in (a):
 
 At link level the plugin layouts use their own FITTED devices: ICF nodes (for example
 CameraManager's FITTED ICF node of 2026-11-03), `.reloc` ballast (SH3Controllers), pull-order files
-(`re/layouts/*_pull.json`) and phantom-import files (`re/layouts/*_phantoms.json`). They are
-described in each image's doc in `re/docs/`.
+(`re/archive/layouts/*_pull.json`) and phantom-import files (`re/archive/layouts/*_phantoms.json`). They are
+described in each image's doc in `re/archive/docs/`.
 
 ### Unmatched functions
 
@@ -500,7 +500,7 @@ from a stale report of a TU that no longer exists; those addresses are MATCH in 
 | 0x100448a0 | `CGSLinkService::Dispatch` | GameService/Source/GSLink.cpp | 173 | 6 |
 
 **Particles.act**: 8, 16,418 bytes. These are the large x87 render / update functions, with register
-and stack-slot differences (`re/docs/particles.md`).
+and stack-slot differences (`re/archive/docs/particles.md`).
 
 | address | function | file | size | byte diffs |
 |---|---|---|---|---|
@@ -616,7 +616,7 @@ DrawLib.dll, property.dll and StateMachine.dll have no unmatched function.
 * **SH3Sim.act**: 263 (262 DIFF, 1 MISSING), 132,947 bytes in 34 files. The largest are AIShip.cpp
   22 (16,963), SimNet.cpp 24 (12,412), SubTorpedoSys.cpp 11 (11,354), Cannon.cpp 14 (10,390),
   Submarine.cpp 11 (10,315), SimNetEx.cpp 25 (6,887), Hydro.cpp 7 (6,686) and Torpedo.cpp 9
-  (6,560). These are LTCG objects matched with `ltcgmatch.py` (`re/docs/sh3sim.md`).
+  (6,560). These are LTCG objects matched with `ltcgmatch.py` (`re/archive/docs/sh3sim.md`).
 * **Sound.act**: 41, 12,856 bytes. SSource.cpp 8 (3,515), Sound.cpp 12 (2,985), Playlist.cpp 7
   (2,701), SoundFile.cpp 8 (2,144), SdPlaylist.cpp 1 (689), SMicrophone.cpp 3 (568),
   Mp3Stream.cpp 2 (254).

@@ -1,6 +1,6 @@
 {
  "image": "missionengine",
- "comment": "MissionEngine.dll: MissionEngine.cpp (all code), StdAfx.cpp (precompiled header; supplies the compiler-generated copy ctor/operator= that come last in the DLL) and Placeholder.cpp (an empty TU standing for a Rich-header-only object). sh3match compiles MissionEngine.cpp without the PCH (identical code). Exports come from __declspec(dllexport) on CMissionEngine (no .def). Whole-file rebuild: re/layouts/missionengine.py, re/docs/missionengine.md.",
+ "comment": "MissionEngine.dll: MissionEngine.cpp (all code), StdAfx.cpp (precompiled header; supplies the compiler-generated copy ctor/operator= that come last in the DLL) and Placeholder.cpp (an empty TU standing for a Rich-header-only object). sh3match compiles MissionEngine.cpp without the PCH (identical code). Exports come from __declspec(dllexport) on CMissionEngine (no .def). Whole-file rebuild: re/archive/layouts/missionengine.py, re/archive/docs/missionengine.md.",
  "flags": "/nologo /c /O2 /MD /W3",
  "defines": [
   "WIN32",

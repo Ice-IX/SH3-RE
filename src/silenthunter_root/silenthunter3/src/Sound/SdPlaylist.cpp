@@ -1,4 +1,4 @@
-// SdPlaylist.cpp - the playlist render controller "SoundPlaylist" (Sound.act).  re/docs/sound.md.
+// SdPlaylist.cpp - the playlist render controller "SoundPlaylist" (Sound.act).  re/archive/docs/sound.md.
 #include "SdPlaylist.h"
 #include "../Utils/UtilsMisc.h"
 

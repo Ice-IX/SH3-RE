@@ -1,6 +1,6 @@
 // Playlist.h - the playlist controller "SoundPlaylist2" of Sound.act (name attested by __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\Playlist.h").  "CPlaylist" is
-// attested by its Trace messages; the member names and CPlaylistClass are not.  re/docs/sound.md.
+// attested by its Trace messages; the member names and CPlaylistClass are not.  re/archive/docs/sound.md.
 #ifndef SOUND_PLAYLIST_H
 #define SOUND_PLAYLIST_H
 #include "SSource.h"

@@ -6,8 +6,8 @@ Image: `E:\SH3\vanilla\steam\FileManager.dll` (Steam original, 61,440 bytes, bas
 sh3match image key `filemanager`; annotations `// FUNCTION: FILEMANAGER 0x1000xxxx`.
 Ghidra export `re/analysis/FileManager/` was made from the Steam bytes (checked at the patch
 site 0x10005c72), but it misses the functions only reachable through vftables (??_G/??_E,
-CBigFileManager's virtuals, ...): use `python re/tools/fm_dis.py funcs|fn|dis` for starts and
-annotated disassembly. `python re/tools/fm_cc.py X.cpp` = scratch compile with these flags,
+CBigFileManager's virtuals, ...): use `python re/archive/tools/fm_dis.py funcs|fn|dis` for starts and
+annotated disassembly. `python re/archive/tools/fm_cc.py X.cpp` = scratch compile with these flags,
 prints the emission order.
 
 Ownership: FM-A = functions 0x10001000-0x10004fff (+ build.json, TU_MAP.md, StdAfx.*);
@@ -29,7 +29,7 @@ FM-B = 0x10005000-0x100080ab.
   CIniFile/CTextFile's in IniFile, CStdFile's in StdFile). So each TU includes only the
   sub-headers of its own classes (see Headers). A StdAfx.obj may still have existed (Rich).
   Placeholder.cpp stands for it: dead code only, linked first, fitted to the /OPT:ICF
-  survivors and the .reloc VirtualSize (re/docs/filemanager.md, "ICF survivors").
+  survivors and the .reloc VirtualSize (re/archive/docs/filemanager.md, "ICF survivors").
 * Engine operators: `operator new` (0x100010d0, EngAlloc(n,0,0)) and `operator delete`
   (0x100010f0, jmp EngFree) are COMDATs first emitted in BigFile after the CIBigFileManager
   members, i.e. defined after the class headers (`#include "../Kernel/EngOperators.h"`).
@@ -67,7 +67,7 @@ in a *later* object (link keeps the first COMDAT); seeing classes of earlier obj
 ## Notes for the relink
 * Rich header: 96/3077 C++ x14, 95/3077 C x7, 15/3077 masm x3, 93/2067 x2, 93/2179 x2,
   93/3077 x7, 105/2067 x4, linker 90/3077; 77 imports; PE header at 0xf0.
-* Whole-DLL relink: re/layouts/filemanager.py, re/docs/filemanager.md (Rich/imports/exports
+* Whole-DLL relink: re/archive/layouts/filemanager.py, re/archive/docs/filemanager.md (Rich/imports/exports
   identical; residue = ICF survivors of the BigFile/IniFile xtree copies + in-object order).
 * `.data` holds only the CRT block, the RTTI type descriptors and `CIBigFileManager::ms_pIBFManager`
   (0x1000d0c8, 0, unreferenced by code); everything else is .bss.
@@ -100,7 +100,7 @@ in a *later* object (link keeps the first COMDAT); seeing classes of earlier obj
 * Merge check (2026-10-28): IniFile.cpp + IniFile_hi.cpp bodies concatenated into one scratch TU
   give 58/68 (separately 29/37 + 26/31 = 55/68): FM-A's AddEntry-area functions gain, FM-B's
   are unchanged.  The merged form is what the relink needs anyway.
-* Relink order (2026-10-28, re/docs/filemanager.md): IniFile.cpp defines `CTextFile()` first,
+* Relink order (2026-10-28, re/archive/docs/filemanager.md): IniFile.cpp defines `CTextFile()` first,
   `SaveFileAs`/`SaveFile` before `WriteStringToFile`, `FindSection`/`FindEntry` after
   `EntryExists`, and `GetIniFile` before `CIniFile(file, crypted)`: this reproduces the original
   object order (end-phase `CTextFile()/SaveFileAs/SaveFile` after the in-place `_Rrotate`,
@@ -108,15 +108,15 @@ in a *later* object (link keeps the first COMDAT); seeing classes of earlier obj
   GetIniFile (done 2026-10-28: the CIniFileRef ctor's dead `GetIniFile(0, ...)` call defers the
   out-of-line ctor behind GetIniFile; relink residue 4,908 -> 949).
 * Relink: CStdFile's `??_E` precedes Open (done: Open is defined before Close, so it is
-  deferred behind ??_E; re/docs/filemanager.md); the IniFile object
+  deferred behind ??_E; re/archive/docs/filemanager.md); the IniFile object
   needs FM-A's and FM-B's functions merged in address order (IniFile.cpp then IniFile_hi.cpp
   bodies) - the xtree block and `insert` sit between them as described above.
 * Tests: src/tests/FileManager/test_fm_stdfile.cpp, test_fm_archive.cpp, test_fm_userpath.cpp
   (`int test_<name>()`, fmutil functions faked in the test, only the covered TU linked;
   unresolved __imp_ engine symbols -> fake_unused).  Registered in src/tests/FileManager/run_tests.py
   (2026-10-28); IniFile_hi.cpp has been merged into IniFile.cpp and deleted.
-* Tools: re/tools/fm_variant.py (source variants of one function; `sym:addr` mode compares a
-  named compiled function directly), re/tools/fm_cmp.py (side-by-side disassembly of a
+* Tools: re/archive/tools/fm_variant.py (source variants of one function; `sym:addr` mode compares a
+  named compiled function directly), re/archive/tools/fm_cmp.py (side-by-side disassembly of a
   compiled function or .obj symbol against an address).
 
 ## FM-A notes (0x10001000-0x10004fff)
@@ -140,12 +140,12 @@ in a *later* object (link keeps the first COMDAT); seeing classes of earlier obj
   FileManager.obj ??_ECFolderManager after FileGetInfo: in both the functions after ??_E are
   end-phase (deferred) functions.  CfgCrypt.cpp defines the ctor/EncodeChar/DecodeChar before
   the helpers they call and the vector loops call EncodeChar/DecodeChar; FileManager.cpp defines
-  FileGetInfo after its users (re/docs/filemanager.md).
+  FileGetInfo after its users (re/archive/docs/filemanager.md).
   The engine operator COMDATs each TU defines decide ICF and .reloc; only BigFile's survive.
 * Tests: `python src/tests/FileManager/run_tests.py` (6 programs: fm_cfgcrypt, fm_fmutil,
   fm_inifile (IniFile.cpp + CfgCrypt.cpp: CTextFile tokenizer, ini parse/get/set/save, plain and
   scrambled round trip), fm_stdfile, fm_archive, fm_userpath): all pass.  Unresolved __imp_
   symbols -> fake_unused, plain ones (Kernel vtable slots) -> fake_unused_fn.
-* Tools: re/tools/fm_dis.py (function starts incl. vftable-only functions, annotated
+* Tools: re/archive/tools/fm_dis.py (function starts incl. vftable-only functions, annotated
   disassembly), fm_cc.py (scratch compile, emission order), fm_show.py (compiled symbol vs
   original side by side), fm_try.py (source variants; `--sym` compares directly).

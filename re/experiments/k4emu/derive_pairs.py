@@ -57,7 +57,7 @@ def main(argv):
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--addr', default=None, help='only print the votes for these original addresses (comma list)')
     a = ap.parse_args(argv)
-    import progress
+    import check_dll
     tmp = tempfile.mkdtemp(prefix='k4pairs_')
     try:
         copy = os.path.join(tmp, 'Kernel.dll')
@@ -65,7 +65,7 @@ def main(argv):
         orig = E.Side('original', copy, image='kernel')
         new = E.Side('new', a.new, map_path=os.path.splitext(a.new)[0] + '.map')
         votes = collections.defaultdict(collections.Counter)
-        for p, rep in progress.select_reports('kernel'):
+        for p, rep in check_dll.select_reports('kernel'):
             if 'OTLENG' not in p and 'TEXMGR' not in p:
                 continue
             for f in rep['functions']:

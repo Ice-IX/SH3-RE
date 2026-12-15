@@ -1,7 +1,7 @@
 // SimMessages.h - the 21 network messages of SH3Sim.act (our file name: the TU has no
 // __FILE__).  Message names are attested by their creators' GetName strings (sObjDestroyMsg ..
 // sContactMsg, net types 0x96C-0x981, .CRT$XCU slots 29-49); the base classes, the creator
-// template and every member name are ours.  re/docs/sh3sim.md.
+// template and every member name are ours.  re/archive/docs/sh3sim.md.
 #ifndef SH3SIM_SIMMESSAGES_H
 #define SH3SIM_SIMMESSAGES_H
 #include <string.h>

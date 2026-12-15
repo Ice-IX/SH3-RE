@@ -1,4 +1,4 @@
-// Stability.cpp -- the sh3.exe side of Stability.h (STAB_ENABLED builds only: re/tools/build_cp.py links it
+// Stability.cpp -- the sh3.exe side of Stability.h (STAB_ENABLED builds only: re/archive/tools/build_cp.py links it
 // in every mode).  The master switch communitypatches.ini [Stability] Enabled (default 1), read on the first
 // StabEnabledRead() call from the ini next to sh3.exe; the DLLs read the same value through the SH3_StabilityEnabled
 // export (Stability.h), so the whole game uses one setting.  StabOn() itself is a read of g_stabEnabled (no call:

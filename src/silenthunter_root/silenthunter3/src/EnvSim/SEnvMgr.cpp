@@ -650,7 +650,7 @@ double DeltaT(double t)
 
 // The moon's longitude periodic terms (sum of l, degrees; Meeus, Astronomical Algorithms ch. 47),
 // D, M, M', F in radians, E the eccentricity factor.  Transcribed in the binary's evaluation
-// order (re/tools/res_x87.py).
+// order (re/archive/tools/res_x87.py).
 // FUNCTION: ENVSIM 0x10006420
 double MoonLongitudeTerms(double D, double M, double Mp, double F, double E, double E2)
 {

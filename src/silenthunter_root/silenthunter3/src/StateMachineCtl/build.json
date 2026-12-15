@@ -1,6 +1,6 @@
 {
  "image": "statemachinectl",
- "comment": "StateMachineCtl.act: no __FILE__ strings, no exports.  TUs in link order: FakeActionCtl.cpp, StateMachineCtl.cpp, VarActions.cpp, SMActionInst.cpp, AnimActions.cpp, StateMachineWrapper.cpp, ObjFind.cpp (names not attested), plus Placeholder*.cpp (Rich header only).  No /EHsc: the STL's _Buynode try/catch compiles to an EH frame, but no other function has unwind code (C4530 is expected).  Whole-file rebuild: re/layouts/statemachinectl.py, re/docs/statemachinectl.md.",
+ "comment": "StateMachineCtl.act: no __FILE__ strings, no exports.  TUs in link order: FakeActionCtl.cpp, StateMachineCtl.cpp, VarActions.cpp, SMActionInst.cpp, AnimActions.cpp, StateMachineWrapper.cpp, ObjFind.cpp (names not attested), plus Placeholder*.cpp (Rich header only).  No /EHsc: the STL's _Buynode try/catch compiles to an EH frame, but no other function has unwind code (C4530 is expected).  Whole-file rebuild: re/archive/layouts/statemachinectl.py, re/archive/docs/statemachinectl.md.",
  "flags": "/nologo /c /O2 /Ob1 /MD /W3",
  "defines": [
   "WIN32",

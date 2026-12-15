@@ -12,7 +12,7 @@ the pin of vs\Directory.Build.props) and the stage-3a flags, instead of VC7.1.
                       program as into every image of the VS2022 build
   * build_images(projects, out)  builds images with build_vs.cmd (the solution's projects) into out
   * import_lib(dll)   an image's import library in a build_vs output folder (<out>\obj\<Image>\<Image>.lib)
-  * compile_tu(cpp, proj_dir, cfg, obj, extra)  one project TU as re/tools/sh3match.compile_tu compiles it for VC7.1
+  * compile_tu(cpp, proj_dir, cfg, obj, extra)  one project TU as re/tools/buildlib.compile_tu compiles it for VC7.1
                       (the build.json flags, defines and includes, cl in the project folder), by VS2022 (WP8)
   * unresolved(text)  the symbol names of a link's LNK2001 / LNK2019 errors
   * link_stubbed(cmd, cwd, bind)  links; every unresolved symbol gets /ALTERNATENAME:<name>=<bind(name)> and the
@@ -104,14 +104,14 @@ def import_lib(dll):
 
 
 def compile_tu(cpp, proj_dir, cfg, out_obj, extra=()):
-    """A project TU compiled by VS2022 the way sh3match.compile_tu compiles it for VC7.1: the build.json flags (less
+    """A project TU compiled by VS2022 the way buildlib.compile_tu compiles it for VC7.1: the build.json flags (less
     what VS2022 no longer knows, plus the 3a flags), the TU's tu_options, defines and includes, cl run in the project
     folder with the build.json source prefix.  A matching-only PCH of the TU is not used (the VS2022 projects use
     none).  Raises SystemExit with cl's output on an error."""
     sys.path.insert(0, os.path.join(REPO, 're', 'tools'))
-    import sh3match
+    import buildlib
     rel = os.path.relpath(os.path.abspath(cpp), proj_dir)
-    flags, _pch = sh3match.tu_flags(cfg, rel)
+    flags, _pch = buildlib.tu_flags(cfg, rel)
     flags = fix_flags(flags)
     for inc in cfg.get('includes', []):
         flags += ['/I', inc]
@@ -176,12 +176,12 @@ def build_stub_test(proj, tus, test_cpp, stub_c, real, out, includes=(), exe_nam
     runner's STUB_C text) compiled by VS2022 /MD, linked with ftol_compat and bound by stub_bind(real) on the
     linker's unresolved list; the program is run in `out`.  Returns its exit status (output printed)."""
     sys.path.insert(0, os.path.join(REPO, 're', 'tools'))
-    import sh3match
+    import buildlib
     os.makedirs(out, exist_ok=True)
     objs = []
     for tu in tus:
         cpp = os.path.join(proj, tu)
-        proj_dir, cfg = sh3match.find_build_json(cpp)
+        proj_dir, cfg = buildlib.find_build_json(cpp)
         obj = os.path.join(out, os.path.splitext(os.path.basename(tu))[0] + '.obj')
         compile_tu(cpp, proj_dir, cfg, obj)
         objs.append(obj)

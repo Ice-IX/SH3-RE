@@ -1,6 +1,6 @@
 {
  "image": "lipssync",
- "comment": "LipsSync.act: no __FILE__ strings, no exports.  /O1 (= /Og /Os /Oy /Ob1 /Gs /GF /Gy): function COMDATs are 1-byte aligned (no int3 padding), ebp frames only where they are smaller, `pop ecx` stack cleanup, __EH_prolog for the STL's try/catch.  No /EHsc (C4530 expected).  TUs in link order: EyeBall.cpp, FacialExpression.cpp, LipsSync.cpp, Morph.cpp (names not attested).  Whole-file rebuild: re/layouts/lipssync.py, re/docs/lipssync.md.",
+ "comment": "LipsSync.act: no __FILE__ strings, no exports.  /O1 (= /Og /Os /Oy /Ob1 /Gs /GF /Gy): function COMDATs are 1-byte aligned (no int3 padding), ebp frames only where they are smaller, `pop ecx` stack cleanup, __EH_prolog for the STL's try/catch.  No /EHsc (C4530 expected).  TUs in link order: EyeBall.cpp, FacialExpression.cpp, LipsSync.cpp, Morph.cpp (names not attested).  Whole-file rebuild: re/archive/layouts/lipssync.py, re/archive/docs/lipssync.md.",
  "flags": "/nologo /c /O1 /MD /W3",
  "defines": [
   "WIN32",

@@ -1,5 +1,5 @@
 {
-"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"_comment": "check_dll.py reference data, written by re/archive/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
 "data": {
 "?rtClass@?$TRuntime@V?$TConfiguratorCtl@VCShellUserData@@$0CKKPJND@VCRuntimeShellUserData@@@@$0CKKPJND@UsController@@VCRuntimeShellUserData@@@@2VRuntimeClass@1@A": 368,
 "?rtClass@?$TRuntime@VCRadarView@@$0?EOJJHHDJ@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 164,

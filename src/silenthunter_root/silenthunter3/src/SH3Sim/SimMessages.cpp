@@ -4,7 +4,7 @@
 // 0x10024580 lie before this TU (SimNetEx.cpp, the code-only object before it) and 0x100270b0
 // after the creators.  The CSimObjMsg destructor
 // (0x10002c70), its ??_G (0x10002cd0), GetID (0x10001000) and GetPhysicalDest 2 (0x10001060)
-// are in Sim.cpp.  re/docs/sh3sim.md.
+// are in Sim.cpp.  re/archive/docs/sh3sim.md.
 #include <string.h>
 #include "SimMessages.h"
 #include "Sim.h"           // CSimNetCtl (CSimTargetMsg's addressee)

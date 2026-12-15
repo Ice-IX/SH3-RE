@@ -40,13 +40,13 @@ These are the unstarted pages from worker E's range. The shared declarations are
 * .bss: g_MuseumIni 0x5472f0 belongs to the museum TU; its dynamic initializer is not reconstructed.
 
 ## Tool
-* `re/tools/sh3_listing.py <TU.cpp> [substr]` (new) compiles with the build.json flags plus /FAsc and prints the listings.
+* `re/archive/tools/sh3_listing.py <TU.cpp> [substr]` (new) compiles with the build.json flags plus /FAsc and prints the listings.
 
 ## Worker R additions (LoadCareer)
 * PagesI_ext.h: SPatrolI (0x6dd8, gameinfo SPatrol view: dates, real time, location/flotilla string ids, sub name +0x50, tonnage +0x70, kills +0x7c, saves +0x614c/+0x6dcc), SCareerRecI fields (+0x4 patrols, +0x128 name, +0x148 rank, +0x418 renown, +0x420 medals[10], +0x5c8/+0x5c9), CCareerI::m_patrols (+0x1d9944), m_subName (+0x236341), GetSavedFilesPerPatrol (0x4f8f80).
 * PageLoadCareer.h: m_lines split into m_patrolLines[100][0x100] (+0x118), m_curLines[100][0x100] (+0x6518), m_saveLines[100][50][0x100] (+0xc918); size check unchanged (0x14656c).
 * 0x53d2de: a table of 0x100-byte sub type names indexed [campaign*5 + flag] ("IIA" first); declared as g_SubTypeNames[][5][0x100], owner unknown.
-* Tool: re/tools/sh3_simmatrix.py prints the binder's similarity of chosen functions against chosen addresses (to see why an annotation binds wrongly).
+* Tool: re/archive/tools/sh3_simmatrix.py prints the binder's similarity of chosen functions against chosen addresses (to see why an annotation binds wrongly).
 
 ## Worker Y (LoadCareer)
 * No change: 9/11. Message 0x46a400 (0x1800 bytes, Ghidra ~600 lines: CIniFile rewrites of Careers/Patrols(_0).cfg, save-file date comparison via 0x4415e0, crew_config removal, 0x43dd70 confirmation boxes) is still a placeholder; not started for lack of budget. UpdateInfo/FillList untouched.
@@ -54,7 +54,7 @@ These are the unstarted pages from worker E's range. The shared declarations are
 * Message 0x46a400 written in full (switch e/4/2; inner cases 1c, 02, 07, 01, 05 in that source order; delete of patrols / saves with the GetFileDate comparisons, crew_config removal, ini rewrites, the 0xc9 net-state load of a save). STUB: register allocation (career in edi instead of ebp, frame slot sharing of the scoped date/time locals); 92% of instructions align; frame 0x1734 right. The medal copy in case 0xaaaa000e uses `imul 0x174` + `*4` in the original (also in FillList) - not reproduced.
 * ShowCareerLoadError 0x46a3d0 is a member (ShowLoadError; `mov ecx, ebx` at its call).
 * Local views: CCareerLC (gameinfo.h DeleteFiles 0x4e2200, DeleteCurrentCareer 0x4efe80, LoadCareer 0x4fe8d0, SetDatesForCareer 0x4ff730), CEntryListLC::Remove (0x456fb0, TNodeList<>::Remove). Request: add these CGameInfo methods to GameShared.h, and a Remove on CReplayList (PageReplay.h).
-* Idiom: buffer stack order is NOT declaration or name order (tool re/tools/sh3_declperm.py shows permutations do nothing); scoping scalars in blocks changed both the scalar slots and the buffer order.
+* Idiom: buffer stack order is NOT declaration or name order (tool re/archive/tools/sh3_declperm.py shows permutations do nothing); scoping scalars in blocks changed both the scalar slots and the buffer order.
 * UpdateInfo / FillList untouched.
 
 ## Worker AO (LoadCareer): 9/11 (unchanged)

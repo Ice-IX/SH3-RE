@@ -4,7 +4,7 @@
 // title or message box of its own; the game's window is subclassed while a movie plays
 // (PlayIntroMovie), the video is drawn into its client area, a key (ESC / SPACE) or a left click
 // ends the movie, and the movie's end (EC_COMPLETE) closes it.  The sample's code, comments and
-// names are kept where Intro.dll has them (re/docs/intro.md lists what was removed).
+// names are kept where Intro.dll has them (re/archive/docs/intro.md lists what was removed).
 #include "Windowless_pch.h"         // dshow.h, stdio.h, tchar.h, atlbase.h, d3d9.h, vmr9.h (/Yu)
 #include "../Stability/Stability.h"
 #include "windowless.h"

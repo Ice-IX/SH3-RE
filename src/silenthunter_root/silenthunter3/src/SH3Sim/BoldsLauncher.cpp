@@ -1,6 +1,6 @@
 // BoldsLauncher.cpp - wpn_BoldsLauncher, the submarine's decoy ("bold") launcher (our file
 // name; the runtime class name "wpn_BoldsLauncher", its description and the property names are
-// attested).  TU 7 of the map in re/docs/sh3sim.md: 0x1000bac0-0x1000c0af.  Member names are ours.
+// attested).  TU 7 of the map in re/archive/docs/sh3sim.md: 0x1000bac0-0x1000c0af.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the U-boat's decoy ejector.  It attaches itself to the
 // submarine (unit_Submarine + 0x498 points to it) and holds a stopped Bold object as a template.

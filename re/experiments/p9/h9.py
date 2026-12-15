@@ -17,9 +17,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import progress  # noqa: E402
+import check_dll  # noqa: E402  (the report reader, progress.select_reports until cleanup C10)
 if os.environ.get('H9_PROGRESS'):      # p9b: a private ltcgmatch report tree (SH3MATCH_PROGRESS of ltcg.sh)
-    progress.PROGRESS = os.environ['H9_PROGRESS']
+    check_dll.PROGRESS = os.environ['H9_PROGRESS']
 import emucheck as E  # noqa: E402
 import dll_recipes  # noqa: E402
 

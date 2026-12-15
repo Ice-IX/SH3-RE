@@ -2,7 +2,7 @@
 // (/YcWindowless_pch.h).  Its object is linked between Intro.obj and Windowless.obj: it is the first
 // to define atlconv.h's code-page helpers (g_pfnGetThreadACP, 0x1000f040, refers to them) and
 // atlcore.h's CComCriticalSection members (atls.lib's CAtlBaseModule constructor calls them), so
-// Intro.dll has its copies of them (re/docs/intro.md).  Its _AtlWinModule (selectany, with an
+// Intro.dll has its copies of them (re/archive/docs/intro.md).  Its _AtlWinModule (selectany, with an
 // associative initializer) is unreferenced and dropped by /OPT:REF.
 #include "Windowless_pch.h"
 

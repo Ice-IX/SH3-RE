@@ -1,6 +1,6 @@
 {
  "image": "eventcamera",
- "comment": "EventCamera.act: two TUs, EventCamera.cpp (__FILE__ .\\EventCamera.cpp: the camera, EventProps, the runtime classes) and EvLaunch.cpp (the EvLaunch* detectors and their TRuntime<...>::rtClass; no __FILE__ of its own), with EventCamera.h (included relative to the TU: e:\\ubi_projects\\...\\src\\eventcamera\\EventCamera.h) and TRuntime.h found through /I ../Utils/ (__FILE__ ../Utils/TRuntime.h), plus Placeholder.cpp (Rich header only). Engine operator new/delete come from Kernel.h. Exports: the five TRuntime<...>::rtClass. Whole-file rebuild: re/layouts/eventcamera.py, re/docs/eventcamera.md.",
+ "comment": "EventCamera.act: two TUs, EventCamera.cpp (__FILE__ .\\EventCamera.cpp: the camera, EventProps, the runtime classes) and EvLaunch.cpp (the EvLaunch* detectors and their TRuntime<...>::rtClass; no __FILE__ of its own), with EventCamera.h (included relative to the TU: e:\\ubi_projects\\...\\src\\eventcamera\\EventCamera.h) and TRuntime.h found through /I ../Utils/ (__FILE__ ../Utils/TRuntime.h), plus Placeholder.cpp (Rich header only). Engine operator new/delete come from Kernel.h. Exports: the five TRuntime<...>::rtClass. Whole-file rebuild: re/archive/layouts/eventcamera.py, re/archive/docs/eventcamera.md.",
  "flags": "/nologo /c /O2 /Ob1 /MD /W3",
  "defines": [
   "WIN32",

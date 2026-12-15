@@ -1,6 +1,6 @@
 // SMicrophone.h - the sound listener controller "Receiver" of Sound.act (name attested by
 // __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SMicrophone.h").  Class and
-// member names are not attested.  re/docs/sound.md.
+// member names are not attested.  re/archive/docs/sound.md.
 #ifndef SOUND_SMICROPHONE_H
 #define SOUND_SMICROPHONE_H
 #include "SSource.h"

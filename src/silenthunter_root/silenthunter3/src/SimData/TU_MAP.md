@@ -2,7 +2,7 @@
 
 Image: `E:\SH3\GWX\SimData.dll` (== Steam), base 0x10000000, `.text` 0x10001000-0x10019a2a,
 744 exports. sh3match image key `simdata`; annotations `// FUNCTION: SIMDATA 0x1000xxxx`.
-Ghidra export: `re/analysis/SimData/`. Range tools: `python re/tools/simdata_a_raw.py
+Ghidra export: `re/analysis/SimData/`. Range tools: `python re/archive/tools/simdata_a_raw.py
 {funcs|raw|tu|vtbl|build|cmp} ...` (SimData variants of the Mission tools).
 
 ## Build
@@ -13,7 +13,7 @@ Ghidra export: `re/analysis/SimData/`. Range tools: `python re/tools/simdata_a_r
   every TU includes `StdAfx.h`, which includes `"TVector.h"` through that `/I` before
   `SimData.h` (which would otherwise include it by its own lowercase path).
 * `SIMDATA_EXPORTS` switches SimData.h to the exported (non-inline) class views.
-* Outside the PCH (re/docs/simdata.md, "TU split study"): every TU includes
+* Outside the PCH (re/archive/docs/simdata.md, "TU split study"): every TU includes
   `../Kernel/EngOperators.h` (StdAfx.h defines `KERNEL_DEFER_OPERATORS`) and `SimExternalData.h`
   after StdAfx.h; SimExternalData.h holds, in the DLL view, StrDup and the inline ctors/dtors of
   CTypeID/CEarthCoords/CMapPos/CMissEngineObj. MissionObjects.cpp includes it after its Save block
@@ -35,14 +35,14 @@ Ghidra export: `re/analysis/SimData/`. Range tools: `python re/tools/simdata_a_r
   0x1001a128 (ahead of "Height").
 * Placeholder.cpp: the Rich header's three unknown C++ objects (compiled three times by the layout,
   Placeholder1..3.obj); with them the Rich header and the PE header offset are the original's.
-  FITTED dead code in it steers the /OPT:ICF survivors (see the file and re/docs/simdata.md).
+  FITTED dead code in it steers the /OPT:ICF survivors (see the file and re/archive/docs/simdata.md).
 * Structural toggles of the third pass applied (fourth pass): CEvent/CWaypointList vectors are
   `TVector<void *>` in the DLL view (MissionObjects.obj emits the exported TVector<void *> block),
   Random01/RandomTimes before CWaypoint::Load, CMissEngineObj's inline ctor/dtor visible only from
   RandomUnits.cpp on, `COrdnanceUnit(COrdnanceUnit *) : CMapPos(o)`, COrdnanceUnit::CopyWPFromUnit
   in Units.cpp.
 * TU splits: checked against the Rich count (18 C++ objects vs 15); no split point is supported by
-  the code order or the .rdata/.data ownership (re/docs/simdata.md); the three missing objects are
+  the code order or the .rdata/.data ownership (re/archive/docs/simdata.md); the three missing objects are
   Placeholder.cpp.
 * Rich header: 18 C++ objects (96/3077), 6 C objects (95/3077), 11 import-lib objects.
 * No `.cpp` `__FILE__` strings exist in the DLL: file names are chosen by content.
@@ -75,7 +75,7 @@ CObjTonnage (store order of the inlined CObjective() zeroing), CWaypointList::Lo
 AddWaypoint (one store scheduled differently each), ~CObjective 0x10004160 (bytes identical;
 the copy there is the implicit ~CObjTonnage, folded with it: simdata.md "Ninth pass") and CEvent's ??_E 0x10004b50 (bytes identical, reported DIFF).
 MissionObjects.cpp carries seven FITTED volume pins (`FITTED_VOLUME_PIN(k)` markers; bodies in the generated
-MissionObjects_pins.inc from re/tools/sd_volpins.py; policy re/docs/decomp-guide.md "Volume pins"): refit
+MissionObjects_pins.inc from re/archive/tools/sd_volpins.py; policy re/archive/docs/decomp-guide.md "Volume pins"): refit
 them after any edit upstream of the slots (simdata.md "Seventh pass"; slot 1 = 1376 since the eighth
 pass's SimData.h class order, 1380 since the ninth pass's implicit ~CObjTonnage).
 Pin list (tenth pass; sd_volpins.py OBJECTS): MissionObjects 0..6 = 100, 1380, 30, 40, 30, 60, 2400
@@ -85,9 +85,9 @@ refit keeps every ICF survivor then (simdata.md "Tenth pass"). Platforms/RandomU
 Equipment: their misplaced ??_E come too early or follow deferred ctors (template-instance waits), which
 pins (they only advance the walk) cannot fix.
 Sides -- CDefaultSideList::Load (SOLVED, fifth pass): resize is inlined into push_back only at
-sites after a completed `for (init; cond; incr)` (re/docs/codegen-recipes.md #12): the date checks
+sites after a completed `for (init; cond; incr)` (re/archive/docs/codegen-recipes.md #12): the date checks
 are written-out `for` loops, `push_back((int)...)`. CPlatform::Load (Platforms.cpp) uses an inline
-pin `for (int k = 0; k < 0; k++) ;` for the same effect (re/docs/simdata.md, fifth pass).
+pin `for (int k = 0; k < 0; k++) ;` for the same effect (re/archive/docs/simdata.md, fifth pass).
 
 Idioms found: `CTypeID`'s ctors/dtor are class-inline in the SIMDATA_EXPORTS view (inlined in
 every TU, out-of-line COMDAT copies); `TVector<void *>` members are exported (explicit
@@ -148,7 +148,7 @@ split scheduled differently) and the CSimData ctor 0x10014350 (one push schedule
 inlined CDisplayNames stores).
 
 StdAfx.cpp (compiler-generated members, 124/128; check by decorated name with
-`re/tools/simdata_stdafx.py [-v -f name]`, try SimData.h/TVector.h variants without touching the
+`re/archive/tools/simdata_stdafx.py [-v -f name]`, try SimData.h/TVector.h variants without touching the
 tree with `simdata_hdrtry.py`, codegen snippets with `simdata_snip.py`, all TUs + client spot
 checks with `simdata_allmatch.py --client`):
 * What the block holds: the implicit copy ctor/operator= of every dllexport class, the exported
@@ -180,7 +180,7 @@ checks with `simdata_allmatch.py --client`):
   members, whose implicit members are emitted at the end) -- relevant for a pure source relink.
 
 SIMDATA-B notes (Platforms/RandomUnits/UnitsRoster):
-* Sixth pass (re/docs/simdata.md): CPlatform::Load, LoadPlatforms and CRandomUnitGroup::Load match in
+* Sixth pass (re/archive/docs/simdata.md): CPlatform::Load, LoadPlatforms and CRandomUnitGroup::Load match in
   the relink (sh3match compiles without the PCH and still shows CRandomUnitGroup::Load as a slot-swap
   DIFF); the comparators have IsLandType written out (FITTED) and differ only in the strcmp tail.
   SimData.cpp's four date helpers match (`hour` before the stores, ULARGE_INTEGER arithmetic).
@@ -206,9 +206,9 @@ SIMDATA-B notes (Platforms/RandomUnits/UnitsRoster):
 
 ## Head-node _Buynode (UnitNames.cpp): resolved by the rule (fourth pass)
 
-The cl rule for the STL head-node `_Buynode()` (re/docs/cl-emission-order.md, section "Head-node
+The cl rule for the STL head-node `_Buynode()` (re/archive/docs/cl-emission-order.md, section "Head-node
 `_Buynode()` and PCH inlines among the template instances") says the head node can only be late
 when `<new>` is inside the precompiled header.  UnitNames.cpp had the opposite mismatch (original:
 head before the value `_Buynode`; ours after, with `<map>` in StdAfx.h).  With `<map>` included by
 the TU instead, the head node is early (0x1000bee0 before 0x1000bf90, as in the original), and the
-same change gives `logic_error::what` its inlined `c_str` (re/docs/simdata.md, "Fourth pass").
+same change gives `logic_error::what` its inlined `c_str` (re/archive/docs/simdata.md, "Fourth pass").

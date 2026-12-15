@@ -1,6 +1,6 @@
 // Hedgehog.cpp - wpn_Hedgehog, the forward-throwing anti-submarine mortar (our file name; the
 // runtime class name "wpn_Hedgehog" and its description are attested).  TU 10 of the map in
-// re/docs/sh3sim.md: 0x1000f440-0x1001021f.  Member names are ours.
+// re/archive/docs/sh3sim.md: 0x1000f440-0x1001021f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the Hedgehog ahead-throwing mortar of late-war escorts.  The
 // mount holds 24 bombs on 12 spigot pairs.  Each pair is aimed at one point of a circle of

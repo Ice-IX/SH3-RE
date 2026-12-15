@@ -6,7 +6,7 @@ The evidence for those flags:
   called from `SetCapture`/`Update`.
 * No `/EH`: `DoFrame` has a function-local static `sMaterial` but no EH frame.
 
-The code was matched with `re/tools/sh3match.py`.
+The code was matched with `re/archive/tools/sh3match.py`.
 
 | TU (file) | Code | Data | Name evidence |
 |---|---|---|---|
@@ -86,14 +86,14 @@ Notes on the boundaries:
   * .bss/.data names:
     * Scheme: readable base name, plus `_` and one letter and one digit when cl's hash order
       requires it (e.g. `g_pExitPrompt_r3`). The suffix is chosen with
-      `re/tools/sh3_hashchain.py pod|obj|data <bases in address order>` (prefix a base with `=`
-      to keep it unsuffixed); `re/tools/sh3_bsslayout.py` shows the resulting layout.
+      `re/archive/tools/sh3_hashchain.py pod|obj|data <bases in address order>` (prefix a base with `=`
+      to keep it unsuffixed); `re/archive/tools/sh3_bsslayout.py` shows the resulting layout.
     * Done and verified in the real TU:
       * .bss PODs 0x544998-0x5449b7: g_pMenuFonts, g_pExitPrompt_r3, g_p5449a0_x3,
         g_pOverlay_e2, g_b5449a8_y9, g_bQuitGame, g_cmdStateColors, g_pGame.
       * .data 0x53b2d8-0x53bbab: the DMY name/type tables. They all fit with plain names and are
         defined with their original contents.
-    * Solved with re/tools/clorder.py (renaming in re/experiments/clorder/game_renaming_verified.json):
+    * Solved with re/archive/tools/clorder.py (renaming in re/experiments/clorder/game_renaming_verified.json):
       * The 80 TMenuRuntimeClass statics have names with suffixes of one or two characters.
       * The four slot arrays are defined after the registry, in initializer order:
         g_SlotsCH_im, g_SlotsRA_cn, g_SlotsUZO12_p, g_SlotsUZO14.
@@ -101,7 +101,7 @@ Notes on the boundaries:
       * Other TUs reference the arrays under these names (0x409edf, 0x435c26, 0x4f9283).
 
 ## Project directory of Game.cpp
-* The relink work (re/docs/sh3exe-link.md) shows that only input/Main/Timer/Window
+* The relink work (re/archive/docs/sh3exe-link.md) shows that only input/Main/Timer/Window
   (0x401000-0x4028a0) were command-line objects. Game.cpp's code comes from a static library
   (piece G).
 * No `__FILE__` of Game.cpp itself survives. Its includes are `../Menubase/menuruntime.h`
@@ -114,7 +114,7 @@ Notes on the boundaries:
 
 ## CRT old names
 OLDNAMES.lib was linked; sh3.exe imports only the underscored names, so sh3match cannot tell
-the spellings apart.  The authority is the relink's OLDNAME_IMPORTS (re/layouts/sh3exe.py),
+the spellings apart.  The authority is the relink's OLDNAME_IMPORTS (re/archive/layouts/sh3exe.py),
 validated by the exact import hint/name load order:
 * cprintf, stricmp, strcmpi, getcwd: old names in every piece (Game.cpp cprintf,
   PageSetPlayerName stricmp, PageLoadInMission/PageSetPlayerName getcwd, input.cpp getcwd).
@@ -147,7 +147,7 @@ The Multiplayer.Master session interface is in `MPMaster.h`. Still missing: `Gam
   * `g_bActivated` (0x543c1a) is read by 0x408c90, 0x4092c0, 0x4930e8 and 0x493532.
   * `g_bFS` (0x543c1b) is read by 0x4930f2 and 0x49353b.
   * The names were chosen so cl's hash-ordered .bss layout reproduces the addresses
-    (`re/tools/sh3_bssorder.py`). Renaming them breaks the match.
+    (`re/archive/tools/sh3_bssorder.py`). Renaming them breaks the match.
 
 ## Page-class TUs (0x4093c0-0x490820)
 Per-range maps written by the page workers: Pages/TU_MAP_409430-41fe00.md (A),

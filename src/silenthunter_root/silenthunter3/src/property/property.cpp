@@ -1,4 +1,4 @@
-#include "../Stability/Stability.h"   // property.cpp - property.dll (CRuntimeProps and the CProperty node classes); see re/docs/property.md
+#include "../Stability/Stability.h"   // property.cpp - property.dll (CRuntimeProps and the CProperty node classes); see re/archive/docs/property.md
 #include <string.h>
 #include <stdio.h>
 #include "property.h"

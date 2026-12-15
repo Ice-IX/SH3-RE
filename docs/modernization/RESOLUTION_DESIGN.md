@@ -69,7 +69,7 @@ set was dropped in favour of it before release).
 
 Code of 2026-11-20, behind the build define **`MOD_ENABLED`** (independent of `CP_ENABLED`, combinable).
 Without it every object is byte-identical (objhash over all TUs: no existing TU differs) and
-`build_sh3exe.py` still gives `9914dace...`. Build: `re/tools/build_cp.py OUT --mode mod` or
+`build_sh3exe.py` still gives `9914dace...`. Build: `re/archive/tools/build_cp.py OUT --mode mod` or
 `--mode cp+mod` ([BUILDING.md](../BUILDING.md#usage)). Not
 tested in the game yet.
 

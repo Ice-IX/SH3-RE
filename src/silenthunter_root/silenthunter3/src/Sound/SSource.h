@@ -1,7 +1,7 @@
 // SSource.h - the sound source controller of Sound.act and its data (name attested by __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\sound\SSource.h").
 // Class names, member offsets and the exported members come from the export table; member
-// names are not attested.  re/docs/sound.md.
+// names are not attested.  re/archive/docs/sound.md.
 #ifndef SOUND_SSOURCE_H
 #define SOUND_SSOURCE_H
 #include "SoundCommon.h"

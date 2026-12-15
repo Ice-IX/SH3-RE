@@ -1,5 +1,5 @@
 // AIUnit.cpp - cmdr_AIUnit, the base of the AI commanders (our file name; the runtime class
-// name "cmdr_AIUnit" and its description are attested).  TU 20 of the map in re/docs/sh3sim.md:
+// name "cmdr_AIUnit" and its description are attested).  TU 20 of the map in re/archive/docs/sh3sim.md:
 // 0x1001ddc0-0x1001e6ff.  Member names are ours (Sim/AICmdr.h).
 //
 // Image: SH3Sim.act.  In game terms: the minimal AI of every AI-controlled unit.  The commander is

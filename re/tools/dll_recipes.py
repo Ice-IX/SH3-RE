@@ -2,8 +2,8 @@ r"""dll_recipes.py: the per-image recipes of the functional from-source DLL buil
 DLL_OVERVIEW.md "Build tooling").  Data only, no side effects on import.
 
 One entry per game DLL / plugin, keyed by its re/progress image name.  The TU lists, precompiled-header use,
-link order and libraries follow the image's from-source layout (re/layouts/<image>_src.py, else
-re/layouts/<image>.py; the `layout` key names it), with every byte-identity device left out (QUESTIONS.md
+link order and libraries follow the image's from-source layout of the reconstruction (re/archive/layouts/
+<image>_src.py, else <image>.py; the `layout` key names it), with every byte-identity device left out (QUESTIONS.md
 Q6): no blob, no POST step (TimeDateStamp / Rich header as link writes them), no hint-patched import
 library, no import-order object, no measurement filler, no LateLib, no Placeholder TU (cleanup C10: they
 only reproduced names the original imports for code /OPT:REF discards; check_dll.py tolerates such "phantom"
@@ -13,8 +13,8 @@ Keys:
   dll        output file name (also the module name of the import library other images link)
   image      re/progress/<image> (the original's names for check_dll.py / emucheck.py)
   project    the project directory (below src/silenthunter_root/silenthunter3/src)
-  gl_tus     TUs compiled /GL as ltcgmatch.py compiles them (link /LTCG); empty = a plain link
-  plain_tus  TUs compiled with their build.json as sh3match.py compiles them, in link order after gl_tus.
+  gl_tus     TUs compiled /GL (buildlib.compile_gl; link /LTCG); empty = a plain link
+  plain_tus  TUs compiled with their build.json (buildlib.compile_tu), in link order after gl_tus.
              An entry is a path (relative to `project`) or a dict:
                cpp      the path
                pch      'create' (/Yc<header>: compiled before every other TU) or 'use' (/Yu<header>)
@@ -42,8 +42,7 @@ Keys:
   missing    not buildable from source yet: [what is missing, ...].  build_dll.py compiles what exists,
              tries the link (/FORCE:UNRESOLVED into a scratch file), prints this list and the link's
              unresolved names and exits 3.  No blob is ever linked.
-  layout     the re/layouts module the recipe follows (documentation, tests)
-  audit      Kernel only (build_dll.py docstring)
+  layout     the re/archive/layouts module the recipe follows (documentation)
 """
 import os
 import sys
@@ -94,7 +93,7 @@ RECIPES = {
         'image': 'kernel',                     # re/progress/<image> (names of the original's functions)
         'project': os.path.join(SRC3, 'Kernel'),
         'layout': 'kernel',
-        # the original's object (= link) order (re/layouts/kernel.py TUS)
+        # the original's object (= link) order (re/archive/layouts/kernel.py TUS)
         'gl_tus': ['Kernel.cpp', 'UserInput.cpp', 'Lights.cpp', 'Load.cpp', 'Math.cpp', 'Object.cpp',
                    'OTLENG_dx.CPP', 'Runtime.cpp', 'TEXMGR_dx.CPP', 'tga.cpp'],
         'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp', 'MultiSample.cpp',
@@ -114,7 +113,6 @@ RECIPES = {
         'base': BASE,
         'flags': ['/OPT:ICF'],
         'original': _original(os.path.join(STEAM, 'Kernel.dll'), os.path.join(toolpaths.GWX, 'Kernel.dll')),
-        'audit': os.path.join(HERE, 'kernel_audit.py'),
     },
 
     # ------------------------------------------------------------------ engine DLLs
@@ -310,7 +308,7 @@ RECIPES = {
                             'vc71:kernel32.lib', 'dll:MessageNet.dll', 'dll:FileManager.dll', 'dll:Utils.dll',
                             'implib:msvcprt'] + CRT, 'multiplayer_src'),
     # static CRT (/MT: libcmt) and static ATL 7.1 (atls.lib: CAtlBaseModule, its initializer); the DirectShow
-    # GUIDs from the DirectX SDK's strmiids.lib (re/docs/intro.md, re/layouts/intro.py)
+    # GUIDs from the DirectX SDK's strmiids.lib (re/archive/docs/intro.md, re/archive/layouts/intro.py)
     'intro': _recipe('intro', 'Intro.dll', 'Intro',
                      [_pch('Intro.cpp', 'use', header='Windowless_pch.h'),
                       _pch('Windowless_pch.cpp', 'create', header='Windowless_pch.h'),

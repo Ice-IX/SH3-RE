@@ -1,5 +1,5 @@
 {
-"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"_comment": "check_dll.py reference data, written by re/archive/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
 "data": {
 "?rtClass@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@2VRuntimeClass@1@A": 20,
 "?rtClass@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 84,

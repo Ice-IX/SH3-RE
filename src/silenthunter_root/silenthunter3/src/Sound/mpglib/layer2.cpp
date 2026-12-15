@@ -9,7 +9,7 @@
 
 #define SCALE_BLOCK 12
 
-// .bss in the original's order (explicit zero initialisers: definition order, re/docs/cl-data-order.md)
+// .bss in the original's order (explicit zero initialisers: definition order, re/archive/docs/cl-data-order.md)
 real muls[27][64] = { 0 };
 static int grp_3tab[32 * 3] = { 0, };      // used: 27
 static int grp_5tab[128 * 3] = { 0, };     // used: 125

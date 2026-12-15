@@ -3,7 +3,7 @@
 // cl generates the implicit members of a __declspec(dllexport) class (copy constructor,
 // operator=) and emits the exported inline members where the class is defined; with a
 // precompiled header that is the /Yc object, which is why these functions form one block
-// (0x10014660-0x1001766f) after the other TUs, as in MissionEngine.dll (re/docs/missionengine.md).
+// (0x10014660-0x1001766f) after the other TUs, as in MissionEngine.dll (re/archive/docs/missionengine.md).
 // Nothing is written by hand here: the annotations bind to the compiler-generated code.
 #include "StdAfx.h"
 #include "SimExternalData.h"

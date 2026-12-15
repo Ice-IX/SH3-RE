@@ -2414,7 +2414,7 @@ Sources read at HEAD (the cited statements are unchanged since v1.3 unless said)
   with stock data.
 - Category: reconstruction (restore, no switch).
 - Proposed fix: `Playlist.cpp:54` `void CPlaylist::PrepareSound(int i, int prefill)` and `:80` `s->m_n2B0 = prefill;`; correct the
-  comments that say the argument is unread (Playlist.h:128, Playlist.cpp:533, re/docs/sound.md:216/345, docs/dll-rebuild/P11.md:165).
+  comments that say the argument is unread (Playlist.h:128, Playlist.cpp:533, re/archive/docs/sound.md:216/345, docs/dll-rebuild/P11.md:165).
   The header's name "threaded" is misleading: it is the CSSource prefill flag (1 = decode now, 0 = CPL_UPDATE decodes per frame).
 - Confidence: high on the code difference and the caller values (read on the original bytes); high on the data survey (all .dsd/
   .dat/.sim/.zon/.cam/.val under stock data and GWX scanned for PreloadMode); medium-high on the "1 s silent lead-in" (derived
@@ -2486,7 +2486,7 @@ Sources read at HEAD (the cited statements are unchanged since v1.3 unless said)
   `float pos = m_pSound->GetPlayPos(); float size = m_pSound->GetPlaySize(); return *(int *)&pos == *(int *)&size;`
   (or volatile floats). Then re-check the object code: both results must be stored (`fstp dword`) before the compare.
 - Confidence: high on the code and the arithmetic; medium on the in-game effect (precision mode not measured). The earlier audit
-  (and re/docs/sound.md:93, P11) missed this because the compare was judged by its form, not by the rounding of its operands; other
+  (and re/archive/docs/sound.md:93, P11) missed this because the compare was judged by its form, not by the rounding of its operands; other
   "codegen" verdicts on float compares deserve the same question (see the spot-check).
 
 ### A3-KES-04: sObject::RecCloneSubHierarchy sums the child translation in another order

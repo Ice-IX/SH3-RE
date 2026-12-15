@@ -1,4 +1,4 @@
-// movietex.cpp - movietex.act (__FILE__ .\movietex.cpp), see movietex.h and re/docs/movietex.md
+// movietex.cpp - movietex.act (__FILE__ .\movietex.cpp), see movietex.h and re/archive/docs/movietex.md
 #include <windows.h>
 #include <vfw.h>
 #include <stdio.h>

@@ -2,7 +2,7 @@
 
 Scope: (1) the call-argument audit of every MATCH and FUNC-EQ function of every image (Kernel.dll included), and
 (2) the initialized .data / .rdata comparison of every image with byte coverage. Every flagged item is triaged
-below. Tools: `re/experiments/eosA/` (new). Final evidence build: a fresh `build_all_dlls.py` OUT of the final
+below. Tools: `re/archive/experiments/eosA/` (new). Final evidence build: a fresh `build_all_dlls.py` OUT of the final
 tree (all 27 images built, check_dll PASS), callcheck `--json` per image on it, then the tools.
 
 ## Result in short
@@ -243,7 +243,7 @@ for the coordinator; progress.py counts them correctly):
   callees: the rebuilt libogg / libvorbis vs the original's VC6 objects (P11), and the SDK functions P12 replaced
   with stubs. These are callcheck's domain and were not new findings of this round.
 
-## Tools (`re/experiments/eosA/`)
+## Tools (`re/archive/experiments/eosA/`)
 
 | file | role |
 |---|---|
@@ -298,7 +298,7 @@ All of them are re-checked by the call-site comparison of section 1.
 Input: the first callcheck run on Multiplayer.act (`build\coord_cc\cc\multiplayer.txt`, build
 `build\coord_cc\multiplayer\`): 41 FAIL in 23 functions and 14 DATA CONFLICT. The original was read from a copy
 (`build\mpcheck\orig_Multiplayer.act`). Disassembly: `callcheck/ccdis.py`. emucheck through `callcheck/ccec.py`
-and `re/experiments/mpcheck/ccec_va.py` (the same wrapper, with our side given by address, for TU-local names
+and `re/archive/experiments/mpcheck/ccec_va.py` (the same wrapper, with our side given by address, for TU-local names
 the map has more than once). All runs used 0x027f and 0x007f with the same result. **Result: no real difference.**
 All three listed flags are equivalent. One more flag was hidden behind the first one (4. below). It is
 equivalent too, but it was changed in Pages.h (2 lines) to the original's static binding, with the
@@ -373,7 +373,7 @@ after the fix. No func_eq change.
 **Checks.**
 * No sh3.exe TU includes Multiplayer/Pages.h. Only PageModes, PageNetSession, Pages and Replay.cpp include it
   (grep), so the sh3.exe hash is unaffected.
-* sh3match over all 54 Multiplayer TUs, before and after (`re/experiments/mpcheck/small.py`,
+* sh3match over all 54 Multiplayer TUs, before and after (`re/archive/experiments/mpcheck/small.py`,
   SH3MATCH_REPORT_DIR): 1,119 MATCH both times, no status changed.
 * fncmp_dll (fresh builds `build\mpcheck\b_before` / `b_after`): only DeleteEntryA differs. "Only A:
   DeleteRecord" is the map's name order at the new ICF address.

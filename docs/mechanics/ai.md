@@ -3,7 +3,7 @@
 How computer-controlled ships, aircraft and shore batteries detect, fight and manoeuvre, as
 implemented in the reconstructed simulation library `SH3Sim.act`. Facts are read from the
 reconstructed source; *(uncertain)* marks inferences. Reverse-engineering details are in
-`re/docs/sh3sim.md`. Weapon mechanics referred to here are in [weapons.md](weapons.md); the
+`re/archive/docs/sh3sim.md`. Weapon mechanics referred to here are in [weapons.md](weapons.md); the
 player's own sensor model is in [sensors.md](sensors.md); the player's crew AI (sh3.exe) is in
 [crew-ai.md](crew-ai.md).
 

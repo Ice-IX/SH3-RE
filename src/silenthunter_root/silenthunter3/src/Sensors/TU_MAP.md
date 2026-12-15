@@ -1,6 +1,6 @@
 # Piece C (sh3.exe 0x518100-0x519ff2): the Sensors library
 
-Static library linked after ATL in round 2 (re/docs/sh3exe-link.md). It is referenced only by
+Static library linked after ATL in round 2 (re/archive/docs/sh3exe-link.md). It is referenced only by
 piece A, at 0x4db5c6, which calls the controller's constructor. Its own references pull the
 four round-2 SimData thunks at 0x519ff2-0x51a004; the code itself calls only
 CUnit::IsGroupCmdr (0x51a004).
@@ -45,7 +45,7 @@ CContactsManager::UpdateContact.
 * Sensors CSensorsCtl::Detect 0x518700 (STUB): the two atan-based rad->deg factors (angular half
   extent of the target and of an occluding unit) were 57.29578f, a value that occurs nowhere in
   sh3.exe; the original loads 57.295784f (0x528f34 = 42652ee2) besides the 57.295776f (0x5264f8) of
-  the atan2 bearings.  Found by re/tools/literal_scan.py.
+  the atan2 bearings.  Found by re/archive/tools/literal_scan.py.
 
 ## 2026-11-10 eighth sweep (helper hB8)
 

@@ -1,6 +1,6 @@
 // CostalDefense.cpp - unit_CostalDefense, the coastal battery controller (our file name; the
 // runtime class name and description are attested: "unit_CostalDefense", "Costal battery
-// controller").  TU 3 of the map in re/docs/sh3sim.md: 0x10004420-0x1000474f (the functions at
+// controller").  TU 3 of the map in re/archive/docs/sh3sim.md: 0x10004420-0x1000474f (the functions at
 // 0x10004750- belong to the next object).  The member names are ours.
 #include "SimUnit.h"
 #include "AICmdr.h"   // SSimArmament

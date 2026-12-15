@@ -1,6 +1,6 @@
 // AcousticTorpedo.cpp - amun_AcousticTorpedo, the acoustic homing torpedo (our file name; the
 // runtime class name "amun_AcousticTorpedo", its description and the property name are attested).
-// TU 28 of the map in re/docs/sh3sim.md: 0x10023580-0x100236af (the region after it,
+// TU 28 of the map in re/archive/docs/sh3sim.md: 0x10023580-0x100236af (the region after it,
 // 0x100236b0-0x1002576f, holds the ammunition and AI net classes' members and the stream helpers;
 // not written).  The class is declared in Torpedo.h.  Member names are ours.
 //

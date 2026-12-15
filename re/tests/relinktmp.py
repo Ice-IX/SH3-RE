@@ -46,11 +46,11 @@ def mkdtemp(prefix):
 # A relink test that compiles from the live tree (E:\SH3\src through the E:\ubi_projects
 # junction) sees every concurrent edit: a header changed before its generated include is
 # regenerated, a variant applied and restored by a search, ... (simdata.md "Tenth pass"; the
-# flake itself was cl's TMP length, sh3match.make_workdir).  src_tree() copies the directories a layout compiles from into a per-process
+# flake itself was cl's TMP length, buildlib.make_workdir).  src_tree() copies the directories a layout compiles from into a per-process
 # tree whose root is exactly as long as E:\ubi_projects, so every __FILE__ string keeps its size
 # (the layout rewrites the root back to the original build path after the link).
 LIVE_SRC = r'E:\SH3\src'
-BUILD_PATH = r'E:\ubi_projects'               # sh3match.BUILD_ROOT, what the original cl saw
+BUILD_PATH = r'E:\ubi_projects'               # buildlib.BUILD_ROOT, what the original cl saw
 TREE_PARENT = r'E:\SH3\build'
 TREE_PREFIX = 'z'                             # E:\SH3\build\z0 .. zz (36 concurrent trees)
 

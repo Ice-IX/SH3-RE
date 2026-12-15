@@ -1,6 +1,6 @@
 // SimUnit.h - the unit base controllers of SH3Sim.act (file and class names are ours; the code of
 // their out-of-line members is the code-only object 0x10030030-0x1003168e, TU 38 of the map in
-// re/docs/sh3sim.md, reconstructed as SimUnit.cpp).  CSimUnitBase is a rigid body (mass, inverse
+// re/archive/docs/sh3sim.md, reconstructed as SimUnit.cpp).  CSimUnitBase is a rigid body (mass, inverse
 // inertia, momentum, forces) driving its target object; CSimUnit adds the bounding box.
 //
 // Physics conventions (from the code): positions in metres in the simulation, the scene object

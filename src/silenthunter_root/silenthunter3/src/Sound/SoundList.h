@@ -1,5 +1,5 @@
 // SoundList.h - the "Sound.SoundList" controller (name of the header not attested; the class is
-// used by Sound.cpp, which defines the one instance).  re/docs/sound.md.
+// used by Sound.cpp, which defines the one instance).  re/archive/docs/sound.md.
 #ifndef SOUND_SOUNDLIST_H
 #define SOUND_SOUNDLIST_H
 #include "SoundCommon.h"

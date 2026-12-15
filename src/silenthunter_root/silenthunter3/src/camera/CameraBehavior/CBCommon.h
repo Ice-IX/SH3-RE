@@ -1,5 +1,5 @@
 // CBCommon.h - declarations shared by the CameraBehavior.act translation units (name not
-// attested: it has no __FILE__ and no EngAlloc).  re/docs/camerabehavior.md.
+// attested: it has no __FILE__ and no EngAlloc).  re/archive/docs/camerabehavior.md.
 #ifndef CAMERABEHAVIOR_CBCOMMON_H
 #define CAMERABEHAVIOR_CBCOMMON_H
 #include <string.h>

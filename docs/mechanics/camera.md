@@ -12,8 +12,8 @@ cameras...) are built from three plugins:
 * **EventCamera.act** provides the cinematic "event camera" for torpedo launches, impacts,
   sinkings and the like. Source: `src/silenthunter_root/silenthunter3/src/EventCamera/`.
 
-Build and matching notes: `re/docs/cameramanager.md`, `re/docs/camerabehavior.md`,
-`re/docs/eventcamera.md`.
+Build and matching notes: `re/archive/docs/cameramanager.md`, `re/archive/docs/camerabehavior.md`,
+`re/archive/docs/eventcamera.md`.
 
 ## Camera types and the manager
 

@@ -4,7 +4,7 @@
 // (CZoneState, 0x68 bytes each, kept by SH3ZonesCtrl), its sinking and the network replication
 // of the damage: the controller is itself the CDamageMessage it sends (base at +0x40) and an
 // ISaveLoad (+0x74).  Debris creates it directly (Debris.cpp's CSinking).  The controller code was
-// written in the eighth pass (our member names; see re/docs/sh3collisions.md).
+// written in the eighth pass (our member names; see re/archive/docs/sh3collisions.md).
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 #include "../Utils/Utils.h"

@@ -1,6 +1,6 @@
 // EvLaunch.cpp - the event detectors of EventCamera.act (second C++ object of the original
 // link; the file name is not attested: no __FILE__ of its own, its EngAlloc calls are the
-// TRuntime.h ones).  Evidence for a separate object (re/docs/eventcamera.md): the .bss order
+// TRuntime.h ones).  Evidence for a separate object (re/archive/docs/eventcamera.md): the .bss order
 // (EventCamera.obj's statics and runtime classes, then Bomb::Action's static and the five
 // rtClass) and the .CRT$XCU table (seven contiguous slots: a TU whose COMDAT initializers follow
 // non-COMDAT ones gets zero-filled slots from cl).

@@ -1,7 +1,7 @@
 // Sim.cpp - the first /GL object of SH3Sim.act (our file name; the TU has no __FILE__ of its
 // own): the base controllers' out-of-line members, _SimMan, its runtime class and the Sim.cfg
 // settings.  It emits the header inlines of Sim.h (and of SimMessages.h's CSimObjMsg) at
-// 0x10001000-0x100021ff.  re/docs/sh3sim.md.
+// 0x10001000-0x100021ff.  re/archive/docs/sh3sim.md.
 #include <string.h>
 #include <math.h>
 #include "Sim.h"

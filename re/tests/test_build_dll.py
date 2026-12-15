@@ -93,8 +93,8 @@ class Recipes(unittest.TestCase):
                     self.assertIn(src, m['packages'][lib['package']]['files'])
         # Sound's build.json includes LAME's mpglib excerpts (tp:lame-3.96.1/derived): each derived file is a
         # line range of a hashed file of its package; extracted, every one has its SHA-256
-        import sh3match
-        cfg = sh3match.find_build_json(os.path.join(dll_recipes.RECIPES['sound']['project'], 'Sound.cpp'))[1]
+        import buildlib
+        cfg = buildlib.find_build_json(os.path.join(dll_recipes.RECIPES['sound']['project'], 'Sound.cpp'))[1]
         self.assertIn('tp:lame-3.96.1/derived', cfg['includes'])
         der = m['packages']['lame-3.96.1']['derived']
         self.assertEqual(der['dir'], 'derived')
@@ -219,13 +219,12 @@ class BuildDrawLib(unittest.TestCase):
         # a clone: no re/progress.  The committed reference data alone must give the same result; with
         # neither, a clear error
         import check_dll
-        import progress
         self.assertTrue(os.path.exists(self.dll), 'build failed')
         empty = os.path.join(self.out, 'no_reports')
         os.makedirs(empty, exist_ok=True)
-        saved, saved_ref = progress.PROGRESS, check_dll.REF_DATA
+        saved, saved_ref = check_dll.PROGRESS, check_dll.REF_DATA
         try:
-            progress.PROGRESS = empty
+            check_dll.PROGRESS = empty
             res = check_dll.check(dll_recipes.RECIPES['drawlib']['original'], self.dll, image='drawlib')
             self.assertEqual(res['failures'], [])
             self.assertEqual(res['counts']['original_names_from'], 'data/dll_check/drawlib.json')
@@ -234,7 +233,7 @@ class BuildDrawLib(unittest.TestCase):
                 check_dll.check(dll_recipes.RECIPES['drawlib']['original'], self.dll, image='drawlib')
             self.assertIn('no reference names', str(cm.exception))
         finally:
-            progress.PROGRESS, check_dll.REF_DATA = saved, saved_ref
+            check_dll.PROGRESS, check_dll.REF_DATA = saved, saved_ref
 
     def test_swapped_vftable_slot_fails(self):
         import check_dll

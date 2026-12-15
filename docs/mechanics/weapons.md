@@ -3,7 +3,7 @@
 How torpedoes, guns, depth charges, bombs, decoys and searchlights work in the reconstructed
 simulation library `SH3Sim.act`. Everything here is read from the reconstructed source; points
 marked *(uncertain)* are inferences from how a value is used. Reverse-engineering details (addresses,
-TU map, matching state) are in `re/docs/sh3sim.md`. The player's TDC and targeting in sh3.exe are
+TU map, matching state) are in `re/archive/docs/sh3sim.md`. The player's TDC and targeting in sh3.exe are
 in [contacts-targeting.md](contacts-targeting.md); damage is computed by SH3Collisions.act
 ([sh3collisions.md](sh3collisions.md)).
 

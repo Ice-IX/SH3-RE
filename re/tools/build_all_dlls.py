@@ -4,8 +4,8 @@ build every game DLL / plugin that can be built from source (build_dll.py, one p
 dependency order: each image links the import libraries of the images built before it, OUT\<image>\*.lib),
 run check_dll.py on each, and print a table:
 
-  image, dll, built?, check (PASS / FAIL n), annotated functions by address: MATCH / FUNC-EQ / DIFF
-  (progress.py image_counts), and what blocks an image that is not buildable (the recipe's `missing`).
+  image, dll, built?, check (PASS / FAIL n), and what blocks an image that is not buildable (the recipe's
+  `missing`).
 
 Output per image in OUT\<image> (build_dll.py's files, build.json the summary, build.log its output);
 OUT\summary.json (or --json) the whole table.  Exit status 0 when every buildable image built and passed
@@ -38,7 +38,6 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dll_recipes  # noqa: E402
-import progress  # noqa: E402
 
 
 def file_sha256(path):
@@ -142,7 +141,6 @@ def main(argv):
                 s = {'image': k, 'dll': r['dll'], 'built': False, 'rc': 2, 'seconds': 0,
                      'error': 'the original %s is in none of %s (the check compares with it)' % (
                          r['dll'], ', '.join(a.original_dir))}
-                s['counts_reports'] = progress.image_counts(r['image'])
                 rows.append(s)
                 print('   FAILED: ' + s['error'], flush=True)
                 continue
@@ -151,18 +149,15 @@ def main(argv):
         s = run_one(k, out, a.jobs, a.keep_objs, implib_dirs, orig, bool(skip_why), a.stability)
         if skip_why and s.get('built'):
             s['check'], s['check_skipped'] = 'SKIPPED', skip_why
-        s['counts_reports'] = progress.image_counts(r['image'])
         rows.append(s)
         state = ('built, check %s' % s.get('check') if s.get('built') else
                  'NOT BUILDABLE (%d missing item(s))' % len(s.get('missing') or []) if s['rc'] == 3 else
                  'FAILED (rc %d)' % s['rc'])
         print('   %s  [%.0f s]' % (state, s['seconds']), flush=True)
     print()
-    print('%-16s %-20s %-6s %-10s %6s %6s %8s %6s  %s' % ('image', 'dll', 'built', 'check', 'funcs', 'MATCH',
-                                                          'FUNC-EQ', 'DIFF', 'notes'))
+    print('%-16s %-20s %-6s %-10s  %s' % ('image', 'dll', 'built', 'check', 'notes'))
     bad = 0
     for s in rows:
-        c = s['counts_reports']
         if s.get('built'):
             chk = s.get('check') or '-'
             if chk == 'FAIL':
@@ -176,9 +171,8 @@ def main(argv):
             chk = '-'
             bad += 1
             note = (s.get('error') or 'link rc %s, %s unresolved' % (s.get('link_rc'), s.get('unresolved')))[:90]
-        print('%-16s %-20s %-6s %-10s %6d %6d %8d %6d  %s' % (
-            s['image'], s.get('dll', ''), 'yes' if s.get('built') else 'no', chk, c['functions'], c['match'],
-            c['func_eq'], c['diff'] - c['func_eq'], note))
+        print('%-16s %-20s %-6s %-10s  %s' % (s['image'], s.get('dll', ''), 'yes' if s.get('built') else 'no', chk,
+                                              note))
     with open(a.json or os.path.join(out, 'summary.json'), 'w') as f:
         json.dump(rows, f, indent=1)
     print('%d image(s), %d built, %d not buildable yet, %d failed, %d check(s) skipped' % (

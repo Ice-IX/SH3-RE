@@ -9,7 +9,7 @@ sends to the other machines.
 
 Everything below is read from the reconstructed source. Names that MessageNet does not export are
 reconstructions; *(uncertain)* marks inferences. Reverse-engineering notes (link order, matching
-state) are in `re/docs/messagenet.md`.
+state) are in `re/archive/docs/messagenet.md`.
 
 ## Source files
 
