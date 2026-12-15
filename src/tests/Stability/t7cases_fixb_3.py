@@ -338,3 +338,79 @@ acase('CPageIngameOptions::ResetAlpha (GB-14, GB-15)', 'sh3exe', 0x004731e0, '?R
       'Enabled=1: no master or a layout without the switches opens the page without them', module=MOD,
       pops={obj(4) + 0x800 + 16 * 13: 12, obj(6) + 0x800 + 16 * 5: 12, obj(8) + 0x800 + 16 * 3: 12},
       follow=[(None, '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBinocular::ResetAlpha (GA-15)
+def _pbin_names(pair):
+    name_func(pair, 0x004d4b50, '?ResetAlpha@MenuPage@@UAEXXZ')
+    name_func(pair, 0x00402b50, '?SendGameMessage@@YAPAUsRuntimeInstance@@IHIIPAH@Z')
+    name_func(pair, 0x0050ed08, '?Sweep@FullHSweep@utl@@SAPAUsRuntimeInstance@@PAUsObject@@PAUsVirtual@@IH@Z')
+
+
+def _pbin(dial, cross, labels=True):
+    """this obj(0) (vtable obj(4): Show slot 13); m_dial +0x108 -> obj(1), m_cross +0x10c -> obj(2) (m_alpha +0x68);
+    the gun labels +0x110 / +0x114 -> obj(5) / obj(6) (m_state +0x8c); g_pGame obj(3): m_sim +0xd8 -> obj(7),
+    m_player +0x7f8"""
+    ov = {obj(0): P(obj(4)), obj(0) + 0x108: P(obj(1) if dial else 0) + P(obj(2) if cross else 0) +
+          P(obj(5) if labels else 0) + P(obj(6) if labels else 0), obj(1) + 0x68: P(9), obj(2) + 0x68: P(9),
+          obj(5) + 0x8c: P(1), obj(6) + 0x8c: P(1), obj(3) + 0xd8: P(obj(7)), obj(7) + 0x7f8: P(obj(8))}
+    ov.update(fake_vtable(obj(4), 16))
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [G_PGAME + (P(obj(3)),)]
+
+
+acase('CPageBinocular::ResetAlpha (GA-15)', 'sh3exe', 0x00475920, '?ResetAlpha@CPageBinocular@@UAEXXZ', 'void',
+      'GA-15', lambda pair: (_pbin_names(pair), [_pbin(1, 1), _pbin(1, 1, False)])[1],
+      trig([('%s missing from the layout: the other dial cleared, the page set up' % w, _pbin(d, c),
+             (lambda d, c: lambda r, o: returned(r) and (wint(r, obj(1) + 0x68) == 0) == bool(d) and
+              (wint(r, obj(2) + 0x68) == 0) == bool(c) and wint(r, obj(5) + 0x8c) == 0 and
+              calls_to(r, 'Sweep@FullHSweep'))(d, c)) for w, d, c in (('the dial', 0, 1), ('the cross', 1, 0),
+                                                                      ('dial and cross', 0, 0))]),
+      'Enabled=1: a binocular layout without the dial / cross controls does not fault', module=MOD,
+      pops={obj(4) + 0x800 + 16 * 13: 12})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMenuTextImg::CountPages (SH3A-01)
+def _ctp(msgs, lines=10):
+    """this obj(0): m_font +0x40, m_h +0x88, m_pages +0xc8, m_list +0xd4 -> the first message; msgs: (valid, m_nC)
+    as obj(10 + i) (next +4, m_nC +0xc; vtable obj(1): IsKindOf answers 1, obj(2): 0); GetLinesFit a stub = lines"""
+    ov = {obj(0) + 0x40: P(obj(3)), obj(0) + 0x88: P(f32_(100.0)), obj(0) + 0xc8: P(77),
+          obj(0) + 0xd4: P(obj(10) if msgs else 0)}
+    for i, (valid, n) in enumerate(msgs):
+        ov[obj(10 + i)] = P(obj(1) if valid else obj(2)) + P(obj(11 + i) if i + 1 < len(msgs) else 0) + P(0) + P(n)
+    ov.update(fake_vtable(obj(1), 4))
+    ov.update(fake_vtable(obj(2), 4))
+    return regs(ecx=obj(0)), [0] * 12, ov, {slot(obj(1), 2): 1, slot(obj(2), 2): 0,
+                                             '?GetLinesFit@CFontBase@@QAEHMM@Z': lines}
+
+
+def _silent(code, on):
+    """code {intrinsic key: x86 bytes}: run as silent real code (on) or removed again"""
+    import emucheck
+    for k, v in code.items():
+        if on:
+            emucheck.INTRINSICS[k] = v
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+# (our loop asks each message's IsKindOf twice, a pure query: the normal inputs keep it out of the trace)
+CTP_ISKIND = {slot(obj(1), 2): b'\xb0\x01\xc2\x04\x00', slot(obj(2), 2): b'\x32\xc0\xc2\x04\x00'}
+
+
+def _ctp_pages(want):
+    return lambda r, o: returned(r) and wint(r, obj(0) + 0xc8) == want
+
+
+acase('CMenuTextImg::CountPages (SH3A-01)', 'sh3exe', 0x004496a0, '?CountPages@CMenuTextImg@@QAEXXZ', 'void',
+      'SH3A-01', lambda pair: (name_func(pair, 0x0050de00, '?GetLinesFit@CFontBase@@QAEHMM@Z'), _silent(CTP_ISKIND, True),
+                               [_ctp([]), _ctp([(1, 2), (1, 3), (1, 4)]), _ctp([(1, 9)] * 3), _ctp([(1, 5)] * 5)])[2],
+      lambda pair, f: (_silent(CTP_ISKIND, False), [])[1] + trig([('a message taller than the box (12 lines, 10 fit): a page of its own, the loop ends (1.4b: endless)',
+             _ctp([(1, 2), (1, 12), (1, 1)]), _ctp_pages(3)),
+            ('two invalid messages in a row, then a valid one: both skipped', _ctp([(1, 1), (0, 0), (0, 0), (1, 1)]),
+             _ctp_pages(1)),
+            ('an invalid last message: the list ends (1.4b: reads through its NULL next)', _ctp([(1, 1), (0, 0)]),
+             _ctp_pages(1))])(pair, f),
+      'Enabled=1: page counting ends for tall or invalid messages', pops={obj(1) + 0x820: 4, obj(2) + 0x820: 4},
+      module=MOD)
