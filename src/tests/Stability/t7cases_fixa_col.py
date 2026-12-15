@@ -2110,3 +2110,62 @@ CASES += [
      'partial': 'a decal actually built (the mesh walk, the decal geometry grown) is not run',
      'fix_spec': 'trigger: no decal object / no planes / 256 materials'},
 ]
+
+
+# =========================================================================== EnvSim: the weather messages (COL-28)
+GRC = 'imp:kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
+MP_CHAIN = [GRC, slot(obj(13), 5), slot(obj(14), 3)]
+
+
+def _mp_on():
+    """GetMultiplayerMaster's chain as silent intrinsics (ours evaluates it twice: the COL-28 NULL test, then the
+    call): sRuntimeClass::GetRuntimeClass -> the pointer at obj(12) (obj(3) or NULL), obj(3)'s [5] -> obj(4),
+    obj(4)'s [3] -> the session obj(5) (vtable obj(15): GetMode [31] a stub)."""
+    import emucheck
+    emucheck.INTRINSICS[GRC] = b'\xa1' + P(obj(12)) + b'\xc3'
+    emucheck.INTRINSICS[MP_CHAIN[1]] = b'\xb8' + P(obj(4)) + b'\xc2\x0c\x00'
+    emucheck.INTRINSICS[MP_CHAIN[2]] = b'\xb8' + P(obj(5)) + b'\xc2\x0c\x00'
+    emucheck.SILENT.update(MP_CHAIN)
+
+
+def _mp_ov(master=True, mode=2):
+    ov = {}
+    for v in (13, 14, 15):
+        ov.update(fake_vtable(obj(v)))
+    ov.update({obj(12): P(obj(3) if master else 0), obj(3): P(obj(13)), obj(4): P(obj(14)), obj(5): P(obj(15))})
+    return ov, {slot(obj(15), 31): mode}
+
+
+def _tmsg(mgr=True, master=True, mode=2):
+    """CNSEnvMgrTimeMsg::OnReceive(0): this obj(0) (m_pMgr +0x20 obj(1) or NULL, m_nTime +0x28 7)."""
+    ov, rets = _mp_ov(master, mode)
+    ov.update({obj(0) + 0x20: P(obj(1) if mgr else 0), obj(0) + 0x28: P(7)})
+    return regs(ecx=obj(0)), args(0), ov, rets
+
+
+def _dtmsg(mgr=True, master=True, mode=2):
+    """CNSEnvMgrDateTimeMsg::OnReceive(0): this obj(0) (m_pMgr +0x20 obj(1) or NULL, m_nDate / m_nTime 1, 2)."""
+    ov, rets = _mp_ov(master, mode)
+    ov.update({obj(0) + 0x20: P(obj(1) if mgr else 0), obj(0) + 0x28: P(1) + P(2)})
+    return regs(ecx=obj(0)), args(0), ov, rets
+
+
+def _msg_case(name, ova, sym, mk):
+    return {'name': name, 'image': 'envsim', 'ova': ova, 'sym': sym, 'ret': 'bool', 'switches': [], 'fixes': ['COL-28'],
+            'entry': 'COL-28', 'pops': {obj(15) + 0x800 + 16 * 31: 0},
+            'follow': [(None, '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')],
+            'own_reads': [(obj(0) + 0x20, obj(0) + 0x24)],
+            'off': lambda: _mp_on() or [mk(), mk(mode=3)],
+            'trigger': lambda pair, f: _mp_on() or trig([
+                _it('a type-created copy (m_pMgr NULL): true at once (1.4b writes through NULL)', mk(False),
+                    lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 1 and faults(ro)),
+                _it('no multiplayer session: no GetMode (1.4b calls it through NULL)', mk(master=False),
+                    lambda rn, ro: returned(rn) and not called(rn, 'indirect:') and faults(ro))])(pair, f),
+            'fix_spec': 'trigger: no manager / no session'}
+
+
+CASES += [
+    _msg_case('CNSEnvMgrTimeMsg::OnReceive', 0x1000c140, '?OnReceive@CNSEnvMgrTimeMsg@@UAE_NPAVIMessenger@MsgNet@@@Z', _tmsg),
+    _msg_case('CNSEnvMgrDateTimeMsg::OnReceive', 0x1000c280, '?OnReceive@CNSEnvMgrDateTimeMsg@@UAE_NPAVIMessenger@MsgNet@@@Z',
+              _dtmsg),
+]
