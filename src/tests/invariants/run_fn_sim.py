@@ -838,8 +838,13 @@ def reached(p, f, c, cases):
     emucheck.FOLLOW_RANGES[p.new.label] = [r for r in rng if r[0] != va]
     try:
         n = 0
-        for i, (regs, args, ov) in enumerate(cases):
-            r = p.run_new(f, regs, args, ov, case=i)
+        for i, cs in enumerate(cases):
+            regs, args, ov = cs[:3]
+            p.data = cs[4] if len(cs) > 4 else ()
+            try:
+                r = p.run_new(f, regs, args, ov, case=i)
+            finally:
+                p.data = ()
             n += any(sym in cl['callee'] for cl in r['calls'])
         return n
     finally:
