@@ -1514,8 +1514,9 @@ CASES += [
      'entry': 'A2-MP-02', 'own_zero_reads': True,      # (A2-MP-04's capture writer: our static, NULL)
      'off': lambda: [_rwchunk(False, True, 1)], 'trigger': _rwchunk_trigger,
      'partial': 'the writer\'s lost mark (normal input: a chunk written; a dropped chunk sets the mark, by design); '
-                'CPageModeC::Save\'s refusal on it runs the three replay writers, the save set (StabFile) and the '
-                'master: a reason in reasons_mp.txt',
+                'the refusal on it is in CPageModeC::Load (the running game\'s save), '
+                'which drives the master\'s three replay writers, the save set on disk (StabFile) and the converter '
+                'in one pass',
      'fix_spec': 'trigger: a dropped chunk marks the writer lost'},
 ]
 
@@ -1861,7 +1862,7 @@ CASES += [
           lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and len(_called(rn, slot(PGVT, 24))) == 1 and
           ro['regs']['eax'] & 0xff == 1)])(pair, f)),
      'partial': 'CPageModeC::Save\'s result (A2-MP-07\'s third part); the name / time taken before the first SaveAs and '
-                'the reopen on the fail path are CPageModeC::Load\'s: a reason in reasons_mp.txt',
+                'the reopen on the fail path are in CPageModeC::Load (the writers A-C and the save set on disk)',
      'fix_spec': 'trigger: an unopenable save.tmp makes Save answer false'},
 ]
 
@@ -1895,4 +1896,59 @@ CASES += [
      'partial': 'the fifo failure (normal inputs: a closed or pending connection); a block the fifo takes goes on to '
                 'ReadMsg (its own case) and the message dispatch',
      'fix_spec': 'trigger: a lost block drops the connection'},
+]
+
+
+# CMessenger::Update with a full queue (MP-18)
+CHUNKCNT, PKT = obj(21), obj(20)
+UPD_FOLLOW = [(0x100033f0, '??$Serialize@E@CNetStream@MsgNet@@QAE_NAAE@Z'),
+              (0x10003460, '??$Serialize@G@CNetStream@MsgNet@@QAE_NAAG@Z')]
+# INetTransport::GetChunk (slot 2) on the fake transport: the first call answers the packet PKT (5 bytes, from
+# machine 1), later calls none (thiscall, ret 12)
+GETCHUNK_CODE = (b'\xa1' + struct.pack('<I', CHUNKCNT) + b'\x40' + b'\xa3' + struct.pack('<I', CHUNKCNT) +
+                 bytes.fromhex('83F801' '751C' '8B442404') + b'\xc7\x00' + struct.pack('<I', PKT) + bytes.fromhex('8B442408') +
+                 b'\xc7\x00' + struct.pack('<I', 5) + bytes.fromhex('8B44240C' 'C60001' 'C20C00' '8B442404' 'C70000000000' 'C20C00'))
+
+
+def _getchunk(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[slot(TRNVT, 2)] = GETCHUNK_CODE
+    else:
+        emucheck.INTRINSICS.pop(slot(TRNVT, 2), None)
+
+
+def _update_full():
+    """_update with m_maxQueue 0 (the queue counts as full) and a received packet: machine 1, a message of kind 0
+    (by type), length 4, type 0x0101; IObjectCreator::Create (inline: the creator map's find) is a stub."""
+    rg, a, ov, rets = _update(False, 0)
+    this = ov[obj(0)]
+    ov[obj(0)] = this[:0x1c] + P(0) + this[0x20:]
+    ov[PKT] = b'\x01\x04\x04\x01\x01' + bytes(16)
+    ov[CHUNKCNT] = P(0)
+    return rg, a, ov, rets
+
+
+def _update_full_trigger(pair, f):
+    rg, a, ov, rets = _update_full()
+    _getchunk(True)
+    out = with_rets(rets, lambda: a_trigger([
+        ('a packet received while the queue holds m_maxQueue messages: it is parsed (its message created by type) '
+         '(1.4b leaves it unread: the load fast-forward stalls)', rg, a, ov,
+         lambda rn, ro: returned(rn) and len(_called(rn, 'find@?$_Tree@V?$_Tmap_traits@GPAVIObjectCreator')) == 1 and
+         not _called(ro, 'find@?$_Tree@V?$_Tmap_traits@GPAVIObjectCreator'))])(pair, f))
+    _getchunk(False)
+    _msglog_calls(False)
+    return out
+
+
+CASES += [
+    {'name': 'CMessenger::Update (full queue)', 'image': 'messagenet', 'ova': 0x100045a0,
+     'sym': '?Update@CMessenger@MsgNet@@UAEHXZ', 'ret': 'int', 'switches': [], 'fixes': ['MP-18'], 'entry': 'MP-18',
+     'own_reads': UPD_OWN, 'pops': {TRNVT + 0x800 + 16 * 2: 12}, 'follow': UPD_FOLLOW,
+     'off': lambda pair: _update_setup(pair) or [_update(False, 0)], 'trigger': _update_full_trigger,
+     'partial': 'normal input: no packet (a parsed packet goes on into the creator map\'s find, the created message\'s '
+                'own interface, Serialize and delivery: objects a stub cannot answer consistently); the trigger shows '
+                'the full-queue packet parsed up to the creation by type',
+     'fix_spec': 'trigger: a full queue no longer leaves a received packet unread'},
 ]
