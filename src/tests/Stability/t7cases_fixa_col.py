@@ -1795,3 +1795,48 @@ CASES += [
      'partial': 'the objects inside the radius (IntersectSphereWithBB, ApplyDamage per object) are not run',
      'fix_spec': 'trigger: an object without geometry is skipped'},
 ]
+
+
+# =========================================================================== SH3Collisions: CExplossive::Explode (COL-03, COL-19)
+FINDCTL = 'imp:utils.dll!?FindCtl@utl@@YAPAUsController@@PAUsObject@@I_N@Z'
+FINDCONTROLLER = '?FindController@@YAPAUsController@@IPAUsObject@@_N@Z'
+RMOBJ = '?RemoveObject@CCellGrid@@QAEXPAUsObject@@@Z'
+
+
+def _xplode(parent=False, hit=False, so=False, grid=True):
+    """CExplossive::Explode(obj obj(2)): this obj(0) (m_fMaxRadius +0x28 10, m_pOwner +0x38 obj(1), the effects
+    +0x44 / +0x48 NULL); FindCtl -> the collision manager obj(3) (vtable obj(13): RayCollide [14] -> the hit obj(4)
+    (m_pBody +0x58 obj(5)) or NULL, Explode [16] a stub); obj(2): parent +0x2C obj(6) (vtable obj(16), RemoveChild [12])
+    or NULL; FindController -> the static object obj(7) (m_pGrid +0x4C obj(8) or NULL) or NULL."""
+    ov = fake_vtable(obj(13))
+    ov.update(fake_vtable(obj(16)))
+    ov.update({obj(0) + 0x28: fbytes(10.0), obj(0) + 0x38: P(obj(1)), obj(0) + 0x44: P(0) + P(0), obj(3): P(obj(13)),
+               obj(4) + 0x58: P(obj(5)), obj(2) + 0x2c: P(obj(6) if parent else 0), obj(6): P(obj(16)),
+               obj(7) + 0x4c: P(obj(8) if grid else 0)})
+    rets = {FINDCTL: obj(3), slot(obj(13), 14): obj(4) if hit else 0, slot(obj(13), 16): 0, slot(obj(16), 12): 0,
+            FINDCONTROLLER: obj(7) if so else 0}
+    return regs(ecx=obj(0)), args(obj(2)), ov, rets
+
+
+RMCHILD = slot(obj(16), 12)
+
+CASES += [
+    {'name': 'CExplossive::Explode', 'image': 'sh3collisions', 'ova': 0x10008290,
+     'sym': '?Explode@CExplossive@@QAE_NPAUsObject@@@Z', 'ret': 'bool', 'switches': [], 'fixes': ['COL-19', 'COL-03'],
+     'entry': 'COL-19', 'pops': {obj(13) + 0x800 + 16 * 14: 0x10, obj(13) + 0x800 + 16 * 16: 0x10,
+                                 obj(16) + 0x800 + 16 * 12: 0xc},
+     'off': lambda: [_xplode(), _xplode(False, False, True)],
+     'trigger': trig([
+         _it('COL-19: a hit on a body, the exploding object without a parent: no push (1.4b reads NULL->parent->world)',
+             _xplode(False, True), lambda rn, ro: returned(rn) and faults(ro)),
+         _it('COL-19: a static object before its first Action (m_pGrid NULL): no RemoveObject (1.4b calls it on NULL)',
+             _xplode(True, False, True, False),
+             lambda rn, ro: returned(rn) and not called(rn, RMOBJ) and called(ro, RMOBJ)),
+         _it('COL-03: an exploded object with a parent: m_pOwner cleared (spent) and RemoveChild(obj, true: deferred, '
+             'true) (1.4b: RemoveChild(obj, false, true), m_pOwner kept)', _xplode(True),
+             lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x38) == 0 and
+             [c['args'][:3] for c in rn['calls'] if RMCHILD in c['callee']] == [[obj(2), 1, 1]] and
+             [c['args'][:3] for c in ro['calls'] if RMCHILD in c['callee']] == [[obj(2), 0, 1]]),
+     ]),
+     'fix_spec': 'trigger: no push without a parent, no RemoveObject without a grid, deferred removal'},
+]
