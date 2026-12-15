@@ -1315,4 +1315,499 @@ CASES += [
     D('SH3Sound!SHSound::Action', 'sh3sound', 0x10008170, '?Action@SHSound@@UAEXM@Z', off=shsound_off,
       follow=[(0x10007bb0, '?CreateSoundSource@@YAPAVSoundSourceCtl@@PAPAUsRuntimeInstance@@PAXIPAD2H_N3@Z')]),
 ]
+
+
+# IBezierWaypoint (BezierWaypoint.h; BezierWP's second base, at +0x40): GetSpeed, SetSpeed, IsLinInterpSpeed,
+# SetLinInterpSpeed, GetNext, GetLink, GetBezier, UpdateBezier, GetWaitTime, SetTangent, GetTangent, SetLink,
+# ClearLink, GetEventCount, GetEventCoef, GetEventName, GetName, Draw
+IBEZIERWP_POPS = [0, 4, 0, 4, 0, 0, 0, 4, 0, 4, 0, 8, 0, 0, 4, 4, 0, 4]
+
+
+def drawpath_off(pair):
+    """BezierWP::DrawPath: target +0x2c obj(1) (or 0 in case 0), the IBezierWaypoint vtable +0x40, m_bDrawn +0x69 vs on, m_pBezier +0x6c a fake
+    sBezier obj(3) (Init pops 16, GetPoint / GetTangent / Draw 8, GetLength 4), m_pNext +0x70 obj(2) or 0 (its own
+    target / m_bDrawn end the walk)"""
+    vt, vw = obj(7), obj(10)
+    pair.opts['pops'].update({vt + 0x800 + 16 * i: n for i, n in enumerate((16, 8, 8, 8, 4))})
+    pair.opts['pops'].update({vw + 0x800 + 16 * i: n for i, n in enumerate(IBEZIERWP_POPS)})
+    out = []
+    for k in range(8):
+        r, a = emucheck.make_inputs(1, k, 'p,i:0:1', '')
+        r['ecx'] = THIS
+        a[1] = k >> 1 & 1
+        ov = dict(fake_vtable(vt, 5))
+        ov.update(fake_vtable(vw, len(IBEZIERWP_POPS)))
+        ov[THIS + 0x40] = ov[obj(2) + 0x40] = P(vw)
+        ov[THIS + 0x2c] = P(obj(1) if k else 0)
+        ov[THIS + 0x69] = bytes([k & 1 if k < 6 else 1 - (k >> 1 & 1)])
+        ov[THIS + 0x6c] = P(obj(3)) + P(obj(2) if k != 7 else 0)
+        ov[obj(3)] = P(vt)
+        ov[obj(2) + 0x2c] = P(obj(1) if k & 4 else 0)     # (the recursion is a loop in 1.4b and ours: m_pNext's
+        ov[obj(2) + 0x69] = bytes([a[1]])                   # target 0, or its m_bDrawn == on, ends it)
+        out.append((r, a, ov, {}))
+    return out
+
+
+CASES += [
+    D('BezierWaypoint!BezierWP::DrawPath', 'bezierwaypoint', 0x100014f0, '?DrawPath@BezierWP@@QAEXPAUsCamera@@E@Z',
+      off=drawpath_off),
+]
+
+# a local sVirtual-derived finder: 1.4b calls the import constructor / destructor of its base, ours inlines them
+SVIRTUAL_INLINE = {'imp:kernel.dll!??0sVirtual@@QAE@XZ': b'\x8b\xc1\xc3', 'imp:kernel.dll!??1sVirtual@@UAE@XZ': b'\xc3'}
+
+CASES += [
+    # (1.4b calls FindInterface 0x100071f0, ours inlines it: run it)
+    D('CameraBehavior!CFreeMove::Action', 'camerabehavior', 0x100072b0, '?Action@CFreeMove@@UAEXM@Z',
+      follow_orig=[0x100071f0], intrinsics=SVIRTUAL_INLINE),
+]
+
+
+def fastgenspeed_off(pair):
+    """FastGenSpeedControl::Action: target +0x2c obj(1) (0 in case 7) whose renderControllers +0xa0 chain two fake
+    controllers obj(2) -> obj(3) (next +4; their IsKindOf: fast generator or not, m_bStopped +0x8d), m_bInit +0x40 (0
+    in cases 0 / 1: the generators' parameters saved), m_fMin / m_fMax +0x44 / +0x48, m_nSaved +0x4c 1..2, m_pSaved
+    +0x50 obj(4); VectorInverseRotate (the forward speed) modelled as a copy"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(1600 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        if k == 6:
+            a[0] = 0
+        r['ecx'] = THIS
+        ov = fake_controller(pair, obj(2), obj(7))
+        ov.update(fake_controller(pair, obj(3), obj(10)))
+        ov[THIS + 0x2c] = P(obj(1) if k != 7 else 0)
+        ov[THIS + 0x40] = bytes([k > 1]) + bytes(3) + F(rng.choice((0.0, 2.0, 5.0))) + F(rng.choice((-1.0, 8.0, 20.0))) + \
+            P(rng.randrange(1, 3)) + P(obj(4))
+        ov[THIS + 0x84] = F(rng.uniform(0, 30))
+        ov[obj(1) + 0xa0] = P(obj(2))
+        ov[obj(2) + 4] = P(obj(3))
+        ov[obj(3) + 4] = P(0)
+        ov[obj(2) + 0x8d] = bytes([rng.random() < 0.3])
+        ov[obj(3) + 0x8d] = bytes([rng.random() < 0.3])
+        ov[obj(2) + 0xc0] = F(rng.uniform(-5, 30)) + F(rng.uniform(-5, 30)) + F(rng.uniform(-5, 30))
+        ov[obj(3) + 0xc0] = F(rng.uniform(-5, 30)) + F(rng.uniform(-5, 30)) + F(rng.uniform(-5, 30))
+        out.append((r, a, ov, {vslot(obj(7), 2): int(rng.random() < 0.8), vslot(obj(10), 2): int(rng.random() < 0.7)}))
+    return out
+
+
+CASES += [
+    D('EnvSim!FastGenSpeedControl::Action', 'envsim', 0x10004670, '?Action@FastGenSpeedControl@@UAEXM@Z',
+      off=fastgenspeed_off, intrinsics={'imp:kernel.dll!?VectorInverseRotate@@YAXAAY02MAAY122M0@Z':
+                                        VECTOR_MODELS['imp:kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z']}),
+]
+
+
+def code_vtable(pair, vt, codes):
+    """a vtable at vt whose slot i runs the x86 bytes codes[i] (at vt + 0x800 + 0x40 i, run for real on both sides:
+    a fake that writes its out-parameters or returns a float); the overlay"""
+    ov = {vt: b''.join(P(vt + 0x800 + 0x40 * i) for i in range(len(codes)))}
+    for i, c in enumerate(codes):
+        ov[vt + 0x800 + 0x40 * i] = c
+    pair.follow_code([(vt + 0x800, vt + 0x800 + 0x40 * len(codes))])
+    return ov
+
+
+RET = lambda n=0: bytes([0xc2, n, 0]) if n else b'\xc3'     # noqa: E731
+# fake IBezierWP methods over the object's fields: [vt, speed, next, bezier, wait time, event count, coefs...]
+BEZIERWP_CODE = [bytes.fromhex('d94104c3'), RET(4), bytes.fromhex('33c0c3'), RET(4), bytes.fromhex('8b4108c3'),
+                 bytes.fromhex('33c0c3'), bytes.fromhex('8b410cc3'), bytes.fromhex('8b410cc20400'),
+                 bytes.fromhex('d94110c3'), RET(4), bytes.fromhex('33c0c3'), RET(8), RET(),
+                 bytes.fromhex('8b4114c3'), bytes.fromhex('8b442404d9448118c20400'), bytes.fromhex('8bc1c20400')]
+# fake sBezier: Init; GetPoint(p, t) = (t, t, 1); GetTangent(p, t) = the object's three floats at +4
+SBEZIER_CODE = [RET(16), bytes.fromhex('8b4424048b54240889108950 04c7400800 00803fc20800'.replace(' ', '')),
+                bytes.fromhex('8b4424048b5104 89108b5108 8950048b510c 895008c20800'.replace(' ', ''))]
+
+
+def followpath_move_off(pair):
+    """CFollowPath::ActionMove(dt, bz, next, pos): m_pWP +0x94, m_fT +0x98, m_fWait +0x9c, m_bFrozen +0xa0; the
+    waypoints obj(2) -> obj(3) -> obj(5) -> 0 and the curves obj(4) / obj(6) are code fakes (BEZIERWP_CODE,
+    SBEZIER_CODE: their results land in the caller's locals)"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(1700 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:3,p,p,p', '')
+        r['ecx'] = THIS
+        a[1:4] = [obj(4), obj(3), obj(8)]
+        ov = code_vtable(pair, obj(7), BEZIERWP_CODE)
+        ov.update(code_vtable(pair, obj(10), SBEZIER_CODE))
+        for wp, nxt, bz in ((obj(2), obj(3), obj(4)), (obj(3), obj(5), obj(6)), (obj(5), 0, obj(4))):
+            ov[wp] = P(obj(7)) + F(rng.choice((0.0, 1.0, 5.0, 20.0))) + P(nxt if rng.random() < 0.9 else 0) + P(bz) + \
+                F(rng.choice((0.0, 2.0))) + P(rng.randrange(3)) + F(rng.random()) + F(rng.random())
+        for bz in (obj(4), obj(6)):
+            ov[bz] = P(obj(10)) + b''.join(F(rng.choice((0.0, 0.5, 3.0))) for _ in range(3))
+        ov[THIS + 0x94] = P(obj(2)) + F(rng.uniform(0, 1)) + F(rng.choice((0.0, 0.0, 1.0))) + bytes([k == 1])
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('CameraBehavior!CFollowPath::ActionMove', 'camerabehavior', 0x10005be0,
+      '?ActionMove@CFollowPath@@QAEXMPAUsBezier@@PAVIBezierWP@@AAY02M@Z', off=followpath_move_off),
+]
+
+
+# What an sObject's virtuals pop (Kernel.h: the sRefTarget slots, then [11] AddChild [12] RemoveChild
+# [13] ComputeCurrentSector [14] Render [15] AfterRender [16] HierarchySweep)
+SOBJECT_POPS = CONTROLLER_POPS[:11] + [4, 12, 4, 12, 12, 12]
+
+
+def fake_sobject(pair, at, vt):
+    """an sObject at `at` (a fake vtable vt of SOBJECT_POPS): the overlay"""
+    pair.opts['pops'].update({vt + 0x800 + 16 * i: n for i, n in enumerate(SOBJECT_POPS)})
+    ov = dict(fake_vtable(vt, len(SOBJECT_POPS)))
+    ov[at] = P(vt)
+    return ov
+
+
+# a scalar deleting destructor that unlinks an sAutoList node (*pprev = next, next->pprev = pprev): ret 4
+UNLINK_DTOR = bytes.fromhex('8b41088b5104891085d27403894208c20400')
+FINDBYID = '?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+
+def createclones_off(pair):
+    """cEngAnswer::CreateClones(top): clones +0x201c a chain of two sCloneRequests obj(2) -> obj(3) (code destructors
+    that unlink them; ID +0xc, flags +0x40), objectList +0x2244 -> a global list obj(9) -> obj(10) whose IDs match
+    a request's or not, top one of them (FindByID, Sweep and sStdIDFinder::Message run for real; the objects' stub
+    sObject vtable obj(12): Clone gives obj(13))"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(1800 + k)
+        r, a = emucheck.make_inputs(1, k, 'p', '')
+        r['ecx'] = THIS
+        ov = code_vtable(pair, obj(7), [UNLINK_DTOR])
+        ov.update(fake_sobject(pair, obj(9), obj(12)))     # (obj(9) itself is set below)
+        ids = [(rng.randrange(1, 4), rng.randrange(1, 4)) for _ in range(4)]
+        ov[THIS + 0x201c] = P(obj(2) if k else 0)
+        ov[obj(2)] = P(obj(7)) + P(obj(3)) + P(THIS + 0x201c) + P(ids[0][0]) + P(ids[0][1])
+        ov[obj(3)] = P(obj(7)) + P(0) + P(obj(2) + 4) + P(ids[1][0]) + P(ids[1][1])
+        for c in (obj(2), obj(3)):      # d.parent / d.source: one of the list's IDs or not
+            ov[c + 0x18] = b''.join(P(x) for x in rng.choice(ids[2:] + [(7, 7)])) + \
+                b''.join(P(x) for x in rng.choice(ids[2:] + ids[2:] + [(7, 7)]))
+            ov[c + 0x40] = P(rng.randrange(2))
+        ov[THIS + 0x2244] = P(obj(8))
+        ov[obj(8)] = P(obj(9) if k != 1 else 0)
+        ov[obj(9)] = P(obj(12)) + P(obj(10)) + P(obj(8)) + P(ids[2][0]) + P(ids[2][1])
+        ov[obj(10)] = P(obj(12)) + P(0) + P(obj(9) + 4) + P(ids[3][0]) + P(ids[3][1])
+        a[0] = obj(9) if k & 2 else obj(10)
+        ov[obj(13)] = P(obj(12)) + P(0) + P(0)      # the clone (Clone: slot 5; its parent +0x2c the list's first or 0)
+        ov[obj(13) + 0x2c] = P(rng.choice((0, obj(9))))
+        ov[THIS + 0x2240] = P(rng.choice((0, obj(10))))     # root (the parent when none is found)
+        out.append((r, a, ov, {vslot(obj(12), 5): obj(13)}))
+    return out
+
+
+CASES += [
+    D('Kernel!cEngAnswer::CreateClones', 'kernel', 0x100093d0, '?CreateClones@cEngAnswer@@QAEXPAUsObject@@@Z',
+      off=createclones_off, follow=[(0x100187b0, '?Message@sStdIDFinder@@UAEHHII@Z'), (0x10018850, FINDBYID),
+                                    (0x10018330, '?Sweep@sAutoList@@QAEPAU1@PAUsVirtual@@I@Z'),
+                                    (0x1000a320, '?Rotate@Transform3D@@QAEXIMH@Z'),     # (ours inlines Rotate,
+                                    (0x1000a2a0, '?Init@Transform3D@@QAEX_N0@Z')]),     # 1.4b's Rotate Init)
+]
+
+
+def sphere_mesh_off(pair):
+    """IntersectSphereMesh(geom, s, pt, n, dist): a small mesh obj(1) (numVertices +0x28 6, or 2000: the too-many
+    trace; numFaces +0x2c 4; vertices +0x38 obj(2), faceIndices +0x40 obj(3), faces (planes) +0x44 obj(4)), the sphere
+    obj(5) (x, y, z, radius), out pt / n obj(6) / obj(8), dist obj(9) (large or small)"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(1900 + k)
+        r = dict(ZERO_REGS)
+        a = [obj(1), obj(5), obj(6), obj(8), obj(9)] + [0] * 7
+        ov = {obj(1) + 0x28: P(2000 if k == 0 else 6) + P(4), obj(1) + 0x38: P(obj(2)),
+              obj(1) + 0x40: P(obj(3)) + P(obj(4)),
+              obj(2): b''.join(F(rng.uniform(-2, 2)) for _ in range(18)),
+              obj(3): b''.join(P(rng.randrange(6)) for _ in range(12)),
+              obj(4): b''.join(F(rng.uniform(-1, 1)) for _ in range(16)),
+              obj(5): b''.join(F(rng.uniform(-1, 1)) for _ in range(3)) + F(rng.uniform(0.2, 3)),
+              obj(9): F(rng.choice((1e30, 0.5)))}
+        out.append((r, a, ov))
+    return out
+
+
+TRACE = '?Trace@@YAXPBDZZ'
+
+CASES += [
+    # (Trace: ours folds the empty Trace with IInit::OnRelease and WriteLog by ICF; s_z / s_y / s_x: Geometry.cpp's
+    # unnamed static arrays; 0x10010d78 / 0x10010d7c: the stability switch statics our side reads, zero: off)
+    D('Utils!utl::IntersectSphereMesh', 'utils', 0x100051a0,
+      '?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z', off=sphere_mesh_off,
+      names=[(TRACE, 0x10006c40, TRACE), ('s_z', 0x1000dd50, 0x1000dd70), ('s_y', 0x1000ed50, 0x1000ed70),
+             ('s_x', 0x1000fd50, 0x1000fd70)],
+      own_reads=[(0x10010d78, 0x10010d80)],
+      follow=[(0x10003ee0, '?FaceOutside@@YA_NPAUsGeometry@@PAMHM@Z'),
+              (0x10004290, '?GetDistance@utl@@YAMAAY02M00000PAUQuat@@@Z'),
+              (0x10004150, '?GetDistance@utl@@YAMAAY02M000PAY02M@Z'), (0x10003ff0, '?VectorMAdd@@YAXPAM00M@Z')],
+      intrinsics=VECTOR_MODELS),
+]
+
+
+
+def fastgen_action_off(pair):
+    """FastParticleGenerator::Action: target +0x2c obj(1) (visible +0xaf; 0 in case 0), m_pOwner +0xa4 a fake sObject
+    obj(4) whose Message (hidden / ship wake asks) gives 0 (1 in case 1), m_RunMode +0x40 0..2, m_LifeTime +0x60,
+    m_fAge +0x80, m_nBitmapParticles +0x9c 0..2 (obj(5)), m_bInit +0xf0 (0 in cases 2 / 3: the static materials
+    and the geometry built: obj(1)'s geometry 0, the allocations stubbed), m_bShipWake +0xf9"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2000 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        r['ecx'] = THIS
+        ov = fake_sobject(pair, obj(4), obj(10))
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x40] = P(rng.randrange(3))
+        ov[THIS + 0x60] = F(rng.choice((0.0, 5.0)))
+        ov[THIS + 0x80] = F(rng.choice((0.2, 0.999, 1.5)))
+        ov[THIS + 0x98] = P(obj(5)) + P(rng.randrange(3))
+        ov[THIS + 0xa4] = P(obj(4))
+        ov[THIS + 0xf0] = bytes([k not in (2, 3)])
+        ov[THIS + 0xf9] = bytes([rng.randrange(2)])
+        ov[obj(1) + 0x28] = P(0)
+        ov[obj(1) + 0xaf] = bytes([k != 0, 0, rng.choice((0, 4))])
+        out.append((r, a, ov, {vslot(obj(10), 3): int(k == 1)}))
+    return out
+
+
+FPGEOM_VT = '??_7FastParticleGeometry@@6B@'
+
+CASES += [
+    # (Action's static local materials, their guard and their atexit destructors, InvDt: unnamed on both
+    # sides; the geometry's vtable: unnamed in 1.4b)
+    D('Particles!FastParticleGenerator::Action', 'particles', 0x10003eb0, '?Action@FastParticleGenerator@@UAEXM@Z',
+      off=fastgen_action_off,
+      names=[('s_Mat', 0x1000e180, 0x1000f1c0), ('s_MatOpaque', 0x1000e0d8, 0x1000f118),
+             ('s_MatGuard', 0x1000e228, 0x1000f268), ('s_MatDtor', 0x10009ee0, 0x1000a200),
+             ('s_MatOpaqueDtor', 0x10009ed0, 0x1000a1f0), ('InvDt', 0x1000e078, 0x1000f0b8),
+             (FPGEOM_VT, 0x1000b9e0, FPGEOM_VT)]),
+]
+
+
+def gen_action_off(pair):
+    """ParticleGenerator::Action: target +0x2c obj(1) (visible +0xaf; 0 in case 0), m_pOwner +0xc0 a fake sObject
+    obj(4) whose Message (hidden) gives 0 (1 in case 1), m_RunMode +0x40, m_LifeTime +0x60, m_fAge +0x80, m_bDead
+    +0x8c, the bitmap / object particles +0x98..+0xa4 (obj(5) / obj(6), 0..2 each), m_bInit +0x10c (0 in cases
+    2 / 3: the pools and geometry set up; obj(1)'s geometry 0)"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2100 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        r['ecx'] = THIS
+        ov = fake_sobject(pair, obj(4), obj(10))
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x40] = P(rng.randrange(3))
+        ov[THIS + 0x60] = F(rng.choice((0.0, 5.0)))
+        ov[THIS + 0x80] = F(rng.choice((0.2, 0.999, 1.5)))
+        ov[THIS + 0x8c] = bytes([rng.randrange(2)])
+        ov[THIS + 0x98] = P(obj(5)) + P(rng.randrange(3)) + P(obj(6)) + P(rng.randrange(3))
+        ov[THIS + 0xc0] = P(obj(4))
+        ov[THIS + 0x10c] = bytes([k not in (2, 3)])
+        ov[obj(1) + 0x28] = P(0)
+        ov[obj(1) + 0xaf] = bytes([k != 0, 0, rng.choice((0, 4))])
+        out.append((r, a, ov, {vslot(obj(10), 3): int(k == 1)}))
+    return out
+
+
+CASES += [
+    # (Action's static local materials, their guard and atexit destructors, s_fInvDt: unnamed on both sides)
+    D('Particles!ParticleGenerator::Action', 'particles', 0x10008960, '?Action@ParticleGenerator@@UAEXM@Z',
+      off=gen_action_off,
+      names=[('TransparentMaterial', 0x1000e2f8, 0x1000f338), ('OpaqueMaterial', 0x1000e250, 0x1000f290),
+             ('s_MaterialGuard', 0x1000e3a0, 0x1000f3e0), ('TransparentMaterialDtor', 0x10009f10, 0x1000a230),
+             ('OpaqueMaterialDtor', 0x10009f00, 0x1000a220), ('s_fInvDt', 0x1000e22c, 0x1000f26c)]),
+]
+
+
+# What an sGeometry's virtuals pop (Kernel.h: the sRefTarget slots, then [11] CreateDrawList [12] UpdateDrawList)
+SGEOMETRY_POPS = CONTROLLER_POPS[:11] + [16, 12]
+
+
+def fastgen_before_off(pair):
+    """FastParticleGenerator::BeforeRender(cam, tr, draw): m_pOwner +0xa4 a fake sObject obj(4) (Message: hidden in
+    case 1), draw 0 in case 0, the camera obj(2) (nLights +0x15c 0..2 of fake lights obj(3) whose GetClassID gives
+    0xd), target obj(1) with a fake geometry obj(5) (materials +0x5c), m_nBitmapParticles +0x9c 0..2 (obj(9))"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2200 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [obj(2), obj(11), int(k != 0)] + [0] * 9
+        ov = fake_sobject(pair, obj(4), obj(10))
+        ov.update(fake_sobject(pair, obj(3), obj(12)))
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x98] = P(obj(9)) + P(rng.randrange(3))
+        ov[THIS + 0xa4] = P(obj(4))
+        ov[obj(2) + 0x10c] = P(obj(3)) + P(obj(3))
+        ov[obj(2) + 0x15c] = P(rng.randrange(3))
+        ov[obj(1) + 0x28] = P(obj(5))
+        ov[obj(5) + 0x5c] = P(obj(6))
+        pair.opts['pops'].update({obj(13) + 0x800 + 16 * i: n for i, n in enumerate(SGEOMETRY_POPS)})
+        ov.update(fake_vtable(obj(13), len(SGEOMETRY_POPS)))
+        ov[obj(5)] = P(obj(13))
+        out.append((r, a, ov, {vslot(obj(10), 3): int(k == 1), vslot(obj(12), 1): 0xd}))
+    return out
+
+
+PPROGRAM = '?ParticlesProgram@@3UsVertexProgram@@A'
+
+CASES += [
+    D('Particles!FastParticleGenerator::BeforeRender', 'particles', 0x10002120,
+      '?BeforeRender@FastParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', off=fastgen_before_off,
+      names=[(PPROGRAM, 0x1000e07c, PPROGRAM)]),     # (unnamed in 1.4b)
+]
+
+
+def gen_before_off(pair):
+    """ParticleGenerator::BeforeRender(cam, tr, render): render 0 in case 0, m_bDead +0x8c (0 in case 1), the camera
+    obj(2) (nLights +0x15c 0..2 of fake lights obj(3): GetClassID 0xd; zNear +0xe0), target obj(1) (its geometry
+    generated), m_nBitmapParticles +0x9c 0..2 descriptions obj(9) (0x264 each: m_pParticles +0x18 obj(14) or 0,
+    m_nFirst +0x20 0 / 0x100 / -1, m_Alignement +0x144 0..2, m_Blending +0); particles obj(14) +0 and +0x100,
+    next -1 or the other"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2300 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [obj(2), obj(11), int(k != 0)] + [0] * 9
+        ov = fake_sobject(pair, obj(3), obj(12))
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x8c] = bytes([k != 1])
+        nb = rng.randrange(3)
+        ov[THIS + 0x98] = P(obj(9)) + P(nb)
+        for i in range(2):
+            b = obj(9) + 0x264 * i
+            ov[b] = P(rng.randrange(3))
+            ov[b + 0x18] = P(obj(14) if rng.random() < 0.8 else 0) + P(0) + P(rng.choice((0, 0x100, -1)))
+            ov[b + 0x144] = P(rng.randrange(3))
+            ov[b + 0x178] = F(rng.uniform(0, 1)) + F(rng.uniform(0, 1))
+            ov[b + 0x1b0] = bytes([1, rng.randrange(2), rng.randrange(2), rng.randrange(2)]) + P(rng.choice((0, obj(6))))
+        ov[obj(14)] = P(rng.choice((0x100, -1)))
+        ov[obj(14) + 0x100] = P(-1)
+        ov[obj(2) + 0xe0] = F(rng.choice((-1e6, 0.5)))
+        ov[obj(2) + 0x10c] = P(obj(3)) + P(obj(3))
+        ov[obj(2) + 0x15c] = P(rng.randrange(3))
+        out.append((r, a, ov, {vslot(obj(12), 1): 0xd}))
+    return out
+
+
+CASES += [
+    # (the function's statics: unnamed on both sides)
+    D('Particles!ParticleGenerator::BeforeRender', 'particles', 0x10008f40,
+      '?BeforeRender@ParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', off=gen_before_off,
+      names=[('One', 0x1000e05c, 0x1000f06c), ('Points', 0x1000e3a8, 0x1000f3e8), ('PointList', 0x1000e498, 0x1000f4d8),
+             ('DefaultMaterialGuard', 0x1000e540, 0x1000f580)]),
+]
+
+
+def searchlight_after_off(pair):
+    """SearchLightEffect::AfterRender(cam, tr, b): `this` THIS (generated) with COL-95's m_pSpotMat +0x188 (ours only)
+    0, as with the fix off (it is set by the fix's Action only)"""
+    out = []
+    for k in range(8):
+        r, a = emucheck.make_inputs(1, k, 'p,p,i:0:1', '')
+        r['ecx'] = THIS
+        out.append((r, a, {THIS + 0x188: P(0)}))
+    return out
+
+
+CASES += [
+    D('SH3Controllers!SearchLightEffect::AfterRender', 'sh3controllers', 0x1000e510,
+      '?AfterRender@SearchLightEffect@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z', off=searchlight_after_off,
+      own_reads=[(THIS + 0x188, THIS + 0x18c)]),
+]
+
+
+def _set_global_ps_model():
+    """sMaterial::SetGlobalPixelShader(m, ps) (Kernel 0x10002110; ours inlines it from Kernel.h): PSMode = m,
+    pGlobalPixelShader = ps, stored where both sides see the imported data (emucheck's fake import addresses)"""
+    ps = emucheck.imp_target('kernel.dll!?PSMode@sMaterial@@2W4PixelShaderMode@@A')
+    gp = emucheck.imp_target('kernel.dll!?pGlobalPixelShader@sMaterial@@2PAUsPixelShader@@A')
+    return bytes.fromhex('8b442404') + b'\xa3' + P(ps) + bytes.fromhex('8b442408') + b'\xa3' + P(gp) + b'\xc3'
+
+
+SET_GLOBAL_PS = {'imp:kernel.dll!?SetGlobalPixelShader@sMaterial@@SAXW4PixelShaderMode@@PAUsPixelShader@@@Z':
+                 _set_global_ps_model()}
+
+CASES += [
+    D('SH3Controllers!BumpMap::BeforeRender', 'sh3controllers', 0x10003e00,
+      '?BeforeRender@BumpMap@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', intrinsics=SET_GLOBAL_PS),
+]
+
+
+def unitmark_off(pair):
+    """CUnitMark::BeforeRender(cam, tr, b): m_bShow +0x160 (0 in case 0), m_pMaterial +0x15c, target +0x2c obj(1),
+    m_pOwner +0x40 the game root obj(4) whose sea m_water (+0x2a8) is a code fake: GetHeight (slot 17, x, z) gives
+    the float at +4 (the sea height); m_fXDim / m_fYDim / m_fDepth / m_fWaterY +0x14c..+0x158; the camera obj(2)"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(2400 + k)
+        r = dict(ZERO_REGS, ecx=THIS)
+        a = [obj(2), obj(11), 1] + [0] * 9
+        water = obj(4) + 0x2a8
+        ov = code_vtable(pair, obj(10), [RET()] * 17 + [bytes.fromhex('d94104c20800')])
+        ov[water] = P(obj(10)) + F(rng.uniform(-1, 1))
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x40] = P(obj(4))
+        ov[THIS + 0x14c] = F(rng.uniform(1, 5)) + F(rng.uniform(1, 5)) + F(rng.uniform(-3, 1)) + F(rng.uniform(-2, 1)) + \
+            P(obj(6) if k != 2 else 0) + bytes([k != 0])
+        ov[obj(1) + 0x6c] = b''.join(F(rng.uniform(-1, 1)) for _ in range(9)) + F(rng.uniform(-10, 10)) + \
+            F(rng.uniform(-3, 1)) + F(rng.uniform(-10, 10))
+        ov[obj(2) + 0x6c] = b''.join(F(rng.uniform(-1, 1)) for _ in range(9)) + F(rng.uniform(-10, 10)) + \
+            F(rng.uniform(-1, 3)) + F(rng.uniform(-10, 10))
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('SH3Controllers!CUnitMark::BeforeRender', 'sh3controllers', 0x10011a90,
+      '?BeforeRender@CUnitMark@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', off=unitmark_off,
+      own_reads=[(THIS + 0x14c, THIS + 0x154)]),   # (COL-88's selects read XDim / YDim before the early returns)
+]
+
+
+def sensor_off(args):
+    """CSensorData: SweepPeriod / SweepArc +0x70 / +0x74, m_bSkipSweep +0x7d, m_fAngle / m_fPrev / m_fStep /
+    m_fTotalArc +0x84..+0x90, the bearing sectors +0x9c obj(3) (m_nBearing +0xa0: 0..3 {Min, Max}), m_fTarget +0xac;
+    a fake vtable (InBearing's answer random)"""
+    def off(pair):
+        import random
+        vt = obj(7)       # (the virtuals: InBearing slot 20 pops 4, Sweep slot 21 pops 8)
+        pair.opts['pops'].update({vt + 0x800 + 16 * 20: 4, vt + 0x800 + 16 * 21: 8})
+        out = []
+        for k in range(8):
+            rng = random.Random(2500 + k)
+            r, a = emucheck.make_inputs(1, k, args, '')
+            r['ecx'] = THIS
+            nb = rng.randrange(4)
+            ov = dict(fake_vtable(vt, 22))
+            ov.update({THIS: P(vt), THIS + 0x70: F(rng.choice((0.0, 4.0))) + F(rng.uniform(0, 360)),
+                  THIS + 0x7c: bytes([rng.randrange(2), k & 1]),
+                  THIS + 0x84: b''.join(F(rng.uniform(-10, 370)) for _ in range(4)),
+                  THIS + 0x9c: P(obj(3)) + P(nb), THIS + 0xac: F(rng.uniform(0, 360)),
+                  obj(3): b''.join(F(x) for i in range(3) for x in sorted((rng.uniform(0, 360), rng.uniform(0, 360))))})
+            out.append((r, a, ov, {vslot(vt, 20): rng.randrange(2)}))
+        return out
+    return off
+
+
+CASES += [
+    D('SH3Controllers!CSensorData::Rotate', 'sh3controllers', 0x1000f660, '?Rotate@CSensorData@@UAEXHM@Z',
+      off=sensor_off('i:0:1,f:0:2')),
+    D('SH3Controllers!CSensorData::SetAngle', 'sh3controllers', 0x1000fad0, '?SetAngle@CSensorData@@UAEXM@Z',
+      off=sensor_off('f:-20:380')),
+    D('SH3Controllers!CSensorData::SetTarget', 'sh3controllers', 0x1000fbd0, '?SetTarget@CSensorData@@UAEXM@Z',
+      off=sensor_off('f:-20:380')),
+]
+CASES += [
+    D('SH3Controllers!GenSpeedControl::Action', 'sh3controllers', 0x10009c00, '?Action@GenSpeedControl@@UAEXM@Z'),
+    D('SH3Controllers!MoveCannon::Action', 'sh3controllers', 0x1000bb20, '?Action@MoveCannon@@UAEXM@Z'),
+]
 CASES += _simple()
