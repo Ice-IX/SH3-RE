@@ -97,3 +97,92 @@ CASES = [
      'trigger': _pack_trigger,
      'fix_spec': 'trigger: a reply whose count A or B alone exceeds 8 (their sum wrapping to 8) gives -3'},
 ]
+
+
+# =========================================================================== SessionInfo.cpp / Client.cpp / Replay.cpp
+# (MP-102 / MP-103: the stream readers of the session records, read mode; our VC7.1 build with the fixes on runs the
+# fixed path, the original 1.4b the unfixed one)
+MPSTREAM_READ = [(0x10001d10, '?SerializeShort@CMPStream@@QAE_NPAF@Z'), (0x10003870, '?SerializeByte@CMPStream@@QAE_NPAE@Z'),
+                 (0x10005a40, '?ReadInt@CMPStream@@QAE_NPAX@Z'), (0x10003960, '?ReadString@CMPStream@@QAE_NPAD@Z'),
+                 (0x10003260, '?ReadBytes@CMPStream@@QAE_NPADI@Z')]
+SPID_FOLLOW = MPSTREAM_READ + [(0x1000a7b0, '?Serialize@SPlayerId@@QAEXPAVCMPStream@@@Z')]
+STREAM = obj(2)
+
+
+def _stream(data):
+    """CMPStream (CMsgStream): buffer +4, size +8, pos +0xC, writing +0x10, error +0x18; the data at obj(3)."""
+    return {STREAM: P(0) + P(obj(3)) + P(len(data)) + P(0) + bytes(16), obj(3): data}
+
+
+def _pid_bytes(name, nlen=None):
+    return struct.pack('>H', 0x1234) + b'\x02' + _be(1) + _be(80) + _be(5) + \
+        bytes([len(name) if nlen is None else nlen]) + name
+
+
+def _spid(name, nlen=None):
+    """SPlayerId::Serialize(s): m_nId +0, m_nSlot +2, m_Name[0x11] +3, m_nPing +0x14, m_n18 +0x18, m_bMaster +0x1C;
+    the record obj(0) is followed by a guard (obj(0) + 0x20..0x60)."""
+    ov = _stream(_pid_bytes(name, nlen) + bytes(64))
+    ov[obj(0)] = b'\x5a' * 0x60
+    return regs(ecx=obj(0)), args(STREAM), ov
+
+
+def _spid_trigger():
+    return [('a 40-character name (0x11-byte field): the stream fails, the name not read (1.4b reads 40 bytes into '
+             'm_Name, over m_nPing .. m_bMaster and past the record)', *_spid(b'N' * 40),
+             lambda rn, ro: returned(rn) and written(rn, STREAM + 0x18, 1) == b'\x01' and
+             no_writes(rn, obj(0) + 3, obj(0) + 0x14) and no_writes(rn, obj(0) + 0x20, obj(0) + 0x60))]
+
+
+def _start(n, players=None):
+    """SStartInfo::Serialize(s): m_nTime +0, m_nParam +4, m_nPlayers +8 (big-endian short), m_Players[8] +0xC
+    (0x20 each); a guard after the record (obj(0) + 0x10C..0x200)."""
+    data = _be(1000) + _be(3) + struct.pack('>H', n) + \
+        b''.join(_pid_bytes(b'P%d' % i) for i in range(n if players is None else players))
+    ov = _stream(data + bytes(32))
+    ov[obj(0)] = b'\x5a' * 0x200
+    return regs(ecx=obj(0)), args(STREAM), ov
+
+
+def _start_trigger():
+    return [('a player count of 9 (8 slots): the stream fails, no ninth player read past the array (1.4b reads it '
+             'into the bytes after m_Players[8])', *_start(9),
+             lambda rn, ro: returned(rn) and written(rn, STREAM + 0x18, 1) == b'\x01' and
+             no_writes(rn, obj(0) + 0x10c, obj(0) + 0x200))]
+
+
+def _rhead(tag, tlen=None):
+    """SReplayFileHead::Serialize(s): m_szTag[0x20] +0, m_nVersion +0x20, m_nValue +0x24; a guard after it."""
+    data = bytes([len(tag) if tlen is None else tlen]) + tag + _be(1) + _be(0)
+    ov = _stream(data + bytes(32))
+    ov[obj(0)] = b'\x5a' * 0x100
+    return regs(ecx=obj(0)), args(STREAM), ov
+
+
+def _rhead_trigger():
+    return [('a 60-character tag (0x20-byte field): the header fails, nothing written past m_szTag (1.4b reads 60 '
+             'bytes over m_nVersion / m_nValue and past the record)', *_rhead(b'T' * 60),
+             lambda rn, ro: returned(rn) and written(rn, STREAM + 0x18, 1) == b'\x01' and
+             no_writes(rn, obj(0) + 0x20, obj(0) + 0x100))]
+
+
+CASES += [
+    {'name': 'SPlayerId::Serialize', 'image': 'multiplayer', 'ova': 0x1000a7b0,
+     'sym': '?Serialize@SPlayerId@@QAEXPAVCMPStream@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-103'],
+     'entry': 'MP-103', 'follow': MPSTREAM_READ,
+     'off': a_normal([_spid(b'Kaleun'), _spid(b''), _spid(b'P' * 16), _spid(b'abc', 2)]),
+     'trigger': lambda pair, f: a_trigger(_spid_trigger())(pair, f),
+     'fix_spec': 'trigger: a name length byte >= 0x11 fails the stream before the read (no write past m_Name)'},
+    {'name': 'SStartInfo::Serialize', 'image': 'multiplayer', 'ova': 0x10002350,
+     'sym': '?Serialize@SStartInfo@@QAEXPAVCMPStream@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-102'],
+     'entry': 'MP-102', 'follow': SPID_FOLLOW, 'off': a_normal([_start(2), _start(8), _start(0), _start(3, 2)]),
+     'trigger': lambda pair, f: a_trigger(_start_trigger())(pair, f),
+     'partial': 'SStartInfo::Serialize (OnStartGame\'s clamp of k into m_Players[8] not run)',
+     'fix_spec': 'trigger: a player count above 8 fails the stream (no read past m_Players[8])'},
+    {'name': 'SReplayFileHead::Serialize', 'image': 'multiplayer', 'ova': 0x1000b540,
+     'sym': '?Serialize@SReplayFileHead@@QAEXPAVCMPStream@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-103'],
+     'entry': 'MP-103', 'follow': MPSTREAM_READ,
+     'off': a_normal([_rhead(b'SH3/REP/FLE'), _rhead(b''), _rhead(b'X' * 31), _rhead(b'SH3', 5)]),
+     'trigger': lambda pair, f: a_trigger(_rhead_trigger())(pair, f),
+     'fix_spec': 'trigger: a tag length byte >= 0x20 fails the header (no write past m_szTag)'},
+]
