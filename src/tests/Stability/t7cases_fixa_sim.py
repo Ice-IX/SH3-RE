@@ -1844,3 +1844,52 @@ CASES += [
      'off': _halo_render_off, 'trigger': _halo_render_trigger,
      'fix_spec': 'trigger: a sun without geometry: a white halo'},
 ]
+
+
+# =========================================================================== sh3.exe: CWaterObject::ComputeHorizon (SIM-222)
+# this obj(0) (vtable WAT_VT: GetHeight, slot 17, runs as code answering 0.0; geometry +0x28 = obj(2): vertices +0x38
+# obj(3), faceIndices +0x40 obj(60) (8192 faces); m_sea tile sizes +0xC4..+0xCC 1.0); the camera obj(5) (world.t +0x90
+# (0, 0.1, 0), zNear +0xE0 1, scaleX / aspect 1).  VectorInverseTransform is a stub (the points stay in world space).
+# The 5 x 5 quads around the camera are faces ((j + 32) * 64 + i + 32) * 2 + t; a face (0, 1, 2) crosses the near plane
+# (two horizon points at t = 0.5, on screen), a face (3, 3, 3) does not.
+WAT_VT = obj(33)
+
+
+def _horizon(cross):
+    """cross(i, j): whether the two triangles of quad (i, j) cross."""
+    import emucheck
+    emucheck.INTRINSICS[slot(WAT_VT, 17)] = bytes.fromhex('D9EE' 'C20800')
+    this, cam = obj(0), obj(5)
+    faces = bytearray(P(3) * 3 * 8192)
+    for i in range(-2, 3):
+        for j in range(-2, 3):
+            if cross(i, j):
+                for t in range(2):
+                    k = ((j + 32) * 64 + i + 32) * 2 + t
+                    faces[12 * k:12 * k + 12] = P(0) + P(1) + P(2)
+    ov = {this: P(WAT_VT), this + 0x28: P(obj(2)), this + 0xc4: fbytes(1.0, 1.0, 1.0), this + 0x4ec: P(0),
+          obj(2) + 0x38: P(obj(3)), obj(2) + 0x40: P(obj(60)), obj(60): bytes(faces),
+          obj(3): fbytes(0.0, 0.0, 0.0, 0.5, 0.0, 2.0, -0.5, 0.0, 2.0, 0.0, 0.0, 5.0),
+          cam + 0x90: fbytes(0.0, 0.1, 0.0), cam + 0xe0: fbytes(1.0, 1.0, 1.0)}
+    ov.update(fake_vtable(WAT_VT, 24))
+    return regs(ecx=this), args(cam), ov
+
+
+HZ_NORMAL = [lambda i, j: False, lambda i, j: j == -2, lambda i, j: j == -2 or (j == -1 and i < 0), lambda i, j: i == 0 and j == 0]
+
+
+def _horizon_trigger(pair, f):
+    rg, a, ov = _horizon(lambda i, j: True)
+    ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+    past = lambda r: [x for x in r['writes'] if obj(0) + 0x4f0 <= x < obj(0) + 0x800]
+    return [('all 50 triangles cross: 16 pairs kept (m_horizonCount 32), nothing written past m_horizon[32] '
+             '(1.4b writes %d byte(s) there, m_horizonCount %r)' % (len(past(ro)), wint(ro, obj(0) + 0x4ec)),
+             returned(rn) and wint(rn, obj(0) + 0x4ec) == 32 and not past(rn) and past(ro))]
+
+
+CASES += [
+    {'name': 'CWaterObject::ComputeHorizon (SIM-222)', 'image': 'sh3exe', 'ova': 0x00502930,
+     'sym': '?ComputeHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['SIM-222'],
+     'entry': 'SIM-222', 'off': lambda: [_horizon(c) for c in HZ_NORMAL], 'trigger': _horizon_trigger,
+     'fix_spec': 'trigger: more than 16 crossing triangles: m_horizon[32] holds the first 16 pairs'},
+]
