@@ -1802,3 +1802,39 @@ acase('CPageTransfer::FillFlotillas (A2-EXE-07, SH3B-21)', 'sh3exe', 0x00466080,
       'void', ('A2-EXE-07', 'SH3B-21'), lambda pair: (name_func(pair, 0x004d6700, AMD), name_func(pair, 0x004ca800, GETSTR),
                                                       _ffl_silent(True), [_ffl(1945), _ffl(1945, -1)])[3], _ffl_on,
       'Enabled=1: no active flotilla at the date keeps the current one instead of quitting', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageMuseum::ShowUnit (SH3B-17)
+FPN = 'imp:SimData.dll!?FindPlatform@CPlatformsLibrary@@QAEPAVCPlatform@@PADW4EUnitType@@@Z'
+FPU = 'imp:SimData.dll!?FindPlatform@CPlatformsLibrary@@QAEPAVCPlatform@@PAVCUnit@@@Z'
+
+
+def _msu(plat_type, units=(), found=True):
+    """this obj(0): m_yearList +0x11c -> obj(4) (items +0x10c -> obj(11): "1941"), m_sides +0x128 -> obj(1) (side 0
+    = obj(2): roster 0 +0x14 -> obj(12) = [obj(3)], size +0x18 = 1), m_curSide +0x12c, m_category +0x134, m_unit +0x138;
+    the class obj(3) (name +8 -> obj(13), type +0xc = 2); FindPlatform -> obj(9) (m_eType +0xc = plat_type) or 0;
+    g_pGame obj(5) -> m_sim +0xd8 -> obj(6): m_mission +0x7e4 -> obj(8) (units +0x27b0 / +0x27b4: units = [(type,
+    commander)] as obj(20 + i)), m_simData +0x7e8 -> obj(7), m_units +0x7ec -> obj(10)"""
+    ov = {obj(0) + 0x11c: P(obj(4)), obj(0) + 0x128: P(obj(1)) + P(0) + bytes(4) + P(0) + P(0), obj(1): P(obj(2)),
+          obj(2) + 0x14: P(obj(12)) + P(1), obj(12): P(obj(3)), obj(3) + 8: P(obj(13)) + P(2), obj(13): b'Typ VIIC\0',
+          obj(4) + 0x10c: P(obj(11)) + P(0), obj(11): P(obj(14)), obj(14): b'1941\0', obj(5) + 0xd8: P(obj(6)),
+          obj(6) + 0x7e4: P(obj(8)) + P(obj(7)) + P(obj(10)), obj(8) + 0x27b0: P(obj(15)) + P(len(units)),
+          obj(15): b''.join(P(obj(20 + i)) for i in range(len(units))) or b'\0', obj(9): bytes(0xc) + P(plat_type)}
+    for i, (t, cmd) in enumerate(units):
+        ov[obj(20 + i) + 0x4c] = P(t)
+        ov[obj(20 + i) + 0x60] = P(cmd)
+    return (regs(ecx=obj(0)), [0] * 12, ov, {FPN: obj(9) if found else 0, FPU: 0, 'imp:msvcr71.dll!atoi': 1941},
+            [G_PGAME + (P(obj(5)),)])
+
+
+acase('CPageMuseum::ShowUnit (SH3B-17)', 'sh3exe', 0x00467b40, '?ShowUnit@CPageMuseum@@QAEXXZ', 'void', 'SH3B-17',
+      lambda: [_msu(400), _msu(999, [(2, 1)])],
+      trig([('a class the platforms library does not have (FindPlatform NULL): nothing shown (1.4b reads its type '
+             'through NULL)', lambda: _msu(2, found=False),
+             lambda r, o: returned(r) and not calls_to(r, 'AddUnit') and not calls_to(r, '??0CUnit')),
+            ('a ship class with no sea / air template unit in Museum.mis: nothing shown (1.4b copies a NULL unit)',
+             lambda: _msu(2, [(300, 0)]), lambda r, o: returned(r) and not calls_to(r, 'AddUnit') and not calls_to(r, '??0CUnit')),
+            ('a land class with no land template unit: nothing shown', lambda: _msu(301, [(2, 0)]),
+             lambda r, o: returned(r) and not calls_to(r, 'AddUnit') and not calls_to(r, '??0CUnit'))]),
+      'Enabled=1: a missing platform or template unit shows nothing', module=MOD,
+      own_reads=[(obj(2) + 0x18, obj(2) + 0x1c)])     # (SH3B-16's roster size test, ours only)
