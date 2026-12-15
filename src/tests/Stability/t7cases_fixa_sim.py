@@ -449,3 +449,135 @@ CASES += [
      'trigger': _report_ct_trigger,
      'fix_spec': 'trigger: no leader commander, or one that is no fight commander: the ship keeps the contact'},
 ]
+
+
+# =========================================================================== SH3Sim.act: SimAIShipAttack (SIM-05)
+# (me in ecx, p in ebx, state in eax; rudder, speed, dt on the stack, both sides.)  me: m_fSkill +0xBC, m_nShip +0xF8
+# (the unit: m_Frame.r +0x8C (identity), m_Frame.t +0xB0), m_pFollowGroup +0x164 (CAIShipGroup: m_Link.m_pTarget
+# +0x40).  p: m_nFlags +0x14 (1: heard, flank speed), m_f74.. position +0x74, m_fDist +0x98, m_fSpeed +0x9C.
+# Kernel's Normalize (float (&dst)[3], const float (&src)[3]) -> length: the real thing as an intrinsic
+NORMALIZE = bytes.fromhex('8B4C2408' '8B542404' 'D901' 'D8C8' 'D94104' 'D8C8' 'DEC1' 'D94108' 'D8C8' 'DEC1' 'D9FA'
+                          'D901' 'D8F1' 'D91A' 'D94104' 'D8F1' 'D95A04' 'D94108' 'D8F1' 'D95A08' 'C3')
+
+
+def _norm():
+    import emucheck
+    emucheck.INTRINSICS.setdefault('imp:kernel.dll!?Normalize@@YAMAAY02M0@Z', NORMALIZE)
+
+
+def _attack(z, group):
+    _norm()
+    me, ship, p, st, grp = obj(0), obj(1), obj(2), obj(3), obj(4)
+    ov = {me + 0xbc: fbytes(1.0), me + 0xf8: P(ship), me + 0x164: P(grp if group else 0),
+          ship + 0x8c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),
+          ship + 0xb0: fbytes(0, 0, 0), p + 0x14: P(1), p + 0x74: fbytes(0, 0, z),
+          p + 0x8c: fbytes(0, 0, 0, 0), p + 0x98: fbytes(z, 0), st: fbytes(0), obj(5): fbytes(0), obj(6): fbytes(0)}
+    if group:
+        ov[grp + 0x40] = P(group)
+    return regs(ecx=me, ebx=p, eax=st), args(obj(5), obj(6), f32_(0.5)), ov
+
+
+def _attack_trigger(pair, f):
+    out = []
+    for desc, z in (('beyond 600 m (the slot-release branch)', 1000.0), ('50-500 m ahead (the slot-taking branch)', 300.0)):
+        rg, a, ov = _attack(z, 0)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        out.append(('no hunt group (m_pFollowGroup 0), contact %s: returns, no group access (1.4b: %s)' % (desc, ro['outcome']),
+                    returned(rn) and ro['outcome'] != 'return'))
+    return out
+
+
+CASES += [
+    {'name': 'SimAIShipAttack group (SIM-05)', 'image': 'sh3sim', 'ova': 0x1001bfa0,
+     'sym': '?SimAIShipAttack@@YGXPAVcmdr_AIShip@@PAVCAIPoint@@PAM22M@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['SIM-05'], 'entry': 'SIM-05',
+     'off': lambda: [_attack(z, g) for z in (1000.0, 300.0) for g in (obj(0), obj(7))], 'trigger': _attack_trigger,
+     'fix_spec': 'trigger: no hunt group: both group branches skipped'},
+]
+
+
+# =========================================================================== SH3Sim.act: unit_Submarine::SetEngines (SIM-11)
+# (this in eax, e in edi, both sides.)  m_pRecs +0x320 (SShipRec, 0x20 bytes: m_fOrder +0x00, m_pOwner +0x04, the
+# second record's order +0x20), m_nRecs +0x324, m_Battery left / capacity +0x3A0 / +0x398 (doubles), the controller
+# m_n340 +0x340 (0).  SetChargeMode is vtable slot 44 (a fake vtable SUB_VT).
+SUB_VT = obj(5)
+
+
+def _engines(n, recs=True):
+    this, r, e = obj(0), obj(1), obj(2)
+    ov = {this: P(SUB_VT), this + 0x320: P(r if recs else 0) + P(n), this + 0x340: P(0),
+          this + 0x398: struct.pack('<dd', 100.0, 50.0), r: fbytes(0.75) + bytes(0x3c) + fbytes(0.25)}
+    ov.update(fake_vtable(SUB_VT, 48))
+    return regs(eax=this, edi=e), args(), ov
+
+
+def _engines_trigger(pair, f):
+    out = []
+    for desc, n, recs in (('one propeller record (a one-screw boat)', 1, True), ('no propeller records (m_pRecs NULL)', 0, False)):
+        rg, a, ov = _engines(n, recs)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        out.append(('%s: no order written past the records (1.4b: %s%s)' % (
+            desc, ro['outcome'], ', writes record [1]' if obj(1) + 0x20 in ro['writes'] else ''),
+            returned(rn) and obj(1) + 0x20 not in rn['writes'] and
+            (ro['outcome'] != 'return' or obj(1) + 0x20 in ro['writes'])))
+    return out
+
+
+CASES += [
+    {'name': 'unit_Submarine::SetEngines (SIM-11)', 'image': 'sh3sim', 'ova': 0x10009d70,
+     'sym': '?SetEngines@unit_Submarine@@QAEXPAUSShip300@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['SIM-11'],
+     'entry': 'SIM-11', 'pops': {SUB_VT + 0x800 + 16 * 44: 4},
+     'off': lambda: [_engines(2), _engines(4)], 'trigger': _engines_trigger,
+     'fix_spec': 'trigger: fewer than two propeller records: the second record is not written'},
+]
+
+
+# =========================================================================== SH3Sim.act: obj_Funnel::Init (SIM-12)
+# obj_Funnel: target (the funnel sObject) +0x2C (geometry +0x28: bboxMax[1] +0x80; parent +0x2C; local.t +0x5C),
+# m_Link.m_pTarget (the ship) +0x84, m_pSmoke +0xAC (0: no clone), m_nShaft +0xB0, m_Smoke.m_pTarget +0xE0 (CSimLink::Set
+# and the inline SimCloneAt run for real).  The ship: m_Engine.m_pRpmRatios +0x308, m_nRecs +0x324.
+# CSimAttached::Init answers 0, FindController the controller obj(2), SimFindCtl the particle effect obj(3) (vtable
+# FUN_VT: Bind is slot 14).
+FUN_VT = obj(5)
+SMOKE_VT = obj(11)      # the smoke template m_pSmoke obj(9): Clone (slot 5) answers the clone obj(10)
+
+
+def _funnel(shaft, nrecs, ratios=True):
+    this, ship, fo = obj(0), obj(1), obj(4)
+    ov = {this + 0x2c: P(fo), this + 0x84: P(ship), this + 0xac: P(obj(9)) + P(shaft), this + 0xe0: P(0), obj(9): P(SMOKE_VT),
+          fo + 0x28: P(obj(6)) + P(0), fo + 0x5c: fbytes(1, 2, 3), obj(6) + 0x80: fbytes(4.0),
+          ship + 0x308: P(obj(8) if ratios else 0), ship + 0x324: P(nrecs), obj(3): P(FUN_VT)}
+    ov.update(fake_vtable(FUN_VT, 20))
+    ov.update(fake_vtable(SMOKE_VT, 8))
+    return regs(ecx=this), args(), ov
+
+
+def _funnel_rets(pair):
+    return {'?Init@CSimController@@UAEHXZ': 0, '?Init@CSimAttached@@UAEHXZ': 0,
+            '?FindController@CSimLinked@@QAEPAUsRuntimeInstance@@PAUsObject@@II@Z': obj(2),
+            '?SimFindCtl@@YAPAUsRuntimeInstance@@PAUsObject@@I_N@Z': obj(3), slot(SMOKE_VT, 5): obj(10)}
+
+
+def _funnel_trigger(pair, f):
+    out = []
+    bind = lambda r: any(slot(FUN_VT, 14) in c['callee'] for c in r['calls'])
+    for desc, inp in (('a boat without propeller records (the shaft clamps to index -1)', (0, 0)),
+                      ('shaft 2 of 3 with no rpm ratio array (a NULL source)', (2, 3, False))):
+        rg, a, ov = _funnel(*inp)
+        ro = with_rets(_funnel_rets(pair), lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(_funnel_rets(pair), lambda: pair.run_new(f, rg, a, ov, (), True))
+        out.append(('%s: Init fails (1), no smoke binding (1.4b: %s%s)' % (desc, ro['outcome'], ', bound' if bind(ro) else ''),
+                    returned(rn) and rn['regs']['eax'] == 1 and not bind(rn) and bind(ro)))
+    return out
+
+
+CASES += [
+    {'name': 'obj_Funnel::Init shaft (SIM-12)', 'image': 'sh3sim', 'ova': 0x1002f980, 'sym': '?Init@obj_Funnel@@UAEHXZ',
+     'ret': 'int', 'switches': [], 'fixes': ['SIM-12'], 'entry': 'SIM-12', 'pops': {FUN_VT + 0x800 + 16 * 14: 24},
+     'follow': [(None, '?SimCloneAt@@YAPAUsObject@@PAU1@0MMM@Z'), (0x10002120, '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z')],   # (SimCloneAt inline in 1.4b; m_pSmoke 0: returns 0)
+     'off': lambda pair: [_funnel(*s) + (_funnel_rets(pair),) for s in ((0, 2), (1, 2), (5, 2), (0, 1), (0, 1, False))],
+     'trigger': _funnel_trigger,
+     'fix_spec': 'trigger: a shaft index that clamps to -1, or a shaft > 0 without the rpm ratio array: no binding, Init 1'},
+]
