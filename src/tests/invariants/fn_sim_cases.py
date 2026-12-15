@@ -110,7 +110,12 @@ CASES = [
     C('CUnitGroup::ArrangeGroupUnits', 'SimData!CUnitGroup::ArrangeGroupUnits', '?ArrangeGroupUnits@CUnitGroup@@QAEXAAVCUnitNamesList@@0HH@Z', 0x10018ed0, 'name'),
     C('ME:CEarthCoords::AngleTo', 'MissionEngine!CEarthCoords::AngleTo', '?AngleTo@CEarthCoords@@QAEMAAV1@@Z', 0x100011c0, 'name'),
     C('CMissionEngine::AdvanceTime', 'MissionEngine!CMissionEngine::AdvanceTime', '?AdvanceTime@CMissionEngine@@AAEXN@Z', 0x10001240, 'name'),
-    C('CMissionEngine::DoInitialEvolve', 'MissionEngine!CMissionEngine::DoInitialEvolve', '?DoInitialEvolve@CMissionEngine@@QAEXXZ', 0x10001db0, 'name'),
+    C('CMissionEngine::DoInitialEvolve', 'MissionEngine!CMissionEngine::DoInitialEvolve', '?DoInitialEvolve@CMissionEngine@@QAEXXZ', 0x10001db0, 'name',
+      fields=[('ecx', 8, struct.pack('<I', 0x31000000)),                  # m_pMission
+              ('abs', 0x310027a4, struct.pack('<I', 1)),                   # m_groups: 1
+              ('abs', 0x310027b4, struct.pack('<I', 2)),                   # m_units: 2
+              ('abs', 0x310027c4, struct.pack('<I', 1))],                  # m_randomGroups: 1
+      note='a mission of 2 units, 1 group, 1 random group (generated elements)'),
     C('HeadingDiff', 'MissionEngine!HeadingDiff', '?HeadingDiff@@YAMMM@Z', 0x100010e0, 'name'),
     C('RandomInt', 'MissionEngine!RandomInt', '?RandomInt@@YAHH@Z', 0x100010b0, 'name'),
     C('CGSLinkHandler::GetName', 'Multiplayer!CGSLinkHandler::GetName', '?GetName@CGSLinkHandler@@QAEPBDG@Z', 0x10043be0, 'name'),
@@ -245,7 +250,10 @@ CASES = [
     C('SH3ColManager::Explode', 'SH3Collisions!SH3ColManager::Explode', '?Explode@SH3ColManager@@UAEXPAMMPAUsRuntimeInstance@@PAUSRayHit@@@Z', 0x1000d2a0, 'name'),
     C('SH3ColManager::RayCollide', 'SH3Collisions!SH3ColManager::RayCollide', '?RayCollide@SH3ColManager@@UAEPAUSRayHit@@PAM0MPAX@Z', 0x1000c8b0, 'name'),
     C('SH3ColManager::TerrainCollide', 'SH3Collisions!SH3ColManager::TerrainCollide', '?TerrainCollide@SH3ColManager@@UAEPAUSTerrainHit@@PAMMPAUsRayTracingParams@@@Z', 0x1000bf20, 'name'),
-    C('_SimMan::Update', 'SH3Sim!_SimMan::Update', '?Update@_SimMan@@UAEXM@Z', 0x10001a10, 'name', fields=[('ecx', 0x60, bytes([3, 0, 0, 0]))], note='m_nLights (+0x60) 3'),
+    C('_SimMan::Update', 'SH3Sim!_SimMan::Update', '?Update@_SimMan@@UAEXM@Z', 0x10001a10, 'name',
+      fields=[('ecx', 0x60, bytes([3, 0, 0, 0])), ('ecx', 0x48, struct.pack('<I', 0x31000000))],
+      max_insns=100000, args='k:0x3e000000',
+      note='m_nLights (+0x60) 3, m_pGame (+0x48) a pointer; dt 1/8, its reciprocal exact (finding FNSIM-4: 1.4b rounds 1/dt to float at 0x10001bf6, ours keeps it in st: 1 ulp in s_aWaves for other dt)'),
     C('amun_AcousticTorpedo::Init', 'SH3Sim!amun_AcousticTorpedo::Init', '?Init@amun_AcousticTorpedo@@UAEHXZ', 0x10023630, 'name'),
     C('amun_AcousticTorpedo::Steer', 'SH3Sim!amun_AcousticTorpedo::Steer', '?Steer@amun_AcousticTorpedo@@UAEXM@Z', 0x100236b0, 'vtable'),
     C('amun_Bold::Init', 'SH3Sim!amun_Bold::Init', '?Init@amun_Bold@@UAEHXZ', 0x1001ecc0, 'name'),

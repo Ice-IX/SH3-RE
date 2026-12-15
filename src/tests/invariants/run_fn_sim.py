@@ -130,10 +130,8 @@ def add_aliases(pair, image):
 DATA_ALIASES = {
     'sh3collisions': [(0x100202d4, '?g_ColisionableObjects@@3PAUsAutoList@@A'),
                       (0x100202d0, 'fn_sim_ColObjStartClass:0x10021334'),
-                      # SH3ColManager.cpp's file statics (its comments give the original's .bss addresses)
-                      (0x10020550, 'fn_sim_s_fHeights:0x10021550'), (0x10020560, 'fn_sim_s_TerrainHit:0x10021560'),
-                      (0x100205a0, 'fn_sim_s_Quad:0x100215a0'), (0x100205d0, 'fn_sim_s_RayHit:0x100215d0'),
-                      (0x100206e0, 'fn_sim_s_pCandidates:0x100217d8'),       # StaticObject.cpp
+                      # (SH3ColManager.cpp's and StaticObject.cpp's file statics: paired by pair_operands - fixed
+                      # addresses of ours here went stale when our .bss layout moved)
                       (0x10020208, '?g_nCubeCorners@@3PAY02HA'),
                       (0x10020518, '?s_pEffects@CCollisionFx@@2PAPAUsObject@@A')],
     'sh3sim': [(0x1003c448, '?g_aAIShipPrio@@3PAY06HA')],      # (cmdr_AIShip::ChooseTarget)    # (CCellGrid::CCellGrid: [ebp - 4], ebp = +4)
@@ -184,7 +182,10 @@ def pair_operands(pair, ova, nva):
     deltas = {n - o for o, ns in cand.items() for n in ns if not orig.pe.is_code(o)}
     for o in O:
         near = [x for x in O if abs(x - o) <= 0x80]
-        best = max(sorted(deltas), key=lambda d: (o + d in N, sum(x + d in N for x in near)), default=None)
+        # (the deltas proposed for o itself first: statics of one file within 0x80 of each other can move apart
+        # - SH3ColManager.cpp's s_fHeights / s_TerrainHit / s_Quad / s_RayHit are reordered in our .bss)
+        own_d = {n - o for n in cand.get(o, ()) if o + (n - o) in N}
+        best = max(sorted(own_d or deltas), key=lambda d: (o + d in N, sum(x + d in N for x in near)), default=None)
         if best is not None and o + best in N:
             one[o] = o + best
             keep.add(o)
@@ -623,11 +624,11 @@ def site_pushes(side, ret, path=None):
                 isinstance(order, range):
             break
         if x.mnemonic == 'sub' and x.op_str.startswith('esp, '):     # room for double arguments (fstp [esp])
-            try:
-                n += int(x.op_str[5:], 0) // 4
+            try:                # (and the pushes before it are arguments too: push 4 pointers; sub esp, 0x10;
+                n += int(x.op_str[5:], 0) // 4      # fstp qword [esp + 8]; fstp qword [esp]; call [edx + 8])
             except ValueError:
-                pass
-            break
+                break
+            continue
         if x.mnemonic == 'push':
             nxt = ins[j + 1] if j + 1 < len(ins) else None
             # (a callee-saved register saved late, then loaded: push edi; mov edi, [esi + 0x2c] - no argument)
@@ -679,7 +680,9 @@ FOLLOW_BOTH = {
                (0x100012c0, '?ToSceneScaled@CSimController@@QAEXPAMPAVCEarthCoords@@@Z')],
     'sh3collisions': [(0x100016a0, '?TransformPoint@@YAXPAM00@Z'),
                       # (1.4b's ApplyDamage inlines it; ours calls it - with our copy-the-list fix off)
-                      (0x100039f0, '?OnHit@CHitListeners@@QAEXPAUSRayHit@@@Z')],
+                      (0x100039f0, '?OnHit@CHitListeners@@QAEXPAUSRayHit@@@Z'),
+                      # (its outputs - grid cell, tile - feed the caller: stubbed, the caller read garbage locals)
+                      (0x1000aa00, '?TerrainLocate@@YAIMMMMPAH0PAI100PAM2@Z')],
 }
 # SH3Sim's CMsgStream helpers (leaves on the stream's buffer): each build inlines another subset of them and
 # LTCG gives the copies different conventions (1.4b's CSimCannonNet::SerializeState writes through a second
