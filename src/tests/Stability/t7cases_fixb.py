@@ -3514,3 +3514,63 @@ acase('PlayMsg', 'sh3exe', 0x00494750, '?PlayMsg@@YAXPAUsRefTarget@@PAVISpeechCt
              lambda r, o: returned(r) and not r['calls'] and not r['writes'])]),
       'UI-27 (PlayMsg): no speech controller or a missing prefix / suffix plays nothing; otherwise 1.4b\'s',
       pops={obj(3) + 0x800 + 16 * 17: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPlayNumberAction::Execute (UI-27, the PlayNumber part)
+# The owner obj(0) (vtable obj(1): GetUnit slot 14 answers [obj(9)]); the parser's GetStringParam(n) answers
+# obj(4) + 0x40 n (the var name at obj(4) + 0x40, the file at + 0x80; an address of 0 stored at obj(13) / obj(14)
+# gives NULL); the variables obj(6) (vtable obj(7): GetFloat slot 2 answers the float at obj(10)); the speech
+# controller lookup (unit +0x20 -> FindByID, silent: our test calls it twice) answers [obj(12)].
+PN_STR = 'imp:StateMachine.dll!?GetStringParam@CArgsParser@SME@@QAEPADH@Z'
+PN_FIND = 'imp:Kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+PN_UNIT = 'indirect:0x%08x' % (obj(1) + 0x800 + 16 * 14)
+PN_FLOAT = 'indirect:0x%08x' % (obj(7) + 0x800 + 16 * 2)
+PN_NUM = 'indirect:0x%08x' % (obj(3) + 0x800 + 16 * 18)
+
+
+def _pn_setup(pair):
+    import emucheck
+    name_func(pair, 0x494300, '?SetSoundVariant@@YAXPAD@Z')
+    name_func(pair, 0x517824, '__ftol2')
+    emucheck.INTRINSICS[PN_UNIT] = b'\xa1' + P(obj(9)) + b'\xc3'
+    # GetStringParam(n): n 1 -> [obj(13)], n 2 -> [obj(14)]
+    emucheck.INTRINSICS[PN_STR] = bytes.fromhex('8b442404' '8b0485' + P(obj(13) - 4).hex() + 'c20400')
+    emucheck.INTRINSICS[PN_FLOAT] = b'\xd9\x05' + P(obj(10)) + b'\xc2\x04\x00'
+    emucheck.INTRINSICS[PN_FIND] = b'\xa1' + P(obj(12)) + b'\xc2\x0c\x00'
+    emucheck.SILENT.add(PN_FIND)
+
+
+def _pn(var=b'lCount', file=b'Num_', value=42.0, unit=True, ctl=True, vars_=True):
+    ov = {obj(0): P(obj(1)), obj(9): P(obj(5) if unit else 0), obj(5): bytes(0x20) + P(obj(11)),
+          obj(4) + 0x40: (var or b'') + b'\x00', obj(4) + 0x80: (file or b'') + b'\x00',
+          obj(13): P(obj(4) + 0x40 if var is not None else 0) + P(obj(4) + 0x80 if file is not None else 0),
+          obj(6): P(obj(7)), obj(10): struct.pack('<f', value), obj(12): P(obj(2) if ctl else 0), obj(2): P(obj(3))}
+    ov.update(fake_vtable(obj(1), 20))
+    ov.update(fake_vtable(obj(3), 24))
+    ov.update(fake_vtable(obj(7), 8))
+    v = obj(6) if vars_ else 0
+    return (regs(ecx=obj(8)), [obj(0), obj(4)] + [0] * 10, ov,
+            {'imp:Utils.dll!?GetLocalVarsFrom@@YAPAVIVariables@@PAUsRefTarget@@@Z': v,
+             'imp:Utils.dll!?GetDefaultSet@@YAPAVIVariables@@XZ': v})
+
+
+PN_NORMAL = [{}, {'var': b'Speed'}, {'value': -3.7}, {'unit': False}, {'var': None}, {'vars_': False},
+             {'file': b'x' * 58}]
+
+
+def _pn_normal(pair):
+    _pn_setup(pair)
+    return [_pn(**k) for k in PN_NORMAL]
+
+
+acase('CPlayNumberAction::Execute', 'sh3exe', 0x00494970, '?Execute@CPlayNumberAction@@UAE_NPAXPAD@Z', 'bool',
+      'UI-27', _pn_normal,
+      _cleanup(trig([
+          ('a unit without a speech controller: false, nothing spoken', _pn(ctl=False),
+           lambda r, o: returned(r) and r['regs']['eax'] & 0xff == 0 and not _xm_count(r, PN_NUM)),
+          ('no file argument: false, nothing spoken', _pn(file=None),
+           lambda r, o: returned(r) and r['regs']['eax'] & 0xff == 0 and not _xm_count(r, PN_NUM))]),
+          [PN_UNIT, PN_STR, PN_FLOAT, PN_FIND]),
+      'UI-27 (CPlayNumberAction): no speech controller or no file name: false, nothing spoken; otherwise 1.4b\'s',
+      pops={obj(3) + 0x800 + 16 * 18: 8}, follow=[(0x517824, '__ftol2')],
+      own_reads=[(obj(4) + 0x80, obj(4) + 0xc0)])      # (the strlen(file) of the test: ours only)
