@@ -1970,3 +1970,32 @@ acase2('CPageBarracks::ShowPoolList', 'sh3exe', 0x004178e0, SPL_SYM, 'void', 'A3
               lambda r, o: returned(r) and written(r, obj(13) + 0x8c, 4) == P(0) and
               written(r, obj(13) + 0x100, 4) == P(M) and written(o, obj(13) + 0x8c, 4) == P(1))]),
        'trigger: the specialisation icon of a man without a qualification')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::MoveToCategory (SH3A-49)
+MTC_SYM = '?MoveToCategory@CPageBarracks@@QAE_NHH_N@Z'
+SLOTPOS = '?g_crewSlotPos@@3PAY0M@USSlotPos@@A'                 # SSlotPos[4][12]
+
+
+def _mtc(cat, used=0, found=M, can=0):
+    """CountUsed answers `used`; every category of campaign mode 0 has 4 slots (.y); FindEmpty2 answers `found`,
+    CanUseSlot `can`."""
+    table = b''.join(P(0) + P(4) for _ in range(48))
+    return (regs(ecx=obj(0)), [cat & M, 20, 0] + [0] * 9, fake_vtable(obj(22), 1),
+            {'?CountUsed@CPageBarracks@@QAEHH@Z': used, '?FindEmpty2@CPageBarracks@@QAEHHPAH0H@Z': found,
+             '?CanUseSlot@CPageBarracks@@QAE_NHPAH@Z': can},
+            [(0x005fd6b0, SLOTPOS, table), (0x005f603c, '?g_CampaignMode@@3HA', P(0)),
+             (0x0051d470, '__imp_?WriteMessage@@3P6AXPAD@ZA', P(obj(22)))])     # (-> obj(22): a stub's address)
+
+
+def _mtc_normal(pair):
+    name_callees(pair, 0x00428140, MTC_SYM)
+    name_strings(pair, 0x00428140, MTC_SYM)
+    return [_mtc(2, 4), _mtc(2, 1), _mtc(0, 0), _mtc(2, 1, 5), _mtc(2, 1, 5, 1)]
+
+
+acase2('CPageBarracks::MoveToCategory', 'sh3exe', 0x00428140, MTC_SYM, 'bool', 'SH3A-49', _mtc_normal,
+       trig([('category -1 (a cats[] entry without a category): false, no slot lookup (1.4b counts category -1 '
+              'and reads the slot table before row 0)', _mtc(-1), lambda r, o: returned(r) and
+              r['regs']['eax'] & 0xff == 0 and not r['calls'] and calls_to(o, 'CountUsed'))]),
+       'trigger: no category moves nobody')
