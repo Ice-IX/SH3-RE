@@ -1776,3 +1776,114 @@ acase('CContactsManager::HandleMessage', 'sh3exe', 0x004b2be0,
       _cmh_wrap(lambda: [_cmh(0), _cmh(obj(3)), _cmh(0, 0), _cmh(obj(4), 0), _cmh(0, 1, 0x1234)]), _cmh_trigger,
       'trigger: an existing own contact is freed (after the pointers to it are dropped) before the new one is set',
       pops={obj(2) + 0x800: 8, obj(2) + 0x810: 0, obj(5) + 0x800: 4}, own_reads=_cmh_own)
+
+
+# --------------------------------------------------------------------------- SimData: CUnitNamesMap::IsUnitInList / RemoveUnit (MIS-30)
+NM_TREE = '?$_Tree@V?$_Tmap_traits@JPAUsNameInfo@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJPAUsNameInfo@@@std@@@3@$00@std@@@std@@'
+NM_FIND = '?find@' + NM_TREE + 'QAE?AViterator@12@ABJ@Z'
+NM_INC = '?_Inc@const_iterator@' + NM_TREE + 'QAEXXZ'
+NM_ERASE = '?erase@' + NM_TREE + 'QAE?AViterator@12@V312@@Z'
+
+
+def name_hash(s):
+    h = 0
+    for ch in s:
+        h = (h * 33 + (ch - 256 if ch > 127 else ch)) & M
+    return h
+
+
+def _names(name, entries):
+    """this obj(0): m_pMap +0 -> the multimap obj(1) (head +4 = obj(2), size +8); the nodes obj(3+i) (left +0,
+    parent +4, right +8, key +0xc, sNameInfo* +0x10 = obj(0x10+i) whose m_szName +0 = obj(0x20+i), colour +0x14,
+    isnil +0x15) in key order as a right-leaning chain: node i+1 is node i's right child.  entries: [(key name, own
+    name)]; the looked-up name at obj(0x30)."""
+    H = obj(2)
+    n = len(entries)
+    nodes = [obj(3 + i) for i in range(n)]
+    ov = {obj(0): P(obj(1)), obj(1): P(0) + P(H) + P(n), obj(0x30): name + b'\0',
+          H: P(nodes[0] if n else H) + P(nodes[0] if n else H) + P(nodes[-1] if n else H) + P(0) + P(0) + b'\x01\x01'}
+    for i, (key, own) in enumerate(entries):
+        ov[nodes[i]] = (P(H) + P(nodes[i - 1] if i else H) + P(nodes[i + 1] if i + 1 < n else H) +
+                        P(name_hash(key)) + P(obj(0x10 + i)) + bytes([1 if i == 0 else 0, 0]))
+        ov[obj(0x10 + i)] = P(obj(0x20 + i))
+        ov[obj(0x20 + i)] = own + b'\0'
+    return regs(ecx=obj(0)), [obj(0x30)] + [0] * 11, ov
+
+
+NM_NORMAL = [(b'U-47', []), (b'U-47', [(b'U-47', b'U-47')]), (b'U-47', [(b'U-99', b'U-99')]),
+             (b'U-47', [(b'U-47', b'U-47'), (b'U-99', b'U-99')]), (b'Bismarck', [(b'Bismarck', b'Bismarck')])]
+NM_FOLLOW = [(0x1000c400, NM_FIND), (None, NM_INC)]
+NM_OWN = [(obj(3), obj(0x30))]     # (the fix compares the names of the entries with the hash: reads 1.4b does not make)
+
+
+def _nm_dup(lookup, first, second):
+    return _names(lookup, [(lookup, first), (lookup, second)])
+
+
+acase('CUnitNamesMap::IsUnitInList', 'simdata', 0x1000c780, '?IsUnitInList@CUnitNamesMap@@QAE_NPAD@Z', 'bool',
+      'MIS-30', lambda: [_names(*s) for s in NM_NORMAL],
+      trig([('two entries share the hash of "U-47" but neither is named so: false (1.4b: true)',
+             _nm_dup(b'U-47', b'Xq-1', b'Yq-2'), lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 0),
+            ('the second of two same-hash entries has the name: true',
+             _nm_dup(b'U-47', b'Xq-1', b'U-47'), lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1)]),
+      'trigger: the entry with this name, not only this hash, is looked for', follow=NM_FOLLOW, own_reads=NM_OWN)
+
+
+def _deleted(r):
+    """the pointers given to EngFree (the sNameInfo delete, a stub)."""
+    return [c['args'][0] for c in r['calls'] if any('EngFree' in x for x in c['callee']) and c['args']]
+
+
+acase('CUnitNamesMap::RemoveUnit', 'simdata', 0x1000c7d0, '?RemoveUnit@CUnitNamesMap@@QAEXPAD@Z', 'void', 'MIS-30',
+      lambda: [_names(*s) for s in NM_NORMAL],
+      trig([('two entries share the hash, the second has the name: its info is deleted, not the first one\'s',
+             _nm_dup(b'U-47', b'Xq-1', b'U-47'),
+             lambda r, o: returned(r) and obj(0x11) in _deleted(r) and obj(0x10) not in _deleted(r)),
+            ('neither same-hash entry has the name: nothing removed', _nm_dup(b'U-47', b'Xq-1', b'Yq-2'),
+             lambda r, o: returned(r) and not _deleted(r) and
+             not any('erase' in x for c in r['calls'] for x in c['callee']))]),
+      'trigger: the entry with this name is removed, not another with the same hash', follow=NM_FOLLOW, own_reads=NM_OWN)
+
+
+# --------------------------------------------------------------------------- CameraManager: CCamUserData::Action (UI-03)
+LINK = 'imp:Kernel.dll!?Link@sAutoList@@QAEXPAPAU1@@Z'
+
+
+def _cud(n_list, cam=5):
+    """this obj(0): m_nCamera +0x40, m_Dummy +0x44 (m_pData +0x50), vtable obj(1) (Stop slot 12, a stub);
+    g_pDummiesList -> a chain of n_list sPtrList obj(2+i) (next +4, m_pData +0xc = obj(0x10+i), m_nCamera +0x40 = 2 i)."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x40: P(cam), obj(0) + 0x44: bytes(0x10)}
+    ov.update(fake_vtable(obj(1), 16))
+    for i in range(n_list):
+        ov[obj(2 + i) + 4] = P(obj(3 + i) if i + 1 < n_list else 0)
+        ov[obj(2 + i) + 0xc] = P(obj(0x10 + i))
+        ov[obj(0x10 + i) + 0x40] = P(2 * i)
+    return (regs(ecx=obj(0)), [0] * 12, ov, {},
+            [(0x1000602c, '?g_pDummiesList@CCameraManager@@2PAUsPtrList@@A', P(obj(2) if n_list else 0))])
+
+
+def _cud_normal():
+    """sAutoList::Link runs as a no-op body (ret 4) for these comparisons: the fix changes only its argument (a
+    pointer to the local p in 1.4b, a dangling list head once Action returns; 0 with the fix), which the trigger
+    checks; everything else (the scan, m_Dummy.m_pData, Stop) is compared."""
+    import emucheck
+    emucheck.INTRINSICS[LINK] = b'\xc2\x04\x00'
+    return [_cud(0), _cud(3, 1), _cud(3, 9)]
+
+
+def _cud_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS.pop(LINK, None)
+    out = []
+    for desc, inp in (('empty dummies list', _cud(0)), ('camera 3 in a list of 3', _cud(3, 3))):
+        ro, r = run2(pair, f, inp)
+        la = [c['args'] for c in r['calls'] if any('Link@sAutoList' in x for x in c['callee'])]
+        lo = [c['args'] for c in ro['calls'] if any('Link@sAutoList' in x for x in c['callee'])]
+        out.append(('%s: m_Dummy.Link(0), not into the local p (1.4b: Link(%s))' % (desc, lo[0][0] if lo and lo[0]
+                    else '?'), returned(r) and la and la[0][:1] == [0]))
+    return out
+
+
+acase('CCamUserData::Action', 'cameramanager', 0x10001fc0, '?Action@CCamUserData@@UAEXM@Z', 'void', 'UI-03',
+      _cud_normal, _cud_trigger, 'trigger: m_Dummy is linked with a NULL list head, not into the local p',
+      pops={obj(1) + 0x800 + 16 * 12: 0})
