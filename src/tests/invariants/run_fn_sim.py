@@ -481,10 +481,35 @@ class SitePops(dict):
         if 'ret_addr' not in loc or 'side' not in loc:
             return None
         side, ret = loc['side'], loc['ret_addr']
+        path = getattr(loc.get('uc'), 'fn_sim_path', None)
+        if path:
+            return site_pushes(side, ret, list(path))
         key = (side.label, ret)
         if key not in self.cache:
             self.cache[key] = site_pushes(side, ret)
         return self.cache[key]
+
+
+def record_paths():
+    """Each emulation records the addresses it executes in the function under test (the last 4096) on its Uc,
+    for SitePops."""
+    import collections
+    import unicorn
+    if getattr(unicorn.Uc, 'fn_sim_paths', False):
+        return
+    start = unicorn.Uc.emu_start
+
+    def emu_start(self, begin, until, timeout=0, count=0):
+        path = collections.deque(maxlen=4096)
+        self.fn_sim_path = path
+        self.hook_add(unicorn.UC_HOOK_CODE, lambda uc, a, size, d: path.append(a), None, begin,
+                      begin + FN_SIM_EXTENT.get(begin, 0x1000) - 1)
+        return start(self, begin, until, timeout, count)
+    unicorn.Uc.emu_start = emu_start
+    unicorn.Uc.fn_sim_paths = True
+
+
+FN_SIM_EXTENT = {}      # function under test -> its size (both sides; set by prepare)
 
 
 def overwritten_after(after, reg):
@@ -521,25 +546,44 @@ def leftover(ins, j, pro):
         if y.mnemonic in ('call', 'ret') or y.mnemonic.startswith('j') or (
                 y.mnemonic in ('add', 'sub') and y.op_str.startswith('esp,')):
             break
-        if y.mnemonic == 'push':
+        if y.mnemonic == 'push' and not (     # (not a callee-saved register's first push: a save)
+                y.op_str in ('ebx', 'esi', 'edi', 'ebp') and
+                not any(z.mnemonic == 'push' and z.op_str == y.op_str for z in ins[:ins.index(y)])):
             pushed += 1
         elif y.mnemonic == 'pop':
             pushed -= 1
     return max(pushed - drop, 0)
 
 
-def site_pushes(side, ret):
+_FN_INS = {}
+
+
+def function_insns(side, ret):
+    """The instructions of the function containing ret (cached), or None."""
     import bisect
     import capstone
     i = bisect.bisect_right(side.code_starts, ret - 1) - 1
     if i < 0 or not side.in_image(ret):
         return None
     start = side.code_starts[i]
-    if ret - start > 0x4000:
+    key = (side.label, start)
+    if key not in _FN_INS:
+        end = side.extent(start)
+        if ret - start > 0x4000 or end - start > 0x8000:
+            _FN_INS[key] = None
+        else:
+            md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+            _FN_INS[key] = list(md.disasm(side.pe.read(start, max(end, ret + 8) - start) or b'', start))
+    return _FN_INS[key]
+
+
+def site_pushes(side, ret, path=None):
+    """path: the addresses the run executed in the function under test, oldest first (emu_start's hook): the
+    count then walks back along what ran - a call site where paths with different pushes merge (push 1; push
+    ecx; jmp L / push ecx; fstp [esp]; L: push 0; call [eax + 0x24]) gets the pushes of the path taken."""
+    ins = function_insns(side, ret)
+    if not ins:
         return None
-    code = side.pe.read(start, ret - start + 8) or b''
-    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-    ins = list(md.disasm(code, start))
     k = next((j for j, x in enumerate(ins) if x.address + x.size == ret), None)
     if k is None or ins[k].mnemonic != 'call':
         return None
@@ -551,15 +595,22 @@ def site_pushes(side, ret):
     # mov ebp, esp
     pro = 0
     while pro < len(ins) and (ins[pro].mnemonic == 'push' and ins[pro].op_str in ('ebp', 'ebx', 'esi', 'edi', 'ecx')
-                              or ins[pro].mnemonic == 'sub' and ins[pro].op_str.startswith('esp,')
+                              or ins[pro].mnemonic in ('sub', 'and') and ins[pro].op_str.startswith('esp,')
                               or ins[pro].mnemonic == 'mov' and ins[pro].op_str in ('ebp, esp',)):
+        # (and esp, -8: an aligned frame - push ebp; mov ebp, esp; and esp, 0xfffffff8; sub esp, 0x84)
         pro += 1
     targets = set()
     for x in ins[:k]:
         if x.mnemonic.startswith('j') and x.op_str.startswith('0x'):
             targets.add(int(x.op_str, 16))
+    order = range(k - 1, -1, -1)
+    if path:
+        at = {x.address: j for j, x in enumerate(ins)}
+        seq = [at.get(a) for a in path]
+        if seq and seq[-1] == k and None not in seq:
+            order = list(reversed(seq[:-1]))
     n = 0
-    for j in range(k - 1, -1, -1):
+    for j in order:
         x = ins[j]
         if x.mnemonic == 'add' and x.op_str.startswith('esp,') and j >= pro:
             # (a cdecl call's cleanup that leaves some of its argument dwords on the stack for the next call:
@@ -568,7 +619,8 @@ def site_pushes(side, ret):
             break
         # (a conditional jump's fall-through keeps what was pushed before it: push 0; je L; ...; call [eax + 0x24]
         # - only an unconditional jmp ends the block backwards; a jump target is checked below)
-        if j < pro or x.mnemonic in ('call', 'ret', 'jmp'):
+        if j < pro or x.mnemonic in ('call', 'ret') or x.mnemonic == 'jmp' and order is not None and \
+                isinstance(order, range):
             break
         if x.mnemonic == 'sub' and x.op_str.startswith('esp, '):     # room for double arguments (fstp [esp])
             try:
@@ -580,23 +632,29 @@ def site_pushes(side, ret):
             nxt = ins[j + 1] if j + 1 < len(ins) else None
             # (a callee-saved register saved late, then loaded: push edi; mov edi, [esi + 0x2c] - no argument)
             # (only the function's first push of the register: a later push of it is an argument)
+            # (a first push of a register the function has not read before and pops later saves the caller's
+            # value: MSVC saves callee-saved registers before their first use; one read before it, or never
+            # popped, is an LTCG input - a this in esi, a class id in ebx - and may be pushed as an argument)
             if not (x.op_str in ('ebx', 'esi', 'edi', 'ebp') and
                     not any(y.mnemonic == 'push' and y.op_str == x.op_str for y in ins[:j]) and (
+                    not any(x.op_str in y.op_str for y in ins[:j]) and
+                    any(y.mnemonic == 'pop' and y.op_str == x.op_str for y in ins[j + 1:]) or
                     nxt is not None and nxt.mnemonic == 'mov' and nxt.op_str.startswith(x.op_str + ',') or
                     overwritten_after(ins[j + 1:k], x.op_str) or
                     overwritten_after(ins[k + 1:k + 8], x.op_str))):
                 n += 1
-        elif x.mnemonic == 'pop':
-            n -= 1
-        if x.address in targets:
-            break
+        elif x.mnemonic == 'pop':       # (a pop ends the count: an epilogue's early restores - pop ebp;
+            break                       # ...; push 1; call [edx + 0x54] - or a push / pop pair before the args)
+        # (a jump target does not end the count: the stack depth agrees where paths merge, so the fall-through
+        # path's pushes are the jumping path's too - push ecx; fstp [esp]; L: push 0; call [eax + 0x24])
     return 4 * max(n, 0)
 
 
 # Member functions to which LTCG passes the object in eax in both builds (): the ecx of
 # such a call is whatever the caller left there, not compared.
 LTCG_THIS = {'?LeaveGroup@cmdr_AIUnit@@QAEXXZ', '?Dud@amun_Torpedo@@QAEXXZ',     # (Dud: in esi)
-             '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z'}     # (this in esi, the target in eax; ecx unused)
+             '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z',     # (this in esi, the target in eax; ecx unused)
+             '?Act@SAirWing@@QAEXPAVunit_Ship@@MM@Z'}    # (this in edi)
 
 
 # Leaf helpers run for real on both sides (t7emu follow): 1.4b calls them at some sites and has them inlined at
@@ -619,7 +677,9 @@ FOLLOW_BOTH = {
                (0x1000dd10, '?Shoot@wpn_Cannon@@QAEPAVCSimAmmo@@HHPAMM_N@Z'),
                (0x10001230, '?ToScene@CSimController@@QAEXPAMPAVCEarthCoords@@@Z'),
                (0x100012c0, '?ToSceneScaled@CSimController@@QAEXPAMPAVCEarthCoords@@@Z')],
-    'sh3collisions': [(0x100016a0, '?TransformPoint@@YAXPAM00@Z')],
+    'sh3collisions': [(0x100016a0, '?TransformPoint@@YAXPAM00@Z'),
+                      # (1.4b's ApplyDamage inlines it; ours calls it - with our copy-the-list fix off)
+                      (0x100039f0, '?OnHit@CHitListeners@@QAEXPAUSRayHit@@@Z')],
 }
 # SH3Sim's CMsgStream helpers (leaves on the stream's buffer): each build inlines another subset of them and
 # LTCG gives the copies different conventions (1.4b's CSimCannonNet::SerializeState writes through a second
@@ -739,6 +799,17 @@ def prepare(img_dir, name, ncases, other=None):
     """The pair, the function and the generated cases of one CASES entry (worker; build/ debugging)."""
     import t7emu
     import emucheck
+    if not hasattr(emucheck, 'fn_sim_x87'):
+        # (an x87 value beyond a double's range left in st0 - an extended-precision product of generated
+        # floats - is +-inf for the comparison: emucheck's ldexp raised OverflowError and ended the worker)
+        emucheck.fn_sim_x87 = emucheck._x87_value
+
+        def x87(t):
+            try:
+                return emucheck.fn_sim_x87(t)
+            except OverflowError:
+                return -float('inf') if t[1] & 0x8000 else float('inf')
+        emucheck._x87_value = x87
     import dll_recipes
     c = fn_sim_cases.BY_NAME[name]
     r = dll_recipes.RECIPES[c['image']]
@@ -761,7 +832,8 @@ def prepare(img_dir, name, ncases, other=None):
     if other == 'ftol=0':
         c, other = dict(c, ftol=0.0), None
     f = p.func(c['ova'], other or c['sym'])
-    both = [x for x in FOLLOW_BOTH.get(c['image'], []) if x[0] != c['ova']]
+    both = [x for x in FOLLOW_BOTH.get(c['image'], []) if x[0] != c['ova'] and x[1] not in c.get('stub', ())]
+    # (stub: FOLLOW_BOTH callees this case stubs - compared as calls - instead)
     p.follow(c.get('follow', []) + both + (own_helpers(p, {c['sym']} | {x[1] for x in both}) if c.get('follow_own', True) else []))
     for va in ORIG_FOLLOW.get(c['image'], []):
         emucheck.FOLLOW_RANGES.setdefault(p.orig.label, []).append((va, p.orig.extent(va)))
@@ -770,6 +842,10 @@ def prepare(img_dir, name, ncases, other=None):
             emucheck.FOLLOW_RANGES.setdefault(p.orig.label, []).append((va, p.orig.extent(va)))
     if c.get('site_pops', os.environ.get('FN_SIM_SITE_POPS', '1') == '1'):
         p.opts['pops'] = SitePops(c.get('pops', {}))
+        record_paths()
+        for side_, va_ in ((p.orig, c['ova']), (p.new, p.new.by_name.get(c['sym']))):
+            if va_:
+                FN_SIM_EXTENT[va_] = max(FN_SIM_EXTENT.get(va_, 0), side_.extent(va_) - va_)
     else:
         p.opts['pops'] = dict(c.get('pops', {}))
     p.opts['max_insns'] = c.get('max_insns', int(os.environ.get('FN_SIM_MAX_INSNS', MAX_INSNS)))
