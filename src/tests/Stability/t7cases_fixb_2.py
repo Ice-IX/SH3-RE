@@ -2892,3 +2892,45 @@ def _ldir_case(name, ova, sym, nargs, first_fail):
 _ldir_case('CPlatformsLibrary::LoadPlatforms', 0x1000f830, '?LoadPlatforms@CPlatformsLibrary@@AAEXPADPAV?$TVector@PAX@@H@Z',
            3, True)
 _ldir_case('CCountry::LoadRoster', 0x10012ef0, '?LoadRoster@CCountry@@AAEXPADPAV?$TVector@PAX@@@Z', 2, False)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::ShowCategoryInfo (SH3A-58, part 2)
+SCI_SYM = '?ShowCategoryInfo@CPageBarracks@@QAEXH_N@Z'
+SCI_AMMO = 0x00566a78      # 1.4b: g_subAmmoCfg[0].m_foreTubes (0xa5c each, 12 boats)
+
+
+def _sci(cfg, cat=8, full=True, items=(0x12, 0x20)):
+    """the barracks page obj(0): no selection (+0x133c..0x1344 -1), the texts +0x2c38.. obj(1) (vtable obj(2):
+    MoveTo slot 14); m_nCatItems[cat] +0x32d8 (count [15]) = items, m_nBoatCfg +0x35d8 = cfg; text language 2 (no
+    MoveTo); MenuStr answers obj(5); g_pGame's CGameInfo obj(0x30) (every item on board)."""
+    row = b''.join(P(x) for x in items) + bytes(4 * (15 - len(items))) + P(len(items))
+    ov = {obj(0) + 0x133c: P(M) * 3, obj(0) + 0x2c38: P(obj(1)) * 3, obj(0) + 0x32d8 + cat * 0x40: row,
+          obj(0) + 0x35d8: P(cfg & M), obj(1): P(obj(2)), obj(5): b'x\0'}
+    ov.update(fake_vtable(obj(2), 16))
+    from t7cases_fixb import _game
+    g, data = _game({0x1da38c: bytes(0x100)})
+    ov.update(g)
+    return (regs(ecx=obj(0)), [cat, int(full)] + [0] * 10, ov,
+            {GETSTR_KEY: obj(5), 'imp:utils.dll!?GetLanguage@@YAHH@Z': 2, '?GetLanguage@@YAHH@Z': 2,
+             '?IsCategoryFull@CPageBarracks@@QAE_NH@Z': 0}, data)     # (not full: the flooding rows' sprintf("\\n\\n\\n") gets an unused extra argument in 1.4b, codegen)
+
+
+def _sci_normal(pair):
+    name_callees(pair, 0x0042e800, SCI_SYM, skip=('?BarracksRepairHours@hooks@cp@@YA_NMPAD@Z',))
+    name_strings(pair, 0x0042e800, SCI_SYM)
+    return [_sci(3), _sci(11), _sci(0, 2, False, (1, 2)), _sci(5, 8, False)]
+
+
+def _sci_trigger(pair, f):
+    ro, r = run2(pair, f, _sci(12))
+    sp = [c for c in calls_to(r, 'sprintf') if len(c['args']) == 4]       # (the "%s %d\\n" rows)
+    a = SCI_AMMO + 12 * 0xa5c
+    return [('m_nBoatCfg 12 (no g_subAmmoCfg entry): the torpedo counts are 0 + 1 / 0 + 2, no read past the table '
+             '(1.4b reads g_subAmmoCfg[12]: %s)' % _reads_in(ro, a, a + 4),
+             returned(r) and [_cargs(c)[3] for c in sp] == [1, 2] and _reads_in(ro, a, a + 4))]
+
+
+acase2('CPageBarracks::ShowCategoryInfo', 'sh3exe', 0x0042e800, SCI_SYM, 'void', 'SH3A-58', _sci_normal, _sci_trigger,
+       'trigger: a boat configuration without an ammo entry', pops={obj(2) + 0x800 + 16 * 14: 20},
+       partial='site 3 (ResetCrewState\'s touched[11]): in 1.4b\'s frame the byte past touched[11] (esp+0x23) is '
+               'padding before cats[], so the overflow has no effect a test could see')
