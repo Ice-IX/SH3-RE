@@ -1155,3 +1155,73 @@ CASES += [
      'off': lambda: [_torp(), _torp(False)], 'trigger': _torp_trigger,
      'fix_spec': 'teeth / trigger: with the switch the dud effect is spawned once, not in every sub-step on the hull'},
 ]
+
+
+# =========================================================================== SH3Controllers.act: TRuntime<CSensorData>::Clone (A2-SIM-06)
+# Clone allocates the copy and runs the copy constructor (followed) on the source obj(0): m_nSensorType +0x48,
+# m_nBearing +0xA0 / m_nElevation +0xA8 0 (no sector arrays).  The copy counts its type in g_nSensors[6] (1.4b
+# 0x1001F670); a source that has run holds the mask 1 << type (8 / 16 / 32 for types 3..5).  As t7cases_fixa_gcd's
+# _alloc_case: the images' vtable pointers, object sizes (ours has COL-60's m_nCounted) and operator new's __FILE__ /
+# __LINE__ differ, so the automatic off step runs a failed allocation (EngAlloc an intrinsic answering 0) and the
+# trigger step compares the copy's members [4, 0xB0) and the counter index with 1.4b; there EngAlloc is an
+# intrinsic answering obj(1).
+G_NSENSORS = 0x1001f670
+SD_ALLOC = 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _sdsrc(stype):
+    return {obj(0) + 0x40: bytes(range(1, 9)), obj(0) + 0x48: P(stype) + bytes(range(9, 0x55)),
+            obj(0) + 0xa0: P(0) + P(0) + P(0) + P(0)}
+
+
+def _sd_off():
+    import emucheck
+    emucheck.INTRINSICS[SD_ALLOC] = b'\x31\xc0\xc3'
+    return [(regs(ecx=obj(0)), args(), _sdsrc(t)) for t in (0, 2, 5, 8)]
+
+
+def _sd_mem(r, ov, lo, hi):
+    out = []
+    for a in range(lo, hi):
+        out.append(r['writes'].get(a))
+    return out
+
+
+def _sdclone_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS[SD_ALLOC] = b'\xb8' + P(obj(1)) + b'\xc3'
+    out = []
+    ours = pair.new.by_name['?g_nSensors@@3PAHA']
+    try:
+        for stype in (0, 2, 5, 8, 16, 32):
+            for enabled in ((False, True) if stype < 6 else (True,)):
+                ov = _sdsrc(stype)
+                ro = pair.run_orig(f, regs(ecx=obj(0)), args(), ov)
+                rn = pair.run_new(f, regs(ecx=obj(0)), args(), ov, (), enabled)
+                mo, mn = _sd_mem(ro, ov, obj(1) + 4, obj(1) + 0xb0), _sd_mem(rn, ov, obj(1) + 4, obj(1) + 0xb0)
+                diff = ['%#x' % (4 + i) for i in range(len(mo)) if mo[i] != mn[i]]
+                oc = sorted({(x - G_NSENSORS) // 4 for x in ro['writes'] if G_NSENSORS <= x < G_NSENSORS + 4 * 40})
+                nc = sorted({(x - ours) // 4 for x in rn['writes'] if ours <= x < ours + 4 * 40})
+                if stype < 6:
+                    out.append(('Enabled=%d, SensorType %d: the copy\'s members and its counter g_nSensors[%d] as 1.4b%s' % (
+                        enabled, stype, stype, (' (members differ at %s)' % ' '.join(diff[:8])) if diff else ''),
+                        returned(rn) and returned(ro) and not diff and oc == nc == [stype]))
+                else:
+                    out.append(('Enabled=1, the copy of a run sensor (type mask %d): its members as 1.4b, no counter written '
+                                '(1.4b increments g_nSensors[%d], past the 6)' % (stype, stype),
+                                returned(rn) and not diff and not nc and oc == [stype]))
+    finally:
+        emucheck.INTRINSICS.pop(SD_ALLOC, None)
+    return out
+
+
+CASES += [
+    {'name': 'TRuntime<CSensorData>::Clone count (A2-SIM-06)', 'image': 'sh3controllers', 'ova': 0x10010170,
+     'sym': '?Clone@?$TRuntime@VCSensorData@@$0?CANHLIHD@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ',
+     'ret': 'ptr', 'switches': [], 'fixes': ['A2-SIM-06'], 'entry': 'A2-SIM-06',
+     'follow': [(0x1000ff50, '??0CSensorData@@QAE@AAV0@@Z')], 'off': _sd_off, 'trigger': _sdclone_trigger,
+     'partial': 'the off / normal comparison is in the trigger step (members past the vtable and the counter index: the '
+                'vtable pointer, object size and operator new arguments differ between the images); the automatic off '
+                'step runs a failed allocation',
+     'fix_spec': 'trigger: a type mask >= 6 is not counted (no write past g_nSensors)'},
+]
