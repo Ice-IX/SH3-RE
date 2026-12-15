@@ -2615,3 +2615,45 @@ acase('SaveScreenshot', 'sh3exe', 0x004016f0, '?SaveScreenshot@@YAXPBD@Z', 'void
                   _fwrites(o) == [[1, 14], [1, 40], [3, 6]])]), _ss_off),
       'trigger: no screenshot without memory; the BMP rows are padded to 4 bytes', module=MOD,
       follow=[(None, '?StabWriteBmpRows@@YAXPAU_iobuf@@PBXHH@Z')])
+
+
+# --------------------------------------------------------------------------- A2-EXE-19: the hover zoom queries the camera only when needed
+def _pick(hovered=0):
+    """CUnitPicker::Pick(no camera, 10, 20, false) on obj(0) (m_hovered +4); g_pGame obj(0x20) with the camera
+    manager +0xe4 obj(0x22) (vtable obj(0x23): Query slot 3)."""
+    ov = {obj(0): P(0) + P(hovered) + P(0) * 4, obj(0x20) + 0xe4: P(obj(0x22)), obj(0x22): P(obj(0x23)),
+          obj(3) + 0x68: b'\x01'}     # (obj(3): selectable)
+    ov.update(fake_vtable(obj(0x23), 8))
+    return regs(ecx=obj(0)), [0, 10, 20, 0] + [0] * 8, ov, {'?FindOrderCtl@@YAPAUsController@@PAUsObject@@IPAPAU2@@Z': 0}, \
+        [G_PGAME + (P(obj(0x20)),)]
+
+
+ZOOMCAM = 's_stabZoomCam (UnitPicker.cpp)'
+
+
+def _pick_zoomcam(pair):
+    """s_stabZoomCam: the static our Pick reads at 0x57be00 (no map name)."""
+    for k in range(4):
+        pair.new.by_name[ZOOMCAM + str(k)] = 0x0057be00 + k
+
+
+def _queries(r):
+    return [c['args'][0] for c in calls_to(r, slot(obj(0x23), 3))]
+
+
+def _pick_on(pair, f):
+    out = []
+    for h in (0,):
+        ro, rn = run2(pair, f, _pick(h), switches=['FixCrewHoverZoom'])
+        out.append(('FixCrewHoverZoom on, no zoom-in pending (hovered %#x): only the hover query 0xce48e007, the '
+                    'camera (0xce48e009) is not asked (1.4b: %s)' % (h, _queries(ro)),
+                    returned(rn) and _queries(rn) == [0xce48e007] == _queries(ro)))
+    return out
+
+
+acase('CUnitPicker::Pick', 'sh3exe', 0x004a2ec0, '?Pick@CUnitPicker@@QAEPAVFocusable3DObj@@PAUsCamera@@HH_N@Z', 'ptr',
+      'A2-EXE-19', lambda pair: (name_func(pair, 0x004a2b60, '?FindOrderCtl@@YAPAUsController@@PAUsObject@@IPAPAU2@@Z'),
+                                 _pick_zoomcam(pair), [_pick(), _pick(obj(3))])[-1], _pick_on,
+      'trigger: with no zoom-out pending the camera object is not queried each frame', module=MOD,
+      switches=['FixCrewHoverZoom'], pops={obj(0x23) + 0x800 + 16 * 3: 12}, own_statics=[ZOOMCAM + str(k) for k in range(4)],
+      own_reads=[(0x0057be00, 0x0057be04)])     # (s_stabZoomCam: a pending zoom-out, ours only)
