@@ -1214,3 +1214,47 @@ acase('CPageNavalAcademy::FillCourseNames', 'sh3exe', 0x00466f00, '?FillCourseNa
            lambda: _quiet_getstr(None)),
       'trigger: the course strings are bounded to their 50-byte rows, a missing one empty', module=MOD,
       follow=[(None, STABCOPY)])
+
+
+# --------------------------------------------------------------------------- A3-SIDE-01: the host leaving (MP-101's deferred disconnect)
+CLI = obj(0) + 0xc
+
+
+def _pleft(master, leaver=7):
+    """CClient::OnReceive_PlayerLeft(leaver) on the interface at CLI = obj(0) + 0xc (the CClient obj(0): vtable obj(1),
+    Disconnect slot 3): no barrier set (CLI + 0x1c + 0x2c * b), two players (CLI + 0xa4 + 0x20 * i: id word +0, m_bMaster
+    +0x1c): 1 (this client) and 7 (the host when master), their count CLI + 0x1a4; m_bConnected CLI + 0x36c = 1,
+    m_nReason left as it is."""
+    ov = {obj(0): P(obj(1)), CLI + 0x1c: b'\0', CLI + 0x1c + 0x2c: b'\0', CLI + 0x1c + 0x58: b'\0',
+          CLI + 0xa4: struct.pack('<H', 1) + bytes(30) + struct.pack('<H', 7) + bytes(26) + P(master),
+          CLI + 0x1a4: P(2), CLI + 0x36c: b'\x01'}
+    ov.update(fake_vtable(obj(1), 6))
+    return regs(ecx=CLI), [leaver] + [0] * 11, ov
+
+
+acase('CClient::OnReceive_PlayerLeft', 'multiplayer', 0x10001920, '?OnReceive_PlayerLeft@CClient@@UAEXG@Z', 'void',
+      'A3-SIDE-01', lambda: [_pleft(0), _pleft(0, 3), _pleft(0, 1)],
+      trig([('the host leaves: m_bConnected false for Action\'s disconnect with reason 5, nothing else (no Disconnect '
+             'from inside the library callback, the reason not parked)', _pleft(1),
+             lambda r, o: returned(r) and written(r, CLI + 0x36c, 1) == b'\0' and not calls_to(r, slot(obj(1), 3)) and
+             calls_to(o, slot(obj(1), 3)) and set(r['writes']) - {CLI + 0x36c} <= set(o['writes']))]),
+      # (its other writes, the player array, are 1.4b's: the reason is not among them)
+      'trigger: the host leaving only marks the client disconnected (Action ends the session)', module=MOD)
+
+
+def _cact(connected, reason):
+    """CClient::Action on the CClient obj(0) (vtable obj(1): Disconnect slot 3): m_pClient +0xac = obj(2) (vtable obj(3):
+    Process slot 2), m_bConnected +0x378, m_nReason +0x380."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0xac: P(obj(2)), obj(2): P(obj(3)), obj(0) + 0x378: bytes([connected]),
+          obj(0) + 0x380: P(reason)}
+    ov.update(fake_vtable(obj(1), 6))
+    ov.update(fake_vtable(obj(3), 4))
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov
+
+
+acase('CClient::Action', 'multiplayer', 0x10002d30, '?Action@CClient@@UAEHM@Z', 'int', 'A3-SIDE-01',
+      lambda: [_cact(0, 666), _cact(0, 3)],
+      trig([('after the host left (m_bConnected false, the reason untouched 666): reason 5 ("Server closed", as 1.4b '
+             'after its Disconnect) and the disconnect', _cact(0, 666),
+             lambda r, o: returned(r) and wint(r, obj(0) + 0x380) == 5 and len(calls_to(r, slot(obj(1), 3))) == 1)]),
+      'trigger: Action ends the session with reason 5 once OnReceive_PlayerLeft has marked it disconnected', module=MOD)
