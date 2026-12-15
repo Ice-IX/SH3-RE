@@ -1474,7 +1474,7 @@ def fake_sobject(pair, at, vt):
 
 # a scalar deleting destructor that unlinks an sAutoList node (*pprev = next, next->pprev = pprev): ret 4
 UNLINK_DTOR = bytes.fromhex('8b41088b5104891085d27403894208c20400')
-FINDBYID = '?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+FINDBYID_K = '?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'     # (Kernel's own; FINDBYID is the import)
 
 
 def createclones_off(pair):
@@ -1512,7 +1512,7 @@ def createclones_off(pair):
 
 CASES += [
     D('Kernel!cEngAnswer::CreateClones', 'kernel', 0x100093d0, '?CreateClones@cEngAnswer@@QAEXPAUsObject@@@Z',
-      off=createclones_off, follow=[(0x100187b0, '?Message@sStdIDFinder@@UAEHHII@Z'), (0x10018850, FINDBYID),
+      off=createclones_off, follow=[(0x100187b0, '?Message@sStdIDFinder@@UAEHHII@Z'), (0x10018850, FINDBYID_K),
                                     (0x10018330, '?Sweep@sAutoList@@QAEPAU1@PAUsVirtual@@I@Z'),
                                     (0x1000a320, '?Rotate@Transform3D@@QAEXIMH@Z'),     # (ours inlines Rotate,
                                     (0x1000a2a0, '?Init@Transform3D@@QAEX_N0@Z')]),     # 1.4b's Rotate Init)
