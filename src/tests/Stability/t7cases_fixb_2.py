@@ -2934,3 +2934,65 @@ acase2('CPageBarracks::ShowCategoryInfo', 'sh3exe', 0x0042e800, SCI_SYM, 'void',
        'trigger: a boat configuration without an ammo entry', pops={obj(2) + 0x800 + 16 * 14: 20},
        partial='site 3 (ResetCrewState\'s touched[11]): in 1.4b\'s frame the byte past touched[11] (esp+0x23) is '
                'padding before cats[], so the overflow has no effect a test could see')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTransfer::FillFlotillas (SH3B-20)
+FFL_SYM = '?FillFlotillas@CPageTransfer@@QAEXXZ'
+FFL_ADDMIN = 'imp:simdata.dll!?AddMinutesToDateAndTime@@YAXJJJPAJ0@Z'
+FFL_DATE = 19400615
+GI = obj(0x30)          # (_game's CGameInfo)
+
+
+def _ffl(nb, active=None):
+    """the transfer page obj(0) (every dword of its first 8 KB -> obj(6), a blank menu item: m_ids +0x108 is filled
+    by the function); the career (g_pGame's CGameInfo): m_flotList +0x1fe9dc = 0x386.., m_flotillaIdx +0x1d9e3c 0,
+    m_nbFlotilla +0x236350 = nb, flotilla i (0x7800 each): id +0x236358 = 0x386 + i, one base 1939-01 .. 1945-05
+    (active at the date 1940-06-15) when i < active."""
+    active = nb if active is None else active
+    f = {0x1fe9dc: b''.join(P(0x386 + k) for k in range(10)), 0x1d9e3c: P(0), 0x236350: P(nb)}
+    for i in range(nb):
+        o = i * 0x7800
+        f[0x236358 + o] = P(0x386 + i)
+        f[0x2377f4 + o] = P(1939 if i < active else 1946)
+        f[0x237828 + o] = P(1)
+        f[0x237878 + o] = P(1)
+        f[0x2378f4 + o] = P(1945)
+        f[0x23791c + o] = P(5)
+    from t7cases_fixb import _game
+    ov, data = _game(f)
+    ov.update({obj(0): P(obj(6)) * 0x800, obj(6): bytes(0x400), obj(5): b'x\0'})
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, data
+
+
+def _ffl_intr(on):
+    """AddMinutesToDateAndTime writes FFL_DATE; MenuStr answers obj(5), silent (ours asks twice: SH3B-52)."""
+    import emucheck
+    for k, code in ((FFL_ADDMIN, b'\x8b\x44\x24\x10\xc7\x00' + P(FFL_DATE) + b'\xc3'),
+                    (GETSTR_KEY, b'\xb8' + P(obj(5)) + b'\xc2\x04\x00')):
+        if on:
+            emucheck.INTRINSICS[k] = code
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+    (emucheck.SILENT.add if on else emucheck.SILENT.discard)(GETSTR_KEY)
+
+
+def _ffl_normal(pair):
+    name_func(pair, 0x004d6700, FFL_ADDMIN[4 + len('simdata.dll!'):])
+    _ffl_intr(True)
+    return [_ffl(3), _ffl(8), _ffl(5, 2)]
+
+
+def _ffl_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _ffl(10))
+    finally:
+        _ffl_intr(False)
+    return [('10 flotillas active at the date (m_ids holds 8): ids 0..7 listed, nothing written past m_ids (1.4b '
+             'writes m_ids[8], m_ids[9] over the next fields: %r)' % (written(ro, obj(0) + 0x128, 8),),
+             returned(r) and written(r, obj(0) + 0x108, 32) == b''.join(P(0x386 + k) for k in range(8)) and
+             written(r, obj(0) + 0x128, 8) in (None, P(obj(6)) * 2) and
+             written(ro, obj(0) + 0x128, 8) == P(0x38e) + P(0x38f))]
+
+
+acase2('CPageTransfer::FillFlotillas', 'sh3exe', 0x00466080, FFL_SYM, 'void', 'SH3B-20', _ffl_normal, _ffl_trigger,
+       'trigger: more than 8 active flotillas')
