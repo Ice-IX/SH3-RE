@@ -1511,3 +1511,33 @@ def _run_trigger(pair, f):
 
 acase2('CMisUnitsConfig::RegisterUsedNames', 'sh3exe', 0x004b95f0, RUN_SYM, 'void', 'MIS-05', _run_normal,
        _run_trigger, 'trigger: a unit class without a platform is skipped')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CSubTargeting::CycleTarget (MIS-63)
+CT_SYM = '?CycleTarget@CSubTargeting@@QAEPAXPAX_N@Z'
+
+
+def _ct(current, own=True, nxt=True, kind=1, flags=0):
+    """g_pOwnContact = obj(2) or 0, g_pContactList = obj(3); a contact's sub object +0xf8 -> obj(4)/obj(5)
+    (m_selTarget +0x2c -> obj(6)/obj(7), its object +0x28 = 0x5000/0x6000); GetContact answers obj(3) (kind
+    +0x11c, flags +0x100, m_bRemoved +0x110 0) or 0."""
+    ov = {obj(2) + 0xf8: P(obj(4)), obj(4) + 0x2c: P(obj(6)), obj(6) + 0x28: P(0x5000),
+          obj(3) + 4: P(0), obj(3) + 0xf8: P(obj(5)), obj(3) + 0x100: P(flags), obj(3) + 0x110: b'\0',
+          obj(3) + 0x11c: P(kind), obj(5) + 0x2c: P(obj(7)), obj(7) + 0x28: P(0x6000)}
+    return (regs(ecx=obj(0)), [current, 0] + [0] * 10, ov,
+            {'?GetContact@CSubTargeting@@QAEPAUsUnitContact@@HPAU2@@Z': obj(3) if nxt else 0},
+            [(0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A', P(obj(2) if own else 0)),
+             (0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(3)))])
+
+
+def _ct_normal(pair):
+    name_callees(pair, 0x004b4430, CT_SYM)
+    return [_ct(0), _ct(0x5000), _ct(0x6000), _ct(0x7000), _ct(0x5000, kind=2, flags=4), _ct(0x5000, False)]
+
+
+acase2('CSubTargeting::CycleTarget', 'sh3exe', 0x004b4430, CT_SYM, 'ptr', 'MIS-63', _ct_normal,
+       trig([('no current object and no own-boat contact: returns 0 (1.4b reads through NULL)', _ct(0, False),
+              lambda r, o: returned(r) and r['regs']['eax'] == 0 and not low_reads(r)),
+             ('a current object and no next contact in 100 tries: returns 0 (1.4b reads through NULL)',
+              _ct(0x5000, nxt=False), lambda r, o: returned(r) and r['regs']['eax'] == 0 and not low_reads(r))]),
+       'trigger: the camera cycle with no contact to go to returns 0')
