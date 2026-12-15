@@ -1407,6 +1407,19 @@ CASES += [
 ]
 
 
+def _dropping(names, trig):
+    """trig, then the intrinsics `names` its case set are taken out again (the trigger runs last: the other cases of
+    the run meet the plain stubs)."""
+    def run(pair, f):
+        import emucheck
+        try:
+            return trig(pair, f)
+        finally:
+            for n in names:
+                emucheck.INTRINSICS.pop(n, None)
+    return run
+
+
 # =========================================================================== sh3.exe: CGameInfo::UpdateRenownInPatrol (SIM-213)
 # this obj(0) (CGameInfo: m_patrols[0] +0x1D9944 = the patrol obj(40) (SPatrol: m_sunkShips[100] +0x4600, 0x40 each:
 # name 0x1E, class 0x1E, tonnage), m_curPatrol / m_curCareer 0, m_sideRenown[3] +0x1D9D04, m_side +0x1FEAB8 0); sim
@@ -1471,7 +1484,7 @@ def _renown_trigger(pair, f):
 CASES += [
     {'name': 'CGameInfo::UpdateRenownInPatrol (SIM-213)', 'image': 'sh3exe', 'ova': 0x004e25f0,
      'sym': '?UpdateRenownInPatrol@CGameInfo@@QAEXPAVCGameSim@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['SIM-213'],
-     'entry': 'SIM-213', 'off': lambda: [_renown(u) for u in RN_NORMAL], 'trigger': _renown_trigger,
+     'entry': 'SIM-213', 'off': lambda: [_renown(u) for u in RN_NORMAL], 'trigger': _dropping(['imp:msvcr71.dll!strcpy'], _renown_trigger),
      'fix_spec': 'trigger: a side outside 0..2 gives no renown factor; names cut to their field; at most 100 sunk ships'},
 ]
 
@@ -1524,7 +1537,8 @@ CASES += [
      'ret': 'void', 'switches': [], 'fixes': ['SIM-228'], 'entry': 'SIM-228',
      'pops': {ACT_VT + 0x800 + 16 * i: 0 if i in (5, 11) else 4 for i in range(24)}, 'follow': [(None, '?StateDumpScene@@YAXPAXM@Z')],
      'own_zero_reads': True,      # (StateDumpScene, ours only: its switch s_on reads 0)
-     'off': lambda: [_action(), _action(sib=False)], 'trigger': _action_trigger,
+     'off': lambda: [_action(), _action(sib=False)],
+     'trigger': _dropping(['__allmul', 'imp:Utils.dll!?GetTimeCompr@@YAMW4E_TimeCompr@@@Z'], _action_trigger),
      'fix_spec': 'trigger: no LastAction node: the sub steps update no siblings'},
 ]
 
@@ -1574,7 +1588,7 @@ CASES += [
      'sym': '?Answer@CSceneLoader@@UAEHHHH@Z', 'ret': 'int', 'switches': [], 'fixes': ['SIM-216'], 'entry': 'SIM-216',
      'off': lambda: [_scene_answer(4, 0, 0, obj(5)), _scene_answer(4, 0, obj(6), obj(5)), _scene_answer(4, 2, m2255=1, light=1),
                      _scene_answer(4, 2, 0, obj(5), m2255=1)],
-     'trigger': _scene_answer_trigger,
+     'trigger': _dropping(['imp:kernel.dll!?Answer@cEngAnswer@@UAEHHHH@Z'], _scene_answer_trigger),
      'partial': 'the conflict logs with a found ID have no equality check (ours asks FindBypID once more for the NULL test)',
      'fix_spec': 'trigger: no loaded object / an ID not found again: logged with "?" instead of a NULL read'},
 ]
@@ -1890,7 +1904,7 @@ def _horizon_trigger(pair, f):
 CASES += [
     {'name': 'CWaterObject::ComputeHorizon (SIM-222)', 'image': 'sh3exe', 'ova': 0x00502930,
      'sym': '?ComputeHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['SIM-222'],
-     'entry': 'SIM-222', 'off': lambda: [_horizon(c) for c in HZ_NORMAL], 'trigger': _horizon_trigger,
+     'entry': 'SIM-222', 'off': lambda: [_horizon(c) for c in HZ_NORMAL], 'trigger': _dropping([slot(WAT_VT, 17)], _horizon_trigger),
      'fix_spec': 'trigger: more than 16 crossing triangles: m_horizon[32] holds the first 16 pairs'},
 ]
 
