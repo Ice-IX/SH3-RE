@@ -924,3 +924,130 @@ CASES += [
      'off': lambda: [_fmser(0x10), _fmser(0x400), _fmser(0)], 'trigger': _fmser_trigger,
      'fix_spec': 'trigger: a chunk longer than buf or than the rest of the packet is neither read nor written'},
 ]
+
+
+# =========================================================================== MessageNet: CMessenger::Send / Update
+MSG, MSGVT, OWNR, OWNRVT, IDM, IDMVT, TRN, TRNVT = obj(1), obj(2), obj(3), obj(4), obj(5), obj(6), obj(7), obj(8)
+
+
+def _send(dest, nmach=2, local=0, owner=True, bcast=False):
+    """CMessenger::Send(msg): m_streams +0x28 (obj(9): 2 * nmach CNetStream pointers, each stream obj(10) + i *
+    0x100, a 0x80-byte buffer), m_numMachines +0x2C, m_idManager +0x30 (vtable IDMVT: slot 16 GetLocalMachine
+    answers local), m_transport (+0x24, vtable TRNVT).  The message MSG (vtable MSGVT): slot 3 GetOwner answers
+    OWNR, 4 CheckFlags 0 (not broadcast, unreliable, no 0x800), 13 Get_To answers a SIDNet at obj(11) with machine
+    dest, 15 Get_ToMacID dest."""
+    this = obj(0)
+    ov = {this: bytes(0x24) + P(TRN) + P(obj(9)) + bytes([nmach, 0, 0, 0]) + P(IDM) + bytes(0x40),
+          MSG: P(MSGVT), OWNR: P(OWNRVT), IDM: P(IDMVT), TRN: P(TRNVT), obj(11): b'\x07\x00' + bytes([dest, 0]),
+          obj(9): b''.join(P(obj(10) + i * 0x100) for i in range(2 * nmach))}
+    for i in range(2 * nmach):
+        ov[obj(10) + i * 0x100] = P(0) + P(obj(12) + i * 0x80) + P(0x80) + bytes(0x18)
+    for vt in (MSGVT, OWNRVT, IDMVT, TRNVT):
+        ov.update(fake_vtable(vt, 40))
+    rets = {slot(MSGVT, 3): OWNR if owner else 0, slot(MSGVT, 4): 3 if bcast else 0, slot(MSGVT, 13): obj(11),
+            slot(MSGVT, 15): dest, slot(IDMVT, 16): local, slot(OWNRVT, 1): 0x1f6, '?MsgLogOpen@MsgNet@@YAHXZ': 0}
+    return regs(ecx=this), args(MSG), ov, rets
+
+
+def _send_on(pair, f):
+    out = []
+    for dest, local, k, what in ((1, 0, 3, 'machine 1'), (0xff, 1, 3, 'the local machine (1)')):
+        rg, a, ov, rets = _send(dest, 2, local)
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        out.append(('a message to %s of 2: serialised into its unreliable stream m_streams[%d] (Begin sets its '
+                    'nesting), the path 1.4b takes' % (what, k),
+                    returned(rn) and written(rn, obj(10) + k * 0x100 + 0x14, 1) is not None))
+    return out
+
+
+def _send_trigger(pair, f):
+    rg, a, ov, rets = _send(5)
+    return with_rets(rets, lambda: a_trigger([
+        ('a message to machine 5 in a 2-machine session: dropped before a stream is chosen (1.4b takes '
+         'm_streams[7], past the 4 streams, and writes the message into what it points at)', rg, a, ov,
+         lambda rn, ro: returned(rn) and no_writes(rn, obj(10), obj(13)) and not _called(rn, 'indirect:0x%04x' % (TRNVT >> 16)))])(pair, f))
+
+
+CASES += [
+    {'name': 'CMessenger::Send', 'image': 'messagenet', 'ova': 0x10003770, 'sym': '?Send@CMessenger@MsgNet@@IAEXPAVIMessage@2@@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['MP-17'], 'entry': 'MP-17',
+     'pops': {MSGVT + 0x800 + 16 * 4: 4, MSGVT + 0x800 + 16 * 13: 4, MSGVT + 0x800 + 16 * 14: 4,
+              MSGVT + 0x800 + 16 * 6: 4, MSGVT + 0x800 + 16 * 2: 4},
+     'off': lambda: [_send(1, owner=False), _send(5, bcast=True)], 'on': _send_on, 'trigger': _send_trigger,
+     'partial': 'normal inputs only those that return before the destination test (no owner; a broadcast to an '
+                'unknown machine): past it Send serialises through the stream helpers, the message\'s Serialize '
+                'and the transport, where ours also calls its [Debug] MessageLog test (MsgLogOpen) and counts A2-MP-09\'s sent '
+                'messages: differences that are not MP-17\'s; so the path itself is the on check',
+     'fix_spec': 'trigger: a destination machine without a stream drops the message'},
+]
+
+
+def _update(in_update, nq=3):
+    """CMessenger::Update(): m_queue +0x10 (a std::list: head node +0x14 obj(9), size +0x18: nq), m_maxQueue +0x1C,
+    m_idManager +0x30 (IDM), m_transport +0x34 (TRN: slot 0 GetTime 0.0, GetChunk a stub that leaves buf NULL),
+    m_bStabInUpdate +0x50 (ours only, A2-MP-11; 1.4b's object ends at +0x50).  The normal inputs keep the queue
+    empty (nq 0: the head node points at itself)."""
+    this = obj(0)
+    ov = {this: bytes(0x10) + P(0) + P(obj(9)) + P(nq) + P(10000) + bytes(0x10) + P(IDM) + P(TRN) + bytes(0x18) +
+          bytes([1 if in_update else 0, 0, 0, 0]),
+          obj(9): P(obj(9)) + P(obj(9)) + P(0), IDM: P(IDMVT), TRN: P(TRNVT)}
+    for vt in (IDMVT, TRNVT):
+        ov.update(fake_vtable(vt, 40))
+    rets = {slot(TRNVT, 0): 0, slot(IDMVT, 7): 0, '?MsgLogOpen@MsgNet@@YAHXZ': 0}
+    return regs(ecx=this), args(), ov, rets
+
+
+UPD_OWN = [(obj(0) + 0x50, obj(0) + 0x54)]     # (A2-MP-11's member: set and cleared again by ours) + _update_setup's
+
+
+def _msglog_calls(on):
+    """Our [Debug] MessageLog test (MsgLogOn: its static, MsgLogOpen) is not 1.4b's and not a fix: while
+    Update's checks run, MsgLogOpen is not compared (like the Stab helpers); cleared after the trigger."""
+    import re
+    import emucheck
+    if on:
+        _msglog_calls.saved = emucheck.STAB_CALLS
+        emucheck.STAB_CALLS = re.compile(emucheck.STAB_CALLS.pattern + '|MsgLogOpen@MsgNet')
+    else:
+        emucheck.STAB_CALLS = getattr(_msglog_calls, 'saved', emucheck.STAB_CALLS)
+
+
+def _update_setup(pair):
+    """Reads by ours only: MsgLogOn's static (the [imm32] read before the call of MsgLogOpen) and MP-13's save
+    window (StabInSaveWindow inline: g_defMessenger +0x110)."""
+    import capstone
+    _msglog_calls(True)
+    if len(UPD_OWN) > 1:
+        return
+    va = pair.new.by_name['?Update@CMessenger@MsgNet@@UAEHXZ']
+    open_va = pair.new.by_name['?MsgLogOpen@MsgNet@@YAHXZ']
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    last = None
+    for i in md.disasm(pair.new.image_bytes[va - pair.new.lo:va - pair.new.lo + 0x100], va):
+        for op in i.operands:
+            if op.type == capstone.x86.X86_OP_MEM and op.mem.base == 0 and op.mem.index == 0:
+                last = op.mem.disp & 0xffffffff
+        if i.mnemonic == 'call' and i.op_str == hex(open_va):
+            UPD_OWN.append((last, last + 4))
+            break
+    g = pair.new.by_name['?g_defMessenger@MsgNet@@3UCDefaultMessenger@1@A'] + 0x110
+    UPD_OWN.append((g, g + 4))
+
+
+def _update_trigger(pair, f):
+    rg, a, ov, rets = _update(True, 3)
+    _msglog_calls(False)
+    return with_rets(rets, lambda: a_trigger([
+        ('Update entered again from inside Update (m_bStabInUpdate set): answers the queue size (3), reads no '
+         'network chunk, walks no queue (1.4b runs a second Update over the same queue and streams)', rg, a, ov,
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 3 and not rn['calls'])])(pair, f))
+
+
+CASES += [
+    {'name': 'CMessenger::Update', 'image': 'messagenet', 'ova': 0x100045a0, 'sym': '?Update@CMessenger@MsgNet@@UAEHXZ',
+     'ret': 'int', 'switches': [], 'fixes': ['MP-19', 'A2-MP-11'], 'entry': 'MP-19',
+     'own_reads': UPD_OWN, 'pops': {TRNVT + 0x800 + 16 * 2: 12},
+     'off': lambda pair: _update_setup(pair) or [_update(False, 0)], 'trigger': _update_trigger,
+     'fix_spec': 'trigger: a nested Update returns the queue size at once'},
+]
