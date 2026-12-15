@@ -54,7 +54,7 @@ PROGRAMS = {
                        '__imp_?GetDefaultIDManager@MsgNet@@YAPAVIIDManager@1@XZ': '_stub_pGetDefaultIDManager',
                    }), ['Multiplayer', 'MessageNet']),
     'fmt_crew': (['game\\gameinfo.cpp', 'FileManager\\IniFile.cpp', 'FileManager\\CfgCrypt.cpp'],
-                 'test_fmt_crew.cpp', dict(ENG), ['game', 'MessageNet', 'menubase', '..\\..\\lib\\include']),
+                 'test_fmt_crew.cpp', dict(ENG, **{'__imp_?GetUserPath@@YAPADXZ': '_fmt_pGetUserPath'}), ['game', 'MessageNet', 'menubase', '..\\..\\lib\\include']),
     'fmt_msgstream': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
                        'MessageNet\\DefaultIDManager.cpp', 'SH3Sim\\SimMessages.cpp', 'SH3Sim\\SimNetEx.cpp'],
                       'test_fmt_msgstream.cpp', dict(ENG), ['SH3Sim', 'Sim', 'MessageNet', 'Utils']),
