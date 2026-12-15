@@ -122,7 +122,8 @@ GD-06	open		camera/CameraBehavior/ReportCamera.cpp:99 NULL EscapeEventName not s
 GD-07	open		camera/CameraBehavior/FollowPathMonitor.cpp:22,34,104 + FollowPathMonitor.h m_FPRef: Message stores the sender's CFollowPath in an sAutoPointer; Freeze / GoNow
 GD-09	open		camera/CameraBehavior/ShocksCollision.cpp / .h: lifetime through the engine's sAutoPointer (Kernel Runtime.cpp:459-482). A target's ~sRefTarget clears the point
 GD-10	open		camera/CameraBehavior/Spherical.cpp:84 guard is `!obj->parent` (no NULL->geometry read; a parent without geometry still runs, as today)
-GD-11	open		camera/CameraBehavior/AxisRotation.cpp:185,276 Axe clamped to 0..2 (m_nAxe is unsigned: `> 2`) in Action and Reset
+GD-11	differential	src/tests/Stability/t7cases.py CAxisRotation::Reset	Enabled=0 = the emulated 1.4b
+GD-11	test	src/tests/Stability/t7cases.py CAxisRotation::Reset	trigger: Axe 7 gives the angle of axis 0
 GD-14	open		camera/CameraBehavior/Optical.cpp:159 E01F: a zoom <= 0 / NaN becomes 1.0 (no [Min,Max] clamp and no m_bActive test: both could change stock views)
 GD-15	open		camera/CameraBehavior/CommandForward.cpp:73 recursion depth limit 8 (function-local static in the STAB build only; DLL)
 GD-16	open		partly fixed; camera/CameraBehavior/FreeMove.cpp:98 reference object without geometry: height term 0 (m_pRef lifetime part SKIPPED: needs a new member)
@@ -633,7 +634,8 @@ GC-06	test	src/tests/Stability/t7cases.py SunHorizontal	category B (FixSunDeclin
 GC-16	reason	src/silenthunter_root/silenthunter3/src/EnvSim/SEnvMgr.cpp	category B (FixEnvDateAfterLoad): live engine objects: SEnvMgr::Animate (EnvSim/SEnvMgr.cpp:2721, 4864 bytes); the site uses no global. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
 GD-08	differential	src/tests/Stability/t7cases.py CMechShocksPendulum::Action	category B (FixInteriorSwayInit): off (Enabled=0) = the emulated 1.4b CMechShocksPendulum::Action on inputs that reach the switch (run_t7.py, VC7.1 build); the first-Init path (m_bInit 0: FindCtl, the collision manager) not emulated
 GD-08	test	src/tests/Stability/t7cases.py CMechShocksPendulum::Action	category B (FixInteriorSwayInit): on: while the conversion is pending and the controller lives, Init is retried each frame (GD-08)
-GD-12	open		category B: switches.tsv FixAxisRotationReset
+GD-12	differential	src/tests/Stability/t7cases.py CAxisRotation::Reset	category B (FixAxisRotationReset): off (Enabled=0) = the emulated 1.4b CAxisRotation::Reset on inputs that reach the switch (run_t7.py, VC7.1 build)
+GD-12	test	src/tests/Stability/t7cases.py CAxisRotation::Reset	category B (FixAxisRotationReset): on: before the first Action (m_bInit 0) Reset does not place the object on the orbit (GD-12)
 GD-13	open		category B: switches.tsv ClampCameraZoom
 GE-07	reason	src/silenthunter_root/silenthunter3/src/SH3Sound/SdShipCtl.cpp	category B (FixSinkingShipHydrophone): live engine objects: SdShipCtl::Action (SH3Sound/SdShipCtl.cpp:159, 1568 bytes); the site uses m_pSound, m_pHydro, m_pHydroProp. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
 GE-08	reason	src/silenthunter_root/silenthunter3/src/SH3Sound/SdDetect.cpp	category B (FixSonarPingRanking): live engine objects: SdDetect::Action (SH3Sound/SdDetect.cpp:96, 800 bytes); the site uses m_pPlatform, m_pSonar, m_pArmament, m_pTarget, m_pGame, m_player. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers

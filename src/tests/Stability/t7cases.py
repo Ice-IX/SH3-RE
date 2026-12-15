@@ -1273,6 +1273,45 @@ CASES_A = [
 ]
 
 
+# --------------------------------------------------------------------------- CameraBehavior.dll: CAxisRotation
+def _axrot(init, radius, axe=1):
+    """CAxisRotation::Reset: target +0x2C (local at +0x38, local.t +0x5C), m_fRadius +0x4C, m_nAxe +0x58, m_Tr.t
+    +0xA4, m_fAngle +0xB4, m_bInit +0xC4."""
+    this, o = obj(0), obj(1)
+    ov = {this + 0x2c: P(o), this + 0x4c: fbytes(radius), this + 0x58: P(axe), this + 0xa4: fbytes(10.0, 20.0, 30.0),
+          this + 0xc4: bytes([init]), o + 0x5c: fbytes(1.0, 2.0, 3.0)}
+    return this, ov
+
+
+AXROT_SETS = [(1, 5.0), (0, 5.0), (0, 0.0), (1, 0.0)]
+
+
+def axrot_off():
+    return [(regs(ecx=_axrot(*s)[0]), [0] * 12, _axrot(*s)[1]) for s in AXROT_SETS]
+
+
+def axrot_trigger(pair, f):
+    """GD-11 (A): Axe 7 (Reset runs before Action clamps it): our angle is v[0], as for Axe 0."""
+    this, ov = _axrot(0, 0.0, 7)
+    r7 = pair.run_new(f, regs(ecx=this), [0] * 12, ov, (), True)
+    this, ov0 = _axrot(0, 0.0, 0)
+    r0 = pair.run_new(f, regs(ecx=this), [0] * 12, ov0, (), True)
+    return [('Axe 7: the angle of axis 0, no read past the three angles',
+             returned(r7) and written(r7, obj(0) + 0xb4) is not None and written(r7, obj(0) + 0xb4) == written(r0, obj(0) + 0xb4))]
+
+
+def axrot_on(pair, f):
+    out = []
+    for init, radius in AXROT_SETS:
+        this, ov = _axrot(init, radius)
+        r = pair.run_new(f, regs(ecx=this), [0] * 12, ov, ['FixAxisRotationReset'], True)
+        placed = written(r, obj(1) + 0x5c, 4) is not None
+        want = radius != 0.0 and bool(init)
+        out.append(('Init %d, radius %g: %s' % (init, radius, 'placed on the orbit' if want else 'left in place'),
+                    returned(r) and placed == want))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -1384,6 +1423,11 @@ CASES = [
      'ret': 'void', 'switches': ['FixMessageQueueOverflow'], 'entry': 'SIM-207', 'off': msg_off, 'on': msg_on,
      'follow': [(None, '?RemoveAt@CMsgList@@QAEXH@Z')],
      'spec': 'a 21st message removes the last one; the count stays the node count (20)'},
+    {'name': 'CAxisRotation::Reset', 'image': 'camerabehavior', 'ova': 0x10002050, 'sym': '?Reset@CAxisRotation@@UAEXXZ',
+     'ret': 'void', 'switches': ['FixAxisRotationReset'], 'entry': 'GD-12', 'off': axrot_off, 'on': axrot_on,
+     'own_reads': [(obj(0) + 0xc4, obj(0) + 0xc5)],   # (the switch's test reads m_bInit first)
+     'fixes': ['GD-11'], 'trigger': axrot_trigger, 'fix_spec': 'trigger: Axe 7 gives the angle of axis 0',
+     'spec': 'before the first Action (m_bInit 0) Reset does not place the object on the orbit'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,
