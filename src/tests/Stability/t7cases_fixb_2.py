@@ -1939,3 +1939,34 @@ acase2('CPageUboat::DrawSlots', 'sh3exe', 0x00459cd0, DS_SYM, 'void', 'A3-G1-45'
               written(o, obj(2) + 0x8c, 4) is None)]),
        'trigger: the graph marker of a 5-point button', pops={obj(12) + 0x800 + 16 * 14: 20},
        own_reads=[(obj(0) + 0x8d0, obj(0) + 0x8d4), (obj(0) + 0x8e4, obj(0) + 0x8e8)])     # (the next rows' first point)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::ShowPoolList (A3-G1-19)
+SPL_SYM = '?ShowPoolList@CPageBarracks@@QAEXHHHH@Z'
+
+
+def _spl(recs, n=None, mode=1):
+    """CPageBarracks obj(0): the pool's crew icons +0x95c (obj(1 + i)), specialisation icons +0x9dc (obj(13 + i)),
+    grade badges +0xa0c (obj(25 + i)), m_nPoolScroll[0] +0x1330 = 0; pool 0's records (0xe4 each from +0xc):
+    recs[k] = (grade +0x48, qualification count +0x68, first qualification +0x6c)."""
+    pool = bytearray(0x10 + 0xe4 * 16)
+    for k, (g, nq, q) in enumerate(recs):
+        b = 0xc + 0xe4 * k
+        pool[b + 0x48:b + 0x4c] = P(g)
+        pool[b + 0x68:b + 0x70] = P(nq) + P(q)
+    ov = {obj(0) + 0x95c: b''.join(P(obj(1 + i)) for i in range(12)),
+          obj(0) + 0x9dc: b''.join(P(obj(13 + i)) for i in range(12)),
+          obj(0) + 0xa0c: b''.join(P(obj(25 + i)) for i in range(12)), obj(0) + 0x1330: P(0)}
+    for i in range(37):
+        ov[obj(1 + i) + 0x8c] = P(0x55)
+    return (regs(ecx=obj(0)), [len(recs) if n is None else n, 0, 0, mode] + [0] * 8, ov, {},
+            [POOL_SEL + (P(0),), POOLS + (bytes(pool),)])
+
+
+acase2('CPageBarracks::ShowPoolList', 'sh3exe', 0x004178e0, SPL_SYM, 'void', 'A3-G1-19',
+       lambda: [_spl([(4, 1, 2), (1, 0, 0), (3, 1, 0)]), _spl([(4, 1, 2)] * 12, mode=2), _spl([(0, 0, 0)], mode=0)],
+       trig([('a petty officer (grade 4) without a qualification (frame -1): his specialisation icon hidden '
+              '(1.4b tests the uniform icon\'s frame 1 and shows it with frame -1)', _spl([(4, 0, 0)]),
+              lambda r, o: returned(r) and written(r, obj(13) + 0x8c, 4) == P(0) and
+              written(r, obj(13) + 0x100, 4) == P(M) and written(o, obj(13) + 0x8c, 4) == P(1))]),
+       'trigger: the specialisation icon of a man without a qualification')
