@@ -2406,3 +2406,40 @@ acase2('CSimSubTorpedoNet::OnNetMessage', 'sh3sim', 0x1002b8f0, STN_SYM, 'int',
               r['regs']['eax'] == 1 and not calls_to(r, 'ChangeParent') and not low_reads(r))]),
        'trigger: a peer\'s tube index outside the tubes is ignored', pops={obj(2) + 0x800 + 16 * 1: 0},
        own_reads=[(obj(3) + 0xb0, obj(3) + 0xb4)])     # (the fix's bound: m_nTubes)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCredits::LoadCredits (SH3A-26)
+LCR_SYM = '?LoadCredits@CPageCredits@@QAEXXZ'
+GET_LANG = 'imp:utils.dll!?GetLanguage@@YAHH@Z'
+
+
+def _lcr(lang):
+    """the page obj(0); GetLanguage answers lang; the credits file does not open (CStdFile::Open answers 0)."""
+    return (regs(ecx=obj(0)), [0] * 12, {obj(0): bytes(0x200), obj(30): bytes(0x200)},
+            {GET_LANG: lang & M, '?GetLanguage@@YAHH@Z': lang & M, 'imp:filemanager.dll!?Open@CStdFile@@QAE_NPBDIPADH@Z': 0})
+
+
+def _lcr_normal(pair):
+    name_callees(pair, 0x004725d0, LCR_SYM)
+    name_strings(pair, 0x004725d0, LCR_SYM)
+    return [_lcr(0), _lcr(1), _lcr(2)]
+
+
+# sprintf as code that copies its first %s argument to obj(30) (the name buffer is on the stack, out of the trace)
+SPRINTF_COPY = b'\x56\x57\x8b\x74\x24\x14\xbf' + P(obj(30)) + b'\x8a\x06\x88\x07\x46\x47\x84\xc0\x75\xf6\x5f\x5e\xc3'
+
+
+def _lcr_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS[SPRINTF_IMP] = SPRINTF_COPY
+    try:
+        ro, r = run2(pair, f, _lcr(5))
+    finally:
+        emucheck.INTRINSICS.pop(SPRINTF_IMP, None)
+    return [('text language 5 (outside 0..2): the English file name "DATA/Menu/credits" (1.4b formats the '
+             'uninitialised name buffer: %r)' % (written(ro, obj(30), 17),),
+             returned(r) and written(r, obj(30), 17) == b'DATA/Menu/credits')]
+
+
+acase2('CPageCredits::LoadCredits', 'sh3exe', 0x004725d0, LCR_SYM, 'void', 'SH3A-26', _lcr_normal, _lcr_trigger,
+       'trigger: an unknown text language loads the English credits')
