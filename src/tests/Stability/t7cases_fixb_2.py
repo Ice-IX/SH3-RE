@@ -287,3 +287,34 @@ acase2('CPageLayout::CloseCrewMenu', 'sh3exe', 0x0047d020, '?CloseCrewMenu@CPage
        partial='the setter side, ~sUnitContact clearing the prompt pointer when it is freed: our destructor runs the '
                'base sAutoList destructor inline (other vtables and calls than 1.4b), so no off = 1.4b comparison '
                'exists for it; its one line is a store of 0 under an equality test')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMenuProgressBar caption (SH3A-17)
+ENG_ALLOC = 'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _pb_text(text, old=1):
+    """CMenuProgressBar obj(0): m_charText +0xb8 = obj(1) or 0; the text at obj(2) (None: a NULL pointer);
+    EngAlloc answers obj(3)."""
+    ov = {obj(0) + 0xb8: P(obj(1) if old else 0), obj(3): bytes(0x40)}
+    if text is not None:
+        ov[obj(2)] = text + b'\0'
+    return (regs(ecx=obj(0)), [obj(2) if text is not None else 0] + [0] * 11, ov, {ENG_ALLOC: obj(3)})
+
+
+def alloc_size(r):
+    c = calls_to(r, 'EngAlloc')
+    return c[0]['args'][0] if len(c) == 1 else None
+
+
+acase2('CMenuProgressBar::SetText', 'sh3exe', 0x0044a270, '?SetText@CMenuProgressBar@@UAEXPAD@Z', 'void', 'SH3A-17',
+       lambda: [_pb_text(b'Loading'), _pb_text(b'', 0), _pb_text(b'x' * 24)],
+       trig([('a 40-character caption: a 41-byte buffer (1.4b: 25 bytes, strcpy past it)', _pb_text(b'c' * 40),
+              lambda r, o: returned(r) and alloc_size(r) == 41 and alloc_size(o) == 0x19 and
+              written(r, obj(3) + 40, 1) == b'\0'),
+             ('a NULL caption: an empty one, no copy from NULL', _pb_text(None),
+              lambda r, o: returned(r) and alloc_size(r) == 0x19 and written(r, obj(3), 1) == b'\0')]),
+       'trigger: a long caption gets a buffer of its size, a NULL one is empty',
+       partial='the two constructors (0x449fe0, 0x44a1a0: the same sizing; a NULL caption, the copy's m_border): '
+               'they store the class's vtable addresses, which differ between 1.4b and our image, so off = 1.4b '
+               'cannot compare them in the emulator; SetText carries the same size expression')
