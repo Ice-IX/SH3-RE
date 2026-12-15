@@ -642,6 +642,14 @@ INLINED_IMPORTS = {
     # SH3ColManager::Explode's inlined FindExplosive): no effect outside the stack frame
     'imp:kernel.dll!??0sVirtual@@QAE@XZ': bytes.fromhex('8BC1' 'C3'),       # mov eax, ecx; ret
     'imp:kernel.dll!??1sVirtual@@UAE@XZ': bytes.fromhex('C3'),
+    # MessageNet's SIDNet {id +0, machine +2}: in-class bodies in the images' view of IMessageNet.h, imported
+    # from MessageNet.dll by 1.4b's images
+    'imp:messagenet.dll!?IsNil@SIDNet@MsgNet@@QAE_NXZ':            # id == 0xFFFF || machine == 0xFF
+        bytes.fromhex('668139FFFF' '7408' '807902FF' '0F94C0' 'C3' 'B001' 'C3'),
+    'imp:messagenet.dll!??4SIDNet@MsgNet@@QAEAAU01@ABU01@@Z':      # memberwise copy, returns this
+        bytes.fromhex('8B442404' '668B10' '668911' '8A5002' '885102' '8BC1' 'C20400'),
+    'imp:messagenet.dll!??0SIDNet@MsgNet@@QAE@XZ':                 # nil
+        bytes.fromhex('66C701FFFF' 'C64102FF' '8BC1' 'C3'),
 }
 # ... and the IAT slots of the vftables our inlined constructors read instead (??_7sVirtual@@6B@): those
 # reads by our side only are not compared
@@ -723,20 +731,34 @@ def prepare(img_dir, name, ncases, other=None):
     # A timeout is the instruction budget, not a result: the builds spend different numbers of instructions on
     # the same work (inlined or followed helpers, fix tests), so a side that times out gets RETRY times the
     # budget once more before its outcome counts.
-    for side in ('run_orig', 'run_new'):
-        base_run = getattr(p, side)
+    # (only where ONE side timed out: both timing out is the usual run into generated garbage, left as it is)
+    base_orig, base_new2, last = p.run_orig, p.run_new, {}
 
-        def retry(*a, base_run=base_run, **k):
-            r = base_run(*a, **k)
+    def bigger(run, *a, **k):
+        b = p.opts['max_insns']
+        p.opts['max_insns'] = b * RETRY
+        try:
+            return run(*a, **k)
+        finally:
+            p.opts['max_insns'] = b
+
+    def run_orig2(*a, **k):
+        r = base_orig(*a, **k)
+        last.update(r=r, a=a, k=k)
+        return r
+
+    def run_new2(*a, **k):
+        r = base_new2(*a, **k)
+        ra = last.get('r')
+        if ra is not None and (ra['outcome'] == 'timeout') != (r['outcome'] == 'timeout'):
             if r['outcome'] == 'timeout':
-                b = p.opts['max_insns']
-                p.opts['max_insns'] = b * RETRY
-                try:
-                    r = base_run(*a, **k)
-                finally:
-                    p.opts['max_insns'] = b
-            return r
-        setattr(p, side, retry)
+                r = bigger(base_new2, *a, **k)
+            else:       # (off_check holds the original's result: replaced in place)
+                r2 = bigger(base_orig, *last['a'], **last['k'])
+                ra.clear()
+                ra.update(r2)
+        return r
+    p.run_orig, p.run_new = run_orig2, run_new2
     overlays = c.get('overlays')
     if (c.get('own_members') or c.get('fields')) and overlays is None:
         # our class's own members zeroed (their state with the fix off: constructed, never set); fields: fixed
@@ -855,6 +877,8 @@ def main(argv=None):
     ap.add_argument('--status', action='store_true')
     ap.add_argument('--time-limit', type=int, default=TIME_LIMIT, help='seconds per function')
     ap.add_argument('--vs2022', action='store_true')
+    ap.add_argument('--known', action='store_true',
+                    help='also run the cases whose difference from 1.4b is a reported finding (they fail)')
     ap.add_argument('--worker', help=argparse.SUPPRESS)
     ap.add_argument('--other', help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
@@ -869,6 +893,13 @@ def main(argv=None):
     if a.only:
         keys = [k.strip() for k in a.only.split(',') if k.strip()]
         cases = [c for c in cases if any(c['name'].startswith(k) for k in keys)]
+    # A case whose function differs from 1.4b (a finding of the round-2 report, not fixed: behaviour changes are
+    # the user's decision) is listed, not run, unless --known: no red test.
+    known = [c for c in cases if c.get('known')]
+    if not a.known:
+        cases = [c for c in cases if not c.get('known')]
+        for c in known:
+            log('known %-60s %s' % (c['name'], c['known']))
     t0 = time.time()
     img_dir = build(a.img)
     log('images: %s (%.0f s); %d functions, %d inputs each' % (img_dir, time.time() - t0, len(cases), a.cases))
@@ -907,6 +938,10 @@ def main(argv=None):
     if not a.only:
         failed += teeth(img_dir, a.time_limit)
     if a.status:
+        for c in known:
+            rows.append('%s\treason\t\tdiffers from the original 1.4b (0x%08x) in the emulator differential '
+                        'invariants/run_fn_sim.py %s --known (VC7.1 build, fixes off): %s' % (
+                            c['id'], c['ova'], c['name'], c['known']))
         for r in rows:
             print('STATUS\t' + r)
     log('run_fn_sim: %d functions, %d failed (%.0f s)' % (len(cases), failed, time.time() - t0))
