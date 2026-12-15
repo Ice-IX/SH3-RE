@@ -2642,3 +2642,75 @@ CASES += [
                        lambda rn, ro: returned(rn) and _ncalls(rn, MX_SLOT_UPDATE) == 1 and _ncalls(ro, MX_SLOT_UPDATE) == 2)]),
      'fix_spec': 'trigger: a deleted controller'},
 ]
+
+
+# =========================================================================== property: CProperty::Load / CArrayProp / CAllocListProp (COL-70)
+PV = obj(12)        # (the property nodes' vtable: LoadValue [4], GetElemAddr [7] -> obj(20), GetCountAddr [8] -> obj(21))
+PROP_POPS = {PV + 0x800 + 16 * 4: 16, PV + 0x800 + 16 * 7: 12, PV + 0x800 + 16 * 8: 8}
+PROP_RETS = {slot(PV, 7): obj(20), slot(PV, 8): obj(21)}
+
+
+def _rec(name, value):
+    return P(len(name) + 1 + len(value)) + name + b'\0' + value
+
+
+def _pload(data):
+    """CProperty::Load(inst obj(1), base obj(3), data obj(2), size): this obj(0) (vtable PV, m_pszName +0x0C "b")."""
+    ov = {obj(0): P(PV), obj(0) + 0xc: P(obj(5)), obj(5): b'b\0', obj(2): data}
+    ov.update(fake_vtable(PV))
+    return regs(ecx=obj(0)), args(obj(1), obj(3), obj(2), len(data)), ov, dict(PROP_RETS)
+
+
+def _arrload(data, count=3):
+    """CArrayProp::LoadValue(inst obj(1), base obj(3), data obj(2), size): this obj(0) (vtable PV, m_pChild +4 obj(6)
+    (vtable PV), m_nCount +0x1C)."""
+    ov = {obj(0): P(PV), obj(0) + 4: P(obj(6)), obj(0) + 0x1c: P(count) + P(4), obj(6): P(PV), obj(2): data}
+    ov.update(fake_vtable(PV))
+    return regs(ecx=obj(0)), args(obj(1), obj(3), obj(2), len(data)), ov, dict(PROP_RETS)
+
+
+def _alload(data, count=0):
+    """CAllocListProp::LoadValue: as _arrload, m_nCount +0x1C 0, m_nElemSize +0x20 4, m_pOffset +0x14 0x10 (the list
+    pointer obj(3) + 0x10 NULL), m_pfnAlloc +0x28 NULL (EngAlloc: the bump allocator); *GetCountAddr (obj(21)) =
+    count."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    rg, a, ov, rets = _arrload(data, 0)
+    ov.update({obj(0) + 0x14: P(0x10), obj(0) + 0x28: P(0), obj(3) + 0x10: P(0), obj(21): P(count), ALLOC_CUR: P(obj(8))})
+    return rg, a, ov, rets
+
+
+def _ncalls_slot(r, k):
+    return [c['args'] for c in r['calls'] if slot(PV, k) in c['callee']]
+
+
+WRAP = P(0xfffffffc)
+CASES += [
+    {'name': 'CProperty::Load', 'image': 'property', 'ova': 0x10001840, 'sym': '?Load@CProperty@@QAEXPAUsRuntimeInstance@@PAXPADI@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-70'], 'entry': 'COL-70', 'pops': PROP_POPS,
+     'off': lambda: [_pload(_rec(b'a', b'xy') + _rec(b'b', b'1234')), _pload(_rec(b'a', b'xy')), _pload(P(50) + b'b\0zz')],
+     'trigger': trig([_it('a record size 0xFFFFFFFC (n + 4 wraps to 0): the scan ends (1.4b never advances: an endless '
+                          'loop)', _pload(_rec(b'a', b'xy') + WRAP + b'zz\0\0'),
+                          lambda rn, ro: returned(rn) and ro['outcome'] == 'timeout')]),
+     'fix_spec': 'trigger: a wrapping record size'},
+    {'name': 'CArrayProp::LoadValue', 'image': 'property', 'ova': 0x10001db0,
+     'sym': '?LoadValue@CArrayProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z', 'ret': 'void', 'switches': [], 'fixes': ['COL-70'],
+     'entry': 'COL-70', 'pops': PROP_POPS,
+     'off': lambda: [_arrload(P(4) + b'abcd' + P(4) + b'efgh'), _arrload(P(4) + b'abcd' + P(4) + b'efgh' + P(4) + b'ijkl'),
+                     _arrload(P(0) + P(2) + b'ab', 5)],
+     'trigger': trig([_it('the second element says 10 bytes where 8 are left (COL-70b, particles.dat Oil_spot): its '
+                          'size is bounded to 8 and the array ends (1.4b hands the child 10 and steps past the block)',
+                          _arrload(P(4) + b'abcd' + P(10) + b'efghijkl'),
+                          lambda rn, ro: returned(rn) and [x[3] for x in _ncalls_slot(rn, 4)] == [4, 8] and
+                          [x[3] for x in _ncalls_slot(ro, 4)] == [4, 10])]),
+     'fix_spec': 'trigger: an element size past the block'},
+    {'name': 'CAllocListProp::LoadValue', 'image': 'property', 'ova': 0x10001ec0,
+     'sym': '?LoadValue@CAllocListProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['COL-70'], 'entry': 'COL-70', 'pops': PROP_POPS,
+     'follow': [(0x10001db0, '?LoadValue@CArrayProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z')],
+     'off': lambda: _bump_on() or [_alload(P(4) + b'abcd' + P(4) + b'efgh'), _alload(P(4) + b'abcd', 1), _alload(b'')],
+     'trigger': lambda pair, f: _bump_on() or trig([
+         _it('a record size 0xFFFFFFFC: counted as the last record, the count ends (1.4b never advances: an '
+             'endless loop)', _alload(P(4) + b'abcd' + WRAP + b'zz'),
+             lambda rn, ro: returned(rn) and wint(rn, obj(21)) == 2 and ro['outcome'] == 'timeout')])(pair, f),
+     'fix_spec': 'trigger: a wrapping record size (COL-70c: a size past the end is counted, as in 1.4b)'},
+]
