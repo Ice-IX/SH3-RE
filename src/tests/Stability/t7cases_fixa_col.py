@@ -1241,3 +1241,41 @@ CASES += [
      'trigger': _cpart_trig,
      'fix_spec': 'trigger: a failed pool allocation gives a one-element pool and stops the generator'},
 ]
+
+
+# =========================================================================== Particles: FastParticleGenerator::Update (COL-59)
+def _fupdate(maxp, alive=0):
+    """FastParticleGenerator::Update(descs obj(6), 1, 0.1), set up already (m_bInit +0xF0 1): this obj(0): target
+    +0x2C sObject obj(1) (geometry +0x28 obj(2): numVertices 4, vertices +0x38 obj(3) + 0x100, texCoords +0x60
+    obj(4) + 0x100, vertexColors +0x64 obj(5) + 0x100), m_LifeScale +0x44 1, m_DensityScale +0x48 1, m_fAge +0x80 0,
+    m_bStopped +0x8D 0, m_IsDensityModifierActive +0x94 0, m_fTime +0xFC 10; the description obj(6): m_Name "x",
+    m_MaxParticles +0x14, m_fTime / m_fInterval 0, m_Life (2, 0), Rate 10 (OverLife scales 1), m_nParticles +0xD0
+    `alive`, m_nFirst / m_nLast / m_nBase 0. One particle is due (InitParticle: a stub)."""
+    this, d = obj(0), obj(6)
+    ov = {this + 0x2c: P(obj(1)), this + 0x44: fbytes(1.0, 1.0), this + 0x80: fbytes(0.0), this + 0x8c: bytes(4),
+          this + 0x94: bytes(4), this + 0xf0: bytes([1, 0, 0, 0]), this + 0xfc: fbytes(10.0),
+          obj(1) + 0x28: P(obj(2)), obj(2) + 0x28: P(4), obj(2) + 0x38: P(obj(3) + 0x100),
+          obj(2) + 0x60: P(obj(4) + 0x100) + P(obj(5) + 0x100),
+          d: P(0) + b'x\0'.ljust(16, b'\0') + P(maxp) + fbytes(0.0, 0.0, 2.0, 0.0, 10.0, 0.0, *([0.0, 1.0] * 5)),
+          d + 0xd0: P(alive) + P(0) + P(0) + bytes(4) + P(0) + P(0) + P(0), d + 0xf0: P(0)}
+    for o in (3, 4, 5):
+        ov[obj(o)] = bytes(0x200)
+    return regs(ecx=this), args(d, 1, f32_(0.1)), ov
+
+
+def _fupdate_front(r):
+    """Writes in front of the vertex / tex coord / colour arrays (index -1)."""
+    return [o for o in (3, 4, 5) if wrote_any(r, obj(o), obj(o) + 0x100)]
+
+
+CASES += [
+    {'name': 'FastParticleGenerator::Update', 'image': 'particles', 'ova': 0x10003930,
+     'sym': '?Update@FastParticleGenerator@@QAEXPAUFastBitmapParticle@@HM@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['COL-59'], 'entry': 'COL-59', 'off': a_normal([_fupdate(4), _fupdate(4, 2), _fupdate(1)]),
+     'own_reads': [(obj(6) + 4, obj(6) + 0x14)],     # (1.4b's dead strcmp(m_Name, "btf"): ours drops it, codegen only)
+     'trigger': trig([('MaxParticles 0: the spawn\'s ring index -1 goes to the scratch slots, nothing written in front '
+                       'of the geometry\'s arrays (1.4b writes vertices[-1], texCoords[-1], vertexColors[-1])',
+                       *_fupdate(0), lambda rn, ro: returned(rn) and not _fupdate_front(rn) and _fupdate_front(ro) == [3, 4, 5])]),
+     'partial': '~FastParticleGenerator (the other COL-59 site) is not run',
+     'fix_spec': 'trigger: MaxParticles 0 writes no vertex in front of the arrays'},
+]
