@@ -1075,6 +1075,69 @@ def msg_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- category A: generic trigger tests
+def a_trigger(items):
+    """items: [(description, regs, args, overlays, check(ours, original) -> bool)]: each input is run on 1.4b and on
+    ours with Enabled=1 (the switches off); run_t7 sets NULL_FAULT (the first 64 KB fault as on Windows)."""
+    def run(pair, f):
+        out = []
+        for desc, rg, args, ov, check in items:
+            ro = pair.run_orig(f, rg, args, ov)
+            rn = pair.run_new(f, rg, args, ov, (), True)
+            out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), bool(check(rn, ro))))
+        return out
+    return run
+
+
+def a_normal(items):
+    return lambda: [(rg, args, ov) for rg, args, ov in items]
+
+
+def returned(r):
+    return r['outcome'] == 'return'
+
+
+def st0(r):
+    return r.get('st0')
+
+
+NAN32 = 0x7fc00000
+NEG_INF32 = 0xff800000
+
+
+CASES_A = [
+    {'name': 'Clamp (SH3Sound)', 'image': 'sh3sound', 'ova': 0x10001100, 'sym': '?Clamp@@YAMMMM@Z', 'ret': 'float',
+     'switches': [], 'fixes': ['GE-12'], 'entry': 'GE-12',
+     'off': a_normal([(regs(), [f32_(0.0), f32_(10.0), f32_(v)] + [0] * 9, {}) for v in (5.0, -1.0, 11.0, 0.0, 10.0)]),
+     'trigger': a_trigger([('a NaN value gives lo', regs(), [f32_(2.0), f32_(10.0), NAN32] + [0] * 9, {},
+                            lambda rn, ro: returned(rn) and st0(rn) == 2.0)]),
+     'fix_spec': 'trigger: Clamp(lo, hi, NaN) returns lo'},
+    {'name': 'HashCountryName', 'image': 'simdata', 'ova': 0x10004c90, 'sym': '?HashCountryName@@YAHPAD@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['MIS-06'], 'entry': 'MIS-06',
+     'off': a_normal([(regs(), [obj(0)] + [0] * 11, {obj(0): s}) for s in (b'Germany\0', b'\0', b'USA\0')]),
+     'trigger': a_trigger([('a missing Country / Origin key (NULL) gives 0', regs(), [0] * 12, {},
+                            lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0)]),
+     'fix_spec': 'trigger: HashCountryName(NULL) returns 0 (HashCountryName only; GetSensor not tested)'},
+    {'name': 'SH3Commands::GetCommandName', 'image': 'sh3exe', 'ova': 0x0050f2f0,
+     'sym': '?GetCommandName@SH3Commands@@SAPBDH@Z', 'ret': 'ptr', 'switches': [], 'fixes': ['SH3B-48'],
+     'entry': 'SH3B-48',
+     'off': a_normal([(regs(), [c] + [0] * 11, {}) for c in (0, 5, 298, 0x10005)]),
+     'trigger': a_trigger([('a command id outside the table (0xFFFF) gives NULL', regs(), [0xffff] + [0] * 11, {},
+                            lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0),
+                           ('id 299 (the first outside) gives NULL', regs(), [299] + [0] * 11, {},
+                            lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0)]),
+     'fix_spec': 'trigger: an id outside s_cmdNames gives NULL'},
+    {'name': 'GetCompassName', 'image': 'sh3exe', 'ova': 0x00448a50, 'sym': '?GetCompassName@@YAPADM@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['GA-14'], 'entry': 'GA-14',
+     'off': a_normal([(regs(), [f32_(h)] + [0] * 11, {}) for h in (0.0, 45.0, 359.0, -30.0, -725.0, 1e5)]),
+     'trigger': a_trigger([('a heading of -inf returns (1.4b loops forever)', regs(), [NEG_INF32] + [0] * 11, {},
+                            lambda rn, ro: returned(rn)),
+                           ('a heading of -1e30 returns at once', regs(), [f32_(-1e30)] + [0] * 11, {},
+                            lambda rn, ro: returned(rn))]),
+     'fix_spec': 'trigger: -inf and huge negative headings return a name'},
+]
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -1195,3 +1258,4 @@ CASES = [
      'off': radar_normal, 'normal': lambda: [c for c in radar_normal() if c[2][obj(0) + 0x170] != P(10)],
      'trigger': radar_trigger, 'fix_spec': 'trigger: a contact added to a full list keeps the count at 10'},
 ]
+CASES += CASES_A
