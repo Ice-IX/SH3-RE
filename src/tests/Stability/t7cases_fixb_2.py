@@ -2160,3 +2160,55 @@ acase2('CMapView::CMapView', 'sh3exe', 0x004a81b0, MV_SYM, 'ptr', 'UI-20', _mv_n
        # (GetViewport's iat; the fresh table, which the normal input fills with level 1 already: the fix's one write
        # leaves it, the trigger's 0x77 fill shows it)
        own_reads=[(0x0051d4a4, 0x0051d4a8), (obj(3), obj(3) + 4)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageFinal::FillResults (SH3A-05)
+FR_SYM = '?FillResults@CPageFinal@@QAEXXZ'
+
+
+def _fr(objs):
+    """CPageFinal obj(0): m_resultText[2] +0x4324 -> obj(1) / obj(2) (text base +0x3c: vtable obj(3), SetText slot 3; m_text +0x48
+    set), m_results[2][0xc8] +0x4338 (the object ends at +0x44c8); g_pGame obj(13) -> +0xd8 obj(14) -> the mission
+    +0x7e4 obj(15) (objectives +0x27f0 obj(16), count +0x27f4); objective k obj(20 + k): name +0x14, type +0x1c,
+    state +0x20. GetString answers 'Done' (obj(6)) as silent code (ours asks again for the length test)."""
+    ov = {obj(0) + 0x4324: P(obj(1)) + P(obj(2)), obj(0) + 0x4338: b'\x55' * 0x190, obj(1) + 0x3c: P(obj(3)),
+          obj(2) + 0x3c: P(obj(3)), obj(1) + 0x48: P(obj(7)), obj(2) + 0x48: P(obj(7)), obj(6): b'Done\0',
+          obj(13) + 0xd8: P(obj(14)), obj(14) + 0x7e4: P(obj(15)),
+          obj(15) + 0x27f0: P(obj(16)) + P(len(objs)), obj(16): b''.join(P(obj(20 + k)) for k in range(len(objs)))}
+    for k, (name, typ) in enumerate(objs):
+        ov[obj(20 + k) + 0x14] = P(obj(40 + k)) + bytes(4) + P(typ) + P(1)
+        ov[obj(40 + k)] = name + b'\0'
+    ov.update(fake_vtable(obj(3), 8))
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [G_PGAME + (P(obj(13)),)]
+
+
+def _fr_intr(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[GETSTR_KEY] = b'\xb8' + P(obj(6)) + b'\xc2\x04\x00'
+        emucheck.SILENT.add(GETSTR_KEY)
+    else:
+        emucheck.INTRINSICS.pop(GETSTR_KEY, None)
+        emucheck.SILENT.discard(GETSTR_KEY)
+
+
+def _fr_normal(pair):
+    name_func(pair, 0x004ca800, GETSTR_KEY)
+    name_strings(pair, 0x00455df0, FR_SYM)
+    _fr_intr(True)
+    return [_fr([(b'Sink the convoy', 0), (b'Return', 1)]), _fr([]), _fr([(b'x' * 100, 1)] * 2)]
+
+
+def _fr_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _fr([(b'n' * 500, 0), (b'm' * 0x200, 1)]))
+    finally:
+        _fr_intr(False)
+    return [('objective names of 500 / 512 characters (a mission file): their lines dropped, nothing formatted past '
+             'the page object (1.4b: %d sprintf into the 200-byte results)' % len(calls_to(ro, 'sprintf')),
+             returned(r) and not calls_to(r, 'sprintf') and len(calls_to(ro, 'sprintf')) == 2)]
+
+
+acase2('CPageFinal::FillResults', 'sh3exe', 0x00455df0, FR_SYM, 'void', 'SH3A-05', _fr_normal, _fr_trigger,
+       'trigger: an objective line that would pass the page object is dropped', pops={obj(3) + 0x800 + 16 * 3: 4},
+       own_reads=[(obj(6), obj(6) + 8)] + [(obj(40 + k), obj(40 + k) + 0x400) for k in range(4)])   # (the fix's lengths)
