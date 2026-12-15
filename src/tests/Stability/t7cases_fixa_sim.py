@@ -957,3 +957,59 @@ CASES += [
      'off': _man_cases, 'trigger': _man_trigger,
      'fix_spec': 'trigger: a block size below 8 ends the reader; a slot >= 1024 is not looked up'},
 ]
+
+
+# =========================================================================== SH3Sim.act: CSimSubTorpedoNet::SerializeState (A2-SIM-03, SIM-106)
+# Reading a torpedo system without tubes (m_nTubes +0xB0 0): m_Banks[2] +0xB4 (0x20 each: m_nSlots, m_p4 the places,
+# ..., m_nLoadingTube +0x18, m_n1C +0x1C), m_Pairs[2] +0xF4 (0x0C each: m_nPlaces, m_p4 types, m_p8 progress).  Bank 0
+# has 4 places at obj(5), bank 1 4 at obj(6), reserve 0 two places (obj(7) / obj(8)), reserve 1 one (obj(9) / obj(10)).
+# The stream as SIM-104's (big-endian integers); the head's serializers are stubs.  Normal streams name fewer places
+# than allocated (1.4b rewrites an equal count where ours leaves it: no visible difference, but a write the
+# comparison would see).
+def _tsser(words):
+    this, w, s, buf = obj(0), obj(1), obj(2), obj(3)
+    body = b''.join(struct.pack('>i', x) for x in words)
+    bank = lambda n, p: P(n) + P(p) + bytes(0x18)
+    ov = {this + 0x80: P(w), w + 0xac: P(0) + P(0), w + 0xb4: bank(4, obj(5)) + bank(4, obj(6)) +
+          P(2) + P(obj(7)) + P(obj(8)) + P(1) + P(obj(9)) + P(obj(10)), obj(5): bytes(16), obj(6): bytes(16),
+          obj(7): bytes(8), obj(8): bytes(8), obj(9): bytes(4), obj(10): bytes(4), buf: body, s: P(0) + P(buf) + P(len(body)) + P(0) + bytes(8) + bytes(1)}
+    return regs(ecx=this), args(s), ov
+
+
+TS_NORMAL = [[2, 1, 3, -1, 0, 2, -1, 4, -1, 0, 1, 2, 7, 0] + [0] * 16,
+             [1, 5, -1, 0, 0, -1, 0, 0, 0] + [0] * 16,
+             [3, 12, -5, 4, -1, 0, 2, 0, 0, -1, 0, 1, -1, 3, 0] + [0] * 16]
+
+
+def _ts_trigger(pair, f):
+    out = []
+    for desc, words, check in (
+            ('bank 0 names 7 places (4 allocated)', [7, 1, 2, 3, 4, 5, 6, 7, -1, 0, 0, -1, 0, 0, 0] + [0] * 16, 'over'),
+            ('bank 0 names 0x7FFFFFFF places in a short stream', [0x7fffffff, 1, 2], 'stop'),
+            ('reserve 0 names 0x7FFFFFFF places in a short stream', [0, -1, 0, 0, -1, 0, 0x7fffffff, 1, 2], 'stop')):
+        rg, a, ov = _tsser(words)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        past = lambda r: sorted(x for x in r['writes'] if obj(5) + 16 <= x < obj(5) + 0x10000 or obj(7) + 8 <= x < obj(7) + 0x10000
+                                or obj(8) + 8 <= x < obj(8) + 0x10000)
+        if check == 'over':
+            out.append(('%s: places 0-3 filled, nothing written past them, the count stays 4 (1.4b writes %d byte(s) past them, count %s)' % (
+                desc, len(past(ro)), wint(ro, obj(1) + 0xb4)),
+                returned(rn) and not past(rn) and wint(rn, obj(1) + 0xb4) in (None, 4) and past(ro) and wint(ro, obj(1) + 0xb4) == 7))
+        else:
+            out.append(('%s: the reader stops at the stream error, nothing written past the places (1.4b: %s, %d byte(s) past them)' % (
+                desc, ro['outcome'], len(past(ro))), returned(rn) and not past(rn) and (ro['outcome'] != 'return' or past(ro))))
+    return out
+
+
+CASES += [
+    {'name': 'CSimSubTorpedoNet::SerializeState places (A2-SIM-03, SIM-106)', 'image': 'sh3sim', 'ova': 0x1002bae0,
+     'sym': '?SerializeState@CSimSubTorpedoNet@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['A2-SIM-03', 'SIM-106'], 'entry': 'A2-SIM-03', 'follow': [(None, '?SimSerIntI@@YAXPAUCMsgStream@MsgNet@@PAX@Z'),
+         (None, '?SimReadFloats@@YA_NPAUCMsgStream@MsgNet@@PAMI@Z')],     # (both inline in 1.4b)
+     'own_reads': [(obj(2) + 0x18, obj(2) + 0x19), (obj(1) + 0xb0, obj(1) + 0xb8), (obj(1) + 0xd4, obj(1) + 0xd8),
+                   (obj(1) + 0xf4, obj(1) + 0xf8), (obj(1) + 0x100, obj(1) + 0x104),      # (the fix's count tests,
+                   (obj(8), obj(8) + 8), (obj(10), obj(10) + 4)],      # and the old progress it keeps when the read fails)
+     'off': lambda: [_tsser(w) for w in TS_NORMAL], 'trigger': _ts_trigger,
+     'fix_spec': 'trigger: a count past the allocated places fills only those; a stream error ends the count loop'},
+]
