@@ -356,6 +356,9 @@ def main(argv=None):
                 apply_names(pair, c)
                 if c.get('layout'):
                     _relayout(pair, c['layout'])
+                if c.get('ftol'):       # (a float tolerance, relative: only with a finding that explains it)
+                    check = type(pair).off_check.__get__(pair)
+                    pair.off_check = lambda *a, **k: check(*a, ftol=c['ftol'], **k)
                 own = {k: v for k, v in c.get('intrinsics', {}).items() if k not in emucheck.INTRINSICS}
                 emucheck.INTRINSICS.update(own)     # (a case's model callees: code run for real on both sides)
                 emucheck.SILENT.update(own)
@@ -366,6 +369,7 @@ def main(argv=None):
                         emucheck.INTRINSICS.pop(k, None)
                         emucheck.SILENT.discard(k)
                     pair.__dict__.pop('run_new', None)
+                    pair.__dict__.pop('off_check', None)
             for desc, good in (c['checks'](pair, None) if c.get('checks') else ()):
                 res.append(('check: %s' % desc, bool(good), ''))
         except (SystemExit, Exception) as e:    # a broken case fails, the others still run

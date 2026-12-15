@@ -1090,4 +1090,16 @@ CASES += [
       layout=(THIS, 0x4cc, [(0, 0, 0x49c)]), own_members=[(THIS + 0x49c, THIS + 0x4cc)],
       intrinsics={'imp:kernel.dll!??0sAutoPointer@@QAE@XZ': b'\x8b\xc1\xc3'}),   # (mov eax, ecx: no stub, no call number)
 ]
+CASES += [
+    # (ftol: finding FN-DLL-01, our VC7.1 build keeps a partial sum of the particle velocity in an x87 register
+    # where 1.4b rounds it to float: the positions differ by 1-3 ulp, e.g. 0x3f07ae09 / 0x3f07ae0c)
+    D('Particles!UpdateBitmapParticle', 'particles', 0x10006cb0,
+      '?UpdateBitmapParticle@@YAXPAUBitmapParticleData@@PAUBitmapParticle@@PAVParticleGenerator@@M@Z', ftol=1e-6),
+    D('Particles!UpdateObjectParticle', 'particles', 0x100079a0,
+      '?UpdateObjectParticle@@YAXPAUObjectParticleData@@PAUObjectParticle@@PAVParticleGenerator@@M@Z', ftol=1e-6),
+]
+CASES += [
+    # (ftol: finding FN-DLL-01, the y / z steps of the birds' positions are not rounded to float as in 1.4b)
+    D('SH3Controllers!BirdCtrl::Action', 'sh3controllers', 0x10002960, '?Action@BirdCtrl@@UAEXM@Z', ftol=1e-4, seed=2),   # (1e-4: a difference of positions near 0)
+]
 CASES += _simple()
