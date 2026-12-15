@@ -2237,3 +2237,44 @@ CASES.append({'name': 'CZoneState::FindLinkObject', 'image': 'sh3collisions', 'o
               'own_reads': [(0x100190c4, 0x100190c8)],     # (the original's IAT slot of sAutoPointer::Get; ours inlines it)
               'spec': 'a second zone set-up looks the linked part up again under the new root and keeps the link '
                       'when it is not found; the part is never deleted there (GAMEPLAY_FIXES.md FixZoneLinkRelink)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::PlayerAwardMedals (FixMedalExperienceSum, A3-G2-03)
+MEDAL_RENOWN = (1000.0, 3000.0, 6000.0, 10000.0, 20000.0, 40000.0, 80000.0)   # m_medalRenown[7] at +0x1d98e4
+MEDAL_REC = 0x5d0             # a career's patrol record (m_careers[c] at +0x1d9b28: m_experience +0x41c, m_medals +0x420)
+
+
+def _medal(exps):
+    """this obj(0): m_curCareer 0 (+0x1d9ce8), m_curPatrol len(exps) (+0x1d9b00); the career records at obj(4) with
+    each patrol's m_experience (the running total at its end); the patrol statistics m_patrols[0] (+0x1d9944) at
+    obj(1), zero (no other medal)."""
+    this = obj(0)
+    recs = bytearray(MEDAL_REC * len(exps))
+    for i, e in enumerate(exps):
+        recs[i * MEDAL_REC + 0x41c:i * MEDAL_REC + 0x420] = struct.pack('<f', e)
+    ov = {this + 0x1d98e4: struct.pack('<7f', *MEDAL_RENOWN), this + 0x1d9944: P(obj(1)), this + 0x1d9b00: P(len(exps)),
+          this + 0x1d9b28: P(obj(4)), this + 0x1d9ce8: P(0), obj(1): bytes(0x30000), obj(4): bytes(recs)}
+    return regs(ecx=this), [0] * 12, ov
+
+
+MEDAL_SETS = [(500.0,), (1000.0,), (999.0,), (500.0, 2000.0), (2000.0, 3500.0), (2000.0, 3500.0, 5000.0),
+              (5000.0, 12000.0, 25000.0, 41000.0), (100.0, 200.0, 300.0, 400.0, 500.0), (0.0,), (80000.0,)]
+
+
+def _medal_on(pair, f):
+    out = []
+    for exps in MEDAL_SETS:
+        r = pair.run_new(f, *_medal(exps), switches=['FixMedalExperienceSum'], enabled=True)
+        last = obj(4) + (len(exps) - 1) * MEDAL_REC + 0x420
+        got = [wint(r, last + 4 * i) for i in range(7)]
+        want = [4 + i if exps[-1] >= MEDAL_RENOWN[i] else -1 for i in range(7)]
+        out.append(('patrol totals %s: the renown medals of the last patrol from its own total %g (1.4b: the sum %g) '
+                    '= %s' % (list(exps), exps[-1], sum(exps), got), returned(r) and got == want))
+    return out
+
+
+CASES.append({'name': 'CGameInfo::PlayerAwardMedals', 'image': 'sh3exe', 'ova': 0x004e86a0,
+              'sym': '?PlayerAwardMedals@CGameInfo@@QAEXXZ', 'ret': 'void', 'switches': ['FixMedalExperienceSum'],
+              'entry': 'A3-G2-03', 'off': lambda: [_medal(s) for s in MEDAL_SETS], 'on': _medal_on,
+              'spec': "the renown medals compare the last patrol's experience (already the career's running total) "
+                      'with the thresholds, not the sum of all patrol totals (GAMEPLAY_FIXES.md FixMedalExperienceSum)'})
