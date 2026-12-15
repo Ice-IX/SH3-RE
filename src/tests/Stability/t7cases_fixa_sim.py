@@ -1405,3 +1405,72 @@ CASES += [
      'partial': 'the slot-skip of AttachSlotModel; CreateFigure\'s and CCrewFigure::SetLight\'s SIM-217 tests have no case',
      'fix_spec': 'trigger: no figure: the slot is skipped'},
 ]
+
+
+# =========================================================================== sh3.exe: CGameInfo::UpdateRenownInPatrol (SIM-213)
+# this obj(0) (CGameInfo: m_patrols[0] +0x1D9944 = the patrol obj(40) (SPatrol: m_sunkShips[100] +0x4600, 0x40 each:
+# name 0x1E, class 0x1E, tonnage), m_curPatrol / m_curCareer 0, m_sideRenown[3] +0x1D9D04, m_side +0x1FEAB8 0); sim
+# obj(1) (m_simData +0x7E8, m_units +0x7EC = obj(2): m_destroyed +0x27F8 (m_pFirst, m_nCount)).  The destroyed units
+# (CDestroyedUnit 0x34: next +0x04, name +0x0C, class +0x10, tonnage +0x14, type +0x18, side +0x1C) are laid out
+# from obj(50) (0x40 apart), their names at obj(60).  FindPlatform answers the platform obj(4) (renown +0x28 10),
+# GetCurrentRealismPercentage 100; CheckIndex is a stub; strcpy runs as an intrinsic.
+STRCPY = bytes.fromhex('57' '56' '8B7C240C' '8B742410' '8BC7' 'AC' 'AA' '84C0' '75FA' '8B44240C' '5E' '5F' 'C3')
+PATROL = obj(40)
+
+
+def _renown(units):
+    import emucheck
+    emucheck.INTRINSICS['imp:msvcr71.dll!strcpy'] = STRCPY
+    this, sim, cfg = obj(0), obj(1), obj(2)
+    ov = {this + 0x1d9944: P(PATROL), this + 0x1d9b00: P(0), this + 0x1d9ce8: P(0), this + 0x1d9d04: fbytes(1.0, 2.0, 3.0, 77.0, 88.0, 99.0),
+          this + 0x1feab8: P(0), sim + 0x7e8: P(obj(3)) + P(cfg), cfg + 0x27f8: P(obj(50) if units else 0) + P(len(units)),
+          obj(4) + 0x28: fbytes(10.0), PATROL + 0x4600: bytes(0x1940), PATROL + 0x5f40: b'\xee' * 0x40}
+    names = b''
+    for i, (name, cls, utype, side) in enumerate(units):
+        u = obj(50) + 0x40 * i
+        n_at = obj(60) + len(names)
+        names += name + b'\0'
+        c_at = obj(60) + len(names)
+        names += cls + b'\0'
+        ov[u] = P(0) + P(u + 0x40 if i + 1 < len(units) else 0) + P(0) + P(n_at) + P(c_at) + P(1000) + P(utype) + P(side)
+    if names:
+        ov[obj(60)] = names
+    rets = {'imp:SimData.dll!?FindPlatform@CPlatformsLibrary@@QAEPAVCPlatform@@PADW4EUnitType@@@Z': obj(4),
+            'imp:Utils.dll!?GetCurrentRealismPercentage@GameplaySettings@@QAEHXZ': 100,
+            'imp:Utils.dll!?GetGameplaySettings@@YAPAUGameplaySettings@@XZ': obj(5)}
+    return regs(ecx=this), args(sim), ov, rets
+
+
+RN_NORMAL = [[], [(b'Ship A', b'KLASSE', 3, 1)], [(b'Ship A', b'K1', 101, 2), (b'Plane', b'P', 301, 1), (b'Tug', b'T', 13, 0)]]
+
+
+def _renown_trigger(pair, f):
+    out = []
+    sunk = lambda r, i: [x for x in r['writes'] if PATROL + 0x4600 + 0x40 * i <= x < PATROL + 0x4600 + 0x40 * (i + 1)]
+    for desc, units, check in (
+            ('a unit of side 5', [(b'Ship A', b'K', 3, 5)], 'side'),
+            ('a ship name of 0x50 characters', [(b'N' * 0x50, b'K', 3, 1)], 'name'),
+            ('101 sunk ships', [(b'S%d' % i, b'K', 3, 1) for i in range(101)], 'count')):
+        rg, a, ov, rets = _renown(units)
+        ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        if check == 'side':
+            rd = lambda r: any(k[0] == obj(0) + 0x1d9d04 + 4 * 5 for k in r['reads'])
+            out.append(('%s: no renown factor read past m_sideRenown[3] (1.4b reads [5]: %s)' % (desc, rd(ro)),
+                        returned(rn) and not rd(rn) and rd(ro)))
+        elif check == 'name':
+            out.append(('%s: the name cut to its 0x1E-byte field, nothing written into the next record (1.4b writes %d byte(s) there)' % (
+                desc, len(sunk(ro, 1))), returned(rn) and not sunk(rn, 1) and sunk(ro, 1) and written(rn, PATROL + 0x4600 + 0x1d, 1) == b'\0'))
+        else:
+            past = lambda r: [x for x in r['writes'] if PATROL + 0x5f1e <= x < PATROL + 0x5f40]
+            out.append(('%s: 100 recorded, no 101st record (class +0x1E, tonnage +0x3C) written over the fields after m_sunkShips[100] (1.4b writes %d byte(s) there)' % (
+                desc, len(past(ro))), returned(rn) and not past(rn) and sunk(rn, 99) and past(ro)))
+    return out
+
+
+CASES += [
+    {'name': 'CGameInfo::UpdateRenownInPatrol (SIM-213)', 'image': 'sh3exe', 'ova': 0x004e25f0,
+     'sym': '?UpdateRenownInPatrol@CGameInfo@@QAEXPAVCGameSim@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['SIM-213'],
+     'entry': 'SIM-213', 'off': lambda: [_renown(u) for u in RN_NORMAL], 'trigger': _renown_trigger,
+     'fix_spec': 'trigger: a side outside 0..2 gives no renown factor; names cut to their field; at most 100 sunk ships'},
+]
