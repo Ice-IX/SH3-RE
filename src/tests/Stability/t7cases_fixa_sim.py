@@ -1527,3 +1527,54 @@ CASES += [
      'off': lambda: [_action(), _action(sib=False)], 'trigger': _action_trigger,
      'fix_spec': 'trigger: no LastAction node: the sub steps update no siblings'},
 ]
+
+
+# =========================================================================== sh3.exe: CSceneLoader::Answer object / material (SIM-216)
+# this obj(0) (CSceneLoader: data +0x2010 = the chunk obj(23) (id 0x11 0x22), objectList +0x2244 = the slot obj(22),
+# materialList +0x2248 = the slot obj(21), m_2255 +0x2255).  cEngAnswer::Answer (a Kernel import) runs as code that
+# puts the object at obj(20) (the "loaded" one, or NULL) into *objectList.  Objects: ID +0x0C, geometry +0x28 0.
+# The function statics (unlit / flag 2) start at 0.  Normal inputs keep to the paths without a conflict log (ours
+# asks FindBypID twice there: once for the test).
+ANSWER = bytes.fromhex('8B8144220000' '8B15') + P(obj(20)) + bytes.fromhex('8910' '33C0' 'C20C00')
+SL_ID = P(0x11) + P(0x22)
+
+
+def _scene_answer(typ, sub, first=0, loaded=0, m2255=0, light=5, mat=0, found=obj(9)):
+    import emucheck
+    emucheck.INTRINSICS['imp:kernel.dll!?Answer@cEngAnswer@@UAEHHHH@Z'] = ANSWER
+    this = obj(0)
+    chunk = bytearray(0x80)
+    chunk[0:8] = SL_ID
+    chunk[0x42:0x46] = P(light)
+    ov = {this + 0x2010: P(obj(23)), this + 0x2244: P(obj(22)) + P(obj(21)), this + 0x2255: bytes([m2255]),
+          obj(23): bytes(chunk), obj(22): P(first), obj(21): P(mat), obj(20): P(loaded),
+          obj(5) + 0xc: SL_ID, obj(5) + 0x28: P(0), obj(6) + 0xc: P(0x11) + P(0x99), obj(6) + 0x28: P(0),
+          obj(8) + 0xc: SL_ID}
+    rets = {'imp:kernel.dll!?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z': found,
+            'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': found}
+    return regs(ecx=this), args(typ, sub, 0x40), ov, rets
+
+
+def _scene_answer_trigger(pair, f):
+    out = []
+    for desc, inp in (('an object chunk whose load gave no object', _scene_answer(4, 0, 0, 0)),
+                      ('an object already loaded, its ID not found again', _scene_answer(4, 0, obj(5), obj(5), found=0)),
+                      ('a material already loaded, its ID not found again', _scene_answer(2, 0, mat=obj(8), found=0))):
+        rg, a, ov, rets = inp
+        ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        log = any('WriteLog' in n for c in rn['calls'] for n in c['callee'])
+        out.append(('%s: logged, returns 0, nothing read through NULL (1.4b: %s)' % (desc, ro['outcome']),
+                    returned(rn) and log and rn['regs']['eax'] == 0 and ro['outcome'].startswith('fault')))
+    return out
+
+
+CASES += [
+    {'name': 'CSceneLoader::Answer objects (SIM-216)', 'image': 'sh3exe', 'ova': 0x004da190,
+     'sym': '?Answer@CSceneLoader@@UAEHHHH@Z', 'ret': 'int', 'switches': [], 'fixes': ['SIM-216'], 'entry': 'SIM-216',
+     'off': lambda: [_scene_answer(4, 0, 0, obj(5)), _scene_answer(4, 0, obj(6), obj(5)), _scene_answer(4, 2, m2255=1, light=1),
+                     _scene_answer(4, 2, 0, obj(5), m2255=1)],
+     'trigger': _scene_answer_trigger,
+     'partial': 'the conflict logs with a found ID have no equality check (ours asks FindBypID once more for the NULL test)',
+     'fix_spec': 'trigger: no loaded object / an ID not found again: logged with "?" instead of a NULL read'},
+]
