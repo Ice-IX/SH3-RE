@@ -108,9 +108,22 @@ def gen_deckaim(pair, c):
         ov[obj(0) + 0x8] = P(1)                 # an owner (the early return when none)
         ov[obj(0) + 0xa4] = P(obj(1))           # m_target2 (sAutoPointer: its +0x28 slot) -> the gun
         ov[obj(1)] = P(obj(2))
+        # the virtual calls, whose argument counts the emulator cannot see: m_nRangefinder (+0xac, an
+        # IZonesSweep: slot 1 Sweep(list, callback, task), 12 bytes) and m_pTargetObj (+0xa8) ->m_pZone (+0x10,
+        # a CZone: slot 7 GetCenter(), slot 8 GetHalfSize(axis), 4 bytes); their code addresses: CODE_POPS
+        ov[obj(0) + 0xac] = P(obj(3))
+        ov[obj(3)] = P(obj(3) + 0x400)
+        ov[obj(3) + 0x400] = b''.join(P(obj(3) + 0x800 + 16 * i) for i in range(16))
+        ov[obj(0) + 0xa8] = P(obj(4))
+        ov[obj(4) + 0x10] = P(obj(5))
+        ov[obj(5)] = P(obj(5) + 0x400)
+        ov[obj(5) + 0x400] = b''.join(P(obj(5) + 0x800 + 16 * i) for i in range(16))
         regs['ecx'] = obj(0)
         out.append((regs, args, ov))
     return out
+
+
+DECKAIM_POPS = {obj(3) + 0x800 + 16 * 1: 12, obj(5) + 0x800 + 16 * 7: 0, obj(5) + 0x800 + 16 * 8: 4}
 
 
 def make_args(spec, k):
@@ -197,10 +210,10 @@ CASES = [
     {'id': 'sh3!AddAngles', 'sym': '?AddAngles@@YAMMM@Z'},
     {'id': 'sh3!AimDeckGunAtTarget', 'sym': '?AimDeckGunAtTarget@@YA_NPAVCGunCrewTask@@PAX1PAMAAM3@Z',
      'run': '?ComputeDeckGunAim@CGunCrewTask@@QAEXM@Z', 'follow': [(None, '?AimDeckGunAtTarget@@YA_NPAVCGunCrewTask@@PAX1PAMAAM3@Z')],
-     'gen': 'gen_deckaim', 'target': 3},     # (1.4b: inline in ComputeDeckGunAim, deck target 3)
+     'gen': 'gen_deckaim', 'target': 3, 'code_pops': DECKAIM_POPS},     # (1.4b: inline in ComputeDeckGunAim, deck target 3)
     {'id': 'sh3!AimDeckGunAtTarget1', 'sym': '?AimDeckGunAtTarget1@@YA_NPAVCGunCrewTask@@PAX1PAMAAM3@Z',
      'run': '?ComputeDeckGunAim@CGunCrewTask@@QAEXM@Z', 'follow': [(None, '?AimDeckGunAtTarget1@@YA_NPAVCGunCrewTask@@PAX1PAMAAM3@Z')],
-     'gen': 'gen_deckaim', 'target': 1},     # (1.4b: inline in ComputeDeckGunAim, deck target 1)
+     'gen': 'gen_deckaim', 'target': 1, 'code_pops': DECKAIM_POPS},     # (1.4b: inline in ComputeDeckGunAim, deck target 1)
     {'id': 'sh3!AngleDiff', 'sym': '?AngleDiff@@YAMMM@Z'},
     {'id': 'sh3!AngleDifference', 'sym': '?AngleDifference@@YAMMM@Z'},
     {'id': 'sh3!AngleToVolume', 'sym': '?AngleToVolume@@YAHM@Z'},

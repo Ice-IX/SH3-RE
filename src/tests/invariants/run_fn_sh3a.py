@@ -72,6 +72,9 @@ def build_exe():
 
 # differences of every function that are no behaviour: (regex of emucheck's difference text, why)
 KNOWN = [
+    (r'call \d+ imp:kernel\.dll!\?EngAlloc@@YAPAXIPBDH@Z arg 1: ',
+     'EngAlloc(size, file, line): the second argument is the allocation\'s source file name (Kernel\'s allocation '
+     'bookkeeping; our source paths differ)'),
     (r'read of iat kernel\.dll!(\?\?0Transform3D@@QAE@_N@Z|\?\?[01]sStdNameFinder@@|\?Get@sAutoPointer@@)',
      'the original reads the import slot of a Kernel function ours has inline (kernel_inlines)'),
     (r'call \d+ imp:kernel\.dll!\?EngAlloc@@YAPAXIPBDH@Z arg 2: ',
@@ -373,6 +376,99 @@ def own_helpers(pair, nva, c, depth=3):
     return out
 
 
+def _direct_calls(side, va):
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    end = side.extent(va)
+    return [int(i.op_str, 16) for i in md.disasm(side.image_bytes[va - side.lo:end - side.lo], va)
+            if i.mnemonic in ('call', 'jmp') and i.op_str.startswith('0x') and not va <= int(i.op_str, 16) < end]
+
+
+def orig_helpers(pair, ova, ours):
+    """[(lo, hi)]: the original's direct callees that our function (with the helpers it runs for real) does not
+    call by any of their names: functions 1.4b calls and our build has inline (a header template such as a
+    TVector constructor), executed for real on the original's side."""
+    names = set()
+    for va in ours:
+        for t in _direct_calls(pair.new, va):
+            names |= pair.new.pe.names.get(t, set())
+    out = []
+    for t in set(_direct_calls(pair.orig, ova)):
+        ns = pair.orig.pe.names.get(t, set())
+        if not pair.orig.pe.is_code(t) or not ns or ns & names or pair.orig.pe.thunk_import(t):
+            continue
+        out.append((t, pair.orig.extent(t)))
+    return out
+
+
+def site_pops(side, va):
+    """{return address: callee pop}: the indirect calls of the function at va (virtual calls, function pointers)
+    whose callee pops its arguments (no `add esp, N` after the call): the bytes pushed for them, counted back from
+    the call (push 4, sub esp N, pop -4, add esp -N) to the previous call, jump, return or jump target."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    end = side.extent(va)
+    ins = list(md.disasm(side.image_bytes[va - side.lo:end - side.lo], va))
+    targets = set()
+    for i in ins:
+        if i.mnemonic.startswith('j') and i.op_str.startswith('0x'):
+            targets.add(int(i.op_str, 16))
+    pro = 0                     # the prologue (saved registers, frame) is no argument
+    while pro < len(ins) and (ins[pro].mnemonic == 'push' and ins[pro].op_str in ('ebp', 'ebx', 'esi', 'edi') or
+                              ins[pro].op_str in ('ebp, esp',) or ins[pro].op_str.startswith('esp, ')):
+        pro += 1
+    out = {}
+    for k, i in enumerate(ins):
+        if i.mnemonic != 'call' or i.op_str.startswith('0x') or k <= pro:
+            continue
+        nxt = ins[k + 1] if k + 1 < len(ins) else None
+        if nxt is not None and nxt.mnemonic == 'add' and nxt.op_str.startswith('esp, '):
+            continue                # (cdecl: the caller cleans up; emucheck counts that itself)
+        n = 0
+        for j in range(k - 1, pro - 1, -1):
+            x = ins[j]
+            if x.mnemonic in ('call', 'ret', 'jmp') or x.mnemonic.startswith('j'):
+                break
+            if x.mnemonic == 'push':
+                n += 4
+            elif x.mnemonic == 'pop':
+                n -= 4
+            elif x.mnemonic in ('sub', 'add') and x.op_str.startswith('esp, ') and \
+                    re.match(r'esp, (0x[0-9a-f]+|\d+)$', x.op_str):
+                v = int(x.op_str[5:], 0)
+                n += v if x.mnemonic == 'sub' else -v
+            elif 'esp' in x.op_str.split(',')[0] and x.mnemonic not in ('mov', 'fstp', 'fst', 'lea', 'fistp', 'fld'):
+                break
+            if x.address in targets:
+                break
+        if n > 0:
+            out[i.address + i.size] = n
+    return out
+
+
+class SitePops(dict):
+    """emucheck's opts['pops'] {callee: pop} that also answers an indirect call by its call site: stub_for() looks
+    the callee up with its return address in a local variable (ret_addr), which this reads from the caller's frame."""
+    sites = {}
+
+    def _site(self):
+        f = sys._getframe(2)
+        while f is not None and 'ret_addr' not in f.f_locals:
+            f = f.f_back
+        if f is None or 'side' not in f.f_locals:
+            return None
+        return self.sites.get((f.f_locals['side'].label, f.f_locals['ret_addr']))
+
+    def get(self, k, d=None):
+        if dict.__contains__(self, k):
+            return dict.get(self, k)
+        s = self._site() if isinstance(k, int) else None
+        return d if s is None else s
+
+    def __contains__(self, k):
+        return dict.__contains__(self, k) or (isinstance(k, int) and self._site() is not None)
+
+
 def run_case(pair, c):
     """(ok, line, examples) of one case."""
     sym = c['sym']
@@ -391,7 +487,16 @@ def run_case(pair, c):
             pair_operands(pair, o, pair.new.by_name[s])
     follow = list(c.get('follow', [])) + own_helpers(pair, f[2], c)
     pair.follow(follow)
-    pair.opts['pops'] = dict(c.get('pops', {}))
+    for lo, hi in orig_helpers(pair, f[0], [f[2]] + [pair.new.by_name[s] for _, s in follow]):
+        emucheck.FOLLOW_RANGES.setdefault(pair.orig.label, []).append((lo, hi))
+    pops = SitePops(c.get('pops', {}))
+    pops.sites = {}
+    for side, vas in ((pair.orig, [f[0]] + [lo for lo, _ in emucheck.FOLLOW_RANGES.get(pair.orig.label, ())]),
+                      (pair.new, [f[2]] + [lo for lo, _ in emucheck.FOLLOW_RANGES.get(pair.new.label, ())])):
+        for va in vas:
+            pops.sites.update({(side.label, a): n for a, n in site_pops(side, va).items()})
+    pair.opts['pops'] = pops
+    pops.update(c.get('code_pops', {}))                # fake code addresses of a case's generator: their pops
     for slot, pop in c.get('vpops', {}).items():        # gen_chain's vtable (fn_sh3a_cases)
         pair.opts['pops'][fn_sh3a_cases.obj(1) + 0x800 + 16 * slot] = pop
     pair.opts['max_insns'] = c.get('max_insns', 30000)
