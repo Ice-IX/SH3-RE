@@ -2577,3 +2577,41 @@ acase('StateMachineCtl::Action', 'statemachinectl', 0x10002510, '?Action@StateMa
              not calls_to(o, slot(obj(2), 12)))]),
       'trigger: an instance without a machine is bound once the graph is there', module=MOD,
       pops={obj(2) + 0x800 + 16 * 12: 8}, own_reads=[(obj(1) + 0x4c, obj(1) + 0x50)])
+
+
+# --------------------------------------------------------------------------- SH3A-30: the screenshot's allocation and its BMP row padding
+GETVIEWPORT = 'imp:Kernel.dll!?GetViewport@@YAXAAH0@Z'
+GETSCRPIX = 'imp:Kernel.dll!?GetScreenPixels@@YAXHHHHPAXPAW4PixelFormat@@PAW4DataType@@@Z'
+
+
+def _ss(w, h, fmt, data=obj(5)):
+    """SaveScreenshot(obj(1)): GetViewport answers w x h, EngAlloc data (silently), GetScreenPixels the pixel format
+    fmt (9: RGB, written to a file), fopen obj(9)."""
+    import emucheck
+    emucheck.INTRINSICS[GETVIEWPORT] = bytes.fromhex('8B442404C700') + P(w) + bytes.fromhex('8B442408C700') + P(h) + b'\xc3'
+    emucheck.INTRINSICS[GETSCRPIX] = bytes.fromhex('8B442418C700') + P(fmt) + b'\xc3'
+    _quiet_alloc(True, data)
+    return regs(), [obj(1)] + [0] * 11, {obj(1): b'shot.bmp\0'}, {'imp:msvcr71.dll!fopen': obj(9)}
+
+
+def _ss_off():
+    import emucheck
+    for k in (GETVIEWPORT, GETSCRPIX):
+        emucheck.INTRINSICS.pop(k, None)
+    _quiet_alloc(False)
+
+
+def _fwrites(r):
+    return [c['args'][1:3] for c in calls_to(r, 'fwrite')]
+
+
+acase('SaveScreenshot', 'sh3exe', 0x004016f0, '?SaveScreenshot@@YAXPBD@Z', 'void', 'SH3A-30',
+      lambda: [_ss(640, 480, 8)],
+      then(trig([('no memory for the pixels (EngAlloc null): nothing read or written (1.4b read the screen into null)',
+                  lambda: _ss(4, 2, 9, 0), lambda r, o: returned(r) and len(r['calls']) == 1 and calls_to(o, 'GetScreenPixels')),
+                 ('a 3 x 2 screen: each 9-byte row written and padded to 12 (1.4b: one unpadded block)',
+                  lambda: _ss(3, 2, 9), lambda r, o: returned(r) and
+                  _fwrites(r) == [[1, 14], [1, 40], [1, 9], [1, 3], [1, 9], [1, 3]] and
+                  _fwrites(o) == [[1, 14], [1, 40], [3, 6]])]), _ss_off),
+      'trigger: no screenshot without memory; the BMP rows are padded to 4 bytes', module=MOD,
+      follow=[(None, '?StabWriteBmpRows@@YAXPAU_iobuf@@PBXHH@Z')])
