@@ -2703,3 +2703,35 @@ acase('CPagePatrolHist::ShowPatrol', 'sh3exe', 0x00462500, '?ShowPatrol@CPagePat
                   lambda: _phist('data/x/ab', 2, True), lambda r, o: returned(r) and
                   written(r, PH_LOG, 4) == b'ZZZZ' and written(o, PH_LOG, 4) == b'ZZ\0Z')]), _phist_off),
       'trigger: a name shorter than its 4-character extension is shown as it is', module=MOD)
+
+
+# --------------------------------------------------------------------------- A3-G2-02: Page Down on an empty list box
+MENUINPUT = (0x00565560, '?g_MenuInput@@3VCMenuInput@@A')
+MENUFOCUS = (0x00565554, '?g_MenuFocus_p3@@3PAVMenuItem@@A')
+
+
+def _lbact(n, pgdn=True):
+    """MenuListBox::Action(0) on obj(0) with the focus (g_MenuFocus_p3): m_sel +0x110 0, m_visible +0x11c 4, m_top
+    +0x120 0, m_numItems +0x124 n, parent +0x54 obj(1) (vtable obj(2): Message slot 3), ID +0xc 7; g_MenuInput with
+    VK_NEXT released (m_released +0x100) and the mouse elsewhere (IsMouseOver false)."""
+    mi = bytearray(0x300)
+    mi[0x122] = 1 if pgdn else 0
+    ov = {obj(0) + 0xc: P(7), obj(0) + 0x54: P(obj(1)), obj(0) + 0x110: P(0) * 3 + P(4) + P(0) + P(n), obj(1): P(obj(2))}
+    ov.update(fake_vtable(obj(2), 8))
+    return regs(ecx=obj(0)), [0] * 12, ov, {'?IsMouseOver@CMenuInput@@QAE_NPAVMenuItem@@@Z': 0}, \
+        [MENUINPUT + (bytes(mi),), MENUFOCUS + (P(obj(0)),)]
+
+
+def _lb_names(pair):
+    name_func(pair, 0x004ca290, '?IsMouseOver@CMenuInput@@QAE_NPAVMenuItem@@@Z')
+    name_func(pair, 0x004ca450, '?ClearReleased@CMenuInput@@QAEXH@Z')
+
+
+acase('MenuListBox::Action', 'sh3exe', 0x004d3130, '?Action@MenuListBox@@UAEXM@Z', 'void', 'A3-G2-02',
+      lambda pair: (_lb_names(pair), [_lbact(n, k) for n in (0, 3, 9) for k in (False, True) if n or not k])[-1],
+      trig([('Page Down on an empty list: no selection -1, no selection change reported (1.4b: m_sel = m_top = -1 and '
+             'Message 0xaaaa000e)', _lbact(0), lambda r, o: returned(r) and not calls_to(r, slot(obj(2), 3)) and
+             written(o, obj(0) + 0x110, 4) == P(M) and calls_to(o, slot(obj(2), 3)) and
+             no_obj_writes(r, obj(0) + 0x110, obj(0) + 0x124))]),
+      'trigger: Page Down on an empty list box changes nothing', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 3: 12})
