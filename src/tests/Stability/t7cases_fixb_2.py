@@ -3286,3 +3286,78 @@ def _ucm_trigger(pair, f):
 acase2('CPageBarracks::UpdateCompartment', 'sh3exe', 0x0042a770, UCM_SYM, 'void', 'SH3A-60', _ucm_normal,
        _ucm_trigger,
        'trigger: no selection to read the zone types from')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::ResetAlpha (SH3A-60)
+RAL_SYM = '?ResetAlpha@CPageBarracks@@UAEXXZ'
+
+
+def _ral(obj62=True):
+    """the barracks page obj(0) (vtable obj(2): Show slot 13; every other dword of its first 16 KB -> the blank menu
+    item obj(6)); g_pGame (_game; its children +0x50 obj(14)): FindByID(0x62000000) answers obj(15) (+0x108 ->
+    obj(6)) or none; the callees stubs."""
+    ov = {obj(0): P(obj(2)) + P(obj(6)) * 0xfff, obj(6): bytes(0x400), obj(13): bytes(0x100),
+          obj(13) + 0x50: P(obj(14)), obj(15) + 0x108: P(obj(6))}
+    ov.update(fake_vtable(obj(2), 40))
+    ov[obj(23)] = P(obj(15) if obj62 else 0)
+    from t7cases_fixb import _game
+    g, data = _game({0: bytes(0x1000)})
+    ov.update(g)
+    ov.update({obj(0x20) + 0x50: P(obj(14)), obj(0x21): bytes(0x80)})
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, data
+
+
+def _ral_normal(pair):
+    ova = [0x4d4b50, 0x41cb90, 0x4ca800, 0x4cebd0, 0x41e3f0, 0x402b50, 0x435950, 0x435300, 0x403f90, 0x4378a0,
+           0x413890, 0x4d0c90, 0x41a530, 0x41b510, 0x41ed70, 0x4135a0, 0x413800, 0x416db0, 0x41d4a0, 0x417210]
+    syms = ['?ResetAlpha@MenuPage@@UAEXXZ', '?ResetCrewView@CPageBarracks@@QAEX_N@Z', GETSTR_KEY,
+            '?IsActive@MenuPage@@QAE_NXZ', '?SetSortMode@CPageBarracks@@QAEX_N@Z',
+            '?SendGameMessage@@YAPAUsRuntimeInstance@@IHIIPAH@Z', '?ReloadOfficerFaces@CPageBarracks@@QAEXXZ',
+            '?ResetCrewState@CPageBarracks@@QAEXXZ', '?StopTime@@YAX_N0@Z', '?SetCampaignMode@CPageBarracks@@QAEXH@Z',
+            '?BuildCrewPage@CPageBarracks@@QAEXXZ', '?Check@MenuRadio@@QAEXXZ', '?ShowCourse@CPageBarracks@@QAEXXZ',
+            '?ShowQualPage@CPageBarracks@@QAEXXZ', '?ShowCrewPage@CPageBarracks@@SAXXZ',
+            '?LoadPoolFaces@CPageBarracks@@QAEXXZ', '?ResetPoolList@CPageBarracks@@QAEXXZ',
+            '?ShowPoolPos@CPageBarracks@@QAEXH@Z', '?ShowPoolRange@CPageBarracks@@QAEXHHH@Z',
+            '?UpdateSlider@CPageBarracks@@QAEXHHH@Z']
+    for va, sym in zip(ova, syms):      # (ours also calls StabSLen: run for real)
+        name_func(pair, va, sym)
+    _ral_intr(True)
+    RAL_OWN[:] = [(0x0051d70c, 0x0051d710)] + [(a, a + 4) for a in ours(pair, '__imp__sprintf')]
+    return [_ral()]
+
+
+RAL_FIND = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+RAL_OWN = []
+
+
+
+def _ral_intr(on):
+    """FindByID as silent code (ours asks for 0x62000000 twice: the fix's test)."""
+    import emucheck
+    # (and the boat line: 1.4b's sprintf, ours StabFmtCut with StabSLen (UI-12, always on): silent stubs)
+    find = (b'\x81\x7c\x24\x04\x00\x00\x00\x62\x75\x08\xa1' + P(obj(23)) + b'\xc2\x0c\x00\xb8' + P(obj(15)) +
+            b'\xc2\x0c\x00')      # (id 0x62000000: the dword at obj(23); any other: obj(15))
+    for k, code in ((RAL_FIND, find), (SPRINTF_IMP, b'\xc3'),
+                    ('?StabFmtCut@@YAPADPADIPBD1IZZ', b'\xc3'), ('?StabSLen@@YAIPBD000@Z', b'\x33\xc0\xc3')):
+        if on:
+            emucheck.INTRINSICS[k] = code
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _ral_trigger(pair, f):
+    _ral_intr(True)
+    try:
+        ro, r = run2(pair, f, _ral(False))
+    finally:
+        _ral_intr(False)
+    return [('the game has no object 0x62000000: its item is not hidden, the page goes on (1.4b: %s)'
+             % ro['outcome'], returned(r) and not low_reads(r) and
+             (not ro['outcome'].startswith('return') or 0x108 in low_reads(ro)))]
+
+
+acase2('CPageBarracks::ResetAlpha', 'sh3exe', 0x00439860, RAL_SYM, 'void', 'SH3A-60', _ral_normal,
+       _ral_trigger, 'trigger: a missing game object', pops={obj(2) + 0x800 + 16 * 13: 12},
+       own_reads=RAL_OWN)     # (the sprintf iat slots)
