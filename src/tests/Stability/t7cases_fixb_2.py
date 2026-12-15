@@ -1679,3 +1679,47 @@ acase2('CCameraManager::InitCameraBehaviors', 'cameramanager', 0x10001530, ICB_S
        'trigger: camera index m_nCameras is outside the table',
        pops={obj(9) + 0x920: 4},     # (MakeVirtualCamera, slot 18: one argument)
        own_reads=[(obj(2) + 0x90, obj(2) + 0xc0)])     # (the fix no longer reads the entry past the table)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageNetSync::HandleMessage (SH3B-45)
+NSH_SYM = '?HandleMessage@CPageNetSync@@UAE_NPAVIBaseObject@MsgNet@@@Z'
+NSH_GNP = '?GetNetPlayers@@YAPAVIClientPlayers@@XZ'     # (ours: a function; 1.4b inlines it)
+GET_RTC = 'imp:kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
+
+
+def _nsh(cls=True, local=True, players=True, player=True, kind=0x1a45):
+    """the page obj(0), called as its message handler (ecx = obj(0) + 0x10c); the sender obj(1) (vtable obj(2): the
+    type, slot 1, = kind; m_text +0x24, m_world +0x124 2, m_time +0x128 5.0); g_pGame obj(3) with the range option
+    +0x14d on. The chain: GetRuntimeClass -> obj(4) -> slot 5 obj(6) -> Message slot 3: the master obj(8) -> GetLocal
+    slot 9: obj(10) -> Message slot 3: the players obj(12) -> FindPlayerBySlot slot 6: obj(14) (name +3)."""
+    ov = {obj(1): P(obj(2)), obj(1) + 0x24: b'hello\0', obj(1) + 0x124: b'\x02\0\0\0' + P(f32_(5.0)),
+          obj(3) + 0x14d: b'\x01', obj(14) + 3: b'Bob\0', obj(0) + 0x124: bytes(12)}   # (no lines: m_head +0x124, m_count +0x12c)
+    rets = {GET_RTC: obj(4) if cls else 0, slot(obj(2), 1): kind}
+    for o, vt, s, val in ((4, 5, 5, obj(6)), (6, 7, 3, obj(8)), (8, 9, 9, obj(10) if local else 0),
+                          (10, 11, 3, obj(12) if players else 0), (12, 13, 6, obj(14) if player else 0)):
+        ov[obj(o)] = P(obj(vt))
+        ov.update(fake_vtable(obj(vt), 12))
+        rets[slot(obj(vt), s)] = val
+    ov.update(fake_vtable(obj(2), 4))
+    return regs(ecx=obj(0) + 0x10c), [obj(1)] + [0] * 11, ov, rets, [G_PGAME + (P(obj(3)),)]
+
+
+NSH_POPS = {obj(5) + 0x800 + 0x50: 12, obj(7) + 0x800 + 0x30: 12, obj(11) + 0x800 + 0x30: 12,
+            obj(13) + 0x800 + 0x60: 4}
+
+
+def _nsh_normal(pair):
+    name_callees(pair, 0x00486270, NSH_SYM, skip=(NSH_GNP, '?GetPlayerNames@@YAPAVIClientPlayers@@XZ'))   # (folded)
+    name_strings(pair, 0x00486270, NSH_SYM)
+    return [_nsh(), _nsh(player=False), _nsh(kind=0x1a46)]
+
+
+acase2('CPageNetSync::HandleMessage', 'sh3exe', 0x00486270, NSH_SYM, 'bool', 'SH3B-45', _nsh_normal,
+       trig([('a chat line while %s: returns true, no line added (1.4b: a call through NULL)' % what, inp,
+              lambda r, o: returned(r) and r['regs']['eax'] & 0xff == 1 and not calls_to(r, 'AddLine') and
+              not low_reads(r))
+             for what, inp in (('the multiplayer class is gone', _nsh(cls=False)),
+                               ('the master has no local object', _nsh(local=False)),
+                               ('the local object answers no players', _nsh(players=False)))]),
+       'trigger: a chat line during the session teardown is dropped', pops=NSH_POPS, follow=[(None, NSH_GNP)],
+       own_reads=[(obj(0) + 0x12c, obj(0) + 0x130)])     # (SH3B-44's line limit: m_count)
