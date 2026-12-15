@@ -1,0 +1,246 @@
+r"""t7emu.py: the emulator side of the T7 tests (docs/modernization/TEST_PLAN.md section 8), a library.
+
+One function of the original 1.4b image and the same function of OUR VC7.1 build are run in re/tools/emucheck.py's
+emulator on the same inputs (registers, stack arguments, generated memory plus fixed bytes: `overlays`):
+
+ * off = 1.4b (Pair.off_check): our function with every [Stability] static at 0 (Enabled=0: the switch variables and
+   the master switch, as emucheck --stab-off) against the original; emucheck.compare decides (writes, return value,
+   the call trace with its arguments, the memory read).  A case "reaches" a switch when our side read one of that
+   switch's variables, i.e. the run came to the switch's test; a switch counts as checked only when some case
+   reached it.
+ * on = the spec (Pair.run_new): our function with chosen switches at 1 (and Enabled=1); the caller checks the
+   result (writes, return value, calls) against GAMEPLAY_FIXES.md.
+
+The switch variables are found as emucheck does it (the stores of the ?StabInitSw_<Name> initializers of
+Stability.h's STAB_SWITCH, ?StabInitEnabled and sh3.exe's g_stabEnabled), so they are per switch name.
+
+The original's names come from re/progress/<image> (this checkout's, else the main checkout's E:\SH3\re\progress,
+read only) or the committed re/tools/data/dll_check data; they are needed to translate addresses of globals.
+"""
+import os
+import random
+import re
+import shutil
+import struct
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import thistree  # noqa: E402,F401
+import toolpaths  # noqa: E402
+import check_dll  # noqa: E402
+import emucheck  # noqa: E402
+
+for _p in (toolpaths.PROGRESS, os.environ.get('SH3_PROGRESS') or '', r'E:\SH3\re\progress'):
+    if _p and os.path.isdir(_p):
+        check_dll.PROGRESS = _p
+        break
+
+OBJ = 0x31000000            # where the cases put their objects (generated memory, one page each)
+
+
+def obj(i):
+    return OBJ + i * 0x10000
+
+
+def f32(v):
+    return struct.unpack('<I', struct.pack('<f', v))[0]
+
+
+def fbytes(*vs):
+    return b''.join(struct.pack('<f', v) for v in vs)
+
+
+def ibytes(*vs):
+    return b''.join(struct.pack('<i', v) for v in vs)
+
+
+class Pair:
+    """The original image and our build of one image, ready for emulate()."""
+
+    def __init__(self, image, orig_path, new_path):
+        self.image = image
+        self.tmp = tempfile.mkdtemp(prefix='t7emu_')
+        copy = os.path.join(self.tmp, os.path.basename(orig_path))
+        shutil.copyfile(orig_path, copy)            # the original is used only through this copy
+        self.orig = emucheck.Side('original', copy, image=image)
+        self.new = emucheck.Side('new', new_path, map_path=os.path.splitext(new_path)[0] + '.map')
+        emucheck.place_fixed((self.orig, self.new))
+        for s in (self.orig, self.new):
+            buf = bytearray(s.hi - s.lo)
+            hdr = s.pe.raw[:emucheck.PAGE]
+            buf[s.pe.base - s.lo:s.pe.base - s.lo + len(hdr)] = hdr
+            for name, va, vsize, ch, rawp, rawn in s.pe.sections:
+                data = s.pe.raw[rawp:rawp + min(rawn, vsize)]
+                buf[va - s.lo:va - s.lo + len(data)] = data
+            for slot, name in s.pe.iat.items():
+                struct.pack_into('<I', buf, slot - s.lo, emucheck.imp_target(name))
+            s.image_bytes = bytes(buf)
+        self.orig.sig_names = emucheck.signature_names(self.new)
+        self.orig.lib_peer = (self.new, self.new.lib_names)
+        self.switch_vars = self._switch_vars()
+        self.enabled_vars = self._enabled_vars()
+        emucheck.STAB_OFF = True
+        self.new_only = emucheck.stab_off_setup(self.new)
+        buf = bytearray(self.new.image_bytes)
+        for va in emucheck.stab_statics(self.new):
+            buf[va - self.new.lo:va - self.new.lo + 4] = b'\0\0\0\0'
+        self.base_new = bytes(buf)
+        self.new.image_bytes = self.base_new
+        self.t = emucheck.Translator(self.orig, self.new)
+        self.opts = {'fill': 'mixed', 'max_insns': 400000, 'pops': {}, 'fpcw': 0x027f}
+
+    def close(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # -- the switch variables
+    def _stores(self, va):
+        import capstone
+        from capstone import x86 as CX
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        md.detail = True
+        out = set()
+        for ins in md.disasm(self.new.pe.read(va, 0x80) or b'', va):
+            if ins.mnemonic == 'mov' and len(ins.operands) == 2 and ins.operands[0].type == CX.X86_OP_MEM:
+                m = ins.operands[0].mem
+                if m.base == 0 and m.index == 0 and self.new.in_image(m.disp & 0xffffffff):
+                    out.add(m.disp & 0xffffffff)
+            if ins.mnemonic in ('ret', 'int3'):
+                break
+        return out
+
+    def _switch_vars(self):
+        out = {}
+        for va, names in self.new.pe.names.items():
+            for n in names:
+                m = re.match(r'\?StabInitSw_(\w+?)@@', n) or re.match(r'_?StabInitSw_(\w+)$', n)
+                if m:
+                    out.setdefault(m.group(1), set()).update(self._stores(va))
+        return out
+
+    def _enabled_vars(self):
+        out = set()
+        for va, names in self.new.pe.names.items():
+            for n in names:
+                if re.search(r'g_stabEnabled', n) and not self.new.pe.is_code(va):
+                    out.add(va)
+                if re.match(r'\?StabInitEnabled@@|_?StabInitEnabled$', n):
+                    out |= self._stores(va)
+        return out
+
+    def set_switches(self, names, enabled=True):
+        """Our image with the switches `names` at 1 (and Enabled), every other switch variable at 0."""
+        buf = bytearray(self.base_new)
+        vas = set(self.enabled_vars) if enabled else set()
+        for n in names:
+            if n not in self.switch_vars:
+                raise SystemExit('t7emu: no switch variable %s in %s' % (n, self.image))
+            vas |= self.switch_vars[n]
+        for va in vas:
+            buf[va - self.new.lo:va - self.new.lo + 4] = struct.pack('<I', 1)
+        self.new.image_bytes = bytes(buf)
+
+    # -- functions
+    def func(self, ova, sym):
+        if sym not in self.new.by_name:
+            raise SystemExit('t7emu: %s not in our %s map' % (sym, self.image))
+        nva = self.new.by_name[sym]
+        return ova, self.orig.extent(ova), nva, self.new.extent(nva)
+
+    def follow(self, funcs):
+        """Callees run for real on both sides (emucheck --follow): [(original address, our symbol)]."""
+        emucheck.FOLLOW_RANGES.clear()
+        for ova, sym in funcs:
+            nva = self.new.by_name[sym]
+            emucheck.FOLLOW_RANGES.setdefault(self.orig.label, []).append((ova, self.orig.extent(ova)))
+            emucheck.FOLLOW_RANGES.setdefault(self.new.label, []).append((nva, self.new.extent(nva)))
+
+    def _emulate(self, side, va, end, regs, args, seed, case, overlays):
+        emucheck.OVERLAYS.clear()
+        emucheck.OVERLAYS.update(overlays or {})
+        try:
+            return emucheck.emulate(side, va, end, dict(regs), list(args), seed, case, self.opts)
+        finally:
+            emucheck.OVERLAYS.clear()
+
+    def run_orig(self, f, regs, args, overlays=None, seed=1, case=0):
+        return self._emulate(self.orig, f[0], f[1], regs, args, seed, case, overlays)
+
+    def run_new(self, f, regs, args, overlays=None, switches=(), enabled=False, seed=1, case=0):
+        self.set_switches(switches, enabled)
+        try:
+            return self._emulate(self.new, f[2], f[3], regs, args, seed, case, overlays)
+        finally:
+            self.new.image_bytes = self.base_new
+
+    def reached(self, res, switch):
+        vas = self.switch_vars.get(switch, set())
+        return any(a in vas for a, _ in res['reads'])
+
+    def off_check(self, f, ret_kind, cases, switches, ftol=0.0):
+        """cases: [(regs, args, overlays)]; returns {'equal', 'different', 'reached': {switch: n}, 'examples'}."""
+        out = {'equal': 0, 'different': 0, 'fault': 0, 'timeout': 0, 'reached': {s: 0 for s in switches},
+               'examples': []}
+        emucheck.STAB_OFF = True
+        emucheck.NEW_ONLY_RANGES[:] = self.new_only
+        for i, c in enumerate(cases):
+            regs, args, ov = c[:3]
+            rets = c[3] if len(c) > 3 else {}       # stubbed callees' return values (emucheck RET_OF)
+            emucheck.RET_OF.update(rets)
+            try:
+                ra = self.run_orig(f, regs, args, ov, case=i)
+                rb = self.run_new(f, regs, args, ov, case=i)
+            finally:
+                for n in rets:
+                    emucheck.RET_OF.pop(n, None)
+            diffs, _ = emucheck.compare(self.t, ra, rb, ret_kind, ftol)
+            for s in switches:
+                if self.reached(rb, s):
+                    out['reached'][s] += 1
+            if diffs:
+                out['different'] += 1
+                if len(out['examples']) < 3:
+                    out['examples'].append('case %d: %s' % (i, ' | '.join(diffs)[:600]))
+            elif ra['outcome'] == 'timeout':
+                out['timeout'] += 1
+            elif ra['outcome'] != 'return':
+                out['fault'] += 1
+            else:
+                out['equal'] += 1
+        return out
+
+
+def random_cases(n, seed=1, args_spec='', ecx_spec='', overlays=None, fixed_regs=None):
+    """emucheck's generated inputs (its make_inputs), optionally with fixed bytes / registers."""
+    out = []
+    for c in range(n):
+        regs, args = emucheck.make_inputs(seed, c, args_spec, ecx_spec)
+        if fixed_regs:
+            regs.update(fixed_regs)
+        ov = overlays(c, random.Random(seed * 7777 + c)) if callable(overlays) else (overlays or {})
+        out.append((regs, args, ov))
+    return out
+
+
+def written(res, addr, size=4):
+    """The bytes our run wrote at addr (None where a byte was not written)."""
+    w = res['writes']
+    if not all(addr + i in w for i in range(size)):
+        return None
+    return bytes(w[addr + i] for i in range(size))
+
+
+def wint(res, addr):
+    b = written(res, addr)
+    return None if b is None else struct.unpack('<i', b)[0]
+
+
+def wfloat(res, addr):
+    b = written(res, addr)
+    return None if b is None else struct.unpack('<f', b)[0]
+
+
+def callees(res):
+    return [sorted(c['callee'])[0] if isinstance(c['callee'], (list, set, tuple)) else c['callee']
+            for c in res['calls']]
