@@ -511,3 +511,107 @@ CASES += [
      'fix_spec': 'on: the spray / wake ramp is (speed - Min) / (Max - Min), full at the authored Max (1.4b: '
                  '/ (Max - 2 Min), full at Max - Min)'},
 ]
+
+
+# =========================================================================== EnvSim.act: SEnvMgr's sky / weather updates (GC-07)
+def _sun(alt, geom=True, sunobj=True):
+    """SEnvMgr::UpdateSun: SEnvMgr obj(0) (m_fSunAltitude +0x80, m_pSunObj +0xDC, Over / Under / LightOverHorizon
+    +0xEC, m_pSun / m_pSunLight / m_pSunReflection 0); the "Sun" object obj(1) (geometry +0x28 -> obj(2), world.t
+    +0x90; the geometry's bboxMax +0x7C)."""
+    ov = {obj(0) + 0x80: fbytes(alt), obj(0) + 0xdc: P(obj(1) if sunobj else 0),
+          obj(0) + 0xec: fbytes(0.1, -0.2, 0.3), obj(0) + 0x380: bytes(4), obj(0) + 0x3a4: bytes(8),
+          obj(1) + 0x28: P(obj(2) if geom else 0), obj(1) + 0x90: fbytes(0.0, -5.0, 0.0),
+          obj(2) + 0x7c: fbytes(1.0, 8.0, 1.0)}
+    return regs(ecx=obj(0)), [0] * 4, ov
+
+
+def _moon(frac, geom=True, n=4, tc=True):
+    """SEnvMgr::UpdateMoonPhase: m_fDayFraction +0xC0, m_pMoonObj +0xE0 -> obj(1) (geometry +0x28 -> obj(2):
+    numTexCoords +0x30, texCoords +0x60 -> obj(3), a quad's 4 UVs)."""
+    ov = {obj(0) + 0xc0: fbytes(frac), obj(0) + 0xe0: P(obj(1)), obj(1) + 0x28: P(obj(2) if geom else 0),
+          obj(2) + 0x30: P(n), obj(2) + 0x60: P(obj(3) if tc else 0), obj(3): fbytes(0, 0, 1, 0, 1, 1, 0, 1)}
+    return regs(ecx=obj(0)), [0] * 4, ov
+
+
+SEA = obj(1) + 0x2a8 + 0xb4     # the game root's CWaterObject::m_sea (CSeaWaves)
+
+
+def _waves(wind, clouds=True, dt=0.5):
+    """SEnvMgr::UpdateWaves(dt): m_waves +0x1A4 (4 x 0x3C: wind speeds 0 / 10 / 20 / 30, Fresnel coefficient 2,
+    4 large-wave harmonics, reflection intensity 3), m_fStartWindHeading / Speed +0x3C8, m_pClouds +0x388 ->
+    obj(2), m_pRoot +0x394 -> obj(1) (the sea's m_cutoff +0x7C already 4: no Init).  Clouds: weather 1 -> 2
+    half way, the scenes' Fresnel / reflection intensity."""
+    w = b''
+    for k in range(4):
+        w += fbytes(10.0 * k, 1 + k, 2, 3, 4, 0.5 * k, 0.25, 0.75, 2.0) + P(4) + fbytes(0.5, 1.5, 3.0, 0.1, 0.2)
+    ov = {obj(0) + 0x1a4: w, obj(0) + 0x3c8: fbytes(90.0, wind), obj(0) + 0x388: P(obj(2) if clouds else 0),
+          obj(0) + 0x394: P(obj(1)), SEA + 0x7c: fbytes(4.0), SEA + 0x40: fbytes(0.0) * 8,
+          obj(2) + 0x68: P(2), obj(2) + 0x80: P(1), obj(2) + 0x160: fbytes(0.5),
+          obj(2) + 0x110: fbytes(0.1, 0.6, 1.1, 0.2, 0.7, 1.2, 0.3, 0.8, 1.3)}
+    return regs(ecx=obj(0)), args(f32_(dt)), ov
+
+
+def _wmsg(rain=True, clouds=True):
+    """SEnvMgr::FillWeatherMsg(x, z, seed): m_pRoot +0x394 -> obj(1) (m_mission +0x7E4 -> obj(3)), m_pMsg +0x400
+    -> obj(4), m_pRain +0x390 -> obj(5), m_pClouds +0x388 -> obj(2)."""
+    ov = {obj(0) + 0x388: P(obj(2) if clouds else 0), obj(0) + 0x390: P(obj(5) if rain else 0),
+          obj(0) + 0x394: P(obj(1)), obj(0) + 0x400: P(obj(4)), obj(1) + 0x7e4: P(obj(3))}
+    return regs(ecx=obj(0)), args(0, 0x40590000, 0, 0x40490000, 77), ov
+
+
+ENVUPD_FOLLOW = [(0x100021a0, '?GetWeather@Clouds@@QAEMXZ'), (0x100021f0, '?GetReflectionIntensity@Clouds@@QAEMXZ'),
+                 (0x10002260, '?GetFresnel@Clouds@@QAEMXZ')]
+
+
+def _noflt(desc, inp, check=None):
+    """a trigger row: our run returns (and check(rn) holds); the 1.4b outcome reported"""
+    def row(pair, f):
+        rg, a, ov = inp
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        return ('%s (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and (check is None or check(rn)))
+    return row
+
+
+def _rows(*rows):
+    return lambda pair, f: [r(pair, f) for r in rows]
+
+
+def _uv_untouched(rn):
+    return not any(obj(3) + 0x10 <= a < obj(3) + 0x20 for a in rn['writes'])
+
+
+CASES += [
+    {'name': 'SEnvMgr::UpdateSun', 'image': 'envsim', 'ova': 0x10008b60, 'sym': '?UpdateSun@SEnvMgr@@QAE_NXZ',
+     'ret': 'bool', 'switches': [], 'fixes': ['GC-07'], 'entry': 'GC-07',
+     'off': lambda: [_sun(a) for a in (0.5, 0.2, 0.05, -0.1, -0.3)] + [_sun(0.5, sunobj=False)],
+     'trigger': _rows(_noflt('a "Sun" object without geometry: returns false', _sun(0.5, geom=False),
+                             lambda rn: rn['regs']['eax'] & 0xff == 0)),
+     'fix_spec': 'trigger: a "Sun" object without geometry: UpdateSun returns false (1.4b: a NULL read)'},
+    {'name': 'SEnvMgr::UpdateMoonPhase', 'image': 'envsim', 'ova': 0x10008eb0, 'sym': '?UpdateMoonPhase@SEnvMgr@@QAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['GC-07'], 'entry': 'GC-07',
+     'own_reads': [(obj(2) + 0x30, obj(2) + 0x34)],      # (the fix's numTexCoords test)
+     'off': lambda: [_moon(x) for x in (0.0, 0.2, 0.5, 0.7, 0.99)] + [_moon(0.3, n=6)],
+     'normal': lambda: [_moon(x) for x in (0.0, 0.2, 0.5, 0.7, 0.99)] + [_moon(0.3, n=6)],
+     'trigger': _rows(_noflt('a moon object without geometry: returns', _moon(0.3, geom=False)),
+                      _noflt('a moon geometry without texture coordinates: returns', _moon(0.3, tc=False)),
+                      _noflt('a moon geometry with 2 texture coordinates: returns, nothing written past them',
+                             _moon(0.3, n=2), _uv_untouched)),
+     'fix_spec': 'trigger: a moon object without geometry, without texture coordinates or with fewer than 4: '
+                 'UpdateMoonPhase returns (1.4b: NULL reads, writes past the UVs)'},
+    {'name': 'SEnvMgr::UpdateWaves', 'image': 'envsim', 'ova': 0x10009150, 'sym': '?UpdateWaves@SEnvMgr@@QAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GC-07'], 'entry': 'GC-07', 'follow': ENVUPD_FOLLOW,
+     'off': lambda: [_waves(w) for w in (0.0, 5.0, 15.0, 27.0, 40.0)],
+     'trigger': _rows(_noflt('no Clouds child: the Fresnel and reflection intensity factors are 1.0',
+                             _waves(15.0, clouds=False),
+                             lambda rn: written(rn, SEA + 0x50) == fbytes(2.0) and written(rn, SEA + 0x60) == fbytes(3.0))),
+     'fix_spec': 'trigger: without a Clouds child UpdateWaves uses 1.0 for the clouds\' Fresnel / reflection '
+                 'intensity (1.4b: a NULL read)'},
+    {'name': 'SEnvMgr::FillWeatherMsg', 'image': 'envsim', 'ova': 0x100095a0, 'sym': '?FillWeatherMsg@SEnvMgr@@QAEXNNI@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GC-07'], 'entry': 'GC-07',
+     'off': lambda: [_wmsg()],
+     'trigger': _rows(_noflt('no Rain child: the rain fields skipped', _wmsg(rain=False)),
+                      _noflt('no Clouds child: the clouds fields skipped', _wmsg(clouds=False)),
+                      _noflt('neither', _wmsg(False, False))),
+     'fix_spec': 'trigger: without a Rain / Clouds child FillWeatherMsg skips their fields (1.4b: NULL reads)'},
+]
