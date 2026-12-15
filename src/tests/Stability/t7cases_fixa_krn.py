@@ -208,3 +208,77 @@ CASES += [
      'fix_spec': 'on (category B, FixOrbitCameraCentre): a sub-object sphere that contains the running one gives '
                  'its transformed (root-space) centre, not the stored one'},
 ]
+
+
+# =========================================================================== Sound.act: SdPlaylist (GE-03), Mp3Stream (GE-15)
+def _plist(play, sounds=True, cur=1, n=3, nxt=0):
+    """SdPlaylist: m_fVolume +0x40, m_nFiles +0x178, m_nCurrent +0x17C, m_nNext +0x180, m_ppSounds +0x188, m_bPlay /
+    m_bLoop / m_bWait +0x18C; the SoundSourceCtl's virtuals (fake vtable obj(3)): Play [15] (2 args), SetVolume [18],
+    Action (one float)."""
+    this, arr = obj(0), obj(1)
+    ov = {this + 0x40: fbytes(80.0), this + 0x178: P(n) + P(cur) + P(nxt) + P(0) + P(arr if sounds else 0) + b'\x01\x01\x00\x00',
+          arr: P(obj(2)) * 4, obj(2): P(obj(3))}
+    ov.update(fake_vtable(obj(3), 32))
+    return regs(ecx=this), args(play), ov
+
+
+PLIST_POPS = _upd({obj(3) + 0x800 + 16 * i: 4 for i in range(32)}, {obj(3) + 0x800 + 16 * 15: 8})
+
+
+def _sel(i, nxt, n=3):
+    return _plist(0, n=n, nxt=nxt)[0], args(i), _plist(0, n=n, nxt=nxt)[2]
+
+
+CASES += [
+    {'name': 'SdPlaylist::Enable', 'image': 'sound', 'ova': 0x10003c40, 'sym': '?Enable@SdPlaylist@@UAEX_N@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GE-03'], 'entry': 'GE-03', 'pops': PLIST_POPS,
+     'off': a_normal([_plist(1), _plist(0), _plist(0, cur=0), _plist(1, sounds=False)]),
+     'trigger': lambda pair, f: a_trigger([
+         ('stop with no tracks built (m_ppSounds NULL: an empty playlist): only m_bPlay / m_bWait cleared, no read '
+          'through NULL', *_plist(0, sounds=False),
+          lambda rn, ro: returned(rn) and not rn['calls'] and
+          set(rn['writes']) <= {obj(0) + 0x18c, obj(0) + 0x18e})])(pair, f),
+     'fix_spec': 'trigger: Enable(false) without a track array stops nothing and reads no track'},
+    {'name': 'SdPlaylist::Select', 'image': 'sound', 'ova': 0x10003e10, 'sym': '?Select@SdPlaylist@@UAEXH@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GE-03'], 'entry': 'GE-03',
+     'off': a_normal([_sel(1, 0), _sel(-1, 2), _sel(-2, 2), _sel(-3, 0), _sel(5, 1), _sel(-2, 1), _sel(0, 0, n=0)]),
+     'trigger': lambda pair, f: a_trigger([
+         ('"previous" (-2) from track 0 of 3: track 2 (1.4b: -1, later read as m_ppSounds[-1])', *_sel(-2, 0),
+          lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x180) == 2)])(pair, f),
+     'fix_spec': 'trigger: Select(-2) from track 0 wraps to the last track'},
+]
+
+
+def _mp3(pos, ln, data=b'', fread_n=0):
+    """Mp3Stream: m_pFile +4, m_buf[0x8000] +8, m_nPos +0x8008, m_nLen +0x800C; fread (msvcr71) is a stub answering
+    fread_n (no bytes are stored by it)."""
+    this = obj(0)
+    ov = {this + 4: P(obj(1)), this + 0x8008: P(pos) + P(ln)}
+    if data:
+        ov[this + 8] = data
+    return regs(ecx=this), args(obj(2)), ov, {'imp:msvcr71.dll!fread': fread_n}
+
+
+MP3_FRAME = b'\x00\x11\xff\xfb\x90\x00' + bytes(40)
+
+
+CASES += [
+    {'name': 'Mp3Stream::Fill', 'image': 'sound', 'ova': 0x10001060, 'sym': '?Fill@Mp3Stream@@QAEHXZ', 'ret': 'int',
+     'switches': [], 'fixes': ['GE-15'], 'entry': 'GE-15',
+     'off': lambda: [_mp3(4, 46, MP3_FRAME, 100), _mp3(0, 0, b'', 0), _mp3(46, 46, MP3_FRAME, 7), _mp3(10, 46, MP3_FRAME, 0)],
+     'trigger': lambda pair, f: with_rets({'imp:msvcr71.dll!fread': 5}, lambda: a_trigger([
+         ('the position past the data (pos 50, len 46): the length becomes 0 + the read (5), no 4 GB memmove (1.4b: '
+          'len - pos wraps)', *_mp3(50, 46, MP3_FRAME, 5)[:3],
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and wint(rn, obj(0) + 0x8008) == 0 and
+          wint(rn, obj(0) + 0x800c) == 5)])(pair, f)),
+     'fix_spec': 'trigger: Fill with the position past the data keeps nothing and reads anew'},
+    {'name': 'Mp3Stream::Sync', 'image': 'sound', 'ova': 0x100010e0, 'sym': '?Sync@Mp3Stream@@QAEHPAI@Z', 'ret': 'int',
+     'switches': [], 'fixes': ['GE-15'], 'entry': 'GE-15',
+     'off': lambda: [_mp3(0, 46, MP3_FRAME, 0), _mp3(1, 46, MP3_FRAME, 0), _mp3(3, 46, MP3_FRAME, 0)],
+     'trigger': lambda pair, f: with_rets({'imp:msvcr71.dll!fread': 0}, lambda: a_trigger([
+         ('2 valid bytes left and the file at its end (fread 0): 1 (end), no header read past the data',
+          *_mp3(44, 46, MP3_FRAME, 0)[:3],
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] == 1 and written(rn, obj(2)) is None and
+          not any(obj(0) + 8 + 46 <= a < obj(0) + 8 + 0x8000 for a, _ in rn['reads']))])(pair, f)),
+     'fix_spec': 'trigger: Sync with fewer than 4 valid bytes refills first and ends (1) at the end of the file'},
+]
