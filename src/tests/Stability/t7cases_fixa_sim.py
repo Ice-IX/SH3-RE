@@ -6,7 +6,7 @@ addresses against 1.4b.
 """
 import struct
 
-from t7emu import written, wint, fbytes
+from t7emu import written, wint, fbytes, wfloat
 from t7cases import P, regs, returned, f32_, fake_vtable, slot
 from t7emu import obj
 from t7cases_fixa import args, with_rets
@@ -1660,4 +1660,128 @@ CASES += [
      'pops': {PLC_VT + 0x800 + 16 * 12: 12}, 'follow': [(0x00509990, MAP_FIND), (0x00509710, MAP_INC)],
      'off': _place_off(0x48), 'trigger': _place_trigger(0x48),
      'fix_spec': 'trigger: no "AntiSubNetDummy" / "Col_AntiSubNet" library object: no nets placed'},
+]
+
+
+# =========================================================================== sh3.exe: CCrewFigure::DrawRank / InitRanks (SIM-220)
+# The statics s_rankMaterial / s_ranksIni (the original's 0x5fefb4 / 0x5fefb8; ours: DrawRank's first two absolute
+# operands) are named on both sides and set per case.  DrawRank: this obj(0) (m_rankTex +0x2C = obj(4): width +0x28
+# 256, height +0x2C 128; m_rankCleared +0x30); the ini obj(2) (vtable INI_VT: GetPrivateProfileStringPtr slot 8 answers
+# "1" at obj(3), GetPrivateProfileInt slot 10 answers Rot); sscanf runs as code giving (0.25, 0.5) for every pair;
+# sCamera::DrawPrimitive runs as code copying x..v (9 floats) of the four points to obj(50).  The camera (on the stack)
+# and its other methods are stubs.  InitRanks: LoadTgaTexture answers obj(4), the allocation obj(5); WriteMessage (a
+# Kernel data import) reads as NULL in the emulator.
+INI_VT = obj(32)
+SSCANF = bytes.fromhex('8B44240C' 'C70000008034' '8B442410' 'C7000000003F' 'B802000000' 'C3').replace(bytes.fromhex('C70000008034'), bytes.fromhex('C7000000803E'))
+DRAWPRIM = bytes.fromhex('565753' 'BF') + P(obj(50)) + bytes.fromhex('8B5C2410') + b''.join(
+    bytes.fromhex('8B73') + bytes([4 * i]) + bytes.fromhex('B909000000' 'F3A5') for i in range(4)) + bytes.fromhex('5B5F5E' 'C20800')
+DRAWPRIM_SYM = 'imp:kernel.dll!?DrawPrimitive@sCamera@@QAEXPAPAUsPoint@@_N@Z'
+RANK_STATICS = [('fixa:s_rankMaterial', 0x005fefb4, 0), ('fixa:s_ranksIni', 0x005fefb8, 1)]
+
+
+def _rank_names(pair):
+    ops = pair.mem_operands('?DrawRank@CCrewFigure@@QAEXHH@Z')
+    for n, ova, k in RANK_STATICS:
+        for side, va in ((pair.orig, ova), (pair.new, ops[k])):
+            if n not in side.by_name:
+                side.pe.add_name(va, n)
+                side.by_name[n] = va
+    # the default "" of GetPrivateProfileStringPtr (the original's 0x51da7c; ours: InitRanks' literal, found below)
+    if 'fixa:empty' not in pair.orig.by_name:
+        import capstone
+        va = pair.new.by_name['?InitRanks@@YA_NPBD@Z']
+        b = pair.new.image_bytes[va - pair.new.lo:va - pair.new.lo + 0x200]
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        lits = [int(i.op_str, 16) for i in md.disasm(b, va) if i.mnemonic == 'push' and i.op_str.startswith('0x')]
+        e = next(x for x in lits if pair.new.in_image(x) and pair.new.image_bytes[x - pair.new.lo] == 0)
+        for side, x in ((pair.orig, 0x0051da7c), (pair.new, e)):
+            side.pe.add_name(x, 'fixa:empty')
+            side.by_name['fixa:empty'] = x
+    _place_names(pair)
+    pair.t.__dict__.pop('_dkey', None)
+    return [(ova, n) for n, ova, k in RANK_STATICS]
+
+
+def _rank_intrinsics(on=True):
+    import emucheck
+    for n, code in ((DRAWPRIM_SYM, DRAWPRIM), ('imp:msvcr71.dll!sscanf', SSCANF)):
+        if on:
+            emucheck.INTRINSICS[n] = code
+        else:
+            emucheck.INTRINSICS.pop(n, None)
+
+
+def _drawrank(st, rank, crop=1, cleared=1, rot=0, mat=obj(1), ini=obj(2)):
+    _rank_intrinsics()
+    this = obj(0)
+    ov = {this + 0x2c: P(obj(4)) + bytes([cleared, 0, 0, 0]), obj(4) + 0x28: P(256) + P(128), obj(2): P(INI_VT),
+          obj(3): b'1\0', obj(50): bytes(0x90)}
+    ov.update(fake_vtable(INI_VT, 16))
+    rets = {slot(INI_VT, 8): obj(3), slot(INI_VT, 10): rot & 0xffffffff}
+    data = [(st[0][0], st[0][1], P(mat)), (st[1][0], st[1][1], P(ini))]
+    return regs(ecx=this), args(rank, crop), ov, rets, data
+
+
+def _initranks(st, width=256, height=128, mat=0):
+    _rank_intrinsics()
+    ov = {obj(2): P(INI_VT), obj(3): b'1\0', obj(4) + 0x28: P(width) + P(height), obj(5): bytes(0x40)}
+    ov.update(fake_vtable(INI_VT, 16))
+    rets = {slot(INI_VT, 8): obj(3), 'imp:FileManager.dll!?LoadTgaTexture@@YAPAUsTexture@@PADII0@Z': obj(4),
+            'imp:kernel.dll!??2@YAPAXIPBDH@Z': obj(5)}
+    data = [(st[0][0], st[0][1], P(mat)), (st[1][0], st[1][1], P(obj(2)))]
+    return regs(), args(obj(6)), ov, rets, data
+
+
+def _run_both(pair, f, inp, nullf=True):
+    import emucheck
+    rg, a, ov, rets, data = inp
+    emucheck.NULL_FAULT = nullf
+    try:
+        return _with_data(pair, data, lambda: with_rets(rets, lambda: (pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True))))
+    finally:
+        emucheck.NULL_FAULT = True
+
+
+def _drawrank_trigger(pair, f):
+    st = _rank_names(pair)
+    try:
+        ro, rn = _run_both(pair, f, _drawrank(st, 3, rot=-1))
+        uv = lambda r: (wfloat(r, obj(50) + 0x1c), wfloat(r, obj(50) + 0x20))
+        rel = lambda r: any('ReleaseRenderTarget' in n for c in r['calls'] for n in c['callee'])
+        ro2, rn2 = _run_both(pair, f, _drawrank(st, -1, cleared=0))
+        return [('Rot -1: taken as 3, the first point gets u[3], v[3] = (0.25, 1.0) (1.4b: %r, from below u[])' % (uv(ro),),
+                 returned(rn) and uv(rn) == (0.25, 1.0) and uv(ro) != uv(rn)),
+                ('rank -1 (clear only): the render target is released (1.4b: %s)' % rel(ro2),
+                 returned(rn2) and rel(rn2) and not rel(ro2))]
+    finally:
+        _rank_intrinsics(False)
+
+
+def _initranks_trigger(pair, f):
+    st = _rank_names(pair)
+    try:
+        ro, rn = _run_both(pair, f, _initranks(st, width=128), nullf=False)
+        nullcall = lambda r: any(n.startswith('indirect:0x0000') for c in r['calls'] for n in c['callee'])
+        return [('a 128 x 128 rank texture with no WriteMessage: no call through the NULL pointer (1.4b calls it: %s)' % nullcall(ro),
+                 returned(rn) and not nullcall(rn) and nullcall(ro) and rn['regs']['eax'] & 0xff == 1)]
+    finally:
+        _rank_intrinsics(False)
+
+
+CASES += [
+    {'name': 'CCrewFigure::DrawRank (SIM-220)', 'image': 'sh3exe', 'ova': 0x005004d0, 'sym': '?DrawRank@CCrewFigure@@QAEXHH@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-220'], 'entry': 'SIM-220',
+     'pops': {INI_VT + 0x800 + 16 * 8: 12, INI_VT + 0x800 + 16 * 10: 12},
+     'off': lambda pair: [_drawrank(_rank_names(pair), *k) for k in ((3, 1, 1, 0), (3, 2, 1, 1), (3, 1, 0, 2), (5, 1, 1, 3), (3, 1, 1, 6), (-1, 1, 1, 0), (-1, 1, 0, 0))] +
+                         [_drawrank(_rank_names(pair), 3, mat=0), _drawrank(_rank_names(pair), 3, ini=0)],
+     'normal': lambda pair: [_drawrank(_rank_names(pair), *k) for k in ((3, 1, 1, 0), (3, 2, 1, 1), (3, 1, 0, 2), (5, 1, 1, 3), (3, 1, 1, 6))],
+     'trigger': _drawrank_trigger,
+     'partial': 'rank -1 (clear only) is in the off cases only: with the fix on it releases the target (by design)',
+     'fix_spec': 'trigger: a negative Rot is taken modulo 4; the clear-only path releases the render target'},
+    {'name': 'InitRanks (SIM-220)', 'image': 'sh3exe', 'ova': 0x00500a50, 'sym': '?InitRanks@@YA_NPBD@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['SIM-220'], 'entry': 'SIM-220',
+     'pops': {INI_VT + 0x800 + 16 * 8: 12},
+     'off': lambda pair: [_initranks(_rank_names(pair)), _initranks(_rank_names(pair), 256, 64), _initranks(_rank_names(pair), mat=obj(1))],
+     'trigger': _initranks_trigger,
+     'fix_spec': 'trigger: a wrong width with no WriteMessage calls nothing'},
 ]
