@@ -3308,3 +3308,47 @@ CASES.append({'name': 'amun_Torpedo::Update', 'image': 'sh3sim', 'ova': 0x10021f
                          (None, '?SimSpawn@@YAPAUsObject@@PAU1@0PBM@Z')],
               'spec': 'a dud torpedo that keeps touching the hull spawns its dud effect once, like the splash and the '
                       'explosion effects (GAMEPLAY_FIXES.md FixDudEffectRepeat)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: DrawScrambledText (UI-10 part a)
+SCR_TOLOWER = bytes.fromhex('8b442404' '8d48bf' '83f919' '7703' '83c020' 'c3')     # ASCII tolower
+
+
+def _scr(text, state):
+    """the text obj(4), the font obj(1) (vtable obj(2): Render slot 2, 14 arguments, a stub), *state obj(3);
+    RandomInt answers 7, tolower runs for real."""
+    import emucheck
+    emucheck.INTRINSICS['imp:msvcr71.dll!tolower'] = SCR_TOLOWER
+    emucheck.INTRINSICS['imp:MSVCR71.dll!tolower'] = SCR_TOLOWER
+    ov = {obj(1): P(obj(2)), obj(3): P(state), obj(4): text + b'\x00'}
+    ov.update(fake_vtable(obj(2), 8))
+    return regs(), [obj(0), obj(4), obj(1), f32_(10.0), f32_(20.0), f32_(200.0), f32_(16.0), 4, 0xffffffff,
+                    obj(3), 0, 0], ov, {'?RandomInt@@YAHH@Z': 7}
+
+
+SCR_TEXT = b'Kapitaenleutnant 1942'
+SCR_NORMAL = [(SCR_TEXT, 0x000005), (SCR_TEXT, 0x010305), (SCR_TEXT, 0x020300), (b'U-47!', 0x010900), (b'', 3),
+              (SCR_TEXT, 0), (b'x' * 51, 0x020101)]
+
+
+def _scr_normal(pair):
+    name_func(pair, 0x417f30, '?RandomInt@@YAHH@Z')
+    return [_scr(*s) for s in SCR_NORMAL]
+
+
+def _scr_render_text(r):
+    rec = [c for c in r['calls'] if any('indirect:' in n for n in c['callee'])]
+    return rec
+
+
+acase('DrawScrambledText', 'sh3exe', 0x004ce060, '?DrawScrambledText@@YAXPAUsCamera@@PADPAVCFont@@MMMMHIPAI@Z',
+      'void', 'UI-10', _scr_normal,
+      trig([('a 52-character text (one past the 52-byte buffer with its 0): returns, rendered once, the state advanced',
+             _scr(b'y' * 52, 0x010103),
+             lambda r, o: returned(r) and len(_scr_render_text(r)) == 1 and wint(r, obj(3)) == 0x020103),
+            ('a 200-character text: returns (1.4b writes 201 bytes into its 52-byte stack buffer), the state advanced',
+             _scr(b'Z' * 200, 0x010103),
+             lambda r, o: returned(r) and len(_scr_render_text(r)) == 1 and wint(r, obj(3)) == 0x020103)]),
+      'UI-10a: DrawScrambledText (MenuHorizListBox::Draw while a selection scrambles) cuts the text to the 51 '
+      'characters its 52-byte buffer holds; shorter texts are drawn as by 1.4b',
+      pops={obj(2) + 0x800 + 16 * 2: 56})
