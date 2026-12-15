@@ -1747,15 +1747,15 @@ def ours(pair, *names):
     return [pair.new.by_name[n] for n in names]
 
 
-def own_global_reads(names):
-    """(off wrapper, own_reads): the wrapper fills own_reads with our globals' addresses (known per build)."""
+def own_global_reads(names, extra=()):
+    """(off wrapper, own_reads): the wrapper fills own_reads with our globals' addresses (known per build) and the
+    extra ranges; inputs may take the pair."""
     rng = []
 
     def wrap(inputs):
         def off(pair):
-            del rng[:]
-            rng.extend((a, a + 4) for a in ours(pair, *names))
-            return inputs()
+            rng[:] = list(extra) + [(a, a + 4) for a in ours(pair, *names)]
+            return inputs(pair) if inputs.__code__.co_argcount else inputs()
         return off
     return wrap, rng
 
@@ -1887,3 +1887,108 @@ def _cud_trigger(pair, f):
 acase('CCamUserData::Action', 'cameramanager', 0x10001fc0, '?Action@CCamUserData@@UAEXM@Z', 'void', 'UI-03',
       _cud_normal, _cud_trigger, 'trigger: m_Dummy is linked with a NULL list head, not into the local p',
       pops={obj(1) + 0x800 + 16 * 12: 0})
+
+
+# --------------------------------------------------------------------------- StateMachine: CActionsCleanup::~CActionsCleanup (MIS-56)
+CLEAN_SYM = '??1CActionsCleanup@SME@@QAE@XZ'
+
+
+def _clean_data(pair, n0, n1, exiting):
+    """s_condActions_0 / s_execActions_3 (vectors of (CAction*, int): first / last at 1.4b's 0x10010d24 / 0x10010d34,
+    ours from our destructor's operands) over obj(1) / obj(5); the actions obj(2+i) / obj(6+i) (vtable obj(9):
+    DeleteMe slot 1, a stub; the second entry of each list NULL); s_bProcessExit (ours only) = exiting."""
+    ops = pair.mem_operands(CLEAN_SYM)     # [Enabled, s_bProcessExit, end0, begin0, ..., begin1, end1 ...]
+    ov = {obj(1): b''.join(P(obj(2 + i) if i != 1 else 0) + P(i) for i in range(n0)),
+          obj(5): b''.join(P(obj(6 + i) if i != 1 else 0) + P(i) for i in range(n1))}
+    for i in range(3):
+        ov[obj(2 + i)] = P(obj(9))
+        ov[obj(6 + i)] = P(obj(9))
+    ov.update(fake_vtable(obj(9), 4))
+    b1 = [a for a in ops[4:] if a not in ops[:4]]
+    data = [(0x10010d24, ops[3], P(obj(1)) + P(obj(1) + 8 * n0)),
+            (0x10010d34, b1[0], P(obj(5)) + P(obj(5) + 8 * n1)), (None, ops[1], bytes([exiting]))]
+    return regs(), [0] * 12, ov, {}, data
+
+
+acase('SME::CActionsCleanup::~CActionsCleanup', 'statemachine', 0x10001eb0, CLEAN_SYM, 'void', 'MIS-56',
+      lambda pair: [_clean_data(pair, *s, 0) for s in ((0, 0), (2, 1), (3, 3), (1, 0))],
+      trig([]), 'trigger: see the case\'s on check', pops={obj(9) + 0x810: 0}, own_zero_reads=True)
+
+
+def _clean_trigger(pair, f):
+    out = []
+    for exiting in (1, 0):
+        ro, r = run2(pair, f, _clean_data(pair, 3, 2, exiting))
+        n = sum(1 for c in r['calls'] if slot(obj(9), 1) in c['callee'])
+        out.append(((('process exit (DllMain saw DLL_PROCESS_DETACH with lpReserved set): no DeleteMe of the '
+                      'actions left registered (1.4b: %d calls)') if exiting else
+                     'FreeLibrary (no process exit): every registered action deleted as in 1.4b (%d calls)') %
+                    sum(1 for c in ro['calls'] if slot(obj(9), 1) in c['callee']),
+                    returned(r) and n == (0 if exiting else 3)))
+    return out
+
+
+CASES[-1]['trigger'] = _clean_trigger
+CASES[-1]['fix_spec'] = ('trigger: at process exit (DllMain DLL_PROCESS_DETACH, lpReserved != NULL: s_bProcessExit) '
+                         'the static destructor deletes no action; after a FreeLibrary it deletes them as 1.4b')
+
+
+# --------------------------------------------------------------------------- sh3.exe: ShowGameMessage (MIS-27, A2-EXE-08)
+# sprintf(d, fmt) for a format without conversions (copies it, "%%" -> "%"), cdecl: what 1.4b's call prints for the
+# menu strings of these inputs; run for real on both sides (our build calls it only with the fixes off).
+SPRINTF_PLAIN = bytes.fromhex('8b5424048b4c24088a013c257507807901257501418a0188024142' '84c075e9c3')
+SPRINTF = 'imp:msvcr71.dll!sprintf'
+GMS = '?GetMenuStringA@@YAPADH@Z'
+
+
+def _gms(text, cmds=True):
+    """SH3Commands::s_pSH3Commands -> obj(1) (target +0x2c = the sim obj(2), m_gameInfo +0x83c = obj(3)); the menu
+    string obj(5) (GetMenuString a stub answering it, or NULL); PostLogMessage a stub (its text argument is
+    compared, 512 bytes on the stack)."""
+    ov = {obj(1) + 0x2c: P(obj(2)), obj(2) + 0x83c: P(obj(3)), obj(5): (text or b'') + b'\0'}
+    return (regs(), [2, 0x2c8, M] + [0] * 9, ov, {GMS: obj(5) if text is not None else 0},
+            [(0x006307b8, '?s_pSH3Commands@SH3Commands@@2PAV1@A', P(obj(1) if cmds else 0))])
+
+
+def _gms_normal(pair):
+    """1.4b's sprintf runs as SPRINTF_PLAIN, out of the call trace (our build has no call there), and the 512
+    bytes of the text PostLogMessage gets are compared (emucheck DEREF); both reset by the trigger."""
+    import emucheck
+    name_func(pair, 0x004efb40, '?PostLogMessage@CGameInfo@@QAEXPBDHPAVCGameSim@@H_NPAH@Z')
+    emucheck.INTRINSICS[SPRINTF] = SPRINTF_PLAIN
+    emucheck.SILENT.add(SPRINTF)
+    emucheck.DEREF = 512
+    return [_gms(b'Target out of range'), _gms(b''), _gms(b'50%% of the crew'), _gms(b'x' * 300)]
+
+
+def _post_text(r):
+    """the text PostLogMessage got (its first argument; the stack buffer as our run left it)."""
+    for c in r['calls']:
+        if any('PostLogMessage' in x for x in c['callee']):
+            return c
+    return None
+
+
+def _gms_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS.pop(SPRINTF, None)
+    emucheck.SILENT.discard(SPRINTF)
+    emucheck.DEREF = 0
+    out = []
+    for desc, inp, want_post in (
+            ('no commands controller (no sim): nothing shown, no read through it', _gms(b'Hello', False), False),
+            ('a menu string with "%s %d" (an id whose text has conversions): no sprintf of it, the message posted',
+             _gms(b'%s %d %n'), True),
+            ('an id past the table (GetMenuString NULL): an empty message posted, no read of address 0',
+             _gms(None), True)):
+        ro, r = run2(pair, f, inp)
+        out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), returned(r) and (_post_text(r) is not None) == want_post
+                    and not any(SPRINTF in x for c in r['calls'] for x in c['callee'])))
+    return out
+
+
+_gms_wrap, _GMS_OWN = own_global_reads(['__imp__sprintf'], [(0x0051d70c, 0x0051d710)])
+acase('ShowGameMessage', 'sh3exe', 0x004b8490, '?ShowGameMessage@@YAXHHH@Z', 'void', ('MIS-27', 'A2-EXE-08'),
+      _gms_wrap(_gms_normal), _gms_trigger,
+      'trigger: no sim returns; the menu string is copied as text ("%%" -> "%", NULL -> ""), never used as a format',
+      own_reads=_GMS_OWN)     # (the sprintf IAT slots: the call our build makes only with the fixes off)
