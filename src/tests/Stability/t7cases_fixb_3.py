@@ -1641,3 +1641,67 @@ acase('CPageAwards::ShowAwards (SH3A-28)', 'sh3exe', 0x00464a60, '?ShowAwards@CP
              lambda r, o: returned(r) and wint(r, obj(2) + 0x8c) == 1 and
              not any(written(r, obj(k) + 0x8c, 4) for k in range(7, 13)))]),
       'Enabled=1: a medal value <= 0 does not write in front of the medal pictures', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCareerMenu::ResetAlpha (A3-G1-06)
+# sprintf as SPRINTF_PLAIN and GetString answering obj(9), both silent for the normal inputs (the fix prints the
+# three date texts once more, the same texts when the shown date is the career date)
+CM_GS_CODE = b'\xb8' + P(obj(9)) + b'\xc2\x04\x00'
+CM_DAYS = ((0x005f5fbc, '?g_startDay@@3HA'), (0x005f5fb8, '?g_startMonth@@3HA'), (0x005f5fb4, '?g_startYear@@3HA'))
+
+
+def _crm_silent(on):
+    import emucheck
+    for k, v in ((SPRINTF, SPRINTF_PLAIN), (GETSTR, CM_GS_CODE)):
+        if on:
+            emucheck.INTRINSICS[k] = v
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _crm(shown, start=(15, 6, 1941)):
+    """this obj(0): m_day / m_month / m_year +0x4d0 = shown, texts: day +0x330, year +0x394, month +0x3f8, weekday
+    +0x45c, summary +0x130; +0x108 / +0x110 -> obj(6) (vtable obj(7)); g_pGame obj(1): m_children +0x50 -> obj(2)
+    (FindByID -> obj(3): +0x108 -> obj(4)), m_sim +0xd8 -> obj(5) -> m_gameInfo +0x83c -> obj(8); the career date
+    `start`; GetDayOfWeek answers 3"""
+    ov = {obj(0) + 0x108: P(obj(6)) + P(0) + P(obj(6)), obj(0) + 0x130: bytes(0x3a0),
+          obj(0) + 0x4d0: b''.join(P(v) for v in shown), obj(6): P(obj(7)), obj(1) + 0x50: P(obj(2)),
+          obj(1) + 0xd8: P(obj(5)), obj(3) + 0x108: P(obj(4)), obj(5) + 0x83c: P(obj(8)), obj(9): b'Juni\0'}
+    ov.update(fake_vtable(obj(7), 16))
+    return (regs(ecx=obj(0)), [0] * 12, ov,
+            {'imp:Kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(3),
+             'imp:SimData.dll!?GetDayOfWeek@@YAHHHH@Z': 3},
+            [G_PGAME + (P(obj(1)),)] + [a + (P(v),) for a, v in zip(CM_DAYS, start)])
+
+
+def _crm_names(pair):
+    name_func(pair, 0x004d4b50, '?ResetAlpha@MenuPage@@UAEXXZ')
+    name_func(pair, 0x004ca800, GETSTR)
+    name_func(pair, 0x004d672a, 'imp:SimData.dll!?GetDayOfWeek@@YAHHHH@Z')
+    _crm_silent(True)
+
+
+# (the trigger's sprintf stores its first argument as a dword at the destination: the texts' last values readable)
+SPRINTF_ARG = bytes.fromhex('8B442404' '8B4C240C' '8908' 'C3')
+
+
+def _crm_on(pair, f):
+    import emucheck
+    emucheck.INTRINSICS[SPRINTF] = SPRINTF_ARG
+    try:
+        ro, r = run2(pair, f, _crm((1, 9, 1939)))
+        return [('the shown date 1 Sep 1939 against the career date 15 Jun 1941: the day text ends with the day, the '
+                 'month text with the month name, the year text with the year (1.4b: day text %s, year text %s)'
+                 % (wint(ro, obj(0) + 0x330), wint(ro, obj(0) + 0x394)),
+                 returned(r) and wint(r, obj(0) + 0x330) == 1 and wint(r, obj(0) + 0x394) == 1939 and
+                 wint(r, obj(0) + 0x3f8) == obj(9))]
+    finally:
+        _crm_silent(False)
+
+
+acase('CPageCareerMenu::ResetAlpha (A3-G1-06)', 'sh3exe', 0x004516c0, '?ResetAlpha@CPageCareerMenu@@UAEXXZ', 'void',
+      'A3-G1-06', lambda pair: (_crm_names(pair), [_crm((15, 6, 1941)), _crm((3, 1, 1940), (3, 1, 1940))])[1], _crm_on,
+      'Enabled=1: the day, month and year texts show the shown date', module=MOD,
+      pops={obj(7) + 0x800 + 16 * 13: 0})
