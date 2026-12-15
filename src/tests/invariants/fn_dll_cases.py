@@ -1977,4 +1977,258 @@ CASES += [
     D('SH3Sound!SdAmbientVol::Action', 'sh3sound', 0x10002e40, '?Action@SdAmbientVol@@UAEXM@Z', off=ambientvol_off,
       follow=[(0x10006f20, FINDSRC)], intrinsics=SVIRTUAL_INLINE),     # (both sides' copies take their arguments in other registers: run them)
 ]
+
+
+def splashwave_off(pair):
+    """SdSplashWave::Action: target +0x2c obj(1), m_bFlag +0x44 (0 in case 0: the sub-objects looked up), m_pWave /
+    m_pBow +0x48 / +0x4c obj(3) / obj(4) (m_bStopped +0x8d; m_fSpeedFactor +0x88), m_pSound +0x50 a fake sound obj(2)
+    (stub vtable with the pops: Action 9, Play 15, SetVolume 18; GetPlaySize, slot 26, a code fake: the float at +4),
+    m_fStrength / m_fLength / m_bOn / m_fTimer +0x54..+0x60"""
+    import random
+    vt = obj(7)
+    pair.opts['pops'].update({vt + 0x800 + 16 * i: n for i, n in ((9, 4), (15, 8), (18, 4))})
+    code = obj(7) + 0x400
+    pair.follow_code([(code, code + 4)])
+    out = []
+    for k in range(8):
+        rng = random.Random(3200 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.5', '')
+        r['ecx'] = THIS
+        ov = dict(fake_vtable(vt, 27))
+        ov[vt + 4 * 26] = P(code)
+        ov[code] = bytes.fromhex('d94104c3')
+        ov[obj(2)] = P(vt) + F(rng.uniform(1, 5))
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x44] = bytes([k != 0]) + bytes(3) + P(obj(3)) + P(obj(4)) + P(obj(2) if k != 1 else 0) + \
+            F(rng.uniform(0, 1)) + F(rng.choice((0.0, 2.0))) + bytes([rng.randrange(2)]) + bytes(3) + \
+            F(rng.choice((0.0, 0.1, 2.0)))
+        ov[obj(3) + 0x8d] = bytes([rng.randrange(2)])
+        ov[obj(4) + 0x88] = F(rng.uniform(-0.5, 1.5))
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('SH3Sound!SdSplashWave::Action', 'sh3sound', 0x100067a0, '?Action@SdSplashWave@@UAEXM@Z', off=splashwave_off,
+      names=[(FINDSOUND, 0x10008e60, FINDSOUND)]),
+]
+
+
+def searchlight_action_off(pair):
+    """SearchLightEffect::Action after the first call (m_bInit +0x184 set; the first call builds shared materials and
+    lights through the engine): target +0x2c obj(1) (an sObject: world +0x6c..+0x9c, visible +0xaf, AddChild slot 11),
+    m_Corner +0x44, m_fRange +0x170, m_pLight +0x180 obj(5) (parent +0x2c: 0 or obj(6), whose RemoveChild runs)"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(3300 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.5', '')
+        r['ecx'] = THIS
+        ov = fake_sobject(pair, obj(1), obj(10))
+        ov.update(fake_sobject(pair, obj(6), obj(11)))
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x44] = b''.join(F(rng.uniform(-1, 1)) for _ in range(12))
+        ov[THIS + 0x170] = F(rng.uniform(10, 300))
+        ov[THIS + 0x180] = P(obj(5)) + b'\x01'
+        ov[obj(1) + 0x6c] = b''.join(F(rng.uniform(-1, 1)) for _ in range(9)) + \
+            F(rng.uniform(-50, 50)) + F(rng.choice((rng.uniform(-30, 30), 0.0))) + F(rng.uniform(-50, 50))
+        ov[obj(1) + 0xaf] = bytes([rng.randrange(2)])
+        ov[obj(5) + 0x2c] = P(rng.choice((0, obj(6))))
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    D('SH3Controllers!SearchLightEffect::Action', 'sh3controllers', 0x1000dd40, '?Action@SearchLightEffect@@UAEXM@Z',
+      off=searchlight_action_off),
+]
+
+
+def waterrefl_action_off(pair):
+    """WaterReflection::Action: target +0x2c obj(1) (geometry +0x28 obj(8) with numFaces +0x2c, or 0), the parent chain
+    obj(1) -> obj(2) -> obj(3) -> obj(4) (parent +0x2c; IsKindOf, slot 2, a code fake: the byte at +0x40; obj(4) is
+    kind 9: the walk ends there), inView +0xb0; m_fClipHeight / MinVisDim / MaxVisDim +0x50..+0x58, m_bInit +0x68,
+    m_bFrustumTest +0x6b; AddTexture returns obj(9) (its refcount +0x18 counted up)"""
+    import random
+    vt = obj(10)
+    out = []
+    for k in range(8):
+        rng = random.Random(3400 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        r['ecx'] = THIS
+        ov = code_vtable(pair, vt, [RET(), RET(), bytes.fromhex('8a4140c20400')])
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x50] = F(rng.choice((-30.0, rng.uniform(-10, 10)))) + F(rng.uniform(0, 50)) + F(rng.uniform(60, 500))
+        ov[THIS + 0x68] = bytes([k % 3 == 2, 0, 0, rng.randrange(4) != 0])
+        ov[obj(1) + 0x28] = P(rng.choice((0, obj(8))))
+        ov[obj(8) + 0x2c] = P(rng.choice((0, 12)))
+        for i in range(1, 5):
+            ov[obj(i)] = P(vt)
+            ov[obj(i) + 0x2c] = P(obj(i + 1) if i < 4 else 0)
+            ov[obj(i) + 0x40] = bytes([i == 4 or rng.randrange(3) == 0])
+            ov[obj(i) + 0xb0] = bytes([rng.randrange(2)])
+        out.append((r, a, ov, {ADDTEX: obj(9)}))
+    return out
+
+
+ADDTEX = 'imp:kernel.dll!?AddTexture@sTextureManager@@QAEPAUsTexture@@PAD0W4MatFlag@@W4TexFormat@@HHW4DataFormat@@' \
+    'W4TexType@@H_N@Z'
+
+CASES += [
+    D('SH3Controllers!WaterReflection::Action', 'sh3controllers', 0x100132d0, '?Action@WaterReflection@@UAEXM@Z',
+      off=waterrefl_action_off),
+]
+
+
+def aimcannon_off(pair):
+    """AimCannon::Action: target +0x2c obj(1) (world +0x6c, parent +0x2c obj(2): parent +0x2c 0 / obj(3)),
+    m_bFound +0x40 (0 in half the cases: FindSubObjectByID on the parents returns the gun obj(5) or 0), m_Cannon +0x44
+    (an sAutoPointer: ref +0x28 -> its bindings +0x14, the gun or 0); the gun obj(5): a stub vtable obj(11) (Action 9,
+    OrderYaw 31, OrderPitch 32), target +0x2c obj(8), m_Link.m_pTarget +0x84 obj(6) (target +0x2c the barrel obj(7),
+    world +0x6c), m_nMode +0x130"""
+    import random
+    vt = obj(11)
+    pair.opts['pops'].update({vt + 0x800 + 16 * i: 4 for i in (9, 31, 32)})
+    out = []
+    for k in range(8):
+        rng = random.Random(3500 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        r['ecx'] = THIS
+        ov = dict(fake_vtable(vt, 33))
+        found = k % 2
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x40] = bytes([found])
+        ov[THIS + 0x44 + 0x14] = P(obj(5) if found and k != 1 else 0)
+        ov[THIS + 0x44 + 0x28] = P(THIS + 0x44 + 0x14)
+        ov[obj(1) + 0x2c] = P(obj(2))
+        ov[obj(2) + 0x2c] = P(rng.choice((0, obj(3))))
+        for o in (1, 2, 7):
+            ov[obj(o) + 0x6c] = b''.join(F(rng.uniform(-1, 1)) for _ in range(12))
+        ov[obj(5)] = P(vt)
+        ov[obj(5) + 0x2c] = P(obj(8))
+        ov[obj(5) + 0x84] = P(obj(6))
+        ov[obj(5) + 0x130] = bytes([rng.randrange(4)])
+        ov[obj(6) + 0x2c] = P(obj(7))
+        out.append((r, a, ov, {FINDSUB: rng.choice((0, obj(5)))}))
+    return out
+
+
+FINDSUB = 'imp:kernel.dll!?FindSubObjectByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+CASES += [
+    D('SH3Controllers!AimCannon::Action', 'sh3controllers', 0x100010f0, '?Action@AimCannon@@UAEXM@Z',
+      off=aimcannon_off),
+]
+
+
+BIRDROOT = '?g_pBirdRoot@@3PAUsObject@@A'
+FINDBYPID = 'imp:kernel.dll!?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z'
+
+
+def bird_scene(pair, rng, ov):
+    """BirdCtrl's world: g_pBirdRoot (0x1001f184, a static of ours elsewhere) the scene obj(1): m_terrain +0x79c obj(9)
+    (m_sectors +0 obj(14) -> sectors obj(16)..obj(19): gridX / gridY +0xc4 / +0xc8, m_maxHeight +0xb8, local.t +0x5c;
+    m_numSectors +4, m_curX / m_curZ +0x60 / +0x64), m_player +0x7f8 obj(2) (local.t +0x5c, controllers +0x24 obj(3));
+    FindBypID returns obj(4) (a stub vtable obj(10): slot 17, Get44980, the contact list obj(5) -> obj(6) (next +4,
+    m_pCtl +0xc obj(7) / obj(8): IsKindOf, slot 2, a code fake: the byte at +0x40; target +0x2c a unit obj(12) /
+    obj(13), the player or 0)); the per-side data entry for g_pBirdRoot"""
+    ov.update(fake_vtable(obj(10), 18))
+    ov.update(code_vtable(pair, obj(11), [RET(), RET(), bytes.fromhex('8a4140c20400')]))
+    ov[obj(1) + 0x79c] = P(obj(9))
+    ov[obj(1) + 0x7f8] = P(obj(2))
+    n = rng.randrange(5)
+    ov[obj(9)] = P(obj(14)) + P(n)
+    ov[obj(9) + 0x60] = P(rng.randrange(3)) + P(rng.randrange(3))
+    ov[obj(14)] = b''.join(P(obj(16 + i)) for i in range(4))
+    for i in range(4):
+        ov[obj(16 + i) + 0x5c] = b''.join(F(rng.uniform(-500, 500)) for _ in range(3))
+        ov[obj(16 + i) + 0xb8] = F(rng.choice((0.0, 3.0)))
+        ov[obj(16 + i) + 0xc4] = P(rng.randrange(-1, 5) & 0xffffffff) + P(rng.randrange(-1, 5) & 0xffffffff)
+    for o in (2, 12, 13):
+        ov[obj(o) + 0x5c] = b''.join(F(rng.uniform(-90, 90)) for _ in range(3))
+    ov[obj(2) + 0x24] = P(obj(3))
+    ov[obj(4)] = P(obj(10))
+    ov[obj(5) + 4] = P(obj(6))
+    ov[obj(5) + 0xc] = P(obj(7))
+    ov[obj(6) + 4] = P(0)
+    ov[obj(6) + 0xc] = P(obj(8))
+    for o, u in ((7, 12), (8, 13)):
+        ov[obj(o)] = P(obj(11))
+        ov[obj(o) + 0x2c] = P(rng.choice((obj(u), obj(u), obj(2), 0)))
+        ov[obj(o) + 0x40] = bytes([rng.randrange(3) != 0])
+        ov[obj(o) + 0x48] = F(rng.uniform(1, 30))       # (a geometry radius, if read)
+    return [(0x1001f184, BIRDROOT, P(obj(1)))]
+
+
+def birdunit_off(pair):
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(3600 + k)
+        r, a = dict(ZERO_REGS, ecx=THIS), [obj(15)] + [0] * 11
+        ov = {}
+        data = bird_scene(pair, rng, ov)
+        out.append((r, a, ov, {FINDBYPID: obj(4), vslot(obj(10), 17): obj(5) if k else 0}, data))
+    return out
+
+
+def birdgroup_off(pair):
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(3700 + k)
+        r, a = dict(ZERO_REGS, ecx=THIS), [obj(15), obj(15) + 0x10] + [0] * 10
+        ov = {obj(15): b'\x55' * 0x20}
+        data = bird_scene(pair, rng, ov)
+        out.append((r, a, ov, {FINDBYPID: obj(4), vslot(obj(10), 17): obj(5)}, data))
+    return out
+
+
+CASES += [
+    D('SH3Controllers!BirdCtrl::FindBirdUnit', 'sh3controllers', 0x10002110, '?FindBirdUnit@BirdCtrl@@QAE_NPAPAUsObject@@@Z',
+      off=birdunit_off),
+    D('SH3Controllers!BirdCtrl::FindBirdGroup', 'sh3controllers', 0x10002020,
+      '?FindBirdGroup@BirdCtrl@@QAEXPA_NPAM@Z', off=birdgroup_off),
+]
+
+
+VECTORIAL = 'imp:kernel.dll!?VectorialProduct@@YAXAAY02M00@Z'
+VECTORIAL_MODEL = bytes.fromhex('8b4424048b4c24088b1189108b5104895004 8b510889 5008c3'.replace(' ', ''))
+
+
+def updateflock_off(pair):
+    """BirdCtrl::UpdateFlock: the ten birds m_Birds +0x40 (0x70 bytes each: pos, dir, speed +0x34, pitch / yaw /
+    roll / turn +0x38..+0x44; within one unit of each other or not), m_Goal +0x4c8, the world of bird_scene with the
+    units near the birds (geometry +0x28 obj(20), radius +0x94); g_fBirdDist2 / g_fBirdRepel (dynamic initialisers:
+    0 in both images) set per side to 1 and 0x40a00001; Normalize / VectorialProduct modelled (copies)"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(3800 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.5', '')
+        r['ecx'] = THIS
+        ov = {}
+        data = bird_scene(pair, rng, ov)
+        spread = rng.choice((0.6, 1.5, 4.0))
+        for i in range(10):
+            b = THIS + 0x40 + 0x70 * i
+            ov[b] = F(rng.uniform(-spread, spread)) + F(rng.choice((rng.uniform(0, 3), rng.uniform(0, 0.1)))) + \
+                F(rng.uniform(-spread, spread)) + b''.join(F(rng.uniform(-1, 1)) for _ in range(3))
+            ov[b + 0x34] = b''.join(F(rng.uniform(-1, 1)) for _ in range(5))
+        ov[THIS + 0x4c8] = b''.join(F(rng.uniform(-20, 20)) for _ in range(3))
+        for o in (2, 12, 13):
+            ov[obj(o) + 0x5c] = b''.join(F(rng.uniform(-2, 2)) for _ in range(3))
+            ov[obj(o) + 0x28] = P(obj(20))
+        ov[obj(20) + 0x94] = F(rng.uniform(0.3, 2))
+        data += [(0x1001f1a4, '?g_fBirdDist2@@3MA', F(1.0)), (0x1001f1a8, '?g_fBirdRepel@@3MA', P(0x40a00001))]
+        out.append((r, a, ov, {FINDBYPID: obj(4), vslot(obj(10), 17): obj(5) if k else 0}, data))
+    return out
+
+
+CASES += [
+    D('SH3Controllers!BirdCtrl::UpdateFlock', 'sh3controllers', 0x10001680, '?UpdateFlock@BirdCtrl@@QAEXM@Z',
+      off=updateflock_off, own_reads=[(0x1002120c, 0x10021210)],     # (a stability gate of ours)
+      intrinsics={'imp:kernel.dll!?Normalize@@YAMAAY02M0@Z': VECTOR_MODELS['imp:kernel.dll!?Normalize@@YAMAAY02M0@Z'],
+                  VECTORIAL: VECTORIAL_MODEL}),
+]
 CASES += _simple()
