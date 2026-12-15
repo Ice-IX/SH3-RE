@@ -348,10 +348,10 @@ hsie.torpedo_failure	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	Te
 hsie.diesel_damage	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestDiesel
 hsie.night_vision	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestNightVisionInExe; core TestNightFactor
 hsie.bad_weather	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestWeatherParams
-hsie.weather_timer_random	reason	-	EnvSim's CPEnvSim_WeatherTimer (CPEnvSim.cpp; SEnvMgr's master step, RandomFirstWeatherPeriod): a first step starts the timer at RandomRange(0, 0.95) * period, then adds dt and reports a change past the period. It needs SEnvMgr (m_fWeatherTimer) and Kernel's RandomRange: CPEnvSim.cpp is not linkable without EnvSim's weather objects; the option mapping is test_cp_loader.cpp's. Not done this round
+hsie.weather_timer_random	test	src/tests/Stability/test_fixa_cp_envsim.cpp	CPEnvSim.cpp included natively (Random32 scripted): a +0.0 timer starts at RandomRange(0, 0.95) * period (1710 of 3600 at 0.5, 3420 at the top), then + dt; past the period it wraps and reports a change, exactly the period does not; -0.0 is advanced without a random start
 hsie.battery_min_drain	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestNumbers
 hsie.collision_damage	test	src/tests/CommunityPatches/test_cp_interface.cpp	TestNumbers
-hsie.pistol_switch_all_tubes	reason	-	CPHsieSensors.cpp PistolAllSelectedTubesOf (cave 0x633fcc): sets the pistol (m_bMagnetic) of every selected tube 0..5 of the TDC's torpedo system. It walks CTDC -> wpn_SubTorpedoSys -> STorpTube -> amun_Torpedo -> STorpSteer of the live boat; CPHsieSensors.cpp is an exe TU with the game's imports (not a *Calc.cpp of the CP tests): a native test needs those links; not done this round
+hsie.pistol_switch_all_tubes	test	src/tests/Stability/test_fixa_cp_pistol.cpp	CPHsieSensors.cpp included natively; CTDC / wpn_SubTorpedoSys / STorpTube[] / amun_Torpedo / STorpSteer as plain memory at the real offsets: every selected tube 0..5 (and < m_nTubes) set to v == 1, others untouched; empty tubes, duds, no tube array / system / TDC skipped
 hsie.version_string	test	src/tests/CommunityPatches/test_cp_crew.cpp	TestVersion
 hsie.large_address_aware	reason	-	a PE header flag of the linked sh3.exe; no runtime code to test
 hsie.act_ini_loader	test	src/tests/CommunityPatches/run_cp_data.py	hsie.ini of GWX and OneAlex parsed (cp_data_hsie.cpp), values = the profiles
@@ -383,7 +383,7 @@ hsie.helper.dispatcher	test	src/tests/CommunityPatches/test_cp_core.cpp	TestPerS
 hsie.helper.telegraph_cap	test	src/tests/CommunityPatches/test_cp_core.cpp	TestTelegraphCap
 hsie.helper.pow	test	src/tests/CommunityPatches/test_cp_core.cpp	TestProbability
 hsie.hydrophone	test	src/tests/CommunityPatches/test_cp_hsie_sensors.cpp	TestHydrophone
-stiebler.helper.show_ok_dialog	reason	-	CPStieblerCmd.cpp: g_pExitPrompt_r3->ShowOK(title, text), nothing for an empty text. It draws a dialog through the game's menu (CPageMessage::ShowOK 0x43dd20) of the running interface: needs the live menu system
+stiebler.helper.show_ok_dialog	test	src/tests/Stability/test_fixa_cp_stiebler.cpp	CPStieblerCmd.cpp included natively, CPageMessage::ShowOK (sh3.exe 0x43dd20) bound to a recording fake: g_pExitPrompt_r3->ShowOK(title, text) with the page and a text; nothing without the page or for a NULL / empty text
 stiebler.helper.bdu_radio_message	test	src/tests/CommunityPatches/test_cp_radio.cpp	TestBdU
 stiebler.helper.mission_reset	test	src/tests/CommunityPatches/test_cp_loader.cpp	TestLiveStateCleared; core TestReset
 stiebler.helper.game_hour_key	test	src/tests/CommunityPatches/test_cp_core.cpp	TestHourKey
@@ -423,7 +423,7 @@ tycho.map_needless_element	test	src/tests/CommunityPatches/test_cp_tycho.cpp	Tes
 tycho.scope_reticle	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
 tycho.sea_foam_min_wind	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
 tycho.upgrade_none_string_id	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestVanillaEqualsLiterals / TestShippedFile / TestPure
-tycho.mouse_sensitivity	reason	-	CPStieblerCmd.cpp MouseScale: the mouse-look scale 1/600 divided by MouseSlowdown when it is above 1 (CGameInput::Update, CP_INPUT_MOUSE_SCALE). A single division; the value mapping (MouseSlowdown, GWX 2) is test_cp_loader.cpp's; CPStieblerCmd.cpp is an exe TU with the game's imports: no separate test
+tycho.mouse_sensitivity	test	src/tests/Stability/test_fixa_cp_stiebler.cpp	CPStieblerCmd.cpp included natively: MouseScale(1/600) divided by MouseSlowdown 2, 4, 1.5; unchanged for 1, 0 and a negative value
 gwx.screenshot_folder	test	src/tests/CommunityPatches/test_cp_tycho.cpp	TestFolderCreation
 gwx.loading_map_path_y	test	src/tests/Modernization/run_layout.py	routes of every media.cfg and LoadingPathDefault on screen at 26 sizes
 gwx.stopwatch_activation	test	src/tests/CommunityPatches/test_cp_loader.cpp	option parsed (loader)

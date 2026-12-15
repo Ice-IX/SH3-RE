@@ -18,6 +18,23 @@ from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', '..', 'silenthunter_root', 'silenthunter3', 'src')
+IMAGES = {}     # test -> our VC7.1 DLL images it loads (`// IMAGES: kernel sound ...`: build_all_dlls.py names)
+
+
+def build_images(names):
+    """Our VC7.1 DLLs (re/tools/build_all_dlls.py --only names) into build/fixa_img, rebuilt on every run as
+    run_t7.py does; returns the folder (FIXA_IMG of the tests that load them)."""
+    d = os.path.join(HERE, 'build', 'fixa_img')
+    env = dict(os.environ)
+    env.setdefault('SH3_CLTMP_ANYLEN', '1')
+    tools = os.path.normpath(os.path.join(HERE, '..', '..', '..', 're', 'tools'))
+    r = subprocess.run([sys.executable, os.path.join(tools, 'build_all_dlls.py'), d, '--only', ','.join(sorted(names)),
+                        '--jobs', '2', '--no-check'], capture_output=True, text=True, errors='replace', env=env)
+    if r.returncode:
+        raise SystemExit('build_all_dlls.py failed:\n' + (r.stdout + r.stderr)[-3000:])
+    return d
+
+
 def tests():
     """{test file: (linked sources, include folders)} of every test_fixa_*.cpp here, from its header lines
     `// LINK: a.cpp b.cpp` and `// INCLUDE: dir dir` (relative to src/silenthunter_root/silenthunter3/src)."""
@@ -29,6 +46,8 @@ def tests():
                 link += line[8:].split()
             elif line.startswith('// INCLUDE:'):
                 inc += line[11:].split()
+            elif line.startswith('// IMAGES:'):
+                IMAGES[os.path.basename(p)] = line[10:].split()
         out[os.path.basename(p)] = (link, inc)
     return out
 
@@ -58,6 +77,8 @@ def main(argv=()):
     only = [a for a in argv if not a.startswith('--')]     # (test name prefixes: run only those)
     if only:
         TESTS = {t: v for t, v in TESTS.items() if any(t.startswith(o) for o in only)}
+    need = {n for t in TESTS for n in IMAGES.get(t, ())}
+    img = build_images(need) if need else ''     # (VC7.1 images, also for the VS2022 test exes)
     for test, (srcs, inc) in TESTS.items():
         stem = os.path.splitext(test)[0]
         tdir = os.path.join(out, stem)      # (each test's objects apart: tests may link the same source)
@@ -75,7 +96,7 @@ def main(argv=()):
         run = os.path.join(out, 'run_' + stem)
         shutil.rmtree(run, ignore_errors=True)
         os.makedirs(run)
-        r = subprocess.run([exe], capture_output=True, text=True, cwd=run)
+        r = subprocess.run([exe], capture_output=True, text=True, cwd=run, env=dict(os.environ, FIXA_IMG=img))
         print(r.stdout.strip())
         if r.returncode:
             failed += 1

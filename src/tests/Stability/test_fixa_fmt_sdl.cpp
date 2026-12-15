@@ -2,8 +2,8 @@
 // trip of a fixture sound library (.sdl-style: per record a u16 little-endian length, then the SoundInfoProp record:
 // the "SoundInfo" group [u32 size]["SoundInfo\0"] and its 16 member records [u32 size][name\0][value], strings with
 // their NUL, the rest raw), written by this test in a fresh run folder (no game data).
-// Serialize, FindData and the property code are OUR built DLLs (T7's image folder ../../t7fixa/img: Sound.act,
-// property.dll, Kernel.dll, Utils.dll, MessageNet.dll, FileManager.dll; build them with build/fixa/t7.sh first), run
+// Serialize, FindData and the property code are OUR built DLLs (the folder FIXA_IMG names, built by run_fixa_native.py from the IMAGES line below: Sound.act,
+// property.dll, Kernel.dll, Utils.dll, MessageNet.dll, FileManager.dll), run
 // natively (ours only; the CRT DLLs msvcr71 / msvcp71 come from the vc71 tooling: SH3_VC71, else SH3_TOOLS\vc71,
 // else E:\tools\vc71, as re/tools/toolpaths.py).
 // Checks: the loaded records' fields (FindData), a save writes the records back byte for byte (in the list's
@@ -11,6 +11,7 @@
 // the fixture exactly), a missing file fails, Serialize(0) frees the library.
 // LINK:
 // INCLUDE:
+// IMAGES: kernel property utils messagenet filemanager sound
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -98,7 +99,7 @@ static HMODULE LoadOurs()
     wchar_t w[MAX_PATH];
     for (int i = 0; i < 7; i++) {
         if (i < 6)
-            sprintf(buf, "%s\\..\\..\\t7fixa\\img\\%s", cwd, dirs[i]);
+            sprintf(buf, "%s\\%s", getenv("FIXA_IMG") ? getenv("FIXA_IMG") : ".", dirs[i]);
         else
             sprintf(buf, "%s\\bin", vc);
         char full[MAX_PATH];
@@ -109,7 +110,7 @@ static HMODULE LoadOurs()
             return 0;
         }
     }
-    sprintf(buf, "%s\\..\\..\\t7fixa\\img\\sound\\Sound.act", cwd);
+    sprintf(buf, "%s\\sound\\Sound.act", getenv("FIXA_IMG") ? getenv("FIXA_IMG") : ".");
     char full[MAX_PATH];
     GetFullPathNameA(buf, MAX_PATH, full, 0);
     HMODULE h = LoadLibraryExA(full, 0, 0x00001000 | 0x00000400);   // SEARCH_DEFAULT_DIRS | USER_DIRS
