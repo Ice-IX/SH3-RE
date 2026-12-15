@@ -1816,3 +1816,37 @@ CASES += [
           lambda rn, ro: returned(rn) and not returned(ro))])(_DataPair(pair, _vsp()[4]), f),
      'fix_spec': 'trigger: a failed assembly without an error buffer gives a fixed text'},
 ]
+
+
+# =========================================================================== Kernel.dll: SetStageState, the argument sources (GE-22)
+STAGE_POPS = _upd({obj(10) + 0x800 + 16 * i: 4 for i in range(120)},
+                  {obj(10) + 0x800 + 16 * 57: 12, obj(10) + 0x800 + 16 * 67: 16, obj(10) + 0x800 + 16 * 69: 16})
+
+
+def _stage(src, stage=1):
+    """SetStageState(stage, m, func, mask): the material obj(1) (texFactor +0x80 0, lodBias +0x90 0), func = colour
+    op 5 (not a preset) with arg1 source `src` (the field after the 6-bit op), the mask those two fields (0x3FF); the device
+    obj(11) (vtable the fake obj(10): SetTextureStageState [67])."""
+    func = 5 | (src << 6)
+    ov = {obj(1): bytes(0xb0), obj(11): P(obj(10))}
+    ov.update(fake_vtable(obj(10), 120))
+    return (regs(), args(stage, obj(1), func, 0, 0x3ff, 0), ov, {},
+            [(DEV[0], DEV[1], P(obj(11)))])
+
+
+def _stage_args(r):
+    return [c['args'][3] for c in calls_to(r, slot(obj(10), 67)) if len(c['args']) > 3]     # (this, stage, type, value)
+
+
+CASES += [
+    {'name': 'SetStageState', 'image': 'kernel', 'ova': 0x10011710,
+     'sym': '?SetStageState@@YAXHPAUsMaterial@@_K1@Z', 'ret': 'void', 'switches': [], 'fixes': ['GE-22'],
+     'entry': 'GE-22', 'pops': STAGE_POPS, 'follow': [(0x100476d0, '__aullshr')],
+     'off': lambda: [_stage(s) for s in (0, 1, 2, 3, 4)],
+     'trigger': lambda pair, f: _rows_with_rets([
+         ('an argument source code 5 (only 0..4 exist): D3DTA_CURRENT | D3DTA_ALPHAREPLICATE = 0x21 (1.4b: '
+          'ArgSource[5], the float 1.0 after the table: 0x3F800020; codes 6, 7 happen to read 1, 8 reads -1)', *_stage(5)[:4],
+          lambda rn, ro: returned(rn) and returned(ro) and 0x21 in _stage_args(rn) and 0x21 not in _stage_args(ro))])(
+         _DataPair(pair, _stage(5)[4]), f),
+     'fix_spec': 'trigger: an argument source above 4 maps to D3DTA_CURRENT'},
+]
