@@ -63,6 +63,8 @@ def _norm_calls(res, side):
     calls = []
     for c in res.get('calls', []):
         args = list(c['args'])
+        if any(n.endswith('_atexit') for n in c['callee']) and args and side.pe.is_code(args[0]):
+            args[0] = FILE_MARK + 2         # the destructor thunk of a function-local static (unnamed on both sides)
         for i, a in enumerate(c['args']):
             if _file_literal(side, a):          # __FILE__ and the __LINE__ after it
                 args[i] = FILE_MARK
@@ -79,7 +81,7 @@ _compare = emucheck.compare
 
 def _drop_inline_iat_reads(res, side):
     """the reads of the import slots of KERNEL_INLINES (the original's calls; our build inlines the body)"""
-    slots = {a for a, n in side.pe.iat.items() if n.partition('!')[2] in KERNEL_INLINES}
+    slots = {a for a, n in side.pe.iat.items() if n.partition('!')[2] in KERNEL_INLINES + INLINE_CALLEES}
     if not slots:
         return res
     return dict(res, reads={k: v for k, v in res['reads'].items() if k[0] not in slots})
@@ -89,6 +91,13 @@ def compare_file_literals(t, ra, rb, ret_kind, ftol):
     """emucheck.compare with __FILE__ literal arguments of calls (and the __LINE__ after them) compared as equal (see
     _file_literal), and without the reads of the KERNEL_INLINES import slots."""
     ra, rb = _drop_inline_iat_reads(ra, t.orig), _drop_inline_iat_reads(rb, t.new)
+    if ra.get('regs') and rb.get('regs'):
+        # a register left holding an image address (an LTCG function that does not restore it) compares by name
+        regs = dict(rb['regs'])
+        for r in ('ebx', 'esi', 'edi', 'ebp'):
+            if ra['regs'][r] != regs[r] and t.orig.in_image(ra['regs'][r]) and                     t.value(t.orig, ra['regs'][r]) == t.value(t.new, regs[r]):
+                regs[r] = ra['regs'][r]
+        rb = dict(rb, regs=regs)
     return _compare(t, _norm_calls(ra, t.orig), _norm_calls(rb, t.new), ret_kind, ftol)
 
 
@@ -109,6 +118,10 @@ def _transform3d_ctor():
 # and is not recorded, so both sides compare by their effects.
 KERNEL_INLINES = ['??0Transform3D@@QAE@_N@Z', '?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ',
                   '??BsAutoPointer@@QAEPAUsRefTarget@@XZ', '?GetColumn@Transform3D@@QAEXAAY02MH@Z']
+
+
+# (and the import Transform3D's constructor calls: our inlined body reads its slot, the original's runs the call above)
+INLINE_CALLEES = ['?Init@Transform3D@@QAEX_N0@Z']
 
 
 def _leaf_code(pe, va):
@@ -139,12 +152,14 @@ install_kernel_inlines()
 
 
 def apply_names(pair, c):
-    """c['names']: [(name, original address, our address or (our function, k): its k-th absolute operand)]: unnamed
-    statics named on both sides, so their reads and writes compare by name (emucheck --name)."""
+    """c['names']: [(name, original address, our address, our symbol or (our function, k): its k-th absolute operand)]:
+    unnamed statics (or misnamed functions) named on both sides, so they compare by name (emucheck --name)."""
     if not c.get('names'):
         return
     for n, ova, nv in c['names']:
-        nva = pair.mem_operands(nv[0])[nv[1]] if isinstance(nv, tuple) else nv
+        nva = pair.mem_operands(nv[0])[nv[1]] if isinstance(nv, tuple) else pair.new.by_name[nv] if isinstance(nv, str)             else nv
+        if pair.orig.pe.is_code(ova):       # a function: this name only (the reports' name is wrong)
+            pair.orig.pe.names[ova] = set()
         for s, va in ((pair.orig, ova), (pair.new, nva)):
             s.pe.add_name(va, n)
             s.by_name.setdefault(n, va)
@@ -153,18 +168,17 @@ def apply_names(pair, c):
 
 
 def _abs_operands(side, va, end):
-    """The absolute memory operands ([imm32] and [reg + imm32] with an image address) of the code va..end, in order:
-    the statics the function reads and writes."""
+    """The image data addresses among the operands ([imm32], [reg + imm32], push / mov imm32) of the code va..end, in
+    order: the statics the function reads, writes and passes on."""
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.detail = True
     out = []
     for i in md.disasm(side.image_bytes[va - side.lo:end - side.lo], va):
         for op in i.operands:
-            if op.type == capstone.x86.X86_OP_MEM:
-                a = op.mem.disp & 0xffffffff
-                if side.in_image(a) and not side.pe.is_code(a):
-                    out.append(a)
+            a = op.mem.disp & 0xffffffff if op.type == capstone.x86.X86_OP_MEM else                 op.imm & 0xffffffff if op.type == capstone.x86.X86_OP_IMM else None
+            if a is not None and side.in_image(a) and not side.pe.is_code(a) and a not in side.pe.iat:
+                out.append(a)
     return out
 
 

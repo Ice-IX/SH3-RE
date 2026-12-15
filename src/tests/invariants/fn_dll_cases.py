@@ -31,12 +31,15 @@ def f32(v):
     return struct.unpack('<I', struct.pack('<f', v))[0]
 
 
-def D(entry, image, ova, sym, n=8, args='', ecx='', seed=1, **kw):
-    """A differential case on emucheck's generated inputs: n inputs of seed, argument classes `args`, ecx `ecx`."""
+def D(entry, image, ova, sym, n=8, args='', ecx='', seed=1, dev=False, **kw):
+    """A differential case on emucheck's generated inputs: n inputs of seed, argument classes `args`, ecx `ecx`
+    (or the case's own `off`); dev: Kernel's D3D device is a fake one (with_device)."""
     c = {'name': entry, 'entry': entry, 'image': image, 'ova': ova, 'sym': sym, 'switches': [],
          'ret': emucheck.name_info(sym)[0],
          'off': lambda: random_cases(n, seed, args, ecx)}
     c.update(kw)
+    if dev:
+        c['off'] = with_device(c['off'])
     return c
 
 
@@ -300,7 +303,78 @@ def acquirespot_checks(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- Kernel: fixed objects
+def fake_vtable(at, n=40):
+    """a vtable at `at` whose slot i points to the fake code address at + 0x800 + 16 i (an indirect call there is a
+    stub: emucheck records 'indirect:0x...' and returns RET_OF's value for it)"""
+    return {at: b''.join(P(at + 0x800 + 16 * i) for i in range(n))}
+
+
+def vslot(at, i):
+    return 'indirect:0x%08x' % (at + 0x800 + 16 * i)
+
+
+def activatelight_off():
+    """ActivateLight (LTCG: l in ecx, on in al, then t, tr, frame on the stack): the light's slot (-1, a device light,
+    the ambient slot 8), owned by the light or not, on / off, the light classes (GetClassID: every virtual of the
+    fake vtable returns the class id)"""
+    out = []
+    light, tab, tr, vt = obj(0), obj(1), obj(2), obj(3)
+    k = 0
+    for slot in (-1, 2, 8):
+        for own in (0, 1):
+            for on in (0, 1):
+                for cid in (0xd, 0xe, 0x10):      # (0xf, the spherical light: every input loops on stub calls)
+                    if not on and cid != 0xe:
+                        continue
+                    k += 1
+                    r, _ = emucheck.make_inputs(1, k, '', '')
+                    r.update(ecx=light, eax=on)
+                    ov = dict(fake_vtable(vt))
+                    ov[light] = P(vt)
+                    ov[light + 0xdc] = P(slot)
+                    slots = bytearray(0x98)
+                    for i in range(9):
+                        struct.pack_into('<iIiB', slots, 16 * i, i, light if own and i == slot else obj(4), 7, (i + k) & 1)
+                    slots[0x90:0x98] = bytes([(3 + i) % 8 for i in range(8)])
+                    ov[tab] = bytes(slots)
+                    rets = {vslot(vt, i): cid for i in range(40)}
+                    out.append((r, [tab, tr, 7 + (k & 1)] + [0] * 9, ov, rets))
+    return out
+
+
+DEV_SYM = '?pD3DDevice@@3PAUIDirect3DDevice9@@A'
+DEV, DEV_VT = obj(14), obj(15)
+
+
+def with_device(cases):
+    """Kernel's pD3DDevice (0 in the image) set to a fake device whose methods are stubs, on both sides"""
+    def off(pair):
+        ova = pair.orig.by_name[DEV_SYM]
+        out = []
+        for c in (cases(pair) if cases.__code__.co_argcount else cases()):
+            ov = dict(c[2])
+            ov.update(fake_vtable(DEV_VT, 120))
+            ov[DEV] = P(DEV_VT)
+            out.append((c[0], c[1], ov, c[3] if len(c) > 3 else {}, [(ova, DEV_SYM, P(DEV))]))
+        return out
+    return off
+
+
+def rnd(n, args='', ecx='', seed=1):
+    return lambda: random_cases(n, seed, args, ecx)
+
+
+ENGALLOC = '?EngAlloc@@YAPAXIPBDH@Z'
 CASES = [
+    D('Kernel!sGeometry::RayIntersect', 'kernel', 0x1000d4e0, '?RayIntersect@sGeometry@@QAEHAAY02M0MPAM_N@Z', n=12,
+      names=[(ENGALLOC, 0x1000c5b0, ENGALLOC)]),     # (the original's EngAlloc is named operator new in its reports)
+    D('Kernel!sCamera::SetAlphaFunc', 'kernel', 0x10015630, '?SetAlphaFunc@sCamera@@SAXW4Func@@M@Z', args='i:0:8,f',
+      dev=True),
+    D('Kernel!sCamera::SetGlobalTransparencyFactor', 'kernel', 0x10012370, '?SetGlobalTransparencyFactor@sCamera@@SAXM@Z',
+      dev=True),
+    D('Kernel!ActivateLight', 'kernel', 0x10006c80, '?ActivateLight@@YGXPAUsLight@@_NPAUsLightTable@@PAUTransform3D@@H@Z',
+      off=activatelight_off),
     A('EnvSim!CPEnvSim_NightFar', 'envsim', '?CPEnvSim_NightFar@@YAMPAVFogTable@@N@Z', nightfar_checks),
     A('EnvSim!CPEnvSim_WeatherTimer', 'envsim', '?CPEnvSim_WeatherTimer@@YA_NPAVSEnvMgr@@MH@Z', weathertimer_checks),
     A('EnvSim!CPEnvSim_WeatherCycle', 'envsim', '?CPEnvSim_WeatherCycle@@YA_NPAVSEnvMgr@@MH@Z', weathercycle_checks),
