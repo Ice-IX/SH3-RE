@@ -513,8 +513,22 @@ CASES = [
     {'id': 'sh3!CNetChat::Action', 'sym': '?Action@CNetChat@@UAEXM@Z'},
     {'id': 'sh3!CNetClassModel::Fill', 'sym': '?Fill@CNetClassModel@@QAEXXZ'},
     {'id': 'sh3!CNetItem::Place', 'sym': '?Place@CNetItem@@QAEXPAUsObject@@0HH@Z'},
-    {'id': 'sh3!CNetResultsModel::Fill', 'sym': '?Fill@CNetResultsModel@@QAEXXZ'},
-    {'id': 'sh3!CNetResultsModel::FormatRow', 'sym': '?FormatRow@CNetResultsModel@@UAEXPAUCResultEntry@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z'},
+    {'id': 'sh3!CNetResultsModel::Fill', 'sym': '?Fill@CNetResultsModel@@QAEXXZ',
+     # the mission state (g_pGame +0xd8 +0x7ec, obj(7)) with players 0 and 1 only (their file names set, the rest
+     # empty), player 0 with one destroyed unit and a player object, player 1 with two units and none (its ini's
+     # GetPrivateProfileString, slot 7, pops five arguments); the result vector empty
+     'gen': 'gen_chain', 'this_bytes': [(0x28, '00' * 12)],
+     'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))],
+     'fixed': [(obj(5) + 0xd8, P(obj(6))), (obj(6) + 0x7ec, P(obj(7)))]
+              + [(obj(7) + 0x23c + 0x12c * i, b'a' if i < 2 else b'\0') for i in range(32)]
+              + [(obj(7) + 0x2818, P(obj(8))), (obj(8) + 4, P(0)),
+                 (obj(7) + 0x2818 + 0x20, P(obj(9))), (obj(9) + 4, P(obj(10))), (obj(10) + 4, P(0)),
+                 (obj(7) + 0x1b8, P(obj(11))), (obj(7) + 0x1bc, P(0)),
+                 (obj(11) + 0x58, P(obj(11) + 0x100)), (obj(11) + 0x100, b'U-47\0'),
+                 (obj(7) + 0x238 + 0x12c, P(obj(12) + 0x400))],
+     'vobjects': [(12, {7: 20})], 'code_pops': vpops(12, {7: 20})},
+    {'id': 'sh3!CNetResultsModel::FormatRow', 'sym': '?FormatRow@CNetResultsModel@@UAEXPAUCResultEntry@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z',
+     'names': [(0x51dab8, '??_C@_0BD@JDHJCLK@Multiplayer?4Master?$AA@')]},
     {'id': 'sh3!CNets::Load', 'sym': '?Load@CNets@@QAEXPAVCMission@@@Z'},
     {'id': 'sh3!CPageAcademy::Message', 'sym': '?Message@CPageAcademy@@UAEHHII@Z'},
     {'id': 'sh3!CPageAcademy::StartExam', 'sym': '?StartExam@CPageAcademy@@QAE_NH@Z'},
@@ -615,7 +629,10 @@ CASES = [
      'skip_inputs': [3]},     # (watch mode 0..3)
     {'id': 'sh3!CPageBinocular::Draw', 'sym': '?Draw@CPageBinocular@@UAEXPAX@Z'},
     {'id': 'sh3!CPageBinocular::DrawBearing', 'sym': '?DrawBearing@CPageBinocular@@QAEXPAX@Z'},
-    {'id': 'sh3!CPageBinocular::DrawTargetMark', 'sym': '?DrawTargetMark@CPageBinocular@@QAEXPAUsCamera@@PAUsUnitContact@@MIHPAVMenuItem@@@Z', 'ova': 0x00475bb0},
+    {'id': 'sh3!CPageBinocular::DrawTargetMark', 'sym': '?DrawTargetMark@CPageBinocular@@QAEXPAUsCamera@@PAUsUnitContact@@MIHPAVMenuItem@@@Z', 'ova': 0x00475bb0,
+     # (g_pGame->m_cameraManager->Query pops three arguments)
+     'gen': 'gen_chain', 'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))], 'fixed': [(obj(5) + 0xe4, P(obj(6)))],
+     'vobjects': [(6, {3: 12})], 'code_pops': vpops(6, {3: 12})},
     {'id': 'sh3!CPageCampaign::Message', 'sym': '?Message@CPageCampaign@@UAEHHII@Z'},
     {'id': 'sh3!CPageCaptainLog::Message', 'sym': '?Message@CPageCaptainLog@@UAEHHII@Z'},
     {'id': 'sh3!CPageCareerHist::Message', 'sym': '?Message@CPageCareerHist@@UAEHHII@Z'},

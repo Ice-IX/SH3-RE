@@ -791,6 +791,8 @@ def main(argv=None):
     for n, va in pair.new.by_name.items():
         if re.match(r'\?s_on@\?A0x[0-9a-f]+@@3_NA$', n):
             OWN_RANGES.append((va, va + 1))
+    # (std::string::operator=(const char *): a thiscall of msvcp71 with one argument)
+    emucheck.IMPORT_POP['msvcp71.dll!??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z'] = 4
     for n, code in kernel_inlines().items():
         emucheck.INTRINSICS[n] = code
         emucheck.SILENT.add(n)
