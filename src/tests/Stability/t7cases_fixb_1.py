@@ -256,3 +256,289 @@ acase('CSubTargeting::Update', 'sh3exe', 0x004b4fc0, '?Update@CSubTargeting@@QAE
             ('no selection: returns, no call', _subupd(sel=False), lambda r, o: returned(r) and not r['calls'])]),
       'trigger: a targeting object without its TDC / selection / stations returns before the update', module=MOD,
       follow=[(None, '?UpdateTDC@CSubTargeting@@QAEX_N@Z')])
+
+
+# --------------------------------------------------------------------------- EventCamera: UI-38 (the hit listener's registry)
+AP_DTOR = 'imp:Kernel.dll!??1sAutoPointer@@UAE@XZ'
+
+
+def _quiet_apdtor(on):
+    """Our CEventCamera / EvLaunch* have a new sAutoPointer member (fixes-on bookkeeping): its destructor call has no
+    1.4b counterpart; an intrinsic `ret` kept out of the trace."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[AP_DTOR] = b'\xc3'
+        emucheck.SILENT.add(AP_DTOR)
+    else:
+        emucheck.INTRINSICS.pop(AP_DTOR, None)
+        emucheck.SILENT.discard(AP_DTOR)
+
+
+def _ecdtor(reg=False, alive=1, listener=True):
+    """CEventCamera obj(0) (no event objects, no root): m_pListener +0x498 = obj(1) (vtable obj(2): the deleting dtor
+    slot 0), m_pReg +0x49c = obj(3) (vtable obj(4): Unregister slot 2) or 0, m_RegRef +0x4a0 (its link +0x28 = obj(5),
+    [obj(5)] = alive: the registry's owner still there)."""
+    ov = {obj(0) + 0x498: P(obj(1) if listener else 0) + P(obj(3) if reg else 0), obj(0) + 0x4c8: P(obj(5)),
+          obj(5): P(alive), obj(1): P(obj(2)), obj(3): P(obj(4)), obj(0) + 0x1fc: bytes(16), obj(0) + 0x40: P(0)}
+    ov.update(fake_vtable(obj(2), 4))
+    ov.update(fake_vtable(obj(4), 4))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+def _ecdtor_t(*a):
+    def inp():
+        _quiet_apdtor(True)
+        return _ecdtor(*a)
+    return inp
+
+
+_ec_wrap, _ec_own = own_global_reads(['__imp_??1sAutoPointer@@UAE@XZ'], [(obj(0) + 0x49c, obj(0) + 0x4cc)])
+
+
+def _ecdtor_n(pair):
+    name_func(pair, 0x10004454, '??_7CEventCamera@@6B@')
+    _quiet_apdtor(True)
+    return [_ecdtor(), _ecdtor(listener=False)]
+
+
+acase('CEventCamera::~CEventCamera', 'eventcamera', 0x10001710, '??1CEventCamera@@UAE@XZ', 'void', 'UI-38',
+      _ec_wrap(_ecdtor_n),
+      trig([('registered through the tracked path, the registry alive: the listener is unregistered before its delete',
+             _ecdtor_t(True), lambda r, o: returned(r) and len(r['calls']) == len(o['calls']) + 1 and
+             slot(obj(4), 2) in r['calls'][0]['callee'] and r['calls'][0]['args'][:1] == [obj(1)]),
+            ('the registry\'s owner deleted (Get() 0): no Unregister', _ecdtor_t(True, 0),
+             lambda r, o: returned(r) and len(r['calls']) == len(o['calls'])),
+            ('(no listener: no Unregister)', lambda: (_ecdtor(True, 1, False), _quiet_apdtor(False))[0],
+             lambda r, o: returned(r) and not calls_to(r, slot(obj(4), 2)))]),
+      'trigger: ~CEventCamera unregisters m_pListener from the registry it was registered with while that registry '
+      'exists (1.4b deleted the listener and left it registered: a later hit called the freed listener)',
+      pops={obj(2) + 0x800: 4, obj(4) + 0x800 + 32: 4}, module=MOD, own_reads=_ec_own)     # (+0x49c..: our new members)
+
+
+FINDCHILD = '?FindChild@@YAPAUsObject@@PAU1@PAD@Z'
+AP_ASSIGN = 'imp:Kernel.dll!?Assign@sAutoPointer@@QAEXPAUsRefTarget@@PAPAXPAUsVirtual@@I@Z'
+
+
+def _ecact(listener=True, game=True, reg=True, kind5=1):
+    """CEventCamera::Action, the first frame: this obj(0): m_pRoot +0x40 = obj(1) (vtable obj(2): IsKindOf slot 2
+    answers 1; m_equipmentLib +0xb4; m_colManager +0x818 = obj(4) or 0), not initialized (+0x241), m_pListener +0x498 =
+    obj(8) or 0, m_pReg +0x49c = 0; FindChild answers no waypoints; the collision manager obj(4) (vtable obj(5):
+    IsKindOf slot 2 answers kind5, Message slot 3 answers the registry obj(6) or 0; obj(6)'s vtable obj(7): Register
+    slot 1)."""
+    ov = {obj(0) + 0x40: P(obj(1)), obj(0) + 0x241: b'\0', obj(0) + 0x498: P(obj(8) if listener else 0) + P(0),
+          obj(1): P(obj(2)), obj(1) + 0xb4: P(obj(3)), obj(1) + 0x818: P(obj(4) if game else 0), obj(4): P(obj(5)),
+          obj(6): P(obj(7))}
+    for v in (2, 5, 7):
+        ov.update(fake_vtable(obj(v), 4))
+    return (regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov,
+            {slot(obj(2), 2): 1, slot(obj(5), 2): kind5, slot(obj(5), 3): obj(6) if reg else 0, FINDCHILD: 0})
+
+
+acase('CEventCamera::Action', 'eventcamera', 0x10002a50, '?Action@CEventCamera@@UAEXM@Z', 'void', 'UI-38',
+      lambda pair: (name_func(pair, 0x100017e0, FINDCHILD),
+                    [_ecact(False), _ecact(True, False), _ecact(True, True, False)])[-1],
+      trig([('the collision manager answers the registry: it is remembered (m_pReg) and its owner followed (Assign)',
+             _ecact(), lambda r, o: returned(r) and wint(r, obj(0) + 0x49c) == obj(6) and
+             any(AP_ASSIGN.lower() in {x.lower() for x in c['callee']} and c['args'][:1] == [obj(4)]
+                 for c in r['calls'])),
+            ('a collision manager that is not the game\'s (IsKindOf(5) false): not remembered', _ecact(kind5=0),
+             lambda r, o: returned(r) and not written(r, obj(0) + 0x49c, 4) and not calls_to(r, 'Assign'))]),
+      'trigger: the registry the listener was registered with is remembered, with its owner\'s lifetime, for '
+      '~CEventCamera\'s Unregister', module=MOD,
+      pops={obj(2) + 0x800 + 32: 4, obj(5) + 0x800 + 32: 4, obj(5) + 0x800 + 48: 12, obj(7) + 0x800 + 16: 4})
+
+
+# EvLaunch*: target +0x2c, m_pOwner +0x40, m_bFlag +0x44, m_pEventCamera +0x48; ours: m_CamRef +0x4c (its ref +0x74),
+# the original's later members 0x2c further on
+FINDBYID = 'imp:Kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+CAM = obj(5)
+
+
+def _evl(flag, cam_found=0, alive=True, extra=None):
+    """this obj(0) (vtable obj(1): DeleteMe slot 10), target obj(2), owner obj(3) (subObjects +0x20 = obj(4)), the
+    event camera CAM (vtable obj(6): Message slot 3) in m_pEventCamera; ours' m_CamRef.ref -> the cell obj(9) holding
+    CAM (alive) or 0 (the camera deleted); FindByID answers cam_found on the first frame."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x2c: P(obj(2)), obj(0) + 0x40: P(obj(3)) + bytes([flag, 0, 0, 0]) + P(CAM),
+          obj(0) + 0x74: P(obj(9)), obj(9): P(CAM if alive else 0), obj(3) + 0x20: P(obj(4)), CAM: P(obj(6))}
+    ov.update(fake_vtable(obj(1), 12))
+    ov.update(fake_vtable(obj(6), 4))
+    ov.update(extra or {})
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {FINDBYID: cam_found}
+
+
+EVL_POPS = {obj(6) + 0x800 + 48: 12}
+EVL_OWN = [(obj(0) + 0x48, obj(0) + 0x4c), (obj(0) + 0x74, obj(0) + 0x78), (obj(9), obj(9) + 4)]
+
+
+def _ship(flag, y, cam_found=0, alive=True):
+    return _evl(flag, cam_found, alive, {obj(2) + 0x94: P(f32_(y))})
+
+
+def _msgs(r):
+    return calls_to(r, slot(obj(6), 3))
+
+
+acase('EvLaunchShip::Action', 'eventcamera', 0x10003040, '?Action@EvLaunchShip@@UAEXM@Z', 'void', 'UI-38',
+      lambda: [_ship(1, -5.0), _ship(1, 3.0), _ship(0, 3.0, 0, False), _ship(0, -5.0, 0, False)],
+      trig([('sunk with the event camera deleted (m_CamRef 0): no message to it (1.4b: Message 11 to the freed camera)',
+             _ship(1, -5.0, 0, False), lambda r, o: returned(r) and not _msgs(r) and len(_msgs(o)) == 1),
+            ('the first frame finds the camera: its lifetime is followed (Assign)', _ship(0, 3.0, CAM),
+             lambda r, o: returned(r) and any(c['args'][:1] == [CAM] for c in calls_to(r, 'Assign@sAutoPointer')))]),
+      'trigger: m_pEventCamera is refreshed from m_CamRef, 0 once the camera is deleted', module=MOD,
+      pops=EVL_POPS, own_reads=EVL_OWN)
+
+
+def _dc(dist, sent=0, alive=True, player=True):
+    """EvLaunchDepthCharge::Action after the first frame: the player obj(10) (m_pOwner +0x7f8, world.t +0x90 at the
+    origin), m_pCharge obj(7) (1.4b +0x4c, ours +0x78; its target obj(8) at (dist, 0, 0)), m_bSent (1.4b +0x50,
+    ours +0x7c)."""
+    ex = {obj(3) + 0x7f8: P(obj(10) if player else 0), obj(10) + 0x90: P(0) * 3, obj(0) + 0x4c: P(obj(7)) + P(sent),
+          obj(0) + 0x78: P(obj(7)) + P(sent), obj(7) + 0x2c: P(obj(8)), obj(8) + 0x90: P(f32_(dist)) + P(0) * 2}
+    return _evl(1, 0, alive, ex)
+
+
+acase('EvLaunchDepthCharge::Action', 'eventcamera', 0x10002f70, '?Action@EvLaunchDepthCharge@@UAEXM@Z', 'void',
+      'UI-38', lambda: [_dc(20.0), _dc(2.0, 1), _dc(2.0, 0, True, False)],
+      trig([('the charge near the player with the event camera deleted: no message (1.4b: Message 10 to the freed '
+             'camera)', _dc(2.0, 0, False), lambda r, o: returned(r) and not _msgs(r) and len(_msgs(o)) == 1),
+            ('the camera alive: Message 10 as 1.4b', _dc(2.0), lambda r, o: returned(r) and len(_msgs(r)) == 1 and
+             _msgs(r)[0]['args'][:1] == [10] and len(_msgs(o)) == 1)]),
+      'trigger: m_pEventCamera is refreshed from m_CamRef, 0 once the camera is deleted', module=MOD,
+      pops=EVL_POPS, own_reads=EVL_OWN + [(obj(0) + 0x4c, obj(0) + 0x54), (obj(0) + 0x78, obj(0) + 0x80)],
+      # (m_pCharge / m_bSent moved by the new member: the same fields read at 1.4b's and at our offset; the first
+      # frame's Assign is the code of EvLaunchShip::Action's, tested there)
+      )
+
+
+AP_GET = 'imp:Kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ'
+
+
+def _torp_x(dist, t=True):
+    """EvLaunchTorpedo's m_Target: 1.4b +0x50 (its operator sRefTarget*, an import, answers obj(11)), ours +0x7c
+    (ref +0xa4 -> the cell obj(12) holding obj(11)); obj(11) at (dist, 0, 0), the target obj(2) at the origin."""
+    return {obj(0) + 0xa4: P(obj(12)), obj(12): P(obj(11) if t else 0), obj(2) + 0x90: P(0) * 3,
+            obj(11) + 0x90: P(f32_(dist)) + P(0) * 2}
+
+
+def _tdtor(dist, alive=True, cam=True, target=True):
+    inp = _evl(1, 0, alive, _torp_x(dist))
+    inp[2][obj(0) + 0x40] = P(obj(3)) + b'\x01\0\0\0' + P(CAM if cam else 0)
+    if not target:
+        inp[2][obj(0) + 0x2c] = P(0)
+    inp[3][AP_GET] = obj(11)
+    return inp
+
+
+def _tdtor_n(pair):
+    name_func(pair, 0x100047c0, '??_7EvLaunchTorpedo@@6B@')
+    name_func(pair, 0x10002c40, '?SetLocal@@YAXAAUTransform3D@@00@Z')
+    _quiet_apdtor(True)
+    _quiet_get(True)
+    return [_tdtor(50.0), _tdtor(2.0, False, False), _tdtor(2.0, True, True, False)]
+
+
+def _quiet_get(on, val=obj(11)):
+    """1.4b calls Kernel's sAutoPointer::Get for m_Target, ours has it inline (*ref): an intrinsic answering obj(11),
+    kept out of the trace (its IAT read is in own_reads)."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[AP_GET] = b'\xb8' + P(val) + b'\xc3'
+        emucheck.SILENT.add(AP_GET)
+    else:
+        emucheck.INTRINSICS.pop(AP_GET, None)
+        emucheck.SILENT.discard(AP_GET)
+
+
+def _tdtor_last(*a):
+    def inp():
+        _quiet_apdtor(False)
+        _quiet_get(False)
+        return _tdtor(*a)
+    return inp
+
+
+acase('EvLaunchTorpedo::~EvLaunchTorpedo', 'eventcamera', 0x10002c90, '??1EvLaunchTorpedo@@UAE@XZ', 'void', 'UI-38',
+      _tdtor_n,
+      trig([('teardown near the target with the event camera already deleted: no impact message (1.4b: Message to '
+             'the freed camera)', _tdtor_last(2.0, False),
+             lambda r, o: returned(r) and not _msgs(r) and len(_msgs(o)) == 1)]),
+      'trigger: m_pEventCamera is refreshed from m_CamRef, 0 once the camera is deleted', module=MOD,
+      pops=EVL_POPS, own_reads=EVL_OWN + [(obj(0) + 0xa4, obj(0) + 0xa8), (obj(12), obj(12) + 4),
+                                          (0x10004070, 0x10004074)])     # (1.4b's IAT slot of sAutoPointer::Get)
+
+
+def _tact(alive=True, cam=True):
+    """EvLaunchTorpedo::Action after the first frame: m_fCruiseTime 0 (1.4b +0x7c, ours +0xa8), m_Target empty (1.4b:
+    Kernel's Get answers 0; ours: the cell obj(12) holds 0): Message(-93) to the camera, then return."""
+    ex = _torp_x(0.0, False)
+    ex.update({obj(0) + 0x7c: P(0), obj(0) + 0xa8: P(0)})
+    inp = _evl(1, 0, alive, ex)
+    inp[2][obj(0) + 0x40] = P(obj(3)) + b'\x01\0\0\0' + P(CAM if cam else 0)
+    inp[3][AP_GET] = 0
+    return inp
+
+
+def _tact_n():
+    _quiet_get(True, 0)
+    return [_tact(), _tact(False, False)]
+
+
+def _tact_last():
+    _quiet_get(False)
+    return _tact(False)
+
+
+acase('EvLaunchTorpedo::Action', 'eventcamera', 0x10002dc0, '?Action@EvLaunchTorpedo@@UAEXM@Z', 'void', 'UI-38',
+      _tact_n,
+      trig([('the event camera deleted while the torpedo runs: no message (1.4b: Message -93 to the freed camera '
+             'every frame)', _tact_last, lambda r, o: returned(r) and not _msgs(r) and len(_msgs(o)) == 1)]),
+      'trigger: m_pEventCamera is refreshed from m_CamRef, 0 once the camera is deleted', module=MOD,
+      pops=EVL_POPS, own_reads=EVL_OWN + [(obj(0) + 0xa4, obj(0) + 0xa8), (obj(12), obj(12) + 4),
+                                          (0x10004070, 0x10004074), (obj(0) + 0x7c, obj(0) + 0x80),
+                                          (obj(0) + 0xa8, obj(0) + 0xac)])     # (m_fCruiseTime moved: +0x7c / +0xa8)
+
+
+ECGT = '?GetTarget@CEventCamera@@QAEPAUsRefTarget@@XZ'
+
+
+def _plane(timer, alive=True, torp=0, state=0):
+    """EvLaunchPlane::Action after the first frame: the plane obj(2) at y 5; m_fTimer (1.4b +0x54, ours +0x80),
+    m_pTorpedo (+0x4c / +0x78), m_nState (+0x50 / +0x7c); the camera's m_nEvent +0x210 = 14 and GetTarget (a stub)
+    answers the plane."""
+    ex = {obj(2) + 0x94: P(f32_(5.0)), obj(0) + 0x4c: P(torp) + P(state) + P(f32_(timer)),
+          obj(0) + 0x78: P(torp) + P(state) + P(f32_(timer)), CAM + 0x210: P(14)}
+    inp = _evl(1, 0, alive, ex)
+    inp[3][ECGT] = obj(2)
+    return inp
+
+
+acase('EvLaunchPlane::Action', 'eventcamera', 0x100030a0, '?Action@EvLaunchPlane@@UAEXM@Z', 'void', 'UI-38',
+      lambda pair: (name_func(pair, 0x10002c20, ECGT), [_plane(0.0), _plane(0.0, True, 0, 2)])[-1],
+      trig([('the stop timer runs out with the event camera deleted: no message (1.4b: read m_nEvent of the freed '
+             'camera and sent it MSG_EVENT_STOP)', _plane(0.05, False),
+             lambda r, o: returned(r) and not _msgs(r) and len(_msgs(o)) == 1)]),
+      'trigger: m_pEventCamera is refreshed from m_CamRef, 0 once the camera is deleted', module=MOD,
+      pops=EVL_POPS, own_reads=EVL_OWN + [(obj(0) + 0x4c, obj(0) + 0x58), (obj(0) + 0x78, obj(0) + 0x84)])
+# (m_pTorpedo / m_nState / m_fTimer moved by the new member: read at 1.4b's and at our offsets)
+
+
+def _bomb(alive=True, sent=1):
+    """EvLaunchBomb::Action after the first frame: m_pAirplane / m_pAI / m_bSent (1.4b +0x4c / +0x50 / +0x54, ours
+    +0x78 / +0x7c / +0x80): no AI, m_bSent as given."""
+    ex = {obj(0) + 0x4c: P(0) + P(0) + P(sent), obj(0) + 0x78: P(0) + P(0) + P(sent)}
+    return _evl(1, 0, alive, ex)
+
+
+def _bomb_n(pair):
+    f = pair.func(0x100031e0, '?Action@EvLaunchBomb@@UAEXM@Z')
+    name_static(pair, 'EvLaunchBomb_cosMax_guard', 0x100061b8, f)
+    name_static(pair, 'EvLaunchBomb_cosMax', 0x100061b4, f)
+    return [_bomb(), _bomb(True, 0)]
+
+
+acase('EvLaunchBomb::Action', 'eventcamera', 0x100031e0, '?Action@EvLaunchBomb@@UAEXM@Z', 'void', 'UI-38', _bomb_n,
+      trig([('the event camera deleted: m_pEventCamera becomes 0 (1.4b kept the freed camera for the bomb\'s '
+             'Message)', _bomb(False, 0), lambda r, o: returned(r) and wint(r, obj(0) + 0x48) == 0 and
+             not _msgs(r))]),
+      'trigger: m_pEventCamera is refreshed from m_CamRef, 0 once the camera is deleted', module=MOD,
+      pops=EVL_POPS, own_reads=EVL_OWN + [(obj(0) + 0x4c, obj(0) + 0x58), (obj(0) + 0x78, obj(0) + 0x84)])
