@@ -65,6 +65,7 @@ SUITES = [
     ('Stability', r'Stability\run_tests.py', [], 'tc'),
     ('Stability T7', r'Stability\run_t7.py', [], 'both'),     # VC7.1 build vs the emulated 1.4b (TEST_PLAN T7)
     ('Stability T7 fixb', r'Stability\run_t7_fixb.py', [], 'both'),     # round 2 slice fix_b: as Stability T7
+    ('Stability fixb native', r'Stability\native_fixb\run_native_fixb.py', [], 'tc'),     # round 2 slice fix_b: the file-reading switches
 ]
 TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022'}
 
