@@ -6,8 +6,9 @@ addresses against 1.4b.
 """
 import struct
 
-from t7emu import written
-from t7cases import regs, returned
+from t7emu import written, wint, fbytes
+from t7cases import P, regs, returned, f32_
+from t7emu import obj
 from t7cases_fixa import args
 
 # =========================================================================== game/scene.cpp: SIM-215
@@ -126,4 +127,185 @@ CASES = [
      'ret': 'void', 'switches': [], 'fixes': ['SIM-215'], 'entry': 'SIM-215',
      'off': lambda pair: _report_cases(pair, REPORT_NORMAL), 'trigger': _report_trigger,
      'fix_spec': 'trigger: an empty list: no write at g_szLoadErrors[-1]'},
+]
+
+
+# =========================================================================== SH3Sim.act: ~CSimAmmo (SIM-110)
+# amun_Bomb's deleting destructor (flags 0: no free) runs ~amun_Bomb -> ~CSimAmmo (inline in 1.4b's 0x1001f060,
+# out of line in ours): CSimAmmo m_pRoot +0x44, m_Link +0x58, m_pA0 +0xA0, m_nSlot +0xA4; amun_Bomb's member +0xF4.
+S_AP44988 = 0x10044988      # 1.4b: CSimController::s_ap44988[1024]
+
+
+def _ammo(slot, root=True):
+    this = obj(0)
+    ov = {this + 0x44: P(this if root else obj(1)), this + 0xa0: P(0), this + 0xa4: P(slot)}
+    return regs(ecx=this), args(0), ov
+
+
+def _ammo_trigger(pair, f):
+    rg, a, ov = _ammo(1024)
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, (), True)
+    tbl = pair.new.by_name['?s_ap44988@CSimController@@2PAPAXA']
+    past_o, past_n = S_AP44988 + 0x1000, tbl + 0x1000
+    return [('a root without a slot (m_nSlot 1024): no write at s_ap44988[1024] (1.4b writes it: %s)' % (past_o in ro['writes']),
+             returned(rn) and past_o in ro['writes'] and not any(past_n <= w < past_n + 4 for w in rn['writes']))]
+
+
+CASES += [
+    {'name': '~CSimAmmo via amun_Bomb (SIM-110)', 'image': 'sh3sim', 'ova': 0x1001f040, 'sym': '??_Gamun_Bomb@@UAEPAXI@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['SIM-110'], 'entry': 'SIM-110',
+     'follow': [(0x1001f060, '??1CSimAmmo@@UAE@XZ')],
+     'off': lambda: [_ammo(5), _ammo(1023), _ammo(7, root=False), _ammo(1024, root=False)],
+     'trigger': _ammo_trigger,
+     'fix_spec': 'trigger: m_nSlot 1024 (a root made with the table full): s_ap44988[1024] not written'},
+]
+
+
+# =========================================================================== SH3Sim.act: amun_Bomb (SIM-109)
+# amun_Bomb: running +0x3C, m_bMaster +0x50, m_Link.m_pTarget (the carrier) +0x84, m_vVel +0xD4, m_fDelay +0xF0,
+# m_List +0xF4; the carrier (unit_Airplane): target +0x2C, m_vV +0xF4, m_nBombs +0x3D0; sObject parent +0x2C.
+def _bomb(delay, carrier=True):
+    this, plane, ptgt, pparent, tgt = obj(0), obj(1), obj(2), obj(3), obj(4)
+    ov = {this + 0x2c: P(tgt), this + 0x50: bytes([0]), this + 0x84: P(plane if carrier else 0),
+          this + 0xf0: fbytes(delay), plane + 0x2c: P(ptgt), plane + 0xf4: fbytes(10.0, 20.0, 30.0),
+          plane + 0x3d0: P(3), ptgt + 0x2c: P(pparent)}
+    return this, ov
+
+
+def _release(carrier=True):
+    this, ov = _bomb(-1.0, carrier)
+    return regs(ecx=this), [f32_(2.0)] + [0] * 11, ov
+
+
+def _update(delay, dt, carrier=True):
+    this, ov = _bomb(delay, carrier)
+    return regs(ecx=this), [f32_(dt)] + [0] * 11, ov
+
+
+def _release_trigger(pair, f):
+    rg, a, ov = _release(False)
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, (), True)
+    return [('a bomb whose carrier is gone (link NULL): released, no bay count written (1.4b: %s)' % ro['outcome'],
+             returned(rn) and ro['outcome'] != 'return' and wint(rn, obj(0) + 0xf0) == struct.unpack('<i', struct.pack('<f', 2.0))[0])]
+
+
+def _update_trigger(pair, f):
+    rg, a, ov = _update(0.5, 1.0, False)
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, (), True)
+    return [('the delay runs out with the carrier gone: the depth-charge update, no reparent / velocity (1.4b: %s)' % ro['outcome'],
+             returned(rn) and ro['outcome'] != 'return' and written(rn, obj(0) + 0xd4) is None
+             and any('DepthCharge' in n for c in rn['calls'] for n in c['callee']))]
+
+
+CASES += [
+    {'name': 'amun_Bomb::Release (SIM-109)', 'image': 'sh3sim', 'ova': 0x1001f1e0, 'sym': '?Release@amun_Bomb@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-109'], 'entry': 'SIM-109',
+     'off': lambda: [_release()], 'trigger': _release_trigger,
+     'fix_spec': 'trigger: a NULL carrier link: no bay decrement'},
+    {'name': 'amun_Bomb::Update (SIM-109)', 'image': 'sh3sim', 'ova': 0x1001f210, 'sym': '?Update@amun_Bomb@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-109'], 'entry': 'SIM-109',
+     'off': lambda: [_update(5.0, 1.0), _update(0.5, 1.0), _update(-1.0, 0.1)], 'trigger': _update_trigger,
+     'fix_spec': 'trigger: the delay runs out with a NULL carrier link: the depth-charge update instead of the reparent'},
+]
+
+
+# =========================================================================== SH3Sim.act: wpn_Cannon::RangeAt (SIM-114)
+# wpn_Cannon: m_fShellSpeed +0x1BC, m_f1C0 (drag; 0: the vacuum formula) +0x1C0.  Kernel's fastsin / fastcos run as
+# the x87 fsin / fcos (imports: stubbed otherwise); log is inline (fyl2x) on both sides.
+FAST_TRIG = {'imp:kernel.dll!?fastsin@@YAMM@Z': bytes.fromhex('D9442404' 'D9FE' 'C3'),
+             'imp:kernel.dll!?fastcos@@YAMM@Z': bytes.fromhex('D9442404' 'D9FF' 'C3')}
+
+
+def _trig():
+    import emucheck
+    for n, code in FAST_TRIG.items():
+        emucheck.INTRINSICS.setdefault(n, code)
+
+
+def _range(speed, drag, elev):
+    this = obj(0)
+    return regs(ecx=this), [f32_(elev)] + [0] * 11, {this + 0x1bc: fbytes(speed, drag)}
+
+
+RANGE_NORMAL = [(70.0, 0.0, 0.5), (70.0, 0.02, 0.5), (45.0, 0.01, 0.2), (80.0, 0.05, 1.0), (70.0, 0.02, 0.0)]
+
+
+def _range_off():
+    _trig()
+    return [_range(*r) for r in RANGE_NORMAL]
+
+
+def _range_trigger(pair, f):
+    _trig()
+    out = []
+    for desc, inp in (('a NaN shell speed', (float('nan'), 0.02, 0.5)), ('an infinite drag coefficient', (70.0, float('inf'), 0.5))):
+        rg, a, ov = _range(*inp)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        out.append(('%s: the bisection ends (at most 1000 steps; 1.4b: %s)' % (desc, ro['outcome']),
+                    returned(rn) and ro['outcome'] == 'timeout'))
+    return out
+
+
+CASES += [
+    {'name': 'wpn_Cannon::RangeAt (SIM-114)', 'image': 'sh3sim', 'ova': 0x1000d9b0, 'sym': '?RangeAt@wpn_Cannon@@UAEMM@Z',
+     'ret': 'float', 'switches': [], 'fixes': ['SIM-114'], 'entry': 'SIM-114',
+     'off': _range_off, 'trigger': _range_trigger,
+     'fix_spec': 'trigger: a bisection that never reaches |f| < 5 (NaN speed, infinite drag) ends after 1000 steps'},
+]
+
+
+# =========================================================================== SH3Sim.act: _SimMan::WaveHeight (SIM-02)
+# (this in eax, v in edi on both sides): m_pGame +0x48; the game's water object: m_sea.m_heightScale +0x36C,
+# m_scaleY +0x370, m_scaleZ +0x374, geometry +0x2D0 (sGeometry vertices +0x38: 65 x 65 vertices of 12 bytes).
+NAN = float('nan')
+G_AMPL, G_ATTEN = 0x1003c100, 0x1003c104      # 1.4b: g_fWavesAmplitude, g_fWavesAttenuation
+GRID = 65 * 65 * 12
+S_AWAVES = 0x10040778     # 1.4b: s_aWaves[65 * 65] (the grid's vertical speeds)
+
+
+def _wave(x, z, with_v=True):
+    this, game, geo, verts, v = obj(0), obj(1), obj(2), obj(3), obj(4)
+    ov = {this + 0x48: P(game), game + 0x36c: fbytes(1.0, 1.0, 1.0), game + 0x2d0: P(geo), geo + 0x38: P(verts),
+          v: fbytes(0.5)}
+    data = [(G_AMPL, '?g_fWavesAmplitude@@3MA', fbytes(1.0)), (G_ATTEN, '?g_fWavesAttenuation@@3MA', fbytes(0.5))]
+    return regs(eax=this, edi=v if with_v else 0), [f32_(x), f32_(z)] + [0] * 10, ov, {}, data
+
+
+WAVE_NORMAL = [(123.4, -56.7), (0.0, 0.0), (-1000.0, 2500.0), (29.9, 30.1), (1e6, -1e6)]
+
+
+def _wave_trigger(pair, f):
+    out = []
+    for desc, x, z in (('a NaN x', NAN, 10.0), ('a NaN z', 5.0, NAN), ('NaN x and z', NAN, NAN)):
+        rg, a, ov, _, data = _wave(x, z)
+        pair.data = data
+        try:
+            ro = pair.run_orig(f, rg, a, ov)
+            rn = pair.run_new(f, rg, a, ov, (), True)
+        finally:
+            pair.data = ()
+        def outside(r, side, waves=None):
+            # reads that are none of the case's objects, the stack or the image (1.4b: also past s_aWaves[65 * 65])
+            known = [(obj(0), obj(0) + 0x100), (obj(1), obj(1) + 0x400), (obj(2), obj(2) + 0x40), (obj(3), obj(3) + GRID),
+                     (obj(4), obj(4) + 4), (0x00100000, 0x00200000), (side.lo, side.hi)]
+            return [k[0] for k in r['reads'] if not any(lo <= k[0] < hi for lo, hi in known)
+                    or (waves and waves + 65 * 65 * 4 <= k[0] < side.hi)]
+        po, pn = outside(ro, pair.orig, S_AWAVES), outside(rn, pair.new)
+        out.append(('%s: the grid reads stay inside the 65 x 65 vertices / waves (1.4b: %d reads outside)' % (desc, len(po)),
+                    returned(rn) and not pn and po))
+        if __import__('os').environ.get('FIXA_TRACE'):
+            print('ro', [hex(a) for a in po][:4], 'rn', [hex(a) for a in pn][:4])
+    return out
+
+
+CASES += [
+    {'name': '_SimMan::WaveHeight (SIM-02)', 'image': 'sh3sim', 'ova': 0x100018c0, 'sym': '?WaveHeight@_SimMan@@QAEMMMPAM@Z',
+     'ret': 'float', 'switches': [], 'fixes': ['SIM-02'], 'entry': 'SIM-02',
+     'follow': [(0x10001f90, '?SimRound@@YAMM@Z')],
+     'off': lambda: [_wave(x, z, w) for x, z in WAVE_NORMAL for w in (True, False)], 'trigger': _wave_trigger,
+     'fix_spec': 'trigger: NaN positions read a vertex of the 65 x 65 grid (an infinite one maps to index 0 in 1.4b too)'},
 ]
