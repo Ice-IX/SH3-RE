@@ -2413,3 +2413,45 @@ acase('CPageLayout::UpdateCrewBar', 'sh3exe', 0x0047bb50, '?UpdateCrewBar@CPageL
       then(trig([('an order with no string (GetString null): an empty order name (1.4b: strlen(NULL))', lambda: _ucb(0),
                   lambda r, o: returned(r) and o['outcome'] != 'return')]), lambda: _getstr_quiet(None)),
       'trigger: an order id past the string table shows no name', module=MOD)
+
+
+# --------------------------------------------------------------------------- GA-13: a 0-player network session
+READBIN = 'imp:FileManager.dll!?ReadBinaryFile@@YAPADPADPAH@Z'
+WRITEBIN = 'imp:FileManager.dll!?WriteBinaryFile@@YA_NPAD0H_N@Z'
+GETDATAPATH = 'imp:FileManager.dll!?GetDataPath@@YAPADXZ'
+NGS_FUNCS = ((0x0040a480, '?StartNetGame@@YAHXZ'),
+             (0x0043dd70, '?Ask@CPageMessage@@QAEHPAD0H@Z'), (0x0043dd20, '?ShowOK@CPageMessage@@QAEXPAD0@Z'),
+             (0x004ceb80, '?Open@MenuPage@@QAEXIM@Z'), (0x004ce840, '?Message@MenuGroup@@UAEHHII@Z'))
+
+
+def _ngs(humans, maxp):
+    """CPageNetGameSettings::Message(BUTTON_RELEASED, 0x58000003 (Start), 0) on obj(0): m_humanPlayers +0x291c,
+    m_dir +0x2920 'mp/', the mission list +0x108 obj(1) (items +0x10c obj(2) = ['M1'], selection +0x110 0); atoi of
+    m_maxPlayers answers maxp; the mission file reads and writes back; g_pGame obj(0x20) (its net block zeroed)."""
+    ov = {obj(0) + 0x108: P(obj(1)), obj(0) + 0x291c: P(humans) + b'mp/\0', obj(1) + 0x10c: P(obj(2)) + P(0),
+          obj(2): P(obj(3)), obj(3): b'M1\0', obj(0x20): bytes(0x800), obj(5): b'data', obj(6): b'C:/d\0'}
+    rets = {'imp:msvcr71.dll!atoi': maxp, READBIN: obj(5), WRITEBIN: 1, GETDATAPATH: obj(6),
+            '?Ask@CPageMessage@@QAEHPAD0H@Z': 0, '?StartNetGame@@YAHXZ': 0, '?Message@MenuGroup@@UAEHHII@Z': 0}
+    return regs(ecx=obj(0)), [0xaaaa0004, 0x58000003, 0] + [0] * 9, ov, rets, \
+        [G_PGAME + (P(obj(0x20)),), (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A', P(obj(7)))]
+
+
+def _ngs_n(pair):
+    for va, sym in NGS_FUNCS:
+        name_func(pair, va, sym)
+    return [_ngs(4, 2), _ngs(2, 2)]
+
+
+def _itoa_arg(r):
+    c = calls_to(r, '_itoa')
+    return c[0]['args'][0] if len(c) == 1 else None
+
+
+acase('CPageNetGameSettings::Message', 'sh3exe', 0x00487680, '?Message@CPageNetGameSettings@@UAEHHII@Z', 'int', 'GA-13',
+      _ngs_n,
+      trig([('Start with 0 human players of 4: the session is opened for 1 (1.4b: for 0)', _ngs(0, 4),
+             lambda r, o: _itoa_arg(r) == 1 and _itoa_arg(o) == 0)]),
+      'trigger: a session is never set to 0 players', module=MOD,
+      follow=[(0x004825c0, '?GetSelText@CListBoxH@@QAEPADXZ')],     # (inline in 1.4b)
+      own_reads=[(obj(0) + 0x2920, obj(0) + 0x2930), (obj(3), obj(3) + 8), (obj(0x20) + 0x254, obj(0x20) + 0x255)])
+#                (GA-12's length test of the path parts; its terminator of m_missionFile)
