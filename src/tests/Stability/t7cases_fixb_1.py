@@ -657,3 +657,93 @@ acase('CNetChat::OnReceive', 'sh3exe', 0x004afc00, '?OnReceive@CNetChat@@UAE_NPA
                   'NULL)', _chatrx(False), lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1 and
                   len(calls_to(r, 'AddLine')) == 1 and not calls_to(r, slot(obj(0x25), 15)))]), lambda: _quiet_gmm(False)),
       'trigger: no Multiplayer.Master: as without a state', module=MOD, pops=MP_POPS)
+
+
+# --------------------------------------------------------------------------- MIS-14: a destroyed unit's side outside 0..2
+GLT = '?GetListTail@@YAPAPAUsAutoList@@PAPAU1@@Z'
+DU_CTOR = '??0CDestroyedUnit@@QAE@PAD0HHHPAMU_SYSTEMTIME@@@Z'
+ENGALLOC = 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _quiet_alloc(on, val=obj(1)):
+    """EngAlloc answering val without a trace (its __LINE__ argument differs: the source lines moved)."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[ENGALLOC] = b'\xb8' + P(val) + b'\xc3'
+        emucheck.SILENT.add(ENGALLOC)
+    else:
+        emucheck.INTRINSICS.pop(ENGALLOC, None)
+        emucheck.SILENT.discard(ENGALLOC)
+
+
+def _du_tally_ok(r, side):
+    """the count +1, and no tally write (m_nTonnage[3] +8, m_nUnits[3] +0x14 and beyond) for a bad side."""
+    return returned(r) and wint(r, obj(0) + 4) == 8 and not any(obj(0) + 8 <= a < obj(0) + 0x40 for a in r['writes'])
+
+
+def _duadd(side):
+    """CDestroyedUnits::Add(unit obj(1)): this obj(0) (m_nCount +4 = 7, the tallies after it, 0x20 bytes of 0x11
+    beyond), the unit's tonnage +0x14 = 5000, side +0x1c; GetListTail answers obj(2)."""
+    ov = {obj(0) + 4: P(7) + bytes(24) + b'\x11' * 32, obj(1) + 0x14: P(5000), obj(1) + 0x1c: P(side)}
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {GLT: obj(2)}
+
+
+acase('CDestroyedUnits::Add(unit)', 'sh3exe', 0x004c8200, '?Add@CDestroyedUnits@@QAEPAUCDestroyedUnit@@PAU2@@Z', 'ptr',
+      'MIS-14', lambda pair: (name_func(pair, 0x004b7950, GLT), [_duadd(s) for s in (0, 1, 2)])[-1],
+      trig([('side %d: listed and counted, no tally write (1.4b: m_nTonnage[%d] / m_nUnits[%d] out of bounds)'
+             % (s, s, s), _duadd(s), lambda r, o: _du_tally_ok(r, 0) and r['regs']['eax'] == obj(1))
+            for s in (3, 7, M)]),
+      'trigger: a side outside 0..2 is listed but not tallied', module=MOD)
+
+
+def _duadd2(side):
+    """CDestroyedUnits::Add(name, cls, 5000, type 3, side, pos, st): operator new answers obj(1), the ctor a stub."""
+    ov = {obj(0) + 4: P(7) + bytes(24) + b'\x11' * 32}
+    return regs(ecx=obj(0)), [obj(5), obj(6), 5000, 3, side, obj(7)] + [0] * 6, ov, {GLT: obj(2), DU_CTOR: obj(1)}
+
+
+acase('CDestroyedUnits::Add(fields)', 'sh3exe', 0x004c83b0,
+      '?Add@CDestroyedUnits@@QAEPAUCDestroyedUnit@@PAD0HHHPAMU_SYSTEMTIME@@@Z', 'ptr', 'MIS-14',
+      lambda pair: (name_func(pair, 0x004b7950, GLT), name_func(pair, 0x004c8250, DU_CTOR), _quiet_alloc(True),
+                    [_duadd2(s) for s in (0, 1, 2)])[-1],
+      then(trig([('side %d: listed and counted, no tally write' % s, _duadd2(s),
+                  lambda r, o: _du_tally_ok(r, 0) and r['regs']['eax'] == obj(1)) for s in (3, M)]),
+           lambda: _quiet_alloc(False)),
+      'trigger: a side outside 0..2 is listed but not tallied', module=MOD)
+
+
+TVEC_UNIT = '??0?$TVector@PAVCUnit@@@@QAE@J@Z'
+DTP = '?DistanceToPlayer@CMisUnitsConfig@@QAENPAVCUnit@@@Z'
+AIR_FUNCS = ((0x004bed20, '?IsAirWatchDark@@YAHPAVCMisUnitsConfig@@@Z'),
+             (0x004bed70, '?GetAirBaseSide@@YAHPAVCMisUnitsConfig@@@Z'), (0x004b9c20, DTP))
+
+
+def _air(side, typ=407, in_group=False):
+    """CMisUnitsConfig::UpdateAirStrikes on a step that runs: this obj(0) (m_bServer +0x2c2c, m_nAirTimer +0x24 = 1,
+    the mission window +0x14 / +0x18 = 5 / 5); g_pSim obj(1) -> m_mission +0x7e4 = obj(2) (fog +0x275c 0, units +0x27b0
+    / +0x27b4, groups +0x27a0 / +0x27a4); one unit obj(4) (window +0xa4..+0xb0 = 0 0 10 10, type +0x4c, side +0x5c, not
+    persistent), in the units list or as the leader (+0x34) of a group obj(6) (units +0x28 / +0x2c); no air base, so
+    the step ends after the scan."""
+    ov = {obj(0) + 0x2c2c: b'\x01', obj(0) + 0x14: P(5) * 2, obj(0) + 0x24: P(1), obj(1) + 0x7e4: P(obj(2)),
+          obj(2) + 0x275c: P(0), obj(2) + 0x27a0: P(obj(7)) + P(1 if in_group else 0), obj(2) + 0x27b0: P(obj(3)) +
+          P(0 if in_group else 1), obj(3): P(obj(4)), obj(7): P(obj(6)), obj(6) + 0x28: P(obj(8)) + P(1),
+          obj(6) + 0x34: P(obj(4)), obj(8): P(obj(4)), obj(4) + 0x4c: P(typ), obj(4) + 0x5c: P(side),
+          obj(4) + 0xa4: P(0) * 2 + P(10) * 2 + b'\0\0\0'}
+    return regs(ecx=obj(0)), [0] * 12, ov, {DTP: 0}, [GSIM + (P(obj(1)),)]
+
+
+def _air_n(pair):
+    for va, sym in AIR_FUNCS:
+        name_func(pair, va, sym)
+    _quiet_alloc(True, obj(0x30))
+    return [_air(s, t, g) for s in (0, 1, 2) for t in (407, 0x12c) for g in (False, True)]
+
+
+acase('CMisUnitsConfig::UpdateAirStrikes', 'sh3exe', 0x004bf4d0, '?UpdateAirStrikes@CMisUnitsConfig@@QAEXXZ', 'void',
+      'MIS-14', _air_n,
+      then(trig([('a submarine of side %d (%s): skipped, no DistanceToPlayer for nearestSub[%d] (1.4b: an '
+                  'out-of-bounds stack slot)' % (s, 'a group leader' if g else 'the units list', s), _air(s, 407, g),
+                  lambda r, o: returned(r) and not calls_to(r, 'DistanceToPlayer') and calls_to(o, 'DistanceToPlayer'))
+                 for s in (3, 9) for g in (False, True)]), lambda: _quiet_alloc(False)),
+      'trigger: a unit whose side is outside 0..2 is left out of the air-strike scan', module=MOD,
+      follow=[(0x004bc3c0, TVEC_UNIT)], own_reads=[(obj(4) + 0x5c, obj(4) + 0x60)])     # (the fix's side test)
