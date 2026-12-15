@@ -2829,3 +2829,66 @@ def _gsf_trigger(pair, f):
 
 acase2('CGameInfo::GetSavedFilesPerPatrol', 'sh3exe', 0x004f8f80, GSF_SYM, 'void', 'A2-EXE-05', _gsf_normal,
        _gsf_trigger, 'trigger: the save name is cut from the file name, not through its slot')
+
+
+# --------------------------------------------------------------------------- SimData: LoadPlatforms / LoadRoster (MIS-24)
+FCLOSE_KEY = 'imp:msvcr71.dll!_findclose'
+
+
+def _ldir(names, nargs):
+    """this obj(0); dir obj(3) "d\\"; the list obj(4); kind 5 (none of the unit kinds); the directory entries
+    `names` (folders: FIND_CODE's table at obj(21), empty: _findfirst fails)."""
+    tab = b''.join(n + bytes(0x140 - len(n)) for n in names) + bytes(0x140)
+    return (regs(ecx=obj(0)), [obj(3), obj(4), 5][:nargs] + [0] * (12 - nargs),
+            {obj(0): bytes(0x40), obj(3): b'd\\\0', obj(4): bytes(0x10), obj(20): P(obj(21)), obj(21): tab})
+
+
+def _ldir_intr(on, quiet):
+    """_findfirst / _findnext as FIND_CODE; _findclose silent (the normal inputs: ours closes the handle always)."""
+    import emucheck
+    for k in FIND_KEYS:
+        if on:
+            emucheck.INTRINSICS[k] = FIND_CODE
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+    if on and quiet:
+        emucheck.INTRINSICS[FCLOSE_KEY] = b'\xc3'
+        emucheck.SILENT.add(FCLOSE_KEY)
+    else:
+        emucheck.INTRINSICS.pop(FCLOSE_KEY, None)
+        emucheck.SILENT.discard(FCLOSE_KEY)
+
+
+def _ldir_case(name, ova, sym, nargs, first_fail):
+    own = []
+
+    def normal(pair):
+        name_strings(pair, ova, sym)
+        own[:] = [(a, a + 4) for a in ours(pair, '__imp___findclose')]     # (the fix's call: its iat slot)
+        _ldir_intr(True, True)
+        return [_ldir([b'.', b'..'], nargs)]
+
+    def trigger(pair, f):
+        _ldir_intr(True, False)
+        try:
+            out = []
+            ro, r = run2(pair, f, _ldir([b'.', b'..'], nargs))
+            out.append(('a folder listed to its end: the find handle closed once (1.4b: %d _findclose)'
+                        % len(calls_to(ro, '_findclose')), returned(r) and len(calls_to(r, '_findclose')) == 1 and
+                        not calls_to(ro, '_findclose')))
+            if first_fail:
+                ro, r = run2(pair, f, _ldir([], nargs))
+                out.append(('_findfirst fails: returns without a pass over the unset find data (1.4b: %d _findnext)'
+                            % len(calls_to(ro, '_findnext')), returned(r) and not calls_to(r, '_findnext') and
+                            calls_to(ro, '_findnext')))
+        finally:
+            _ldir_intr(False, False)
+        return out
+
+    acase2(name, 'simdata', ova, sym, 'void', 'MIS-24', normal, trigger,
+           'trigger: the find handle is closed; a failed _findfirst returns', own_reads=own)
+
+
+_ldir_case('CPlatformsLibrary::LoadPlatforms', 0x1000f830, '?LoadPlatforms@CPlatformsLibrary@@AAEXPADPAV?$TVector@PAX@@H@Z',
+           3, True)
+_ldir_case('CCountry::LoadRoster', 0x10012ef0, '?LoadRoster@CCountry@@AAEXPADPAV?$TVector@PAX@@@Z', 2, False)
