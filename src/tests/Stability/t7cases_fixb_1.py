@@ -747,3 +747,173 @@ acase('CMisUnitsConfig::UpdateAirStrikes', 'sh3exe', 0x004bf4d0, '?UpdateAirStri
                  for s in (3, 9) for g in (False, True)]), lambda: _quiet_alloc(False)),
       'trigger: a unit whose side is outside 0..2 is left out of the air-strike scan', module=MOD,
       follow=[(0x004bc3c0, TVEC_UNIT)], own_reads=[(obj(4) + 0x5c, obj(4) + 0x60)])     # (the fix's side test)
+
+
+# --------------------------------------------------------------------------- SH3A-37: DrawValue / DrawClock cut to buf[32]
+MENUFONTS = (0x00544998, '?g_pMenuFonts@@3PAVCMenuFontList@@A')
+STABCOPY = '?StabCopy@@YAPADPADPBDI@Z'
+FONT = obj(0x10)
+
+
+def _sprintf_a(n):
+    """sprintf writing n 'A's and the terminator to its buffer, answering n (the formatted text's length)."""
+    return bytes([0x57, 0x8b, 0x7c, 0x24, 0x08, 0xb9]) + P(n) + bytes([0xb0, 0x41, 0xf3, 0xaa, 0xc6, 0x07, 0x00, 0x5f,
+                                                                      0xb8]) + P(n) + b'\xc3'
+
+
+def _set_crt(name, code):
+    import emucheck
+    for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+        if code is None:
+            emucheck.INTRINSICS.pop('imp:%s!%s' % (dll, name), None)
+        else:
+            emucheck.INTRINSICS['imp:%s!%s' % (dll, name)] = code
+
+
+def _fonts():
+    """g_pMenuFonts obj(0x11): 8 fonts (+0), the array +8 = obj(0x12) whose [7] is FONT (vtable obj(0x13): Render
+    slot 2, 14 arguments)."""
+    ov = {obj(0x11): P(8) + P(0) + P(obj(0x12)), obj(0x12) + 0x1c: P(FONT), FONT: P(obj(0x13))}
+    ov.update(fake_vtable(obj(0x13), 4))
+    return ov, [MENUFONTS + (P(obj(0x11)),)]
+
+
+def _render_text(r):
+    c = calls_to(r, slot(obj(0x13), 2))
+    return c[0].get('deref', {}).get(5) if c else None
+
+
+def _dval(precision, flags=0):
+    ov, data = _fonts()
+    return regs(), [obj(1), f32_(3.5), f32_(10.0), f32_(20.0), 0xffffffff, flags, obj(2), precision] + [0] * 4, ov, \
+        {}, data
+
+
+def _dval_n():
+    import emucheck
+    emucheck.DEREF = 6
+    _set_crt('sprintf', _sprintf_a(5))
+    return [_dval(2, fl) for fl in (0, 1, 2, 4, 8)]
+
+
+def _dval_t(n, precision):
+    """n 'A's from sprintf (DEREF 40: the drawn text's bytes), or with n None a sprintf stub (its arguments
+    recorded)."""
+    def inp():
+        import emucheck
+        emucheck.DEREF = 40
+        _set_crt('sprintf', _sprintf_a(n) if n else None)
+        return _dval(precision)
+    return inp
+
+
+def _dval_clean():
+    import emucheck
+    emucheck.DEREF = 0
+    _set_crt('sprintf', None)
+
+
+acase('DrawValue', 'sh3exe', 0x00448830, '?DrawValue@@YAXPAUsCamera@@MMMIIPADH@Z', 'void', 'SH3A-37', _dval_n,
+      then(trig([('a 40-character value: the text drawn is cut to 31 characters (1.4b: sprintf past buf[32])',
+                  _dval_t(40, 2), lambda r, o: returned(r) and _render_text(r) is not None and
+                  _render_text(r)[:32] == b'A' * 31 + b'\0'),
+                 ('precision 50: sprintf gets 20 (StabClamp)', _dval_t(None, 50), lambda r, o: returned(r) and
+                  any(c['args'][2:3] == [20] for c in calls_to(r, 'sprintf'))),
+                 ('precision -3: sprintf gets 0', _dval_t(None, M - 2), lambda r, o: returned(r) and
+                  any(c['args'][2:3] == [0] for c in calls_to(r, 'sprintf')))]), _dval_clean),
+      'trigger: the formatted value is cut to buf[32], its precision clamped to 0..20', module=MOD,
+      follow=[(None, STABCOPY)], pops={obj(0x13) + 0x800 + 32: 56})
+
+
+GETSTR = '?GetString@CMenuStrings@@UAEPADH@Z'
+
+
+def _quiet_getstr(val):
+    """CMenuStrings::GetString answering val without a trace (ours asks twice: the NULL test, then the copy)."""
+    import emucheck
+    if val is None:
+        emucheck.INTRINSICS.pop(GETSTR, None)
+        emucheck.SILENT.discard(GETSTR)
+    else:
+        emucheck.INTRINSICS[GETSTR] = b'\xb8' + P(val) + b'\xc2\x04\x00'
+        emucheck.SILENT.add(GETSTR)
+
+
+def _dclock(seconds, text=b'Unknown\0'):
+    ov, data = _fonts()
+    ov[obj(3)] = text
+    return regs(), [obj(1), seconds, f32_(10.0), f32_(20.0), 0xffffffff, 0] + [0] * 6, ov, {}, data
+
+
+def _dclock_n(pair):
+    import emucheck
+    name_func(pair, 0x004ca800, GETSTR)
+    emucheck.DEREF = 8
+    crt_real()
+    _set_crt('sprintf', _sprintf_a(5))
+    _quiet_getstr(obj(3))
+    return [_dclock(s) for s in (0, 6000, M)] + [_dclock(s) for s in (1, 75, 5998)]
+
+
+def _dclock_t(text, val=obj(3)):
+    def inp():
+        import emucheck
+        emucheck.DEREF = 40
+        _quiet_getstr(val)
+        return _dclock(0, text)
+    return inp
+
+
+def _dclock_clean():
+    _dval_clean()
+    _quiet_getstr(None)
+    for n in ('strncpy', 'strcpy', 'strlen'):
+        _set_crt(n, None)
+
+
+acase('DrawClock', 'sh3exe', 0x00448900, '?DrawClock@@YAXPAUsCamera@@HMMII@Z', 'void', 'SH3A-37', _dclock_n,
+      then(trig([('a 40-character translation of string 0x7fe: cut to 31 characters (1.4b: strcpy past buf[32])',
+                  _dclock_t(b'B' * 40 + b'\0'), lambda r, o: returned(r) and _render_text(r) is not None and
+                  _render_text(r)[:32] == b'B' * 31 + b'\0'),
+                 ('string 0x7fe missing (NULL): an empty text (1.4b: strcpy from NULL)', _dclock_t(b'', 0),
+                  lambda r, o: returned(r) and _render_text(r) is not None and _render_text(r)[:1] == b'\0')]),
+           _dclock_clean),
+      'trigger: string 0x7fe is cut to buf[32], a missing one drawn empty', module=MOD,
+      follow=[(None, STABCOPY)], pops={obj(0x13) + 0x800 + 32: 56})
+
+
+CONSOLE_FUNCS = ((0x0050f660, '?PopContext@SH3Commands@@SAGXZ'), (0x00403f90, '?StopTime@@YAX_N0@Z'),
+                 (0x004ceb50, '?Refresh@MenuPage@@UAEXXZ'), (0x004ca420, '?RestoreModal@CMenuInput@@QAEXXZ'),
+                 (0x004ca090, '?ShowSystemCursor@CMenuInput@@QAE_N_N@Z'))
+
+
+def _conref(pushed, cursor=1):
+    """CPageConsole::Refresh: this obj(0) (vtable obj(1): Show slot 13), m_systemCursor +0x118, ours' m_stabPushed
+    +0x119."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x118: bytes([cursor, pushed])}
+    ov.update(fake_vtable(obj(1), 16))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+STABPUSHED = 'CPageConsole::m_stabPushed (test object)'
+
+
+def _conref_n(pair):
+    for va, sym in CONSOLE_FUNCS:
+        name_func(pair, va, sym)
+    # m_stabPushed is our member only (bookkeeping the fix reads): its clearing is not compared (own_statics resolves
+    # names through our side's name table, so the test object's byte gets a name there)
+    pair.new.by_name[STABPUSHED] = obj(0) + 0x119
+    return [_conref(1), _conref(1, 0)]
+
+
+acase('CPageConsole::Refresh', 'sh3exe', 0x00478ed0, '?Refresh@CPageConsole@@UAEXXZ', 'void', 'SH3A-37', _conref_n,
+      trig([('a Refresh without the "Console" context pushed by ResetAlpha (m_stabPushed false): no PopContext (1.4b '
+             'popped another page\'s command context)', _conref(0),
+             lambda r, o: returned(r) and not calls_to(r, 'PopContext') and calls_to(o, 'PopContext') and
+             written(r, obj(0) + 0x119, 1) in (None, b'\0', [0])),
+            ('pushed: popped once, m_stabPushed cleared', _conref(1),
+             lambda r, o: returned(r) and len(calls_to(r, 'PopContext')) == 1 and r['writes'].get(obj(0) + 0x119, 0)
+             == 0)]),
+      'trigger: the console pops the "Console" command context only when its ResetAlpha pushed it', module=MOD,
+      pops={obj(1) + 0x800 + 16 * 13: 12}, own_reads=[(obj(0) + 0x119, obj(0) + 0x11a)], own_statics=[STABPUSHED])
