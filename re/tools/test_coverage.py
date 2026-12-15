@@ -535,6 +535,10 @@ def check(write=True, out=sys.stdout):
         n = len(order)
         line = '%s %d: %s' % (name, n, ', '.join('%d %s' % (counts[s], 'reasoned' if s == 'reason' else s)
                                                     for s in STATUSES))
+        also = sum(1 for e in order if best_status([r[1] for r in byid.get(e, [])]) == 'differential'
+                   and any(r[1] in ('invariant', 'test') for r in byid.get(e, [])))
+        if also:
+            line += ' (%d of the differential ones also with an invariant / test)' % also
         report.append(line)
         summary_md.append('| %s | %s | %d | %s |' % (name, OWNERS[name], n, ' | '.join(str(counts[s]) for s in STATUSES)))
         body_md += ['## %s (%d entries)' % (name, n), '']

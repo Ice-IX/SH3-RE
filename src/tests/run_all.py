@@ -37,6 +37,7 @@ SUITES = [
     ('game/GameInfoSensor', r'game\GameInfoSensor\run_tests.py', [], 'tc'),
     ('game/Sea', r'game\Sea\run_tests.py', [], 'tc'),
     ('game/TerUtils', r'game\TerUtils\run_tests.py', [], 'tc'),
+    ('invariants/EnvSim', r'invariants\run_env_inv.py', [], 'tc'),
     ('invariants/coverage', r'invariants\run_coverage.py', [], 'both'),
     ('invariants/fields', r'invariants\run_fields.py', [], 'both'),
     ('Kernel K7', r'Kernel\run_tests.py', ['@kernel', 'k7'], 'tc'),

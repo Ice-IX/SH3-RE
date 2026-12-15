@@ -74,6 +74,7 @@ EnvSim!Clouds::GetReflectionIntensity	open
 EnvSim!Clouds::GetWeather	open		
 EnvSim!Clouds::SetWindHeading	open		
 EnvSim!ColorToRGB	differential	diff/img_cases.py	
+EnvSim!ColorToRGB	invariant	invariants/run_env_inv.py ColorToRGB	out[i] = byte / 255; teeth: the / 255 left out
 EnvSim!CPEnvSim_NightFar	open		
 EnvSim!CPEnvSim_StieblerWind	open		
 EnvSim!CPEnvSim_WeatherCycle	open		
@@ -107,6 +108,7 @@ EnvSim!FogTable::Update	open
 EnvSim!GlobalWind::SetWind	differential	diff/img_cases.py	
 EnvSim!GlobalWind::SetWind	differential	diff/x_weather.py	
 EnvSim!GreenwichSiderealTime	differential	diff/img_cases.py	
+EnvSim!GreenwichSiderealTime	invariant	invariants/run_env_inv.py GreenwichSiderealTime	an angle in [0, 2 pi); teeth: the floor wrap left out (VS2022 side skipped: calls UCRT floor)
 EnvSim!HorizontalCoords	differential	diff/img_cases.py	
 EnvSim!InitStarBrightness	open		
 EnvSim!LerpColor	open		
@@ -139,6 +141,7 @@ EnvSim!ShipWakeRender::Action	open
 EnvSim!ShipWakeRender::BeforeRender	open		
 EnvSim!Sky::BeforeRender	open		
 EnvSim!SphericalToCartesian	differential	diff/img_cases.py	
+EnvSim!SphericalToCartesian	invariant	invariants/run_env_inv.py SphericalToCartesian	|out| = |r|, out[1] = r sin b; teeth: cos b and sin b swapped (VS2022 side skipped: calls _lm_cosf)
 EnvSim!StabAnyFaceInRange	open		
 EnvSim!StarPositions	differential	diff/img_cases.py	
 EnvSim!Sun::AfterRender	open		
@@ -348,22 +351,29 @@ Kernel!FastNormalize	differential	diff/img_cases.py
 Kernel!fastsin	differential	diff/img_cases.py	
 Kernel!GetBezierCoefs	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!GetBezierCoefs	differential	diff/img_cases.py	
+Kernel!GetBezierCoefs	invariant	Kernel/run_math_inv.py GetBezierCoefs	end points, end tangents; teeth: y = p1 - p0 - t0 + z
 Kernel!GetDefBezierTangents	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!GetDefBezierTangents	differential	diff/img_cases.py	
+Kernel!GetDefBezierTangents	invariant	Kernel/run_math_inv.py GetDefBezierTangents	linear data; teeth: the end formula's factors 0.5 / 1.5 swapped
 Kernel!GetLineFrom2Points	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!GetLineFrom2Points	differential	diff/img_cases.py	
 Kernel!GetReflexionTransform	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!GetReflexionTransform	differential	diff/img_cases.py	
+Kernel!GetReflexionTransform	invariant	Kernel/run_math_inv.py GetReflexionTransform	orthonormal, reflection, fixes the plane; teeth: k = -n instead of -2n
 Kernel!Init3DEngine	open		
 Kernel!InitSinTable	open		
 Kernel!MatrixProduct	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!MatrixProduct	differential	diff/img_cases.py	
+Kernel!MatrixProduct	invariant	Kernel/run_math_inv.py MatrixProduct	orthonormal, composition; teeth: a b instead of b a
 Kernel!MatrixProductWithTranspose	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!MatrixProductWithTranspose	differential	diff/img_cases.py	
+Kernel!MatrixProductWithTranspose	invariant	Kernel/run_math_inv.py MatrixProductWithTranspose	orthonormal, composition; teeth: b a instead of b^T a
 Kernel!MatrixToQuat	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!MatrixToQuat	differential	diff/img_cases.py	
+Kernel!MatrixToQuat	invariant	Kernel/run_math_inv.py MatrixToQuat	unit, round trip; teeth: the quaternion of M^T
 Kernel!Normalize	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Normalize	differential	diff/img_cases.py	
+Kernel!Normalize	invariant	Kernel/run_math_inv.py Normalize	length 1, direction, returns |v|; teeth: the square root forgotten (r = v / |v|^2)
 Kernel!PointInsideEqPolygon	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!PointInsideEqPolygon	differential	diff/img_cases.py	
 Kernel!PointInsideEqPolyhedron	differential	Kernel/run_tests.py SPECS (K7)	
@@ -376,20 +386,26 @@ Kernel!PointProjectionOnLine	differential	Kernel/run_tests.py SPECS (K7)
 Kernel!PointProjectionOnLine	differential	diff/img_cases.py	
 Kernel!QuatProduct	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!QuatProduct	differential	diff/img_cases.py	
+Kernel!QuatProduct	invariant	Kernel/run_math_inv.py QuatProduct	norm, rotation product; teeth: one term's sign flipped in x
 Kernel!QuatToColor	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!QuatToColor	differential	diff/img_cases.py	
 Kernel!QuatToMatrix	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!QuatToMatrix	differential	diff/img_cases.py	
+Kernel!QuatToMatrix	invariant	Kernel/run_math_inv.py QuatToMatrix	orthonormal, rotation; teeth: m01 = zw - xy (a sign flipped)
 Kernel!QuatToVersorAngle	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!QuatToVersorAngle	differential	diff/img_cases.py	
+Kernel!QuatToVersorAngle	invariant	Kernel/run_math_inv.py QuatToVersorAngle	unit axis, angle range, half angle; teeth: the angle not doubled
 Kernel!Reflect	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Reflect	differential	diff/img_cases.py	
+Kernel!Reflect	invariant	Kernel/run_math_inv.py Reflect	norm, mirror; teeth: the 2 forgotten
 Kernel!RelativeTransform	open		
 Kernel!sBiCubicEvaluator::ComputeMeshNormals	open		
 Kernel!sBiCubicEvaluator::EvalY	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!sBiCubicEvaluator::EvalY	differential	diff/img_cases.py	
+Kernel!sBiCubicEvaluator::EvalY	invariant	Kernel/run_math_inv.py sBiCubicEvaluator::EvalY	corner height, normal y; teeth: s and t swapped
 Kernel!sBiCubicEvaluator::SetTriangle	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!sBiCubicEvaluator::SetTriangle	differential	diff/img_cases.py	
+Kernel!sBiCubicEvaluator::SetTriangle	invariant	Kernel/run_math_inv.py sBiCubicEvaluator::SetTriangle	corner heights, barycentric; teeth: c[2] with the wrong sign
 Kernel!sCamera::DrawBitmap	open		
 Kernel!sCamera::DrawPrimitive	open		
 Kernel!sCamera::EnableTexGen	open		
@@ -503,20 +519,25 @@ Kernel!sVectorController::ComputeValue	open
 Kernel!TableInvSqrt	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!Transform3D::Inverse	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Transform3D::Inverse	differential	diff/img_cases.py	
+Kernel!Transform3D::Inverse	invariant	Kernel/run_math_inv.py Transform3D::Inverse	transpose, undoes T; teeth: t' = -t instead of -M^T t
 Kernel!Transform3D::Rotate	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Transform3D::Rotate	differential	diff/img_cases.py	
 Kernel!Transform3D::SetRotation	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Transform3D::SetRotation	differential	diff/img_cases.py	
+Kernel!Transform3D::SetRotation	invariant	Kernel/run_math_inv.py Transform3D::SetRotation	orthonormal, rotation; teeth: a row scaled by 1.001
 Kernel!Transform3D::ToRadAngles	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Transform3D::ToRadAngles	differential	diff/img_cases.py	
 Kernel!TransformLoop	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!TransformPoint	open		
 Kernel!VectorialProduct	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!VectorialProduct	differential	diff/img_cases.py	
+Kernel!VectorialProduct	invariant	Kernel/run_math_inv.py VectorialProduct	orthogonal, Lagrange, orientation; teeth: one component's sign flipped
 Kernel!VectorInverseRotate	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!VectorInverseRotate	differential	diff/img_cases.py	
+Kernel!VectorInverseRotate	invariant	Kernel/run_math_inv.py VectorInverseRotate	round trip, norm; teeth: M instead of M^T
 Kernel!VectorInverseTransform	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!VectorInverseTransform	differential	diff/img_cases.py	
+Kernel!VectorInverseTransform	invariant	Kernel/run_math_inv.py VectorInverseTransform	round trip; teeth: t not subtracted
 Kernel!VectorMulAdd	open		
 Kernel!VectorRotate	open		
 Kernel!VersorAngleToQuat	differential	diff/img_cases.py	
