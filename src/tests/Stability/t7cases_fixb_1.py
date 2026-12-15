@@ -3155,3 +3155,48 @@ acase('CPageNetSession::Message (GB-16)', 'sh3exe', 0x00483910, '?Message@CPageN
       pops={**MP_POPS, obj(0x2f) + 0x800 + 16 * 18: 4},
       own_reads=[(obj(6) + 8, obj(6) + 0x20), (obj(7), obj(7) + 8), (obj(0x26), obj(0x26) + 4),
                  (obj(0x27) + 0x34, obj(0x27) + 0x38)])     # (1.4b's selected row, ours: the key and FindPlayer)
+
+
+# --------------------------------------------------------------------------- MIS-23: a generated mission without a target frees its objects
+GEN_ALLOC = obj(0x5f)      # the bump allocator's next block (blocks obj(0x60), obj(0x61), ...)
+GEN_ALLOC_CODE = bytes.fromhex('A1') + P(GEN_ALLOC) + bytes.fromhex('8105') + P(GEN_ALLOC) + P(0x10000) + b'\xc3'
+ADDMIN_KEYS = ['imp:%s!?AddMinutesToDateAndTime@@YAXJJJPAJ0@Z' % d for d in ('SimData.dll', 'simdata.dll', 'SIMDATA.dll')]
+ADDMIN_CODE = bytes.fromhex('8B442410C70000000000C3')     # *endDate = 0
+
+
+def _gen_on(on):
+    import emucheck
+    ctors = ['imp:%s!%s' % (d, n) for d in ('SimData.dll', 'simdata.dll', 'missionengine.dll', 'MissionEngine.dll')
+             for n in ('??0CMission@@QAE@XZ', '??0CMissionEngine@@QAE@XZ')]
+    for k, code in [(ENGALLOC, GEN_ALLOC_CODE)] + [(k, ADDMIN_CODE) for k in ADDMIN_KEYS] + \
+            [(k, b'\x8b\xc1\xc3') for k in ctors]:     # (the constructors answer this)
+        if on:
+            emucheck.INTRINSICS[k] = code
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _gen(enabled=1, file=obj(1)):
+    """CMissionGenerator::Generate(file) on obj(0) (m_nEnabled +0x30, type +0x18 0, the terrain +0xb8 obj(2)): EngAlloc
+    hands out obj(0x60), obj(0x61) (the mission, the engine: vtable obj(0x62), date / time +0x34 / +0x38 0) silently,
+    AddMinutesToDateAndTime gives the end date 0; PickTargetGroup finds no target."""
+    _gen_on(True)
+    ov = {obj(0) + 0x30: P(enabled), obj(0) + 0x18: P(0), obj(0) + 0xb8: P(obj(2)), obj(1): b'm.mis\0',
+          GEN_ALLOC: P(obj(0x60)), obj(0x60): P(obj(0x62)) + bytes(0x3c), obj(0x61): P(obj(0x62)) + bytes(0x3c)}
+    ov.update(fake_vtable(obj(0x62), 4))
+    return regs(ecx=obj(0)), [file] + [0] * 11, ov, {'?PickTargetGroup@CMissionGenerator@@QAEPAVCUnitGroup@@PAVCMission@@JJ@Z': 0}
+
+
+acase('CMissionGenerator::Generate', 'sh3exe', 0x004be820, '?Generate@CMissionGenerator@@QAE_NPBD@Z', 'bool', 'MIS-23',
+      lambda pair: (name_func(pair, 0x004bdc30, '?PickTargetGroup@CMissionGenerator@@QAEPAVCUnitGroup@@PAVCMission@@JJ@Z'),
+                    [_gen(0), _gen(1, 0)])[-1],
+      then(trig([('no target group within the 186 days: false, and the engine (destructor + EngFree) and the mission '
+                  '(its deleting destructor, vtable slot 0 after Evolve\'s) freed (1.4b kept both)', _gen,
+                  lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 0 and calls_to(r, '??1CMissionEngine') and
+                  len(calls_to(r, 'EngFree')) == 1 and len(calls_to(r, slot(obj(0x62), 0))) == 2 and
+                  not calls_to(o, 'EngFree') and not calls_to(o, '??1CMissionEngine') and
+                  len(calls_to(o, slot(obj(0x62), 0))) == 1)]), lambda: _gen_on(False)),
+      'trigger: a generation that finds no target frees what it built', module=MOD,
+      pops={obj(0x62) + 0x800: 4})
