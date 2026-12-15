@@ -907,3 +907,20 @@ acase('MenuItem::HitTest (UI-32)', 'sh3exe', 0x004cb8f0, '?HitTest@MenuItem@@UAE
                                         _ht(1, 101.0, 199.0, 1), _ht(1, 120.0, 190.0)])[1]), _ht_on,
       "Enabled=1: an item's hit test uses its own position", module=MOD,
       own_reads=_HT_OWN)     # (g_MenuFocus_p3 on both sides: read by 1.4b, by ours only with the fixes off)
+
+
+# --------------------------------------------------------------------------- simdata: CWaypointList::Load (MIS-12)
+def _wpl(nextwp):
+    """this obj(0) (m_nCurWaypoint +0x14); the ini obj(1) (vtable obj(2): GetPrivateProfileInt slot 10 answers
+    NextWP, SectionExists slot 3 answers 0: no waypoint sections); the section name obj(3)"""
+    ov = {obj(0): bytes(0x20), obj(1): P(obj(2)), obj(3): b'Unit 1\0'}
+    ov.update(fake_vtable(obj(2), 16))
+    return regs(ecx=obj(0)), [obj(1), obj(3)] + [0] * 10, ov, {slot(obj(2), 10): nextwp & M, slot(obj(2), 3): 0}
+
+
+acase('CWaypointList::Load (MIS-12)', 'simdata', 0x10004360, '?Load@CWaypointList@@UAEXPAXPAD@Z', 'void', 'MIS-12',
+      lambda: [_wpl(0), _wpl(3), _wpl(1)],
+      trig([('NextWP=%d in the mission file (1.4b keeps it: m_waypoints[%d] read later): the unit starts at waypoint 0'
+             % (v, v), _wpl(v), (lambda r, o: returned(r) and wint(r, obj(0) + 0x14) == 0)) for v in (-1, -5)]),
+      'Enabled=1: a negative NextWP loads as waypoint 0', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 10: 12, obj(2) + 0x800 + 16 * 3: 4})
