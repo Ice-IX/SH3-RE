@@ -27,7 +27,7 @@ extern "C" void *fx_ColorToQuat = (void *)FakeColorToQuat, *fx_EngAlloc = (void 
 static int s_failed, s_run;
 static void Check(bool ok, const char *what)
 {
-    s_run++;
+    s_run++; if (getenv("FIXA_TRACE")) printf("check %d: %s\n", s_run, what), fflush(stdout);
     if (!ok) {
         s_failed++;
         printf("FAILED: %s\n", what);
@@ -101,6 +101,8 @@ int main()
             Check(p == q && p > 1 && !memcmp(x, y, sizeof(int) * (p < 8 ? p : 8)), what);
         }
     }
+    for (int i = 0; i < 0xe0; i++)
+        f.m_glyphs[i] = 0;      // (~CFontBase deletes its glyphs: these are the test's own)
     printf("test_fixa_font: %d checks, %d failed\n", s_run, s_failed);
     return s_failed ? 1 : 0;
 }
