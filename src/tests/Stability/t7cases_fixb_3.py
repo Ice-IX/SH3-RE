@@ -2169,3 +2169,53 @@ acase('CPageCampaign::Message (A3-REV-02)', 'sh3exe', 0x0046cd10, PC_MSG, 'int',
       lambda pair: (name_callees3(pair, 0x0046cd10, PC_MSG), [_pcm(1943, 3, 1, 2), _pcm(1945, 6, 10, 0)])[1],
       _pcm_on,
       'FixLateWarQuit on: a career past the war is closed, the file re-read before the flags are set', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageShell::Action (A2-EXE-13)
+SHL_GI = obj(0x200)
+
+
+def _shl(gun_id):
+    """this obj(0) (m_state 1, the menu items +0x108..+0x170 and the stock buttons +0x270 -> obj(5) (vtable obj(1)),
+    m_roomCfgIdx 0, m_pBoat +0x284 obj(10), every box size m_gunTotals[i].m_max 100); g_pGame obj(2): +0xf0 the
+    active page obj(3), m_sim +0xd8 obj(4) -> m_gameInfo SHL_GI; the boat's m_pWeapons +0x2bc -> three nodes
+    obj(11 + 3 k) -> gun obj(12 + 3 k) (+0x2c its target obj(13 + 3 k): name +0x1c "Gun<k>", controllers +0x20 ->
+    obj(20 + k), a shell value: IsKindOf true, mount type +0x40): a mount-0 gun of id gun_id ([Z01]), a mount-4 gun
+    id 3 ([S02]) and a mount-5 gun id 4 ([S03]) (the last two write m_stocks[4] / [5] on both sides: Enabled
+    resets them, SH3B-39); each gun's rounds 10/20/30/40 (_stricmp: equal, a stub answering 0); g_shellSlots[0]
+    16"""
+    this = bytearray(0x600)
+    this[0x8c:0x90] = P(1)
+    for o in list(range(0x108, 0x170, 4)) + list(range(0x270, 0x280, 4)):
+        this[o:o + 4] = P(obj(5))
+    this[0x284:0x288] = P(obj(10))
+    this[0x310:0x314] = P(0xffffffff)     # ("m_stocks[6]", m_gunTotals[0]'s fifth word: SH3B-39 reads -1)
+    for i in range(11):
+        this[0x300 + 0x1c * i + 0x18:0x300 + 0x1c * i + 0x1c] = P(100)
+    ov = {obj(0): bytes(this), obj(5): P(obj(1)) + bytes(0x100), obj(2) + 0xd8: P(obj(4)), obj(2) + 0xf0: P(obj(3)),
+          obj(3) + 0x8c: P(1), obj(4) + 0x83c: P(SHL_GI), obj(10) + 0x2bc: P(obj(11))}
+    for k, (mount, gid) in enumerate(((0, gun_id), (4, 3), (5, 4))):
+        gun = bytearray(0x200)
+        gun[0x2c:0x30] = P(obj(13 + 3 * k))
+        for j in range(4):
+            gun[0x138 + 4 * (2 * j + 1):0x13c + 4 * (2 * j + 1)] = P(10 * (j + 1))
+        ov[obj(11 + 3 * k)] = P(0) + P(obj(14 + 3 * k) if k < 2 else 0) + P(0) + P(obj(12 + 3 * k))
+        ov[obj(12 + 3 * k)] = bytes(gun)
+        ov[obj(13 + 3 * k)] = bytes(0x1c) + P(obj(30 + k)) + P(obj(20 + k)) + bytes(0x20)
+        ov[obj(30 + k)] = b'Gun%d\0' % k
+        ov[obj(20 + k)] = P(obj(40)) + bytes(0x3c) + P(mount)
+        ov[SHL_GI + 0x1ffaf0 + 0x440 * (mount + 1)] = P(1) + P(0) + P(gid) + bytes(0x4c) + b'Gun%d\0' % k
+    ov.update(fake_vtable(obj(1), 40))
+    ov.update(fake_vtable(obj(40), 8))
+    return (regs(ecx=obj(0)), [f32_(0.03)] + [0] * 11, ov, {slot(obj(40), 2): 1, 'imp:msvcr71.dll!_stricmp': 0},
+            [G_PGAME + (P(obj(2)),), (0x00566a3c, '?g_shellSlots@@3PAHA', P(16))])
+
+
+acase('CPageShell::Action (A2-EXE-13)', 'sh3exe', 0x004119a0, '?Action@CPageShell@@UAEXM@Z', 'void', 'A2-EXE-13',
+      lambda pair: (name_func(pair, 0x004107c0, '?FindShellValue@@YAHPAUsObject@@@Z'), [_shl(0), _shl(3)])[1],
+      trig([('a mod\'s [Z01] gun with Idx 11 (the totals hold 11 ids): its rounds are not added past m_gunTotals '
+             '(1.4b adds them into m_infoText)', lambda: _shl(11),
+             lambda r, o: returned(r) and not written(r, obj(0) + 0x434, 0x10) and written(o, obj(0) + 0x434, 0x10))]),
+      'Enabled=1: a gun id past the totals table adds nothing', module=MOD,
+      follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')],
+      pops={obj(40) + 0x800 + 16 * 2: 4, obj(1) + 0x800 + 16 * 15: 8})     # (IsKindOf(id), GetAbsPos(&x, &y))
