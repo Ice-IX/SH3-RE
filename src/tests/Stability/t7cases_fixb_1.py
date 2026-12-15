@@ -1324,3 +1324,72 @@ acase('SdMusic::StartLoad', 'sh3sound', 0x10004540, '?StartLoad@SdMusic@@QAEXXZ'
              any(c['args'][:1] == [obj(8)] for c in calls_to(r, 'CloseHandle')))]),
       'trigger: each music object keeps its own loader handle for the destructor\'s wait', module=MOD,
       own_reads=[(obj(0) + 0x1c4, obj(0) + 0x1c8), (obj(0) + 0x58, obj(0) + 0x5c)])     # (+0x58: KRN-45's test)
+
+
+# --------------------------------------------------------------------------- SH3A-18: the log text bounded to the smallest caller buffer
+def _blog(title, text):
+    """BuildLogText(msg obj(1): m_pszTitle +0x14 = obj(3) or 0, m_pszText +0x18 = obj(4) or 0; out obj(2))."""
+    ov = {obj(1) + 0x14: P(obj(3) if title is not None else 0) + P(obj(4) if text is not None else 0),
+          obj(2): b'\x55' * 0x40}
+    if title is not None:
+        ov[obj(3)] = title + b'\0'
+    if text is not None:
+        ov[obj(4)] = text + b'\0'
+    return regs(), [obj(1), obj(2)] + [0] * 10, ov
+
+
+def _blog_ok(r, total):
+    end = max([a for a in r['writes'] if obj(2) <= a < obj(3)] or [obj(2)])
+    return returned(r) and end - obj(2) == total - 1 and r['writes'][end] == 0
+
+
+acase('BuildLogText', 'sh3exe', 0x00449720, '?BuildLogText@@YAXPAVCLogText@@PAD@Z', 'void', 'SH3A-18',
+      lambda: [_blog(b'Title', b'Some text'), _blog(None, b'Text'), _blog(b'Title', None), _blog(None, None)],
+      trig([('a 0x3000-character title: cut, the whole text within 0x237e bytes (1.4b: strcat past the page buffer)',
+             _blog(b'T' * 0x3000, b'x'), lambda r, o: _blog_ok(r, 0x237e)),
+            ('a 0x3000-character text after a title: within 0x237e bytes', _blog(b'Title', b'X' * 0x3000),
+             lambda r, o: _blog_ok(r, 0x237e)),
+            ('a long text without a title', _blog(None, b'Y' * 0x3000), lambda r, o: _blog_ok(r, 0x237e))]),
+      'trigger: the log text is bounded to 0x237e bytes (CPageCaptainLog::m_pageText)', module=MOD,
+      follow=[(None, STABCOPY)])
+
+
+GINFO = obj(0x40)
+CLOG_FUNCS = ((0x004d4b50, '?ResetAlpha@MenuPage@@UAEXXZ'), (0x004b7a50, '?Clear@CLogbook@@QAEXXZ'),
+              (0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ'),
+              (0x00449a20, '?InitLogText@@YAXPAHH0PAVCLogText@@PAVMenuItem@@PAD0@Z'))
+
+
+def _clog():
+    """CPageCaptainLog::ResetAlpha out of the game (g_pGame obj(2): m_pageGame +0xf0 = 0), the career log empty:
+    this obj(0) (vtable obj(1): Show slot 13; the items +0x128 / +0x130 / +0x148 = obj(5..7)); m_sim +0xd8 = obj(3)
+    -> m_gameInfo +0x83c = GINFO: m_log +0x1d9b18 (vtable obj(8): Load slot 0; m_nCount +0x1d9b1c = 0),
+    m_selPatrol +0x1d9e40 = 3."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x128: P(obj(5)), obj(0) + 0x130: P(obj(6)), obj(0) + 0x148: P(obj(7)),
+          obj(2) + 0xd8: P(obj(3)), obj(2) + 0xf0: P(0), obj(3) + 0x83c: P(GINFO),
+          GINFO + 0x1d9b18: P(obj(8)) + P(0) + P(0) + P(0), GINFO + 0x1d9e40: P(3)}
+    ov.update(fake_vtable(obj(1), 16))
+    ov.update(fake_vtable(obj(8), 2))
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [G_PGAME + (P(obj(2)),)]
+
+
+def _clog_n(pair):
+    for va, sym in CLOG_FUNCS:
+        name_func(pair, va, sym)
+    _set_crt('sprintf', _sprintf_a(40))
+    return [_clog()]
+
+
+def _clog_t():
+    _set_crt('sprintf', _sprintf_a(0x200))
+    return _clog()
+
+
+acase('CPageCaptainLog::ResetAlpha', 'sh3exe', 0x00475ff0, '?ResetAlpha@CPageCaptainLog@@UAEXXZ', 'void', 'SH3A-18',
+      _clog_n,
+      then(trig([('a 0x200-character log path (a long user path / player name): built in 0x400 bytes and loaded '
+                  '(1.4b: sprintf past its 0x100-byte buffer)', _clog_t,
+                  lambda r, o: returned(r) and len(calls_to(r, slot(obj(8), 0))) == 1 and not returned(o))]),
+           lambda: _set_crt('sprintf', None)),
+      'trigger: the career log path is built in a 0x400-byte buffer', module=MOD,
+      pops={obj(1) + 0x800 + 16 * 13: 12, obj(8) + 0x800: 8})
