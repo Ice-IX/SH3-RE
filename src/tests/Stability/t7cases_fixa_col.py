@@ -760,3 +760,48 @@ CASES += [
      'partial': 'AnimationControl::Play\'s record walk (the other COL-97 site) is not run',
      'fix_spec': 'trigger: a block without a terminated name gets an empty name'},
 ]
+
+
+# =========================================================================== Particles: ParticleGenerator::Action (COL-68)
+def _pgen(owner=True, hidden=True, parent=True, age=0.5):
+    """ParticleGenerator::Action(0.1): target +0x2C sObject obj(1) (geometry +0x28 obj(3), parent +0x2C obj(2) with
+    the fake vtable obj(6), child +0x30 0, _unk_0xae 0x80, visible +0xAF, _unk_0xb1 4); m_RunMode +0x40 0 (stop),
+    m_LifeTime +0x60 1, m_fAge +0x80, m_bDead +0x8C 0, m_NoDeleteChildren +0x8F 1, m_pOwner +0xC0 obj(4) (fake
+    vtable obj(5): Message answers `hidden`), m_bInit +0x10C 1."""
+    this, o = obj(0), obj(1)
+    ov = {this + 0x2c: P(o), this + 0x40: P(0), this + 0x60: fbytes(1.0), this + 0x80: fbytes(age),
+          this + 0x8c: bytes([0, 0, 0, 1]), this + 0xc0: P(obj(4) if owner else 0), this + 0x10c: bytes([1, 0]),
+          o + 0x28: P(obj(3)), o + 0x2c: P(obj(2) if parent else 0) + P(0), o + 0xae: bytes([0x80, 1, 0, 4]),
+          obj(4): P(obj(5)), obj(2): P(obj(6))}
+    ov.update(fake_vtable(obj(5)))
+    ov.update(fake_vtable(obj(6)))
+    rets = {slot(obj(5), i): int(hidden) for i in range(24)}
+    rets.update({slot(obj(6), i): 0 for i in range(24)})
+    return regs(ecx=this), args(f32_(0.1)), ov, rets, PGEN_DATA
+
+
+# the function-static materials' construction guard set (constructed by an earlier call): 1.4b's / ours
+PGEN_DATA = [(0x1000e3a0, 0x1000f3e0, P(0xffffffff))]
+
+
+def _pgen_off(pair):
+    _map_range(pair, 0x1000e22c, 0x1000f26c, 4)     # (s_fInvDt, a file static)
+    return [_pgen(), _pgen(age=0.99), _pgen(hidden=False)]
+
+
+PGEN_POPS = dict([(obj(5) + 0x800 + 16 * i, 12) for i in range(24)] + [(obj(6) + 0x800 + 16 * i, 12) for i in range(24)])
+
+CASES += [
+    {'name': 'ParticleGenerator::Action', 'image': 'particles', 'ova': 0x10008960, 'sym': '?Action@ParticleGenerator@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-68'], 'entry': 'COL-68', 'pops': PGEN_POPS,
+     'off': _pgen_off,
+     'trigger': trig([('no owner (m_pOwner NULL): not hidden, the particles are created (1.4b calls NULL->Message)',
+                       *_pgen(owner=False)[:3], lambda rn, ro: returned(rn) and called(rn, 'CreateParticles'),
+                       _pgen(owner=False)[3], PGEN_DATA),
+                      ('a parentless generator whose life ended: the deferred delete flags 0x18 (1.4b calls '
+                       'NULL->RemoveChild)', *_pgen(parent=False, age=0.99)[:3],
+                       lambda rn, ro: returned(rn) and (written(rn, obj(1) + 0xae, 1) or b'\0')[0] & 0x18 == 0x18 and
+                       not vcalled(rn, obj(6)), _pgen(parent=False, age=0.99)[3], PGEN_DATA)]),
+     'partial': 'FastParticleGenerator::Action / BeforeRender (the same guards) are not run',
+     'fix_spec': 'trigger: no owner is "not hidden"; a parentless generator ends through the deferred flags'},
+]
