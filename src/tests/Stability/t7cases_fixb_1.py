@@ -2118,3 +2118,35 @@ acase('CPagePatrolHist::FillPatrolList', 'sh3exe', 0x00463760, '?FillPatrolList@
       module=MOD, pops={obj(2) + 0x800 + 16 * 39: 4},
       own_reads=_fph_jt)     # (the sprintf / vsprintf IAT slots; StabFmtNeed's look at
 #                                                                  the format, its jump table)
+
+
+# --------------------------------------------------------------------------- MIS-10: a persistent group whose units ResetUnitObject keeps
+FINDGROUP = 'imp:SimData.dll!?FindGroupByName@CMission@@QAEPAVCUnitGroup@@PBD@Z'
+FINDUNIT = 'imp:SimData.dll!?FindUnitByName@CMission@@QAEPAVCUnit@@PBD0@Z'
+
+
+def _due(persistent):
+    """DoUnitEntryEvent(ev obj(1) (flags +0x44 2: remove, target +0x40 obj(10)), sim obj(2) (m_mission +0x7e4 obj(3),
+    m_units +0x7ec obj(4), vtable obj(5): ResetUnitObject slot 11, a stub: the unit stays in its group)) on obj(0):
+    no unit of that name; the group obj(6) (m_units +0x28 = [obj(8), obj(9)], leader +0x34 obj(8), persistent
+    +0xb6), listed in the mission's m_groups (+0x27a0 = [obj(6)])."""
+    ov = {obj(1) + 0x40: P(obj(10)) + P(2), obj(10): b'Convoy\0', obj(2) + 0x7e4: P(obj(3)), obj(2) + 0x7ec: P(obj(4)),
+          obj(4): P(obj(5)), obj(6) + 0x28: P(obj(7)) + P(2) + P(2) + P(obj(8)), obj(7): P(obj(8)) + P(obj(9)),
+          obj(8) + 0xb6: bytes([persistent]), obj(3) + 0x27a0: P(obj(11)) + P(1) + P(1), obj(11): P(obj(6))}
+    ov.update(fake_vtable(obj(5), 20))
+    return regs(ecx=obj(0)), [obj(1), obj(2)] + [0] * 10, ov, {FINDUNIT: 0, FINDGROUP: obj(6)}, \
+        [(0x005546a0, '?g_pContactsMgr@@3PAUCContactsManager@@A', P(obj(12)))]
+
+
+acase('CMisUnitsConfig::DoUnitEntryEvent', 'sh3exe', 0x004b5bb0,
+      '?DoUnitEntryEvent@CMisUnitsConfig@@QAEXPAVCEvent@@PAVCGameSim@@@Z', 'void', 'MIS-10',
+      lambda pair: (name_func(pair, 0x004b2ad0, '?ForgetUnit@CContactsManager@@QAEXPAVCTypeID@@@Z'), _quiet_alloc(1, obj(15)),
+                    [_due(0)])[-1],
+      then(trig([('a persistent group whose units ResetUnitObject leaves in it: each unit reset once, then the group '
+                  'deleted (1.4b looped on unit 0 for ever)', _due(1),
+                  lambda r, o: returned(r) and len(calls_to(r, slot(obj(5), 11))) == 2 and
+                  len(calls_to(r, 'DeleteGroup')) == 1 and o['outcome'] != 'return')]),
+           lambda: _quiet_alloc(0)),
+      'trigger: a persistent group\'s units are reset once each, the group deleted if still there', module=MOD,
+      pops={obj(5) + 0x800 + 16 * 11: 4},
+      follow=[(None, '??0?$TVector@PAVCUnit@@@@QAE@XZ'), (None, '?resize@?$TVector@PAUCCampaignRadioMsg@@@@QAEXJ@Z')])
