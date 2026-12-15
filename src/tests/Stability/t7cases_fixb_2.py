@@ -2897,6 +2897,7 @@ _ldir_case('CCountry::LoadRoster', 0x10012ef0, '?LoadRoster@CCountry@@AAEXPADPAV
 # --------------------------------------------------------------------------- sh3.exe: CPageBarracks::ShowCategoryInfo (SH3A-58, part 2)
 SCI_SYM = '?ShowCategoryInfo@CPageBarracks@@QAEXH_N@Z'
 SCI_AMMO = 0x00566a78      # 1.4b: g_subAmmoCfg[0].m_foreTubes (0xa5c each, 12 boats)
+SCI_NAMES = []
 
 
 def _sci(cfg, cat=8, full=True, items=(0x12, 0x20)):
@@ -2918,11 +2919,20 @@ def _sci(cfg, cat=8, full=True, items=(0x12, 0x20)):
 def _sci_normal(pair):
     name_callees(pair, 0x0042e800, SCI_SYM, skip=('?BarracksRepairHours@hooks@cp@@YA_NMPAD@Z',))
     name_strings(pair, 0x0042e800, SCI_SYM)
+    name_func(pair, 0x00566058, '?g_MenuStrings@@3VCMenuStrings@@A')
+    # (in a full run another name lands on 0x566058 first and sorts before it: only ours, the others back in the
+    # trigger)
+    SCI_NAMES[:] = [set(pair.orig.pe.names[0x00566058])]
+    pair.orig.pe.names[0x00566058] = {'?g_MenuStrings@@3VCMenuStrings@@A'}
     return [_sci(3), _sci(11), _sci(0, 2, False, (1, 2)), _sci(5, 8, False)]
 
 
 def _sci_trigger(pair, f):
-    ro, r = run2(pair, f, _sci(12))
+    try:
+        ro, r = run2(pair, f, _sci(12))
+    finally:
+        if SCI_NAMES:
+            pair.orig.pe.names[0x00566058] = SCI_NAMES[0]
     sp = [c for c in calls_to(r, 'sprintf') if len(c['args']) == 4]       # (the "%s %d\\n" rows)
     a = SCI_AMMO + 12 * 0xa5c
     return [('m_nBoatCfg 12 (no g_subAmmoCfg entry): the torpedo counts are 0 + 1 / 0 + 2, no read past the table '
@@ -3100,11 +3110,14 @@ UCT_SYM = '?UpdateContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@KPAV
 def _uct(leader, flags=0):
     """the A3-G2-16 case's report (t7cases_fixb._ucontact: the unit obj(1) already has the contact obj(3)), the unit
     of a group obj(7) (m_pGroup +0x74; IsType slot 1 false: a sensor contact) whose leader (+0x34) is obj(8) or none;
-    the group has no contact yet."""
+    the group has a contact (obj(9)) when it has a leader."""
     from t7cases_fixb import _ucontact
     rg, args, ov, rets, data = _ucontact(0.0, flags)
     ov.update({obj(1) + 0x74: P(obj(7)), obj(7): bytes(0x40), obj(7) + 0x34: P(obj(8) if leader else 0),
                obj(8): bytes(0x80)})
+    if leader:      # (the group has its contact obj(9), next in the list: no recursive call, which runs for real
+        # once another case has named UpdateContact and then differs by its EngAlloc __LINE__)
+        ov.update({obj(3) + 4: P(obj(9)), obj(9): bytes(0x140), obj(9) + 0xf4: P(obj(7))})
     rets = dict(rets)
     rets[slot(obj(2), 1)] = 0
     return rg, args, ov, rets, data
