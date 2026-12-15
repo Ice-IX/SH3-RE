@@ -2150,3 +2150,57 @@ acase('CMisUnitsConfig::DoUnitEntryEvent', 'sh3exe', 0x004b5bb0,
       'trigger: a persistent group\'s units are reset once each, the group deleted if still there', module=MOD,
       pops={obj(5) + 0x800 + 16 * 11: 4},
       follow=[(None, '??0?$TVector@PAVCUnit@@@@QAE@XZ'), (None, '?resize@?$TVector@PAUCCampaignRadioMsg@@@@QAEXJ@Z')])
+
+
+# --------------------------------------------------------------------------- GB-06: the rows pointing into the refilled entries
+STRDTOR = 'imp:msvcp71.dll!??1?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ'
+ROWS_TIDY = ('?_Tidy@?$vector@URow@?$TListModel@PAUCClassEntry@@@@V?$allocator@URow@?$TListModel@PAUCClassEntry@@@@@std@@'
+             '@std@@IAEXXZ')
+
+
+def _cfill(rows):
+    """CNetClassModel::Fill on obj(0): m_rows +8 (begin / end / capacity: `rows` rows of 0x24 bytes at obj(13)),
+    m_entries +0x24 (empty); the net state's FindPlayer answers no player for all 32 ids."""
+    ov, rets = _netst(1, 0, {obj(0) + 8: P(obj(13) if rows else 0) + P(obj(13) + 0x24 * rows if rows else 0) * 2,
+                             obj(0) + 0x24: bytes(16)})
+    return regs(ecx=obj(0)), [0] * 12, ov, rets
+
+
+def _cfill_on(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[STRDTOR] = b'\xc3'
+    else:
+        emucheck.INTRINSICS.pop(STRDTOR, None)
+        _fp_quiet(None)
+
+
+acase('CNetClassModel::Fill', 'sh3exe', 0x0048fbb0, '?Fill@CNetClassModel@@QAEXXZ', 'void', 'GB-06',
+      lambda: (_cfill_on(1), [_cfill(0)])[-1],
+      then(trig([('two rows left from the last fill: the row list emptied with the entries (1.4b kept rows pointing '
+                  'into the freed entries)', lambda: _cfill(2),
+                  lambda r, o: returned(r) and wint(r, obj(0) + 8) == 0 and wint(r, obj(0) + 0xc) == 0 and
+                  obj(0) + 8 not in o['writes'])]), lambda: _cfill_on(0)),
+      'trigger: Fill empties the rows with the entries they point into', module=MOD,
+      follow=NETST_FOLLOW + [(None, ROWS_TIDY)], pops=NETST_POPS, own_reads=[(obj(0) + 8, obj(0) + 0x14)])
+
+
+ROWS_TIDY_R = ('?_Tidy@?$vector@URow@?$TListModel@PAUCResultEntry@@@@V?$allocator@URow@?$TListModel@PAUCResultEntry@@@@@std@@'
+               '@std@@IAEXXZ')
+
+
+def _rfill(rows):
+    """CNetResultsModel::Fill on obj(0): m_rows +8 (`rows` rows of 0x24 bytes at obj(13)), m_entries +0x24 (empty);
+    the mission state (g_pGame -> m_sim -> m_units +0x7ec = obj(30)) with no player slot in use (all zero)."""
+    ov = {obj(0) + 8: P(obj(13) if rows else 0) + P(obj(13) + 0x24 * rows if rows else 0) * 2, obj(0) + 0x24: bytes(16),
+          obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x7ec: P(obj(30)), obj(30): bytes(0x10000)}
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [G_PGAME + (P(obj(0x20)),)]
+
+
+acase('CNetResultsModel::Fill', 'sh3exe', 0x0048e3b0, '?Fill@CNetResultsModel@@QAEXXZ', 'void', 'GB-06',
+      lambda: (_cfill_on(1), [_rfill(0)])[-1],
+      then(trig([('two rows left from the last fill: the row list emptied with the entries', lambda: _rfill(2),
+                  lambda r, o: returned(r) and wint(r, obj(0) + 8) == 0 and wint(r, obj(0) + 0xc) == 0 and
+                  obj(0) + 8 not in o['writes'])]), lambda: _cfill_on(0)),
+      'trigger: Fill empties the rows with the entries they point into', module=MOD,
+      follow=[(None, ROWS_TIDY_R)], own_reads=[(obj(0) + 8, obj(0) + 0x14)])
