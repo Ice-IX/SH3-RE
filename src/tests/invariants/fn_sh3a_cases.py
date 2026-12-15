@@ -98,15 +98,95 @@ def inputs(pair, c):
 
 
 def gen_deckaim(pair, c):
-    """CGunCrewTask::ComputeDeckGunAim(range) with the deck gun's target kind (this+0x18) c['target']: 3 = an
-    aircraft (AimDeckGunAtTarget), 1 = a ship (AimDeckGunAtTarget1); everything else generated."""
+    """CGunCrewTask::ComputeDeckGunAim(range) with an owner (this+8), a gun (m_target2) and the deck gun's target
+    kind (this+0x18) c['target']: 3 = an aircraft (AimDeckGunAtTarget), 1 = a ship (AimDeckGunAtTarget1);
+    everything else generated."""
     out = []
     for regs, args, ov in t7emu.random_cases(c.get('n', 8), seed=SEED):
         ov = dict(ov)
         ov[obj(0) + 0x18] = P(c['target'])
+        ov[obj(0) + 0x8] = P(1)                 # an owner (the early return when none)
+        ov[obj(0) + 0xa4] = P(obj(1))           # m_target2 (sAutoPointer: its +0x28 slot) -> the gun
+        ov[obj(1)] = P(obj(2))
         regs['ecx'] = obj(0)
         out.append((regs, args, ov))
     return out
+
+
+def make_args(spec, k):
+    """The 12 stack argument dwords of input k from a comma list of classes: i:LO:HI (int), f:LO:HI (float),
+    d:LO:HI (double: two dwords), k:VALUE, p (emucheck's pointer-float)."""
+    import random
+    rng = random.Random(SEED * 1009 + k)
+    out = []
+    for sp in spec.split(','):
+        sp = sp.strip()
+        kind, _, rest = sp.partition(':')
+        lo, _, hi = rest.partition(':')
+        if kind == 'i':
+            out.append(rng.randint(int(lo, 0), int(hi, 0)) & 0xffffffff)
+        elif kind == 'f':
+            out.append(struct.unpack('<I', struct.pack('<f', rng.uniform(float(lo), float(hi))))[0])
+        elif kind == 'd':
+            out += list(struct.unpack('<II', struct.pack('<d', rng.uniform(float(lo), float(hi)))))
+        elif kind == 'k':
+            out.append(int(rest, 0) & 0xffffffff)
+        else:
+            out.append(rng.choice([0x3f800000, 0x40000000, 0x3e800000, 0xbf800000]))
+    while len(out) < 12:
+        out.append(0)
+    return out[:12]
+
+
+def gen_chain(pair, c):
+    """Generated inputs with fixed values at the ends of pointer paths from `this` (ecx = obj(0)) or from a stack
+    argument: c['chain'] = [(root, (off, off, ..., last), values)], root 'this' or an argument index; every
+    pointer on the path gets an object page of its own (paths share their common prefixes), the last offset gets
+    values[k % len(values)] (int; a float as 'f:X') for input k.  Bounds loop counts and selects branches.
+    c['vtable']: `this' gets a vtable of fake code addresses (their callee pops: c['vpops'] {slot: bytes}).
+    c['data']: [(original address, our symbol, bytes)] image data both sides start with."""
+    out = []
+    for k, (regs, args, ov) in enumerate(t7emu.random_cases(c.get('n', 8), seed=SEED, args_spec='' if 'd:' in c.get('args', '') else c.get('args', ''),
+                                                           ecx_spec=c.get('ecx', ''))):
+        ov = dict(ov)
+        made = {}
+        nxt = [10]
+
+        def node(key):
+            if key not in made:
+                made[key] = obj(nxt[0])
+                nxt[0] += 1
+            return made[key]
+        args = list(args)
+        if 'd:' in c.get('args', ''):          # (doubles take two argument slots: emucheck's classes have none)
+            args = make_args(c['args'], k)
+        if c.get('vtable'):                     # this's vtable: slot i -> the fake code obj(1) + 0x800 + 16 i
+            regs['ecx'] = obj(0)
+            ov[obj(0)] = P(obj(1))
+            ov[obj(1)] = b''.join(P(obj(1) + 0x800 + 16 * i) for i in range(64))
+        for root, path, values in c.get('chain', ()):
+            if root == 'this':
+                base = obj(0)
+                regs['ecx'] = base
+            else:
+                base = node(('arg', root))
+                args[root] = base
+            key = (root,)
+            for off in path[:-1]:
+                key = key + (off,)
+                ov[base + off] = P(node(key))
+                base = node(key)
+            v = values[k % len(values)]
+            ov[base + path[-1]] = fbytes(float(v[2:])) if isinstance(v, str) else P(v)
+        out.append((regs, args, ov, {}, list(c.get('data', ()))))
+    return out
+
+
+# MapGrid's drawing callbacks (g_pGridMoveTo / LineTo / Text / Label; 1.4b 0x53cd30..3c, NoGridText / CamMoveTo /
+# CamLineTo at load): on both sides fake code addresses (stubs: the calls are compared with their arguments)
+GRID_PTRS = [(0x53cd30 + 4 * i, sym, P(0x2fff0000 + 0x10 * i)) for i, sym in enumerate((
+    '?g_pGridMoveTo@@3P6AXMMI@ZA', '?g_pGridLineTo@@3P6AXMMI@ZA', '?g_pGridText@@3P6AXPADMM@ZA',
+    '?g_pGridLabel@@3P6AXPADMM@ZA'))]
 
 
 CASES = [
@@ -127,11 +207,13 @@ CASES = [
              'user\'s decision 2026-12-14: 1.4b passed ints to %.1f)'},
     {'id': 'sh3!BmpMoveTo', 'sym': '?BmpMoveTo@@YAXMMI@Z'},
     {'id': 'sh3!CAirStrikeSettings::Load', 'sym': '?Load@CAirStrikeSettings@@QAEXXZ'},
-    {'id': 'sh3!CAttackMapView::CAttackMapView', 'sym': '??0CAttackMapView@@QAE@HPAVCIniFile@@H@Z'},
+    {'id': 'sh3!CAttackMapView::CAttackMapView', 'sym': '??0CAttackMapView@@QAE@HPAVCIniFile@@H@Z',
+     'intrinsics': {'?PaperColor@tycho@cp@@YAIH@Z': 'b880ffffffc3'}},     # [Tycho] MapPaperOpacity default 0x80
     {'id': 'sh3!CAttackMapView::DrawAttackView', 'sym': '?DrawAttackView@CAttackMapView@@QAEXPAUsCamera@@@Z'},
     {'id': 'sh3!CAttackMapView::Project', 'sym': '?Project@CAttackMapView@@QAEXPAMMM@Z'},
     {'id': 'sh3!CAttackTask::Attack', 'sym': '?Attack@CAttackTask@@QAEXM@Z'},
-    {'id': 'sh3!CAttackTask::CanAttack', 'sym': '?CanAttack@CAttackTask@@QAE_NXZ'},
+    {'id': 'sh3!CAttackTask::CanAttack', 'sym': '?CanAttack@CAttackTask@@QAE_NXZ', 'gen': 'gen_chain',
+     'chain': [('this', (4, 0x118, 0x84, 0x324), [0, 1, 2, 3, 4, 5, 6, 9])]},     # the sub's m_nRecs
     {'id': 'sh3!CAttackTask::Turn', 'sym': '?Turn@CAttackTask@@QAEXH@Z'},
     {'id': 'sh3!CContactsManager::Action', 'sym': '?Action@CContactsManager@@UAEXM@Z'},
     {'id': 'sh3!CContactsManager::FindNearest', 'sym': '?FindNearest@CContactsManager@@QAEPAUsUnitContact@@PAVCEarthCoords@@HIMP6A_NH@Z@Z'},
@@ -149,7 +231,8 @@ CASES = [
     {'id': 'sh3!CFontBase::ComputeLines', 'sym': '?ComputeLines@CFontBase@@QAEHMMMMPADGMM@Z'},
     {'id': 'sh3!CFontBase::DrawString', 'sym': '?DrawString@CFontBase@@UAEXPAUsCamera@@MMPADIMM_N@Z'},
     {'id': 'sh3!CFontBase::GetLineHeight', 'sym': '?GetLineHeight@CFontBase@@UAEHM@Z'},
-    {'id': 'sh3!CFontBase::GetLinesFit', 'sym': '?GetLinesFit@CFontBase@@QAEHMM@Z'},
+    {'id': 'sh3!CFontBase::GetLinesFit', 'sym': '?GetLinesFit@CFontBase@@QAEHMM@Z', 'gen': 'gen_chain', 'vtable': 1,
+     'vpops': {4: 4}},     # GetLineHeight(scale)
     {'id': 'sh3!CFontBase::GetTextWidth', 'sym': '?GetTextWidth@CFontBase@@QAEHPADM@Z'},
     {'id': 'sh3!CFontBase::GetWordWidth', 'sym': '?GetWordWidth@CFontBase@@QAEHPADM@Z'},
     {'id': 'sh3!CFontBase::Render', 'sym': '?Render@CFontBase@@UAEHPAUsCamera@@MMMMPADGIMM_NPAH3H@Z'},
@@ -159,7 +242,8 @@ CASES = [
     {'id': 'sh3!CGameInfo::CheckContactDistance', 'sym': '?CheckContactDistance@CGameInfo@@QAE_NPAVCGameSim@@HPAH11@Z'},
     {'id': 'sh3!CGameInfo::CheckDamageReports', 'sym': '?CheckDamageReports@CGameInfo@@QAEXHHPAVCGameSim@@_N@Z'},
     {'id': 'sh3!CGameInfo::CheckDepthReports', 'sym': '?CheckDepthReports@CGameInfo@@QAEXPAVCGameSim@@M@Z'},
-    {'id': 'sh3!CGameInfo::CheckHullReports', 'sym': '?CheckHullReports@CGameInfo@@QAEXHPAVCGameSim@@_N@Z'},
+    {'id': 'sh3!CGameInfo::CheckHullReports', 'sym': '?CheckHullReports@CGameInfo@@QAEXHPAVCGameSim@@_N@Z',
+     'intrinsics': {'?FidoHullReportText@hooks@cp@@YAPBDPBD@Z': '8b442404c3'}},  # the hook off: the text itself
     {'id': 'sh3!CGameInfo::ComputeCrewQualification', 'sym': '?ComputeCrewQualification@CGameInfo@@QAEXXZ'},
     {'id': 'sh3!CGameInfo::EvolveCrewExperience', 'sym': '?EvolveCrewExperience@CGameInfo@@QAEXXZ'},
     {'id': 'sh3!CGameInfo::Init', 'sym': '?Init@CGameInfo@@QAEXXZ'},
@@ -196,63 +280,66 @@ CASES = [
     {'id': 'sh3!CLocations::Load', 'sym': '?Load@CLocations@@QAEXPAD@Z'},
     {'id': 'sh3!CManGunsTask::Update', 'sym': '?Update@CManGunsTask@@UAEXM@Z'},
     {'id': 'sh3!CMapAngle::Draw', 'sym': '?Draw@CMapAngle@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
-    {'id': 'sh3!CMapGrid::AppendIrregularSquareA', 'sym': '?AppendIrregularSquareA@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendIrregularSquareBC', 'sym': '?AppendIrregularSquareBC@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubAD', 'sym': '?AppendSubAD@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubAEtoAG', 'sym': '?AppendSubAEtoAG@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubAHAJ', 'sym': '?AppendSubAHAJ@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubAKAM', 'sym': '?AppendSubAKAM@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubAL', 'sym': '?AppendSubAL@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubAN', 'sym': '?AppendSubAN@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubAO', 'sym': '?AppendSubAO@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubBF', 'sym': '?AppendSubBF@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubBG', 'sym': '?AppendSubBG@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubBH', 'sym': '?AppendSubBH@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubCF', 'sym': '?AppendSubCF@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubCG', 'sym': '?AppendSubCG@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubCH', 'sym': '?AppendSubCH@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubCJ', 'sym': '?AppendSubCJ@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubCK', 'sym': '?AppendSubCK@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubCN', 'sym': '?AppendSubCN@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubCO', 'sym': '?AppendSubCO@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::AppendSubSquare', 'sym': '?AppendSubSquare@CMapGrid@@QAEXHN@Z'},
-    {'id': 'sh3!CMapGrid::Draw', 'sym': '?Draw@CMapGrid@@QAEXPAUsCamera@@MMMMMMMMHPAU_iobuf@@@Z'},
-    {'id': 'sh3!CMapGrid::DrawLabelsAD', 'sym': '?DrawLabelsAD@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawRow', 'sym': '?DrawRow@CMapGrid@@QAEXHHMMMM@Z'},
-    {'id': 'sh3!CMapGrid::DrawRowNames', 'sym': '?DrawRowNames@CMapGrid@@QAEXHMM@Z'},
-    {'id': 'sh3!CMapGrid::DrawSquareAD', 'sym': '?DrawSquareAD@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAE', 'sym': '?DrawSquareAE@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAF', 'sym': '?DrawSquareAF@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAG', 'sym': '?DrawSquareAG@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAH', 'sym': '?DrawSquareAH@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAJ', 'sym': '?DrawSquareAJ@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAK', 'sym': '?DrawSquareAK@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAL', 'sym': '?DrawSquareAL@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAM', 'sym': '?DrawSquareAM@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAN', 'sym': '?DrawSquareAN@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareAO', 'sym': '?DrawSquareAO@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareBF', 'sym': '?DrawSquareBF@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareBG', 'sym': '?DrawSquareBG@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareBH', 'sym': '?DrawSquareBH@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareCF', 'sym': '?DrawSquareCF@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareCH', 'sym': '?DrawSquareCH@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareCJ', 'sym': '?DrawSquareCJ@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareCK', 'sym': '?DrawSquareCK@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareCN', 'sym': '?DrawSquareCN@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareCO', 'sym': '?DrawSquareCO@CMapGrid@@QAEXXZ'},
-    {'id': 'sh3!CMapGrid::DrawSquareLabels', 'sym': '?DrawSquareLabels@CMapGrid@@QAEXHH@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubGrid', 'sym': '?DrawSubGrid@CMapGrid@@QAEXHHHHHHMMMMHHHH@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabels6x5', 'sym': '?DrawSubLabels6x5@CMapGrid@@QAEXMMM@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabels9', 'sym': '?DrawSubLabels9@CMapGrid@@QAEXMMM@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabels9x3', 'sym': '?DrawSubLabels9x3@CMapGrid@@QAEXMMM@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabels9x6', 'sym': '?DrawSubLabels9x6@CMapGrid@@QAEXMMM@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabels9x7', 'sym': '?DrawSubLabels9x7@CMapGrid@@QAEXMMM@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock2', 'sym': '?DrawSubLabelsBlock2@CMapGrid@@QAEXMMMHHH@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock3', 'sym': '?DrawSubLabelsBlock3@CMapGrid@@QAEXMMMHHH@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock4', 'sym': '?DrawSubLabelsBlock4@CMapGrid@@QAEXMMMHHH@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock5', 'sym': '?DrawSubLabelsBlock5@CMapGrid@@QAEXMMMHHH@Z'},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlockRight2', 'sym': '?DrawSubLabelsBlockRight2@CMapGrid@@QAEXMMMH@Z'},
-    {'id': 'sh3!CMapGrid::GetName', 'sym': '?GetName@CMapGrid@@QAEPADNN@Z'},
+    {'id': 'sh3!CMapGrid::AppendIrregularSquareA', 'sym': '?AppendIrregularSquareA@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:99:116,d:-40:105'},
+    {'id': 'sh3!CMapGrid::AppendIrregularSquareBC', 'sym': '?AppendIrregularSquareBC@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:75:98,d:-40:105'},
+    {'id': 'sh3!CMapGrid::AppendSubAD', 'sym': '?AppendSubAD@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubAEtoAG', 'sym': '?AppendSubAEtoAG@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubAHAJ', 'sym': '?AppendSubAHAJ@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubAKAM', 'sym': '?AppendSubAKAM@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubAL', 'sym': '?AppendSubAL@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubAN', 'sym': '?AppendSubAN@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubAO', 'sym': '?AppendSubAO@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubBF', 'sym': '?AppendSubBF@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubBG', 'sym': '?AppendSubBG@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubBH', 'sym': '?AppendSubBH@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubCF', 'sym': '?AppendSubCF@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubCG', 'sym': '?AppendSubCG@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubCH', 'sym': '?AppendSubCH@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubCJ', 'sym': '?AppendSubCJ@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubCK', 'sym': '?AppendSubCK@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubCN', 'sym': '?AppendSubCN@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubCO', 'sym': '?AppendSubCO@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::AppendSubSquare', 'sym': '?AppendSubSquare@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:0:98,d:-40:105',
+     'known': [r"read of unnamed image data \(value \('img', \d+\)\) by the"],
+     'note': 'an empty column of g_gridNames points at a "" literal: 1.4b\'s in .data, ours in .rdata (the same '
+             'text; emucheck translates literals of 2 bytes or more only)'},
+    {'id': 'sh3!CMapGrid::Draw', 'sym': '?Draw@CMapGrid@@QAEXPAUsCamera@@MMMMMMMMHPAU_iobuf@@@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawLabelsAD', 'sym': '?DrawLabelsAD@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawRow', 'sym': '?DrawRow@CMapGrid@@QAEXHHMMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:0:10,i:0:12,f:-40:70,f:-40:70,f:-110:50,f:-110:50'},
+    {'id': 'sh3!CMapGrid::DrawRowNames', 'sym': '?DrawRowNames@CMapGrid@@QAEXHMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:0:10,f:-40:70,f:-40:70'},
+    {'id': 'sh3!CMapGrid::DrawSquareAD', 'sym': '?DrawSquareAD@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAE', 'sym': '?DrawSquareAE@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAF', 'sym': '?DrawSquareAF@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAG', 'sym': '?DrawSquareAG@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAH', 'sym': '?DrawSquareAH@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAJ', 'sym': '?DrawSquareAJ@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAK', 'sym': '?DrawSquareAK@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAL', 'sym': '?DrawSquareAL@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAM', 'sym': '?DrawSquareAM@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAN', 'sym': '?DrawSquareAN@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareAO', 'sym': '?DrawSquareAO@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareBF', 'sym': '?DrawSquareBF@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareBG', 'sym': '?DrawSquareBG@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareBH', 'sym': '?DrawSquareBH@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareCF', 'sym': '?DrawSquareCF@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareCH', 'sym': '?DrawSquareCH@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareCJ', 'sym': '?DrawSquareCJ@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareCK', 'sym': '?DrawSquareCK@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareCN', 'sym': '?DrawSquareCN@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareCO', 'sym': '?DrawSquareCO@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSquareLabels', 'sym': '?DrawSquareLabels@CMapGrid@@QAEXHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:0:10,i:0:13'},
+    {'id': 'sh3!CMapGrid::DrawSubGrid', 'sym': '?DrawSubGrid@CMapGrid@@QAEXHHHHHHMMMMHHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabels6x5', 'sym': '?DrawSubLabels6x5@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabels9', 'sym': '?DrawSubLabels9@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabels9x3', 'sym': '?DrawSubLabels9x3@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabels9x6', 'sym': '?DrawSubLabels9x6@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabels9x7', 'sym': '?DrawSubLabels9x7@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock2', 'sym': '?DrawSubLabelsBlock2@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock3', 'sym': '?DrawSubLabelsBlock3@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock4', 'sym': '?DrawSubLabelsBlock4@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock5', 'sym': '?DrawSubLabelsBlock5@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlockRight2', 'sym': '?DrawSubLabelsBlockRight2@CMapGrid@@QAEXMMMH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::GetName', 'sym': '?GetName@CMapGrid@@QAEPADNN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapMark::Draw', 'sym': '?Draw@CMapMark@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
     {'id': 'sh3!CMapRange::Draw', 'sym': '?Draw@CMapRange@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
     {'id': 'sh3!CMapRange::OnMove', 'sym': '?OnMove@CMapRange@@UAE_NNN@Z'},
