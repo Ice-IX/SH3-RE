@@ -1453,3 +1453,67 @@ acase('CGame::SetupSlot (SH3A-13)', 'sh3exe', 0x00403580, '?SetupSlot@CGame@@QAE
       'SH3A-13', lambda pair: (name_func(pair, 0x005004d0, SS_DRAW), [_sslot(0, [0, 3, 8]), _sslot(8, [1, 4, 5, 6]),
                                                                        _sslot(5, [])])[1], _sslot_on,
       'Enabled=1: crew-file grade / badge values outside 0..8 are not used as table indices', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::FillEquipLists (SH3B-35)
+GSI = '?GetStartInfo@CPageUboat@@QAEXPAH000@Z'
+# GetStartInfo(&campaign, &version, &year, &month) as a silent stub: 2, 1, 1941, 6
+GSI_CODE = b''.join(b'\x8b\x44\x24' + bytes([4 + 4 * i]) + b'\xc7\x00' + P(v) for i, v in enumerate((2, 1, 1941, 6))) + \
+    b'\xc2\x10\x00'
+FUN = '?FindUboatName@CPageUboat@@QAEHH@Z'
+GI_EQ = 0x2029b0     # CCareer::m_equip[0] (0x3708 bytes a group: m_nb +0, m_nameIdx +8, m_year +0x58, m_month +0xa8,
+#                      m_nbSub +0xf8, m_sub[j][k] +0x148, m_vers[j][k] +0x468)
+
+
+def _fel(groups):
+    """this obj(0): m_list +0x62c -> obj(1) (vtable obj(2): Clear slot 41, AddItemID slot 38), m_equipOffers[8]
+    +0xbac (count, head); g_pGame obj(3) -> m_sim +0xd8 -> obj(4) -> m_gameInfo +0x83c -> obj(0x40); groups =
+    {g: m_nb} with the one item of each: 0x4f0, January 1940, sub 2 (this campaign), every version"""
+    gi = obj(0x40)
+    ov = {obj(0) + 0x62c: P(obj(1)), obj(1): P(obj(2)), obj(0) + 0xba0: bytes(0x60), obj(4) + 0x83c: P(gi),
+          obj(3) + 0xd8: P(obj(4))}
+    for g in range(8):
+        b = gi + GI_EQ + g * 0x3708
+        n = groups.get(g, 0)
+        ov[b] = P(n)
+        if n:
+            ov.update({b + 8: P(0x4f0), b + 0x58: P(1940), b + 0xa8: P(1), b + 0xf8: P(1), b + 0x148: P(2),
+                       b + 0x468: P(M)})
+    ov.update(fake_vtable(obj(2), 44))
+    return (regs(ecx=obj(0)), [0] * 12, ov, {FUN: 0, 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': 0},
+            [G_PGAME + (P(obj(3)),)])
+
+
+def _fel_on_(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[GSI] = GSI_CODE
+        emucheck.SILENT.add(GSI)
+    else:
+        emucheck.INTRINSICS.pop(GSI, None)
+        emucheck.SILENT.discard(GSI)
+
+
+def _fel_names(pair):
+    name_func(pair, 0x00457f90, GSI)
+    name_func(pair, 0x0045a2a0, FUN)
+    name_func(pair, 0x0052206c, '??_7CUboatEquip@@6B@')
+    _fel_on_(True)
+
+
+def _fel_on(pair, f):
+    try:
+        ro, r = run2(pair, f, _fel({7: 1}))
+        return [('the career data past the 7 [EQUIP] groups read as an 8th group with an item for this boat: no '
+                 'offer made from it (1.4b: m_equipOffers[7] count %s, %s)' % (wint(ro, obj(0) + 0xbe4), ro['outcome']),
+                 returned(r) and not written(r, obj(0) + 0xbe4, 4) and not any(
+                     obj(0x40) + GI_EQ + 7 * 0x3708 <= a[0] < obj(0x40) + GI_EQ + 8 * 0x3708 for a in r["reads"]))]
+    finally:
+        _fel_on_(False)
+
+
+acase('CPageUboat::FillEquipLists (SH3B-35)', 'sh3exe', 0x0045d0a0, '?FillEquipLists@CPageUboat@@QAEXXZ', 'void',
+      'SH3B-35', lambda pair: (_fel_names(pair), [_fel({}), _fel({0: 1, 3: 1})])[1], _fel_on,
+      'Enabled=1: only the 7 equipment groups of the career are read', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 38: 4},
+      own_reads=[(obj(0x40) + GI_EQ + 7 * 0x3708, obj(0x40) + GI_EQ + 7 * 0x3708 + 4)])     # (1.4b's 8th m_nb)
