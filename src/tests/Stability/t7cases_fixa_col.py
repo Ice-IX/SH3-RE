@@ -223,3 +223,125 @@ CASES += [
      'partial': 'Action\'s guard (ComputeNormals\' normals / faces / faceIndices test not run)',
      'fix_spec': 'trigger: a clone whose source lacks faces / vertices / normals returns'},
 ]
+
+
+def orig_mem_operands(pair, ova, n=0x400):
+    """The absolute memory operands ([imm32]) of the ORIGINAL function at ova, in order (a static's address)."""
+    import capstone
+    o = pair.orig
+    b = o.image_bytes[ova - o.lo:ova - o.lo + min(n, o.extent(ova) - ova)]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out = []
+    for i in md.disasm(b, ova):
+        for op in i.operands:
+            if op.type == capstone.x86.X86_OP_MEM and op.mem.base == 0 and op.mem.index == 0:
+                out.append(op.mem.disp & 0xffffffff)
+    return out
+
+
+def static_data(pair, ova, sym, value, ko, kn):
+    """Image data for a static the function reads (e.g. a file-scope pointer): the ko-th absolute memory operand of
+    the original function ova and the kn-th of our sym (build/fixa/ops.py lists them):
+    [(original address, our address, value)]."""
+    return [(orig_mem_operands(pair, ova)[ko], pair.mem_operands(sym)[kn], value)]
+
+
+# =========================================================================== SH3Controllers: COL-79's guards
+def _clip(target=True, geom=True, init=1):
+    """ClipPlane::Action: target +0x2C (sObject obj(1): geometry +0x28), m_bInit +0x51."""
+    this, o = obj(0), obj(1)
+    return regs(ecx=this), args(f32_(0.1)), {this + 0x2c: P(o if target else 0), this + 0x51: bytes([init]),
+                                              o + 0x28: P(obj(2) if geom else 0)}
+
+
+def _ilight(env=True, id0=0, id1=0):
+    """InteriorLight::Action: m_pEnv +0x40 (CGameSim obj(1): ID[0] +0x0C, ID[1] +0x10)."""
+    this, e = obj(0), obj(1)
+    return regs(ecx=this), args(f32_(0.1)), {this + 0x40: P(e if env else 0), e + 0x0c: P(id0) + P(id1)}
+
+
+def _city(night, day, owner=True, child=True):
+    """CityLights::Action: target +0x2C (sMaterial obj(1): _unk_0xa6 +0xA6), m_pOwner +0x40 (sObject obj(2): child
+    +0x30 obj(3)), m_Light +0x44 (sAutoPointer: Get answers 0 then the light 0), m_fNight +0x70, m_fDay +0x74,
+    m_fScale +0x78."""
+    this, mat = obj(0), obj(1)
+    ov = {this + 0x2c: P(mat), mat + 0xa6: bytes([1]), this + 0x40: P(obj(2) if owner else 0),
+          obj(2) + 0x30: P(obj(3) if child else 0), this + 0x70: fbytes(night, day, 0.0), this + 0x44: P(obj(8)),
+          obj(8): P(0)}
+    rets = {'imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ': 0,
+            'imp:kernel.dll!?HFindByID@sObject@@QAEPAUsRuntimeInstance@@IIEH@Z': 0}
+    return regs(ecx=this), args(f32_(0.1)), ov, rets
+
+
+def _city_off():
+    rg, a, ov, rets = _city(0.8, 0.2)
+    ov[obj(1) + 0xa6] = bytes([0])
+    return rg, a, ov, rets
+
+
+def _hull(pair, state=True, hull=True, a=b'50\0'):
+    """HullIntegrity::Execute(owner, args): s_pDamageState (a file static: the first absolute operand) -> IDamageState
+    obj(1): m_pHull +0x4C -> SHullState obj(2): m_fMax +0xB4, m_fCurrent +0xB8."""
+    ov = {obj(1) + 0x4c: P(obj(2) if hull else 0), obj(2) + 0xb4: fbytes(100.0, 40.0), obj(3): a}
+    data = static_data(pair, 0x10003c50, '?Execute@HullIntegrity@@UAE_NPAXPAD@Z', P(obj(1) if state else 0), 2, 1)   # (0x10009164 / ours)
+    return regs(ecx=obj(0)), args(obj(4), obj(3)), ov, {}, data
+
+
+def _plight(a=b'2\0', light=True):
+    """PlayLightEffect::Execute(owner, args): owner obj(1) (fake vtable obj(2): GetUserData answers obj(3)); obj(3)
+    subObjects +0x20 (FindByID, a stub, answers the proxy obj(4)); the proxy's m_pLightEffect +0x48 -> CLightEffect
+    obj(5) (m_nSets +0x4C)."""
+    ov = {obj(1): P(obj(2)), obj(3) + 0x20: P(obj(6)), obj(4) + 0x48: P(obj(5) if light else 0),
+          obj(5) + 0x4c: P(3), obj(5): P(obj(8))}
+    if a is not None:
+        ov[obj(7)] = a
+    ov.update(fake_vtable(obj(2)))
+    ov.update(fake_vtable(obj(8)))      # (CLightEffect::Play, virtual: answers 1)
+    rets = {slot(obj(2), i): obj(3) for i in range(24)}
+    rets.update({slot(obj(8), i): 1 for i in range(24)})
+    rets['imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'] = obj(4)
+    return regs(ecx=obj(0)), args(obj(1), obj(7) if a is not None else 0), ov, rets
+
+
+CASES += [
+    {'name': 'ClipPlane::Action', 'image': 'sh3controllers', 'ova': 0x10004f30, 'sym': '?Action@ClipPlane@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-79'], 'entry': 'COL-79', 'off': a_normal([_clip()]),
+     'own_reads': [(obj(0) + 0x2c, obj(0) + 0x30), (obj(1) + 0x28, obj(1) + 0x2c)],     # (the guard reads first)
+     'trigger': trig([('an object without geometry: returns before the material loop', *_clip(geom=False, init=0),
+                       lambda rn, ro: returned(rn) and not rn['calls']),
+                      ('no target: returns', *_clip(target=False, init=0), lambda rn, ro: returned(rn) and not rn['calls'])]),
+     'fix_spec': 'trigger: ClipPlane on an object without geometry (or none) returns'},
+    {'name': 'InteriorLight::Action', 'image': 'sh3controllers', 'ova': 0x10009f20, 'sym': '?Action@InteriorLight@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-79'], 'entry': 'COL-79', 'off': a_normal([_ilight()]),
+     'trigger': trig([('no environment (m_pEnv 0): returns (1.4b reads its ID)', *_ilight(env=False),
+                       lambda rn, ro: returned(rn) and no_writes(rn))]),
+     'fix_spec': 'trigger: InteriorLight without an environment returns'},
+    {'name': 'CityLights::Action', 'image': 'sh3controllers', 'ova': 0x10004d90, 'sym': '?Action@CityLights@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-79'], 'entry': 'COL-79',
+     'off': lambda: [_city_off()],
+     'partial': 'normal input: a material whose flag +0xA6 is clear (the light path is not compared: 1.4b calls '
+                'Kernel\'s sAutoPointer::Get, ours inlines it, so the call lists differ on every input reaching it)',
+     'trigger': trig([('NightIntensity == DayIntensity: the scale FLT_MAX (a step), not inf', *_city(0.5, 0.5)[:3],
+                       lambda rn, ro: returned(rn) and wfloat(rn, obj(0) + 0x78) == 3.4028234663852886e38,
+                       _city(0.5, 0.5)[3]),
+                      ('no owner: returns before the light search', *_city(0.8, 0.2, owner=False)[:3],
+                       lambda rn, ro: returned(rn), _city(0.8, 0.2, owner=False)[3]),
+                      ('an owner without children: returns', *_city(0.8, 0.2, child=False)[:3],
+                       lambda rn, ro: returned(rn), _city(0.8, 0.2, child=False)[3])]),
+     'fix_spec': 'trigger: equal night / day intensities give the scale FLT_MAX; no owner / child returns'},
+    {'name': 'HullIntegrity::Execute', 'image': 'effectmanagers', 'ova': 0x10003c50,
+     'sym': '?Execute@HullIntegrity@@UAE_NPAXPAD@Z', 'ret': 'bool', 'switches': [], 'fixes': ['COL-79'],
+     'entry': 'COL-79', 'off': lambda pair: [_hull(pair), _hull(pair, a=b'30\0'), _hull(pair, state=False)],
+     'trigger': trig(lambda pair: [('a damage state without a hull (m_pHull 0): false (1.4b reads NULL->m_fCurrent)',
+                                    *_hull(pair, hull=False)[:3], lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0,
+                                    {}, _hull(pair, hull=False)[4])]),
+     'fix_spec': 'trigger: no hull gives false'},
+    {'name': 'PlayLightEffect::Execute', 'image': 'effectmanagers', 'ova': 0x10003e70,
+     'sym': '?Execute@PlayLightEffect@@UAE_NPAXPAD@Z', 'ret': 'bool', 'switches': [], 'fixes': ['COL-79'],
+     'entry': 'COL-79', 'off': lambda: [_plight(), _plight(b'\0'), _plight(light=False)],
+     'pops': {obj(8) + 0x800 + 16 * i: 4 for i in range(24)},     # (Play(set): thiscall, ret 4)
+     'trigger': trig([('no arguments (args NULL): a random set is played (1.4b reads *NULL)', *_plight(None)[:3],
+                       lambda rn, ro: returned(rn) and called(rn, 'RandomInt') and rn['regs']['eax'] & 0xff == 1, _plight(None)[3])]),
+     'fix_spec': 'trigger: PlayLightEffect without arguments plays a random set'},
+]
