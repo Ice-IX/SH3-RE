@@ -3415,3 +3415,99 @@ acase('CPageLoadCareer::Message', 'sh3exe', 0x0046a400, '?Message@CPageLoadCaree
            _lcload_off),
       'trigger: an unreadable date of the save being loaded deletes nothing', module=MOD, pops=MP_POPS,
       follow=[(None, GMM)])
+
+
+# --------------------------------------------------------------------------- A2-EXE-14: the class list's XXI line: the inline SetCampaign's price
+SC_CTR = obj(0x5b)
+SC_SPY = b'\xff\x05' + P(SC_CTR) + b'\xc3'      # (counts sprintf / vsprintf: 1.4b's price sprintf is our StabFmtCut's)
+
+
+SC_STRSTR = bytes.fromhex('5657' '8B74240C' '8B7C2410' '8BC6' '8A0F' '84C9' '7410' '3808' '7504' '40' '47' 'EBF2'
+                          '803E00' '7408' '46' 'EBE4' '8BC6' '5F5E' 'C3' '33C0' '5F5E' 'C3')     # (strstr, cdecl)
+
+
+def _sc_on(on):
+    import emucheck
+    for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+        k = 'imp:%s!strstr' % dll
+        if on:
+            emucheck.INTRINSICS[k] = SC_STRSTR
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+    for nm in ('sprintf', 'vsprintf'):
+        for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+            k = 'imp:%s!%s' % (dll, nm)
+            if on:
+                emucheck.INTRINSICS[k] = SC_SPY
+                emucheck.SILENT.add(k)
+            else:
+                emucheck.INTRINSICS.pop(k, None)
+                emucheck.SILENT.discard(k)
+
+
+def _sc(row=True, year=1943, item=0x700000a):
+    """CPageUboat::Message(0xaaaa000e, 0x700000a, 0) on obj(0) (tab +0x638 0; the class list +0x62c obj(1), whose
+    GetItem answers "XXI"; the info items obj(4), vtable obj(2)): the XXI boat's info box.
+    g_subAmmoCfg: row 0 type 3 / version 0 (row: else type 9), years from 1939, renown 100 + k; g_startYear year;
+    sprintf / vsprintf silent, counted at SC_CTR; strstr real."""
+    _sc_on(True)
+    cfg = bytearray(12 * 0xa5c)
+    for i in range(12):
+        cfg[i * 0xa5c:i * 0xa5c + 8] = P(3 if row and i == 0 else 9) + P(0)
+        for k in range(10):
+            cfg[i * 0xa5c + 0x28 + 4 * k:i * 0xa5c + 0x2c + 4 * k] = P(f32_(100.0 + k))
+            cfg[i * 0xa5c + 0x84 + 4 * k:i * 0xa5c + 0x88 + 4 * k] = P(1939 + k)
+    b = bytearray(0x1000)
+    b[0x62c:0x634] = P(obj(1)) + P(obj(9))
+    # (one item obj(4) for all of them: our CPageUboat has its info items 8 bytes further on than 1.4b's)
+    for off in [0xa78] + list(range(0xbf0, 0xc20, 4)):
+        b[off:off + 4] = P(obj(4))
+    ov = {obj(0): bytes(b), obj(10): b'XXI\0', SC_CTR: P(0)}
+    for o in (1, 4, 9):
+        ov[obj(o)] = P(obj(2)) + bytes(0x38) + P(obj(2)) + bytes(0x200)     # (+0x3c: MenuItem's second vtable)
+    ov.update(fake_vtable(obj(2), 128))
+    return regs(ecx=obj(0)), [0xaaaa000e, item, obj(4)] + [0] * 9, ov, \
+        {'?GetItem@MenuListBox@@QAEPADH@Z': obj(10), GETSTR: obj(11)}, \
+        [AMMOCFG + (bytes(cfg),), STARTYEAR + (P(year),)]
+
+
+SC_OWN = []     # (StabFmtNeed's jump table, found in _sc_n)
+SC_CFG = [0]    # (our g_subAmmoCfg)
+
+
+def _sc_n(pair):
+    """our StabFmtCut (the copy Message calls) and its StabFmtNeed run for real."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    va = pair.new.by_name['?Message@CPageUboat@@UAEHHII@Z']
+    b = pair.new.image_bytes[va - pair.new.lo:pair.new.extent(va) - pair.new.lo]
+    calls = [int(i.op_str, 16) for i in md.disasm(b, va) if i.mnemonic == 'call' and i.op_str.startswith('0x')]
+    k = [j for j, t in enumerate(calls) if '?StabFmtCut@@YAPADPADIPBD1IZZ' in pair.new.pe.names.get(t, ())][0]
+    cut = _follow_ours_call(pair, va, k)
+    need = _follow_ours_call(pair, cut, 0)
+    md.detail = True
+    b = pair.new.image_bytes[need - pair.new.lo:pair.new.extent(need) - pair.new.lo]
+    SC_OWN[:] = [(obj(0) + 0xa70, obj(0) + 0xc30), (obj(11), obj(11) + 0x100)] + \
+                [(a, a + 4) for a in ours(pair, '__imp__vsprintf')] + [(i.operands[0].mem.disp, i.operands[0].mem.disp + 0x100) for i in md.disasm(b, need)
+                 if i.mnemonic == 'jmp' and i.operands[0].type == capstone.x86.X86_OP_MEM]
+    SC_CFG[0] = pair.new.by_name[AMMOCFG[1]]
+    # (normal: another item of the class list's tab, a message without the info box: the XXI path itself cannot be
+    # compared whole, SH3B-35 moved CPageUboat's info items and m_classListSel 8 bytes on)
+    return [_sc(item=0x700000b), _sc(row=False, item=0x700000b)]
+
+
+acase('CPageUboat::Message', 'sh3exe', 0x004602e0, '?Message@CPageUboat@@UAEHHII@Z', 'int', 'A2-EXE-14',
+      _sc_n,
+      then(trig([('the XXI line without a [SUBMARINE_AMMO] row: no price (m_priceStr empty, one sprintf fewer; 1.4b printed '
+                  'row 12\'s renown, past the 12 rows)', lambda: _sc(row=False), lambda r, o: returned(r) and
+                  wint(r, SC_CTR) is not None and
+                  wint(o, SC_CTR) == wint(r, SC_CTR) + 1 and written(r, obj(0) + 0xaac, 1) == b'\0'),
+                 ('g_startYear 1950, eleven years after the row\'s first: the price of the last year (Renown9; 1.4b read '
+                  'Renown11, past the 10)', lambda: _sc(year=1950), lambda r, o: returned(r) and
+                  any(k[0] == SC_CFG[0] + 0x4c for k in r['reads']) and
+                  not any(k[0] == SC_CFG[0] + 0x54 for k in r['reads']) and
+                  any(k[0] == AMMOCFG[0] + 0x54 for k in o['reads'])),
+                 ('the same in 1943 (Renown4) on both', lambda: _sc(), lambda r, o: returned(r) and
+                  any(k[0] == SC_CFG[0] + 0x38 for k in r['reads']) and any(k[0] == AMMOCFG[0] + 0x38 for k in o['reads']))]),
+           lambda: _sc_on(False)),
+      'trigger: the class list\'s XXI line prices only a real row, in its 10 years', module=MOD, own_reads=SC_OWN)
