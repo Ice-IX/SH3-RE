@@ -1164,3 +1164,80 @@ CASES += [
      'trigger': _unitmark_trig,
      'fix_spec': 'trigger: the first run keeps the sizes in the properties (world sizes in new members)'},
 ]
+
+
+# =========================================================================== Particles: ParticleGenerator::CreateParticles (COL-69)
+def _bump_limit(limit):
+    """EngAlloc as the bump allocator for sizes up to `limit`, NULL above it (out of memory)."""
+    from t7cases_fixa_gcd import BUMP
+    return b'\x8b\x44\x24\x04' + b'\x3d' + P(limit) + bytes([0x77, len(BUMP)]) + BUMP + b'\x31\xc0\xc3'
+
+
+def _cpart(rate, rot=(0.0, 0.0, 0.0)):
+    """CreateParticles(descs obj(1), 1, 0.1, update, 0x68, 0x190) (the object descriptions), the first call (m_bInit
+    +0x10C 0): this obj(0): m_LifeScale +0x44 1, m_DensityScale +0x48 1, m_fAge +0x80 0, m_bStopped +0x8D 0,
+    m_IsDensityModifierActive +0x94 0, m_bHidden +0x10D 1 (no emission), m_bStabRot* +0x10E 0; the description:
+    m_MaxParticles +0x14 0, m_pParticles +0x18 NULL, m_Life +0x2C (2, 0), m_Creation +0x34 (rate, 0, OverLife
+    scales 1), m_InitialRot +0x120 (rot, degrees); EngAlloc: the bump allocator from obj(9), NULL above 64 KB."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    this, d = obj(0), obj(1)
+    ov = {this + 0x44: fbytes(1.0, 1.0), this + 0x80: fbytes(0.0), this + 0x8c: bytes(4), this + 0x94: bytes(4),
+          this + 0x10c: bytes([0, 1, 0, 0]), d + 0x14: P(0) + P(0), d + 0x2c: fbytes(2.0, 0.0, rate, 0.0),
+          d + 0x3c: fbytes(*([0.0, 1.0] * 6)), d + 0x114: fbytes(0, 1, 0, *rot, 0, 0, 0, 0, 0, 0), ALLOC_CUR: P(obj(9))}
+    return regs(ecx=this), args(d, 1, f32_(0.1), 0x10006cb0, 0x68, 0x190), ov
+
+
+T3D_CTOR = 'imp:kernel.dll!??0Transform3D@@QAE@_N@Z'
+
+
+def _cpart_on():
+    """EngAlloc: _bump_limit; Kernel's Transform3D(bool) (1.4b calls it, ours has the inline header constructor) as a
+    silent intrinsic writing the flag (+0x30) as ours does."""
+    import emucheck
+    from t7cases_fixa_gcd import ENGALLOC
+    emucheck.INTRINSICS[ENGALLOC] = _bump_limit(0x10000)
+    emucheck.INTRINSICS[T3D_CTOR] = b'\x8a\x44\x24\x04\x88\x41\x30\x8b\xc1\xc2\x04\x00'
+    emucheck.SILENT.add(T3D_CTOR)
+
+
+def _cpart_off(pair):
+    _own_member(pair, '__col_PG_m_bStabRotBitmap', obj(0) + 0x10e)
+    _own_member(pair, '__col_PG_m_bStabRotObject', obj(0) + 0x10f)
+    _cpart_on()
+    return [_cpart(3.0), _cpart(10.0), _cpart(3.0, (0.0, 90.0, 0.0))]
+
+
+def _cpart_trig(pair, f):
+    _cpart_on()
+    try:
+        rg, a, ov = _cpart(1e4)
+        ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+        out = [('a pool of 20005 particles whose allocation fails: a one-element pool (m_pParticles set, its link -1, '
+                 'm_nFree 0) and the generator stopped (1.4b writes the free list through NULL) (1.4b: %s)' % ro['outcome'],
+                 returned(rn) and wint(rn, obj(1) + 0x18) == obj(9) and wint(rn, obj(9)) == -1 and
+                 wint(rn, obj(1) + 0x1c) == 0 and (written(rn, obj(0) + 0x8d, 1) or b'\0')[0] == 1)]
+        rg, a, ov = _cpart(3.0, (0.0, 90.0, 0.0))
+        ov[obj(0) + 0x10c] = bytes([0, 1, 0, 1])       # (a clone: m_bStabRotObject, the matrix copied already)
+        ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+        out.append(('COL-88: a clone\'s first call (m_bStabRotObject set): InitialRot is not converted again (1.4b '
+                    'turns the copied matrix\'s first row into a rotation once more) (1.4b: %s)' % ro['outcome'],
+                    returned(rn) and not called(rn, 'SetRotation') and not wrote_any(rn, obj(1) + 0x120, obj(1) + 0x144)
+                    and called(ro, 'SetRotation')))
+        return out
+    finally:
+        _bump_off()
+        import emucheck
+        emucheck.INTRINSICS.pop(T3D_CTOR, None)
+        emucheck.SILENT.discard(T3D_CTOR)
+
+
+CASES += [
+    {'name': 'ParticleGenerator::CreateParticles', 'image': 'particles', 'ova': 0x10008380,
+     'sym': '?CreateParticles@ParticleGenerator@@QAEXPAUParticleDesc@@HMP6AXPAUParticle@@0PAV1@M@ZHH@Z', 'ret': 'void',
+     'switches': [], 'fixes': ['COL-69', 'COL-88'], 'entry': 'COL-69',
+     'off': _cpart_off, 'own_statics': ['__col_PG_m_bStabRotBitmap', '__col_PG_m_bStabRotObject'],     # (ours only)
+     'own_reads': [(obj(0) + 0x10e, obj(0) + 0x110),            # (m_bStabRot*: ours only)
+                   (0x1000a054, 0x1000a058)],                     # (1.4b's IAT slot of Transform3D(bool), inline in ours)
+     'trigger': _cpart_trig,
+     'fix_spec': 'trigger: a failed pool allocation gives a one-element pool and stops the generator'},
+]
