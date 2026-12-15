@@ -991,3 +991,102 @@ CASES += [
      'fix_spec': 'trigger: the destroyed path\'s CameraTarget# is also removed from its parent (deferred '
                  'RemoveChild), so it is freed (1.4b: only DeleteMe, the parent keeps its reference)'},
 ]
+
+
+# =========================================================================== CameraBehavior.act: CFollowPath::Initialize (GD-02)
+FINDSUB = 'imp:Kernel.dll!?FindSubObjectByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+FIRSTWP = '?GetFirstBezierWP@CFollowPath@@QAEPAVIBezierWP@@XZ'
+FP_CTOR = '??0CFollowPath@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z'     # (stubs: they answer the bump allocator's
+MM_CTOR = '??0CFollowPathMsgMonitor@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z'     # blocks, as this)
+
+
+def _fpi(existing):
+    """CFollowPath::Initialize with its CameraTarget# obj(1) already made (m_pTarget +0x90, m_szTarget +0x64 "T").
+    FindSubObjectByID (a Kernel import) answers obj(5) when the target already has its FollowPath and monitor
+    (existing), else 0; obj(5)'s vtable obj(6) and the monitor's vtable obj(8) are code (every slot returns
+    4 / 8 / 12 bytes as needed: Action(dt) slot 9, Reset 11, Assign(t, a, b) 13); EngAlloc is a bump allocator
+    from obj(7) (every 16 bytes there a vtable pointer obj(8): the constructors are stubs here); GetFirstBezierWP
+    answers 0."""
+    v6, c6 = _vt(obj(6), [b'\xc3'] * 9 + [b'\xc2\x04\x00', b'\xc3', b'\xc3', b'\xc3', b'\xc2\x0c\x00'])
+    v8, c8 = _vt(obj(8), [b'\xc3'] * 9 + [b'\xc2\x04\x00', b'\xc3', b'\xc3', b'\xc3', b'\xc2\x0c\x00'])
+    ov = {obj(0) + 0x2c: P(obj(2)), obj(0) + 0x44: b'S\0', obj(0) + 0x64: b'T\0', obj(0) + 0x88: P(obj(3)),
+          obj(0) + 0x90: P(obj(1)), obj(5): P(obj(6)), obj(5) + 0x2c: P(obj(4)), ALLOC_CUR: P(obj(7)),
+          obj(7): (P(obj(8)) + bytes(12)) * 0x40}
+    ov.update(v6)
+    ov.update(v8)
+    return (regs(ecx=obj(0)), [0] * 4, ov, {FINDSUB: obj(5) if existing else 0, FIRSTWP: 0, FP_CTOR: obj(7),
+                                            MM_CTOR: obj(7) + 0xb0}), [c6, c8]
+
+
+def _fpi_off(pair):
+    import emucheck
+    emucheck.INTRINSICS[ENGALLOC] = BUMP
+    out = []
+    for ex in (False,):
+        c, code = _fpi(ex)
+        pair.follow_code(code)
+        out.append(c)
+    return out
+
+
+def _fpi_normal(pair):
+    import emucheck
+    FPI_CASE['own_reads'] = _iat_reads(pair, '?EngAlloc@')     # (1.4b loads EngAlloc's IAT slot before the target test)
+    emucheck.INTRINSICS[ENGALLOC] = BUMP
+    (rg, a, ov, rets), code = _fpi(False)
+    pair.follow_code(code)
+    ov = dict(ov)
+    ov[obj(0) + 0x64] = b'\0'
+    ov[obj(0) + 0x90] = P(0)
+    return [(rg, a, ov, {FIRSTWP: 0})]
+
+
+def _fpi_trig(pair, f):
+    import emucheck
+    try:
+        (rg, a, ov, rets), code = _fpi(False)
+        pair.follow_code(code)
+        emucheck.RET_OF.update(rets)
+        rn1 = pair.run_new(f, rg, a, ov, (), True)
+        ro1 = pair.run_orig(f, rg, a, ov)
+        first = returned(rn1) and written(rn1, ALLOC_CUR) is not None and written(rn1, ALLOC_CUR) == written(ro1, ALLOC_CUR)
+        emucheck.RET_OF.pop(FINDSUB, None)
+        (rg, a, ov, rets), code = _fpi(True)
+        pair.follow_code(code)
+        emucheck.RET_OF.update(rets)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        ro0 = pair.run_new(f, rg, a, ov, (), False)
+    finally:
+        emucheck.RET_OF.pop(FINDSUB, None)
+        for k in (FIRSTWP, FP_CTOR, MM_CTOR):
+            emucheck.RET_OF.pop(k, None)
+        emucheck.INTRINSICS.pop(ENGALLOC, None)
+    allocs = lambda r: written(r, ALLOC_CUR) not in (None, P(obj(7)))     # noqa: E731 (the bump cursor moved)
+    return [('Enabled=1, a target without FollowPath / monitor: both made (the same allocations as 1.4b)', first),
+            ('the target already has its FollowPath and monitor: no second CFollowPathMsgMonitor (1.4b: %s; '
+             'Enabled=0: %s)' % ('one more made' if allocs(ro) else 'none', 'one more made' if allocs(ro0) else 'none'),
+             returned(rn) and not allocs(rn) and allocs(ro) and allocs(ro0))]
+
+
+FPI_CASE = {}
+
+
+def _iat_reads(pair, name):
+    """[(lo, hi)] of both images' IAT slots of the import 'name' (own_reads: a slot loaded early by one side)"""
+    out = [(a, a + 4) for a, n in pair.orig.pe.iat.items() if name in n]
+    out += [(a, a + 4) for a, n in pair.new.pe.iat.items() if name in n]
+    return out
+
+
+CASES += [
+    {'name': 'CFollowPath::Initialize', 'image': 'camerabehavior', 'ova': 0x10005880, 'sym': '?Initialize@CFollowPath@@QAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-02'], 'entry': 'GD-02',
+     'off': _fpi_off, 'normal': _fpi_normal, 'trigger': _fpi_trig,
+     'partial': 'Enabled=1 normal input: a path without Target_waypoint (no target, nothing looked up); with a '
+                'target the fix adds one FindSubObjectByID lookup by design, so the trigger step checks that a '
+                'target without monitor still gets exactly one (as 1.4b)',
+     'fix_spec': 'trigger: re-initialising a path whose target already has a monitor makes no second one (1.4b: one '
+                 'more CFollowPathMsgMonitor per Initialize)'},
+]
+FPI_CASE = CASES[-1]
