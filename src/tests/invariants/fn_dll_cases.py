@@ -1144,4 +1144,36 @@ CASES += [
     # (case 1 calls a generated vtable entry 8: run_fn_dll's nop low pages)
     D('SH3Controllers!Flag::Action', 'sh3controllers', 0x10007a60, '?Action@Flag@@UAEXM@Z'),
 ]
+CASES += [
+    D('CameraBehavior!CShocksCollision::OnHit', 'camerabehavior', 0x10009ce0, '?OnHit@CShocksCollision@@UAE_NPAUSRayHit@@@Z'),
+    D('CameraBehavior!CMechShocksPendulum::OnHit', 'camerabehavior', 0x10009ef0,
+      '?OnHit@CMechShocksPendulum@@UAE_NPAUSRayHit@@@Z'),
+    D('CameraBehavior!CMechShocksPendulum::OnImpact', 'camerabehavior', 0x1000a030,
+      '?OnImpact@CMechShocksPendulum@@UAE_NPAUSTerrainHit@@@Z'),
+]
+
+
+def radarscale_off(pair):
+    """CRadarView::DrawScale: m_nRangeSteps +0x50 (0..5), m_pSteps +0x1c4 (marks 0..1), m_pFont +0x1d4 (none, or a
+    fake IRadarFont: Print slot 2 pops 4 * 14, GetHeight slot 4 pops 4); min / step small"""
+    vt = obj(7)
+    pair.opts['pops'].update({vt + 0x800 + 16 * 2: 56, vt + 0x800 + 16 * 4: 4})
+    out = []
+    for k in range(8):
+        r, a = emucheck.make_inputs(1, k, 'p,f:0:500,f:0:500,f:-80:80,f:10:200,i:0:1000,i:1:500,x', '')
+        r['ecx'] = THIS
+        ov = dict(fake_vtable(vt, 6))
+        ov[THIS + 0x50] = P(k % 6)
+        ov[THIS + 0x1c4] = P(obj(3))
+        ov[THIS + 0x1d4] = P(obj(2) if k & 1 else 0)
+        ov[obj(2)] = P(vt)
+        ov[obj(3)] = b''.join(F(i / 6.0) for i in range(6))
+        out.append((r, a, ov, {vslot(vt, 4): 12}))
+    return out
+
+
+CASES += [
+    D('SH3Controllers!CRadarView::DrawScale', 'sh3controllers', 0x1000c590,
+      '?DrawScale@CRadarView@@UAEXPAUsCamera@@MMMMHHI@Z', off=radarscale_off),
+]
 CASES += _simple()
