@@ -2045,3 +2045,76 @@ acase('CPageMessage::Run', 'sh3exe', 0x0043d460, PMRUN, 'void', 'SH3B-41', _pmru
       pops={obj(1) + 0x800 + 16 * 9: 4, obj(6) + 0x800 + 16 * 14: 20, obj(7) + 0x800 + 16 * 3: 4},
       own_reads=[(obj(0) + 0x130, obj(0) + 0x134), (obj(0) + 0x115, obj(0) + 0x116)],
       own_statics=[STABLABELS + str(k) for k in range(4)])
+
+
+# --------------------------------------------------------------------------- SH3B-12 / A2-EXE-01: the patrol list's label cut to buf[28]
+def _fph(fmt):
+    """CPagePatrolHist::FillPatrolList on obj(0) (m_patrols +0x1518 obj(1), vtable obj(2): AddItem slot 39): two
+    patrols (gi +0x1d9b00), career 0's records obj(5) (stride 0x6dd8, number +0); the label format string 0x5f =
+    fmt (obj(12))."""
+    ov, data = _game({0x1d9b00: P(2), 0x1d9944: P(obj(5)), 0x1d9e40: P(0)})
+    ov.update({obj(0) + 0x1518: P(obj(1)), obj(1): P(obj(2)), obj(5): P(0), obj(5) + 0x6dd8: P(1), obj(12): fmt + b'\0'})
+    ov.update(fake_vtable(obj(2), 60))
+    return regs(ecx=obj(0)), [0] * 12, ov, {GETSTR: obj(12), '?GetCurrentCareer@CGameInfo@@QAEHXZ': 0}, data
+
+
+def _fph_on(n):
+    """sprintf / vsprintf writing n 'A's; DEREF 64: AddItem's text; n None: off."""
+    import emucheck
+    for nm in ('sprintf', 'vsprintf'):     # (silent: 1.4b's sprintf is our StabFmtCut's vsprintf)
+        _set_crt(nm, None if n is None else _sprintf_a(n))
+        for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+            (emucheck.SILENT.discard if n is None else emucheck.SILENT.add)('imp:%s!%s' % (dll, nm))
+    emucheck.DEREF = 0 if n is None else 64
+
+
+def _fph_labels(r):
+    return [bytes(c['deref'].get(0, b'')).split(b'\0')[0] for c in calls_to(r, slot(obj(2), 39))]
+
+
+def _follow_ours_call(pair, fsym, k):
+    """our function fsym's k-th direct call target runs for real (a static helper with several copies of one name,
+    e.g. StabFmtCut)."""
+    import capstone, emucheck
+    va = pair.new.by_name[fsym] if isinstance(fsym, str) else fsym
+    b = pair.new.image_bytes[va - pair.new.lo:pair.new.extent(va) - pair.new.lo]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    t = [int(i.op_str, 16) for i in md.disasm(b, va) if i.mnemonic == 'call' and i.op_str.startswith('0x')][k]
+    emucheck.FOLLOW_RANGES.setdefault(pair.new.label, []).append((t, pair.new.extent(t)))
+    return t
+
+
+FPH_OWN = [(0x0051d70c, 0x0051d710), (obj(12), obj(12) + 0x40)]
+_fph_jt = list(FPH_OWN)     # (+ StabFmtNeed's jump table, found in _fph_n)
+
+
+def _fph_n(pair):
+    name_func(pair, 0x004ca800, GETSTR)
+    name_func(pair, 0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ')
+    cut = _follow_ours_call(pair, '?FillPatrolList@CPagePatrolHist@@QAEXXZ', 2)     # (StabFmtCut)
+    need = _follow_ours_call(pair, cut, 0)     # (its StabFmtNeed)
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    b = pair.new.image_bytes[need - pair.new.lo:pair.new.extent(need) - pair.new.lo]
+    _fph_jt[:] = FPH_OWN + [(a, a + 4) for nm in ('__imp__sprintf', '__imp__vsprintf') for a in ours(pair, nm)] + [(i.operands[0].mem.disp, i.operands[0].mem.disp + 0x100) for i in md.disasm(b, need)
+                  if i.mnemonic == 'jmp' and i.operands[0].type == capstone.x86.X86_OP_MEM]
+    _fph_on(9)
+    return [_fph(b'Patrol %d')]
+
+
+def _fph_t():
+    _fph_on(45)
+    return _fph(b'Feindfahrt Nummer %d (lokalisierte Bezeichnung)')
+
+
+acase('CPagePatrolHist::FillPatrolList', 'sh3exe', 0x00463760, '?FillPatrolList@CPagePatrolHist@@QAEXXZ', 'void',
+      ('SH3B-12', 'A2-EXE-01'),
+      _fph_n,
+      then(trig([('a localised label of 45 characters: each line cut to 27 (1.4b: sprintf past buf[28])', _fph_t,
+                  lambda r, o: returned(r) and _fph_labels(r) == [b'A' * 27] * 2 and o['outcome'] != 'return')]),
+           lambda: _fph_on(None)),
+      'trigger: the patrol label is cut to the 28-byte buffer (1.4b\'s overflow ran over its saved registers)',
+      module=MOD, pops={obj(2) + 0x800 + 16 * 39: 4},
+      own_reads=_fph_jt)     # (the sprintf / vsprintf IAT slots; StabFmtNeed's look at
+#                                                                  the format, its jump table)
