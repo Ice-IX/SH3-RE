@@ -892,3 +892,32 @@ for _fn in MAPGRID:
                   'partial': '%s: off = 1.4b for indices inside its %s tables; outside them: finding T7-F1' % (
                       _fn['name'], 'local' if _local else 'global'),
                   'spec': 'an index outside the table takes the nearest valid number'})
+
+
+# --------------------------------------------------------------------------- BezierWaypoint: BezierWP::Load (A2-CPK-06)
+def _bwp(size, name=b'NotBezier\0'):
+    """A waypoint chunk at obj(2) of `size` bytes (the link words, then a name or the old fixed record), the rest
+    of the 0x40-byte block 0xCC; the object at obj(0) zero."""
+    blk = (P(0x11) + P(0x22) + name + bytes(0x20))[:size].ljust(0x40, b'\xcc')
+    return regs(ecx=obj(0)), [obj(2), size] + [0] * 10, {obj(0): bytes(0x80), obj(2): blk}
+
+
+BWP_NORMAL = [24, 28, 32, 0x40]
+
+
+def bwp_trigger(pair, f):
+    out = []
+    for size in (0, 8, 12, 16):
+        rg, args, ov = _bwp(size)
+        rn = pair.run_new(f, rg, args, ov, (), True)
+        out.append(('a %d-byte chunk (too short for the name): returns 0, no object write' % size,
+                    returned(rn) and rn['regs']['eax'] == 0 and not obj_writes(rn)))
+    return out
+
+
+CASES.append({'name': 'BezierWP::Load', 'image': 'bezierwaypoint', 'ova': 0x100017a0, 'sym': '?Load@BezierWP@@UAEHPADH@Z',
+              'ret': 'int', 'switches': [], 'fixes': ['A2-CPK-06'], 'entry': 'A2-CPK-06',
+              'off': lambda: [_bwp(s) for s in BWP_NORMAL + [17, 20]], 'normal': lambda: [_bwp(s) for s in BWP_NORMAL],
+              'trigger': bwp_trigger,
+              'fix_spec': 'trigger: a chunk under 17 bytes returns 0 before the name test (1.4b reads past the block); '
+                          'the old fixed record only from 24 bytes'})
