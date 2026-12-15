@@ -2811,3 +2811,71 @@ CASES.append({'name': 'CSensorData::~CSensorData', 'image': 'sh3controllers', 'o
               'own_reads': [(obj(0) + SENS_COUNTED, obj(0) + SENS_COUNTED + 4)],
               'spec': "a sensor's destructor takes back exactly the counter its construction counted "
                       '(GAMEPLAY_FIXES.md FixSensorStationCount)'})
+
+
+# --------------------------------------------------------------------------- Utils: utl::IntersectSphereMesh (FixDegenerateCollisionFaces, GE-16)
+ISM_GETDIST = '?GetDistance@utl@@YAMAAY02M00000PAUQuat@@@Z'
+ISM_STATICS = ((0x1000fd58, 0x1000fd78, 'FIXB_S_X'), (0x1000ed58, 0x1000ed78, 'FIXB_S_Y'),
+               (0x1000dd58, 0x1000dd78, 'FIXB_S_Z'))     # s_x / s_y / s_z[1024] (static, unnamed in both maps)
+ISM_VERTS = ((0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0))
+ISM_FACES = {'good': ((0, 1, 2), (0, 0, 1, 0)), 'good2': ((1, 3, 2), (0, 0, 1, 0)),
+             'line': ((0, 1, 1), (0, 0, 1, 0)),           # zero area (two corners the same)
+             'noplane': ((0, 1, 2), (0, 0, 0, 0))}        # a zero plane
+
+
+def _ism_names(pair):
+    import emucheck
+    for ova, nva, nm in ISM_STATICS:
+        pair.orig.pe.add_name(ova, nm)
+        pair.new.pe.add_name(nva, nm)
+        pair.new.by_name[nm] = nva
+    name_func(pair, 0x10004290, ISM_GETDIST)
+    # GetDistance answers 0 (every face tested is the closest so far): fldz; ret
+    emucheck.INTRINSICS[ISM_GETDIST] = bytes.fromhex('d9eec3')
+
+
+def _ism(faces):
+    """IntersectSphereMesh(geom obj(0), s obj(1) = (0.3, 0.3, 0.5, r 1), pt obj(2), n obj(3), dist obj(4) = 100):
+    the geometry's numVertices +0x28 / numFaces +0x2c, vertices +0x38 = obj(5), faceIndices +0x40 = obj(6), faces
+    (the planes) +0x44 = obj(7)."""
+    g = bytearray(0x48)
+    g[0x28:0x30] = P(len(ISM_VERTS)) + P(len(faces))
+    g[0x38:0x3c] = P(obj(5))
+    g[0x40:0x48] = P(obj(6)) + P(obj(7))
+    ov = {obj(0): bytes(g), obj(1): struct.pack('<4f', 0.3, 0.3, 0.5, 1.0), obj(2): bytes(12), obj(3): bytes(12),
+          obj(4): struct.pack('<f', 100.0), obj(5): b''.join(struct.pack('<3f', *v) for v in ISM_VERTS),
+          obj(6): b''.join(struct.pack('<3i', *ISM_FACES[k][0]) for k in faces),
+          obj(7): b''.join(struct.pack('<4f', *ISM_FACES[k][1]) for k in faces)}
+    return regs(), [obj(0), obj(1), obj(2), obj(3), obj(4)] + [0] * 7, ov
+
+
+ISM_SETS = [('good',), ('line',), ('noplane',), ('good', 'line'), ('line', 'good2', 'noplane'), ('good', 'good2')]
+
+
+def _ism_off(pair):
+    _ism_names(pair)
+    return [_ism(s) for s in ISM_SETS]
+
+
+def _ism_on(pair, f):
+    import emucheck
+    out = []
+    _ism_names(pair)
+    for faces in ISM_SETS:
+        r = pair.run_new(f, *_ism(faces), switches=['FixDegenerateCollisionFaces'], enabled=True)
+        n = sum(1 for c in r['calls'] if ISM_GETDIST in c['callee'])
+        good = sum(1 for k in faces if k.startswith('good'))
+        hit = r['regs'].get('eax', 0) & 0xff if returned(r) else None
+        out.append(('faces %s: the zero-area / zero-plane ones skipped, %d measured, hit = %s (1.4b: every face '
+                    'measured, a degenerate one a hit with a zero normal)' % (list(faces), n, hit),
+                    returned(r) and n == good and hit == (1 if good else 0)))
+    emucheck.INTRINSICS.pop(ISM_GETDIST, None)
+    return out
+
+
+CASES.append({'name': 'utl::IntersectSphereMesh', 'image': 'utils', 'ova': 0x100051a0,
+              'sym': '?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z', 'ret': 'bool',
+              'switches': ['FixDegenerateCollisionFaces'], 'entry': 'GE-16', 'off': _ism_off, 'on': _ism_on,
+              'follow': [(0x10003ee0, '?FaceOutside@@YA_NPAUsGeometry@@PAMHM@Z')],
+              'spec': 'a collision face with zero area or a zero plane is skipped by the sphere test '
+                      '(GAMEPLAY_FIXES.md FixDegenerateCollisionFaces)'})
