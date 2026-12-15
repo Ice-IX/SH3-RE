@@ -1680,3 +1680,55 @@ acase('CPageUboat::SelectBoat', 'sh3exe', 0x0045f760, '?SelectBoat@CPageUboat@@Q
             ('a campaign not in the table: no SetupBoat (1.4b read the entry after the table)', _selb(1940, 5),
              lambda r, o: returned(r) and not calls_to(r, 'SetupBoat') and _setup_type(o) is not None)]),
       'trigger: the year row is clamped to the table, a boat without a row is not set up', module=MOD)
+
+
+# --------------------------------------------------------------------------- MIS-29: an invalid date (SystemTimeToFileTime fails)
+ST2FT = 'imp:KERNEL32.dll!SystemTimeToFileTime'
+DATE_FOLLOW = [(None, '?SplitDateTime@@YAXAAU_SYSTEMTIME@@JJ@Z'),
+               (None, '?GetDateTimeFromSystemTime@@YAXPAU_SYSTEMTIME@@PAJ1@Z')]     # (inline in 1.4b)
+
+
+def _addm(ok, date=19410315, time=1230):
+    """Add/SubstractMinutes(date, time, 90, obj(1), obj(2)) / MinutesBetweenDates(date, time, 19410316, 0):
+    SystemTimeToFileTime answers ok."""
+    return regs(), [date, time, 90, obj(1), obj(2)] + [0] * 7, {obj(1): P(0x55555555), obj(2): P(0x55555555)}, \
+        {ST2FT: ok}
+
+
+def _mbd(ok, date=19410315, time=1230):
+    return regs(), [date, time, 19410316, 0] + [0] * 8, {}, {ST2FT: ok}
+
+
+for _nm, _ova, _sym in (('AddMinutesToDateAndTime', 0x10013d80, '?AddMinutesToDateAndTime@@YAXJJJPAJ0@Z'),
+                        ('SubstractMinutesFromDateAndTime', 0x10014000,
+                         '?SubstractMinutesFromDateAndTime@@YAXJJJPAJ0@Z')):
+    acase(_nm, 'simdata', _ova, _sym, 'void', 'MIS-29',
+          lambda pair: (name_func(pair, 0x10019590, '__allmul'), [_addm(1), _addm(1, 19411231, 2359)])[-1],
+          trig([('an invalid date (19411332; SystemTimeToFileTime fails): the date and time come back unchanged, '
+                 'nothing converted (1.4b converted the uninitialised FILETIME)', _addm(0, 19411332),
+                 lambda r, o: returned(r) and wint(r, obj(1)) == 19411332 and wint(r, obj(2)) == 1230 and
+                 len(r['calls']) == 1 and len(o['calls']) > 1)]),
+          'trigger: a date SystemTimeToFileTime rejects is returned unchanged', module=MOD, follow=DATE_FOLLOW)
+acase('MinutesBetweenDates', 'simdata', 0x10013e90, '?MinutesBetweenDates@@YAJJJJJ@Z', 'int', 'MIS-29',
+      lambda pair: (name_func(pair, 0x100195d0, '__alldiv'), [_mbd(1)])[-1],
+      trig([('an invalid date: 0 minutes, nothing computed from the uninitialised FILETIME', _mbd(0, 19411332),
+             lambda r, o: returned(r) and r['regs']['eax'] == 0 and len(r['calls']) == 1 and len(o['calls']) > 1)]),
+      'trigger: a date SystemTimeToFileTime rejects gives 0 minutes', module=MOD, follow=DATE_FOLLOW)
+
+
+def _advt(ok):
+    """CMissionEngine::AdvanceTime(0.5) on obj(0): m_stCurrent +0x24 (1941-03-15 12:30), m_nDate / m_nTime +0x34
+    (19410315 / 1230), m_nPrevDate / m_nPrevTime +0x3c (1, 2), m_dTime +0x48 10.0; SystemTimeToFileTime answers ok."""
+    st = struct.pack('<8H', 1941, 3, 6, 15, 12, 30, 0, 0)
+    ov = {obj(0) + 0x24: st + P(19410315) + P(1230) + P(1) + P(2), obj(0) + 0x48: struct.pack('<d', 10.0) + P(0)}
+    return regs(ecx=obj(0)), [0, 0x3fe00000] + [0] * 10, ov, {ST2FT: ok}
+
+
+acase('CMissionEngine::AdvanceTime', 'missionengine', 0x10001240, '?AdvanceTime@CMissionEngine@@AAEXN@Z', 'void',
+      'MIS-29', lambda pair: (name_func(pair, 0x10002420, '__allmul'), [_advt(1)])[-1],
+      trig([('an invalid current date (SystemTimeToFileTime fails): the clock is kept, the previous date / time set '
+             'to it (1.4b converted the uninitialised FILETIME into m_stCurrent)', _advt(0),
+             lambda r, o: returned(r) and wint(r, obj(0) + 0x3c) == 19410315 and wint(r, obj(0) + 0x40) == 1230 and
+             not any(obj(0) + 0x24 <= a < obj(0) + 0x3c for a in r['writes']) and len(o['calls']) > len(r['calls']))]),
+      'trigger: an invalid date keeps the mission clock', module=MOD,
+      follow=[(0x100023a0, '__ftol2')])
