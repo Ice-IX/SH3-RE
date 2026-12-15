@@ -1016,3 +1016,60 @@ CASES += [
      'partial': 'the first run only (zone count, the states buffer); Flood (internal) is a stub',
      'fix_spec': 'trigger: 256 zones get a 128-state buffer'},
 ]
+
+
+# =========================================================================== SH3Controllers: GenSpeedControl::Action (COL-87)
+# With the fixes on the first run keeps Max and writes the range to the new m_fRange (by design: a clone copies the
+# unconverted Max), so there is no Enabled=1 equality check ('fixes' empty); dec_manual_col.tsv names the case.
+def _genspeed(init, saved=True, gens=1, mx=0.5):
+    """GenSpeedControl::Action(0.1): target +0x2C sObject obj(1) (visible, renderControllers +0xA0 -> generators obj(2 +
+    i), next +0x04; fake vtable obj(8): IsKindOf answers 1; scales +0x4C.., m_LocalWind +0x64, m_bStopped +0x8D 0,
+    m_Velocity +0xDC (3, 0, 4)); this: m_bInit +0x40, m_fMin +0x44 0.1, m_fMax +0x48 0.5, m_Saved +0x4C (7 floats per
+    generator), ours only: m_bRangeSet +0xF4 (= m_bInit), m_fRange +0xF8 (0.4 once set), m_pSavedGen +0xFC (the generators when `saved`)."""
+    this = obj(0)
+    ov = {this + 0x2c: P(obj(1)), this + 0x40: bytes([init, 0, 0, 0]) + fbytes(0.1, mx),
+          this + 0x4c: fbytes(*[1.0 + k for k in range(42)]),
+          this + 0xf4: bytes([init, 0, 0, 0]) + fbytes(0.4 if init else 0.0) + b''.join(P(obj(2 + i) if saved and i < gens else 0) for i in range(6)),
+          obj(1) + 0xa0: P(obj(2))}
+    for i in range(gens):
+        g = obj(2 + i)
+        ov[g] = P(obj(8)) + P(obj(3 + i) if i + 1 < gens else 0)
+        ov[g + 0x4c] = fbytes(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.1, 0.2, 0.3)
+        ov[g + 0x8c] = bytes(4)
+        ov[g + 0xdc] = fbytes(3.0, 0.0, 4.0)
+    ov.update(fake_vtable(obj(8)))
+    return regs(ecx=this), args(f32_(0.1)), ov, {slot(obj(8), i): 1 for i in range(24)}
+
+
+def _genspeed_trig(pair, f):
+    import emucheck
+    out = []
+    for desc, inp, chk in (
+            ('the first run: Max stays 0.5, m_fRange = Max - Min = 0.4, the generator recorded and its scales '
+             'zeroed (1.4b writes Max = 0.4)', _genspeed(0),
+             lambda rn, ro: written(rn, obj(0) + 0x48) is None and abs(wfloat(rn, obj(0) + 0xf8) - 0.4) < 1e-6 and
+             wint(rn, obj(0) + 0xfc) == obj(2) and wfloat(rn, obj(2) + 0x4c) == 0.0 and
+             abs(wfloat(ro, obj(0) + 0x48) - 0.4) < 1e-6),
+            ('a later run with a generator that was not recorded at the start: left as it is (1.4b applies the '
+             'record of its list position)', _genspeed(1, saved=False),
+             lambda rn, ro: not wrote_any(rn, obj(2), obj(2) + 0x100) and wrote_any(ro, obj(2), obj(2) + 0x100)),
+            ('a later run with the recorded generators (2; 1.4b\'s Max is the range 0.4 by then, ours m_fRange): '
+             'their scales as 1.4b sets them', _genspeed(1, gens=2, mx=0.4),
+             lambda rn, ro: all(written(ro, obj(2 + i) + k, 4) is not None and
+                                written(rn, obj(2 + i) + k, 4) == written(ro, obj(2 + i) + k, 4)
+                                for i in range(2) for k in (0x4c, 0x50, 0x54, 0x5c, 0x64, 0x68, 0x6c)))):
+        rg, a, ov, rets = inp
+        emucheck.RET_OF.update(rets)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and chk(rn, ro)))
+    return out
+
+
+CASES += [
+    {'name': 'GenSpeedControl::Action', 'image': 'sh3controllers', 'ova': 0x10009c00, 'sym': '?Action@GenSpeedControl@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': [], 'entry': 'COL-87', 'pops': {obj(8) + 0x800 + 16 * i: 4 for i in range(24)},
+     'off': lambda: [_genspeed(0), _genspeed(1), _genspeed(1, gens=2), _genspeed(0, gens=3)],
+     'trigger': _genspeed_trig,
+     'fix_spec': 'trigger: the first run keeps Max (range in m_fRange); later runs use the record of the generator itself'},
+]
