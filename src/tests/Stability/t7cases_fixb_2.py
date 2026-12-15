@@ -1857,3 +1857,51 @@ acase2('SMActionInst::PlayAnim (A2-CPK-03)', 'statemachinectl', 0x10002ee0, '?Pl
        # (Message slot 3; the class: GetStateData slot 11, AddTransition slot 6, SetStateData slot 10)
        pops={obj(4) + 0x800 + 16 * 3: 12, obj(8) + 0x800 + 16 * 11: 4, obj(8) + 0x800 + 16 * 6: 24,
              obj(8) + 0x800 + 16 * 10: 8})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::LoadEquipCfg (A3-G1-45)
+LEC_SYM = '?LoadEquipCfg@CPageUboat@@QAEXXZ'
+INI_CTOR = 'imp:filemanager.dll!??0CIniFile@@QAE@PBD_N@Z'
+
+
+def _lec(n):
+    """CPageUboat obj(0) (m_pctA[8][5] +0x8bc, m_pctB +0x95c); the stack CIniFile gets the vtable obj(9) from
+    its constructor (run as code): GetPrivateProfileInt (slot 10) answers n for every button, the string (slot 8)
+    obj(3)."""
+    ov = {obj(0) + 0x8bc: bytes(0x200), obj(3): b'1,2\0'}
+    ov.update(fake_vtable(obj(9), 12))
+    return (regs(ecx=obj(0)), [0] * 12, ov, {slot(obj(9), 10): n, slot(obj(9), 8): obj(3), 'imp:msvcr71.dll!sscanf': 2},
+            [(0x005f603c, '?g_CampaignMode@@3HA', P(1))])
+
+
+def _lec_normal(pair):
+    import emucheck
+    emucheck.INTRINSICS[INI_CTOR] = b'\xc7\x01' + P(obj(9)) + b'\x8b\xc1\xc2\x08\x00'     # (mov [ecx], vtable)
+    emucheck.SILENT.add(INI_CTOR)
+    name_strings(pair, 0x00459b90, LEC_SYM)
+    return [_lec(0), _lec(3), _lec(5)]
+
+
+def _cargs(c):
+    """a call's arguments, from the stack window for a varargs (cdecl) callee."""
+    return c['args'] if len(c['args']) >= 4 else c.get('stack') or []
+
+
+def _lec_trigger(pair, f):
+    import emucheck
+    try:
+        ro, r = run2(pair, f, _lec(7))
+    finally:
+        emucheck.INTRINSICS.pop(INI_CTOR, None)
+        emucheck.SILENT.discard(INI_CTOR)
+    dest = [a for c in calls_to(r, 'sscanf') for a in _cargs(c)[2:4]]
+    desto = [a for c in calls_to(ro, 'sscanf') for a in _cargs(c)[2:4]]
+    return [('an equip cfg with NbPct=7 for every button: 5 points read per button, all inside m_pctA / m_pctB '
+             '(1.4b: %d reads, the last into m_pctB + 0x%x, past its 0xa0 bytes)' % (len(desto) // 2,
+                                                                                   max(desto) - (obj(0) + 0x95c)),
+             returned(r) and len(dest) == 80 and all(obj(0) + 0x8bc <= a < obj(0) + 0x9fc for a in dest))]
+
+
+acase2('CPageUboat::LoadEquipCfg', 'sh3exe', 0x00459b90, LEC_SYM, 'void', 'A3-G1-45', _lec_normal, _lec_trigger,
+       'trigger: at most 5 Pct points per equipment button', pops={obj(9) + 0x800 + 16 * 10: 12,
+                                                                    obj(9) + 0x800 + 16 * 8: 12})
