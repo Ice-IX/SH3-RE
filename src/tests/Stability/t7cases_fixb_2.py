@@ -2103,3 +2103,60 @@ def _cmv_trigger(pair, f):
 
 acase2('CreateMapViews', 'sh3exe', 0x004a8e40, CMV_SYM, 'int', 'UI-20', _cmv_normal, _cmv_trigger,
        'trigger: a negative map count and unknown map ids', own_reads=CMV_OWN)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapView::CMapView (UI-20)
+MV_SYM = '??0CMapView@@QAE@HPAVCIniFile@@H@Z'
+VIEWPORT = ('imp:kernel.dll!?GetViewport@@YAXAAH0@Z', '?Mod_LayoutViewport@@YAXAAH0@Z')     # (1.4b / ours)
+VIEWPORT_CODE = bytes.fromhex('8b442404c700200300008b442408c70058020000c3')     # 800 x 600
+
+
+def _mv_intr(on, alloc=True):
+    """the viewport as code; EngAlloc as code answering obj(3) or 0 (silent: its __LINE__ argument differs)."""
+    import emucheck
+    for k, code in [(v, VIEWPORT_CODE) for v in VIEWPORT] + [(ENG_ALLOC, b'\xb8' + P(obj(3) if alloc else 0) + b'\xc3')]:
+        if on:
+            emucheck.INTRINSICS[k] = code
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _mv(alloc=True, fill=b'\x77' * 16):
+    """the view obj(0) (0x55 everywhere; its vtable's slot 10, called at the end, a stub); EngAlloc answers obj(3)
+    (0x77 77 77 77) or 0; InitLayers / LoadConfig stubs (a map section without ZoomLevels: m_zooms keeps the
+    constructor's entry)."""
+    ov = {obj(0): b'\x55' * 0x100, obj(3): fill}
+    return (regs(ecx=obj(0)), [0x23, obj(1), 640] + [0] * 9, ov, {ENG_ALLOC: obj(3) if alloc else 0})
+
+
+def _mv_normal(pair):
+    import emucheck
+
+    name_func(pair, 0x00529198, '??_7CMapView@@6B@')
+    name_callees(pair, 0x004a81b0, MV_SYM, skip=VIEWPORT)
+    _mv_intr(True)
+    return [_mv(fill=P(1) * 4)]
+
+
+def _mv_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _mv())
+        _mv_intr(True, False)
+        r2 = run2(pair, f, _mv(False))[1]
+    finally:
+        _mv_intr(False)
+    return [('the one-entry zoom table: zoom level 1 in it (1.4b leaves the allocation\'s bytes: 0x%08x)'
+             % wint(ro, obj(3)) if written(ro, obj(3), 4) else 'the one-entry zoom table: zoom level 1 in it (1.4b '
+             'leaves the allocation\'s bytes)', returned(r) and written(r, obj(3), 4) == P(1) and
+             written(ro, obj(3), 4) is None),
+            ('the allocation fails: nothing written through NULL', returned(r2) and not low_reads(r2) and
+             not any(a < 0x10000 for a in r2['writes'] if isinstance(a, int)))]
+
+
+acase2('CMapView::CMapView', 'sh3exe', 0x004a81b0, MV_SYM, 'ptr', 'UI-20', _mv_normal, _mv_trigger,
+       'trigger: a view\'s zoom table starts with level 1',
+       # (GetViewport's iat; the fresh table, which the normal input fills with level 1 already: the fix's one write
+       # leaves it, the trigger's 0x77 fill shows it)
+       own_reads=[(0x0051d4a4, 0x0051d4a8), (obj(3), obj(3) + 4)])
