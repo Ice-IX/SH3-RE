@@ -1425,3 +1425,75 @@ CASES += [
           lambda rn, ro: returned(rn) and not rn['calls'] and not returned(ro))])(_DataPair(pair, _prim(vb=False, count=6)[4]), f),
      'fix_spec': 'trigger: FlushPrimitives without PrimVB unlocks and draws nothing'},
 ]
+
+
+# =========================================================================== Kernel.dll: ResetDevice (KRN-01, KRN-07)
+DEV = (0x100775a4, '?pD3DDevice@@3PAUIDirect3DDevice9@@A')
+RESET_GLOBALS = {'CurStreamSource': (0x10077584, '?CurStreamSource@@3PAUIDirect3DVertexBuffer9@@A'),
+                 'DrawLists': (0x100775f8, '?DrawLists@@3PAUsRuntimeInstance@@A'),
+                 'QuerryList': (0x100775fc, '?QuerryList@sOcclusionQuery@@2PAU1@A'),
+                 'texlist': (0x10077688, '?globallist@sTexture@@2PAU1@A')}
+DEVSLOT = lambda i: slot(obj(10), i)     # noqa: E731  the fake IDirect3DDevice9's vtable obj(10)
+VBSLOT = lambda i: slot(obj(3), i)       # noqa: E731  the fake vertex buffers' vtable obj(3)
+
+
+def _reset(primvb=True, dl=None, cur=0):
+    """ResetDevice() with pD3DDevice obj(11) (the fake vtable obj(10): Reset [16], CreateVertexBuffer [26],
+    SetStreamSource [100]), PrimVB obj(2) or 0, CurStreamSource `cur`, no textures / queries, DrawLists `dl`: None
+    or the vb of one dynamic draw list obj(4) (remap set, stride 16, 3 vertices; the vb obj(5) or 0)."""
+    data = [(DEV[0], DEV[1], P(obj(11))), (PRIM['PrimVB'][0], PRIM['PrimVB'][1], P(obj(2) if primvb else 0))]
+    for k, v in (('CurStreamSource', cur), ('DrawLists', obj(4) if dl is not None else 0), ('QuerryList', 0),
+                 ('texlist', 0)):
+        data.append((RESET_GLOBALS[k][0], RESET_GLOBALS[k][1], P(v)))
+    ov = {obj(11): P(obj(10)), obj(2): P(obj(3)), obj(5): P(obj(3)), obj(12): bytes(64)}
+    if dl is not None:
+        b = bytearray(0x48)
+        struct.pack_into('<IIIIIII', b, 0x28, obj(5) if dl else 0, 0, 16, 0x142, 3, obj(12), 8)
+        ov[obj(4)] = bytes(b)
+    ov.update(fake_vtable(obj(10), 120))
+    ov.update(fake_vtable(obj(3)))
+    return regs(), args(), ov, data
+
+
+RESET_POPS = _upd({obj(10) + 0x800 + 16 * i: 4 for i in range(120)},
+                  {obj(10) + 0x800 + 16 * 16: 8, obj(10) + 0x800 + 16 * 26: 28, obj(10) + 0x800 + 16 * 100: 20,
+                   obj(3) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 11: 20, obj(3) + 0x800 + 16 * 12: 4})
+RESET_FAIL = {DEVSLOT(16): 0x88760869}      # D3DERR_DEVICELOST
+RESET_OK = {DEVSLOT(16): 0, DEVSLOT(26): 0}
+
+
+def _reset_rows():
+    return [
+        ('a second reset after a failed one (PrimVB 0), the stream source another buffer: no PrimVB->Release (1.4b: '
+         'NULL->Release)', _reset(primvb=False, cur=obj(6)), RESET_FAIL,
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not calls_to(rn, VBSLOT(2)) and not returned(ro)),
+        ('a dynamic draw list whose vertex buffer is already gone (0, a failed reset before): not released again '
+         '(1.4b: NULL->Release)', _reset(dl=False), RESET_FAIL,
+         lambda rn, ro: returned(rn) and len(calls_to(rn, VBSLOT(2))) == 1 and not returned(ro)),
+        ('a failed reset with a dynamic draw list: its vb released and cleared (1.4b: the stale pointer kept, '
+         'released again by the next reset)', _reset(dl=True), RESET_FAIL,
+         lambda rn, ro: returned(rn) and len(calls_to(rn, VBSLOT(2))) == 2 and wint(rn, obj(4) + 0x28) == 0 and
+         wint(ro, obj(4) + 0x28) is None),
+        ('the device reset succeeds, recreating a draw list\'s vertex buffer fails (E_OUTOFMEMORY): vb 0, no Lock '
+         '(KRN-07; 1.4b: Lock on the released buffer, memset through its unset pointer)', _reset(dl=True),
+         {DEVSLOT(16): 0, DEVSLOT(26): 0x8007000e},
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 2 and wint(rn, obj(4) + 0x28) == 0 and
+         not calls_to(rn, VBSLOT(11)) and calls_to(ro, VBSLOT(11)))]
+
+
+def _reset_trigger(pair, f):
+    out = []
+    for desc, (rg, a, ov, data), rets, check in _reset_rows():
+        out += with_rets(rets, lambda: a_trigger([(desc, rg, a, ov, check)])(_DataPair(pair, data), f))
+    return out
+
+
+CASES += [
+    {'name': 'ResetDevice', 'image': 'kernel', 'ova': 0x10011350, 'sym': '?ResetDevice@@YAHXZ', 'ret': 'int',
+     'switches': [], 'fixes': ['KRN-01', 'KRN-07'], 'entry': 'KRN-01', 'pops': RESET_POPS,
+     'off': lambda: [c[:3] + (rets, c[3]) for c, rets in ((_reset(), RESET_FAIL),
+                                                         (_reset(cur=obj(2)), RESET_FAIL), (_reset(), RESET_OK))],
+     'trigger': _reset_trigger,
+     'partial': 'ResetDevice (Close3DEngine\'s guarded PrimVB->Release is the same one-line test)',
+     'fix_spec': 'trigger: no Release of a NULL PrimVB / dl->vb; a failed CreateVertexBuffer leaves vb 0'},
+]
