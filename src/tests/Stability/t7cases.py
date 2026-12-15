@@ -1188,7 +1188,30 @@ def _station_trigger(pair, f):
         pair.data = ()
 
 
+def _envc(types):
+    """EnvColors::GetFloat / GetColor(weather, alt, off): m_pWeatherTypes +0x18 (its +4: the count), m_nWeatherTypes
+    +0x1C; FindWeather / GetFloatAt / GetColorAt are stubs (the same values on both sides)."""
+    this = obj(0)
+    return this, [f32_(0.5), f32_(100.0), 4] + [0] * 9, {this + 0x18: P(obj(1) if types else 0) + P(2 if types else 0),
+                                                       obj(1): P(0) + P(2)}
+
+
+ENVC_OWN = [(obj(0) + 0x1c, obj(0) + 0x20)]     # (the fix's test reads m_nWeatherTypes)
+
+
 CASES_A = [
+    {'name': 'EnvColors::GetFloat', 'image': 'envsim', 'ova': 0x10002f30, 'sym': '?GetFloat@EnvColors@@QAEMMMH@Z', 'ret': 'float',
+     'switches': [], 'fixes': ['GC-11'], 'entry': 'GC-11', 'own_reads': ENVC_OWN,
+     'off': lambda: [(regs(ecx=_envc(1)[0]),) + _envc(1)[1:]],
+     'trigger': a_trigger([('no weather types (m_pWeatherTypes NULL, a Clone): 0', regs(ecx=_envc(0)[0]), _envc(0)[1],
+                            _envc(0)[2], lambda rn, ro: returned(rn) and st0(rn) == 0.0)]),
+     'fix_spec': 'trigger: GetFloat / GetColor without weather types return 0'},
+    {'name': 'EnvColors::GetColor', 'image': 'envsim', 'ova': 0x10002fc0, 'sym': '?GetColor@EnvColors@@QAEIMMH@Z', 'ret': 'int',
+     'switches': [], 'fixes': ['GC-11'], 'entry': 'GC-11', 'own_reads': ENVC_OWN,
+     'off': lambda: [(regs(ecx=_envc(1)[0]),) + _envc(1)[1:]],
+     'trigger': a_trigger([('no weather types (m_pWeatherTypes NULL, a Clone): 0', regs(ecx=_envc(0)[0]), _envc(0)[1],
+                            _envc(0)[2], lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0)]),
+     'fix_spec': 'trigger: GetFloat / GetColor without weather types return 0'},
     {'name': 'CTerrainTiles::GetSample', 'image': 'sh3exe', 'ova': 0x00508170,
      'sym': '?GetSample@CTerrainTiles@@UAEMHHHH@Z', 'ret': 'float', 'switches': [], 'fixes': ['SIM-203'],
      'entry': 'SIM-203', 'off': lambda: [(regs(ecx=_sample(True)[0]),) + _sample(True)[1:]],

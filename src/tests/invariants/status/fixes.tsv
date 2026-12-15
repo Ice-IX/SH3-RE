@@ -56,7 +56,8 @@ COL-79	open		(SH3Controllers part) AimCannon.cpp:41 (no parent / barrel controll
 COL-80	open		EffectManagers/InteriorSMProxy.cpp:88 CompName: bounded copy (StabCopy, 63 chars), NULL args -> "" (never reached: every caller tests args first)
 COL-81	open		SH3Controllers/Label.cpp:86 the new LabelEntry is named after m_szLabel (EngAlloc'd copy, freed by ~sRuntimeInstance), so the cache is found (the only caller pa
 COL-82	open		SH3Controllers/Focusable3DObj.cpp:83 a character mismatch is allowed only between ' ' and '_'
-COL-84	open		anim/Anim.cpp:292 SetSpeed's "all" form tests animName
+COL-84	differential	src/tests/Stability/t7cases.py AnimationControl::SetSpeed	Enabled=0 = the emulated 1.4b
+COL-84	test	src/tests/Stability/t7cases.py AnimationControl::SetSpeed	trigger: animName NULL sets the speed of every running animation (the controller has a name)
 COL-86	reason		FIX_STATUS: "moved to category B": no fix in the code to test
 COL-87	open		SH3Controllers/GenControl.h (m_bRangeSet/m_fRange/m_pSavedGen[6], ResetStab in both ctors), GenControl.cpp GenSpeedControl::Action (StabOn branch): Max keeps it
 COL-88	open		(FollowParent, UnitMark parts) SH3Controllers/FollowParent.h/.cpp (m_fRad[3]: radians go there, Default keeps degrees; STAB_SEL picks m_fDefault+3 with the fixe
@@ -78,7 +79,8 @@ GA-10	open		SH3/Pages/PageNetSync.cpp:44 Refresh: STAB_DO(m_id.SetNil()) after R
 GA-11	open		PageNetSync.cpp:231,241 IsOutOfRangeA / B return "in range" without g_pOwnContact (or its m_114)
 GA-12	open		PageNetGameSettings.cpp:72,123,134 the mission path is built only when it fits path[] (UpdateMission keeps the old text; OK shows the start-error box); m_45 ter
 GA-13	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
-GA-14	open		SH3/Pages/MenuUtils.cpp:649 GetCompassName: for heading < -1e7 the loop's own result is computed with fmod (a NaN result, i.e. -inf, gives 0) before the while (
+GA-14	differential	src/tests/Stability/t7cases.py GetCompassName	Enabled=0 = the emulated 1.4b
+GA-14	test	src/tests/Stability/t7cases.py GetCompassName	trigger: -inf and huge negative headings return a name
 GA-15	open		(part) PageNetSync.cpp:54,123 m_view tested (DrawLines, SaveScrollOrigin)
 GA-16	open		PageTorpedo.cpp:1987 Refresh clears m_6f4 after the drop message (the drop handler breaks before clearing it)
 GA-17	open		SH3/Pages/PageInterior.cpp:98 OnClose: STAB_DO(m_screen = 0; m_screenTex = 0; m_screenObj = 0) (no Release; OnClose is only called by the mission-end loop at Ga
@@ -105,7 +107,10 @@ GC-07	open		EnvSim/SEnvMgr.cpp:1410,1480,1571,1572,1615-1635 UpdateSun returns f
 GC-08	open		EnvSim/SEnvMgr.cpp:1382 UpdateTime's catch-up loop: the sum is stored as a float (as 1.4b stores and reloads it); when it does not grow (UpdateTime <= 0, or pos
 GC-09	open		EnvSim/SEnvMgr.cpp:1177,1181,1193,1195 FindSkyTextures/FindSkyEntries: hi clamped to 12 (lo <= hi follows), t = 0 for a zero denominator
 GC-10	open		EnvSim/Sky.cpp:143 BeforeRender returns false (sky not drawn by that camera) for a missing texture or one narrower than 128 px / zero height
-GC-11	open		EnvSim/EnvColors.cpp:120,146,169,182 GetFloat/GetColor return 0 with no weather types; GetFloatAt/GetColorAt return 0 for a type without colours (include: comme
+GC-11	differential	src/tests/Stability/t7cases.py EnvColors::GetColor	Enabled=0 = the emulated 1.4b
+GC-11	differential	src/tests/Stability/t7cases.py EnvColors::GetFloat	Enabled=0 = the emulated 1.4b
+GC-11	test	src/tests/Stability/t7cases.py EnvColors::GetColor	trigger: GetFloat / GetColor without weather types return 0
+GC-11	test	src/tests/Stability/t7cases.py EnvColors::GetFloat	trigger: GetFloat / GetColor without weather types return 0
 GC-12	open		EnvSim copy constructors moved out of line (headers now only declare them) and, with the fixes on, copy the properties and reset the runtime members; the origin
 GC-13	open		SH3Controllers/ShiftTexture.h:22 the copy ctor copies m_nTexUnit. HEADER EDIT (ShiftTexture.h is included only by ShiftTexture.cpp, which includes Stability.h f
 GC-14	reason		FIX_STATUS: "not a bug": no fix in the code to test
@@ -134,7 +139,8 @@ GE-04	open		Sound/SSource.cpp:650 SH3.sdl record longer than buf[16000]: the loa
 GE-05	open		Sound/SSource.cpp:228 SoundSourceCtl::Create: the WaveName append is cut to fit the 256-byte path (StabCopy). A cut name fails to open, as a missing file does.
 GE-06	open		Sound/SSource.cpp:738 (and :719, A2-CPK-05) with no sound device (!g_bSoundOK) a failed creation marks the controller created (m_b2EC): no DirectSound retry / l
 GE-11	open		SH3Sound/SdMenu.cpp:65 a NULL CreateSoundSource result is skipped (slot stays NULL)
-GE-12	open		SH3Sound/SdAirplane.cpp:43,54 Clamp maps NaN to lo. kind3a 2026-11-30: Map's early return for a zero segment width is removed: it divides as 1.4b (+-inf, clampe
+GE-12	differential	src/tests/Stability/t7cases.py Clamp (SH3Sound)	Enabled=0 = the emulated 1.4b
+GE-12	test	src/tests/Stability/t7cases.py Clamp (SH3Sound)	trigger: Clamp(lo, hi, NaN) returns lo
 GE-13	open		SH3Sound/SdAmbient.cpp:263 local rain test only with a player unit (owner+0x7F8)
 GE-15	open		Sound/Mp3Stream.cpp:48,60 Fill clamps m_nPos to m_nLen; Sync refills / ends (1) when fewer than 4 valid bytes are left before the first read
 GE-20	open		Kernel/OTLENG_dx.CPP:2916-2917,3011-3012 a NULL error buffer gives "D3DXAssembleShader failed"
@@ -158,7 +164,8 @@ KRN-05	open		Kernel/Load.cpp:186 (material IDs must lie in the chunk: the in-pla
 KRN-06	open		Kernel/Load.cpp:544 sub-object Create() 0: return 0
 KRN-07	open		Kernel/OTLENG_dx.CPP:620-621 (reset: CreateVertexBuffer / Lock checked, vb 0 on failure), :2607-2614 (CreateDrawList: vb / ib Lock only when created), :2655 (Up
 KRN-08	open		Kernel/Kernel.cpp:315,317 the key search stops at key 0; t = 0 at/before key 0's time, 1 for a zero span (no 0/0); strictly increasing tracks unchanged
-KRN-09	open		partly fixed; Not done: with one key the float/vector/RGBA Resets still read keyValues[1] (as 1.4b). Done: Kernel/Kernel.cpp:380,414,473,551,602 (Reset of float/byte/vector/q
+KRN-09	differential	src/tests/Stability/t7cases.py sFloatController::Reset	Enabled=0 = the emulated 1.4b
+KRN-09	test	src/tests/Stability/t7cases.py sFloatController::Reset	trigger: sFloatController::Reset without keys returns (sByte / sVector / sRGBA Reset not tested)
 KRN-10	open		partly fixed; Kernel/Object.cpp:19 EngAlloc: no _msize(NULL) when malloc fails (returns NULL). PARTIAL: size 0 still returns NULL (a 1-byte block would change callers that te
 KRN-12	open		Utils/Geometry.cpp:549 IntersectSphereMesh returns false for a geometry without faceIndices or vertices (numFaces kept: the entry's safer variant)
 KRN-13	open		earlier batch (see the Progress table of STABILITY_FIXES.md); superseded 2026-12-02: the table is gone, queries count on the back buffer (Kernel/MultiSample.cpp
@@ -186,7 +193,8 @@ MIS-02	open		SimData/Units.cpp:663,710,711 ArrangeGroupUnits: cols == 0 -> 1 (ne
 MIS-03	open		(SimData part) SimData/RandomUnits.cpp:397 CRandomUnitGroup::Load: CommandEntry outside [0, RndUnit count) -> 0 (the size() tests in ReportRandomGroup / PickTar
 MIS-04	open		(SimData part) SimData/Equipment.cpp:310 CAirGroup::Load radius loop skips a squadron without platform; :304 the "air entry ... not found" message cuts the clas
 MIS-05	open		Mission/MisUnitsConfig.cpp:244-286,616 RegisterUsedNames/RegisterNationNames: skip a unit/group member/RndUnit without platform, a missing country, roster class
-MIS-06	open		(SimData part) Platforms.cpp:102,122 GetEquipment/GetSensor skip entries without NodeName; :448,461,511,524 SeekPlatform/SeekOrdnancePlatform return 0 for a nul
+MIS-06	differential	src/tests/Stability/t7cases.py HashCountryName	Enabled=0 = the emulated 1.4b
+MIS-06	test	src/tests/Stability/t7cases.py HashCountryName	trigger: HashCountryName(NULL) returns 0 (HashCountryName only; GetSensor not tested)
 MIS-07	open		(SimData part) Mission.cpp:470,472 FindGroupByName (null name; group made from a RndGroup without GroupName), :490,503 FindUnitByName/FindUnitByNameInMission, :
 MIS-08	open		(MissionEngine part) MissionEngine/MissionEngine.cpp:524 DoInitialEvolve skips a leaderless group (null test only, no leader election)
 MIS-09	open		Mission.cpp:1226 SaveDestroyedNames writes Country only with roster+country; UnitNames.cpp:304 FillFromMissionWithOrdnance skips an unknown ordnance class
@@ -355,7 +363,8 @@ SH3B-44	open		PageNetSync.cpp:309 the joined text stops before the 64 KB buffer'
 SH3B-45	open		PageNetSync.cpp:384 (no player list: HandleMessage returns), 321/325 (no state / NULL player), 329 (peer unit index outside the 32 player slots skipped)
 SH3B-46	open		PageNetSession.cpp:570,710 HandleMessage case 2 returns on NULL src/dst; boat-class text copied bounded (StabCopy 16)
 SH3B-47	open		/ SH3B-52 (PageLayout part) PageLayout.cpp:517 a NULL order string is "" (strlen(NULL)); the uncounted appends left as they are (the doc shows the 1 KB budget c
-SH3B-48	open		sh3commands/SH3Commands.cpp:249 GetCommandName: NULL for CMD_ID(cmd) >= CMD_COUNT (callers: PageInterior SetupScreen tests NULL (SH3B-48 fix); Menu.cpp passes i
+SH3B-48	differential	src/tests/Stability/t7cases.py SH3Commands::GetCommandName	Enabled=0 = the emulated 1.4b
+SH3B-48	test	src/tests/Stability/t7cases.py SH3Commands::GetCommandName	trigger: an id outside s_cmdNames gives NULL
 SH3B-49	open		PageLoadInMission.cpp:123 ScanSaves lists only names ending in ".sav" (case as before) that fit name[0x100]; the delete arm's substring match was GW-DeleteFiles
 SH3B-50	open		PageSingleMission.cpp:146,213 LoadMission / the unit-list change return when the list has no entry (stabcc IDENTICAL with the include as an #ifdef block + #line
 SH3B-52	open		PageNavalAcademy.cpp:101 (course names), PageMain.cpp:258 (default player name), with PageTransfer.cpp and PageLayout.cpp above: NULL menu strings become "", co
@@ -384,7 +393,8 @@ SIM-116	open		SH3Sim/AIShip.cpp:416, SH3Sim/AIHumanSub.cpp:74 the Init-failure r
 SIM-117	open		SH3Sim/Hedgehog.cpp:316 a missing charge of a pair is skipped inside the pair loop (the other one still fires)
 SIM-201	open		game/gameinfo.cpp:440,451 [INIT] Size missing/0 -> 75; :2605/2611/2617/2619 (ReInitCareerFile), :2660/2666/2672/2674 (ReInitPatrolsFile), :3614/3617/3623/3625 (
 SIM-202	open		game/Terrain.cpp:98 LoadSceneFile returns 0 when the file loaded nothing; :356 CForest keeps m_object = 0 (strrchr part not done: the only caller appends ".dat"
-SIM-203	open		game/TerUtils.cpp:739,759,771 GetHeight/GetCorners/GetSample return SEA_FLOOR for a tile that could not be loaded; game/TerrainMaps.cpp:155 ReadData writes 0 (d
+SIM-203	differential	src/tests/Stability/t7cases.py CTerrainTiles::GetSample	Enabled=0 = the emulated 1.4b
+SIM-203	test	src/tests/Stability/t7cases.py CTerrainTiles::GetSample	trigger: a sample of a missing tile gives -16 (the sea floor)
 SIM-204	open		game/TerUtils.cpp:20,43-44 RleDecode8/16 return -1 (LoadTile's error path) for a run past the source or the tile size (126*126 / 601*601) and for the -128 / -32
 SIM-205	open		game/Env.cpp:171 Find falls back to the first type when neither the type nor the default type exists (remaining: a Terrain.cfg with no TerrainTypeDef at all sti
 SIM-206	open		game/gameinfo.cpp:2852 LoadCareerList stores a name only for a counted folder (one per folder), at most 100 names of < 50 characters (a counted folder beyond th
@@ -429,7 +439,8 @@ UI-22	open		Menu/MapTools.cpp:721 CMapWaypoint::Load first empties the list (whi
 UI-23	open		Menu/MapTools.cpp:1464 the mark label is formatted into a 512-byte temp with a checked format (StabFmtOk) and cut to m_label[0x14] (the _snprintf the entry asks
 UI-24	open		Menu/MapGrid.cpp:1807 bands 72-74 return "NO GRID" before AppendSub_49ca80 (the original's result, without the stray read)
 UI-25	open		sh3commands/InOutCmd/SubCmd.cpp:277 ctor sets m_gunCamera = -1; :783 the loop also ends after one round of 9-10-11 when the start value is outside the cycle (no
-UI-26	open		sh3commands/InOutCmd/SubCmd.cpp:316 (Reset: no master = mode 0), :1198-1207 (4 radar cases test m_stations as the cases above), CameraCmd.cpp:48 (Update returns
+UI-26	differential	src/tests/Stability/t7cases.py SoundCmd::IsStationActive	Enabled=0 = the emulated 1.4b
+UI-26	test	src/tests/Stability/t7cases.py SoundCmd::IsStationActive	trigger: no CSubTargeting (g_pSubWeapon NULL) gives false
 UI-27	open		Menu/SoundSM.cpp:154 SetSoundVariant returns for NULL / < 2 / >= MAX_PATH names; :200 PlayExtMsg stops the parameter loop without controller/prefix/suffix (the
 UI-29	open		Menu/RadioReports.cpp:1008 the contact-line loop stops when the next line would not fit text[0x2000]
 UI-30	open		Menu/SaveMsgs.cpp:445,471 when the read overran (stream error) Serialize refills the payload from the current settings (the message's own OnSend), so OnReceive

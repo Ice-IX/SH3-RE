@@ -110,10 +110,10 @@ FixMessageQueueOverflow	test	src/tests/Stability/t7cases.py CMsgList::Insert	on:
 FixMediaKeyMouseLook	differential	src/tests/Stability/t7cases.py CGameInput::SetKey	off (Enabled=0) = the emulated 1.4b CGameInput::SetKey on inputs that reach the switch (run_t7.py, VC7.1 build)
 FixMediaKeyMouseLook	test	src/tests/Stability/t7cases.py CGameInput::SetKey	on: keys 0xB0 / 0xB1 (media next / previous track) are ignored (SH3A-31)
 FixPoolListBounds	open		SH3A-47, [Stability] default 1; SH3/Pages/PageBarracks.cpp
-FixKernelControllers	differential	src/tests/Stability/t7cases.py SetSwapTarget	off (Enabled=0) = the emulated 1.4b SetSwapTarget on inputs that reach the switch (run_t7.py, VC7.1 build); the SetSwapTarget / SetSwapSource part; sFloatController / sVectorController::ComputeValue not tested
-FixKernelControllers	test	src/tests/Stability/t7cases.py SetSwapTarget	on: the swap rectangle's bottom is y + h (K-Controllers (4))
 FixKernelControllers	differential	src/tests/Stability/t7cases.py SetSwapSource	off (Enabled=0) = the emulated 1.4b SetSwapSource on inputs that reach the switch (run_t7.py, VC7.1 build); the SetSwapTarget / SetSwapSource part; sFloatController / sVectorController::ComputeValue not tested
+FixKernelControllers	differential	src/tests/Stability/t7cases.py SetSwapTarget	off (Enabled=0) = the emulated 1.4b SetSwapTarget on inputs that reach the switch (run_t7.py, VC7.1 build); the SetSwapTarget / SetSwapSource part; sFloatController / sVectorController::ComputeValue not tested
 FixKernelControllers	test	src/tests/Stability/t7cases.py SetSwapSource	on: the swap rectangle's bottom is y + h (K-Controllers (4))
+FixKernelControllers	test	src/tests/Stability/t7cases.py SetSwapTarget	on: the swap rectangle's bottom is y + h (K-Controllers (4))
 FixSearchlightFalloff	open		COL-95, [Stability] default 1; SH3Controllers/SearchLightEffect.cpp
 FixLookoutDeadAhead	differential	src/tests/Stability/t7cases.py WatchMan::RotateToTarget	off (Enabled=0) = the emulated 1.4b WatchMan::RotateToTarget on inputs that reach the switch (run_t7.py, VC7.1 build); RotateToTarget (the marker); WatchHasTarget in Turn / Action not tested
 FixLookoutDeadAhead	test	src/tests/Stability/t7cases.py WatchMan::RotateToTarget	on: a contact bearing of exactly 0 (dead ahead) is a target when the variable exists (COL-86)
