@@ -1600,3 +1600,93 @@ CASES += [
      'trigger': _sdl_trigger,
      'fix_spec': 'trigger: a record longer than the 16000-byte buffer ends the load'},
 ]
+
+
+# =========================================================================== Sound.act: SoundSourceCtl::Create (GE-05)
+def _ssc_create(folder=b'lib\\', wave=b'engine.wav', flags=0x40000000):
+    """SoundSourceCtl::Create(file, reset) on obj(0) (m_nFlags +0x26C; the volumes +0x248 / +0x2DC / +0x2E4);
+    SoundDataLib::szFolder `folder`; SoundMgr::mgr's vtable the fake obj(3) (GetCatVolume [14]); EngAlloc (the
+    CSSource) an intrinsic answering 0 (its __LINE__ argument differs between the builds), so no CSSource."""
+    tb = bytearray(0x2f0)
+    struct.pack_into('<I', tb, 0x26c, flags)
+    struct.pack_into('<f', tb, 0x248, 100.0)
+    struct.pack_into('<ff', tb, 0x2dc, 100.0, 1.0)
+    struct.pack_into('<f', tb, 0x2e4, 1.0)
+    ov = {obj(0): bytes(tb), obj(1): wave + b'\0'}
+    ov.update(fake_vtable(obj(3)))
+    data = [(0x10032ef0, '?szFolder@SoundDataLib@@2PADA', folder + b'\0'),
+            (0x100325d0, '?mgr@SoundMgr@@1V1@A', P(obj(3)))]
+    return regs(ecx=obj(0)), args(obj(1), 0), ov, data
+
+
+def _ssc_alloc0(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[ENGALLOC_IMP] = b'\x31\xc0\xc3'
+    else:
+        emucheck.INTRINSICS.pop(ENGALLOC_IMP, None)
+
+
+def _ssc_create_trigger(pair, f):
+    _ssc_alloc0(True)
+    try:
+        rg, a, ov, data = _ssc_create(wave=b'w' * 300)
+        return a_trigger([
+            ('a 300-character WaveName after the library folder (the path buffer is 256 bytes): the path cut, the '
+             'stack intact, returns (1.4b: strcat writes 305 bytes into path[256], over the saved registers and the '
+             'return address)', rg, a, ov,
+             lambda rn, ro: returned(rn) and not (returned(ro) and ro['regs']['ebx'] == rn['regs']['ebx']))])(
+            _DataPair(pair, data), f)
+    finally:
+        _ssc_alloc0(False)
+
+
+CASES += [
+    {'name': 'SoundSourceCtl::Create', 'image': 'sound', 'ova': 0x10007d80, 'sym': '?Create@SoundSourceCtl@@UAEXPBD_N@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GE-05'], 'entry': 'GE-05', 'pops': {obj(3) + 0x800 + 16 * 14: 4},
+     'follow': [(None, '?StabCopy@@YAPADPADPBDI@Z')],
+     'off': lambda: _ssc_alloc0(True) or [c[:3] + ({}, c[3]) for c in
+                                          (_ssc_create(), _ssc_create(flags=0), _ssc_create(wave=b'x' * 200))],
+     'trigger': _ssc_create_trigger,
+     'fix_spec': 'trigger: a WaveName longer than the path buffer is cut, not written past it'},
+]
+
+
+# =========================================================================== Sound.act: SoundSourceCtl::Action, the creation (GE-06)
+def _ssc_act(sound_ok=1, created=0, sound=0, dt=0.1):
+    """SoundSourceCtl::Action(dt) on obj(0): its vtable the fake obj(4) (Create [14]: a stub, m_pSound stays as
+    given), no target, m_nSiblings 0, m_nFlags 0 (no library lookup), m_pSound `sound`, m_bCreated `created`;
+    g_bSoundOK `sound_ok`.  Trace (a call in the image) is not run."""
+    tb = bytearray(0x2f0)
+    struct.pack_into('<I', tb, 0, obj(4))
+    struct.pack_into('<I', tb, 0x2bc, sound)
+    tb[0x2ec] = created
+    ov = {obj(0): bytes(tb), obj(5): bytes(0x80)}
+    ov.update(fake_vtable(obj(4)))
+    return regs(ecx=obj(0)), args(f32_(dt)), ov, [(0x10032544, '?g_bSoundOK@@3_NA', bytes([sound_ok]))]
+
+
+def _ssc_act_trigger(pair, f):
+    out = []
+    for desc, c, check in [
+        ('no sound device (g_bSoundOK 0), the creation fails: marked created (m_bCreated 1), no error line; the next '
+         'frames do not retry (1.4b: m_bCreated stays 0: Create and the error line every frame)', _ssc_act(sound_ok=0),
+         lambda rn, ro: returned(rn) and rn['writes'].get(obj(0) + 0x2ec) in (1, b'\x01') and
+         ro['writes'].get(obj(0) + 0x2ec) is None and len(rn['calls']) == 1 and len(ro['calls']) == 2),
+        ('marked created without a sound (as above), the device has appeared since (g_bSoundOK 1): Create once more '
+         '(1.4b: never marked so; the case cannot arise)', _ssc_act(created=1),
+         lambda rn, ro: returned(rn) and calls_to(rn, slot(obj(4), 14)) and not calls_to(ro, slot(obj(4), 14)))]:
+        out += a_trigger([(desc, *c[:3], check)])(_DataPair(pair, c[3]), f)
+    return out
+
+
+CASES += [
+    {'name': 'SoundSourceCtl::Action (creation)', 'image': 'sound', 'ova': 0x100084d0,
+     'sym': '?Action@SoundSourceCtl@@UAEXM@Z', 'ret': 'void', 'switches': [], 'fixes': ['GE-06'], 'entry': 'GE-06',
+     'pops': {obj(4) + 0x800 + 16 * 14: 8},
+     'own_reads': [(obj(0) + 0x2bc, obj(0) + 0x2c0), (0x10033460, 0x10033461)],     # (the fix's m_pSound / g_bSoundOK tests)
+     'off': lambda: [c[:3] + ({}, c[3]) for c in (_ssc_act(), _ssc_act(created=1, sound=obj(5), dt=-1.0),
+                                                   _ssc_act(sound=obj(5), dt=-1.0))],
+     'trigger': _ssc_act_trigger,
+     'fix_spec': 'trigger: without a sound device a failed creation is marked done; a device appearing later retries'},
+]
