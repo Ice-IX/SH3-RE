@@ -15,7 +15,9 @@ import t7cases_fixb  # noqa: E402
 
 if __name__ == '__main__':
     import glob, importlib
+    part = os.environ.get('FIXB_PART')     # (one part only: t7cases_fixb_<FIXB_PART>.py, while the parts are written)
     for _m in sorted(glob.glob(os.path.join(HERE, 't7cases_fixb_*.py'))):     # (the other parts add to t7cases_fixb.CASES)
-        importlib.import_module(os.path.splitext(os.path.basename(_m))[0])
+        if not part or _m.endswith('_%s.py' % part):
+            importlib.import_module(os.path.splitext(os.path.basename(_m))[0])
     t7cases.CASES = t7cases_fixb.CASES
     sys.exit(run_t7.main())
