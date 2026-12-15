@@ -2029,3 +2029,32 @@ CASES += [
              _rmpush(parent=False, hits=1), lambda rn, ro: returned(rn) and not called(rn, VIR) and called(ro, VIR))]),
      'fix_spec': 'trigger: no geometry / no parent'},
 ]
+
+
+# =========================================================================== SH3Collisions: SH3ColManager::RayCollide (COL-22)
+def _raycol(terrain=True, stale=0):
+    """SH3ColManager::RayCollide(from NULL, to obj(1), 1, source 0) with no collisionable object: this obj(0) (vtable
+    obj(10): TerrainCollide [15] -> the terrain hit obj(3) (point +0x0C) or NULL); g_StaticObjects empty;
+    s_RayHit.m_pHit (+0x40) = stale (an earlier query's object)."""
+    ov = fake_vtable(obj(10))
+    ov.update({obj(0): P(obj(10)), obj(1): fbytes(1, 2, 3), obj(3) + 0xc: fbytes(4, 5, 6)})
+    data = [(0x100202d4, '?g_ColisionableObjects@@3PAUsAutoList@@A', P(0)),
+            (0x100206dc, '?g_StaticObjects@@3PAUsAutoList@@A', P(0)), (0x10020610, 0x10021610, P(stale))]
+    return regs(ecx=obj(0)), args(0, obj(1), f32_(1.0), 0), ov, {slot(obj(10), 15): obj(3) if terrain else 0}, data
+
+
+def _raycol_off(pair):
+    _map_range(pair, 0x100205d0, 0x100215d0, 0x60)     # (s_RayHit)
+    return [_raycol(), _raycol(False), _raycol(False, obj(7))]
+
+
+CASES += [
+    {'name': 'SH3ColManager::RayCollide', 'image': 'sh3collisions', 'ova': 0x1000c8b0,
+     'sym': '?RayCollide@SH3ColManager@@UAEPAUSRayHit@@PAM0MPAX@Z', 'ret': 'ptr', 'switches': [], 'fixes': ['COL-22'],
+     'entry': 'COL-22', 'pops': {obj(10) + 0x800 + 16 * 15: 0xc}, 'off': _raycol_off,
+     'trigger': lambda pair, f: _raycol_off(pair) and trig([
+         _it('a terrain hit after a query that hit an object: m_pHit cleared (1.4b reports the terrain hit with the '
+             'earlier object)', _raycol(True, obj(7)),
+             lambda rn, ro: returned(rn) and wint(rn, 0x10021610) == 0 and wint(ro, 0x10020610) in (None, obj(7)))])(pair, f),
+     'fix_spec': 'trigger: a terrain hit names no object'},
+]
