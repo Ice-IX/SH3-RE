@@ -2850,3 +2850,23 @@ acase('SetCampaignDate', 'sh3exe', 0x00445b60, '?SetCampaignDate@@YAXH@Z', 'void
                   written(r, obj(0x30) + 0x1da088, 4) is None)]), _scd_off),
       'trigger: a missing crew station is not written at index -1', module=MOD,
       follow=[(0x0043e050, '?CheckEquipmentCrewSlot@@YAXH@Z')], own_reads=SCD_OWN)
+
+
+# --------------------------------------------------------------------------- A2-CPK-16: no particle pool at all
+def _cpart(init, pool=obj(5)):
+    """ParticleGenerator::CreateParticles(one description obj(1) (0x300 bytes, zero: Life 0 -> 5 particles), 1, 0.1,
+    update obj(9), size 0x40, 0x300) on obj(0) (m_bInit +0x10c = init); EngAlloc answers pool (silently); the free
+    list m_nFirst -1."""
+    _quiet_alloc(True, pool)
+    ov = {obj(0): bytes(0x200), obj(0) + 0x10c: bytes([init]), obj(1): bytes(0x300), obj(5): bytes(0x200)}
+    return regs(ecx=obj(0)), [obj(1), 1, f32_(0.1), obj(9), 0x40, 0x300] + [0] * 6, ov
+
+
+acase('ParticleGenerator::CreateParticles', 'particles', 0x10008380,
+      '?CreateParticles@ParticleGenerator@@QAEXPAUParticleDesc@@HMP6AXPAUParticle@@0PAV1@M@ZHH@Z', 'void', 'A2-CPK-16',
+      lambda: [_cpart(1)],     # (m_bInit 0: Transform3D's constructor is inline in ours, an import in 1.4b)
+      then(trig([('EngAlloc fails for the pool and for the one-element fallback: no pool, no free element, nothing '
+                  'written through the null pool (1.4b wrote the free list into address 0)', lambda: _cpart(0, 0),
+                  lambda r, o: returned(r) and o['outcome'] != 'return')]), lambda: _quiet_alloc(False)),
+      'trigger: a generator without any pool memory stays without particles', module=MOD,
+      own_reads=[(obj(0) + 0x10e, obj(0) + 0x110)])     # (COL-88's m_bStabRotBitmap / m_bStabRotObject)
