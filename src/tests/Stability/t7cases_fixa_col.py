@@ -2334,3 +2334,73 @@ CASES += [
      'trigger': _pgdtor_trig,     # (the vtable ParticleGenerator's destructor stores: mapped)
      'fix_spec': 'trigger: the report\'s format and description (sprintf\'s arguments)'},
 ]
+
+
+# =========================================================================== Particles: FastParticleGenerator::BeforeRender (COL-98)
+LOADVP = 'imp:kernel.dll!?LoadVParameters@sVertexProgram@@SAXW4VParamClass@@W4VParamType@@HHPAX@Z'
+VP_COPY = 0x39000000        # (obj(9)): where the LoadVParameters intrinsic copies the 44 uploaded rows
+
+
+def _fpgbr():
+    """FastParticleGenerator::BeforeRender(cam obj(2), tr 0, draw 1): this obj(0) (target +0x2C obj(1), the bitmap
+    descriptions +0x98 obj(3), 1 of them, m_pOwner +0xA4 obj(10), Message [3] 0); obj(1): geometry +0x28 obj(6) (materials +0x5C obj(7)
+    -> obj(8)); the camera: no light (nLights +0x15C 0); the description: m_nParticles +0xD0 1, everything else 0
+    (the ring counters 0, blending 0)."""
+    ov = fake_vtable(obj(20))
+    ov.update({obj(0) + 0x2c: P(obj(1)), obj(0) + 0x98: P(obj(3)) + P(1), obj(0) + 0xa4: P(obj(10)), obj(10): P(obj(20)),
+          obj(1) + 0x28: P(obj(6)), obj(6) + 0x5c: P(obj(7)), obj(7): P(obj(8)), obj(2) + 0x15c: P(0),
+          obj(3): bytes(0xd0) + P(1) + bytes(0x200)})
+    return regs(ecx=obj(0)), args(obj(2), 0, 1), ov
+
+
+def _dirty_stack(fn):
+    """fn() with the emulator's stack page under the frame mapped as 0xCC bytes, not 0 (a used stack: what the
+    uninitialised rows of c hold in the game); unicorn's mem_map patched for the call only"""
+    import unicorn
+    import emucheck
+    mm = unicorn.Uc.mem_map
+
+    def mem_map(self, a, n, *k):
+        r = mm(self, a, n, *k)
+        if a <= emucheck.STACK_TOP - 0x1000 < a + n:
+            self.mem_write(emucheck.STACK_TOP - 0x1000, b'\xcc' * 0x1000)
+        return r
+    unicorn.Uc.mem_map = mem_map
+    try:
+        return fn()
+    finally:
+        unicorn.Uc.mem_map = mm
+
+
+def _fpgbr_on(pair=None):
+    if pair:
+        _map_range(pair, 0x1000e07c, 0x1000f0dc, 0x40)     # (ParticlesProgram)
+    """the LoadVParameters import: copies its 44 * 16 bytes (5th argument) to VP_COPY (cdecl: ret)"""
+    import emucheck
+    import struct
+    emucheck.RET_OF[slot(obj(20), 3)] = 0
+    emucheck.INTRINSICS[T3D_CTOR] = b'\x8a\x44\x24\x04\x88\x41\x30\x8b\xc1\xc2\x04\x00'   # (inline in ours)
+    emucheck.SILENT.add(T3D_CTOR)
+    emucheck.INTRINSICS[LOADVP] = (b'\x56\x57\x8b\x74\x24\x1c\xbf' + struct.pack('<I', VP_COPY) +
+                                   b'\xb9\xb0\x00\x00\x00\x8b\x06\x89\x07\x83\xc6\x04\x83\xc7\x04\x49\x75\xf3\x5f\x5e\xc3')   # (a loop: rep movs writes are recorded as 0)
+    return [_fpgbr()]
+
+
+def _fpgbr_trig(pair, f):
+    _fpgbr_on()
+    rg, a, ov = _fpgbr()
+    ro, rn = _dirty_stack(lambda: (pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)))
+    row = lambda r, k: [wint(r, VP_COPY + 16 * k + 4 * i) for i in range(4)]
+    return [('COL-98: the rows BeforeRender never writes (25, 31, 40, 41) are uploaded as 0 (1.4b uploads the stack '
+             'bytes under the frame, here 0xCCCCCCCC: the stack page is mapped dirty for this check)', returned(rn) and
+             all(row(rn, k) == [0, 0, 0, 0] for k in (25, 31, 40, 41)) and row(ro, 25) == [-0x33333334] * 4)]
+
+
+CASES += [
+    {'name': 'FastParticleGenerator::BeforeRender', 'image': 'particles', 'ova': 0x10002120,
+     'sym': '?BeforeRender@FastParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 'ret': 'bool',
+     'switches': [], 'fixes': ['COL-98'], 'entry': 'COL-98', 'off': lambda pair: _fpgbr_on(pair),
+     'own_reads': [(0x1000a054, 0x1000a058)],      # (1.4b's IAT slot of Transform3D(bool), inline in ours)
+     'pops': {obj(20) + 0x800 + 16 * 3: 12}, 'trigger': _fpgbr_trig,
+     'fix_spec': 'trigger: the uploaded constants (a LoadVParameters intrinsic copies them)'},
+]
