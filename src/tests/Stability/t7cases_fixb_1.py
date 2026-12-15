@@ -1059,3 +1059,71 @@ for _ova, _cls, _vec, _key in ((0x100079d0, 'MapZone', 0x27e0, 0x20), (0x10007a6
                  lambda r, o: returned(r) and r['regs']['eax'] == U2),
                 ('none named: 0', _fbn(_vec, _key, S_A, 0, 0), lambda r, o: returned(r) and r['regs']['eax'] == 0)]),
           'trigger: an element without its name key is no match', module=MOD)
+
+
+# --------------------------------------------------------------------------- GB-03: the host's option bytes / a peer's side as table indexes
+FORMATROW = ('?FormatRow@CNetSessionModel@@UAEXPAUCNetPlayerInfo@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocato'
+             'r@D@2@@std@@@Z')
+
+
+STR_ASSIGN = 'imp:msvcp71.dll!??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z'
+
+
+def _str_assign(on):
+    """std::string::operator=(const char*) (msvcp71, not emulated): returns this."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[STR_ASSIGN] = b'\x8b\xc1\xc2\x04\x00'
+    else:
+        emucheck.INTRINSICS.pop(STR_ASSIGN, None)
+
+
+def _frow(side):
+    """FormatRow(p obj(1): m_side +0x20 (signed byte), m_ready +0x22, m_ping +0x28; text obj(2)): this obj(0)."""
+    return regs(ecx=obj(0)), [obj(1), obj(2)] + [0] * 10, {obj(1) + 0x20: bytes([side & 0xff, 0, 1]),
+                                                            obj(1) + 0x28: P(5)}
+
+
+def _getstr_args(r):
+    return [c['args'][0] for c in calls_to(r, 'GetString')]
+
+
+def _frow_trigger(pair, f):
+    out = []
+    for side, like in ((3, 2), (5, 2), (0x7f, 2), (-1, 0), (-100, 0)):
+        o, r = run2(pair, f, _frow(side))
+        ok_like, _ = run2(pair, f, _frow(like))
+        out.append(('side %d: the string of side %d (1.4b: the 3-entry table read at %d)' % (side, like, side),
+                    returned(r) and _getstr_args(r) == _getstr_args(ok_like) and len(_getstr_args(r)) == 1))
+    return out
+
+
+acase('CNetSessionModel::FormatRow', 'sh3exe', 0x004850d0, FORMATROW, 'void', 'GB-03',
+      lambda pair: (name_func(pair, 0x004ca800, GETSTR), _str_assign(True), [_frow(s) for s in (0, 1, 2)])[-1],
+      then(_frow_trigger, lambda: _str_assign(False)),
+      'trigger: a peer\'s side outside 0..2 is clamped for the side name', module=MOD)
+
+
+def _uinfo(o0, o1, o4):
+    """CPageNetSession::UpdateInfo(true): this obj(0) (m_info +0x340); g_pGame obj(1): m_net +0x10c (options +0x40 /
+    +0x41 / +0x44, m_sessionType +0x3c = 0: the mission file name)."""
+    ov = {obj(1) + 0x10c + 0x3c: b'\0', obj(1) + 0x10c + 0x40: bytes([o0 & 0xff, o1 & 0xff, 0, 0, o4 & 0xff])}
+    return regs(ecx=obj(0)), [1] + [0] * 11, ov, {}, [G_PGAME + (P(obj(1)),)]
+
+
+def _uinfo_trigger(pair, f):
+    out = []
+    for opts, like, what in (((5, 0, 0), (0, 0, 0), 'm_options[0] 5'), ((0x80, 0, 0), (0, 0, 0), 'm_options[0] 0x80'),
+                             ((0, 2, 0), (0, 0, 0), 'm_options[1] 2'), ((0, 0, 7), (0, 0, 0), 'm_options[4] 7'),
+                             ((0, 0xff, 0xff), (0, 0, 0), 'm_options[1] / [4] 0xff')):
+        o, r = run2(pair, f, _uinfo(*opts))
+        _, k = run2(pair, f, _uinfo(*like))
+        out.append(('%s: the strings of the 0 entries (1.4b: a table read out of range)' % what,
+                    returned(r) and _getstr_args(r) == _getstr_args(k)))
+    return out
+
+
+acase('CPageNetSession::UpdateInfo', 'sh3exe', 0x004827c0, '?UpdateInfo@CPageNetSession@@QAEX_N@Z', 'void', 'GB-03',
+      lambda pair: (name_func(pair, 0x004ca800, GETSTR), [_uinfo(a, b, c) for a in (0, 3) for b in (0, 1)
+                                                         for c in (0, 1)])[-1], _uinfo_trigger,
+      'trigger: the host\'s option bytes outside their tables give the first entry\'s string', module=MOD)
