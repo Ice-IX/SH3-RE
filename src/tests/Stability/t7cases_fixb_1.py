@@ -2503,3 +2503,31 @@ acase('CUnitGroup::ArrangeGroupUnits', 'simdata', 0x10018ed0,
       trig([('ColumnsNo 0 (category %d): laid out as one column (1.4b divided by zero)' % k, _agu(0, k),
              lambda r, o: returned(r) and o['outcome'] != 'return') for k in (1, 2)]),
       'trigger: a group with ColumnsNo 0 is arranged in one column', module=MOD)
+
+
+# --------------------------------------------------------------------------- SH3A-38: RecoverCrew's list[25]
+DCCAT = (0x00541c6c, '?g_dcCategory@@3HA')
+
+
+def _rcrew(fit, cat=0):
+    """CPageBarracks::RecoverCrew(0.5, cat) on obj(0): the category's range (g_CrewRanges[cat]) records 13 ..
+    13 + fit, all present (id 5) and fit (hit points +0xa0 = 1.0); the other records absent; damage control
+    elsewhere (g_dcCategory -1)."""
+    b = bytearray(140 * 0xe4)
+    for i in range(140):
+        b[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    for i in range(13, 13 + fit):
+        b[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(5)
+        b[i * 0xe4 + 0xa0:i * 0xe4 + 0xa4] = P(f32_(1.0))
+    rg = bytearray(96)
+    rg[cat * 8:cat * 8 + 8] = P(13) + P(13 + fit)
+    return regs(ecx=obj(0)), [f32_(0.5), cat] + [0] * 10, {}, {}, \
+        [GCREW + (bytes(b),), GCREWRANGES + (bytes(rg),), DCCAT + (P(M),)]
+
+
+acase('CPageBarracks::RecoverCrew', 'sh3exe', 0x00427bc0, '?RecoverCrew@CPageBarracks@@QAEXMH@Z', 'void', 'SH3A-38',
+      lambda pair: (name_func(pair, 0x0042a750, '?TickRecovery@CPageBarracks@@QAEXH@Z'),
+                    [_rcrew(n, c) for n in (0, 3, 10) for c in (0, 3)])[-1],
+      trig([('%d fit men in the category: the list holds 25 (1.4b wrote past list[25] over its stack frame)' % n,
+             _rcrew(n), lambda r, o: returned(r) and o['outcome'] != 'return') for n in (30, 40)]),
+      'trigger: the casualty list keeps to its 25 entries', module=MOD)
