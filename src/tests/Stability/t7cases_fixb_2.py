@@ -1999,3 +1999,47 @@ acase2('CPageBarracks::MoveToCategory', 'sh3exe', 0x00428140, MTC_SYM, 'bool', '
               'and reads the slot table before row 0)', _mtc(-1), lambda r, o: returned(r) and
               r['regs']['eax'] & 0xff == 0 and not r['calls'] and calls_to(o, 'CountUsed'))]),
        'trigger: no category moves nobody')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CNetSettings::FillSession (SH3A-04)
+FS_SYM = '?FillSession@CNetSettings@@QAEXPAUCNetSessionDesc@@@Z'
+
+
+def _fs(mission, m25=b'Srv', lan=b'Host'):
+    """CNetSettings obj(0): m_serverName +4, m_25 +0x25, m_maxPlayers +0x3d '8', m_lanName +0x149; no session game
+    (GetRuntimeClass answers 0: the LAN name); g_LastMission; the description obj(1) (0x1a0 bytes of 0x55, then
+    0x77: past it)."""
+    ov = {obj(0) + 4: b'Name\0', obj(0) + 0x25: m25 + b'\0', obj(0) + 0x3d: b'8\0', obj(0) + 0x149: lan + b'\0',
+          obj(1): b'\x55' * 0x1a0 + b'\x77' * 0x100}
+    return (regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {GET_RTC: 0, 'imp:msvcr71.dll!atoi': 8},
+            [(0x005fce08, '?g_LastMission@@3PADA', mission + b'\0')])
+
+
+FS_OWN = []
+
+
+def _fs_normal(pair):
+    name_strings(pair, 0x00409ab0, FS_SYM)
+    FS_OWN[:] = [(0x005fce08 + 0x3f, 0x005fce08 + 0x40), (obj(0) + 0x35, obj(0) + 0x36),
+                 (obj(0) + 0x159, obj(0) + 0x15a)] + [(a + 0x3f, a + 0x40) for a in ours(pair, '?g_LastMission@@3PADA')]
+    return [_fs(b'data/Campaigns/x.mis'), _fs(b'', b'', b''), _fs(b'm' * 63, b's' * 16, b'h' * 16)]
+
+
+def _fs_check(r, desc):
+    ok = returned(r) and not any(obj(1) + 0x1a0 <= a < obj(1) + 0x2a0 for a in r['writes'])
+    for off, size in ((0x122, 0x11), (0x133, 0x40), (0x173, 0x11)):
+        ok = ok and b'\0' in (written(r, obj(1) + off, size) or b'')
+        ok = ok and not any(obj(1) + off + size <= a < obj(1) + off + size + 1 for a in r['writes']
+                            if off + size not in (0x133, 0x173, 0x184))
+    return ok
+
+
+acase2('CNetSettings::FillSession', 'sh3exe', 0x00409ab0, FS_SYM, 'void', 'SH3A-04', _fs_normal,
+       trig([('a last mission path of 100 characters, m_25 of 30 and a LAN name of 40: each cut to its field and '
+              'terminated, nothing past the description', _fs(b'p' * 100, b'q' * 30, b'r' * 40),
+              lambda r, o: _fs_check(r, '') and written(r, obj(1) + 0x133, 0x40) == b'p' * 63 + b'\0' and
+              written(r, obj(1) + 0x173, 0x11) == b'r' * 16 + b'\0' and
+              written(r, obj(1) + 0x122, 0x11) == b'q' * 16 + b'\0')]),
+       'trigger: over-long strings are cut to their description fields',
+       # (strings of the fields' full length: ours stops at the limit, not at their NUL)
+       own_reads=FS_OWN)
