@@ -1840,3 +1840,74 @@ CASES += [
      ]),
      'fix_spec': 'trigger: no push without a parent, no RemoveObject without a grid, deferred removal'},
 ]
+
+
+# =========================================================================== SH3Collisions: CHitListeners::OnHit (COL-16)
+HL_ONHIT = slot(obj(15), 1)
+
+
+def _hl_unreg():
+    """The listeners' OnHit [1] (vtable obj(15)): obj(5)'s unregisters itself (erases the first element of the
+    listener vector at obj(0) +0x08..+0x0C, as std::vector::erase), the others do nothing."""
+    L = obj(0)
+    c = bytearray(b'\x81\xf9' + P(obj(5)) + b'\x75\x00' + b'\xa1' + P(L + 8) + b'\x8b\x15' + P(L + 0xc))
+    loop = len(c)
+    c += b'\x8d\x48\x04' + b'\x39\xd1' + b'\x73\x00'
+    j2 = len(c) - 1
+    c += b'\x8b\x48\x04' + b'\x89\x08' + b'\x83\xc0\x04' + b'\xeb' + bytes([(loop - (len(c) + 2)) & 0xff])
+    c[j2] = len(c) - (j2 + 1)
+    c += b'\x83\x2d' + P(L + 0xc) + b'\x04'
+    c[7] = len(c) - 8
+    c += b'\xc2\x04\x00'
+    return bytes(c)
+
+
+def _hl(listeners):
+    """CHitListeners::OnHit(hit obj(1)): this obj(0), m_List +0x08..+0x0C over obj(2) (the listeners, vtable obj(15))."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    ov = {obj(0) + 8: P(obj(2)) + P(obj(2) + 4 * len(listeners)) + P(obj(2) + 0x40), obj(2): b''.join(P(l) for l in listeners),
+          ALLOC_CUR: P(obj(9))}
+    ov.update(fake_vtable(obj(15)))
+    for l in (5, 6, 7):
+        ov[obj(l)] = P(obj(15))
+    return regs(ecx=obj(0)), args(obj(1)), ov
+
+
+def _nofault(run, pair, f):
+    """run a trigger with emucheck.NULL_FAULT off: ours' exception frame writes fs:[0], which the emulator maps at 0"""
+    import emucheck
+    emucheck.NULL_FAULT = False
+    try:
+        return run(pair, f)
+    finally:
+        emucheck.NULL_FAULT = True
+
+
+def _hl_on():
+    """the listener intrinsic; EngAlloc (ours' copy of the vector): the bump allocator from obj(9)"""
+    import emucheck
+    from t7cases_fixa_gcd import ENGALLOC, BUMP
+    emucheck.INTRINSICS[HL_ONHIT] = _hl_unreg()
+    emucheck.INTRINSICS[ENGALLOC] = BUMP
+
+
+_VX = '?$vector@PAVIExplosive@@V?$allocator@PAVIExplosive@@@std@@@std@@'
+HL_FOLLOW = [(None, '??0' + _VX + 'QAE@ABV01@@Z'), (None, '?_Buy@' + _VX + 'IAE_NI@Z'),
+             (None, '??$_Ucopy@Vconst_iterator@' + _VX + '@' + _VX + 'IAEPAPAVIExplosive@@Vconst_iterator@01@0PAPAV2@@Z'),
+             (None, '??$_Uninit_copy@Vconst_iterator@?$vector@PAVIExplosive@@V?$allocator@P'
+                    'AVIExplosive@@@std@@@std@@PAPAVIExplosive@@V?$allocator@PAVIExplosive@@@3@@std@@YAPAPAVIExplosive@@Vconst_iterator@?$vector@PAVIExplosive@@V?$allocator@PAVIExplosive@@@std@@@0@0PAPAV1@AAV?$allocator@PAVIExplosive@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z'),
+             (None, '?construct@?$allocator@PAVIExplosive@@@std@@QAEXPAPAVIExplosive@@ABQAV3@@Z')]
+
+
+CASES += [
+    {'name': 'CHitListeners::OnHit', 'image': 'sh3collisions', 'ova': 0x100039f0,
+     'sym': '?OnHit@CHitListeners@@QAEXPAUSRayHit@@@Z', 'ret': 'void', 'switches': [], 'fixes': [],     # (the copy: every call)
+     'entry': 'COL-16', 'pops': {obj(15) + 0x800 + 16: 4},
+     'follow': HL_FOLLOW, 'off': lambda: _hl_on() or [_hl([obj(6), obj(7)]), _hl([obj(7)]), _hl([])],
+     'trigger': lambda pair, f: _hl_on() or _nofault(trig([
+         ('the first of three listeners unregisters in its OnHit: all three are called (1.4b skips the second, which '
+          'moved into the erased slot)', *_hl([obj(5), obj(6), obj(7)]),
+          lambda rn, ro: returned(rn) and [c['callee'] for c in rn['calls']].count(frozenset([HL_ONHIT])) == 3 and
+          [c['callee'] for c in ro['calls']].count(frozenset([HL_ONHIT])) == 2)]), pair, f),
+     'fix_spec': 'trigger: a listener unregistering in OnHit does not hide the next one'},
+]
