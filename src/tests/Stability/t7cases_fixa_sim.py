@@ -581,3 +581,50 @@ CASES += [
      'trigger': _funnel_trigger,
      'fix_spec': 'trigger: a shaft index that clamps to -1, or a shaft > 0 without the rpm ratio array: no binding, Init 1'},
 ]
+
+
+# =========================================================================== SH3Sim.act: unit_Ship / unit_Submarine copy (SIM-13)
+# The copy constructors run inside Clone (thiscall on both sides; the constructors' own register conventions differ
+# between the builds, so they are followed, not called directly).  EngAlloc answers the copy obj(1); the source obj(0)
+# has no propeller records (+0x320 / +0x324 0: no second EngAlloc) and its owned arrays: the engine's m_pRpmRatios /
+# m_pPropDamage +0x308 / +0x30C, the submarine's m_Motors.m_p8 / m_pPropDamage +0x378 / +0x37C.  obj_Hydro's copy
+# constructor is a stub.
+SHIP_ARR = (0x308, 0x30c)
+SUB_ARR = (0x378, 0x37c)
+
+
+def _clone(arrays, owned=True):
+    src = obj(0)
+    ov = {src + 0x320: P(0) + P(0)}
+    for i, o in enumerate(arrays):
+        ov[src + o] = P(obj(2 + i) if owned else 0)
+    return regs(ecx=src), args(), ov, {'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(1)}
+
+
+def _clone_trigger(arrays, kind):
+    def run(pair, f):
+        rg, a, ov, rets = _clone(arrays)
+        ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        got = [wint(rn, obj(1) + o) for o in arrays]
+        was = [wint(ro, obj(1) + o) for o in arrays]
+        return [('a %s source owning its arrays: the copy\'s %s are 0 (1.4b shares them: %s)' % (
+            kind, ' / '.join('+0x%X' % o for o in arrays), ', '.join('0x%08x' % (w or 0) for w in was)),
+            returned(rn) and got == [0] * len(arrays) and was == [obj(2 + i) for i in range(len(arrays))])]
+    return run
+
+
+CASES += [
+    {'name': 'unit_Ship::Clone copy (SIM-13)', 'image': 'sh3sim', 'ova': 0x10006790,
+     'sym': '?Clone@unit_Ship@@UAEPAUsRuntimeInstance@@XZ', 'ret': 'ptr', 'switches': [], 'fixes': ['SIM-13'],
+     'entry': 'SIM-13', 'follow': [(0x10006d00, '??0unit_Ship@@QAE@AAV0@@Z')],
+     'off': lambda: [_clone(SHIP_ARR)], 'normal': lambda: [_clone(SHIP_ARR, False)],
+     'trigger': _clone_trigger(SHIP_ARR, 'ship'),
+     'fix_spec': 'trigger: the copy does not share the engine\'s owned arrays'},
+    {'name': 'unit_Submarine::Clone copy (SIM-13)', 'image': 'sh3sim', 'ova': 0x100086a0,
+     'sym': '?Clone@unit_Submarine@@UAEPAUsRuntimeInstance@@XZ', 'ret': 'ptr', 'switches': [], 'fixes': ['SIM-13'],
+     'entry': 'SIM-13', 'follow': [(0x10008f80, '??0unit_Submarine@@QAE@AAV0@@Z'), (0x10006d00, '??0unit_Ship@@QAE@AAV0@@Z')],
+     'off': lambda: [_clone(SHIP_ARR + SUB_ARR)], 'normal': lambda: [_clone(SHIP_ARR + SUB_ARR, False)],
+     'trigger': _clone_trigger(SHIP_ARR + SUB_ARR, 'submarine'),
+     'fix_spec': 'trigger: the copy shares neither the engine\'s nor the motors\' owned arrays'},
+]
