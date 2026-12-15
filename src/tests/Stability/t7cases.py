@@ -793,6 +793,62 @@ def tdc_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- findings (wrong behaviour, not fixed)
+FINDINGS = {
+    'T7-F1': 'GD-20 FixGridSquareNumbers=0 is not 1.4b for an index outside an AppendSubXX table: 1.4b (0x4979d0 '
+             'AppendSubAD) reads the neighbouring words of its stack frame; our frame holds the local tables in '
+             'another order, so another number is shown (square 0x41, y 30: 1.4b 0x47, ours 0x2c; square 0x47, '
+             'y 20: 1.4b 0x44, ours 0x41).  Only the other AppendSubXX functions with local tables can be '
+             'affected the same way (AppendSubAD tested).',
+}
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapGrid (MapGrid.cpp)
+def _dargs(*vals):
+    out = []
+    for v in vals:
+        if isinstance(v, float):
+            out += list(struct.unpack('<II', struct.pack('<d', v)))
+        else:
+            out.append(v & 0xffffffff)
+    return out + [0] * (12 - len(out))
+
+
+# AppendSubAD(square, y): (square, y, the number with the fix); the index is -(int)(y / -1.8f) (t0: 5f..62) or
+# -(int)(y / -2.25f) (t3: 9 entries, t2: 6)
+GRID_IN = [(0x3f, 0.5, 0x5f), (0x3f, 6.0, 0x62), (0x41, 10.0, 0x4e), (0x47, 10.0, 0x1c), (0x47, 12.0, 0x1d)]
+GRID_OUT = [(0x3f, 9.5, 0x62), (0x41, 30.0, 0x59), (0x47, 20.0, 0x1d), (0x41, -3.0, 0x43)]
+
+
+def _itoa_value(res):
+    for c in res['calls']:
+        if any('itoa' in n for n in c['callee']):
+            return c['args'][0] if c['args'] else (c.get('stack') or [None])[0]
+    return None
+
+
+def grid_off():
+    return [(regs(ecx=obj(0)), _dargs(s, y), {obj(0): bytes(16)}) for s, y, _ in GRID_IN + GRID_OUT]
+
+
+def grid_off_in():
+    return [(regs(ecx=obj(0)), _dargs(s, y), {obj(0): bytes(16)}) for s, y, _ in GRID_IN]
+
+
+def grid_off_out():
+    """Finding T7-F1: an index outside the table with the switch off reads the neighbouring stack words of our
+    frame, whose local tables lie in another order than 1.4b's (0x4979d0), so the number shown differs."""
+    return [(regs(ecx=obj(0)), _dargs(s, y), {obj(0): bytes(16)}) for s, y, _ in GRID_OUT]
+
+
+def grid_on(pair, f):
+    out = []
+    for s, y, want in GRID_IN + GRID_OUT:
+        r = pair.run_new(f, regs(ecx=obj(0)), _dargs(s, y), {obj(0): bytes(16)}, ['FixGridSquareNumbers'], True)
+        out.append(('square 0x%x, y %g: number %d' % (s, y, want), r['outcome'] == 'return' and _itoa_value(r) == want))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -868,6 +924,12 @@ CASES = [
      'follow': TDC_FOLLOW, 'spec': 'an empty tube keeps the defaults 3 / 30 instead of 0',
      'fixes': ['MIS-76'], 'trigger': tdc_trigger,
      'fix_spec': 'trigger: SelectTube with no selected tube inside the count returns false (SetTubeMask not tested)'},
+    {'name': 'CMapGrid::AppendSubAD', 'image': 'sh3exe', 'ova': 0x004979d0, 'sym': '?AppendSubAD@CMapGrid@@QAEXHN@Z',
+     'ret': 'void', 'switches': ['FixGridSquareNumbers'], 'entry': 'GD-20', 'off': grid_off_in, 'on': grid_on,
+     'finding': grid_off_out, 'finding_id': 'T7-F1', 'teeth_cases': grid_off_out,
+     'partial': 'AppendSubAD only; off = 1.4b for indices inside the tables, outside them it differs (finding T7-F1)',
+     'follow': [(None, '?GridSubPick@@YAHPBHHH@Z')],
+     'spec': 'an index outside the table takes the nearest valid number'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,

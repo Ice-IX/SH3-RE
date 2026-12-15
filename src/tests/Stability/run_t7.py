@@ -81,7 +81,8 @@ def run_case(pair, c):
     res.append(('off = 1.4b: %d cases, %d equal, %d both faulted, %d both timed out, %d different' % (
         len(cases), r['equal'], r['fault'], r['timeout'], r['different']), ok, '\n'.join(r['examples'])))
     if c['switches']:
-        t = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()),
+        tc = c.get('teeth_cases')       # (inputs where the switch matters, when the off inputs avoid them)
+        t = pair.off_check(f, c['ret'], (tc(pair) if tc.__code__.co_argcount else tc()) if tc else cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()),
                            teeth=True)
         res.append(('teeth: with the switch on, %d of the off cases differ from 1.4b' % t['different'],
                     t['different'] > 0, ''))
@@ -96,6 +97,14 @@ def run_case(pair, c):
         res.append(('Enabled=1, normal inputs = 1.4b (%s): %d cases, %d equal, %d different' % (
             ', '.join(c['fixes']), len(ncases), e['equal'], e['different']),
             e['different'] == 0 and e['equal'] > 0, chr(10).join(e['examples'])))
+    if c.get('finding'):
+        # inputs where off != 1.4b is a known finding (FINDINGS in t7cases.py): reported, not a failure
+        fc = c['finding']
+        fcases = fc(pair) if fc.__code__.co_argcount else fc()
+        d = pair.off_check(f, c['ret'], fcases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')),
+                           own_reads=c.get('own_reads', ()))
+        res.append(('finding %s: off differs from 1.4b on %d of %d inputs (recorded, not fixed)' % (
+            c.get('finding_id', c['entry']), d['different'], len(fcases)), None, chr(10).join(d['examples'])))
     if c.get('on'):
         for desc, good in c['on'](pair, f):
             res.append(('on (%s): %s' % (c['entry'], desc), bool(good), ''))
@@ -139,6 +148,11 @@ def main(argv=None):
         except (SystemExit, Exception) as e:    # a broken case fails, the others still run
             res = [('setup / run: %s: %s' % (type(e).__name__, e), False, '')]
         for desc, ok, detail in res:
+            if ok is None:                      # a recorded finding: shown, not counted
+                log('  note ' + desc)
+                if detail:
+                    log('       ' + detail.replace('\n', '\n       '))
+                continue
             checks += 1
             log('  %s %s' % ('ok  ' if ok else 'FAIL', desc))
             if not ok:
