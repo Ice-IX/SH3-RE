@@ -1102,3 +1102,68 @@ CASES += [
           lambda rn, ro: returned(rn) and not calls_to(rn, 'GetPlayed') and calls_to(ro, 'GetPlayed'))])(pair, f),
      'fix_spec': 'trigger: the waiting state skips a slot without CSSource or reader'},
 ]
+
+
+# =========================================================================== Sound.dll: CSSource's constructor, failed buffer (KRN-40)
+SOUND_OK = [(0x10032544, '?g_bSoundOK@@3_NA', b'\x01')]     # (the sound system up)
+CSS_RETS = {'?FindLoaded@CSSource@@QAEPAUsHolderList@@XZ': 0, 'imp:msvcr71.dll!strrchr': 0,
+            'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(5), '??0CWaveFile@@QAE@XZ': obj(5),
+            slot(obj(6), 1): 1, '?CreateBuffer@CSSource@@QAE_NPAU_DSBUFFERDESC@@PAUIDirectSoundBuffer@@@Z': 0}
+CSS_POPS = {obj(6) + 0x800: 4, obj(6) + 0x810: 4, obj(6) + 0x820: 0, obj(6) + 0x830: 4, obj(6) + 0x840: 0,
+            obj(6) + 0x850: 8}
+
+
+def _css(file=True, rets=None, sound_ok=True):
+    """CSSource::CSSource(b3D, file, bList, fx, eq, prefill) on obj(0): FindLoaded none, no extension (a CWaveFile:
+    new obj(5), the reader with the fake vtable obj(6): Open [1] 1, a 1-second 22 kHz 16-bit mono format),
+    CreateBuffer (stub) as `rets` say (0: failed)."""
+    rb = bytearray(0x40)
+    struct.pack_into('<HHIIHHHI', rb, 4, 1, 1, 22050, 44100, 2, 16, 0, 44100)
+    ov = {obj(0): bytes(0x300), obj(1): b'sound\0', obj(5): P(obj(6)) + bytes(rb[4:])}
+    ov.update(fake_vtable(obj(6)))
+    return (regs(ecx=obj(0)), args(0, obj(1) if file else 0, 1, 0, 0, 1), ov, _upd(CSS_RETS, rets or {}),
+            SOUND_OK if sound_ok else ())
+
+
+def _css_alloc(on):
+    """EngAlloc (import) as an intrinsic answering obj(5) for the normal runs (its __LINE__ argument differs between
+    the builds; an intrinsic's arguments are not compared); removed again by the trigger, which runs last."""
+    import emucheck
+    n = 'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+    if on:
+        emucheck.INTRINSICS[n] = b'\xb8' + struct.pack('<I', obj(5)) + b'\xc3'
+    else:
+        emucheck.INTRINSICS.pop(n, None)
+
+
+CASES += [
+    {'name': 'CSSource::CSSource', 'image': 'sound', 'ova': 0x10005130, 'sym': '??0CSSource@@QAE@_NPAD0HHH@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['KRN-40'], 'entry': 'KRN-40', 'pops': CSS_POPS,
+     'off': lambda: _css_alloc(True) or [_css(file=False), _css(sound_ok=False), _css(rets={slot(obj(6), 1): 0})],
+     'trigger': lambda pair, f: _css_alloc(False) or _rows_with_rets([
+         ('CreateSoundBuffer fails after the sound was entered in g_SoundList: the entry removed and m_pEntry 0 '
+          '(1.4b: kept, ~CSSource removes the freed entry again)', *_css()[:3], _css()[3],
+          lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x40) == 0 and (wint(ro, obj(0) + 0x40) or 0) != 0)])(
+         _DataPair(pair, SOUND_OK), f),
+     'fix_spec': 'trigger: a failed buffer creation clears m_pEntry after removing it'},
+]
+
+
+class _DataPair:
+    """A pair whose runs carry image data (globals) for a trigger (run_orig / run_new with pair.data set)."""
+    def __init__(self, pair, data):
+        self.p, self.d = pair, data
+
+    def run_orig(self, *a, **k):
+        self.p.data = self.d
+        try:
+            return self.p.run_orig(*a, **k)
+        finally:
+            self.p.data = ()
+
+    def run_new(self, *a, **k):
+        self.p.data = self.d
+        try:
+            return self.p.run_new(*a, **k)
+        finally:
+            self.p.data = ()
