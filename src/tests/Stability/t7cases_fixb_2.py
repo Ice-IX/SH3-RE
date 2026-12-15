@@ -315,6 +315,6 @@ acase2('CMenuProgressBar::SetText', 'sh3exe', 0x0044a270, '?SetText@CMenuProgres
              ('a NULL caption: an empty one, no copy from NULL', _pb_text(None),
               lambda r, o: returned(r) and alloc_size(r) == 0x19 and written(r, obj(3), 1) == b'\0')]),
        'trigger: a long caption gets a buffer of its size, a NULL one is empty',
-       partial='the two constructors (0x449fe0, 0x44a1a0: the same sizing; a NULL caption, the copy's m_border): '
-               'they store the class's vtable addresses, which differ between 1.4b and our image, so off = 1.4b '
+       partial='the two constructors (0x449fe0, 0x44a1a0: the same sizing; a NULL caption, the copy: m_border): '
+               'they store the class vtable addresses, which differ between 1.4b and our image, so off = 1.4b '
                'cannot compare them in the emulator; SetText carries the same size expression')
