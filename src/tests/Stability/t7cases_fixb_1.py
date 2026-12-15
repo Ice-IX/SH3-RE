@@ -3547,3 +3547,54 @@ acase('CGameInfo::Init', 'sh3exe', 0x004f0c60, '?Init@CGameInfo@@QAEXXZ', 'void'
                   'read and wrote m_flotillas[20], 10 entries)', lambda: _gi_init(20), lambda r, o: returned(r) and
                   wint(r, obj(0x30) + 0x236350) == 8 and wint(o, obj(0x30) + 0x236350) == 20)]), _gi_off),
       'trigger: the flotilla count from Flotilla.cfg is clamped to what the career page shows', module=MOD)
+
+
+# --------------------------------------------------------------------------- A3-G1-31: an officer dropped onto another officer's post
+CAMPMODE = (0x005f603c, '?g_CampaignMode@@3HA')
+
+
+GCREW_OURS = [0]
+
+
+def _bswap_on(pair, f):
+    ro, rn = run2(pair, f, _bswap(), switches=['FixCrewSwapCompartment'])
+    g = GCREW_OURS[0]
+    return [('FixCrewSwapCompartment on: officer 3 (category 2) swapped with post 5\'s (category 3): the man who moves '
+             'to post 3 is tagged with its category 2 (1.4b: %s, post 5\'s old record id 7: a wrong NrComp)'
+             % wint(ro, GCREW[0] + 3 * 0xe4 + 0x38),
+             returned(rn) and wint(rn, g + 3 * 0xe4 + 0x38) == 2 and wint(ro, GCREW[0] + 3 * 0xe4 + 0x38) == 7 and
+             wint(rn, g + 5 * 0xe4 + 0x38) == 3 == wint(ro, GCREW[0] + 5 * 0xe4 + 0x38))]
+
+
+def _bswap(dst=5, dst_id=7):
+    """CPageBarracks::Message(0xaaaa001d, officer icon 3, 0) on obj(0) (zeroed 0x2700 bytes: no compartment damage,
+    the pool list obj(1) of size 0; dragging +0x1d34; the officer icons / post frames obj(2), vtable obj(3)): the
+    focus obj(4) (vtable obj(5): IsKindOf slot 2 true); HitOfficer answers dst; g_crew zeroed but post 3's officer
+    (id 2) and post dst's (id dst_id, or -1: empty); campaign mode 0; g_pGame obj(6) (zeroed: no game page)."""
+    b = bytearray(0x2700)
+    b[0x13f4:0x13f8] = P(obj(1))
+    b[0x1d34] = 1
+    for i in range(13):
+        b[0x1358 + 4 * i:0x135c + 4 * i] = P(obj(2))
+        b[0x1d38 + 4 * i:0x1d3c + 4 * i] = P(obj(2))
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    crew[3 * 0xe4 + 0x38:3 * 0xe4 + 0x3c] = P(2)
+    crew[dst * 0xe4 + 0x38:dst * 0xe4 + 0x3c] = P(dst_id & M)
+    ov = {obj(0): bytes(b), obj(1): bytes(0x200), obj(2): P(obj(3)) + bytes(0x200), obj(4): P(obj(5)),
+          obj(6): bytes(0x1000)}
+    ov.update(fake_vtable(obj(3), 40))
+    ov.update(fake_vtable(obj(5), 8))
+    return regs(ecx=obj(0)), [0xaaaa001d, 0x26550004, 0] + [0] * 9, ov, \
+        {'?HitOfficer@CPageBarracks@@QAEH_N@Z': dst, slot(obj(5), 2): 1}, \
+        [MENUFOCUS + (P(obj(4)),), MENUINPUT + (bytes(0x300),), GCREW + (bytes(crew),), CAMPMODE + (P(0),),
+         G_PGAME + (P(obj(6)),)]
+
+
+acase('CPageBarracks::Message', 'sh3exe', 0x0042f3e0, '?Message@CPageBarracks@@UAEHHII@Z', 'int', 'A3-G1-31',
+      lambda pair: (GCREW_OURS.__setitem__(0, pair.new.by_name[GCREW[1]]), [_bswap(), _bswap(dst_id=-1)])[-1],
+      _bswap_on,
+      'trigger: a swapped officer carries his new post\'s category', module=MOD,
+      switches=['FixCrewSwapCompartment'],
+      follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")], pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20})
