@@ -1764,3 +1764,34 @@ CASES += [
      'partial': 'the message types other than 0x50 (ammo damage) are not run',
      'fix_spec': 'trigger: no zones / no body / no shooter'},
 ]
+
+
+# =========================================================================== SH3Collisions: SH3ColManager::Explode (COL-02)
+def _explode(geom=True, dist2=1e6):
+    """SH3ColManager::Explode(p obj(2), radius 5, ammo obj(1) (vtable obj(11): IsKindOf [2] 0, neither SimAmmo nor
+    AmmoDamageInfo), hit obj(3) (m_pHit +0x40 / m_pSource +0x44 NULL, m_pColObj +0x5C the target obj(5))): this obj(0);
+    g_ColisionableObjects: one node obj(4) (next +0x04 NULL, owner +0x0C obj(6)); obj(6)'s target +0x2C obj(7)
+    (geometry +0x28 obj(8) with radius +0x94 1, or NULL), m_fDist2 +0x1C8 dist2.  ApplyDamage: a stub."""
+    ov = fake_vtable(obj(11))
+    ov.update({obj(1): P(obj(11)), obj(2): fbytes(1, 2, 3), obj(3) + 0x40: P(0) + P(0), obj(3) + 0x5c: P(obj(5)),
+               obj(4) + 4: P(0), obj(4) + 0xc: P(obj(6)), obj(6) + 0x2c: P(obj(7)), obj(6) + 0x1c8: fbytes(dist2),
+               obj(7) + 0x28: P(obj(8) if geom else 0), obj(8) + 0x94: fbytes(1.0)})
+    data = [(0x100202d4, '?g_ColisionableObjects@@3PAUsAutoList@@A', P(obj(4)))]
+    return regs(ecx=obj(0)), args(obj(2), f32_(5.0), obj(1), obj(3)), ov, {slot(obj(11), 2): 0}, data
+
+
+def _explode_off(pair):
+    _map_range(pair, 0x100205d0, 0x100215d0, 0x60)     # (s_RayHit)
+    return [_explode(), _explode(dist2=0.5)]
+
+
+CASES += [
+    {'name': 'SH3ColManager::Explode', 'image': 'sh3collisions', 'ova': 0x1000d2a0,
+     'sym': '?Explode@SH3ColManager@@UAEXPAMMPAUsRuntimeInstance@@PAUSRayHit@@@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['COL-02'], 'entry': 'COL-02', 'pops': {obj(11) + 0x800 + 32: 4}, 'off': _explode_off,
+     'trigger': lambda pair, f: _explode_off(pair) and trig([
+         _it('a collisionable object without geometry in the area loop (a target hit): skipped (1.4b reads '
+             'NULL->geometry->radius)', _explode(False), lambda rn, ro: returned(rn) and faults(ro))])(pair, f),
+     'partial': 'the objects inside the radius (IntersectSphereWithBB, ApplyDamage per object) are not run',
+     'fix_spec': 'trigger: an object without geometry is skipped'},
+]
