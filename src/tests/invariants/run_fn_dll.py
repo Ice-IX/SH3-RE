@@ -312,7 +312,15 @@ def main(argv=None):
                 if c.get('pair_ops', True):
                     pair_operands(pair, pair.func(c['ova'], c['sym']))
                 apply_names(pair, c)
-                res = run_t7.run_case(pair, c)
+                own = {k: v for k, v in c.get('intrinsics', {}).items() if k not in emucheck.INTRINSICS}
+                emucheck.INTRINSICS.update(own)     # (a case's model callees: code run for real on both sides)
+                emucheck.SILENT.update(own)
+                try:
+                    res = run_t7.run_case(pair, c)
+                finally:
+                    for k in own:
+                        emucheck.INTRINSICS.pop(k, None)
+                        emucheck.SILENT.discard(k)
             for desc, good in (c['checks'](pair, None) if c.get('checks') else ()):
                 res.append(('check: %s' % desc, bool(good), ''))
         except (SystemExit, Exception) as e:    # a broken case fails, the others still run

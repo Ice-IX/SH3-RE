@@ -712,8 +712,37 @@ def class_vtable(pair, cls, at=VT):
         fn = struct.unpack('<I', pair.new.image_bytes[vt + 4 * i - pair.new.lo:vt + 4 * i + 4 - pair.new.lo])[0]
         if not pair.new.pe.is_code(fn):
             break
-        pair.opts['pops'][at + 0x800 + 16 * i] = pair.new.callee_pop(fn) or 0
+        pair.opts['pops'][at + 0x800 + 16 * i] = _pop_of(pair.new, fn)
     return ov
+
+
+_IMPORT_POPS = {}
+
+
+def _pop_of(side, fn):
+    """what the code at fn pops; an import thunk (jmp [IAT]): what the original DLL's export pops"""
+    code = side.image_bytes[fn - side.lo:fn - side.lo + 6]
+    if code[:2] == b'\xff\x25':
+        slot = struct.unpack('<I', code[2:6])[0]
+        name = side.pe.iat.get(slot, '')
+        if name not in _IMPORT_POPS:
+            import capstone
+            import check_dll
+            import dll_recipes
+            dll, _, sym = name.partition('!')
+            image = [k for k, r in dll_recipes.RECIPES.items() if r['dll'].lower() == dll.lower()]
+            pop = 0
+            if image:
+                pe = check_dll.PE(dll_recipes.RECIPES[image[0]]['original'])
+                if sym in pe.exports:
+                    va = pe.exports[sym][1]
+                    for ins in capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32).disasm(pe.read(va, 0x4000), va):
+                        if ins.mnemonic == 'ret':
+                            pop = int(ins.op_str, 0) if ins.op_str else 0
+                            break
+            _IMPORT_POPS[name] = pop
+        return _IMPORT_POPS[name]
+    return side.callee_pop(fn) or 0
 
 
 def vt_cases(cls, n=8, args='', seed=1, extra=None):
@@ -818,5 +847,83 @@ def vars_off(args='', n=8, bearing=(0.0, 45.0, -10.0, 0.0, 359.0, 0.0, 1.5, 0.0)
 CASES += [
     M('SH3Controllers!WatchMan::RotateToTarget', 'sh3controllers', 0x100124f0, '?RotateToTarget@WatchMan@@UAEXXZ',
       [(0x6c, 2)], off=vars_off()),
+]
+CASES += [
+    # (the rotation / translation masks +0x94 / +0x98 within 0..7: they index s_Modes)
+    D('SH3Controllers!FollowParent::Action', 'sh3controllers', 0x10009100, '?Action@FollowParent@@UAEXM@Z', n=12,
+      off=lambda: random_cases(12, 1, 'f', 'k:%d' % THIS, overlays=lambda c, r: {
+          THIS + 0x94: P(c % 8) + P((c * 3) % 8) + bytes([c > 1])})),
+]
+
+
+# Models of Kernel's vector helpers whose results land in the caller's locals (a stub would leave them
+# uninitialised, different stack garbage on the two sides): VectorInverseTransform(out, tr, v) copies v,
+# Normalize(out, v) copies v and returns 1.  (cdecl, both)
+VECTOR_MODELS = {
+    'imp:kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z':
+        bytes.fromhex('8b442404 8b4c240c 8b11 8910 8b5104 895004 8b5108 895008 c3'.replace(' ', '')),
+    'imp:kernel.dll!?Normalize@@YAMAAY02M0@Z':
+        bytes.fromhex('8b442404 8b4c2408 8b11 8910 8b5104 895004 8b5108 895008 d9e8 c3'.replace(' ', '')),
+}
+
+
+def lod_off(pair):
+    """Lod::BeforeRender: `this` a Lod and g_LodClass.m_pCamera (0x1001f570; ours +0x1c in g_LodClass) a LodCamera,
+    both with fake vtables of the right pops (the virtual calls between keep the object on the stack: a wrong pop
+    would move it)"""
+    out = []
+    cam_vt = obj(15)
+    for k in range(8):
+        r, a = emucheck.make_inputs(1, k, 'p,p,i:0:1', '')
+        r['ecx'] = THIS
+        ov = class_vtable(pair, 'Lod')
+        ov.update(class_vtable(pair, 'LodCamera', cam_vt))
+        ov[THIS] = P(VT)
+        ov[obj(14)] = P(cam_vt)
+        out.append((r, a, ov, {}, [(0x1001f570, pair.new.by_name['?g_LodClass@@3VLodClass@@A'] + 0x1c, P(obj(14)))]))
+    return out
+
+
+CASES += [
+    D('SH3Controllers!Lod::BeforeRender', 'sh3controllers', 0x1000ac90,
+      '?BeforeRender@Lod@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', off=lod_off, intrinsics=VECTOR_MODELS),
+]
+CASES += [
+    # (1.4b's one copy, 0x10003290, is RandomRange: our RandomBetween, Rain.cpp, is folded with it in both builds)
+    D('EnvSim!RandomBetween', 'envsim', 0x10003290, '?RandomBetween@@YAMMM@Z', args='f:-5:5,f:-5:5',
+      names=[('?RandomBetween@@YAMMM@Z', 0x10003290, '?RandomBetween@@YAMMM@Z')]),
+]
+
+
+def float_off():
+    """Float::Action: m_pWater +0x40 a water object at obj(1) (m_sea at +0xb4: x / z tile factors +0xc4 / +0xcc,
+    ScaleY +0xc8; its geometry +0x28 at obj(2), vertices +0x38 a 65 x 66 grid at obj(3)); the target at +0x2c an
+    object at obj(4) whose world.t (+0x90) lies within some tiles; m_bInit 0 / 1, the flags 0 / 1"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(500 + k)
+        r, a = emucheck.make_inputs(1, k, 'f', '')
+        r['ecx'] = THIS
+        w, g, o = obj(1), obj(2), obj(4)
+        ov = {THIS + 0x2c: P(o), THIS + 0x40: P(w) + F(rng.uniform(-2, 2)) + F(rng.choice((90.0, 80.0, 60.0))) +
+              bytes([k & 1]),
+              w + 0x28: P(g), w + 0xc4: F(rng.uniform(1, 30)) + F(rng.uniform(0.5, 2)) + F(rng.uniform(1, 30)),
+              g + 0x38: P(obj(3)),
+              obj(3): b''.join(F(rng.uniform(-3, 3)) for _ in range(65 * 66 * 3)),
+              o + 0x68: bytes([k >> 1 & 1]), o + 0x90: F(rng.uniform(-5000, 5000)) + F(rng.uniform(-5, 5)) +
+              F(rng.uniform(-5000, 5000)), o + 0x9c: bytes([k >> 2 & 1])}
+        out.append((r, a, ov))
+    return out
+
+
+CASES += [
+    # (1.4b inlines FloatGetHeight into Float::Action, ours calls it: run for real; floor, an msvcr71 import, is a
+    # stub on both sides)
+    D('EnvSim!Float::Action', 'envsim', 0x100037f0, '?Action@Float@@UAEXM@Z', off=float_off,
+      follow=[(None, '?FloatGetHeight@@YAMPAVCWaterObject@@MM@Z')]),
+]
+CASES += [
+    D('EnvSim!VisualDamage::OnHit', 'envsim', 0x10012a20, '?OnHit@VisualDamage@@QAE_NPAUSRayHit@@M@Z', args='p,f'),
 ]
 CASES += _simple()
