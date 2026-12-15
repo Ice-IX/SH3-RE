@@ -416,6 +416,11 @@ def differential_sources():
     for where, items in DIFF_TARGETS.items():
         for image, p in items:
             out.append((where, image, p))
+    # the emulator differentials of sh3.exe against the original 1.4b (src/tests/invariants/run_fn_*.py EMU_SPECS:
+    # dict values are tuples whose first element is our decorated name)
+    for path in sorted(glob.glob(os.path.join(TESTS, 'invariants', 'run_fn_*.py'))):
+        for p in _spec_prefixes(path, 'EMU_SPECS'):
+            out.append(('invariants/' + os.path.basename(path), 'sh3', p))
     return out
 
 
