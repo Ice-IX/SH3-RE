@@ -2735,3 +2735,51 @@ acase('MenuListBox::Action', 'sh3exe', 0x004d3130, '?Action@MenuListBox@@UAEXM@Z
              no_obj_writes(r, obj(0) + 0x110, obj(0) + 0x124))]),
       'trigger: Page Down on an empty list box changes nothing', module=MOD,
       pops={obj(2) + 0x800 + 16 * 3: 12})
+
+
+# --------------------------------------------------------------------------- UI-15: CDial::Load's SndList names and missing keys
+EVSINK = (0x00566198, '?g_MenuEventSink@@3PAUsVirtual@@A')
+
+
+SSCANF_W = bytes.fromhex('8B4424088B4C240C807801667511C7010000003F8B4C2410C7010000403FC3C70100000000C3')
+
+
+def _sscanf(on):
+    """sscanf writing 0.5 / 0.75 for "%f,%f" and 0 for "0x%X" (on), or the stub (reads nothing)."""
+    _set_crt('sscanf', SSCANF_W if on else None)
+
+
+def _dial(snd, nsnd=1, scan=True):
+    """CDial::Load(values obj(3), 2, ini obj(1)) on obj(0): the ini (vtable obj(2): GetInt slot 10 answers Type 5,
+    GetStringPtr 8 every key the string obj(5) = snd, YesNo 16 false, GetFloat 12 0); sscanf as _sscanf(scan); atoi answers nsnd; no menu event sink."""
+    _sscanf(scan)
+    ov = {obj(1): P(obj(2)), obj(5): snd.encode() + b'\0'}
+    ov.update(fake_vtable(obj(2), 24))
+    return regs(ecx=obj(0)), [obj(3), 2, obj(1)] + [0] * 9, ov, \
+        {slot(obj(2), 10): 5, slot(obj(2), 8): obj(5), slot(obj(2), 16): 0, 'imp:msvcr71.dll!atoi': nsnd}, \
+        [EVSINK + (P(0),)]
+
+
+def _dial_names(pair):
+    for va, n in ((0x004a1270, '?Init@CDial@@QAEXPADPAMHMMMMIM@Z'), (0x004a15f0, '?SetSounds@CDial@@QAEXHM@Z'),
+                  (0x004a1680, '?AddSound@CDial@@QAEXMH@Z'), (0x0050f2b0, '?GetCommandMask@SH3Commands@@SAHPBDD@Z')):
+        name_func(pair, va, n)
+    name_static(pair, 'CDial::Load ""', 0x0051da7c, (0x004a1790, None, pair.new.by_name['?Load@CDial@@QAEXPAMHPAVCIniFile@@@Z']))
+
+
+def _init_ranges(r):
+    return [c['args'][3:7] for c in calls_to(r, '?Init@CDial')]
+
+
+acase('CDial::Load', 'sh3exe', 0x004a1790, '?Load@CDial@@QAEXPAMHPAVCIniFile@@@Z', 'void', 'UI-15',
+      lambda pair: (_dial_names(pair), [_dial('1,click,5'), _dial('2,a,1,bb,2', 2), _dial('', 0)])[-1],
+      then(trig([('a SndList sound name of 400 characters: the name buffer (128) keeps 127 of them (1.4b wrote past '
+             'snd[128] over its stack frame)', lambda: _dial('1,' + 'Q' * 400 + ',5'),
+             lambda r, o: returned(r) and o['outcome'] != 'return'),
+                 ('no DialVal / RealVal / Dial / CrtVal / NewVal (sscanf reads nothing): ranges 0..1, no item looked up',
+             lambda: _dial('', 0, False), lambda r, o: returned(r) and
+             _init_ranges(r) == [[0, f32_(1.0), 0, f32_(1.0)]] and _init_ranges(o) != _init_ranges(r))]),
+      lambda: _sscanf(False)),
+      'trigger: the sound name keeps to its buffer; missing values have defaults', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 10: 12, obj(2) + 0x800 + 16 * 8: 12, obj(2) + 0x800 + 16 * 16: 12,
+            obj(2) + 0x800 + 16 * 12: 12})
