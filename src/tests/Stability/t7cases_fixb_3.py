@@ -924,3 +924,29 @@ acase('CWaypointList::Load (MIS-12)', 'simdata', 0x10004360, '?Load@CWaypointLis
              % (v, v), _wpl(v), (lambda r, o: returned(r) and wint(r, obj(0) + 0x14) == 0)) for v in (-1, -5)]),
       'Enabled=1: a negative NextWP loads as waypoint 0', module=MOD,
       pops={obj(2) + 0x800 + 16 * 10: 12, obj(2) + 0x800 + 16 * 3: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTDC::UpdateMode (A2-EXE-15, GA-15)
+def _tdcm(sw=True, tdc=True, lock=True, auto=0, manual=0, locked=1):
+    """this obj(0) (vtable obj(1): FindByID slot 21 = obj(5)); m_lockLight[3] +0x138 = obj(6..8), m_lock +0x15c =
+    obj(9), m_modeItem[2] +0x164 = obj(10), obj(11), m_mode +0x16c = 0, m_auto +0x170; g_pSubWeapon obj(2) ->
+    m_pTDC +0 = obj(3) (manual speed +0x34, locked +0xa4)"""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x138: P(obj(6)) + P(obj(7)) + P(obj(8)), obj(0) + 0x15c: P(obj(9) if lock else 0),
+          obj(0) + 0x164: P(obj(10)) + P(obj(11)) + P(0) + P(auto), obj(2): P(obj(3) if tdc else 0),
+          obj(3) + 0x34: bytes([manual]), obj(3) + 0xa4: bytes([locked])}
+    for k in range(5, 12):
+        ov[obj(k) + 0x8c] = P(7) * 30
+    ov.update(fake_vtable(obj(1), 24))
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {slot(obj(1), 21): obj(5)}, [SUBWEAPON + (P(obj(2) if sw else 0),)]
+
+
+acase('CPageTDC::UpdateMode (A2-EXE-15, GA-15)', 'sh3exe', 0x00480140, '?UpdateMode@CPageTDC@@QAEXM@Z', 'void',
+      ('A2-EXE-15', 'GA-15'), lambda: [_tdcm(), _tdcm(auto=1), _tdcm(manual=1), _tdcm(locked=0)],
+      trig([('no weapons controller (g_pSubWeapon NULL; 1.4b reads its TDC through NULL): nothing changed',
+             _tdcm(False), lambda r, o: returned(r) and no_obj_writes(r, obj(0), obj(12))),
+            ('a weapons controller without a TDC: nothing changed', _tdcm(True, False),
+             lambda r, o: returned(r) and no_obj_writes(r, obj(0), obj(12))),
+            ('a layout without the lock check box (m_lock NULL): the lamps still follow the lock', _tdcm(lock=False),
+             lambda r, o: returned(r) and wint(r, obj(6) + 0x100) == 0 and wint(r, obj(8) + 0x100) == 0)]),
+      'Enabled=1: the TDC page does not read a missing TDC or lock box', module=MOD,
+      pops={obj(1) + 0x800 + 16 * 21: 12})
