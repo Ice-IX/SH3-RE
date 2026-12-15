@@ -169,6 +169,42 @@ def install_kernel_inlines():
 
 install_kernel_inlines()
 
+def _relayout(pair, layout):
+    """layout = (base, size, [(original offset, our offset, n)]): the object at base has another member layout in
+    our build (members inserted by a stage-2 fix).  The case's overlay at base is the original's object; our side
+    gets those bytes at our offsets (the rest of our object zero), and the addresses our side touches there are
+    mapped back to the original's offsets (writes, reads, call arguments, ecx), so the two compare as one object; calls on a member of ours only (ecx there) are dropped."""
+    base, size, ranges = layout
+    run = type(pair).run_new.__get__(pair)
+
+    def to_orig(v):
+        if isinstance(v, int):
+            for o, n, k in ranges:
+                if base + n <= v < base + n + k:
+                    return base + o + v - (base + n)
+        return v
+
+    def run_new(f, regs, args, overlays=None, *a, **kw):
+        ov = dict(overlays or {})
+        blob = ov.pop(base, b'')
+        mine = bytearray(size)
+        for o, n, k in ranges:
+            mine[n:n + k] = blob[o:o + k].ljust(k, b'\0')
+        ov[base] = bytes(mine)
+        r = run(f, regs, args, ov, *a, **kw)
+        r['writes'] = {to_orig(x): y for x, y in r['writes'].items()}
+        r['reads'] = {(to_orig(x[0]),) + tuple(x[1:]): y for x, y in r['reads'].items()}
+        # (the calls on a member of ours only, its constructor / destructor: not compared)
+        r['calls'] = [rec for rec in r.get('calls', ()) if not (isinstance(rec.get('ecx'), int) and
+                      base <= rec['ecx'] < base + size and not any(n <= rec['ecx'] - base < n + k for o, n, k in ranges))]
+        for rec in r['calls']:
+            rec['args'] = [to_orig(x) for x in rec['args']]
+            if 'ecx' in rec:
+                rec['ecx'] = to_orig(rec['ecx'])
+        return r
+    pair.run_new = run_new
+
+
 _own_writes = run_t7.own_writes
 
 
@@ -187,7 +223,11 @@ def apply_names(pair, c):
     if not c.get('names'):
         return
     for n, ova, nv in c['names']:
-        nva = pair.mem_operands(nv[0])[nv[1]] if isinstance(nv, tuple) else pair.new.by_name[nv] if isinstance(nv, str)             else nv
+        if isinstance(nv, tuple) and len(nv) == 3:     # (our function, k, 'abs'): its k-th image address operand
+            f = pair.new.by_name[nv[0]]
+            nva = _abs_operands(pair.new, f, f + 0x200)[nv[1]]
+        else:
+            nva = pair.mem_operands(nv[0])[nv[1]] if isinstance(nv, tuple) else pair.new.by_name[nv] if isinstance(nv, str) else nv
         if pair.orig.pe.is_code(ova):       # a function: this name only (the reports' name is wrong)
             pair.orig.pe.names[ova] = set()
         for s, va in ((pair.orig, ova), (pair.new, nva)):
@@ -312,6 +352,8 @@ def main(argv=None):
                 if c.get('pair_ops', True):
                     pair_operands(pair, pair.func(c['ova'], c['sym']))
                 apply_names(pair, c)
+                if c.get('layout'):
+                    _relayout(pair, c['layout'])
                 own = {k: v for k, v in c.get('intrinsics', {}).items() if k not in emucheck.INTRINSICS}
                 emucheck.INTRINSICS.update(own)     # (a case's model callees: code run for real on both sides)
                 emucheck.SILENT.update(own)
@@ -321,6 +363,7 @@ def main(argv=None):
                     for k in own:
                         emucheck.INTRINSICS.pop(k, None)
                         emucheck.SILENT.discard(k)
+                    pair.__dict__.pop('run_new', None)
             for desc, good in (c['checks'](pair, None) if c.get('checks') else ()):
                 res.append(('check: %s' % desc, bool(good), ''))
         except (SystemExit, Exception) as e:    # a broken case fails, the others still run

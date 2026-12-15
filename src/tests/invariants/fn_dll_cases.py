@@ -926,4 +926,130 @@ CASES += [
 CASES += [
     D('EnvSim!VisualDamage::OnHit', 'envsim', 0x10012a20, '?OnHit@VisualDamage@@QAE_NPAUSRayHit@@M@Z', args='p,f'),
 ]
+CASES += [
+    # (InitStarBrightness runs for real: our ctor's call; 1.4b inlines it)
+    D('EnvSim!SEnvMgr::SEnvMgr', 'envsim', 0x100084a0, '??0SEnvMgr@@QAE@PAUsCamera@@PAUsRuntimeInstance@@@Z', n=4,
+      follow=[(0x10006de0, '?InitStarBrightness@@YAXXZ')]),
+]
+GES = '?GetEventSetup@CEventCamera@@QAE_NPAHPAUsObject@@1PAPAU2@2PAUTransform3D@@3@Z'
+CASES += [
+    # (the static identity Transform3D, 0x10006144, and its guard, 0x10006178: unnamed in both builds)
+    D('EventCamera!CEventCamera::GetEventSetup', 'eventcamera', 0x100018a0, GES, n=10,
+      off=lambda: random_cases(10, 1, 'k:%d' % obj(5), '', overlays=lambda c, r: {obj(5): P((1, 5, 10, 2, 0)[c % 5])}),
+      names=[('GetEventSetup_identity', 0x10006144, (GES, 2, 'abs')), ('GetEventSetup_guard', 0x10006178, (GES, 0, 'abs'))]),
+]
+
+
+# The EvLaunch* controllers: UI-38 inserts m_CamRef (an sAutoPointer, 0x2c bytes) after m_pEventCamera (+0x48), so
+# the members after it lie 0x2c further on in our build (layout, run_fn_dll._relayout).
+TORPEDO_LAYOUT = (THIS, 0xb0, [(0, 0, 0x4c), (0x4c, 0x78, 4), (0x50, 0x7c, 0x2c), (0x7c, 0xa8, 8)])
+
+
+def _autoptr(to):
+    """an sAutoPointer (0x2c bytes) whose Get() (Kernel: [[this + 0x28]]) gives `to`: +0x28 points at obj(9) + 4k"""
+    return bytes(0x28) + P(to)
+
+
+def evlaunch_off(blob_of, n=8, args=''):
+    """generated inputs, `this` THIS whose (original-layout) object bytes and other overlays blob_of(k, rng) gives
+    (a pair); the event camera obj(2) has a fake vtable of CEventCamera's pops"""
+    import random
+
+    def off(pair):
+        out = []
+        for k in range(n):
+            rng = random.Random(900 + k)
+            r, a = emucheck.make_inputs(1, k, args, '')
+            r['ecx'] = THIS
+            ov = class_vtable(pair, 'CEventCamera', obj(13))
+            ov[obj(2)] = P(obj(13))
+            ov[THIS], more = blob_of(k, rng)
+            ov.update(more)
+            out.append((r, a, ov, {FINDBYID: obj(2)}))      # (the first Action's search finds the event camera)
+        return out
+    return off
+
+
+FINDBYID = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+
+def _torpedo(k, rng):
+    """target +0x2c obj(1) (world.t +0x90), m_pEventCamera +0x48 (obj(2), or 0 in case 0), m_Target +0x50 -> a
+    target object obj(3) (or none in case 1) 0..40 units away, m_fCruiseTime +0x7c, m_bTargetSent +0x80"""
+    t0 = [rng.uniform(-100, 100) for _ in range(3)]
+    t1 = [x + rng.uniform(-25, 25) for x in t0]
+    b = bytearray(rng.getrandbits(8) for _ in range(0x84))
+    b[0x2c:0x30] = P(obj(1))
+    b[0x48:0x4c] = P(obj(2) if k else 0)
+    slot = obj(9) + 4 * k
+    b[0x50:0x7c] = _autoptr(slot)
+    return bytes(b), {slot: P(obj(3) if k != 1 else 0), obj(1) + 0x90: b''.join(F(x) for x in t0),
+                      obj(3) + 0x90: b''.join(F(x) for x in t1)}
+
+
+CASES += [
+    D('EventCamera!EvLaunchTorpedo::~EvLaunchTorpedo', 'eventcamera', 0x10002c90, '??1EvLaunchTorpedo@@UAE@XZ',
+      off=evlaunch_off(_torpedo), layout=TORPEDO_LAYOUT,
+      names=[('??_7EvLaunchTorpedo@@6B@', 0x100047c0, '??_7EvLaunchTorpedo@@6B@')]),
+]
+
+
+def _evl_layout(size):
+    """our EvLaunch* layout: the original's members from +0x4c on lie 0x2c further (after our m_CamRef)"""
+    return (THIS, size + 0x2c, [(0, 0, 0x4c), (0x4c, 0x78, size - 0x4c)])
+
+
+def _evl_blob(size, members):
+    """an EvLaunch* object (original layout, `size` bytes): random bytes; target +0x2c obj(1) (world.t +0x90 within
+    40 units of obj(3)'s), m_pOwner +0x40 obj(4), m_bFlag +0x44 (0 in every 4th case), m_pEventCamera +0x48 obj(2)
+    (0 in case 1; its m_nEvent +0x210 14 in odd cases), then members(k, rng, bytearray)"""
+    def blob(k, rng):
+        b = bytearray(rng.getrandbits(8) for _ in range(size))
+        b[0x2c:0x30] = P(obj(1))
+        b[0x40:0x48] = P(obj(4)) + bytes([k % 4 != 0]) + bytes(3)
+        b[0x48:0x4c] = P(obj(2) if k != 1 else 0)
+        t0 = [rng.uniform(-100, 100) for _ in range(3)]
+        more = {obj(1) + 0x90: b''.join(F(x) for x in t0),
+                obj(3) + 0x90: b''.join(F(x + rng.uniform(-20, 20)) for x in t0),
+                obj(2) + 0x210: P(14 if k & 1 else rng.randrange(20))}
+        more.update(members(k, rng, b) or {})
+        return bytes(b), more
+    return blob
+
+
+def _torpedo_m(k, rng, b):
+    slot = obj(9) + 4 * k
+    b[0x50:0x7c] = _autoptr(slot)
+    b[0x7c:0x84] = F(rng.choice((0.0, 0.5, 3.0))) + P(k >> 2 & 1)
+    return {slot: P(obj(3) if k != 2 else 0)}
+
+
+def _charge_m(k, rng, b):
+    b[0x4c:0x54] = P(obj(5) if k != 3 else 0) + P(k >> 2 & 1)
+    return {obj(5) + 0x2c: P(obj(3))}
+
+
+def _plane_m(k, rng, b):
+    b[0x4c:0x58] = P(obj(5) if k != 3 else 0) + P(k % 3) + F(rng.choice((0.0, 0.01, 2.0)))
+    return {obj(5) + 0x3c: bytes([k >> 1 & 1])}
+
+
+def _bomb_m(k, rng, b):
+    b[0x4c:0x58] = P(obj(5)) + P(obj(6) if k != 3 else 0) + P(k >> 2 & 1)
+    return {}
+
+
+CASES += [
+    D('EventCamera!EvLaunchTorpedo::Action', 'eventcamera', 0x10002dc0, '?Action@EvLaunchTorpedo@@UAEXM@Z',
+      off=evlaunch_off(_evl_blob(0x84, _torpedo_m), args='f'), layout=_evl_layout(0x84)),
+    D('EventCamera!EvLaunchDepthCharge::Action', 'eventcamera', 0x10002f70, '?Action@EvLaunchDepthCharge@@UAEXM@Z',
+      off=evlaunch_off(_evl_blob(0x54, _charge_m), args='f'), layout=_evl_layout(0x54)),
+    D('EventCamera!EvLaunchPlane::Action', 'eventcamera', 0x100030a0, '?Action@EvLaunchPlane@@UAEXM@Z',
+      off=evlaunch_off(_evl_blob(0x58, _plane_m), args='f'), layout=_evl_layout(0x58)),
+    # (the static cosMax, 0x100061b4, and its guard, 0x100061b8: unnamed in both builds)
+    D('EventCamera!EvLaunchBomb::Action', 'eventcamera', 0x100031e0, '?Action@EvLaunchBomb@@UAEXM@Z',
+      off=evlaunch_off(_evl_blob(0x58, _bomb_m), args='f'), layout=_evl_layout(0x58),
+      names=[('EvLaunchBomb_cosMax', 0x100061b4, ('?Action@EvLaunchBomb@@UAEXM@Z', 4, 'abs')),
+             ('EvLaunchBomb_guard', 0x100061b8, ('?Action@EvLaunchBomb@@UAEXM@Z', 0, 'abs'))]),
+]
 CASES += _simple()
