@@ -1838,3 +1838,43 @@ acase('CPageMuseum::ShowUnit (SH3B-17)', 'sh3exe', 0x00467b40, '?ShowUnit@CPageM
              lambda r, o: returned(r) and not calls_to(r, 'AddUnit') and not calls_to(r, '??0CUnit'))]),
       'Enabled=1: a missing platform or template unit shows nothing', module=MOD,
       own_reads=[(obj(2) + 0x18, obj(2) + 0x1c)])     # (SH3B-16's roster size test, ours only)
+
+
+# --------------------------------------------------------------------------- sh3.exe: MenuSlider::Action (UI-16)
+MSA_NAMES = ((0x004ca350, '?AcceptsInput@CMenuInput@@QAE_NPAVMenuItem@@@Z'),
+             (0x004ca400, '?SetModal@CMenuInput@@QAEXPAVMenuItem@@@Z'),
+             (0x004ca420, '?RestoreModal@CMenuInput@@QAEXXZ'), (0x004ca440, '?ClearPressed@CMenuInput@@QAEXH@Z'),
+             (0x004ca290, '?IsMouseOver@CMenuInput@@QAE_NPAVMenuItem@@@Z'))
+
+
+def _msa(keys, vertical=1):
+    """a focused slider this obj(0) (vtable obj(1); m_state +0x8c = 1, m_focusable +0xd8, m_value +0x100 = 5, m_max
+    +0x104 = 10, m_vertical +0x108, m_barMats +0x118 -> obj(3) (none), m_parent +0x54 -> obj(2) (vtable obj(4)),
+    ID +0xc = 0x77); g_MenuInput.m_pressed[] (+0) with keys down; AcceptsInput answers 0 (no mouse input)"""
+    pressed = bytearray(0x40)
+    for k in keys:
+        pressed[k] = 1
+    ov = {obj(0): P(obj(1)) + bytes(8) + P(0x77), obj(0) + 0x54: P(obj(2)), obj(0) + 0x8c: P(1),
+          obj(0) + 0xd8: P(1), obj(0) + 0x100: P(5) + P(10) + bytes([vertical]), obj(0) + 0x118: P(obj(3)),
+          obj(3): bytes(0x20), obj(2): P(obj(4))}
+    for v in (1, 4):
+        ov.update(fake_vtable(obj(v), 20))
+    return (regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {MSA_NAMES[0][1]: 0},
+            [(0x00565554, '?g_MenuFocus_p3@@3PAVMenuItem@@A', P(obj(0))),
+             (0x00565560, '?g_MenuInput@@3VCMenuInput@@A', bytes(pressed))])
+
+
+def _msa_cleared(r):
+    return [c['args'][0] for c in r['calls'] if MSA_NAMES[3][1] in c['callee']]
+
+
+_msa_wrap, _MSA_OWN = own_global_reads(['?g_MenuFocus_p3@@3PAVMenuItem@@A'], [(0x00565554, 0x00565558)])
+acase('MenuSlider::Action (UI-16)', 'sh3exe', 0x004d10f0, '?Action@MenuSlider@@UAEXM@Z', 'void', 'UI-16',
+      _msa_wrap(lambda pair: ([name_func(pair, a, n) for a, n in MSA_NAMES],
+                              [_msa([]), _msa([0x26]), _msa([0x25], 0), _msa([0x27], 0)])[1]),
+      trig([('Down pressed on a focused vertical slider: the value goes down and the Down key is cleared (1.4b clears '
+             'Up and leaves Down set: the next frame steps again)', lambda: _msa([0x28]),
+             lambda r, o: returned(r) and _msa_cleared(r) == [0x28] and _msa_cleared(o) == [0x26]
+             and wint(r, obj(0) + 0x100) == 4)]),
+      'Enabled=1: a vertical slider clears the Down key it handled', module=MOD,
+      pops={obj(1) + 0x800 + 16 * 15: 8, obj(4) + 0x800 + 16 * 3: 12}, own_reads=_MSA_OWN)
