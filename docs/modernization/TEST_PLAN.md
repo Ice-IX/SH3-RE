@@ -1,6 +1,7 @@
 # Test plan: from function equivalence to game equivalence
 
-Status: proposal, 2026-12-15, for the user's review. Nothing here is built yet except T6.
+Status: 2026-12-15. Revised after the user's review: no scripted in-game runner (T1 is manual debugging with the
+existing switches). Built: T6. To build: T2-T5.
 
 ## 1. Why
 
@@ -23,93 +24,40 @@ Also: every in-game check depends on hand play (not repeatable, covers only what
 
 | | Item | Catches | Who runs it | Size |
 |---|---|---|---|---|
-| T1 | Scripted in-game scenarios with screenshots | path and output bugs (the M freeze class) | the user, one launch per build and script | large |
+| T1 | Manual debugging with the existing [Debug] switches and DLL bisection (no new runner) | diagnoses path and output bugs once seen in play | the user, when a bug shows | none new; one small tool |
 | T2 | Record-and-replay inputs for the differentials | drift at real values | the user plays once; then automatic | medium |
 | T3 | Invariants with teeth checks in every differential | whole classes, not drift | automatic (run_all) | small, ongoing |
 | T4 | Differential coverage report | where nothing looks | automatic | small |
 | T5 | Save round trip; x64 layout checks | the snapshot save system, 3c | automatic + one user run | medium |
 | T6 | test_cp_tycho fixed | "1 failed" means something again | done (786df220) | done |
 
-## 3. T1: scripted scenarios
+## 3. T1: manual debugging (decided 2026-12-15)
 
-### 3.1 What the user does
+**Decision (the user):** no debug option that runs scripts from saves or single missions, and no reference saves
+or stored reference images to keep. Path and output bugs (views, pages, what reaches the screen) are found in play
+and diagnosed with the switches the game already has. The trade-off, accepted: those switches explain a bug once it
+is seen; they do not find one. The automatic items (T2-T5) cover what can be tested without the game.
 
-Put a scenario save (a few fixed saves, see 3.6) and the scripts in the game folder, set
-`[Debug] Scenario=scenarios\view_tour.txt` in communitypatches.ini, load the named save, and wait: the game runs the
-script on the fixed clock and pauses at the end (or quits, `ScenarioQuit=1`). Then once more with the other build.
-The output folder goes to Downloads as one zip per build.
+The toolkit (all `[Debug]` in communitypatches.ini, off by default):
 
-### 3.2 How it runs
+| Switch | Shows | Compare with |
+|---|---|---|
+| `CommandLog=N` | commands posted and executed, the menu and camera handlers, pages opened, game messages; for 90 frames after a view or radio command: the pages shown, the camera, the scene camera's parameters, faces and objects drawn | a text diff of two builds' logs |
+| `StateDump=1` | the world after StateDumpSeconds on the fixed clock | re/tools/statedump_compare.py |
+| `RandomLog=N` | every draw of the random generator and its caller | re/tools/randlog_compare.py |
+| `MessageLog=1` | every network message, SimData's IDs | re/tools/msglog_compare.py |
+| `FtolLog=1` | out-of-range float-to-integer conversions | vs/ftollog_report.py |
 
-Built on StateDump's run machinery (Stability/StateDump.cpp): when the world is loaded (CPageGame::ResetAlpha,
-StateDumpLoadEnd) the run starts; the frame clock is fixed at 0.01 s, keyboard and mouse are ignored, the random
-generators are re-seeded (Kernel's Random32 and the CRT's rand), so both builds see the same frames. The script is
-read once at start; a step runs at the start of a frame (DoFrame, where StateDumpFrame is called). Commands go
-through `SH3Commands::PostCommand`, the same path a key takes, so the menu and camera handlers run as in play.
+The procedure that found the periscope M freeze (66a611bd), for the next bug of its kind:
 
-### 3.3 Script format (plain text, one step per line, `;` comments)
-
-```
-save    patrol_bay_biscay          ; informational: the save the run expects (checked against the loaded name)
-wait    2.0                        ; game seconds on the fixed clock (200 frames)
-cmd     Interior_fore_camera       ; a command by its Commands_en.cfg name ([CmdN] Name); optional p1 p2 p3
-wait    1.0
-shot    f2                         ; screenshot after the next Present: <NNN>_f2.bmp
-cmd     Toggle_radio_messages
-wait    1.0
-shot    f2_radio
-expect  changed f2                 ; this shot must differ from shot f2 (a view change happened)
-cmd     Periscope_camera
-wait    1.5
-shot    periscope
-cmd     Toggle_radio_messages
-wait    1.0
-shot    periscope_radio
-expect  changed periscope          ; the M freeze fails here in the build that had it
-dump    after_radio                ; statedump_<label>.txt (StateDump's world dump)
-mark    some text                  ; a line in CommandLog.log and scenario.log
-end
-```
-
-`expect changed A` / `expect same A` are checked in the game (a cheap image hash) and again by the compare tool;
-the in-game result is written to scenario.log so one build alone already reports a freeze.
-
-### 3.4 Output (folder `scenario_<script>_<build>` in the game folder)
-
-- `scenario.log`: every step with its frame number, the expect results, the build (VC7.1 / VS2022, commit);
-- `NNN_<label>.bmp`: the screenshots (SaveScreenshot, Main.cpp; GetScreenPixels after the frame's Present);
-- `CommandLog.log` (CommandLog on for the run), `statedump_<label>.txt`, `RandomLog.log` (optional).
-
-### 3.5 Comparing (re/tools/scenario_compare.py A B, run by Claude)
-
-- **Logs:** scenario.log and CommandLog.log step by step (frame numbers equal, the same commands, pages and
-  cameras), statedumps with statedump_compare.py.
-- **Images:** per shot, the share of pixels differing by more than a threshold and the mean difference; a shot
-  over the budget (first guess 0.5 % of pixels beyond 8 levels; set from the first runs) is a finding, shown side by
-  side with a difference image in a report page. A shot equal to the previous one where the script changed the
-  view is flagged whatever the other build shows.
-- **Reference:** the VC7.1 build (x87, closest to 1.4b) for VS2022 x86 now; VS2022 x86 for the x64 build in 3c.
-  Both runs on the same machine and driver; real-time effects (music, the timer-driven parts) are masked as in V3.
-
-### 3.6 First scripts
-
-1. `view_tour`: every station and page reachable by a command (Commands_en.cfg): the interior cameras, periscopes,
-   UZO, bridge, deck and flak guns, maps (navigation, attack), radio, crew, captain's log, recognition manual,
-   torpedo and engine rooms, the external and free cameras; M, the map and the crew page from each view; zoom in
-   and out where it applies. About 10 game minutes.
-2. `dive_surface`: periscope depth, crash dive, surface, with shots and dumps at each stage.
-3. `attack`: a save with a target in view; TDC solution, fire, follow the torpedo, the hit (needs a save made for it).
-4. `time_compression`: the compression steps up and down, a dump at each.
-5. `save_load` (with T5): save from the script, load it, compare the dumps.
-
-The saves: one surfaced at sea in daylight with a ship in view, one at night, one submerged. The user makes them
-once (any mod set; GWX first) and they stay fixed.
-
-### 3.7 To decide (the user)
-
-- VC7.1 as the image reference while it still builds; afterwards the last accepted VS2022 run.
-- Where scripts live: `dist\scenarios\` (shipped, so a player can run them for a bug report) or `src\tests\game\`.
-- The run length the user is willing to wait per build (the tour: a few real minutes).
+1. Reproduce in both builds (VS2022 and VC7.1 while it builds); note the smallest key sequence.
+2. CommandLog in both, the same sequence; diff. Equal commands and pages but a different result on screen means
+   the difference is below the menus (camera, Kernel, a DLL).
+3. Bisect the images: the VS2022 sh3.exe with the other build's DLLs, then one DLL at a time back. Before each
+   swap, check that every import resolves (the mixed set must load); this check becomes a small tool,
+   `re/tools/dll_mix_check.py A_DIR B_DIR NAMES...` (the one-off script used on 2026-12-15).
+4. In the guilty image, a temporary trace behind CommandLog's window (as the Kernel render-state trace was), never
+   committed; then the fix, and a test in T2-T3 that would have caught it.
 
 ## 4. T2: record and replay
 
@@ -132,7 +80,6 @@ variant must fail it), as run_cam_tests.py does for the camera:
 - transforms: Inverse(T) * T = identity within a bound;
 - the simulation (in the statedump compare): no NaN or infinity in any unit field; tank levels in [0, 1]; depth,
   speed and heading within the unit's limits; the time of day in [0, 24);
-- the menus (from T1's logs): every page opened by a command is the page the command names; one camera active.
 
 ## 6. T4: coverage report
 
