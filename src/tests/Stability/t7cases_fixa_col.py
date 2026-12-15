@@ -1073,3 +1073,94 @@ CASES += [
      'trigger': _genspeed_trig,
      'fix_spec': 'trigger: the first run keeps Max (range in m_fRange); later runs use the record of the generator itself'},
 ]
+
+
+# =========================================================================== SH3Controllers: FollowParent::Action (COL-88)
+# With the fixes on the first run leaves the Default property in degrees and writes the radians to the new m_fRad (by
+# design: a clone converts once), so there is no Enabled=1 equality check; dec_manual_col.tsv names the case.
+DEG = (30.0, 45.0, 60.0)
+RAD = tuple(d * 0.017453292 for d in DEG)
+
+
+def _follow(init, rot=DEG, rad=(0.0, 0.0, 0.0), parent=True, rotmask=6):
+    """FollowParent::Action(0.1): target +0x2C sObject obj(1) (parent +0x2C obj(2), local flag +0x68 0, world +0x6C);
+    the parent's world flag (+0x9C) 1; this: m_bTranslation +0x40 (1, 1, 1), m_bRotation +0x43 (0, 1, 1),
+    m_fDefault +0x48 (1, 2, 3, rot), m_nRotMask +0x94, m_nTransMask +0x98 7, m_bInit +0x9C, m_fRad +0xA0 (ours only)."""
+    this, o = obj(0), obj(1)
+    ov = {this + 0x2c: P(o), this + 0x40: bytes([1, 1, 1, 0, 1, 1, 0, 0]) + fbytes(1.0, 2.0, 3.0, *rot),
+          this + 0x94: P(rotmask) + P(7) + bytes([init, 0, 0, 0]) + fbytes(*rad),
+          o + 0x2c: P(obj(2) if parent else 0), o + 0x68: bytes([0]), obj(2) + 0x9c: bytes([1])}
+    return regs(ecx=this), args(f32_(0.1)), ov
+
+
+SETROT = 'SetRotation@Transform3D'
+
+
+def _follow_trig(pair, f):
+    out = []
+    rg, a, ov = _follow(0)
+    ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+    out.append(('the first run: Default keeps its degrees, m_fRad = the radians, m_Default\'s rotation from them as '
+                '1.4b (1.4b writes the radians over Default) (1.4b: %s)' % ro['outcome'],
+                returned(rn) and not wrote_any(rn, obj(0) + 0x54, obj(0) + 0x60) and
+                all(abs(wfloat(rn, obj(0) + 0xa0 + 4 * i) - RAD[i]) < 1e-6 for i in range(3)) and
+                bool(call_args(rn, SETROT)) and call_args(rn, SETROT)[:1] == call_args(ro, SETROT)[:1] and
+                wrote_any(ro, obj(0) + 0x54, obj(0) + 0x60)))
+    rg, a, ov_o = _follow(1, rot=RAD)               # 1.4b later: Default holds the radians
+    _, _, ov_n = _follow(1, rot=DEG, rad=RAD)       # ours later: Default in degrees, m_fRad the radians
+    ro, rn = pair.run_orig(f, rg, a, ov_o), pair.run_new(f, rg, a, ov_n, (), True)
+    out.append(('a later run (X rotation fixed: m_nRotMask 6): the X angle from m_fRad, as 1.4b\'s from Default '
+                '(1.4b: %s)' % ro['outcome'],
+                returned(rn) and bool(call_args(rn, SETROT)) and call_args(rn, SETROT)[0][0] == call_args(ro, SETROT)[0][0]))
+    rg, a, ov = _follow(1, rad=RAD, parent=False)
+    ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+    out.append(('a later run without a parent: nothing done (1.4b reads NULL->world) (1.4b: %s)' % ro['outcome'],
+                returned(rn) and not rn['calls']))
+    return out
+
+
+CASES += [
+    {'name': 'FollowParent::Action', 'image': 'sh3controllers', 'ova': 0x10009100, 'sym': '?Action@FollowParent@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': [], 'entry': 'COL-88',
+     'off': lambda: [_follow(0), _follow(1, rot=RAD), _follow(1, rot=RAD, rotmask=0), _follow(0, parent=False)],
+     'trigger': _follow_trig,
+     'partial': 'UnitMark and ParticleGenerator::CreateParticles (the other COL-88 sites) are not run',
+     'fix_spec': 'trigger: the first run keeps Default in degrees (radians in m_fRad); later runs use m_fRad'},
+]
+
+
+# =========================================================================== SH3Controllers: CUnitMark::Action (COL-88)
+def _unitmark(flag):
+    """CUnitMark::Action(0.1): m_pOwner +0x40 0, m_bFlag +0x44, m_TgaFile +0x48, m_fXDim +0x14C 20, m_fYDim +0x150 40,
+    m_fDepth +0x154 100, m_fWaterY +0x158; ours only: m_fDepthW / m_fXDimW / m_fYDimW +0x164; the texture load (a
+    stub) answers NULL (no material)."""
+    this = obj(0)
+    ov = {this + 0x40: P(0) + bytes([flag, 0, 0, 0]) + b'mark.tga\0', this + 0x14c: fbytes(20.0, 40.0, 100.0, 0.0)}
+    return regs(ecx=this), args(f32_(0.1)), ov, {'imp:filemanager.dll!?LoadTgaTexture@@YAPAUsTexture@@PADII0@Z': 0}
+
+
+def _unitmark_trig(pair, f):
+    import emucheck
+    rg, a, ov, rets = _unitmark(0)
+    emucheck.RET_OF.update(rets)
+    # sInput::Input (a Kernel data import) reads as NULL in the emulator's import area and the key test reads
+    # through it: the low pages are mapped for this input (the trigger is not a NULL test)
+    emucheck.NULL_FAULT = False
+    try:
+        ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+    finally:
+        emucheck.NULL_FAULT = True
+    w = [wfloat(rn, obj(0) + 0x164 + 4 * i) for i in range(3)]
+    return [('the first run: XDim / YDim / Depth keep their property values, the world sizes (x 0.05, x 0.05, x 0.1) go '
+             'to the new members (1.4b scales the properties in place) (1.4b: %s)' % ro['outcome'],
+             returned(rn) and not wrote_any(rn, obj(0) + 0x14c, obj(0) + 0x158) and None not in w and
+             abs(w[0] - 10.0) < 1e-5 and abs(w[1] - 1.0) < 1e-6 and abs(w[2] - 2.0) < 1e-6 and
+             abs(wfloat(ro, obj(0) + 0x154) - 10.0) < 1e-5)]
+
+
+CASES += [
+    {'name': 'CUnitMark::Action', 'image': 'sh3controllers', 'ova': 0x10011800, 'sym': '?Action@CUnitMark@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': [], 'entry': 'COL-88', 'off': lambda: [_unitmark(0), _unitmark(1)],
+     'trigger': _unitmark_trig,
+     'fix_spec': 'trigger: the first run keeps the sizes in the properties (world sizes in new members)'},
+]
