@@ -3407,3 +3407,53 @@ acase2('CPageBarracks::RefreshPage', 'sh3exe', 0x00438c10, RFP_SYM, 'void', 'SH3
             'through none: %s)' % sorted(set(low_reads(ro)) - set(low_reads(r))),
             returned(r) and set(low_reads(ro)) - set(low_reads(r)))])(*run2(pair, f, _rfp(False)))),
        'trigger: no boat object', pops={obj(7) + 0x800 + 16 * 14: 20})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTransfer::Message (SH3B-23)
+TRM_SYM = '?Message@CPageTransfer@@UAEHHII@Z'
+TRM_CAN = '?CanTransfer@CPageTransfer@@QAE_NXZ'
+TRM_START = ((0x005f5fb4, '?g_startYear@@3HA', 1940), (0x005f5fb8, '?g_startMonth@@3HA', 6),
+             (0x005f5fbc, '?g_startDay@@3HA', 15))
+
+
+def _trm(active=True, can=1):
+    """the transfer page obj(0) (its item pointers -> the blank menu item obj(6); m_ids +0x108: flotilla 0x386,
+    m_sel +0x318 = 0); the career (_game): flotilla 0 with one base (0x2ee + 3) from 1939-01 to 1945-05 (or
+    1941-01 .. when not active at the start date 1940-06-15), its departure point table (1.4b's index (j * 10 + k):
+    m_departurePointLong[0] 10.5, [1] 20.25; m_departurePointLat[0] 54.0) and heading 270."""
+    f = {0x1d9e3c: P(0), 0x1d9900: P(3), 0x237878: P(1), 0x2377f4: P(1939 if active else 1941), 0x237828: P(1),
+         0x2378f4: P(1945), 0x23791c: P(5), 0x23787c: P(0x2ee + 3),
+         0x237948: struct.pack('<dd', 10.5, 20.25), 0x237998: struct.pack('<d', 54.0), 0x2379e8: P(270),
+         0x1d9e4c: bytes(0x20)}
+    from t7cases_fixb import _game
+    ov, data = _game(f)
+    pg = bytearray(P(obj(6)) * 0x200)
+    pg[0x108:0x10c] = P(0x386)
+    pg[0x318:0x31c] = P(0)
+    pg[0x74c:0x74c + 0x32 * 8] = bytes(0x32 * 8)
+    ov.update({obj(0): bytes(pg), obj(6): bytes(0x400), obj(5): b'x\0'})
+    return (regs(ecx=obj(0)), [0xaaaa0004, 0x15000013, 0] + [0] * 9, ov, {TRM_CAN: can},
+            data + [(a, s, P(v)) for a, s, v in TRM_START] + [(0x005f603c, '?g_CampaignMode@@3HA', P(0))])
+
+
+def _trm_normal(pair):
+    for va, sym in ((0x00402d40, '?TraceMenuMessage@@YAXPBDIII@Z'), (0x00465da0, TRM_CAN),
+                    (0x00443060, '?UpdateFlotillaBase@@YAXXZ'), (0x00445a60, '?AdvanceCareerDays@@YAXH@Z')):
+        name_func(pair, va, sym)
+    for a, s, v in TRM_START + ((0x005f603c, '?g_CampaignMode@@3HA', 0),):
+        name_func(pair, a, s)
+    return [_trm(False), _trm(can=0)]
+
+
+def _trm_trigger(pair, f):
+    ro, r = run2(pair, f, _trm())
+    gi = obj(0x30) + 0x1d9e50
+    return [('the base is active at the start date: the departure point is longitude 10.5, latitude 54.0 '
+             '(1.4b: longitude %s = the latitude slot of base 0, latitude not written: %r)'
+             % (struct.unpack('<d', written(ro, gi, 8) or bytes(8))[0], written(ro, gi + 8, 8)),
+             returned(r) and written(r, gi, 16) == struct.pack('<dd', 10.5, 54.0) and
+             written(ro, gi, 8) == struct.pack('<d', 20.25) and written(ro, gi + 8, 8) is None)]
+
+
+acase2('CPageTransfer::Message', 'sh3exe', 0x004664f0, TRM_SYM, 'int', 'SH3B-23', _trm_normal, _trm_trigger,
+       'trigger: transfer to a flotilla whose base is active')
