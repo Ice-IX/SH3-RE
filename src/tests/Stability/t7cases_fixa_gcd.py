@@ -939,3 +939,55 @@ CASES += [
      'fix_spec': 'trigger: at depth 8 the message is not forwarded (returns 1, 0 for 0xCE48E01E); below it is '
                  'forwarded once and the depth restored'},
 ]
+
+
+# =========================================================================== CameraBehavior.act: ~CFollowPath (GD-01)
+FP_THIS = 0x00200000 - 0x50     # (the two vtable pointers the destructor stores, +0 and +0x40, differ between the
+#   images: they fall in the emulator's stack region, whose writes are not compared; the members from +0x50 on
+#   are generated memory with the overlays)
+MARK2 = obj(9) + 0x10
+
+
+def _fpd(target=True, parent=True):
+    """~CFollowPath: m_pTarget +0x90 -> obj(1) (vtable obj(4): DeleteMe, slot 10, sets MARK; parent +0x2C ->
+    obj(2), vtable obj(5): RemoveChild(child, b, b), slot 12, stores the child in MARK2)."""
+    tv, tcode = _vt(obj(4), [b'\xc3'] * 10 + [MARK_RET])
+    pv, pcode = _vt(obj(5), [b'\xc3'] * 12 + [bytes.fromhex('8B442404') + b'\xa3' + P(MARK2) + b'\xc2\x0c\x00'])
+    ov = {FP_THIS + 0x90: P(obj(1) if target else 0), obj(1): P(obj(4)), obj(1) + 0x2c: P(obj(2) if parent else 0),
+          obj(2): P(obj(5)), MARK: bytes(4), MARK2: bytes(4)}
+    ov.update(tv)
+    ov.update(pv)
+    return regs(ecx=FP_THIS), [0] * 4, ov, [tcode, pcode]
+
+
+def _fpd_in(specs):
+    def run(pair):
+        out = []
+        for kw in specs:
+            rg, a, ov, code = _fpd(**kw)
+            pair.follow_code(code)
+            out.append((rg, a, ov))
+        return out
+    return run
+
+
+def _fpd_trig(pair, f):
+    rg, a, ov, code = _fpd()
+    pair.follow_code(code)
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, (), True)
+    return [('a target with a parent: the parent\'s RemoveChild(target) and the target\'s DeleteMe (1.4b: %s)' % (
+        'RemoveChild not called' if written(ro, MARK2) is None else 'RemoveChild called'),
+        returned(rn) and written(rn, MARK2) == P(obj(1)) and written(rn, MARK) == P(1))]
+
+
+CASES += [
+    {'name': 'CFollowPath::~CFollowPath', 'image': 'camerabehavior', 'ova': 0x10005490, 'sym': '??1CFollowPath@@UAE@XZ',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-01'], 'entry': 'GD-01',
+     'own_reads': [(obj(1) + 0x2c, obj(1) + 0x30)],      # (the fix's parent test)
+     'off': _fpd_in([{}, {'parent': False}, {'target': False}]),
+     'normal': _fpd_in([{'parent': False}, {'target': False}]),
+     'trigger': _fpd_trig,
+     'fix_spec': 'trigger: the destroyed path\'s CameraTarget# is also removed from its parent (deferred '
+                 'RemoveChild), so it is freed (1.4b: only DeleteMe, the parent keeps its reference)'},
+]
