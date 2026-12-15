@@ -904,3 +904,69 @@ for _ova, _mp in ((0x004745d0, ATK), (0x00473ec0, NAV)):
            own_reads=[(obj(0) + 0x10c, obj(0) + 0x110)],
            pops={**MAP_POPS, obj(3) + 0x800 + 16 * 7: 0, obj(3) + 0x800 + 16 * 20: 12, obj(3) + 0x800 + 16 * 4: 4,
                  obj(3) + 0x800 + 16 * 25: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: map tools with an unpaired point (UI-21)
+def _mtload(name, n):
+    """CMapTool obj(0): vtable obj(3) (AddPoint slot 2), m_name +4; the ini obj(1): vtable obj(2)
+    (GetPrivateProfileInt slot 10 answers n, GetPrivateProfileStringPtr slot 8 answers obj(5))."""
+    ov = {obj(0): P(obj(3)), obj(0) + 4: name + b'\0', obj(1): P(obj(2)), obj(5): b'1,2,3\0'}
+    for v in (2, 3):
+        ov.update(fake_vtable(obj(v), 16))
+    return (regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {slot(obj(2), 10): n, slot(obj(2), 8): obj(5)})
+
+
+PT_FMT = '??_C@_04NKIENKEK@Pt?$CFd?$AA@'
+
+
+def _mtload_normal(pair):
+    for va, sym in ((0x005294d0, '??_C@_08BGKIJPLO@PointsNb?$AA@'), (0x0051da7c, '??_C@_00CNPNBAHC@?$AA@'),
+                    (0x005294c8, PT_FMT)):
+        name_func(pair, va, sym)
+    return [_mtload(b'Ruler', 2), _mtload(b'Range', 4), _mtload(b'Marks', 3), _mtload(b'ruler', 0)]
+
+
+acase2('CMapTool::Load', 'sh3exe', 0x004aa540, '?Load@CMapTool@@UAEXPAVCIniFile@@@Z', 'void', 'UI-21',
+       _mtload_normal,
+       trig([('a ruler with an odd PointsNb (3): its pairs only, 2 points loaded (1.4b: 3, the last unpaired)',
+              _mtload(b'Ruler', 3), lambda r, o: returned(r) and len(calls_to(r, slot(obj(3), 2))) == 2 and
+              len(calls_to(o, slot(obj(3), 2))) == 3),
+             ('a range tool ("range", any case) with 5: 4 points', _mtload(b'range', 5),
+              lambda r, o: returned(r) and len(calls_to(r, slot(obj(3), 2))) == 4)]),
+       'trigger: the ruler and range tools load whole pairs only',
+       follow=[(None, '?StabIEq@@YAHPBD0@Z')], own_reads=[(obj(0) + 4, obj(0) + 0x24)],     # (the name compare)
+       pops={obj(2) + 0x800 + 16 * 10: 12, obj(2) + 0x800 + 16 * 8: 12, obj(3) + 0x800 + 16 * 2: 4})
+
+
+def _mtdraw(npts, m30=0):
+    """CMapRuler / CMapRange obj(0): vtable obj(3), m_points +0x24 -> points obj(4 + i) (next +4, m_obj +0xc ->
+    obj(10) with x +8, z +0x10: all at the same place, so no line is drawn), m_30 +0x30, m_pending +0x40 0;
+    off obj(1), scale obj(2) (1, 1)."""
+    ov = {obj(0): P(obj(3)), obj(0) + 0x24: P(obj(4) if npts else 0), obj(0) + 0x30: P(m30), obj(0) + 0x40: P(0),
+          obj(1): P(f32_(0.0)) * 2, obj(2): P(f32_(1.0)) * 2, obj(10): bytes(0x20)}
+    for i in range(npts):
+        ov[obj(4 + i) + 4] = P(obj(5 + i) if i + 1 < npts else 0)
+        ov[obj(4 + i) + 0xc] = P(obj(10))
+    ov.update(fake_vtable(obj(3), 16))
+    return (regs(ecx=obj(0)), [obj(9), f32_(5.0), f32_(5.0), obj(1), obj(2), f32_(1000.0), 1] + [0] * 5, ov)
+
+
+def _mtdraw_trigger(pair, f):
+    ro, r = run2(pair, f, _mtdraw(1))
+    out = [('one unpaired point: no pair drawn, nothing read through its missing partner (1.4b: %s)' % ro['outcome'],
+            returned(r) and not low_reads(r) and o_fault(ro))]
+    ro, r = run2(pair, f, _mtdraw(3))
+    out.append(('three points: the first pair only, the unpaired last one skipped (1.4b: %s)' % ro['outcome'],
+                returned(r) and not low_reads(r) and o_fault(ro)))
+    return out
+
+
+def o_fault(o):
+    return o['outcome'] != 'return'
+
+
+for _ova, _cls in ((0x004ab710, 'CMapRuler'), (0x004abb80, 'CMapRange')):
+    acase2('%s::Draw' % _cls, 'sh3exe', _ova, '?Draw@%s@@UAEXPAUsCamera@@MMPAM1M_N@Z' % _cls, 'void', 'UI-21',
+           (lambda o, c: lambda pair: (name_callees(pair, o, '?Draw@%s@@UAEXPAUsCamera@@MMPAM1M_N@Z' % c),
+                                       [_mtdraw(0), _mtdraw(2), _mtdraw(4), _mtdraw(2, 1)])[1])(_ova, _cls),
+           _mtdraw_trigger, 'trigger: Draw stops before an unpaired last point')
