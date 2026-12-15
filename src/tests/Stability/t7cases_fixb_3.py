@@ -1615,3 +1615,29 @@ acase('CPageUboat::ScanEmblems (SH3B-34, A3-G1-44)', 'sh3exe', 0x0045a320, '?Sca
       ('SH3B-34', 'A3-G1-44'), lambda pair: (_sem_names(pair), [_sem(50.0, b'data/emblems/Flot1.tga')])[1], _sem_on,
       'Enabled=1: odd emblem names are skipped or cut, the search handle closed', module=MOD,
       own_reads=[(FD_LIST, FD_LIST + 0x1000)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageAwards::ShowAwards (SH3A-28)
+GCC = '?GetCurrentCareer@CGameInfo@@QAEHXZ'
+
+
+def _saw(medals):
+    """this obj(0): m_medals[6] +0x110 -> obj(1..6) (m_state +0x8c); in front of them +0xf8..+0x10c -> obj(7..12);
+    g_pGame obj(13) -> +0xd8 obj(14) -> m_gameInfo +0x83c obj(15) (m_curPatrol +0x1d9b00 = 0: the medals as held);
+    g_PlayerMedals = medals (1..5 only: 6+ would set a label)"""
+    ov = {obj(0) + 0xf8: b''.join(P(obj(k)) for k in range(7, 13)) + b''.join(P(obj(k)) for k in range(1, 7)),
+          obj(13) + 0xd8: P(obj(14)), obj(14) + 0x83c: P(obj(15)), obj(15) + 0x1d9b00: P(0)}
+    for k in range(1, 13):
+        ov[obj(k) + 0x8c] = P(7)
+    med = [(medals[i] if i < len(medals) else -1) & 0xffffffff for i in range(10)]
+    return (regs(ecx=obj(0)), [0] * 12, ov, {GCC: 0},
+            [G_PGAME + (P(obj(13)),), (0x005f6014, '?g_PlayerMedals@@3PAHA', b''.join(P(v) for v in med))])
+
+
+acase('CPageAwards::ShowAwards (SH3A-28)', 'sh3exe', 0x00464a60, '?ShowAwards@CPageAwards@@QAEXXZ', 'void', 'SH3A-28',
+      lambda pair: (name_func(pair, 0x004e06d0, GCC), [_saw([]), _saw([1, 3, 5]), _saw([2, -1, 4])])[1],
+      trig([('Careers.cfg medal values 0 and -3 (nothing indexes in front of m_medals): only medal 2 shown',
+             lambda: _saw([0, 2, -3]),
+             lambda r, o: returned(r) and wint(r, obj(2) + 0x8c) == 1 and
+             not any(written(r, obj(k) + 0x8c, 4) for k in range(7, 13)))]),
+      'Enabled=1: a medal value <= 0 does not write in front of the medal pictures', module=MOD)
