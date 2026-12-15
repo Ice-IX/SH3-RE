@@ -1992,3 +1992,41 @@ acase('ShowGameMessage', 'sh3exe', 0x004b8490, '?ShowGameMessage@@YAXHHH@Z', 'vo
       _gms_wrap(_gms_normal), _gms_trigger,
       'trigger: no sim returns; the menu string is copied as text ("%%" -> "%", NULL -> ""), never used as a format',
       own_reads=_GMS_OWN)     # (the sprintf IAT slots: the call our build makes only with the fixes off)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CNetText::Serialize (SH3A-03, A2-EXE-20)
+def _ntext(mine, peer_len, peer_bytes, writing=0, room=None):
+    """CNetText obj(0) (m_text[1000] +8 = mine, zero after it: the fix's terminator stores keep it); the stream obj(1): buffer +4 = obj(2), size +8, pos +0xc = 0,
+    writing +0x10, error +0x18; the buffer: the peer's length (big-endian, as ReadInt reads it) then its bytes
+    (padded with 'Z' to `room` bytes)."""
+    body = struct.pack('>I', peer_len) + peer_bytes
+    room = len(body) if room is None else room
+    body = body + b'Z' * (room - len(body))
+    ov = {obj(0) + 8: mine + bytes(1000 - len(mine)), obj(0) + 0x3f0: b'Q' * 0x10,
+          obj(1) + 4: P(obj(2)) + P(len(body)) + P(0) + bytes([writing]) + bytes(7) + b'\0', obj(2): body}
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov
+
+
+NT_FOLLOW = [(0x00409430, '?ReadInt@CNetStream@@QAE_NPAX@Z'), (0x00409490, '?SerializeBytes@CNetStream@@QAE_NPAXI@Z'),
+             (0x00409550, '?ReadByte@CNetStream@@QAE_NPAX@Z'), (0x00409510, '?WriteByte@CNetStream@@QAE_NE@Z')]
+NT_NORMAL = [(b'', 6, b'hello\0'), (b'abc', 4, b'xyz\0'), (b'', 1000, b'y' * 999 + b'\0'), (b'', 9, b'short\0'),
+             (b'', 1, b'\0'), (b'', 3, b'ab\0', 0, 40)]
+# (a peer's length counts the terminator (strlen + 1): the fix's m_text[len] = 0 lands on the byte after the text,
+# which a fresh / shorter previous text holds as 0)
+acase('CNetText::Serialize', 'sh3exe', 0x004093c0, '?Serialize@CNetText@@UAE_NPAVCNetStream@@@Z', 'bool',
+      ('SH3A-03', 'A2-EXE-20'), lambda: [_ntext(*s) for s in NT_NORMAL],
+      trig([('a peer text of 1500 bytes: 1000 read, terminated, the other 500 skipped, true',
+             _ntext(b'', 1500, b'w' * 1500),
+             lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1 and written(r, obj(0) + 8 + 999, 1) == b'\0'
+             and no_obj_writes(r, obj(0) + 8 + 1000, obj(0) + 0x1000) and wint(r, obj(1) + 0xc) == 1504),
+            ('a peer length of 0x7fffffff with 20 bytes left: nothing written past m_text, the stream error set, false',
+             _ntext(b'', 0x7fffffff, b'v' * 20),
+             lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 0 and
+             no_obj_writes(r, obj(0) + 8 + 1000, obj(0) + 0x1000) and written(r, obj(1) + 0x18, 1) == b'\x01'),
+            ('a peer text of 1000 bytes without a terminator: m_text[999] = 0',
+             _ntext(b'', 1000, b'u' * 1000),
+             lambda r, o: returned(r) and written(r, obj(0) + 8 + 999, 1) == b'\0'),
+            ('a peer length of 0 over an old text: the text is emptied (1.4b kept the old one)', _ntext(b'old', 0, b''),
+             lambda r, o: returned(r) and written(r, obj(0) + 8, 1) == b'\0')]),
+      'trigger: the peer\'s length bounded by m_text[1000], the text terminated (SH3A-03); the rest of an over-long '
+      'text skipped, or the error the full read sets (A2-EXE-20)', follow=NT_FOLLOW, own_reads=[(obj(0) + 8, obj(0) + 0x3f0)])
