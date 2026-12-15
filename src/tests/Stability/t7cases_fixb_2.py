@@ -2294,3 +2294,33 @@ def _nma_trigger(pair, f):
 acase2('CPageNetMain::Action', 'sh3exe', 0x00480c00, NMA_SYM, 'void', 'GB-13', _nma_normal, _nma_trigger,
        'trigger: a failed connect marks the session for shutdown', pops=NMA_POPS,
        own_reads=[(obj(0) + 0x118, obj(0) + 0x119)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::FillSecondOfficer (SH3A-51)
+FSO_SYM = '?FillSecondOfficer@CPageBarracks@@QAEXXZ'
+
+
+def _fso(recs):
+    """g_crew records 0..12: recs[k] = (id +0x38, health +0x58) (others id -1); AssignOfficer a stub (it refuses:
+    nothing moves); the page obj(0) (m_pSkillBars +0x1300 -> obj(1) each); g_pGame obj(13) -> +0xd8 obj(14) -> +0x83c obj(15)."""
+    crew = bytearray(13 * 0xe4)
+    for k in range(13):
+        i_, h = recs.get(k, (-1, 0))
+        crew[k * 0xe4 + 0x38:k * 0xe4 + 0x3c] = P(i_ & M)
+        crew[k * 0xe4 + 0x58:k * 0xe4 + 0x5c] = P(h)
+    ov = {obj(0) + 0x1300: P(obj(1)) * 12, obj(13) + 0xd8: P(obj(14)), obj(14) + 0x83c: P(obj(15))}
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [CREW + (bytes(crew),), G_PGAME + (P(obj(13)),)]
+
+
+def _fso_normal(pair):
+    name_callees(pair, 0x0042aea0, FSO_SYM)
+    name_func(pair, CREW[0], CREW[1])
+    return [_fso({2: (2, 0)}), _fso({2: (-1, 0)}), _fso({2: (2, 1), **{k: (k, 1) for k in (8, 9, 5, 6, 7, 10, 11, 3, 4, 0)}})]
+
+
+acase2('CPageBarracks::FillSecondOfficer', 'sh3exe', 0x0042aea0, FSO_SYM, 'void', 'SH3A-51', _fso_normal,
+       trig([('the second officer hurt, a free post 8, but the move refused (he stays at post 2): no fit officer '
+              'brought into post 2 over him (1.4b: AssignOfficer(9, 2) as well)', _fso({2: (2, 1), 9: (9, 0)}),
+              lambda r, o: returned(r) and len(calls_to(r, 'AssignOfficer')) == 1 and
+              len(calls_to(o, 'AssignOfficer')) == 2)]),
+       'trigger: a refused move keeps the hurt second officer')
