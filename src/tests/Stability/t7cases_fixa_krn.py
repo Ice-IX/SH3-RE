@@ -1028,7 +1028,6 @@ CASES += [
     {'name': 'CPlaylist::IsLoaded', 'image': 'sound', 'ova': 0x10001cb0, 'sym': '?IsLoaded@CPlaylist@@QAEHH@Z',
      'ret': 'int', 'switches': [], 'fixes': ['KRN-42'], 'entry': 'KRN-42', 'off': a_normal(PLLOAD_OK),
      'trigger': _plload_trigger('IsLoaded'),
-     'partial': 'IsLoaded / WaitLoaded (message 5 and Action 0x80: the playlist cases with -1 / NULL slots)',
      'fix_spec': 'trigger: a NULL CSSource or reader gives 1'},
     {'name': 'CPlaylist::WaitLoaded', 'image': 'sound', 'ova': 0x10001d60, 'sym': '?WaitLoaded@CPlaylist@@QAEHH@Z',
      'ret': 'int', 'switches': [], 'fixes': ['KRN-42'], 'entry': 'KRN-42',
@@ -1078,4 +1077,28 @@ CASES += [
           *_plmsg('ctl', None, stream=False),
           lambda rn, ro: returned(rn) and not rn['calls'] and not returned(ro))])(pair, f),
      'fix_spec': 'trigger: no decode without a CSSource or reader'},
+]
+
+
+def _plact(slot, **kw):
+    """CPlaylist::Action(dt) in status 0x81 (waiting, stop when loaded), m_bInit +0x36C 1: the 0x80 block's decode
+    of the current slot (layout as _plmsg)."""
+    rg, a, ov = _plmsg(slot, None, **kw)
+    ov[obj(0) + 0x36c] = P(1) + P(0x81) + P(obj(1)) + P(0) + P(0)
+    return rg, args(f32_(0.05)), ov
+
+
+CASES += [
+    {'name': 'CPlaylist::Action (0x80)', 'image': 'sound', 'ova': 0x10002b90, 'sym': '?Action@CPlaylist@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['KRN-42'], 'entry': 'KRN-42', 'pops': PLMSG_POPS,
+     'own_reads': [(obj(3) + 0x44, obj(3) + 0x48)],
+     'off': a_normal([_plact('ctl'), _plact('ctl', streamed=1), _plact(0), _plact(0xffffffff)]),
+     'trigger': lambda pair, f: a_trigger([
+         ('status 0x81, the current slot\'s SoundSourceCtl without a CSSource: no decode / played test (1.4b: '
+          'NULL->m_bStreamed)', *_plact('ctl', snd=False),
+          lambda rn, ro: returned(rn) and not calls_to(rn, 'GetPlayed') and not returned(ro)),
+         ('status 0x81, a CSSource without its reader: no GetPlayed(NULL) (1.4b: calls it)',
+          *_plact('ctl', stream=False),
+          lambda rn, ro: returned(rn) and not calls_to(rn, 'GetPlayed') and calls_to(ro, 'GetPlayed'))])(pair, f),
+     'fix_spec': 'trigger: the waiting state skips a slot without CSSource or reader'},
 ]
