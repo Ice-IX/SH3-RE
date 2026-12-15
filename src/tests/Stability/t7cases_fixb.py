@@ -2879,3 +2879,58 @@ CASES.append({'name': 'utl::IntersectSphereMesh', 'image': 'utils', 'ova': 0x100
               'follow': [(0x10003ee0, '?FaceOutside@@YA_NPAUsGeometry@@PAMHM@Z')],
               'spec': 'a collision face with zero area or a zero plane is skipped by the sphere test '
                       '(GAMEPLAY_FIXES.md FixDegenerateCollisionFaces)'})
+
+
+# --------------------------------------------------------------------------- Utils: CBSphereFinder::Message (FixOrbitCameraCentre, GE-17)
+BSF_INVT = 'imp:Kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z'
+BSF_NORM = 'imp:Kernel.dll!?Normalize@@YAMAAY02M0@Z'
+# Normalize(dir, v): returns |v|, dir = v / |v| (x87)
+BSF_NORM_CODE = bytes.fromhex('8b442408' 'd900d8c8' 'd94004d8c8dec1' 'd94008d8c8dec1' 'd9fa' '8b4c2404'
+                              'd900d8f1d919' 'd94004d8f1d95904' 'd94008d8f1d95908' 'c3')
+
+
+def _bsf_setup():
+    import emucheck
+    emucheck.INTRINSICS[BSF_INVT] = COPY3        # the root at the origin, unrotated: root space = world space
+    emucheck.INTRINSICS[BSF_NORM] = BSF_NORM_CODE
+
+
+def _bsf(c, r, sph, t):
+    """finder obj(0) (m_pRoot +4 = obj(1), the running sphere m_c +8 = c, m_r +0x14 = r); Message(0, obj(2), 0):
+    the sub-object obj(2) (geometry +0x28 = obj(3) with numFaces +0x2c 1 and the sphere +0x88 = sph; visible
+    +0xaf; world +0x6c unrotated, translated by t)."""
+    _bsf_setup()
+    world = struct.pack('<9f', 1, 0, 0, 0, 1, 0, 0, 0, 1) + struct.pack('<3f', *t)
+    ov = {obj(0) + 4: P(obj(1)) + struct.pack('<4f', *c, r), obj(1) + 0x6c: struct.pack('<12f', *([0.0] * 12)),
+          obj(2) + 0x28: P(obj(3)), obj(2) + 0x6c: world, obj(2) + 0xaf: b'\x01',
+          obj(3) + 0x2c: P(1), obj(3) + 0x88: struct.pack('<4f', *sph)}
+    return regs(ecx=obj(0)), [0, obj(2), 0] + [0] * 9, ov
+
+
+BSF_SETS = [((0, 0, 0), 0.5, (10, 0, 0, 200), (100, 0, 0)), ((0, 0, 0), 0.5, (1, 2, 3, 50), (0, 0, 0)),
+            ((5, 0, 0), 1.0, (0, 0, 0, 40), (0, 30, 0)), ((0, 0, 0), 0.5, (10, 0, 0, 20), (100, 0, 0)), ((0, 0, 0), 40.0, (1, 0, 0, 2), (3, 0, 0)),
+            ((0, 0, 0), 2.0, (0, 0, 0, 3), (10, 0, 0))]
+
+
+def _bsf_on(pair, f):
+    import emucheck
+    out = []
+    for c, r, sph, t in BSF_SETS[:3]:
+        rr = pair.run_new(f, *_bsf(c, r, sph, t), switches=['FixOrbitCameraCentre'], enabled=True)
+        got = tuple(wfloat(rr, obj(0) + 8 + 4 * k) for k in range(4))
+        want = (sph[0] + t[0], sph[1] + t[1], sph[2] + t[2], float(sph[3]))
+        out.append(('a sub-object sphere %s (its object at %s) containing the running sphere %s r %g: the sphere '
+                    'becomes it in the root\'s space %s (1.4b: copied as stored, in the sub-object\'s frame)' % (
+                        sph, t, c, r, got), returned(rr) and all(
+                            g is not None and abs(g - w) < 1e-4 for g, w in zip(got, want))))
+    for k in (BSF_INVT, BSF_NORM):
+        emucheck.INTRINSICS.pop(k, None)
+    return out
+
+
+CASES.append({'name': 'CBSphereFinder::Message', 'image': 'utils', 'ova': 0x10005340,
+              'sym': '?Message@CBSphereFinder@@UAEHHII@Z', 'ret': 'int', 'switches': ['FixOrbitCameraCentre'],
+              'entry': 'GE-17', 'off': lambda: [_bsf(*s) for s in BSF_SETS], 'on': _bsf_on,
+              'follow': [(0x10002a30, '?TransformPoint@@YAXPAMPAUTransform3D@@0@Z')],
+              'spec': "the merged bounding sphere takes a containing sub-object's sphere at its centre in the "
+                      "root's space (GAMEPLAY_FIXES.md FixOrbitCameraCentre)"})
