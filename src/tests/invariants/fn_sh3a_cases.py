@@ -451,21 +451,27 @@ CASES = [
     {'id': 'sh3!CPageAudioSettings::Message', 'sym': '?Message@CPageAudioSettings@@UAEHHII@Z'},
     {'id': 'sh3!CPageAwards::Message', 'sym': '?Message@CPageAwards@@UAEHHII@Z'},
     {'id': 'sh3!CPageBarracks::Action', 'sym': '?Action@CPageBarracks@@UAEXM@Z'},
-    {'id': 'sh3!CPageBarracks::AddFatigue', 'sym': '?AddFatigue@CPageBarracks@@QAEXHH@Z'},
-    {'id': 'sh3!CPageBarracks::AddFatigue2', 'sym': '?AddFatigue2@CPageBarracks@@QAEXHH_N0@Z'},
+    {'id': 'sh3!CPageBarracks::AddFatigue', 'sym': '?AddFatigue@CPageBarracks@@QAEXHH@Z',
+     'args': 'i:0:120,i:0:10'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
+    {'id': 'sh3!CPageBarracks::AddFatigue2', 'sym': '?AddFatigue2@CPageBarracks@@QAEXHH_N0@Z',
+     'args': 'i:0:120,i:0:10,i:0:1,i:0:1'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::BalanceSkills', 'sym': '?BalanceSkills@CPageBarracks@@QAEXPAH00PA_N@Z'},
     {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z'},
-    {'id': 'sh3!CPageBarracks::CrewSkill', 'sym': '?CrewSkill@CPageBarracks@@QAEMHH@Z'},
+    {'id': 'sh3!CPageBarracks::CrewSkill', 'sym': '?CrewSkill@CPageBarracks@@QAEMHH@Z',
+     'args': 'i:0:120,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::Decay', 'sym': '?Decay@CPageBarracks@@QAEXMPAM@Z'},
     {'id': 'sh3!CPageBarracks::DecayMorale', 'sym': '?DecayMorale@CPageBarracks@@QAEXMH@Z'},
     {'id': 'sh3!CPageBarracks::DecaySkill', 'sym': '?DecaySkill@CPageBarracks@@QAEXMHPAM@Z'},
     {'id': 'sh3!CPageBarracks::FatigueRate', 'sym': '?FatigueRate@CPageBarracks@@QAEMM@Z'},
     {'id': 'sh3!CPageBarracks::FormatHours', 'sym': '?FormatHours@CPageBarracks@@QAEXMPAD@Z'},
     {'id': 'sh3!CPageBarracks::FormatTime', 'sym': '?FormatTime@CPageBarracks@@QAEXMPAD@Z'},
-    {'id': 'sh3!CPageBarracks::GetSkill', 'sym': '?GetSkill@CPageBarracks@@QAEMHPAM@Z'},
-    {'id': 'sh3!CPageBarracks::HireFromPool', 'sym': '?HireFromPool@CPageBarracks@@QAEXHHH_N@Z'},
+    {'id': 'sh3!CPageBarracks::GetSkill', 'sym': '?GetSkill@CPageBarracks@@QAEMHPAM@Z',
+     'args': 'i:0:11,p'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
+    {'id': 'sh3!CPageBarracks::HireFromPool', 'sym': '?HireFromPool@CPageBarracks@@QAEXHHH_N@Z',
+     'args': 'i:0:29,i:13:120,i:0:200,i:0:1'},     # (pool entry 0..29, crew record 13..120)
     {'id': 'sh3!CPageBarracks::HireOfficer', 'sym': '?HireOfficer@CPageBarracks@@QAEXH@Z'},
-    {'id': 'sh3!CPageBarracks::HitCrew', 'sym': '?HitCrew@CPageBarracks@@QAEHMMH@Z'},
+    {'id': 'sh3!CPageBarracks::HitCrew', 'sym': '?HitCrew@CPageBarracks@@QAEHMMH@Z',
+     'args': 'f:0:1024,f:0:768,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::HitOfficer', 'sym': '?HitOfficer@CPageBarracks@@QAEH_N@Z'},
     {'id': 'sh3!CPageBarracks::LoadPoolFaces', 'sym': '?LoadPoolFaces@CPageBarracks@@QAEXXZ'},
     {'id': 'sh3!CPageBarracks::Message', 'sym': '?Message@CPageBarracks@@UAEHHII@Z'},
@@ -473,12 +479,18 @@ CASES = [
     {'id': 'sh3!CPageBarracks::PlaceCrewSlots', 'sym': '?PlaceCrewSlots@CPageBarracks@@QAEXHHHMMHH_N@Z'},
     {'id': 'sh3!CPageBarracks::PlaceQualSlot', 'sym': '?PlaceQualSlot@CPageBarracks@@QAEXH@Z'},
     {'id': 'sh3!CPageBarracks::RadioSkill', 'sym': '?RadioSkill@CPageBarracks@@QAEMH@Z'},
-    {'id': 'sh3!CPageBarracks::RecoverCrew', 'sym': '?RecoverCrew@CPageBarracks@@QAEXMH@Z'},
+    {'id': 'sh3!CPageBarracks::RecoverCrew', 'sym': '?RecoverCrew@CPageBarracks@@QAEXMH@Z',
+     'args': 'f:0:5,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::ReloadOfficerFaces', 'sym': '?ReloadOfficerFaces@CPageBarracks@@QAEXXZ'},
-    {'id': 'sh3!CPageBarracks::ResetCrewState', 'sym': '?ResetCrewState@CPageBarracks@@QAEXXZ'},
-    {'id': 'sh3!CPageBarracks::ResetCrewStats', 'sym': '?ResetCrewStats@CPageBarracks@@QAEXH@Z'},
+    {'id': 'sh3!CPageBarracks::ResetCrewState', 'sym': '?ResetCrewState@CPageBarracks@@QAEXXZ',
+     'known': [r'read of \?g_pGame@@3PAVCGame@@A\+0x0 by the new only'],
+     'note': 'our build loads g_pGame once before the crew loop (0x4377a4) for MedalHpBonus, which only the '
+             'FixMedalHitPoints fix (SH3A-54) calls: a load, its value unused with the fix off'},
+    {'id': 'sh3!CPageBarracks::ResetCrewStats', 'sym': '?ResetCrewStats@CPageBarracks@@QAEXH@Z',
+     'args': 'i:0:120'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageBarracks@@UAEXXZ'},
-    {'id': 'sh3!CPageBarracks::SetCampaignMode', 'sym': '?SetCampaignMode@CPageBarracks@@QAEXH@Z'},
+    {'id': 'sh3!CPageBarracks::SetCampaignMode', 'sym': '?SetCampaignMode@CPageBarracks@@QAEXH@Z',
+     'args': 'i:0:3'},     # (campaign mode 0..3: g_crewSlotPos[4])
     {'id': 'sh3!CPageBarracks::SetPoolOrigin', 'sym': '?SetPoolOrigin@CPageBarracks@@QAEXMM@Z'},
     {'id': 'sh3!CPageBarracks::ShowCategoryInfo', 'sym': '?ShowCategoryInfo@CPageBarracks@@QAEXH_N@Z'},
     {'id': 'sh3!CPageBarracks::ShowCrewDetails', 'sym': '?ShowCrewDetails@CPageBarracks@@QAEXPAUSCrewRec@@H_N1@Z'},
