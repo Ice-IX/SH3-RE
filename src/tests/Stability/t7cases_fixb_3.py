@@ -253,3 +253,88 @@ acase('CCountry::Load (MIS-25)', 'simdata', 0x10013160, '?Load@CCountry@@QAEXPAD
              _cl(b'g' * 300), lambda r, o: returned(r) and not r['calls'])]),
       'Enabled=1: a country whose roster folder paths do not fit 256 bytes is not loaded', module=MOD,
       own_reads=[(obj(2), obj(2) + 0x200)], pops={})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageIngameOptions (GB-15)
+def _pio_names(pair):
+    name_func(pair, 0x00409780, '?Save@CNetSettings@@QAEXXZ')
+    name_func(pair, 0x004ce840, '?Message@MenuGroup@@UAEHHII@Z')
+
+
+def _pio(names, torp, id_=0x3d030002):
+    """this obj(0) (vtable obj(4)); m_showNames +0x108 -> obj(1), m_showNamesOnTorpedos +0x10c -> obj(2) (m_checked
+    +0x100); g_pGame obj(3) (m_net.m_showPlayersNames +0x265 / m_showNamesOnTorpedos +0x266)"""
+    ov = {obj(0): P(obj(4)), obj(0) + 0x108: P(obj(1) if names else 0) + P(obj(2) if torp else 0),
+          obj(1) + 0x100: b'\x01', obj(2) + 0x100: b'\x01', obj(3) + 0x260: bytes(16)}
+    ov.update(fake_vtable(obj(4), 32))
+    return (regs(ecx=obj(0)), [0xaaaa0004, id_, 0] + [0] * 9, ov, {GRC: 0}, [G_PGAME + (P(obj(3)),)])
+
+
+GRC = 'imp:Kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'     # (GetMultiplayerMaster's lookup)
+
+
+acase('CPageIngameOptions::Message (GB-15)', 'sh3exe', 0x004730e0, '?Message@CPageIngameOptions@@UAEHHII@Z', 'int',
+      'GB-15', lambda pair: (_pio_names(pair), [_pio(1, 1), _pio(1, 1, 0x3d030001), _pio(1, 1, 0x3d0000ff)])[1],
+      trig([('OK with the "names on torpedoes" switch missing from the layout: the other switch is stored and saved',
+             _pio(1, 0), lambda r, o: returned(r) and r['writes'].get(obj(3) + 0x265) == 1 and
+             obj(3) + 0x266 not in r['writes'] and calls_to(r, 'Save@CNetSettings')),
+            ('OK with both switches missing: saved unchanged', _pio(0, 0),
+             lambda r, o: returned(r) and not ({obj(3) + 0x265, obj(3) + 0x266} & set(r['writes'])) and
+             calls_to(r, 'Save@CNetSettings'))]),
+      'Enabled=1: a layout without the multiplayer switches does not fault the OK button', module=MOD)
+
+
+def _pio_ra(names, torp, mode=None):
+    """mode: None = no master; else the master obj(5) (vtable obj(6), slot 5 -> obj(7)), its slot 3 -> obj(9)
+    (vtable obj(10)) whose GetMode slot 31 answers mode"""
+    rg, args, ov, rets, data = _pio(names, torp)
+    ov[obj(1) + 0xd8] = P(7)
+    ov[obj(2) + 0xd8] = P(7)
+    if mode is not None:
+        ov.update({obj(5): P(obj(6)), obj(7): P(obj(8)), obj(9): P(obj(10))})
+        for k in (6, 8, 10):
+            ov.update(fake_vtable(obj(k), 32))
+        rets = {GRC: obj(5), slot(obj(6), 5): obj(7), slot(obj(8), 3): obj(9), slot(obj(10), 31): mode}
+    return rg, [0] * 12, ov, rets, data
+
+
+def _master_silent(on):
+    """GetMultiplayerMaster's lookup (sRuntimeClass::GetRuntimeClass, then two getters of the session) as silent
+    real code answering the fake master: with the fixes on, our ResetAlpha evaluates the lookup twice (STAB_SEL's
+    GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode(), a pure getter: reported as a codegen-level
+    difference); GetMode itself (slot 31) stays in the trace."""
+    import emucheck
+    code = {GRC: b'\xb8' + P(obj(5)) + b'\xc3', slot(obj(6), 5): b'\xb8' + P(obj(7)) + b'\xc2\x0c\x00',
+            slot(obj(8), 3): b'\xb8' + P(obj(9)) + b'\xc2\x0c\x00'}
+    for k, v in code.items():
+        if on:
+            emucheck.INTRINSICS[k] = v
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _pio_ra_on(pair, f):
+    _master_silent(False)
+    out = []
+    ro, r = run2(pair, f, _pio_ra(1, 1))
+    out.append(('no multiplayer master (GetMultiplayerMaster 0; 1.4b: %s): both switches off and not focusable'
+                % ro['outcome'], returned(r) and wint(r, obj(1) + 0xd8) == 0 and wint(r, obj(2) + 0xd8) == 0 and
+                r['writes'].get(obj(1) + 0x100) == 0 and calls_to(r, 'ResetAlpha@MenuPage')))
+    for n, t in ((1, 0), (0, 1), (0, 0)):
+        ro, r = run2(pair, f, _pio_ra(n, t))
+        out.append(('a switch missing from the layout (names %d, torpedoes %d): page shown, switches untouched'
+                    % (n, t), returned(r) and not any(obj(1) <= a < obj(3) for a in r['writes']) and
+                    calls_to(r, 'ResetAlpha@MenuPage') and any(len(c['callee']) and
+                                                               slot(obj(4), 13) in c['callee'] for c in r['calls'])))
+    return out
+
+
+acase('CPageIngameOptions::ResetAlpha (GB-14, GB-15)', 'sh3exe', 0x004731e0, '?ResetAlpha@CPageIngameOptions@@UAEXXZ',
+      'void', ('GB-14', 'GB-15'),
+      lambda pair: (name_func(pair, 0x004d4b50, '?ResetAlpha@MenuPage@@UAEXXZ'),
+                    _master_silent(True), [_pio_ra(1, 1, 1), _pio_ra(1, 1, 0), _pio_ra(1, 1, 2)])[2], _pio_ra_on,
+      'Enabled=1: no master or a layout without the switches opens the page without them', module=MOD,
+      pops={obj(4) + 0x800 + 16 * 13: 12, obj(6) + 0x800 + 16 * 5: 12, obj(8) + 0x800 + 16 * 3: 12},
+      follow=[(None, '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')])
