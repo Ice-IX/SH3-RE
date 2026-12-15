@@ -124,13 +124,18 @@ static void TestPure()
     CHECK(strlen(name) + 1 == 53);                                  // the name room the exe reserves
 }
 
-// ScreenshotFormat creates the folder (nested, absolute path in the test's build folder).
+// ScreenshotFormat creates the folder (nested, relative to the test's build folder, which is made the current
+// directory: an absolute path there is longer than the 75 characters the exe's 128-character name buffer leaves
+// for the folder in the VS2022 build folder or a worktree, and ScreenshotFormat rightly refuses it).
 static void TestFolderCreation()
 {
     CommunityPatches::SetVanilla(g_cp);
+    char cwd[MAX_PATH];
+    GetCurrentDirectoryA(sizeof(cwd), cwd);
+    SetCurrentDirectoryA(g_dir);
     char base[MAX_PATH + 32], sub[MAX_PATH + 32];
-    sprintf(base, "%scp_tycho_shots\\", g_dir);
-    sprintf(sub, "%scp_tycho_shots\\inner\\", g_dir);
+    strcpy(base, "cp_tycho_shots\\");
+    strcpy(sub, "cp_tycho_shots\\inner\\");
     RemoveDirectoryA(sub);
     RemoveDirectoryA(base);
     strcpy(g_cp.gwx.screenshotFolder, sub);
@@ -142,6 +147,7 @@ static void TestFolderCreation()
     RemoveDirectoryA(sub);
     RemoveDirectoryA(base);
     strcpy(g_cp.gwx.screenshotFolder, "");
+    SetCurrentDirectoryA(cwd);
 }
 
 int main(int argc, char** argv)
