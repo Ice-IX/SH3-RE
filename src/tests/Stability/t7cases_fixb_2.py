@@ -2243,3 +2243,54 @@ acase2('CMenuStrings::Load', 'sh3exe', 0x004ca680, MSL_SYM, 'void', 'UI-48', _ms
               r['calls'].index(calls_to(r, 'Destroy')[0]) >= 0 and written(o, obj(0) + 0x108, 4) is None)]),
        'trigger: a language reload keeps the old strings alive', pops={obj(1) + 0x800 + 16 * 3: 0,
                                                                        obj(7) + 0x800 + 16 * 4: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageNetMain::Action (GB-13)
+NMA_SYM = '?Action@CPageNetMain@@UAEXM@Z'
+
+
+def _nma(r1, r2=0, status=2, connect=2):
+    """CPageNetMain obj(0): m_state +0x8c 1, m_connect +0x114, m_shutdown +0x118 (0x55); the master chain as
+    _nsh's to obj(8) (vtable obj(9): Connect slot 10 answers r1, then r2 (the retry) - one value: r1 = r2 here,
+    Shutdown slot 11); GetNetGame answers the game obj(10) (vtable obj(11): GetStatus slot 16, GetError slot 17
+    = 5); g_pGame obj(13) (page2a +0x108 -> obj(14), vtable obj(15))."""
+    ov = {obj(0) + 0x8c: P(1), obj(0) + 0x114: P(connect) + b'\x55', obj(13) + 0x108: P(obj(14)),
+          obj(14): P(obj(15)), obj(10): P(obj(11))}
+    rets = {GET_RTC: obj(4), slot(obj(9), 10): r1 & M, slot(obj(11), 16): status, slot(obj(11), 17): 5,
+            '?GetNetGame@@YAPAUINetGame@@PAUIMultiplayerSession@@@Z': obj(10)}
+    for o, vt, s, val in ((4, 5, 5, obj(6)), (6, 7, 3, obj(8))):
+        ov[obj(o)] = P(obj(vt))
+        rets[slot(obj(vt), s)] = val
+    ov[obj(8)] = P(obj(9))
+    for vt in (5, 7, 9, 11):
+        ov.update(fake_vtable(obj(vt), 20))
+    ov.update(fake_vtable(obj(15), 40))
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, rets, [G_PGAME + (P(obj(13)),)]
+
+
+NMA_POPS = {obj(5) + 0x800 + 0x50: 12, obj(7) + 0x800 + 0x30: 12, obj(9) + 0x800 + 0xa0: 4,
+            obj(15) + 0x800 + 16 * 32: 4}     # (page2a: SetStatusTextID slot 32, Close slot 33)
+
+
+def _nma_normal(pair):
+    name_callees(pair, 0x00480c00, NMA_SYM)
+    return [_nma(0), _nma(0, connect=1), _nma(0, connect=0)]
+
+
+def _nma_trigger(pair, f):
+    out = []
+    for r1, what, want in ((-5, 'a failed connect (error -5)', 1), (0xfbb3 - 0x10000, 'a connect -1101 whose retry '
+                            'fails too (same answer)', 1)):
+        ro, r = run2(pair, f, _nma(r1))
+        out.append(('%s: m_shutdown set, so Back shuts the session down again (1.4b: left as it was)' % what,
+                    returned(r) and written(r, obj(0) + 0x118, 1) == bytes([want]) and
+                    written(o_ := ro, obj(0) + 0x118, 1) is None))
+    ro, r = run2(pair, f, _nma(0, status=1))
+    out.append(('a connection whose status is not 2: shut down, m_shutdown set (1.4b: %s)' % ro['outcome'], returned(r) and
+                written(r, obj(0) + 0x118, 1) == b'\x01'))
+    return out
+
+
+acase2('CPageNetMain::Action', 'sh3exe', 0x00480c00, NMA_SYM, 'void', 'GB-13', _nma_normal, _nma_trigger,
+       'trigger: a failed connect marks the session for shutdown', pops=NMA_POPS,
+       own_reads=[(obj(0) + 0x118, obj(0) + 0x119)])
