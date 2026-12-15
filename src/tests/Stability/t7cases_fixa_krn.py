@@ -1379,3 +1379,49 @@ CASES += [
           lambda rn, ro: returned(rn) and not calls_to(rn, 'Sleep'))])(pair, f),
      'fix_spec': 'trigger: the destructor waits for the loader (30 s cut-off) unless it has ended or there is none'},
 ]
+
+
+# =========================================================================== Kernel.dll: BeginPrimitives / FlushPrimitives (KRN-01)
+PRIM = {'bInScene': (0x1007756d, '?bInScene@@3_NA'), 'PrimVB': (0x10077580, '?PrimVB@@3PAUIDirect3DVertexBuffer9@@A'),
+        'PrimBase': (0x1007734c, '?PrimBase@@3HA'), 'PrimCount': (0x10077348, '?PrimCount@@3HA'),
+        'PrimLock': (0x1007759c, '?PrimLock@@3PAMA')}
+S_PRIMSCRATCH = 0x1017ad40     # ours only: BeginPrimitives' static s_PrimScratch (A2-CPK-16), found in its code
+
+
+def _prim(vb=True, base=0, count=0, type_=4):
+    """The batch globals as image data: bInScene 1 (no BeginScene), PrimVB obj(2) (an IDirect3DVertexBuffer9: the
+    fake vtable obj(3), Lock [11] 5 dwords, Unlock [12] 1) or 0, PrimBase, PrimCount; our s_PrimScratch preset
+    (obj(9)), so the fixed path takes no malloc.  The primitive type goes in esi (both builds' local convention)."""
+    data = [(PRIM['bInScene'][0], PRIM['bInScene'][1], b'\x01'),
+            (PRIM['PrimVB'][0], PRIM['PrimVB'][1], P(obj(2) if vb else 0)),
+            (PRIM['PrimBase'][0], PRIM['PrimBase'][1], P(base)),
+            (PRIM['PrimCount'][0], PRIM['PrimCount'][1], P(count)),
+            (None, S_PRIMSCRATCH, P(obj(9)))]
+    ov = {obj(2): P(obj(3))}
+    ov.update(fake_vtable(obj(3)))
+    return regs(esi=type_), args(), ov, {}, data
+
+
+PRIM_POPS = {obj(3) + 0x800 + 16 * 11: 20, obj(3) + 0x800 + 16 * 12: 4, obj(3) + 0x800 + 16 * 2: 4}
+
+
+CASES += [
+    {'name': 'BeginPrimitives', 'image': 'kernel', 'ova': 0x10011b30, 'sym': '?BeginPrimitives@@YAXW4_D3DPRIMITIVETYPE@@@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['KRN-01'], 'entry': 'KRN-01', 'pops': PRIM_POPS,
+     'own_reads': [(S_PRIMSCRATCH, S_PRIMSCRATCH + 4)],
+     'off': lambda: [_prim(), _prim(base=100), _prim(base=100, type_=2)],
+     'trigger': lambda pair, f: a_trigger([
+         ('no dynamic vertex buffer (PrimVB 0 after a failed reset): the batch goes to the scratch block, no Lock '
+          '(1.4b: NULL->Lock)', *_prim(vb=False)[:3],
+          lambda rn, ro: returned(rn) and not rn['calls'] and not returned(ro))])(_DataPair(pair, _prim(vb=False)[4]), f),
+     'partial': 'Begin / FlushPrimitives (the guarded PrimVB / dl->vb releases are in the device reset path)',
+     'fix_spec': 'trigger: BeginPrimitives without PrimVB writes into the scratch block'},
+    {'name': 'FlushPrimitives', 'image': 'kernel', 'ova': 0x10011bc0, 'sym': '?FlushPrimitives@@YAXXZ', 'ret': 'void',
+     'switches': [], 'fixes': ['KRN-01'], 'entry': 'KRN-01', 'pops': PRIM_POPS,
+     'off': lambda: [_prim(), _prim(base=100)],
+     'trigger': lambda pair, f: a_trigger([
+         ('no dynamic vertex buffer: nothing unlocked or drawn, the batch emptied (1.4b: NULL->Unlock)',
+          *_prim(vb=False, count=6)[:3],
+          lambda rn, ro: returned(rn) and not rn['calls'] and not returned(ro))])(_DataPair(pair, _prim(vb=False, count=6)[4]), f),
+     'fix_spec': 'trigger: FlushPrimitives without PrimVB unlocks and draws nothing'},
+]
