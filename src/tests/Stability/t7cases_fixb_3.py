@@ -1734,3 +1734,25 @@ acase('CGameInfo::ReInitPatrolsFile (A3-G2-19)', 'sh3exe', 0x004f05c0, '?ReInitP
              'career record (1.4b keeps what the slot held)', lambda: _rpf(1, 0),
              lambda r, o: returned(r) and _rpf_resets(r) == [[2, 0]] and not _rpf_resets(o))]),
       'Enabled=1: a named profile without Patrols.cfg gets a clean patrol record 0', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMisUnitsConfig::GetUnitTexture (MIS-13)
+def _gut(cargo_ext, kind=100):
+    """unit obj(1) (m_eType +0x4c = kind, m_nCargoExt +0x64), key obj(2) "K", index out obj(3); g_pSim obj(4) ->
+    m_simData +0x7e8 -> obj(5): m_cargo entries +0x34 -> obj(6) (2 entries obj(7), obj(8): link name +8 -> obj(9),
+    cargo type +0x18), count +0x38"""
+    ov = {obj(1) + 0x4c: P(kind), obj(1) + 0x64: P(cargo_ext & 0xffffffff), obj(2): b'K\0', obj(3): P(0x55),
+          obj(4) + 0x7e8: P(obj(5)), obj(5) + 0x34: P(obj(6)) + P(2), obj(6) - 0x20: b'\x77' * 0x20,
+          obj(6): P(obj(7)) + P(obj(8)), obj(7) + 8: P(obj(9)), obj(7) + 0x18: P(3), obj(8) + 8: P(obj(9)),
+          obj(8) + 0x18: P(4)}
+    return (regs(ecx=obj(0)), [obj(1), obj(2), obj(3)] + [0] * 9, ov, {},
+            [(0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(4)))])
+
+
+acase('CMisUnitsConfig::GetUnitTexture (MIS-13)', 'sh3exe', 0x004b9260,
+      '?GetUnitTexture@CMisUnitsConfig@@QAEPADPAVCUnit@@PADPAH@Z', 'int', 'MIS-13',
+      lambda: [_gut(0), _gut(1), _gut(2), _gut(0, 5)],
+      trig([('a submarine with CargoExt -1 (no flotilla emblem): no emblem, index 0 (1.4b reads the entry in front of '
+             'the table)', lambda: _gut(-1),
+             lambda r, o: returned(r) and r['regs']['eax'] == 0 and wint(r, obj(3)) == 0)]),
+      'Enabled=1: a negative flotilla emblem index gives no emblem', module=MOD)
