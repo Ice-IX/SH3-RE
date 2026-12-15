@@ -125,6 +125,94 @@ DATA_ALIASES = {
 }
 
 
+def pair_operands(pair, ova, nva):
+    """Name the statics and code addresses the function under test refers to (its relocated operands) on
+    both sides where the names do not pair them: the two disassemblies are aligned by mnemonic (difflib), and
+    the relocated dwords of the aligned instructions pair up (the function-local statics of a static object's
+    guard flag / atexit destructor, file statics without a map name,  helpers).  An original address
+    that would pair with two of ours is left alone."""
+    import capstone
+    import difflib
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+
+    def insns(side, va):
+        end = side.extent(va)
+        code = side.pe.read(va, end - va) or b''
+        out = []
+        for x in md.disasm(code, va):
+            vals = [side.pe.u32(a) for a in range(x.address, x.address + x.size - 3) if a in side.pe.relocs]
+            if x.mnemonic in ('call', 'jmp') and x.op_str.startswith('0x') and not (va <= int(x.op_str, 16) < end):
+                vals.append(int(x.op_str, 16))      # a direct callee (an unnamed CRT routine: _atexit)
+            out.append((x.mnemonic, [v for v in vals if v is not None and side.in_image(v)]))
+        return out
+    a, b = insns(pair.orig, ova), insns(pair.new, nva)
+    sm = difflib.SequenceMatcher(None, [x[0] for x in a], [x[0] for x in b], autojunk=False)
+    cand = {}
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag != 'equal':
+            continue
+        for k in range(i2 - i1):
+            va_, vb_ = a[i1 + k][1], b[j1 + k][1]
+            if len(va_) == len(vb_):
+                for o, n in zip(va_, vb_):
+                    cand.setdefault(o, set()).add(n)
+    orig, new = pair.orig, pair.new
+    added = 0
+    # Instruction scheduling differs inside aligned runs (two fstp to members of a static object swapped), so
+    # the aligned pairs only propose deltas: each original static takes the proposed delta that maps the most
+    # of the original's operands within 0x80 of it onto operands of ours (one object moves as a whole), and of
+    # a run with one delta only the first address is named (the rest translate as offsets: not split).
+    one = {o: next(iter(ns)) for o, ns in cand.items() if len(ns) == 1}
+    keep = set(o for o in one if orig.pe.is_code(o))
+    O = sorted({v for _, vs in a for v in vs if not orig.pe.is_code(v)})
+    N = {v for _, vs in b for v in vs if not new.pe.is_code(v)}
+    deltas = {n - o for o, ns in cand.items() for n in ns if not orig.pe.is_code(o)}
+    for o in O:
+        near = [x for x in O if abs(x - o) <= 0x80]
+        best = max(sorted(deltas), key=lambda d: (o + d in N, sum(x + d in N for x in near)), default=None)
+        if best is not None and o + best in N:
+            one[o] = o + best
+            keep.add(o)
+    prev, inner = None, set()
+    for o in sorted(keep):
+        if not orig.pe.is_code(o):
+            if prev is not None and one[o] - o == one[prev] - prev and o - prev <= 0x40 and \
+                    not orig.pe.names.get(o) and not new.pe.names.get(one[o]):
+                inner.add(o)
+            prev = o
+    for o in sorted(keep - inner):
+        n = one[o]
+        onames, nnames = orig.pe.names.get(o, set()), new.pe.names.get(n, set())
+        if onames & nnames:
+            if orig.pe.is_code(o) and new.pe.is_code(n):
+                # (a CRT routine named alike, _atexit: emucheck drops a library name whose code differs
+                # between the two CRTs; the call is the same, so both get a name of their own)
+                x = 'fn_sim_crt_' + sorted(onames & nnames)[0]
+                orig.pe.add_name(o, x)
+                orig.by_name.setdefault(x, o)
+                new.pe.add_name(n, x)
+                new.by_name.setdefault(x, n)
+            continue
+        if onames and orig.pe.is_code(o):               # a named callee: a different name is a difference
+            continue
+        if any(x in new.by_name for x in onames):       # the original's name is another of ours
+            continue
+        if nnames and not orig.pe.is_code(o) and not any(x in orig.by_name for x in nnames):
+            for x in nnames:
+                orig.pe.add_name(o, x)
+                orig.by_name[x] = o
+        else:       # (code, our name taken or ambiguous (_$E3), or ours unnamed: a name of its own)
+            x = 'fn_sim_op_%08x' % o
+            orig.pe.add_name(o, x)
+            orig.by_name[x] = o
+            new.pe.add_name(n, x)
+            new.by_name[x] = n
+        added += 1
+    orig._ident.clear()
+    new._ident.clear()
+    return added
+
+
 def own_data_ranges(pair):
     """Our writable statics that the original has no name for (community-patch interfaces g_cp*, the cached
     CPFindInterface lookup, fix state): zero reads of them by our side only are not compared.  (Not all of
@@ -526,6 +614,55 @@ def install_inlined_imports():
         emucheck.page_content = page_content
 
 
+def prepare(img_dir, name, ncases):
+    """The pair, the function and the generated cases of one CASES entry (worker; build/ debugging)."""
+    import t7emu
+    import emucheck
+    import dll_recipes
+    c = fn_sim_cases.BY_NAME[name]
+    r = dll_recipes.RECIPES[c['image']]
+    p = t7emu.Pair(c['image'], r['original'], os.path.join(img_dir, c['image'], r['dll']), dll_dirs=[img_dir])
+    emucheck.DLL_DIRS[:] = [img_dir]
+    add_aliases(p, c['image'])
+    install_inlined_imports()
+    try:
+        emucheck.pair_statics(p.orig, p.new, c['image'])     # (the reports' MATCH functions: unnamed statics)
+    except Exception:                                       # (no re/progress reports: names only)
+        pass
+    p.orig._ident.clear()
+    install_narrow_compare(bool(re.match(r'\?\w+@@Y[AG]', c['sym'])),
+                           [r for r in c.get('new_regs', {}) if r in ('ebx', 'esi', 'edi', 'ebp')],
+                           set(c.get('ltcg_this', ())) | LTCG_THIS)
+    p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
+    if c.get('pair_operands', True):
+        pair_operands(p, c['ova'], p.new.by_name[c['sym']])
+        p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
+    f = p.func(c['ova'], c['sym'])
+    both = [x for x in FOLLOW_BOTH.get(c['image'], []) if x[0] != c['ova']]
+    p.follow(c.get('follow', []) + both + (own_helpers(p, {c['sym']} | {x[1] for x in both}) if c.get('follow_own', True) else []))
+    if c.get('follow_orig_only', True):
+        for va in orig_helpers(p, c['ova']):
+            emucheck.FOLLOW_RANGES.setdefault(p.orig.label, []).append((va, p.orig.extent(va)))
+    if c.get('site_pops', os.environ.get('FN_SIM_SITE_POPS', '1') == '1'):
+        p.opts['pops'] = SitePops(c.get('pops', {}))
+    else:
+        p.opts['pops'] = dict(c.get('pops', {}))
+    p.opts['max_insns'] = c.get('max_insns', int(os.environ.get('FN_SIM_MAX_INSNS', MAX_INSNS)))
+    if c.get('new_regs'):       # LTCG register conventions that differ: our register <- the original's
+        base_new, rmap = p.run_new, c['new_regs']
+
+        def run_new(f_, regs, *a, **k):
+            r2 = dict(regs)
+            for dst, src in rmap.items():
+                r2[dst] = regs[src]
+            return base_new(f_, r2, *a, **k)
+        p.run_new = run_new
+    p.new_only = p.new_only + own_data_ranges(p)
+    cases = t7emu.random_cases(c.get('cases', ncases), seed=c.get('seed', 1), args_spec=c.get('args', ''),
+                               ecx_spec=c.get('ecx', ''), overlays=c.get('overlays'))
+    return c, p, f, cases
+
+
 def worker(img_dir, name, ncases):
     """One function: prints one JSON line {name, equal, different, fault, timeout, examples}."""
     import t7emu
@@ -533,45 +670,8 @@ def worker(img_dir, name, ncases):
     import dll_recipes
     if name in fn_sim_cases.OWN:
         return worker_own(img_dir, name)
-    c = fn_sim_cases.BY_NAME[name]
-    r = dll_recipes.RECIPES[c['image']]
-    p = t7emu.Pair(c['image'], r['original'], os.path.join(img_dir, c['image'], r['dll']), dll_dirs=[img_dir])
+    c, p, f, cases = prepare(img_dir, name, ncases)
     try:
-        emucheck.DLL_DIRS[:] = [img_dir]
-        add_aliases(p, c['image'])
-        install_inlined_imports()
-        try:
-            emucheck.pair_statics(p.orig, p.new, c['image'])     # (the reports' MATCH functions: unnamed statics)
-        except Exception:                                       # (no re/progress reports: names only)
-            pass
-        p.orig._ident.clear()
-        install_narrow_compare(bool(re.match(r'\?\w+@@Y[AG]', c['sym'])),
-                               [r for r in c.get('new_regs', {}) if r in ('ebx', 'esi', 'edi', 'ebp')],
-                               set(c.get('ltcg_this', ())) | LTCG_THIS)
-        p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
-        f = p.func(c['ova'], c['sym'])
-        both = [x for x in FOLLOW_BOTH.get(c['image'], []) if x[0] != c['ova']]
-        p.follow(c.get('follow', []) + both + (own_helpers(p, {c['sym']} | {x[1] for x in both}) if c.get('follow_own', True) else []))
-        if c.get('follow_orig_only', True):
-            for va in orig_helpers(p, c['ova']):
-                emucheck.FOLLOW_RANGES.setdefault(p.orig.label, []).append((va, p.orig.extent(va)))
-        if c.get('site_pops', os.environ.get('FN_SIM_SITE_POPS', '1') == '1'):
-            p.opts['pops'] = SitePops(c.get('pops', {}))
-        else:
-            p.opts['pops'] = dict(c.get('pops', {}))
-        p.opts['max_insns'] = c.get('max_insns', int(os.environ.get('FN_SIM_MAX_INSNS', MAX_INSNS)))
-        if c.get('new_regs'):       # LTCG register conventions that differ: our register <- the original's
-            base_new, rmap = p.run_new, c['new_regs']
-
-            def run_new(f_, regs, *a, **k):
-                r2 = dict(regs)
-                for dst, src in rmap.items():
-                    r2[dst] = regs[src]
-                return base_new(f_, r2, *a, **k)
-            p.run_new = run_new
-        p.new_only = p.new_only + own_data_ranges(p)
-        cases = t7emu.random_cases(c.get('cases', ncases), seed=c.get('seed', 1), args_spec=c.get('args', ''),
-                                   ecx_spec=c.get('ecx', ''), overlays=c.get('overlays'))
         res = p.off_check(f, c.get('ret') or emucheck.name_info(c['sym'])[0], cases, [], ftol=c.get('ftol', 0.0),
                           own_zero_reads=c.get('own_zero_reads', False))
     finally:
