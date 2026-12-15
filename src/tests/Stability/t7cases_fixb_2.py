@@ -1643,3 +1643,39 @@ acase2('CCameraManager::Message', 'cameramanager', 0x10001a00, CMM_SYM, 'int', '
        # and the fix's own: the entry past the 3 cameras (behaviour +0xbc) no longer read
        own_reads=[(obj(0) + 0x78, obj(0) + 0x7c), (obj(5), obj(5) + 4), (0x10003084, 0x10003088),
                   (obj(2) + 0xbc, obj(2) + 0xc0)])
+
+
+ICB_SYM = '?InitCameraBehaviors@CCameraManager@@UAEXPAUsObject@@@Z'
+FIND_BY_ID_K = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+CLONE_K = 'imp:utils.dll!?CloneObject@utl@@YAPAUsObject@@PAU2@0PAY02M@Z'
+
+
+def _icb(cams, n=3, lib=True):
+    """CCameraManager obj(0) (vtable obj(9): MakeVirtualCamera slot 18), m_nCameras +0x44 = n, the camera table
+    +0x48 = obj(2) (0x30 each, n + 1 entries, behaviour +0x2c 0); the library obj(1): children +0x30 -> obj(3 + k)
+    (subobjects +0x20, name +0x1c, sibling +0x34) whose CCamUserData (FindByID: obj(12)) has camera index `cams[k]`
+    (+0x40) - FindByID answers the one obj(12) for every child, so the cases use one child; CloneObject answers
+    obj(8) (refcount +0x18)."""
+    ov = {obj(0): P(obj(9)), obj(0) + 0x44: P(n) + P(obj(2)), obj(2): bytes(0x30 * (n + 1)), obj(8) + 0x18: P(1)}
+    ov.update(fake_vtable(obj(9), 24))
+    for k in range(len(cams)):
+        ov[obj(3 + k) + 0x1c] = P(obj(10)) + P(obj(11)) + bytes(0x10) + P(obj(4 + k) if k + 1 < len(cams) else 0)
+    ov[obj(1) + 0x30] = P(obj(3) if cams else 0)
+    ov[obj(10)] = b'cam\0'
+    ov[obj(12) + 0x40] = P(cams[0] & M if cams else 0)
+    return regs(ecx=obj(0)), [obj(1) if lib else 0] + [0] * 11, ov, {FIND_BY_ID_K: obj(12), CLONE_K: obj(8)}
+
+
+def _icb_normal(pair):
+    name_callees(pair, 0x10001530, ICB_SYM)
+    name_strings(pair, 0x10001530, ICB_SYM)
+    return [_icb([1]), _icb([0]), _icb([2]), _icb([-1]), _icb([]), _icb([1], lib=False), _icb([1], 2)]
+
+
+acase2('CCameraManager::InitCameraBehaviors', 'cameramanager', 0x10001530, ICB_SYM, 'void', 'UI-19', _icb_normal,
+       trig([('a camera user data with camera index 3 = m_nCameras: ignored (1.4b clones it into the entry past '
+              'the table)', _icb([3]), lambda r, o: returned(r) and not calls_to(r, 'CloneObject') and
+              not written(r, obj(2) + 0x90 + 0x2c, 4) and calls_to(o, 'CloneObject'))]),
+       'trigger: camera index m_nCameras is outside the table',
+       pops={obj(9) + 0x920: 4},     # (MakeVirtualCamera, slot 18: one argument)
+       own_reads=[(obj(2) + 0x90, obj(2) + 0xc0)])     # (the fix no longer reads the entry past the table)
