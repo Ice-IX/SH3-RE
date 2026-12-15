@@ -2657,3 +2657,49 @@ acase('CUnitPicker::Pick', 'sh3exe', 0x004a2ec0, '?Pick@CUnitPicker@@QAEPAVFocus
       'trigger: with no zoom-out pending the camera object is not queried each frame', module=MOD,
       switches=['FixCrewHoverZoom'], pops={obj(0x23) + 0x800 + 16 * 3: 12}, own_statics=[ZOOMCAM + str(k) for k in range(4)],
       own_reads=[(0x0057be00, 0x0057be04)])     # (s_stabZoomCam: a pending zoom-out, ours only)
+
+
+# --------------------------------------------------------------------------- SH3B-11: the patrol report's equipment name
+STRRCHR = bytes.fromhex('8B54240433C08A0A3A4C240875028BC284C9740342EBEFC3')
+
+
+PH_LOG = obj(0x50)
+
+
+def _sprintf_spy(n):
+    """_sprintf_a(n) that first puts the canary 'ZZZZ' in the 4 bytes before a stack destination and, for the report
+    text (m_textBuf obj(0)+0x110), logs the 4 bytes before its 21st argument (the equipment name) to PH_LOG."""
+    return (bytes.fromhex('8B4424043D00002000') + bytes.fromhex('7307C740FC5A5A5A5A') + b'\x3d' + P(obj(0) + 0x110) +
+            bytes.fromhex('750C8B4424588B40FCA3') + P(PH_LOG) + _sprintf_a(n))
+
+
+def _phist(path, n, spy=False):
+    """CPagePatrolHist::ShowPatrol(0) on obj(0) (m_textBuf +0x110): career 0 (GetCurrentCareer), m_curPatrol
+    (+0x1d9b00) 1; patrol record obj(0x40) (m_patrols[0] +0x1d9944), career record obj(0x41) (m_careers[0]
+    +0x1d9b28) with the E01 equipment path +0x1cc; sprintf writes n 'A's, strrchr runs for real."""
+    _set_crt('sprintf', (_sprintf_spy if spy else _sprintf_a)(n))
+    _set_crt('strrchr', STRRCHR)
+    import emucheck
+    emucheck.SILENT.update(('imp:msvcr71.dll!strrchr', 'imp:MSVCR71.dll!strrchr'))     # (ours: '/' and '\\' (SH3A-07))
+    gi = obj(0x30)
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9b00: P(1), gi + 0x1d9944: P(obj(0x40)),
+          gi + 0x1d9b28: P(obj(0x41)), obj(0x40): bytes(0x6dd8), obj(0x41): bytes(0x5d0),
+          obj(0x41) + 0x1cc: path.encode() + b'\0'}
+    return regs(ecx=obj(0)), [0] * 12, ov, {'?GetCurrentCareer@CGameInfo@@QAEHXZ': 0, 'imp:msvcr71.dll!_strcmpi': 1}, \
+        [G_PGAME + (P(obj(0x20)),)]
+
+
+def _phist_off():
+    _set_crt('sprintf', None)
+    _set_crt('strrchr', None)
+    import emucheck
+    emucheck.SILENT.difference_update(('imp:msvcr71.dll!strrchr', 'imp:MSVCR71.dll!strrchr'))
+
+
+acase('CPagePatrolHist::ShowPatrol', 'sh3exe', 0x00462500, '?ShowPatrol@CPagePatrolHist@@QAEXH@Z', 'void', 'SH3B-11',
+      lambda pair: (name_func(pair, 0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ'),
+                    [_phist('data/Menu/emblems/e1.tga', 8), _phist('data/x/abcd', 8)])[-1],
+      then(trig([('an equipment file name of 2 characters: not cut (1.4b wrote a 0 2 bytes before the name buffer)',
+                  lambda: _phist('data/x/ab', 2, True), lambda r, o: returned(r) and
+                  written(r, PH_LOG, 4) == b'ZZZZ' and written(o, PH_LOG, 4) == b'ZZ\0Z')]), _phist_off),
+      'trigger: a name shorter than its 4-character extension is shown as it is', module=MOD)
