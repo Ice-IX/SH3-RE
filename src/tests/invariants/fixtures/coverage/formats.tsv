@@ -1,0 +1,3 @@
+id	status	where	note
+CIniFile	test	FileManager/test_fm_inifile.cpp	round trip
+CIniFile	open		
