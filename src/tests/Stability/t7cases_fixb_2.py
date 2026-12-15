@@ -1089,3 +1089,122 @@ acase2('CPageTorpedo::Refresh', 'sh3exe', 0x00410000, '?Refresh@CPageTorpedo@@UA
        lambda pair: (name_func(pair, 0x004ceb50, '?Refresh@MenuPage@@UAEXXZ'), _torp_normal())[1], _torp_trigger,
        'trigger: Refresh ends a drag even when the drop handler did not',
        pops={obj(1) + 0x800 + 16 * 3: 12, obj(1) + 0x800 + 16 * 13: 12})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMenuInput cursors (UI-06)
+SHOW_CURSOR = (0x00565541, '?g_MenuShowCursor_i4@@3_NA')
+
+
+def _cursor(cur=1, mat=1, tex=1, show=1):
+    """CMenuInput obj(0): m_cursor[16] +0xa00 (cursor 1 = obj(1) or 0: textures[0] +0x50 = obj(2) or 0, width
+    +0x28 32, height +0x2c 32), hotspots +0xa40, m_curCursor +0xac0, mouse +0xac4 / +0xac8."""
+    ov = {obj(0) + 0xa00: P(0) + P(obj(1) if mat else 0) + P(0) * 14, obj(0) + 0xa40: P(3) * 32,
+          obj(0) + 0xac0: P(cur & M) + P(100) + P(200), obj(1) + 0x50: P(obj(2) if tex else 0),
+          obj(2) + 0x28: P(32) + P(32)}
+    return regs(ecx=obj(0)), [obj(9)] + [0] * 11, ov, {}, [SHOW_CURSOR + (b'\x01' if show else b'\0',)]
+
+
+acase2('CMenuInput::DrawCursor', 'sh3exe', 0x004ca1f0, '?DrawCursor@CMenuInput@@QAEXPAUsCamera@@@Z', 'void', 'UI-06',
+       lambda pair: (name_callees(pair, 0x004ca1f0, '?DrawCursor@CMenuInput@@QAEXPAUsCamera@@@Z'),
+                     [_cursor(), _cursor(show=0), _cursor(0, show=0)])[1],
+       trig([('the current cursor was not loaded (no material): nothing drawn, nothing read through NULL',
+              _cursor(1, 0), lambda r, o: returned(r) and not r['calls'] and not low_reads(r)),
+             ('its material has no texture: nothing drawn', _cursor(1, 1, 0),
+              lambda r, o: returned(r) and not r['calls'] and not low_reads(r)),
+             ('m_curCursor past the 16 cursors (20): nothing read past the array', _cursor(20),
+              lambda r, o: returned(r) and not r['calls'] and
+              not any(obj(0) + 0xa40 <= k[0] < obj(0) + 0xac0 for k in r['read_pcs']))]),
+       'trigger: DrawCursor draws nothing without a loaded cursor')
+
+
+def _cstr(side, va, n=300):
+    try:
+        b = side.image_bytes[va - side.lo:va - side.lo + n]
+    except Exception:
+        return None
+    z = b.find(b'\0')
+    s = b[:z] if z >= 0 else None
+    return s if s is not None and all(32 <= c < 127 for c in s) else None
+
+
+def _push_imms(side, va):
+    import capstone
+    b = side.image_bytes[va - side.lo:side.extent(va) - side.lo]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out = []
+    for i in md.disasm(b, va):
+        for op in i.operands:
+            if op.type == capstone.x86.X86_OP_IMM and side.lo <= (op.imm & M) < side.lo + len(side.image_bytes):
+                out.append(op.imm & M)
+    return out
+
+
+def name_strings(pair, ova, sym):
+    """1.4b's string constants used by ova get the names of ours with the same text (used by sym)."""
+    names = {}
+    for n, a in pair.new.by_name.items():
+        names.setdefault(a, n)
+    mine = {}
+    for a in _push_imms(pair.new, pair.new.by_name[sym]):
+        s = _cstr(pair.new, a)
+        if s is not None and a in names:
+            mine.setdefault(s, names[a])
+    for a in _push_imms(pair.orig, ova):
+        s = _cstr(pair.orig, a)
+        if s in mine:
+            name_func(pair, a, mine[s])
+
+
+LC_SYM = '?LoadCursors@CMenuInput@@QAEXXZ'
+SPRINTF_IMP = 'imp:msvcr71.dll!sprintf'
+
+
+def _lcur(found, name=b'Arrow'):
+    """one cursor (GetPrivateProfileIntA answers 1), its Name obj(3); sscanf answers 0 and _strcmpi `found` ?
+    0 : 1 (0: the name matches the first code cursor); sprintf a silent no-op in the normal runs (the formats are
+    the fix's change: the trigger looks at them); EngAlloc answers obj(4)."""
+    ov = {obj(3): name + b'\0', obj(4): bytes(0x80), obj(0): P(obj(5)) + bytes(0xafc)}
+    ov.update(fake_vtable(obj(5), 8))
+    return (regs(ecx=obj(0)), [0] * 12, ov,
+            {'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z': 1,
+             'imp:filemanager.dll!?GetPrivateProfileStringPtr@CIniFile@@UAEPADPBD0PAD@Z': obj(3),
+             'imp:msvcr71.dll!sscanf': 0, 'imp:msvcr71.dll!_strcmpi': 0 if found else 1, ENG_ALLOC: obj(4)})
+
+
+def _lcur_normal(pair):
+    import emucheck
+    name_strings(pair, 0x004caa00, LC_SYM)
+    name_callees(pair, 0x004caa00, LC_SYM)
+    name_func(pair, 0x00526640, '??_SsMaterial@@6B@')     # (the cursor material's vtable)
+    emucheck.INTRINSICS[SPRINTF_IMP] = b'\xc3'
+    emucheck.SILENT.add(SPRINTF_IMP)
+    # EngAlloc answers obj(4) out of the call trace: its __LINE__ argument differs (106 / 104)
+    emucheck.INTRINSICS[ENG_ALLOC] = b'\xb8' + P(obj(4)) + b'\xc3'
+    emucheck.SILENT.add(ENG_ALLOC)
+    # (the unknown-cursor path only in the trigger: the format pointer the fix changes stays on the stack as a
+    # third "argument" of WriteMessage, which the call compare would report)
+    return [_lcur(1), _lcur(1, b'')]
+
+
+def _lcur_trigger(pair, f):
+    import emucheck
+    for k in (SPRINTF_IMP, ENG_ALLOC):
+        emucheck.INTRINSICS.pop(k, None)
+        emucheck.SILENT.discard(k)
+    out = []
+    for found, want, size in ((0, b'%.6s', 64), (1, b'%.231s', 256)):
+        ro, r = run2(pair, f, _lcur(found, b'n' * 300))
+        fm = [_cstr(pair.new, c['args'][1]) for c in calls_to(r, 'sprintf')[1:]]
+        fo = [_cstr(pair.orig, c['args'][1]) for c in calls_to(ro, 'sprintf')[1:]]
+        out.append(('a cursor name of 300 characters, %s: the text is formatted with %s, so it fits the %d-byte '
+                    'buffer (1.4b: %s)' % ('unknown to the code' if not found else 'a known cursor', want.decode(),
+                                           size, fo), returned(r) and len(fm) == 1 and fm[0] and want in fm[0] and
+                    fo and b'%s' in fo[0]))
+    return out
+
+
+acase2('CMenuInput::LoadCursors', 'sh3exe', 0x004caa00, LC_SYM, 'void', 'UI-06', _lcur_normal, _lcur_trigger,
+       'trigger: the cursor messages and file names are formatted with bounded %s',
+       partial='sprintf itself does not run in the emulator (a stub): the case checks the formats it gets; that '
+               '%.6s / %.231s keep the text inside 64 / 256 bytes is the CRT\'s precision rule')
