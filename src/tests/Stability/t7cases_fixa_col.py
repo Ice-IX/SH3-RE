@@ -911,3 +911,36 @@ CASES += [
      'trigger': _cellgrid_trig,
      'fix_spec': 'trigger: a cell size <= 0 gives an empty grid; the entry overflow is caught before the writes'},
 ]
+
+
+# =========================================================================== SH3Collisions: CSinkingEffects::Action (COL-21)
+def _sinking(listed=3, cached=3, rnd=0xffffffff):
+    """CSinkingEffects::Action(0.1), started (m_bStarted +0x4C 1, m_nCovered +0x40 0.0, m_nDeckLength +0x44 20.0,
+    m_nDebris +0x48 `cached`): target +0x2C sObject obj(1) (geometry +0x28 obj(3): box (-1, 0, -10)..(1, 2, 10);
+    world +0x6C: row 1 (0, 0, 1), so the stern half is under water; fake vtable obj(2): IsKindOf answers 1, the
+    object itself is the sector); g_DebrisList (1.4b 0x1002047c) -> `listed` nodes obj(5 + i) (next +0x04, owner
+    +0x0C -> the controller obj(9), target +0x2C obj(10)); Random32 (a stub) answers rnd, so k = rnd * 2^-32 * cached."""
+    this, o = obj(0), obj(1)
+    ov = {this + 0x2c: P(o), this + 0x40: fbytes(0.0, 20.0) + P(cached) + bytes([1, 0, 0, 0]) + P(obj(4)),
+          o: P(obj(2)), o + 0x28: P(obj(3)), o + 0x2c: P(0),
+          o + 0x6c: fbytes(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0), obj(3) + 0x70: fbytes(-1, 0, -10, 1, 2, 10),
+          obj(9) + 0x2c: P(obj(10))}
+    for i in range(listed):
+        ov[obj(5 + i)] = P(0) + P(obj(6 + i) if i + 1 < listed else 0) + P(0) + P(obj(9))
+    ov.update(fake_vtable(obj(2)))
+    rets = {slot(obj(2), i): 1 for i in range(24)}
+    rets['imp:kernel.dll!?Random32@@YAIXZ'] = rnd
+    data = [(0x1002047c, '?g_DebrisList@@3PAUsAutoList@@A', P(obj(5) if listed else 0))]
+    return regs(ecx=this), args(f32_(0.1)), ov, rets, data
+
+
+CASES += [
+    {'name': 'CSinkingEffects::Action', 'image': 'sh3collisions', 'ova': 0x10012fc0, 'sym': '?Action@CSinkingEffects@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-21'], 'entry': 'COL-21', 'follow': [(0x10001160, '?RandomRange@@YAMMM@Z')],
+     'pops': {obj(2) + 0x800 + 16 * i: 4 for i in range(24)},
+     'off': lambda: [_sinking(), _sinking(rnd=0x40000000), _sinking(listed=1, cached=1)],
+     'trigger': trig([('the debris list shorter than the cached count (1 of 3, k = 2): no spawn for that piece (1.4b '
+                       'reads NULL->owner)', *_sinking(listed=1)[:3],
+                       lambda rn, ro: returned(rn) and not called(rn, 'CloneObject'), *_sinking(listed=1)[3:])]),
+     'fix_spec': 'trigger: a walk that runs off the debris list spawns nothing'},
+]
