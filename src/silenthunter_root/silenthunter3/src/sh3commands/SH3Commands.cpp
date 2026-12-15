@@ -8,6 +8,7 @@
 #include "SH3Commands.h"
 #include "CommandList.h"
 #include "../Stability/Stability.h"
+#include "../Stability/StateDump.h"   // [Debug] CommandLog
 // One symbol of each handler module, so that linking SH3Commands pulls every
 // handler out of the static library (they register themselves at run time).
 extern int g_AI_SM_ActionsLink, g_KeyCmdLink, g_VoiceCmdLink, g_CameraCmdLink,
@@ -140,6 +141,11 @@ void SH3Commands::Action(float dt)
     for (i = 0; i < MAX_QUEUED_COMMANDS; i++) {
         if (!m_cmds[1][i])
             break;
+        if (CmdLogOn())
+            CmdLog("exec cmd=%08x %s p=%x,%x,%x", m_cmds[1][i], GetCommandName(CMD_ID(m_cmds[1][i])), m_params[1][0][i],
+                   m_params[1][1][i], m_params[1][2][i]);
+        if (CmdLogOn() && (CMD_ID(m_cmds[1][i]) == 52 || CMD_ID(m_cmds[1][i]) == 12 || CMD_ID(m_cmds[1][i]) == 18))
+            CmdTrace(90);   // Radio messages, Interior fore camera, Periscope camera
         for (h = CP_RELOAD_LOCKOUT(s_pCmdList, m_cmds[1], i); h; h = (InOutCmd *)h->next)
             h->Execute(m_cmds[1][i], m_params[1][0][i], m_params[1][1][i], m_params[1][2][i]);
     }
@@ -464,6 +470,9 @@ SH3Commands::~SH3Commands()
 // FUNCTION: SH3 0x0050f780
 bool SH3Commands::PostCommand(int cmd, int p1, int p2, int p3)
 {
+    if (CmdLogOn())
+        CmdLog("post cmd=%08x %s p=%x,%x,%x incontext=%d", cmd, cmd ? GetCommandName(CMD_ID(cmd)) : "-", p1, p2, p3,
+               s_pSH3Commands && cmd ? (int)s_pSH3Commands->IsCommandInContext(cmd) : -1);
     if (!s_pSH3Commands || !cmd || !s_pSH3Commands->IsCommandInContext(cmd))
         return false;
 

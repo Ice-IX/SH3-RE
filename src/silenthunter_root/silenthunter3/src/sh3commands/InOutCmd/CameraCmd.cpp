@@ -2,6 +2,7 @@
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "CameraCmd.h"
 #include "../../Stability/Stability.h"
+#include "../../Stability/StateDump.h"   // [Debug] CommandLog
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_CameraCmdLink;
 
@@ -413,6 +414,8 @@ int CameraCmd::DoCommand(int cmd, int p1)
 // FUNCTION: SH3 0x00515e40
 void CameraCmd::Execute(int cmd, int p1, int, int)
 {
+    if (CmdLogOn())
+        CmdLog("camera cmd=%08x p=%x camera=%p kind=%d", cmd, p1, m_camera, m_camera ? m_camera->Message(CAMMSG_GET_CAMERA, 0, 0) : -1);
     if (m_camera && !(cmd & CMDF_CREW))
         DoCommand(cmd, p1);
 }

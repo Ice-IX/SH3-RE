@@ -175,6 +175,7 @@ bool InitRanks(const char* dir);        // 0x500a50 (game/ConfigureMan.cpp)
 char* GetMenuString(int id);
 extern bool g_bActivated;               // Main.cpp, 0x543c1a
 void CALLBACK GameTimerProc(HWND hWnd, UINT msg, UINT_PTR id, DWORD time);   // 0x408c90
+#include "../Stability/StateDump.h"   // [Debug] CommandLog
 #include "../Menu/PageLoading.h"   // CPageLoadMenu: the page shown while the menus load (ctor 0x493670)
 
 // Finds an object of the game's menu tree by ID (NULL without a game).
@@ -600,6 +601,29 @@ void CGame::RenderMenus()
 {
     if (sCamera::activeCamera != &m_sim->m_camera)
         m_sim->m_camera.SetActive();
+    if (CmdTraceOn()) {     // [Debug] CommandLog: the pages shown this frame
+        char line[1024];
+        int n = _snprintf(line, sizeof(line) - 1, "render overlay=%d cam=%d pages:", g_pOverlay_e2 ? (int)g_pOverlay_e2->running : -1,
+                          m_cameraManager ? m_cameraManager->Query(0xce48e00a, 0, 0) : -9);
+        for (MenuItem* c = m_children; c && n > 0 && n < (int)sizeof(line) - 40; c = (MenuItem*)c->next)
+            if (c->m_state)
+                n += _snprintf(line + n, sizeof(line) - 1 - n, " %08x/%d/%.2f/%.2f", c->ID[0], c->m_state, c->m_alpha, ((MenuPage*)c)->m_delay);
+        line[sizeof(line) - 1] = 0;
+        CmdLog("%s", line);
+        sCamera* c = sCamera::camlist;
+        if (c) {
+            CmdLog("camera %p sim=%p active=%p view=%g,%g,%g,%g px=%d,%d,%d,%d near=%g far=%g sx=%g sy=%g asp=%g proj=%g,%g,%g,%g c=%g,%g pix=%g,%g",
+                   c, &m_sim->m_camera, sCamera::activeCamera, c->viewLeft, c->viewTop, c->viewRight, c->viewBottom, c->viewportLeft,
+                   c->viewportTop, c->viewportRight, c->viewportBottom, c->zNear, c->zFar, c->scaleX, c->scaleY, c->aspect, c->projX,
+                   c->projY, c->projZ, c->projZOffset, c->centerX, c->centerY, c->pixelX, c->pixelY);
+            CmdLog("camera planes %g,%g,%g,%g %g,%g,%g,%g %g,%g,%g,%g %g,%g,%g,%g %g,%g,%g,%g %g,%g,%g,%g pos=%g,%g,%g faces=%d objects=%d",
+                   c->planes[0].x, c->planes[0].y, c->planes[0].z, c->planes[0].w, c->planes[1].x, c->planes[1].y, c->planes[1].z,
+                   c->planes[1].w, c->planes[2].x, c->planes[2].y, c->planes[2].z, c->planes[2].w, c->planes[3].x, c->planes[3].y,
+                   c->planes[3].z, c->planes[3].w, c->planes[4].x, c->planes[4].y, c->planes[4].z, c->planes[4].w, c->planes[5].x,
+                   c->planes[5].y, c->planes[5].z, c->planes[5].w, c->world.t[0], c->world.t[1], c->world.t[2], sCamera::FrameFaces,
+                   sCamera::FrameObjects);
+        }
+    }
     if (g_pOverlay_e2) {
         if (g_pOverlay_e2->running)
             m_sim->m_camera.ClearViewport(3, 0, 0);
@@ -669,6 +693,8 @@ sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2
     sRuntimeInstance* obj = FindGameObject(id);
     if (obj)
         r = obj->Message(msg, p1, p2);
+    if (CmdLogOn())
+        CmdLog("gamemsg id=%08x msg=%08x p=%x,%x obj=%p r=%x", id, msg, p1, p2, obj, obj ? r : 0);
     if (result)
         *result = r;
     return obj;

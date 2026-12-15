@@ -182,6 +182,7 @@ bool DoFrame()
     if (g_bRecord) dt = 0.01f; if (StateDumpFrame(&dt)) { memset(g_GameInput.keys, 0, sizeof(g_GameInput.keys)); g_GameInput.m_wheel = 0.0f; g_GameInput.m_charHead = g_GameInput.m_charTail; }   // a sequence capture runs on a fixed 100 Hz clock, whatever the real frame rate ([Debug] StateDump: the same clock during a dump run, keys and mouse buttons ignored)
     if (g_bActivated) g_GameInput.Update(dt);
     if (g_pGame) g_pGame->Update(dt, true);   // simulation + menus + rendering of one frame
+    if (CmdTraceOn()) CmdLog("frame end faces=%d vertices=%d objects=%d", sCamera::FrameFaces, sCamera::FrameVertices, sCamera::FrameObjects);   // [Debug] CommandLog
     sCamera* cam = sCamera::camlist;
     if (cam && g_bDisplayFps) {
         cam->BeginDrawPrimitive(&s_fpsMaterial, 4, false);

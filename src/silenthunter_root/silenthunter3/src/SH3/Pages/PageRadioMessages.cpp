@@ -12,6 +12,7 @@
 #include "PagesF_ext.h"
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig::m_log1 / m_log2
 #include "../../Stability/Stability.h"
+#include "../../Stability/StateDump.h"   // [Debug] CommandLog
 class CPageRadioMessages : public MenuPage {
 public:
     CPageRadioMessages(MenuItem* parent, const char* name);
@@ -151,6 +152,8 @@ int CPageRadioMessages::Message(int msg, unsigned int a, unsigned int b)
 // FUNCTION: SH3 0x00477970
 void CPageRadioMessages::ResetAlpha()
 {
+    if (CmdLogOn())
+        CmdLog("radiopage ResetAlpha this=%p list1=%p list2=%p state=%d", this, m_list1, m_list2, m_state);
     STAB_DO(if (!m_list1 || !m_list2) { MenuPage::ResetAlpha(); Show(true, 0.1f, true); m_state = 1; return; }) m_list1->Clear();   // GB-15
     m_list2->Clear();
     FillList(m_list1, Log(&CMisUnitsConfig::m_log1));

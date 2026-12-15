@@ -25,6 +25,7 @@
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+#include <stdarg.h>
 #include "../Kernel/Kernel.h"           // sObject::HFindByID, Random32, RandomSeed
 #include "../Utils/Utils.h"             // GetTimeCompr
 #include "../Menu/Gui/GuiDials.h"       // g_pGuiDials
@@ -58,6 +59,11 @@ int      s_mode;                        // the multiplayer master's mode when th
 double   s_time;                        // game seconds since the end of the load
 int      s_steps;                       // CGameSim::Action calls with game time since the end of the load
 int      s_frames;                      // DoFrame calls since the end of the load
+int      s_cmdMax;                      // [Debug] CommandLog: the line limit (0 = off)
+int      s_cmdLines;                    // lines written to CommandLog.log
+FILE    *s_cmdF;                        // CommandLog.log, opened on the first line
+unsigned s_frame;                       // DoFrame calls since the start (every frame, not only in a run)
+unsigned s_traceUntil;                  // CmdTrace: the last frame of per-frame lines
 bool     s_captured;                    // the positions one second before the end are kept
 
 // ------------------------------------------------------------------ the views (offsets as asserted)
@@ -201,6 +207,8 @@ void ReadSettings()
     s_seconds = buf[0] && n > 0 ? (n > 3600 ? 3600 : n) : 60;
     GetPrivateProfileStringA("Debug", "StateDumpPause", "", buf, sizeof(buf), s_ini);
     s_pause = ParseOnOff(buf, true);
+    GetPrivateProfileStringA("Debug", "CommandLog", "", buf, sizeof(buf), s_ini);
+    s_cmdMax = atoi(buf) > 0 ? atoi(buf) : 0;
 }
 
 #if defined(STAB_ENABLED) && defined(STAB_EXE)
@@ -702,8 +710,40 @@ void StateDumpStartup(const char *exeDir)
 
 bool StateDumpEnabled() { return s_on; }
 
+bool CmdLogOn() { return s_cmdMax > 0 && s_cmdLines < s_cmdMax; }
+
+void CmdLog(const char *fmt, ...)
+{
+    if (!CmdLogOn())
+        return;
+    if (!s_cmdF) {
+        char path[MAX_PATH + 40];
+        _snprintf(path, sizeof(path) - 1, "%sCommandLog.log", s_dir);
+        path[sizeof(path) - 1] = 0;
+        s_cmdF = fopen(path, "w");
+        if (!s_cmdF) {
+            s_cmdMax = 0;
+            return;
+        }
+    }
+    fprintf(s_cmdF, "f=%u ", s_frame);
+    va_list a;
+    va_start(a, fmt);
+    vfprintf(s_cmdF, fmt, a);
+    va_end(a);
+    fputc('\n', s_cmdF);
+    fflush(s_cmdF);
+    s_cmdLines++;
+}
+
+void CmdTrace(int frames) { if (CmdLogOn()) s_traceUntil = s_frame + frames; }
+bool CmdTraceOn() { return CmdLogOn() && s_frame <= s_traceUntil; }
+
 bool StateDumpFrame(float *dt)
 {
+    s_frame++;
+    if (s_cmdMax && s_frame % 30 == 0)
+        CmdLog("tick dt=%g", *dt);
     if (!s_on || s_state != kRunning)
         return false;
     *dt = 0.01f;                // g_bRecord's fixed clock

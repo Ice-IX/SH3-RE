@@ -24,4 +24,12 @@ void StateDumpScene(void *sim, float done);     // CGameSim::Action's end: `done
 void StateDumpLoadBegin(int mode);              // CPageGame::ResetAlpha's start (multiplayer master mode)
 void StateDumpLoadEnd(int mode);                // CPageGame::ResetAlpha, the world is loaded (no frame ran yet)
 
+// [Debug] CommandLog=N (0 = off, the default): CommandLog.log in the game folder, at most N lines, each
+// "f=<frame> <text>": the posted and executed commands, the menu and camera command handlers, SendGameMessage,
+// the radio page, and a "tick" every 30 frames (to see whether frames run).  For comparing two builds' input path.
+bool CmdLogOn();
+void CmdLog(const char *fmt, ...);
+void CmdTrace(int frames);                      // per-frame lines (CmdTraceOn) for the next `frames` frames
+bool CmdTraceOn();
+
 #endif

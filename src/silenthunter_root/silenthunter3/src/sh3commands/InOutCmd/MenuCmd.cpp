@@ -3,6 +3,7 @@
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "MenuCmd.h"
 #include "../../Stability/Stability.h"
+#include "../../Stability/StateDump.h"   // [Debug] CommandLog
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_MenuCmdLink;
 
@@ -98,6 +99,9 @@ void MenuCmd::Reset()
 int MenuCmd::HandleCommand(int cmd, int p1, int p2)
 {
     cmd = CMD_ID(cmd);
+    if (CmdLogOn())
+        CmdLog("menu cmd=%d %s p=%x,%x cur=%d prev=%d page=%p", cmd, SH3Commands::GetCommandName(cmd), p1, p2, m_curCmd,
+               m_prevCmd, m_page);
     switch (cmd) {
     case CMD_Camera_on_next_unit:
     case CMD_Camera_on_prev_unit:
@@ -131,6 +135,8 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
                 m_prevParam = m_curParam;
             }
             OpenPage(GetPageOfCommand(cmd, &p2));
+            if (CmdLogOn())
+                CmdLog("menu opened page=%p param=%x", m_page, p2);
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x400, p2, 0);
             m_curParam = p1;
             m_curCmd = cmd;
@@ -158,6 +164,8 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
                 m_prevParam = m_curParam;
             }
             OpenPage(GetPageOfCommand(cmd, &p2));
+            if (CmdLogOn())
+                CmdLog("menu opened page=%p param=%x", m_page, p2);
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x400, p2, 0);
             m_curCmd = cmd;
             m_curParam = 0;
