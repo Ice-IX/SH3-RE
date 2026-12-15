@@ -8,13 +8,11 @@ continues on SH3-Premodernization-Precrashfix).
  1. compile: the recipe's 159 member TUs (re/tools/data/sh3exe_build/recipe.json) plus every .cpp of
     CommunityPatches (--mode cp / cp+mod), Modernization (mod / cp+mod) and Stability, with CP_ENABLED /
     MOD_ENABLED, STAB_ENABLED and STAB_EXE (build_cp.compile_cp, objects in OUT\tus_cp)
- 2. link inputs: the objects; the resources (SH3/sh3.rc, build_sh3exe.compile_rc); the alias filler (three
-    names the reconstruction declares twice, recipe "aliases"); import libraries: the toolchain's for
+ 2. link inputs: the objects; the resources (SH3/sh3.rc, build_sh3exe.compile_rc); import libraries: the toolchain's for
     Windows and the C/C++ runtime (so a fix may call any API), the recipe's (implibdata) for the game DLLs,
     whose exports re/tools/check_dll.py keeps stable
- 3. link 7.10: /OPT:REF /OPT:ICF /LARGEADDRESSAWARE (H.sie's "4GB patch"; --no-laa leaves it out),
-    /FORCE:MULTIPLE (it was for CrewAI.cpp's copies of four helpers, which cleanup C7 removed; kept until a full
-    VC7.1 link shows no other duplicate, C10) and /SECTION:.rsrc,R
+ 3. link 7.10: /OPT:REF /OPT:ICF /LARGEADDRESSAWARE (H.sie's "4GB patch"; --no-laa leaves it out) and
+    /SECTION:.rsrc,R
  4. checks: the exports are CP_GetInterface (with the community patches), SH3_StabilityEnabled and
     SH3_StabilitySwitch; the imported DLLs are the original's; imports the original lacks are listed (allowed, not an error)
 Writes OUT\sh3.exe, sh3.map, link.rsp, link.log and a copy of dist\communitypatches.ini.  Environment: as build_sh3exe.py (SH3_TOOLS, SH3_UBI);
@@ -96,7 +94,6 @@ def main(argv):
     objdir = os.path.join(out, 'obj')
     os.makedirs(objdir, exist_ok=True)
     inputs = [objs[c] for c in cpps]
-    inputs.append(build_sh3exe.write_filler(os.path.join(objdir, '_filler.obj'), recipe['aliases']))
     inputs.append(build_sh3exe.compile_rc(icon, objdir))
     impdir = os.path.join(objdir, 'implib')
     os.makedirs(impdir, exist_ok=True)
@@ -112,7 +109,7 @@ def main(argv):
             inputs.append(implibdata.make(spec, os.path.join(impdir, lib['file'])))
     exe = os.path.join(out, 'sh3.exe')
     flags = ['/nologo', '/SUBSYSTEM:WINDOWS', '/MACHINE:X86', '/INCREMENTAL:NO', '/NODEFAULTLIB', '/OPT:REF',
-             '/OPT:ICF', '/FORCE:MULTIPLE', '/SECTION:.rsrc,R']
+             '/OPT:ICF', '/SECTION:.rsrc,R']
     if '--no-laa' not in argv:
         flags.append('/LARGEADDRESSAWARE')
     log('== link: %d inputs' % len(inputs))

@@ -5,10 +5,9 @@ One entry per game DLL / plugin, keyed by its re/progress image name.  The TU li
 link order and libraries follow the image's from-source layout (re/layouts/<image>_src.py, else
 re/layouts/<image>.py; the `layout` key names it), with every byte-identity device left out (QUESTIONS.md
 Q6): no blob, no POST step (TimeDateStamp / Rich header as link writes them), no hint-patched import
-library, no import-order object, no measurement filler, no LateLib.  Kept: the FITTED Placeholder*.cpp TUs
-of the layouts.  They are source (dead code that /OPT:REF discards) and reproduce the original's import set
-where the original imports names only discarded code referenced; check_dll.py tolerates such "phantom"
-imports either way (an import no code references is reported, not failed).
+library, no import-order object, no measurement filler, no LateLib, no Placeholder TU (cleanup C10: they
+only reproduced names the original imports for code /OPT:REF discards; check_dll.py tolerates such "phantom"
+imports either way), no name-only .def, no /OPT:WIN98.
 
 Keys:
   dll        output file name (also the module name of the import library other images link)
@@ -20,7 +19,7 @@ Keys:
                cpp      the path
                pch      'create' (/Yc<header>: compiled before every other TU) or 'use' (/Yu<header>)
                header   the PCH header (default StdAfx.h)
-               defines  extra /D names of this TU (e.g. one Placeholder.cpp compiled three times)
+               defines  extra /D names of this TU
                obj      the object's name (default the source's stem)
   rc         a resource script in `project` (rc.exe + cvtres.exe), linked after the TUs
   libs       link libraries in order:
@@ -37,7 +36,6 @@ Keys:
                            libvorbis / libogg, Q10 b)
                an absolute path
   flags      extra link flags (after /DLL /LTCG? /OPT:REF /BASE)
-  def_name   link a .def that only names the module (LIBRARY "<dll>"), as the layouts do for the .act
   defines    functional-build switches added to every TU (Kernel only so far)
   base       preferred base (every game DLL: 0x10000000)
   original   the original image the check compares against (the Steam copy; read as data only)
@@ -121,32 +119,31 @@ RECIPES = {
 
     # ------------------------------------------------------------------ engine DLLs
     'drawlib': _recipe('drawlib', 'DrawLib.dll', 'DrawLib',
-                       ['DrawingBase.cpp', 'DrawingLayer.cpp', 'DrawingObjects.cpp', 'Placeholder.cpp'],
+                       ['DrawingBase.cpp', 'DrawingLayer.cpp', 'DrawingObjects.cpp'],
                        ['dll:Kernel.dll', 'vc71:kernel32.lib'] + CRT, 'drawlib'),
-    'property': _recipe('property', 'property.dll', 'property', ['property.cpp', 'Placeholder.cpp'],
+    'property': _recipe('property', 'property.dll', 'property', ['property.cpp'],
                         ['dll:Kernel.dll', 'vc71:kernel32.lib'] + CRT, 'property'),
-    # static CRT (/MT): libcmt / libcpmt, imports KERNEL32 only.  The layout's second copy of
-    # Placeholder.obj (Rich header only) is left out.
+    # static CRT (/MT): libcmt / libcpmt, imports KERNEL32 only
     'statemachine': _recipe('statemachine', 'StateMachine.dll', 'StateMachine',
-                            ['StateMachine.cpp', 'Placeholder.cpp'],
+                            ['StateMachine.cpp'],
                             ['vc7:kernel32.lib', 'vc7:libcmt.lib', 'vc71:libcpmt.lib', 'vc7:oldnames.lib'],
                             'statemachine'),
     'messagenet': _recipe('messagenet', 'MessageNet.dll', 'MessageNet',
                           [_pch('MessageNet.cpp', 'use'), _pch('IDManager.cpp', 'use'), _pch('Message.cpp', 'use'),
-                           _pch('DefaultIDManager.cpp', 'use'), _pch('StdAfx.cpp', 'create'), 'Placeholder2.cpp'],
+                           _pch('DefaultIDManager.cpp', 'use'), _pch('StdAfx.cpp', 'create')],
                           # kernel32: only the stage-2 build uses it (Stability.h StabOn: GetModuleHandleA /
                           # GetProcAddress); the original imports nothing from it, and without --stability nothing does
                           ['psdk:ShLwApi.Lib', 'vc7:msvcrt.lib', 'implib:msvcprt', 'vc7:oldnames.lib', 'vc7:kernel32.lib'],
-                          'messagenet', flags=['/OPT:ICF', '/OPT:WIN98']),
+                          'messagenet', flags=['/OPT:ICF']),
     'filemanager': _recipe('filemanager', 'FileManager.dll', 'FileManager',
-                           ['Placeholder.cpp', 'BigFile.cpp', 'CfgCrypt.cpp', 'FileManager.cpp', 'fmutil.cpp',
+                           ['BigFile.cpp', 'CfgCrypt.cpp', 'FileManager.cpp', 'fmutil.cpp',
                             'FolderManager.cpp', 'IniFile.cpp', 'Archive.cpp', 'LocalProto.cpp', 'StdFile.cpp',
                             'UserPath.cpp',
                        'CPFileManager.cpp'],
                            ['dll:Kernel.dll', 'vc71:kernel32.lib', 'psdk:User32.Lib', 'implib:msvcprt'] + CRT,
                            'filemanager'),
     'utils': _recipe('utils', 'Utils.dll', 'Utils',
-                     ['Placeholder3.cpp', 'DatStream.cpp', 'RuntimeCtl.cpp', 'Utils.cpp', 'GameplaySettings.cpp',
+                     ['DatStream.cpp', 'RuntimeCtl.cpp', 'Utils.cpp', 'GameplaySettings.cpp',
                       _pch('InitManager.cpp', 'use'), 'ObjectUtils.cpp', 'Language.cpp', 'MiniDumper.cpp',
                       'CString.cpp', 'Geometry.cpp', 'ObjectLibrary.cpp', _pch('TimeCompr.cpp', 'use'), 'Log.cpp',
                       'VarSet.cpp', _pch('StdAfx.cpp', 'create')],
@@ -156,40 +153,37 @@ RECIPES = {
                      flags=['/SECTION:.rsrc,R']),
     'simdata': _recipe('simdata', 'SimData.dll', 'SimData',
                        [_pch('MissionObjects.cpp', 'use'), _pch('Sides.cpp', 'use'),
-                        {'cpp': 'Placeholder.cpp', 'defines': ['SIMDATA_PLACEHOLDER=1'], 'obj': 'Placeholder1'},
                         _pch('Equipment.cpp', 'use'), _pch('Mission.cpp', 'use'), _pch('UnitNames.cpp', 'use'),
                         _pch('OrdnanceUnit.cpp', 'use'),
-                        {'cpp': 'Placeholder.cpp', 'defines': ['SIMDATA_PLACEHOLDER=2'], 'obj': 'Placeholder2'},
                         _pch('Platforms.cpp', 'use'), _pch('RandomUnits.cpp', 'use'), _pch('UnitsRoster.cpp', 'use'),
-                        _pch('SimData.cpp', 'use'), _pch('StdAfx.cpp', 'create'), _pch('Units.cpp', 'use'),
-                        {'cpp': 'Placeholder.cpp', 'defines': ['SIMDATA_PLACEHOLDER=3'], 'obj': 'Placeholder3'}],
+                        _pch('SimData.cpp', 'use'), _pch('StdAfx.cpp', 'create'), _pch('Units.cpp', 'use')],
                        ['dll:Kernel.dll', 'vc71:kernel32.lib', 'psdk:AdvAPI32.Lib', 'dll:MessageNet.dll',
                         'dll:FileManager.dll', 'implib:msvcprt'] + CRT, 'simdata'),
     'missionengine': _recipe('missionengine', 'MissionEngine.dll', 'MissionEngine',
-                             [_pch('MissionEngine.cpp', 'use'), _pch('StdAfx.cpp', 'create'), 'Placeholder.cpp'],
+                             [_pch('MissionEngine.cpp', 'use'), _pch('StdAfx.cpp', 'create')],
                              ['dll:Kernel.dll', 'vc71:kernel32.lib', 'dll:SimData.dll'] + CRT, 'missionengine'),
 
     # ------------------------------------------------------------------ plugins (.act)
-    'movietex': _recipe('movietex', 'movietex.act', 'movietex', ['movietex.cpp', 'Placeholder.cpp'],
+    'movietex': _recipe('movietex', 'movietex.act', 'movietex', ['movietex.cpp'],
                         ['dll:Kernel.dll', 'psdk:Vfw32.Lib', 'bink', 'dll:property.dll'] + CRT +
                         ['vc71:kernel32.lib'], 'movietex'),
     'bezierwaypoint': _recipe('bezierwaypoint', 'BezierWaypoint.act', 'BezierWaypoint',
-                              ['BezierWaypoint.cpp', 'Placeholder.cpp'],
+                              ['BezierWaypoint.cpp'],
                               ['vc71:kernel32.lib', 'dll:Kernel.dll', 'dll:property.dll'] + CRT, 'bezierwaypoint'),
-    'anim': _recipe('anim', 'anim.act', 'anim', ['Anim.cpp', 'ExtAnim.cpp', 'Placeholder.cpp'],
+    'anim': _recipe('anim', 'anim.act', 'anim', ['Anim.cpp', 'ExtAnim.cpp'],
                     ['dll:Kernel.dll', 'dll:property.dll', 'dll:Utils.dll', 'vc7:msvcrt.lib', 'vc71:kernel32.lib'],
                     'anim'),
     'lipssync': _recipe('lipssync', 'LipsSync.act', 'LipsSync',
                         ['EyeBall.cpp', 'FacialExpression.cpp', _pch('StdAfx.cpp', 'create'),
-                         _pch('LipsSync.cpp', 'use'), 'Morph.cpp', 'Placeholder.cpp'],
+                         _pch('LipsSync.cpp', 'use'), 'Morph.cpp'],
                         ['dll:Kernel.dll', 'vc71:kernel32.lib', 'dll:property.dll', 'implib:msvcprt'] + CRT,
-                        'lipssync', flags=['/OPT:WIN98']),
+                        'lipssync'),
     'eventcamera': _recipe('eventcamera', 'EventCamera.act', 'EventCamera',
-                           ['EventCamera.cpp', 'EvLaunch.cpp', 'Placeholder.cpp'],
+                           ['EventCamera.cpp', 'EvLaunch.cpp'],
                            ['dll:Kernel.dll', 'vc71:kernel32.lib', 'dll:property.dll', 'dll:FileManager.dll',
                             'dll:Utils.dll'] + CRT, 'eventcamera'),
     'cameramanager': _recipe('cameramanager', 'CameraManager.act', 'camera',
-                             ['CameraManager.cpp', 'GameCameras.cpp', 'Placeholder.cpp'],
+                             ['CameraManager.cpp', 'GameCameras.cpp'],
                              ['dll:Kernel.dll', 'vc71:kernel32.lib', 'dll:property.dll', 'dll:Utils.dll'] + CRT,
                              'cameramanager'),
     'camerabehavior': _recipe('camerabehavior', 'CameraBehavior.act', os.path.join('camera', 'CameraBehavior'),
@@ -198,25 +192,23 @@ RECIPES = {
                                'FollowPath.cpp', 'FollowPathMonitor.cpp', 'FollowPathMsgMonitor.cpp', 'FreeMove.cpp',
                                'HideObj.cpp', 'Optical.cpp', 'ReportCamera.cpp', 'RestrictedRotation.cpp',
                                'ShocksCollision.cpp', 'Spherical.cpp', 'Springs.cpp', 'SubFolow.cpp',
-                               'Placeholder1.cpp', 'Placeholder2.cpp',
-                       'CPCamera.cpp'],
+                               'CPCamera.cpp'],
                               ['dll:StateMachine.dll', 'dll:Kernel.dll', 'vc71:kernel32.lib', 'dll:property.dll',
-                               'dll:CameraManager.act', 'dll:Utils.dll'] + CRT, 'camerabehavior_src', def_name=True),
+                               'dll:CameraManager.act', 'dll:Utils.dll'] + CRT, 'camerabehavior_src'),
     'statemachinectl': _recipe('statemachinectl', 'StateMachineCtl.act', 'StateMachineCtl',
                                [_pch('FakeActionCtl.cpp', 'use'), _pch('StateMachineCtl.cpp', 'use'),
                                 _pch('VarActions.cpp', 'use'), _pch('SMActionInst.cpp', 'use'),
                                 _pch('AnimActions.cpp', 'use'), _pch('StateMachineWrapper.cpp', 'use'),
-                                _pch('ObjFind.cpp', 'use'), _pch('StdAfx.cpp', 'create'), 'Placeholder1.cpp'],
+                                _pch('ObjFind.cpp', 'use'), _pch('StdAfx.cpp', 'create')],
                                ['dll:Kernel.dll', 'dll:property.dll', 'dll:StateMachine.dll', 'vc71:kernel32.lib',
-                                'dll:Utils.dll', 'implib:msvcprt'] + CRT, 'statemachinectl', flags=['/OPT:WIN98']),
+                                'dll:Utils.dll', 'implib:msvcprt'] + CRT, 'statemachinectl'),
     'particles': _recipe('particles', 'Particles.act', 'Particles',
-                         ['FastParticleGenerator.cpp', 'ParticleGenerator.cpp', 'Placeholder.cpp'],
+                         ['FastParticleGenerator.cpp', 'ParticleGenerator.cpp'],
                          ['dll:Kernel.dll', 'vc71:kernel32.lib', 'dll:property.dll', 'vc7:msvcrt.lib'], 'particles'),
     'sh3sound': _recipe('sh3sound', 'SH3Sound.act', 'SH3Sound',
                         ['SdAirplane.cpp', 'SdAlgo.cpp', 'SdAmbient.cpp', 'SdDetect.cpp', 'SdMenu.cpp', 'SdMusic.cpp',
                          'SdProxyStop.cpp', 'SdShipCtl.cpp', 'SdSpeechCtl.cpp', 'SdSplashWave.cpp', 'SdSubCtl.cpp',
-                         'SHSound.cpp', 'SonarCtl.cpp', 'Placeholder.cpp',
-                       'CPSound.cpp'],
+                         'SHSound.cpp', 'SonarCtl.cpp', 'CPSound.cpp'],
                         ['dll:Kernel.dll', 'dll:property.dll', 'vc71:kernel32.lib', 'dll:FileManager.dll',
                          'dll:Utils.dll'] + CRT, 'sh3sound'),
     'effectmanagers': _recipe('effectmanagers', 'EffectManagers.act', 'EffectManagers',
@@ -225,13 +217,12 @@ RECIPES = {
                                _pch('LightEffect.cpp', 'use'), _pch('Timers.cpp', 'use'),
                                _pch('TextureChanger.cpp', 'use'), _pch('StdAfx.cpp', 'create')],
                               ['dll:Kernel.dll', 'dll:property.dll', 'dll:StateMachine.dll', 'vc71:kernel32.lib',
-                               'dll:Utils.dll', 'implib:msvcprt'] + CRT, 'effectmanagers', flags=['/OPT:WIN98']),
+                               'dll:Utils.dll', 'implib:msvcprt'] + CRT, 'effectmanagers'),
     'envsim': _recipe('envsim', 'EnvSim.act', 'EnvSim',
                       ['Clouds.cpp', 'DisableTransparentSorting.cpp', 'EnvColors.cpp', 'Flash.cpp', 'Float.cpp',
                        'Fog.cpp', 'FogDistance.cpp', 'GeneratorControl.cpp', 'GlobalWind.cpp', 'Moon.cpp', 'Rain.cpp',
                        'RangeFog.cpp', 'SEnvMgr.cpp', 'ShipWake.cpp', 'ShipWakeRender.cpp', 'Sky.cpp', 'Sun.cpp',
                        'VisualDamage.cpp', 'VisualDamageManager.cpp',
-                       'Placeholder1.cpp', 'Placeholder2.cpp', 'Placeholder3.cpp', 'Placeholder4.cpp',
                        'CPEnvSim.cpp'],     # community-patch features (docs/community-patches/NATIVE_DLLS.md)
                       ['dll:Kernel.dll', 'dll:property.dll', 'dll:MessageNet.dll', 'dll:SimData.dll',
                        'dll:FileManager.dll', 'dll:Utils.dll', 'vc7:msvcrt.lib', 'vc71:kernel32.lib',
@@ -245,11 +236,9 @@ RECIPES = {
                               'ScalableParticleEffect.cpp', 'SH3CollisionEffects.cpp', 'SH3CollisionsCommands.cpp',
                               'SH3ColManager.cpp', 'SH3ZonesCtrl.cpp', 'SH3ZonesProps.cpp', 'ShipDamageState.cpp',
                               'SinkingEffects.cpp', 'StaticObject.cpp', 'TerrainCollider.cpp', 'DamageMessages.cpp',
-                              'Placeholder1.cpp', 'Placeholder2.cpp', 'Placeholder3.cpp', 'Placeholder4.cpp',
-                       'CPCollisions.cpp'],
+                              'CPCollisions.cpp'],
                              ['dll:Kernel.dll', 'dll:property.dll', 'vc71:kernel32.lib', 'dll:MessageNet.dll',
-                              'dll:FileManager.dll', 'dll:Utils.dll', 'implib:msvcprt'] + CRT, 'sh3collisions_src',
-                             def_name=True),
+                              'dll:FileManager.dll', 'dll:Utils.dll', 'implib:msvcprt'] + CRT, 'sh3collisions_src'),
     'sh3controllers': _recipe('sh3controllers', 'SH3Controllers.act', 'SH3Controllers',
                               ['AimCannon.cpp', 'BirdCtrl.cpp', 'Blend.cpp', 'BumpMap.cpp', 'Caustics.cpp',
                                'CityLights.cpp', 'ClipPlane.cpp', 'ConfigureBumpMap.cpp', 'Dial.cpp',
@@ -263,7 +252,7 @@ RECIPES = {
                                'WatchMan.cpp', 'WaterInteraction.cpp', 'WaterReflection.cpp'],
                               ['dll:Kernel.dll', 'dll:property.dll', 'dll:StateMachine.dll', 'dll:FileManager.dll',
                                'dll:Utils.dll', 'vc7:msvcrt.lib', 'implib:msvcprt', 'vc71:kernel32.lib',
-                               'vc7:oldnames.lib'], 'sh3controllers_src', flags=['/OPT:ICF'], def_name=True),
+                               'vc7:oldnames.lib'], 'sh3controllers_src', flags=['/OPT:ICF']),
     # /LTCG (38 of 41 objects /GL in the original; sh3sim_src.py compiles the 36 written TUs; the FITTED
     # caller stand-in SimRefs.cpp is not linked)
     'sh3sim': _recipe('sh3sim', 'SH3Sim.act', 'SH3Sim',
@@ -295,12 +284,11 @@ RECIPES = {
                       'Wave.c'] +
                      [os.path.join('mpglib', t) for t in ('common.cpp', 'dct64.cpp',
                                                           'decode.cpp', 'interface.cpp',
-                                                          'layer2.cpp', 'layer3.cpp', 'tabinit.cpp')] +
-                     ['Placeholder.cpp'],
+                                                          'layer2.cpp', 'layer3.cpp', 'tabinit.cpp')],
                      ['dll:Kernel.dll', 'dx:dsound.lib', 'psdk:WinMM.Lib', 'dll:property.dll', 'vc71:kernel32.lib',
                       'psdk:User32.Lib', 'psdk:Ole32.Lib', 'tp:sound_vorbis', 'dll:Utils.dll'] + CRT +
                      ['tp:sound_ogg', 'psdk:Uuid.Lib'],
-                     'sound_src', def_name=True),
+                     'sound_src'),
     'multiplayer': _recipe('multiplayer', 'Multiplayer.act', 'Multiplayer',
                            ['Client.cpp', 'FileTransfer.cpp', 'LobbyRemote.cpp', 'LobbyLan.cpp', 'Lobby.cpp',
                             'Master.cpp', 'NetworkMonitor.cpp', 'NetworkTester.cpp', 'SessionInfo.cpp', 'Replay.cpp',
@@ -308,7 +296,7 @@ RECIPES = {
                            # the ubi.com SDK (Q10 c, P12): its written configuration objects and the graceful
                            # stand-in of the three SDK classes the game calls (docs/dll-rebuild/P12.md)
                            [os.path.join('GameServiceSDK', t) for t in (
-                               'GSConfig.cpp', 'GSIniFile.cpp', 'GSLobbyStub.cpp', 'Placeholder.cpp')] +
+                               'GSConfig.cpp', 'GSIniFile.cpp', 'GSLobbyStub.cpp')] +
                            [os.path.join('GameService', 'Source', t) for t in (
                                'GameClient.cpp', 'GSBitStream.cpp', 'GSLobbySettings.cpp', 'GameLobbyLan.cpp',
                                'GameLobbyRemote.cpp', 'GameServer.cpp', 'GSSocket.cpp', 'GSAddress.cpp',

@@ -263,11 +263,6 @@ def link(recipe, objs, out_dir, extra=(), libs=None, dll_name=None):
         if not os.path.exists(lib):
             raise RuntimeError('library missing: %s' % lib)
     extra = list(extra)
-    if recipe.get('def_name'):
-        deff = os.path.join(out_dir, os.path.splitext(recipe['dll'])[0] + '.def')
-        with open(deff, 'w') as f:
-            f.write('LIBRARY "%s"\n' % recipe['dll'])
-        extra.append('/DEF:' + deff)
     rc, text = relink.run_link(objs + libs, dll, link_flags(recipe, dll, extra), out_dir)
     with open(os.path.join(out_dir, 'link.log'), 'w', encoding='latin1', errors='replace') as f:
         f.write(text)

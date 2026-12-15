@@ -135,7 +135,6 @@ def build(out, side, vs_dir=None):
             objs.append(obj)
         libs = [os.path.join(out, 'v71', k, n + '.lib') for k, n in LIBS]
         cmd = [os.path.join(rd.VC, 'bin', 'link.exe'), '/nologo', '/OUT:' + exe, '/SUBSYSTEM:CONSOLE', '/NODEFAULTLIB',
-               '/FORCE:MULTIPLE',     # (was for CrewAI.obj's RelativeBearing copy, gone in cleanup C7; harmless)
                '/MAP:' + exe[:-4] + '.map'] + objs + libs + \
               [os.path.join(rd.VC7LIB, 'msvcrt.lib'),
                os.path.join(rd.VC7LIB, 'oldnames.lib'), os.path.join(rd.VC, 'lib', 'kernel32.lib')]

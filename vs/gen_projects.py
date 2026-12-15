@@ -29,10 +29,9 @@ What is translated, and how:
     SDK library of the same name, d3dx9.lib from <tools>\dxsdk_jun10; the VC7.1 CRT (msvcrt, oldnames, libcmt,
     libcpmt, implib:msvcprt, kernel32 of the toolkit) -> the toolset's own defaults (/MD or /MT);
     bink -> $(SH3BinkImportLib), tp:sound_* -> $(SH3SoundThirdPartyLibs) (WP1 provides both).
-  * left out (byte-matching devices, --report): Placeholder*.cpp TUs, precompiled headers (/Yc, /Yu and the
-    tu_options PCH headers; the PCH creator sources stay as plain TUs: they hold only #includes), the name-only
-    .def files, /OPT:WIN98, /NODEFAULTLIB, the implibdata import libraries, sh3.exe's alias filler and
-    /FORCE:MULTIPLE.
+  * left out (VC7.1 build devices, --report): precompiled headers (/Yc, /Yu and the tu_options PCH headers;
+    the PCH creator sources stay as plain TUs: they hold only #includes), /NODEFAULTLIB, the implibdata import
+    libraries.
 No path in the output is absolute: sources are relative to the project file, folders are MSBuild properties.
 """
 import json
@@ -62,7 +61,7 @@ DROPPED_INCLUDES = (('vs2003/atlmfc', "VS2022's ATL 14 (atlmfc\\include of the t
 # VC7.1 libraries the toolset's defaults replace
 CRT_LIBS = {'msvcrt.lib', 'oldnames.lib', 'libcmt.lib', 'libcpmt.lib'}
 # recipe link flags that are byte-matching devices or VC7.1-only
-DROPPED_LINK_FLAGS = {'/OPT:WIN98': 'VC7.1-only section alignment (removed from link after VS2005)'}
+DROPPED_LINK_FLAGS = {}
 # sh3.exe's link (build_exe.py main): what it adds beyond the defaults
 EXE_DEFINES = ['CP_ENABLED', 'MOD_ENABLED', 'STAB_EXE']      # STAB_ENABLED: $(SH3CommonDefines)
 EXE_SYSTEM_LIBS = ['version.lib', 'wsock32.lib', 'kernel32.lib', 'user32.lib', 'advapi32.lib', 'shell32.lib']
@@ -160,10 +159,6 @@ def tu_settings(cpp, extra_defines, notes):
 
 
 # --------------------------------------------------------------------------- the 27 images
-def is_placeholder(cpp):
-    return os.path.basename(cpp).lower().startswith('placeholder')
-
-
 def lib_name(tok):
     """A recipe library token -> ('ref', dll) | ('sys', lib) | ('crt', name) | ('hook', property) | ..."""
     if os.path.isabs(tok):
@@ -201,10 +196,6 @@ def dll_images():
         recipe_defines = list(r.get('defines') or [])
         for e, gl in dll_recipes.tu_entries(r):
             cpp = os.path.normpath(os.path.join(r['project'], e['cpp']))
-            if is_placeholder(cpp):
-                img['left_out'].append(('Placeholder TU', rel_src3(cpp) + (' (%s)' % ' '.join(e['defines'])
-                                                                           if e['defines'] else '')))
-                continue
             if e['pch'] == 'create':
                 img['notes'].add(('pch-create', rel_src3(cpp), 'the PCH source, compiled as a plain TU'))
             elif e['pch'] == 'use':
@@ -231,9 +222,6 @@ def dll_images():
                 img['left_out'].append(('link flag', '%s: %s' % (fl, DROPPED_LINK_FLAGS[fl.upper()])))
             else:
                 img['link_options'].append(fl)
-        if r.get('def_name'):
-            img['left_out'].append(('name-only .def', 'LIBRARY "%s" (link names the module after the output file)'
-                                    % r['dll']))
         if r.get('rc'):
             img['rc'] = os.path.join(r['project'], r['rc'])
         if key == 'kernel':
@@ -280,9 +268,6 @@ def exe_image():
                                     'instead)' % lib['implib']))
         elif os.path.basename(lib['tool']).lower() in ('msvcrt.lib', 'oldnames.lib'):
             img['left_out'].append(('VC7.1 library', name))
-    img['left_out'].append(('alias filler', 'recipe.json "aliases": %s (three names declared twice; WP6 gives each one '
-                            'definition)' % ', '.join(a[0] for a in recipe['aliases'])))
-    img['left_out'].append(('link flag', '/FORCE:MULTIPLE (VC7.1 recipe only)'))
     return img
 
 
