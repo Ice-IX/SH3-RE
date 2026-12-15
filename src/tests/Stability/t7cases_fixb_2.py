@@ -329,10 +329,7 @@ acase2('CMenuProgressBar::SetText', 'sh3exe', 0x0044a270, '?SetText@CMenuProgres
               written(r, obj(3) + 40, 1) == b'\0'),
              ('a NULL caption: an empty one, no copy from NULL', _pb_text(None),
               lambda r, o: returned(r) and alloc_size(r) == 0x19 and written(r, obj(3), 1) == b'\0')]),
-       'trigger: a long caption gets a buffer of its size, a NULL one is empty',
-       partial='the two constructors (0x449fe0, 0x44a1a0: the same sizing; a NULL caption, the copy: m_border): '
-               'they store the class vtable addresses, which differ between 1.4b and our image, so off = 1.4b '
-               'cannot compare them in the emulator; SetText carries the same size expression')
+       'trigger: a long caption gets a buffer of its size, a NULL one is empty')
 
 
 # --------------------------------------------------------------------------- MIS-16: a unit class without roster
@@ -622,9 +619,7 @@ acase2('SMActionInst::PlayAnim', 'statemachinectl', 0x10002ee0, '?PlayAnim@SMAct
        'MIS-44', _pa_normal, _pa_trigger,
        'trigger: the wrapper\'s debug state text takes 63 characters at most',
        pops={obj(4) + 0x800 + 16 * 3: 12, obj(8) + 0x800 + 16 * 11: 4},
-       own_reads=[(obj(11) + 63, obj(11) + 64)],     # (a 63-character name: ours stops at the limit, not at its NUL)
-       partial='CQueuedAnim\'s constructor (0x10002cf0: the queued name, the same copy): it stores the class vtable '
-               'address, which differs between 1.4b and our image, so off = 1.4b cannot compare it in the emulator')
+       own_reads=[(obj(11) + 63, obj(11) + 64)])     # (a 63-character name: ours stops at the limit, not at its NUL)
 
 
 # --------------------------------------------------------------------------- sh3.exe: MenuItem::~MenuItem (UI-13)
@@ -676,3 +671,107 @@ def _midtor_trigger(pair, f):
 acase2('MenuItem::~MenuItem', 'sh3exe', 0x004ccc80, '??1MenuItem@@UAE@XZ', 'void', 'UI-13', _midtor_normal,
        _midtor_trigger, 'trigger: a deleted menu item leaves no hover, tip or modal pointer to itself',
        own_reads=_mi_own, own_statics=[MENU_HOVER, MENU_TIP])
+
+
+PB_VTABLES = ((0x00520eb8, '??_7CMenuProgressBar@@6BsRefTarget@@@'),
+              (0x00520eb0, '??_7CMenuProgressBar@@6BMenuMaterials@@@'),
+              (0x00520e94, '??_7CMenuProgressBar@@6BMenuText@@@'))     # (1.4b's, named as ours)
+
+
+def _pb_copy(text, border=3):
+    """the copy obj(0) of obj(1): its caption m_charText +0xf4 -> obj(2) (None: NULL), m_border +0xf8 (the copy's
+    +0xf8 holds the same value before: our copy of it keeps the byte); EngAlloc answers obj(3)."""
+    ov = {obj(1) + 0xf4: P(obj(2) if text is not None else 0) + P(border), obj(0) + 0xf8: P(border),
+          obj(3): bytes(0x40)}
+    if text is not None:
+        ov[obj(2)] = text + b'\0'
+    return regs(ecx=obj(0)), [obj(1), obj(9)] + [0] * 10, ov, {ENG_ALLOC: obj(3)}
+
+
+def _pb_copy_normal(pair):
+    for va, sym in PB_VTABLES:
+        name_func(pair, va, sym)
+    name_func(pair, 0x004cecb0, '??0MenuStaticBmp@@QAE@AAV0@PAVMenuItem@@@Z')
+    return [_pb_copy(b'Hull'), _pb_copy(b''), _pb_copy(b'x' * 24)]
+
+
+def _pb_copy_trigger(pair, f):
+    out = []
+    ro, r = run2(pair, f, _pb_copy(b'c' * 40))
+    out.append(('a 40-character caption: the copy gets a 41-byte buffer (1.4b: 25 bytes, strcpy past it)',
+                returned(r) and alloc_size(r) == 41 and alloc_size(ro) == 0x19 and written(r, obj(3) + 40, 1) == b'\0'))
+    ro, r = run2(pair, f, _pb_copy(None, 7))
+    out.append(('a source without caption: the copy gets an empty one (1.4b: NULL, the m_rgb copy loop runs past '
+                'm_rgb and copies the source pointer)', returned(r) and alloc_size(r) == 1 and
+                written(r, obj(0) + 0xf4) == P(obj(3)) and written(r, obj(3), 1) == b'\0' and
+                written(ro, obj(0) + 0xf4) == P(0)))
+    return out
+
+
+acase2('CMenuProgressBar::CMenuProgressBar (copy)', 'sh3exe', 0x0044a1a0,
+       '??0CMenuProgressBar@@QAE@AAV0@PAVMenuItem@@@Z', 'ptr', 'SH3A-17', _pb_copy_normal, _pb_copy_trigger,
+       'trigger: the copy constructor sizes the caption and gives a missing one an empty caption',
+       own_reads=[(obj(0) + 0xf8, obj(0) + 0xfc), (obj(1) + 0xf8, obj(1) + 0xfc)])
+
+
+def _pb_new(text):
+    """CMenuProgressBar(parent obj(9), name obj(8), id 5, colours, value, horizontal, dir, text obj(2) or NULL,
+    tint, border 2); EngAlloc answers obj(3)."""
+    ov = {obj(8): b'Bar\0', obj(3): bytes(0x40)}
+    if text is not None:
+        ov[obj(2)] = text + b'\0'
+    fl = [f32_(v) for v in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7)]
+    return (regs(ecx=obj(0)), [obj(9), obj(8), 5] + fl + [1, 0, obj(2) if text is not None else 0] +
+            [f32_(1.0)] * 3 + [2], ov, {ENG_ALLOC: obj(3)})
+
+
+def _pb_new_normal(pair):
+    for va, sym in PB_VTABLES:
+        name_func(pair, va, sym)
+    name_func(pair, 0x004cec40, '??0MenuStaticBmp@@QAE@PAVMenuItem@@PBDI@Z')
+    name_func(pair, 0x004cc320, '?SetBitmap@MenuMaterials@@UAEXHPADIIIMMMM@Z')
+    name_func(pair, 0x0051da7c, '??_C@_00CNPNBAHC@?$AA@')     # (the empty string SetBitmap gets)
+    return [_pb_new(b'Hull'), _pb_new(b''), _pb_new(b'x' * 24)]
+
+
+def _pb_new_trigger(pair, f):
+    out = []
+    ro, r = run2(pair, f, _pb_new(b'c' * 40))
+    out.append(('a 40-character caption: a 41-byte buffer (1.4b: 25 bytes, strcpy past it)',
+                returned(r) and alloc_size(r) == 41 and alloc_size(ro) == 0x19 and written(r, obj(3) + 40, 1) == b'\0'))
+    ro, r = run2(pair, f, _pb_new(None))
+    out.append(('no caption: an empty one (1.4b: m_charText left unset)', returned(r) and alloc_size(r) == 0x19 and
+                written(r, obj(0) + 0xf4) == P(obj(3)) and written(r, obj(3), 1) == b'\0' and
+                written(ro, obj(0) + 0xf4) is None))
+    return out
+
+
+acase2('CMenuProgressBar::CMenuProgressBar', 'sh3exe', 0x00449fe0,
+       '??0CMenuProgressBar@@QAE@PAVMenuItem@@PBDIMMMMMMM_N21MMMH@Z', 'ptr', 'SH3A-17', _pb_new_normal,
+       _pb_new_trigger, 'trigger: the constructor sizes the caption and gives a missing one an empty caption')
+
+
+def _qanim(name, tail=0):
+    """CQueuedAnim obj(0) appended to the list whose head cell is obj(1) (tail: one entry obj(2) there, next +4);
+    the name at obj(3) (None: NULL)."""
+    ov = {obj(1): P(obj(2) if tail else 0), obj(2) + 4: P(0), obj(0): bytes(0x60)}
+    if name is not None:
+        ov[obj(3)] = name + b'\0'
+    return regs(ecx=obj(0)), [obj(3) if name is not None else 0, obj(1), f32_(1.5), 1] + [0] * 8, ov
+
+
+def _qanim_normal(pair):
+    name_func(pair, 0x100067ac, '??_7CQueuedAnim@@6B@')
+    return [_qanim(b'Walk'), _qanim(b'Run', 1), _qanim(None), _qanim(b'c' * 63)]
+
+
+acase2('CQueuedAnim::CQueuedAnim', 'statemachinectl', 0x10002cf0, '??0CQueuedAnim@@QAE@PADPAPAUsAutoList@@M_N@Z',
+       'ptr', 'MIS-44', _qanim_normal,
+       trig([('a queued animation name of 100 characters: 63 of them and the terminator in m_szName (64 bytes), '
+              'nothing past it', _qanim(b'q' * 100),
+              lambda r, o: returned(r) and written(r, obj(0) + 0xc + 63, 1) == b'\0' and
+              written(r, obj(0) + 0x4c) == P(f32_(1.5)) and written(r, obj(0) + 0x50, 1) == b'\1' and
+              not any(obj(0) + 0x51 <= a < obj(0) + 0x100 for a in r['writes']) and
+              written(o, obj(0) + 0x4c) == b'qqqq')]),     # (1.4b: the name runs over m_fSpeed and on)
+       'trigger: the queued name takes 63 characters at most',
+       own_reads=[(obj(3) + 63, obj(3) + 64)])
