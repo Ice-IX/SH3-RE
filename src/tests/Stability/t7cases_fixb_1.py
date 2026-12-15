@@ -2204,3 +2204,27 @@ acase('CNetResultsModel::Fill', 'sh3exe', 0x0048e3b0, '?Fill@CNetResultsModel@@Q
                   obj(0) + 8 not in o['writes'])]), lambda: _cfill_on(0)),
       'trigger: Fill empties the rows with the entries they point into', module=MOD,
       follow=[(None, ROWS_TIDY_R)], own_reads=[(obj(0) + 8, obj(0) + 0x14)])
+
+
+# --------------------------------------------------------------------------- UI-01: CNetChat::Action after removing a line that does not fit
+def _nchat(big):
+    """CNetChat::Action(1.0) on obj(0) (its object reaches +0x10189: obj(1) unused): m_tail +0x17c = the line obj(3)
+    (text +0 obj(4): 0x10000 characters when big, else 'hi'; id +4 7; time +8 0; prev +0xc the line obj(6) (text
+    'old', time 5.0, prev none)); the line list (vtable obj(8) at +0x68: RemoveLine slot 1, a stub); the target +0x2c
+    obj(9) (vtable obj(10): IsKindOf slot 2 answers no); m_atEnd / m_dirty (+0x10189 / +0x10188) 0."""
+    ov = {obj(0) + 0x17c: P(obj(3)), obj(0) + 0x68: P(obj(8)), obj(0) + 0x2c: P(obj(9)), obj(0) + 0x10188: b'\0\0',
+          obj(3): P(obj(4)) + P(7) + P(0) + P(obj(6)), obj(4): (b'x' * 0x10000 if big else b'hi') + b'\0',
+          obj(6): P(obj(7)) + P(8) + P(f32_(5.0)) + P(0), obj(7): b'old\0', obj(9): P(obj(10))}
+    ov.update(fake_vtable(obj(8), 4))
+    ov.update(fake_vtable(obj(10), 4))
+    return regs(ecx=obj(0)), [f32_(1.0)] + [0] * 11, ov, {slot(obj(10), 2): 0}
+
+
+acase('CNetChat::Action', 'sh3exe', 0x004af420, '?Action@CNetChat@@UAEXM@Z', 'void', 'UI-01',
+      lambda: [_nchat(0)],
+      trig([('the newest line is 64 KB long: removed, and the loop goes on with the line before it (1.4b looped on '
+             'the freed line)', _nchat(1), lambda r, o: returned(r) and
+             [c['args'][:1] for c in calls_to(r, slot(obj(8), 1))] == [[7]] and o['outcome'] != 'return' and
+             written(r, obj(6) + 8, 4) == P(f32_(4.0)))]),
+      'trigger: after removing an oversized line the loop continues with the previous one', module=MOD,
+      pops={obj(8) + 0x800 + 16: 4, obj(10) + 0x800 + 32: 4})
