@@ -944,3 +944,75 @@ CASES += [
                        lambda rn, ro: returned(rn) and not called(rn, 'CloneObject'), *_sinking(listed=1)[3:])]),
      'fix_spec': 'trigger: a walk that runs off the debris list spawns nothing'},
 ]
+
+
+# =========================================================================== SH3Collisions: DamageEffects::Action (COL-05)
+def _dmgfx(n):
+    """DamageEffects::Action(0.1), the first run (m_bStarted +0x78 0): target +0x2C sObject obj(1) (geometry +0x28 0,
+    subObjects +0x20 obj(4)); FindByID (a stub) answers the zones controller obj(5) (fake vtable obj(6): every method,
+    GetZoneCount among them, answers n); m_pRoot +0x90 obj(7) (fake vtable obj(8): IsKindOf 0); m_pStates +0x6C NULL,
+    m_nStates +0x70; m_nState +0xAC 0, m_bMaster +0x8C 0, m_fSendTimer +0xB4 1 (no send); Flood (a stub) answers 0;
+    g_pZonesProps (1.4b 0x10020680) set; operator new and
+    EngAlloc: the bump allocator from obj(9)."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    this, o = obj(0), obj(1)
+    ov = {this + 0x2c: P(o), this + 0x6c: P(0) + P(0), this + 0x78: bytes(4), this + 0x8c: bytes(4) + P(obj(7)),
+          this + 0xac: P(0), this + 0xb4: fbytes(1.0), o + 0x20: P(obj(4)), o + 0x28: P(0), obj(5): P(obj(6)), obj(7): P(obj(8)),
+          ALLOC_CUR: P(obj(9))}
+    ov.update(fake_vtable(obj(6)))
+    ov.update(fake_vtable(obj(8)))
+    rets = {slot(obj(6), i): n for i in range(24)}
+    rets.update({slot(obj(8), i): 0 for i in range(24)})
+    rets['imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'] = obj(5)
+    rets['imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ'] = obj(10)
+    rets['??_U@YAPAXI@Z'] = obj(13)     # (operator new[]: m_pLevels)
+    rets['?Flood@DamageEffects@@QAEHM@Z'] = 0       # (still intact: no state change)
+    # g_DamagePointer's ref (+0x28; 1.4b's g_DamagePointer 0x10020398, ours 0x1002146c): ours inlines sAutoPointer::Get, 1.4b calls
+    # Kernel's (the stub above): both see obj(10), the pointer already set
+    data = [(0x10020680, '?g_pZonesProps@@3PAVCZonesProps@@A', P(obj(11))), (0x10020398 + 0x28, 0x1002146c + 0x28, P(obj(12)))]
+    ov[obj(12)] = P(obj(10))
+    return regs(ecx=this), args(f32_(0.1)), ov, rets, data
+
+
+AUTOPTR_GET = 'imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ'
+
+
+def _get_on():
+    """Kernel's sAutoPointer::Get (1.4b calls it, ours has the inline header copy) as an intrinsic: return *ref
+    (mov eax, [ecx+0x28]; mov eax, [eax]; ret), so neither side records a call."""
+    import emucheck
+    emucheck.INTRINSICS[AUTOPTR_GET] = b'\x8b\x41\x28\x8b\x00\xc3'
+    emucheck.SILENT.add(AUTOPTR_GET)
+
+
+def _dmgfx_off():
+    _bump_on()
+    _get_on()
+    return [_dmgfx(12), _dmgfx(255), _dmgfx(300)]
+
+
+def _dmgfx_trig(pair, f):
+    _bump_on()
+    _get_on()
+    try:
+        return trig([('256 zones: a 128-state buffer (384 bytes) and m_nStates 0 (1.4b: SetStates(0), a 0-byte buffer '
+                      'that Flood writes up to state 127)', *_dmgfx(256)[:3],
+                      lambda rn, ro: returned(rn) and written(rn, obj(0) + 0x70, 1) == b'\0' and
+                      wrote_any(rn, obj(9), obj(9) + 0x10000) and len([a for a in rn['writes'] if obj(9) <= a < obj(9) + 0x10000 and rn['writes'][a] == 0]) >= 384,
+                      *_dmgfx(256)[3:])])(pair, f)
+    finally:
+        _bump_off()
+        import emucheck
+        emucheck.INTRINSICS.pop(AUTOPTR_GET, None)
+        emucheck.SILENT.discard(AUTOPTR_GET)
+
+
+CASES += [
+    {'name': 'DamageEffects::Action', 'image': 'sh3collisions', 'ova': 0x10006b30, 'sym': '?Action@DamageEffects@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-05'], 'entry': 'COL-05', 'follow': [(0x10005cb0, '?SetStates@CDamageMessage@@QAEXE@Z')],
+     'pops': dict([(obj(6) + 0x800 + 16 * i, 0) for i in range(24)] + [(obj(8) + 0x800 + 16 * i, 4) for i in range(24)]),
+     'off': _dmgfx_off, 'normal': lambda: [_dmgfx(12), _dmgfx(255)], 'trigger': _dmgfx_trig,
+     'own_reads': [(0x100190c4, 0x100190c8)],     # (1.4b's IAT slot of Kernel's sAutoPointer::Get, inline in ours)
+     'partial': 'the first run only (zone count, the states buffer); Flood (internal) is a stub',
+     'fix_spec': 'trigger: 256 zones get a 128-state buffer'},
+]
