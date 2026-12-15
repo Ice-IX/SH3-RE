@@ -1443,3 +1443,90 @@ CASES += [
                        and wint(rn, obj(2) + 0xc) == 11 and wrote_any(ro, obj(4) + 6, obj(4) + 0x10))]),
      'fix_spec': 'trigger: a larger remote state count keeps the local count'},
 ]
+
+
+def _be(*v):
+    return b''.join(struct.pack('>i', x) for x in v)
+
+
+FINDBYID = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+IDMGR = 'imp:messagenet.dll!?GetDefaultIDManager@MsgNet@@YAPAV?$TIDManager@VIBaseObject@MsgNet@@@1@XZ'
+SAVEDMG_FOLLOW = [(0x10015e20, '?SerializeShort@CColMsgStream@@QAE_NPAG@Z'), (0x10015db0, SERBYTE),
+                  (0x10003370, '?WriteInt@CColMsgStream@@QAE_NI@Z'), (0x10002340, '?ReadInt@CColMsgStream@@QAE_NPAX@Z')]
+SAVEDMG_POPS = {obj(6) + 0x800 + 16 * 21: 4, obj(8) + 0x800 + 16 * 9: 4, obj(14) + 0x800 + 16 * 11: 0}
+
+
+ZCOUNT = slot(obj(14), 11)
+
+
+def _savedmg_on():
+    """sRuntimeInstance::FindByID (ours only: the COL-07 start-up test) as a silent intrinsic answering obj(11);
+    CZonesCtrl::GetZoneCount (a getter: ours calls it once more per record, the COL-04 test) as a silent intrinsic
+    answering the count at obj(13) + 0x40."""
+    import emucheck
+    emucheck.INTRINSICS[FINDBYID] = b'\xb8' + P(obj(11)) + b'\xc2\x0c\x00'
+    emucheck.SILENT.add(FINDBYID)
+    emucheck.INTRINSICS[ZCOUNT] = b'\x8b\x41\x40\xc3'
+    emucheck.SILENT.add(ZCOUNT)
+
+
+def _savedmg(data, started=1, nzones=3, target=True, zp=True):
+    """CSaveDamageMessage::Serialize(stream) reading `data` (after the 2-byte ID and the machine byte): this obj(0)
+    (m_pData +0x24, the next zone); the ID manager obj(5) (vtable obj(6), FindObject [21] -> obj(7) + 0x40); the
+    DamageEffects obj(7) (vtable obj(8): Action [9] a stub; target +0x2C obj(9) with subObjects +0x20 obj(10) (FindByID:
+    obj(11)) or NULL; m_bStarted +0x78; m_pZones +0x94 obj(13) (vtable obj(14), GetZoneCount [11] = nzones), m_nState
+    +0xAC); the zone states obj(15) + 0x100 (0x68 bytes each, 0xEE), at m_pStates +0x38; g_pZonesProps obj(12) or NULL."""
+    de, z = obj(7), obj(13)
+    ov = _stream(b'\x00\x05\x00' + data)
+    for v in (6, 8, 14):
+        ov.update(fake_vtable(obj(v)))
+    ov.update({obj(0) + 0x24: P(0), obj(5): P(obj(6)), de: P(obj(8)), de + 0x2c: P(obj(9) if target else 0),
+               obj(9) + 0x20: P(obj(10)), de + 0x78: bytes([started, 0, 0, 0]), de + 0x94: P(z), de + 0xac: P(0),
+               z: P(obj(14)), z + 0x38: P(obj(15) + 0x100), z + 0x40: P(nzones), obj(15): b'\xee' * 0x400})
+    rets = {IDMGR: obj(5), slot(obj(6), 21): de + 0x40, slot(obj(14), 11): nzones, slot(obj(8), 9): 0}
+    data_ = [(0x10020680, '?g_pZonesProps@@3PAVCZonesProps@@A', P(obj(12) if zp else 0))]
+    return regs(ecx=obj(0)), args(obj(2)), ov, rets, data_
+
+
+def _savedmg_off():
+    _savedmg_on()
+    return [_savedmg(_be(0, 2, 3, 3) + _be(*range(27))), _savedmg(_be(1, 2) + _be(*range(18))),
+            _savedmg(_be(0, 1, 3, 3) + _be(*range(27)), started=0), _savedmg(_be(2, 0))]
+
+
+def _it(desc, x, check):
+    """a trig item from an input tuple (regs, args, ov[, rets[, data]])"""
+    return (desc, *x[:3], check, *x[3:])
+
+
+def _savedmg_trig(pair, f):
+    _savedmg_on()
+    zs = lambda r: wrote_any(r, obj(15), obj(15) + 0x100) or wrote_any(r, obj(15) + 0x100 + 3 * 0x68, obj(15) + 0x400)
+    act = 'indirect:0x%08x' % (obj(8) + 0x800 + 16 * 9)
+    return trig([
+        _it('COL-04: a record start of -1: the record goes to scratch ints, nothing is written in front of the zone '
+            'states (1.4b writes zone -1)', _savedmg(_be(-1, 1) + _be(*range(9))),
+            lambda rn, ro: returned(rn) and not zs(rn) and zs(ro)),
+        _it('COL-04: a count of 5 for 3 zones from start 1: zones 1 and 2 are read, the rest go to scratch ints (1.4b '
+            'writes zones 3 to 5 past the array)', _savedmg(_be(1, 5) + _be(*range(45))),
+            lambda rn, ro: returned(rn) and not zs(rn) and zs(ro) and
+            wrote_any(rn, obj(15) + 0x100 + 0x68, obj(15) + 0x100 + 3 * 0x68)),
+        _it('COL-07: not started and the target NULL (no zones controller): returns without Action(0) (1.4b calls '
+            'Action(0), which deletes the controller in the game)', _savedmg(_be(0, 1, 3, 3), started=0, target=False),
+            lambda rn, ro: returned(rn) and not called(rn, act) and called(ro, act)),
+        _it('COL-07: not started and g_pZonesProps NULL: returns without Action(0)',
+            _savedmg(_be(0, 1, 3, 3), started=0, zp=False),
+            lambda rn, ro: returned(rn) and not called(rn, act) and called(ro, act)),
+    ])(pair, f)
+
+
+CASES += [
+    {'name': 'CSaveDamageMessage::Serialize', 'image': 'sh3collisions', 'ova': 0x100161e0,
+     'sym': '?Serialize@CSaveDamageMessage@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['COL-04', 'COL-07'], 'entry': 'COL-04', 'follow': SAVEDMG_FOLLOW + [(None, '?SerializeIntInline@CColMsgStream@@QAEXAAH@Z')],
+     'pops': SAVEDMG_POPS,
+     'own_reads': [(obj(7) + 0x2c, obj(7) + 0x30), (obj(9) + 0x20, obj(9) + 0x24),      # (the COL-07 test: ours only)
+                   (0x1001a048, 0x1001a04c), (0x10021708, 0x1002170c)],              # (its FindByID IAT slot, g_pZonesProps)
+     'off': _savedmg_off, 'trigger': _savedmg_trig,
+     'fix_spec': 'trigger: a start < 0 or a record past the zones is read into scratch; no Action(0) without zones'},
+]
