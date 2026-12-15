@@ -345,3 +345,63 @@ CASES += [
                        lambda rn, ro: returned(rn) and called(rn, 'RandomInt') and rn['regs']['eax'] & 0xff == 1, _plight(None)[3])]),
      'fix_spec': 'trigger: PlayLightEffect without arguments plays a random set'},
 ]
+
+
+# =========================================================================== SH3Controllers: CRadarView::Update
+def _radar_upd(ranges=True, n=2, rng=0, profile=True, nprof=3):
+    """CRadarView::Update(scale, noise): m_nRangeSteps +0x50, m_nRanges +0x54, m_pRanges +0x58 (RadarRange obj(1):
+    Min, Step, 8 bytes), m_nRange +0x5C, m_fLogFactor +0x60, m_nContacts +0x170 (1 contact at +0x174: dist, val),
+    m_nProfile +0x1CC, m_pProfile +0x1D0 (obj(2))."""
+    this = obj(0)
+    ov = {this + 0x50: P(4) + P(n) + P(obj(1) if ranges else 0) + P(rng) + fbytes(2.0),
+          this + 0x170: P(1) + fbytes(150.0, 0.5), this + 0x1cc: P(nprof) + P(obj(2) if profile else 0),
+          obj(1): P(100) + P(50) + P(1000) + P(500)}
+    return regs(ecx=this), args(f32_(1.0), f32_(0.0)), ov
+
+
+CASES += [
+    {'name': 'CRadarView::Update', 'image': 'sh3controllers', 'ova': 0x1000cd70, 'sym': '?Update@CRadarView@@QAEXMM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-64'], 'entry': 'COL-64',
+     'off': a_normal([_radar_upd(), _radar_upd(rng=1)]),
+     'own_reads': [(obj(0) + 0x54, obj(0) + 0x58)],     # (the guard's m_nRanges)
+     'trigger': trig([('no Ranges (m_pRanges NULL): contacts cleared, returns (1.4b reads m_pRanges[m_nRange])',
+                       *_radar_upd(ranges=False, n=0), lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x170) == 0),
+                      ('m_nRange 5 of 2 ranges: contacts cleared, returns', *_radar_upd(rng=5),
+                       lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x170) == 0 and no_writes(rn, obj(2), obj(2) + 0x100)),
+                      ('no profile (m_pProfile NULL): contacts cleared, returns', *_radar_upd(profile=False),
+                       lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x170) == 0)]),
+     'partial': 'Update (NextRange / InRange, header inlines without an original address of their own, not run)',
+     'fix_spec': 'trigger: no ranges, a range index outside them or no profile clear the contacts and return'},
+]
+
+
+# =========================================================================== SH3Controllers: EffectChoices::Action
+def _effch(parent=True, choice_same=False):
+    """EffectChoices::Action: target +0x2C (sObject obj(1): pprev +0x08, parent +0x2C, renderControllers +0xA0,
+    _unk_0xae +0xAE); this obj(0): next +0x04 (0), fake vtable obj(2) (Choose answers obj(5) or the object, Stop / the
+    rest 0); the parent obj(3) (fake vtable obj(4): RemoveChild); the choice obj(5) (fake vtable obj(6): Clone 0)."""
+    this, o = obj(0), obj(1)
+    ov = {this: P(obj(2)), this + 4: P(0), this + 0x2c: P(o), o + 8: P(0), o + 0x2c: P(obj(3) if parent else 0),
+          o + 0xa0: P(0), o + 0xac: bytes(4), obj(3): P(obj(4)), obj(5): P(obj(6)), this + 0x40: P(obj(7))}
+    for v in (2, 4, 6, 7):
+        ov.update(fake_vtable(obj(v)))
+    rets = {slot(obj(2), i): (o if choice_same else obj(5)) for i in range(24)}
+    rets.update({slot(obj(4), i): 0 for i in range(24)})
+    rets.update({slot(obj(6), i): 0 for i in range(24)})
+    rets.update({slot(obj(7), i): (o if choice_same else obj(5)) for i in range(24)})    # (IEffectChoice::Choose)
+    return regs(ecx=this), args(f32_(0.1)), ov, rets
+
+
+EFFCH_POPS = dict([(obj(7) + 0x800 + 16 * i, 8) for i in range(24)] +      # (Choose(def, pos))
+                  [(obj(4) + 0x800 + 16 * i, 12) for i in range(24)])       # (RemoveChild(obj, b, b))
+
+CASES += [
+    {'name': 'EffectChoices::Action', 'image': 'sh3controllers', 'ova': 0x10006360, 'sym': '?Action@EffectChoices@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-79'], 'entry': 'COL-79', 'pops': EFFCH_POPS,
+     'off': lambda: [_effch(), _effch(choice_same=True)],
+     'trigger': trig([('a parentless object whose choice differs: the deferred delete flags 0x18, no clone (1.4b '
+                       'calls NULL->RemoveChild)', *_effch(parent=False)[:3],
+                       lambda rn, ro: returned(rn) and (written(rn, obj(1) + 0xae, 1) or b'\0')[0] & 0x18 == 0x18 and
+                       not vcalled(rn, obj(6)), _effch(parent=False)[3])]),
+     'fix_spec': 'trigger: a parentless object gets the deferred delete flags and no alternative clone'},
+]
