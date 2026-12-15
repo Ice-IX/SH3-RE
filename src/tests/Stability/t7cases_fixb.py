@@ -3133,3 +3133,37 @@ CASES.append({'name': 'CPEnvSim_StieblerWind', 'image': 'envsim', 'ova': None,
               'switches': ['FixFoggyStormsRainTime'], 'entry': 'COL-29', 'on': _rainfog_on, 'follow': CPENV_FOLLOW,
               'spec': "a rain fog's 72-hour window starts at the game time it begins (GAMEPLAY_FIXES.md "
                       'FixFoggyStormsRainTime)'})
+
+
+# --------------------------------------------------------------------------- SH3Sound (CP plugin code): [Stiebler] FixSpeechVoicePrefix (KRN-61)
+SND_SMOKE = '??_C@_0BD@JGKGPGHK@WaO_K_SmokeHorizon?$AA@'
+
+
+def _speech_on(pair, f):
+    out = []
+    smoke = ours(pair, SND_SMOKE)[0]
+    for name, fix, want_sub in ((b'4\\WaO_K_Ship_spotted', 0, True), (b'4\\WaO_K_Ship_spotted', 1, True),
+                                (b'12\\WaO_K_Ship_spotted', 0, False), (b'12\\WaO_K_Ship_spotted', 1, True),
+                                (b'100\\WaO_K_Ship_spotted', 1, True), (b'12\\SoM_K_Ship_spotted', 1, False),
+                                (b'12\\WaO', 1, False)):
+        # a smoke report pending (the live block obj(1) +0x1002); Speak's file name obj(2)
+        pair.data = [(None, '?g_cpSndFixVoice@@3EA', bytes([fix])), (None, '?g_cpSndRepeat@@3EA', b'\x00'),
+                     (None, '?g_cpSndLive@@3PAXA', P(obj(1)))]
+        ov = {obj(1) + 0x1000: bytes(0x100), obj(1) + 0x1002: b'\x01', obj(2): name + b'\x00'}
+        try:
+            r = pair.run_new(f, regs(), [obj(2)] + [0] * 11, ov, enabled=True)
+        finally:
+            pair.data = []
+        got = r['regs'].get('eax') if returned(r) else None
+        sub = got == smoke
+        out.append(('FixSpeechVoicePrefix=%d, smoke report pending, Speak(%s): %s (%s)' % (
+            fix, name.decode(), 'WaO_K_SmokeHorizon' if sub else 'as requested' if got == obj(2) else hex(got or 0),
+            'the role after the first backslash' if fix else "Stiebler's: the role at file[2], a one-digit voice"),
+            sub == want_sub and (sub or got == obj(2))))
+    return out
+
+
+CASES.append({'name': 'CPSnd_SpeechName', 'image': 'sh3sound', 'ova': None, 'sym': '?CPSnd_SpeechName@@YAPADPAD@Z',
+              'ret': 'ptr', 'switches': ['FixSpeechVoicePrefix'], 'entry': 'KRN-61', 'on': _speech_on,
+              'spec': "Stiebler's speech substitutions also match a crew voice folder of two or three digits "
+                      '(GAMEPLAY_FIXES.md FixSpeechVoicePrefix)'})
