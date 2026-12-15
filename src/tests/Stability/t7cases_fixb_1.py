@@ -2531,3 +2531,27 @@ acase('CPageBarracks::RecoverCrew', 'sh3exe', 0x00427bc0, '?RecoverCrew@CPageBar
       trig([('%d fit men in the category: the list holds 25 (1.4b wrote past list[25] over its stack frame)' % n,
              _rcrew(n), lambda r, o: returned(r) and o['outcome'] != 'return') for n in (30, 40)]),
       'trigger: the casualty list keeps to its 25 entries', module=MOD)
+
+
+# --------------------------------------------------------------------------- MIS-11: a cycle of waypoints that makes no progress
+def _evu(dist, chance=100):
+    """CMissionEngine::EvolveUnit(unit obj(1), 60 s) on obj(0) (m_nDate / m_nTime +0x34 19410101 / 1200): the unit
+    spawned (+0x48), not human (+0x60 0), in its period (+0xa4.. 0 0 19451231 0), speed +0x7c 5 kn, at (100, 200)
+    (+8 / +0x10), one waypoint obj(3) (+0x28 / +0x2c, current +0x34 0, no group +0x74, no delete +0xa0) `dist` m
+    north, speed 5, Loop to itself (+0x28 0) with chance `chance` (RandomInt answers 0)."""
+    ov = {obj(0) + 0x34: P(19410101) + P(1200), obj(1) + 8: struct.pack('<ddf', 100.0, 200.0, 0.0),
+          obj(1) + 0x28: P(obj(2)) + P(1) + P(1) + P(0), obj(1) + 0x48: b'\x01', obj(1) + 0x60: P(0),
+          obj(1) + 0x74: P(0) + P(0) + P(f32_(5.0)), obj(1) + 0xa0: b'\0\0\0\0' + P(0) * 2 + P(19451231) + P(0),
+          obj(2): P(obj(3)), obj(3) + 8: struct.pack('<ddf', 100.0, 200.0 + dist, 0.0), obj(3) + 0x20: P(f32_(5.0)),
+          obj(3) + 0x28: P(0) + P(chance)}
+    return regs(ecx=obj(0)), [obj(1), 0, 0x404e0000] + [0] * 9, ov, {'?RandomInt@@YAHH@Z': 0}
+
+
+acase('CMissionEngine::EvolveUnit', 'missionengine', 0x10001460, '?EvolveUnit@CMissionEngine@@AAEXPAVCUnit@@N@Z', 'void',
+      'MIS-11', lambda pair: (name_func(pair, 0x100010b0, '?RandomInt@@YAHH@Z'), [_evu(1000.0), _evu(50.0, 0)])[-1],
+      trig([('a single waypoint at the unit\'s position that loops to itself for sure: the step ends after a cycle '
+             '(1.4b looped for ever)', _evu(0.0), lambda r, o: returned(r) and o['outcome'] == 'timeout')]),
+      'trigger: a no-progress cycle of fixed transitions ends the step', module=MOD,
+      follow=[(0x10001190, '?OffsetWithMeters@CEarthCoords@@QAEXNNM@Z'), (0x100011c0, '?AngleTo@CEarthCoords@@QAEMAAV1@@Z'),
+              (None, '?InPeriod@@YA_NJJJJJJ@Z')],
+      own_reads=[(obj(1) + 0xa8, obj(1) + 0xac), (obj(1) + 0xb0, obj(1) + 0xb4)])     # (InPeriod's arguments: inline in 1.4b)
