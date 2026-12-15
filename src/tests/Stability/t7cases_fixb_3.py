@@ -1945,3 +1945,42 @@ acase('CPageTorpedo::Action (GA-06)', 'sh3exe', 0x0040de40, '?Action@CPageTorped
              and wint(r, obj(0) + 0x848) == 0 and wint(o, obj(0) + 0x8c4) == 12)]),
       'a boat without a torpedo-room entry gets no room in a network game (C9b: always)', module=MOD,
       follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboatAces::FillList (SH3B-13)
+UA_GI = obj(0x200)
+
+
+def _ual(naces):
+    """this obj(0) (the two text buffers); g_pGame obj(1) -> m_sim +0xd8 -> obj(2) -> m_gameInfo +0x83c = UA_GI:
+    m_nAces +0x1da488 = naces, m_aceName[40][0x100] +0x1da48c, m_aceNbVal[40] +0x1dcc8c (all 0: no tonnage),
+    m_curPatrol +0x1d9b00 = 0; g_PlayerName "Kapitan"; TakeBest runs for real; GetString answers obj(9);
+    sprintf as SPRINTF_PLAIN"""
+    ov = {obj(0): bytes(0x4000), obj(2) + 0x83c: P(UA_GI), obj(1) + 0xd8: P(obj(2)), UA_GI + 0x1d9b00: P(0),
+          UA_GI + 0x1da488: P(naces) + bytes(0x2800) + bytes(0xa0), obj(9): b'Asse\0'}
+    return (regs(ecx=obj(0)), [0] * 12, ov, {GETSTR: obj(9), GCC: 0},
+            [G_PGAME + (P(obj(1)),), (0x005f5f60, '?g_PlayerName@@3PADA', b'Kapitan\0')])
+
+
+def _ual_setup(pair):
+    import emucheck
+    name_func(pair, 0x004ca800, GETSTR)
+    name_func(pair, 0x004e06d0, GCC)
+    emucheck.INTRINSICS[SPRINTF] = SPRINTF_PLAIN
+
+
+def _ual_on(pair, f):
+    import emucheck
+    try:
+        ro, r = run2(pair, f, _ual(40))
+        return [('40 aces in UboatAces.cfg (the tables hold 40): the player row is not written past m_aceName '
+                 '(1.4b writes "Kapitan" over m_aceNbVal[0..]: %s)' % written(ro, UA_GI + 0x1dcc8c, 8),
+                 returned(r) and not written(r, UA_GI + 0x1dcc8c, 8))]
+    finally:
+        emucheck.INTRINSICS.pop(SPRINTF, None)
+
+
+acase('CPageUboatAces::FillList (SH3B-13)', 'sh3exe', 0x00465130, '?FillList@CPageUboatAces@@QAEXXZ', 'void',
+      'SH3B-13', lambda pair: (_ual_setup(pair), [_ual(0), _ual(3), _ual(39)])[1], _ual_on,
+      'Enabled=1: 40 aces do not push the player row past the ace tables', module=MOD,
+      follow=[(0x00465060, '?TakeBest@CPageUboatAces@@QAEXPAM0PAH@Z')])
