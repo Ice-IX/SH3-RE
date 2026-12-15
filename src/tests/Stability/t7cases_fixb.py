@@ -2706,3 +2706,108 @@ CASES.append({'name': 'SearchLightEffect::Action', 'image': 'sh3controllers', 'o
               'own_reads': [(obj(0) + 0x188, obj(0) + 0x18c)],      # (m_pSpotMat: ours)
               'spec': "each searchlight's spot uses a falloff ramp from its own Atenuation and Range (shared by "
                       'lights with the same B x Range / A) (GAMEPLAY_FIXES.md FixSearchlightFalloff)'})
+
+
+# --------------------------------------------------------------------------- SH3Controllers: CSensorData copy / destructor (FixSensorStationCount, COL-60)
+SENS_COUNTS = (0x1001f670, '?g_nSensors@@3PAHA')        # int g_nSensors[6]: the sensors of each type
+SENS_VT = ((0x1001a010, '??_7?$TRuntime@VCSensorData@@$0?CANHLIHD@UsRenderController@@VCRuntimeProps@@@@6B@'),
+           (0x1001a088, '??_7CSensorData@@6B@'))
+SENS_COUNTED = 0xb0                                      # our m_nCounted (after m_fTarget +0xac)
+
+
+def _sens_names(pair):
+    for va, sym in (SENS_COUNTS,) + SENS_VT:
+        name_func(pair, va, sym)
+
+
+def _sens_copy(stype, ran, counts=(5, 5, 5, 5, 5, 5)):
+    """new CSensorData(o): o = obj(1) (m_bFlag +0x44 = ran: Action has run and made m_nSensorType +0x48 the mask
+    1 << type; no bearing / elevation sectors +0xa0 / +0xa8); this obj(0); g_nSensors = counts."""
+    o = bytearray(0xb8)
+    o[0x44] = ran
+    o[0x48:0x4c] = P(stype)
+    # (this +0xb0 = -1 in the input: our copy's m_nCounted = -1 then keeps the input byte, an own_reads write)
+    ov = {obj(0): bytes(0xb0) + P(0xffffffff) + bytes(4), obj(1): bytes(o)}
+    data = [(SENS_COUNTS[0], SENS_COUNTS[1], struct.pack('<6i', *counts))]
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {}, data
+
+
+SENS_COPY_SETS = [(t, 0) for t in range(6)] + [(1 << t, 1) for t in range(6)]
+SENS_COPY_OFF = [s for s in SENS_COPY_SETS if s[0] < 6]     # (1.4b counts the copied value: a mask >= 6 writes past)
+
+
+def _sens_copy_off(pair):
+    _sens_names(pair)
+    return [_sens_copy(*s) for s in SENS_COPY_OFF]
+
+
+def _sens_copy_on(pair, f):
+    out = []
+    _sens_names(pair)
+    for stype, ran in SENS_COPY_SETS:
+        rg, args, ov, rets, data = _sens_copy(stype, ran)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixSensorStationCount'], True)
+        finally:
+            pair.data = []
+        t = stype if not ran else stype.bit_length() - 1
+        a = ours(pair, SENS_COUNTS[1])[0]
+        counts = [wint(r, a + 4 * i) for i in range(6)]
+        counts = [5 if c is None else c for c in counts]
+        want = [6 if i == t else 5 for i in range(6)]
+        out.append(('a copy of a sensor of type %d (%s): g_nSensors[%d] counted, m_nCounted = %s (1.4b: the copied '
+                    'value %d is the index)' % (t, 'its source has run: the mask %d' % stype if ran else 'raw type', t,
+                                                wint(r, obj(0) + SENS_COUNTED), stype),
+                    returned(r) and counts == want and wint(r, obj(0) + SENS_COUNTED) == t))
+    return out
+
+
+CASES.append({'name': 'CSensorData::CSensorData(CSensorData &)', 'image': 'sh3controllers', 'ova': 0x1000ff50,
+              'sym': '??0CSensorData@@QAE@AAV0@@Z', 'ret': 'ptr', 'switches': ['FixSensorStationCount'],
+              'entry': 'COL-60', 'off': _sens_copy_off, 'on': _sens_copy_on,
+              'own_reads': [(obj(1) + 0x44, obj(1) + 0x45), (obj(0) + SENS_COUNTED, obj(0) + SENS_COUNTED + 4)],
+              'spec': 'a sensor copy counts its raw type (the index SensorStation tests) and remembers it '
+                      '(GAMEPLAY_FIXES.md FixSensorStationCount)'})
+
+
+def _sens_dtor(stype, counted):
+    ov = {obj(0): bytes(0xb8), obj(0) + 0x48: P(stype), obj(0) + SENS_COUNTED: P(counted)}
+    data = [(SENS_COUNTS[0], SENS_COUNTS[1], struct.pack('<6i', 5, 5, 5, 5, 5, 5))]
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, data
+
+
+SENS_DTOR_SETS = [(st, c) for st in (0, 1, 2, 3, 4, 8, 16, 32, 7) for c in (-1, 0, 2, 5)]
+
+
+def _sens_dtor_off(pair):
+    _sens_names(pair)
+    return [_sens_dtor(*s) for s in SENS_DTOR_SETS]
+
+
+def _sens_dtor_on(pair, f):
+    out = []
+    _sens_names(pair)
+    for stype, counted in ((8, 3), (8, -1), (2, 2), (1, 5), (16, -1)):
+        rg, args, ov, rets, data = _sens_dtor(stype, counted)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixSensorStationCount'], True)
+        finally:
+            pair.data = []
+        a = ours(pair, SENS_COUNTS[1])[0]
+        counts = [wint(r, a + 4 * i) for i in range(6)]
+        counts = [5 if c is None else c for c in counts]
+        want = [4 if i == counted else 5 for i in range(6)]
+        out.append(('destroying a sensor with m_nSensorType %d that counted type %d: exactly that counter taken back '
+                    '%s (1.4b: the index whose bit equals the type)' % (stype, counted, counts),
+                    returned(r) and counts == want))
+    return out
+
+
+CASES.append({'name': 'CSensorData::~CSensorData', 'image': 'sh3controllers', 'ova': 0x100100d0,
+              'sym': '??1CSensorData@@UAE@XZ', 'ret': 'void', 'switches': ['FixSensorStationCount'],
+              'entry': 'COL-60', 'off': _sens_dtor_off, 'on': _sens_dtor_on,
+              'own_reads': [(obj(0) + SENS_COUNTED, obj(0) + SENS_COUNTED + 4)],
+              'spec': "a sensor's destructor takes back exactly the counter its construction counted "
+                      '(GAMEPLAY_FIXES.md FixSensorStationCount)'})
