@@ -1258,3 +1258,27 @@ acase('CPageNetSession::SendSettings (GB-04)', 'sh3exe', 0x00482f10, '?SendSetti
       'void', 'GB-04', lambda pair: (_sset_names(pair), [_sset(0), _sset(1), _sset(4)])[1], _sset_on,
       'Enabled=1: no local player: the ready / player settings message is not sent', module=MOD,
       pops={obj(0x21) + 0x800 + 16 * 5: 12, obj(0x23) + 0x800 + 16 * 3: 12, obj(0x2b) + 0x800 + 16: 12})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CRadioReports::FormatContactReport (MIS-67)
+OWNC3 = (0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A')
+
+
+def _fcr(own, target, fmt=True):
+    """this obj(0); fmt obj(1), out obj(2); g_pSubWeapon obj(3) -> m_pSonarStation +0x20 -> obj(4) ->
+    m_pReportContact +0x1c = target; g_pOwnContact = own"""
+    ov = {obj(1): b'%s %d\0', obj(2): bytes(0x40), obj(3) + 0x20: P(obj(4)), obj(4) + 0x1c: P(target),
+          obj(6): bytes(0x200)}
+    return (regs(ecx=obj(0)), [obj(1) if fmt else 0, obj(2), obj(5), obj(5) + 4, obj(5) + 8, 0, 0] + [0] * 5, ov, {},
+            [SUBWEAPON + (P(obj(3)),), OWNC3 + (P(own),)])
+
+
+# (our build loads g_pOwnContact ahead of the Enabled test, also with the fixes off: a codegen-only read)
+_fcr_wrap, _FCR_OWN = own_global_reads([OWNC3[1]], [])
+acase('CRadioReports::FormatContactReport (MIS-67)', 'sh3exe', 0x00491d00,
+      '?FormatContactReport@CRadioReports@@QAEPADPAD0PAH11_N2@Z', 'int', 'MIS-67',
+      _fcr_wrap(lambda: [_fcr(obj(7), 0, False), _fcr(obj(7), 0)]),
+      trig([('a report on a target before the first targeting update (g_pOwnContact NULL): 0, no report (1.4b reads '
+             'the own position through NULL)', lambda: _fcr(0, obj(6)),
+             lambda r, o: returned(r) and r['regs']['eax'] == 0 and not r['writes'])]),
+      'Enabled=1: no own contact yet: no contact report text', module=MOD, own_reads=_FCR_OWN)
