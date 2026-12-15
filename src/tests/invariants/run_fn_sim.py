@@ -96,8 +96,51 @@ def add_aliases(pair, image):
             orig.by_name[c['sym']] = c['ova']
             added += 1
     added += vtable_aliases(pair)
+    for ova, nn in DATA_ALIASES.get(image, []):
+        nva = new.by_name.get(nn)
+        if nva is None and ':' in nn:       # an unnamed static of ours: 'name:0xVA' names it on both sides
+            nn, _, a = nn.partition(':')
+            nva = int(a, 16)
+            new.pe.add_name(nva, nn)
+            new.by_name[nn] = nva
+            new._ident.clear()
+        if nva is not None and nn not in orig.by_name:
+            orig.pe.add_name(ova, nn)
+            orig.by_name[nn] = ova
+            added += 1
     orig._ident.clear()
     return added
+
+
+# Statics of the original that its names leave anonymous (inside the span after g_sRuntimeAmmoDamageInfo),
+# found by the identical code reading them (ColisionableObject::Start: the cached class lookup and the
+# list head g_ColisionableObjects).
+DATA_ALIASES = {
+    'sh3collisions': [(0x100202d4, '?g_ColisionableObjects@@3PAUsAutoList@@A'),
+                      (0x100202d0, 'fn_sim_ColObjStartClass:0x10021334'),
+                      # SH3ColManager.cpp's file statics (its comments give the original's .bss addresses)
+                      (0x10020550, 'fn_sim_s_fHeights:0x10021550'), (0x10020560, 'fn_sim_s_TerrainHit:0x10021560'),
+                      (0x100205a0, 'fn_sim_s_Quad:0x100215a0'), (0x100205d0, 'fn_sim_s_RayHit:0x100215d0'),
+                      (0x100206e0, 'fn_sim_s_pCandidates:0x100217d8')],      # StaticObject.cpp
+}
+
+
+def own_data_ranges(pair):
+    """Our writable statics that the original has no name for (community-patch interfaces g_cp*, the cached
+    CPFindInterface lookup, fix state): zero reads of them by our side only are not compared.  (Not all of
+    our data: a zero static both sides read, g_ColisionableObjects, would then be the original's alone.)"""
+    orig, new = pair.orig, pair.new
+    out = []
+    names = sorted((va, n) for n, va in new.by_name.items())
+    secs = [(va, va + vs) for _, va, vs, ch, _, _ in new.pe.sections if ch & 0x80000000]
+    for k, (va, n) in enumerate(names):
+        if n in orig.by_name or not any(lo <= va < hi for lo, hi in secs):
+            continue
+        if not re.search(r'g_cp|CPFindInterface|cp@@|Stab|STAB|s_cp', n):
+            continue
+        end = names[k + 1][0] if k + 1 < len(names) else va + 4
+        out.append((va, min(end, va + 0x100)))
+    return out
 
 
 def vtable_aliases(pair):
@@ -198,7 +241,7 @@ def narrow_args(name):
         return None
 
 
-def install_narrow_compare(ltcg_static=False, in_regs=()):
+def install_narrow_compare(ltcg_static=False, in_regs=(), ltcg_this=()):
     """emucheck.compare with the narrow arguments of the recorded calls masked on both sides (a VC7.1 codegen
     difference without effect: e.g. RayHit's `(flags & 4) != 0` pushed as setne al + push eax by ours, as push 0 /
     push 1 by the original)."""
@@ -219,10 +262,26 @@ def install_narrow_compare(ltcg_static=False, in_regs=()):
                     break
             if m:
                 c = dict(c, args=[(v & m[k]) if k in m else v for k, v in enumerate(c['args'])])
+            if 'ecx' in c and any(E.bare_name(n) in ltcg_this for n in c['callee']):
+                c = dict(c)         # (LTCG passes this member function's object in eax on both sides: ecx unused)
+                del c['ecx']
             calls.append(c)
         return dict(res, calls=calls)
 
     def compare(t, ra, rb, ret_kind, ftol):
+        # IAT reads: of a FUNCTION import they are how a call is made (call [iat], an import thunk's
+        # jmp [iat], a cached pointer), and the call trace compares the call itself; of a data import (a
+        # vftable, an exported variable) they stay compared, apart from INLINED_VFTABLES (our side only)
+        def keep(side, k, own):
+            iat = side.pe.iat
+            if k[0] not in iat:
+                return True
+            n = iat[k[0]].partition('!')[2]
+            if own and iat[k[0]] in INLINED_VFTABLES:
+                return False
+            return n.startswith(('??_7', '??_R')) or '@@3' in n
+        ra = dict(ra, reads={k: v for k, v in ra.get('reads', {}).items() if keep(t.orig, k, False)})
+        rb = dict(rb, reads={k: v for k, v in rb.get('reads', {}).items() if keep(t.new, k, True)})
         diffs, n = base(t, mask(ra), mask(rb), ret_kind, ftol)
         if ltcg_static:     # (a global function of the image: LTCG picks its callee-pop count, ret 4 / ret)
             diffs = [d for d in diffs if not d.startswith('esp after return')]
@@ -353,7 +412,13 @@ def site_pushes(side, ret):
     for j in range(k - 1, -1, -1):
         x = ins[j]
         if j < pro or x.mnemonic in ('call', 'ret') or x.mnemonic.startswith('j') or \
-                (x.mnemonic in ('add', 'sub') and x.op_str.startswith('esp,')):
+                (x.mnemonic == 'add' and x.op_str.startswith('esp,')):
+            break
+        if x.mnemonic == 'sub' and x.op_str.startswith('esp, '):     # room for double arguments (fstp [esp])
+            try:
+                n += int(x.op_str[5:], 0) // 4
+            except ValueError:
+                pass
             break
         if x.mnemonic == 'push':
             n += 1
@@ -362,6 +427,36 @@ def site_pushes(side, ret):
         if x.address in targets:
             break
     return 4 * max(n, 0)
+
+
+# Member functions to which LTCG passes the object in eax in both builds (): the ecx of
+# such a call is whatever the caller left there, not compared.
+LTCG_THIS = {'?LeaveGroup@cmdr_AIUnit@@QAEXXZ'}
+
+
+# Leaf helpers run for real on both sides (t7emu follow): 1.4b calls them at some sites and has them inlined at
+# others (SimRandom in cmdr_AIShip::Update: Random32 called directly), our VC7.1 build calls its folded copy
+# everywhere (SimRandom = SimRandomI = KGunNetRandom, SimMulM3 = KGunNetMul, TransformPoint =
+# TransformPointInline); executed, both sides show the same inner calls (Random32) whatever was inlined.
+FOLLOW_BOTH = {
+    'sh3sim': [(0x1000e8a0, '?SimRandom@@YAMMM@Z'), (0x10006520, '?SimMulM3@@YAXPAMAAUSSimMat3@@0@Z')],
+    'sh3collisions': [(0x100016a0, '?TransformPoint@@YAXPAM00@Z')],
+}
+
+
+def orig_helpers(pair, keep):
+    """The reverse of own_helpers: functions the original names that our VC7.1 build has no copy of (inlined
+    in their callers: FindExplosive in SH3ColManager::Explode), run for real on the original's side."""
+    orig, new = pair.orig, pair.new
+    out = []
+    paired = {va for n, va in orig.by_name.items() if n in new.by_name}
+    for n, va in orig.by_name.items():
+        if va == keep or va in paired or not orig.in_image(va) or not orig.pe.is_code(va):
+            continue
+        if n.startswith(('??_', '_')) or 'std@@' in n:
+            continue
+        out.append(va)
+    return sorted(set(out))
 
 
 def own_helpers(pair, keep=()):
@@ -402,7 +497,14 @@ def own_helpers(pair, keep=()):
 # read compare as the same read
 INLINED_IMPORTS = {
     'imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ': bytes.fromhex('8B4128' '8B00' 'C3'),  # return *ref
+    # sVirtual's constructor / destructor only store its vftable into a local (a CMsgFinder on the stack,
+    # SH3ColManager::Explode's inlined FindExplosive): no effect outside the stack frame
+    'imp:kernel.dll!??0sVirtual@@QAE@XZ': bytes.fromhex('8BC1' 'C3'),       # mov eax, ecx; ret
+    'imp:kernel.dll!??1sVirtual@@UAE@XZ': bytes.fromhex('C3'),
 }
+# ... and the IAT slots of the vftables our inlined constructors read instead (??_7sVirtual@@6B@): those
+# reads by our side only are not compared
+INLINED_VFTABLES = {'kernel.dll!??_7sVirtual@@6B@'}
 
 
 def install_inlined_imports():
@@ -410,6 +512,18 @@ def install_inlined_imports():
     for n, code in INLINED_IMPORTS.items():
         emucheck.INTRINSICS[n] = code
         emucheck.SILENT.add(n)
+    # Page 0 of generated memory as hlt: emucheck stubs a call to a small generated pointer (a vtable slot
+    # holding 2, 10), but code reached at address 0 itself (a return through a garbage stack slot) is not
+    # intercepted and ran the page's random bytes, writing through each side's own registers; now it faults
+    # on both sides.
+    base = emucheck.page_content
+    if not getattr(base, 'fn_sim', False):
+        def page_content(seed, case, page, fill):
+            if page == 0 and os.environ.get('FN_SIM_PAGE0', '1') != '0':
+                return bytes([0xf4]) * emucheck.PAGE
+            return base(seed, case, page, fill)
+        page_content.fn_sim = True
+        emucheck.page_content = page_content
 
 
 def worker(img_dir, name, ncases):
@@ -432,10 +546,15 @@ def worker(img_dir, name, ncases):
             pass
         p.orig._ident.clear()
         install_narrow_compare(bool(re.match(r'\?\w+@@Y[AG]', c['sym'])),
-                               [r for r in c.get('new_regs', {}) if r in ('ebx', 'esi', 'edi', 'ebp')])
+                               [r for r in c.get('new_regs', {}) if r in ('ebx', 'esi', 'edi', 'ebp')],
+                               set(c.get('ltcg_this', ())) | LTCG_THIS)
         p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
         f = p.func(c['ova'], c['sym'])
-        p.follow(c.get('follow', []) + (own_helpers(p, {c['sym']}) if c.get('follow_own', True) else []))
+        both = [x for x in FOLLOW_BOTH.get(c['image'], []) if x[0] != c['ova']]
+        p.follow(c.get('follow', []) + both + (own_helpers(p, {c['sym']} | {x[1] for x in both}) if c.get('follow_own', True) else []))
+        if c.get('follow_orig_only', True):
+            for va in orig_helpers(p, c['ova']):
+                emucheck.FOLLOW_RANGES.setdefault(p.orig.label, []).append((va, p.orig.extent(va)))
         if c.get('site_pops', os.environ.get('FN_SIM_SITE_POPS', '1') == '1'):
             p.opts['pops'] = SitePops(c.get('pops', {}))
         else:
@@ -450,10 +569,11 @@ def worker(img_dir, name, ncases):
                     r2[dst] = regs[src]
                 return base_new(f_, r2, *a, **k)
             p.run_new = run_new
+        p.new_only = p.new_only + own_data_ranges(p)
         cases = t7emu.random_cases(c.get('cases', ncases), seed=c.get('seed', 1), args_spec=c.get('args', ''),
                                    ecx_spec=c.get('ecx', ''), overlays=c.get('overlays'))
         res = p.off_check(f, c.get('ret') or emucheck.name_info(c['sym'])[0], cases, [], ftol=c.get('ftol', 0.0),
-                          own_zero_reads=c.get('own_zero_reads', True))
+                          own_zero_reads=c.get('own_zero_reads', False))
     finally:
         p.close()
     print('RESULT ' + json.dumps({'name': name, 'equal': res['equal'], 'different': res['different'],
