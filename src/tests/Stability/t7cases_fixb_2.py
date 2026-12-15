@@ -1723,3 +1723,62 @@ acase2('CPageNetSync::HandleMessage', 'sh3exe', 0x00486270, NSH_SYM, 'bool', 'SH
                                ('the local object answers no players', _nsh(players=False)))]),
        'trigger: a chat line during the session teardown is dropped', pops=NSH_POPS, follow=[(None, NSH_GNP)],
        own_reads=[(obj(0) + 0x12c, obj(0) + 0x130)])     # (SH3B-44's line limit: m_count)
+
+
+NSA_SYM = '?Action@CPageNetSync@@UAEXM@Z'
+
+
+def _nsa(master=True, state=True, player=True, unit=3, has_unit=True, announced=0):
+    """the page obj(0): m_state +0x8c 1, m_dirty +0x114 0, m_editing +0x115 1, m_edit +0x11c obj(1), no lines (+0x124);
+    sInput::Input -> obj(19) (no key change). The chain as _nsh's to the master obj(8): GetState slot 15 -> the
+    state obj(10) (vtable obj(11): GetPlayerCount slot 11 = 1, GetPlayer slot 12 = obj(14) or 0). The player obj(14):
+    name +0, m_joined +0x23 1, m_announced +0x24 0, m_unit +0x2c; g_pGame obj(3) -> m_sim +0xd8 obj(16) -> the
+    units +0x7ec obj(17) (m_units +0x1b8: [unit] = obj(18), whose +0xbc 0)."""
+    ov = {obj(0) + 0x8c: P(1), obj(0) + 0x114: b'\x00\x01', obj(0) + 0x11c: P(obj(1)), obj(0) + 0x124: P(0),
+          obj(19): bytes(0x1000), obj(20): P(obj(19)), obj(14): b'Bob\0', obj(14) + 0x23: bytes([1, announced]),
+          obj(14) + 0x2c: P(unit & M), obj(3) + 0xd8: P(obj(16)), obj(16) + 0x7ec: P(obj(17)),
+          obj(17) + 0x1b8: P(obj(18) if has_unit else 0) * 32 + P(0x0bad0000) * 8, obj(18) + 0xbc: P(0)}
+    rets = {GET_RTC: obj(4), slot(obj(9), 15): obj(10) if state else 0, slot(obj(11), 11): 1,
+            slot(obj(11), 12): obj(14) if player else 0}
+    for o, vt, s, val in ((4, 5, 5, obj(6)), (6, 7, 3, obj(8) if master else 0)):
+        ov[obj(o)] = P(obj(vt))
+        ov.update(fake_vtable(obj(vt), 12))
+        rets[slot(obj(vt), s)] = val
+    for o, vt in ((8, 9), (10, 11)):
+        ov[obj(o)] = P(obj(vt))
+        ov.update(fake_vtable(obj(vt), 20))
+    return (regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, rets,
+            [G_PGAME + (P(obj(3)),), (0x0051d468, '__imp_?Input@sInput@@2PAU1@A', P(obj(20)))])
+
+
+def _reads_in(r, lo, hi):
+    return any(lo <= k[0] < hi for k in r['read_pcs'])
+
+
+NSA_POPS = {obj(5) + 0x800 + 0x50: 12, obj(7) + 0x800 + 0x30: 12, obj(11) + 0x800 + 0xb0: 4,
+            obj(11) + 0x800 + 0xc0: 8}
+
+
+def _nsa_normal(pair):
+    name_callees(pair, 0x00485ec0, NSA_SYM, skip=NSA_SKIP)
+    name_strings(pair, 0x00485ec0, NSA_SYM)
+    NSA_OWN[:] = [(a, a + 4) for a in ours(pair, '__imp__sprintf')]     # (ours loads sprintf's address up front)
+    return [_nsa(announced=1), _nsa(announced=1, unit=40)]     # (a new peer's announcement: UI-12's text)
+
+
+NSA_OWN = []
+NSA_OURS = ('?GetNetState@@YAPAUINetState@@XZ', '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')
+# (StabSLen and the unnamed StabFmtCut: UI-12's announcement text, only on the triggers' announce path)
+NSA_SKIP = NSA_OURS + ('?StabSLen@@YAIPBD000@Z', None)
+acase2('CPageNetSync::Action', 'sh3exe', 0x00485ec0, NSA_SYM, 'void', 'SH3B-45', _nsa_normal,
+       trig([('a frame while %s: returns, no line added (1.4b: %s)' % (what, why), inp,
+              lambda r, o: returned(r) and not calls_to(r, 'AddLine') and not low_reads(r))
+             for what, why, inp in (('the master is gone', 'a call through NULL', _nsa(master=False)),
+                                    ('the master has no state object', 'a call through NULL', _nsa(state=False)),
+                                    ('the state lists a NULL player', 'reads through NULL', _nsa(player=False)))] +
+            [('a joining peer with unit index 40 (past the 32 slots): announced, the unit table not read past its '
+              'end', _nsa(unit=40), lambda r, o: returned(r) and len(calls_to(r, 'AddLine')) == 1 and
+              not _reads_in(r, obj(17) + 0x238, obj(17) + 0x2b8) and _reads_in(o, obj(17) + 0x238, obj(17) + 0x2b8)
+              and not calls_to(r, 'FindCtl'))]),
+       'trigger: the chat page during the session teardown or with a bad unit index', pops=NSA_POPS,
+       follow=[(None, s) for s in NSA_OURS], own_reads=NSA_OWN)
