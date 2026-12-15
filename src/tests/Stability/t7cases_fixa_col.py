@@ -855,3 +855,59 @@ CASES += [
                        written(rn, obj(0) + 0x68, 1) == b'\0' and written(ro, obj(0) + 0x70) is None, _clearlink()[3])]),
      'fix_spec': 'trigger: ClearLink drops the cached next waypoint'},
 ]
+
+
+# =========================================================================== SH3Collisions: CCellGrid::CCellGrid (COL-18)
+CELL_FOLLOW = [(0x100134c0, '?GrowBox@@YAXPAM0@Z'), (0x100135c0, '?GetRange@CCellGrid@@QAEXPAUsObject@@PAH111@Z'),
+               (0x10013540, '?Locate@CCellGrid@@QAEXPAMPAH1@Z'), (None, '?Extreme@@YAXPAUsObject@@PAM1@Z'),
+               (0x10007370, '?BoxCorner@@YAXPAM00@Z')]
+IDENT = fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1)
+
+
+def _cellgrid(cell, children=1, size=2.0):
+    """CCellGrid(obj, cell): this obj(0) (m_vMin +0x00, m_vMax +0x0C, m_fCell +0x18, m_pCells +0x1C, m_nWidth +0x20,
+    m_nHeight +0x24, m_pFaces +0x28, m_nFaces +0x2C); obj obj(1) (child +0x30) with `children` children obj(2 + i)
+    (sibling +0x34, geometry +0x28 obj(8): box (0, 0, 0)..(size, 1, size), local +0x38 identity at x = 2i);
+    operator new / EngAlloc: the bump allocator from obj(9)."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    o = obj(1)
+    ov = {o + 0x30: P(obj(2) if children else 0), o + 0x1c: P(obj(10)), obj(10): b'harbour\0',
+          obj(8) + 0x70: fbytes(0, 0, 0, size, 1, size), ALLOC_CUR: P(obj(9))}
+    for i in range(children):
+        c = obj(2 + i)
+        ov[c + 0x28] = P(obj(8))
+        ov[c + 0x34] = P(obj(3 + i) if i + 1 < children else 0)
+        ov[c + 0x38] = IDENT + fbytes(2.0 * i, 0, 0) + bytes([1])
+    return regs(ecx=obj(0)), args(o, f32_(cell)), ov
+
+
+def _cellgrid_trig(pair, f):
+    _bump_on()
+    out = []
+    try:
+        for desc, inp, chk in (
+                ('cell size 0: an empty grid, nothing allocated (1.4b divides by 0: an infinite width)', _cellgrid(0.0),
+                 lambda rn, ro: wint(rn, obj(0) + 0x1c) == 0 and wint(rn, obj(0) + 0x20) == 0),
+                ('cell size -1: an empty grid', _cellgrid(-1.0),
+                 lambda rn, ro: wint(rn, obj(0) + 0x1c) == 0 and wint(rn, obj(0) + 0x20) == 0),
+                ('one child covering 11 x 11 cells (more entries than the 6 per child): the overflow is caught '
+                 'before the entry\'s writes', _cellgrid(1.0, 1, 10.0),
+                 lambda rn, ro: wint(rn, obj(0) + 0x2c) == 7 and (wint(ro, obj(0) + 0x2c) or 0) > 7),
+                ('a child of 3 x 3 cells (9 entries, room for 6): stops at 6 entries (1.4b writes entry 6, one past)',
+                 _cellgrid(1.0, 1, 2.0), lambda rn, ro: wint(rn, obj(0) + 0x2c) == 7 and (wint(ro, obj(0) + 0x2c) or 0) > 7)):
+            rg, a, ov = inp
+            ro = pair.run_orig(f, rg, a, ov)
+            rn = pair.run_new(f, rg, a, ov, (), True)
+            out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and chk(rn, ro)))
+    finally:
+        _bump_off()
+    return out
+
+
+CASES += [
+    {'name': 'CCellGrid::CCellGrid', 'image': 'sh3collisions', 'ova': 0x100143a0, 'sym': '??0CCellGrid@@QAE@PAUsObject@@M@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['COL-18'], 'entry': 'COL-18', 'follow': CELL_FOLLOW,
+     'off': lambda: _bump_on() or [_cellgrid(1.0, 0), _cellgrid(1.0, 1, 0.5), _cellgrid(1.0, 2, 0.5), _cellgrid(0.5, 3, 0.4)],
+     'trigger': _cellgrid_trig,
+     'fix_spec': 'trigger: a cell size <= 0 gives an empty grid; the entry overflow is caught before the writes'},
+]
