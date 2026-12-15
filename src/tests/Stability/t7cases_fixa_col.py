@@ -2404,3 +2404,63 @@ CASES += [
      'pops': {obj(20) + 0x800 + 16 * 3: 12}, 'trigger': _fpgbr_trig,
      'fix_spec': 'trigger: the uploaded constants (a LoadVParameters intrinsic copies them)'},
 ]
+
+
+# =========================================================================== SH3Controllers: CausticsClass (COL-74)
+def _caust(size=0x20000, nread=1, img=True, fmt=1, w=512, h=256, pixels=True):
+    """CausticsClass::CausticsClass(): this obj(0); the property constructors and operator new: imports (new: the
+    bump allocator); fopen -> obj(5) (a FILE), ftell -> size, fread -> nread, gliReadTGA -> obj(6) (width, height,
+    format, pixels +0x14 obj(7)) or NULL."""
+    ov = {obj(0): bytes(0x30), ALLOC_CUR: P(obj(1)),
+          obj(6): P(w) + P(h) + P(fmt) + bytes(8) + P(obj(7) if pixels else 0)}
+    return regs(ecx=obj(0)), NOARGS, ov, {'imp:msvcr71.dll!fopen': obj(5), 'imp:msvcr71.dll!ftell': size,
+                                          'imp:msvcr71.dll!fread': nread, GLIREAD: obj(6) if img else 0}
+
+
+GLIREAD = 'imp:kernel.dll!?gliReadTGA@@YAPAUgliGenericImage@@PAD@Z'
+from t7cases_fixa_gcd import ALLOC_CUR  # noqa: E402
+
+
+def _caust_m(r):
+    """the last m_pData (+0x1C) the constructor stored"""
+    return wint(r, obj(0) + 0x1c)
+
+
+def _bump_min(n):
+    """EngAlloc as the bump allocator for sizes from n on, NULL below (the property objects are not built)"""
+    from t7cases_fixa_gcd import BUMP
+    return b'\x8b\x44\x24\x04' + b'\x3d' + P(n) + bytes([0x72, len(BUMP)]) + BUMP + b'\x31\xc0\xc3'
+
+
+def _caust_off(pair=None):
+    """(the five property objects get NULL from new: ours builds CCopyProp inline, 1.4b calls its constructor,
+    a codegen difference of the property list outside COL-74; new char[size] of 0x80 bytes or more succeeds)"""
+    import emucheck
+    from t7cases_fixa_gcd import ENGALLOC
+    emucheck.INTRINSICS[ENGALLOC] = _bump_min(0x80)
+    if pair:
+        _map_range(pair, 0x10015f58, 0x10017f3c, 4)      # (CausticsClass's vtable)
+    x = _caust()
+    return [x, x[:3] + ({**x[3], 'imp:msvcr71.dll!fopen': 0},)]
+
+
+CASES += [
+    {'name': 'CausticsClass::CausticsClass', 'image': 'sh3controllers', 'ova': 0x100047e0, 'sym': '??0CausticsClass@@QAE@XZ',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-74'], 'entry': 'COL-74', 'off': lambda pair: _caust_off(pair),
+     'own_reads': [(obj(6) + 8, obj(6) + 0xc)],    # (the image format: COL-74's test)
+     'trigger': lambda pair, f: _caust_off() and trig([
+         _it('a caustics file of 10 bytes (shorter than a TGA header): no caustics, gliReadTGA not called (1.4b '
+             'decodes the 10 bytes; here new char[10] gets NULL from the test allocator)', _caust(size=10),
+             lambda rn, ro: returned(rn) and not called(rn, 'gliReadTGA') and _caust_m(rn) == 0 and called(ro, 'gliReadTGA')),
+         _it('fread fails: no caustics (1.4b decodes the unread block)', _caust(nread=0),
+             lambda rn, ro: returned(rn) and not called(rn, 'gliReadTGA') and _caust_m(rn) == 0 and called(ro, 'gliReadTGA')),
+         _it('gliReadTGA returns NULL (not a TGA): no caustics (1.4b reads through NULL)', _caust(img=False),
+             lambda rn, ro: returned(rn) and _caust_m(rn) == 0 and faults(ro)),
+         _it('a 32-bit image (format 0): no caustics (1.4b keeps width * height bytes of it as the 8-bit frames)',
+             _caust(fmt=0), lambda rn, ro: returned(rn) and _caust_m(rn) == 0 and _caust_m(ro) not in (0, None)),
+         _it('a 64x64 image (smaller than the 512x256 Action reads): no caustics (1.4b keeps the 4096 bytes)',
+             _caust(w=64, h=64), lambda rn, ro: returned(rn) and _caust_m(rn) == 0 and _caust_m(ro) not in (0, None)),
+         _it('an image without a pixel block: no caustics (1.4b copies from NULL)', _caust(pixels=False),
+             lambda rn, ro: returned(rn) and _caust_m(rn) == 0 and faults(ro))])(pair, f),
+     'fix_spec': 'trigger: short / unread / not decodable / wrong format / too small / no pixels'},
+]
