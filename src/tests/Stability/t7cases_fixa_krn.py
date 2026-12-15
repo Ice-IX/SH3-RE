@@ -1333,3 +1333,49 @@ CASES += [
           not calls_to(rn, 'CreateThread') and calls_to(ro, 'CreateThread'))])(pair, f),
      'fix_spec': 'trigger: CPL_THREAD prepares synchronously as CPL_IMMEDIATELY'},
 ]
+
+
+# =========================================================================== SH3Sound.dll: SdMusic::~SdMusic (KRN-44)
+def _sdmdtor(loaded, handle=0):
+    """~SdMusic: m_nStates +0x58 0, m_pStates +0x5C 0, m_Load +0x98 (none), m_bLoaded +0x1A8, m_StabLoad.h +0x1C4
+    (ours only: the loader thread's handle, 0 in 1.4b's layout end)."""
+    this = obj(0)
+    ov = {this: bytes(0x1d0), this + 0x1a8: bytes([loaded]), this + 0x1c4: P(handle)}
+    return regs(ecx=this), args(), ov
+
+
+WFSO = 'imp:kernel32.dll!WaitForSingleObject'
+_COMPARE = []
+
+
+def _iat_slot_unlocated(on):
+    """Both builds load an IAT slot at 0x1000B020 in the prologue (1.4b: Sleep's, ours: WaitForSingleObject's,
+    hoisted before the loop): the comparer names reads by import, so the same slot read differs by name.  For this
+    case's normal runs that one read is dropped on both sides (codegen only); restored by the trigger (run last)."""
+    import emucheck
+    if on and not _COMPARE:
+        _COMPARE.append(emucheck.compare)
+
+        def compare(t, ra, rb, *a, **k):
+            for r in (ra, rb):
+                r['reads'].pop((0x1000b020, 4), None)
+            return _COMPARE[0](t, ra, rb, *a, **k)
+        emucheck.compare = compare
+    elif not on and _COMPARE:
+        emucheck.compare = _COMPARE.pop()
+CASES += [
+    {'name': 'SdMusic::~SdMusic', 'image': 'sh3sound', 'ova': 0x10003e30, 'sym': '??1SdMusic@@UAE@XZ', 'ret': 'void',
+     'switches': [], 'fixes': ['KRN-44'], 'entry': 'KRN-44',
+     'own_reads': [(obj(0) + 0x1c4, obj(0) + 0x1c8), (0x1000b024, 0x1000b028)],     # (m_StabLoad.h; our Sleep slot)
+     'off': lambda: _iat_slot_unlocated(True) or [_sdmdtor(1)],
+     'trigger': lambda pair, f: _iat_slot_unlocated(False) or _rows_with_rets([
+         ('a load in progress (m_bLoaded 0), the loader thread running (its handle not signalled): waits up to 2000 '
+          'x 15 ms (1.4b: 200, then frees the object under the thread)', *_sdmdtor(0, 0x77), {WFSO: 0x102},
+          lambda rn, ro: returned(rn) and len(calls_to(rn, 'Sleep')) == 2000 and len(calls_to(ro, 'Sleep')) == 200),
+         ('the loader thread has ended without setting m_bLoaded (handle signalled): no wait, the handle closed',
+          *_sdmdtor(0, 0x77), {WFSO: 0},
+          lambda rn, ro: returned(rn) and not calls_to(rn, 'Sleep') and calls_to(rn, 'CloseHandle')),
+         ('a copy without a loader thread (no handle): no wait', *_sdmdtor(0, 0), {WFSO: 0x102},
+          lambda rn, ro: returned(rn) and not calls_to(rn, 'Sleep'))])(pair, f),
+     'fix_spec': 'trigger: the destructor waits for the loader (30 s cut-off) unless it has ended or there is none'},
+]
