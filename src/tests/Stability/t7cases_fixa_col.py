@@ -519,3 +519,53 @@ CASES += [
      'fix_spec': 'trigger: with FixLookoutSweepSpeed the members set in radians are not converted again; a parent '
                  'chain without a kind-9 ancestor ends the walk'},
 ]
+
+
+# =========================================================================== SH3Controllers: Label::FindLabel (COL-81)
+def _label_name(rn):
+    """The new LabelEntry's name (+0x1C) is a copy of m_szLabel."""
+    p = wint(rn, obj(1) + 0x1c)
+    if p is None or p & 0xffffffff == obj(0) + 0x40:
+        return False
+    got = bytes(rn['writes'].get((p & 0xffffffff) + i, 0xff) for i in range(5))
+    return got == b'Ship\0'
+
+
+def _label_case():
+    c = _alloc_case('Label::FindLabel', 'sh3controllers', 0x1000a470, '?FindLabel@Label@@QAEPAULabelEntry@@PAD@Z',
+                    'COL-81', [], regs(ecx=obj(0)), args(obj(0) + 0x40),
+                    {obj(0) + 0x40: b'Ship\0', **_label_ini()}, {obj(0) + 0x40: b'Ship\0', **_label_ini()}, 0x28, [(0x1c, _label_name)],
+                    ('a label not cached yet', 'the same input (with Enabled=1 the name +0x1C is the fix\'s and not compared)',
+                     'the new entry is named after m_szLabel, so the next FindByName finds it (1.4b leaves it '
+                     'unnamed: every Action reads the section again and adds an entry)'),
+                    skip=(0x1c, 0x1d, 0x1e, 0x1f))
+    off, trig_ = c['off'], c['trigger']
+
+    def data(pair):     # g_pLabelIni (the 9th / 10th absolute operand) -> obj(6), g_pLabels (the 1st) NULL
+        o, n = orig_mem_operands(pair, 0x1000a470), pair.mem_operands(c['sym'])
+        return [(o[8], n[9], P(obj(6))), (o[0], n[0], P(0))]
+
+    def off2(pair):
+        return [x + ({}, data(pair)) for x in off()]
+
+    def trig2(pair, f):
+        pair.data = data(pair)
+        try:
+            return trig_(pair, f)
+        finally:
+            pair.data = ()
+    c['off'], c['trigger'] = off2, trig2
+    c['pops'] = {obj(7) + 0x800 + 16 * i: 12 for i in range(24)}     # (GetPrivateProfileInt(section, key, def))
+    return c
+
+
+def _label_ini():
+    """g_pLabelIni: obj(6), a fake CIniFile (vtable obj(7)) whose every method answers 0 (no Add / Check keys)."""
+    import emucheck
+    emucheck.RET_OF.update({slot(obj(7), i): 0 for i in range(24)})
+    ov = {obj(6): P(obj(7))}
+    ov.update(fake_vtable(obj(7)))
+    return ov
+
+
+CASES += [_label_case()]
