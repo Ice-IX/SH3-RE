@@ -8,6 +8,7 @@
 //   * load -> save -> load -> save: the two saved files are byte-identical (what the reader keeps, the writer
 //     reproduces, and reading it back keeps the same);
 //   * loading the same file twice and saving both gives identical bytes (the reader is deterministic).
+//   * each layer of the editor's writer (SerializeLayer 1-4): load -> layer save -> load -> layer save identical.
 // Teeth: the comparison must see a dropped unit: the first saved file with its first "[Unit 1]"'s Class line removed
 // loads and saves to different bytes.
 // Corrupted inputs are reported (FINDING), not failed: a cut file, random bytes, a missing file.
@@ -73,6 +74,32 @@ static void LoadSave(const char *in, const char *out, Buf &b)
     m->Serialize(out);
     delete m;
     ReadAll(out, b);
+}
+
+// one layer of the editor's writer (CMission::SerializeLayer, SIMDATA 0x10006450 / SaveLayer 0x1000b000: 1 random
+// groups, 2 units / groups / notes / zones / objectives / triggers / events / ordnance, 3 map notes, 4 ordnance groups
+// and units): load -> layer save -> load -> the same layer save, byte-identical
+static int g_layers;
+static void LayerRoundTrip(const char *path)
+{
+    for (int layer = 1; layer <= 4; layer++) {
+        CMission *m = new CMission();
+        m->Deserialize(path);
+        m->SerializeLayer("l1.mis", (EEditedLayer)layer);
+        delete m;
+        m = new CMission();
+        m->Deserialize("l1.mis");
+        m->SerializeLayer("l2.mis", (EEditedLayer)layer);
+        delete m;
+        Buf a, b;
+        ReadAll("l1.mis", a);
+        ReadAll("l2.mis", b);
+        g_layers++;
+        if (!a.n || !(a == b)) {
+            g_fail++;
+            printf("FAIL %s: layer %d load-save-load-save differs (%u / %u bytes)\n", path, layer, a.n, b.n);
+        }
+    }
 }
 
 static char g_files_list[256][MAX_PATH];
@@ -209,9 +236,29 @@ int main()
     }
     sim->Deserialize();
     SetCurrentDirectoryA(run);
-    for (int i = 0; i < g_nList; i++)
+    for (int i = 0; i < g_nList; i++) {
         RoundTrip(g_files_list[i], i == 0);
+        LayerRoundTrip(g_files_list[i]);
+    }
+    // teeth for the layers: the campaign file has units, layer 1 (random groups) leaves them out, so a layer-1 save
+    // differs from the full one
+    {
+        CMission *m = new CMission();
+        m->Deserialize(g_files_list[0]);
+        m->SerializeLayer("l1.mis", (EEditedLayer)1);
+        m->Serialize("full.mis");
+        delete m;
+        Buf a, b;
+        ReadAll("l1.mis", a);
+        ReadAll("full.mis", b);
+        if (a == b) {
+            g_fail++;
+            printf("FAIL teeth: the layer-1 save equals the full save\n");
+        } else
+            printf("teeth: the layer-1 save (%u bytes) differs from the full save (%u bytes)\n", a.n, b.n);
+    }
     Corrupted(g_files_list[0]);
-    printf("fmt_mission: %d shipped .mis file(s), %d failure(s), %d finding(s)\n", g_files, g_fail, g_findings);
+    printf("fmt_mission: %d shipped .mis file(s), %d layer round trip(s), %d failure(s), %d finding(s)\n", g_files,
+           g_layers, g_fail, g_findings);
     return g_fail ? 1 : 0;
 }
