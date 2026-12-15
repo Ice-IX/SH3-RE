@@ -9,7 +9,7 @@ import struct
 from t7emu import written, wint, fbytes
 from t7cases import P, regs, returned, f32_
 from t7emu import obj
-from t7cases_fixa import args
+from t7cases_fixa import args, with_rets
 
 # =========================================================================== game/scene.cpp: SIM-215
 G_LOADING, G_ERRORS = 0x005661b8, 0x00566238       # 1.4b: char g_szLoading[0x80], g_szLoadErrors[0x400]
@@ -308,4 +308,71 @@ CASES += [
      'follow': [(0x10001f90, '?SimRound@@YAMM@Z')],
      'off': lambda: [_wave(x, z, w) for x, z in WAVE_NORMAL for w in (True, False)], 'trigger': _wave_trigger,
      'fix_spec': 'trigger: NaN positions read a vertex of the 65 x 65 grid (an infinite one maps to index 0 in 1.4b too)'},
+]
+
+
+# =========================================================================== Mission: CRadioMessageList::Load (finding FA-sim-1)
+# A radio file line of 7 numbers and no text: the token scan runs past the line's newline and NUL into the rest of
+# g_szRadioLine, so the message's text is the leftover of an earlier, longer line.  1.4b's Load (0x4c8940) runs with
+# fgets as an intrinsic that hands out two scripted lines (then sets _IOEOF and returns NULL), sscanf answering 7
+# (the numbers are not used), and every other callee stubbed; the CCampaignRadioMsg constructor's text argument shows
+# where the text starts.  No fix: the case checks 1.4b (and ours, the same with Enabled=1).
+G_RADIOLINE = 0x00554c80        # 1.4b: char g_szRadioLine[0xffff]
+RL_CNT, RL_TAB, RL_STR = 0x006b0000, 0x006b0004, 0x006b0100
+RADIO_LINES = [b'1940 5 3 12 0 100 0 Same date, later in the file\n', b'1941 1 1 0 0 100 0\n']
+FGETS = bytes.fromhex('5657' 'A100006B00' 'FF0500006B00' '83F802' '731C' '8B348504006B00' '8B7C240C'
+                      '8A0E' '880F' '46' '47' '84C9' '75F6' '8B44240C' '5F5EC3'
+                      '8B4C2414' '83490C10' '31C0' '5F5EC3')
+
+
+def _radio_ov():
+    ov = {RL_CNT: P(0), RL_TAB: P(RL_STR) + P(RL_STR + 0x100), RL_STR: RADIO_LINES[0] + b'\0',
+          RL_STR + 0x100: RADIO_LINES[1] + b'\0', obj(1) + 0xc: P(0)}     # obj(1): the FILE (_flag +0xC)
+    # the list: m_msgs (TVector +4: m_grow, m_data, m_size, m_capacity) empty with room for 64, m_played empty
+    ov[obj(0)] = bytes(4) + P(16) + P(obj(6)) + P(0) + P(64) + bytes(0x14)
+    return ov
+
+
+def _radio_run(pair, f, side):
+    import emucheck
+    emucheck.INTRINSICS['imp:msvcr71.dll!fgets'] = FGETS
+    rets = {'imp:msvcr71.dll!fopen': obj(1), 'imp:msvcr71.dll!sscanf': 7, 'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(5),
+            '??0CCampaignRadioMsg@@QAE@HHHHHMHPAD00@Z': obj(5)}
+    keep = pair.opts.get('max_insns')
+    pair.opts['max_insns'] = 20000000       # (each line scans the 64 KB buffer for '@' and '^': ~1M instructions)
+    try:
+        return with_rets(rets, lambda: pair.run_orig(f, regs(ecx=obj(0)), args(obj(2)), _radio_ov()) if side == 'orig'
+                         else pair.run_new(f, regs(ecx=obj(0)), args(obj(2)), _radio_ov(), (), True))
+    finally:
+        emucheck.INTRINSICS.pop('imp:msvcr71.dll!fgets', None)
+        if keep is None:
+            pair.opts.pop('max_insns', None)
+        else:
+            pair.opts['max_insns'] = keep
+
+
+def _ctor_texts(r):
+    """The text argument (the 8th) of each CCampaignRadioMsg constructor call."""
+    return [c['args'][7] for c in r['calls'] if any('CCampaignRadioMsg' in n for n in c['callee']) and len(c['args']) > 7]
+
+
+def _radio_finding(pair, f):
+    ro, rn = _radio_run(pair, f, 'orig'), _radio_run(pair, f, 'new')
+    line = pair.new.by_name['?g_szRadioLine@@3PADA']
+    to, tn = _ctor_texts(ro), _ctor_texts(rn)
+    want = len(b'1940 5 3 12 0 100 0 Same ')       # "date, later in the file": past line 2's newline and NUL
+    if __import__('os').environ.get('FIXA_TRACE'):
+        print('orig', ro['outcome'], [hex(t) for t in to], 'new', rn['outcome'], [hex(t) for t in tn], hex(line))
+    return [('FA-sim-1 (1.4b): the line without a text gets the text at g_szRadioLine+%d, the leftover of line 1 (1.4b texts: %s)'
+             % (want, ['+%d' % (t - G_RADIOLINE) for t in to]),
+             len(to) >= 2 and to[0] == G_RADIOLINE + 20 and to[1] == G_RADIOLINE + want),
+            ('FA-sim-1 (ours, Enabled=1): the same (no fix)', len(tn) >= 2 and tn[1] == line + want)]
+
+
+CASES += [
+    {'name': 'CRadioMessageList::Load leftover text (FA-sim-1)', 'image': 'sh3exe', 'ova': 0x004c8940,
+     'sym': '?Load@CRadioMessageList@@QAEXPAD@Z', 'ret': 'void', 'switches': [], 'fixes': [], 'entry': 'FA-sim-1',
+     'off': lambda: [(regs(ecx=obj(0)), args(obj(2)), {}, {'imp:msvcr71.dll!fopen': 0})],   # (no file: returns)
+     'trigger': _radio_finding,
+     'fix_spec': 'finding FA-sim-1 (no fix): 1.4b takes a missing text from the line buffer\'s leftover'},
 ]
