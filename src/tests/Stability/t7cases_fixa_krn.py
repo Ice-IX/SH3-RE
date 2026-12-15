@@ -345,7 +345,8 @@ def _tga_trigger(pair, f):
 
 CASES += [
     {'name': 'gliReadTGA', 'image': 'kernel', 'ova': 0x1001bf50, 'sym': '?gliReadTGA@@YAPAUgliGenericImage@@PAD@Z',
-     'ret': 'ptr', 'switches': [], 'fixes': ['GE-24'], 'entry': 'GE-24', 'off': _tga_cases, 'follow': TGA_FOLLOW, 'trigger': _tga_trigger,
+     'ret': 'ptr', 'switches': [], 'fixes': ['GE-24'], 'entry': 'GE-24', 'off': lambda: _no_fread_intrinsic() or _tga_cases(), 'follow': TGA_FOLLOW,
+     'trigger': lambda pair, f: _no_fread_intrinsic() or _tga_trigger(pair, f),
      'partial': 'gliReadTGA (the Caustics.cpp img->pixels test is COL-74\'s)',
      'fix_spec': 'trigger: a pixel block over 1 GB and failed colour-map / pixel allocations give NULL'},
 ]
@@ -354,10 +355,18 @@ CASES += [
 FREAD = 'imp:msvcr71.dll!fread'
 
 
-def _no_fread_intrinsic():
-    """(cAnswer::Load installs a scripted fread intrinsic: the cases scripting fread by RET_OF remove it.)"""
+IMG_DTOR = '??1gliGenericImage@@QAE@XZ'
+MY_INTRINSICS = (FREAD, IMG_DTOR)
+
+
+def _no_fread_intrinsic(**kw):
+    """The scripted intrinsics of this module (cAnswer::Load's fread, sTexture::Load's early return at the image's
+    destructor) are global: every case here meeting those callees first removes them, then installs its own (kw:
+    {name: code})."""
     import emucheck
-    emucheck.INTRINSICS.pop(FREAD, None)
+    for n in MY_INTRINSICS:
+        emucheck.INTRINSICS.pop(n, None)
+    emucheck.INTRINSICS.update(kw.get('code', {}))
 
 
 # =========================================================================== Kernel.dll: sGeometry::Load (KRN-05, K-TMAP)
@@ -625,8 +634,7 @@ def _fread_code_full():
 
 def _cload(header, data=obj(3)):
     """cAnswer::Load(file): fopen gives obj(2); CheckVersion ([2], 1 arg) a nonzero stub; Answer [1] (3 args)."""
-    import emucheck
-    emucheck.INTRINSICS[FREAD] = _fread_code_full()
+    _no_fread_intrinsic(code={FREAD: _fread_code_full()})
     this = obj(0)
     ov = {this: P(obj(4)), this + 0x2010: P(data) + P(0x55), FREAD_STATE: P(0) + b''.join(P(h) for h in header),
           obj(1): b'x.dat\0'}
@@ -798,3 +806,78 @@ CASES += [
      'fix_spec': 'trigger: a name too long for path[0x200] gives 0; a failed fopen gives 0'},
 ]
 
+
+
+# =========================================================================== Kernel.dll: sGeometry::ComputeNormals (K-ComputeNormals)
+def _cnorm(normals=True, nv=3, nf=1, flags=(1, 1, 1)):
+    """sGeometry::ComputeNormals(unitFaces, vertexNormals, unitVertices): numVertices +0x28, numFaces +0x2C,
+    vertices +0x38 (obj(2)), normals +0x3C (obj(3) or 0), faceIndices +0x40 (obj(4)), faces +0x44 (obj(5), 16 bytes
+    each), sharedFlags +0xA6 (1: own arrays), source +0x98 0.  ComputeFaceNormal / Normalize are stubs."""
+    this = obj(0)
+    gb = bytearray(0xb0)
+    struct.pack_into('<ii', gb, 0x28, nv, nf)
+    struct.pack_into('<IIII', gb, 0x38, obj(2), obj(3) if normals else 0, obj(4), obj(5))
+    gb[0xa6] = 5
+    ov = {this: bytes(gb), obj(2): fbytes(0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0),
+          obj(3): fbytes(*[9] * 12), obj(4): ibytes(*([0, 1, 2, 1, 3, 2][:3 * nf])), obj(5): fbytes(0, 0, 1, 0) * 2}
+    return regs(ecx=this), args(*flags), ov
+
+
+CNORM_OK = [_cnorm(), _cnorm(nv=4, nf=2), _cnorm(flags=(1, 0, 0)), _cnorm(normals=False, flags=(1, 0, 0)),
+            _cnorm(normals=False, flags=(0, 0, 1)), _cnorm(nv=0)]
+
+CASES += [
+    {'name': 'sGeometry::ComputeNormals', 'image': 'kernel', 'ova': 0x1000d2d0,
+     'sym': '?ComputeNormals@sGeometry@@QAEX_N00@Z', 'ret': 'void', 'switches': [], 'fixes': ['K-ComputeNormals'],
+     'entry': 'K-ComputeNormals', 'off': a_normal(CNORM_OK),
+     'trigger': lambda pair, f: a_trigger([
+         ('a geometry without a normal array (draw-list only), vertex normals asked for: the face planes computed, '
+          'no sum / normalise through NULL normals (1.4b: writes at 0 + index * 12)', *_cnorm(normals=False),
+          lambda rn, ro: returned(rn) and not any(a < 0x10000 for a in rn['writes']) and
+          not calls_to(rn, 'Normalize') and len(calls_to(rn, 'ComputeFaceNormal')) == 1)])(pair, f),
+     'fix_spec': 'trigger: no vertex-normal sum or normalise when normals is NULL'},
+]
+
+
+# =========================================================================== Kernel.dll: sTexture::Load's colour-mapped TGA (K-gliReadTGA)
+READTGA = '?gliReadTGA@@YAPAUgliGenericImage@@PAD@Z'
+
+
+def _texload(pixels, entries=2):
+    """sTexture::Load (TGA data, DataFormat 2): this obj(0) (depth +0x30 1, pixels +0x3C obj(1), dataFormat +0x40 2,
+    data +0x4C obj(2)); gliReadTGA (stub) answers obj(3): a 2 x 2 colour-indexed image (format 3), cmapEntries
+    `entries`, cmap obj(4) (RGB triples 0x10.., 0x20.., ...), pixels obj(5); the expanded pixels go to new's obj(6).
+    The device part after the expansion runs on stubs (both sides alike)."""
+    tb = bytearray(0x58)
+    struct.pack_into('<iiiIiIiiiI', tb, 0x28, 3, 3, 1, 0, 0, obj(1), 2, 0, 0, obj(2))
+    ov = {obj(0): bytes(tb), obj(1): bytes(16), obj(2): bytes(16),
+          obj(3): struct.pack('<iiiiII', 2, 2, 3, entries, obj(4), obj(5)),
+          obj(4): bytes(range(0x10, 0x10 + 3 * entries)) + b'\xee' * 0x400, obj(5): bytes(pixels), obj(6): bytes(16)}
+    return regs(ecx=obj(0), edi=obj(0), eax=obj(0)), args(), ov     # (this: 1.4b edi, ours eax: local conventions)
+
+
+TEXLOAD_RETS = {READTGA: obj(3), MALLOC: obj(6), MSIZE: 16}
+# ~gliGenericImage (the image deleted after the expansion): return from Load there, with the entry's callee-saved
+# registers (ebx / esi / ebp 0, edi this) and esp; the device texture part that follows needs Direct3D
+STOP_AT_DTOR = (b'\x31\xdb\x31\xf6\xbf' + struct.pack('<I', obj(0)) + b'\x31\xed\xbc' + struct.pack('<I', 0x001f0000) +
+                b'\x31\xc0\xc3')
+
+
+def _texload_px(r):
+    return [(wint(r, obj(6) + 4 * i) or 0) & 0xffffffff for i in range(4)]
+
+
+CASES += [
+    {'name': 'sTexture::Load (colour-mapped TGA)', 'image': 'kernel', 'ova': 0x10019910, 'sym': '?Load@sTexture@@QAE_NXZ',
+     'ret': 'bool', 'switches': [], 'fixes': ['K-gliReadTGA'], 'entry': 'K-gliReadTGA',
+     'follow': [(0x1000c5b0, ENGALLOC_IN)], 'own_reads': [(obj(3) + 0xc, obj(3) + 0x10)],     # (the clamp's cmapEntries)
+     'off': lambda: _no_fread_intrinsic(code={IMG_DTOR: STOP_AT_DTOR}) or
+     [c + (TEXLOAD_RETS,) for c in (_texload([0, 1, 1, 0]), _texload([2, 0, 1, 2], 3))],
+     'trigger': lambda pair, f: _no_fread_intrinsic(code={IMG_DTOR: STOP_AT_DTOR}) or with_rets(TEXLOAD_RETS, lambda: a_trigger([
+         ('pixel indices 2 and 200 in a 2-entry colour map: they take the last entry (0xFF151413; 1.4b: the bytes '
+          'past the map)', *_texload([0, 2, 200, 1]),
+          lambda rn, ro: _texload_px(rn) == [0xff121110, 0xff151413, 0xff151413, 0xff151413] and
+          _texload_px(ro)[1:3] != _texload_px(rn)[1:3])])(pair, f)),
+     'partial': 'sTexture::Load (the palette expansion; gliReadTGA\'s own fixes: the case gliReadTGA)',
+     'fix_spec': 'trigger: a palette index past cmapEntries reads the last entry'},
+]
