@@ -2555,3 +2555,25 @@ acase('CMissionEngine::EvolveUnit', 'missionengine', 0x10001460, '?EvolveUnit@CM
       follow=[(0x10001190, '?OffsetWithMeters@CEarthCoords@@QAEXNNM@Z'), (0x100011c0, '?AngleTo@CEarthCoords@@QAEMAAV1@@Z'),
               (None, '?InPeriod@@YA_NJJJJJJ@Z')],
       own_reads=[(obj(1) + 0xa8, obj(1) + 0xac), (obj(1) + 0xb0, obj(1) + 0xb4)])     # (InPeriod's arguments: inline in 1.4b)
+
+
+# --------------------------------------------------------------------------- MIS-48: a graph that loads after the controller's first frame
+def _smc(machine):
+    """StateMachineCtl::Action(0.1) on obj(0) (vtable obj(8)), initialised (+0x85): the wrapper +0x88 obj(3) (vtable
+    obj(4): GetMachine slot 20 = obj(7), Pause 19), the object +0x8c obj(5) (child +0x30 obj(6) = m_pChild +0x90),
+    the action instance +0x94 obj(1) (vtable obj(2): IsValid 10 (yes), Init 11, Set 12; m_pMachine +0x4c)."""
+    ov = {obj(0): P(obj(8)), obj(0) + 0x85: b'\x01', obj(0) + 0x88: P(obj(3)) + P(obj(5)) + P(obj(6)) + P(obj(1)),
+          obj(5) + 0x30: P(obj(6)), obj(1): P(obj(2)), obj(1) + 0x4c: P(machine), obj(3): P(obj(4))}
+    for v in (2, 4, 8):
+        ov.update(fake_vtable(obj(v), 24))
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {slot(obj(4), 20): obj(7), slot(obj(2), 10): 1}
+
+
+acase('StateMachineCtl::Action', 'statemachinectl', 0x10002510, '?Action@StateMachineCtl@@UAEXM@Z', 'void', 'MIS-48',
+      lambda: [_smc(obj(7))],
+      trig([('the instance has no machine yet and the wrapper\'s graph has loaded since: bound to it (Set) (1.4b left '
+             'the instance without a machine)', _smc(0), lambda r, o: returned(r) and
+             [c['args'][:2] for c in calls_to(r, slot(obj(2), 12))] == [[obj(5), obj(7)]] and
+             not calls_to(o, slot(obj(2), 12)))]),
+      'trigger: an instance without a machine is bound once the graph is there', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 12: 8}, own_reads=[(obj(1) + 0x4c, obj(1) + 0x50)])
