@@ -2801,3 +2801,63 @@ def _silent(name):
     """a stub not compared as a call (inline in one image)"""
     import emucheck
     emucheck.SILENT.add(name)
+
+
+# =========================================================================== SH3Controllers: CSensorData's station count (COL-60, B)
+def _sdtor(stype, counted=-1, nsens=(5, 5, 5, 5, 5, 5)):
+    """~CSensorData: this obj(0) (m_nSensorType +0x48, m_pBearing +0x9C / m_nElevation +0xA8 0 (nothing freed), ours'
+    m_nCounted +0xB0); g_nSensors (6 counters) = nsens (data entries)."""
+    ov = {obj(0) + 0x48: P(stype), obj(0) + 0x9c: P(0), obj(0) + 0xa8: P(0), obj(0) + 0xb0: P(counted & 0xffffffff)}
+    return regs(ecx=obj(0)), NOARGS, ov, {}, [(0x1001f670, '?g_nSensors@@3PAHA', b''.join(P(n) for n in nsens))]
+
+
+def _sens(r, i):
+    """g_nSensors[i] as written by our run (ours' address), None: not written"""
+    return wint(r, 0x100217d0 + 4 * i)
+
+
+def _sdata_on(pair, f):
+    sw = ['FixSensorStationCount']
+    out = []
+    for desc, x, want in (
+            ('a station that counted type 1 (m_nCounted 1) and has run (SensorType the mask 2): counter 1 decremented',
+             _sdtor(2, 1), 1),
+            ('a template never counted (m_nCounted -1), SensorType 4: no counter touched (switch off / 1.4b: '
+             'counter 2, the index whose bit is 4)', _sdtor(4, -1), None),
+            ('a clone never run (raw SensorType 2, counted 2): counter 2 (switch off / 1.4b: counter 1, whose bit is 2)',
+             _sdtor(2, 2), 2)):
+        pair.data = x[4]
+        try:
+            r = pair.run_new(f, *x[:3], sw, True)
+        finally:
+            pair.data = ()
+        got = [i for i in range(6) if _sens(r, i) is not None]
+        out.append((desc, returned(r) and got == ([] if want is None else [want]) and
+                    (want is None or _sens(r, want) == 4)))
+    # the copy constructor: the raw type is counted and remembered
+    fc = pair.func(0x1000ff50, '??0CSensorData@@QAE@AAV0@@Z')
+    for desc, flag, stype, want in (('a copy of a fresh station (raw SensorType 3): counter 3, m_nCounted 3', 0, 3, 3),
+                                    ('a copy of a run station (SensorType the mask 8, type 3): counter 3, m_nCounted 3 '
+                                     '(switch off / 1.4b: counter 8, past the six counters)', 1, 8, 3),
+                                    ('a copy with SensorType 9 (no station type): nothing counted, m_nCounted -1', 0, 9, -1)):
+        ov = {obj(0) + 0x44: bytes([flag, 0, 0, 0]) + P(stype), obj(0) + 0xa0: P(0), obj(0) + 0xa8: P(0)}
+        pair.data = [(0x1001f670, '?g_nSensors@@3PAHA', b''.join(P(5) for _ in range(6)))]
+        try:
+            r = pair.run_new(fc, regs(ecx=obj(1)), args(obj(0)), ov, sw, True)
+        finally:
+            pair.data = ()
+        got = [i for i in range(6) if _sens(r, i) is not None]
+        out.append((desc, returned(r) and wint(r, obj(1) + 0xb0) == want and
+                    got == ([] if want < 0 else [want]) and (want < 0 or _sens(r, want) == 6)))
+    return out
+
+
+CASES += [
+    {'name': 'CSensorData::~CSensorData', 'image': 'sh3controllers', 'ova': 0x100100d0, 'sym': '??1CSensorData@@UAE@XZ',
+     'ret': 'void', 'switches': ['FixSensorStationCount'], 'entry': 'COL-60',
+     'follow': [(None, '??0CSensorData@@QAE@AAV0@@Z')],
+     'own_reads': [(obj(0) + 0xb0, obj(0) + 0xb4)],      # (m_nCounted: ours only, read with the switch on)
+     'off': lambda pair: _map_range(pair, 0x1001a088, 0x1001c2a0, 4) or _map_range(pair, 0x1001f670, 0x100217d0, 24) or [_sdtor(1), _sdtor(4, 2), _sdtor(32, 5), _sdtor(3)],
+     'on': _sdata_on,
+     'fix_spec': 'on: the destructor and the copy constructor with FixSensorStationCount'},
+]
