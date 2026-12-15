@@ -522,3 +522,155 @@ CASES += [
      'fix_spec': 'trigger: an unwritable GSDownload.ini closes both handles and reads nothing; on: a fetched URL\'s '
                  'handle is closed'},
 ]
+
+
+# =========================================================================== winsock: CLobbyLan's constructor, CGSSocket::Open
+WS_POP = {'socket': 12, 'bind': 12, 'closesocket': 4, 'ioctlsocket': 12, 'htons': 4, 'WSAGetLastError': 0,
+          'setsockopt': 20, 'connect': 12, 'select': 20, 'getsockopt': 20, '__WSAFDIsSet': 8}
+SOCK = 0x000004d0
+
+
+def _winsock():
+    import emucheck
+    for n, pop in WS_POP.items():
+        emucheck.IMPORT_POP.setdefault('ws2_32.dll!' + n, pop)
+
+
+def ws(n):
+    return 'imp:WS2_32.dll!' + n
+
+
+def _lanctor(init_ok, login_ok=True):
+    """CLobbyLan(info, s): the base CGSLobbyLan (its constructor a stub), m_Session +0x168 (0x8F dwords from s),
+    m_nError +0x3A4, m_nSocket +0x3AC, m_pInfo +0x3B0; CGSLobbyLan::Init / Login are stubs answering init_ok /
+    login_ok; socket() answers SOCK, bind / ioctlsocket 0."""
+    _winsock()
+    this = obj(0)
+    ov = {this: b'\x5a' * 0x400, obj(1): bytes(0x200), obj(2): bytes(0x240)}
+    rets = {'?Init@CGSLobbyLan@@QAE_NPADH@Z': int(init_ok), '?Login@CGSLobbyLan@@QAE_NPAD00@Z': int(login_ok),
+            ws('socket'): SOCK, ws('bind'): 0, ws('ioctlsocket'): 0, ws('htons'): 0x1234}
+    return regs(ecx=this), args(obj(1), obj(2)), ov, rets
+
+
+def _map_orig(pair, pairs):
+    """Enter original -> our addresses of unnamed original data (a vftable) in the translator."""
+    t = pair.t
+    extra = t.__dict__.setdefault('_fixa_extra', {})
+    for ova, sym in pairs:
+        extra[ova] = pair.new.by_name[sym]
+    if not t.__dict__.get('_fixa_wrapped'):
+        base = t.orig_to_new
+        t.orig_to_new = lambda va: extra[va] if va in extra else base(va)
+        t._fixa_wrapped = True
+
+
+LAN_VFT = [(0x1004ef20, '??_7CLobbyLan@@6B@')]
+
+
+def _lanctor_trigger(pair, f):
+    out = []
+    for init_ok, what in ((False, 'Init'), (True, 'Login')):
+        rg, a, ov, rets = _lanctor(init_ok, False)
+        out += with_rets(rets, lambda: a_trigger([
+            ('the router %s fails: m_nSocket = -1, so Process and the destructor see no socket (1.4b leaves the '
+             'allocator\'s bytes there and the destructor closes that "socket")' % what, rg, a, ov,
+             lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x3ac) == -1)])(pair, f))
+    return out
+
+
+def _sockopen(btype, bind_ok):
+    """CGSSocket::Open(type, bind, retry): m_nType +4, m_hSocket +8, m_bConnected +0xC; bind NULL (UDP: binds any
+    address); socket() answers SOCK, bind 0 or SOCKET_ERROR; SetBuffers a stub."""
+    _winsock()
+    this = obj(0)
+    ov = {this: b'\x5a' * 0x40}
+    rets = {ws('socket'): SOCK, ws('bind'): 0 if bind_ok else 0xffffffff, ws('closesocket'): 0,
+            ws('WSAGetLastError'): 10048, ws('htons'): 0}
+    return regs(ecx=this), args(btype, 0, 0), ov, rets
+
+
+def _sockopen_trigger(pair, f):
+    rg, a, ov, rets = _sockopen(2, False)
+    return with_rets(rets, lambda: a_trigger([
+        ('a UDP socket whose bind fails: closed and m_hSocket = INVALID_SOCKET, false (1.4b keeps the closed '
+         'handle, which Send / Close use again)', rg, a, ov,
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and wint(rn, obj(0) + 8) == -1)])(pair, f))
+
+
+CASES += [
+    {'name': 'CLobbyLan::CLobbyLan', 'image': 'multiplayer', 'ova': 0x10007430,
+     'sym': '??0CLobbyLan@@QAE@PAVCGSConnectInfo@@PAUSRemoteSession@@@Z', 'ret': 'ptr', 'switches': [],
+     'fixes': ['MP-113'], 'entry': 'MP-113', 'off': lambda pair: _map_orig(pair, LAN_VFT) or [_lanctor(True), _lanctor(False), _lanctor(True, False)],
+     'normal': lambda: [_lanctor(True)], 'trigger': _lanctor_trigger,
+     'fix_spec': 'trigger: a failed Init or Login leaves m_nSocket -1'},
+    {'name': 'CGSSocket::Open', 'image': 'multiplayer', 'ova': 0x1003e230, 'sym': '?Open@CGSSocket@@QAE_NHPAVCGSAddress@@_N@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['MP-207'], 'entry': 'MP-207',
+     'off': lambda: [_sockopen(2, True), _sockopen(1, True), _sockopen(2, False), _sockopen(7, True)],
+     'normal': lambda: [_sockopen(2, True), _sockopen(1, True), _sockopen(7, True)], 'trigger': _sockopen_trigger,
+     'fix_spec': 'trigger: a failed bind leaves m_hSocket INVALID_SOCKET'},
+]
+
+
+# =========================================================================== LobbyRemote.cpp: CLobbyRemote's constructor
+STR = '?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@'
+MSVCP_POP = {'??0' + STR + 'QAE@XZ': 0, '??4' + STR + 'QAEAAV01@PBD@Z': 4, '?find@' + STR + 'QBEIPBDI@Z': 8,
+             '?replace@' + STR + 'QAEAAV12@IIPBD@Z': 12, '?c_str@' + STR + 'QBEPBDXZ': 0,
+             '??1' + STR + 'QAE@XZ': 0}
+FIND = 'imp:msvcp71.dll!?find@' + STR + 'QBEIPBDI@Z'
+
+
+def _msvcp():
+    import emucheck
+    for n, pop in MSVCP_POP.items():
+        emucheck.IMPORT_POP.setdefault('msvcp71.dll!' + n, pop)
+
+
+def _remctor(ini):
+    """CLobbyRemote(ini): m_nState +0x380, m_nError +0x384, m_pLan +0x390, m_nSocket +0x3A4 ... (the offsets: the
+    original's constructor); with an ini the [Ubi.Com] reads, the URL string and the download are stubs."""
+    _winsock()
+    _wininet()
+    _msvcp()
+    this = obj(0)
+    ov = {this: b'\x5a' * 0x600}
+    if ini:
+        ov[obj(1)] = b'Data\\Cfg\\Multiplayer.cfg\0'
+    return regs(ecx=this), args(obj(1) if ini else 0), ov
+
+
+REM_VFT = [(0x1004ee58, '??_7CLobbyRemote@@6BIRemoteLobby@@@'), (0x1004ee54, '??_7CLobbyRemote@@6BCGSConnectInfo@@@'),
+           (0x1004eea8, '??_7CLobbyRemote@@6BIGSRemoteCallbacks@@@'), (0x1004ee10, '??_7CLobbyRemote@@6BIGSRemoteBase1@@@'),
+           (0x1004fe98, '??_7CLobbyRemote@@6BIGSRemoteBase2@@@'), (0x1004fe84, '??_7CLobbyRemote@@6BIGSRemoteBase3@@@'),
+           (0x1004fe80, '??_7CLobbyRemote@@6BIGSRemoteBase4@@@'), (0x1004fdf8, '??_7CLobbyRemote@@6BIGSRemoteBase5@@@'),
+           (0x1004fdf0, '??_7CLobbyRemote@@6BIGSRemoteBase6@@@')]
+
+
+def _remctor_setup(pair):
+    """The original's unnamed vftables (their order: the constructor's stores) and base constructor
+    (0x10012440, CGSLobbyRemote's) entered under our names."""
+    _map_orig(pair, REM_VFT)
+    _empty_literal(pair, 0x10005460, '?Download@CLobbyRemote@@QAEHPAD@Z')
+    pair.orig.identity(0x10012440)
+    pair.orig._ident[0x10012440] = frozenset(['??0CGSLobbyRemote@@QAE@XZ'])
+
+
+def _remctor_case(ini, pos=0xffffffff):
+    return _remctor(ini) + ({FIND: pos, ws('socket'): SOCK, ws('ioctlsocket'): 0},)
+
+
+def _remctor_trigger(pair, f):
+    return with_rets({FIND: 0xffffffff}, lambda: a_trigger([
+        ('no ini (the constructor returns at once): m_nSocket = -1, so the destructor closes no socket (1.4b leaves '
+         'the allocator\'s bytes there)', *_remctor(False), lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x38c) == -1)])(pair, f))
+
+
+CASES += [
+    {'name': 'CLobbyRemote::CLobbyRemote', 'image': 'multiplayer', 'ova': 0x10006510, 'sym': '??0CLobbyRemote@@QAE@PAD@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['MP-114'], 'entry': 'MP-114',
+     'off': lambda pair: _remctor_setup(pair) or [_remctor_case(True), _remctor_case(True, 10),
+                                                  _remctor_case(False)], 'normal': lambda: [_remctor_case(True, 10)],
+     'trigger': _remctor_trigger,
+     'partial': 'the constructor\'s m_nSocket = -1 (normal input: an ini read through the stubbed CIniFile and '
+                'std::string, the socket opened; the URL download a stub)',
+     'fix_spec': 'trigger: no ini leaves m_nSocket -1'},
+]
