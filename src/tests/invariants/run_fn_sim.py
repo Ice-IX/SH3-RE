@@ -109,6 +109,11 @@ def add_aliases(pair, image):
             added += 1
     added += vtable_aliases(pair)
     for ova, nn in DATA_ALIASES.get(image, []):
+        if nn.startswith('+'):      # a second original of one of ours (identical copies 1.4b kept apart)
+            if nn[1:] in new.by_name:
+                orig.pe.add_name(ova, nn[1:])
+                added += 1
+            continue
         nva = new.by_name.get(nn)
         if nva is None and ':' in nn:       # an unnamed static of ours: 'name:0xVA' names it on both sides
             nn, _, a = nn.partition(':')
@@ -134,7 +139,11 @@ DATA_ALIASES = {
                       # addresses of ours here went stale when our .bss layout moved)
                       (0x10020208, '?g_nCubeCorners@@3PAY02HA'),
                       (0x10020518, '?s_pEffects@CCollisionFx@@2PAPAUsObject@@A')],
-    'sh3sim': [(0x1003c448, '?g_aAIShipPrio@@3PAY06HA')],      # (cmdr_AIShip::ChooseTarget)    # (CCellGrid::CCellGrid: [ebp - 4], ebp = +4)
+    'sh3sim': [(0x1003c448, '?g_aAIShipPrio@@3PAY06HA'),       # (cmdr_AIShip::ChooseTarget)
+               # (vtables vtable_aliases does not pair, stored by ReportContact's new CAIShipTurn and new
+               # CAIShipGroup: 1.4b's 0x10036c5c holds the same slots as its CSimLink vftable 0x100332cc - a
+               # copy of its own, which ours folded)
+               (0x10036c48, '??_7CAIShipTurn@@6B@'), (0x10036c5c, '+??_7CSimLink@@6B@')],    # (CCellGrid::CCellGrid: [ebp - 4], ebp = +4)
 }
 
 
@@ -655,7 +664,8 @@ def site_pushes(side, ret, path=None):
 # such a call is whatever the caller left there, not compared.
 LTCG_THIS = {'?LeaveGroup@cmdr_AIUnit@@QAEXXZ', '?Dud@amun_Torpedo@@QAEXXZ',     # (Dud: in esi)
              '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z',     # (this in esi, the target in eax; ecx unused)
-             '?Act@SAirWing@@QAEXPAVunit_Ship@@MM@Z'}    # (this in edi)
+             '?Act@SAirWing@@QAEXPAVunit_Ship@@MM@Z',    # (this in edi)
+             '?Unfollow@cmdr_AIShip@@QAEXXZ'}            # (this in edi)
 
 
 # Leaf helpers run for real on both sides (t7emu follow): 1.4b calls them at some sites and has them inlined at
@@ -774,6 +784,36 @@ INLINED_IMPORTS = {
     'imp:messagenet.dll!??0SIDNet@MsgNet@@QAE@XZ':                 # nil
         bytes.fromhex('66C701FFFF' 'C64102FF' '8BC1' 'C3'),
 }
+# Imports a case runs for real on both sides (its 'intrinsics'): a list the caller under test builds through
+# them and then walks (stubbed, the list stays empty and the code after it is never reached); their effect on
+# memory is compared, not the call.  Written after 1.4b's Kernel.dll (0x100182c0).
+CASE_IMPORTS = {
+    # sAutoList::Link(sAutoList **list) {next +4, pprev +8}: list ? (next = *list, next ? next->pprev = &next,
+    # pprev = list, *list = this) : pprev = 0
+    'imp:kernel.dll!?Link@sAutoList@@QAEXPAPAU1@@Z':
+        bytes.fromhex('8B542404' '85D2' '7418' '8B02' '894104' '85C0' '7407' '894808' '83400804'
+                      '895108' '890A' 'C20400' 'C7410800000000' 'C20400'),
+    # sAutoList::Remove() (0x10018300): pprev ? *pprev = next; next ? next->pprev = pprev; pprev = next = 0
+    'imp:kernel.dll!?Remove@sAutoList@@QAEXXZ':
+        bytes.fromhex('8B4108' '85C0' '7405' '8B5104' '8910' '8B4104' '85C0' '7406' '8B5108' '895008'
+                      'C7410800000000' 'C7410400000000' 'C3'),
+    # sAutoList::~sAutoList() (0x100014e0): Remove() (its vftable stores into the object left out)
+    'imp:kernel.dll!??1sAutoList@@UAE@XZ':
+        bytes.fromhex('8B4108' '85C0' '7405' '8B5104' '8910' '8B4104' '85C0' '7406' '8B5108' '895008'
+                      'C7410800000000' 'C7410400000000' 'C3'),
+    # sAutoList::sAutoList(sAutoList **list) (0x10018270): its vftable, next = 0, then Link(list).  The vftable
+    # is a slot of this code (found by call / pop) holding its deleting destructor: Remove(), return this (a
+    # caller's `while (head) delete head;` ends)
+    'imp:kernel.dll!??0sAutoList@@QAE@PAPAU0@@Z':
+        bytes.fromhex('8BC1' 'E800000000' '5A' '8D4A41' '894A3D' '8D523D' '8910' 'C7400400000000'      # vftable
+                      '8B542404' '85D2' '7418' '8B0A' '894804' '85C9' '7407' '894108' '83410804'         # Link
+                      '895008' '8902' 'C20400' 'C7400800000000' 'C20400'
+                      '00000000'                                                                     # the slot
+                      '8B4108' '85C0' '7405' '8B5104' '8910' '8B4104' '85C0' '7406' '8B5108' '895008'    # ~: Remove
+                      'C7410800000000' 'C7410400000000' '8BC1' 'C20400'),
+}
+CASE_INTRINSICS = set()
+
 # ... and the IAT slots of the vftables our inlined constructors read instead (??_7sVirtual@@6B@): those
 # reads by our side only are not compared
 INLINED_VFTABLES = {'kernel.dll!??_7sVirtual@@6B@'}
@@ -820,6 +860,14 @@ def prepare(img_dir, name, ncases, other=None):
     emucheck.DLL_DIRS[:] = [img_dir]
     add_aliases(p, c['image'])
     install_inlined_imports()
+    for n in CASE_INTRINSICS.difference(c.get('intrinsics', ())):    # (a worker runs several cases)
+        emucheck.INTRINSICS.pop(n, None)
+        emucheck.SILENT.discard(n)
+        CASE_INTRINSICS.discard(n)
+    for n in c.get('intrinsics', ()):
+        emucheck.INTRINSICS[n] = CASE_IMPORTS[n]
+        emucheck.SILENT.add(n)
+        CASE_INTRINSICS.add(n)
     try:
         emucheck.pair_statics(p.orig, p.new, c['image'])     # (the reports' MATCH functions: unnamed statics)
     except Exception:                                       # (no re/progress reports: names only)

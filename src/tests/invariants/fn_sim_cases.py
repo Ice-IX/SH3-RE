@@ -107,7 +107,11 @@ CASES = [
     C('unit_Ship::Init', 'SH3Sim!unit_Ship::Init', '?Init@unit_Ship@@UAEHXZ', 0x10007450, 'name'),
     C('wpn_Cannon::Shoot', 'SH3Sim!wpn_Cannon::Shoot', '?Shoot@wpn_Cannon@@QAEPAVCSimAmmo@@HHPAMM_N@Z', 0x1000dd10, 'name', new_args_prepend=('edi',), ignore_esp=True),
     C('CMission::AddUnitsToGroupFromRandomEntry', 'SimData!CMission::AddUnitsToGroupFromRandomEntry', '?AddUnitsToGroupFromRandomEntry@CMission@@AAEHPAVCRandomUnitGroup@@PAVCRandomUnit@@PAVCUnitGroup@@JJPAVCUnitNamesList@@3_N4@Z', 0x1000a1b0, 'name'),
-    C('CUnitGroup::ArrangeGroupUnits', 'SimData!CUnitGroup::ArrangeGroupUnits', '?ArrangeGroupUnits@CUnitGroup@@QAEXAAVCUnitNamesList@@0HH@Z', 0x10018ed0, 'name'),
+    C('CUnitGroup::ArrangeGroupUnits', 'SimData!CUnitGroup::ArrangeGroupUnits', '?ArrangeGroupUnits@CUnitGroup@@QAEXAAVCUnitNamesList@@0HH@Z', 0x10018ed0, 'name',
+      args='p,p,i:1:3,i:20:200',
+      fields=[('ecx', 0x1c, struct.pack('<I', 0)), ('ecx', 0x2c, struct.pack('<I', 3)),     # m_nCategory, m_units: 3
+              ('arg0', 0x10, struct.pack('<I', 2)), ('arg1', 0x10, struct.pack('<I', 3))],      # special 2, convoy 3
+      note='category %d, 3 units, 2 special and 3 convoy names, 1-3 columns' % 0),
     C('ME:CEarthCoords::AngleTo', 'MissionEngine!CEarthCoords::AngleTo', '?AngleTo@CEarthCoords@@QAEMAAV1@@Z', 0x100011c0, 'name'),
     C('CMissionEngine::AdvanceTime', 'MissionEngine!CMissionEngine::AdvanceTime', '?AdvanceTime@CMissionEngine@@AAEXN@Z', 0x10001240, 'name'),
     C('CMissionEngine::DoInitialEvolve', 'MissionEngine!CMissionEngine::DoInitialEvolve', '?DoInitialEvolve@CMissionEngine@@QAEXXZ', 0x10001db0, 'name',
@@ -182,7 +186,9 @@ CASES = [
     C('unit_Ship::GetNoise', 'SH3Sim!unit_Ship::GetNoise', '?GetNoise@unit_Ship@@UAEMXZ', 0x100072f0, 'vtable'),
     C('unit_Submarine::DepthCtl', 'SH3Sim!unit_Submarine::DepthCtl', '?DepthCtl@unit_Submarine@@QAEXM@Z', 0x1000a8d0, 'name'),
     C('unit_Submarine::Vent', 'SH3Sim!unit_Submarine::Vent', '?Vent@unit_Submarine@@QAEMPAUSSub41C@@MM@Z', 0x1000a830, 'name', new_regs={'esi': 'edx'}),
-    C('wpn_SubTorpedoSys::Launch', 'SH3Sim!wpn_SubTorpedoSys::Launch', '?Launch@wpn_SubTorpedoSys@@QAEXM@Z', 0x10013690, 'name'),
+    C('wpn_SubTorpedoSys::Launch', 'SH3Sim!wpn_SubTorpedoSys::Launch', '?Launch@wpn_SubTorpedoSys@@QAEXM@Z', 0x10013690, 'name',
+      new_args_prepend=('ebx',), ignore_esp=True, fields=[('ebx', 0xb0, struct.pack('<I', 2))],
+      note='this in ebx in 1.4b (LTCG), on the stack in ours; m_nTubes (+0xb0) 2'),
     C('wpn_SubTorpedoSys::Reload', 'SH3Sim!wpn_SubTorpedoSys::Reload', '?Reload@wpn_SubTorpedoSys@@QAEXM@Z', 0x10013360, 'name'),
     C('AddHeading', 'SimData!AddHeading', '?AddHeading@@YAMMM@Z', 0x10018280, 'name'),
     C('CUnitGroup::OffsetGroupUnitsPos', 'SimData!CUnitGroup::OffsetGroupUnitsPos', '?OffsetGroupUnitsPos@CUnitGroup@@QAEXNNM@Z', 0x10018780, 'name'),
@@ -271,14 +277,27 @@ CASES = [
     C('cmdr_AIAirplane::CheckDamage', 'SH3Sim!cmdr_AIAirplane::CheckDamage', '?CheckDamage@cmdr_AIAirplane@@UAEXXZ', 0x10016170, 'vtable'),
     C('cmdr_AIAirplane::Navigate', 'SH3Sim!cmdr_AIAirplane::Navigate', '?Navigate@cmdr_AIAirplane@@UAEXM@Z', 0x10015a00, 'vtable'),
     C('cmdr_AIFight::CountDownTimer', 'SH3Sim!cmdr_AIFight::CountDownTimer', '?CountDownTimer@cmdr_AIFight@@UAEXM@Z', 0x10018d00, 'vtable'),
-    C('cmdr_AIFight::FireControl', 'SH3Sim!cmdr_AIFight::FireControl', '?FireControl@cmdr_AIFight@@UAEXXZ', 0x10018170, 'vtable'),
+    C('cmdr_AIFight::FireControl', 'SH3Sim!cmdr_AIFight::FireControl', '?FireControl@cmdr_AIFight@@UAEXXZ', 0x10018170, 'vtable',
+      fields=[('ecx', 0xf0, struct.pack('<I', 0)),                         # m_pUnits: none
+              ('ecx', 0xd8, struct.pack('<I', 0x31000000)),                # m_pArmament
+              ('ecx', 0xe8, struct.pack('<I', 0x31000200)),                # m_pE8: one point
+              ('abs', 0x31000004, struct.pack('<I', 0x31000100)),          # m_pWeapons: one weapon
+              ('abs', 0x31000104, struct.pack('<I', 0)),
+              ('abs', 0x31000204, struct.pack('<I', 0))],
+      note='no units, one weapon, one aim point (generated lists run endless)'),
     C('cmdr_AIFight::ShareContact', 'SH3Sim!cmdr_AIFight::ShareContact', '?ShareContact@cmdr_AIFight@@UAEXXZ', 0x10017e80, 'vtable'),
     C('cmdr_AIHumanSub::Init', 'SH3Sim!cmdr_AIHumanSub::Init', '?Init@cmdr_AIHumanSub@@UAEHXZ', 0x10018ea0, 'name'),
     C('cmdr_AIShip::AvoidCollisions', 'SH3Sim!cmdr_AIShip::AvoidCollisions', '?AvoidCollisions@cmdr_AIShip@@UAEXXZ', 0x1001d110, 'manual',
       known='FNSIM-3: restore 1.4b\'s float rounding of the terrain probe point (px, pz spilled to float at '
             '0x1001d88e / 0x1001d8b5 / 0x1001d8d0; ours keeps them in st, so the doubles passed to the terrain '
             'height lookup differ in the low bits, or overflow to inf only in 1.4b)?'),
-    C('cmdr_AIShip::CheckDamage', 'SH3Sim!cmdr_AIShip::CheckDamage', '?CheckDamage@cmdr_AIShip@@UAEXXZ', 0x1001da20, 'manual'),
+    C('cmdr_AIShip::CheckDamage', 'SH3Sim!cmdr_AIShip::CheckDamage', '?CheckDamage@cmdr_AIShip@@UAEXXZ', 0x1001da20, 'manual',
+      fields=[('ecx', 0xf8, struct.pack('<I', 0x31000000)),                # m_nShip
+              ('abs', 0x31000324, struct.pack('<I', 2)),                   # its m_nRecs 2
+              ('abs', 0x3100029c, struct.pack('<I', 2)),                   # its m_nWet 2
+              ('ecx', 0x14c, bytes(4)), ('ecx', 0x160, bytes(4))],          # m_pOrders, m_pLedGroups: none
+      note='a ship of 2 propeller records and 2 wet compartments; no orders / led groups (their delete loops '
+           'end only when the stubbed destructor unlinks the head)'),
     C('cmdr_AIShip::ChooseTarget', 'SH3Sim!cmdr_AIShip::ChooseTarget', '?ChooseTarget@cmdr_AIShip@@UAEXXZ', 0x1001a2b0, 'vtable',
       fields=[('ecx', 0xa8, struct.pack('<I', 2)), ('ecx', 0xe8, struct.pack('<I', 0x31000000)),
               ('abs', 0x31000004, bytes(4)), ('abs', 0x3100001c, struct.pack('<I', 3)),
@@ -397,10 +416,33 @@ CASES = [
               ('abs', 0x3f4000c8, bytes(4))],
       note=IN + ' (g_ColisionableObjects: one object, its centre not valid, no body)'),
     C('caller:cmdr_AIAirplane::Navigate', 'SH3Sim!SimRandExp', '?Navigate@cmdr_AIAirplane@@UAEXM@Z', 0x10015a00, 'manual',
-      reach='?SimRandExp@@YAMXZ', note=IN),
+      reach='?SimRandExp@@YAMXZ', args='f:0:4',
+      fields=[('ecx', 0xfc, struct.pack('<I', 0x31000000)),           # m_nTargetPoint
+              ('ecx', 0xf8, struct.pack('<I', 0x31001000)),           # m_nShip
+              ('ecx', 0xbc, struct.pack('<f', 0.5)),                  # m_fSkill
+              ('ecx', 0x19c, bytes(1)),                               # m_bLevelBomber: no (the dive run)
+              ('abs', 0x31000014, struct.pack('<I', 1)),
+              ('abs', 0x31000074, struct.pack('<3f', 0, 0, 200)),     # the point 200 ahead, at sea level
+              ('abs', 0x310013d4, struct.pack('<I', 0x31002000)),     # m_pBombs
+              ('abs', 0x3100108c, struct.pack('<12f', 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 100, 0)),   # m_Frame: level, 100 up
+              ('abs', 0x310010f4, struct.pack('<3f', 0, 0, 10))],     # m_vV: 10 forward
+      note=IN + ' (a dive bomber 200 behind its target point at 100 up, 10 forward: the release window)'),
     C('caller:amun_Torpedo::Update', 'SH3Sim!SimDampStep', '?Update@amun_Torpedo@@UAEXM@Z', 0x10021fc0, 'name', reach='?SimDampStep@@YAMMM@Z', note=IN),
     C('caller:cmdr_AIShip::ReportContact', 'SH3Sim!SimAIShipTurnAway', '?ReportContact@cmdr_AIShip@@UAE_NH@Z', 0x1001aae0,
-      'manual', reach='?SimAIShipTurnAway@@YAXPAVcmdr_AIShip@@0@Z', note=IN),
+      'manual', reach='?SimAIShipTurnAway@@YAXPAVcmdr_AIShip@@0@Z',
+      intrinsics=('imp:kernel.dll!?Link@sAutoList@@QAEXPAPAU1@@Z', 'imp:kernel.dll!?Remove@sAutoList@@QAEXXZ',
+                  'imp:kernel.dll!??0sAutoList@@QAE@PAPAU0@@Z', 'imp:kernel.dll!??1sAutoList@@UAE@XZ'),
+      follow=[(0x10019320, '??_GSSimAutoList@@UAEPAXI@Z')],      # (the roles lists' nodes deleted)
+      fields=[('ecx', 0xa4, struct.pack('<I', 0x31000000)), ('abs', 0x31000074, bytes(4)),   # m_pRecord: no group
+              ('arg0', 0x1c, struct.pack('<I', 1)), ('arg0', 0xc, struct.pack('<I', 2)),     # a sub contact, confirmed
+              ('ecx', 0x14c, struct.pack('<I', 0x31000300)),                               # m_pOrders: some
+              ('ecx', 0x160, bytes(4)), ('ecx', 0x164, bytes(4)),                          # no led / follow group
+              ('ecx', 0xa8, struct.pack('<I', 2)),                                         # m_nKind 2 (an escort)
+              ('ecx', 0xf8, struct.pack('<I', 0x31001000)),                                # m_nShip
+              ('abs', 0x31001130, struct.pack('<I', 0x31002000)), ('abs', 0x31002074, bytes(4)),   # its unit: no group
+              ('ecx', 0x15c, struct.pack('<I', 0x31001800)),       # m_List2's commander (itself: another of the ship)
+              ('abs', 0x310018f8, struct.pack('<I', 0x31001000)), ('abs', 0x3100194c, bytes(4))],  # no orders
+      note=IN + ' (a lone escort gets a confirmed sub contact: the hunt role turns it away; sAutoList constructor, Link, Remove run)'),
 ]
 BY_NAME = {c['name']: c for c in CASES}
 assert len(BY_NAME) == len(CASES)
