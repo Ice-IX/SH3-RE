@@ -866,3 +866,44 @@ acase('CPageNetGameSettings::UpdateMission (GA-12)', 'sh3exe', 0x00487560, '?Upd
              'mission is not loaded', _num(b'y' * 140), lambda r, o: returned(r) and not r['calls'])]),
       'Enabled=1: a mission whose path does not fit MAX_PATH is not loaded', module=MOD,
       own_reads=[(obj(3), obj(3) + 0x100), (obj(0) + 0x2920, obj(0) + 0x2a20)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: MenuItem::HitTest (UI-32)
+def _absposcode(x, y):
+    """GetAbsPos(float *x, float *y) (thiscall): stores x, y"""
+    return (b'\x8b\x44\x24\x04\xc7\x00' + P(f32_(x)) + b'\x8b\x44\x24\x08\xc7\x00' + P(f32_(y)) + b'\xc2\x08\x00')
+
+
+HT_POS = {slot(obj(1), 15): _absposcode(100.0, 200.0), slot(obj(3), 15): _absposcode(500.0, 50.0)}
+
+
+def _ht(focus, x, y, ell=0):
+    """this obj(0) (vtable obj(1), GetAbsPos at (100, 200); m_w +0x84 = 40, m_h +0x88 = 20); g_MenuFocus_p3 = this
+    or obj(2) (vtable obj(3), at (500, 50)); the angle out obj(4)"""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x84: P(f32_(40.0)) + P(f32_(20.0)), obj(2): P(obj(3)), obj(4): P(0)}
+    ov.update(fake_vtable(obj(1), 20))
+    ov.update(fake_vtable(obj(3), 20))
+    return (regs(ecx=obj(0)), [obj(4), f32_(x), f32_(y), f32_(2.0), ell] + [0] * 7, ov, {},
+            [(0x00565554, '?g_MenuFocus_p3@@3PAVMenuItem@@A', P(obj(0) if focus else obj(2)))])
+
+
+def _ht_on(pair, f):
+    import emucheck
+    for k in HT_POS:
+        emucheck.SILENT.discard(k)
+    try:
+        ro, r = run2(pair, f, _ht(0, 130.0, 195.0))
+    finally:
+        _silent(HT_POS, False)
+    return [('the focus is another item (at 500, 50), the point inside this item (at 100, 200): a hit, by this '
+             "item's own position (1.4b: the focus's, %d)" % (ro['regs']['eax'] & 0xff),
+             returned(r) and (r['regs']['eax'] & 0xff) == 1 and any(slot(obj(1), 15) in c['callee'] for c in r['calls'])
+             and not any(slot(obj(3), 15) in c['callee'] for c in r['calls']))]
+
+
+_ht_wrap, _HT_OWN = own_global_reads(['?g_MenuFocus_p3@@3PAVMenuItem@@A'], [(0x00565554, 0x00565558)])
+acase('MenuItem::HitTest (UI-32)', 'sh3exe', 0x004cb8f0, '?HitTest@MenuItem@@UAE_NPAMMMM_N@Z', 'bool', 'UI-32',
+      _ht_wrap(lambda: (_silent(HT_POS, True), [_ht(1, 130.0, 195.0), _ht(1, 300.0, 300.0), _ht(1, 119.0, 195.0, 1),
+                                        _ht(1, 101.0, 199.0, 1), _ht(1, 120.0, 190.0)])[1]), _ht_on,
+      "Enabled=1: an item's hit test uses its own position", module=MOD,
+      own_reads=_HT_OWN)     # (g_MenuFocus_p3 on both sides: read by 1.4b, by ours only with the fixes off)
