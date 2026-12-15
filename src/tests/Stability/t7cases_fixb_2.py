@@ -35,6 +35,28 @@ def switch_tables(pair, sym):
     return out
 
 
+def _direct_calls(side, va):
+    import capstone
+    b = side.image_bytes[va - side.lo:side.extent(va) - side.lo]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    return [int(i.op_str, 16) for i in md.disasm(b, va) if i.mnemonic == 'call' and i.op_str.startswith('0x')]
+
+
+def name_callees(pair, ova, sym, skip=()):
+    """1.4b's direct callees of ova get our names, pairwise in call order (ours: sym's direct calls, without the
+    ones named in skip); checks that both lists have the same length."""
+    names = {}
+    for n, a in pair.new.by_name.items():
+        names.setdefault(a, n)
+    uniq = lambda xs: [x for i, x in enumerate(xs) if x not in xs[:i]]     # (distinct callees, first-use order)
+    mine = uniq([a for a in _direct_calls(pair.new, pair.new.by_name[sym]) if names.get(a) not in skip])
+    theirs = uniq(_direct_calls(pair.orig, ova))
+    assert len(mine) == len(theirs), (sym, [names.get(a) for a in mine], [hex(a) for a in theirs])
+    for o, n in zip(theirs, mine):
+        if n in names:
+            name_func(pair, o, names[n])
+
+
 def calls_to(r, s):
     return [c for c in r['calls'] if any(s in x for x in c['callee'])]
 
@@ -775,3 +797,110 @@ acase2('CQueuedAnim::CQueuedAnim', 'statemachinectl', 0x10002cf0, '??0CQueuedAni
               written(o, obj(0) + 0x4c) == b'qqqq')]),     # (1.4b: the name runs over m_fSpeed and on)
        'trigger: the queued name takes 63 characters at most',
        own_reads=[(obj(3) + 63, obj(3) + 64)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: the map pages without their map view (GB-10)
+ATK = ('CPageAttackMap', 0x10c, 0x108)      # (class, m_map, m_resetMap)
+NAV = ('CPageNavigationMap', None, None)
+
+
+def _mappage(mp, mapv=1, reset=0, state=1, extra=None):
+    """the page obj(0): vtable obj(1) (Show slot 13, FindByID slot 21 answers obj(4): no children), m_state +0x8c,
+    m_map at mp[1] = obj(2) or 0 (vtable obj(3)), m_resetMap mp[2]; GetMapView answers obj(2) or 0."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x8c: P(state), obj(2): P(obj(3)), obj(4) + 0x50: P(0)}
+    if mp[1] is not None:
+        ov[obj(0) + mp[1]] = P(obj(2) if mapv else 0)
+        ov[obj(0) + mp[2]] = bytes([reset])
+    ov.update(extra or {})
+    for v in (1, 3):
+        ov.update(fake_vtable(obj(v), 40))
+    return (regs(ecx=obj(0)), [0] * 12, ov,
+            {'?GetMapView@@YAPAVCMapView@@H@Z': obj(2) if mapv else 0, slot(obj(1), 21): obj(4)})
+
+
+MAP_POPS = {obj(1) + 0x800 + 16 * 13: 12, obj(1) + 0x800 + 16 * 21: 12, obj(3) + 0x800 + 16 * 3: 0,
+            obj(3) + 0x800 + 16 * 11: 0}
+
+
+def _ra_normal(ova, cls, mp):
+    def run(pair):
+        name_callees(pair, ova, '?ResetAlpha@%s@@UAEXXZ' % cls)
+        return [_mappage(mp), _mappage(mp, reset=1)] if mp[1] is not None else [_mappage(mp)]
+    return run
+
+
+def _ra_trigger(mp):
+    def run(pair, f):
+        ro, r = run2(pair, f, _mappage(mp, 0, 1))
+        return [('Maps.cfg without the map view (GetMapView 0): returns after it, nothing called through NULL '
+                 '(1.4b: %s)' % ro['outcome'], returned(r) and not low_reads(r) and
+                 not any(slot(obj(3), k) in c['callee'] for c in r['calls'] for k in range(40)) and
+                 any('GetMapView' in x for x in r['calls'][-1]['callee']))]
+    return run
+
+
+acase2('CPageAttackMap::ResetAlpha', 'sh3exe', 0x00474030, '?ResetAlpha@CPageAttackMap@@UAEXXZ', 'void', 'GB-10',
+       _ra_normal(0x00474030, ATK[0], ATK), _ra_trigger(ATK),
+       'trigger: ResetAlpha returns without the map view', pops=MAP_POPS)
+NAV = ('CPageNavigationMap', 0x10c, 0x108)
+acase2('CPageNavigationMap::ResetAlpha', 'sh3exe', 0x00473890, '?ResetAlpha@CPageNavigationMap@@UAEXXZ', 'void',
+       'GB-10', _ra_normal(0x00473890, NAV[0], NAV), _ra_trigger(NAV),
+       'trigger: ResetAlpha returns without the map view', pops=MAP_POPS)
+
+
+def _msg(mp, msg, a, mapv=1):
+    rg, args, ov, rets = _mappage(mp, mapv)
+    return rg, [msg, a, 0] + [0] * 9, ov, rets
+
+
+def _msg_normal(ova, mp):
+    def run(pair):
+        name_callees(pair, ova, '?Message@%s@@UAEHHII@Z' % mp[0])
+        return [_msg(mp, 0x1234, 0), _msg(mp, 0xaaaa0022, 0x46), _msg(mp, 0xaaaa0022, 0x47),
+                _msg(mp, 0xaaaa0022, 0x99), _msg(mp, 0x1234, 0, 0)]
+    return run
+
+
+def _msg_trigger(mp):
+    def run(pair, f):
+        ro, r = run2(pair, f, _msg(mp, 0xaaaa0022, 0x46, 0))
+        return [('no map view, the zoom-in key: the message goes to MenuGroup::Message only, nothing through NULL '
+                 '(1.4b: %s)' % ro['outcome'], returned(r) and not low_reads(r) and len(r['calls']) == 1 and
+                 calls_to(r, 'Message@MenuGroup'))]
+    return run
+
+
+for _ova, _mp in ((0x004742e0, ATK), (0x00473aa0, NAV)):
+    acase2('%s::Message' % _mp[0], 'sh3exe', _ova, '?Message@%s@@UAEHHII@Z' % _mp[0], 'int', 'GB-10',
+           _msg_normal(_ova, _mp), _msg_trigger(_mp), 'trigger: Message hands everything on without the map view',
+           own_reads=[(obj(0) + 0x10c, obj(0) + 0x110)],     # (the fix's test of m_map)
+           pops={**MAP_POPS, obj(3) + 0x800 + 16 * 23: 12})
+
+
+def _act(mp, state=1, mapv=1):
+    rg, args, ov, rets = _mappage(mp, mapv, 0, state)
+    return rg, [f32_(0.05)] + [0] * 11, ov, rets
+
+
+def _act_normal(ova, mp):
+    def run(pair):
+        name_callees(pair, ova, '?Action@%s@@UAEXM@Z' % mp[0])
+        return [_act(mp, 0), _act(mp, 0, 0), _act(mp)]
+    return run
+
+
+def _act_trigger(mp):
+    def run(pair, f):
+        ro, r = run2(pair, f, _act(mp, 1, 0))
+        return [('no map view, the page active: MenuPage::Action only, nothing through NULL (1.4b: %s)' %
+                 ro['outcome'], returned(r) and not low_reads(r) and len(r['calls']) == 1 and
+                 calls_to(r, 'Action@MenuPage'))]
+    return run
+
+
+for _ova, _mp in ((0x004745d0, ATK), (0x00473ec0, NAV)):
+    acase2('%s::Action' % _mp[0], 'sh3exe', _ova, '?Action@%s@@UAEXM@Z' % _mp[0], 'void', 'GB-10',
+           _act_normal(_ova, _mp), _act_trigger(_mp), 'trigger: Action does only the page part without the map view',
+           own_reads=[(obj(0) + 0x10c, obj(0) + 0x110)],
+           pops={**MAP_POPS, obj(3) + 0x800 + 16 * 7: 0, obj(3) + 0x800 + 16 * 20: 12, obj(3) + 0x800 + 16 * 4: 4,
+                 obj(3) + 0x800 + 16 * 25: 4})
