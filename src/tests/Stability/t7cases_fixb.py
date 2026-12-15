@@ -921,3 +921,284 @@ CASES.append({'name': 'BezierWP::Load', 'image': 'bezierwaypoint', 'ova': 0x1000
               'trigger': bwp_trigger,
               'fix_spec': 'trigger: a chunk under 17 bytes returns 0 before the name test (1.4b reads past the block); '
                           'the old fixed record only from 24 bytes'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapView::OnCommand (FixMapKeyScrollSpeed, A3-G2-23)
+MAPCMD = {0x4b: (0xb0, -1), 0x4e: (0xb0, 1), 0x51: (0xb4, 1), 0x54: (0xb4, -1)}   # cmd: (m_scrollX / m_scrollY, sign)
+
+
+def mapcmd_cases():
+    out = []
+    for msg in (0xaaaa0022, 0xaaaa0021):
+        for cmd in list(MAPCMD) + [0x4c, 0x60, 0]:
+            out.append((regs(ecx=obj(0)), [msg, cmd] + [0] * 10, {obj(0): bytes(0xc0)}))
+    return out
+
+
+def mapcmd_on(pair, f):
+    out = []
+    for cmd, (off, sign) in MAPCMD.items():
+        r = pair.run_new(f, regs(ecx=obj(0)), [0xaaaa0022, cmd] + [0] * 10, {obj(0): bytes(0xc0)},
+                         ['FixMapKeyScrollSpeed'], True)
+        out.append(('command 0x%x: scroll %s = %+g px/s (400 for all four directions; 1.4b: 5 x 0x%x = %g)' % (
+            cmd, 'x' if off == 0xb0 else 'y', sign * 400.0, cmd, 5.0 * cmd),
+            returned(r) and wfloat(r, obj(0) + off) == sign * 400.0))
+    return out
+
+
+CASES.append({'name': 'CMapView::OnCommand', 'image': 'sh3exe', 'ova': 0x004a37a0,
+              'sym': '?OnCommand@CMapView@@UAEHII@Z', 'ret': 'int', 'switches': ['FixMapKeyScrollSpeed'],
+              'entry': 'A3-G2-23', 'off': mapcmd_cases, 'on': mapcmd_on,
+              'spec': 'the navigation map scrolls at 400 px/s in each key direction (GAMEPLAY_FIXES.md#a3-g2-23)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::EvolvePlayerRank (FixPlayerRankEvolution, A3-G2-04)
+RANK_LEVELS = (100.0, 200.0, 300.0)       # m_rankRenown[0..2] at +0x1d98cc (RankLevel1..3)
+RANK_FLAG = obj(1) + 0x6dd0               # m_patrols[0][0].m_changedRank (m_patrols[0] at +0x1d9944)
+
+
+def _rank(renown, rank):
+    this = obj(0)
+    ov = {this + 0x1d98cc: struct.pack('<3f', *RANK_LEVELS), this + 0x1d9944: P(obj(1)), obj(1) + 0x6dd0: bytes(8),
+          this + 0x1d9b00: P(1), this + 0x1d9ce8: P(0), this + 0x1d9b28: P(obj(2)), obj(2) + 0x148: P(0)}
+    data = [(0x005f5fac, '?g_PlayerRenown@@3MA', struct.pack('<f', renown)),
+            (0x005f5fa4, '?g_PlayerRank@@3HA', P(rank))]
+    return regs(ecx=this), [1] + [0] * 11, ov, {}, data       # inCareer: m_curCareer 0, m_curPatrol 1 (patrol 0)
+
+
+RANK_SETS = [(r, k) for r in (50.0, 100.0, 150.0, 200.0, 250.0, 300.0, 350.0, 1000.0) for k in (0, 10, 11, 12, 13)]
+
+
+def rank_cases():
+    return [_rank(*s) for s in RANK_SETS]
+
+
+def rank_on(pair, f):
+    out = []
+    for renown, rank in RANK_SETS:
+        rg, args, ov, rets, data = _rank(renown, rank)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixPlayerRankEvolution'], True)
+        finally:
+            pair.data = ()
+        earned = 13 if renown > 300 else 12 if renown > 200 else 11 if renown > 100 else rank
+        want = max(rank, earned)
+        got = wint(r, pair.new.by_name['?g_PlayerRank@@3HA']) if want != rank else rank
+        flag = r['writes'].get(RANK_FLAG)
+        out.append(('renown %g, rank %d: rank %d%s' % (renown, rank, want, ', ChangedRank set' if want != rank else
+                                                       ', nothing written'),
+                    returned(r) and got == want and (flag == 1 if want != rank else flag is None)))
+    return out
+
+
+CASES.append({'name': 'CGameInfo::EvolvePlayerRank', 'image': 'sh3exe', 'ova': 0x004e3290,
+              'sym': '?EvolvePlayerRank@CGameInfo@@QAEX_N@Z', 'ret': 'void', 'switches': ['FixPlayerRankEvolution'],
+              'entry': 'A3-G2-04', 'off': rank_cases, 'on': rank_on,
+              'spec': 'rank 13 above RankLevel3, 12 above RankLevel2, 11 above RankLevel1, applied only when higher '
+                      'than the current rank (GAMEPLAY_FIXES.md#a3-g2-04)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMsgList::GetActive (FixCrewReportTimeout, A3-G2-12)
+GDT = 'imp:SimData.dll!?GetDateTimeFromSystemTime@@YAXPAU_SYSTEMTIME@@PAJ1@Z'
+MBD = 'imp:SimData.dll!?MinutesBetweenDates@@YAJJJJJ@Z'
+
+
+def gdt_code(date, time):
+    """GetDateTimeFromSystemTime(st, &date, &time) (cdecl) answering the given now."""
+    return (b'\x8b\x44\x24\x08\xc7\x00' + P(date) + b'\x8b\x44\x24\x0c\xc7\x00' + P(time & M) + b'\xc3')
+
+
+def _msg(rdate, rtime, timeout, idx=0, n=2):
+    """The list at obj(0) (m_count +4, m_head +8) of n records obj(1).. (next +4, m_timeout +0x14, m_date +0xbd0,
+    m_time +0xbd4), the record idx with the given date / time / timeout; the sim at obj(9) (m_time +0x82c)."""
+    ov = {obj(0) + 4: P(n) + P(obj(1))}
+    for k in range(n):
+        r = obj(1 + k)
+        ov[r + 4] = P(obj(2 + k) if k + 1 < n else 0)
+        ov[r + 0x14] = struct.pack('<f', timeout if k == idx else 1000.0)
+        ov[r + 0xbd0] = P(rdate & M) + P(rtime & M) if k == idx else P(19400101) + P(1200)
+    return regs(ecx=obj(0)), [obj(9), idx] + [0] * 10, ov
+
+
+NOW = (19400102, 30)          # 00:30 on 2 January 1940
+MSG_SETS = [(19400102, 20, 20.0), (19400102, 5, 20.0), (19400101, 2350, 60.0), (19400101, 2345, 10.0),
+            (19400102, 25, 1.0), (0, 10, 30.0), (19400101, 2500, 10.0)]
+
+
+def msg_cases():
+    import emucheck
+    emucheck.INTRINSICS[GDT] = gdt_code(*NOW)
+    return [_msg(*s) for s in MSG_SETS] + [_msg(19400102, 20, 20.0, idx=1), _msg(19400102, 20, 20.0, idx=3)]
+
+
+def msg_on(pair, f):
+    import emucheck
+    emucheck.INTRINSICS[GDT] = gdt_code(*NOW)
+    out = []
+    # (record date, time, timeout, MinutesBetweenDates' answer or None when it must not be asked, kept)
+    for d, t, to, mins, kept in ((19400101, 2345, 10.0, 45, False), (19400101, 2350, 60.0, 40, True),
+                                 (19400102, 5, 20.0, 25, False), (0, 10, 30.0, None, True), (19400101, 2500, 10.0, None, True)):
+        rg, args, ov = _msg(d, t, to)
+        if mins is not None:
+            emucheck.RET_OF[MBD] = mins
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixCrewReportTimeout'], True)
+        finally:
+            emucheck.RET_OF.pop(MBD, None)
+        asked = [c for c in r['calls'] if any('MinutesBetweenDates' in x for x in c['callee'])]
+        args_ok = (not asked and mins is None) or (len(asked) == 1 and list(asked[0]['args'][:4]) == [d, t, NOW[0], NOW[1]])
+        got = r['regs']['eax'] == obj(1)
+        out.append(('report of %d %04d, timeout %g, now %d %04d: %s%s' % (
+            d, t, to, NOW[0], NOW[1], 'kept' if kept else 'dropped',
+            ' (%d minutes by MinutesBetweenDates)' % mins if mins is not None else ' (no usable date: the original test)'),
+            returned(r) and args_ok and got == kept))
+    return out
+
+
+CASES.append({'name': 'CMsgList::GetActive', 'image': 'sh3exe', 'ova': 0x004dba50,
+              'sym': '?GetActive@CMsgList@@QAEPAUCMsgRecord@@PAVCGameSim@@H@Z', 'ret': 'ptr',
+              'switches': ['FixCrewReportTimeout'], 'entry': 'A3-G2-12', 'off': msg_cases, 'on': msg_on,
+              'spec': 'the waiting limit is measured in minutes of game time, date included (MinutesBetweenDates); a '
+                      'record without a usable date keeps the original test (GAMEPLAY_FIXES.md#a3-g2-12)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMissionGenerator::IsDefAvailable (FixMpGeneratorServiceDates, MIS-38)
+FIND_ROSTER = 'imp:SimData.dll!?FindUnitRoster@CUnitsRoster@@QAEPAVCClassRoster@@PAD0@Z'
+SIMDATA_PTR = (0x0051d850, '__imp_?ms_pstSimData@CSimData@@2PAV1@A')
+
+
+def _def(units, app, dis, year, traffic=1):
+    """this: m_nTraffic +0x20; def obj(1): m_units data +0x58 / size +0x5c; units obj(3+k) (type +8, origin +0xc,
+    class +0x10); FindUnitRoster answers the roster obj(6) (appearance +0x10, disappearance +0x14)."""
+    ov = {obj(0) + 0x20: P(traffic), obj(1) + 0x58: P(obj(2)) + P(len(units)),
+          obj(2): b''.join(P(obj(3 + k)) for k in range(len(units))), obj(7): P(obj(5)),
+          obj(6) + 0x10: P(app) + P(dis), obj(8): b'German\0', obj(8) + 0x10: b'KLDest\0'}
+    for k, typ in enumerate(units):
+        ov[obj(3 + k) + 8] = P(typ & M) + P(obj(8)) + P(obj(8) + 0x10)
+    return regs(ecx=obj(0)), [obj(1), year] + [0] * 10, ov, {FIND_ROSTER: obj(6)}, [SIMDATA_PTR + (P(obj(7)),)]
+
+
+DEF_SETS = [([0], 1939, 1945, 1942), ([0], 1939, 1945, 1939), ([0], 1939, 1945, 1945), ([0], 1943, 1945, 1942),
+            ([3], 1939, 1945, 1946), ([5], 1939, 1945, 1942), ([7, 1], 1939, 1945, 1940), ([0], 1940, 1940, 1940)]
+
+
+def def_cases():
+    return [_def(*s) for s in DEF_SETS] + [_def([0], 1939, 1945, 1942, traffic=0)]
+
+
+def def_on(pair, f):
+    import emucheck
+    out = []
+    for units, app, dis, year in DEF_SETS:
+        rg, args, ov, rets, data = _def(units, app, dis, year)
+        emucheck.RET_OF.update(rets)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixMpGeneratorServiceDates'], True)
+        finally:
+            pair.data = ()
+            for n in rets:
+                emucheck.RET_OF.pop(n, None)
+        want = any(0 <= t <= 4 for t in units) and app <= year <= dis
+        out.append(('escort class in service %d..%d, mission year %d, unit types %s: %s' % (
+            app, dis, year, units, 'offered' if want else 'not offered'),
+            returned(r) and (r['regs']['eax'] & 0xff) == int(want)))
+    return out
+
+
+CASES.append({'name': 'CMissionGenerator::IsDefAvailable', 'image': 'sh3exe', 'ova': 0x004bc730,
+              'sym': '?IsDefAvailable@CMissionGenerator@@QAE_NPAVCRandomUnitGroup@@J@Z', 'ret': 'bool',
+              'switches': ['FixMpGeneratorServiceDates'], 'entry': 'MIS-38', 'off': def_cases, 'on': def_on,
+              'spec': 'a convoy whose escort class enters or leaves service exactly on the mission date is offered '
+                      '(<= / >=, as the type-only branch) (GAMEPLAY_FIXES.md#mis-38)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMsgList::Insert, duplicate arm (A3-G2-11)
+def _ins_dup(rec_dt, nodes=5, count=4, dup=True):
+    import t7cases
+    this, args, ov = t7cases._msglist(nodes, count, dup)
+    ov[obj(1) + 0xbd0] = P(rec_dt[0] & M) + P(rec_dt[1] & M)
+    return regs(ecx=this), args, ov
+
+
+INS_NORMAL = [((19400105, 1200), 5, 4, True), ((19400105, 1200), 21, 20, True), ((0xdeadbeef, 0x0badf00d), 5, 4, False)]
+
+
+def ins_cases(pair):
+    import t7cases
+    pair.opts['pops'].update(t7cases.MSG_POPS)
+    return [_ins_dup(*s) for s in INS_NORMAL]
+
+
+def ins_trigger(pair, f):
+    import t7cases
+    pair.opts['pops'].update(t7cases.MSG_POPS)
+    rg, args, ov = _ins_dup((0xdeadbeef, 0x0badf00d))
+    ro = pair.run_orig(f, rg, args, ov)
+    rn = pair.run_new(f, rg, args, ov, (), True)
+    q = obj(4)                  # the queued record with id 102
+    return [('a repeated id whose new record has no date yet (QueueMessage): the queued one gets the date / time '
+             'arguments 19400105 1200 (1.4b: the record\'s uninitialised 0x%08x 0x%08x)' % (
+                 wint(ro, q + 0xbd0) & M, wint(ro, q + 0xbd4) & M),
+             returned(rn) and wint(rn, q + 0xbd0) == 19400105 and wint(rn, q + 0xbd4) == 1200)]
+
+
+CASES.append({'name': 'CMsgList::Insert (A3-G2-11)', 'image': 'sh3exe', 'ova': 0x004e45e0,
+              'sym': '?Insert@CMsgList@@QAEXPAUCMsgRecord@@JJ@Z', 'ret': 'void', 'switches': [], 'fixes': ['A3-G2-11'],
+              'entry': 'A3-G2-11', 'off': ins_cases, 'normal': ins_cases, 'trigger': ins_trigger,
+              'own_reads': [(obj(1) + 0xbd0, obj(1) + 0xbd8)],     # (the new record's date / time: 1.4b's source, the fix's not)
+              'follow': [(None, '?RemoveAt@CMsgList@@QAEXH@Z')],
+              'fix_spec': 'trigger: the duplicate arm re-dates the queued record with the arguments'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::ResetCrewStats (FixMedalHitPoints, SH3A-54)
+HP_TABLES = [(0x0056f190, '?g_crewFatigueMin@@3PAMA', [0.5 + k for k in range(9)]),
+             (0x0056f16c, '?g_crewMoraleMax@@3PAMA', [60.0 + k for k in range(9)]),
+             (0x0056f244, '?g_crewHp@@3PAMA', [20.0 + 5 * k for k in range(9)])]
+HP_STEP1, HP_STEP = 5.0, 7.0          # CGameInfo +0x1d9934 (the 1st class medal), +0x1d9930 (the wound badge)
+
+
+def _hp(grade, m1, m6, hp=1.0):
+    """Crew record 0 of g_crew (m_grade +0x48, m_medalIdx[1] +0x80, [6] +0x94, m_hitPoints +0xa0)."""
+    rec = bytearray(0xe4)
+    rec[0x48:0x4c] = P(grade)
+    rec[0x80:0x84] = P(m1)
+    rec[0x94:0x98] = P(m6)
+    rec[0xa0:0xa4] = struct.pack('<f', hp)
+    ov, gd = _game({0x1d9930: struct.pack('<2f', HP_STEP, HP_STEP1)})
+    data = [(0x005f6238, '?g_crew@@3PAUSCrewRec@@A', bytes(rec))] + gd + [
+        (va, s, struct.pack('<9f', *vals)) for va, s, vals in HP_TABLES]
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, data
+
+
+HP_SETS = [(g, m1, m6) for g in (0, 2, 8) for m1, m6 in ((0, 0), (1, 0), (0, 6), (1, 6), (2, 5))]
+
+
+def hp_cases():
+    return [_hp(*s) for s in HP_SETS]
+
+
+def hp_on(pair, f):
+    out = []
+    crew = pair.new.by_name['?g_crew@@3PAUSCrewRec@@A']
+    for g, m1, m6 in HP_SETS:
+        rg, args, ov, rets, data = _hp(g, m1, m6)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixMedalHitPoints'], True)
+        finally:
+            pair.data = ()
+        want = 20.0 + 5 * g + (HP_STEP1 if m1 == 1 else 0) + (HP_STEP if m6 == 6 else 0)
+        out.append(('grade %d, medal slots %d / %d: hit points %g (the grade\'s value plus the medal bonus)' % (
+            g, m1, m6, want), returned(r) and wfloat(r, crew + 0xa0) == want))
+    return out
+
+
+CASES.append({'name': 'CPageBarracks::ResetCrewStats', 'image': 'sh3exe', 'ova': 0x0041add0,
+              'sym': '?ResetCrewStats@CPageBarracks@@QAEXH@Z', 'ret': 'void', 'switches': ['FixMedalHitPoints'],
+              'entry': 'SH3A-54', 'off': hp_cases, 'on': hp_on, 'follow': [(None, '?MedalHpBonus@@YAMABUSCrewRec@@@Z')],
+              'partial': 'ResetCrewStats only (the promotion path); ResetCrewState (the patrol-start reset, 0x280 bytes) and '
+                         'TickCategory (the healed test) use the same PB_FULL_HP / PB_HEALED macros on the page\'s crew walk',
+              'spec': 'the extra hit points of the medals are kept: full hit points = the grade\'s value + the medal '
+                      'bonus (GAMEPLAY_FIXES.md#sh3a-54)'})
