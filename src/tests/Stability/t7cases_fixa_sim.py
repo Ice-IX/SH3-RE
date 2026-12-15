@@ -1225,3 +1225,56 @@ CASES += [
                 'step runs a failed allocation',
      'fix_spec': 'trigger: a type mask >= 6 is not counted (no write past g_nSensors)'},
 ]
+
+
+# =========================================================================== SH3Collisions.act: CZoneState::GetType / GetFlood (A2-SIM-01)
+# this (CZoneState): m_pZone +0x10 (CZone: m_nType +0x08), m_fLevel +0x14, m_fWater +0x20.  g_pZonesProps (1.4b
+# 0x10020680) points at the properties obj(2): m_pTypes +0x30 = obj(3) + 0x44 (CZoneType 0x44 bytes:
+# m_fCriticFlotation +0x14), so type -1 is the 0x44 bytes at obj(3) (in the game: the heap in front of the array).
+# StabNoZoneType (ours) is a stub answering the neutral record obj(4).
+G_ZPROPS = 0x10020680
+ZT_NONE = obj(4)
+
+
+def _zs(ztype, water=0.5, level=0.25):
+    this = obj(0)
+    types = obj(3) + 0x44
+    ov = {this + 0x10: P(obj(1)) + fbytes(level), this + 0x20: fbytes(water), obj(1) + 8: P(ztype), obj(2) + 0x30: P(types),
+          obj(3): bytes(0x14) + fbytes(0.7) + bytes(0x2c), types: (bytes(0x14) + fbytes(0.3) + bytes(0x2c)) * 3,
+          ZT_NONE: bytes(0x14) + fbytes(0.0) + bytes(0x2c)}
+    return ov
+
+
+def _zs_cases(pair):
+    data = [(G_ZPROPS, '?g_pZonesProps@@3PAVCZonesProps@@A', P(obj(2)))]
+    return [(regs(ecx=obj(0)), args(), _zs(t, w, l), {'?StabNoZoneType@@YAPAXXZ': ZT_NONE}, data)
+            for t, w, l in ((0, 0.5, 0.25), (2, 0.1, 0.25), (1, 0.5, 1.0))]
+
+
+def _zs_trigger(get):
+    def run(pair, f):
+        rg, a, ov, rets, data = _zs_cases(pair)[0]
+        ov = _zs(-1, 0.5, 0.25)
+        ro = with_rets(rets, lambda: _with_data(pair, data, lambda: pair.run_orig(f, rg, a, ov)))
+        rn = with_rets(rets, lambda: _with_data(pair, data, lambda: pair.run_new(f, rg, a, ov, (), True)))
+        front = lambda r: any(obj(3) <= k[0] < obj(3) + 0x44 for k in r['reads'])
+        if get:
+            return [('a zone of type -1: the neutral record (1.4b: 0x%08x, the 0x44 bytes in front of the array)' % ro['regs']['eax'],
+                     returned(rn) and rn['regs']['eax'] == ZT_NONE and ro['regs']['eax'] == obj(3))]
+        return [('a zone of type -1: the critical flotation is the neutral record\'s, nothing read in front of the type '
+                 'array (1.4b reads it there: %s)' % front(ro), returned(rn) and not front(rn) and front(ro))]
+    return run
+
+
+CASES += [
+    {'name': 'CZoneState::GetType (A2-SIM-01)', 'image': 'sh3collisions', 'ova': 0x100073d0,
+     'sym': '?GetType@CZoneState@@UAEPAVCZoneType@@XZ', 'ret': 'ptr', 'switches': [], 'fixes': ['A2-SIM-01'],
+     'entry': 'A2-SIM-01', 'off': _zs_cases, 'trigger': _zs_trigger(True),
+     'partial': 'the type -1 sites through GetType / GetFlood; the ZoneDamage / ApplyDamage / Start copies of the same '
+                'STAB_ZONETYPE and the no-zone-properties hit (ColisionableObject.cpp:898) not run',
+     'fix_spec': 'trigger: type -1 gives the neutral record'},
+    {'name': 'CZoneState::GetFlood (A2-SIM-01)', 'image': 'sh3collisions', 'ova': 0x100073f0,
+     'sym': '?GetFlood@CZoneState@@UAEMXZ', 'ret': 'float', 'switches': [], 'fixes': ['A2-SIM-01'],
+     'entry': 'A2-SIM-01', 'off': _zs_cases, 'trigger': _zs_trigger(False),
+     'fix_spec': 'trigger: type -1 reads the neutral record, not the heap in front of the type array'},
+]
