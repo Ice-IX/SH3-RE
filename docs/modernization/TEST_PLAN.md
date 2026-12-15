@@ -30,6 +30,7 @@ Also: every in-game check depends on hand play (not repeatable, covers only what
 | T4 | Coverage report: differential and invariant status of every float function, field and format | where nothing looks | automatic | small |
 | T5 | Save round trip; x64 layout checks | the snapshot save system, 3c | automatic + one user run | medium |
 | T6 | test_cp_tycho fixed | "1 failed" means something again | done (786df220) | done |
+| T7 | Our additions (stability fixes, switches, community patches, modernization): off = 1.4b, on = the spec | a fix that changes normal play or does not do what it says | automatic (run_all), checklist as T3 | large, ongoing |
 
 ## 3. T1: manual debugging (decided 2026-12-15)
 
@@ -108,6 +109,21 @@ values: the differential is enough", "output only, no property"). The lists and 
 UI flow (which page and view a command leads to). With no scripted runner (T1), these stay with play and the
 `[Debug]` switches.
 
+**Calibration: every invariant must hold for 1.4b (decided 2026-12-15).** An invariant is a property, not a value
+compared with 1.4b (the differentials do that), but it must be one the original satisfies; otherwise it would
+encode what we think the game should do, and "fixing" a failure would change original behaviour unasked.
+- functions: each invariant runs against the emulated original as well as our builds before it counts;
+- simulation fields: StateDump cannot run on the original, so a rule's limits come from evidence in the original
+  (the game data a unit reads, the clamps in the original's code; never our source or a guess), and the VC7.1
+  build (closest to 1.4b) must pass every rule before it is applied to VS2022;
+- formats: the round trips are checked on files the original wrote or shipped (vanilla saves, the shipped data).
+
+When 1.4b violates an expected property, either the invariant was wrong (it is narrowed to what the original does,
+with the evidence recorded) or it is a genuine 1.4b bug, which goes to the user like the stage-2 bug decisions
+(fixed behind a switch, or accepted and recorded in the invariant). No test silently enforces behaviour the
+original did not have. Our additions (T7) are the exception by design: their "on" behaviour is checked against our
+own specification, their "off" behaviour against 1.4b.
+
 **Order:** the simulation fields first (one change to statedump_compare.py covers the most code), then the
 functions by T4's ranking, then the formats with T5's save work.
 
@@ -135,7 +151,43 @@ by how often they run, and new work goes there first.
   saved structure fails. The two known x64 blockers (SubTorpedoSys pointer-in-int fields, GetPlayerPlatformValue)
   get tests first.
 
-## 8. T6: test_cp_tycho (done, 786df220)
+## 8. T7: our additions (decided 2026-12-15)
+
+Today the plumbing is tested (test_stab_switches, test_statedump: the switch names and defaults agree across code,
+ini and docs; src/tests/Stability: the switch mechanism on, off and from file), the community patches' module logic
+has 10 native test files, the modernization has test_mod_calc, the MSAA and float-state tests. But of the ~690
+stability-fix entries (FIX_STATUS.md; 1,687 code sites, 163 switches) only two have a test of their own (last
+attacker, MessageNet save); the rest rest on review (each row's code location and disassembly evidence) and the
+manual PLAYTEST.md list.
+
+Every addition has two properties, with two references:
+
+1. **Off = 1.4b.** With a fix's switch off, or `[Stability] Enabled=0`, the code behaves exactly like the original;
+   and with a category A (crash) fix on, normal inputs still give 1.4b's results (a crash fix must not change
+   ordinary play). Checked against 1.4b with the emulator differential: the function on normal inputs, switch on
+   and off, against the emulated original.
+2. **On = the spec.** The new behaviour is checked against our documentation: GAMEPLAY_FIXES.md for the category
+   B switches, the community-patch INVENTORY.md for the patches, the modernization design docs. For a category A
+   fix that is its trigger input from the FIX_STATUS row (a NULL, an out-of-range count, a malformed record): with
+   the fix on, no crash and the documented fallback.
+
+**Scope, a checklist as T3** (`src/tests/invariants/CHECKLIST.md`, T4's tool adds the lists; an entry without a
+test or a recorded reason fails run_all):
+
+- **every stability fix** (FIX_STATUS.md rows): "off = 1.4b" through the differential where its function is in one;
+  a trigger test where the fixture is cheap (parsers, counts, clamps, NULL tests in free functions); otherwise the
+  reason ("needs a live engine object: playtest only");
+- **every category B switch** (GAMEPLAY_FIXES.md): both settings, off = 1.4b and on = the documented behaviour;
+- **the community patches:** beyond the module tests, every GWX and OneAlex data file they read is parsed without
+  errors or fallbacks (read-only, from the installed copies; never modified); every ini option falls back to its
+  default when missing or invalid (the loader);
+- **the modernization:** layout invariants from the menu data: every menu element on screen and in its aspect at
+  each supported resolution (the scaling of Modernization/ModCalc); MSAA and float state as now.
+
+**Order:** the category B switches first (fewest, and they change play on purpose), then the stability fixes by
+module with the differential's coverage (T4), the community-patch data files, the layout invariants.
+
+## 9. T6: test_cp_tycho (done, 786df220)
 
 The "known failure" was the test, not the code: TestFolderCreation passed ScreenshotFormat an absolute folder in
 the test's build folder; the exe's name buffer leaves 75 characters for the folder and ScreenshotFormat refuses
