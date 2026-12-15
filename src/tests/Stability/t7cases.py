@@ -896,6 +896,58 @@ def watch_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- Utils.dll: CVarSet
+VAR_LO, VAR_HI = 1.0, 5.0
+VAR_SETS = [0.5, 1.0, 3.0, 5.0, 7.0, None]      # the variable's value (None: not in the map)
+
+
+STR_CTOR = '??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@PBD@Z'
+STR_DTOR = '??1?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ'
+
+
+def _string_pops():
+    import emucheck
+    for dll in ('msvcp71.dll', 'MSVCP71.dll'):
+        emucheck.IMPORT_POP[dll + '!' + STR_CTOR] = 4     # basic_string(const char *): thiscall
+        emucheck.IMPORT_POP[dll + '!' + STR_DTOR] = 0
+
+
+def _varset(pair, val):
+    _string_pops()
+    """CVarSet::Test(name, lo, hi): the map's find (1.4b 0x10006f80, ours Test's first direct call) is replaced by code that returns the node (value at +0x28) or the end (this+8)."""
+    this, name, node = obj(0), obj(1), obj(2)
+    end = obj(3)
+    ret = node if val is not None else end
+    code = bytes.fromhex('8b442404c700') + P(ret) + bytes.fromhex('c20800')
+    nfind = pair.direct_calls('?Test@CVarSet@@UAE_NPBDMM@Z')[0]      # our map find
+    data = pair.replace_callee(0x10006f80, nfind, code)
+    ov = {this + 8: P(end), name: b'v\0', node + 0x28: fbytes(val if val is not None else 0.0)}
+    return this, [name, f32_(VAR_LO), f32_(VAR_HI)] + [0] * 9, ov, data
+
+
+def varset_off(pair):
+    out = []
+    for v in VAR_SETS:
+        this, args, ov, data = _varset(pair, v)
+        out.append((regs(ecx=this), args, ov, {}, data))
+    return out
+
+
+def varset_on(pair, f):
+    out = []
+    for v in VAR_SETS:
+        this, args, ov, data = _varset(pair, v)
+        pair.data = data
+        try:
+            r = pair.run_new(f, regs(ecx=this), args, ov, ['FixStateMachineVarBetween'], True)
+        finally:
+            pair.data = ()
+        want = v is not None and VAR_LO <= v <= VAR_HI
+        out.append(('value %s, between %g and %g: %s' % (v, VAR_LO, VAR_HI, want),
+                    r['outcome'] == 'return' and bool(r['regs']['eax'] & 0xff) == want))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -982,6 +1034,9 @@ CASES = [
      'off': watch_off, 'on': watch_on, 'own_reads': [(obj(0) + 0x100 + 0x6c, obj(0) + 0x100 + 0x70)],
      'partial': 'RotateToTarget (the marker); WatchHasTarget in Turn / Action not tested',
      'spec': 'a contact bearing of exactly 0 (dead ahead) is a target when the variable exists'},
+    {'name': 'CVarSet::Test', 'image': 'utils', 'ova': 0x10007350, 'sym': '?Test@CVarSet@@UAE_NPBDMM@Z',
+     'ret': 'bool', 'switches': ['FixStateMachineVarBetween'], 'entry': 'KRN-30', 'off': varset_off, 'on': varset_on,
+     'spec': 'IsGlobalVarBetween / IsLocalVarBetween: lo <= v <= hi'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,

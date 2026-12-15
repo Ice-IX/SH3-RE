@@ -181,6 +181,22 @@ class Pair:
                     out.append(op.mem.disp & 0xffffffff)
         return out
 
+    def direct_calls(self, sym, n=0x400):
+        """The targets of our function sym's direct calls (call rel32), in order."""
+        import capstone
+        va = self.new.by_name[sym]
+        b = self.new.image_bytes[va - self.new.lo:va - self.new.lo + min(n, self.new.extent(va) - va)]
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        return [int(i.op_str, 16) for i in md.disasm(b, va) if i.mnemonic == 'call' and i.op_str.startswith('0x')]
+
+    def replace_callee(self, ova, nsym, code):
+        """A callee of both sides replaced by code (e.g. a std::map find that writes the node the case wants) and
+        run for real: returns the data entries for the case (set them with the case's data / self.data)."""
+        nva = nsym if isinstance(nsym, int) else self.new.by_name[nsym]
+        emucheck.FOLLOW_RANGES.setdefault(self.orig.label, []).append((ova, ova + len(code)))
+        emucheck.FOLLOW_RANGES.setdefault(self.new.label, []).append((nva, nva + len(code)))
+        return [(ova, nva, code)]
+
     data = ()       # [(original address, our symbol or address, bytes)]: image data both sides start with (set per run)
 
     def _patch(self, side, buf):
