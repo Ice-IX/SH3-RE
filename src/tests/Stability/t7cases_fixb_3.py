@@ -950,3 +950,46 @@ acase('CPageTDC::UpdateMode (A2-EXE-15, GA-15)', 'sh3exe', 0x00480140, '?UpdateM
              lambda r, o: returned(r) and wint(r, obj(6) + 0x100) == 0 and wint(r, obj(8) + 0x100) == 0)]),
       'Enabled=1: the TDC page does not read a missing TDC or lock box', module=MOD,
       pops={obj(1) + 0x800 + 16 * 21: 12})
+
+
+# --------------------------------------------------------------------------- statemachine: ~CStateMachineClass (MIS-47)
+def _smc_names(pair):
+    name_func(pair, 0x10004800, '??3@YAXPAX@Z')
+    name_func(pair, 0x10001830, '??1IStateMachineClass@SME@@UAE@XZ')
+    name_func(pair, 0x1000d1f0, '??_7CStateMachineClass@SME@@6B@')
+
+
+def _smc(handle, states=0):
+    """this obj(0): m_states +0x10..+0x18 (obj(2): states obj(4 + i), vtable obj(3), DeleteMe slot 1), m_ppHandle +0x24
+    -> the cell obj(1) (= this) or NULL"""
+    ov = {obj(0): bytes(0x30), obj(0) + 0x10: P(obj(2) if states else 0) * 2 if not states else
+          P(obj(2)) + P(obj(2) + 4 * states) + P(obj(2) + 4 * states), obj(0) + 0x24: P(obj(1) if handle else 0),
+          obj(1): P(obj(0)), obj(2): b''.join(P(obj(4 + i)) for i in range(states))}
+    for i in range(states):
+        ov[obj(4 + i)] = P(obj(3))
+    ov.update(fake_vtable(obj(3), 4))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+def _smc_on(pair, f):
+    """(the destructor's SEH frame reads fs:[0], which the emulator maps at address 0: the trigger's NULL_FAULT
+    would fault it on both sides, so it runs with the low page mapped; the check does not rely on a NULL read)"""
+    import emucheck
+    _smc_names(pair)
+    nf, emucheck.NULL_FAULT = emucheck.NULL_FAULT, False
+    try:
+        ro, r = run2(pair, f, _smc(1, 2))
+    finally:
+        emucheck.NULL_FAULT = nf
+    return [('a class deleted while instances hold its cell: the cell set to NULL and kept (1.4b frees it: the '
+             'instances read freed memory)',
+             returned(r) and wint(r, obj(1)) == 0 and
+             len(calls_to(r, '??3@YAXPAX@Z')) == 1 and     # (the states vector's buffer only)
+             sum(1 for c in r['calls'] if slot(obj(3), 1) in c['callee']) == 2)]
+
+
+acase('CStateMachineClass::~CStateMachineClass (MIS-47)', 'statemachine', 0x10002520,
+      '??1CStateMachineClass@SME@@UAE@XZ', 'void', 'MIS-47',
+      lambda pair: (_smc_names(pair), [_smc(0), _smc(0, 2)])[1], _smc_on,
+      'Enabled=1: a deleted state machine class leaves its instances a NULL class cell', module=MOD,
+      own_reads=[(obj(0) + 0x24, obj(0) + 0x28)])
