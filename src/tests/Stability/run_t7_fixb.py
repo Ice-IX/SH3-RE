@@ -14,5 +14,8 @@ import t7cases  # noqa: E402
 import t7cases_fixb  # noqa: E402
 
 if __name__ == '__main__':
+    import glob, importlib
+    for _m in sorted(glob.glob(os.path.join(HERE, 't7cases_fixb_*.py'))):     # (the other parts add to t7cases_fixb.CASES)
+        importlib.import_module(os.path.splitext(os.path.basename(_m))[0])
     t7cases.CASES = t7cases_fixb.CASES
     sys.exit(run_t7.main())
