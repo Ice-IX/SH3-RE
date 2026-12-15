@@ -1980,3 +1980,68 @@ for _cls, _ova, _sym, _poff in (('CNetClassModel', 0x0048f120, '?Compare@CNetCla
           then(trig(_tr), lambda: _fp_quiet(None)),
           'trigger: no net state, or (results) a player missing from the roster, sorts without reading through null',
           module=MOD, follow=NETST_FOLLOW, pops=NETST_POPS)
+
+
+# --------------------------------------------------------------------------- SH3B-41: a message box asked for while one runs
+STABLABELS = 'CPageMessage::m_stabLabels (test object)'
+PM_FUNCS = ((0x004ca080, '?IsSystemCursorVisible@CMenuInput@@QAE_NXZ'),
+            (0x004ca090, '?ShowSystemCursor@CMenuInput@@QAE_N_N@Z'), (0x00402490, '?GetSeconds@CTimer@@UAEMH@Z'))
+PMRUN = '?Run@CPageMessage@@QAEXHPAD0PAHPAPAD@Z'
+
+
+def _pmrun(running, n=2):
+    """CPageMessage::Run(n, title obj(20), text obj(21), result obj(22), labels obj(23)) on obj(0) (vtable obj(1)):
+    m_title +0xec obj(8), m_text +0xf4 obj(9), the buttons +0xf8 obj(2..5) (vtable obj(6): MoveTo slot 14; their
+    text part +0x3c with vtable obj(7): SetText slot 3); m_running +0x115; an outer box being shown: m_title / m_text
+    texts obj(24) / obj(25), 3 buttons, m_result obj(26), our m_stabLabels +0x130 obj(27)."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0xec: P(obj(8)) + P(0) + P(obj(9)) + b''.join(P(obj(k)) for k in (2, 3, 4, 5)),
+          obj(0) + 0x10c: P(obj(26)) + P(3) + bytes([0, running]), obj(0) + 0x128: P(obj(28)),
+          obj(0) + 0x130: P(obj(27) if running else 0), obj(8) + 0x48: P(obj(24)), obj(9) + 0x48: P(obj(25)),
+          obj(23): P(obj(30)) * 4, obj(27): P(obj(31)) * 4}
+    for k in (2, 3, 4, 5):
+        ov[obj(k)] = P(obj(6))
+        ov[obj(k) + 0x3c] = P(obj(7))
+    for v in (1, 6, 7):
+        ov.update(fake_vtable(obj(v), 30))
+    return regs(ecx=obj(0)), [n, obj(20), obj(21), obj(22), obj(23)] + [0] * 7, ov
+
+
+SHOWCUR = '?ShowSystemCursor@CMenuInput@@QAE_N_N@Z'
+
+
+def _pm_on(on):
+    """ShowSystemCursor as an intrinsic (its bool argument's upper bytes are codegen): returns 1."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[SHOWCUR] = b'\xb0\x01\xc2\x04\x00'
+    else:
+        emucheck.INTRINSICS.pop(SHOWCUR, None)
+
+
+def _pmrun_n(pair):
+    for va, sym in PM_FUNCS:
+        name_func(pair, va, sym)
+    for k in range(4):     # (own_statics names one byte each)
+        pair.new.by_name[STABLABELS + str(k)] = obj(0) + 0x130 + k
+    _pm_on(1)
+    return [_pmrun(0, n) for n in (1, 2, 3, 4)]
+
+
+def _pm_nested_ok(r, o):
+    """ours: the nested box ran (its Run executes for real: one modal Action), then the outer box is back (texts,
+    3 buttons, result, running); 1.4b: the outer box replaced, not running."""
+    return (returned(r) and len(calls_to(r, slot(obj(1), 9))) == 1 and written(r, obj(0) + 0x115, 1) == b'\x01' and
+            wint(r, obj(0) + 0x10c) == obj(26) and wint(r, obj(8) + 0x48) == obj(24) and
+            wint(r, obj(9) + 0x48) == obj(25) and wint(r, obj(0) + 0x110) == 3 and
+            written(o, obj(0) + 0x115, 1) == b'\x00' and wint(o, obj(8) + 0x48) == obj(20))
+
+
+acase('CPageMessage::Run', 'sh3exe', 0x0043d460, PMRUN, 'void', 'SH3B-41', _pmrun_n,
+      then(trig([('a box asked for while a 3-button box runs: the new box runs (a nested Run), then the outer box is laid out '
+             'again with its own texts, buttons and result and stays running (1.4b replaced it and ran the new one in '
+             'its place)', _pmrun(1), _pm_nested_ok)]), lambda: _pm_on(0)),
+      'trigger: a nested box runs on its own and the outer one is restored', module=MOD,
+      follow=[(None, '?Layout@CPageMessage@@AAEXHPAD0PAPAD@Z')],
+      pops={obj(1) + 0x800 + 16 * 9: 4, obj(6) + 0x800 + 16 * 14: 20, obj(7) + 0x800 + 16 * 3: 4},
+      own_reads=[(obj(0) + 0x130, obj(0) + 0x134), (obj(0) + 0x115, obj(0) + 0x116)],
+      own_statics=[STABLABELS + str(k) for k in range(4)])
