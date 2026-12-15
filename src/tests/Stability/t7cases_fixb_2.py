@@ -1347,3 +1347,38 @@ acase2('CSaveAIOfficersSettingsMsg::Serialize', 'sh3exe', 0x00495e70, AIO_SER, '
        lambda pair: (name_callees(pair, 0x00495e70, AIO_SER, skip=(AIO_SEND,)), follow_named(pair, AIO_SER, AIO_SEND),
                      [_saio(96), _saio(96, 1), _saio(12, 1), _saio(200)])[2], _saio_trigger,
        'trigger: a short payload takes the current officer settings')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CContactsManager::Action (MIS-58)
+HIGHLIGHT = '?g_pHighlighted@@3PAUsUnitContact@@A'
+
+
+def _cma58(hl, expire=True):
+    """this obj(0): m_pClosest[5] +0x70 (obj(9) each), m_fTimer +0x84 (0.5; dt 1); g_pContactList -> the contact
+    obj(2) (vtable obj(3): the deleting dtor slot 0; m_bRemoved +0x110, sample time +0x34 0, m_lifetime +0x124 10:
+    expired at now 1000, or 5000); our g_pHighlighted = obj(2) (hl) or obj(12)."""
+    ov = {obj(0) + 0x70: P(obj(9)) * 5 + P(f32_(0.5)), obj(2): P(obj(3)) + P(0), obj(2) + 0x34: P(0),
+          obj(2) + 0x110: b'\0', obj(2) + 0x124: P(10 if expire else 5000)}
+    ov.update(fake_vtable(obj(3), 4))
+    return (regs(ecx=obj(0)), [f32_(1.0)] + [0] * 11, ov, {'?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z': 1000},
+            [(0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(2))),
+             (0x0055469c, '?g_pSelectedContact@@3PAUsUnitContact@@A', P(obj(12))),
+             (0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(1))), (None, HIGHLIGHT, P(obj(2) if hl else obj(12)))])
+
+
+def _cma58_names(pair):
+    name_func(pair, 0x004b83b0, '?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z')
+    name_func(pair, 0x004b8650, '?Selection_OnContactRemoved@@YAXPAUsUnitContact@@@Z')
+    _cma58_own[:] = [(a, a + 4) for a in ours(pair, HIGHLIGHT)] + CMA58_FIXED
+    return [_cma58(0), _cma58(0, False), _cma58(1, False)]
+
+
+CMA58_FIXED = [(obj(0) + 0x70, obj(0) + 0x84), (0x0051daac, 0x0051dab0)]     # (MIS-59's slots; 1.4b's 0.0f)
+_cma58_own = list(CMA58_FIXED)
+acase2('CContactsManager::Action (MIS-58)', 'sh3exe', 0x004b2920, '?Action@CContactsManager@@UAEXM@Z', 'void',
+       'MIS-58', _cma58_names,
+       lambda pair, f: [('the highlighted contact expires and is deleted: g_pHighlighted cleared with it (1.4b keeps '
+                         'the deleted pointer)', returned(r) and written(r, ours(pair, HIGHLIGHT)[0]) == P(0))
+                        for r in [run2(pair, f, _cma58(1))[1]]],
+       'trigger: deleting an expired contact clears the highlight that pointed to it',
+       pops={obj(3) + 0x800: 4}, own_zero_reads=True, own_statics=[HIGHLIGHT], own_reads=_cma58_own)
