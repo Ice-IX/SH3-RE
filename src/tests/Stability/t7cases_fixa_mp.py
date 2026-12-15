@@ -1514,9 +1514,7 @@ CASES += [
      'entry': 'A2-MP-02', 'own_zero_reads': True,      # (A2-MP-04's capture writer: our static, NULL)
      'off': lambda: [_rwchunk(False, True, 1)], 'trigger': _rwchunk_trigger,
      'partial': 'the writer\'s lost mark (normal input: a chunk written; a dropped chunk sets the mark, by design); '
-                'the refusal on it is in CPageModeC::Load (the running game\'s save), '
-                'which drives the master\'s three replay writers, the save set on disk (StabFile) and the converter '
-                'in one pass',
+                'the refusal on it is the CPageModeC::Load case',
      'fix_spec': 'trigger: a dropped chunk marks the writer lost'},
 ]
 
@@ -1862,7 +1860,7 @@ CASES += [
           lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and len(_called(rn, slot(PGVT, 24))) == 1 and
           ro['regs']['eax'] & 0xff == 1)])(pair, f)),
      'partial': 'CPageModeC::Save\'s result (A2-MP-07\'s third part); the name / time taken before the first SaveAs and '
-                'the reopen on the fail path are in CPageModeC::Load (the writers A-C and the save set on disk)',
+                'the reopen on the fail path are the CPageModeC::Load case',
      'fix_spec': 'trigger: an unopenable save.tmp makes Save answer false'},
 ]
 
@@ -1986,3 +1984,189 @@ CASES += [
      'partial': 'the order outside the save window (the window itself, MP-13, is test_msgnet_save\'s)',
      'fix_spec': 'trigger: no CheckFlags(3) call outside the save window'},
 ]
+
+
+# =========================================================================== PageModes.cpp: CPageModeC::Load (MP-04, MP-05,
+# A2-MP-02, A2-MP-06, A2-MP-07): the running game's save; each fix is a check on one writer call's answer
+LCNT, LNAME, LIDM, LIDMVT = obj(33), obj(34), obj(35), obj(36)
+SAVETMP = '?StabSaveSetUsesTmp@@YAHPBD0@Z'
+RECOVER, COMMIT, DISCARD = '?StabRecoverSaveSet@@YAHPBD0@Z', '?StabCommitSaveSet@@YAHPBD0@Z', '?StabDiscardSaveSet@@YAHPBD0@Z'
+
+
+# the original imports SIDNet's constructor (id 0xFFFF, machine 0xFF), ours inlines it (codegen only): an unrecorded
+# intrinsic doing the same (thiscall, returns this)
+SIDNET_CTOR = 'imp:messagenet.dll!??0SIDNet@MsgNet@@QAE@XZ'
+SIDNET_CTOR_CODE = bytes.fromhex('66C701FFFF' 'C64102FF' '8BC1' 'C3')
+
+
+def _counted(cnt, thr, before, after, pop):
+    """A thiscall intrinsic: counts its calls at cnt; answers `before` for the calls below the thr-th, `after` from it."""
+    return (b'\xa1' + struct.pack('<I', cnt) + b'\x40' + b'\xa3' + struct.pack('<I', cnt) + b'\x3d' + struct.pack('<I', thr)
+            + b'\x73\x08' + b'\xb8' + struct.pack('<I', before) + b'\xc2' + struct.pack('<H', pop)
+            + b'\xb8' + struct.pack('<I', after) + b'\xc2' + struct.pack('<H', pop))
+
+
+def _loadc_calls(on, state_thr=0, state_val=0, open_thr=0):
+    """While Load's checks run: writer B's GetTime (slot 0) answers 0.0 on the x87 stack; in the triggers its
+    StabState (slot 14) and Open (slot 5) are counted intrinsics (otherwise StabState 0, Open 1: the stubs); our own writer slots IsClosed (9), StabState (14), StabCapture
+    (15) and the messenger's GetStat (14: MP-13's window and diagnostics) not compared, nor writer B's GetName (13)
+    / GetTime (0) (A2-MP-07 takes them once more before the first SaveAs) and strcpy (the copy of that name)."""
+    import re
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[slot(WRBVT, 0)] = b'\xd9\xee\xc3'      # GetTime: fldz (0.0 on the x87 stack)
+        emucheck.INTRINSICS[SIDNET_CTOR] = SIDNET_CTOR_CODE
+        emucheck.SILENT.add(SIDNET_CTOR)
+        if state_thr:
+            emucheck.INTRINSICS[slot(WRBVT, 14)] = _counted(LCNT, state_thr, 0, state_val, 0)
+        if open_thr:
+            emucheck.INTRINSICS[slot(WRBVT, 5)] = _counted(LCNT + 4, open_thr, 0, 1, 12)
+        if not hasattr(_loadc_calls, 'saved'):
+            _loadc_calls.saved = emucheck.STAB_CALLS
+            emucheck.STAB_CALLS = re.compile(emucheck.STAB_CALLS.pattern + '|' + '|'.join(re.escape(slot(vt, k)) for vt, k in (
+                (WRBVT, 9), (WRBVT, 14), (WRBVT, 15), (WRAVT, 14), (SMSGVT, 14), (WRBVT, 13), (WRBVT, 0))) + '|msvcr71.dll!strcpy$|StabSaveSetUsesTmp|StabRecoverSaveSet|StabCommitSaveSet|StabDiscardSaveSet|StabMpPoll')
+    else:
+        for k in (14, 5, 0):
+            emucheck.INTRINSICS.pop(slot(WRBVT, k), None)
+        emucheck.INTRINSICS.pop(SIDNET_CTOR, None)
+        emucheck.SILENT.discard(SIDNET_CTOR)
+        if hasattr(_loadc_calls, 'saved'):
+            emucheck.STAB_CALLS = _loadc_calls.saved
+            del _loadc_calls.saved
+
+
+def _loadc(tmp=0, closed=0, b_saveas=1, a_saveas=1, a_state=0, commit=1):
+    """CPageModeC::Load(arg): GetC (page slot 2) 1; arg SPATHS (m_pPath, m_pFile); the master chain (QueryMaster: GetMode,
+    slot 31, 0; CreateWriterB, 20, WRB; CreateWriterA, 19, WRA); writer B: IsClosed (9) `closed`, GetName (13) LNAME,
+    SaveAs (11) `b_saveas`, StabState / Open counted (_loadc_calls); writer A: SaveAs `a_saveas`, StabState `a_state`;
+    the page's GetConverter (23) CONV (ConvertFile 0: copied); the default ID manager LIDM (GetNumWorlds, slot 3, 0: no
+    world to save) and messenger SMSG; the save set: StabSaveSetUsesTmp `tmp`, Recover 1, Commit `commit`."""
+    ov, rets = _master_chain(True)
+    ov.update({LIDM: P(LIDMVT), SMSG: P(SMSGVT), WRA: P(WRAVT), WRB: P(WRBVT), CONV: P(CONVVT), LCNT: bytes(8),
+               LNAME: b'data/save.tmp\0', SPATHS: P(SPATHS + 8) + P(SPATHS + 0x20) + b'data/SaveGames\0'.ljust(0x18, b'\0') + b'Patrol01\0'})
+    for vt in (LIDMVT, SMSGVT, WRAVT, WRBVT, CONVVT):
+        ov.update(fake_vtable(vt, 30))
+    rets.update({slot(PGVT, 2): 1, slot(PGVT, 23): CONV, slot(MSTVT, 31): 0, slot(MSTVT, 20): WRB, slot(MSTVT, 19): WRA,
+                 GETIDM: LIDM, GETMSGR: SMSG, slot(LIDMVT, 3): 0, slot(WRBVT, 9): closed, slot(WRBVT, 13): LNAME,
+                 slot(WRBVT, 11): b_saveas, slot(WRBVT, 5): 1, slot(WRBVT, 14): 0, slot(WRAVT, 11): a_saveas, slot(WRAVT, 14): a_state, slot(CONVVT, 2): 0,
+                 SAVETMP: tmp, RECOVER: 1, COMMIT: commit, DISCARD: 1})
+    return regs(ecx=obj(0)), args(SPATHS), ov, rets
+
+
+def _ret(r):
+    return r['regs']['eax'] & 0xff
+
+
+def _loadc_trigger(pair, f):
+    out = []
+
+    def one(what, kw, check, **calls):
+        nonlocal out
+        _loadc_calls(False)
+        _loadc_calls(True, **calls)
+        rg, a, ov, rets = _loadc(**kw)
+        out += with_rets(rets, lambda: a_trigger([(what, rg, a, ov, check)])(pair, f))
+
+    def fmt_has(r, idx, text):
+        """the sprintf calls' format strings (ours: read from our image) contain `text`"""
+        sp = _called(r, 'msvcr71.dll!sprintf')
+        if len(sp) <= idx:
+            return False
+        va = sp[idx]['args'][1]
+        b = pair.new.image_bytes[va - pair.new.lo:va - pair.new.lo + 0x20]
+        return text in b.split(b'\0')[0]
+
+    one('A2-MP-02: writer C\'s running log closed (IsClosed): the save is refused before any SaveAs (1.4b copies '
+        'the stopped log)', dict(closed=1),
+        lambda rn, ro: returned(rn) and _ret(rn) == 0 and not _called(rn, slot(WRBVT, 11)) and _called(ro, slot(WRBVT, 11)))
+    one('A2-MP-02: the running log lost data before the save (StabState 2 at the first check): refused before any '
+        'SaveAs', dict(), lambda rn, ro: returned(rn) and _ret(rn) == 0 and not _called(rn, slot(WRBVT, 11)),
+        state_thr=1, state_val=2)
+    one('A2-MP-02: the .isf lost a chunk (StabState 2 after the worlds\' Update): Load answers false and the save set '
+        'is discarded, not committed (1.4b answers true for the broken .isf)', dict(tmp=1),
+        lambda rn, ro: returned(rn) and _ret(rn) == 0 and _called(rn, DISCARD) and not _called(rn, COMMIT) and
+        _ret(ro) == 1, state_thr=3, state_val=2)
+    one('MP-04: the save set written as temporaries (the .sav name formatted with the .sh3tmp suffix) and committed: '
+        'a failed commit answers false and discards the temporaries (1.4b writes in place and answers true)',
+        dict(tmp=1, commit=0),
+        lambda rn, ro: returned(rn) and _ret(rn) == 0 and fmt_has(rn, 0, b'.sh3tmp') and len(_called(rn, COMMIT)) == 1
+        and len(_called(rn, DISCARD)) == 1 and _ret(ro) == 1)
+    one('MP-04: a temporary set that commits: true, the commit made once, nothing discarded', dict(tmp=1),
+        lambda rn, ro: returned(rn) and _ret(rn) == 1 and len(_called(rn, COMMIT)) == 1 and not _called(rn, DISCARD))
+    one('MP-05 / A2-MP-07: writer B\'s SaveAs fails after its file was closed (StabState 1 on the fail path): the '
+        'running log is reopened (Open of the name taken before, append) (1.4b leaves the mission without its log)',
+        dict(tmp=1, b_saveas=0),
+        lambda rn, ro: returned(rn) and _ret(rn) == 0 and len(_called(rn, slot(WRBVT, 5))) == 1 and
+        _called(rn, slot(WRBVT, 5))[0]['args'][1:3] == [0, 1] and _called(rn, DISCARD) and
+        not _called(ro, slot(WRBVT, 5)), state_thr=2, state_val=1)
+    one('MP-05: the .isf cannot be opened (writer B\'s first Open fails, StabState 1 then): the running log is '
+        'reopened with the name and time it had (1.4b ends the recording there)', dict(),
+        lambda rn, ro: returned(rn) and _ret(rn) == 0 and len(_called(rn, slot(WRBVT, 5))) == 2 and
+        len(_called(rn, slot(WRBVT, 7))) == 1 and len(_called(ro, slot(WRBVT, 5))) == 1,     # (Open the intrinsic: no args recorded)
+        state_thr=3, state_val=1, open_thr=2)
+    one('A2-MP-06: writer A without a file (StabState 1) fails its .rsf SaveAs: not an error, the save goes on to the '
+        '.psc (ConvertFile) (1.4b, whose SaveAs never refuses, sees the stub\'s failure as an error here)',
+        dict(a_saveas=0, a_state=1),
+        lambda rn, ro: returned(rn) and _called(rn, slot(CONVVT, 2)) and not _called(ro, slot(CONVVT, 2)))
+    _loadc_calls(False)
+    return out
+
+
+# our slot reads: writer B's IsClosed (9), GetName (13), StabState (14), StabCapture (15), GetTime (0); writer A's
+# StabState; the messenger's GetStat (14)
+LOADC_OWN = [(WRBVT + 4 * k, WRBVT + 4 * k + 4) for k in (0, 9, 13, 14, 15)] + [(WRAVT + 0x38, WRAVT + 0x3c),
+                                                                                (SMSGVT + 0x38, SMSGVT + 0x3c)]
+
+
+def _loadc_own(pair):
+    """+ the original's IAT slot of SIDNet's constructor (read by the original only: ours inlines it) and the
+    name writer B's GetName answers (A2-MP-07 copies it once more before the first SaveAs)."""
+    if len(LOADC_OWN) > 7:
+        return
+    iat = pair.orig.pe.iat
+    for a, n in (iat.items() if hasattr(iat, 'items') else ()):
+        if '??0SIDNet@MsgNet@@QAE@XZ' in str(n):
+            LOADC_OWN.append((a, a + 4))
+    LOADC_OWN.append((LNAME, LNAME + 0x10))
+
+
+LOADC_POPS = {**PG_POPS, WRBVT + 0x800 + 16 * 5: 12, WRBVT + 0x800 + 16 * 7: 4, WRBVT + 0x800 + 16 * 8: 4,
+              WRBVT + 0x800 + 16 * 11: 4, WRBVT + 0x800 + 16 * 15: 4, WRAVT + 0x800 + 16 * 11: 4,
+              SMSGVT + 0x800 + 16 * 14: 4, CONVVT + 0x800 + 16 * 2: 8}
+
+CASES += [
+    {'name': 'CPageModeC::Load', 'image': 'multiplayer', 'ova': 0x1000fc40, 'sym': '?Load@CPageModeC@@QAE_NH@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['MP-04', 'MP-05', 'A2-MP-02', 'A2-MP-06', 'A2-MP-07'], 'entry': 'MP-04',
+     'follow': QUERY_FOLLOW, 'pops': LOADC_POPS, 'own_reads': LOADC_OWN,
+     'off': lambda pair: (_setsaveload_empty(pair, 0x1000fc40, '?Load@CPageModeC@@QAE_NH@Z'), _loadc_calls(True),
+                          _loadc_own(pair)) and [_loadc(), _loadc(b_saveas=0), _loadc(a_saveas=0)],
+     'trigger': _loadc_trigger,
+     'partial': 'the writers, the converter, the ID manager and the save-set helpers are stubs answering each check\'s '
+                'value (no world to save: the InstantSave walk is not run); writer B\'s GetName / GetTime and strcpy '
+                'are not compared (A2-MP-07 takes them once more before the first SaveAs)',
+     'fix_spec': 'trigger: each writer / save-set failure refuses, reopens or discards as the fix says'},
+]
+
+
+def _setsaveload_empty(pair, ova, sym):
+    """Load's out path passes the literal "" to SetSaveLoadPath and SetSaveLoadFile (no characters: emucheck's
+    literal matching needs 2): on each side the NUL-byte literal pushed twice in a row, each push followed by a call
+    through an import (push lit; call [iat]; push lit; call [iat]), entered in the translator."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    found = []
+    for side, va in ((pair.orig, ova), (pair.new, pair.new.by_name[sym])):
+        b = side.image_bytes[va - side.lo:va - side.lo + 0x1000]
+        ins = list(md.disasm(b, va))
+        for i in range(len(ins) - 3):
+            a, c, a2, c2 = ins[i:i + 4]
+            if (a.mnemonic == a2.mnemonic == 'push' and a.op_str == a2.op_str and a.op_str.startswith('0x') and
+                    c.mnemonic == c2.mnemonic == 'call' and c.op_str.startswith('dword ptr [0x') and
+                    c2.op_str.startswith('dword ptr [0x')):
+                v = int(a.op_str, 16)
+                if side.in_image(v) and side.pe.read(v, 1) == b'\0':
+                    found.append(v)
+                    break
+    if len(found) == 2:
+        pair.t.__dict__.setdefault('_lits', {})[found[0]] = found[1]
+    return found
