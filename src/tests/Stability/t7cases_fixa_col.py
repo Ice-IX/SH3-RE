@@ -1911,3 +1911,66 @@ CASES += [
           [c['callee'] for c in ro['calls']].count(frozenset([HL_ONHIT])) == 2)]), pair, f),
      'fix_spec': 'trigger: a listener unregistering in OnHit does not hide the next one'},
 ]
+
+
+# =========================================================================== SH3Collisions: CShipDamageState registry (COL-12)
+COLALIVE = '?ColHitListenersAlive@@YA_NPAX@Z'
+
+
+def _sds(registry=0):
+    """CShipDamageState::Action(0.1), the first run (m_bFlag +0x44 0, m_pOwner +0x40 NULL): this obj(0), target +0x2C
+    obj(2) (subObjects +0x20; FindByID: obj(5)); FindCtl -> the ColisionableObject obj(4) (m_fHitPoints +0xB4 100,
+    vtable obj(14): Message [3] -> the hit listeners obj(3) (vtable obj(13): Register [1], Unregister [2]));
+    m_pRegistry +0x6C / m_pMgrRegistry +0x70 (ours only) = registry, 0."""
+    ov = fake_vtable(obj(13))
+    ov.update(fake_vtable(obj(14)))
+    ov.update({obj(0) + 0x2c: P(obj(2)), obj(0) + 0x40: P(0) + bytes(4), obj(0) + 0x6c: P(registry) + P(0),
+               obj(2) + 0x20: P(obj(10)), obj(4): P(obj(14)), obj(4) + 0xb4: fbytes(100.0), obj(3): P(obj(13))})
+    rets = {FINDCTL: obj(4), FINDBYID: obj(5), slot(obj(14), 3): obj(3), slot(obj(13), 1): 0, slot(obj(13), 2): 0}
+    return regs(ecx=obj(0)), args(f32_(0.1)), ov, rets
+
+
+SDS_POPS = {obj(14) + 0x800 + 16 * 3: 0xc, obj(13) + 0x800 + 16: 4, obj(13) + 0x800 + 32: 4}
+
+
+def _sds_off(pair):
+    for k in range(4):
+        _own_member(pair, '__col_SDS_m_pRegistry%d' % k, obj(0) + 0x6c + k)
+    return [_sds()]
+
+
+def _sds_trig(pair, f):
+    _sds_off(pair)
+    import emucheck
+    out = []
+    rg, a, ov, rets = _sds()
+    emucheck.RET_OF.update(rets)
+    try:
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        out.append(('Action registers with the ColisionableObject\'s hit listeners and keeps them in m_pRegistry (1.4b '
+                     'has no such member)', returned(rn) and wint(rn, obj(0) + 0x6c) == obj(3)))
+        nva = pair.new.by_name['??1CShipDamageState@@UAE@XZ']
+        fd = (f[0], f[1], nva, pair.new.extent(nva))
+        unreg = 'indirect:0x%08x' % (obj(13) + 0x800 + 32)
+        for alive in (1, 0):
+            rg, a, ov, rets = _sds(obj(3))
+            emucheck.RET_OF[COLALIVE] = alive
+            rn = pair.run_new(fd, rg, NOARGS, ov, (), True)
+            got = [c['args'][:1] for c in rn['calls'] if unreg in c['callee']]
+            out.append(('~CShipDamageState (ours only: 1.4b has no destructor, a deleted listener stays registered): '
+                        'registry %s: %s' % ('alive' if alive else 'gone', 'Unregister(this)' if alive else 'nothing'),
+                        returned(rn) and got == ([[obj(0) + 0x48]] if alive else [])))
+    finally:
+        for n in list(rets) + [COLALIVE]:
+            emucheck.RET_OF.pop(n, None)
+    return out
+
+
+CASES += [
+    {'name': 'CShipDamageState::Action', 'image': 'sh3collisions', 'ova': 0x10012130,
+     'sym': '?Action@CShipDamageState@@UAEXM@Z', 'ret': 'void', 'switches': [], 'fixes': ['COL-12'], 'entry': 'COL-12',
+     'pops': {**SDS_POPS, obj(13) + 0x800 + 16 * 3: 0}, 'own_statics': ['__col_SDS_m_pRegistry%d' % k for k in range(4)],
+     'own_reads': [(obj(0) + 0x74, obj(0) + 0x78)],     # (m_fCollCool, COL-13: ours only)
+     'off': _sds_off, 'trigger': _sds_trig,
+     'fix_spec': 'trigger: the registry is kept and the destructor unregisters while it lives'},
+]
