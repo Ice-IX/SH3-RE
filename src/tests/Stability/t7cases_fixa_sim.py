@@ -1893,3 +1893,81 @@ CASES += [
      'entry': 'SIM-222', 'off': lambda: [_horizon(c) for c in HZ_NORMAL], 'trigger': _horizon_trigger,
      'fix_spec': 'trigger: more than 16 crossing triangles: m_horizon[32] holds the first 16 pairs'},
 ]
+
+
+# =========================================================================== sh3.exe: CGameSim::DrawMuseum (SIM-223)
+# this obj(0) (CGameSim): m_loader +0xC4 = obj(1) (world +0x223C = obj(2)); m_camera +0xCC (worldObject +0x1D4 =
+# obj(2): the outside world); m_water +0x2A8 (geometry +0x2D0 = obj(3): materials +0x5C = obj(4) -> obj(5); the wave
+# sizes +0x36C..; m_horizonCount +0x794 0); m_lights +0x808, m_terrainNode +0x810, m_sunHalo +0x81C; no fade, no
+# post effect, stats off.  The camera's methods, the engine calls and the water's ComputeHorizon / RenderReflection
+# are stubs; FindByID answers no sky controller.  g_bUnderwater starts as 0 (one pass).
+MUS_VT = obj(34)
+
+
+def _museum_names(pair):
+    # the original's atexit (0x51760c: its CRT copy differs from our library's, so it stays unnamed) as ours, and the
+    # destructor of the static s_overlay it registers (the original's 0x51ccd0) as ours (the push in front of it)
+    import emucheck, capstone
+    va = pair.new.by_name['?DrawMuseum@CGameSim@@QAEXXZ']
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    last = None
+    for i in md.disasm(pair.new.image_bytes[va - pair.new.lo:va - pair.new.lo + 0x100], va):
+        if i.mnemonic == 'push' and i.op_str.startswith('0x'):
+            last = int(i.op_str, 16)
+        if i.mnemonic == 'call' and i.op_str == '0x%x' % pair.new.by_name['_atexit']:
+            break
+    emucheck.ALIASES['code:0x0051760c'] = '_atexit'
+    dtor = 'fixa:DrawMuseum_s_overlay_dtor'    # (our name, _$E2, is not unique in the image)
+    for side, x in ((pair.orig, 0x0051ccd0), (pair.new, last)):
+        side.pe.add_name(x, dtor)
+        side.by_name[dtor] = x
+        side._ident.pop(x, None)
+    for x in (0x0051760c, 0x0051ccd0):
+        pair.orig._ident.pop(x, None)
+
+
+def _museum(lights=True, halo=True):
+    this = obj(0)
+    ov = {this + 0xc4: P(obj(1)), obj(1) + 0x2240: P(obj(2)), this + 0x1d4: P(obj(2)), this + 0x2d0: P(obj(3)),
+          obj(3) + 0x5c: P(obj(4)), obj(4): P(obj(5)), this + 0x2a8 + 0xc4: fbytes(1.0, 1.0, 1.0), this + 0x794: P(0),
+          this + 0x2a8 + 0x4f0: bytes(4), this + 0x7a8: fbytes(0.1, 0.9) + P(0x112233) + fbytes(0.0, 0.5) + P(0) + fbytes(1000.0),
+          this + 0x808: P(obj(6) if lights else 0) + P(0) + P(obj(7)) + P(0) + P(0) + P(obj(8) if halo else 0), this + 0xcc: P(MUS_VT),
+          this + 0x848: P(0), this + 0x900: P(0) + P(0) + bytes(0x24), this + 0x930: fbytes(1.0),
+          obj(2): P(MUS_VT), obj(6): P(MUS_VT), obj(7): P(MUS_VT)}
+    ov.update(fake_vtable(MUS_VT, 24))
+    rets = {'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': 0}
+    return regs(ecx=this), args(), ov, rets
+
+
+def _museum_trigger(pair, f):
+    import emucheck
+    out = []
+    for desc, inp, what in (('no "Sky" object (m_lights NULL)', _museum(lights=False), 'sky'),
+                            ('a Sky without "Sun" (m_sunHalo NULL)', _museum(halo=False), 'halo')):
+        rg, a, ov, rets = inp
+        emucheck.NULL_FAULT = False
+        try:
+            ro, rn = with_rets(rets, lambda: (pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)))
+        finally:
+            emucheck.NULL_FAULT = True
+        if what == 'sky':
+            bad = lambda r: [c for c in r['calls'] if any('Child@sObject' in n for n in c['callee']) and 0 in c['args'][:1]] + \
+                            [k for k in r['reads'] if k[0] < 0x1000]
+        else:
+            bad = lambda r: [c for c in r['calls'] if any('@CSunHalo@@' in n for n in c['callee'])]
+        out.append(('%s: not detached / re-attached, not asked for its controllers (1.4b: %d such step(s))' % (desc, len(bad(ro))) if what == 'sky'
+                    else '%s: no halo update / render through NULL (1.4b: %d call(s))' % (desc, len(bad(ro))),
+                    returned(rn) and not bad(rn) and bad(ro)))
+    return out
+
+
+CASES += [
+    {'name': 'CGameSim::DrawMuseum (SIM-223)', 'image': 'sh3exe', 'ova': 0x004d90f0, 'sym': '?DrawMuseum@CGameSim@@QAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-223'], 'entry': 'SIM-223',
+     'pops': {MUS_VT + 0x800 + 16 * 11: 4, MUS_VT + 0x800 + 16 * 12: 12, MUS_VT + 0x800 + 16 * 17: 0, MUS_VT + 0x800 + 16 * 19: 12,
+              MUS_VT + 0x800 + 16 * 20: 0},     # (root: AddChild / RemoveChild; m_camera: SetActive / ClearViewport / Render)
+     'follow': [(None, '?ScenePostEffect@hooks@cp@@YAXPAHPAM_N@Z'), (None, '?Mod_SceneSetParameters@@YAXPAUsCamera@@MMMMMMMMMM@Z'),
+                (None, '?Mod_SceneEnd@@YAXPAUsCamera@@@Z'), (None, '?SceneNightFogFactor@hooks@cp@@YAM_N@Z')],
+     'off': lambda pair: _museum_names(pair) or [_museum()], 'trigger': _museum_trigger,
+     'fix_spec': 'trigger: no Sky object / no Sun: the frame is drawn without them'},
+]
