@@ -2375,3 +2375,34 @@ def _lca_trigger(pair, f):
 
 acase2('CPageSetPlayerName::ListCareers', 'sh3exe', 0x004527f0, LCA_SYM, 'int', 'SH3B-14', _lca_normal, _lca_trigger,
        'trigger: a career name that does not fit its row is skipped', pops={obj(2) + 0x800 + 16 * 39: 4})
+
+
+# --------------------------------------------------------------------------- SH3Sim: CSimSubTorpedoNet::OnNetMessage (A3-REV-05)
+STN_SYM = '?OnNetMessage@CSimSubTorpedoNet@@UAEHPAVCSimMsg@@@Z'
+
+
+def _stn(tube, n=4, torp=(0,), typ=0x97a):
+    """this obj(0): the torpedo system +0x80 = obj(3) (tubes +0xac = obj(4), 0x38 each; count +0xb0 = n), the
+    target +0x2c = obj(9) (parent +0x2c obj(10)); the message obj(1) (vtable obj(2): type slot 1; tube +0x38);
+    tube k's torpedo (+0) obj(5) for k in torp (vtable obj(6): Reset slot 11; its object +0x2c obj(7))."""
+    tubes = bytearray(0x38 * 8)
+    for k in torp:
+        tubes[0x38 * k:0x38 * k + 4] = P(obj(5))
+    ov = {obj(0) + 0x2c: P(obj(9)), obj(0) + 0x80: P(obj(3)), obj(3) + 0xac: P(obj(4)) + P(n), obj(4): bytes(tubes),
+          obj(9) + 0x2c: P(obj(10)), obj(1): P(obj(2)), obj(1) + 0x38: bytes([tube & 0xff]), obj(5): P(obj(6)),
+          obj(5) + 0x2c: P(obj(7))}
+    ov.update(fake_vtable(obj(2), 4))
+    ov.update(fake_vtable(obj(6), 16))
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {slot(obj(2), 1): typ}
+
+
+acase2('CSimSubTorpedoNet::OnNetMessage', 'sh3sim', 0x1002b8f0, STN_SYM, 'int',
+       'A3-REV-05', lambda pair: (name_callees(pair, 0x1002b8f0, STN_SYM), [_stn(0), _stn(3, torp=()), _stn(2)])[1],
+       trig([('an end-of-launch message for tube %d of 4 (from the peer): ignored, returns 1 (1.4b: tube entry %d '
+              'past the table, its torpedo re-parented and reset)' % (k, k), _stn(k, torp=(0, 5, 7)),
+              (lambda r, o: returned(r) and r['regs']['eax'] == 1 and not calls_to(r, 'ChangeParent') and
+               calls_to(o, 'ChangeParent'))) for k in (5, 7)] +
+            [('tube -1 (0xff): ignored', _stn(-1, torp=(0, 5, 7)), lambda r, o: returned(r) and
+              r['regs']['eax'] == 1 and not calls_to(r, 'ChangeParent') and not low_reads(r))]),
+       'trigger: a peer\'s tube index outside the tubes is ignored', pops={obj(2) + 0x800 + 16 * 1: 0},
+       own_reads=[(obj(3) + 0xb0, obj(3) + 0xb4)])     # (the fix's bound: m_nTubes)
