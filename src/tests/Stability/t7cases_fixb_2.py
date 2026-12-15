@@ -1208,3 +1208,51 @@ acase2('CMenuInput::LoadCursors', 'sh3exe', 0x004caa00, LC_SYM, 'void', 'UI-06',
        'trigger: the cursor messages and file names are formatted with bounded %s',
        partial='sprintf itself does not run in the emulator (a stub): the case checks the formats it gets; that '
                '%.6s / %.231s keep the text inside 64 / 256 bytes is the CRT\'s precision rule')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMisUnitsConfig::UpdateEventTriggers (MIS-20)
+FIND_TRIG = ('?FindTriggerByName@CMission@@QAEPAVCTrigger@@PBD@Z',
+             'imp:simdata.dll!?FindTriggerByName@CMission@@QAEPAVCTrigger@@PBD@Z')
+FIND_TRIG_CODE = b'\x8b\x44\x24\x04\x8b\x40\x10\xc2\x04\x00'     # the name's object +0x10: its trigger (or 0)
+
+
+def _evtrig(found, have=(), fired=0, triggered=(1, 1, 1)):
+    """CEvent obj(0): trigger names +0x20 (data obj(1) -> name objects obj(2 + i), each +0x10 = its trigger obj(6 +
+    i) or 0), count +0x24; m_bFired +0x2c; m_triggers +0x30 (data +0x34 = obj(9), size +0x38, capacity +0x3c 8)
+    already holding `have`; the triggers' m_bTriggered +0x1c; g_pSim -> obj(10) (mission +0x7e4)."""
+    n = len(found)
+    ov = {obj(0) + 0x20: P(obj(1)) + P(n), obj(0) + 0x2c: bytes([fired]),
+          obj(0) + 0x30: P(0) + P(obj(9)) + P(len(have)) + P(8), obj(1): b''.join(P(obj(2 + i)) for i in range(n)),
+          obj(9): b''.join(P(obj(6 + i)) for i in have) + bytes(32)}
+    for i in range(n):
+        ov[obj(2 + i)] = b'Trig\0'
+        ov[obj(2 + i) + 0x10] = P(obj(6 + i) if found[i] else 0)
+    for i, t in enumerate(triggered):
+        ov[obj(6 + i) + 0x1c] = bytes([t])
+    return regs(ecx=obj(11)), [obj(0)] + [0] * 11, ov, {}, [(0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(10)))]
+
+
+def _evtrig_normal(pair):
+    import emucheck
+    for k in FIND_TRIG:
+        emucheck.INTRINSICS[k] = FIND_TRIG_CODE
+    name_func(pair, 0x00491f00, '?resize@?$TVector@PAVCTrigger@@@@QAEXJ@Z')
+    return [_evtrig((1, 1)), _evtrig((1, 1), (0, 1)), _evtrig((1, 1), (0, 1), 0, (1, 0)), _evtrig((1, 1), (), 1),
+            _evtrig((1, 0, 1))]
+
+
+def _evtrig_trigger(pair, f):
+    import emucheck
+    try:
+        ro, r = run2(pair, f, _evtrig((1, 0), (0,)))
+    finally:
+        for k in FIND_TRIG:
+            emucheck.INTRINSICS.pop(k, None)
+    return [('a trigger name that does not resolve (1 of 2 found, the list already holding it from the last step): '
+             'resolved again from scratch, 1 trigger (1.4b: appended, %s)' % (wint(ro, obj(0) + 0x38),),
+             returned(r) and wint(r, obj(0) + 0x38) == 1 and wint(ro, obj(0) + 0x38) == 2)]
+
+
+acase2('CMisUnitsConfig::UpdateEventTriggers', 'sh3exe', 0x004b5f50,
+       '?UpdateEventTriggers@CMisUnitsConfig@@QAE_NPAVCEvent@@@Z', 'bool', 'MIS-20', _evtrig_normal, _evtrig_trigger,
+       'trigger: an event whose trigger names do not all resolve does not grow its trigger list every step')
