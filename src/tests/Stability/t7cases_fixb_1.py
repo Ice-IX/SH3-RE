@@ -3250,3 +3250,36 @@ acase('CPageUboat::LoadTorpedo', 'sh3exe', 0x0045b2c0, '?LoadTorpedo@CPageUboat@
                   not calls_to(r, slot(obj(2), 39)) and calls_to(o, slot(obj(2), 39)))]), _ltorp_off),
       'trigger: only a real torpedo type taken out of a tube goes back to the list', module=MOD,
       pops={obj(2) + 0x800 + 16 * k: n for k, n in ((35, 8), (37, 8), (39, 4), (40, 4))})
+
+
+# --------------------------------------------------------------------------- UI-37: movietex's first frame: another controller without a file
+MT_LIST = (0x10003078, '__imp_?globallist@sMaterial@@2PAU1@A')     # (the data import's IAT slot)
+MT_INIT = 'movietex s_bInitTables'
+
+
+def _mt_names(pair):
+    name_static(pair, MT_INIT, 0x10005020, (0x10001c30, None, pair.new.by_name['?Action@movietex@@UAEXM@Z']))
+
+
+def _mtex(name='a.avi', other=b'b.avi'):
+    """movietex::Action(0) on obj(0) (target +0x2c = the material obj(2); file name +0x40 obj(1) = name; no frame
+    source +0x78 / +0x7c; unit +0x84 0; play mode +0x54 0): sMaterial::globallist (the IAT slot points at obj(0x50))
+    = obj(0x51), whose controllers (+0x24) FindByID answers the movietex obj(0x53) with the file name +0x40 `other`
+    (None: no name), next (+4) = obj(2); a texture of the name exists (GetTexture answers 1)."""
+    ov = {obj(0) + 0x2c: P(obj(2)), obj(0) + 0x40: P(obj(1)), obj(0) + 0x54: P(0), obj(0) + 0x78: P(0) * 4,
+          obj(0) + 0x84: P(0) * 4, obj(1): name.encode() + b'\0', obj(2): bytes(0x60), obj(0x50): P(obj(0x51)),
+          obj(0x51) + 4: P(obj(2)), obj(0x51) + 0x24: P(obj(0x52)), obj(0x53) + 0x40: P(obj(0x54) if other else 0),
+          obj(0x53) + 0x84: P(0), obj(0x54): (other or b'') + b'\0'}
+    return regs(ecx=obj(0)), [0] * 12, ov, {'imp:Kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(0x53),
+                                             'imp:Kernel.dll!?GetTexture@sTextureManager@@QAEPAUsTexture@@PAD@Z': 1}, \
+        [MT_LIST + (P(obj(0x50)),), (0x10005020, MT_INIT, b'\0')]     # (the tables built already)
+
+
+acase('movietex::Action', 'movietex', 0x10001c30, '?Action@movietex@@UAEXM@Z', 'void', 'UI-37',
+      lambda pair: (_mt_names(pair), [_mtex(), _mtex('c.bik')])[-1],
+      trig([('an earlier material\'s movietex without a file name: skipped (1.4b: strcmp on its null name)',
+             _mtex(other=None), lambda r, o: returned(r) and calls_to(r, 'GetTexture') and o['outcome'] != 'return'),
+            ('a 600-character file name: copied into name[256] cut to 251 (1.4b: strcat past it over the frame)',
+             _mtex('m' * 600), lambda r, o: returned(r) and calls_to(r, 'GetTexture') and o['outcome'] != 'return')]),
+      'trigger: a nameless controller is no match; a long file name keeps to the buffer', module=MOD,
+      pops={})
