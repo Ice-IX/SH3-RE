@@ -1,0 +1,210 @@
+r"""t7cases_fixa_krn.py: T7 emulator cases of round 2's slice "fix_a", part "krn" (KRN-*, K-*, GE-*; loaded by
+t7cases_fixa.py, run by run_t7_fixa.py).  The method is run_t7.py's: off (Enabled=0) = the emulated 1.4b, Enabled=1
+on normal inputs = 1.4b, the trigger input of the FIX_STATUS row: no fault and the documented fallback.
+"""
+import struct
+
+from t7emu import obj, fbytes, ibytes, wint, wfloat, written
+from t7cases import P, regs, a_trigger, a_normal, returned, st0, f32_, fake_vtable, slot
+from t7cases_fixa import args, with_rets, no_writes, _upd, isfinite32
+
+CASES = []
+
+
+def calls_to(r, name):
+    return [c for c in r['calls'] if any(name in n for n in c['callee'])]
+
+
+def f32v(u):
+    return struct.unpack('<f', struct.pack('<I', u & 0xffffffff))[0]
+
+
+# =========================================================================== Kernel.dll: sKeyController::Action
+def _key(times, time=0.0, last=-1, vt=None):
+    """sKeyController::Action(dt): vtable +0 (fake: Stop slot 12, ComputeValue slot 14), self +0x28, speed +0x30,
+    changedFlag +0x34, enableFlag +0x38, running +0x3C, source +0x40, time +0x44, lastKey +0x48, keyCount +0x4C,
+    keyTimes +0x50."""
+    this, kt, vt = obj(0), obj(1), vt or obj(3)
+    ov = {this: P(vt), this + 0x28: P(0) + P(obj(2)) + fbytes(1.0) + P(0) + P(0) + b'\x01\0\0\0' + P(0) +
+          fbytes(time) + P(last & 0xffffffff) + P(len(times)) + P(kt) + P(obj(4)),
+          kt: fbytes(*times)}
+    ov.update(fake_vtable(vt))
+    return this, ov
+
+
+KEY_POPS = {obj(3) + 0x800 + 16 * 14: 8, obj(3) + 0x800 + 16 * 12: 0}
+KEY_RETS = {slot(obj(3), 14): 1}
+
+
+def _key_case(times, dt, time=0.0, last=-1):
+    this, ov = _key(times, time, last)
+    return regs(ecx=this), args(f32_(dt)), ov, KEY_RETS
+
+
+KEY_OK = [((0.0, 1.0, 2.0), 0.5), ((0.0, 1.0, 2.0), 1.5, 0.0, 0), ((0.0, 0.5, 3.0, 4.0), 3.2, 0.0, 3),
+          ((0.0, 1.0, 2.0), 0.0), ((0.0, 2.0), 5.0, 1.0, 1), ((0.0, 1.0, 2.0), 0.25, 1.0, 2)]
+
+
+def _cv(r):
+    """(key, t) of the ComputeValue call (fake vtable slot 14)."""
+    c = calls_to(r, slot(obj(3), 14).split(':', 1)[1])
+    return (c[0]['args'][0], f32v(c[0]['args'][1])) if c and len(c[0]['args']) >= 2 else None
+
+
+def _key_trigger(pair, f):
+    return with_rets(KEY_RETS, lambda: a_trigger([
+        ('a time before key 0 (keys at 0.5 / 1 / 2, time 0.1): ComputeValue(0, 0), lastKey 0 (1.4b walks to key -1)',
+         *_key_case((0.5, 1.0, 2.0), 0.1)[:3],
+         lambda rn, ro: returned(rn) and _cv(rn) == (0, 0.0) and wint(rn, obj(0) + 0x48) == 0),
+        ('two keys at the same time (0 / 1 / 1), clamped time 1: ComputeValue(1, 1.0), no 0/0 (1.4b: NaN)',
+         *_key_case((0.0, 1.0, 1.0), 1.0, 0.0, 1)[:3],
+         lambda rn, ro: returned(rn) and _cv(rn) == (1, 1.0))])(pair, f))
+
+
+CASES += [
+    {'name': 'sKeyController::Action', 'image': 'kernel', 'ova': 0x10004690, 'sym': '?Action@sKeyController@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['KRN-08'], 'entry': 'KRN-08', 'pops': KEY_POPS,
+     'off': lambda: [_key_case(*k) for k in KEY_OK], 'trigger': _key_trigger,
+     'fix_spec': 'trigger: a time before key 0 stops at key 0 with t = 0; a zero key span gives t = 1'},
+]
+
+
+# =========================================================================== Utils.dll: IntersectSphereMesh (KRN-12)
+from t7cases_fixa import _sphere_mesh, _sphere_trigger  # noqa: E402
+
+def name_statics(pair, pairs):
+    """Give unnamed statics one name on both sides ([(name, original va, our va)]), so emucheck compares their writes
+    and pointer arguments by name + offset (the addresses differ between the images)."""
+    for n, ova, nva in pairs:
+        for side, va in ((pair.orig, ova), (pair.new, nva)):
+            if n not in side.by_name:
+                side.pe.add_name(va, n)
+                side.by_name[n] = va
+    pair.t.__dict__.pop('_dkey', None)
+
+
+# s_x / s_y / s_z (float[1024] each): the original's 0x1000fd58 / ed58 / dd58, ours 0x1000fd78 / ed78 / dd78 (both
+# found as FaceOutside's second argument and the loop's writes; checked by the off case: other addresses differ)
+SPHERE_STATICS = [('fixa:s_x', 0x1000fd58, 0x1000fd78), ('fixa:s_y', 0x1000ed58, 0x1000ed78),
+                  ('fixa:s_z', 0x1000dd58, 0x1000dd78)]
+
+
+SPHERE_FOLLOW = [(0x10003ee0, '?FaceOutside@@YA_NPAUsGeometry@@PAMHM@Z'),
+                 (0x10004290, '?GetDistance@utl@@YAMAAY02M00000PAUQuat@@@Z'),
+                 (0x10004150, '?GetDistance@utl@@YAMAAY02M000PAY02M@Z')]
+
+
+def _mesh(verts, faces, planes, sphere, dist=1e30):
+    """IntersectSphereMesh(geom, s, pt, n, dist) on a real mesh: sGeometry numVertices +0x28, numFaces +0x2C,
+    vertices +0x38, faceIndices +0x40, faces +0x44 (planes); FaceOutside / GetDistance run for real (follow)."""
+    g, v, fi, pl, s = obj(0), obj(1), obj(2), obj(3), obj(4)
+    ov = {g + 0x28: P(len(verts)) + P(len(faces)), g + 0x38: P(v), g + 0x40: P(fi), g + 0x44: P(pl),
+          v: fbytes(*[c for x in verts for c in x]), fi: ibytes(*[c for x in faces for c in x]),
+          pl: fbytes(*[c for x in planes for c in x]), s: fbytes(*sphere), obj(7): fbytes(dist)}
+    return regs(), args(g, s, obj(5), obj(6), obj(7)), ov
+
+
+QUAD = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+MESHES = [
+    _mesh(QUAD, [(0, 1, 2), (0, 2, 3)], [(0, 0, 1, 0), (0, 0, 1, 0)], (0.5, 0.5, 0.2, 0.5)),
+    _mesh(QUAD, [(0, 1, 2), (0, 2, 3)], [(0, 0, 1, 0), (0, 0, 1, 0)], (0.2, 0.7, -0.3, 0.5)),
+    _mesh(QUAD, [(0, 1, 2), (0, 2, 3)], [(0, 0, 1, 0), (0, 0, 1, 0)], (5.0, 5.0, 5.0, 0.5)),
+    _mesh(QUAD, [(0, 1, 2)], [(0, 0, 1, 0)], (0.6, 0.3, 0.1, 0.5), 0.05),
+    _mesh([(0, 0, 0), (0, 0, 1), (0, 1, 0), (2, 0, 0)], [(0, 1, 2), (0, 2, 3)], [(1, 0, 0, 0), (0, 0, -1, 0)],
+          (0.1, 0.3, 0.3, 0.4)),
+]
+# a zero-area face (three points on a line) beside a real one, the sphere touching both
+DEGEN = _mesh([(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0)], [(0, 1, 2), (0, 1, 3)], [(0, 0, 1, 0), (0, 0, 1, 0)],
+              (0.5, 0.05, 0.05, 0.5))
+DEGEN_ONLY = _mesh([(0, 0, 0), (1, 0, 0), (2, 0, 0)], [(0, 1, 2)], [(0, 0, 1, 0)], (0.5, 0.0, 0.05, 0.5))
+
+
+def _sphere_off(pair):
+    name_statics(pair, SPHERE_STATICS)
+    return [_sphere_mesh(nv=3, nf=1), _sphere_mesh(nv=3, nf=1, far=False)] + MESHES
+
+
+CASES += [
+    {'name': 'IntersectSphereMesh (meshes)', 'image': 'utils', 'ova': 0x100051a0,
+     'sym': '?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['KRN-12'], 'entry': 'KRN-12',
+     'off': _sphere_off,
+     'own_reads': [(obj(0) + 0x38, obj(0) + 0x44)], 'follow': SPHERE_FOLLOW,
+     'trigger': lambda pair, f: a_trigger(_sphere_trigger())(pair, f),
+     'fix_spec': 'trigger: a geometry without faceIndices / vertices gives false'},
+]
+
+
+def _degen_on(pair, f):
+    name_statics(pair, SPHERE_STATICS)
+    out = []
+    rn = pair.run_new(f, *DEGEN_ONLY, ['FixDegenerateCollisionFaces'], True)
+    ro = pair.run_orig(f, *DEGEN_ONLY)
+    out.append(('only a zero-area face in reach: no hit (false, dist / pt / n not written; 1.4b: %s)' % (
+        'a hit' if ro['regs']['eax'] & 0xff else 'no hit'),
+        returned(rn) and rn['regs']['eax'] & 0xff == 0 and written(rn, obj(7)) is None and
+        written(rn, obj(5)) is None))
+    rn = pair.run_new(f, *DEGEN, ['FixDegenerateCollisionFaces'], True)
+    n = [wfloat(rn, obj(6) + 4 * i) for i in range(3)]
+    out.append(('a zero-area face beside a real one: the hit is the real face (normal (0, 0, +-1), not zero)',
+                returned(rn) and rn['regs']['eax'] & 0xff == 1 and n[2] is not None and abs(n[2]) > 0.5))
+    return out
+
+
+def _degen_off(pair):
+    name_statics(pair, SPHERE_STATICS)
+    return MESHES + [DEGEN, DEGEN_ONLY]
+
+
+def _degen_teeth(pair):
+    name_statics(pair, SPHERE_STATICS)
+    return [DEGEN, DEGEN_ONLY]
+
+
+CASES += [
+    {'name': 'IntersectSphereMesh (FixDegenerateCollisionFaces)', 'image': 'utils', 'ova': 0x100051a0,
+     'sym': '?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z', 'ret': 'bool',
+     'switches': ['FixDegenerateCollisionFaces'], 'fixes': ['GE-16'], 'entry': 'GE-16',
+     'own_reads': [(obj(0) + 0x38, obj(0) + 0x44)], 'follow': SPHERE_FOLLOW,
+     'off': _degen_off, 'teeth_cases': _degen_teeth, 'on': _degen_on,
+     'fix_spec': 'on (category B, FixDegenerateCollisionFaces): a zero-area face is not a hit; the real face '
+                 'beside it still is'},
+]
+
+
+# =========================================================================== Utils.dll: CBSphereFinder::Message (GE-17)
+def _bsf(c=(0.0, 0.0, 0.0), r=0.0, sph=(1.0, 2.0, 3.0, 50.0), t=(10.0, 20.0, 30.0), geom=True, visible=1, faces=4):
+    """CBSphereFinder::Message(msg, obj, p2): m_pRoot +4, m_c +8, m_r +0x14; sObject geometry +0x28, world +0x6C
+    (Transform3D: m[3][3], t[3]), visible +0xAF; sGeometry numFaces +0x2C, center / radius +0x88.  TransformPoint
+    (Utils, 0x10002a30) runs for real; VectorInverseTransform and Normalize are Kernel imports (stubs: the root's
+    transform leaves v as it is, as an identity root does; Normalize's length is the stub's value, the same on both
+    sides, and with the sub-object's radius 50 the "contains the old sphere" branch is taken for every value)."""
+    this, o, g, root = obj(0), obj(1), obj(2), obj(3)
+    ov = {this: P(obj(4)) + P(root) + fbytes(*c) + fbytes(r),
+          o + 0x28: P(g if geom else 0), o + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, *t), o + 0xaf: bytes([visible]),
+          g + 0x2c: P(faces), g + 0x88: fbytes(*sph), root + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)}
+    return regs(ecx=this), args(0, o, 0), ov
+
+
+BSF_FOLLOW = [(0x10002a30, '?TransformPoint@@YAXPAMPAUTransform3D@@0@Z')]
+BSF_OK = [_bsf(), _bsf(c=(1.0, 1.0, 1.0), r=2.0), _bsf(geom=False), _bsf(visible=0), _bsf(faces=0),
+          _bsf(r=5.0, sph=(1.0, 2.0, 3.0, 0.1)), _bsf(c=(-4.0, 0.0, 2.0), r=1.0, sph=(0.0, 0.0, 0.0, 30.0))]
+
+
+def _bsf_on(pair, f):
+    rn = pair.run_new(f, *_bsf(c=(1.0, 1.0, 1.0), r=2.0), ['FixOrbitCameraCentre'], True)
+    ro = pair.run_orig(f, *_bsf(c=(1.0, 1.0, 1.0), r=2.0))
+    cn = [wfloat(rn, obj(0) + 8 + 4 * i) for i in range(3)]
+    co = [wfloat(ro, obj(0) + 8 + 4 * i) for i in range(3)]
+    return [('a sub-object sphere (centre (1, 2, 3), radius 50, at (10, 20, 30)) containing the old one: the centre '
+             'becomes its root-space centre (11, 22, 33), radius 50 (1.4b copies the stored centre: %s)' % co,
+             returned(rn) and cn == [11.0, 22.0, 33.0] and wfloat(rn, obj(0) + 0x14) == 50.0)]
+
+
+CASES += [
+    {'name': 'CBSphereFinder::Message', 'image': 'utils', 'ova': 0x10005340, 'sym': '?Message@CBSphereFinder@@UAEHHII@Z',
+     'ret': 'int', 'switches': ['FixOrbitCameraCentre'], 'fixes': ['GE-17'], 'entry': 'GE-17', 'follow': BSF_FOLLOW,
+     'off': a_normal(BSF_OK), 'on': _bsf_on,
+     'fix_spec': 'on (category B, FixOrbitCameraCentre): a sub-object sphere that contains the running one gives '
+                 'its transformed (root-space) centre, not the stored one'},
+]
