@@ -2361,6 +2361,9 @@ the C7 step 6 regression (section 6 item 15) and three VC7.1-only rounding drift
      change which inline members are imported, e.g. `??_7sAutoList@@6B@` extra, `??0Transform3D@@QAE@_N@Z`
      missing. No export changed (the steps' checks). A decision for the user: accept import differences between
      builds of our own DLLs in check_dll, or refresh the reference.
+     **Decided (the user, 2026-12-14): reported, not failed.** check_dll now fails only on an imported DLL the
+     original does not import (load and init order); differing names are listed with their counts. All 27
+     VC7.1 DLLs PASS, none imports a new DLL; build.ps1's DLL step runs through again.
    * test_statedump.py and test_stab_switches.py had failed since C9 / C9b step 3 (#line asserts; SH3A-20's
      retired switch still in GAMEPLAY_FIXES.md's table): fixed in b40bc9c0. They are not in run_all.py.
 

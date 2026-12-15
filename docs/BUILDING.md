@@ -167,7 +167,7 @@ The first run unpacks and checks the toolchain, then builds. The steps:
    against your original `Kernel.dll`.
 5. **The other 26 DLLs and plugins**: `re\tools\build_all_dlls.py`, in dependency order, each linked against
    our own builds' import libraries and checked with `re\tools\check_dll.py` against your original (exports and
-   ordinals, imports, exported vftables slot by slot, exported data, sections, base). The script stops if any
+   ordinals, the imported DLLs (imported names that differ are listed, not failed), exported vftables slot by slot, exported data, sections, base). The script stops if any
    image fails to build or fails its check; details are in `<out>\dlls\<image>\build.log` and `check.json`.
 
 **The output** (`build\sh3exe_cp_mod\` by default, `-Out` to change it) holds what goes into the game folder,

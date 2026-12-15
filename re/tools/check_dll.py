@@ -7,7 +7,11 @@ section 4.2 step 4).  Functional identity at the module boundary, not byte ident
   exports    the same names with the same ordinals, each code or data as in the original; an export the
              original lacks fails unless the image's allow-list (ALLOWED_NEW_EXPORTS, below) names it, and
              an allowed one must be code with an ordinal above every original ordinal (so it moves none)
-  imports    the same DLLs (case-insensitive) importing the same names / ordinals
+  imports    no imported DLL the original does not import (a new module dependency fails unless every name
+             imported from it is allowed below); names that differ from the original's are reported, not
+             failed (cleanup C10, the user's decision of 2026-12-14): the game DLLs of a build import each
+             other's names, which are checked where they are exported, and a system DLL's names resolve
+             through its own import library.  The allow-lists below label the deliberate ones.
   vftables   every exported ??_7 vftable: the same slot count, and slot by slot the same function.
              A function's identity is its name: ours from NEW's link map, the original's from its
              exports and the re/progress/<IMAGE> reports (annotation symbol + aliases, and the names
@@ -496,11 +500,23 @@ def check(original, new, new_map=None, image=None, verbose=False):
             fails.append('export %s: code/data kind differs' % n)
 
     # imports.  A phantom import (an IAT slot no relocated operand of the image refers to: the original's
-    # import of a name only discarded code referenced, e.g. a COMDAT /OPT:REF dropped) has no function:
-    # missing on our side, or extra on our side, it is reported, not failed (s1a, 2026-11-21).
+    # import of a name only discarded code referenced, e.g. a COMDAT /OPT:REF dropped) has no function
+    # (s1a, 2026-11-21).  Every name difference is reported, not failed (cleanup C10, 2026-12-14: the import
+    # sets of our own builds drift with the source, e.g. an inline member that is now imported, or no longer;
+    # what links them is checked at the exports); a new imported DLL fails (DLL load and init order).
     counts['imports'] = (sum(len(v) for v in A.imports.values()), sum(len(v) for v in B.imports.values()))
     ref_a, ref_b = A.referenced_imports(), B.referenced_imports()
     nph = [0, 0]
+    ndiff = [0, 0]
+    low_a = {d.lower() for d in A.imports}
+    for dll in sorted(B.imports):
+        if dll.lower() in low_a:
+            continue
+        names = ['%s!%s' % (dll.lower(), n) for n in sorted(B.imports[dll])]
+        if all(ALLOWED_NEW_IMPORTS.get(image or '', {}).get(k) or STAB_NEW_IMPORTS.get(k) for k in names):
+            info.append('imported DLL %s: new, every name allowed (%s)' % (dll, ', '.join(names)))
+        else:
+            fails.append('imported DLL %s: the original does not import it (%s)' % (dll, ', '.join(names[:8])))
     for dll in sorted(set(A.imports) | set(B.imports)):
         x, y = A.imports.get(dll, set()), B.imports.get(dll, set())
         for n in sorted(x - y):
@@ -508,7 +524,8 @@ def check(original, new, new_map=None, image=None, verbose=False):
             if why:
                 info.append('import missing: %s!%s (allowed: %s)' % (dll, n, why))
             elif '%s!%s' % (dll, n) in ref_a:
-                fails.append('import missing: %s!%s' % (dll, n))
+                ndiff[0] += 1
+                info.append('import missing: %s!%s (differs from the original)' % (dll, n))
             else:
                 nph[0] += 1
                 info.append('import missing: %s!%s (a phantom import of the original: no code refers to it)' % (
@@ -519,11 +536,13 @@ def check(original, new, new_map=None, image=None, verbose=False):
             if why:
                 info.append('import extra: %s!%s (allowed: %s)' % (dll, n, why))
             elif '%s!%s' % (dll, n) in ref_b:
-                fails.append('import extra: %s!%s' % (dll, n))
+                ndiff[1] += 1
+                info.append('import extra: %s!%s (differs from the original)' % (dll, n))
             else:
                 nph[1] += 1
                 info.append('import extra: %s!%s (a phantom import of ours: no code refers to it)' % (dll, n))
     counts['phantom_imports'] = tuple(nph)
+    counts['import_diffs'] = tuple(ndiff)
 
     # vftables and exported data
     nvft = nslots = ndata = ndbytes = nbycode = 0
@@ -617,6 +636,9 @@ def print_result(res, out=sys.stdout):
     if any(c.get('phantom_imports') or ()):
         out.write('  phantom imports (no code refers to them): %d of the original\'s missing here, %d of ours '
                   'extra\n' % tuple(c['phantom_imports']))
+    if any(c.get('import_diffs') or ()):
+        out.write('  imports that differ from the original (reported): %d of the original\'s missing here, %d of ours '
+                  'extra\n' % tuple(c['import_diffs']))
     if c.get('allowed_new_exports'):
         out.write('  %d allowed new export(s) (ALLOWED_NEW_EXPORTS)\n' % c['allowed_new_exports'])
     for line in res['info']:
