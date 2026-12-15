@@ -1143,3 +1143,123 @@ CASES += [
      'fix_spec': 'trigger: start / stop after the collision manager was deleted: its registry is not called (1.4b: '
                  'through the stale m_pMgr)'},
 ]
+
+
+# =========================================================================== sh3.exe: CMapView (NavMap.cpp) drawing guards (GD-17, GD-19)
+MAPBG = (0x554440, '?g_pMapBackground@@3PAPAUsMaterial@@A')     # sMaterial *g_pMapBackground[9]
+MAT, NOTEX = obj(5), obj(9)     # a material with a 16 x 16 texture obj(6); one without texture
+
+
+GCP = '?g_cp@@3UCommunityPatchOptions@@A'
+TYCHO_SCALE = 0x400     # g_cp.tycho.mapScaleLineColors[4], mapScaleTextColors[4] (CommunityPatches.h)
+SPRINTF = 'imp:msvcr71.dll!sprintf'
+SPRINTF_0 = bytes.fromhex('8B442404' '66C7003000' '33C0' '40' 'C3')     # (writes "0": the images' "%d" addresses differ)
+
+
+def _mapbg(pair, entries):
+    """the image data: g_pMapBackground[i] = entries.get(i, MAT); ours only: the Tycho scale colours at their
+    defaults (= 1.4b's constants; the emulator does not load the ini)"""
+    return [(MAPBG[0], MAPBG[1], b''.join(P(entries.get(i, MAT)) for i in range(9))),
+            (None, pair.new.by_name[GCP] + TYCHO_SCALE, P(0x11111177) * 2 + P(0x11111133) * 2 + P(0x222222ff) * 4)]
+
+
+def _mapview(extra=None):
+    """CMapView obj(0): vtable obj(3) (every slot code: fldz; ret 8, as MapToScreenX / Y(double)); screen rect
+    (0, 600, 800, 0), map rect (0, 10000, 10000, 0), zoom 0 of the zoom list obj(7) = {1000}; the material MAT
+    (textures[0] +0x50 -> obj(6): 16 x 16), NOTEX (textures[0] = 0)."""
+    v3, c3 = _vt(obj(3), [b'\xd9\xee\xc2\x08\x00'] * 24)
+    ov = {obj(0): P(obj(3)), obj(0) + 0x38: fbytes(0, 600, 800, 0, 0, 10000, 10000, 0),
+          obj(0) + 0x68: P(0) + P(1) + P(obj(7)), obj(7): P(1000), MAT + 0x50: P(obj(6)), NOTEX + 0x50: P(0),
+          obj(6) + 0x28: P(16) + P(16), obj(4): fbytes(1, 1, 1, 1), obj(4) + 0x10: fbytes(1, 0, 0)}
+    ov.update(v3)
+    ov.update(extra or {})
+    return ov, [c3]
+
+
+def _map_in(make):
+    """make() -> [(args, extra overlays, bg entries)]: the off inputs (the data entries: the 5-tuple form)"""
+    def run(pair):
+        g = pair.new.by_name[GCP] + TYCHO_SCALE     # (the Tycho colours: read by ours only, 1.4b has immediates)
+        for c in CASES:
+            if c['name'].startswith('CMapView::'):
+                c['own_reads'] = [(g, g + 0x20)]
+        out = []
+        for a, extra, bg in make():
+            ov, code = _mapview(extra)
+            pair.follow_code(code)
+            out.append((regs(ecx=obj(0)), a, ov, {}, _mapbg(pair, bg)))
+        return out
+    return run
+
+
+def _map_trig(rows):
+    """rows: [(desc, args, extra, bg, check(rn) or None)]: our run returns (and the check holds), 1.4b reported"""
+    def run(pair, f):
+        import emucheck
+        emucheck.INTRINSICS.pop(SPRINTF, None)
+        out = []
+        for desc, a, extra, bg, check in rows:
+            ov, code = _mapview(extra)
+            pair.follow_code(code)
+            pair.data = _mapbg(pair, bg)
+            try:
+                ro = pair.run_orig(f, regs(ecx=obj(0)), a, ov)
+                rn = pair.run_new(f, regs(ecx=obj(0)), a, ov, (), True)
+            finally:
+                pair.data = ()
+            out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and (check is None or check(rn))))
+        return out
+    return run
+
+
+def _sprintf0():
+    import emucheck     # (removed by the trigger step)
+    emucheck.INTRINSICS[SPRINTF] = SPRINTF_0
+
+
+def _ret0(rn):
+    return rn['regs']['eax'] & 0xff == 0
+
+
+def _nocalls(rn):
+    return not rn['calls']
+
+
+CAM = obj(2)
+CASES += [
+    {'name': 'CMapView::DrawMarker', 'image': 'sh3exe', 'ova': 0x004a4360, 'sym': '?DrawMarker@CMapView@@QAE_NPAUsCamera@@MMPAM_N@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['GD-19'], 'entry': 'GD-19',
+     'off': _map_in(lambda: [(args(CAM, f32_(100), f32_(100), obj(4), 1), {}, {}),
+                             (args(CAM, f32_(100), f32_(100), obj(4), 0), {}, {6: 0})]),
+     'trigger': _map_trig([('no marker material: returns false, nothing drawn', args(CAM, f32_(100), f32_(100), obj(4), 1),
+                            {}, {6: 0}, lambda rn: _ret0(rn) and _nocalls(rn)),
+                           ('a marker material without texture: returns false', args(CAM, f32_(100), f32_(100), obj(4), 1),
+                            {}, {6: NOTEX}, lambda rn: _ret0(rn) and _nocalls(rn))]),
+     'fix_spec': 'trigger: the map marker without its material / texture is skipped (1.4b: a NULL read)'},
+    {'name': 'CMapView::DrawScale', 'image': 'sh3exe', 'ova': 0x004a4480, 'sym': '?DrawScale@CMapView@@QAEXPAUsCamera@@J@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-19'], 'entry': 'GD-19',
+     'off': _map_in(lambda: [(args(CAM, 1000), {}, {}), (args(CAM, 250), {}, {})]),
+     'trigger': _map_trig([('no scale material: nothing drawn', args(CAM, 1000), {}, {3: 0}, _nocalls),
+                           ('a scale material without texture: nothing drawn', args(CAM, 1000), {}, {3: NOTEX}, _nocalls)]),
+     'fix_spec': 'trigger: the scale strips without their material / texture are skipped (1.4b: a NULL read)'},
+    {'name': 'CMapView::DrawRuler', 'image': 'sh3exe', 'ova': 0x004a5f20, 'sym': '?DrawRuler@CMapView@@QAEXPAUsCamera@@JH@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-19'], 'entry': 'GD-19',
+     'off': _map_in(lambda: _sprintf0() or [(args(CAM, 500, 4), {}, {}), (args(CAM, 5000, 3), {}, {})]),
+     'trigger': _map_trig([('no ruler material: nothing drawn', args(CAM, 500, 4), {}, {3: 0}, _nocalls),
+                           ('a ruler material without texture: nothing drawn', args(CAM, 500, 4), {}, {3: NOTEX}, _nocalls)]),
+     'fix_spec': 'trigger: the scale bar without its material / texture is skipped (1.4b: a NULL read)'},
+    {'name': 'CMapView::AddMask', 'image': 'sh3exe', 'ova': 0x004a5e60, 'sym': '?AddMask@CMapView@@QAEXPAUsMaterial@@MMMMI@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-19'], 'entry': 'GD-19',
+     'off': _map_in(lambda: [(args(0, f32_(0), f32_(10), f32_(10), f32_(0), 7), {obj(0) + 0xc0: P(obj(8))}, {}),
+                             (args(MAT, f32_(0), f32_(10), f32_(10), f32_(0), 7), {obj(0) + 0xc0: P(0)}, {})]),
+     'trigger': _map_trig([('a terrain material without texture: no bitmap added', args(NOTEX, f32_(0), f32_(10), f32_(10), f32_(0), 7),
+                            {obj(0) + 0xc0: P(obj(8))}, {}, _nocalls)]),
+     'fix_spec': 'trigger: a terrain mask material without texture adds no bitmap (1.4b: NULL->width)'},
+    {'name': 'CMapView::DrawGrid', 'image': 'sh3exe', 'ova': 0x004a4620, 'sym': '?DrawGrid@CMapView@@QAEXPAUsCamera@@MHMM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GD-17'], 'entry': 'GD-17',
+     'off': _map_in(lambda: [(args(CAM, f32_(r), w, f32_(5), f32_(5)), {}, {}) for r, w in ((1000.0, 20), (2500.0, 50), (100.0, 2))]),
+     'trigger': _map_trig([('cell %s: returns at once, nothing drawn' % r, args(CAM, f32_(r), 20, f32_(5), f32_(5)), {}, {}, _nocalls)
+                           for r in (0.0, 0.5, -1000.0, float('nan'))]),
+     'fix_spec': 'trigger: a grid cell below 1 (0, negative, NaN from the map .cfg) draws nothing (1.4b: the loops '
+                 'never advance)'},
+]
