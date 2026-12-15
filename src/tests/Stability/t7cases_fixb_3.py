@@ -2265,13 +2265,13 @@ acase('CPageLoadCareer::FillList (SH3B-05)', 'sh3exe', 0x004693e0, LC_SYM, 'void
 
 
 # --------------------------------------------------------------------------- sh3.exe: CGameInfo::ReadPatrolsFile (A3-G2-17)
-RPF_SYM = '?ReadPatrolsFile@CGameInfo@@QAEXH_N@Z'
-RPF_INTS = 'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z'
-RPF_VT = obj(50)         # (the two CIniFile objects' vtable: our STAB_SEL(g_patrolsIni, g_subIni_8) call is virtual)
+RPD_SYM = '?ReadPatrolsFile@CGameInfo@@QAEXH_N@Z'
+RPD_INTS = 'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z'
+RPD_VT = obj(50)         # (the two CIniFile objects' vtable: our STAB_SEL(g_patrolsIni, g_subIni_8) call is virtual)
 
 
 
-def _rpf_setup(pair):
+def _rpd_setup(pair):
     """1.4b's CheckIndex named; the community-patch hook a silent no-op"""
     import emucheck
     name_func(pair, 0x004dfdf0, '?CheckIndex@CGameInfo@@QAEXHHPBD@Z')
@@ -2281,38 +2281,38 @@ def _rpf_setup(pair):
         emucheck.SILENT.add(k)
 
 
-def _rpf(count):
+def _rpd(count):
     """this obj(0) = the CGameInfo (m_curCareer +0x1d9ce8 = 0, m_patrols[0] +0x1d9944 -> obj(0x240): count SPatrol
-    records of 0x6dd8); every CIniFile read a stub answering 0 (both objects' vtable RPF_VT); CheckIndex a stub"""
+    records of 0x6dd8); every CIniFile read a stub answering 0 (both objects' vtable RPD_VT); CheckIndex a stub"""
     ov = {obj(0) + 0x1d9944: P(obj(0x240)), obj(0) + 0x1d9ce8: P(0), obj(0x240): bytes(0x6dd8 * max(count, 1))}
-    ov.update(fake_vtable(RPF_VT, 24))
-    return (regs(ecx=obj(0)), [count, 1] + [0] * 10, ov, {RPF_INTS: 0},
-            [(0x005fdde8, '?g_patrolsIni@@3VCIniFile@@A', P(RPF_VT)), (0x005fdf18, '?g_subIni_8@@3VCIniFile@@A', P(RPF_VT))])
+    ov.update(fake_vtable(RPD_VT, 24))
+    return (regs(ecx=obj(0)), [count, 1] + [0] * 10, ov, {RPD_INTS: 0},
+            [(0x005fdde8, '?g_patrolsIni@@3VCIniFile@@A', P(RPD_VT)), (0x005fdf18, '?g_subIni_8@@3VCIniFile@@A', P(RPD_VT))])
 
 
-def _rpf_inis(r, va):
+def _rpd_inis(r, va):
     """1.4b's GetPrivateProfileInt import calls on the CIniFile va"""
-    return sum(1 for c in r['calls'] if RPF_INTS in c['callee'] and c.get('ecx') == va)
+    return sum(1 for c in r['calls'] if RPD_INTS in c['callee'] and c.get('ecx') == va)
 
 
-def _rpf_on(pair, f):
-    ro, r = run2(pair, f, _rpf(2))
+def _rpd_on(pair, f):
+    ro, r = run2(pair, f, _rpd(2))
     sub, pat = pair.new.by_name['?g_subIni_8@@3VCIniFile@@A'], pair.new.by_name['?g_patrolsIni@@3VCIniFile@@A']
-    virt = sum(1 for c in r['calls'] if slot(RPF_VT, 10) in c['callee'])
+    virt = sum(1 for c in r['calls'] if slot(RPD_VT, 10) in c['callee'])
     reads = {a[0] for a in r['reads']}
     return [('two patrols read: NbDaysInBase through g_patrolsIni (Patrols.cfg) like its neighbours, not the '
              'submarine file g_subIni_8 (our call is virtual: 2 calls through the vtable read from g_patrolsIni, '
-             'g_subIni_8 never read; 1.4b calls GetPrivateProfileInt on g_subIni_8 %d times)' % _rpf_inis(ro, 0x005fdf18),
-             returned(r) and _rpf_inis(ro, 0x005fdf18) == 2 and virt == 2 and pat in reads and sub not in reads and
-             _rpf_inis(r, pat) == _rpf_inis(ro, 0x005fdde8))]
+             'g_subIni_8 never read; 1.4b calls GetPrivateProfileInt on g_subIni_8 %d times)' % _rpd_inis(ro, 0x005fdf18),
+             returned(r) and _rpd_inis(ro, 0x005fdf18) == 2 and virt == 2 and pat in reads and sub not in reads and
+             _rpd_inis(r, pat) == _rpd_inis(ro, 0x005fdde8))]
 
 
-acase('CGameInfo::ReadPatrolsFile (A3-G2-17)', 'sh3exe', 0x004e7090, RPF_SYM, 'void', 'A3-G2-17',
-      lambda pair: (_rpf_setup(pair), [_rpf(0)])[1],
-      _rpf_on, 'Enabled=1: NbDaysInBase is read from Patrols.cfg (every patrol read differs: normal = no patrol; '
+acase('CGameInfo::ReadPatrolsFile (A3-G2-17)', 'sh3exe', 0x004e7090, RPD_SYM, 'void', 'A3-G2-17',
+      lambda pair: (_rpd_setup(pair), [_rpd(0)])[1],
+      _rpd_on, 'Enabled=1: NbDaysInBase is read from Patrols.cfg (every patrol read differs: normal = no patrol; '
       'off: also no patrol, our STAB_SEL of the two CIniFile objects is a virtual call where 1.4b calls the import)',
-      module=MOD, off=lambda pair: (_rpf_setup(pair), [_rpf(0)])[1],
-      pops={RPF_VT + 0x800 + 16 * 10: 12})
+      module=MOD, off=lambda pair: (_rpd_setup(pair), [_rpd(0)])[1],
+      pops={RPD_VT + 0x800 + 16 * 10: 12})
 
 
 
