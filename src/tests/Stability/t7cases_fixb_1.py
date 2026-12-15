@@ -1732,3 +1732,44 @@ acase('CMissionEngine::AdvanceTime', 'missionengine', 0x10001240, '?AdvanceTime@
              not any(obj(0) + 0x24 <= a < obj(0) + 0x3c for a in r['writes']) and len(o['calls']) > len(r['calls']))]),
       'trigger: an invalid date keeps the mission clock', module=MOD,
       follow=[(0x100023a0, '__ftol2')])
+
+
+# --------------------------------------------------------------------------- SH3A-12: a crew-file qualification outside 0..8
+GCREW = (0x005f6238, '?g_crew@@3PAUSCrewRec@@A')     # SCrewRec[], 0xe4 bytes each (id +0x38, grade +0x48, m_nQual
+#                                                    +0x68, m_qual[] +0x6c, m_qualFlag[9] +0xda)
+GCREWRANGES = (0x0056e720, '?g_CrewRanges@@3PAUCCrewRange@@A')     # CCrewRange[12] {first, last}
+_gcrew_va = []
+
+
+def _iqf(q0, q1, p0):
+    """InitQualificationFlags: officer 0 (id 5, two qualifications q0, q1), officers 1..12 empty (id -1); the petty
+    officer 13 (id 7, grade 3, one qualification p0) in range 0 (13..14), the other ranges empty."""
+    b = bytearray(14 * 0xe4)
+    for i in range(14):
+        b[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    b[0x38:0x3c] = P(5)
+    b[0x68:0x74] = P(2) + P(q0 & M) + P(q1 & M)
+    r = 13 * 0xe4
+    b[r + 0x38:r + 0x3c] = P(7)
+    b[r + 0x48:r + 0x4c] = P(3)
+    b[r + 0x68:r + 0x70] = P(1) + P(p0 & M)
+    return regs(), [0] * 12, {}, {}, [GCREW + (bytes(b),), GCREWRANGES + (P(13) + P(14) + bytes(88),)]
+
+
+def _iqf_n(pair):
+    _gcrew_va[:] = ours(pair, GCREW[1])
+    return [_iqf(1, 4, 2), _iqf(0, 8, 8), _iqf(8, 0, 0)]
+
+
+def _iqf_inside(r, base):
+    """every write of r is a qualification flag (+0xda .. +0xe2) of record 0 or 13."""
+    return all(any(base + k * 0xe4 + 0xda <= a < base + k * 0xe4 + 0xe3 for k in (0, 13)) for a in r['writes'])
+
+
+acase('InitQualificationFlags', 'sh3exe', 0x0043ebb0, '?InitQualificationFlags@@YA_NXZ', 'bool', 'SH3A-12', _iqf_n,
+      trig([('an officer qualification %d: no flag written outside the record\'s nine (1.4b cleared a byte elsewhere)'
+             % q, _iqf(1, q, 2), lambda r, o: returned(r) and _iqf_inside(r, _gcrew_va[0]) and
+             not _iqf_inside(o, GCREW[0])) for q in (300, -100)] +
+           [('a petty officer qualification 40: no flag written outside the record', _iqf(1, 4, 40),
+             lambda r, o: returned(r) and _iqf_inside(r, _gcrew_va[0]) and not _iqf_inside(o, GCREW[0]))]),
+      'trigger: a qualification outside 0..8 clears no flag', module=MOD)
