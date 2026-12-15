@@ -2345,3 +2345,73 @@ CASES.append({'name': 'CMissionGenerator::IsNearShallows', 'image': 'sh3exe', 'o
                          (0x004bc480, '?GetMapSquare@@YAXNNPAH000PAM1@Z')],
               'spec': 'the shallow-water test samples the 20 km square centred on the point '
                       '(GAMEPLAY_FIXES.md FixMpGeneratorShallowTest)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CContactsManager::UpdateContact (FixContactRangeNoise, A3-G2-16)
+UC_NOISE = obj(3) + 0x120          # the contact's m_fNoise (the range error, a fraction of the range)
+
+
+def _ucontact(noise, flags, samples=1):
+    """manager obj(0) (zero; m_pTime +0x88 = obj(6)); the unit obj(1) (vtable obj(2): GetTypeID answers 0, not a
+    3-D unit) is already in g_pContactList as the contact obj(3) (m_pUnit +0xf4, m_pSubObj +0xf8 set, m_bRemoved
+    +0x110 0, m_fNoise +0x120, m_nSamples +0xf0, m_flags +0x100 0); a report at time 1000 of pos obj(4), dir obj(5);
+    RandomFloat answers 0.08."""
+    c = bytearray(0x140)
+    c[0xf0:0xf4] = P(samples)
+    c[0xf4:0xf8] = P(obj(1))
+    c[0xf8:0xfc] = P(1)
+    c[0x120:0x124] = struct.pack('<f', noise)
+    ov = {obj(0): bytes(0x100), obj(0) + 0x88: P(obj(6)), obj(6): bytes(0x10), obj(1): P(obj(2)) + P(0),
+          obj(3): bytes(c), obj(4): P(0x5264e4) + bytes(0x1c), obj(5): bytes(12)}
+    ov.update(fake_vtable(obj(2), 4))
+    args = [obj(1), 1000, obj(4), obj(5), f32_(90.0), f32_(5.0), flags, 1, 1, 1, 0, 0]
+    data = [(0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(3)))]
+    return regs(ecx=obj(0)), args, ov, {slot(obj(2), 0): 0}, data
+
+
+UC_SETS = [(n, fl) for n in (0.0, 0.08, -0.05) for fl in (0x04, 0x08, 0x0c, 0x10, 0x20, 0x24, 0x40, 0x01, 0x05, 0)]
+
+
+def _uc_names(pair):
+    import emucheck
+    name_func(pair, 0x00417ee0, '?RandomFloat@@YAMMM@Z')
+    # RandomFloat answers 0.08 (a stub's float return is random): push 0.08f; fld [esp]; pop eax; ret
+    emucheck.INTRINSICS['?RandomFloat@@YAMMM@Z'] = bytes.fromhex('680ad7a33dd9042458c3')
+
+
+def _uc_off(pair=None):
+    if pair is not None:
+        _uc_names(pair)
+    return [_ucontact(*s) for s in UC_SETS]
+
+
+def _uc_on(pair, f):
+    out = []
+    _uc_names(pair)
+    for noise, flags, want, what in ((0.08, 0x04, 0.08, 'a sonar report of a contact with a drawn error 0.08: kept'),
+                                     (0.0, 0x04, 0.04, 'the first sonar report: drawn (0.08), halved once'),
+                                     (0.0, 0x08, 0.08, 'the first other sensor report: drawn, not halved'),
+                                     (0.04, 0x0c, 0.04, 'a sonar + other report with error 0.04: kept')):
+        rg, args, ov, rets, data = _ucontact(noise, flags)
+        pair.data = data
+        emucheck_ret(rets)
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixContactRangeNoise'], True)
+        finally:
+            emucheck_ret({k: None for k in rets})
+            pair.data = []
+        got = wfloat(r, UC_NOISE)
+        got = noise if got is None else got
+        out.append(('%s (1.4b: halved again on every sonar report) -> %s' % (what, got),
+                    returned(r) and abs(got - want) < 1e-7))
+    import emucheck
+    emucheck.INTRINSICS.pop('?RandomFloat@@YAMMM@Z', None)
+    return out
+
+
+CASES.append({'name': 'CContactsManager::UpdateContact', 'image': 'sh3exe', 'ova': 0x004b3710,
+              'sym': '?UpdateContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@KPAVCEarthCoords@@PAMMMIHHH@Z',
+              'ret': 'ptr', 'switches': ['FixContactRangeNoise'], 'entry': 'A3-G2-16', 'off': _uc_off, 'on': _uc_on,
+              'pops': {obj(2) + 0x800: 0, obj(2) + 0x810: 4},
+              'spec': "a sonar report halves the contact's range error once, when it is drawn, not on every report "
+                      '(GAMEPLAY_FIXES.md FixContactRangeNoise)'})
