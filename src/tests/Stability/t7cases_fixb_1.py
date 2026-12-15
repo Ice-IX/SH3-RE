@@ -1393,3 +1393,81 @@ acase('CPageCaptainLog::ResetAlpha', 'sh3exe', 0x00475ff0, '?ResetAlpha@CPageCap
            lambda: _set_crt('sprintf', None)),
       'trigger: the career log path is built in a 0x400-byte buffer', module=MOD,
       pops={obj(1) + 0x800 + 16 * 13: 12, obj(8) + 0x800: 8})
+
+
+# --------------------------------------------------------------------------- A3-G1-07: CPageCaptainLog's page counters, LoadSalvos' empty caption
+CLOG_VT = ((0x00524610, '??_7CPageCaptainLog@@6BsRefTarget@@@'), (0x00524604, '??_7CPageCaptainLog@@6BMenuMaterials@@@'),
+           (0x005245e8, '??_7CPageCaptainLog@@6BMenuText@@@'))
+
+
+def _clogc(page):
+    """the CPageCaptainLog ctor on obj(0) (MenuPage's ctor a stub): m_page +0x110 holds page (what the allocation left
+    there)."""
+    return regs(ecx=obj(0)), [obj(1), obj(2)] + [0] * 10, {obj(0) + 0x110: P(page)}, {'??0MenuPage@@QAE@PAVMenuItem@@PBDI@Z': obj(0)}
+
+
+def _clogc_n(pair):
+    for va, sym in CLOG_VT:
+        name_func(pair, va, sym)
+    name_func(pair, 0x004d4a70, '??0MenuPage@@QAE@PAVMenuItem@@PBDI@Z')
+    return [_clogc(0)]
+
+
+acase('CPageCaptainLog::CPageCaptainLog', 'sh3exe', 0x00475e00, '??0CPageCaptainLog@@QAE@PAVMenuItem@@PBD@Z', 'ptr',
+      'A3-G1-07', _clogc_n,
+      trig([('heap garbage in m_page: m_page / m_curPage / m_pages all 0 (1.4b copied the garbage)', _clogc(0x55555555),
+             lambda r, o: returned(r) and all(wint(r, obj(0) + k) == 0 for k in (0x108, 0x10c, 0x110)) and
+             wint(o, obj(0) + 0x108) == 0x55555555)]),
+      'trigger: the page counters start at 0', module=MOD, own_reads=[(obj(0) + 0x110, obj(0) + 0x114)])
+
+
+FINDPLAT = 'imp:SimData.dll!?FindPlatform@CPlatformsLibrary@@QAEPAVCPlatform@@PAVCUnit@@@Z'
+GPPSP = 'imp:FileManager.dll!?GetPrivateProfileStringPtr@CIniFile@@UAEPADPBD0PAD@Z'
+FINDBYID_K = 'imp:Kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+
+PARSEINT = '?ParseIntList@@YAPADPAPADPAH@Z'
+
+
+def _salvos(keys=False):
+    """CPageTDC::LoadSalvos with no [Salvo] keys (II / VII boats): this obj(0) (vtable obj(10): FindByID slot 21
+    answers no caption control; m_salvo[8][32] from +0x154, pattern-filled), g_pGame obj(1) -> m_sim +0xd8 = obj(2)
+    (m_player +0x7f8 = obj(3), its subObjects +0x20; m_simData +0x7e8 = obj(6)); the unit sub-object obj(5) (+0x28
+    the unit obj(8)), the platform obj(7) (name +0x10 'VIIC'); GetPrivateProfileStringPtr answers no list;
+    g_pSubWeapon obj(11) -> m_pTDC obj(12)."""
+    ov = {obj(0): P(obj(10)), obj(0) + 0x140: b'\x55' * 0x140, obj(2) + 0x7e8: P(obj(6)), obj(2) + 0x7f8: P(obj(3)),
+          obj(3) + 0x20: P(obj(4)), obj(5) + 0x28: P(obj(8)), obj(7) + 0x10: P(obj(9)), obj(9): b'VIIC\0',
+          obj(11): P(obj(12)), obj(13): b'1\0', obj(14): b'T1\0'}
+    ov[obj(1) + 0xd8] = P(obj(2))
+    ov.update(fake_vtable(obj(10), 24))
+    return (regs(ecx=obj(0)), [0] * 12, ov, {FINDBYID_K: obj(5), FINDPLAT: obj(7), GPPSP: obj(13) if keys else 0,
+                                    slot(obj(10), 21): 0, '?GetTorpedoName@@YAPADH@Z': obj(14)},
+            [G_PGAME + (P(obj(1)),), SUBWEAPON + (P(obj(11)),)])
+
+
+def _salvo_rows_ok(r):
+    """the eight captions (32-byte rows from +0x175) emptied, nothing else written in the object."""
+    return returned(r) and {a for a in r['writes'] if obj(0) <= a < obj(1)} == {obj(0) + 0x175 + 0x20 * k
+                                                                               for k in range(8)}
+
+
+def _salvos_n(pair):
+    name_func(pair, 0x004d674e, FINDPLAT)
+    name_func(pair, 0x004b6190, '?SetTubeData@CTDC@@QAEXHH@Z')
+    name_func(pair, 0x004478f0, '?ParseIntList@@YAPADPAPADPAH@Z')
+    name_func(pair, 0x00447870, '?GetTorpedoName@@YAPADH@Z')
+    name_func(pair, 0x0051da7c, '??_C@_00CNPNBAHC@?$AA@')     # (the "" default of GetPrivateProfileStringPtr)
+    import emucheck
+    _set_crt('sprintf', _sprintf_a(4))
+    # ParseIntList(&list, &tube): tube 1, the list ended (mov eax,[esp+8]; mov dword [eax],1; xor eax,eax; ret)
+    emucheck.INTRINSICS[PARSEINT] = bytes.fromhex('8b442408c7000100000033c0c3')
+    return [_salvos(True)]
+
+
+acase('CPageTDC::LoadSalvos', 'sh3exe', 0x0047fce0, '?LoadSalvos@CPageTDC@@QAEXXZ', 'void', 'A3-G1-07',
+      _salvos_n,
+      then(trig([('no Salvo keys: the empty captions are left alone (1.4b wrote 0 two bytes before each row)', _salvos,
+                  lambda r, o: _salvo_rows_ok(r) and not _salvo_rows_ok(o) and len(calls_to(r, 'SetTubeData')) == 8)]),
+           lambda: (_set_crt('sprintf', None), __import__('emucheck').INTRINSICS.pop(PARSEINT, None))),
+      'trigger: an empty salvo caption is not cut (no write at index -2)', module=MOD,
+      pops={obj(10) + 0x800 + 16 * 21: 12})
