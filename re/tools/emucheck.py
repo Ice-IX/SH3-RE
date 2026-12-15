@@ -997,6 +997,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
            'read_overflow': state.get('read_overflow', False), 'fn': (fn_va, fn_end), 'inputs': (regs, args),
            'read_pcs': state.get('read_pcs'), 'fpx': state.get('fpx')}
     out['regs'] = {n: uc.reg_read(R[n]) for n in REGS}
+    out['eip'] = uc.reg_read(X.UC_X86_REG_EIP)       # (where a timeout stopped)
     sw = uc.reg_read(X.UC_X86_REG_FPSW)
     top = (sw >> 11) & 7
     out['fpu_top'] = top

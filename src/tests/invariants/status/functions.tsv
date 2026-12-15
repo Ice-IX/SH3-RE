@@ -965,21 +965,21 @@ sh3!CPageNetSync::IsOutOfRangeB	differential	invariants/run_fn_sh3b.py	equals th
 sh3!CPagePatrolHist::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPagePersFiles::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageRadioMessages::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPageRecognitionManual::DrawScale	open		
+sh3!CPageRecognitionManual::DrawScale	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on generated screen rectangles (x 0..800, y 0..600, w 50..400, h 10..40, 2..10 segments; generated floats loop for ever)
 sh3!CPageRecognitionManual::LayoutCompartments	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageRecognitionManual::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageRecognitionManual::ShowClass	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageReplay::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageSelMission::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPageSelMission::ResetAlpha	open		
+sh3!CPageSelMission::ResetAlpha	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 24 generated cases, g_pGame set, zero-page accesses faulting on both sides (generated vtable slots 2 / 8 otherwise execute the zero page)
 sh3!CPageSetPlayerName::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPageSetPlayerName::ResetAlpha	open		
+sh3!CPageSetPlayerName::ResetAlpha	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 24 generated cases, g_pGame set, zero-page accesses faulting on both sides
 sh3!CPageSettings::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPageSettings::ResetAlpha	open		
+sh3!CPageSettings::ResetAlpha	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 24 generated cases, g_pGame set, zero-page accesses faulting on both sides
 sh3!CPageSettingsMenu::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageSettingsMenu::ResetAlpha	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageShell::Action	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPageShell::LoadLayout	open		
+sh3!CPageShell::LoadLayout	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe with a fake .cfg (the imported CIniFile constructor setting a fake vtable: every entry present, ints 2, strings "1,2,3,4") and the boat's gun slots 2 (found)
 sh3!CPageShell::ShowInfo	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageSingleMission::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageTorpedo::FormatReloadTime	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
@@ -992,7 +992,7 @@ sh3!CPageTorpedo::HomeHitReserve	differential	invariants/run_fn_sh3b.py	equals t
 sh3!CPageTorpedo::HomeHitSlot	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageTorpedo::HomeHitTube	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageTorpedo::HomeHitTubeAft	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPageTorpedo::LoadLayout	open		
+sh3!CPageTorpedo::LoadLayout	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe with a fake .cfg (the imported CIniFile constructor setting a fake vtable: every entry present, ints 2, strings "1,2,3,4") and the boat's gun slots 2 (found)
 sh3!CPageTorpedo::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageTorpedo::ReturnSlot	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageTorpedo::ShowDragAt	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
@@ -1008,35 +1008,35 @@ sh3!CPageUboat::InstallGun	differential	invariants/run_fn_sh3b.py	equals the emu
 sh3!CPageUboat::LoadTorpedo	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageUboat::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageUboat::PickBoatName	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPageUboat::ShowBoatType	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
+sh3!CPageUboat::ShowBoatType	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe; SH3B-35 member shift, a menu string "%d"
 sh3!CPageUboat::ShowGun	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageUboat::ShowTorpedo	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageUboat::SwitchCampaign	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace) with a [SUBMARINE_AMMO] record for every boat (without one, SH3A-20, always on since C9b, ends the switch where 1.4b read past the table)
-sh3!CPageUboatAces::FillList	open		
+sh3!CPageUboatAces::FillList	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe with 6 aces of 3 patrols each and 5 player patrols (TakeBest run for real on both sides); with generated counts 1.4b indexes the 40-ace tables out of range (SH3B-13, a stab fix)
 sh3!CPageUboatAces::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageUboatUpgr::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageUZO::Action	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageUZO::SaveScrollOrigin	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPageVideosettings::Message	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPageVideosettings::ResetAlpha	open		
+sh3!CPageVideosettings::ResetAlpha	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 24 generated cases, g_pGame set, zero-page accesses faulting on both sides
 sh3!CPeriscopeKeys::Action	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPeriscopeKeys::Draw	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPeriscopeKeys::IsActive	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPeriscopeKeys::SaveScrollOrigin	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPeriscopePage::DrawBack	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPeriscopePage::OnButton	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPeriscopeView::CanRaise	open		
+sh3!CPeriscopeView::CanRaise	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPeriscopeView::CanZoomOut	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPeriscopeView::DrawCompass	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPeriscopeView::DrawScale	open		
+sh3!CPeriscopeView::DrawScale	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); the Tycho reticle width options at their vanilla values (1, 1, 1, 1, 1, 2, 1)
 sh3!CPeriscopeView::DrawTargetMarker	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CPeriscopeView::UpdateDisplay	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CPeriscopeView::UpdateTicks	open		
-sh3!CPeriscopeView::UpdateViewport	open		
+sh3!CPeriscopeView::UpdateTicks	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
+sh3!CPeriscopeView::UpdateViewport	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CRadarStation::DetectContact	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CRadioMessageList::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CRadioReports::AddContact	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CRadioReports::FormatContactReport	open		
+sh3!CRadioReports::FormatContactReport	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace); our early loads of g_pOwnContact / g_pSubWeapon (before the switch test) not compared: codegen
 sh3!CreateButtonColumn	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CreateMenuButtonColumn	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CreateMenuButtonRow	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
@@ -1045,17 +1045,17 @@ sh3!CreateMoveController	differential	invariants/run_fn_sh3b.py	equals the emula
 sh3!CSceneLoader::Answer	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CSeaFoam::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CSeaWaves::Gauss	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CSeaWaves::Init	open		
-sh3!CSeaWaves::Update	open		
+sh3!CSeaWaves::Init	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 3 generated cases run to the end (the 65 x 65 spectrum; the FFT tables named from SeaFFT.cpp)
+sh3!CSeaWaves::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 3 cases run to the end (dt 0..1, m_time 3, period 20, time scale 1; the FFT pointers, the 65 x 65 mesh, the normal map)
 sh3!CSensorsCtl::Action	differential	diff/x_sensors.py	
 sh3!CSensorsCtl::Detect	differential	diff/x_sensors.py	
-sh3!CSensorsCtl::UpdateOmniscient	open		
+sh3!CSensorsCtl::UpdateOmniscient	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); seed 2 (seed 1's case 2 generates a pointer into the code section, whose bytes differ between the images)
 sh3!CSensorsCtl::UpdateSensorStates	differential	diff/x_sensors.py	
-sh3!CSonarStation::FindSensors	open		
+sh3!CSonarStation::FindSensors	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); the original's out-of-line SetActive (0x4bbd90, CGunTargeting::SetActive by ICF) run for real, ours has it inline
 sh3!CSonarStation::SetActive	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CSpeedTask::Execute	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CSubTargeting::IsAreaVisible	open		
-sh3!CSubTargeting::Update	open		
+sh3!CSubTargeting::IsAreaVisible	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); seed 2 (seed 1's case 1 calls a generated vtable slot 8 and runs the zero page)
+sh3!CSubTargeting::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe with the player view's floating-object list two entries long (MIS-64's FindByID path reached); our UpdateTDC (inline in 1.4b) run for real; the original's ICF names of CSonarStation / CRadarStation::Update aliased
 sh3!CSunHalo::Render	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CSunHalo::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTDC::ApplyObservation	differential	diff/x_crewai.py	
@@ -1067,13 +1067,13 @@ sh3!CTDC::SetBearing	differential	diff/x_crewai.py
 sh3!CTDC::SetObsBearing	differential	diff/x_crewai.py	
 sh3!CTDC::Solve	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrain::IsFlat	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CTerrain::Update	open		
+sh3!CTerrain::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe with 49 sectors on the 8640 x 4320 grid, dt 0..7200 s (the forest purge reached); the rest generated
 sh3!CTerrainMap::ReadRaw	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrainPal::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrainSector::AddForestObjects	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CTerrainSector::CTerrainSector	open		
+sh3!CTerrainSector::CTerrainSector	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 3 generated cases run to the end (the 26 x 26 vertex grid and face tables: up to 1.5 M instructions)
 sh3!CTerrainSector::PlaceLocations	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CTerrainSector::Render	open		
+sh3!CTerrainSector::Render	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); Kernel's inline Transform3D(bool) / sMaterial::SetGlobalPixelShader of ours compared with the original DLL's bodies
 sh3!CTerrainSector::UpdateHeights	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrainSector::UpdateNormals	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrainTiles::AddPolarIce	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
@@ -1093,16 +1093,16 @@ sh3!CUnitPicker::DrawName	differential	invariants/run_fn_sh3b.py	equals the emul
 sh3!CUnitPicker::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CWaterObject::Action	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CWaterObject::ComputeHorizon	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CWaterObject::CWaterObject	open		
+sh3!CWaterObject::CWaterObject	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 3 generated cases run to the end (up to 1.5 M instructions)
 sh3!CWaterObject::GetHeight	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CWaterObject::Render	open		
+sh3!CWaterObject::Render	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); Kernel's inline Transform3D(bool) / sMaterial::SetGlobalPixelShader of ours compared with the original DLL's bodies
 sh3!CWaterObject::RenderHorizon	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CWaterObject::RenderReflection	open		
+sh3!CWaterObject::RenderReflection	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); Kernel's inline Transform3D(bool) / sMaterial::SetGlobalPixelShader of ours compared with the original DLL's bodies
 sh3!CWaterObject::RenderTile	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CWaterObject::SetupShaders	open		
+sh3!CWaterObject::SetupShaders	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); Kernel's inline Transform3D(bool) / sMaterial::SetGlobalPixelShader of ours compared with the original DLL's bodies
 sh3!DialExp	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!DialLog	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!DoFrame	open		
+sh3!DoFrame	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe with an empty message queue; our StabInputFrameStart (A3-G1-10 / 11) run for real (stab off: no change), the [Debug] StateDump frame counter not compared
 sh3!DrawArcLine	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!DrawArrow	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!DrawBitmapCentered	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
@@ -1230,7 +1230,7 @@ sh3!SeaFFTInv_SSE	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4
 sh3!SelectAttack	differential	invariants/run_fn_sh3b.py	inline in 1.4b: CTargetTask::SelectAttackTarget (0x4c4490) equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace), our SelectAttack run for real with a contact list; reached in every case (our early load of g_pSubWeapon not compared: codegen)
 sh3!SelectInSights	differential	invariants/run_fn_sh3b.py	inline in 1.4b: CGunCrewTask::SelectTargetInSights (0x4c2ab0) equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace), our SelectInSights run for real; the unit's target set to the player so it is reached in every case
 sh3!Selection_GetWorldPos	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!SetCampaignDate	open		
+sh3!SetCampaignDate	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe with 3 crew slots per compartment, mode 0 / 1; our SH3A-20 (always on since C9b) read of the boat record's NbYears not compared
 sh3!SH3Commands::Action	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!SoundCmd::ExecuteCmd	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!SplitDegrees	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
@@ -1261,7 +1261,7 @@ sh3!VoiceCmd::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 
 sh3!VolumeToAngle	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!WrapAngle	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!WrapMapPosition	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!{anon}::DumpUnit::operator()	open		
+sh3!{anon}::DumpUnit::operator()	test	invariants/run_fn_sh3b.py OWN_TESTS	our [Debug] StateDump writer: the key prefix (b < 0 / >= 0), a missing unit's single line, a unit's 19 lines with the fields as set (strings quoted and escaped, player = this->player), stopping without a 3d object
 sh3!{anon}::FuelLow	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition (H.sie BdU answer, CPHsieRadio.cpp): no dials / no boat: not low; below 1/3 of the tank (double 0.333333f) or NaN: low; empty capacity (inf): not low
 sh3!{anon}::HullLow	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition (H.sie BdU answer): no sim / player / hull controller: not low; max / current hit points below 0.5: low
 SH3Collisions!CBoxZone::Distance2	open		
