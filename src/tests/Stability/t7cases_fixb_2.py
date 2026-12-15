@@ -3045,3 +3045,49 @@ def _bgv_trigger(pair, f):
 
 acase2('CPageBarracks::BalanceGive', 'sh3exe', 0x00428b00, BGV_SYM, 'void', 'A3-G1-20', _bgv_normal, _bgv_trigger,
        'trigger: an emptied source category ends its scan')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::RecoverCrew (SH3A-40)
+RCV_SYM = '?RecoverCrew@CPageBarracks@@QAEXMH@Z'
+
+
+def _rcv(n, hp):
+    """RecoverCrew(n, category 3): g_CrewRanges[3] = crew 20 .. 21 (set at run time), both members (id set, already
+    wounded: kind 1) with m_hitPoints (+0xa0) hp, everyone else empty; not the damage-control category;
+    TickRecovery runs for real (1 hit point each); the page obj(0)."""
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    for i in (20, 21):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(i)
+        crew[i * 0xe4 + 0x58:i * 0xe4 + 0x5c] = P(1)
+        crew[i * 0xe4 + 0xa0:i * 0xe4 + 0xa4] = P(f32_(hp))
+    from t7cases_fixb import _game
+    ov, data = _game({0: bytes(0x100)})
+    ov[obj(0)] = bytes(0x2000)
+    return (regs(ecx=obj(0)), [f32_(n), 3] + [0] * 10, ov, {},
+            data + [CREW + (bytes(crew),), (BGV_RANGES, '?g_CrewRanges@@3PAUCCrewRange@@A',
+                                            b''.join(P(20) + P(22) if k == 3 else P(0) * 2 for k in range(12))),
+                    (0x00541c6c, '?g_dcCategory@@3HA', P(M))])
+
+
+def _rcv_normal(pair):
+    name_callees(pair, 0x00427bc0, RCV_SYM, skip=(None,))
+    name_func(pair, BGV_RANGES, '?g_CrewRanges@@3PAUCCrewRange@@A')
+    name_func(pair, CREW[0], CREW[1])
+    return [_rcv(2.0, 3.0), _rcv(1.5, 3.0), _rcv(4.0, 3.0)]
+
+
+def _rcv_trigger(pair, f):
+    out = []
+    for n, what in ((5.0, 'the pass loop (n 5 >= the 2 members)'), (3.0, 'the random draws (n 1 left)')):
+        ro, r = run2(pair, f, _rcv(n, 0.5))
+        out.append(('two members at 0.5 hit points, %s: after one hit each both are in (-1, 0), the loop ends '
+                    '(1.4b: %s)' % (what, ro['outcome']),
+                    returned(r) and 'timeout' in ro['outcome']))
+    return out
+
+
+acase2('CPageBarracks::RecoverCrew', 'sh3exe', 0x00427bc0, RCV_SYM, 'void', 'SH3A-40', _rcv_normal, _rcv_trigger,
+       'trigger: members left with fractional hit points end the loops',
+       follow=[(0x00427af0, '?TickRecovery@CPageBarracks@@QAEXH@Z')])
