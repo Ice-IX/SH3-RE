@@ -557,7 +557,8 @@ def _map_orig(pair, pairs):
     t = pair.t
     extra = t.__dict__.setdefault('_fixa_extra', {})
     for ova, sym in pairs:
-        extra[ova] = pair.new.by_name[sym]
+        for k in range(4):      # (memory writes are translated byte by byte)
+            extra[ova + k] = pair.new.by_name[sym] + k
     if not t.__dict__.get('_fixa_wrapped'):
         base = t.orig_to_new
         t.orig_to_new = lambda va: extra[va] if va in extra else base(va)
@@ -1198,4 +1199,206 @@ CASES += [
                         _keepalive(40000, 39000, 39000, 20)],
      'trigger': _keepalive_trigger,
      'fix_spec': 'trigger: a failed keep-alive Send reports the disconnect once'},
+]
+
+
+# =========================================================================== GameService: GameLobbyLan::OnSession (MP-205)
+LANTIMER_VT = obj(4)
+
+
+def _lansession(count):
+    """GameLobbyLan::OnSession(buf, size, time): m_bNotify +0x96, m_List +0x98 (m_nCount +0x9C: count), m_Timer
+    +0x95B8 (vtable LANTIMER_VT: slot 1 Elapsed), m_From +0x968C (GetString answers obj(3)), m_Session +0xA2D8
+    (Pack answers 0x1000: a whole session); the list's Find answers NULL: a new session."""
+    this = obj(0)
+    m = bytearray(0xa600)
+    m[0x96] = 1
+    m[0x9c:0xa0] = P(count)
+    m[0x95b8:0x95bc] = P(LANTIMER_VT)
+    ov = {this: bytes(m), obj(1): bytes(0x800), obj(3): b'192.168.1.20\0'}
+    ov.update(fake_vtable(LANTIMER_VT))
+    rets = {'?Pack@CGSSession@@QAEHPADH_N@Z': 0x1000, '?Find@CGSSessionList@@QAEPAVCGSSession@@PBD0@Z': 0,
+            '?GetString@CGSAddress@@QAEPBDXZ': obj(3), slot(LANTIMER_VT, 1): 500, '?Add@CGSSessionList@@QAE_NPAVCGSSession@@@Z': 1}
+    return regs(ecx=this), args(obj(1), 0x7e0, 400), ov, rets
+
+
+def _lansession_trigger(pair, f):
+    rg, a, ov, rets = _lansession(0x40)
+    return with_rets(rets, lambda: a_trigger([
+        ('a new LAN session while the list holds its 64: not announced (NotifyNew) and not added, 0 (1.4b announces '
+         'it on every reply although Add refuses it)', rg, a, ov,
+         lambda rn, ro: returned(rn) and not _called(rn, 'NotifyNew') and not _called(rn, 'Add@CGSSessionList') and
+         len(_called(ro, 'NotifyNew')) == 1)])(pair, f))
+
+
+CASES += [
+    {'name': 'GameLobbyLan::OnSession', 'image': 'multiplayer', 'ova': 0x10038ab0, 'sym': '?OnSession@GameLobbyLan@@QAEFPADHI@Z',
+     'ret': 'short', 'switches': [], 'fixes': ['MP-205'], 'entry': 'MP-205', 'own_reads': [(obj(0) + 0x9c, obj(0) + 0xa0)],
+     'off': lambda: [_lansession(0), _lansession(0x3f)], 'trigger': _lansession_trigger,
+     'fix_spec': 'trigger: a session the full list cannot hold is not announced'},
+]
+
+
+# =========================================================================== sh3.exe Sensors: CSensorsCtl::UpdateSensors (MP-23)
+SUB, SUBVT = obj(1), obj(2)
+
+
+def _unit(i, typ=7, record=True, target=True):
+    """One list entry obj(3 + i) -> holder obj(6 + i) (m_Link.m_pTarget +0x84, m_pRecord +0xA4) -> CUnit obj(9 + i)
+    (m_eType +0x4C, m_pszCountry +0x50, m_pszClass +0x54, m_pszName +0x58: strings at obj(12))."""
+    e, h, u = obj(3 + i), obj(6 + i), obj(9 + i)
+    hb = bytearray(0x100)
+    hb[0x84:0x88] = P(obj(13) if target else 0)
+    hb[0xa4:0xa8] = P(u if record else 0)
+    ub = bytearray(0x100)
+    ub[0x4c:0x5c] = P(typ) + P(obj(12)) + P(obj(12) + 8) + P(obj(12) + 16)
+    return e, {e: P(0) + P(0) + P(0) + P(h), h: bytes(hb), u: bytes(ub)}
+
+
+def _updsensors(units):
+    """CSensorsCtl::UpdateSensors(dt): m_pSub +0x254 (vtable SUBVT: slot 20 answers the first list entry), m_pUnit
+    +0x258 (another unit); entries linked by +4; UpdateSensorStates, FindContact, Detect stubs."""
+    this = obj(0)
+    ov = {this: bytes(0x254) + P(SUB) + P(obj(14)) + bytes(0x100), SUB: P(SUBVT),
+          obj(12): b'Type7C\0\0Name\0\0\0\0Germany\0', obj(13): bytes(0x40)}
+    ov.update(fake_vtable(SUBVT))
+    es = []
+    for i, kw in enumerate(units):
+        e, o = _unit(i, **kw)
+        ov.update(o)
+        es.append(e)
+    for a, b in zip(es, es[1:]):
+        ov[a] = ov[a][:4] + P(b) + ov[a][8:]
+    return regs(ecx=this), args(struct.unpack('<I', struct.pack('<f', 0.5))[0]), ov, {slot(SUBVT, 20): es[0] if es else 0}
+
+
+def _findcontact_name(pair):
+    """0x004b2a40 is CContactsManager::FindContact (the original's name takes an SContactUnit *, ours a CTypeID *;
+    the caller passes the CUnit), 0x00518700 CSensorsCtl::Detect (parameter types named differently): ours too."""
+    for va, ours in ((0x004b2a40, '?FindContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@@Z'),
+                     (0x00518700, '?Detect@CSensorsCtl@@QAEXPAVCSimUnit@@PAUsUnitContact@@PAVCUnit@@PAVcmdr_AIFight@@KM@Z')):
+        pair.orig._ident[va] = frozenset(set(pair.orig.identity(va)) | {ours})
+
+
+def _updsensors_trigger(pair, f):
+    rg, a, ov, rets = _updsensors([dict(record=False), dict(target=False), {}])
+    return with_rets(rets, lambda: a_trigger([
+        ('a unit controller without its CUnit, one without its object data, then a whole one: the first two are '
+         'skipped, the third detected (1.4b reads the NULL unit\'s type)', rg, a, ov,
+         lambda rn, ro: returned(rn) and len(_called(rn, 'Detect@CSensorsCtl')) == 1)])(pair, f))
+
+
+CASES += [
+    {'name': 'CSensorsCtl::UpdateSensors', 'image': 'sh3exe', 'ova': 0x00519730, 'sym': '?UpdateSensors@CSensorsCtl@@QAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['MP-23'], 'entry': 'MP-23',
+     'own_reads': [(obj(6 + i) + 0x84, obj(6 + i) + 0x88) for i in range(3)],     # (the fix's m_pTarget test)
+     'off': lambda pair: _findcontact_name(pair) or [_updsensors([{}, dict(typ=105), {}]), _updsensors([])], 'trigger': _updsensors_trigger,
+     'fix_spec': 'trigger: holders without a unit or object data are skipped'},
+]
+
+
+# CSensorsCtl::Action's first call (MP-24)
+TGT, ROOT, ROOTVT, SHIPC, UNITC = obj(1), obj(2), obj(3), obj(4), obj(5)
+AP_GET = 'imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ'
+FINDCTL = 'imp:utils.dll!?FindCtl@utl@@YAPAUsController@@PAUsObject@@I_N@Z'
+
+
+def _action(is_unit, sub, unit):
+    """CSensorsCtl::Action(dt), not yet initialised (m_bInitialized +0x268 = 0): the target +0x2C (TGT, its parent
+    +0x2C ROOT, whose vtable ROOTVT slot 2 IsKindOf answers is_unit); utl::FindCtl answers the ship controller
+    SHIPC or NULL (sub), whose m_p +0x130 is UNITC or NULL (unit; its object +0xBC); m_pSub +0x254, m_pUnit
+    +0x258, m_pRootUnit +0x270; the sensor slots' Assign / Get and the sweep are stubs."""
+    this = obj(0)
+    ov = {this: bytes(0x2c) + P(TGT) + bytes(0x260), TGT: bytes(0x2c) + P(ROOT) + bytes(0x10),
+          ROOT: P(ROOTVT) + bytes(0x28) + P(0) + bytes(0x10), SHIPC: bytes(0x130) + P(UNITC if unit else 0) + bytes(0x10),
+          UNITC: bytes(0xbc) + P(obj(6)) + bytes(0x10)}
+    ov.update(fake_vtable(ROOTVT))
+    rets = {slot(ROOTVT, 2): int(is_unit), FINDCTL: SHIPC if sub else 0, AP_GET: 0}
+    return regs(ecx=this), args(struct.unpack('<I', struct.pack('<f', 0.5))[0]), ov, rets
+
+
+def _action_trigger(pair, f):
+    out = []
+    for is_unit, sub, what in ((True, False, 'no ship controller under the target (FindCtl NULL)'),
+                               (False, True, 'a target whose root is no unit (m_pRootUnit NULL)')):
+        rg, a, ov, rets = _action(is_unit, sub, True)
+        out += with_rets(rets, lambda: a_trigger([
+            ('%s: Action stays uninitialised (m_bInitialized 0, m_pUnit not set) and returns (1.4b reads m_pSub->m_p '
+             'of NULL, or initialises and then reads the NULL root\'s light every frame)' % what, rg, a, ov,
+             lambda rn, ro: returned(rn) and not written(rn, obj(0) + 0x268, 1) and no_writes(rn, obj(0) + 0x258, obj(0) + 0x25c))])(pair, f))
+    return out
+
+
+CASES += [
+    {'name': 'CSensorsCtl::Action', 'image': 'sh3exe', 'ova': 0x00519a10, 'sym': '?Action@CSensorsCtl@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['MP-24'], 'entry': 'MP-24', 'pops': {ROOTVT + 0x800 + 16 * 2: 4},
+     'off': lambda pair: _map_orig(pair, [(0x00631114, '?g_fSensorDt@@3MA')]) or
+     [_action(True, True, False)], 'trigger': _action_trigger,
+     'partial': 'Action\'s initialisation (normal input: a ship controller without a unit; with a unit the '
+                'original calls sAutoPointer::Get on the sensor slots for m_bNoSensors, which is overwritten at once, '
+                'and ours makes no such call: a codegen difference of that loop, not MP-24\'s); MP-24\'s other part (UpdateSensorStates without crew data keeps the '
+                'efficiencies) is a separate case',
+     'fix_spec': 'trigger: a missing ship controller or unit root leaves the controller uninitialised'},
+]
+
+
+# CSensorsCtl::UpdateSensorStates without crew data (MP-24)
+AP_GET_CODE = bytes.fromhex('8B4128' '8B00' 'C3')     # sAutoPointer::Get: return *ref (ref +0x28)
+
+
+def _autoptr_get(on):
+    """The original calls Kernel's sAutoPointer::Get, ours inlines it (return *ref): while UpdateSensorStates'
+    checks run the import is an unrecorded intrinsic of that body; cleared after the trigger."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[AP_GET] = AP_GET_CODE
+        emucheck.SILENT.add(AP_GET)
+    else:
+        emucheck.INTRINSICS.pop(AP_GET, None)
+        emucheck.SILENT.discard(AP_GET)
+
+
+SENS, NODE, RUNIT, WATERVT, CREW = obj(1), obj(2), obj(3), obj(4), obj(5)
+
+
+def _sstates(stype, crew):
+    """UpdateSensorStates(dt): m_sensors[10] +0x40 (0x2C each, ref +0x28: slot 0's points at SENS, the others at a
+    NULL), m_pRootUnit +0x270 (RUNIT: m_water +0x2A8 with vtable WATERVT, slot 17 GetHeight; m_pCrew +0x83C: CREW
+    or NULL); the sensor SENS: target +0x2C (NODE: world.t +0x90), m_nSensorType +0x48, heights +0x60 / +0x64."""
+    this = obj(0)
+    m = bytearray(0x300)
+    for i in range(10):
+        m[0x40 + 0x2c * i + 0x28:0x40 + 0x2c * i + 0x2c] = P(obj(6) if i == 0 else obj(6) + 4)
+    m[0x270:0x274] = P(RUNIT)
+    sb = bytearray(0x100)
+    sb[0x2c:0x30] = P(NODE)
+    sb[0x48:0x4c] = P(stype)
+    sb[0x60:0x68] = struct.pack('<ff', -100.0, 100.0)
+    rb = bytearray(0x900)
+    rb[0x2a8:0x2ac] = P(WATERVT)
+    rb[0x83c:0x840] = P(CREW if crew else 0)
+    ov = {this: bytes(m), obj(6): P(SENS) + P(0), SENS: bytes(sb), NODE: bytes(0x90) + struct.pack('<fff', 10, 0.5, 20),
+          RUNIT: bytes(rb), CREW: struct.pack('<40f', *([0.7] * 40))}
+    ov.update(fake_vtable(WATERVT))
+    return regs(ecx=this), args(struct.unpack('<I', struct.pack('<f', 0.5))[0]), ov
+
+
+def _sstates_trigger(pair, f):
+    out = a_trigger([('a %s sensor of a unit without crew data (m_pCrew NULL): its efficiency is not written (1.4b reads the '
+                      'NULL crew\'s operator)' % what, *_sstates(t, False),
+                      lambda rn, ro: returned(rn) and no_writes(rn, obj(0) + 0x204, obj(0) + 0x208))
+                     for t, what in ((1, 'radar'), (8, 'hydrophone'), (0x20, 'visual'))])(pair, f)
+    _autoptr_get(False)
+    return out
+
+
+CASES += [
+    {'name': 'CSensorsCtl::UpdateSensorStates', 'image': 'sh3exe', 'ova': 0x005181f0,
+     'sym': '?UpdateSensorStates@CSensorsCtl@@QAEXM@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-24'], 'entry': 'MP-24',
+     'follow': [(None, '?HydrophoneSensorActive@hooks@cp@@YA_NH@Z')],
+     'own_reads': [(0x0051d5e4, 0x0051d5e8)],     # (the original's IAT slot of sAutoPointer::Get: _autoptr_get)
+     'pops': {WATERVT + 0x800 + 16 * 17: 8},
+     'off': lambda: _autoptr_get(True) or [_sstates(1, True), _sstates(8, True), _sstates(0x20, True)],
+     'trigger': _sstates_trigger,
+     'fix_spec': 'trigger: without crew data the sensor efficiencies stay'},
 ]
