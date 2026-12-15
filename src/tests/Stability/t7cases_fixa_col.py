@@ -1591,3 +1591,90 @@ CASES += [
      ])(pair, f),
      'fix_spec': 'trigger: no Action(0) when the start-up would fail'},
 ]
+
+
+# =========================================================================== SH3Collisions: zone types < 0 (COL-08 / A2-SIM-01)
+def _zstate(typ, level=0.5, water=10.0):
+    """A CZoneState obj(0) (m_pZone +0x10 obj(1) with m_nType +0x08 typ, m_fLevel +0x14, m_fWater +0x20);
+    g_pZonesProps obj(12) (m_pTypes +0x30 obj(3) + 0x100: 0x44 bytes per type, m_fCriticFlotation +0x14 = 5 + 10 k,
+    5 for type -1)."""
+    types = obj(3) + 0x100
+    ov = {obj(0) + 0x10: P(obj(1)) + fbytes(level), obj(0) + 0x20: fbytes(water), obj(1) + 8: P(typ),
+          obj(12) + 0x30: P(types)}
+    for k in range(-1, 3):
+        ov[types + 0x44 * k + 0x14] = fbytes(5.0 + 10 * max(k, 0))
+    data = [(0x10020680, '?g_pZonesProps@@3PAVCZonesProps@@A', P(obj(12)))]
+    return regs(ecx=obj(0)), NOARGS, ov, {}, data
+
+
+NOTYPE_FOLLOW = [(None, '?StabNoZoneType@@YAPAXXZ'), (None, '??0CZoneType@@QAE@XZ')]
+
+CASES += [
+    {'name': 'CZoneState::GetType', 'image': 'sh3collisions', 'ova': 0x100073d0,
+     'sym': '?GetType@CZoneState@@UAEPAVCZoneType@@XZ', 'ret': 'ptr', 'switches': [], 'fixes': ['COL-08'],
+     'entry': 'COL-08', 'follow': NOTYPE_FOLLOW, 'off': lambda: [_zstate(0), _zstate(2)],
+     'trigger': trig([_it('zone type -1: the "no type" record (ours\' static), not the bytes in front of the type array '
+                          '(1.4b: m_pTypes - 0x44)', _zstate(-1),
+                          lambda rn, ro: returned(rn) and 0x10000000 <= rn['regs']['eax'] < 0x10040000 and
+                          ro['regs']['eax'] == obj(3) + 0x100 - 0x44)]),
+     'fix_spec': 'trigger: type -1 gives the no-type record'},
+    {'name': 'CZoneState::GetFlood', 'image': 'sh3collisions', 'ova': 0x100073f0,
+     'sym': '?GetFlood@CZoneState@@UAEMXZ', 'ret': 'float', 'switches': [], 'fixes': ['COL-08'],
+     'entry': 'COL-08', 'follow': NOTYPE_FOLLOW,
+     'off': lambda: [_zstate(0), _zstate(1), _zstate(1, 1.0), _zstate(0, water=2.0)],
+     'trigger': trig([_it('zone type -1, water 10: compared with the no-type Critic Flotation 25: 0 (1.4b reads the '
+                          'bytes in front of the type array, here 5: 10)', _zstate(-1),
+                          lambda rn, ro: returned(rn) and st0(rn) == 0.0 and st0(ro) == 10.0)]),
+     'fix_spec': 'trigger: type -1 uses the no-type record'},
+]
+
+
+def _oncol(ea, eb, zp=True):
+    """SH3CollisionEffects::OnCollision(pair obj(1)): m_pA / m_pB obj(4) / obj(5), m_fEnergyA +0x40, m_fEnergyB +0x44;
+    g_pZonesProps obj(12) (m_fCollisionFactor +0x44 10) or NULL.  A negative energy returns at once."""
+    ov = {obj(1): P(obj(4)) + P(obj(5)), obj(1) + 0x40: fbytes(ea, eb), obj(12) + 0x44: fbytes(10.0)}
+    data = [(0x10020680, '?g_pZonesProps@@3PAVCZonesProps@@A', P(obj(12) if zp else 0))]
+    return regs(ecx=obj(0)), args(obj(1)), ov, {}, data
+
+
+CASES += [
+    {'name': 'SH3CollisionEffects::OnCollision', 'image': 'sh3collisions', 'ova': 0x10009c60,
+     'sym': '?OnCollision@SH3CollisionEffects@@UAE_NPAUSColPair@@@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['COL-08'], 'entry': 'COL-08', 'off': lambda: [_oncol(-1.0, -2.0), _oncol(1.0, -3.0)],
+     'trigger': trig([_it('no Zones.cfg (g_pZonesProps NULL): false, no collision factor read (1.4b reads it through '
+                          'NULL)', _oncol(-1.0, -2.0, False),
+                          lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and faults(ro))]),
+     'partial': 'the collision path past the energy test (two colliding ships) is not run',
+     'fix_spec': 'trigger: no g_pZonesProps returns false'},
+]
+
+
+def _zprops(types, d):
+    from t7cases_fixa_gcd import ALLOC_CUR
+    return regs(ecx=obj(0)), args(types, d), {ALLOC_CUR: P(obj(9))}
+
+
+def _zprops_off(pair):
+    _zp_map(pair)
+    from t7cases_fixa_gcd import ENGALLOC, BUMP
+    import emucheck
+    emucheck.INTRINSICS[ENGALLOC] = BUMP
+    return [_zprops(3, 1), _zprops(2, 5), _zprops(1, 0)]
+
+
+def _zprops_trig(pair, f):
+    _zprops_off(pair)
+    try:
+        return trig([_it('Default -2 of 3 types: m_nDefault 0 (1.4b keeps -2, an index in front of the types)',
+                         _zprops(3, -2), lambda rn, ro: returned(rn) and written(rn, obj(0) + 0x34, 2) == b'\0\0' and
+                         written(ro, obj(0) + 0x34, 2) == b'\xfe\xff')])(pair, f)
+    finally:
+        _bump_off()
+
+
+CASES += [
+    {'name': 'CZonesProps::CZonesProps', 'image': 'sh3collisions', 'ova': 0x100114f0, 'sym': '??0CZonesProps@@QAE@HH@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['COL-08'], 'entry': 'COL-08', 'follow': ZP_FOLLOW[1:],
+     'off': _zprops_off, 'trigger': _zprops_trig,
+     'fix_spec': 'trigger: a negative Default is 0'},
+]
