@@ -2516,3 +2516,54 @@ CASES += [
                           lambda rn, ro: returned(rn) and written(rn, obj(0) + 0x6c, 1) == b'\x01' and faults(ro))]),
      'fix_spec': 'trigger: no kind-9 ancestor'},
 ]
+
+
+# =========================================================================== anim: AnimationControl::Play (COL-55)
+def _aplay(kind=6, geom=False):
+    """AnimationControl::Play("A", 0, 1.0): this obj(0) (target +0x2C obj(1), m_pAnims +0x40 obj(5): FindByName ->
+    NULL, so the animation is built); sRuntimeInstance::globallist (its IAT slot patched to obj(30)) -> obj(3), an
+    AnimationObject (vtable obj(13): IsKindOf [2] 1; name +0x1C "A", m_pData +0x28 obj(4), m_nSize +0x2C) with one
+    record {ID, "x"}; its controllers +0x24 obj(6): FindBypID -> the template obj(7) (vtable obj(14), +0x59 = kind);
+    FindNode (followed; strstr -> found) -> the target obj(1) ("<x>"), geometry +0x28 obj(11) or NULL; the
+    template's Clone [5] -> obj(16), Assign [13], Stop [12], IsKindOf [2] 0.  new: the bump allocator."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    rec = b'\x01\0\0\0\x02\0\0\0x\0'
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: P(obj(5)), obj(8): b'A\0', obj(9): b'A\0', obj(30): P(obj(3)),
+          obj(3): P(obj(13)), obj(3) + 4: P(0), obj(3) + 0x1c: P(obj(9)), obj(3) + 0x24: P(obj(6)),
+          obj(3) + 0x28: P(obj(4)) + P(6 + len(rec)), obj(4): b'\0\0\0\0A\0' + rec,
+          obj(7): P(obj(14)), obj(7) + 0x59: bytes([kind]), obj(16): P(obj(14)), obj(16) + 0x59: bytes([kind]),
+          obj(1) + 0x1c: P(obj(15)), obj(15): b'<x>\0', obj(1) + 0x28: P(obj(11) if geom else 0),
+          ALLOC_CUR: P(obj(2))}
+    ov.update(fake_vtable(obj(13)))
+    ov.update(fake_vtable(obj(14)))
+    rets = {slot(obj(13), 2): 1, 'imp:kernel.dll!?FindByName@sRefTarget@@QAEPAU1@PAD@Z': 0,
+            'imp:kernel.dll!?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z': obj(7), 'imp:msvcr71.dll!strstr': 1,
+            slot(obj(14), 5): obj(16), slot(obj(14), 2): 0}
+    data = [(0x10003088, '__imp_?globallist@sRuntimeInstance@@2PAU1@A', P(obj(30)))]
+    return regs(ecx=obj(0)), args(obj(8), 0, f32_(1.0)), ov, rets, data
+
+
+APLAY_POPS = {obj(13) + 0x800 + 16 * 2: 4, obj(14) + 0x800 + 16 * 2: 4, obj(14) + 0x800 + 16 * 13: 12}
+LINK = 'imp:kernel.dll!?Link@sAutoList@@QAEXPAPAU1@@Z'
+
+
+def _aplay_off():
+    _bump_on()
+    return [_aplay(6, True), _aplay(5, True), _aplay(4, False), _aplay(7, False), _aplay(9, False)]
+
+
+CASES += [
+    {'name': 'AnimationControl::Play', 'image': 'anim', 'ova': 0x10001760, 'sym': '?Play@AnimationControl@@UAEHPADHM@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['COL-55'], 'entry': 'COL-55', 'pops': APLAY_POPS,
+     'follow': [(0x100013b0, '?FindNode@AnimationControl@@QAEPAUsObject@@PAU2@PAD@Z')],
+     'off': lambda pair: _map_range(pair, 0x10003250, 0x100042a0, 4) or _aplay_off(),     # (Animation's vtable)
+     'trigger': lambda pair, f: _aplay_off() and trig([
+         _it('a texture-coordinate record (type 6) on a node without geometry: skipped, nothing linked (1.4b links '
+             'the template itself into NULL->controllers, address 0x24)', _aplay(6, False),
+             lambda rn, ro: returned(rn) and not called(rn, 'Link') and
+             any(LINK in c['callee'] and c['args'][:1] == [0x24] for c in ro['calls'])),
+         _it('a vertex record (type 5) on a node without geometry: skipped (1.4b links into NULL->controllers)',
+             _aplay(5, False), lambda rn, ro: returned(rn) and not called(rn, 'Link') and
+             any(LINK in c['callee'] and c['args'][:1] == [0x24] for c in ro['calls']))])(pair, f),
+     'fix_spec': 'trigger: type 5 / 6 records on a node without geometry'},
+]
