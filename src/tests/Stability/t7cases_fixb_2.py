@@ -57,6 +57,21 @@ def name_callees(pair, ova, sym, skip=()):
             name_func(pair, o, names[n])
 
 
+def follow_named(pair, sym, *skip):
+    """our sym's direct callees (but skip) run for real on both sides (1.4b's named by name_callees first)."""
+    import emucheck
+    names = {}
+    for n, a in pair.new.by_name.items():
+        names.setdefault(a, n)
+    for a in set(_direct_calls(pair.new, pair.new.by_name[sym])):
+        n = names.get(a)
+        if n in skip or n not in pair.orig.by_name:
+            continue
+        o = pair.orig.by_name[n]
+        emucheck.FOLLOW_RANGES.setdefault(pair.orig.label, []).append((o, pair.orig.extent(o)))
+        emucheck.FOLLOW_RANGES.setdefault(pair.new.label, []).append((a, pair.new.extent(a)))
+
+
 def calls_to(r, s):
     return [c for c in r['calls'] if any(s in x for x in c['callee'])]
 
@@ -1279,3 +1294,56 @@ acase2('OrdersQueue::Execute', 'sh3exe', 0x00516be0, OQ_SYM, 'void', 'UI-45', _o
               calls_to(r, 'PostCommand')[0]['args'][:4] == [0x123, 4, 5, 7] and
               calls_to(o, 'PostCommand')[0]['args'][:4] == [0x123, 4, 0, 0])]),
        'trigger: a refused crew order is posted on with its parameters')
+
+
+# --------------------------------------------------------------------------- sh3.exe: save messages with a short payload (UI-30)
+GGS = 'imp:utils.dll!?GetGameplaySettings@@YAPAUGameplaySettings@@XZ'
+
+
+def _sdiff(nbytes, writing=0):
+    """CSaveDifficultySettingsMsg obj(0) (m_switch[17] +0x24 = 0x55 each); the stream obj(1): buffer +4 = obj(2)
+    (big-endian ints 1, 2, ...), size +8 = nbytes, pos +0xc 0, writing +0x10, error +0x18 0; the current gameplay
+    settings obj(3) (m_bSwitch[] +0: 9 each) for OnSend."""
+    ov = {obj(0) + 0x24: P(0x55) * 17, obj(1) + 4: P(obj(2)) + P(nbytes) + P(0) + bytes([writing]) + bytes(11),
+          obj(2): b''.join(struct.pack('>I', i + 1) for i in range(17)), obj(3): P(9) * 17}
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {GGS: obj(3), '?GetGameplaySettings@@YAPAUSGameplaySettings@@XZ': obj(3)}
+
+
+def _sdiff_trigger(pair, f):
+    ro, r = run2(pair, f, _sdiff(8))
+    return [('a payload of 2 of the 17 switches (the stream errs): the message holds the current switches (9), so '
+             'OnReceive keeps them (1.4b: 1, 2 and 15 stale values)',
+             returned(r) and all(wint(r, obj(0) + 0x24 + 4 * i) == 9 for i in range(17)) and
+             wint(ro, obj(0) + 0x24) == 1)]
+
+
+acase2('CSaveDifficultySettingsMsg::Serialize', 'sh3exe', 0x00495db0,
+       '?Serialize@CSaveDifficultySettingsMsg@@UAEXPAUCMsgStream@MsgNet@@@Z', 'void', 'UI-30',
+       lambda: [_sdiff(68), _sdiff(68, 1), _sdiff(8, 1), _sdiff(100)], _sdiff_trigger,
+       'trigger: a short payload leaves the current switches',
+       follow=[(None, '?OnSend@CSaveDifficultySettingsMsg@@UAE_NPAVIMessenger@MsgNet@@@Z')])
+
+
+AIO_SEND = '?OnSend@CSaveAIOfficersSettingsMsg@@UAE_NPAVIMessenger@MsgNet@@@Z'
+AIO_SER = '?Serialize@CSaveAIOfficersSettingsMsg@@UAEXPAUCMsgStream@MsgNet@@@Z'
+
+
+def _saio(nbytes, writing=0):
+    """CSaveAIOfficersSettingsMsg obj(0) (its fields +0x24..: 0x55 each); the stream obj(1) as in _sdiff."""
+    ov = {obj(0) + 0x24: P(0x55) * 24, obj(1) + 4: P(obj(2)) + P(nbytes) + P(0) + bytes([writing]) + bytes(11),
+          obj(2): b''.join(struct.pack('>I', i + 1) for i in range(24))}
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov
+
+
+def _saio_trigger(pair, f):
+    ro, r = run2(pair, f, _saio(12))
+    return [('a payload of 3 of its values (the stream errs): the message takes the current officer settings '
+             '(OnSend, 1.4b\'s own function) before OnReceive copies them back (1.4b: the stale rest)',
+             returned(r) and len(calls_to(r, 'OnSend@CSaveAIOfficersSettingsMsg')) == 1 and
+             not calls_to(ro, 'OnSend'))]
+
+
+acase2('CSaveAIOfficersSettingsMsg::Serialize', 'sh3exe', 0x00495e70, AIO_SER, 'void', 'UI-30',
+       lambda pair: (name_callees(pair, 0x00495e70, AIO_SER, skip=(AIO_SEND,)), follow_named(pair, AIO_SER, AIO_SEND),
+                     [_saio(96), _saio(96, 1), _saio(12, 1), _saio(200)])[2], _saio_trigger,
+       'trigger: a short payload takes the current officer settings')
