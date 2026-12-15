@@ -8,6 +8,16 @@ from t7cases_fixb import (acase, trig, run2, no_obj_writes, name_func, name_stat
 MOD = 't7cases_fixb_1'
 
 
+def then(trigger, cleanup):
+    """trigger, then cleanup() (the intrinsics a case set for itself), also when it raises."""
+    def run(pair, f):
+        try:
+            return trigger(pair, f)
+        finally:
+            cleanup()
+    return run
+
+
 def calls_to(r, s):
     return [c for c in r['calls'] if any(s in x for x in c['callee'])]
 
@@ -542,3 +552,108 @@ acase('EvLaunchBomb::Action', 'eventcamera', 0x100031e0, '?Action@EvLaunchBomb@@
              not _msgs(r))]),
       'trigger: m_pEventCamera is refreshed from m_CamRef, 0 once the camera is deleted', module=MOD,
       pops=EVL_POPS, own_reads=EVL_OWN + [(obj(0) + 0x4c, obj(0) + 0x58), (obj(0) + 0x78, obj(0) + 0x84)])
+
+
+# --------------------------------------------------------------------------- SH3A-15: no Multiplayer.Master (the act not loaded)
+GRC = 'imp:Kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
+GMM = '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ'
+MP_CLS, MP_INST, MP_SESS, MP_STATE, MP_PLAYER = obj(0x20), obj(0x22), obj(0x24), obj(0x26), obj(0x28)
+
+
+def mp(master=True, mode=0, rets=None):
+    """(overlays, rets) of GetMultiplayerMaster's chain: GetRuntimeClass("Multiplayer.Master") answers MP_CLS (or
+    0: the act not loaded), its CreateInstance (slot 5) MP_INST, whose Message (slot 3) answers the session MP_SESS
+    (vtable obj(0x25): GetState slot 15 -> MP_STATE, GetMode slot 31 -> mode, SetHost slot 32); the state's vtable
+    obj(0x27): FindPlayer slot 13 / GetLocalPlayer slot 14 -> MP_PLAYER (m_id +0x2c = 3), Command slot 4."""
+    ov = {MP_CLS: P(obj(0x21)), MP_INST: P(obj(0x23)), MP_SESS: P(obj(0x25)), MP_STATE: P(obj(0x27)),
+          MP_PLAYER + 0x2c: b'\x03'}
+    for v in (0x21, 0x23, 0x25, 0x27):
+        ov.update(fake_vtable(obj(v), 34))
+    r = {GRC: MP_CLS if master else 0, slot(obj(0x21), 5): MP_INST, slot(obj(0x23), 3): MP_SESS,
+         slot(obj(0x25), 15): MP_STATE, slot(obj(0x25), 31): mode, slot(obj(0x27), 13): MP_PLAYER,
+         slot(obj(0x27), 14): MP_PLAYER}
+    r.update(rets or {})
+    return ov, r
+
+
+MP_POPS = {obj(0x21) + 0x800 + 16 * 5: 12, obj(0x23) + 0x800 + 16 * 3: 12, obj(0x25) + 0x800 + 16 * 32: 4,
+           obj(0x27) + 0x800 + 16 * 13: 8, obj(0x27) + 0x800 + 16 * 4: 8}
+
+
+def _quiet_gmm(on, val=MP_SESS):
+    """Our fix's extra GetMultiplayerMaster() (the NULL test before the use: Enabled=1 only) as an intrinsic answering
+    val, kept out of the trace."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[GMM] = b'\xb8' + P(val) + b'\xc3'
+        emucheck.SILENT.add(GMM)
+    else:
+        emucheck.INTRINSICS.pop(GMM, None)
+        emucheck.SILENT.discard(GMM)
+
+
+SIDNET_ASSIGN = 'imp:MessageNet.dll!??4SIDNet@MsgNet@@QAEAAU01@ABU01@@Z'
+# 1.4b's out-of-line SIDNet::operator= (ours inline): mov eax,[esp+4]; mov dx,[eax]; mov [ecx],dx; mov dl,[eax+2];
+# mov [ecx+2],dl; mov eax,ecx; ret 4
+SIDNET_CODE = bytes.fromhex('8b442404668b10668911 8a5002 885102 8bc1 c20400'.replace(' ', ''))
+
+
+MSGR = 'imp:MessageNet.dll!?GetDefaultMessenger@MsgNet@@YAPAVIMessenger@1@XZ'
+
+
+def _chat(send, master=True):
+    """CNetChat::AddText(text obj(1) "hi", send, 2.5): this (the IMessage base) obj(0) + 0x68."""
+    ov, r = mp(master)
+    ov.update({obj(1): b'hi\0', obj(0) + 0x68 - 4: b'\x01\x02\x03\0', obj(0x2a): P(obj(0x2b))})
+    ov.update(fake_vtable(obj(0x2b), 4))
+    r[MSGR] = obj(0x2a)
+    return regs(ecx=obj(0) + 0x68), [obj(1), send, f32_(2.5)] + [0] * 9, ov, r
+
+
+def _chat_n():
+    import emucheck
+    emucheck.INTRINSICS[SIDNET_ASSIGN] = SIDNET_CODE
+    emucheck.SILENT.add(SIDNET_ASSIGN)
+    _quiet_gmm(True)
+    return [_chat(1)]
+
+
+def _chat_t():
+    _quiet_gmm(True, 0)
+    return _chat(1, False)
+
+
+def _chat_clean():
+    import emucheck
+    _quiet_gmm(False)
+    emucheck.INTRINSICS.pop(SIDNET_ASSIGN, None)
+    emucheck.SILENT.discard(SIDNET_ASSIGN)
+
+
+acase('CNetChat::AddText', 'sh3exe', 0x004af830, '?AddText@CNetChat@@UAEHPBD_NM@Z', 'int', 'SH3A-15', _chat_n,
+      then(trig([('send without Multiplayer.Master (the act not loaded): -1, nothing posted (1.4b: a call through '
+                  'NULL)', _chat_t,
+                  lambda r, o: returned(r) and r['regs']['eax'] == M and not calls_to(r, 'GetDefaultMessenger'))]),
+           _chat_clean),
+      'trigger: no Multiplayer.Master: the chat line is not sent', module=MOD,
+      pops={**MP_POPS, obj(0x2b) + 0x800 + 16: 12}, own_reads=[(0x0051d7cc, 0x0051d7d0)])     # (1.4b's IAT slot of SIDNet::operator=)
+
+
+def _chatrx(master=True, player=True):
+    """CNetChat::OnReceive: this (the IMessage base) obj(0) + 0x68; FindPlayer answers MP_PLAYER or 0."""
+    ov, r = mp(master, 0, {slot(obj(0x27), 13): MP_PLAYER if player else 0})
+    ov[obj(0) + 0x68 + 0x2c] = b'hi\0'
+    return regs(ecx=obj(0) + 0x68), [obj(1)] + [0] * 11, ov, r
+
+
+def _chatrx_n():
+    _quiet_gmm(True)
+    return [_chatrx(), _chatrx(True, False)]
+
+
+acase('CNetChat::OnReceive', 'sh3exe', 0x004afc00, '?OnReceive@CNetChat@@UAE_NPAVIMessenger@MsgNet@@@Z', 'bool',
+      'SH3A-15', _chatrx_n,
+      then(trig([('a chat message without Multiplayer.Master: shown without a player name (1.4b: GetState through '
+                  'NULL)', _chatrx(False), lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1 and
+                  len(calls_to(r, 'AddLine')) == 1 and not calls_to(r, slot(obj(0x25), 15)))]), lambda: _quiet_gmm(False)),
+      'trigger: no Multiplayer.Master: as without a state', module=MOD, pops=MP_POPS)
