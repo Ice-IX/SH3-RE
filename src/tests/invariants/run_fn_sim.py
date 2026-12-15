@@ -14,6 +14,17 @@ the memory read, the call trace with its arguments, the x87 depth and the callee
 A function passes when no input differs and at least one input returned on both sides.  This is the property
 "equals the original" of the checklist: the float arithmetic of 1.4b, call for call, on N inputs.
 
+What the two builds do differently without any effect is reconciled before comparing (each with its reason at
+its code): names (add_aliases: retyped parameters, renamed virtuals by vtable slot, statics the original leaves
+anonymous, pair_operands: the function's own statics and callees paired by operand); LTCG conventions (a case's
+new_regs / new_args / new_args_prepend, ltcg_this, the esp after a global function's return); code one side
+inlines and the other calls (own_helpers / orig_helpers / FOLLOW_BOTH run such callees for real, INLINED_IMPORTS
+for Kernel accessors); IAT reads of function imports (the call trace compares the call); the callee-pop count of
+indirect calls through generated memory (SitePops, from the call site); page 0 as hlt (a return into garbage
+ends both sides alike).  Caller cases (`caller:NAME`) test an inline helper of the list inside a caller; with
+`reach` they must show the helper run (the cases again with it stubbed: the call appears) in at least one input.
+A case's own_members are members only our class has (zeroed as constructed, their reads not compared).
+
 --vs2022: the emulator compares the x87 code of the VC7.1 build with the original's; VS2022's images (SSE2, other
 inlining) are not comparable call by call, so this mode only says so and passes (as Stability/run_t7.py; VS2022
 against VC7.1 is src/tests/diff's run_diff).  run_all runs this runner as a "both" row (once).
@@ -329,7 +340,7 @@ def narrow_args(name):
         return None
 
 
-def install_narrow_compare(ltcg_static=False, in_regs=(), ltcg_this=()):
+def install_narrow_compare(ltcg_static=False, in_regs=(), ltcg_this=(), own_members=()):
     """emucheck.compare with the narrow arguments of the recorded calls masked on both sides (a VC7.1 codegen
     difference without effect: e.g. RayHit's `(flags & 4) != 0` pushed as setne al + push eax by ours, as push 0 /
     push 1 by the original)."""
@@ -370,6 +381,11 @@ def install_narrow_compare(ltcg_static=False, in_regs=(), ltcg_this=()):
             return n.startswith(('??_7', '??_R')) or '@@3' in n
         ra = dict(ra, reads={k: v for k, v in ra.get('reads', {}).items() if keep(t.orig, k, False)})
         rb = dict(rb, reads={k: v for k, v in rb.get('reads', {}).items() if keep(t.new, k, True)})
+        if own_members:     # (members only our class has, at ecx + offset: read by our side only)
+            ecx = (rb.get('inputs') or ({}, []))[0].get('ecx')
+            if ecx is not None:
+                rb = dict(rb, reads={k: v for k, v in rb['reads'].items()
+                                     if not any(ecx + o <= k[0] < ecx + o + n for o, n in own_members)})
         diffs, n = base(t, mask(ra), mask(rb), ret_kind, ftol)
         if ltcg_static:     # (a global function of the image: LTCG picks its callee-pop count, ret 4 / ret)
             diffs = [d for d in diffs if not d.startswith('esp after return')]
@@ -546,8 +562,22 @@ LTCG_THIS = {'?LeaveGroup@cmdr_AIUnit@@QAEXXZ'}
 # others (SimRandom in cmdr_AIShip::Update: Random32 called directly), our VC7.1 build calls its folded copy
 # everywhere (SimRandom = SimRandomI = KGunNetRandom, SimMulM3 = KGunNetMul, TransformPoint =
 # TransformPointInline); executed, both sides show the same inner calls (Random32) whatever was inlined.
+# Also the callees whose LTCG conventions differ between the builds (this / arguments in other registers or on
+# the stack: their cases' new_regs / new_args): called, their arguments would not compare; run, their effects do.
 FOLLOW_BOTH = {
-    'sh3sim': [(0x1000e8a0, '?SimRandom@@YAMMM@Z'), (0x10006520, '?SimMulM3@@YAXPAMAAUSSimMat3@@0@Z')],
+    'sh3sim': [(0x1000e8a0, '?SimRandom@@YAMMM@Z'), (0x10006520, '?SimMulM3@@YAXPAMAAUSSimMat3@@0@Z'),
+               (0x1000a690, '?Blow@SSub41C@@QAE_NPAVunit_Submarine@@MMM@Z'),
+               (0x1000a830, '?Vent@unit_Submarine@@QAEMPAUSSub41C@@MM@Z'),
+               (0x10007a00, '?Act@SAirWing@@QAEXPAVunit_Ship@@MM@Z'),
+               (0x10006f40, '?Attach@SAirWing@@QAEXPAVunit_Ship@@HH@Z'),
+               (0x1002e570, '??0CSimAttached@@QAE@PAUsObject@@PAPAV0@0H@Z'),
+               (0x1001c6b0, '?SimAIShipKeep@@YGMPAVcmdr_AIShip@@0PAM11@Z'),
+               (0x1001aa60, '?SimAIShipNearest@@YAPAVcmdr_AIShip@@PAUSSimAutoList@@PAM1M@Z'),
+               (0x1001c930, '?SimAIShipFollow@@YAXPAVcmdr_AIShip@@PAM1@Z'),
+               (0x10021ab0, '?Explode@amun_Torpedo@@QAEXPAM@Z'),
+               (0x1000dd10, '?Shoot@wpn_Cannon@@QAEPAVCSimAmmo@@HHPAMM_N@Z'),
+               (0x10001230, '?ToScene@CSimController@@QAEXPAMPAVCEarthCoords@@@Z'),
+               (0x100012c0, '?ToSceneScaled@CSimController@@QAEXPAMPAVCEarthCoords@@@Z')],
     'sh3collisions': [(0x100016a0, '?TransformPoint@@YAXPAM00@Z')],
 }
 
@@ -634,7 +664,7 @@ def install_inlined_imports():
         emucheck.page_content = page_content
 
 
-def prepare(img_dir, name, ncases):
+def prepare(img_dir, name, ncases, other=None):
     """The pair, the function and the generated cases of one CASES entry (worker; build/ debugging)."""
     import t7emu
     import emucheck
@@ -650,14 +680,16 @@ def prepare(img_dir, name, ncases):
     except Exception:                                       # (no re/progress reports: names only)
         pass
     p.orig._ident.clear()
-    install_narrow_compare(bool(re.match(r'\?\w+@@Y[AG]', c['sym'])),
+    install_narrow_compare(bool(re.match(r'\?\w+@@Y[AG]', c['sym'])) or c.get('ignore_esp', False),
                            [r for r in c.get('new_regs', {}) if r in ('ebx', 'esi', 'edi', 'ebp')],
-                           set(c.get('ltcg_this', ())) | LTCG_THIS)
+                           set(c.get('ltcg_this', ())) | LTCG_THIS, c.get('own_members', ()))
     p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
     if c.get('pair_operands', True):
         pair_operands(p, c['ova'], p.new.by_name[c['sym']])
         p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
-    f = p.func(c['ova'], c['sym'])
+    if other == 'ftol=0':
+        c, other = dict(c, ftol=0.0), None
+    f = p.func(c['ova'], other or c['sym'])
     both = [x for x in FOLLOW_BOTH.get(c['image'], []) if x[0] != c['ova']]
     p.follow(c.get('follow', []) + both + (own_helpers(p, {c['sym']} | {x[1] for x in both}) if c.get('follow_own', True) else []))
     if c.get('follow_orig_only', True):
@@ -668,36 +700,74 @@ def prepare(img_dir, name, ncases):
     else:
         p.opts['pops'] = dict(c.get('pops', {}))
     p.opts['max_insns'] = c.get('max_insns', int(os.environ.get('FN_SIM_MAX_INSNS', MAX_INSNS)))
-    if c.get('new_regs'):       # LTCG register conventions that differ: our register <- the original's
-        base_new, rmap = p.run_new, c['new_regs']
+    if c.get('new_regs') or c.get('new_args_prepend') or c.get('new_args'):
+        # LTCG conventions that differ: our register <- the original's (new_regs), or the original's register
+        # passed to ours as the leading stack argument(s) (new_args_prepend: SAirWing::Attach's this in edi)
+        # or the original's stack arguments in another order / some in registers (new_args: our stack
+        # arguments as the original's argument numbers, then the rest; new_regs 'argN': the original's argument N)
+        base_new, rmap, pre, amap = p.run_new, c.get('new_regs', {}), c.get('new_args_prepend', ()), c.get('new_args')
 
-        def run_new(f_, regs, *a, **k):
+        def run_new(f_, regs, args, *a, **k):
             r2 = dict(regs)
             for dst, src in rmap.items():
-                r2[dst] = regs[src]
-            return base_new(f_, r2, *a, **k)
+                r2[dst] = args[int(src[3:])] if src.startswith('arg') else regs[src]
+            args = list(args)
+            if amap is not None:
+                args = [args[i] for i in amap] + args[max(amap) + 1:]
+            return base_new(f_, r2, [regs[r] for r in pre] + args, *a, **k)
         p.run_new = run_new
     p.new_only = p.new_only + own_data_ranges(p)
+    overlays = c.get('overlays')
+    if (c.get('own_members') or c.get('fields')) and overlays is None:
+        # our class's own members zeroed (their state with the fix off: constructed, never set); fields: fixed
+        # members of the object (ecx) or of an argument ('arg0'), e.g. a loop count a generated pointer would make
+        # endless: [(base, offset, bytes)]
+        def overlays(k, rng, c=c):
+            regs, args = emucheck.make_inputs(c.get('seed', 1), k, c.get('args', ''), c.get('ecx', ''))
+            out = {regs['ecx'] + o: bytes(n) for o, n in c.get('own_members', ())}
+            for base, o, b in c.get('fields', ()):
+                out[(args[int(base[3:])] if base.startswith('arg') else regs[base]) + o] = b
+            return out
     cases = t7emu.random_cases(c.get('cases', ncases), seed=c.get('seed', 1), args_spec=c.get('args', ''),
-                               ecx_spec=c.get('ecx', ''), overlays=c.get('overlays'))
+                               ecx_spec=c.get('ecx', ''), overlays=overlays)
     return c, p, f, cases
 
 
-def worker(img_dir, name, ncases):
+def worker(img_dir, name, ncases, other=None):
     """One function: prints one JSON line {name, equal, different, fault, timeout, examples}."""
     import t7emu
     import emucheck
     import dll_recipes
     if name in fn_sim_cases.OWN:
         return worker_own(img_dir, name)
-    c, p, f, cases = prepare(img_dir, name, ncases)
+    c, p, f, cases = prepare(img_dir, name, ncases, other)
     try:
         res = p.off_check(f, c.get('ret') or emucheck.name_info(c['sym'])[0], cases, [], ftol=c.get('ftol', 0.0),
                           own_zero_reads=c.get('own_zero_reads', False))
+        res['reached'] = reached(p, f, c, cases) if c.get('reach') else None
     finally:
         p.close()
     print('RESULT ' + json.dumps({'name': name, 'equal': res['equal'], 'different': res['different'],
-                                  'fault': res['fault'], 'timeout': res['timeout'], 'examples': res['examples']}))
+                                  'fault': res['fault'], 'timeout': res['timeout'], 'examples': res['examples'],
+                                  'reached': res['reached']}))
+
+
+def reached(p, f, c, cases):
+    """In how many cases our caller calls the inline helper c['reach'] (a caller case: the helper ran, followed,
+    inside it): the cases once more on our side with the helper stubbed instead of followed."""
+    import emucheck
+    sym = c['reach']
+    va = p.new.by_name[sym]
+    rng = emucheck.FOLLOW_RANGES.get(p.new.label, [])
+    emucheck.FOLLOW_RANGES[p.new.label] = [r for r in rng if r[0] != va]
+    try:
+        n = 0
+        for i, (regs, args, ov) in enumerate(cases):
+            r = p.run_new(f, regs, args, ov, case=i)
+            n += any(sym in cl['callee'] for cl in r['calls'])
+        return n
+    finally:
+        emucheck.FOLLOW_RANGES[p.new.label] = rng
 
 
 def worker_own(img_dir, name):
@@ -718,12 +788,12 @@ def worker_own(img_dir, name):
     print('RESULT ' + json.dumps({'name': name, 'checks': [[d, bool(ok)] for d, ok in res]}))
 
 
-def run_one(img_dir, name, ncases, limit=TIME_LIMIT):
+def run_one(img_dir, name, ncases, limit=TIME_LIMIT, other=None):
     t0 = time.time()
     try:
         r = subprocess.run([sys.executable, os.path.abspath(__file__), '--worker', name, '--img', img_dir,
-                            '--cases', str(ncases)], capture_output=True, text=True, errors='replace',
-                           timeout=limit)
+                            '--cases', str(ncases)] + (['--other', other] if other else []),
+                           capture_output=True, text=True, errors='replace', timeout=limit)
     except subprocess.TimeoutExpired:
         return {'name': name, 'error': 'time limit %d s' % limit, 'secs': time.time() - t0}
     for line in r.stdout.splitlines():
@@ -732,6 +802,25 @@ def run_one(img_dir, name, ncases, limit=TIME_LIMIT):
             d['secs'] = time.time() - t0
             return d
     return {'name': name, 'error': (r.stdout + r.stderr)[-800:], 'secs': time.time() - t0}
+
+
+# The teeth: the comparison must FAIL where ours is another function (a sibling with the same signature and
+# convention) or where a tolerance a case grants is taken away (CMoveConstraint::Constrain's 1-ulp to[1]).
+TEETH = [('CSimController::ToScene', '?ToSceneScaled@CSimController@@QAEXPAMPAVCEarthCoords@@@Z'),
+         ('SSub41C::Blow', '?Pump@SSub41C@@QAE_NPAVunit_Submarine@@MM@Z'),
+         ('SimRandom', '?SimMulM3@@YAXPAMAAUSSimMat3@@0@Z'),
+         ('CMoveConstraint::Constrain', 'ftol=0')]
+
+
+def teeth(img_dir, limit):
+    bad = 0
+    for name, other in TEETH:
+        d = run_one(img_dir, name, 12, limit, other)
+        ok = 'error' not in d and d['different'] > 0
+        log('%s teeth: %s against %s: %s' % ('ok  ' if ok else 'FAIL', name, other,
+                                               d.get('error') or '%d of 12 inputs differ' % d['different']))
+        bad += not ok
+    return bad
 
 
 def main(argv=None):
@@ -744,9 +833,10 @@ def main(argv=None):
     ap.add_argument('--time-limit', type=int, default=TIME_LIMIT, help='seconds per function')
     ap.add_argument('--vs2022', action='store_true')
     ap.add_argument('--worker', help=argparse.SUPPRESS)
+    ap.add_argument('--other', help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if a.worker:
-        worker(a.img, a.worker, a.cases)
+        worker(a.img, a.worker, a.cases, a.other)
         return 0
     if a.vs2022:
         log('run_fn_sim --vs2022: the emulator differential compares the VC7.1 build with the original; nothing to '
@@ -772,9 +862,11 @@ def main(argv=None):
                     len(d['checks']), sum(1 for x in d['checks'] if not x[1]))
                 d['examples'] = [x[0] for x in d['checks'] if not x[1]]
             else:
-                ok = d['different'] == 0 and d['equal'] > 0
+                ok = d['different'] == 0 and d['equal'] > 0 and d.get('reached') != 0
                 desc = '%d equal, %d both faulted, %d both timed out, %d different' % (
                     d['equal'], d['fault'], d['timeout'], d['different'])
+                if d.get('reached') is not None:
+                    desc += ', the inline helper run in %d' % d['reached']
             log('%s %-60s %s (%.0f s)' % ('ok  ' if ok else 'FAIL', c['name'], desc, d['secs']))
             if not ok:
                 failed += 1
@@ -784,9 +876,13 @@ def main(argv=None):
                 rows.append('%s\ttest\tinvariants/run_fn_sim.py %s\tours only (no 1.4b counterpart): %d checks of its '
                             'specification on our VC7.1 build' % (c['id'], c['name'], len(d['checks'])))
             elif a.status:
+                reach = ' (the helper ran in %d of them)' % d['reached'] if d.get('reached') else ''
                 rows.append('%s\ttest\tinvariants/run_fn_sim.py %s\t%semulated against the original 1.4b (0x%08x): '
-                            '%d generated inputs equal (VC7.1 build, fixes off)' % (
-                                c['id'], c['name'], c['note'] + ': ' if c.get('note') else '', c['ova'], d['equal']))
+                            '%d generated inputs equal%s (VC7.1 build, fixes off)' % (
+                                c['id'], c['name'], c['note'] + ': ' if c.get('note') else '', c['ova'], d['equal'],
+                                reach))
+    if not a.only:
+        failed += teeth(img_dir, a.time_limit)
     if a.status:
         for r in rows:
             print('STATUS\t' + r)
