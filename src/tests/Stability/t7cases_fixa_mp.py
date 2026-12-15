@@ -1763,3 +1763,70 @@ CASES += [
      'off': lambda: [_pollconn(b'Wolfpack 7'), _pollconn(b'W' * 31)], 'trigger': _pollconn_trigger,
      'fix_spec': 'trigger: a long lobby session name is cut to the record\'s field'},
 ]
+
+
+# =========================================================================== PageModes.cpp: CPageModeB::Start (MP-06, MP-07)
+SIDM, SIDMVT, SMSG, SMSGVT, SRDR, SRDRVT, CONV, CONVVT, CNT, SPATHS = (obj(17), obj(18), obj(19), obj(20), obj(21), obj(22),
+                                                                      obj(23), obj(24), obj(25), obj(26))
+GETIDM = 'imp:messagenet.dll!?GetDefaultIDManager@MsgNet@@YAPAV?$TIDManager@VIBaseObject@MsgNet@@@1@XZ'
+REPLAYOK = '?StabReplayFileOk@@YA_NPAD@Z'
+# IReplayConverter::ConvertFile (slot 2) on the fake converter: counts its calls at CNT and answers [CNT + 4] for
+# the second (the .rsf), 0 otherwise (thiscall, ret 8)
+CONVERT_CODE = (b'\xa1' + struct.pack('<I', CNT) + b'\x40' + b'\xa3' + struct.pack('<I', CNT) + bytes.fromhex('83F802' '7508')
+                + b'\xa1' + struct.pack('<I', CNT + 4) + bytes.fromhex('C20800' '33C0' 'C20800'))
+
+
+def _start_calls(on):
+    """While Start's checks run: the converter intrinsic; sprintf not compared (MP-06 formats the .isf name once
+    more before StabReplayFileOk: a call 1.4b does not make; the stubbed sprintf writes no names anyway), nor MP-06's
+    StabReplayFileOk itself (as the Stab helpers)."""
+    import re
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[slot(CONVVT, 2)] = CONVERT_CODE
+        _start_calls.saved = emucheck.STAB_CALLS
+        emucheck.STAB_CALLS = re.compile(emucheck.STAB_CALLS.pattern + '|msvcr71.dll!sprintf$|StabReplayFileOk')
+    else:
+        emucheck.INTRINSICS.pop(slot(CONVVT, 2), None)
+        emucheck.STAB_CALLS = getattr(_start_calls, 'saved', emucheck.STAB_CALLS)
+
+
+def _startb(rsf, isf_ok=1):
+    """CPageModeB::Start(arg): GetC (page slot 2) 0; the master chain (QueryMaster), its CreateReader (slot 18) SRDR
+    (vtable SRDRVT: Open, slot 5, 0: the .sav does not open, so Start ends there); the page's GetConverter (slot 23) CONV;
+    the default ID manager / messenger fakes; arg SPATHS (m_pPath, m_pFile); the .rsf conversion answers rsf
+    (0 copied, 1 no .rsf, 2 a copy error); StabReplayFileOk (MP-06) answers isf_ok."""
+    ov, rets = _master_chain(True)
+    ov.update({SIDM: P(SIDMVT), SMSG: P(SMSGVT), SRDR: P(SRDRVT), CONV: P(CONVVT), CNT: P(0) + P(rsf),
+               SPATHS: P(SPATHS + 8) + P(SPATHS + 0x20) + b'data/SaveGames\0'.ljust(0x18, b'\0') + b'Patrol01\0'})
+    for vt in (SIDMVT, SMSGVT, SRDRVT, CONVVT):
+        ov.update(fake_vtable(vt, 30))
+    rets.update({slot(PGVT, 2): 0, slot(MSTVT, 18): SRDR, slot(PGVT, 23): CONV, GETIDM: SIDM, GETMSGR: SMSG,
+                 slot(SRDRVT, 5): 0, REPLAYOK: isf_ok})
+    return regs(ecx=obj(0)), args(SPATHS), ov, rets
+
+
+def _startb_trigger(pair, f):
+    out = []
+    rg, a, ov, rets = _startb(1)
+    out += with_rets(rets, lambda: a_trigger([
+        ('MP-07: a save without its .rsf (ConvertFile answers 1): the load goes on (the .psc converted, the .sav '
+         'opened) (1.4b refuses the load there)', rg, a, ov,
+         lambda rn, ro: wint(rn, CNT) == 3 and len(_called(rn, slot(SRDRVT, 5))) == 1 and wint(ro, CNT) == 2)])(pair, f))
+    rg, a, ov, rets = _startb(0, 0)
+    out += with_rets(rets, lambda: a_trigger([
+        ('MP-06: a save whose .isf the replay reader would not open: false before any conversion (1.4b converts '
+         'and plays the save with a dead reader as its clock)', rg, a, ov,
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and not written(rn, CNT, 4) and
+         wint(ro, CNT) == 3)])(pair, f))
+    _start_calls(False)
+    return out
+
+
+CASES += [
+    {'name': 'CPageModeB::Start', 'image': 'multiplayer', 'ova': 0x1000f320, 'sym': '?Start@CPageModeB@@QAE_NH@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['MP-06', 'MP-07'], 'entry': 'MP-06', 'follow': QUERY_FOLLOW,
+     'pops': {**PG_POPS, SRDRVT + 0x800 + 16 * 5: 4},
+     'off': lambda: _start_calls(True) or [_startb(0), _startb(2)], 'trigger': _startb_trigger,
+     'fix_spec': 'trigger: an unopenable .isf refuses the load (MP-06); a missing .rsf does not (MP-07)'},
+]
