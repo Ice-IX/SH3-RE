@@ -1905,3 +1905,37 @@ def _lec_trigger(pair, f):
 acase2('CPageUboat::LoadEquipCfg', 'sh3exe', 0x00459b90, LEC_SYM, 'void', 'A3-G1-45', _lec_normal, _lec_trigger,
        'trigger: at most 5 Pct points per equipment button', pops={obj(9) + 0x800 + 16 * 10: 12,
                                                                     obj(9) + 0x800 + 16 * 8: 12})
+
+
+DS_SYM = '?DrawSlots@CPageUboat@@QAEXPAX@Z'
+
+
+def _ds(rows):
+    """CPageUboat obj(0): m_curTab +0x638 = 4, m_pctA +0x8bc / m_pctB +0x95c (rows[i]: button i's points, -1
+    after), m_equip[8] +0x690 -> obj(1) (m_current +0x100 2, m_state +0x8c 1: selected), m_pctMarkers[8] +0xa80
+    -> obj(2 + i) (vtable obj(12): MoveTo slot 14); g_pGame obj(13) -> +0xd8 obj(14) -> the game info +0x83c
+    obj(15); the camera obj(16)."""
+    a = [[-1.0] * 5 for _ in range(8)]
+    for i, r_ in enumerate(rows):
+        a[i][:len(r_)] = r_
+    ov = {obj(0) + 0x638: P(4), obj(0) + 0x690: P(obj(1)) * 8, obj(0) + 0xa80: b''.join(P(obj(2 + i)) for i in range(8)),
+          obj(0) + 0x8bc: b''.join(P(f32_(x)) for r_ in a for x in r_) * 2, obj(1) + 0x8c: P(1),
+          obj(1) + 0x100: P(2), obj(13) + 0xd8: P(obj(14)), obj(14) + 0x83c: P(obj(15))}
+    for i in range(8):
+        ov[obj(2 + i)] = P(obj(12)) + bytes(0x100)
+    ov.update(fake_vtable(obj(12), 16))
+    return regs(ecx=obj(0)), [obj(16)] + [0] * 11, ov, {}, [G_PGAME + (P(obj(13)),)]
+
+
+def _ds_normal(pair):
+    name_callees(pair, 0x00459cd0, DS_SYM)
+    return [_ds([]), _ds([[10.0, 20.0, 30.0]]), _ds([[10.0, 20.0, 30.0, 40.0], [5.0]])]
+
+
+acase2('CPageUboat::DrawSlots', 'sh3exe', 0x00459cd0, DS_SYM, 'void', 'A3-G1-45', _ds_normal,
+       trig([('a button with 5 points, the next button\'s first point set: the marker at point 4 (1.4b reads the '
+              'next row\'s point and draws no marker)', _ds([[10.0, 20.0, 30.0, 40.0, 50.0], [5.0]]),
+              lambda r, o: returned(r) and written(r, obj(2) + 0x8c, 4) == P(1) and
+              written(o, obj(2) + 0x8c, 4) is None)]),
+       'trigger: the graph marker of a 5-point button', pops={obj(12) + 0x800 + 16 * 14: 20},
+       own_reads=[(obj(0) + 0x8d0, obj(0) + 0x8d4), (obj(0) + 0x8e4, obj(0) + 0x8e8)])     # (the next rows' first point)
