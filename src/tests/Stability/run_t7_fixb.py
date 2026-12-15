@@ -13,6 +13,23 @@ import run_t7  # noqa: E402  (thistree first)
 import t7cases  # noqa: E402
 import t7cases_fixb  # noqa: E402
 
+_run_case = run_t7.run_case
+
+
+def run_case(pair, c):
+    """run_t7.run_case, and the on-only cases of our community-patch options ('ova': None: code of ours with no 1.4b
+    counterpart, e.g. a [Stiebler] option of the CP plugins): only their 'on' checks, run on our build."""
+    if c.get('ova') is not None:
+        return _run_case(pair, c)
+    pair.follow(c.get('follow', []))
+    pair.opts['pops'] = dict(c.get('pops', {}))
+    nva = pair.new.by_name[c['sym']]
+    f = (None, None, nva, pair.new.extent(nva))
+    return [('on (%s): %s' % (c['entry'], desc), bool(good), '') for desc, good in c['on'](pair, f)]
+
+
+run_t7.run_case = run_case
+
 if __name__ == '__main__':
     import glob, importlib
     part = os.environ.get('FIXB_PART')     # (one part only: t7cases_fixb_<FIXB_PART>.py, while the parts are written)
