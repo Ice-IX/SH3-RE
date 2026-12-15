@@ -2169,3 +2169,33 @@ CASES += [
     _msg_case('CNSEnvMgrDateTimeMsg::OnReceive', 0x1000c280, '?OnReceive@CNSEnvMgrDateTimeMsg@@UAE_NPAVIMessenger@MsgNet@@@Z',
               _dtmsg),
 ]
+
+
+# =========================================================================== EnvSim: SEnvMgr::Animate's client branch (COL-27)
+def _anim(rain=True, clouds=True, idx=(1, 1, 1, 1, 1, 1)):
+    """SEnvMgr::Animate(0.1) on a multiplayer client with a received weather message (m_bNetWeather +0x4D8 1,
+    m_bMaster +0x4DB 0, m_bMPMode3 +0x4DC 0, m_bUseControllersWeatherData +0x60 0): this obj(0), m_pRoot +0x394
+    obj(1), m_pClouds +0x388 obj(2) or NULL, m_pRain +0x390 obj(3) or NULL; the received indices (m_net +0x410):
+    CloudsChange +0x74, CloudsCurrent +0x80, CloudsFrom / To +0x90, FogCurrent / Target +0xA0 = idx."""
+    n = obj(0) + 0x410
+    ov = {obj(0) + 0x60: bytes(4), obj(0) + 0x388: P(obj(2) if clouds else 0), obj(0) + 0x390: P(obj(3) if rain else 0),
+          obj(0) + 0x394: P(obj(1)), obj(0) + 0x4d8: bytes([1, 0, 0, 0, 0, 0, 0, 0]),
+          n + 0x74: P(idx[0]), n + 0x80: P(idx[1]), n + 0x90: P(idx[2]) + P(idx[3]), n + 0xa0: P(idx[4]) + P(idx[5])}
+    return regs(ecx=obj(0)), args(f32_(0.1)), ov
+
+
+CASES += [
+    {'name': 'SEnvMgr::Animate', 'image': 'envsim', 'ova': 0x1000d8c0, 'sym': '?Animate@SEnvMgr@@QAEXM@Z', 'ret': 'void',
+     'switches': [], 'fixes': ['COL-27'], 'entry': 'COL-27',
+     'own_reads': [(0x10022524, 0x10022540)],      # (g_cpEnvSim: the community patch gates, ours only, all off)
+     'off': a_normal([_anim(), _anim(idx=(0, 2, 0, 2, 0, 3)), _anim(idx=(2, 0, 2, 0, 3, 0))]),
+     'trigger': trig([
+         ('a client without the Rain / Clouds objects: the received values are not written through NULL (1.4b '
+          'writes through NULL)', *_anim(False, False), lambda rn, ro: returned(rn) and faults(ro)),
+         ('received indices out of range (clouds 7, -1, 5, 9; fog 6, -2): clamped to 0..2 / 0..3 (1.4b stores them, '
+          'indices into the weather and fog tables)', *_anim(idx=(7, -1, 5, 9, 6, -2)),
+          lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x2b8) == 3 and wint(rn, obj(0) + 0x2bc) == 0 and
+          wint(ro, obj(0) + 0x2b8) == 6)]),
+     'partial': 'the master branch (no COL-27 site) is run only as far as the client takes it',
+     'fix_spec': 'trigger: no Rain / Clouds, indices out of range'},
+]
