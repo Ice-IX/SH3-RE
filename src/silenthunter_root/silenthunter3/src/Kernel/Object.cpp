@@ -1091,9 +1091,13 @@ void sCamera::SetParameters(float l, float t, float r, float b, float zfar, floa
     scaleY = sy;
     projX = 1.0f / sx;
     projY = 1.0f / asp;
-    float q = (zfar - znear * 0.0f) / (zfar - znear);
-    projZ = q;
-    projZOffset = (1.0f - q) * zfar;
+    // q and the z offset in double (SSE2 float policy): x87 kept q in extended precision, so (1 - q) * zfar came out
+    // exact; rounded to float first (VS2022, SSE2), q's error times zfar is larger than the margin the 2D quads keep in
+    // front of the near plane (DrawBitmap: z = zNear * 1.0015), and with zfar = 2200 (the periscope's optics restoring
+    // the scene camera) every menu quad was clipped: M from the periscope showed the last frame until M again.
+    double q = ((double)zfar - znear * 0.0) / ((double)zfar - znear);
+    projZ = (float)q;
+    projZOffset = (float)((1.0 - q) * zfar);
     Quat pl[2] = { { 0, 0, -1, znear }, { 0, 0, 1, -zfar } };
     pixelX = 1.0f / (float)(viewportRight - viewportLeft);
     pixelY = 1.0f / (float)(viewportBottom - viewportTop);
