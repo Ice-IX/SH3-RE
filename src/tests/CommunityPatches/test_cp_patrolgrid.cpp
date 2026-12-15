@@ -57,6 +57,12 @@ static void TestPick()
     CHECK(Is(PickGridOf("BE", 2, true), "BE34"));
     for (unsigned r = 0; r < 64; r++)
         CHECK(!Is(PickGridOf("CN26", r, true), "CN26"));
+    // A2-CPK-09: bounded false (Enabled=0) is the v1.3 4-byte memcmp; on full grid orders the same pick
+    for (unsigned r = 0; r < 8; r++) {
+        CHECK(PickGridOf("BE34", r, true, false) == PickGridOf("BE34", r, true, true));
+        CHECK(PickGridOf("CF98", r, true, false) == PickGridOf("CF98", r, true, true));
+        CHECK(PickGridOf("DQ12", r, false, false) == PickGridOf("DQ12", r, false, true));
+    }
 }
 
 static void TestRequest()
