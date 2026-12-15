@@ -43,6 +43,7 @@ OUT = os.path.join(HERE, 'build', 'fn_sh3a')
 VANILLA_EXE = os.path.join(toolpaths.VANILLA, 'sh3.exe.vanilla')
 CASES = fn_sh3a_cases.CASES
 CP_RANGE = (0, 0)      # g_cp (main)
+OWN_RANGES = []        # other statics only ours has and tests (main)
 
 
 def log(msg):
@@ -297,6 +298,22 @@ def unify_names(pair):
                     pair.orig.pe.add_name(ova, nm)
                     pair.orig.by_name.setdefault(nm, ova)
                     n += 1
+    # globals: the 1.4b address our definition's comment gives (data_comments), for an unnamed original address
+    ours = {}
+    for nm in pair.new.by_name:
+        mm = re.match(r'\?([A-Za-z_]\w*)@@3', nm)
+        if mm:
+            ours.setdefault(mm.group(1), []).append(nm)
+    for bare, ovas in fn_sh3a_cases.data_comments().items():
+        if len(ovas) != 1 or len(ours.get(bare, ())) != 1:
+            continue
+        ova = next(iter(ovas))
+        nm = ours[bare][0]
+        if pair.orig.in_image(ova) and not pair.orig.pe.is_code(ova) and not pair.orig.pe.names.get(ova) \
+                and nm not in pair.orig.by_name:
+            pair.orig.pe.add_name(ova, nm)
+            pair.orig.by_name[nm] = ova
+            n += 1
     pair.orig._ident.clear()
     return n
 
@@ -473,6 +490,9 @@ def pair_operands(pair, ova, nva):
                     continue
                 if any(nm in pair.new.by_name for nm in pair.orig.pe.names.get(x, ())):
                     continue
+                cn, cd = pair.orig.pe.containing(x)
+                if cd < 0x40 and any(nm in pair.new.by_name and not nm.startswith('st_') for nm in cn):
+                    continue        # (inside a global both sides name, e.g. an array element: name + offset)
                 names = pair.new.pe.names.get(y)
                 nm = sorted(names)[0] if names else 'st_%08x' % x
                 if not names:
@@ -703,7 +723,7 @@ def run_case(pair, c):
         emucheck.SILENT.add(n)
     try:
         r = pair.off_check(f, c.get('ret', 'auto'), cases, [], ftol=0.0,
-                           own_reads=list(c.get('own_reads', ())) + [CP_RANGE])
+                           own_reads=list(c.get('own_reads', ())) + [CP_RANGE] + OWN_RANGES)
     finally:
         pair.run_orig, pair.run_new = run_o, run_n
         emucheck.compare = compare
@@ -758,7 +778,12 @@ def main(argv=None):
     b[gcp - pair.new.lo:gcp - pair.new.lo + len(cpb)] = cpb
     pair.base_new = pair.new.image_bytes = bytes(b)
     global CP_RANGE
-    CP_RANGE = (gcp, gcp + len(cpb))
+    # (the whole struct: fields after the options, e.g. derived values, are ours only too)
+    CP_RANGE = (gcp, max(gcp + len(cpb), min(v for v in pair.new.by_name.values() if v > gcp)))
+    # StateDump's [Debug] StateDump switch s_on (StateDump.cpp, ours only, off by default): its test is ours alone
+    for n, va in pair.new.by_name.items():
+        if re.match(r'\?s_on@\?A0x[0-9a-f]+@@3_NA$', n):
+            OWN_RANGES.append((va, va + 1))
     for n, code in kernel_inlines().items():
         emucheck.INTRINSICS[n] = code
         emucheck.SILENT.add(n)

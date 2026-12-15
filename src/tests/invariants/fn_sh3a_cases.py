@@ -48,6 +48,25 @@ def _reports():
     return _REPORT
 
 
+_DATA = None
+
+
+def data_comments():
+    """{bare name: {original address}} of our file-scope global definitions that carry their 1.4b address as a
+    trailing comment (`SEquipItem g_equipment[20] = {0};   // 0x5f6058'), or an extern declaration's."""
+    global _DATA
+    if _DATA is None:
+        _DATA = {}
+        rx = re.compile(r'^(?:extern\s+|static\s+|const\s+|unsigned\s+|signed\s+)*[A-Za-z_][\w:<>]*[\s\*&]+(?:const\s+)?\**'
+                        r'([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(?:=[^;]*)?;\s*//\s*(0x[0-9a-fA-F]{6})\b')
+        for p in glob.glob(os.path.join(SRC3, '**', '*.cpp'), recursive=True):
+            for l in open(p, encoding='latin-1'):
+                m = rx.match(l)
+                if m:
+                    _DATA.setdefault(m.group(1), set()).add(int(m.group(2), 16))
+    return _DATA
+
+
 def _annotations():
     """{qualified name: [original address]} of the `// FUNCTION: SH3 0x...` annotations of our source."""
     global _ANNOT
@@ -195,6 +214,9 @@ def gen_chain(pair, c):
                 base = node(key)
             v = values[k % len(values)]
             ov[base + path[-1]] = fbytes(float(v[2:])) if isinstance(v, str) else P(v)
+        for ai, texts in c.get('strings', {}).items():     # a text argument: one of the strings, per input
+            args[ai] = obj(20 + ai)
+            ov[obj(20 + ai)] = texts[k % len(texts)]
         for a, b in c.get('fixed', ()):         # fixed bytes anywhere (an object's member)
             ov[a] = b
         for root, slot_pops in c.get('vobjects', ()):      # objects with a vtable of fake code (VPOPS)
@@ -271,7 +293,8 @@ CASES = [
     {'id': 'sh3!CEarthCoords::FastDistanceTo', 'sym': '?FastDistanceTo@CEarthCoords@@QAEMAAV1@@Z'},
     {'id': 'sh3!CEarthCoords::NormalizeCoords', 'sym': '?NormalizeCoords@CEarthCoords@@QAEXXZ'},
     {'id': 'sh3!CFontBase::ComputeLines', 'sym': '?ComputeLines@CFontBase@@QAEHMMMMPADGMM@Z'},
-    {'id': 'sh3!CFontBase::DrawString', 'sym': '?DrawString@CFontBase@@UAEXPAUsCamera@@MMPADIMM_N@Z'},
+    {'id': 'sh3!CFontBase::DrawString', 'sym': '?DrawString@CFontBase@@UAEXPAUsCamera@@MMPADIMM_N@Z',
+     'gen': 'gen_chain', 'follow': [(0x50dcc0, '?Next@CTextCursor@@QAEAAV1@XZ')], 'strings': {3: [b'Kaleun\0', b'U-47 \x01\x02x\0', b'\tTab,\nzwei\0', b'\0']}},
     {'id': 'sh3!CFontBase::GetLineHeight', 'sym': '?GetLineHeight@CFontBase@@UAEHM@Z'},
     {'id': 'sh3!CFontBase::GetLinesFit', 'sym': '?GetLinesFit@CFontBase@@QAEHMM@Z', 'gen': 'gen_chain', 'vtable': 1,
      'vpops': {4: 4}},     # GetLineHeight(scale)
@@ -290,7 +313,10 @@ CASES = [
      'chain': [(1, (0x948,), [0x2fff1000])]},     # sim->m_getString: a fake function (a stub)
     {'id': 'sh3!CGameInfo::ComputeCrewQualification', 'sym': '?ComputeCrewQualification@CGameInfo@@QAEXXZ'},
     {'id': 'sh3!CGameInfo::EvolveCrewExperience', 'sym': '?EvolveCrewExperience@CGameInfo@@QAEXXZ'},
-    {'id': 'sh3!CGameInfo::Init', 'sym': '?Init@CGameInfo@@QAEXXZ'},
+    {'id': 'sh3!CGameInfo::Init', 'sym': '?Init@CGameInfo@@QAEXXZ',
+     # the configuration's counts (careers, patrols, flotillas ...) small: GetPrivateProfileInt returns 2
+     'gen': 'gen_chain', 'rets': {'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z': 2},
+     'max_insns': 400000},
     {'id': 'sh3!CGameInfo::IsPeriscopeDepth', 'sym': '?IsPeriscopeDepth@CGameInfo@@QAE_NPAVCGameSim@@@Z'},
     {'id': 'sh3!CGameInfo::IsPlayerSubmerged', 'sym': '?IsPlayerSubmerged@CGameInfo@@QAEHPAVCGameSim@@@Z'},
     {'id': 'sh3!CGameInfo::PlayerAwardMedals', 'sym': '?PlayerAwardMedals@CGameInfo@@QAEXXZ'},
@@ -300,10 +326,20 @@ CASES = [
     {'id': 'sh3!CGameInfo::UpdateReports', 'sym': '?UpdateReports@CGameInfo@@QAEXPAHPAVCGameSim@@M@Z'},
     {'id': 'sh3!CGameInfoTorpedo::Action', 'sym': '?Action@CGameInfoTorpedo@@UAEXM@Z'},
     {'id': 'sh3!CGameInput::Update', 'sym': '?Update@CGameInput@@QAEXM@Z'},
-    {'id': 'sh3!CGameSim::Action', 'sym': '?Action@CGameSim@@UAEXM@Z'},
-    {'id': 'sh3!CGameSim::CGameSim', 'sym': '??0CGameSim@@QAE@P6APADH@Z@Z'},
+    {'id': 'sh3!CGameSim::Action', 'sym': '?Action@CGameSim@@UAEXM@Z', 'site_pops': True,
+     'gen': 'gen_chain', 'vtable': 1, 'vpops': {16: 12},
+     # (UNCERTAIN, harness: on both sides one callee-saved register comes back as the constant 1 pushed for
+     #  this->vtbl[16](this, 1, 1); the two builds save ebx / esi in different orders, so the register that
+     #  shows it differs. Calls, arguments and memory are compared and equal.)
+     'known': [r'^(ebx|esi) after return: original 0x[0-9a-f]+, new 0x[0-9a-f]+$']},
+    {'id': 'sh3!CGameSim::CGameSim', 'sym': '??0CGameSim@@QAE@P6APADH@Z@Z',
+     # (our build inlines the CCrewAI constructor here; 1.4b calls it: run for real)
+     'follow': [(0x4c3eb0, '??0CCrewAI@@QAE@PAVCGameSim@@@Z')],
+     # (input 5: after the identical tail (LoadTimeCompression, GetPrivateProfileYesNo) the fake objects' random
+     #  vtable slots (indirect:0x8) write through random heap pointers that differ by the sides' stub sequences)
+     'skip_inputs': [5]},
     {'id': 'sh3!CGameSim::CreateUnitObject', 'sym': '?CreateUnitObject@CGameSim@@UAEPAUsObject@@PAVCUnit@@PAD@Z'},
-    {'id': 'sh3!CGameSim::DrawMuseum', 'sym': '?DrawMuseum@CGameSim@@QAEXXZ'},
+    {'id': 'sh3!CGameSim::DrawMuseum', 'sym': '?DrawMuseum@CGameSim@@QAEXXZ', 'names': [(0x51760c, '_atexit')]},
     {'id': 'sh3!CGameSim::LoadMuseumScene', 'sym': '?LoadMuseumScene@CGameSim@@QAEXXZ'},
     {'id': 'sh3!CGameSim::LoadScene', 'sym': '?LoadScene@CGameSim@@QAEXXZ',
      # CP_SCENE_LOAD: cp::hooks::SceneLoad resets the community patches' own per-scene state (g_cps, CP_SHARED),
@@ -420,7 +456,7 @@ CASES = [
     {'id': 'sh3!CMapView::DrawSensorArcs', 'sym': '?DrawSensorArcs@CMapView@@QAEXPAUsCamera@@PAUsUnitContact@@MM@Z'},
     {'id': 'sh3!CMapView::DrawShape', 'sym': '?DrawShape@CMapView@@QAE_NPAUsCamera@@MMPADPAUsMaterial@@PAM3_N4@Z'},
     {'id': 'sh3!CMapView::DrawSymbol', 'sym': '?DrawSymbol@CMapView@@QAE_NPAUsCamera@@MMPAY0CA@DPAUsMaterial@@PAM3_N4@Z'},
-    {'id': 'sh3!CMapView::DrawTerrain', 'sym': '?DrawTerrain@CMapView@@QAEXPAUsCamera@@@Z'},
+    {'id': 'sh3!CMapView::DrawTerrain', 'sym': '?DrawTerrain@CMapView@@QAEXPAUsCamera@@@Z', 'site_pops': True},
     {'id': 'sh3!CMapView::DrawTorpedoes', 'sym': '?DrawTorpedoes@CMapView@@QAEXPAUsCamera@@@Z'},
     {'id': 'sh3!CMapView::DrawVector', 'sym': '?DrawVector@CMapView@@QAEXPAUsCamera@@MMMMPAMM@Z'},
     {'id': 'sh3!CMapView::LoadConfig', 'sym': '?LoadConfig@CMapView@@QAE_NPAVCIniFile@@H@Z'},
