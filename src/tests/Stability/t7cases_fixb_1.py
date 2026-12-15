@@ -1881,3 +1881,102 @@ acase('CPageNetSync::HandleMessage', 'sh3exe', 0x00486270, '?HandleMessage@CPage
       pops={obj(2) + 0x800 + 16 * 5: 12, obj(4) + 0x800 + 16 * 3: 12, obj(6) + 0x800 + 16 * 9: 0,
             obj(8) + 0x800 + 16 * 3: 12, obj(10) + 0x800 + 16 * 6: 4, obj(21) + 0x800 + 16: 0},
       own_reads=[(NSYNC + 0x18, NSYNC + 0x24)])
+
+
+# --------------------------------------------------------------------------- GB-05: the results / ranking rows of a player not in the roster
+FINDPLAYER_SLOT = 13
+NETST_FOLLOW = [(None, '?GetNetState@@YAPAUINetState@@XZ')]
+
+
+def _netst(state, player, extra=None, rets=None):
+    """the net state chain (GetRuntimeClass obj(1) -> slot 5 obj(3) -> slot 3 obj(5) -> slot 15) = the state obj(7)
+    (vtable obj(8): FindPlayer slot 13 = the player obj(9) (name +0x10 'Kurt', boat +0x? ) or none), or no state."""
+    ov = {obj(1): P(obj(2)), obj(3): P(obj(4)), obj(5): P(obj(6)), obj(7): P(obj(8)), obj(9) + 0x10: b'Kurt\0',
+          obj(12): b'none\0'}
+    for v in (obj(2), obj(4), obj(6), obj(8)):
+        ov.update(fake_vtable(v, 20))
+    ov.update(extra or {})
+    r = {GETRTCLASS: obj(1) if state else 0, slot(obj(2), 5): obj(3), slot(obj(4), 3): obj(5), slot(obj(6), 15): obj(7),
+         slot(obj(8), FINDPLAYER_SLOT): obj(9) if player else 0, GETSTR: obj(12)}
+    r.update(rets or {})
+    _fp_quiet(obj(9) if player else 0)
+    return ov, r
+
+
+def _fp_quiet(val):
+    """FindPlayer answers val silently (ours asks once more, for the fix's test); val None: off."""
+    import emucheck
+    k = slot(obj(8), FINDPLAYER_SLOT)
+    if val is None:
+        emucheck.INTRINSICS.pop(k, None)
+        emucheck.SILENT.discard(k)
+    else:
+        emucheck.INTRINSICS[k] = b'\xb8' + P(val) + b'\xc2\x08\x00'
+        emucheck.SILENT.add(k)
+
+
+NETST_POPS = {obj(2) + 0x800 + 16 * 5: 12, obj(4) + 0x800 + 16 * 3: 12, obj(6) + 0x800 + 16 * 15: 0,
+              obj(8) + 0x800 + 16 * FINDPLAYER_SLOT: 8}
+
+
+def _crow(state, player, m=0, w=2):
+    """CNetClassModel::FormatRow(e obj(10): m_player +0 3, merchants +4, warships +8, renown +0xc 12.5; text obj(11))."""
+    ov, rets = _netst(state, player, {obj(10): P(3) + P(m) + P(w) + P(f32_(12.5))})
+    return regs(ecx=obj(0)), [obj(10), obj(11)] + [0] * 10, ov, rets
+
+
+def _row_unknown(r, o):
+    return returned(r) and not calls_to(r, 'sprintf') and len(calls_to(r, 'basic_string')) == 1
+
+
+acase('CNetClassModel::FormatRow', 'sh3exe', 0x0048f2b0,
+      '?FormatRow@CNetClassModel@@UAEXPAUCClassEntry@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z',
+      'void', 'GB-05',
+      lambda pair: (name_func(pair, 0x004ca800, GETSTR), _str_assign(True), [_crow(1, 1), _crow(1, 1, 4, 0)])[-1],
+      then(trig([('a player not in the roster: the row is "?" (1.4b formatted through FindPlayer\'s null)',
+                  lambda: _crow(1, 0), lambda r, o: _row_unknown(r, o) and calls_to(o, 'sprintf')),
+                 ('no net state: the row is "?" (1.4b called FindPlayer through a null state)', lambda: _crow(0, 0),
+                  lambda r, o: _row_unknown(r, o) and o['outcome'] != 'return')]),
+           lambda: (_str_assign(False), _fp_quiet(None))),
+      'trigger: a row whose player is unknown shows "?"', module=MOD, follow=NETST_FOLLOW, pops=NETST_POPS)
+
+
+def _fp_by_id(present):
+    """FindPlayer (silent) answering the player obj(9) for the ids in `present`, else none."""
+    import emucheck
+    k = slot(obj(8), FINDPLAYER_SLOT)
+    code = b'\x33\xc0'
+    for pid in present:     # cmp dword [esp+4], pid; jne +5; mov eax, obj(9)
+        code += b'\x83\x7c\x24\x04' + bytes([pid]) + b'\x75\x05\xb8' + P(obj(9))
+    emucheck.INTRINSICS[k] = code + b'\xc2\x08\x00'
+    emucheck.SILENT.add(k)
+
+
+def _cmp_in(state, present, col, poff):
+    """Compare(a obj(10) (player 1 at poff), b obj(11) (player 2), col) on obj(0)."""
+    ov, rets = _netst(state, 1, {obj(10) + poff: P(1), obj(11) + poff: P(2), obj(9): b'Kurt\0', obj(9) + 0x10: b'U-1\0'})
+    _fp_by_id(present)
+    return regs(ecx=obj(0)), [obj(10), obj(11), col] + [0] * 9, ov, rets
+
+
+def _al(r):
+    return r['regs']['eax'] & 0xff
+
+
+for _cls, _ova, _sym, _poff in (('CNetClassModel', 0x0048f120, '?Compare@CNetClassModel@@UAE_NPAUCClassEntry@@0H@Z', 0),
+                                ('CNetResultsModel', 0x0048d760, '?Compare@CNetResultsModel@@UAE_NPAUCResultEntry@@0H@Z',
+                                 0x40)):
+    _tr = [('no net state: false (1.4b called FindPlayer through a null state)',
+            (lambda p: lambda: _cmp_in(0, (1, 2), 0, p))(_poff),
+            lambda r, o: returned(r) and _al(r) == 0 and o['outcome'] != 'return')]
+    if _cls == 'CNetResultsModel':
+        _tr += [('column %d, player a not in the roster: a sorts first (true; 1.4b read through the null)' % c,
+                 (lambda c: lambda: _cmp_in(1, (2,), c, 0x40))(c),
+                 lambda r, o: returned(r) and _al(r) == 1 and o['outcome'] != 'return') for c in (0, 1)] + \
+               [('column 0, player b not in the roster: false', lambda: _cmp_in(1, (1,), 0, 0x40),
+                 lambda r, o: returned(r) and _al(r) == 0 and o['outcome'] != 'return')]
+    acase(_cls + '::Compare', 'sh3exe', _ova, _sym, 'bool', 'GB-05',
+          (lambda p: lambda: [_cmp_in(1, (1, 2), c, p) for c in (0, 1, 2, 5)])(_poff),     # (one FindPlayer for all)
+          then(trig(_tr), lambda: _fp_quiet(None)),
+          'trigger: no net state, or (results) a player missing from the roster, sorts without reading through null',
+          module=MOD, follow=NETST_FOLLOW, pops=NETST_POPS)
