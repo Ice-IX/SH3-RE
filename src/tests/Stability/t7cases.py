@@ -1105,7 +1105,61 @@ NAN32 = 0x7fc00000
 NEG_INF32 = 0xff800000
 
 
+def _kc(keys, flags):
+    """sFloatController::Reset: target +0x2C (a float), keyCount +0x4C, keyValues +0x54, flags +0x58; vtable obj(3)."""
+    this, tgt, vals = obj(0), obj(1), obj(2)
+    ov = {this: P(obj(3)), this + 0x2c: P(tgt), this + 0x4c: P(keys), this + 0x54: P(vals if keys else 0),
+          this + 0x58: bytes([flags]), tgt: fbytes(7.5), vals: fbytes(1.0, 2.0)}
+    ov.update(fake_vtable(obj(3)))
+    return this, [0] * 12, ov
+
+
+def _setspeed(anim_name, own_name):
+    """AnimationControl::SetSpeed(animName, speed): name +0x1C, m_pAnims +0x40 (Animation: next +4, m_pNodes +0x28;
+    AnimNode: next +4, m_pCtl +0xC, m_pTarget +0x10; controller: speed +0x30, running +0x3C)."""
+    this, a, node, ctl = obj(0), obj(1), obj(2), obj(3)
+    ov = {this + 0x1c: P(obj(4) if own_name else 0), obj(4): b'ctl\0', this + 0x40: P(a), a + 4: P(0), a + 0x28: P(node),
+          node + 4: P(0) + P(0) + P(ctl) + P(obj(5)), ctl + 0x30: fbytes(1.0), ctl + 0x3c: b'\x01', obj(6): b'Anim\0'}
+    return this, [obj(6) if anim_name else 0, f32_(2.5)] + [0] * 10, ov
+
+
+SETSPEED_RETS = {FIND_BY_NAME: obj(1)}
+
+
+def _setspeed_trigger(pair, f):
+    import emucheck
+    this, args, ov = _setspeed(0, 1)
+    emucheck.RET_OF.update(SETSPEED_RETS)
+    try:
+        return a_trigger([('animName NULL: every running animation gets the speed, no FindByName(NULL)',
+                           regs(ecx=this), args, ov,
+                           lambda rn, ro: returned(rn) and wfloat(rn, obj(3) + 0x30) == 2.5 and not any(
+                               'FindByName' in n for c in rn['calls'] for n in c['callee']))])(pair, f)
+    finally:
+        emucheck.RET_OF.pop(FIND_BY_NAME, None)
+
+
 CASES_A = [
+    {'name': 'AnimationControl::SetSpeed', 'image': 'anim', 'ova': 0x10001330,
+     'sym': '?SetSpeed@AnimationControl@@UAE_NPADM@Z', 'ret': 'bool', 'switches': [], 'fixes': ['COL-84'],
+     'own_reads': [(obj(0) + 0x1c, obj(0) + 0x20)],     # (1.4b's test reads the controller's name, ours animName)
+     'entry': 'COL-84',
+     'off': lambda: [(regs(ecx=_setspeed(n, o)[0]),) + _setspeed(n, o)[1:] + (SETSPEED_RETS,)
+                     for n, o in ((1, 1), (0, 0), (1, 0), (0, 1))],
+     'normal': lambda: [(regs(ecx=_setspeed(n, o)[0]),) + _setspeed(n, o)[1:] + (SETSPEED_RETS,)
+                        for n, o in ((1, 1), (0, 0))],
+     'trigger': lambda pair, f: _setspeed_trigger(pair, f),
+     'fix_spec': 'trigger: animName NULL sets the speed of every running animation (the controller has a name)'},
+    {'name': 'sFloatController::Reset', 'image': 'kernel', 'ova': 0x10004a20, 'sym': '?Reset@sFloatController@@UAEXXZ',
+     'ret': 'void', 'switches': [], 'fixes': ['KRN-09'], 'entry': 'KRN-09',
+     'pops': {obj(3) + 0x800 + 16 * 14: 8},          # ComputeValue(int, float): thiscall, ret 8
+     'own_reads': [(obj(0) + 0x4c, obj(0) + 0x50)],  # (the fix's test reads keyCount)
+     'off': lambda: [(regs(ecx=_kc(n, fl)[0]),) + _kc(n, fl)[1:] for n, fl in ((2, 0x80), (2, 0), (1, 0x80), (0, 0))],
+     'normal': lambda: [(regs(ecx=_kc(n, fl)[0]),) + _kc(n, fl)[1:] for n, fl in ((2, 0x80), (2, 0), (1, 0x80))],
+     'trigger': lambda pair, f: a_trigger([('no keys (keyValues NULL) with flag 0x80: no write through NULL, no '
+                                            'ComputeValue', regs(ecx=_kc(0, 0x80)[0]), _kc(0, 0x80)[1], _kc(0, 0x80)[2],
+                                            lambda rn, ro: returned(rn) and not rn['calls'])])(pair, f),
+     'fix_spec': 'trigger: sFloatController::Reset without keys returns (sByte / sVector / sRGBA Reset not tested)'},
     {'name': 'Clamp (SH3Sound)', 'image': 'sh3sound', 'ova': 0x10001100, 'sym': '?Clamp@@YAMMMM@Z', 'ret': 'float',
      'switches': [], 'fixes': ['GE-12'], 'entry': 'GE-12',
      'off': a_normal([(regs(), [f32_(0.0), f32_(10.0), f32_(v)] + [0] * 9, {}) for v in (5.0, -1.0, 11.0, 0.0, 10.0)]),

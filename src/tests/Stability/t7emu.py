@@ -275,8 +275,9 @@ class Pair:
             sv = set(self.enabled_vars).union(*self.switch_vars.values()) if self.switch_vars else set(self.enabled_vars)
             for k in [k for k in rb['reads'] if k[0] in sv]:    # the switch tests themselves (teeth: nonzero)
                 del rb['reads'][k]
-            for k in [k for k in rb['reads'] if k not in ra['reads'] and any(lo <= k[0] < hi for lo, hi in own_reads)]:
-                del rb['reads'][k]
+            for x, y in ((rb, ra), (ra, rb)):   # (a test operand read by one side only: either way)
+                for k in [k for k in x['reads'] if k not in y['reads'] and any(lo <= k[0] < hi for lo, hi in own_reads)]:
+                    del x['reads'][k]
             # (and writes there by our side only that leave the input byte as it was: our member set to its value)
             for a in [a for a in rb['writes'] if a not in ra['writes'] and any(lo <= a < hi for lo, hi in own_reads)
                       and rb['writes'][a] == _overlay_byte(ov, a)]:
