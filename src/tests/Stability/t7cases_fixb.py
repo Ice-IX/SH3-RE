@@ -1198,8 +1198,6 @@ def hp_on(pair, f):
 CASES.append({'name': 'CPageBarracks::ResetCrewStats', 'image': 'sh3exe', 'ova': 0x0041add0,
               'sym': '?ResetCrewStats@CPageBarracks@@QAEXH@Z', 'ret': 'void', 'switches': ['FixMedalHitPoints'],
               'entry': 'SH3A-54', 'off': hp_cases, 'on': hp_on, 'follow': [(None, '?MedalHpBonus@@YAMABUSCrewRec@@@Z')],
-              'partial': 'ResetCrewStats only (the promotion path); ResetCrewState (the patrol-start reset, 0x280 bytes) and '
-                         'TickCategory (the healed test) use the same PB_FULL_HP / PB_HEALED macros on the page\'s crew walk',
               'spec': 'the extra hit points of the medals are kept: full hit points = the grade\'s value + the medal '
                       'bonus (GAMEPLAY_FIXES.md#sh3a-54)'})
 
@@ -3660,3 +3658,61 @@ CASES.append({'name': 'CPageBarracks::TickCategory', 'image': 'sh3exe', 'ova': 0
               'follow': [(None, '?MedalHpBonus@@YAMABUSCrewRec@@@Z')],
               'spec': 'the medics heal a wounded man up to his full hit points with the medal bonus, and the fit '
                       'regain theirs up to that value (GAMEPLAY_FIXES.md#sh3a-54)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::ResetCrewState (FixMedalHitPoints, SH3A-54)
+# The port reset of the whole crew (121 records of g_crew; no extra crew in 111..120, no damage control officer in
+# record 11): every survivor's hit points are set to his full value; ApplySkill, MapRankIndex and GetCategoryUsed
+# are compared calls.
+RCS_NAMES = ((0x42cd40, '?ApplySkill@CPageBarracks@@QAEXH_N@Z'), (0x43def0, '?MapRankIndex@@YAHH@Z'),
+             (0x417f60, '?GetCategoryUsed@CPageBarracks@@QAEHHPAH0@Z'))
+
+
+def _rcs(recs):
+    """recs: {index: (id, grade, status, hp, m1, m6)}."""
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    for i, rc in recs.items():
+        crew[i * 0xe4:(i + 1) * 0xe4] = _crew_rec(*rc)
+    ov, gd = _game({0x1d9930: struct.pack('<2f', HP_STEP, HP_STEP1)})
+    ov[obj(0)] = bytes(0x2700)
+    data = [(0x005f6238, '?g_crew@@3PAUSCrewRec@@A', bytes(crew)), (0x005fd30c, '?g_crewWoundedCount@@3HA', P(4)),
+            (0x005fd310, '?g_crewLostCount@@3HA', P(1)), (0x005fcdfc, '?g_nOfficers@@3HA', P(3)),
+            (0x005fce00, '?g_nPettyOfficers@@3HA', P(5)), (0x005fce04, '?g_nSeamen@@3HA', P(20))] + gd + [
+        (va, s, struct.pack('<9f', *vals)) for va, s, vals in HP_TABLES]
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, data
+
+
+RCS_SETS = [{0: (5, 8, 1, 10.0, 1, 0), 13: (40, 2, 0, 5.0, 0, 6), 14: (41, 1, 2, 0.0), 50: (60, 4, 0, 40.0, 1, 6)},
+            {13: (40, 2, 0, 5.0)}, {}, {20: (1, 0, 1, 3.0, 0, 6), 110: (2, 5, 2, 1.0), 3: (3, 7, 2, 0.0)}]
+
+
+def _rcs_off(pair):
+    for va, nm in RCS_NAMES:
+        name_func(pair, va, nm)
+    return [_rcs(s) for s in RCS_SETS]
+
+
+def _rcs_on(pair, f):
+    for va, nm in RCS_NAMES:
+        name_func(pair, va, nm)
+    crew = pair.new.by_name['?g_crew@@3PAUSCrewRec@@A']
+    rg, args, ov, rets, data = _rcs(RCS_SETS[0])
+    pair.data = data
+    try:
+        r = pair.run_new(f, rg, args, ov, ['FixMedalHitPoints'], True)
+    finally:
+        pair.data = ()
+    got = [wfloat(r, crew + i * 0xe4 + 0xa0) for i in (0, 13, 50)]
+    return [('patrol start: the officer (grade 8, 1st class medal) %s = 60 + 5, the seaman (grade 2, wound badge) %s '
+             '= 30 + 7, the petty officer (grade 4, both) %s = 40 + 12' % tuple(got),
+             returned(r) and got == [65.0, 37.0, 52.0])]
+
+
+CASES.append({'name': 'CPageBarracks::ResetCrewState', 'image': 'sh3exe', 'ova': 0x00435300,
+              'sym': '?ResetCrewState@CPageBarracks@@QAEXXZ', 'ret': 'void', 'switches': ['FixMedalHitPoints'],
+              'entry': 'SH3A-54', 'off': _tick_wrap(_rcs_off), 'on': _rcs_on, 'own_reads': _tick_own,
+              'follow': [(None, '?MedalHpBonus@@YAMABUSCrewRec@@@Z')],
+              'spec': 'the port reset at patrol start keeps the medal bonus: full hit points = the grade\'s value + '
+                      'the medal bonus (GAMEPLAY_FIXES.md#sh3a-54)'})
