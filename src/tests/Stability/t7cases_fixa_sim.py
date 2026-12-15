@@ -1013,3 +1013,53 @@ CASES += [
      'off': lambda: [_tsser(w) for w in TS_NORMAL], 'trigger': _ts_trigger,
      'fix_spec': 'trigger: a count past the allocated places fills only those; a stream error ends the count loop'},
 ]
+
+
+# =========================================================================== SH3Sim.act: cmdr_AIShip / cmdr_AIHumanSub::Init failure (SIM-116)
+# The base Init answers 0; the unit (cmdr_AIShip: m_Link.m_pTarget +0x84; cmdr_AIHumanSub: m_nShip +0xF8; vtable
+# UNIT_VT, IsKindOf slot 2) is not of the class, so Init fails (1) and the engine deletes the commander.  m_pArmament
+# +0xD8 (m_pWeapons +0x04: list nodes obj(3) -> obj(4), member +0x0C): the weapon obj(5) reads the skill through
+# m_pA8 +0xA8 = &this->m_fSkill (+0xBC), obj(6) through another value obj(7).  m_pGame +0x48: its game info 0.
+UNIT_VT = obj(20)
+
+
+def _cinit(kind_ok, unit_at):
+    this = obj(0)
+    ov = {this + unit_at: P(obj(1)), this + 0x48: P(obj(8)), obj(8) + 0x83c: P(0), obj(1): P(UNIT_VT),
+          this + 0xd8: P(obj(2)), obj(2) + 4: P(obj(3)), obj(3) + 4: P(obj(4)), obj(3) + 0xc: P(obj(5)),
+          obj(4) + 4: P(0), obj(4) + 0xc: P(obj(6)), obj(5) + 0xa8: P(this + 0xbc), obj(6) + 0xa8: P(obj(7))}
+    ov.update(fake_vtable(UNIT_VT, 8))
+    return regs(ecx=this), args(), ov, {slot(UNIT_VT, 2): kind_ok}
+
+
+def _cinit_trigger(base):
+    def run(pair, f):
+        rg, a, ov, rets = _cinit(0, base[1])
+        rets = dict(rets, **{base[0]: 0})
+        ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        g108 = pair.new.by_name['?g_fSim108@@3MA']
+        return [('the unit is not of the class: Init 1, the weapon reading this commander\'s skill now reads g_fSim108, '
+                 'the other weapon untouched (1.4b: %s, %d write(s): the weapon keeps the pointer into the deleted commander)' % (
+                     ro['outcome'], len([x for x in ro['writes'] if x >= obj(5) and x < obj(7)])),
+                 returned(rn) and rn['regs']['eax'] == 1 and wint(rn, obj(5) + 0xa8) == g108 and wint(rn, obj(6) + 0xa8) is None
+                 and wint(ro, obj(5) + 0xa8) is None)]
+    return run
+
+
+AISHIP_BASE = ('?Init@cmdr_AIFight@@UAEHXZ', 0x84)
+AIHSUB_BASE = ('?Init@cmdr_AIShip@@UAEHXZ', 0xf8)
+CASES += [
+    {'name': 'cmdr_AIShip::Init failure (SIM-116)', 'image': 'sh3sim', 'ova': 0x10019740, 'sym': '?Init@cmdr_AIShip@@UAEHXZ',
+     'ret': 'int', 'switches': [], 'fixes': ['SIM-116'], 'entry': 'SIM-116', 'pops': {UNIT_VT + 0x800 + 16 * 2: 4},
+     'off': lambda: [_cinit(0, 0x84)[:3] + (dict(_cinit(0, 0x84)[3], **{AISHIP_BASE[0]: r}),) for r in (0, 1, 5)],
+     'normal': lambda: [_cinit(0, 0x84)[:3] + (dict(_cinit(0, 0x84)[3], **{AISHIP_BASE[0]: r}),) for r in (1, 5)],
+     'trigger': _cinit_trigger(AISHIP_BASE),
+     'fix_spec': 'trigger: Init fails: the weapons no longer point into the commander'},
+    {'name': 'cmdr_AIHumanSub::Init failure (SIM-116)', 'image': 'sh3sim', 'ova': 0x10018ea0, 'sym': '?Init@cmdr_AIHumanSub@@UAEHXZ',
+     'ret': 'int', 'switches': [], 'fixes': ['SIM-116'], 'entry': 'SIM-116', 'pops': {UNIT_VT + 0x800 + 16 * 2: 4},
+     'off': lambda: [_cinit(0, 0xf8)[:3] + (dict(_cinit(0, 0xf8)[3], **{AIHSUB_BASE[0]: r}),) for r in (0, 1, 3)],
+     'normal': lambda: [_cinit(0, 0xf8)[:3] + (dict(_cinit(0, 0xf8)[3], **{AIHSUB_BASE[0]: r}),) for r in (1, 3)],
+     'trigger': _cinit_trigger(AIHSUB_BASE),
+     'fix_spec': 'trigger: Init fails: the weapons no longer point into the commander'},
+]
