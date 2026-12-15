@@ -2870,3 +2870,42 @@ acase('ParticleGenerator::CreateParticles', 'particles', 0x10008380,
                   lambda r, o: returned(r) and o['outcome'] != 'return')]), lambda: _quiet_alloc(False)),
       'trigger: a generator without any pool memory stays without particles', module=MOD,
       own_reads=[(obj(0) + 0x10e, obj(0) + 0x110)])     # (COL-88's m_bStabRotBitmap / m_bStabRotObject)
+
+
+# --------------------------------------------------------------------------- GA-07: CTorpedoNet::Serialize bounds what it reads
+def _tnet(types, counts, writing=False):
+    """CTorpedoNet::Serialize(stream obj(1)) on obj(0) (m_slotType[39] +0x24, then the 8 counts): the stream (buffer +4
+    obj(2), size +8, position +0xc 0, writing +0x10, error +0x18) holds the 39 types and 8 counts big-endian and the
+    auto-reload byte."""
+    data = b''.join(struct.pack('>i', v) for v in list(types) + list(counts)) + b'\x01'
+    ov = {obj(1) + 4: P(obj(2)) + P(len(data)) + P(0) + bytes([writing]) + bytes(15), obj(2): data,
+          obj(0): bytes(0x100)}
+    if writing:
+        m = bytearray(0x100)
+        for k, v in enumerate(types):
+            m[0x24 + 4 * k:0x28 + 4 * k] = struct.pack('<i', v)
+        for o, v in zip(TNET_COFF, counts):
+            m[o:o + 4] = struct.pack('<i', v)
+        ov[obj(0)] = bytes(m)
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov
+
+
+TNET_COFF = (0xc0, 0xc4, 0xc8, 0xcc, 0xd0, 0xd8, 0xdc, 0xe0)     # m_roomCounts[3], fore internal, aft internal, aft
+# external, aft tubes, fore tubes
+TNET_OK = ([-1, 0, 13, 5] + [2] * 35, [12, 23, 4, 17, 2, 4, 2, 6])
+TNET_BAD = ([99, -7] + [3] * 37, [1000, -5, 9, 40, 3, 8, 7, 12])
+
+
+def _tnet_bounded(r):
+    w = [struct.unpack('<i', written(r, a, 4) or b'\0\0\0\0')[0]
+         for a in [obj(0) + 0x24 + 4 * k for k in range(3)] + [obj(0) + o for o in TNET_COFF]]
+    return w == [-1, -1, 3, 12, 0, 4, 17, 2, 4, 2, 6]
+
+
+acase('CTorpedoNet::Serialize', 'sh3exe', 0x00410110, '?Serialize@CTorpedoNet@@UAEXPAUCMsgStream@MsgNet@@@Z', 'void',
+      'GA-07', lambda: [_tnet(*TNET_OK), _tnet(*TNET_OK, writing=True)],
+      trig([('slot type 99 / -7 and counts past the page\'s tables from the stream: types -1, counts clamped (12, 0, '
+             '4, 17, 2, 4, 2, 6) (1.4b kept them: index past m_slotType users\' tables)', _tnet(*TNET_BAD),
+             lambda r, o: returned(r) and _tnet_bounded(r) and not _tnet_bounded(o))]),
+      'trigger: a received room configuration is bounded by the page\'s tables', module=MOD,
+      own_reads=[(obj(0) + 0x24, obj(0) + 0xe4)])     # (ours re-reads the members to bound them; same values kept)
