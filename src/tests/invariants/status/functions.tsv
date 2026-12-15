@@ -1,175 +1,175 @@
 id	status	where	note
-anim!ExtAnimCtl::Action	open		
-anim!ExtAnimCtl::SetValue	open		
-anim!ExtAnimCtl::Update	open		
-anim!MngExtAnim::Action	open		
-anim!MngExtAnim::SetValue	open		
-BezierWaypoint!BezierWP::DrawPath	open		
-BezierWaypoint!BezierWP::SetLink	open		
-BezierWaypoint!BezierWP::UpdateBezier	open		
-BezierWaypoint!Rotate	open		
-BezierWaypoint!sBezier::Draw	open		
-BezierWaypoint!sBezier::GetLength	open		
-BezierWaypoint!sBezier::GetPoint	open		
-BezierWaypoint!sBezier::GetTangent	open		
-BezierWaypoint!Sub	open		
-CameraBehavior!AxisRender::Action	open		
-CameraBehavior!AxisRender::Render	open		
-CameraBehavior!CAxisRotation::Action	open		
-CameraBehavior!CAxisRotation::GetData	open		
-CameraBehavior!CAxisRotation::Load	open		
-CameraBehavior!CAxisRotation::Message	open		
-CameraBehavior!CAxisRotation::Reset	open		
-CameraBehavior!CCameraEffects::Action	open		
-CameraBehavior!CCameraGlareEffect::Action	open		
-CameraBehavior!CCameraParams::Action	open		
-CameraBehavior!CCameraParams::Apply	open		
-CameraBehavior!CCameraParams::Message	open		
-CameraBehavior!CElasticPendulum::Action	open		
-CameraBehavior!CElasticPendulum::Init	open		
-CameraBehavior!CFollowPath::Action	open		
-CameraBehavior!CFollowPath::ActionMove	open		
-CameraBehavior!CFreeMove::Action	open		
-CameraBehavior!CFreeMove::Initialize	open		
-CameraBehavior!CFreeMove::Message	open		
-CameraBehavior!CMechPendulum::Action	open		
-CameraBehavior!CMechShocksPendulum::Action	open		
-CameraBehavior!CMechShocksPendulum::OnHit	open		
-CameraBehavior!CMechShocksPendulum::OnImpact	open		
-CameraBehavior!COptical::Message	open		
-CameraBehavior!COptical::SetZoom	open		
-CameraBehavior!CReportCamera::Render	open		
-CameraBehavior!CRestrictedRotation::Action	open		
-CameraBehavior!CRestrictedRotation::Init	open		
-CameraBehavior!CRestrictedRotation::Message	open		
-CameraBehavior!CRotSpring::Action	open		
-CameraBehavior!CShocksCollision::Action	open		
-CameraBehavior!CShocksCollision::OnHit	open		
-CameraBehavior!CSphericalMove::Action	open		
-CameraBehavior!CSphericalMove::Init	open		
-CameraBehavior!CSpring::Action	open		
-CameraBehavior!InvSqrt	open		
-CameraBehavior!RotatePoint	open		
-CameraBehavior!ScaleVector	open		
-CameraBehavior!TransformPoint	open		
-DrawLib!CDrawingBitmap::Render	open		
-DrawLib!CDrawingLines::Ellipse	open		
-DrawLib!CDrawingLines::EllipseArc	open		
-DrawLib!CDrawingLines::RenderLines	open		
-DrawLib!CDrawingPrimitive::Render	open		
-DrawLib!CDrawingText::Render	open		
-DrawLib!TransformPoint	open		
-EffectManagers!CLightEffect::Action	open		
-EffectManagers!CTimers::Update	open		
-EffectManagers!EffectLauncher::Action	open		
-EffectManagers!HullIntegrity::Execute	open		
-EffectManagers!InteriorEffectsManager::PlayRandom	open		
-EffectManagers!InteriorEffectsManager::PlayRandomEffects	open		
-EffectManagers!RandomInt	open		
-EffectManagers!TransformPoint	open		
-EnvSim!Clouds::Action	open		
-EnvSim!Clouds::BeforeRender	open		
-EnvSim!Clouds::GetFresnel	open		
-EnvSim!Clouds::GetReflectionIntensity	open		
-EnvSim!Clouds::GetWeather	open		
-EnvSim!Clouds::SetWindHeading	open		
+anim!ExtAnimCtl::Action	differential	invariants/run_fn_dll.py anim!ExtAnimCtl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+anim!ExtAnimCtl::SetValue	differential	invariants/run_fn_dll.py anim!ExtAnimCtl::SetValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+anim!ExtAnimCtl::Update	differential	invariants/run_fn_dll.py anim!ExtAnimCtl::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+anim!MngExtAnim::Action	differential	invariants/run_fn_dll.py anim!MngExtAnim::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+anim!MngExtAnim::SetValue	differential	invariants/run_fn_dll.py anim!MngExtAnim::SetValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+BezierWaypoint!BezierWP::DrawPath	differential	invariants/run_fn_dll.py BezierWaypoint!BezierWP::DrawPath	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+BezierWaypoint!BezierWP::SetLink	differential	invariants/run_fn_dll.py BezierWaypoint!BezierWP::SetLink	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+BezierWaypoint!BezierWP::UpdateBezier	differential	invariants/run_fn_dll.py BezierWaypoint!BezierWP::UpdateBezier	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+BezierWaypoint!Rotate	differential	invariants/run_fn_dll.py BezierWaypoint!Rotate	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+BezierWaypoint!sBezier::Draw	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::Draw	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+BezierWaypoint!sBezier::GetLength	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::GetLength	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+BezierWaypoint!sBezier::GetPoint	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::GetPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+BezierWaypoint!sBezier::GetTangent	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::GetTangent	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+BezierWaypoint!Sub	differential	invariants/run_fn_dll.py BezierWaypoint!Sub	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!AxisRender::Action	differential	invariants/run_fn_dll.py CameraBehavior!AxisRender::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!AxisRender::Render	differential	invariants/run_fn_dll.py CameraBehavior!AxisRender::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CAxisRotation::Action	differential	invariants/run_fn_dll.py CameraBehavior!CAxisRotation::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CAxisRotation::GetData	differential	invariants/run_fn_dll.py CameraBehavior!CAxisRotation::GetData	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CAxisRotation::Load	differential	invariants/run_fn_dll.py CameraBehavior!CAxisRotation::Load	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CAxisRotation::Message	differential	invariants/run_fn_dll.py CameraBehavior!CAxisRotation::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CAxisRotation::Reset	differential	Stability/run_t7.py CAxisRotation::Reset	the off = 1.4b check there is the emucheck differential of this function against 1.4b 0x10002050 (fixed objects, m_bInit 0/1, radius 0/5)
+CameraBehavior!CCameraEffects::Action	differential	invariants/run_fn_dll.py CameraBehavior!CCameraEffects::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CCameraGlareEffect::Action	differential	invariants/run_fn_dll.py CameraBehavior!CCameraGlareEffect::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CCameraParams::Action	differential	invariants/run_fn_dll.py CameraBehavior!CCameraParams::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CCameraParams::Apply	differential	invariants/run_fn_dll.py CameraBehavior!CCameraParams::Apply	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CCameraParams::Message	differential	invariants/run_fn_dll.py CameraBehavior!CCameraParams::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CElasticPendulum::Action	differential	invariants/run_fn_dll.py CameraBehavior!CElasticPendulum::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CElasticPendulum::Init	differential	invariants/run_fn_dll.py CameraBehavior!CElasticPendulum::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CFollowPath::Action	differential	invariants/run_fn_dll.py CameraBehavior!CFollowPath::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CFollowPath::ActionMove	differential	invariants/run_fn_dll.py CameraBehavior!CFollowPath::ActionMove	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CFreeMove::Action	differential	invariants/run_fn_dll.py CameraBehavior!CFreeMove::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CFreeMove::Initialize	differential	invariants/run_fn_dll.py CameraBehavior!CFreeMove::Initialize	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CFreeMove::Message	differential	invariants/run_fn_dll.py CameraBehavior!CFreeMove::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CMechPendulum::Action	differential	invariants/run_fn_dll.py CameraBehavior!CMechPendulum::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CMechShocksPendulum::Action	differential	Stability/run_t7.py CMechShocksPendulum::Action	the off = 1.4b check there is the emucheck differential against 1.4b 0x1000a280 (GD-08 member own reads); its partial note: the first-Init path (m_bInit 0) is not emulated
+CameraBehavior!CMechShocksPendulum::OnHit	differential	invariants/run_fn_dll.py CameraBehavior!CMechShocksPendulum::OnHit	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CMechShocksPendulum::OnImpact	differential	invariants/run_fn_dll.py CameraBehavior!CMechShocksPendulum::OnImpact	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!COptical::Message	differential	invariants/run_fn_dll.py CameraBehavior!COptical::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!COptical::SetZoom	differential	invariants/run_fn_dll.py CameraBehavior!COptical::SetZoom	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CReportCamera::Render	differential	invariants/run_fn_dll.py CameraBehavior!CReportCamera::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CRestrictedRotation::Action	differential	invariants/run_fn_dll.py CameraBehavior!CRestrictedRotation::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CRestrictedRotation::Init	differential	invariants/run_fn_dll.py CameraBehavior!CRestrictedRotation::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CRestrictedRotation::Message	differential	invariants/run_fn_dll.py CameraBehavior!CRestrictedRotation::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CRotSpring::Action	differential	invariants/run_fn_dll.py CameraBehavior!CRotSpring::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CShocksCollision::Action	differential	invariants/run_fn_dll.py CameraBehavior!CShocksCollision::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CShocksCollision::OnHit	differential	invariants/run_fn_dll.py CameraBehavior!CShocksCollision::OnHit	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CSphericalMove::Action	differential	invariants/run_fn_dll.py CameraBehavior!CSphericalMove::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CSphericalMove::Init	differential	invariants/run_fn_dll.py CameraBehavior!CSphericalMove::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!CSpring::Action	differential	invariants/run_fn_dll.py CameraBehavior!CSpring::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!InvSqrt	differential	invariants/run_fn_dll.py CameraBehavior!InvSqrt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!RotatePoint	differential	invariants/run_fn_dll.py CameraBehavior!RotatePoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!ScaleVector	differential	invariants/run_fn_dll.py CameraBehavior!ScaleVector	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+CameraBehavior!TransformPoint	differential	invariants/run_fn_dll.py CameraBehavior!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+DrawLib!CDrawingBitmap::Render	differential	invariants/run_fn_dll.py DrawLib!CDrawingBitmap::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+DrawLib!CDrawingLines::Ellipse	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::Ellipse	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 0 both faulted, 5 both timed out, 0 different
+DrawLib!CDrawingLines::EllipseArc	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::EllipseArc	emucheck differential against 1.4b: off = 1.4b: 8 cases, 2 equal, 0 both faulted, 6 both timed out, 0 different
+DrawLib!CDrawingLines::RenderLines	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::RenderLines	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 0 both faulted, 5 both timed out, 0 different
+DrawLib!CDrawingPrimitive::Render	differential	invariants/run_fn_dll.py DrawLib!CDrawingPrimitive::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+DrawLib!CDrawingText::Render	differential	invariants/run_fn_dll.py DrawLib!CDrawingText::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+DrawLib!TransformPoint	differential	invariants/run_fn_dll.py DrawLib!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EffectManagers!CLightEffect::Action	differential	invariants/run_fn_dll.py EffectManagers!CLightEffect::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EffectManagers!CTimers::Update	differential	invariants/run_fn_dll.py EffectManagers!CTimers::Update	emucheck differential against 1.4b: off = 1.4b: 6 cases, 6 equal, 0 both faulted, 0 both timed out, 0 different
+EffectManagers!EffectLauncher::Action	differential	invariants/run_fn_dll.py EffectManagers!EffectLauncher::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EffectManagers!HullIntegrity::Execute	differential	invariants/run_fn_dll.py EffectManagers!HullIntegrity::Execute	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EffectManagers!InteriorEffectsManager::PlayRandom	differential	invariants/run_fn_dll.py EffectManagers!InteriorEffectsManager::PlayRandom	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different
+EffectManagers!InteriorEffectsManager::PlayRandomEffects	differential	invariants/run_fn_dll.py EffectManagers!InteriorEffectsManager::PlayRandomEffects	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EffectManagers!RandomInt	differential	invariants/run_fn_dll.py EffectManagers!RandomInt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EffectManagers!TransformPoint	differential	invariants/run_fn_dll.py EffectManagers!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Clouds::Action	differential	invariants/run_fn_dll.py EnvSim!Clouds::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Clouds::BeforeRender	differential	invariants/run_fn_dll.py EnvSim!Clouds::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 2 equal, 6 both faulted, 0 both timed out, 0 different
+EnvSim!Clouds::GetFresnel	differential	invariants/run_fn_dll.py EnvSim!Clouds::GetFresnel	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Clouds::GetReflectionIntensity	differential	invariants/run_fn_dll.py EnvSim!Clouds::GetReflectionIntensity	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Clouds::GetWeather	differential	invariants/run_fn_dll.py EnvSim!Clouds::GetWeather	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Clouds::SetWindHeading	differential	invariants/run_fn_dll.py EnvSim!Clouds::SetWindHeading	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!ColorToRGB	differential	diff/img_cases.py	
 EnvSim!ColorToRGB	invariant	invariants/run_env_inv.py ColorToRGB	out[i] = byte / 255; teeth: the / 255 left out
-EnvSim!CPEnvSim_NightFar	open		
-EnvSim!CPEnvSim_StieblerWind	open		
-EnvSim!CPEnvSim_WeatherCycle	open		
-EnvSim!CPEnvSim_WeatherTimer	open		
+EnvSim!CPEnvSim_NightFar	invariant	invariants/run_fn_dll.py EnvSim!CPEnvSim_NightFar	spec checks of ours in the emulator: check: CPEnvSim_NightFar: sun height 0.5, factor 0.3: far 1000.0000; check: CPEnvSim_NightFar: sun height 0.0, factor 0.3: far 1000.0000; check: CPEnvSim_NightFar: sun height -0.1, factor 0.3: far 729.5209; check: CPEnvSim_NightFar: sun height -0.2588, factor 0.3: far 300.0000; check: CPEnvSim_NightFar: sun height -0.3, factor 0.3: far 300.0000; check: CPEnvSim_NightFar: sun height None, factor 0.3: far 1000.0000
+EnvSim!CPEnvSim_StieblerWind	invariant	invariants/run_fn_dll.py EnvSim!CPEnvSim_StieblerWind	spec checks of ours in the emulator: check: CPEnvSim_StieblerWind: two wraps in a row: reset to 3 m/s, rain fog ends; check: CPEnvSim_StieblerWind: over the maximum, rain fog within 72 h: wraps to the excess; check: CPEnvSim_StieblerWind: over the maximum, rain fog older than 72 h: reset; check: CPEnvSim_StieblerWind: at most the maximum, rain fog begins: stamped with the last check
+EnvSim!CPEnvSim_WeatherCycle	invariant	invariants/run_fn_dll.py EnvSim!CPEnvSim_WeatherCycle	spec checks of ours in the emulator: check: CPEnvSim_WeatherCycle: 18 h after the last change: a change, the timer loses a period; check: CPEnvSim_WeatherCycle: within 18 h: no change; check: CPEnvSim_WeatherCycle: rewind on, after a load: no change, the clock restarts now; check: CPEnvSim_WeatherCycle: rewind on, game time before the last change: no change, restart; check: CPEnvSim_WeatherCycle: random first period: timer 0 starts at RandomRange(0, 0.95) * period
+EnvSim!CPEnvSim_WeatherTimer	invariant	invariants/run_fn_dll.py EnvSim!CPEnvSim_WeatherTimer	spec checks of ours in the emulator: check: CPEnvSim_WeatherTimer: timer 10 + 1, period 20 -> timer 11, change 0; check: CPEnvSim_WeatherTimer: timer 19.5 + 1, period 20 -> timer 0.5, change 1; check: CPEnvSim_WeatherTimer: timer 0 + 1, period 20 -> timer 9.5, change 0
 EnvSim!DayFraction	differential	diff/img_cases.py	
 EnvSim!DeltaT	differential	diff/img_cases.py	
-EnvSim!DrawStars	open		
-EnvSim!EnvColors::FindWeather	open		
-EnvSim!EnvColors::GetColorAt	open		
-EnvSim!EnvColors::GetFloat	open		
-EnvSim!EnvColors::GetFloatAt	open		
+EnvSim!DrawStars	differential	invariants/run_fn_dll.py EnvSim!DrawStars	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!EnvColors::FindWeather	differential	invariants/run_fn_dll.py EnvSim!EnvColors::FindWeather	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!EnvColors::GetColorAt	differential	invariants/run_fn_dll.py EnvSim!EnvColors::GetColorAt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+EnvSim!EnvColors::GetFloat	differential	invariants/run_fn_dll.py EnvSim!EnvColors::GetFloat	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!EnvColors::GetFloatAt	differential	invariants/run_fn_dll.py EnvSim!EnvColors::GetFloatAt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
 EnvSim!EnvDate::GetTime	differential	diff/img_cases.py	
 EnvSim!EnvDate::JulianDay	differential	diff/img_cases.py	
 EnvSim!EnvDate::MoveToLongitude	differential	diff/img_cases.py	
 EnvSim!EnvDate::SetTime	differential	diff/img_cases.py	
 EnvSim!EnvDate::SetZone	differential	diff/img_cases.py	
 EnvSim!EnvDate::SetZoneFromLongitude	differential	diff/img_cases.py	
-EnvSim!EnvSim::Action	open		
-EnvSim!EnvSim::BeforeRender	open		
-EnvSim!FastGenSpeedControl::Action	open		
-EnvSim!FindSkyEntries	open		
-EnvSim!FindSkyTextures	open		
-EnvSim!Flash::Action	open		
-EnvSim!Float::Action	open		
-EnvSim!FloatGetHeight	open		
-EnvSim!FogTable::GetAB	open		
-EnvSim!FogTable::GetEF	open		
-EnvSim!FogTable::GetG	open		
-EnvSim!FogTable::GetRange	open		
-EnvSim!FogTable::Update	open		
+EnvSim!EnvSim::Action	differential	invariants/run_fn_dll.py EnvSim!EnvSim::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!EnvSim::BeforeRender	differential	invariants/run_fn_dll.py EnvSim!EnvSim::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!FastGenSpeedControl::Action	differential	invariants/run_fn_dll.py EnvSim!FastGenSpeedControl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!FindSkyEntries	differential	invariants/run_fn_dll.py EnvSim!FindSkyEntries	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!FindSkyTextures	differential	invariants/run_fn_dll.py EnvSim!FindSkyTextures	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Flash::Action	differential	invariants/run_fn_dll.py EnvSim!Flash::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Float::Action	differential	invariants/run_fn_dll.py EnvSim!Float::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!FloatGetHeight	differential	invariants/run_fn_dll.py EnvSim!Float::Action	1.4b inlines it into Float::Action (0x100037f0); our separate copy is run for real (follow) inside that differential
+EnvSim!FogTable::GetAB	differential	invariants/run_fn_dll.py EnvSim!FogTable::GetAB	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!FogTable::GetEF	differential	invariants/run_fn_dll.py EnvSim!FogTable::GetEF	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!FogTable::GetG	differential	invariants/run_fn_dll.py EnvSim!FogTable::GetG	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!FogTable::GetRange	differential	invariants/run_fn_dll.py EnvSim!FogTable::GetRange	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!FogTable::Update	differential	invariants/run_fn_dll.py EnvSim!FogTable::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!GlobalWind::SetWind	differential	diff/img_cases.py	
 EnvSim!GlobalWind::SetWind	differential	diff/x_weather.py	
 EnvSim!GreenwichSiderealTime	differential	diff/img_cases.py	
 EnvSim!GreenwichSiderealTime	invariant	invariants/run_env_inv.py GreenwichSiderealTime	an angle in [0, 2 pi); teeth: the floor wrap left out (VS2022 side skipped: calls UCRT floor)
 EnvSim!HorizontalCoords	differential	diff/img_cases.py	
-EnvSim!InitStarBrightness	open		
-EnvSim!LerpColor	open		
-EnvSim!Moon::SetSunAltitude	open		
+EnvSim!InitStarBrightness	differential	invariants/run_fn_dll.py EnvSim!InitStarBrightness	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!LerpColor	differential	invariants/run_fn_dll.py EnvSim!LerpColor	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Moon::SetSunAltitude	differential	invariants/run_fn_dll.py EnvSim!Moon::SetSunAltitude	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!MoonEquatorial	differential	diff/img_cases.py	
 EnvSim!MoonHorizontal	differential	diff/img_cases.py	
-EnvSim!MoonLatitudeTerms	open		
-EnvSim!MoonLongitudeTerms	open		
+EnvSim!MoonLatitudeTerms	differential	invariants/run_fn_dll.py EnvSim!MoonLatitudeTerms	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!MoonLongitudeTerms	differential	invariants/run_fn_dll.py EnvSim!MoonLongitudeTerms	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!Nutation	differential	diff/img_cases.py	
-EnvSim!Rain::Action	open		
-EnvSim!Rain::BeforeRender	open		
-EnvSim!Rain::InitDrops	open		
-EnvSim!Rain::Wrap	open		
-EnvSim!RandomBetween	open		
-EnvSim!RandomRange	open		
+EnvSim!Rain::Action	differential	invariants/run_fn_dll.py EnvSim!Rain::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 0 both faulted, 1 both timed out, 0 different
+EnvSim!Rain::BeforeRender	differential	invariants/run_fn_dll.py EnvSim!Rain::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Rain::InitDrops	differential	invariants/run_fn_dll.py EnvSim!Rain::InitDrops	emucheck differential against 1.4b: off = 1.4b: 3 cases, 3 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Rain::Wrap	differential	invariants/run_fn_dll.py EnvSim!Rain::Wrap	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!RandomBetween	differential	invariants/run_fn_dll.py EnvSim!RandomBetween	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!RandomRange	differential	invariants/run_fn_dll.py EnvSim!RandomRange	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!SEnvMgr::Animate	differential	diff/x_weather.py	
-EnvSim!SEnvMgr::Init	open		
+EnvSim!SEnvMgr::Init	differential	invariants/run_fn_dll.py EnvSim!SEnvMgr::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!SEnvMgr::RandomWeather	differential	diff/x_weather.py	
-EnvSim!SEnvMgr::SEnvMgr	open		
-EnvSim!SEnvMgr::SetTime	open		
-EnvSim!SEnvMgr::UpdateMoon	open		
-EnvSim!SEnvMgr::UpdateMoonPhase	open		
-EnvSim!SEnvMgr::UpdateSun	open		
+EnvSim!SEnvMgr::SEnvMgr	differential	invariants/run_fn_dll.py EnvSim!SEnvMgr::SEnvMgr	emucheck differential against 1.4b: off = 1.4b: 4 cases, 4 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!SEnvMgr::SetTime	differential	invariants/run_fn_dll.py EnvSim!SEnvMgr::SetTime	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!SEnvMgr::UpdateMoon	differential	invariants/run_fn_dll.py EnvSim!SEnvMgr::UpdateMoon	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!SEnvMgr::UpdateMoonPhase	differential	invariants/run_fn_dll.py EnvSim!SEnvMgr::UpdateMoonPhase	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!SEnvMgr::UpdateSun	differential	invariants/run_fn_dll.py EnvSim!SEnvMgr::UpdateSun	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!SEnvMgr::UpdateTime	differential	diff/img_cases.py	
 EnvSim!SEnvMgr::UpdateTime	differential	diff/x_weather.py	
 EnvSim!SEnvMgr::UpdateWaves	differential	diff/x_weather.py	
-EnvSim!ShipWake::Action	open		
-EnvSim!ShipWake::Message	open		
-EnvSim!ShipWakeRender::Action	open		
-EnvSim!ShipWakeRender::BeforeRender	open		
-EnvSim!Sky::BeforeRender	open		
+EnvSim!ShipWake::Action	differential	invariants/run_fn_dll.py EnvSim!ShipWake::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different (generic generated inputs (seed 2): 4 cases equal, 4 time out on both sides)
+EnvSim!ShipWake::Message	differential	invariants/run_fn_dll.py EnvSim!ShipWake::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!ShipWakeRender::Action	differential	invariants/run_fn_dll.py EnvSim!ShipWakeRender::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!ShipWakeRender::BeforeRender	differential	invariants/run_fn_dll.py EnvSim!ShipWakeRender::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 1 both faulted, 0 both timed out, 0 different
+EnvSim!Sky::BeforeRender	differential	invariants/run_fn_dll.py EnvSim!Sky::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 2 both faulted, 0 both timed out, 0 different
 EnvSim!SphericalToCartesian	differential	diff/img_cases.py	
 EnvSim!SphericalToCartesian	invariant	invariants/run_env_inv.py SphericalToCartesian	|out| = |r|, out[1] = r sin b; teeth: cos b and sin b swapped (VS2022 side skipped: calls _lm_cosf)
-EnvSim!StabAnyFaceInRange	open		
+EnvSim!StabAnyFaceInRange	invariant	invariants/run_fn_dll.py EnvSim!StabAnyFaceInRange	spec checks of ours in the emulator: check: StabAnyFaceInRange: a plane within range -> 1; check: StabAnyFaceInRange: no plane within range -> 0; check: StabAnyFaceInRange: the last plane only -> 1; check: StabAnyFaceInRange: no faces -> 0
 EnvSim!StarPositions	differential	diff/img_cases.py	
-EnvSim!Sun::AfterRender	open		
-EnvSim!Sun::BeforeRender	open		
-EnvSim!SunEquatorial	open		
+EnvSim!Sun::AfterRender	differential	invariants/run_fn_dll.py EnvSim!Sun::AfterRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!Sun::BeforeRender	differential	invariants/run_fn_dll.py EnvSim!Sun::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!SunEquatorial	differential	invariants/run_fn_dll.py EnvSim!SunEquatorial	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!SunHorizontal	differential	diff/img_cases.py	
-EnvSim!VectorLerp	open		
-EnvSim!VectorTransform	open		
-EnvSim!VisualDamage::Action	open		
-EnvSim!VisualDamage::AfterRender	open		
-EnvSim!VisualDamage::OnHit	open		
-EventCamera!CEventCamera::Action	open		
-EventCamera!CEventCamera::CEventCamera	open		
-EventCamera!CEventCamera::GetEventSetup	open		
-EventCamera!CEventCamera::Message	open		
-EventCamera!EvLaunchBomb::Action	open		
-EventCamera!EvLaunchDepthCharge::Action	open		
-EventCamera!EvLaunchPlane::Action	open		
-EventCamera!EvLaunchTorpedo::Action	open		
-EventCamera!EvLaunchTorpedo::~EvLaunchTorpedo	open		
-EventCamera!sCameraShake::Apply	open		
-EventCamera!sCameraShake::Start	open		
-EventCamera!sCameraShake::Update	open		
-EventCamera!ShakeAxis	open		
-EventCamera!Sub3	open		
-Kernel!ActionComposeOriginal	open		
-Kernel!ActivateLight	open		
-Kernel!ActivateMaterial	open		
+EnvSim!VectorLerp	differential	invariants/run_fn_dll.py EnvSim!VectorLerp	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!VectorTransform	differential	invariants/run_fn_dll.py EnvSim!VectorTransform	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!VisualDamage::Action	differential	invariants/run_fn_dll.py EnvSim!VisualDamage::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+EnvSim!VisualDamage::AfterRender	differential	invariants/run_fn_dll.py EnvSim!VisualDamage::AfterRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EnvSim!VisualDamage::OnHit	differential	invariants/run_fn_dll.py EnvSim!VisualDamage::OnHit	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different
+EventCamera!CEventCamera::Action	differential	invariants/run_fn_dll.py EventCamera!CEventCamera::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 1 both faulted, 0 both timed out, 0 different
+EventCamera!CEventCamera::CEventCamera	differential	invariants/run_fn_dll.py EventCamera!CEventCamera::CEventCamera	emucheck differential against 1.4b: off = 1.4b: 4 cases, 4 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!CEventCamera::GetEventSetup	differential	invariants/run_fn_dll.py EventCamera!CEventCamera::GetEventSetup	emucheck differential against 1.4b: off = 1.4b: 10 cases, 10 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!CEventCamera::Message	differential	invariants/run_fn_dll.py EventCamera!CEventCamera::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!EvLaunchBomb::Action	differential	invariants/run_fn_dll.py EventCamera!EvLaunchBomb::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!EvLaunchDepthCharge::Action	differential	invariants/run_fn_dll.py EventCamera!EvLaunchDepthCharge::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!EvLaunchPlane::Action	differential	invariants/run_fn_dll.py EventCamera!EvLaunchPlane::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!EvLaunchTorpedo::Action	differential	invariants/run_fn_dll.py EventCamera!EvLaunchTorpedo::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!EvLaunchTorpedo::~EvLaunchTorpedo	differential	invariants/run_fn_dll.py EventCamera!EvLaunchTorpedo::~EvLaunchTorpedo	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!sCameraShake::Apply	differential	invariants/run_fn_dll.py EventCamera!sCameraShake::Apply	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!sCameraShake::Start	differential	invariants/run_fn_dll.py EventCamera!sCameraShake::Start	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!sCameraShake::Update	differential	invariants/run_fn_dll.py EventCamera!sCameraShake::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!ShakeAxis	differential	invariants/run_fn_dll.py EventCamera!ShakeAxis	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+EventCamera!Sub3	differential	invariants/run_fn_dll.py EventCamera!Sub3	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!ActionComposeOriginal	differential	invariants/run_fn_dll.py Kernel!sTransform3DController::Action	1.4b has no copy (its body is inlined twice into sTransform3DController::Action 0x10005310); ours (ActionOrder.cpp) is run for real (follow) inside that differential
+Kernel!ActivateLight	differential	invariants/run_fn_dll.py Kernel!ActivateLight	emucheck differential against 1.4b: off = 1.4b: 24 cases, 24 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!ActivateMaterial	differential	invariants/run_fn_dll.py Kernel!ActivateMaterial	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!c_D3DXMatrixAffineTransformation	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!c_D3DXMatrixDeterminant	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!c_D3DXMatrixInverse	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
@@ -236,16 +236,16 @@ Kernel!c_D3DXVec4Normalize	reason		Microsoft D3DX9 static library of the DirectX
 Kernel!c_D3DXVec4Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!c_D3DXVec4TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!CalculateEdgeControlPoint	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
-Kernel!cEngAnswer::CreateClones	open		
-Kernel!ChooseFormat	open		
+Kernel!cEngAnswer::CreateClones	differential	invariants/run_fn_dll.py Kernel!cEngAnswer::CreateClones	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!ChooseFormat	differential	invariants/run_fn_dll.py Kernel!ChooseFormat	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!ColorToQuat	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!ColorToQuat	differential	diff/img_cases.py	
 Kernel!ColorToVector	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!ColorToVector	differential	diff/img_cases.py	
-Kernel!ComposeTransform	open		
+Kernel!ComposeTransform	differential	invariants/run_fn_dll.py Kernel!ComposeTransform	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!ComputeFaceNormal	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!ComputeFaceNormal	differential	diff/img_cases.py	
-Kernel!ConnectFaces	open		
+Kernel!ConnectFaces	differential	invariants/run_fn_dll.py Kernel!ConnectFaces	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!D3DXShader::CAssembler::Production	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!D3DXTex::CBlt::BltBox2D	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!D3DXTex::CBlt::BltBox3D	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
@@ -360,8 +360,8 @@ Kernel!GetLineFrom2Points	differential	diff/img_cases.py
 Kernel!GetReflexionTransform	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!GetReflexionTransform	differential	diff/img_cases.py	
 Kernel!GetReflexionTransform	invariant	Kernel/run_math_inv.py GetReflexionTransform	orthonormal, reflection, fixes the plane; teeth: k = -n instead of -2n
-Kernel!Init3DEngine	open		
-Kernel!InitSinTable	open		
+Kernel!Init3DEngine	differential	invariants/run_fn_dll.py Kernel!Init3DEngine	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!InitSinTable	differential	invariants/run_fn_dll.py Kernel!InitSinTable	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!MatrixProduct	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!MatrixProduct	differential	diff/img_cases.py	
 Kernel!MatrixProduct	invariant	Kernel/run_math_inv.py MatrixProduct	orthonormal, composition; teeth: a b instead of b a
@@ -398,50 +398,50 @@ Kernel!QuatToVersorAngle	invariant	Kernel/run_math_inv.py QuatToVersorAngle	unit
 Kernel!Reflect	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Reflect	differential	diff/img_cases.py	
 Kernel!Reflect	invariant	Kernel/run_math_inv.py Reflect	norm, mirror; teeth: the 2 forgotten
-Kernel!RelativeTransform	open		
-Kernel!sBiCubicEvaluator::ComputeMeshNormals	open		
+Kernel!RelativeTransform	differential	invariants/run_fn_dll.py Kernel!RelativeTransform	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sBiCubicEvaluator::ComputeMeshNormals	differential	invariants/run_fn_dll.py Kernel!sBiCubicEvaluator::ComputeMeshNormals	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
 Kernel!sBiCubicEvaluator::EvalY	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!sBiCubicEvaluator::EvalY	differential	diff/img_cases.py	
 Kernel!sBiCubicEvaluator::EvalY	invariant	Kernel/run_math_inv.py sBiCubicEvaluator::EvalY	corner height, normal y; teeth: s and t swapped
 Kernel!sBiCubicEvaluator::SetTriangle	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!sBiCubicEvaluator::SetTriangle	differential	diff/img_cases.py	
 Kernel!sBiCubicEvaluator::SetTriangle	invariant	Kernel/run_math_inv.py sBiCubicEvaluator::SetTriangle	corner heights, barycentric; teeth: c[2] with the wrong sign
-Kernel!sCamera::DrawBitmap	open		
-Kernel!sCamera::DrawPrimitive	open		
-Kernel!sCamera::EnableTexGen	open		
-Kernel!sCamera::LineTo2D	open		
-Kernel!sCamera::LoadModelViewMatrix	open		
-Kernel!sCamera::LowRender	open		
-Kernel!sCamera::Pick	open		
+Kernel!sCamera::DrawBitmap	differential	invariants/run_fn_dll.py Kernel!sCamera::DrawBitmap	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sCamera::DrawPrimitive	differential	invariants/run_fn_dll.py Kernel!sCamera::DrawPrimitive	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sCamera::EnableTexGen	differential	invariants/run_fn_dll.py Kernel!sCamera::EnableTexGen	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sCamera::LineTo2D	differential	invariants/run_fn_dll.py Kernel!sCamera::LineTo2D	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sCamera::LoadModelViewMatrix	differential	invariants/run_fn_dll.py Kernel!sCamera::LoadModelViewMatrix	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sCamera::LowRender	differential	invariants/run_fn_dll.py Kernel!sCamera::LowRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different (the hierarchy walk, the light push / pop and the recursion; objects without drawable geometry (the drawing path is not emulated))
+Kernel!sCamera::Pick	differential	invariants/run_fn_dll.py Kernel!sCamera::Pick	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sCamera::Projection	differential	Kernel/run_cam_tests.py CAM_SPECS	
 Kernel!sCamera::ProjectToViewport	differential	Kernel/run_cam_tests.py CAM_SPECS	
-Kernel!sCamera::RenderStripList	open		
-Kernel!sCamera::SetAlphaFunc	open		
-Kernel!sCamera::SetGlobalTransparencyFactor	open		
+Kernel!sCamera::RenderStripList	differential	invariants/run_fn_dll.py Kernel!sCamera::RenderStripList	emucheck differential against 1.4b: off = 1.4b: 8 cases, 2 equal, 0 both faulted, 6 both timed out, 0 different
+Kernel!sCamera::SetAlphaFunc	differential	invariants/run_fn_dll.py Kernel!sCamera::SetAlphaFunc	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sCamera::SetGlobalTransparencyFactor	differential	invariants/run_fn_dll.py Kernel!sCamera::SetGlobalTransparencyFactor	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sCamera::SetParameters	differential	Kernel/run_cam_tests.py CAM_SPECS	
 Kernel!sCamera::SetZRange	differential	Kernel/run_cam_tests.py CAM_SPECS	
 Kernel!sCamera::ViewportTo3D	differential	Kernel/run_cam_tests.py CAM_SPECS	
-Kernel!sCamera::WriteText	open		
-Kernel!sConicLight::Affect	open		
-Kernel!sConicLight::sConicLight	open		
-Kernel!sFloatArrayController::ComputeValue	open		
-Kernel!sFloatArrayController::Reset	open		
-Kernel!sFloatController::ComputeValue	open		
-Kernel!sGeometry::ComputeBoundingBox	open		
-Kernel!sGeometry::ComputeNormals	open		
-Kernel!sGeometry::RayIntersect	open		
-Kernel!sKeyController::Action	open		
-Kernel!sLight::sLight	open		
-Kernel!sLight::UpdateColor	open		
-Kernel!sMaterial::SetColor	open		
-Kernel!sMaterial::sMaterial	open		
-Kernel!sObject::Load	open		
-Kernel!sObject::RayIntersect	open		
-Kernel!sQuatController::ComputeValue	open		
-Kernel!sQuatController::InitCacheData	open		
-Kernel!sQuatController::Reset	open		
-Kernel!sRGBAController::ComputeValue	open		
-Kernel!sRGBAController::Load	open		
+Kernel!sCamera::WriteText	differential	invariants/run_fn_dll.py Kernel!sCamera::WriteText	emucheck differential against 1.4b: off = 1.4b: 6 cases, 6 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sConicLight::Affect	differential	invariants/run_fn_dll.py Kernel!sConicLight::Affect	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sConicLight::sConicLight	differential	invariants/run_fn_dll.py Kernel!sConicLight::sConicLight	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sFloatArrayController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sFloatArrayController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 0 both faulted, 5 both timed out, 0 different
+Kernel!sFloatArrayController::Reset	differential	invariants/run_fn_dll.py Kernel!sFloatArrayController::Reset	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+Kernel!sFloatController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sFloatController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sGeometry::ComputeBoundingBox	differential	invariants/run_fn_dll.py Kernel!sGeometry::ComputeBoundingBox	emucheck differential against 1.4b: off = 1.4b: 8 cases, 5 equal, 0 both faulted, 3 both timed out, 0 different
+Kernel!sGeometry::ComputeNormals	differential	invariants/run_fn_dll.py Kernel!sGeometry::ComputeNormals	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sGeometry::RayIntersect	differential	invariants/run_fn_dll.py Kernel!sGeometry::RayIntersect	emucheck differential against 1.4b: off = 1.4b: 12 cases, 12 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sKeyController::Action	differential	invariants/run_fn_dll.py Kernel!sKeyController::Action	emucheck differential against 1.4b: off = 1.4b: 10 cases, 10 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sLight::sLight	differential	invariants/run_fn_dll.py Kernel!sLight::sLight	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sLight::UpdateColor	differential	invariants/run_fn_dll.py Kernel!sLight::UpdateColor	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sMaterial::SetColor	differential	invariants/run_fn_dll.py Kernel!sMaterial::SetColor	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sMaterial::sMaterial	differential	invariants/run_fn_dll.py Kernel!sMaterial::sMaterial	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sObject::Load	differential	invariants/run_fn_dll.py Kernel!sObject::Load	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sObject::RayIntersect	differential	invariants/run_fn_dll.py Kernel!sObject::RayIntersect	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sQuatController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sQuatController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sQuatController::InitCacheData	differential	invariants/run_fn_dll.py Kernel!sQuatController::InitCacheData	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sQuatController::Reset	differential	invariants/run_fn_dll.py Kernel!sQuatController::Reset	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sRGBAController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sRGBAController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sRGBAController::Load	differential	invariants/run_fn_dll.py Kernel!sRGBAController::Load	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sse2_D3DXFloat16To32Array	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!sse2_D3DXMatrixDeterminant	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!sse2_D3DXMatrixInverse	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
@@ -510,12 +510,12 @@ Kernel!sse_D3DXVec4Normalize	reason		Microsoft D3DX9 static library of the Direc
 Kernel!sse_D3DXVec4Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!sse_D3DXVec4TransformArray	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!sse_SinCos4	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
-Kernel!sSectorAlignedBox::InSector	open		
+Kernel!sSectorAlignedBox::InSector	differential	invariants/run_fn_dll.py Kernel!sSectorAlignedBox::InSector	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!SSEFloat16Conversion8	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
-Kernel!sSphericalLight::Affect	open		
-Kernel!sTextureManager::MakeActive	open		
-Kernel!sTransform3DController::Action	open		
-Kernel!sVectorController::ComputeValue	open		
+Kernel!sSphericalLight::Affect	differential	invariants/run_fn_dll.py Kernel!sSphericalLight::Affect	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sTextureManager::MakeActive	differential	invariants/run_fn_dll.py Kernel!sTextureManager::MakeActive	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sTransform3DController::Action	differential	invariants/run_fn_dll.py Kernel!sTransform3DController::Action	emucheck differential against 1.4b: off = 1.4b: 10 cases, 5 equal, 1 both faulted, 4 both timed out, 0 different
+Kernel!sVectorController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sVectorController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!TableInvSqrt	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!Transform3D::Inverse	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Transform3D::Inverse	differential	diff/img_cases.py	
@@ -528,7 +528,7 @@ Kernel!Transform3D::SetRotation	invariant	Kernel/run_math_inv.py Transform3D::Se
 Kernel!Transform3D::ToRadAngles	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!Transform3D::ToRadAngles	differential	diff/img_cases.py	
 Kernel!TransformLoop	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
-Kernel!TransformPoint	open		
+Kernel!TransformPoint	differential	invariants/run_fn_dll.py Kernel!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!VectorialProduct	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!VectorialProduct	differential	diff/img_cases.py	
 Kernel!VectorialProduct	invariant	Kernel/run_math_inv.py VectorialProduct	orthogonal, Lagrange, orientation; teeth: one component's sign flipped
@@ -538,8 +538,8 @@ Kernel!VectorInverseRotate	invariant	Kernel/run_math_inv.py VectorInverseRotate	
 Kernel!VectorInverseTransform	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!VectorInverseTransform	differential	diff/img_cases.py	
 Kernel!VectorInverseTransform	invariant	Kernel/run_math_inv.py VectorInverseTransform	round trip; teeth: t not subtracted
-Kernel!VectorMulAdd	open		
-Kernel!VectorRotate	open		
+Kernel!VectorMulAdd	differential	invariants/run_fn_dll.py Kernel!VectorMulAdd	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!VectorRotate	differential	invariants/run_fn_dll.py Kernel!VectorRotate	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!VersorAngleToQuat	differential	diff/img_cases.py	
 Kernel!WithinEpsilon	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!x86_D3DXMatrixMultiply	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
@@ -550,11 +550,11 @@ Kernel!x86_D3DXVec3Normalize	reason		Microsoft D3DX9 static library of the Direc
 Kernel!x86_D3DXVec3Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!x86_D3DXVec3TransformNormal	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!x86_D3DXVec4Transform	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
-LipsSync!EyeBall::Action	open		
-LipsSync!FacialExpression::ChangeSet	open		
-LipsSync!TransformPoint	open		
-LipsSync!VectorLerp	open		
-LipsSync!VectorSub	open		
+LipsSync!EyeBall::Action	differential	invariants/run_fn_dll.py LipsSync!EyeBall::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+LipsSync!FacialExpression::ChangeSet	differential	invariants/run_fn_dll.py LipsSync!FacialExpression::ChangeSet	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+LipsSync!TransformPoint	differential	invariants/run_fn_dll.py LipsSync!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+LipsSync!VectorLerp	differential	invariants/run_fn_dll.py LipsSync!VectorLerp	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+LipsSync!VectorSub	differential	invariants/run_fn_dll.py LipsSync!VectorSub	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 MessageNet!MsgNet::CIDManager::RegisterObject	open		
 MessageNet!MsgNet::CMessenger::Dequeue	open		
 MessageNet!MsgNet::CMessenger::Post	open		
@@ -569,8 +569,8 @@ MissionEngine!CMissionEngine::EvolveUnit	differential	diff/x_mission.py
 MissionEngine!CMissionEngine::GetInGameTime	open		
 MissionEngine!HeadingDiff	open		
 MissionEngine!RandomInt	open		
-movietex!CAnimatedTexture::Action	open		
-movietex!movietex::Action	open		
+movietex!CAnimatedTexture::Action	differential	invariants/run_fn_dll.py movietex!CAnimatedTexture::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+movietex!movietex::Action	differential	invariants/run_fn_dll.py movietex!movietex::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 0 both faulted, 1 both timed out, 0 different
 Multiplayer!CClient::GetTime	open		
 Multiplayer!CGSLinkHandler::GetName	open		
 Multiplayer!CLobbyRemote::Action	open		
@@ -587,21 +587,21 @@ Multiplayer!NetworkTester::BeforeRender	open
 Multiplayer!NetworkTester::DrawBar	open		
 Multiplayer!NetworkTester::DrawLevel	open		
 Multiplayer!NetworkTester::LerpColor	open		
-Particles!ColorOverLife	open		
-Particles!FastParticleGenerator::Action	open		
-Particles!FastParticleGenerator::BeforeRender	open		
-Particles!FastParticleGenerator::Message	open		
-Particles!FastParticleGenerator::Update	open		
-Particles!InitParticle	open		
-Particles!MatVec	open		
-Particles!OverLife	open		
-Particles!ParticleGenerator::Action	open		
-Particles!ParticleGenerator::BeforeRender	open		
-Particles!ParticleGenerator::CreateParticles	open		
-Particles!ParticleGenerator::Message	open		
-Particles!Random	open		
-Particles!UpdateBitmapParticle	open		
-Particles!UpdateObjectParticle	open		
+Particles!ColorOverLife	differential	invariants/run_fn_dll.py Particles!ColorOverLife	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!FastParticleGenerator::Action	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 0 both faulted, 1 both timed out, 0 different
+Particles!FastParticleGenerator::BeforeRender	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!FastParticleGenerator::Message	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!FastParticleGenerator::Update	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 2 equal, 0 both faulted, 6 both timed out, 0 different
+Particles!InitParticle	differential	invariants/run_fn_dll.py Particles!InitParticle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!MatVec	differential	invariants/run_fn_dll.py Particles!MatVec	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!OverLife	differential	invariants/run_fn_dll.py Particles!OverLife	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!ParticleGenerator::Action	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 5 equal, 2 both faulted, 1 both timed out, 0 different
+Particles!ParticleGenerator::BeforeRender	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!ParticleGenerator::CreateParticles	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::CreateParticles	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!ParticleGenerator::Message	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!Random	differential	invariants/run_fn_dll.py Particles!Random	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!UpdateBitmapParticle	differential	invariants/run_fn_dll.py Particles!UpdateBitmapParticle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Particles!UpdateObjectParticle	differential	invariants/run_fn_dll.py Particles!UpdateObjectParticle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 sh3!AddAngles	open		
 sh3!AimDeckGunAtTarget	open		
 sh3!AimDeckGunAtTarget1	open		
@@ -1361,77 +1361,77 @@ SH3Collisions!TerrainLocate	open
 SH3Collisions!TransformPoint	open		
 SH3Collisions!TransformPointInline	open		
 SH3Collisions!VectorLerp	open		
-SH3Controllers!AcquireSpotMaterial	open		
-SH3Controllers!AimCannon::Action	open		
-SH3Controllers!BirdCtrl::Action	open		
-SH3Controllers!BirdCtrl::BirdAhead	open		
-SH3Controllers!BirdCtrl::FindBirdGroup	open		
-SH3Controllers!BirdCtrl::FindBirdUnit	open		
-SH3Controllers!BirdCtrl::GetCenter	open		
-SH3Controllers!BirdCtrl::Message	open		
-SH3Controllers!BirdCtrl::Scatter	open		
-SH3Controllers!BirdCtrl::UpdateFlock	open		
-SH3Controllers!BumpMap::Action	open		
-SH3Controllers!BumpMap::BeforeRender	open		
-SH3Controllers!Caustics::Action	open		
-SH3Controllers!CDial::GetValue	open		
-SH3Controllers!CDial::Init	open		
-SH3Controllers!CDial::SetAngle	open		
-SH3Controllers!CityLights::Action	open		
-SH3Controllers!ClipPlane::BeforeRender	open		
-SH3Controllers!CRadarView::DrawProfile	open		
-SH3Controllers!CRadarView::DrawScale	open		
-SH3Controllers!CRadarView::DrawScales	open		
-SH3Controllers!CRadarView::Init	open		
-SH3Controllers!CRadarView::Update	open		
-SH3Controllers!CSensorData::Action	open		
-SH3Controllers!CSensorData::Rotate	open		
-SH3Controllers!CSensorData::RotateToTarget	open		
-SH3Controllers!CSensorData::SetAngle	open		
-SH3Controllers!CSensorData::SetTarget	open		
-SH3Controllers!CSensorData::Sweep	open		
-SH3Controllers!CSensorData::UpdateObject	open		
-SH3Controllers!CUnitMark::Action	open		
-SH3Controllers!CUnitMark::BeforeRender	open		
-SH3Controllers!Dial::Message	open		
-SH3Controllers!Dial::Setup	open		
-SH3Controllers!DialExp	open		
-SH3Controllers!DialLog	open		
-SH3Controllers!EffectChoices::Action	open		
-SH3Controllers!Environment::BeforeRender	open		
-SH3Controllers!FadeObject::Action	open		
-SH3Controllers!FadeObject::BeforeRender	open		
-SH3Controllers!Flag::Action	open		
-SH3Controllers!Focusable3DObj::HitTest	open		
-SH3Controllers!FollowParent::Action	open		
-SH3Controllers!GenSpeedControl::Action	open		
-SH3Controllers!Inv	open		
-SH3Controllers!Lod::BeforeRender	open		
-SH3Controllers!MeshAnimation::ComputeNormals	open		
-SH3Controllers!MoveCannon::Action	open		
-SH3Controllers!MoveCannon::Message	open		
-SH3Controllers!RayPlane	open		
-SH3Controllers!RayTracedHalo::BeforeRender	open		
-SH3Controllers!RotatePoint	open		
-SH3Controllers!SearchLightEffect::Action	open		
-SH3Controllers!SearchLightEffect::AfterRender	open		
-SH3Controllers!ShiftTexture::Action	open		
-SH3Controllers!SpotKey	open		
-SH3Controllers!Sqr	open		
-SH3Controllers!TransformPoint	open		
-SH3Controllers!UnderWaterFloatingObject::Action	open		
-SH3Controllers!VecLerp	open		
-SH3Controllers!VecMulAdd	open		
-SH3Controllers!VecScale	open		
-SH3Controllers!WatchMan::Action	open		
-SH3Controllers!WatchMan::RotateToTarget	open		
-SH3Controllers!WatchMan::SetSector	open		
-SH3Controllers!WatchMan::StartRotate	open		
-SH3Controllers!WatchMan::Turn	open		
-SH3Controllers!WaterInteraction::Action	open		
-SH3Controllers!WaterReflection::Action	open		
-SH3Controllers!WaterReflection::BeforeRender	open		
-SH3Controllers!WrapAngle	open		
+SH3Controllers!AcquireSpotMaterial	invariant	invariants/run_fn_dll.py SH3Controllers!AcquireSpotMaterial	spec checks of ours in the emulator: check: a material with the same K: returned, refcount 2 -> 3, nothing created; check: all 16 slots in use with other K: 0 (the caller falls back to the shared material); check: a new K: a material is created in the first free slot (1) with its K and returned
+SH3Controllers!AimCannon::Action	differential	invariants/run_fn_dll.py SH3Controllers!AimCannon::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different (m_bFound 0 cases cover the search only (Assign is a stub, so the gun stays unset there); the aiming path runs with m_bFound 1)
+SH3Controllers!BirdCtrl::Action	differential	invariants/run_fn_dll.py SH3Controllers!BirdCtrl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BirdCtrl::BirdAhead	differential	invariants/run_fn_dll.py SH3Controllers!BirdCtrl::BirdAhead	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BirdCtrl::FindBirdGroup	differential	invariants/run_fn_dll.py SH3Controllers!BirdCtrl::FindBirdGroup	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BirdCtrl::FindBirdUnit	differential	invariants/run_fn_dll.py SH3Controllers!BirdCtrl::FindBirdUnit	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BirdCtrl::GetCenter	differential	invariants/run_fn_dll.py SH3Controllers!BirdCtrl::GetCenter	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BirdCtrl::Message	differential	invariants/run_fn_dll.py SH3Controllers!BirdCtrl::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BirdCtrl::Scatter	differential	invariants/run_fn_dll.py SH3Controllers!BirdCtrl::Scatter	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BirdCtrl::UpdateFlock	differential	invariants/run_fn_dll.py SH3Controllers!BirdCtrl::UpdateFlock	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BumpMap::Action	differential	invariants/run_fn_dll.py SH3Controllers!BumpMap::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!BumpMap::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!BumpMap::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!Caustics::Action	differential	invariants/run_fn_dll.py SH3Controllers!Caustics::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CDial::GetValue	differential	invariants/run_fn_dll.py SH3Controllers!CDial::GetValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CDial::Init	differential	invariants/run_fn_dll.py SH3Controllers!CDial::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CDial::SetAngle	differential	invariants/run_fn_dll.py SH3Controllers!CDial::SetAngle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CityLights::Action	differential	invariants/run_fn_dll.py SH3Controllers!CityLights::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!ClipPlane::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!ClipPlane::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CRadarView::DrawProfile	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::DrawProfile	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+SH3Controllers!CRadarView::DrawScale	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::DrawScale	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CRadarView::DrawScales	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::DrawScales	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CRadarView::Init	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different
+SH3Controllers!CRadarView::Update	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+SH3Controllers!CSensorData::Action	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CSensorData::Rotate	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::Rotate	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CSensorData::RotateToTarget	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::RotateToTarget	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CSensorData::SetAngle	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::SetAngle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CSensorData::SetTarget	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::SetTarget	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CSensorData::Sweep	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::Sweep	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CSensorData::UpdateObject	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::UpdateObject	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CUnitMark::Action	differential	invariants/run_fn_dll.py SH3Controllers!CUnitMark::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CUnitMark::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!CUnitMark::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!Dial::Message	differential	invariants/run_fn_dll.py SH3Controllers!Dial::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!Dial::Setup	differential	invariants/run_fn_dll.py SH3Controllers!Dial::Setup	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!DialExp	differential	invariants/run_fn_dll.py SH3Controllers!DialExp	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!DialLog	differential	invariants/run_fn_dll.py SH3Controllers!DialLog	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!EffectChoices::Action	differential	invariants/run_fn_dll.py SH3Controllers!EffectChoices::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 0 both faulted, 5 both timed out, 0 different
+SH3Controllers!Environment::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!Environment::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!FadeObject::Action	differential	invariants/run_fn_dll.py SH3Controllers!FadeObject::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!FadeObject::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!FadeObject::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!Flag::Action	differential	invariants/run_fn_dll.py SH3Controllers!Flag::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!Focusable3DObj::HitTest	differential	invariants/run_fn_dll.py SH3Controllers!Focusable3DObj::HitTest	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!FollowParent::Action	differential	invariants/run_fn_dll.py SH3Controllers!FollowParent::Action	emucheck differential against 1.4b: off = 1.4b: 12 cases, 12 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!GenSpeedControl::Action	differential	invariants/run_fn_dll.py SH3Controllers!GenSpeedControl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 2 both faulted, 0 both timed out, 0 different
+SH3Controllers!Inv	invariant	invariants/run_fn_dll.py SH3Controllers!Sqr	spec checks of ours in the emulator, in the Sqr case: Inv(0.19999999) = 0x40a00001 (the g_fBirdRepel initialiser), Inv(4), Inv(-0.5)
+SH3Controllers!Lod::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!Lod::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!MeshAnimation::ComputeNormals	differential	invariants/run_fn_dll.py SH3Controllers!MeshAnimation::ComputeNormals	emucheck differential against 1.4b: off = 1.4b: 8 cases, 1 equal, 0 both faulted, 7 both timed out, 0 different
+SH3Controllers!MoveCannon::Action	differential	invariants/run_fn_dll.py SH3Controllers!MoveCannon::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!MoveCannon::Message	differential	invariants/run_fn_dll.py SH3Controllers!MoveCannon::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!RayPlane	differential	invariants/run_fn_dll.py SH3Controllers!RayPlane	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!RayTracedHalo::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!RayTracedHalo::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!RotatePoint	differential	invariants/run_fn_dll.py SH3Controllers!RotatePoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!SearchLightEffect::Action	differential	invariants/run_fn_dll.py SH3Controllers!SearchLightEffect::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different (after the first call (m_bInit set); the first call builds the shared materials and the light through the engine (not emulated))
+SH3Controllers!SearchLightEffect::AfterRender	differential	invariants/run_fn_dll.py SH3Controllers!SearchLightEffect::AfterRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!ShiftTexture::Action	differential	invariants/run_fn_dll.py SH3Controllers!ShiftTexture::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!SpotKey	invariant	invariants/run_fn_dll.py SH3Controllers!SpotKey	spec checks of ours in the emulator: check: SpotKey(2, 3, 100) = B x Range / A = 150; check: SpotKey(1, 0.05, 250) = B x Range / A = 12.5; check: SpotKey(0.5, 1, 1) = B x Range / A = 2
+SH3Controllers!Sqr	invariant	invariants/run_fn_dll.py SH3Controllers!Sqr	spec checks of ours in the emulator: check: Sqr(1) = 1; check: Sqr(0.5) = 0.25; check: Sqr(-3) = 9; check: Sqr(7.25) = 52.5625; check: Inv(0.19999999) = 0x40a00001; check: Inv(4) = 0x3e800000; check: Inv(-0.5) = 0xc0000000
+SH3Controllers!TransformPoint	differential	invariants/run_fn_dll.py SH3Controllers!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!UnderWaterFloatingObject::Action	differential	invariants/run_fn_dll.py SH3Controllers!UnderWaterFloatingObject::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!VecLerp	differential	invariants/run_fn_dll.py SH3Controllers!VecLerp	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!VecMulAdd	differential	invariants/run_fn_dll.py SH3Controllers!VecMulAdd	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!VecScale	differential	invariants/run_fn_dll.py SH3Controllers!VecScale	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!WatchMan::Action	differential	invariants/run_fn_dll.py SH3Controllers!WatchMan::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!WatchMan::RotateToTarget	differential	invariants/run_fn_dll.py SH3Controllers!WatchMan::RotateToTarget	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!WatchMan::SetSector	differential	invariants/run_fn_dll.py SH3Controllers!WatchMan::SetSector	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!WatchMan::StartRotate	differential	invariants/run_fn_dll.py SH3Controllers!WatchMan::StartRotate	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!WatchMan::Turn	differential	invariants/run_fn_dll.py SH3Controllers!WatchMan::Turn	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!WaterInteraction::Action	differential	invariants/run_fn_dll.py SH3Controllers!WaterInteraction::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+SH3Controllers!WaterReflection::Action	differential	invariants/run_fn_dll.py SH3Controllers!WaterReflection::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different (with the fixes off (the original walk; COL-78 has its own tests))
+SH3Controllers!WaterReflection::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!WaterReflection::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 4 both faulted, 1 both timed out, 0 different
+SH3Controllers!WrapAngle	differential	invariants/run_fn_dll.py SH3Controllers!WrapAngle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Sim!_SimMan::Update	open		
 SH3Sim!_SimMan::WaveHeight	differential	diff/x_motion.py	
 SH3Sim!amun_AcousticTorpedo::Init	open		
@@ -1620,38 +1620,38 @@ SH3Sim!wpn_SubTorpedoSys::Reload	open
 SH3Sim!wpn_SubTorpedoSys::ReloadTube	open		
 SH3Sim!wpn_SubTorpedoSys::UnloadTube	open		
 SH3Sim!wpn_SubTorpedoSys::Update	open		
-SH3Sound!FadeCurve	open		
-SH3Sound!Gust::Get	open		
-SH3Sound!Gust::Init	open		
-SH3Sound!Gust::Update	open		
-SH3Sound!InSphere	open		
-SH3Sound!IsSubmerged	open		
-SH3Sound!Map	open		
-SH3Sound!RandomRange	open		
-SH3Sound!RotateVector	open		
-SH3Sound!SdAirplane::Action	open		
-SH3Sound!SdAmbient::Action	open		
-SH3Sound!SdAmbient::BeforeRender	open		
-SH3Sound!SdAmbient::SetVolume	open		
-SH3Sound!SdAmbientVol::Action	open		
-SH3Sound!SdDetect::Action	open		
-SH3Sound!SdDetect::Ping	open		
-SH3Sound!SdDetect::Recalc	open		
-SH3Sound!SdMusic::Action	open		
-SH3Sound!SdMusic::StartLoad	open		
-SH3Sound!SdMusic::UpdateFades	open		
-SH3Sound!SdProxyStop::Action	open		
-SH3Sound!SdProxyStop::BeforeRender	open		
-SH3Sound!SdShipCtl::Action	open		
-SH3Sound!SdShipCtl::BeforeRender	open		
-SH3Sound!SdShipCtl::Init	open		
-SH3Sound!SdSplashWave::Action	open		
-SH3Sound!SdSubCtl::Action	open		
-SH3Sound!SHSound::Action	open		
-SH3Sound!SonarCtl::Action	open		
-SH3Sound!SonarCtl::BeforeRender	open		
-SH3Sound!SonarCtl::Turn	open		
-SH3Sound!TransformPoint	open		
+SH3Sound!FadeCurve	differential	invariants/run_fn_dll.py SH3Sound!FadeCurve	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!Gust::Get	differential	invariants/run_fn_dll.py SH3Sound!Gust::Get	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!Gust::Init	differential	invariants/run_fn_dll.py SH3Sound!Gust::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!Gust::Update	differential	invariants/run_fn_dll.py SH3Sound!Gust::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!InSphere	differential	invariants/run_fn_dll.py SH3Sound!InSphere	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!IsSubmerged	differential	invariants/run_fn_dll.py SH3Sound!IsSubmerged	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!Map	differential	invariants/run_fn_dll.py SH3Sound!Map	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!RandomRange	differential	invariants/run_fn_dll.py SH3Sound!RandomRange	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!RotateVector	differential	invariants/run_fn_dll.py SH3Sound!RotateVector	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdAirplane::Action	differential	invariants/run_fn_dll.py SH3Sound!SdAirplane::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdAmbient::Action	differential	invariants/run_fn_dll.py SH3Sound!SdAmbient::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdAmbient::BeforeRender	differential	invariants/run_fn_dll.py SH3Sound!SdAmbient::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdAmbient::SetVolume	differential	invariants/run_fn_dll.py SH3Sound!SdAmbient::SetVolume	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdAmbientVol::Action	differential	invariants/run_fn_dll.py SH3Sound!SdAmbientVol::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdDetect::Action	differential	invariants/run_fn_dll.py SH3Sound!SdDetect::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdDetect::Ping	differential	invariants/run_fn_dll.py SH3Sound!SdDetect::Ping	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdDetect::Recalc	differential	invariants/run_fn_dll.py SH3Sound!SdDetect::Recalc	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdMusic::Action	differential	invariants/run_fn_dll.py SH3Sound!SdMusic::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdMusic::StartLoad	differential	invariants/run_fn_dll.py SH3Sound!SdMusic::StartLoad	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 0 both faulted, 1 both timed out, 0 different
+SH3Sound!SdMusic::UpdateFades	differential	invariants/run_fn_dll.py SH3Sound!SdMusic::UpdateFades	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdProxyStop::Action	differential	invariants/run_fn_dll.py SH3Sound!SdProxyStop::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdProxyStop::BeforeRender	differential	invariants/run_fn_dll.py SH3Sound!SdProxyStop::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdShipCtl::Action	differential	invariants/run_fn_dll.py SH3Sound!SdShipCtl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdShipCtl::BeforeRender	differential	invariants/run_fn_dll.py SH3Sound!SdShipCtl::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdShipCtl::Init	differential	invariants/run_fn_dll.py SH3Sound!SdShipCtl::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdSplashWave::Action	differential	invariants/run_fn_dll.py SH3Sound!SdSplashWave::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SdSubCtl::Action	differential	invariants/run_fn_dll.py SH3Sound!SdSubCtl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 2 both faulted, 0 both timed out, 0 different
+SH3Sound!SHSound::Action	differential	invariants/run_fn_dll.py SH3Sound!SHSound::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 2 both faulted, 0 both timed out, 0 different
+SH3Sound!SonarCtl::Action	differential	invariants/run_fn_dll.py SH3Sound!SonarCtl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SonarCtl::BeforeRender	differential	invariants/run_fn_dll.py SH3Sound!SonarCtl::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!SonarCtl::Turn	differential	invariants/run_fn_dll.py SH3Sound!SonarCtl::Turn	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Sound!TransformPoint	differential	invariants/run_fn_dll.py SH3Sound!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SimData!AddHeading	open		
 SimData!CEarthCoords::AngleTo	open		
 SimData!CEarthCoords::DistanceTo	open		
@@ -1677,22 +1677,22 @@ Sound!attenuate_curve	reason		libvorbis 1.0 public release source (re/tools/thir
 Sound!bark_noise_hybridmp	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!book_maptype1_quantvals	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!book_unquantize	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!CMp3File::Decode	open		
+Sound!CMp3File::Decode	differential	invariants/run_fn_dll.py Sound!CMp3File::Decode	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!couple_lossless	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!CPlaylist::Action	open		
-Sound!CPlaylist::IsLoaded	open		
-Sound!CPlaylist::PlayNext	open		
-Sound!CPlaylist::Update	open		
-Sound!CPlaylist::WaitLoaded	open		
-Sound!CSoundFile::GetDecoded	open		
-Sound!CSoundFile::GetPlayed	open		
-Sound!CSSource::GetPlayPos	open		
-Sound!CSSource::GetPlaySize	open		
-Sound!CSSource::SetPitch	open		
-Sound!CSSource::SetVolume	open		
-Sound!dct12	open		
-Sound!dct36	open		
-Sound!dct64_1	open		
+Sound!CPlaylist::Action	differential	invariants/run_fn_dll.py Sound!CPlaylist::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CPlaylist::IsLoaded	differential	invariants/run_fn_dll.py Sound!CPlaylist::IsLoaded	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CPlaylist::PlayNext	differential	invariants/run_fn_dll.py Sound!CPlaylist::PlayNext	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CPlaylist::Update	differential	invariants/run_fn_dll.py Sound!CPlaylist::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CPlaylist::WaitLoaded	differential	invariants/run_fn_dll.py Sound!CPlaylist::WaitLoaded	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CSoundFile::GetDecoded	differential	invariants/run_fn_dll.py Sound!CSoundFile::GetDecoded	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CSoundFile::GetPlayed	differential	invariants/run_fn_dll.py Sound!CSoundFile::GetPlayed	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CSSource::GetPlayPos	differential	invariants/run_fn_dll.py Sound!CSSource::GetPlayPos	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CSSource::GetPlaySize	differential	invariants/run_fn_dll.py Sound!CSSource::GetPlaySize	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CSSource::SetPitch	differential	invariants/run_fn_dll.py Sound!CSSource::SetPitch	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!CSSource::SetVolume	differential	invariants/run_fn_dll.py Sound!CSSource::SetVolume	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!dct12	differential	invariants/run_fn_dll.py Sound!dct12	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!dct36	differential	invariants/run_fn_dll.py Sound!dct36	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!dct64_1	differential	invariants/run_fn_dll.py Sound!dct64_1	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!dipole_hypot	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!dradf2	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!dradf4	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
@@ -1705,14 +1705,14 @@ Sound!floor0_look	reason		libvorbis 1.0 public release source (re/tools/third_pa
 Sound!floor0_map_lazy_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!floor1_encode	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!floor1_inverse2	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!get_gain	open		
-Sound!III_antialias	open		
-Sound!III_i_stereo	open		
-Sound!init_layer2	open		
-Sound!init_layer3	open		
+Sound!get_gain	differential	invariants/run_fn_dll.py Sound!get_gain	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!III_antialias	differential	invariants/run_fn_dll.py Sound!III_antialias	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different
+Sound!III_i_stereo	differential	invariants/run_fn_dll.py Sound!III_i_stereo	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!init_layer2	differential	invariants/run_fn_dll.py Sound!init_layer2	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!init_layer3	differential	invariants/run_fn_dll.py Sound!init_layer3	emucheck differential against 1.4b: off = 1.4b: 2 cases, 2 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!inspect_error	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!local_book_besterror	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!make_decode_tables	open		
+Sound!make_decode_tables	differential	invariants/run_fn_dll.py Sound!make_decode_tables	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!mapping0_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!mapping0_inverse	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!mdct_backward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
@@ -1724,30 +1724,30 @@ Sound!mdct_butterfly_first	reason		libvorbis 1.0 public release source (re/tools
 Sound!mdct_butterfly_generic	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!mdct_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!mdct_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mpstr::do_layer3	open		
-Sound!mpstr::II_step_two	open		
-Sound!mpstr::III_dequantize_sample	open		
+Sound!mpstr::do_layer3	differential	invariants/run_fn_dll.py Sound!mpstr::do_layer3	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!mpstr::II_step_two	differential	invariants/run_fn_dll.py Sound!mpstr::II_step_two	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!mpstr::III_dequantize_sample	differential	invariants/run_fn_dll.py Sound!mpstr::III_dequantize_sample	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!ov_read	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!RandInt	open		
-Sound!RandRange	open		
+Sound!RandInt	differential	invariants/run_fn_dll.py Sound!RandInt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!RandRange	differential	invariants/run_fn_dll.py Sound!RandRange	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!render_line	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!res0_look	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!res1_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!res2_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!round_hypot	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!SdPlaylist::Action	open		
+Sound!SdPlaylist::Action	differential	invariants/run_fn_dll.py Sound!SdPlaylist::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!seed_curve	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!seed_loop	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!setup_tone_curves	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!SMicrophone::Action	open		
-Sound!SMicrophone::Message	open		
-Sound!SoundMgr::GetCatVolume	open		
-Sound!SoundSourceCtl::Action	open		
-Sound!SoundSourceCtl::ApplyVolume	open		
-Sound!SoundSourceCtl::Create	open		
-Sound!SoundSourceCtl::Message	open		
-Sound!synth_window	open		
-Sound!TransformPoint	open		
+Sound!SMicrophone::Action	differential	invariants/run_fn_dll.py Sound!SMicrophone::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!SMicrophone::Message	differential	invariants/run_fn_dll.py Sound!SMicrophone::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!SoundMgr::GetCatVolume	differential	invariants/run_fn_dll.py Sound!SoundMgr::GetCatVolume	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!SoundSourceCtl::Action	differential	invariants/run_fn_dll.py Sound!SoundSourceCtl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!SoundSourceCtl::ApplyVolume	differential	invariants/run_fn_dll.py Sound!SoundSourceCtl::ApplyVolume	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!SoundSourceCtl::Create	differential	invariants/run_fn_dll.py Sound!SoundSourceCtl::Create	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!SoundSourceCtl::Message	differential	invariants/run_fn_dll.py Sound!SoundSourceCtl::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!synth_window	differential	invariants/run_fn_dll.py Sound!synth_window	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Sound!TransformPoint	differential	invariants/run_fn_dll.py Sound!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!vorbis_apply_window	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!vorbis_book_decodev_add	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!vorbis_book_decodevs_add	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
@@ -1762,13 +1762,13 @@ Sound!vp_offset_and_mix	reason		libvorbis 1.0 public release source (re/tools/th
 Sound!vp_psy_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!vp_remove_floor	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!vp_tonemask	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-StateMachineCtl!RandomAction::Execute	open		
-StateMachineCtl!SMActionInst::WaitUntilElapsed	open		
-Utils!CBSphereFinder::Message	open		
-Utils!TransformPoint	open		
-Utils!utl::GetDistance	open		
-Utils!utl::IntersectBBwithBB	open		
-Utils!utl::IntersectSphereMesh	open		
-Utils!utl::IntersectSphereWithBB	open		
-Utils!utl::Solve3x3System	open		
-Utils!VectorMAdd	open		
+StateMachineCtl!RandomAction::Execute	differential	invariants/run_fn_dll.py StateMachineCtl!RandomAction::Execute	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+StateMachineCtl!SMActionInst::WaitUntilElapsed	differential	invariants/run_fn_dll.py StateMachineCtl!SMActionInst::WaitUntilElapsed	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Utils!CBSphereFinder::Message	differential	invariants/run_fn_dll.py Utils!CBSphereFinder::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Utils!TransformPoint	differential	invariants/run_fn_dll.py Utils!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Utils!utl::GetDistance	differential	invariants/run_fn_dll.py Utils!utl::GetDistance	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Utils!utl::IntersectBBwithBB	differential	invariants/run_fn_dll.py Utils!utl::IntersectBBwithBB	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Utils!utl::IntersectSphereMesh	differential	invariants/run_fn_dll.py Utils!utl::IntersectSphereMesh	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Utils!utl::IntersectSphereWithBB	differential	invariants/run_fn_dll.py Utils!utl::IntersectSphereWithBB	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Utils!utl::Solve3x3System	differential	invariants/run_fn_dll.py Utils!utl::Solve3x3System	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Utils!VectorMAdd	differential	invariants/run_fn_dll.py Utils!VectorMAdd	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different

@@ -45,6 +45,7 @@ SUITES = [
     ('invariants/EnvSim', r'invariants\run_env_inv.py', [], 'tc'),
     ('invariants/coverage', r'invariants\run_coverage.py', [], 'both'),
     ('invariants/fields', r'invariants\run_fields.py', [], 'both'),
+    ('invariants/fn_dll', r'invariants\run_fn_dll.py', [], 'tc'),
     ('Kernel K7', r'Kernel\run_tests.py', ['@kernel', 'k7'], 'tc'),
     ('Kernel K1', r'Kernel\run_k1_tests.py', ['@kernel', 'k1'], 'tc'),
     ('Kernel K3', r'Kernel\run_k3_tests.py', ['@kernel', 'k3'], 'tc'),
