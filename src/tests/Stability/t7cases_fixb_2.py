@@ -1821,3 +1821,39 @@ def _lh_trigger(pair, f):
 
 acase2('CPageHelp::LoadHelp', 'sh3exe', 0x00473700, LH_SYM, 'void', 'GB-18', _lh_normal, _lh_trigger,
        'trigger: reloading the help re-shows section 0')
+
+
+# --------------------------------------------------------------------------- StateMachineCtl: SMActionInst::PlayAnim (A2-CPK-03)
+def _pa3(cls=True, has_data=1):
+    rg, args, ov, rets = _playanim(b'Idle')
+    rets = dict(rets)
+    rets[slot(obj(6), 12)] = obj(7) if cls else 0
+    rets[slot(obj(8), 11)] = has_data
+    return rg, args, ov, rets
+
+
+def _pa3_normal():
+    import emucheck
+    emucheck.INTRINSICS[GET_TC] = b'\xd9\xe8\xc3'
+    return [_pa3(), _pa3(has_data=0)]
+
+
+def _pa3_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS[GET_TC] = b'\xd9\xe8\xc3'
+    try:
+        ro, r = run2(pair, f, _pa3(cls=False))
+    finally:
+        emucheck.INTRINSICS.pop(GET_TC, None)
+    return [('a state machine whose class is gone (GetClass answers 0): the animation started, returns true, no '
+             'call through the NULL class (1.4b: %s)' % ro['outcome'],
+             returned(r) and r['regs']['eax'] & 0xff == 1 and not low_reads(r) and
+             any(c['args'][:2] == [1, obj(11)] for c in r['calls']))]     # (the control's Message(1, name, &args))
+
+
+acase2('SMActionInst::PlayAnim (A2-CPK-03)', 'statemachinectl', 0x10002ee0, '?PlayAnim@SMActionInst@@UAE_NPADM_N@Z',
+       'bool', 'A2-CPK-03', _pa3_normal, _pa3_trigger,
+       'trigger: a state machine without its class still plays the animation',
+       # (Message slot 3; the class: GetStateData slot 11, AddTransition slot 6, SetStateData slot 10)
+       pops={obj(4) + 0x800 + 16 * 3: 12, obj(8) + 0x800 + 16 * 11: 4, obj(8) + 0x800 + 16 * 6: 24,
+             obj(8) + 0x800 + 16 * 10: 8})
