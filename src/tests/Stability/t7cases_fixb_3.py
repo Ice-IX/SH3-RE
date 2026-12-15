@@ -1517,3 +1517,26 @@ acase('CPageUboat::FillEquipLists (SH3B-35)', 'sh3exe', 0x0045d0a0, '?FillEquipL
       'Enabled=1: only the 7 equipment groups of the career are read', module=MOD,
       pops={obj(2) + 0x800 + 16 * 38: 4},
       own_reads=[(obj(0x40) + GI_EQ + 7 * 0x3708, obj(0x40) + GI_EQ + 7 * 0x3708 + 4)])     # (1.4b's 8th m_nb)
+
+
+# --------------------------------------------------------------------------- MissionEngine: CMissionEngine::EvolveRandomGroup (MIS-01)
+MBD = 'imp:SimData.dll!?MinutesBetweenDates@@YAJJJJJ@Z'
+
+
+def _erg(interval, last):
+    """this obj(0) (m_nDate +0x34 = 19410601, m_nTime +0x38 = 1200, previous date / time +0x3c / +0x40 = 19410601 / 1100);
+    the group obj(1): spawned +0x48, no instances (+0x6c), SpawnInterval +0x7c, m_nLastSpawn +0xa4, entry
+    19410601 / 1000 (+0xa8 / +0xac), exit 19451231 / 0 (+0xb0 / +0xb4); MinutesBetweenDates answers 120"""
+    ov = {obj(0) + 0x34: P(19410601) + P(1200) + P(19410601) + P(1100),
+          obj(1) + 0x48: b'\x01' + bytes(0x6b), obj(1) + 0x7c: P(interval), obj(1) + 0xa4: P(last) + P(19410601) +
+          P(1000) + P(19451231) + P(0)}
+    return regs(ecx=obj(0)), [obj(1), 0, 0] + [0] * 9, ov, {MBD: 120}
+
+
+acase('CMissionEngine::EvolveRandomGroup (MIS-01)', 'missionengine', 0x10001a90,
+      '?EvolveRandomGroup@CMissionEngine@@AAEXPAVCRandomUnitGroup@@N@Z', 'void', 'MIS-01',
+      lambda pair: (name_func(pair, 0x10002338, MBD), [_erg(30, 4), _erg(60, 2), _erg(-7, -17)])[1],
+      trig([('a random group with SpawnInterval=0: evolved as interval 1 (1.4b: a division by zero)',
+             lambda: _erg(0, 120),
+             lambda r, o: returned(r) and wint(r, obj(1) + 0x7c) == 1 and not calls_to(r, 'EngAlloc'))]),
+      'Enabled=1: a random group with spawn interval 0 does not divide by zero', module=MOD)
