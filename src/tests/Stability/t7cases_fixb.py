@@ -3408,3 +3408,109 @@ acase('MenuListBox::Grow', 'sh3exe', 0x004d2900, '?Grow@MenuListBox@@UAEXH@Z', '
              and not r['calls'] and wint(o, obj(20)) is not None)]), [GROW_ALLOC]),
       'UI-11 (Grow part): Grow(n <= 0) allocates nothing (1.4b allocates (count + n) * 4 bytes and leaks them); '
       'growth by n > 0 is 1.4b\'s')
+
+
+# --------------------------------------------------------------------------- sh3.exe: PlayExtMsg / PlayMsg (UI-27, the speech parts)
+# GetMsgCategory answers the category at obj(9), CMsgList::GetActive the record at obj(8) (intrinsics); the record
+# obj(6): m_nParams +0x18, m_param[7] +0x1c, m_ogg[7][7][0x3c] +0x38, m_val[7] +0xbb4.  The speech controller obj(2)
+# (vtable obj(3): Play slot 17, PlayNumber slot 18); SetSoundVariant and CMsgList::RemoveAt are compared calls.
+XM_CAT = '?GetMsgCategory@@YAXPAUsRefTarget@@PAH@Z'
+XM_ACTIVE = '?GetActive@CMsgList@@QAEPAUCMsgRecord@@PAVCGameSim@@H@Z'
+XM_PLAY, XM_NUM = 'indirect:0x%08x' % (obj(3) + 0x800 + 16 * 17), 'indirect:0x%08x' % (obj(3) + 0x800 + 16 * 18)
+
+
+def _xm_names(pair, ova, sym, static_ova, static_name):
+    import emucheck
+    for va, nm in ((0x494280, XM_CAT), (0x4dba50, XM_ACTIVE), (0x494300, '?SetSoundVariant@@YAXPAD@Z'),
+                   (0x4db9b0, '?RemoveAt@CMsgList@@QAEXH@Z')):
+        name_func(pair, va, nm)
+    emucheck.INTRINSICS[XM_CAT] = bytes.fromhex('8b442408' '8b0d' + P(obj(9)).hex() + '8908' 'c3')
+    emucheck.INTRINSICS[XM_ACTIVE] = bytes.fromhex('a1' + P(obj(8)).hex() + 'c20800')
+    nva = pair.new.by_name[sym]
+    if static_name not in pair.new.by_name:
+        name_static(pair, static_name, static_ova, (ova, None, nva, pair.new.extent(nva)))
+
+
+def _xm(params, ctl=True, prefix=b'Pre_', suffix=b'_Suf', cat=2, rec=True):
+    """params: [(flag, files (up to 7 names; '0...' = a number), value)]."""
+    r = bytearray(0xbd0)
+    r[0x18:0x1c] = P(len(params))
+    for i, (flag, files, val) in enumerate(params):
+        r[0x1c + 4 * i:0x20 + 4 * i] = P(flag)
+        for j, nm in enumerate(files):
+            a = 0x38 + (7 * i + j) * 0x3c
+            r[a:a + len(nm)] = nm
+        r[0xbb4 + 4 * i:0xbb8 + 4 * i] = P(val & M)
+    ov, data = _game({})
+    ov.update({obj(1): bytes(0x40), obj(2): P(obj(3)), obj(4): (prefix or b'') + bytes(8),
+               obj(5): (suffix or b'') + bytes(8), obj(6): bytes(r), obj(8): P(obj(6) if rec else 0),
+               obj(9): P(cat & M)})
+    ov.update(fake_vtable(obj(3), 24))
+    return (regs(), [obj(1), obj(2) if ctl else 0, obj(4) if prefix is not None else 0,
+                     obj(5) if suffix is not None else 0] + [0] * 8, ov, {}, data)
+
+
+XM_FILES = [b'Ship', b'Plane', b'Smoke', b'Mast']
+XM_NORMAL = [[(1, XM_FILES, 0), (1, XM_FILES, 2)], [(1, XM_FILES, 3), (0, XM_FILES, 1), (1, [b'0'], 1234)],
+             [(1, [b'0'], 7)], [], [(1, XM_FILES, 1)] * 7]
+
+
+def _xm_normal(pair):
+    _xm_names(pair, 0x4945c0, '?PlayExtMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z', 0x5541b0, 'FIXB_S_EXTMSG_FILE')
+    return [_xm(p) for p in XM_NORMAL] + [_xm(XM_NORMAL[0], cat=-1), _xm(XM_NORMAL[0], rec=False)]
+
+
+def _xm_count(r, name):
+    return sum(1 for c in r['calls'] if name in c['callee'])
+
+
+def _xm_removed(r):
+    return _xm_count(r, '?RemoveAt@CMsgList@@QAEXH@Z') == 1
+
+
+acase('PlayExtMsg', 'sh3exe', 0x004945c0, '?PlayExtMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z', 'void', 'UI-27',
+      _xm_normal,
+      _cleanup(trig([
+          ('no speech controller (a unit without one): nothing spoken, the message still removed',
+           _xm(XM_NORMAL[0], ctl=False), lambda r, o: returned(r) and _xm_removed(r) and not _xm_count(r, XM_PLAY)),
+          ('no suffix argument: nothing spoken, the message removed', _xm(XM_NORMAL[0], suffix=None),
+           lambda r, o: returned(r) and _xm_removed(r) and not _xm_count(r, XM_PLAY)),
+          ('no prefix argument: nothing spoken, the message removed', _xm(XM_NORMAL[0], prefix=None),
+           lambda r, o: returned(r) and _xm_removed(r) and not _xm_count(r, XM_PLAY)),
+          ('a parameter value 60 (past m_ogg[7][7] read flat): that parameter skipped, the others spoken',
+           _xm([(1, XM_FILES, 60), (1, XM_FILES, 1)]),
+           lambda r, o: returned(r) and _xm_removed(r) and _xm_count(r, XM_PLAY) == 1),
+          ('a parameter value -1: skipped (no read before the record), the next one spoken',
+           _xm([(1, XM_FILES, -1), (1, XM_FILES, 2)]),
+           lambda r, o: returned(r) and _xm_removed(r) and _xm_count(r, XM_PLAY) == 1)]), [XM_CAT, XM_ACTIVE]),
+      'UI-27 (PlayExtMsg): no speech controller or a missing prefix / suffix speaks nothing (the message is still '
+      'removed); a parameter value outside m_ogg[7][7] read flat is skipped; normal messages are spoken as by 1.4b',
+      pops={obj(3) + 0x800 + 16 * 17: 4, obj(3) + 0x800 + 16 * 18: 8},
+      own_reads=[(obj(5), obj(5) + 0x20)])     # (MIS-49's strlen(suffix) before PlayNumber: ours only)
+
+
+def _pm(ctl=True, prefix=b'Pre_', suffix=b'_Suf'):
+    ov = {obj(2): P(obj(3)), obj(4): (prefix or b'') + bytes(8), obj(5): (suffix or b'') + bytes(8)}
+    ov.update(fake_vtable(obj(3), 24))
+    return regs(), [obj(1), obj(2) if ctl else 0, obj(4) if prefix is not None else 0,
+                    obj(5) if suffix is not None else 0] + [0] * 8, ov
+
+
+def _pm_normal(pair):
+    name_func(pair, 0x494300, '?SetSoundVariant@@YAXPAD@Z')
+    nva = pair.new.by_name['?PlayMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z']
+    if 'FIXB_S_MSG_FILE' not in pair.new.by_name:
+        name_static(pair, 'FIXB_S_MSG_FILE', 0x5542b8, (0x494750, None, nva, pair.new.extent(nva)))
+    return [_pm(), _pm(prefix=b''), _pm(suffix=b'x' * 40)]
+
+
+acase('PlayMsg', 'sh3exe', 0x00494750, '?PlayMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z', 'void', 'UI-27',
+      _pm_normal,
+      trig([('no speech controller: returns, nothing played', _pm(ctl=False),
+             lambda r, o: returned(r) and not r['calls'] and not r['writes']),
+            ('no prefix: returns, nothing played', _pm(prefix=None),
+             lambda r, o: returned(r) and not r['calls'] and not r['writes']),
+            ('no suffix: returns, nothing played', _pm(suffix=None),
+             lambda r, o: returned(r) and not r['calls'] and not r['writes'])]),
+      'UI-27 (PlayMsg): no speech controller or a missing prefix / suffix plays nothing; otherwise 1.4b\'s',
+      pops={obj(3) + 0x800 + 16 * 17: 4})
