@@ -279,7 +279,16 @@ CASES = [
     {'id': 'sh3!CGameSim::CreateUnitObject', 'sym': '?CreateUnitObject@CGameSim@@UAEPAUsObject@@PAVCUnit@@PAD@Z'},
     {'id': 'sh3!CGameSim::DrawMuseum', 'sym': '?DrawMuseum@CGameSim@@QAEXXZ'},
     {'id': 'sh3!CGameSim::LoadMuseumScene', 'sym': '?LoadMuseumScene@CGameSim@@QAEXXZ'},
-    {'id': 'sh3!CGameSim::LoadScene', 'sym': '?LoadScene@CGameSim@@QAEXXZ'},
+    {'id': 'sh3!CGameSim::LoadScene', 'sym': '?LoadScene@CGameSim@@QAEXXZ',
+     # CP_SCENE_LOAD: cp::hooks::SceneLoad resets the community patches' own per-scene state (g_cps, CP_SHARED),
+     # which 1.4b lacks: with the patches off nothing reads it; run as a bare return (no stub call either, which
+     # would shift the emulator's stub return values, Random32's seed among them)
+     'intrinsics': {'?SceneLoad@hooks@cp@@YAXXZ': 'c3'},
+     # input 6 (its stub values): the generated sibling chain of the world (+0x30, +0x34 ...) runs through the CSiblingSwitch just
+     # allocated (EngAlloc's stub returns one of the generated object pages), so the walk reads the vtable
+     # pointer each side stored there (its own address) and goes on in different image data; a new node is
+     # never on the list it is appended to.  The code of both sides is the same instruction for instruction.
+     'skip_inputs': [6]},
     {'id': 'sh3!CGameSim::RenderPostEffect', 'sym': '?RenderPostEffect@CGameSim@@QAEXXZ'},
     {'id': 'sh3!CGameSim::SetupSky', 'sym': '?SetupSky@CGameSim@@QAEXXZ'},
     {'id': 'sh3!CGroupComStatus::Action', 'sym': '?Action@CGroupComStatus@@UAEXM@Z'},

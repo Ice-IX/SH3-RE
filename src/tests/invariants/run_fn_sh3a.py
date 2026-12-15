@@ -283,6 +283,32 @@ def unify_names(pair):
     return n
 
 
+TRIVIAL = {b'\xc3': 'ret', b'\x33\xc0\xc3': 'return 0', b'\x32\xc0\xc3': 'return false',
+           b'\xb0\x01\xc3': 'return true', b'\xb8\x01\x00\x00\x00\xc3': 'return 1'}
+
+
+def name_trivial(pair):
+    """A shared name `<trivial: ...>' for the functions of both images whose whole body is one of TRIVIAL (or
+    `ret n'): identical code folding gives such a function the name of whichever function the linker kept (1.4b's
+    empty OrdersQueue::Update is ?vf03@TObjectCreator<CUpdateLogicMsg>), so a call of it compares by body."""
+    n = 0
+    for side in (pair.orig, pair.new):
+        for va in [v for v in side.pe.names if side.pe.is_code(v)]:
+            b = side.pe.read(va, 8) or b''
+            for code, what in TRIVIAL.items():
+                if b.startswith(code):
+                    break
+            else:
+                if b[:1] == b'\xc2' and b[2:3] == b'\0':
+                    what = 'ret %d' % b[1]
+                else:
+                    continue
+            side.pe.add_name(va, '<trivial: %s>' % what)
+            n += 1
+        side._ident.clear()
+    return n
+
+
 def pair_vtables(pair):
     """Our vtables (??_7...) named in the original: the original's run of code pointers at which most of our
     vtable's entries are functions of the same names (after unify_names; an import thunk by its import), at least
@@ -458,7 +484,7 @@ def own_helpers(pair, nva, c, depth=3):
             if t in seen or not names or not pair.new.pe.is_code(t):
                 continue
             seen.add(t)
-            if any(n in pair.orig.by_name for n in names) or pair.new.pe.thunk_import(t):
+            if any(n in pair.orig.by_name or n.startswith('<trivial') for n in names) or pair.new.pe.thunk_import(t):
                 continue
             # (the community-patch code, cp::* and its hooks, runs for real: with its options 0 (emucheck
             # --stab-off) a hook returns the 1.4b value it is given; the switch helpers stay stubs)
@@ -598,6 +624,14 @@ def run_case(pair, c):
         pair.opts['pops'][fn_sh3a_cases.obj(1) + 0x800 + 16 * slot] = pop
     pair.opts['max_insns'] = c.get('max_insns', 30000)
     cases = fn_sh3a_cases.inputs(pair, c)
+    # 'skip_inputs': generated inputs whose pointers alias in a way the game cannot produce (the case's comment
+    # says how); the rest keep their numbers' stub values
+    keep = [k for k in range(len(cases)) if k not in c.get('skip_inputs', ())]
+    cases = [cases[k] for k in keep]
+    run_o, run_n = pair.run_orig, pair.run_new      # (input k keeps its own stub values: case=k)
+    if len(keep) < len(keep) + len(c.get('skip_inputs', ())):
+        pair.run_orig = lambda *a, **kw: run_o(*a, **dict(kw, case=keep[kw['case']]))
+        pair.run_new = lambda *a, **kw: run_n(*a, **dict(kw, case=keep[kw['case']]))
     known = [re.compile(k) for k in c.get('known', ())] + [re.compile(k) for k, _ in KNOWN]
     accepted = [0]
     compare = emucheck.compare
@@ -605,6 +639,11 @@ def run_case(pair, c):
     def compare_known(t, ra, rb, ret_kind, ftol):
         # a difference the user decided (the case's 'known': regexes of emucheck's difference texts, with the
         # decision in the case's 'note') is counted, not failed
+        # a call of a function that only returns (name_trivial) does nothing: not compared (identical code
+        # folding shares it with unrelated names, e.g. ours with a community-patch hook --stab-off drops)
+        ra, rb = ({**r_, 'calls': [x for x in r_.get('calls', []) if '<trivial: ret>' not in x['callee']
+                                   and not any(nm_.startswith('<trivial: ret ') for nm_ in x['callee'])]}
+                  for r_ in (ra, rb))
         diffs, n = compare(t, ra, rb, ret_kind, ftol)
         rest, hit = [], False
         for d in diffs:
@@ -627,6 +666,7 @@ def run_case(pair, c):
         r = pair.off_check(f, c.get('ret', 'auto'), cases, [], ftol=0.0,
                            own_reads=list(c.get('own_reads', ())) + [CP_RANGE])
     finally:
+        pair.run_orig, pair.run_new = run_o, run_n
         emucheck.compare = compare
         for n in c.get('intrinsics', {}):
             emucheck.INTRINSICS.pop(n, None)
@@ -683,8 +723,9 @@ def main(argv=None):
     for n, code in kernel_inlines().items():
         emucheck.INTRINSICS[n] = code
         emucheck.SILENT.add(n)
-    log('%d unnamed statics paired by the MATCH functions, %d function names unified, %d vtables paired' % (
-        emucheck.pair_statics(pair.orig, pair.new, 'sh3exe'), unify_names(pair), pair_vtables(pair)))
+    log('%d unnamed statics paired by the MATCH functions, %d function names unified, %d vtables paired, '
+        '%d trivial functions' % (emucheck.pair_statics(pair.orig, pair.new, 'sh3exe'), unify_names(pair),
+                                  pair_vtables(pair), name_trivial(pair)))
     bad = 0
     try:
         for c in cases:
