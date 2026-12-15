@@ -15,7 +15,7 @@ check (the default; src\tests\invariants\run_coverage.py runs it in run_all):
   * reads every status\*.tsv; a malformed file (header, column count, unknown status, empty id, a CR, not UTF-8)
     fails;
   * a list with a known entry set (functions: functions_list.tsv; fields: re\tools\statedump_rules.py's KEYS;
-    switches: Stability\StateDump.cpp's switch list; fixes: the IDs of docs\stability\FIX_STATUS.md; any other
+    switches: docs\stability\GAMEPLAY_FIXES.md's [Stability] and [Stiebler] switches; fixes: the IDs of docs\stability\FIX_STATUS.md; any other
     list: lists\<list>.txt, one id per line, when present) must have at least one row for every entry: an entry
     without a row fails, and so does a row whose id is not an entry (a stale or misspelt id).  `open` rows pass:
     the open count is what the report is for.  A list whose status file does not exist yet is reported and does not
@@ -294,19 +294,30 @@ def fields_entries():
 
 
 def switches_entries():
-    path = os.path.join(SRC3, 'Stability', 'StateDump.cpp')
-    text = open(path, encoding='latin-1').read()
-    m = re.search(r'BEGIN STAB SWITCHES(.*?)END STAB SWITCHES', text, re.S)
-    return re.findall(r'\{"(\w+)",\s*[01]\}', m.group(1)) if m else []
+    """Every category B switch of docs/stability/GAMEPLAY_FIXES.md: the [Stability] switches of its summary table
+    and the [Stiebler] ones (the same definition as re/tests/test_t7_status.py)."""
+    text = open(os.path.join(REPO, 'docs', 'stability', 'GAMEPLAY_FIXES.md'), encoding='utf-8').read()
+    row = re.compile(r'^\| \[([^\]]+)\]\(#[^)]*\) \|.*\| `\[Stability\] (\w+)` \| ([01]) \|\s*$', re.M)
+    out = []
+    for m in row.finditer(text):
+        if m.group(2) not in out:
+            out.append(m.group(2))
+    for ln in text.splitlines():
+        if ln.startswith('| [') and '[Stiebler]' in ln:
+            for s in re.findall(r'`\[Stiebler\] (\w+)`', ln):
+                if s not in out:
+                    out.append(s)
+    return out
 
 
 def fixes_entries():
-    path = os.path.join(REPO, 'docs', 'stability', 'FIX_STATUS.md')
+    """Every row id of docs/stability/FIX_STATUS.md's tables (the same definition as re/tests/test_t7_status.py)."""
     out = []
-    for line in open(path, encoding='utf-8', errors='replace'):
-        m = re.match(r'^\|\s*([A-Z][A-Z0-9]*-[0-9A-Za-z]+)\s*\|', line)
-        if m and m.group(1) not in out:
-            out.append(m.group(1))
+    for ln in open(os.path.join(REPO, 'docs', 'stability', 'FIX_STATUS.md'), encoding='utf-8').read().splitlines():
+        if re.match(r'^\| [A-Za-z0-9]', ln) and not ln.startswith('| ID |'):
+            i = ln.strip().strip('|').split('|')[0].strip()
+            if i not in out:
+                out.append(i)
     return out
 
 
