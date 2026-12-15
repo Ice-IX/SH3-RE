@@ -2567,3 +2567,78 @@ CASES += [
              any(LINK in c['callee'] and c['args'][:1] == [0x24] for c in ro['calls']))])(pair, f),
      'fix_spec': 'trigger: type 5 / 6 records on a node without geometry'},
 ]
+
+
+# =========================================================================== anim: MngExtAnim (COL-96, A part)
+def _mxmsg(names=(b'a', b'b'), ctlname=b'b'):
+    """MngExtAnim::Message(EXTANIM_SWEEP, ctl obj(2), 0): this obj(0) (m_ppNames +0x58 obj(3), m_nNames +0x5C,
+    m_pLinks +0x60 NULL); the names obj(5 + i) (None: a NULL entry); ctl obj(2): vtable obj(12) (IsKindOf [2] 1),
+    m_pszAnimName +0x58 obj(9) or NULL.  new: the bump allocator."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    ov = {obj(0) + 0x58: P(obj(3)) + P(len(names)) + P(0), obj(2): P(obj(12)), obj(2) + 0x58: P(obj(9) if ctlname else 0),
+          obj(3): b''.join(P(obj(5 + i) if n else 0) for i, n in enumerate(names)), ALLOC_CUR: P(obj(1))}
+    for i, n in enumerate(names):
+        if n:
+            ov[obj(5 + i)] = n + b'\0'
+    if ctlname:
+        ov[obj(9)] = ctlname + b'\0'
+    ov.update(fake_vtable(obj(12)))
+    return regs(ecx=obj(0)), args(0x768c00f4, obj(2), 0), ov, {slot(obj(12), 2): 1}
+
+
+def _mxlinks(alive=(1,)):
+    """IExtAnim side of MngExtAnim (this obj(0) = the object + 0x40): m_pLinks (+0x20 from it) obj(4 + i), each
+    {next +4, m_pCtl +0xC obj(2), ours' m_Ref +0x38 -> obj(10 + i) holding the controller (alive) or 0 (deleted)};
+    the controller's IExtAnim (obj(2) + 0x40) vtable obj(12)."""
+    ov = {obj(0) + 0x20: P(obj(4)), obj(2) + 0x40: P(obj(12))}
+    for i, a in enumerate(alive):
+        nxt = obj(5 + i) if i + 1 < len(alive) else 0
+        ov[obj(4 + i) + 4] = P(nxt)
+        ov[obj(4 + i) + 0xc] = P(obj(2))
+        ov[obj(4 + i) + 0x38] = P(obj(10 + i))
+        ov[obj(10 + i)] = P(obj(2) if a else 0)
+    ov.update(fake_vtable(obj(12)))
+    return ov
+
+
+MX_SLOT_PLAY = slot(obj(12), 7)
+MX_SLOT_UPDATE = slot(obj(12), 3)
+MX_OWN = [(obj(4) + 0x38, obj(4) + 0x3c), (obj(5) + 0x38, obj(5) + 0x3c), (obj(10), obj(10) + 4), (obj(11), obj(11) + 4)]
+
+
+def _mxplay(alive):
+    return regs(ecx=obj(0)), args(1, f32_(1.0)), _mxlinks(alive)
+
+
+def _mxupd(alive):
+    return regs(ecx=obj(0)), args(f32_(0.5)), _mxlinks(alive)
+
+
+def _ncalls(r, s):
+    return sum(1 for c in r['calls'] if s in c['callee'])
+
+
+CASES += [
+    {'name': 'MngExtAnim::Message', 'image': 'anim', 'ova': 0x10002650, 'sym': '?Message@MngExtAnim@@UAEHHII@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['COL-96'], 'entry': 'COL-96', 'pops': {obj(12) + 0x800 + 16 * 2: 4},
+     'off': lambda: _bump_on() or [_mxmsg(ctlname=b'c'), _mxmsg((b'x',), b'c')],   # (no match: ExtAnimLink is 0x40 bytes in ours, COL-96's auto pointer)
+     'trigger': lambda pair, f: _bump_on() or trig([
+         _it('an empty AnimList entry (NULL): skipped, the next name links the controller (1.4b compares NULL)',
+             _mxmsg((None, b'b')), lambda rn, ro: returned(rn) and called(rn, 'AutoList') and faults(ro)),
+         _it('a controller without AnimName (NULL): not linked (1.4b compares NULL)', _mxmsg(ctlname=None),
+             lambda rn, ro: returned(rn) and not called(rn, 'AutoList') and faults(ro))])(pair, f),
+     'fix_spec': 'trigger: NULL names'},
+    {'name': 'MngExtAnim::Play', 'image': 'anim', 'ova': 0x10002850, 'sym': '?Play@MngExtAnim@@UAEHHM@Z', 'ret': 'int',
+     'switches': [], 'fixes': ['COL-96'], 'entry': 'COL-96', 'pops': {obj(12) + 0x800 + 16 * 7: 8}, 'own_reads': MX_OWN,
+     'off': lambda: [_mxplay((1,)), _mxplay((1, 1))],
+     'trigger': trig([('a linked controller deleted (its auto pointer cleared): skipped, the live one played (1.4b '
+                       'calls Play on the deleted one too)', *_mxplay((0, 1)),
+                       lambda rn, ro: returned(rn) and _ncalls(rn, MX_SLOT_PLAY) == 1 and _ncalls(ro, MX_SLOT_PLAY) == 2)]),
+     'fix_spec': 'trigger: a deleted controller'},
+    {'name': 'MngExtAnim::Update', 'image': 'anim', 'ova': 0x10002890, 'sym': '?Update@MngExtAnim@@UAE_NM@Z', 'ret': 'bool',
+     'switches': [], 'fixes': ['COL-96'], 'entry': 'COL-96', 'pops': {obj(12) + 0x800 + 16 * 3: 4}, 'own_reads': MX_OWN,
+     'off': lambda: [_mxupd((1,)), _mxupd((1, 1))],
+     'trigger': trig([('a linked controller deleted: skipped (1.4b updates the deleted one)', *_mxupd((1, 0)),
+                       lambda rn, ro: returned(rn) and _ncalls(rn, MX_SLOT_UPDATE) == 1 and _ncalls(ro, MX_SLOT_UPDATE) == 2)]),
+     'fix_spec': 'trigger: a deleted controller'},
+]
