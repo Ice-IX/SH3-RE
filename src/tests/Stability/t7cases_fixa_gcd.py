@@ -1090,3 +1090,56 @@ CASES += [
                  'more CFollowPathMsgMonitor per Initialize)'},
 ]
 FPI_CASE = CASES[-1]
+
+
+# =========================================================================== CameraBehavior.act: CShocksCollision::Message (GD-09)
+MARK2_RET4 = b'\xc7\x05' + P(MARK2) + P(1) + b'\xc2\x04\x00'
+
+
+def _shk(msg, live=True, mgr=True):
+    """CShocksCollision::Message(msg): vtable obj(3) (Reset slot 11, Stop 12: code); m_pMgr +0x88 -> obj(1)
+    (Message slot 3 answers the listener registry obj(2): Register slot 1 sets MARK, Unregister slot 2 MARK2);
+    m_MgrRef's ref +0xB4 -> slot obj(6) = obj(1), or 0 once the manager was deleted."""
+    v3, c3 = _vt(obj(3), [b'\xc3'] * 13)
+    v4, c4 = _vt(obj(4), [b'\xc3', b'\xc3', b'\xc3', eax_ret(obj(2), 0xc)])
+    v5, c5 = _vt(obj(5), [b'\xc3', MARK_RET4, MARK2_RET4])
+    ov = {obj(0): P(obj(3)), obj(0) + 0x88: P(obj(1) if mgr else 0), obj(0) + 0xb4: P(obj(6)),
+          obj(6): P(obj(1) if live else 0), obj(1): P(obj(4)), obj(2): P(obj(5)), MARK: bytes(4), MARK2: bytes(4)}
+    for v in (v3, v4, v5):
+        ov.update(v)
+    return regs(ecx=obj(0)), args(msg, 0, 0), ov, [c3, c4, c5]
+
+
+def _shk_in(specs):
+    def run(pair):
+        out = []
+        for sp in specs:
+            rg, a, ov, code = _shk(*sp)
+            pair.follow_code(code)
+            out.append((rg, a, ov))
+        return out
+    return run
+
+
+def _shk_trig(pair, f):
+    out = []
+    for msg, desc in ((0xCE48E005, 'start (0xCE48E005): no Register'), (0xCE48E004, 'stop (0xCE48E004): no Unregister')):
+        rg, a, ov, code = _shk(msg, live=False)
+        pair.follow_code(code)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, (), True)
+        hit = lambda r: written(r, MARK) == P(1) or written(r, MARK2) == P(1)     # noqa: E731
+        out.append(('the collision manager was deleted (m_MgrRef cleared), %s (1.4b: %s)' % (
+            desc, 'called through the stale pointer' if hit(ro) else ro['outcome']), returned(rn) and not hit(rn)))
+    return out
+
+
+CASES += [
+    {'name': 'CShocksCollision::Message', 'image': 'camerabehavior', 'ova': 0x10009c60,
+     'sym': '?Message@CShocksCollision@@UAEHHII@Z', 'ret': 'int', 'switches': [], 'fixes': ['GD-09'], 'entry': 'GD-09',
+     'own_reads': [(obj(0) + 0xb4, obj(0) + 0xb8), (obj(6), obj(6) + 4)],
+     'off': _shk_in([(0xCE48E005,), (0xCE48E004,), (0xCE48E005, True, False), (0x1234,)]),
+     'trigger': _shk_trig,
+     'fix_spec': 'trigger: start / stop after the collision manager was deleted: its registry is not called (1.4b: '
+                 'through the stale m_pMgr)'},
+]
