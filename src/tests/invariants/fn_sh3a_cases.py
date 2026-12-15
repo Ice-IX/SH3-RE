@@ -497,7 +497,15 @@ CASES = [
     {'id': 'sh3!CMenuInput::Update', 'sym': '?Update@CMenuInput@@QAEXM@Z'},
     {'id': 'sh3!CMenuMovie::Draw', 'sym': '?Draw@CMenuMovie@@UAEXPAX@Z'},
     {'id': 'sh3!CMenuProgressBar::Draw', 'sym': '?Draw@CMenuProgressBar@@UAEXPAX@Z'},
-    {'id': 'sh3!CMenuTextImg::DrawPage', 'sym': '?DrawPage@CMenuTextImg@@QAEXPAXH@Z'},
+    {'id': 'sh3!CMenuTextImg::DrawPage', 'sym': '?DrawPage@CMenuTextImg@@QAEXPAXH@Z',
+     # three messages (m_list +0xd4: next +4, m_nC +0xc 0..2; IsKindOf, slot 2, pops one argument), five pages,
+     # this->GetAbsPos (slot 15) two, the font (+0x40) Render (slot 2) fourteen and GetLineHeight (slot 4) one
+     'args': 'p,i:0:4', 'gen': 'gen_chain', 'vtable': 1, 'vpops': {15: 8},
+     'this_bytes': [(0x40, P(obj(11)).hex()), (0xc8, P(5).hex()), (0xd4, P(obj(8)).hex())],
+     'fixed': [(obj(8) + 4, P(obj(9))), (obj(9) + 4, P(obj(10))), (obj(10) + 4, P(0))]
+              + [(obj(8 + k) + 0xc, P(k)) for k in range(3)],
+     'vobjects': [(8, {2: 4}), (9, {2: 4}), (10, {2: 4}), (11, {2: 56, 4: 4})],
+     'code_pops': {**vpops(8, {2: 4}), **vpops(9, {2: 4}), **vpops(10, {2: 4}), **vpops(11, {2: 56, 4: 4})}},
     {'id': 'sh3!CMineFields::AddLine', 'sym': '?AddLine@CMineFields@@QAEXNNNNNNPAVCOrdnanceUnit@@@Z'},
     {'id': 'sh3!CMineItem::Place', 'sym': '?Place@CMineItem@@QAEXPAUsObject@@0HH@Z'},
     {'id': 'sh3!CMisSelection::Update', 'sym': '?Update@CMisSelection@@QAEXMM@Z'},
