@@ -2212,3 +2212,34 @@ def _fr_trigger(pair, f):
 acase2('CPageFinal::FillResults', 'sh3exe', 0x00455df0, FR_SYM, 'void', 'SH3A-05', _fr_normal, _fr_trigger,
        'trigger: an objective line that would pass the page object is dropped', pops={obj(3) + 0x800 + 16 * 3: 4},
        own_reads=[(obj(6), obj(6) + 8)] + [(obj(40 + k), obj(40 + k) + 0x400) for k in range(4)])   # (the fix's lengths)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMenuStrings::Load (UI-48)
+MSL_SYM = '?Load@CMenuStrings@@QAEXHPAVMenuItem@@@Z'
+
+
+def _msl(strings, count=0, n=0):
+    """CMenuStrings obj(0): vtable obj(1) (GetMaxStrings slot 3 = n), the CIniFile m_ini +4 (its m_pSections +0x108
+    = obj(4)), m_strings +0x130 (obj(5) or 0), m_old +0x134 0, m_count +0x138; the root item obj(6)."""
+    ov = {obj(0): P(obj(1)), obj(0) + 4: P(obj(2)), obj(0) + 0x108: P(obj(4)),
+          obj(0) + 0x130: P(obj(5) if strings else 0) + P(0) + P(count), obj(6) + 0x3c: P(obj(7)),
+          obj(6) + 0x50: P(0)}     # (the root: its text base +0x3c, RemapText slot 4; no children +0x50)
+    ov.update(fake_vtable(obj(1), 8))
+    ov.update(fake_vtable(obj(7), 8))
+    ov.update(fake_vtable(obj(2), 12))
+    return regs(ecx=obj(0)), [1, obj(6)] + [0] * 10, ov, {slot(obj(1), 3): n}
+
+
+def _msl_normal(pair):
+    name_callees(pair, 0x004ca680, MSL_SYM)
+    name_strings(pair, 0x004ca680, MSL_SYM)
+    return [_msl(False)]
+
+
+acase2('CMenuStrings::Load', 'sh3exe', 0x004ca680, MSL_SYM, 'void', 'UI-48', _msl_normal,
+       trig([('a reload (a language change) with strings loaded: the ini\'s section list detached before Destroy, '
+              'so the old text stays alive (1.4b: Destroy frees the text the old string pointers point into)',
+              _msl(True), lambda r, o: returned(r) and written(r, obj(0) + 0x108, 4) == P(0) and
+              r['calls'].index(calls_to(r, 'Destroy')[0]) >= 0 and written(o, obj(0) + 0x108, 4) is None)]),
+       'trigger: a language reload keeps the old strings alive', pops={obj(1) + 0x800 + 16 * 3: 0,
+                                                                       obj(7) + 0x800 + 16 * 4: 4})
