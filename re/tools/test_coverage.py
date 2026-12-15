@@ -416,6 +416,18 @@ def differential_sources():
     for where, items in DIFF_TARGETS.items():
         for image, p in items:
             out.append((where, image, p))
+    # the emulator differentials of sh3.exe functions against the original (src/tests/invariants/run_fn_*.py):
+    # fn_*_cases.py's CASES, a list of dict literals; each case's 'sym' (our decorated name) is compared
+    for path in sorted(glob.glob(os.path.join(INV, 'fn_*_cases.py'))):
+        node = _dict_literal(path, 'CASES')
+        where = 'invariants/run_' + os.path.basename(path)[:-len('_cases.py')] + '.py'
+        for el in (node.elts if isinstance(node, ast.List) else []):
+            if not isinstance(el, ast.Dict):
+                continue
+            d = {k.value: v.value for k, v in zip(el.keys, el.values)
+                 if isinstance(k, ast.Constant) and isinstance(v, ast.Constant)}
+            if isinstance(d.get('sym'), str):
+                out.append((where, d.get('image', 'sh3'), d['sym']))
     return out
 
 
