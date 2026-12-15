@@ -3184,3 +3184,51 @@ def _lcc_trigger(pair, f):
 
 acase2('CGameInfo::LoadCrewConfig', 'sh3exe', 0x004ef450, LCC_SYM, 'void', 'A2-EXE-02', _lcc_normal, _lcc_trigger,
        'trigger: an empty record 1 keeps its grade value')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::UpdateCrew (SH3A-58 site 1, SH3A-60)
+UCR_SYM = '?UpdateCrew@CPageBarracks@@QAEXM@Z'
+UCR_GAUGE = 0x00566898      # 1.4b: g_zoneGaugeIdx[200] (char)
+
+
+def _ucr(ship=True, ztype=None):
+    """the barracks page obj(0): m_pPlayerShip +0x288c = obj(10) (no weapons +0x2bc) or none (FindSubObjectByID then
+    answers none); g_FullSelNodes -> the node obj(11) (m_pOwner +0xc obj(12): vtable obj(13), deleting dtor slot 0;
+    m_pPoint +0x14 obj(14) -> zone +0x10 obj(15) with m_nType +8 = ztype) or no node; g_zoneGaugeIdx all -1 (no
+    zone shown)."""
+    ov = {obj(0) + 0x288c: P(obj(10) if ship else 0), obj(10): bytes(0x300), obj(11): bytes(0x18),
+          obj(11) + 0xc: P(obj(12)), obj(11) + 0x14: P(obj(14)), obj(12): P(obj(13)), obj(14): bytes(0x20),
+          obj(14) + 0x10: P(obj(15)), obj(15): bytes(8) + P((ztype or 0) & M)}
+    ov.update(fake_vtable(obj(13), 4))
+    from t7cases_fixb import _game
+    g, data = _game({0: bytes(0x100)})
+    ov.update(g)
+    return (regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov,
+            {'imp:kernel.dll!?FindSubObjectByID@sRuntimeInstance@@QAEPAU1@IIE@Z': 0},
+            data + [(0x005547d4, '?g_FullSelNodes@@3PAUsAutoList@@A', P(obj(11) if ztype is not None else 0)),
+                    (UCR_GAUGE, '?g_zoneGaugeIdx@@3PADA', b'\xff' * 200)])
+
+
+def _ucr_normal(pair):
+    for va, sym in ((0x004e1a20, '?IsPlayerSubmerged@CGameInfo@@QAEHPAVCGameSim@@@Z'),
+                    (0x0042a770, '?UpdateCompartment@CPageBarracks@@QAEXHPAMH0@Z')):
+        name_func(pair, va, sym)
+    name_func(pair, UCR_GAUGE, '?g_zoneGaugeIdx@@3PADA')
+    name_func(pair, 0x005547d4, '?g_FullSelNodes@@3PAUsAutoList@@A')
+    return [_ucr(), _ucr(ztype=5), _ucr(ztype=199)]
+
+
+def _ucr_trigger(pair, f):
+    ro, r = run2(pair, f, _ucr(ztype=250))
+    a = UCR_GAUGE + 250
+    return [('SH3A-58 (1): a damage zone of type 250 (g_zoneGaugeIdx holds 200): dropped like an unknown zone, its '
+             'owner deleted, no read past the table (1.4b reads g_zoneGaugeIdx[250]: %s)' % _reads_in(ro, a, a + 1),
+             returned(r) and len(calls_to(r, slot(obj(13), 0))) == 1 and _reads_in(ro, a, a + 1))]
+
+
+acase2('CPageBarracks::UpdateCrew', 'sh3exe', 0x00435b30, UCR_SYM, 'void', 'SH3A-58', _ucr_normal, _ucr_trigger,
+       'trigger: a zone type past g_zoneGaugeIdx is dropped', pops={obj(13) + 0x800: 4})
+acase2('CPageBarracks::UpdateCrew (SH3A-60)', 'sh3exe', 0x00435b30, UCR_SYM, 'void', 'SH3A-60', _ucr_normal,
+       trig([('no player ship and none found (no damage controller): returns', _ucr(ship=False),
+              lambda r, o: returned(r) and not o['outcome'].startswith('return'))]),
+       'trigger: a boat without the damage controller', pops={obj(13) + 0x800: 4})
