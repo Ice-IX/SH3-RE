@@ -114,8 +114,8 @@ def _stream(data):
     return {STREAM: P(0) + P(obj(3)) + P(len(data)) + P(0) + bytes(16), obj(3): data}
 
 
-def _pid_bytes(name, nlen=None):
-    return struct.pack('>H', 0x1234) + b'\x02' + _be(1) + _be(80) + _be(5) + \
+def _pid_bytes(name, nlen=None, pid=0x1234):
+    return struct.pack('>H', pid) + b'\x02' + _be(1) + _be(80) + _be(5) + \
         bytes([len(name) if nlen is None else nlen]) + name
 
 
@@ -185,4 +185,34 @@ CASES += [
      'off': a_normal([_rhead(b'SH3/REP/FLE'), _rhead(b''), _rhead(b'X' * 31), _rhead(b'SH3', 5)]),
      'trigger': lambda pair, f: a_trigger(_rhead_trigger())(pair, f),
      'fix_spec': 'trigger: a tag length byte >= 0x20 fails the header (no write past m_szTag)'},
+]
+
+
+def _onstart(n, me_in=True):
+    """CClient::OnStartGame(from, type, data, size): m_Players[8] +0xCC (0x20 each; m_Players[0].m_nId: this
+    machine's id 0x500), m_nPlayers +0x1CC; the body: SStartInfo's stream form (ids 0x500 + i; with me_in false none
+    is this machine's)."""
+    data = _be(1000) + _be(3) + struct.pack('>H', n) + \
+        b''.join(_pid_bytes(b'P%d' % i, pid=(0x500 + i if me_in else 0x600 + i)) for i in range(n))
+    this = obj(0)
+    ov = {this: b'\x5a' * 0x400, this + 0xcc: struct.pack('<H', 0x500), obj(3): data}
+    return regs(ecx=this), args(7, 0x65, obj(3), len(data)), ov
+
+
+def _onstart_trigger():
+    this = obj(0)
+    return [('8 players none of which is this machine (k reaches 8): the eighth goes to m_Players[7], m_nPlayers '
+             'stays 8 (1.4b writes m_Players[8], which is m_nPlayers and the members after it)', *_onstart(8, False),
+             lambda rn, ro: returned(rn) and wint(rn, this + 0x1cc) in (8, None) and
+             written(rn, this + 0xcc + 7 * 0x20, 2) == struct.pack('<H', 0x607) and
+             no_writes(rn, this + 0x1d0, this + 0x1ec))]
+
+
+CASES += [
+    {'name': 'CClient::OnStartGame', 'image': 'multiplayer', 'ova': 0x10002840,
+     'sym': '?OnStartGame@CClient@@QAEXGEPAXF@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-102'],
+     'entry': 'MP-102', 'follow': SPID_FOLLOW + [(0x10002350, '?Serialize@SStartInfo@@QAEXPAVCMPStream@@@Z')],
+     'off': a_normal([_onstart(3), _onstart(8), _onstart(2, False), _onstart(0)]),
+     'trigger': lambda pair, f: a_trigger(_onstart_trigger())(pair, f),
+     'fix_spec': 'trigger: 8 players without this machine: k clamped into m_Players[8] (the eighth to m_Players[7])'},
 ]
