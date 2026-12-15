@@ -904,7 +904,7 @@ def _tree(nodes_at, head, items):
         parent = addr[i - 1] if i else head
         right = addr[i + 1] if i + 1 < len(addr) else head
         ov[addr[i]] = P(head) + P(parent) + P(right) + P(k) + P(v) + b'\x01\x00\x00\x00'
-    ov[head] = P(addr[0] if addr else head) + P(root) + P(addr[-1] if addr else head) + bytes(12) + b'\x01\x01\x00\x00'
+    ov[head] = P(addr[0] if addr else head) + P(root) + P(addr[-1] if addr else head) + bytes(8) + b'\x01\x01\x00\x00'
     return ov
 
 
@@ -952,4 +952,43 @@ CASES += [
           'the index has none: 0 (1.4b: strcmp(NULL, name))', *_findsec(b'A', b'Alpha', None),
           lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and wint(rn, obj(0) + 0x108) in (None, obj(1)))])(pair, f),
      'fix_spec': 'trigger: a successor section with a NULL name is not compared'},
+]
+
+
+# =========================================================================== FileManager.dll: CBigFileManager::FindFile (KRN-23)
+def _findfile(query, files):
+    """CBigFileManager::FindFile(file): m_Files (+0xC: comparator, head obj(6), size) maps BigFileHash(name) to the
+    SBigFileEntry {name, offset, size, archive} obj(8) + 0x20 i (names at obj(9) + 0x40 i); new char[] (EngAlloc)
+    answers obj(3) (RET_OF), tolower is the ASCII intrinsic.  'aa' and 'b@' share a hash (98 * 33 + 64 = 97 * 33 + 97)."""
+    from t7cases_fixa import _intrinsics
+    _intrinsics()
+    this = obj(0)
+    ov = {this: bytes(0x20), this + 0xc: P(0) + P(obj(6)) + P(len(files)), obj(10): query + b'\0', obj(3): bytes(0x100)}
+    items = []
+    for i, nm in enumerate(files):
+        ov[obj(8) + 0x20 * i] = P(obj(9) + 0x40 * i) + P(0x100 * i) + P(10) + P(0)
+        ov[obj(9) + 0x40 * i] = nm + b'\0'
+        items.append((ini_hash(nm), obj(8) + 0x20 * i))
+    ov.update(_tree(obj(7), obj(6), items))
+    return regs(ecx=this), args(obj(10)), ov
+
+
+FF_RETS = {'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(3)}
+FF_FIND = '?find@?$_Tree@V?$_Tmap_traits@KPAUSBigFileEntry@@U?$less@K@std@@V?$allocator@U?$pair@$$CBKPAUSBigFileEntry@@@std@@@3@$0A@@std@@@std@@QAE?AViterator@12@ABK@Z'
+FF_OK = [_findfile(b'data/a.dat', [b'data/a.dat', b'data/b.dat']), _findfile(b'DATA\\B.DAT', [b'data/a.dat', b'data/b.dat']),
+         _findfile(b'data/c.dat', [b'data/a.dat']), _findfile(b'x', [])]
+
+CASES += [
+    {'name': 'CBigFileManager::FindFile', 'image': 'filemanager', 'ova': 0x10001ff0,
+     'sym': '?FindFile@CBigFileManager@@QAEPAUSBigFileEntry@@PBD@Z', 'ret': 'ptr', 'switches': [], 'fixes': ['KRN-23'],
+     'entry': 'KRN-23', 'follow': [(0x10001aa0, FF_FIND)],     # (map::find run on both sides)
+     'own_reads': [(obj(8), obj(8) + 0x100), (obj(9), obj(9) + 0x200)],     # (the fix's name compare)
+     'off': lambda: [c + (FF_RETS,) for c in FF_OK],
+     'trigger': lambda pair, f: with_rets(FF_RETS, lambda: a_trigger([
+         ('"b@" asked, the archive holds only "aa" (the same hash): not found (1.4b: "aa"\'s entry)',
+          *_findfile(b'b@', [b'aa']),
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and ro['regs']['eax'] == obj(8)),
+         ('"aa" asked and held: found (the name check passes)', *_findfile(b'aa', [b'aa']),
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] == obj(8))])(pair, f)),
+     'fix_spec': 'trigger: a hash hit whose entry has another name is "not found"'},
 ]
