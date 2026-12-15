@@ -258,3 +258,144 @@ def _clone_case(cls):
 
 
 CASES += [_clone_case(c) for c in CLONES]
+
+
+# =========================================================================== allocating functions (Clone, CreateInstance)
+ALLOC_CUR = obj(0x3f)
+BUMP = (b'\xa1' + P(ALLOC_CUR) + b'\x8b\x4c\x24\x04' + b'\x83\xc1\x0f' + b'\x83\xe1\xf0' + b'\x01\x0d' + P(ALLOC_CUR) +
+        b'\xc3')        # EngAlloc(size, file, line): a bump allocator from obj(1) (its cursor at ALLOC_CUR)
+
+
+def _alloc_case(name, image, ova, sym, entry, follow, rg, argv, running, fresh, end, spec, spec_desc, partial='',
+                skip=(), ignore=()):
+    """A function that allocates its result with operator new (EngAlloc) and constructs it (a Clone or a
+    CreateInstance whose constructor is inline in 1.4b and out of line in ours).  The images' vtable pointers and
+    the __FILE__ / __LINE__ arguments of operator new differ, so the automatic off step runs a failed allocation;
+    the trigger step compares the object's members past the vtable ([obj(1) + 4, obj(1) + end)) with 1.4b for
+    `running` (Enabled=0) and `fresh` (Enabled=0 and 1) inputs, and checks spec [(offset, bytes or a callable on
+    our run)] for `running` with Enabled=1.  EngAlloc is a bump allocator from obj(1) there."""
+    def off():
+        import emucheck
+        emucheck.INTRINSICS[ENGALLOC] = b'\x31\xc0\xc3'
+        return [(rg, argv, running)]
+
+    def trig(pair, f):
+        import emucheck
+        emucheck.INTRINSICS[ENGALLOC] = BUMP
+        out = []
+        try:
+            for ov, enabled, desc in ((running, False, 'Enabled=0, %s' % spec_desc[0]),
+                                      (fresh, False, 'Enabled=0, %s' % spec_desc[1]),
+                                      (fresh, True, 'Enabled=1, %s' % spec_desc[1])):
+                ov = dict(ov)
+                ov[ALLOC_CUR] = P(obj(1))
+                ro = pair.run_orig(f, rg, argv, ov)
+                rn = pair.run_new(f, rg, argv, ov, (), enabled)
+                mo, mn = _mem(ro, ov, obj(1) + 4, obj(1) + end), _mem(rn, ov, obj(1) + 4, obj(1) + end)
+                diff = ['%#x:%s/%s' % (4 + i, mo[i], mn[i]) for i in range(len(mo)) if mo[i] != mn[i] and not (enabled and 4 + i in skip) and 4 + i not in ignore]
+                out.append(('%s: the new object\'s members (past the vtable) as 1.4b leaves them%s' % (
+                    desc, (' (differ at %s)' % ' '.join(diff[:8])) if diff else ''),
+                    returned(rn) and returned(ro) and rn['regs']['eax'] == obj(1) and not diff))
+            ov = dict(running)
+            ov[ALLOC_CUR] = P(obj(1))
+            rn = pair.run_new(f, rg, argv, ov, (), True)
+            bad = [hex(o) for o, want in spec if not (want(rn) if callable(want) else written(rn, obj(1) + o, len(want)) == want)]
+            out.append(('Enabled=1, %s: %s%s' % (spec_desc[0], spec_desc[2], (' (wrong: %s)' % bad) if bad else ''),
+                        returned(rn) and rn['regs']['eax'] == obj(1) and not bad))
+        finally:
+            emucheck.INTRINSICS.pop(ENGALLOC, None)
+        return out
+
+    return {'name': name, 'image': image, 'ova': ova, 'sym': sym, 'ret': 'ptr', 'switches': [], 'fixes': [entry],
+            'entry': entry, 'follow': follow, 'off': off, 'trigger': trig,
+            'partial': 'the off / normal comparison is in the trigger step (members past the vtable: the vtable '
+                       'pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the '
+                       'automatic off step runs a failed allocation' + (('; ' + partial) if partial else ''),
+            'fix_spec': 'trigger: ' + spec_desc[2]}
+
+
+# ---- SH3Controllers.act: RayTracedHalo (GC-03), ShiftTexture (GC-13)
+def _rth_clone(fresh):
+    src = obj(0)
+    ov = {src + 0x40: P(obj(7)) + bytes([1, 1, 0, 0]) + P(5) + bytes([1, 0, 0, 0]) + P(9) + P(obj(8))}
+    if fresh:
+        ov[obj(1) + 0x40] = bytes(4)
+        ov[obj(1) + 0x48] = bytes(12)
+        ov[obj(1) + 0x54] = P(obj(8))
+    return ov
+
+
+def _rth_new(fresh):
+    return {obj(1) + 0x40: bytes(4), obj(1) + 0x50: bytes(4)} if fresh else {}
+
+
+def _st_clone(unit):
+    return {obj(0) + 0x40: P(unit) + fbytes(0.2, 0.5, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0)}
+
+
+CASES += [
+    _alloc_case('RayTracedHalo::Clone', 'sh3controllers', 0x1000d440, '?Clone@RayTracedHalo@@UAEPAUsRuntimeInstance@@XZ',
+                'GC-03', [(None, '??0RayTracedHalo@@QAE@AAV0@@Z')], regs(ecx=obj(0)), [0] * 12, _rth_clone(False),
+                _rth_clone(True), 0x58,
+                [(0x40, bytes(4)), (0x44, b'\x01\x00'), (0x48, bytes(4)), (0x4c, b'\x00'), (0x50, bytes(4)),
+                 (0x54, P(obj(8)))],
+                ('a clone of a running halo', 'a clone into zeroed runtime members',
+                 'the copy constructor zeroes m_pLight / m_n48 / m_b4C / m_n50 and copies m_bHalo, m_pSea')),
+    _alloc_case('RayTracedHaloClass::CreateInstance', 'sh3controllers', 0x1000d480,
+                '?CreateInstance@RayTracedHaloClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z', 'GC-03',
+                [(0x1000d310, '??0RayTracedHalo@@QAE@PAPAUsRuntimeInstance@@I@Z')], regs(ecx=obj(0)), args(obj(2), 0, 0),
+                _rth_new(False), _rth_new(True), 0x58, [(0x40, bytes(4)), (0x50, bytes(4))],
+                ('a new halo in used memory', 'a new halo in zeroed memory',
+                 'the constructor zeroes m_pLight and m_n50 (BeforeRender tests m_pLight before the first Action)')),
+    _alloc_case('ShiftTexture::Clone', 'sh3controllers', 0x10010e50, '?Clone@ShiftTexture@@UAEPAUsRuntimeInstance@@XZ',
+                'GC-13', [(None, '??0ShiftTexture@@QAE@AAV0@@Z')], regs(ecx=obj(0)), [0] * 12, _st_clone(2),
+                _st_clone(0), 0x64, [(0x40, P(2)), (0x44, fbytes(0.2, 0.5, 0.0)), (0x50, bytes(0x14))],
+                ('a clone of a ShiftTexture on texture unit 2', 'a clone of one on unit 0',
+                 'the copy keeps TexUnit (2; 1.4b resets it to 0)')),
+]
+
+
+# ---- CameraBehavior.act: CReportCamera (GD-05)
+RC_NAME = b'EscapeNow\0'
+
+
+def _rc_src():
+    s = obj(0)
+    return {s + 0x40: bytes([1, 0, 0, 0]) + P(7) + bytes([1, 0, 0, 0]) + P(0x41) + fbytes(3.0, 2.0, 0.5) +
+            P(s + 0x200) + P(9) + P(obj(7)) + bytes([1, 0, 0, 0]),
+            s + 0xa0: fbytes(4.0) + P(obj(8)) + P(obj(9)), s + 0x200: RC_NAME}
+
+
+def _rc_fresh():
+    ov = _rc_src()
+    ov[obj(1) + 0x40] = bytes(8) + bytes([1, 0, 0, 0]) + P(0x41) + fbytes(3.0, 2.0, 0.5) + bytes(4) + bytes(4) + \
+        bytes(4) + bytes(4)
+    ov[obj(1) + 0xa0] = bytes(4) + P(obj(8)) + P(obj(9))
+    return ov
+
+
+def _rc_name(rn):
+    p = int.from_bytes(written(rn, obj(1) + 0x5c, 4) or b'\0' * 4, 'little')
+    return p not in (0, obj(0) + 0x200) and written(rn, p, len(RC_NAME)) == RC_NAME
+
+
+def _rc_mat(rn):
+    p = int.from_bytes(written(rn, obj(1) + 0x64, 4) or b'\0' * 4, 'little')
+    return p not in (0, obj(7))
+
+
+CASES += [
+    _alloc_case('CReportCamera::Clone', 'camerabehavior', 0x10008a30, '?Clone@CReportCamera@@UAEPAUsRuntimeInstance@@XZ',
+                'GD-05', [(None, '??0CReportCamera@@QAE@AAV0@@Z')], regs(ecx=obj(0)), [0] * 12, _rc_src(), _rc_fresh(),
+                0xac,
+                [(0x40, b'\0'), (0x44, bytes(4)), (0x48, b'\x01'), (0x4c, P(0x41) + fbytes(3.0, 2.0, 0.5)),
+                 (0x60, bytes(4)), (0x68, b'\0'), (0xa0, bytes(4)), (0xa4, P(obj(8)) + P(obj(9))), (0x5c, _rc_name),
+                 (0x64, _rc_mat)],
+                ('a clone of a started report camera', 'a clone into memory holding the copy\'s values',
+                 'the copy constructor copies the properties, owner and flags, makes its own material and its own '
+                 'EscapeEventName string, and resets the runtime state'),
+                partial='Enabled=1 fresh comparison skips m_szEscapeEvent / m_pMat (new allocations by design); '
+                        'm_Tr.flag (+0x9c) not compared: 1.4b calls the Kernel import Transform3D::Transform3D(bool) '
+                        '(stubbed here, writes nothing; the real one clears the flag), ours has its inline body',
+                skip=set(range(0x5c, 0x60)) | set(range(0x64, 0x68)), ignore={0x9c}),
+]
