@@ -1183,6 +1183,8 @@ def _map_in(make):
         for c in CASES:
             if c['name'].startswith('CMapView::'):
                 c['own_reads'] = [(g, g + 0x20)]
+        bg5 = pair.new.by_name[MAPBG[1]] + 0x14     # (DrawSymbol: ours loads g_pMapBackground[5] before the selection test)
+        next(c for c in CASES if c['name'] == 'CMapView::DrawSymbol')['own_reads'] += [(bg5, bg5 + 4), (MAPBG[0] + 0x14, MAPBG[0] + 0x18)]
         out = []
         for a, extra, bg in make():
             ov, code = _mapview(extra)
@@ -1262,4 +1264,17 @@ CASES += [
                            for r in (0.0, 0.5, -1000.0, float('nan'))]),
      'fix_spec': 'trigger: a grid cell below 1 (0, negative, NaN from the map .cfg) draws nothing (1.4b: the loops '
                  'never advance)'},
+]
+CASES += [
+    {'name': 'CMapView::DrawSymbol', 'image': 'sh3exe', 'ova': 0x004a3eb0,
+     'sym': '?DrawSymbol@CMapView@@QAE_NPAUsCamera@@MMPAY0CA@DPAUsMaterial@@PAM3_N4@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['GD-19'], 'entry': 'GD-19',
+     'off': _map_in(lambda: [(args(CAM, f32_(100), f32_(100), 0, MAT, obj(4), obj(4) + 0x10, sel, 0), {}, {})
+                             for sel in (0, 1)] + [(args(CAM, f32_(100), f32_(100), 0, 0, obj(4), obj(4) + 0x10, 1, 0), {}, {})]),
+     'trigger': _map_trig([('a selected symbol without the highlight material: no highlight, the symbol drawn',
+                            args(CAM, f32_(100), f32_(100), 0, MAT, obj(4), obj(4) + 0x10, 1, 0), {}, {5: 0}, None),
+                           ('a selected symbol with a highlight material without texture',
+                            args(CAM, f32_(100), f32_(100), 0, MAT, obj(4), obj(4) + 0x10, 1, 0), {}, {5: NOTEX}, None)]),
+     'fix_spec': 'trigger: a selected / hovered unit symbol without the highlight material (5) or its texture skips '
+                 'the highlight (1.4b: a NULL read)'},
 ]
