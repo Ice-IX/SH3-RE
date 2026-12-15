@@ -1408,3 +1408,38 @@ CASES += [
      'trigger': _zp_trig,
      'fix_spec': 'trigger: FloodingTime 0 / HitPoints 0 give FLT_MAX'},
 ]
+
+
+# =========================================================================== SH3Collisions: the damage messages' Serialize (COL-06, COL-04, COL-07)
+def _stream(data, writing=False, size=None):
+    """A CColMsgStream obj(2) (buffer +0x04 obj(3), size +0x08, pos +0x0C 0, writing +0x10, error +0x18 0) over `data`."""
+    s = obj(2)
+    return {s + 4: P(obj(3)) + P(len(data) if size is None else size) + P(0) + bytes([int(writing), 0, 0, 0]) + bytes(8),
+            obj(3): bytes(data).ljust(0x400, b'\0')}
+
+
+def _dmsg(n0, data):
+    """CDamageMessage::Serialize(stream) reading `data`: this obj(0) (the CMsg base, the class offsets - 4), m_pStates
+    +0x28 obj(4) (3 bytes per zone, 0x40 bytes of 0xEE), m_nStates +0x2C n0."""
+    ov = _stream(data)
+    ov.update({obj(0) + 0x28: P(obj(4)) + bytes([n0, 0, 0, 0]), obj(4): b'\xee' * 0x40})
+    return regs(ecx=obj(0)), args(obj(2)), ov
+
+
+SERBYTE = '?SerializeByte@CColMsgStream@@QAE_NPAE@Z'
+SERBYTE_IN = '?SerializeByteInline@CColMsgStream@@QAEXPAE@Z'
+
+CASES += [
+    {'name': 'CDamageMessage::Serialize', 'image': 'sh3collisions', 'ova': 0x10015ea0,
+     'sym': '?Serialize@CDamageMessage@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['COL-06'],
+     'entry': 'COL-06', 'follow': [(0x10015db0, SERBYTE), (None, SERBYTE_IN)],
+     'own_reads': [(obj(0) + 0x2c, obj(0) + 0x2d)],     # (ours keeps the local count first)
+     'off': a_normal([_dmsg(2, [2, 1, 2, 3, 4]), _dmsg(3, [1, 9, 8]), _dmsg(2, [0]), _dmsg(4, [2, 1, 2, 3, 4])]),
+     'trigger': trig([('a received count 5 over the local 2: m_nStates stays 2, the two local states are read, the surplus '
+                       'goes to a scratch byte (1.4b sets 5 and writes 3 states past the buffer\'s 2)', *_dmsg(2, [5] + list(range(1, 11))),
+                       lambda rn, ro: returned(rn) and (written(rn, obj(0) + 0x2c, 1) or b'\2')[0] == 2 and
+                       [written(rn, obj(4) + k, 1) for k in range(6)] == [b'\1', None, b'\2', b'\3', None, b'\4'] and
+                       not wrote_any(rn, obj(4) + 6, obj(4) + 0x40)
+                       and wint(rn, obj(2) + 0xc) == 11 and wrote_any(ro, obj(4) + 6, obj(4) + 0x10))]),
+     'fix_spec': 'trigger: a larger remote state count keeps the local count'},
+]
