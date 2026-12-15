@@ -418,6 +418,7 @@ acase('CMenuTextImg::CountPages (SH3A-01)', 'sh3exe', 0x004496a0, '?CountPages@C
 
 # --------------------------------------------------------------------------- sh3.exe: CMapLabelPoint ctor (UI-23)
 from t7cases_fixb import SPRINTF, SPRINTF_PLAIN  # noqa: E402
+from t7cases_fixb import _grow_alloc  # noqa: E402
 
 
 def _mlp_setup(pair, silent=True):
@@ -2219,3 +2220,148 @@ acase('CPageShell::Action (A2-EXE-13)', 'sh3exe', 0x004119a0, '?Action@CPageShel
       'Enabled=1: a gun id past the totals table adds nothing', module=MOD,
       follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')],
       pops={obj(40) + 0x800 + 16 * 2: 4, obj(1) + 0x800 + 16 * 15: 8})     # (IsKindOf(id), GetAbsPos(&x, &y))
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageLoadCareer::FillList (SH3B-05)
+LC_GI = obj(0x200)
+LC_SYM = '?FillList@CPageLoadCareer@@QAEXXZ'
+LC_PAT = obj(0x240)      # (the career's SPatrol records, 0x6dd8 each)
+LC_THIS = obj(0x100)     # (the page: 0x146600 bytes)
+
+
+def _lcf(patrol, nsaves):
+    """this LC_THIS (0x146600 bytes: the list +0x114 -> obj(5), vtable obj(1)); g_pGame obj(2) -> m_sim +0xd8 obj(3)
+    -> m_gameInfo LC_GI (m_curPatrol +0x1d9b00 = patrol; m_patrols[0] +0x1d9944 -> LC_PAT, record `patrol`
+    m_nSaves +0x6dcc = nsaves; m_careers[0] +0x1d9b28 -> obj(8), not finished); Patrols_0.cfg exists with the
+    section (the CIniFile calls answer 1); GetListTail answers obj(7); EngAlloc the bump allocator of t7cases_fixb (heap pointer obj(20) -> obj(21));
+    every other callee a stub"""
+    ov = {LC_THIS: P(obj(1)) + bytes(0x146600), LC_THIS + 0x114: P(obj(5)), obj(20): P(obj(21)), obj(21): bytes(0x8000), obj(5): P(obj(1)) + bytes(0x200),
+          obj(2) + 0xd8: P(obj(3)), obj(3) + 0x83c: P(LC_GI), LC_GI + 0x1d9b00: P(patrol),
+          LC_GI + 0x1d9944: P(LC_PAT), LC_GI + 0x1d9b28: P(obj(8)), obj(8): bytes(0x5d0 * (patrol + 1)),
+          LC_PAT: bytes(0x6dd8 * (patrol + 1)), LC_PAT + 0x6dd8 * patrol + 0x6dcc: P(nsaves), obj(7): bytes(0x40),
+          obj(9): b'Text\0'}
+    ov.update(fake_vtable(obj(1), 40))
+    rets = {GETSTR: obj(9), GCC: 0, '?GetListTail@@YAPAPAUsAutoList@@PAPAU1@@Z': obj(7),
+            'imp:filemanager.dll!?FileExist@CIniFile@@QAE_NPBD@Z': 1, 'imp:filemanager.dll!?SectionExists@CIniFile@@UAE_NPBD@Z': 1,
+            'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z': 1, 'imp:kernel32.dll!CreateFileA': 0x40,
+            'imp:filemanager.dll!?GetUserPath@@YAPADXZ': obj(9), 'imp:filemanager.dll!?CreateIniData@CIniFile@@QAE_NPBD@Z': 1}
+    return (regs(ecx=LC_THIS), [0] * 12, ov, rets, [G_PGAME + (P(obj(2)),)])
+
+
+def _lcf_count(r):
+    return sum(1 for c in r['calls'] if any('CreateFileA' in n for n in c['callee']))
+
+
+acase('CPageLoadCareer::FillList (SH3B-05)', 'sh3exe', 0x004693e0, LC_SYM, 'void', 'SH3B-05',
+      lambda pair: (name_callees3(pair, 0x004693e0, LC_SYM), name_func(pair, 0x005230f8, '??_7CCareerEntry@@6B@'),
+                    _grow_alloc(), [_lcf(3, 2), _lcf(0, 1)])[3],
+      trig([('patrol 99 in progress with 51 saves (m_saveLines holds 100 x 50): the 51st save is not listed, nothing '
+             'written past m_saveLines (1.4b opens and formats all 51, the last into the page\'s fields after the '
+             'array)', lambda: _lcf(99, 51),
+             lambda r, o: returned(r) and _lcf_count(o) == 51 and _lcf_count(r) == 50 and
+             not written(r, LC_THIS + 0xc918 + 5000 * 0x100, 4))]),
+      'Enabled=1: at most 50 saves per patrol row of m_saveLines', module=MOD,
+      pops={obj(1) + 0x800 + 16 * 39: 4})     # (MenuListBox::AddItem(text))
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::ReadPatrolsFile (A3-G2-17)
+RPF_SYM = '?ReadPatrolsFile@CGameInfo@@QAEXH_N@Z'
+RPF_INTS = 'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z'
+RPF_VT = obj(50)         # (the two CIniFile objects' vtable: our STAB_SEL(g_patrolsIni, g_subIni_8) call is virtual)
+
+
+
+def _rpf_setup(pair):
+    """1.4b's CheckIndex named; the community-patch hook a silent no-op"""
+    import emucheck
+    name_func(pair, 0x004dfdf0, '?CheckIndex@CGameInfo@@QAEXHHPBD@Z')
+    hook = [n for n in pair.new.by_name if 'GridPatrolRead@hooks@cp' in n]
+    for k in hook:
+        emucheck.INTRINSICS[k] = b'\xc3'
+        emucheck.SILENT.add(k)
+
+
+def _rpf(count):
+    """this obj(0) = the CGameInfo (m_curCareer +0x1d9ce8 = 0, m_patrols[0] +0x1d9944 -> obj(0x240): count SPatrol
+    records of 0x6dd8); every CIniFile read a stub answering 0 (both objects' vtable RPF_VT); CheckIndex a stub"""
+    ov = {obj(0) + 0x1d9944: P(obj(0x240)), obj(0) + 0x1d9ce8: P(0), obj(0x240): bytes(0x6dd8 * max(count, 1))}
+    ov.update(fake_vtable(RPF_VT, 24))
+    return (regs(ecx=obj(0)), [count, 1] + [0] * 10, ov, {RPF_INTS: 0},
+            [(0x005fdde8, '?g_patrolsIni@@3VCIniFile@@A', P(RPF_VT)), (0x005fdf18, '?g_subIni_8@@3VCIniFile@@A', P(RPF_VT))])
+
+
+def _rpf_inis(r, va):
+    """1.4b's GetPrivateProfileInt import calls on the CIniFile va"""
+    return sum(1 for c in r['calls'] if RPF_INTS in c['callee'] and c.get('ecx') == va)
+
+
+def _rpf_on(pair, f):
+    ro, r = run2(pair, f, _rpf(2))
+    sub, pat = pair.new.by_name['?g_subIni_8@@3VCIniFile@@A'], pair.new.by_name['?g_patrolsIni@@3VCIniFile@@A']
+    virt = sum(1 for c in r['calls'] if slot(RPF_VT, 10) in c['callee'])
+    reads = {a[0] for a in r['reads']}
+    return [('two patrols read: NbDaysInBase through g_patrolsIni (Patrols.cfg) like its neighbours, not the '
+             'submarine file g_subIni_8 (our call is virtual: 2 calls through the vtable read from g_patrolsIni, '
+             'g_subIni_8 never read; 1.4b calls GetPrivateProfileInt on g_subIni_8 %d times)' % _rpf_inis(ro, 0x005fdf18),
+             returned(r) and _rpf_inis(ro, 0x005fdf18) == 2 and virt == 2 and pat in reads and sub not in reads and
+             _rpf_inis(r, pat) == _rpf_inis(ro, 0x005fdde8))]
+
+
+acase('CGameInfo::ReadPatrolsFile (A3-G2-17)', 'sh3exe', 0x004e7090, RPF_SYM, 'void', 'A3-G2-17',
+      lambda pair: (_rpf_setup(pair), [_rpf(0)])[1],
+      _rpf_on, 'Enabled=1: NbDaysInBase is read from Patrols.cfg (every patrol read differs: normal = no patrol; '
+      'off: also no patrol, our STAB_SEL of the two CIniFile objects is a virtual call where 1.4b calls the import)',
+      module=MOD, off=lambda pair: (_rpf_setup(pair), [_rpf(0)])[1],
+      pops={RPF_VT + 0x800 + 16 * 10: 12})
+
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageLoadCareer::Message (SH3B-09)
+LM_SYM = '?Message@CPageLoadCareer@@UAEHHII@Z'
+LM_DEL = '?DeleteFiles@CGameInfo@@QAEXPBD0@Z'
+
+
+def _lcm_names(pair):
+    """1.4b's callees named pairwise with ours up to GetGameObject (the first 20 distinct direct callees match;
+    later ours has the Stability-only _StabFileExists and the load path differs)"""
+    names = {}
+    for n, a in pair.new.by_name.items():
+        names.setdefault(a, n)
+    uniq = lambda xs: [x for i, x in enumerate(xs) if x not in xs[:i]]
+    mine = uniq(_direct_calls3(pair.new, pair.new.by_name[LM_SYM]))[:20]
+    theirs = uniq(_direct_calls3(pair.orig, 0x0046a400))[:20]
+    for o, n in zip(theirs, mine):
+        if n in names:
+            name_func(pair, o, names[n])
+
+
+def _lcm(patrol, cur):
+    """"Delete" (BUTTON_RELEASED 0x17000002) on this LC_THIS (m_list +0x114 -> obj(5): m_sel +0x110 = 1, m_numItems
+    +0x124 = 3, vtable obj(1)); the selected entry obj(6) (CReplayList::Get answers it): a completed patrol
+    (m_type 0) number `patrol`; g_pGame obj(2) -> m_sim +0xd8 obj(3) -> m_gameInfo obj(4) (m_curPatrol +0x1d9b00 =
+    cur); the warning box answers 0 (go on); every other callee a stub"""
+    ov = {LC_THIS: P(obj(1)) + bytes(0x146600), LC_THIS + 0x114: P(obj(5)), obj(5): P(obj(1)) + bytes(0x200),
+          obj(5) + 0x110: P(1), obj(5) + 0x124: P(3), obj(6): P(obj(1)) + bytes(8) + P(patrol) + P(0) + P(0xffffffff),
+          obj(2) + 0xd8: P(obj(3)), obj(3) + 0x83c: P(obj(0x200)), obj(0x200) + 0x1d9b00: P(cur), obj(9): b'Text\0'}
+    ov.update(fake_vtable(obj(1), 60))
+    return (regs(ecx=LC_THIS), [0xaaaa0004, 0x17000002, 0] + [0] * 9, ov,
+            {'?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z': obj(6), '?Ask@CPageMessage@@QAEHPAD0H@Z': 0, GETSTR: obj(9),
+             GCC: 0}, [G_PGAME + (P(obj(2)),), (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A', P(obj(7)))])
+
+
+def _lcm_dels(r):
+    return sum(1 for c in r['calls'] if LM_DEL in c['callee'])
+
+
+def _lcm_on(pair, f):
+    ro, r = run2(pair, f, _lcm(1, 5))
+    return [('deleting from completed patrol 2 (index 1) with patrol 6 in progress: the folders of patrols 3..6 '
+             '(indices 2..5) are cleared, the last completed and the unfinished one included (1.4b: %d of them, '
+             'indices 2..3)' % _lcm_dels(ro), returned(r) and _lcm_dels(ro) == 2 and _lcm_dels(r) == 4)]
+
+
+acase('CPageLoadCareer::Message (SH3B-09)', 'sh3exe', 0x0046a400, LM_SYM, 'int', 'SH3B-09',
+      lambda pair: (_lcm_names(pair), [_lcm(3, 3), _lcm(4, 2)])[1], _lcm_on,
+      'Enabled=1: a delete clears every later patrol folder (normal: the unfinished patrol right after the selected one)',
+      module=MOD, off=lambda pair: (_lcm_names(pair), [_lcm(1, 5), _lcm(3, 4), _lcm(3, 3)])[1],
+      pops={obj(1) + 0x800 + 16 * 40: 4})     # (MenuListBox::RemoveItem(k))
