@@ -13,6 +13,10 @@ static void Finding(const char *s) { g_findings++; printf("  FINDING: %s\n", s);
 
 static unsigned g_seed = 99;
 static unsigned char Rand8() { g_seed = g_seed * 1103515245 + 12345; return (unsigned char)(g_seed >> 16); }
+// the random input of RoundTripType / RoundTripObj: with g_noZero, bytes 1..0x7f (for classes with length-prefixed
+// strings: no character is a terminator and the length stays within any text field of 0x80 or more)
+static bool g_noZero;
+static unsigned char RandIn() { return g_noZero ? (unsigned char)(1 + Rand8() % 0x7f) : Rand8(); }
 
 static void Stream(CMsgStream &s, unsigned char *buf, unsigned size, bool writing)
 {
@@ -98,7 +102,7 @@ static void RoundTripType(unsigned short type)
     unsigned char r[512], w1[512], w2[512];
     for (int pass = 0; pass < 8; pass++) {
         for (unsigned i = 0; i < sizeof r; i++)
-            r[i] = Rand8();
+            r[i] = RandIn();
         MsgNet::IMessage *a = NewByType(type), *b = NewByType(type), *c = NewByType(type);
         CMsgStream s;
         Stream(s, r, sizeof r, false);
@@ -151,7 +155,7 @@ template <class T, class S> static void RoundTripObj(const char *name, T *(*make
             delete src;
         } else
             for (unsigned i = 0; i < sizeof r; i++)
-                r[i] = Rand8();
+                r[i] = RandIn();
         T *a = make();
         Stream(s, r, nIn, false);
         a->Serialize((S *)&s);
@@ -168,6 +172,7 @@ template <class T, class S> static void RoundTripObj(const char *name, T *(*make
             printf("FAIL %s: read %u bytes, wrote %u, %s\n", name, nRead, nWrite,
                    nRead == nWrite ? "different bytes" : "different lengths");
         }
+        CHECK(nWrite > 0);                  // (every class writes something: the teeth below need a byte)
         T *b = make();
         Stream(s, w1, nWrite, false);
         b->Serialize((S *)&s);

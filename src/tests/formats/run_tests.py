@@ -21,6 +21,7 @@ The programs (PROGRAMS below):
   fmt_files    FileManager's WriteBinaryFile / ReadBinaryFile and sh3.exe's save date record (.dte)
   fmt_envmsg   EnvSim's weather / time messages and Utils' time compression manager, the same round trip
   fmt_mpmsg    Multiplayer's session records (SPlayerId, SStartInfo) and the network tester's message, the same round trip
+  fmt_sh3msg   sh3.exe's page / game messages (CPageNetObject, CTorpedoNet, CNetChat, CPNSTextMessage, CGameInfoTorpedo)
   fmt_misnet   sh3.exe's 15 mission messages (MisNet.cpp; four of them are the instant save's), the same round trip
   fmt_msgstream  the message stream (MessageNet CNetStream: the body of every .sav / .isf chunk and network packet) and
                SH3Sim.act's 21 network messages (SimMessages.cpp): read -> write -> read -> write, byte-identical;
@@ -97,6 +98,11 @@ PROGRAMS = {
                    'MessageNet\\DefaultIDManager.cpp', 'Multiplayer\\SessionInfo.cpp', 'Multiplayer\\Client.cpp',
                    'Multiplayer\\NetworkTester.cpp', 'Multiplayer\\FileTransfer.cpp', 'Multiplayer\\LobbyRemote.cpp'],
                   'test_fmt_mpmsg.cpp', dict(ENG), ['Multiplayer', 'MessageNet']),
+    'fmt_sh3msg': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
+                    'MessageNet\\DefaultIDManager.cpp', 'SH3\\Pages\\PageBarracks.cpp', 'SH3\\Pages\\PageTorpedo.cpp',
+                    'SH3\\Pages\\PageNetSync.cpp', 'Menu\\ListModelCtl.cpp', 'game\\GameInfoSensor.cpp',
+                    'Mission\\MisContacts.cpp'],
+                   'test_fmt_sh3msg.cpp', dict(ENG), ['MessageNet', 'Utils']),
     'fmt_misnet': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
                     'MessageNet\\DefaultIDManager.cpp', 'Mission\\MisNet.cpp',
                     'SH3\\Pages\\PageBarracks.cpp', 'SH3\\Pages\\PageTorpedo.cpp', 'Mission\\MisContacts.cpp',
@@ -135,7 +141,9 @@ void *stub_pPropCtor5 = (void *)PropCtor5;
 static void *__fastcall PropCtor7(void *self, void *edx, void *a, void *b, void *c, int d, int e, void *f, void *g) { (void)edx; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; return self; }
 void *stub_pPropCtor7 = (void *)PropCtor7;
 static void *__fastcall PropCtor6(void *self, void *edx, void *a, void *b, void *c, void *d, int e, void *f) { (void)edx; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return self; }
-void *stub_pPropCtor6 = (void *)PropCtor6;   /* CCopyProp(char *, char *, char *, void *, unsigned, CProperty *) */   /* CArrayProp(char *, char *, void *, unsigned, unsigned, CProperty *, CProperty *) */
+void *stub_pPropCtor6 = (void *)PropCtor6;
+static void *__fastcall Ctor3(void *self, void *edx, void *a, int b, int c) { (void)edx; (void)a; (void)b; (void)c; return self; }
+void *stub_pCtor3 = (void *)Ctor3;   /* sRuntimeClass(char *, unsigned short, RuntimeCategory): the runtime classes' registry */   /* CCopyProp(char *, char *, char *, void *, unsigned, CProperty *) */   /* CArrayProp(char *, char *, void *, unsigned, unsigned, CProperty *, CProperty *) */
 /* set by the test program (test_fmt_*.cpp) when it needs the function */
 void *(*fmt_GetDefaultIDManager)(void) = 0;
 static void *GetDefaultIDManagerStub(void) { if (!fmt_GetDefaultIDManager) { printf("unexpected engine call: GetDefaultIDManager\n"); exit(2); } return fmt_GetDefaultIDManager(); }
@@ -231,6 +239,12 @@ def build_and_run(name, out_root, prog=None, test_dir=None):
                     continue
                 if re.match(r'__imp_\?\?0\w+@@QAE@PAD0PAXIIPAVCProperty@@2@Z$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pPropCtor7' % n)
+                    continue
+                if n == '__imp_?Remove@sAutoList@@QAEXXZ':      # (exit: the globals' destructors leave their lists)
+                    alt.append('/ALTERNATENAME:%s=_stub_pDtorNop' % n)
+                    continue
+                if n == '__imp_??0sRuntimeClass@@QAE@PADGW4RuntimeCategory@@@Z':
+                    alt.append('/ALTERNATENAME:%s=_stub_pCtor3' % n)
                     continue
                 if re.match(r'__imp_\?\?0\w+@@QAE@PAD00PAXIPAVCProperty@@@Z$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pPropCtor6' % n)
