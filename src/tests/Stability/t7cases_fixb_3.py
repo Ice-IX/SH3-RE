@@ -1376,3 +1376,36 @@ acase('CAirGroup::Load (MIS-04)', 'simdata', 0x10005c60, '?Load@CAirGroup@@UAEXP
                     name_func(pair, 0x1001a844, '??_7CAirSquadron@@6B@'), _agl_alloc(), [_agl(True)])[4], _agl_on,
       'Enabled=1: an air group of an unknown aircraft class loads with radius 0', module=MOD,
       pops={obj(2) + 0x800 + 16 * 10: 12, obj(2) + 0x800 + 16 * 8: 12})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageSetPlayerName::ListCareers (SH3B-15)
+# (the fake directory of SH3B-49: _findfirst / _findnext as stubs over FD_LIST; _chdir answers 0)
+def _lcr(files):
+    """this obj(0): m_list +0x120 -> obj(1) (vtable obj(2): AddItem slot 39), m_names[100][0x32] +0x128; GetUserPath
+    -> obj(3); the directory files = [(name, attrib)]; g_PlayerName as the image has it (empty)"""
+    ov = {obj(0) + 0x120: P(obj(1)), obj(1): P(obj(2)), obj(3): b'C:/SH3\0', FD_STATE: P(0) + P(len(files)),
+          FD_LIST: b''.join(P(a) + bytes(16) + n + bytes(260 - len(n)) for n, a in files) or b'\0'}
+    ov.update(fake_vtable(obj(2), 40))
+    return (regs(ecx=obj(0)), [0] * 12, ov, {'imp:FileManager.dll!?GetUserPath@@YAPADXZ': obj(3),
+                                             'imp:msvcr71.dll!_chdir': 0, 'imp:msvcr71.dll!_getcwd': obj(4)})
+
+
+def _lcr_on(pair, f):
+    out = []
+    try:
+        ro, r = run2(pair, f, _lcr([]))
+        out.append(('an empty career folder (_findfirst fails): the working directory is changed back on this exit too '
+                    '(%d chdir calls, 1.4b %d: it stays in data/Cfg/Careers)' % (len(calls_to(r, 'chdir')),
+                                                                                len(calls_to(ro, 'chdir'))),
+                    returned(r) and r['regs']['eax'] == 0 and len(calls_to(r, 'chdir')) == len(calls_to(ro, 'chdir')) + 1
+                    and calls_to(r, 'chdir')[-1]['args'][0] == calls_to(r, 'getcwd')[0]['args'][0]))
+    finally:
+        _fd_on(False)
+    return out
+
+
+acase('CPageSetPlayerName::ListCareers (SH3B-15)', 'sh3exe', 0x004527f0, '?ListCareers@CPageSetPlayerName@@QAEHXZ',
+      'int', 'SH3B-15', lambda: (_fd_on(True), [_lcr([(b'.', 0x10), (b'..', 0x10), (b'Kapitan', 0x10),
+                                                       (b'notes.txt', 0)])])[1], _lcr_on,
+      'Enabled=1: the working directory is restored when the career folder is empty', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 39: 4}, own_reads=[(FD_LIST, FD_LIST + 0x1000)])
