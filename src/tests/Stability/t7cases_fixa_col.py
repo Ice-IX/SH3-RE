@@ -1279,3 +1279,132 @@ CASES += [
      'partial': '~FastParticleGenerator (the other COL-59 site) is not run',
      'fix_spec': 'trigger: MaxParticles 0 writes no vertex in front of the arrays'},
 ]
+
+
+# =========================================================================== SH3Collisions: CZonesPropsData's Zones.cfg reader (COL-11)
+# The reader runs once, in the first CZonesPropsData constructor, over FileManager's CIniFile (imports): its methods
+# are intrinsics here that answer like a Zones.cfg with one zone type "T" (the Zones List's key 0 only), every other
+# key at its default, and for the trigger FloodingTime 0 and HitPoints 0.  new CZonesProps / CZoneType[] run for real
+# (followed) with the bump allocator.
+FM = 'imp:filemanager.dll!?%s@CIniFile@@'
+INI_STR = FM % 'GetPrivateProfileStringA' + 'UAE_NPBD00PADG@Z'
+INI_INT = FM % 'GetPrivateProfileIntA' + 'UAEHPBD0H@Z'
+ZP_COUNTER = obj(0x3e)
+
+
+def _jmp_fix(code, at, target):
+    code[at] = (target - (at + 1)) & 0xff
+
+
+def _ini_str():
+    """GetPrivateProfileStringA(sec, key, def, out, size): "T" for the first "Zones List" read, else ""."""
+    c = bytearray(b'\x8b\x44\x24\x04' + b'\x80\x38\x5a' + b'\x75\x00' + b'\xa1' + P(ZP_COUNTER) + b'\x85\xc0' + b'\x75\x00' +
+                  b'\xff\x05' + P(ZP_COUNTER) + b'\x8b\x44\x24\x10' + b'\x66\xc7\x00\x54\x00' + b'\xb0\x01' + b'\xc2\x14\x00')
+    empty = len(c)
+    c += b'\x8b\x44\x24\x10' + b'\xc6\x00\x00' + b'\x31\xc0' + b'\xc2\x14\x00'
+    _jmp_fix(c, 8, empty)
+    _jmp_fix(c, 17, empty)
+    return bytes(c)
+
+
+def _ini_int(trigger):
+    """GetPrivateProfileIntA(sec, key, def): def; 0 for "HitPoints" in the trigger."""
+    if not trigger:
+        return b'\x8b\x44\x24\x0c\xc2\x0c\x00'
+    return b'\x8b\x44\x24\x08' + b'\x80\x38\x48' + b'\x74\x07' + b'\x8b\x44\x24\x0c\xc2\x0c\x00' + b'\x31\xc0\xc2\x0c\x00'
+
+
+INI_FLT = FM % 'GetPrivateProfileFloat' + 'UAEMPBD0M@Z'
+INI_YN = FM % 'GetPrivateProfileYesNo' + 'UAE_NPBD0_N@Z'
+INI_PTR = FM % 'GetPrivateProfileStringPtr' + 'UAEPADPBD0PAD@Z'
+SPRINTF = 'imp:msvcr71.dll!sprintf'
+
+
+def _ini_flt(trigger):
+    """GetPrivateProfileFloat(sec, key, def): def; 0 for "FloodingTime" in the trigger."""
+    if not trigger:
+        return b'\xd9\x44\x24\x0c\xc2\x0c\x00'
+    return (b'\x8b\x44\x24\x08' + b'\x80\x38\x46' + b'\x75\x09' + b'\x80\x78\x03\x6f' + b'\x75\x03' +
+            b'\xd9\xee\xc3' + b'\xd9\x44\x24\x0c\xc2\x0c\x00')
+
+
+def _zp_on(trigger):
+    """The CIniFile reads as intrinsics (above; YesNo and StringPtr: the default); sprintf silent, writing an empty
+    key (1.4b formats \"(null)ForceMultiplyer\" with sprintf, ours copies the literal: A3-COL-02, by design)."""
+    import emucheck
+    from t7cases_fixa_gcd import ENGALLOC, BUMP
+    emucheck.INTRINSICS[ENGALLOC] = BUMP
+    emucheck.INTRINSICS[INI_STR] = _ini_str()
+    emucheck.INTRINSICS[INI_INT] = _ini_int(trigger)
+    emucheck.INTRINSICS[INI_FLT] = _ini_flt(trigger)
+    emucheck.INTRINSICS[INI_YN] = b'\x0f\xb6\x44\x24\x0c\xc2\x0c\x00'
+    emucheck.INTRINSICS[INI_PTR] = b'\x8b\x44\x24\x0c\xc2\x0c\x00'
+    emucheck.INTRINSICS[SPRINTF] = b'\x8b\x44\x24\x04\xc6\x00\x00\x31\xc0\xc3'
+    emucheck.SILENT.add(SPRINTF)
+
+
+def _zp_off():
+    import emucheck
+    for k in (INI_STR, INI_INT, INI_FLT, INI_YN, INI_PTR, SPRINTF):
+        emucheck.INTRINSICS.pop(k, None)
+    emucheck.SILENT.discard(SPRINTF)
+    _bump_off()
+
+
+def _zpdata():
+    """CZonesPropsData(list obj(1), owner 0): this obj(0); g_pZonesProps (1.4b 0x10020680) NULL; the allocations from
+    obj(9) on (CZonesProps, its names, the CZoneType array)."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    ov = {ALLOC_CUR: P(obj(9)), ZP_COUNTER: P(0)}
+    data = [(0x10020680, '?g_pZonesProps@@3PAVCZonesProps@@A', P(0))]
+    return regs(ecx=obj(0)), args(obj(1), 0), ov, {}, data
+
+
+def _zp_map(pair):
+    _map_range(pair, 0x10020150, 0x100211c0, 0x60)      # (s_CargoTypes[4], a file static)
+    _map_range(pair, 0x10020084, 0x100210d4, 8)         # (sAmmoDamageInfo::s_fVariation, s_fArmorFactor)
+    for o, n in ((0x1001b45c, 0x1001c7a0), (0x1001b454, 0x1001c798), (0x1001b41c, 0x1001c56c), (0x1001b63c, 0x1001c398)):
+        _map_range(pair, o, n, 4)                       # (the vtables: CZonesPropsData, its IZonesSweep, CZonesProps, CZoneType)
+
+
+def _zp_type(r, gva):
+    """The first CZoneType's m_fFloodRate (+0x0C) and m_fDamageFactor (+0x40), through g_pZonesProps (m_pTypes +0x30)."""
+    import struct
+    zp = wint(r, gva)
+    t = zp and wint(r, zp + 0x30)
+    if not t:
+        return None
+    return tuple(struct.unpack('<f', written(r, t + o, 4) or b'\0' * 4)[0] for o in (0x0c, 0x40))
+
+
+def _zp_trig(pair, f):
+    _zp_map(pair)
+    _zp_on(True)
+    try:
+        rg, a, ov, _, pair.data = _zpdata()
+        ro, rn = pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)
+        tn, to = _zp_type(rn, 0x10021708), _zp_type(ro, 0x10020680)
+        return [('Zones.cfg with FloodingTime 0 and HitPoints 0: the flood rate and the damage factor are FLT_MAX, not '
+                 'inf (1.4b: %s, %s)' % (ro['outcome'], to),
+                 returned(rn) and tn == (3.4028234663852886e38, 3.4028234663852886e38))]
+    finally:
+        pair.data = ()
+        _zp_off()
+
+
+def _zp_off_inputs(pair):
+    _zp_map(pair)
+    _zp_on(False)
+    return [_zpdata()]
+
+
+ZP_FOLLOW = [(0x100114f0, '??0CZonesProps@@QAE@HH@Z'), (0x10011460, '??0CZoneType@@QAE@XZ'),
+             (0x1000e0d0, '??_H@YGXPAXIHP6EPAX0@Z@Z')]
+
+CASES += [
+    {'name': 'CZonesPropsData::CZonesPropsData', 'image': 'sh3collisions', 'ova': 0x100115c0,
+     'sym': '??0CZonesPropsData@@QAE@PAPAUsRuntimeInstance@@I@Z', 'ret': 'ptr', 'switches': [], 'fixes': ['COL-11'],
+     'entry': 'COL-11', 'follow': ZP_FOLLOW, 'off': _zp_off_inputs,
+     'trigger': _zp_trig,
+     'fix_spec': 'trigger: FloodingTime 0 / HitPoints 0 give FLT_MAX'},
+]
