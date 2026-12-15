@@ -1,0 +1,122 @@
+// test_fmt_files.cpp -- T3 list 3 (file formats): the raw files.
+//   * FileManager.dll's WriteBinaryFile / ReadBinaryFile (FILEMANAGER 0x10002d20 / 0x100032d0; ReadBinaryFile reads
+//     through FileRead and the local protocol when no folder manager is set): bytes written (fresh, appended) read back
+//     equal, size included; empty file; a missing file gives NULL;
+//   * sh3.exe's save date record SSaveDate (<save>.dte, Menu/MapTools.cpp 0x4aa220-0x4aa3d0: five raw ints, year,
+//     month, day, hour, minute): Save -> Load equal, the file is exactly 20 bytes in that order.
+// Teeth: a changed byte is seen by both comparisons; a .dte cut to 19 bytes is refused (Load false).
+// Built by run_tests.py with the real FileManager.cpp / LocalProto.cpp and Menu/MapTools.cpp.
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define FM_USE_LOCALPROTO
+#include "../FileManager/FileManager.h"
+#include "SaveDate.h"
+
+static int g_fail, g_findings;
+#define CHECK(c) do { if (!(c)) { g_fail++; printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
+static unsigned g_seed = 5;
+static unsigned Rand() { g_seed = g_seed * 1103515245 + 12345; return g_seed >> 8; }
+
+static void Binary()
+{
+    static char data[70000], more[3000];
+    for (unsigned i = 0; i < sizeof data; i++)
+        data[i] = (char)Rand();
+    for (unsigned i = 0; i < sizeof more; i++)
+        more[i] = (char)Rand();
+    DeleteFileA("bin.dat");
+    CHECK(WriteBinaryFile((char *)"bin.dat", data, sizeof data, false));
+    int n = -1;
+    char *r = ReadBinaryFile((char *)"bin.dat", &n);
+    CHECK(r && n == (int)sizeof data && memcmp(r, data, n) == 0);
+    // append
+    CHECK(WriteBinaryFile((char *)"bin.dat", more, sizeof more, true));
+    char *r2 = ReadBinaryFile((char *)"bin.dat", &n);
+    CHECK(r2 && n == (int)(sizeof data + sizeof more) && memcmp(r2, data, sizeof data) == 0 &&
+          memcmp(r2 + sizeof data, more, sizeof more) == 0);
+    // overwrite (not append) truncates
+    CHECK(WriteBinaryFile((char *)"bin.dat", more, sizeof more, false));
+    char *r3 = ReadBinaryFile((char *)"bin.dat", &n);
+    CHECK(r3 && n == (int)sizeof more && memcmp(r3, more, n) == 0);
+    // teeth: one byte changed on disk
+    FILE *f = fopen("bin.dat", "r+b");
+    fseek(f, 1234, SEEK_SET);
+    fputc(more[1234] ^ 0x40, f);
+    fclose(f);
+    char *r4 = ReadBinaryFile((char *)"bin.dat", &n);
+    CHECK(r4 && n == (int)sizeof more && memcmp(r4, more, n) != 0);
+    // empty and missing
+    CHECK(WriteBinaryFile((char *)"empty.dat", data, 0, false));
+    char *r5 = ReadBinaryFile((char *)"empty.dat", &n);
+    CHECK(n == 0);
+    n = 7;
+    CHECK(ReadBinaryFile((char *)"no_such_file.dat", &n) == 0 && n == 0);
+    // a write into a missing folder fails
+    CHECK(!WriteBinaryFile((char *)"no_such_dir\\x.dat", data, 10, false));
+    (void)r5;
+    printf("binary files: write / append / overwrite / read round trips checked\n");
+}
+
+static void SaveDate()
+{
+    for (int pass = 0; pass < 50; pass++) {
+        SSaveDate a, b;
+        a.m_year = 1939 + (int)(Rand() % 7);
+        a.m_month = 1 + (int)(Rand() % 12);
+        a.m_day = 1 + (int)(Rand() % 31);
+        a.m_hour = (int)(Rand() % 24);
+        a.m_minute = (int)(Rand() % 60);
+        if (pass == 1)
+            a.m_year = -1, a.m_minute = 0x7fffffff;           // any int survives
+        CHECK(a.Save("s.dte"));
+        CHECK(b.Load("s.dte"));
+        CHECK(a.m_year == b.m_year && a.m_month == b.m_month && a.m_day == b.m_day && a.m_hour == b.m_hour &&
+              a.m_minute == b.m_minute);
+        int raw[6] = { 0 };
+        FILE *f = fopen("s.dte", "rb");
+        size_t n = fread(raw, 1, sizeof raw, f);
+        fclose(f);
+        CHECK(n == 20 && raw[0] == a.m_year && raw[1] == a.m_month && raw[2] == a.m_day && raw[3] == a.m_hour &&
+              raw[4] == a.m_minute);
+        if (pass == 0) {
+            // teeth: a changed byte; a cut record
+            raw[2] ^= 0x100;
+            f = fopen("t.dte", "wb");
+            fwrite(raw, 1, 20, f);
+            fclose(f);
+            SSaveDate c;
+            CHECK(c.Load("t.dte") && c.m_day != a.m_day);
+            f = fopen("t.dte", "wb");
+            fwrite(raw, 1, 19, f);
+            fclose(f);
+            CHECK(!c.Load("t.dte"));
+            CHECK(!c.Load("no_such_file.dte"));
+            // longer than 20 bytes: the rest is ignored
+            f = fopen("t.dte", "wb");
+            fwrite(raw, 1, 24, f);
+            fclose(f);
+            CHECK(c.Load("t.dte"));
+            // out-of-range values are taken as they are
+            int bad[5] = { 1938, 13, 0, 25, 61 };
+            f = fopen("t.dte", "wb");
+            fwrite(bad, 1, 20, f);
+            fclose(f);
+            if (c.Load("t.dte") && c.m_month == 13 && c.m_hour == 25) {
+                g_findings++;
+                printf("FINDING: a .dte with month 13, day 0, hour 25, minute 61 loads without an error (no range "
+                       "check)\n");
+            }
+        }
+    }
+    printf("save date (.dte): 50 round trips\n");
+}
+
+int main()
+{
+    Binary();
+    SaveDate();
+    printf("fmt_files: %d failure(s), %d finding(s)\n", g_fail, g_findings);
+    return g_fail ? 1 : 0;
+}

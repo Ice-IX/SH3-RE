@@ -17,6 +17,8 @@ The programs (PROGRAMS below):
                CMission::Deserialize -> Serialize -> Deserialize -> Serialize on every shipped .mis, byte-identical
   fmt_simdata  SimData.dll's unit database (DefSide, CargoDef, the platforms, the roster): the shipped data loaded,
                saved, loaded and saved again into the run folder, every file byte-identical
+  fmt_gameplay Utils.dll's GameplaySettings.cfg (presets, [Current], percentages, AlwaysAutotargeting, Init)
+  fmt_files    FileManager's WriteBinaryFile / ReadBinaryFile and sh3.exe's save date record (.dte)
   fmt_misnet   sh3.exe's 15 mission messages (MisNet.cpp; four of them are the instant save's), the same round trip
   fmt_msgstream  the message stream (MessageNet CNetStream: the body of every .sav / .isf chunk and network packet) and
                SH3Sim.act's 21 network messages (SimMessages.cpp): read -> write -> read -> write, byte-identical;
@@ -80,6 +82,12 @@ PROGRAMS = {
                     ['FileManager\\IniFile.cpp', 'FileManager\\CfgCrypt.cpp', 'MessageNet\\IDManager.cpp',
                      'MessageNet\\DefaultIDManager.cpp'],
                     'test_fmt_simdata.cpp', dict(ENG), ['SimData', '..\\..\\lib\\include']),
+    'fmt_gameplay': (['Utils\\GameplaySettings.cpp', 'FileManager\\IniFile.cpp', 'FileManager\\CfgCrypt.cpp'],
+                     'test_fmt_gameplay.cpp', dict(ENG, **{'__imp_?GetUserPath@@YAPADXZ': '_fmt_pGetUserPath'}),
+                     ['Utils']),
+    'fmt_files': (['FileManager\\FileManager.cpp', 'FileManager\\LocalProto.cpp', 'FileManager\\fmutil.cpp', 'Menu\\MapTools.cpp'],
+                  'test_fmt_files.cpp', dict(ENG), ['Menu', 'MessageNet', 'Utils', 'game', 'menubase',
+                                                    '..\\..\\lib\\include']),
     'fmt_misnet': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
                     'MessageNet\\DefaultIDManager.cpp', 'Mission\\MisNet.cpp',
                     'SH3\\Pages\\PageBarracks.cpp', 'SH3\\Pages\\PageTorpedo.cpp', 'Mission\\MisContacts.cpp',
