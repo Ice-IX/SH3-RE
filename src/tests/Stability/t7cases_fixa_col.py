@@ -805,3 +805,28 @@ CASES += [
      'partial': 'FastParticleGenerator::Action / BeforeRender (the same guards) are not run',
      'fix_spec': 'trigger: no owner is "not hidden"; a parentless generator ends through the deferred flags'},
 ]
+
+
+# =========================================================================== SH3Controllers: BirdCtrl::FindBirdUnit (COL-53)
+def _birdunit(player=True, list_=True):
+    """FindBirdUnit(out): g_pBirdRoot (1.4b 0x1001f184) -> the game root obj(1) (CGameSim: m_player +0x7F8 obj(2),
+    controllers +0x24 obj(3)); FindBypID (a stub) answers the sim controller obj(4) or NULL; the controller's
+    Get44980 (a stub) answers no unit."""
+    ov = {obj(1) + 0x7f8: P(obj(2) if player else 0), obj(2) + 0x24: P(obj(3)), obj(4): P(obj(6))}
+    ov.update(fake_vtable(obj(6)))     # (the sim controller: Get44980, virtual, answers 0: no units)
+    rets = {**{slot(obj(6), i): 0 for i in range(24)}, 'imp:kernel.dll!?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z': obj(4) if list_ else 0}
+    data = [(0x1001f184, '?g_pBirdRoot@@3PAUsObject@@A', P(obj(1)))]
+    return regs(ecx=obj(0)), args(obj(5)), ov, rets, data
+
+
+CASES += [
+    {'name': 'BirdCtrl::FindBirdUnit', 'image': 'sh3controllers', 'ova': 0x10002110,
+     'sym': '?FindBirdUnit@BirdCtrl@@QAE_NPAPAUsObject@@@Z', 'ret': 'bool', 'switches': [], 'fixes': ['COL-53'],
+     'entry': 'COL-53', 'off': lambda: [_birdunit()],
+     'trigger': trig([('no player unit (m_player NULL): false (1.4b reads NULL->controllers)', *_birdunit(player=False)[:3],
+                       lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0, *_birdunit(player=False)[3:]),
+                      ('the player without a sim controller (FindBypID NULL): false', *_birdunit(list_=False)[:3],
+                       lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0, *_birdunit(list_=False)[3:])]),
+     'partial': 'BirdCtrl::Action / FindBirdGroup (the same NULL tests of g_pBirdRoot / the player) are not run',
+     'fix_spec': 'trigger: no player unit or sim controller gives false'},
+]
