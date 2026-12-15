@@ -352,6 +352,27 @@ static void TestCleanLeftovers()
     _chdir("..");
 }
 
+// The no-old-file marker (A3-FIX-01): written -> recognised, for every set member; a marker cut short by a crash
+// still counts, an empty .sh3bak counts except the .rsf's; teeth: a real old file (any other content, or the
+// marker followed by more bytes) is not a marker.
+static void TestNoFileMark()
+{
+    CHECK(StabWriteNoFileMark("mark.sh3bak") == 1);
+    CHECK(Is("mark.sh3bak", STAB_NOFILE_MARK));
+    CHECK(StabIsNoFileMark("mark.sh3bak", 0) == 1 && StabIsNoFileMark("mark.sh3bak", STAB_SET_RSF) == 1);
+    Write("mark.sh3bak", "SH3NO");
+    CHECK(StabIsNoFileMark("mark.sh3bak", 0) == 1);
+    Write("mark.sh3bak", "");
+    CHECK(StabIsNoFileMark("mark.sh3bak", 0) == 1 && StabIsNoFileMark("mark.sh3bak", STAB_SET_RSF) == 0);
+    Write("mark.sh3bak", "SH3NOFILE+");
+    CHECK(StabIsNoFileMark("mark.sh3bak", 0) == 0);
+    Write("mark.sh3bak", "[Career]");
+    CHECK(StabIsNoFileMark("mark.sh3bak", 0) == 0);
+    remove("mark.sh3bak");
+    CHECK(StabIsNoFileMark("mark.sh3bak", 0) == 0);
+    CHECK(StabWriteNoFileMark("no_such_dir\\mark.sh3bak") == 0);
+}
+
 int main()
 {
     CHECK(StabOn() == 1);
@@ -360,6 +381,7 @@ int main()
     TestSaveSet();
     TestSideFiles();
     TestCleanLeftovers();
+    TestNoFileMark();
     printf("test_stab_file: %d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
