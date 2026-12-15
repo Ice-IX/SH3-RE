@@ -2493,3 +2493,26 @@ CASES += [
                           lambda rn, ro: returned(rn) and called(rn, 'Link') and faults(ro))]),
      'fix_spec': 'trigger: g_pFlagGeom NULL'},
 ]
+
+
+# =========================================================================== SH3Controllers: WaterReflection::Action (COL-78)
+def _wrefl(kind9=1, frustum=1):
+    """WaterReflection::Action(0): this obj(0) (target +0x2C obj(1), m_bInit +0x68 1, m_bFrustumTest +0x6B,
+    m_bVisible +0x6C); obj(1) -> parent +0x2C obj(2) -> parent NULL, both with vtable obj(12) (IsKindOf [2] -> kind9),
+    inView +0xB0 1 / 0."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x68: bytes([1, 0, 0, frustum, 7]), obj(1): P(obj(12)),
+          obj(2): P(obj(12)), obj(1) + 0x2c: P(obj(2)), obj(2) + 0x2c: P(0), obj(1) + 0xb0: bytes([1]),
+          obj(2) + 0xb0: bytes([0])}
+    ov.update(fake_vtable(obj(12)))
+    return regs(ecx=obj(0)), args(f32_(0.0)), ov, {slot(obj(12), 2): kind9}
+
+
+CASES += [
+    {'name': 'WaterReflection::Action', 'image': 'sh3controllers', 'ova': 0x100132d0, 'sym': '?Action@WaterReflection@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['COL-78'], 'entry': 'COL-78', 'pops': {obj(12) + 0x800 + 16 * 2: 4},
+     'off': lambda: [_wrefl(), _wrefl(1, 0), _wrefl(0, 0)],
+     'trigger': trig([_it('no ancestor of kind 9 (a unit outside a scene root): the walk stops at NULL and the unit is '
+                          'visible (1.4b calls IsKindOf through NULL)', _wrefl(0),
+                          lambda rn, ro: returned(rn) and written(rn, obj(0) + 0x6c, 1) == b'\x01' and faults(ro))]),
+     'fix_spec': 'trigger: no kind-9 ancestor'},
+]
