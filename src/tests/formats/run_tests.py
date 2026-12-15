@@ -12,6 +12,8 @@ The programs (PROGRAMS below):
   fmt_crew     sh3.exe's crew file (crew_config_<save>.cfg, Crew_Career_<n>.cfg; the crew record g_crew, H.sie's
                record 1 included) and NavalAcademy.log through gameinfo.cpp's writers and readers and FileManager's
                real CIniFile
+  fmt_colmsg   SH3Collisions.act's 8 damage messages (DamageMessages.cpp), the same round trip
+  fmt_misnet   sh3.exe's 15 mission messages (MisNet.cpp; four of them are the instant save's), the same round trip
   fmt_msgstream  the message stream (MessageNet CNetStream: the body of every .sav / .isf chunk and network packet) and
                SH3Sim.act's 21 network messages (SimMessages.cpp): read -> write -> read -> write, byte-identical;
                a truncated stream sets the error flag
@@ -58,6 +60,18 @@ PROGRAMS = {
     'fmt_msgstream': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
                        'MessageNet\\DefaultIDManager.cpp', 'SH3Sim\\SimMessages.cpp', 'SH3Sim\\SimNetEx.cpp'],
                       'test_fmt_msgstream.cpp', dict(ENG), ['SH3Sim', 'Sim', 'MessageNet', 'Utils']),
+    'fmt_colmsg': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
+                    'MessageNet\\DefaultIDManager.cpp', 'SH3Collisions\\DamageMessages.cpp',
+                    'SH3Collisions\\DamageEffects.cpp'],
+                   'test_fmt_colmsg.cpp', dict(ENG), ['SH3Collisions', 'MessageNet', 'Utils']),
+    'fmt_misnet': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
+                    'MessageNet\\DefaultIDManager.cpp', 'Mission\\MisNet.cpp',
+                    'SH3\\Pages\\PageBarracks.cpp', 'SH3\\Pages\\PageTorpedo.cpp', 'Mission\\MisContacts.cpp',
+                    'Menu\\SaveMsgs.cpp'],
+                   # (SH3/Pages/NetStream.h's out-of-line CNetStream members: WriteInt 0x429230 from PageBarracks.cpp,
+                   #  SerializeUChar 0x4100a0 from PageTorpedo.cpp, ReadBytes 0x4b36b0 from MisContacts.cpp)
+                   'test_fmt_misnet.cpp', dict(ENG), ['Mission', 'MessageNet', 'Utils', 'game', 'menubase', 'Menu',
+                                                      '..\\..\\lib\\include']),
 }
 
 STUB_C = r'''

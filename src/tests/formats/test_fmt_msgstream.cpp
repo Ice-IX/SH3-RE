@@ -15,74 +15,7 @@
 #include <string.h>
 #include "SimMessages.h"
 
-static int g_fail, g_findings, g_classes;
-#define CHECK(c) do { if (!(c)) { g_fail++; printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
-static void Finding(const char *s) { g_findings++; printf("  FINDING: %s\n", s); }
-
-static unsigned g_seed = 99;
-static unsigned char Rand8() { g_seed = g_seed * 1103515245 + 12345; return (unsigned char)(g_seed >> 16); }
-
-static void Stream(CMsgStream &s, unsigned char *buf, unsigned size, bool writing)
-{
-    memset(&s, 0, sizeof s);
-    s.buffer = buf;
-    s.size = size;
-    s.pos = 0;
-    s.writing = writing;
-    s.error = false;
-}
-
-template <class T> static void RoundTrip(const char *name)
-{
-    g_classes++;
-    unsigned char r[512], w1[512], w2[512], w3[512];
-    for (int pass = 0; pass < 8; pass++) {
-        for (unsigned i = 0; i < sizeof r; i++)
-            r[i] = Rand8();
-        // the messages' bool fields read a raw byte; the game's senders only write 0 / 1 into them (no per-class
-        // knowledge here: the bytes stay random, the comparison is of bytes)
-        T *a = new T(false);
-        CMsgStream s;
-        Stream(s, r, sizeof r, false);
-        a->Serialize(&s);
-        unsigned nRead = s.pos;
-        CHECK(!s.error);
-        Stream(s, w1, sizeof w1, true);
-        a->Serialize(&s);
-        unsigned nWrite = s.pos;
-        CHECK(!s.error);
-        if (nRead != nWrite || memcmp(r, w1, nRead)) {
-            g_fail++;
-            printf("FAIL %s: read %u bytes, wrote %u, %s\n", name, nRead, nWrite,
-                   nRead == nWrite ? "different bytes" : "different lengths");
-        }
-        T *b = new T(false);
-        Stream(s, w1, nWrite, false);
-        b->Serialize(&s);
-        CHECK(!s.error && s.pos == nWrite);
-        Stream(s, w2, sizeof w2, true);
-        b->Serialize(&s);
-        CHECK(!s.error && s.pos == nWrite && memcmp(w1, w2, nWrite) == 0);
-        // teeth: one byte short sets the error flag; a changed byte changes the result
-        if (nWrite > 0) {
-            T *c = new T(false);
-            Stream(s, w1, nWrite - 1, false);
-            c->Serialize(&s);
-            CHECK(s.error);
-            delete c;
-            w1[nWrite - 1] ^= 0x01;
-            T *d = new T(false);
-            Stream(s, w1, nWrite, false);
-            d->Serialize(&s);
-            Stream(s, w3, sizeof w3, true);
-            d->Serialize(&s);
-            CHECK(memcmp(w2, w3, nWrite) != 0);
-            delete d;
-        }
-        delete a;
-        delete b;
-    }
-}
+#include "msg_roundtrip.h"
 
 // sShipCmdMsg (0x96F, SimMessages.cpp 0x10025a.., SH3Sim's ship command): the writer sends m_nShafts dwords of
 // m_Data after the declutch byte, the reader reads as many as ITS OWN m_nShafts says; a received message is created
