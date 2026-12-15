@@ -1530,3 +1530,33 @@ CASES += [
      'off': _savedmg_off, 'trigger': _savedmg_trig,
      'fix_spec': 'trigger: a start < 0 or a record past the zones is read into scratch; no Action(0) without zones'},
 ]
+
+
+def _dmrecv(running=1, started=1, target=True, zp=True, n=2, nz=3):
+    """CDamageMessage::OnReceive(0): this obj(0) (m_pOwner +0x24 obj(7), m_pStates +0x28 obj(4) (n * 3 bytes 1..),
+    m_nStates +0x2C n); the DamageEffects obj(7) as in _savedmg (running +0x3C) with nz zones."""
+    x = _savedmg(b'', started, nz, target, zp)
+    ov = x[2]
+    ov.update({obj(0) + 0x24: P(obj(7)) + P(obj(4)) + bytes([n, 0, 0, 0]), obj(4): bytes(range(1, 0x31)),
+               obj(7) + 0x3c: bytes([running, 0, 0, 0])})
+    return regs(ecx=obj(0)), args(0), ov, x[3], x[4]
+
+
+ACT9 = 'indirect:0x%08x' % (obj(8) + 0x800 + 16 * 9)
+
+CASES += [
+    {'name': 'CDamageMessage::OnReceive', 'image': 'sh3collisions', 'ova': 0x10005e60,
+     'sym': '?OnReceive@CDamageMessage@@UAE_NPAVIMessenger@MsgNet@@@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['COL-07'], 'entry': 'COL-07',     # (SZoneNet::Apply: a stub, its arguments compared)
+     'pops': SAVEDMG_POPS,
+     'own_reads': [(obj(7) + 0x2c, obj(7) + 0x30), (obj(9) + 0x20, obj(9) + 0x24), (obj(7) + 0x78, obj(7) + 0x79),
+                   (0x1001a048, 0x1001a04c), (0x10021708, 0x1002170c)],              # (the COL-07 test: ours only)
+     'off': lambda: _savedmg_on() or [_dmrecv(), _dmrecv(0, 0), _dmrecv(0, 1, n=5), _dmrecv(1, 0)],
+     'trigger': lambda pair, f: _savedmg_on() or trig([
+         _it('not started, not running and the target NULL (no zones controller): returns true without Action(0) '
+             '(1.4b calls Action(0), which deletes the controller in the game)', _dmrecv(0, 0, False),
+             lambda rn, ro: returned(rn) and not called(rn, ACT9) and called(ro, ACT9)),
+         _it('not started, not running, g_pZonesProps NULL: no Action(0)', _dmrecv(0, 0, zp=False),
+             lambda rn, ro: returned(rn) and not called(rn, ACT9) and called(ro, ACT9))])(pair, f),
+     'fix_spec': 'trigger: no Action(0) when the start-up would fail'},
+]
