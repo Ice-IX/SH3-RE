@@ -3237,3 +3237,74 @@ CASES.append({'name': 'obj_Hydro::Init', 'image': 'sh3sim', 'ova': 0x100051e0, '
               'own_reads': [(obj(4) + 0x20, obj(4) + 0x24)],      # (the original inlines HydroFind's first look)
               'spec': "a unit with one hydro point gets that point's submerged draught, so its buoyancy blends "
                       'between the surfaced and the submerged draught (GAMEPLAY_FIXES.md FixSinglePointBuoyancy)'})
+
+
+# --------------------------------------------------------------------------- SH3Sim: amun_Torpedo::Update (FixDudEffectRepeat, SIM-113)
+# A running torpedo (master copy, 5 units deep, below the water so no GetHeight) whose traced ray hits a hull every
+# sub-step (RayCollide, slot 14 of the collision manager obj(3), answers the hit obj(4): body obj(5), normal across
+# the run so the bounce is soft and no dud is forced); the dud effect obj(6) is cloned (its slot 5) for each spawn.
+TP_RAY = 'indirect:0x%08x' % (obj(10) + 0x800 + 16 * 14)
+TP_CLONE = 'indirect:0x%08x' % (obj(11) + 0x800 + 16 * 5)
+
+
+def _torp(dt, dud=True, speed=1.0):
+    import emucheck
+    emucheck.INTRINSICS[TP_RAY] = b'\xb8' + P(obj(4)) + b'\xc2\x10\x00'       # mov eax, hit; ret 16
+    emucheck.INTRINSICS[TP_CLONE] = b'\xb8' + P(obj(7)) + b'\xc3'              # mov eax, clone; ret
+    t = bytearray(0x140)
+    t[0:4] = P(obj(9))
+    t[0x2c:0x30] = P(obj(1))
+    t[0x48:0x4c] = P(obj(2))
+    t[0x50] = 1                                                     # m_bMaster
+    t[0xbc:0xc4] = struct.pack('<2f', 0.5, 0.35)                   # depth, max dive angle
+    t[0xd4:0xd8] = P(obj(6) if dud else 0)                         # m_pDud
+    t[0xec:0xf8] = struct.pack('<3f', 9.5, 2.35, 0.0)              # turn radius, max turn, gyro
+    t[0xfc:0x108] = struct.pack('<3f', speed, 1000.0, 0.0)         # set speed, range, run
+    t[0x110:0x120] = struct.pack('<4f', 0.1, 0.0, 0.0, speed)      # turn rate, local velocity
+    o = bytearray(0xa0)
+    o[0x28:0x2c] = P(obj(8))
+    o[0x38:0x68] = struct.pack('<12f', 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.0, 0)
+    hit = struct.pack('<3f', 0, -5.0, 0.2) + bytes(0xc) + struct.pack('<3f', 1, 0, 0) + bytes(0x34) + P(obj(5))
+    ov = {obj(0): bytes(t), obj(1): bytes(o), obj(2): bytes(0x900), obj(2) + 0x818: P(obj(3)), obj(3): P(obj(10)),
+          obj(4): hit + bytes(0x20), obj(5): bytes(0x200), obj(6): P(obj(11)) + bytes(0x80), obj(7): bytes(0x100),
+          obj(8): bytes(0x94) + struct.pack('<f', 0.7) + bytes(0x40)}
+    ov.update(fake_vtable(obj(9), 40))
+    ov.update(fake_vtable(obj(10), 20))
+    ov.update(fake_vtable(obj(11), 8))
+    return regs(ecx=obj(0)), [f32_(dt)] + [0] * 11, ov
+
+
+TP_SETS = [(0.15, True), (0.1, True), (0.04, True), (0.15, False), (0.1, True, 0.0)]
+
+
+def _tp_off(pair):
+    name_func(pair, 0x100084c0, '?SimApproach@@YA_NPAMMMM@Z')
+    return [_torp(*s) for s in TP_SETS]
+
+
+def _tp_clones(r):
+    return sum(1 for c in r['calls'] if TP_CLONE in c['callee'])
+
+
+def _tp_on(pair, f):
+    out = []
+    name_func(pair, 0x100084c0, '?SimApproach@@YA_NPAMMMM@Z')
+    for dt in (0.15, 0.1, 0.04):
+        rg, args, ov = _torp(dt)
+        ro = pair.run_orig(f, rg, args, ov)
+        rn = pair.run_new(f, rg, args, ov, ['FixDudEffectRepeat'], True)
+        n, n0 = _tp_clones(rn), _tp_clones(ro)
+        out.append(('a dud bouncing off a hull in each of %d sub-step(s): the dud effect spawned %d time(s), '
+                    'm_pDud then 0 (1.4b: %d spawns)' % (round(dt / 0.05 + 0.49), n, n0),
+                    returned(rn) and n == 1 and wint(rn, obj(0) + 0xd4) == 0))
+    return out
+
+
+CASES.append({'name': 'amun_Torpedo::Update', 'image': 'sh3sim', 'ova': 0x10021fc0,
+              'sym': '?Update@amun_Torpedo@@UAEXM@Z', 'ret': 'void', 'switches': ['FixDudEffectRepeat'],
+              'entry': 'SIM-113', 'off': _tp_off, 'on': _tp_on,
+              'pops': {obj(9) + 0x800 + 16 * 29: 4, obj(9) + 0x800 + 16 * 21: 4},
+              'follow': [(0x100084c0, '?SimApproach@@YA_NPAMMMM@Z'), (None, '?SimDampStep@@YAMMM@Z'),
+                         (None, '?SimSpawn@@YAPAUsObject@@PAU1@0PBM@Z')],
+              'spec': 'a dud torpedo that keeps touching the hull spawns its dud effect once, like the splash and the '
+                      'explosion effects (GAMEPLAY_FIXES.md FixDudEffectRepeat)'})
