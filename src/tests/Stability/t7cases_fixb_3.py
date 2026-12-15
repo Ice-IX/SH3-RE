@@ -1916,3 +1916,32 @@ acase('CPageBarracks::RecoverCrew (A2-EXE-11, SH3A-40)', 'sh3exe', 0x00427bc0, '
              struct.pack('<f', -0.5))]),
       'Enabled=1: hit points in (-1, 0) do not stall the casualty distribution', module=MOD,
       follow=[(0x00427af0, '?TickRecovery@CPageBarracks@@QAEXH@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTorpedo::Action (GA-06)
+TP_NAMES = ((0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ'), (0x0040ac20, '?UpdateRoom@CPageTorpedo@@QAEXXZ'),
+            (0x0040c1e0, '?UpdateUpgrades@CPageTorpedo@@QAEXXZ'))
+FSO = 'imp:Kernel.dll!?FindSubObjectByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+
+def _tpa(mode, version):
+    """this obj(0) (m_state +0x8c = 0: the page closed; no torpedo room yet: m_pTorpSys +0x848 = 0, m_boatCfgIdx
+    +0x8c4); g_pGame obj(1): +0xf0 -> the active page obj(2) (m_state 1), m_sim +0xd8 -> obj(3) (m_player +0x7f8 ->
+    obj(4)); a network game (g_gameMode 4); g_subAmmoCfg[0] is the boat (campaign 1, version 0); the boat played is
+    (mode, version); FindSubObjectByID answers the room obj(5); UpdateRoom / UpdateUpgrades stubs"""
+    ov = {obj(0): bytes(0x900), obj(1) + 0xd8: P(obj(3)), obj(1) + 0xf0: P(obj(2)), obj(2) + 0x8c: P(1),
+          obj(3) + 0x7f8: P(obj(4))}
+    return (regs(ecx=obj(0)), [f32_(0.03)] + [0] * 11, ov, {FSO: obj(5)},
+            [G_PGAME + (P(obj(1)),), (0x005fd914, '?g_gameMode@@3HA', P(4)),
+             (0x005f603c, '?g_CampaignMode@@3HA', P(mode)), (0x005f6040, '?g_subVersion@@3HA', P(version)),
+             (0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A', P(1) + P(0))])
+
+
+acase('CPageTorpedo::Action (GA-06)', 'sh3exe', 0x0040de40, '?Action@CPageTorpedo@@UAEXM@Z', 'void', 'GA-06',
+      lambda pair: ([name_func(pair, a, n) for a, n in TP_NAMES], [_tpa(1, 0)])[1],
+      trig([('a network game with a boat that has no [SUBMARINE_AMMO] entry: no room bound (m_pTorpSys 0, tried again '
+             'next frame), no UpdateRoom on entry 12 (1.4b binds it and reads g_subAmmoCfg[12])', lambda: _tpa(3, 2),
+             lambda r, o: returned(r) and not calls_to(r, 'UpdateRoom') and calls_to(o, 'UpdateRoom')
+             and wint(r, obj(0) + 0x848) == 0 and wint(o, obj(0) + 0x8c4) == 12)]),
+      'a boat without a torpedo-room entry gets no room in a network game (C9b: always)', module=MOD,
+      follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')])
