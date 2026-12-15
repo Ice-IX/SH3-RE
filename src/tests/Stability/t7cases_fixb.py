@@ -2202,6 +2202,12 @@ def _zlink(linked, found, part=1):
 ZLINK_CASES = [(0, 9), (0, 0), (1, 9), (1, 6), (1, 0), (1, 9, 0)]
 
 
+def _zlink_off(pair):
+    # a local sAutoPointer's vtable (each image's own; 1.4b's is unnamed)
+    name_func(pair, 0x1001a530, '??_SsAutoPointer@@6B@')
+    return [_zlink(*s) for s in ZLINK_CASES]
+
+
 def _zlink_on(pair, f):
     import emucheck
     out = []
@@ -2228,7 +2234,7 @@ def _zlink_on(pair, f):
 
 CASES.append({'name': 'CZoneState::FindLinkObject', 'image': 'sh3collisions', 'ova': 0x10007430,
               'sym': '?FindLinkObject@CZoneState@@QAEXPAUsObject@@@Z', 'ret': 'void', 'switches': ['FixZoneLinkRelink'],
-              'entry': 'COL-23', 'off': lambda: [_zlink(*s) for s in ZLINK_CASES], 'on': _zlink_on,
+              'entry': 'COL-23', 'off': _zlink_off, 'on': _zlink_on,
               'pops': {obj(5) + 0x800: 4, obj(8) + 0x800 + 16 * 12: 12},
               'own_reads': [(0x100190c4, 0x100190c8)],     # (the original's IAT slot of sAutoPointer::Get; ours inlines it)
               'spec': 'a second zone set-up looks the linked part up again under the new root and keeps the link '
@@ -3805,7 +3811,7 @@ SM_COND_EXEC = 'indirect:0x%08x' % (obj(12) + 0x800 + 16 * 4)
 SM_ACT_EXEC = 'indirect:0x%08x' % (obj(17) + 0x800 + 16 * 4)
 
 
-def _sm_names(pair):
+def _smp_names(pair):
     import emucheck
     st = P(obj(2) + 0x10).hex()
     emucheck.INTRINSICS[SM_COND_EXEC] = bytes.fromhex(
@@ -3820,7 +3826,7 @@ def _sm_names(pair):
     name_func(pair, 0x10002a30, '?FindAction@SME@@YAPAVCAction@1@PAUSActionCall@1@H@Z')
 
 
-def _sm_tr(i, mode, arg_tag, target, ctl=None):
+def _smp_tr(i, mode, arg_tag, target, ctl=None):
     """transition obj(0x20 + i): condition 0 with the args block obj(0x30 + i), one action call obj(0x40 + i)
     (action 0, args arg_tag), the target."""
     t = bytearray(0x48)
@@ -3832,7 +3838,7 @@ def _sm_tr(i, mode, arg_tag, target, ctl=None):
             obj(0x50 + i): P(obj(0x40 + i))}
 
 
-def _sm(modes, same_id=True, realloc=False):
+def _smp(modes, same_id=True, realloc=False):
     ov = {obj(0): P(0) + P(7), obj(1): P(obj(9)) + P(7 if same_id else 3) + bytes(8) + P(obj(2)) + P(0),
           obj(2): bytes(0x10) + P(obj(3)) + P(obj(3) + 4 * len(modes)),
           obj(3): b''.join(P(obj(0x20 + i)) for i in range(len(modes))), obj(10): P(obj(11)) + P(0),
@@ -3842,9 +3848,9 @@ def _sm(modes, same_id=True, realloc=False):
         if m == 2:
             # the vector moves to obj(4) (same transitions); the old slot i now holds the decoy obj(0x2f)
             ctl = P(obj(4)) + P(obj(4) + 4 * len(modes)) + P(obj(3) + 4 * i) + P(obj(0x2f))
-        ov.update(_sm_tr(i, m, 0xa000 + i, obj(0x60 + i), ctl))
+        ov.update(_smp_tr(i, m, 0xa000 + i, obj(0x60 + i), ctl))
     ov[obj(4)] = b''.join(P(obj(0x20 + i)) for i in range(len(modes)))
-    ov.update(_sm_tr(0xf, 0, 0xdead, obj(0x6f)))           # the decoy transition (its action args 0xdead)
+    ov.update(_smp_tr(0xf, 0, 0xdead, obj(0x6f)))           # the decoy transition (its action args 0xdead)
     ov.update(fake_vtable(obj(9), 8))
     ov.update(fake_vtable(obj(12), 8))
     ov.update(fake_vtable(obj(17), 8))
@@ -3852,27 +3858,27 @@ def _sm(modes, same_id=True, realloc=False):
     return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {}, data
 
 
-SM_NORMAL = [([0, 1],), ([1, 0],), ([0, 0, 0],), ([],), ([0, 1], False), ([0, 0, 1],)]
+SMP_NORMAL = [([0, 1],), ([1, 0],), ([0, 0, 0],), ([],), ([0, 1], False), ([0, 0, 1],)]
 
 
-def _sm_normal(pair):
-    _sm_names(pair)
-    return [_sm(*s) for s in SM_NORMAL]
+def _smp_normal(pair):
+    _smp_names(pair)
+    return [_smp(*s) for s in SMP_NORMAL]
 
 
-def _sm_acts(r):
+def _smp_acts(r):
     return [c['args'][1] for c in r['calls'] if SM_ACT_EXEC in c['callee'] and len(c['args']) > 1]
 
 
 acase('CStateMachineClass::Process', 'statemachine', 0x10002d40,
-      '?Process@CStateMachineClass@SME@@UAE_NPAVCStateMachine@2@@Z', 'bool', 'MIS-46', _sm_normal,
+      '?Process@CStateMachineClass@SME@@UAE_NPAVCStateMachine@2@@Z', 'bool', 'MIS-46', _smp_normal,
       _cleanup(trig([
           ('the second transition\'s condition moves the transition vector (its old slot reused): the fired '
            'transition\'s own action runs (args 0xa001), the state moves to its target',
-           _sm([0, 2]), lambda r, o: returned(r) and _sm_acts(r) == [0xa001] and wint(r, obj(1) + 0x10) == obj(0x61)
-           and _sm_acts(o) != [0xa001]),
-          ('the first condition moves it: its own action (0xa000), not the decoy\'s', _sm([2, 1]),
-           lambda r, o: returned(r) and _sm_acts(r) == [0xa000] and wint(r, obj(1) + 0x10) == obj(0x60))]),
+           _smp([0, 2]), lambda r, o: returned(r) and _smp_acts(r) == [0xa001] and wint(r, obj(1) + 0x10) == obj(0x61)
+           and _smp_acts(o) != [0xa001]),
+          ('the first condition moves it: its own action (0xa000), not the decoy\'s', _smp([2, 1]),
+           lambda r, o: returned(r) and _smp_acts(r) == [0xa000] and wint(r, obj(1) + 0x10) == obj(0x60))]),
           [SM_COND_EXEC]),
       'MIS-46 (Process): when the firing condition reallocated the state\'s transition vector, the transition read '
       'before the condition ran supplies the actions (1.4b re-reads the freed slot); otherwise 1.4b\'s',
