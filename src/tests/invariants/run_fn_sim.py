@@ -566,7 +566,9 @@ def site_pushes(side, ret):
             # call RandomRange; fstp [esp + 4]; add esp, 4 - the float result becomes the next call's argument)
             n += leftover(ins, j, pro)
             break
-        if j < pro or x.mnemonic in ('call', 'ret') or x.mnemonic.startswith('j'):
+        # (a conditional jump's fall-through keeps what was pushed before it: push 0; je L; ...; call [eax + 0x24]
+        # - only an unconditional jmp ends the block backwards; a jump target is checked below)
+        if j < pro or x.mnemonic in ('call', 'ret', 'jmp'):
             break
         if x.mnemonic == 'sub' and x.op_str.startswith('esp, '):     # room for double arguments (fstp [esp])
             try:
@@ -633,7 +635,9 @@ FOLLOW_BOTH['sh3sim'] += [
     (0x100254e0, '?SimSerDouble@@YA_NPAUCMsgStream@MsgNet@@PAN@Z'),
     (0x100244b0, '?SimWriteFloats@@YA_NPAUCMsgStream@MsgNet@@PAMI@Z'),
     (0x10024510, '?SimReadFloats@@YA_NPAUCMsgStream@MsgNet@@PAMI@Z'),
-    (0x10002060, '?SimWrapPos@CSimController@@SAXPAVCEarthCoords@@@Z')]     # (a leaf on the position: inlined in 1.4b's CSimAirplaneNet)
+    (0x10002060, '?SimWrapPos@CSimController@@SAXPAVCEarthCoords@@@Z'),
+    # (recursive over the object's children: our SimRefresh inlines its first level, 1.4b's MoveTo calls it)
+    (0x10002ae0, '?SimUpdateMatrices@@YAXPAUsObject@@H_N@Z')]     # (a leaf on the position: inlined in 1.4b's CSimAirplaneNet)
 ORIG_FOLLOW = {'sh3sim': [0x100255b0]}     # (1.4b's second SimWriteInt: ecx = the stream, the value on the stack)
 
 
