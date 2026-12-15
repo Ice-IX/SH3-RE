@@ -700,6 +700,99 @@ def fx_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo
+HITS_SYM = '?GetValue1feaa0@CGameInfo@@QAEXPAH@Z'
+HITS = [(0, 0), (5, 0), (5, 3), (7, 7)]          # (m_patrolHits, s_stabHitBase: the hits of the loaded save)
+
+
+def _hit_base(pair):
+    sv = set().union(*pair.switch_vars.values()) | set(pair.enabled_vars)
+    return next(a for a in pair.mem_operands(HITS_SYM) if a not in sv)
+
+
+def _hits(pair, hits, base):
+    this, out = obj(0), obj(0x40)
+    return this, out, {this + 0x1feaa0: P(hits), out: P(0x5555)}, [(None, _hit_base(pair), P(base))]
+
+
+def hits_off(pair):
+    res = []
+    for h, b in HITS:
+        this, out, ov, data = _hits(pair, h, b)
+        res.append((regs(ecx=this), [out] + [0] * 11, ov, {}, data))
+    return res
+
+
+def hits_on(pair, f):
+    res = []
+    for h, b in HITS:
+        this, out, ov, data = _hits(pair, h, b)
+        pair.data = data
+        try:
+            r = pair.run_new(f, regs(ecx=this), [out] + [0] * 11, ov, ['FixTorpedoHitMorale'], True)
+        finally:
+            pair.data = ()
+        res.append(('%d hits, %d of them from the loaded save: %d' % (h, b, h - b),
+                    r['outcome'] == 'return' and wint(r, out) == h - b))
+    return res
+
+
+# --------------------------------------------------------------------------- sh3.exe: CTDC (MisTDC.cpp)
+def _tdc(tube, exclusive, loaded=(1, 0, 1, 0), selected=0b0101, manual=0):
+    """CTDC::SelectTube(tube, exclusive): this+0x2C the tube system (+0xAC tubes, stride 0x38: torpedo +0, pos z
+    +0x14, load +0x28, launch +0x30; +0xB0 count 4), +0x30 the selection, +0x34 manual, +0x94 / +0x98 the gyros;
+    the torpedoes: depth +0xBC, speed index +0xC8, speeds +0xCC (8 bytes each, speed first)."""
+    this, sysm, tubes = obj(0), obj(1), obj(2)
+    ov = {this + 0x2c: P(sysm), this + 0x30: P(selected), this + 0x34: bytes([manual]),
+          this + 0x84: fbytes(-1.0, -1.0), this + 0x94: fbytes(10.0, 20.0, -1.0),
+          sysm + 0xac: P(tubes) + P(4)}
+    for i, l in enumerate(loaded):
+        t = obj(3 + i)
+        ov[tubes + 0x38 * i] = P(t if l else 0) + bytes(0x34)
+        ov[tubes + 0x38 * i + 0x14] = fbytes(1.0 if i < 2 else -1.0)
+        if l:
+            ov[t + 0xbc] = fbytes(4.0 + i)
+            ov[t + 0xc8] = P(1) + P(obj(8))
+    ov[obj(8)] = fbytes(30.0, 0.0, 44.0 + 0.0, 0.0)
+    return this, [tube, exclusive] + [0] * 10, ov
+
+
+TDC_SETS = [(0, 0), (1, 0), (2, 1), (3, 0), (7, 0), (1, 1)]
+TDC_FOLLOW = [(0x004b60c0, '?GetNextTube@CTDC@@QAEHH@Z'), (0x004b61e0, '?IsTubeReady@CTDC@@QAE_NH@Z'),
+              (None, '?GetTorpedo@CTDC@@QAEPAVamun_Torpedo@@H@Z'), (None, '?GetTubeCount@CTDC@@QAEHXZ')]
+
+
+def tdc_off():
+    return [(regs(ecx=_tdc(t, e)[0]),) + _tdc(t, e)[1:] for t, e in TDC_SETS]
+
+
+def tdc_trigger(pair, f):
+    """MIS-76 (A): manual mode, a stern tube (not toggled) and a selection with no tube inside the count (bit 4 of 4
+    tubes): 1.4b indexes tube -1 for its return value; ours returns false without reading it."""
+    this, args, ov = _tdc(3, 0, selected=0b10000, manual=1)
+    ro = pair.run_orig(f, regs(ecx=this), args, ov)
+    rn = pair.run_new(f, regs(ecx=this), args, ov, (), True)
+    below = [a for a, n in rn['reads'] if obj(2) - 0x38 <= a < obj(2)]
+    obelow = [a for a, n in ro['reads'] if obj(2) - 0x38 <= a < obj(2)]
+    return [('no selected tube inside the count: false, tube -1 not read (1.4b reads it: %s)' % bool(obelow),
+             rn['outcome'] == 'return' and rn['regs']['eax'] & 0xff == 0 and not below)]
+
+
+def tdc_on(pair, f):
+    out = []
+    for t, e in TDC_SETS:
+        if t >= 4:
+            continue
+        this, args, ov = _tdc(t, e)
+        r = pair.run_new(f, regs(ecx=this), args, ov, ['FixTdcEmptyTubeSpeed'], True)
+        loaded = (1, 0, 1, 0)[t]
+        want = (4.0 + t, 44.0) if loaded else (3.0, 30.0)
+        got = (wfloat(r, this + 0x84), wfloat(r, this + 0x88))
+        out.append(('tube %d %s: depth / run speed %g / %g' % (t, 'loaded' if loaded else 'empty', want[0], want[1]),
+                    r['outcome'] == 'return' and got == want))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -766,6 +859,15 @@ CASES = [
      'sym': '?PlayEffect@InteriorEffectsManager@@UAE_NPAUsObject@@H@Z', 'ret': 'bool',
      'switches': ['FixInteriorTextureEffects'], 'entry': 'COL-91', 'off': fx_off, 'on': fx_on,
      'spec': 'a texture changer found in either list moves the effect and is reset / stopped with it'},
+    {'name': 'CGameInfo::GetValue1feaa0', 'image': 'sh3exe', 'ova': 0x004e1a00, 'sym': HITS_SYM, 'ret': 'void',
+     'switches': ['FixTorpedoHitMorale'], 'entry': 'A3-G1-17', 'off': hits_off, 'on': hits_on,
+     'partial': 'the count from the load (Serialize\'s s_stabHitBase) is set by the test, not by a load',
+     'spec': 'the barracks counts the hits since the load'},
+    {'name': 'CTDC::SelectTube', 'image': 'sh3exe', 'ova': 0x004b6ff0, 'sym': '?SelectTube@CTDC@@QAE_NH_N@Z',
+     'ret': 'bool', 'switches': ['FixTdcEmptyTubeSpeed'], 'entry': 'MIS-72', 'off': tdc_off, 'on': tdc_on,
+     'follow': TDC_FOLLOW, 'spec': 'an empty tube keeps the defaults 3 / 30 instead of 0',
+     'fixes': ['MIS-76'], 'trigger': tdc_trigger,
+     'fix_spec': 'trigger: SelectTube with no selected tube inside the count returns false (SetTubeMask not tested)'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,

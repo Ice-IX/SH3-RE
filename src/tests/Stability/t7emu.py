@@ -167,11 +167,27 @@ class Pair:
             for side in (self.orig, self.new):
                 emucheck.FOLLOW_RANGES.setdefault(side.label, []).append((lo, hi))
 
-    data = ()       # [(original address, our symbol, bytes)]: image data both sides start with (set per run)
+    def mem_operands(self, sym, n=0x400):
+        """The absolute memory operands ([imm32]) of our function sym, in order (a static's address)."""
+        import capstone
+        va = self.new.by_name[sym]
+        b = self.new.image_bytes[va - self.new.lo:va - self.new.lo + min(n, self.new.extent(va) - va)]
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        md.detail = True
+        out = []
+        for i in md.disasm(b, va):
+            for op in i.operands:
+                if op.type == capstone.x86.X86_OP_MEM and op.mem.base == 0 and op.mem.index == 0:
+                    out.append(op.mem.disp & 0xffffffff)
+        return out
+
+    data = ()       # [(original address, our symbol or address, bytes)]: image data both sides start with (set per run)
 
     def _patch(self, side, buf):
         for ova, sym, b in self.data:
-            va = ova if side is self.orig else self.new.by_name[sym]
+            if side is self.orig and ova is None:      # (None: a variable of ours only)
+                continue
+            va = ova if side is self.orig else sym if isinstance(sym, int) else self.new.by_name[sym]
             buf[va - side.lo:va - side.lo + len(b)] = b
         return bytes(buf)
 
