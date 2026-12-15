@@ -623,3 +623,87 @@ CASES += [
                        not wrote_any(rn, obj(0) + 0x8 + 0x100, obj(0) + 0x108))]),
      'fix_spec': 'trigger: past 64 zones of a kind the count still grows and nothing is stored past the array'},
 ]
+
+
+# =========================================================================== EffectManagers: COL-56, COL-58, COL-80
+IMAGE_LO, IMAGE_HI = 0x10000000, 0x10100000
+
+
+def _image_writes(r):
+    return sorted(a for a in r['writes'] if IMAGE_LO <= a < IMAGE_HI)
+
+
+def _pfx(parent=True):
+    """InteriorEffectsManager::PlayEffect(obj, mode 0): obj obj(1) (parent +0x2C obj(2), child +0x30 0,
+    renderControllers +0xA0 0, controllers +0x24 0, subObjects +0x20 0); s_pPlaying (a static) NULL at the start."""
+    o = obj(1)
+    ov = {o + 0x20: P(0) + P(0), o + 0x2c: P(obj(2) if parent else 0) + P(0) + P(0), o + 0xa0: P(0),
+          o + 0x1c: P(obj(3)), obj(3): b'fx\0'}
+    return regs(ecx=obj(0)), args(o, 0), ov
+
+
+def _prfx(cat, objs=(3, 4)):
+    """InteriorEffectsManager::PlayRandomEffects(category, count 1): this obj(0) (fake vtable obj(6): PlayEffect
+    answers 1; m_pCategories +0xD8 -> obj(1), m_nCategories +0xDC 2); category 1: m_pObjects obj(2) (the objects
+    obj(n), n 0: NULL; refcount +0x18 2), m_nObjects; RandomInt answers 0."""
+    this = obj(0)
+    ov = {this: P(obj(6)), this + 0xd8: P(obj(1)) + P(2), obj(1): P(obj(2)) + P(len(objs)) + P(1) + P(0) + P(0) + P(0),
+          obj(2): b''.join(P(obj(n) if n else 0) for n in objs)}
+    for n in objs:
+        if n:
+            ov[obj(n) + 0x18] = P(2)
+    ov.update(fake_vtable(obj(6)))
+    rets = {slot(obj(6), i): 1 for i in range(24)}
+    rets['?RandomInt@@YAHH@Z'] = 0
+    return regs(ecx=this), args(cat, 1), ov, rets
+
+
+def _map_range(pair, o_lo, n_lo, n):
+    """Enter original -> our addresses of n bytes of unnamed original data (a static) in the translator."""
+    t = pair.t
+    extra = t.__dict__.setdefault('_fixa_extra', {})
+    for i in range(n):
+        extra[o_lo + i] = n_lo + i
+    if not t.__dict__.get('_fixa_wrapped'):
+        base = t.orig_to_new
+        t.orig_to_new = lambda va: extra[va] if va in extra else base(va)
+        t._fixa_wrapped = True
+
+
+def _szcomp(pair):
+    """s_szComp: the original's first absolute operand of HasFloodIn::Execute, our CompName's third."""
+    _map_range(pair, orig_mem_operands(pair, 0x10003cd0)[0], pair.mem_operands('?CompName@@YAPADPAD@Z')[2], 64)
+
+
+def _comp(name):
+    """HasFloodIn::Execute(owner, args): the name copied into s_szComp (64 bytes, a static), s_pDamageState NULL."""
+    return regs(ecx=obj(0)), args(obj(2), obj(1)), {obj(1): name}
+
+
+CASES += [
+    {'name': 'InteriorEffectsManager::PlayEffect', 'image': 'effectmanagers', 'ova': 0x10001b70,
+     'sym': '?PlayEffect@InteriorEffectsManager@@UAE_NPAUsObject@@H@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['COL-56'], 'entry': 'COL-56', 'off': a_normal([_pfx()]),
+     'trigger': trig([('an effect without a parent (no root playing): false, s_pPlaying stays NULL (1.4b keeps the '
+                       'parentless object as the root, so later effects play below it)', *_pfx(False),
+                       lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and not _image_writes(rn) and
+                       bool(_image_writes(ro)))]),
+     'fix_spec': 'trigger: a parentless effect is refused without becoming the playing root'},
+    {'name': 'InteriorEffectsManager::PlayRandomEffects', 'image': 'effectmanagers', 'ova': 0x10001890,
+     'sym': '?PlayRandomEffects@InteriorEffectsManager@@UAE_NHH@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['COL-58'], 'entry': 'COL-58', 'pops': {obj(6) + 0x800 + 16 * i: 8 for i in range(24)},
+     'off': lambda: [_prfx(1), _prfx(2), _prfx(3)],
+     'trigger': trig([('category 0 (a missing script argument): false with the warning (1.4b reads category -1)',
+                       *_prfx(0)[:3], lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and
+                       not vcalled(rn, obj(6)), _prfx(0)[3]),
+                      ('an unresolved (NULL) object in the category: skipped, the other one played', *_prfx(1, (0, 4))[:3],
+                       lambda rn, ro: returned(rn) and vcalled(rn, obj(6)), _prfx(1, (0, 4))[3])]),
+     'fix_spec': 'trigger: category 0 is refused; NULL objects are skipped'},
+    {'name': 'HasFloodIn::Execute', 'image': 'effectmanagers', 'ova': 0x10003cd0, 'sym': '?Execute@HasFloodIn@@UAE_NPAXPAD@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['COL-80'], 'entry': 'COL-80', 'follow': [(None, '?CompName@@YAPADPAD@Z')],
+     'off': lambda pair: _szcomp(pair) or [_comp(b'Bow_torpedo_room\0'), _comp(b'\0')],
+     'trigger': trig([('a 100-character name: 63 characters and the NUL copied into s_szComp (64 bytes); 1.4b '
+                       'writes 101 bytes, past the static', *_comp(b'x' * 100 + b'\0'),
+                       lambda rn, ro: returned(rn) and len(_image_writes(rn)) == 64 and len(_image_writes(ro)) == 101)]),
+     'fix_spec': 'trigger: a long compartment name is cut at the 64-byte static'},
+]
