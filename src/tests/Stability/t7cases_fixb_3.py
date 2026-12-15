@@ -623,8 +623,8 @@ def _uzo(sw, sel=True, data=True):
             [SUBWEAPON + (P(obj(1) if sw else 0),), G_PGAME + (P(obj(3)),)])
 
 
-# (finding, reported: our CPageUZO::ResetAlpha does not call Kernel's sVirtual ctor / dtor for the stack
-# CMessageFinder, 1.4b does (vtable stores only); kept out of the trace here)
+# (codegen: Kernel.h's inline sVirtual ctor / dtor of a dllimport class; 1.4b calls Kernel's exported copies here, our
+# build inlines them (vtable stores only): kept out of the trace)
 SVIRT = {'imp:Kernel.dll!??0sVirtual@@QAE@XZ': b'\x8b\xc1\xc3', 'imp:Kernel.dll!??1sVirtual@@UAE@XZ': b'\xc3'}
 acase('CPageUZO::ResetAlpha (GB-17)', 'sh3exe', 0x004755f0, '?ResetAlpha@CPageUZO@@UAEXXZ', 'void', 'GB-17',
       lambda pair: (_uzo_names(pair), _silent(SVIRT, True), [_uzo(1), _uzo(1, False), _uzo(1, True, False)])[2],
@@ -633,3 +633,35 @@ acase('CPageUZO::ResetAlpha (GB-17)', 'sh3exe', 0x004755f0, '?ResetAlpha@CPageUZ
              not calls_to(r, 'GetSelectionB') and calls_to(r, 'Sweep@FullHSweep'))])(pair, f),
       'Enabled=1: the UZO page opens without a weapons controller', module=MOD,
       own_reads=[(0x0051d540, 0x0051d548)])     # (1.4b's IAT slots of the sVirtual ctor / dtor: the finding above)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGame::AttachModel (SH3A-14)
+def _am(dummy, model):
+    """this obj(0): m_sim +0xd8 -> obj(4), m_equipmentLib +0xb4 -> obj(5), child +0x30 -> obj(6) (vtable obj(7):
+    HierarchySweep slot 16 = the model obj(8) or 0); slots obj(1): slot 1 (0x64 bytes) object +0x2c -> obj(2)
+    (vtable obj(3): HierarchySweep = the dummy obj(13) or 0); the model's Clone (vtable obj(9) slot 5) = obj(10), its
+    parent +0x2c -> obj(11) (vtable obj(12): RemoveChild slot 12); the dummy's AddChild (vtable obj(14) slot 11)"""
+    ov = {obj(0) + 0xd8: P(obj(4)), obj(4) + 0xb4: P(obj(5)), obj(5) + 0x30: P(obj(6)), obj(6): P(obj(7)),
+          obj(1) + 0x64 + 0x2c: P(obj(2)), obj(2): P(obj(3)), obj(8): P(obj(9)), obj(10): bytes(0x70),
+          obj(10) + 0x2c: P(obj(11)), obj(11): P(obj(12)), obj(13): P(obj(14)), obj(15): b'Dummy01\0',
+          obj(16): b'Binocular\0'}
+    for k in (3, 7, 9, 12, 14):
+        ov.update(fake_vtable(obj(k), 20))
+    return (regs(ecx=obj(0)), [1, obj(1), obj(15), obj(16)] + [0] * 8, ov,
+            {slot(obj(3), 16): obj(13) if dummy else 0, slot(obj(7), 16): obj(8) if model else 0,
+             slot(obj(9), 5): obj(10)})
+
+
+AM_POPS = {obj(3) + 0x800 + 16 * 16: 12, obj(7) + 0x800 + 16 * 16: 12, obj(12) + 0x800 + 16 * 12: 12,
+           obj(14) + 0x800 + 16 * 11: 4}
+# (codegen, as SVIRT: 1.4b calls Kernel's sStdNameFinder ctor / dtor, our build inlines them)
+NAMEF = {'imp:Kernel.dll!??0sStdNameFinder@@QAE@PAD@Z': b'\x8b\xc1\xc2\x04\x00',
+         'imp:Kernel.dll!??1sStdNameFinder@@UAE@XZ': b'\xc3'}
+acase('CGame::AttachModel (SH3A-14)', 'sh3exe', 0x00403490, '?AttachModel@CGame@@QAEXHPAUCDummySlot@@PAD1@Z', 'void',
+      'SH3A-14', lambda: (_silent(NAMEF, True), [_am(1, 1), _am(1, 0), _am(0, 0)])[1],
+      lambda pair, f: (_silent(NAMEF, False), [])[1] + trig([('a body model without the dummy (HierarchySweep finds no dummy): nothing cloned or attached',
+             _am(0, 1), lambda r, o: returned(r) and not any(slot(obj(9), 5) in c['callee'] or
+                                                           slot(obj(14), 11) in c['callee'] for c in r['calls']))])(pair, f),
+      'Enabled=1: a missing dummy leaves the model unattached', module=MOD, pops=AM_POPS,
+      own_reads=[(0x0051d5d8, 0x0051d5dc), (0x0051d5e0, 0x0051d5e4), (0x0053f58c, 0x0053f590)])     # (1.4b's IAT slots of
+      # the finder ctor / dtor, ours of its vtable)
