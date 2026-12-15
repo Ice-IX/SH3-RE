@@ -1578,3 +1578,86 @@ CASES += [
      'partial': 'the conflict logs with a found ID have no equality check (ours asks FindBypID once more for the NULL test)',
      'fix_spec': 'trigger: no loaded object / an ID not found again: logged with "?" instead of a NULL read'},
 ]
+
+
+# =========================================================================== sh3.exe: CTerrainSector::PlaceMines / PlaceNets (SIM-225)
+# this obj(0) (m_terrain +0xC0 = obj(1), m_gridX / m_gridY +0xC4 / +0xC8 (3, 2), m_originX / Z +0xCC / +0xD0);
+# terrain: m_scene +0x14 = obj(2) (m_libObjects +0xB8 obj(3), m_time +0x82C 1940-05-10 12:30), m_mines +0x44 /
+# m_nets +0x48 = the std::map obj(4) (head +4 = obj(5); one node obj(10): key +0xC, item +0x10 = obj(11), whose
+# m_owner obj(12) has the entry / exit date and time at +0x54..+0x60).  FindByName (a Kernel import) runs as code
+# answering the dword at obj(40) and is not recorded (ours asks it twice more for the fix's test: a lookup);
+# the library object's Clone (vtable PLC_VT slot 5) answers the dummy obj(7) (parent +0x2C obj(8): RemoveChild,
+# slot 12; child +0x30).  find / _Inc run on both sides; Place is a stub.
+PLC_VT = obj(31)
+FIND_NAME = b'\xa1' + P(obj(40)) + bytes.fromhex('C20400')
+FBN = 'imp:kernel.dll!?FindByName@sRefTarget@@QAEPAU1@PAD@Z'
+MAP_FIND = '?find@?$_Tree@V?$_Tmap_traits@HPAUCMineItem@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHPAUCMineItem@@@std@@@3@$00@std@@@std@@QAE?AViterator@12@ABH@Z'
+MAP_INC = '?_Inc@const_iterator@?$_Tree@V?$_Tmap_traits@HPAUCMineItem@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHPAUCMineItem@@@std@@@3@$00@std@@@std@@QAEXXZ'
+
+
+def _place(at, node=None, active=True, child=0, lib=obj(6)):
+    """node: None (an empty map) or the node's key."""
+    import emucheck
+    emucheck.INTRINSICS[FBN] = FIND_NAME
+    emucheck.SILENT.add(FBN)
+    this, head, nd = obj(0), obj(5), obj(10)
+    st = struct.pack('<8H', 1940, 5, 5, 10, 12, 30, 0, 0)
+    entry = (19400101, 0) if active else (19410101, 0)
+    ov = {this + 0xc0: P(obj(1)) + P(3) + P(2) + fbytes(5000.0, 7000.0), obj(1) + 0x14: P(obj(2)), obj(2) + 0xb8: P(obj(3)),
+          obj(2) + 0x82c: st, obj(1) + at: P(obj(4)), obj(4): P(0) + P(head) + P(1 if node is not None else 0),
+          obj(40): P(lib), obj(6): P(PLC_VT), obj(7) + 0x2c: P(obj(8)) + P(child), obj(8): P(PLC_VT),
+          obj(11): P(obj(12)), obj(12) + 0x54: P(entry[0]) + P(entry[1]) + P(19451231) + P(2359)}
+    if node is None:
+        ov[head] = P(head) + P(head) + P(head) + P(0) + P(0) + bytes([1, 1, 0, 0])
+    else:
+        ov[head] = P(nd) + P(nd) + P(nd) + P(0) + P(0) + bytes([1, 1, 0, 0])
+        ov[nd] = P(head) + P(head) + P(head) + P(node) + P(obj(11)) + bytes([1, 0, 0, 0])
+    ov.update(fake_vtable(PLC_VT, 16))
+    return regs(ecx=this), args(), ov, {slot(PLC_VT, 5): obj(7)}
+
+
+def _place_trigger(at):
+    def trig(pair, f):
+        import emucheck
+        try:
+            rg, a, ov, rets = _place(at, 0x20003, lib=0)
+            ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+            rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        finally:
+            emucheck.INTRINSICS.pop(FBN, None)
+            emucheck.SILENT.discard(FBN)
+        return [('no library objects (FindByName NULL): nothing placed, nothing allocated (1.4b: %s)' % ro['outcome'],
+                 returned(rn) and not rn['writes'] and not rn['calls'] and ro['outcome'].startswith('fault'))]
+    return trig
+
+
+# The two vtables the function stores into its new objects: the original's 0x526640 (stored after the sMaterial
+# constructor) and 0x5307f8 (after the sGeometry constructor) are named as ours, so the stores compare by name.
+PLC_VTABLES = [('??_SsMaterial@@6B@', 0x00526640), ('??_SsGeometry@@6B@', 0x005307f8)]
+
+
+def _place_names(pair):
+    for n, ova in PLC_VTABLES:
+        if n not in pair.orig.by_name:
+            pair.orig.pe.add_name(ova, n)
+            pair.orig.by_name[n] = ova
+    pair.t.__dict__.pop('_dkey', None)
+
+
+def _place_off(at):
+    return lambda pair: _place_names(pair) or [_place(at), _place(at, 0x20003), _place(at, 0x20003, active=False), _place(at, 0x20003, child=obj(9)),
+                    _place(at, 0x50003)]
+
+
+CASES += [
+    {'name': 'CTerrainSector::PlaceMines (SIM-225)', 'image': 'sh3exe', 'ova': 0x00509db0,
+     'sym': '?PlaceMines@CTerrainSector@@QAEXXZ', 'ret': 'void', 'switches': [], 'fixes': ['SIM-225'], 'entry': 'SIM-225',
+     'pops': {PLC_VT + 0x800 + 16 * 12: 12}, 'follow': [(0x00509990, MAP_FIND), (0x00509710, MAP_INC)],
+     'off': _place_off(0x44), 'trigger': _place_trigger(0x44),
+     'fix_spec': 'trigger: no "Dummy" / "NavalMine" library object: no mines placed'},
+    {'name': 'CTerrainSector::PlaceNets (SIM-225)', 'image': 'sh3exe', 'ova': 0x00509fc0,
+     'sym': '?PlaceNets@CTerrainSector@@QAEXXZ', 'ret': 'void', 'switches': [], 'fixes': ['SIM-225'], 'entry': 'SIM-225',
+     'pops': {PLC_VT + 0x800 + 16 * 12: 12}, 'follow': [(0x00509990, MAP_FIND), (0x00509710, MAP_INC)],
+     'off': _place_off(0x48), 'trigger': _place_trigger(0x48),
+     'fix_spec': 'trigger: no "AntiSubNetDummy" / "Col_AntiSubNet" library object: no nets placed'},
+]
