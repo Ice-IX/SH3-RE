@@ -1014,3 +1014,34 @@ acase('CLogbook::Save (MIS-35)', 'sh3exe', 0x004b7ca0, '?Save@CLogbook@@UAEXPBD@
              _lbs([0, 7, 0]), lambda r, o: returned(r) and not calls_to(r, 'MessageBox') and
              len(calls_to(r, 'SaveFileAs')) == 1)]),
       'Enabled=1: no MessageBox for an unknown log entry', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCaptainLog::SaveScrollOrigin (UI-09)
+# MenuEditBox::SetMaxLength(n) as the store 1.4b makes (m_maxLen +0x108 = n), silent: the normal inputs then compare
+# everything else; the trigger runs it as a stub and checks that our page asks the edit box itself
+CL_SETMAX = {slot(obj(6), 35): b'\x8b\x44\x24\x04\x89\x81\x08\x01\x00\x00\xc2\x04\x00'}
+
+
+def _cls():
+    """this obj(0) (vtable obj(1): FindByID slot 21 answers obj(5) for every id); obj(5): vtable obj(6) (SetMaxLength
+    slot 35), its text part +0x3c (vtable obj(7): SetText slot 3)"""
+    ov = {obj(0): P(obj(1)), obj(5): P(obj(6)) + bytes(0x200), obj(5) + 0x3c: P(obj(7))}
+    for k in (1, 6, 7):
+        ov.update(fake_vtable(obj(k), 40))
+    return regs(ecx=obj(0)), [0] * 12, ov, {slot(obj(1), 21): obj(5)}
+
+
+def _cls_on(pair, f):
+    _silent(CL_SETMAX, False)
+    ro, r = run2(pair, f, _cls())
+    sm = [c for c in r['calls'] if slot(obj(6), 35) in c['callee']]
+    return [('the edit box\'s length is set through its SetMaxLength(0x3f6) (the text buffer grows with it; 1.4b '
+             'stores m_maxLen = %d only)' % (wint(ro, obj(5) + 0x108) or 0), returned(r) and len(sm) == 1 and
+             sm[0]['args'][:1] == [0x3f6] and not written(r, obj(5) + 0x108, 4))]
+
+
+acase('CPageCaptainLog::SaveScrollOrigin (UI-09)', 'sh3exe', 0x00475ea0, '?SaveScrollOrigin@CPageCaptainLog@@UAEXXZ',
+      'void', 'UI-09', lambda: (_silent(CL_SETMAX, True), [_cls()])[1], _cls_on,
+      'Enabled=1: the captain\'s log edit box gets its length through SetMaxLength', module=MOD,
+      pops={obj(1) + 0x800 + 16 * 21: 12, obj(7) + 0x800 + 16 * 3: 4, obj(6) + 0x800 + 16 * 35: 4},
+      own_reads=[(obj(5), obj(5) + 4), (obj(6) + 0x8c, obj(6) + 0x90)])     # (the virtual call's vtable reads)
