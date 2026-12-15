@@ -628,3 +628,65 @@ CASES += [
      'trigger': _clone_trigger(SHIP_ARR + SUB_ARR, 'submarine'),
      'fix_spec': 'trigger: the copy shares neither the engine\'s nor the motors\' owned arrays'},
 ]
+
+
+# =========================================================================== SH3Sim.act: CSimKGunNet::OnNetMessage (SIM-107, SIM-115)
+# msg (sKGunFireMsg, vtable MSG_VT: GetObjectType slot 1 answers 0x976): m_nRec (a signed byte) +0x38.  this: m_pCtl
+# +0x80 (the wpn_KGun k: target +0x2C, m_Link.m_pTarget +0x84 (a controller whose target's parent is the world),
+# m_pBarrel +0xAC (the arm: world +0x6C; vtable ARM_VT, Clone slot 5 answers obj(13)), m_nFireEffect +0xB0 (0),
+# m_nRecs +0xB4, m_pRecs +0xB8 (8 bytes: m_nProto +0; the proto obj(10), vtable PROTO_VT, Clone answers obj(11))).
+# SimFindCtl finds the charge's controller (a fake obj(14), vtable DC_VT) or nothing.
+MSG_VT, ARM_VT, PROTO_VT, DC_VT, MSGR_VT = obj(20), obj(21), obj(22), obj(23), obj(24)
+
+
+def _kgmsg(rec, nrecs=2, proto=True, recs=True):
+    this, k, msg, recs_at = obj(0), obj(1), obj(2), obj(3)
+    ov = {this + 0x80: P(k), this + 0x2c: P(obj(26)), obj(26) + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1),
+          msg: P(MSG_VT), msg + 0x38: bytes([rec & 0xff]),
+          k + 0x2c: P(obj(4)), k + 0x84: P(obj(5)), obj(5) + 0x2c: P(obj(6)), obj(6) + 0x2c: P(obj(7)),
+          k + 0xac: P(obj(12)) + P(0) + P(nrecs) + P(recs_at + 8 if recs else 0),
+          recs_at: (P(obj(10) if proto else 0) + P(3)) * 8,     # (the records from recs_at + 8; more memory around them) obj(10): P(PROTO_VT), obj(12): P(ARM_VT),
+          obj(14): P(DC_VT), obj(25): P(MSGR_VT), obj(4) + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1)}
+    for vt in (MSG_VT, ARM_VT, PROTO_VT, DC_VT, MSGR_VT):
+        ov.update(fake_vtable(vt, 16))
+    return regs(ecx=this), args(msg), ov
+
+
+def _kg_rets(dc=True):
+    return {slot(MSG_VT, 1): 0x976, slot(PROTO_VT, 5): obj(11), slot(ARM_VT, 5): obj(13),
+            '?SimFindCtl@@YAPAUsRuntimeInstance@@PAUsObject@@I_N@Z': obj(14) if dc else 0,
+            'imp:kernel.dll!?GetDefaultMessenger@@YAPAVsMessenger@@XZ': obj(25)}
+
+
+def _kg_cases():
+    return [_kgmsg(r, n, p) + (_kg_rets(),) for r, n, p in ((0, 2, False), (1, 2, False), (0, 1, True), (1, 2, True))]
+
+
+def _kg_trigger(pair, f):
+    out = []
+    for desc, inp, dc in (('record index 5 of 2', (5, 2, True), True), ('record index -1', (-1, 2, True), True),
+                          ('record 0 of none (m_pRecs NULL)', (0, 0, True, False), True),
+                          ('a charge object without its controller (SimFindCtl NULL)', (0, 2, True), False)):
+        rg, a, ov = _kgmsg(*inp)
+        ro = with_rets(_kg_rets(dc), lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(_kg_rets(dc), lambda: pair.run_new(f, rg, a, ov, (), True))
+        clone = lambda r: any('RecCloneSubHierarchy' in n for c in r['calls'] for n in c['callee'])
+        if dc:
+            good = returned(rn) and rn['regs']['eax'] == 1 and not clone(rn) and (ro['outcome'] != 'return' or clone(ro))
+        else:
+            good = returned(rn) and rn['regs']['eax'] == 1 and ro['outcome'] != 'return'
+        out.append(('%s: returns 1%s (1.4b: %s%s)' % (desc, ', nothing spawned' if dc else ', the charge left alone',
+                                                     ro['outcome'], ', spawned from the record read' if dc and clone(ro) else ''), good))
+    return out
+
+
+CASES += [
+    {'name': 'CSimKGunNet::OnNetMessage (SIM-107, SIM-115)', 'image': 'sh3sim', 'ova': 0x1002ae40,
+     'sym': '?OnNetMessage@CSimKGunNet@@UAEHPAVCSimMsg@@@Z', 'ret': 'int', 'switches': [], 'fixes': ['SIM-107', 'SIM-115'],
+     'entry': 'SIM-107', 'follow': [(0x10002120, '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z'), (None, '?KGunNetRandom@@YAMMM@Z'),
+                                    (None, '?KGunNetMul@@YAXPAMAAUSSimMat3@@0@Z')],     # (both inline in 1.4b)
+     'own_reads': [(obj(1) + 0xb4, obj(1) + 0xb8)],      # (the fix's m_nRecs test)
+     'pops': {DC_VT + 0x800 + 16 * 9: 4, MSG_VT + 0x800 + 16: 0, PROTO_VT + 0x800 + 16 * 5: 0, ARM_VT + 0x800 + 16 * 5: 0, MSGR_VT + 0x800 + 16 * 7: 0},
+     'off': _kg_cases, 'trigger': _kg_trigger,
+     'fix_spec': 'trigger: a record index from the peer outside the records, or a charge without its controller: 1, nothing done'},
+]
