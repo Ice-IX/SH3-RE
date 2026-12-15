@@ -707,3 +707,56 @@ CASES += [
                        lambda rn, ro: returned(rn) and len(_image_writes(rn)) == 64 and len(_image_writes(ro)) == 101)]),
      'fix_spec': 'trigger: a long compartment name is cut at the 64-byte static'},
 ]
+
+
+# =========================================================================== anim: AnimationObjectClass::Load (COL-97)
+def _bump_on():
+    """operator new (EngAlloc) as a bump allocator from obj(1) (t7cases_fixa_gcd.BUMP): no call is recorded, so the
+    images' different __FILE__ / __LINE__ arguments are not compared."""
+    import emucheck
+    from t7cases_fixa_gcd import ENGALLOC, BUMP
+    emucheck.INTRINSICS[ENGALLOC] = BUMP
+
+
+def _bump_off():
+    import emucheck
+    from t7cases_fixa_gcd import ENGALLOC
+    emucheck.INTRINSICS.pop(ENGALLOC, None)
+
+
+def _animload(data):
+    """Load(inst, data, size): inst obj(0) (name +0x1C, m_pData +0x28, m_nSize +0x2C, both NULL / 0 at the start);
+    the block obj(2); allocations from obj(1) on (the cursor at t7cases_fixa_gcd.ALLOC_CUR)."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    ov = {obj(0) + 0x1c: P(0), obj(0) + 0x28: P(0) + P(0), obj(2): data, ALLOC_CUR: P(obj(1)),
+          obj(1): b'\x5a' * 0x40 + b'\0'}
+    return regs(ecx=obj(5)), args(obj(0), obj(2), len(data)), ov
+
+
+def _animload_trig(pair, f):
+    _bump_on()
+    try:
+        out = []
+        for desc, data in (('a block of 8 bytes without a terminated name: an empty name (1.4b reads past the copy)',
+                            b'\x01\0\0\0ABCD'),
+                           ('a block of 3 bytes: an empty name (1.4b reads the name at +4, past the block)', b'\x01\0\0')):
+            rg, a, ov = _animload(data)
+            ro = pair.run_orig(f, rg, a, ov)
+            rn = pair.run_new(f, rg, a, ov, (), True)
+            name = wint(rn, obj(0) + 0x1c)
+            out.append(('%s (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and rn['regs']['eax'] == len(data) and
+                        name is not None and rn['writes'].get(name & 0xffffffff) == 0))
+        return out
+    finally:
+        _bump_off()
+
+
+CASES += [
+    {'name': 'AnimationObjectClass::Load', 'image': 'anim', 'ova': 0x10001690,
+     'sym': '?Load@AnimationObjectClass@@UAEHPAUsRuntimeInstance@@PADH@Z', 'ret': 'int', 'switches': [],
+     'fixes': ['COL-97'], 'entry': 'COL-97',
+     'off': lambda: _bump_on() or [_animload(b'\x01\0\0\0Wave\0\x10\x20\x30'), _animload(b'\x02\0\0\0\0')],
+     'trigger': _animload_trig,
+     'partial': 'AnimationControl::Play\'s record walk (the other COL-97 site) is not run',
+     'fix_spec': 'trigger: a block without a terminated name gets an empty name'},
+]
