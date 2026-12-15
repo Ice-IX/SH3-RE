@@ -60,11 +60,13 @@ def main(argv=()):
         TESTS = {t: v for t, v in TESTS.items() if any(t.startswith(o) for o in only)}
     for test, (srcs, inc) in TESTS.items():
         stem = os.path.splitext(test)[0]
-        exe = os.path.join(out, stem + '.exe')
+        tdir = os.path.join(out, stem)      # (each test's objects apart: tests may link the same source)
+        os.makedirs(tdir, exist_ok=True)
+        exe = os.path.join(tdir, stem + '.exe')
         incs = [a for i in inc for a in ('/I', os.path.normpath(os.path.join(SRC, i)))]
-        cmd = [cl] + flags + incs + ['/Fo' + out + '\\', '/Fe' + exe, os.path.join(HERE, test)] + \
+        cmd = [cl] + flags + incs + ['/Fo' + tdir + '\\', '/Fe' + exe, os.path.join(HERE, test)] + \
             [os.path.normpath(os.path.join(SRC, s)) for s in srcs] + extra + ['kernel32.lib']
-        r = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=out)
+        r = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=tdir)
         if r.returncode:
             print(r.stdout + r.stderr)
             print('%s: BUILD FAILED' % test)
