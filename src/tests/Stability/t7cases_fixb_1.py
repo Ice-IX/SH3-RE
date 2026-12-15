@@ -1258,3 +1258,69 @@ acase('CClient::Action', 'multiplayer', 0x10002d30, '?Action@CClient@@UAEHM@Z', 
              'after its Disconnect) and the disconnect', _cact(0, 666),
              lambda r, o: returned(r) and wint(r, obj(0) + 0x380) == 5 and len(calls_to(r, slot(obj(1), 3))) == 1)]),
       'trigger: Action ends the session with reason 5 once OnReceive_PlayerLeft has marked it disconnected', module=MOD)
+
+
+# --------------------------------------------------------------------------- A3-FIX-03: SdMusic's loader wait (30 s cut-off, the handle per object)
+WFSO = 'imp:KERNEL32.dll!WaitForSingleObject'
+CLOSEH = 'imp:KERNEL32.dll!CloseHandle'
+SLEEP = 'imp:KERNEL32.dll!Sleep'
+
+
+def _sdm_dtor(loaded, h=0, wait=0x102):
+    """~SdMusic on obj(0): m_bLoaded +0x1a8, ours' m_StabLoad.h +0x1c4 = h (the loader thread), no states (+0x58 0),
+    nothing loaded (+0x98 0); WaitForSingleObject answers wait (0x102: the loader still runs)."""
+    ov = {obj(0) + 0x1a8: bytes([loaded]), obj(0) + 0x1c4: P(h), obj(0) + 0x58: P(0) + P(obj(3)), obj(0) + 0x98: P(0)}
+    return regs(ecx=obj(0)), [0] * 12, ov, {WFSO: wait}
+
+
+SDM_IAT = '(A3-FIX-03 test: our WaitForSingleObject IAT slot)'
+
+
+def _sdm_n(pair):
+    """(our loop loads the WaitForSingleObject IAT slot up front; 1.4b's slot at the same address is Sleep's, so
+    own_reads cannot tell them apart: our read of it is left out like a switch test, through a pseudo switch entry
+    that only the read filter uses; removed after the trigger)"""
+    name_func(pair, 0x1000bb30, '??_7SdMusic@@6B@')
+    pair.switch_vars[SDM_IAT] = set(ours(pair, '__imp__WaitForSingleObject@8'))
+    return [_sdm_dtor(1)]
+
+
+acase('SdMusic::~SdMusic', 'sh3sound', 0x10003e30, '??1SdMusic@@UAE@XZ', 'void', 'A3-FIX-03', _sdm_n,
+      lambda pair, f: then(_sdm_trig, lambda: pair.switch_vars.pop(SDM_IAT, None))(pair, f),
+      'trigger: the destructor waits for this object\'s own loader, at most 30 s', module=MOD,
+      own_reads=[(obj(0) + 0x1c4, obj(0) + 0x1c8)])     # (m_StabLoad: ours)
+_sdm_trig = trig([('a loader still reading: waits up to 2000 x 15 ms (30 s; 1.4b: 200, 3 s), then closes its handle',
+             _sdm_dtor(0, obj(9)), lambda r, o: returned(r) and len(calls_to(r, 'Sleep')) == 2000 and
+             len(calls_to(o, 'Sleep')) == 200 and any(c['args'][:1] == [obj(9)] for c in calls_to(r, 'CloseHandle'))),
+            ('the loader ended (its handle signalled) without m_bLoaded: no wait', _sdm_dtor(0, obj(9), 0),
+             lambda r, o: returned(r) and not calls_to(r, 'Sleep')),
+            ('no loader thread for this object (a copy made during a load): no wait', _sdm_dtor(0, 0),
+             lambda r, o: returned(r) and not calls_to(r, 'Sleep'))])
+
+
+RAND32 = 'imp:Kernel.dll!?Random32@@YAIXZ'
+CTHREAD = 'imp:KERNEL32.dll!CreateThread'
+
+
+def _sdm_load(same, old_h=0):
+    """SdMusic::StartLoad on obj(0): loaded (+0x1a8), state 0 of 1 (m_nStates +0x58, m_pStates +0x5c = obj(3): one
+    0x4c-byte state, m_nTracks +0x44 = 1, m_pTracks +0x48 = obj(4), a 256-byte name 'music1'), m_nState +0x1ac = 0,
+    the playing track m_pTrack +0x60 (its name +0x140) the same track or none; Random32 answers 0; CreateThread
+    obj(9); ours' m_StabLoad.h +0x1c4 = old_h."""
+    ov = {obj(0) + 0x1a8: b'\x01', obj(0) + 0x58: P(1) + P(obj(3)) + P(obj(6) if same else 0), obj(0) + 0x98: P(0),
+          obj(0) + 0x1ac: P(0), obj(0) + 0x1c4: P(old_h), obj(3) + 0x44: P(1) + P(obj(4)), obj(4): b'music1\0',
+          obj(6) + 0x140: b'music1\0'}
+    return regs(ecx=obj(0)), [0] * 12, ov, {RAND32: 0, CTHREAD: obj(9)}
+
+
+acase('SdMusic::StartLoad', 'sh3sound', 0x10004540, '?StartLoad@SdMusic@@QAEXXZ', 'void', 'A3-FIX-03',
+      lambda: [_sdm_load(True)],
+      trig([('a new track: the loader thread\'s handle is kept in this object (1.4b closed it at once)',
+             _sdm_load(False), lambda r, o: returned(r) and wint(r, obj(0) + 0x1c4) == obj(9) and
+             not any(c['args'][:1] == [obj(9)] for c in calls_to(r, 'CloseHandle')) and
+             any(c['args'][:1] == [obj(9)] for c in calls_to(o, 'CloseHandle'))),
+            ('the previous loader\'s handle is closed', _sdm_load(False, obj(8)),
+             lambda r, o: returned(r) and wint(r, obj(0) + 0x1c4) == obj(9) and
+             any(c['args'][:1] == [obj(8)] for c in calls_to(r, 'CloseHandle')))]),
+      'trigger: each music object keeps its own loader handle for the destructor\'s wait', module=MOD,
+      own_reads=[(obj(0) + 0x1c4, obj(0) + 0x1c8), (obj(0) + 0x58, obj(0) + 0x5c)])     # (+0x58: KRN-45's test)
