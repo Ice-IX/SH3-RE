@@ -147,3 +147,114 @@ CASES += [
      'fixes': ['GD-04'], 'entry': 'GD-04', 'off': _fpath_off, 'trigger': _fpath_trigger,
      'fix_spec': 'trigger: a zero or NaN tangent length is replaced by 1e-6: m_fT stays finite (1.4b: inf / NaN)'},
 ]
+
+
+# =========================================================================== EnvSim.act: the copy constructors (GC-12)
+ENGALLOC = 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _pattern(n, seed):
+    return bytes(((i * 37 + seed) & 0x7f) | 1 for i in range(n))
+
+
+# class: (Clone ova, our Clone, our copy constructor, [(offset, size) copied], [(offset, size) reset to 0],
+#         {offset: bytes} of the source for every input (fields that must hold a fresh instance's values for the
+#         normal inputs, or that would need more fakes: the EffectNames list, the textures))
+CLONES = {
+    'Sun': (0x10012090, [(0x40, 12), (0x54, 4)], [(0x4c, 1), (0x50, 4)], {}),
+    'Moon': (0x10004e10, [(0x44, 4)], [(0x40, 1)], {}),
+    'DisableTransparentSorting': (0x100023a0, [], [(0x40, 1)], {}),
+    'Sky': (0x10011c00, [(0x40, 8), (0x4c, 0x40)], [], {0x48: b'\0', 0x8c: bytes(8)}),
+    'ShipWakeRender': (0x100118f0, [(0x40, 0x50), (0xa0, 4)], [(0xa4, 1)], {0x90: bytes(16)}),
+    'Rain': (0x10005970, [(0x40, 0x44), (0xfa84, 0x2c), (0xfab4, 0x18)], [(0xfab0, 1)], {}),
+    'Flash': (0x10003580, [(0x40, 4), (0x4c, 0x15)], [(0x44, 8), (0x61, 1), (0x64, 4)], {0x44: bytes(8)}),
+}
+
+
+def _clone_io(cls, fresh):
+    """Clone(): this obj(0) the source, EngAlloc answers obj(1) (the copy).  fresh: the source holds a fresh
+    instance's reset values and the copy already holds the source's bytes (our copies are then no-ops: the
+    normal input for Enabled=1); else the copy is the generated memory."""
+    _, cp, zero, extra = CLONES[cls]
+    src = obj(0)
+    ov = {}
+    for o, n in cp:
+        ov[src + o] = _pattern(n, o & 0xff)
+    for o, n in zero:
+        ov[src + o] = bytes(n) if fresh else b'\x5a' * n
+    for o, b in extra.items():
+        ov[src + o] = b
+    if fresh:
+        for a, b in list(ov.items()):
+            ov[a - src + obj(1)] = b
+    return regs(ecx=src), [0] * 12, ov, {ENGALLOC: obj(1)}
+
+
+def _mem(r, ov, lo, hi):
+    """The bytes of [lo, hi) after a run: its writes over the input overlays (None where neither set a byte)."""
+    out = []
+    for a in range(lo, hi):
+        if a in r['writes']:
+            out.append(r['writes'][a])
+        else:
+            out.append(next((b[a - at] for at, b in ov.items() if at <= a < at + len(b)), None))
+    return out
+
+
+def _clone_end(cls):
+    _, cp, zero, _ = CLONES[cls]
+    return max([o + n for o, n in cp + zero] + [0x44])
+
+
+def _clone_trigger(cls):
+    def run(pair, f):
+        import emucheck
+        emucheck.INTRINSICS.pop(ENGALLOC, None)
+        _, cp, zero, extra = CLONES[cls]
+        end = _clone_end(cls)
+        out = []
+        emucheck.RET_OF.update({ENGALLOC: obj(1)})
+        try:
+            for fresh, enabled, desc in ((False, False, 'Enabled=0, a clone of a running instance'),
+                                         (True, False, 'Enabled=0, a clone of a fresh instance'),
+                                         (True, True, 'Enabled=1, a clone of a fresh instance')):
+                rg, a, ov, _ = _clone_io(cls, fresh)
+                ro = pair.run_orig(f, rg, a, ov)
+                rn = pair.run_new(f, rg, a, ov, (), enabled)
+                same = _mem(ro, ov, obj(1) + 4, obj(1) + end) == _mem(rn, ov, obj(1) + 4, obj(1) + end)
+                out.append(('%s: the copy\'s members (past the vtable) as 1.4b leaves them' % desc,
+                            returned(rn) and returned(ro) and rn['regs']['eax'] == obj(1) and same))
+            rg, a, ov, _ = _clone_io(cls, False)
+            ro = pair.run_orig(f, rg, a, ov)
+            rn = pair.run_new(f, rg, a, ov, (), True)
+        finally:
+            emucheck.RET_OF.pop(ENGALLOC, None)
+        ok_cp = all(written(rn, obj(1) + o, n) == _pattern(n, o & 0xff) for o, n in cp)
+        ok_zero = all(written(rn, obj(1) + o, n) == bytes(n) for o, n in zero)
+        orig_none = not any(obj(1) + 4 <= x < obj(1) + 0x10000 for x in ro['writes'])
+        out.append(('Enabled=1, a clone of a running instance: the properties copied, the runtime members reset (1.4b: '
+                    '%s)' % ('nothing written past the vtable' if orig_none else 'writes past the vtable'),
+                    returned(rn) and rn['regs']['eax'] == obj(1) and ok_cp and ok_zero))
+        return out
+    return run
+
+
+def _clone_case(cls):
+    ova = CLONES[cls][0]
+    sym = '?Clone@%s@@UAEPAUsRuntimeInstance@@XZ' % cls
+    def null():
+        import emucheck     # (a failed allocation, as an intrinsic: no call recorded, so the images' different
+        emucheck.INTRINSICS[ENGALLOC] = b'\x31\xc0\xc3'     # __FILE__ / __LINE__ arguments are not compared; the
+        return [(regs(ecx=obj(0)), [0] * 12, {})]             # trigger removes it)
+    return {'name': '%s::Clone' % cls, 'image': 'envsim', 'ova': ova, 'sym': sym, 'ret': 'ptr', 'switches': [],
+            'fixes': ['GC-12'], 'entry': 'GC-12', 'follow': [(None, '??0%s@@QAE@AAV0@@Z' % cls)],
+            'off': null, 'trigger': _clone_trigger(cls),
+            'partial': 'the off / normal comparison of the copy is in the trigger step, member bytes past the vtable '
+                       '(the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the '
+                       'images: our Clone is out of line); the automatic off step runs a failed allocation only; '
+                       'Clouds not run (its copy also creates a CloudsProgram vertex program)',
+            'fix_spec': 'trigger: %s\'s clone copies the properties and resets the runtime members; with Enabled=0 '
+                        'and for a fresh instance the copy\'s members equal 1.4b\'s' % cls}
+
+
+CASES += [_clone_case(c) for c in CLONES]
