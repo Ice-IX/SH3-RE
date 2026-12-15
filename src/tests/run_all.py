@@ -30,6 +30,7 @@ import thistree  # noqa: E402,F401  SH3_UBI -> this checkout's src (inherited by
 # 'both' = a differential of both toolchains, run once
 SUITES = [
     ('CommunityPatches', r'CommunityPatches\run_tests.py', [], 'tc'),
+    ('CP ini fallback', r'CommunityPatches\run_ini_fallback.py', [], 'tc'),
     ('FileManager', r'FileManager\run_tests.py', [], 'tc'),
     ('FileManager --stability', r'FileManager\run_tests.py', ['--stability'], 'tc'),
     ('game/font', r'game\font\run_tests.py', [], 'tc'),
