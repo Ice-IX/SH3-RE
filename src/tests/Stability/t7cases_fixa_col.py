@@ -1560,3 +1560,34 @@ CASES += [
              lambda rn, ro: returned(rn) and not called(rn, ACT9) and called(ro, ACT9))])(pair, f),
      'fix_spec': 'trigger: no Action(0) when the start-up would fail'},
 ]
+
+
+def _dehandle(running=1, started=1, target=True, zp=True, typ=0x53):
+    """DamageEffects::HandleMessage(sender obj(20)) on its message interface (this = obj(7) + 0x40, the DamageEffects
+    obj(7) as in _savedmg, running +0x3C): the sender's vtable obj(21), GetObjectType [1] = typ (0x53 saved damage:
+    nothing to do)."""
+    x = _savedmg(b'', started, 3, target, zp)
+    ov = x[2]
+    ov.update(fake_vtable(obj(21)))
+    ov.update({obj(20): P(obj(21)), obj(7) + 0x3c: bytes([running, 0, 0, 0])})
+    rets = dict(x[3], **{slot(obj(21), 1): typ})
+    return regs(ecx=obj(7) + 0x40), args(obj(20)), ov, rets, x[4]
+
+
+CASES += [
+    {'name': 'DamageEffects::HandleMessage', 'image': 'sh3collisions', 'ova': 0x100066c0,
+     'sym': '?HandleMessage@DamageEffects@@UAE_NPAVIBaseObject@MsgNet@@@Z', 'ret': 'bool', 'switches': [],
+     'fixes': ['COL-07'], 'entry': 'COL-07', 'pops': {**SAVEDMG_POPS, obj(21) + 0x800 + 16: 0},
+     'own_reads': [(obj(7) + 0x2c, obj(7) + 0x30), (obj(9) + 0x20, obj(9) + 0x24), (obj(7) + 0x78, obj(7) + 0x79),
+                   (0x1001a048, 0x1001a04c), (0x10021708, 0x1002170c)],              # (the COL-07 test: ours only)
+     'off': lambda: _savedmg_on() or [_dehandle(), _dehandle(0, 0), _dehandle(0, 1), _dehandle(1, 0), _dehandle(typ=0x60)],
+     'trigger': lambda pair, f: _savedmg_on() or trig([
+         _it('not started, not running and the target NULL (no zones controller): running set, false without Action(0) '
+             '(1.4b calls Action(0), which deletes the controller in the game)', _dehandle(0, 0, False),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and not called(rn, ACT9) and
+             (written(rn, obj(7) + 0x3c, 1) or b'\0')[0] == 1 and called(ro, ACT9)),
+         _it('not started (running), g_pZonesProps NULL: false without Action(0)', _dehandle(1, 0, zp=False),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and not called(rn, ACT9) and called(ro, ACT9))
+     ])(pair, f),
+     'fix_spec': 'trigger: no Action(0) when the start-up would fail'},
+]
