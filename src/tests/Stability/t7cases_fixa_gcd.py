@@ -399,3 +399,115 @@ CASES += [
                         '(stubbed here, writes nothing; the real one clears the flag), ours has its inline body',
                 skip=set(range(0x5c, 0x60)) | set(range(0x64, 0x68)), ignore={0x9c}),
 ]
+
+
+# =========================================================================== EnvSim.act: FastGenSpeedControl::Action (GC-05, GC-04)
+VIR = 'imp:Kernel.dll!?VectorInverseRotate@@YAXAAY02MAAY122M0@Z'
+VIR_COPY = bytes.fromhex('8B442404' '8B4C240C' '8B11' '8910' '8B5104' '895004' '8B5108' '895008' 'C3')
+# (VectorInverseRotate(v, m, w) with an identity rotation: v = w.  An intrinsic while the two FastGen cases run:
+#  set by their off step, removed by their last step)
+FG_FOLLOW = [(0x10004380, '?VectorLerp@@YAXAAY02M00M@Z')]
+FG_GEN = [obj(4) + 0x200 * k for k in range(4)]
+
+
+def _fg(kinds, n_saved, speed, dt=0.05, smin=2.0, srange=8.0):
+    """FastGenSpeedControl obj(0) (initialised; m_fMax already Max - Min) on the object obj(1), whose render
+    controllers are FG_GEN[k] for kinds[k]: 'f' a running fast generator, 's' a stopped one, 'o' another
+    controller (fake vtables obj(5) / obj(6): IsKindOf 1 / 0); every generator moves forward at `speed` and the
+    smoothed speed already equals it.  The saved parameters of slot k at obj(3): 10 (k + 1) + j."""
+    ov = {obj(0) + 0x2c: P(obj(1)),
+          obj(0) + 0x40: bytes([1, 0, 0, 0]) + fbytes(smin, srange) + P(n_saved) + P(obj(3)) +
+          fbytes(1, 2, 3, 0.5, 0.25, 0.75, 0.1, 0.2, 0.3) + fbytes(-1, -2, -3) + fbytes(speed, 0.0),
+          obj(1) + 0x6c: fbytes(1, 0, 0, 0, 1, 0, 0, 0, 1),
+          obj(1) + 0xa0: P(FG_GEN[0] if kinds else 0),
+          obj(3): fbytes(*[10 * (k + 1) + j for k in range(4) for j in range(9)])}
+    for k, c in enumerate(kinds):
+        g = FG_GEN[k]
+        ov[g] = P(obj(6) if c == 'o' else obj(5)) + P(FG_GEN[k + 1] if k + 1 < len(kinds) else 0)
+        ov[g + 0x40] = bytes(4) + fbytes(*[0.5] * 13)
+        ov[g + 0x8c] = bytes([0, 1 if c == 's' else 0, 0, 0])
+        ov[g + 0xc0] = fbytes(0.0, 0.0, speed)
+    fov, fcode = _vt(obj(5), [b'\xc3', b'\xc3', eax_ret(1, 4)])
+    oov, ocode = _vt(obj(6), [b'\xc3', b'\xc3', eax_ret(0, 4)])
+    ov.update(fov)
+    ov.update(oov)
+    return regs(ecx=obj(0)), args(f32_(dt)), ov, [fcode, ocode]
+
+
+FG_NORMAL = [('fff', 3, 6.0), ('fof', 2, 1.0), ('ff', 2, 20.0), ('ss', 2, 6.0), ('ffs', 3, 6.0), ('fff', 3, 0.0),
+             ('', 1, 6.0), ('fo', 1, 9.0)]
+FG_STOPPED = [('fsf', 3, 6.0), ('sff', 3, 9.0)]
+
+
+def _fg_cases(pair, specs, extra=None):
+    import emucheck
+    emucheck.INTRINSICS[VIR] = VIR_COPY
+    out = []
+    for kinds, n, speed in specs:
+        rg, a, ov, code = _fg(kinds, n, speed)
+        pair.follow_code(code)
+        out.append((rg, a, ov))
+    rg, a, ov, code = _fg('ff', 2, 6.0, dt=0.0)
+    out.append((rg, a, ov))
+    return out
+
+
+def _f32at(r, addr):
+    b = written(r, addr)
+    return struct.unpack('<f', b)[0] if b else None
+
+
+def _fg_trigger(pair, f):
+    import emucheck
+    out = []
+    try:
+        for kinds, speed, last, desc in (('fsf', 6.0, 2, 'running, stopped, running'),
+                                         ('sff', 9.0, 2, 'stopped, running, running')):
+            rg, a, ov, code = _fg(kinds, 3, speed)
+            pair.follow_code(code)
+            ro = pair.run_orig(f, rg, a, ov)
+            rn = pair.run_new(f, rg, a, ov, (), True)
+            t = min(1.0, (speed - 2.0) / 6.0)
+            want = (10 * (last + 1) - 1.0) * t + 1.0       # saved[last].velocity lerped from MinParameters' 1
+            wind = (10 * (last + 1) + 6 - 0.1) * t + 0.1      # wind[0] from MinParameters' wind (slot != 1)
+            got, gw = _f32at(rn, FG_GEN[2] + 0x4c), _f32at(rn, FG_GEN[2] + 0x64)
+            old = _f32at(ro, FG_GEN[2] + 0x4c)
+            out.append(('%s: the third generator takes its own saved slot 2 (velocity %.3f, wind %.3f; 1.4b: %s)' % (
+                desc, want, wind, ('%.3f, slot 1' % old) if old is not None else ro['outcome']),
+                returned(rn) and got is not None and abs(got - want) < 1e-3 and gw is not None and abs(gw - wind) < 1e-3))
+    finally:
+        emucheck.INTRINSICS.pop(VIR, None)
+    return out
+
+
+def _fg_on(pair, f):
+    import emucheck
+    out = []
+    try:
+        for speed, want, old in ((6.0, 0.5, 4 / 6), (9.0, 0.875, 1.0), (10.0, 1.0, 1.0), (2.5, 0.0625, 0.5 / 6)):
+            rg, a, ov, code = _fg('ff', 2, speed)
+            pair.follow_code(code)
+            rn = pair.run_new(f, rg, a, ov, ['FixSpraySpeedRamp'], True)
+            ro = pair.run_orig(f, rg, a, ov)
+            t, to = _f32at(rn, obj(0) + 0x88), _f32at(ro, obj(0) + 0x88)
+            out.append(('Min 2, Max 10, speed %g: factor %.4f = (speed - Min) / (Max - Min) (1.4b: %.4f)' % (
+                speed, want, to if to is not None else float('nan')),
+                returned(rn) and t is not None and abs(t - want) < 1e-5 and to is not None and abs(to - old) < 1e-5))
+    finally:
+        emucheck.INTRINSICS.pop(VIR, None)
+    return out
+
+
+CASES += [
+    {'name': 'FastGenSpeedControl::Action', 'image': 'envsim', 'ova': 0x10004670, 'sym': '?Action@FastGenSpeedControl@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['GC-05'], 'entry': 'GC-05', 'follow': FG_FOLLOW,
+     'off': lambda pair: _fg_cases(pair, FG_NORMAL + FG_STOPPED), 'normal': lambda pair: _fg_cases(pair, FG_NORMAL),
+     'trigger': _fg_trigger,
+     'fix_spec': 'trigger: a stopped fast generator keeps its saved slot: the generators after it take their own '
+                 'saved parameters (1.4b: the next slot, and slot 1\'s LocalWind2)'},
+    {'name': 'FastGenSpeedControl::Action (FixSpraySpeedRamp)', 'image': 'envsim', 'ova': 0x10004670,
+     'sym': '?Action@FastGenSpeedControl@@UAEXM@Z', 'ret': 'void', 'switches': ['FixSpraySpeedRamp'], 'entry': 'GC-04', 'follow': FG_FOLLOW,
+     'off': lambda pair: _fg_cases(pair, FG_NORMAL), 'on': _fg_on,
+     'fix_spec': 'on: the spray / wake ramp is (speed - Min) / (Max - Min), full at the authored Max (1.4b: '
+                 '/ (Max - 2 Min), full at Max - Min)'},
+]
