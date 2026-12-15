@@ -586,3 +586,72 @@ CASES += [
      'entry': 'GC-09', 'off': a_normal(SKY_OK), 'trigger': lambda pair, f: a_trigger(_sky_trigger())(pair, f),
      'fix_spec': 'trigger: a sun below every entry keeps hi at 12; equal angles give t = 0'},
 ]
+
+
+# =========================================================================== Multiplayer.act
+GET_USER_PATH = 'imp:Kernel.dll!?GetUserPath@@YAPADXZ'
+
+
+def _bpath(name):
+    return regs(), args(obj(0), 0, 2), {obj(0): name + b'\0', obj(3): b'C:/Users/x/SH3\0'}
+
+
+def _bpath_cases():
+    return [_bpath(n) + ({GET_USER_PATH: obj(3)},) for n in (b'Data/Cfg/PlayerSettings.cfg', b'a.b.c', b'.x')]
+
+
+def _bpath_trigger(pair, f):
+    return with_rets({GET_USER_PATH: obj(3)}, lambda: a_trigger([
+        ('a received name without a dot: NULL (1.4b scans before the name)', *_bpath(b'PlayerSettings'),
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0)])(pair, f))
+
+
+def _ping(n=3, ids=(10, 11, 12)):
+    """CClient (the function is a virtual of the library callback interface at +0x28: ecx = this + 0x28): m_Players[8] +0xCC (SPlayerId 0x20 bytes: m_nId +0, m_nPing +0x14), m_nPlayers +0x1CC, m_bChanged +0x398."""
+    this = obj(0)
+    ov = {this + 0xcc + 0x20 * i: struct.pack('<H', ids[i]) for i in range(n)}
+    ov[this + 0x1cc] = P(n)
+    ov[this + 0x398] = P(0)
+    return this, ov
+
+
+def _ping_cases():
+    this, ov = _ping()
+    return [(regs(ecx=this + 0x28), args(i, 120, 3), ov) for i in (10, 12, 11)]
+
+
+def _ping_trigger():
+    this, ov = _ping()
+    return [('a ping for an unknown player id: nothing written (1.4b writes m_Players[-1].m_nPing)', regs(ecx=this + 0x28),
+             args(99, 120, 3), ov, lambda rn, ro: returned(rn) and
+             not any(this + 0xc0 <= a < this + 0xc4 or this + 0x398 <= a < this + 0x39c for a in rn['writes']))]
+
+
+def _gsadd(count):
+    """CGSPlayerTable::Add(p): m_nNextId +0x04, m_nCount +0x08, m_Players[8] +0x0C."""
+    this = obj(0)
+    return regs(ecx=this), args(obj(1)), {this + 4: P(40) + P(count) + bytes(4 * 9)}
+
+
+def _gsadd_trigger():
+    return [('a ninth player (8 in the table): refused (0), m_Players[8] not written', *_gsadd(8),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and
+             not any(obj(0) + 0x2c <= a < obj(0) + 0x30 for a in rn['writes']))]
+
+
+CASES += [
+    {'name': 'BuildPath', 'image': 'multiplayer', 'ova': 0x10002e20, 'sym': '?BuildPath@@YAPADPADPAUSPlayerId@@E@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['MP-109'], 'entry': 'MP-109', 'off': _bpath_cases,
+     'trigger': _bpath_trigger, 'partial': 'BuildPath (OnReceive\'s "" for a NULL path not run)',
+     'fix_spec': 'trigger: a name without a dot gives NULL'},
+    {'name': 'CClient::OnReceive_PlayerPing', 'image': 'multiplayer', 'ova': 0x10001bd0,
+     'sym': '?OnReceive_PlayerPing@CClient@@UAEXGII@Z', 'ret': 'void', 'switches': [], 'fixes': ['MP-105'],
+     'entry': 'MP-105', 'off': _ping_cases, 'trigger': lambda pair, f: a_trigger(_ping_trigger())(pair, f),
+     'fix_spec': 'trigger: an unknown id returns without a write'},
+    {'name': 'CGSPlayerTable::Add', 'image': 'multiplayer', 'ova': 0x100451a0,
+     'sym': '?Add@CGSPlayerTable@@QAEHPAVServerPlayer@@@Z', 'ret': 'int', 'switches': [], 'fixes': ['MP-202'],
+     'entry': 'MP-202', 'off': a_normal([_gsadd(0), _gsadd(3), _gsadd(7)]),
+     'trigger': lambda pair, f: a_trigger(_gsadd_trigger())(pair, f),
+     'partial': 'Add only (TGSList::Get\'s i < m_nCount not run: an inline template)',
+     'fix_spec': 'trigger: Add refuses a ninth player'},
+]
