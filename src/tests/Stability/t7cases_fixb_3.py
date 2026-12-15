@@ -1756,3 +1756,49 @@ acase('CMisUnitsConfig::GetUnitTexture (MIS-13)', 'sh3exe', 0x004b9260,
              'the table)', lambda: _gut(-1),
              lambda r, o: returned(r) and r['regs']['eax'] == 0 and wint(r, obj(3)) == 0)]),
       'Enabled=1: a negative flotilla emblem index gives no emblem', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTransfer::FillFlotillas (A2-EXE-07, SH3B-21)
+AMD = 'imp:SimData.dll!?AddMinutesToDateAndTime@@YAXJJJPAJ0@Z'
+AMD_CODE = (b'\x8b\x44\x24\x10\xc7\x00' + P(19410601) + b'\x8b\x44\x24\x14\xc7\x00' + P(1200) + b'\xc3')
+TR_GI = obj(0x200)
+
+
+def _ffl_silent(on):
+    import emucheck
+    for k, v in ((AMD, AMD_CODE), (GETSTR, CM_GS_CODE)):
+        if on:
+            emucheck.INTRINSICS[k] = v
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _ffl(end_year, idx=0):
+    """this obj(0): m_ids[8] +0x108, m_icons / m_marks [8] +0x128 / +0x148, m_status [8] +0x72c (all -> obj(10));
+    g_pGame obj(1) -> +0xd8 obj(2) -> m_gameInfo +0x83c -> TR_GI: m_flotillaIdx +0x1d9e3c = idx, m_flotList +0x1fe9dc
+    (0x387, then -1), one flotilla (+0x236350): id 0x387 +0x236358, from September 1939 (+0x2377f4 / +0x237828) to May
+    of end_year (one base: +0x237878, +0x2378f4 / +0x23791c); the date (AddMinutesToDateAndTime) 1 June 1941"""
+    g = TR_GI
+    ov = {obj(0) + 0x100: bytes(0x700), obj(0) + 0x128: P(obj(10)) * 16, obj(0) + 0x72c: P(obj(10)) * 8,
+          obj(10): bytes(0x100), obj(1) + 0xd8: P(obj(2)), obj(2) + 0x83c: P(g), g + 0x1d9e3c: P(idx & 0xffffffff),
+          g + 0x1fe9dc: P(0x387) + P(M) * 9, g + 0x236350: P(1) + P(0) + P(0x387), g + 0x2377f4: P(1939),
+          g + 0x237828: P(9), g + 0x237878: P(1), g + 0x2378f4: P(end_year), g + 0x23791c: P(5), obj(9): b'1. Flottille\0'}
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [G_PGAME + (P(obj(1)),)]
+
+
+def _ffl_on(pair, f):
+    try:
+        ro, r = run2(pair, f, _ffl(1940))
+        return [('the only flotilla no longer active at the date (ended May 1940): the career keeps its current '
+                 'flotilla 0x387 (1.4b: %s, exit(0))' % ro['outcome'],
+                 returned(r) and wint(r, obj(0) + 0x108) == 0x387 and not calls_to(r, 'exit'))]
+    finally:
+        _ffl_silent(False)
+
+
+acase('CPageTransfer::FillFlotillas (A2-EXE-07, SH3B-21)', 'sh3exe', 0x00466080, '?FillFlotillas@CPageTransfer@@QAEXXZ',
+      'void', ('A2-EXE-07', 'SH3B-21'), lambda pair: (name_func(pair, 0x004d6700, AMD), name_func(pair, 0x004ca800, GETSTR),
+                                                      _ffl_silent(True), [_ffl(1945), _ffl(1945, -1)])[3], _ffl_on,
+      'Enabled=1: no active flotilla at the date keeps the current one instead of quitting', module=MOD)
