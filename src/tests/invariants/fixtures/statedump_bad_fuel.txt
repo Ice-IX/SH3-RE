@@ -1,0 +1,297 @@
+# SH3 state dump (communitypatches.ini [Debug] StateDump; docs/modernization/WP8_STATEDUMP.md)
+# fixture of src/tests/invariants/run_fields.py: every key with a sane value (not a game run)
+# teeth: boat.sub.fuel above boat.sub.fuelCapacity
+meta.format s "statedump 1"
+meta.compiler s "VC7.1 (MSVCR71)"
+meta.msc_ver i 1
+meta.modes s "cp mod stab"
+meta.written s "2026-12-15 03:00:00"
+meta.run i 2
+meta.start s "load"
+meta.seconds i 60
+meta.seed u 0x53483344
+run.time d 60 0x404e000000000000
+run.steps i 2
+run.frames i 1
+env.time.year i 1941
+env.time.month i 6
+env.time.day i 15
+env.time.hour i 11
+env.time.minute i 29
+env.time.second i 29
+env.time.ms i 499
+env.sim.seconds f 1 0x3f800000
+env.sim.hours f 1 0x3f800000
+env.sim.m820 f 0.5 0x3f000000
+env.sim.m848 f 1.5 0x3fc00000
+env.tc f 1 0x3f800000
+env.fog.above.start f 0 0x00000000
+env.fog.above.end f 0.5 0x3f000000
+env.fog.above.color u 0x00000001
+env.fog.under.start f 0 0x00000000
+env.fog.under.end f 0.5 0x3f000000
+env.fog.under.color u 0x00000001
+env.fog.distance f 1 0x3f800000
+env.sea.windSpeed f 1 0x3f800000
+env.sea.windDir[0] f 0 0x00000000
+env.mission.fog i 1
+env.mission.fogRand i 1
+env.mission.clouds i 1
+env.mission.cloudsRand i 1
+env.mission.precip i 1
+env.mission.precipRand i 1
+env.mission.windHeading i 1
+env.mission.windSpeed f 1 0x3f800000
+env.mission.windRand i 1
+env.mission.weatherInterval i 49
+env.mission.seaType i 1
+mission.date i 19410615
+mission.time i 1230
+mission.logicTimer f 45.5 0x42360000
+mission.radioSteps i 10
+mission.airSteps i 1
+mission.campaignDay i 121
+mission.campaignMonth i 121
+mission.campaignYear i 121
+mission.server b 0
+env.envsim b 0
+env.envsim.time f 43200 0x4728c000
+env.envsim.date.year i 1941
+env.envsim.date.month i 6
+env.envsim.date.day i 16
+env.envsim.date.hour i 12
+env.envsim.date.minute i 30
+env.envsim.date.second i 30
+env.envsim.date.zone i 0
+env.envsim.sunAltitude f 0 0x00000000
+env.envsim.sunAzimuth f 3.14159584 0x40490fe8
+env.envsim.moonAltitude f 0 0x00000000
+env.envsim.dayFraction f 0.5 0x3f000000
+env.envsim.sunLight f 0.5 0x3f000000
+env.envsim.weatherTimer f 174528 0x482a7000
+env.envsim.fog i 1
+env.envsim.clouds i 1
+env.envsim.precipitation i 1
+env.envsim.windHeading f 180 0x43340000
+env.envsim.windSpeed f 7.5 0x40f00000
+env.envsim.windHeadingTarget f 180 0x43340000
+env.envsim.windSpeedTarget f 7.5 0x40f00000
+env.envsim.minWind f 0.449999988 0x3ee66666
+env.envsim.maxWind f 15 0x41700000
+env.envsim.season f 0.5 0x3f000000
+env.envsim.lon d 1 0x3ff0000000000000
+env.envsim.lat d 1 0x3ff0000000000000
+env.envsim.genTimer f 5 0x40a00000
+env.envsim.genActive b 0
+env.envsim.master b 0
+env.random.next u 0x00000001
+boat.object b 0
+boat.pos.x f 1 0x3f800000
+boat.pos.y f 1 0x3f800000
+boat.pos.z f 1 0x3f800000
+boat.dials b 0
+boat.dial[0] f 1 0x3f800000
+boat.dial[1] f 1 0x3f800000
+boat.dial[2] f 1 0x3f800000
+boat.dial[3] f 1 0x3f800000
+boat.dial[4] f 1 0x3f800000
+boat.dial[5] f 1 0x3f800000
+boat.dial[6] f 1 0x3f800000
+boat.dial[7] f 1 0x3f800000
+boat.dial[8] f 12 0x41400000
+boat.dial[9] f 30 0x41f00000
+boat.dial[10] f 1 0x3f800000
+boat.dial[11] f 0 0x00000000
+boat.dial[12] f 0 0x00000000
+boat.dial[13] f 29.9999504 0x41efffe6
+boat.dial[14] f 1 0x3f800000
+boat.dial[15] f 0 0x00000000
+boat.dial[16] f 1 0x3f800000
+boat.dial[17] f 1 0x3f800000
+boat.dial[18] f 1 0x3f800000
+boat.dial[19] f 0 0x00000000
+boat.dial[20] f 1 0x3f800000
+boat.dial[21] f 1 0x3f800000
+boat.dial[22] f 1 0x3f800000
+boat.dial[23] f 1 0x3f800000
+boat.dial[24] f 1 0x3f800000
+boat.dial[25] f 5 0x40a00000
+boat.dial[26] f 1 0x3f800000
+boat.dial[27] f 1 0x3f800000
+boat.dial[28] f 1 0x3f800000
+boat.dial[29] f 1 0x3f800000
+boat.dial[30] f 0 0x00000000
+boat.dial[31] f 1 0x3f800000
+boat.dial[32] f 1 0x3f800000
+boat.dial[33] f 1 0x3f800000
+boat.dial[34] f 0.5 0x3f000000
+boat.dial[35] f 1 0x3f800000
+boat.dial[36] f 0.5 0x3f000000
+boat.dial[37] f 0.5 0x3f000000
+boat.dial[38] f 0.5 0x3f000000
+boat.dial[39] f 0.5 0x3f000000
+boat.dial[40] f 29.9999504 0x41efffe6
+boat.dial[41] f 1 0x3f800000
+boat.dial[42] f 1 0x3f800000
+boat.dial[43] f 1 0x3f800000
+boat.dial[44] f 1 0x3f800000
+boat.dial[45] f 1 0x3f800000
+boat.dial[46] f 49.9995003 0x4247ff7d
+boat.dial[47] f 180 0x43340000
+boat.dial[48] f 0 0x00000000
+boat.dial[49] f 0 0x00000000
+boat.dial[50] f 0 0x00000000
+boat.dial[51] f 0 0x00000000
+boat.dial[52] f 0 0x00000000
+boat.dial[53] f 0 0x00000000
+boat.dial[54] f 1 0x3f800000
+boat.dial[55] f 0 0x00000000
+boat.dial[56] f 0 0x00000000
+boat.dial[57] f 1 0x3f800000
+boat.dial[58] f 4 0x40800000
+boat.dial[59] f 4 0x40800000
+boat.dial[60] f 4 0x40800000
+boat.dial[61] f 4 0x40800000
+boat.dial[62] f 0 0x00000000
+boat.dial[63] f 1 0x3f800000
+boat.dialExtra[0] f 0 0x00000000
+boat.dialExtra[1] f 0 0x00000000
+boat.dialExtra[2] f 0 0x00000000
+boat.dialExtra[3] f 0 0x00000000
+boat.dialExtra[4] f 0 0x00000000
+boat.dialExtra[5] f 0 0x00000000
+boat.dialExtra[6] f 0 0x00000000
+boat.dialExtra[7] f 0 0x00000000
+boat.dialExtra[8] f 0 0x00000000
+boat.dialExtra[9] f 0 0x00000000
+boat.dialExtra[10] f 0 0x00000000
+boat.dialExtra[11] f 1.40129846e-45 0x00000001
+boat.sub b 0
+boat.sub.pitch f 0 0x00000000
+boat.sub.speed f 1 0x3f800000
+boat.sub.fuelCapacity d 1000 0x408f400000000000
+boat.sub.fuel d 1200 0x4092c00000000000
+boat.sub.state390 i 0
+boat.sub.state394 i 0
+boat.sub.batteryCapacity d 500 0x407f400000000000
+boat.sub.battery d 250 0x406f400000000000
+boat.sub.battery1Damage f 0.5 0x3f000000
+boat.sub.battery2Damage f 0.5 0x3f000000
+boat.sub.m480 f 1 0x3f800000
+unit.L1.present b 0
+unit.L0.name s "x"
+unit.G0.0.name s "x"
+unit.L0.class s "x"
+unit.G0.0.class s "x"
+unit.L0.country s "x"
+unit.G0.0.country s "x"
+unit.L0.type i 0
+unit.G0.0.type i 0
+unit.L0.side i 0
+unit.G0.0.side i 0
+unit.L0.commander i 0
+unit.G0.0.commander i 0
+unit.L0.player b 0
+unit.G0.0.player b 0
+unit.L0.flags u 0x00000000
+unit.G0.0.flags u 0x00000000
+unit.L0.spawned b 0
+unit.G0.0.spawned b 0
+unit.L0.in3d b 0
+unit.G0.0.in3d b 0
+unit.L0.grouped b 0
+unit.G0.0.grouped b 0
+unit.L0.waypoints i 1
+unit.G0.0.waypoints i 1
+unit.L0.waypoint i 1
+unit.G0.0.waypoint i 1
+unit.L0.rec.x d 0 0x0000000000000000
+unit.G0.0.rec.x d 0 0x0000000000000000
+unit.L0.rec.z d 0 0x0000000000000000
+unit.G0.0.rec.z d 0 0x0000000000000000
+unit.L0.rec.y f 1 0x3f800000
+unit.G0.0.rec.y f 1 0x3f800000
+unit.L0.rec.heading f 180 0x43340000
+unit.G0.0.rec.heading f 180 0x43340000
+unit.L0.rec.speed f 180 0x43340000
+unit.G0.0.rec.speed f 180 0x43340000
+unit.L0.obj b 0
+unit.G0.0.obj b 0
+unit.L0.obj.name s "x"
+unit.G0.0.obj.name s "x"
+unit.L0.obj.visible b 0
+unit.G0.0.obj.visible b 0
+unit.L0.pos.x f 1 0x3f800000
+unit.G0.0.pos.x f 1 0x3f800000
+unit.L0.pos.y f 1 0x3f800000
+unit.G0.0.pos.y f 1 0x3f800000
+unit.L0.pos.z f 1 0x3f800000
+unit.G0.0.pos.z f 1 0x3f800000
+unit.L0.local.x f 1 0x3f800000
+unit.G0.0.local.x f 1 0x3f800000
+unit.L0.local.y f 1 0x3f800000
+unit.G0.0.local.y f 1 0x3f800000
+unit.L0.local.z f 1 0x3f800000
+unit.G0.0.local.z f 1 0x3f800000
+unit.L0.m00 f 1 0x3f800000
+unit.G0.0.m00 f 1 0x3f800000
+unit.L0.m01 f 0 0x00000000
+unit.G0.0.m01 f 0 0x00000000
+unit.L0.m02 f 0 0x00000000
+unit.G0.0.m02 f 0 0x00000000
+unit.L0.m10 f 0 0x00000000
+unit.G0.0.m10 f 0 0x00000000
+unit.L0.m11 f 1 0x3f800000
+unit.G0.0.m11 f 1 0x3f800000
+unit.L0.m12 f 0 0x00000000
+unit.G0.0.m12 f 0 0x00000000
+unit.L0.m20 f 0 0x00000000
+unit.G0.0.m20 f 0 0x00000000
+unit.L0.m21 f 0 0x00000000
+unit.G0.0.m21 f 0 0x00000000
+unit.L0.m22 f 1 0x3f800000
+unit.G0.0.m22 f 1 0x3f800000
+unit.L0.heading d 0 0x0000000000000000
+unit.G0.0.heading d 0 0x0000000000000000
+unit.L0.speed.measured b 0
+unit.G0.0.speed.measured b 0
+unit.L0.speed d 1 0x3ff0000000000000
+unit.G0.0.speed d 1 0x3ff0000000000000
+unit.L0.speed.vertical d 1 0x3ff0000000000000
+unit.G0.0.speed.vertical d 1 0x3ff0000000000000
+unit.L0.hull.present b 0
+unit.L0.hull.max f 120 0x42f00000
+unit.L0.hull.value f 80 0x42a00000
+unit.L0.hull.state i 0
+career.campaignMode i 0
+crew0.name s "x"
+crew1.name s "x"
+crew0.index i 1
+crew1.index i 1
+crew0.compartment i 1
+crew1.compartment i 1
+crew0.renown f 1 0x3f800000
+crew1.renown f 1 0x3f800000
+crew0.patrols i 1
+crew1.patrols i 1
+crew0.type i 0
+crew1.type i 0
+crew0.grade i 4
+crew1.grade i 4
+crew0.morale f 0.5 0x3f000000
+crew1.morale f 0.5 0x3f000000
+crew0.fatigue f 0.5 0x3f000000
+crew1.fatigue f 0.5 0x3f000000
+crew0.health i 0
+crew1.health i 2
+crew0.wasWounded b 0
+crew1.wasWounded b 0
+crew0.experience f 1 0x3f800000
+crew1.experience f 1 0x3f800000
+crew0.rank i 1
+crew1.rank i 1
+crew0.qualifications i 1
+crew1.qualifications i 1
+crew0.hitPoints f 14.5 0x41680000
+crew1.hitPoints f -1 0xbf800000
+end
