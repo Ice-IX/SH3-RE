@@ -1033,6 +1033,48 @@ def mine_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- sh3.exe: CMsgList (gameinfo.cpp)
+def _msglist(nodes, count, dup=False):
+    """CMsgList::Insert(rec, date, time): m_count +4, m_head +8; records: vtable +0, next +4, id +0xC, priority
+    +0x10, date / time +0xBD0 / +0xBD4.  sAutoList::Link is a stub, so the list holds `nodes` records as if rec
+    were linked already (rec, priority 0, is linked at the head)."""
+    this, rec = obj(0), obj(1)
+    ov = {this + 4: P(count) + P(obj(2) if nodes else 0), rec: P(obj(0x3f)), rec + 0xc: P(999 if not dup else 102),
+          rec + 0x10: fbytes(0.0)}
+    ov.update(fake_vtable(obj(0x3f)))
+    for i in range(nodes):
+        n = obj(2 + i)
+        ov[n] = P(obj(0x3f)) + P(obj(3 + i) if i + 1 < nodes else 0) + P(0) + P(100 + i) + fbytes(1.0 + i)
+    return this, [rec, 19400105, 1200] + [0] * 9, ov
+
+
+MSG_SETS = [(21, 20), (5, 4), (21, 20, True), (20, 19)]
+MSG_POPS = {obj(0x3f) + 0x800: 4}       # the records' scalar deleting destructor (slot 0): thiscall, ret 4
+
+
+def msg_off(pair):
+    pair.opts['pops'].update(MSG_POPS)
+    out = []
+    for s in MSG_SETS:
+        this, args, ov = _msglist(*s)
+        out.append((regs(ecx=this), args, ov))
+    return out
+
+
+def msg_on(pair, f):
+    pair.opts['pops'].update(MSG_POPS)
+    out = []
+    for s in MSG_SETS:
+        this, args, ov = _msglist(*s)
+        r = pair.run_new(f, regs(ecx=this), args, ov, ['FixMessageQueueOverflow'], True)
+        dup = len(s) > 2 and s[2]
+        want = s[1] if dup else min(s[1] + 1, 20)
+        got = wint(r, this + 4)
+        out.append(('%d queued, %s: the count is %d' % (s[1], 'a repeated id' if dup else 'a new message', want),
+                    r['outcome'] == 'return' and (got if got is not None else s[1]) == want))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -1140,6 +1182,10 @@ CASES = [
      'sym': '?Place@CMineItem@@QAEXPAUsObject@@0HH@Z', 'ret': 'void', 'switches': ['FixMineDepthBand'],
      'entry': 'A3-G2-05', 'off': mine_off, 'on': mine_on,
      'spec': 'the mines lie between HeightIntervalMin and Max'},
+    {'name': 'CMsgList::Insert', 'image': 'sh3exe', 'ova': 0x004e45e0, 'sym': '?Insert@CMsgList@@QAEXPAUCMsgRecord@@JJ@Z',
+     'ret': 'void', 'switches': ['FixMessageQueueOverflow'], 'entry': 'SIM-207', 'off': msg_off, 'on': msg_on,
+     'follow': [(None, '?RemoveAt@CMsgList@@QAEXH@Z')],
+     'spec': 'a 21st message removes the last one; the count stays the node count (20)'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,
