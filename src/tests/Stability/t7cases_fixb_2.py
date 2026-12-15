@@ -2506,3 +2506,65 @@ def _lmm_trigger(pair, f):
 acase2('LoadMapMaterials', 'sh3exe', 0x004a8400, LMM_SYM, 'bool', 'UI-43', _lmm_normal, _lmm_trigger,
        'trigger: the material file name is read with a bound', pops={obj(2) + 0x800 + 16 * 8: 12},
        partial='sscanf does not run in the emulator: the bound is checked as the format given to it')
+
+
+# --------------------------------------------------------------------------- sh3.exe: KeyCmd::LoadConfig (UI-04)
+KCL_SYM = '?LoadConfig@KeyCmd@@UAEXPAVCIniFile@@@Z'
+KCL_ALLOC = ('imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z', 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z')
+# sscanf("0x%X", &key) as code: key = 0x41, answers 1
+KCL_SSCANF = b'\x8b\x44\x24\x0c\xc7\x00\x41\x00\x00\x00\xb8\x01\x00\x00\x00\xc3'
+
+
+def _kcl(n_int, cmd=5):
+    """KeyCmd obj(0) (m_keys +0x44 none, m_nbKeys +0x48); the ini obj(1) (vtable obj(2): GetPrivateProfileIntA slot
+    10 answers n_int for MaxKeyCommandsNb and CommandsNb alike, GetPrivateProfileStringPtr slot 8 "0x41,,K" for
+    every name and key: each command has 10 keys); GetCommandID cmd; new[] answers obj(5) (0x400 bytes);
+    WriteMessage a null pointer (obj(22))."""
+    ov = {obj(0) + 0x44: bytes(8), obj(1): P(obj(2)), obj(3): b'0x41,,K\0', obj(5): bytes(0x400), obj(22): P(0),
+          obj(33): P(0)}
+    ov.update(fake_vtable(obj(2), 12))
+    return (regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov,
+            {slot(obj(2), 10): n_int & M, slot(obj(2), 8): obj(3), '?GetCommandID@SH3Commands@@SAHPBD@Z': cmd},
+            [(0x0051d470, '__imp_?WriteMessage@@3P6AXPAD@ZA', P(obj(22)))])
+
+
+def _kcl_intr(on):
+    import emucheck
+    for k, code in [(SSCANF_IMP, KCL_SSCANF)] + [(a, b'\x8b\x44\x24\x04\xa3' + P(obj(33)) + b'\xb8' + P(obj(5)) + b'\xc3')
+                                                for a in KCL_ALLOC]:     # (new[]: its size kept at obj(33))
+        if on:
+            emucheck.INTRINSICS[k] = code
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+
+
+def _kcl_normal(pair):
+    name_callees(pair, 0x00516210, KCL_SYM)
+    name_strings(pair, 0x00516210, KCL_SYM)
+    _kcl_intr(True)
+    return [_kcl(1), _kcl(40, 0), _kcl(0), _kcl(5, 0)]     # (keys stored: the trigger, CommandsNb = the maximum)
+
+
+def _kcl_trigger(pair, f):
+    out = []
+    try:
+        for n, what in ((2, 'MaxKeyCommandsNb = CommandsNb = 2, 10 keys a command'), (12, 'both 12, 10 keys a command'),
+                        (-1, 'MaxKeyCommandsNb = CommandsNb = -1')):
+            ro, r = run2(pair, f, _kcl(n))
+            nb = written(r, obj(0) + 0x48, 4)
+            nb = struct.unpack('<I', nb)[0] if nb else 0
+            sn = calls_to(r, 'SetName')
+            out.append(('%s: at most max(that, 0) keys stored (%d), the table bounded (1.4b: %d keys)'
+                        % (what, nb, len(calls_to(ro, 'SetName'))),
+                        returned(r) and nb == max(n, 0) and len(sn) == max(n, 0)))
+        sz = [x and struct.unpack('<I', x)[0] for x in (written(r, obj(33), 4), written(ro, obj(33), 4))]
+        out.append(('MaxKeyCommandsNb = -1: new[] of 0 keys (4 bytes; 1.4b: %r)' % (sz[1],),
+                    sz[0] == 4 and sz[1] != 4))
+    finally:
+        _kcl_intr(False)
+    return out
+
+
+acase2('KeyCmd::LoadConfig', 'sh3exe', 0x00516210, KCL_SYM, 'void', 'UI-04', _kcl_normal, _kcl_trigger,
+       'trigger: the key table holds MaxKeyCommandsNb keys at most',
+       pops={obj(2) + 0x800 + 16 * 8: 12, obj(2) + 0x800 + 16 * 10: 12})
