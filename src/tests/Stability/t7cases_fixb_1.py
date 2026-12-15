@@ -2980,3 +2980,42 @@ acase('CPageBarracks::ResetCrewState (SH3A-50)', 'sh3exe', 0x00435300, '?ResetCr
            lambda: __import__('emucheck').INTRINSICS.pop(MOVETOCAT, None)),
       'trigger: a man of the deck team is moved to a post with room before he is deleted', module=MOD,
       own_reads=RCS_OWN)
+
+
+# --------------------------------------------------------------------------- V-01: no flotilla left at the career date
+def _ucad(year, month, day, fid=0x387):
+    """UpdateCareerAfterDays at year-month-day: one flotilla (id 0x387, 1 Sep 1939 .. May 1945, one base) in the game
+    info obj(0x30) (m_nbFlotilla +0x236350, the record +0x236358, stride 0x7800); m_flotList (+0x1fe9dc) [0x387],
+    m_flotillaIdx (+0x1d9e3c) 0."""
+    gi = obj(0x30)
+    fl = bytearray(0x1600)     # gi + 0x236350 ..
+    fl[0:4] = P(1)
+    fl[8:12] = P(fid)
+    for off, v in ((0x2377f4, 1939), (0x237828, 9), (0x237878, 1), (0x2378f4, 1945), (0x23791c, 5), (0x23787c, 750)):
+        fl[off - 0x236350:off - 0x236350 + 4] = P(v)
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9e3c: P(0),
+          gi + 0x1fe9dc: P(fid) + P(M) * 7, gi + 0x236350: bytes(fl), gi + 0x1d9e40: bytes(0x10)}
+    return regs(), [0] * 12, ov, {}, \
+        [G_PGAME + (P(obj(0x20)),), (0x005f5fb4, '?g_startYear@@3HA', P(year)),
+         (0x005f5fb8, '?g_startMonth@@3HA', P(month)), (0x005f5fbc, '?g_startDay@@3HA', P(day))]
+
+
+acase('UpdateCareerAfterDays', 'sh3exe', 0x00442760, '?UpdateCareerAfterDays@@YAXXZ', 'void', 'V-01',
+      lambda: [_ucad(1942, 1, 1), _ucad(1939, 9, 1), _ucad(1945, 5, 30)],     # (no flotilla: exit (noreturn) in 1.4b)
+      trig([('15 July 1945, after the only flotilla ended: the boat stays with it (m_flotList[0] 0x387), no exit '
+             '(1.4b: exit(0))', _ucad(1945, 7, 15), lambda r, o: returned(r) and not calls_to(r, 'exit') and
+             calls_to(o, 'exit') and wint(r, obj(0x30) + 0x1fe9dc) == 0x387)]),
+      'trigger: a career date past every flotilla keeps the flotilla instead of quitting the game', module=MOD,
+      follow=[(None, '?StabLastFlotilla@@YAHH@Z')])
+
+
+acase('UpdateCareerDate', 'sh3exe', 0x00442a80, '?UpdateCareerDate@@YAXXZ', 'void', 'V-01',
+      lambda pair: (name_func(pair, 0x00442760, '?UpdateCareerAfterDays@@YAXXZ'),
+                    [_ucad(1942, 1, 1, 0x386), _ucad(1945, 5, 31, 0x386)])[-1],
+      trig([('15 July 1945: the selected flotilla (record 0, base 750 = the start location) has ended and no other '
+             'is available: the list is kept, UpdateCareerAfterDays not called (1.4b cleared m_flotList and called '
+             'it: exit(0))', _ucad(1945, 7, 15, 0x386), lambda r, o: returned(r) and
+             not calls_to(r, 'UpdateCareerAfterDays') and calls_to(o, 'UpdateCareerAfterDays') and
+             no_obj_writes(r, obj(0x30) + 0x1fe9dc, obj(0x30) + 0x1fe9fc) and
+             written(o, obj(0x30) + 0x1fe9dc, 4) == P(M))]),
+      'trigger: a career date past every flotilla keeps the flotilla list', module=MOD)
