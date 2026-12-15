@@ -1278,3 +1278,53 @@ CASES += [
      'fix_spec': 'trigger: a selected / hovered unit symbol without the highlight material (5) or its texture skips '
                  'the highlight (1.4b: a NULL read)'},
 ]
+
+
+# =========================================================================== CameraBehavior.act: CCameraParams::Action (GD-13, ClampCameraZoom)
+def _camlist(pair):
+    """image data: both images' IAT slot of sCamera::camlist (Kernel's variable) pointing to obj(1), which holds
+    the camera obj(2) (the emulator's import area takes no overlays)"""
+    slot = lambda side: next(a for a, n in side.pe.iat.items() if '?camlist@sCamera@@' in n)     # noqa: E731
+    return [(slot(pair.orig), slot(pair.new), P(obj(1)))]
+
+
+def _cp(pair, zoom, fov, dt=0.1):
+    """CCameraParams::Action(dt): m_fZoom +0x80; sCamera::camlist -> obj(2) (scaleX +0xE4 = tan(fov / 2))"""
+    return (regs(ecx=obj(0)), args(f32_(dt)), {obj(0) + 0x80: fbytes(zoom), obj(1): P(obj(2)), obj(2) + 0xe4: fbytes(fov)},
+            {}, _camlist(pair))
+
+
+def _setparams_fov(r):
+    c = [c for c in r['calls'] if any('SetParameters@sCamera' in n for n in c['callee'])]
+    return struct.unpack('<f', struct.pack('<I', c[0]['args'][6] & 0xffffffff))[0] if c and len(c[0]['args']) > 6 else None
+
+
+CP_OK = [(0.15, 1.0), (-0.15, 1.0), (0.05, 0.5), (-0.3, 2.0), (0.0, 1.0)]
+CP_EDGE = [(0.15, 0.1, 0.05, 'zoom in at tan 0.1: stops at 0.05'), (0.3, 0.02, 0.02, 'zoom in below 0.05 already: kept'),
+           (-0.15, 2.95, 3.0, 'zoom out at tan 2.95: stops at 3'), (-0.15, 4.0, 4.0, 'zoom out above 3 already: kept')]
+
+
+def _cp_on(pair, f):
+    out = []
+    for z, fov, want, desc in CP_EDGE:
+        rg, a, ov, _, data = _cp(pair, z, fov)
+        pair.data = data
+        try:
+            rn = pair.run_new(f, rg, a, ov, ['ClampCameraZoom'], True)
+            ro = pair.run_orig(f, rg, a, ov)
+        finally:
+            pair.data = ()
+        got, old = _setparams_fov(rn), _setparams_fov(ro)
+        out.append(('%s (1.4b: %s)' % (desc, '%.4f' % old if old is not None else ro['outcome']),
+                    returned(rn) and got is not None and abs(got - want) < 1e-5))
+    return out
+
+
+CASES += [
+    {'name': 'CCameraParams::Action', 'image': 'camerabehavior', 'ova': 0x10003050, 'sym': '?Action@CCameraParams@@UAEXM@Z',
+     'ret': 'void', 'switches': ['ClampCameraZoom'], 'entry': 'GD-13',
+     'off': lambda pair: [_cp(pair, z, fov) for z, fov in CP_OK] + [_cp(pair, z, fov) for z, fov, _, _ in CP_EDGE],
+     'on': _cp_on,
+     'fix_spec': 'on: a zoom step keeps tan(fov / 2) within 0.05..3 in its direction; a camera already outside is not '
+                 'snapped (1.4b: the step applied unclamped)'},
+]
