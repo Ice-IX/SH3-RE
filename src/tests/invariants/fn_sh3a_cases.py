@@ -383,7 +383,15 @@ CASES = [
     {'id': 'sh3!CGunSight::Init', 'sym': '?Init@CGunSight@@QAEXI@Z'},
     {'id': 'sh3!CLoadingPage::AddSegment', 'sym': '?AddSegment@CLoadingPage@@QAEXMMMM@Z'},
     {'id': 'sh3!CLoadingPage::Draw', 'sym': '?Draw@CLoadingPage@@UAEXPAX@Z'},
-    {'id': 'sh3!CLoadingPage::LoadPath', 'sym': '?LoadPath@CLoadingPage@@QAEXPAD@Z'},
+    {'id': 'sh3!CLoadingPage::LoadPath', 'sym': '?LoadPath@CLoadingPage@@QAEXPAD@Z',
+     # strtok hands out nine tokens (obj(3) + 16 k, counted at obj(3) + 0x400), atoi reads their dword (& 0x1ff):
+     # a path of four points
+     'gen': 'gen_chain', 'this_bytes': [(0, P(obj(1)).hex())],
+     'fixed': [(obj(3) + 0x400, P(0))] + [(obj(3) + 16 * (k + 1), P(v)) for k, v in
+                                          enumerate((100, 50, 300, 80, 200, 400, 450, 450, 7))],
+     'intrinsics': {'imp:msvcr71.dll!strtok': 'a1%s' '40' 'a3%s' '83f809' '7709' 'c1e004' '05%s' 'c3' '33c0' 'c3'
+                    % (P(obj(3) + 0x400).hex(), P(obj(3) + 0x400).hex(), P(obj(3)).hex()),
+                    'imp:msvcr71.dll!atoi': '8b442404' '8b00' '25ff010000' 'c3'}},
     {'id': 'sh3!CLoadingPage::Start', 'sym': '?Start@CLoadingPage@@QAEXPAD@Z', 'max_insns': 400000},
     {'id': 'sh3!CLoadingPage::UpdateProgress', 'sym': '?UpdateProgress@CLoadingPage@@QAE_NXZ'},
     {'id': 'sh3!CLocations::Load', 'sym': '?Load@CLocations@@QAEXPAD@Z'},
