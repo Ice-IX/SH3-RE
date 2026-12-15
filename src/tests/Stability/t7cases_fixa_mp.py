@@ -1051,3 +1051,151 @@ CASES += [
      'off': lambda pair: _update_setup(pair) or [_update(False, 0)], 'trigger': _update_trigger,
      'fix_spec': 'trigger: a nested Update returns the queue size at once'},
 ]
+
+
+# =========================================================================== GameService: Log / STraceLog::Error (MP-201)
+VSPRINTF = 'imp:msvcr71.dll!vsprintf'
+
+
+def _vsprintf_setup(pair):
+    """The original links vsprintf statically (0x10041d60), ours imports it: one name for both, so its answer
+    (RET_OF) and the call compare apply alike."""
+    pair.orig.identity(0x10041d60)
+    pair.orig._ident[0x10041d60] = frozenset([VSPRINTF])
+    if not VS_OWN:      # (ours reads its IAT slot)
+        VS_OWN.extend((va, va + 4) for va, n in pair.new.pe.iat.items() if 'imp:' + n == VSPRINTF)
+
+
+VS_OWN = []
+
+
+def _log(error, vs):
+    """CGameServer::Log(s, error, fmt, ...) (static, cdecl): s obj(0) (m_Trace +0x50FC), fmt obj(1) "%s", the
+    player name obj(2) "100%n%s"; vsprintf answers vs (< 0: the formatting failed)."""
+    ov = {obj(0): bytes(0x5200), obj(1): b'Player %s joined\0', obj(2): b'100%n%s\0'}
+    return regs(), args(obj(0), int(error), obj(1), obj(2)), ov, {VSPRINTF: vs & 0xffffffff}
+
+
+def _err(vs):
+    """STraceLog::Error(fmt, ...) (cdecl, this first): m_Buf +0x1C, m_bFile +5 (0: no file); GSLog a stub."""
+    ov = {obj(0): bytes(0x400), obj(1): b'Player %s joined\0', obj(2): b'100%n%s\0'}
+    return regs(), args(obj(0), obj(1), obj(2)), ov, {VSPRINTF: vs & 0xffffffff}
+
+
+def _fmt_is_pct_s(pair, va):
+    return isinstance(va, int) and pair.new.in_image(va) and pair.new.pe.read(va, 3) == b'%s\0'
+
+
+def _log_trigger(pair, f):
+    out = []
+    for error, callee in ((True, 'Error@STraceLog'), (False, 'Print@STraceLog')):
+        rg, a, ov, rets = _log(error, 24)
+        out += with_rets(rets, lambda: a_trigger([
+            ('a formatted line (a player name with %%n / %%s in it) to %s: passed as the argument of "%%s", not as the '
+             'format (1.4b formats the player\'s text again: %%n writes, %%s reads a stray pointer)' % callee.split('@')[0],
+             rg, a, ov, lambda rn, ro: returned(rn) and len(_called(rn, callee)) == 1 and
+             _fmt_is_pct_s(pair, _called(rn, callee)[0]['args'][1]))])(pair, f))
+    return out
+
+
+def _err_trigger(pair, f):
+    rg, a, ov, rets = _err(24)
+    return with_rets(rets, lambda: a_trigger([
+        ('Error\'s formatted line (with %n / %s from a player name) to GSLog: as the argument of "%s" (1.4b passes it '
+         'as GSLog\'s format)', rg, a, ov,
+         lambda rn, ro: returned(rn) and len(_called(rn, 'GSLog')) == 1 and
+         _fmt_is_pct_s(pair, _called(rn, 'GSLog')[0]['args'][0]))])(pair, f))
+
+
+CASES += [
+    {'name': 'CGameServer::Log', 'image': 'multiplayer', 'ova': 0x10039ea0, 'sym': '?Log@CGameServer@@SAXPAV1@_NPBDZZ',
+     'ret': 'void', 'switches': [], 'fixes': ['MP-201'], 'entry': 'MP-201', 'own_reads': VS_OWN,
+     'off': lambda pair: _vsprintf_setup(pair) or [_log(True, 24), _log(False, 24), _log(True, -1)],
+     'normal': lambda: [_log(True, -1), _log(False, -1)], 'trigger': _log_trigger,
+     'partial': 'normal inputs: a failed vsprintf only (every formatted line reaches Error / Print with the new '
+                '"%s" argument, by design; the text logged is the same for lines without \'%\', which needs the CRT\'s '
+                'real formatting: the emulator stubs vsprintf)',
+     'fix_spec': 'trigger: the formatted line goes to Error / Print as "%s"\'s argument'},
+    {'name': 'STraceLog::Error', 'image': 'multiplayer', 'ova': 0x10041510, 'sym': '?Error@STraceLog@@QAA_NPBDZZ',
+     'ret': 'bool', 'switches': [], 'fixes': ['MP-201'], 'entry': 'MP-201', 'own_reads': VS_OWN,
+     'off': lambda pair: _vsprintf_setup(pair) or [_err(24), _err(-1)], 'normal': lambda: [_err(-1)],
+     'trigger': _err_trigger,
+     'partial': 'normal input: a failed vsprintf only (as CGameServer::Log)',
+     'fix_spec': 'trigger: the formatted line goes to GSLog as "%s"\'s argument'},
+]
+
+
+# =========================================================================== GameService: CStaticMessage::ReadMsg (MP-203)
+def _readmsg(lenb, size, buf=True):
+    """CStaticMessage::ReadMsg(buf, size, raw, crypt): buf obj(1) starting with the 16-bit length lenb (GSGetShort
+    followed), size the bytes received so far; the header is 12 bytes."""
+    ov = {obj(0): bytes(0x40), obj(1): lenb + bytes(0x3000)}
+    return regs(ecx=obj(0)), args(obj(1) if buf else 0, size, 1, obj(2)), ov
+
+
+def _readmsg_trigger(pair, f):
+    return a_trigger([('a length of 0x2020 (more than 0x1000) with 16 bytes received: -3, "Size too large" (1.4b '
+                       'answers 0, wait for more data, and the connection waits for 8 KB that never become a message)',
+                       *_readmsg(b'\x20\x20', 16), lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0xfffffffd)])(pair, f)
+
+
+CASES += [
+    {'name': 'CStaticMessage::ReadMsg', 'image': 'multiplayer', 'ova': 0x1003ed50,
+     'sym': '?ReadMsg@CStaticMessage@@QAEHPADH_NPAVCSimpleCrypt@@@Z', 'ret': 'int', 'switches': [], 'fixes': ['MP-203'],
+     'entry': 'MP-203', 'follow': [(0x10041870, '?GSGetShort@@YAGPAD@Z')],
+     'off': lambda: [_readmsg(b'\x20\x20', 16, False), _readmsg(b'\x20\x20', 4), _readmsg(b'\x20\x20', 0x3000),
+                     _readmsg(b'\x00\x20', 0x10), _readmsg(b'\x00\x04', 0x10)],
+     'trigger': _readmsg_trigger,
+     'partial': 'ReadMsg\'s order; MP-203\'s other part (CGameClient::Poll_ReadTCPMessages drops the connection when '
+                'its fifo cannot take a received block) needs a failed CGSFifo::Write after a recv on the client\'s '
+                'TCP socket: a reason in reasons_mp.txt',
+     'fix_spec': 'trigger: a too large length is an error before "wait for more data"'},
+]
+
+
+# =========================================================================== GameService: CGSLinkService::KeepAlive (MP-208)
+LINK_FOLLOW = [(0x10044950, '?Send@CGSLinkService@@QAEFPAVCGSLinkMsg@@@Z'), (0x100447e0, '?Disconnect@CGSLinkService@@QAEFXZ'),
+               (0x10044490, '?ResetState@CGSLinkService@@QAEXXZ')]
+TIMER_VT, CB_OBJ, CB_VT = obj(4), obj(5), obj(6)
+
+
+def _keepalive(now, last_recv, last_send, sent):
+    """CGSLinkService::KeepAlive(): m_bStarted +0x21, m_bConnected +0x24, m_Msg +0x1074, m_pCallback +0x2284 (CB_OBJ,
+    vtable CB_VT: slot 2 OnDisconnect), m_Timer +0x2288 (vtable TIMER_VT: slot 1 Elapsed answers now),
+    m_nLastRecv +0x229C, m_nLastSend +0x22A0; Send / Disconnect / ResetState followed; the message's WriteMsg
+    answers 20, the socket's Send `sent`."""
+    this = obj(0)
+    m = bytearray(0x2300)
+    m[0x21] = 1
+    m[0x24] = 1
+    m[0x2284:0x2288] = P(CB_OBJ)
+    m[0x2288:0x228c] = P(TIMER_VT)
+    m[0x229c:0x22a0] = P(last_recv)
+    m[0x22a0:0x22a4] = P(last_send)
+    ov = {this: bytes(m), CB_OBJ: P(CB_VT)}
+    ov.update(fake_vtable(TIMER_VT))
+    ov.update(fake_vtable(CB_VT))
+    rets = {slot(TIMER_VT, 1): now, '?WriteMsg@CGSLinkMsg@@QAEHPADHPAVCSimpleCrypt@@@Z': 20,
+            '?Send@CGSSocket@@QAEHPADH@Z': sent & 0xffffffff}
+    return regs(ecx=this), args(), ov, rets
+
+
+def _keepalive_trigger(pair, f):
+    rg, a, ov, rets = _keepalive(40000, 39000, 0, -1)
+    return with_rets(rets, lambda: a_trigger([
+        ('the keep-alive Send fails (the socket sends nothing): OnDisconnect reported once, by Send (1.4b reports it '
+         'a second time after Send has dropped the link)', rg, a, ov,
+         lambda rn, ro: returned(rn) and len(_called(rn, slot(CB_VT, 2))) == 1)])(pair, f))
+
+
+CASES += [
+    {'name': 'CGSLinkService::KeepAlive', 'image': 'multiplayer', 'ova': 0x10044a70, 'sym': '?KeepAlive@CGSLinkService@@UAEFXZ',
+     'ret': 'short', 'switches': [], 'fixes': ['MP-208'], 'entry': 'MP-208', 'follow': LINK_FOLLOW,
+     'pops': {CB_VT + 0x800 + 16 * 2: 4},
+     'off': lambda: [_keepalive(40000, 39000, 0, 20), _keepalive(200000, 1000, 190000, 20),
+                     _keepalive(40000, 39000, 39000, 20), _keepalive(40000, 39000, 0, -1)],
+     'normal': lambda: [_keepalive(40000, 39000, 0, 20), _keepalive(200000, 1000, 190000, 20),
+                        _keepalive(40000, 39000, 39000, 20)],
+     'trigger': _keepalive_trigger,
+     'fix_spec': 'trigger: a failed keep-alive Send reports the disconnect once'},
+]
