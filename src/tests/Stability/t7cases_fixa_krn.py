@@ -1497,3 +1497,32 @@ CASES += [
      'partial': 'ResetDevice (Close3DEngine\'s guarded PrimVB->Release is the same one-line test)',
      'fix_spec': 'trigger: no Release of a NULL PrimVB / dl->vb; a failed CreateVertexBuffer leaves vb 0'},
 ]
+
+
+# =========================================================================== Kernel.dll: sCamera::SetRenderTarget (K-SetRenderTarget)
+def _setrt(tex=True, data=True, fmt=0, dtex=True):
+    """sCamera::SetRenderTarget(t, level, face, x, y, w, h, aspect) on camera obj(0); t obj(1) (width / height 256,
+    dataFormat +0x40, data +0x4C -> obj(2): the sTexData {tex obj(3) or 0, ...}).  pRenderTargetSurface and
+    pD3DDevice keep their image values (0)."""
+    tb = bytearray(0x58)
+    struct.pack_into('<ii', tb, 0x28, 256, 256)
+    struct.pack_into('<i', tb, 0x40, fmt)
+    struct.pack_into('<I', tb, 0x4c, obj(2) if data else 0)
+    ov = {obj(0): bytes(0x200), obj(1): bytes(tb), obj(2): P(obj(3) if dtex else 0) + bytes(16)}
+    return regs(ecx=obj(0)), args(obj(1) if tex else 0, 0, 0, *[f32_(v) for v in (0, 0, 1, 1, 1.333)]), ov
+
+
+CASES += [
+    {'name': 'sCamera::SetRenderTarget', 'image': 'kernel', 'ova': 0x100156d0,
+     'sym': '?SetRenderTarget@sCamera@@QAEXPAUsTexture@@HHMMMMM@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['K-SetRenderTarget'], 'entry': 'K-SetRenderTarget', 'off': a_normal([_setrt(), _setrt(fmt=2)]),
+     'trigger': lambda pair, f: a_trigger([
+         ('a NULL texture slot: returns, nothing read (1.4b: t->data of NULL)', *_setrt(tex=False),
+          lambda rn, ro: returned(rn) and not rn['calls'] and not returned(ro)),
+         ('a texture without device data (data 0): returns (1.4b: NULL->tex)', *_setrt(data=False),
+          lambda rn, ro: returned(rn) and not rn['calls'] and not returned(ro)),
+         ('a render target (DataFormat 6) whose creation failed (tex 0): no target switch, no device call (1.4b: '
+          'GetCubeMapSurface / GetSurfaceLevel on NULL)', *_setrt(fmt=6, dtex=False),
+          lambda rn, ro: returned(rn) and not rn['calls'])])(pair, f),
+     'fix_spec': 'trigger: a NULL texture, NULL data or a failed target is skipped'},
+]
