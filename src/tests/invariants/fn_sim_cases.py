@@ -12,6 +12,7 @@ C(name, id, symbol, original address, how the address was found, **options):
                  itself confirms the pairing (an unrelated function would not compare equal).
 options: args / ecx (emucheck value classes), cases, seed, ret, ftol, follow, pops, max_insns, overlays.
 """
+import struct
 
 
 IN = 'inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller'
@@ -361,7 +362,10 @@ CASES = [
     C('caller:CCellGrid::GetRange', 'SH3Collisions!Extreme', '?GetRange@CCellGrid@@QAEXPAUsObject@@PAH111@Z',
       0x100135c0, 'name', reach='?Extreme@@YAXPAUsObject@@PAM1@Z', note=IN),
     C('caller:SH3ColManager::Action', 'SH3Collisions!ColisionableObject::UpdateCenter', '?Action@SH3ColManager@@UAEXM@Z',
-      0x1000d5a0, 'name', reach='?UpdateCenter@ColisionableObject@@QAEXXZ', note=IN),
+      0x1000d5a0, 'name', reach='?UpdateCenter@ColisionableObject@@QAEXXZ',
+      data=[(0x100202d4, '?g_ColisionableObjects@@3PAUsAutoList@@A', struct.pack('<I', 0x31000000))],
+      fields=[('abs', 0x31000000, struct.pack('<IIII', 0, 0, 0, 0x3f400000)), ('abs', 0x3f4001bc, bytes(1))],
+      note=IN + ' (g_ColisionableObjects: one object, its centre not valid)'),
     C('caller:cmdr_AIAirplane::Navigate', 'SH3Sim!SimRandExp', '?Navigate@cmdr_AIAirplane@@UAEXM@Z', 0x10015a00, 'manual',
       reach='?SimRandExp@@YAMXZ', note=IN),
     C('caller:amun_Torpedo::Update', 'SH3Sim!SimDampStep', '?Update@amun_Torpedo@@UAEXM@Z', 0x10021fc0, 'name', reach='?SimDampStep@@YAMMM@Z', note=IN),
@@ -375,7 +379,7 @@ assert len(BY_NAME) == len(CASES)
 # ------------------------------------------------------------------ functions of ours only (no 1.4b counterpart)
 # Run on our VC7.1 build only (t7emu.Pair.run_new) and checked against their specification; OWN[name] =
 # (id, symbol, image, check(pair, f) -> [(description, ok)]).
-import struct  # noqa: E402
+
 
 OBJ = 0x31000000
 ZERO = {'eax': 0, 'ecx': 0, 'edx': 0, 'ebx': 0, 'esi': 0, 'edi': 0, 'ebp': 0}

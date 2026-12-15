@@ -55,6 +55,7 @@ OUT = os.path.join(TESTS, 'build', 'fn_sim')
 IMAGES = ['kernel', 'property', 'messagenet', 'filemanager', 'simdata', 'utils', 'drawlib', 'sh3sim',
           'sh3collisions', 'multiplayer', 'missionengine']
 TIME_LIMIT = 300
+RETRY = 5           # a timed-out side runs again with RETRY x the budget
 MAX_INSNS = 50000      # per input and side (a run into generated garbage ends as a both-sides timeout)
 
 
@@ -542,7 +543,9 @@ def site_pushes(side, ret):
         if x.mnemonic == 'push':
             nxt = ins[j + 1] if j + 1 < len(ins) else None
             # (a callee-saved register saved late, then loaded: push edi; mov edi, [esi + 0x2c] - no argument)
-            if not (x.op_str in ('ebx', 'esi', 'edi', 'ebp') and (
+            # (only the function's first push of the register: a later push of it is an argument)
+            if not (x.op_str in ('ebx', 'esi', 'edi', 'ebp') and
+                    not any(y.mnemonic == 'push' and y.op_str == x.op_str for y in ins[:j]) and (
                     nxt is not None and nxt.mnemonic == 'mov' and nxt.op_str.startswith(x.op_str + ',') or
                     overwritten_after(ins[k + 1:k + 8], x.op_str))):
                 n += 1
@@ -555,7 +558,7 @@ def site_pushes(side, ret):
 
 # Member functions to which LTCG passes the object in eax in both builds (): the ecx of
 # such a call is whatever the caller left there, not compared.
-LTCG_THIS = {'?LeaveGroup@cmdr_AIUnit@@QAEXXZ'}
+LTCG_THIS = {'?LeaveGroup@cmdr_AIUnit@@QAEXXZ', '?Dud@amun_Torpedo@@QAEXXZ'}   # (Dud: in esi)
 
 
 # Leaf helpers run for real on both sides (t7emu follow): 1.4b calls them at some sites and has them inlined at
@@ -717,6 +720,23 @@ def prepare(img_dir, name, ncases, other=None):
             return base_new(f_, r2, [regs[r] for r in pre] + args, *a, **k)
         p.run_new = run_new
     p.new_only = p.new_only + own_data_ranges(p)
+    # A timeout is the instruction budget, not a result: the builds spend different numbers of instructions on
+    # the same work (inlined or followed helpers, fix tests), so a side that times out gets RETRY times the
+    # budget once more before its outcome counts.
+    for side in ('run_orig', 'run_new'):
+        base_run = getattr(p, side)
+
+        def retry(*a, base_run=base_run, **k):
+            r = base_run(*a, **k)
+            if r['outcome'] == 'timeout':
+                b = p.opts['max_insns']
+                p.opts['max_insns'] = b * RETRY
+                try:
+                    r = base_run(*a, **k)
+                finally:
+                    p.opts['max_insns'] = b
+            return r
+        setattr(p, side, retry)
     overlays = c.get('overlays')
     if (c.get('own_members') or c.get('fields')) and overlays is None:
         # our class's own members zeroed (their state with the fix off: constructed, never set); fields: fixed
@@ -726,10 +746,13 @@ def prepare(img_dir, name, ncases, other=None):
             regs, args = emucheck.make_inputs(c.get('seed', 1), k, c.get('args', ''), c.get('ecx', ''))
             out = {regs['ecx'] + o: bytes(n) for o, n in c.get('own_members', ())}
             for base, o, b in c.get('fields', ()):
-                out[(args[int(base[3:])] if base.startswith('arg') else regs[base]) + o] = b
+                out[(o if base == 'abs' else args[int(base[3:])] if base.startswith('arg') else regs[base]) + (
+                    0 if base == 'abs' else o)] = b
             return out
     cases = t7emu.random_cases(c.get('cases', ncases), seed=c.get('seed', 1), args_spec=c.get('args', ''),
                                ecx_spec=c.get('ecx', ''), overlays=overlays)
+    if c.get('data'):       # image data both sides start with: [(original address, our symbol, bytes)]
+        cases = [(r_, a_, o_, {}, c['data']) for r_, a_, o_ in cases]
     return c, p, f, cases
 
 
