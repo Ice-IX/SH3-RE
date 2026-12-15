@@ -3511,3 +3511,39 @@ acase('CPageUboat::Message', 'sh3exe', 0x004602e0, '?Message@CPageUboat@@UAEHHII
                   any(k[0] == SC_CFG[0] + 0x38 for k in r['reads']) and any(k[0] == AMMOCFG[0] + 0x38 for k in o['reads']))]),
            lambda: _sc_on(False)),
       'trigger: the class list\'s XXI line prices only a real row, in its 10 years', module=MOD, own_reads=SC_OWN)
+
+
+# --------------------------------------------------------------------------- SH3A-36: CGameInfo::Init with NbFlotilla past the 8 button sets
+GPI_KEYS = ['imp:%s!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z' % d for d in ('FileManager.dll', 'filemanager.dll')]
+
+
+def _gpi(nb):
+    """CIniFile::GetPrivateProfileIntA(sec, key, def): "NbFl..." answers nb, "MaxA..." 2 (SH3B-38 makes a 0 one),
+    every other key 0."""
+    return (b'\x8b\x44\x24\x08\x8b\x00' + b'\x3d' + b'NbFl' + b'\x75\x08\xb8' + P(nb) + b'\xc2\x0c\x00' +
+            b'\x3d' + b'MaxA' + b'\x75\x08\xb8' + P(2) + b'\xc2\x0c\x00' + b'\x33\xc0\xc2\x0c\x00')
+
+
+def _gi_init(nb=3):
+    """CGameInfo::Init on obj(0x30) (zeroed: 0x240000 bytes): every ini value 0 but NbFlotilla nb."""
+    import emucheck
+    for k in GPI_KEYS:
+        emucheck.INTRINSICS[k] = _gpi(nb)
+    return regs(ecx=obj(0x30)), [0] * 12, {obj(0x30): bytes(0x240000)}, \
+        {'imp:filemanager.dll!' + n: 0 for n in ('?GetPrivateProfileStringA@CIniFile@@UAE_NPBD00PADI@Z',
+                                                 '?GetPrivateProfileYesNo@CIniFile@@UAE_NPBD0_N@Z')}
+
+
+def _gi_off():
+    import emucheck
+    for k in GPI_KEYS:
+        emucheck.INTRINSICS.pop(k, None)
+
+
+acase('CGameInfo::Init', 'sh3exe', 0x004f0c60, '?Init@CGameInfo@@QAEXXZ', 'void', 'SH3A-36',
+      lambda pair: (name_static(pair, 'CGameInfo::Init ""', 0x0051da7c,
+                                (0x004f0c60, None, pair.new.by_name['?Init@CGameInfo@@QAEXXZ'])), [_gi_init()])[-1],
+      then(trig([('NbFlotilla=20: kept to the career page\'s 8 flotilla button sets (1.4b took 20: its flotilla loops '
+                  'read and wrote m_flotillas[20], 10 entries)', lambda: _gi_init(20), lambda r, o: returned(r) and
+                  wint(r, obj(0x30) + 0x236350) == 8 and wint(o, obj(0x30) + 0x236350) == 20)]), _gi_off),
+      'trigger: the flotilla count from Flotilla.cfg is clamped to what the career page shows', module=MOD)
