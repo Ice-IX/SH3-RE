@@ -907,3 +907,53 @@ CASES += [
      'off': _aif_cases, 'trigger': _aif_trigger,
      'fix_spec': 'trigger: a block longer than the stream: the loop ends at the stream error (1.4b makes points for ever)'},
 ]
+
+
+# =========================================================================== SH3Sim.act: CSimManNet::SerializeState (SIM-105)
+# Reading: the stream (as SIM-104's) holds the length of the whole part, then blocks [size][class id][data]
+# (big-endian); SimReadInt runs for real.  this: m_pCtl +0x80 (the sim controller: vtable MAN_VT, Get44988 slot 19
+# answers 0: no ammunition in the slot).  Unknown ids are skipped by their size.
+MAN_VT = obj(20)
+DC_ID, SHELL_ID = 0x30022ba9, 0x2f9cf7dc
+
+
+def _manser(blocks):
+    this, ctl, s, buf = obj(0), obj(1), obj(2), obj(3)
+    data = b''.join(struct.pack('>II', size, cid) + extra for size, cid, extra in blocks)
+    body = struct.pack('>I', 4 + len(data)) + data
+    ov = {this + 0x80: P(ctl), ctl: P(MAN_VT), buf: body + bytes(16),
+          s: P(0) + P(buf) + P(len(body)) + P(0) + bytes(8) + bytes(1)}
+    ov.update(fake_vtable(MAN_VT, 24))
+    return regs(ecx=this), args(s), ov, {slot(MAN_VT, 19): 0}
+
+
+def _man_cases():
+    return [_manser([]), _manser([(8, 0x1234, b'')]), _manser([(12, 0x1234, b'\0' * 4), (8, 0x5678, b'')]),
+            _manser([(12, DC_ID, struct.pack('>I', 3))]), _manser([(12, SHELL_ID, struct.pack('>I', 1023))])]
+
+
+def _man_trigger(pair, f):
+    out = []
+    for desc, blocks, want in (('a block of size 0', [(0, 0x1234, b'')], 'timeout'),
+                               ('a depth charge block naming slot 5000 (of 1024)', [(12, DC_ID, struct.pack('>I', 5000))], 'slot'),
+                               ('a shell block naming slot 0xFFFFFFFF', [(12, SHELL_ID, b'\xff' * 4)], 'slot')):
+        rg, a, ov, rets = _manser(blocks)
+        ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        get = lambda r: [c for c in r['calls'] if slot(MAN_VT, 19) in c['callee']]
+        if want == 'timeout':
+            out.append(('%s: the reader stops (1.4b: %s)' % (desc, ro['outcome']), returned(rn) and ro['outcome'] == 'timeout'))
+        else:
+            out.append(('%s: the slot table is not read (1.4b: %s, Get44988 called %d time(s))' % (desc, ro['outcome'], len(get(ro))),
+                        returned(rn) and not get(rn) and len(get(ro)) == 1))
+    return out
+
+
+CASES += [
+    {'name': 'CSimManNet::SerializeState reader (SIM-105)', 'image': 'sh3sim', 'ova': 0x1002d5e0,
+     'sym': '?SerializeState@CSimManNet@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['SIM-105'],
+     'entry': 'SIM-105', 'follow': [(0x10024580, '?SimReadInt@@YA_NPAUCMsgStream@MsgNet@@PAX@Z')],
+     'pops': {MAN_VT + 0x800 + 16 * 19: 4}, 'own_reads': [(obj(2) + 0x18, obj(2) + 0x19)],
+     'off': _man_cases, 'trigger': _man_trigger,
+     'fix_spec': 'trigger: a block size below 8 ends the reader; a slot >= 1024 is not looked up'},
+]
