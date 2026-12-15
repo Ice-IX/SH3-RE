@@ -3310,6 +3310,19 @@ CASES.append({'name': 'amun_Torpedo::Update', 'image': 'sh3sim', 'ova': 0x10021f
                       'explosion effects (GAMEPLAY_FIXES.md FixDudEffectRepeat)'})
 
 
+def _cleanup(trigger, keys):
+    """the trigger, then the case's intrinsics (global in emucheck) removed: the trigger runs last."""
+    def run(pair, f):
+        import emucheck
+        try:
+            return trigger(pair, f)
+        finally:
+            for k in keys:
+                emucheck.INTRINSICS.pop(k, None)
+                emucheck.SILENT.discard(k)
+    return run
+
+
 # --------------------------------------------------------------------------- sh3.exe: DrawScrambledText (UI-10 part a)
 SCR_TOLOWER = bytes.fromhex('8b442404' '8d48bf' '83f919' '7703' '83c020' 'c3')     # ASCII tolower
 
@@ -3343,12 +3356,55 @@ def _scr_render_text(r):
 
 acase('DrawScrambledText', 'sh3exe', 0x004ce060, '?DrawScrambledText@@YAXPAUsCamera@@PADPAVCFont@@MMMMHIPAI@Z',
       'void', 'UI-10', _scr_normal,
-      trig([('a 52-character text (one past the 52-byte buffer with its 0): returns, rendered once, the state advanced',
+      _cleanup(trig([('a 52-character text (one past the 52-byte buffer with its 0): returns, rendered once, the state advanced',
              _scr(b'y' * 52, 0x010103),
              lambda r, o: returned(r) and len(_scr_render_text(r)) == 1 and wint(r, obj(3)) == 0x020103),
             ('a 200-character text: returns (1.4b writes 201 bytes into its 52-byte stack buffer), the state advanced',
              _scr(b'Z' * 200, 0x010103),
              lambda r, o: returned(r) and len(_scr_render_text(r)) == 1 and wint(r, obj(3)) == 0x020103)]),
+               ['imp:msvcr71.dll!tolower', 'imp:MSVCR71.dll!tolower']),
       'UI-10a: DrawScrambledText (MenuHorizListBox::Draw while a selection scrambles) cuts the text to the 51 '
       'characters its 52-byte buffer holds; shorter texts are drawn as by 1.4b',
       pops={obj(2) + 0x800 + 16 * 2: 56})
+
+
+# --------------------------------------------------------------------------- sh3.exe: MenuListBox::Grow (UI-11, the Grow part)
+# EngAlloc's __FILE__ / __LINE__ arguments differ between the builds, so EngAlloc runs as a silent bump allocator
+# (the heap pointer at obj(20), blocks from obj(21)), out of the call trace; the blocks' contents are compared.
+GROW_ALLOC = 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _grow_alloc():
+    import emucheck
+    hp = P(obj(20)).hex()
+    emucheck.INTRINSICS[GROW_ALLOC] = bytes.fromhex('a1' + hp + '8b4c2404' '83c10f' '83e1f0' '010d' + hp + 'c3')
+    emucheck.SILENT.add(GROW_ALLOC)
+
+
+def _grow(n, count=2, type_=0, itemlen=8):
+    """this obj(0): m_items +0x10c = obj(1) (count item pointers obj(2 + i)), m_maxItems +0x118, m_type +0x14c,
+    m_itemLen +0x150."""
+    _grow_alloc()
+    this = bytearray(0x160)
+    this[0x10c:0x110] = P(obj(1))
+    this[0x118:0x11c] = P(count)
+    this[0x14c:0x150] = P(type_)
+    this[0x150:0x154] = P(itemlen)
+    ov = {obj(0): bytes(this), obj(1): b''.join(P(obj(2 + i)) for i in range(count)) + bytes(16),
+          obj(20): P(obj(21)), obj(21): bytes(0x400)}
+    return regs(ecx=obj(0)), [n & M] + [0] * 11, ov
+
+
+GROW_NORMAL = [(1,), (3,), (1, 2, 1), (4, 0, 1, 16), (2, 5, 0)]
+
+acase('MenuListBox::Grow', 'sh3exe', 0x004d2900, '?Grow@MenuListBox@@UAEXH@Z', 'void', 'UI-11',
+      lambda: [_grow(*s) for s in GROW_NORMAL],
+      _cleanup(trig([('Grow(0): no block allocated, the list unchanged', _grow(0),
+             lambda r, o: returned(r) and wint(r, obj(20)) is None and no_obj_writes(r, obj(0), obj(0) + 0x160)
+             and not r['calls']),
+            ('Grow(-2) of a 2-item list: no block allocated (1.4b: EngAlloc(0), leaked), the list unchanged',
+             _grow(-2, 2, 1),
+             lambda r, o: returned(r) and wint(r, obj(20)) is None and no_obj_writes(r, obj(0), obj(0) + 0x160)
+             and not r['calls'] and wint(o, obj(20)) is not None)]), [GROW_ALLOC]),
+      'UI-11 (Grow part): Grow(n <= 0) allocates nothing (1.4b allocates (count + n) * 4 bytes and leaks them); '
+      'growth by n > 0 is 1.4b\'s')
