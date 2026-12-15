@@ -1,0 +1,24 @@
+id	status	where	note
+Display.parse	test	src/tests/Modernization/test_mod_calc.cpp	TestParse / TestShippedIni; fallbacks: src/tests/CommunityPatches/run_ini_fallback.py (finding F5)
+Display.Width/Height	test	src/tests/Modernization/test_mod_calc.cpp	ResolveSize, limits 640x480..7680x4320
+Display.WindowMode.Borderless	open	-	window creation and the display-mode switch need a desktop; no test
+Display.WindowMode.Fullscreen	open	-	exclusive mode change needs a device; no test
+Display.WindowMode.Windowed	open	-	window creation; no test
+Display.RefreshRate	open	-	applied to the display mode; no test
+UI scaling: Stretch	test	src/tests/Modernization/run_layout.py	every shipped menu element on screen, Stretch factor Sw/Lw : Sh/Lh; TestTransform
+UI scaling: Fit	test	src/tests/Modernization/run_layout.py	every shipped menu element on screen and in its aspect, centred; TestTransform
+UI scaling: Native	test	src/tests/Modernization/run_layout.py	identity at the layout size
+UI scaling off = 1.4b	test	src/tests/Modernization/run_layout.py	vanilla config and screen = layout: identity bit for bit, camera fields 1/w, 1/h, 0
+UI mouse (ScreenToLayout)	test	src/tests/Modernization/run_layout.py	round trip of every element corner; TestTransform
+UI camera fields (UiCameraFields)	test	src/tests/Modernization/test_mod_calc.cpp	TestTransform / TestCalibration
+UILayoutSize	test	src/tests/Modernization/run_layout.py	agrees with the menu file's page rectangles (Steam 1024x768, GWX and OneAlex 1920x1080)
+LoadingLayoutSize / loading route	test	src/tests/Modernization/run_layout.py	every media.cfg route on screen; TestLoadingRoute
+EventCameraLayoutSize	test	src/tests/Modernization/test_mod_calc.cpp	TestParse (Auto, sizes, clamps)
+UIFilter	open	-	the sampler state of the scaled interface; needs a device
+FOVMode HorPlus / calibrated views	test	src/tests/Modernization/test_mod_calc.cpp	TestFullScreenViews (ComputeView, LayoutViewportRect, ViewAspect)
+menu_<W>_<H>.ini selection	open	-	CGame::LoadMenus path choice (MOD_MENU_INI_PATH); no test
+MSAA (AntiAliasing)	test	src/tests/Kernel/run_ms_tests.py	test_ms_query / test_ms_select (our Kernel.dll); finding F5 for 1 and 17
+Sun halo (SunHaloBrightness)	test	src/tests/Modernization/test_mod_calc.cpp	parse and clamp; the multiplier MOD_SUN_HALO is one line in SunHalo.cpp; finding F5 for -1
+Float state (MXCSR, x87 PC)	test	re/tests/test_float_state.py	DoFrame resets MXCSR; test_float_restore.py
+Ftol compatibility (VS2022)	test	re/tests/test_ftol_log.py	FtolLog; fallback: src/tests/CommunityPatches/run_ini_fallback.py
+VS2022 build (stage 3a)	test	re/tests/test_vs_projects.py	the projects; run_all --toolchain both

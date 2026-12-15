@@ -33,6 +33,7 @@ SUITES = [
     ('CP ini fallback', r'CommunityPatches\run_ini_fallback.py', [], 'tc'),
     ('CP data', r'CommunityPatches\run_cp_data.py', [], 'tc'),
     ('FileManager', r'FileManager\run_tests.py', [], 'tc'),
+    ('invariants T7 lists', r'invariants\t7_lists.py', [], 'both'),
     ('FileManager --stability', r'FileManager\run_tests.py', ['--stability'], 'tc'),
     ('game/font', r'game\font\run_tests.py', [], 'tc'),
     ('game/gameinfo', r'game\gameinfo\run_tests.py', [], 'tc'),
