@@ -42,6 +42,7 @@ TOOLS = os.path.join(REPO, 're', 'tools')
 OUT = os.path.join(HERE, 'build', 'fn_sh3a')
 VANILLA_EXE = os.path.join(toolpaths.VANILLA, 'sh3.exe.vanilla')
 CASES = fn_sh3a_cases.CASES
+CP_RANGE = (0, 0)      # g_cp (main)
 
 
 def log(msg):
@@ -77,6 +78,125 @@ KNOWN = [
      'EngAlloc(size, file, line): the third argument is the allocation\'s source line (Kernel\'s allocation '
      'bookkeeping), which moves with every edit of our source'),
 ]
+
+
+def _drop_noop_writes(res, side):
+    """t7emu.Pair's rule (writes into the image that leave the bytes as they were are invisible), per written run of
+    bytes instead of per byte: a pointer stored over another one keeps its bytes that happen to agree (t7emu drops
+    those and the store then compares as `written partly')."""
+    img = side.image_bytes
+    w = res['writes']
+    inimg = sorted(a for a in w if side.lo <= a < side.hi)
+    run = []
+    for a in inimg + [None]:
+        if run and (a is None or a != run[-1] + 1):
+            if all(img[x - side.lo] == w[x] for x in run):
+                for x in run:
+                    del w[x]
+            run = []
+        if a is not None:
+            run.append(a)
+
+
+t7emu.Pair._drop_noop_writes = staticmethod(_drop_noop_writes)
+
+
+def _parse_float(t):
+    """CommunityPatches.cpp ParseFloat (its digit loops in double), or None."""
+    neg = t[:1] == '-'
+    if t[:1] in '+-' and t:
+        t = t[1:]
+    v, digits, i = 0.0, 0, 0
+    while i < len(t) and t[i].isdigit():
+        v = v * 10.0 + int(t[i])
+        i += 1
+        digits += 1
+    if i < len(t) and t[i] == '.':
+        f = 0.1
+        i += 1
+        while i < len(t) and t[i].isdigit():
+            v += int(t[i]) * f
+            i += 1
+            digits += 1
+            f *= 0.1
+    if not digits:
+        return None
+    if i < len(t) and t[i] in 'eE':
+        i += 1
+        eneg = t[i:i + 1] == '-'
+        if t[i:i + 1] in ('+', '-'):
+            i += 1
+        e = 0
+        while i < len(t) and t[i].isdigit():
+            e = e * 10 + int(t[i]) if e < 1000 else e
+            i += 1
+        for _ in range(e):
+            v = v / 10.0 if eneg else v * 10.0
+    if i != len(t):
+        return None
+    return -v if neg else v
+
+
+def _parse_uint(t):
+    try:
+        return int(t, 16) if t[:2].lower() == '0x' else int(t, 10)
+    except ValueError:
+        return None
+
+
+def cp_vanilla(pair):
+    """g_cp as CommunityPatches::SetVanilla fills it (the game without communitypatches.ini, or [General]
+    Enabled=0: 1.4b's behaviour), from the option table s_options of OUR image (CommunityPatches::Options returns
+    it; each entry: section, key, type, count, size, offset, gwx, vanilla, lo, hi) and Apply's parsers (no clamping:
+    SetAll passes clamped = NULL).  Returns (g_cp address, bytes)."""
+    import capstone
+    import struct
+    new = pair.new
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    va = new.by_name['?Options@CommunityPatches@@YAPBUOptionDesc@1@PAH@Z']
+    count = table = None
+    for i in md.disasm(new.pe.read(va, 0x20), va):
+        m = re.match(r'mov (dword ptr \[eax\]|eax), (0x[0-9a-f]+)$', i.mnemonic + ' ' + i.op_str)
+        if m and m.group(1) == 'eax':
+            table = int(m.group(2), 16)
+        elif m:
+            count = int(m.group(2), 16)
+    gcp = new.by_name['?g_cp@@3UCommunityPatchOptions@@A']
+
+    def cstr(a):
+        b = new.pe.read(a, 512)
+        return b[:b.index(b'\0')].decode('latin-1')
+    entries = [struct.unpack('<IIBBHIIIff', new.pe.read(table + 32 * k, 32)) for k in range(count)]
+    size = max(e[5] + e[4] for e in entries)
+    buf = bytearray(size)
+    for sec, key, typ, cnt, fsize, off, gwx, van, lo, hi in entries:
+        raw = cstr(van).strip(' \t')
+        if typ == 4:                                    # kString
+            t = raw.encode('latin-1')[:fsize - 1]
+            buf[off:off + fsize] = t + bytes(fsize - len(t))
+            continue
+        raw = raw.split(';')[0].strip(' \t')
+        items = [raw] if typ < 4 else [x.strip(' \t') for x in raw.split(',')]
+        vals = []
+        for t in items:
+            if typ == 0:
+                v = {'1': 1, 'true': 1, 'on': 1, 'yes': 1, '0': 0, 'false': 0, 'off': 0, 'no': 0}.get(t.lower())
+                vals.append(None if v is None else bytes([v]))
+            elif typ in (1, 6):
+                neg = t[:1] == '-'
+                u = _parse_uint(t.lstrip('+-'))
+                vals.append(None if u is None else struct.pack('<I', (-u if neg else u) & 0xffffffff))
+            elif typ in (2, 5):
+                f = _parse_float(t)
+                vals.append(None if f is None else struct.pack('<f', f))
+            else:
+                u = _parse_uint(t)
+                vals.append(None if u is None else struct.pack('<I', u))
+        if None in vals or (typ >= 5 and len(vals) != cnt):
+            raise SystemExit('cp_vanilla: cannot parse %s/%s = %r' % (cstr(sec), cstr(key), raw))
+        b = b''.join(vals)
+        buf[off:off + len(b)] = b
+    return gcp, bytes(buf)
 
 
 def kernel_inlines():
@@ -219,11 +339,11 @@ def pair_operands(pair, ova, nva):
     return n
 
 
-def own_helpers(pair, nva, c, depth=2):
+def own_helpers(pair, nva, c, depth=3):
     """[(None, our symbol)]: the direct callees of our function that 1.4b has no function for (helpers our source
     splits out of a 1.4b function, which 1.4b has inline): executed for real on our side, so they compare with
-    the original's inline code (and their own helpers, to `depth`).  Not the switch helpers and community-patch
-    hooks (emucheck --stab-off drops their calls) nor a case's 'stub' names."""
+    the original's inline code (and their own helpers, to `depth`).  Not the switch helpers
+    (emucheck --stab-off drops their calls) nor a case's 'stub' names."""
     out, seen, todo = [], set(), [(nva, 0)]
     while todo:
         va, d = todo.pop()
@@ -240,10 +360,10 @@ def own_helpers(pair, nva, c, depth=2):
             seen.add(t)
             if any(n in pair.orig.by_name for n in names) or pair.new.pe.thunk_import(t):
                 continue
-            # (the community-patch code, cp::*, runs for real: with its options 0 (--stab-off) it gives the 1.4b
-            # value; only the cp::hooks, which emucheck drops as switch helpers, stay stubs)
-            if any(emucheck.STAB_CALLS.search(n) or n in c.get('stub', ()) or n in c.get('intrinsics', {})
-                   for n in names):
+            # (the community-patch code, cp::* and its hooks, runs for real: with its options 0 (emucheck
+            # --stab-off) a hook returns the 1.4b value it is given; the switch helpers stay stubs)
+            if any((emucheck.STAB_CALLS.search(n) and '@cp@@' not in n) or n in c.get('stub', ())
+                   or n in c.get('intrinsics', {}) for n in names):
                 continue
             if any(n in pair.new.lib_names for n in names):
                 continue
@@ -260,6 +380,11 @@ def run_case(pair, c):
     if ova is None:
         return False, 'no original address for %s' % sym, []
     f = pair.func(ova, c['run'] if c.get('run') else sym)
+    # an original function ICF folded under another name ('names'), and the globals a case sets ('data'): ours
+    for va, nm in list(c.get('names', ())) + [(o, n) for o, n, _ in c.get('data', ()) if o and isinstance(n, str)]:
+        pair.orig.pe.add_name(va, nm)
+        pair.orig.by_name.setdefault(nm, va)
+        pair.orig._ident.pop(va, None)
     pair_operands(pair, f[0], f[2])
     for o, s in c.get('follow', []):
         if o is not None:
@@ -297,7 +422,8 @@ def run_case(pair, c):
         emucheck.INTRINSICS[n] = bytes.fromhex(h)
         emucheck.SILENT.add(n)
     try:
-        r = pair.off_check(f, c.get('ret', 'auto'), cases, [], ftol=0.0, own_reads=c.get('own_reads', ()))
+        r = pair.off_check(f, c.get('ret', 'auto'), cases, [], ftol=0.0,
+                           own_reads=list(c.get('own_reads', ())) + [CP_RANGE])
     finally:
         emucheck.compare = compare
         for n in c.get('intrinsics', {}):
@@ -344,6 +470,14 @@ def main(argv=None):
     exe = a.exe or build_exe()
     log('our sh3.exe: %s (%.0f s)' % (exe, time.time() - t0))
     pair = t7emu.Pair('sh3exe', VANILLA_EXE, exe)
+    # the community-patch options as without communitypatches.ini (1.4b), not 0; their reads by our side only
+    # are not compared (own_reads of every case)
+    gcp, cpb = cp_vanilla(pair)
+    b = bytearray(pair.base_new)
+    b[gcp - pair.new.lo:gcp - pair.new.lo + len(cpb)] = cpb
+    pair.base_new = pair.new.image_bytes = bytes(b)
+    global CP_RANGE
+    CP_RANGE = (gcp, gcp + len(cpb))
     for n, code in kernel_inlines().items():
         emucheck.INTRINSICS[n] = code
         emucheck.SILENT.add(n)

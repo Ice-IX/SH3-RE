@@ -144,7 +144,8 @@ def gen_chain(pair, c):
     pointer on the path gets an object page of its own (paths share their common prefixes), the last offset gets
     values[k % len(values)] (int; a float as 'f:X') for input k.  Bounds loop counts and selects branches.
     c['vtable']: `this' gets a vtable of fake code addresses (their callee pops: c['vpops'] {slot: bytes}).
-    c['data']: [(original address, our symbol, bytes)] image data both sides start with."""
+    c['data']: [(original address, our symbol, bytes)] image data both sides start with; c['this_bytes']:
+    [(offset, hex)] fixed bytes of `this'."""
     out = []
     for k, (regs, args, ov) in enumerate(t7emu.random_cases(c.get('n', 8), seed=SEED, args_spec='' if 'd:' in c.get('args', '') else c.get('args', ''),
                                                            ecx_spec=c.get('ecx', ''))):
@@ -164,6 +165,9 @@ def gen_chain(pair, c):
             regs['ecx'] = obj(0)
             ov[obj(0)] = P(obj(1))
             ov[obj(1)] = b''.join(P(obj(1) + 0x800 + 16 * i) for i in range(64))
+        for off, h in c.get('this_bytes', ()):     # fixed bytes of `this'
+            regs['ecx'] = obj(0)
+            ov[obj(0) + off] = bytes.fromhex(h)
         for root, path, values in c.get('chain', ()):
             if root == 'this':
                 base = obj(0)
@@ -207,8 +211,7 @@ CASES = [
              'user\'s decision 2026-12-14: 1.4b passed ints to %.1f)'},
     {'id': 'sh3!BmpMoveTo', 'sym': '?BmpMoveTo@@YAXMMI@Z'},
     {'id': 'sh3!CAirStrikeSettings::Load', 'sym': '?Load@CAirStrikeSettings@@QAEXXZ'},
-    {'id': 'sh3!CAttackMapView::CAttackMapView', 'sym': '??0CAttackMapView@@QAE@HPAVCIniFile@@H@Z',
-     'intrinsics': {'?PaperColor@tycho@cp@@YAIH@Z': 'b880ffffffc3'}},     # [Tycho] MapPaperOpacity default 0x80
+    {'id': 'sh3!CAttackMapView::CAttackMapView', 'sym': '??0CAttackMapView@@QAE@HPAVCIniFile@@H@Z'},
     {'id': 'sh3!CAttackMapView::DrawAttackView', 'sym': '?DrawAttackView@CAttackMapView@@QAEXPAUsCamera@@@Z'},
     {'id': 'sh3!CAttackMapView::Project', 'sym': '?Project@CAttackMapView@@QAEXPAMMM@Z'},
     {'id': 'sh3!CAttackTask::Attack', 'sym': '?Attack@CAttackTask@@QAEXM@Z'},
@@ -240,10 +243,12 @@ CASES = [
     {'id': 'sh3!CGame::Update', 'sym': '?Update@CGame@@QAEXM_N@Z'},
     {'id': 'sh3!CGameInfo::ApplyAcademyBonus', 'sym': '?ApplyAcademyBonus@CGameInfo@@QAEXXZ'},
     {'id': 'sh3!CGameInfo::CheckContactDistance', 'sym': '?CheckContactDistance@CGameInfo@@QAE_NPAVCGameSim@@HPAH11@Z'},
-    {'id': 'sh3!CGameInfo::CheckDamageReports', 'sym': '?CheckDamageReports@CGameInfo@@QAEXHHPAVCGameSim@@_N@Z'},
+    {'id': 'sh3!CGameInfo::CheckDamageReports', 'sym': '?CheckDamageReports@CGameInfo@@QAEXHHPAVCGameSim@@_N@Z', 'gen': 'gen_chain',
+     'chain': [(2, (0x948,), [0x2fff1000])]},     # sim->m_getString: a fake function (a stub)
     {'id': 'sh3!CGameInfo::CheckDepthReports', 'sym': '?CheckDepthReports@CGameInfo@@QAEXPAVCGameSim@@M@Z'},
     {'id': 'sh3!CGameInfo::CheckHullReports', 'sym': '?CheckHullReports@CGameInfo@@QAEXHPAVCGameSim@@_N@Z',
-     'intrinsics': {'?FidoHullReportText@hooks@cp@@YAPBDPBD@Z': '8b442404c3'}},  # the hook off: the text itself
+     'gen': 'gen_chain',
+     'chain': [(1, (0x948,), [0x2fff1000])]},     # sim->m_getString: a fake function (a stub)
     {'id': 'sh3!CGameInfo::ComputeCrewQualification', 'sym': '?ComputeCrewQualification@CGameInfo@@QAEXXZ'},
     {'id': 'sh3!CGameInfo::EvolveCrewExperience', 'sym': '?EvolveCrewExperience@CGameInfo@@QAEXXZ'},
     {'id': 'sh3!CGameInfo::Init', 'sym': '?Init@CGameInfo@@QAEXXZ'},
@@ -303,7 +308,11 @@ CASES = [
      'known': [r"read of unnamed image data \(value \('img', \d+\)\) by the"],
      'note': 'an empty column of g_gridNames points at a "" literal: 1.4b\'s in .data, ours in .rdata (the same '
              'text; emucheck translates literals of 2 bytes or more only)'},
-    {'id': 'sh3!CMapGrid::Draw', 'sym': '?Draw@CMapGrid@@QAEXPAUsCamera@@MMMMMMMMHPAU_iobuf@@@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::Draw', 'sym': '?Draw@CMapGrid@@QAEXPAUsCamera@@MMMMMMMMHPAU_iobuf@@@Z', 'gen': 'gen_chain', 'data': GRID_PTRS,
+     # m_colors (+0x14) as the constructor sets them: our Draw stores [Tycho] GridLineColors (vanilla: the same
+     # four) into them again, leaving the bytes as they were
+     'this_bytes': [(0x14, 'ff506c288c5a80325064' '8a3c8c5a8032')], 'own_reads': [(obj(0) + 0x14, obj(0) + 0x24)],
+     'names': [(0x4c4d80, '?NoGridText@@YAXPADMM@Z')]},
     {'id': 'sh3!CMapGrid::DrawLabelsAD', 'sym': '?DrawLabelsAD@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::DrawRow', 'sym': '?DrawRow@CMapGrid@@QAEXHHMMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:0:10,i:0:12,f:-40:70,f:-40:70,f:-110:50,f:-110:50'},
     {'id': 'sh3!CMapGrid::DrawRowNames', 'sym': '?DrawRowNames@CMapGrid@@QAEXHMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:0:10,f:-40:70,f:-40:70'},
