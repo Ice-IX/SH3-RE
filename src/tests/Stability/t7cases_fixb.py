@@ -1308,8 +1308,6 @@ CASES.append({'name': 'CGameInfo::CheckContactDistance', 'image': 'sh3exe', 'ova
               'sym': '?CheckContactDistance@CGameInfo@@QAE_NPAVCGameSim@@HPAH11@Z', 'ret': 'bool',
               'switches': ['FixDangerStateTest'], 'entry': 'SIM-209', 'off': danger_cases, 'on': danger_on,
               'follow': [(None, '?FastDistance@@YAMPBM0@Z')],
-              'partial': 'CheckContactDistance (the selected target); CheckShipsInRange (the same test over the live '
-                         'contacts list, 0x170 bytes, with CountDamage) not run',
               'spec': 'the danger test uses the damage sums (*dmgA, *dmgB), not the always-set pointers'})
 
 
@@ -3716,3 +3714,80 @@ CASES.append({'name': 'CPageBarracks::ResetCrewState', 'image': 'sh3exe', 'ova':
               'follow': [(None, '?MedalHpBonus@@YAMABUSCrewRec@@@Z')],
               'spec': 'the port reset at patrol start keeps the medal bonus: full hit points = the grade\'s value + '
                       'the medal bonus (GAMEPLAY_FIXES.md#sh3a-54)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::CheckShipsInRange (FixDangerStateTest, SIM-209)
+# CountDamage is a compared call (the sums come prepared: compartments obj(7), *dmgA obj(8), *dmgB obj(9), *type
+# obj(10)); the contacts obj(1 + i) of g_pContactList (next +4, m_type +0xfc, m_flags +0x100, m_side +0x108,
+# m_bRemoved +0x110, m_kind +0x11c, the position +0x40 / +0x48 doubles, +0x50 float) against g_pOwnContact obj(6);
+# this obj(0) (CGameInfo, m_side +0x1feab8 = 2); DistanceTo runs.
+def _sir(flood, comps, dmg_a, dmg_b, contacts):
+    ov = {obj(0) + 0x1feab8: P(2), obj(6): bytes(0x60), obj(7): P(comps[0]) + P(comps[1]), obj(8): P(dmg_a),
+          obj(9): P(dmg_b), obj(10): P(0)}
+    for i, (side, flags, removed, kind, type_, dist) in enumerate(contacts):
+        c = bytearray(0x120)
+        c[4:8] = P(obj(2 + i) if i + 1 < len(contacts) else 0)
+        c[0x40:0x54] = struct.pack('<2df', float(dist), 0.0, 0.0)
+        c[0xfc:0x100] = P(type_)
+        c[0x100:0x104] = P(flags)
+        c[0x108:0x10c] = P(side)
+        c[0x110] = removed
+        c[0x11c:0x120] = P(kind)
+        ov[obj(1 + i)] = bytes(c)
+    data = [(0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(1) if contacts else 0)),
+            (0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A', P(obj(6)))]
+    return regs(ecx=obj(0)), [obj(11), flood, obj(7), obj(8), obj(9), obj(10)] + [0] * 6, ov, {}, data
+
+
+SIR_SHIP, SIR_PLANE = (1, 3, 0, 1, 5, 2000.0), (1, 2, 0, 2, 301, 600.0)
+SIR_SETS = [(f, c, a, b, cs) for f in (0, 1) for c in ((0, 0), (1, 0)) for a, b in ((0, 0), (3, 0), (0, 2), (1, 1))
+            for cs in ([SIR_SHIP], [SIR_PLANE], [(1, 2, 0, 1, 101, 3000.0), SIR_PLANE], [(2, 3, 0, 1, 5, 100.0)],
+                       [(1, 3, 1, 1, 5, 100.0), (1, 3, 0, 3, 5, 100.0), (1, 0, 0, 1, 5, 100.0)], [])]
+
+
+def _sir_names(pair):
+    name_func(pair, 0x4e1df0, '?CountDamage@CGameInfo@@QAEXPAVCGameSim@@HPAH11@Z')
+    name_func(pair, 0x4b2e40, '?DistanceTo@sUnitContact@@QAEMPAVCEarthCoords@@@Z')
+
+
+def _sir_off(pair):
+    _sir_names(pair)
+    return [_sir(*s) for s in SIR_SETS]
+
+
+def _sir_on(pair, f):
+    _sir_names(pair)
+    out = []
+    for flood, comps, a, b, cs in SIR_SETS:
+        rg, args, ov, rets, data = _sir(flood, comps, a, b, cs)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixDangerStateTest'], True)
+        finally:
+            pair.data = ()
+        anyc = comps[0] or comps[1]
+        if not anyc and not a and b:
+            want = False
+        else:
+            want = False
+            for side, flags, removed, kind, type_, dist in cs:
+                if side != 1 or not flags & 0xf or removed or kind in (0, 3):
+                    continue
+                if not flood and ((a and flags & 1) or (b and dist < 1000.0)):
+                    want = True
+                    break
+                if anyc and dist < 4500.0:
+                    want = True
+                    break
+        out.append(('flood %d, compartments %s, damage A %d / B %d, %d contact(s): %s' % (
+            flood, comps, a, b, len(cs), 'danger' if want else 'no danger'),
+            returned(r) and bool(r['regs']['eax'] & 0xff) == want))
+    return out
+
+
+CASES.append({'name': 'CGameInfo::CheckShipsInRange', 'image': 'sh3exe', 'ova': 0x004e1f00,
+              'sym': '?CheckShipsInRange@CGameInfo@@QAE_NPAVCGameSim@@HPAH111@Z', 'ret': 'bool',
+              'switches': ['FixDangerStateTest'], 'entry': 'SIM-209', 'off': _sir_off, 'on': _sir_on,
+              'follow': [(0x4b2e40, '?DistanceTo@sUnitContact@@QAEMPAVCEarthCoords@@@Z')],
+              'spec': 'the danger test over the contacts uses the damage sums (*dmgA, *dmgB), not the always-set '
+                      'pointers'})
