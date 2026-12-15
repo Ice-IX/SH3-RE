@@ -1085,3 +1085,45 @@ acase('CPageComMain::LoadSave (SH3A-29)', 'sh3exe', 0x00488740, '?LoadSave@CPage
       lambda: (_cml_setup(True), [_cml(b'K' + b'Kapitan\0' + b'\0' * 8 + b'K' + b'secret\0' + b'\0' * 10)])[1],
       _cml_on, 'Enabled=1: a remembered login read from user.dat cannot overrun the name / password fields',
       module=MOD, follow=[(0x004884a0, '?DecodeField@@YAXPAD0@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageFinal::FillResults (A2-EXE-04)
+# (GetString as silent real code answering obj(9) = "Completed": our length check asks for the result text again)
+PF_GETSTR = {'?GetString@CMenuStrings@@UAEPADH@Z': b'\xb8' + P(obj(9)) + b'\xc2\x04\x00'}
+
+
+def _pfr(objs):
+    """this obj(0): m_resultText[2] +0x4324 -> obj(1), obj(2) (text part +0x3c: vtable obj(3), SetText slot 3;
+    m_text +0x48 = 1), m_results[2][0xc8] +0x4338; g_pGame obj(4) -> m_sim +0xd8 -> obj(5) -> m_mission +0x7e4 ->
+    obj(6): objectives +0x27f0 -> obj(7), count +0x27f4; objs: (type, name or None) as obj(10 + i) (name +0x14 ->
+    obj(20 + i), type +0x1c, state +0x20 = 1)"""
+    ov = {obj(0) + 0x4324: P(obj(1)) + P(obj(2)), obj(0) + 0x4338: b'\x55' * 0x190, obj(4) + 0xd8: P(obj(5)),
+          obj(5) + 0x7e4: P(obj(6)), obj(6) + 0x27f0: P(obj(7)) + P(len(objs)),
+          obj(7): b''.join(P(obj(10 + i)) for i in range(len(objs))), obj(9): b'Completed\0'}
+    for k in (1, 2):
+        ov[obj(k) + 0x3c] = P(obj(3)) + bytes(8) + P(1)
+    for i, (t, name) in enumerate(objs):
+        ov[obj(10 + i) + 0x14] = P(obj(20 + i) if name else 0) + bytes(4) + P(t) + P(1)
+        if name:
+            ov[obj(20 + i)] = name + b'\0'
+    ov.update(fake_vtable(obj(3), 8))
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [G_PGAME + (P(obj(4)),)]
+
+
+def _pfr_on(pair, f):
+    out = []
+    for t in (0, 1):
+        ro, r = run2(pair, f, _pfr([(t, b'Sink a tanker'), (t, None)]))
+        out.append(('a %s objective without a name (m_szName NULL; 1.4b: sprintf prints "(null)"): listed, the length '
+                    'check does not read address 0 (1.4b: %s)' % (('failed', 'completed')[t], ro['outcome']),
+                    returned(r) and len(calls_to(r, 'sprintf')) == 2))
+    _silent(PF_GETSTR, False)
+    return out
+
+
+acase('CPageFinal::FillResults (A2-EXE-04)', 'sh3exe', 0x00455df0, '?FillResults@CPageFinal@@QAEXXZ', 'void',
+      'A2-EXE-04', lambda: (_silent(PF_GETSTR, True), [_pfr([]), _pfr([(0, b'Sink a tanker'), (1, b'Survive'),
+                                                                        (2, b'Patrol grid')])])[1], _pfr_on,
+      'Enabled=1: an objective without a name does not fault the results page', module=MOD,
+      pops={obj(3) + 0x830: 4}, own_reads=[(obj(20), obj(23)), (obj(9), obj(9) + 0x10), (obj(0) + 0x4338,
+                                                                                      obj(0) + 0x44c8)])
