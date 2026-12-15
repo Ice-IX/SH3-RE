@@ -2714,3 +2714,31 @@ CASES += [
              lambda rn, ro: returned(rn) and wint(rn, obj(21)) == 2 and ro['outcome'] == 'timeout')])(pair, f),
      'fix_spec': 'trigger: a wrapping record size (COL-70c: a size past the end is counted, as in 1.4b)'},
 ]
+
+
+# =========================================================================== property: CPropertyProp::LoadValue (COL-72)
+def _ppload(block, after=b'XYZ\0'):
+    """CPropertyProp::LoadValue(inst obj(1), base obj(3), data obj(2), 0x2C): this obj(0) (vtable PV: GetAddr [3] ->
+    obj(9), the string pointer, NULL; m_pfnResolved +0x24 NULL, m_pIdOffset +0x28 0x10); the sBind obj(2): target
+    +0x1C -> obj(5) (resolved), user +0x24 obj(6), the reference {cur +0x14 obj(4), size +0x18}; the block obj(4)
+    (id, name), `after` the bytes behind it.  new: the bump allocator from obj(1)."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    ov = {obj(0): P(PV), obj(0) + 0x24: P(0) + P(0x10), obj(2) + 0x1c: P(obj(5)), obj(2) + 0x24: P(obj(6)),
+          obj(5): P(obj(7)), obj(6) + 0x14: P(obj(4)) + P(len(block)), obj(4): block + after, obj(9): P(0),
+          ALLOC_CUR: P(obj(8))}
+    ov.update(fake_vtable(PV))
+    return regs(ecx=obj(0)), args(obj(1), obj(3), obj(2), 0x2c), ov, {slot(PV, 3): obj(9)}
+
+
+CASES += [
+    {'name': 'CPropertyProp::LoadValue', 'image': 'property', 'ova': 0x10002760,
+     'sym': '?LoadValue@CPropertyProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z', 'ret': 'void', 'switches': [],
+     'fixes': ['COL-72'], 'entry': 'COL-72', 'pops': {PV + 0x800 + 16 * 3: 8},
+     'off': lambda: _bump_on() or [_ppload(P(7) + b'abc\0'), _ppload(P(7) + b'ab\0\0'), _ppload(P(7))],
+     'trigger': lambda pair, f: _bump_on() or trig([
+         _it('a reference block whose name has no NUL ("abcd" up to the end): cut at the last byte, "abc" stored '
+             '(1.4b reads on past the block: "abcdXYZ")', _ppload(P(7) + b'abcd'),
+             lambda rn, ro: returned(rn) and written(rn, obj(4) + 7, 1) == b'\0' and
+             written(rn, obj(8), 4) == b'abc\0' and written(ro, obj(8), 8) == b'abcdXYZ\0')])(pair, f),
+     'fix_spec': 'trigger: an unterminated name'},
+]
