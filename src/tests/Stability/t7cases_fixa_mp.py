@@ -1952,3 +1952,37 @@ CASES += [
                 'the full-queue packet parsed up to the creation by type',
      'fix_spec': 'trigger: a full queue no longer leaves a received packet unread'},
 ]
+
+
+# CMessenger::Post: CheckFlags(3) only inside the save window (A2-MP-13)
+POST_POPS = {**{MSGVT + 0x800 + 16 * k: 4 for k in (4, 5, 8, 10, 23, 24)}, TRNVT + 0x800 + 16 * 2: 12}
+
+
+def _post(in_update):
+    """CMessenger::Post(MSG, 0.0, 0) on _update's messenger (an empty queue, m_maxQueue 10000; m_bStabInUpdate
+    `in_update`); the message MSG (vtable MSGVT: CheckFlags, slot 4, answers 0; the other slots 0); the save window
+    closed (MP-13's static: no save running)."""
+    rg, a, ov, rets = _update(in_update, 0)
+    ov[MSG] = P(MSGVT)
+    ov.update(fake_vtable(MSGVT, 40))
+    rets.update({slot(MSGVT, 4): 0})
+    return rg, args(MSG, 0, 0), ov, rets
+
+
+def _checkflags3(r):
+    return [c for c in _called(r, slot(MSGVT, 4)) if c['args'][:1] == [3]]
+
+
+CASES += [
+    {'name': 'CMessenger::Post', 'image': 'messagenet', 'ova': 0x10004a90,
+     'sym': '?Post@CMessenger@MsgNet@@UAE_NPAVIMessage@2@MI@Z', 'ret': 'bool', 'switches': [], 'fixes': ['A2-MP-13'],
+     'entry': 'A2-MP-13', 'own_reads': UPD_OWN, 'pops': POST_POPS,
+     'off': lambda pair: _update_setup(pair) or [_post(False)],
+     'trigger': lambda pair, f: (lambda out: (_msglog_calls(False), out)[1])(with_rets(_post(True)[3], lambda: a_trigger([
+         ('a message posted by a handler inside Update (m_bStabInUpdate set) with no save running: queued without a '
+          'CheckFlags(3) call, as 1.4b (A2-MP-13: the flags are asked only inside the save window)', *_post(True)[:3],
+          lambda rn, ro: returned(rn) and not _checkflags3(rn) and not _checkflags3(ro) and
+          len(_called(rn, 'push_back')) == 1)])(pair, f))),
+     'partial': 'the order outside the save window (the window itself, MP-13, is test_msgnet_save\'s)',
+     'fix_spec': 'trigger: no CheckFlags(3) call outside the save window'},
+]
