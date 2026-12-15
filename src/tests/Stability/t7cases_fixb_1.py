@@ -3228,7 +3228,9 @@ def _ltorp(old):
         b[0x690 + 4 * k:0x694 + 4 * k] = P(obj(5))
         b[0xa80 + 4 * k:0xa84 + 4 * k] = P(obj(5))
     ov[obj(0)] = bytes(b)
-    return regs(ecx=obj(0)), [0] * 12, ov, {UB_GETAT: obj(6), '?Ask@CPageMessage@@QAEHPAD0H@Z': 0}, \
+    # (GetAt is folded with CReplayList::Get in both builds: either name)
+    return regs(ecx=obj(0)), [0] * 12, ov, {UB_GETAT: obj(6), '?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z': obj(6),
+                                            '?Ask@CPageMessage@@QAEHPAD0H@Z': 0}, \
         [G_PGAME + (P(obj(0x20)),), (0x005f5fac, '?g_PlayerRenown@@3MA', P(f32_(1000.0)))]
 
 
@@ -3529,6 +3531,7 @@ def _gi_init(nb=3):
     import emucheck
     for k in GPI_KEYS:
         emucheck.INTRINSICS[k] = _gpi(nb)
+    _quiet_alloc(True, obj(0x50))     # (EngAlloc's __LINE__ arguments differ)
     return regs(ecx=obj(0x30)), [0] * 12, {obj(0x30): bytes(0x240000)}, \
         {'imp:filemanager.dll!' + n: 0 for n in ('?GetPrivateProfileStringA@CIniFile@@UAE_NPBD00PADI@Z',
                                                  '?GetPrivateProfileYesNo@CIniFile@@UAE_NPBD0_N@Z')}
@@ -3538,6 +3541,7 @@ def _gi_off():
     import emucheck
     for k in GPI_KEYS:
         emucheck.INTRINSICS.pop(k, None)
+    _quiet_alloc(False)
 
 
 acase('CGameInfo::Init', 'sh3exe', 0x004f0c60, '?Init@CGameInfo@@QAEXXZ', 'void', 'SH3A-36',
