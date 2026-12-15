@@ -1409,3 +1409,47 @@ acase('CPageSetPlayerName::ListCareers (SH3B-15)', 'sh3exe', 0x004527f0, '?ListC
                                                        (b'notes.txt', 0)])])[1], _lcr_on,
       'Enabled=1: the working directory is restored when the career folder is empty', module=MOD,
       pops={obj(2) + 0x800 + 16 * 39: 4}, own_reads=[(FD_LIST, FD_LIST + 0x1000)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGame::SetupSlot (SH3A-13)
+SS_FIND = 'imp:Kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+SS_DRAW = '?DrawRank@CCrewFigure@@QAEXHH@Z'
+
+
+def _sslot(grade, medals):
+    """CGame::SetupSlot(0, slots obj(1), types obj(5), active 0: no light, the insignia first cleared by
+    DrawRank(-1, -1)): slot 0's object +0x2c -> obj(2) (subObjects +0x20 -> obj(3)); FindByID -> the figure obj(4);
+    types[0] = 0 -> g_crew[0] (0x5f6238): id +0x38 = 7, grade +0x48, qual[0] +0x6c = 1, medal
+    indices +0x7c (9), voice +0xcc; DrawRank a stub"""
+    rec = bytearray(0xe4)
+    rec[0x38:0x3c] = P(7)
+    rec[0x48:0x4c] = P(grade & 0xffffffff)
+    rec[0x6c:0x70] = P(1)
+    for j in range(9):
+        rec[0x7c + 4 * j:0x80 + 4 * j] = P((medals[j] if j < len(medals) else -1) & 0xffffffff)
+    rec[0xcc:0xd0] = P(3)
+    ov = {obj(1) + 0x2c: P(obj(2)), obj(2) + 0x20: P(obj(3)), obj(4): bytes(0x40), obj(5): P(0)}
+    return (regs(ecx=obj(0)), [0, obj(1), obj(5), 0] + [0] * 8, ov, {SS_FIND: obj(4)},
+            [(0x005f6238, '?g_crew@@3PAUSCrewRec@@A', bytes(rec))])
+
+
+def _sslot_draws(r):
+    return [tuple(c['args'][:2]) for c in r['calls'] if SS_DRAW in c['callee']]
+
+
+def _sslot_on(pair, f):
+    out = []
+    for desc, grade, medals, want in (
+            ('a crew record with badge indices 9 and -2 (crew file values): those badges are skipped, the others '
+             'drawn', 4, [0, 9, -2, 3], [(M, M), (8, 1), (10, 1), (0, 0), (3, 0)]),
+            ('a crew record with grade 12 (a 9-entry table): drawn as grade 0', 12, [], [(M, M), (9, 0)])):
+        ro, r = run2(pair, f, _sslot(grade, medals))
+        out.append(('%s (1.4b draws %s, %s)' % (desc, _sslot_draws(ro), ro['outcome']),
+                    returned(r) and _sslot_draws(r) == want))
+    return out
+
+
+acase('CGame::SetupSlot (SH3A-13)', 'sh3exe', 0x00403580, '?SetupSlot@CGame@@QAEXHPAUCDummySlot@@PAH_N@Z', 'void',
+      'SH3A-13', lambda pair: (name_func(pair, 0x005004d0, SS_DRAW), [_sslot(0, [0, 3, 8]), _sslot(8, [1, 4, 5, 6]),
+                                                                       _sslot(5, [])])[1], _sslot_on,
+      'Enabled=1: crew-file grade / badge values outside 0..8 are not used as table indices', module=MOD)
