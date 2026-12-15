@@ -2228,3 +2228,52 @@ acase('CNetChat::Action', 'sh3exe', 0x004af420, '?Action@CNetChat@@UAEXM@Z', 'vo
              written(r, obj(6) + 8, 4) == P(f32_(4.0)))]),
       'trigger: after removing an oversized line the loop continues with the previous one', module=MOD,
       pops={obj(8) + 0x800 + 16: 4, obj(10) + 0x800 + 32: 4})
+
+
+# --------------------------------------------------------------------------- SH3B-01: CPageSaveInGame::ScanDir's 50 names and the base name
+def _scan_on(name=None, more=False):
+    """_findfirst writing `name` (from obj(20)) into the find data, _findnext answering 0 (more) or -1, strrchr the
+    name's last dot; strncpy real.  name None: off."""
+    import emucheck
+    keys = ['imp:%s!%s' % (d, n) for d in ('msvcr71.dll', 'MSVCR71.dll') for n in ('_findfirst', '_findnext', 'strrchr')]
+    if name is None:
+        for k in keys:
+            emucheck.INTRINSICS.pop(k, None)
+        _set_crt('strncpy', None)
+        return
+    ff = bytes.fromhex('8B442408C70000000000' '5657' '8D7814' 'BE') + P(obj(20)) + bytes.fromhex('ACAA84C075FA5F5EB801000000C3')
+    fn = b'\xb8' + P(0 if more else M) + b'\xc3'
+    sr = bytes.fromhex('8B44240405') + P(name.rindex(b'.')) + b'\xc3'
+    for d in ('msvcr71.dll', 'MSVCR71.dll'):
+        emucheck.INTRINSICS['imp:%s!_findfirst' % d] = ff
+        emucheck.INTRINSICS['imp:%s!_findnext' % d] = fn
+        emucheck.INTRINSICS['imp:%s!strrchr' % d] = sr
+    _set_crt('strncpy', CRT_CODE['strncpy'])
+
+
+def _scan(name):
+    """ScanDir(obj(21) 'dir', obj(22) 'sav') on obj(0) (m_list +0x124 obj(2), vtable obj(3): AddItem slot 39; m_names
+    from +0xa38, 50 x 0x100: the object's end)."""
+    ov = {obj(0) + 0x124: P(obj(2)), obj(2): P(obj(3)), obj(20): name + b'\0', obj(21): b'dir\0', obj(22): b'sav\0'}
+    ov.update(fake_vtable(obj(3), 40))
+    return regs(ecx=obj(0)), [obj(21), obj(22)] + [0] * 10, ov
+
+
+def _scan_t(name, more):
+    _scan_on(name, more)
+    return _scan(name)
+
+
+acase('CPageSaveInGame::ScanDir', 'sh3exe', 0x0046f320, '?ScanDir@CPageSaveInGame@@QAEHPBD0@Z', 'int', 'SH3B-01',
+      lambda: (_scan_on(b'Patrol 3.sav'), [_scan(b'Patrol 3.sav')])[-1],
+      then(trig([('a directory of more than 50 saves: 50 names, nothing written past m_names[50] (1.4b: the 51st '
+                  'and later past the object)', lambda: _scan_t(b'Patrol 3.sav', True),
+                  lambda r, o: returned(r) and r['regs']['eax'] == 50 and len(calls_to(r, slot(obj(3), 39))) == 50 and
+                  not any(obj(0) + 0x3e38 <= a < obj(1) for a in r['writes']) and
+                  any(obj(0) + 0x3e38 <= a < obj(1) for a in o['writes'])),
+                 ('a 257-character base name: skipped (1.4b: copied into base[0x100] past its end)',
+                  lambda: _scan_t(b'L' * 257 + b'.s', False),
+                  lambda r, o: returned(r) and r['regs']['eax'] == 0 and not calls_to(r, slot(obj(3), 39)))]),
+           lambda: _scan_on(None)),
+      'trigger: at most 50 names, a base name of 256+ characters skipped', module=MOD,
+      pops={obj(3) + 0x800 + 16 * 39: 4})
