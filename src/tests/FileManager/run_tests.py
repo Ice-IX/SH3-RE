@@ -41,6 +41,8 @@ TESTS = {
     'fm_cfgcrypt': (['CfgCrypt.cpp'], {'__imp_?EngFree@@YAXPAX@Z': '_fake_EngFree'}),
     'fm_fmutil': (['fmutil.cpp'], ENG),
     'fm_inifile': (['IniFile.cpp', 'CfgCrypt.cpp'], ENG),
+    # T3 list 3 / T5: the ini round trip on the shipped files (SH3_GAME_DIR or the Steam install) and synthetic ones
+    'fm_ini_roundtrip': (['IniFile.cpp', 'CfgCrypt.cpp'], ENG),
     # FM-B (each fakes the fmutil helpers it needs)
     'fm_stdfile': (['StdFile.cpp'], {}),
     'fm_archive': (['Archive.cpp'], {}),
