@@ -70,6 +70,7 @@ class Pair:
         self.new = emucheck.Side('new', new_path, map_path=os.path.splitext(new_path)[0] + '.map')
         emucheck.place_fixed((self.orig, self.new))
         for s in (self.orig, self.new):
+            s.imp_at = {emucheck.imp_target(n): 'imp:' + n for n in s.pe.iat.values()}   # (Side() used the old place)
             buf = bytearray(s.hi - s.lo)
             hdr = s.pe.raw[:emucheck.PAGE]
             buf[s.pe.base - s.lo:s.pe.base - s.lo + len(hdr)] = hdr
@@ -155,7 +156,8 @@ class Pair:
         emucheck.FOLLOW_RANGES.clear()
         for ova, sym in funcs:
             nva = self.new.by_name[sym]
-            emucheck.FOLLOW_RANGES.setdefault(self.orig.label, []).append((ova, self.orig.extent(ova)))
+            if ova is not None:     # (None: a function of ours only, e.g. a fix's new helper)
+                emucheck.FOLLOW_RANGES.setdefault(self.orig.label, []).append((ova, self.orig.extent(ova)))
             emucheck.FOLLOW_RANGES.setdefault(self.new.label, []).append((nva, self.new.extent(nva)))
 
     data = ()       # [(original address, our symbol, bytes)]: image data both sides start with (set per run)
@@ -167,6 +169,7 @@ class Pair:
         return bytes(buf)
 
     def _emulate(self, side, va, end, regs, args, seed, case, overlays):
+        emucheck.place_fixed((self.orig, self.new))     # (global: another image's Pair may have moved it back)
         emucheck.OVERLAYS.clear()
         emucheck.OVERLAYS.update(overlays or {})
         keep = side.image_bytes

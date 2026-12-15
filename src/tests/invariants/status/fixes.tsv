@@ -28,7 +28,8 @@ COL-50	reason		reconstruction error restored, not gated: 1.4b behaviour, covered
 COL-51	open		SH3Controllers/BirdCtrl.cpp:70,354 the origin shift skips NULL birds; the constructor zeroes m_pBirdObj[]
 COL-52	open		SH3Controllers/BirdCtrl.cpp:366 the copy ctor sets m_bInit = false, zeroes the bird/sound/unit pointers and the mode fields, and sets m_Tr's rotation as the mai
 COL-53	open		SH3Controllers/BirdCtrl.cpp:168,266,292,401 Action returns (flock inactive) without g_pBirdRoot or a player unit; FindBirdGroup returns not-found without the gr
-COL-54	open		anim/Anim.cpp:205 *playing = a && a->m_pNodes
+COL-54	differential	src/tests/Stability/t7cases.py AnimationControl::FindAnim	Enabled=0 = the emulated 1.4b
+COL-54	test	src/tests/Stability/t7cases.py AnimationControl::FindAnim	trigger: an unknown name gives NULL and *playing false, no NULL read
 COL-55	open		anim/Anim.cpp:122,123 type 5/6 records on a node without geometry are skipped (continue), as unknown types
 COL-56	open		EffectManagers/InteriorEffectsManager.cpp:148,151 s_pPlaying is assigned only after the parent test
 COL-58	open		EffectManagers/InteriorEffectsManager.cpp:109,116 category < 1 rejected (same warning); NULL objects skipped; at most MAX_INTERIOR_EFFECTS collected
@@ -37,7 +38,8 @@ COL-61	open		SH3Controllers/SensorData.cpp:442 the copy ctor copies m_nSensorTyp
 COL-62	open		SH3Controllers/SensorData.cpp:22,268,357 SweepPeriod <= 0 (or NaN) gives step 0 in Rotate and no RotateToTarget sweep; WrapAngle folds /r/ > 720 (and inf/NaN ->
 COL-63	open		SH3Controllers/RadarView.cpp:201 copy ctor: m_nRangeSteps copied, m_nProfile/m_pProfile zeroed
 COL-64	open		SH3Controllers/RadarView.cpp:220 + RadarView.h:60,74 Update returns (contacts cleared) without ranges/profile; NextRange does nothing without ranges; InRange re
-COL-65	open		SH3Controllers/RadarView.cpp:153 AddContact increments only while < 10
+COL-65	differential	src/tests/Stability/t7cases.py CRadarView::AddContact	Enabled=0 = the emulated 1.4b
+COL-65	test	src/tests/Stability/t7cases.py CRadarView::AddContact	trigger: a contact added to a full list keeps the count at 10
 COL-66	open		Particles/ParticleGenerator.cpp:497,503 the report sprintfs use %.150s / %.16s; the object loop reports its own description (m_pObjectParticles[i]) (each statem
 COL-68	open		Particles/FastParticleGenerator.cpp:630,738,741,872 + ParticleGenerator.cpp:419,488,491 a NULL m_pOwner counts as "not hidden"; a parentless generator ends thro
 COL-69	open		Particles/ParticleGenerator.cpp:321,324 x clamped to [0, 2^22] before FtoB (count >= 5 then, or MaxParticles); a failed pool allocation gets a one-element pool
@@ -553,7 +555,8 @@ A3-G2-02	open		menubase/menucontrols.cpp:3131-3139 MenuListBox: the Page Down ar
 A3-G2-03	open		category B: switches.tsv FixMedalExperienceSum
 A3-G2-04	open		category B: switches.tsv FixPlayerRankEvolution
 A3-G2-05	open		category B: switches.tsv FixMineDepthBand
-A3-G2-06	open		category B: switches.tsv FixContactAspectStern
+A3-G2-06	differential	src/tests/Stability/t7cases.py IsSternAspect	category B (FixContactAspectStern): off (Enabled=0) = the emulated 1.4b IsSternAspect on inputs that reach the switch (run_t7.py, VC7.1 build)
+A3-G2-06	test	src/tests/Stability/t7cases.py IsSternAspect	category B (FixContactAspectStern): on: the stern arc is 180 - limit/2 .. 180 + limit/2 (A3-G2-06)
 A3-G2-09	open		category B: switches.tsv FixMpGeneratorShallowTest
 A3-G2-11	open		game/gameinfo.cpp:2262-2265 CMsgList::Insert duplicate arm: q->m_date = STAB_SEL(date, rec->m_date), same for the time
 A3-G2-12	open		category B: switches.tsv FixCrewReportTimeout
@@ -585,8 +588,10 @@ A3-SIM-01	reason		reconstruction error restored, not gated: 1.4b behaviour, cove
 V-01	open		SH3/Pages/CareerUtils.cpp:1217-1242 helpers, :1269-1281 UpdateCareerAfterDays keeps the current (or last-ending) flotilla instead of exit(0), :1315-1318 UpdateC
 V-02	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
 V-03	open		category B: switches.tsv FixSaveKeepsCourse
-COL-13	open		category B: switches.tsv FixCollisionCrewReaction
+COL-13	differential	src/tests/Stability/t7cases.py CShipDamageState::OnCollision	category B (FixCollisionCrewReaction): off (Enabled=0) = the emulated 1.4b CShipDamageState::OnCollision on inputs that reach the switch (run_t7.py, VC7.1 build); OnCollision only (Action's and OnImpact's sites not tested)
+COL-13	test	src/tests/Stability/t7cases.py CShipDamageState::OnCollision	category B (FixCollisionCrewReaction): on: only a collision of our own boat above the dust-effect energy counts (COL-13)
 COL-14	differential	src/tests/Stability/t7cases.py CShipDamageState::HasFlooding	Enabled=0 = the emulated 1.4b
+COL-14	test	src/tests/Stability/t7cases.py CShipDamageState::HasFlooding	trigger (A part, the switch off): no zones gives false, no NULL read
 COL-23	open		category B: switches.tsv FixZoneLinkRelink
 COL-29	open		category B: switches.tsv FixFoggyStormsMonthWrap, FixFoggyStormsRainTime
 COL-60	open		category B: switches.tsv FixSensorStationCount
@@ -615,7 +620,8 @@ GE-07	open		category B: switches.tsv FixSinkingShipHydrophone
 GE-08	open		category B: switches.tsv FixSonarPingRanking
 GE-16	open		category B: switches.tsv FixDegenerateCollisionFaces
 GE-17	open		category B: switches.tsv FixOrbitCameraCentre
-GE-18	open		category B: switches.tsv FixCollisionBoxRotation
+GE-18	differential	src/tests/Stability/t7cases.py CBBoxFinder::Message	category B (FixCollisionBoxRotation): off (Enabled=0) = the emulated 1.4b CBBoxFinder::Message on inputs that reach the switch (run_t7.py, VC7.1 build)
+GE-18	test	src/tests/Stability/t7cases.py CBBoxFinder::Message	category B (FixCollisionBoxRotation): on: all eight corners of a sub-object's box grow the bounding box (GE-18)
 KRN-61	open		category B: switches.tsv FixSpeechVoicePrefix
 KRN-70	open		category B: switches.tsv FixDeviceResetRetry
 MIS-17	open		category B: switches.tsv FixMpGeneratorScriptedLayer

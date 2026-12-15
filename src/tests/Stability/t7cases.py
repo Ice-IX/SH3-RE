@@ -188,6 +188,26 @@ def _flood_rets(n):
 FLOOD_SETS = [([0.0, 0.0], True), ([0.0, 0.5], True), ([0.25, 0.0], True), ([0.0, 0.0], False)]
 
 
+def flood_normal():
+    return [c for c in flood_off() if c[2][obj(0) + 0x50] != P(0)]      # with zones
+
+
+def flood_trigger(pair, f):
+    """COL-14's A part (Enabled=1, the switch off): without zones (m_pZones NULL) 1.4b reads through NULL."""
+    import emucheck
+    this = obj(0)
+    ov, rets = _flood_ov([0.0], zones=False), _flood_rets(1)
+    emucheck.RET_OF.update(rets)
+    try:
+        ro = pair.run_orig(f, regs(ecx=this), NOARGS, ov)
+        rn = pair.run_new(f, regs(ecx=this), NOARGS, ov, (), True)
+    finally:
+        for n in rets:
+            emucheck.RET_OF.pop(n, None)
+    return [('no zones: ours returns false (1.4b: %s)' % ro['outcome'],
+             rn['outcome'] == 'return' and rn['regs']['eax'] & 0xff == 0)]
+
+
 def flood_off():
     this = obj(0)
     return [(regs(ecx=this), NOARGS, _flood_ov(fl, z), _flood_rets(len(fl))) for fl, z in FLOOD_SETS]
@@ -410,6 +430,114 @@ def findanim_trigger(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- category A: SH3Controllers.act
+def _radar(n):
+    """CRadarView::AddContact(dist, val) on a list of n contacts (+0x170, at +0x174: dist, val pairs, nearest
+    first: 10, 20, 30, ...)."""
+    this = obj(0)
+    ov = {this + 0x170: P(n)}
+    for i in range(10):
+        ov[this + 0x174 + 8 * i] = fbytes(10.0 * (i + 1), 0.5)
+    return this, ov
+
+
+def radar_normal():
+    out = []
+    for n, d in ((0, 5.0), (3, 15.0), (3, 50.0), (9, 1.0), (10, 200.0)):
+        this, ov = _radar(n)
+        out.append((regs(ecx=this), [f32_(d), f32_(0.25)] + [0] * 10, ov))
+    return out
+
+
+def radar_trigger(pair, f):
+    out = []
+    for d in (5.0, 95.0):
+        this, ov = _radar(10)
+        ro = pair.run_orig(f, regs(ecx=this), [f32_(d), f32_(0.25)] + [0] * 10, ov)
+        rn = pair.run_new(f, regs(ecx=this), [f32_(d), f32_(0.25)] + [0] * 10, ov, (), True)
+        n_o, n_n = wint(ro, this + 0x170), wint(rn, this + 0x170)
+        out.append(('a full list (10) and a contact at %g: the count stays 10 (1.4b: %s)' % (d, n_o),
+                    rn['outcome'] == 'return' and n_n in (None, 10)))
+    return out
+
+
+def stern_off():
+    return [(regs(), [obj(0), obj(1), obj(2), f32_(lim)] + [0] * 8, {obj(1): fbytes(45.0)}) for lim in (120.0, 90.0, 30.0)]
+
+
+def stern_on(pair, f):
+    out = []
+    for lim in (120.0, 90.0):
+        r = pair.run_new(f, regs(), [obj(0), obj(1), obj(2), f32_(lim)] + [0] * 8, {obj(1): fbytes(45.0)},
+                         ['FixContactAspectStern'], True)
+        rng = None
+        for c in r['calls']:
+            if any('IsAngleBetween' in n for n in c['callee']):
+                a = c['args'] if len(c['args']) >= 3 else c.get('stack') or []
+                rng = tuple(struct.unpack('<f', struct.pack('<I', x))[0] for x in a[1:3])
+        want = (180.0 - lim / 2, 180.0 + lim / 2)
+        out.append(('limit %g: the stern arc is %g..%g' % (lim, want[0], want[1]), rng == want))
+    return out
+
+
+# --------------------------------------------------------------------------- Kernel.dll
+SWAP_RECTS = [(1, 10, 20, 300, 200), (0, 0, 0, 640, 480), (2, 5, 7, 100, 100)]
+
+
+def swap_off():
+    return [(regs(), list(r) + [0] * 7, {}) for r in SWAP_RECTS]
+
+
+def _setrect_args(res):
+    for c in res['calls']:
+        if any('SetRect' in n for n in c['callee']):
+            return c['args'][1:5]
+    return None
+
+
+def swap_on(pair, f):
+    out = []
+    for tgt, x, y, w, h in SWAP_RECTS:
+        r = pair.run_new(f, regs(), [tgt, x, y, w, h] + [0] * 7, {}, ['FixKernelControllers'], True)
+        want = [x, y, x + w, y + h]
+        out.append(('rect %d,%d %dx%d: SetRect(%d, %d, %d, %d)' % (x, y, w, h, x, y, x + w, y + h),
+                    _setrect_args(r) == want))
+    return out
+
+
+# --------------------------------------------------------------------------- SH3Collisions.act
+def _colpair(ours, ea, eb):
+    """CShipDamageState::OnCollision(pair), called through the hit-listener base at +0x48 (ecx = this + 0x48): our ColisionableObject at this+0x4C; the pair (m_pA +0, m_pB +4, energies
+    +0x40 / +0x44); m_fCollision (+0x58) 0, the members behind it (+0x60.., the COL-13 cool-down among them) 0."""
+    this, col, other, pr = obj(0), obj(1), obj(2), obj(3)
+    ov = {this + 0x4c: P(col), this + 0x58: fbytes(0.0), this + 0x60: bytes(0x20),
+          pr: P(other), pr + 4: P(col if ours else obj(4)), pr + 0x40: fbytes(ea, eb)}
+    return this, pr, ov
+
+
+COLPAIRS = [(True, 6000.0, 6000.0, 12000.0), (False, 6000.0, 6000.0, None), (True, 100.0, 50.0, None)]
+
+
+def colpair_off():
+    out = []
+    for ours, ea, eb, _ in COLPAIRS:
+        this, pr, ov = _colpair(ours, ea, eb)
+        out.append((regs(ecx=this + 0x48), [pr] + [0] * 11, ov))
+    return out
+
+
+def colpair_on(pair, f):
+    out = []
+    for ours, ea, eb, want in COLPAIRS:
+        this, pr, ov = _colpair(ours, ea, eb)
+        r = pair.run_new(f, regs(ecx=this + 0x48), [pr] + [0] * 11, ov, ['FixCollisionCrewReaction'], True)
+        got = wfloat(r, this + 0x58)
+        out.append(('%s pair, energy %g: %s' % ('our boat\'s' if ours else 'another', ea + eb,
+                                                 'reported' if want else 'not reported'),
+                    r['outcome'] == 'return' and got == want))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -427,7 +555,8 @@ CASES = [
      'spec': 'the declination angle, not its sine, goes to HorizontalCoords'},
     {'name': 'CShipDamageState::HasFlooding', 'image': 'sh3collisions', 'ova': 0x10011ec0,
      'sym': '?HasFlooding@CShipDamageState@@UAE_NXZ', 'ret': 'bool', 'switches': ['FixAnyCompartmentFlooding'],
-     'fixes': ['COL-14'], 'entry': 'COL-14', 'off': flood_off, 'on': flood_on,
+     'fixes': ['COL-14'], 'entry': 'COL-14', 'off': flood_off, 'on': flood_on, 'normal': flood_normal,
+     'trigger': flood_trigger, 'fix_spec': 'trigger (A part, the switch off): no zones gives false, no NULL read',
      'spec': 'true when any zone floods; false without zones (no NULL read)'},
     {'name': 'CUnitMark::Action', 'image': 'sh3controllers', 'ova': 0x10011800, 'sym': '?Action@CUnitMark@@UAEXM@Z',
      'ret': 'void', 'switches': ['FixSubMarkerHeight'], 'entry': 'COL-89', 'off': mark_off, 'on': mark_on,
@@ -446,8 +575,29 @@ CASES = [
     {'name': 'CBBoxFinder::Message', 'image': 'utils', 'ova': 0x10003f70, 'sym': '?Message@CBBoxFinder@@UAEHHII@Z',
      'ret': 'int', 'switches': ['FixCollisionBoxRotation'], 'entry': 'GE-18', 'off': bbox_off, 'on': bbox_on,
      'spec': 'all eight corners of a sub-object\'s box grow the bounding box'},
+    {'name': 'IsSternAspect', 'image': 'sh3exe', 'ova': 0x00490ac0, 'sym': '?IsSternAspect@@YA_NPAVCEarthCoords@@PAM0M@Z',
+     'ret': 'bool', 'switches': ['FixContactAspectStern'], 'entry': 'A3-G2-06', 'off': stern_off, 'on': stern_on,
+     'spec': 'the stern arc is 180 - limit/2 .. 180 + limit/2'},
+    {'name': 'SetSwapTarget', 'image': 'kernel', 'ova': 0x10011560, 'sym': '?SetSwapTarget@@YAXW4SwapTgt@@HHHH@Z',
+     'ret': 'void', 'switches': ['FixKernelControllers'], 'entry': 'K-Controllers (4)', 'off': swap_off,
+     'on': swap_on, 'spec': 'the swap rectangle\'s bottom is y + h',
+     'partial': 'the SetSwapTarget / SetSwapSource part; sFloatController / sVectorController::ComputeValue not tested'},
+    {'name': 'SetSwapSource', 'image': 'kernel', 'ova': 0x10011590, 'sym': '?SetSwapSource@@YAXW4SwapSrc@@HHHH@Z',
+     'ret': 'void', 'switches': ['FixKernelControllers'], 'entry': 'K-Controllers (4)', 'off': swap_off,
+     'on': swap_on, 'spec': 'the swap rectangle\'s bottom is y + h',
+     'partial': 'the SetSwapTarget / SetSwapSource part; sFloatController / sVectorController::ComputeValue not tested'},
+    {'name': 'CShipDamageState::OnCollision', 'image': 'sh3collisions', 'ova': 0x10012d40,
+     'sym': '?OnCollision@CShipDamageState@@UAE_NPAUSColPair@@@Z', 'ret': 'bool',
+     'switches': ['FixCollisionCrewReaction'], 'entry': 'COL-13', 'off': colpair_off, 'on': colpair_on,
+     'partial': 'OnCollision only (Action\'s and OnImpact\'s sites not tested)',
+     'follow': [(None, '?ReportCollision@CShipDamageState@@QAEXM@Z')],
+     'spec': 'only a collision of our own boat above the dust-effect energy counts'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,
      'fix_spec': 'trigger: an unknown name gives NULL and *playing false, no NULL read'},
+    {'name': 'CRadarView::AddContact', 'image': 'sh3controllers', 'ova': 0x1000c9c0,
+     'sym': '?AddContact@CRadarView@@UAEHMM@Z', 'ret': 'int', 'switches': [], 'fixes': ['COL-65'], 'entry': 'COL-65',
+     'off': radar_normal, 'normal': lambda: [c for c in radar_normal() if c[2][obj(0) + 0x170] != P(10)],
+     'trigger': radar_trigger, 'fix_spec': 'trigger: a contact added to a full list keeps the count at 10'},
 ]

@@ -61,7 +61,8 @@ FixGunLockKeepsType	open		MIS-62, [Stability] default 1; Mission/MisTargeting.cp
 FixCameraCycleSensorOnly	open		MIS-63, [Stability] default 0; Mission/MisTargeting.cpp
 FixTdcEmptyTubeSpeed	open		MIS-72, [Stability] default 1; Mission/MisTDC.cpp
 FixShallowWaterLookAhead	open		MIS-73, [Stability] default 1; Mission/MisTargeting.cpp
-FixCollisionCrewReaction	open		COL-13, [Stability] default 0; SH3Collisions/ShipDamageState.cpp
+FixCollisionCrewReaction	differential	src/tests/Stability/t7cases.py CShipDamageState::OnCollision	off (Enabled=0) = the emulated 1.4b CShipDamageState::OnCollision on inputs that reach the switch (run_t7.py, VC7.1 build); OnCollision only (Action's and OnImpact's sites not tested)
+FixCollisionCrewReaction	test	src/tests/Stability/t7cases.py CShipDamageState::OnCollision	on: only a collision of our own boat above the dust-effect energy counts (COL-13)
 FixAnyCompartmentFlooding	differential	src/tests/Stability/t7cases.py CShipDamageState::HasFlooding	off (Enabled=0) = the emulated 1.4b CShipDamageState::HasFlooding on inputs that reach the switch (run_t7.py, VC7.1 build)
 FixAnyCompartmentFlooding	test	src/tests/Stability/t7cases.py CShipDamageState::HasFlooding	on: true when any zone floods; false without zones (no NULL read) (COL-14)
 FixZoneLinkRelink	open		COL-23, [Stability] default 0; SH3Collisions/DamageEffects.cpp
@@ -92,7 +93,8 @@ FixSinkingShipHydrophone	open		GE-07, [Stability] default 1; SH3Sound/SdShipCtl.
 FixSonarPingRanking	open		GE-08, [Stability] default 1; SH3Sound/SdDetect.cpp
 FixDegenerateCollisionFaces	open		GE-16, [Stability] default 0; Utils/Geometry.cpp
 FixOrbitCameraCentre	open		GE-17, [Stability] default 1; Utils/Geometry.cpp
-FixCollisionBoxRotation	open		GE-18, [Stability] default 1; Utils/Geometry.cpp
+FixCollisionBoxRotation	differential	src/tests/Stability/t7cases.py CBBoxFinder::Message	off (Enabled=0) = the emulated 1.4b CBBoxFinder::Message on inputs that reach the switch (run_t7.py, VC7.1 build)
+FixCollisionBoxRotation	test	src/tests/Stability/t7cases.py CBBoxFinder::Message	on: all eight corners of a sub-object's box grow the bounding box (GE-18)
 FixDeviceResetRetry	open		KRN-70, [Stability] default 0; Kernel/OTLENG_dx.CPP, SH3/Main.cpp
 FixAllFlagModels	open		COL-75, [Stability] default 1; SH3Controllers/Flag.cpp
 FixWaterCrossingDepth	open		COL-77, [Stability] default 1; SH3Controllers/WaterInteraction.cpp
@@ -103,7 +105,10 @@ FixMessageQueueOverflow	open		SIM-207, [Stability] default 1; game/gameinfo.cpp
 FixMediaKeyMouseLook	differential	src/tests/Stability/t7cases.py CGameInput::SetKey	off (Enabled=0) = the emulated 1.4b CGameInput::SetKey on inputs that reach the switch (run_t7.py, VC7.1 build)
 FixMediaKeyMouseLook	test	src/tests/Stability/t7cases.py CGameInput::SetKey	on: keys 0xB0 / 0xB1 (media next / previous track) are ignored (SH3A-31)
 FixPoolListBounds	open		SH3A-47, [Stability] default 1; SH3/Pages/PageBarracks.cpp
-FixKernelControllers	open		K-Controllers, [Stability] default 1; Kernel/Kernel.cpp, Kernel/OTLENG_dx.CPP
+FixKernelControllers	differential	src/tests/Stability/t7cases.py SetSwapTarget	off (Enabled=0) = the emulated 1.4b SetSwapTarget on inputs that reach the switch (run_t7.py, VC7.1 build); the SetSwapTarget / SetSwapSource part; sFloatController / sVectorController::ComputeValue not tested
+FixKernelControllers	test	src/tests/Stability/t7cases.py SetSwapTarget	on: the swap rectangle's bottom is y + h (K-Controllers (4))
+FixKernelControllers	differential	src/tests/Stability/t7cases.py SetSwapSource	off (Enabled=0) = the emulated 1.4b SetSwapSource on inputs that reach the switch (run_t7.py, VC7.1 build); the SetSwapTarget / SetSwapSource part; sFloatController / sVectorController::ComputeValue not tested
+FixKernelControllers	test	src/tests/Stability/t7cases.py SetSwapSource	on: the swap rectangle's bottom is y + h (K-Controllers (4))
 FixSearchlightFalloff	open		COL-95, [Stability] default 1; SH3Controllers/SearchLightEffect.cpp
 FixLookoutDeadAhead	open		COL-86, [Stability] default 1; SH3Controllers/WatchMan.cpp
 FixStateMachineVarBetween	open		KRN-30, [Stability] default 1; Utils/VarSet.cpp
@@ -138,7 +143,8 @@ FixHudClockDate	open		A3-G1-46, [Stability] default 0; SH3/Pages/PageLayout.cpp
 FixMedalExperienceSum	open		A3-G2-03, [Stability] default 0; game/gameinfo.cpp
 FixPlayerRankEvolution	open		A3-G2-04, [Stability] default 1; game/gameinfo.cpp
 FixMineDepthBand	open		A3-G2-05, [Stability] default 0; game/MineFields.cpp
-FixContactAspectStern	open		A3-G2-06, [Stability] default 1; Menu/RadioReports.cpp
+FixContactAspectStern	differential	src/tests/Stability/t7cases.py IsSternAspect	off (Enabled=0) = the emulated 1.4b IsSternAspect on inputs that reach the switch (run_t7.py, VC7.1 build)
+FixContactAspectStern	test	src/tests/Stability/t7cases.py IsSternAspect	on: the stern arc is 180 - limit/2 .. 180 + limit/2 (A3-G2-06)
 FixMpGeneratorShallowTest	open		A3-G2-09, [Stability] default 1; Mission/MissionGenerator.cpp
 FixCrewReportTimeout	open		A3-G2-12, [Stability] default 1; game/gameinfo.cpp
 FixSaveKeepsCourse	open		A3-G2-13, [Stability] default 1; Menu/MapTools.cpp
